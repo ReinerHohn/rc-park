@@ -75,6 +75,11 @@ fi
 # wird unter flock in $RBUCH gebucht; Start erst, wenn Summe der Buchungen laufender Jobs + eigene <= JOB_RAM_LIMIT_MB (Standard 85 % MemTotal). MemoryHigh = max(Buchung, 2G) nur bei gesetztem JOB_RAM_MB
 # (JOB_MEMORY_HIGH setzt es weiter von Hand). Grosse Jobs (Fusion, Mapper, Kette) mit JOB_RAM_MB=11000 starten. JOB_OHNE_RAM_SPERRE=1 = ohne Warten.
 RBUCH=/media/oem/scan/rc-park_daten/.ram_buchung; RAM_MB=${JOB_RAM_MB:-2000}; RAM_LIMIT=${JOB_RAM_LIMIT_MB:-$(awk '/^MemTotal/ {printf "%d", $2 * 0.85 / 1024}' /proc/meminfo)}
+# RAM JE STUFE (20.11.2026, tools/ram_buchung.py): mit RCPARK_RAM_JE_STUFE=1 bucht eine GESAMTKETTE beim Start nur JOB_RAM_START_MB (Standard 500) und hebt/senkt ihre Buchung je Stufe selbst;
+# JOB_RAM_MB bleibt ihre OBERGRENZE (MemoryHigh, RCPARK_RAM_MB im Dienst). Ohne den Schalter und fuer alle anderen Jobs unveraendert: Buchung = JOB_RAM_MB fuer den ganzen Lauf.
+RAM_OBER=$RAM_MB
+if [ "${RCPARK_RAM_JE_STUFE:-0}" = "1" ]; then case "$*" in *gesamtkette.py*) RAM_MB=${JOB_RAM_START_MB:-500}; [ "$RAM_MB" -gt "$RAM_OBER" ] && RAM_MB=$RAM_OBER
+  echo "RAM je Stufe: Startbuchung $RAM_MB MiB, Obergrenze ${JOB_RAM_MB:-keine (nur Rechnergrenze $RAM_LIMIT)} MiB";; esac; fi
 ram_buchen() {
   exec 8>>"$RBUCH.lock"; flock 8
   local jetzt sum=0 n mb t tmp; jetzt=$(date +%s); tmp=$(mktemp)
@@ -91,7 +96,7 @@ if [ "${JOB_OHNE_RAM_SPERRE:-0}" != "1" ]; then
     NOW=$(date +%s); if [ "$LAST" = "$T0" ] || [ $((NOW-LAST)) -ge 600 ]; then echo "$(date +%T) $RGRUND, warte (seit $((NOW-T0)) s)"; LAST=$NOW; fi; sleep 60
   done
 else echo "$NAME $RAM_MB $(date +%s)" >> "$RBUCH"; fi
-[ -z "${JOB_MEMORY_HIGH:-}" ] && [ -n "${JOB_RAM_MB:-}" ] && JOB_MEMORY_HIGH="$(( RAM_MB > 2048 ? RAM_MB : 2048 ))M"   # ohne JOB_RAM_MB bleibt die alte Grenze 11G
+[ -z "${JOB_MEMORY_HIGH:-}" ] && [ -n "${JOB_RAM_MB:-}" ] && JOB_MEMORY_HIGH="$(( RAM_OBER > 2048 ? RAM_OBER : 2048 ))M"   # ohne JOB_RAM_MB bleibt die alte Grenze 11G
 systemctl --user reset-failed "rcpark-$NAME" 2>/dev/null || true
 CMD=$(printf '%q ' "$@")
 # 15.11.2026 (Recherche Durchsatz + Messung: SIFT 14 min statt < 1 min, weil CPU-Ausrichtungen alle Kerne belegten): GPU-Jobs bekommen CPU-Vorrang
@@ -100,7 +105,7 @@ CMD=$(printf '%q ' "$@")
 # (Kette martinstor-1120: SfM > 3 h statt 110 min, Abbruch am Zeitlimit; die 16 schnellen Faeden standen leer). Sie bekommen immer alle Kerne.
 case "$*" in *gesamtkette.py*|*pipeline_objekt.py*|*iphone_sfm.py*|*global_mapper*|*"colmap mapper"*|*patch_match_stereo*|*stereo_fusion*|*flexglue*) JOB_CPU=alle;; esac
 if [ "${BUDGET:-0}" -gt 0 ] 2>/dev/null || [ "${JOB_CPU:-}" = "alle" ]; then CPUW=1000; PIN=""; else CPUW=20; PIN="taskset -c ${JOB_CPU_KERNE:-16-27} "; fi
-systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" -p WorkingDirectory="$(pwd)" \
+systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-0}" --setenv=RCPARK_RAM_JE_STUFE="${RCPARK_RAM_JE_STUFE:-0}" --setenv=RCPARK_NETZ_PARALLEL="${RCPARK_NETZ_PARALLEL:-0}" -p WorkingDirectory="$(pwd)" \
   /bin/bash -c "$PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"
 if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache (Lehre 14.11.: CPU-Werkzeug lief unbemerkt auf 18 Kernen, GPU 0 %)
   systemd-run --user --unit "rcpark-$NAME-gpuwache" --collect -p WorkingDirectory="$(pwd)" /bin/bash "$(cd "$(dirname "$0")" && pwd)/gpu_wache.sh" "$NAME" "$LOG" >/dev/null 2>&1 || true

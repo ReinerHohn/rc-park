@@ -206,7 +206,7 @@ def main():
         sparse_dicht = sparse_wahl if os.path.isdir(sparse_wahl) else sparse_dir
         script = os.path.join(daten, "dicht_kette.py")
         open(script, "w").write(f'''import pycolmap, os, time, sys
-sys.path.insert(0, {os.path.dirname(os.path.abspath(__file__))!r}); import gpu_buchung as GB
+sys.path.insert(0, {os.path.dirname(os.path.abspath(__file__))!r}); import gpu_buchung as GB, ram_buchung as RB
 bilder = {fotos!r}; sparse = {sparse_dicht!r}; out = {os.path.join(daten, "dicht")!r}
 os.makedirs(out, exist_ok=True)
 STUFE = {stufe_wahl!r}
@@ -242,6 +242,7 @@ try:
     _frei_gb = int([l for l in open("/proc/meminfo") if l.startswith("MemAvailable")][0].split()[1]) / 1048576
 except Exception: _frei_gb = 8.0
 _nf = len([l for l in open(os.path.join(out, "stereo", "fusion.cfg")) if l.strip()]); _bedarf = _nf * (0.045 if not GROB else 0.012)   # GB (Messung 18.11.: 100 Bilder 1600 px = 4,1 GB)
+if os.environ.get("RCPARK_RAM_JE_STUFE") == "1" and RB.an(): RB.aendern(RB.fusion_mb(_nf, GROB)); _frei_gb = RB.mem_gb("MemAvailable", _frei_gb)   # 20.11.2026: RAM-Buchung je Stufe - Fusion bucht ihren Bedarf selbst (wartet, bis Platz ist), danach freien Speicher neu lesen
 # 18.11.2026: use_cache (1 Thread, Nachladen) lief am Kaufhaus 4 h ohne Ende (1,56 TB gelesen) -> passt es nicht in 60 % des freien RAM: TEILFUSION in voller Aufloesung (tools/teilfusion.py), sonst normal mit allen Kernen
 print("Fusion:", _nf, "Bilder, Bedarf ~%.1f GB, frei %.1f GB" % (_bedarf, _frei_gb), "-> TEILFUSION" if _bedarf > 0.6 * _frei_gb else "-> am Stueck", flush=True)
 if STUFE == "schnell": fo.min_num_pixels = 3   # 19.11.2026 gemessen (Martinstor): 8 (Annahme vom 15.11.) warf Putz und Sockel weg; 3 = 5-fache Punktzahl, Anteil falscher Punkte gleich (1,3 %), Wanddicke 4 -> 5 cm
