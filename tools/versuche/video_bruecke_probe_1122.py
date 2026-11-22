@@ -27,6 +27,7 @@ T0 = set(); T1 = set()
 
 
 def auswahl(namen, n):
+    if n <= 0: return [x for x in namen if "__vf_" not in x and os.path.exists(os.path.join(FOTOS, x))]      # Runde 2: ALLE Fotos des Teils (Steifigkeit)
     e = [x for x in namen if x.startswith("eigen__") and os.path.exists(os.path.join(FOTOS, x))]
     return e[::max(1, len(e) // n)][:n]
 
@@ -65,11 +66,29 @@ def paarliste(namen, nachbarn=10, schluessel=4):
     return sorted(paare)
 
 
+REGEL = {}
+
+
+def regel_laden(pfad):
+    """Seiten-Pruefer der Kette (seiten_erkennen --streng): seiten.json 'gemeinschaft' + 'verwechselt' -> Paare zwischen verwechselten Gruppen sind verboten,
+    genau wie in db_seiten.db. Bilder ohne Gruppe (Bruecke) sind frei."""
+    if not pfad: return
+    d = json.load(open(pfad)); REGEL["g"] = d["gemeinschaft"]; v = {tuple(sorted(x)) for x in d["verwechselt"]}
+    # --streng: zwischen zwei Gruppen bleibt NUR, was bestaetigt ist (Verbindung bekannt und nicht 'verwechselt'); Gruppenpaare ohne Kettenverbindung = ungeprueft = weg
+    REGEL["ok"] = {tuple(sorted((x["a"], x["b"]))) for x in d["verbindungen"]} - v
+
+
+def verboten(x, y):
+    g = REGEL.get("g")
+    if not g or x not in g or y not in g or g[x] == g[y]: return False
+    return tuple(sorted((g[x], g[y]))) not in REGEL["ok"]
+
+
 def merkmale(a):
     import torch
     from lightglue import LightGlue, ALIKED
     from lightglue.utils import load_image
-    d = os.path.join(a.aus, "bilder"); namen = sorted(os.listdir(d)); P = paarliste(namen); dev = "cuda" if torch.cuda.is_available() else "cpu"
+    d = os.path.join(a.aus, "bilder"); namen = sorted(os.listdir(d)); P = paarliste(namen); n_alle = len(P); P = [q for q in P if not verboten(*q)]; print(f"Seiten-Regel: {n_alle - len(P)} von {n_alle} Paaren verboten", flush=True); dev = "cuda" if torch.cuda.is_available() else "cpu"
     if dev != "cuda": print("WARNUNG: keine GPU")
     ext = ALIKED(max_num_keypoints=4096).eval().to(dev); lg = LightGlue(features="aliked").eval().to(dev); F = {}; t0 = time.time()
     for n in namen:
@@ -82,7 +101,7 @@ def merkmale(a):
         with torch.no_grad(): m = lg({"image0": F[x], "image1": F[y]})["matches"][0].cpu().numpy().astype(np.int32)
         if len(m) >= 15: out[f"m_{x}|{y}"] = m; k += 1
     out["meta"] = np.array(json.dumps(dict(extractor="aliked", max_kp=4096, resize=1600, paare=len(P))))
-    np.savez_compressed(os.path.join(a.aus, "lg.npz"), **out); print(f"Zuordnung {time.time() - t0:.0f} s: {k} von {len(P)} Paaren >= 15 Zuordnungen", flush=True)
+    np.savez_compressed(os.path.join(a.aus, f"lg{a.tag}.npz"), **out); print(f"Zuordnung {time.time() - t0:.0f} s: {k} von {len(P)} Paaren >= 15 Zuordnungen", flush=True)
 
 
 def sfm(a):
@@ -93,7 +112,7 @@ def sfm(a):
     so = pycolmap.FeatureExtractionOptions(); so.sift.max_num_features = 64; so.max_image_size = 640
     pycolmap.extract_features(db0, d, camera_mode=pycolmap.CameraMode.PER_IMAGE, extraction_options=so)
     subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sfm_db_variante.py"), db0, db, "--kamera-je-clip"], check=True)
-    Z = np.load(os.path.join(a.aus, "lg.npz"), allow_pickle=True); con = sqlite3.connect(db); cur = con.cursor()
+    Z = np.load(os.path.join(a.aus, f"lg{a.tag}.npz"), allow_pickle=True); con = sqlite3.connect(db); cur = con.cursor()
     ids = {n: i for i, n in cur.execute("select image_id, name from images")}
     typ = cur.execute("select sql from sqlite_master where name='descriptors'").fetchone()[0]
     for t in ("keypoints", "descriptors", "matches", "two_view_geometries"): cur.execute(f"delete from {t}")
@@ -106,7 +125,8 @@ def sfm(a):
     for key in Z.files:
         if not key.startswith("m_"): continue
         x, y = key[2:].split("|"); ia, ib = ids[x], ids[y]; m = Z[key].astype(np.uint32)
-        if a.ohne_querpaare and {gruppe(x), gruppe(y)} == {"teil0", "teil1"}: continue      # nur die Bruecke verbindet die Teile (Kette: Seiten-Pruefer loescht verwechselte Paare)
+        if a.ohne_querpaare and {gruppe(x), gruppe(y)} == {"teil0", "teil1"}: continue
+        if verboten(x, y): continue      # nur die Bruecke verbindet die Teile (Kette: Seiten-Pruefer loescht verwechselte Paare)
         if ia > ib: ia, ib = ib, ia; m = m[:, ::-1].copy()
         cur.execute("insert into matches (pair_id, rows, cols, data) values (?,?,?,?)", (int(pycolmap.image_pair_to_pair_id(ia, ib)), m.shape[0], 2, m.tobytes())); paare.append(f"{x} {y}")
     con.commit(); con.close(); pf = os.path.join(a.aus, "paare.txt"); open(pf, "w").write("\n".join(paare) + "\n")
@@ -229,11 +249,38 @@ def wand(a):
         print(f"== Teil 1 ueber {nm_} gelegt ({k} Kameras), wand_dicke_tor rc {r.returncode}:"); print("\n".join(r.stdout.strip().splitlines()[-8:]), r.stderr[-300:])
 
 
+def schiedsrichter(a):
+    """C: Bruecke als SCHIEDSRICHTER statt Lagequelle. Kandidatenlagen von Teil 1 im Modellrahmen (seiten_lod2_je_teil: GPS-Rahmen, LoD2-Bestwert fein, Bestwert
+    Suche, zweitbeste Suche) gegen die Lage, die Teil 0 (LoD2-fein) o Bruecke (B_nach_A) ergibt: Abstand der Teil-1-Kameras (Median, m) und Drehunterschied."""
+    import math
+    J = json.load(open(f"{SM}/vereinen_0_1_lod2/lod2_teile.json")); V = json.load(open(f"{SM}/vereinen_0_1_gps/vereinen.json"))
+    Ta = np.array(J["teile"]["a"]["T"]); tb = J["teile"]["b"]; Tg = np.array(tb["T_gps"]); C1 = np.array(list(zentren(V["modell_b"]).values()))
+    auf = lambda M, X: X @ M[:3, :3].T + M[:3, 3]
+    G = auf(Tg, C1); c = np.median(G, 0)
+    def lage2d(d, s, tau):
+        R = np.eye(4); w = math.radians(d); R2 = np.array([[math.cos(w), -math.sin(w)], [math.sin(w), math.cos(w)]]); R[:2, :2] = R2 / s; R[:2, 3] = c[:2] - R2 @ c[:2] / s + np.asarray(tau); return R @ Tg
+    S = tb["suche"]; kand = dict(gps=Tg, lod2_fein=np.array(tb["T"]), suche_best=lage2d(S["dreh_grad"], S["massstab"], S["versatz"]),
+                                 suche_zweit=lage2d(S["zweit_lage"]["dreh_grad"], S["zweit_lage"]["massstab"], S["zweit_lage"]["versatz"]))
+    L = json.load(open(os.path.join(a.aus, f"lage_ergebnis{a.tag}.json"))); aus = {}
+    def rot(M): s_ = np.cbrt(np.linalg.det(M[:3, :3])); return M[:3, :3] / s_, s_
+    for mk, v in L.items():
+        Mb = Ta @ np.array(v["B_nach_A_bruecke"]); P = auf(Mb, C1); Rb, sb = rot(Mb); zeile = {}
+        for k, M in kand.items():
+            Rk, sk = rot(M); dw = math.degrees(math.acos(np.clip((np.trace(Rb @ Rk.T) - 1) / 2, -1, 1)))
+            zeile[k] = dict(abstand_m=round(float(np.median(np.linalg.norm(auf(M, C1) - P, axis=1))), 2), dreh_grad=round(dw, 1), massstab=round(float(sb / sk), 3))
+        best = min(zeile, key=lambda k: zeile[k]["abstand_m"]); srt = sorted(zeile.values(), key=lambda z: z["abstand_m"])
+        aus[mk] = dict(kandidaten=zeile, naechster=best, trennung=round(srt[1]["abstand_m"] / max(srt[0]["abstand_m"], 1e-6), 2))
+        print(f"  {mk}: " + "; ".join(f"{k} {z['abstand_m']} m / {z['dreh_grad']} Grad / x{z['massstab']}" for k, z in zeile.items()) + f"  -> naechster {best} (Trennung x{aus[mk]['trennung']})", flush=True)
+    json.dump(aus, open(os.path.join(a.aus, f"schiedsrichter{a.tag}.json"), "w"), indent=1)
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage", "wand"]); ap.add_argument("--aus", required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage", "wand", "schiedsrichter"]); ap.add_argument("--aus", required=True)
     ap.add_argument("--bruecke", nargs="*", default=[]); ap.add_argument("--n", type=int, default=40)
+    ap.add_argument("--seiten-regel", help="seiten.json der Kette: Paare zwischen 'verwechselt'-Gruppen weglassen (Regel des Seiten-Pruefers)")
     ap.add_argument("--modell", nargs="*", help="wand: nur diese Probenmodelle (z. B. inkrementell_0)"); ap.add_argument("--tag", default=""); ap.add_argument("--ohne-querpaare", action="store_true", help="sfm: keine direkten Foto-Paare Teil 0 <-> Teil 1")
     ap.add_argument("--objekt", help="objekt.json (Schritt wand)"); ap.add_argument("--ausrichtung", help="SFM-AUSRICHTUNG-<obj>.json (Schritt wand)"); a = ap.parse_args()
     if os.path.isfile(os.path.join(a.aus, "gruppen.json")):
         g = json.load(open(os.path.join(a.aus, "gruppen.json"))); T0.update(g["teil0"]); T1.update(g["teil1"])
-    dict(bilder=bilder, merkmale=merkmale, sfm=sfm, lage=lage, wand=wand)[a.schritt](a)
+    regel_laden(a.seiten_regel)
+    dict(bilder=bilder, merkmale=merkmale, sfm=sfm, lage=lage, wand=wand, schiedsrichter=schiedsrichter)[a.schritt](a)
