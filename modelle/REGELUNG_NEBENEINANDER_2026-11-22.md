@@ -46,7 +46,18 @@ Quellen: journal "memory peak" aller rcpark-Dienste seit 15.11. (gelesen), Profi
 - `tools/speicher_profil.py`: Profil eines laufenden Dienstes lesend mitschreiben + je Kettenstufe auswerten.
 
 ## 4. Beweis mit synthetischer Last (tools/versuche/nebeneinander_beweis.sh)
-ERGEBNISSE: siehe Abschnitt "Ergebnisse" unten (wird nach den Läufen eingetragen).
+Grosse Szenarien A (9+6 GB), B (9->12 + 4 GB), CA/CB: NICHT gelaufen - rcpark-durchblick-* (Südseite, Vorrang) lief den ganzen Abend; Koordinator: nur 2+2 GB.
+Kleinversuche 22.11. 20:40-20:50 (Zufallsinhalt, nicht verdichtbar; Rechnergrenze für die Buchung per JOB_RAM_LIMIT_MB=4000 auf "kleinen Rechner" gesetzt,
+echter RAM hatte 9 GB frei - die Verdrängung kommt also aus der BUCHUNG, nicht aus echtem Mangel):
+- k_allein_h: Hauptjob 2 GB, wächst nach 40 s auf 3 GB, 120 Runden: 78,9 s.
+- kB (neue Regelung): Haupt 2->3 GB bucht 2548 -> 3572 MiB nach (lastprobe --buchen wie die Kette je Stufe), Neben 2 GB: Haupt 79,2 s (+0,4 %, unbeeinträchtigt);
+  Nebenjob von der Bremse erst auf 1452 MiB, nach dem Nachbuchen auf 428 MiB Arbeitsspeicher eingeengt, bis 1708 MiB ausgelagert, lief DURCH: 165 s statt ~105 s (+58 %),
+  rc 0, kein Kill, 9 Bremse-Meldungen, nach Ende des Hauptjobs zurück auf FREI.
+- kCB (heute, ohne Klassen/Bremse, Buchungssperre umgangen): Haupt 78,5 s, Neben 104,7 s, kein Eingriff - bei 9 GB echtem freiem RAM auch nicht nötig.
+  Der Vergleich zeigt nur, dass die Regelung den Hauptjob nicht stört und den Nebenjob nach Buchung verdrängt; den Absturzfall von heute (Swap voll) kann ein
+  sicherer Versuch nicht nachstellen.
+- Mechanik einzeln geprüft (tools/test_neben_bremse.py, 300 MiB): HALT friert ein und lagert 238-298 MiB aus, Auftauen nach 10 s, RAUS -> rc 75 NEBEN_VERDRAENGT.
+- Praxisbeleg Koordinator: Kette 1122n lief 20:10-20:29 stabil neben globalem Mapper (MemoryMax 5G) und schrittweisem Mapper - aber nur mit JOB_OHNE_RAM_SPERRE=1.
 
 ## 5. GPU: Werkzeuge der Kette OHNE eigenen VRAM-Deckel (gelesen, nicht gemessen)
 dach_aus_fotos, dach_vermessen, fassade_parsing, fassade_tiefe, fehlteile_finden, foto_diff, foto_luecken_plan, kantenstufe, sfm_lod2_ausrichten, video_suchen,
