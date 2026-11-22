@@ -88,10 +88,13 @@ _RAM_AKTIV = {}; _RAM_SPERRE = threading.Lock(); _B_SPERRE = threading.RLock()
 
 
 def ram_bedarf(name, bilder=0):
-    """RAM-Bedarf einer Stufe in MiB (Tabelle im Kopf). bilder = Zahl der gesammelten Fotos (nur sfm)."""
-    if name == "sfm": return int(2000 + 2.5 * bilder)
-    if name.startswith("neu_fusionieren"): return RB.fusion_mb(None)
-    return next((mb for vor, mb in RAM_STUFE if name.startswith(vor)), RAM_MITTEL)
+    """RAM-Bedarf einer Stufe in MiB. 22.11.2026: zuerst GEMESSEN (ram_buchung.bedarf_gelernt = groesste RSS-Spitze der letzten 5 vollstaendigen Laeufe
+    dieser Stufenfamilie, +20 % +300 MiB), sonst Tabelle im Kopf (ANNAHMEN). sfm/Fusion: hoechstens so klein wie die Bildformel. bilder = Zahl der Fotos (nur sfm)."""
+    tab = int(2000 + 2.5 * bilder) if name == "sfm" else RB.fusion_mb(None) if name.startswith("neu_fusionieren") else next((mb for vor, mb in RAM_STUFE if name.startswith(vor)), RAM_MITTEL)
+    g = RB.bedarf_gelernt(name)
+    if not g: return tab
+    gem = max(RAM_KLEIN, int(g * 1.2) + 300)
+    return max(tab, gem) if name == "sfm" or name.startswith("neu_fusionieren") else gem
 
 
 def ram_je_stufe():
@@ -201,9 +204,18 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), ram_mb=None
                 os.killpg(p.pid, signal.SIGKILL)
             except ProcessLookupError: pass
         uhr = threading.Timer(timeout, _stop); uhr.daemon = True; uhr.start()
-        def _messen():                                                                               # belegten Speicher der Stufe mitschreiben (alle 5 s), damit die Bedarfstabelle an echten Laeufen nachgemessen wird
-            while not mess_ende.is_set(): spitze[0] = max(spitze[0], RB.rss_sitzung_mb(p.pid)); mess_ende.wait(5)
-        if rb: threading.Thread(target=_messen, daemon=True).start()
+        cg_spitze = RB.CgroupSpitze(); vram = [0]; nachgebucht = []
+        def _messen():                                                                               # Speicher der Stufe IMMER mitschreiben (22.11.2026: Grundlage der Buchung je Stufe; vorher nur mit Schalter)
+            t_v = 0.0                                                                                # RSS der Stufe alle 5 s, VRAM der Stufenprozesse alle 15 s (nvidia-smi ~50 ms), cgroup-Spitze am Ende
+            while not mess_ende.is_set():
+                spitze[0] = max(spitze[0], RB.rss_sitzung_mb(p.pid))
+                if time.time() - t_v > 15: vram[0] = max(vram[0], RB.vram_mb(RB.sitzung_pids(p.pid))); t_v = time.time()
+                if rb and spitze[0] > rb["mb"] - min(500, rb["mb"] // 4):                                                # NACHBUCHEN statt sterben: die Stufe waechst ueber ihre Buchung -> sofort hoeher buchen
+                    neu_ = spitze[0] + 1500; nachgebucht.append(neu_)                                # (ohne Warten; MemoryHigh des Dienstes bleibt die Obergrenze, Nebenjobs bremst tools/neben_bremse.py)
+                    with _RAM_SPERRE: _RAM_AKTIV[rb["schl"]] = rb["mb"] = neu_
+                    print(f"    RAM-Buchung {name}: Stufe braucht {spitze[0]} MiB -> nachgebucht auf {neu_} MiB", flush=True); RB.aendern(max(RAM_KLEIN, sum(_RAM_AKTIV.values()), RB.gebucht()), warte_s=0)
+                mess_ende.wait(5)
+        threading.Thread(target=_messen, daemon=True).start()
         for z in p.stdout: teile.append(z); L.write(z); L.flush()
         p.wait(); uhr.cancel(); mess_ende.set()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
@@ -211,6 +223,9 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), ram_mb=None
     r = _Erg(p.returncode if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
     e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [])
     if rb: e.update(ram_mb=rb["mb"], ram_spitze_mb=spitze[0], ram_gewartet_s=rb["gewartet"])
+    e["speicher"] = dict(rss_mb=spitze[0], cgroup_mb=cg_spitze.wert(), vram_mb=vram[0]); cg_spitze.zu()   # 22.11.2026: Spitze je Stufe (RSS der Stufe, cgroup des Dienstes inkl. Kette+Cache, VRAM der Stufe)
+    if nachgebucht: e["ram_nachgebucht_mb"] = nachgebucht[-1]
+    if r.returncode == 0 and not abgelaufen and RB.NAME: RB.bedarf_merken(name, spitze[0])                                 # gelernter Bedarf fuer die naechste Buchung (nur vollstaendige Stufen)
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1

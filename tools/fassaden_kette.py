@@ -490,6 +490,15 @@ def _gpu_run(cmd, **k):
 
 _WIEDERHOL = __import__("threading").Lock()   # Wiederholungen nach Systemabbruch laufen nacheinander
 
+def _ram_je_stufe(env):
+    """tools/ram_buchung als Modul, wenn die Kette mit RCPARK_RAM_JE_STUFE=1 je Stufe bucht (sonst None = alter Ablauf)."""
+    if env.get("RCPARK_RAM_JE_STUFE") != "1": return None
+    try:
+        sys.path.insert(0, HIER); import ram_buchung as RB
+        return RB if RB.an() else None
+    except Exception: return None
+
+
 def parallel_plaetze(n_waende, env=None, fein=None):
     """(Waende gleichzeitig, GPU-Plaetze). 21.11.2026 (Tempo, Kettenlauf 1121o: fassaden_kette 1356 s, Waende nacheinander, 28 Kerne):
     CPU: FASSADEN_PARALLEL oder min(Waende, Kerne/4, verfuegbarer RAM / 2,6 GB - gemessen 21.11.: Spitze 2,5 GB Teilprozesse je Wand); 1 = alter serieller Ablauf.
@@ -504,8 +513,11 @@ def parallel_plaetze(n_waende, env=None, fein=None):
         except Exception: frei_mb = 3000
         # 21.11.2026 (1121p: w03 Signal 6 nach Kernel-OOM): Feinrechnung tiefe_lokal braucht gemessen 5,2 GB je GPU-Platz -> vorab abziehen; Obergrenze = Job-Buchung (RCPARK_RAM_MB, job_start) minus 1,5 GB Kette selbst
         if env.get("RCPARK_RAM_MB"): frei_mb = min(frei_mb, int(env["RCPARK_RAM_MB"]) - 1500)
+        rb_ = _ram_je_stufe(env)
+        if rb_: frei_mb = min(int(env.get("RCPARK_RAM_MB") or 10 ** 6) - 1500, rb_.frei_fuer() - 1500)   # 22.11.2026 RAM je Stufe: Breite aus der BUCHUNG (Nebenjobs verdraengt tools/neben_bremse.py), nicht aus MemAvailable
         frei_mb -= 5300 * g if fein else 0
         n = min(n_waende, max(1, (os.cpu_count() or 4) // 4), max(1, frei_mb // 2600))
+        if rb_ and env is os.environ: rb_.aendern(1500 + 2600 * min(n, n_waende) + (5300 * g if fein else 0))   # gewaehlte Breite buchen (Messung 21.11.: 2,5 GB je Wand, 5,2 GB je GPU-Feinplatz)
     return max(1, min(n, n_waende)), max(1, g)
 
 

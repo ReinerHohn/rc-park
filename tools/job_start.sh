@@ -74,7 +74,18 @@ fi
 # RAM-BUCHUNG (18.11.2026, Kaufhaus gk2d: Fusion + Druck-Job gleichzeitig -> OOM-Kill; je Job MemoryHigh 11G, Rechner 15 GB): JOB_RAM_MB=<MiB> (Standard 2000)
 # wird unter flock in $RBUCH gebucht; Start erst, wenn Summe der Buchungen laufender Jobs + eigene <= JOB_RAM_LIMIT_MB (Standard 85 % MemTotal). MemoryHigh = max(Buchung, 2G) nur bei gesetztem JOB_RAM_MB
 # (JOB_MEMORY_HIGH setzt es weiter von Hand). Grosse Jobs (Fusion, Mapper, Kette) mit JOB_RAM_MB=11000 starten. JOB_OHNE_RAM_SPERRE=1 = ohne Warten.
-RBUCH=/media/oem/scan/rc-park_daten/.ram_buchung; RAM_MB=${JOB_RAM_MB:-2000}; RAM_LIMIT=${JOB_RAM_LIMIT_MB:-$(awk '/^MemTotal/ {printf "%d", $2 * 0.85 / 1024}' /proc/meminfo)}
+RBUCH=${JOB_RAM_BUCHUNG:-/media/oem/scan/rc-park_daten/.ram_buchung}; RAM_MB=${JOB_RAM_MB:-2000}; RAM_LIMIT=${JOB_RAM_LIMIT_MB:-$(awk '/^MemTotal/ {printf "%d", $2 * 0.85 / 1024}' /proc/meminfo)}
+# JOB-KLASSEN (22.11.2026, Nutzer: "nicht abstuerzen, sondern ein bisschen einschraenken, dass es stabil nebeneinander laeuft"; Beweis modelle/REGELUNG_NEBENEINANDER_2026-11-22.md):
+#   JOB_KLASSE=haupt  (Standard fuer gesamtkette.py): wie bisher; OOMScoreAdjust bleibt 100 (niedriger geht ohne Rechte nicht).
+#   JOB_KLASSE=neben  Proben/Pruefstand/Agenten-Rechnungen: Buchung in $RBUCH_N (die Hauptbuchung sieht sie nicht - Haupt hat Vorrang), Start erlaubt bis
+#                     Rechnergrenze + JOB_NEBEN_SWAP_MB (Standard min(6000, halber freier Swap)); MemoryHigh = JOB_RAM_MB (Bremse durch Auslagern statt Kill),
+#                     MemoryMax = JOB_NEBEN_MAX_MB (Standard 2 x JOB_RAM_MB, letzte Grenze: Kernel-OOM nur in DIESER cgroup), MemorySwapMax, OOMScoreAdjust 900
+#                     (im System-OOM stirbt zuerst der Nebenjob), OOMPolicy=continue, CPUWeight 20; tools/neben_bremse.py (Dienst NAME-bremse) engt bei Speicherdruck
+#                     weiter ein, friert ein + lagert aus, beendet erst bei vollem Swap; tools/neben_lauf.sh meldet das als rc 75 'NEBEN_VERDRAENGT'
+#                     und startet mit JOB_NEBEN_NEUSTART=<n> neu, sobald Speicher frei ist. Ohne JOB_KLASSE und fuer alle anderen Jobs: unveraendert.
+KLASSE=${JOB_KLASSE:-}; [ -z "$KLASSE" ] && case "$*" in *gesamtkette.py*) KLASSE=haupt;; esac
+RBUCH_N="${RBUCH}_neben"; NEBEN_UEBER=0
+if [ "$KLASSE" = neben ]; then NEBEN_UEBER=${JOB_NEBEN_SWAP_MB:-$(awk '/^SwapFree/ {s = $2 / 2048; printf "%d", (s > 6000 ? 6000 : s)}' /proc/meminfo)}; fi
 # RAM JE STUFE (20.11.2026, tools/ram_buchung.py): mit RCPARK_RAM_JE_STUFE=1 bucht eine GESAMTKETTE beim Start nur JOB_RAM_START_MB (Standard 500) und hebt/senkt ihre Buchung je Stufe selbst;
 # JOB_RAM_MB bleibt ihre OBERGRENZE (MemoryHigh, RCPARK_RAM_MB im Dienst). Ohne den Schalter und fuer alle anderen Jobs unveraendert: Buchung = JOB_RAM_MB fuer den ganzen Lauf.
 RAM_OBER=$RAM_MB
@@ -87,15 +98,23 @@ ram_buchen() {
     [ -n "$n" ] || continue
     if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"; [ "$n" != "$NAME" ] && sum=$((sum + mb)); fi
   done < <(cat "$RBUCH" 2>/dev/null)
-  if [ $((sum + RAM_MB)) -gt "$RAM_LIMIT" ]; then RGRUND="RAM-Buchung: gebucht ${sum} MiB + Job ${RAM_MB} MiB > Grenze ${RAM_LIMIT} MiB ($(cut -d' ' -f1,2 "$tmp" | tr '\n' ' '))"; mv "$tmp" "$RBUCH"; flock -u 8; return 1; fi
-  grep -v "^$NAME " "$tmp" > "$RBUCH" 2>/dev/null || : > "$RBUCH"; echo "$NAME $RAM_MB $jetzt" >> "$RBUCH"; rm -f "$tmp"; flock -u 8; return 0
+  local ziel="$RBUCH" tmpn
+  if [ "$KLASSE" = neben ]; then                                       # Nebenjob: Neben-Buchungen zaehlen mit, er bucht in der eigenen Datei und darf bis in den Swap-Anteil
+    mv "$tmp" "$RBUCH"; tmp=$(mktemp); ziel="$RBUCH_N"
+    while read -r n mb t; do
+      [ -n "$n" ] || continue
+      if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"; [ "$n" != "$NAME" ] && sum=$((sum + mb)); fi
+    done < <(cat "$RBUCH_N" 2>/dev/null)
+  fi
+  if [ $((sum + RAM_MB)) -gt $((RAM_LIMIT + NEBEN_UEBER)) ]; then RGRUND="RAM-Buchung: gebucht ${sum} MiB + Job ${RAM_MB} MiB > Grenze ${RAM_LIMIT} MiB$([ "$NEBEN_UEBER" -gt 0 ] && echo " + Swap-Anteil Nebenjob ${NEBEN_UEBER} MiB") ($(cut -d' ' -f1,2 "$tmp" | tr '\n' ' '))"; mv "$tmp" "$ziel"; flock -u 8; return 1; fi
+  grep -v "^$NAME " "$tmp" > "$ziel" 2>/dev/null || : > "$ziel"; echo "$NAME $RAM_MB $jetzt" >> "$ziel"; rm -f "$tmp"; flock -u 8; return 0
 }
 if [ "${JOB_OHNE_RAM_SPERRE:-0}" != "1" ]; then
   T0=$(date +%s); LAST=$T0
   until ram_buchen; do
     NOW=$(date +%s); if [ "$LAST" = "$T0" ] || [ $((NOW-LAST)) -ge 600 ]; then echo "$(date +%T) $RGRUND, warte (seit $((NOW-T0)) s)"; LAST=$NOW; fi; sleep 60
   done
-else echo "$NAME $RAM_MB $(date +%s)" >> "$RBUCH"; fi
+else if [ "$KLASSE" = neben ]; then echo "$NAME $RAM_MB $(date +%s)" >> "$RBUCH_N"; else echo "$NAME $RAM_MB $(date +%s)" >> "$RBUCH"; fi; fi
 [ -z "${JOB_MEMORY_HIGH:-}" ] && [ -n "${JOB_RAM_MB:-}" ] && JOB_MEMORY_HIGH="$(( RAM_OBER > 2048 ? RAM_OBER : 2048 ))M"   # ohne JOB_RAM_MB bleibt die alte Grenze 11G
 systemctl --user reset-failed "rcpark-$NAME" 2>/dev/null || true
 CMD=$(printf '%q ' "$@")
@@ -105,9 +124,22 @@ CMD=$(printf '%q ' "$@")
 # (Kette martinstor-1120: SfM > 3 h statt 110 min, Abbruch am Zeitlimit; die 16 schnellen Faeden standen leer). Sie bekommen immer alle Kerne.
 case "$*" in *gesamtkette.py*|*pipeline_objekt.py*|*iphone_sfm.py*|*global_mapper*|*"colmap mapper"*|*patch_match_stereo*|*stereo_fusion*|*flexglue*) JOB_CPU=alle;; esac
 if [ "${BUDGET:-0}" -gt 0 ] 2>/dev/null || [ "${JOB_CPU:-}" = "alle" ]; then CPUW=1000; PIN=""; else CPUW=20; PIN="taskset -c ${JOB_CPU_KERNE:-16-27} "; fi
-systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-2000}" --setenv=RCPARK_RAM_JE_STUFE="${RCPARK_RAM_JE_STUFE:-0}" --setenv=RCPARK_NETZ_PARALLEL="${RCPARK_NETZ_PARALLEL:-0}" -p WorkingDirectory="$(pwd)" \
-  /bin/bash -c "$PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"
+KPROPS=(); HUELLE=""
+if [ "$KLASSE" = neben ]; then
+  NMAX=${JOB_NEBEN_MAX_MB:-$((2 * RAM_MB))}; [ "$NMAX" -gt "$RAM_LIMIT" ] && NMAX=$RAM_LIMIT
+  JOB_MEMORY_HIGH="$(( RAM_MB > 512 ? RAM_MB : 512 ))M"; [ "${CPUW}" -gt 100 ] && CPUW=100
+  KPROPS=(-p MemoryMax="${NMAX}M" -p MemorySwapMax="$(( NEBEN_UEBER > 1024 ? NEBEN_UEBER : 1024 ))M" -p OOMScoreAdjust=900 -p OOMPolicy=continue)
+  HUELLE="bash $(printf '%q' "$(cd "$(dirname "$0")" && pwd)/neben_lauf.sh") $(printf '%q' "$LOG") ${JOB_NEBEN_NEUSTART:-0} $RAM_MB -- "
+  echo "Nebenjob: MemoryHigh $JOB_MEMORY_HIGH, MemoryMax ${NMAX}M, Swap bis $(( NEBEN_UEBER > 1024 ? NEBEN_UEBER : 1024 ))M, OOMScoreAdjust 900, Bremse rcpark-$NAME-bremse"
+fi
+[ "$KLASSE" = haupt ] && [ -n "${JOB_HAUPT_LOW_MB:-}" ] && KPROPS=(-p MemoryLow="${JOB_HAUPT_LOW_MB}M")
+systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" "${KPROPS[@]}" --setenv=RCPARK_JOB_KLASSE="${KLASSE:-}" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-2000}" --setenv=RCPARK_RAM_JE_STUFE="${RCPARK_RAM_JE_STUFE:-0}" --setenv=RCPARK_NETZ_PARALLEL="${RCPARK_NETZ_PARALLEL:-0}" -p WorkingDirectory="$(pwd)" \
+  /bin/bash -c "$HUELLE$PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null; [ -f '$RBUCH_N' ] && sed -i '/^$NAME /d' '$RBUCH_N' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"
 if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache (Lehre 14.11.: CPU-Werkzeug lief unbemerkt auf 18 Kernen, GPU 0 %)
   systemd-run --user --unit "rcpark-$NAME-gpuwache" --collect -p WorkingDirectory="$(pwd)" /bin/bash "$(cd "$(dirname "$0")" && pwd)/gpu_wache.sh" "$NAME" "$LOG" >/dev/null 2>&1 || true
+fi
+if [ "$KLASSE" = neben ]; then                                        # Bremse des Nebenjobs (endet mit ihm; kein Cron)
+  BENV=(); for v in BREMSE_ENG_MB BREMSE_HALT_MB BREMSE_FREI_MB BREMSE_SWAP_MIN_MB BREMSE_MIN_HIGH_MB BREMSE_TAKT_S; do [ -n "${!v:-}" ] && BENV+=(--setenv="$v=${!v}"); done
+  systemd-run --user --unit "rcpark-$NAME-bremse" --collect -p MemoryMin=64M -p CPUWeight=200 "${BENV[@]}" /usr/bin/python3 -I "$(cd "$(dirname "$0")" && pwd)/neben_bremse.py" --unit "rcpark-$NAME" --log "$LOG" --high-mb "$(( RAM_MB > 512 ? RAM_MB : 512 ))" >/dev/null 2>&1 || echo "WARNUNG: Bremse rcpark-$NAME-bremse nicht gestartet" >&2
 fi
 echo "gestartet: rcpark-$NAME -> $LOG"

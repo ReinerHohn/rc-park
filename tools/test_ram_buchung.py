@@ -6,8 +6,8 @@ Aufruf: python3 -I tools/test_ram_buchung.py   (rc 0 = alles in Ordnung, < 10 s)
 import os, sys, json, time, tempfile, threading, subprocess, shutil, io
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 t = tempfile.mkdtemp(prefix="rambuch_"); buch = os.path.join(t, ".ram_buchung")
-for k in ("RCPARK_JOB", "RCPARK_RAM_MB", "RCPARK_RAM_JE_STUFE", "RCPARK_NETZ_PARALLEL", "JOB_RAM_LIMIT_MB", "RCPARK_RAM_WARTE_S"): os.environ.pop(k, None)
-os.environ["RCPARK_RAM_BUCHUNG"] = buch
+for k in ("RCPARK_JOB", "RCPARK_RAM_MB", "RCPARK_RAM_JE_STUFE", "RCPARK_NETZ_PARALLEL", "JOB_RAM_LIMIT_MB", "RCPARK_RAM_WARTE_S", "RCPARK_RAM_BEDARF"): os.environ.pop(k, None)
+os.environ["RCPARK_RAM_BUCHUNG"] = buch; os.environ["RCPARK_RAM_BEDARF"] = os.path.join(t, "bedarf.json")
 import ram_buchung as RB
 assert RB.BUCH == buch and RB.NAME == "", (RB.BUCH, RB.NAME)
 AUS = sys.stdout; PUF = sys.stdout = io.StringIO()                                        # Meldungen der Buchung sammeln (auch aus Faeden), nur die ok-Zeilen zeigen
@@ -84,5 +84,20 @@ for f in fd: f.join(15)
 assert mitte == 3000 and lesen()["kette"] == 500, (mitte, lesen())
 assert sorted(e["stufe"] for e in B["schritte"][n0:]) == ["netz_fotos", "video_suchen"] and len(json.load(open(B["_pfad"]))["schritte"]) == len(B["schritte"])
 ok("zwei Stufen gleichzeitig: Buchung = Summe (500 + 2500 MiB), Bericht heil")
+
+# 8 (22.11.2026) Messung je Stufe immer, gelernter Bedarf, Nachbuchen statt sterben, frei_fuer
+os.environ.pop("RCPARK_RAM_JE_STUFE", None); n0 = len(B["schritte"])
+G.lauf(B, "tor_probe", [sys.executable, "-c", "x = bytearray(150 << 20); import time; time.sleep(6)"], L)
+e = B["schritte"][-1]; assert e["stufe"] == "tor_probe" and e["speicher"]["rss_mb"] >= 140 and e["speicher"]["cgroup_mb"] >= 0 and "ram_mb" not in e, e
+assert RB.bedarf_gelernt("tor_probe") >= 140 and G.ram_bedarf("tor_probe") == max(500, int(RB.bedarf_gelernt("tor_probe") * 1.2) + 300), (RB.bedarf_gelernt("tor_probe"), G.ram_bedarf("tor_probe"))
+assert RB.familie("fototor_eigen__IMG_1") == "fototor_" and RB.familie("mono_w03") == "mono_w" and RB.familie("fototor_bezug") == "fototor_bezug" and RB.familie("tor_gps") == "tor_gps"
+RB.bedarf_merken("sfm", 100); assert G.ram_bedarf("sfm", 1000) == 4500, "sfm: Bildformel bleibt Untergrenze"
+ok("Messung je Stufe ohne Schalter (RSS/cgroup/VRAM im Bericht), gelernter Bedarf, Familien")
+os.environ["RCPARK_RAM_JE_STUFE"] = "1"; RB.frei(name="andere"); RB.aendern(500, name="kette")
+G.lauf(B, "wachsend", [sys.executable, "-c", "x = bytearray(1200 << 20); import time; time.sleep(7)"], L, ram_mb=600)
+e = B["schritte"][-1]; assert e.get("ram_nachgebucht_mb", 0) >= 2600 and e["ok"] and lesen()["kette"] == 500, (e, lesen())
+ok(f"Stufe waechst ueber ihre Buchung (600 MiB, belegt {e['speicher']['rss_mb']}): nachgebucht auf {e['ram_nachgebucht_mb']} MiB statt Abbruch, danach wieder 500")
+RB.aendern(4000, name="andere"); assert RB.frei_fuer("kette") == 10000 - 4000 and RB.andere_mb("kette") == 4000; RB.frei(name="andere")
+ok("frei_fuer = Grenze - Hauptbuchungen der anderen")
 
 sys.stdout = AUS; shutil.rmtree(t); print("ok ram_buchung")
