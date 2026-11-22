@@ -32,9 +32,9 @@ T = os.path.dirname(os.path.abspath(__file__))
 LIZENZ = "YouTube Standardlizenz - NUR Messvorlage (Kameras/Bruecke im SfM), NIE Textur/Farbe/Produktinhalt (modelle/LIZENZ_WERKZEUGE.md)"
 # Suchvorlagen: {name} = Objektname, {ort} = Ort aus objekt.json. Generisch: Objekte ohne Durchfahrt liefern keinen Treffer.
 VORLAGEN = ["{name} {ort}", "{name} Durchfahrt", "{name} Straßenbahn", "{ort} Straßenbahn Führerstandsmitfahrt", "{ort} Straßenbahn Führerstand", "{ort} tram cab ride",
-            "{ort} walking tour 4K", "{ort} Altstadt Rundgang", "{name} walk"]
+            "{ort} walking tour 4K", "{ort} walking tour", "{ort} Altstadt Rundgang", "{name} walk", "{ort} Führerstandsmitfahrt Linie", "{ort} Straßenbahn Linie Führerstand"]
 MARKE = "bruecke_"          # Ordnername der Abschnitte (im Sammelordner 'video_bruecke_bruecke_<clip>_<t0>__vf_NNNN') - seiten_erkennen erkennt Brueckenbilder daran
-RASTER_VERSION = "v3-flach"           # Zwischenstand raster_<id>.json gilt nur mit gleicher Version (v3: Anteil strukturloser Bloecke je Rasterbild)
+RASTER_VERSION = "v4-grobfein"           # Zwischenstand raster_<id>.json gilt nur mit gleicher Version (v3: Anteil strukturloser Bloecke je Rasterbild)
 
 
 # ---------------------------------------------------------------- reine Logik (tools/test_video_bruecke.py)
@@ -50,11 +50,12 @@ def anfragen(name, ort, vorlagen=VORLAGEN):
 
 def kandidaten_ordnen(kand, name, max_clips, max_s):
     """Hoechstens die Haelfte der Plaetze fuer Titel mit dem Objektnamen (nach Anfrage/Platz), der Rest reihum ueber die Anfragen (Platz 1 jeder Anfrage, dann Platz 2 ...):
-    Fuehrerstandsfahrten nennen das Bauwerk nie im Titel und duerfen nicht hinter zwanzig Drohnenclips verschwinden. Clips ueber max_s (oder ohne Dauer) raus."""
+    Fuehrerstandsfahrten nennen das Bauwerk nie im Titel und duerfen nicht hinter zwanzig Drohnenclips verschwinden. Der Rest nach der Zahl der Anfragen, die den Clip
+    fanden (22.11.: Linie-1-Fahrt cIn_23k0DRc kam in 4 Anfragen, wurde aber bei 14 Plaetzen reihum nie gerastert; Rundgaenge 45-98 min fielen unter --max-s 2400). Ueber max_s raus."""
     nm = (name or "").split("(")[0].strip().lower()
     k = [c for c in kand if c.get("dauer") and c["dauer"] <= max_s]
     mit = sorted((c for c in k if nm and nm in (c.get("titel") or "").lower()), key=lambda c: (c.get("rang", 0), c.get("platz", 0)))[:max(1, max_clips // 2)]
-    rest = sorted((c for c in k if c not in mit), key=lambda c: (c.get("platz", 0), c.get("rang", 0)))
+    rest = sorted((c for c in k if c not in mit), key=lambda c: (-c.get("n_anfragen", 1), c.get("platz", 0), c.get("rang", 0)))
     return (mit + rest)[:max_clips]
 
 
@@ -236,28 +237,46 @@ def laden(vid, ziel, hoehe, abschnitt=None, versuche=("avc1", "vp9", "")):
     return None, "; ".join(meld)
 
 
-def grobraster(video, R_teile, s, min_inlier, raster, kante=640):
-    """Ein Bild je raster s gegen die Referenzen jedes Teils; Helligkeit alle 0,5 s. Rueckgabe (raster_liste, hell_liste)."""
+def feinzeiten(raster_grob, min_inlier, fein=1.0, rand=None, anteil=0.5):
+    """Zeiten fuer die Verfeinerung: um jedes Grobbild mit einem Teil >= anteil x min_inlier im Abstand fein, +-rand s (Standard: Grobschritt), ohne schon gerasterte Zeiten."""
+    if len(raster_grob) < 2: return []
+    schritt = float(np.median(np.diff([r["t"] for r in raster_grob]))); rand = schritt if rand is None else rand; alt = {round(r["t"]) for r in raster_grob}; z = set()
+    for r in raster_grob:
+        if any(v >= anteil * min_inlier for v in (r.get("treffer") or {}).values()):
+            for t in np.arange(max(0.0, r["t"] - rand), r["t"] + rand + 1e-6, fein):
+                if round(float(t)) not in alt: z.add(round(float(t), 2))
+    return sorted(z)
+
+
+def grobraster(video, R_teile, s, min_inlier, raster, kante=640, zeiten=None):
+    """Ein Bild je raster s (oder genau an den Zeiten 'zeiten') gegen die Referenzen jedes Teils; Helligkeit alle 0,5 s (nur ohne 'zeiten').
+    Rueckgabe (raster_liste, hell_liste)."""
     import cv2, video_suchen as VS
-    cap = cv2.VideoCapture(video); fps = cap.get(cv2.CAP_PROP_FPS) or 25.0; i = 0; nxt_r = 0.0; nxt_h = 0.0; RL = []; HL = []; zu = {k: {} for k in R_teile}; h_vor = None
+    cap = cv2.VideoCapture(video); fps = cap.get(cv2.CAP_PROP_FPS) or 25.0; i = 0; nxt_h = 0.0 if zeiten is None else float("inf"); RL = []; HL = []; zu = {k: {} for k in R_teile}; h_vor = None
+    Z = list(zeiten) if zeiten is not None else None; nxt_r = (Z.pop(0) if Z else float("inf")) if Z is not None else 0.0
     while True:
+        if nxt_r == float("inf") and nxt_h == float("inf"): break
         ok = cap.grab()
         if not ok: break
         t = i / fps; i += 1
-        if t + 1e-6 < min(nxt_r, nxt_h): continue
+        if t + 0.5 / fps < min(nxt_r, nxt_h): continue
         ok, im = cap.retrieve()
         if not ok: continue
         g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); f = kante / max(g.shape)
         if f < 1: g = cv2.resize(g, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
-        if t + 1e-6 >= nxt_h:
+        if t + 0.5 / fps >= nxt_h:
             hi = cv2.calcHist([g], [0], None, [32], [0, 256]).ravel(); hi = hi / max(1.0, hi.sum())
             HL.append((round(t, 2), round(float(g.mean()), 1), int(schnitt(h_vor, hi)) if h_vor is not None else 0)); h_vor = hi; nxt_h += 0.5
-        if t + 1e-6 >= nxt_r:
+        if t + 0.5 / fps >= nxt_r:
             tr = {}
             for k, R in R_teile.items():
                 n, _ = VS.treffer(g, R, None, s, min_inlier, zu[k])
                 if n: tr[str(k)] = int(n)
-            RL.append(dict(t=round(t, 2), treffer=tr, flach=round(flach_anteil(g), 3))); nxt_r += raster
+            RL.append(dict(t=round(t, 2), treffer=tr, flach=round(flach_anteil(g), 3)))
+            if Z is None: nxt_r += raster
+            else:
+                while Z and Z[0] <= t + 0.5 / fps: Z.pop(0)
+                nxt_r = Z.pop(0) if Z else float("inf")
     cap.release(); return RL, HL
 
 
@@ -296,7 +315,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("objekt"); ap.add_argument("--aus", required=True)
     ap.add_argument("--teile", help="seiten_modelle.json oder seiten.json eines frueheren Laufs (Referenz je Seiten-Teil)"); ap.add_argument("--fotos", help="Bildordner zu --teile (Sammelordner); Standard objekt.json fotos_dir")
     ap.add_argument("--min-teil-bilder", type=int, default=30); ap.add_argument("--ref-je-teil", type=int, default=8); ap.add_argument("--min-inlier", type=int, default=40)
-    ap.add_argument("--raster", type=float, default=2.0); ap.add_argument("--suchen", type=int, default=8); ap.add_argument("--max-clips", type=int, default=12); ap.add_argument("--max-s", type=float, default=2400)
+    ap.add_argument("--raster", type=float, default=5.0); ap.add_argument("--fein", type=float, default=1.0, help="Verfeinerung um Grobtreffer (s, 0 = aus)"); ap.add_argument("--suchen", type=int, default=8); ap.add_argument("--max-clips", type=int, default=12); ap.add_argument("--max-s", type=float, default=6000)
     ap.add_argument("--nur", nargs="*", help="nur diese Clip-IDs (Pruefmaterial; die Kette sucht selbst)"); ap.add_argument("--anfragen", nargs="*")
     ap.add_argument("--max-luecke", type=float, default=30.0); ap.add_argument("--max-bogen", type=float, default=8.0); ap.add_argument("--nach-max", type=float, default=30.0)
     ap.add_argument("--ueberlapp", type=float, default=0.7, help="Mindestueberlappung benachbarter Brueckenbilder (aus dem optischen Fluss)"); ap.add_argument("--max-bilder", type=int, default=250, help="je Abschnitt")
@@ -318,7 +337,7 @@ def main(argv=None):
     for k, L in teile.items():
         R = VS.sift_ref(auswahl(L, a.ref_je_teil))
         if R: R_teile[k] = R
-    ref_sig = hashlib.sha1(json.dumps(sorted((str(k), [x[0] for x in R]) for k, R in R_teile.items()) + [a.min_inlier, a.raster, RASTER_VERSION]).encode()).hexdigest()[:12]
+    ref_sig = hashlib.sha1(json.dumps(sorted((str(k), [x[0] for x in R]) for k, R in R_teile.items()) + [a.min_inlier, a.raster, a.fein, RASTER_VERSION]).encode()).hexdigest()[:12]
     print(f"Referenz [{woher}]: " + ", ".join(f"Teil {k}: {len(R)} von {len(teile[k])} Fotos" for k, R in R_teile.items()) + f" (GPU {VS.DEV}, {time.time() - t0:.0f} s)", flush=True)
     # Kandidaten
     name = obj.get("name", ""); ort = obj.get("ort", ""); kand = {}
@@ -329,6 +348,7 @@ def main(argv=None):
             r = subprocess.run(["yt-dlp", "--flat-playlist", "--print", "%(id)s|%(duration)s|%(title)s", f"ytsearch{a.suchen}:{q}"], capture_output=True, text=True, timeout=300)
             for j, ln in enumerate(r.stdout.splitlines()):
                 p = ln.split("|", 2)
+                if len(p) == 3 and p[0] in kand: kand[p[0]]["n_anfragen"] = kand[p[0]].get("n_anfragen", 1) + 1      # von mehreren Anfragen gefunden = passender
                 if len(p) == 3 and p[0] not in kand:
                     try: du = float(p[1])
                     except ValueError: du = None
@@ -343,7 +363,10 @@ def main(argv=None):
         else:
             h = 360 if (c.get("dauer") or 0) > 600 else 480; vd = os.path.join(a.aus, "vorschau", c["id"]); v, info = laden(c["id"], vd, h)
             if not v: c["status"] = "Vorschau-Download gescheitert: " + info; erg.append(c); n_dl_fehler += 1; shutil.rmtree(vd, ignore_errors=True); print(f"  {c['id']}: {c['status'][:160]}", flush=True); continue
-            RL, HL = grobraster(v, R_teile, s, a.min_inlier, a.raster); shutil.rmtree(vd, ignore_errors=True)
+            RL, HL = grobraster(v, R_teile, s, a.min_inlier, a.raster)            # grob (Standard 5 s), dann um Treffer im Abstand --fein verfeinern (30-min-Videos sparsam)
+            fz = feinzeiten(RL, a.min_inlier, a.fein) if a.fein > 0 else []
+            if fz: RL = sorted(RL + grobraster(v, R_teile, s, a.min_inlier, a.raster, zeiten=fz)[0], key=lambda r: r["t"])
+            shutil.rmtree(vd, ignore_errors=True)
             json.dump(dict(ref_sig=ref_sig, id=c["id"], info=info, raster=RL, hell=HL), open(rj, "w"))
         df = durchfahrten(RL, HL, a.min_inlier, a.max_luecke, nach_max=a.nach_max, max_bogen_s=a.max_bogen)
         je = {}
