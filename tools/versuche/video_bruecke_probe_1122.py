@@ -102,8 +102,15 @@ def merkmale(a):
     print(f"Merkmale {len(namen)} Bilder {time.time() - t0:.0f} s, {len(P)} Paare", flush=True)
     out = {"namen": np.array(namen)}
     for n in namen: out["kp_" + n] = F[n]["keypoints"][0].cpu().numpy().astype(np.float32)
-    k = 0
+    k = 0; alt = None
+    if a.lg_alt:                                     # Paare zweier Bilder, die schon in der alten Datei mit GLEICHEN Schluesselpunkten standen, nicht neu rechnen
+        Z = np.load(a.lg_alt, allow_pickle=True); an = set(Z["namen"].tolist())
+        alt = {n for n in namen if n in an and np.array_equal(Z["kp_" + n], out["kp_" + n])}; zk = set(Z.files)
+        print(f"alte Zuordnung: {len(alt)} von {len(namen)} Bildern uebernommen", flush=True)
     for x, y in P:
+        if alt is not None and x in alt and y in alt:
+            if f"m_{x}|{y}" in zk: out[f"m_{x}|{y}"] = Z[f"m_{x}|{y}"]; k += 1
+            continue
         with torch.no_grad(): m = lg({"image0": F[x], "image1": F[y]})["matches"][0].cpu().numpy().astype(np.int32)
         if len(m) >= 15: out[f"m_{x}|{y}"] = m; k += 1
     out["meta"] = np.array(json.dumps(dict(extractor="aliked", max_kp=4096, resize=1600, paare=len(P))))
@@ -342,6 +349,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage", "wand", "schiedsrichter", "seiten"]); ap.add_argument("--aus", required=True)
     ap.add_argument("--bruecke", nargs="*", default=[]); ap.add_argument("--n", type=int, default=40)
     ap.add_argument("--bruecke-seiten", action="store_true", help="sfm: Brueckenbilder je Seite (Gemeinschaften wie Seiten-Pruefer), Seiten nur ueber Zeitketten verbinden")
+    ap.add_argument("--lg-alt", help="merkmale: fruehere lg.npz desselben Bildordners - Paare alter Bilder uebernehmen")
     ap.add_argument("--db", help="seiten: Datenbank (verifiziert)")
     ap.add_argument("--lg", help="sfm: Zuordnungsdatei (Standard <aus>/lg<tag>.npz)")
     ap.add_argument("--tol-m", type=float, default=1.0, help="RANSAC-Schwelle Sim3 in Metern (lage)")

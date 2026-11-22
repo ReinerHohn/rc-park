@@ -236,6 +236,18 @@ def auswahl(pfade, n, eigen_zuerst="eigen__"):
 
 
 # ---------------------------------------------------------------- Video-Ein/Ausgabe
+SPERRE_MUSTER = ("confirm you're not a bot", "confirm you’re not a bot", "not a bot", "http error 429", "too many requests", "rate-limited", "rate limited")
+GESPERRT = "QUELLE GESPERRT"
+DICHTE_VERSION = "v2-max0.5s"          # Manifest mit anderer Version = Bilder neu ziehen (aus dem behaltenen Abschnittsvideo, ohne Download)
+
+
+def gesperrt(stderr):
+    """yt-dlp-Fehlertext -> True, wenn die QUELLE den Abruf sperrt (Bot-Pruefung/429), nicht das Video fehlt. 22.11.2026: ab ~19:10 'Sign in to confirm you're not a bot'
+    fuer jeden Abruf - die Kette meldete das als 'kein Download' wie einen fehlenden Clip; richtig ist 'Quelle gesperrt, spaeter wiederholen'."""
+    t = (stderr or "").lower()
+    return any(m in t for m in SPERRE_MUSTER)
+
+
 def video_ok(p):
     """ffprobe: Datei lesbar, Videostrom mit Dauer > 0 -> (ok, dauer_s, breite, hoehe)."""
     if not p or not os.path.isfile(p) or os.path.getsize(p) < 10000: return False, 0.0, 0, 0
@@ -254,6 +266,7 @@ def laden(vid, ziel, hoehe, abschnitt=None, versuche=("avc1", "vp9", "")):
         cmd = ["yt-dlp", "-q", "--no-warnings", "-f", fmt, "-o", os.path.join(ziel, "v.%(ext)s"), "--no-playlist", "--no-cache-dir", "--paths", "temp:" + ziel]
         if abschnitt: cmd += ["--download-sections", f"*{abschnitt[0]:.1f}-{abschnitt[1]:.1f}"]
         r = subprocess.run(cmd + [f"https://youtu.be/{vid}"], capture_output=True, text=True, timeout=1800)
+        if gesperrt(r.stderr): return None, f"{GESPERRT} (Bot-Pruefung/Ratenbegrenzung) - spaeter wiederholen: " + (r.stderr or "").strip()[-100:]
         vv = [p for p in glob.glob(os.path.join(ziel, "v.*")) if not p.endswith((".part", ".ytdl"))]
         ok = video_ok(vv[0]) if vv else (False, 0, 0, 0)
         if ok[0]: return vv[0], f"{cod or 'beliebig'} {ok[2]}x{ok[3]} {ok[1]:.0f} s"
@@ -386,7 +399,7 @@ def main(argv=None):
         if alt.get("ref_sig") == ref_sig: RL, HL, info = alt["raster"], alt["hell"], alt.get("info", "")
         else:
             h = 360 if (c.get("dauer") or 0) > 600 else 480; vd = os.path.join(a.aus, "vorschau", c["id"]); v, info = laden(c["id"], vd, h)
-            if not v: c["status"] = "Vorschau-Download gescheitert: " + info; erg.append(c); n_dl_fehler += 1; shutil.rmtree(vd, ignore_errors=True); print(f"  {c['id']}: {c['status'][:160]}", flush=True); continue
+            if not v: c["status"] = "Vorschau-Download gescheitert: " + info; c["quelle_gesperrt"] = info.startswith(GESPERRT); erg.append(c); n_dl_fehler += 1; shutil.rmtree(vd, ignore_errors=True); print(f"  {c['id']}: {c['status'][:160]}", flush=True); continue
             RL, HL = grobraster(v, R_teile, s, a.min_inlier, a.raster)            # grob (Standard 5 s), dann um Treffer im Abstand --fein verfeinern (30-min-Videos sparsam)
             fz = feinzeiten(RL, a.min_inlier, a.fein) if a.fein > 0 else []
             if fz: RL = sorted(RL + grobraster(v, R_teile, s, a.min_inlier, a.raster, zeiten=fz)[0], key=lambda r: r["t"])
@@ -403,15 +416,20 @@ def main(argv=None):
         if not a.nur_grob:
             for d in df:
                 ab = os.path.join(a.aus, f"{MARKE}{c['id']}_{int(d['t0']):05d}")
-                if os.path.isfile(os.path.join(ab, "manifest.json")) and json.load(open(os.path.join(ab, "manifest.json"))).get("abschnitt") == [d["t0"], d["t1"]]:
+                man_alt = json.load(open(os.path.join(ab, "manifest.json"))) if os.path.isfile(os.path.join(ab, "manifest.json")) else {}
+                if man_alt.get("abschnitt") == [d["t0"], d["t1"]] and man_alt.get("dichte_version") == DICHTE_VERSION:
                     man = json.load(open(os.path.join(ab, "manifest.json"))); d.update(ordner=ab, bilder=len(man["frames"]), wiederverwendet=True)
                 else:
-                    vd = os.path.join(a.aus, "abschnitt", f"{c['id']}_{int(d['t0'])}"); v, info = laden(c["id"], vd, a.hoehe, (d["t0"], d["t1"]))
-                    if not v: d["fehler"] = "Abschnitt-Download gescheitert: " + info; n_dl_fehler += 1; continue
+                    # Abschnittsvideo (<= --hoehe) wird BEHALTEN (22.11.: geloeschte Abschnitte konnten unter der Bot-Sperre nicht dichter nachgezogen werden);
+                    # liegt es schon lesbar da (gleicher Abschnitt), wird nicht neu geladen
+                    vd = os.path.join(a.aus, "abschnitt", f"{c['id']}_{int(d['t0'])}"); lok = [p_ for p_ in glob.glob(os.path.join(vd, "v.*")) if video_ok(p_)[0]]
+                    if lok and man_alt.get("abschnitt") == [d["t0"], d["t1"]]: v, info = lok[0], man_alt.get("video", "lokal") + " (lokal)"
+                    else: v, info = laden(c["id"], vd, a.hoehe, (d["t0"], d["t1"]))
+                    if not v: d["fehler"] = "Abschnitt-Download gescheitert: " + info; d["quelle_gesperrt"] = info.startswith(GESPERRT); n_dl_fehler += 1; print(f"    Abschnitt {d['t0']}-{d['t1']} s: {info[:140]}", flush=True); continue
                     if os.path.isdir(ab): shutil.rmtree(ab)
-                    fr, st = dicht_ablegen(v, ab, a.ueberlapp, a.max_bilder, t_versatz=d["t0"]); shutil.rmtree(vd, ignore_errors=True)
+                    fr, st = dicht_ablegen(v, ab, a.ueberlapp, a.max_bilder, t_versatz=d["t0"])
                     man = dict(quelle=f"https://youtu.be/{c['id']}", clip=c["id"], titel=c.get("titel"), abschnitt=[d["t0"], d["t1"]], art=d["art"], teile=d["teile"], beleg=d["beleg"],
-                               video=info, ueberlapp_ziel=a.ueberlapp, lizenz=LIZENZ, zeit_hinweis="t = Abschnittsbeginn + Bildzeit (+- naechstes Schluesselbild des Downloads)", **st, frames=fr)
+                               video=info, video_datei=os.path.abspath(v), dichte_version=DICHTE_VERSION, ueberlapp_ziel=a.ueberlapp, lizenz=LIZENZ, zeit_hinweis="t = Abschnittsbeginn + Bildzeit (+- naechstes Schluesselbild des Downloads)", **st, frames=fr)
                     json.dump(man, open(os.path.join(ab, "manifest.json"), "w"), indent=1, ensure_ascii=False); d.update(ordner=ab, bilder=len(fr), **{k: st[k] for k in ("fluss_median_px", "gekappt") if k in st})
                     print(f"    Abschnitt {d['t0']}-{d['t1']} s: {len(fr)} Brueckenbilder ({info}, Fluss-Median {st.get('fluss_median_px')} px/Bild) -> {ab}", flush=True)
                 fr_ = json.load(open(os.path.join(ab, "manifest.json")))["frames"]
@@ -422,10 +440,13 @@ def main(argv=None):
         erg.append(c)
         json.dump(dict(objekt=op, referenz={str(k): [x[0] for x in R] for k, R in R_teile.items()}, referenz_herkunft=woher, lizenz=LIZENZ, parameter=vars(a), clips=erg), open(os.path.join(a.aus, "video_bruecke.json"), "w"), indent=1, ensure_ascii=False)
     n_df = sum(len(c.get("durchfahrten", [])) for c in erg)
+    n_sp = sum(1 for c in erg if c.get("quelle_gesperrt")) + sum(1 for c in erg for d in c.get("durchfahrten", []) if d.get("quelle_gesperrt"))
     json.dump(dict(objekt=op, referenz={str(k): [x[0] for x in R] for k, R in R_teile.items()}, referenz_herkunft=woher, lizenz=LIZENZ, parameter=vars(a), clips=erg, durchfahrten=n_df,
-                   brueckenbilder=len(geprueft), sekunden=round(time.time() - t0)), open(os.path.join(a.aus, "video_bruecke.json"), "w"), indent=1, ensure_ascii=False)
+                   brueckenbilder=len(geprueft), quelle_gesperrt=n_sp, sekunden=round(time.time() - t0)), open(os.path.join(a.aus, "video_bruecke.json"), "w"), indent=1, ensure_ascii=False)
     json.dump(dict(objekt=op, min_inlier=a.min_inlier, lizenz=LIZENZ, quelle="tools/video_bruecke.py", treffer=len(geprueft), bilder=geprueft), open(os.path.join(a.aus, "bruecke_geprueft.json"), "w"), indent=1, ensure_ascii=False)
     print(f"ERGEBNIS video_bruecke: {len(erg)} Clips gerastert, {n_df} Durchfahrt(en), {len(geprueft)} Brueckenbilder -> {a.aus}/bruecke_geprueft.json ({time.time() - t0:.0f} s)", flush=True)
+    if n_sp: print(f"WARNUNG {GESPERRT}: {n_sp} Abruf(e) von der Quelle gesperrt (Bot-Pruefung/429) - kein Befund 'kein Treffer', spaeter wiederholen (Raster/Abschnitte bleiben zwischengespeichert)")
+    if erg and all(c.get("quelle_gesperrt") for c in erg): print(f"FEHLER {GESPERRT}: jeder Abruf gesperrt"); return 4
     if erg and all(str(c.get("status", "")).startswith("Vorschau-Download gescheitert") for c in erg): print("FEHLER: alle Vorschau-Downloads gescheitert"); return 3
     return 0
 

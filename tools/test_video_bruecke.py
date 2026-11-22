@@ -139,5 +139,9 @@ pruef("anfahrt: abnehmende Inlier -> keine", V.durchfahrten(ab, hell_, 40) == []
 # 22. Fluss unterschaetzt (dunkler Bogen, Umdrehen): max_schritt begrenzt die Luecke trotzdem
 w, _ = V.bilder_waehlen([0.0] * 100, [100.0] * 100, 320, max_schritt=30)
 pruef("max_schritt: Luecken <= 30 Bilder", max(np.diff(w)) <= 30 and w[-1] == 99, w)
+# 23. Bot-Sperre der Quelle ist kein 'kein Treffer' (22.11. ab 19:10 jeder Abruf gesperrt)
+pruef("gesperrt: Bot-Pruefung erkannt", V.gesperrt("ERROR: [youtube] ppoP-G31RcE: Sign in to confirm you’re not a bot. This helps protect our community."))
+pruef("gesperrt: HTTP 429 erkannt", V.gesperrt("ERROR: unable to download video data: HTTP Error 429: Too Many Requests"))
+pruef("gesperrt: fehlendes Video ist keine Sperre", not V.gesperrt("ERROR: [youtube] abc: Video unavailable. This video has been removed by the uploader"))
 print(f"test_video_bruecke: {'alle Tests bestanden' if F == 0 else f'{F} FEHLER'}")
 sys.exit(1 if F else 0)

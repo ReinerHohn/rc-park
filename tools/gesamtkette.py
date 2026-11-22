@@ -281,8 +281,8 @@ def main():
         rc_b = lauf(B, "video_bruecke", [PY, "-I", "tools/video_bruecke.py", ZR, "--aus", VB] + (["--teile", tj, "--fotos", os.path.join(D, "fotos")] if tj else []), log, timeout=6 * 3600)[0]
         try: vb_ = json.load(open(os.path.join(VB, "video_bruecke.json"))) if rc_b == 0 and frisch(os.path.join(VB, "video_bruecke.json"), t_b) else None
         except Exception: vb_ = None
-        if vb_ is None: notiz(B, "video_bruecke_ergebnis", False, fehler=f"video_bruecke rc {rc_b} oder video_bruecke.json nicht neu - Brueckenbilder frueherer Laeufe bleiben, neue fehlen")
-        else: notiz(B, "video_bruecke_ergebnis", True, durchfahrten=vb_.get("durchfahrten"), brueckenbilder=vb_.get("brueckenbilder"), referenz=vb_.get("referenz_herkunft"), lizenz=vb_.get("lizenz"),
+        if vb_ is None: notiz(B, "video_bruecke_ergebnis", False, fehler=("QUELLE GESPERRT (Bot-Pruefung/429) - spaeter wiederholen, kein Befund 'keine Durchfahrt'" if rc_b == 4 else f"video_bruecke rc {rc_b} oder video_bruecke.json nicht neu") + " - Brueckenbilder frueherer Laeufe bleiben, neue fehlen")
+        else: notiz(B, "video_bruecke_ergebnis", True, durchfahrten=vb_.get("durchfahrten"), brueckenbilder=vb_.get("brueckenbilder"), referenz=vb_.get("referenz_herkunft"), lizenz=vb_.get("lizenz"), quelle_gesperrt=vb_.get("quelle_gesperrt"),
                     clips=[dict(id=c_["id"], abschnitte=[[d_["t0"], d_["t1"], d_["art"], d_.get("teile"), d_.get("bilder")] for d_ in c_.get("durchfahrten", [])]) for c_ in vb_.get("clips", []) if c_.get("durchfahrten")],
                     hinweis="keine Durchfahrt gefunden (Objekt ohne Durchgang oder kein passendes Video) - nichts eingefuegt" if not vb_.get("durchfahrten") else "Brueckenbilder als Sequenz in 'sammeln' (Name video_bruecke_*__vf_NNNN)")
 
