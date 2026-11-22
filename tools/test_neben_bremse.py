@@ -17,8 +17,9 @@ sh = lambda *c: subprocess.run(list(c), capture_output=True, text=True)
 # 1 Regel
 S = dict(eng=2000, halt=1000, frei=3500, swap_min=1500, min_high=256)
 ok(NB.entscheiden(0, 5000, 9000, 0, None, 0, S) == 0, "genug frei -> FREI")
-ok(NB.entscheiden(0, 1500, 9000, 0, None, 0, S) == 1 and NB.entscheiden(0, 5000, 9000, 15, None, 0, S) == 1, "MemAvailable < ENG oder Haupt-PSI > 10 -> ENG")
-ok(NB.entscheiden(1, 800, 9000, 0, None, 0, S) == 2 and NB.entscheiden(0, 5000, 9000, 35, None, 0, S) == 2, "MemAvailable < HALT oder Haupt-PSI > 30 -> HALT")
+ok(NB.entscheiden(0, 1500, 9000, 0, None, 0, S) == 1 and NB.entscheiden(0, 3000, 9000, 15, None, 0, S) == 1, "MemAvailable < ENG oder Haupt-PSI > 10 bei < FREI -> ENG")
+ok(NB.entscheiden(1, 800, 9000, 0, None, 0, S) == 2 and NB.entscheiden(0, 1800, 9000, 35, None, 0, S) == 2, "MemAvailable < HALT oder Haupt-PSI > 30 bei < ENG -> HALT")
+ok(NB.entscheiden(0, 9000, 9000, 42, None, 0, S) == 0, "hohe Haupt-PSI bei viel freiem Speicher (Kette 22.11.: 42 % bei 10 GB frei) -> kein Eingriff")
 ok(NB.entscheiden(2, 800, 1000, 0, None, 0, S) == 3 and NB.entscheiden(1, 800, 1000, 0, None, 0, S) == 2, "RAUS nur aus HALT und bei vollem Swap")
 ok(NB.entscheiden(2, 4000, 9000, 0, 100, 105, S) == 2 and NB.entscheiden(2, 4000, 9000, 0, 100, 111, S) == 1, "Rueckweg erst nach 10 s frei, eine Stufe")
 ok(NB.entscheiden(1, 2500, 9000, 0, None, 50, S) == 1, "zwischen ENG und FREI: Stufe halten (Hysterese)")
@@ -34,7 +35,7 @@ try:
            PY, "-I", LAST, "--gb", "0.3", "--rampe-s", "1", "--runden", "10000000", "--pause-s", "0.05")
     ok(r.returncode == 0, "Mini-Unit gestartet " + r.stderr.strip()[:100]); time.sleep(3)
     B = NB.Bremse(u, os.path.join(tmp, "b.log"), 500, dict(S, min_high=32)); cg = B.d; ok(bool(cg), "cgroup gefunden")
-    vor = B._lies_mb("memory.current"); NB.meminfo = lambda: (500, 9000); NB.haupt_cgroups = lambda e: []
+    vor = B._lies_mb("memory.current"); NB.meminfo = lambda: (500, 9000); NB.haupt_cgroups = lambda e, b=None: []
     B.schritt(); time.sleep(0.5)
     frz = "frozen 1" in open(os.path.join(cg, "cgroup.events")).read(); nach = B._lies_mb("memory.current"); sw = B._lies_mb("memory.swap.current")
     ok(B.stufe == 2 and frz, f"HALT: eingefroren (Stufe {B.stufe})")

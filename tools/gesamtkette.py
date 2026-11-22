@@ -41,7 +41,7 @@ Exit: 0 = Kette durchgelaufen, 2 = Datenplatte fehlt / modelle/<ziel>/objekt.jso
 """
 import sys, os, re, json, glob, shutil, subprocess, time, argparse, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ram_buchung as RB
+import ram_buchung as RB, gpu_buchung as GB
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = "/media/oem/scan/venv-seg/bin/python"; PYC = "/media/oem/scan/venv-colmap/bin/python"
@@ -125,6 +125,19 @@ def _ram_nach(rb):
     _ram_setzen()
 
 
+_GPU_FREI = [False]
+
+
+def _gpu_vor(name):
+    """GPU-BUCHUNG JE STUFE (22.11.2026, Schalter RCPARK_GPU_JE_STUFE=1, Standard AUS): eine Stufe, die in den letzten >= 2 vollstaendigen Laeufen
+    KEIN VRAM belegt hat (Bericht speicher.vram_mb, gelernt in .ram_bedarf.json), laeuft mit freigegebener GPU-Buchung - ein Nebenjob darf dann auf die Karte.
+    Vor der naechsten Stufe mit GPU-Bedarf (oder unbekanntem) wird zurueckgebucht (wartet, bis Platz ist; VRAM laesst sich nicht verdraengen)."""
+    if os.environ.get("RCPARK_GPU_JE_STUFE") != "1" or GB.MB <= 0 or not GB.NAME: return
+    v = RB.vram_gelernt(name); cpu = len(v) >= 2 and max(v) == 0
+    if cpu and not _GPU_FREI[0]: GB.frei(); _GPU_FREI[0] = True
+    elif not cpu and _GPU_FREI[0]: GB.belegen(); _GPU_FREI[0] = False
+
+
 def _b_dazu(B, e):
     """Schritt in den Bericht (gesperrt: mit RCPARK_NETZ_PARALLEL schreiben zwei Faeden)."""
     with _B_SPERRE: B["schritte"] += [e]; __import__("json_sicher").schreiben(B["_pfad"], B)
@@ -190,7 +203,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), ram_mb=None
     pf_ = platz_fehler(platz) if platz else ""
     if pf_:                                                                                           # 17.11.2026: Stufe schreibt auf eine andere Platte (Verknuepfung) - dort pruefen; kein Abbruch der Kette, die Stufe gilt als gescheitert
         e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ/PLATTE: " + pf_ + " - Stufe nicht gestartet"); _b_dazu(B, e); print("    FEHLER: " + e["fehler"], flush=True); return 3, ""
-    rb = _ram_vor(name, ram_mb); spitze = [0]; mess_ende = threading.Event()         # 20.11.2026: RAM-Buchung je Stufe (nur mit RCPARK_RAM_JE_STUFE=1); die Wartezeit zaehlt nicht zum Zeitlimit der Stufe
+    _gpu_vor(name); rb = _ram_vor(name, ram_mb); spitze = [0]; mess_ende = threading.Event()         # 20.11.2026: RAM-Buchung je Stufe (nur mit RCPARK_RAM_JE_STUFE=1); die Wartezeit zaehlt nicht zum Zeitlimit der Stufe
     t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
@@ -204,12 +217,12 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), ram_mb=None
                 os.killpg(p.pid, signal.SIGKILL)
             except ProcessLookupError: pass
         uhr = threading.Timer(timeout, _stop); uhr.daemon = True; uhr.start()
-        cg_spitze = RB.CgroupSpitze(); vram = [0]; nachgebucht = []
+        cg_spitze = RB.CgroupSpitze(); vram = [0, 0]; nachgebucht = []
         def _messen():                                                                               # Speicher der Stufe IMMER mitschreiben (22.11.2026: Grundlage der Buchung je Stufe; vorher nur mit Schalter)
-            t_v = 0.0                                                                                # RSS der Stufe alle 5 s, VRAM der Stufenprozesse alle 15 s (nvidia-smi ~50 ms), cgroup-Spitze am Ende
+            t_v = time.time()                                                                        # RSS und VRAM der Stufenprozesse alle 5 s (nvidia-smi ~50 ms), cgroup-Spitze am Ende
             while not mess_ende.is_set():
                 spitze[0] = max(spitze[0], RB.rss_sitzung_mb(p.pid))
-                if time.time() - t_v > 15: vram[0] = max(vram[0], RB.vram_mb(RB.sitzung_pids(p.pid))); t_v = time.time()
+                if time.time() - t_v >= 4.5: vram[0] = max(vram[0], RB.vram_mb(RB.sitzung_pids(p.pid))); vram[1] += 1; t_v = time.time()
                 if rb and spitze[0] > rb["mb"] - min(500, rb["mb"] // 4):                                                # NACHBUCHEN statt sterben: die Stufe waechst ueber ihre Buchung -> sofort hoeher buchen
                     neu_ = spitze[0] + 1500; nachgebucht.append(neu_)                                # (ohne Warten; MemoryHigh des Dienstes bleibt die Obergrenze, Nebenjobs bremst tools/neben_bremse.py)
                     with _RAM_SPERRE: _RAM_AKTIV[rb["schl"]] = rb["mb"] = neu_
@@ -225,7 +238,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), ram_mb=None
     if rb: e.update(ram_mb=rb["mb"], ram_spitze_mb=spitze[0], ram_gewartet_s=rb["gewartet"])
     e["speicher"] = dict(rss_mb=spitze[0], cgroup_mb=cg_spitze.wert(), vram_mb=vram[0]); cg_spitze.zu()   # 22.11.2026: Spitze je Stufe (RSS der Stufe, cgroup des Dienstes inkl. Kette+Cache, VRAM der Stufe)
     if nachgebucht: e["ram_nachgebucht_mb"] = nachgebucht[-1]
-    if r.returncode == 0 and not abgelaufen and RB.NAME: RB.bedarf_merken(name, spitze[0])                                 # gelernter Bedarf fuer die naechste Buchung (nur vollstaendige Stufen)
+    if r.returncode == 0 and not abgelaufen and RB.NAME: RB.bedarf_merken(name, spitze[0], vram_mb=vram[0] if vram[1] >= 3 else None)   # VRAM nur bei >= 3 Proben (sonst koennte eine kurze GPU-Stufe als CPU-Stufe gelten)                                 # gelernter Bedarf fuer die naechste Buchung (nur vollstaendige Stufen)
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1

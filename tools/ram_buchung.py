@@ -196,15 +196,24 @@ def bedarf_gelernt(stufe):
     except Exception: return 0
 
 
-def bedarf_merken(stufe, spitze_mb, n=5):
-    """Spitze einer Stufe merken (letzte n Werte je Familie). Schreibt unter der Buchungssperre, damit zwei Ketten sich nicht ueberschreiben."""
+def vram_gelernt(stufe):
+    """Gemessene VRAM-Spitzen (MiB) der letzten Laeufe dieser Stufenfamilie (Liste, leer = nie gemessen)."""
+    try: return list(json.load(open(BEDARF)).get(familie(stufe), {}).get("vram", []))
+    except Exception: return []
+
+
+def bedarf_merken(stufe, spitze_mb, n=5, vram_mb=None):
+    """Spitze einer Stufe merken (letzte n Werte je Familie; vram_mb = VRAM-Spitze der Stufe, None = nicht gemessen).
+    Schreibt unter der Buchungssperre, damit zwei Ketten sich nicht ueberschreiben."""
     if spitze_mb <= 0 or not os.path.isdir(os.path.dirname(BEDARF)): return
     try:
         with open(BUCH + ".lock", "a") as L:
             fcntl.flock(L, fcntl.LOCK_EX)
             try: d = json.load(open(BEDARF))
             except Exception: d = {}
-            e = d.setdefault(familie(stufe), {}); e["spitzen"] = (e.get("spitzen", []) + [int(spitze_mb)])[-n:]; e["zeit"] = time.strftime("%Y-%m-%d %H:%M")
+            e = d.setdefault(familie(stufe), {}); e["spitzen"] = (e.get("spitzen", []) + [int(spitze_mb)])[-n:]
+            if vram_mb is not None: e["vram"] = (e.get("vram", []) + [int(vram_mb)])[-n:]
+            e["zeit"] = time.strftime("%Y-%m-%d %H:%M")
             with open(BEDARF + ".tmp", "w") as f: json.dump(d, f, indent=0, sort_keys=True)
             os.replace(BEDARF + ".tmp", BEDARF)
     except Exception as e_: print("HINWEIS ram_bedarf nicht geschrieben:", e_, flush=True)

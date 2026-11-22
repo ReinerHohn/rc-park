@@ -8,8 +8,8 @@ Fasst NUR den eigenen Nebenjob an (seine cgroup-Dateien, systemctl --user freeze
 
 Stufen (Messgroessen: MemAvailable und SwapFree aus /proc/meminfo, 'full avg10' aus memory.pressure der Jobs mit Hauptbuchung):
   0 FREI    memory.high = Startwert (JOB_RAM_MB des Nebenjobs)
-  1 ENG     MemAvailable < ENG_MB (2000) oder PSI full eines HAUPTjobs (memory.pressure seiner cgroup) > 10 %: memory.high auf belegt - Fehlbetrag senken (Kernel lagert SOFORT aus, Nebenjob wird langsamer)
-  2 HALT    MemAvailable < HALT_MB (1000) oder PSI full > 30 %: Nebenjob einfrieren (cgroup-Freezer) und per memory.reclaim auslagern -> RAM frei fuer den Hauptjob
+  1 ENG     MemAvailable < ENG_MB (2000), oder PSI full eines HAUPTjobs (memory.pressure seiner cgroup) > 10 % bei MemAvailable < FREI_MB: memory.high auf belegt - Fehlbetrag senken (Kernel lagert SOFORT aus, Nebenjob wird langsamer)
+  2 HALT    MemAvailable < HALT_MB (1000), oder Haupt-PSI full > 30 % bei MemAvailable < ENG_MB: Nebenjob einfrieren (cgroup-Freezer) und per memory.reclaim auslagern -> RAM frei fuer den Hauptjob
   3 RAUS    im HALT und SwapFree < SWAP_MIN_MB (1500): Nebenjob beenden (SIGKILL an seine Prozessgruppe), Marke <LOG>.verdraengt -> tools/neben_lauf.sh meldet
             rc 75 'NEBEN_VERDRAENGT' oder startet neu, wenn Speicher frei ist
   zurueck   MemAvailable > FREI_MB (3500) fuer 10 s: eine Stufe zurueck (auftauen, dann memory.high schrittweise wieder bis zum Startwert)
@@ -47,15 +47,15 @@ def haupt_cgroups(eigen, buch="/media/oem/scan/rc-park_daten/.ram_buchung"):
 def entscheiden(stufe, avail, swapfrei, psi, frei_seit, jetzt, S):
     """Naechste Stufe (0..3) aus Messwerten - reine Regel, getestet ohne cgroup. frei_seit = Zeitpunkt, seit dem avail > FREI (None = nicht frei)."""
     if stufe >= 2 and swapfrei < S["swap_min"] and avail < S["halt"]: return 3
-    if avail < S["halt"] or psi > 30: return max(stufe, 2)
-    if avail < S["eng"] or psi > 10: return max(stufe, 1)
+    if avail < S["halt"] or (psi > 30 and avail < S["eng"]): return max(stufe, 2)       # PSI nur zusammen mit knappem Speicher: die Kette allein zeigte am 22.11.
+    if avail < S["eng"] or (psi > 10 and avail < S["frei"]): return max(stufe, 1)        # bis 42 % PSI bei 10 GB frei (Seitencache/Verdichtung), das ist kein Mangel
     if stufe > 0 and frei_seit is not None and jetzt - frei_seit >= 10: return stufe - 1
     return stufe
 
 
 class Bremse:
-    def __init__(self, unit, log, high_mb, S, takt=1.0):
-        self.unit, self.log, self.S, self.takt = unit, log, S, takt
+    def __init__(self, unit, log, high_mb, S, takt=1.0, buchung=None):
+        self.unit, self.log, self.S, self.takt, self.buchung = unit, log, S, takt, buchung or "/media/oem/scan/rc-park_daten/.ram_buchung"
         self.d = self._cg(); self.h0 = high_mb or self._lies_mb("memory.high") or 2048; self.stufe = 0; self.frei_seit = None; self.high = self.h0
         self.haupt = []; self.haupt_t = 0.0
 
@@ -100,7 +100,7 @@ class Bremse:
 
     def schritt(self):
         avail, swapfrei = meminfo(); jetzt = time.time()
-        if jetzt - self.haupt_t > 30: self.haupt = haupt_cgroups(self.unit); self.haupt_t = jetzt
+        if jetzt - self.haupt_t > 30: self.haupt = haupt_cgroups(self.unit, self.buchung); self.haupt_t = jetzt
         psi = max([psi_full(os.path.join(d, "memory.pressure")) for d in self.haupt] or [0.0])     # Druck, unter dem die HAUPTjobs leiden
         self.frei_seit = (self.frei_seit or jetzt) if avail > self.S["frei"] else None
         neu = entscheiden(self.stufe, avail, swapfrei, psi, self.frei_seit, jetzt, self.S); cur = self._lies_mb("memory.current")
@@ -140,6 +140,6 @@ def schwellen():
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--unit", required=True); ap.add_argument("--log", required=True); ap.add_argument("--high-mb", type=int, default=0)
+    ap = argparse.ArgumentParser(); ap.add_argument("--unit", required=True); ap.add_argument("--log", required=True); ap.add_argument("--high-mb", type=int, default=0); ap.add_argument("--buchung")
     a = ap.parse_args()
-    sys.exit(Bremse(a.unit, a.log, a.high_mb, schwellen(), float(os.environ.get("BREMSE_TAKT_S", "1"))).laufen())
+    sys.exit(Bremse(a.unit, a.log, a.high_mb, schwellen(), float(os.environ.get("BREMSE_TAKT_S", "1")), a.buchung).laufen())

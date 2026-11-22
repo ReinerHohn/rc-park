@@ -132,7 +132,9 @@ if [ "$KLASSE" = neben ]; then
   HUELLE="bash $(printf '%q' "$(cd "$(dirname "$0")" && pwd)/neben_lauf.sh") $(printf '%q' "$LOG") ${JOB_NEBEN_NEUSTART:-0} $RAM_MB -- "
   echo "Nebenjob: MemoryHigh $JOB_MEMORY_HIGH, MemoryMax ${NMAX}M, Swap bis $(( NEBEN_UEBER > 1024 ? NEBEN_UEBER : 1024 ))M, OOMScoreAdjust 900, Bremse rcpark-$NAME-bremse"
 fi
-[ "$KLASSE" = haupt ] && [ -n "${JOB_HAUPT_LOW_MB:-}" ] && KPROPS=(-p MemoryLow="${JOB_HAUPT_LOW_MB}M")
+[ "$KLASSE" = haupt ] && [ -n "${JOB_HAUPT_LOW_MB:-}" ] && KPROPS+=(-p MemoryLow="${JOB_HAUPT_LOW_MB}M")
+[ -n "${JOB_MEMORY_MAX:-}" ] && KPROPS+=(-p MemoryMax="$JOB_MEMORY_MAX")          # Notbremse (Versuche), sonst ohne
+[ -n "${JOB_RUNTIME_MAX_S:-}" ] && KPROPS+=(-p RuntimeMaxSec="$JOB_RUNTIME_MAX_S")
 systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" "${KPROPS[@]}" --setenv=RCPARK_JOB_KLASSE="${KLASSE:-}" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-2000}" --setenv=RCPARK_RAM_JE_STUFE="${RCPARK_RAM_JE_STUFE:-0}" --setenv=RCPARK_NETZ_PARALLEL="${RCPARK_NETZ_PARALLEL:-0}" -p WorkingDirectory="$(pwd)" \
   /bin/bash -c "$HUELLE$PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null; [ -f '$RBUCH_N' ] && sed -i '/^$NAME /d' '$RBUCH_N' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"
 if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache (Lehre 14.11.: CPU-Werkzeug lief unbemerkt auf 18 Kernen, GPU 0 %)
@@ -140,6 +142,6 @@ if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache
 fi
 if [ "$KLASSE" = neben ]; then                                        # Bremse des Nebenjobs (endet mit ihm; kein Cron)
   BENV=(); for v in BREMSE_ENG_MB BREMSE_HALT_MB BREMSE_FREI_MB BREMSE_SWAP_MIN_MB BREMSE_MIN_HIGH_MB BREMSE_TAKT_S; do [ -n "${!v:-}" ] && BENV+=(--setenv="$v=${!v}"); done
-  systemd-run --user --unit "rcpark-$NAME-bremse" --collect -p MemoryMin=64M -p CPUWeight=200 "${BENV[@]}" /usr/bin/python3 -I "$(cd "$(dirname "$0")" && pwd)/neben_bremse.py" --unit "rcpark-$NAME" --log "$LOG" --high-mb "$(( RAM_MB > 512 ? RAM_MB : 512 ))" >/dev/null 2>&1 || echo "WARNUNG: Bremse rcpark-$NAME-bremse nicht gestartet" >&2
+  systemd-run --user --unit "rcpark-$NAME-bremse" --collect -p MemoryMin=64M -p CPUWeight=200 "${BENV[@]}" /usr/bin/python3 -I "$(cd "$(dirname "$0")" && pwd)/neben_bremse.py" --unit "rcpark-$NAME" --log "$LOG" --buchung "$RBUCH" --high-mb "$(( RAM_MB > 512 ? RAM_MB : 512 ))" >/dev/null 2>&1 || echo "WARNUNG: Bremse rcpark-$NAME-bremse nicht gestartet" >&2
 fi
 echo "gestartet: rcpark-$NAME -> $LOG"
