@@ -33,8 +33,8 @@ LIZENZ = "YouTube Standardlizenz - NUR Messvorlage (Kameras/Bruecke im SfM), NIE
 # Suchvorlagen: {name} = Objektname, {ort} = Ort aus objekt.json. Generisch: Objekte ohne Durchfahrt liefern keinen Treffer.
 VORLAGEN = ["{name} {ort}", "{name} Durchfahrt", "{name} Straßenbahn", "{ort} Straßenbahn Führerstandsmitfahrt", "{ort} Straßenbahn Führerstand", "{ort} tram cab ride",
             "{ort} walking tour 4K", "{ort} Altstadt Rundgang", "{name} walk"]
-MARKE = "bruecke_"
-RASTER_VERSION = "v2-schnitt"          # Ordnername der Abschnitte (im Sammelordner 'video_bruecke_bruecke_<clip>_<t0>__vf_NNNN') - seiten_erkennen erkennt Brueckenbilder daran
+MARKE = "bruecke_"          # Ordnername der Abschnitte (im Sammelordner 'video_bruecke_bruecke_<clip>_<t0>__vf_NNNN') - seiten_erkennen erkennt Brueckenbilder daran
+RASTER_VERSION = "v3-flach"           # Zwischenstand raster_<id>.json gilt nur mit gleicher Version (v3: Anteil strukturloser Bloecke je Rasterbild)
 
 
 # ---------------------------------------------------------------- reine Logik (tools/test_video_bruecke.py)
@@ -90,11 +90,23 @@ def schnitt(h0, h1, grenze=0.6):
     return bool(0.5 * float(np.abs(h0 - h1).sum()) > grenze)
 
 
-def seitenlaeufe(raster, min_inlier, dominanz=1.5, luecke=6.0, min_treffer=2):
+FLACH_MAX = 0.4    # ANNAHME: ab diesem Anteil strukturloser Bildbloecke (einfarbiger Grund) ist das Bild kein Ortsvideo (wyzOTzUZXyU: Tor-Modell auf Weiss)
+
+
+def flach_anteil(grau, block=16, std_max=3.0):
+    """Anteil der block x block-Bloecke eines Graubilds ohne Struktur (Standardabweichung < std_max) - einfarbiger Studio-/Rendergrund."""
+    h, w = (grau.shape[0] // block) * block, (grau.shape[1] // block) * block
+    if h == 0 or w == 0: return 0.0
+    b = grau[:h, :w].astype(np.float32).reshape(h // block, block, w // block, block)
+    return float((b.std(axis=(1, 3)) < std_max).mean())
+
+
+def seitenlaeufe(raster, min_inlier, dominanz=1.5, luecke=6.0, min_treffer=2, flach_max=FLACH_MAX):
     """Je Rasterbild der DOMINANTE Teil (>= min_inlier und >= dominanz x zweitbester Teil; sonst gemischt/kein Urteil) -> Laeufe desselben Teils
     (Luecken <= luecke s, >= min_treffer Bilder): [dict(teil, t0, t1, treffer, max_inlier)] zeitlich sortiert."""
     dom = []
     for r in raster:
+        if r.get("flach", 0.0) >= flach_max: continue            # Objekt ohne Umgebung (Modell/Rendering auf einfarbigem Grund) - kein Ortsvideo
         d = sorted(((v, k) for k, v in (r.get("treffer") or {}).items()), reverse=True)
         if d and d[0][0] >= min_inlier and (len(d) == 1 or d[0][0] >= dominanz * d[1][0]): dom.append((r["t"], d[0][1], d[0][0]))
     out = []
@@ -245,7 +257,7 @@ def grobraster(video, R_teile, s, min_inlier, raster, kante=640):
             for k, R in R_teile.items():
                 n, _ = VS.treffer(g, R, None, s, min_inlier, zu[k])
                 if n: tr[str(k)] = int(n)
-            RL.append(dict(t=round(t, 2), treffer=tr)); nxt_r += raster
+            RL.append(dict(t=round(t, 2), treffer=tr, flach=round(flach_anteil(g), 3))); nxt_r += raster
     cap.release(); return RL, HL
 
 

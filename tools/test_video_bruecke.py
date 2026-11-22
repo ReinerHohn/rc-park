@@ -106,5 +106,15 @@ pruef("Brueckengruppe erkannt (nur Gruppe 2)", bru == {2}, bru)
 verb = [dict(a=0, b=2, urteil="unklar", paare=40), dict(a=1, b=2, urteil="unklar", paare=25), dict(a=0, b=1, urteil="verwechselt", paare=90), dict(a=0, b=3, urteil="unklar", paare=30), dict(a=1, b=2, urteil="verwechselt", paare=1)]
 beh = SE.bruecke_behalten(verb, bru)
 pruef("Bruecke behaelt 0-2 und 1-2, nicht 0-1 (verwechselt) und nicht 0-3", beh == {(0, 2), (1, 2)}, beh)
-print(f"test_video_bruecke: {'alle Tests bestanden' if F == 0 else f'{F} FEHLER'}")
+# 17. Modell/Rendering auf einfarbigem Grund (wyzOTzUZXyU, 22.11.): Treffer auf beide Teile, aber kein Ortsvideo -> keine Durchfahrt
+import numpy as np
+r = raster([(10, 30, {"0": 200}), (40, 60, {"1": 250})])
+for x in r: x["flach"] = 0.7
+pruef("einfarbiger Grund (flach 0,7) -> keine Durchfahrt", V.durchfahrten(r, hell(), 40) == [])
+for x in r: x["flach"] = 0.1
+pruef("Ortsvideo (flach 0,1) -> Durchfahrt bleibt", len(V.durchfahrten(r, hell(), 40)) == 1)
+weiss = np.full((360, 640), 250, np.uint8); weiss[100:260, 280:360] = np.random.default_rng(0).integers(0, 255, (160, 80))
+strasse = np.random.default_rng(1).integers(0, 255, (360, 640)).astype(np.uint8)
+pruef("flach_anteil: Modell auf Weiss hoch, Strassenbild niedrig", V.flach_anteil(weiss) > 0.8 and V.flach_anteil(strasse) < 0.05, (V.flach_anteil(weiss), V.flach_anteil(strasse)))
+print(f"test_video_bruecke:{'alle Tests bestanden' if F == 0 else f'{F} FEHLER'}")
 sys.exit(1 if F else 0)

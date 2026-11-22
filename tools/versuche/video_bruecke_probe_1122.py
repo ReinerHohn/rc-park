@@ -15,8 +15,9 @@ KETTE = "/media/oem/scan/rc-park_daten/schwabentor-1122"; SM = f"{KETTE}/pipe/sf
 
 
 def gruppe(n):
-    if "__vf_" in n: return n.split("__vf_")[0]
-    return "teil0" if n in T0 else "teil1" if n in T1 else "?"
+    if n in T0: return "teil0"                 # zuerst: eigene Videobilder 'eigen__vf_*' gehoeren zu den Teilen
+    if n in T1: return "teil1"
+    return n.split("__vf_")[0] if "__vf_" in n else "?"
 
 
 def lies(p): return [l.strip() for l in open(p) if l.strip()]
@@ -87,7 +88,7 @@ def merkmale(a):
 def sfm(a):
     import pycolmap, sqlite3, subprocess, shutil
     d = os.path.join(a.aus, "bilder"); db0 = os.path.join(a.aus, "db_roh.db"); db = os.path.join(a.aus, "db.db")
-    for p in (db0, db):
+    for p in [x + e for x in (db0, db) for e in ("", "-wal", "-shm")]:      # Reste eines abgebrochenen Laufs (db-wal) machten db_roh.db "malformed"
         if os.path.exists(p): os.remove(p)
     so = pycolmap.FeatureExtractionOptions(); so.sift.max_num_features = 64; so.max_image_size = 640
     pycolmap.extract_features(db0, d, camera_mode=pycolmap.CameraMode.PER_IMAGE, extraction_options=so)
@@ -105,6 +106,7 @@ def sfm(a):
     for key in Z.files:
         if not key.startswith("m_"): continue
         x, y = key[2:].split("|"); ia, ib = ids[x], ids[y]; m = Z[key].astype(np.uint32)
+        if a.ohne_querpaare and {gruppe(x), gruppe(y)} == {"teil0", "teil1"}: continue      # nur die Bruecke verbindet die Teile (Kette: Seiten-Pruefer loescht verwechselte Paare)
         if ia > ib: ia, ib = ib, ia; m = m[:, ::-1].copy()
         cur.execute("insert into matches (pair_id, rows, cols, data) values (?,?,?,?)", (int(pycolmap.image_pair_to_pair_id(ia, ib)), m.shape[0], 2, m.tobytes())); paare.append(f"{x} {y}")
     con.commit(); con.close(); pf = os.path.join(a.aus, "paare.txt"); open(pf, "w").write("\n".join(paare) + "\n")
@@ -116,7 +118,7 @@ def sfm(a):
     con.close(); print("verifizierte Paare zwischen Gruppen (>= 15 Inlier):", json.dumps({f"{k[0]}|{k[1]}": v for k, v in sorted(quer.items())}), flush=True)
     erg = dict(quer={f"{k[0]}|{k[1]}": v for k, v in quer.items()}, modelle={})
     for art in ("global", "inkrementell"):
-        out = os.path.join(a.aus, f"sparse_{art}"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); t0 = time.time()
+        out = os.path.join(a.aus, f"sparse{a.tag}_{art}"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); t0 = time.time()
         try:
             if art == "global": K = pycolmap.global_mapping(db, d, out, options=pycolmap.GlobalPipelineOptions())
             else:
@@ -129,7 +131,7 @@ def sfm(a):
                 if im.has_pose: c[gruppe(im.name)] = c.get(gruppe(im.name), 0) + 1
             erg["modelle"][art].append(dict(nr=i, kameras=r.num_reg_images(), punkte=r.num_points3D(), je_gruppe=c, pfad=os.path.join(out, str(i))))
             print(f"  {art} Modell {i}: {r.num_reg_images()} Kameras, {r.num_points3D()} Punkte, je Gruppe {c}  ({time.time() - t0:.0f} s)", flush=True)
-    json.dump(erg, open(os.path.join(a.aus, "sfm_ergebnis.json"), "w"), indent=1)
+    json.dump(erg, open(os.path.join(a.aus, f"sfm_ergebnis{a.tag}.json"), "w"), indent=1)
 
 
 def umeyama(X, Y):
@@ -153,11 +155,33 @@ def ransac_sim3(X, Y, it=2000, tol_rel=0.05, saat=0):
     s, R, t = umeyama(X[best[1]], Y[best[1]]); return (s, R, t), best[1]
 
 
+def grundriss(pfad, png, gr=900):
+    """Draufsicht eines Probenmodells: Ebene der Kamerazentren (2 Hauptachsen), Punkte grau, Kameras Teil 0 blau, Teil 1 rot, Bruecke gruen."""
+    import pycolmap, cv2
+    r = pycolmap.Reconstruction(pfad); C = {im.name: np.asarray(im.projection_center()) for im in r.images.values() if im.has_pose}
+    X = np.array(list(C.values())); m = X.mean(0); _, _, Vt = np.linalg.svd(X - m); E = Vt[:2]
+    P = np.array([p.xyz for p in r.points3D.values()]) if r.num_points3D() else np.zeros((0, 3))
+    q = np.vstack([(X - m) @ E.T, (P[::max(1, len(P) // 5000)] - m) @ E.T]); lo, hi = np.percentile(q, 3, 0), np.percentile(q, 97, 0); r_ = hi - lo; lo, hi = lo - 0.15 * r_, hi + 0.15 * r_; k = (gr - 40) / max(hi - lo)   # Fernkameras/Ausreisser nicht massgebend
+    px = lambda v: (int(20 + (v[0] - lo[0]) * k), int(gr - 20 - (v[1] - lo[1]) * k))
+    im = np.full((gr, gr, 3), 255, np.uint8)
+    for v in ((P[::max(1, len(P) // 30000)] - m) @ E.T):
+        x, y = px(v)
+        if 0 <= x < gr and 0 <= y < gr: im[y, x] = (150, 150, 150)
+    farbe = dict(teil0=(200, 60, 0), teil1=(0, 0, 220))
+    for n, c in C.items():
+        cv2.circle(im, px((c - m) @ E.T), 4, farbe.get(gruppe(n), (0, 170, 0)), -1)
+    cv2.putText(im, f"{os.path.basename(os.path.dirname(pfad))}/{os.path.basename(pfad)}: blau Teil 0, rot Teil 1, gruen Bruecke", (10, 20), 0, 0.5, (0, 0, 0), 1)
+    cv2.imwrite(png, im); print("Grundriss ->", png)
+
+
 def lage(a):
-    erg = json.load(open(os.path.join(a.aus, "sfm_ergebnis.json"))); V = json.load(open(f"{SM}/vereinen_0_1_gps/vereinen.json"))
+    erg = json.load(open(os.path.join(a.aus, f"sfm_ergebnis{a.tag}.json"))); V = json.load(open(f"{SM}/vereinen_0_1_gps/vereinen.json"))
     A = zentren(V["modell_a"]); Bm = zentren(V["modell_b"]); M_gps = np.array(V["B_nach_A"]); m_a = V["rahmen_a"]["massstab"]      # Teil-0-Einheiten -> Meter (GPS-Rahmen)
     aus = {}
     for art, L in erg["modelle"].items():
+        for m in L[:3]:
+            try: grundriss(m["pfad"], os.path.join(a.aus, f"grundriss{a.tag}_{art}_{m['nr']}.png"))
+            except Exception as e: print("Grundriss nicht gezeichnet:", e)
         for m in L:
             if not (m["je_gruppe"].get("teil0", 0) >= 3 and m["je_gruppe"].get("teil1", 0) >= 3): continue
             P = zentren(m["pfad"]); n0 = [n for n in P if n in A and gruppe(n) == "teil0"]; n1 = [n for n in P if n in Bm and gruppe(n) == "teil1"]
@@ -173,18 +197,43 @@ def lage(a):
             c1 = np.array([Bm[n] for n in n1]); pb = (s * (R @ c1.T)).T + t; pg = (sg * (Rg @ c1.T)).T + M_gps[:3, 3]
             versatz_m = float(np.median(np.linalg.norm(pb - pg, axis=1)) * m_a)
             rest0 = float(np.median(np.linalg.norm((s0 * (R0 @ np.array([P[n] for n in n0]).T)).T + t0 - np.array([A[n] for n in n0]), axis=1)) * m_a)
-            rest1 = float(np.median(np.linalg.norm((s * (R @ c1.T)).T + t - np.array([A[n] for n in n1 if n in A]) , axis=1)) * m_a) if all(n in A for n in n1) else None
             aus[f"{art}_{m['nr']}"] = dict(teil0_gemeinsam=len(n0), teil0_inlier=len(i0), teil1_gemeinsam=len(n1), teil1_inlier=len(i1), B_nach_A_bruecke=Mb.tolist(),
                                           massstab_b_nach_a_bruecke=round(float(s), 4), massstab_b_nach_a_gps=round(float(sg), 4), massstab_verhaeltnis=round(float(s / sg), 4),
                                           drehung_unterschied_grad=round(float(dw), 2), versatz_teil1_kameras_m=round(versatz_m, 2), rest_teil0_m=round(rest0, 3))
             print(f"  {art} Modell {m['nr']}: Teil 0 {len(i0)}/{len(n0)}, Teil 1 {len(i1)}/{len(n1)} Inlier; Bruecke gegen GPS: Drehung {dw:.1f} Grad, Massstab x{s / sg:.3f}, "
                   f"Teil-1-Kameras {versatz_m:.2f} m versetzt (Teil-0-Rest {rest0:.2f} m)", flush=True)
-    json.dump(aus, open(os.path.join(a.aus, "lage_ergebnis.json"), "w"), indent=1)
+    json.dump(aus, open(os.path.join(a.aus, f"lage_ergebnis{a.tag}.json"), "w"), indent=1)
+
+
+def wand(a):
+    """Wanddicke (tools/wand_dicke_tor.py, Grenzen unveraendert) fuer Teil 1 gelegt UEBER DIE BRUECKE gegen UEBER DAS GPS (B_nach_A): Kopien von seiten_modelle.json
+    (vereint [0, 1]) und SFM-AUSRICHTUNG (Teil-1-Kameras = Teil-0-Ausrichtung o B_nach_A) unter --aus; Kettenordner nur gelesen."""
+    import subprocess, pycolmap
+    sm = json.load(open(f"{KETTE}/pipe/sfm/seiten_modelle.json")); au = json.load(open(a.ausrichtung)); V = json.load(open(f"{SM}/vereinen_0_1_gps/vereinen.json"))
+    st = {k: np.asarray(v["standort"], float) for k, v in au["kameras"].items() if v.get("standort") is not None}
+    A = zentren(V["modell_a"]); n0 = [n for n in A if os.path.splitext(n)[0] in st or n in st]
+    sA, RA, tA = umeyama(np.array([A[n] for n in n0]), np.array([st.get(os.path.splitext(n)[0], st.get(n)) for n in n0]))      # Teil 0 -> Ausrichtung
+    Bm = pycolmap.Reconstruction(V["modell_b"]); L = json.load(open(os.path.join(a.aus, f"lage_ergebnis{a.tag}.json"))); varianten = dict(gps=np.array(V["B_nach_A"]))
+    for k_, v_ in L.items():
+        if not a.modell or k_ in a.modell: varianten[f"bruecke_{k_}"] = np.array(v_["B_nach_A_bruecke"])
+    sm2 = dict(sm); sm2["vereint"] = [0, 1]; sm2["ergebnis"] = dict(sm.get("ergebnis") or {}, art="vereint"); smp = os.path.join(a.aus, "seiten_modelle_probe.json"); json.dump(sm2, open(smp, "w"))
+    for nm_, M in varianten.items():
+        au2 = json.loads(json.dumps(au)); k = 0
+        for im in Bm.images.values():
+            if not im.has_pose: continue
+            c = M[:3, :3] @ np.asarray(im.projection_center()) + M[:3, 3]; y = sA * RA @ c + tA
+            key = os.path.splitext(im.name)[0]; au2["kameras"][key] = dict(au2["kameras"].get(key, {}), standort=[float(x) for x in y]); k += 1
+        ap_ = os.path.join(a.aus, f"ausrichtung{a.tag}_{nm_}.json"); json.dump(au2, open(ap_, "w"))
+        r = subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "wand_dicke_tor.py"), a.objekt, "--seiten", smp, "--ausrichtung", ap_,
+                            "--aus", os.path.join(a.aus, f"wand_dicke{a.tag}_{nm_}.json")], capture_output=True, text=True)
+        print(f"== Teil 1 ueber {nm_} gelegt ({k} Kameras), wand_dicke_tor rc {r.returncode}:"); print("\n".join(r.stdout.strip().splitlines()[-8:]), r.stderr[-300:])
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage"]); ap.add_argument("--aus", required=True)
-    ap.add_argument("--bruecke", nargs="*", default=[]); ap.add_argument("--n", type=int, default=40); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage", "wand"]); ap.add_argument("--aus", required=True)
+    ap.add_argument("--bruecke", nargs="*", default=[]); ap.add_argument("--n", type=int, default=40)
+    ap.add_argument("--modell", nargs="*", help="wand: nur diese Probenmodelle (z. B. inkrementell_0)"); ap.add_argument("--tag", default=""); ap.add_argument("--ohne-querpaare", action="store_true", help="sfm: keine direkten Foto-Paare Teil 0 <-> Teil 1")
+    ap.add_argument("--objekt", help="objekt.json (Schritt wand)"); ap.add_argument("--ausrichtung", help="SFM-AUSRICHTUNG-<obj>.json (Schritt wand)"); a = ap.parse_args()
     if os.path.isfile(os.path.join(a.aus, "gruppen.json")):
         g = json.load(open(os.path.join(a.aus, "gruppen.json"))); T0.update(g["teil0"]); T1.update(g["teil1"])
-    dict(bilder=bilder, merkmale=merkmale, sfm=sfm, lage=lage)[a.schritt](a)
+    dict(bilder=bilder, merkmale=merkmale, sfm=sfm, lage=lage, wand=wand)[a.schritt](a)
