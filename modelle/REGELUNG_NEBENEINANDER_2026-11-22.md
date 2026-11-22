@@ -52,6 +52,9 @@ ERGEBNISSE: siehe Abschnitt "Ergebnisse" unten (wird nach den Läufen eingetrage
 dach_aus_fotos, dach_vermessen, fassade_parsing, fassade_tiefe, fehlteile_finden, foto_diff, foto_luecken_plan, kantenstufe, sfm_lod2_ausrichten, video_suchen,
 wolke_grundriss_pruefen, pruefstand, global_mapper_konsens (colmap), druck_teilung; mit Deckel nur fassade_ortho, relief_aus_fotos_mono; OOM-Fang: handy_masken, tiefe_lokal.
 Beobachtet 22.11. 20:30: tools/seiten_erkennen.py lief per `systemd-run --scope` (NICHT über job_start) mit 5,9 GB VRAM ungebucht neben der Buchung.
+- tools/doppelgaenger_paare.py (aus seiten_erkennen): 5,86 GB VRAM bei gebuchten 2500 MiB (rcpark-durchblick-wz-1122, Meldung Koordinator). JETZT mit
+  gpu_grenze.torch_deckel + OOM-Rueckfall je Paar 1024 -> 768 -> 512 px. Geprueft an 2 Paaren (Schwabentor eigen__004/007/008): ohne Budget p 0,47/0,49 bei 1024 px;
+  mit RCPARK_GPU_MB=1200 beide Paare auf 512 px zurueckgefallen, p 0,45/0,27 - der Rueckfall AENDERT das Urteil, daher laute HINWEIS-Zeile. Richtige Abhilfe: Buchung 4500 (Docstring).
 
 ## 6. Regelvorschlag (Text für den Nutzer, ersetzt "nur EIN Kettenlauf, daneben rechnet nichts" erst nach seinem Ja)
 1. Kette = Hauptjob (automatisch), bucht RAM/GPU je Stufe (`RCPARK_RAM_JE_STUFE=1`, `RCPARK_GPU_JE_STUFE=1`) und wächst per Nachbuchung - wird nie gebremst.

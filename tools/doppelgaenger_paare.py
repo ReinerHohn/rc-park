@@ -85,7 +85,10 @@ def eingabe(b0, b1, groesse, k0, k1, conf):
 def pruefen(ordner, paare, groesse=1024, melden=50, halb=False, masken=None):
     """paare = [(bild0, bild1), ...] -> [(bild0, bild1, p_gleich, n_loftr)]. p_gleich klein = Doppelgaenger (andere Wand)."""
     import torch, kornia.feature as KF
-    lo = KF.LoFTR(pretrained="outdoor").eval().cuda(); dec = netz(); aus = []; cache = {}
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gpu_grenze
+    deckel = gpu_grenze.torch_deckel(torch)          # 22.11.2026: belegte 5,86 GB bei gebuchten 2500 MiB (rcpark-durchblick-wz-1122) - jetzt hoechstens RCPARK_GPU_MB (Caching-Allocator; + CUDA-Kontext)
+    if deckel: print(f"  VRAM-Deckel {deckel:.2f} der Karte (RCPARK_GPU_MB={os.environ.get('RCPARK_GPU_MB')}); bei CUDA-OOM wird das Paar kleiner gerechnet (0,75 / 0,5 x {groesse} px)", flush=True)
+    lo = KF.LoFTR(pretrained="outdoor").eval().cuda(); dec = netz(); aus = []; cache = {}; n_klein = 0
     MK = {}
     for w_, _, fs_ in os.walk(masken) if masken else []:
         for f_ in fs_:
@@ -102,16 +105,24 @@ def pruefen(ordner, paare, groesse=1024, melden=50, halb=False, masken=None):
             if b is not None: b = cv2.resize(b, masse(b.shape[1], b.shape[0], groesse), interpolation=cv2.INTER_AREA)   # einmal verkleinern (12-MP-Bild je Paar neu laden kostete die halbe Zeit)
             cache[n] = (b,) + grau_quadrat(b, groesse) if b is not None else None
         return cache[n]
-    for i, (a, b) in enumerate(paare):
-        A, B = bild(a), bild(b)
-        if A is None or B is None: aus.append((a, b, None, 0)); continue
+    def rechnen(A, B, f):
+        g = groesse if f == 1.0 else int(groesse * f) // 8 * 8
+        if f != 1.0:                                                                              # OOM-Rueckfall: aus dem zwischengespeicherten Bild kleiner neu aufbauen
+            A = (cv2.resize(A[0], masse(A[0].shape[1], A[0].shape[0], g), interpolation=cv2.INTER_AREA),); A = A + grau_quadrat(A[0], g)
+            B = (cv2.resize(B[0], masse(B[0].shape[1], B[0].shape[0], g), interpolation=cv2.INTER_AREA),); B = B + grau_quadrat(B[0], g)
         with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16, enabled=halb):
             r = lo({"image0": torch.from_numpy(A[1]).cuda(), "image1": torch.from_numpy(B[1]).cuda(), "mask0": torch.from_numpy(A[2]).cuda(), "mask1": torch.from_numpy(B[2]).cuda()})
             k0, k1, cf = r["keypoints0"].float().cpu().numpy(), r["keypoints1"].float().cpu().numpy(), r["confidence"].float().cpu().numpy()
-            x = torch.from_numpy(eingabe(A[0], B[0], groesse, k0, k1, cf))[None].cuda()
-            p = float(torch.softmax(dec(x).float(), 1)[0, 1])
+            x = torch.from_numpy(eingabe(A[0], B[0], g, k0, k1, cf))[None].cuda()
+            return float(torch.softmax(dec(x).float(), 1)[0, 1]), k0, f
+    for i, (a, b) in enumerate(paare):
+        A, B = bild(a), bild(b)
+        if A is None or B is None: aus.append((a, b, None, 0)); continue
+        p, k0, f = gpu_grenze.oom_kleiner(lambda f: rechnen(A, B, f), (1.0, 0.75, 0.5), torch=torch)
+        if f != 1.0: n_klein += 1
         aus.append((a, b, round(p, 4), int(len(k0))))
-        if melden and (i + 1) % melden == 0: print(f"  {i + 1} von {len(paare)} Paaren", flush=True)
+        if melden and (i + 1) % melden == 0: print(f"  {i + 1} von {len(paare)} Paaren" + (f" ({n_klein} wegen VRAM kleiner gerechnet)" if n_klein else ""), flush=True)
+    if n_klein: print(f"  HINWEIS: {n_klein} von {len(paare)} Paaren wegen VRAM-Deckel kleiner gerechnet - Buchung zu klein? (gemessen ~4 GB bei 1024 px)", flush=True)
     return aus
 
 
