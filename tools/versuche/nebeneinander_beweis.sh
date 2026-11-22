@@ -12,11 +12,15 @@
 set -u
 SZ="$1"; OUT="${2:-/media/oem/rcdaten/tmp/regelung_1122/beweis}"; T="$(cd "$(dirname "$0")/.." && pwd)"; D="$OUT/$SZ"; mkdir -p "$D"
 LP="$T/versuche/lastprobe.py"; RB="$D/rb"; : > "$RB"; : > "${RB}_neben"
-HG=9; NG=6; HW=""; NR=200; HR=120
-case "$SZ" in A|CA) ;; B|CB) NG=4; HW="--wachsen-auf 12 --wachsen-nach-s 40"; NR=400;; klein) HG=2; NG=2;; allein_h) NG=0;; allein_n) HG=0;; *) echo "Szenario?"; exit 2;; esac
+HG=9; NG=6; HW=""; NR=200; HR=120; HZ=12; LIM=""
+case "$SZ" in A|CA) ;; B|CB) NG=4; HW="--wachsen-auf 12 --wachsen-nach-s 40"; NR=400;; klein) HG=2; NG=2;; allein_h) NG=0;; allein_n) HG=0;; allein_hB) NG=0; HW="--wachsen-auf 12 --wachsen-nach-s 40";;
+  # Kleinversuche (Koordinator 22.11.: neben laufenden Jobs nur 2+2 GB): Rechnergrenze per JOB_RAM_LIMIT_MB=4000 auf "kleinen Rechner" gesetzt -> die BUCHUNG verdraengt
+  kB|kCB|k_allein_h) HG=2; NG=2; HZ=3; HW="--wachsen-auf 3 --wachsen-nach-s 40"; NR=400; LIM=4000; [ "$SZ" = k_allein_h ] && NG=0; [ "$SZ" = kCB ] && LIM="";;   # kCB = heute: keine Klassen, keine Bremse, Grenze wirkt nicht
+  *) echo "Szenario?"; exit 2;; esac
+[ -n "$LIM" ] && export JOB_RAM_LIMIT_MB=$LIM
 if systemctl --user list-units 'rcpark-kette-*' --no-legend --state=active | grep -q .; then echo "ABBRUCH: Kettenlauf aktiv"; exit 3; fi
 AV=$(awk '/^MemAvailable/ {printf "%d", $2/1024}' /proc/meminfo); SF=$(awk '/^SwapFree/ {printf "%d", $2/1024}' /proc/meminfo)
-MAXG=$(awk -v h="$HG" -v n="$NG" -v w="$HW" 'BEGIN {m = h; if (w != "") m = 12; print m + n}')
+MAXG=$(awk -v h="$HG" -v n="$NG" -v w="$HW" -v z="$HZ" 'BEGIN {m = h; if (w != "") m = z; print m + n}')
 GRENZE=$(( AV + SF / 2 )); BRAUCHT=$(awk -v g="$MAXG" 'BEGIN {printf "%d", g * 1024}')
 echo "MemAvailable $AV MiB, SwapFree $SF MiB, Last bis $BRAUCHT MiB, Grenze $GRENZE MiB" | tee "$D/ergebnis.txt"
 [ "$BRAUCHT" -gt "$GRENZE" ] && { echo "ABBRUCH: Last ueber MemAvailable + halber Swap" | tee -a "$D/ergebnis.txt"; exit 3; }
@@ -24,15 +28,15 @@ for u in h n; do systemctl --user stop "rcpark-lastprobe-$u" "rcpark-lastprobe-$
 export JOB_RAM_BUCHUNG="$RB" JOB_GPU_MB=0 JOB_OHNE_GPU_SPERRE=1 RCPARK_OHNE_GPU_WACHE=1 JOB_RUNTIME_MAX_S=900 RCPARK_DATEN_MIN_GB=1 JOB_CPU=alle
 t0=$(date +%s)
 if [ "$HG" != 0 ]; then
-  HMG=$HG; [ -n "$HW" ] && HMG=12; HMAX=$(( HMG * 1024 + 1500 ))
-  if [ "${SZ:0:1}" = C ]; then JOB_RAM_MB=13000 JOB_MEMORY_MAX="${HMAX}M" bash "$T/job_start.sh" lastprobe-h "$D/h.log" python3 -I "$LP" --gb "$HG" --rampe-s 20 --runden "$HR" --pause-s 0.3 $HW >/dev/null
-  else JOB_KLASSE=haupt JOB_RAM_MB=13000 JOB_RAM_START_MB=$(( HG * 1024 + 500 )) JOB_MEMORY_MAX="${HMAX}M" bash "$T/job_start.sh" lastprobe-h "$D/h.log" env RCPARK_RAM_BUCHUNG="$RB" python3 -I "$LP" --gb "$HG" --rampe-s 20 --runden "$HR" --pause-s 0.3 --buchen $HW >/dev/null; fi
+  HMG=$HG; [ -n "$HW" ] && HMG=$HZ; HMAX=$(( HMG * 1024 + 1500 ))
+  if [ "${SZ:0:1}" = C ] || [ "${SZ:0:2}" = kC ]; then JOB_RAM_MB=$(( HMG * 1024 + 1000 )) JOB_MEMORY_MAX="${HMAX}M" bash "$T/job_start.sh" lastprobe-h "$D/h.log" python3 -I "$LP" --gb "$HG" --rampe-s 20 --runden "$HR" --pause-s 0.3 $HW >/dev/null
+  else JOB_KLASSE=haupt JOB_RAM_MB=$(( HMG * 1024 + 1000 )) JOB_RAM_START_MB=$(( HG * 1024 + 500 )) JOB_MEMORY_MAX="${HMAX}M" bash "$T/job_start.sh" lastprobe-h "$D/h.log" env RCPARK_RAM_BUCHUNG="$RB" python3 -I "$LP" --gb "$HG" --rampe-s 20 --runden "$HR" --pause-s 0.3 --buchen $HW >/dev/null; fi
   systemd-run --user --unit rcpark-lastprobe-profil-h --collect -p RuntimeMaxSec=950 python3 -I "$T/speicher_profil.py" messen --unit rcpark-lastprobe-h --aus "$D/profil_h.csv" --takt 1 >/dev/null 2>&1
   sleep 5
 fi
 if [ "$NG" != 0 ]; then
   NMB=$(( NG * 1024 + 200 ))
-  if [ "${SZ:0:1}" = C ]; then JOB_OHNE_RAM_SPERRE=1 JOB_RAM_MB=$NMB JOB_MEMORY_MAX="$(( NG * 1024 + 1500 ))M" bash "$T/job_start.sh" lastprobe-n "$D/n.log" python3 -I "$LP" --gb "$NG" --rampe-s 20 --runden "$NR" --pause-s 0.2 >/dev/null
+  if [ "${SZ:0:1}" = C ] || [ "${SZ:0:2}" = kC ]; then JOB_OHNE_RAM_SPERRE=1 JOB_RAM_MB=$NMB JOB_MEMORY_MAX="$(( NG * 1024 + 1500 ))M" bash "$T/job_start.sh" lastprobe-n "$D/n.log" python3 -I "$LP" --gb "$NG" --rampe-s 20 --runden "$NR" --pause-s 0.2 >/dev/null
   else JOB_KLASSE=neben JOB_RAM_MB=$NMB JOB_NEBEN_MAX_MB=$(( NG * 1024 + 1500 )) bash "$T/job_start.sh" lastprobe-n "$D/n.log" python3 -I "$LP" --gb "$NG" --rampe-s 20 --runden "$NR" --pause-s 0.2 >/dev/null; fi
   systemd-run --user --unit rcpark-lastprobe-profil-n --collect -p RuntimeMaxSec=950 python3 -I "$T/speicher_profil.py" messen --unit rcpark-lastprobe-n --aus "$D/profil_n.csv" --takt 1 >/dev/null 2>&1
 fi

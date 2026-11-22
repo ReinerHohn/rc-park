@@ -143,7 +143,7 @@ if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache
   systemd-run --user --unit "rcpark-$NAME-gpuwache" --collect -p WorkingDirectory="$(pwd)" /bin/bash "$(cd "$(dirname "$0")" && pwd)/gpu_wache.sh" "$NAME" "$LOG" >/dev/null 2>&1 || true
 fi
 if [ "$KLASSE" = neben ]; then                                        # Bremse des Nebenjobs (endet mit ihm; kein Cron)
-  BENV=(); for v in BREMSE_ENG_MB BREMSE_HALT_MB BREMSE_FREI_MB BREMSE_SWAP_MIN_MB BREMSE_MIN_HIGH_MB BREMSE_TAKT_S; do [ -n "${!v:-}" ] && BENV+=(--setenv="$v=${!v}"); done
+  BENV=(); for v in BREMSE_ENG_MB BREMSE_HALT_MB BREMSE_FREI_MB BREMSE_SWAP_MIN_MB BREMSE_MIN_HIGH_MB BREMSE_TAKT_S JOB_RAM_LIMIT_MB; do [ -n "${!v:-}" ] && BENV+=(--setenv="$v=${!v}"); done
   systemd-run --user --unit "rcpark-$NAME-bremse" --collect -p MemoryMin=64M -p CPUWeight=200 "${BENV[@]}" /usr/bin/python3 -I "$(cd "$(dirname "$0")" && pwd)/neben_bremse.py" --unit "rcpark-$NAME" --log "$LOG" --buchung "$RBUCH" --high-mb "$(( RAM_MB > 512 ? RAM_MB : 512 ))" >/dev/null 2>&1 || echo "WARNUNG: Bremse rcpark-$NAME-bremse nicht gestartet" >&2
 fi
 echo "gestartet: rcpark-$NAME -> $LOG"
