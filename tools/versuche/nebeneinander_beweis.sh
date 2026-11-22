@@ -26,7 +26,7 @@ t0=$(date +%s)
 if [ "$HG" != 0 ]; then
   HMG=$HG; [ -n "$HW" ] && HMG=12; HMAX=$(( HMG * 1024 + 1500 ))
   if [ "${SZ:0:1}" = C ]; then JOB_RAM_MB=13000 JOB_MEMORY_MAX="${HMAX}M" bash "$T/job_start.sh" lastprobe-h "$D/h.log" python3 -I "$LP" --gb "$HG" --rampe-s 20 --runden "$HR" --pause-s 0.3 $HW >/dev/null
-  else JOB_KLASSE=haupt JOB_RAM_MB=13000 JOB_MEMORY_MAX="${HMAX}M" bash "$T/job_start.sh" lastprobe-h "$D/h.log" python3 -I "$LP" --gb "$HG" --rampe-s 20 --runden "$HR" --pause-s 0.3 $HW >/dev/null; fi
+  else JOB_KLASSE=haupt JOB_RAM_MB=13000 JOB_RAM_START_MB=$(( HG * 1024 + 500 )) JOB_MEMORY_MAX="${HMAX}M" bash "$T/job_start.sh" lastprobe-h "$D/h.log" env RCPARK_RAM_BUCHUNG="$RB" python3 -I "$LP" --gb "$HG" --rampe-s 20 --runden "$HR" --pause-s 0.3 --buchen $HW >/dev/null; fi
   systemd-run --user --unit rcpark-lastprobe-profil-h --collect -p RuntimeMaxSec=950 python3 -I "$T/speicher_profil.py" messen --unit rcpark-lastprobe-h --aus "$D/profil_h.csv" --takt 1 >/dev/null 2>&1
   sleep 5
 fi

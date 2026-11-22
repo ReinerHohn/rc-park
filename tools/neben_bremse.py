@@ -12,6 +12,7 @@ Stufen (Messgroessen: MemAvailable und SwapFree aus /proc/meminfo, 'full avg10' 
   2 HALT    MemAvailable < HALT_MB (1000), oder Haupt-PSI full > 30 % bei MemAvailable < ENG_MB: Nebenjob einfrieren (cgroup-Freezer) und per memory.reclaim auslagern -> RAM frei fuer den Hauptjob
   3 RAUS    im HALT und SwapFree < SWAP_MIN_MB (1500): Nebenjob beenden (SIGKILL an seine Prozessgruppe), Marke <LOG>.verdraengt -> tools/neben_lauf.sh meldet
             rc 75 'NEBEN_VERDRAENGT' oder startet neu, wenn Speicher frei ist
+  dazu      belegt der Nebenjob mehr, als Rechnergrenze minus Hauptbuchungen uebrig laesst (die Kette bucht je Stufe), wird er VORAB eingeengt (ENG)
   zurueck   MemAvailable > FREI_MB (3500) fuer 10 s: eine Stufe zurueck (auftauen, dann memory.high schrittweise wieder bis zum Startwert)
 Schwellen per Umgebung: BREMSE_ENG_MB, BREMSE_HALT_MB, BREMSE_FREI_MB, BREMSE_SWAP_MIN_MB, BREMSE_MIN_HIGH_MB (256), BREMSE_TAKT_S (1).
 Jede Stufenaenderung steht in <LOG>.bremse (tools/neben_lauf.sh haengt sie am Ende ans Job-Log) und in /media/oem/scan/rc-park_daten/neben_bremse.log.
@@ -30,6 +31,19 @@ def meminfo():
 def psi_full(pfad="/proc/pressure/memory"):
     try: return float(re.search(r"full avg10=([\d.]+)", open(pfad).read()).group(1))
     except Exception: return 0.0
+
+
+def buchung_platz(buch="/media/oem/scan/rc-park_daten/.ram_buchung"):
+    """MiB RAM, die laut HAUPTbuchung fuer Nebenjobs bleiben: Rechnergrenze (JOB_RAM_LIMIT_MB, sonst 85 % MemTotal) minus Summe der Hauptbuchungen.
+    Bucht die Kette je Stufe hoeher (tools/gesamtkette.py, RCPARK_RAM_JE_STUFE), engt die Bremse den Nebenjob VORAB ein - bevor der Speicher wirklich fehlt.
+    Eintraege werden nicht auf 'Dienst aktiv' geprueft (das tun job_start/ram_buchung beim Schreiben) - im Zweifel engt die Bremse zu frueh ein, nie zu spaet."""
+    g = os.environ.get("JOB_RAM_LIMIT_MB", "")
+    g = int(g) if g.isdigit() else int(re.search(r"^MemTotal:\s+(\d+)", open("/proc/meminfo").read(), re.M).group(1)) * 85 // 102400
+    s = 0
+    for z in (open(buch).read().splitlines() if os.path.exists(buch) else []):
+        t = z.split()
+        if len(t) >= 2 and t[1].isdigit(): s += int(t[1])
+    return g - s
 
 
 def haupt_cgroups(eigen, buch="/media/oem/scan/rc-park_daten/.ram_buchung"):
@@ -57,7 +71,7 @@ class Bremse:
     def __init__(self, unit, log, high_mb, S, takt=1.0, buchung=None):
         self.unit, self.log, self.S, self.takt, self.buchung = unit, log, S, takt, buchung or "/media/oem/scan/rc-park_daten/.ram_buchung"
         self.d = self._cg(); self.h0 = high_mb or self._lies_mb("memory.high") or 2048; self.stufe = 0; self.frei_seit = None; self.high = self.h0
-        self.haupt = []; self.haupt_t = 0.0
+        self.haupt = []; self.haupt_t = 0.0; self.gemeldet = 0.0
 
     def _cg(self):
         for _ in range(30):
@@ -104,10 +118,13 @@ class Bremse:
         psi = max([psi_full(os.path.join(d, "memory.pressure")) for d in self.haupt] or [0.0])     # Druck, unter dem die HAUPTjobs leiden
         self.frei_seit = (self.frei_seit or jetzt) if avail > self.S["frei"] else None
         neu = entscheiden(self.stufe, avail, swapfrei, psi, self.frei_seit, jetzt, self.S); cur = self._lies_mb("memory.current")
+        platz = buchung_platz(self.buchung); kappe = max(self.S["min_high"], platz); ueber = cur - kappe   # Nebenjob belegt mehr, als die Hauptbuchung uebrig laesst
+        if neu < 2 and kappe < self.h0 - 256: neu = max(neu, 1)           # solange die Hauptbuchung weniger als die eigene Buchung uebrig laesst: ENG
         if neu == 1 or (neu == 0 and self.stufe == 0 and self.high < self.h0):
-            if neu == 1:                                                  # Fehlbetrag zur ENG-Schwelle beim Nebenjob holen (mindestens 256 MiB je Takt)
-                self.high_setzen(min(self.high, cur) - max(256, self.S["eng"] - avail))
-            elif self.frei_seit is not None: self.high_setzen(self.high + max(256, (avail - self.S["frei"]) // 2))    # wieder lockern, schrittweise, nur wenn frei
+            fehl = max(self.S["eng"] - avail, ueber)
+            if neu == 1 and fehl > 0:                                     # Fehlbetrag (ENG-Schwelle bzw. Buchung) beim Nebenjob holen, mindestens 256 MiB je Takt
+                self.high_setzen(min(self.high, cur) - max(256, fehl))
+            elif self.frei_seit is not None: self.high_setzen(min(self.high + max(256, (avail - self.S["frei"]) // 2), max(self.S["min_high"], platz)))    # wieder lockern, schrittweise, nur wenn frei und gebucht
         if neu >= 2 and self.stufe < 2:
             subprocess.run(["systemctl", "--user", "freeze", self.unit], capture_output=True)
             self.high_setzen(self.S["min_high"]); self.auslagern(self.S["min_high"])
@@ -121,8 +138,8 @@ class Bremse:
                 except ProcessLookupError: pass
             self.melden(f"Stufe {self.stufe}->3 (RAUS): Nebenjob beendet (Prozessgruppe {pg}), MemAvailable {avail} MiB, SwapFree {swapfrei} MiB, belegt {cur} MiB")
             self.stufe = 0; self.high_setzen(self.h0); return
-        if neu != self.stufe or (neu == 1 and abs(self.high - cur) > 512):
-            self.melden(f"Stufe {self.stufe}->{neu} ({['FREI', 'ENG', 'HALT', 'RAUS'][neu]}), MemAvailable {avail} MiB, SwapFree {swapfrei} MiB, PSI full Hauptjobs {psi:.1f}, Nebenjob belegt {cur} MiB, memory.high {self.high} MiB")
+        if neu != self.stufe or (neu == 1 and jetzt - self.gemeldet > 10):
+            self.melden(f"Stufe {self.stufe}->{neu} ({['FREI', 'ENG', 'HALT', 'RAUS'][neu]}), MemAvailable {avail} MiB, SwapFree {swapfrei} MiB, PSI full Hauptjobs {psi:.1f}, Nebenjob belegt {cur} MiB, memory.high {self.high} MiB, Platz laut Hauptbuchung {platz} MiB"); self.gemeldet = jetzt
         self.stufe = neu
 
     def laufen(self):

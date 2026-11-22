@@ -89,8 +89,10 @@ if [ "$KLASSE" = neben ]; then NEBEN_UEBER=${JOB_NEBEN_SWAP_MB:-$(awk '/^SwapFre
 # RAM JE STUFE (20.11.2026, tools/ram_buchung.py): mit RCPARK_RAM_JE_STUFE=1 bucht eine GESAMTKETTE beim Start nur JOB_RAM_START_MB (Standard 500) und hebt/senkt ihre Buchung je Stufe selbst;
 # JOB_RAM_MB bleibt ihre OBERGRENZE (MemoryHigh, RCPARK_RAM_MB im Dienst). Ohne den Schalter und fuer alle anderen Jobs unveraendert: Buchung = JOB_RAM_MB fuer den ganzen Lauf.
 RAM_OBER=$RAM_MB
-if [ "${RCPARK_RAM_JE_STUFE:-0}" = "1" ]; then case "$*" in *gesamtkette.py*) RAM_MB=${JOB_RAM_START_MB:-500}; [ "$RAM_MB" -gt "$RAM_OBER" ] && RAM_MB=$RAM_OBER
-  echo "RAM je Stufe: Startbuchung $RAM_MB MiB, Obergrenze ${JOB_RAM_MB:-keine (nur Rechnergrenze $RAM_LIMIT)} MiB";; esac; fi
+JE_STUFE=0; [ "${RCPARK_RAM_JE_STUFE:-0}" = "1" ] && case "$*" in *gesamtkette.py*) JE_STUFE=1;; esac
+[ "$KLASSE" = haupt ] && [ -n "${JOB_RAM_START_MB:-}" ] && JE_STUFE=1          # 22.11.2026: jeder Hauptjob, der seine Buchung selbst nachfuehrt (tools/ram_buchung.py), z.B. Versuch lastprobe --buchen
+if [ "$JE_STUFE" = 1 ]; then RAM_MB=${JOB_RAM_START_MB:-500}; [ "$RAM_MB" -gt "$RAM_OBER" ] && RAM_MB=$RAM_OBER
+  echo "RAM je Stufe: Startbuchung $RAM_MB MiB, Obergrenze ${JOB_RAM_MB:-keine (nur Rechnergrenze $RAM_LIMIT)} MiB"; fi
 ram_buchen() {
   exec 8>>"$RBUCH.lock"; flock 8
   local jetzt sum=0 n mb t tmp; jetzt=$(date +%s); tmp=$(mktemp)

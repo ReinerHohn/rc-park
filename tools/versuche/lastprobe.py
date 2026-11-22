@@ -9,6 +9,7 @@ import argparse, time, sys
 ap = argparse.ArgumentParser(); ap.add_argument("--gb", type=float, required=True); ap.add_argument("--rampe-s", type=float, default=10.0)
 ap.add_argument("--runden", type=int, default=30); ap.add_argument("--wachsen-auf", type=float, default=0.0); ap.add_argument("--wachsen-nach-s", type=float, default=0.0)
 ap.add_argument("--pause-s", type=float, default=0.0, help="Pause je Runde (Rechenzeit simulieren)")
+ap.add_argument("--buchen", action="store_true", help="beim Wachsen die RAM-Buchung des Jobs nachfuehren (tools/ram_buchung.py, wie die Kette je Stufe)")
 a = ap.parse_args()
 MB = 1 << 20; STUECK = 64 * MB; bloecke = []; t0 = time.time(); runden = 0; letzt = 0.0; gewachsen = False
 ZUFALL = __import__("os").urandom(STUECK)   # Zufallsinhalt: zswap/zstd kann ihn nicht verdichten (wie echte Bild-/Punktdaten)
@@ -37,5 +38,10 @@ while runden < a.runden:
     for i, b in enumerate(bloecke): anfassen(b, (runden + i) % 250 + 2); melden()
     runden += 1
     if a.pause_s: time.sleep(a.pause_s)
-    if a.wachsen_auf and not gewachsen and time.time() - t0 >= a.wachsen_nach_s: print("WACHSE", flush=True); bis(a.wachsen_auf, a.rampe_s); gewachsen = True
+    if a.wachsen_auf and not gewachsen and time.time() - t0 >= a.wachsen_nach_s:
+        print("WACHSE", flush=True)
+        if a.buchen:
+            sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))); import ram_buchung as RB
+            print("Buchung:", RB.aendern(int(a.wachsen_auf * 1024) + 500, warte_s=0), flush=True)
+        bis(a.wachsen_auf, a.rampe_s); gewachsen = True
 melden(True); print(f"FERTIG {time.time() - t0:.1f} s runden {runden} belegt {belegt()}", flush=True)

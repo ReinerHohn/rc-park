@@ -35,7 +35,7 @@ try:
            PY, "-I", LAST, "--gb", "0.3", "--rampe-s", "1", "--runden", "10000000", "--pause-s", "0.05")
     ok(r.returncode == 0, "Mini-Unit gestartet " + r.stderr.strip()[:100]); time.sleep(3)
     B = NB.Bremse(u, os.path.join(tmp, "b.log"), 500, dict(S, min_high=32)); cg = B.d; ok(bool(cg), "cgroup gefunden")
-    vor = B._lies_mb("memory.current"); NB.meminfo = lambda: (500, 9000); NB.haupt_cgroups = lambda e, b=None: []
+    vor = B._lies_mb("memory.current"); NB.meminfo = lambda: (500, 9000); NB.haupt_cgroups = lambda e, b=None: []; NB.buchung_platz = lambda b=None: 100000
     B.schritt(); time.sleep(0.5)
     frz = "frozen 1" in open(os.path.join(cg, "cgroup.events")).read(); nach = B._lies_mb("memory.current"); sw = B._lies_mb("memory.swap.current")
     ok(B.stufe == 2 and frz, f"HALT: eingefroren (Stufe {B.stufe})")
@@ -46,6 +46,11 @@ try:
     B.frei_seit = time.time() - 11; B.schritt()
     for _ in range(10): B.schritt()
     ok(B.stufe == 0 and B.high == 500, f"zurueck auf FREI, memory.high wieder {B.high} MiB")
+    time.sleep(3); NB.buchung_platz = lambda b=None: 0; B.schritt(); B.schritt()                                  # Hauptbuchung waechst (Kette bucht je Stufe): vorab einengen, ohne Speichermangel
+    ok(B.stufe == 1 and B.high <= 500 - 256, f"Hauptbuchung laesst nichts uebrig: Nebenjob VORAB eingeengt (Stufe {B.stufe}, memory.high {B.high} MiB)")
+    NB.buchung_platz = lambda b=None: 100000; B.frei_seit = time.time() - 11
+    for _ in range(6): B.schritt()
+    ok(B.stufe == 0 and B.high == 500, f"Buchung wieder frei: memory.high zurueck auf {B.high} MiB")
     ok(sh("systemctl", "--user", "is-active", u).stdout.strip() == "active", "Mini-Unit lebt nach HALT/Auftauen weiter")
     sh("systemctl", "--user", "stop", u)
 
