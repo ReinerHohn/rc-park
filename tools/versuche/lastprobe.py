@@ -11,6 +11,7 @@ ap.add_argument("--runden", type=int, default=30); ap.add_argument("--wachsen-au
 ap.add_argument("--pause-s", type=float, default=0.0, help="Pause je Runde (Rechenzeit simulieren)")
 a = ap.parse_args()
 MB = 1 << 20; STUECK = 64 * MB; bloecke = []; t0 = time.time(); runden = 0; letzt = 0.0; gewachsen = False
+ZUFALL = __import__("os").urandom(STUECK)   # Zufallsinhalt: zswap/zstd kann ihn nicht verdichten (wie echte Bild-/Punktdaten)
 
 
 def belegt(): return len(bloecke) * STUECK // MB
@@ -28,7 +29,7 @@ def melden(f=False):
 def bis(gb, rampe):
     ziel = int(gb * 1024 * MB // STUECK); schritte = max(1, ziel - len(bloecke)); dt = rampe / schritte
     while len(bloecke) < ziel:
-        b = bytearray(STUECK); anfassen(b, 1); bloecke.append(b); melden(); time.sleep(dt)
+        b = bytearray(ZUFALL); anfassen(b, 1); bloecke.append(b); melden(); time.sleep(dt)
 
 
 bis(a.gb, a.rampe_s)
