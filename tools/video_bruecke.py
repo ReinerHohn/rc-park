@@ -288,6 +288,7 @@ def main(argv=None):
     ap.add_argument("--nur", nargs="*", help="nur diese Clip-IDs (Pruefmaterial; die Kette sucht selbst)"); ap.add_argument("--anfragen", nargs="*")
     ap.add_argument("--max-luecke", type=float, default=30.0); ap.add_argument("--max-bogen", type=float, default=8.0); ap.add_argument("--nach-max", type=float, default=30.0)
     ap.add_argument("--ueberlapp", type=float, default=0.7, help="Mindestueberlappung benachbarter Brueckenbilder (aus dem optischen Fluss)"); ap.add_argument("--max-bilder", type=int, default=250, help="je Abschnitt")
+    ap.add_argument("--min-folge", type=int, default=5, help="Abschnitte mit weniger Brueckenbildern sind keine Folge (ruhende Kamera, Modell) und werden nicht eingefuegt")
     ap.add_argument("--hoehe", type=int, default=1080); ap.add_argument("--nur-grob", action="store_true", help="nur Grobraster + Durchfahrten, nichts in voller Aufloesung laden")
     a = ap.parse_args(argv); t0 = time.time(); os.makedirs(a.aus, exist_ok=True); op = os.path.abspath(a.objekt); obj = json.load(open(op))
     root = os.path.dirname(os.path.dirname(os.path.dirname(op))); sys.path.insert(0, T); import video_suchen as VS
@@ -354,7 +355,10 @@ def main(argv=None):
                                video=info, ueberlapp_ziel=a.ueberlapp, lizenz=LIZENZ, zeit_hinweis="t = Abschnittsbeginn + Bildzeit (+- naechstes Schluesselbild des Downloads)", **st, frames=fr)
                     json.dump(man, open(os.path.join(ab, "manifest.json"), "w"), indent=1, ensure_ascii=False); d.update(ordner=ab, bilder=len(fr), **{k: st[k] for k in ("fluss_median_px", "gekappt") if k in st})
                     print(f"    Abschnitt {d['t0']}-{d['t1']} s: {len(fr)} Brueckenbilder ({info}, Fluss-Median {st.get('fluss_median_px')} px/Bild) -> {ab}", flush=True)
-                for f in json.load(open(os.path.join(ab, "manifest.json")))["frames"]:
+                fr_ = json.load(open(os.path.join(ab, "manifest.json")))["frames"]
+                if len(fr_) < a.min_folge:        # 22.11.2026 wyzOTzUZXyU: Souvenir-Modell auf weissem Grund traf beide Teile ohne Kamerabewegung (2 Bilder) - keine Folge, keine Bruecke
+                    d["verworfen"] = f"nur {len(fr_)} Bilder (< {a.min_folge}): keine Bildfolge (ruhende Kamera/Modell auf Drehteller), nicht eingefuegt"; print(f"    VERWORFEN: {d['verworfen']}", flush=True); continue
+                for f in fr_:
                     geprueft[os.path.join(ab, f["file"])] = dict(inlier=a.min_inlier, foto=None, bruecke=c["id"], t=f["t"], hinweis="Brueckenbild (Bildfolge durch das Bauwerk, video_bruecke.py) - Beleg ist die Folge, nicht ein Einzeltreffer")
         erg.append(c)
         json.dump(dict(objekt=op, referenz={str(k): [x[0] for x in R] for k, R in R_teile.items()}, referenz_herkunft=woher, lizenz=LIZENZ, parameter=vars(a), clips=erg), open(os.path.join(a.aus, "video_bruecke.json"), "w"), indent=1, ensure_ascii=False)
