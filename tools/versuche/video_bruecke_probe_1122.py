@@ -92,7 +92,13 @@ def merkmale(a):
     if dev != "cuda": print("WARNUNG: keine GPU")
     ext = ALIKED(max_num_keypoints=4096).eval().to(dev); lg = LightGlue(features="aliked").eval().to(dev); F = {}; t0 = time.time()
     for n in namen:
-        with torch.no_grad(): F[n] = ext.extract(load_image(os.path.join(d, n)).to(dev), resize=1600)
+        for rs in (1600, 1280, 1024):                    # GPU-Speichermangel (paralleler Job): Bild wiederholen, kleiner statt Abbruch (22.11. OOM bei 1600)
+            try:
+                with torch.no_grad(): F[n] = ext.extract(load_image(os.path.join(d, n)).to(dev), resize=rs)
+                break
+            except torch.OutOfMemoryError:
+                torch.cuda.empty_cache(); print(f"  OOM {n} bei {rs} px - wiederhole kleiner", flush=True)
+        else: raise SystemExit(f"FEHLER: {n} auch bei 1024 px ohne GPU-Speicher")
     print(f"Merkmale {len(namen)} Bilder {time.time() - t0:.0f} s, {len(P)} Paare", flush=True)
     out = {"namen": np.array(namen)}
     for n in namen: out["kp_" + n] = F[n]["keypoints"][0].cpu().numpy().astype(np.float32)
@@ -166,9 +172,11 @@ def zentren(pfad):
     r = pycolmap.Reconstruction(pfad); return {im.name: np.asarray(im.projection_center()) for im in r.images.values() if im.has_pose}
 
 
-def ransac_sim3(X, Y, it=2000, tol_rel=0.05, saat=0):
+def ransac_sim3(X, Y, it=2000, tol_rel=0.05, saat=0, tol_abs=None):
+    """tol_abs (Einheiten von Y) statt tol_rel x Spannweite: 22.11. Runde 2 - eine Kettenkamera 2277 km 'am Mond' machte die relative Schwelle 114 km breit,
+    alles war Inlier und der Rest-Median 298 m (Koordinator-Rueckfrage; Selbsttest 0 m, Runde-1-Kontrolle 1,07 m alt / 0,41 m fest)."""
     rng = np.random.default_rng(saat); best = (None, [])
-    span = np.linalg.norm(Y - Y.mean(0), axis=1).max()
+    span = np.linalg.norm(Y - Y.mean(0), axis=1).max() if tol_abs is None else tol_abs / tol_rel
     for _ in range(it):
         i = rng.choice(len(X), 4, replace=False); s, R, t = umeyama(X[i], Y[i]); f = np.linalg.norm((s * (R @ X.T)).T + t - Y, axis=1); inl = np.flatnonzero(f < tol_rel * span)
         if len(inl) > len(best[1]): best = ((s, R, t), inl)
@@ -206,8 +214,9 @@ def lage(a):
             if not (m["je_gruppe"].get("teil0", 0) >= 3 and m["je_gruppe"].get("teil1", 0) >= 3): continue
             P = zentren(m["pfad"]); n0 = [n for n in P if n in A and gruppe(n) == "teil0"]; n1 = [n for n in P if n in Bm and gruppe(n) == "teil1"]
             if len(n0) < 4 or len(n1) < 4: continue
-            S0, i0 = ransac_sim3(np.array([P[n] for n in n0]), np.array([A[n] for n in n0]))            # Probe -> Teil 0
-            S1, i1 = ransac_sim3(np.array([P[n] for n in n1]), np.array([Bm[n] for n in n1]))           # Probe -> Teil 1
+            sg = np.cbrt(np.linalg.det(M_gps[:3, :3]))                                                      # Teil-1-Einheiten -> Teil-0-Einheiten (GPS-Vereinigung, nur fuer die Schwelle)
+            S0, i0 = ransac_sim3(np.array([P[n] for n in n0]), np.array([A[n] for n in n0]), tol_abs=a.tol_m / m_a)            # Probe -> Teil 0, Schwelle in METERN
+            S1, i1 = ransac_sim3(np.array([P[n] for n in n1]), np.array([Bm[n] for n in n1]), tol_abs=a.tol_m / m_a / sg)      # Probe -> Teil 1
             s0, R0, t0 = S0; s1, R1, t1 = S1
             # Teil 1 -> Probe -> Teil 0:  x_P = (R1^T (x_B - t1)) / s1 ;  x_A = s0 R0 x_P + t0
             s = s0 / s1; R = R0 @ R1.T; t = t0 - s * R @ t1
@@ -216,12 +225,14 @@ def lage(a):
             dw = np.degrees(np.arccos(np.clip((np.trace(R @ Rg.T) - 1) / 2, -1, 1)))
             c1 = np.array([Bm[n] for n in n1]); pb = (s * (R @ c1.T)).T + t; pg = (sg * (Rg @ c1.T)).T + M_gps[:3, 3]
             versatz_m = float(np.median(np.linalg.norm(pb - pg, axis=1)) * m_a)
-            rest0 = float(np.median(np.linalg.norm((s0 * (R0 @ np.array([P[n] for n in n0]).T)).T + t0 - np.array([A[n] for n in n0]), axis=1)) * m_a)
+            r0 = np.linalg.norm((s0 * (R0 @ np.array([P[n] for n in n0]).T)).T + t0 - np.array([A[n] for n in n0]), axis=1) * m_a
+            rest0 = float(np.median(r0[i0])); rest0_alle = float(np.median(r0))
+            r1 = np.linalg.norm((s1 * (R1 @ np.array([P[n] for n in n1]).T)).T + t1 - np.array([Bm[n] for n in n1]), axis=1) * m_a * sg; rest1 = float(np.median(r1[i1]))
             aus[f"{art}_{m['nr']}"] = dict(teil0_gemeinsam=len(n0), teil0_inlier=len(i0), teil1_gemeinsam=len(n1), teil1_inlier=len(i1), B_nach_A_bruecke=Mb.tolist(),
                                           massstab_b_nach_a_bruecke=round(float(s), 4), massstab_b_nach_a_gps=round(float(sg), 4), massstab_verhaeltnis=round(float(s / sg), 4),
-                                          drehung_unterschied_grad=round(float(dw), 2), versatz_teil1_kameras_m=round(versatz_m, 2), rest_teil0_m=round(rest0, 3))
+                                          drehung_unterschied_grad=round(float(dw), 2), versatz_teil1_kameras_m=round(versatz_m, 2), rest_teil0_m=round(rest0, 3), rest_teil0_alle_m=round(rest0_alle, 3), rest_teil1_m=round(rest1, 3), tol_m=a.tol_m)
             print(f"  {art} Modell {m['nr']}: Teil 0 {len(i0)}/{len(n0)}, Teil 1 {len(i1)}/{len(n1)} Inlier; Bruecke gegen GPS: Drehung {dw:.1f} Grad, Massstab x{s / sg:.3f}, "
-                  f"Teil-1-Kameras {versatz_m:.2f} m versetzt (Teil-0-Rest {rest0:.2f} m)", flush=True)
+                  f"Teil-1-Kameras {versatz_m:.2f} m versetzt (Rest Median Inlier Teil 0 {rest0:.2f} m, alle {rest0_alle:.2f} m; Teil 1 {rest1:.2f} m; Schwelle {a.tol_m} m)", flush=True)
     json.dump(aus, open(os.path.join(a.aus, f"lage_ergebnis{a.tag}.json"), "w"), indent=1)
 
 
@@ -277,6 +288,7 @@ def schiedsrichter(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage", "wand", "schiedsrichter"]); ap.add_argument("--aus", required=True)
     ap.add_argument("--bruecke", nargs="*", default=[]); ap.add_argument("--n", type=int, default=40)
+    ap.add_argument("--tol-m", type=float, default=1.0, help="RANSAC-Schwelle Sim3 in Metern (lage)")
     ap.add_argument("--seiten-regel", help="seiten.json der Kette: Paare zwischen 'verwechselt'-Gruppen weglassen (Regel des Seiten-Pruefers)")
     ap.add_argument("--modell", nargs="*", help="wand: nur diese Probenmodelle (z. B. inkrementell_0)"); ap.add_argument("--tag", default=""); ap.add_argument("--ohne-querpaare", action="store_true", help="sfm: keine direkten Foto-Paare Teil 0 <-> Teil 1")
     ap.add_argument("--objekt", help="objekt.json (Schritt wand)"); ap.add_argument("--ausrichtung", help="SFM-AUSRICHTUNG-<obj>.json (Schritt wand)"); a = ap.parse_args()
