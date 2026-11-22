@@ -116,6 +116,28 @@ def fernsicht_behalten(verb, fern):
     return beh
 
 
+# BRUECKE (22.11.2026, tools/video_bruecke.py): dichte Videofolgen DURCH ein Bauwerk (Torbogen) sehen beide Seiten nacheinander. Unter --streng bildeten sie eine eigene
+# Gruppe, deren Verbindungen der Pruefer 'unklar' nennt (Anfahrt aus der Ferne, Bogen von innen) -> abgeschnitten -> 'fremd' (kein Objektfoto) -> geloescht; genau die
+# Bilder, die die Seiten verbinden sollen. Regel: eine Gruppe, deren Bilder ueberwiegend Brueckenbilder sind (Name enthaelt BRUECKE_MARKE), behaelt ihre 'unklaren'
+# Verbindungen (je Nachbargruppe die gepruefte; 'verwechselt' bleibt geloescht). Beleg der Verbindung ist die lueckenlose Bildfolge, nicht das Aussehen.
+# RCPARK_BRUECKE=0 schaltet die Regel ab.
+BRUECKE_MARKE = "video_bruecke"
+BRUECKE_ANTEIL = 0.6      # ANNAHME: so viele Bilder der Gruppe muessen Brueckenbilder sein
+
+
+def bruecke_gruppen(gruppen_namen, marke=BRUECKE_MARKE, anteil=BRUECKE_ANTEIL):
+    """gruppen_namen = {gruppe: [bildname]} -> Menge der Gruppen, die ueberwiegend aus Brueckenbildern bestehen."""
+    return {k for k, L in gruppen_namen.items() if L and sum(1 for n in L if marke in n) >= anteil * len(L)}
+
+
+def bruecke_behalten(verb, bruecke):
+    """Alle 'unklaren' Verbindungen einer Brueckengruppe -> Menge (a, b), die --streng NICHT loescht. Markiert sie in verb ('bruecke_behalten')."""
+    beh = set()
+    for v in verb:
+        if v["urteil"] == "unklar" and (v["a"] in bruecke or v["b"] in bruecke): v["bruecke_behalten"] = True; beh.add((v["a"], v["b"]))
+    return beh
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("db"); ap.add_argument("bilder"); ap.add_argument("--aus", required=True); ap.add_argument("--db-aus"); ap.add_argument("--min-bilder", type=int, default=12)
     ap.add_argument("--min-paare", type=int, default=20); ap.add_argument("--min-inlier", type=int, default=30); ap.add_argument("--stichprobe", type=int, default=24); ap.add_argument("--schwelle", type=float, default=0.45)
@@ -184,8 +206,11 @@ def main(argv=None):
                 if urteil_gps(gr.get(k[0]), gr.get(k[1])) == "verwechselt": verb.append(dict(a=k[0], b=k[1], paare=len(vq), p_median=None, urteil="verwechselt", quelle="gps", gps_richtung=[round(gr[k[0]][0]), round(gr[k[1]][0])]))
         print(f"GPS-Anker: {n_gps} Fotos mit Standort 15-300 m um die Objektmitte, {len(gr)} Bildgruppen mit Standrichtung; {sum(1 for v in verb if v.get('quelle') == 'gps')} Verbindungen durch GPS entschieden" if mitte else "GPS-Anker: objekt.json ohne Objektmitte (koordinate_utm) - uebersprungen")
     falsch = {(v["a"], v["b"]) for v in verb if v["urteil"] == "verwechselt"}
+    bru = set()
     if a.streng:                                                                   # nur BESTAETIGTE Verbindungen behalten: alles zwischen zwei Gruppen, was nicht 'echt' ist, faellt weg
-        echt = {(v["a"], v["b"]) for v in verb if v["urteil"] == "echt"} | fernsicht_behalten(verb, fern); falsch = {k for k in quer_alle if k not in echt}
+        bru = bruecke_gruppen({k: [nm[i] for i in c] for k, c in enumerate(C)}) if os.environ.get("RCPARK_BRUECKE", "1") != "0" else set()
+        echt = {(v["a"], v["b"]) for v in verb if v["urteil"] == "echt"} | fernsicht_behalten(verb, fern) | bruecke_behalten(verb, bru); falsch = {k for k in quer_alle if k not in echt}
+        if bru: print(f"BRUECKE: Gruppen {sorted(bru)} (Brueckenbilder video_bruecke) - behaltene unklare Verbindung(en): {sorted((v['a'], v['b']) for v in verb if v.get('bruecke_behalten'))}")
         if fern: print(f"FERNSICHT: Gruppen {sorted(fern)} (GPS-Fotos >= {FERN_M:.0f} m) - behaltene Verbindung(en): {sorted((v['a'], v['b']) for v in verb if v.get('fernsicht_behalten'))}")
     # Zusammenhang der Gruppen ohne die verwechselten Verbindungen (kleine Gruppen und ungepruefte schwache Verbindungen zaehlen als echt)
     S = teile(len(C), [k for k in quer_alle if k not in falsch]); ref = lambda k: sum(1 for i in C[k] if nm[i].startswith(a.referenz))
@@ -202,7 +227,8 @@ def main(argv=None):
             if k in falsch or g[x] in fremd_g or g[y] in fremd_g: weg.append((pid,))
         d2.executemany("delete from two_view_geometries where pair_id = ?", weg); d2.executemany("delete from matches where pair_id = ?", weg); d2.commit(); d2.close(); geloescht = len(weg)
     json.dump(dict(db=os.path.abspath(a.db), gemeinschaft={nm[i]: k for i, k in g.items()}, groessen=[len(c) for c in C], verbindungen=verb, verwechselt=[list(k) for k in sorted(falsch)],
-                   seiten=[dict(gruppen=s, bilder=sum(len(C[k]) for k in s)) for s in seiten], fremd=fremd, geloeschte_paare=geloescht, schwelle=a.schwelle, fernsicht=sorted(fern)), open(a.aus, "w"), indent=1)
+                   seiten=[dict(gruppen=s, bilder=sum(len(C[k]) for k in s)) for s in seiten], fremd=fremd, geloeschte_paare=geloescht, schwelle=a.schwelle, fernsicht=sorted(fern),
+                   bruecke=sorted(bru)), open(a.aus, "w"), indent=1)
     print(f"Seitenerkennung: {len(falsch)} verwechselte Gruppenverbindung(en), {sum(1 for v in verb if v['urteil'] == 'unklar')} unklar; {len(seiten)} Teil(e) mit Objektfotos, {len(fremd)} fremde Bilder"
           + (f"; {geloescht} Paare geloescht -> {a.db_aus}" if a.db_aus and not a.trocken else ""))
     if falsch: print("WARNUNG SEITENVERWECHSLUNG: Bildgruppen zeigen aehnliche, aber verschiedene Seiten - ihre Paare duerfen nicht in den Mapper (bereinigte Datenbank nehmen).")

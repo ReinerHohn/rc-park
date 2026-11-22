@@ -9,7 +9,8 @@ Stufen (Bericht: /media/oem/scan/rc-park_daten/<ziel>/gesamtkette_bericht.json; 
   anlegen    modelle/<ziel>/objekt.json aus der Quelle (name, ort, lod2, rahmen, fotos_dir, ...) + Generator-Vorlage (LoD2+Dach);
              fehlen lod2/rahmen: tools/rahmen_aus_lod2.py (Gebaeude per GML-Namensattribut, Rahmen aus Grundriss, Gelaende DGM1)
   commons    optional: tools/commons_harvest.py --category (frei lizenziert) -> Fremdordner
-  video      tools/video_suchen.py (GPU) -> tools/clips_waehlen.py (Regeln statt Sichtpruefung) -> tools/video_frames.py
+  video      tools/video_suchen.py (GPU) -> tools/clips_waehlen.py (Regeln statt Sichtpruefung) -> tools/video_frames.py;
+             danach tools/video_bruecke.py (Durchfahrt durch das Bauwerk, dichte Brueckenbilder ueber beide Seiten, an der Vorpruefung vorbei direkt in 'sammeln'; RCPARK_VIDEO_BRUECKE=0 aus)
   vorpruefen tools/bilder_vorpruefen.py (GPU, Videokette) gegen fotos_dir (vertrauenswuerdige Bilder)
   sammeln    tools/fotos_sammeln.py (Dubletten, Quelle im Namen)
   sfm        tools/pipeline_objekt.py fein (SfM mit Paarliste, Bildwahl, Tiefenkarten GPU, LoD2-Abgleich)
@@ -271,6 +272,19 @@ def main():
                 lauf(B, f"frames_{c['id']}", ["python3", "tools/video_frames.py", "--url", f"https://www.youtube.com/watch?v={c['id']}", "--out", os.path.join(VF, c["id"]),
                                               "--fps", str(c["fps"]), "--max", str(c["max"]), "--min-sharp", "20"], log)
     if os.path.isdir(VF): fremd.append(VF)
+    # 22.11.2026 BRUECKE (tools/video_bruecke.py): Video DURCH das Bauwerk (Strassenbahn, Rundgang) als dichte Bildfolge ueber beide Seiten - schwabentor-1122k hatte zwei Seiten-Teile
+    # ohne verbindendes Bild (Teil 1 'fotoluecken'). Referenz je Seiten-Teil aus dem vorigen Lauf (pipe/sfm/seiten_modelle.json), sonst GPS-Sektoren. Brueckenbilder gehen NICHT durch
+    # die Vorpruefung (der Bogen zeigt kein Objektfoto; Beleg ist die Folge), sondern als eigene --geprueft-Liste in 'sammeln'. YouTube = nur Messvorlage (video_bruecke.LIZENZ).
+    VB = os.path.join(D, "video_bruecke"); vbg = os.path.join(VB, "bruecke_geprueft.json"); bruecke_an = os.environ.get("RCPARK_VIDEO_BRUECKE", "1") != "0"
+    if dran("video") and not a.ohne_video and bruecke_an:
+        tj = next((x_ for x_ in (os.path.join(P, "sfm", "seiten_modelle.json"), os.path.join(P, "sfm", "seiten.json")) if os.path.isfile(x_)), None); t_b = time.time()
+        rc_b = lauf(B, "video_bruecke", [PY, "-I", "tools/video_bruecke.py", ZR, "--aus", VB] + (["--teile", tj, "--fotos", os.path.join(D, "fotos")] if tj else []), log, timeout=6 * 3600)[0]
+        try: vb_ = json.load(open(os.path.join(VB, "video_bruecke.json"))) if rc_b == 0 and frisch(os.path.join(VB, "video_bruecke.json"), t_b) else None
+        except Exception: vb_ = None
+        if vb_ is None: notiz(B, "video_bruecke_ergebnis", False, fehler=f"video_bruecke rc {rc_b} oder video_bruecke.json nicht neu - Brueckenbilder frueherer Laeufe bleiben, neue fehlen")
+        else: notiz(B, "video_bruecke_ergebnis", True, durchfahrten=vb_.get("durchfahrten"), brueckenbilder=vb_.get("brueckenbilder"), referenz=vb_.get("referenz_herkunft"), lizenz=vb_.get("lizenz"),
+                    clips=[dict(id=c_["id"], abschnitte=[[d_["t0"], d_["t1"], d_["art"], d_.get("teile"), d_.get("bilder")] for d_ in c_.get("durchfahrten", [])]) for c_ in vb_.get("clips", []) if c_.get("durchfahrten")],
+                    hinweis="keine Durchfahrt gefunden (Objekt ohne Durchgang oder kein passendes Video) - nichts eingefuegt" if not vb_.get("durchfahrten") else "Brueckenbilder als Sequenz in 'sammeln' (Name video_bruecke_*__vf_NNNN)")
 
     vp = os.path.join(D, "vorpruefung.json")
     vp_ok = os.path.exists(vp)
@@ -281,7 +295,7 @@ def main():
         else: notiz(B, "vorpruefen", True, uebersprungen="keine Fremdquellen"); vp_ok = False
     FV = os.path.join(D, "fotos")
     if dran("sammeln"):
-        if lauf(B, "sammeln", ["python3", "-I", "tools/fotos_sammeln.py", FV, "--eigen", fd] + (["--geprueft", vp] if vp_ok else []), log)[0] != 0 or not bild(FV):
+        if lauf(B, "sammeln", ["python3", "-I", "tools/fotos_sammeln.py", FV, "--eigen", fd] + (["--geprueft", vp] if vp_ok else []) + (["--geprueft", vbg] if bruecke_an and os.path.isfile(vbg) else []), log)[0] != 0 or not bild(FV):
             return abschluss(4, f"Fotos sammeln gescheitert oder Sammelordner {FV} leer - die folgenden Stufen wuerden mit dem Ordner eines frueheren Laufs rechnen")
 
     if os.path.isdir(FV) and len(os.listdir(FV)) > 0:                    # 16.11.2026 (Kettenlauf schwab_auto: 0 Fotos auf allen Fassaden, IndexError in fassaden_kette): die Kameras K-<name> heissen nach den GESAMMELTEN Fotos,
