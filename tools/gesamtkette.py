@@ -23,12 +23,25 @@ Stufen (Bericht: /media/oem/scan/rc-park_daten/<ziel>/gesamtkette_bericht.json; 
   html       tools/modell_3d_html.py -> <daten>/<ziel>_3d.html
   vergleich  optional --referenz-wolke: Abstand neue Wolke -> bewiesene Wolke (Median, Anteil < 0,5 m) = Konvergenzbeweis
   (immer am Ende) tools/befundliste.py -> audit/befunde.json + audit/befunde/bNN.jpg: sichtbare Fehler je Ort/Art/Beleg/Werkzeug fuer die Agenten-Schleife
+RAM-BUCHUNG JE STUFE (20.11.2026, Schalter RCPARK_RAM_JE_STUFE=1, Standard AUS; tools/ram_buchung.py): vor jeder Stufe wird die Buchung des Jobs auf den Bedarf
+der Stufe gesetzt, danach wieder auf 500 MiB - eine zweite Kette kann starten, waehrend diese in Netz-/Wartestufen steht. JOB_RAM_MB beim Start bleibt die OBERGRENZE (MemoryHigh).
+Bedarf in MiB (ram_bedarf; Messwerte 20.11. in modelle/PERFORMANCE_BREMSEN_2026-11-20.md, alles andere ist als ANNAHME markiert und wird je Stufe nachgemessen: Bericht 'ram_spitze_mb'):
+  500   anlegen, rahmen_aus_lod2, commons, netz_fotos, clips_waehlen, frames_*, sammeln   (gemessen: Netzstufen ~0,1 GB, 2 % CPU - reines Warten/Kopieren)
+  2500  video_suchen     ANNAHME: laedt torch/ALIKED fuer die Clip-Pruefung (nicht gemessen)
+  3000  vorpruefen       (ALIKED+LightGlue, ~3 GB)
+  sfm   2000 + 2,5 je Bild (Abgleich + Mapper; gemessen: Mapper 2107 Bilder 2,5-5 GB RSS, globaler Lauf 1681 Bilder ~5,5 GB); die Fusion am Ende der Stufe bucht
+        selbst um (tools/pipeline_objekt.py -> ram_buchung.fusion_mb: 45 MiB je Bild, hoechstens 60 % des Rechners = Teilfusion)
+  neu_fusionieren*  wie Fusion, Bildzahl unbekannt -> Obergrenze der Teilfusion (60 % des Rechners + 500)
+  3000  alle uebrigen Stufen (Tore, Dach, Bauen, Kanten, Fototor, Fassaden, Mono, Fenster, Bauplan, Seiten, HTML, Druck)  ANNAHME, nicht gemessen (torch-Werkzeuge 2-3 GB)
+NETZ PARALLEL (Schalter RCPARK_NETZ_PARALLEL=1, Standard AUS): netz_fotos laeuft als Faden NEBEN video_suchen/clips/frames (Wikimedia/Openverse gegen YouTube - verschiedene Dienste);
+vor 'vorpruefen' wird auf den Faden gewartet. Der Bericht ist dafuer gegen gleichzeitiges Schreiben gesperrt (_b_dazu).
 Umgebung: venv-seg (s.o.) oder `tools/py tools/gesamtkette.py ...`; Teilschritte mit pycolmap ruft die Kette selbst mit venv-colmap.
 Exit: 0 = Kette durchgelaufen, 2 = Datenplatte fehlt / modelle/<ziel>/objekt.json fehlt, 3 = keine Lage besteht alle Tore oder Platz zu knapp,
       4 = Stufe gescheitert (Fotos sammeln, SfM, Tor/Ausrichtung abgestuerzt) - Grund steht im Bericht (abbruch).
 """
-import sys, os, re, json, glob, shutil, subprocess, time, argparse
+import sys, os, re, json, glob, shutil, subprocess, time, argparse, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ram_buchung as RB
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = "/media/oem/scan/venv-seg/bin/python"; PYC = "/media/oem/scan/venv-colmap/bin/python"
@@ -69,6 +82,51 @@ def frisch(pfad, seit):
     return os.path.exists(pfad) and os.path.getmtime(pfad) >= seit - 2.0
 
 
+RAM_KLEIN = 500; RAM_MITTEL = 3000                                           # MiB; Tabelle und Herkunft der Zahlen im Kopf
+RAM_STUFE = [("netz_fotos", 500), ("commons", 500), ("anlegen", 500), ("rahmen_aus_lod2", 500), ("clips_waehlen", 500), ("frames_", 500), ("sammeln", 500), ("video_suchen", 2500), ("vorpruefen", 3000)]
+_RAM_AKTIV = {}; _RAM_SPERRE = threading.Lock(); _B_SPERRE = threading.RLock()
+
+
+def ram_bedarf(name, bilder=0):
+    """RAM-Bedarf einer Stufe in MiB (Tabelle im Kopf). bilder = Zahl der gesammelten Fotos (nur sfm)."""
+    if name == "sfm": return int(2000 + 2.5 * bilder)
+    if name.startswith("neu_fusionieren"): return RB.fusion_mb(None)
+    return next((mb for vor, mb in RAM_STUFE if name.startswith(vor)), RAM_MITTEL)
+
+
+def ram_je_stufe():
+    return os.environ.get("RCPARK_RAM_JE_STUFE") == "1" and bool(RB.an())
+
+
+def _ram_setzen():
+    """Buchung = Summe der gerade laufenden Stufen, mindestens RAM_KLEIN. Wiederholen, falls sich die Summe inzwischen geaendert hat (zweiter Faden mit RCPARK_NETZ_PARALLEL):
+    wer zuletzt schreibt, prueft nach - so bleibt nie eine zu kleine Buchung stehen."""
+    while True:
+        with _RAM_SPERRE: ziel = max(RAM_KLEIN, sum(_RAM_AKTIV.values()))
+        RB.aendern(ziel)
+        with _RAM_SPERRE:
+            if ziel == max(RAM_KLEIN, sum(_RAM_AKTIV.values())): return
+
+
+def _ram_vor(name, ram_mb=None):
+    """Buchung vor der Stufe auf die Summe der laufenden Stufen setzen (wartet, bis Platz ist). None = Schalter aus / kein Job / keine Buchungsdatei."""
+    if not ram_je_stufe(): return None
+    rb = dict(schl=object(), mb=int(ram_mb or ram_bedarf(name))); t0 = time.time()
+    with _RAM_SPERRE: _RAM_AKTIV[rb["schl"]] = rb["mb"]
+    _ram_setzen(); rb["gewartet"] = round(time.time() - t0); return rb
+
+
+def _ram_nach(rb):
+    if not rb: return
+    with _RAM_SPERRE: _RAM_AKTIV.pop(rb["schl"], None)
+    _ram_setzen()
+
+
+def _b_dazu(B, e):
+    """Schritt in den Bericht (gesperrt: mit RCPARK_NETZ_PARALLEL schreiben zwei Faeden)."""
+    with _B_SPERRE: B["schritte"] += [e]; __import__("json_sicher").schreiben(B["_pfad"], B)
+
+
 def fein_paar(P, FV):
     """--fein-Argumente (Buendel + passender Bildordner) fuer fassaden_kette/tiefe_lokal. 21.11.2026 (Kettenlauf 1121o/p: 'fein 0 %', 1172 s umsonst):
     frueher dicht/sparse (ENTZERRT, PINHOLE 1200x1600) + Originalfotos (verzerrt, 3000x4000) -> Geometriefilter verwarf alles.
@@ -106,11 +164,11 @@ def _speicher_abwarten(min_mb=3000, max_s=600):
         time.sleep(15)
 
 
-def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
+def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=(), ram_mb=None):
     """Stufe mit Wiederholung bei Speichermangel (RCPARK_SPEICHER_WIEDERHOL, Standard 2): erst warten, bis >= 3 GB RAM frei sind (hoechstens 10 min), dann dieselbe Stufe neu."""
     n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2"))
     for v_ in range(n_ + 1):
-        t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
+        t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz, ram_mb)
         if rc_ in ok or v_ >= n_ or not speichermangel(rc_, out_, _kernel_oom_seit(t0_)): return rc_, out_
         if B.get("schritte"): B["schritte"][-1]["speicher_wiederholung"] = v_ + 1
         print(f"    SPEICHERMANGEL in {name} (rc {rc_}) - warte auf freien Speicher und wiederhole ({v_ + 1}/{n_})", flush=True)
@@ -118,17 +176,18 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     return rc_, out_
 
 
-def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
+def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), ram_mb=None):
     """Eine Stufe starten. 16.11.2026 (Stabilisierung): Ausgabe laeuft ZEILENWEISE ins Log (vorher erst am Stufenende - eine 30-Minuten-Stufe war blind, ein Haenger nicht zu erkennen);
     Zeitlimit je Stufe (Standard RCPARK_STUFE_MAX_S = 3 h, die Prozessgruppe wird beendet) - ein Haenger auf einem Kern hielt am 16.11. die Kette stundenlang an."""
     import threading, signal
     if subprocess.run(["python3", os.path.join(ROOT, "tools", "platz_pruefen.py")], capture_output=True).returncode != 0:      # Platztor VOR jeder Stufe (16.11.2026: Systemplatte lief mitten im Lauf unter 5 GB, die Stufe danach scheiterte halb)
-        e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ ZU KNAPP vor Stufenstart (tools/platz_pruefen.py) - Kette haelt an"); B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B); print("    FEHLER: " + e["fehler"], flush=True)
+        e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ ZU KNAPP vor Stufenstart (tools/platz_pruefen.py) - Kette haelt an"); _b_dazu(B, e); print("    FEHLER: " + e["fehler"], flush=True)
         if _ABSCHLUSS[0]: _ABSCHLUSS[0](3)                                                            # 17.11.2026: auch dieser Abbruch schreibt 'lauf_ergebnis' (sonst steht im Bericht das Ergebnis des VORIGEN Laufs)
         raise SystemExit(3)
     pf_ = platz_fehler(platz) if platz else ""
     if pf_:                                                                                           # 17.11.2026: Stufe schreibt auf eine andere Platte (Verknuepfung) - dort pruefen; kein Abbruch der Kette, die Stufe gilt als gescheitert
-        e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ/PLATTE: " + pf_ + " - Stufe nicht gestartet"); B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B); print("    FEHLER: " + e["fehler"], flush=True); return 3, ""
+        e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ/PLATTE: " + pf_ + " - Stufe nicht gestartet"); _b_dazu(B, e); print("    FEHLER: " + e["fehler"], flush=True); return 3, ""
+    rb = _ram_vor(name, ram_mb); spitze = [0]; mess_ende = threading.Event()         # 20.11.2026: RAM-Buchung je Stufe (nur mit RCPARK_RAM_JE_STUFE=1); die Wartezeit zaehlt nicht zum Zeitlimit der Stufe
     t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
@@ -142,15 +201,20 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
                 os.killpg(p.pid, signal.SIGKILL)
             except ProcessLookupError: pass
         uhr = threading.Timer(timeout, _stop); uhr.daemon = True; uhr.start()
+        def _messen():                                                                               # belegten Speicher der Stufe mitschreiben (alle 5 s), damit die Bedarfstabelle an echten Laeufen nachgemessen wird
+            while not mess_ende.is_set(): spitze[0] = max(spitze[0], RB.rss_sitzung_mb(p.pid)); mess_ende.wait(5)
+        if rb: threading.Thread(target=_messen, daemon=True).start()
         for z in p.stdout: teile.append(z); L.write(z); L.flush()
-        p.wait(); uhr.cancel()
+        p.wait(); uhr.cancel(); mess_ende.set()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
+    _ram_nach(rb)
     r = _Erg(p.returncode if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
     e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [])
+    if rb: e.update(ram_mb=rb["mb"], ram_spitze_mb=spitze[0], ram_gewartet_s=rb["gewartet"])
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
-    B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B)
+    _b_dazu(B, e)
     print(f"    rc {r.returncode} ({e['sekunden']} s) {' | '.join(e['ende'])[:300]}", flush=True); return r.returncode, r.stdout
 
 
@@ -180,7 +244,7 @@ def abnahme_nachholen(B, ziel, log):
 
 
 def notiz(B, name, ok, **k):
-    B["schritte"].append(dict(stufe=name, ok=ok, **k)); __import__("json_sicher").schreiben(B["_pfad"], B); print(f"    {name}: {k}", flush=True)
+    _b_dazu(B, dict(stufe=name, ok=ok, **k)); print(f"    {name}: {k}", flush=True)
 
 
 def main():
@@ -245,11 +309,15 @@ def main():
     kat = a.commons_kategorie or ((obj.get("bildquellen") or {}).get("commons", {}).get("kategorien") or [""])[0]   # objekt.json bildquellen
     if dran("commons") and kat:
         lauf(B, "commons", ["python3", "-I", "tools/commons_harvest.py", "--category", kat, "--max", "120", "--width", "1600", "--out", CO], log)
+    netz_faden = None
     NZ = os.path.join(D, "netz")                                         # 19.11.2026 (Nutzer: "der automatische Bilderholer muss in die Pipeline"): ALLE freien Netzquellen VOR der SfM (Openverse/Flickr, Commons-Umkreis,
     if dran("commons") and not a.ohne_netz:                              # Hochblicke) - bisher erst in der spaeten Stufe 'seiten', die bei gescheiterter Lage nie drankam. Zwischenspeicher 7 Tage (netz_stand.json).
         bw = [D] + [x_ for x_ in [os.path.join(os.path.dirname(D), a.quelle)] if os.path.isdir(x_) and os.path.realpath(x_) != os.path.realpath(D)]
-        rc_n = lauf(B, "netz_fotos", [PY, "-I", "tools/netz_fotos_holen.py", ZR, "--aus", NZ, "--bekannt-wurzel"] + bw, log, ok=(0, 2), timeout=4 * 3600)[0]
-        if rc_n == 2: notiz(B, "netz_fotos_quellen", False, fehler="keine Netzquelle erreicht (kein Netz?) - es wird nur mit dem Bestand gerechnet")
+        def _netz():
+            rc_n = lauf(B, "netz_fotos", [PY, "-I", "tools/netz_fotos_holen.py", ZR, "--aus", NZ, "--bekannt-wurzel"] + bw, log, ok=(0, 2), timeout=4 * 3600)[0]
+            if rc_n == 2: notiz(B, "netz_fotos_quellen", False, fehler="keine Netzquelle erreicht (kein Netz?) - es wird nur mit dem Bestand gerechnet")
+        if os.environ.get("RCPARK_NETZ_PARALLEL") == "1" and dran("video") and not a.ohne_video: netz_faden = threading.Thread(target=_netz, daemon=True)   # 20.11.2026: Start erst in der Stufe video (neben video_suchen), dort auch das Warten
+        else: _netz()
     if os.path.isdir(NZ) and NZ not in fremd: fremd.append(NZ)
     bild = lambda d: os.path.isdir(d) and any(f.lower().endswith((".jpg", ".jpeg", ".png")) for f in os.listdir(d))
     if not bild(fd):                                       # Lehre Martinstor 2026-11-14: eigene Fotos verloren (Auslagerungsplatte) -> Commons-Kategorie wird Basis
@@ -262,6 +330,7 @@ def main():
         VK = os.path.join(D, "video_kand")
         t_c = time.time(); cj = os.path.join(D, "clips.json")      # 17.11.2026: scheiterte die Suche (kein Netz) oder die Clipwahl, las die Kette die clips.json eines FRUEHEREN Laufs - oder stuerzte ohne Bericht ab, wenn es keine gab
         clips = []
+        if netz_faden: netz_faden.start()
         if lauf(B, "video_suchen", [PY, "-I", "tools/video_suchen.py", ZR, "--aus", VK, "--suchen", "12"], log)[0] == 0 and lauf(B, "clips_waehlen", ["python3", "-I", "tools/clips_waehlen.py", os.path.join(VK, "video_kandidaten.json"), "--objekt", ZR, "--aus", cj], log)[0] == 0:
             if frisch(cj, t_c): clips = json.load(open(cj)).get("gewaehlt", [])
             else: notiz(B, "video", False, fehler=f"{cj} wurde von der Clipwahl nicht neu geschrieben - alte Clipliste wird NICHT verwendet")
@@ -270,6 +339,9 @@ def main():
             if not bild(os.path.join(VF, c["id"])):      # 17.11.2026: 'Ordner existiert' galt als erledigt - ein gescheiterter Download (kaufhaus_gk: 12 leere Clip-Ordner, yt-dlp-Fehler) wurde nie wiederholt
                 lauf(B, f"frames_{c['id']}", ["python3", "tools/video_frames.py", "--url", f"https://www.youtube.com/watch?v={c['id']}", "--out", os.path.join(VF, c["id"]),
                                               "--fps", str(c["fps"]), "--max", str(c["max"]), "--min-sharp", "20"], log)
+        if netz_faden:                                                  # Netzfotos liefen nebenher: vor der Vorpruefung muessen sie da sein
+            netz_faden.join()
+            if os.path.isdir(NZ) and NZ not in fremd: fremd.append(NZ)
     if os.path.isdir(VF): fremd.append(VF)
 
     vp = os.path.join(D, "vorpruefung.json")
@@ -311,7 +383,7 @@ def main():
                 except Exception as e_: print("HINWEIS Fotosatz des alten SfM-Laufs nicht lesbar (wird wiederverwendet):", e_, flush=True)
             if alt_ and alt_.get("sha") != sha_:
                 neu_sfm = ["--neu", "sfm"]; notiz(B, "sfm_neu", True, hinweis=f"Fotosatz geaendert ({alt_.get('n')} -> {len(namen_)} Bilder): SfM und dichte Wolke werden neu gerechnet, alter Stand beiseite (pipe/*.alt_<zeit>, nicht geloescht)")
-        t_s = time.time(); rc_s = lauf(B, "sfm", [PY, "-u", "-I", "tools/pipeline_objekt.py", a.ziel, FV, P, "--stufe", a.dicht_stufe] + (["--mapper", a.mapper] if a.mapper else []) + neu_sfm, log, platz=[P], timeout=float(os.environ.get("RCPARK_STUFE_MAX_S", "43200")))[0]   # 20.11.2026: SfM mind. 6 h - das 3-h-Standardlimit brach den globalen Mapper bei 2107 Bildern ab (rc 124)
+        t_s = time.time(); rc_s = lauf(B, "sfm", [PY, "-u", "-I", "tools/pipeline_objekt.py", a.ziel, FV, P, "--stufe", a.dicht_stufe] + (["--mapper", a.mapper] if a.mapper else []) + neu_sfm, log, platz=[P], ram_mb=ram_bedarf("sfm", len(namen_)), timeout=float(os.environ.get("RCPARK_STUFE_MAX_S", "43200")))[0]   # 20.11.2026: SfM mind. 6 h - das 3-h-Standardlimit brach den globalen Mapper bei 2107 Bildern ab (rc 124)
         if rc_s == 0: json.dump(dict(n=len(namen_), sha=sha_, zeit=time.strftime("%Y-%m-%d %H:%M")), open(fsj, "w"))
         B["lage"] = dict(bestanden=None, hinweis="neue SfM - Lage-Tore noch nicht gelaufen (Stufe 'tore')")
         mwj = os.path.join(P, "sfm", "mapper_wahl.json")                         # 19.11.2026 (Nutzer): trug der Konsens-Mapper nicht, steht der DATENMANGEL als eigene rote Zeile im Bericht (nie still die langsamere/schlechtere Methode)
