@@ -322,7 +322,7 @@ def main(argv=None):
                     kand[p[0]] = dict(id=p[0], dauer=du, titel=p[2], anfrage=q, rang=i, platz=j)
         if not kand: print(f"FEHLER: Videosuche ohne Kandidaten (kein Netz?) {(r.stderr if r else '')[-200:]}"); return 3
     liste = list(kand.values()) if a.nur else kandidaten_ordnen(list(kand.values()), name, a.max_clips, a.max_s)
-    print(f"{len(kand)} Kandidaten, {len(liste)} werden gerastert ({time.time() - t0:.0f} s)", flush=True)
+    print(f"{len(kand)} Kandidaten, {len(liste)} werden gerastert ({time.time() - t0:.0f} s): " + " | ".join(f"{c['id']} {c.get('dauer')} s {str(c.get('titel'))[:40]!r}" for c in liste), flush=True)
     erg = []; geprueft = {}; n_dl_fehler = 0
     for c in liste:
         rj = os.path.join(a.aus, f"raster_{c['id']}.json"); alt = json.load(open(rj)) if os.path.isfile(rj) else {}
