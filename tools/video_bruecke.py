@@ -117,7 +117,25 @@ def seitenlaeufe(raster, min_inlier, dominanz=1.5, luecke=6.0, min_treffer=2, fl
     return [o for o in out if o["treffer"] >= min_treffer]
 
 
-def durchfahrten(raster, hell, min_inlier, max_luecke=30.0, min_treffer=2, vor=2.0, nach_max=30.0, max_abschnitt=120.0, dominanz=1.5, lauf_luecke=6.0, **bogen_kw):
+def anfahrten(raster, L, hell, min_treffer=5, abriss=10.0, nach_max=30.0, vor=2.0):
+    """FAHRT (Fuehrerstand, Rundgang geradeaus): die Vorwaertskamera sieht nur die ANFAHRTSSEITE - nach dem Bogen liegt das Tor im Ruecken, der dominante Teil wechselt nie
+    (22.11.2026 cIn_23k0DRc: Teil 1 waechst 649-680 s bis 227 Inlier und reisst ab; kein dunkler Bogen, die Frontscheibe ist hell). Lauf mit >= min_treffer Bildern, dessen
+    Inlier WACHSEN (Mittel der zweiten Haelfte > erste Haelfte), danach >= abriss s kein Treffer desselben Teils und kein Bildschnitt -> Abschnitt Lauf + Durchfahrt
+    (so lang wie die Anfahrt, hoechstens nach_max): Bogeninneres und Bebauung dahinter, die eine Gegenfahrt/ein Rundgang mit Rueckblick ebenfalls sieht."""
+    out = []
+    for i, X in enumerate(L):
+        if X["treffer"] < min_treffer: continue
+        n = [r["treffer"].get(X["teil"], 0) for r in raster if X["t0"] <= r["t"] <= X["t1"]]; h = len(n) // 2
+        if h == 0 or np.mean(n[h:]) <= np.mean(n[:h]): continue
+        nxt = [Y["t0"] for Y in L[i + 1:] if Y["teil"] == X["teil"]]
+        lang = min(nach_max, max(X["t1"] - X["t0"], 2 * vor))
+        if (nxt and nxt[0] - X["t1"] < abriss) or schnitt_zwischen(hell, X["t1"], X["t1"] + lang): continue
+        out.append(dict(t0=max(0.0, X["t0"] - vor), t1=X["t1"] + lang, art="anfahrt", teile=[str(X["teil"])], uebergang=round(X["t1"], 1),
+                        beleg={str(X["teil"]): dict(treffer=X["treffer"], max_inlier=int(X["max_inlier"]), t=[round(X["t0"], 1), round(X["t1"], 1)])}))
+    return out
+
+
+def durchfahrten(raster, hell, min_inlier, max_luecke=30.0, min_treffer=2, vor=2.0, nach_max=30.0, max_abschnitt=120.0, dominanz=1.5, lauf_luecke=6.0, anfahrt=True, **bogen_kw):
     """raster = [dict(t, treffer={teil: inlier})], hell = [(t, helligkeit)] -> Liste dict(t0, t1, art, teile, beleg, uebergang).
     zwei_seiten: Lauf von Teil A (dominant, seitenlaeufe) und direkt danach ein Lauf von Teil B != A, Luecke <= max_luecke s. Abschnitt = Ende A - Laenge A .. Anfang B +
     Laenge B (je hoechstens nach_max s). bogen: ein Lauf und ein kurzer dunkler Abschnitt (bogen_dips) <= max_luecke s danach (Anfahrt -> Bogen -> Ausfahrt) oder davor;
@@ -139,6 +157,7 @@ def durchfahrten(raster, hell, min_inlier, max_luecke=30.0, min_treffer=2, vor=2
             if 0 <= a - d1 <= max_luecke and not schnitt_zwischen(hell, d1, a):                            # Bogen -> Blick zurueck/Ausfahrt mit Treffern (Rundgang dreht sich um)
                 lang = min(nach_max, max(b - d1, 2 * vor)); out.append(dict(t0=max(0.0, d0 - lang), t1=d1 + lang + vor, art="bogen", teile=[str(X["teil"])], beleg=beleg(X), bogen=[round(d0, 1), round(d1, 1)], uebergang=round(d1, 1)))
                 break
+    if anfahrt: out += [x for x in anfahrten(raster, L, hell, nach_max=nach_max, vor=vor) if not any(y["t0"] <= x["uebergang"] <= y["t1"] for y in out)]
     out.sort(key=lambda x: x["t0"]); ver = []
     for x in out:
         if ver and x["t0"] <= ver[-1]["t1"]:
@@ -227,7 +246,7 @@ def laden(vid, ziel, hoehe, abschnitt=None, versuche=("avc1", "vp9", "")):
     for cod in versuche:
         for f in glob.glob(os.path.join(ziel, "v.*")): os.remove(f)
         fmt = f"bv*[height<={hoehe}][vcodec^={cod}]" if cod else f"bv*[height<={hoehe}]/b[height<={hoehe}]"
-        cmd = ["yt-dlp", "-q", "--no-warnings", "-f", fmt, "-o", os.path.join(ziel, "v.%(ext)s"), "--no-playlist"]
+        cmd = ["yt-dlp", "-q", "--no-warnings", "-f", fmt, "-o", os.path.join(ziel, "v.%(ext)s"), "--no-playlist", "--no-cache-dir", "--paths", "temp:" + ziel]
         if abschnitt: cmd += ["--download-sections", f"*{abschnitt[0]:.1f}-{abschnitt[1]:.1f}"]
         r = subprocess.run(cmd + [f"https://youtu.be/{vid}"], capture_output=True, text=True, timeout=1800)
         vv = [p for p in glob.glob(os.path.join(ziel, "v.*")) if not p.endswith((".part", ".ytdl"))]
@@ -345,7 +364,7 @@ def main(argv=None):
     else:
         r = None
         for i, q in enumerate(a.anfragen or anfragen(name, ort)):
-            r = subprocess.run(["yt-dlp", "--flat-playlist", "--print", "%(id)s|%(duration)s|%(title)s", f"ytsearch{a.suchen}:{q}"], capture_output=True, text=True, timeout=300)
+            r = subprocess.run(["yt-dlp", "--no-cache-dir", "--flat-playlist", "--print", "%(id)s|%(duration)s|%(title)s", f"ytsearch{a.suchen}:{q}"], capture_output=True, text=True, timeout=300)
             for j, ln in enumerate(r.stdout.splitlines()):
                 p = ln.split("|", 2)
                 if len(p) == 3 and p[0] in kand: kand[p[0]]["n_anfragen"] = kand[p[0]].get("n_anfragen", 1) + 1      # von mehreren Anfragen gefunden = passender
