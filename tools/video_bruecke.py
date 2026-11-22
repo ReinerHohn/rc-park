@@ -171,10 +171,12 @@ def durchfahrten(raster, hell, min_inlier, max_luecke=30.0, min_treffer=2, vor=2
     return ver
 
 
-def bilder_waehlen(fluss, schaerfe, breite, ueberlapp=0.7, min_anteil_schaerfe=0.3):
+def bilder_waehlen(fluss, schaerfe, breite, ueberlapp=0.7, min_anteil_schaerfe=0.3, max_schritt=None):
     """fluss[i] = Verschiebung (px, Median) von Bild i-1 nach i (fluss[0] egal), schaerfe[i] = Laplace-Varianz, breite = Bildbreite (px, gleiche Skala wie fluss).
     Waehlt Indizes so, dass die aufsummierte Verschiebung zwischen zwei gewaehlten Bildern <= (1-ueberlapp) x breite bleibt (Nachbarn ueberlappen >= ueberlapp);
-    im erlaubten Fenster (zweite Haelfte des Wegs) das schaerfste Bild. Rueckgabe (indizes, unscharf_menge)."""
+    im erlaubten Fenster (zweite Haelfte des Wegs) das schaerfste Bild. max_schritt (Bilder): hoechstens so weit bis zum naechsten gewaehlten Bild, egal was der Fluss sagt -
+    22.11. ppoP-G31RcE: im dunklen Bogen und beim schnellen Umdrehen (Bewegungsunschaerfe) unterschaetzt der Fluss die Bewegung, Luecken 3 und 5,5 s, 0 Inlier: Zeitkette riss.
+    Rueckgabe (indizes, unscharf_menge)."""
     n = len(fluss)
     if n == 0: return [], set()
     grenze = (1.0 - ueberlapp) * breite; med = float(np.median(schaerfe)) if n else 0.0; wahl = [0]; unscharf = set(); i = 0
@@ -185,6 +187,9 @@ def bilder_waehlen(fluss, schaerfe, breite, ueberlapp=0.7, min_anteil_schaerfe=0
             if weg > grenze and fenster: break
             if weg >= 0.5 * grenze or j == n - 1: fenster.append(j)
             if weg > grenze: break
+            if max_schritt and j - i >= max_schritt:
+                if not fenster: fenster.append(j)
+                break
         if not fenster: fenster = [min(n - 1, i + 1)]
         gut = [j for j in fenster if schaerfe[j] >= min_anteil_schaerfe * med]
         j = max(gut or fenster, key=lambda k: (schaerfe[k], k))       # gleich scharf: das spaeteste (weniger Bilder bei gleicher Ueberlappung)
@@ -299,7 +304,7 @@ def grobraster(video, R_teile, s, min_inlier, raster, kante=640, zeiten=None):
     cap.release(); return RL, HL
 
 
-def dicht_ablegen(video, ziel, ueberlapp, max_bilder, kante_fluss=320, t_versatz=0.0):
+def dicht_ablegen(video, ziel, ueberlapp, max_bilder, kante_fluss=320, t_versatz=0.0, max_abstand_s=0.5):
     """Abschnittsvideo -> ziel/vf_NNNN.jpg (dicht nach optischem Fluss) + Liste der Manifest-Eintraege."""
     import cv2
     cap = cv2.VideoCapture(video); fps = cap.get(cv2.CAP_PROP_FPS) or 25.0; fl = []; sch = []; prev = None; W = None
@@ -314,7 +319,7 @@ def dicht_ablegen(video, ziel, ueberlapp, max_bilder, kante_fluss=320, t_versatz
         prev = k
     cap.release()
     if not fl: return [], dict(fehler="keine Bilder im Abschnittsvideo")
-    wahl, unscharf = bilder_waehlen(fl, sch, W, ueberlapp)
+    wahl, unscharf = bilder_waehlen(fl, sch, W, ueberlapp, max_schritt=max(1, int(round(max_abstand_s * fps))) if max_abstand_s else None)
     gekappt = len(wahl) > max_bilder
     if gekappt: wahl = [wahl[int(round(x))] for x in np.linspace(0, len(wahl) - 1, max_bilder)]
     os.makedirs(ziel, exist_ok=True); ws = set(wahl); cap = cv2.VideoCapture(video); i = 0; nr = 0; man = []

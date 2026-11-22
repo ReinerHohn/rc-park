@@ -112,13 +112,13 @@ def merkmale(a):
 
 def sfm(a):
     import pycolmap, sqlite3, subprocess, shutil
-    d = os.path.join(a.aus, "bilder"); db0 = os.path.join(a.aus, "db_roh.db"); db = os.path.join(a.aus, "db.db")
+    d = os.path.join(a.aus, "bilder"); db0 = os.path.join(a.aus, f"db_roh{a.tag}.db"); db = os.path.join(a.aus, f"db{a.tag}.db")
     for p in [x + e for x in (db0, db) for e in ("", "-wal", "-shm")]:      # Reste eines abgebrochenen Laufs (db-wal) machten db_roh.db "malformed"
         if os.path.exists(p): os.remove(p)
     so = pycolmap.FeatureExtractionOptions(); so.sift.max_num_features = 64; so.max_image_size = 640
     pycolmap.extract_features(db0, d, camera_mode=pycolmap.CameraMode.PER_IMAGE, extraction_options=so)
     subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sfm_db_variante.py"), db0, db, "--kamera-je-clip"], check=True)
-    Z = np.load(os.path.join(a.aus, f"lg{a.tag}.npz"), allow_pickle=True); con = sqlite3.connect(db); cur = con.cursor()
+    Z = np.load(a.lg or os.path.join(a.aus, f"lg{a.tag}.npz"), allow_pickle=True); con = sqlite3.connect(db); cur = con.cursor()
     ids = {n: i for i, n in cur.execute("select image_id, name from images")}
     typ = cur.execute("select sql from sqlite_master where name='descriptors'").fetchone()[0]
     for t in ("keypoints", "descriptors", "matches", "two_view_geometries"): cur.execute(f"delete from {t}")
@@ -135,8 +135,9 @@ def sfm(a):
         if verboten(x, y): continue      # nur die Bruecke verbindet die Teile (Kette: Seiten-Pruefer loescht verwechselte Paare)
         if ia > ib: ia, ib = ib, ia; m = m[:, ::-1].copy()
         cur.execute("insert into matches (pair_id, rows, cols, data) values (?,?,?,?)", (int(pycolmap.image_pair_to_pair_id(ia, ib)), m.shape[0], 2, m.tobytes())); paare.append(f"{x} {y}")
-    con.commit(); con.close(); pf = os.path.join(a.aus, "paare.txt"); open(pf, "w").write("\n".join(paare) + "\n")
+    con.commit(); con.close(); pf = os.path.join(a.aus, f"paare{a.tag}.txt"); open(pf, "w").write("\n".join(paare) + "\n")
     pycolmap.set_random_seed(0); pycolmap.verify_matches(db, pf)
+    if a.bruecke_seiten: subprocess.run(["/media/oem/scan/venv-seg/bin/python", "-I", os.path.abspath(__file__), "seiten", "--aus", a.aus, "--tag", a.tag, "--db", db], check=True)   # networkx nur in venv-seg
     con = sqlite3.connect(db); nm = dict(con.execute("select image_id, name from images")); quer = {}
     for pid, rows in con.execute("select pair_id, rows from two_view_geometries where rows >= 15"):
         g = tuple(sorted((gruppe(nm[pid // 2147483647]), gruppe(nm[pid % 2147483647]))))
@@ -158,6 +159,58 @@ def sfm(a):
             erg["modelle"][art].append(dict(nr=i, kameras=r.num_reg_images(), punkte=r.num_points3D(), je_gruppe=c, pfad=os.path.join(out, str(i))))
             print(f"  {art} Modell {i}: {r.num_reg_images()} Kameras, {r.num_points3D()} Punkte, je Gruppe {c}  ({time.time() - t0:.0f} s)", flush=True)
     json.dump(erg, open(os.path.join(a.aus, f"sfm_ergebnis{a.tag}.json"), "w"), indent=1)
+
+
+def bruecke_seiten_sperren(db, a, min_w=30, fenster=10, rein=0.8):
+    """B4 (Koordinator 22.11.): Brueckenbilder einer SEITE zuordnen - mit derselben Funktion wie der Seiten-Pruefer (seiten_erkennen.gemeinschaften, Louvain,
+    Kantengewicht = verifizierte Inlier >= min_w, Aufloesung 2,0). Seite einer Gemeinschaft = Teil, dem >= rein ihrer Fotos angehoeren; sonst/ohne Fotos = keine Seite.
+    ZEITKETTE: Folge eines Clips, deren Nachbarbilder je >= min_w verifizierte Inlier haben (Riss = Schnitt/Luecke -> neues Glied). Gesperrt werden danach:
+    Brueckenbild(Seite A) <-> Foto(Teil B != A), Brueckenbild ohne Seite <-> Foto, Brueckenbild <-> Brueckenbild ausser (gleiches Glied und <= fenster Bilder
+    auseinander) oder (gleiche Seite). Die Seiten verbindet damit NUR eine Zeitkette, die selbst durch den Bogen laeuft."""
+    import sqlite3
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import seiten_erkennen as SE
+    MAXID = 2147483647; con = sqlite3.connect(db); nm = dict(con.execute("select image_id, name from images"))
+    inl = {(pid // MAXID, pid % MAXID): r for pid, r in con.execute("select pair_id, rows from two_view_geometries")}
+    C = SE.gemeinschaften([(x, y, w) for (x, y), w in inl.items() if w >= min_w], list(nm))
+    seite_g = {}
+    for k, c in enumerate(C):
+        z = {}
+        for i in c:
+            g = gruppe(nm[i])
+            if g in ("teil0", "teil1"): z[g] = z.get(g, 0) + 1
+        tot = sum(z.values()); best = max(z, key=z.get) if z else None
+        seite_g[k] = best if best and z[best] >= rein * tot else None
+    seite = {i: seite_g[k] for k, c in enumerate(C) for i in c}
+    clips = {}
+    for i, n in nm.items():
+        if "__vf_" in n and gruppe(n) not in ("teil0", "teil1"):
+            q, nr = n.rsplit("__vf_", 1); clips.setdefault(q, []).append((int(nr.split(".")[0]), i))
+    kette = {}; pos = {}; bericht = {}
+    for c, L in clips.items():
+        L = [i for _, i in sorted(L)]; g = 0; nb = []
+        for j, i in enumerate(L):
+            if j:
+                w = inl.get(tuple(sorted((L[j - 1], i))), 0); nb.append(w)
+                if w < min_w: g += 1
+            kette[i] = (c, g); pos[i] = j
+        sq = "".join({"teil0": "0", "teil1": "1", None: "."}[seite[i]] for i in L)
+        glieder = {}
+        for i in L: glieder.setdefault(kette[i][1], set()).add(seite[i])
+        verbindet = [k for k, v in glieder.items() if {"teil0", "teil1"} <= v]
+        bericht[c] = dict(bilder=len(L), nachbar_inlier=nb, schwaechstes=min(nb) if nb else None, glieder=g + 1, seiten=sq, verbindende_glieder=verbindet)
+        print(f"  {c}: {len(L)} Bilder, {g + 1} Glied(er), schwaechstes Nachbarpaar {min(nb) if nb else '-'} Inlier, Seiten {sq}, Seiten verbindende Glieder {verbindet}", flush=True)
+    weg = []
+    for (x, y) in inl:
+        bx, by = x in kette, y in kette
+        if not (bx or by): continue
+        if bx and by:
+            ok = (kette[x] == kette[y] and abs(pos[x] - pos[y]) <= fenster) or (seite[x] is not None and seite[x] == seite[y])
+        else:
+            b, f = (x, y) if bx else (y, x); ok = seite[b] is not None and seite[b] == gruppe(nm[f])
+        if not ok: weg.append((int(x * MAXID + y),))
+    con.executemany("delete from two_view_geometries where pair_id = ?", weg); con.executemany("delete from matches where pair_id = ?", weg); con.commit(); con.close()
+    print(f"Brueckenseiten: {len(C)} Gemeinschaften, {len(weg)} Brueckenpaare gesperrt", flush=True)
+    json.dump(dict(bericht=bericht, gesperrt=len(weg), seite={nm[i]: v for i, v in seite.items() if i in kette}), open(os.path.join(a.aus, f"bruecke_seiten{a.tag}.json"), "w"), indent=1)
 
 
 def umeyama(X, Y):
@@ -286,8 +339,11 @@ def schiedsrichter(a):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage", "wand", "schiedsrichter"]); ap.add_argument("--aus", required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("schritt", choices=["bilder", "merkmale", "sfm", "lage", "wand", "schiedsrichter", "seiten"]); ap.add_argument("--aus", required=True)
     ap.add_argument("--bruecke", nargs="*", default=[]); ap.add_argument("--n", type=int, default=40)
+    ap.add_argument("--bruecke-seiten", action="store_true", help="sfm: Brueckenbilder je Seite (Gemeinschaften wie Seiten-Pruefer), Seiten nur ueber Zeitketten verbinden")
+    ap.add_argument("--db", help="seiten: Datenbank (verifiziert)")
+    ap.add_argument("--lg", help="sfm: Zuordnungsdatei (Standard <aus>/lg<tag>.npz)")
     ap.add_argument("--tol-m", type=float, default=1.0, help="RANSAC-Schwelle Sim3 in Metern (lage)")
     ap.add_argument("--seiten-regel", help="seiten.json der Kette: Paare zwischen 'verwechselt'-Gruppen weglassen (Regel des Seiten-Pruefers)")
     ap.add_argument("--modell", nargs="*", help="wand: nur diese Probenmodelle (z. B. inkrementell_0)"); ap.add_argument("--tag", default=""); ap.add_argument("--ohne-querpaare", action="store_true", help="sfm: keine direkten Foto-Paare Teil 0 <-> Teil 1")
@@ -295,4 +351,4 @@ if __name__ == "__main__":
     if os.path.isfile(os.path.join(a.aus, "gruppen.json")):
         g = json.load(open(os.path.join(a.aus, "gruppen.json"))); T0.update(g["teil0"]); T1.update(g["teil1"])
     regel_laden(a.seiten_regel)
-    dict(bilder=bilder, merkmale=merkmale, sfm=sfm, lage=lage, wand=wand, schiedsrichter=schiedsrichter)[a.schritt](a)
+    dict(bilder=bilder, merkmale=merkmale, sfm=sfm, lage=lage, wand=wand, schiedsrichter=schiedsrichter, seiten=lambda a: bruecke_seiten_sperren(a.db, a))[a.schritt](a)

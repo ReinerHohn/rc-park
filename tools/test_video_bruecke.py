@@ -136,5 +136,8 @@ D = V.durchfahrten(auf, hell_, 40)
 pruef("anfahrt: Teil 1, Abschnitt 98..160", len(D) == 1 and D[0]["art"] == "anfahrt" and D[0]["teile"] == ["1"] and D[0]["t0"] == 98 and D[0]["t1"] == 160, D)
 ab = [dict(t=float(t), treffer=({"1": 220 - 6 * (t - 100)} if 100 <= t <= 130 else {})) for t in range(0, 200)]
 pruef("anfahrt: abnehmende Inlier -> keine", V.durchfahrten(ab, hell_, 40) == [])
+# 22. Fluss unterschaetzt (dunkler Bogen, Umdrehen): max_schritt begrenzt die Luecke trotzdem
+w, _ = V.bilder_waehlen([0.0] * 100, [100.0] * 100, 320, max_schritt=30)
+pruef("max_schritt: Luecken <= 30 Bilder", max(np.diff(w)) <= 30 and w[-1] == 99, w)
 print(f"test_video_bruecke: {'alle Tests bestanden' if F == 0 else f'{F} FEHLER'}")
 sys.exit(1 if F else 0)
