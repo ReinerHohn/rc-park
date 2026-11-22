@@ -28,8 +28,23 @@ def download(url, workdir):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"yt-dlp-Fehler: {r.stderr.strip()[-200:]}")
-    vids = glob.glob(os.path.join(workdir, "video.*"))
-    return vids[0] if vids else sys.exit("Kein Video geladen.")
+    vids = [v for v in glob.glob(os.path.join(workdir, "video.*")) if not v.endswith((".part", ".ytdl"))]
+    if not vids: sys.exit("Kein Video geladen.")
+    # 22.11.2026 (schwabentor-1122): video.mp4 mit 182 MB, aber ohne Dateikopf ('Invalid data found when processing input') - yt-dlp rc 0, ffmpeg fand 0 Bilder,
+    # der Clip 'Strassenbahnlinie 1 unter dem Schwabentor' (die einzige Durchfahrt im Bestand) ging still verloren. Jetzt: ffprobe prueft die Datei, kaputt = Fehler rc 3.
+    ok, info = video_lesbar(vids[0])
+    if not ok:
+        print(f"FEHLER: Download {vids[0]} ({os.path.getsize(vids[0]) / 1e6:.0f} MB) ist kein lesbares Video ({info}) - abgebrochen"); sys.exit(3)
+    return vids[0]
+
+
+def video_lesbar(p):
+    """ffprobe: Videostrom mit Dauer > 0? -> (ok, Text)."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", p], capture_output=True, text=True)
+    try:
+        j = json.loads(r.stdout); du = float(j["format"]["duration"]); s = j["streams"][0]
+        return du > 0, f"{s['width']}x{s['height']}, {du:.0f} s"
+    except Exception: return False, (r.stderr or "keine Angaben").strip()[-160:]
 
 
 def extract(video, raw_dir, fps):

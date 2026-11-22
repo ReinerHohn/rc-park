@@ -116,5 +116,18 @@ pruef("Ortsvideo (flach 0,1) -> Durchfahrt bleibt", len(V.durchfahrten(r, hell()
 weiss = np.full((360, 640), 250, np.uint8); weiss[100:260, 280:360] = np.random.default_rng(0).integers(0, 255, (160, 80))
 strasse = np.random.default_rng(1).integers(0, 255, (360, 640)).astype(np.uint8)
 pruef("flach_anteil: Modell auf Weiss hoch, Strassenbild niedrig", V.flach_anteil(weiss) > 0.8 and V.flach_anteil(strasse) < 0.05, (V.flach_anteil(weiss), V.flach_anteil(strasse)))
-print(f"test_video_bruecke:{'alle Tests bestanden' if F == 0 else f'{F} FEHLER'}")
+# 18. Grob -> fein: nur um Treffer, Abstand 1 s, ohne doppelte Zeiten
+g = [dict(t=float(t), treffer=({"0": 30} if t == 50 else {})) for t in range(0, 100, 5)]
+fz = V.feinzeiten(g, 40, 1.0)
+pruef("feinzeiten: 45..55 s ohne 45/50/55", fz == [46.0, 47.0, 48.0, 49.0, 51.0, 52.0, 53.0, 54.0], fz)
+pruef("feinzeiten: keine Treffer -> nichts", V.feinzeiten([dict(t=float(t), treffer={}) for t in range(0, 50, 5)], 40) == [])
+# 19. Kandidaten: von mehreren Anfragen gefunden -> vor Einzelfund
+K = [dict(id="einzel", dauer=300, titel="x", rang=0, platz=0), dict(id="mehrfach", dauer=1875, titel="Linie 1", rang=3, platz=3, n_anfragen=4)]
+pruef("Kandidaten: Mehrfachfund zuerst", [c["id"] for c in V.kandidaten_ordnen(K, "Schwabentor", 1, 6000)] == ["mehrfach"])
+# 20. kaputter Download (Datei ohne Videokopf) wird erkannt - video_frames UND video_bruecke (schwabentor-1122: hBlkpdGf6LY still verloren)
+import video_frames as VF
+with tempfile.TemporaryDirectory() as td:
+    kaputt = os.path.join(td, "video.mp4"); open(kaputt, "wb").write(os.urandom(20000))
+    pruef("kaputtes video.mp4 erkannt (video_frames, video_bruecke)", VF.video_lesbar(kaputt)[0] is False and V.video_ok(kaputt)[0] is False)
+print(f"test_video_bruecke: {'alle Tests bestanden' if F == 0 else f'{F} FEHLER'}")
 sys.exit(1 if F else 0)
