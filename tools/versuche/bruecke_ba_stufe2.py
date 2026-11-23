@@ -66,9 +66,9 @@ def kopplung(rA, rB, E, npz, M_start=None):
 def kopie(r): return pycolmap.Reconstruction(r)
 
 
-def gemeinsam(rA, rB, rE, K, W, TA, OA, modus="a_fest", mit_e=True, mit_direkt=True):
+def gemeinsam(rA, rB, rE, K, W, TA, OA, modus="a_fest", mit_e=True, mit_direkt=True, intrinsik=False):
     t0 = time.time(); rec, info = BB.zusammenfuehren(rA, rB, K["M"], rE, BB.direkte_zuordnungen(K["z2d"]), mit_e=mit_e, mit_direkt=mit_direkt)
-    erg = BB.ausgleichen(rec, info, modus=modus); gut, sb, gr = BB.urteil(erg, K["M"], BH.Modell(rB).P, K["sig"])
+    erg = BB.ausgleichen(rec, info, modus=modus, intrinsik=intrinsik); gut, sb, gr = BB.urteil(erg, K["M"], BH.Modell(rB).P, K["sig"])
     CB = {rec.images[i].name: np.asarray(rec.images[i].projection_center(), float) for i in info["ids_b"]}
     CA = {rec.images[i].name: np.asarray(rec.images[i].projection_center(), float) for i in info["ids_a"]}
     return dict(wahrheit=W.messen(CB, TA, OA), gut=gut, start_bestaetigt=sb, urteil=gr, zaehler=info["zaehler"], zuordnungen_direkt=info["zuordnungen_direkt"],
@@ -93,6 +93,7 @@ def main():
         V["a_fest_nur_e"] = gemeinsam(rA, rB, rE, K, W, TA, OA, mit_direkt=False)
         if K["z2d"]: V["a_fest_nur_direkt"] = gemeinsam(rA, rB, rE, K, W, TA, OA, mit_e=False)
         V["frei"] = gemeinsam(rA, rB, rE, K, W, TA, OA, modus="frei")
+        V["a_fest_intrinsik"] = gemeinsam(rA, rB, rE, K, W, TA, OA, intrinsik=True)
         erg["gemeinsam"] = V
         # 1 + 4: teil_ba je Teil zuerst
         rA1, rB1 = kopie(rA), kopie(rB); erg["teil_ba"] = dict(a=BB.teil_ba(rA1), b=BB.teil_ba(rB1)); TA1, OA1, ra1 = W.lager_a(zentren(rA1))
