@@ -254,7 +254,7 @@ def paare_pruefen(npz, A, B, M_A_B, sigma_rad, band_min_px=BAND_MIN_PX):
         inl = msk.ravel() > 0; keep = inl & (d <= band)
         if inl.sum() < MIN_PAAR: stat["paare_zu_wenig"] += 1; continue
         if keep.sum() < MIN_PAAR or keep.sum() < BAND_ANTEIL * inl.sum(): stat["paare_verworfen_band"] += 1; continue
-        stat["paare_bestaetigt"] += 1; stat["zuordnungen"] += int(keep.sum()); z2d.append((i, j, na[keep], nb[keep], fb))
+        stat["paare_bestaetigt"] += 1; stat["zuordnungen"] += int(keep.sum()); z2d.append((i, j, na[keep], nb[keep], fb, a, b, m[keep, 0], m[keep, 1], ka[keep], kb[keep]))   # ab Index 5: Namen, ALIKED-Indizes, Pixel (bruecke_ba)
         XA_ = punkte_aus_tiefe(A, i, ka[keep]); XB_ = punkte_aus_tiefe(B, j, kb[keep]); w_ = np.flatnonzero(np.isfinite(XA_[:, 0]) & np.isfinite(XB_[:, 0])); cb_ = B.C(j)
         ia_ = np.flatnonzero(keep)
         for x in w_: spuren.setdefault((a, int(m[ia_[x], 0])), (XA_[x], XB_[x], float(np.linalg.norm(XB_[x] - cb_)), b))   # je Merkmal in a eine Spur
