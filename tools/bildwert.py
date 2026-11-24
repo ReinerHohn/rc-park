@@ -10,6 +10,7 @@ Ersetzt abdeckung.py (Faustwerte; alte Datei bleibt) und die Aehnlichkeitsklasse
                                   + PnP gegen 3D-Punkte (Modelloberflaeche per Strahl durch die Referenzkamera, ANNAHME statt Netzpunkte); < min_inlier Inlier = Wert 0 "nicht verortbar"
   3. --bewerten KAND.json   Wert je Kandidat (vorher), gierige Auswahl mit Aktualisierung von n_kam, Abbruch min_wert/max_bilder, Bildblatt der wertvollsten (ANSEHEN)
   4. --nachher AUSWAHL.json NEUE_KAMERAS.json   tatsaechlich neue Zellen je gewaehltem Bild gegen die Vorhersage, Kalibrierfaktor, "ohne Gewinn"-Liste
+RANG DER VORHANDENEN SfM-Bilder fuer die dichte Wolke (Stufe 1 Sweet Spot / Stufe 2): tools/bildwert_stufen.py (24.11.2026).
 Schwellen sind Argumente; jede ohne Quelle heisst ANNAHME (siehe --help). Kein Generator-/foto_diff-Zugriff; schreibt nur unter --aus.
   /media/oem/scan/venv-seg/bin/python -W ignore -I tools/bildwert.py modelle/kaufhaus_null5/objekt.json --bedarf --aus DIR
 """

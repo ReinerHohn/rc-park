@@ -11,12 +11,16 @@ Abgewaehlte Bilder werden im Ausgabemodell abgemeldet (Frame deregistriert); die
 """
 import sys, os, re, json, argparse
 import numpy as np, pycolmap
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("ein"); ap.add_argument("aus")
     ap.add_argument("--fern", type=float, default=40.0); ap.add_argument("--max_bilder", type=int, default=0); ap.add_argument("--kern", type=float, default=80); ap.add_argument("--min_kern", type=int, default=60); ap.add_argument("--schritt", type=float, default=0.03); ap.add_argument("--winkel", type=float, default=4.0)
     ap.add_argument("--ohne", default="", help="Datei mit Bildnamen (eine je Zeile), die NICHT in die dichte Wolke duerfen - Konsens-Mapper: konsens_arbeit/unstabil.txt (19.11.2026)")
+    ap.add_argument("--stufe1", action="store_true", help="OPTION (24.11.2026, nicht Standard bis gemessen): nach den Regeln nur den Sweet Spot aus tools/bildwert_stufen.py (Grenznutzen je Bild, "
+                    "Schicht-/Seitenschutz) behalten; Stufe 2 steht in dicht_bildwahl.json (stufe2_namen) und <aus>/bildwert/stufe2.txt")
+    ap.add_argument("--bilder", default="", help="Bildordner fuer die Schaerfe (nur mit --stufe1)"); ap.add_argument("--meter_je_einheit", type=float, default=0.0)
     a = ap.parse_args(); r = pycolmap.Reconstruction(a.ein)
     P = np.array([p.xyz for p in r.points3D.values() if p.track.length() >= 5]); mitte = np.median(P, 0)
     # OBJEKT = ZYLINDER um die Lotachse durch die Mitte (15.11.2026, Nutzer: "kein Spezialfall von oben - Bilder, die das Objekt zeigen, sollen in die Wolke").
@@ -68,12 +72,22 @@ def main():
         wahl = [int(np.argmax([info[i]["kernpunkte"] for i in ids_]))]; dmin = np.linalg.norm(F - F[wahl[0]], axis=1)
         while len(wahl) < mx: j = int(np.argmax(dmin)); wahl.append(j); dmin = np.minimum(dmin, np.linalg.norm(F - F[j], axis=1))
         neu_b = {ids_[j] for j in wahl}; weg_platz = len(behalten) - len(neu_b); behalten = neu_b
+    stufe2 = []; bw_info = None
+    if a.stufe1 and len(behalten) >= 8:
+        import bildwert_stufen as BW
+        rs = pycolmap.Reconstruction(a.ein); BW.massstab_setzen(rs, a.meter_je_einheit)          # Kopie: das geschriebene Modell bleibt im SfM-Rahmen
+        namen_b = {info[i]["name"] for i in behalten}; cams = BW.kameras(rs, namen_b)
+        sch_, n_s = BW.schaerfe(a.bilder, [c["name"] for c in cams]) if a.bilder else ({}, 0)
+        A = BW.rechnen(rs, cams, None, None, sch_); bw_info = BW.bericht(cams, A, os.path.join(a.aus, "bildwert"), n_s)
+        s1 = {x["name"] for x in bw_info["rang"] if x["stufe"] == 1}; stufe2 = sorted(namen_b - s1); behalten = {i for i in behalten if info[i]["name"] in s1}
+        print(f"Bildwahl STUFE 1: {len(behalten)} von {len(namen_b)} Bildern (Stufe 2: {len(stufe2)}), gut gesehene Zellen {bw_info['stufe1']['anteil']:.1%} der Vollmenge", flush=True)
     for i in info:
         if i not in behalten: r.deregister_frame(r.images[i].frame_id)
     os.makedirs(a.aus, exist_ok=True); r.write(a.aus)
     erg = dict(registriert=len(info), behalten=len(behalten), weg_zu_wenig_kern=sum(not v["drin"] for v in info.values()),
                weg_zu_fern=sum(v["drin"] and v["d"] > a.fern * dmed for v in info.values()), weg_video_doppelt=weg_video, weg_platz=weg_platz, max_bilder=mx, median_abstand=dmed)
-    json.dump(dict(erg, behalten_namen=sorted(info[i]["name"] for i in behalten)), open(os.path.join(a.aus, "dicht_bildwahl.json"), "w"), indent=1)
+    if a.stufe1: erg.update(stufe1=bool(bw_info), stufe1_anteil=(bw_info or {}).get("stufe1", {}).get("anteil"), weg_stufe2=len(stufe2))   # weg_* = benannter Verlust fuer tools/verlustbilanz.py
+    json.dump(dict(erg, behalten_namen=sorted(info[i]["name"] for i in behalten), stufe2_namen=stufe2), open(os.path.join(a.aus, "dicht_bildwahl.json"), "w"), indent=1)
     print("Bildwahl dicht:", erg, flush=True)
 
 

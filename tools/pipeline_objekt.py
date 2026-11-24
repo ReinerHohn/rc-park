@@ -11,7 +11,8 @@ Reihenfolge (Regel: Fotos zuerst, LOD2 nur als Abgleich):
 Ergebnis: <daten_ordner>/pipeline_bericht.json mit Status je Stufe. Eine Stufe, die ausfaellt, stoppt die Kette
 und wird im Bericht mit der Ursache festgehalten. Fehlt ein Eingang (z. B. Koordinate), wird die Stufe als OFFEN markiert.
 Aufruf (ueber GPU-Steuerung): JOB_GPU_MB=6000 tools/job_start.sh pipe_<objekt> <log> /media/oem/scan/venv-seg/bin/python -I tools/pipeline_objekt.py <objekt> <fotos> <daten>
-        [--stufe grob|schnell|fein] [--sfm-von DIR] [--neu sfm|dicht] [--ohne-abnahme] [--bis kameras]
+        [--stufe grob|schnell|fein] [--sfm-von DIR] [--neu sfm|dicht] [--ohne-abnahme] [--bis kameras] [--dicht-stufe1]
+        --dicht-stufe1 (24.11.2026, OPTION): Tiefenkarten nur fuer Stufe 1 = Sweet Spot nach Bildwert (tools/bildwert_stufen.py, dicht_bildwahl --stufe1).
         --bis kameras (22.11.2026): nur Stufen 1-2 + Bildbestand + kameras.json, dann Ende rc 0 (Vorstufe 'Lage frueh' der Gesamtkette, tools/lage_frueh.py).
 
 17.11.2026 (Durchsicht) - Zwischenstaende galten allein deshalb als gueltig, weil sie EXISTIEREN:
@@ -318,7 +319,9 @@ def main():
                 if rc_b != 0: print(f"ACHTUNG brennweite_schaerfe.py gescheitert (rc {rc_b}) - dichte Wolke OHNE Schaerfe-Sperrliste", flush=True)
                 elif reg and n_sperr > 0.5 * reg: print(f"ACHTUNG Sperrliste {n_sperr} von {reg} Bildern (> 50 %) - NICHT angewandt (zu wenige scharf bestimmte Kameras; mehr Fotos/Video noetig), nur Konsens-Liste", flush=True)
                 elif n_sperr: ohne_ = sperr_
-            rc_w, out_w = run([PY_COL, "-I", "tools/dicht_bildwahl.py", sparse_dir, sparse_wahl] + (["--ohne", ohne_] if ohne_ else []), log); print(out_w.strip()[-400:], flush=True)
+            # 24.11.2026 OPTION --dicht-stufe1 / RCPARK_DICHT_STUFE1=1 (nicht Standard bis gemessen): nur der Sweet Spot nach Bildwert (tools/bildwert_stufen.py) in die Tiefenkarten
+            st1_ = ["--stufe1", "--bilder", fotos] if ("--dicht-stufe1" in sys.argv or os.environ.get("RCPARK_DICHT_STUFE1") == "1") else []
+            rc_w, out_w = run([PY_COL, "-I", "tools/dicht_bildwahl.py", sparse_dir, sparse_wahl] + (["--ohne", ohne_] if ohne_ else []) + st1_, log); print(out_w.strip()[-400:], flush=True)
             if rc_w != 0: sparse_wahl = sparse_dir
         sparse_dicht = sparse_wahl if os.path.isdir(sparse_wahl) else sparse_dir
         script = os.path.join(daten, "dicht_kette.py")
