@@ -381,7 +381,6 @@
    "beleg": "kleinstes halbes Suchfenster ~ 1-2 Pixel bei 25 m Abstand und 4000-px-Fotos; sollte aus der Bodenaufloesung der Zonenkameras folgen",
    "wirkung": "nur Suchfenster"
   },
-<<<<<<< HEAD
   "tools/freiraum_tor.py:K_SIG": {
    "klasse": "A",
    "wert": 3.0,
@@ -444,7 +443,7 @@
    "beleg": "Blockkante nur ohne Zonen; sonst Median der kleineren Zonenseite (blockkante, Block 'schwellen_herleitung' im Bericht)",
    "wirkung": "Tor",
    "herleitung": "tools/freiraum_tor.py:blockkante"
-=======
+  },
   "tools/ebene_sicht.py:ZELLE_M": {
    "klasse": "A",
    "wert": 0.02,
@@ -486,7 +485,6 @@
    "wert": 0.5,
    "beleg": "Fall 3 (Fehlpose): Kamera stimmt an weniger als der HAELFTE der Konsensstellen mit der Mehrheit (Mehrheitsdefinition) UND liegt > 3 MAD unter den anderen Kameras",
    "wirkung": "Kamera ganz ausgeschlossen + Meldung an die Kamerawahl"
->>>>>>> worktree-agent-aba2815d30eaa11a2
   }
  },
  "weitere": [
