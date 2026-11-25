@@ -490,6 +490,110 @@ def querschnitt_tor(probe, x, y, tol=PROBE_TOL, z_boden=0.0):
                 warnungen=warn, kappung=kap)
 
 
+# ---- 25.11.2026 (Kette 1122zf, Tuer Treppenturm Nord f04: F1 0,81 -> 0,63, Befund am Foto + Wolke): zwei Fehler der Querschnitts-Probe/Kappung
+#  (a) Die Kappungen Sektor 0 und Sektor 15 schnitten sich bei u ~0,82 genau an der rechten Tuerkante -> senkrechter KNICK ueber die ganze Turmhoehe; die Wolke zeigt
+#      dort EINE ebene Flaeche (w +0,07..+0,12 bei u -0,8..1,0). Benachbarte Sektor-Kappungen, die EINE Ebene erklaert (Strahl des Nachbarsektors trifft die Ebene des
+#      staerksten Sektors innerhalb tol + Sweep-Schritt), werden EINE Kappung; die Wolke ist nur Veto (Gegenprobe, nie Mass).
+#  (b) Im Tuerband z 1,0-2,5 mass die Probe das TUERBLATT (Fototiefe 1,37/1,39 statt Turmflaeche ~1,53) und zog die Kappung 6-10 cm zu tief -> Fenster, die eine
+#      Oeffnung (Loch/Tuer aus fenster_auto / oeffnungen_aussen / oeffnungen_auto) ueberdecken, zaehlen nicht (ungemessen; trennen keine Laeufe).
+PROBE_OEFFNUNG_ANTEIL = 0.5   # Oeffnung deckt >= die Haelfte der Fensterflaeche: dann ist sie die Mehrheit der Zellen und bestimmt das Kostenminimum (Definition Mehrheit)
+
+
+def oeffnungen_lesen(audit):
+    """Oeffnungen (Loecher) der Wandbilder als Liste dict(o, d, n, u0, u1, z0, z1, quelle): audit/fenster_auto.json (Fenster/Tueren nach loch_gewaende),
+    audit/oeffnungen_aussen.json (klasse tuer), audit/oeffnungen_auto.json (gebaut). Fehlt eine Datei, zaehlt sie nicht."""
+    out = []
+    def lies(p):
+        try: return json.load(open(os.path.join(audit, p)))
+        except Exception: return None
+    for datei, liste, kasten in (("fenster_auto.json", "fenster", None), ("oeffnungen_aussen.json", "oeffnungen", "zone"), ("oeffnungen_auto.json", "oeffnungen", "kasten")):
+        J = lies(datei) or {}
+        for fid, F in J.items():
+            if not (isinstance(F, dict) and F.get("o") and F.get("d") and F.get("n")): continue
+            for e in F.get(liste, []) or []:
+                if kasten == "zone" and e.get("klasse") != "tuer": continue
+                if kasten == "kasten" and not e.get("gebaut"): continue
+                k = e.get(kasten) if kasten else [e.get("u0"), e.get("u1"), e.get("z0"), e.get("z1")]
+                if not k or any(v is None for v in k[:4]): continue
+                out.append(dict(o=F["o"], d=F["d"], n=F["n"], u0=float(k[0]), u1=float(k[1]), z0=float(k[2]), z1=float(k[3]), quelle=f"{datei} {fid}"))
+    return out
+
+
+def oeffnungen_ausnehmen(probe, x, y, oeffnungen):
+    """Probe-Fenster (flaechen_probe), deren Flaeche eine Oeffnung ueberdeckt, gelten als UNGEMESSEN (gueltig False, grund 'Oeffnung im Fenster'): Fenstermitte am Kreis
+    +- PROBE_HALB entlang der Tangente, Hoehenband z0..z1; Oeffnung auf einer Wandebene, deren Abstand zur Fenstermitte im Suchbereich der Probe liegt
+    (|w| <= max|PROBE_TIEFEN| + PROBE_HALB). Liefert die Zahl ausgenommener gueltiger Fenster."""
+    wmax = max(abs(PROBE_TIEFEN[0]), abs(PROBE_TIEFEN[1])) + PROBE_HALB; n_ = 0
+    for p in probe:
+        th = math.radians(p["theta"]); n2 = np.array([math.cos(th), math.sin(th)]); t2 = np.array([-n2[1], n2[0]])
+        P0 = np.array([x, y]) + float(p["r_kreis"]) * n2; E = np.array([P0 - PROBE_HALB * t2, P0 + PROBE_HALB * t2])
+        for O in oeffnungen:
+            o, d, n = (np.asarray(O[k], float) for k in ("o", "d", "n"))
+            if abs(float((P0 - o) @ n)) > wmax: continue
+            ue = (E - o) @ d; au = min(ue.max(), O["u1"]) - max(ue.min(), O["u0"]); az = min(p["z1"], O["z1"]) - max(p["z0"], O["z0"])
+            if au <= 0 or az <= 0: continue
+            if (au / max(ue.max() - ue.min(), 1e-9)) * (az / max(p["z1"] - p["z0"], 1e-9)) < PROBE_OEFFNUNG_ANTEIL: continue   # Schlitz im Band: Wand bleibt Mehrheit
+            if p.get("gueltig"): n_ += 1
+            p.update(gueltig=False, grund=f"Oeffnung im Fenster ({O['quelle']} u {O['u0']:.2f}..{O['u1']:.2f} z {O['z0']:.2f}..{O['z1']:.2f}) - misst Tuerblatt/Laibung, nicht die Flaeche",
+                     oeffnung=True); break
+    return n_
+
+
+def kappung_zusammenfassen(kap, x, y, tol=PROBE_TOL, W=None, sektor=PROBE_SEKTOR, schritt=PROBE_TIEFEN[2]):
+    """Benachbarte Sektor-Kappungen (Winkelabstand = sektor, Hoehen ueberlappend) zu EINER Ebene (25.11.2026, Knick f04). Anker = Sektor mit den meisten abweichenden
+    Baendern (dann groesstes |d|); jeder Nachbar muss von der Anker-Ebene erklaert werden: Strahl der Nachbar-Sektormitte trifft die Ebene innerhalb tol + schritt
+    (Sweep-Raster) seiner gemessenen Fototiefe. Sonst bleiben die Ebenen getrennt (echter Polygonknick). Wolke W (N x 3, STL-Rahmen) = nur VETO: misst sie im
+    Winkelbereich die getrennten Ebenen um mehr als tol/2 besser als die eine, bleibt es getrennt. -> (neue Kappungsliste, Bericht)."""
+    if len(kap) < 2: return kap, []
+    K = sorted(kap, key=lambda k: k["theta"]); gr = [[K[0]]]
+    for k in K[1:]:
+        p = gr[-1][-1]
+        if (k["theta"] - p["theta"]) % 360 == sektor % 360 and min(k["z1"], p["z1"]) > max(k["z0"], p["z0"]): gr[-1].append(k)
+        else: gr.append([k])
+    if len(gr) > 1 and (K[0]["theta"] - gr[-1][-1]["theta"]) % 360 == sektor % 360 and min(K[0]["z1"], gr[-1][-1]["z1"]) > max(K[0]["z0"], gr[-1][-1]["z0"]):
+        gr[0] = gr.pop() + gr[0]                                                   # ueber +-180 Grad hinweg
+    neu = []; ber = []
+    for g in gr:
+        if len(g) == 1: neu += g; continue
+        A = max(g, key=lambda k: (k.get("baender", 1), abs(k["d"]))); nA = np.array([A["nx"], A["ny"]]); hA = float(A["abstand"] - nA @ [x, y])
+        pruef = []
+        for B in g:
+            if B is A: continue
+            cb = math.cos(math.radians(B["theta"] - A["theta"])); t = hA / cb if cb > 1e-6 else float("inf"); tb = float(B["r_kreis"] + B["d"])
+            pruef.append(dict(theta=B["theta"], tiefe_gemessen=round(tb, 3), tiefe_ebene=round(t, 3), ok=abs(t - tb) <= tol + schritt))
+        e = dict(thetas=[k["theta"] for k in g], anker=A["theta"], pruef=pruef)
+        if not all(q["ok"] for q in pruef): e["urteil"] = "getrennt: Anker-Ebene erklaert nicht alle Nachbarn (Polygonknick)"; ber.append(e); neu += g; continue
+        if W is not None and len(W) >= 50:
+            v = _wolke_veto(W, x, y, g, A, sektor)
+            e["wolke"] = v
+            if v.get("rest_eine") is not None and v["rest_eine"] > v["rest_getrennt"] + tol / 2:
+                e["urteil"] = "getrennt: Wolken-Veto (eine Ebene passt schlechter)"; ber.append(e); neu += g; continue
+        M_ = dict(A, z0=min(k["z0"] for k in g), z1=max(k["z1"] for k in g), zusammengefasst=e["thetas"], baender=sum(k.get("baender", 1) for k in g))
+        e["urteil"] = f"EINE Ebene (Sektor {A['theta']}, abstand {A['abstand']}) statt {len(g)} Sektor-Kappungen"; ber.append(e); neu.append(M_)
+    return neu, ber
+
+
+def _wolke_veto(W, x, y, g, A, sektor):
+    """Wolken-Gegenprobe fuer kappung_zusammenfassen: Median |Radius der Wolke - Modellradius| je Winkelschritt (sektor/3) im Winkelbereich der Gruppe, Modell = Kreis
+    gekappt von EINER Ebene (Anker) bzw. von ALLEN Ebenen der Gruppe. Wolke misst runde Teile eher zu dick - der Versatz trifft beide Modelle gleich."""
+    dx = W[:, 0] - x; dy = W[:, 1] - y; phi = np.degrees(np.arctan2(dy, dx)); rho = np.hypot(dx, dy)
+    th = [k["theta"] for k in g]; z0 = min(k["z0"] for k in g); z1 = max(k["z1"] for k in g); r = float(np.median([k["r_kreis"] for k in g]))
+    def flaeche(ks, f):
+        out = np.full(f.shape, r)
+        for k in ks:
+            c_ = np.cos(np.radians(f - k["theta"])); h = float(k["abstand"] - (k["nx"] * x + k["ny"] * y))
+            out = np.where(c_ > 1e-3, np.minimum(out, h / np.maximum(c_, 1e-3)), out)
+        return out
+    reste = {"eine": [], "getrennt": []}
+    for f0 in np.arange(min(th) - sektor / 2, max(th) + sektor / 2, sektor / 3):
+        dphi = (phi - f0 + 180) % 360 - 180; m = (dphi >= 0) & (dphi < sektor / 3) & (W[:, 2] >= z0) & (W[:, 2] <= z1) & (rho > 0.5 * r) & (rho < r + max(PROBE_TIEFEN[1], 0.0) + PROBE_HALB)
+        if m.sum() < 20: continue
+        rm = float(np.median(rho[m])); fm = np.array([f0 + sektor / 6])
+        reste["eine"].append(abs(rm - float(flaeche([A], fm)[0]))); reste["getrennt"].append(abs(rm - float(flaeche(g, fm)[0])))
+    if not reste["eine"]: return dict(grund="zu wenig Wolkenpunkte im Winkelbereich", rest_eine=None, rest_getrennt=None)
+    return dict(schritte=len(reste["eine"]), rest_eine=round(float(np.median(reste["eine"])), 3), rest_getrennt=round(float(np.median(reste["getrennt"])), 3))
+
+
 def bewerten(bilder, obs, c, r, gew=None):
     """Summe der normierten Abstimmungen fuer Kreise (c: K x 2, r: K). obs: Liste (bildindex, seite, z). gew: Gewicht je Beobachtung. -> Punkte (K), Zahl Beob. (K), je Beob. Werte."""
     K = len(r); summe = np.zeros(K); n = np.zeros(K); roh = []; wv = np.zeros(K)
@@ -1074,7 +1178,16 @@ def main(argv=None):
             zp_ = np.array([p[0] for p in U["profil"]], float); rp_ = np.array([p[1] for p in U["profil"]], float)
             vk_ = (lambda bi, X: bool(verdeckt_strahlen(inter, normalen, stufe[2][bi].C, np.asarray([X], float), eigen)[0])) if inter is not None else None
             PR = flaechen_probe(stufe[2], U["x"], U["y"], lambda z: float(np.interp(z, zp_, rp_)), za, z_pr, verdeckt=vk_)
+            n_oe = oeffnungen_ausnehmen(PR, U["x"], U["y"], oeffnungen_lesen(A))         # 25.11.2026: Fenster ueber Tuer/Loch messen das Tuerblatt, nicht die Flaeche
+            if n_oe: print(f"  QUERSCHNITT: {n_oe} Fenster ueber einer Oeffnung nicht gezaehlt (Tuerblatt/Laibung)")
             Q_ = querschnitt_tor(PR, U["x"], U["y"], tol=max(PROBE_TOL, (U.get("achse_tor") or {}).get("toleranz_r", 0.0)), z_boden=0.0); Q_["fenster_liste"] = PR; U["querschnitt"] = Q_
+            if len(Q_["kappung"]) > 1:                                             # 25.11.2026: benachbarte Sektor-Kappungen = EINE Ebene (kein Knick), Wolke nur Veto
+                Wq = None
+                if wp:
+                    try: Wq = wolke_ausschnitt(wp, tr, U["x"], U["y"], U["r"] + 1.0, min(k["z0"] for k in Q_["kappung"]), max(k["z1"] for k in Q_["kappung"]))
+                    except Exception as e: print("  Kappung: Wolke nicht lesbar:", e)
+                Q_["kappung_einzeln"] = Q_["kappung"]; Q_["kappung"], Q_["kappung_zusammen"] = kappung_zusammenfassen(Q_["kappung"], U["x"], U["y"], tol=Q_["toleranz"], W=Wq)
+                for b_ in Q_["kappung_zusammen"]: print(f"  Kappung Sektoren {b_['thetas']}: {b_['urteil']}" + (f" (Wolke {b_['wolke']})" if b_.get("wolke") else ""))
             print(f"  QUERSCHNITT {Q_['status'].upper()}: {Q_['gemessen']} von {Q_['fenster']} Fenstern gemessen (Fototextur), {Q_['abweichungen']} weiter als {Q_['toleranz']} m vom Kreis; "
                   + "; ".join(f"Sektor {p['theta']} z {p['z0']}-{p['z1']} d {p['d']:+.2f}" for p in PR if p.get("gueltig")))
             for w_ in Q_["warnungen"]: print("  WARNUNG Querschnitt:", w_)
