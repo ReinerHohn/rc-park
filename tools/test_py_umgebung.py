@@ -16,6 +16,8 @@ Synthetisch (temporaerer Ordner, PY_ZEIGEN=1, nichts wird ausgefuehrt):
 Aufruf: python3 -I tools/test_py_umgebung.py  (rc 0 = alles gruen). Alt pruefen: PY_STARTER=<pfad> python3 -I tools/test_py_umgebung.py
 """
 import os, sys, subprocess, tempfile, shutil
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pfade import temp_ordner
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 STARTER = os.environ.get("PY_STARTER") or os.path.join(HIER, "py")
@@ -34,7 +36,7 @@ def wahl(pfad):
 
 
 def main():
-    d = tempfile.mkdtemp(prefix="test_py_umgebung_")
+    d = temp_ordner("test_py_umgebung_")
     try:
         def schreib(n, txt):
             p = os.path.join(d, n); open(p, "w").write(txt); return p

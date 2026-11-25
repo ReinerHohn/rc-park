@@ -21,6 +21,7 @@ Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_schwellen_be
 import os, sys, json, tempfile, shutil, io, contextlib
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import schwellen_beleg as SB
+from pfade import temp_ordner
 
 F = 0
 
@@ -32,7 +33,7 @@ def pruef(ok, text):
 
 
 def baum(dateien):
-    d = tempfile.mkdtemp(prefix="test_schwellen_"); os.makedirs(os.path.join(d, "tools"))
+    d = temp_ordner("test_schwellen_"); os.makedirs(os.path.join(d, "tools"))
     for n, t in dateien.items(): open(os.path.join(d, "tools", n), "w").write(t)
     return d
 
