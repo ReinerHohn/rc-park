@@ -486,16 +486,18 @@ def nische_tiefe_guard(koerper, W, N, t0, tf, druck_min):
 def sohlbank(koerper, W, sb, druck_min=None, einbinden=0.10):
     """SOHLBANK (vorspringende Leiste unter Fenster/Nische, 21.11.2026; Masse aus tools/sohlbank_aus_fotos.py: u0, u1, z0, z1, auskragung).
     Die Rueckseite sitzt 'einbinden' m IN der gemessenen Koerperflaeche (Stab-Sonde je 3 Stellen 0,15 m unter der Sohlbank - das Relief liegt nicht immer in der
-    Fassadenebene), die Vorderkante 'auskragung' davor. Hoehe und Auskragung mindestens Druckmindestmass (MINMM x SCALE), sonst ANNAHME-Vermerk.
+    Fassadenebene), die Vorderkante 'auskragung' davor.
+    25.11.2026 (Koordinator, Befund 1122zd f00: Bank 0,042 -> 0,07 vorgezogen und 0,062 -> 0,07 nach unten verlaengert): Hoehe und Auskragung bleiben das FOTOMASS,
+    auch unter dem Druckmindestmass (MINMM x SCALE) - das Mindestmass gilt beim Druck, nicht im Modell; nur ein Vermerk 'unter Druckmindestmass'.
     Liefert (koerper, vermerke); ohne getroffene Flaeche unveraendert (nichts schwebend anbauen)."""
     if druck_min is None: druck_min = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
     u0, u1, z0, z1, d = float(sb["u0"]), float(sb["u1"]), float(sb["z0"]), float(sb["z1"]), float(sb["auskragung"]); ann = []
-    if u1 - u0 < druck_min or d <= 0: return koerper, [f"Sohlbank u {u0:.2f}: unbrauchbar (Laenge {u1 - u0:.2f}, Auskragung {d:.3f})"]
+    if u1 - u0 < druck_min or d <= 0 or z1 - z0 <= 0: return koerper, [f"Sohlbank u {u0:.2f}: unbrauchbar (Laenge {u1 - u0:.2f}, Hoehe {z1 - z0:.3f}, Auskragung {d:.3f})"]
     ws = [w for w in (flaeche_w(koerper, W, u0 + f * (u1 - u0), z0 - 0.15) for f in (0.2, 0.5, 0.8)) if w is not None]
     if not ws: return koerper, [f"Sohlbank u {u0:.2f}..{u1:.2f}: keine Wandflaeche unter der Sohlbank getroffen - nicht gebaut"]
     wf = float(np.median(ws))
-    if d < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Auskragung {d:.3f} -> {druck_min:.3f} m (Druckmindestmass)"); d = druck_min
-    if z1 - z0 < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Hoehe {z1 - z0:.3f} -> {druck_min:.3f} m (Druckmindestmass, nach unten)"); z0 = z1 - druck_min
+    if d < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Auskragung {d:.3f} m unter Druckmindestmass {druck_min:.3f} (Fotomass gebaut; Druck pruefen)")
+    if z1 - z0 < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Hoehe {z1 - z0:.3f} m unter Druckmindestmass {druck_min:.3f} (Fotomass gebaut; Druck pruefen)")
     return koerper + W.kasten(u0, u1, z0, z1, wf - einbinden, wf + d), ann
 
 
