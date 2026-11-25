@@ -452,13 +452,16 @@ def main():
             B["verlustbilanz"] = VB.bilanz(D, Z, B=B, n_start=n_start, seit=t_lauf, log=log, log_ab=log_ab); VB.drucken(B["verlustbilanz"], log)
             if B["verlustbilanz"]["warnungen"] and os.environ.get("RCPARK_VERLUST_ROT") == "1": notiz(B, "verlustbilanz", False, fehler="; ".join(B["verlustbilanz"]["warnungen"])[:400])
         except Exception as e: print("Verlustbilanz nicht erstellt:", type(e).__name__, e, flush=True)
+        try: B["massstab_zeile"] = __import__("massstab_hoehe_tor").ergebnis_zeile(os.path.join(Z, "audit"), seit=t_lauf) or None   # 25.11.2026: Massstab- + Hoehen-Tor (mit Trennung) sichtbar
+        except Exception as e: B["massstab_zeile"] = f"MASSSTAB-/HOEHEN-ZEILE NICHT GELESEN: {type(e).__name__} {e}"[:200]
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
         if (_BESTAND_RS or _STUFIG_RS) and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT      # 24.11.2026 BESTAND-TOR (25.11.: + STUFIGKEITS-TOR): eigener rc, die Ergebniszeile nennt die Zonen
         B["teilbau_ergebnis" if _TB else "teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(**({"gelaufen": list(_TB["gelaufen"]), "hinweis": "TEILBAU - kein Ersatz fuer den vollen Lauf"} if _TB else {}), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
         print(f"ERGEBNIS DES {'TEILBAUS (TEILBAU - kein Ersatz fuer den vollen Lauf)' if _TB else 'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
               + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
-              + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else "") + (f" - {B['sicht_zeile']}" if B.get("sicht_zeile") else ""), flush=True)
+              + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else "") + (f" - {B['sicht_zeile']}" if B.get("sicht_zeile") else "")
+              + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else ""), flush=True)
         if not TEILLAUF and not _TB and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
         print("GESAMTKETTE_TEILBAU_ENDE" if _TB else "GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
@@ -641,6 +644,10 @@ def main():
         if os.path.exists(W):
             _rl = lauf(B, f"tor_lot{tag}", [PY, "-I", "tools/lot_wandneigung.py", ZR, "--wolke", W, "--ausrichtung", AU], log, ok=(0, 4))[0]
             erg["lot"] = __import__("lage_proben").lot_rc(_rl)
+            # 25.11.2026 MASSSTAB-TOR HOEHE (tools/massstab_hoehe_tor.py): Massstab der Ausrichtung gegen Traufe (LoD2-Wandoberkante) UND Dach (DOM1) an der WOLKE,
+            # GPS als waagerechte Gegenprobe; rc 3 = Traufe und Dach weichen gleichsinnig ab (Zahl + belegter Massstab in der Ergebniszeile), 4 = kein Urteil. Kein Abbruch.
+            if os.environ.get("RCPARK_MASSSTAB_HOEHE", "1") != "0":
+                erg["massstab_hoehe"] = lauf(B, f"tor_massstab_hoehe{tag}", [PY, "-I", "tools/massstab_hoehe_tor.py", ZR, "--wolke", W] + (["--ausrichtung", AU] if os.path.exists(AU) else []), log, ok=(0, 4))[0]
         # 22.11.2026 (Nulllauf schwabentor-1122f: Westwand ~3 m dick aus zwei per GPS vereinten Seitenteilen): je LoD2-Kante Wanddicke + Lageversatz der Seitenteile ->
         # audit/wand_dicke.json. NUR MESSUNG (kein Abbruch, Grenzen noch ANNAHME); abschalten: RCPARK_WANDDICKE=0.
         smj_ = os.path.join(P, "sfm", "seiten_modelle.json")
