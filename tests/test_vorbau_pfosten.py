@@ -112,7 +112,7 @@ def main():
     holm = M.cube((1.0, 0.1, 0.1)).translate((1.5, 1.26, 11.95))          # vor der Bruestungsfront 1,24
     pruef((k_o ^ holm).volume() > 0.009, "Holm steht vor der Bruestungsfront")
     n4, h4, _ = bau("offen_ohne_holm_hinten", dict(KM, pfosten=PF3, bruestung=dict(BR, holm_hinten=None, schwelle_oben=None)), ())
-    pruef(n4 == 1 and "ANNAHME +0,3" in h4, f"fehlende Schwellen-Oberkante/Holm-Rueckseite: Standard benannt, ein Koerper ({n4})")
+    pruef(n4 == 1 and "Schwelle so hoch wie der gemessene Holm" in h4, f"fehlende Schwellen-Oberkante/Holm-Rueckseite: aus der gemessenen Holmhoehe hergeleitet (ANNAHME benannt, 25.11. statt +0,3 m), ein Koerper ({n4})")
     pruef(min(0.22, 0.12, 12.07 - 11.82, 11.16 - 10.81) * 1000 / 87 >= 0.8, "Pfosten 0,22 / Knagge 0,12 / Holm 0,25 / Schwelle 0,35 m >= 0,8 mm H0")
     print("FEHLER:", F); return 1 if F else 0
 

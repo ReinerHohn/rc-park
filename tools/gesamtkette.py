@@ -49,6 +49,7 @@ class _Erg:                                                                  # w
 
 _ABSCHLUSS = [None]                                                          # Abschlussfunktion des laufenden Kettenlaufs (fuer Abbrueche aus lauf())
 DATEN = "/media/oem/scan"                                                    # Datenplatte: alles Grosse liegt hier (CLAUDE.md); Test: RCPARK_DATEN
+_TB = {}                                                                     # 25.11.2026 TEILBAU (tools/bauteil_schleife.py, --teilbau PLAN): Plan des Teilbaus, sonst leer
 TEILLAUF = os.environ.get("RCPARK_TEILLAUF") == "1"                          # 23.11.2026: Wiederholung nach dem Nachholen (seiten_wiederholen) - kein Nachholen, kein zweites Wiederholen, keine Schlussberichte
 
 
@@ -119,6 +120,9 @@ def _speicher_abwarten(min_mb=3000, max_s=600):
 
 def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     """Stufe mit Wiederholung bei Speichermangel (RCPARK_SPEICHER_WIEDERHOL, Standard 2): erst warten, bis >= 3 GB RAM frei sind (hoechstens 10 min), dann dieselbe Stufe neu."""
+    if _TB:                                                                  # TEILBAU: nur die Stufen des Bauteils (+ Bau/Tore) rechnen, sonst rc des eingefrorenen Laufs
+        e_ = __import__("bauteil_schleife").entscheid(_TB, name)
+        if e_ is not None: B["schritte"].append(dict(stufe=name, ok=True, eingefroren=True, rc_voll=e_[0])); return e_
     n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2"))
     for v_ in range(n_ + 1):
         t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
@@ -137,6 +141,16 @@ def platz_tor_rc():
     return subprocess.run(["python3", os.path.join(ROOT, "tools", "platz_pruefen.py")], capture_output=True).returncode
 
 
+def _code_stand_stufe(name, cmd):
+    """CODE-STAND (fein) der Werkzeuge einer Stufe BEIM START (25.11.2026, Teilbau-Schleife tools/bauteil_schleife.py): einfrieren braucht den Code-Stand, mit dem die
+    Stufe WIRKLICH lief - nachtraegliche Aenderungen im Arbeitsbaum (mtime nach dem Laufstart) machten ihn sonst unbekannt. Kostet ~0,3 s je Stufe; nie ein Kettenfehler."""
+    if _TB or name.startswith(("bauen", "abnahme")): return {}
+    w = sorted({os.path.basename(c) for c in cmd if isinstance(c, str) and re.fullmatch(r"tools/\w+\.(py|sh)", c)})
+    if not w: return {}
+    try: return dict(werkzeuge_lauf=w, code_stand_fein=__import__("code_stand").code_stand(*w, wurzel=os.path.join(ROOT, "tools"), fein=True))
+    except Exception as x: return dict(werkzeuge_lauf=w, code_stand_fehler=f"{type(x).__name__}: {x}"[:200])
+
+
 def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     """Eine Stufe starten. 16.11.2026 (Stabilisierung): Ausgabe laeuft ZEILENWEISE ins Log (vorher erst am Stufenende - eine 30-Minuten-Stufe war blind, ein Haenger nicht zu erkennen);
     Zeitlimit je Stufe (Standard RCPARK_STUFE_MAX_S = 3 h, die Prozessgruppe wird beendet) - ein Haenger auf einem Kern hielt am 16.11. die Kette stundenlang an."""
@@ -148,6 +162,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     pf_ = platz_fehler(platz) if platz else ""
     if pf_:                                                                                           # 17.11.2026: Stufe schreibt auf eine andere Platte (Verknuepfung) - dort pruefen; kein Abbruch der Kette, die Stufe gilt als gescheitert
         e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ/PLATTE: " + pf_ + " - Stufe nicht gestartet"); B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B); print("    FEHLER: " + e["fehler"], flush=True); return 3, ""
+    cs_ = _code_stand_stufe(name, cmd)
     t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
@@ -165,7 +180,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         p.wait(); uhr.cancel()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
     r = _Erg(p.returncode if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
-    e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [])
+    e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [], **cs_)
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
@@ -193,7 +208,7 @@ def bauen(B, name, ziel, log, zwischen=True):
 
 def abnahme_nachholen(B, ziel, log):
     """Volle Abnahme (bauen_abnehmen.sh --nur-pruefen) auf dem aktuellen STL, wenn der letzte Bau ein Zwischenbau ohne Abnahme war (bauen)."""
-    if not _BAU_OFFEN[0]: return None
+    if not _BAU_OFFEN[0] or _TB: return None                              # Teilbau: keine volle Abnahme (Detailbild + Bestand-Tor der Zone statt dessen)
     n = _BAU_OFFEN[0]; _BAU_OFFEN[0] = None
     return lauf(B, "abnahme_nach_" + n, ["bash", "tools/bauen_abnehmen.sh", ziel, "--nur-pruefen"], log, ok=(0, 1))
 
@@ -217,6 +232,27 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
     else:
         notiz(B, "bestand_tor_urteil", True, urteil=J.get("urteil") or ("fortgeschrieben" if J.get("fortgeschrieben") else "kein Rueckschritt"),
               zonen={z: e.get("urteil") for z, e in (J.get("zonen") or {}).items()}, hinweis="rc 2 = kein Urteil (Bestand angelegt oder zu wenig Fotos)" if rc == 2 else "")
+    return rs
+
+
+def stufigkeit_urteil(B, rc, pfad, t0, liste):
+    """STUFIGKEITS-TOR auswerten (25.11.2026, tools/stufigkeit_tor.py; Hoehenfeld als Gestalt zum DRITTEN Mal, Uhr verpixelt): rc 7 = eine Zone stufiger als im
+    Bestand oder stufiger als die Fototoleranz -> je Zone Zeile 'STUFIGKEIT ROT: <zone> ...' ins Log, rote Notiz, Zonen in 'liste' (Ergebniszeile + rc 6).
+    Bericht nicht in DIESEM Lauf geschrieben (Absturz, Stufe lief nicht) = 'STUFIGKEIT NICHT GEMESSEN' = ROT - nie still ueberspringen (wie Handstand)."""
+    try:
+        if not (os.path.exists(pfad) and os.path.getmtime(pfad) >= t0 - 1): raise FileNotFoundError("audit/stufigkeit_tor.json nicht in diesem Lauf geschrieben")
+        J = json.load(open(pfad))
+    except Exception as e:
+        g_ = f"STUFIGKEIT NICHT GEMESSEN (rc {rc}: {type(e).__name__} {e})"[:240]; print(g_, flush=True); liste.append(g_)
+        notiz(B, "stufigkeit_rot", False, fehler=g_); return [g_]
+    rs = list(J.get("rot") or [])
+    if rc == 7 and not rs: rs = ["(Zone unbekannt - Bericht ohne Liste)"]
+    for r_ in rs: print("STUFIGKEIT ROT: " + r_, flush=True)
+    if rs:
+        liste.extend(rs); notiz(B, "stufigkeit_rot", False, zonen=rs, bilder=J.get("bilder"), fehler="STUFIGKEIT ROT: " + "; ".join(rs)[:400]
+                                 + " - Bilder audit/stufigkeit_<zone>.jpg ansehen; Raster/Hoehenfeld als Gestalt -> Vektorkontur (ERKENNTNISSE 25.11.); Merge gesperrt (tools/merge_sperre.sh)")
+    else:
+        notiz(B, "stufigkeit_urteil", True, zonen={z: e.get("urteil") for z, e in (J.get("zonen") or {}).items()})
     return rs
 
 
@@ -269,6 +305,7 @@ def beleg(B, name, pfade, seit, inhalt=None, folge="", altstand_beiseite=False):
     seit=None = Erzeugerstufe lief in diesem Lauf nicht (Einstieg --ab ...): nur Existenz. altstand_beiseite: Altdateien -> .veraltet_<zeit> (nicht geloescht), damit kein
     Verbraucher sie als frisch liest. Rueckgabe True = belegt."""
     import kette_beleg as KB
+    if _TB and name not in _TB["gelaufen"]: seit = None; altstand_beiseite = False      # Teilbau: eingefrorene Ausgabe - nur Existenz, nie beiseite
     f_ = KB.pruefen(pfade, seit, inhalt)
     if not f_: return True
     weg_ = KB.beiseite(pfade, seit) if altstand_beiseite else []
@@ -281,6 +318,7 @@ def sweep_altstand(B, name, fo, i_, seit):
     las dann vorbauten_f01.json + tiefe_f01.npz des Laufs von 12:25 (Fassadennummern koennen zwischen Laeufen wechseln). Was diese Stufe nicht neu schrieb, kommt beiseite
     (.veraltet_<zeit>, nicht geloescht); vorbauten_bauplan meldet dann ehrlich 'kein Sweep'. Die Stufe bleibt in Ordnung (rc 2/4 ist ein Urteil), der Schutz steht im Bericht."""
     import kette_beleg as KB
+    if _TB and name not in _TB["gelaufen"]: return []                         # Teilbau: eingefrorener Sweep bleibt
     weg_ = KB.beiseite([os.path.join(fo, f"vorbauten_f{i_:02d}.json"), os.path.join(fo, f"tiefe_f{i_:02d}.npz"), os.path.join(fo, f"tiefe_f{i_:02d}.jpg")], seit)
     if weg_: notiz(B, f"{name}_altstand", True, beiseite=[os.path.basename(w_) for w_ in weg_], hinweis="Sweep schrieb in diesem Lauf nichts - Altstand eines frueheren Laufs beiseite, damit vorbauten_bauplan/seiten ihn nicht als frisch lesen")
     return weg_
@@ -381,18 +419,23 @@ def main():
     ap.add_argument("--fremd", nargs="*", default=[]); ap.add_argument("--commons-kategorie", default=""); ap.add_argument("--ohne-video", action="store_true"); ap.add_argument("--ohne-netz", action="store_true", help="Stufe commons: nur die Commons-Kategorie, keine weiteren Netzquellen (tools/netz_fotos_holen.py)")
     ap.add_argument("--ohne-weitere-fotos", action="store_true", help="nur fotos_dir + Commons/Video (alt); Standard: alle Fotoordner des Objekts unter rc-park_daten (tools/fotoquellen.py) als Fremdquelle vorpruefen")
     ap.add_argument("--dicht-stufe", default="schnell", choices=["grob", "schnell", "fein"], help="schnell = ohne geometrischen PatchMatch-Durchgang (Standard 15.11.2026); fein nur wenn ein Tor zweifelt"); ap.add_argument("--referenz-wolke", default=""); ap.add_argument("--max-loesung", type=int, default=3); ap.add_argument("--fotos", default="", help="fotos_dir ersetzen"); ap.add_argument("--mapper", default="", choices=["", "auto", "auto_alt", "global", "inkrementell", "konsens"], help="an iphone_sfm.py durchreichen; leer = dessen Standard (auto = Konsens zuerst, bei Datenmangel Meldung + alter Weg). konsens = erzwingen: zwei globale Laeufe + Rueckgrat (modelle/GLOBALER_MAPPER_STABIL.md)")
+    ap.add_argument("--teilbau", default="", help="nur tools/bauteil_schleife.py: Plan eines TEILBAUS (ein Bauteil auf eingefrorenem Stand, eigener Ausgabeordner)")
     a = ap.parse_args()
+    if a.teilbau:                                                             # 25.11.2026 TEILBAU - kein Ersatz fuer den vollen Lauf
+        _TB.update(__import__("bauteil_schleife").plan_laden(a.teilbau, ROOT, a.ziel)); a.ab, a.bis = _TB["ab"], "bauplan"
     if platte_fehler(): print("ABBRUCH: " + platte_fehler(), flush=True); return 2                  # 17.11.2026: ohne eingehaengte Datenplatte entstand der Kettenordner auf der Systemplatte
-    D = f"/media/oem/scan/rc-park_daten/{a.ziel}"; os.makedirs(D, exist_ok=True); log = os.path.join(D, "gesamtkette.log"); log_ab = sum(1 for _ in open(log, errors="replace")) if os.path.exists(log) else 0; t_lauf = time.time()
+    D = _TB["daten"] if _TB else f"/media/oem/scan/rc-park_daten/{a.ziel}"; os.makedirs(D, exist_ok=True); log = os.path.join(D, "gesamtkette.log"); log_ab = sum(1 for _ in open(log, errors="replace")) if os.path.exists(log) else 0; t_lauf = time.time()
     Z = os.path.join(ROOT, "modelle", a.ziel); ZJ = os.path.join(Z, "objekt.json"); ZR = os.path.relpath(ZJ, ROOT)
     bp = os.path.join(D, "gesamtkette_bericht.json")
     B = json.load(open(bp)) if os.path.exists(bp) and a.ab != "anlegen" else dict(quelle=a.quelle, ziel=a.ziel, start=time.strftime("%Y-%m-%d %H:%M"), schritte=[])
-    B.setdefault("schritte", []).append(dict(stufe="LAUF_START", ok=True, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), ab=a.ab, bis=a.bis)); n_start = len(B["schritte"])      # 16.11.2026: der Bericht haengt alle Laeufe aneinander - Marke, damit man den letzten findet
-    B["_pfad"] = bp; i0, i1 = STUFEN.index(a.ab), STUFEN.index(a.bis); dran = lambda s: i0 <= STUFEN.index(s) <= i1
+    B.setdefault("schritte", []).append(dict(stufe="LAUF_START", ok=True, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), ab=a.ab, bis=a.bis, **({"teilbau": _TB["bauteil"]} if _TB else {}))); n_start = len(B["schritte"])      # 16.11.2026: der Bericht haengt alle Laeufe aneinander - Marke, damit man den letzten findet
+    B["_pfad"] = bp; i0, i1 = STUFEN.index(a.ab), STUFEN.index(a.bis); dran = lambda s: i0 <= STUFEN.index(s) <= i1 and (not _TB or s in __import__("bauteil_schleife").TEIL_GRUPPEN)   # Teilbau: Gruppe fassaden nie (nicht teilbar)
+    B.pop("schwellen_zeile", None)                                            # 25.11.2026: Zeile des Schwellen-Tors gilt nur fuer DIESEN Lauf
     QJ = os.path.join(ROOT, "modelle", a.quelle, "objekt.json"); P = os.path.join(D, "pipe")
 
     _BESTAND_RS = []                                                          # 24.11.2026: Zonen mit BESTAND RUECKSCHRITT in DIESEM Lauf (tools/bestand_tor.py)
     _HAND = []                                                                # 24.11.2026: Ergebnis hand_vergleich DIESES Laufs (x von N PASST)
+    _STUFIG_RS = []                                                           # 25.11.2026: Zonen mit STUFIGKEIT ROT in DIESEM Lauf (tools/stufigkeit_tor.py)
 
     def abschluss(rc=0, abbruch=""):
         """Ende JEDES Laufs, auch der Abbrueche (17.11.2026: `return 3/4` mitten in der Kette liess 'lauf_ergebnis' und oft auch 'lage' des VORIGEN Laufs im Bericht stehen - der Bericht sah gut aus, der Lauf war abgebrochen)."""
@@ -411,13 +454,14 @@ def main():
         except Exception as e: print("Verlustbilanz nicht erstellt:", type(e).__name__, e, flush=True)
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
-        if _BESTAND_RS and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT         # 24.11.2026 BESTAND-TOR: eigener rc, die Ergebniszeile nennt die Zonen
-        B["teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
-        print(f"ERGEBNIS DES {'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
-              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start), flush=True)
-        if not TEILLAUF and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
+        if (_BESTAND_RS or _STUFIG_RS) and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT      # 24.11.2026 BESTAND-TOR (25.11.: + STUFIGKEITS-TOR): eigener rc, die Ergebniszeile nennt die Zonen
+        B["teilbau_ergebnis" if _TB else "teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(**({"gelaufen": list(_TB["gelaufen"]), "hinweis": "TEILBAU - kein Ersatz fuer den vollen Lauf"} if _TB else {}), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
+        print(f"ERGEBNIS DES {'TEILBAUS (TEILBAU - kein Ersatz fuer den vollen Lauf)' if _TB else 'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
+              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
+              + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else ""), flush=True)
+        if not TEILLAUF and not _TB and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
-        print("GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
+        print("GESAMTKETTE_TEILBAU_ENDE" if _TB else "GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
     _ABSCHLUSS[0] = abschluss
     if os.path.islink(P) and not os.path.exists(P) and any(dran(s_) for s_ in ("sfm", "tore", "fassaden", "seiten")):      # 17.11.2026: kaufhaus_gk/pipe zeigt auf eine externe Platte; ist sie nicht eingehaengt, sind alle `exists(pipe/...)` falsch und die Stufen fielen still aus
         notiz(B, "pipe", False, fehler=f"{P} ist eine Verknuepfung auf {os.path.realpath(P)} - Ziel fehlt (Platte nicht eingehaengt?). Stufen sfm/tore/fassaden/seiten finden ihr SfM-Netz, die dichte Wolke und das Netz nicht")
@@ -668,6 +712,9 @@ def main():
             _dran0 = dran; dran = lambda s_: _dran0(s_) and s_ not in gesperrt
     if dran("dach"):
         lauf(B, "dach", [PY, "-I", "tools/dach_vermessen.py", ZR] + (["--wolke", W] if os.path.exists(W) else []), log)
+    if dran("bauen") and not os.path.exists(os.path.join(ROOT, "modelle", f"{a.ziel}_gen.py")):      # 25.11.2026 (Kette 1122ze aus einem Arbeitsbaum: Generator fehlte, alle 5 Bauten rc 2, 4,5 h am ALTEN STL gemessen): ohne Generator sofort abbrechen
+        print(f"FEHLER GENERATOR_FEHLT: modelle/{a.ziel}_gen.py fehlt unter {ROOT} - kein Bau moeglich, alle Folgestufen wuerden ein frueheres STL messen; Abbruch (Arbeitsbaum? Datei ist nicht versioniert - einhaengen oder --ab anlegen)", flush=True)
+        raise SystemExit(3)
     if dran("bauen"):
         t_b = time.time(); lauf(B, "bauen", ["bash", "tools/bauen_abnehmen.sh", a.ziel], log, ok=(0, 1)); stl_b = os.path.join(ROOT, json.load(open(ZJ)).get("stl") or os.path.join("modelle", "stl", f"{a.ziel}_1-87.stl"))
         if not frisch(stl_b, t_b): notiz(B, "bauen_stl", False, fehler=f"{os.path.relpath(stl_b, ROOT)} wurde vom Bau NICHT neu geschrieben - Kanten, Foto-Tor, Fassadenbilder und 3D-Seite dieses Laufs zeigen das Modell eines frueheren Baus")      # 17.11.2026: nach gescheitertem Bau lasen alle Folgestufen das alte STL als frisch
@@ -935,6 +982,15 @@ def main():
                 if rc_ha == 0: bauen(B, "bauen_mit_hoehen", a.ziel, log)
             notiz(B, "bauplan", True, **erg_, hinweis="ANSEHEN: audit/innenwaende_auto.jpg (Tiefe je Fassade), audit/oeffnungen_innen.jpg, audit/rueckwand_auto.json; Generator-Belege 'Rueckwand' / 'Innenwand'")
     # --- Ende Stufe 'bauplan' ---
+    if _TB and (_TB["seit_bau"] or not _TB["gebaut"]) and os.path.exists(gp_): bauen(B, "bauen_teilbau", a.ziel, log)      # Teilbau: mindestens ein Bau, und nach der letzten gerechneten Stufe
+    # 25.11.2026 FOTO-KORREKTOR JE BAUTEIL (tools/bauteil_korrektur.py; PLAN_HANDMODELL_IN_KETTE: die Hand korrigierte das gebaute Bauteil am Foto, die Kette nie):
+    # je Massliste-Wert Start = Messwert, Fenster aus der Mess-Unsicherheit, Probe-Bau in Schattenkopie, foto_diff auf Zonenfotos OHNE Tor-Fotos, Annahme nur bei Gewinn
+    # auf zurueckgehaltenen Fotos + Tauschtest gruen + Nullkontrolle (vertauschte Posen) ohne Gewinn. rc 0 = angenommen + eingetragen -> Neubau; 2 = keine; 3 = nichts korrigierbar.
+    # Default AUS (MIT_BAUTEIL_KORREKTUR=1), bis ein echter Lauf am Bild belegt, dass es nicht schlechter wird (Bestand-Tor + neben_*.jpg).
+    if os.environ.get("MIT_BAUTEIL_KORREKTUR") == "1" and dran("bauplan") and os.path.exists(os.path.join(KD, "kam.json")) and not TEILLAUF:
+        rc_bk = lauf(B, "bauteil_korrektur", [PY, "-u", "-W", "ignore", "-I", "tools/bauteil_korrektur.py", ZR, "--kam", os.path.join(KD, "kam.json"), "--uebernehmen",
+                                              "--aus", os.path.join(D, "bauteil_korrektur")], log, ok=(0, 2, 3), timeout=6 * 3600)[0]
+        if rc_bk == 0: bauen(B, "bauen_mit_korrektur", a.ziel, log)
     abnahme_nachholen(B, a.ziel, log)                                    # 21.11.2026: volle Abnahme auf dem Endstand der Zwischenbauten (bauen)
     # 18.11.2026: die Kantenstufe bewertet den LoD2-Klotz VOR den Fassaden (Kaufhaus gk2 F1 0,01 - Fotokanten im Fensterband, der Klotz hat dort keine). Zweite Bewertung am
     # FERTIGEN Modell mit demselben Sweep -> kanten_bericht_fertig.json, audit/kanten3d_fertig.png (Kernmethode: misst, ob Fassaden/Bauplan die Fotokanten treffen).
@@ -983,6 +1039,8 @@ def main():
         if hat(os.path.join(Z, "audit", "fenster_auto.json")) and "fenster_aus_json" not in gtxt: sg_.append("audit/fenster_auto.json (Fenster) - Generator ruft fenster_aus_json nicht")
         fv_ = glob.glob(os.path.join(D, "fassade", "vorbauten_f*.json"))
         if any(json.load(open(f_)).get("kandidaten") for f_ in fv_) and not os.path.exists(os.path.join(Z, "audit", "vorbauten_auto.json")): sg_.append("fassade/vorbauten_fNN.json mit Kandidaten, aber keine Bauliste (tools/vorbauten_bauplan.py lief nicht)")
+        if os.path.exists(W):     # 25.11.2026 Z-NULL-TOR (tools/boden_dgm1.py): Strassenboden der Wolke gegen DGM1; rc 3 = z-Null daneben (1120 lag -0,56 m, Handrahmen v3 -0,32 m, kein Tor sah es)
+            lauf(B, "tor_boden_dgm1", [PY, "-I", "tools/boden_dgm1.py", ZR, "--wolke", W], log)     # Bericht audit/boden_dgm1.json -> hand_vergleich (belegter Hoehenbezug)
         ref_hv, fehlt_hv = handstand_referenz(ROOT, a.ziel, ZJ)
         if fehlt_hv: notiz(B, "handstand", False, fehler="HANDSTAND NICHT GEMESSEN: " + fehlt_hv)      # 24.11.2026: 21 Laeufe 1122 ohne Handvergleich, still uebersprungen
         if ref_hv:
@@ -1028,8 +1086,8 @@ def main():
     # 22.11.2026 DETAILANSICHT JE BAUTEIL (0_DURCHBRUCH_AGENTEN_SCHLEIFE.md "Ein Nebenbild reicht nicht"): am festen Nebenbild (Steilblick 113231) wirkten Vordach und
     # Laterne flach/fehlend, das STL hatte beides. Je Bauteil (audit/*_auto.json, vordach_profil, dach_profil laterne/spitze) beste SfM-Kamera -> audit/neben_detail_<bauteil>.jpg
     # + Raster audit/neben_details.jpg. Bericht, kein Tor (rc 3 = kein Bauteil/keine Kamera). CPU-Render, kein GPU-Bedarf.
-    if os.path.isdir(os.path.join(Z, "audit")) and os.path.exists(os.path.join(ROOT, json.load(open(ZJ)).get("stl") or "-")) and not TEILLAUF:
-        t_nd = time.time(); rc_d, _ = lauf(B, "neben_details", [PY, "-W", "ignore", "-I", "tools/neben_details.py", ZR, "--daten", D], log, ok=(0, 3))
+    if os.path.isdir(os.path.join(Z, "audit")) and os.path.exists(os.path.join(ROOT, json.load(open(ZJ)).get("stl") or "-")) and not TEILLAUF and not (_TB and not _TB["zonen"]):
+        t_nd = time.time(); rc_d, _ = lauf(B, "neben_details", [PY, "-W", "ignore", "-I", "tools/neben_details.py", ZR, "--daten", D] + (["--nur", ",".join(_TB["zonen"])] if _TB else []), log, ok=(0, 3))
         try:
             if not KB_frisch(os.path.join(Z, "audit", "neben_details.json"), t_nd): raise FileNotFoundError("nicht in diesem Lauf geschrieben (Stand eines frueheren Laufs)")      # 23.11.2026 AUDIT
             nd_ = json.load(open(os.path.join(Z, "audit", "neben_details.json")))
@@ -1040,7 +1098,7 @@ def main():
     # 24.11.2026 MALPLAN (Nutzer 23.11.: "das Malen ist fuer mich das Kritischste", Doku/projekt/bahn-anlage.md Gestaltung/Malen): Farbzonen je Wand aus dem
     # 1-cm-Wandbild (fassade_fein, sonst fassade) -> audit/malplan.json + malplan_<wand>.jpg + malplan.md. NUR Ausgabe/Bericht, kein Tor, aendert nichts am Modell. CPU, Sekunden.
     _mp_ein = next((q_ for q_ in (os.path.join(D, "fassade_fein"), os.path.join(D, "fassade")) if glob.glob(os.path.join(q_, "ortho_f*.png"))), None)
-    if _mp_ein and os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+    if _mp_ein and os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
         t_mp = time.time(); rc_mp, _ = lauf(B, "malplan", [PY, "-W", "ignore", "-I", "tools/malplan.py", _mp_ein, "--aus", os.path.join(Z, "audit"), "--objekt", a.ziel], log, ok=(0, 3))
         try:
             if not KB_frisch(os.path.join(Z, "audit", "malplan.json"), t_mp): raise FileNotFoundError("nicht in diesem Lauf geschrieben (Stand eines frueheren Laufs)")
@@ -1052,13 +1110,60 @@ def main():
     # Treppenkloetze lief an allen Toren vorbei): Foto-F1 je erkannter Bauteilzone des End-STL gegen den BESTEN bisherigen Stand (modelle/<objekt>/bestand/bestand.json,
     # tools/bestand_tor.py; Schwelle = Rauschen der gepaarten Fotodifferenz). Rueckschritt: Zeile "BESTAND RUECKSCHRITT: <zone> F1 alt->neu" im Log und in der
     # Ergebniszeile, die Kette laeuft weiter und endet mit rc 6; tools/merge_sperre.sh (ketten_probelauf, Skill kette-schleife Schritt 5) sperrt dann den Merge.
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1":
-        t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D], log, ok=(0, 2, 5), timeout=3600)
+    # 25.11.2026 STUFIGKEITS-TOR (Nutzer HART: "Lerne generell - IN DER KETTE - nichts manuell"; ERKENNTNISSE 25.11. Hoehenfeld als Gestalt zum DRITTEN Mal - Uhr
+    # verpixelt, Galerie/Vordach Treppenkloetze): je Bauteilzone Dreiecke, schraege Zellflanken, Ecken/m, Zelle gegen Fototoleranz (tools/stufigkeit_tor.py, CPU);
+    # ROT = stufiger als der Bestand (gepaart ueber Kacheln, Schwelle aus Rauschen) oder stufiger als die Fototoleranz -> Zeile "STUFIGKEIT ROT: <zone> ...", rc 6,
+    # tools/merge_sperre.sh sperrt. VOR dem Bestand-Tor; kein Abschalter, fehlt der Bericht = NICHT GEMESSEN = rot.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
+        t_st = time.time(); rc_st, _ = lauf(B, "stufigkeit_tor", [PY, "-W", "ignore", "-I", "tools/stufigkeit_tor.py", ZR, "--daten", D], log, ok=(0, 7), timeout=1800)
+        stufigkeit_urteil(B, rc_st, os.path.join(Z, "audit", "stufigkeit_tor.json"), t_st, _STUFIG_RS)
+    # 25.11.2026 GUT-GEGEN-SCHLECHT-DIFF (modelle/ERKENNTNISSE.md 'Dokumentierte Ursache war falsch': Galerie 1122 schlechter als 1120, die echte Ursache - 52 statt 30
+    # Kameras hinter der Vorbau-Ebene, Frontpunkte 14 044 statt 40 902, Konsolen 5 statt 6 - zeigte erst der Vergleich derselben Messgroessen): je Ebene/Vorbau Eingang +
+    # Masse gegen den Bestand (tools/bestand_tor.py --nur_eingang, CPU, Sekunden) -> audit/bestand_diff.json + Zeile 'schlechter als Bestand: ...'. Fehlt eine Groesse mit
+    # Bestwert = NICHT GEMESSEN = rot. Das volle Bestand-Tor (unten) nimmt dieselben Zeilen in 'rueckschritt' auf (merge_sperre); laeuft es nicht, zaehlen sie hier.
+    _bt_laeuft = os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1" and not (_TB and not _TB["zonen"])
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
+        t_bd = time.time(); rc_bd, _ = lauf(B, "bestand_diff", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D, "--nur_eingang"], log, ok=(0, 2, 5), timeout=600)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "bestand_diff.json"), t_bd): raise FileNotFoundError("audit/bestand_diff.json nicht in diesem Lauf geschrieben")
+            bd_ = json.load(open(os.path.join(Z, "audit", "bestand_diff.json"))); rot_bd = bd_.get("rot") or []
+            if rot_bd and not _bt_laeuft: _BESTAND_RS.extend(r_ for r_ in rot_bd if r_ not in _BESTAND_RS)
+            notiz(B, "bestand_diff_ergebnis", not rot_bd or _bt_laeuft, zeile=bd_.get("zeile"), rot=rot_bd[:20], hinweis="ANSEHEN: audit/bestand_diff.json - Ursache steht in der Zeile 'schlechter als Bestand'",
+                  **({"fehler": (bd_.get("zeile") or "")[:400]} if rot_bd and not _bt_laeuft else {}))
+        except Exception as e: notiz(B, "bestand_diff_ergebnis", False, fehler=f"BESTAND-DIFF NICHT GEMESSEN: {type(e).__name__} {e} (bestand_tor --nur_eingang rc {rc_bd})"[:300])
+    if _bt_laeuft:
+        t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D] + (["--nur_zonen", ",".join(_TB["zonen"]), "--teilbau", _TB["bauteil"]] if _TB else []), log, ok=(0, 2, 5), timeout=3600)
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
+    # 25.11.2026 TAUSCHTEST-TOR (modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'; Nutzer: "Lerne generell - IN DER KETTE - nichts manuell"): jede
+    # registrierte Messstufe, die ein Vormodell/Zwischenmodell derselben Kette oder ihre eigene Schwelle liest (tools/tauschtest.py MESS_STUFEN, Beleg Datei:Zeile), muss eine
+    # Gegenprobe tragen (Eingabe getauscht/weggelassen, Fotohaelften). Abweichung > Fototoleranz oder fehlende Gegenprobe ('NICHT GEMESSEN') = ROT (Lauf rc 4, merge_sperre);
+    # Stufen ohne Tauschtest stehen IMMER in audit/tauschtest.json 'ohne_tauschtest' und im Bericht.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
+        t_tt = time.time(); rc_tt, _ = lauf(B, "tauschtest", [PY, "-W", "ignore", "-I", "tools/tauschtest.py", ZR, "--bericht", bp, "--ab-schritt", str(n_start)], log, ok=(0, 5), timeout=300)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "tauschtest.json"), t_tt): raise FileNotFoundError("audit/tauschtest.json nicht in diesem Lauf geschrieben")
+            tt_ = json.load(open(os.path.join(Z, "audit", "tauschtest.json")))
+            notiz(B, "tauschtest_ergebnis", not tt_.get("rot"), rot=(tt_.get("rot") or [])[:12], warnung=(tt_.get("warnung") or [])[:12], ohne_tauschtest=[o_["stufe"] for o_ in tt_.get("ohne_tauschtest") or []],
+                  hinweis="audit/tauschtest.json: rot = Messung haengt an Vormodell/Schwelle (oder Gegenprobe fehlt); ohne_tauschtest = Stufen, die eine Gegenprobe brauchen",
+                  **({"fehler": "TAUSCHTEST ROT: " + "; ".join(tt_["rot"])[:400]} if tt_.get("rot") else {}))
+        except Exception as e: notiz(B, "tauschtest_ergebnis", False, fehler=f"TAUSCHTEST NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_tt})"[:300])
+    # 25.11.2026 SCHWELLEN-TOR (Nutzer HART: "Beweise, dass alles automatisch." "Alle Masse aus Fotos."; tools/schwellen_beleg.py): jede NEUE feste Zahl im Modulkopf
+    # von tools/*.py braucht Klasse A/B/C + Beleg (tools/schwellen_register.json); neue C-Schwelle (Wirkung auf die Gestalt) ohne Herleitung = ROT (Lauf rc 4).
+    # Die Stufen melden je Herleitung einen Block 'schwellen_herleitung' (Fallback auf die feste Zahl = ANNAHME) -> audit/schwellen_beleg.json + Zeile im Ergebnis.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
+        t_sb = time.time(); rc_sb, _ = lauf(B, "schwellen_beleg", [sys.executable, "-I", "tools/schwellen_beleg.py", ZR, "--seit", str(t_lauf)], log, ok=(0, 5), timeout=300)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "schwellen_beleg.json"), t_sb): raise FileNotFoundError("audit/schwellen_beleg.json nicht in diesem Lauf geschrieben")
+            sb_ = json.load(open(os.path.join(Z, "audit", "schwellen_beleg.json"))); B["schwellen_zeile"] = sb_.get("zeile")
+            notiz(B, "schwellen_beleg_ergebnis", not sb_.get("rot"), zeile=sb_.get("zeile"), rot=(sb_.get("rot") or [])[:12],
+                  annahme=[f"{e_.get('datei')}: {e_.get('name')} {e_.get('quelle')}"[:160] for e_ in ((sb_.get("lauf") or {}).get("annahme") or [])[:12]],
+                  hinweis="audit/schwellen_beleg.json: neue feste Schwellen mit Klasse/Beleg; 'annahme' = Stufe nahm die feste Zahl statt der Herleitung",
+                  **({"fehler": "SCHWELLEN ROT: " + "; ".join(sb_["rot"])[:400]} if sb_.get("rot") else {}))
+        except Exception as e: B["schwellen_zeile"] = None; notiz(B, "schwellen_beleg_ergebnis", False, fehler=f"SCHWELLEN-BELEG NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_sb})"[:300])
     # 24.11.2026 KONVERGENZ (Nutzer: "Augenmass ist doof"): FESTER Fotosatz je Seite (audit/konvergenz_fotosatz.json, einmal gewaehlt) + feste Bauteil-Kameras
     # aus neben_details -> grobes F1 (foto_diff_batch auf das End-STL, Ausgabe <daten>/konvergenz/<lauf>) und feines F1 je Bauteil (teil_fotoform f1_fein) ->
     # Zeile audit/konvergenz.jsonl + audit/konvergenz.png; Status je Seite steigt / PLATEAU (Methode erschoepft, mit Restfehler-Ort) / kein Beleg. Bericht, kein Tor.
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
         try:
             t_kv = time.time(); lid_ = os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M")
             rc_kv, _ = lauf(B, "konvergenz", [PY, "-W", "ignore", "-I", "tools/konvergenz.py", ZR, "--lauf", lid_, "--daten", D], log, ok=(0, 3), timeout=3600)
@@ -1073,7 +1178,7 @@ def main():
         except Exception as e: notiz(B, "konvergenz_ergebnis", True, hinweis=f"Konvergenzmessung ohne Ergebnis (kein Kettenfehler): {type(e).__name__} {e}"[:240])
     # 24.11.2026 LAUFZEIT-BERICHT (modelle/ERKENNTNISSE.md 24.11.: Doppel-Fusion 470 + 450 s, 6 volle Bauten 38 min blieben unbemerkt): Laufzeit je Stufenfamilie
     # aus gesamtkette.log ab diesem Lauf, Vorlauf = frueherer Abschnitt derselben Datei, Fusionen der SfM-Stufe aus pipe/pipeline.log -> audit/laufzeit.json. Bericht, kein Tor.
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
         try:
             _lz = [PY, "-I", "tools/laufzeit_bericht.py", log, "--aus", os.path.join(Z, "audit", "laufzeit.json"), "--ab-zeile", str(log_ab)]
             if os.environ.get("RCPARK_JOB"): _lz += ["--unterlog", os.path.join(D, "pipe", "pipeline.log"), "--job", os.environ["RCPARK_JOB"]]
@@ -1084,7 +1189,7 @@ def main():
         except Exception as e: notiz(B, "laufzeit_ergebnis", True, hinweis=f"Laufzeit-Bericht ohne Ergebnis (kein Kettenfehler): {type(e).__name__} {e}"[:240])
     # 22.11.2026 BEFUNDLISTE (Agenten-Schleife automatisch, 0_DURCHBRUCH_AGENTEN_SCHLEIFE.md): nach allen Toren und der letzten Abnahme (neben_*.jpg sind frisch) die
     # sichtbaren Fehler maschinenlesbar -> audit/befunde.json + Ausschnitte audit/befunde/bNN.jpg (Foto | Modell). Bericht, kein Tor (ok auch mit Befunden).
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
         t_bf = time.time(); rc_b, _ = lauf(B, "befundliste", [PY, "-W", "ignore", "-I", "tools/befundliste.py", ZR, "--daten", D, "--bericht", bp, "--ab-schritt", str(n_start), "--log", log, "--ab-zeile", str(log_ab)], log, ok=(0, 3))
         try:
             if not KB_frisch(os.path.join(Z, "audit", "befunde.json"), t_bf): raise FileNotFoundError("nicht in diesem Lauf geschrieben - die Agenten-Schleife wuerde Befunde eines frueheren Laufs abarbeiten")      # 23.11.2026 AUDIT
@@ -1093,7 +1198,7 @@ def main():
                   oben=[f"{b_['id']} {b_['art']} {(b_.get('ort') or {}).get('fassade') or ''} {(b_.get('ort') or {}).get('bauteil') or ''} -> {(b_.get('vorschlag') or {}).get('werkzeug', '')[:60]}" for b_ in top_],
                   hinweis="ANSEHEN: audit/befunde/bNN.jpg; je Befund ein Agent (Skill kette-schleife)")
         except Exception as e: notiz(B, "befundliste_ergebnis", False, fehler=f"audit/befunde.json nicht lesbar (befundliste rc {rc_b}): {type(e).__name__} {e}"[:240])
-    if not TEILLAUF: foto_auftrag_skizze(B, "ende", ZR, Z, P, W, AU, FV, log)               # 22.11.2026: Fotoauftrag mit dem Stand am Laufende
+    if not TEILLAUF and not _TB: foto_auftrag_skizze(B, "ende", ZR, Z, P, W, AU, FV, log)               # 22.11.2026: Fotoauftrag mit dem Stand am Laufende
     return abschluss()
 
 
