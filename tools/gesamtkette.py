@@ -1041,7 +1041,8 @@ def main():
                 # je gemessener Seite einen Traufkasten, ungesehene Seiten bleiben Wolke/DOM1). Bild audit/traufe_foto.jpg.
                 tr_rc_ = lauf(B, "bauplan_traufe_foto", [PY, "-u", "-W", "ignore", "-I", "tools/traufe_aus_fotos.py", ZR], log, ok=(0, 3, 4))[0] if os.path.exists(dp_) else 3; erg_["traufe_foto_rc"] = tr_rc_
                 # 22.11.2026: Dachflaechen-Form (gerade/geschweift/gewoelbt) + Fuss des Aufsatzes aus Foto-Silhouetten (Analyse durch Synthese), ersetzt die Wolkenscheiben ueber der Traufe
-                fl_rc_ = lauf(B, "bauplan_dachflaeche_foto", [PY, "-u", "-W", "ignore", "-I", "tools/dachflaeche_aus_umriss.py", ZR], log, ok=(0, 3, 4))[0] if os.path.exists(dp_) else 3; erg_["dachflaeche_foto_rc"] = fl_rc_
+                # 25.11.2026 nachts (Lauf 1122zh: DOM1-Knotenveto formte 33/67 Grad statt Foto 43/59): ueber tools/dach_veto_fototor.py = dachflaeche_aus_umriss + FOTO-TOR des Veto-Zugs
+                fl_rc_ = lauf(B, "bauplan_dachflaeche_foto", [PY, "-u", "-W", "ignore", "-I", "tools/dach_veto_fototor.py", ZR], log, ok=(0, 3, 4))[0] if os.path.exists(dp_) else 3; erg_["dachflaeche_foto_rc"] = fl_rc_
                 t_ks = time.time(); rc_ = lauf(B, "bauplan_koerper_schleife", [PY, "-W", "ignore", "-I", "tools/koerper_schleife.py", ZR, W, "--bild", os.path.join(Z, "audit", "wolke_rest.jpg")] + (["--erst_bauen"] if dach_neu_ else []), log, ok=(0, 3))[0]
                 try: k_ = json.load(open(ks_)) if rc_ in (0, 3) and beleg(B, "bauplan_koerper_schleife", [ks_], t_ks, folge="Wolkenkoerper/Abgleich eines frueheren Laufs NICHT verwendet") else {}      # 23.11.2026 AUDIT: Altstand stoesst sonst Bau/Abgleich an
                 except Exception: k_ = {}
