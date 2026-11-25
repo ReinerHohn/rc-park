@@ -53,6 +53,12 @@ _TB = {}                                                                     # 2
 TEILLAUF = os.environ.get("RCPARK_TEILLAUF") == "1"                          # 23.11.2026: Wiederholung nach dem Nachholen (seiten_wiederholen) - kein Nachholen, kein zweites Wiederholen, keine Schlussberichte
 
 
+def KPF_TEST_AUS(ziel):
+    """True nur, wenn RCPARK_PREFLIGHT=test_aus UND das Ziel ein Testobjekt '_schnelltest*' ist (Tests von Abbruchwegen hinter dem Preflight).
+    Fuer jedes echte Objekt wirkungslos - der Preflight laesst sich in Kettenlaeufen nicht abschalten (25.11.2026)."""
+    return os.environ.get("RCPARK_PREFLIGHT") == "test_aus" and str(ziel).startswith("_schnelltest")
+
+
 KB_frisch = lambda p_, seit_: __import__("kette_beleg").frisch(p_, seit_)
 
 
@@ -495,7 +501,9 @@ def main():
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
         print("GESAMTKETTE_TEILBAU_ENDE" if _TB else "GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
     _ABSCHLUSS[0] = abschluss
-    if not TEILLAUF:                                                          # 25.11.2026 PREFLIGHT (tools/kette_preflight.py, < 1 min): 23 % der Kettenzeit 1122* waren Infrastruktur (Generator/daten fehlten
+    pf_aus = KPF_TEST_AUS(a.ziel)                                            # nur Testobjekte '_schnelltest*' (tools/test_kette_stabil.py prueft Abbruchwege HINTER dem Preflight)
+    if pf_aus: print(f"ACHTUNG: PREFLIGHT AUS (RCPARK_PREFLIGHT=test_aus, nur Testobjekt {a.ziel})", flush=True)
+    if not TEILLAUF and not pf_aus:                                           # 25.11.2026 PREFLIGHT (tools/kette_preflight.py, < 1 min): 23 % der Kettenzeit 1122* waren Infrastruktur (Generator/daten fehlten
         t_pf = time.time(); import kette_preflight as KPF                     # im Arbeitsbaum, NameError, Syntax) - alles vor der ersten Stufe pruefbar. Rot -> Abbruch, nichts gerechnet.
         F_pf, H_pf = KPF.pruefen(ROOT, a.ziel, a.quelle, dran=[s_ for s_ in STUFEN if dran(s_)],
                                  platz=lambda: ("PLATZ ZU KNAPP (tools/platz_pruefen.py)" if platz_tor_rc() != 0 else platz_fehler([D])))

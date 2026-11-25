@@ -96,6 +96,12 @@ fs = K._syntax(sorted(alle)); pruef(fs == [] and len(alle) > 50, f"echtes Repo: 
 s = open(os.path.join(HIER, "gesamtkette.py")).read(); ast.parse(s)
 i = s.find("KPF.pruefen(ROOT"); j = s.find('    if dran("anlegen"):'); k = s.find("if F_pf: return abschluss(3", i)
 pruef(0 < i < k < j, "gesamtkette.main: PREFLIGHT vor der ersten Stufe, Rot -> return abschluss(3, ...)")
+import importlib.util as IU      # nicht per Name: kette_preflight.pruefen() hat die Attrappen-Baeume vorn in sys.path gesetzt
+sp_ = IU.spec_from_file_location("gesamtkette_echt", os.path.join(HIER, "gesamtkette.py")); GK = IU.module_from_spec(sp_); sp_.loader.exec_module(GK)
+os.environ["RCPARK_PREFLIGHT"] = "test_aus"
+pruef(GK.KPF_TEST_AUS("_schnelltest_kette") and not GK.KPF_TEST_AUS("schwabentor-1122") and not GK.KPF_TEST_AUS("kprobe_kaufhaus"),
+      "Test-Schalter RCPARK_PREFLIGHT=test_aus wirkt NUR fuer Testobjekte '_schnelltest*' (echte Objekte: Preflight nie abschaltbar)")
+os.environ.pop("RCPARK_PREFLIGHT"); pruef(not GK.KPF_TEST_AUS("_schnelltest_kette"), "ohne Schalter auch fuer Testobjekte an")
 g = s.find('kette_preflight").generator_fehlt(ROOT'); b = s.find('lauf(B, "bauen",')
 pruef(0 < g < b and "raise SystemExit(3)" in s[g:b], "gesamtkette: generator_fehlt() (eine Stelle) vor dem ersten Bau, SystemExit(3)")
 shutil.rmtree(td, ignore_errors=True)
