@@ -1105,8 +1105,27 @@ def holz_querschnitt(km):
       3. sonst None -> Pfosten/Raehm werden NICHT gebaut (Beleg + Fotoauftrag), keine Festzahl.
     TIEFE (w, senkrecht zur Wand): aus der Frontebene nicht messbar (Kantenpunkte nur an der Vorderflaeche; die Seitenebenen *_li/_re der Ebenen-Sweeps haben am Schwabentor
     150 bzw. 3 Punkte) -> ANNAHME Tiefe = gemessene Breite (quadratischer Holzquerschnitt), bis Seitenansichten gemessen sind.
+    25.11.2026: liegt km['holz_tiefe'] (tools/holz_tiefe.py, Silhouette frontal + schraeg + quer zur Wand, Guard + Tauschtest) mit gemessenen Pfosten vor, gilt DIESE
+    Breite/Tiefe (gemessen=True); Pfosten ohne eigene Messung uebernehmen sie (Geschwister, ANNAHME gleiches Holz im Beleg). OHNE_HOLZ_TIEFE=1 = alte Regel (rote Probe).
     GUARD: Breite 0,05..0,6 m (Druck-Mindestmass / kein Brett), sonst naechste Quelle. -> dict(breite, tiefe, quelle, tiefe_quelle) oder None."""
     km = km or {}
+    HT_ = km.get("holz_tiefe") or {}
+    # 25.11.2026 NUTZERBEFUND (Bild vergleich_galerie_113231, "Pfostentiefe ist schlechter?"): der gemessene SCHAFT (0,15-0,16 m) als durchgehender Kasten macht die
+    # gedrechselten Saeulen zu duennen Staeben - im Foto wirken Fuss-/Kopfblock (0,30-0,36 m frontal) mit. Bauwirkung daher standardmaessig AUS (nur Messung im Audit),
+    # einschalten mit MIT_HOLZ_TIEFE_BAU=1 erst, wenn der Bau das Hoehenprofil (Fuss/Schaft/Kopf) nachbildet.
+    if HT_.get("pfosten_t") and HT_.get("pfosten_b") and os.environ.get("MIT_HOLZ_TIEFE_BAU") == "1" and os.environ.get("OHNE_HOLZ_TIEFE") != "1":
+        # 25.11.2026 GEMESSEN (tools/holz_tiefe.py): Breite UND Tiefe der Pfosten aus der Silhouette in vielen Fotos (frontal + schraeg, b*cos a + t*sin a) - ersetzt
+        # die ANNAHME 'Tiefe = min(Breite, Konsolen-Quantil)'. Nur Pfosten mit GUARD 'bestimmt' (frontal + >= 2 schraeg, Streuung, Restfehler) zaehlen.
+        g_ = [p_ for p_ in HT_.get("pfosten") or [] if (p_.get("ergebnis") or {}).get("gemessen")]
+        b, t = float(HT_["pfosten_b"]), float(HT_["pfosten_t"])
+        if g_ and 0.05 <= b <= 0.6 and 0.04 <= t <= 0.6:
+            q = "Pfosten aus Fotos (Silhouette, %d von %d Pfosten gemessen, Form %s): Breite %.3f m (je Pfosten %s)" % (len(g_), len(HT_.get("pfosten") or []), HT_.get("pfosten_form", "?"), b,
+                                                                                                         ", ".join("u %.2f: %.3f %s" % (p_["u"], p_["ergebnis"]["b"], p_["ergebnis"]["quelle_b"]) for p_ in g_))
+            tq = "GEMESSEN: Tiefe %.3f m (je Pfosten %s) - tools/holz_tiefe.py" % (t, ", ".join("u %.2f: %.3f %s" % (p_["u"], p_["ergebnis"]["t"], p_["ergebnis"]["quelle_t"]) for p_ in g_))
+            R_ = HT_.get("raehm") or {}
+            out = dict(breite=round(b, 3), tiefe=round(t, 3), quelle=q, tiefe_quelle=tq, gemessen=True)
+            if R_.get("bestimmt") and 0.04 <= float(R_["t"]) <= 0.6: out.update(raehm_tiefe=round(float(R_["t"]), 3), raehm_hoehe=round(float(R_["b"]), 3))
+            return out
     gem = [float(p_["breite"]) for p_ in km.get("pfosten") or [] if p_.get("breite") and 0.05 <= float(p_["breite"]) <= 0.6]
     if gem:
         b = float(np.median(gem)); q = "Pfosten aus Fotokanten (zwei Flanken, %d Pfosten, Median %.2f m)" % (len(gem), b)
@@ -1193,7 +1212,8 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                         bq_ = 0.5 * QS_["breite"]
                         if k_.get("art") == "kopfband":                                                                # 25.11.2026: schraeges Holz Schwelle (u_fuss) -> Pfosten am Holm (u_kopf), Holzquerschnitt
                             uf_ = k_["u_fuss"] + (bq_ if k_["u_fuss"] < k_["u_kopf"] else -bq_); uk_ = k_["u_kopf"]
-                            teile.append(WG.huelle([(u_ + s_ * bq_, z_, w_) for u_, z_ in ((uf_, so_ - 0.02), (uk_, hu_ + 0.02)) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)])); continue
+                            zk_ = min(float(k_.get("z_kopf", hu_)), hu_) + 0.02                                                 # 25.11.2026: Kopfhoehe aus der Kanten-Geraden (ebenen_masse.kopfband_kanten)
+                            teile.append(WG.huelle([(u_ + s_ * bq_, z_, w_) for u_, z_ in ((uf_, so_ - 0.02), (uk_, zk_)) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)])); continue
                         um_ = 0.5 * (k_["u0"] + k_["u1"]); hb_ = max(0.5 * (k_["u1"] - k_["u0"]), bq_)
                         teile.append(WG.huelle([(um_ + s_ * hb_, so_ - 0.02, w_) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)] + [(um_ + s_ * bq_, hu_ + 0.02, w_) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)]))
                     z_p0 = so_ - 0.02
@@ -1205,9 +1225,21 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                 if Ko:
                     for a_, b_ in Ko["lage"]:
                         teile.append(KK(a_, b_, Ko["z_unten"], Kb["z_unten"] + 0.02, wi, wf))
-                        if St and St["z_fuss"] < Ko["z_unten"] - 0.3:
+                        SF_ = (St or {}).get("foto") or {}
+                        # 25.11.2026 NUTZERBEFUND: Streben aus dem Seitenbild wirkten duenn/uneinheitlich, Fuss z 9,13 statt 8,89 (Foto: bis zur Mauerkante) -> Bau AUS,
+                        # nur Messung; einschalten mit MIT_STREBEN_FOTO_BAU=1
+                        if St and SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("MIT_STREBEN_FOTO_BAU") == "1" and os.environ.get("OHNE_STREBEN_FOTO") != "1":
+                            # 25.11.2026 GEMESSEN (tools/holz_tiefe.streben_messen, Seitenbild quer zur Wand): gerader Balken Fuss (Wand) -> Konsole, Neigung + Dicke
+                            # senkrecht zur Achse aus den Fotos statt Huelle Wandfuss..Front; Breite (u) = Konsolenbreite (ANNAHME, Beleg)
+                            th_ = math.radians(float(SF_["winkel_grad"])); z0_ = float(SF_["z_fuss"]); z1_ = Ko["z_unten"] + 0.02; w0_ = ww + min(0.0, float(SF_.get("w_fuss", 0.0))) - einbinden
+                            w1_ = min(w0_ + einbinden + (z1_ - z0_) / math.tan(th_), wf - 0.05); hd_ = 0.5 * float(SF_["dicke"]); nw_, nz_ = -math.sin(th_) * hd_, math.cos(th_) * hd_
+                            teile.append(WG.huelle([(u_, z_ + s_ * nz_, w_ + s_ * nw_) for u_ in (a_, b_) for z_, w_ in ((z0_, w0_), (z1_, w1_)) for s_ in (-1, 1)]))
+                        elif St and St["z_fuss"] < Ko["z_unten"] - 0.3:
                             teile.append(WG.huelle([(u_, z_, w_) for u_ in (a_, b_) for z_, w_ in ((St["z_fuss"], wi), (St["z_fuss"] + 0.3, wi), (Ko["z_unten"] + 0.02, wf - 0.3), (Ko["z_unten"] + 0.02, wf - 0.05))]))
-                    ann.append("Konsolen als Balken von der Wand bis zur Front" + ("; Streben gerade vom Wandfuss zur Konsole" if St else ""))
+                    SF_ = (St or {}).get("foto") or {}
+                    ann.append("Konsolen als Balken von der Wand bis zur Front" + (("; Streben GEMESSEN (Fotos quer zur Wand, %d von %d Streben): Neigung %.0f Grad (%s), Fuss z %.2f, Dicke %.2f m; Breite = Konsolenbreite (ANNAHME)"
+                                                                                % (SF_["bestimmt"], len(SF_.get("je_konsole") or []), SF_["winkel_grad"], "%s..%s" % tuple(SF_["winkel_bereich"]), SF_["z_fuss"], SF_["dicke"]))
+                                                                               if SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("MIT_STREBEN_FOTO_BAU") == "1" and os.environ.get("OHNE_STREBEN_FOTO") != "1" else ("; Streben gerade vom Wandfuss zur Konsole" if St else "")))
                 z_d = (G_ or {}).get("z_dach"); V_ = (G_ or {}).get("vordach"); Pf = KM_.get("pfosten") or []
                 if 0 < len(Pf) < 2 and z_d and len((G_ or {}).get("pfosten") or []) >= 2 and os.environ.get("OHNE_SWEEP_PFOSTEN_ERGAENZEN") != "1":   # ein Schalter fuer beide Ergaenzungen (Merge 24.11.)
                     # 24.11.2026 (1122zc, duenne Kanten: nur 1 Pfosten aus einer Knagge) - Vordach auf einem Pfosten; Sweep-Pfostenspalten ergaenzen, die nicht schon belegt sind
@@ -1227,11 +1259,13 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                         # 24.11.2026 (Kette 1122u: Abnahme "2 getrennte Koerper" = Pfosten f00 bei u 4,25 neben dem Kasten u -3,81..4,09 - stand frei zwischen Kasten und Raehm):
                         # Pfosten traegt Raehm und steht auf dem Kasten -> Mitte in dessen u-Bereich ziehen (Kanten-Pfostenlage und Kastenende uneinig = Messunschaerfe am Rand)
                         # 25.11.2026: Breite = eigene Kantenmessung (zwei Flanken), sonst Holzquerschnitt der Galerie (holz_querschnitt) - keine Festzahl 0,22 m mehr
-                        bp = float(p_["breite"]) if p_.get("breite") and 0.05 <= float(p_["breite"]) <= 0.6 else QS_["breite"]; tp = QS_["tiefe"]
+                        # 25.11.2026: Silhouette aus Fotos (holz_tiefe, Schaft) geht vor der Flankenbreite des Kantenhaufens (die Kopf-/Fussbloecke mitzaehlt: 1122 u 4,24 Flanken 0,22, Schaft 0,16)
+                        bp = QS_["breite"] if QS_.get("gemessen") else (float(p_["breite"]) if p_.get("breite") and 0.05 <= float(p_["breite"]) <= 0.6 else QS_["breite"]); tp = QS_["tiefe"]
                         up = min(max(float(p_["u"]), Kb["u0"] + bp / 2), Kb["u1"] - bp / 2)
                         if abs(up - float(p_["u"])) > 1e-6: ann.append("Pfosten u %.2f lag neben dem Kasten (u %.2f..%.2f) -> auf %.2f an dessen Ende gerueckt" % (p_["u"], Kb["u0"], Kb["u1"], up))
                         teile.append(KK(up - bp / 2, up + bp / 2, z_p0, z_d + 0.02, wf - tp, wf))
-                    if Pf and QS_: ann.append("Pfostenbreite %s, Tiefe %.2f m (ANNAHME quadratisch)" % (", ".join(("%.2f m gemessen" % p_["breite"]) if p_.get("breite") else "%.2f m Holzquerschnitt" % QS_["breite"] for p_ in Pf), QS_["tiefe"]))
+                    if Pf and QS_ and QS_.get("gemessen"): ann.append("Pfosten %.2f x %.2f m aus Fotos (Geschwister ohne eigene Messung uebernehmen den gemessenen Querschnitt, ANNAHME gleiches Holz)" % (QS_["breite"], QS_["tiefe"]))
+                    elif Pf and QS_: ann.append("Pfostenbreite %s, Tiefe %.2f m (ANNAHME quadratisch)" % (", ".join(("%.2f m gemessen" % p_["breite"]) if p_.get("breite") else "%.2f m Holzquerschnitt" % QS_["breite"] for p_ in Pf), QS_["tiefe"]))
                     elif Pf: ann.append("%d Pfosten NICHT gebaut: Querschnitt nicht gemessen (Fotoauftrag Seitenansicht Galerie)" % len(Pf))
                     zt = V_["z_traufe"] if V_ else z_d + 0.3
                     VP_ = VPJ.get((F.get("id"), gi_))
