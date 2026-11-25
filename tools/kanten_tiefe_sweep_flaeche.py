@@ -5,6 +5,8 @@
 #   --geraet cpu (Waechter-Test ohne GPU). Ohne --vorn/--huelle: alter Weg bitgleich (ebenen_bauplan).
 # 24.11.2026 TRAUFZONE: --ziel_flaeche STL [--ziel_skala k] = Blickziel (--ziel_auto) aus dieser Flaeche statt aus --flaeche (kantenstufe.py: zweiter Lauf um die
 #   Traufschuerze ueber der Wandoberkante, Referenzen/Nachbarn wie im ersten Lauf). Ohne die Option bitgleich.
+# 25.11.2026 NACHBARWAHL (Galerie 1122zd): --nb_seite c = Nachbar nur VOR der Flaeche am Blickziel (Seite der Referenz, cos Blick-Normale >= c); --nb_geo W = Nachbarn nach
+#   Blickgeometrie (Abstand zum Blickziel 0,5-2 x, Schnittwinkel 3-40 Grad, nahe W zuerst) statt "weitester zuerst". Ohne beide Optionen bitgleich.
 # Variante von kanten_tiefe_sweep.py (12.11.): --ref_namen, --dziel (Tiefenband um Ziel), --flaeche STL --band m (Sweep je Pixel nur +-band um die Modellflaeche = keine Mehrdeutigkeit durch parallele Rippenkanten), --ziel, --nbdist, --eind. Ausgabe wie Original; Weiterverarbeitung: kanten_features.py --farbe stabil --sweep
 """Kanten-Tiefen-Sweep (GPU): fuer jedes starke Kantenpixel eines Referenzfotos (Stabilitaetskarte) die Tiefe entlang des Strahls durchsweepen;
 je Tiefe zaehlen, in wie vielen Nachbarfotos an der Projektion wieder eine stabile Kante steht; Peak = 3D-Kantenpunkt. Keine Linienpaare, keine Wolke noetig.
@@ -40,10 +42,16 @@ if "--flaeche" in sys.argv:
 MZ = None                                                                       # 24.11.2026 Traufzone (kantenstufe): Blickziel/Nachbarwahl aus einer ANDEREN Flaeche (Messkoerper),
 if "--ziel_flaeche" in sys.argv:                                               # gesucht wird um --flaeche (Traufschuerze) - sonst fielen Referenzen weg, deren Bild die schmale Schuerze kaum trifft
     import trimesh; MZ = trimesh.load(opt('--ziel_flaeche', '', str)); MZ.apply_scale(opt('--ziel_skala', 0.087))
+NBSEITE = opt("--nb_seite", 0.0); NBGEO = opt("--nb_geo", 0.0); ZN = [None]                                  # 25.11.2026 (Galerie 1122zd): Nachbar muss die Flaeche am Blickziel von DERSELBEN Seite sehen wie die Referenz
 def blickziel(a, n=24):                                                         # Median der Treffer eines n x n-Strahlengitters mit der Modellflaeche (None = Foto sieht das Modell kaum)
     Hh, Ww = HW[a]; g = torch.stack(torch.meshgrid(torch.linspace(0, Ww - 1, n, device=dev), torch.linspace(0, Hh - 1, n, device=dev), indexing="xy"), -1).reshape(-1, 2)
-    rr = strahl(a, g[:, 0], g[:, 1]).cpu().numpy(); loc, _, _ = (MZ if MZ is not None else MM).ray.intersects_location(np.repeat(Cn[a][None], len(rr), 0), rr, multiple_hits=False)
-    return np.median(loc, 0) if len(loc) >= 0.05 * n * n else None
+    mz_ = MZ if MZ is not None else MM; rr = strahl(a, g[:, 0], g[:, 1]).cpu().numpy(); loc, _, it_ = mz_.ray.intersects_location(np.repeat(Cn[a][None], len(rr), 0), rr, multiple_hits=False)
+    if len(loc) < 0.05 * n * n: return None
+    nf_ = np.asarray(mz_.face_normals)[it_]; nf_ = nf_ * np.sign(np.einsum("ij,ij->i", nf_, Cn[a][None] - loc))[:, None]; nm_ = np.median(nf_, 0)   # Flaechennormale zur Referenz hin
+    ZN[0] = nm_ / max(np.linalg.norm(nm_), 1e-9); return np.median(loc, 0)
+def seite_ok(b, ZP):                                                            # --nb_seite c: Nachbar vor der Flaeche (gleiche Seite wie die Referenz) und Blick zur Normale cos >= c;
+    if NBSEITE <= 0 or ZN[0] is None: return True                               # Kameras hinter der Wand (Gegenseite, Durchfahrt) sehen die Front nie - sie stimmten "keine Kante" und druecken den Score
+    v_ = Cn[b] - ZP; return float(v_ @ ZN[0]) >= NBSEITE * float(np.linalg.norm(v_))
 for a in refs:
     bz, bmax = BZ, BMAX
     if '--dziel' in sys.argv:
@@ -57,7 +65,14 @@ for a in refs:
     nbd = opt('--nbdist', 30.0)
     if NBREL > 0:                                                                # 24.11.2026 (1122z f02/Ost): FERNE Referenz (Strassenflucht 70-100 m) fand mit festem --nbdist 80 / --basis_max 25
         dzp = float(np.linalg.norm(ZP - Cn[a])); nbd = max(nbd, NBREL * dzp); bmax = max(bmax, 0.3 * dzp)   # keinen Nachbarn (0 Kandidaten); jetzt mit dem Abstand der Referenz skaliert, nahe Refs unveraendert
-    cand = [(-abs(np.linalg.norm(Cn[b] - Cn[a])), b) for b in range(J) if b != a and 1.0 < np.linalg.norm(Cn[b] - Cn[a]) < bmax and float(Dn[b] @ ((ZP - Cn[b]) / np.linalg.norm(ZP - Cn[b]))) > 0.8 and np.linalg.norm(ZP - Cn[b]) < nbd]; cand.sort(); nb = [b for _, b in cand[::max(1, len(cand) // NB)][:NB]]
+    cand = [(-abs(np.linalg.norm(Cn[b] - Cn[a])), b) for b in range(J) if b != a and 1.0 < np.linalg.norm(Cn[b] - Cn[a]) < bmax and float(Dn[b] @ ((ZP - Cn[b]) / np.linalg.norm(ZP - Cn[b]))) > 0.8 and np.linalg.norm(ZP - Cn[b]) < nbd and seite_ok(b, ZP)]; cand.sort(); nb = [b for _, b in cand[::max(1, len(cand) // NB)][:NB]]
+    if NBGEO > 0:                                                                # 25.11.2026 --nb_geo W: Nachbarn nach BLICKGEOMETRIE statt "weitester zuerst" - gleicher Massstab
+        da_ = float(np.linalg.norm(ZP - Cn[a])); g_ = []                         # (Abstand zum Blickziel 0,5-2 x) und Schnittwinkel am Blickziel 3-40 Grad, nahe W zuerst. In einem grossen,
+        for _, b in cand:                                                        # gemischten Satz (Teleaufnahmen 40 m, Steilblicke 4 m) waehlte "weitester zuerst" fuer die Nahaufnahmen
+            db_ = float(np.linalg.norm(ZP - Cn[b])); cw_ = float(((Cn[a] - ZP) @ (Cn[b] - ZP)) / max(da_ * db_, 1e-9)); wk_ = float(np.degrees(np.arccos(np.clip(cw_, -1, 1))))
+            if 0.5 <= db_ / max(da_, 1e-9) <= 2.0 and 3.0 <= wk_ <= 40.0: g_.append((abs(wk_ - NBGEO), b))   # ferne Nachbarn mit anderem Blick: Silhouetten passen nicht, Score < smin
+        g_.sort()
+        if len(g_) >= 5: nb = [b for _, b in g_[:NB]]
     if len(nb) < 5: continue
     ys, xs = torch.nonzero(V[a] >= 255 * VMIN, as_tuple=True)
     fw = [float(v) for v in opt('--fenster', '0,0,99999,99999', str).split(',')]; kf = (xs.float() / SJ[a] >= fw[0]) & (xs.float() / SJ[a] < fw[2]) & (ys.float() / SJ[a] >= fw[1]) & (ys.float() / SJ[a] < fw[3]); ys, xs = ys[kf], xs[kf]
