@@ -959,6 +959,14 @@ def main():
                 if rc_ha == 0: bauen(B, "bauen_mit_hoehen", a.ziel, log)
             notiz(B, "bauplan", True, **erg_, hinweis="ANSEHEN: audit/innenwaende_auto.jpg (Tiefe je Fassade), audit/oeffnungen_innen.jpg, audit/rueckwand_auto.json; Generator-Belege 'Rueckwand' / 'Innenwand'")
     # --- Ende Stufe 'bauplan' ---
+    # 25.11.2026 FOTO-KORREKTOR JE BAUTEIL (tools/bauteil_korrektur.py; PLAN_HANDMODELL_IN_KETTE: die Hand korrigierte das gebaute Bauteil am Foto, die Kette nie):
+    # je Massliste-Wert Start = Messwert, Fenster aus der Mess-Unsicherheit, Probe-Bau in Schattenkopie, foto_diff auf Zonenfotos OHNE Tor-Fotos, Annahme nur bei Gewinn
+    # auf zurueckgehaltenen Fotos + Tauschtest gruen + Nullkontrolle (vertauschte Posen) ohne Gewinn. rc 0 = angenommen + eingetragen -> Neubau; 2 = keine; 3 = nichts korrigierbar.
+    # Default AUS (MIT_BAUTEIL_KORREKTUR=1), bis ein echter Lauf am Bild belegt, dass es nicht schlechter wird (Bestand-Tor + neben_*.jpg).
+    if os.environ.get("MIT_BAUTEIL_KORREKTUR") == "1" and dran("bauplan") and os.path.exists(os.path.join(KD, "kam.json")) and not TEILLAUF:
+        rc_bk = lauf(B, "bauteil_korrektur", [PY, "-u", "-W", "ignore", "-I", "tools/bauteil_korrektur.py", ZR, "--kam", os.path.join(KD, "kam.json"), "--uebernehmen",
+                                              "--aus", os.path.join(D, "bauteil_korrektur")], log, ok=(0, 2, 3), timeout=6 * 3600)[0]
+        if rc_bk == 0: bauen(B, "bauen_mit_korrektur", a.ziel, log)
     abnahme_nachholen(B, a.ziel, log)                                    # 21.11.2026: volle Abnahme auf dem Endstand der Zwischenbauten (bauen)
     # 18.11.2026: die Kantenstufe bewertet den LoD2-Klotz VOR den Fassaden (Kaufhaus gk2 F1 0,01 - Fotokanten im Fensterband, der Klotz hat dort keine). Zweite Bewertung am
     # FERTIGEN Modell mit demselben Sweep -> kanten_bericht_fertig.json, audit/kanten3d_fertig.png (Kernmethode: misst, ob Fassaden/Bauplan die Fotokanten treffen).
