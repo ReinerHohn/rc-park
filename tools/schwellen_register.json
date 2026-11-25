@@ -1,6 +1,12 @@
 {
  "stand": "2026-11-25",
  "eintraege": {
+  "tools/bau_wirkung.py:MIN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 25.11.: Bau-Stufe schreibt < 25 % des Medians ihrer letzten 5 angenommenen Bauten = zerfallener Bau (1122u: 84 Byte); sollte aus der Streuung der STL-Groessen je Stufe ueber gute Laeufe folgen",
+   "wirkung": "Tor (Abbruch der Kette), keine Gestalt"
+  },
   "tools/bestand_tor.py:K_HINTER": {
    "klasse": "B",
    "wert": 1.5,
