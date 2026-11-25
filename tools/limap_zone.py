@@ -34,7 +34,7 @@ def sieht(K, n, P):
     return float(np.mean((z > 0.5) & (u >= 0) & (u < k["W"]) & (v >= 0) & (v < k["H"])))
 
 
-def modell_schreiben(K, namen, ziel_dir, kontrolle, seed):
+def modell_schreiben(K, namen, ziel_dir, kontrolle, seed, st_m=0.3, st_g=1.0):
     import pycolmap
     rng = np.random.default_rng(seed); rec = pycolmap.Reconstruction()
     posen = [(np.array(K[n]["Rn"], float), np.array(K[n]["tn"], float)) for n in namen]
@@ -44,8 +44,8 @@ def modell_schreiben(K, namen, ziel_dir, kontrolle, seed):
         k = K[n]; R, t = posen[i]
         if kontrolle == "stoer":                 # N2: je Pose 0,3 m / 1 Grad zufaellig (Zentrum verschoben, Blick gedreht)
             from scipy.spatial.transform import Rotation as Ro
-            dR = Ro.from_rotvec(rng.normal(size=3) / np.sqrt(3) * np.radians(1.0)).as_matrix()
-            C = -R.T @ t; C = C + rng.normal(size=3) / np.sqrt(3) * 0.3; R = dR @ R; t = -R @ C
+            dR = Ro.from_rotvec(rng.normal(size=3) / np.sqrt(3) * np.radians(st_g)).as_matrix()
+            C = -R.T @ t; C = C + rng.normal(size=3) / np.sqrt(3) * st_m; R = dR @ R; t = -R @ C
         cam = pycolmap.Camera(model="SIMPLE_RADIAL", width=int(k["W"]), height=int(k["H"]),
                               params=[float(x) for x in k["params"][:4]], camera_id=i + 1)
         rec.add_camera_with_trivial_rig(cam)
@@ -61,17 +61,21 @@ def cvlsd_registrieren():
     from limap.image.line.base_detector import BaseDetector
     class CvLSD(BaseDetector):
         def get_module_name(self): return "cvlsd"
-        def detect(self, camview):
-            g = cv2.imread(camview.image_name(), 0)
-            if g is None: g = (camview.read_image(set_gray=True)).astype(np.uint8)
-            d = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD); L = d.detect(g)[0]
+        def detect(self, image_path):
+            g = cv2.imread(str(image_path), 0); d = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD); L = d.detect(g)[0]
             if L is None: return np.zeros((0, 5))
             L = L.reshape(-1, 4); s = np.linalg.norm(L[:, 2:] - L[:, :2], axis=1)
             return np.hstack([L, s[:, None]])
+    import limap.image.line.line_ops as LO
     alt = RD.get_detector
     def neu(method, loptions):
-        return CvLSD(loptions) if method == "cvlsd" else alt(method, loptions)
-    RD.get_detector = neu
+        return CvLSD(loptions.base_options) if method == "cvlsd" else alt(method, loptions)
+    RD.get_detector = neu; LO.get_detector = neu
+    from limap.image.line import register_detector as RD2
+    alt_u = RD2.get_uncertainty2d
+    def unsich(method): return alt_u("lsd") if method == "cvlsd" else alt_u(method)
+    RD2.get_uncertainty2d = unsich
+    import limap.image.line as LI; LI.get_uncertainty2d = unsich
     return neu
 
 
@@ -84,7 +88,7 @@ def laufen():
     for n in namen:
         q = os.path.realpath(os.path.join(zone["fotos_dir"], n)); z = img_dir / n
         if not z.exists(): os.symlink(q, z)
-    modell_schreiben(K, namen, out / "modell", kontrolle, seed)
+    modell_schreiben(K, namen, out / "modell", kontrolle, seed, opt("--stoer_m", 0.3, float), opt("--stoer_grad", 1.0, float))
     box_c = np.array(zone["box_c"]) + kv * np.array(zone["box_ax"])[2]; box_h = np.array(zone["box_h"]) * kf; ax = np.array(zone["box_ax"])
     ecken = np.array([box_c + sx * box_h[0] * ax[0] + sy * box_h[1] * ax[1] + sz * box_h[2] * ax[2]
                       for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
@@ -100,20 +104,45 @@ def laufen():
     iass = o._image_association; iass.skip_point_matching = True; iass.skip_group_matching = True; iass.skip_group_voting = True
     iass.vp_geometric_verification = False; iass.plane_geometric_verification = False
     lt = o._structure_triangulation.line_triangulation; lt.use_point_assisted_triangulation = False; lt.use_vp_assisted_triangulation = False
+    o.weight_path = Path(opt("--gewichte", "/media/oem/rcdaten/tmp/limap_agent/gewichte"))
     final = AST(o, img_dir, out / "modell", out / "limap", neighbors=neighbors, ranges=ranges)
+    W = waechter(out / "limap", o)
+    if not W["gueltig"]: print("WAECHTER UNGUELTIG", W)
     L, spur = linien_lesen(final, out / "limap")
     np.save(out / "linien.npy", L); np.save(out / "linien_spur.npy", spur)
     json.dump(dict(detektor=det, teil=teil, kontrolle=kontrolle, seed=seed, fotos=len(namen), linien=int(len(L)), spur_ge4=int((spur >= 4).sum()),
-                   sekunden=round(time.time() - t0, 1), ram_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024), kasten=[kf, kv],
-                   ranges=[r.tolist() for r in ranges]), open(out / "lauf.json", "w"), indent=1)
+                   sekunden=round(time.time() - t0, 1), stoer=[opt("--stoer_m", 0.3, float), opt("--stoer_grad", 1.0, float)], ram_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024), kasten=[kf, kv],
+                   ranges=[r.tolist() for r in ranges], waechter=W), open(out / "lauf.json", "w"), indent=1)
     print("FERTIG", len(L), "Linien", "%.0fs" % (time.time() - t0))
 
 
 def linien_lesen(final_dir, arbeit):
-    """3D-Linien + Spurlaenge aus dem LIMAP-Endmodell (API in Phase 2 ermittelt)."""
-    from limap.scene import HolisticReconstruction
-    hr = HolisticReconstruction.read(str(final_dir)) if hasattr(HolisticReconstruction, "read") else None
-    raise NotImplementedError("linien_lesen: API pruefen (%s)" % type(hr))
+    """3D-Linien (N,2,3) + Spurlaenge (Zahl der Bilder) aus dem LIMAP-Endmodell (pylimap 2.0 HolisticReconstruction)."""
+    from limap.scene import HolisticReconstruction as H
+    try: hr = H.read(str(final_dir))
+    except TypeError: hr = H(); hr.read(str(final_dir))
+    sr = hr.structure_recon; L = []; sp = []
+    items = sr.lines3D.items() if hasattr(sr.lines3D, "items") else [(i, sr.line(i)) for i in sr.line3D_ids()]
+    for i, l in items:
+        a = np.asarray(l.start, float).ravel(); b = np.asarray(l.end, float).ravel(); L.append([a, b])
+        tr = l.track; n = len(set(getattr(tr, "image_ids", None) or [getattr(e, "image_id", j) for j, e in enumerate(getattr(tr, "elements", []))]))
+        sp.append(n)
+    return np.asarray(L, float).reshape(-1, 2, 3), np.asarray(sp, int)
+
+
+def waechter(arbeit, o):
+    """Kein Punkt darf in die Linien gehen: Zwischenmodell point_triangulation muss 0 3D-Punkte haben; Pflichtschalter protokollieren."""
+    import pycolmap
+    pt = Path(arbeit) / "point_triangulation"; n3 = pycolmap.Reconstruction(str(pt)).num_points3D() if pt.exists() else 0
+    lt = o._structure_triangulation.line_triangulation
+    sch = dict(use_exhaustive_line_matching=o.use_exhaustive_line_matching, use_groups=o.use_groups, run_bundle_adjustment=o.run_bundle_adjustment,
+               skip_point_detection=o._image_description.skip_point_detection, skip_point_matching=o._image_association.skip_point_matching,
+               use_point_assisted_triangulation=lt.use_point_assisted_triangulation, use_vp_assisted_triangulation=lt.use_vp_assisted_triangulation,
+               detector=o._image_description.line_detection.detector_method, extractor=o._image_description.line_detection.extractor_method)
+    soll = dict(use_exhaustive_line_matching=True, use_groups=False, run_bundle_adjustment=False, skip_point_detection=True, skip_point_matching=True,
+                use_point_assisted_triangulation=False, use_vp_assisted_triangulation=False, extractor=None)
+    ok = n3 == 0 and all(sch[k] == v for k, v in soll.items())
+    return dict(punkte3d_zwischen=int(n3), schalter=sch, gueltig=bool(ok))
 
 
 # ------------------------------------------------------------------ Vorbereitung (Zone, Kameras, Holdout-Bloecke, Referenzkanten)

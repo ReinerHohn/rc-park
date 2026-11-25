@@ -24,6 +24,7 @@ Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-
 - 9.11. · Triangulation mit gelockerten Schwellen → ✗ verworfen · 422 km Segmente = reines Rauschen [NICHTS_GEBRACHT 9.11.]
 - 9.11. · Streuer-/Kontrastfilter → ✗ verworfen · warfen echte Dachkanten weg; Filter an zweiter Referenz prüfen [archiv/LOGBUCH_2026-11-09 Runde 3]
 - 9.11. · LIMAP mit Wolkentiefe → ✗ verworfen · 91 Linien, meist nicht auf Fotokanten [NICHTS_GEBRACHT 9.11.]
+- 25.11. · LIMAP je Zone ohne Wolke (DeepLSD, nur SfM-Posen, Holdout) → ✗ fuer Gesims · Linien am Holdout echt (227/307, Nullkontrollen ok), aber Gesims K_L 0 m gegen Sweep 7,5 m; waagerechte Kanten fehlen [kanten-messen/limap_messplan.md]
 - 12.11. · Kanten-NCC-Tiefenscan / Goldwert-Tiefe (2-3 Kameras) → ✗ verworfen · kein Gipfel; parallele Rippen sind mehrdeutig [NICHTS_GEBRACHT 12.11.; METHODE_MESSEN Verlauf]
 - 12.11. · automatische Skelett-Ketten (`kanten_ketten`, `pfad_tiefe_dp`, `ketten_match`) → ✗ verworfen · Klumpen im Render, Tiefe 0,4-1,7 m daneben [METHODE_MESSEN Nachtrag]
 - 12.11. · erst 2D im besten Foto, dann Strahl × bekannte Fläche → ✓ Methode · Lage gut, Tiefe nur so gut wie Fläche [METHODE_MESSEN Gelernt 1]

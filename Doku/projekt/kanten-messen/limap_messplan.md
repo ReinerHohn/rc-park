@@ -173,3 +173,59 @@ Weiter zu Z2 bis Z4 geht es nur, wenn Z1 ohne Stopp durchlaeuft.
   M3-Zusatzlinien allein reichen nie (Skeptiker Punkt 11). Sie gehen nur als Kandidatenliste in eine Abnahme.
 - **Mehr messen:** Die Kontrollen bestehen, aber K_L ~ K_S und M3 = 0 bis 1.
 - **Nicht einbauen:** Abbruchregel aus Abschnitt 5.
+
+## 8. Ergebnis Phase 2 (25.11.2026, 11:38-12:10)
+Umgebung: Kopie `/media/oem/rcdaten/venv-limap`. Darin sind nur opencv-python 5.0.0.93 (statt 4.7.0.72, die nicht zu NumPy 2 passt) und
+scikit-image 0.26 (BSD-3) neu. Das Original ist unberuehrt. Daten, Laeufe und Bilder liegen unter
+`/media/oem/rcdaten/tmp/limap_agent/z1/`. Der Job hiess `rcpark-limap-z1`.
+Die Zone ist Z1, Gesims f01 (z 26,2-27,6, u -4,55..4,45). Es gibt 33 Front-Kameras: A = 22, B = 7 als Holdout-Bloecke,
+4 Serienbilder wurden gestrichen. Die Referenz besteht aus 3 Kanten mit zusammen 17,75 m.
+Zum Vergleich wurde dieselbe Wand als ganze Zone gemessen ("ganz", 54 Referenzkanten, 117 m).
+Waechter: Das Zwischenmodell hatte 0 3D-Punkte, alle Pflichtschalter waren gesetzt.
+Kosten je Lauf: 17-41 s und 1,6 GB RAM. **Der VRAM lag bei 3,45 GB und damit ueber dem Planwert von 2,5 GB.** Die Grenze von
+7 GB fuer die ganze Karte wurde eingehalten, und es lief kein anderer GPU-Job.
+
+Ergebnis Z1 Gesims:
+- DeepLSD: 391 Linien, davon 1 in der Zone und 0 belegt. **K_L = 0,0 m.**
+- OpenCV-LSD (N4): 366 Linien, davon 6 in der Zone und 3 belegt. **K_L = 1,4 m.**
+- A-Sweep: **K_S = 7,5 m** von 17,75 m.
+- Damit greift die Abbruchregel K_L < K_S. Z2 bis Z4 sind nicht gelaufen.
+- M4 (Gesimsmasse aus LIMAP) ist nicht bestimmbar, weil es keine Linien am Gesims gibt.
+
+Ergebnis ganze Wand f01 (Gegenprobe, ob die Linien ueberhaupt echt sind), DeepLSD:
+- 307 Linien in der Zone, davon **227 am Holdout belegt**.
+- Score 0,80 gegen eine Zufallsbasis von 0,43.
+- Die Linien liegen im Median 7 cm vor der Wandebene, und das ohne Wolke.
+- K_L = 4,8 m gegen K_S = 10,7 m von 117 m waagerechter Referenz.
+- M3 (Zusatzlinien): 186 Linien mit zusammen 131 m, die weder die Referenz noch der A-Sweep haben. Im Bild sind das
+  Steinfugen, Eckquader-Raender, der Ortgang und das Vordach des Nachbarhauses. Das ist Textur oder Nachbarbau und kein Bauteilbeweis.
+
+Nullkontrollen (ganze Wand, belegte Linien):
+- **N1** Posen vertauscht: 4 Linien, 0 belegt. **Bestanden.**
+- **N2** Posenstoerung, Reihe: echt 227, 2 cm 178, 5 cm 91, 10 cm 35, 30 cm 1. Die Reihe faellt monoton, bei 10 cm um 85 %.
+  **Bestanden.**
+- **N2b** 0,5 m vor die Wand: 10 belegt (-96 %). Halbe Profilteilung (0,275 m in z): 47 belegt (-79 %). **Bestanden.**
+- **N3** Halbierung: A1 157, A2 62 belegt. **Nicht stabil.** Die Haelften waren zufaellig aufgeteilt, und A2 hat weniger gute
+  Paare. Der Lagevergleich ist nicht gerechnet.
+- **N4** Detektortausch: OpenCV-LSD 182 belegt gegen DeepLSD 227. Damit ist der Produktpfad ohne AGPL etwa gleichwertig. Ein
+  Massvergleich ist mangels Gesimslinien nicht moeglich.
+- **N5** Saum: In Z1 0 belegte Linien im Saum, ganze Wand 18.
+
+Bilder: `z1/echt_bild.jpg` (Holdout IMG_113852, Gesims-Referenz rot, LIMAP gruen) und `z1/ganz_echt.jpg` (Holdout usb0_153134,
+ganze Wand). Auf beiden fehlt LIMAP an den langen Waagerechten, also an Gesims, Bandkanten und Feldgrenzen. Dicht ist es an
+senkrechten Fugen und Eckquadern.
+
+**Urteil: NICHT einbauen fuer Gesimse und waagerechte Linien-Bauteile.** Fuer senkrechte Kanten (Galerie-Pfosten, Eckquader,
+Ortsteine) heisst es **mehr messen**, mit eigenem Messplan, weil Z3 nach der Abbruchregel nicht gelaufen ist.
+**Ursache eingegrenzt, aber nicht geklaert** (Diagnose ohne Rechenlast, 25.11.):
+- (a) Die Epipolar-Entartung ist **WIDERLEGT**. Der Winkel zwischen Gesimslinie und Epipolarlinie liegt ueber alle Nachbarpaare
+  im Median bei 30 Grad, nur 12 % der Paare liegen unter 5 Grad. Eine senkrechte Kante an derselben Stelle kommt auf 43 Grad.
+- (b) Die 2D-Erkennung ist **in Ordnung**. Die DeepLSD-Segmente decken die obere Gesimskante (z 27,36) in 18 von 19 A-Bildern zu
+  100 % ab (Median), die Kante z 26,81 in 9 von 21 Bildern.
+- (c) Der Bereichskasten ist **ohne Einfluss**. Mit 4-fachem Kasten kommt dasselbe Ergebnis heraus, bitgleich 391 Linien.
+- (d) Der Verlust entsteht also in der LIMAP-Triangulation selbst. Aus 32 999 2D-Linien in 22 Bildern werden nur 1066 Vorschlaege
+  und 391 3D-Linien.
+- Verdaechtig sind die Vorschlags- und Filterstufe im exhaustive-Modus (iou_threshold 0,1, filtering2d, sensitivity) und die
+  Zerstueckelung langer Segmente. Das ist ungeprueft, und es wurde absichtlich nicht weiter an Parametern gedreht.
+Offen ist ausserdem die VP-gestuetzte Triangulation (`use_vp_assisted_triangulation`). Sie nutzt nur Bildlinien und waere daher
+nicht zirkulaer. Die Lizenz von JLinkage ist vorher zu pruefen.
