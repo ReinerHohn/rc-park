@@ -712,6 +712,9 @@ def main():
             _dran0 = dran; dran = lambda s_: _dran0(s_) and s_ not in gesperrt
     if dran("dach"):
         lauf(B, "dach", [PY, "-I", "tools/dach_vermessen.py", ZR] + (["--wolke", W] if os.path.exists(W) else []), log)
+    if dran("bauen") and not os.path.exists(os.path.join(ROOT, "modelle", f"{a.ziel}_gen.py")):      # 25.11.2026 (Kette 1122ze aus einem Arbeitsbaum: Generator fehlte, alle 5 Bauten rc 2, 4,5 h am ALTEN STL gemessen): ohne Generator sofort abbrechen
+        print(f"FEHLER GENERATOR_FEHLT: modelle/{a.ziel}_gen.py fehlt unter {ROOT} - kein Bau moeglich, alle Folgestufen wuerden ein frueheres STL messen; Abbruch (Arbeitsbaum? Datei ist nicht versioniert - einhaengen oder --ab anlegen)", flush=True)
+        raise SystemExit(3)
     if dran("bauen"):
         t_b = time.time(); lauf(B, "bauen", ["bash", "tools/bauen_abnehmen.sh", a.ziel], log, ok=(0, 1)); stl_b = os.path.join(ROOT, json.load(open(ZJ)).get("stl") or os.path.join("modelle", "stl", f"{a.ziel}_1-87.stl"))
         if not frisch(stl_b, t_b): notiz(B, "bauen_stl", False, fehler=f"{os.path.relpath(stl_b, ROOT)} wurde vom Bau NICHT neu geschrieben - Kanten, Foto-Tor, Fassadenbilder und 3D-Seite dieses Laufs zeigen das Modell eines frueheren Baus")      # 17.11.2026: nach gescheitertem Bau lasen alle Folgestufen das alte STL als frisch
