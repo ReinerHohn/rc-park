@@ -8,6 +8,9 @@ Schritt 1 der Schleife (LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md, METHODE): je Eb
   Kanten: tools/kanten_tiefe_sweep_flaeche.py auf ein Rechteck der Ebene (--flaeche, --band), Kameras + Stabilitaetskarten der Kantenstufe (kanten/kam_wahl.json, kanten/stabil).
   Probe Erker Schwabentor: 54 463 Punkte statt 13 041 aus dem Gesamtlauf; Bruestungskanten auf wenige cm am Handstand, 6 Konsolen gezaehlt.
   Bild (nur VORBAU, --bild 1): form_aus_wandbild.wandbild_fotos auf der Ebene (1 cm); fuer WAND gilt das feine Fassadenbild der Stufe 'fenster'.
+SICHT JE BILDSTELLE (25.11.2026, tools/ebene_sicht.py, Arten --sicht_arten vorbau,seite): je Kamera des Satzes und Zelle 'sieht die Ebene' (Geometrie, --wolke nur Veto,
+  Mehrbild-Konsistenz) -> Maske an den Hauptlauf-Sweep (--sicht), Wandbild aus dem besten SEHENDEN Einzelfoto (statt Median von 5 Teleaufnahmen ohne Sichtpruefung),
+  Pruefbild <aus>/<id>/sicht.jpg + audit/ebene_sicht_<id>.jpg, e['sicht'] (anteil_unter_n_min = Tor-Wert, nicht_gesehen = Kaesten fuer den Fotoauftrag). OHNE_EBENEN_SICHT=1 = alter Weg.
 KAMERAS JE ZONE (25.11.2026, zonen_satz): Kandidaten nach Geometrie (vor der Ebene, im Bild, Koerper-Verdeckung, Aufloesung) -> Vorlauf-Sweep -> Sicht am Foto
   (foto_uebereinstimmung) -> Hauptlauf nur mit sehenden Kameras; Sweep-Nachbarn vor der Ebene (--nb_seite) und nach Blickgeometrie (--nb_geo). OHNE_ZONEN_KAM=1 / --zonen_max 0 = alter Weg.
 Ausgabe: <daten>/ebenen/ebenen.json (je Ebene id, fassade, o, d, n, w, zone, band, sweep.npz, punkte, bild) - Eingang fuer tools/ebenen_abweichung.py.
@@ -143,7 +146,9 @@ def main():
     ap.add_argument("--zonen_treffer", type=float, default=0.12, help="Sicht am Foto: Mindestanteil der Vorlauf-Kantenpunkte auf einer Kante des Fotos (und >= 2 x Zufallsrate der Karte); verdeckt/Gegenseite 0-0,1, sehend 0,15-0,95")
     ap.add_argument("--zonen_min", type=int, default=8, help="Mindestzahl guter Frontkameras je Zone (sonst gelockert + 'duenn')")
     ap.add_argument("--koerper", default="", help="Verdeckungsnetz (Standard <kanten>/messkoerper.stl in Objekt-STL-Einheit; '-' = ohne)"); ap.add_argument("--koerper_m", action="store_true", help="Verdeckungsnetz schon in Metern")
-    ap.add_argument("--bilder", default="", help="Fotoordner der Kantenstufe (Stabilkarten fuer ergaenzte Kameras); Standard <kanten>/../fotos"); a = ap.parse_args()
+    ap.add_argument("--bilder", default="", help="Fotoordner der Kantenstufe (Stabilkarten fuer ergaenzte Kameras); Standard <kanten>/../fotos")
+    ap.add_argument("--wolke", default="", help="25.11.2026: Wolke (N x 3, .npy, Kamerarahmen) NUR als Veto der Sicht je Bildstelle (tools/ebene_sicht.py); leer = ohne Wolken-Veto")
+    ap.add_argument("--sicht_arten", default=os.environ.get("EBENEN_SICHT_ARTEN", "vorbau,seite"), help="25.11.2026: Ebenenarten mit Sicht je Bildstelle (Maske fuer Sweep + Wandbild); leer oder OHNE_EBENEN_SICHT=1 = alter Weg"); a = ap.parse_args()
     import trimesh
     od = os.path.dirname(os.path.abspath(a.objekt)); FA = json.load(open(os.path.join(a.fassade, "fassaden.json")))["fassaden"]; os.makedirs(a.aus, exist_ok=True)
     KW, SD = os.path.join(a.kanten, "kam_wahl.json"), os.path.join(a.kanten, "stabil")
@@ -189,6 +194,10 @@ def main():
                 E.append(dict(id=f"{e_['id'][:3]}_s{j:02d}", art="schicht", fassade=e_["fassade"], o=e_["o"], d=e_["d"], n=e_["n"], w=round(e_["w"] + float(wj), 3), w_wand=e_["w"], neigung=e_.get("neigung"), zone=e_["zone"], band=round(ds / 2, 3)))
     if a.nur: E = [e for e in E if e["id"] in a.nur.split(",") or (a.nur.endswith("*") and e["id"].startswith(a.nur[:-1]))]
     PY = sys.executable; n_ok = 0
+    SICHT_ARTEN = set() if os.environ.get("OHNE_EBENEN_SICHT") == "1" else {x for x in a.sicht_arten.split(",") if x}; WOLKE = None
+    if SICHT_ARTEN and a.wolke and os.path.exists(a.wolke):
+        try: WOLKE = np.load(a.wolke, mmap_mode="r")[:, :3].astype(np.float32)
+        except Exception as x_: print(f"Wolke {a.wolke} nicht lesbar ({str(x_)[:80]}) - Sicht ohne Wolken-Veto", flush=True)
     for e in E:
         t0 = time.time(); ed = os.path.join(a.aus, e["id"]); os.makedirs(ed, exist_ok=True); o = np.array(e["o"]); d = np.array(e["d"]); n = np.array(e["n"]); u0, u1, z0, z1 = e["zone"]; z0 = max(z0, 0.0)
         ne = e.get("neigung"); P = lambda u, z: [o[0] + u * d[0] + (e["w"] + kipp(ne, u, z)) * n[0], o[1] + u * d[1] + (e["w"] + kipp(ne, u, z)) * n[1], z]      # geneigte Ebene: 4 Ecken bleiben eben
@@ -226,12 +235,32 @@ def main():
                 rs = subprocess.run([PY, "-I", os.path.join(HIER, "stabil_alle.py"), kp, BILDER, SD], capture_output=True, text=True)      # nur fehlende Karten (vorhandene bleiben)
                 e["kameras_ergaenzt"] = sum(os.path.exists(os.path.join(SD, os.path.splitext(f)[0] + ".png")) for f in plus)
                 if rs.returncode != 0: e["stabil_fehler"] = (rs.stderr.strip().splitlines() or ["?"])[-1][:200]
-        r = sweep_lauf(kw_e, a.refs if kw_e == KW else (len(json.load(open(kw_e))) if e.get("kameras_zone") else a.refs + len(plus)), ["--nb_rel", "1.3"] if kw_e != KW else [])
+        # 25.11.2026 SICHT JE BILDSTELLE (tools/ebene_sicht.py; Befund 1122ze f00_vb0: Nachbarhaus im rechten Drittel von Wandbild und Sweep): je Kamera des Satzes und
+        # Ebenenzelle 'sieht die Ebene' (Geometrie, Wolke nur als Veto, Mehrbild-Konsistenz) -> Maske an den Hauptlauf (--sicht), Wandbild aus dem besten sehenden Einzelfoto,
+        # Pruefbild audit/ebene_sicht_<id>.jpg, Tor-Wert e['sicht']['anteil_unter_n_min'] (Zeile im Kettenergebnis). OHNE_EBENEN_SICHT=1 = alter Weg.
+        RS = None; extra_s = []
+        if e["art"] in SICHT_ARTEN and os.path.isdir(BILDER):
+            try:
+                import ebene_sicht as ES; KS_ = json.load(open(kw_e)); fp_ = lambda nm: os.path.join(BILDER, nm)
+                RS = ES.sicht_ebene(KS_, list(KS_), fp_, e, wolke=WOLKE, log=lambda t_: print(t_, flush=True))
+                if RS is not None:
+                    sp_ = os.path.join(ed, "sicht.npz"); ES.speichern(sp_, e, RS); extra_s = ["--sicht", sp_]
+                    e["sicht"] = dict(RS["info"], datei=sp_, wolke_veto=WOLKE is not None, nicht_gesehen=ES.nicht_gesehen_stellen(RS, e)[:12],
+                                     faelle=dict(sorted(RS["faelle"].items(), key=lambda x: -(x[1]["veto_verdecker"] + x[1]["ausreisser"] + x[1]["kein_konsens"] + x[1]["ausgeschlossen"]))[:15]))
+            except Exception as x_: e["sicht_fehler"] = f"{type(x_).__name__}: {str(x_)[:160]}"; RS = None; extra_s = []; print(f"{e['id']}: SICHT JE BILDSTELLE FEHLER {e['sicht_fehler']} - Sweep ohne Maske", flush=True)
+        r = sweep_lauf(kw_e, a.refs if kw_e == KW else (len(json.load(open(kw_e))) if e.get("kameras_zone") else a.refs + len(plus)), (["--nb_rel", "1.3"] if kw_e != KW else []) + extra_s)
         e["punkte"] = int(len(np.load(sw)["P"])) if os.path.exists(sw) else 0; e["sweep"] = sw if e["punkte"] else None; e["sekunden"] = round(time.time() - t0)
         if r.returncode != 0 or not e["punkte"]: e["fehler"] = (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["?"])[-1][:200]
         if e["punkte"]:
             n_ok += 1; Pp = np.load(sw)["P"].astype(float); w_ = (Pp[:, :2] - o) @ n - e["w"] - kipp(ne, (Pp[:, :2] - o) @ d, Pp[:, 2]); e["auf_ebene_anteil"] = round(float((np.abs(w_) < 0.15).mean()), 3)
-        if e["art"] == "vorbau" and a.bild and e["punkte"]:
+        if RS is not None and a.bild and e["punkte"]:                                   # Wandbild aus dem besten SEHENDEN Einzelfoto je Stelle, nicht gesehen = leer + Pruefbild
+            try:
+                import cv2
+                img, _, ben_ = ES.wandbild(KS_, RS, fp_, e); e["bild"] = os.path.join(ed, "bild.png"); cv2.imwrite(e["bild"], img); e["sicht"]["wandbild_fotos"] = ben_[:12]
+                pb_ = os.path.join(ed, "sicht.jpg"); ES.pruefbild(pb_, img, RS, e["id"]); e["sicht"]["pruefbild"] = pb_
+                if os.path.isdir(os.path.join(od, "audit")): import shutil; shutil.copyfile(pb_, os.path.join(od, "audit", f"ebene_sicht_{e['id']}.jpg"))
+            except Exception as x_: e["bild_fehler"] = str(x_)[:160]
+        elif e["art"] == "vorbau" and a.bild and e["punkte"]:
             try:
                 import cv2
                 from form_aus_wandbild import wandbild_fotos, _ebene
@@ -240,7 +269,8 @@ def main():
             except Exception as x_: e["bild_fehler"] = str(x_)[:160]
         print(f"{e['id']}: Ebene w {e['w']:+.2f} m, Zone u {u0:.1f}..{u1:.1f} z {z0:.1f}..{z1:.1f}, Band {e['band']} m -> {e['punkte']} Kantenpunkte"
               + (f", {e.get('auf_ebene_anteil', 0) * 100:.0f} % auf der Ebene (+-15 cm)" if e["punkte"] else f"  FEHLER: {e.get('fehler')}")
-              + (f", +{e['kameras_ergaenzt']} frontale Kameras" if e.get("kameras_ergaenzt") else "") + (f", {e['kameras_zone']} Zonenkameras ({e['kameras_aus_wahl']} aus kam_wahl, {e['zonen_kameras']['stufe']})" if e.get("kameras_zone") else "") + f" ({e['sekunden']} s)", flush=True)
+              + (f", +{e['kameras_ergaenzt']} frontale Kameras" if e.get("kameras_ergaenzt") else "") + (f", {e['kameras_zone']} Zonenkameras ({e['kameras_aus_wahl']} aus kam_wahl, {e['zonen_kameras']['stufe']})" if e.get("kameras_zone") else "")
+              + (f", NICHT GESEHEN {e['sicht']['anteil_unter_n_min'] * 100:.0f} % (< {e['sicht']['n_min']} sehende Kameras)" if e.get("sicht") else "") + f" ({e['sekunden']} s)", flush=True)
     json.dump(dict(quelle="tools/ebenen_bauplan.py", ebenen=E), open(os.path.join(a.aus, "ebenen.json"), "w"), indent=1)
     print(f"-> {os.path.join(a.aus, 'ebenen.json')}: {n_ok} von {len(E)} Ebenen mit Kantenpunkten"); return 0 if n_ok else 3
 

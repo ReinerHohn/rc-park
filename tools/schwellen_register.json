@@ -381,6 +381,7 @@
    "beleg": "kleinstes halbes Suchfenster ~ 1-2 Pixel bei 25 m Abstand und 4000-px-Fotos; sollte aus der Bodenaufloesung der Zonenkameras folgen",
    "wirkung": "nur Suchfenster"
   },
+<<<<<<< HEAD
   "tools/freiraum_tor.py:K_SIG": {
    "klasse": "A",
    "wert": 3.0,
@@ -443,6 +444,49 @@
    "beleg": "Blockkante nur ohne Zonen; sonst Median der kleineren Zonenseite (blockkante, Block 'schwellen_herleitung' im Bericht)",
    "wirkung": "Tor",
    "herleitung": "tools/freiraum_tor.py:blockkante"
+=======
+  "tools/ebene_sicht.py:ZELLE_M": {
+   "klasse": "A",
+   "wert": 0.02,
+   "beleg": "Rechenraster der Sichtanalyse (Wandbild selbst 1 cm); keine Wirkung auf Masse, nur Aufloesung der Maske",
+   "wirkung": "-"
+  },
+  "tools/ebene_sicht.py:FENSTER_ZELLEN": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Glaettung vor dem Mehrbildvergleich (Gauss-Sigma 3 Zellen = 6 cm) deckt den Posen-Restversatz ~1 cm (Sackgasse 17.11. NICHTS_GEBRACHT) ab; sollte aus dem gemessenen Restversatz (wand_feinausrichtung) folgen",
+   "wirkung": "Sichtmaske (welche Kamera an welcher Stelle zaehlt)"
+  },
+  "tools/ebene_sicht.py:SIGMA_K": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Definition (wie tauschtest TOL_K, boden_dgm1 TOL_K); Streuung selbst aus den Daten (MAD der Kameras je Zelle bzw. global)",
+   "wirkung": "-"
+  },
+  "tools/ebene_sicht.py:N_MIN_SEHEND": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Projektregel CLAUDE.md 'Formfamilie aus >= 3 Fotos'",
+   "wirkung": "Stelle gesehen / nicht gesehen (Maske, Fotoauftrag)"
+  },
+  "tools/ebene_sicht.py:VETO_MIN_PUNKTE": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "Wolken-Veto: Schatten zaehlt erst mit >= 3 Punkten (Scheibenradius = Abstand zum 3. Nachbarn, aus der Punktdichte); einzelne Wolkenausreisser vetoen nicht; sollte aus der Ausreisserrate der Wolke folgen",
+   "wirkung": "Sichtmaske (Veto, nie Form)"
+  },
+  "tools/ebene_sicht.py:MAD_NORMAL": {
+   "klasse": "A",
+   "wert": 1.4826,
+   "beleg": "MAD -> Standardabweichung (Normalverteilung, Definition)",
+   "wirkung": "-"
+  },
+  "tools/ebene_sicht.py:POSE_MEHRHEIT": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Fall 3 (Fehlpose): Kamera stimmt an weniger als der HAELFTE der Konsensstellen mit der Mehrheit (Mehrheitsdefinition) UND liegt > 3 MAD unter den anderen Kameras",
+   "wirkung": "Kamera ganz ausgeschlossen + Meldung an die Kamerawahl"
+>>>>>>> worktree-agent-aba2815d30eaa11a2
   }
  },
  "weitere": [
@@ -517,6 +561,12 @@
    "klasse": "B",
    "beleg": "Kamerawahl je Zone",
    "wirkung": "Kantenpunkte je Zone"
+  },
+  {
+   "ort": "tools/ebene_sicht.py wolke_veto: Scheibenradius ueber dem 90-%-Quantil der Radien = vereinzelter Wolkenpunkt (kein Veto)",
+   "klasse": "B",
+   "beleg": "Quantil der eigenen Radienverteilung (aus den Daten), Anteil 10 % ANNAHME",
+   "wirkung": "Sichtmaske (Veto)"
   }
  ],
  "altbestand": {
