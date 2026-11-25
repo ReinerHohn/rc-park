@@ -12,7 +12,8 @@ Inventar tools/tor_inventar.json (Stufe, Werkzeug, ok-Tupel, rote rc, Leser, Pro
   C  liegt ein rotes rc im ok-Tupel, braucht der Eintrag einen Leser (Code, der das Urteil auswertet) oder eine 'still'-Begruendung (bekannt, WARNUNG)
   D  jeder Leser-Text steht noch im genannten Code (Leser entfernt = Wirkung abgeschaltet = ROT)
   E  jede Probe existiert und nennt das Werkzeug; Proben 'test_tor_wirkung.py::<name>' laufen hier
-  F  neue rote Proben (bisher ohne wirksame rote Probe): kamera_abdeckung, kette_insel, kanten_wolke_veto, lage_regel, foto_tor_bezug, hoehen_tor
+  F  neue rote Proben (bisher ohne wirksame rote Probe): kamera_abdeckung, kette_insel, kanten_wolke_veto, lage_regel, foto_tor_bezug, hoehen_tor, tor_notizen
+  G  frueher stille Tore (LESER_PFLICHT: zerfall, gps_seiten, kamera, lot, gps, kanten_wolke_veto) haben Leser und keine 'still'-Begruendung (25.11.)
 --liste: Inventar-Zusammenfassung. Exit 0 = bestanden, 1 = Fehler.
 """
 import ast, hashlib, json, os, re, struct, subprocess, sys, tempfile, types
@@ -181,8 +182,44 @@ def probe_hoehen_tor(tmp):
     pruef("HOEHEN-TOR OHNE URTEIL" in MH.ergebnis_zeile(au_k), "hoehen_tor ohne DOM1: Kettenzeile nennt 'HOEHEN-TOR OHNE URTEIL'")
 
 
+def probe_tor_notizen(tmp):
+    """25.11.2026 (Entscheidung Hauptsitzung): stille Urteile -> Notiz im Laufergebnis. gesamtkette.tor_urteil_notizen am ECHTEN Weg: zerfall 3 (nicht vereint),
+    gps_seiten 3, kamera 2 -> je eine ROTE Notiz; lot/gps None -> 'OHNE URTEIL' (ok True, ohne_urteil); alles 0 -> keine Notiz; zerfall 3 bei vereinten Seitenmodellen
+    -> nicht rot. kanten_veto_notiz: Bericht mit wolke_veto_ausgefallen -> rote Notiz 'WOLKEN-VETO AUSGEFALLEN', ohne -> keine; lage_bestanden bleibt unberuehrt."""
+    import gesamtkette as G, lage_proben as LP, io, contextlib
+    def lauf_(erg, **k):
+        B = dict(schritte=[], _pfad=os.path.join(tmp, "bericht.json"))
+        with contextlib.redirect_stdout(io.StringIO()): G.tor_urteil_notizen(B, erg, **k)
+        return {e["stufe"]: e for e in B["schritte"]}
+    basis = dict(gps=0, grundriss=0, seiten_blick=0, lage_proben=0, lot=0, kamera=0, zerfall=0, gps_seiten=0)
+    pruef(lauf_(basis) == {}, "tor_notizen NULLKONTROLLE: alle Tore 0 -> keine Notiz")
+    for k, v, st in (("zerfall", 3, "tor_zerfall_rot"), ("gps_seiten", 3, "tor_gps_seiten_rot"), ("kamera", 2, "tor_kamera_rot")):
+        n_ = lauf_(dict(basis, **{k: v}))
+        pruef(list(n_) == [st] and n_[st]["ok"] is False and bool(n_[st].get("fehler")), f"tor_notizen ROTE PROBE: {k} = {v} -> genau eine ROTE Notiz {st} mit Grund ({list(n_)})")
+        pruef(LP.lage_bestanden(dict(basis, **{k: v})), f"tor_notizen: {k} = {v} aendert die Lage-Entscheidung NICHT (lage_bestanden bleibt True)")
+    pruef(lauf_(dict(basis, zerfall=3), vereint=True) == {}, "tor_notizen: zerfall 3 bei vereinten Seitenmodellen (vereint.json) -> nicht rot")
+    for k, st in (("lot", "tor_lot_ohne_urteil"), ("gps", "tor_gps_ohne_urteil")):
+        n_ = lauf_(dict(basis, **{k: None}))
+        pruef(list(n_) == [st] and n_[st]["ok"] is True and n_[st].get("ohne_urteil") is True and "OHNE URTEIL" in n_[st].get("hinweis", ""),
+              f"tor_notizen: {k} None -> Notiz {st} 'OHNE URTEIL' (nicht rot) ({list(n_)})")
+    src = open(os.path.join(H, "gesamtkette.py")).read()
+    pruef('" - OHNE URTEIL: " + ", ".join(ohne_u)' in src and 'if e.get("ohne_urteil")]' in src, "tor_notizen: Ergebniszeile nennt 'OHNE URTEIL: <Stufen>'")
+    kd = os.path.join(tmp, "kanten"); os.makedirs(kd)
+    for aus, soll in ((True, ["kanten_wolke_veto"]), (False, [])):
+        json.dump(dict(wolke_veto="ausgefallen (RuntimeError: x) - Kanten ohne Veto" if aus else "12 von 300 verworfen", **({"wolke_veto_ausgefallen": True} if aus else {})),
+                  open(os.path.join(kd, "kanten_bericht.json"), "w"))
+        B = dict(schritte=[], _pfad=os.path.join(tmp, "bericht.json"))
+        with contextlib.redirect_stdout(io.StringIO()): G.kanten_veto_notiz(B, kd, None)
+        ist = [e["stufe"] for e in B["schritte"] if e["ok"] is False and "WOLKEN-VETO AUSGEFALLEN" in e.get("fehler", "")]
+        pruef(ist == soll, f"kanten_wolke_veto {'ROTE PROBE: Veto-Ausnahme -> rote Notiz WOLKEN-VETO AUSGEFALLEN' if aus else 'NULLKONTROLLE: Veto gelaufen -> keine Notiz'} ({ist})")
+
+
+# 25.11.2026: diese Tore waren still (rotes rc / kein Urteil ohne Leser) - seit der Entscheidung der Hauptsitzung MUESSEN sie Leser haben, ohne 'still'-Begruendung
+LESER_PFLICHT = ("tor_zerfall{}", "tor_gps_seiten{}", "tor_kamera{}", "tor_lot{}", "tor_gps{}", "kanten_wolke_veto")
+
+
 PROBEN = dict(kamera_abdeckung=probe_kamera_abdeckung, kette_insel=probe_kette_insel, kanten_wolke_veto=probe_kanten_wolke_veto,
-              lage_regel=probe_lage_regel, foto_tor_bezug=probe_foto_tor_bezug, hoehen_tor=probe_hoehen_tor)
+              lage_regel=probe_lage_regel, foto_tor_bezug=probe_foto_tor_bezug, hoehen_tor=probe_hoehen_tor, tor_notizen=probe_tor_notizen)
 
 
 def main():
@@ -210,6 +247,10 @@ def main():
         for datei, text in e.get("leser") or []:
             p = os.path.join(ROOT, datei)
             pruef(os.path.exists(p) and text in open(p).read(), f"D {e['stufe']}: Leser steht noch in {datei}: '{text[:70]}'")
+    # G (25.11.2026): frueher stille Tore haben Leser, keine 'still'-Begruendung (Leser-Text aus dem Code entfernt -> D rot; Leser aus dem Inventar entfernt -> G rot)
+    for st_ in LESER_PFLICHT:
+        e = (by.get(st_) or [{}])[0]
+        pruef(bool(e.get("leser")) and not e.get("still"), f"G {st_}: Leser vorhanden ({len(e.get('leser') or [])}), keine still-Begruendung")
     # E: Proben existieren und nennen das Werkzeug
     benutzt = set()
     for e in T:
