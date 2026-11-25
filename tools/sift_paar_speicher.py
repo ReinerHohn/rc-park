@@ -117,6 +117,15 @@ def _gleich(a, b):
     return norm(a[0]) == norm(b[0]) and norm(a[1]) == norm(b[1])
 
 
+def gerechnete_paare(offen, einsetzen):
+    """Paare aus <offen> (Reihenfolge bleibt), die NICHT aus dem Speicher eingesetzt wurden = von COLMAP gerechnet -> werden abgelegt.
+    25.11.2026 (Kette 1122ze, seiten_luecken/merkmale > 68 min EIN Python-Faden 100 %, GPU 0 %, COLMAP seit 13:46 fertig): vorher
+    `[p for p in offen if p not in set(einsetzen)]` - die Menge wurde je Iteration neu gebaut, O(offen x eingesetzt) = 317 898 x 283 863.
+    Menge EINMAL bauen: gleiches Ergebnis, linear (tests/test_sift_paar_speicher_laufzeit.py)."""
+    e_ = set(einsetzen)
+    return [p for p in offen if p not in e_]
+
+
 def matchen(db, paare_txt, rechnen, b, ordner, melden=print, stichprobe_min=16, stichprobe_anteil=0.005, abw_min=2, abw_anteil=0.02):
     """SIFT-Abgleich der Paare in <paare_txt> in <db> mit Paarspeicher. rechnen(db, paare_txt) -> verifizierte Paare (der bisherige Aufruf).
     <b> basis(), <ordner> ablage(db) oder None (dann nur rechnen). -> (verifiziert, statistik)."""
@@ -167,7 +176,7 @@ def matchen(db, paare_txt, rechnen, b, ordner, melden=print, stichprobe_min=16, 
                 con.execute(f"delete from matches where pair_id in ({q})", ch); con.execute(f"delete from two_view_geometries where pair_id in ({q})", ch)
             con.commit(); con.close(); S.close(); os.remove(sp); ver = rechnen(db, paare_txt); con = sqlite3.connect(db)
             S, sp = _speicher_oeffnen(ordner, b, mcols, gcols); einsetzen = []; treffer = {}; st.update(verworfen=True)
-    gerechnet = [p for p in offen if p not in set(einsetzen)]
+    gerechnet = gerechnete_paare(offen, einsetzen)
     try:
         import shutil
         if shutil.disk_usage(ordner).free >= RESERVE_B:
