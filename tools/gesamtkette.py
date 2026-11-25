@@ -983,6 +983,8 @@ def main():
         if hat(os.path.join(Z, "audit", "fenster_auto.json")) and "fenster_aus_json" not in gtxt: sg_.append("audit/fenster_auto.json (Fenster) - Generator ruft fenster_aus_json nicht")
         fv_ = glob.glob(os.path.join(D, "fassade", "vorbauten_f*.json"))
         if any(json.load(open(f_)).get("kandidaten") for f_ in fv_) and not os.path.exists(os.path.join(Z, "audit", "vorbauten_auto.json")): sg_.append("fassade/vorbauten_fNN.json mit Kandidaten, aber keine Bauliste (tools/vorbauten_bauplan.py lief nicht)")
+        if os.path.exists(W):     # 25.11.2026 Z-NULL-TOR (tools/boden_dgm1.py): Strassenboden der Wolke gegen DGM1; rc 3 = z-Null daneben (1120 lag -0,56 m, Handrahmen v3 -0,32 m, kein Tor sah es)
+            lauf(B, "tor_boden_dgm1", [PY, "-I", "tools/boden_dgm1.py", ZR, "--wolke", W], log)     # Bericht audit/boden_dgm1.json -> hand_vergleich (belegter Hoehenbezug)
         ref_hv, fehlt_hv = handstand_referenz(ROOT, a.ziel, ZJ)
         if fehlt_hv: notiz(B, "handstand", False, fehler="HANDSTAND NICHT GEMESSEN: " + fehlt_hv)      # 24.11.2026: 21 Laeufe 1122 ohne Handvergleich, still uebersprungen
         if ref_hv:
