@@ -13,8 +13,11 @@ Ablauf je Fassade:
      anders zusammengesetztem Mosaik): faellt das Mosaik durch, entscheidet die Mehrheit der Einzelfotos mit ganzer Scheibe (beleg_aus_einzelfotos, gleiches Tor je Foto,
      >= 3 Fotos) - das Urteil haengt so nicht mehr davon ab, welche Fotos das Mosaik gerade zusammensetzt. Konzentrische Kreise derselben Stelle (Aussenrand + Ziffernring) -> eine Uhr (dubletten_zusammenfassen).
   4. GESTALT (zifferblatt_aus_fotos, 24.11.2026 neu: Kette baute nur Kleckse) = zeichen_maske je Zone + schaerfstes Foto, bestaetigt durch die Mehrheit; druckbar per Skelett.
+  5. VEKTORKONTUR (25.11.2026, Nutzer: Uhr "verrauscht, verpixelt") = die druckbare Maske geglaettet innerhalb der FOTOTOLERANZ (foto_toleranz: Streuung der Raender
+     zwischen den Fotos bzw. Kantenunschaerfe des Gestalt-Fotos), subpixel konturiert, vereinfacht (konturen_aus_maske); Guard gegen die Maske (konturen_guard), sonst
+     keine Kontur und der Bau nimmt das Hoehenfeld wie bisher. Bau: tools/relief_einsatz.koerper_uhr (senkrecht extrudiert) ueber bauteile.uhren_aus_json.
 Verwandt: tools/bauteile.py uhren_aus_json (Bau), tools/relief_einsatz.py (npz -> Koerper), tools/neben_details.py (Detailbild). Vorlaeufer: Hand-Generator schwab_v3
-(Wand.zifferblatt, Katalog-Ziffern - nicht in der Kette), gold_maske + Aufweiten um d_min/2 (21.-24.11.). Tests: tests/test_zifferblatt_gestalt.py, tests/test_uhr_einzelfotos.py, tools/test_putz_uhr.py.
+(Wand.zifferblatt, Katalog-Ziffern - nicht in der Kette), gold_maske + Aufweiten um d_min/2 (21.-24.11.). Tests: tests/test_zifferblatt_gestalt.py, tests/test_zifferblatt_vektor.py, tests/test_uhr_einzelfotos.py, tools/test_putz_uhr.py.
 Aufruf:  uhren_wandbild.py <objekt.json> <fassade_fein-ordner> --elemente <fassade/elemente.json> [--aus audit/uhren_auto.json]
 Ausgabe: {fid: {o, d, n, uhren: [{u, z, d_aussen, d_innen, stuetze_aussen, stuetze_innen, kasten, quelle}], verworfen: [...]}} + Bild <aus>.jpg
 rc 0 = mindestens eine Uhr, rc 3 = keine.
@@ -113,6 +116,91 @@ def druckbar(maske, px, d_min=0.8 * 87 / 1000.0):
     return m & ~np.isin(lab, weg)
 
 
+def kanten_unschaerfe(bild, maske, zone):
+    """KANTENUNSCHAERFE eines Fotos in Pixeln (sigma der Kantenverwaschung, 25.11.2026): an den Randpixeln der Zeichenmaske in der Zone ist der hoechste
+    Helligkeitsgradient eines gauss-verwaschenen Sprungs der Hoehe C gleich C / (sigma sqrt(2 pi)); C = Median Zeichen - Median Grund in der Zone.
+    Median ueber alle Randpixel. Rueckgabe sigma (px) oder None (zu wenig Rand/Kontrast)."""
+    v = cv2.cvtColor(bild, cv2.COLOR_BGR2HSV)[..., 2].astype(np.float32); m8 = (maske & zone).astype(np.uint8)
+    e = (m8 - cv2.erode(m8, np.ones((3, 3), np.uint8))).astype(bool) & zone
+    if e.sum() < 50 or (zone & ~maske).sum() < 50: return None
+    C = abs(float(np.median(v[maske & zone])) - float(np.median(v[zone & ~maske])))
+    if C < 25: return None
+    G = cv2.dilate(np.hypot(cv2.Sobel(v, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(v, cv2.CV_32F, 0, 1) / 8), np.ones((3, 3), np.uint8))
+    return float(np.median(C / (np.sqrt(2 * np.pi) * np.maximum(G[e], 1e-3))))
+
+
+def foto_toleranz(K, rr, ri, inn, px, d_min=0.8 * 87 / 1000.0):
+    """FOTOTOLERANZ der Zeichenraender (25.11.2026, Vektorkontur) = was die Fotos am Rand NICHT mehr belegen, das groessere von
+    (a) STREUUNG: je Foto k (ohne das Gestalt-Foto K[0]) mittlerer Abstand (je Pixel hoechstens d_min) seiner Randpixel zum naechsten Randpixel von K[0], nur im FESTEN
+        Ziffernring (r >= ri: Zeiger wandern zwischen den Fotos) und nur wo beide Fotos die Stelle zeigen; Median ueber die Fotos;
+    (b) AUFLOESUNG: Halbwertsbreite (2,35 sigma) der Kantenverwaschung im Gestalt-Foto (kanten_unschaerfe) - Zacken kleiner als die Verwaschung sind nicht belegt.
+    Untergrenze Rasterzelle px, Obergrenze d_min/2 (sonst wuerde die Glaettung druckbare Striche verschlucken). Rueckgabe (tol m, dict mit Einzelwerten)."""
+    E3 = np.ones((3, 3), np.uint8)
+    def rand(m): m8 = m.astype(np.uint8); return (m8 - cv2.erode(m8, E3)).astype(bool)
+    r0 = K[0]["gold"] & (rr >= ri) & inn; e0 = rand(r0); d = []
+    if e0.sum() >= 50:
+        dt0 = cv2.distanceTransform((~e0).astype(np.uint8), cv2.DIST_L2, 5)
+        for k in K[1:]:
+            mk = k["gold"] & k["deckung"] & K[0]["deckung"] & (rr >= ri) & inn; ek = rand(mk) & cv2.erode(K[0]["deckung"].astype(np.uint8), E3).astype(bool)
+            if ek.sum() >= 50: d.append(float(np.mean(np.minimum(dt0[ek], d_min / px))) * px)      # mittlerer Randabstand; Raender ohne Gegenstueck zaehlen hoechstens d_min
+    st = float(np.median(d)) if d else 0.0
+    sg = kanten_unschaerfe(K[0]["bild"], K[0]["gold"], (rr >= ri) & inn & K[0]["deckung"]); fw = float(2.35 * sg * px) if sg else 0.0
+    tol = float(np.clip(max(st, fw, px), px, 0.5 * d_min))
+    return tol, dict(streuung_m=round(st, 4), streuung_je_foto_m=[round(float(x), 4) for x in d], unschaerfe_fwhm_m=round(fw, 4))
+
+
+def konturen_aus_maske(maske, px, tol, f=4, min_flaeche=None):
+    """VEKTORKONTUR statt Pixelstufen (25.11.2026, Nutzer: Uhr "verrauscht, ein bisschen verpixelt"). maske = Zeichen im Raster px (Mitte der Scheibe = Rastermitte).
+    1. Glaetten: Gauss mit sigma = tol/2 auf der 0/1-Maske (Randrauschen kleiner als die Fototoleranz verschwindet, Striche >= 1,4 sigma bleiben in voller Breite).
+    2. Subpixel: Feld f-fach (linear) vergroessert, Isolinie 0,5 (Konturen auf px/f genau statt Zellstufen).
+    3. Vereinfachen (Douglas-Peucker) mit eps = tol/4 - die Kontur weicht hoechstens um einen Bruchteil der Fototoleranz von der geglaetteten ab.
+    Rueckgabe: Liste von Polygonen (n x 2, m; x nach +u, y nach +z, Ursprung Scheibenmitte); Loecher sind eigene Polygone (Fuellregel gerade/ungerade)."""
+    N = maske.shape[0]; S = 0.5 * N * px; sig = max(0.5 * tol / px, 0.5)
+    g = cv2.GaussianBlur(maske.astype(np.float32), (0, 0), sig)
+    G = cv2.resize(g, (N * f, N * f), interpolation=cv2.INTER_LINEAR)
+    cs, _ = cv2.findContours((G >= 0.5).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+    eps = max(0.25 * tol / px * f, 0.5); min_fl = (min_flaeche if min_flaeche is not None else (0.25 * tol) ** 2) / (px / f) ** 2; P = []
+    for c in cs:
+        if abs(cv2.contourArea(c)) < min_fl: continue
+        a = cv2.approxPolyDP(c, eps, True).reshape(-1, 2).astype(np.float64)
+        if len(a) < 3: continue
+        x = (a[:, 0] + 0.5) * px / f - S; y = S - (a[:, 1] + 0.5) * px / f; P.append(np.c_[x, y])
+    return P
+
+
+def konturen_raster(P, N, px, f=4):
+    """Polygone (wie konturen_aus_maske) zurueck ins Raster N x N der Zellgroesse px (gerade/ungerade Fuellung, f-fach ueberabgetastet, Flaechenmittel >= 0,5)."""
+    S = 0.5 * N * px; B = np.zeros((N * f, N * f), np.uint8)
+    if P:
+        pts = [np.round(np.c_[(p[:, 0] + S) / px * f - 0.5, (S - p[:, 1]) / px * f - 0.5] * 16).astype(np.int32) for p in P]
+        B = np.zeros((N * f, N * f), np.int32)
+        for q in pts:                                                      # gerade/ungerade: jede Flaeche XOR (Loch in Ziffer = zweimal gefuellt)
+            T = np.zeros((N * f, N * f), np.uint8); cv2.fillPoly(T, [q], 1, lineType=cv2.LINE_8, shift=4); B ^= T
+        B = B.astype(np.uint8)
+    return cv2.resize(B.astype(np.float32), (N, N), interpolation=cv2.INTER_AREA) >= 0.5
+
+
+def konturen_guard(P, maske, px, d_min=0.8 * 87 / 1000.0, min_iou=0.85):
+    """GUARD der Vektorkontur gegen die Rastermaske (Fallback: bisheriger Rasterweg). Verletzt, wenn
+    (a) Flaechendeckung IoU < min_iou (Kontur hat die Gestalt veraendert), (b) ein Zeichen der Maske (Teil >= d_min^2) zu < 50 % gedeckt ist (verschluckt),
+    (c) die Kontur NEUE Teile (>= d_min^2) ausserhalb der Maske hat (erfunden), (d) sie weniger druckbar ist als die Maske: Anteil der Flaeche, die eine Oeffnung
+    mit 0,9 d_min uebersteht, mehr als 5 Prozentpunkte unter dem der Maske. Rueckgabe dict(ok, iou, druck_vektor, druck_raster, grund)."""
+    N = maske.shape[0]; V = konturen_raster(P, N, px); M_ = maske.astype(bool)
+    iou = float((V & M_).sum() / max((V | M_).sum(), 1)); gr = []
+    if iou < min_iou: gr.append(f"Deckung IoU {iou:.2f} < {min_iou}")
+    n, lab, st, _ = cv2.connectedComponentsWithStats(M_.astype(np.uint8), connectivity=8)
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] * px * px >= d_min * d_min and V[lab == i].mean() < 0.5: gr.append(f"Zeichen bei Zelle {st[i, :2].tolist()} verschluckt"); break
+    n2, lab2, st2, _ = cv2.connectedComponentsWithStats(V.astype(np.uint8), connectivity=8)
+    for i in range(1, n2):
+        if st2[i, cv2.CC_STAT_AREA] * px * px >= d_min * d_min and M_[lab2 == i].mean() < 0.5: gr.append(f"neues Teil bei Zelle {st2[i, :2].tolist()}"); break
+    k = max(3, int(round(0.9 * d_min / px)) | 1); E = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    dr = lambda m: float(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, E).sum() / max(m.sum(), 1))
+    dv, dm = dr(V), dr(M_)
+    if dv < dm - 0.05: gr.append(f"weniger druckbar ({dv * 100:.0f} % statt {dm * 100:.0f} % uebersteht 0,9 d_min)")
+    return dict(ok=not gr, iou=round(iou, 3), druck_vektor=round(dv, 3), druck_raster=round(dm, 3), grund="; ".join(gr))
+
+
 def scheiben_in_einzelfotos(fein, fid, raster, u, z, ra, rand=1.0, min_st=0.7):
     """Je entzerrtem Einzelfoto (fein/ortho_<fid>_einzeln/*.png, Raster wie das Wandbild) die Scheibe um (u, z) mit Radius ra (m) +- 12 % suchen (Kreis-Hough im
     Suchfenster +- rand m: die Einzelbilder liegen bis 0,85 m gegeneinander versetzt), Kantenstuetze >= min_st. Liefert je Foto dict(foto, im, cx, cy, r, stuetze) in Pixeln."""
@@ -206,7 +294,12 @@ def zifferblatt_aus_fotos(fein, fid, raster, U, aus, px=0.8 * 87 / 1000.0 / 3, r
     # ueber die gemessenen Kreise hinaus. Ohne gemessenen Innenkreis kein Innenwulst.
     d_min = 0.8 * 87 / 1000.0; wulst = (rr <= ra) & (rr >= ra - d_min)
     if U.get("d_innen"): wulst |= np.abs(rr - ri) <= 0.5 * d_min
-    gold_f = (druckbar(fest | zg, px) | wulst) & inn
+    gz = druckbar(fest | zg, px) & inn; gold_f = (gz | wulst) & inn
+    # 25.11.2026 (Nutzer: Uhr der Kette 1122zd "verrauscht, ein bisschen verpixelt"; der gedruckte Stand 17.11. war glatt): bisher baute bauteile.uhren_aus_json
+    # das Zifferblatt als HOEHENFELD im Relief-Raster (2,32 cm = 0,27 mm H0) - jeder Zeichenrand eine Treppe aus Zellstufen mit schraegen Dreiecken dazwischen,
+    # dazu das Randrauschen der Einzelpixel. Jetzt zusaetzlich VEKTORKONTUREN (geglaettet innerhalb der Fototoleranz, subpixel, vereinfacht) -> relief_einsatz.koerper_uhr
+    # extrudiert sie senkrecht (glatte Kanten, gerade Flanken). Guard verletzt -> keine Konturen, der Bau nimmt das Hoehenfeld wie bisher.
+    tol, tol_einzeln = foto_toleranz(K, rr, ri, inn, px); P = konturen_aus_maske(gz, px, tol); kg = konturen_guard(P, gz, px)
     if px_aus > px + 1e-9:                                                 # Relief-Raster px_aus: Flaechenmittel >= 0,5 (kein zweites druckbar: s. u.)
         Nn = int(round(2 * S / px_aus)); gn_ = (np.arange(Nn) + 0.5) * px_aus - S; Xn, Yn = np.meshgrid(gn_, -gn_); rrn = np.hypot(Xn, Yn); innn = rrn <= ra
         grob = cv2.resize(gold_f.astype(np.float32), (Nn, Nn), interpolation=cv2.INTER_AREA) >= 0.5
@@ -216,9 +309,17 @@ def zifferblatt_aus_fotos(fein, fid, raster, U, aus, px=0.8 * 87 / 1000.0 / 3, r
         gold = (grob | wn) & innn; px_r, rr_r, inn_r = px_aus, rrn, innn
     else: gold, px_r, rr_r, inn_r = gold_f, px, rr, inn
     rel = np.where(rr_r > ri, w_ring, w_feld) + hoch * gold; rel[~inn_r] = 0.0
-    erg = dict(rel=rel.astype(np.float32), px=px_r, d_aussen=2 * ra, d_innen=2 * ri, gold_anteil=float(gold[inn_r].mean()), fotos=[k["foto"] for k in K], zeiger_foto=K[0]["foto"] if zeiger else "")
+    erg = dict(rel=rel.astype(np.float32), px=px_r, d_aussen=2 * ra, d_innen=2 * ri, gold_anteil=float(gold[inn_r].mean()), fotos=[k["foto"] for k in K], zeiger_foto=K[0]["foto"] if zeiger else "",
+               w_ring=float(w_ring), w_feld=float(w_feld), hoch=float(hoch), wulst_innen=bool(U.get("d_innen")), d_min=float(d_min),
+               toleranz=float(tol), toleranz_einzeln=tol_einzeln, kontur_guard=kg)
+    if kg["ok"] and P: erg.update(kontur_xy=np.vstack(P).astype(np.float32), kontur_n=np.array([len(p) for p in P], np.int32))
     vis = K[0]["bild"].copy(); vis[gold_f] = (0, 215, 255); vis[~inn] = (60, 60, 60)
-    cv2.imwrite(aus[:-4] + ".jpg", np.hstack([K[0]["bild"], vis, cv2.cvtColor((np.clip(stimme, 0, 1) * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)]))
+    bl = [K[0]["bild"], vis, cv2.cvtColor((np.clip(stimme, 0, 1) * 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)]
+    if kg["ok"] and P:                                                     # 4. Bild: Vektorkontur (glatt gezeichnet) ueber dem Gestalt-Foto
+        vk = (0.45 * K[0]["bild"]).astype(np.uint8); f_ = 4; S_ = 0.5 * N * px
+        for p in P: cv2.polylines(vk, [np.round(np.c_[(p[:, 0] + S_) / px - 0.5, (S_ - p[:, 1]) / px - 0.5] * 2 ** f_).astype(np.int32)], True, (0, 230, 255), 1, cv2.LINE_AA, shift=f_)
+        bl.append(vk)
+    cv2.imwrite(aus[:-4] + ".jpg", np.hstack(bl))
     return erg
 
 
@@ -235,9 +336,12 @@ def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3):
             if E is None: U["zifferblatt_fehlt"] = "weniger als 3 Einzelfotos zeigen die ganze Scheibe"; print(f"{fid}: Uhr {k}: kein Zifferblatt ({U['zifferblatt_fehlt']})"); continue
             pe = float(E["px"]); S = 0.5 * E["rel"].shape[0] * pe
             np.savez_compressed(aus, rel=E["rel"], a=np.asarray(F["o"], float), t=np.asarray(F["d"], float), n=np.asarray(F["n"], float), u0=float(U["u"]) - S, z0=float(U["z"]) - S, px=pe,
-                                d_aussen=E["d_aussen"], d_innen=E["d_innen"], gold_anteil=E["gold_anteil"])
+                                d_aussen=E["d_aussen"], d_innen=E["d_innen"], gold_anteil=E["gold_anteil"],
+                                **{k_: E[k_] for k_ in ("w_ring", "w_feld", "hoch", "wulst_innen", "d_min", "toleranz", "kontur_xy", "kontur_n") if k_ in E})   # 25.11.2026: Vektorkontur (relief_einsatz.koerper_uhr)
+            U["kontur"] = dict(toleranz_m=round(E["toleranz"], 4), **E["toleranz_einzeln"], **E["kontur_guard"], polygone=int(len(E.get("kontur_n", []))))
             U["zifferblatt"] = os.path.basename(aus); U["zifferblatt_fotos"] = E["fotos"]; U["zeiger_foto"] = E["zeiger_foto"]; U["gold_anteil"] = round(E["gold_anteil"], 3); n += 1
-            print(f"{fid}: Uhr {k}: Zifferblatt aus {len(E['fotos'])} Einzelfotos (Gold {E['gold_anteil'] * 100:.0f} % der Scheibe, Zeiger aus {E['zeiger_foto']}) -> {aus}")
+            print(f"{fid}: Uhr {k}: Zifferblatt aus {len(E['fotos'])} Einzelfotos (Gold {E['gold_anteil'] * 100:.0f} % der Scheibe, Zeiger aus {E['zeiger_foto']}) -> {aus}; "
+                  + (f"Vektorkontur {len(E['kontur_n'])} Polygone, Fototoleranz {E['toleranz'] * 100:.1f} cm, IoU {E['kontur_guard']['iou']:.2f}" if "kontur_n" in E else f"KEINE Vektorkontur (Guard: {E['kontur_guard']['grund']}) -> Hoehenfeld"))
     return n
 
 

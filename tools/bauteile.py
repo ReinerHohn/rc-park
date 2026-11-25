@@ -984,9 +984,11 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             if zb_ and os.path.exists(zb_) and os.environ.get("OHNE_ZIFFERBLATT") != "1":
                 # 21.11.2026 (Nutzerbild: Uhr nur flacher Kreis): Zifferblatt-RELIEF aus dem Wandbild (tools/uhren_wandbild.zifferblatt_aus_fotos: Goldteile, Mehrheit der Einzelfotos,
                 # Striche auf >= 0,8 mm verbreitert). Hoehen ueber der GEMESSENEN Wandflaeche (Wandversatz der Abweichungsschleife), nicht ueber der alten Fassadenebene.
-                import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from relief_einsatz import koerper as _rk
+                import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from relief_einsatz import koerper as _rk, koerper_uhr as _rku
                 b_ = wv_.get(fid, 0.0); t_ = 0.05 - b_
-                koerper = koerper + (_rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
+                # 25.11.2026 (Nutzer: Uhr "verrauscht, verpixelt"): Vektorkonturen aus uhren_wandbild (glatt, senkrechte Flanken) statt Hoehenfeld; ohne Konturen (Guard) wie bisher
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_)
+                koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
                 belege.append(dict(seite="wand", element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt-Relief aus dem Wandbild", quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)",
                                    mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di, gold_anteil=float(Zz_["gold_anteil"]), wand_w=b_, zeiger_foto=U.get("zeiger_foto"),
