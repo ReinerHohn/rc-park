@@ -24,7 +24,9 @@ Ergebnis: <aus>/TEILBAU.txt + teilbau_ergebnis.json, Zeile "TEILBAU - kein Ersat
 
 GUARD (Stand-Mechanik tools/code_stand.py, keine zweite): einfrieren schreibt je Stufe des vollen Laufs (Gruppen kanten..bauplan = was ein Lauf `--ab bauen` neu
 rechnet; sfm/tore/dach haengen nach der Kettenregel nur an Eingaben) den CODE-STAND ihrer Werkzeuge - aus dem Repo des Laufs, nur wenn keine der Dateien nach dem
-Laufstart geaendert wurde (sonst 'unbekannt'). lauf/plan rechnet den CODE-STAND mit dem Code dieses Arbeitsbaums neu: weicht er ab (oder unbekannt), ist die
+Laufstart geaendert wurde (sonst 'unbekannt'); hat gesamtkette den Stand BEIM STUFENSTART aufgezeichnet (code_stand_fein, seit 25.11.), gilt dieser.
+Immer code_stand(fein=True): aus Hilfsmodulen wie bauteile.py zaehlt nur der nachweislich benutzte Teil (fassaden_kette nutzt 12 von 97 Funktionen/Klassen) -
+eine Aenderung an einem anderen Baustein laesst den Fassaden-Stand gueltig; nicht beweisbare Nutzung -> ganze Datei (code_stand.py Kopf FEIN). lauf/plan rechnet den CODE-STAND mit dem Code dieses Arbeitsbaums neu: weicht er ab (oder unbekannt), ist die
 eingefrorene Ausgabe dieser Stufe veraltet -> Gruppe kanten/fototor/fenster/bauplan: wird im Teilbau mitgerechnet ('nachgezogen', Dauer steht im Plan);
 Gruppe fassaden (schreibt ins SfM-Netz pipe/openmvs und loescht die Mono-Reliefs vor dem Neurechnen - nicht teilbar): VERWEIGERT (rc 2), voller Lauf noetig.
 Ebenso verweigert: fehlende eingefrorene Eingabe, letzter Lauf ohne Ergebnis/abgebrochen, Kette laeuft gerade fuer dieses Objekt, zu wenig Platz.
@@ -147,7 +149,8 @@ def stufen_des_laufs(B, i0):
     out = {}
     for e in (B.get("schritte") or [])[i0 + 1:]:
         if e.get("stufe") == "LAUF_START": break
-        if "rc" in e and "sekunden" in e and not e.get("eingefroren"): out[e["stufe"]] = dict(rc=e["rc"], sekunden=e["sekunden"])
+        if "rc" in e and "sekunden" in e and not e.get("eingefroren"):
+            out[e["stufe"]] = dict(rc=e["rc"], sekunden=e["sekunden"], **{k: e[k] for k in ("werkzeuge_lauf", "code_stand_fein") if k in e})
     return out
 
 
@@ -207,10 +210,13 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     for n, e in gel.items():
         k = karte_eintrag(karte, n); g = (k or {}).get("gruppe"); w = (k or {}).get("werkzeuge") or []
         x = dict(e, gruppe=g, werkzeuge=w)
+        cl = x.pop("code_stand_fein", None); wl = x.pop("werkzeuge_lauf", None)
         if g in GUARD_GRUPPEN and w:
-            neu_ = [os.path.basename(p) for p in code_dateien(*w, wurzel=os.path.join(repo, "tools")) if os.path.exists(p) and os.path.getmtime(p) > t_start]
-            if neu_: x.update(code_stand=None, grund=f"nach dem Laufstart geaendert: {', '.join(neu_[:6])}")
-            else: x["code_stand"] = code_stand(*w, wurzel=os.path.join(repo, "tools"))
+            if cl and sorted(wl or []) == sorted(w): x.update(code_stand=cl, code_stand_quelle="beim Stufenstart (gesamtkette)")   # wirklich gelaufener Code
+            else:
+                neu_ = [os.path.basename(p) for p in code_dateien(*w, wurzel=os.path.join(repo, "tools")) if os.path.exists(p) and os.path.getmtime(p) > t_start]
+                if neu_: x.update(code_stand=None, grund=f"nach dem Laufstart geaendert: {', '.join(neu_[:6])}")
+                else: x.update(code_stand=code_stand(*w, wurzel=os.path.join(repo, "tools"), fein=True), code_stand_quelle="beim Einfrieren (Dateien aelter als der Laufstart)")
         stufen[n] = x
     sd = os.path.join(wurzel, ziel, "stand_" + start.replace("-", "").replace(" ", "_").replace(":", ""))
     if os.path.exists(os.path.join(sd, "stand.json")): print(f"Stand schon eingefroren: {sd}"); return sd
@@ -263,7 +269,7 @@ def planen(stand_dir, bauteil, code_tools=T):
         if passt(n, F["stufen"]): laufen.add(n); continue
         if e.get("gruppe") not in GUARD_GRUPPEN or not e.get("werkzeuge") or n.startswith(("bauen", "abnahme_nach")) or n in IMMER or n.startswith(IMMER_PRAEFIX): continue   # Bauten laufen ohnehin neu
         k = karte_eintrag(karte, n); w = (k or {}).get("werkzeuge") or e["werkzeuge"]
-        jetzt = code_stand(*w, wurzel=code_tools)
+        jetzt = code_stand(*w, wurzel=code_tools, fein=True)      # fein: aus Hilfsmodulen wie bauteile.py zaehlt nur der benutzte Teil (code_stand.py Kopf FEIN)
         if e.get("code_stand") and jetzt == e["code_stand"]: continue
         grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)})"
         if e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)

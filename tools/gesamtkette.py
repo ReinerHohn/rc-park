@@ -141,6 +141,16 @@ def platz_tor_rc():
     return subprocess.run(["python3", os.path.join(ROOT, "tools", "platz_pruefen.py")], capture_output=True).returncode
 
 
+def _code_stand_stufe(name, cmd):
+    """CODE-STAND (fein) der Werkzeuge einer Stufe BEIM START (25.11.2026, Teilbau-Schleife tools/bauteil_schleife.py): einfrieren braucht den Code-Stand, mit dem die
+    Stufe WIRKLICH lief - nachtraegliche Aenderungen im Arbeitsbaum (mtime nach dem Laufstart) machten ihn sonst unbekannt. Kostet ~0,3 s je Stufe; nie ein Kettenfehler."""
+    if _TB or name.startswith(("bauen", "abnahme")): return {}
+    w = sorted({os.path.basename(c) for c in cmd if isinstance(c, str) and re.fullmatch(r"tools/\w+\.(py|sh)", c)})
+    if not w: return {}
+    try: return dict(werkzeuge_lauf=w, code_stand_fein=__import__("code_stand").code_stand(*w, wurzel=os.path.join(ROOT, "tools"), fein=True))
+    except Exception as x: return dict(werkzeuge_lauf=w, code_stand_fehler=f"{type(x).__name__}: {x}"[:200])
+
+
 def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     """Eine Stufe starten. 16.11.2026 (Stabilisierung): Ausgabe laeuft ZEILENWEISE ins Log (vorher erst am Stufenende - eine 30-Minuten-Stufe war blind, ein Haenger nicht zu erkennen);
     Zeitlimit je Stufe (Standard RCPARK_STUFE_MAX_S = 3 h, die Prozessgruppe wird beendet) - ein Haenger auf einem Kern hielt am 16.11. die Kette stundenlang an."""
@@ -152,6 +162,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     pf_ = platz_fehler(platz) if platz else ""
     if pf_:                                                                                           # 17.11.2026: Stufe schreibt auf eine andere Platte (Verknuepfung) - dort pruefen; kein Abbruch der Kette, die Stufe gilt als gescheitert
         e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ/PLATTE: " + pf_ + " - Stufe nicht gestartet"); B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B); print("    FEHLER: " + e["fehler"], flush=True); return 3, ""
+    cs_ = _code_stand_stufe(name, cmd)
     t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
@@ -169,7 +180,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         p.wait(); uhr.cancel()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
     r = _Erg(p.returncode if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
-    e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [])
+    e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [], **cs_)
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
