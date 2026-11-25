@@ -19,7 +19,8 @@ VERFAHREN (Bausteine aus tools/drehkoerper_aus_fotos.py, wie die Laternenhaube):
     (spitze_zusammenhaengend); ungueltiges Dach -> Achse nur innerhalb der Lage-Toleranz aus rund_aus_umriss (umriss.achse_tor.toleranz) nachsuchen (Beleg
     'achse_nachgesucht'); bleibt es ungueltig: 'huelle_warnung' + Ersatz nur aus Fotos (Kegeldach der Umriss-Mantellinien), nie LoD2.
 Ausgabe: koerper_auto.json je Rundhaufen Block 'huelle'; mit --uebernehmen: gueltiges Dach -> 'dach' (bauteile.kegeldach_teile baut es), Traufe, Profil bis zur Traufe,
- Schaftradius aus der Huelle (wenn >= SCHAFT_ANTEIL der Schafthoehen gemessen). Bild audit/rund_huelle_<id>.jpg.
+ Schaftradius aus der Huelle nur als OBERGRENZE (min je Hoehe, Kranzband bleibt; schaft_begrenzen, 25.11.2026), wenn >= SCHAFT_ANTEIL der Schafthoehen gemessen.
+ Bild audit/rund_huelle_<id>.jpg.
 Aufruf: rund_aus_huelle.py <objekt.json> [--koerper K] [--uebernehmen] [--bild B] [--cache C] [--root R] [--min-ppm 20]
 rc 0 = Dach gueltig, rc 3 = kein Rundkandidat, rc 4 = zu wenig Fotos/kein gueltiges Dach (nichts uebernommen).
 """
@@ -153,6 +154,21 @@ def dach_grund(Z, bind, r_s):
     return None
 
 
+def schaft_begrenzen(profil, r_huelle, kranz=None):
+    """25.11.2026: Huellen-Schaft nur als OBERGRENZE (einseitige Silhouette gegen Himmel: der Koerper ist hoechstens so dick). Je Profilhoehe r = min(r, r_huelle);
+    Hoehen im gemessenen Kranzband (umriss.kranz gueltig: z_unterkante..z_oberkante, Fotokanten/Wolke) bleiben unveraendert - der Kranz kragt aus und ist kein Schaft.
+    -> (Profil neu, Beleg dict). Vorher (bis 25.11.) ersetzte der Huellenradius das ganze Profil (Kranz r 1,889 -> 1,637, Schaft 1,60 -> 1,637)."""
+    rh = float(r_huelle); kg = bool(kranz and kranz.get("gueltig")); zu = float(kranz["z_unterkante"]) if kg else None; zo = float(kranz["z_oberkante"]) if kg else None
+    neu, n_begr, n_kranz = [], 0, 0
+    for p in profil:
+        q = list(p)
+        if kg and zu - 1e-6 <= float(q[0]) <= zo + 1e-6: n_kranz += 1
+        elif float(q[1]) > rh: q[1] = round(rh, 3); n_begr += 1
+        neu.append(q)
+    return neu, dict(r_huelle=round(rh, 3), hoehen_begrenzt=n_begr, kranz_hoehen_behalten=n_kranz, kranz=[zu, zo] if kg else None,
+                     regel="r = min(Umriss, Huelle) je Hoehe; Kranzband unveraendert")
+
+
 def dach_block(E):
     """Ergebnis -> Block 'dach' fuer bauteile.kegeldach_teile."""
     return dict(gueltig=bool(E["gueltig"]), grund=E.get("grund"), z_traufe=E["z_traufe"], r_traufe=E["r_traufe"], z_spitze=E["z_spitze"], hoehe=round(E["z_spitze"] - E["z_traufe"], 2),
@@ -242,8 +258,11 @@ def main(argv=None):
                 H.setdefault("kreis_umriss", dict(H["kreis"])); H["kreis"] = dict(H["kreis"], x=E["achse"][0], y=E["achse"][1])
                 H.setdefault("profil_umriss", H.get("profil"))
                 if E.get("r_schaft") is not None and E["schaft_anteil"] >= SCHAFT_ANTEIL:
-                    # Schaft = Huellenradius des oberen Schafts (vor Himmel), lotrecht (ANNAHME): unten sehen nur wenige Fotos Himmel neben dem Koerper, die Huelle ist dort weit
-                    H["profil"] = [[p[0], E["r_schaft"], p[2]] for p in H["profil"]]; H["kreis"]["r"] = E["r_schaft"]; H["schaft_quelle"] = "foto_huelle"
+                    # 25.11.2026 (Kette 1122zd/Probe: Profil ganz auf Huellen-Schaft 1,637 gesetzt, Kranz r 1,889 aus Fotokanten fiel weg): die Huelle sieht je Foto nur EINE
+                    # Seite gegen Himmel = OBERGRENZE des Radius. Schaft = min(Umriss, Huelle) je Hoehe; das gemessene Kranzband bleibt unberuehrt (schaft_begrenzen).
+                    kr_ = (H.get("umriss") or {}).get("kranz")
+                    H["profil"], H["schaft_begrenzung"] = schaft_begrenzen(H["profil"], E["r_schaft"], kr_)
+                    H["kreis"]["r"] = round(min(float(H["kreis"]["r"]), float(E["r_schaft"])), 3); H["schaft_quelle"] = "foto_umriss, Huelle als Obergrenze"
                 H["profil"] = [p for p in H["profil"] if p[0] < E["z_traufe"]]               # Schaft endet an der Traufe (vorher: Umriss bis zum Suchende 13,75)
                 if len(H["profil"]) < 2: H["profil"] = [[z_lo, H["kreis"]["r"], 0], [E["z_traufe"] - 0.3, H["kreis"]["r"], 0]]
         if a.bild:
