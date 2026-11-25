@@ -93,6 +93,12 @@ def main():
     soll = 10.0 * (0.5 * 0.4 * 0.2 + 0.1 * 0.2) + 2 * 0.4 * 0.4 * 0.3            # Gesims: Dreieck (Unterseite) + Abdeckplatte; 2 Koepfe
     dv = k.volume() - wand.volume()
     pruef(abs(dv - soll) < 0.02 * soll and len(k.decompose()) == 1 and len(bel) == 2, f"Bau: Zuwachs {dv:.4f} m3 (soll {soll:.4f}), Stuecke {len(k.decompose())}, Belege {[b['element'] for b in bel]}")
+    # ROTE PROBE (d) 25.11.2026 (Probelauf 32: Generator TypeError 'sequence item 0: expected str instance, NoneType'): Kante ohne Herkunft ('aus': None) darf den Bau nicht abstuerzen
+    jd2 = os.path.join(d, "bau_aus_none.json"); J2 = json.load(open(jd)); J2["fassaden"]["f00"]["bauteile"][0]["kanten"] = [dict(z=10.0, aus=None), dict(z=10.4)]
+    json.dump(J2, open(jd2, "w"))
+    try: k3, bel3 = BT.linien_aus_json(wand, jd2); ok3 = len(bel3) == 2
+    except Exception as e: ok3 = False; print("   ", type(e).__name__, e)
+    pruef(ok3, "ROT (d) Kante mit aus=None stuerzt den Bau nicht ab (Probelauf 32)")
     k2, b2 = BT.linien_aus_json(Wd.kasten(0, 12, 0, 5, -1.0, 0.0), jd)                # ROT (c): keine Wand an der Stelle
     pruef(abs(k2.volume() - Wd.kasten(0, 12, 0, 5, -1.0, 0.0).volume()) < 1e-6 and any("NICHT gebaut" in b["element"] for b in b2), f"ROT (c) ohne Wand nichts gebaut: {[b['element'] for b in b2]}")
     t_, ann = BT.linien_profil(Wd, 1.0, 2.0, [[10.0, 0.0], [10.02, 0.03]], 0.0, druck_min=0.0696)   # ROT (d)
