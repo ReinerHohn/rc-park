@@ -185,6 +185,42 @@ def vorbau_zonen(od, Z, parallel=0.95, abstand=1.0):
     return r
 
 
+def vordach_abdeckung(od, Z, parallel=0.95, abstand=1.0, dk=0.15):
+    """WANDFLAECHE UNTER EINEM GEBAUTEN WALM-VORDACH im Relief-Raster Z (25.11.2026, Befund Kette 1122zf Schwabentor neben_detail_vorbau_f00: geschweiftes Vordach
+    gemessen und gebaut - Querschnitt u 0,33 folgt dem Profil auf 3 cm -, aber im Bild 'flach/kastig mit unruhiger Oberseite'): das Netzrelief w02 behielt 5,7 m2 des
+    Daches selbst als Hoehenfeld bis 0,25 m vor der Wand, weil die triangulierten Kanten des Daches vor der Wand liegen = 'Tiefensprung belegt' (relief_vorbau_flach).
+    Wo das gebaute Dach duenner ist (steiler Teil an der Wand, Walmgrate), stach das Raster heraus (2,9 m2 Klumpen ueber der Dachflaeche, bis 1,4 m hoch).
+    Das Vordach baut bauteile.vordach_walm aus seinen Foto-Silhouetten (tools/vordach_profil.py) - dieselbe Flaeche als Raster waere die Gestalt doppelt (Raster nie als Gestalt).
+    Geometrie wie bauteile.vordach_walm an der Wand: u0..u1, Walm-Ruecksprung As -> Oberkante z_t + (z_a - z_t) g(min(1, (u-u0)/As, (u1-u)/As)), Unterseite z_t - dk.
+    Nur Eintraege mit gebautem Profil ('profil', wie vorbauten_aus_json) und Gruppe mit gemessenem Vordach (galerie.vordach), nicht verworfen; OHNE_VORDACH_PROFIL=1 -> keine.
+    -> bool (H, W) oder None (kein Vordach an dieser Wand)."""
+    if os.environ.get("OHNE_VORDACH_PROFIL") == "1": return None
+    fv = os.path.join(od, "audit", "vorbauten_auto.json"); fp = os.path.join(od, "audit", "vordach_profil.json")
+    if not (os.path.exists(fv) and os.path.exists(fp)): return None
+    try: VB = json.load(open(fv)); VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(fp)).get("fassaden", []) if e.get("profil")}
+    except Exception: return None
+    if not VPJ: return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from vordach_profil import g_profil
+    a = np.asarray(Z["a"], float)[:2]; t = np.asarray(Z["t"], float)[:2]; nw = np.asarray(Z["n"], float)[:2]
+    H, W = np.asarray(Z["rel"]).shape; px = float(Z["px"]); u0r = float(Z["u0"]); z0r = float(Z["z0"])
+    jj, ii = np.meshgrid(np.arange(W), np.arange(H)); uu = u0r + (jj + 0.5) * px; zz = z0r + (H - 1 - ii + 0.5) * px
+    out = np.zeros((H, W), bool)
+    for F in VB.get("fassaden", []):
+        try: o = np.asarray(F["o"], float)[:2]; d = np.asarray(F["d"], float)[:2]; n = np.asarray(F["n"], float)[:2]
+        except (KeyError, TypeError, ValueError): continue
+        if n @ nw < parallel or abs((o - a) @ nw) > abstand: continue
+        uf = float((a - o) @ d) + uu * float(t @ d)                      # Relief-u -> u der Vorbau-Fassade
+        for gi, g in enumerate(F.get("gruppen", [])):
+            vp = VPJ.get((F.get("id"), gi))
+            if not vp or g.get("verworfen") or not (g.get("galerie") or {}).get("vordach"): continue
+            try: u0, u1, z_t, z_a, c, As = (float(vp[k]) for k in ("u0", "u1", "z_t", "z_a", "c", "As"))
+            except (KeyError, TypeError, ValueError): continue
+            if not (u1 > u0 and z_a > z_t): continue
+            s = np.clip(np.minimum((uf - u0) / max(As, 1e-6), (u1 - uf) / max(As, 1e-6)), 0.0, 1.0) if As > 1e-6 else np.ones_like(uf)
+            out |= (uf >= u0) & (uf <= u1) & (zz >= z_t - dk) & (zz <= z_t + (z_a - z_t) * g_profil(s, c))
+    return out if out.any() else None
+
+
 def kanten_wand(ebenen_json, Z, parallel=0.95, abstand=1.0):
     """Triangulierte Fotokanten der passenden WAND-Ebene (tools/ebenen_bauplan.py -> ebenen.json, sweep.npz 'P') im Relief-Raster Z: (u, z, w) mit w = Abstand vor der
     Reliefebene (Normale Z['n']). None ohne passende Ebene."""
@@ -204,13 +240,16 @@ def kanten_wand(ebenen_json, Z, parallel=0.95, abstand=1.0):
     return np.stack([(P[:, :2] - a) @ t, P[:, 2], (P[:, :2] - a) @ nw], 1)
 
 
-def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_punkte=3, anteil=0.5, kachel=2.0):
+def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_punkte=3, anteil=0.5, kachel=2.0, dach=None):
     """Relief HINTER/UNTER VORBAUTEN nur mit Kantenbeleg (21.11.2026, Nutzerbild neben_eigen__IMG_20261106_113231: Wandgemaelde unter dem Vordach als Klumpen).
     Dort sieht kaum ein Foto die Wand frei (Pfosten, Bruestung, Vordach davor); die dichte Wolke verschmiert den Vordergrund in die Wand - das Netz ist dicht
     (tiefe_belegt greift nicht) und das Gemaelde ist bunt (kein Putz). KRITERIUM aus den triangulierten Fotokanten der Wandebene: eine Reliefzelle mit Abweichung >= band
     vom Wandniveau bleibt nur, wenn im Umkreis 'radius' >= min_punkte Kantenpunkte liegen und >= anteil davon gleichsinnig >= band/2 vor/hinter der Kanten-Wandebene
     (Median der Kanten in der Zone) liegen = echter Tiefensprung. Gemalte Kanten liegen auf der Wandebene, fehlende Kanten = kein Mehrfoto-Beleg -> Wandniveau.
-    zonen = [(u0, u1, z0, z1)] (vorbau_zonen), kanten = (N, 3) u, z, w (kanten_wand) oder None (dann keine Zelle belegt). Schreibt f_out (+ .jpg), Rueckgabe dict."""
+    zonen = [(u0, u1, z0, z1)] (vorbau_zonen), kanten = (N, 3) u, z, w (kanten_wand) oder None (dann keine Zelle belegt). Schreibt f_out (+ .jpg), Rueckgabe dict.
+    dach (25.11.2026) = bool (H, W) aus vordach_abdeckung: Wand unter einem gebauten Walm-Vordach. Dort beweist ein Kanten-Tiefensprung nur das DACH (seine Kanten liegen
+    vor der Wand), nicht ein Wandrelief - Abweichungskoerper, die die Abdeckung beruehren, gehen innerhalb Abdeckung + 'radius' immer auf Wandniveau (Dach baut vordach_walm).
+    OHNE_VORDACH_ABDECKUNG=1 = alter Stand (rote Probe)."""
     from scipy import ndimage as ndi
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from fassaden_kette import wandniveau
     Z = dict(np.load(f_in)); rel = Z["rel"].astype(np.float32); px = float(Z["px"]); u0 = float(Z["u0"]); z0 = float(Z["z0"]); H, W = rel.shape
@@ -219,6 +258,11 @@ def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_p
     if "oeffnung" in Z: m &= ~Z["oeffnung"].astype(bool)
     jj, ii = np.meshgrid(np.arange(W), np.arange(H)); uu = u0 + (jj + 0.5) * px; zz = z0 + (H - 1 - ii + 0.5) * px; zo = np.zeros((H, W), bool)
     for (ua, ub, za, zb) in zonen: zo |= (uu >= ua) & (uu <= ub) & (zz >= za) & (zz <= zb)
+    if dach is not None and os.environ.get("OHNE_VORDACH_ABDECKUNG") == "1": dach = None
+    dr = None
+    if dach is not None and np.asarray(dach).shape == (H, W) and np.asarray(dach).any():
+        r0_ = max(1, int(round(radius / px))); dr = ndi.binary_dilation(np.asarray(dach, bool), np.ones((2 * r0_ + 1, 2 * r0_ + 1), bool)); zo |= dr   # Seitenueberstand liegt ausserhalb u0..u1 der Gruppe
+    else: dach = None
     zo &= m
     if not zo.any(): return dict(unveraendert=True, zone_m2=0.0)
     L = wandniveau(rel, m, px, kachel=kachel)
@@ -229,7 +273,8 @@ def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_p
         K = np.asarray(kanten, float); ci = (H - 1 - np.floor((K[:, 1] - z0) / px)).astype(int); cj = np.floor((K[:, 0] - u0) / px).astype(int); ok = (ci >= 0) & (ci < H) & (cj >= 0) & (cj < W)
         K, ci, cj = K[ok], ci[ok], cj[ok]; inz = zo[ci, cj]
         if inz.sum() >= min_punkte:
-            w_ref = float(np.median(K[inz, 2])); dk = K[:, 2] - w_ref
+            inw = inz & ~dr[ci, cj] if dr is not None else inz             # 25.11.2026: Dachkanten (vor der Wand) verschieben sonst die Kanten-Wandebene
+            w_ref = float(np.median(K[inw if inw.sum() >= min_punkte else inz, 2])); dk = K[:, 2] - w_ref
             np.add.at(alle, (ci, cj), 1.0); np.add.at(vor, (ci[dk >= band / 2], cj[dk >= band / 2]), 1.0); np.add.at(hin, (ci[dk <= -band / 2], cj[dk <= -band / 2]), 1.0)
     # je zusammenhaengendem Abweichungskoerper (gleiches Vorzeichen): Kanten in seinem um 'radius' erweiterten Umriss - Innenflaechen echter Koerper haben keine Kanten,
     # ihr Rand schon (dort liegt der Tiefensprung); eine gemalte Blase hat Kanten nur auf der Wandebene.
@@ -241,7 +286,12 @@ def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_p
             s2 = tuple(slice(max(0, s.start - r_), s.stop + r_) for s in sl); cc = lab[s2] == k_; um = ndi.binary_dilation(cc, st)
             n_ = float(alle[s2][um].sum()); g_ = float(zahl[s2][um].sum())
             if n_ >= min_punkte and g_ >= anteil * n_: beleg[s2] |= cc
-    flach = ab & ~beleg
+    flach = ab & ~beleg; dach_m = np.zeros((H, W), bool)
+    if dach is not None:                                                 # Dach-Geist: Abweichungskoerper, die die Vordach-Abdeckung beruehren -> in Abdeckung + radius flach, Kantenbeleg zaehlt nicht
+        for sg in (1.0, -1.0):
+            lab, nk = ndi.label(ab & (sg * dv > 0))
+            if nk: tr_ = np.unique(lab[np.asarray(dach, bool) & (lab > 0)]); dach_m |= np.isin(lab, tr_[tr_ > 0]) & dr
+        flach |= dach_m
     if os.environ.get("OHNE_KANTENBELEG") != "1": flach = _rand_mit(flach, dv, zo, px, band=band)      # 24.11.2026: Umriss der Klumpen mit (sonst 'wirre Wuelste' 1122w Nord)
     neu = rel.copy(); neu[flach] = L[flach]
     Z["rel"] = neu; Z["vorbau_flach"] = flach; np.savez_compressed(f_out, **Z)
@@ -252,7 +302,7 @@ def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_p
         Image.fromarray(np.repeat(np.repeat(im_, 3, 0), 3, 1)).save(f_out[:-4] + ".jpg", quality=88)     # violett = ohne Kantenbeleg auf Wandniveau, gruen = Tiefensprung belegt
     except Exception: pass
     return dict(zone_m2=round(float(zo.sum()) * px * px, 2), abweichung_m2=round(float(ab.sum()) * px * px, 2), flach_m2=round(float(flach.sum()) * px * px, 2),
-                belegt_m2=round(float((ab & beleg).sum()) * px * px, 2), kanten=0 if kanten is None else int(len(kanten)))
+                belegt_m2=round(float((ab & beleg & ~flach).sum()) * px * px, 2), kanten=0 if kanten is None else int(len(kanten)), vordach_m2=round(float(dach_m.sum()) * px * px, 2))
 
 
 def _rand_mit(flach, dv, m, px, rand=0.3, band=0.05, eps=0.005):
