@@ -123,10 +123,12 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     if _TB:                                                                  # TEILBAU: nur die Stufen des Bauteils (+ Bau/Tore) rechnen, sonst rc des eingefrorenen Laufs
         e_ = __import__("bauteil_schleife").entscheid(_TB, name)
         if e_ is not None: B["schritte"].append(dict(stufe=name, ok=True, eingefroren=True, rc_voll=e_[0])); return e_
-    n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2"))
+    n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2")); bw_ = _bau_wirkung_vorher(cmd)      # 25.11.2026 BAU-WIRKUNG (tools/bau_wirkung.py): nach der Bau-Stufe neues/plausibles STL, sonst Abbruch
     for v_ in range(n_ + 1):
         t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
-        if rc_ in ok or v_ >= n_ or not speichermangel(rc_, out_, _kernel_oom_seit(t0_)): return rc_, out_
+        if rc_ in ok or v_ >= n_ or not speichermangel(rc_, out_, _kernel_oom_seit(t0_)):
+            if bw_: _bau_wirkung_nachher(bw_, name, B)
+            return rc_, out_
         if B.get("schritte"): B["schritte"][-1]["speicher_wiederholung"] = v_ + 1
         print(f"    SPEICHERMANGEL in {name} (rc {rc_}) - warte auf freien Speicher und wiederhole ({v_ + 1}/{n_})", flush=True)
         _speicher_abwarten()
@@ -186,6 +188,32 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
     B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B)
     print(f"    rc {r.returncode} ({e['sekunden']} s) {' | '.join(e['ende'])[:300]}", flush=True); return r.returncode, r.stdout
+
+
+def _bau_wirkung_vorher(cmd):
+    """Vor einer Bau-Stufe (bauen_abnehmen.sh <ziel> ohne --nur-pruefen): STL-Pfad, Startzeit und Code-Stand des Generators (tools/bau_wirkung.py); sonst None.
+    Teilbau (tools/bauteil_schleife.py) nicht: eigener Ausgabeordner/eingefrorener Stand."""
+    if _TB or "tools/bauen_abnehmen.sh" not in cmd or "--nur-pruefen" in cmd: return None
+    try:
+        import bau_wirkung as BW
+        ziel = cmd[cmd.index("tools/bauen_abnehmen.sh") + 1]; obj = json.load(open(os.path.join(ROOT, "modelle", ziel, "objekt.json")))
+        stl = os.path.join(ROOT, obj.get("stl") or os.path.join("modelle", "stl", f"{ziel}_1-87.stl"))
+        return BW.vorher(stl, BW.generator_datei(ROOT, obj, ziel), wurzel=os.path.join(ROOT, "tools"))
+    except Exception as x: print(f"    HINWEIS Bau-Wirkung nicht vorbereitet: {type(x).__name__} {x}"[:200], flush=True); return None
+
+
+def _bau_wirkung_nachher(v, name, B):
+    """Nach der Bau-Stufe (nach allen Speicher-Wiederholungen, lauf()): rote Befunde (R1 STL fehlt/leer, R2 nicht neu geschrieben, R3 Bruchteil frueherer Bauten,
+    R4 gleicher Inhalt trotz neuem Generator-Code) -> letzter Schritt rot, Zeilen FEHLER BAU_WIRKUNG, Abbruch der Kette (SystemExit 3)."""
+    import bau_wirkung as BW
+    rot = BW.nachher(v, name, os.path.join(os.path.dirname(B["_pfad"]), "bau_wirkung.json"))
+    if not rot: return
+    if B.get("schritte"): e = B["schritte"][-1]; e["ok"] = False; e["fehler"] = "BAU_WIRKUNG: " + " | ".join(rot)[:600]; e["bau_wirkung"] = rot
+    __import__("json_sicher").schreiben(B["_pfad"], B)
+    for z_ in rot: print(f"FEHLER BAU_WIRKUNG {name}: {z_}", flush=True)                             # (1122ze: 4,5 h am alten STL, 1122u: leeres STL mit rc 0) - nie Stunden am falschen Modell weiterrechnen
+    print(f"ABBRUCH: Bau-Stufe {name} ohne Wirkung - Folgestufen wuerden ein falsches Modell messen (Stand {os.path.join(os.path.dirname(B['_pfad']), 'bau_wirkung.json')})", flush=True)
+    if _ABSCHLUSS[0]: _ABSCHLUSS[0](3)
+    raise SystemExit(3)
 
 
 _BAU_OFFEN = [None]
@@ -466,6 +494,13 @@ def main():
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
         print("GESAMTKETTE_TEILBAU_ENDE" if _TB else "GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
     _ABSCHLUSS[0] = abschluss
+    if not TEILLAUF:                                                          # 25.11.2026 PREFLIGHT (tools/kette_preflight.py, < 1 min): 23 % der Kettenzeit 1122* waren Infrastruktur (Generator/daten fehlten
+        t_pf = time.time(); import kette_preflight as KPF                     # im Arbeitsbaum, NameError, Syntax) - alles vor der ersten Stufe pruefbar. Rot -> Abbruch, nichts gerechnet.
+        F_pf, H_pf = KPF.pruefen(ROOT, a.ziel, a.quelle, dran=[s_ for s_ in STUFEN if dran(s_)],
+                                 platz=lambda: ("PLATZ ZU KNAPP (tools/platz_pruefen.py)" if platz_tor_rc() != 0 else platz_fehler([D])))
+        for z_ in KPF.zeilen(F_pf, H_pf): print(z_, flush=True)
+        notiz(B, "preflight", not F_pf, sekunden=round(time.time() - t_pf), **({"fehler": "; ".join(f"{c_}: {t_}" for c_, t_ in F_pf)[:800]} if F_pf else {}), **({"hinweise": H_pf} if H_pf else {}))
+        if F_pf: return abschluss(3, f"PREFLIGHT ROT ({', '.join(sorted({c_ for c_, _ in F_pf}))}) - vor der ersten Stufe, nichts gerechnet")
     if os.path.islink(P) and not os.path.exists(P) and any(dran(s_) for s_ in ("sfm", "tore", "fassaden", "seiten")):      # 17.11.2026: kaufhaus_gk/pipe zeigt auf eine externe Platte; ist sie nicht eingehaengt, sind alle `exists(pipe/...)` falsch und die Stufen fielen still aus
         notiz(B, "pipe", False, fehler=f"{P} ist eine Verknuepfung auf {os.path.realpath(P)} - Ziel fehlt (Platte nicht eingehaengt?). Stufen sfm/tore/fassaden/seiten finden ihr SfM-Netz, die dichte Wolke und das Netz nicht")
 
@@ -719,8 +754,9 @@ def main():
             _dran0 = dran; dran = lambda s_: _dran0(s_) and s_ not in gesperrt
     if dran("dach"):
         lauf(B, "dach", [PY, "-I", "tools/dach_vermessen.py", ZR] + (["--wolke", W] if os.path.exists(W) else []), log)
-    if dran("bauen") and not os.path.exists(os.path.join(ROOT, "modelle", f"{a.ziel}_gen.py")):      # 25.11.2026 (Kette 1122ze aus einem Arbeitsbaum: Generator fehlte, alle 5 Bauten rc 2, 4,5 h am ALTEN STL gemessen): ohne Generator sofort abbrechen
-        print(f"FEHLER GENERATOR_FEHLT: modelle/{a.ziel}_gen.py fehlt unter {ROOT} - kein Bau moeglich, alle Folgestufen wuerden ein frueheres STL messen; Abbruch (Arbeitsbaum? Datei ist nicht versioniert - einhaengen oder --ab anlegen)", flush=True)
+    gf_ = __import__("kette_preflight").generator_fehlt(ROOT, a.ziel) if dran("bauen") else ""      # 25.11.2026 (Kette 1122ze aus einem Arbeitsbaum: Generator fehlte, alle 5 Bauten rc 2, 4,5 h am ALTEN STL gemessen): ohne Generator sofort abbrechen
+    if gf_:                                                                                         # (zweite Stelle nach dem PREFLIGHT: 'anlegen' kann objekt.json/Generator erst in diesem Lauf anlegen)
+        print(gf_, flush=True); abschluss(3, "GENERATOR_FEHLT")
         raise SystemExit(3)
     if dran("bauen"):
         t_b = time.time(); lauf(B, "bauen", ["bash", "tools/bauen_abnehmen.sh", a.ziel], log, ok=(0, 1)); stl_b = os.path.join(ROOT, json.load(open(ZJ)).get("stl") or os.path.join("modelle", "stl", f"{a.ziel}_1-87.stl"))
@@ -1018,13 +1054,29 @@ def main():
                 if rc_sw == 0:
                     vj = os.path.join(fo, f"vorbauten_f{i_:02d}.json"); vb[f"f{i_:02d}"] = len(json.load(open(vj))["kandidaten"]) if os.path.exists(vj) else 0
             notiz(B, "vorbauten", True, kandidaten=vb, hinweis="Vorschlaege mit eigener Messebene (vorbauten_fNN.json, Bild tiefe_fNN.jpg ansehen); noch kein automatischer Bau")
-            t_sl = time.time(); rc, out = lauf(B, "seiten_luecken", [PY, "-I", "tools/seiten_luecken.py", ZR, fo, "--sparse", sp, "--ref-db", db] + ([] if TEILLAUF else ["--download", "--holen"]), log, ok=(0, 3))   # rc 3 = Wand ohne Foto: freie Quellen laden (Commons, Hochblicke, Openverse), Kandidaten nachregistrieren; im Teillauf nur der Bericht
-            sl = os.path.join(Z, "audit", "seiten_luecken.json"); S_sl = json.load(open(sl)) if frisch(sl, t_sl) else None; ung = S_sl.get("ungesehen", []) if S_sl else ["?"]
+            # 25.11.2026 STAND seiten_luecken (tools/seiten_luecken_stand.py): 1122zb/zd/ze/zf je 68-162 min, immer rc 3, 0-1 neue Kamera, 'kein messbarer Gewinn' bei gleicher
+            # Fotoliste/gleichem Buendel. Eingaben + Code-Stand unveraendert und letzter Lauf ohne Gewinn -> Ergebnis des Vorlaufs weiterverwenden (nicht im Teillauf: dort nur Bericht).
+            import seiten_luecken_stand as SLS
+            sl = os.path.join(Z, "audit", "seiten_luecken.json"); sls_ = os.path.join(D, "seiten_luecken_stand.json"); E_sl = None if TEILLAUF else SLS.eingaben(ZJ, fo, sp, root=ROOT)
+            ueb_, grund_sl, S_alt = SLS.entscheiden(sls_, E_sl) if E_sl else (False, "Teillauf", None)
+            if not TEILLAUF: print(f"    seiten_luecken: {grund_sl}", flush=True)
+            if ueb_:
+                with open(log, "a") as L_: L_.write(f"\n=== seiten_luecken  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n{grund_sl}\n")
+                t_sl = time.time(); rc = S_alt.get("_rc", 3); os.makedirs(os.path.dirname(sl), exist_ok=True); __import__("json_sicher").schreiben(sl, dict(S_alt, uebernommen=grund_sl))
+                notiz(B, "seiten_luecken", True, uebersprungen=grund_sl, rc_vorlauf=rc)
+            else:
+                t_sl = time.time(); rc, out = lauf(B, "seiten_luecken", [PY, "-I", "tools/seiten_luecken.py", ZR, fo, "--sparse", sp, "--ref-db", db] + ([] if TEILLAUF else ["--download", "--holen"]), log, ok=(0, 3))   # rc 3 = Wand ohne Foto: freie Quellen laden (Commons, Hochblicke, Openverse), Kandidaten nachregistrieren; im Teillauf nur der Bericht
+            S_sl = json.load(open(sl)) if frisch(sl, t_sl) else None; ung = S_sl.get("ungesehen", []) if S_sl else ["?"]
             teil = (S_sl or {}).get("teilweise") or []      # 24.11.2026 (1122x: Ostwand f02 239 m2 ohne Bilddaten, 'keine Wand ganz ungesehen' -> nichts geschah): teilweise ungesehen ueber der Schwelle speist das Nachholen/Wiederholen mit      # 17.11.2026: nach einem Absturz von seiten_luecken galt der Bericht eines frueheren Laufs (oder 'keine Luecke', wenn es keinen gab)
             if ung == ["?"]: notiz(B, "seiten_bericht", False, fehler=f"{sl} wurde nicht neu geschrieben (seiten_luecken rc {rc}) - Luecken UNBEKANNT")
             # 23.11.2026 KETTENLUECKE (Lauf 1122q: 327 nachgeholte Kameras, aber Wandbild/Bau liefen VORHER - nichts davon kam ins Modell): neue BELEGTE Kameras auf einer
             # ungesehenen Wand + messbar mehr Abdeckung -> EINMAL Wandbild/Bauplan/Bau/Tore/seiten-Bericht im selben Lauf wiederholen (tools/seiten_wiederholung.py)
-            wiederholt = bool(((ung and ung != ["?"]) or teil) and not TEILLAUF and seiten_wiederholen(B, a, ZR, Z, D, fo, sl, t_sl, log, bp))      # True: der Teillauf schrieb Fotoauftrag + 'seiten' mit dem neuen Stand
+            n_sw = len(B["schritte"])
+            wiederholt = bool(((ung and ung != ["?"]) or teil) and not ueb_ and not TEILLAUF and seiten_wiederholen(B, a, ZR, Z, D, fo, sl, t_sl, log, bp))      # True: der Teillauf schrieb Fotoauftrag + 'seiten' mit dem neuen Stand
+            if E_sl and not ueb_ and S_sl is not None:                       # Stand fuer den naechsten Lauf: 'kein messbarer Gewinn' = Gewinn-Probe lief ohne Wiederholung und ohne Fehler
+                sw_ = [e_ for e_ in B["schritte"][n_sw:] if e_.get("stufe") == "seiten_wiederholung"]
+                kg_ = rc in (0, 3) and not wiederholt and bool(sw_) and sw_[-1].get("ok") is True and sw_[-1].get("wiederholt") is False
+                SLS.merken(sls_, E_sl, SLS.eingaben(ZJ, fo, sp, root=ROOT), rc, dict(S_sl, _rc=rc), kg_)
             wj = os.path.join(Z, "fotowuensche.json")
             if not wiederholt: lauf(B, "foto_auftrag", [PY, "-W", "ignore", "-I", "tools/foto_auftrag.py", ZR, fo, os.path.join(D, f"fotoauftrag_{a.ziel}.html")] + (["--wunsch", wj] if os.path.exists(wj) else []) + (["--seiten-modelle", os.path.join(P, "sfm", "seiten_modelle.json")] if os.path.isfile(os.path.join(P, "sfm", "seiten_modelle.json")) else []), log)   # 16.11.2026: dem Nutzer zeigen, welche Fotos fehlen (Lageplan, Standorte, markierte Ziele)
             if not wiederholt: notiz(B, "seiten", not ung, ungesehen=ung, teilweise=teil, hinweis=("" if not teil else f"teilweise ungesehen {teil}: Nachholen je Kandidat nur einmal (seiten_nachholen/versucht_kandidaten.json); ohne Gewinn bleibt der Fotoauftrag. ") if not ung else "Nachholen brachte keine belegte Kamera / keinen messbaren Abdeckungsgewinn (Schritt 'seiten_wiederholung'), oder Teillauf-Bericht; bleibt die Wand leer: Kontaktbogen audit/seiten_luecken_kandidaten.jpg ansehen, Kamera aus Modellpunkten + tools/fassade_ein_foto.py (PIPELINE_FASSADEN.md 'Ungesehene Seite')")
