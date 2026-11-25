@@ -23,6 +23,8 @@ Verfahren (Umriss-Tangenten, "visual hull" fuer einen Drehkoerper):
  7. KRANZ (24.11.2026, kranz_messen; Befund Hoehen-Angleich 1122: Silhouetten-Traufe 12,75, Kranz 0,75 m dick, Fotokanten/Wolke 0,75-0,84 m tiefer = Rezept L31):
     Hoehen des auskragenden Rings an der Traufe aus Quellen OHNE Auskragungs-Falle - Ober-/Unterkante je einzeln: triangulierte Fotokanten (--kanten, Ringspitze), sonst
     Wolken-Flaechenmitte (--wolke), sonst Silhouette mit L31-Rueckrechnung; Silhouette nur Radius. Traufe = Kranz-Oberkante (Kegeldach-Traufhoehe dann fest).
+    25.11.2026 RADIUS (kranz_radius; Nutzerbefund 1122zd "Scheibe" am Treppenturm r 2,08 statt Gesims 1,85): zuerst die Fotokanten-Spitzen der Kranzkante, dann die
+    Silhouette NUR im gemessenen Kranzband - nie der Median der ganzen Zone (deren obere Hoehen sind Haube/angebautes Dach).
     Guard (Dicke 0,1-1,5 m, Oberkante im Fenster) sonst alter Weg; Audit 'umriss.kranz' (Quellen, Spitzen, Wolkenband, Grund/fallback). --ohne-kranz = alter Weg.
 Ausgabe: koerper_auto.json je Haufen 'umriss' (Masse, Stuetze, Fotos, Profil); mit --uebernehmen ersetzt das Fotomass 'kreis'/'profil' (Wolkenwerte bleiben als
 'kreis_wolke'/'profil_wolke'); Bild audit/rund_umriss_<id>.jpg (Fotoausschnitte: gruen Foto-Umriss, rot Wolkenkreis; rechts Profil).
@@ -587,8 +589,28 @@ def wolke_kranz(W, x, y, r_s, R, z_lo, z_hi, z_schaft=None):
     return dict(erg, z_unterkante=round(float(e[a]), 3), z_oberkante=round(float(e[b_ + 1]), 3), scheiben=int(b_ - a + 1))
 
 
+def kranz_radius(prof, r_s, R_zone, z_u, z_o, schritt, spitzen=()):
+    """KRANZ-RADIUS (25.11.2026, Nutzerbefund Kette 1122zd: Treppenturm mit breiter "Scheibe" r 2,08 m statt Gesims r 1,85 - Handmass M-054 Gesims bis r 1,85).
+    Ursache: kranz_zone nahm den Median ALLER Zonenhoehen (1122: z 11,25..13,75), die Hoehen UEBER der gemessenen Oberkante (11,90) sind aber die Haube bzw. das an die
+    Turmwand angebaute Dach dahinter (Silhouette r 2,06-2,10, Stuetze 23-27 statt ~100 am Schaft) - kein Kranz. Rangfolge (KERNMETHODE, nicht gemittelt):
+      1. triangulierte Fotokanten: Median r der Kranzkanten-Spitzen (kanten_spitzen; dieselben Punkte, die Ober-/Unterkante gemessen haben), wenn > KRANZ_UEBER x Schaft;
+      2. Silhouette nur an den Profilhoehen im gemessenen Kranzband (Unterkante - halber Schritt .. Oberkante + halber Schritt) mit r > KRANZ_UEBER x Schaft;
+      3. sonst der Zonenmedian (alter Weg, im Audit).
+    -> (R, quelle, dict der Kandidaten)."""
+    rq = dict(zone=round(float(R_zone), 3))
+    rk = [float(s["r_median"]) for s in spitzen or () if s.get("r_median") is not None]
+    if rk:
+        rq["kanten"] = round(float(np.median(rk)), 3)
+        if rq["kanten"] > KRANZ_UEBER * r_s: return rq["kanten"], "Fotokanten (Median r der Kranzkanten-Spitzen, %d Spitze(n))" % len(rk), rq
+    band = [float(p[1]) for p in prof if z_u - schritt / 2 - 1e-6 <= float(p[0]) <= z_o + schritt / 2 + 1e-6 and float(p[1]) > KRANZ_UEBER * r_s]
+    if band:
+        rq["silhouette_band"] = round(float(np.median(band)), 3)
+        return rq["silhouette_band"], "Silhouette nur im gemessenen Kranzband (%d Hoehen)" % len(band), rq
+    return float(R_zone), "Silhouette (Zonenmedian, alter Weg - keine Kanten-/Bandhoehe)", rq
+
+
 def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=None, log=print):
-    """KRANZ (auskragender Ring an der Traufe) eines Rundkoerpers: Ober- und Unterkante aus Quellen OHNE Auskragungs-Falle, Radius aus der Silhouette.
+    """KRANZ (auskragender Ring an der Traufe) eines Rundkoerpers: Ober- und Unterkante aus Quellen OHNE Auskragungs-Falle, Radius aus kranz_radius (Fotokanten, sonst Silhouette im Kranzband).
     Reihenfolge je Kante (nicht gemittelt): 1. triangulierte Fotokanten (KERNMETHODE), 2. Wolken-Flaechenmitte (wolke_kranz), 3. Silhouette mit L31-Rueckrechnung
     (Oberkante = Zonenende - c, c = tan(Blickhoehe) x sqrt(R^2 - (KRANZ_UEBER x r_s)^2): so weit reicht der Geister-Kranz ueber die wahre Kante; hoechstens halber Profilschritt
     ueber der Hoehe des groessten Radius; Unterkante bleibt Silhouette - ANNAHMEN, im Audit).
@@ -624,6 +646,10 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
         for q in ("kanten", "wolke", "silhouette_l31"):
             if q in un and KRANZ_DICKE[0] <= z_o - un[q] <= KRANZ_DICKE[1]: z_u, q_u = un[q], q; break
         if z_u is None: grund = f"keine Unterkante {KRANZ_DICKE[0]}..{KRANZ_DICKE[1]} m unter der Oberkante {z_o:.2f} ({q_o})"
+    if grund is None:                                                                  # 25.11.2026: Radius aus der gemessenen Kranzkante, nicht aus der ganzen Silhouetten-Zone
+        spk = [s for s in erg.get("kanten", {}).get("spitzen", []) if (q_o == "kanten" and s["z"] == z_o) or (q_u == "kanten" and s["z"] == z_u)]
+        R, q_r, rq = kranz_radius(prof, r_s, R, z_u, z_o, schritt, spk)
+        erg.update(r=round(R, 3), quelle_radius=q_r, radien=rq)
     if grund is None and R <= KRANZ_UEBER * r_s: grund = f"Kranzradius {R:.2f} nicht ueber dem Schaft {r_s:.2f}"
     erg.update(oberkanten={k: round(v, 3) for k, v in ob.items()}, unterkanten={k: round(v, 3) for k, v in un.items()}, gueltig=grund is None, grund=grund)
     if grund is None:
@@ -632,7 +658,7 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
         if "silhouette_l31" in (q_o, q_u): erg["annahmen"] = ["ANNAHME: L31-Rueckrechnung nur an der Oberkante (Geister-Kranz bis tan x sqrt(R^2 - Schwelle^2) darueber), Unterkante = Silhouette, tan = Median der Fotos"]
     else: erg["fallback"] = "alter Weg: Traufe und Kranz aus der Silhouette (Auskragungs-Falle L31 moeglich)"
     log(f"  KRANZ: Silhouette z {z_lo:.2f}..{z_hi:.2f} r {R:.2f}; Oberkanten {erg['oberkanten']}, Unterkanten {erg['unterkanten']} -> "
-        + (f"Kranz z {z_u:.2f}..{z_o:.2f} (Dicke {z_o - z_u:.2f}, oben {q_o}, unten {q_u})" if grund is None else "ALTER WEG: " + grund))
+        + (f"Kranz z {z_u:.2f}..{z_o:.2f} (Dicke {z_o - z_u:.2f}, oben {q_o}, unten {q_u}), r {R:.2f} ({erg.get('quelle_radius')})" if grund is None else "ALTER WEG: " + grund))
     return erg
 
 
@@ -752,7 +778,7 @@ def main(argv=None):
             K_ = kranz_messen(U["profil"], U["r_schaft"], U["x"], U["y"], a.schritt, U["traufe"], KP=KP, W=Wk, tan_blick=tb); U["kranz"] = K_
             if K_.get("gueltig"):
                 U["traufe_silhouette"] = U["traufe"]; U["profil_silhouette"] = U["profil"]; U["profil"] = kranz_einbauen(U["profil"], K_); U["traufe"] = K_["z_oberkante"]; kranz_gut = True
-                U["annahmen_kranz"] = [f"Traufe = Kranz-Oberkante {K_['z_oberkante']} ({K_['quelle_oberkante']}), Kranz-Unterkante {K_['z_unterkante']} ({K_['quelle_unterkante']}); Radius {K_['r']} aus der Silhouette"] + K_.get("annahmen", [])
+                U["annahmen_kranz"] = [f"Traufe = Kranz-Oberkante {K_['z_oberkante']} ({K_['quelle_oberkante']}), Kranz-Unterkante {K_['z_unterkante']} ({K_['quelle_unterkante']}); Radius {K_['r']} ({K_.get('quelle_radius', 'Silhouette')})"] + K_.get("annahmen", [])
         elif a.ohne_kranz: U["kranz"] = dict(gueltig=False, grund="--ohne-kranz", fallback="alter Weg")
         U["quelle"] = "tools/rund_aus_umriss.py: Umriss-Tangenten in kalibrierten Fotos (messprotokoll/K-*.json), Abstimmung je Foto/Seite/Hoehe normiert"
         U["annahmen"] = ["ANNAHME: Traufe = groesster Radius > 108 % des Schafts in der oberen Haelfte (Dachueberstand), sonst Beginn der Verjuengung < 85 %", "Spitze ueber dem Ende der Umriss-Stuetze FEHLT (nicht gemessen, nicht erfunden)", f"ANNAHME: Oberkante = Ende der Umriss-Stuetze (< {STUETZE_ENDE:.0%} des Medians)", "ANNAHME: Querschnitt kreisrund, Achse lotrecht"]
