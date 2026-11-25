@@ -351,7 +351,11 @@ def main(argv=None):
     ap.add_argument("--nur_eingang", action="store_true", help="nur Eingangs-/Massdiff gegen den Bestand (CPU, Sekunden) -> audit/bestand_diff.json; keine Zonen-F1")
     ap.add_argument("--diff_aus", help="Standard audit/bestand_diff.json"); ap.add_argument("--gegen", help="objekt.json eines anderen (guten) Laufs: zusaetzlicher Gut-gegen-Schlecht-Vergleich (nur Bericht)")
     ap.add_argument("--gegen_daten", help="Datenordner des --gegen-Laufs (Standard /media/oem/scan/rc-park_daten/<name>)")
+    ap.add_argument("--nur_zonen", help="Komma-Liste von Zonen-Praefixen (TEILBAU, tools/bauteil_schleife.py): nur diese Zonen messen und urteilen")
+    ap.add_argument("--teilbau", help="TEILBAU-Marke (Bauteil): Bestand/Bestwerte werden NIE fortgeschrieben, Berichte tragen 'teilbau' (merge_sperre wertet sie nie als vollen Lauf)")
     a = ap.parse_args(argv)
+    wahl_ = (lambda z: any(z.startswith(p_) for p_ in a.nur_zonen.split(",") if p_)) if a.nur_zonen is not None else (lambda z: True)
+    TB_ = dict(bauteil=a.teilbau, zonen=a.nur_zonen, hinweis="TEILBAU - kein Ersatz fuer den vollen Lauf") if a.teilbau else None
     op = os.path.abspath(a.objekt); od = os.path.dirname(op); objekt = os.path.basename(od); obj = json.load(open(op))
     stl = a.stl or os.path.join(R0, obj.get("stl") or f"modelle/stl/{objekt}_1-87.stl")
     bp = a.bestand or os.path.join(od, "bestand", "bestand.json"); aus = a.aus or os.path.join(od, "audit", "bestand_tor.json")
@@ -364,8 +368,9 @@ def main(argv=None):
         try: GL = gegen_lauf(os.path.dirname(os.path.abspath(a.gegen)), a.gegen_daten or os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(os.path.dirname(os.path.abspath(a.gegen)))), EV)
         except Exception as ex: GL = dict(lauf=a.gegen, schlechter=[f"Vergleich nicht moeglich ({type(ex).__name__}: {ex})"], diff={})
     dp_ = a.diff_aus or os.path.join(od, "audit", "bestand_diff.json"); diff_schreiben(dp_, DD, GL)
+    if TB_: J_ = json.load(open(dp_)); J_["teilbau"] = TB_; json.dump(J_, open(dp_, "w"), indent=1, ensure_ascii=False)
     if a.nur_eingang:
-        if B is not None: bestwerte_fortschreiben(B, EV); json.dump(B, open(bp, "w"), indent=1, ensure_ascii=False)
+        if B is not None and not TB_: bestwerte_fortschreiben(B, EV); json.dump(B, open(bp, "w"), indent=1, ensure_ascii=False)
         for r in ein_rs: print("BESTAND RUECKSCHRITT: " + r, flush=True)
         return RC_RUECKSCHRITT if ein_rs else (0 if B is not None else 2)
     td = a.teile_dir
@@ -376,11 +381,16 @@ def main(argv=None):
         Z_ = zonen_einfrieren(od, a.daten, a.fotos)                                   # Erkennung dieses Laufs
         for z, e in ((B or {}).get("zonen") or {}).items():                           # eingefrorene Zonen des Bestands haben Vorrang (gleicher Kasten, gleicher Fotosatz)
             if not a.anlegen and e.get("geo") and e.get("fotos"): Z_[z] = dict(geo=e["geo"], fotos=e["fotos"])
+        Z_ = {z: e for z, e in Z_.items() if wahl_(z)}                               # --nur_zonen (Teilbau)
         if not td: td = tempfile.mkdtemp(prefix="bestand_zonen_", dir=os.environ.get("TMPDIR") or None)
         nt = teile_ausschneiden(stl, obj, Z_, td)
         print(f"Zonen aus der Erkennung: {len(Z_)}, im Modell ausgeschnitten {nt}")
         fotos_z = {z: e["fotos"] for z, e in Z_.items()}; geos = {z: e["geo"] for z, e in Z_.items()}
         neu = messen(op, td, stl, fotos_z)
+    if a.messung: neu = {z: v for z, v in neu.items() if wahl_(z)}; fotos_z = {z: v for z, v in fotos_z.items() if wahl_(z)}
+    if TB_ and (a.anlegen or not B):
+        json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, urteil="kein Bestand", rueckschritt=[], teilbau=TB_), open(aus, "w"), indent=1, ensure_ascii=False)
+        print("TEILBAU: kein Bestand - KEIN Urteil, nichts angelegt"); return 2
     if a.anlegen or not B:
         B2 = bestand_schreiben(bp, None if a.anlegen else B, neu, fotos_z, stl, td, objekt, "angelegt" + (f" aus {a.stl}" if a.stl else ""), geos)
         bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), urteil="angelegt", rueckschritt=[], zonen={z: dict(urteil="neu", n=len(v)) for z, v in neu.items()})
@@ -388,7 +398,7 @@ def main(argv=None):
         bestwerte_fortschreiben(B2, EV, masse_auch=True); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False)
         json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False)
         print(f"BESTAND angelegt: {len(neu)} Zonen -> {bp}" + ("" if a.anlegen else " (kein Bestand vorhanden - KEIN Urteil in diesem Lauf)")); return 0 if a.anlegen else 2
-    U = urteil(B, neu, k=a.k, min_fotos=a.min_fotos)
+    U = urteil(dict(B, zonen={z: e for z, e in (B.get("zonen") or {}).items() if wahl_(z)}), neu, k=a.k, min_fotos=a.min_fotos)
     if U["rueckschritt"]:                                                            # 25.11.2026: rote Zonen im GLEICHEN Bildbereich nachmessen (L38, gegenprobe_gleicher_bereich)
         if a.messung_gegenprobe:                                                     # Tests: {'alt': teil_fotoform-Bericht, 'neu': ...} statt GPU
             GJ = json.load(open(a.messung_gegenprobe)); GA, GN = zonen_f1(GJ.get("alt") or {}), zonen_f1(GJ.get("neu") or {})
@@ -403,16 +413,17 @@ def main(argv=None):
         else: messe = None
         if messe: U["gegenprobe"] = gegenprobe_gleicher_bereich(U, messe, k=a.k, min_fotos=a.min_fotos)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
-    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U)
+    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  F1 {e['alt']:.3f} -> {e['neu']:.3f} (d {e['d']:+.3f}, Schwelle {e['schwelle']:+.3f}, {e['n']} Fotos)" if "d" in e else f"  {e.get('grund', '')}"))
     for r in U["rueckschritt"]: print("BESTAND RUECKSCHRITT: " + r, flush=True)
     beurteilt = [e for e in U["zonen"].values() if "d" in e]
-    if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt:
+    if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt and not TB_:
         bestand_schreiben(bp, B, neu, fotos_z, stl, td, objekt, "fortgeschrieben (alle Zonen >= Bestand)", geos); bericht["fortgeschrieben"] = True
         print("BESTAND fortgeschrieben (alle Zonen mindestens so gut)")
-    B_ = bestand_lesen(bp) or {}; bestwerte_fortschreiben(B_, EV, masse_auch=bool(bericht.get("fortgeschrieben")))
-    json.dump(B_, open(bp, "w"), indent=1, ensure_ascii=False)                       # Eingangs-Bestwerte = Maximum (kann einen Rueckfall nie verdecken)
+    if not TB_:                                                                      # Teilbau: Bestand nie fortschreiben
+        B_ = bestand_lesen(bp) or {}; bestwerte_fortschreiben(B_, EV, masse_auch=bool(bericht.get("fortgeschrieben")))
+        json.dump(B_, open(bp, "w"), indent=1, ensure_ascii=False)                       # Eingangs-Bestwerte = Maximum (kann einen Rueckfall nie verdecken)
     json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False); print("->", aus)
     if U["rueckschritt"]: return RC_RUECKSCHRITT
     return 0 if beurteilt else 2

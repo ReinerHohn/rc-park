@@ -6,6 +6,8 @@
 # stufiger als die Fototoleranz oder NICHT GEMESSEN). Exit: 0 = frei, 1 = GESPERRT (Zonen werden genannt), 3 = Aufruf.
 # Seit 25.11.2026 auch audit/tauschtest.json (Tauschtest-Tor) und audit/bestand_diff.json (Gut-gegen-Schlecht-Diff), Feld "rot".
 # Exit: 0 = frei, 1 = GESPERRT (Zonen werden genannt), 3 = Aufruf.
+# 25.11.2026 TEILBAU (tools/bauteil_schleife.py): ein Bericht mit Feld "teilbau" stammt aus einem Teilbau (ein Bauteil auf eingefrorenem Stand) - er ist NIE ein
+# gruener voller Lauf und sperrt, wo immer er gefunden wird (Teilbau schreibt nur in seinen eigenen Ausgabeordner; dort hat er hier nichts zu suchen).
 # Aufheben nur durch einen neuen Kettenlauf ohne Rueckschritt (kein Handeintrag, keine Umgehung per Schalter).
 cd "$(dirname "$0")/.." || exit 3
 WURZEL="${RCPARK_MERGE_SPERRE_WURZEL:-modelle}"
@@ -14,7 +16,7 @@ else mapfile -t L < <(ls "$WURZEL"/*/audit/bestand_tor.json "$WURZEL"/*/audit/st
 GESPERRT=0
 for f in "${L[@]}"; do
   [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Bestand-Tor nie gelaufen) - kein Urteil, nicht gesperrt"; continue; }
-  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rueckschritt') or d.get('rot') or []; print(('%s|' % d.get('zeit','?')) + '; '.join(r))" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
+  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rueckschritt') or d.get('rot') or []; r=(['TEILBAU-Ergebnis (kein voller Lauf, zaehlt nie als gruen)'] if d.get('teilbau') else [])+list(r); print(('%s|' % d.get('zeit','?')) + '; '.join(r))" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
   Z="${R%%|*}"; RS="${R#*|}"; case "$f" in *stufigkeit_tor.json) ART="STUFIGKEIT ROT";; *) ART="BESTAND RUECKSCHRITT";; esac
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) $ART: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rueckschritt"; fi
@@ -25,7 +27,7 @@ if [ "$#" -gt 0 ]; then T=(); for o in "$@"; do T+=("$WURZEL/$o/audit/tauschtest
 else mapfile -t T < <(ls "$WURZEL"/*/audit/tauschtest.json "$WURZEL"/*/audit/bestand_diff.json 2>/dev/null); fi
 for f in "${T[@]}"; do
   [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Tor in diesem Lauf nicht gelaufen) - kein Urteil"; continue; }
-  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rot') or []; print(('%s|' % d.get('zeit','?')) + '; '.join(r)[:600])" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
+  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=(['TEILBAU-Ergebnis (kein voller Lauf, zaehlt nie als gruen)'] if d.get('teilbau') else [])+list(d.get('rot') or []); print(('%s|' % d.get('zeit','?')) + '; '.join(r)[:600])" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
   Z="${R%%|*}"; RS="${R#*|}"
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) ROT: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rot"; fi
