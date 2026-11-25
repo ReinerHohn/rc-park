@@ -150,7 +150,7 @@
   "tools/linien_bauteile.py:VERL_ANTEIL": {
    "klasse": "C",
    "wert": 0.5,
-   "beleg": "nur Linien >= halbe Wandbreite werden an den Enden verlaengert (Probe 25.11.: 3-m-Band im Bruchstein)",
+   "beleg": "nur Linien >= halbe Wandbreite werden an den Enden verlaengert (Probe 25.11.: 3-m-Band im Bruchstein); Wirkung gemessen (x0,5/x1,5): 1122 Band f03 / Gesims f01 Laenge anders, 1120 6 Bauteile anders - hoechste Wirkung der neuen Modulkonstanten",
    "wirkung": "Gesims-/Bandlaenge",
    "geduldet": "Bestand 25.11. (vor dem Schwellen-Tor), Herleitung offen"
   },
@@ -163,7 +163,7 @@
   "tools/linien_bauteile.py:MIN_NCC": {
    "klasse": "C",
    "wert": 0.5,
-   "beleg": "Mindest-Normkorrelation der Parallaxe; HERGELEITET je Kopf aus der Nullkontrolle (versetztes Fenster, 95-%-Quantil) + Mehrheitsregel: 1122 Median 0,60 (0,41..0,92), 1120 0,53 (0,22..0,98); Linien-Bauteile/Koepfe gleich",
+   "beleg": "Mindest-Normkorrelation der Parallaxe; HERGELEITET je Kopf aus der Nullkontrolle (versetztes Fenster, 95-%-Quantil) + Mehrheitsregel: 1122 Median 0,60 (0,41..0,92), 1120 0,53 (0,22..0,98); Linien-Bauteile/Koepfe gleich; Wirkung fest x1,5 (0,75): Balkenkopf-Reihe Sued 1122 f01 z 34,3 faellt weg",
    "wirkung": "Balkenkopf-Ausladung (Parallaxe)",
    "herleitung": "tools/linien_bauteile.py:ncc_nullschwelle"
   },
@@ -276,9 +276,10 @@
   },
   {
    "ort": "tools/linien_bauteile.py ausladung_parallaxe(rand=0.1, such=0.45, s_belegt=0.75), T.std < 3 Grauwerte",
-   "klasse": "B",
-   "beleg": "Vorlagenrand/Suchweite/Belegung; x0,5/x1,5 ohne Wirkung auf 1120/1122",
-   "wirkung": "Parallaxe messbar ja/nein"
+   "klasse": "C",
+   "beleg": "Vorlagenrand/Suchweite/Belegung; Wirkung gemessen: jede x0,5/x1,5-Aenderung von rand/such/s_belegt laesst 1122 die Balkenkopf-Reihe Sued f01 z 34,3 verschwinden oder aendert ihre Ausladung 0,22->0,25/0,27 (fragil)",
+   "wirkung": "Parallaxe messbar ja/nein",
+   "geduldet": "Bestand 25.11. (vor dem Schwellen-Tor), Herleitung offen"
   },
   {
    "ort": "tools/linien_bauteile.py balkenkoepfe: p['d'] >= 2 x Druckmindestmass, Streuung <= 0,5 x d, Ring +-0,4 m",
@@ -290,14 +291,14 @@
   {
    "ort": "tools/linien_bauteile.py linie_verlaengern(fenster=0.5, schritt=0.25, ref_l=1.5, dz_max=0.08, such=0.12), abgedeckt >= 0,9, n_ok >= 0,5 x n_ab",
    "klasse": "C",
-   "beleg": "Verfolgung der Leistenenden in den Einzelfotos",
+   "beleg": "Verfolgung der Leistenenden in den Einzelfotos; Wirkung gemessen: such 0,06 / fenster 0,25 aendern Gesimslaenge 1122 f00/f01",
    "geduldet": "Bestand 25.11. (vor dem Schwellen-Tor), Herleitung offen",
    "wirkung": "Gesims-/Bandlaenge"
   },
   {
    "ort": "tools/linien_bauteile.py _haufen(g=0.2) (aus balkenkoepfe verschoben, Wert alt)",
    "klasse": "C",
-   "beleg": "Haufenraster 20 cm; Wirkung gemessen: g 0,1 -> 1122 6 Bauteile anders",
+   "beleg": "Haufenraster 20 cm (Wert alt, aus balkenkoepfe verschoben); Wirkung gemessen: g 0,1/0,3 -> 1122 Balkenkopf-Reihe Sued z 34,3 weg",
    "geduldet": "Bestand 25.11. (vor dem Schwellen-Tor), Herleitung offen",
    "wirkung": "Balkenkopf-Kandidaten"
   },
