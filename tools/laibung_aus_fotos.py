@@ -22,6 +22,10 @@ NACHTRAG 24.11.2026 (WEG_HAND_ZU_KETTE Punkt 2, Nutzer "Alle Masse muessen aus F
  (nische_messen: Suchfeld zwischen Oeffnung und Nischenkante, bereich_nische; beide Hell/Dunkel-Richtungen, Putz gegen Putz) - zuerst, weil die Fenstertiefe
  ab dem Nischengrund zaehlt. T der Nische gilt ab der WAND (T ab Ebene + Relief s im Ring um die Nische; trennt sich die Hinterkante nicht
  von der Vorderkante, < 3 cm: kein Mass, Kopie 1122 f00). Ersetzt nur eine ANNAHME-Tiefe (nischen_fenster), eine Sweep-Messung bleibt (Fotowert steht in nische.laibung). Test: test_nische_annahme.py.
+NACHTRAG 25.11.2026 (Kette 1122zd f00: Fensterlaibungen 1,05 m "ab Wand" gemessen, gebaut 1,41 m hinter der Fassadenebene): die Gerade Y = C_u + kappa C_w misst T
+ ab der Ebene w = 0 (Fassadenebene des Wandbilds), bauteile.fenster_aus_json schneidet aber ab der GESETZTEN Wand (schleife_korrekturen 'wandversatz' aus
+ wandlage_fotokanten, Schwabentor f00 -0,362) -> jede Laibung 0,36 m zu tief. Jetzt rechnet die Gerade in der Bauebene: Y = C_u + kappa (C_w - w_bezug)
+ (wand_bezug: dieselbe Funktion wie der Bau, bauteile.wandversatz_fassade), T gilt ab der gesetzten Wand - fuer Fenster UND Nische. Test: test_nische_wandbezug.py.
 """
 import sys, os, json, glob, argparse, numpy as np
 
@@ -158,6 +162,20 @@ def verdeckt(g, rast, q, b, max_leer=0.2):
     return float((g[i0:i1, j0:j1][:, ring] == 0).mean()) > max_leer
 
 
+def wand_bezug(fenster_pfad, F, F_fein=None):
+    """25.11.2026: Lage der GEBAUTEN Wand (m, + = aussen) gegen die Fassadenebene w = 0 - derselbe Bezug wie bauteile.fenster_aus_json (gesetzte Wandlage aus
+    schleife_korrekturen.json neben der Fensterliste, art 'wandversatz' von tools/wandlage_fotokanten.py). Ohne Eintrag 0 (der Bau schneidet dann ab w = 0).
+    Rueckfall ohne bauteile (manifold fehlt): messflaeche.versatz der Wandbild-Fassade (fassade_ortho.wandversatz, gleiche Quelle). Liefert (w, quelle)."""
+    kp = os.path.join(os.path.dirname(os.path.abspath(fenster_pfad)), "schleife_korrekturen.json")
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from bauteile import wandversatz_fassade
+        w = float(wandversatz_fassade(kp, F["o"], F["n"]))
+        return w, ("gesetzte Wandlage (schleife_korrekturen.json, bauteile.wandversatz_fassade)" if w else "Fassadenebene (kein Wandversatz)")
+    except ImportError:
+        v = ((F_fein or {}).get("messflaeche") or {}).get("versatz")
+        return (float(v), "messflaeche.versatz des Wandbilds (Rueckfall)") if v is not None else (0.0, "Fassadenebene (Rueckfall)")
+
+
 def seite_k(q, Cu, Cw):
     """(Vorzeichen der abgewandten Seite, k) oder None (Kamera vor dem Fenster / zu nah)."""
     if Cw < 2.0: return None
@@ -167,9 +185,10 @@ def seite_k(q, Cu, Cw):
     return None                                                              # Kamera vor dem Fenster: beide Laibungen verdeckt/klein
 
 
-def fenster_messen(bilder, kam, rel, rast, q, a, felder=None, bereich_fn=None, beide=False):
+def fenster_messen(bilder, kam, rel, rast, q, a, felder=None, bereich_fn=None, beide=False, w_bezug=0.0):
     """Alle Fotos fuer ein Fenster q -> dict(tiefe_ab_wand, fotos, k_spanne, streuung, punkte) oder dict(fehler).
-    felder: {foto: (Feld, ua, s_ref)} aus foto_feld (Vorrang, unabhaengig vom gebauten Modell); sonst Rueckfall Einzelfoto-Ortho."""
+    felder: {foto: (Feld, ua, s_ref)} aus foto_feld (Vorrang, unabhaengig vom gebauten Modell); sonst Rueckfall Einzelfoto-Ortho.
+    w_bezug (25.11.2026): Lage der gebauten Wand gegen w = 0 (wand_bezug); T = tiefe_ab_wand gilt ab dieser Wand (Y = C_u + kappa (C_w - w_bezug))."""
     zk = (q.get("bogen") or {}).get("kaempfer") or q["z1"]; P = []; felder = felder or {}
     for name, g in bilder:
         if name not in kam: continue
@@ -183,8 +202,8 @@ def fenster_messen(bilder, kam, rel, rast, q, a, felder=None, bereich_fn=None, b
         P.append(dict(foto=name, seite="rechts" if sg > 0 else "links", k=round(k, 4), u_obs=round(r[0], 3), s=round(r[1], 3), staerke=round(r[2], 2), quelle=qu))
     if not P: return dict(fehler="kein Foto zeigt eine Laibung", punkte=[])
     st = np.array([p["staerke"] for p in P]); P = [p for p in P if p["staerke"] >= a.staerke_rel * np.median(st)]
-    for p in P:                                                              # EXAKT (ohne Naeherung Cw >> T): Y = C_u + kappa C_w = b_seite - kappa T, kappa = (u_obs - C_u)/(C_w - s)
-        Cu, Cw = kam[p["foto"]]; ka = (p["u_obs"] - Cu) / (Cw - p["s"]); p["kappa"] = round(ka, 5); p["Y"] = round(Cu + ka * Cw, 4)
+    for p in P:                                                              # EXAKT (ohne Naeherung Cw >> T): Y = C_u + kappa (C_w - w_bezug) = b_seite - kappa T, kappa = (u_obs - C_u)/(C_w - s)
+        Cu, Cw = kam[p["foto"]]; ka = (p["u_obs"] - Cu) / (Cw - p["s"]); p["kappa"] = round(ka, 5); p["Y"] = round(Cu + ka * (Cw - w_bezug), 4)
     seiten = [x for x in ("rechts", "links") if sum(p["seite"] == x for p in P) >= 2]
     Q = [p for p in P if p["seite"] in seiten]
     if len(Q) < a.min_fotos or not seiten: return dict(fehler=f"weniger als {a.min_fotos} Fotos mit Laibung", punkte=P)
@@ -211,11 +230,11 @@ def fenster_messen(bilder, kam, rel, rast, q, a, felder=None, bereich_fn=None, b
     return dict(best, punkte=P)
 
 
-def nische_messen(bilder, kam, rel, rast, qn, a, felder=None, t_max=1.0):
+def nische_messen(bilder, kam, rel, rast, qn, a, felder=None, t_max=1.0, w_bezug=0.0):
     """24.11.2026 (WEG_HAND_ZU_KETTE Punkt 2, Nutzer 'Alle Masse muessen aus Fotos kommen'): NISCHENTIEFE wie die Fensterlaibung - Hinterkante der Nischenlaibung
     in Schraegfotos, Y = C_u + kappa C_w = b - kappa T (fenster_messen), nur Suchfeld zwischen Oeffnung und Nischenkante (bereich_nische), beide Hell/Dunkel-
     Richtungen. Gilt nur mit < t_max m (eine Blendnische ist keine Durchfahrt) und denselben Toren (>= min_fotos, k-Spanne, Streuung <= 25 %)."""
-    e = fenster_messen(bilder, kam, rel, rast, qn, a, felder, bereich_fn=bereich_nische, beide=True)
+    e = fenster_messen(bilder, kam, rel, rast, qn, a, felder, bereich_fn=bereich_nische, beide=True, w_bezug=w_bezug)
     if "fehler" not in e and e["tiefe_ab_wand"] >= t_max: e["fehler"] = f"unplausibel fuer eine Nische: T {e['tiefe_ab_wand']} m >= {t_max} m"
     return e
 
@@ -258,6 +277,7 @@ def main():
         if fid not in FF or not os.path.isdir(ed): bericht[fid] = "keine Einzelfoto-Orthos"; continue
         rs = FF[fid]["raster"]; rast = (rs["u0"], rs["z1"], rs["zelle"]); o = np.array(FF[fid]["o"], float); d = np.array(FF[fid]["d"], float); n = np.array(FF[fid]["n"], float)
         rp = os.path.join(a.fein, f"relief_{fid}.png"); rel = cv2.imread(rp, cv2.IMREAD_UNCHANGED) if os.path.exists(rp) else None
+        wb, wb_q = wand_bezug(a.fenster, F if F.get("o") is not None and F.get("n") is not None else FF[fid], FF[fid])     # 25.11.2026: T ab der GEBAUTEN Wand
         kam, bilder, KK = {}, [], {}
         for p in sorted(glob.glob(os.path.join(ed, "*.png"))):
             name = os.path.basename(p)[:-4]; kf = os.path.join(mp, f"K-{name}.json")
@@ -296,26 +316,26 @@ def main():
         L = []; tafel = []
         for qi, q in enumerate(F["fenster"]):                                 # 24.11.2026: zuerst die NISCHE (ihre Tiefe ist der Bezug der Fensterlaibung)
             if QN[qi] is None: continue
-            en = nische_messen(bilder, kam, rel, rast, QN[qi], a, felder_n[qi]); en["kasten"] = [QN[qi]["u0"], QN[qi]["u1"], QN[qi]["z0"], QN[qi]["z1"]]; en["art"] = "nische"
+            en = nische_messen(bilder, kam, rel, rast, QN[qi], a, felder_n[qi], w_bezug=wb); en["kasten"] = [QN[qi]["u0"], QN[qi]["u1"], QN[qi]["z0"], QN[qi]["z1"]]; en["art"] = "nische"
             L.append(en); tafel.append((f"{fid} NISCHE u {QN[qi]['u0']:+.2f}..{QN[qi]['u1']:+.2f}", en)); N = q["nische"]
-            if "fehler" not in en:                                           # T gilt ab w = 0 (Fassadenebene); die Wand liegt bei s_wand (Relief im Ring um die Nische)
-                s_w = ring_s(rel, rast, {k_: v_ for k_, v_ in QN[qi].items() if k_ != "_innen"}); en["s_wand"] = s_w; en["tiefe_ab_ebene"] = en["tiefe_ab_wand"]
-                en["tiefe_ab_wand"] = round(en["tiefe_ab_ebene"] + s_w, 3)
-                # Kopie 1122 f00 (24.11.): Kante wanderte nicht (u_obs fest) -> T = -s_wand = Vorderkante, keine Nischentiefe
-                if en["tiefe_ab_wand"] < 0.03: en["fehler"] = f"Hinterkante nicht von der Vorderkante getrennt (T {en['tiefe_ab_ebene']} ab Ebene, Wand {s_w:+.3f} -> {en['tiefe_ab_wand']:+.3f} m)"
+            if "fehler" not in en:                                           # 25.11.2026: T gilt schon ab der gebauten Wand (w_bezug), nicht mehr ab w = 0 + Relief im Ring
+                en["w_bezug"] = wb; en["w_bezug_quelle"] = wb_q
+                # Kopie 1122 f00 (24.11.): Kante wanderte nicht (u_obs fest) -> T ~ 0 ab Wand = Vorderkante, keine Nischentiefe
+                if en["tiefe_ab_wand"] < 0.03: en["fehler"] = f"Hinterkante nicht von der Vorderkante getrennt (T {en['tiefe_ab_wand']:+.3f} m ab der Wand {wb:+.3f})"
             if "fehler" in en: print(f"{fid} u {q['u0']:+.2f}: Nischenlaibung nicht gemessen - {en['fehler']} (bleibt {N.get('tiefe')} m, {str(N.get('tiefe_quelle'))[:60]})"); continue
-            N["laibung"] = {k: en[k] for k in ("seite", "tiefe_ab_wand", "fotos", "k_spanne", "streuung", "rest_m")}
+            N["laibung"] = {k: en[k] for k in ("seite", "tiefe_ab_wand", "fotos", "k_spanne", "streuung", "rest_m", "w_bezug")}
             if "ANNAHME" in str(N.get("tiefe_quelle", "")):
                 N["tiefe_vorher"] = N.get("tiefe"); N["tiefe"] = en["tiefe_ab_wand"]
                 N["tiefe_quelle"] = f"Fotos: Nischenlaibung in Schraegsicht ({en['fotos']} Fotos, {en['tiefe_ab_wand']:.2f} +- {en['streuung']:.2f} m, tools/laibung_aus_fotos.py)"
             print(f"{fid} u {q['u0']:+.2f}: NISCHE {en['tiefe_ab_wand']:.2f} m ab Wand (+-{en['streuung']:.2f}, {en['fotos']} Fotos) -> gebaut {N['tiefe']} ({str(N['tiefe_quelle'])[:40]})")
             n_ok += 1
         for qi, q in enumerate(F["fenster"]):
-            e = fenster_messen(bilder, kam, rel, rast, q, a, felder[qi]); e["kasten"] = [q["u0"], q["u1"], q["z0"], q["z1"]]; L.append(e); tafel.append((f"{fid} u {q['u0']:+.2f}..{q['u1']:+.2f}", e))
+            e = fenster_messen(bilder, kam, rel, rast, q, a, felder[qi], w_bezug=wb); e["kasten"] = [q["u0"], q["u1"], q["z0"], q["z1"]]; e["w_bezug"] = wb; e["w_bezug_quelle"] = wb_q
+            L.append(e); tafel.append((f"{fid} u {q['u0']:+.2f}..{q['u1']:+.2f}", e))
             if "fehler" in e: print(f"{fid} u {q['u0']:+.2f}: keine Laibung - {e['fehler']}"); continue
             t0 = float((q.get("nische") or {}).get("tiefe") or 0.0); T = e["tiefe_ab_wand"]
             if T <= t0 + 0.02: e["fehler"] = f"Laibung {T} m nicht hinter dem Nischengrund {t0} m"; print(f"{fid}: {e['fehler']}"); continue
-            q["laibung"] = {k: e[k] for k in ("seite", "tiefe_ab_wand", "fotos", "k_spanne", "streuung", "rest_m")}
+            q["laibung"] = {k: e[k] for k in ("seite", "tiefe_ab_wand", "fotos", "k_spanne", "streuung", "rest_m", "w_bezug")}
             q["tiefe"] = round(T - t0, 3); q["tiefe_quelle"] = f"Fotos: Laibung in Schraegsicht ({e['fotos']} Fotos, Tiefe ab Wand {T:.2f} +- {e['streuung']:.2f} m, tools/laibung_aus_fotos.py)"
             n_ok += 1; print(f"{fid} u {q['u0']:+.2f}: LAIBUNG {T:.2f} m ab Wand (+-{e['streuung']:.2f}, {e['fotos']} Fotos, |k| {e['k_spanne']}) -> Fenster {q['tiefe']:.2f} m hinter dem Nischengrund")
         bericht[fid] = L; bild(os.path.join(aus, f"laibung_{fid}.jpg"), tafel)
