@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_dach_veto_fototor.py - FOTO-TOR DES DOM1-VETO-ZUGS (tools/dachflaeche_aus_umriss.veto_foto_tor / rahmen_versatz / veto_block, bauteile.flaeche_aus_foto), 25.11.2026.
+"""test_dach_veto_fototor.py - FOTO-TOR DES DOM1-VETO-ZUGS (tools/dach_veto_fototor.py veto_foto_tor / rahmen_versatz / foto_tor_anwenden / main, bauteile.flaeche_aus_foto), 25.11.2026.
 
 Anlass: Lauf 1122zh (Stand 20261125_202029). Das Knotenveto (knoten_dom1_veto, 99c8f0792) legte den Knick des Foto-Polygonzugs von t 0,36 / z 39,88 (43/59 Grad)
 auf t 0,56 / z 40,08 (33/67 Grad): flacher Kragen bis zur halben Dachhoehe, die Fotos zeigen ein steiles gerades Zeltdach mit schmalem Knick. Ursache: Fotozug und
@@ -12,7 +12,7 @@ der Generator baut den Fotozug mit Beleg WIDERSPRUCH (T4). GEGENPROBE (T5): zeig
 """
 import sys, os, math, numpy as np
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
-import dachflaeche_aus_umriss as DF
+import dachflaeche_aus_umriss as DF, dach_veto_fototor as VF
 
 F_ = 0
 A = np.zeros(2); D = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])
@@ -73,10 +73,10 @@ dn = max(abs(a - b) for a, b in zip(neig(kv), neig(KN))) if kv and len(kv) == le
 pr(kv is not None and dn > 4.0, f"T1 ROT ohne Foto-Tor: Veto formt {KN} (Neigung {neig(KN)}) -> {kv} (Neigung {neig(kv) if kv else None}), Aenderung {dn:.1f} Grad (> 4)")
 
 # T2 Foto-Tor lehnt den Veto-Zug ab -> veto_block: Knoten nicht angewandt
-ft = DF.veto_foto_tor(KN, kv, FOT, A, EAVE, FUSS, ZF, UNTER) if kv else {}
+ft = VF.veto_foto_tor(KN, kv, FOT, A, EAVE, FUSS, ZF, UNTER) if kv else {}
 FF = dict(gueltig=True, familie="gerade", c=0.0, z_traufe=ZT, z_fuss=ZF, achse=[0, 0], fuss=dict(halb=0.8, theta=None, quelle="t"),
           segmente=dict(gueltig=True, k=2, knoten=[list(q) for q in KN], form="2 gerade Segmente (1 Knick)"))
-V = DF.veto_block(D, {}, EAVE, FUSS, ZT, FF, hoehe=L1, fotos=FOT, unterbau=UNTER)["dom1_veto"]; VK = V.get("knoten") or {}
+V = VF.foto_tor_anwenden(DF.veto_block(D, {}, EAVE, FUSS, ZT, FF, hoehe=L1)["dom1_veto"], FF["segmente"], EAVE, FUSS, ZT, ZF, FOT, UNTER); VK = V.get("knoten") or {}
 pr(ft.get("abgelehnt") is True and VK.get("angewandt") is False and (VK.get("foto_tor") or {}).get("abgelehnt") and "WIDERSPRUCH" in str(VK.get("grund")),
    f"T2 Foto-Tor lehnt ab: {ft.get('grund')}; veto_block angewandt={VK.get('angewandt')}")
 
@@ -100,11 +100,16 @@ KN_breit = [(0.0, ZT), (0.18, 40.3), (1.0, ZF)]
 L5 = laser_aus(KN, 0.0); iso5 = DF.laser_isolinien(D, L5, zs)
 kv5, _ = DF.knoten_dom1_veto(KN_breit, EAVE, FUSS, iso5)
 FF5 = dict(FF, segmente=dict(FF["segmente"], knoten=[list(q) for q in KN_breit]))
-V5 = DF.veto_block(D, {}, EAVE, FUSS, ZT, FF5, hoehe=L5, fotos=FOT, unterbau=UNTER)["dom1_veto"]; VK5 = V5.get("knoten") or {}
+V5 = VF.foto_tor_anwenden(DF.veto_block(D, {}, EAVE, FUSS, ZT, FF5, hoehe=L5)["dom1_veto"], FF5["segmente"], EAVE, FUSS, ZT, ZF, FOT, UNTER); VK5 = V5.get("knoten") or {}
 pr(kv5 is not None and VK5.get("angewandt") is True and not (VK5.get("foto_tor") or {}).get("abgelehnt") and not (VK5.get("rahmen_versatz") or {}).get("gleiche_gestalt", False),
    f"T5 Gegenprobe zu breiter Fotozug {KN_breit} -> Veto {kv5} besteht: {(VK5.get('foto_tor') or {}).get('grund')}")
 
 # T6 knoten_fehler = Restfehler von foto_segmente (gleiche Zahl, keine zweite Rechnung)
 nm, M, proj, C, hz, g = FOT[0]; erg = DF.foto_segmente(M, proj, A, C, EAVE, FUSS, ZT, ZF, UNTER, hz, k_max=1)
-pr(erg is not None and abs(erg[1][1] - DF.knoten_fehler(M, proj, A, C, EAVE, FUSS, ZF, UNTER, hz, [(0.0, ZT), (1.0, ZF)])) < 1e-9, f"T6 knoten_fehler = foto_segmente-Restfehler ({erg[1][1] if erg else None:.4f})")
+pr(erg is not None and abs(erg[1][1] - VF.knoten_fehler(M, proj, A, C, EAVE, FUSS, ZF, UNTER, hz, [(0.0, ZT), (1.0, ZF)])) < 1e-9, f"T6 knoten_fehler = foto_segmente-Restfehler ({erg[1][1] if erg else None:.4f})")
+# T7 Kettenstufe: dach_veto_fototor.main haengt sich an segmente_block/veto_block von dachflaeche_aus_umriss.main (Namen dort als Modul-Globale aufgerufen)
+import inspect
+src = inspect.getsource(DF.main)
+pr("segmente_block(" in src and "veto_block(" in src and "def segmente_block" not in src and "def veto_block" not in src,
+   "T7 dachflaeche_aus_umriss.main ruft segmente_block/veto_block als Modulnamen (Haken der Kettenstufe greift)")
 print("FEHLER:", F_); sys.exit(1 if F_ else 0)

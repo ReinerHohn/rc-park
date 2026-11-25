@@ -19,8 +19,6 @@ KERNMETHODE: Form aus Fotos, Wolke/DOM1 nur Veto. Vorbild tools/vordach_profil.p
     HOEHEN-TOR +1,73 m (Foto-Ebene ab der Ueberstand-Aussenkante 6,77 m statt Aufschiebling + 56-Grad-Flaeche wie im Laser).
     Beim Segment-Polygonzug (Block 'segmente') verschiebt das Veto nur die KNOTEN (knoten_dom1_veto, 25.11.2026 abends nach Kette 1122zf +1,43 m): gleiches t je Seite,
     Guard, Grenze aus den Laserdaten (veto_toleranz), Traufmischzelle ausgenommen; ohne gueltigen Zug bleibt der Fotozug mit WIDERSPRUCH im Beleg.
-    FOTO-TOR (25.11.2026 nachts, Lauf 1122zh: Veto formte 33/67 Grad statt Foto 43/59): der Veto-Zug gilt nur, wenn die guten Fotos ihn nicht ablehnen (veto_foto_tor);
-    sonst Fotozug + WIDERSPRUCH + rahmen_versatz (gleiche Gestalt, Laser dz tiefer = Rahmen-/Massstabsbefund fuer das Hoehen-Tor, kein Dachformbefund).
 Ausgabe: Block 'flaeche_foto' in audit/dach_profil.json {gueltig, familie, c, z_traufe, z_fuss, fuss {form, theta, halb}, fotos, stimmen, je_foto, grund}
 -> bauteile.dach_aus_profil baut bei 'gerade' die Dachflaeche als Ebenen von der Foto-Traufe bis zum Fuss (statt Wolkenscheiben), darueber Aufsatz aus spitze_foto.
 Bild audit/dachflaeche_umriss.jpg. Aufruf: dachflaeche_aus_umriss.py <objekt.json> [--profil P] [--aus A] [--bild B] [--max-fotos 300] [--nur-messen] [--root R]
@@ -177,13 +175,17 @@ def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K
     weitere Knicke durch Einfuegen in jedes Segment + Verfeinerung. -> {k: (knoten, fehler)} | None (zu wenige Hoehen)."""
     zz = np.array([z for z in hz if z_t + 0.3 <= z <= z_f + 0.8])
     if len(zz) < 15: return None
-    cache = {}
+    auf = aufsatz(fuss[0], fuss[1], z_f); cache = {}
     def fehler(x):
         key = tuple(np.round(x, 3))
         if key in cache: return cache[key]
         kn = knoten_aus_x(x, z_t, z_f); ts = [t for t, _ in kn]; ss = [z for _, z in kn]
         if any(b <= a + 1e-6 for a, b in zip(ts[:-1], ts[1:])) or any(b <= a + 1e-6 for a, b in zip(ss[:-1], ss[1:])): cache[key] = np.inf; return np.inf
-        cache[key] = knoten_fehler(maske, proj, A, C, eave, fuss, z_f, unterbau, hz, kn, zz); return cache[key]
+        hs = breite_messen(hypothese_maske(maske.shape, proj, ringe_knoten(eave, fuss, kn), list(unterbau) + [auf]), proj, A, zz, C)
+        d_ = np.array([hz[round(float(z), 2)] - hs[round(float(z), 2)] for z in zz if round(float(z), 2) in hs])
+        if len(d_) < 0.7 * len(zz): cache[key] = np.inf; return np.inf
+        b_ = float(np.clip(np.median(d_), -SEG_RAND_M, SEG_RAND_M))                  # gleichmaessiger Maskenrand (Segmentierung +-1..3 px) ist keine Form
+        cache[key] = float(np.mean(np.minimum(np.abs(d_ - b_), 1.5))); return cache[key]
     def verfeinern(x, f):
         x = np.array(x, float)
         for st in (0.1, 0.05, 0.025, 0.0125, 0.00625):
@@ -218,19 +220,6 @@ def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K
             bt.append(bool(min(anst) >= SEG_BESTIMMT_M))
         erg[k] = (kn, f, bt)
     return erg
-
-
-def knoten_fehler(maske, proj, A, C, eave, fuss, z_f, unterbau, hz, kn, zz=None):
-    """Restfehler EINES Fotos (m) fuer den Polygonzug kn: gemessene Halbbreiten hz gegen die der gerenderten Hypothese (Dachflaeche an den Knoten + Aufsatz + Unterbau),
-    gleichmaessiger Maskenrand bis SEG_RAND_M herausgerechnet, Ausreisser bei 1,5 m gedeckelt (wie foto_segmente). zz: Vergleichshoehen (Standard z_t + 0,3 .. z_f + 0,8).
-    -> Mittel |Rest| oder inf (< 70 % der Hoehen gerendert)."""
-    if zz is None: zz = np.array([z for z in hz if kn[0][1] + 0.3 <= z <= z_f + 0.8])
-    if len(zz) == 0: return np.inf
-    hs = breite_messen(hypothese_maske(maske.shape, proj, ringe_knoten(eave, fuss, kn), list(unterbau) + [aufsatz(fuss[0], fuss[1], z_f)]), proj, A, zz, C)
-    d_ = np.array([hz[round(float(z), 2)] - hs[round(float(z), 2)] for z in zz if round(float(z), 2) in hs])
-    if len(d_) < 0.7 * len(zz): return np.inf
-    b_ = float(np.clip(np.median(d_), -SEG_RAND_M, SEG_RAND_M))                      # gleichmaessiger Maskenrand (Segmentierung +-1..3 px) ist keine Form
-    return float(np.mean(np.minimum(np.abs(d_ - b_), 1.5)))
 
 
 def segmente_waehlen(erg, eave, fuss, gewinn_m=None):
@@ -442,72 +431,6 @@ def knoten_dom1_veto(knoten, eave, fuss, iso, k_max=K_MAX):
                                                                  neu_minus_laser_median_m=round(float(np.median(v_neu)), 2), neu_minus_laser_max_m=round(float(np.max(v_neu)), 2))
 
 
-# ---------------------------------------------------------------------------------------------------------------------------------------------------------
-# FOTO-TOR DES VETO-ZUGS (25.11.2026 nachts, Lauf 1122zh: Knotenveto legte den Knick von t 0,36 / z 39,88 auf t 0,56 / z 40,08 -> 33/67 Grad, flacher Kragen bis zur
-# halben Dachhoehe; Fotos zeigen ein gerades steiles Zeltdach mit schmalem Knick). URSACHE: der Laser widerspricht dem Fotozug NICHT in der Gestalt, sondern in der
-# HOEHE: Fotozug und Laser-Isolinien haben dieselbe Form (2. Segment 59 gegen 60 Grad), nach einem reinen Hoehenversatz dz 1,1 m (bzw. Massstab k 0,975) Rest 0,09-0,11 m
-# rms; die ROHE dichte Wolke (dach_profil.json dom1_veto.eingriffe 'wolke_m') ist so breit wie der Fotozug (volle Breite z 40: Foto 8,86/8,74, Wolke 8,98/8,71,
-# Laser 7,7/7,1 m) - "Wolke und Laser einig" war zirkulaer (die Scheiben in dach_profil.json sind schon DOM1-gekappt). Mit Traufring UND Fuss aus den Fotos fest kann
-# ein Zug mit <= 3 Segmenten einen Hoehenversatz nur durch Umformen erfuellen: Knick nach innen/oben, unten flach, oben steiler = Hoehenfeld als Gestalt.
-# REGEL (Laser nur Veto, Gestalt aus Fotokanten): ein Veto-Zug gilt nur, wenn die Fotos ihn nicht ablehnen. Je gutem Foto Restfehler Veto-Zug minus Fotozug
-# (knoten_fehler); schlechter = mehr als das Kantenrauschen DIESES Fotos (gewinn_m, sonst SEG_GEWINN_M). Abgelehnt, wenn >= MIN_FOTOS Fotos schlechter sehen und
-# sie unter den unterscheidenden Fotos (schlechter + besser) die Mehrheit SEG_KONSENS haben. Dann bleibt der Fotozug, Beleg WIDERSPRUCH + rahmen_versatz (Hinweis
-# an Hoehen-/Massstab-Tor: ein Rahmenfehler wird dort behoben, nicht durch Umformen eines Bauteils).
-def veto_foto_tor(kn_foto, kn_veto, fotos, A, eave, fuss, z_f, unterbau):
-    """fotos: Liste (name, maske, proj, C, hz, gewinn_m | None). -> dict(abgelehnt, fotos, schlechter, besser, gleich, median_delta_m, je_foto, grund)."""
-    je = []
-    for nm, mk, pj, C, hz, g in fotos:
-        zz = np.array([z for z in hz if kn_foto[0][1] + 0.3 <= z <= z_f + 0.8])
-        f0 = knoten_fehler(mk, pj, A, C, eave, fuss, z_f, unterbau, hz, kn_foto, zz); f1 = knoten_fehler(mk, pj, A, C, eave, fuss, z_f, unterbau, hz, kn_veto, zz)
-        if not (np.isfinite(f0) and np.isfinite(f1)): continue
-        je.append((nm, f1 - f0, SEG_GEWINN_M if g is None else float(g), f0, f1))
-    s = sum(1 for q in je if q[1] > q[2]); b = sum(1 for q in je if q[1] < -q[2]); n = len(je)
-    ab = bool(s >= MIN_FOTOS and s > b and s >= SEG_KONSENS * (s + b))
-    out = dict(abgelehnt=ab, fotos=n, schlechter=s, besser=b, gleich=n - s - b, median_delta_m=round(float(np.median([q[1] for q in je])), 3) if je else None,
-               fehler_foto_median_m=round(float(np.median([q[3] for q in je])), 3) if je else None, fehler_veto_median_m=round(float(np.median([q[4] for q in je])), 3) if je else None,
-               je_foto=[dict(foto=q[0], delta_m=round(q[1], 3), grenze_m=round(q[2], 3)) for q in je],
-               regel=f"abgelehnt, wenn >= {MIN_FOTOS} gute Fotos den Veto-Zug um mehr als ihr Kantenrauschen schlechter sehen und das >= {SEG_KONSENS:.0%} der unterscheidenden Fotos sind")
-    out["grund"] = (f"Fotos lehnen den Veto-Zug ab: {s} schlechter / {b} besser / {n - s - b} gleich (Restfehler Median {out['fehler_foto_median_m']} -> {out['fehler_veto_median_m']} m)"
-                    if ab else f"Fotos lehnen den Veto-Zug nicht ab: {s} schlechter / {b} besser / {n - s - b} gleich")
-    return out
-
-
-def rahmen_versatz(kn, eave, fuss, iso, z_lo, z_hi, tol=None, dz_max=3.0, schritt=0.02):
-    """Hoehenversatz dz, um den der Fotozug bei GLEICHER Gestalt ueber dem Laser liegt (Fotoflaeche in z + dz gegen Laser-Isolinie in z). Verglichen wird die VOLLE
-    Breite je Achse (-d/+d bzw. -n/+n gemittelt: ein waagrechter Lageversatz faellt heraus); Laserhoehen auf einem Plateau (Klemmung 'nach oben nicht breiter',
-    Laterne) zaehlen nicht. gleiche_gestalt: Rest <= tol (Vetogrenze aus den Laserdaten, sonst VETO_TOL) und <= halber Rest ohne Versatz.
-    -> dict(dz_m, rms_m, rms_ohne_m, hoehen, k_hinweis, gleiche_gestalt, text) | None (zu wenig Hoehen). Nur Befund, aendert nichts."""
-    sa = seiten_abstaende(eave, fuss); zk = sorted(iso); t_von_z = lambda z: np.interp(z, [q[1] for q in kn], [q[0] for q in kn], left=np.nan, right=np.nan)
-    def L(z, j):
-        zz = min(zk, key=lambda q: abs(q - z)); v = iso[zz][j] if abs(zz - z) < 0.06 else None; return np.nan if v is None else float(v)
-    pr = []
-    for z in zk:
-        if not (z_lo - 1e-6 <= z <= z_hi + 1e-6): continue
-        for a, b in ((0, 1), (2, 3)):
-            la, lb, la0, lb0 = L(z, a), L(z, b), L(z - 0.5, a), L(z - 0.5, b)
-            if np.isfinite([la, lb, la0, lb0]).all() and abs(la - la0) > 0.05 and abs(lb - lb0) > 0.05: pr.append((z, a, b, 0.5 * (la + lb)))
-    if len(pr) < 8: return None
-    def rest(dz):
-        r = []
-        for z, a, b, l_ in pr:
-            t = t_von_z(z + dz)
-            if np.isfinite(t): r.append(0.5 * ((sa[a][0] + t * (sa[a][1] - sa[a][0])) + (sa[b][0] + t * (sa[b][1] - sa[b][0]))) - l_)
-        return np.array(r)
-    r0 = rest(0.0); best = None
-    for dz in np.arange(-dz_max, dz_max + 1e-9, schritt):
-        r = rest(dz)
-        if len(r) >= max(8, 0.7 * len(pr)):
-            q = float(np.sqrt(np.mean(r ** 2)))
-            if best is None or q < best[0]: best = (q, float(dz), len(r))
-    if best is None: return None
-    zm = float(np.median([p[0] for p in pr])); k_ = zm / (zm + best[1]); r0q = float(np.sqrt(np.mean(r0 ** 2))) if len(r0) else float("nan")
-    gl = bool(best[0] <= (VETO_TOL if tol is None else tol) and best[0] <= 0.5 * r0q)
-    tx = (f"Fotozug = Laserform nach Hoehenversatz {best[1]:+.2f} m (Rest {best[0]:.2f} m rms, ohne {r0q:.2f} m; bei z {zm:.1f} entspricht das Massstab k {k_:.3f}) - "
-          f"Rahmen/Hoehe pruefen (tools/massstab_hoehe_tor.py), nicht die Dachform" if gl else
-          f"kein reiner Hoehenversatz: bester Versatz {best[1]:+.2f} m laesst {best[0]:.2f} m rms (ohne {r0q:.2f} m) - Form weicht vom Laser ab")
-    return dict(dz_m=round(best[1], 2), rms_m=round(best[0], 3), rms_ohne_m=round(r0q, 3) if len(r0) else None, hoehen=best[2], k_hinweis=round(k_, 4), gleiche_gestalt=gl, text=tx)
-
-
 def segmente_block(je, sicht, A, eave, fuss, z_t, z_f, unterbau, n_max, k_max=K_MAX):
     """Polygonzug je Foto (foto_segmente + segmente_waehlen) fuer alle Fotos mit genug Hoehen, gut = Deckung >= GUT_DECKUNG und Restfehler <= GUT_FEHLER;
     Konsens segmente_auswerten. -> Block 'segmente' (mit je_foto: k, Knoten, Restfehler je k)."""
@@ -652,9 +575,7 @@ def main(argv=None):
                                    + (f"; verworfen {SG['verworfen']}" if SG.get("verworfen") else "") if SG.get("gueltig") else f"UNGUELTIG {SG.get('grund')}"))
             if SG.get("gueltig") and not E.get("gueltig") and SG.get("k", 1) > 1:
                 E.update(gueltig=True, grund_familie=E.get("grund"), grund=None, z_fuss=SG["z_fuss"]); E.setdefault("familie", "segmente"); E.setdefault("c", 0.0)
-        if E.get("gueltig") and not a.ohne_dom1:
-            fot = [(q["foto"], *sicht[q["foto"]], q.get("gewinn_m")) for q in (E.get("segmente") or {}).get("je_foto", []) if q.get("gut") and q["foto"] in sicht]
-            E.update(veto_block(D, obj, eave, fuss, z_t, E, fotos=None if os.environ.get("DACH_VETO_OHNE_FOTOTOR") == "1" else fot, unterbau=unterbau))
+        if E.get("gueltig") and not a.ohne_dom1: E.update(veto_block(D, obj, eave, fuss, z_t, E))
     print(f"{len(mess)} Fotos mit Silhouette; Fuss in {E.get('fotos_mit_fuss')} (z {E.get('z_fuss')}, Streuung {E.get('z_fuss_streuung')}, {E.get('fuss')}); "
           + (f"FAMILIE {E['familie']} (c {E['c']}, Konsens {E['konsens']}, Restfehler {E['fehler_median']} m, gerade waere {E['fehler_gerade_median']} m), gute Fotos {E['fotos_gut']} {E['stimmen_gut']}" if E.get("gueltig") else f"UNGUELTIG: {E.get('grund')} {E.get('stimmen_gut', '')}"))
     for j in E.get("je_foto", [])[:80] if os.environ.get("DACHFLAECHE_DIAG") else []: print(f"   {j['foto'][-24:]:24s} c {j['c']:+.2f} zf {j['z_fuss']} Fehler {j['fehler']:.2f} (gerade {j['fehler_gerade']:.2f}) n {j['hoehen']}")
@@ -664,9 +585,8 @@ def main(argv=None):
     return 0 if E.get("gueltig") else 4
 
 
-def veto_block(D, obj, eave, fuss, z_t, E, hoehe=None, fotos=None, unterbau=None):
+def veto_block(D, obj, eave, fuss, z_t, E, hoehe=None):
     """DOM1-Isolinien zwischen Traufe und Fuss (+0,5 m) fuer bauteile.flaeche_aus_foto + Bericht, wie weit die gebaute Fotoflaeche draussen steht.
-    fotos/unterbau (aus main): gute Fotos (name, maske, proj, C, hz, gewinn_m) fuer das Foto-Tor des Veto-Zugs (veto_foto_tor); ohne Fotos kein Foto-Tor.
     -> dict(dom1_veto=...) bzw. {} ohne Rahmen/Laser."""
     if hoehe is None:
         from dach_profil_wolke import laser_im_rahmen
@@ -684,22 +604,11 @@ def veto_block(D, obj, eave, fuss, z_t, E, hoehe=None, fotos=None, unterbau=None
              groesster_ueberstand_m=round(max(ueber), 2) if ueber else 0.0, median_ueberstand_m=round(float(np.median(ueber)), 2) if ueber else 0.0,
              quelle="dach_profil_wolke.dom1_veto-Regeln (Klippe 3 m) auf die Ringe der gebauten Fotoflaeche; bauteile.flaeche_aus_foto setzt die Seiten auf die Isolinie")
     if SG.get("gueltig") and SG.get("knoten"):                                      # Polygonzug: Veto der Knoten (knoten_dom1_veto, wie bauteile.flaeche_aus_foto)
-        kn_f = [(0.0, z_t)] + [(float(t), float(z)) for t, z in SG["knoten"][1:-1]] + [(1.0, z_f)]
-        kv, vi = knoten_dom1_veto(kn_f, eave, fuss, iso)
-        if vi.get("foto_minus_laser_median_m") is not None or kv:
-            rv = rahmen_versatz(kn_f, eave, fuss, iso, vi.get("z_ab", z_t), z_f, tol=vi.get("tol_m"))
-            if rv: vi["rahmen_versatz"] = rv
-        if kv and fotos:                                                            # FOTO-TOR: der Veto-Zug muss vor den Fotos bestehen (Laser nur Veto)
-            ft = veto_foto_tor(kn_f, kv, fotos, fuss[0], eave, fuss, z_f, unterbau or []); vi["foto_tor"] = ft
-            if ft["abgelehnt"]:
-                vi.update(angewandt=False, knoten_veto_abgelehnt=kv, grund=f"WIDERSPRUCH Foto gegen Laser - {ft['grund']}; Fotozug bleibt"
-                          + (f"; {vi['rahmen_versatz']['text']}" if vi.get("rahmen_versatz") else "")); kv = None
-        V.update(quelle="dachflaeche_aus_umriss.knoten_dom1_veto: Polygonzug-Knoten gegen die Laser-Isolinien (gleiches t je Seite, Guard, Grenze aus Laserdaten), Foto-Tor veto_foto_tor; "
-                        "bauteile.flaeche_aus_foto baut diese Knoten (nicht bei knoten.foto_tor.abgelehnt)", knoten=vi)
-        print(f"DOM1-VETO Polygonzug: " + (f"Knoten {vi['knoten_foto']} -> {kv} (Foto bis {vi['foto_minus_laser_max_m']} m draussen, Grenze {vi['tol_m']} m, neu minus Laser Median {vi['neu_minus_laser_median_m']} m"
-                                             + (f"; Foto-Tor: {vi['foto_tor']['grund']}" if vi.get("foto_tor") else "") + ")"
+        kv, vi = knoten_dom1_veto([(0.0, z_t)] + [(float(t), float(z)) for t, z in SG["knoten"][1:-1]] + [(1.0, z_f)], eave, fuss, iso)
+        V.update(quelle="dachflaeche_aus_umriss.knoten_dom1_veto: Polygonzug-Knoten gegen die Laser-Isolinien (gleiches t je Seite, Guard, Grenze aus Laserdaten); bauteile.flaeche_aus_foto baut diese Knoten",
+                 knoten=vi)
+        print(f"DOM1-VETO Polygonzug: " + (f"Knoten {vi['knoten_foto']} -> {kv} (Foto bis {vi['foto_minus_laser_max_m']} m draussen, Grenze {vi['tol_m']} m, neu minus Laser Median {vi['neu_minus_laser_median_m']} m)"
                                              if kv else f"nicht angewandt: {vi.get('grund')}"))
-        if vi.get("rahmen_versatz"): print(f"DOM1 RAHMEN-BEFUND: {vi['rahmen_versatz']['text']}")
     print(f"DOM1-VETO Fotoflaeche: {len(ein)} Ringseiten mehr als {VETO_TOL} m ausserhalb der Laser-Isolinie (Median {V['median_ueberstand_m']} m, groesster {V['groesster_ueberstand_m']} m)"
           + (" -> Seiten auf die Isolinie (Knick/Aufschiebling statt gerader Ebene ab der Ueberstand-Aussenkante)" if ein else " -> Fotoflaeche passt zum Laser"))
     return dict(dom1_veto=V)
