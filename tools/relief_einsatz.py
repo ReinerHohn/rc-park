@@ -42,6 +42,31 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=Fal
     return m
 
 
+def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01):
+    """ZIFFERBLATT AUS VEKTORKONTUREN (25.11.2026, Nutzer: Uhr der Kette "verrauscht, ein bisschen verpixelt"). Liest die Konturen aus tools/uhren_wandbild.py
+    (kontur_xy/kontur_n: Polygone in m um die Scheibenmitte, Loecher gerade/ungerade) und baut dieselbe Hoehenordnung wie koerper() auf dem Hoehenfeld -
+    Ring bis w_ring, Innenfeld bis w_feld, Zeichen + hoch, Randwulst an den gemessenen Kreisen (Breite d_min) - aber als senkrecht extrudierte glatte Flaechen
+    statt Zellstufen. Jedes Zeichen steht auf dem Ring bzw. Feld (1 cm eingebunden): nichts schwebt. Kreise mit Sehnenfehler <= 'sehne' (m).
+    Rueckgabe manifold3d.Manifold im Fassadenrahmen (a, t, n) oder None (keine Konturen im npz bzw. OHNE_KONTUR=1 -> Aufrufer nimmt koerper())."""
+    Z = np.load(npz)
+    if "kontur_xy" not in Z.files or os.environ.get("OHNE_KONTUR") == "1": return None
+    from manifold3d import Manifold, CrossSection as CS, FillRule
+    xy = Z["kontur_xy"].astype(np.float64); nn = Z["kontur_n"].astype(int); P = np.split(xy, np.cumsum(nn)[:-1])
+    a, t, n = Z["a"], Z["t"], Z["n"]; px = float(Z["px"]); S = 0.5 * Z["rel"].shape[0] * px; uc, zc = float(Z["u0"]) + S, float(Z["z0"]) + S
+    ra, ri = 0.5 * float(Z["d_aussen"]), 0.5 * float(Z["d_innen"]); dm = float(Z["d_min"]); ho = float(Z["hoch"])
+    hR = float(Z["w_ring"]) + flaeche + sockel; hF = float(Z["w_feld"]) + flaeche + sockel; e = 0.01
+    kr = lambda r: CS.circle(r, max(64, int(np.ceil(np.pi / np.arccos(max(1 - sehne / r, -1.0))))))
+    basis = kr(ra).extrude(hR + tiefe).translate((0, 0, -tiefe)) - kr(ri).extrude(hR - hF + 1.0).translate((0, 0, hF))
+    G = CS([p for p in P if len(p) >= 3], FillRule.EvenOdd) + (kr(ra) - kr(ra - dm))
+    if bool(Z["wulst_innen"]): G = G + (kr(ri + 0.5 * dm) - kr(max(ri - 0.5 * dm, 0.01)))
+    Gr = (G ^ kr(ra)) - kr(ri); Gf = G ^ kr(ri)
+    m = basis + Gr.extrude(ho + e).translate((0, 0, hR - e)) + Gf.extrude(ho + e).translate((0, 0, hF - e))
+    tl = m.decompose()                                                    # Ring- und Feldteil teilen sich den Innenkreis -> Splitter ohne Volumen (STL nicht sauber) weg
+    if len(tl) > 1: m = Manifold.compose([p for p in tl if p.volume() > 1e-9])
+    T = np.array([[t[0], 0.0, n[0], a[0] + uc * t[0]], [t[1], 0.0, n[1], a[1] + uc * t[1]], [0.0, 1.0, 0.0, zc]])
+    return m.transform(T)
+
+
 def main():
     import cv2
     ap = argparse.ArgumentParser(); ap.add_argument("netz"); ap.add_argument("aus"); ap.add_argument("--ecke_a", nargs=2, type=float, required=True); ap.add_argument("--ecke_b", nargs=2, type=float, required=True)
