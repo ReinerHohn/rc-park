@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""bauteil_schleife.py - SCHNELLE BAUTEIL-SCHLEIFE (TEILBAU): ein Bauteil neu messen + bauen + Detailbild + Bestand-Tor seiner Zone + Handvergleich-Zeile,
+auf den EINGEFRORENEN Ergebnissen des letzten vollen Kettenlaufs, in einem EIGENEN Ausgabeordner (25.11.2026).
+Verwandt/Vorlaeufer: tools/gesamtkette.py (fuehrt die Stufen selbst aus: --teilbau PLAN, nichts dupliziert), tools/ketten_probelauf.sh + tools/ketten_probe.py
+(ganze Kette in einer KOPIE), tools/code_stand.py (Stand-Schluessel der Erzeuger), tools/teile_abstand.py (je Bauteil einzeln bauen), bauteile.zwischenstand
+(Generator-Zwischenspeicher), tools/ebenen_schleife.py / tools/koerper_schleife.py (Schleifen je Bauteilart ohne Kettenlauf).
+
+WARUM (Kette kette-schwabentor-null-1122zd, `gesamtkette.py ... --ab bauen`): 248 min je Lauf, davon nur 39 min in den 48 Stufen bauplan_*/bauen_*; der Rest
+(seiten_luecken 68, bestand_tor 42, fassaden_kette 40, konvergenz 22 min ...) aendert sich nicht, wenn nur der Code EINES Bauteils geaendert wurde. Eine
+Rueckmeldung alle 4 h buendelte viele Fixes ohne Zuordnung. Der Handbau kam weit, weil er je Bauteil in Minuten mass, baute und das Bild ansah.
+
+  bauteil_schleife.py liste
+  bauteil_schleife.py einfrieren <ziel> [--repo REPO] [--wurzel W]       nach einem VOLLEN Lauf (CPU, Kopie ~1,5 GB, ~1 min) -> W/<ziel>/stand_<laufstart>/
+  bauteil_schleife.py plan <ziel> <bauteil> [--stand DIR] [--wurzel W]   Stufen, Guard, erwartete Dauer (SCHAETZUNG aus den Stufenzeiten des Standes); schreibt nichts
+  bauteil_schleife.py lauf <ziel> <bauteil> [--stand DIR] [--wurzel W]   Teilbau (als Job, Skill langer-job) -> W/<ziel>/teil_<bauteil>_<zeit>/
+Standard W = /media/oem/rcdaten/rc-park_teilbau (gross, nie Root). <bauteil> = Name aus hand_vergleich (galerie, uhr, tor, ...; `liste`).
+
+ABLAUF lauf: Stand (Objektordner modelle/<ziel>, Generator-Rumpf, STL, Datenordner fassade/fassade_fein/kanten/ebenen/bauplan, Kettenbericht) -> Kopie in den
+Ausgabeordner; dort repo/ = Ueberlagerung des Repos (tools -> Code DIESES Arbeitsbaums, modelle/<ziel> = Kopie, Rest Verknuepfungen) und daten/ (Kopie; pipe und
+fotos nur verknuepft, nur gelesen). Dann `repo/tools/gesamtkette.py --teilbau plan.json`: nur die Mess-Stufen dieses Bauteils (FAMILIEN) laufen, alle anderen Stufen
+geben das rc des eingefrorenen Laufs zurueck (keine Rechnung, Belege nur auf Existenz, nie beiseite), Bau nur wenn seit dem letzten Bau eine Stufe gerechnet hat
+(mindestens einmal), danach neben_details --nur <zonen>, bestand_tor --nur_zonen <zonen> --teilbau (schreibt den Bestand NIE fort), hand_vergleich.
+Ergebnis: <aus>/TEILBAU.txt + teilbau_ergebnis.json, Zeile "TEILBAU - kein Ersatz fuer den vollen Lauf"; Detailbilder repo/modelle/<ziel>/audit/neben_detail_<zone>.jpg.
+
+GUARD (Stand-Mechanik tools/code_stand.py, keine zweite): einfrieren schreibt je Stufe des vollen Laufs (Gruppen kanten..bauplan = was ein Lauf `--ab bauen` neu
+rechnet; sfm/tore/dach haengen nach der Kettenregel nur an Eingaben) den CODE-STAND ihrer Werkzeuge - aus dem Repo des Laufs, nur wenn keine der Dateien nach dem
+Laufstart geaendert wurde (sonst 'unbekannt'); hat gesamtkette den Stand BEIM STUFENSTART aufgezeichnet (code_stand_fein, seit 25.11.), gilt dieser.
+Immer code_stand(fein=True): aus Hilfsmodulen wie bauteile.py zaehlt nur der nachweislich benutzte Teil (fassaden_kette nutzt 12 von 97 Funktionen/Klassen) -
+eine Aenderung an einem anderen Baustein laesst den Fassaden-Stand gueltig; nicht beweisbare Nutzung -> ganze Datei (code_stand.py Kopf FEIN). lauf/plan rechnet den CODE-STAND mit dem Code dieses Arbeitsbaums neu: weicht er ab (oder unbekannt), ist die
+eingefrorene Ausgabe dieser Stufe veraltet -> Gruppe kanten/fototor/fenster/bauplan: wird im Teilbau mitgerechnet ('nachgezogen', Dauer steht im Plan);
+Gruppe fassaden (schreibt ins SfM-Netz pipe/openmvs und loescht die Mono-Reliefs vor dem Neurechnen - nicht teilbar): VERWEIGERT (rc 2), voller Lauf noetig.
+Ebenso verweigert: fehlende eingefrorene Eingabe, letzter Lauf ohne Ergebnis/abgebrochen, Kette laeuft gerade fuer dieses Objekt, zu wenig Platz.
+Exit: 0 Teilbau gelaufen (Urteil im Ergebnis), 2 verweigert (Guard), 3 Aufruf, 4 Teilbau-Kette mit Fehler.
+"""
+import os, sys, re, ast, json, glob, time, shutil, subprocess
+
+T = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(T)
+sys.path.insert(0, T)
+from code_stand import code_stand, dateien as code_dateien
+
+WURZEL = os.environ.get("RCPARK_TEILBAU_WURZEL", "/media/oem/rcdaten/rc-park_teilbau")
+DATEN = "/media/oem/scan/rc-park_daten"
+PY = "/media/oem/scan/venv-seg/bin/python"
+STUFEN_GRUPPEN = ["bauen", "kanten", "fototor", "fassaden", "fenster", "bauplan"]      # Reihenfolge wie gesamtkette.STUFEN; was ein Lauf --ab bauen neu rechnet
+GUARD_GRUPPEN = ("kanten", "fototor", "fassaden", "fenster", "bauplan")                # deren eingefrorene Ausgaben der Guard gegen den Code-Stand prueft
+TEIL_GRUPPEN = ("kanten", "fototor", "fenster", "bauplan")                              # im Teilbau ausfuehrbar (fassaden nicht teilbar, siehe Kopf)
+IMMER = ("hand_vergleich", "neben_details", "bestand_tor", "bauen_teilbau")            # laufen in jedem Teilbau
+IMMER_PRAEFIX = ("generator_erneuern",)
+DATEN_KOPIE = ("fassade", "fassade_fein", "kanten", "ebenen", "bauplan", "messkoerper.stl", "gesamtkette_bericht.json")
+DATEN_VERKNUEPFT = ("pipe", "fotos", "video_frames")                                    # nur gelesen
+HINWEIS = "TEILBAU - kein Ersatz fuer den vollen Lauf"
+
+# FAMILIEN je Bauteilart (Namen = Bauteile von tools/hand_vergleich.py, keine Objektnamen): Mess-Stufen der Kette (Name in tools/gesamtkette.py, '*' = Praefix) und
+# Zonen-Praefixe der Erkennung (tools/neben_details.py / bestand_tor.py). Jede Familie beginnt bei der Stufe, die ihre Bauliste NEU schreibt (Folgestufen
+# aendern sie an Ort und Stelle - ohne Neuschreiben wuerden sie eine schon bearbeitete Liste ein zweites Mal bearbeiten).
+# FOLGE: misst das GEBAUTE Modell und korrigiert es im letzten Bau (bauteile.hoehen_aus_json) - ein eingefrorener Wert stammt vom alten Modell; laeuft darum in
+# jeder Familie mit (wie im vollen Lauf nach dem Bau des Bauplans), kostet ~10 s + einen Bau.
+FOLGE_STUFEN = ["bauplan_hoehen"]
+_NACHBAU = ("bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle", "bauplan_spitze_umriss", "bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_vorbau_fototor")
+_VORBAU = ["bauplan_sweep_f*", "bauplan_vorbauten", "bauplan_ebenen", "bauplan_ebenen_masse", "bauplan_vorbau_beleg", "bauplan_vorbau_fototor"]
+_TOR = ["oeffnungen_bogen", "oeffnungen_durchfahrt", "bauplan_oeffnungen_wandbild", "bauplan_oeffnungen_durchfahrt", "bauplan_bogen_gewaende"]
+FAMILIEN = {
+    "galerie": dict(stufen=_VORBAU, zonen=["vorbau_"]),
+    "vordach": dict(stufen=_VORBAU + ["bauplan_vordach_profil"], zonen=["vordach_", "vorbau_"]),
+    "uhr": dict(stufen=["bauplan_uhren"], zonen=["uhr_"]),
+    "tor": dict(stufen=_TOR, zonen=["oeffnung_"]),
+    "tor_durchfahrt": dict(stufen=_TOR, zonen=["oeffnung_"]),
+    "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende",
+                                     "bauplan_laibung", "bauplan_sohlbank", "bauplan_fenster_form_tor"], zonen=["fenster_"]),
+    "laterne": dict(stufen=["bauplan_spitze_umriss", "bauplan_laterne_foto"], zonen=["laterne", "spitze"]),
+    "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto"], zonen=[]),
+    "treppenturm": dict(stufen=["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle"], zonen=["rund"]),
+    "umgang": dict(stufen=["bauplan_umgang"], zonen=["umgang"]),
+    "eckquader": dict(stufen=["bauplan_ortsteine"], zonen=["ortsteine"]),
+    "linien": dict(stufen=["bauplan_linien"], zonen=["linien_"]),
+}
+
+
+class Verweigert(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ Stufenkarte aus tools/gesamtkette.py (Syntaxbaum, kein Handverzeichnis)
+def _name_von(k):
+    """Stufenname aus dem 2. Argument von lauf()/bauen(): Konstante -> 'x'; f"x{i}" oder "x" + y -> 'x*'; sonst None."""
+    if isinstance(k, ast.Constant) and isinstance(k.value, str): return k.value
+    if isinstance(k, ast.JoinedStr) and k.values and isinstance(k.values[0], ast.Constant): return k.values[0].value + "*"
+    if isinstance(k, ast.BinOp) and isinstance(k.left, ast.Constant) and isinstance(k.left.value, str): return k.left.value + "*"
+    return None
+
+
+def stufen_karte(quelltext):
+    """{stufenname: dict(gruppe, werkzeuge)} fuer jeden lauf()/bauen()-Aufruf in gesamtkette.py. Gruppe = erstes dran("X") im naechsten umgebenden if;
+    Werkzeuge = 'tools/<x>.py|.sh'-Konstanten im Befehl (bauen() -> bauen_abnehmen.sh)."""
+    baum = ast.parse(quelltext); karte = {}
+
+    def dran_von(test):
+        for k in ast.walk(test):
+            if isinstance(k, ast.Call) and isinstance(k.func, ast.Name) and k.func.id == "dran" and k.args and isinstance(k.args[0], ast.Constant): return k.args[0].value
+        return None
+
+    def gehe(k, gruppe):
+        if isinstance(k, ast.If):
+            g = dran_von(k.test) or gruppe
+            gehe(k.test, gruppe)
+            for c in k.body: gehe(c, g)
+            for c in k.orelse: gehe(c, gruppe)
+            return
+        if isinstance(k, ast.Call) and isinstance(k.func, ast.Name) and k.func.id in ("lauf", "bauen") and len(k.args) >= 2:
+            n = _name_von(k.args[1])
+            if n:
+                w = ["bauen_abnehmen.sh"] if k.func.id == "bauen" else sorted({os.path.basename(c.value) for c in ast.walk(k.args[2]) if isinstance(c, ast.Constant) and isinstance(c.value, str)
+                                                                               and re.fullmatch(r"tools/\w+\.(py|sh)", c.value)}) if len(k.args) > 2 else []
+                e = karte.setdefault(n, dict(gruppe=gruppe, werkzeuge=[]))
+                e["werkzeuge"] = sorted(set(e["werkzeuge"]) | set(w))
+                if e["gruppe"] is None: e["gruppe"] = gruppe
+        for c in ast.iter_child_nodes(k): gehe(c, gruppe)
+
+    gehe(baum, None)
+    return karte
+
+
+def karte_eintrag(karte, name):
+    """Eintrag zu einem konkreten Stufennamen (exakt, sonst laengster passender Praefix 'x*')."""
+    if name in karte: return karte[name]
+    p = [k for k in karte if k.endswith("*") and name.startswith(k[:-1])]
+    return karte[max(p, key=len)] if p else None
+
+
+def passt(name, muster):
+    """Stufenname gegen Familienmuster ('x' exakt, 'x*' Praefix)."""
+    return any(name == m or (m.endswith("*") and name.startswith(m[:-1])) for m in muster)
+
+
+# ------------------------------------------------------------------ Stand des vollen Laufs
+def letzter_voller_lauf(B):
+    """Index des LAUF_START des letzten VOLLEN Laufs (kein Teilbau/Teillauf) und dessen Ergebnis; Verweigert, wenn er nicht sauber zu Ende lief."""
+    S = B.get("schritte") or []; E = B.get("lauf_ergebnis") or {}
+    st = [i for i, e in enumerate(S) if e.get("stufe") == "LAUF_START" and not e.get("teilbau")]
+    if not st: raise Verweigert("Kettenbericht ohne LAUF_START - kein voller Lauf")
+    i0 = st[-1]
+    if not E.get("zeit") or E["zeit"] < S[i0].get("zeit", ""): raise Verweigert(f"letzter Lauf (Start {S[i0].get('zeit')}) ohne Ergebnis - laeuft noch oder abgebrochen; nach dem Laufende einfrieren")
+    if E.get("abbruch"): raise Verweigert(f"letzter Lauf abgebrochen: {E['abbruch'][:200]}")
+    return i0, E
+
+
+def stufen_des_laufs(B, i0):
+    """{stufe: dict(rc, sekunden)} der im Lauf ab i0 wirklich GESTARTETEN Stufen (Eintraege mit rc und sekunden; letzte Ausfuehrung zaehlt)."""
+    out = {}
+    for e in (B.get("schritte") or [])[i0 + 1:]:
+        if e.get("stufe") == "LAUF_START": break
+        if "rc" in e and "sekunden" in e and not e.get("eingefroren"):
+            out[e["stufe"]] = dict(rc=e["rc"], sekunden=e["sekunden"], **{k: e[k] for k in ("werkzeuge_lauf", "code_stand_fein") if k in e})
+    return out
+
+
+def kette_laeuft(ziel):
+    """True, wenn gerade eine gesamtkette.py fuer dieses Ziel laeuft (ohne pkill-Muster, nur lesen)."""
+    try: r = subprocess.run(["pgrep", "-af", "gesamtkette[.]py"], capture_output=True, text=True).stdout
+    except OSError: return False
+    return any(re.search(r"--ziel[ =]" + re.escape(ziel) + r"(\s|$)", z) and "--teilbau" not in z for z in r.splitlines())
+
+
+def _repo_des_objekts(ziel, repo=None):
+    """Repo, in dem der volle Lauf den Objektordner schrieb: --repo, sonst dieses Repo oder der Haupt-Arbeitsbaum (git common dir)."""
+    kand = [repo] if repo else [ROOT]
+    if not repo:
+        try: kand.append(os.path.dirname(os.path.abspath(subprocess.run(["git", "-C", ROOT, "rev-parse", "--git-common-dir"], capture_output=True, text=True).stdout.strip())))
+        except OSError: pass
+    for r in kand:
+        if r and os.path.exists(os.path.join(r, "modelle", ziel, "objekt.json")) and os.path.isdir(os.path.join(r, "modelle", ziel, "audit")): return os.path.abspath(r)
+    raise Verweigert(f"kein Objektordner modelle/{ziel} mit audit/ in {kand}")
+
+
+def _platz(pfad, noetig_b, reserve_gb=15):
+    os.makedirs(pfad, exist_ok=True); frei = shutil.disk_usage(pfad).free
+    if frei < noetig_b + reserve_gb * 2 ** 30: raise Verweigert(f"zu wenig Platz auf {pfad}: frei {frei / 2 ** 30:.1f} GB < {noetig_b / 2 ** 30:.1f} GB + {reserve_gb} GB Mindestplatz")
+
+
+def _groesse(p):
+    if os.path.islink(p): return 0
+    if os.path.isfile(p): return os.path.getsize(p)
+    return sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(p) for f in fs if not os.path.islink(os.path.join(d, f)))
+
+
+def _kopie(q, z, verknuepft=()):
+    """Datei/Ordner kopieren (Verknuepfungen bleiben Verknuepfungen); Eintraege in 'verknuepft' (Namen erster Ebene) nur verknuepfen."""
+    if os.path.isdir(q) and not os.path.islink(q):
+        os.makedirs(z, exist_ok=True)
+        for n in os.listdir(q):
+            if n in verknuepft: os.symlink(os.path.realpath(os.path.join(q, n)), os.path.join(z, n))
+            elif os.path.isdir(os.path.join(q, n)) and not os.path.islink(os.path.join(q, n)): shutil.copytree(os.path.join(q, n), os.path.join(z, n), symlinks=True)
+            else: shutil.copy2(os.path.join(q, n), os.path.join(z, n), follow_symlinks=False)
+    else: shutil.copy2(q, z, follow_symlinks=False)
+
+
+def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
+    """Stand des letzten VOLLEN Laufs sichern -> <wurzel>/<ziel>/stand_<laufstart>/ {repo/modelle/<ziel>, <ziel>_gen.py, stl/<STL>, daten/..., stand.json}."""
+    if kette_laeuft(ziel): raise Verweigert(f"es laeuft gerade eine Kette fuer {ziel} - nach dem Laufende einfrieren")
+    repo = _repo_des_objekts(ziel, repo); D = daten or os.path.join(DATEN, ziel); Z = os.path.join(repo, "modelle", ziel)
+    bp = os.path.join(D, "gesamtkette_bericht.json")
+    if not os.path.exists(bp): raise Verweigert(f"{bp} fehlt")
+    B = json.load(open(bp)); i0, E = letzter_voller_lauf(B); start = B["schritte"][i0]["zeit"]
+    t_start = time.mktime(time.strptime(start, "%Y-%m-%d %H:%M:%S"))
+    obj = json.load(open(os.path.join(Z, "objekt.json"))); stl = os.path.join(repo, obj.get("stl") or f"modelle/stl/{ziel}_1-87.stl"); gen = os.path.join(repo, "modelle", f"{ziel}_gen.py")
+    for p in (stl, gen, os.path.join(D, "fassade", "fassaden.json")):
+        if not os.path.exists(p): raise Verweigert(f"eingefrorene Eingabe fehlt: {p}")
+    karte = stufen_karte(open(os.path.join(repo, "tools", "gesamtkette.py")).read())
+    gel = stufen_des_laufs(B, i0); stufen = {}
+    for n, e in gel.items():
+        k = karte_eintrag(karte, n); g = (k or {}).get("gruppe"); w = (k or {}).get("werkzeuge") or []
+        x = dict(e, gruppe=g, werkzeuge=w)
+        cl = x.pop("code_stand_fein", None); wl = x.pop("werkzeuge_lauf", None)
+        if g in GUARD_GRUPPEN and w:
+            if cl and sorted(wl or []) == sorted(w): x.update(code_stand=cl, code_stand_quelle="beim Stufenstart (gesamtkette)")   # wirklich gelaufener Code
+            else:
+                neu_ = [os.path.basename(p) for p in code_dateien(*w, wurzel=os.path.join(repo, "tools")) if os.path.exists(p) and os.path.getmtime(p) > t_start]
+                if neu_: x.update(code_stand=None, grund=f"nach dem Laufstart geaendert: {', '.join(neu_[:6])}")
+                else: x.update(code_stand=code_stand(*w, wurzel=os.path.join(repo, "tools"), fein=True), code_stand_quelle="beim Einfrieren (Dateien aelter als der Laufstart)")
+        stufen[n] = x
+    sd = os.path.join(wurzel, ziel, "stand_" + start.replace("-", "").replace(" ", "_").replace(":", ""))
+    if os.path.exists(os.path.join(sd, "stand.json")): print(f"Stand schon eingefroren: {sd}"); return sd
+    quellen = [Z, stl, gen] + [os.path.join(D, n) for n in DATEN_KOPIE if os.path.exists(os.path.join(D, n))]
+    _platz(wurzel, sum(_groesse(q) for q in quellen))
+    tmp = sd + ".tmp"
+    if os.path.exists(tmp): raise Verweigert(f"{tmp} existiert (abgebrochenes Einfrieren?) - ansehen, dann beiseite legen")
+    os.makedirs(os.path.join(tmp, "repo", "modelle", "stl"))
+    _kopie(Z, os.path.join(tmp, "repo", "modelle", ziel)); _kopie(gen, os.path.join(tmp, "repo", "modelle", os.path.basename(gen)))
+    _kopie(stl, os.path.join(tmp, "repo", "modelle", "stl", os.path.basename(stl)))
+    os.makedirs(os.path.join(tmp, "daten"))
+    for n in DATEN_KOPIE:
+        if os.path.exists(os.path.join(D, n)): _kopie(os.path.join(D, n), os.path.join(tmp, "daten", n))
+    for n in DATEN_VERKNUEPFT:
+        if os.path.exists(os.path.join(D, n)): os.symlink(os.path.realpath(os.path.join(D, n)), os.path.join(tmp, "daten", n))
+    json.dump(dict(ziel=ziel, quelle=B.get("quelle"), lauf_start=start, lauf_ende=E.get("zeit"), lauf_rc=E.get("rc"), repo=repo, daten=D,
+                   stl=os.path.relpath(stl, repo), stufen=stufen, eingefroren=time.strftime("%Y-%m-%d %H:%M:%S"), hinweis=HINWEIS + " (Eingabe-Stand)"),
+              open(os.path.join(tmp, "stand.json"), "w"), indent=1, ensure_ascii=False)
+    os.rename(tmp, sd)
+    print(f"EINGEFROREN: {sd} (Lauf {start} .. {E.get('zeit')}, {len(stufen)} Stufen, davon Code-Stand unbekannt: "
+          f"{sum(1 for s in stufen.values() if s.get('gruppe') in GUARD_GRUPPEN and s.get('werkzeuge') and not s.get('code_stand'))})")
+    return sd
+
+
+def staende(wurzel=WURZEL):
+    """AUFRAEUM-HINWEIS (25.11.2026): alle Staende (stand_*) und Teilbau-Ausgaben (teil_*) unter <wurzel> mit Groesse und Alter -> Liste von dict.
+    LOESCHT NIE etwas (Loeschen nur nach ausdruecklichem Ja des Nutzers; Verknuepfungen pipe/fotos zaehlen nicht mit)."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(wurzel, "*", "stand_*")) + glob.glob(os.path.join(wurzel, "*", "teil_*"))):
+        if not os.path.isdir(p): continue
+        try: alter_h = (time.time() - os.path.getmtime(p)) / 3600
+        except OSError: continue
+        out.append(dict(pfad=p, ziel=os.path.basename(os.path.dirname(p)), art="stand" if os.path.basename(p).startswith("stand_") else "teilbau",
+                        gb=round(_groesse(p) / 2 ** 30, 2), alter_h=round(alter_h, 1), unfertig=p.endswith(".tmp")))
+    return out
+
+
+def staende_hinweis(wurzel=WURZEL, alt_h=48):
+    """Textzeilen fuer 'liste': je Stand/Teilbau Groesse + Alter, Summe, Hinweis auf alte (> alt_h Stunden) - nur Hinweis, kein Loeschen."""
+    S = staende(wurzel)
+    if not S: return [f"Staende unter {wurzel}: keine"]
+    z = [f"Staende/Teilbauten unter {wurzel} ({len(S)}, zusammen {sum(s['gb'] for s in S):.1f} GB) - NICHTS wird automatisch geloescht:"]
+    for s in S: z.append(f"  {s['art']:7s} {s['gb']:6.2f} GB  {s['alter_h']:6.1f} h alt  {s['pfad']}" + ("  (UNFERTIG .tmp)" if s["unfertig"] else ""))
+    alt = [s for s in S if s["alter_h"] > alt_h]
+    if alt: z.append(f"HINWEIS: {len(alt)} aelter als {alt_h} h ({sum(s['gb'] for s in alt):.1f} GB) - aufraeumen nur nach Ja des Nutzers (tools/auslagern.sh bzw. von Hand)")
+    return z
+
+
+def neuester_stand(ziel, wurzel=WURZEL):
+    s = sorted(glob.glob(os.path.join(wurzel, ziel, "stand_*", "stand.json")))
+    if not s: raise Verweigert(f"kein eingefrorener Stand unter {os.path.join(wurzel, ziel)} - zuerst: bauteil_schleife.py einfrieren {ziel} (nach einem vollen Lauf)")
+    return os.path.dirname(s[-1])
+
+
+# ------------------------------------------------------------------ Plan + Guard
+def planen(stand_dir, bauteil, code_tools=T):
+    """Plan des Teilbaus: laufen (Familie + nachgezogene veraltete Stufen), ab-Gruppe, rc der eingefrorenen Stufen, Zonen, Dauer-Schaetzung. Verweigert bei Guard."""
+    if bauteil not in FAMILIEN: raise Verweigert(f"Bauteil '{bauteil}' unbekannt - bekannt: {', '.join(sorted(FAMILIEN))}")
+    S = json.load(open(os.path.join(stand_dir, "stand.json"))); F = dict(FAMILIEN[bauteil]); F["stufen"] = F["stufen"] + FOLGE_STUFEN; ziel = S["ziel"]
+    karte = stufen_karte(open(os.path.join(code_tools, "gesamtkette.py")).read())
+    fehlt = [p for p in (os.path.join(stand_dir, "repo", "modelle", ziel, "objekt.json"), os.path.join(stand_dir, "repo", S["stl"]),
+                         os.path.join(stand_dir, "repo", "modelle", f"{ziel}_gen.py"), os.path.join(stand_dir, "daten", "fassade", "fassaden.json"),
+                         os.path.join(stand_dir, "daten", "gesamtkette_bericht.json")) if not os.path.exists(p)]
+    for n, e in S["stufen"].items():                                        # Eingaben, die der volle Lauf geschrieben hat, muessen im Stand liegen
+        if n == "kanten" and e["rc"] == 0 and not os.path.exists(os.path.join(stand_dir, "daten", "kanten", "kam_wahl.json")): fehlt.append("daten/kanten/kam_wahl.json")
+        if n == "bauplan_ebenen" and e["rc"] == 0 and not os.path.exists(os.path.join(stand_dir, "daten", "ebenen", "ebenen.json")): fehlt.append("daten/ebenen/ebenen.json")
+    if fehlt: raise Verweigert("eingefrorene Eingabe fehlt: " + "; ".join(fehlt))
+    for m in F["stufen"]:
+        k = karte.get(m) or karte_eintrag(karte, m.rstrip("*"))
+        if not k: raise Verweigert(f"Familie {bauteil}: Stufe {m} gibt es in tools/gesamtkette.py nicht (umbenannt?) - FAMILIEN anpassen")
+        if k["gruppe"] not in TEIL_GRUPPEN: raise Verweigert(f"Familie {bauteil}: Stufe {m} liegt in Gruppe {k['gruppe']} (nicht teilbar)")
+    laufen = set(); nachgezogen = {}; verweigert = []
+    for n, e in S["stufen"].items():
+        if passt(n, F["stufen"]): laufen.add(n); continue
+        if e.get("gruppe") not in GUARD_GRUPPEN or not e.get("werkzeuge") or n.startswith(("bauen", "abnahme_nach")) or n in IMMER or n.startswith(IMMER_PRAEFIX): continue   # Bauten laufen ohnehin neu
+        k = karte_eintrag(karte, n); w = (k or {}).get("werkzeuge") or e["werkzeuge"]
+        jetzt = code_stand(*w, wurzel=code_tools, fein=True)      # fein: aus Hilfsmodulen wie bauteile.py zaehlt nur der benutzte Teil (code_stand.py Kopf FEIN)
+        if e.get("code_stand") and jetzt == e["code_stand"]: continue
+        grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)})"
+        if e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
+        else: verweigert.append(f"{n} [{e['gruppe']}]: {grund}")
+    if verweigert: raise Verweigert("eingefrorene Ausgaben VERALTET gegen den Code dieses Arbeitsbaums, Gruppe nicht teilbar - voller Lauf noetig: " + "; ".join(verweigert[:8]))
+    gruppen = {(karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") for n in laufen} | {(karte.get(m) or karte_eintrag(karte, m.rstrip("*")))["gruppe"] for m in F["stufen"]}
+    ab = min((g for g in gruppen if g in TEIL_GRUPPEN), key=STUFEN_GRUPPEN.index)
+    sek = lambda n: (S["stufen"].get(n) or {}).get("sekunden") or 0
+    bz = sorted(sek(n) for n in S["stufen"] if n.startswith("bauen_mit")); bau = bz[len(bz) // 2] if bz else 150      # Median der Bauten des vollen Laufs
+    nd_alle = sek("neben_details"); bt_alle = sek("bestand_tor")
+    try: nd_ = json.load(open(os.path.join(stand_dir, "repo", "modelle", ziel, "audit", "neben_details.json"))).get("bauteile") or []
+    except (OSError, ValueError): nd_ = []
+    zn = [b["name"] for b in nd_ if any(b.get("name", "").startswith(z) for z in F["zonen"])]
+    try: bz_ = list((json.load(open(os.path.join(stand_dir, "repo", "modelle", ziel, "bestand", "bestand.json"))).get("zonen") or {}))
+    except (OSError, ValueError): bz_ = []
+    anteil_nd = len(zn) / max(1, len(nd_)); n_bz = len({z for z in bz_ + zn if any(z.startswith(p) for p in F["zonen"])})
+    n_bau = 1 + any((karte_eintrag(karte, n) or {}).get("gruppe") == "fenster" for n in laufen) + ((S["stufen"].get("bauplan_hoehen") or {}).get("rc") == 0) + any(passt(n, F["stufen"]) for n in _NACHBAU)
+    dauer = dict(stufen_s=sum(sek(n) for n in laufen), bau_s=bau * n_bau, neben_details_s=round(nd_alle * anteil_nd) if zn else 0,
+                 bestand_tor_s=round(bt_alle * n_bz / max(1, len(set(bz_) | set(b["name"] for b in nd_)))) if n_bz else 0,
+                 kopie_s=round(sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten")) / 2 ** 20 / 150))
+    dauer["summe_min"] = round(sum(dauer.values()) / 60, 1)
+    return dict(ziel=ziel, quelle=S.get("quelle"), bauteil=bauteil, stand=os.path.abspath(stand_dir), lauf_start=S["lauf_start"], ab=ab,
+                laufen=sorted(laufen), muster=F["stufen"], nachgezogen=nachgezogen, zonen=F["zonen"], zonen_gefunden=zn,
+                rc={n: e["rc"] for n, e in S["stufen"].items()}, dauer=dauer, hinweis=HINWEIS)
+
+
+def plan_laden(pfad, root, ziel):
+    """Fuer tools/gesamtkette.py --teilbau: Plan lesen und pruefen (laeuft nur im eigenen Ausgabeordner, nie auf dem Datenordner des vollen Laufs)."""
+    P = json.load(open(pfad))
+    if P.get("ziel") != ziel: raise SystemExit(f"TEILBAU: Plan gilt fuer {P.get('ziel')}, nicht fuer --ziel {ziel}")
+    if os.path.realpath(root) != os.path.realpath(P.get("repo", "")): raise SystemExit(f"TEILBAU nur im eigenen Ausgabeordner: Kette liegt in {root}, Plan verlangt {P.get('repo')}")
+    if os.path.realpath(P["daten"]) == os.path.realpath(os.path.join(DATEN, ziel)) or not os.path.realpath(P["daten"]).startswith(os.path.realpath(P["aus"])):
+        raise SystemExit(f"TEILBAU: Datenordner {P['daten']} ist nicht der eigene Ausgabeordner - verweigert (der volle Lauf darf nie ueberschrieben werden)")
+    return dict(P, laufen=set(P["laufen"]), gelaufen=[], seit_bau=False, gebaut=False)
+
+
+def entscheid(TB, name):
+    """None = Stufe laeuft im Teilbau; sonst (rc, '') des eingefrorenen Laufs. Bau ('bauen*') nur, wenn seit dem letzten Bau eine Stufe gerechnet hat."""
+    if name.startswith("bauen") and name != "bauen_teilbau":
+        if not TB["seit_bau"]: return (0, "")
+        TB["seit_bau"] = False; TB["gebaut"] = True; TB["gelaufen"].append(name); return None
+    if name in TB["laufen"] or passt(name, TB["muster"]) or name in IMMER or name.startswith(IMMER_PRAEFIX):
+        if name == "bauen_teilbau": TB["seit_bau"] = False; TB["gebaut"] = True
+        elif name not in IMMER: TB["seit_bau"] = True
+        TB["gelaufen"].append(name); return None
+    return (TB["rc"].get(name), "")
+
+
+# ------------------------------------------------------------------ Teilbau ausfuehren
+def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
+    """<aus>/repo = Repo-Ueberlagerung (tools -> Code dieses Arbeitsbaums; modelle/<ziel>, Generator-Rumpf, STL = Kopie des Standes; alles andere verknuepft
+    auf das Repo des vollen Laufs, nur gelesen) und <aus>/daten = Kopie der Daten des Standes (pipe/fotos verknuepft)."""
+    R = os.path.join(aus, "repo"); os.makedirs(os.path.join(R, "modelle", "stl"))
+    os.symlink(os.path.realpath(code_tools), os.path.join(R, "tools"))
+    for n in os.listdir(quelle_repo):
+        if n not in ("tools", "modelle", ".git") and not os.path.lexists(os.path.join(R, n)): os.symlink(os.path.join(quelle_repo, n), os.path.join(R, n))
+    SM = os.path.join(stand_dir, "repo", "modelle"); eigen = set(os.listdir(SM)) - {"stl"}
+    for n in os.listdir(os.path.join(quelle_repo, "modelle")):
+        if n not in eigen and n != "stl": os.symlink(os.path.join(quelle_repo, "modelle", n), os.path.join(R, "modelle", n))
+    for n in os.listdir(os.path.join(quelle_repo, "modelle", "stl")) if os.path.isdir(os.path.join(quelle_repo, "modelle", "stl")) else []:
+        if n not in os.listdir(os.path.join(SM, "stl")) and not n.startswith(ziel + "_"): os.symlink(os.path.join(quelle_repo, "modelle", "stl", n), os.path.join(R, "modelle", "stl", n))
+    for n in eigen: _kopie(os.path.join(SM, n), os.path.join(R, "modelle", n), verknuepft=("sfm",) if n == ziel else ())
+    for n in os.listdir(os.path.join(SM, "stl")): _kopie(os.path.join(SM, "stl", n), os.path.join(R, "modelle", "stl", n))
+    _kopie(os.path.join(stand_dir, "daten"), os.path.join(aus, "daten"), verknuepft=DATEN_VERKNUEPFT)
+    oj = os.path.join(R, "modelle", ziel, "objekt.json"); o = json.load(open(oj))
+    o["fassade_fein"] = os.path.join(aus, "daten", "fassade_fein")          # Bau (fassaden_kette.fein_ordner) liest das feine Wandbild der Kopie, nicht des vollen Laufs
+    o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)
+    json.dump(o, open(oj, "w"), indent=1, ensure_ascii=False)
+    return R
+
+
+def ergebnis(P, aus, rc_kette):
+    """Teilbau-Ergebnis aus den Berichten der Kopie: Handvergleich-Zeile(n) des Bauteils, Bestand-Urteil der Zonen, Detailbilder."""
+    A = os.path.join(aus, "repo", "modelle", P["ziel"], "audit"); lade = lambda n: (json.load(open(os.path.join(A, n))) if os.path.exists(os.path.join(A, n)) else None)
+    hv = lade("hand_vergleich.json") or {}; bt = lade("bestand_tor.json") or {}; nd = lade("neben_details.json") or {}
+    fam = [b for b, F in FAMILIEN.items() if F["stufen"] == FAMILIEN[P["bauteil"]]["stufen"]]
+    hand = [e for e in hv.get("bauteile") or [] if e.get("bauteil") in fam]
+    wahl = lambda z: any(z.startswith(p) for p in P["zonen"])
+    zonen = {z: e for z, e in (bt.get("zonen") or {}).items() if wahl(z)}
+    bilder = [os.path.join(A, os.path.basename(b["bild"])) for b in nd.get("bauteile") or [] if b.get("bild") and wahl(b.get("name", ""))]
+    try: B = json.load(open(os.path.join(aus, "daten", "gesamtkette_bericht.json"))); TE = B.get("teilbau_ergebnis") or {}
+    except (OSError, ValueError): TE = {}
+    E = dict(hinweis=HINWEIS, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), ziel=P["ziel"], bauteil=P["bauteil"], stand=P["stand"], lauf_start=P["lauf_start"],
+             rc_kette=rc_kette, fehlgeschlagen=TE.get("fehlgeschlagen"), gelaufen=TE.get("gelaufen"), nachgezogen=P["nachgezogen"],
+             hand=[dict(bauteil=e["bauteil"], urteil=e["urteil"], falsch={k: f"{v.get('ist')} statt {v.get('soll')}" for k, v in (e.get("masse") or {}).items() if not v.get("ok")}) for e in hand],
+             bestand=dict(rueckschritt=[r for r in bt.get("rueckschritt") or []], zonen={z: e.get("urteil") + (f" {e['alt']:.3f}->{e['neu']:.3f}" if "d" in e else "") for z, e in zonen.items()}) if bt else None,
+             bilder=bilder, dauer_min=round((time.time() - P["_t0"]) / 60, 1), dauer_schaetzung_min=P["dauer"]["summe_min"])
+    json.dump(E, open(os.path.join(aus, "teilbau_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
+    z = [f"{HINWEIS}: {P['bauteil']} am Stand {P['lauf_start']} ({E['dauer_min']} min, Schaetzung {E['dauer_schaetzung_min']} min, Kette rc {rc_kette})"]
+    z += [f"  HAND {h['bauteil']}: {h['urteil']}" + (" - " + ", ".join(f"{k} {v}" for k, v in h["falsch"].items()) if h["falsch"] else "") for h in E["hand"]] or ["  HAND: keine Zeile (Bauteil nicht in referenz_hand.json?)"]
+    z += ([f"  BESTAND {zz}: {u}" for zz, u in E["bestand"]["zonen"].items()] + [f"  BESTAND RUECKSCHRITT: {r}" for r in E["bestand"]["rueckschritt"]]) if E["bestand"] else ["  BESTAND: kein Urteil (keine Zone / Tor nicht gelaufen)"]
+    z += [f"  BILD {b}" for b in bilder] + ([f"  NACHGEZOGEN (Code-Stand veraltet): {', '.join(P['nachgezogen'])}"] if P["nachgezogen"] else [])
+    open(os.path.join(aus, "TEILBAU.txt"), "w").write("\n".join(z) + "\n"); print("\n".join(z), flush=True)
+    return E
+
+
+def lauf(ziel, bauteil, stand_dir=None, wurzel=WURZEL, aus=None, code_tools=T, kette_cmd=None):
+    if kette_laeuft(ziel): raise Verweigert(f"es laeuft gerade eine Kette fuer {ziel} (CPU/GPU gehoeren ihr; ein Teilbau rechnet nicht parallel)")
+    t0 = time.time(); stand_dir = stand_dir or neuester_stand(ziel, wurzel); P = planen(stand_dir, bauteil, code_tools)
+    S = json.load(open(os.path.join(stand_dir, "stand.json")))
+    aus = os.path.abspath(aus or os.path.join(wurzel, ziel, f"teil_{bauteil}_{time.strftime('%Y%m%d_%H%M%S')}"))
+    if os.path.exists(aus): raise Verweigert(f"{aus} existiert - eigener Ordner je Teilbau")
+    _platz(os.path.dirname(aus), sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten")))
+    os.makedirs(aus); R = ueberlagerung(stand_dir, aus, ziel, S["repo"], code_tools)
+    P.update(repo=R, daten=os.path.join(aus, "daten"), aus=aus, _t0=t0); pj = os.path.join(aus, "plan.json"); json.dump(P, open(pj, "w"), indent=1, ensure_ascii=False)
+    print(f"TEILBAU {bauteil} ({HINWEIS}): Stand {stand_dir}, ab {P['ab']}, Stufen {', '.join(P['laufen'])}; Schaetzung {P['dauer']['summe_min']} min -> {aus}", flush=True)
+    cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]
+    with open(os.path.join(aus, "teilbau.log"), "w") as L:
+        r = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=dict(os.environ, RCPARK_TEILBAU="1"))
+    return ergebnis(P, aus, r.returncode)
+
+
+def main(a):
+    if not a or a[0] in ("-h", "--help"): print(__doc__); return 3
+    opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
+    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or not a[i - 1].startswith("--"))]
+    w = opt("--wurzel", WURZEL)
+    try:
+        if pos[0] == "liste":
+            for b, F in FAMILIEN.items(): print(f"  {b:20s} Stufen {', '.join(F['stufen'])}; Zonen {', '.join(F['zonen']) or '-'}")
+            for z_ in staende_hinweis(w): print(z_)
+            return 0
+        if pos[0] == "einfrieren": einfrieren(pos[1], opt("--repo"), w); return 0
+        if pos[0] == "plan":
+            P = planen(opt("--stand") or neuester_stand(pos[1], w), pos[2])
+            print(json.dumps({k: P[k] for k in ("bauteil", "stand", "ab", "laufen", "nachgezogen", "zonen", "zonen_gefunden", "dauer")}, indent=1, ensure_ascii=False)); return 0
+        if pos[0] == "lauf":
+            E = lauf(pos[1], pos[2], opt("--stand"), w, opt("--aus")); return 0 if E["rc_kette"] in (0, 4, 6) and not E.get("fehlgeschlagen") else 4
+    except Verweigert as e:
+        print(f"VERWEIGERT ({HINWEIS}): {e}", flush=True); return 2
+    except IndexError: print(__doc__); return 3
+    print(__doc__); return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

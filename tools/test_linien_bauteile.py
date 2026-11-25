@@ -93,11 +93,76 @@ def main():
     soll = 10.0 * (0.5 * 0.4 * 0.2 + 0.1 * 0.2) + 2 * 0.4 * 0.4 * 0.3            # Gesims: Dreieck (Unterseite) + Abdeckplatte; 2 Koepfe
     dv = k.volume() - wand.volume()
     pruef(abs(dv - soll) < 0.02 * soll and len(k.decompose()) == 1 and len(bel) == 2, f"Bau: Zuwachs {dv:.4f} m3 (soll {soll:.4f}), Stuecke {len(k.decompose())}, Belege {[b['element'] for b in bel]}")
+    # ROTE PROBE (d) 25.11.2026 (Probelauf 32: Generator TypeError 'sequence item 0: expected str instance, NoneType'): Kante ohne Herkunft ('aus': None) darf den Bau nicht abstuerzen
+    jd2 = os.path.join(d, "bau_aus_none.json"); J2 = json.load(open(jd)); J2["fassaden"]["f00"]["bauteile"][0]["kanten"] = [dict(z=10.0, aus=None), dict(z=10.4)]
+    json.dump(J2, open(jd2, "w"))
+    try: k3, bel3 = BT.linien_aus_json(wand, jd2); ok3 = len(bel3) == 2
+    except Exception as e: ok3 = False; print("   ", type(e).__name__, e)
+    pruef(ok3, "ROT (d) Kante mit aus=None stuerzt den Bau nicht ab (Probelauf 32)")
     k2, b2 = BT.linien_aus_json(Wd.kasten(0, 12, 0, 5, -1.0, 0.0), jd)                # ROT (c): keine Wand an der Stelle
     pruef(abs(k2.volume() - Wd.kasten(0, 12, 0, 5, -1.0, 0.0).volume()) < 1e-6 and any("NICHT gebaut" in b["element"] for b in b2), f"ROT (c) ohne Wand nichts gebaut: {[b['element'] for b in b2]}")
     t_, ann = BT.linien_profil(Wd, 1.0, 2.0, [[10.0, 0.0], [10.02, 0.03]], 0.0, druck_min=0.0696)   # ROT (d)
     pruef(t_ is not None and any("Druckmindestmass" in x for x in ann) and len(ann) == 2, f"ROT (d) Profil unter Druckmindestmass angehoben: {ann}")
+    test_25_11(d)
     print(f"test_linien_bauteile: {F} Fehler"); return 1 if F else 0
+
+
+def test_25_11(d):
+    """Befund Kette 1122zd (25.11.2026): Gesims Sued endete vor den Ecken, Balkenkoepfe Sued fehlten (Uhr-Quadrat, Sweep-Schmiere), Ost still ohne Ergebnis."""
+    import linien_bauteile as L
+    rng = np.random.default_rng(3); c = 0.01; rast = (0.0, 12.0, c)            # Wandraster u 0..12, z 0..12 (Zeile 0 = z 12)
+    def bild(kante_u=(0.0, 12.0), z_k=10.0, dz=0.0):
+        g = np.full((1200, 1200), 170, np.uint8); i = int((12.0 - (z_k + dz)) / c); j0, j1 = int(kante_u[0] / c), int(kante_u[1] / c)
+        g[i:i + 8, j0:j1] = 60; g = np.clip(g.astype(int) + rng.integers(-6, 7, g.shape), 1, 255).astype(np.uint8); return g
+    # (e) Enden aus den Einzelfotos: Sweep-Kante nur u 3..9, in 4 Fotos laeuft die Leiste ueber die ganze Wand -> u 0..12
+    fotos = [(f"k{i}", bild(dz=0.01 * i), np.array([6.0, -20.0, 0.0])) for i in range(4)]
+    K = dict(z=9.97, u0=3.0, u1=9.0); L.linie_verlaengern(K, fotos, rast, 0.0, 12.0)
+    pruef(K["u0"] <= 0.3 and K["u1"] >= 11.7 and "verlaengert" in K, f"(e) Gesims-Enden aus Einzelfotos bis an die Wandkanten: u {K['u0']}..{K['u1']} (soll 0..12)")
+    fotos2 = [(f"k{i}", bild(kante_u=(3.0, 9.0)), np.array([6.0, -20.0, 0.0])) for i in range(4)]
+    K2 = dict(z=9.97, u0=3.0, u1=9.0); L.linie_verlaengern(K2, fotos2, rast, 0.0, 12.0)
+    pruef(K2["u0"] >= 2.7 and K2["u1"] <= 9.3, f"ROT (e) Leiste endet im Foto -> keine Verlaengerung: u {K2['u0']}..{K2['u1']}")
+    # (f) Uhr als KREIS: Kopf schraeg ueber der Uhr (Ecke des umschreibenden Quadrats) ist frei, der Ring nicht
+    R, _, _ = L.ausschluss("f00", dict(uhren=dict(f00=dict(uhren=[dict(u=6.0, z=16.0, d_aussen=4.0)]))), [0, 12, 0, 20])
+    pruef(L.in_zone(3.8, 4.2, 17.9, R) is None and L.in_zone(5.8, 6.2, 17.9, R) is not None,
+          f"(f) Uhr-Ausschluss als Kreis: Kopf u 4 z 17,9 frei ({L.in_zone(3.8, 4.2, 17.9, R)}), Ring u 6 z 17,9 aus ({L.in_zone(5.8, 6.2, 17.9, R)})")
+    pruef(3.8 >= R[0][0] and 17.9 <= R[0][3], "ROT (f) das alte Quadrat haette den Kopf ausgeschlossen")
+    # (g) Parallaxe: Block 0,30 m vor der Wand, Wand-Textur fest; 5 Kameras -> d 0,30; Wand allein -> d 0
+    tex = rng.integers(80, 200, (1200, 1200)).astype(np.uint8); import cv2; tex = cv2.GaussianBlur(tex, (0, 0), 2)
+    Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, -1.0]); box = (5.8, 6.2, 5.8, 6.4)
+    def ortho(C, dd):
+        g = tex.copy(); Cw = float(-C[1]); pu, pz = 6.0, 6.1; su, sz = dd * (pu - C[0]) / (Cw - dd), dd * (pz - C[2]) / (Cw - dd)
+        j0, i0 = int(round((5.8 + su) / c)), int(round((12 - 6.4 - sz) / c)); g[i0:i0 + 60, j0:j0 + 40] = 30; g[i0 + 10:i0 + 20, j0 + 5:j0 + 35] = 220; return g
+    Cs = [np.array([x, -y, h]) for x, y, h in ((6, 15, 1.5), (2, 14, 1.5), (10, 16, 1.5), (6, 20, -4.0), (4, 12, 8.0))]
+    p = L.ausladung_parallaxe([(f"c{i}", ortho(C, 0.30), C) for i, C in enumerate(Cs)], rast, Fw, 0.0, box)
+    p0 = L.ausladung_parallaxe([(f"c{i}", ortho(C, 0.0), C) for i, C in enumerate(Cs)], rast, Fw, 0.0, box)
+    pruef(p is not None and abs(p["d"] - 0.30) <= 0.05 and p["fotos"] == 5, f"(g) Parallaxe misst Ausladung 0,30: {p}")
+    pruef(p0 is not None and abs(p0["d"]) <= 0.03, f"ROT (g) flache Wandmarke -> Parallaxe 0: {p0}")
+    # (h) Reihe: Kopf 1 per Sweep vorstehend, Kopf 2 Sweep verschmiert (w um 0) -> nur mit Parallaxe (unsicher -> Nachbarmass ANNAHME) eine Reihe
+    P = []; Rf = []
+    for uc, ws in ((3.0, None), (9.0, 0.15)):
+        for k in range(4):
+            n = 120; uu = rng.uniform(uc - 0.2, uc + 0.2, n); zz = rng.uniform(12.4, 12.8, n)
+            ww = rng.normal(0.30, 0.02, n) if ws is None else rng.normal(0.0, ws, n); P.append(np.c_[uu, zz, ww]); Rf.append(rng.integers(0, 10, n))
+    P = np.vstack(P); Rf = np.concatenate(Rf); dmin = L.druck_min()
+    st = lambda h: dict(d=0.22, streuung=0.12, fotos=3) if h["u"] > 6 else dict(d=0.31, streuung=0.03, fotos=5)
+    r1, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, st)
+    r0, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin)
+    pruef(len(r1) == 1 and r1[0]["n"] == 2 and "ANNAHME" in r1[0]["ausladung_aus"] and abs(r1[0]["ausladung"] - 0.30) <= 0.04,
+          f"(h) Reihe aus Sweep-Kopf + Parallaxe-Kopf: {[(r['n'], r['u'], r['ausladung'], r['ausladung_aus'][:90]) for r in r1]}")
+    pruef(len(r0) == 0, f"ROT (h) ohne Parallaxe nur 1 Kopf -> keine Reihe (Befund 1122zd): {[(r['n'], r['u']) for r in r0]}")
+    st_flach = lambda h: dict(d=0.01, streuung=0.02, fotos=5)
+    rf, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, st_flach)
+    pruef(len(rf) == 0, f"ROT (h) Parallaxe flach (Farbfleck) -> kein zweiter Kopf: {[(r['n'], r['u']) for r in rf]}")
+    # (i) duenne Wand (Sweep < 10 % der besten) wird gemeldet statt still uebergangen
+    P1, R1 = szene(np.random.default_rng(7)); d4 = temp_ordner("test_linien_i_"); anlegen(d4, P1, R1)
+    sw2 = os.path.join(d4, "eb", "f01_wand"); os.makedirs(sw2, exist_ok=True); np.savez(os.path.join(sw2, "sweep.npz"), P=P1[:200], s=np.ones(200, np.float32), ref=R1[:200], fotos=np.array(["k0.jpg"]))
+    EJ = json.load(open(os.path.join(d4, "eb", "ebenen.json"))); e2 = dict(EJ["ebenen"][0], id="f01_wand", fassade="f01", sweep=os.path.join(sw2, "sweep.npz")); EJ["ebenen"].append(e2)
+    json.dump(EJ, open(os.path.join(d4, "eb", "ebenen.json"), "w")); FJ = json.load(open(os.path.join(d4, "fa", "fassaden.json"))); FJ["fassaden"].append(dict(FJ["fassaden"][0], id="f01"))
+    json.dump(FJ, open(os.path.join(d4, "fa", "fassaden.json"), "w"))
+    aus = os.path.join(d4, "linien.json"); r = subprocess.run([sys.executable, "-W", "ignore", "-I", os.path.join(H, "linien_bauteile.py"), os.path.join(d4, "obj", "objekt.json"),
+                                                            os.path.join(d4, "eb"), os.path.join(d4, "fa"), "--aus", aus, "--ohne_kappa"], capture_output=True, text=True)
+    W1 = json.load(open(aus))["fassaden"].get("f01", {}) if os.path.exists(aus) else {}
+    pruef("nicht_messbar" in W1 and "WARNUNG" in r.stdout and "nicht_messbar" not in json.load(open(aus))["fassaden"]["f00"], f"(i) duenne Wand f01 gemeldet: {W1.get('nicht_messbar', r.stdout[-200:])[:120]}")
 
 
 if __name__ == "__main__": sys.exit(main())
