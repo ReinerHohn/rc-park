@@ -17,6 +17,8 @@ KERNMETHODE: Form aus Fotos, Wolke/DOM1 nur Veto. Vorbild tools/vordach_profil.p
  6. DOM1-VETO (23.11.2026, war bis dahin nur angekuendigt): Laser-Isolinien je 0,1 m Hoehe (Regeln wie dach_profil_wolke.dom1_veto, Klippe an der Traufe) in den
     Block 'dom1_veto'; bauteile.flaeche_aus_foto setzt jede Ringseite, die > 0,3 m ausserhalb steht, auf die Isolinie (Traufring bleibt). Schwabentor-1122p ohne Veto:
     HOEHEN-TOR +1,73 m (Foto-Ebene ab der Ueberstand-Aussenkante 6,77 m statt Aufschiebling + 56-Grad-Flaeche wie im Laser).
+    Beim Segment-Polygonzug (Block 'segmente') verschiebt das Veto nur die KNOTEN (knoten_dom1_veto, 25.11.2026 abends nach Kette 1122zf +1,43 m): gleiches t je Seite,
+    Guard, Grenze aus den Laserdaten (veto_toleranz), Traufmischzelle ausgenommen; ohne gueltigen Zug bleibt der Fotozug mit WIDERSPRUCH im Beleg.
 Ausgabe: Block 'flaeche_foto' in audit/dach_profil.json {gueltig, familie, c, z_traufe, z_fuss, fuss {form, theta, halb}, fotos, stimmen, je_foto, grund}
 -> bauteile.dach_aus_profil baut bei 'gerade' die Dachflaeche als Ebenen von der Foto-Traufe bis zum Fuss (statt Wolkenscheiben), darueber Aufsatz aus spitze_foto.
 Bild audit/dachflaeche_umriss.jpg. Aufruf: dachflaeche_aus_umriss.py <objekt.json> [--profil P] [--aus A] [--bild B] [--max-fotos 300] [--nur-messen] [--root R]
@@ -340,6 +342,95 @@ def ringe_dom1_veto(rs, o, d, n, iso, tol=VETO_TOL):
     return out, ein
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# DOM1-VETO DES POLYGONZUGS (25.11.2026, Kette 1122zf HOEHEN-TOR +1,43 m / k 0,965): seit cd693bf62 war DOM1 beim Segment-Polygonzug nur PRUEFUNG (das Veto je
+# Ringseite hatte das Dach zerstueckelt = Hoehenfeld als Gestalt). Folge: Fotoflaeche 68 Ringseiten im Median 1,00 m (bis 1,59 m) ausserhalb der Laser-Isolinie,
+# an z 39-42 auf ALLEN vier Seiten (keine Verschiebung) - Laser UND dichte Wolke (massstab_hoehe_tor: Wolkendach - DOM1 +0,12 m) sagen schmaler.
+# Hier: das Veto verschiebt nur die KNOTEN des Polygonzugs (gleiches t auf allen Seiten -> ebene Flaechen, gerade Grate, hoechstens K_MAX Segmente, knoten_guard),
+# Traufring und Fuss bleiben aus den Fotos. Grenze aus Daten: Lasertoleranz waagrecht aus DOM1-Hoehenfehler / Laserneigung, Rasterquantisierung und Isolinien-
+# Rauschen; die erste Rasterzelle innen an der Traufkante (Mischzelle Dach/Strasse) zaehlt nicht. Kein gueltiger Polygonzug -> Foto bleibt, Beleg WIDERSPRUCH.
+DOM1_SIGMA_Z = 0.3      # Hoehenfehler DOM1 (LGL-Angabe, wie massstab_hoehe_tor TOL_DACH "DOM1 0.3")
+DOM1_RASTER = 1.0       # Rasterweite DOM1 (m)
+VETO_PASST_M = 0.05     # Polygonzug gilt als vetotreu, wenn er hoechstens 5 cm ausserhalb der Vetogrenze steht
+TRAUF_SEITEN_IX = (("-d", 1, (0, 3), -1), ("+d", 1, (1, 2), 1), ("-n", 2, (0, 1), -1), ("+n", 2, (2, 3), 1))   # Seite, Achse (1 = d, 2 = n in eave), Ecken, Vorzeichen
+
+
+def seiten_abstaende(eave, fuss):
+    """Je Seite (Reihenfolge -d, +d, -n, +n) Abstand der Traufkante e und der Fusskante f von o nach aussen; Ring bei t steht bei e + t (f - e)."""
+    E, F = ecken(eave, fuss); o = np.asarray(eave[0], float); out = []
+    for _, ax, ix, sg in TRAUF_SEITEN_IX:
+        a = np.asarray(eave[ax], float); out.append((float(np.mean([sg * (E[i] - o) @ a for i in ix])), float(np.mean([sg * (F[i] - o) @ a for i in ix]))))
+    return out
+
+
+def veto_toleranz(iso, z_lo, z_hi):
+    """Waagrechte Vetogrenze aus den Laserdaten: tan(alpha) = Theil-Sen-Steigung dz/dL der Isolinien zwischen z_lo..z_hi (Paare 1..3 m Hoehenabstand, Plateaus der
+    Klemmung "nach oben nicht breiter" ohne Wegaenderung zaehlen nicht), tol = sqrt((sigma_z / tan)^2 + (Raster/sqrt 12)^2 + sigma_iso^2), sigma_iso = 1,48 MAD
+    der zweiten Differenzen / sqrt(1,5). -> (tol | None, tan | None, Herleitung)."""
+    zk = [z for z in sorted(iso) if z_lo - 1e-6 <= z <= z_hi + 1e-6]; sl = []; r2 = []
+    for j in range(4):
+        w = np.array([np.nan if iso[z][j] is None else float(iso[z][j]) for z in zk]); zz = np.array(zk, float); ok = np.isfinite(w)
+        if ok.sum() < 5: continue
+        w_, z_ = w[ok], zz[ok]; dz_ = z_[None, :] - z_[:, None]; dw_ = w_[:, None] - w_[None, :]
+        m = (dz_ >= 1.0 - 1e-6) & (dz_ <= 3.0 + 1e-6) & (dw_ > 0.05)
+        if m.sum() >= 3: sl.append(float(np.median(dz_[m] / dw_[m])))
+        r2 += list(w_[1:-1] - 0.5 * (w_[:-2] + w_[2:]))
+    if not sl: return None, None, "Laser ohne messbare Dachneigung (Isolinien konstant/blind) - kein Veto"
+    tan_ = float(np.median(sl)); s_iso = 1.4826 * float(np.median(np.abs(r2))) / math.sqrt(1.5) if r2 else 0.0
+    tol = math.sqrt((DOM1_SIGMA_Z / tan_) ** 2 + (DOM1_RASTER / math.sqrt(12)) ** 2 + s_iso ** 2)
+    return tol, tan_, (f"sqrt((DOM1 {DOM1_SIGMA_Z} m / tan {tan_:.2f})^2 + (Raster {DOM1_RASTER} m / sqrt 12)^2 + Isolinienrauschen {s_iso:.3f}^2) = {tol:.2f} m waagrecht")
+
+
+def knoten_dom1_veto(knoten, eave, fuss, iso, k_max=K_MAX):
+    """Polygonzug [(t, z)] (t 0 Traufring .. 1 Fuss) gegen die Laser-Isolinien {z: [l_-d, l_+d, l_-n, l_+n] | None}. Steht die Fotoflaeche an einer vertrauenswuerdigen
+    Laserhoehe (ueber der Traufmischzelle) im Seitenmedian mehr als tol ausserhalb, muss sie dort auf die Isolinie (sonst nur bis tol); gesucht wird der Polygonzug mit
+    1..k_max Segmenten, gleichen Endknoten, Guard, der dem Fotozug am naechsten liegt (Nelder-Mead, mehrere Starts). -> (Knoten neu | None, Info)."""
+    from scipy.optimize import minimize
+    kn = [(float(t), float(z)) for t, z in knoten]; z_t, z_f = kn[0][1], kn[-1][1]; sa = seiten_abstaende(eave, fuss)
+    spann = np.array([e - f for e, f in sa]); info = dict(angewandt=False)
+    if (spann <= 0.1).any(): return None, dict(info, grund="Traufe nicht breiter als der Fuss")
+    tol, tan_, herl = veto_toleranz(iso, z_t, z_f); info.update(tol_m=None if tol is None else round(tol, 3), tol_herleitung=herl)
+    if tol is None: return None, dict(info, grund=herl)
+    z_ab = z_t + DOM1_RASTER * tan_; info["z_ab"] = round(z_ab, 2)                     # erste Rasterzelle innen an der Traufkante = Mischzelle
+    t_von_z = lambda k_, z: np.interp(z, [q[1] for q in k_], [q[0] for q in k_])
+    zs, cs, vs = [], [], []
+    for z in sorted(iso):
+        if not (z_ab - 1e-6 <= z <= z_f + 1e-6): continue
+        L = iso[z]; js = [j for j in range(4) if L[j] is not None]
+        if len(js) < 2: continue
+        tf = float(t_von_z(kn, z)); v = float(np.median([(sa[j][0] + tf * (sa[j][1] - sa[j][0])) - L[j] for j in js]))   # Fotoflaeche minus Laser (m, + = draussen)
+        t_iso = float(np.median([(sa[j][0] - L[j]) / spann[j] for j in js])); t_tol = float(np.median([(sa[j][0] - L[j] - tol) / spann[j] for j in js]))
+        zs.append(z); vs.append(v); cs.append(min(1.0, t_iso if v > tol else t_tol))
+    if not zs: return None, dict(info, grund=f"keine Laserhoehe ueber der Traufmischzelle (ab z {z_ab:.2f})")
+    zs = np.array(zs); cs = np.array(cs); vs = np.array(vs); sp = float(np.mean(spann))
+    info.update(foto_minus_laser_median_m=round(float(np.median(vs)), 2), foto_minus_laser_max_m=round(float(vs.max()), 2), hoehen=len(zs))
+    if (vs <= tol).all(): return None, dict(info, grund="Fotoflaeche innerhalb der Vetogrenze")
+    zd = np.linspace(z_t, z_f, 200); tf_d = t_von_z(kn, zd)
+    def zug(x): return [(0.0, z_t)] + sorted((float(x[2 * i]), float(x[2 * i + 1])) for i in range(len(x) // 2)) + [(1.0, z_f)]
+    def kosten(x):
+        k_ = zug(x)
+        if any(b[0] <= a[0] + 1e-3 or b[1] <= a[1] + 1e-3 for a, b in zip(k_[:-1], k_[1:])): return 1e6
+        return float(np.mean((t_von_z(k_, zd) - tf_d) ** 2) + 1e4 * np.mean(np.maximum(0.0, cs - t_von_z(k_, zs)) ** 2))
+    env = np.maximum.accumulate(np.maximum(t_von_z(kn, zs), cs))                     # Startwerte auf der Huellkurve (Foto oder Veto, nach oben nicht zurueck)
+    best = []
+    for m in range(1, k_max):
+        starts = []
+        if len(kn) - 2 == m: starts.append([v for q in kn[1:-1] for v in q])
+        for q in (np.linspace(0, 1, m + 2)[1:-1], np.linspace(0, 1, m + 2)[1:-1] ** 0.6, np.linspace(0, 1, m + 2)[1:-1] ** 1.6):
+            zq = zs[0] + q * (zs[-1] - zs[0]); starts.append([v for zz, tt in zip(zq, np.interp(zq, zs, env)) for v in (float(tt), float(zz))])
+        for x0 in starts:
+            r = minimize(kosten, np.array(x0, float), method="Nelder-Mead", options=dict(xatol=1e-4, fatol=1e-9, maxiter=4000 * m))
+            k_ = zug(r.x); aus = float(np.max((cs - t_von_z(k_, zs)) * sp))
+            if r.fun < 1e5 and aus <= VETO_PASST_M and knoten_guard(k_, eave, fuss) is None:
+                best.append((float(np.mean((t_von_z(k_, zd) - tf_d) ** 2)), m, k_, aus))
+    if not best: return None, dict(info, grund="kein gueltiger Polygonzug (Guard) haelt die Laser-Vetogrenze - WIDERSPRUCH Foto gegen Laser, Fotozug bleibt")
+    b0 = min(b[0] for b in best); kos, m, k_, aus = min([b for b in best if b[0] <= 1.2 * b0 + 1e-9], key=lambda b: (b[1], b[0]))
+    v_neu = [float(np.median([(sa[j][0] + float(t_von_z(k_, z)) * (sa[j][1] - sa[j][0])) - iso[z][j] for j in range(4) if iso[z][j] is not None])) for z in zs]
+    return [(round(t, 4), round(z, 3)) for t, z in k_], dict(info, angewandt=True, segmente=m + 1, knoten_foto=[(round(t, 3), round(z, 2)) for t, z in kn],
+                                                                 abstand_foto_t_rms=round(math.sqrt(kos), 4), restueberstand_m=round(aus, 3),
+                                                                 neu_minus_laser_median_m=round(float(np.median(v_neu)), 2), neu_minus_laser_max_m=round(float(np.max(v_neu)), 2))
+
+
 def segmente_block(je, sicht, A, eave, fuss, z_t, z_f, unterbau, n_max, k_max=K_MAX):
     """Polygonzug je Foto (foto_segmente + segmente_waehlen) fuer alle Fotos mit genug Hoehen, gut = Deckung >= GUT_DECKUNG und Restfehler <= GUT_FEHLER;
     Konsens segmente_auswerten. -> Block 'segmente' (mit je_foto: k, Knoten, Restfehler je k)."""
@@ -512,6 +603,12 @@ def veto_block(D, obj, eave, fuss, z_t, E, hoehe=None):
     V = dict(aktiv=True, tol_m=VETO_TOL, isolinien=[[z] + iso[z] for z in sorted(iso)], eingriffe=len(ein),
              groesster_ueberstand_m=round(max(ueber), 2) if ueber else 0.0, median_ueberstand_m=round(float(np.median(ueber)), 2) if ueber else 0.0,
              quelle="dach_profil_wolke.dom1_veto-Regeln (Klippe 3 m) auf die Ringe der gebauten Fotoflaeche; bauteile.flaeche_aus_foto setzt die Seiten auf die Isolinie")
+    if SG.get("gueltig") and SG.get("knoten"):                                      # Polygonzug: Veto der Knoten (knoten_dom1_veto, wie bauteile.flaeche_aus_foto)
+        kv, vi = knoten_dom1_veto([(0.0, z_t)] + [(float(t), float(z)) for t, z in SG["knoten"][1:-1]] + [(1.0, z_f)], eave, fuss, iso)
+        V.update(quelle="dachflaeche_aus_umriss.knoten_dom1_veto: Polygonzug-Knoten gegen die Laser-Isolinien (gleiches t je Seite, Guard, Grenze aus Laserdaten); bauteile.flaeche_aus_foto baut diese Knoten",
+                 knoten=vi)
+        print(f"DOM1-VETO Polygonzug: " + (f"Knoten {vi['knoten_foto']} -> {kv} (Foto bis {vi['foto_minus_laser_max_m']} m draussen, Grenze {vi['tol_m']} m, neu minus Laser Median {vi['neu_minus_laser_median_m']} m)"
+                                             if kv else f"nicht angewandt: {vi.get('grund')}"))
     print(f"DOM1-VETO Fotoflaeche: {len(ein)} Ringseiten mehr als {VETO_TOL} m ausserhalb der Laser-Isolinie (Median {V['median_ueberstand_m']} m, groesster {V['groesster_ueberstand_m']} m)"
           + (" -> Seiten auf die Isolinie (Knick/Aufschiebling statt gerader Ebene ab der Ueberstand-Aussenkante)" if ein else " -> Fotoflaeche passt zum Laser"))
     return dict(dom1_veto=V)
