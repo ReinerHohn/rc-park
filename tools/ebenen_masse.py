@@ -23,8 +23,66 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tauschtest as TT
 
 VORN_SCHWELLE = 0.4      # m vor der Wand: Punkte dahinter gehoeren nicht zur Front (24.11.2026: Wandpunkte am Bandrand w ~ 0,45 nur aus der Wandebene) - nur FALLBACK (ANNAHME): vorn_schwelle() aus Sweep-Band + Wandschicht (25.11.)
+KONSOLE_MIN_FOTOS = 3    # Konsole im Abstands-Konflikt bleibt nur mit Kanten aus >= 3 verschiedenen Fotos (CLAUDE.md 'Formfamilie aus >= 3 Fotos'; Klasse A)
+KONSOLE_SIGMA = 3.0      # Ausreisser = ausserhalb Median -/+ 3 x robuste Streuung (1,4826 x MAD) - Definitionsgroesse (Klasse A)
 from scipy import ndimage as ndi
 from scipy.signal import find_peaks
+
+
+def konsolen_konsistenz(roh, kern, u, ref=None, zelle=0.05):
+    """KONSOLEN-KONSISTENZ (25.11.2026, Lauf 1122zf: 7 statt 6 Konsolen, zwei nur 0,48 m auseinander (u -0,90 / -0,42); drei Fotos 113608/113206/113130 zeigen
+    an u -0,90 KEINE Konsole, nur die Bodenkante. Das Stueck -0,97..-0,82 hatte 19 Punkte aus 3 Fotos in Tiefe 1,45 (Konsolenfronten 1,23, 310-780 Punkte aus
+    14-20 Fotos) und bestand nur die Breitenpruefung 0,15-0,9 m.)
+    roh = Kantenstuecke [(a, b)] (Stuetzpunkte), kern = dieselben Stuecke nach kern_breite [(a, b)], u = u der Linienpunkte, ref = Referenzfoto je Punkt (oder None).
+    Regeln, alle Schwellen aus den Daten:
+      Abstand   typischer Abstand = Median der Nachbarabstaende; KONFLIKT = Nachbarpaar naeher als Median - KONSOLE_SIGMA x robuste Streuung (min. 1 Rasterzelle).
+      Beleg     je Stueck Zahl VERSCHIEDENER Fotos mit Kantenpunkten (ohne ref: Punktzahl); schwach = unter max(KONSOLE_MIN_FOTOS, schwaechste - KONSOLE_SIGMA x Streuung)
+                der konfliktfreien Stuecke (Streuung min. 1 Foto bzw. 1 Punkt; 'schwaechste' statt Median: 1122zf Median 17,5 - 3 Sigma = 13,05 laege knapp unter der echten 14).
+      Konflikt  schwaches Stueck faellt weg (Ausreisser ohne Mehrfoto-Beleg); beide belegt und Mitten naeher als die Median-Konsolenbreite = Doppeltreffer ->
+                zu EINEM Stueck vereinigt; beide belegt und getrennt = echte unregelmaessige Konsole, bleibt.
+    Guard: < 4 Stuecke (keine Abstandsstatistik) oder Ergebnis < 2 -> Eingang unveraendert (Fallback, 'annahme' im Bericht). -> (kern_neu, bericht)."""
+    n = len(kern); ber = dict(eingang=n, regel="tools/ebenen_masse.py:konsolen_konsistenz")
+    if n < 4:
+        ber.update(ergebnis=n, annahme="< 4 Konsolen-Stuecke - keine Abstandsstatistik, Eingang unveraendert"); return [list(k_) for k_ in kern], ber
+    u = np.asarray(u, float); ref = None if ref is None else np.asarray(ref)
+    def beleg(a, b):
+        m = (u >= a) & (u <= b)
+        if ref is not None:
+            r = ref[m]; r = r[r >= 0]; return int(len(set(r.tolist()))), int(m.sum())
+        return None, int(m.sum())
+    B = [beleg(a, b) for a, b in roh]; fotos_da = ref is not None and all(f_ is not None for f_, _ in B)
+    st = np.array([f_ if fotos_da else p_ for f_, p_ in B], float); c = np.array([0.5 * (a + b) for a, b in kern]); o_ = np.argsort(c)
+    kern = [list(kern[i]) for i in o_]; st = st[o_]; c = c[o_]; roh = [roh[i] for i in o_]; B = [B[i] for i in o_]
+    def rob(x, boden):
+        x = np.asarray(x, float); md = float(np.median(x)); return md, max(1.4826 * float(np.median(np.abs(x - md))), boden)
+    dd = np.diff(c); d_med, d_s = rob(dd, zelle); d_min = d_med - KONSOLE_SIGMA * d_s
+    konf = [i for i in range(len(dd)) if dd[i] < d_min]; in_k = set(konf) | {i + 1 for i in konf}
+    frei = [i for i in range(n) if i not in in_k] or list(range(n)); s_med, s_s = rob(st[frei], 1.0)
+    s_min = max(KONSOLE_MIN_FOTOS if fotos_da else 0, float(np.min(st[frei])) - KONSOLE_SIGMA * s_s); schwach = st < s_min
+    b_med = float(np.median([b_ - a_ for a_, b_ in kern]))
+    weg = set(); verein = []
+    for i in konf:
+        j = i + 1
+        if i in weg or j in weg or any(j_ == i for _, j_ in verein): continue        # Kettenpaar (i im Paar davor schon aufgegangen) bleibt beim ersten Paar
+        if schwach[i] or schwach[j]:
+            for k_ in (i, j):
+                if schwach[k_] and k_ in in_k: weg.add(k_)
+        elif c[j] - c[i] < b_med: verein.append((i, j))
+    neu = []; zus = {j: i for i, j in verein}
+    for k_ in range(n):
+        if k_ in weg or k_ in zus: continue
+        a_, b_ = kern[k_]
+        for i, j in verein:
+            if i == k_: a_, b_ = min(a_, kern[j][0]), max(b_, kern[j][1])
+        neu.append([round(float(a_), 3), round(float(b_), 3)])
+    ber.update(abstand_median=round(d_med, 3), abstand_streuung=round(d_s, 3), abstand_min=round(d_min, 3), beleg_art="Fotos" if fotos_da else "Punkte (kein ref)",
+               beleg_min=round(float(s_min), 2), beleg_median=round(s_med, 2), beleg_schwaechste=round(float(np.min(st[frei])), 2), beleg_streuung=round(s_s, 2),
+               stuecke=[dict(lage=[round(float(a_), 3), round(float(b_), 3)], fotos=B[k_][0], punkte=B[k_][1], konflikt=k_ in in_k, schwach=bool(schwach[k_]),
+                             status="weg (Abstands-Ausreisser ohne Mehrfoto-Beleg)" if k_ in weg else ("vereinigt (Doppeltreffer)" if k_ in zus or any(i == k_ for i, _ in verein) else "bleibt"))
+                        for k_, (a_, b_) in enumerate(kern)])
+    if len(neu) < 2:
+        ber.update(ergebnis=n, annahme="nach Konsistenz < 2 Konsolen - Eingang unveraendert (Guard)"); return kern, ber
+    ber["ergebnis"] = len(neu); return neu, ber
 
 
 def stuecke(u, lo, hi, zelle=0.05, min_p=5):
@@ -302,9 +360,20 @@ def main():
                         # Kastenende ist die belegte Unterkante und endet an der Wand frueher. Entscheidend ist die MITTE des Stuecks im Kastenbereich (+-0,2 m).
                         kb = max(kl, key=lambda l_: l_["punkte"]); ks = [s_ for s_ in kb["stuecke"] if 0.15 <= s_[1] - s_[0] <= 0.9 and km["kasten"]["u0"] - 0.2 <= 0.5 * (s_[0] + s_[1]) <= km["kasten"]["u1"] + 0.2]
                         if os.environ.get("OHNE_KONSOLE_SCHMAL") != "1":       # 25.11.2026: Konsolenbreite dichteunabhaengig - Zahl/Lage aus 'stuecke', Breite = Kern je Stueck (kern_breite)
-                            uk_ = u[fr & (np.abs(z - kb["z"]) < 0.05)]; ks = [list(kern_breite(uk_, a_, b_)) for a_, b_ in ks]
+                            uk_ = u[fr & (np.abs(z - kb["z"]) < 0.05)]; ks_roh = [tuple(s_) for s_ in ks]; ks = [list(kern_breite(uk_, a_, b_)) for a_, b_ in ks]
+                        else: ks_roh = [tuple(s_) for s_ in ks]
+                        kkb_ = None
+                        if os.environ.get("OHNE_KONSOLEN_KONSISTENZ") != "1" and len(ks) >= 2:
+                            # 25.11.2026 (1122zf: 7 statt 6 Konsolen, Fehltreffer u -0,90 aus 3 Fotos 0,48 m neben einer echten): Abstands-Ausreisser nur mit Mehrfoto-Beleg
+                            lm_ = fr & (np.abs(z - kb["z"]) < 0.05)
+                            ks, kkb_ = konsolen_konsistenz(ks_roh, ks, u[lm_], None if ref_ is None else ref_[lm_])
                         if len(ks) >= 2:
                             km["konsolen"] = dict(z_unten=kb["z"], anzahl=len(ks), lage=[[s_[0], s_[1]] for s_ in ks], abstand=round(float(np.median(np.diff([0.5 * (s_[0] + s_[1]) for s_ in ks]))), 2))
+                            if kkb_:
+                                km["konsolen"]["konsistenz"] = kkb_
+                                if "abstand_min" in kkb_:
+                                    km["schwellen_herleitung"] += [SB.herleitung_eintrag("KONSOLE_ABSTAND_MIN", kkb_["abstand_min"], "Median %.3f - %.1f x Streuung %.3f der Konsolen-Nachbarabstaende" % (kkb_["abstand_median"], KONSOLE_SIGMA, kkb_["abstand_streuung"]), None, ebene=e["id"]),
+                                                                   SB.herleitung_eintrag("KONSOLE_BELEG_MIN", kkb_["beleg_min"], "max(%d, schwaechste %.1f - %.1f x Streuung %.2f) der %s je konfliktfreier Konsole" % (KONSOLE_MIN_FOTOS, kkb_["beleg_schwaechste"], KONSOLE_SIGMA, kkb_["beleg_streuung"], kkb_["beleg_art"]), KONSOLE_MIN_FOTOS, ebene=e["id"])]
                             mu = np.zeros(len(u), bool)
                             for s_ in ks: mu |= (u > s_[0] - 0.3) & (u < s_[1] + 0.3)
                             q = mu & (z < kb["z"] - 0.1) & (w > 0.12) & (w < aus - 0.2)      # ZWISCHEN Wand und Front (Wandkanten = Fugen zaehlen nicht; 1. Fassung nahm sie mit: Fuss 7,95 = Zonenrand)

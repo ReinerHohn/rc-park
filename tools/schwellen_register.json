@@ -141,6 +141,20 @@
    "wirkung": "Ausladung, Kasten, Bruestung des Vorbaus",
    "herleitung": "tools/ebenen_masse.py:vorn_schwelle"
   },
+  "tools/ebenen_masse.py:KONSOLE_MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Mehrfoto-Regel CLAUDE.md ('Formfamilie aus >= 3 Fotos'): eine Konsole im Abstands-Konflikt bleibt nur, wenn Kanten aus >= 3 verschiedenen Fotos sie zeigen. Nur Untergrenze - die wirksame Schwelle ist max(3, schwaechste - 3 x robuste Streuung der Fotozahl konfliktfreier Konsolen), 1122zf: 14 - 3 x 1,48 = 9,55 (echte 14-20 Fotos, Fehltreffer 3; mit Median statt schwaechster 13,05 - zu knapp an 14)",
+   "wirkung": "Konsole im Abstands-Konflikt bleibt / faellt weg",
+   "herleitung": "tools/ebenen_masse.py:konsolen_konsistenz"
+  },
+  "tools/ebenen_masse.py:KONSOLE_SIGMA": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Faktor (Definitionsgroesse) auf die robuste Streuung 1,4826 x MAD: Abstands-Konflikt = Nachbarabstand < Median - 3 Sigma (1122zf: 1,563 - 3 x 0,074 = 1,341; Fehltreffer-Abstaende 1,03 / 0,48), Beleg schwach = Fotozahl < schwaechste konfliktfreie - 3 Sigma; Streuung mindestens 1 Rasterzelle (0,05 m) bzw. 1 Foto",
+   "wirkung": "Konsolen-Konflikt und Beleg-Schwelle",
+   "herleitung": "tools/ebenen_masse.py:konsolen_konsistenz"
+  },
   "tools/hoehen_angleich.py:TT_VERSATZ": {
    "klasse": "A",
    "wert": 0.3,
