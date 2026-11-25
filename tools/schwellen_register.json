@@ -649,6 +649,24 @@
    "wert": 0.5,
    "beleg": "Definition Mehrheit: deckt eine Oeffnung >= die Haelfte der Fensterzellen der Flaechenprobe, bestimmt sie das Kostenminimum des Ebenen-Sweeps (1122zf f04: Tuerband Sektor 0/15 mass das Tuerblatt 1,37/1,39); kleinere Schlitze lassen die Wand in der Mehrheit",
    "wirkung": "Probe-Fenster ueber Oeffnungen ungemessen"
+  },
+  "tools/dachflaeche_aus_umriss.py:DOM1_RASTER": {
+   "klasse": "A",
+   "wert": 1.0,
+   "beleg": "Rasterweite des amtlichen DOM1 (LGL BW, 1-m-Raster) - Eigenschaft der Quelle, keine Wahl",
+   "wirkung": "Quantisierungsterm Raster/sqrt(12) in veto_toleranz; erste Rasterzelle innen an der Traufe vom Veto ausgenommen"
+  },
+  "tools/dachflaeche_aus_umriss.py:DOM1_SIGMA_Z": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Hoehengenauigkeit DOM1 laut Anbieterangabe ca. 0,3 m auf Dachflaechen; deckt sich mit Wolkendach-minus-DOM1 1122 (+0,12 m nach Lageversatz, massstab_hoehe_tor). Herleitung aus den eigenen Daten (Streuung Wolke-DOM1 auf ebenen Dachpixeln) offen",
+   "wirkung": "Hoehenterm (sigma/tan) in veto_toleranz -> Vetogrenze 0,34 m bei 1122"
+  },
+  "tools/dachflaeche_aus_umriss.py:VETO_PASST_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Abbruchgenauigkeit der Knotensuche (Nelder-Mead) gegen die Vetogrenze; klein gegen Vetogrenze 0,34 m (1122) und Rasterterm 0,29 m; Herleitung aus Optimierer-Konvergenz offen",
+   "wirkung": "Polygonzug gilt als vetotreu bis 5 cm ausserhalb der Grenze, sonst naechster Startwert bzw. WIDERSPRUCH"
   }
  },
  "weitere": [
