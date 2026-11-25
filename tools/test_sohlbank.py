@@ -7,7 +7,7 @@ Wand u = x, aussen -y (w = -y), Fotos von unten (Kamerahoehe 1,5 m). Zwei GESCHW
 echten Bestand), in zwei Fotos ein dunkler Mast ueber dem rechten Ende (verdeckt). Ein drittes Fenster OHNE Sohlbank (glatte Wand) darf keine bekommen.
 Erwartung: Auskragung 0,08 +-0,03 (>= 3 Fotos), Enden +-0,04, Unterkante +-0,04; Fenster C ohne 'sohlbank'.
 Bauteil: bauteile.sohlbank an einem Wandquader, dessen Flaeche 0,15 m HINTER der Fassadenebene liegt -> Leiste haengt am Koerper (ein Stueck), Volumen wie erwartet;
-ohne Wand darunter wird nichts gebaut; Auskragung unter Druckmindestmass -> ANNAHME-Vermerk.
+ohne Wand darunter wird nichts gebaut; Auskragung unter Druckmindestmass bleibt das Fotomass (Vermerk, 25.11.2026).
 """
 import sys, os, json, tempfile, shutil, subprocess, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
@@ -50,7 +50,8 @@ def pruef_bau(pruef):
     k2, v2 = BT.sohlbank(W.kasten(-4, 4, 0, 5, -1.0, -0.15), W, dict(u0=0.95, u1=3.05, z0=10.0, z1=10.08, auskragung=0.08), druck_min=0.0696)
     pruef(abs(k2.volume() - W.kasten(-4, 4, 0, 5, -1.0, -0.15).volume()) < 1e-6 and v2 and "nicht gebaut" in v2[0], f"ohne Wand darunter nichts gebaut: {v2}")
     k3, v3 = BT.sohlbank(wand, W, dict(u0=0.95, u1=3.05, z0=10.0, z1=10.08, auskragung=0.03), druck_min=0.0696)
-    pruef(any("Druckmindestmass" in x for x in v3) and abs((k3.volume() - wand.volume()) - 2.1 * 0.08 * 0.0696) < 1e-3, f"Auskragung 0,03 -> Druckmass: {v3}")
+    # 25.11.2026 (Koordinator, 1122zd): Fotomass bleibt im Modell, auch unter dem Druckmindestmass - nur Vermerk (Mindestmass gilt beim Druck)
+    pruef(any("unter Druckmindestmass" in x for x in v3) and abs((k3.volume() - wand.volume()) - 2.1 * 0.08 * 0.03) < 1e-4, f"Auskragung 0,03 bleibt 0,03 (Vermerk): {v3}")
     # fenster_aus_json baut die Sohlbank mit
     d = temp_ordner("test_sb_bau_"); fa = os.path.join(d, "fenster_auto.json")
     fe = [dict(u0=1.7, u1=2.3, z0=10.12, z1=11.6, stimmen_min=3, tiefe=0.12, nische=dict(u0=1.0, u1=3.0, z0=10.08, z1=11.9, tiefe=0.07),

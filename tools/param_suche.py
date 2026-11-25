@@ -99,8 +99,9 @@ def _fd_aufgabe_kern(t):
     return jp, None
 
 
-def bewerten_viele(pool, objp, fotos, stls, aus_fn, bilder, extra, masken=None, maske_aus_fn=None):
-    """Alle (Probewert x Foto) gleichzeitig in den Pool. stls: {w: stl}; Rueckgabe {w: {nr: kosten}}."""
+def bewerten_viele(pool, objp, fotos, stls, aus_fn, bilder, extra, masken=None, maske_aus_fn=None, schluessel=None):
+    """Alle (Probewert x Foto) gleichzeitig in den Pool. stls: {w: stl}; Rueckgabe {w: {nr: kosten}}.
+    schluessel (25.11.2026, bauteil_korrektur.py): Kostenfeld des foto_diff-Berichts (z. B. 'kosten_lr', Fallback kosten_param); None = wie bisher."""
     auf = []
     for w, stl in stls.items():
         for nr in fotos:
@@ -116,8 +117,21 @@ def bewerten_viele(pool, objp, fotos, stls, aus_fn, bilder, extra, masken=None, 
             for q in glob.glob(os.path.join(PUNKTE_DIR, os.path.basename(stls[w]) + "_*")): os.remove(q)
         if fehler: print(f"    {w:+.3f} {nr}: foto_diff {fehler}"); continue
         e = json.load(open(jp)); v = e.get("kosten_param") if masken else (e.get("versatz") or {}).get("kosten0")
+        if schluessel and masken and e.get(schluessel) is not None: v = e[schluessel]
         if v is not None: k[w][nr] = v
     return k
+
+
+def pool_anlegen(n_aufgaben):
+    """Prozess-Pool fuer foto_diff (spawn, Grafikspeicher-Budget bei FD_GPU=1) - aus main herausgezogen (25.11.2026, bauteil_korrektur.py nutzt ihn mit)."""
+    import multiprocessing as mp
+    n_ar = arbeiter_zahl(n_aufgaben); os.environ["FD_PUNKTE_DIR"] = PUNKTE_DIR; ctx_ = mp.get_context("spawn")    # spawn: kein geerbter CUDA-Zustand
+    gesamt = None
+    if os.environ.get("FD_GPU") == "1":
+        try: gesamt = float(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.split()[0]) / 1024 - 0.7
+        except Exception: gesamt = None
+    print(f"  {n_ar} Arbeitsprozesse ({os.cpu_count()} Kerne, RAM-begrenzt)", flush=True)
+    return ctx_.Pool(n_ar, initializer=_budget_init, initargs=(ctx_.Condition(), ctx_.Value("d", 0.0), gesamt))
 
 
 def bauen_viele(obj, bauteil, param, werte, name_fn, elem_fn, quelle):
@@ -152,14 +166,8 @@ def main():
     quelle = f"param_suche.py Probelauf ({a.param})"; tab = {}; t0 = time.time(); extra = a.fd.split()
     print(f"param_suche {a.bauteil}.{a.param}: {len(werte)} Werte x {len(fotos)} Fotos ({','.join(fotos)}) -> {aus}", flush=True)
 
-    import multiprocessing as mp, cv2
-    n_ar = arbeiter_zahl(len(werte) * len(fotos)); os.environ["FD_PUNKTE_DIR"] = PUNKTE_DIR; ctx_ = mp.get_context("spawn")    # spawn: kein geerbter CUDA-Zustand
-    gesamt = None
-    if os.environ.get("FD_GPU") == "1":
-        try: gesamt = float(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.split()[0]) / 1024 - 0.7
-        except Exception: gesamt = None
-    pool = ctx_.Pool(n_ar, initializer=_budget_init, initargs=(ctx_.Condition(), ctx_.Value("d", 0.0), gesamt))
-    print(f"  {n_ar} Arbeitsprozesse ({os.cpu_count()} Kerne, RAM-begrenzt)", flush=True)
+    import cv2
+    pool = pool_anlegen(len(werte) * len(fotos))
 
     def probe(ws):
         ws = [float(round(w, 4)) for w in ws]; ws = [w for i, w in enumerate(ws) if w not in tab and w not in ws[:i]]

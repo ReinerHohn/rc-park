@@ -59,9 +59,16 @@ def main():
     res = dict(werkzeug="hoehe_gegen_dom1.py", pixel=n, median_modell_minus_laser_m=round(med, 2), streuung_mad_m=round(mad, 2), p10_p90=[round(float(v), 2) for v in np.percentile(d, [10, 90])],
                massstab_k=round(k, 4), versatz_modell_xy_m=[float(vdx), float(vdy)], median_ohne_versatz_m=round(med0, 2), hoehen_laser=[round(float(v), 1) for v in np.percentile(L[ok], [10, 50, 90])], tol_m=a.tol,
                k_hinweis="k ist nur dann ein Massstab, wenn auch Traufe und Grundriss abweichen; auf steilen Daechern zuerst Dachbreite pruefen (dach_profil_wolke DOM1-Veto)")
+    # 25.11.2026 TRENNREGEL IN CODE (tools/massstab_hoehe_tor.py trennung): 'zu hoch' (Massstab: Traufe UND Wolkendach weichen ab) gegen 'zu breit'/Dachstufe
+    # (Wolke am Laser, nur das gebaute Dach nicht) - Grundlage ist die Wolkenprobe audit/massstab_hoehe.json derselben Ausrichtung, sonst Trennung 'offen'.
+    res["bestanden"] = bool(abs(med) <= a.tol)
+    try:
+        import massstab_hoehe_tor as MH
+        res["trennung"] = MH.trennung(med, a.tol, MH.bericht_laden(os.path.join(od, "audit")))
+    except Exception as e_: res["trennung"] = dict(art="offen", text=f"Trennung nicht moeglich ({type(e_).__name__}: {e_}) - k ist KEIN Massstab")
     os.makedirs(os.path.join(od, "audit"), exist_ok=True); json.dump(res, open(os.path.join(od, "audit", "hoehe_gegen_dom1.json"), "w"), indent=1)
     print(f"HOEHEN-TOR: {n} Flaechenpixel (Laser {res['hoehen_laser'][0]}-{res['hoehen_laser'][2]} m): Modell - Laser Median {med:+.2f} m (MAD {mad:.2f}) beim Lageversatz des Modells ({vdx:+.2f}, {vdy:+.2f}) m; ohne Versatz {med0:+.2f}; Massstab k {k:.4f}"
-          + ("  -> NICHT BESTANDEN" if abs(med) > a.tol else "  -> bestanden"))
+          + ("  -> NICHT BESTANDEN" if abs(med) > a.tol else "  -> bestanden") + ("" if res["bestanden"] else f" | Ursache ({res['trennung']['art']}): {res['trennung']['text']}"))
     return 3 if abs(med) > a.tol else 0
 
 

@@ -15,8 +15,12 @@ VERFAHREN (Bausteine aus tools/drehkoerper_aus_fotos.py, wie die Laternenhaube):
     0,6 m daneben), Huelle r(z) = K_HUELLE-kleinster Wert der einschraenkenden Fotos; Fotos, die die Huelle in > 30 % ihrer Hoehen einschnueren, raus (Maske/Kamera).
  4. Zonen aus r(z): Spitze = oberste Hoehe mit Koerper unter bestaetigtem Himmel; Traufe = von der Spitze abwaerts erste Hoehe, unter der r nicht mehr waechst; Dachprofil = Huelle
     Traufe -> Spitze (nach oben nicht wachsend); Schaft = Huelle darunter. Formfamilie gerade/geschweift/gebaucht aus der Abweichung von der Geraden.
+ 5. 25.11.2026 (Kette 1122zd: Haube verworfen 'Spitze 15,4 nicht ueber Traufe 15,3' - Rauschzeilen ueber bestaetigtem Himmel): Spitze = Oberkante des HAUPTKOERPERS
+    (spitze_zusammenhaengend); ungueltiges Dach -> Achse nur innerhalb der Lage-Toleranz aus rund_aus_umriss (umriss.achse_tor.toleranz) nachsuchen (Beleg
+    'achse_nachgesucht'); bleibt es ungueltig: 'huelle_warnung' + Ersatz nur aus Fotos (Kegeldach der Umriss-Mantellinien), nie LoD2.
 Ausgabe: koerper_auto.json je Rundhaufen Block 'huelle'; mit --uebernehmen: gueltiges Dach -> 'dach' (bauteile.kegeldach_teile baut es), Traufe, Profil bis zur Traufe,
- Schaftradius aus der Huelle (wenn >= SCHAFT_ANTEIL der Schafthoehen gemessen). Bild audit/rund_huelle_<id>.jpg.
+ Schaftradius aus der Huelle nur als OBERGRENZE (min je Hoehe, Kranzband bleibt; schaft_begrenzen, 25.11.2026), wenn >= SCHAFT_ANTEIL der Schafthoehen gemessen.
+ Bild audit/rund_huelle_<id>.jpg.
 Aufruf: rund_aus_huelle.py <objekt.json> [--koerper K] [--uebernehmen] [--bild B] [--cache C] [--root R] [--min-ppm 20]
 rc 0 = Dach gueltig, rc 3 = kein Rundkandidat, rc 4 = zu wenig Fotos/kein gueltiges Dach (nichts uebernommen).
 """
@@ -39,17 +43,39 @@ DZ = 0.1                # Hoehenraster (m)
 EINSCHNUER_MAX = 0.3    # Foto raus, wenn es in > 30 % seiner einschraenkenden Hoehen > 10 % unter der Huelle liegt (je Hoehe sind das sonst hoechstens k-1 Fotos)
 
 
+SPITZE_LUECKE = 0.3     # m bestaetigter Himmel an der Achse (>= 3 Zeilen) trennt Koerperstuecke: darueber liegende Einzelzeilen (Maskenrauschen, Vogel, Draht) sind kein Dach
+
+
+def spitze_zusammenhaengend(zs, voll, leer, luecke=SPITZE_LUECKE):
+    """25.11.2026: Spitze = Oberkante des HAUPTKOERPERS. Koerperzeilen (voll) werden an Himmelsluecken (leer, >= luecke m am Stueck; ungemessene Zeilen unterbrechen
+    die Luecke nicht, zaehlen aber nicht mit) in Stuecke geteilt; Hauptkoerper = Stueck mit den meisten Koerperzeilen. Ein kleines Stueck UEBER einer bestaetigten
+    Himmelsluecke kann nicht Spitze werden. -> z_spitze (Oberkante des Hauptkoerpers, nur wenn darueber Himmel bestaetigt ist) oder None."""
+    zs = np.asarray(zs, float); voll = np.asarray(voll, bool); leer = np.asarray(leer, bool)
+    if not voll.any(): return None
+    stuecke = [[]]; l_start = None
+    for i in range(len(zs)):
+        if voll[i]:
+            if l_start is not None and zs[i] - l_start >= luecke - 1e-6 and stuecke[-1]: stuecke.append([])
+            l_start = None; stuecke[-1].append(i)
+        elif leer[i] and l_start is None: l_start = zs[i]
+    haupt = max((s for s in stuecke if s), key=len); i_top = haupt[-1]
+    ob = leer & (zs > zs[i_top]) & (zs <= zs[i_top] + 1.0)
+    return float(zs[i_top]) if ob.any() else None
+
+
 def zonen(zs, r, r_schaft_start):
     """Zonen aus dem Huellenprofil r(z) (NaN = nicht gemessen). -> dict(z_spitze, z_traufe, r_traufe, r_schaft, schaft_anteil, dach_anteil, dach_profil) oder (None, Grund)."""
     zs = np.asarray(zs, float); r = np.asarray(r, float); f = np.isfinite(r)
     if f.sum() < 5: return None, f"nur {int(f.sum())} Hoehen gemessen"
     voll = f & (r > SPITZE_R); leer = f & (r <= SPITZE_R)
     if not voll.any(): return None, "kein Koerper in der Huelle"
-    # Spitze: oberste Koerperhoehe, ueber der (innerhalb 1 m) Himmel bestaetigt ist
-    iv = np.where(voll)[0]; z_s = None
-    for i in iv[::-1]:
-        ob = leer & (zs > zs[i]) & (zs <= zs[i] + 1.0)
-        if ob.any(): z_s = float(zs[i]); break
+    # Spitze: oberste Koerperhoehe, ueber der (innerhalb 1 m) Himmel bestaetigt ist - NUR im zusammenhaengenden Koerper (spitze_zusammenhaengend):
+    # 25.11.2026 (Kette 1122zd: einzelne Rauschzeilen r 0,03-0,05 bei z 15,3-15,5 UEBER 0,8 m bestaetigtem Himmel wurden 'Spitze', Traufe direkt darunter -> Haube verworfen)
+    iv = np.where(voll)[0]; z_s = spitze_zusammenhaengend(zs, voll, leer)
+    if z_s is None:
+        for i in iv[::-1]:
+            ob = leer & (zs > zs[i]) & (zs <= zs[i] + 1.0)
+            if ob.any(): z_s = float(zs[i]); break
     if z_s is None: return None, "Spitze nicht gemessen (kein Himmel ueber dem Koerper in >= K Fotos)"
     # Traufe: von der Spitze abwaerts waechst r (Dach); die Traufe ist die erste Hoehe, unter der r in TRAUFE_FENSTER nicht mehr um > TRAUFE_ZUWACHS waechst (Schaft
     # erreicht). Nicht 'groesster Radius': tief unten sehen nur wenige Fotos Himmel neben dem Koerper (Nachbarhaeuser, Strasse) - dort ist die Huelle weit (Schwabentor
@@ -77,8 +103,23 @@ def zonen(zs, r, r_schaft_start):
                 schaft_anteil=round(s_ant, 2), dach_anteil=round(d_ant, 2), dach_profil=P, familie=fam, r_halbe_hoehe=round(rm, 3), r_gerade=round(rg, 3)), None
 
 
-def huelle_messen(beob, A, zs, r_start, achse_frei=False, log=print):
-    """Kern ohne Dateien (Test): beob = Fotos dict(C, az, A0, zg, l, r, nr) mit einseitigen Silhouetten (+-inf = Seite nicht messbar). -> dict Ergebnis."""
+def huelle_messen(beob, A, zs, r_start, achse_frei=False, log=print, achse_tol=0.0):
+    """Kern ohne Dateien (Test): beob = Fotos dict(C, az, A0, zg, l, r, nr) mit einseitigen Silhouetten (+-inf = Seite nicht messbar). -> dict Ergebnis.
+    achse_tol (m, 25.11.2026): ist das Dach an der Achse A ungueltig, wird die Achse NUR innerhalb dieser gemessenen Lage-Toleranz nachgesucht (DK.achse_suchen);
+    gilt das Dach dort, kommt es mit Beleg 'achse_nachgesucht' zurueck. 0 = alter Weg."""
+    A = np.asarray(A, float); E = _huelle_einmal(beob, A, zs, r_start, achse_frei, log)
+    if E.get("gueltig") or not achse_tol or achse_frei or len(beob) < DK.MIN_FOTOS: return E
+    # 25.11.2026 (Kette 1122zd: Achse 0,2 m neben dem Vorlauf -> Haube verworfen): Achse INNERHALB der gemessenen Lage-Toleranz (rund_aus_umriss 'achse_tor') nachsuchen;
+    # nur wenn dort ein gueltiges Dach liegt, gilt es - mit Beleg (Start, neue Achse, Grund vorher). Ausserhalb der Toleranz wird nichts gesucht (keine stille Wahl).
+    t = float(achse_tol); A2, _ = DK.achse_suchen(beob, A, zs, S_MAX_R * r_start, halb=t, schritt=max(0.02, t / 2), log=log); d = float(np.hypot(*(np.asarray(A2) - A)))
+    beleg = dict(start=[round(float(A[0]), 3), round(float(A[1]), 3)], achse=[round(float(A2[0]), 3), round(float(A2[1]), 3)], toleranz=round(t, 3), grund_vorher=E.get("grund"))
+    if d < 1e-6 or d > t * 2 ** 0.5 + 1e-6: E["achse_nachgesucht"] = dict(beleg, gueltig=False, grund="keine andere Achse in der Toleranz"); return E
+    E2 = _huelle_einmal(beob, np.asarray(A2, float), zs, r_start, False, log); beleg["gueltig"] = bool(E2.get("gueltig")); beleg["grund"] = E2.get("grund")
+    if E2.get("gueltig"): E2["achse_nachgesucht"] = beleg; return E2
+    E["achse_nachgesucht"] = beleg; return E
+
+
+def _huelle_einmal(beob, A, zs, r_start, achse_frei=False, log=print):
     s_max = S_MAX_R * r_start; zs = np.asarray(zs, float)
     if len(beob) < DK.MIN_FOTOS: return dict(gueltig=False, grund=f"nur {len(beob)} Fotos mit Silhouette gegen Himmel")
     if achse_frei: A, _ = DK.achse_suchen(beob, A, zs, s_max, log=log)
@@ -100,12 +141,32 @@ def huelle_messen(beob, A, zs, r_start, achse_frei=False, log=print):
     band = (zs >= Z["z_traufe"]) & (zs <= Z["z_spitze"])
     bind = sorted({beob[i]["nr"] for i in range(len(beob)) for j in np.where(band & np.isfinite(r))[0] if S[i, j] <= 1.05 * r[j] + 1e-3 and S[i, j] < 0.999 * s_max})
     r_s = Z["r_schaft"] if Z["r_schaft"] is not None and Z["schaft_anteil"] >= SCHAFT_ANTEIL else r_start
-    grund = None
-    if len(bind) < DK.MIN_FAMILIE: grund = f"Dach nur von {len(bind)} Fotos gebunden (verlangt {DK.MIN_FAMILIE})"
-    elif Z["dach_anteil"] < DACH_ABDECKUNG: grund = f"Dach nur zu {Z['dach_anteil']:.0%} gemessen (verlangt {DACH_ABDECKUNG:.0%})"
-    elif Z["z_spitze"] < Z["z_traufe"] + 0.2: grund = f"Spitze {Z['z_spitze']} nicht ueber der Traufe {Z['z_traufe']}"
-    elif not R_TRAUFE[0] * r_s <= Z["r_traufe"] <= R_TRAUFE[1] * r_s: grund = f"Traufradius {Z['r_traufe']} nicht in {R_TRAUFE} x Schaft {r_s:.2f}"
+    grund = dach_grund(Z, bind, r_s)
     return dict(erg, **Z, r_schaft_dach=round(float(r_s), 3), bindende_fotos=bind, gueltig=grund is None, grund=grund)
+
+
+def dach_grund(Z, bind, r_s):
+    """Gueltigkeits-Guard des Dachs (unveraendert seit 23.11.2026) -> None oder Grund."""
+    if len(bind) < DK.MIN_FAMILIE: return f"Dach nur von {len(bind)} Fotos gebunden (verlangt {DK.MIN_FAMILIE})"
+    if Z["dach_anteil"] < DACH_ABDECKUNG: return f"Dach nur zu {Z['dach_anteil']:.0%} gemessen (verlangt {DACH_ABDECKUNG:.0%})"
+    if Z["z_spitze"] < Z["z_traufe"] + 0.2: return f"Spitze {Z['z_spitze']} nicht ueber der Traufe {Z['z_traufe']}"
+    if not R_TRAUFE[0] * r_s <= Z["r_traufe"] <= R_TRAUFE[1] * r_s: return f"Traufradius {Z['r_traufe']} nicht in {R_TRAUFE} x Schaft {r_s:.2f}"
+    return None
+
+
+def schaft_begrenzen(profil, r_huelle, kranz=None):
+    """25.11.2026: Huellen-Schaft nur als OBERGRENZE (einseitige Silhouette gegen Himmel: der Koerper ist hoechstens so dick). Je Profilhoehe r = min(r, r_huelle);
+    Hoehen im gemessenen Kranzband (umriss.kranz gueltig: z_unterkante..z_oberkante, Fotokanten/Wolke) bleiben unveraendert - der Kranz kragt aus und ist kein Schaft.
+    -> (Profil neu, Beleg dict). Vorher (bis 25.11.) ersetzte der Huellenradius das ganze Profil (Kranz r 1,889 -> 1,637, Schaft 1,60 -> 1,637)."""
+    rh = float(r_huelle); kg = bool(kranz and kranz.get("gueltig")); zu = float(kranz["z_unterkante"]) if kg else None; zo = float(kranz["z_oberkante"]) if kg else None
+    neu, n_begr, n_kranz = [], 0, 0
+    for p in profil:
+        q = list(p)
+        if kg and zu - 1e-6 <= float(q[0]) <= zo + 1e-6: n_kranz += 1
+        elif float(q[1]) > rh: q[1] = round(rh, 3); n_begr += 1
+        neu.append(q)
+    return neu, dict(r_huelle=round(rh, 3), hoehen_begrenzt=n_begr, kranz_hoehen_behalten=n_kranz, kranz=[zu, zo] if kg else None,
+                     regel="r = min(Umriss, Huelle) je Hoehe; Kranzband unveraendert")
 
 
 def dach_block(E):
@@ -176,11 +237,20 @@ def main(argv=None):
         beob = [beob[t[2]] for t in streu]
         if a.roh: json.dump([dict(nr=B["nr"], C=B["C"], az=B["az"], A0=B["A0"].tolist(), l=[None if np.isnan(v) else float(v) if np.isfinite(v) else str(v) for v in B["l"]],
                                   r=[None if np.isnan(v) else float(v) if np.isfinite(v) else str(v) for v in B["r"]]) for B in beob] + [dict(zs=zs.tolist(), A=A.tolist(), r0=r0)], open(a.roh, "w"))
-        E = huelle_messen(beob, A, zs, r0, achse_frei=a.achse_frei)
+        at_ = ((H.get("umriss") or {}).get("achse_tor") or {}).get("toleranz") or 0.0          # 25.11.2026: Lage-Toleranz aus rund_aus_umriss (Fotohaelften-Streuung)
+        E = huelle_messen(beob, A, zs, r0, achse_frei=a.achse_frei, achse_tol=at_)
         E["sektoren"] = sorted({int((B["az"] % 360) // DK.SEKTOR_GRAD) for B in beob if B["nr"] in E["fotos"]})
         print(f"  HUELLE: Achse {E.get('achse')}, Fotos {len(E.get('fotos', []))} (raus {list(E.get('weg', {}))}), Traufe z {E.get('z_traufe')} r {E.get('r_traufe')}, Schaft {E.get('r_schaft')} "
               f"({E.get('schaft_anteil')}), Spitze z {E.get('z_spitze')}, Familie {E.get('familie')}, bindend {len(E.get('bindende_fotos', []))} -> " + ("GUELTIG" if E["gueltig"] else "UNGUELTIG: " + str(E.get("grund"))))
         H["huelle"] = E
+        if not E["gueltig"]:
+            # 25.11.2026 (Kette 1122zd: Haube still weggelassen, LoD2-Prisma 'Teil 1' ragte als flacher Klotz ueber den Turmkopf): kein stilles Weglassen -
+            # WARNUNG mit Beleg; Ersatz nur aus FOTOS: das Kegeldach aus den Umriss-Mantellinien (rund_aus_umriss.kegeldach, Block 'dach'), wenn gueltig. Nie LoD2.
+            ud_ = H.get("dach") if (H.get("dach") or {}).get("gueltig") else None
+            H["huelle_warnung"] = dict(grund=E.get("grund"), achse=E.get("achse"), achse_nachgesucht=E.get("achse_nachgesucht"),
+                                       ersatz="rund_aus_umriss.kegeldach (Foto-Mantellinien)" if ud_ else None,
+                                       folge="Dach aus den Umriss-Mantellinien gebaut" if ud_ else "KEIN Dach gemessen - Rundkoerper oben offen (Fotos fehlen), LoD2 wird NICHT eingesetzt")
+            print(f"  WARNUNG Haube: {E.get('grund')} -> {H['huelle_warnung']['folge']}")
         if E["gueltig"]:
             rc = 0
             if a.uebernehmen:
@@ -188,8 +258,11 @@ def main(argv=None):
                 H.setdefault("kreis_umriss", dict(H["kreis"])); H["kreis"] = dict(H["kreis"], x=E["achse"][0], y=E["achse"][1])
                 H.setdefault("profil_umriss", H.get("profil"))
                 if E.get("r_schaft") is not None and E["schaft_anteil"] >= SCHAFT_ANTEIL:
-                    # Schaft = Huellenradius des oberen Schafts (vor Himmel), lotrecht (ANNAHME): unten sehen nur wenige Fotos Himmel neben dem Koerper, die Huelle ist dort weit
-                    H["profil"] = [[p[0], E["r_schaft"], p[2]] for p in H["profil"]]; H["kreis"]["r"] = E["r_schaft"]; H["schaft_quelle"] = "foto_huelle"
+                    # 25.11.2026 (Kette 1122zd/Probe: Profil ganz auf Huellen-Schaft 1,637 gesetzt, Kranz r 1,889 aus Fotokanten fiel weg): die Huelle sieht je Foto nur EINE
+                    # Seite gegen Himmel = OBERGRENZE des Radius. Schaft = min(Umriss, Huelle) je Hoehe; das gemessene Kranzband bleibt unberuehrt (schaft_begrenzen).
+                    kr_ = (H.get("umriss") or {}).get("kranz")
+                    H["profil"], H["schaft_begrenzung"] = schaft_begrenzen(H["profil"], E["r_schaft"], kr_)
+                    H["kreis"]["r"] = round(min(float(H["kreis"]["r"]), float(E["r_schaft"])), 3); H["schaft_quelle"] = "foto_umriss, Huelle als Obergrenze"
                 H["profil"] = [p for p in H["profil"] if p[0] < E["z_traufe"]]               # Schaft endet an der Traufe (vorher: Umriss bis zum Suchende 13,75)
                 if len(H["profil"]) < 2: H["profil"] = [[z_lo, H["kreis"]["r"], 0], [E["z_traufe"] - 0.3, H["kreis"]["r"], 0]]
         if a.bild:

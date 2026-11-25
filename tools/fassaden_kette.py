@@ -503,17 +503,22 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
     if os.environ.get("OHNE_VORBAU_FLACH") != "1":
         # 21.11.2026 (Nutzerbild neben_eigen__IMG_20261106_113231: Wandgemaelde unter dem Vordach als Klumpen): hinter/unter Vorbauten Relief nur mit Tiefensprung in den
         # triangulierten Fotokanten der Wandebene (putz_wandbild.relief_vorbau_flach); gilt fuer das Netzrelief und das Fotorelief. OHNE_VORBAU_FLACH=1 = alter Stand.
-        from putz_wandbild import vorbau_zonen, kanten_wand, relief_vorbau_flach
+        # 25.11.2026 (Kette 1122zf, Vordach "flach/kastig, unruhige Oberseite"): unter einem gebauten Walm-Vordach (putz_wandbild.vordach_abdeckung) zaehlt der
+        # Kanten-Tiefensprung nicht - er belegt das Dach selbst, das vordach_walm baut; sonst Raster-Dach doppelt und sticht aus dem geschweiften Dach.
+        # 25.11.2026 (1122zf Brocken hinter der Galerie): + Vorbau-Abbild (kanten_vorbau), Mehrbild-Konsistenz (ref), Dichte je Umriss, Vorbauraum = Wandebene.
+        from putz_wandbild import vorbau_zonen, kanten_wand, kanten_vorbau, relief_vorbau_flach, vordach_abdeckung
         ffn_ = fein_ordner(objekt_json); ej_ = os.path.join(os.path.dirname(ffn_), "ebenen", "ebenen.json") if ffn_ else ""
         for art_ in (("f", f), ("ff", ff if hat_foto else None)):
             if not art_[1]: continue
-            Zv_ = np.load(art_[1]); zon_ = vorbau_zonen(od, Zv_)
-            if not zon_: continue
-            fo_ = art_[1][:-4] + "_vorbau.npz"; inf_ = relief_vorbau_flach(art_[1], fo_, zon_, kanten_wand(ej_, Zv_) if ej_ else None)
-            if inf_.get("unveraendert") or not inf_.get("flach_m2"): continue
+            Zv_ = np.load(art_[1]); zon_ = vorbau_zonen(od, Zv_); da_ = vordach_abdeckung(od, Zv_)
+            if not zon_ and da_ is None: continue
+            fo_ = art_[1][:-4] + "_vorbau.npz"; inf_ = relief_vorbau_flach(art_[1], fo_, zon_, kanten_wand(ej_, Zv_, mit_ref=True) if ej_ else None,
+                                                                         kanten_vb=kanten_vorbau(ej_, Zv_) if ej_ else None, dach=da_)
+            if inf_.get("unveraendert") or not (inf_.get("flach_m2") or inf_.get("eben_m2")): continue
             if art_[0] == "f": f = fo_
             else: ff = fo_
-            bel_b.append(dict(seite="wand", element=f"Relief {os.path.basename(art_[1])} hinter Vorbau: {inf_['flach_m2']} m2 ohne Kantenbeleg auf Wandniveau, {inf_['belegt_m2']} m2 Tiefensprung belegt",
+            bel_b.append(dict(seite="wand", element=f"Relief {os.path.basename(art_[1])} hinter Vorbau: {inf_['flach_m2']} m2 ohne Kantenbeleg auf Wandniveau, {inf_['belegt_m2']} m2 Tiefensprung belegt (frueher {inf_.get('frueher_belegt_m2')} m2; Vorbau-Abbild/unter Vordach {inf_.get('vorbau_abbild_m2')} m2; Wandebene {'ja' if inf_.get('ebene') else 'nein'}, p90 {inf_.get('ebene_p90_cm')} cm)"
+                                      + (f", davon {inf_['vordach_m2']} m2 unter dem gebauten Vordach (Dach doppelt als Raster) auf Wandniveau" if inf_.get("vordach_m2") else ""),
                               quelle="putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)", hinweis=f"Bild relief/{os.path.basename(fo_)[:-4]}.jpg; Zone {inf_['zone_m2']} m2"))
     if os.environ.get("OHNE_KANTENBELEG") != "1" and w.get("quader") is False and not w.get("nur_foto"):
         f, b_ = kantenbeleg(f, objekt_json, "Netzrelief")
@@ -552,6 +557,26 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
     return dict(f=f, ff=ff, fmo=fmo, fm=fm, tf=tf, feld_mo=feld_mo, hat_foto=hat_foto, mono_=mono_, f_fl=f_fl, bel_a=bel_a, bel_b=bel_b, codefehler=cf)
 
 
+def freiraeume(fenster, tiefe=0.4):
+    """Schnittkoerper, die die Reliefplatte ueber geschnittenen Fenstern OFFEN halten: [(n der Fassade, Manifold)] aus der Fensterliste (fenster_fuer_bau).
+    25.11.2026 (Kette 1122zd f00, Befund 'Rundbogenfenster eckig mit L-/Kreuzformen'): bisher nur das Fenster-RECHTECK (u0..z1) - die Blendnische (Eintrag 'nische',
+    tools/nischen_fenster.py, 2,1 m) blieb unter der Reliefplatte (w -0,40..-0,36 vor dem Nischengrund -0,51), sichtbar nur deren Kanten-Relief. Jetzt der UMRISS
+    (bauteile._umriss_prisma: Bogenform wie im Schnitt) von Nische und Fenster; ohne Bogen wie bisher das Rechteck."""
+    frei = []
+    if not fenster or not os.path.exists(fenster): return frei
+    from bauteile import Wand, _umriss_prisma
+    for F_ in json.load(open(fenster)).values():
+        if not isinstance(F_, dict) or F_.get("o") is None: continue
+        o_ = np.array(F_["o"], float); W_ = Wand(o_, o_ + np.array(F_["d"], float), aussen=o_ + np.array(F_["n"], float)); n_ = np.array(F_["n"], float)
+        for q_ in F_.get("fenster", []):
+            N_ = q_.get("nische")
+            if N_ and N_.get("bogen"): frei.append((n_, _umriss_prisma(W_, N_, N_["z0"], -tiefe - 0.2, 1.0)))
+            elif N_: frei.append((n_, W_.kasten(N_["u0"], N_["u1"], N_["z0"], N_["z1"], -tiefe - 0.2, 1.0)))
+            if q_.get("bogen") and (q_["bogen"].get("form") or "gerade") != "gerade": frei.append((n_, _umriss_prisma(W_, q_, q_["z0"], -tiefe - 0.2, 1.0)))
+            else: frei.append((n_, W_.kasten(q_["u0"], q_["u1"], q_["z0"], q_["z1"], -tiefe - 0.2, 1.0)))
+    return frei
+
+
 def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
     """Fuer Generatoren: alle relief/*_voll.npz der Fassaden-Kette als Platten anfuegen, begrenzt auf die nach aussen verschobene Koerperhuelle.
     fenster = Pfad der Fensterliste (fenster_fuer_bau), wenn die Fenster VOR dem Relief geschnitten wurden: die Reliefplatte bleibt dann in den Fensterrechtecken offen.
@@ -563,12 +588,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
     sys.path.insert(0, HIER); from relief_einsatz import koerper as relief_koerper
     od = os.path.dirname(os.path.abspath(objekt_json)); B = os.path.join(od, "audit", "fassaden_kette.json")
     if not os.path.exists(B): return koerper, []
-    frei = []
-    if fenster and os.path.exists(fenster):
-        from bauteile import Wand
-        for F_ in json.load(open(fenster)).values():
-            o_ = np.array(F_["o"], float); W_ = Wand(o_, o_ + np.array(F_["d"], float), aussen=o_ + np.array(F_["n"], float))
-            frei += [(np.array(F_["n"], float), W_.kasten(q_["u0"], q_["u1"], q_["z0"], q_["z1"], -tiefe - 0.2, 1.0)) for q_ in F_.get("fenster", [])]
+    frei = freiraeume(fenster, tiefe)
     belege = []; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
     WL = [w for w in json.load(open(B))["waende"] if os.path.exists(os.path.join(od, "relief", w["name"] + "_voll.npz")) and not w.get("aus")]
     # 24.11.2026 (Profil Schwabentor-1122: 2/3 der Bauzeit = Relief-Dateien je Wand, einfaedig): Dateiteil je Wand in eigenen Prozessen (tools/bau_parallel.py),

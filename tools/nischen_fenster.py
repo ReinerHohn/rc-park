@@ -235,6 +235,16 @@ def form_fotos(bilder, zone, innen=None, kante=4.0, anteil_min=0.5):
     return st_, je
 
 
+def rund_im_gleichstand(st, best):
+    """25.11.2026 (Kette 1122zd f00, rechte Blendnische 'korb' 8 : rund 6 von 15 Fotos, linke Schwester rund 14 : korb 4; Foto 113029/113205/113231: Halbkreis):
+    korb/stich/spitz sind Verallgemeinerungen des Rundbogens (freier Kaempfer; korb mit Pfeil = halbe Breite IST rund). Liegt die Stimmenzahl von 'rund' innerhalb
+    von 2 Standardfehlern (Binomial) unter der Mehrheit und hat selbst >= MIN_FOTOS, gilt rund - eine knappe Mehrheit der reicheren Form ist kein Beleg.
+    'gerade' wird nie ersetzt (andere Gestalt). Liefert 'rund' oder None."""
+    if best not in ("stich", "korb", "spitz") or st.get("rund", 0) < MIN_FOTOS: return None
+    n = sum(st.values()); p = st[best] / n; tol = 2.0 * np.sqrt(n * p * (1 - p))
+    return "rund" if st["rund"] >= st[best] - tol else None
+
+
 def form_bestaetigen(r, bilder, zone, innen=None, kante=4.0, anteil_min=0.5):
     """Formfamilie des Wandbild-Umrisses r an den Einzelfotos pruefen (in place). Gilt: die Familie mit den meisten Stimmen, wenn sie >= MIN_FOTOS hat; sonst bleibt die
     Wandbild-Form mit 'form_unsicher' (zu wenige Fotos). Ohne Einzelfotos (alte Laeufe, kein --einzeln) nur Vermerk 'form_fotos': None."""
@@ -243,11 +253,13 @@ def form_bestaetigen(r, bilder, zone, innen=None, kante=4.0, anteil_min=0.5):
     if not st: r["form_unsicher"] = "kein Einzelfoto traegt den Umriss"; return r
     alt = r["bogen"]["form"]; best = max(st, key=lambda f: (st[f], f == alt))
     if st[best] < MIN_FOTOS: r["form_unsicher"] = f"Formfamilie nur aus {st[best]} Einzelfoto(s) (< {MIN_FOTOS})"; return r
+    rb = rund_im_gleichstand(st, best)
+    if rb: r["form_gleichstand"] = f"{best} {st[best]} gegen rund {st['rund']} von {sum(st.values())} Fotos: im Rauschen -> rund (einfachste Familie mit festem Kaempfer)"; best = rb
     if best != alt:
         zk = (r.get("kaempfer_je_form") or {}).get(best)
         if zk is None: r["form_unsicher"] = f"Einzelfotos sagen {best}, im Wandbild kein Kaempfer dafuer"; return r
         r["bogen"] = dict(form=best, kaempfer=zk, scheitel=r["bogen"]["scheitel"]); r["form_wandbild"] = alt
-    r["form_quelle"] = f"{st[best]} von {sum(st.values())} Einzelfotos"
+    r["form_quelle"] = f"{st[best]} von {sum(st.values())} Einzelfotos" + (" (Gleichstand mit " + r["form_gleichstand"].split(" gegen")[0] + " -> rund)" if r.get("form_gleichstand") else "")
     return r
 
 
