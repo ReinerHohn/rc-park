@@ -25,7 +25,10 @@ FENSTER_M = 2.5        # Wolkenpunkte so nah am DGM1 zaehlen
 MIN_PUNKTE = 20        # je Zelle
 MIN_ZELLEN = 20        # je Bericht / Paar
 SPITZE_ANTEIL = 0.3    # Bodenspitze: unterste Histogrammspitze mit >= 30 % der hoechsten
-TOL_M = 0.3            # ANNAHME: DGM1 +-0,15..0,2 m absolut + Bodenmodus 0,05 m; groesser = z-Null daneben
+TOL_M = 0.3            # ANNAHME: DGM1 +-0,15..0,2 m absolut + Bodenmodus 0,05 m; groesser = z-Null daneben - nur FALLBACK: tol_aus_daten() (25.11., tools/schwellen_beleg.py)
+DGM1_ABS_M = 0.2       # Quellangabe (Klasse A): LGL-ALS-DGM1 absolut +-0,15..0,2 m (keine Angabe in den Metadaten -> obere Grenze); faellt im Paarvergleich heraus
+TOL_K = 3.0            # 3 x Unsicherheit des Medians (wie tools/tauschtest.py TOL_K)
+SCHRITT_M = 0.05       # Histogrammschritt des Bodenmodus (boden_modus)
 
 
 def mitte(obj):
@@ -34,7 +37,7 @@ def mitte(obj):
     return np.zeros(2)
 
 
-def boden_modus(z, schritt=0.05, anteil=SPITZE_ANTEIL):
+def boden_modus(z, schritt=SCHRITT_M, anteil=SPITZE_ANTEIL):
     """Bodenhoehe einer Zelle: UNTERSTE Spitze des 5-cm-Histogramms mit >= anteil der hoechsten Spitze (Autos/Leute/Wandfuss ueber dem Boden haben oft
     mehr Punkte als die Strasse - der reine Modus griff in 1120 deren Seiten, IQR -0,8..+1,5 m). Rauschen unter der Strasse bildet keine Spitze."""
     z = np.asarray(z, float); b = np.arange(z.min() - schritt, z.max() + 2 * schritt, schritt); h, b = np.histogram(z, bins=b)
@@ -77,11 +80,25 @@ def kennzahl(dz):
     return dict(versatz_m=round(med, 3), unsicherheit_m=round(max(0.01, 1.25 * 1.4826 * mad / len(dz) ** 0.5), 3), iqr_m=[round(q[0], 3), round(q[2], 3)], n=len(dz))
 
 
-def bericht(Z, tol=TOL_M, wolke=None, ring=(6.0, 30.0)):
+def tol_aus_daten(k):
+    """Toleranz der z-Null AUS DEN DATEN (25.11.2026; vorher feste TOL_M 0,3): absolute Genauigkeit der Quelle DGM1 (DGM1_ABS_M, Klasse A) und Messunsicherheit
+    DIESER Wolke (TOL_K x Unsicherheit des Medians ueber die offenen Zellen, aus deren Streuung) quadratisch addiert, plus halber Histogrammschritt des Bodenmodus.
+    -> (tol, quelle) bzw. (TOL_M, None) ohne Kennzahl."""
+    if not k or k.get("unsicherheit_m") is None: return TOL_M, None
+    t = (DGM1_ABS_M ** 2 + (TOL_K * float(k["unsicherheit_m"])) ** 2) ** 0.5 + SCHRITT_M / 2
+    return round(t, 3), f"sqrt(DGM1 {DGM1_ABS_M} m^2 + ({TOL_K:g} x Unsicherheit {k['unsicherheit_m']} m aus {k['n']} Zellen)^2) + Modus-Schritt/2 {SCHRITT_M / 2} m"
+
+
+def bericht(Z, tol=None, wolke=None, ring=(6.0, 30.0)):
+    """tol None = aus den Daten (tol_aus_daten), Zahl = vorgegeben (--tol)."""
     k = kennzahl([z for _, _, z in Z])
     if k is None: return dict(werkzeug="boden_dgm1.py", urteil="NICHT PRUEFBAR", grund=f"nur {len(Z)} offene Bodenzellen (< {MIN_ZELLEN})", zellen=Z, wolke=wolke, ring_m=list(ring)), 2
+    if tol is None: tol, tq = tol_aus_daten(k); ta = None if tq else "keine Unsicherheit messbar"
+    else: tol, tq, ta = float(tol), "vorgegeben (--tol)", None
+    import schwellen_beleg as SB
     ok = abs(k["versatz_m"]) <= tol
     return dict(werkzeug="boden_dgm1.py", urteil="PASST" if ok else "Z-NULL DANEBEN", tol_m=tol, ring_m=list(ring), wolke=wolke,
+                schwellen_herleitung=[SB.herleitung_eintrag("TOL_M", tol, tq, TOL_M, ta)],
                 bedeutung="Versatz = Strassenboden der Wolke minus DGM1 (m); negativ = Wolke/Modellrahmen liegt zu TIEF: alle gemessenen Hoehen (z ueber rahmen.gelaende) um |Versatz| zu niedrig",
                 annahme="ANNAHME: DGM1 absolut +-0,15..0,2 m (LGL ALS, keine Angabe in den Metadaten); im Paarvergleich gemeinsamer Zellen faellt sie heraus",
                 zellen=Z, **k), (0 if ok else 3)
@@ -97,7 +114,7 @@ def paar(A, B):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--wolke"); ap.add_argument("--aus"); ap.add_argument("--tol", type=float, default=TOL_M)
+    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--wolke"); ap.add_argument("--aus"); ap.add_argument("--tol", type=float, default=None, help="feste Toleranz (Standard: aus den Daten, tol_aus_daten)")
     ap.add_argument("--ring", nargs=2, type=float, default=[6.0, 30.0]); a = ap.parse_args()
     obj = json.load(open(a.objekt)); od = os.path.dirname(os.path.abspath(a.objekt)); aus = a.aus or os.path.join(od, "audit", "boden_dgm1.json")
     w = a.wolke
@@ -109,7 +126,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True); json.dump(E, open(aus, "w"), indent=0, ensure_ascii=False)
     if rc == 2: print(f"BODEN-DGM1: NICHT PRUEFBAR - {E['grund']}")
     else: print(f"BODEN-DGM1: Strassenboden der Wolke {E['versatz_m']:+.2f} +- {E['unsicherheit_m']:.2f} m gegen DGM1 ({E['n']} offene Zellen, Ring {a.ring[0]:.0f}-{a.ring[1]:.0f} m, "
-                f"IQR {E['iqr_m'][0]:+.2f}..{E['iqr_m'][1]:+.2f}) -> {E['urteil']}" + ("" if rc == 0 else f" (|Versatz| > {a.tol} m: z-Null der Ausrichtung pruefen, alle Hoehen ueber Boden betroffen)"))
+                f"IQR {E['iqr_m'][0]:+.2f}..{E['iqr_m'][1]:+.2f}) -> {E['urteil']}" + ("" if rc == 0 else f" (|Versatz| > {E['tol_m']} m: z-Null der Ausrichtung pruefen, alle Hoehen ueber Boden betroffen)"))
     return rc
 
 

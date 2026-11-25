@@ -117,7 +117,7 @@ def ecken(eave, fuss):
 # + Modellwahl (ein Knick mehr nur bei SEG_GEWINN weniger Restfehler und Guard), Konsens ueber >= MIN_FOTOS gute Fotos, Knoten = Median nach MAD-Ausreissern.
 K_MAX = 3              # hoechstens 3 gerade Segmente (2 Knicke)
 SEG_GEWINN = 0.2       # ein Segment mehr nur, wenn der Restfehler dieses Fotos um >= 20 % sinkt (Nachbarhoehen sind korreliert -> relativer statt BIC-Gewinn)
-SEG_GEWINN_M = 0.03    # ... und um >= 3 cm (unter dem Maskenrauschen ist jeder relative Gewinn Zufall)
+SEG_GEWINN_M = 0.03    # ... und um >= 3 cm (unter dem Maskenrauschen ist jeder relative Gewinn Zufall) - nur FALLBACK (ANNAHME): je Foto gewinn_aus_foto (Kantenrauschen, 25.11.)
 SEG_RAND_M = 0.08      # gleichmaessiger Versatz der Himmelskante (Maskenrand) bis 0,08 m wird je Foto herausgerechnet, bevor Formen verglichen werden
 SEG_MIN_ANTEIL = 0.08  # jedes Segment >= 8 % der Gratlaenge Traufe..Fuss (sonst ist es Maskenrauschen an der Traufkante); flache Segmente begrenzt SEG_MIN_NEIGUNG
 SEG_MIN_KNICK = 4.0    # Neigungsaenderung am Knick >= 4 Grad (darunter ist es eine Gerade)
@@ -220,13 +220,42 @@ def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K
     return erg
 
 
-def segmente_waehlen(erg, eave, fuss):
-    """Modellwahl je Foto: mehr Segmente nur bei SEG_GEWINN (und SEG_GEWINN_M) weniger Restfehler als das bisher gewaehlte und gueltigem Polygonzug (knoten_guard). Ein ungueltiger
-    Zwischenschritt (z. B. 2 Segmente mit zu kurzem Fuss) sperrt den naechsten nicht (der 3-Segment-Zug kann gueltig sein). -> k"""
-    k = 1
+def segmente_waehlen(erg, eave, fuss, gewinn_m=None):
+    """Modellwahl je Foto: mehr Segmente nur bei SEG_GEWINN (und gewinn_m) weniger Restfehler als das bisher gewaehlte und gueltigem Polygonzug (knoten_guard). Ein ungueltiger
+    Zwischenschritt (z. B. 2 Segmente mit zu kurzem Fuss) sperrt den naechsten nicht (der 3-Segment-Zug kann gueltig sein). gewinn_m = Mindestgewinn in m aus dem Kantenrauschen
+    DIESES Fotos (gewinn_aus_foto); None = feste Zahl SEG_GEWINN_M (ANNAHME). -> k"""
+    gm = SEG_GEWINN_M if gewinn_m is None else float(gewinn_m); k = 1
     for k1 in range(2, max(erg) + 1):
-        if np.isfinite(erg[k1][1]) and erg[k1][1] <= min((1 - SEG_GEWINN) * erg[k][1], erg[k][1] - SEG_GEWINN_M) and not knoten_guard(erg[k1][0], eave, fuss): k = k1
+        if np.isfinite(erg[k1][1]) and erg[k1][1] <= min((1 - SEG_GEWINN) * erg[k][1], erg[k][1] - gm) and not knoten_guard(erg[k1][0], eave, fuss): k = k1
     return k
+
+
+def kantenrauschen(hz, schritt=SCHRITT, min_n=8):
+    """Rauschen der Himmelskante EINES Fotos in m (25.11.2026, tools/schwellen_beleg.py: SEG_GEWINN_M war feste 3 cm 'unter dem Maskenrauschen'): zweite Differenzen
+    der Halbbreite h(z) in aufeinanderfolgenden Hoehen (Abstand schritt) - eine Gerade/ein Knick gibt dort 0 bzw. einen Einzelwert, Maskenrauschen sigma gibt
+    Var = 6 sigma^2 -> sigma = 1,4826 x MAD / sqrt(6) (robust gegen die wenigen Knickstellen). -> sigma oder None (< min_n Tripel)."""
+    zs = sorted(hz); d2 = []
+    for a, b, c in zip(zs, zs[1:], zs[2:]):
+        if abs(b - a - schritt) < 1e-6 and abs(c - b - schritt) < 1e-6: d2.append(hz[a] - 2 * hz[b] + hz[c])
+    if len(d2) < min_n: return None
+    d2 = np.asarray(d2, float); return float(1.4826 * np.median(np.abs(d2 - np.median(d2))) / np.sqrt(6.0))
+
+
+def px_an_achse(proj, A, C, z):
+    """Pixelgroesse der Maske in m an der Dachachse A in Hoehe z (quer zur Blickrichtung) - Quantisierung der Halbbreite = 0,5 px (Mittel zweier Kanten)."""
+    X = np.array([[A[0], A[1], z]], float); b = np.array([A[0] - C[0], A[1] - C[1], 0.0]); b /= max(np.linalg.norm(b), 1e-9); q = np.array([-b[1], b[0], 0.0])
+    p0, zc = proj(X); p1, _ = proj(X + q); ppm = float(np.linalg.norm(np.asarray(p1) - np.asarray(p0)))
+    return 1.0 / ppm if ppm > 1e-9 and float(np.atleast_1d(zc)[0]) > 0.5 else None
+
+
+def gewinn_aus_foto(hz, proj=None, A=None, C=None, z=None):
+    """Mindestgewinn eines weiteren Segments fuer DIESES Foto: Kantenrauschen sigma der Himmelskante, mindestens die Quantisierung 0,5 px an der Achse.
+    -> (gewinn_m, quelle) bzw. (None, grund) -> Aufrufer nimmt SEG_GEWINN_M als ANNAHME."""
+    s = kantenrauschen(hz)
+    if s is None: return None, f"Kantenrauschen nicht messbar (< 8 Hoehentripel)"
+    px = px_an_achse(proj, A, C, z) if proj is not None and A is not None and C is not None and z is not None else None
+    q = 0.5 * px if px else 0.0
+    return max(s, q), (f"Kantenrauschen {s * 100:.1f} cm" + (f", Quantisierung 0,5 px = {q * 100:.1f} cm" if px else ""))
 
 
 def _mad(x): x = np.asarray(x, float); return float(np.median(np.abs(x - np.median(x))))
@@ -320,9 +349,16 @@ def segmente_block(je, sicht, A, eave, fuss, z_t, z_f, unterbau, n_max, k_max=K_
         mk_, pj_, C0_, hz = sicht[j["foto"]]
         erg = foto_segmente(mk_, pj_, A, C0_, eave, fuss, z_t, z_f, unterbau, hz, k_max=k_max)
         if erg is None: continue
-        k = segmente_waehlen(erg, eave, fuss); sj.append(dict(foto=j["foto"], k=k, fits=erg, gut=bool(erg[k][1] <= GUT_FEHLER)))
+        gm, gq = gewinn_aus_foto(hz, pj_, A, C0_, 0.5 * (z_t + z_f)) if os.environ.get("SEG_GEWINN_FEST") != "1" else (None, "SEG_GEWINN_FEST=1 (Vergleichslauf)")
+        k = segmente_waehlen(erg, eave, fuss, gm); sj.append(dict(foto=j["foto"], k=k, fits=erg, gut=bool(erg[k][1] <= GUT_FEHLER), gewinn_m=gm, gewinn_quelle=gq))
     out = segmente_auswerten(sj, eave, fuss, z_t, z_f); out["k_max"] = k_max
-    out["je_foto"] = [dict(foto=q["foto"], k=q["k"], gut=q["gut"], fehler={str(k): round(float(v[1]), 3) for k, v in q["fits"].items()},
+    import schwellen_beleg as SB
+    gms = [q["gewinn_m"] for q in sj if q["gewinn_m"] is not None]; n_fb = sum(1 for q in sj if q["gewinn_m"] is None)
+    out["schwellen_herleitung"] = [SB.herleitung_eintrag("SEG_GEWINN_M", float(np.median(gms)) if gms else SEG_GEWINN_M,
+                                                         f"je Foto aus dem Kantenrauschen der Himmelskante (Median {np.median(gms) * 100:.1f} cm, Spanne {min(gms) * 100:.1f}..{max(gms) * 100:.1f} cm, {len(gms)} Fotos)" if gms else "",
+                                                         SEG_GEWINN_M, None if gms else "kein Foto mit messbarem Kantenrauschen", fotos_fallback=n_fb)]
+    out["je_foto"] = [dict(foto=q["foto"], k=q["k"], gut=q["gut"], gewinn_m=None if q["gewinn_m"] is None else round(q["gewinn_m"], 4), gewinn_quelle=q["gewinn_quelle"],
+                           fehler={str(k): round(float(v[1]), 3) for k, v in q["fits"].items()},
                            knoten=[[round(t, 3), round(z, 2)] for t, z in q["fits"][q["k"]][0]], bestimmt=q["fits"][q["k"]][2] if len(q["fits"][q["k"]]) > 2 else None) for q in sj]
     return out
 
