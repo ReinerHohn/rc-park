@@ -539,8 +539,9 @@ def linien_aus_json(koerper, datei, einbinden=0.10):
                                hinweis="; ".join((B.get("annahmen") or []) + ann + [f"Ausladung aus {', '.join(sorted(set(k.get('aus', '?') for k in B.get('kanten', []))))}"])))
         for R in F.get("balkenkoepfe", []):
             b, a, z0, z1 = float(R["b"]), float(R["ausladung"]), float(R["z0"]), float(R["z1"]); n_ok = 0
-            for u_ in R["u"]:
-                wf = wand_bei([u_], z0, z1)
+            for u_ in R["u"]:                                                # 25.11.2026 (Kopie 1122zd: Kopf Sued u 2,73 sass 0,3 m IN der Wand - eine Sonde traf eine Fuge/
+                ws_ = [w for w in (flaeche_w(koerper, W_, uu, zz) for uu in (u_ - b / 3, u_, u_ + b / 3) for zz in (z0 - 0.15, z1 + 0.15)) if w is not None]   # Relieftiefe):
+                wf = max(ws_) if ws_ else None                                 # 6 Sonden unter/ueber dem Kopf, AEUSSERSTE Flaeche (der Kopf liegt auf, Fugen sind tiefer)
                 if wf is None: continue
                 t_, ann = linien_profil(W_, u_ - b / 2, u_ + b / 2, [(z0, a), (z1, a)], wf, einbinden)
                 if t_ is not None: teile.append(t_); n_ok += 1
