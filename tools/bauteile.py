@@ -836,7 +836,13 @@ def flaeche_aus_foto(P, D, n=12):
         # ohne jedes Veto stand die Fotoflaeche im Median 1,0 m ausserhalb, Laser UND Wolke einig): Veto der KNOTEN (dachflaeche_aus_umriss.knoten_dom1_veto) -
         # gleiches t auf allen Seiten, ebene Flaechen, <= K_MAX Segmente, Guard, Grenze aus den Laserdaten; ohne gueltigen Zug bleibt der Fotozug (WIDERSPRUCH im Beleg).
         kn_v, vi_ = _kn_veto(kn_, eave_, fuss_, iso)
-        if kn_v:
+        # 25.11.2026 nachts (Lauf 1122zh: Veto-Zug 33/67 Grad statt Foto 43/59, flacher Kragen bis zur halben Dachhoehe): die Fotos haben den Veto-Zug in
+        # dachflaeche_aus_umriss.veto_foto_tor abgelehnt (Laser nur Veto, Gestalt aus Fotokanten) -> Fotozug bauen, WIDERSPRUCH + Rahmenbefund im Beleg.
+        ft_ = (V.get("knoten") or {}).get("foto_tor") or {}
+        if kn_v and ft_.get("abgelehnt"):
+            rv_ = (V.get("knoten") or {}).get("rahmen_versatz") or {}
+            vt = (f"; DOM1-WIDERSPRUCH (Knotenveto {kn_v} von den Fotos ABGELEHNT: {ft_.get('grund')}) -> Fotozug gebaut" + (f"; {rv_.get('text')}" if rv_.get("text") else ""))
+        elif kn_v:
             vt = (f"; DOM1-VETO DER KNOTEN (Gestalt Polygonzug erhalten): Fotozug {vi_['knoten_foto']} stand im Seitenmedian bis {vi_['foto_minus_laser_max_m']:.2f} m ausserhalb der Laser-Isolinie "
                   f"(Grenze {vi_['tol_m']:.2f} m aus {vi_['tol_herleitung']}; Laser ab z {vi_['z_ab']:.2f} ueber der Traufmischzelle) -> {vi_['segmente']} Segmente {kn_v}, "
                   f"neu minus Laser Median {vi_['neu_minus_laser_median_m']:+.2f} m")
