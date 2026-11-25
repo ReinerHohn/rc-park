@@ -23,13 +23,14 @@ for f in "${L[@]}"; do
 done
 # 25.11.2026 TAUSCHTEST-TOR (tools/tauschtest.py -> audit/tauschtest.json 'rot') und GUT-GEGEN-SCHLECHT-DIFF (tools/bestand_tor.py -> audit/bestand_diff.json 'rot'):
 # rot = Messung haengt an Vormodell/eigener Schwelle bzw. Eingang/Mass schlechter als Bestand -> ebenfalls gesperrt. Fehlt die Datei: Hinweis (alter Lauf), nicht gesperrt.
-if [ "$#" -gt 0 ]; then T=(); for o in "$@"; do T+=("$WURZEL/$o/audit/tauschtest.json" "$WURZEL/$o/audit/bestand_diff.json"); done
-else mapfile -t T < <(ls "$WURZEL"/*/audit/tauschtest.json "$WURZEL"/*/audit/bestand_diff.json 2>/dev/null); fi
+# 25.11.2026 FREIRAUM-TOR (tools/freiraum_tor.py -> audit/freiraum_tor.json 'rot'): gebautes Bauteilvolumen, durch das die Kameras hindurchsehen (Fremdquader) -> gesperrt.
+if [ "$#" -gt 0 ]; then T=(); for o in "$@"; do T+=("$WURZEL/$o/audit/tauschtest.json" "$WURZEL/$o/audit/bestand_diff.json" "$WURZEL/$o/audit/freiraum_tor.json"); done
+else mapfile -t T < <(ls "$WURZEL"/*/audit/tauschtest.json "$WURZEL"/*/audit/bestand_diff.json "$WURZEL"/*/audit/freiraum_tor.json 2>/dev/null); fi
 for f in "${T[@]}"; do
   [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Tor in diesem Lauf nicht gelaufen) - kein Urteil"; continue; }
   R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=(['TEILBAU-Ergebnis (kein voller Lauf, zaehlt nie als gruen)'] if d.get('teilbau') else [])+list(d.get('rot') or []); print(('%s|' % d.get('zeit','?')) + '; '.join(r)[:600])" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
-  Z="${R%%|*}"; RS="${R#*|}"
-  if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) ROT: $RS"; GESPERRT=1
+  Z="${R%%|*}"; RS="${R#*|}"; case "$f" in *freiraum_tor.json) ART="FREIRAUM ROT";; *) ART="ROT";; esac
+  if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) $ART: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rot"; fi
 done
 # 25.11.2026 SCHWELLEN-TOR (tools/schwellen_beleg.py): neue feste Schwelle im Modulkopf von tools/*.py ohne Klasse/Beleg bzw. neue C-Schwelle ohne Herleitung im

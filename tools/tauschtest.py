@@ -96,6 +96,9 @@ MESS_STUFEN = [
     dict(stufe="bauteil_korrektur", werkzeug="tools/bauteil_korrektur.py", datei="audit/bauteil_korrektur.json", leser="lies_block",
          eingabe="Startwert = Messwert der Massliste (Vorergebnis derselben Kette), Probe-STL aus dem eigenen Generator; Gegenprobe: Start um einen Rasterschritt nach links/rechts getauscht",
          beleg="tools/bauteil_korrektur.py:195 (korrigiere, Tauschtest start_minus/plus), :206 (Masken der Fensterraender); gesamtkette.py:966"),
+    dict(stufe="freiraum_tor", werkzeug="tools/freiraum_tor.py", datei="audit/freiraum_tor.json", leser="lies_block",
+         eingabe="eigene Schwelle aus dem Modell: Marge je Kamera = 3 x Streuung von Kartentiefe/Modelltiefe (das gepruefte STL); Gegenprobe Marge x2 und nur Fusionstoleranz je roter Zone",
+         beleg="tools/freiraum_tor.py:kamera_guete (Marge), :bewerten (Tauschtest-Block)"),
 ]
 # Stufen, die ein Vormodell lesen, aber nur VERGLEICHEN (Tor/Bericht, kein Mass fliesst in den Bau): kein Tauschtest noetig, nur Bericht
 VERGLEICHS_STUFEN = [

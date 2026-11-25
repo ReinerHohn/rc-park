@@ -380,6 +380,69 @@
    "wert": 0.04,
    "beleg": "kleinstes halbes Suchfenster ~ 1-2 Pixel bei 25 m Abstand und 4000-px-Fotos; sollte aus der Bodenaufloesung der Zonenkameras folgen",
    "wirkung": "nur Suchfenster"
+  },
+  "tools/freiraum_tor.py:K_SIG": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Faktor auf die robuste Streuung (1,4826 MAD) der Kartentiefe gegen die Modelltiefe je Kamera",
+   "wirkung": "Tor (Marge), keine Gestalt",
+   "herleitung": "tools/freiraum_tor.py:kamera_guete"
+  },
+  "tools/freiraum_tor.py:BAND": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Fenster |d/z-1| < 5 % fuer Uebereinstimmung/Streuung = quellfilter TOL_V (Freiraum-Toleranz, Messung 24.11.); sollte aus der Streuung guter Kameras folgen",
+   "wirkung": "Tor (Kameraguete)"
+  },
+  "tools/freiraum_tor.py:MARGE_MIN": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "kleinste Marge = COLMAP-Fusion max_depth_error 0,01 (quellfilter TOL_Q); Hauptwert je Kamera aus den Daten (kamera_guete)",
+   "wirkung": "Tor",
+   "herleitung": "tools/freiraum_tor.py:kamera_guete"
+  },
+  "tools/freiraum_tor.py:VERH": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "durchschaut, wenn Durchschau-Gruppen >= 2 x Quelle-Gruppen = quellfilter VERH (Messung 24.11. Geisterblatt/echt)",
+   "wirkung": "Tor (Probe durchschaut)"
+  },
+  "tools/freiraum_tor.py:BASIS_GRAD": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Kameras mit < 2 Grad Basis zum Objekt (Videobilder, Serienbilder) zaehlen als EINE unabhaengige Sicht; sollte aus der Tiefenkorrelation benachbarter Karten folgen",
+   "wirkung": "Tor (Gruppenzahl)"
+  },
+  "tools/freiraum_tor.py:K_SE": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "Signifikanz 3 Standardfehler (Binomial) gegen die Grundrate p0 bzw. Zufallsuebereinstimmung",
+   "wirkung": "Tor"
+  },
+  "tools/freiraum_tor.py:MEHRHEIT": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Mehrheit: Median-kappa >= 0,5 (Mehrheit der sichtbaren Modellflaeche passt ueber Zufall zur Karte), Kamera >= 0,5 x Median",
+   "wirkung": "Tor (Kamerawahl / KEIN URTEIL)"
+  },
+  "tools/freiraum_tor.py:COS_MIN": {
+   "klasse": "B",
+   "wert": 0.17,
+   "beleg": "streifender Blick > 80 Grad zaehlt fuer die Kameraguete nicht (Tiefe dort unsicher); sollte aus der Streuung je Blickwinkel folgen",
+   "wirkung": "Tor (Kameraguete)"
+  },
+  "tools/freiraum_tor.py:UMFELD": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "fehlendes Volumen nur im Modellkasten + 10 % der Diagonale (Personen/Autos/Baeume vor der Kamera fernhalten); nur Meldung",
+   "wirkung": "Meldung, kein Tor"
+  },
+  "tools/freiraum_tor.py:BLOCK_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Blockkante nur ohne Zonen; sonst Median der kleineren Zonenseite (blockkante, Block 'schwellen_herleitung' im Bericht)",
+   "wirkung": "Tor",
+   "herleitung": "tools/freiraum_tor.py:blockkante"
   }
  },
  "weitere": [

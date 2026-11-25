@@ -1134,6 +1134,19 @@ def main():
     if _bt_laeuft:
         t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D] + (["--nur_zonen", ",".join(_TB["zonen"]), "--teilbau", _TB["bauteil"]] if _TB else []), log, ok=(0, 2, 5), timeout=3600)
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
+    # 25.11.2026 FREIRAUM-TOR je Bauteil (Befund 1122zd: Fremdquader am Vorbau, glatt = kaum Kanten, kein F1-Tor sieht ihn; tools/freiraum_tor.py, CPU): Flaechenproben je
+    # Bauteilzone gegen die Tiefenkarten (dicht/stereo/depth_maps) - durchschauen >= 3 unabhaengige Kameragruppen das Bauteil (Marge aus der Kartenstreuung), Zeile
+    # "FREIRAUM ROT: <bauteil> ..." + Bild audit/freiraum_<bauteil>.jpg, merge_sperre sperrt; fehlendes Volumen nur Meldung. KEIN URTEIL (rc 2) = rote Notiz, nie still.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
+        t_fr = time.time(); rc_fr, _ = lauf(B, "freiraum_tor", [PY, "-W", "ignore", "-I", "tools/freiraum_tor.py", ZR, "--daten", D], log, ok=(0, 2, 7), timeout=3600)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "freiraum_tor.json"), t_fr): raise FileNotFoundError("audit/freiraum_tor.json nicht in diesem Lauf geschrieben")
+            fr_ = json.load(open(os.path.join(Z, "audit", "freiraum_tor.json"))); rot_fr = fr_.get("rot") or []
+            for r_ in rot_fr: print("FREIRAUM ROT: " + r_, flush=True)
+            notiz(B, "freiraum_tor_ergebnis", fr_.get("urteil") == "gruen", urteil=fr_.get("urteil"), rot=rot_fr[:12], bilder=fr_.get("bilder"), fehlvolumen=[(e_.get("mitte"), (e_.get("naechste_zone") or {}).get("zone")) for e_ in (fr_.get("fehlvolumen") or [])[:8]],
+                  hinweis="ANSEHEN: audit/freiraum_<bauteil>.jpg (rot = Kameras sehen hindurch); fehlvolumen = nur Meldung", **({"fehler": ("FREIRAUM ROT: " + "; ".join(rot_fr))[:400]} if rot_fr else
+                  {"fehler": "FREIRAUM KEIN URTEIL: " + str(fr_.get("kein_urteil"))[:300]} if fr_.get("urteil") != "gruen" else {}))
+        except Exception as e: notiz(B, "freiraum_tor_ergebnis", False, fehler=f"FREIRAUM NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_fr})"[:300])
     # 25.11.2026 TAUSCHTEST-TOR (modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'; Nutzer: "Lerne generell - IN DER KETTE - nichts manuell"): jede
     # registrierte Messstufe, die ein Vormodell/Zwischenmodell derselben Kette oder ihre eigene Schwelle liest (tools/tauschtest.py MESS_STUFEN, Beleg Datei:Zeile), muss eine
     # Gegenprobe tragen (Eingabe getauscht/weggelassen, Fotohaelften). Abweichung > Fototoleranz oder fehlende Gegenprobe ('NICHT GEMESSEN') = ROT (Lauf rc 4, merge_sperre);
