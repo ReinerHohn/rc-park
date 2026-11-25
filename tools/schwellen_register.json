@@ -625,6 +625,30 @@
    "wert": 1.645,
    "beleg": "90-%-Quantil der Normalverteilung (wie gps_unsicherheit.Z90)",
    "wirkung": "GPS-Band"
+  },
+  "tools/loch_gewaende.py:LEER_RAND": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Gewaendezellen naeher als 5 cm an Zellen ohne Foto zaehlen nicht (Wandbildrand: Mischpixel/Ausrichtung 2-3 Zellen a 6 mm + Fransenoeffnung 3 cm; Befund 1122zf f04: 3-cm-Gewaendestreifen am Polygonrand); sollte aus der Ausrichtungsstreuung der Einzelfotos am Wandbildrand (fassade_fein) folgen",
+   "wirkung": "Gewaende-Umriss nur im 5-cm-Saum am Wandbildrand"
+  },
+  "tools/loch_gewaende.py:SEITE_TOL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "Kantenlagen der Einzelfotos (seite_aus_fotos) muessen auf +-3 cm einig sein (~2 Fotopixel bei 1,5 cm/px + Kamera-Restfehler); 1122 f04 rechts: 7/12 Fotos auf +-0,022; sollte aus Pixelgroesse und Kamera-Restfehler je Foto folgen",
+   "wirkung": "Lochseite aus Fotokanten ja/nein (sonst bleibt Erkennerkasten)"
+  },
+  "tools/loch_gewaende.py:SEITE_COS": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Fotos hoechstens 60 Grad schraeg auf die Wandebene (wie rund_aus_umriss.PROBE_COS); sollte aus der Verzerrung je Zelle (Pixelgroesse / cos) gegen SEITE_TOL folgen",
+   "wirkung": "Fotoauswahl fuer seite_aus_fotos"
+  },
+  "tools/rund_aus_umriss.py:PROBE_OEFFNUNG_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Definition Mehrheit: deckt eine Oeffnung >= die Haelfte der Fensterzellen der Flaechenprobe, bestimmt sie das Kostenminimum des Ebenen-Sweeps (1122zf f04: Tuerband Sektor 0/15 mass das Tuerblatt 1,37/1,39); kleinere Schlitze lassen die Wand in der Mehrheit",
+   "wirkung": "Probe-Fenster ueber Oeffnungen ungemessen"
   }
  },
  "weitere": [
