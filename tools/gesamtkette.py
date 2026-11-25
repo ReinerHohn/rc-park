@@ -461,7 +461,8 @@ def main():
         print(f"ERGEBNIS DES {'TEILBAUS (TEILBAU - kein Ersatz fuer den vollen Lauf)' if _TB else 'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
               + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
               + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else "") + (f" - {B['sicht_zeile']}" if B.get("sicht_zeile") else "")
-              + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else ""), flush=True)
+              + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else "")
+              + (f" - {B['konvergenz_zeile']['zeile']}" if (B.get("konvergenz_zeile") or {}).get("ab") == n_start else ""), flush=True)   # 25.11.2026: nur die Zeile DIESES Laufs
         if not TEILLAUF and not _TB and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
         print("GESAMTKETTE_TEILBAU_ENDE" if _TB else "GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
@@ -1187,16 +1188,24 @@ def main():
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
         try:
             t_kv = time.time(); lid_ = os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M")
-            rc_kv, _ = lauf(B, "konvergenz", [PY, "-W", "ignore", "-I", "tools/konvergenz.py", ZR, "--lauf", lid_, "--daten", D], log, ok=(0, 3), timeout=3600)
+            # 25.11.2026 (tools/wiederholstreuung.py): Urteil je Bauteil nur ueber k x Streuung; grobes F1 nur, wenn es gegen seine Nullkontrolle traegt
+            # (Schalter KONVERGENZ_GROB=auto|an|aus, Standard auto). EINE Zeile 'KONVERGENZ: ...' + grob-Ergebnis in der Ergebniszeile des Laufs.
+            B["konvergenz_zeile"] = dict(ab=n_start, zeile="KONVERGENZ NICHT GEMESSEN")
+            rc_kv, _ = lauf(B, "konvergenz", [PY, "-W", "ignore", "-I", "tools/konvergenz.py", ZR, "--lauf", lid_, "--daten", D, "--grob", os.environ.get("KONVERGENZ_GROB") or "auto"], log, ok=(0, 3), timeout=3600)
             zl_ = open(os.path.join(Z, "audit", "konvergenz.jsonl")).read().splitlines()[-1] if KB_frisch(os.path.join(Z, "audit", "konvergenz.jsonl"), t_kv) else None
             if zl_ is None: raise FileNotFoundError("audit/konvergenz.jsonl nicht in diesem Lauf geschrieben")
             kv_ = json.loads(zl_)
+            B["konvergenz_zeile"] = dict(ab=n_start, zeile=(kv_.get("konvergenz_zeile") or "KONVERGENZ: keine Bauteilzeile (konvergenz.py zu alt?)")
+                                         + (f" (gegen {kv_['konvergenz_vorlauf']})" if kv_.get("konvergenz_vorlauf") else "") + (f"; {kv_['grob_zeile']}" if kv_.get("grob_zeile") else ""))
             notiz(B, "konvergenz_ergebnis", True, lauf=lid_, seiten={e_["name"]: f"grob {e_.get('f1')} fein {e_.get('f1_fein')} -> {e_.get('status')}"
                                                                      + (f"; Wolke {e_.get('f1_wolke')} vs Modell {e_.get('f1_modell_gleich')} verlust {e_.get('verlust')} -> {e_['status_wolke']}" if e_.get("status_wolke") else "")
                                                                      for e_ in kv_["seiten"].values()},
+                  konvergenz_zeile=B["konvergenz_zeile"]["zeile"],
                   hinweis="ANSEHEN: audit/konvergenz.png; PLATEAU = Methode erschoepft -> restfehler in audit/konvergenz.jsonl zeigt, wo neu ansetzen; "
                           "status_wolke: 'Modellierung verliert' = Wolke traegt mehr als das Modell (Modellstufe verbessern), 'Daten fehlen' = Fotos/SfM nachholen")
-        except Exception as e: notiz(B, "konvergenz_ergebnis", True, hinweis=f"Konvergenzmessung ohne Ergebnis (kein Kettenfehler): {type(e).__name__} {e}"[:240])
+        except Exception as e:
+            B["konvergenz_zeile"] = dict(ab=n_start, zeile=f"KONVERGENZ NICHT GEMESSEN ({type(e).__name__})")
+            notiz(B, "konvergenz_ergebnis", True, hinweis=f"Konvergenzmessung ohne Ergebnis (kein Kettenfehler): {type(e).__name__} {e}"[:240])
     # 24.11.2026 LAUFZEIT-BERICHT (modelle/ERKENNTNISSE.md 24.11.: Doppel-Fusion 470 + 450 s, 6 volle Bauten 38 min blieben unbemerkt): Laufzeit je Stufenfamilie
     # aus gesamtkette.log ab diesem Lauf, Vorlauf = frueherer Abschnitt derselben Datei, Fusionen der SfM-Stufe aus pipe/pipeline.log -> audit/laufzeit.json. Bericht, kein Tor.
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:

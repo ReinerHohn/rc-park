@@ -681,6 +681,19 @@
    "wert": 0.05,
    "beleg": "Abbruchgenauigkeit der Knotensuche (Nelder-Mead) gegen die Vetogrenze; klein gegen Vetogrenze 0,34 m (1122) und Rasterterm 0,29 m; Herleitung aus Optimierer-Konvergenz offen",
    "wirkung": "Polygonzug gilt als vetotreu bis 5 cm ausserhalb der Grenze, sonst naechster Startwert bzw. WIDERSPRUCH"
+  },
+  "tools/wiederholstreuung.py:ALPHA": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Signifikanzniveau zweiseitig 5 % (Konvention); k ist NICHT fest, sondern das t-Quantil 0,975 zu den Freiheitsgraden der gemessenen Streuung (Wiederholpaare m bzw. Fotos n-1; 1122zd/ze: m 4 -> k 2,776) - k_faktor()",
+   "wirkung": "Bericht/Urteil besser/GLEICH/schlechter der Konvergenz, keine Gestalt",
+   "herleitung": "tools/wiederholstreuung.py:k_faktor"
+  },
+  "tools/wiederholstreuung.py:AUFLOESUNG": {
+   "klasse": "A",
+   "wert": 0.001,
+   "beleg": "Rundung der gespeicherten Einzelwerte (konvergenz.jsonl bauteile_fein 3 Stellen): kleinere Differenzen sind Rundung; Untergrenze der Streuung (1122zd/ze gleicher STL: grobes F1 bitgleich bis 0,0003, Bauteil fein bis 0,001)",
+   "wirkung": "Untergrenze der Streuung im Konvergenzurteil, keine Gestalt"
   }
  },
  "weitere": [

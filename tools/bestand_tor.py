@@ -76,6 +76,8 @@ def urteil(bestand, neu, k=2.0, min_fotos=3):
         schlechter = m < -k * se - 1e-9 and m < -nr
         u = "RUECKSCHRITT" if schlechter else ("besser" if m > k * se + 1e-9 and m > nr else "gleich")
         erg[z] = dict(urteil=u, alt=round(a_m, 4), neu=round(n_m, 4), d=round(m, 4), se=round(se, 4), schwelle=round(-max(k * se, nr), 4), n=len(ff))
+        st_ = max(k * se, nr) / k                                         # 25.11.2026 nur BERICHT (tools/wiederholstreuung.py): Abstand in Einheiten der Streuung, die das Urteil benutzt
+        erg[z].update(streuung=round(st_, 4), abstand_streuung=round(m / st_, 2) if st_ > 1e-9 else None)
         if schlechter: rs.append(f"{z} F1 {a_m:.3f}->{n_m:.3f}")
         if m < 0: alle = False
     for z in neu:
@@ -504,7 +506,7 @@ def main(argv=None):
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
     for z, e in sorted(U["zonen"].items()):
-        print(f"  {z}: {e['urteil']}" + (f"  F1 {e['alt']:.3f} -> {e['neu']:.3f} (d {e['d']:+.3f}, Schwelle {e['schwelle']:+.3f}, {e['n']} Fotos)" if "d" in e else f"  {e.get('grund', '')}"))
+        print(f"  {z}: {e['urteil']}" + (f"  F1 {e['alt']:.3f} -> {e['neu']:.3f} (d {e['d']:+.3f}, Schwelle {e['schwelle']:+.3f}, Abstand/Streuung {e.get('abstand_streuung')}, {e['n']} Fotos)" if "d" in e else f"  {e.get('grund', '')}"))
     for r in U["rueckschritt"]: print("BESTAND RUECKSCHRITT: " + r, flush=True)
     beurteilt = [e for e in U["zonen"].values() if "d" in e]
     if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt and not TB_:
