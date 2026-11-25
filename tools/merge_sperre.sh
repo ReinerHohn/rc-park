@@ -4,6 +4,8 @@
 # Feld "rueckschritt" nicht leer). Ohne Argument: alle Objekte mit bestand_tor.json. Verwandt: tools/bestand_tor.py, tools/foto_tor_bezug.py; Vorlaeufer: keiner (ketten_probelauf prueft nur den Ablauf).
 # 25.11.2026: ebenso STUFIGKEITS-TOR (tools/stufigkeit_tor.py -> modelle/<objekt>/audit/stufigkeit_tor.json, Feld "rot" nicht leer: Zone stufiger als Bestand,
 # stufiger als die Fototoleranz oder NICHT GEMESSEN). Exit: 0 = frei, 1 = GESPERRT (Zonen werden genannt), 3 = Aufruf.
+# Seit 25.11.2026 auch audit/tauschtest.json (Tauschtest-Tor) und audit/bestand_diff.json (Gut-gegen-Schlecht-Diff), Feld "rot".
+# Exit: 0 = frei, 1 = GESPERRT (Zonen werden genannt), 3 = Aufruf.
 # Aufheben nur durch einen neuen Kettenlauf ohne Rueckschritt (kein Handeintrag, keine Umgehung per Schalter).
 cd "$(dirname "$0")/.." || exit 3
 WURZEL="${RCPARK_MERGE_SPERRE_WURZEL:-modelle}"
@@ -16,6 +18,17 @@ for f in "${L[@]}"; do
   Z="${R%%|*}"; RS="${R#*|}"; case "$f" in *stufigkeit_tor.json) ART="STUFIGKEIT ROT";; *) ART="BESTAND RUECKSCHRITT";; esac
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) $ART: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rueckschritt"; fi
+done
+# 25.11.2026 TAUSCHTEST-TOR (tools/tauschtest.py -> audit/tauschtest.json 'rot') und GUT-GEGEN-SCHLECHT-DIFF (tools/bestand_tor.py -> audit/bestand_diff.json 'rot'):
+# rot = Messung haengt an Vormodell/eigener Schwelle bzw. Eingang/Mass schlechter als Bestand -> ebenfalls gesperrt. Fehlt die Datei: Hinweis (alter Lauf), nicht gesperrt.
+if [ "$#" -gt 0 ]; then T=(); for o in "$@"; do T+=("$WURZEL/$o/audit/tauschtest.json" "$WURZEL/$o/audit/bestand_diff.json"); done
+else mapfile -t T < <(ls "$WURZEL"/*/audit/tauschtest.json "$WURZEL"/*/audit/bestand_diff.json 2>/dev/null); fi
+for f in "${T[@]}"; do
+  [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Tor in diesem Lauf nicht gelaufen) - kein Urteil"; continue; }
+  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rot') or []; print(('%s|' % d.get('zeit','?')) + '; '.join(r)[:600])" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
+  Z="${R%%|*}"; RS="${R#*|}"
+  if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) ROT: $RS"; GESPERRT=1
+  else echo "merge_sperre: $f (Lauf $Z) ohne Rot"; fi
 done
 [ "$GESPERRT" = 1 ] && { echo "=> kein Merge nach main, bis ein Kettenlauf die Zonen wieder auf Bestand bringt (Bilder modelle/<objekt>/bestand/ ansehen)"; exit 1; }
 exit 0

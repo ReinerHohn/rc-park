@@ -12,9 +12,15 @@ Je Vorbau (alles aus Kantenpunkten, keine Stueckzahl vorgegeben):
   konsolen    kurze Kantenstuecke (0,15-0,9 m) in Fronttiefe auf der naechsten Linie bis 0,5 m UNTER der Unterkante: Zahl, Lage, Unterkante.
   streben     Kantenpunkte unter den Konsolen zwischen Wand und Front: Fusspunkt z = 5. Perzentil der Punkte ZWISCHEN Wand und Front (0,12 m .. Ausladung - 0,2 m) -> Strebe vom Wandfuss zur Konsole (gerade = ANNAHME).
   pfosten     senkrechte Kantenhaufen in Fronttiefe ueber der Oberkante (u-Histogramm 2 cm, Haufen < 0,5 m zusammen): Lage; Breite nur bei zwei belegten Flanken, sonst None.
+TAUSCHTEST (25.11.2026, tools/tauschtest.py): Ausladung zusaetzlich mit Schwelle -/+ 0,2 m und aus zwei Fotohaelften -> Block 'tauschtest' je Vorbau (rot = Mass haengt an
+              der eigenen Schwelle, Muster Median-ueber-Schwelle; das Tauschtest-Tor der Kette liest den Block, fehlt er = NICHT GEMESSEN).
 Schreibt je Gruppe 'kanten_mass' in audit/vorbauten_auto.json (bauteile.vorbauten_aus_json baut daraus) und audit/ebenen_masse.json. rc 0 / rc 3 = kein Vorbau mit Kantenmass.
 """
 import sys, os, json, argparse, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tauschtest as TT
+
+VORN_SCHWELLE = 0.4      # m vor der Wand: Punkte dahinter gehoeren nicht zur Front (24.11.2026: Wandpunkte am Bandrand w ~ 0,45 nur aus der Wandebene)
 from scipy import ndimage as ndi
 from scipy.signal import find_peaks
 
@@ -127,6 +133,31 @@ def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08, rel_feld=0.25, pfosten_u=
                 hinweis="offen = keine waagrechten Frontkanten im Feld ausser an den Knaggen; Knaggenform (Trapez) und Brettstaerke = ANNAHME")
 
 
+def front_ausladung(w, vb_, schwelle=VORN_SCHWELLE, maske=None, min_p=100):
+    """Front des Vorbaus: Modus (5-cm-Histogramm) der Tiefe w der Vorbau-Ebenen-Punkte vor 'schwelle', Ausladung = Median der Punkte +-0,2 m um den Modus.
+    -> (ausladung, modus, maske_front) oder (None, None, None) bei < min_p Punkten vor der Schwelle."""
+    m_ = vb_ if maske is None else (vb_ & maske); vorn = (w > schwelle) & m_
+    if vorn.sum() < min_p: return None, None, None
+    h, ed = np.histogram(w[vorn], bins=np.arange(schwelle, max(w[m_].max() if m_.any() else schwelle + 0.2, schwelle + 0.2) + 0.05, 0.05)); wp = float(ed[h.argmax()] + 0.025)
+    fr = (np.abs(w - wp) < 0.2) & m_
+    return float(np.median(w[fr])), wp, fr
+
+
+def ausladung_tauschtest(eid, w, vb_, ref, aus, dschwelle=0.2):
+    """TAUSCHTEST der Ausladung (25.11.2026, tools/tauschtest.py; Erkenntnis 'Zirkulaere Messung', Muster Median-ueber-eigener-Schwelle): die Ausladung ist ein Median
+    NUR der Punkte vor VORN_SCHWELLE - liegt der Modus nahe an der Schwelle (1122zc: 0,46 statt 1,28 m), bestimmt die Schwelle das Mass. Gegenproben: Schwelle -/+ dschwelle
+    (= Halbbreite des Medianfensters; prueft_primaer, rot bei Abweichung), Toleranz aus zwei Fotohaelften (Referenzfoto gerade/ungerade, sweep.npz 'ref'). Ohne 'ref' -> Mindesttoleranz."""
+    gegen = {}
+    for nm, sw in (("schwelle_tief", VORN_SCHWELLE - dschwelle), ("schwelle_hoch", VORN_SCHWELLE + dschwelle)):
+        a_, _, _ = front_ausladung(w, vb_, sw); gegen[nm] = dict(wert=None if a_ is None else round(a_, 3), prueft_primaer=True, art="schwelle", schwelle=sw)
+    st = None
+    if ref is not None and len(ref) == len(w) and (ref >= 0).any():
+        ha = front_ausladung(w, vb_, maske=(ref >= 0) & (ref % 2 == 0))[0]; hb = front_ausladung(w, vb_, maske=(ref >= 0) & (ref % 2 == 1))[0]; st = TT.haelften_streuung(ha, hb)
+    e = TT.gegenprobe("bauplan_ebenen_masse", f"{eid}:ausladung", round(aus, 3), gegen, streuung=st)
+    if st is not None: e["haelften"] = [round(ha, 3), round(hb, 3)]
+    return e
+
+
 def duenne_linien(imb, bmax, breite_zone, galerie, min_anteil=0.2, min_spanne=0.6, rand=0.3):
     """STUFE 2 der Kastensuche bei DUENNEN Kanten (24.11.2026, Rueckfall 1122z/zb/zc: Vorbau-Ebene f00_vb0 nur 3375 statt 13 116 Kantenpunkte, die frontalen Galerie-Fotos
     fehlten in kam_wahl; Holm/Unterkante nur 3,2 / 1,6 m belegt < 0,4 x Zonenbreite 8,92 m -> kein Kasten -> Generator baute das Hoehenfeld als Treppenkloetze).
@@ -174,10 +205,16 @@ def main():
             u0, u1, z0, z1 = e["zone"]; ok = (u >= u0) & (u <= u1) & (z >= z0) & (z <= z1); u, z, w, vb_ = u[ok], z[ok], w[ok], vb_[ok]; uC, wC, zC = uC[ok], wC[ok], zC[ok]
             # 24.11.2026 (1122zc: Ausladung 0,46 statt 1,28 m): seit die Wandebene frontale Zusatzkameras bekommt (65349fca7), liegen viele Wandpunkte am Bandrand w ~ 0,45 -
             # die FRONT (Ausladung, Kasten-, Konsolen-, Pfostenlinien) kommt nur aus den Punkten der Vorbau-Ebene; Wandpunkte nur fuer die Streben
-            vorn = (w > 0.4) & vb_
+            vorn = (w > VORN_SCHWELLE) & vb_
             if vorn.sum() < 500: continue
-            h, ed = np.histogram(w[vorn], bins=np.arange(0.4, max(w[vb_].max() if vb_.any() else 0.6, 0.6) + 0.05, 0.05)); wp = float(ed[h.argmax()] + 0.025); fr = (np.abs(w - wp) < 0.2) & vb_; aus = float(np.median(w[fr]))
+            aus, wp, fr = front_ausladung(w, vb_)
             km = dict(ausladung=round(aus, 2), ausladung_p10_p90=[round(float(x), 2) for x in np.percentile(w[fr], [10, 90])], punkte_front=int(fr.sum()), quelle=f"dichte triangulierte Fotokanten {e['id']} ({len(u)} Punkte)")
+            ref_ = None
+            try:
+                Z_ = np.load(e["sweep"]); ref_ = Z_["ref"].astype(int) if "ref" in Z_.files else None
+                if ref_ is not None: ref_ = np.r_[ref_, np.full(len(ok) - len(ref_), -1)][ok] if len(ref_) <= len(ok) else None      # Wandpunkte (angehaengt) ohne Ref = -1
+            except Exception: ref_ = None
+            km["tauschtest"] = dict(ausladung=ausladung_tauschtest(e["id"], w, vb_, ref_, aus))
             zb = np.arange(z0, z1 + 0.02, 0.02); hz, _ = np.histogram(z[fr], bins=zb); s = np.convolve(hz, np.ones(3), "same"); pk, _ = find_peaks(s, height=max(40, 0.01 * fr.sum()), distance=6)
             breite_zone = g["koerper"]["u1"] - g["koerper"]["u0"]; lin = []
             for p in pk:

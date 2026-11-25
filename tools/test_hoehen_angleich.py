@@ -111,6 +111,29 @@ def main():
           f"A: korrigiertes STL -> Basis zurueckgerechnet, gleiche Korrekturen (kein Aufschaukeln) ({A2.get('basis')})")
     if "zurueckgerechnet" not in A2.get("basis", ""): print(txt2[:1500])
 
+    # --- T: TAUSCHTEST (25.11.2026, tools/tauschtest.py): Vormodell +-0,3 m verschoben -> gleiche Endhoehe (Wolke + Kanten sind unabhaengig vom Vormodell)
+    T_ = A.get("tauschtest") or {}; ta = [t for t in T_.values() if t.get("ergebnis") == "angleichen"]
+    pruef(ta and all(t["status"] == "gruen" for t in ta) and all(abs(g["wert"] - t["primaer"]) <= t["toleranz"] for t in ta for g in t["gegenproben"].values()),
+          f"T: Tauschtest Vormodell +-0,3 m: Endhoehe gleich an allen angeglichenen Linien ({[(k, t['primaer'], [g['wert'] for g in t['gegenproben'].values()]) for k, t in T_.items() if t.get('ergebnis') == 'angleichen'][:4]})")
+    # ROTE PROBE (alter Stand = Mass am Vormodell): eine Messung, die die Linie um ein FESTES dz vom Vormodell verschiebt (Endhoehe folgt dem Vormodell) -> rot
+    _orig = HA.messen
+    def messen_zirkulaer(L, KP, geo, eh, rahmen):
+        se, ko, an, sr = _orig(L, None, geo, eh, rahmen)          # ohne Fotokanten: nur das Vormodell
+        for S in se.values():
+            for e in S["zuege"]:
+                if 13.2 <= e["z"] <= 14.5: e.update(ergebnis="angleichen", dz=-0.6, kanten=None)      # oberes Gesims (Modell 13,6 / 14,0, verschoben +-0,3) - fester Versatz vom Vormodell
+        return se, ko, an, sr
+    HA.messen = messen_zirkulaer
+    try:
+        L_ = HS.laden(__import__("argparse").Namespace(objekt=OJ, stl=None, wolke=None, fotosatz=sp, kanten=None, aus=None, bild=None, nur_messen=False, n_wolke=1500000, n_modell=1500000, ohne_tauschtest=True))
+        geo_ = HS.geo_aus(L_["lo"], L_["hi"]); se_ = messen_zirkulaer(L_, None, geo_, [], L_["rahmen"])[0]
+        TR = HA.vormodell_tauschtest(L_, None, geo_, [], L_["rahmen"], se_)
+    finally: HA.messen = _orig
+    tr = [t for t in TR.values() if t.get("ergebnis") == "angleichen"]
+    pruef(tr and all(t["status"] == "rot" for t in tr), f"T: ROTE PROBE Mass folgt dem Vormodell -> Tauschtest rot ({[(k, t['status'], [g['wert'] for g in t['gegenproben'].values()]) for k, t in TR.items()][:3]})")
+    rc_o, AO, _ = lauf("AO", ["--kanten", kA, "--ohne-tauschtest"])
+    pruef("tauschtest" not in AO, "T: --ohne-tauschtest -> kein Block (Tauschtest-Tor meldet dann NICHT GEMESSEN)")
+
     # --- B: Kanten an der Modell-Hoehe -> Guard
     rc, B, txt = lauf("B", ["--kanten", kB])
     pruef(rc == 2 and not any(q.get("angenommen") for q in B.get("korrekturen", [])), f"B: Kanten stuetzen das Modell -> keine Korrektur (rc {rc})")
