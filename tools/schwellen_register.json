@@ -251,6 +251,105 @@
    "wert": 3.0,
    "beleg": "3-Sigma-Definition",
    "wirkung": "-"
+  },
+  "tools/bauteile.py:KAPPUNG_MIN": {
+   "klasse": "C",
+   "wert": 0.5,
+   "beleg": "Kappungsebene naeher als 0,5 Radien an der Achse wird verworfen (Guard gegen Fehlmessung, Tuer-Agent 25.11.)",
+   "wirkung": "Kappung des Rundkoerpers ja/nein",
+   "geduldet": "Zweig 25.11. in Probe 33 zusammengefuehrt, Herleitung offen (naechste Runde)"
+  },
+  "tools/rund_aus_umriss.py:PROBE_TOL": {
+   "klasse": "C",
+   "wert": 0.08,
+   "beleg": "Flaechentiefe weicht mehr als 0,08 m vom Kreis ab -> Warnung/Kappung (Tuer-Agent 25.11.)",
+   "wirkung": "Kappung des Rundkoerpers",
+   "geduldet": "Zweig 25.11. in Probe 33 zusammengefuehrt, Herleitung offen (naechste Runde)"
+  },
+  "tools/rund_aus_umriss.py:PROBE_HAELFTEN": {
+   "klasse": "C",
+   "wert": 0.04,
+   "beleg": "Fotohaelften muessen sich auf 4 cm einig sein, sonst Wert ungueltig",
+   "wirkung": "Gueltigkeit der Flaechenprobe -> Kappung",
+   "geduldet": "Zweig 25.11. in Probe 33 zusammengefuehrt, Herleitung offen (naechste Runde)"
+  },
+  "tools/rund_aus_umriss.py:PROBE_COS": {
+   "klasse": "C",
+   "wert": 0.5,
+   "beleg": "Mindest-Cosinus des Einfallswinkels fuer frontale Fotos der Flaechenprobe",
+   "wirkung": "Auswahl der Fotos -> Kappung",
+   "geduldet": "Zweig 25.11. in Probe 33 zusammengefuehrt, Herleitung offen (naechste Runde)"
+  },
+  "tools/rund_aus_umriss.py:PROBE_SCHAERFE": {
+   "klasse": "C",
+   "wert": 0.85,
+   "beleg": "Mindestschaerfe des Minimums im Tiefenprofil",
+   "wirkung": "Gueltigkeit der Flaechenprobe -> Kappung",
+   "geduldet": "Zweig 25.11. in Probe 33 zusammengefuehrt, Herleitung offen (naechste Runde)"
+  },
+  "tools/rund_aus_umriss.py:PROBE_BAND": {
+   "klasse": "A",
+   "wert": 1.5,
+   "beleg": "Hoehenband der Flaechenprobe in m (Messraster-Definition)",
+   "wirkung": "Messraster, keine Gestalt"
+  },
+  "tools/rund_aus_umriss.py:PROBE_ZELLE": {
+   "klasse": "A",
+   "wert": 0.015,
+   "beleg": "Zellgroesse der Flaechenprobe in m (Messraster-Definition)",
+   "wirkung": "Messraster, keine Gestalt"
+  },
+  "tools/rund_aus_umriss.py:PROBE_TIEFEN": {
+   "klasse": "A",
+   "wert": [
+    -0.4,
+    0.25,
+    0.02
+   ],
+   "beleg": "Suchbereich der Tiefe (von, bis, Schritt) in m (Messraster-Definition)",
+   "wirkung": "Messraster, keine Gestalt"
+  },
+  "tools/rund_aus_umriss.py:PROBE_HALB": {
+   "klasse": "A",
+   "wert": 0.2,
+   "beleg": "Halbbreite der Probefenster in m (Messraster-Definition)",
+   "wirkung": "Messraster, keine Gestalt"
+  },
+  "tools/holz_tiefe.py:DZ": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "Hoehenschritt der Silhouettenprofile in m (Messraster-Definition)",
+   "wirkung": "Messraster, keine Gestalt"
+  },
+  "tools/holz_tiefe.py:ST": {
+   "klasse": "A",
+   "wert": 0.005,
+   "beleg": "Schritt der Breiten-/Tiefenbestimmung in m (Messraster-Definition)",
+   "wirkung": "Messraster, keine Gestalt"
+  },
+  "tools/holz_tiefe.py:TAN_FRONTAL": {
+   "klasse": "A",
+   "wert": 0.3,
+   "beleg": "Blickwinkelklasse frontal: tan(Winkel zur Wandnormalen) <= 0,3 (Definition)",
+   "wirkung": "Fotoklasse, keine Gestalt"
+  },
+  "tools/holz_tiefe.py:TAN_SCHRAEG": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Blickwinkelklasse schraeg: tan >= 0,5 (Definition)",
+   "wirkung": "Fotoklasse, keine Gestalt"
+  },
+  "tools/holz_tiefe.py:TOL_MIN": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "Mindesttoleranz der Holzmasse in m; sollte aus Bandhaelften-Streuung/Fotoaufloesung folgen",
+   "wirkung": "Tor (gueltig/nicht bestimmt), Bau nur mit MIT_HOLZ_TIEFE_BAU=1"
+  },
+  "tools/holz_tiefe.py:GSD_MAX": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Hoechste Bodenaufloesung der Fotos fuer die Messung in m/px; sollte aus der Foto-Aufloesung folgen",
+   "wirkung": "Fotoauswahl, Bau nur mit MIT_HOLZ_TIEFE_BAU=1"
   }
  },
  "weitere": [
