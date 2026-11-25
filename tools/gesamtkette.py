@@ -333,6 +333,36 @@ def notiz(B, name, ok, **k):
     B["schritte"].append(dict(stufe=name, ok=ok, **k)); __import__("json_sicher").schreiben(B["_pfad"], B); print(f"    {name}: {k}", flush=True)
 
 
+def tor_urteil_notizen(B, erg, tag="", vereint=False):
+    """25.11.2026 TOR-WIRKPROBE (tools/test_tor_wirkung.py, tools/tor_inventar.json): Urteile, die die Lage-Entscheidung NICHT kippen (lage_bestanden unveraendert,
+    kein Abbruch), waren still - nur Logzeile. Jetzt je Urteil eine Notiz im Laufergebnis: rot (ok False -> 'NICHT in Ordnung: ...') bzw. 'OHNE URTEIL' (ok True,
+    ohne_urteil=True -> eigener Teil der Ergebniszeile). vereint = sparse/0 aus Seitenmodellen vereint (Stuecke ohne gemeinsame Punkte erwartet, kein Zerfall)."""
+    if erg.get("zerfall") == 3 and not vereint:
+        notiz(B, f"tor_zerfall_rot{tag}", False, fehler="SfM-Modell ZERFALLEN (tools/modell_zerlegen.py rc 3): sparse/0 besteht aus mehreren Stuecken ohne gemeinsame Punkte - "
+              "Regel 'globale Modelle erst modell_zerlegen'; Lage-Entscheidung unveraendert, Ergebnis mit Vorsicht")
+    if erg.get("gps_seiten") == 3:
+        notiz(B, f"tor_gps_seiten_rot{tag}", False, fehler="GPS-SEITEN-TOR rot (tools/gps_seiten_pruefen.py rc 3): >= 15 % der Kameras widersprechen ihrem Foto-GPS - "
+              "Seitenverwechslung moeglich; Lage-Entscheidung unveraendert")
+    if erg.get("kamera") == 2:
+        notiz(B, f"tor_kamera_rot{tag}", False, fehler="KAMERAKRANZ-LUECKE > 90 Grad (tools/kamera_abdeckung.py rc 2): eine Seite ist ungesehen - Fotos suchen/Fotoauftrag, "
+              "nie spiegeln; Lage-Entscheidung unveraendert")
+    if "lot" in erg and erg.get("lot") is None:
+        notiz(B, f"tor_lot_ohne_urteil{tag}", True, ohne_urteil=True, hinweis="LOT-TOR OHNE URTEIL (tools/lot_wandneigung.py rc 4/Absturz -> lage_proben.lot_rc None): Wandneigung nicht geprueft, Lage besteht ohne Lotprobe")
+    if erg.get("gps") is None:
+        notiz(B, f"tor_gps_ohne_urteil{tag}", True, ohne_urteil=True, hinweis="GPS-TOR OHNE URTEIL (keine Ausrichtung, erg['gps'] None): Lage besteht ohne GPS-Probe")
+
+
+def kanten_veto_notiz(B, KD, seit):
+    """25.11.2026: Ausnahme im Lage-Veto der Kantenstufe (kantenstufe.py: bericht['wolke_veto_ausgefallen']) endete still 'Kanten ohne Veto' -> rote Notiz."""
+    kb = os.path.join(KD, "kanten_bericht.json")
+    try:
+        if not os.path.isfile(kb) or (seit is not None and os.path.getmtime(kb) < seit): return
+        k = json.load(open(kb))
+    except Exception as e: notiz(B, "kanten_wolke_veto", False, fehler=f"kanten_bericht.json nicht lesbar ({type(e).__name__}) - Wolken-Veto ungeprueft"); return
+    if k.get("wolke_veto_ausgefallen"):
+        notiz(B, "kanten_wolke_veto", False, fehler=f"WOLKEN-VETO AUSGEFALLEN: {str(k.get('wolke_veto'))[:240]} - Kantenpunkte ohne Lage-Veto (KERNMETHODE), Kanten-F1 und Folgestufen mit Vorsicht")
+
+
 def beleg(B, name, pfade, seit, inhalt=None, folge="", altstand_beiseite=False):
     """23.11.2026 AUDIT STILLE ERFOLGE (tools/kette_beleg.py, modelle/AUDIT_STILLE_ERFOLGE_2026-11-23.md): die erwarteten Ausgaben einer Stufe muessen in DIESEM Lauf
     (seit Stufenstart `seit`) geschrieben sein und ihren sachlichen Mindestinhalt haben - sonst Zeile '<name>_beleg' NICHT in Ordnung mit Grund und Folge.
@@ -488,11 +518,13 @@ def main():
         except Exception as e: print("Verlustbilanz nicht erstellt:", type(e).__name__, e, flush=True)
         try: B["massstab_zeile"] = __import__("massstab_hoehe_tor").ergebnis_zeile(os.path.join(Z, "audit"), seit=t_lauf) or None   # 25.11.2026: Massstab- + Hoehen-Tor (mit Trennung) sichtbar
         except Exception as e: B["massstab_zeile"] = f"MASSSTAB-/HOEHEN-ZEILE NICHT GELESEN: {type(e).__name__} {e}"[:200]
+        ohne_u = [e["stufe"] for e in B["schritte"][n_start:] if e.get("ohne_urteil")]   # 25.11.2026: 'OHNE URTEIL' zaehlt nicht rot, steht aber in der Ergebniszeile
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
         if (_BESTAND_RS or _STUFIG_RS) and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT      # 24.11.2026 BESTAND-TOR (25.11.: + STUFIGKEITS-TOR): eigener rc, die Ergebniszeile nennt die Zonen
-        B["teilbau_ergebnis" if _TB else "teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(**({"gelaufen": list(_TB["gelaufen"]), "hinweis": "TEILBAU - kein Ersatz fuer den vollen Lauf"} if _TB else {}), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
+        B["teilbau_ergebnis" if _TB else "teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(**({"gelaufen": list(_TB["gelaufen"]), "hinweis": "TEILBAU - kein Ersatz fuer den vollen Lauf"} if _TB else {}), zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], ohne_urteil=ohne_u, rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
         print(f"ERGEBNIS DES {'TEILBAUS (TEILBAU - kein Ersatz fuer den vollen Lauf)' if _TB else 'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
+              + (" - OHNE URTEIL: " + ", ".join(ohne_u) if ohne_u else "")
               + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
               + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else "") + (f" - {B['sicht_zeile']}" if B.get("sicht_zeile") else "")
               + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else "")
@@ -753,6 +785,7 @@ def main():
             if kaputt(erg0): B["lage"] = dict(loesung=0, tore=erg0, bestanden=False, fehler="tor_abgestuerzt"); return abschluss(4, f"Tor-Werkzeug abgestuerzt {erg0} - KEIN Lage-Urteil")
             print(f"    LAGE: Loesung 0 neu gerechnet, Tore {erg0} -> {'BESTANDEN' if bestanden(erg0) else 'NICHT bestanden'}", flush=True)
             if bestanden(erg0): erg = erg0; B["lage"] = dict(loesung=0, tore=erg, bestanden=True, hinweis="Loesung 0 nach dem Kreislauf neu gerechnet und geprueft"); __import__("json_sicher").schreiben(bp, B)
+        tor_urteil_notizen(B, erg, vereint=os.path.isfile(os.path.join(P, "sfm", "sparse", "0", "vereint.json")))     # 25.11.2026: stille Urteile des END-Stands sichtbar (rot / OHNE URTEIL), Lage-Entscheidung unveraendert
         if not bestanden(erg):
             return abschluss(3, "keine Lage besteht alle Tore - nicht modellieren (Bericht, audit/lage_gps.json, audit/wolke_grundriss.png)")
 
@@ -777,6 +810,7 @@ def main():
             if lauf(B, "kanten", [PY, "-u", "-I", "tools/kantenstufe.py", ZR, "--ausrichtung", AU, "--bilder", FV, "--aus", KD] + (["--wolke", W] if os.path.exists(W) else []), log, ok=(0, 4))[0] == 4:      # 22.11.2026 KREISFALL: Suchraum = modellfreier Messkoerper (Standard der Kantenstufe), Wolke nur Lage-Veto      # 17.11.2026: rc 4 (< 6 Kameras sehen das Modell / < 2000 Kantenpunkte) stand als 'in Ordnung' im Bericht -
                 notiz(B, "kanten_ergebnis", False, fehler="Kantenstufe OHNE Ergebnis (rc 4: zu wenige Kameras oder Kantenpunkte, kein Kanten-F1) - Kernmethode nicht erfuellt; Kameras/Stabilkarten pruefen (kanten_bericht.json 'fehler')")      # die Kernmethode (Fotokanten) lief leer
         else: notiz(B, "kanten", False, fehler=f"keine Ausrichtung {AU}")
+    if t_k is not None: kanten_veto_notiz(B, KD, t_k)                   # 25.11.2026: Veto-Ausnahme der Kantenstufe = rote Notiz 'WOLKEN-VETO AUSGEFALLEN'
     if t_k is not None:                                                  # 23.11.2026 AUDIT: kantenstufe endet bei fehlendem Suchraum (rc 4) VOR kam/kam_wahl, bei < 6 Kameras VOR dem Sweep -
         beleg(B, "kanten", [os.path.join(KD, n_) for n_ in ("kam.json", "kam_wahl.json", "sweep.npz")], t_k, altstand_beiseite=True,      # Foto-Tor, Ebenen-Bauplan, Vordach und
               folge="Altstaende beiseite; Foto-Tor, bauplan_ebenen/vordach_profil und kanten_fertig rechnen in diesem Lauf NICHT mit Kameras/Sweep eines frueheren Laufs")   # kanten_fertig lasen sonst den Stand eines frueheren Laufs

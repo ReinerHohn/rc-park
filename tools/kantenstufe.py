@@ -310,7 +310,7 @@ def main():
         if a.wolke and os.path.exists(a.wolke):                                 # Lage-Veto (KERNMETHODE: Wolke nie Form, nur Lage)
             try:
                 bericht["wolke_veto"] = wolke_veto_anwenden(SW, a.wolke, a.veto_m, slo - vorn - 1.0, shi + vorn + 1.0, a.geraet)
-            except Exception as e_: bericht["wolke_veto"] = f"ausgefallen ({type(e_).__name__}: {str(e_)[:150]}) - Kanten ohne Veto"
+            except Exception as e_: bericht["wolke_veto"] = f"ausgefallen ({type(e_).__name__}: {str(e_)[:150]}) - Kanten ohne Veto"; bericht["wolke_veto_ausgefallen"] = True   # 25.11.: Kette -> rote Notiz
             print("Wolke-Veto:", bericht["wolke_veto"], flush=True)
     Z = np.load(SW); P = Z["P"].astype(float); bericht["sweep_punkte"] = int(len(P))
     if len(P) < 2000: return ende(f"nur {len(P)} Kantenpunkte")
