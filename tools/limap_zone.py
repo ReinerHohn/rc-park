@@ -4,6 +4,8 @@
 (exhaustive Linienpaare, keine Deskriptoren, keine Punkte, keine Gruppen/Fluchtpunkte, kein BA). KEINE Wolke, keine Tiefenkarten, kein sweep.npz,
 kein ebene.stl als Eingabe. Nachbarn nur aus Kamerageometrie; Bereichskasten = Lage-Veto.
 Synonyme: Linien-SfM, 3D-Linien, Line3D, LIMAP, DeepLSD, Linientriangulation, Kanten-Gegenprobe.
+Verwandt/Vorlaeufer: tools/limap_lauf.py + tools/limap_auswerten.py (BS61, mit MVS-Tiefe), tools/limap_proto*.py (9.11., Wolkentiefe), tools/kanten_3d.py (Eigenbau LSD), tools/kanten_triangulation.py (Linienpaare ohne Wolke),
+ tools/kanten_tiefe_sweep_flaeche.py (Sweep, Vergleich K_S), tools/linien_bauteile.py (Referenzkanten linien_auto), tools/teil_fotoform.py (Foto-Tor).
 Lizenz: LIMAP BSD-3, DeepLSD MIT, ABER pytlsd-Kern (lsd.cpp) AGPL-3 -> Detektor 'deeplsd'/'lsd' nur Test; 'cvlsd' = OpenCV-LSD (BSD-artig).
 Aufruf (venv /media/oem/rcdaten/venv-limap):
   limap_zone.py laufen  ZONE.json OUT [--detektor deeplsd|cvlsd] [--teil A|A1|A2] [--kontrolle keine|perm|stoer] [--seed 0] [--kasten_faktor 1 --kasten_versatz 0]
