@@ -147,15 +147,29 @@ def teile_ausschneiden(stl, obj, zonen, td):
 
 
 def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
-    """teil_fotoform je Fotosatz (Zonen mit gleichem Satz zusammen) -> {zone: {foto: f1}}."""
+    """teil_fotoform -> {zone: {foto: f1}}, je Zone nur auf IHREM Fotosatz.
+    25.11.2026 (Kette 1122zd: bestand_tor 42 min, 22 Fotosatz-Gruppen fuer 28 Zonen, je Gruppe ein teil_fotoform-Aufruf ~114 s - dasselbe Foto wurde fuer jede Gruppe neu
+    gerendert): EIN Aufruf mit allen Zonen und der Vereinigung der Fotos, danach je Zone auf ihren Satz gefiltert. ERGEBNISGLEICH: Praezision/Recall eines Teils je Foto
+    haengen nur von Foto, Gesamtmodell (Verdeckung) und diesem Teil ab (mk/fk/dF/dM aus dem ganzen Bild, Sichtmaske je Teil, Ausschnittrand >= Kappe + 30 px) - nicht
+    davon, welche Teile mitgemessen werden (tools/test_bestand_tor_buendel.py vergleicht beide Wege). RCPARK_BESTAND_EINZELN=1 = alter Weg je Gruppe."""
     import teil_fotoform as TF
     gruppen = {}
     for z, ff in fotos_z.items(): gruppen.setdefault(tuple(ff), []).append(z)
     out = {}
-    for ff, zz in gruppen.items():
-        if not ff: continue
-        arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
-        out.update(zonen_f1(TF.main(arg), set(zz)))
+    if os.environ.get("RCPARK_BESTAND_EINZELN") == "1":
+        for ff, zz in gruppen.items():
+            if not ff: continue
+            arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
+            out.update(zonen_f1(TF.main(arg), set(zz)))
+        return out
+    zz = [z for z, ff in fotos_z.items() if ff]; alle = []
+    for z in zz:
+        alle += [f for f in fotos_z[z] if f not in alle]
+    if not zz: return out
+    arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
+    for z, v in zonen_f1(TF.main(arg), set(zz)).items():
+        v = {f: x for f, x in v.items() if f in set(fotos_z[z])}
+        if v: out[z] = v
     return out
 
 

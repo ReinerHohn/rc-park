@@ -9,7 +9,9 @@ merge_sperre). Synthetisches Mini-Repo + Datenordner, keine Rechenlaeufe (25.11.
   5. plan_laden: Datenordner des vollen Laufs / fremdes Repo -> verweigert (nie den vollen Lauf ueberschreiben).
   6. gesamtkette im Teilbau: lauf() startet eingefrorene Stufen NICHT (rc aus dem Stand), beleg() legt eingefrorene Ausgaben NICHT beiseite.
   7. bestand_tor --nur_zonen --teilbau: nur die Zone geurteilt, Bestand bleibt bitgleich (auch wenn besser), Bericht traegt 'teilbau'; ROTE PROBE Zone schlechter -> rc 5.
-  8. merge_sperre: Teilbau-Bericht ohne Rueckschritt -> GESPERRT (nie gruener voller Lauf); gleicher Bericht ohne Marke -> frei."""
+  8. merge_sperre: Teilbau-Bericht ohne Rueckschritt -> GESPERRT (nie gruener voller Lauf); gleicher Bericht ohne Marke -> frei.
+  2c/3b/3c (Folgeauftrag 25.11.): Code-Stand beim Stufenstart; Bausteinmodul: unbenutzter Baustein geaendert -> Stand gilt, benutzter/indirekt benutzter/Konstante ->
+     nachgezogen bzw. VERWEIGERT; nicht beweisbare Nutzung (getattr, *, Weitergabe, globals) -> ganze Datei."""
 import os, sys, json, time, shutil, subprocess, io, contextlib
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -48,6 +50,11 @@ try:
     ziel = "tb_probe"; repo = os.path.join(td, "repo"); tl = os.path.join(repo, "tools"); os.makedirs(tl)
     open(os.path.join(tl, "gesamtkette.py"), "w").write(GK_TEXT)
     for w in ("fassaden_kette", "fassade_ortho", "uhren_wandbild", "ortsteine", "hilfe", "hoehen_angleich"): open(os.path.join(tl, w + ".py"), "w").write(f"# {w}\n" + ("import hilfe\n" if w == "ortsteine" else ""))
+    open(os.path.join(tl, "fassaden_kette.py"), "a").write("def anbauen():\n    from bausteine import Wand\n    return Wand()\n")          # wie fassaden_kette.py:562 (from bauteile import Wand, ..)
+    open(os.path.join(tl, "ortsteine.py"), "a").write("import bausteine as BT\nBT.ecke()\n")
+    BAUSTEINE = ("import math\nMASS = 0.8\n\ndef _hilf(x):\n    return x * MASS\n\nclass Wand:\n    def __init__(self):\n        self.d = _hilf(2)\n\n"
+                 "def ecke():\n    return math.pi\n\ndef uhr_bauen(r):\n    # Zifferblatt\n    return r * 2\n")
+    open(os.path.join(tl, "bausteine.py"), "w").write(BAUSTEINE)
     Z = os.path.join(repo, "modelle", ziel); os.makedirs(os.path.join(Z, "audit")); os.makedirs(os.path.join(Z, "bestand")); os.makedirs(os.path.join(repo, "modelle", "stl"))
     json.dump(dict(stl=f"modelle/stl/{ziel}_1-87.stl", generator="true"), open(os.path.join(Z, "objekt.json"), "w"))
     open(os.path.join(repo, "modelle", "stl", f"{ziel}_1-87.stl"), "wb").write(b"solid x\nendsolid x\n"); open(os.path.join(repo, "modelle", f"{ziel}_gen.py"), "w").write("# gen\n")
@@ -80,6 +87,21 @@ try:
     try: BS.planen(sd, "uhr", tl); pruef(False, "3. ROTE PROBE fehlende Eingabe nicht verweigert")
     except BS.Verweigert as e: pruef("fehlt" in str(e), f"3. ROTE PROBE eingefrorene Eingabe fehlt -> VERWEIGERT")
     os.rename(os.path.join(sd, "daten", "fassade", "x.json"), os.path.join(sd, "daten", "fassade", "fassaden.json"))
+    # 3b. Bausteinmodul (wie bauteile.py): nur der BENUTZTE Teil zaehlt (code_stand fein) - nie aufweichen
+    def mit_baustein(alt, neu):
+        c = os.path.join(td, "code_b%d" % len(os.listdir(td))); shutil.copytree(tl, c)
+        q = open(os.path.join(c, "bausteine.py")).read(); assert q.count(alt) == 1; open(os.path.join(c, "bausteine.py"), "w").write(q.replace(alt, neu)); return c
+    try: P3 = BS.planen(sd, "uhr", mit_baustein("return r * 2", "return r * 3")); ok3 = not P3["nachgezogen"]
+    except BS.Verweigert as e: ok3 = False; P3 = dict(nachgezogen=str(e))
+    pruef(ok3, f"3b. unbenutzter Baustein (uhr_bauen) geaendert -> Fassaden-Stand GILT, nichts nachgezogen ({P3['nachgezogen']})")
+    P3 = BS.planen(sd, "uhr", mit_baustein("\ndef uhr_bauen", "\ndef neu_baustein():\n    return 1\n\ndef uhr_bauen"))
+    pruef(not P3["nachgezogen"], "3b. neuer Baustein hinzugefuegt -> Stand gilt")
+    P3 = BS.planen(sd, "uhr", mit_baustein("return math.pi", "return math.e"))
+    pruef(list(P3["nachgezogen"]) == ["bauplan_ortsteine"], f"3b. ROTE PROBE benutzter Baustein (ecke, nur ortsteine) geaendert -> nur bauplan_ortsteine nachgezogen {list(P3['nachgezogen'])}")
+    for alt, neu, was in (("return x * MASS", "return x * MASS * 2", "indirekt benutzte Hilfsfunktion _hilf (Wand -> _hilf)"), ("MASS = 0.8", "MASS = 0.9", "Konstante auf Modulebene"),
+                          ("self.d = _hilf(2)", "self.d = _hilf(3)", "Methode der benutzten Klasse Wand")):
+        try: BS.planen(sd, "uhr", mit_baustein(alt, neu)); pruef(False, f"3b. ROTE PROBE {was} geaendert -> NICHT verweigert")
+        except BS.Verweigert as e: pruef("fassaden_kette" in str(e), f"3b. ROTE PROBE {was} geaendert -> VERWEIGERT (Gruppe fassaden)")
     # 2b. Werkzeug nach dem Laufstart geaendert -> Code-Stand unbekannt -> nachgezogen
     t_alt = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 3600)); schritte[0]["zeit"] = t_alt
     json.dump(dict(quelle="q", schritte=schritte, lauf_ergebnis=dict(zeit=t_e, rc=0, abbruch="")), open(bp, "w"))
@@ -88,6 +110,45 @@ try:
     pruef(S2["stufen"]["bauplan_ortsteine"]["code_stand"] is None and "nach dem Laufstart" in S2["stufen"]["bauplan_ortsteine"]["grund"], "2. Werkzeug nach Laufstart geaendert -> Code-Stand unbekannt")
     try: BS.planen(sd2, "uhr", tl); pruef(False, "2. unbekannter Stand fassaden nicht verweigert")
     except BS.Verweigert: pruef(True, "2. unbekannter Code-Stand (Gruppe fassaden) -> VERWEIGERT")
+
+    # 2c. Code-Stand BEIM STUFENSTART (gesamtkette) schlaegt die mtime-Pruefung: nachtraegliche Aenderung im Arbeitsbaum stoert nicht
+    import code_stand as CS
+    schritte_c = json.loads(json.dumps(schritte))
+    for e in schritte_c:
+        if e["stufe"] in ("bauplan_ortsteine", "fassaden_kette"):
+            w_ = ["ortsteine.py"] if e["stufe"] == "bauplan_ortsteine" else ["fassaden_kette.py"]; e.update(werkzeuge_lauf=w_, code_stand_fein=CS.code_stand(*w_, wurzel=tl, fein=True))
+    schritte_c[0]["zeit"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 1800))
+    json.dump(dict(quelle="q", schritte=schritte_c, lauf_ergebnis=dict(zeit=t_e, rc=0, abbruch="")), open(bp, "w"))
+    with contextlib.redirect_stdout(io.StringIO()): sd3 = BS.einfrieren(ziel, repo, W, daten=D)
+    S3 = json.load(open(os.path.join(sd3, "stand.json")))["stufen"]
+    pruef(S3["bauplan_ortsteine"]["code_stand"] and "Stufenstart" in S3["bauplan_ortsteine"]["code_stand_quelle"] and S3["fassaden_kette"]["code_stand"]
+          and S3["uhren_wandbild" if "uhren_wandbild" in S3 else "bauplan_uhren"]["code_stand"] is None, "2c. Stand aus dem Stufenstart uebernommen; Stufe ohne Aufzeichnung + spaetere Datei -> unbekannt")
+    try: BS.planen(sd3, "uhr", tl)
+    except BS.Verweigert as e: pruef(False, f"2c. Stand aus Stufenstart verweigert: {str(e)[:120]}")
+    else: pruef(True, "2c. Stand aus Stufenstart planbar (Fassaden gueltig)")
+    import gesamtkette as G0
+    r_ = G0._code_stand_stufe("bauplan_x", ["python3", "-I", "tools/bauteil_schleife.py", "a"])
+    pruef(r_.get("werkzeuge_lauf") == ["bauteil_schleife.py"] and r_.get("code_stand_fein") == CS.code_stand("bauteil_schleife.py", wurzel=HIER, fein=True)
+          and G0._code_stand_stufe("bauen_mit_x", ["bash", "tools/bauen_abnehmen.sh"]) == {}, "2c. gesamtkette zeichnet den feinen Code-Stand je Stufe beim Start auf (nicht fuer Bauten)")
+
+    # 3c. code_stand fein: nicht beweisbare Nutzung -> GANZE Datei (rote Proben gegen Aufweichen)
+    cs_d = os.path.join(td, "cs"); os.makedirs(cs_d)
+    def cs_paar(werkzeug_q, modul_q, alt, neu):
+        open(os.path.join(cs_d, "w.py"), "w").write(werkzeug_q); open(os.path.join(cs_d, "m.py"), "w").write(modul_q); _a = CS.code_stand("w.py", wurzel=cs_d, fein=True)
+        open(os.path.join(cs_d, "m.py"), "w").write(modul_q.replace(alt, neu)); CS._BAUM.clear(); return _a != CS.code_stand("w.py", wurzel=cs_d, fein=True)
+    M_ = "def f():\n    return 1\n\ndef g():\n    return 2\n"
+    pruef(not cs_paar("import m\nm.f()\n", M_, "return 2", "return 5"), "3c. Kontrolle: unbenutztes g geaendert -> gleicher Stand")
+    for wq, mq, was in (("import m\ngetattr(m, 'f')()\n", M_, "getattr(Modul, ..)"), ("from m import *\nf()\n", M_, "from m import *"), ("import m\nh = m\nh.f()\n", M_, "Modul weitergereicht"),
+                        ("import m\nm.f()\n", "def f():\n    return globals()['g']()\n\ndef g():\n    return 2\n", "globals() im erreichten Code"),
+                        ("import m\nm.k()\n", M_ + "globals()['k'] = f\n", "Name im Modul nicht definiert"),
+                        ("import importlib\nx = importlib.import_module('m')\nx.f()\n", M_, "import_module-Objekt gespeichert")):
+        pruef(cs_paar(wq, mq, "return 2", "return 5"), f"3c. ROTE PROBE {was} -> ganze Datei zaehlt (g-Aenderung aendert den Stand)")
+
+    # 9. liste: Staende mit Groesse/Alter, loescht nichts
+    alt_ = os.path.join(W, ziel, "teil_uhr_alt"); os.makedirs(alt_); open(os.path.join(alt_, "x.bin"), "wb").write(b"0" * 4096); os.utime(alt_, (time.time() - 72 * 3600,) * 2)
+    vor_ = sorted(os.listdir(os.path.join(W, ziel))); Z9 = BS.staende_hinweis(W)
+    pruef(any("teil_uhr_alt" in z and "teilbau" in z for z in Z9) and any(z.startswith("HINWEIS: 1 aelter") for z in Z9) and sum("stand " in z for z in Z9) >= 3
+          and sorted(os.listdir(os.path.join(W, ziel))) == vor_, f"9. liste: Staende + Teilbau mit Groesse/Alter, Hinweis auf alte, nichts geloescht ({len(Z9)} Zeilen)")
 
     # 4. entscheid
     TB = dict(P, laufen=set(P["laufen"]), gelaufen=[], seit_bau=False, gebaut=False)
