@@ -43,6 +43,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 RING = (0.15, 0.45)        # Wandring um die Zone (m)
 RING_WEIT = 1.0            # aeusseres Band (RING[1] .. RING_WEIT) fuer die Wandfarbe, wenn ein breites Gewaende den Wandring fuellt (1122w Sued f01)
 RAND = 0.25                # Suchbereich um die Zone (Anteil der Zonengroesse; das Gewaende ragt oft ueber den Erkennerkasten)
+# 25.11.2026 (Kette 1122zf, Tuer Treppenturm Nord f04, F1 0,81 -> 0,63; Befund am Foto): drei Formfehler am Gewaende/Loch
+#  (a) 3-cm-Gewaendestreifen rechts (u 0,83-0,86): dunkle Lochzellen AUSSERHALB des Lochkastens bis an den Wandbildrand landeten im Gewaende-Umriss -> Umriss nur mit
+#      dem Loch IM Kasten, und kein Gewaende entlang Zellen ohne Foto (LEER_RAND).
+#  (b) Fransen unten (Umriss 0,57 -> 1,47 m2: Pfeilersteine/Boden unter der Schwelle, gleiche Sandsteinfarbe; Fall 'weit'): bei Tueren kein Gewaende unter der Schwelle,
+#      und die weite Erweiterung (ueber gewaende_rand hinaus) bei Tueren nur, wo sie an der Kante gegen die WAND endet (strahl_beleg: Farbklassen-Grenze im
+#      Mehrfoto-Wandbild, Mehrheit je Richtungssektor) - Fransen enden an Bruchstein/Boden.
+#  (c) Tuer zu schmal: rechte Seite 'angeschnitten' (Wandbild endet an der Polygonkante u 0,80) kam aus dem Erkennerkasten -> Seite aus MEHRFOTOKANTEN (seite_aus_fotos:
+#      Streifen der Wandebene jenseits der Schnittkante in >= 3 Fotos abgetastet, senkrechte Kante dunkel->hell, Fotos einig) statt Erkennerkasten.
+LEER_RAND = 0.05           # m: Gewaendezellen so nah an Zellen ohne Foto zaehlen nicht (Wandbildrand: Ausrichtung/Mischpixel ~2-3 Zellen, Fransen < 3 cm)
+KANTE_STRENG = False       # Versuch 25.11.: Austritt zusaetzlich auf Gradienten-Kante (KANTE_PZT) -> f03-Gewaende 3,97 -> 3,26 m2 mit Strahlen-Streifen (weiche Sandstein/Putz-Grenze); aus
+KANTE_PZT = 90            # Perzentil des Helligkeitsgradienten im Fenster ab dem eine Zelle Kante ist (Daten-relativ, keine feste Grauwertschwelle)
+SEITE_TOL = 0.03           # m: Kantenlagen der Einzelfotos muessen auf +-3 cm einig sein (~2 Fotopixel bei 1,5 cm/px + Ausrichtung)
+SEITE_MIN_FOTOS = 3        # Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md)
+SEITE_COS = 0.5            # Blick hoechstens 60 Grad schraeg auf die Wandebene
 
 
 def wandfarbe(lab, d, bel, trennung=15.0, it=12):
@@ -121,9 +135,41 @@ class Raster:
         return max(0, i0), min(self.H, i1), max(0, j0), min(self.W, j1)
 
 
-def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_min=0.4, gewaende_min=0.15, gewaende_rand=0.10):
+def fotokanten(L, bel):
+    """Kantenkarte des Wandbilds (Mehrfoto-Median): Helligkeitsgradient >= KANTE_PZT-Perzentil der belegten Zellen im Fenster (daten-relativ), 1 Zelle Spielraum."""
+    import cv2
+    g = cv2.GaussianBlur(L.astype(np.float32), (0, 0), 1.0); gm = np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3))
+    if bel.sum() < 50: return np.zeros(L.shape, bool)
+    k = (gm >= float(np.percentile(gm[bel], KANTE_PZT))) & bel
+    return cv2.dilate(k.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+
+
+def strahl_beleg(ext, g, ziel, mitte, max_schritte, sektoren=0):
+    """ERWEITERUNG NUR, WO FOTOKANTEN DAS GEWAENDE BELEGEN (25.11.2026, Fransen f04): je Erweiterungszelle den Strahl von der Lochmitte (mitte = (i, j)) nach aussen
+    verfolgen, bis er das Gewaende g verlaesst. Die Zelle bleibt nur, wenn die Austrittszelle in 'ziel' liegt (Aufrufer: WAND auf einer Fotokante = Gewaende endet mit
+    Materialwechsel an der Wand). Franse zwischen Bruchstein/Boden (Austritt in Fremdes, kein Wandrand) oder bis an den Fensterrand faellt weg.
+    -> Maske der belegten Erweiterungszellen."""
+    ii, jj = np.nonzero(ext)
+    if not len(ii): return np.zeros_like(ext)
+    di = ii - float(mitte[0]); dj = jj - float(mitte[1]); nr = np.hypot(di, dj); nr[nr < 1e-9] = 1.0; di /= nr; dj /= nr
+    H, W = g.shape; offen = np.ones(len(ii), bool); ok = np.zeros(len(ii), bool)
+    for k in range(1, int(max_schritte) + 1):
+        if not offen.any(): break
+        pi = np.rint(ii + k * di).astype(int); pj = np.rint(jj + k * dj).astype(int); drin = (pi >= 0) & (pj >= 0) & (pi < H) & (pj < W)
+        raus = offen & ~drin; offen &= ~raus                                          # Fensterrand: keine Kante gesehen -> nicht belegt
+        q = offen & drin; aus_ = np.zeros(len(ii), bool); aus_[q] = ~g[pi[q], pj[q]]
+        ok[aus_] = ziel[pi[aus_], pj[aus_]]; offen &= ~aus_
+    if sektoren:                                                                  # Mehrheit je Richtungssektor: einzelne weiche Randstellen reissen keine Strahlen-Streifen
+        b = ((np.arctan2(di, dj) + np.pi) / (2 * np.pi) * sektoren).astype(int) % sektoren
+        anteil = np.bincount(b, weights=ok.astype(float), minlength=sektoren) / np.maximum(np.bincount(b, minlength=sektoren), 1)
+        ok = anteil[b] >= 0.5
+    out = np.zeros_like(ext); out[ii[ok], jj[ok]] = True
+    return out
+
+
+def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_min=0.4, gewaende_min=0.15, gewaende_rand=0.10, art=None):
     """Loch und Gewaende in der Zone [u0, u1, z0, z1] eines Wandbilds (bgr, 0 = keine Fotozelle). Liefert dict mit 'loch' {u0,u1,z0,z1,...} und ggf.
-    'gewaende' {umriss, flaeche_m2} oder 'fehler'."""
+    'gewaende' {umriss, flaeche_m2} oder 'fehler'. art 'tuer' (25.11.2026): kein Gewaende unter der Schwelle (Lochunterkante)."""
     import cv2
     u0, u1, z0, z1 = map(float, zone); bu, bz = u1 - u0, z1 - z0
     ru, rz = max(RAND * bu, RING[1] + 0.05), max(RAND * bz, RING[1] + 0.05); rw = RING_WEIT + 0.05
@@ -200,6 +246,10 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
     fr = cv2.morphologyEx(fremd.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
     n2, l2, _, _ = cv2.connectedComponentsWithStats(fr, 8); ids = set(np.unique(l2[mw & (fr > 0)])) - {0}
     g = np.isin(l2, list(ids)) & ~cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) if ids else np.zeros_like(m)
+    # 25.11.2026 (f04 Fransen/Streifen): kein Gewaende entlang Zellen ohne Foto (Wandbildrand) und bei Tueren keins unter der Schwelle (Boden, Pfeilerfuss)
+    kl_ = 2 * int(round(LEER_RAND / c)) + 1; leer_rand = cv2.dilate((~bel).astype(np.uint8), np.ones((kl_, kl_), np.uint8)).astype(bool)
+    g &= ~leer_rand
+    if art == "tuer": g &= Z >= loch["z0"] - c
     nahe_g = g & (d <= gewaende_rand)
     if weit and nahe_g.sum() >= 20:
         # 24.11.2026 (1122w Sued f01): das Gewaende fuellt den Wandring -> es reicht ueber 'gewaende_rand' hinaus (Keilsteinfaecher 0,8 m). Weiter als der Rand nur
@@ -207,16 +257,42 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
         # Portal (Schwabentor f04) haben eine andere Farbe und bleiben draussen; danach nur, was mit dem Loch zusammenhaengt.
         out["wand_weit"] = True; weit_rand = min(RING_WEIT, max(gewaende_rand, min(lu1 - lu0, lz1 - lz0)))
         gc = np.median(lab[nahe_g], axis=0); dg = np.linalg.norm(lab - gc, axis=2); tg = max(12.0, 2.5 * float(np.median(dg[nahe_g])))
-        g2 = (g & (d <= weit_rand) & (dg <= tg)) | nahe_g
+        g_farbe = g & (dg <= tg)
+        g2 = (g_farbe & (d <= weit_rand)) | nahe_g
         g2 = cv2.morphologyEx(g2.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2 * int(round(0.03 / c)) + 1,) * 2, np.uint8))
         n3, l3, _, _ = cv2.connectedComponentsWithStats(g2, 8); ids3 = set(np.unique(l3[mw & (g2 > 0)])) - {0}
         g = np.isin(l3, list(ids3)) if ids3 else nahe_g
         out["gewaende_farbe_lab"] = [round(float(x), 1) for x in gc]
+        # 25.11.2026 (f04: Pfeilersteine/Boden gleicher Farbe kamen als 'weites' Gewaende mit): Erweiterung (ausserhalb gewaende_rand) nur, wo der Strahl von der
+        # Lochmitte das Gewaende an der Kante gegen die WAND verlaesst (strahl_beleg) oder an der Suchgrenze in Gewaendefarbe weiterlaeuft (Faecher groesser als
+        # die Suche); Fransen enden an Bruchstein/Boden ohne Wandkante. Danach nur, was mit dem Loch zusammenhaengt.
+        # Nur bei TUEREN (am Boden: Pfeilerfuss, Stufen, Bruchstein in Gewaendefarbe): an Fenstern (1122 f03, Verzahnung 3,97 m2) riss der Strahl-Beleg Sektoren aus
+        # dem echten Gewaende (3,26 m2, Austritt in beschattete Quader) - dort bleibt die Erweiterung wie bisher.
+        ext = g & ~nahe_g & (d > gewaende_rand) if art == "tuer" else np.zeros_like(g)
+        if ext.any():
+            wandz = bel & ~fremd & ~leer_rand; weiter = g_farbe & (d >= weit_rand - 2 * c)
+            # Gewaende fuer den Strahl ohne innere Luecken (Fugen, Flecken, Loch): Austritt nur am Aussenrand
+            gv = (g | m).astype(np.uint8); cs_, _ = cv2.findContours(gv, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); gv = np.zeros_like(gv); cv2.drawContours(gv, cs_, -1, 1, -1)
+            ziel = cv2.dilate(((wandz & fotokanten(Lf, bel) if KANTE_STRENG else wandz) | weiter).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+            # Richtungssektoren: Bogen am Suchrand je Sektor = gewaende_rand (Aufloesung der Gewaende-Messung), Mehrheit der Strahlen je Sektor entscheidet
+            n_sek = int(np.ceil(2 * np.pi * (0.5 * np.hypot(lu1 - lu0, lz1 - lz0) + weit_rand) / gewaende_rand))
+            ii_, jj_ = np.nonzero(m); beleg = strahl_beleg(ext, gv.astype(bool), ziel, (ii_.mean(), jj_.mean()), int(weit_rand / c) + 3, sektoren=n_sek)
+            g5 = (nahe_g | beleg).astype(np.uint8); n5, l5, _, _ = cv2.connectedComponentsWithStats(g5, 8); ids5 = set(np.unique(l5[mw & (g5 > 0)])) - {0}
+            g_neu = np.isin(l5, list(ids5)) if ids5 else nahe_g
+            out["weit_erweiterung"] = dict(zellen_m2=round(float(ext.sum()) * c * c, 3), belegt_m2=round(float((g_neu & ext).sum()) * c * c, 3),
+                                           quelle="strahl_beleg: Austritt in die Wand (Farbklassen-Grenze im Mehrfoto-Wandbild) oder Gewaendefarbe an der Suchgrenze, Mehrheit je Richtungssektor")
+            g = g_neu
     else: g = nahe_g                                                      # nur Zone + Rand: angrenzende fremde Bauteile (Eckquader des Turms, Schilder) sind kein Gewaende
     ko = 2 * int(round(0.03 / c)) + 1; g = cv2.morphologyEx(g.astype(np.uint8), cv2.MORPH_OPEN, np.ones((ko, ko), np.uint8)).astype(bool)   # Fransen < 3 cm weg (druckbar)
     gfl = float(g.sum()) * c * c
     if gfl >= gewaende_min * float(m.sum()) * c * c:
-        voll = (g | cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)).astype(np.uint8)    # Loch + Gewaende EIN Umriss (g spart 1 px um das Loch aus)
+        # Loch + Gewaende EIN Umriss (g spart 1 px um das Loch aus). 25.11.2026: nur der Lochteil IM Lochkasten - dunkle Lochzellen jenseits des Kastens (bis an den
+        # Wandbildrand, f04 u 0,83-0,86) waeren sonst ein Gewaendestreifen (Relief = Umriss minus Lochkasten)
+        # (nur an angeschnittenen Seiten begrenzen: sonst liegt zwischen dem 2-/98-%-Kasten und dem 1-px-Ring des Gewaendes eine Luecke und der Umriss zerfiele)
+        im_kasten = np.ones_like(m)
+        for s_, cond in (("rechts", U <= loch["u1"]), ("links", U >= loch["u0"]), ("oben", Z <= loch["z1"]), ("unten", Z >= loch["z0"])):
+            if s_ in an or (s_ == "unten" and art == "tuer"): im_kasten &= cond          # Tuer: unter der Schwelle auch kein Lochsaum
+        voll = (g | cv2.dilate((m & im_kasten).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)).astype(np.uint8)
         cs, _ = cv2.findContours(voll, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         cs = sorted(cs, key=cv2.contourArea, reverse=True)[:1]
         if cs:
@@ -226,6 +302,66 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
                 out["gewaende"] = dict(umriss=um, flaeche_m2=round(gfl, 3))
     out["_masken"] = (i0, j0, m, g)
     return out
+
+
+def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None):
+    """SEITE EINES ANGESCHNITTENEN LOCHS AUS MEHRFOTOKANTEN (25.11.2026, f04 Treppenturm Nord: Wandbild endet an der Polygonkante u 0,80, Tuer laut Fotos bis ~1,0;
+    die Seite kam aus dem Erkennerkasten). kams: {nr: (kamera, foto)} (flaeche_ortho.kameras_laden), F: Wand (o, d, n; messflaeche.versatz), loch dict(u0,u1,z0,z1),
+    seite links/rechts/oben/unten, tiefe = Laibung (m, sonst 0). Je Foto (frontal >= SEITE_COS, Streifen ganz im Bild) wird ein Streifen der Wandebene von der
+    Schnittkante bis RING[1] nach aussen abgetastet (mittlere 80 % der anderen Lochrichtung); Kante = Maximum des zeilenweise gemittelten, VORZEICHENRICHTIGEN Gradienten
+    (Loch dunkel innen -> hell aussen). Sieht das Foto die Laibungsflaeche dieser Seite, liegt die sichtbare Hell-Dunkel-Kante an der Tuerblatt-Ecke (w = -tiefe), sonst
+    an der Vorderkante (w = 0). Ergebnis gilt nur, wenn >= SEITE_MIN_FOTOS Fotos auf +-SEITE_TOL einig sind und mindestens die Haelfte der Fotos -> dict(wert, fotos,
+    einig, streuung, einzel) oder dict(grund). Nie gemittelt mit dem Erkennerkasten."""
+    import cv2, flaeche_ortho as FO
+    o = np.asarray(F["o"], float); d = np.asarray(F["d"], float); n = np.asarray(F["n"], float); vs = float((F.get("messflaeche") or {}).get("versatz", 0.0) or 0.0)
+    senkrecht = seite in ("links", "rechts"); s = 1.0 if seite in ("rechts", "oben") else -1.0
+    kante = float(loch["u1" if seite == "rechts" else "u0" if seite == "links" else "z1" if seite == "oben" else "z0"])
+    a0, a1 = (loch["z0"], loch["z1"]) if senkrecht else (loch["u0"], loch["u1"]); a0, a1 = a0 + 0.1 * (a1 - a0), a1 - 0.1 * (a1 - a0)
+    ts = kante + s * np.arange(-2 * SEITE_TOL, RING[1] + 1e-9, du)                 # Suchachse (u bzw. z), von etwas innerhalb der Schnittkante nach aussen
+    qs = np.arange(a0, a1 + 1e-9, dz if senkrecht else du * 4)
+    TT, QQ = np.meshgrid(ts, qs); uu, zz = (TT, QQ) if senkrecht else (QQ, TT)
+    t_ = float(tiefe or 0.0); einzel = []; kand = []
+    for nr, (c, pf) in kams.items():
+        Cc = FO.projektion(np.array([[o[0], o[1], 0.0]]), c)[2]; cu = float((Cc[:2] - o) @ d); cw = float((Cc[:2] - o) @ n)
+        if cw <= 0: continue
+        # sieht das Foto die Laibungsflaeche dieser Seite? (nur fuer links/rechts; oben/unten: Laibung oben sieht, wer tiefer steht)
+        sieht = (cu < kante) if seite == "rechts" else (cu > kante) if seite == "links" else (float(Cc[2]) < kante) if seite == "oben" else (float(Cc[2]) > kante)
+        w = vs - (t_ if sieht else 0.0)
+        X = np.c_[o[0] + uu.ravel() * d[0] + w * n[0], o[1] + uu.ravel() * d[1] + w * n[1], zz.ravel()]
+        px, zc, C = FO.projektion(X, c)
+        if not (zc > 0.5).all(): continue
+        v = C - X.mean(0); cosw = float(v[:2] @ n) / max(np.linalg.norm(v), 1e-9)
+        if cosw < SEITE_COS: continue
+        Wc, Hc = c["cx"] * 2, c["cy"] * 2
+        if px[:, 0].min() < 1 or px[:, 1].min() < 1 or px[:, 0].max() > Wc - 2 or px[:, 1].max() > Hc - 2: continue
+        kand.append((cosw * c["f_px"] / max(np.linalg.norm(v), 1e-9), nr, c, pf, px, sieht))
+    kand.sort(key=lambda k: -k[0])
+    for gue, nr, c, pf, px, sieht in kand[:max_fotos]:
+        im = (bilder or {}).get(pf)
+        if im is None:
+            im = cv2.imread(pf, cv2.IMREAD_GRAYSCALE)
+            if im is None: continue
+            if bilder is not None: bilder[pf] = im
+        sk = im.shape[1] / (c["cx"] * 2); mx = (px[:, 0] * sk).reshape(TT.shape).astype(np.float32); my = (px[:, 1] * sk).reshape(TT.shape).astype(np.float32)
+        S = cv2.remap(im, mx, my, cv2.INTER_LINEAR).astype(np.float32); S = cv2.GaussianBlur(S, (0, 0), 1.0)
+        gx = cv2.Sobel(S, cv2.CV_32F, 1, 0, ksize=3)                                # entlang der Suchachse (Spalten = ts)
+        prof = np.median(gx, axis=0)                                                # vorzeichenrichtig: Suchachse laeuft nach aussen, Loch dunkel -> positiv
+        prof[:2] = prof[-2:] = -np.inf; jm = int(np.argmax(prof))
+        # Kante nur, wo der ZEILEN-MEDIAN des Gradienten so stark ist wie die staerksten KANTE_PZT-% Einzelwerte des Streifens (durchgehende Kante, kein Rauschen/Textur)
+        thr = max(float(np.percentile(np.abs(gx), KANTE_PZT)), 1e-6)
+        if not np.isfinite(prof[jm]) or prof[jm] < thr: einzel.append(dict(foto=nr, grund="keine durchgehende Hell-Dunkel-Kante")); continue
+        # ERSTE deutliche Kante von innen (Loch -> Gewaende), nicht die staerkste: Gewaende (Sandstein) -> heller Putz ist oft staerker als Tuerblatt -> Gewaende
+        lok = [k for k in range(2, len(prof) - 2) if prof[k] >= max(thr, 0.5 * prof[jm]) and prof[k] >= prof[k - 1] and prof[k] >= prof[k + 1]]
+        j = lok[0] if lok else jm
+        einzel.append(dict(foto=nr, wert=round(float(ts[j]), 3), staerke=round(float(prof[j]), 1), laibung_sichtbar=bool(sieht), guete=round(float(gue), 1)))
+    werte = np.array([e["wert"] for e in einzel if "wert" in e])
+    if len(werte) < SEITE_MIN_FOTOS: return dict(grund=f"nur {len(werte)} Fotos mit Kante (>= {SEITE_MIN_FOTOS})", einzel=einzel, kandidaten=len(kand))
+    m0 = float(np.median(werte)); ein = werte[np.abs(werte - m0) <= SEITE_TOL]
+    if len(ein) < SEITE_MIN_FOTOS or len(ein) < 0.5 * len(werte):
+        return dict(grund=f"Fotos uneinig: {len(ein)} von {len(werte)} auf +-{SEITE_TOL} m", einzel=einzel)
+    wert = float(np.median(ein))
+    if s * (wert - kante) < -SEITE_TOL: return dict(grund=f"Fotokante {wert:.3f} innerhalb der Schnittkante {kante:.3f} (Wandbild zeigt dort Loch)", einzel=einzel)
+    return dict(wert=round(wert, 3), fotos=len(werte), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - wert), 90)), 3), einzel=einzel)
 
 
 def sweep_werte(npz, umriss, loch, ring=RING, min_gut=0.3):
@@ -373,6 +509,7 @@ def main(argv=None):
     ap.add_argument("--nur", nargs="*"); ap.add_argument("--aus"); ap.add_argument("--dunkel", type=float, default=0.6, help="Loch-Helligkeit hoechstens so viel x Wand-L")
     ap.add_argument("--fenster_tiefe", type=float, default=0.12, help="ANNAHME wie nischen_fenster/bauteile.fenster_aus_json")
     ap.add_argument("--ohne_kastenpruefung", action="store_true", help="Tuerzonen (Erkennerkaesten) ungeprueft messen (Stand vor 24.11.2026, nur Vergleich)")
+    ap.add_argument("--objekt", help="25.11.2026: objekt.json (Kameras messprotokoll/K-*.json) -> angeschnittene Lochseiten aus Mehrfotokanten (seite_aus_fotos)")
     a = ap.parse_args(argv)
     import cv2
     import erkennerkasten_pruefen as EK
@@ -382,7 +519,11 @@ def main(argv=None):
     except Exception: E = {}
     lies = lambda p: json.load(open(p)) if p and os.path.exists(p) else None
     T = tueren(lies(a.oeffnungen), lies(a.oeffnungen_auto), J)
-    bericht = {}; n_ok = 0
+    bericht = {}; n_ok = 0; kams_ = None; bild_cache = {}
+    if a.objekt:                                                            # 25.11.2026: Kameras fuer seite_aus_fotos (angeschnittene Lochseiten)
+        try:
+            import flaeche_ortho as FO_; kams_ = FO_.kameras_laden(a.objekt)[1]
+        except Exception as ex: print("Kameras nicht ladbar (Seiten bleiben aus dem Erkennerkasten):", ex)
     for fid in sorted(set(k for k, v in J.items() if isinstance(v, dict) and "fenster" in v) | set(T)):
         if a.nur and fid not in a.nur: continue
         if fid not in J:
@@ -403,7 +544,7 @@ def main(argv=None):
                 if rgb_ is None: rgb_ = np.ascontiguousarray(bgr[..., ::-1]); bel_ = rgb_.astype(np.int32).sum(2) > 0
                 pk = EK.pruefen(rgb_, bel_, R.u0, R.z1, R.c, r["zone"], "tuer", npz, FF[fid])
                 if not pk["gilt"]: r["urteil"] = "Erkennerkasten verworfen: " + pk["grund"]; r["erkennerkasten"] = pk["werte"]; br.append(r); continue
-            erg = loch_messen(bgr, R, r["zone"], kl, dunkel=a.dunkel)
+            erg = loch_messen(bgr, R, r["zone"], kl, dunkel=a.dunkel, art=e.get("art"))
             if "fehler" in erg:
                 r["urteil"] = "unveraendert: " + erg["fehler"]; br.append(r); continue
             erg.pop("_masken", None)
@@ -411,7 +552,23 @@ def main(argv=None):
                 # Doppelung: das Loch dieser Tuer ist schon ein Eintrag (Fensterliste oder fruehere Tuer) -> nicht noch einmal
                 Lq = erg["loch"]; da = next((q for q in list(F["fenster"]) + neu_tueren if _iou(Lq, q.get("loch") or q) >= 0.5), None)
                 if da is not None: r["urteil"] = f"Doppelung: Loch {Lq['u1'] - Lq['u0']:.2f} x {Lq['z1'] - Lq['z0']:.2f} m ist schon Eintrag u {da['u0']:.2f}..{da['u1']:.2f} z {da['z0']:.2f}..{da['z1']:.2f}"; br.append(r); continue
-            r["urteil"] = eintrag_anpassen(e, erg, npz, a.fenster_tiefe); r["loch"] = e.get("loch"); r["gewaende"] = e.get("gewaende"); n_ok += 1; br.append(r)
+            r["urteil"] = eintrag_anpassen(e, erg, npz, a.fenster_tiefe)
+            an_ = (e.get("loch") or {}).get("angeschnitten") or []
+            if an_ and kams_ is not None:
+                # 25.11.2026 (f04): angeschnittene Seite aus Mehrfotokanten statt aus dem Erkennerkasten (seite_aus_fotos); ohne Einigkeit bleibt der alte Wert
+                t_m = e.get("tiefe") if "ANNAHME" not in str(e.get("tiefe_quelle", "ANNAHME")) else None; sf = {}
+                for s_ in an_:
+                    if s_ == "oben" and (e.get("bogen") or {}).get("form", "gerade") != "gerade": sf[s_] = dict(grund="Bogen: Oberkante aus dem Bogen"); continue
+                    key = dict(rechts="u1", links="u0", oben="z1", unten="z0")[s_]; q_ = seite_aus_fotos(kams_, FF[fid], e["loch"], s_, t_m, bilder=bild_cache)
+                    sf[s_] = {k_: v_ for k_, v_ in q_.items() if k_ != "einzel"}; sf[s_]["einzel"] = [x for x in q_.get("einzel", []) if "wert" in x][:12]
+                    if "wert" in q_:
+                        alt_ = e["loch"][key]; e["loch"][key] = q_["wert"]
+                        if abs(float(e[key]) - float(alt_)) < 1e-6: e[key] = q_["wert"]
+                        if key == "z1" and (e.get("bogen") or {}).get("form", "gerade") == "gerade": e["bogen"] = dict(form="gerade", kaempfer=e["z1"], scheitel=e["z1"])
+                        r["urteil"] += f", {s_} {alt_:.2f} -> {q_['wert']:.2f} aus {q_['einig']}/{q_['fotos']} Fotokanten"
+                    else: r["urteil"] += f", {s_} bleibt ({q_['grund'][:60]})"
+                e["loch"]["seite_fotos"] = sf
+            r["loch"] = e.get("loch"); r["gewaende"] = e.get("gewaende"); n_ok += 1; br.append(r)
             if e.get("art") == "tuer": neu_tueren.append(e)
         F["fenster"] = F["fenster"] + neu_tueren
         bericht[fid] = br; kontrollbild(bgr, R, br, os.path.join(aus, f"loch_gewaende_{fid}.jpg"))

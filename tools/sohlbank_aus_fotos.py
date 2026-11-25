@@ -19,6 +19,10 @@ rc 0 = mindestens eine Sohlbank gemessen, 3 = keine (nichts geaendert).
 NACHTRAG 24.11.2026 (WEG_HAND_ZU_KETTE Punkt 2: Sohlbank Nord fehlte, Band in 14 Fotos, Auskragung -0,025): Band in >= --min_fotos Fotos (Form belegt), aber
  Auskragung aus der Blickschraege unbestimmt -> annahme_bank: Auskragung = gemessene dunkle Stirnhoehe (Achsabschnitt, ANNAHME Profil so tief wie hoch),
  nur wenn sie <= der gesehenen Bandhoehe ist und die Enden in >= 3 Fotos frei liegen (sonst keine Bank); 'auskragung_quelle' nennt die ANNAHME.
+NACHTRAG 25.11.2026 (Kette 1122zd f00: Sohlbank 0,1-0,2 m UNTER dem dunklen Band im Foto, foto_mass 113029/113205/113231 Bandoberkante 23,48-23,51 gegen gebaut 23,32):
+ die Gerade Y = C_z + kappa C_w setzt die Wandkante auf w = 0, die Wand liegt aber bei der gesetzten Wandlage (wandlage_fotokanten, f00 -0,362) -> Hoehe um
+ 0,36 kappa zu tief (Strassenfotos kappa 0,3-0,7). Jetzt Y = C_z + kappa (C_w - w_bezug) mit laibung_aus_fotos.wand_bezug (derselbe Bezug wie der Bau).
+ Test: test_nische_wandbezug.py.
 """
 import sys, os, json, glob, argparse, numpy as np
 
@@ -120,9 +124,9 @@ def gerade(ka, Y, min_n, gruppe=None, rng=None):
     return dict(a=float(x[0]), a_je=[float(v) for v in x[:-1]], d=float(x[-1]), streuung_d=float(np.std(bs)) if bs else None, n=int(m.sum()), maske=m)
 
 
-def punkte(bilder, kam, rel, rast, q, a):
+def punkte(bilder, kam, rel, rast, q, a, w_bezug=0.0):
     """Je Foto das dunkle Band unter Fenster/Nische q (band_messen) mit kappa, Y, Bandhoehe H und - wo beide Enden frei sind - Laenge und Ku. Liefert Liste
-    (nach Kontrastpruefung; leer = nicht genug Fotos)."""
+    (nach Kontrastpruefung; leer = nicht genug Fotos). w_bezug (25.11.2026): Lage der gebauten Wand gegen w = 0 - Y gilt fuer eine Kante IN dieser Wand."""
     zone = zone_von(q); P = []
     for name, g in bilder:
         if name not in kam: continue
@@ -138,7 +142,7 @@ def punkte(bilder, kam, rel, rast, q, a):
                 if R_.size: s = float(np.median(R_)) / 1000.0 - 10.0
         p = dict(foto=name, s=round(s, 3), **r)
         for k in ("oben", "unten"):
-            ka = (r["z_" + k] - Cz) / (Cw - s); p["kappa_" + k] = round(ka, 5); p["Y_" + k] = round(Cz + ka * Cw, 4)
+            ka = (r["z_" + k] - Cz) / (Cw - s); p["kappa_" + k] = round(ka, 5); p["Y_" + k] = round(Cz + ka * (Cw - w_bezug), 4)
         # DIFFERENZ JE FOTO (Lauf 21.11. spaet, Schwabentor f00): die Einzelfoto-Orthos liegen je Foto um einige cm verschieden (Registrierfehler der Kamera) - die
         # Kantenlage selbst gab Steigung -0,19 m (unplausibel). Die BANDHOEHE im selben Foto ist davon frei: von unten sieht man Unterseite + Stirn, also
         # H = Y_oben - Y_unten = (z_oben_vorn - z_unten_wand) + kappa d  -> Steigung = Auskragung d, Achsabschnitt = dunkle Stirnhoehe (0 = nur die Unterseite ist dunkel).
@@ -230,9 +234,9 @@ def annahme_bank(P, kam, zone, A, gi, a, e):
                 auskragung_quelle=f"ANNAHME: Auskragung = {her}; Blickschraege unbestimmt ({A.get('fehler', '')[:120]}); Laenge: {laenge_q}", punkte=P)
 
 
-def sohlbank_messen(bilder, kam, rel, rast, fenster, a):
+def sohlbank_messen(bilder, kam, rel, rast, fenster, a, w_bezug=0.0):
     """Alle Fenster einer Wand -> je Fenster dict(u0, u1, z0, z1, auskragung, ...) oder dict(fehler, punkte)."""
-    PP = [punkte(bilder, kam, rel, rast, q, a) for q in fenster]; Z = [zone_von(q) for q in fenster]; out = [None] * len(fenster)
+    PP = [punkte(bilder, kam, rel, rast, q, a, w_bezug) for q in fenster]; Z = [zone_von(q) for q in fenster]; out = [None] * len(fenster)
     for i, P in enumerate(PP):
         if not P: out[i] = dict(fehler=f"weniger als {a.min_fotos} Fotos zeigen ein dunkles Band", punkte=P)
     for g in geschwister(PP, Z):
@@ -297,11 +301,14 @@ def main():
             if g is None: continue
             i0, i1 = max(0, int((rast[1] - Z1) / rast[2])), int((rast[1] - Z0) / rast[2]); j0, j1 = max(0, int((U0 - rast[0]) / rast[2])), int((U1 - rast[0]) / rast[2])
             G = np.zeros_like(g); G[i0:i1, j0:j1] = g[i0:i1, j0:j1]; bilder.append((name, G))     # nur der Streifen um die Unterkanten (gleiches Raster)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from laibung_aus_fotos import wand_bezug
+        wb, wb_q = wand_bezug(a.fenster, F if F.get("o") is not None and F.get("n") is not None else FF[fid], FF[fid])     # 25.11.2026: Hoehe ab der GEBAUTEN Wand
         L = []; tafel = []
-        for q, e in zip(F["fenster"], sohlbank_messen(bilder, kam, rel, rast, F["fenster"], a)):
+        for q, e in zip(F["fenster"], sohlbank_messen(bilder, kam, rel, rast, F["fenster"], a, wb)):
+            e["w_bezug"] = wb; e["w_bezug_quelle"] = wb_q
             e["fenster"] = [q["u0"], q["u1"], q["z0"], q["z1"]]; L.append(e); tafel.append((f"{fid} u {q['u0']:+.2f}..{q['u1']:+.2f}", e))
             if "fehler" in e: print(f"{fid} u {q['u0']:+.2f}: keine Sohlbank - {e['fehler']}"); q.pop("sohlbank", None); continue
-            q["sohlbank"] = {k: e.get(k) for k in ("u0", "u1", "z0", "z1", "auskragung", "auskragung_streuung", "fotos", "geschwister", "auskragung_aus", "auskragung_bandhoehe", "auskragung_laenge", "u_streuung", "laenge_fotos", "auskragung_quelle")}
+            q["sohlbank"] = {k: e.get(k) for k in ("u0", "u1", "z0", "z1", "auskragung", "auskragung_streuung", "fotos", "geschwister", "auskragung_aus", "auskragung_bandhoehe", "auskragung_laenge", "u_streuung", "laenge_fotos", "auskragung_quelle", "w_bezug")}
             q["sohlbank"]["quelle"] = (f"Fotos: dunkles Band unter der Unterkante (Einzelfoto-Orthos + SfM-Kameras), Auskragung aus {'+'.join(e['auskragung_aus'])} gegen die Blickschraege, "
                                        f"{e['fotos']} Fotos, {e['geschwister']} Geschwister gemeinsam (tools/sohlbank_aus_fotos.py)" + (" - " + e["auskragung_quelle"] if e.get("auskragung_quelle") else ""))
             n_ok += 1; print(f"{fid} u {q['u0']:+.2f}: SOHLBANK u {e['u0']:+.2f}..{e['u1']:+.2f} z {e['z0']:.2f}..{e['z1']:.2f} Auskragung {e['auskragung']:.3f} " + (f"+-{e['auskragung_streuung']:.3f} m" if e.get('auskragung_streuung') is not None else "m ANNAHME") + f" ({e['fotos']} Fotos)")
