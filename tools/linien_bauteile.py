@@ -32,6 +32,9 @@ VERFAHREN je Wand (art 'wand' aus <ebenen>/ebenen.json, tools/ebenen_bauplan.py)
     Ausschlusszonen; REIHE = >= 2 gleich hohe, aehnlich grosse Haufen. Stueckzahl = Haufen, Teilung = Abstaende der u-Mitten, Groesse = Haufenausdehnung,
     Ausladung = (a) an Ober-/Unterkante, sonst (b).
  6. FEHLENDE_KANTEN_HAUFEN (kantenstufe.py, kanten_bericht.json): je Bauteil die Haufen in seiner Zone -> 'haufen' (Beleg, dass das Modell die Kante nicht hat).
+ 25.11.2026 (Kette 1122zd): ENDEN wandlanger Kanten (>= VERL_ANTEIL der Wand) aus den Einzelfoto-Orthos bis zur Wandkante verfolgt (linie_verlaengern); Uhr-Ausschluss
+ als KREIS; Kopf-Ausladung = Median ALLER Haufenpunkte (nicht zirkulaer); kompakte freistehende Haufen ohne Tiefenschwelle -> Ausladung aus der PARALLAXE der
+ Einzelfotos (ausladung_parallaxe; unsicher/ohne Abdeckung nur als Reihenpartner mit ANNAHME Nachbarmass); Wand mit < SWEEP_ANTEIL Kantenpunkten -> 'nicht_messbar'.
 Ausgabe: audit/linien_auto.json {fassaden: {fid: {o, d, n, bauteile: [...], balkenkoepfe: [...], verworfen: [...]}}} -> bauteile.linien_aus_json (Generator);
  Bild audit/linien_auto.jpg (Wandbild mit Kanten: gruen gebaut, orange flach/Farbkante, grau ausgeschlossen, rot Balkenkoepfe; rechts w_rel ueber z).
 Aufruf: linien_bauteile.py <objekt.json> <ebenen-ordner> <fassade-ordner> [--fein <fassade_fein>] [--kanten <kanten_bericht.json>] [--aus J] [--bild B] [--nur f01]
