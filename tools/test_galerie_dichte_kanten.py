@@ -11,6 +11,8 @@ Szene (Testgeometrie, keine Objektwerte): Wand y = 0, Front 1,2 m davor, Kasten 
 Pruefung: 5 Konsolen, jede <= 0,32 m (Silhouette 0,25 + Rand), keine verschmolzen; Feld offen; kein Knaggen-Stueck > 1,2 m ausser Kopfband.
 --alt = alte Regeln (OHNE_KONSOLE_SCHMAL/OHNE_SELBSTVERDECKUNG/OHNE_FELD_RELATIV) -> muss scheitern. CPU, < 5 s."""
 import os, sys, json, subprocess, tempfile, shutil
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pfade import temp_ordner
 import numpy as np
 H = os.path.dirname(os.path.abspath(__file__))
 ALT = "--alt" in sys.argv
@@ -39,7 +41,7 @@ n_f = 3000; pkt(rg.uniform(-3.4, 3.4, n_f), rg.uniform(10.25, 10.95, n_f), AUS -
 pkt(rg.uniform(-3.4, 3.4, 150), rg.uniform(10.25, 10.95, 150), AUS + rg.normal(0, 0.05, 150))                       # duenne echte Streuung im Feld (Gemaelderand)
 P = np.array(P); REF = np.array(REF)
 
-TMP = tempfile.mkdtemp(prefix="test_gal_dicht_"); od = os.path.join(TMP, "obj"); eb = os.path.join(TMP, "ebenen"); os.makedirs(os.path.join(od, "audit")); os.makedirs(os.path.join(eb, "f00_vb0"))
+TMP = temp_ordner("test_gal_dicht_"); od = os.path.join(TMP, "obj"); eb = os.path.join(TMP, "ebenen"); os.makedirs(os.path.join(od, "audit")); os.makedirs(os.path.join(eb, "f00_vb0"))
 json.dump({"stl": "x.stl"}, open(os.path.join(od, "objekt.json"), "w"))
 sw = os.path.join(eb, "f00_vb0", "sweep.npz"); np.savez(sw, P=P.astype(np.float32), s=np.ones(len(P), np.float32), ref=REF, fotos=np.array(["front.jpg", "steil.jpg"]))
 kam = {"front.jpg": {"C": [0.0, -15.0, 5.0]}, "steil.jpg": {"C": [0.0, -3.4, 1.7]}}; json.dump(kam, open(os.path.join(eb, "f00_vb0", "kam_zone.json"), "w"))

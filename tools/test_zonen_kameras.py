@@ -13,6 +13,8 @@ Neuer Weg: ebenen_bauplan.zonen_satz (Geometrie -> Vorlauf -> Sicht am Foto) + S
 Pruefungen: Satz ohne HINTEN/VERDECKT, >= 8 FRONT; Punkte auf der Ebene (+-5 cm) >= 2 x alter Weg und >= 1500; Anteil auf der Ebene >= 0,8.
 CPU, ~1 min. Exit 0 = bestanden, 1 = Fehler (mit --alt erwartet: 1)."""
 import os, sys, json, subprocess, tempfile, shutil
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pfade import temp_ordner
 import numpy as np, cv2
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 ALT = "--alt" in sys.argv
@@ -56,7 +58,7 @@ K = {}
 for i, x in enumerate(np.linspace(-7, 7, 10)): K[f"front_{i:02d}.jpg"] = kam([x, -14 - (i % 3) * 2, 1.5 + (i % 2)], [0, -1, 6])
 for i, x in enumerate(np.linspace(-9, 9, 16)): K[f"hinten_{i:02d}.jpg"] = kam([x, 16 + (i % 4) * 2, 2.0], [0, -1, 6])
 for i, x in enumerate(np.linspace(-3, 3, 6)): K[f"verdeckt_{i:02d}.jpg"] = kam([x, -4.5, 1.6], [0, -1, 6])
-TMP = tempfile.mkdtemp(prefix="test_zonen_kam_"); SD = os.path.join(TMP, "stabil"); os.makedirs(SD)
+TMP = temp_ordner("test_zonen_kam_"); SD = os.path.join(TMP, "stabil"); os.makedirs(SD)
 for f, k in K.items():
     im = karte(k, linien_vorbau()) if f.startswith("front") else karte(k, linien_rueck()) if f.startswith("hinten") else karte(k, [], gestruepp=int(f[-6:-4]) + 7)
     cv2.imwrite(os.path.join(SD, os.path.splitext(f)[0] + ".png"), im)
