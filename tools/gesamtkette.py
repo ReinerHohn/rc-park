@@ -1052,9 +1052,36 @@ def main():
     # Treppenkloetze lief an allen Toren vorbei): Foto-F1 je erkannter Bauteilzone des End-STL gegen den BESTEN bisherigen Stand (modelle/<objekt>/bestand/bestand.json,
     # tools/bestand_tor.py; Schwelle = Rauschen der gepaarten Fotodifferenz). Rueckschritt: Zeile "BESTAND RUECKSCHRITT: <zone> F1 alt->neu" im Log und in der
     # Ergebniszeile, die Kette laeuft weiter und endet mit rc 6; tools/merge_sperre.sh (ketten_probelauf, Skill kette-schleife Schritt 5) sperrt dann den Merge.
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1":
+    # 25.11.2026 GUT-GEGEN-SCHLECHT-DIFF (modelle/ERKENNTNISSE.md 'Dokumentierte Ursache war falsch': Galerie 1122 schlechter als 1120, die echte Ursache - 52 statt 30
+    # Kameras hinter der Vorbau-Ebene, Frontpunkte 14 044 statt 40 902, Konsolen 5 statt 6 - zeigte erst der Vergleich derselben Messgroessen): je Ebene/Vorbau Eingang +
+    # Masse gegen den Bestand (tools/bestand_tor.py --nur_eingang, CPU, Sekunden) -> audit/bestand_diff.json + Zeile 'schlechter als Bestand: ...'. Fehlt eine Groesse mit
+    # Bestwert = NICHT GEMESSEN = rot. Das volle Bestand-Tor (unten) nimmt dieselben Zeilen in 'rueckschritt' auf (merge_sperre); laeuft es nicht, zaehlen sie hier.
+    _bt_laeuft = os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1"
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+        t_bd = time.time(); rc_bd, _ = lauf(B, "bestand_diff", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D, "--nur_eingang"], log, ok=(0, 2, 5), timeout=600)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "bestand_diff.json"), t_bd): raise FileNotFoundError("audit/bestand_diff.json nicht in diesem Lauf geschrieben")
+            bd_ = json.load(open(os.path.join(Z, "audit", "bestand_diff.json"))); rot_bd = bd_.get("rot") or []
+            if rot_bd and not _bt_laeuft: _BESTAND_RS.extend(r_ for r_ in rot_bd if r_ not in _BESTAND_RS)
+            notiz(B, "bestand_diff_ergebnis", not rot_bd or _bt_laeuft, zeile=bd_.get("zeile"), rot=rot_bd[:20], hinweis="ANSEHEN: audit/bestand_diff.json - Ursache steht in der Zeile 'schlechter als Bestand'",
+                  **({"fehler": (bd_.get("zeile") or "")[:400]} if rot_bd and not _bt_laeuft else {}))
+        except Exception as e: notiz(B, "bestand_diff_ergebnis", False, fehler=f"BESTAND-DIFF NICHT GEMESSEN: {type(e).__name__} {e} (bestand_tor --nur_eingang rc {rc_bd})"[:300])
+    if _bt_laeuft:
         t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D], log, ok=(0, 2, 5), timeout=3600)
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
+    # 25.11.2026 TAUSCHTEST-TOR (modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'; Nutzer: "Lerne generell - IN DER KETTE - nichts manuell"): jede
+    # registrierte Messstufe, die ein Vormodell/Zwischenmodell derselben Kette oder ihre eigene Schwelle liest (tools/tauschtest.py MESS_STUFEN, Beleg Datei:Zeile), muss eine
+    # Gegenprobe tragen (Eingabe getauscht/weggelassen, Fotohaelften). Abweichung > Fototoleranz oder fehlende Gegenprobe ('NICHT GEMESSEN') = ROT (Lauf rc 4, merge_sperre);
+    # Stufen ohne Tauschtest stehen IMMER in audit/tauschtest.json 'ohne_tauschtest' und im Bericht.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+        t_tt = time.time(); rc_tt, _ = lauf(B, "tauschtest", [PY, "-W", "ignore", "-I", "tools/tauschtest.py", ZR, "--bericht", bp, "--ab-schritt", str(n_start)], log, ok=(0, 5), timeout=300)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "tauschtest.json"), t_tt): raise FileNotFoundError("audit/tauschtest.json nicht in diesem Lauf geschrieben")
+            tt_ = json.load(open(os.path.join(Z, "audit", "tauschtest.json")))
+            notiz(B, "tauschtest_ergebnis", not tt_.get("rot"), rot=(tt_.get("rot") or [])[:12], warnung=(tt_.get("warnung") or [])[:12], ohne_tauschtest=[o_["stufe"] for o_ in tt_.get("ohne_tauschtest") or []],
+                  hinweis="audit/tauschtest.json: rot = Messung haengt an Vormodell/Schwelle (oder Gegenprobe fehlt); ohne_tauschtest = Stufen, die eine Gegenprobe brauchen",
+                  **({"fehler": "TAUSCHTEST ROT: " + "; ".join(tt_["rot"])[:400]} if tt_.get("rot") else {}))
+        except Exception as e: notiz(B, "tauschtest_ergebnis", False, fehler=f"TAUSCHTEST NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_tt})"[:300])
     # 24.11.2026 KONVERGENZ (Nutzer: "Augenmass ist doof"): FESTER Fotosatz je Seite (audit/konvergenz_fotosatz.json, einmal gewaehlt) + feste Bauteil-Kameras
     # aus neben_details -> grobes F1 (foto_diff_batch auf das End-STL, Ausgabe <daten>/konvergenz/<lauf>) und feines F1 je Bauteil (teil_fotoform f1_fein) ->
     # Zeile audit/konvergenz.jsonl + audit/konvergenz.png; Status je Seite steigt / PLATEAU (Methode erschoepft, mit Restfehler-Ort) / kein Beleg. Bericht, kein Tor.
