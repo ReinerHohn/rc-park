@@ -108,6 +108,77 @@ def gegenprobe_gleicher_bereich(U, messe, k=2.0, min_fotos=3):
     return gp
 
 
+def _lokal_uwz(X, geo):
+    o, d, n = (np.asarray(geo[k], float) for k in ("o", "d", "n")); x = X[..., :2] - o
+    return x @ d, x @ n, X[..., 2]
+
+
+def front_w(T, geo, U, Z, w_vor=1.5):
+    """Vorderste Modellflaeche je (u, z): Strahl von w = +w_vor entlang -n, erster Treffer -> w (nan = kein Treffer). T = Dreiecke (n, 3, 3) in Metern."""
+    import trimesh
+    uu, ww, zz = _lokal_uwz(T, geo)
+    m = (uu.max(1) >= U.min() - 0.2) & (uu.min(1) <= U.max() + 0.2) & (zz.max(1) >= Z.min() - 0.2) & (zz.min(1) <= Z.max() + 0.2) & (ww.max(1) >= -w_vor) & (ww.min(1) <= w_vor)
+    out = np.full(U.size, np.nan)
+    if not m.any(): return out
+    Ts = T[m]; M = trimesh.Trimesh(Ts.reshape(-1, 3), np.arange(len(Ts) * 3).reshape(-1, 3), process=False)
+    o, d, n = (np.asarray(geo[k], float) for k in ("o", "d", "n"))
+    org = np.c_[o + U.ravel()[:, None] * d + w_vor * n, Z.ravel()]; dirs = np.tile(np.r_[-n, 0.0], (U.size, 1))
+    loc, ir, _ = M.ray.intersects_location(org, dirs, multiple_hits=False)
+    if len(ir): out[ir] = (loc[:, :2] - o) @ n
+    return out
+
+
+def wolke_w(P, geo, U, Z, zelle, w_vor=1.5, min_n=5):
+    """Dichte Wolke je Zelle (u, z): Median der w der Punkte in der Saeule |w| <= w_vor (nan bei < min_n Punkten)."""
+    u, w, z = _lokal_uwz(P, geo); k = np.abs(w) <= w_vor; u, w, z = u[k], w[k], z[k]
+    out = np.full(U.size, np.nan)
+    for i, (uc, zc) in enumerate(zip(U.ravel(), Z.ravel())):
+        s = (np.abs(u - uc) <= zelle / 2) & (np.abs(z - zc) <= zelle / 2)
+        if s.sum() >= min_n: out[i] = float(np.median(w[s]))
+    return out
+
+
+def lage_vergleich(T_alt, T_neu, geo, P, zelle=0.05, k=2.0, min_zellen=10):
+    """LAGE-GEGENPROBE GEGEN DIE WOLKE (25.11.2026, Kette 1122zf fenster_tuer_f04: Bestand 0,81 -> 0,63, die Tuer sass im Bestand 0,28 m VOR der Wolke, neu 0,02 m;
+    die Zonen-F1 belohnte den Bestand, weil sein zu weit aussen liegender Nischenumriss in den schraegen Fotos zufaellig auf die Aussenkante des Sandsteingewaendes fiel).
+    Je Zelle (u, z) der Zone: |vorderste Modellflaeche - Wolke| fuer Bestand und neu, gepaart: d_i = |alt_i| - |neu_i| (> 0 = neu naeher an der Wolke).
+    NUR BERICHT - aendert das Urteil NIE (Wolke ist Lage-Veto, nicht Form; Kernmethode). Zweck: ein Rueckschritt mit 'Lage neu naeher an der Wolke' liegt NICHT an der
+    Lage -> Ursache in Form/Kanten suchen statt die Lage zurueckzudrehen. -> dict(alt, neu, d, se, n, urteil)."""
+    U, Z = np.meshgrid(np.arange(geo["u0"] + zelle / 2, geo["u1"], zelle), np.arange(geo["z0"] + zelle / 2, geo["z1"], zelle))
+    wc = wolke_w(P, geo, U, Z, zelle); wa = front_w(T_alt, geo, U, Z); wn = front_w(T_neu, geo, U, Z)
+    ok = np.isfinite(wc) & np.isfinite(wa) & np.isfinite(wn)
+    if ok.sum() < min_zellen: return dict(urteil="kein Urteil", grund=f"{int(ok.sum())} Zellen mit Wolke + beiden Modellen < {min_zellen}", n=int(ok.sum()))
+    ea, en = np.abs(wa[ok] - wc[ok]), np.abs(wn[ok] - wc[ok]); dd = ea - en; m = float(dd.mean()); se = float(dd.std(ddof=1) / np.sqrt(len(dd)))
+    u = "neu naeher an der Wolke" if m > k * se else ("Bestand naeher an der Wolke" if m < -k * se else "gleich nah")
+    return dict(urteil=u, alt=round(float(np.median(ea)), 3), neu=round(float(np.median(en)), 3), d=round(m, 3), se=round(se, 3), n=int(ok.sum()),
+                w_wolke=round(float(np.median(wc[ok])), 3), w_alt=round(float(np.median(wa[ok])), 3), w_neu=round(float(np.median(wn[ok])), 3))
+
+
+def lage_gegenprobe(U, B, stl_neu, stl_alt, obj, wolke_pfad):
+    """Fuer jede noch rote Fassaden-Zone lage_vergleich anhaengen (e['lage_wolke']) und eine Zeile drucken. Urteil bleibt unveraendert."""
+    rot = [z for z, e in (U.get("zonen") or {}).items() if e.get("urteil") == "RUECKSCHRITT" and ((B.get("zonen") or {}).get(z) or {}).get("geo", {}).get("art") == "fassade"]
+    if not rot: return {}
+    if not (wolke_pfad and os.path.exists(wolke_pfad) and stl_alt and os.path.exists(stl_alt)):
+        for z in rot: U["zonen"][z]["lage_wolke"] = dict(urteil="kein Urteil", grund="Wolke oder Bestand-STL fehlt")
+        return {}
+    import neben_details as ND
+    fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
+    TA, TN = ND.stl_laden(stl_alt, fk), ND.stl_laden(stl_neu, fk); Pm = np.load(wolke_pfad, mmap_mode="r"); out = {}
+    for z in rot:
+        g = B["zonen"][z]["geo"]; sel = []
+        for i in range(0, len(Pm), 2_000_000):                                      # Wolke blockweise (16 Mio. Punkte, nur die Zonensaeule behalten)
+            p = np.asarray(Pm[i:i + 2_000_000], float); uu, ww, zz = _lokal_uwz(p, g)
+            sel.append(p[(uu >= g["u0"] - 0.1) & (uu <= g["u1"] + 0.1) & (zz >= g["z0"] - 0.1) & (zz <= g["z1"] + 0.1) & (np.abs(ww) <= 1.5)])
+        try: r = lage_vergleich(TA, TN, g, np.concatenate(sel))
+        except Exception as ex: r = dict(urteil="kein Urteil", grund=f"{type(ex).__name__}: {ex}")
+        U["zonen"][z]["lage_wolke"] = out[z] = r
+        if "alt" in r:
+            print(f"  LAGE-GEGENPROBE {z}: {r['urteil']} (|Modell - Wolke| Median Bestand {r['alt']:.2f} m, neu {r['neu']:.2f} m; w Wolke {r['w_wolke']:+.2f}, "
+                  f"Bestand {r['w_alt']:+.2f}, neu {r['w_neu']:+.2f}; {r['n']} Zellen)" + (" -> Rueckschritt liegt NICHT an der Lage, Ursache in Form/Kanten suchen" if r["urteil"].startswith("neu") else ""))
+        else: print(f"  LAGE-GEGENPROBE {z}: {r.get('grund')}")
+    return out
+
+
 def zonen_einfrieren(od, daten, n=8):
     """ZONEN AUS DER ERKENNUNG: audit/neben_details.json (tools/neben_details.py: je erkanntem Bauteil - Vorbau, Uhr, Fenster, Bogen, Rundkoerper - Kasten im
     Fassadenrahmen bzw. Achse/Radius, dazu die Fotoansichten). -> {zone: dict(geo, fotos)}; geo im Format von konvergenz.bauteile_einfrieren, Fotos = Ansichten
@@ -426,6 +497,10 @@ def main(argv=None):
                 return (messen(op, zb, stl_b, {z: ff}, bereich_von=td) if s == "alt" else messen(op, td, stl, {z: ff}, bereich_von=zb)).get(z) or {}
         else: messe = None
         if messe: U["gegenprobe"] = gegenprobe_gleicher_bereich(U, messe, k=a.k, min_fotos=a.min_fotos)
+        if not a.messung and not a.messung_gegenprobe and U["rueckschritt"]:            # 25.11.2026: Lage-Gegenprobe gegen die Wolke (nur Bericht, Urteil bleibt)
+            wp = next((p for p in (os.path.join(a.daten, "wolke_anzeige", f"punkte_modell_{objekt}.npy"), os.path.join(od, "sfm", f"punkte_modell_{objekt}.npy")) if os.path.exists(p)), None)
+            try: lage_gegenprobe(U, B, stl, stl_b, obj, wp)
+            except Exception as ex: print(f"  LAGE-GEGENPROBE fehlgeschlagen ({type(ex).__name__}: {ex}) - Urteil unveraendert")
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
     for z, e in sorted(U["zonen"].items()):
