@@ -145,6 +145,21 @@ def teil_c():
     e3 = dict(u0=0.3, u1=1.2, z0=0.3, z1=2.45, art="tuer", gewaende=dict(umriss=[list(p) for p in um0], flaeche_m2=0.5))
     pruef(LG.gewaende_seite_ergaenzen(e3, "unten", 0.1, 0.3, art="tuer") is None and min(p[1] for p in e3["gewaende"]["umriss"]) >= 0.3,
           "Guard Tuer: kein Gewaendestreifen unter der Schwelle (Seite unten)")
+    # E (26.11.2026, Teilbau f04 'schiefes Trapez'): Bauteilzone = Loch + Gewaende, sonst waehlt ecken_im_kasten nur Splitter der Gewaendeplatte
+    import befundliste as BL, neben_details as ND
+    dz_ = temp_ordner("test_loch_tuer_zone_")
+    # Masse wie 1122 f04 (Loch 0,24..1,135 x 0,29..2,45, Gewaende -0,26..1,35 x 0,31..2,88: links und oben ueber das Spiel des Lochkastens hinaus)
+    ef = dict(u0=0.24, u1=1.135, z0=0.29, z1=2.45, art="tuer", gewaende=dict(umriss=[[-0.26, 0.31], [1.35, 0.31], [1.35, 2.88], [-0.26, 2.88]]))
+    json.dump({"f04": dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], fenster=[ef])}, open(os.path.join(dz_, "fenster_auto.json"), "w"))
+    zt = [z for z in BL.bauteil_zonen(dz_) if z["fassade"] == "f04"]
+    pruef(len(zt) == 1 and abs(zt[0]["u1"] - 1.35) < 0.01 and abs(zt[0]["u0"] + 0.26) < 0.01 and abs(zt[0]["z1"] - 2.88) < 0.01 and abs(zt[0]["z0"] - 0.29) < 0.01,
+          f"Zone = Loch + Gewaende: {[(z['u0'], z['u1'], z['z0'], z['z1']) for z in zt]}")
+    def platte(b):                                                       # Gewaende-Vorderflaeche als 2 Dreiecke (Diagonale), w = 0,07
+        P = lambda u, z: [u, 0.07, z]; T_ = np.array([[P(-0.26, 0.31), P(1.35, 0.31), P(1.35, 2.88)], [P(-0.26, 0.31), P(1.35, 2.88), P(-0.26, 2.88)]], float)
+        return ND.auswahl(T_, dict(b, art="fassade", o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], w0=-0.3, w1=0.3))
+    s_neu = platte(zt[0]) if zt else np.zeros(2, bool); s_alt = platte(dict(u0=0.24, u1=1.135, z0=0.29, z1=2.45))
+    pruef(bool(s_neu.all()), f"Gewaendeplatte ganz im Bauteil ({int(s_neu.sum())}/2 Dreiecke)")
+    pruef(not s_alt.all(), f"ROT-Probe alter Kasten (nur Loch): Platte nur als Splitter ({int(s_alt.sum())}/2 Dreiecke)")
     e2 = dict(u0=0.3, u1=1.2, z0=0.3, z1=2.45, art="tuer")
     pruef(LG.gewaende_seite_ergaenzen(e2, "rechts", 1.4, 1.0, art="tuer") is None and "gewaende" not in e2, "Guard: ohne gemessenes Gewaende kein Streifen (kein Rahmen erfinden)")
 
