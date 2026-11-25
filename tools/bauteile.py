@@ -2330,9 +2330,14 @@ def ringkoerper_aus_wolkenrest(koerper, datei):
     des Haufens wird um die gemessene Ausladung nach aussen versetzt und von z0 bis z1 ausgezogen (folgt jedem Grundriss, kein Musterprofil). Gebaut wird nur, wo die Wolke den Koerper zeigt:
     'ring' in den belegten 15-Grad-Sektoren (+ je ein Nachbarsektor), 'band' im Grundriss-Rechteck des Haufens (+ 0,1 m). Fensternischen im Querschnitt werden mit 0,5 m geschlossen
     (sonst folgte der Ring jeder Nische). Guard: leerer Querschnitt oder Ausladung < 5 cm -> nicht gebaut (Beleg)."""
-    belege = []
+    belege = []; am_rund = wolkenrest_am_rundkoerper(datei)
     for H in _wolkenrest_haufen(datei, ("ring", "band")):
-        m = H["mass"]; z0, z1, a_ = float(m["z0"]), float(m["z1"]), float(m["ausladung"]); cs = koerper.slice(0.5 * (z0 + z1)); name = "Ring" if H["form"] == "ring" else "Band"
+        m = H["mass"]; z0, z1, a_ = float(m["z0"]), float(m["z1"]), float(m["ausladung"]); name = "Ring" if H["form"] == "ring" else "Band"
+        if H.get("id") in am_rund:              # 25.11.2026: Gesims/Kranz eines Rundkoerpers kommt aus dessen Drehprofil, nie als Rechteck-Versatz des Modellquerschnitts
+            an_, rid = am_rund[H.get("id")]
+            belege.append(dict(seite="wand", element=f"{name} {H.get('id', '')} NICHT gebaut (liegt zu {an_ * 100:.0f} % im Raum des Rundkoerpers {rid})", quelle="bauteile.wolkenrest_am_rundkoerper",
+                               hinweis="Kranz/Gesims des Rundkoerpers = sein gemessenes Drehprofil (tools/rund_aus_umriss.py kranz_messen); MIT_WOLKENREST_AM_RUND=1 = alter Weg")); continue
+        cs = koerper.slice(0.5 * (z0 + z1))
         if not cs.is_empty(): cs = CrossSection([p for p in cs.to_polygons() if len(p) >= 3 and CrossSection([p]).area() > 0.01])      # nur Aussenumrisse (Hohlraeume der Schale zaehlen nicht)
         if cs.is_empty() or a_ < 0.05 or z1 - z0 < 0.05:
             belege.append(dict(seite="wand", element=f"{name} {H.get('id', '')} NICHT gebaut (kein Modellquerschnitt bei z {0.5 * (z0 + z1):.2f} m oder Ausladung/Hoehe < 5 cm)", quelle="tools/wolke_rest.py; Gueltigkeits-Guard bauteile.ringkoerper_aus_wolkenrest")); continue
@@ -2352,6 +2357,36 @@ def ringkoerper_aus_wolkenrest(koerper, datei):
                            quelle=f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Ausladung = Median der aeusseren Punkte je Sektor, Streuung {m['rest']} m (tools/wolke_rest.py)",
                            hinweis="ANNAHME: Rechteckprofil (kein Gesimsprofil, Unterseite waagrecht), voll; nur gebaut, wo die Wolke Punkte hat - uebrige Seiten FEHLEN (nicht gespiegelt); Profil/Hoehen aus Fotokanten nachmessen (offen)"))
     return koerper, belege
+
+
+def wolkenrest_am_rundkoerper(datei, anteil=0.5, n=9):
+    """Ring/Band-Eintraege aus koerper_auto.json, deren Kasten zu >= anteil im RAUM eines angenommenen Rundkoerpers liegt -> {id: (anteil, rund_id)}.
+    25.11.2026 (Nutzerbefund Kette 1122zd "so ganz viele komische eckige Quader", Treppenturm): band0/band1 (z 10,2-11,6 m, Ausladung 0,40/0,55 m) sind Wolkenpunkte des
+    Turmkranzes. ringkoerper_aus_wolkenrest baut sie VOR dem Rundkoerper als Versatz des Modellquerschnitts (dort: LoD2-Prisma des Rundanbaus) im Rechteck = eckige Platten
+    am runden Turm. Kranz/Gesims eines Rundkoerpers kommen aus seinem gemessenen Drehprofil (rund_aus_umriss: Umriss + Fotokanten), die Wolke ist dort nur Lage.
+    Raum je Rundkoerper: Achse (kreis), Radius = groesster gemessener Radius (Profil, gueltiges Dach) + die EIGENE gemessene Ausladung des Bandes, z 0 .. Oberkante (Profil/Dachspitze)
+    + Ausladung. Kasten-Anteil auf einem n^3-Raster. anteil 0,5 = ANNAHME (wie wolke_rest SW vorbau_anteil). MIT_WOLKENREST_AM_RUND=1 = alter Weg (nur rote Probe)."""
+    if os.environ.get("MIT_WOLKENREST_AM_RUND") == "1" or not os.path.exists(datei): return {}
+    HH = json.load(open(datei)).get("haufen", [])
+    rund = []
+    for R in HH:
+        P = R.get("profil") or []; k = R.get("kreis") or {}
+        if R.get("form") != "rund" or R.get("angenommen") is False or not P or "x" not in k: continue
+        D = R.get("dach") or {}; dg = bool(D.get("gueltig"))
+        r_max = max([float(p[1]) for p in P] + ([float(D.get("r_traufe") or 0.0)] if dg else []))
+        z_top = max([float(p[0]) for p in P] + ([float(D.get("z_spitze") or 0.0)] if dg else []))
+        rund.append((R.get("id", "rund"), float(k["x"]), float(k["y"]), r_max, z_top))
+    if not rund: return {}
+    aus = {}
+    for H in HH:
+        if H.get("form") not in ("ring", "band") or H.get("angenommen") is False or not H.get("kasten") or len(H["kasten"]) < 6: continue
+        a = np.asarray(H["kasten"], float); g = [np.linspace(a[i], a[i + 3], n) for i in range(3)]; X, Y, Z = np.meshgrid(*g, indexing="ij")
+        aus_ = float((H.get("mass") or {}).get("ausladung") or 0.0); best = (0.0, None)
+        for rid, x, y, r_max, z_top in rund:
+            f = float(((np.hypot(X - x, Y - y) <= r_max + aus_) & (Z <= z_top + aus_)).mean())
+            if f > best[0]: best = (f, rid)
+        if best[0] >= anteil: aus[H.get("id")] = (round(best[0], 2), best[1])
+    return aus
 
 
 def stabkoerper_aus_wolkenrest(koerper, datei, nseg=16):
