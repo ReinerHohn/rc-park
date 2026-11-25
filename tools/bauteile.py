@@ -248,7 +248,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                 z0_ = max(f["z0"], N["z0"]) if N else f["z0"]                  # Fenster unter der Nischensohle wuerde einen geschlossenen Hohlraum hinter der Wand schneiden
                 koerper = koerper - _umriss_prisma(W, f, z0_, -(t0 + tf), w_vor); n_ += 1
                 k_ = (f.get("art") + " " if f.get("art") else "") + (f.get("bogen") or {}).get("form", "gerade") + (" in Nische" if N else "") + (" (Loch aus Wandbild)" if f.get("loch") else ""); formen[k_] = formen.get(k_, 0) + 1
-                b_ = f.get("bogen") or {}; DURCH.append((W, f["u0"], f["u1"], z0_, b_.get("kaempfer", f["z1"]) if b_.get("form", "gerade") != "gerade" else f["z1"], -(t0 + tf), dict(tiefe=t0 + tf)))   # 7. Feld: Laibungstiefe dieses Fensters fuer rueckwaende()
+                b_ = f.get("bogen") or {}; DURCH.append((W, f["u0"], f["u1"], z0_, b_.get("kaempfer", f["z1"]) if b_.get("form", "gerade") != "gerade" else f["z1"], -(t0 + tf), dict(tiefe=t0 + tf, **({"umfeld": (N["u0"], N["u1"], N["z0"], N["z1"])} if N else {}))))   # 7. Feld: Laibungstiefe dieses Fensters fuer rueckwaende()
                 continue
             ab, zu = W.fenster(f["u0"], f["u1"], f["z0"], f["z1"], 0.0, tiefe=tiefe, teiler=f.get("teiler", ()), kaempfer=f.get("kaempfer"), sprossen=f.get("sprossen", ())); koerper = koerper - ab + zu; n_ += 1
             formen["rechteck (Form nicht gemessen)"] = formen.get("rechteck (Form nicht gemessen)", 0) + 1
@@ -486,16 +486,18 @@ def nische_tiefe_guard(koerper, W, N, t0, tf, druck_min):
 def sohlbank(koerper, W, sb, druck_min=None, einbinden=0.10):
     """SOHLBANK (vorspringende Leiste unter Fenster/Nische, 21.11.2026; Masse aus tools/sohlbank_aus_fotos.py: u0, u1, z0, z1, auskragung).
     Die Rueckseite sitzt 'einbinden' m IN der gemessenen Koerperflaeche (Stab-Sonde je 3 Stellen 0,15 m unter der Sohlbank - das Relief liegt nicht immer in der
-    Fassadenebene), die Vorderkante 'auskragung' davor. Hoehe und Auskragung mindestens Druckmindestmass (MINMM x SCALE), sonst ANNAHME-Vermerk.
+    Fassadenebene), die Vorderkante 'auskragung' davor.
+    25.11.2026 (Koordinator, Befund 1122zd f00: Bank 0,042 -> 0,07 vorgezogen und 0,062 -> 0,07 nach unten verlaengert): Hoehe und Auskragung bleiben das FOTOMASS,
+    auch unter dem Druckmindestmass (MINMM x SCALE) - das Mindestmass gilt beim Druck, nicht im Modell; nur ein Vermerk 'unter Druckmindestmass'.
     Liefert (koerper, vermerke); ohne getroffene Flaeche unveraendert (nichts schwebend anbauen)."""
     if druck_min is None: druck_min = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
     u0, u1, z0, z1, d = float(sb["u0"]), float(sb["u1"]), float(sb["z0"]), float(sb["z1"]), float(sb["auskragung"]); ann = []
-    if u1 - u0 < druck_min or d <= 0: return koerper, [f"Sohlbank u {u0:.2f}: unbrauchbar (Laenge {u1 - u0:.2f}, Auskragung {d:.3f})"]
+    if u1 - u0 < druck_min or d <= 0 or z1 - z0 <= 0: return koerper, [f"Sohlbank u {u0:.2f}: unbrauchbar (Laenge {u1 - u0:.2f}, Hoehe {z1 - z0:.3f}, Auskragung {d:.3f})"]
     ws = [w for w in (flaeche_w(koerper, W, u0 + f * (u1 - u0), z0 - 0.15) for f in (0.2, 0.5, 0.8)) if w is not None]
     if not ws: return koerper, [f"Sohlbank u {u0:.2f}..{u1:.2f}: keine Wandflaeche unter der Sohlbank getroffen - nicht gebaut"]
     wf = float(np.median(ws))
-    if d < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Auskragung {d:.3f} -> {druck_min:.3f} m (Druckmindestmass)"); d = druck_min
-    if z1 - z0 < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Hoehe {z1 - z0:.3f} -> {druck_min:.3f} m (Druckmindestmass, nach unten)"); z0 = z1 - druck_min
+    if d < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Auskragung {d:.3f} m unter Druckmindestmass {druck_min:.3f} (Fotomass gebaut; Druck pruefen)")
+    if z1 - z0 < druck_min: ann.append(f"Sohlbank u {u0:.2f}: Hoehe {z1 - z0:.3f} m unter Druckmindestmass {druck_min:.3f} (Fotomass gebaut; Druck pruefen)")
     return koerper + W.kasten(u0, u1, z0, z1, wf - einbinden, wf + d), ann
 
 
@@ -536,11 +538,12 @@ def linien_aus_json(koerper, datei, einbinden=0.10):
             belege.append(dict(seite="wand", element=f"{B['typ'].capitalize()} {fid} z {B['z0']:.2f}-{B['z1']:.2f} m, u {u0:.2f}..{u1:.2f}, Ausladung {B['ausladung']:.2f} m",
                                quelle="tools/linien_bauteile.py: waagerechte Fotokanten (Ebenen-Sweep, " + str(B.get("fotos")) + " Fotos)" + (f", Profil von Wand {B['uebertragen']}" if B.get("uebertragen") else ""),
                                z0=B["z0"], z1=B["z1"], u0=u0, u1=u1, ausladung=B["ausladung"], profil=B["profil"], wand_w=round(wf, 3), fehlende_kanten_haufen=len(B.get("haufen") or []),
-                               hinweis="; ".join((B.get("annahmen") or []) + ann + [f"Ausladung aus {', '.join(sorted(set(k.get('aus', '?') for k in B.get('kanten', []))))}"])))
+                               hinweis="; ".join((B.get("annahmen") or []) + ann + [f"Ausladung aus {', '.join(sorted(set(str(k.get('aus') or '?') for k in B.get('kanten', []))))}"])))
         for R in F.get("balkenkoepfe", []):
             b, a, z0, z1 = float(R["b"]), float(R["ausladung"]), float(R["z0"]), float(R["z1"]); n_ok = 0
-            for u_ in R["u"]:
-                wf = wand_bei([u_], z0, z1)
+            for u_ in R["u"]:                                                # 25.11.2026 (Kopie 1122zd: Kopf Sued u 2,73 sass 0,3 m IN der Wand - eine Sonde traf eine Fuge/
+                ws_ = [w for w in (flaeche_w(koerper, W_, uu, zz) for uu in (u_ - b / 3, u_, u_ + b / 3) for zz in (z0 - 0.15, z1 + 0.15)) if w is not None]   # Relieftiefe):
+                wf = max(ws_) if ws_ else None                                 # 6 Sonden unter/ueber dem Kopf, AEUSSERSTE Flaeche (der Kopf liegt auf, Fugen sind tiefer)
                 if wf is None: continue
                 t_, ann = linien_profil(W_, u_ - b / 2, u_ + b / 2, [(z0, a), (z1, a)], wf, einbinden)
                 if t_ is not None: teile.append(t_); n_ok += 1
@@ -656,10 +659,10 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
     Achse = Kreisausgleich im Grundriss, Gestalt = gemessenes DREHPROFIL r(z) in 0,25-m-Scheiben (Schaft, Gesims) - kein Musterteil. Unter der ersten Scheibe bis z 0 mit deren Radius
     (Boden von der Wolke abgeschnitten); oben endet der Koerper, wo die Wolke endet (Haube/Dach nur, wenn die Wolke sie zeigt - sonst im Beleg als FEHLT). Nur Haufen mit angenommen != false."""
     if not os.path.exists(datei): return koerper, []
-    belege = []
+    belege = []; aus_vb = wolkenrest_im_vorbau(datei)
     for H in json.load(open(datei)).get("haufen", []):
         P = H.get("profil") or []
-        if H.get("form") != "rund" or len(P) < 4 or H.get("angenommen") is False: continue
+        if H.get("form") != "rund" or len(P) < 4 or H.get("angenommen") is False or H.get("id") in aus_vb: continue
         x, y = H["kreis"]["x"], H["kreis"]["y"]; dz = P[1][0] - P[0][0]; weg = []
         # 24.11.2026 GLATTER PUTZ-SCHAFT (Befund 1122zb f04, Treppenturm: Foto glatter weisser Putz bis zum Gesims, Modell 0,7-m-Kerbe z 10,5-12,2 und 48-Eck mit 0,2-m-Facetten):
         # (a) Profilhoehen am Suchrand der Umrissmessung sind kein Messwert (rund_aus_umriss.profil_bereinigen; Daten vor diesem Fix tragen sie noch);
@@ -679,12 +682,37 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         for (z0, r0, _), (z1, r1, _) in zip(P[:-1], P[1:]): teile.append(M.cylinder(z1 - z0 + 0.005, r0, r1, nseg).translate((x, y, z0)))
         teile.append(M.cylinder((kd[0] - P[-1][0] + 0.005) if kd else dz / 2, P[-1][1], P[-1][1], nseg).translate((x, y, P[-1][0])))
         if kd: teile += kd[1]
-        koerper = koerper + M.batch_boolean(teile, OpType.Add); belege += bel_k
+        rk_, bel_kap = rund_kappen(M.batch_boolean(teile, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])))   # 25.11.2026 Abflachung aus Fototextur
+        koerper = koerper + rk_; belege += bel_k + bel_kap
         belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
                            quelle=(f"FOTO-UMRISS (tools/rund_aus_umriss.py): {H.get('umriss', {}).get('fotos')} Fotos, {H.get('umriss', {}).get('beobachtungen')} Umrissbeobachtungen, Drehprofil in {len(P)} Hoehen, Traufe {H.get('traufe')}; Lage aus der dichten Wolke (Wolkenradius {H.get('kreis_wolke', {}).get('r')} m nur Startwert)"
                                    if H.get("mass_quelle") == "foto_umriss" else f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Kreisausgleich Rest {H['kreis']['rest']} m, Drehprofil in {len(P)} Scheiben (tools/wolke_rest.py) - VORLAEUFIG, kein Fotomass"),
                            hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)"))
     return koerper, belege
+
+
+KAPPUNG_MIN = 0.5    # x Schaftradius: Kappebene mindestens einen halben Radius vor der Achse (sonst ist es kein abgeflachter Rundkoerper - Messung ungueltig)
+
+
+def rund_kappen(koerper_r, kappung, x, y, r_s):
+    """25.11.2026 (Treppenturm Tuer Nord f04: Kreis 0,12-0,15 m vor der Fototextur-Flaeche, tools/rund_aus_umriss.querschnitt_tor): Rundkoerper an gemessenen Halbraeumen
+    n.X <= abstand im Hoehenbereich z0..z1 abflachen (Kappung = Ebenen-Sweep der Fototextur, kein Musterteil). Guard: Ebene >= KAPPUNG_MIN x Schaft vor der Achse, z1 > z0.
+    -> (Koerper, Belege)."""
+    if not kappung: return koerper_r, []
+    bel = []; L = float(math.hypot(x, y)) + 4.0 * r_s + 20.0
+    for K in kappung:
+        try:
+            nx, ny, c, z0, z1 = float(K["nx"]), float(K["ny"]), float(K["abstand"]), float(K["z0"]), float(K["z1"]); vor = c - (nx * x + ny * y)
+            if vor < KAPPUNG_MIN * r_s or z1 <= z0 + 0.05:
+                bel.append(dict(seite="wand", element=f"Rundkoerper-Kappung Sektor {K.get('theta')} verworfen", quelle="bauteile.rund_kappen",
+                                hinweis=f"Guard: Ebene {vor:.2f} m vor der Achse (min {KAPPUNG_MIN * r_s:.2f}) / z {z0}-{z1}")); continue
+            box = M.cube((L, 2 * L, z1 - z0)).translate((0.0, -L, z0)).rotate((0.0, 0.0, math.degrees(math.atan2(ny, nx)))).translate((c * nx, c * ny, 0.0))
+            koerper_r = koerper_r - box
+            bel.append(dict(seite="wand", element=f"Rundkoerper abgeflacht: Sektor {K.get('theta')} Grad, Flaeche {vor:.2f} m vor der Achse (Kreis {K.get('r_kreis')}, d {K.get('d')}), z {z0}-{z1}",
+                            quelle="FOTO-TEXTUR (tools/rund_aus_umriss.flaechen_probe/querschnitt_tor: Ebenen-Sweep frontal, beide Fotohaelften einig)", hinweis="Querschnitt an dieser Seite nicht kreisrund"))
+        except Exception as e:
+            bel.append(dict(seite="wand", element="FEHLER Rundkoerper-Kappung", quelle="bauteile.rund_kappen", hinweis=str(e)))
+    return koerper_r, bel
 
 
 def kegeldach_teile(KD, x, y, P, nseg=48):
@@ -787,18 +815,47 @@ def flaeche_aus_foto(P, D, n=12):
     if ir is None: ir = max([k for k, p in enumerate(P) if p[0] <= float(FF.get("z_traufe", P[0][0])) + 1e-6] or [0])
     r_ = P[ir]; z_t, z_f = float(r_[0]), float(FF["z_fuss"]); a_f = float(FF["fuss"]["halb"])
     if z_f < z_t + 1.0 or a_f >= 0.9 * min(r_[2] - r_[1], r_[4] - r_[3]) / 2: return None, [dict(seite="dach", element="Dachflaeche aus Fotos NICHT gebaut (Guard)", quelle="bauteile.flaeche_aus_foto", hinweis=f"Fuss z {z_f} / halb {a_f} gegen Traufe z {z_t}")]
-    from dachflaeche_aus_umriss import ringe as _ringe, ringe_dom1_veto as _veto
+    from dachflaeche_aus_umriss import ringe as _ringe, ringe_dom1_veto as _veto, ringe_knoten as _ringe_kn, knoten_guard as _kn_guard, knoten_dom1_veto as _kn_veto, segment_neigungen as _kn_neig
     A = np.array(FF.get("achse") or D["o"], float); c_ = 0.0 if FF.get("familie") == "gerade" else float(FF.get("c", 0.0))   # Familie 'gerade' -> Ebenen (Koordinator 22.11.), c innerhalb der Familie = Messrauschen
     # 23.11.2026 (Schwabentor-1122p HOEHEN-TOR +1,73 m): DOM1-Veto der Fotoflaeche (Block flaeche_foto.dom1_veto aus tools/dachflaeche_aus_umriss.py) - feinere Ringe (0,3 m),
     # damit die Flaeche dem Laser-Knick an der Traufe folgen kann; Seiten > tol ausserhalb der Isolinie auf die Isolinie
     V = FF.get("dom1_veto") or {}; iso = {round(float(q[0]), 2): q[1:5] for q in V.get("isolinien") or []} if V.get("aktiv") else {}
     if iso: n = max(n, int(math.ceil((z_f - z_t) / 0.3)))
-    rs = _ringe((np.array(D["o"], float), np.array(D["d"], float), np.array(D["n"], float), r_[1], r_[2], r_[3], r_[4]), (A, a_f, None if FF["fuss"].get("theta") is None else float(FF["fuss"]["theta"])), z_t, z_f, c_, n=n)
+    eave_ = (np.array(D["o"], float), np.array(D["d"], float), np.array(D["n"], float), r_[1], r_[2], r_[3], r_[4]); fuss_ = (A, a_f, None if FF["fuss"].get("theta") is None else float(FF["fuss"]["theta"]))
+    # 25.11.2026 (Kette 1122zd, Turmdach zerstueckelt): Profil als FOLGE GERADER SEGMENTE (Block flaeche_foto.segmente, dachflaeche_aus_umriss.segmente_auswerten) -
+    # Ringe an den gemessenen Knoten (Traufring -> Knicke -> Fuss), jede Flaeche zwischen zwei Knoten eben. Knoten auf Traufring/Fuss dieses Baus umgelegt
+    # (t bleibt, z der Endknoten = z_t/z_f); Guard (steigend, Mindestsegment, Neigung, Knick) sonst Familie g(t; c) wie bisher, mit Beleg.
+    SG = FF.get("segmente") or {}; kn_ = None; bel_sg = []
+    if SG.get("gueltig") and SG.get("knoten") and SG.get("angenommen") is not False:
+        kn_ = [(float(t), float(z)) for t, z in SG["knoten"]]; kn_[0] = (0.0, z_t); kn_[-1] = (1.0, z_f); g_ = _kn_guard(kn_, eave_, fuss_)
+        if g_: bel_sg = [dict(seite="dach", element="Dachprofil-Segmente aus Fotos NICHT gebaut (Guard)", quelle="dachflaeche_aus_umriss.knoten_guard", hinweis=f"Guard: {g_}; Knoten {SG['knoten']} -> Familie g(t; c)")]; kn_ = None
     vt = ""
-    if iso:
+    if iso and kn_:
+        # 25.11.2026 (Kette 1122zd, Turmdach zerstueckelt): das Veto je Ringseite auf die Isolinie des 1-m-Rasters (Absatz an der Traufe, senkrechtes Band, schiefe
+        # Grate = Hoehenfeld als Gestalt, Verbot PLAN_HANDMODELL 3) ist beim Polygonzug verboten. 25.11.2026 abends (Kette 1122zf HOEHEN-TOR +1,43 m / k 0,965:
+        # ohne jedes Veto stand die Fotoflaeche im Median 1,0 m ausserhalb, Laser UND Wolke einig): Veto der KNOTEN (dachflaeche_aus_umriss.knoten_dom1_veto) -
+        # gleiches t auf allen Seiten, ebene Flaechen, <= K_MAX Segmente, Guard, Grenze aus den Laserdaten; ohne gueltigen Zug bleibt der Fotozug (WIDERSPRUCH im Beleg).
+        kn_v, vi_ = _kn_veto(kn_, eave_, fuss_, iso)
+        if kn_v:
+            vt = (f"; DOM1-VETO DER KNOTEN (Gestalt Polygonzug erhalten): Fotozug {vi_['knoten_foto']} stand im Seitenmedian bis {vi_['foto_minus_laser_max_m']:.2f} m ausserhalb der Laser-Isolinie "
+                  f"(Grenze {vi_['tol_m']:.2f} m aus {vi_['tol_herleitung']}; Laser ab z {vi_['z_ab']:.2f} ueber der Traufmischzelle) -> {vi_['segmente']} Segmente {kn_v}, "
+                  f"neu minus Laser Median {vi_['neu_minus_laser_median_m']:+.2f} m")
+            kn_ = kn_v
+        else:
+            _, ein_ = _veto([np.array(r, float) for r in _ringe_kn(eave_, fuss_, kn_, dz=0.3)], D["o"], D["d"], D["n"], iso, tol=float(V.get("tol_m", 0.3)))
+            vt = (f"; DOM1-PRUEFUNG (Knotenveto nicht angewandt: {vi_.get('grund')}): {len(ein_)} Ringseiten > {V.get('tol_m', 0.3)} m ausserhalb der Laser-Isolinie (Median {float(np.median([e['foto_m'] - e['laser_m'] for e in ein_])):.2f} m, "
+                  f"groesster {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m)" if ein_ else f"; DOM1-Pruefung: Fotoflaeche innerhalb der Laser-Isolinie ({vi_.get('grund')})")
+    rs = _ringe_kn(eave_, fuss_, kn_, dz=0.3 if iso else None) if kn_ else _ringe(eave_, fuss_, z_t, z_f, c_, n=n)
+    if iso and not kn_:
         rs, ein_ = _veto(rs, D["o"], D["d"], D["n"], iso, tol=float(V.get("tol_m", 0.3)))
         vt = (f"; DOM1-VETO: {len(ein_)} Ringseiten auf die Laser-Isolinie gesetzt (Foto bis {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m weiter draussen)" if ein_ else "; DOM1-Veto: Fotoflaeche innerhalb der Laser-Isolinie")
-    return (ir, rs, z_f), [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {FF.get('familie')} (gemessen c {FF.get('c')}, gebaut c {c_}) von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
+    if kn_:
+        return (ir, rs, z_f), [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {SG.get('form')} - Segment-Knoten (t, z) {[(round(t, 3), round(z, 2)) for t, z in kn_]}, Neigung je Segment {_kn_neig(kn_, eave_, fuss_)} Grad, "
+                                                       f"von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
+                                    quelle=f"tools/dachflaeche_aus_umriss.py segmente_auswerten: Polygonzug je Foto (Analyse durch Synthese, Modellwahl 1..{SG.get('k_max', 3)} Segmente), Stimmen {SG.get('stimmen')} "
+                                           f"aus {SG.get('fotos_gut')} guten Fotos; je Knick Fotos/Streuung {[(q.get('fotos'), q.get('streuung_z')) for q in SG.get('je_knoten', [])]}",
+                                    hinweis="ersetzt die Wolkenscheiben ueber der Traufe; Flaechen zwischen den Knoten eben (Grate gerade von Knick zu Knick); ANNAHME: Fussquadrat " + str(FF["fuss"].get("quelle")) + vt)]
+    return (ir, rs, z_f), bel_sg + [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {FF.get('familie')} (gemessen c {FF.get('c')}, gebaut c {c_}) von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
                                 quelle=f"tools/dachflaeche_aus_umriss.py: Himmelskante in {FF.get('fotos_gut')} guten Fotos gegen gerenderte Profil-Hypothesen, Konsens {FF.get('konsens')}, Restfehler {FF.get('fehler_median')} m (gerade {FF.get('fehler_gerade_median')} m)",
                                 hinweis="ersetzt die Wolkenscheiben ueber der Traufe (Wolke/DOM1 dort glockig gestuft); ANNAHME: Fussquerschnitt " + str(FF["fuss"].get("quelle")) + ", Ecken der Traufe laufen gerade zu den Fussecken (Grate)" + vt)]
 
@@ -983,9 +1040,11 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             if zb_ and os.path.exists(zb_) and os.environ.get("OHNE_ZIFFERBLATT") != "1":
                 # 21.11.2026 (Nutzerbild: Uhr nur flacher Kreis): Zifferblatt-RELIEF aus dem Wandbild (tools/uhren_wandbild.zifferblatt_aus_fotos: Goldteile, Mehrheit der Einzelfotos,
                 # Striche auf >= 0,8 mm verbreitert). Hoehen ueber der GEMESSENEN Wandflaeche (Wandversatz der Abweichungsschleife), nicht ueber der alten Fassadenebene.
-                import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from relief_einsatz import koerper as _rk
+                import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from relief_einsatz import koerper as _rk, koerper_uhr as _rku
                 b_ = wv_.get(fid, 0.0); t_ = 0.05 - b_
-                koerper = koerper + (_rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
+                # 25.11.2026 (Nutzer: Uhr "verrauscht, verpixelt"): Vektorkonturen aus uhren_wandbild (glatt, senkrechte Flanken) statt Hoehenfeld; ohne Konturen (Guard) wie bisher
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_)
+                koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
                 belege.append(dict(seite="wand", element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt-Relief aus dem Wandbild", quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)",
                                    mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di, gold_anteil=float(Zz_["gold_anteil"]), wand_w=b_, zeiger_foto=U.get("zeiger_foto"),
@@ -1046,6 +1105,50 @@ def vorbau_kasten_ersatz(g, min_aus=0.15):
     return None
 
 
+def holz_querschnitt(km):
+    """HOLZQUERSCHNITT einer Galerie/eines Vorbaus aus den Fotokanten seiner Ebene (25.11.2026, Nutzerentscheid 24.11.: "Alle Masse muessen aus Fotos kommen" - ersetzt die
+    festen Zahlen Pfosten 0,22 / Raehm 0,25 / Knagge 0,12 m in vorbauten_aus_json). km = kanten_mass (tools/ebenen_masse.py). Rangfolge, alles Fotokanten:
+      1. Pfosten mit zwei belegten Flanken (ebenen_masse 'pfosten'[].breite): Median = Breite (u) - gilt auch fuer die Geschwister-Pfosten derselben Galerie ohne zweite Flanke.
+      2. sonst Konsolen-Kantenstuecke ('konsolen'.lage, Breite b - a je Stueck): Median = Holzbreite der Galerie (ANNAHME: gleicher Querschnitt wie die Konsolen, Herleitung im Beleg).
+      3. sonst None -> Pfosten/Raehm werden NICHT gebaut (Beleg + Fotoauftrag), keine Festzahl.
+    TIEFE (w, senkrecht zur Wand): aus der Frontebene nicht messbar (Kantenpunkte nur an der Vorderflaeche; die Seitenebenen *_li/_re der Ebenen-Sweeps haben am Schwabentor
+    150 bzw. 3 Punkte) -> ANNAHME Tiefe = gemessene Breite (quadratischer Holzquerschnitt), bis Seitenansichten gemessen sind.
+    25.11.2026: liegt km['holz_tiefe'] (tools/holz_tiefe.py, Silhouette frontal + schraeg + quer zur Wand, Guard + Tauschtest) mit gemessenen Pfosten vor, gilt DIESE
+    Breite/Tiefe (gemessen=True); Pfosten ohne eigene Messung uebernehmen sie (Geschwister, ANNAHME gleiches Holz im Beleg). OHNE_HOLZ_TIEFE=1 = alte Regel (rote Probe).
+    GUARD: Breite 0,05..0,6 m (Druck-Mindestmass / kein Brett), sonst naechste Quelle. -> dict(breite, tiefe, quelle, tiefe_quelle) oder None."""
+    km = km or {}
+    HT_ = km.get("holz_tiefe") or {}
+    # 25.11.2026 NUTZERBEFUND (Bild vergleich_galerie_113231, "Pfostentiefe ist schlechter?"): der gemessene SCHAFT (0,15-0,16 m) als durchgehender Kasten macht die
+    # gedrechselten Saeulen zu duennen Staeben - im Foto wirken Fuss-/Kopfblock (0,30-0,36 m frontal) mit. Bauwirkung daher standardmaessig AUS (nur Messung im Audit),
+    # einschalten mit MIT_HOLZ_TIEFE_BAU=1 erst, wenn der Bau das Hoehenprofil (Fuss/Schaft/Kopf) nachbildet.
+    if HT_.get("pfosten_t") and HT_.get("pfosten_b") and os.environ.get("MIT_HOLZ_TIEFE_BAU") == "1" and os.environ.get("OHNE_HOLZ_TIEFE") != "1":
+        # 25.11.2026 GEMESSEN (tools/holz_tiefe.py): Breite UND Tiefe der Pfosten aus der Silhouette in vielen Fotos (frontal + schraeg, b*cos a + t*sin a) - ersetzt
+        # die ANNAHME 'Tiefe = min(Breite, Konsolen-Quantil)'. Nur Pfosten mit GUARD 'bestimmt' (frontal + >= 2 schraeg, Streuung, Restfehler) zaehlen.
+        g_ = [p_ for p_ in HT_.get("pfosten") or [] if (p_.get("ergebnis") or {}).get("gemessen")]
+        b, t = float(HT_["pfosten_b"]), float(HT_["pfosten_t"])
+        if g_ and 0.05 <= b <= 0.6 and 0.04 <= t <= 0.6:
+            q = "Pfosten aus Fotos (Silhouette, %d von %d Pfosten gemessen, Form %s): Breite %.3f m (je Pfosten %s)" % (len(g_), len(HT_.get("pfosten") or []), HT_.get("pfosten_form", "?"), b,
+                                                                                                         ", ".join("u %.2f: %.3f %s" % (p_["u"], p_["ergebnis"]["b"], p_["ergebnis"]["quelle_b"]) for p_ in g_))
+            tq = "GEMESSEN: Tiefe %.3f m (je Pfosten %s) - tools/holz_tiefe.py" % (t, ", ".join("u %.2f: %.3f %s" % (p_["u"], p_["ergebnis"]["t"], p_["ergebnis"]["quelle_t"]) for p_ in g_))
+            R_ = HT_.get("raehm") or {}
+            out = dict(breite=round(b, 3), tiefe=round(t, 3), quelle=q, tiefe_quelle=tq, gemessen=True)
+            if R_.get("bestimmt") and 0.04 <= float(R_["t"]) <= 0.6: out.update(raehm_tiefe=round(float(R_["t"]), 3), raehm_hoehe=round(float(R_["b"]), 3))
+            return out
+    gem = [float(p_["breite"]) for p_ in km.get("pfosten") or [] if p_.get("breite") and 0.05 <= float(p_["breite"]) <= 0.6]
+    if gem:
+        b = float(np.median(gem)); q = "Pfosten aus Fotokanten (zwei Flanken, %d Pfosten, Median %.2f m)" % (len(gem), b)
+    else:
+        kb = [float(b_) - float(a_) for a_, b_ in ((km.get("konsolen") or {}).get("lage") or []) if 0.05 <= float(b_) - float(a_) <= 0.6]
+        if not kb: return None
+        b = float(np.median(kb)); q = "ANNAHME aus Fotokanten: Holzbreite = Median der %d Konsolen-Kantenstuecke %.2f m (kein Pfosten mit zwei Flanken)" % (len(kb), b)
+    # 25.11.2026 (Nutzer "Neu ist schlechter", Klotz-Pfosten): Tiefe nie pauschal = Breite, sondern nach unten durch Fotomasse begrenzt - nie dicker als die gemessene
+    # Breite UND nie dicker als die schmalsten belegten Konsolen-Kantenstuecke (dasselbe Holzwerk, an der Front mit zwei Flanken gemessen).
+    kb_ = [float(b_) - float(a_) for a_, b_ in ((km.get("konsolen") or {}).get("lage") or []) if 0.05 <= float(b_) - float(a_) <= 0.6]
+    t = min([b] + ([float(np.percentile(kb_, 25))] if kb_ else [])); tq = "ANNAHME: Tiefe = min(gemessene Breite %.2f%s) = %.2f m - Seitenansicht der Galerie fehlt (Fotoauftrag)" % (
+        b, ", Konsolen-Kantenstuecke 25%%-Quantil %.2f" % float(np.percentile(kb_, 25)) if kb_ else "", t)
+    return dict(breite=round(b, 3), tiefe=round(t, 3), quelle=q, tiefe_quelle=tq)
+
+
 def treppen_anteil(mesh, o, d, n, u0, u1, z0, z1, w_min=0.1, zelle=0.1, klein=(0.03, 0.4)):
     """TREPPEN-MASS einer Vorbau-Gestalt (24.11.2026, Guard gegen den Hoehenfeld-Rueckfall): Tiefenkarte der Front (Strahlen von vorn, Raster 'zelle') im Bereich u0..u1 x z0..z1,
     Tiefe w gegen die Ebene (o, d, n). Gezaehlt werden waagrecht benachbarte Zellen, die beide Vorbau sind (w > w_min): Anteil mit KLEINEM Tiefensprung (klein[0]..klein[1] m).
@@ -1085,7 +1188,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
         for gi_, g in enumerate(F["gruppen"]):
             if g.get("verworfen"): continue      # 23.11.2026: Beleg-/Fototor (tools/vorbau_fototor.py) hat die Gruppe verworfen (Phantom f03 1122t) - Index gi_ bleibt fuer vordach_profil gleich
             KM_ = g.get("kanten_mass"); G_ = g.get("galerie")
-            if not (KM_ and KM_.get("kasten")) and os.environ.get("MIT_HOEHENFELD") != "1" and not (G_ and os.environ.get("MIT_KATALOG_GALERIE") == "1"):
+            if not (KM_ and KM_.get("kasten")) and os.environ.get("MIT_HOEHENFELD") != "1":
                 # 24.11.2026 RUECKFALL 1122z/zb/zc (Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell"): ohne Kantenkasten fiel der Bau STILL auf das
                 # Hoehenfeld je 0,2-m-Zelle zurueck = Treppenkloetze (bekannte Sackgasse 21.11., METHODE_EBENEN_BAUPLAN). Jetzt nie mehr Hoehenfeld als Gestalt: Ersatz-Kasten aus
                 # den uebrigen Fotomessungen derselben Gruppe (Galerie-Messung, sonst Grobkoerper) im SELBEN Kasten-Zweig; ohne gueltigen Ersatz wird nichts gebaut (Beleg).
@@ -1100,28 +1203,51 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                 # Strebenfuss, Pfostenlage. Nicht aus Kanten (ANNAHME, im Beleg): Pfostenquerschnitt, Strebe gerade, Raehm, Dachflaeche (nur Traufe/Anschluss gemessen).
                 WG = Wand(o, o + d, aussen=o + n); Kb = KM_["kasten"]; wf = ww + float(KM_["ausladung"]); wi = min(ww, wv_) - einbinden; KK = WG.kasten; ann = []
                 Br_ = KM_.get("bruestung") or {}; z_p0 = Kb["z_oben"] - 0.02          # z_p0: Pfostenfuss
+                # 25.11.2026 (Nutzerentscheid 24.11. "Alle Masse muessen aus Fotos kommen"): Holzquerschnitt (Pfosten, Raehm, Knaggen) aus den Fotokanten statt 0,22 / 0,25 / 0,12 m
+                QS_ = holz_querschnitt(KM_)
+                ann.append("Holzquerschnitt: " + (QS_["quelle"] + "; " + QS_["tiefe_quelle"] if QS_ else "NICHT gemessen (kein Pfosten mit zwei Flanken, keine Konsolen) - Pfosten/Raehm/Knaggen nicht gebaut, Fotoauftrag Seitenansicht"))
                 if Br_.get("offen") and os.environ.get("OHNE_BRUESTUNG_OFFEN") != "1":
                     # 24.11.2026 (1122w, Foto 113130: Schwelle, vorstehender Holm, dazwischen offen mit Knaggen an den Pfosten, Gemaelde dahinter sichtbar; Kette baute einen
                     # vollen Kasten): Riegel und Knaggen aus den Kantenpunkten (ebenen_masse.bruestung), Feld offen. Schwelle traegt Boden und Pfosten.
-                    so_ = Br_.get("schwelle_oben") or (Kb["z_unten"] + 0.3); hu_ = Br_["holm_unten"]
-                    hf_ = max(ww + float(Br_["holm_front"]), wf); hh_ = ww + float(Br_["holm_hinten"]) if Br_.get("holm_hinten") is not None else wf - 0.2
-                    hh_ = min(hh_, wf - 0.12)
+                    hu_ = Br_["holm_unten"]; hh_m = Kb["z_oben"] - hu_                                                 # gemessene Holmhoehe (Kantenband)
+                    so_ = Br_.get("schwelle_oben") or (Kb["z_unten"] + hh_m)                                              # ohne Schwellenkante: so hoch wie der gemessene Holm (ANNAHME, Beleg)
+                    td_ = QS_["tiefe"] if QS_ else hh_m                                                                    # Holztiefe; ohne Querschnitt die gemessene Holmhoehe (quadratisch)
+                    hf_ = max(ww + float(Br_["holm_front"]), wf); hh_ = ww + float(Br_["holm_hinten"]) if Br_.get("holm_hinten") is not None else wf - td_
+                    hh_ = min(hh_, wf - td_)
                     teile.append(KK(Kb["u0"], Kb["u1"], Kb["z_unten"], so_, wi, wf))                                   # Schwelle + Boden
                     teile.append(KK(Kb["u0"] - 0.05, Kb["u1"] + 0.05, hu_, Kb["z_oben"], hh_, hf_))                     # Holm (steht vor)
-                    for k_ in Br_.get("knaggen") or []:                                                                 # Knaggen: Trapez, unten Haufenbreite, oben Pfostenbreite
-                        um_ = 0.5 * (k_["u0"] + k_["u1"]); hb_ = max(0.5 * (k_["u1"] - k_["u0"]), 0.15)
-                        teile.append(WG.huelle([(um_ + s_ * hb_, so_ - 0.02, w_) for s_ in (-1, 1) for w_ in (wf - 0.12, wf)] + [(um_ + s_ * 0.11, hu_ + 0.02, w_) for s_ in (-1, 1) for w_ in (wf - 0.12, wf)]))
+                    for k_ in (Br_.get("knaggen") or []) if QS_ else []:                                                # Knaggen: Trapez, unten Haufenbreite, oben Pfostenbreite, Pfostentiefe
+                        bq_ = 0.5 * QS_["breite"]
+                        if k_.get("art") == "kopfband":                                                                # 25.11.2026: schraeges Holz Schwelle (u_fuss) -> Pfosten am Holm (u_kopf), Holzquerschnitt
+                            uf_ = k_["u_fuss"] + (bq_ if k_["u_fuss"] < k_["u_kopf"] else -bq_); uk_ = k_["u_kopf"]
+                            zk_ = min(float(k_.get("z_kopf", hu_)), hu_) + 0.02                                                 # 25.11.2026: Kopfhoehe aus der Kanten-Geraden (ebenen_masse.kopfband_kanten)
+                            teile.append(WG.huelle([(u_ + s_ * bq_, z_, w_) for u_, z_ in ((uf_, so_ - 0.02), (uk_, zk_)) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)])); continue
+                        um_ = 0.5 * (k_["u0"] + k_["u1"]); hb_ = max(0.5 * (k_["u1"] - k_["u0"]), bq_)
+                        teile.append(WG.huelle([(um_ + s_ * hb_, so_ - 0.02, w_) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)] + [(um_ + s_ * bq_, hu_ + 0.02, w_) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)]))
                     z_p0 = so_ - 0.02
-                    ann.append("Bruestung offen (Kanten): Schwelle z %.2f-%.2f%s, Holm z %.2f-%.2f vor bis w %.2f, %d Knaggen (Trapez, 0,12 m stark = ANNAHME)"
-                               % (Kb["z_unten"], so_, "" if Br_.get("schwelle_oben") else " (Oberkante ANNAHME +0,3 m)", hu_, Kb["z_oben"], hf_ - ww, len(Br_.get("knaggen") or [])))
+                    ann.append("Bruestung offen (Kanten): Schwelle z %.2f-%.2f%s, Holm z %.2f-%.2f vor bis w %.2f%s, %d Knaggen (Trapez: unten gemessene Haufenbreite, oben/stark = Holzquerschnitt)"
+                               % (Kb["z_unten"], so_, "" if Br_.get("schwelle_oben") else " (Oberkante ANNAHME: Schwelle so hoch wie der gemessene Holm %.2f m)" % hh_m, hu_, Kb["z_oben"], hf_ - ww,
+                                  "" if Br_.get("holm_hinten") is not None else " (Holmtiefe = Holztiefe %.2f m, ANNAHME)" % td_, len(Br_.get("knaggen") or []) if QS_ else 0))
                 else: teile.append(KK(Kb["u0"], Kb["u1"], Kb["z_unten"], Kb["z_oben"], wi, wf))
                 Ko = KM_.get("konsolen"); St = KM_.get("streben")
                 if Ko:
                     for a_, b_ in Ko["lage"]:
                         teile.append(KK(a_, b_, Ko["z_unten"], Kb["z_unten"] + 0.02, wi, wf))
-                        if St and St["z_fuss"] < Ko["z_unten"] - 0.3:
+                        SF_ = (St or {}).get("foto") or {}
+                        # 25.11.2026 NUTZERBEFUND: Streben aus dem Seitenbild wirkten duenn/uneinheitlich, Fuss z 9,13 statt 8,89 (Foto: bis zur Mauerkante) -> Bau AUS,
+                        # nur Messung; einschalten mit MIT_STREBEN_FOTO_BAU=1
+                        if St and SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("MIT_STREBEN_FOTO_BAU") == "1" and os.environ.get("OHNE_STREBEN_FOTO") != "1":
+                            # 25.11.2026 GEMESSEN (tools/holz_tiefe.streben_messen, Seitenbild quer zur Wand): gerader Balken Fuss (Wand) -> Konsole, Neigung + Dicke
+                            # senkrecht zur Achse aus den Fotos statt Huelle Wandfuss..Front; Breite (u) = Konsolenbreite (ANNAHME, Beleg)
+                            th_ = math.radians(float(SF_["winkel_grad"])); z0_ = float(SF_["z_fuss"]); z1_ = Ko["z_unten"] + 0.02; w0_ = ww + min(0.0, float(SF_.get("w_fuss", 0.0))) - einbinden
+                            w1_ = min(w0_ + einbinden + (z1_ - z0_) / math.tan(th_), wf - 0.05); hd_ = 0.5 * float(SF_["dicke"]); nw_, nz_ = -math.sin(th_) * hd_, math.cos(th_) * hd_
+                            teile.append(WG.huelle([(u_, z_ + s_ * nz_, w_ + s_ * nw_) for u_ in (a_, b_) for z_, w_ in ((z0_, w0_), (z1_, w1_)) for s_ in (-1, 1)]))
+                        elif St and St["z_fuss"] < Ko["z_unten"] - 0.3:
                             teile.append(WG.huelle([(u_, z_, w_) for u_ in (a_, b_) for z_, w_ in ((St["z_fuss"], wi), (St["z_fuss"] + 0.3, wi), (Ko["z_unten"] + 0.02, wf - 0.3), (Ko["z_unten"] + 0.02, wf - 0.05))]))
-                    ann.append("Konsolen als Balken von der Wand bis zur Front" + ("; Streben gerade vom Wandfuss zur Konsole" if St else ""))
+                    SF_ = (St or {}).get("foto") or {}
+                    ann.append("Konsolen als Balken von der Wand bis zur Front" + (("; Streben GEMESSEN (Fotos quer zur Wand, %d von %d Streben): Neigung %.0f Grad (%s), Fuss z %.2f, Dicke %.2f m; Breite = Konsolenbreite (ANNAHME)"
+                                                                                % (SF_["bestimmt"], len(SF_.get("je_konsole") or []), SF_["winkel_grad"], "%s..%s" % tuple(SF_["winkel_bereich"]), SF_["z_fuss"], SF_["dicke"]))
+                                                                               if SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("MIT_STREBEN_FOTO_BAU") == "1" and os.environ.get("OHNE_STREBEN_FOTO") != "1" else ("; Streben gerade vom Wandfuss zur Konsole" if St else "")))
                 z_d = (G_ or {}).get("z_dach"); V_ = (G_ or {}).get("vordach"); Pf = KM_.get("pfosten") or []
                 if 0 < len(Pf) < 2 and z_d and len((G_ or {}).get("pfosten") or []) >= 2 and os.environ.get("OHNE_SWEEP_PFOSTEN_ERGAENZEN") != "1":   # ein Schalter fuer beide Ergaenzungen (Merge 24.11.)
                     # 24.11.2026 (1122zc, duenne Kanten: nur 1 Pfosten aus einer Knagge) - Vordach auf einem Pfosten; Sweep-Pfostenspalten ergaenzen, die nicht schon belegt sind
@@ -1137,18 +1263,27 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     neu_ = [float(u_) for u_ in (G_ or {}).get("pfosten") or [] if not any(abs(float(u_) - float(p_["u"])) < 0.6 for p_ in Pf)]
                     if neu_: Pf = sorted(Pf + [dict(u=u_, breite=None) for u_ in neu_], key=lambda p_: p_["u"]); ann.append("Sweep-Pfosten ergaenzt bei u %s" % ", ".join("%.2f" % u_ for u_ in neu_))
                 if z_d and z_d > Kb["z_oben"] + 0.5:
-                    for p_ in Pf:
+                    for p_ in Pf if QS_ else []:
                         # 24.11.2026 (Kette 1122u: Abnahme "2 getrennte Koerper" = Pfosten f00 bei u 4,25 neben dem Kasten u -3,81..4,09 - stand frei zwischen Kasten und Raehm):
                         # Pfosten traegt Raehm und steht auf dem Kasten -> Mitte in dessen u-Bereich ziehen (Kanten-Pfostenlage und Kastenende uneinig = Messunschaerfe am Rand)
-                        bp = p_["breite"] or 0.22; up = min(max(float(p_["u"]), Kb["u0"] + bp / 2), Kb["u1"] - bp / 2)
+                        # 25.11.2026: Breite = eigene Kantenmessung (zwei Flanken), sonst Holzquerschnitt der Galerie (holz_querschnitt) - keine Festzahl 0,22 m mehr
+                        # 25.11.2026: Silhouette aus Fotos (holz_tiefe, Schaft) geht vor der Flankenbreite des Kantenhaufens (die Kopf-/Fussbloecke mitzaehlt: 1122 u 4,24 Flanken 0,22, Schaft 0,16)
+                        bp = QS_["breite"] if QS_.get("gemessen") else (float(p_["breite"]) if p_.get("breite") and 0.05 <= float(p_["breite"]) <= 0.6 else QS_["breite"]); tp = QS_["tiefe"]
+                        up = min(max(float(p_["u"]), Kb["u0"] + bp / 2), Kb["u1"] - bp / 2)
                         if abs(up - float(p_["u"])) > 1e-6: ann.append("Pfosten u %.2f lag neben dem Kasten (u %.2f..%.2f) -> auf %.2f an dessen Ende gerueckt" % (p_["u"], Kb["u0"], Kb["u1"], up))
-                        teile.append(KK(up - bp / 2, up + bp / 2, z_p0, z_d + 0.02, wf - bp, wf))
-                    if Pf: ann.append("Pfostenquerschnitt %s" % ", ".join(("%.2f m gemessen" % p_["breite"]) if p_["breite"] else "0,22 m Standard" for p_ in Pf))
+                        teile.append(KK(up - bp / 2, up + bp / 2, z_p0, z_d + 0.02, wf - tp, wf))
+                    if Pf and QS_ and QS_.get("gemessen"): ann.append("Pfosten %.2f x %.2f m aus Fotos (Geschwister ohne eigene Messung uebernehmen den gemessenen Querschnitt, ANNAHME gleiches Holz)" % (QS_["breite"], QS_["tiefe"]))
+                    elif Pf and QS_: ann.append("Pfostenbreite %s, Tiefe %.2f m (ANNAHME quadratisch)" % (", ".join(("%.2f m gemessen" % p_["breite"]) if p_.get("breite") else "%.2f m Holzquerschnitt" % QS_["breite"] for p_ in Pf), QS_["tiefe"]))
+                    elif Pf: ann.append("%d Pfosten NICHT gebaut: Querschnitt nicht gemessen (Fotoauftrag Seitenansicht Galerie)" % len(Pf))
                     zt = V_["z_traufe"] if V_ else z_d + 0.3
                     VP_ = VPJ.get((F.get("id"), gi_))
                     if V_ and not VP_:              # 24.11.2026: ebene Platte steigt zur Wand an - an der Raehmflucht w = wf liegt ihre Unterseite ueber der Traufe; Raehm bis dorthin (+5 cm), sonst schwebt die Platte
                         wt_ = wf + 0.25; zt = V_["z_traufe"] + (V_["z_anschluss"] - 0.15 - V_["z_traufe"]) * (wt_ - wf) / max(wt_ - wi, 0.1) + 0.05
-                    teile.append(KK(Kb["u0"], Kb["u1"], z_d, zt, wf - 0.25, wf)); teile.append(KK(Kb["u0"], Kb["u0"] + 0.25, z_d, zt, wi, wf)); teile.append(KK(Kb["u1"] - 0.25, Kb["u1"], z_d, zt, wi, wf)); ann.append("Raehm 0,25 m stark (Hoehe aus dem Sweep-Band)")
+                    if QS_:                         # 25.11.2026: Raehm liegt auf den Pfosten -> so tief wie der Pfosten, Seitenstuecke so breit (Holzquerschnitt statt 0,25 m)
+                        tr_ = QS_["tiefe"]; br_ = QS_["breite"]
+                        teile.append(KK(Kb["u0"], Kb["u1"], z_d, zt, wf - tr_, wf)); teile.append(KK(Kb["u0"], Kb["u0"] + br_, z_d, zt, wi, wf)); teile.append(KK(Kb["u1"] - br_, Kb["u1"], z_d, zt, wi, wf))
+                        ann.append("Raehm %.2f m tief / Seitenstuecke %.2f m breit = Holzquerschnitt (Hoehe aus dem Sweep-Band)" % (tr_, br_))
+                    else: ann.append("Raehm NICHT gebaut: Holzquerschnitt nicht gemessen")
                     if V_ and VP_:                  # 21.11.2026 (Nutzer: Vordach im Foto geschweiftes Walmdach, Modell ebene Platte): Profil + Walm aus Foto-Silhouetten (tools/vordach_profil.py)
                         teile.append(vordach_walm(WG, VP_["u0"], VP_["u1"], ww, VP_["w_t"], VP_["z_t"], VP_["z_a"], c=VP_["c"], As=VP_["As"], einbinden=einbinden + max(0.0, ww - wv_)))
                         ann.append(f"Vordach {VP_['familie']} (c {VP_['c']:+.1f}, Walm-Ruecksprung {VP_['As']:.2f} m, Traufe w {VP_['w_t']:.2f} z {VP_['z_t']:.2f}, Anschluss z {VP_['z_a']:.2f}) aus "
@@ -1163,18 +1298,8 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                                    quelle=KM_.get("quelle", "tools/ebenen_masse.py"), kasten=Kb, konsolen=(Ko or {}).get("anzahl"), konsolen_abstand=(Ko or {}).get("abstand"), strebenfuss=(St or {}).get("z_fuss"),
                                    pfosten_u=[p_["u"] for p_ in Pf], traufe=(V_ or {}).get("z_traufe"), anschluss=(V_ or {}).get("z_anschluss"), hinweis="ANNAHME: " + "; ".join(ann) if ann else ""))
                 continue
-            if G_ and os.environ.get("MIT_KATALOG_GALERIE") == "1":      # Katalog-Galerie (Wand.galerie) nur noch auf Wunsch - Nutzer 21.11.: "nicht aus dem Baukasten"      # 21.11.2026: Masse gemessen (vorbauten_bauplan.galerie_messen), Gestalt = bewaehrtes Bauteil Wand.galerie wie schwab_v3
-                WG = Wand(o, o + d, aussen=o + n); pf_ = G_["pfosten"]; z_fu = G_.get("z_fuss")
-                teile.append(WG.galerie(G_["u0"], G_["u1"], G_["z_boden"], G_["z_holm"], G_["z_dach"] + 0.1, G_["w"], pfosten=pf_ if len(pf_) >= 2 else 3, streben=int(G_.get("streben") or 0),
-                                        z_fuss=z_fu, tafeln=False, w_wand=G_["w_wand"]))
-                V_ = G_.get("vordach")
-                if V_:
-                    ua, ub, dk = G_["u0"] - 0.1, G_["u1"] + 0.1, 0.15
-                    teile.append(WG.huelle([(u, z, w) for u in (ua, ub) for z, w in ((V_["z_anschluss"], G_["w_wand"]), (V_["z_anschluss"] - dk, G_["w_wand"]), (V_["z_traufe"] + dk, V_["w_traufe"]), (V_["z_traufe"], V_["w_traufe"]))]))
-                belege.append(dict(seite="wand", element=f"Galerie {F.get('id', '')} u {G_['u0']:.2f}..{G_['u1']:.2f} (Bruestung {G_['z_boden']:.2f}-{G_['z_holm']:.2f} m, {len(pf_)} Pfosten, {G_.get('streben')} Streben)" + (" mit Vordach" if V_ else ""),
-                                   quelle="Masse aus Ebenen-Sweep + feinem Wandbild (tools/vorbauten_bauplan.py galerie_messen), Gestalt bauteile.Wand.galerie", ausladung=G_["w"], traufe=(V_ or {}).get("z_traufe"),
-                                   streben_quelle=G_.get("streben_quelle"), hinweis="ANNAHME: Querschnitte (Pfosten/Riegel 0,22 m), Knaggen, Bodenplatte 0,35 m (Bauteil-Standard); " + ((V_ or {}).get("annahme") or "")))
-                continue
+            # 25.11.2026: Katalog-Galerie (Wand.galerie mit festen Querschnitten 0,22 m / Bodenplatte 0,35 m, Schalter MIT_KATALOG_GALERIE) ENTFERNT - Nutzerentscheid 24.11.
+            # "Alle Masse muessen aus Fotos kommen"; die Galerie baut nur noch der Kasten-Zweig oben (Querschnitte: holz_querschnitt). Wand.galerie bleibt fuer den Handstand schwab_v3.
             # NUR NOCH MIT_HOEHENFELD=1 (Vergleich/Rote Probe): Hoehenfeld als Gestalt = Treppenkloetze, verworfen 21.11. und 24.11. (Rueckfall 1122z-zc)
             W_ = np.round(np.array(g["w"], float) / stufe) * stufe; r_ = float(g["raster"]); nk = 0
             # 24.11.2026 (Nutzer: Handstand schwab_v3 war besser - Vordach dort GENEIGT, Kette 1122w-zc baute das Vordach als Hoehenfeld-Stufen/flachen Kasten):
@@ -1732,12 +1857,18 @@ def rueckwaende(koerper, felder, tiefe, d, rand=0.6, schliessen=0.05, schritt=0.
         t_f = float(f[6].get("tiefe", 0.0)) if len(f) > 6 and isinstance(f[6], dict) else None   # 21.11.2026: Laibung dieses Fensters AB WANDEBENE w = 0 (fenster_aus_json: Nische + Fenster)
         t_ = max(tiefe, t_f or 0.0)
         w0 = min(w_bereich[0], -(t_ + d + 0.3))                           # gemessene Laibung 0,85 m (Schwabentor f00): Profil muss bis hinter die Rueckwandplatte reichen
-        xa, xb = sorted((s * (u0 - rand), s * (u1 + rand))); fa, fb = sorted((s * u0, s * u1)); ya, yb = z0 - rand, z1 + rand
-        box = lambda q0, q1: M.cube((xb - xa, yb - ya, q1 - q0)).translate((xa, ya, q0))
-        st = (koerper ^ box(w0, w1).transform(W.matrix(0))).transform(_wand_inv(W))
-        feld = CrossSection.square((fb - fa, z1 - z0)).translate((fa, z0)); gross = CrossSection.square((xb - xa, yb - ya)).translate((xa, ya))
-        umfeld = gross - feld.offset(0.05, JoinType.Miter); A_r = umfeld.area(); kern = None
-        ws = np.arange(w1 - schritt / 2, w0, -schritt); SL = [st.slice(float(w)) for w in ws]; occ = np.array([(S ^ umfeld).area() / A_r for S in SL])
+        # 25.11.2026 (1122zd f00, Reliefplatte ueber der Blendnische jetzt offen): das Umfeld Feld + rand lag halb im Nischengrund, halb auf der Wand -> keine Ebene
+        # mit >= voll_ab Belegung ('keine Wandschale im Umfeld', Durchblick ins Hohlinnere). Fenster in einer Nische: zuerst die NISCHE als Umfeld (f[6]['umfeld']).
+        UM_ = [f[6]["umfeld"]] if len(f) > 6 and isinstance(f[6], dict) and f[6].get("umfeld") else []
+        for um_ in UM_ + [None]:
+            U_ = (u0 - rand, u1 + rand, z0 - rand, z1 + rand) if um_ is None else tuple(um_)
+            xa, xb = sorted((s * U_[0], s * U_[1])); fa, fb = sorted((s * u0, s * u1)); ya, yb = U_[2], U_[3]
+            box = lambda q0, q1, xa=xa, xb=xb, ya=ya, yb=yb: M.cube((xb - xa, yb - ya, q1 - q0)).translate((xa, ya, q0))
+            st = (koerper ^ box(w0, w1).transform(W.matrix(0))).transform(_wand_inv(W))
+            feld = CrossSection.square((fb - fa, z1 - z0)).translate((fa, z0)); gross = CrossSection.square((xb - xa, yb - ya)).translate((xa, ya))
+            umfeld = gross - feld.offset(0.05, JoinType.Miter); A_r = umfeld.area(); kern = None
+            ws = np.arange(w1 - schritt / 2, w0, -schritt); SL = [st.slice(float(w)) for w in ws]; occ = np.array([(S ^ umfeld).area() / A_r for S in SL]) if A_r > 1e-6 else np.zeros(len(ws))
+            if (occ >= voll_ab).any(): break
         e = dict(u0=round(float(u0), 3), u1=round(float(u1), 3), z0=round(float(z0), 3), z1=round(float(z1), 3))
         if not (occ >= voll_ab).any(): info.append(dict(e, fehlt="keine Wandschale im Umfeld")); continue
         vorn = float(ws[np.where(occ >= 0.5)[0][0]]); i0 = int(np.where(occ >= voll_ab)[0][0]); i1 = i0
@@ -2302,10 +2433,27 @@ def netz_druckbar(V, F, zelle_m, vol_min=0.90, vol_max=1.00, sigma=0.5, max_unsi
 
 
 # --- 21.11.2026: Koerper aus dem Rest der dichten Wolke (tools/wolke_rest.py -> audit/koerper_auto.json, Annahme je Kandidat durch tools/koerper_schleife.py) ---------------------------------
+def wolkenrest_im_vorbau(datei):
+    """Eintraege aus koerper_auto.json, deren Kasten zu >= 50 % im Raum eines Vorbaus liegt (wolke_rest.vorbau_raeume aus audit/vorbauten_auto.json daneben) -> {id: (anteil, raum)}.
+    25.11.2026 (Befund Kette 1122zd Schwabentor: Wolkenrest-Band 'band9' = Platte z 8,9-9,7 m unter der Galerie, im Foto nicht vorhanden - die Wolke sah die Streben):
+    die Gestalt eines Vorbaus kommt aus den Fotokanten seiner Ebene, die Wolke ist dort nur Lage-Veto. MIT_WOLKENREST_IM_VORBAU=1 = alter Weg (nur rote Probe)."""
+    if os.environ.get("MIT_WOLKENREST_IM_VORBAU") == "1" or not os.path.exists(datei): return {}
+    from wolke_rest import vorbau_raeume, anteil_im_vorbau, SW as SW_WR
+    VR = vorbau_raeume(os.path.join(os.path.dirname(os.path.abspath(datei)), "vorbauten_auto.json"))
+    if not VR: return {}
+    aus = {}
+    for H in json.load(open(datei)).get("haufen", []):
+        if H.get("angenommen") is False: continue                 # verworfene baut ohnehin niemand (kein Doppel-Beleg)
+        an_, rid = anteil_im_vorbau(H.get("kasten"), VR)
+        if an_ >= SW_WR["vorbau_anteil"]: aus[H.get("id")] = (an_, rid)
+    return aus
+
+
 def _wolkenrest_haufen(datei, formen):
-    """Eintraege der Formen aus koerper_auto.json, ohne verworfene (angenommen == false) und ohne solche ohne Masse."""
+    """Eintraege der Formen aus koerper_auto.json, ohne verworfene (angenommen == false), ohne solche ohne Masse und ohne solche im Raum eines Vorbaus (wolkenrest_im_vorbau)."""
     if not os.path.exists(datei): return []
-    return [H for H in json.load(open(datei)).get("haufen", []) if H.get("form") in formen and H.get("angenommen") is not False and H.get("mass")]
+    aus = wolkenrest_im_vorbau(datei)
+    return [H for H in json.load(open(datei)).get("haufen", []) if H.get("form") in formen and H.get("angenommen") is not False and H.get("mass") and H.get("id") not in aus]
 
 
 def kastenkoerper_aus_wolkenrest(koerper, datei):
@@ -2330,9 +2478,14 @@ def ringkoerper_aus_wolkenrest(koerper, datei):
     des Haufens wird um die gemessene Ausladung nach aussen versetzt und von z0 bis z1 ausgezogen (folgt jedem Grundriss, kein Musterprofil). Gebaut wird nur, wo die Wolke den Koerper zeigt:
     'ring' in den belegten 15-Grad-Sektoren (+ je ein Nachbarsektor), 'band' im Grundriss-Rechteck des Haufens (+ 0,1 m). Fensternischen im Querschnitt werden mit 0,5 m geschlossen
     (sonst folgte der Ring jeder Nische). Guard: leerer Querschnitt oder Ausladung < 5 cm -> nicht gebaut (Beleg)."""
-    belege = []
+    belege = []; am_rund = wolkenrest_am_rundkoerper(datei)
     for H in _wolkenrest_haufen(datei, ("ring", "band")):
-        m = H["mass"]; z0, z1, a_ = float(m["z0"]), float(m["z1"]), float(m["ausladung"]); cs = koerper.slice(0.5 * (z0 + z1)); name = "Ring" if H["form"] == "ring" else "Band"
+        m = H["mass"]; z0, z1, a_ = float(m["z0"]), float(m["z1"]), float(m["ausladung"]); name = "Ring" if H["form"] == "ring" else "Band"
+        if H.get("id") in am_rund:              # 25.11.2026: Gesims/Kranz eines Rundkoerpers kommt aus dessen Drehprofil, nie als Rechteck-Versatz des Modellquerschnitts
+            an_, rid = am_rund[H.get("id")]
+            belege.append(dict(seite="wand", element=f"{name} {H.get('id', '')} NICHT gebaut (liegt zu {an_ * 100:.0f} % im Raum des Rundkoerpers {rid})", quelle="bauteile.wolkenrest_am_rundkoerper",
+                               hinweis="Kranz/Gesims des Rundkoerpers = sein gemessenes Drehprofil (tools/rund_aus_umriss.py kranz_messen); MIT_WOLKENREST_AM_RUND=1 = alter Weg")); continue
+        cs = koerper.slice(0.5 * (z0 + z1))
         if not cs.is_empty(): cs = CrossSection([p for p in cs.to_polygons() if len(p) >= 3 and CrossSection([p]).area() > 0.01])      # nur Aussenumrisse (Hohlraeume der Schale zaehlen nicht)
         if cs.is_empty() or a_ < 0.05 or z1 - z0 < 0.05:
             belege.append(dict(seite="wand", element=f"{name} {H.get('id', '')} NICHT gebaut (kein Modellquerschnitt bei z {0.5 * (z0 + z1):.2f} m oder Ausladung/Hoehe < 5 cm)", quelle="tools/wolke_rest.py; Gueltigkeits-Guard bauteile.ringkoerper_aus_wolkenrest")); continue
@@ -2352,6 +2505,36 @@ def ringkoerper_aus_wolkenrest(koerper, datei):
                            quelle=f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Ausladung = Median der aeusseren Punkte je Sektor, Streuung {m['rest']} m (tools/wolke_rest.py)",
                            hinweis="ANNAHME: Rechteckprofil (kein Gesimsprofil, Unterseite waagrecht), voll; nur gebaut, wo die Wolke Punkte hat - uebrige Seiten FEHLEN (nicht gespiegelt); Profil/Hoehen aus Fotokanten nachmessen (offen)"))
     return koerper, belege
+
+
+def wolkenrest_am_rundkoerper(datei, anteil=0.5, n=9):
+    """Ring/Band-Eintraege aus koerper_auto.json, deren Kasten zu >= anteil im RAUM eines angenommenen Rundkoerpers liegt -> {id: (anteil, rund_id)}.
+    25.11.2026 (Nutzerbefund Kette 1122zd "so ganz viele komische eckige Quader", Treppenturm): band0/band1 (z 10,2-11,6 m, Ausladung 0,40/0,55 m) sind Wolkenpunkte des
+    Turmkranzes. ringkoerper_aus_wolkenrest baut sie VOR dem Rundkoerper als Versatz des Modellquerschnitts (dort: LoD2-Prisma des Rundanbaus) im Rechteck = eckige Platten
+    am runden Turm. Kranz/Gesims eines Rundkoerpers kommen aus seinem gemessenen Drehprofil (rund_aus_umriss: Umriss + Fotokanten), die Wolke ist dort nur Lage.
+    Raum je Rundkoerper: Achse (kreis), Radius = groesster gemessener Radius (Profil, gueltiges Dach) + die EIGENE gemessene Ausladung des Bandes, z 0 .. Oberkante (Profil/Dachspitze)
+    + Ausladung. Kasten-Anteil auf einem n^3-Raster. anteil 0,5 = ANNAHME (wie wolke_rest SW vorbau_anteil). MIT_WOLKENREST_AM_RUND=1 = alter Weg (nur rote Probe)."""
+    if os.environ.get("MIT_WOLKENREST_AM_RUND") == "1" or not os.path.exists(datei): return {}
+    HH = json.load(open(datei)).get("haufen", [])
+    rund = []
+    for R in HH:
+        P = R.get("profil") or []; k = R.get("kreis") or {}
+        if R.get("form") != "rund" or R.get("angenommen") is False or not P or "x" not in k: continue
+        D = R.get("dach") or {}; dg = bool(D.get("gueltig"))
+        r_max = max([float(p[1]) for p in P] + ([float(D.get("r_traufe") or 0.0)] if dg else []))
+        z_top = max([float(p[0]) for p in P] + ([float(D.get("z_spitze") or 0.0)] if dg else []))
+        rund.append((R.get("id", "rund"), float(k["x"]), float(k["y"]), r_max, z_top))
+    if not rund: return {}
+    aus = {}
+    for H in HH:
+        if H.get("form") not in ("ring", "band") or H.get("angenommen") is False or not H.get("kasten") or len(H["kasten"]) < 6: continue
+        a = np.asarray(H["kasten"], float); g = [np.linspace(a[i], a[i + 3], n) for i in range(3)]; X, Y, Z = np.meshgrid(*g, indexing="ij")
+        aus_ = float((H.get("mass") or {}).get("ausladung") or 0.0); best = (0.0, None)
+        for rid, x, y, r_max, z_top in rund:
+            f = float(((np.hypot(X - x, Y - y) <= r_max + aus_) & (Z <= z_top + aus_)).mean())
+            if f > best[0]: best = (f, rid)
+        if best[0] >= anteil: aus[H.get("id")] = (round(best[0], 2), best[1])
+    return aus
 
 
 def stabkoerper_aus_wolkenrest(koerper, datei, nseg=16):
@@ -2374,7 +2557,9 @@ def stabkoerper_aus_wolkenrest(koerper, datei, nseg=16):
 def wolkenrest_koerper(koerper, datei, nseg=48):
     """SAMMELAUFRUF fuer den Generator (eine Zeile): alle Koerper aus audit/koerper_auto.json (tools/wolke_rest.py, angenommen/verworfen durch tools/koerper_schleife.py) -
     Ring/Band zuerst (Querschnitt des Modells OHNE die uebrigen Wolkenkoerper), dann rund (drehkoerper_aus_wolkenrest), Kasten, Stab. Liefert (koerper, belege)."""
-    belege = []
+    belege = [dict(seite="wand", element=f"Wolkenrest-Koerper {i_} NICHT gebaut (liegt zu {a_ * 100:.0f} % im Raum des Vorbaus {r_})", quelle="bauteile.wolkenrest_im_vorbau (wolke_rest.vorbau_raeume)",
+                   hinweis="Gestalt des Vorbaus aus den Fotokanten seiner Ebene (ebenen_masse, vordach_profil); Wolke dort nur Lage-Veto - Befund 1122zd: Platte unter der Galerie")
+              for i_, (a_, r_) in wolkenrest_im_vorbau(datei).items()]
     for f in (ringkoerper_aus_wolkenrest, lambda k, d: drehkoerper_aus_wolkenrest(k, d, nseg), kastenkoerper_aus_wolkenrest, stabkoerper_aus_wolkenrest):
         koerper, b = f(koerper, datei); belege += b
     return koerper, belege

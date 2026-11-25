@@ -78,6 +78,10 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
 ### Arbeitsplan (abarbeiten, Stand je Punkt fortschreiben)
 - P1 Messgeraet an: referenz_hand.json in 1122 (erledigt 24.11.), Grundlinie 5/11. Kette: Handvergleich nie still ueberspringen
   ("HANDSTAND NICHT GEMESSEN" = Stufe nicht in Ordnung), "x von N" + Bestand in die ERGEBNIS-Zeile, je Lauf eine Zeile in audit/verlauf_bauteile.jsonl.
+- P2 BELEGT 25.11. (Agent hoehenbezug, Zweig agent-hoehenbezug): Strassenboden gegen DGM1 (tools/boden_dgm1.py, Paar in gemeinsamen Zellen): Kette 1122 -0,14, Handrahmen
+  schwab_v3 -0,32, 1120 -0,56 m -> Kette - Hand-Rahmen nur +0,14 +-0,01 m; vom Median +0,41 sind +0,27 KEIN z-Null (je Bauteil). Referenzrahmen liegt zu tief, Kette nicht zu hoch
+  (eher 0,14 m zu tief, in DGM1-Genauigkeit). hand_vergleich: 'HOEHENBEZUG BELEGT' -> bezugsbereinigt 7/11 (Uhr, Rundbogenfenster dazu; Galerie, Vordach-Anschluss, Tor-Breite, Umgang bleiben FALSCH).
+  Neues Z-NULL-TOR tor_boden_dgm1 in gesamtkette (rc 3 ab |0,3| m; haette 1120 und v3 gemeldet). Die alte ANNAHME 'Hand 0,3-0,4 m zu tief' stimmt gegen DGM1 (-0,32), erklaert gegen die Kette aber nur +0,14, weil die Kette selbst -0,14 liegt.
 - P2 ERGEBNIS 24.11. 23:50 (Massstab-Agent, Zweig in Probe 31): z-Null beider Ketten aus demselben Feinfit (LoD2 + DGM1); Strassenboden der Wolke
   1122 minus 1120 = +0,48 m (179 Zellen); gegen DGM1 liegt 1122 bei -0,1..-0,2 m, 1120 bei -0,4 m -> 1122 ist NAEHER am Gelaende, 1120 und
   vermutlich die Hand liegen 0,3-0,4 m zu tief (ANNAHME DGM1 +-0,2 m). Der Versatz ist also KEIN Kettenfehler. hand_vergleich urteilt jetzt

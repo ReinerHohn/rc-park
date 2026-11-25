@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""test_loch_gewaende_tuer.py - Tuer/Loch am Wandbildrand: Gewaende-Streifen, Fransen unter der Schwelle/neben dem Gewaende, angeschnittene Seite aus
+Mehrfotokanten (25.11.2026), < 20 s, nur CPU, synthetisch (keine Bauwerkswerte).
+
+Anlass (Kette 1122zf, Tuer Treppenturm Nord, Zone fenster_tuer_f04: F1 0,81 -> 0,63, Vergleichsbild am Foto):
+  2 GEWAENDE-STREIFEN 3 cm am rechten Wandbildrand: dunkle Lochzellen jenseits des Lochkastens lagen im Gewaende-Umriss (Relief = Umriss minus Lochkasten).
+  3 FRANSEN: Umriss 0,57 -> 1,47 m2 mit Pfeilersteinen/Boden gleicher Farbe unter und neben der Schwelle (Fall 'weit').
+  4 TUER ZU SCHMAL: rechte Seite 'angeschnitten' kam aus dem Erkennerkasten; die Fotos zeigen die Tuer weiter.
+Teile:
+  A Tuer im Portal, Wandbild endet rechts mitten im Tuerblatt, Boden/Stufe in Gewaendefarbe unter der Schwelle -> loch_messen(art='tuer'): kein Gewaende unter der
+    Schwelle, kein Gewaende naeher als LEER_RAND an Zellen ohne Foto, kein Streifen jenseits des Lochkastens. ROT-Proben: art=None zieht den Boden mit; alter Umriss
+    (Loch ohne Kastengrenze) reicht bis an den Bildrand.
+  B Fenster mit breitem Keilstein-Faecher (Fall 'weit', Wand = Farbe aussen) + Franse in Gewaendefarbe zwischen Bruchstein und Boden -> Faecher bleibt (Strahl von der Lochmitte
+    verlaesst ihn an einer Fotokante gegen die Wand), Franse weg (Austritt in Bruchstein/Sockel). ROT-Probe: ohne strahl_beleg -> Franse bleibt.
+  C seite_aus_fotos: 6 synthetische Fotos einer Wand, Tuer u 0,30..1,20, Wandbild endet bei 1,00 -> Seite 1,20 +-0,02 aus >= 3 einigen Fotos. Gegenprobe: Tuer endet an
+    der Schnittkante -> 1,00 +-0,02. Guard: Rauschbilder -> keine Seite (Grund)."""
+import sys, os, json, math, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pfade import temp_ordner
+import loch_gewaende as LG
+
+F = 0
+WAND, SAND, TUER, GRAU, BODEN = (200, 205, 212), (95, 108, 165), (60, 55, 25), (105, 112, 118), (70, 72, 74)
+
+
+def pruef(ok, text):
+    global F
+    print(("  ok     " if ok else "  FEHLER ") + text)
+    if not ok: F += 1
+
+
+def raster(U0, U1, Z0, Z1, C):
+    H, W = int(round((Z1 - Z0) / C)), int(round((U1 - U0) / C)); uu = U0 + C * (np.arange(W) + 0.5); zz = Z1 - C * (np.arange(H) + 0.5)
+    return np.meshgrid(uu, zz), H, W
+
+
+def umriss_flaeche(um):
+    P = np.asarray(um, float); return 0.5 * abs(float(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1))))
+
+
+def teil_a():
+    import cv2
+    print("A) Tuer am Wandbildrand")
+    U0, U1, Z0, Z1, C = -2.0, 2.0, -0.5, 4.0, 0.01; (UU, ZZ), H, W = raster(U0, U1, Z0, Z1, C)
+    rng = np.random.default_rng(4); im = np.zeros((H, W, 3)) + np.array(WAND) + rng.normal(0, 3.0, (H, W, 1))
+    def feld(u0, u1, z0, z1, f): im[(UU >= u0) & (UU <= u1) & (ZZ >= z0) & (ZZ <= z1)] = f
+    feld(-2.0, 2.0, -0.5, 0.3, BODEN); feld(-0.4, 1.6, 0.0, 0.3, SAND)            # Boden, Stufe in Gewaendefarbe unter der Schwelle
+    feld(0.0, 1.6, 0.3, 2.75, SAND); feld(0.25, 1.30, 0.3, 2.45, TUER)             # Portal + Tuerblatt
+    UE = 1.0; im[UU > UE] = 0                                                       # Wandbild endet mitten im Tuerblatt (Polygonkante)
+    bgr = np.clip(im, 0, 255).astype(np.uint8); R = LG.Raster(U0, Z1, C, H, W)
+    zone = [-0.1, 0.95, 0.25, 2.8]
+    e = LG.loch_messen(bgr, R, zone, [(0.2, 0.98, 0.3, 2.5)], art="tuer"); i0, j0, m, g = e.pop("_masken")
+    L = e.get("loch") or {}
+    pruef("rechts" in (L.get("angeschnitten") or []), f"Loch rechts angeschnitten {L.get('angeschnitten')} (u {L.get('u0')}..{L.get('u1')})")
+    G = e.get("gewaende") or {}; um = np.asarray(G.get("umriss") or [[0, 0]], float)
+    pruef(bool(G) and um[:, 1].min() >= L.get("z0", 9) - 0.03, f"Tuer: kein Gewaende unter der Schwelle (Umriss z min {um[:, 1].min():.2f}, Schwelle {L.get('z0')})")
+    pruef(bool(G) and um[:, 0].max() <= max(L.get("u1", 0), UE - LG.LEER_RAND) + 0.03, f"kein Streifen am Bildrand: Umriss u max {um[:, 0].max():.3f} (Lochkasten {L.get('u1')}, Bildrand {UE})")
+    Ug, Zg = UU[i0:i0 + g.shape[0], j0:j0 + g.shape[1]], ZZ[i0:i0 + g.shape[0], j0:j0 + g.shape[1]]
+    pruef(not (g & (Ug > UE - LG.LEER_RAND + C)).any(), f"keine Gewaendezelle naeher als LEER_RAND {LG.LEER_RAND} an Zellen ohne Foto")
+    pruef(bool(G) and 0.5 <= G.get("flaeche_m2", 0) <= 1.0, f"Gewaendeflaeche {G.get('flaeche_m2')} m2 (Portal links 0,25 x 2,15 + Sturz 0,3 x ~0,75 ~ 0,8)")
+    # ROT-Proben alter Weg
+    e0 = LG.loch_messen(bgr, R, zone, [(0.2, 0.98, 0.3, 2.5)], art=None); e0.pop("_masken")
+    um0 = np.asarray((e0.get("gewaende") or {}).get("umriss") or [[0, 9]], float)
+    pruef(um0[:, 1].min() < L.get("z0", 0) - 0.1, f"ROT-Probe ohne Tuer-Regel: Gewaende unter der Schwelle (z min {um0[:, 1].min():.2f})")
+    voll = (g | cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)).astype(np.uint8)
+    cs, _ = cv2.findContours(voll, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE); P = max(cs, key=cv2.contourArea)[:, 0, :]
+    umax_alt = R.u0 + (j0 + P[:, 0].max()) * C
+    pruef(umax_alt > L.get("u1", 9) + 0.015, f"ROT-Probe alter Umriss (Loch ohne Kastengrenze): u max {umax_alt:.3f} > Lochkasten {L.get('u1')} (Streifen)")
+
+
+def teil_b():
+    print("B) weites Gewaende: Faecher bleibt, Franse weg")
+    U0, U1, Z0, Z1, C = -3.0, 3.0, -0.5, 6.0, 0.01; (UU, ZZ), H, W = raster(U0, U1, Z0, Z1, C)
+    rng = np.random.default_rng(6); im = np.zeros((H, W, 3)) + np.array(WAND) + rng.normal(0, 3.0, (H, W, 1))
+    def feld(m_, f): im[m_] = f
+    r_ = np.hypot(UU, ZZ - 2.6)
+    feld((r_ <= 1.45) & (ZZ >= 2.6), SAND); feld((np.abs(UU) <= 0.75) & (ZZ >= 1.3) & (ZZ <= 2.6), SAND)        # Faecher + Gewaende 0,75 breit um die Tuer
+    feld((np.abs(UU) <= 0.45) & (ZZ >= 1.3) & (ZZ <= 2.6) | (np.hypot(UU, ZZ - 2.6) <= 0.45) & (ZZ >= 2.6), TUER)   # Rundbogentuer (Tuerblatt dunkel), Schwelle z 1,3
+    feld((ZZ >= 0.9) & (ZZ < 1.3), BODEN)                                           # Boden/Stufe unter der Schwelle
+    feld((UU >= -2.2) & (UU <= -0.75) & (ZZ >= 1.3) & (ZZ < 1.4), BODEN)            # Sockelband links
+    feld((UU >= -1.9) & (UU <= -0.75) & (ZZ >= 1.4) & (ZZ < 1.65), SAND)            # FRANSE in Gewaendefarbe zwischen Sockel und Bruchstein (ueber der Schwelle)
+    feld((UU >= -1.9) & (UU <= -0.75) & (ZZ >= 1.65) & (ZZ <= 2.4), GRAU)           # Bruchstein links neben dem Gewaende
+    bgr = np.clip(im, 0, 255).astype(np.uint8); R = LG.Raster(U0, Z1, C, H, W); zone = [-0.5, 0.5, 1.25, 3.1]
+    fan = lambda g_, U_, Z_: (g_ & (Z_ > 3.4) & (np.hypot(U_, Z_ - 2.6) > 1.0)).sum() * C * C
+    e = LG.loch_messen(bgr, R, zone, [], art="tuer"); i0, j0, m, g = e.pop("_masken")
+    Ug, Zg = UU[i0:i0 + g.shape[0], j0:j0 + g.shape[1]], ZZ[i0:i0 + g.shape[0], j0:j0 + g.shape[1]]
+    pruef(e.get("wand_weit") is True, f"Fall weit erkannt (Gewaende fuellt den Wandring): {e.get('wand_weit')}; Erweiterung {e.get('weit_erweiterung')}")
+    pruef(fan(g, Ug, Zg) > 0.3, f"Tuer: Faecher bleibt: {fan(g, Ug, Zg):.2f} m2 ueber der Tuer jenseits r 1,0 (Austritt an der Wand)")
+    fr = (Ug < -0.95) & (Zg >= 1.4) & (Zg < 1.65)
+    pruef(not (g & fr).any(), f"Tuer: Franse zwischen Bruchstein und Sockel weg ({int((g & fr).sum())} Zellen)")
+    alt = LG.strahl_beleg; LG.strahl_beleg = lambda ext, *a_, **k_: ext            # alter Weg: jede Erweiterung in Gewaendefarbe zaehlt
+    try:
+        e2 = LG.loch_messen(bgr, R, zone, [], art="tuer"); g2 = e2.pop("_masken")[3]
+    finally: LG.strahl_beleg = alt
+    pruef((g2 & fr).sum() * C * C > 0.05, f"ROT-Probe alter Weg (ohne Strahl-Beleg): Franse bleibt ({(g2 & fr).sum() * C * C:.2f} m2)")
+    e3 = LG.loch_messen(bgr, R, zone, []); g3 = e3.pop("_masken")[3]
+    pruef(fan(g3, Ug, Zg) > 0.3, f"Gegenprobe Fenster (art None, Verhalten wie bisher): Faecher {fan(g3, Ug, Zg):.2f} m2, Erweiterung ungeprueft {e3.get('weit_erweiterung')}")
+
+
+def teil_c():
+    import cv2
+    print("C) seite_aus_fotos (Mehrfotokanten)")
+    d_ = temp_ordner("test_loch_tuer_"); Wd, Hd, Fp = 400, 560, 520.0
+    def farbe(u, z, tuer_u1):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float)
+        f[(u >= 0.05) & (u <= tuer_u1 + 0.2) & (z >= 0.3) & (z <= 2.75)] = SAND; f[(u >= 0.3) & (u <= tuer_u1) & (z >= 0.3) & (z <= 2.45)] = TUER; f[z < 0.3] = BODEN
+        return f
+    def fotos(tuer_u1, rausch=False, tag=""):
+        kams = {}; rng = np.random.default_rng(9)
+        for i, (cu, cz, ab) in enumerate([(-0.8, 1.5, 4.5), (0.2, 1.6, 5.0), (0.8, 1.4, 4.0), (1.5, 1.7, 5.5), (2.2, 1.5, 4.8), (0.6, 2.0, 6.0)]):
+            C = np.array([cu, ab, cz]); zv = np.array([0.7, 0.0, 1.4]) - C; zv /= np.linalg.norm(zv); xv = np.cross(zv, [0, 0, 1.0]); xv /= np.linalg.norm(xv); yv = np.cross(zv, xv)
+            Rm = np.stack([xv, yv, zv]); c = dict(rvec=cv2.Rodrigues(Rm)[0].ravel().tolist(), t=(-Rm @ C).tolist(), f_px=Fp, cx=Wd / 2, cy=Hd / 2)
+            u, v = np.meshgrid(np.arange(Wd) + 0.5, np.arange(Hd) + 0.5); dw = np.stack([(u - Wd / 2) / Fp, (v - Hd / 2) / Fp, np.ones_like(u)], -1) @ Rm
+            s = -C[1] / np.where(np.abs(dw[..., 1]) < 1e-9, -1e-9, dw[..., 1]); X = C + s[..., None] * dw
+            img = farbe(X[..., 0], X[..., 2], tuer_u1); img[s <= 0] = 0
+            if rausch: img = rng.uniform(0, 255, img.shape)
+            img = np.clip(img + rng.normal(0, 4, img.shape), 0, 255).astype(np.uint8); p = os.path.join(d_, f"foto{tag}_{i}.png"); cv2.imwrite(p, img); kams[f"foto{tag}_{i}"] = (c, p)
+        return kams
+    Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0]); loch = dict(u0=0.3, u1=1.0, z0=0.3, z1=2.45)
+    q = LG.seite_aus_fotos(fotos(1.2, tag="a"), Fw, loch, "rechts")
+    pruef("wert" in q and abs(q["wert"] - 1.2) <= 0.02 and q["einig"] >= 3, f"Tuer bis 1,20, Wandbild bis 1,00: Seite {q.get('wert')} aus {q.get('einig')}/{q.get('fotos')} Fotos ({q.get('grund')})")
+    q2 = LG.seite_aus_fotos(fotos(1.0, tag="b"), Fw, loch, "rechts")
+    pruef("wert" in q2 and abs(q2["wert"] - 1.0) <= 0.02, f"Gegenprobe Tuer endet an der Schnittkante: Seite {q2.get('wert')} ({q2.get('grund')})")
+    q3 = LG.seite_aus_fotos(fotos(1.2, rausch=True, tag="c"), Fw, loch, "rechts")
+    pruef("wert" not in q3, f"Guard Rauschbilder: keine Seite ({q3.get('grund')})")
+
+
+def main():
+    teil_a(); teil_b(); teil_c()
+    print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
+
+
+if __name__ == "__main__": sys.exit(main())
