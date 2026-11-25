@@ -9,6 +9,7 @@ tools/wandlage_fotokanten.py), die Einzelfoto-Orthos liegen auf der Modellflaech
  C bauteile.sohlbank: gemessene Auskragung 0,04 < Druckmindestmass 0,0696 bleibt 0,04 (Vermerk), Hoehe 0,05 bleibt (alter Stand: beides auf 0,07 gezogen).
  D nischen_fenster.form_bestaetigen: Einzelfotos korb 8 : rund 6 : stich 1 -> rund (Gleichstand im Binomialrauschen); korb 14 : rund 2 bleibt korb; gerade 10 : rund 7 bleibt gerade.
  E fassaden_kette.freiraeume: die Reliefplatte bleibt ueber dem NISCHEN-Umriss offen (Rundbogen), nicht nur ueber dem Fensterrechteck.
+ F bauteile.rueckwaende: Fenster in Nische bekommt die Rueckwand (Umfeld = Nische), kein Durchblick ins Hohlinnere.
 """
 import sys, os, json, shutil, subprocess, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
@@ -122,8 +123,21 @@ def test_freiraeume():
     shutil.rmtree(d, ignore_errors=True)
 
 
+def test_rueckwand():
+    """F (25.11.2026, Testbau Kopie: nach E war die Nische offen, rueckwaende fand 'keine Wandschale im Umfeld' -> Durchblick ins Hohlinnere): hohle Schale 0,10 m,
+    in der Nische 0,15 m zurueckgesetzt, Fenster durch die Schale. Mit 'umfeld' = Nische muss die Rueckwand entstehen."""
+    import bauteile as BT
+    W = BT.Wand([0, 0], [1, 0], aussen=[0, -5])
+    Nk = (-1.0, 1.0, 10.0, 12.4); Fk = (-0.3, 0.3, 10.0, 11.6)
+    k = W.kasten(-4, 4, 8, 14, -0.10, 0.0) - W.kasten(*Nk, -0.15, 0.05) + W.kasten(*Nk, -0.25, -0.15) - W.kasten(*Fk, -2.0, 0.05)
+    k2, info = BT.rueckwaende(k, [(W, *Fk, -0.69, dict(tiefe=0.69, umfeld=Nk))], 0.12, 0.1)
+    i0 = info[0] if info else {}
+    pruef("fehlt" not in i0 and k2.volume() > k.volume() + 0.6 * 1.6 * 0.1 * 0.9 and abs(i0.get("tiefe_ist", 0) - (i0.get("vorn", 0) + 0.69)) < 0.05,
+          f"F Rueckwand hinter Fenster in Nische: {i0}")
+
+
 def main():
-    for t in (test_laibung, test_sohlbank, test_bau, test_form, test_freiraeume):
+    for t in (test_laibung, test_sohlbank, test_bau, test_form, test_freiraeume, test_rueckwand):
         try: t()
         except Exception as e: pruef(False, f"{t.__name__}: {type(e).__name__}: {e}")
     print(f"test_nische_wandbezug: {F_} Fehler"); return 1 if F_ else 0

@@ -248,7 +248,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                 z0_ = max(f["z0"], N["z0"]) if N else f["z0"]                  # Fenster unter der Nischensohle wuerde einen geschlossenen Hohlraum hinter der Wand schneiden
                 koerper = koerper - _umriss_prisma(W, f, z0_, -(t0 + tf), w_vor); n_ += 1
                 k_ = (f.get("art") + " " if f.get("art") else "") + (f.get("bogen") or {}).get("form", "gerade") + (" in Nische" if N else "") + (" (Loch aus Wandbild)" if f.get("loch") else ""); formen[k_] = formen.get(k_, 0) + 1
-                b_ = f.get("bogen") or {}; DURCH.append((W, f["u0"], f["u1"], z0_, b_.get("kaempfer", f["z1"]) if b_.get("form", "gerade") != "gerade" else f["z1"], -(t0 + tf), dict(tiefe=t0 + tf)))   # 7. Feld: Laibungstiefe dieses Fensters fuer rueckwaende()
+                b_ = f.get("bogen") or {}; DURCH.append((W, f["u0"], f["u1"], z0_, b_.get("kaempfer", f["z1"]) if b_.get("form", "gerade") != "gerade" else f["z1"], -(t0 + tf), dict(tiefe=t0 + tf, **({"umfeld": (N["u0"], N["u1"], N["z0"], N["z1"])} if N else {}))))   # 7. Feld: Laibungstiefe dieses Fensters fuer rueckwaende()
                 continue
             ab, zu = W.fenster(f["u0"], f["u1"], f["z0"], f["z1"], 0.0, tiefe=tiefe, teiler=f.get("teiler", ()), kaempfer=f.get("kaempfer"), sprossen=f.get("sprossen", ())); koerper = koerper - ab + zu; n_ += 1
             formen["rechteck (Form nicht gemessen)"] = formen.get("rechteck (Form nicht gemessen)", 0) + 1
@@ -1734,12 +1734,18 @@ def rueckwaende(koerper, felder, tiefe, d, rand=0.6, schliessen=0.05, schritt=0.
         t_f = float(f[6].get("tiefe", 0.0)) if len(f) > 6 and isinstance(f[6], dict) else None   # 21.11.2026: Laibung dieses Fensters AB WANDEBENE w = 0 (fenster_aus_json: Nische + Fenster)
         t_ = max(tiefe, t_f or 0.0)
         w0 = min(w_bereich[0], -(t_ + d + 0.3))                           # gemessene Laibung 0,85 m (Schwabentor f00): Profil muss bis hinter die Rueckwandplatte reichen
-        xa, xb = sorted((s * (u0 - rand), s * (u1 + rand))); fa, fb = sorted((s * u0, s * u1)); ya, yb = z0 - rand, z1 + rand
-        box = lambda q0, q1: M.cube((xb - xa, yb - ya, q1 - q0)).translate((xa, ya, q0))
-        st = (koerper ^ box(w0, w1).transform(W.matrix(0))).transform(_wand_inv(W))
-        feld = CrossSection.square((fb - fa, z1 - z0)).translate((fa, z0)); gross = CrossSection.square((xb - xa, yb - ya)).translate((xa, ya))
-        umfeld = gross - feld.offset(0.05, JoinType.Miter); A_r = umfeld.area(); kern = None
-        ws = np.arange(w1 - schritt / 2, w0, -schritt); SL = [st.slice(float(w)) for w in ws]; occ = np.array([(S ^ umfeld).area() / A_r for S in SL])
+        # 25.11.2026 (1122zd f00, Reliefplatte ueber der Blendnische jetzt offen): das Umfeld Feld + rand lag halb im Nischengrund, halb auf der Wand -> keine Ebene
+        # mit >= voll_ab Belegung ('keine Wandschale im Umfeld', Durchblick ins Hohlinnere). Fenster in einer Nische: zuerst die NISCHE als Umfeld (f[6]['umfeld']).
+        UM_ = [f[6]["umfeld"]] if len(f) > 6 and isinstance(f[6], dict) and f[6].get("umfeld") else []
+        for um_ in UM_ + [None]:
+            U_ = (u0 - rand, u1 + rand, z0 - rand, z1 + rand) if um_ is None else tuple(um_)
+            xa, xb = sorted((s * U_[0], s * U_[1])); fa, fb = sorted((s * u0, s * u1)); ya, yb = U_[2], U_[3]
+            box = lambda q0, q1, xa=xa, xb=xb, ya=ya, yb=yb: M.cube((xb - xa, yb - ya, q1 - q0)).translate((xa, ya, q0))
+            st = (koerper ^ box(w0, w1).transform(W.matrix(0))).transform(_wand_inv(W))
+            feld = CrossSection.square((fb - fa, z1 - z0)).translate((fa, z0)); gross = CrossSection.square((xb - xa, yb - ya)).translate((xa, ya))
+            umfeld = gross - feld.offset(0.05, JoinType.Miter); A_r = umfeld.area(); kern = None
+            ws = np.arange(w1 - schritt / 2, w0, -schritt); SL = [st.slice(float(w)) for w in ws]; occ = np.array([(S ^ umfeld).area() / A_r for S in SL]) if A_r > 1e-6 else np.zeros(len(ws))
+            if (occ >= voll_ab).any(): break
         e = dict(u0=round(float(u0), 3), u1=round(float(u1), 3), z0=round(float(z0), 3), z1=round(float(z1), 3))
         if not (occ >= voll_ab).any(): info.append(dict(e, fehlt="keine Wandschale im Umfeld")); continue
         vorn = float(ws[np.where(occ >= 0.5)[0][0]]); i0 = int(np.where(occ >= voll_ab)[0][0]); i1 = i0
