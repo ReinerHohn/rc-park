@@ -485,6 +485,30 @@
    "wert": 0.5,
    "beleg": "Fall 3 (Fehlpose): Kamera stimmt an weniger als der HAELFTE der Konsensstellen mit der Mehrheit (Mehrheitsdefinition) UND liegt > 3 MAD unter den anderen Kameras",
    "wirkung": "Kamera ganz ausgeschlossen + Meldung an die Kamerawahl"
+  },
+  "tools/putz_wandbild.py:VORBAU_MIN_REFS": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "Mehrbild-Konsistenz: Kantenbeleg aus >= 3 Referenzfotos (wie Formfamilie aus >= 3 Fotos, KERNMETHODE); 1122zf echte Kanten 6-45 Fotos, Brocken z 18,3-18,7 aus 2",
+   "wirkung": "Beleg eines Reliefkoerpers im Vorbauraum (sonst Wandebene)"
+  },
+  "tools/putz_wandbild.py:VORBAU_DICHTE_PRO_M": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "gemessen 1122zf w01/w02 (relief_vorbau_flach): Parallaxe-Brocken 1,5-8 belegende Kanten je m Umriss, Raender dichter Koerper 15-220/m; Schwelle dazwischen, sollte aus der Kantendichte der Wandebene ausserhalb der Zone folgen",
+   "wirkung": "Beleg eines Reliefkoerpers im Vorbauraum"
+  },
+  "tools/putz_wandbild.py:VORBAU_TIEFE_TOL": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "wie relief_kanten_beleg tol 0,15 (Kantentiefe hoechstens Koerperhoehe + tol); Vorbauteile 1 m vor der Wand fallen heraus",
+   "wirkung": "Beleg eines Reliefkoerpers im Vorbauraum"
+  },
+  "tools/putz_wandbild.py:VORBAU_EBENE_TOL": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Guard: p90 |Wandniveau - Ebene| im Vorbauraum; 1122zf 0,7-2,5 cm, gestufte Wand (synthetisch 0,4 m) 40 cm; ANNAHME Grenze = VORBAU_TIEFE_TOL",
+   "wirkung": "Ebene ja/nein (Fallback alter Weg)"
   }
  },
  "weitere": [

@@ -503,17 +503,18 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
     if os.environ.get("OHNE_VORBAU_FLACH") != "1":
         # 21.11.2026 (Nutzerbild neben_eigen__IMG_20261106_113231: Wandgemaelde unter dem Vordach als Klumpen): hinter/unter Vorbauten Relief nur mit Tiefensprung in den
         # triangulierten Fotokanten der Wandebene (putz_wandbild.relief_vorbau_flach); gilt fuer das Netzrelief und das Fotorelief. OHNE_VORBAU_FLACH=1 = alter Stand.
-        from putz_wandbild import vorbau_zonen, kanten_wand, relief_vorbau_flach
+        from putz_wandbild import vorbau_zonen, kanten_wand, kanten_vorbau, relief_vorbau_flach      # 25.11.2026: + Vorbau-Abbild, Mehrbild-Konsistenz, Wandebene (1122zf)
         ffn_ = fein_ordner(objekt_json); ej_ = os.path.join(os.path.dirname(ffn_), "ebenen", "ebenen.json") if ffn_ else ""
         for art_ in (("f", f), ("ff", ff if hat_foto else None)):
             if not art_[1]: continue
             Zv_ = np.load(art_[1]); zon_ = vorbau_zonen(od, Zv_)
             if not zon_: continue
-            fo_ = art_[1][:-4] + "_vorbau.npz"; inf_ = relief_vorbau_flach(art_[1], fo_, zon_, kanten_wand(ej_, Zv_) if ej_ else None)
-            if inf_.get("unveraendert") or not inf_.get("flach_m2"): continue
+            fo_ = art_[1][:-4] + "_vorbau.npz"; inf_ = relief_vorbau_flach(art_[1], fo_, zon_, kanten_wand(ej_, Zv_, mit_ref=True) if ej_ else None,
+                                                                         kanten_vb=kanten_vorbau(ej_, Zv_) if ej_ else None)
+            if inf_.get("unveraendert") or not (inf_.get("flach_m2") or inf_.get("eben_m2")): continue
             if art_[0] == "f": f = fo_
             else: ff = fo_
-            bel_b.append(dict(seite="wand", element=f"Relief {os.path.basename(art_[1])} hinter Vorbau: {inf_['flach_m2']} m2 ohne Kantenbeleg auf Wandniveau, {inf_['belegt_m2']} m2 Tiefensprung belegt",
+            bel_b.append(dict(seite="wand", element=f"Relief {os.path.basename(art_[1])} hinter Vorbau: {inf_['flach_m2']} m2 ohne Kantenbeleg auf Wandniveau, {inf_['belegt_m2']} m2 Tiefensprung belegt (frueher {inf_.get('frueher_belegt_m2')} m2; Vorbau-Abbild/unter Vordach {inf_.get('vorbau_abbild_m2')} m2; Wandebene {'ja' if inf_.get('ebene') else 'nein'}, p90 {inf_.get('ebene_p90_cm')} cm)",
                               quelle="putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)", hinweis=f"Bild relief/{os.path.basename(fo_)[:-4]}.jpg; Zone {inf_['zone_m2']} m2"))
     if os.environ.get("OHNE_KANTENBELEG") != "1" and w.get("quader") is False and not w.get("nur_foto"):
         f, b_ = kantenbeleg(f, objekt_json, "Netzrelief")
