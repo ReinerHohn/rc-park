@@ -201,6 +201,41 @@ def zuordnen(z, eh):
     return [n for _, n in sorted(tr)[:3]]
 
 
+# ---------------------------------------------------------------- Tauschtest (25.11.2026)
+TT_VERSATZ = 0.3      # m: Vormodell fuer die Gegenprobe um +-0,3 m in z verschoben (ANNAHME: > 2 x EINIG_M, damit eine Toleranz aus der Quellen-Uneinigkeit es nicht schluckt)
+
+
+def vormodell_tauschtest(L, KP, geo, eh, rahmen, seiten, versatz=TT_VERSATZ):
+    """TAUSCHTEST (tools/tauschtest.py; Erkenntnis 25.11. 'Zirkulaere Messung'): die Stufe liest das VORMODELL (Modell-Linien des gebauten STL). Jede Linie, zu der sie eine
+    Aussage aus den DATEN macht ('angleichen' auf z + dz, 'sitzt' auf z), muss dieselbe ENDHOEHE auch dann ergeben, wenn das Vormodell um +-versatz in z verschoben ist -
+    sonst folgt das Ergebnis dem Vormodell. Gegenproben je Linie: 'vormodell_plus'/'vormodell_minus' = Endhoehe der passenden Linie (gleiche Achse, t ueberlappt,
+    z +- versatz) im verschobenen Lauf. 'angleichen' prueft die Hauptmessung (rot), 'sitzt' nur Vergleich (Warnung: Wolke allein bestaetigt das Modell).
+    Toleranz = max(5 cm, 3 x halbe Uneinigkeit Wolke/Fotokanten). -> {groesse: Eintrag}."""
+    import tauschtest as TT
+    var = {}
+    for nm, s_ in (("vormodell_plus", versatz), ("vormodell_minus", -versatz)):
+        L2 = dict(L); PM = np.array(L["PM"], dtype=np.float32, copy=True); PM[:, 2] += np.float32(s_); L2["PM"] = PM
+        var[nm] = (s_, messen(L2, KP, geo, eh, rahmen)[0])
+    out = {}
+    for ax, S in seiten.items():
+        for e in S["zuege"]:
+            erg = e.get("ergebnis")
+            if erg not in ("angleichen", "sitzt"): continue
+            ziel = float(e["z"]) + float(e.get("dz") or 0.0); gegen = {}
+            for nm, (s_, sv) in var.items():
+                kand = [q for q in ((sv.get(ax) or {}).get("zuege") or []) if q["vorzeichen"] == e["vorzeichen"] and min(q["t1"], e["t1"]) > max(q["t0"], e["t0"])
+                        and abs(float(q["z"]) - (float(e["z"]) + s_)) <= 0.1]
+                q = min(kand, key=lambda q: abs(float(q["z"]) - (float(e["z"]) + s_))) if kand else None
+                gegen[nm] = dict(wert=None if q is None else round(float(q["z"]) + float(q.get("dz") or 0.0), 3), prueft_primaer=(erg == "angleichen"), art="vormodell",
+                                 ergebnis=None if q is None else q.get("ergebnis"), grund=None if q is not None else "Linie im verschobenen Vormodell nicht gefunden")
+            kb = (e.get("kanten") or {}).get("delta"); wd = (e.get("wolke") or {}).get("delta")
+            st = abs(float(kb) - float(wd)) / 2.0 if kb is not None and wd is not None else None
+            g = f"{ax}:z{e['z']:.2f}"
+            out[g] = TT.gegenprobe("bauplan_hoehen", g, round(ziel, 3), gegen, streuung=st, quelle_tol="max(5 cm, 3 x halbe Uneinigkeit Wolke/Fotokanten)")
+            out[g]["ergebnis"] = erg
+    return out
+
+
 # ---------------------------------------------------------------- Ablauf
 def messen(L, KP, geo, eh, rahmen):
     """Alle Seiten -> (seiten-Bericht, korrekturen, anker, seiten_rahmen) im MODELLRAHMEN (Kamerarahmen minus rahmen)."""
@@ -282,7 +317,8 @@ def main(argv=None):
     import hoehensitz as HS
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--wolke"); ap.add_argument("--fotosatz"); ap.add_argument("--kanten")
     ap.add_argument("--aus"); ap.add_argument("--bild"); ap.add_argument("--nur-messen", action="store_true", help="JSON mit angenommen=false fuer alle Korrekturen (nur Bericht)")
-    ap.add_argument("--n-wolke", type=int, default=HS.N_WOLKE); ap.add_argument("--n-modell", type=int, default=HS.N_MODELL); a = ap.parse_args(argv)
+    ap.add_argument("--n-wolke", type=int, default=HS.N_WOLKE); ap.add_argument("--n-modell", type=int, default=HS.N_MODELL)
+    ap.add_argument("--ohne-tauschtest", action="store_true", help="keine Vormodell-Gegenprobe (Block 'tauschtest' fehlt -> Tauschtest-Tor: NICHT GEMESSEN = rot)"); a = ap.parse_args(argv)
     t_start = time.time()
     L = HS.laden(a)
     if isinstance(L, str): print(L); return 1
@@ -308,6 +344,7 @@ def main(argv=None):
     ep = os.path.join(L["root"], L["obj"].get("elemente") or "-"); eh = element_hoehen(json.load(open(ep))) if os.path.exists(ep) else []
     geo = HS.geo_aus(L["lo"], L["hi"])
     seiten, korr, anker, sr = messen(L, KP, geo, eh, rahmen)
+    TT_ = None if a.ohne_tauschtest else vormodell_tauschtest(L, KP, geo, eh, rahmen, seiten)
     if a.nur_messen:
         for q in korr: q["angenommen"] = False
     n_ang = sum(1 for q in korr if q.get("angenommen"))
@@ -316,6 +353,7 @@ def main(argv=None):
                schwellen=dict(min_streifen=MIN_STREIFEN, vote_tol=VOTE_TOL, stuetz_min=STUETZ_MIN, min_dz=MIN_DZ, max_dz=MAX_DZ, einig_m=EINIG_M, kant_prom=KANT_PROM,
                               kant_vorrang=KANT_VORRANG, kant_schale=KANT_SCHALE, rampe_m=RAMPE_M, t_rampe=T_RAMPE, schale_m=list(SCHALE_M), falt_min=FALT_MIN),
                seiten=seiten, seiten_rahmen=sr, korrekturen=korr, anker=anker, n_angenommen=n_ang)
+    if TT_ is not None: erg["tauschtest"] = TT_; erg["tauschtest_versatz_m"] = TT_VERSATZ
     os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
     json.dump(erg, open(aus + ".tmp", "w"), indent=1, ensure_ascii=False); os.replace(aus + ".tmp", aus)
     if a.bild:
@@ -328,6 +366,9 @@ def main(argv=None):
             if e.get("ergebnis") == "sitzt": continue
             print(f"    z {e['z']:6.2f} ({e['streifen']} Streifen, t {e['t0']}..{e['t1']}) -> {e['ergebnis']}" + (f" dz {e['dz']:+.2f}" if e.get("dz") is not None else "")
                   + f": {e['grund']}" + (f" | {e['bauteile'][0]}" if e.get("bauteile") else ""))
+    for g_, t_ in (TT_ or {}).items():
+        if t_["status"] != "gruen": print(f"  TAUSCHTEST {t_['status'].upper()} {g_} ({t_['ergebnis']}): Endhoehe {t_['primaer']} | " + "; ".join(t_["gruende"])[:240])
+    if TT_ is not None: print(f"  Tauschtest Vormodell +-{TT_VERSATZ} m: {sum(1 for t_ in TT_.values() if t_['status'] == 'gruen')} von {len(TT_)} belegten Linien gleich")
     print(f"{n_ang} Korrektur(en) angenommen -> {aus} ({erg['sek']} s)")
     if KP is None: return 3
     return 0 if n_ang else 2
