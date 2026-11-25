@@ -220,6 +220,27 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
     return rs
 
 
+def stufigkeit_urteil(B, rc, pfad, t0, liste):
+    """STUFIGKEITS-TOR auswerten (25.11.2026, tools/stufigkeit_tor.py; Hoehenfeld als Gestalt zum DRITTEN Mal, Uhr verpixelt): rc 7 = eine Zone stufiger als im
+    Bestand oder stufiger als die Fototoleranz -> je Zone Zeile 'STUFIGKEIT ROT: <zone> ...' ins Log, rote Notiz, Zonen in 'liste' (Ergebniszeile + rc 6).
+    Bericht nicht in DIESEM Lauf geschrieben (Absturz, Stufe lief nicht) = 'STUFIGKEIT NICHT GEMESSEN' = ROT - nie still ueberspringen (wie Handstand)."""
+    try:
+        if not (os.path.exists(pfad) and os.path.getmtime(pfad) >= t0 - 1): raise FileNotFoundError("audit/stufigkeit_tor.json nicht in diesem Lauf geschrieben")
+        J = json.load(open(pfad))
+    except Exception as e:
+        g_ = f"STUFIGKEIT NICHT GEMESSEN (rc {rc}: {type(e).__name__} {e})"[:240]; print(g_, flush=True); liste.append(g_)
+        notiz(B, "stufigkeit_rot", False, fehler=g_); return [g_]
+    rs = list(J.get("rot") or [])
+    if rc == 7 and not rs: rs = ["(Zone unbekannt - Bericht ohne Liste)"]
+    for r_ in rs: print("STUFIGKEIT ROT: " + r_, flush=True)
+    if rs:
+        liste.extend(rs); notiz(B, "stufigkeit_rot", False, zonen=rs, bilder=J.get("bilder"), fehler="STUFIGKEIT ROT: " + "; ".join(rs)[:400]
+                                 + " - Bilder audit/stufigkeit_<zone>.jpg ansehen; Raster/Hoehenfeld als Gestalt -> Vektorkontur (ERKENNTNISSE 25.11.); Merge gesperrt (tools/merge_sperre.sh)")
+    else:
+        notiz(B, "stufigkeit_urteil", True, zonen={z: e.get("urteil") for z, e in (J.get("zonen") or {}).items()})
+    return rs
+
+
 def handstand_referenz(root, ziel, zj):
     """24.11.2026 (P1, PLAN_HANDMODELL_IN_KETTE: in 21 Laeufen 1122 lief der Handvergleich NIE - referenz_hand.json fehlte, Stufe still uebersprungen).
     -> (pfad | None, fehlt-Grund | None). Fehlt die Referenz, obwohl objekt.json eine nennt ('referenz_hand') oder ein Geschwister-Objekt (gleicher Name bis zum
@@ -393,6 +414,7 @@ def main():
 
     _BESTAND_RS = []                                                          # 24.11.2026: Zonen mit BESTAND RUECKSCHRITT in DIESEM Lauf (tools/bestand_tor.py)
     _HAND = []                                                                # 24.11.2026: Ergebnis hand_vergleich DIESES Laufs (x von N PASST)
+    _STUFIG_RS = []                                                           # 25.11.2026: Zonen mit STUFIGKEIT ROT in DIESEM Lauf (tools/stufigkeit_tor.py)
 
     def abschluss(rc=0, abbruch=""):
         """Ende JEDES Laufs, auch der Abbrueche (17.11.2026: `return 3/4` mitten in der Kette liess 'lauf_ergebnis' und oft auch 'lage' des VORIGEN Laufs im Bericht stehen - der Bericht sah gut aus, der Lauf war abgebrochen)."""
@@ -411,10 +433,10 @@ def main():
         except Exception as e: print("Verlustbilanz nicht erstellt:", type(e).__name__, e, flush=True)
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
-        if _BESTAND_RS and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT         # 24.11.2026 BESTAND-TOR: eigener rc, die Ergebniszeile nennt die Zonen
+        if (_BESTAND_RS or _STUFIG_RS) and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT      # 24.11.2026 BESTAND-TOR (25.11.: + STUFIGKEITS-TOR): eigener rc, die Ergebniszeile nennt die Zonen
         B["teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
         print(f"ERGEBNIS DES {'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
-              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start), flush=True)
+              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start), flush=True)
         if not TEILLAUF and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
         print("GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
@@ -1052,6 +1074,13 @@ def main():
     # Treppenkloetze lief an allen Toren vorbei): Foto-F1 je erkannter Bauteilzone des End-STL gegen den BESTEN bisherigen Stand (modelle/<objekt>/bestand/bestand.json,
     # tools/bestand_tor.py; Schwelle = Rauschen der gepaarten Fotodifferenz). Rueckschritt: Zeile "BESTAND RUECKSCHRITT: <zone> F1 alt->neu" im Log und in der
     # Ergebniszeile, die Kette laeuft weiter und endet mit rc 6; tools/merge_sperre.sh (ketten_probelauf, Skill kette-schleife Schritt 5) sperrt dann den Merge.
+    # 25.11.2026 STUFIGKEITS-TOR (Nutzer HART: "Lerne generell - IN DER KETTE - nichts manuell"; ERKENNTNISSE 25.11. Hoehenfeld als Gestalt zum DRITTEN Mal - Uhr
+    # verpixelt, Galerie/Vordach Treppenkloetze): je Bauteilzone Dreiecke, schraege Zellflanken, Ecken/m, Zelle gegen Fototoleranz (tools/stufigkeit_tor.py, CPU);
+    # ROT = stufiger als der Bestand (gepaart ueber Kacheln, Schwelle aus Rauschen) oder stufiger als die Fototoleranz -> Zeile "STUFIGKEIT ROT: <zone> ...", rc 6,
+    # tools/merge_sperre.sh sperrt. VOR dem Bestand-Tor; kein Abschalter, fehlt der Bericht = NICHT GEMESSEN = rot.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+        t_st = time.time(); rc_st, _ = lauf(B, "stufigkeit_tor", [PY, "-W", "ignore", "-I", "tools/stufigkeit_tor.py", ZR, "--daten", D], log, ok=(0, 7), timeout=1800)
+        stufigkeit_urteil(B, rc_st, os.path.join(Z, "audit", "stufigkeit_tor.json"), t_st, _STUFIG_RS)
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1":
         t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D], log, ok=(0, 2, 5), timeout=3600)
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
