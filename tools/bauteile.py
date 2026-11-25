@@ -1085,7 +1085,10 @@ def holz_querschnitt(km):
     GUARD: Breite 0,05..0,6 m (Druck-Mindestmass / kein Brett), sonst naechste Quelle. -> dict(breite, tiefe, quelle, tiefe_quelle) oder None."""
     km = km or {}
     HT_ = km.get("holz_tiefe") or {}
-    if HT_.get("pfosten_t") and HT_.get("pfosten_b") and os.environ.get("OHNE_HOLZ_TIEFE") != "1":
+    # 25.11.2026 NUTZERBEFUND (Bild vergleich_galerie_113231, "Pfostentiefe ist schlechter?"): der gemessene SCHAFT (0,15-0,16 m) als durchgehender Kasten macht die
+    # gedrechselten Saeulen zu duennen Staeben - im Foto wirken Fuss-/Kopfblock (0,30-0,36 m frontal) mit. Bauwirkung daher standardmaessig AUS (nur Messung im Audit),
+    # einschalten mit MIT_HOLZ_TIEFE_BAU=1 erst, wenn der Bau das Hoehenprofil (Fuss/Schaft/Kopf) nachbildet.
+    if HT_.get("pfosten_t") and HT_.get("pfosten_b") and os.environ.get("MIT_HOLZ_TIEFE_BAU") == "1" and os.environ.get("OHNE_HOLZ_TIEFE") != "1":
         # 25.11.2026 GEMESSEN (tools/holz_tiefe.py): Breite UND Tiefe der Pfosten aus der Silhouette in vielen Fotos (frontal + schraeg, b*cos a + t*sin a) - ersetzt
         # die ANNAHME 'Tiefe = min(Breite, Konsolen-Quantil)'. Nur Pfosten mit GUARD 'bestimmt' (frontal + >= 2 schraeg, Streuung, Restfehler) zaehlen.
         g_ = [p_ for p_ in HT_.get("pfosten") or [] if (p_.get("ergebnis") or {}).get("gemessen")]
@@ -1198,7 +1201,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     for a_, b_ in Ko["lage"]:
                         teile.append(KK(a_, b_, Ko["z_unten"], Kb["z_unten"] + 0.02, wi, wf))
                         SF_ = (St or {}).get("foto") or {}
-                        if St and SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("OHNE_STREBEN_FOTO") != "1":
+                        # 25.11.2026 NUTZERBEFUND: Streben aus dem Seitenbild wirkten duenn/uneinheitlich, Fuss z 9,13 statt 8,89 (Foto: bis zur Mauerkante) -> Bau AUS,
+                        # nur Messung; einschalten mit MIT_STREBEN_FOTO_BAU=1
+                        if St and SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("MIT_STREBEN_FOTO_BAU") == "1" and os.environ.get("OHNE_STREBEN_FOTO") != "1":
                             # 25.11.2026 GEMESSEN (tools/holz_tiefe.streben_messen, Seitenbild quer zur Wand): gerader Balken Fuss (Wand) -> Konsole, Neigung + Dicke
                             # senkrecht zur Achse aus den Fotos statt Huelle Wandfuss..Front; Breite (u) = Konsolenbreite (ANNAHME, Beleg)
                             th_ = math.radians(float(SF_["winkel_grad"])); z0_ = float(SF_["z_fuss"]); z1_ = Ko["z_unten"] + 0.02; w0_ = ww + min(0.0, float(SF_.get("w_fuss", 0.0))) - einbinden
@@ -1209,7 +1214,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     SF_ = (St or {}).get("foto") or {}
                     ann.append("Konsolen als Balken von der Wand bis zur Front" + (("; Streben GEMESSEN (Fotos quer zur Wand, %d von %d Streben): Neigung %.0f Grad (%s), Fuss z %.2f, Dicke %.2f m; Breite = Konsolenbreite (ANNAHME)"
                                                                                 % (SF_["bestimmt"], len(SF_.get("je_konsole") or []), SF_["winkel_grad"], "%s..%s" % tuple(SF_["winkel_bereich"]), SF_["z_fuss"], SF_["dicke"]))
-                                                                               if SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("OHNE_STREBEN_FOTO") != "1" else ("; Streben gerade vom Wandfuss zur Konsole" if St else "")))
+                                                                               if SF_.get("winkel_grad") and SF_.get("dicke") and os.environ.get("MIT_STREBEN_FOTO_BAU") == "1" and os.environ.get("OHNE_STREBEN_FOTO") != "1" else ("; Streben gerade vom Wandfuss zur Konsole" if St else "")))
                 z_d = (G_ or {}).get("z_dach"); V_ = (G_ or {}).get("vordach"); Pf = KM_.get("pfosten") or []
                 if 0 < len(Pf) < 2 and z_d and len((G_ or {}).get("pfosten") or []) >= 2 and os.environ.get("OHNE_SWEEP_PFOSTEN_ERGAENZEN") != "1":   # ein Schalter fuer beide Ergaenzungen (Merge 24.11.)
                     # 24.11.2026 (1122zc, duenne Kanten: nur 1 Pfosten aus einer Knagge) - Vordach auf einem Pfosten; Sweep-Pfostenspalten ergaenzen, die nicht schon belegt sind

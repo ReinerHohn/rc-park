@@ -247,6 +247,11 @@ def messen(e, ebenen_dir, km, g, fotos_dir=None):
             bf_ = float(r_["b"]) if r_.get("n_frontal", 0) >= 3 and r_.get("b") else None
             r_["seitlich"] = seitlich_messen(ks, lade, E, float(r_.get("qc", p_["u"])), float(r_.get("wc", wv - 0.15)), laengs, b_front=bf_)
             r_["ergebnis"] = pfosten_zusammen(r_, r_["seitlich"])
+            # BREITE UEBER DIE HOEHE (Nutzerbefund 25.11.: gedrechselte Saeule, Fuss-/Kopfblock deutlich breiter als der Schaft - ein Wert reicht nicht): frontale Breite je Band
+            r_["breite_profil"] = []
+            for nm_, z0_, z1_ in (("fuss", Kb["z_oben"] + 0.03, Kb["z_oben"] + 0.38), ("schaft", float(laengs[0]), float(laengs[-1])), ("kopf", z_d - 0.3, z_d + 0.05)):
+                rb_ = r_ if nm_ == "schaft" else holz_messen(kams, lade, E, float(p_["u"]), wv, np.arange(z0_, z1_, DZ), senkrecht=True, n_boot=5)
+                r_["breite_profil"].append(dict(band=nm_, z=[round(z0_, 2), round(z1_, 2)], breite=rb_.get("b"), n_frontal=rb_.get("n_frontal"), rest_median=rb_.get("rest_median")))
             if not r_["ergebnis"]["gemessen"]: r_["fotoauftrag"] = fotoauftrag(E, float(p_["u"]), wv, float(np.mean(laengs)))
             out["pfosten"].append(r_)
         if os.environ.get("OHNE_RAEHM_TIEFE") != "1":

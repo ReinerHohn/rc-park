@@ -322,7 +322,7 @@ def main():
                         if sf_ and km.get("streben") is not None: km["streben"]["foto"] = sf_
                         for p_, r_ in zip(km["pfosten"], (ht_ or {}).get("pfosten") or []):
                             # Pfostenmitte aus der Silhouette (>= 3 frontale Fotos, beide Flanken) statt Mittel des Kantenhaufens (Kapitell/Knagge ziehen ihn seitlich; 1122: 0,23 -> 0,34)
-                            if r_.get("n_frontal", 0) >= 3 and r_.get("rest_median", 1) <= 0.02 and r_.get("qc") is not None and abs(float(r_["qc"]) - float(p_["u"])) < 0.2:
+                            if os.environ.get("OHNE_PFOSTENMITTE_SILHOUETTE") != "1" and r_.get("n_frontal", 0) >= 3 and r_.get("rest_median", 1) <= 0.02 and r_.get("qc") is not None and abs(float(r_["qc"]) - float(p_["u"])) < 0.2:
                                 p_["u_kanten"] = p_["u"]; p_["u"] = round(float(r_["qc"]), 2); p_["u_quelle"] = "Silhouette %d frontale Fotos (tools/holz_tiefe.py)" % r_["n_frontal"]
                     br_ = bruestung(u[sv_], z[sv_], w[sv_], aus, km["kasten"], pfosten_u=[float(p_["u"]) for p_ in km.get("pfosten") or []])
                     if br_:
@@ -340,6 +340,9 @@ def main():
             else: print(f"{e['id']}: kein Kasten aus Kanten (volle Linien im Grobband: {[l_['z'] for l_ in voll]}) - Grobmass bleibt")
             ber[e["id"]] = km
     json.dump(VB, open(vp, "w"), indent=0); json.dump(ber, open(os.path.join(od, "audit", "ebenen_masse.json"), "w"), indent=1)
+    # 25.11.2026: Holzmessung (Pfosten-Breite/-Tiefe/-Profil, Raehm, Streben) als eigenes Audit - Bauwirkung nur mit MIT_HOLZ_TIEFE_BAU / MIT_STREBEN_FOTO_BAU
+    hj_ = {k_: dict(holz_tiefe=v_.get("holz_tiefe"), streben_foto=(v_.get("streben") or {}).get("foto")) for k_, v_ in ber.items() if v_.get("holz_tiefe") or (v_.get("streben") or {}).get("foto")}
+    if hj_: json.dump(hj_, open(os.path.join(od, "audit", "holz_tiefe.json"), "w"), indent=1)
     return 0 if n_ok else 3
 
 

@@ -59,6 +59,9 @@ from bauteile import holz_querschnitt
 km = dict(pfosten=[dict(u=UC, breite=B_W)], konsolen=dict(lage=[[-0.06, 0.06], [1.44, 1.56]]))
 if r.get("bestimmt"):
     r["u"] = UC; r["ergebnis"] = HT.pfosten_zusammen(r, []); km["holz_tiefe"] = dict(pfosten=[r], pfosten_b=r["ergebnis"]["b"], pfosten_t=r["ergebnis"]["t"], pfosten_form=r["form"])
+os.environ.pop("MIT_HOLZ_TIEFE_BAU", None); Q0 = holz_querschnitt(km) or {}
+pruef(not Q0.get("gemessen"), "Bauschalter standardmaessig AUS (Nutzerbefund 25.11.: Schaft-Kasten zu duenn) - ohne MIT_HOLZ_TIEFE_BAU keine Bauwirkung")
+if not ALT: os.environ["MIT_HOLZ_TIEFE_BAU"] = "1"
 Q = holz_querschnitt(km) or {}
 pruef(abs(float(Q.get("tiefe", 0)) - T_W) <= 0.03, "holz_querschnitt baut Tiefe %.3f (wahr %.2f; ANNAHME Tiefe = Breite gaebe %.2f)" % (float(Q.get("tiefe", 0)), T_W, B_W))
 pruef(bool(Q.get("gemessen")), "holz_querschnitt: Tiefe als GEMESSEN belegt (nicht ANNAHME)")
