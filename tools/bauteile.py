@@ -682,12 +682,37 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         for (z0, r0, _), (z1, r1, _) in zip(P[:-1], P[1:]): teile.append(M.cylinder(z1 - z0 + 0.005, r0, r1, nseg).translate((x, y, z0)))
         teile.append(M.cylinder((kd[0] - P[-1][0] + 0.005) if kd else dz / 2, P[-1][1], P[-1][1], nseg).translate((x, y, P[-1][0])))
         if kd: teile += kd[1]
-        koerper = koerper + M.batch_boolean(teile, OpType.Add); belege += bel_k
+        rk_, bel_kap = rund_kappen(M.batch_boolean(teile, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])))   # 25.11.2026 Abflachung aus Fototextur
+        koerper = koerper + rk_; belege += bel_k + bel_kap
         belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
                            quelle=(f"FOTO-UMRISS (tools/rund_aus_umriss.py): {H.get('umriss', {}).get('fotos')} Fotos, {H.get('umriss', {}).get('beobachtungen')} Umrissbeobachtungen, Drehprofil in {len(P)} Hoehen, Traufe {H.get('traufe')}; Lage aus der dichten Wolke (Wolkenradius {H.get('kreis_wolke', {}).get('r')} m nur Startwert)"
                                    if H.get("mass_quelle") == "foto_umriss" else f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Kreisausgleich Rest {H['kreis']['rest']} m, Drehprofil in {len(P)} Scheiben (tools/wolke_rest.py) - VORLAEUFIG, kein Fotomass"),
                            hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)"))
     return koerper, belege
+
+
+KAPPUNG_MIN = 0.5    # x Schaftradius: Kappebene mindestens einen halben Radius vor der Achse (sonst ist es kein abgeflachter Rundkoerper - Messung ungueltig)
+
+
+def rund_kappen(koerper_r, kappung, x, y, r_s):
+    """25.11.2026 (Treppenturm Tuer Nord f04: Kreis 0,12-0,15 m vor der Fototextur-Flaeche, tools/rund_aus_umriss.querschnitt_tor): Rundkoerper an gemessenen Halbraeumen
+    n.X <= abstand im Hoehenbereich z0..z1 abflachen (Kappung = Ebenen-Sweep der Fototextur, kein Musterteil). Guard: Ebene >= KAPPUNG_MIN x Schaft vor der Achse, z1 > z0.
+    -> (Koerper, Belege)."""
+    if not kappung: return koerper_r, []
+    bel = []; L = float(math.hypot(x, y)) + 4.0 * r_s + 20.0
+    for K in kappung:
+        try:
+            nx, ny, c, z0, z1 = float(K["nx"]), float(K["ny"]), float(K["abstand"]), float(K["z0"]), float(K["z1"]); vor = c - (nx * x + ny * y)
+            if vor < KAPPUNG_MIN * r_s or z1 <= z0 + 0.05:
+                bel.append(dict(seite="wand", element=f"Rundkoerper-Kappung Sektor {K.get('theta')} verworfen", quelle="bauteile.rund_kappen",
+                                hinweis=f"Guard: Ebene {vor:.2f} m vor der Achse (min {KAPPUNG_MIN * r_s:.2f}) / z {z0}-{z1}")); continue
+            box = M.cube((L, 2 * L, z1 - z0)).translate((0.0, -L, z0)).rotate((0.0, 0.0, math.degrees(math.atan2(ny, nx)))).translate((c * nx, c * ny, 0.0))
+            koerper_r = koerper_r - box
+            bel.append(dict(seite="wand", element=f"Rundkoerper abgeflacht: Sektor {K.get('theta')} Grad, Flaeche {vor:.2f} m vor der Achse (Kreis {K.get('r_kreis')}, d {K.get('d')}), z {z0}-{z1}",
+                            quelle="FOTO-TEXTUR (tools/rund_aus_umriss.flaechen_probe/querschnitt_tor: Ebenen-Sweep frontal, beide Fotohaelften einig)", hinweis="Querschnitt an dieser Seite nicht kreisrund"))
+        except Exception as e:
+            bel.append(dict(seite="wand", element="FEHLER Rundkoerper-Kappung", quelle="bauteile.rund_kappen", hinweis=str(e)))
+    return koerper_r, bel
 
 
 def kegeldach_teile(KD, x, y, P, nseg=48):

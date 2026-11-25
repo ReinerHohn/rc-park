@@ -149,8 +149,9 @@ def tangenten(c, r, Cxy):
 
 class Bild:
     """Gradientenbild (Ausschnitt um den Kandidaten) eines Fotos + Projektion."""
-    def __init__(self, c, img, box, proj, q=1.0):
-        """q < 1: Ausschnitt verkleinert (21.11.2026: 120 nahe 12-MP-Fotos in voller Aufloesung = 11 GB, Lauf vom System beendet) - Radius bleibt >= MAX_R_PX/2 px."""
+    def __init__(self, c, img, box, proj, q=1.0, grau=False):
+        """q < 1: Ausschnitt verkleinert (21.11.2026: 120 nahe 12-MP-Fotos in voller Aufloesung = 11 GB, Lauf vom System beendet) - Radius bleibt >= MAX_R_PX/2 px.
+        grau=True (25.11.2026, flaechen_probe): geglaetteter Grauwert-Ausschnitt bleibt als float16 erhalten (Ebenen-Sweep der Flaechentiefe)."""
         import cv2
         self.c, self.proj = c, proj
         g = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -160,10 +161,19 @@ class Bild:
         if q < 1.0: a = cv2.resize(a, (max(4, int(a.shape[1] * q)), max(4, int(a.shape[0] * q))), interpolation=cv2.INTER_AREA)
         self.s = g.shape[1] / W * q; self.x0, self.y0 = x0 * q, y0 * q        # Pixel im Ausschnitt = (Bildpixel) * q - Versatz
         a = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.2)
-        self.gx = cv2.Sobel(a, cv2.CV_32F, 1, 0, ksize=3).astype(np.float16); self.gy = cv2.Sobel(a, cv2.CV_32F, 0, 1, ksize=3).astype(np.float16)   # float16: halber Speicher, Gradient braucht keine 7 Stellen
+        self.g = a.astype(np.float16) if grau else None
+        self.gx =cv2.Sobel(a, cv2.CV_32F, 1, 0, ksize=3).astype(np.float16); self.gy = cv2.Sobel(a, cv2.CV_32F, 0, 1, ksize=3).astype(np.float16)   # float16: halber Speicher, Gradient braucht keine 7 Stellen
 
     def pix(self, X):
         px, z, _ = self.proj(X, self.c); return px * self.s, z
+
+    def grauwerte(self, X):
+        """Grauwerte (bilinear) an 3D-Punkten X (n x 3); nan ausserhalb des Ausschnitts oder hinter der Kamera. Nur mit grau=True."""
+        p, z = self.pix(X); x = p[:, 0] - self.x0; y = p[:, 1] - self.y0; h, w = self.g.shape
+        ok = (z > 0.5) & (x >= 0) & (y >= 0) & (x < w - 1) & (y < h - 1); xi = np.clip(x, 0, w - 1.001); yi = np.clip(y, 0, h - 1.001)
+        x0 = np.floor(xi).astype(int); y0 = np.floor(yi).astype(int); fx = xi - x0; fy = yi - y0; G = self.g
+        v = G[y0, x0] * (1 - fx) * (1 - fy) + G[y0, x0 + 1] * fx * (1 - fy) + G[y0 + 1, x0] * (1 - fx) * fy + G[y0 + 1, x0 + 1] * fx * fy
+        return np.where(ok, v.astype(np.float32), np.nan)
 
     def quer(self, X, N3):
         """|Gradient . Bildrichtung der Normalen| an den 3D-Punkten X (n x 3) mit horizontaler Normalen N3 (n x 3)."""
@@ -384,6 +394,100 @@ def achse_tor(primaer, streuung, gegen, quellen):
     status = "rot" if rot else "warnung" if warn else "gruen"
     return dict(status=status, toleranz=round(tol, 3), toleranz_r=round(tol_r, 3), streuung=sx, gegenproben=ab, lagequellen=lq, warnungen=warn,
                 veto=f"Mitte > {LAGE_VETO} m von allen Lagequellen {list(lq)}" if rot else None)
+
+
+# ---- 25.11.2026 QUERSCHNITT-PROBE (Befund Tuer Nord f04 am Treppenturm: Kreis-Nordflaeche 3,12 m, Bestand 3,30, Tuer-F1 wollte 'weiter aussen'). Am Foto geklaert:
+# die Umriss-Abstimmung findet EINEN Kreis (getragen von West-/Suedbogen); der Querschnitt ist an der Anschlussseite aber abgeflacht (LoD2: Bogen + gerade Nordkante).
+# Ebenen-Sweep der Fototextur frontal vor der Flaeche (24 Fotos, beide Haelften gleich): Gewaende/Wand/Schild 2,94-3,00, Wand z 4-6 3,06 - der Kreis liegt dort 0,06-0,15 m
+# zu weit aussen; die Nordtangente selbst war NICHT gesperrt (Sektor 0 Grad: 12-13 Fotos in allen Filterstufen). Die Probe misst je Sektor/Hoehenband die Flaechentiefe
+# unabhaengig vom Kreis (Fototextur, keine Silhouette): Abweichung > PROBE_TOL = WARNUNG im achse_tor; nach innen = 'kappung' (Halbraum, bauteile.drehkoerper_aus_wolkenrest).
+PROBE_SEKTOR = 15        # Grad zwischen den Sektoren (24 rundum; je Sektor ein frontales Fenster am Kreis)
+PROBE_BAND = 1.5         # m Hoehenband je Fenster (Textur braucht Flaeche; feiner = zu wenig Struktur auf Putz)
+PROBE_HALB = 0.2         # m Fenster quer +-0,2: Pfeilhoehe eines Kreises r 1,5 ueber 0,4 m = 1,3 cm (Ebene genuegt)
+PROBE_ZELLE = 0.015      # m Raster im Fenster (~1 Fotopixel der Feinstufe, 150 px je Radius)
+PROBE_TIEFEN = (-0.40, 0.25, 0.02)   # m Suchbereich relativ zum Kreis (innen/aussen/Schritt): Abflachung bis 0,4 m, Vorsprung bis 0,25 m
+PROBE_COS = 0.5          # Blick hoechstens 60 Grad schraeg auf das Fenster (sonst Verzerrung > Zelle)
+PROBE_MIN_FOTOS = 6      # zwei Fotohaelften mit je >= 3 Fotos (Formfamilie aus >= 3 Fotos, CLAUDE.md)
+PROBE_MAX_FOTOS = 16     # die frontalsten/aufgeloestesten 16 (mehr bringt bei 2-cm-Schritt nichts, kostet Zeit)
+PROBE_SCHAERFE = 0.85    # Kostenminimum <= 85 % des Kurvenmedians (Putz ohne Textur: flache Kurve = keine Messung)
+PROBE_HAELFTEN = 0.04    # m: beide Fotohaelften muessen auf 4 cm (2 Schritte) dieselbe Tiefe finden
+PROBE_TOL = 0.08         # m: Fototiefe weiter als 8 cm vom Kreis = Querschnitt nicht kreisrund (Kreis-Toleranz ~5 cm + 1,5 Schritte)
+
+
+def _probe_kurve(bilder, idx, P0, n2, zs_, ds):
+    """Kosten je Tiefe ds (Varianz der hochpass-normierten Grauwerte ueber die Fotos idx) fuer das Fenster um P0 (Mitte, z Band zs_) mit Normale n2. nan = Foto faellt raus."""
+    import cv2
+    t2 = np.array([-n2[1], n2[0]]); us = np.arange(-PROBE_HALB, PROBE_HALB + 1e-9, PROBE_ZELLE); UU, ZZ = np.meshgrid(us, zs_); sh = UU.shape; K = []
+    for d in ds:
+        xy = P0[:2] + d * n2; X = np.c_[xy[0] + UU.ravel() * t2[0], xy[1] + UU.ravel() * t2[1], ZZ.ravel()]; V = []
+        for bi in idx:
+            v = bilder[bi].grauwerte(X)
+            if np.isnan(v).mean() > 0.05: continue
+            v = np.nan_to_num(v, nan=float(np.nanmean(v))).reshape(sh); v = v - cv2.GaussianBlur(v, (0, 0), 3)       # Hochpass: Helligkeit/Belichtung je Foto egal
+            V.append((v - v.mean()) / (v.std() + 1e-6))
+        K.append(float(np.mean(np.var(np.array(V), axis=0))) if len(V) >= 3 else np.nan)
+    return np.array(K)
+
+
+def flaechen_probe(bilder, x, y, r_von_z, z_lo, z_hi, verdeckt=None, sektoren=None, log=print):
+    """Flaechentiefe je Sektor/Hoehenband aus der FOTOTEXTUR (Ebenen-Sweep frontal, unabhaengig von Kreis und Silhouette). bilder: Bild-Objekte mit grau=True und .C;
+    r_von_z(z) = gebauter Radius; verdeckt(bi, X) -> True, wenn der Strahl zur Fenstermitte vorher einen Verdecker trifft. -> Liste dict(theta, z0, z1, r_kreis, d, tiefe,
+    streuung, fotos, schaerfe, gueltig, grund). d = Fototiefe - Kreis (m, + = aussen)."""
+    ds = np.arange(PROBE_TIEFEN[0], PROBE_TIEFEN[1] + 1e-9, PROBE_TIEFEN[2]); aus = []
+    baender = [(z0, min(z0 + PROBE_BAND, z_hi)) for z0 in np.arange(z_lo, z_hi - 0.5 * PROBE_BAND + 1e-9, PROBE_BAND)]
+    for th in (sektoren if sektoren is not None else np.arange(-180, 180, PROBE_SEKTOR)):
+        n2 = np.array([math.cos(math.radians(th)), math.sin(math.radians(th))])
+        for z0, z1 in baender:
+            zm = 0.5 * (z0 + z1); rk = float(r_von_z(zm)); P0 = np.array([x + rk * n2[0], y + rk * n2[1], zm]); E = dict(theta=int(th), z0=round(float(z0), 2), z1=round(float(z1), 2), r_kreis=round(rk, 3))
+            kand = []
+            for bi, B in enumerate(bilder):
+                v = np.asarray(B.C, float) - P0; cw = float(v[:2] @ n2) / max(np.linalg.norm(v), 1e-9)
+                if cw < PROBE_COS or (verdeckt is not None and verdeckt(bi, P0 + [0.05 * n2[0], 0.05 * n2[1], 0.0])): continue
+                if not np.isfinite(B.grauwerte(P0[None])[0]): continue
+                kand.append((cw * B.c["f_px"] * B.s / max(np.linalg.norm(v), 1e-9), bi, math.degrees(math.atan2(v[1], v[0]))))
+            kand = sorted(kand, reverse=True)[:PROBE_MAX_FOTOS]
+            if len(kand) < PROBE_MIN_FOTOS: aus.append(dict(E, gueltig=False, grund=f"nur {len(kand)} frontale unverdeckte Fotos", fotos=len(kand))); continue
+            idx = [k[1] for k in sorted(kand, key=lambda k: k[2])]; zs_ = np.arange(z0, z1 + 1e-9, PROBE_ZELLE)
+            K = _probe_kurve(bilder, idx, P0, n2, zs_, ds)
+            if not np.isfinite(K).sum() >= 5: aus.append(dict(E, gueltig=False, grund="Fenster nicht im Bild", fotos=len(idx))); continue
+            i = int(np.nanargmin(K)); sch = float(K[i] / np.nanmedian(K)); KA_, KB_ = (_probe_kurve(bilder, idx[h::2], P0, n2, zs_, ds) for h in (0, 1))
+            if not (np.isfinite(KA_).any() and np.isfinite(KB_).any()): dA = dB = st = float("nan")
+            else: dA = float(ds[int(np.nanargmin(KA_))]); dB = float(ds[int(np.nanargmin(KB_))]); st = abs(dA - dB) / 2
+            grund = ("Kurve flach (keine Textur, Schaerfe %.2f)" % sch if sch > PROBE_SCHAERFE else "Minimum am Suchrand" if i in (0, len(ds) - 1)
+                     else "Fotohaelften zu klein (< 3 Fotos im Bild)" if not np.isfinite(st)
+                     else "Fotohaelften uneinig (%.2f / %.2f)" % (dA, dB) if abs(dA - dB) > PROBE_HAELFTEN else None)
+            st = round(st, 3) if np.isfinite(st) else None
+            aus.append(dict(E, d=round(float(ds[i]), 3), tiefe=round(rk + float(ds[i]), 3), streuung=st, fotos=len(idx), schaerfe=round(sch, 3), gueltig=grund is None, grund=grund))
+    return aus
+
+
+def querschnitt_tor(probe, x, y, tol=PROBE_TOL, z_boden=0.0):
+    """Querschnitts-Tor aus flaechen_probe (25.11.2026): gueltige Fenster mit |d| > tol = Abweichung (Kreis passt dort nicht zur Fototextur) -> WARNUNG mit Ursache.
+    Nach INNEN (d < -tol): 'kappung' je Sektor = Halbraum n.X <= abstand (abstand = n.Achse + Kreis + Median d der abweichenden Baender), Hoehe vom untersten bis zum
+    obersten Band des Laufs (Laeufe getrennt durch klar runde Baender d >= -tol/2; ungemessene Baender trennen nicht), erster Lauf ab z_boden. Nie mit dem Kreis gemittelt."""
+    abw = [p for p in probe if p.get("gueltig") and abs(p["d"]) > tol]; warn = []; kap = []
+    for p in abw: warn.append(f"Querschnitt nicht kreisrund: Sektor {p['theta']} Grad z {p['z0']}-{p['z1']} Fototiefe {p['tiefe']} m, Kreis {p['r_kreis']} m (d {p['d']:+.2f}, "
+                              f"Ebenen-Sweep {p['fotos']} Fotos, Haelften +-{p['streuung']})")
+    for th in sorted({p["theta"] for p in abw if p["d"] < 0}):
+        # Laeufe je Sektor (z steigend): ein gueltiges Band mit d >= -tol/2 (klar rund oder aussen) trennt; ungemessene Baender (Putz ohne Textur) trennen nicht.
+        # Ein Lauf zaehlt nur mit >= 1 Band jenseits tol; Tiefe = Median aller gleichgerichteten Baender (d < -tol/2) im Lauf; Hoehe bis an die trennenden Baender.
+        B_ = sorted([p for p in probe if p["theta"] == th], key=lambda p: p["z0"]); laeufe = [[]]; grenze = [None]
+        for p in B_:
+            if p.get("gueltig") and p["d"] >= -tol / 2:
+                if laeufe[-1]: laeufe.append([]); grenze.append(p["z1"])
+                else: grenze[-1] = p["z1"]
+                continue
+            if p.get("gueltig"): laeufe[-1].append(p)
+        n2 = np.array([math.cos(math.radians(th)), math.sin(math.radians(th))]); gu_ = [p for p in B_ if p.get("gueltig")]
+        for L_, g0 in zip(laeufe, grenze):
+            if not any(p["d"] < -tol for p in L_): continue
+            dm = float(np.median([p["d"] for p in L_])); rk = float(np.median([p["r_kreis"] for p in L_]))
+            zu = g0 if g0 is not None else z_boden                                                  # erster Lauf beginnt am Boden (darunter kein gueltiges Band)
+            nach = [p for p in gu_ if p["z0"] >= L_[-1]["z1"] - 1e-6 and p["d"] >= -tol / 2]; zo = nach[0]["z0"] if nach else B_[-1]["z1"]   # bis zum trennenden Band, sonst bis zum Ende des Probenbereichs
+            kap.append(dict(theta=int(th), nx=round(float(n2[0]), 6), ny=round(float(n2[1]), 6), abstand=round(float(n2 @ [x, y]) + rk + dm, 3), d=round(dm, 3), r_kreis=round(rk, 3),
+                            z0=round(float(zu), 2), z1=round(float(zo), 2), baender=len(L_), d_baender=[p["d"] for p in L_]))
+    return dict(status="warnung" if abw else "gruen", toleranz=tol, abweichungen=len(abw), gemessen=sum(1 for p in probe if p.get("gueltig")), fenster=len(probe),
+                warnungen=warn, kappung=kap)
 
 
 def bewerten(bilder, obs, c, r, gew=None):
@@ -841,6 +945,7 @@ def main(argv=None):
     ap.add_argument("--wolke", help="dichte Wolke (npy, Kamerarahmen); Standard konvergenz_wolke.wolke_pfad"); ap.add_argument("--ohne-kranz", action="store_true", help="alter Weg (Traufe aus der Silhouette)")
     ap.add_argument("--verdecker", choices=("auto", "unabhaengig", "stl", "ohne"), default="auto", help="25.11.2026: Verdecker der Messung; auto = 'unabhaengig' (STL ausserhalb der Zone + LoD2-Nachbarn), ohne LoD2 'stl'. Gegenproben laufen immer mit.")
     ap.add_argument("--ohne-gegenprobe", action="store_true", help="nur der gewaehlte Verdecker (keine Gegenproben/Fotohaelften; Vergleichslaeufe)")
+    ap.add_argument("--ohne-probe", action="store_true", help="25.11.2026: keine Querschnitts-Probe (Ebenen-Sweep der Flaechentiefe je Sektor, flaechen_probe)")
     a = ap.parse_args(argv)
     od = os.path.dirname(os.path.abspath(a.objekt)); A = os.path.join(od, "audit"); kp = a.koerper or os.path.join(A, "koerper_auto.json"); KA = lade(kp)
     if not KA: print("keine", kp); return 3
@@ -893,7 +998,7 @@ def main(argv=None):
             box = (p[:, 0].min() - 10, p[:, 1].min() - 10, p[:, 0].max() + 10, p[:, 1].max() + 10)
             rpx_bild = rpx * im.shape[1] / (c["cx"] * 2); drei = []
             for ziel in (STUFEN_R_PX[0], STUFEN_R_PX[1], a.max_r_px):
-                B = Bild(c, im, box, FO.projektion, min(1.0, ziel / max(rpx_bild, 1e-6))); B.Cxy = np.asarray(C[:2], float); B.C = np.asarray(C, float); B.nr = nr; B.pf = pf; drei.append(B)
+                B = Bild(c, im, box, FO.projektion, min(1.0, ziel / max(rpx_bild, 1e-6)), grau=(ziel == a.max_r_px and not a.ohne_probe)); B.Cxy = np.asarray(C[:2], float); B.C = np.asarray(C, float); B.nr = nr; B.pf = pf; drei.append(B)
             kal.append((c, np.asarray(C, float), [v / (im.shape[1] / (c["cx"] * 2)) for v in box]))
             del im; bilder.append(drei[0]); stufe[0].append(drei[0]); stufe[1].append(drei[1]); stufe[2].append(drei[2])
         # 25.11.2026 Verdecker-Varianten: Hauptmessung + Gegenproben (achse_tor). 'unabhaengig' braucht kein Vormodell (eigen leer), 'stl' = alter Weg.
@@ -964,6 +1069,19 @@ def main(argv=None):
             print(f"  ACHSE-TOR {T_['status'].upper()}: Toleranz {T_['toleranz']} m (r {T_['toleranz_r']}); Gegenproben " + "; ".join(f"{n} d {v['d_mitte']} dr {v['d_r']:+}" for n, v in T_["gegenproben"].items())
                   + "; Lagequellen " + "; ".join(f"{n} x {v['x']} y {v['y']} r {v['r']} d {v['d_mitte']}" for n, v in T_["lagequellen"].items()))
             for w_ in T_["warnungen"] + ([T_["veto"]] if T_["veto"] else []): print("  WARNUNG Achse:", w_)
+        if not a.ohne_probe:                                                       # 25.11.2026 Querschnitts-Probe: Flaechentiefe aus Fototextur je Sektor (flaechen_probe)
+            Kz = U.get("kranz") or {}; z_pr = min([v for v in (Kz.get("z_unterkante") if Kz.get("gueltig") else None, U.get("traufe"), U.get("oberkante"), zb) if v is not None]) - 0.2
+            zp_ = np.array([p[0] for p in U["profil"]], float); rp_ = np.array([p[1] for p in U["profil"]], float)
+            vk_ = (lambda bi, X: bool(verdeckt_strahlen(inter, normalen, stufe[2][bi].C, np.asarray([X], float), eigen)[0])) if inter is not None else None
+            PR = flaechen_probe(stufe[2], U["x"], U["y"], lambda z: float(np.interp(z, zp_, rp_)), za, z_pr, verdeckt=vk_)
+            Q_ = querschnitt_tor(PR, U["x"], U["y"], tol=max(PROBE_TOL, (U.get("achse_tor") or {}).get("toleranz_r", 0.0)), z_boden=0.0); Q_["fenster_liste"] = PR; U["querschnitt"] = Q_
+            print(f"  QUERSCHNITT {Q_['status'].upper()}: {Q_['gemessen']} von {Q_['fenster']} Fenstern gemessen (Fototextur), {Q_['abweichungen']} weiter als {Q_['toleranz']} m vom Kreis; "
+                  + "; ".join(f"Sektor {p['theta']} z {p['z0']}-{p['z1']} d {p['d']:+.2f}" for p in PR if p.get("gueltig")))
+            for w_ in Q_["warnungen"]: print("  WARNUNG Querschnitt:", w_)
+            for k_ in Q_["kappung"]: print(f"  Kappung Sektor {k_['theta']}: Flaeche {k_['d']:+.2f} m vom Kreis, z {k_['z0']}-{k_['z1']} ({k_['baender']} Baender)")
+            if U.get("achse_tor") and Q_["warnungen"]:
+                U["achse_tor"]["warnungen"] = U["achse_tor"]["warnungen"] + Q_["warnungen"]
+                if U["achse_tor"]["status"] == "gruen": U["achse_tor"]["status"] = "warnung"
         U["quelle"] = "tools/rund_aus_umriss.py: Umriss-Tangenten in kalibrierten Fotos (messprotokoll/K-*.json), Abstimmung je Foto/Seite/Hoehe normiert"
         U["annahmen"] = ["ANNAHME: Traufe = groesster Radius > 108 % des Schafts in der oberen Haelfte (Dachueberstand), sonst Beginn der Verjuengung < 85 %", "Spitze ueber dem Ende der Umriss-Stuetze FEHLT (nicht gemessen, nicht erfunden)", f"ANNAHME: Oberkante = Ende der Umriss-Stuetze (< {STUETZE_ENDE:.0%} des Medians)", "ANNAHME: Querschnitt kreisrund, Achse lotrecht"]
         gut = U["fotos"] >= MIN_FOTOS and min(U["fotos_links"], U["fotos_rechts"]) >= MIN_SEITEN_FOTOS
@@ -994,6 +1112,7 @@ def main(argv=None):
             H["traufe"] = U["traufe"]
             H["kreis"] = dict(x=U["x"], y=U["y"], r=U["r"], rest=U["rest_beob"], quelle="foto_umriss"); H["profil"] = [[p[0], p[1], p[2]] for p in ok_]; H["mass_quelle"] = "foto_umriss"
             H["dach"] = U.get("dach")                                                  # bauteile.drehkoerper_aus_wolkenrest baut den Kegel nur, wenn gueltig
+            H["kappung"] = (U.get("querschnitt") or {}).get("kappung") or []            # 25.11.2026: Abflachung aus der Fototextur (querschnitt_tor), absolute Halbraeume
         if gut: rc = 0
         try: bild(bilder, H, U, os.path.join(A, f"rund_umriss_{H.get('id', 'r')}.jpg"), verd)
         except Exception as e: print("  Bild fehlgeschlagen:", e)
