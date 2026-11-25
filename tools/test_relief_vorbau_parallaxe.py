@@ -4,10 +4,10 @@ Holzgalerie wellig mit Brocken, unruhige Flaeche ueber dem Vordach; Foto + Handb
 
 URSACHE (Beleg 1122zf w02_voll: 8,87 m2 'Tiefensprung belegt'): jede Wandkante >= 2,5 cm vor/hinter dem ZONEN-Median zaehlte als Beleg - ohne Obergrenze,
 Dichte je Umriss, Fotozahl, und ohne Pruefung, ob der Koerper das Netzabbild eines Vorbauteils (Galerie-Holm/-Boden) oder die Dachflaeche des Vordachs ist;
-unter 5 cm blieb das Netzrelief wellig. Synthetisch (Wand rel 0,10, Zone u 0..12, z 0..10, Vordach Traufe z 7 / Anschluss z 10):
+unter 5 cm blieb das Netzrelief wellig. Synthetisch (Wand rel 0,10, Zone u 0..12, z 0..10, Vordach-Abdeckung z 7..10):
   A Parallaxe-Brocken: 2 m2 0,15 vor der Wand, 30 Umrisskanten 0,15 vor der Wand (duenn)         -> Wandebene
   B Galerie-Holm: Band 0,15 vor der Wand, dichte Wandkanten UND dichte Vorbaukanten dort          -> Wandebene (alt: belegt = ROT)
-  C unter dem Vordach (z 8..9.5): dichte Kanten aus 6 Fotos                                      -> Wandebene (alt: belegt = ROT)
+  C unter dem Vordach (z 8..9.5, dach-Maske vordach_abdeckung): dichte Kanten aus 6 Fotos       -> Wandebene (Regression Vordach-Agent)
   D Kanten aus EINEM Referenzfoto                                                                -> Wandebene (alt: belegt = ROT)
   E Wellen 3 cm (unter 'band') in der Zone                                                       -> Ebene, Streuung < 5 mm (alt: wellig = ROT)
   F echter Block 0,15 vor der Wand, Umrisskanten dicht, 6 Fotos, keine Vorbaukanten               -> bleibt
@@ -66,13 +66,14 @@ K += umriss(6.0, 2.0, 0.6, 0.6, 300, 0.15, [4])                 # D: ein Foto
 K += umriss(10.0, 5.5, 0.6, 0.6, 300, 0.15, range(6))           # F: echt
 K = np.array(K)
 KV = np.array([(rng.uniform(4.0, 8.0), 5.0 + rng.normal(0, 0.05), 1.2) for _ in range(1500)])   # Vorbau-Ebene: Holm an seiner wahren (u, z)
-zonen = [(0.0, 12.0, 0.0, 10.0, 7.0, 10.0)]
+zonen = [(0.0, 12.0, 0.0, 10.0)]
+DACH = (uu <= 12.0) & (zz >= 7.0) & (zz <= 10.0)                        # vordach_abdeckung (Vordach-Agent, merge-probe-34)
 
 
 def lauf(name, alt, kanten=K, zon=zonen, f=f_in):
     if alt: os.environ["OHNE_VORBAU_EBENE"] = "1"
     else: os.environ.pop("OHNE_VORBAU_EBENE", None)
-    fo = os.path.join(td, name + ".npz"); inf = PW.relief_vorbau_flach(f, fo, zon, kanten, kanten_vb=KV); os.environ.pop("OHNE_VORBAU_EBENE", None)
+    fo = os.path.join(td, name + ".npz"); inf = PW.relief_vorbau_flach(f, fo, zon, kanten, kanten_vb=KV, dach=DACH); os.environ.pop("OHNE_VORBAU_EBENE", None)
     return np.load(fo)["rel"], inf
 
 
@@ -91,7 +92,7 @@ pruef(np.abs(N[aussen] - rel[aussen]).max() < 1e-6, "H ausserhalb der Zone unver
 # ROTE PROBE: alter Beleg (21.11.) haelt die Brocken fuer belegt -> der Test muss den alten Stand erkennen
 No, info = lauf("alt", True)
 rot = [n for n, m_ in (("A", A), ("B", B), ("C", C), ("D", D)) if not eben(No, m_)]
-pruef(len(rot) >= 3, f"ROTE PROBE: alter Weg (OHNE_VORBAU_EBENE=1) baut Brocken {rot} (erwartet >= 3 von A-D)")
+pruef("B" in rot and "D" in rot, f"ROTE PROBE: alter Beleg (OHNE_VORBAU_EBENE=1) baut die Brocken hinter der Galerie {rot} (erwartet B Holm-Abbild und D Ein-Foto-Kanten)")
 pruef(float(np.std(No[welle & ~(A | B | C | D | Fb)])) > 0.01, "ROTE PROBE: alter Weg laesst die Wellen stehen")
 # 3-Spalten-Kanten (ohne ref) bleiben gueltig: F bleibt, A flach
 N3, _ = lauf("drei", False, kanten=K[:, :3])
