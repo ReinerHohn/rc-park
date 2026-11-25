@@ -93,6 +93,9 @@ MESS_STUFEN = [
          eingabe="Wandversatz des VORLAUFS (schleife_korrekturen.json) setzt den Messkoerper der Orthos dieses Laufs (laufuebergreifende Rueckkopplung)", beleg="tools/fassade_ortho.py:61 (wandversatz), tools/wandlage_fotokanten.py:116-120; gesamtkette.py:749, :837"),
     dict(stufe="mono_relief", werkzeug="tools/relief_aus_fotos_mono.py --stl messkoerper", datei=None, leser=None,
          eingabe="Verdecker = Messkoerper (modellfrei seit 22.11., liegt aber auf dem Wandversatz des Vorlaufs)", beleg="tools/relief_aus_fotos_mono.py:8; gesamtkette.py:729, :738"),
+    dict(stufe="bauteil_korrektur", werkzeug="tools/bauteil_korrektur.py", datei="audit/bauteil_korrektur.json", leser="lies_block",
+         eingabe="Startwert = Messwert der Massliste (Vorergebnis derselben Kette), Probe-STL aus dem eigenen Generator; Gegenprobe: Start um einen Rasterschritt nach links/rechts getauscht",
+         beleg="tools/bauteil_korrektur.py:195 (korrigiere, Tauschtest start_minus/plus), :206 (Masken der Fensterraender); gesamtkette.py:966"),
 ]
 # Stufen, die ein Vormodell lesen, aber nur VERGLEICHEN (Tor/Bericht, kein Mass fliesst in den Bau): kein Tauschtest noetig, nur Bericht
 VERGLEICHS_STUFEN = [

@@ -350,6 +350,36 @@
    "wert": 0.02,
    "beleg": "Hoechste Bodenaufloesung der Fotos fuer die Messung in m/px; sollte aus der Foto-Aufloesung folgen",
    "wirkung": "Fotoauswahl, Bau nur mit MIT_HOLZ_TIEFE_BAU=1"
+  },
+  "tools/bauteil_korrektur.py:K_FENSTER": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "Suchfenster = +-3 Sigma der Mess-Unsicherheit aus der Massliste (Definitionsgroesse, 3-Sigma-Faktor)",
+   "wirkung": "Suchbereich des Foto-Korrektors; Annahme entscheidet erst das Halte-/Nulltor"
+  },
+  "tools/bauteil_korrektur.py:K_ANNAHME": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Faktor auf den Standardfehler des gepaarten Halte-Gewinns (bewusst NICHT k=2 des Bestand-Tors: andere Schwelle als das urteilende Tor, Lehre zirkulaere Messung 25.11.)",
+   "wirkung": "Annahme einer Foto-Korrektur (sonst bleibt der Messwert)"
+  },
+  "tools/bauteil_korrektur.py:ANTEIL_MIN": {
+   "klasse": "A",
+   "wert": 0.75,
+   "beleg": "Vorzeichentest-Anteil verbesserter Halte-Fotos (4 von 4 / 6 von 8, einseitig p ~ 0,06-0,15); Definitionsgroesse zusaetzlich zum 3-SE-Kriterium",
+   "wirkung": "Annahme einer Foto-Korrektur"
+  },
+  "tools/bauteil_korrektur.py:FENSTER_ANNAHME_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME Mess-Unsicherheit, wenn die Massliste keine nennt (Kantentiefe streut 0,1-0,15 m je Punkt, tauschtest TOL_MIN-Kommentar); Protokoll meldet 'ANNAHME' in unsicherheit_quelle; sollte je Stufe aus Fotohaelften kommen",
+   "wirkung": "nur Suchfenster, keine Gestalt ohne Halte-/Nulltor"
+  },
+  "tools/bauteil_korrektur.py:FENSTER_MIN_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "kleinstes halbes Suchfenster ~ 1-2 Pixel bei 25 m Abstand und 4000-px-Fotos; sollte aus der Bodenaufloesung der Zonenkameras folgen",
+   "wirkung": "nur Suchfenster"
   }
  },
  "weitere": [
