@@ -658,6 +658,12 @@
    "beleg": "Fotos hoechstens 60 Grad schraeg auf die Wandebene (wie rund_aus_umriss.PROBE_COS); sollte aus der Verzerrung je Zelle (Pixelgroesse / cos) gegen SEITE_TOL folgen",
    "wirkung": "Fotoauswahl fuer seite_aus_fotos"
   },
+  "tools/loch_gewaende.py:GEW_MIN": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Gewaende-Aussenkante (_aussenkante) mindestens 5 cm jenseits der gemessenen Lochkante, sonst waere es dieselbe Kante (Sobel-Fenster 3 Zellen a 5 mm + Gruppenbreite 2 x SEITE_TOL); 1122zh f04 rechts: Lochkante 1,135, Aussenkante 1,35 (Gewaende 0,21 m); sollte aus der Kantenbreite im Streifen folgen",
+   "wirkung": "Gewaendestreifen an angeschnittener Seite ja/nein"
+  },
   "tools/rund_aus_umriss.py:PROBE_OEFFNUNG_ANTEIL": {
    "klasse": "A",
    "wert": 0.5,
