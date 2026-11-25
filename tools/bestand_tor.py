@@ -10,7 +10,8 @@ Kasten aus ihrem STL ausgeschnitten (konvergenz.teile_schreiben) und an denselbe
 MESSUNG (GPU, tools/teil_fotoform.py): Foto-F1 je Zone und Foto (Praezision/Recall der Modellkanten gegen die Fotokanten im sichtbaren Teilbereich).
 URTEIL je Zone (gepaart ueber die gemeinsamen Fotos): d_i = F1_neu_i - F1_best_i; Rauschen = Standardfehler sd(d)/sqrt(n) (Nullkontrolle: derselbe Stand gibt
 d = 0); RUECKSCHRITT, wenn mean(d) < -k x Standardfehler UND mean(d) < -Nullrauschen (Nullkontrolle = k x Streuung der Bestands-F1 ueber die Fotos / sqrt(n), d. h. wie genau die Zonen-F1 ueberhaupt bekannt ist; bestand.json "nullrauschen" je Zone ueberschreibt), n >= min_fotos.
-Keine feste F1-Schwelle. FORTSCHREIBEN (bestand.json + Bestand-STL/Teile auf der Datenplatte) nur, wenn KEINE Zone schlechter ist (mean(d) >= 0 in allen
+Keine feste F1-Schwelle. GEGENPROBE (25.11.2026, L38): jede rote Zone wird im VEREINIGTEN Bildbereich (Bestand- + neues Zonen-STL, teil_fotoform --bereich_von) nachgemessen;
+nur wenn sie auch dort schlechter ist, bleibt sie rot, sonst Urteil MESSARTEFAKT (Kasten eingefroren, Inhalt in der Tiefe verrutscht - Fall 1122zd fenster_tuer_f04). FORTSCHREIBEN (bestand.json + Bestand-STL/Teile auf der Datenplatte) nur, wenn KEINE Zone schlechter ist (mean(d) >= 0 in allen
 beurteilten Zonen) - neue Zonen kommen dann dazu.
 Ablage: modelle/<objekt>/bestand/bestand.json (klein, ins Repo); STL und Zonen-STLs: /media/oem/rcdaten/rc-park_bestand/<objekt>/ (gross, nie ins Repo).
 Bericht je Lauf: modelle/<objekt>/audit/bestand_tor.json ('rueckschritt': Liste "zone F1 alt->neu") - tools/merge_sperre.sh liest ihn.
@@ -76,6 +77,31 @@ def urteil(bestand, neu, k=2.0, min_fotos=3):
     for z in neu:
         if z not in (bestand.get("zonen") or {}): erg[z] = dict(urteil="neu", neu=round(float(np.mean(list(neu[z].values()))), 4), n=len(neu[z]))
     return dict(zonen=erg, rueckschritt=rs, alle_mindestens=alle and not rs)
+
+
+def gegenprobe_gleicher_bereich(U, messe, k=2.0, min_fotos=3):
+    """GEGENPROBE IM GLEICHEN BILDBEREICH (25.11.2026, REZEPT L38 "vorher/nachher nur auf gleichem Bereich"; Befund Kette 1122zd fenster_tuer_f04 0,810 -> 0,702):
+    Die Zonen-F1 misst Modell- gegen Fotokanten im SICHTBAREN TEILBEREICH des ausgeschnittenen Zonen-STLs (teil_fotoform). Der Kasten ist eingefroren, aber sein Inhalt
+    nicht: rueckt die Traegerflaeche in der Tiefe (Treppenturm r 1,76 -> 1,58 m, Tueroberflaeche w 0,30 -> 0,14 m), liegt im selben w-Fenster ein anderer Teil des Modells
+    (Bestand: nur die Tuernische, Flaeche und Gewaende knapp ausserhalb w 0,3; neu: Nische + Turmmantel + Gewaende) -> anderer Bildbereich, F1 nicht vergleichbar.
+    Darum wird jede rote Zone ein zweites Mal gemessen: Bestand- UND neues Zonen-STL im VEREINIGTEN Bereich beider (teil_fotoform --bereich_von, je mit seinem ganzen
+    STL als Verdecker). Rot bleibt sie nur, wenn sie auch dort schlechter ist (gleiche Urteilslogik). Fehlt die Gegenprobe (Ablage weg, Messung leer), bleibt sie rot.
+    messe(zone, 'alt'|'neu') -> {foto: f1} im vereinigten Bereich. Aendert U an Ort und Stelle; -> {zone: Gegenprobe-Eintrag}."""
+    gp = {}
+    for z, e in list((U.get("zonen") or {}).items()):
+        if e.get("urteil") != "RUECKSCHRITT": continue
+        try: a_, n_ = messe(z, "alt") or {}, messe(z, "neu") or {}
+        except Exception as ex: a_, n_ = {}, {}; print(f"  Gegenprobe {z}: Messung fehlgeschlagen ({ex}) - bleibt rot")
+        V = urteil(dict(zonen={z: dict(f1=a_)}), {z: n_}, k=k, min_fotos=min_fotos)["zonen"].get(z) or {}
+        gp[z] = dict(V, bereich="vereinigt (Bestand + neu, teil_fotoform --bereich_von)")
+        e["gegenprobe"] = gp[z]
+        if V.get("urteil") in ("gleich", "besser"):
+            e["urteil"] = "MESSARTEFAKT"; e["grund"] = (f"anderer Bildbereich: im vereinigten Bereich F1 {V['alt']:.3f} -> {V['neu']:.3f} ({V['urteil']}); Rueckschritt nur im eigenen Bereich "
+                                                       f"{e['alt']:.3f} -> {e['neu']:.3f} (L38)")
+            U["rueckschritt"] = [r for r in U["rueckschritt"] if not r.startswith(f"{z} F1 ")]
+            print(f"  Gegenprobe {z}: {e['grund']} -> kein Rueckschritt")
+        else: print(f"  Gegenprobe {z}: auch im vereinigten Bereich {V.get('urteil')} ({V.get('grund') or ''}{V.get('alt', '')} -> {V.get('neu', '')}) - bleibt rot")
+    return gp
 
 
 def zonen_einfrieren(od, daten, n=8):
@@ -176,6 +202,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--bestand"); ap.add_argument("--aus")
     ap.add_argument("--anlegen", action="store_true", help="Bestand aus --stl anlegen/ueberschreiben (ohne Vergleich) - nur fuer einen nachweislich guten Stand")
     ap.add_argument("--messung", help="teil_fotoform-Bericht des neuen Stands (statt GPU-Messung; Tests)"); ap.add_argument("--teile_dir")
+    ap.add_argument("--messung_gegenprobe", help="Tests: {'alt': Bericht, 'neu': Bericht} der Gegenprobe im vereinigten Bereich (statt GPU)")
     ap.add_argument("--daten", help="Datenordner des Objekts (Fassadenrahmen; Standard /media/oem/scan/rc-park_daten/<objekt>)"); ap.add_argument("--fotos", type=int, default=8)
     ap.add_argument("--k", type=float, default=2.0, help="Rauschfaktor (Standardfehler der gepaarten Differenz)"); ap.add_argument("--min_fotos", type=int, default=3)
     ap.add_argument("--ebenen", help="ebenen.json fuer das Eingangs-Tor (Standard <daten>/ebenen/ebenen.json)")
@@ -207,6 +234,19 @@ def main(argv=None):
         json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False)
         print(f"BESTAND angelegt: {len(neu)} Zonen -> {bp}" + ("" if a.anlegen else " (kein Bestand vorhanden - KEIN Urteil in diesem Lauf)")); return 0 if a.anlegen else 2
     U = urteil(B, neu, k=a.k, min_fotos=a.min_fotos)
+    if U["rueckschritt"]:                                                            # 25.11.2026: rote Zonen im GLEICHEN Bildbereich nachmessen (L38, gegenprobe_gleicher_bereich)
+        if a.messung_gegenprobe:                                                     # Tests: {'alt': teil_fotoform-Bericht, 'neu': ...} statt GPU
+            GJ = json.load(open(a.messung_gegenprobe)); GA, GN = zonen_f1(GJ.get("alt") or {}), zonen_f1(GJ.get("neu") or {})
+            messe = lambda z, s: (GA if s == "alt" else GN).get(z) or {}
+        elif not a.messung:
+            ab = B.get("stl_ablage") or ""; zb = os.path.join(ab, "zonen")
+            stl_b = next((os.path.join(ab, f) for f in sorted(os.listdir(ab)) if f.endswith(".stl")), None) if os.path.isdir(ab) else None
+            def messe(z, s):
+                if not (stl_b and os.path.exists(os.path.join(zb, z + ".stl")) and os.path.exists(os.path.join(td, z + ".stl"))): return {}
+                ff = fotos_z.get(z) or (B["zonen"].get(z) or {}).get("fotos") or []
+                return (messen(op, zb, stl_b, {z: ff}, bereich_von=td) if s == "alt" else messen(op, td, stl, {z: ff}, bereich_von=zb)).get(z) or {}
+        else: messe = None
+        if messe: U["gegenprobe"] = gegenprobe_gleicher_bereich(U, messe, k=a.k, min_fotos=a.min_fotos)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, **U)
     for z, e in sorted(U["zonen"].items()):
