@@ -1063,7 +1063,12 @@ def holz_querschnitt(km):
         kb = [float(b_) - float(a_) for a_, b_ in ((km.get("konsolen") or {}).get("lage") or []) if 0.05 <= float(b_) - float(a_) <= 0.6]
         if not kb: return None
         b = float(np.median(kb)); q = "ANNAHME aus Fotokanten: Holzbreite = Median der %d Konsolen-Kantenstuecke %.2f m (kein Pfosten mit zwei Flanken)" % (len(kb), b)
-    return dict(breite=round(b, 3), tiefe=round(b, 3), quelle=q, tiefe_quelle="ANNAHME: Tiefe = gemessene Breite (quadratisch) - Seitenansicht der Galerie fehlt (Fotoauftrag)")
+    # 25.11.2026 (Nutzer "Neu ist schlechter", Klotz-Pfosten): Tiefe nie pauschal = Breite, sondern nach unten durch Fotomasse begrenzt - nie dicker als die gemessene
+    # Breite UND nie dicker als die schmalsten belegten Konsolen-Kantenstuecke (dasselbe Holzwerk, an der Front mit zwei Flanken gemessen).
+    kb_ = [float(b_) - float(a_) for a_, b_ in ((km.get("konsolen") or {}).get("lage") or []) if 0.05 <= float(b_) - float(a_) <= 0.6]
+    t = min([b] + ([float(np.percentile(kb_, 25))] if kb_ else [])); tq = "ANNAHME: Tiefe = min(gemessene Breite %.2f%s) = %.2f m - Seitenansicht der Galerie fehlt (Fotoauftrag)" % (
+        b, ", Konsolen-Kantenstuecke 25%%-Quantil %.2f" % float(np.percentile(kb_, 25)) if kb_ else "", t)
+    return dict(breite=round(b, 3), tiefe=round(t, 3), quelle=q, tiefe_quelle=tq)
 
 
 def treppen_anteil(mesh, o, d, n, u0, u1, z0, z1, w_min=0.1, zelle=0.1, klein=(0.03, 0.4)):
@@ -1134,7 +1139,11 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     teile.append(KK(Kb["u0"], Kb["u1"], Kb["z_unten"], so_, wi, wf))                                   # Schwelle + Boden
                     teile.append(KK(Kb["u0"] - 0.05, Kb["u1"] + 0.05, hu_, Kb["z_oben"], hh_, hf_))                     # Holm (steht vor)
                     for k_ in (Br_.get("knaggen") or []) if QS_ else []:                                                # Knaggen: Trapez, unten Haufenbreite, oben Pfostenbreite, Pfostentiefe
-                        bq_ = 0.5 * QS_["breite"]; um_ = 0.5 * (k_["u0"] + k_["u1"]); hb_ = max(0.5 * (k_["u1"] - k_["u0"]), bq_)
+                        bq_ = 0.5 * QS_["breite"]
+                        if k_.get("art") == "kopfband":                                                                # 25.11.2026: schraeges Holz Schwelle (u_fuss) -> Pfosten am Holm (u_kopf), Holzquerschnitt
+                            uf_ = k_["u_fuss"] + (bq_ if k_["u_fuss"] < k_["u_kopf"] else -bq_); uk_ = k_["u_kopf"]
+                            teile.append(WG.huelle([(u_ + s_ * bq_, z_, w_) for u_, z_ in ((uf_, so_ - 0.02), (uk_, hu_ + 0.02)) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)])); continue
+                        um_ = 0.5 * (k_["u0"] + k_["u1"]); hb_ = max(0.5 * (k_["u1"] - k_["u0"]), bq_)
                         teile.append(WG.huelle([(um_ + s_ * hb_, so_ - 0.02, w_) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)] + [(um_ + s_ * bq_, hu_ + 0.02, w_) for s_ in (-1, 1) for w_ in (wf - QS_["tiefe"], wf)]))
                     z_p0 = so_ - 0.02
                     ann.append("Bruestung offen (Kanten): Schwelle z %.2f-%.2f%s, Holm z %.2f-%.2f vor bis w %.2f%s, %d Knaggen (Trapez: unten gemessene Haufenbreite, oben/stark = Holzquerschnitt)"
