@@ -147,6 +147,36 @@
    "beleg": "Probenversatz der Gegenprobe (Vormodell +-0,3 m, > 2 x EINIG_M) - Definition der Probe, kein Urteil",
    "wirkung": "-"
   },
+  "tools/hoehen_angleich.py:TT_ZUORD_M": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Zuordnung Linie <-> Linie im verschobenen Tauschtest-Lauf (Modell-Lage z + Versatz, naechste nach Modell-Lage, nie nach Messwert); 1122zf +x:z12.07 Zug-Median wanderte > 0,1 m; eine Fehlzuordnung misst eine andere Datenlinie -> rot, nie falsch gruen",
+   "wirkung": "nur Tauschtest-Tor, keine Gestalt"
+  },
+  "tools/hand_vergleich.py:REG_MIN_HEBEL_M": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "z-Spanne der Hoehenpaare, ab der b (Massstab) von a (Nullpunkt) trennbar ist; 1122zf 45 m Spanne, sigma_b 0,17 %; sollte aus sigma_b folgen (sigma_b ~ rms / Spanne)",
+   "wirkung": "nur Bericht hand_vergleich, kein Tor, keine Gestalt"
+  },
+  "tools/hand_vergleich.py:REG_SIG": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Definition (wie tauschtest TOL_K, boden_dgm1 TOL_K)",
+   "wirkung": "nur Bericht"
+  },
+  "tools/hand_vergleich.py:REG_EINIG": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2-Sigma-Einigkeit Regressions-Nullpunkt gegen DGM1-Bodenpaar (Definition)",
+   "wirkung": "nur Bericht"
+  },
+  "tools/hand_vergleich.py:REG_B_MIN": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "Massstab unter 0,2 % = 0,1 m auf 50 m Turmhoehe (halbe Bauteiltoleranz 0,3) ist kein Befund, auch bei verschwindender Streuung (synthetisch exakte Daten)",
+   "wirkung": "nur Bericht"
+  },
   "tools/linien_bauteile.py:VERL_ANTEIL": {
    "klasse": "C",
    "wert": 0.5,
