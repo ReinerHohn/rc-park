@@ -59,7 +59,7 @@ r4 = BT.lage_vergleich(T_alt, T_neu, GEO, P[:3])
 pruefe("zu wenig Wolke -> kein Urteil", r4.get("urteil") == "kein Urteil", json.dumps(r4))
 
 # lage_gegenprobe: Urteil bleibt, Bericht haengt an; ohne Wolke 'kein Urteil'
-td = tempfile.mkdtemp(prefix="test_bestand_lage_")
+td = __import__("pfade").temp_ordner(prefix="test_bestand_lage_")
 def stl_schreiben(T, p, fk):
     V = (T / fk).astype("<f4"); A = np.zeros(len(V), dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])); A["v"] = V
     with open(p, "wb") as fh: fh.write(b"\0" * 80 + np.uint32(len(V)).tobytes() + A.tobytes())

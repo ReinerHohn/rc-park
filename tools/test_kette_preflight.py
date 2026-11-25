@@ -16,7 +16,7 @@ def pruef(b, t):
 codes = lambda F: sorted({c for c, _ in F})
 ALLE = ["bauen", "kanten", "fassaden", "seiten", "html"]
 
-td = tempfile.mkdtemp(prefix="preflight_")
+td = __import__("pfade").temp_ordner(prefix="preflight_")
 def baum(r):
     os.makedirs(os.path.join(r, "tools")); os.makedirs(os.path.join(r, "modelle", "obj")); os.makedirs(os.path.join(r, "modelle", "stl")); os.makedirs(os.path.join(r, "daten", "obj", "fotos"))
     shutil.copy(os.path.join(HIER, "code_stand.py"), os.path.join(r, "tools"))

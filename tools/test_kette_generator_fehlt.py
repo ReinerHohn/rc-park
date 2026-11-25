@@ -16,7 +16,7 @@ assert pruefe(s), "gesamtkette.py: Abbruch GENERATOR_FEHLT (kette_preflight.gene
 assert not pruefe(s.replace('kette_preflight").generator_fehlt(ROOT', 'X')), "rote Probe: ohne den Abbruch muss die Pruefung scheitern"
 assert not pruefe(s.replace("        raise SystemExit(3)\n    if dran(\"bauen\"):", "        pass\n    if dran(\"bauen\"):")), "rote Probe: ohne SystemExit muss die Pruefung scheitern"
 import kette_preflight as K
-td = tempfile.mkdtemp(); os.makedirs(os.path.join(td, "modelle", "o")); json.dump(dict(generator="python3 modelle/o_gen.py x.stl"), open(os.path.join(td, "modelle", "o", "objekt.json"), "w"))
+td = __import__("pfade").temp_ordner(); os.makedirs(os.path.join(td, "modelle", "o")); json.dump(dict(generator="python3 modelle/o_gen.py x.stl"), open(os.path.join(td, "modelle", "o", "objekt.json"), "w"))
 assert "GENERATOR_FEHLT: modelle/o_gen.py fehlt" in K.generator_fehlt(td, "o"), "generator_fehlt: fehlender Generator nicht gemeldet"
 open(os.path.join(td, "modelle", "o_gen.py"), "w").write("pass\n"); assert K.generator_fehlt(td, "o") == "", "generator_fehlt: vorhandener Generator gemeldet"
 shutil.rmtree(td)

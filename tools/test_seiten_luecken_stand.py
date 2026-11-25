@@ -14,7 +14,7 @@ def pruef(b, t):
     print(("  ok   " if b else "  FEHLER ") + t)
     if not b: F_ += 1
 for k in ("SEITEN_NEU", "RCPARK_DOWNLOAD_FRISCH_H"): os.environ.pop(k, None)
-td = tempfile.mkdtemp(prefix="slstand_"); W = os.path.join(td, "tools"); os.makedirs(W)
+td = __import__("pfade").temp_ordner(prefix="slstand_"); W = os.path.join(td, "tools"); os.makedirs(W)
 for n in ("code_stand.py",): shutil.copy(os.path.join(HIER, n), W)
 open(os.path.join(W, "seiten_luecken.py"), "w").write('NACHHOL_WERKZEUGE = ("seiten_luecken.py", "nachholen.py")\n')
 for n in ("nachholen.py",) + SLS.GEWINN_WERKZEUGE: open(os.path.join(W, n), "w").write("X = 1\n")

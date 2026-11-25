@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """grenze.py - GRENZABSTAND eines Tor-Urteils (25.11.2026, Befund "Schwelle an der Grenze": Konsole Breite 0,1499999 gegen 0,15, Torbogen 33 % gegen 40 %,
+Verwandt/Vorlaeufer: tools/messung_pruefen.py, tools/massstab_hoehe_tor.py (Messung/Urteil mit Grenzabstand).
 Teil 1 1,8-2,3 % gegen 2 % - ein fester Vergleich `wert > schwelle` entscheidet dort per Rauschen, und niemand sieht, dass es knapp war).
 
   urteil(wert, schwelle, unsicherheit, k=1.0) -> "JA" | "NEIN" | "UNENTSCHIEDEN"

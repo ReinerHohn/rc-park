@@ -9,13 +9,14 @@ RCPARK_PROBE_WURZEL = leerer Testordner, kein Grundstand):
   4 ohne Sperre: keine Sperrzeile.
   5 rote Probe: Kopie des Skripts mit dem alten Verhalten (exit 4 an der Sperre) bzw. ohne Endfalle faellt durch die Pruefung."""
 import os, sys, json, shutil, subprocess, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 HIER = os.path.dirname(os.path.abspath(__file__)); SH = os.path.join(HIER, "ketten_probelauf.sh")
 F_ = 0
 def pruef(b, t):
     global F_
     print(("  ok   " if b else "  FEHLER ") + t)
     if not b: F_ += 1
-td = tempfile.mkdtemp(prefix="probesperre_"); M = os.path.join(td, "modelle"); os.makedirs(os.path.join(M, "o1", "audit"))
+td = __import__("pfade").temp_ordner(prefix="probesperre_"); M = os.path.join(td, "modelle"); os.makedirs(os.path.join(M, "o1", "audit"))
 json.dump(dict(zeit="2026-11-25 20:00", rueckschritt=["vorbau_f00 F1 0.41 < Bestand 0.55"]), open(os.path.join(M, "o1", "audit", "bestand_tor.json"), "w"))
 LEER = os.path.join(td, "leer"); os.makedirs(LEER)
 env = lambda wurzel: {k: v for k, v in dict(os.environ, RCPARK_MERGE_SPERRE_WURZEL=wurzel, RCPARK_PROBE_WURZEL=os.path.join(td, "probe")).items() if k not in ("RCPARK_SPERRE_TEST", "RCPARK_JOB")}

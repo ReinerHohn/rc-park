@@ -123,6 +123,45 @@ def teil_c():
     pruef("wert" in q2 and abs(q2["wert"] - 1.0) <= 0.02, f"Gegenprobe Tuer endet an der Schnittkante: Seite {q2.get('wert')} ({q2.get('grund')})")
     q3 = LG.seite_aus_fotos(fotos(1.2, rausch=True, tag="c"), Fw, loch, "rechts")
     pruef("wert" not in q3, f"Guard Rauschbilder: keine Seite ({q3.get('grund')})")
+    # D (25.11.2026, Kette 1122zh f04): Gewaende-Aussenkante an der angeschnittenen Seite (Gewaende Sandstein bis tuer_u1 + 0,2)
+    print("D) Gewaende-Aussenkante + Streifen an der angeschnittenen Seite")
+    ga = q.get("aussen") or {}
+    pruef("wert" in ga and abs(ga["wert"] - 1.4) <= 0.02 and ga["einig"] >= 3, f"Aussenkante Gewaende 1,40: {ga.get('wert')} aus {ga.get('einig')}/{ga.get('fotos')} ({ga.get('grund')})")
+    ga2 = q2.get("aussen") or {}
+    pruef("wert" in ga2 and abs(ga2["wert"] - 1.2) <= 0.02, f"Gegenprobe Tuer bis 1,00: Aussenkante 1,20: {ga2.get('wert')} ({ga2.get('grund')})")
+    def farbe_ohne(u, z, tuer_u1):                                       # Tuer ohne Gewaende rechts (Putz bis an das Loch)
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float); f[(u >= 0.3) & (u <= tuer_u1) & (z >= 0.3) & (z <= 2.45)] = TUER; f[z < 0.3] = BODEN; return f
+    alt_f = farbe; farbe = farbe_ohne                                   # fotos() liest farbe aus diesem Rahmen
+    q4 = LG.seite_aus_fotos(fotos(1.2, tag="d"), Fw, loch, "rechts"); farbe = alt_f
+    pruef("wert" in q4 and "wert" not in (q4.get("aussen") or {}), f"Tuer ohne Gewaende: Seite {q4.get('wert')}, keine Aussenkante ({(q4.get('aussen') or {}).get('grund')})")
+    um0 = [[0.05, 0.3], [0.97, 0.3], [0.97, 2.75], [0.05, 2.75]]                        # Gewaende-Umriss endet am Wandbildrand (1,00 - LEER_RAND)
+    e = dict(u0=0.3, u1=1.2, z0=0.3, z1=2.45, art="tuer", gewaende=dict(umriss=[list(p) for p in um0], flaeche_m2=0.5))
+    pruef(max(p[0] for p in e["gewaende"]["umriss"]) < 1.0, "ROT-Probe alter Stand: Gewaende endet am Wandbildrand (u < 1,00), Loch bis 1,20 ohne Rahmen")
+    t = LG.gewaende_seite_ergaenzen(e, "rechts", 1.4, 1.0, art="tuer"); U_ = [p[0] for p in e["gewaende"]["umriss"]]; Z_ = [p[1] for p in e["gewaende"]["umriss"]]
+    pruef(t is not None and abs(max(U_) - 1.4) < 0.01 and min(Z_) >= 0.3 - 1e-6 and abs(max(Z_) - 2.75) < 0.01 and abs(min(U_) - 0.05) < 0.01,
+          f"Streifen: Umriss u {min(U_):.2f}..{max(U_):.2f} z {min(Z_):.2f}..{max(Z_):.2f} ({t})")
+    fl = e["gewaende"]["flaeche_m2"]; soll = (1.4 - 0.05) * (2.75 - 0.3) - 0.9 * 2.15
+    pruef(abs(fl - soll) < 0.02, f"Gewaendeflaeche ohne Loch {fl:.3f} m2 (soll {soll:.3f})")
+    e3 = dict(u0=0.3, u1=1.2, z0=0.3, z1=2.45, art="tuer", gewaende=dict(umriss=[list(p) for p in um0], flaeche_m2=0.5))
+    pruef(LG.gewaende_seite_ergaenzen(e3, "unten", 0.1, 0.3, art="tuer") is None and min(p[1] for p in e3["gewaende"]["umriss"]) >= 0.3,
+          "Guard Tuer: kein Gewaendestreifen unter der Schwelle (Seite unten)")
+    # E (26.11.2026, Teilbau f04 'schiefes Trapez'): Bauteilzone = Loch + Gewaende, sonst waehlt ecken_im_kasten nur Splitter der Gewaendeplatte
+    import befundliste as BL, neben_details as ND
+    dz_ = temp_ordner("test_loch_tuer_zone_")
+    # Masse wie 1122 f04 (Loch 0,24..1,135 x 0,29..2,45, Gewaende -0,26..1,35 x 0,31..2,88: links und oben ueber das Spiel des Lochkastens hinaus)
+    ef = dict(u0=0.24, u1=1.135, z0=0.29, z1=2.45, art="tuer", gewaende=dict(umriss=[[-0.26, 0.31], [1.35, 0.31], [1.35, 2.88], [-0.26, 2.88]]))
+    json.dump({"f04": dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], fenster=[ef])}, open(os.path.join(dz_, "fenster_auto.json"), "w"))
+    zt = [z for z in BL.bauteil_zonen(dz_) if z["fassade"] == "f04"]
+    pruef(len(zt) == 1 and abs(zt[0]["u1"] - 1.35) < 0.01 and abs(zt[0]["u0"] + 0.26) < 0.01 and abs(zt[0]["z1"] - 2.88) < 0.01 and abs(zt[0]["z0"] - 0.29) < 0.01,
+          f"Zone = Loch + Gewaende: {[(z['u0'], z['u1'], z['z0'], z['z1']) for z in zt]}")
+    def platte(b):                                                       # Gewaende-Vorderflaeche als 2 Dreiecke (Diagonale), w = 0,07
+        P = lambda u, z: [u, 0.07, z]; T_ = np.array([[P(-0.26, 0.31), P(1.35, 0.31), P(1.35, 2.88)], [P(-0.26, 0.31), P(1.35, 2.88), P(-0.26, 2.88)]], float)
+        return ND.auswahl(T_, dict(b, art="fassade", o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], w0=-0.3, w1=0.3))
+    s_neu = platte(zt[0]) if zt else np.zeros(2, bool); s_alt = platte(dict(u0=0.24, u1=1.135, z0=0.29, z1=2.45))
+    pruef(bool(s_neu.all()), f"Gewaendeplatte ganz im Bauteil ({int(s_neu.sum())}/2 Dreiecke)")
+    pruef(not s_alt.all(), f"ROT-Probe alter Kasten (nur Loch): Platte nur als Splitter ({int(s_alt.sum())}/2 Dreiecke)")
+    e2 = dict(u0=0.3, u1=1.2, z0=0.3, z1=2.45, art="tuer")
+    pruef(LG.gewaende_seite_ergaenzen(e2, "rechts", 1.4, 1.0, art="tuer") is None and "gewaende" not in e2, "Guard: ohne gemessenes Gewaende kein Streifen (kein Rahmen erfinden)")
 
 
 def main():

@@ -17,7 +17,7 @@ def stl(p, n, alt_s=0):
     open(p, "wb").write(b"\0" * 80 + n.to_bytes(4, "little") + bytes(range(50)) * n)
     if alt_s: t = time.time() - alt_s; os.utime(p, (t, t))
 
-td = tempfile.mkdtemp(prefix="bauwirkung_"); W = os.path.join(td, "tools"); os.makedirs(W)
+td = __import__("pfade").temp_ordner(prefix="bauwirkung_"); W = os.path.join(td, "tools"); os.makedirs(W)
 open(os.path.join(W, "hilfe.py"), "w").write("def benutzt():\n    return 1\n\n\ndef unbenutzt():\n    return 2\n")
 gen = os.path.join(td, "gen.py"); open(gen, "w").write("import hilfe\nprint(hilfe.benutzt())  # Kommentar A\n")
 S = os.path.join(td, "bau_wirkung.json"); st = os.path.join(td, "m.stl")
