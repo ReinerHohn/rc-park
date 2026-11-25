@@ -111,6 +111,55 @@ def main():
           f"A: korrigiertes STL -> Basis zurueckgerechnet, gleiche Korrekturen (kein Aufschaukeln) ({A2.get('basis')})")
     if "zurueckgerechnet" not in A2.get("basis", ""): print(txt2[:1500])
 
+    # --- T: TAUSCHTEST (25.11.2026, tools/tauschtest.py): Vormodell +-0,3 m verschoben -> gleiche Endhoehe (Wolke + Kanten sind unabhaengig vom Vormodell)
+    T_ = A.get("tauschtest") or {}; ta = [t for t in T_.values() if t.get("ergebnis") == "angleichen"]
+    pruef(ta and all(t["status"] == "gruen" for t in ta) and all(abs(g["wert"] - t["primaer"]) <= t["toleranz"] for t in ta for g in t["gegenproben"].values()),
+          f"T: Tauschtest Vormodell +-0,3 m: Endhoehe gleich an allen angeglichenen Linien ({[(k, t['primaer'], [g['wert'] for g in t['gegenproben'].values()]) for k, t in T_.items() if t.get('ergebnis') == 'angleichen'][:4]})")
+    # ROTE PROBE (alter Stand = Mass am Vormodell): eine Messung, die die Linie um ein FESTES dz vom Vormodell verschiebt (Endhoehe folgt dem Vormodell) -> rot
+    _orig = HA.messen
+    def messen_zirkulaer(L, KP, geo, eh, rahmen):
+        se, ko, an, sr = _orig(L, None, geo, eh, rahmen)          # ohne Fotokanten: nur das Vormodell
+        for S in se.values():
+            for e in S["zuege"]:
+                if 13.2 <= e["z"] <= 14.5: e.update(ergebnis="angleichen", dz=-0.6, z_gemessen=round(e["z"] - 0.6, 3), kanten=None)   # oberes Gesims (Modell 13,6 / 14,0, verschoben +-0,3) - fester Versatz vom Vormodell
+        return se, ko, an, sr
+    HA.messen = messen_zirkulaer
+    try:
+        L_ = HS.laden(__import__("argparse").Namespace(objekt=OJ, stl=None, wolke=None, fotosatz=sp, kanten=None, aus=None, bild=None, nur_messen=False, n_wolke=1500000, n_modell=1500000, ohne_tauschtest=True))
+        geo_ = HS.geo_aus(L_["lo"], L_["hi"]); se_ = messen_zirkulaer(L_, None, geo_, [], L_["rahmen"])[0]
+        TR = HA.vormodell_tauschtest(L_, None, geo_, [], L_["rahmen"], se_)
+    finally: HA.messen = _orig
+    tr = [t for t in TR.values() if t.get("ergebnis") == "angleichen"]
+    pruef(tr and all(t["status"] == "rot" for t in tr), f"T: ROTE PROBE Mass folgt dem Vormodell -> Tauschtest rot ({[(k, t['status'], [g['wert'] for g in t['gegenproben'].values()]) for k, t in TR.items()][:3]})")
+    rc_o, AO, _ = lauf("AO", ["--kanten", kA, "--ohne-tauschtest"])
+    pruef("tauschtest" not in AO, "T: --ohne-tauschtest -> kein Block (Tauschtest-Tor meldet dann NICHT GEMESSEN)")
+
+    # --- K: KANTEN-URTEIL OHNE VORMODELL (25.11.2026, Lauf 1122ze +y:z8.65 rot): gleiche Kantenpunkte + gleiche Wolken-Hoehe -> gleiches Urteil und gleiche
+    #     Datenhoehe (z_alt + delta), egal wo das Vormodell liegt. Kantenspitzen bei 8,35 (Gesims) und 8,95 (Nachbarkante, staerker).
+    zc_ = np.arange(7.0, 10.0, HA.KANT_BIN) + HA.KANT_BIN / 2; h_ = np.ones_like(zc_)
+    for zk, n_ in ((8.35, 60.0), (8.95, 120.0)): h_ += n_ * np.exp(-0.5 * ((zc_ - zk) / 0.04) ** 2)
+    def kanten_frei(fn):
+        r = [fn(h_, zc_, za, 8.35) for za in (8.65, 8.95, 8.05, 9.25)]
+        return all(x["beleg"] == r[0]["beleg"] for x in r) and (not r[0]["beleg"] or max(abs(za + x["delta"] - (8.65 + r[0]["delta"])) for za, x in zip((8.65, 8.95, 8.05, 9.25), r)) < 0.01), [(x["beleg"], x.get("delta")) for x in r]
+    ok_, det_ = kanten_frei(HA.kanten_beleg)
+    pruef(ok_ and HA.kanten_beleg(h_, zc_, 8.65, 8.35)["beleg"], f"K: kanten_beleg unabhaengig vom Vormodell (Vormodell 8,65/8,95/8,05/9,25 -> {det_})")
+    def kanten_mit_vorrang(h, zc, z_alt, z_soll):     # ROTE PROBE = alter Stand bis 25.11.2026 (KANT_VORRANG 1,5 gegen die Kantenspitze an der Modell-Hoehe)
+        r = HA.kanten_beleg(h, zc, z_alt, z_soll)
+        if r["beleg"] and r["k_neu"] < 1.5 * r["k_alt"]: return dict(r, beleg=False)
+        return r
+    ok_r, det_r = kanten_frei(kanten_mit_vorrang)
+    pruef(not ok_r, f"K: ROTE PROBE Urteil mit Vormodell-Vorrang -> abhaengig ({det_r})")
+    h2 = np.ones_like(zc_) + 200.0 * np.exp(-0.5 * ((zc_ - 8.48) / 0.04) ** 2)    # Flanke: nur eine Kante 0,13 m neben der Wolken-Hoehe, ihre Flanke reicht ins Fenster
+    pruef(not HA.kanten_beleg(h2, zc_, 8.65, 8.35)["beleg"], "K: Kantenspitze NEBEN der Wolken-Hoehe (Flanke einer Nachbarkante) ist kein Beleg")
+
+    # --- V: Fotokanten an WAHRER und (staerker) an MODELL-Hoehe -> frueher 'Kanten stuetzen das Modell' (Vormodell entschied), jetzt Beleg aus den Daten + Tauschtest gruen
+    kV = os.path.join(R0, "kanten_beide.npz"); np.savez(kV, P=np.vstack([kantenpunkte(13.0, rng), kantenpunkte(13.6, rng)[:4000]]))
+    rc, V, txt = lauf("V", ["--kanten", kV])
+    angV = [q for q in V.get("korrekturen", []) if q.get("angenommen")]; TV = V.get("tauschtest") or {}
+    pruef(rc == 0 and angV and all(-0.72 <= q["dz"] <= -0.48 for q in angV), f"V: Kanten auch an der Modell-Hoehe -> trotzdem angeglichen ({[(q['achse'], q['z'], q['dz']) for q in angV][:4]})")
+    pruef(TV and all(t["status"] in ("gruen", "warnung") for t in TV.values()) and any(t["status"] == "gruen" and t.get("ergebnis") == "angleichen" for t in TV.values()),
+          f"V: Tauschtest der genutzten Messungen gruen ({[(k, t['status']) for k, t in TV.items()][:6]})")
+
     # --- B: Kanten an der Modell-Hoehe -> Guard
     rc, B, txt = lauf("B", ["--kanten", kB])
     pruef(rc == 2 and not any(q.get("angenommen") for q in B.get("korrekturen", [])), f"B: Kanten stuetzen das Modell -> keine Korrektur (rc {rc})")

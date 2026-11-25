@@ -10,7 +10,8 @@ Kasten aus ihrem STL ausgeschnitten (konvergenz.teile_schreiben) und an denselbe
 MESSUNG (GPU, tools/teil_fotoform.py): Foto-F1 je Zone und Foto (Praezision/Recall der Modellkanten gegen die Fotokanten im sichtbaren Teilbereich).
 URTEIL je Zone (gepaart ueber die gemeinsamen Fotos): d_i = F1_neu_i - F1_best_i; Rauschen = Standardfehler sd(d)/sqrt(n) (Nullkontrolle: derselbe Stand gibt
 d = 0); RUECKSCHRITT, wenn mean(d) < -k x Standardfehler UND mean(d) < -Nullrauschen (Nullkontrolle = k x Streuung der Bestands-F1 ueber die Fotos / sqrt(n), d. h. wie genau die Zonen-F1 ueberhaupt bekannt ist; bestand.json "nullrauschen" je Zone ueberschreibt), n >= min_fotos.
-Keine feste F1-Schwelle. FORTSCHREIBEN (bestand.json + Bestand-STL/Teile auf der Datenplatte) nur, wenn KEINE Zone schlechter ist (mean(d) >= 0 in allen
+Keine feste F1-Schwelle. GEGENPROBE (25.11.2026, L38): jede rote Zone wird im VEREINIGTEN Bildbereich (Bestand- + neues Zonen-STL, teil_fotoform --bereich_von) nachgemessen;
+nur wenn sie auch dort schlechter ist, bleibt sie rot, sonst Urteil MESSARTEFAKT (Kasten eingefroren, Inhalt in der Tiefe verrutscht - Fall 1122zd fenster_tuer_f04). FORTSCHREIBEN (bestand.json + Bestand-STL/Teile auf der Datenplatte) nur, wenn KEINE Zone schlechter ist (mean(d) >= 0 in allen
 beurteilten Zonen) - neue Zonen kommen dann dazu.
 Ablage: modelle/<objekt>/bestand/bestand.json (klein, ins Repo); STL und Zonen-STLs: /media/oem/rcdaten/rc-park_bestand/<objekt>/ (gross, nie ins Repo).
 Bericht je Lauf: modelle/<objekt>/audit/bestand_tor.json ('rueckschritt': Liste "zone F1 alt->neu") - tools/merge_sperre.sh liest ihn.
@@ -21,6 +22,10 @@ Aufruf (GPU, venv-seg):
   bestand_tor.py ... --messung M.json                              # Messung aus Datei (teil_fotoform-Format) statt GPU - Tests
 EINGANGS-TOR: Kantenpunkte je Ebene / Frontpunkte je Vorbau gegen den Bestwert (bestand.json 'eingang', Maximum), Abfall unter die Haelfte = Rueckschritt
 "EINGANG <zone>:<groesse> alt->neu" (die Zonen-F1 kann ein Ersatzbau verdecken, die Belegdichte nicht).
+GUT-GEGEN-SCHLECHT-DIFF (25.11.2026, bestand_diff): je Ebene/Vorbau zusaetzlich Kameras im Satz (Bericht), Kameras HINTER der Ebene (Anteil + Zahl, Bestwert = Minimum,
+> 1,5 x Bestwert = rot), Referenzfotos mit Punkten + Streben-Punkte (Haelfte), gemessene Masse (Ausladung, Kasten-z, Breite, Konsolenzahl/-z, Strebenfuss; Bestmass
+des Bestands 'eingang_masse', Sprung > Toleranz = rot), Bestwert ohne Messung = 'NICHT GEMESSEN' = rot. Ausgabe audit/bestand_diff.json + Zeile 'schlechter als Bestand: ...'.
+--nur_eingang = nur dieser Diff (CPU, Kettenstufe 'bestand_diff'); --gegen <objekt.json> = zusaetzlich gegen einen anderen Lauf (z. B. 1120), nur Bericht.
 rc: 0 = kein Rueckschritt (ggf. fortgeschrieben), 2 = kein Urteil (kein Bestand -> angelegt, oder < min_fotos), 5 = BESTAND RUECKSCHRITT, 1 = Absturz.
 """
 import sys, os, json, argparse, hashlib, shutil, tempfile, time
@@ -78,6 +83,31 @@ def urteil(bestand, neu, k=2.0, min_fotos=3):
     return dict(zonen=erg, rueckschritt=rs, alle_mindestens=alle and not rs)
 
 
+def gegenprobe_gleicher_bereich(U, messe, k=2.0, min_fotos=3):
+    """GEGENPROBE IM GLEICHEN BILDBEREICH (25.11.2026, REZEPT L38 "vorher/nachher nur auf gleichem Bereich"; Befund Kette 1122zd fenster_tuer_f04 0,810 -> 0,702):
+    Die Zonen-F1 misst Modell- gegen Fotokanten im SICHTBAREN TEILBEREICH des ausgeschnittenen Zonen-STLs (teil_fotoform). Der Kasten ist eingefroren, aber sein Inhalt
+    nicht: rueckt die Traegerflaeche in der Tiefe (Treppenturm r 1,76 -> 1,58 m, Tueroberflaeche w 0,30 -> 0,14 m), liegt im selben w-Fenster ein anderer Teil des Modells
+    (Bestand: nur die Tuernische, Flaeche und Gewaende knapp ausserhalb w 0,3; neu: Nische + Turmmantel + Gewaende) -> anderer Bildbereich, F1 nicht vergleichbar.
+    Darum wird jede rote Zone ein zweites Mal gemessen: Bestand- UND neues Zonen-STL im VEREINIGTEN Bereich beider (teil_fotoform --bereich_von, je mit seinem ganzen
+    STL als Verdecker). Rot bleibt sie nur, wenn sie auch dort schlechter ist (gleiche Urteilslogik). Fehlt die Gegenprobe (Ablage weg, Messung leer), bleibt sie rot.
+    messe(zone, 'alt'|'neu') -> {foto: f1} im vereinigten Bereich. Aendert U an Ort und Stelle; -> {zone: Gegenprobe-Eintrag}."""
+    gp = {}
+    for z, e in list((U.get("zonen") or {}).items()):
+        if e.get("urteil") != "RUECKSCHRITT": continue
+        try: a_, n_ = messe(z, "alt") or {}, messe(z, "neu") or {}
+        except Exception as ex: a_, n_ = {}, {}; print(f"  Gegenprobe {z}: Messung fehlgeschlagen ({ex}) - bleibt rot")
+        V = urteil(dict(zonen={z: dict(f1=a_)}), {z: n_}, k=k, min_fotos=min_fotos)["zonen"].get(z) or {}
+        gp[z] = dict(V, bereich="vereinigt (Bestand + neu, teil_fotoform --bereich_von)")
+        e["gegenprobe"] = gp[z]
+        if V.get("urteil") in ("gleich", "besser"):
+            e["urteil"] = "MESSARTEFAKT"; e["grund"] = (f"anderer Bildbereich: im vereinigten Bereich F1 {V['alt']:.3f} -> {V['neu']:.3f} ({V['urteil']}); Rueckschritt nur im eigenen Bereich "
+                                                       f"{e['alt']:.3f} -> {e['neu']:.3f} (L38)")
+            U["rueckschritt"] = [r for r in U["rueckschritt"] if not r.startswith(f"{z} F1 ")]
+            print(f"  Gegenprobe {z}: {e['grund']} -> kein Rueckschritt")
+        else: print(f"  Gegenprobe {z}: auch im vereinigten Bereich {V.get('urteil')} ({V.get('grund') or ''}{V.get('alt', '')} -> {V.get('neu', '')}) - bleibt rot")
+    return gp
+
+
 def zonen_einfrieren(od, daten, n=8):
     """ZONEN AUS DER ERKENNUNG: audit/neben_details.json (tools/neben_details.py: je erkanntem Bauteil - Vorbau, Uhr, Fenster, Bogen, Rundkoerper - Kasten im
     Fassadenrahmen bzw. Achse/Radius, dazu die Fotoansichten). -> {zone: dict(geo, fotos)}; geo im Format von konvergenz.bauteile_einfrieren, Fotos = Ansichten
@@ -117,15 +147,29 @@ def teile_ausschneiden(stl, obj, zonen, td):
 
 
 def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
-    """teil_fotoform je Fotosatz (Zonen mit gleichem Satz zusammen) -> {zone: {foto: f1}}."""
+    """teil_fotoform -> {zone: {foto: f1}}, je Zone nur auf IHREM Fotosatz.
+    25.11.2026 (Kette 1122zd: bestand_tor 42 min, 22 Fotosatz-Gruppen fuer 28 Zonen, je Gruppe ein teil_fotoform-Aufruf ~114 s - dasselbe Foto wurde fuer jede Gruppe neu
+    gerendert): EIN Aufruf mit allen Zonen und der Vereinigung der Fotos, danach je Zone auf ihren Satz gefiltert. ERGEBNISGLEICH: Praezision/Recall eines Teils je Foto
+    haengen nur von Foto, Gesamtmodell (Verdeckung) und diesem Teil ab (mk/fk/dF/dM aus dem ganzen Bild, Sichtmaske je Teil, Ausschnittrand >= Kappe + 30 px) - nicht
+    davon, welche Teile mitgemessen werden (tools/test_bestand_tor_buendel.py vergleicht beide Wege). RCPARK_BESTAND_EINZELN=1 = alter Weg je Gruppe."""
     import teil_fotoform as TF
     gruppen = {}
     for z, ff in fotos_z.items(): gruppen.setdefault(tuple(ff), []).append(z)
     out = {}
-    for ff, zz in gruppen.items():
-        if not ff: continue
-        arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
-        out.update(zonen_f1(TF.main(arg), set(zz)))
+    if os.environ.get("RCPARK_BESTAND_EINZELN") == "1":
+        for ff, zz in gruppen.items():
+            if not ff: continue
+            arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
+            out.update(zonen_f1(TF.main(arg), set(zz)))
+        return out
+    zz = [z for z, ff in fotos_z.items() if ff]; alle = []
+    for z in zz:
+        alle += [f for f in fotos_z[z] if f not in alle]
+    if not zz: return out
+    arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
+    for z, v in zonen_f1(TF.main(arg), set(zz)).items():
+        v = {f: x for f, x in v.items() if f in set(fotos_z[z])}
+        if v: out[z] = v
     return out
 
 
@@ -167,6 +211,144 @@ def eingang_lesen(od, ebenen_json):
     return out
 
 
+# ---------------------------------------------------------------- GUT-GEGEN-SCHLECHT-DIFF (25.11.2026)
+# Anlass (modelle/ERKENNTNISSE.md 25.11. 'Dokumentierte Ursache war falsch'): die Galerie 1122 war schlechter als 1120; die ins Logbuch geschriebene Ursache
+# ('Galerie-Fotos fehlen in kam_wahl') galt fuer 1120 genauso. Die echte Ursache zeigte erst der Vergleich DERSELBEN Messgroessen gut gegen schlecht: Kameras der
+# Vorbau-Ebene hinter der Ebene 52 von 104 (1122) gegen 30 von 80 (1120), Kantenpunkte 25 213 gegen 46 552, Frontpunkte 14 044 gegen 40 902, Konsolen 5 gegen 6.
+# Darum je Lauf und je Ebene/Vorbau automatisch: Eingang (Kameras, davon hinter der Ebene, Referenzfotos mit Punkten, Kanten-/Front-/Seitenpunkte) + gemessene Masse
+# gegen den Bestand -> audit/bestand_diff.json + Worte-Zeile 'schlechter als Bestand: ...'. ROT (Rueckschritt): Zaehlwert unter der Haelfte des Bestwerts (wie das
+# Eingangs-Tor), Kameraanteil/-zahl hinter der Ebene > K_HINTER x Bestwert, Mass-Sprung groesser als die Toleranz, Bestwert vorhanden aber Groesse NICHT GEMESSEN.
+K_HINTER = 1.5          # Nutzervorgabe 25.11.: Kameraanteil hinter der Ebene > 1,5 x Bestwert = rot
+HINTER_SOCKEL = dict(anteil=0.05, kameras=2)    # ANNAHME: kleiner Sockel, damit ein Bestwert 0 nicht jede einzelne Kamera rot macht
+MASS_TOL_MIN = 0.10     # m, ANNAHME: Mindesttoleranz fuer Kasten-z/Breite/Strebenfuss (Kantenlinien im 2-cm-Raster, Linienwahl +-1 Linie); Ausladung: Tauschtest-Toleranz (Fotohaelften)
+MASSE = (("ausladung", ("ausladung",)), ("kasten_z_unten", ("kasten", "z_unten")), ("kasten_z_oben", ("kasten", "z_oben")), ("breite", ("kasten", "breite")),
+         ("konsolen", ("konsolen", "anzahl")), ("konsolen_z", ("konsolen", "z_unten")), ("streben_z_fuss", ("streben", "z_fuss")))
+
+
+def _tief(v, pfad):
+    for k in pfad:
+        if not isinstance(v, dict): return None
+        v = v.get(k)
+    return v
+
+
+def kameras_je_ebene(ebenen_json, daten):
+    """Je Ebene (ebenen.json, sweep.npz 'fotos'/'ref') + Kamerazentren (<daten>/kanten/kam.json 'C'): Kameras im Satz, davon HINTER der Ebene (Zentrum w < w_Ebene, gleiche
+    Rechnung wie ebenen_bauplan: w = (C_xy - o) . n), Referenzfotos mit Punkten. -> (zaehl {id:kameras_mit_punkten}, hinter {id:hinter_anteil, id:kameras_hinter}, info {id:kameras})."""
+    zaehl, hinter, info = {}, {}, {}
+    try: E = json.load(open(ebenen_json)).get("ebenen") or []
+    except Exception: return zaehl, hinter, info
+    K = None
+    try: K = json.load(open(os.path.join(daten, "kanten", "kam.json"))) if daten else None
+    except Exception: K = None
+    for e in E:
+        sw = e.get("sweep")
+        if not (sw and os.path.exists(sw)): continue
+        try: Z = np.load(sw); fo = [str(f) for f in Z["fotos"]] if "fotos" in Z.files else []; ref = Z["ref"].astype(int) if "ref" in Z.files else None
+        except Exception: continue
+        if not fo: continue
+        info[f"{e['id']}:kameras"] = len(fo)
+        if ref is not None and len(ref): zaehl[f"{e['id']}:refs_mit_punkten"] = int((np.bincount(ref[ref >= 0], minlength=len(fo)) > 0).sum())
+        if K is not None and e.get("o") and e.get("n"):
+            C = np.array([K[f]["C"] for f in fo if f in K and K[f].get("C") is not None], float)
+            if len(C):
+                w = (C[:, :2] - np.array(e["o"], float)) @ np.array(e["n"], float); nh = int((w < float(e.get("w", 0.0))).sum())
+                hinter[f"{e['id']}:kameras_hinter"] = nh; hinter[f"{e['id']}:hinter_anteil"] = round(nh / len(C), 4)
+    return zaehl, hinter, info
+
+
+def masse_lesen(od):
+    """Gemessene Masse je Vorbau aus audit/ebenen_masse.json (+ Toleranz der Ausladung aus ihrem Tauschtest-Block) und Tiefe zwischen Wand und Front (Streben-Punkte).
+    -> (masse {vb:groesse: wert}, tol {vb:groesse: m}, zaehl {vb:punkte_zwischen})."""
+    M, T, Zl = {}, {}, {}
+    try: J = json.load(open(os.path.join(od, "audit", "ebenen_masse.json")))
+    except Exception: return M, T, Zl
+    for vb, v in (J or {}).items():
+        if not isinstance(v, dict): continue
+        for nm, pf in MASSE:
+            x = _tief(v, pf)
+            if x is not None: M[f"{vb}:{nm}"] = x
+        t_ = _tief(v, ("tauschtest", "ausladung", "toleranz"))
+        if t_ is not None: T[f"{vb}:ausladung"] = float(t_)
+        pz = _tief(v, ("streben", "punkte_zwischen"))
+        if pz is not None: Zl[f"{vb}:punkte_zwischen"] = int(pz)
+    return M, T, Zl
+
+
+def eingang_voll(od, ebenen_json, daten):
+    """Alle Eingangs- und Massgroessen dieses Laufs: zaehl (Bestwert = Maximum, Halbierungs-Regel), hinter (Bestwert = Minimum, K_HINTER-Regel), masse (+ tol), info (nur Bericht)."""
+    zaehl = dict(eingang_lesen(od, ebenen_json)); z2, hinter, info = kameras_je_ebene(ebenen_json, daten); zaehl.update(z2)
+    M, T, Zl = masse_lesen(od); zaehl.update(Zl)
+    return dict(zaehl=zaehl, hinter=hinter, masse=M, tol=T, info=info)
+
+
+def mass_toleranz(k, tol_neu, tol_best):
+    """Ausladung: groessere der beiden Tauschtest-Toleranzen (Fotohaelften), sonst MASS_TOL_MIN; Zaehlmasse (konsolen): exakt (0)."""
+    if k.endswith(":konsolen"): return 0.0
+    t = [x for x in (tol_neu.get(k), tol_best.get(k)) if x is not None]
+    return max(t + [0.05]) if k.endswith(":ausladung") and t else MASS_TOL_MIN
+
+
+def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER):
+    """GUT-GEGEN-SCHLECHT je Zone/Ebene gegen den Bestand. B = bestand.json ('eingang' Maxima, 'eingang_min' Minima, 'eingang_masse' {werte, tol} des besten Stands),
+    EV = eingang_voll(). -> dict(diff {groesse: dict(best, neu, d, urteil, regel)}, schlechter [Worte], rot [Zeilen 'EINGANG ...'])."""
+    B = B or {}; bz, bh = B.get("eingang") or {}, B.get("eingang_min") or {}; BM = B.get("eingang_masse") or {}; bm, bt = BM.get("werte") or {}, BM.get("tol") or {}
+    D, schl, rot = {}, [], []
+    def setze(k, best, neu, urteil, regel, wort=None):
+        D[k] = dict(best=best, neu=neu, d=(round(float(neu) - float(best), 4) if isinstance(neu, (int, float)) and isinstance(best, (int, float)) else None), urteil=urteil, regel=regel)
+        if urteil in ("schlechter", "NICHT GEMESSEN"): schl.append(wort or f"{k} {best} -> {neu}"); rot.append(f"EINGANG {k} {best}->{neu}" if urteil == "schlechter" else f"EINGANG {k} NICHT GEMESSEN (Bestwert {best})")
+    for k, best in sorted(bz.items()):
+        neu = EV["zaehl"].get(k)
+        if neu is None: setze(k, best, None, "NICHT GEMESSEN", "Bestwert vorhanden, Groesse fehlt in diesem Lauf", f"{k} nicht gemessen (Bestand {best})"); continue
+        u = "schlechter" if best and neu < anteil * float(best) else "gleich/besser" if neu >= float(best) else "weniger (ueber der Haelfte)"
+        setze(k, best, neu, u, f"Zaehlwert < {anteil:g} x Bestwert = rot", f"{k} {int(best)} -> {int(neu)} (unter der Haelfte)")
+    for k, neu in sorted(EV["zaehl"].items()):
+        if k not in bz: setze(k, None, neu, "neu", "kein Bestwert")
+    for k, best in sorted(bh.items()):
+        neu = EV["hinter"].get(k)
+        if neu is None: setze(k, best, None, "NICHT GEMESSEN", "Bestwert vorhanden, Kameralage fehlt in diesem Lauf", f"{k} nicht gemessen (Bestand {best})"); continue
+        sockel = HINTER_SOCKEL["anteil"] if k.endswith(":hinter_anteil") else HINTER_SOCKEL["kameras"]
+        sch = float(neu) > k_hinter * float(best) + sockel
+        wort = (f"{k.split(':')[0]}: Kameras hinter der Ebene {neu:.0%} statt {best:.0%}" if k.endswith(":hinter_anteil") else f"{k.split(':')[0]}: {int(neu)} statt {int(best)} Kameras hinter der Ebene")
+        setze(k, best, neu, "schlechter" if sch else "gleich/besser" if neu <= best else "mehr (unter der Grenze)", f"> {k_hinter:g} x Bestwert + {sockel} = rot", wort)
+    for k, neu in sorted(EV["hinter"].items()):
+        if k not in bh: setze(k, None, neu, "neu", "kein Bestwert")
+    for k, best in sorted(bm.items()):
+        neu = EV["masse"].get(k); t = mass_toleranz(k, EV.get("tol") or {}, bt)
+        if neu is None: setze(k, best, None, "NICHT GEMESSEN", "Bestmass vorhanden, im Lauf nicht gemessen", f"{k} nicht gemessen (Bestand {best})"); continue
+        sp = abs(float(neu) - float(best)) > t + 1e-9
+        setze(k, best, neu, "schlechter" if sp else "gleich", f"|d| > {t:g} = Mass-Sprung" + (" (Anzahl exakt)" if t == 0 else ""), f"{k} {best} -> {neu} (Sprung {float(neu) - float(best):+.2f}, Toleranz {t:g})")
+    for k, neu in sorted(EV["masse"].items()):
+        if k not in bm: setze(k, None, neu, "neu", "kein Bestmass")
+    for k, v in sorted((EV.get("info") or {}).items()): D.setdefault(k, dict(best=None, neu=v, d=None, urteil="info", regel="nur Bericht (mehr Kameras ist nicht besser)"))
+    return dict(diff=D, schlechter=schl, rot=rot)
+
+
+def bestwerte_fortschreiben(B, EV, masse_auch=False):
+    """Bestwerte: Zaehlwerte = Maximum, Kameras hinter = Minimum (ein Rueckfall verdeckt den Bestwert nie); Masse nur, wenn der Stand als Bestand angelegt/fortgeschrieben wird."""
+    B["eingang"] = {k: max(int(v), int((B.get("eingang") or {}).get(k) or 0)) for k, v in {**(B.get("eingang") or {}), **EV["zaehl"]}.items()}
+    B["eingang_min"] = {k: min(float(v), float((B.get("eingang_min") or {}).get(k, v))) for k, v in {**(B.get("eingang_min") or {}), **EV["hinter"]}.items()}
+    if masse_auch and EV["masse"]: B["eingang_masse"] = dict(werte=dict(EV["masse"]), tol=dict(EV.get("tol") or {}), zeit=time.strftime("%Y-%m-%d_%H%M"))
+    return B
+
+
+def diff_schreiben(pfad, Dd, gegen=None):
+    os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
+    zeile = "schlechter als Bestand: " + ("; ".join(Dd["schlechter"]) if Dd["schlechter"] else "nichts")
+    J = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), zeile=zeile, schlechter=Dd["schlechter"], rot=Dd["rot"], diff=Dd["diff"])
+    if gegen is not None: J["gegen_lauf"] = gegen
+    json.dump(J, open(pfad, "w"), indent=1, ensure_ascii=False); print(zeile)
+    if gegen is not None: print(f"schlechter als {gegen['lauf']}: " + ("; ".join(gegen["schlechter"]) if gegen["schlechter"] else "nichts"))
+    return J
+
+
+def gegen_lauf(od_ref, daten_ref, EV):
+    """Direkter Gut-gegen-Schlecht-Vergleich mit einem anderen Lauf (z. B. modelle/schwabentor-1120): dessen Werte als 'Bestand' (Zaehl-/Kamera-/Masswerte) - nur Bericht."""
+    ej = os.path.join(daten_ref, "ebenen", "ebenen.json"); R = eingang_voll(od_ref, ej, daten_ref)
+    Bp = dict(eingang=R["zaehl"], eingang_min=R["hinter"], eingang_masse=dict(werte=R["masse"], tol=R["tol"]))
+    Dd = bestand_diff(Bp, EV); return dict(lauf=os.path.basename(od_ref), schlechter=Dd["schlechter"], diff=Dd["diff"])
+
+
 def eingang_urteil(best, neu, anteil=0.5):
     """Abfall unter 'anteil' x Bestwert (Nutzervorgabe 'Abfall > Haelfte') = rot. -> Liste 'EINGANG <zone>:<groesse> alt->neu'."""
     return [f"EINGANG {k} {int(best[k])}->{int(v)}" for k, v in sorted(neu.items()) if best.get(k) and v < anteil * float(best[k])]
@@ -176,17 +358,35 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--bestand"); ap.add_argument("--aus")
     ap.add_argument("--anlegen", action="store_true", help="Bestand aus --stl anlegen/ueberschreiben (ohne Vergleich) - nur fuer einen nachweislich guten Stand")
     ap.add_argument("--messung", help="teil_fotoform-Bericht des neuen Stands (statt GPU-Messung; Tests)"); ap.add_argument("--teile_dir")
+    ap.add_argument("--messung_gegenprobe", help="Tests: {'alt': Bericht, 'neu': Bericht} der Gegenprobe im vereinigten Bereich (statt GPU)")
     ap.add_argument("--daten", help="Datenordner des Objekts (Fassadenrahmen; Standard /media/oem/scan/rc-park_daten/<objekt>)"); ap.add_argument("--fotos", type=int, default=8)
     ap.add_argument("--k", type=float, default=2.0, help="Rauschfaktor (Standardfehler der gepaarten Differenz)"); ap.add_argument("--min_fotos", type=int, default=3)
     ap.add_argument("--ebenen", help="ebenen.json fuer das Eingangs-Tor (Standard <daten>/ebenen/ebenen.json)")
+    ap.add_argument("--nur_eingang", action="store_true", help="nur Eingangs-/Massdiff gegen den Bestand (CPU, Sekunden) -> audit/bestand_diff.json; keine Zonen-F1")
+    ap.add_argument("--diff_aus", help="Standard audit/bestand_diff.json"); ap.add_argument("--gegen", help="objekt.json eines anderen (guten) Laufs: zusaetzlicher Gut-gegen-Schlecht-Vergleich (nur Bericht)")
+    ap.add_argument("--gegen_daten", help="Datenordner des --gegen-Laufs (Standard /media/oem/scan/rc-park_daten/<name>)")
+    ap.add_argument("--nur_zonen", help="Komma-Liste von Zonen-Praefixen (TEILBAU, tools/bauteil_schleife.py): nur diese Zonen messen und urteilen")
+    ap.add_argument("--teilbau", help="TEILBAU-Marke (Bauteil): Bestand/Bestwerte werden NIE fortgeschrieben, Berichte tragen 'teilbau' (merge_sperre wertet sie nie als vollen Lauf)")
     a = ap.parse_args(argv)
+    wahl_ = (lambda z: any(z.startswith(p_) for p_ in a.nur_zonen.split(",") if p_)) if a.nur_zonen is not None else (lambda z: True)
+    TB_ = dict(bauteil=a.teilbau, zonen=a.nur_zonen, hinweis="TEILBAU - kein Ersatz fuer den vollen Lauf") if a.teilbau else None
     op = os.path.abspath(a.objekt); od = os.path.dirname(op); objekt = os.path.basename(od); obj = json.load(open(op))
     stl = a.stl or os.path.join(R0, obj.get("stl") or f"modelle/stl/{objekt}_1-87.stl")
     bp = a.bestand or os.path.join(od, "bestand", "bestand.json"); aus = a.aus or os.path.join(od, "audit", "bestand_tor.json")
     a.daten = a.daten or os.path.join("/media/oem/scan/rc-park_daten", objekt)
     B = bestand_lesen(bp)
-    EIN = eingang_lesen(od, a.ebenen or os.path.join(a.daten, "ebenen", "ebenen.json"))
-    ein_rs = eingang_urteil((B or {}).get("eingang") or {}, EIN)
+    EV = eingang_voll(od, a.ebenen or os.path.join(a.daten, "ebenen", "ebenen.json"), a.daten); EIN = EV["zaehl"]
+    DD = bestand_diff(B, EV); ein_rs = list(DD["rot"])                                  # 25.11.2026: Eingangs-Tor + Gut-gegen-Schlecht-Diff (Kameras hinter der Ebene, Masse, NICHT GEMESSEN)
+    GL = None
+    if a.gegen:
+        try: GL = gegen_lauf(os.path.dirname(os.path.abspath(a.gegen)), a.gegen_daten or os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(os.path.dirname(os.path.abspath(a.gegen)))), EV)
+        except Exception as ex: GL = dict(lauf=a.gegen, schlechter=[f"Vergleich nicht moeglich ({type(ex).__name__}: {ex})"], diff={})
+    dp_ = a.diff_aus or os.path.join(od, "audit", "bestand_diff.json"); diff_schreiben(dp_, DD, GL)
+    if TB_: J_ = json.load(open(dp_)); J_["teilbau"] = TB_; json.dump(J_, open(dp_, "w"), indent=1, ensure_ascii=False)
+    if a.nur_eingang:
+        if B is not None and not TB_: bestwerte_fortschreiben(B, EV); json.dump(B, open(bp, "w"), indent=1, ensure_ascii=False)
+        for r in ein_rs: print("BESTAND RUECKSCHRITT: " + r, flush=True)
+        return RC_RUECKSCHRITT if ein_rs else (0 if B is not None else 2)
     td = a.teile_dir
     geos = {}
     if a.messung:
@@ -195,29 +395,49 @@ def main(argv=None):
         Z_ = zonen_einfrieren(od, a.daten, a.fotos)                                   # Erkennung dieses Laufs
         for z, e in ((B or {}).get("zonen") or {}).items():                           # eingefrorene Zonen des Bestands haben Vorrang (gleicher Kasten, gleicher Fotosatz)
             if not a.anlegen and e.get("geo") and e.get("fotos"): Z_[z] = dict(geo=e["geo"], fotos=e["fotos"])
+        Z_ = {z: e for z, e in Z_.items() if wahl_(z)}                               # --nur_zonen (Teilbau)
         if not td: td = tempfile.mkdtemp(prefix="bestand_zonen_", dir=os.environ.get("TMPDIR") or None)
         nt = teile_ausschneiden(stl, obj, Z_, td)
         print(f"Zonen aus der Erkennung: {len(Z_)}, im Modell ausgeschnitten {nt}")
         fotos_z = {z: e["fotos"] for z, e in Z_.items()}; geos = {z: e["geo"] for z, e in Z_.items()}
         neu = messen(op, td, stl, fotos_z)
+    if a.messung: neu = {z: v for z, v in neu.items() if wahl_(z)}; fotos_z = {z: v for z, v in fotos_z.items() if wahl_(z)}
+    if TB_ and (a.anlegen or not B):
+        json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, urteil="kein Bestand", rueckschritt=[], teilbau=TB_), open(aus, "w"), indent=1, ensure_ascii=False)
+        print("TEILBAU: kein Bestand - KEIN Urteil, nichts angelegt"); return 2
     if a.anlegen or not B:
         B2 = bestand_schreiben(bp, None if a.anlegen else B, neu, fotos_z, stl, td, objekt, "angelegt" + (f" aus {a.stl}" if a.stl else ""), geos)
         bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), urteil="angelegt", rueckschritt=[], zonen={z: dict(urteil="neu", n=len(v)) for z, v in neu.items()})
-        B2["eingang"] = {k: max(v, int((B2.get("eingang") or {}).get(k) or 0)) for k, v in EIN.items()}; json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False)
+        if a.anlegen: B2.pop("eingang", None); B2.pop("eingang_min", None)               # --anlegen: Bestwerte = dieser Stand
+        bestwerte_fortschreiben(B2, EV, masse_auch=True); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False)
         json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False)
         print(f"BESTAND angelegt: {len(neu)} Zonen -> {bp}" + ("" if a.anlegen else " (kein Bestand vorhanden - KEIN Urteil in diesem Lauf)")); return 0 if a.anlegen else 2
-    U = urteil(B, neu, k=a.k, min_fotos=a.min_fotos)
+    U = urteil(dict(B, zonen={z: e for z, e in (B.get("zonen") or {}).items() if wahl_(z)}), neu, k=a.k, min_fotos=a.min_fotos)
+    if U["rueckschritt"]:                                                            # 25.11.2026: rote Zonen im GLEICHEN Bildbereich nachmessen (L38, gegenprobe_gleicher_bereich)
+        if a.messung_gegenprobe:                                                     # Tests: {'alt': teil_fotoform-Bericht, 'neu': ...} statt GPU
+            GJ = json.load(open(a.messung_gegenprobe)); GA, GN = zonen_f1(GJ.get("alt") or {}), zonen_f1(GJ.get("neu") or {})
+            messe = lambda z, s: (GA if s == "alt" else GN).get(z) or {}
+        elif not a.messung:
+            ab = B.get("stl_ablage") or ""; zb = os.path.join(ab, "zonen")
+            stl_b = next((os.path.join(ab, f) for f in sorted(os.listdir(ab)) if f.endswith(".stl")), None) if os.path.isdir(ab) else None
+            def messe(z, s):
+                if not (stl_b and os.path.exists(os.path.join(zb, z + ".stl")) and os.path.exists(os.path.join(td, z + ".stl"))): return {}
+                ff = fotos_z.get(z) or (B["zonen"].get(z) or {}).get("fotos") or []
+                return (messen(op, zb, stl_b, {z: ff}, bereich_von=td) if s == "alt" else messen(op, td, stl, {z: ff}, bereich_von=zb)).get(z) or {}
+        else: messe = None
+        if messe: U["gegenprobe"] = gegenprobe_gleicher_bereich(U, messe, k=a.k, min_fotos=a.min_fotos)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
-    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, **U)
+    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  F1 {e['alt']:.3f} -> {e['neu']:.3f} (d {e['d']:+.3f}, Schwelle {e['schwelle']:+.3f}, {e['n']} Fotos)" if "d" in e else f"  {e.get('grund', '')}"))
     for r in U["rueckschritt"]: print("BESTAND RUECKSCHRITT: " + r, flush=True)
     beurteilt = [e for e in U["zonen"].values() if "d" in e]
-    if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt:
+    if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt and not TB_:
         bestand_schreiben(bp, B, neu, fotos_z, stl, td, objekt, "fortgeschrieben (alle Zonen >= Bestand)", geos); bericht["fortgeschrieben"] = True
         print("BESTAND fortgeschrieben (alle Zonen mindestens so gut)")
-    B_ = bestand_lesen(bp) or {}; B_["eingang"] = {k: max(int(v), int((B_.get("eingang") or {}).get(k) or 0)) for k, v in {**(B_.get("eingang") or {}), **EIN}.items()}
-    json.dump(B_, open(bp, "w"), indent=1, ensure_ascii=False)                       # Eingangs-Bestwerte = Maximum (kann einen Rueckfall nie verdecken)
+    if not TB_:                                                                      # Teilbau: Bestand nie fortschreiben
+        B_ = bestand_lesen(bp) or {}; bestwerte_fortschreiben(B_, EV, masse_auch=bool(bericht.get("fortgeschrieben")))
+        json.dump(B_, open(bp, "w"), indent=1, ensure_ascii=False)                       # Eingangs-Bestwerte = Maximum (kann einen Rueckfall nie verdecken)
     json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False); print("->", aus)
     if U["rueckschritt"]: return RC_RUECKSCHRITT
     return 0 if beurteilt else 2

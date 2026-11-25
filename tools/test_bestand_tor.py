@@ -62,6 +62,30 @@ try:
     for z in ("vorbau_f00", "fenster_f00_2"):
         for f in FOTOS: knapp["teile"][z][f]["praez"] = knapp["teile"][z][f]["recall"] = b_vor["zonen"][z]["f1"][f]
     rc, o = lauf(knapp, "knapp"); pruef(rc == 0 and "fortgeschrieben" not in o and json.load(open(bp))["zonen"] == b_vor["zonen"], f"5. eine Zone leicht schlechter -> kein Rueckschritt, aber NICHT fortgeschrieben (rc {rc})")
+    # 5b. GEGENPROBE gleicher Bereich (L38, Kette 1122zd fenster_tuer_f04 0,810 -> 0,702 nur durch anderen Teilbereich): Zone im eigenen Bereich rot,
+    #     im vereinigten Bereich gleich -> MESSARTEFAKT, kein Rueckschritt; auch dort schlechter -> bleibt rot (ROTE PROBE); Gegenprobe leer -> bleibt rot.
+    b_vor = json.load(open(bp)); bv = {z: v["f1"] for z, v in b_vor["zonen"].items()}
+    tuer = json.loads(json.dumps(besser))
+    for z in ("vorbau_f00", "uhr_f00", "fenster_f00_2"):
+        for f in FOTOS: tuer["teile"][z][f]["praez"] = tuer["teile"][z][f]["recall"] = bv[z][f]
+    for f in FOTOS: tuer["teile"]["vorbau_f00"][f]["praez"] = tuer["teile"]["vorbau_f00"][f]["recall"] = round(bv["vorbau_f00"][f] - 0.11, 4)   # eigener Bereich: -0,11
+    def gp_bericht(alt_m, neu_m):
+        mk = lambda v: dict(teile={"vorbau_f00": {f: dict(praez=round(float(x), 4), recall=round(float(x), 4)) for f, x in zip(FOTOS, v)}})
+        g = rng.normal(0, 0.03, len(FOTOS)); return dict(alt=mk(alt_m + g), neu=mk(neu_m + g + rng.normal(0, 0.005, len(FOTOS))))
+    def lauf_gp(gp, name):
+        mj = os.path.join(td, name + ".json"); json.dump(tuer, open(mj, "w")); gj = os.path.join(td, name + "_gp.json"); json.dump(gp, open(gj, "w"))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): rc = BT.main([op, "--stl", stl, "--messung", mj, "--messung_gegenprobe", gj])
+        return rc, out.getvalue(), json.load(open(ap_))
+    rc, o, J = lauf_gp(gp_bericht(0.62, 0.625), "gp_artefakt")
+    pruef(rc == 0 and not J["rueckschritt"] and J["zonen"]["vorbau_f00"]["urteil"] == "MESSARTEFAKT" and "vereinigt" in J["zonen"]["vorbau_f00"]["gegenprobe"]["bereich"],
+          f"5b. Gegenprobe gleicher Bereich gleich -> MESSARTEFAKT, rc {rc} (Soll 0), {J['rueckschritt']}")
+    pruef(json.load(open(bp))["zonen"] == b_vor["zonen"], "5b. Messartefakt schreibt den Bestand NICHT fort")
+    rc, o, J = lauf_gp(gp_bericht(0.62, 0.50), "gp_rot")
+    pruef(rc == BT.RC_RUECKSCHRITT and any(r.startswith("vorbau_f00 F1") for r in J["rueckschritt"]) and J["zonen"]["vorbau_f00"]["gegenprobe"]["urteil"] == "RUECKSCHRITT",
+          f"5b. ROTE PROBE: auch im vereinigten Bereich schlechter -> bleibt rot (rc {rc})")
+    rc, o, J = lauf_gp(dict(alt={}, neu={}), "gp_leer")
+    pruef(rc == BT.RC_RUECKSCHRITT and J["rueckschritt"], f"5b. Gegenprobe ohne Messung -> bleibt rot (rc {rc})")
     # 6. gesamtkette-Auswertung
     import gesamtkette as GK
     lauf(schlecht, "schlecht2"); Bk = dict(schritte=[]); L = []; out = io.StringIO()
