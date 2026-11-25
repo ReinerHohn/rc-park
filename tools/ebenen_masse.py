@@ -14,6 +14,8 @@ Je Vorbau (alles aus Kantenpunkten, keine Stueckzahl vorgegeben):
   pfosten     senkrechte Kantenhaufen in Fronttiefe ueber der Oberkante (u-Histogramm 2 cm, Haufen < 0,5 m zusammen): Lage; Breite nur bei zwei belegten Flanken, sonst None.
 TAUSCHTEST (25.11.2026, tools/tauschtest.py): Ausladung zusaetzlich mit Schwelle -/+ 0,2 m und aus zwei Fotohaelften -> Block 'tauschtest' je Vorbau (rot = Mass haengt an
               der eigenen Schwelle, Muster Median-ueber-Schwelle; das Tauschtest-Tor der Kette liest den Block, fehlt er = NICHT GEMESSEN).
+HOLZ (25.11.2026, tools/holz_tiefe.py): Pfosten-Breite/-Tiefe und Mitte aus der Silhouette in allen Fotos (Block 'holz_tiefe'), Streben-Neigung/-Fuss/-Dicke aus dem
+              Median-Seitenbild quer zur Wand ('streben'.'foto'); Kopfband-Paar: Fuesse/Kopf aus den Kantenpunkten des inneren Bruestungsfelds (kopfband_kanten) statt Haufenbreite.
 Schreibt je Gruppe 'kanten_mass' in audit/vorbauten_auto.json (bauteile.vorbauten_aus_json baut daraus) und audit/ebenen_masse.json. rc 0 / rc 3 = kein Vorbau mit Kantenmass.
 """
 import sys, os, json, argparse, numpy as np
@@ -81,6 +83,45 @@ def laeufe(c, t, luecke=3, min_lauf=3):
     return r
 
 
+def kopfband_kanten(u, z, pm, fz0, fz1, zelle=0.05, luecke=3, rand=0.15):
+    """KOPFBAND-PAAR um einen Pfosten aus den Front-Kantenpunkten des Bruestungsfelds (25.11.2026, Befund Galerie-Kamera-Agent: A-Form 2,3 m breit = Haufenbreite in
+    10-cm-Zellen inkl. Schwellen-/Holmkanten und Konsolenoberkanten; Fotos 113604/113130 und 16 frontale Fotos (Median-Kantenbild): Fuesse ~0,4 m beidseits).
+    Nur das INNERE Feld (Schwellen-/Holmkanten liegen oben/unten waagrecht, nicht dazwischen): 5-cm-Zellen >= max(2, 15 % Spitze), zusammenhaengend um den Pfosten
+    (Luecken <= 'luecke' Zellen) -> Fusslagen = Enden. Neigung je Seite: Gerade u(z) durch die Punkte zwischen Fuss und Pfosten (Fotokanten des schraegen Holzes),
+    Kopf = Hoehe, in der sie den Pfosten erreicht; ohne belastbare Gerade Kopf am Holm (ANNAHME im Beleg). -> Liste je Seite oder None."""
+    h_ = fz1 - fz0
+    if h_ < 0.3 or len(u) < 20: return None
+    mi = (z > fz0 + 0.25 * h_) & (z < fz1 - 0.1 * h_); ed = np.arange(pm - 1.5, pm + 1.5 + 1e-6, zelle); c, _ = np.histogram(u[mi], bins=ed)
+    if c.max() < 3: return None
+    occ = c >= max(2, 0.15 * c.max()); i0 = int((pm - ed[0]) / zelle)
+    near = [i for i in range(max(0, i0 - 3), min(len(c), i0 + 4)) if occ[i]]
+    if not near: return None
+    a_ = b_ = min(near, key=lambda i: abs(i - i0)); gap = 0
+    for i in range(a_ - 1, -1, -1):
+        if occ[i]: a_, gap = i, 0
+        else:
+            gap += 1
+            if gap > luecke: break
+    gap = 0
+    for i in range(b_ + 1, len(c)):
+        if occ[i]: b_, gap = i, 0
+        else:
+            gap += 1
+            if gap > luecke: break
+    out = []
+    for s_, uf_ in ((-1, float(ed[a_])), (1, float(ed[b_ + 1]))):
+        if abs(uf_ - pm) < rand: continue
+        lo_, hi_ = (uf_, pm - 0.08) if s_ < 0 else (pm + 0.08, uf_); ms_ = (u >= lo_) & (u <= hi_) & (z > fz0) & (z < fz1)
+        zk_, q_ = fz1, "ANNAHME Kopf am Holm (keine belastbare Gerade)"
+        if ms_.sum() >= 8:
+            cf_ = np.polyfit(z[ms_], u[ms_], 1)
+            if cf_[0] * (-s_) > 0.05:                                                     # Holz laeuft nach oben zum Pfosten hin
+                zk_ = float(np.clip((pm - s_ * 0.08 - cf_[1]) / cf_[0], fz0 + 0.2, fz1)); q_ = "Gerade durch %d Kantenpunkte" % int(ms_.sum())
+        out.append(dict(art="kopfband", u_fuss=round(uf_, 2), u_kopf=round(float(pm), 2), z_fuss=round(fz0 - 0.02, 2), z_kopf=round(zk_, 2), u0=round(min(uf_, pm), 2), u1=round(max(uf_, pm), 2),
+                        winkel_grad=round(float(np.degrees(np.arctan2(zk_ - fz0, abs(pm - uf_)))), 1), quelle="Kantenpunkte inneres Feld (ebenen_masse.kopfband_kanten); Kopf: " + q_))
+    return out or None
+
+
 def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08, rel_feld=0.25, pfosten_u=()):
     """BRUESTUNG zwischen Unter- und Oberkante des Kastens aus den Kantenpunkten (24.11.2026, Befund 1122w: Bild-Vorbau Nord als glatter Kasten, im Foto
     Schwelle + vorstehender Holm, dazwischen offen mit Knaggen an den Pfosten, Wandgemaelde dahinter sichtbar). Alles in Tiefe w ab der Wand.
@@ -124,8 +165,13 @@ def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08, rel_feld=0.25, pfosten_u=
             # breiter Haufen um einen Kanten-Pfosten = Kopfband-PAAR (Foto: A-Form, zwei schraege Hoelzer vom Pfosten am Holm zur Schwelle) - zwei Kopfbaender,
             # keine volle Trapezplatte (die waere bei 2,3 m Breite eine Wand im Feld)
             pm_ = min(pfosten_u, key=lambda p_: abs(p_ - 0.5 * (ub_[a_] + ub_[b_ + 1])))
+            KB_ = None if alt_ or os.environ.get("OHNE_KOPFBAND_KANTEN") == "1" else kopfband_kanten(u[fm], z[fm], pm_, fz0, fz1)
+            if KB_:
+                for k_ in KB_: k_["punkte"] = n_ // 2; kn.append(k_)
+                continue
             for uf_ in (float(ub_[a_]), float(ub_[b_ + 1])):
-                if abs(uf_ - pm_) >= 0.2: kn.append(dict(art="kopfband", u_fuss=round(uf_, 2), u_kopf=round(float(pm_), 2), u0=round(min(uf_, pm_), 2), u1=round(max(uf_, pm_), 2), punkte=n_ // 2))
+                if abs(uf_ - pm_) >= 0.2: kn.append(dict(art="kopfband", u_fuss=round(uf_, 2), u_kopf=round(float(pm_), 2), u0=round(min(uf_, pm_), 2), u1=round(max(uf_, pm_), 2), punkte=n_ // 2,
+                                                         quelle="Haufenbreite 10 cm (Kantenhaufen um den Pfosten)"))
         else: belegt += float((cu[a_:b_ + 1] >= t_).sum()) * 0.1; bel_u.extend(round(float(ub_[i_]), 2) for i_ in range(a_, b_ + 1) if cu[i_] >= t_)
     offen = (len(kn) >= 2 or (len(pfosten_u) >= 2 and not alt_)) and belegt < 0.15 * (ub - ua)      # 25.11.2026: Knaggen sitzen an den Pfosten - >= 2 Kanten-Pfosten belegen sie mit
     return dict(holm_unten=round(hu, 2), holm_unten_quelle=hu_q, holm_front=h_front, holm_hinten=h_hinten, schwelle_oben=so, knaggen=kn, feld_belegt_m=round(belegt, 2), offen=bool(offen),
@@ -264,6 +310,20 @@ def main():
                             if pf and x - pf[-1][-1] < 0.5: pf[-1].append(float(x))
                             else: pf.append([float(x)])
                         km["pfosten"] = [dict(u=round(float(np.mean(c_)), 2), breite=round(c_[-1] - c_[0], 2) if len(c_) >= 2 and c_[-1] - c_[0] >= 0.12 else None, punkte=int(((np.abs(u - np.mean(c_)) < 0.3) & mz).sum())) for c_ in pf]
+                    if km.get("pfosten") and os.environ.get("OHNE_HOLZ_TIEFE") != "1":
+                        # 25.11.2026: Holzquerschnitt (Breite + TIEFE) der Pfosten/des Raehms aus den Fotos (Silhouette frontal + schraeg + quer zur Wand, tools/holz_tiefe.py) -
+                        # vorher ANNAHME Tiefe = min(Breite, Konsolen-Quantil). Fehlt die Messung, bleibt bauteile.holz_querschnitt bei der Annahme (Beleg + Fotoauftrag).
+                        try:
+                            import holz_tiefe as HTF; ht_ = HTF.messen(e, a.ebenen, km, g)
+                        except Exception as ex_: ht_ = dict(fehler=str(ex_)[:300])
+                        if ht_: km["holz_tiefe"] = ht_
+                        try: sf_ = HTF.streben_aus_fotos(e, a.ebenen, km)
+                        except Exception as ex_: sf_ = dict(fehler=str(ex_)[:300])
+                        if sf_ and km.get("streben") is not None: km["streben"]["foto"] = sf_
+                        for p_, r_ in zip(km["pfosten"], (ht_ or {}).get("pfosten") or []):
+                            # Pfostenmitte aus der Silhouette (>= 3 frontale Fotos, beide Flanken) statt Mittel des Kantenhaufens (Kapitell/Knagge ziehen ihn seitlich; 1122: 0,23 -> 0,34)
+                            if r_.get("n_frontal", 0) >= 3 and r_.get("rest_median", 1) <= 0.02 and r_.get("qc") is not None and abs(float(r_["qc"]) - float(p_["u"])) < 0.2:
+                                p_["u_kanten"] = p_["u"]; p_["u"] = round(float(r_["qc"]), 2); p_["u_quelle"] = "Silhouette %d frontale Fotos (tools/holz_tiefe.py)" % r_["n_frontal"]
                     br_ = bruestung(u[sv_], z[sv_], w[sv_], aus, km["kasten"], pfosten_u=[float(p_["u"]) for p_ in km.get("pfosten") or []])
                     if br_:
                         km["bruestung"] = br_
