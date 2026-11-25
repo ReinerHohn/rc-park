@@ -31,6 +31,7 @@
 - `tools/lod2_to_blender.py` [gen] lod2_to_blender.py — GENERISCH: echtes LOD2-Gebäude (+ Detail) → selbst-enthaltenes Blender-Skript. Die echte Geometrie (Grundriss/L-Form/Vorbau/Dach) wird als Vertices/Faces EINGE
 - `tools/lod2_winkel_abgleich.py` [seg] lod2_winkel_abgleich.py <objekt> --wolke w.npy [--synth] [--k 24] [--aus out.json] Winkelabgleich Wolke <-> LoD2 OHNE Georeferenz (Nutzer 8.11.: LoD2 nur fuer Richtung/Winkel, nich
 - `tools/lot_aus_fotos.py` [seg] lot_aus_fotos.py --fotos k.json --bilder dir [--n 40] [--aus lot.json] Lotrichtung im Wolkenrahmen AUS DEN FOTOS (Manhattan-Welt): je Foto Linienstuecke (LSD), nahezu senkrechte Li
+- `tools/massstab_hoehe_tor.py` [-] MASSSTAB-TOR HOEHE: Massstab der Ausrichtung an der WOLKE gegen Traufe (LoD2-Wandoberkante) UND Dach (DOM1, Lageversatz mitgeschaetzt), GPS waagerecht; Trennregel Massstab/Dachform/Bau-Dach fuer das Hoehen-Tor (25.11.2026)
 - `tools/lot_wandneigung.py` [-] lot_wandneigung.py - LOT-TOR "Wandneigung": kippt das ausgerichtete Modell als Ganzes? (22.11.2026)
 - `tools/lotpruefung.py` [gen] lotpruefung.py - Lot-/Neigungspruefung der Wandflaechen einer Punktwolke OHNE den Generator (Plan 2.3).
 - `tools/massstab_quelle_gps.py` [-] massstab_quelle_gps.py - Massstabsquelle GPS der FOTOS (horizontal, unabhaengig von den Bodenankern) (Register BP).

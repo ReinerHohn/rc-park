@@ -539,6 +539,92 @@
    "wert": 0.15,
    "beleg": "Guard: p90 |Wandniveau - Ebene| im Vorbauraum; 1122zf 0,7-2,5 cm, gestufte Wand (synthetisch 0,4 m) 40 cm; ANNAHME Grenze = VORBAU_TIEFE_TOL",
    "wirkung": "Ebene ja/nein (Fallback alter Weg)"
+  },
+  "tools/massstab_hoehe_tor.py:SCHRITT_M": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "Rechenraster der Wandfuellung (10 cm, feiner als die gesuchte Abweichung 1 % von 37 m = 0,37 m); geht als Schritt/2 in tol_traufe ein",
+   "wirkung": "Messraster"
+  },
+  "tools/massstab_hoehe_tor.py:WAND_DICKE_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Punkte bis 0,3 m um den Wandmodus = Wand (Wolkenrauschen 0,03-0,1 m + Fugen/Relief 0,1-0,2 m; 1122 Wandmodus-Streuung p10-p90 0,1-0,2 m); sollte aus der Streuung um den Modus folgen",
+   "wirkung": "Wandfuellung je Band"
+  },
+  "tools/massstab_hoehe_tor.py:FUELL_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Band gilt als Wand ab 25 % der Fuellung kurz unter der Traufe (Fenster/Kabel senken sie auf ~40-60 %, ueber dem Wandende < 15 %: 1122 w01 36,5 m 272 -> 37,0 m 57 bei Bezug ~430)",
+   "wirkung": "Wandende (Traufprobe)"
+  },
+  "tools/massstab_hoehe_tor.py:WAND_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Wand muss das Band beherrschen (>= 50 % der Streifenpunkte): Ueberstand-Untersicht/Umgang liegen davor/dahinter; ohne die Regel 1122 w00 Wandende 38,77 statt 36,57 m",
+   "wirkung": "Wandende (Traufprobe)"
+  },
+  "tools/massstab_hoehe_tor.py:LUECKE_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Luecken bis 0,6 m (Fensterstuerze, Gesimsschatten) ueberbrueckt; groessere = Wandende",
+   "wirkung": "Wandende (Traufprobe)"
+  },
+  "tools/massstab_hoehe_tor.py:SUCH_REL": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Suchbereich des Wandendes bis z_oben x 1,12 + 2 m = Grenze von lage_proben.probe_oberkante (darueber faellt die Lage schon dort)",
+   "wirkung": "Suchfenster"
+  },
+  "tools/massstab_hoehe_tor.py:LOD2_TRAUFE_M": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "Genauigkeit LoD2-Wandoberkante gegen Wolken-Wandende: Streuung der LoD2-Traufe je Dachflaeche 1120 36,31-36,86 m (+-0,28) + Bauart (Untersicht gegen LoD2-Dachebene an der Grundrisslinie, 1122 je Wand -0,26..+0,64); HERGELEITET: tol_traufe nimmt zusaetzlich 3 x Unsicherheit des Medians ueber die Waende + Boden",
+   "wirkung": "Tor",
+   "herleitung": "tools/massstab_hoehe_tor.py:tol_traufe"
+  },
+  "tools/massstab_hoehe_tor.py:DOM1_ABS_M": {
+   "klasse": "A",
+   "wert": 0.3,
+   "beleg": "Quellangabe LGL-DOM1 (Laser) Hoehengenauigkeit auf Dachflaechen ~+-0,2-0,3 m (obere Grenze, ANNAHME: keine Metadaten-Angabe); in tol_dach mit Datenstreuung kombiniert",
+   "wirkung": "Toleranz-Baustein",
+   "herleitung": "tools/massstab_hoehe_tor.py:tol_dach"
+  },
+  "tools/massstab_hoehe_tor.py:LAGE_M": {
+   "klasse": "A",
+   "wert": 0.29,
+   "beleg": "Lageunschaerfe eines 1-m-Pixels 1/sqrt(12) (Definition); nur wenn dach_versatz den waagerechten Versatz nicht mitschaetzen kann",
+   "wirkung": "Toleranz-Baustein"
+  },
+  "tools/massstab_hoehe_tor.py:EBEN_M": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "3x3-Laserrest <= 0,35 m = ebene Dachflaeche (wie hoehe_gegen_dom1 'ruhig', dort seit 15.11.); Kanten/Laterne/Nachbarn fallen weg",
+   "wirkung": "Pixelauswahl"
+  },
+  "tools/massstab_hoehe_tor.py:MODUS_FENSTER_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Wolkenrest gegen die Laserebene +-3 m: groesser als jeder gesuchte Massstabsfehler (5 % von 45 m = 2,3 m), kleiner als Dach-zu-Boden",
+   "wirkung": "Suchfenster Dachmodus"
+  },
+  "tools/massstab_hoehe_tor.py:MODUS_BIN_M": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "Histogrammschritt des Dachmodus (Rechenraster, 1/4 der Toleranz)",
+   "wirkung": "Messraster"
+  },
+  "tools/massstab_hoehe_tor.py:TOL_K": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3 x Unsicherheit des Medians (wie boden_dgm1.TOL_K / tauschtest.TOL_K)",
+   "wirkung": "Toleranz-Baustein"
+  },
+  "tools/massstab_hoehe_tor.py:Z90": {
+   "klasse": "A",
+   "wert": 1.645,
+   "beleg": "90-%-Quantil der Normalverteilung (wie gps_unsicherheit.Z90)",
+   "wirkung": "GPS-Band"
   }
  },
  "weitere": [
