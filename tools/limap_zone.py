@@ -116,5 +116,181 @@ def linien_lesen(final_dir, arbeit):
     raise NotImplementedError("linien_lesen: API pruefen (%s)" % type(hr))
 
 
+# ------------------------------------------------------------------ Vorbereitung (Zone, Kameras, Holdout-Bloecke, Referenzkanten)
+def ebene_w(e, u, z):
+    ne = e.get("neigung") or {}
+    if "a" in ne: return float(ne["a"] + ne.get("b_u", 0.0) * (u - ne.get("u_ref", 0.0)) + ne.get("c_z", 0.0) * (z - ne.get("z_ref", 0.0)))
+    return float(e.get("w", 0.0))
+
+
+def welt(e, u, z, w_rel=0.0):
+    o, d, n = (np.asarray(e[k], float) for k in ("o", "d", "n")); w = ebene_w(e, u, z) + w_rel; xy = o + u * d + w * n
+    return np.array([xy[0], xy[1], z])
+
+
+def vorbereiten():
+    """vor EBENEN.json EBENE KAM.json FOTOS LINIEN_AUTO.json FASSADE Z0 Z1 U0 U1 AUS.json [--rand 0.5] [--tiefe 1.5] [--bloecke 6]"""
+    E = {e["id"]: e for e in json.load(open(sys.argv[2]))["ebenen"]}; e = E[sys.argv[3]]; K = json.load(open(sys.argv[4])); fotos = sys.argv[5]
+    LA = json.load(open(sys.argv[6])); fid = sys.argv[7]; z0, z1, u0, u1 = (float(x) for x in sys.argv[8:12]); aus = sys.argv[12]
+    rand = opt("--rand", 0.5, float); tiefe = opt("--tiefe", 1.5, float); nbl = opt("--bloecke", 6, int)
+    d3 = np.r_[np.asarray(e["d"], float), 0.0]; n3 = np.r_[np.asarray(e["n"], float), 0.0]; zz = np.array([0, 0, 1.0])
+    uc, zc = (u0 + u1) / 2, (z0 + z1) / 2; box_c = welt(e, uc, zc); box_h = [(u1 - u0) / 2 + rand, (z1 - z0) / 2 + rand, tiefe]
+    gitter = np.array([welt(e, u, z) for u in np.linspace(u0, u1, 7) for z in np.linspace(z0, z1, 3)])
+    seite = opt("--seite", 0.26, float)                                                                     # nur Kameras VOR der Wand (n zeigt nach aussen, wie Sweep --nb_seite)
+    vor = lambda n: float((np.array(K[n]["C"]) - box_c) @ n3 / np.linalg.norm(np.array(K[n]["C"]) - box_c)) >= seite
+    namen = [n for n in sorted(K) if os.path.exists(os.path.join(fotos, n)) and vor(n) and sieht(K, n, gitter) >= 0.6]
+    C = np.array([K[n]["C"] for n in namen]); v = C - box_c; az = np.degrees(np.arctan2(v @ d3, v @ n3))   # Blickwinkel in der Wand (0 = frontal)
+    reihe = np.argsort(az); bl = np.array_split(reihe, nbl); B = set()
+    for j in range(1, nbl, 3): B |= {namen[i] for i in bl[j]}                                              # Bloecke 1, 4: zusammenhaengende Blickwinkel
+    A = [n for n in namen if n not in B]
+    blick = lambda n: (box_c - np.array(K[n]["C"])) / np.linalg.norm(box_c - np.array(K[n]["C"]))
+    BA = np.array([blick(n) for n in A]); Bn = []
+    for n in sorted(B):
+        if np.degrees(np.arccos(np.clip((BA @ blick(n)).max(), -1, 1))) >= 3.0: Bn.append(n)         # Serienbild-Schutz
+    rng = np.random.default_rng(0); Ap = list(rng.permutation(A)); A1, A2 = sorted(Ap[0::2]), sorted(Ap[1::2])
+    ref = []
+    for k in LA["fassaden"][fid]["kanten"]:
+        if z0 <= k["z"] <= z1 and min(u1, k["u1"]) - max(u0, k["u0"]) > 0.3:
+            w = k.get("ausladung") or 0.0; a, b = max(u0, k["u0"]), min(u1, k["u1"])
+            ref.append(dict(quelle="linien_auto", z=k["z"], u0=a, u1=b, ausladung=k.get("ausladung"), richtung="waagerecht",
+                            P=[welt(e, a, k["z"], w).tolist(), welt(e, b, k["z"], w).tolist()]))
+    json.dump(dict(ebene=e["id"], fassade=fid, zone=[u0, u1, z0, z1], kameras={n: K[n] for n in namen}, fotos_dir=os.path.realpath(fotos),
+                   A=sorted(A), B=Bn, A1=A1, A2=A2, box_c=box_c.tolist(), box_ax=[d3.tolist(), zz.tolist(), n3.tolist()], box_h=box_h, ref=ref,
+                   azimut={n: round(float(x), 1) for n, x in zip(namen, az)}), open(aus, "w"), indent=1)
+    print("Zone", e["id"], "Fotos", len(namen), "A", len(A), "B", len(Bn), "(B gestrichen %d)" % (len(B) - len(Bn)), "Referenzkanten", len(ref))
+
+
+# ------------------------------------------------------------------ Bewertung am Holdout-Foto (M1, M2, M3, Zufallsbasis)
+def proj(k, P):
+    R = np.array(k["Rn"]); t = np.array(k["tn"]); X = P @ R.T + t; z = X[:, 2]; x = X[:, 0] / np.maximum(z, 1e-6); y = X[:, 1] / np.maximum(z, 1e-6)
+    k1 = k["params"][3] if len(k["params"]) > 3 else 0.0; f = 1 + k1 * (x * x + y * y)
+    return np.c_[k["f"] * x * f + k["cx"], k["f"] * y * f + k["cy"]], z
+
+
+_KARTE = {}
+def karte(pfad, s):
+    import cv2
+    if pfad in _KARTE: return _KARTE[pfad]
+    g = cv2.imread(pfad, 0); g = cv2.resize(g, None, fx=s, fy=s, interpolation=cv2.INTER_AREA); g = cv2.GaussianBlur(g, (3, 3), 0)
+    m = np.zeros(g.shape, bool)
+    for lo, hi in ((40, 100), (60, 150), (90, 220)): m |= cv2.Canny(g, lo, hi) > 0                                  # mehrstufig
+    gx = cv2.Sobel(g, cv2.CV_32F, 1, 0); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1); ang = np.arctan2(gy, gx)
+    _KARTE[pfad] = (m, ang); return m, ang
+
+
+def linie_score(m, ang, p, q, tol=2, wtol=10.0, n=60):
+    """Anteil der Stuetzstellen p->q mit Canny-Pixel <= tol px, dessen Gradient <= wtol Grad zur Liniennormalen steht."""
+    H, W = m.shape; dvec = q - p; L = np.linalg.norm(dvec)
+    if L < 8: return None
+    nrm = np.arctan2(dvec[0], -dvec[1]); ts = np.linspace(0.05, 0.95, n); pts = p[None] + ts[:, None] * dvec[None]; hit = 0; gueltig = 0
+    for x, y in pts:
+        xi, yi = int(round(x)), int(round(y))
+        if not (tol <= xi < W - tol and tol <= yi < H - tol): continue
+        gueltig += 1; mm = m[yi - tol:yi + tol + 1, xi - tol:xi + tol + 1]
+        if not mm.any(): continue
+        da = np.abs(((ang[yi - tol:yi + tol + 1, xi - tol:xi + tol + 1] - nrm + np.pi / 2) % np.pi) - np.pi / 2)
+        if (mm & (da <= np.radians(wtol))).any(): hit += 1
+    return hit / gueltig if gueltig >= n // 2 else None
+
+
+def foto_beleg(zone, P, langseite=1600):
+    """Je 3D-Segment: Zahl der Holdout-Fotos mit (Score - Zufallsbasis) >= 0,3, dazu mittlerer Score/Basis."""
+    K = zone["kameras"]; erg = []
+    for seg in P:
+        seg = np.asarray(seg, float); beleg = 0; sc = []; ba = []
+        for n in zone["B"]:
+            k = K[n]; uv, z = proj(k, seg)
+            if (z < 0.5).any(): continue
+            s = langseite / max(k["W"], k["H"]); uv = uv * s; m, ang = karte(os.path.join(zone["fotos_dir"], n), s)
+            H, W = m.shape
+            if not all(0 <= a < W and 0 <= b < H for a, b in uv): continue
+            r = linie_score(m, ang, uv[0], uv[1])
+            if r is None: continue
+            dv = uv[1] - uv[0]; nv = np.array([-dv[1], dv[0]]) / np.linalg.norm(dv); mit = uv.mean(0); basis = []
+            for off in (-20, -10, -5, 5, 10, 20): b_ = linie_score(m, ang, uv[0] + off * nv, uv[1] + off * nv); basis.append(b_)
+            for w in (-3, 3):
+                c, s_ = np.cos(np.radians(w)), np.sin(np.radians(w)); Rm = np.array([[c, -s_], [s_, c]])
+                basis.append(linie_score(m, ang, mit + Rm @ (uv[0] - mit), mit + Rm @ (uv[1] - mit)))
+            basis = [x for x in basis if x is not None]; b0 = float(np.mean(basis)) if basis else 1.0
+            sc.append(r); ba.append(b0); beleg += (r - b0) >= 0.3
+        erg.append(dict(fotos=len(sc), beleg=int(beleg), score=round(float(np.mean(sc)), 3) if sc else None, basis=round(float(np.mean(ba)), 3) if ba else None))
+    return erg
+
+
+def abstand_gerade(X, a, b):
+    d = (b - a) / np.linalg.norm(b - a); v = X - a; return np.linalg.norm(v - np.outer(v @ d, d), axis=1), v @ d
+
+
+def abdeckung(ref, segs, ok, tol=0.05, zelle=0.1):
+    """Belegte Laenge (m) jeder Referenzkante: Zellen entlang der Kante, die ein belegtes Segment mit beiden Endpunkten <= tol abdeckt."""
+    a, b = np.asarray(ref[0], float), np.asarray(ref[1], float); L = np.linalg.norm(b - a); nz = max(1, int(L / zelle)); bel = np.zeros(nz, bool)
+    for s, g in zip(segs, ok):
+        if not g: continue
+        dist, t = abstand_gerade(np.asarray(s, float), a, b)
+        if dist.max() <= tol:
+            i0, i1 = sorted(np.clip((t / L * nz).astype(int), 0, nz - 1)); bel[i0:i1 + 1] = True
+    return float(bel.sum() * L / nz), float(L)
+
+
+def abdeckung_punkte(ref, Pp, tol=0.05, zelle=0.1, minp=2):
+    a, b = np.asarray(ref[0], float), np.asarray(ref[1], float); L = np.linalg.norm(b - a); nz = max(1, int(L / zelle))
+    dist, t = abstand_gerade(Pp, a, b); sel = (dist <= tol) & (t >= 0) & (t <= L); idx = np.clip((t[sel] / L * nz).astype(int), 0, nz - 1)
+    cnt = np.bincount(idx, minlength=nz); return float((cnt >= minp).sum() * L / nz), float(L)
+
+
+def bewerten():
+    """bewerten ZONE.json LAUF_DIR [--sweepA SWEEP_A.npz] [--verschieben dz dw] [--aus J]"""
+    zone = json.load(open(sys.argv[2])); lauf = Path(sys.argv[3]); L = np.load(lauf / "linien.npy") if (lauf / "linien.npy").exists() else np.zeros((0, 2, 3))
+    spur = np.load(lauf / "linien_spur.npy") if (lauf / "linien_spur.npy").exists() else np.zeros(len(L))
+    if "--verschieben" in sys.argv:
+        i = sys.argv.index("--verschieben"); dz, dw = float(sys.argv[i + 1]), float(sys.argv[i + 2]); ax = np.array(zone["box_ax"])
+        L = L + dz * ax[1] + dw * ax[2]
+    ax = np.array(zone["box_ax"]); c = np.array(zone["box_c"]); h = np.array(zone["box_h"])
+    loc = lambda X: np.abs((X - c) @ ax.T)
+    innen = np.array([(loc(s) <= h).all() for s in L], bool) if len(L) else np.zeros(0, bool)
+    saum = np.array([(loc(s) <= h + 0.5).all() and not i for s, i in zip(L, innen)], bool) if len(L) else np.zeros(0, bool)
+    Lz = L[innen]; fb = foto_beleg(zone, Lz); ok = [f["beleg"] >= 3 for f in fb]
+    fb_saum = foto_beleg(zone, L[saum]); ref = zone["ref"]; fr = foto_beleg(zone, [r["P"] for r in ref])
+    SA = np.load(opt("--sweepA", ""))["P"] if "--sweepA" in sys.argv else None
+    zeilen = []; KL = KS = KREF = 0.0
+    for r, f in zip(ref, fr):
+        lb, lg = abdeckung(r["P"], Lz, ok); KL += lb; KREF += lg
+        sb = abdeckung_punkte(r["P"], SA)[0] if SA is not None and f["beleg"] >= 3 else 0.0; KS += sb
+        zeilen.append(dict(z=r["z"], u0=r["u0"], u1=r["u1"], laenge=round(lg, 2), limap_m=round(lb, 2), sweepA_m=round(sb, 2), foto_ref=f))
+    extra = []
+    for s, f, g in zip(Lz, fb, ok):
+        if not g: continue
+        nah_ref = any(abstand_gerade(s, np.asarray(r["P"][0]), np.asarray(r["P"][1]))[0].max() <= 0.05 for r in ref)
+        nah_sw = False
+        if SA is not None:
+            pts = np.linspace(s[0], s[1], 10); dd = np.min(np.linalg.norm(SA[None, :, :] - pts[:, None, :], axis=2), axis=0) if len(SA) < 200000 else None
+            nah_sw = dd is not None and (dd <= 0.05).sum() >= 10
+        if not nah_ref and not nah_sw:
+            uz = (s - c) @ ax.T; extra.append(dict(P=s.round(3).tolist(), laenge=round(float(np.linalg.norm(s[1] - s[0])), 2),
+                                                    u=uz[:, 0].round(2).tolist(), z=(uz[:, 1] + c[2]).round(2).tolist(), w=uz[:, 2].round(3).tolist(), beleg=f["beleg"]))
+    erg = dict(linien=int(len(L)), in_zone=int(innen.sum()), belegt=int(sum(ok)), saum_belegt=int(sum(f["beleg"] >= 3 for f in fb_saum)),
+               K_L=round(KL, 2), K_S=round(KS, 2) if SA is not None else None, K_ref=round(KREF, 2), M3_anzahl=len(extra), M3_laenge=round(sum(x["laenge"] for x in extra), 2),
+               score_mittel=round(float(np.mean([f["score"] for f in fb if f["score"] is not None])), 3) if fb else None,
+               basis_mittel=round(float(np.mean([f["basis"] for f in fb if f["basis"] is not None])), 3) if fb else None,
+               referenz=zeilen, zusatz=extra, B=len(zone["B"]))
+    json.dump(erg, open(opt("--aus", str(lauf / "bewertung.json")), "w"), indent=1)
+    print(json.dumps({k: v for k, v in erg.items() if k not in ("referenz", "zusatz")}))
+
+
+def bild():
+    """bild ZONE.json LAUF_DIR BILD.jpg [--foto NAME]: Holdout-Foto, LIMAP-Linien gruen (belegt dick), Referenz-/Sweep-Kanten rot."""
+    import cv2
+    zone = json.load(open(sys.argv[2])); lauf = Path(sys.argv[3]); L = np.load(lauf / "linien.npy"); K = zone["kameras"]
+    n = opt("--foto", None) or max(zone["B"], key=lambda x: -abs(zone["azimut"][x])); k = K[n]; s = 1600 / max(k["W"], k["H"])
+    g = cv2.imread(os.path.join(zone["fotos_dir"], n)); g = cv2.resize(g, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    for seg, col, w in [(r["P"], (0, 0, 255), 2) for r in zone["ref"]] + [(x, (0, 220, 0), 1) for x in L]:
+        uv, z = proj(k, np.asarray(seg, float))
+        if (z > 0.5).all(): cv2.line(g, tuple(int(v) for v in uv[0] * s), tuple(int(v) for v in uv[1] * s), col, w, cv2.LINE_AA)
+    bw = json.load(open(lauf / "bewertung.json")) if (lauf / "bewertung.json").exists() else {}
+    txt = "%s | LIMAP gruen %d (belegt %d) | Referenz rot | K_L %.1f m K_S %s m von %.1f m | M3 %d" % (n[:40], len(L), bw.get("belegt", -1), bw.get("K_L", 0), bw.get("K_S"), bw.get("K_ref", 0), bw.get("M3_anzahl", -1))
+    cv2.rectangle(g, (0, 0), (g.shape[1], 30), (0, 0, 0), -1); cv2.putText(g, txt, (8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+    cv2.imwrite(sys.argv[4], g, [cv2.IMWRITE_JPEG_QUALITY, 85]); print("Bild", sys.argv[4], n)
+
+
 if __name__ == "__main__":
-    {"laufen": laufen}[sys.argv[1]]()
+    {"laufen": laufen, "vor": vorbereiten, "bewerten": bewerten, "bild": bild}[sys.argv[1]]()
