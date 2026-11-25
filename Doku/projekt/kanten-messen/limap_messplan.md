@@ -152,7 +152,7 @@ Gestoppt wird, wenn einer dieser Faelle eintritt:
 - K_L < K_S in Z1, also weniger belegte Referenzlaenge als der A-Sweep. M3 wird trotzdem gemeldet.
 - Der Waechter meldet Punkte im Zwischenmodell (> 0 3D-Punkte) oder ein Pflichtschalter fehlt in `lauf.json`.
 - N1, N2 (monoton) oder N2b besteht nicht.
-- Pro Zone mehr als 30 min Laufzeit, mehr als 6 GB RAM oder mehr als 2,5 GB VRAM.
+- Ein LIMAP-Lauf dauert mehr als 15 min, Z1 insgesamt mehr als 90 min, oder ein Lauf braucht mehr als 6 GB RAM oder mehr als 2,5 GB VRAM.
 - Die Installation braucht mehr als 1 h oder mehr als 20 GB.
 Weiter zu Z2 bis Z4 geht es nur, wenn Z1 ohne Stopp durchlaeuft.
 
