@@ -7,6 +7,9 @@
 #   Traufschuerze ueber der Wandoberkante, Referenzen/Nachbarn wie im ersten Lauf). Ohne die Option bitgleich.
 # 25.11.2026 NACHBARWAHL (Galerie 1122zd): --nb_seite c = Nachbar nur VOR der Flaeche am Blickziel (Seite der Referenz, cos Blick-Normale >= c); --nb_geo W = Nachbarn nach
 #   Blickgeometrie (Abstand zum Blickziel 0,5-2 x, Schnittwinkel 3-40 Grad, nahe W zuerst) statt "weitester zuerst". Ohne beide Optionen bitgleich.
+# 25.11.2026 SICHT JE BILDSTELLE: --sicht NPZ (tools/ebene_sicht.py speichern) = je Kamera und Ebenenzelle 'sieht die Ebene'; Referenzpixel nur dort (keine Scheinkanten durch einen
+#   Fremdverdecker). --sicht_nachbarn zusaetzlich: Nachbarstimmen nur wo sehend + Nachbarn ergaenzen bis NB sehende (Test: mehrdeutiger, daher nicht Standard).
+#   Ohne die Optionen bitgleich (Befund 1122ze f00_vb0: Nachbarhaus vor dem rechten Drittel; Strassen-Referenzen lieferten dort 0-5 % ihrer Punkte auf der Ebene).
 # Variante von kanten_tiefe_sweep.py (12.11.): --ref_namen, --dziel (Tiefenband um Ziel), --flaeche STL --band m (Sweep je Pixel nur +-band um die Modellflaeche = keine Mehrdeutigkeit durch parallele Rippenkanten), --ziel, --nbdist, --eind. Ausgabe wie Original; Weiterverarbeitung: kanten_features.py --farbe stabil --sweep
 """Kanten-Tiefen-Sweep (GPU): fuer jedes starke Kantenpixel eines Referenzfotos (Stabilitaetskarte) die Tiefe entlang des Strahls durchsweepen;
 je Tiefe zaehlen, in wie vielen Nachbarfotos an der Projektion wieder eine stabile Kante steht; Peak = 3D-Kantenpunkt. Keine Linienpaare, keine Wolke noetig.
@@ -42,13 +45,26 @@ if "--flaeche" in sys.argv:
 MZ = None                                                                       # 24.11.2026 Traufzone (kantenstufe): Blickziel/Nachbarwahl aus einer ANDEREN Flaeche (Messkoerper),
 if "--ziel_flaeche" in sys.argv:                                               # gesucht wird um --flaeche (Traufschuerze) - sonst fielen Referenzen weg, deren Bild die schmale Schuerze kaum trifft
     import trimesh; MZ = trimesh.load(opt('--ziel_flaeche', '', str)); MZ.apply_scale(opt('--ziel_skala', 0.087))
-NBSEITE = opt("--nb_seite", 0.0); NBGEO = opt("--nb_geo", 0.0); ZN = [None]                                  # 25.11.2026 (Galerie 1122zd): Nachbar muss die Flaeche am Blickziel von DERSELBEN Seite sehen wie die Referenz
+SICHT_NB = "--sicht_nachbarn" in sys.argv                                     # 25.11.2026: Nachbarstimmen nur wo sehend - im synthetischen Test (test_ebene_sicht) mehrdeutiger (Pfosten-Doppelkante), daher nur auf Wunsch
+SICHT = None                                                                    # 25.11.2026 SICHT JE BILDSTELLE (tools/ebene_sicht.py, Befund 1122ze f00_vb0: Nachbarhaus vor dem rechten Drittel):
+if "--sicht" in sys.argv:                                                       # Referenzpixel nur, wo die Referenz die Ebene sieht; Nachbarn zaehlen Treffer UND Sicht nur dort, wo sie sie sehen.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ebene_sicht as ES_   # Ohne --sicht bitgleich; Kameras ohne Eintrag und Punkte ausserhalb des Rasters = wie bisher.
+    M_ = ES_.laden(opt("--sicht", "", str)); kix_ = {n_: i_ for i_, n_ in enumerate(M_["kameras"])}
+    SICHT = dict(M=M_, SV=torch.from_numpy(M_["sicht"]).to(dev), k=[kix_.get(f, -1) for f in fs], o=T(M_["o"]), d=T(M_["d"]), u0=M_["u0"], z1=M_["z1"], px=M_["px"])
+    print("Sicht je Bildstelle: %d von %d Kameras mit Maske" % (sum(k_ >= 0 for k_ in SICHT["k"]), J), flush=True)
+def sicht_t(Q, j):                                                              # bool je Punkt: Kamera j sieht die Ebene an der Zelle von Q (ausserhalb des Rasters / ohne Maske: True)
+    kj = SICHT["k"][j]
+    if kj < 0: return torch.ones(len(Q), dtype=torch.bool, device=Q.device)
+    u_ = (Q[:, :2] - SICHT["o"]) @ SICHT["d"]; c_ = torch.floor((u_ - SICHT["u0"]) / SICHT["px"]).long(); r_ = torch.floor((SICHT["z1"] - Q[:, 2]) / SICHT["px"]).long()
+    Hs_, Ws_ = SICHT["SV"].shape[1:]; ein = (r_ >= 0) & (r_ < Hs_) & (c_ >= 0) & (c_ < Ws_)
+    return SICHT["SV"][kj][r_.clamp(0, Hs_ - 1), c_.clamp(0, Ws_ - 1)] | ~ein
+NBSEITE = opt("--nb_seite", 0.0); NBGEO = opt("--nb_geo", 0.0); ZN = [None]; TREFF = [None]                                 # 25.11.2026 (Galerie 1122zd): Nachbar muss die Flaeche am Blickziel von DERSELBEN Seite sehen wie die Referenz
 def blickziel(a, n=24):                                                         # Median der Treffer eines n x n-Strahlengitters mit der Modellflaeche (None = Foto sieht das Modell kaum)
     Hh, Ww = HW[a]; g = torch.stack(torch.meshgrid(torch.linspace(0, Ww - 1, n, device=dev), torch.linspace(0, Hh - 1, n, device=dev), indexing="xy"), -1).reshape(-1, 2)
     mz_ = MZ if MZ is not None else MM; rr = strahl(a, g[:, 0], g[:, 1]).cpu().numpy(); loc, _, it_ = mz_.ray.intersects_location(np.repeat(Cn[a][None], len(rr), 0), rr, multiple_hits=False)
     if len(loc) < 0.05 * n * n: return None
     nf_ = np.asarray(mz_.face_normals)[it_]; nf_ = nf_ * np.sign(np.einsum("ij,ij->i", nf_, Cn[a][None] - loc))[:, None]; nm_ = np.median(nf_, 0)   # Flaechennormale zur Referenz hin
-    ZN[0] = nm_ / max(np.linalg.norm(nm_), 1e-9); return np.median(loc, 0)
+    ZN[0] = nm_ / max(np.linalg.norm(nm_), 1e-9); TREFF[0] = loc; return np.median(loc, 0)
 def seite_ok(b, ZP):                                                            # --nb_seite c: Nachbar vor der Flaeche (gleiche Seite wie die Referenz) und Blick zur Normale cos >= c;
     if NBSEITE <= 0 or ZN[0] is None: return True                               # Kameras hinter der Wand (Gegenseite, Durchfahrt) sehen die Front nie - sie stimmten "keine Kante" und druecken den Score
     v_ = Cn[b] - ZP; return float(v_ @ ZN[0]) >= NBSEITE * float(np.linalg.norm(v_))
@@ -73,6 +89,16 @@ for a in refs:
             if 0.5 <= db_ / max(da_, 1e-9) <= 2.0 and 3.0 <= wk_ <= 40.0: g_.append((abs(wk_ - NBGEO), b))   # ferne Nachbarn mit anderem Blick: Silhouetten passen nicht, Score < smin
         g_.sort()
         if len(g_) >= 5: nb = [b for _, b in g_[:NB]]
+    if SICHT is not None and SICHT_NB and TREFF[0] is not None and len(TREFF[0]):              # --sicht: NB SEHENDE Nachbarn je Stelle - Nachbarn, die einen Teil des Referenzblicks nicht sehen
+        Ht_ = T(TREFF[0])                                                        # (Fremdverdecker), werden um weitere Kandidaten (gleiche Rangfolge) ergaenzt, bis jede Trefferstelle
+        def sieht_(b):                                                           # NB sehende hat oder die Kandidaten aus sind (sonst fiele die Stelle unter vis >= 5 weg)
+            uu_, vv_, z_ = proj(Ht_, b); Hb_, Wb_ = HW[b]; return (z_ > 1) & (uu_ >= 0) & (uu_ < Wb_) & (vv_ >= 0) & (vv_ < Hb_) & sicht_t(Ht_, b)
+        cnt_ = torch.zeros(len(Ht_), device=dev)
+        for b in nb: cnt_ += sieht_(b).float()
+        for b in [b_ for b_ in dict.fromkeys([b_ for _, b_ in (g_ if NBGEO > 0 else [])] + [b_ for _, b_ in cand]) if b_ not in nb]:   # erst Blickgeometrie-Rang, dann die uebrigen Kandidaten
+            if bool((cnt_ >= NB).all()): break
+            s_ = sieht_(b)
+            if bool((s_ & (cnt_ < NB)).any()): nb.append(b); cnt_ += s_.float()
     if len(nb) < 5: continue
     ys, xs = torch.nonzero(V[a] >= 255 * VMIN, as_tuple=True)
     fw = [float(v) for v in opt('--fenster', '0,0,99999,99999', str).split(',')]; kf = (xs.float() / SJ[a] >= fw[0]) & (xs.float() / SJ[a] < fw[2]) & (ys.float() / SJ[a] >= fw[1]) & (ys.float() / SJ[a] < fw[3]); ys, xs = ys[kf], xs[kf]
@@ -90,6 +116,9 @@ for a in refs:
                 ix_ = np.flatnonzero(fe)[ok_]; tz0[ix_] = tin[ok_] + VORN; sk[ix_] = 1.0; NHUELLE[0] += len(ix_)
             kn = ~np.isnan(tz0); SK = torch.from_numpy(sk[kn]).float().to(dev)
         kk = torch.from_numpy(~np.isnan(tz0)).to(dev); ys, xs, u, v = ys[kk], xs[kk], u[kk], v[kk]; T0 = torch.from_numpy(tz0[~np.isnan(tz0)]).float().to(dev)
+        if SICHT is not None and SICHT["k"][a] >= 0:                             # Referenz: nur Pixel, deren Ebenenstelle sie sieht
+            sr_ = sicht_t(C[a][None] + strahl(a, u, v) * T0[:, None], a); ys, xs, u, v, T0 = ys[sr_], xs[sr_], u[sr_], v[sr_], T0[sr_]
+            if SK is not None: SK = SK[sr_]
         if VORN > 0:
             st, stv = opt('--schritt', 0.01), opt('--schritt_vorn', 0.02); nv_ = int(round((VORN - BAND) / stv)) if VORN > BAND else 0
             ds = torch.cat([torch.linspace(-VORN, -BAND, nv_ + 1, device=dev)[:-1] if nv_ else torch.zeros(0, device=dev), torch.linspace(-BAND, BAND, int(2 * BAND / st) + 1, device=dev)])
@@ -101,6 +130,7 @@ for a in refs:
         sl = slice(c0, c0 + 4000); r = strahl(a, u[sl], v[sl]); N = len(r); dsp = ds[None, :] * SK[sl][:, None] if SK is not None else ds[None, :]; Q = (C[a][None, None] + r[:, None] * (T0[sl][:, None] + dsp)[:, :, None]).reshape(-1, 3); hit = torch.zeros(N * len(ds), device=dev); vis = torch.zeros(N * len(ds), device=dev)
         for b in nb:
             uu, vv, z = proj(Q, b); ui = uu.round().long(); vi = vv.round().long(); Hb, Wb = HW[b]; ok = (z > 1) & (ui >= 0) & (ui < Wb) & (vi >= 0) & (vi < Hb)
+            if SICHT is not None and SICHT_NB: ok = ok & sicht_t(Q, b)                         # Nachbar sieht an dieser Stelle nicht die Ebene: weder Treffer noch Gegenstimme
             hit += (HITM[b][vi.clamp(0, Hb - 1), ui.clamp(0, Wb - 1)].float() * ok.float()); vis += ok.float()
         sc = (hit / vis.clamp(min=1)).view(N, len(ds)); sc = sc * (vis.view(N, len(ds)) >= 5).float()
         m, i = sc.max(1); sc2 = sc.clone()
