@@ -144,6 +144,12 @@ try:
                         ("import importlib\nx = importlib.import_module('m')\nx.f()\n", M_, "import_module-Objekt gespeichert")):
         pruef(cs_paar(wq, mq, "return 2", "return 5"), f"3c. ROTE PROBE {was} -> ganze Datei zaehlt (g-Aenderung aendert den Stand)")
 
+    # 9. liste: Staende mit Groesse/Alter, loescht nichts
+    alt_ = os.path.join(W, ziel, "teil_uhr_alt"); os.makedirs(alt_); open(os.path.join(alt_, "x.bin"), "wb").write(b"0" * 4096); os.utime(alt_, (time.time() - 72 * 3600,) * 2)
+    vor_ = sorted(os.listdir(os.path.join(W, ziel))); Z9 = BS.staende_hinweis(W)
+    pruef(any("teil_uhr_alt" in z and "teilbau" in z for z in Z9) and any(z.startswith("HINWEIS: 1 aelter") for z in Z9) and sum("stand " in z for z in Z9) >= 3
+          and sorted(os.listdir(os.path.join(W, ziel))) == vor_, f"9. liste: Staende + Teilbau mit Groesse/Alter, Hinweis auf alte, nichts geloescht ({len(Z9)} Zeilen)")
+
     # 4. entscheid
     TB = dict(P, laufen=set(P["laufen"]), gelaufen=[], seit_bau=False, gebaut=False)
     r1 = BS.entscheid(TB, "bauen_mit_fenstern"); r2 = BS.entscheid(TB, "bauplan_ortsteine"); r3 = BS.entscheid(TB, "bauplan_uhren"); r4 = BS.entscheid(TB, "bauen_mit_bauplan"); r5 = BS.entscheid(TB, "bauen_mit_hoehen")

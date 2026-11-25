@@ -241,6 +241,30 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     return sd
 
 
+def staende(wurzel=WURZEL):
+    """AUFRAEUM-HINWEIS (25.11.2026): alle Staende (stand_*) und Teilbau-Ausgaben (teil_*) unter <wurzel> mit Groesse und Alter -> Liste von dict.
+    LOESCHT NIE etwas (Loeschen nur nach ausdruecklichem Ja des Nutzers; Verknuepfungen pipe/fotos zaehlen nicht mit)."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(wurzel, "*", "stand_*")) + glob.glob(os.path.join(wurzel, "*", "teil_*"))):
+        if not os.path.isdir(p): continue
+        try: alter_h = (time.time() - os.path.getmtime(p)) / 3600
+        except OSError: continue
+        out.append(dict(pfad=p, ziel=os.path.basename(os.path.dirname(p)), art="stand" if os.path.basename(p).startswith("stand_") else "teilbau",
+                        gb=round(_groesse(p) / 2 ** 30, 2), alter_h=round(alter_h, 1), unfertig=p.endswith(".tmp")))
+    return out
+
+
+def staende_hinweis(wurzel=WURZEL, alt_h=48):
+    """Textzeilen fuer 'liste': je Stand/Teilbau Groesse + Alter, Summe, Hinweis auf alte (> alt_h Stunden) - nur Hinweis, kein Loeschen."""
+    S = staende(wurzel)
+    if not S: return [f"Staende unter {wurzel}: keine"]
+    z = [f"Staende/Teilbauten unter {wurzel} ({len(S)}, zusammen {sum(s['gb'] for s in S):.1f} GB) - NICHTS wird automatisch geloescht:"]
+    for s in S: z.append(f"  {s['art']:7s} {s['gb']:6.2f} GB  {s['alter_h']:6.1f} h alt  {s['pfad']}" + ("  (UNFERTIG .tmp)" if s["unfertig"] else ""))
+    alt = [s for s in S if s["alter_h"] > alt_h]
+    if alt: z.append(f"HINWEIS: {len(alt)} aelter als {alt_h} h ({sum(s['gb'] for s in alt):.1f} GB) - aufraeumen nur nach Ja des Nutzers (tools/auslagern.sh bzw. von Hand)")
+    return z
+
+
 def neuester_stand(ziel, wurzel=WURZEL):
     s = sorted(glob.glob(os.path.join(wurzel, ziel, "stand_*", "stand.json")))
     if not s: raise Verweigert(f"kein eingefrorener Stand unter {os.path.join(wurzel, ziel)} - zuerst: bauteil_schleife.py einfrieren {ziel} (nach einem vollen Lauf)")
@@ -390,6 +414,7 @@ def main(a):
     try:
         if pos[0] == "liste":
             for b, F in FAMILIEN.items(): print(f"  {b:20s} Stufen {', '.join(F['stufen'])}; Zonen {', '.join(F['zonen']) or '-'}")
+            for z_ in staende_hinweis(w): print(z_)
             return 0
         if pos[0] == "einfrieren": einfrieren(pos[1], opt("--repo"), w); return 0
         if pos[0] == "plan":
