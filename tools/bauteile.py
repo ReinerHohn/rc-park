@@ -788,18 +788,39 @@ def flaeche_aus_foto(P, D, n=12):
     if ir is None: ir = max([k for k, p in enumerate(P) if p[0] <= float(FF.get("z_traufe", P[0][0])) + 1e-6] or [0])
     r_ = P[ir]; z_t, z_f = float(r_[0]), float(FF["z_fuss"]); a_f = float(FF["fuss"]["halb"])
     if z_f < z_t + 1.0 or a_f >= 0.9 * min(r_[2] - r_[1], r_[4] - r_[3]) / 2: return None, [dict(seite="dach", element="Dachflaeche aus Fotos NICHT gebaut (Guard)", quelle="bauteile.flaeche_aus_foto", hinweis=f"Fuss z {z_f} / halb {a_f} gegen Traufe z {z_t}")]
-    from dachflaeche_aus_umriss import ringe as _ringe, ringe_dom1_veto as _veto
+    from dachflaeche_aus_umriss import ringe as _ringe, ringe_dom1_veto as _veto, ringe_knoten as _ringe_kn, knoten_guard as _kn_guard
     A = np.array(FF.get("achse") or D["o"], float); c_ = 0.0 if FF.get("familie") == "gerade" else float(FF.get("c", 0.0))   # Familie 'gerade' -> Ebenen (Koordinator 22.11.), c innerhalb der Familie = Messrauschen
     # 23.11.2026 (Schwabentor-1122p HOEHEN-TOR +1,73 m): DOM1-Veto der Fotoflaeche (Block flaeche_foto.dom1_veto aus tools/dachflaeche_aus_umriss.py) - feinere Ringe (0,3 m),
     # damit die Flaeche dem Laser-Knick an der Traufe folgen kann; Seiten > tol ausserhalb der Isolinie auf die Isolinie
     V = FF.get("dom1_veto") or {}; iso = {round(float(q[0]), 2): q[1:5] for q in V.get("isolinien") or []} if V.get("aktiv") else {}
     if iso: n = max(n, int(math.ceil((z_f - z_t) / 0.3)))
-    rs = _ringe((np.array(D["o"], float), np.array(D["d"], float), np.array(D["n"], float), r_[1], r_[2], r_[3], r_[4]), (A, a_f, None if FF["fuss"].get("theta") is None else float(FF["fuss"]["theta"])), z_t, z_f, c_, n=n)
+    eave_ = (np.array(D["o"], float), np.array(D["d"], float), np.array(D["n"], float), r_[1], r_[2], r_[3], r_[4]); fuss_ = (A, a_f, None if FF["fuss"].get("theta") is None else float(FF["fuss"]["theta"]))
+    # 25.11.2026 (Kette 1122zd, Turmdach zerstueckelt): Profil als FOLGE GERADER SEGMENTE (Block flaeche_foto.segmente, dachflaeche_aus_umriss.segmente_auswerten) -
+    # Ringe an den gemessenen Knoten (Traufring -> Knicke -> Fuss), jede Flaeche zwischen zwei Knoten eben. Knoten auf Traufring/Fuss dieses Baus umgelegt
+    # (t bleibt, z der Endknoten = z_t/z_f); Guard (steigend, Mindestsegment, Neigung, Knick) sonst Familie g(t; c) wie bisher, mit Beleg.
+    SG = FF.get("segmente") or {}; kn_ = None; bel_sg = []
+    if SG.get("gueltig") and SG.get("knoten") and SG.get("angenommen") is not False:
+        kn_ = [(float(t), float(z)) for t, z in SG["knoten"]]; kn_[0] = (0.0, z_t); kn_[-1] = (1.0, z_f); g_ = _kn_guard(kn_, eave_, fuss_)
+        if g_: bel_sg = [dict(seite="dach", element="Dachprofil-Segmente aus Fotos NICHT gebaut (Guard)", quelle="dachflaeche_aus_umriss.knoten_guard", hinweis=f"Guard: {g_}; Knoten {SG['knoten']} -> Familie g(t; c)")]; kn_ = None
+    rs = _ringe_kn(eave_, fuss_, kn_, dz=0.3 if iso else None) if kn_ else _ringe(eave_, fuss_, z_t, z_f, c_, n=n)
     vt = ""
-    if iso:
+    if iso and kn_:
+        # 25.11.2026 (Kette 1122zd, Turmdach zerstueckelt): beim gemessenen Polygonzug ist DOM1 nur PRUEFUNG, keine Gestalt. Das Veto setzte jede Ringseite einzeln auf
+        # die Isolinie des 1-m-Rasters (Absatz an der Traufe, senkrechtes Band, schiefe Grate = Hoehenfeld als Gestalt, Verbot PLAN_HANDMODELL 3). Der Anlass des Vetos
+        # (eine Ebene ohne Knick, HOEHEN-TOR 1122p) ist mit den Segmenten behoben; die Abweichung steht im Beleg, das Hoehen-/Bestand-Tor urteilt.
+        _, ein_ = _veto([np.array(r, float) for r in rs], D["o"], D["d"], D["n"], iso, tol=float(V.get("tol_m", 0.3)))
+        vt = (f"; DOM1-PRUEFUNG (nicht angewandt, Gestalt aus Fotos): {len(ein_)} Ringseiten > {V.get('tol_m', 0.3)} m ausserhalb der Laser-Isolinie (Median {float(np.median([e['foto_m'] - e['laser_m'] for e in ein_])):.2f} m, "
+              f"groesster {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m)" if ein_ else "; DOM1-Pruefung: Fotoflaeche innerhalb der Laser-Isolinie")
+    elif iso:
         rs, ein_ = _veto(rs, D["o"], D["d"], D["n"], iso, tol=float(V.get("tol_m", 0.3)))
         vt = (f"; DOM1-VETO: {len(ein_)} Ringseiten auf die Laser-Isolinie gesetzt (Foto bis {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m weiter draussen)" if ein_ else "; DOM1-Veto: Fotoflaeche innerhalb der Laser-Isolinie")
-    return (ir, rs, z_f), [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {FF.get('familie')} (gemessen c {FF.get('c')}, gebaut c {c_}) von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
+    if kn_:
+        return (ir, rs, z_f), [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {SG.get('form')} - Segment-Knoten (t, z) {[(round(t, 3), round(z, 2)) for t, z in kn_]}, Neigung je Segment {SG.get('neigung_grad')} Grad, "
+                                                       f"von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
+                                    quelle=f"tools/dachflaeche_aus_umriss.py segmente_auswerten: Polygonzug je Foto (Analyse durch Synthese, Modellwahl 1..{SG.get('k_max', 3)} Segmente), Stimmen {SG.get('stimmen')} "
+                                           f"aus {SG.get('fotos_gut')} guten Fotos; je Knick Fotos/Streuung {[(q.get('fotos'), q.get('streuung_z')) for q in SG.get('je_knoten', [])]}",
+                                    hinweis="ersetzt die Wolkenscheiben ueber der Traufe; Flaechen zwischen den Knoten eben (Grate gerade von Knick zu Knick); ANNAHME: Fussquadrat " + str(FF["fuss"].get("quelle")) + vt)]
+    return (ir, rs, z_f), bel_sg + [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {FF.get('familie')} (gemessen c {FF.get('c')}, gebaut c {c_}) von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
                                 quelle=f"tools/dachflaeche_aus_umriss.py: Himmelskante in {FF.get('fotos_gut')} guten Fotos gegen gerenderte Profil-Hypothesen, Konsens {FF.get('konsens')}, Restfehler {FF.get('fehler_median')} m (gerade {FF.get('fehler_gerade_median')} m)",
                                 hinweis="ersetzt die Wolkenscheiben ueber der Traufe (Wolke/DOM1 dort glockig gestuft); ANNAHME: Fussquerschnitt " + str(FF["fuss"].get("quelle")) + ", Ecken der Traufe laufen gerade zu den Fussecken (Grate)" + vt)]
 
