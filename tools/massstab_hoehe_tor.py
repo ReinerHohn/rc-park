@@ -234,6 +234,7 @@ def ergebnis_zeile(audit, seit=None):
     elif m and m.get("urteil") in ("uneinig", "nicht_messbar"): z.append("MASSSTAB OHNE URTEIL: " + str(m.get("meldung")))
     if h and h.get("bestanden") is False:
         tr = h.get("trennung") or {}; z.append(f"HOEHEN-TOR ROT ({tr.get('art', 'ohne Trennung')}): " + str(tr.get("text") or f"Modell - Laser {h.get('median_modell_minus_laser_m')} m"))
+    elif h and h.get("urteil") == "kein_urteil": z.append("HOEHEN-TOR OHNE URTEIL: " + str(h.get("grund")))      # 25.11.2026: vorher still (kein Bericht, rc 0)
     return " - ".join(x for x in z if x)
 
 

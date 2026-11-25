@@ -44,7 +44,13 @@ def main():
                 res_ = w.ravel() - G9 @ np.linalg.lstsq(G9, w.ravel(), rcond=None)[0]; out[i, j] = np.sqrt((res_ ** 2).mean()) < 0.35      # 3x3-Umfeld liegt auf EINER (auch steilen) Ebene
         return out
     ok = ruhig(L) & ruhig(Mo) & (L > a.zmin) & (Mo > a.zmin); n = int(ok.sum())
-    if n < 8: print(f"HOEHEN-TOR: nur {n} ruhige Flaechenpixel - kein Urteil"); return 0
+    if n < 8:      # 25.11.2026 (Inventar Tor-Wirkung, tools/tor_inventar.json): vorher rc 0 OHNE Bericht - 'kein Urteil' sah in Abnahme und Kettenzeile aus wie 'bestanden'.
+        # Jetzt Bericht mit bestanden None (massstab_hoehe_tor.ergebnis_zeile: 'HOEHEN-TOR OHNE URTEIL'); rc bleibt 0 (Abnahme-Regel unveraendert, Entscheidung offen).
+        os.makedirs(os.path.join(od, "audit"), exist_ok=True)
+        json.dump(dict(werkzeug="hoehe_gegen_dom1.py", pixel=n, bestanden=None, urteil="kein_urteil", tol_m=a.tol, laser_pixel=int(np.isfinite(L).sum()),
+                       grund=f"nur {n} ruhige Flaechenpixel (Laser > zmin {a.zmin} m und Modell getroffen); Laser-Pixel {int(np.isfinite(L).sum())} von {L.size} (0 = keine DOM1-Kachel)"),
+                  open(os.path.join(od, "audit", "hoehe_gegen_dom1.json"), "w"), indent=1)
+        print(f"HOEHEN-TOR: nur {n} ruhige Flaechenpixel - kein Urteil (NICHT bestanden, NICHT durchgefallen)"); return 0
     # Lageversatz mitschaetzen: auf steilen Daechern machen 0,35 m waagerechter Versatz (Pixelraster 1 m, Lage der Ausrichtung) schon 0,5 m Hoehe aus.
     # Modell um (dx, dy) verschoben abtasten, Versatz mit kleinster Streuung nehmen; das Hoehenurteil gilt beim besten Versatz.
     ii, jj = np.nonzero(ok); Pm = np.array([[(es[i] - m0[0]), (ns[j] - m0[1])] for i, j in zip(ii, jj)]); xy0 = np.c_[Pm @ xh, Pm @ yh]; Lk = L[ok]; best = None
@@ -62,13 +68,19 @@ def main():
     # 25.11.2026 TRENNREGEL IN CODE (tools/massstab_hoehe_tor.py trennung): 'zu hoch' (Massstab: Traufe UND Wolkendach weichen ab) gegen 'zu breit'/Dachstufe
     # (Wolke am Laser, nur das gebaute Dach nicht) - Grundlage ist die Wolkenprobe audit/massstab_hoehe.json derselben Ausrichtung, sonst Trennung 'offen'.
     res["bestanden"] = bool(abs(med) <= a.tol)
+    # 25.11.2026 GRENZABSTAND (tools/grenze.py, nur Bericht - rc und 'bestanden' unveraendert, ein Grenzfall macht nichts gruen): Unsicherheit des Medians
+    # 1,2533 x 1,4826 x MAD / sqrt(n). ANNAHME: Pixel unabhaengig (benachbarte Dachpixel sind korreliert -> eher zu klein; darum nur Hinweis 'GRENZFALL').
+    import grenze as GZ
+    u_med = 1.2533 * 1.4826 * mad / max(n, 1) ** 0.5
+    res["grenze"] = dict(urteil_ueber_tol=GZ.urteil(abs(med), a.tol, u_med), unsicherheit_median_m=round(u_med, 3), abstand_in_u=None if u_med == 0 else round(GZ.abstand(abs(med), a.tol, u_med), 2),
+                         hinweis="JA = sicher ueber tol, NEIN = sicher darunter, UNENTSCHIEDEN = GRENZFALL (Urteil per Rauschen) - nur Bericht, rc unveraendert")
     try:
         import massstab_hoehe_tor as MH
         res["trennung"] = MH.trennung(med, a.tol, MH.bericht_laden(os.path.join(od, "audit")))
     except Exception as e_: res["trennung"] = dict(art="offen", text=f"Trennung nicht moeglich ({type(e_).__name__}: {e_}) - k ist KEIN Massstab")
     os.makedirs(os.path.join(od, "audit"), exist_ok=True); json.dump(res, open(os.path.join(od, "audit", "hoehe_gegen_dom1.json"), "w"), indent=1)
     print(f"HOEHEN-TOR: {n} Flaechenpixel (Laser {res['hoehen_laser'][0]}-{res['hoehen_laser'][2]} m): Modell - Laser Median {med:+.2f} m (MAD {mad:.2f}) beim Lageversatz des Modells ({vdx:+.2f}, {vdy:+.2f}) m; ohne Versatz {med0:+.2f}; Massstab k {k:.4f}"
-          + ("  -> NICHT BESTANDEN" if abs(med) > a.tol else "  -> bestanden") + ("" if res["bestanden"] else f" | Ursache ({res['trennung']['art']}): {res['trennung']['text']}"))
+          + ("  -> NICHT BESTANDEN" if abs(med) > a.tol else "  -> bestanden") + ("  (GRENZFALL: Band +-%.2f m beruehrt tol)" % u_med if res["grenze"]["urteil_ueber_tol"] == "UNENTSCHIEDEN" else "") + ("" if res["bestanden"] else f" | Ursache ({res['trennung']['art']}): {res['trennung']['text']}"))
     return 3 if abs(med) > a.tol else 0
 
 
