@@ -246,7 +246,20 @@ def ausladung_kappa(fotos, rast, kanten, F, versatz, rel=None):
         K["kappa"] = dict(d=round(f["d"], 3), streuung=round(f["streuung_d"], 3), z=round(f["a"], 3), fotos=int(f["n"]), spanne=round(sp, 3))
 
 
-def ausladung_parallaxe(fotos, rast, F, s_, box, rand=0.1, such=0.45, min_ncc=0.5, s_belegt=0.75):
+NCC_LOG = []             # (schwelle, annahme) je Parallaxe-Messung dieses Laufs
+MIN_NCC = 0.5            # FALLBACK (ANNAHME) der Normkorrelation; Standard: ncc_nullschwelle() aus der Nullkontrolle je Kopf (25.11., tools/schwellen_beleg.py)
+
+
+def ncc_nullschwelle(null_mx, q=0.95, min_n=3):
+    """NULLKONTROLLE der Vorlagensuche (25.11.2026): dieselbe Vorlage in einem Suchfenster gleicher Groesse, senkrecht um Kopfhoehe + 2 x (Rand + Suche) versetzt
+    (Wand neben der Kopfreihe - dort ist der Kopf nicht). Was die Vorlage dort an Korrelation findet, ist Zufall/Wandtextur -> Schwelle = q-Quantil dieser
+    Null-Maxima ueber die Fotos. -> (schwelle, quelle) bzw. (None, grund) bei < min_n Null-Werten (Aufrufer: MIN_NCC als ANNAHME)."""
+    v = np.asarray([x for x in null_mx if x is not None and np.isfinite(x)], float)
+    if len(v) < min_n: return None, f"nur {len(v)} Null-Fenster (< {min_n})"
+    return float(np.quantile(v, q)), f"Nullkontrolle {q:.0%}-Quantil der Korrelation im versetzten Fenster ({len(v)} Fotos, Median {np.median(v):.2f})"
+
+
+def ausladung_parallaxe(fotos, rast, F, s_, box, rand=0.1, such=0.45, min_ncc=None, s_belegt=0.75):
     """(c) Ausladung eines kompakten Bauteils (Balkenkopf) aus dem VERSATZ in den Einzelfoto-Orthos (25.11.2026). Ein Punkt d vor der Ortho-Flaeche s erscheint im
     Ortho eines Fotos mit Zentrum C um d * (p - C_uz) / (C_w - s - d) verschoben; Wandpunkte (d = 0) stehen still. Vorlage = Ausschnitt (box + rand) aus dem
     FRONTALSTEN Foto, Suche per Normkorrelation (cv2) in jedem anderen Foto (+- such m); je Foto d_i = (delta . da) / |da|^2 (da = a_i - a_ref, a = (p - C)/(C_w - s)),
@@ -268,18 +281,34 @@ def ausladung_parallaxe(fotos, rast, F, s_, box, rand=0.1, such=0.45, min_ncc=0.
     if len(kand) < MIN_FOTOS: return None
     k0 = min(range(len(kand)), key=lambda k: float(np.hypot(*kand[k][2]))); T = kand[k0][1][ti0:ti1, tj0:tj1].astype(np.float32)
     if float(T.std()) < 3.0: return None                                 # keine Struktur in der Vorlage
+    if min_ncc is None and os.environ.get("NCC_FEST") != "1":                # Schwelle aus der Nullkontrolle (versetztes Fenster derselben Fotos)
+        dzi = (si1 - si0); nul = []
+        for k, (nm, g, a) in enumerate(kand):
+            if k == k0: continue
+            for sh in (-dzi, dzi):
+                a0, a1 = si0 + sh, si1 + sh
+                if a0 < 0 or a1 > g.shape[0]: continue
+                Sn = g[a0:a1, sj0:sj1]
+                if (Sn > 0).mean() < s_belegt: continue
+                nul.append(float(cv2.minMaxLoc(cv2.matchTemplate(Sn.astype(np.float32), T, cv2.TM_CCOEFF_NORMED))[1])); break
+        thr_, ncc_q = ncc_nullschwelle(nul)
+        ncc_annahme = None if thr_ is not None else ncc_q; thr_ = MIN_NCC if thr_ is None else thr_
+    else: thr_, ncc_q, ncc_annahme = (MIN_NCC if min_ncc is None else float(min_ncc)), "vorgegeben", ("NCC_FEST=1 (Vergleichslauf)" if min_ncc is None else None)
     di, da_ = [], []
     for k, (nm, g, a) in enumerate(kand):
         if k == k0: continue
         S = g[si0:si1, sj0:sj1].astype(np.float32); Rm = cv2.matchTemplate(S, T, cv2.TM_CCOEFF_NORMED); _, mx, _, loc = cv2.minMaxLoc(Rm)
-        if mx < min_ncc: continue
+        if mx < thr_: continue
         delta = np.array([(loc[0] + sj0 - tj0) * c, -(loc[1] + si0 - ti0) * c]); da = a - kand[k0][2]; nn = float(da @ da)
         if nn < 0.05 ** 2: continue
         di.append(float(delta @ da) / nn); da_.append(float(np.sqrt(nn)))
     if len(di) + 1 < MIN_FOTOS: return None
+    if min_ncc is None and not ncc_annahme and len(di) < 0.5 * len(kand[:-1] or [0]):     # Vorlage nicht unterscheidbar: in der Mehrheit der Fotos schlaegt der Treffer die Nullkontrolle nicht
+        return None                                                      # (1122 f03 z 15,5: Null-Median 0,95 - senkrechter Streifen, z-Versatz unbestimmt)
     di = np.asarray(di); rng = np.random.default_rng(0)
     bs = [float(np.median(rng.choice(di, len(di)))) for _ in range(200)]
-    return dict(d=round(float(np.median(di)), 3), streuung=round(float(np.std(bs)), 3), fotos=len(di) + 1, spanne=round(float(max(da_)), 3), vorlage=kand[k0][0])
+    return dict(d=round(float(np.median(di)), 3), streuung=round(float(np.std(bs)), 3), fotos=len(di) + 1, spanne=round(float(max(da_)), 3), vorlage=kand[k0][0],
+                ncc_schwelle=round(float(thr_), 3), ncc_quelle=ncc_q, ncc_annahme=ncc_annahme)
 
 
 def abgedeckt(g, rast, u0, u1, z, such):
@@ -578,7 +607,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
                     if g_ is not None: voll.append((nm, g_, Ck[nm]))
             s_ = flaeche_s(rel_, rast_k, h["u0"], h["u1"], h["z"], vs_)
             p = ausladung_parallaxe(voll, rast_k, F, s_, (h["u0"], h["u1"], h["z0"], h["z1"]))
-            if p: p["d_ortho"] = p["d"]; p["d"] = round(p["d"] + s_ - ebene_w(e, h["u"], h["z"]), 3)   # ab der Wand statt ab der Ortho-Flaeche
+            if p: p["d_ortho"] = p["d"]; p["d"] = round(p["d"] + s_ - ebene_w(e, h["u"], h["z"]), 3); NCC_LOG.append((p["ncc_schwelle"], p["ncc_annahme"]))   # ab der Wand statt ab der Ortho-Flaeche
             return p
     koepfe, H = balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen)
     kopf_h = [h for r in koepfe for h in r["haufen"]]                    # kurze 'Baender' auf einem Kopf = dessen Ober-/Unterkante (Test 24.11.), kein eigenes Bauteil
@@ -651,6 +680,12 @@ def main(argv=None):
              zeit=time.strftime("%Y-%m-%d %H:%M"), druck_min_m=round(dmin, 4), kanten_bericht=a.kanten or None, fehlende_kanten_haufen=len(haufen),
              schwellen=dict(Z_BIN=Z_BIN, U_ZELLE=U_ZELLE, RUN_MIN_M=RUN_MIN_M, MIN_FOTOS=MIN_FOTOS, K_SPANNE=K_SPANNE, PAAR_MAX_M=PAAR_MAX_M, GESIMS_ANTEIL=GESIMS_ANTEIL),
              fassaden=waende, n_bauteile=n_b)
+    if NCC_LOG:                                                          # 25.11.2026 Schwellen-Beleg: Normkorrelation je Kopf aus der Nullkontrolle (ncc_nullschwelle)
+        import schwellen_beleg as SB
+        hv = [t for t, an in NCC_LOG if not an]; fb = [an for t, an in NCC_LOG if an]
+        J["schwellen_herleitung"] = [SB.herleitung_eintrag("MIN_NCC", float(np.median(hv)) if hv else MIN_NCC,
+                                                           f"Nullkontrolle je Kopf ({len(hv)} Koepfe, Schwelle {min(hv):.2f}..{max(hv):.2f})" if hv else "", MIN_NCC,
+                                                           (fb[0] if fb else None) if not hv else None, koepfe_fallback=len(fb))]
     aus = a.aus or os.path.join(au, "linien_auto.json"); os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
     json.dump(J, open(aus, "w"), indent=1, ensure_ascii=False, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x))
     if a.bild: bild(a.bild, tafeln)

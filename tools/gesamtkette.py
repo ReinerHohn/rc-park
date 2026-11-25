@@ -410,6 +410,7 @@ def main():
     B = json.load(open(bp)) if os.path.exists(bp) and a.ab != "anlegen" else dict(quelle=a.quelle, ziel=a.ziel, start=time.strftime("%Y-%m-%d %H:%M"), schritte=[])
     B.setdefault("schritte", []).append(dict(stufe="LAUF_START", ok=True, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), ab=a.ab, bis=a.bis)); n_start = len(B["schritte"])      # 16.11.2026: der Bericht haengt alle Laeufe aneinander - Marke, damit man den letzten findet
     B["_pfad"] = bp; i0, i1 = STUFEN.index(a.ab), STUFEN.index(a.bis); dran = lambda s: i0 <= STUFEN.index(s) <= i1
+    B.pop("schwellen_zeile", None)                                            # 25.11.2026: Zeile des Schwellen-Tors gilt nur fuer DIESEN Lauf
     QJ = os.path.join(ROOT, "modelle", a.quelle, "objekt.json"); P = os.path.join(D, "pipe")
 
     _BESTAND_RS = []                                                          # 24.11.2026: Zonen mit BESTAND RUECKSCHRITT in DIESEM Lauf (tools/bestand_tor.py)
@@ -436,7 +437,8 @@ def main():
         if (_BESTAND_RS or _STUFIG_RS) and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT      # 24.11.2026 BESTAND-TOR (25.11.: + STUFIGKEITS-TOR): eigener rc, die Ergebniszeile nennt die Zonen
         B["teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
         print(f"ERGEBNIS DES {'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
-              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start), flush=True)
+              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
+              + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else ""), flush=True)
         if not TEILLAUF and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
         print("GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
@@ -1113,6 +1115,19 @@ def main():
                   hinweis="audit/tauschtest.json: rot = Messung haengt an Vormodell/Schwelle (oder Gegenprobe fehlt); ohne_tauschtest = Stufen, die eine Gegenprobe brauchen",
                   **({"fehler": "TAUSCHTEST ROT: " + "; ".join(tt_["rot"])[:400]} if tt_.get("rot") else {}))
         except Exception as e: notiz(B, "tauschtest_ergebnis", False, fehler=f"TAUSCHTEST NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_tt})"[:300])
+    # 25.11.2026 SCHWELLEN-TOR (Nutzer HART: "Beweise, dass alles automatisch." "Alle Masse aus Fotos."; tools/schwellen_beleg.py): jede NEUE feste Zahl im Modulkopf
+    # von tools/*.py braucht Klasse A/B/C + Beleg (tools/schwellen_register.json); neue C-Schwelle (Wirkung auf die Gestalt) ohne Herleitung = ROT (Lauf rc 4).
+    # Die Stufen melden je Herleitung einen Block 'schwellen_herleitung' (Fallback auf die feste Zahl = ANNAHME) -> audit/schwellen_beleg.json + Zeile im Ergebnis.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+        t_sb = time.time(); rc_sb, _ = lauf(B, "schwellen_beleg", [sys.executable, "-I", "tools/schwellen_beleg.py", ZR, "--seit", str(t_lauf)], log, ok=(0, 5), timeout=300)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "schwellen_beleg.json"), t_sb): raise FileNotFoundError("audit/schwellen_beleg.json nicht in diesem Lauf geschrieben")
+            sb_ = json.load(open(os.path.join(Z, "audit", "schwellen_beleg.json"))); B["schwellen_zeile"] = sb_.get("zeile")
+            notiz(B, "schwellen_beleg_ergebnis", not sb_.get("rot"), zeile=sb_.get("zeile"), rot=(sb_.get("rot") or [])[:12],
+                  annahme=[f"{e_.get('datei')}: {e_.get('name')} {e_.get('quelle')}"[:160] for e_ in ((sb_.get("lauf") or {}).get("annahme") or [])[:12]],
+                  hinweis="audit/schwellen_beleg.json: neue feste Schwellen mit Klasse/Beleg; 'annahme' = Stufe nahm die feste Zahl statt der Herleitung",
+                  **({"fehler": "SCHWELLEN ROT: " + "; ".join(sb_["rot"])[:400]} if sb_.get("rot") else {}))
+        except Exception as e: B["schwellen_zeile"] = None; notiz(B, "schwellen_beleg_ergebnis", False, fehler=f"SCHWELLEN-BELEG NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_sb})"[:300])
     # 24.11.2026 KONVERGENZ (Nutzer: "Augenmass ist doof"): FESTER Fotosatz je Seite (audit/konvergenz_fotosatz.json, einmal gewaehlt) + feste Bauteil-Kameras
     # aus neben_details -> grobes F1 (foto_diff_batch auf das End-STL, Ausgabe <daten>/konvergenz/<lauf>) und feines F1 je Bauteil (teil_fotoform f1_fein) ->
     # Zeile audit/konvergenz.jsonl + audit/konvergenz.png; Status je Seite steigt / PLATEAU (Methode erschoepft, mit Restfehler-Ort) / kein Beleg. Bericht, kein Tor.

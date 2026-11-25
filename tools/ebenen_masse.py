@@ -20,7 +20,7 @@ import sys, os, json, argparse, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tauschtest as TT
 
-VORN_SCHWELLE = 0.4      # m vor der Wand: Punkte dahinter gehoeren nicht zur Front (24.11.2026: Wandpunkte am Bandrand w ~ 0,45 nur aus der Wandebene)
+VORN_SCHWELLE = 0.4      # m vor der Wand: Punkte dahinter gehoeren nicht zur Front (24.11.2026: Wandpunkte am Bandrand w ~ 0,45 nur aus der Wandebene) - nur FALLBACK (ANNAHME): vorn_schwelle() aus Sweep-Band + Wandschicht (25.11.)
 from scipy import ndimage as ndi
 from scipy.signal import find_peaks
 
@@ -81,7 +81,7 @@ def laeufe(c, t, luecke=3, min_lauf=3):
     return r
 
 
-def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08, rel_feld=0.25, pfosten_u=()):
+def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08, rel_feld=0.25, pfosten_u=(), vorn=VORN_SCHWELLE):
     """BRUESTUNG zwischen Unter- und Oberkante des Kastens aus den Kantenpunkten (24.11.2026, Befund 1122w: Bild-Vorbau Nord als glatter Kasten, im Foto
     Schwelle + vorstehender Holm, dazwischen offen mit Knaggen an den Pfosten, Wandgemaelde dahinter sichtbar). Alles in Tiefe w ab der Wand.
       holm      zusammenhaengendes Kantenband (Luecken <= 3 Zellen) von der Oberkante abwaerts -> Unterkante; Front = Median-Tiefe der Punkte vor der Bruestungsfront,
@@ -92,7 +92,7 @@ def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08, rel_feld=0.25, pfosten_u=
     Mindestdicke d_min (0,08 m = 0,9 mm in H0, Druckmindestmass 0,8 mm)."""
     zu, zo, ua, ub = K["z_unten"], K["z_oben"], K["u0"], K["u1"]
     if zo - zu < 0.6: return None
-    mu = (u > ua - 0.1) & (u < ub + 0.1); m = mu & (w > 0.4) & (w < aus + 0.4)
+    mu = (u > ua - 0.1) & (u < ub + 0.1); m = mu & (w > vorn) & (w < aus + 0.4)      # vorn = Front-Schwelle der Ebene (vorn_schwelle)
     zb = np.arange(zo - 0.45, zo + 0.06 + 1e-6, zelle); c, _ = np.histogram(z[m], bins=zb); io = int(min(len(c) - 1, (zo - zb[0]) / zelle))
     top = c[max(0, io - 2): io + 3].max() if len(c) else 0
     if top < 15: return None
@@ -143,16 +143,32 @@ def front_ausladung(w, vb_, schwelle=VORN_SCHWELLE, maske=None, min_p=100):
     return float(np.median(w[fr])), wp, fr
 
 
-def ausladung_tauschtest(eid, w, vb_, ref, aus, dschwelle=0.2):
+def vorn_schwelle(e, w, vb_, q=0.995, min_wand=500):
+    """Front-Schwelle AUS DEN DATEN (25.11.2026, tools/schwellen_beleg.py; vorher feste VORN_SCHWELLE 0,4): 'Punkte dahinter gehoeren nicht zur Front' heisst - die
+    Wandebene derselben Fassade koennte sie ebenso erklaeren. Belegt wird das zweifach: (1) Unterkante des Vorbau-Sweep-Bands (ebenen.json: w - w_wand - band),
+    (2) NULLKONTROLLE Wandschicht: q-Quantil der Tiefe w der Wandebenen-Punkte (~vb_; derselbe Sweep, der die Wand misst, reicht bis hierher).
+    Schwelle = das groessere (vor beiden liegt nur noch die Front). -> (schwelle, quelle, annahme_grund) - annahme_grund != None = Fallback VORN_SCHWELLE."""
+    teile = []
+    try:
+        if e.get("band") is not None and e.get("w") is not None and e.get("w_wand") is not None: teile.append((float(e["w"]) - float(e["w_wand"]) - float(e["band"]), "Unterkante Vorbau-Sweep-Band"))
+    except (TypeError, ValueError): pass
+    ww = w[~vb_]
+    if len(ww) >= min_wand: teile.append((float(np.quantile(ww, q)), f"Wandschicht {q:.1%}-Quantil aus {len(ww)} Wandebenen-Punkten"))
+    teile = [(v, t) for v, t in teile if np.isfinite(v) and 0.0 < v < 2.0]      # parametrisch gueltig: vor der Wand, innerhalb der Vorbau-Tiefe
+    if not teile: return VORN_SCHWELLE, "", "weder Sweep-Band noch Wandschicht messbar"
+    v, t = max(teile); return round(v, 3), f"{t} {v:.3f} m (" + "; ".join(f"{t_} {v_:.3f}" for v_, t_ in teile) + ")", None
+
+
+def ausladung_tauschtest(eid, w, vb_, ref, aus, dschwelle=0.2, schwelle=VORN_SCHWELLE):
     """TAUSCHTEST der Ausladung (25.11.2026, tools/tauschtest.py; Erkenntnis 'Zirkulaere Messung', Muster Median-ueber-eigener-Schwelle): die Ausladung ist ein Median
     NUR der Punkte vor VORN_SCHWELLE - liegt der Modus nahe an der Schwelle (1122zc: 0,46 statt 1,28 m), bestimmt die Schwelle das Mass. Gegenproben: Schwelle -/+ dschwelle
     (= Halbbreite des Medianfensters; prueft_primaer, rot bei Abweichung), Toleranz aus zwei Fotohaelften (Referenzfoto gerade/ungerade, sweep.npz 'ref'). Ohne 'ref' -> Mindesttoleranz."""
     gegen = {}
-    for nm, sw in (("schwelle_tief", VORN_SCHWELLE - dschwelle), ("schwelle_hoch", VORN_SCHWELLE + dschwelle)):
+    for nm, sw in (("schwelle_tief", schwelle - dschwelle), ("schwelle_hoch", schwelle + dschwelle)):
         a_, _, _ = front_ausladung(w, vb_, sw); gegen[nm] = dict(wert=None if a_ is None else round(a_, 3), prueft_primaer=True, art="schwelle", schwelle=sw)
     st = None
     if ref is not None and len(ref) == len(w) and (ref >= 0).any():
-        ha = front_ausladung(w, vb_, maske=(ref >= 0) & (ref % 2 == 0))[0]; hb = front_ausladung(w, vb_, maske=(ref >= 0) & (ref % 2 == 1))[0]; st = TT.haelften_streuung(ha, hb)
+        ha = front_ausladung(w, vb_, schwelle, maske=(ref >= 0) & (ref % 2 == 0))[0]; hb = front_ausladung(w, vb_, schwelle, maske=(ref >= 0) & (ref % 2 == 1))[0]; st = TT.haelften_streuung(ha, hb)
     e = TT.gegenprobe("bauplan_ebenen_masse", f"{eid}:ausladung", round(aus, 3), gegen, streuung=st)
     if st is not None: e["haelften"] = [round(ha, 3), round(hb, 3)]
     return e
@@ -205,16 +221,21 @@ def main():
             u0, u1, z0, z1 = e["zone"]; ok = (u >= u0) & (u <= u1) & (z >= z0) & (z <= z1); u, z, w, vb_ = u[ok], z[ok], w[ok], vb_[ok]; uC, wC, zC = uC[ok], wC[ok], zC[ok]
             # 24.11.2026 (1122zc: Ausladung 0,46 statt 1,28 m): seit die Wandebene frontale Zusatzkameras bekommt (65349fca7), liegen viele Wandpunkte am Bandrand w ~ 0,45 -
             # die FRONT (Ausladung, Kasten-, Konsolen-, Pfostenlinien) kommt nur aus den Punkten der Vorbau-Ebene; Wandpunkte nur fuer die Streben
-            vorn = (w > VORN_SCHWELLE) & vb_
+            if os.environ.get("VORN_SCHWELLE_FEST") == "1": vs_, vs_q, vs_a = VORN_SCHWELLE, "", "VORN_SCHWELLE_FEST=1 (Vergleichslauf)"
+            else: vs_, vs_q, vs_a = vorn_schwelle(e, w, vb_)
+            vorn = (w > vs_) & vb_
             if vorn.sum() < 500: continue
-            aus, wp, fr = front_ausladung(w, vb_)
+            aus, wp, fr = front_ausladung(w, vb_, vs_)
             km = dict(ausladung=round(aus, 2), ausladung_p10_p90=[round(float(x), 2) for x in np.percentile(w[fr], [10, 90])], punkte_front=int(fr.sum()), quelle=f"dichte triangulierte Fotokanten {e['id']} ({len(u)} Punkte)")
             ref_ = None
             try:
                 Z_ = np.load(e["sweep"]); ref_ = Z_["ref"].astype(int) if "ref" in Z_.files else None
                 if ref_ is not None: ref_ = np.r_[ref_, np.full(len(ok) - len(ref_), -1)][ok] if len(ref_) <= len(ok) else None      # Wandpunkte (angehaengt) ohne Ref = -1
             except Exception: ref_ = None
-            km["tauschtest"] = dict(ausladung=ausladung_tauschtest(e["id"], w, vb_, ref_, aus))
+            km["tauschtest"] = dict(ausladung=ausladung_tauschtest(e["id"], w, vb_, ref_, aus, schwelle=vs_))
+            import schwellen_beleg as SB
+            km["schwellen_herleitung"] = [SB.herleitung_eintrag("VORN_SCHWELLE", vs_, vs_q, VORN_SCHWELLE, vs_a, ebene=e["id"])]
+            if vs_a: print(f"{e['id']}: ANNAHME Front-Schwelle {VORN_SCHWELLE} m ({vs_a})")
             zb = np.arange(z0, z1 + 0.02, 0.02); hz, _ = np.histogram(z[fr], bins=zb); s = np.convolve(hz, np.ones(3), "same"); pk, _ = find_peaks(s, height=max(40, 0.01 * fr.sum()), distance=6)
             breite_zone = g["koerper"]["u1"] - g["koerper"]["u0"]; lin = []
             for p in pk:
@@ -264,7 +285,7 @@ def main():
                             if pf and x - pf[-1][-1] < 0.5: pf[-1].append(float(x))
                             else: pf.append([float(x)])
                         km["pfosten"] = [dict(u=round(float(np.mean(c_)), 2), breite=round(c_[-1] - c_[0], 2) if len(c_) >= 2 and c_[-1] - c_[0] >= 0.12 else None, punkte=int(((np.abs(u - np.mean(c_)) < 0.3) & mz).sum())) for c_ in pf]
-                    br_ = bruestung(u[sv_], z[sv_], w[sv_], aus, km["kasten"], pfosten_u=[float(p_["u"]) for p_ in km.get("pfosten") or []])
+                    br_ = bruestung(u[sv_], z[sv_], w[sv_], aus, km["kasten"], pfosten_u=[float(p_["u"]) for p_ in km.get("pfosten") or []], vorn=vs_)
                     if br_:
                         km["bruestung"] = br_
                         for k_ in br_["knaggen"]:              # Knagge sitzt am Pfostenfuss: Knagge ohne Kanten-Pfosten in 0,6 m = Pfostenlage (1122w: Mittelpfosten im Band Holm..Raehm ohne Punkte)

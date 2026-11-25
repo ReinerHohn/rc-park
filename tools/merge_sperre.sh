@@ -30,5 +30,10 @@ for f in "${T[@]}"; do
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) ROT: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rot"; fi
 done
+# 25.11.2026 SCHWELLEN-TOR (tools/schwellen_beleg.py): neue feste Schwelle im Modulkopf von tools/*.py ohne Klasse/Beleg bzw. neue C-Schwelle ohne Herleitung im
+# zu mergenden CODE (nicht im Lauf) -> gesperrt. Prueft den Arbeitsstand dieses Skripts (Worktree des Zweigs).
+SB_R=$(python3 -I "$(dirname "$0")/schwellen_beleg.py" --wurzel "$(cd "$(dirname "$0")/.." && pwd)" 2>&1); SB_RC=$?
+if [ "$SB_RC" = 0 ]; then echo "merge_sperre: $(echo "$SB_R" | head -1)"
+else echo "MERGE GESPERRT: SCHWELLEN-TOR rc $SB_RC: $(echo "$SB_R" | grep -m3 'SCHWELLEN ROT\|Error' | tr '\n' ' ' | cut -c1-600)"; GESPERRT=1; fi
 [ "$GESPERRT" = 1 ] && { echo "=> kein Merge nach main, bis ein Kettenlauf die Zonen wieder auf Bestand bringt (Bilder modelle/<objekt>/bestand/ ansehen)"; exit 1; }
 exit 0
