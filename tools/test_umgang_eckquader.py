@@ -120,5 +120,23 @@ with tempfile.TemporaryDirectory() as td5:
     kj, bj = B.umgang_aus_json(M.cube((10, 10, 12)).translate((-5, -5, 0)), jp)
     if abs(kj.volume() - B.umgang(M.cube((10, 10, 12)).translate((-5, -5, 0)), [tuple(e) for e in E5], 9.0, 10.6, pfosten=pk5, riegel=min(0.25, 0.2 * 1.6)).volume()) > 1e-6:
         fehler.append("(5) umgang_aus_json nutzt pfosten_kanten nicht")
+# --- (6) 26.11.2026 PFOSTEN UEBER DER SCHWELLE + BLINDE FOTOS (Fotozaehlung 1122: alle 4 Seiten 4 Pfosten mit Ecken; Kette zaehlte 2, weil das Zaehlfenster
+# z0 + 10..45 % bei kurz erkannter Zone ganz auf dem dunklen Schwellenbalken lag, und Untersichten ohne Durchblick als '2' mitstimmten).
+# Band wie im Foto: Wand hell, Schwellenbalken 35,0-35,3 dunkel, darueber Durchblick auf die helle Rueckwand mit 2 Pfosten (volle Hoehe) und einem
+# Rueckwandfenster (schmal, nur 0,4 m hoch - kein Pfosten); Zone kurz erkannt (z1 = 35,64 wie 1122 f02 od_04: 36,03..36,67).
+def band6(oeffnung=0.65):
+    g = np.full((len(zz), len(uu)), 0.8, np.float32)
+    g[(zz >= 35.0) & (zz < 35.3)] = 0.15; op = (zz >= 35.3) & (zz < 36.6); g[op] = oeffnung; g[zz >= 36.6] = 0.1
+    g[np.ix_(op, uu < 0.5)] = 0.12; g[np.ix_(op, uu > 7.5)] = 0.12
+    for p in (2.8, 5.4): g[np.ix_(op, np.abs(uu - p) < 0.1)] = 0.08
+    g[np.ix_((zz >= 35.6) & (zz < 36.0), np.abs(uu - 4.1) < 0.15)] = 0.1           # Rueckwandfenster, kein Pfosten
+    return g + np.random.default_rng(6).normal(0, 0.01, g.shape).astype(np.float32)
+n6, L6 = U.pfosten_zaehlen(band6(), ok, zz, uu, 35.0, 35.64)
+if n6 != 4 or len(L6) != 2 or abs(L6[0] - 2.8) > 0.1 or abs(L6[1] - 5.4) > 0.1:
+    fehler.append(f"(6) rote Probe: Pfosten ueber der Schwelle {n6} {L6} statt 4 [2.8, 5.4] (Zaehlfenster auf dem Schwellenbalken / Rueckwandfenster als Pfosten)")
+nb, Lb = U.pfosten_zaehlen(band6(oeffnung=0.13), ok, zz, uu, 35.0, 35.64)       # Untersicht: dunkle Umgangsdecke hinter den Pfosten
+if nb is not None: fehler.append(f"(6) blindes Foto (kein Durchblick) muss None liefern, nicht {nb} - sonst stimmt es mit '2' gegen die sehenden")
+zs6 = U.schwelle_oben(band6(), ok, zz, 35.0) if hasattr(U, "schwelle_oben") else None
+if zs6 is None or abs(zs6 - 35.3) > 0.06: fehler.append(f"(6) Schwellen-Oberkante {zs6} statt 35,3")
 if fehler: print("FEHLER umgang/eckquader:", "; ".join(fehler)); sys.exit(1)
-print("OK umgang/eckquader: Zone + 4 Pfosten (Kabel/Eckflaeche ignoriert), Bau mit Ruecksprung, Eckquader nur an der Ecke mit Putz daneben; Umgang auf gesetzter Wandlage, LoD2-Deckel nur ohne Fotokanten-Beleg; Pfostenzahl je Wand")
+print("OK umgang/eckquader: Zone + 4 Pfosten (Kabel/Eckflaeche ignoriert), Bau mit Ruecksprung, Eckquader nur an der Ecke mit Putz daneben; Umgang auf gesetzter Wandlage, LoD2-Deckel nur ohne Fotokanten-Beleg; Pfostenzahl je Wand; Pfosten ueber der Schwelle, blinde Fotos ohne Stimme")

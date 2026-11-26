@@ -5,9 +5,36 @@ Erzeugt modelle/<objekt>/audit/seiten.jpg: vier Ansichten (Sued, Nord, Ost, West
 darunter je verfuegbarem Foto mit bekannter Seite das Paar Foto | Modell aus der angepassten Kamera (kameras.json der gemeinsamen Anpassung).
   /media/oem/scan/venv-seg/bin/python -W ignore -I tools/seiten_audit.py modelle/<objekt>/objekt.json
 Das Blatt wird nicht bewertet - es muss ANGESEHEN werden (CLAUDE.md Regel 3). Jede Seite, die nur als Annahme existiert, ist hier sichtbar.
+TIEFENSCHATTEN (26.11.2026, Befund Lauf 1122zj 'Wandrelief fehlt auf Nord/Sued/West, Uhr fehlt'): seit relief_einsatz Vektorschichten baut (Deckflaechen
+parallel zur Wand, Flanken senkrecht), zeigt die reine Flaechenschattierung in der EXAKT frontalen Ortho-Ansicht nichts mehr - alle Deckflaechen haben dieselbe
+Normale (gleicher Grauwert), die Flanken stehen auf Kante (0 Pixel). Das Relief war im STL vollstaendig da (Tiefenbild-Gegenprobe gegen Bestand 25.11.).
+Darum zusaetzlich Streiflicht aus dem Tiefenbild (tiefen_streiflicht): Hochpass der Tiefe (glatte Schraegen wie Dachflaechen = 0), Gradient = Stufenkante,
+Licht von oben links. Zeigt Stufen (Vektorschichten) UND Schraegen (Zellraster) gleich - Bestand und neu bleiben vergleichbar. OHNE_TIEFENSCHATTEN=1 = alter Stand.
 """
 import sys, os, json, glob, math, numpy as np, cv2, trimesh
 SIL_F0 = 5.4 / 4.29   # Brennweitenfaktor der Silhouettenkamera (foto_silhouette_gpu); je Objekt in objekt.json ueberschreibbar
+STREIF_REF = 0.02     # m Tiefensprung je Pixel fuer volle Streiflicht-Staerke (B: Relief-Raster 2 cm / Schichtstufe dz = tol/2 1-2,5 cm in relief_einsatz)
+STREIF_MAX = 0.30     # m: groessere Spruenge (Silhouette, Vorbau, Oeffnung) zeigt schon die Flaechenschattierung - kein Relief (B: relief_einsatz Klemme +0,15/-0,08 ... Tiefe)
+STREIF_GRAU = 60      # Grauwert-Hub des Streiflichts (Flaechenschattierung 70..240)
+
+
+def tiefen_streiflicht(img, depth, sigma=3.0):
+    """Streiflicht aus dem Tiefenbild (H x W, Abstand zur Kamera, inf/nan = leer) auf ein Grauwertbild (uint8 H x W) legen -> neues uint8-Bild.
+    Hochpass hp = Tiefe - normierter Gauss (sigma Pixel, nur gefuellte Pixel): eine ebene Flaeche, auch schraeg, gibt hp = 0. Kante = Vorwaertsdifferenz von hp;
+    Licht von oben links: naeher werdend nach rechts/unten (Stufe zum Licht) hell, sonst dunkel. Pixel mit Sprung > STREIF_MAX oder am Rand der Leere bleiben unberuehrt."""
+    from scipy import ndimage as ndi
+    D = np.asarray(depth, np.float64); ok = np.isfinite(D); out = np.asarray(img).astype(np.float64).copy()
+    if ok.sum() < 4: return np.asarray(img).copy()
+    Df = np.where(ok, D, 0.0); w = ndi.gaussian_filter(ok.astype(np.float64), sigma, truncate=2.5); hp = D - ndi.gaussian_filter(Df, sigma, truncate=2.5) / np.maximum(w, 1e-9)
+    gx = np.zeros_like(D); gy = np.zeros_like(D); gx[:, :-1] = hp[:, 1:] - hp[:, :-1]; gy[:-1, :] = hp[1:, :] - hp[:-1, :]
+    jx = np.zeros(D.shape, bool); jy = np.zeros(D.shape, bool)
+    jx[:, :-1] = ~(ok[:, 1:] & ok[:, :-1]) | (np.abs(np.where(ok, D, 0)[:, 1:] - np.where(ok, D, 0)[:, :-1]) > STREIF_MAX)
+    jy[:-1, :] = ~(ok[1:, :] & ok[:-1, :]) | (np.abs(np.where(ok, D, 0)[1:, :] - np.where(ok, D, 0)[:-1, :]) > STREIF_MAX)
+    jx[:, -1] = jx[:, 0] = jy[-1, :] = jy[0, :] = True                         # Bildrand wie Leere (Gauss dort einseitig)
+    gross = ndi.binary_dilation(jx | jy, iterations=int(np.ceil(2.5 * sigma)) + 1)      # im Gauss-Saum eines grossen Sprungs (Silhouette, Gesims) waere hp eine Rampe -> Scheinlicht
+    rel = ok & ~gross & (np.abs(hp) < STREIF_MAX)
+    s = np.clip(-(gx + gy) / STREIF_REF, -1.0, 1.0); out[rel] += STREIF_GRAU * s[rel]
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 def lade(obj, root):
     m = trimesh.load(os.path.join(root, obj["stl"]))
@@ -26,8 +53,10 @@ def ortho_schnell(sz, P, N, view, hoehe=900, netz=None):
     W = int(np.ptp(P @ r) * s_) + 20; H = hoehe
     if netz is not None:                                             # 17.11.2026: Dreiecke exakt rastern. Die Punktabtastung (2,5 Mio. Punkte) liess bei hohlen Modellen mit Relief (4 Mio. Dreiecke) die Innenwaende durchscheinen = Pixel-Pfeffer im Sichtblatt
         try:
-            _, fid, _ = [np.asarray(v_) for v_ in RK.dreiecke_rastern(netz, R, t, f, W / 2, H / 2, W, H)]; img = np.full((H, W), 235, np.uint8); tr = fid >= 0
-            lit = np.clip(np.asarray(netz.face_normals) @ np.array([0.35, -0.45, 0.82]), 0, 1); img[tr] = (70 + 170 * (0.25 + 0.75 * lit[fid[tr]])).astype(np.uint8); return cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+            dep, fid, _ = [np.asarray(v_) for v_ in RK.dreiecke_rastern(netz, R, t, f, W / 2, H / 2, W, H)]; img = np.full((H, W), 235, np.uint8); tr = fid >= 0
+            lit = np.clip(np.asarray(netz.face_normals) @ np.array([0.35, -0.45, 0.82]), 0, 1); img[tr] = (70 + 170 * (0.25 + 0.75 * lit[fid[tr]])).astype(np.uint8)
+            if os.environ.get("OHNE_TIEFENSCHATTEN") != "1": img = tiefen_streiflicht(img, np.where(tr, dep.astype(np.float64), np.nan))     # Kopf: Vektorschicht-Relief sonst unsichtbar
+            return cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
         except Exception as e: print("  Dreiecksraster nicht moeglich (", str(e)[:80], ") - Punktbild")
     img, _ = sz.schattiert_np(R, t, f, W / 2, H / 2, W, H)
     return cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
