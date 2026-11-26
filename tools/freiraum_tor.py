@@ -155,16 +155,22 @@ def projizieren(Xc, kam, dm):
 def kamera_guete(d, z, rng):
     """Kartentiefe d und Modelltiefe z der gueltigen Proben einer Kamera -> dict(n, a, b, kappa, sig, versatz, marge) (Marge aus den Daten).
     a = Anteil |d/z - 1| < BAND, b = derselbe Anteil mit ZUFAELLIG vertauschten Kartentiefen (Zufallsniveau dieser Szene/Tiefenverteilung)."""
-    n = len(d)
-    if n < N_MIN_PROBEN: return dict(n=n, a=None, b=None, kappa=None, sig=None, versatz=None, marge=None)
-    r = d / z - 1.0; a = float(np.mean(np.abs(r) < BAND))
-    b = float(np.mean(np.abs(rng.permutation(d) / z - 1.0) < BAND))
+    # 26.11.2026 (Ursache 0/645 gute Kameras Schwabentor 1122zh..zl): Kartentiefe VOR der Modellflaeche (d < (1 - BAND) z) ist Verdeckung (Baum, Draht,
+    # Nachbarhaus) oder Kartenrauschen - sie sagt ueber X nichts (wie quellfilter: nur QUELLE oder FREIRAUM sind Aussagen). Gemessen 1122zl: 40 % der Sichten
+    # verdeckt (Median d/z-1 = -0,39), kappa ~ Verdeckungsanteil r = -0,74, Median-kappa 0,40 < MEHRHEIT -> alle Kameras aus. Uebereinstimmung a und
+    # Zufall b daher nur auf den AUSSAGEFAEHIGEN Proben (nicht verdeckt), Zufall mit derselben Bedingung auf vertauschten Tiefen. Test 9 in tests/test_freiraum_tor.py.
+    r_alle = d / z - 1.0; aus_ = r_alle > -BAND; n = int(aus_.sum()); verd = round(float(np.mean(~aus_)), 4) if len(d) else None
+    if n < N_MIN_PROBEN: return dict(n=n, a=None, b=None, kappa=None, sig=None, versatz=None, marge=None, verdeckt=verd)
+    r = r_alle[aus_]; a = float(np.mean(np.abs(r) < BAND))
+    rp = rng.permutation(d) / z - 1.0; rp = rp[rp > -BAND]
+    b = float(np.mean(np.abs(rp) < BAND)) if len(rp) else 0.0
     band = r[np.abs(r) < BAND]
     if len(band) >= 10:
         ver = float(np.median(band)); sig = float(1.4826 * np.median(np.abs(band - ver)))
     else: ver, sig = 0.0, BAND
     kap = (a - b) / max(1e-9, 1.0 - b)
-    return dict(n=n, a=round(a, 4), b=round(b, 4), kappa=round(kap, 4), sig=round(sig, 5), versatz=round(ver, 5), marge=round(max(MARGE_MIN, K_SIG * sig) + abs(ver), 5))
+    return dict(n=n, a=round(a, 4), b=round(b, 4), kappa=round(kap, 4), sig=round(sig, 5), versatz=round(ver, 5), marge=round(max(MARGE_MIN, K_SIG * sig) + abs(ver), 5),
+                verdeckt=verd)
 
 
 def kameras_gruppieren(C, radius):
@@ -387,11 +393,12 @@ def bewerten(M, zonen, kameras, ausr=None, aus_dir=None, L=None, herl=None, bild
     """Messung -> Bericht (dict) + Bilder. Hauptvariante 'x1', Gegenproben 'x2' und 'marge_fusion' (Tauschtest-Block)."""
     import tauschtest as TT
     L = L if L is not None else max(BLOCK_M, 4 * M["abstand"])
-    gut_n = int(M["gut"].sum()); aus = [dict(kamera=kameras[i]["name"], **{k: v for k, v in M["G"][i].items() if k in ("n", "a", "b", "kappa", "grund")})
+    gut_n = int(M["gut"].sum()); aus = [dict(kamera=kameras[i]["name"], **{k: v for k, v in M["G"][i].items() if k in ("n", "a", "b", "kappa", "verdeckt", "grund")})
                                         for i in range(len(kameras)) if not M["gut"][i]]
     marg = [M["G"][i]["marge"] for i in range(len(kameras)) if M["gut"][i]]
     B = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle="tools/freiraum_tor.py", kameras=len(kameras), kameras_gut=gut_n, gruppen_gut=M["n_gruppen"],
-             kappa_median=round(M["kap_med"], 4), probenabstand_m=round(M["abstand"], 4), blockkante_m=round(L, 3), proben=int(len(M["X"])),
+             kappa_median=round(M["kap_med"], 4), verdeckt_median=(lambda v_: round(float(np.median(v_)), 4) if v_ else None)([g["verdeckt"] for g in M["G"] if g.get("verdeckt") is not None]),
+             probenabstand_m=round(M["abstand"], 4), blockkante_m=round(L, 3), proben=int(len(M["X"])),
              marge_median=round(float(np.median(marg)), 5) if marg else None, marge_p90=round(float(np.percentile(marg, 90)), 5) if marg else None,
              ausgeschlossen=aus[:40], ausgeschlossen_n=len(aus), unabhaengigkeit=UNABH, schwellen_herleitung=[h for h in [herl] if h] + [
                  dict(name="marge_k", wert=None if not marg else round(float(np.median(marg)), 5), fallback=MARGE_MIN, annahme=not marg,
