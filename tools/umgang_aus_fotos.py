@@ -11,7 +11,8 @@ verdeckt dort jede Kamera, der Laufgang unter der Traufe kommt im Wandbild nie v
      sonst kein Umgang (Fries/Gesims ohne Ruecksprung).
   3. PFOSTEN ZAEHLEN am entzerrten Band (wie foto_zaehlung, aber automatisch): Spaltenprofil des waagrechten Gradienten in der Zone, Paare (Pfostenkante links/rechts) mit
      Breite 0,1-0,6 m; Zahl je Foto, Ergebnis = Mehrheit ueber >= 2 Fotos je Wand. 24.11.2026: JE WAND gebaut (pfosten_kanten, Zaehlen nur am Foto); die Mehrheit
-     ueber die Waende nur fuer Waende ohne eigene Zaehlung (ANNAHME im JSON).
+     ueber die Waende nur fuer Waende ohne eigene Zaehlung (ANNAHME im JSON). 26.11.2026: Zahl je Wand aus der REGELMAESSIGKEIT der Senken, je Foto auf die
+     eigenen Eckpfosten normiert (pfosten_regelmaessig) statt Konsens fester 0,25-m-Haeufungen (Kalibrierstreuung bis 0,9 m, Rueckwand-Fenster, Eckpfosten im Rand).
 24.11.2026 (Befund Hoehen-Angleich 1122): Entzerrung auf der GESETZTEN Wandlage (audit/schleife_korrekturen.json 'wandversatz', wie der Generator; ohne Eintrag
 LoD2-Ebene wie bisher) statt immer auf der LoD2-Ebene (Wand 0,29-0,36 m dahinter -> Zeilen um Versatz x tan(Blickhoehe) zu tief). Der Deckel der Oberkante auf die
 LoD2-Wandoberkante faellt nur, wenn triangulierte Fotokanten (Kantenstufe sweep.npz mit Traufzone) die Kante z1 auf der gesetzten Wand belegen (oberkante_belegt).
@@ -191,6 +192,55 @@ def pfosten_konsens(listen, toleranz=0.25, anteil=0.5):
     return [round(float(np.mean([u for u, _ in h])), 2) for h in hauf if len({i for _, i in h}) >= max(2, anteil * n)]
 
 
+ECKE_ZONE = 0.15       # Eckpfosten-Suchzone je Wandende (Anteil der Wandlaenge; Detektorfenster, kein Bauteilmass): aeusserste Senke dort = Eckpfosten des Fotos
+REGEL_TOL = 0.2        # Treffer-Toleranz einer Pfostenlage = 20 % des Pfostenabstands (relativ, nicht in m: Kalibrierfehler skalieren mit)
+REGEL_MIN_ABSTAND = 1.0  # kleinster Pfostenabstand, der geprueft wird (m; Durchgang zwischen Pfosten, Detektorgrenze)
+REGEL_STRAFE_FEHLT, REGEL_STRAFE_EXTRA = 1.0, 0.5   # Bewertung je Unterteilung: Treffer - 1,0 x fehlende Lage - 0,5 x ueberzaehlige Senke (Fenster, Kabel)
+
+
+def ecken_trennen(L, u0, u1, zone=ECKE_ZONE):
+    """Senken EINES Fotos (ganze Wandbreite) -> (a, b, innen, a_belegt, b_belegt): a/b = aeusserste Senke in der Eckzone je Wandende (Eckpfosten
+    DIESES Fotos), sonst das LoD2-Wandende; innen = Senken ausserhalb beider Eckzonen. 26.11.2026 (1122zl f02: Eckpfosten u 4,5 lag 1,3 m vor dem
+    LoD2-Wandende 5,8 und galt als innerer Pfosten -> 5)."""
+    lw = float(u1 - u0); zl, zr = u0 + zone * lw, u1 - zone * lw
+    li = [x for x in L if x <= zl]; re = [x for x in L if x >= zr]
+    a = min(li) if li else float(u0); b = max(re) if re else float(u1)
+    return a, b, [x for x in L if zl < x < zr], bool(li), bool(re)
+
+
+def pfosten_regelmaessig(listen, u0, u1):
+    """PFOSTENZAHL AUS DER REGELMAESSIGKEIT (26.11.2026, Lauf 1122zl: Konsens mit fester 0,25-m-Toleranz gab [5,4,3,3] statt der Fotozaehlung 4 an allen
+    Waenden). Ursachen: (1) die Pfostenlagen streuen zwischen den Fotos um bis 0,9 m (Kalibrierung der Netzfotos: Versatz UND Massstab), (2) ein Fenster
+    der Rueckwand ist eine schmale dunkle Senke in allen Fotos (Konsens bestaetigt es), (3) der Eckpfosten lag innerhalb des festen 8-%-Rands.
+    Darum je Foto auf die EIGENEN Eckpfosten normieren (t = (u - a) / (b - a), ecken_trennen) und fuer jede Unterteilung m (m - 1 innere Pfosten,
+    gleichmaessiger Abstand wie gebaut) zaehlen: Treffer (|t - k/m| <= REGEL_TOL / m, je Lage und Foto hoechstens einer), fehlende Lagen, ueberzaehlige
+    Senken. Gueltig nur, wenn jede Lage in mindestens einem Foto getroffen wird (sonst passt ein halbierter Abstand ueber Fenster); Bestes = hoechste
+    Bewertung, bei Gleichstand kleineres m. Keine Zahl vorgegeben: m laeuft 1..Wandlaenge/REGEL_MIN_ABSTAND.
+    listen = Senken je Foto (u, ganze Wand). Nur Fotos mit mindestens einer inneren Senke stimmen ab (ohne innere Senke ist die Unterteilung offen).
+    Liefert None (weniger als 2 abstimmende Fotos) oder dict(anzahl (mit Ecken), m, lagen_u (innen, in LoD2-u mit Median-Ecken), fotos, bewertung je m)."""
+    fo = []
+    for L in listen:
+        a, b, inn, _, _ = ecken_trennen(sorted(L), u0, u1)
+        if inn and b - a > 1e-6: fo.append((a, b, [(x - a) / (b - a) for x in inn]))
+    if len(fo) < 2: return None
+    M = max(1, int((u1 - u0) / REGEL_MIN_ABSTAND)); bew = {}; best = None
+    for m in range(1, M + 1):
+        zaehne = [k / m for k in range(1, m)]; tol = REGEL_TOL / m; treffer = fehlt = extra = 0; je_zahn = [0] * len(zaehne)
+        for _, _, ts in fo:
+            frei = list(ts)
+            for k, z in enumerate(zaehne):
+                d_ = [abs(t - z) for t in frei]
+                if d_ and min(d_) <= tol: frei.pop(int(np.argmin(d_))); treffer += 1; je_zahn[k] += 1
+                else: fehlt += 1
+            extra += len(frei)
+        gueltig = all(n_ >= 1 for n_ in je_zahn)
+        s = treffer - REGEL_STRAFE_FEHLT * fehlt - REGEL_STRAFE_EXTRA * extra; bew[m] = dict(punkte=round(s, 2), treffer=treffer, fehlt=fehlt, extra=extra, gueltig=gueltig)
+        if gueltig and (best is None or s > bew[best]["punkte"]): best = m
+    a_m = float(np.median([f[0] for f in fo])); b_m = float(np.median([f[1] for f in fo]))
+    return dict(anzahl=best + 1, m=best, lagen_u=[round(a_m + (b_m - a_m) * k / best, 2) for k in range(1, best)], ecken_u=[round(a_m, 2), round(b_m, 2)],
+                fotos=len(fo), bewertung=bew)
+
+
 def waende_umlauf(W):
     """Hauptwaende nach Winkel um den Schwerpunkt sortiert (Reihenfolge der Ecken/Kanten im Umlauf)."""
     mitte = np.mean([np.array(F["o"], float) for F in W], axis=0)
@@ -269,7 +319,10 @@ def main():
             z_ = zone_aus_band(grau, ok, zz)
             if z_ is None: continue
             z0, z1, probe = z_
-            npf, lagen = pfosten_zaehlen(grau, ok, zz, uu, z0, z1, quer=cw)
+            # 26.11.2026: Senken ueber die GANZE Wandbreite (rand 0) - die Eckpfosten dieses Fotos sind der Bezug fuer die Regelmaessigkeit (pfosten_regelmaessig);
+            # die Fotozahl 'pfosten' = innere Senken (ausserhalb der Eckzonen) + 2
+            npf, lagen = pfosten_zaehlen(grau, ok, zz, uu, z0, z1, quer=cw, rand=0.0)
+            if npf is not None: npf = len(ecken_trennen(lagen, F["u"][0], F["u"][1])[2]) + 2
             nur_p = len(je) >= a.max_fotos or mpp > a.max_mpp
             if nur_p and npf is None: continue                                                 # Zusatzfoto ohne Durchblick: nichts beitragen
             je.append(dict(foto=n, mpp=round(mpp, 4), z0=round(z0, 2), z1=round(z1, 2), pfosten=npf, pfosten_u=[round(x, 2) for x in lagen], **probe,
@@ -297,9 +350,11 @@ def main():
         je_wand = []
         for w in erg["waende"]:
             fz = [f for f in w["fotos"] if f in gut_p and abs(f["z0"] - z0) < 0.4]
-            lagen = pfosten_konsens([f["pfosten_u"] for f in fz if f["pfosten"] is not None])
-            if lagen is None: continue
-            w["pfosten_u_konsens"] = lagen; w["pfosten"] = len(lagen) + 2; w["pfosten_fotos"] = len(fz); je_wand.append(w["pfosten"])
+            Fw = next(F for F in W if F["id"] == w["id"])
+            rg = pfosten_regelmaessig([f["pfosten_u"] for f in fz if f["pfosten"] is not None], Fw["u"][0], Fw["u"][1])   # 26.11.2026 statt pfosten_konsens (feste 0,25 m)
+            if rg is None: continue
+            w["pfosten_u_konsens"] = rg["lagen_u"]; w["pfosten"] = rg["anzahl"]; w["pfosten_fotos"] = rg["fotos"]; w["pfosten_ecken_u"] = rg["ecken_u"]
+            w["pfosten_bewertung"] = rg["bewertung"]; je_wand.append(w["pfosten"])
         p, np_ = mehrheit(je_wand)
         E = ecken_aus_waenden(W)
         if p is not None and p >= 2 and E and z1 - z0 >= 0.6:
