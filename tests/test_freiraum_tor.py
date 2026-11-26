@@ -9,7 +9,9 @@ Szene: Gebaeudekasten, Erker vorn (echt), Pfosten vor der Wand (echt, im Modell 
   5 FEHLVOLUMEN     der fehlende Pfosten wird als Meldung gefunden (Lage), nicht gebaut; ohne Pfosten in den Karten keine Meldung dort.
   6 TAUSCHTEST      rote Zone traegt Block 'tauschtest' (Marge verdoppelt / Fusionstoleranz) im Format von tools/tauschtest.py.
   7 DATEIEBENE      colmap_kameras liest geschriebene cameras.bin/images.bin; main() mit synthetischem Objekt -> freiraum_tor.json, rc 7 bzw. 0.
-  8 MERGE-SPERRE    freiraum_tor.json mit 'rot' -> merge_sperre.sh Exit 1 'FREIRAUM'; ohne -> kein Freiraum-Sperrgrund."""
+  8 MERGE-SPERRE    freiraum_tor.json mit 'rot' -> merge_sperre.sh Exit 1 'FREIRAUM'; ohne -> kein Freiraum-Sperrgrund.
+  9 VERDECKUNG      Verdecker vor dem Modell sind kein Widerspruch (Kameraguete).
+  10 INNENFLAECHEN  verdeckte Innenflaechen (hohles Modell) zaehlen nicht; rote Probe Erker bleibt ROT."""
 import sys, os, json, math, struct, subprocess, shutil, io, contextlib
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER); TOOLS = os.path.join(R0, "tools"); sys.path.insert(0, TOOLS)
@@ -178,6 +180,24 @@ _, BVA = lauf([HAUS, ERKER_VERSCH], verdeckt(K_ECHT, 0.6))
 pruef(BVA["zonen"].get("erker", {}).get("urteil") == "ROT", f"60 % verdeckt, Erker im Freiraum -> Erker {BVA['zonen'].get('erker', {}).get('urteil')}")
 _, BVP = lauf([HAUS, ERKER], verdeckt(szene(ECHT, pose_tausch=12), 0.6))
 pruef(BVP["urteil"] == "KEIN URTEIL" and not BVP["rot"], f"60 % verdeckt + vertauschte Posen -> {BVP['urteil']} (Verdeckung macht falsche Posen nicht gut)")
+
+print("10 VERDECKTE INNENFLAECHEN ZAEHLEN NICHT (Befund Schwabentor 1122zl, 26.11.: Innendecke des hohlen Turms 'durchschaut' durch Fehltiefen auf Putz)")
+def putzfleck(kams, x0=-1.5, x1=1.5, z0=5.0, z1=7.0, f=2.5):
+    """Texturloser Putz: Kartenpixel, deren Treffpunkt auf der Vorderwand (y = -4) im Fleck liegt, zeigen die f-fache Tiefe (PatchMatch-Fehlwert)."""
+    out = []
+    for k in kams:
+        dm = k["laden"]().copy(); u, v = np.meshgrid(np.arange(W) + 0.0, np.arange(H) + 0.0)
+        Pw = (np.stack([(u - K[2]) / K[0] * dm, (v - K[3]) / K[1] * dm, dm], -1) - k["t"]) @ k["R"]
+        m = (dm > 0) & (np.abs(Pw[..., 1] + 4) < 0.05) & (Pw[..., 0] > x0) & (Pw[..., 0] < x1) & (Pw[..., 2] > z0) & (Pw[..., 2] < z1)
+        dm[m] *= f; out.append(dict(k, laden=(lambda dm=dm: dm)))
+    return out
+K_PUTZ = putzfleck(K_ECHT); INNEN = ([-3.7, -3.7, 0.3], [3.7, 3.7, 7.7])         # Innenkasten = Innenflaechen eines hohlen Modells (wie der hohle Turm)
+_, BH = lauf([HAUS, ERKER, INNEN], K_PUTZ); _, BV0 = lauf([HAUS, ERKER], K_PUTZ)
+pruef(not BH["ohne_zone"], f"hohles Modell: keine rote Stelle auf verdeckten Innenflaechen (vorher ohne_zone@x2.4y1.7z7.8 = Innendecke): {[e['name'] for e in BH['ohne_zone']]}")
+pruef(BH["zonen"]["wand"]["urteil"] == BV0["zonen"]["wand"]["urteil"], f"Urteil der Wand mit/ohne Innenflaechen gleich ({BH['zonen']['wand']['urteil']} / {BV0['zonen']['wand']['urteil']}; der Putzfleck selbst bleibt sichtbar)")
+_, BHE = lauf([HAUS, ERKER_VERSCH, INNEN], K_PUTZ)
+pruef(BHE["urteil"] == "ROT" and (BHE["zonen"]["erker"]["urteil"] == "ROT" or any(e["name"].startswith("ohne_zone@") and e["mitte"][1] < -4.4 for e in BHE["ohne_zone"])),
+      f"rote Probe: hohles Modell mit Erker 0,5 m im Freiraum bleibt ROT ({[r[:40] for r in BHE['rot']]})")
 
 print(f"\n{len(FEHLER)} Fehler" + ("" if not FEHLER else ": " + "; ".join(FEHLER)))
 sys.exit(1 if FEHLER else 0)

@@ -238,9 +238,10 @@ def messen(T, zonen, kameras, ausr=None, abstand=None, seed=1, faktoren=(1.0, 2.
         g_alt = grp[i]; dm = k["laden"]()
         if dm is None: continue
         tmin = QF.min_karte(dm, 1); idx, z, ui, vi = projizieren(Xc, k, dm); d = dm[vi, ui]; dn = tmin[vi, ui]
+        vorne = vorderste(ui, vi, z, dm.shape)
         for v, f in V.items():
             m = G[i]["marge"] * f if f is not None else MARGE_MIN
-            q = (d > 0) & (np.abs(d - z) <= m * z); fr = (d > 0) & (dn > (1 + m) * z)
+            q = vorne & (d > 0) & (np.abs(d - z) <= m * z); fr = vorne & (d > 0) & (dn > (1 + m) * z)
             fQ[v][idx[q]] = True; fF[v][idx[fr]] = True
             if f == 1.0 and fr.any(): proK[i] = idx[fr].astype(np.int32)
         fehl_P_, _ = fehlpunkte(k, dm, idx, z, ui, vi, G[i]["marge"])
@@ -251,6 +252,17 @@ def messen(T, zonen, kameras, ausr=None, abstand=None, seed=1, faktoren=(1.0, 2.
     cat = lambda L_, leer: np.concatenate(L_) if L_ else leer
     return dict(X=X, N=N, zid=zid, abstand=abstand, nF=nF, nQ=nQ, G=G, gut=gut, grp=grp, n_gruppen=n_gr, kap_med=kap_med, proK=proK, d_med=d_med, C_m=C_m,
                 fehl_P=cat(fehl_P, np.zeros((0, 3))), fehl_g=cat(fehl_g, np.zeros(0, np.int64)), fehl_i=cat(fehl_i, np.zeros(0, np.int64)))
+
+
+def vorderste(ui, vi, z, form):
+    """Zaehlt nur die VORDERSTE Modellflaeche je Kamera (gleicher Proben-Tiefenpuffer wie die Kameraguete in Durchgang 1). 26.11.2026, Befund Schwabentor
+    1122zl (25 rote Meldungen am Foto geprueft, /media/oem/rcdaten/tmp/freiraum_rot/): verdeckte Innen-/Rueckseiten (Innendecke des hohlen Turms z 36,5 nur 7 %
+    vorderste Sichten, Innenwand der Flanke, Unterseite der Bodenplatte) wurden 'durchschaut', weil die Karte dort die Vorderflaeche oder Rauschen zeigt - sie sagen
+    ueber ihren eigenen Ort nichts. Wenige Proben im Bild (< N_MIN_PROBEN): kein Puffer, alle zaehlen (wie Durchgang 1). Test 10 in tests/test_freiraum_tor.py.
+    VERWORFEN am selben Tag (gemessen, s. Doku/projekt): Marge / |cos| (streifender Blick) und Modellkanten-Ausschluss je Zelle - beide loeschten ECHTE Fehler
+    (Flanke f02 0,36 m zu weit aussen, Durchfahrt-Gewoelbe) bzw. die rote Probe des Tests (Erker 0,5 m)."""
+    if len(z) < N_MIN_PROBEN: return np.ones(len(z), bool)
+    _s, zb, zel, _zb3 = zpuffer(ui, vi, z, form); return z <= zb.ravel()[zel] * (1 + BAND)
 
 
 def zpuffer(ui, vi, z, form, n_ziel=4):
