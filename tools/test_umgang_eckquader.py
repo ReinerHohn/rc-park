@@ -7,6 +7,7 @@
   (4) 24.11.2026: Entzerrung auf der GESETZTEN Wandlage (rote Probe LoD2-Ebene: Unterkante um Versatz x tan(Blickhoehe) falsch), wandlage() Fallback 0,
       oberkante_belegt(): Fotokanten-Linie auf der gesetzten Wand hebt den LoD2-Deckel auf, Rauschen/keine Datei/falsche Ebene nicht.
   (5) Pfostenzahl je Wand/Kante aus deren Fotos (rote Probe: Mehrheit 2 statt f00 = 4), Mehrheit nur als ANNAHME, Generator baut die Liste.
+  (7) 26.11.2026 durchblick_schwelle: DURCHBLICK aus den Fotos des Objekts (rote Probe anderes Licht: feste 0,3 laesst blinde Fotos mitstimmen), Fallbacks.
 Werte sind Testgeometrie, kein Objektmass. < 5 s."""
 import os, sys, json, tempfile
 import numpy as np
@@ -138,5 +139,23 @@ nb, Lb = U.pfosten_zaehlen(band6(oeffnung=0.13), ok, zz, uu, 35.0, 35.64)       
 if nb is not None: fehler.append(f"(6) blindes Foto (kein Durchblick) muss None liefern, nicht {nb} - sonst stimmt es mit '2' gegen die sehenden")
 zs6 = U.schwelle_oben(band6(), ok, zz, 35.0) if hasattr(U, "schwelle_oben") else None
 if zs6 is None or abs(zs6 - 35.3) > 0.06: fehler.append(f"(6) Schwellen-Oberkante {zs6} statt 35,3")
+# --- (7) 26.11.2026 Schwellen-Tor: DURCHBLICK aus den Fotos des Objekts (durchblick_schwelle), feste 0,3 nur Fallback (ANNAHME).
+# ROTE PROBE anderes Licht: blinde Untersichten (keine Spalte zaehlt als Pfosten) mit Verhaeltnis 0,32-0,40, sehende 0,6-0,9 -> feste 0,3 laesst die blinden
+# mitstimmen; hergeleitet = geometrische Mitte der Mediane (~0,52) schliesst sie aus. Werte = Testgeometrie, kein Objektmass.
+if not hasattr(U, "durchblick_schwelle"): fehler.append("(7) umgang_aus_fotos.durchblick_schwelle fehlt (DURCHBLICK fest 0,3)")
+else:
+    blind7 = [(v, 0.3) for v in (0.32, 0.34, 0.36, 0.38, 0.40)]; seh7 = [(v, 0.95) for v in (0.6, 0.7, 0.75, 0.8, 0.9)]
+    if sum(v >= U.DURCHBLICK for v, _ in blind7) != 5: fehler.append("(7) rote Probe: feste 0,3 sollte alle blinden Fotos mitstimmen lassen")
+    D7, q7, a7 = U.durchblick_schwelle(blind7 + seh7)
+    if a7 is not None or not (0.40 < D7 < 0.60) or any(v >= D7 for v, _ in blind7) or any(v < D7 for v, _ in seh7):
+        fehler.append(f"(7) hergeleitet {D7} ({a7}): blinde und sehende Fotos nicht getrennt")
+    # Laufwerte 1122 (Medianlage): blinde 0,21-0,28, sehende 0,35-0,74 -> Schwelle zwischen 0,28 und 0,35 (wie die Fotozaehlung, Erkenntnis 26.11.)
+    D8, _, a8 = U.durchblick_schwelle([(v, 0.4) for v in (0.21, 0.23, 0.25, 0.26, 0.28)] + [(v, 1.0) for v in (0.35, 0.42, 0.47, 0.62, 0.74)])
+    if a8 is not None or not (0.28 < D8 < 0.35): fehler.append(f"(7) 1122-Lage: Schwelle {D8} nicht zwischen blind 0,28 und sehend 0,35")
+    # GUARD: kein beschattetes Fenster (Kaufhaus: Verhaeltnisse > 1) / zu wenige Fotos je Klasse -> Fallback feste Zahl als ANNAHME
+    D9, _, a9 = U.durchblick_schwelle([(v, 0.9) for v in (1.1, 1.3, 1.8)] + [(v, 0.2) for v in (1.2, 4.0, 1.5)])
+    if a9 is None or D9 != U.DURCHBLICK: fehler.append(f"(7) Fenster heller als Wand muss Fallback sein: {D9} {a9}")
+    D10, _, a10 = U.durchblick_schwelle([(0.5, 0.9), (0.6, 0.9), (0.2, 0.1)])
+    if a10 is None or D10 != U.DURCHBLICK: fehler.append(f"(7) zu wenige Fotos muss Fallback sein: {D10} {a10}")
 if fehler: print("FEHLER umgang/eckquader:", "; ".join(fehler)); sys.exit(1)
 print("OK umgang/eckquader: Zone + 4 Pfosten (Kabel/Eckflaeche ignoriert), Bau mit Ruecksprung, Eckquader nur an der Ecke mit Putz daneben; Umgang auf gesetzter Wandlage, LoD2-Deckel nur ohne Fotokanten-Beleg; Pfostenzahl je Wand; Pfosten ueber der Schwelle, blinde Fotos ohne Stimme")

@@ -752,20 +752,29 @@
   "tools/ebenen_masse.py:KNAGGE_PFOSTEN_TOL": {
    "klasse": "C",
    "wert": 0.3,
-   "beleg": "ANNAHME 26.11.: Pfosten gehoert zur Knagge, wenn er hoechstens 0,3 m neben ihrer Spanne steht (Knagge setzt am Pfostenfuss an). Nur an Schwabentor 1122 gemessen (Eckknagge 1,1 m breit, Eckpfosten 0,15 m neben der Spanne; Fotozaehlung 3 Pfosten an 3 Fotos). Zweites Objekt ungeprueft: Wert soll aus der Pfostenbreite je Objekt folgen.",
-   "wirkung": "Zaehlung (Phantompfosten), keine Gestalt direkt"
+   "beleg": "HERGELEITET 26.11. (knaggen_toleranz): Knagge setzt an der Seitenflaeche des Pfostens an -> tol_p = b_p/2 + delta; b_p Pfostenbreite aus der Silhouette (holz_tiefe, >= 3 frontale Fotos, Rest <= 2 cm), sonst Kantenhaufen-Breite, sonst Median; delta = groesste Abweichung zweier unabhaengiger Achsmessungen (Silhouette gegen Kantenhaufen), ohne Paar KNAGGE_LAGE_RASTER; Guard Deckel halber Pfostenabstand; ohne Breitenmessung Fallback 0,3 (ANNAHME im Stufenbericht). 1122zl: 0,195/0,156/0,19 -> 3 Pfosten wie Fotozaehlung (3 Fotos); rote Proben 0,7-m-Pfeiler / 0,1-m-Pfosten in tools/test_galerie_knaggen_pfosten.py. ZWEITES OBJEKT FEHLT: kein anderes Objekt im Bestand hat eine Galerie mit Knaggen (1120-Lauf ohne Knaggen/Silhouette -> Fallback, Kaufhaus ohne Galerie)",
+   "wirkung": "Zaehlung (Phantompfosten), keine Gestalt direkt",
+   "herleitung": "tools/ebenen_masse.py:knaggen_toleranz"
   },
   "tools/umgang_aus_fotos.py:DURCHBLICK": {
    "klasse": "C",
    "wert": 0.3,
-   "beleg": "ANNAHME 26.11.: Foto aus steiler Untersicht sieht hinter den Pfosten nur die dunkle Decke; 75 % der Helligkeit unter 0,3 x Wandhelligkeit = Durchblick nicht gegeben, dann Zaehlung None statt Zahl. Nur an 1122 ermittelt; bei anderem Objekt/Licht ungeprueft.",
-   "wirkung": "Zaehlung (None statt falscher Zahl), keine Gestalt"
+   "beleg": "HERGELEITET 26.11. (durchblick_schwelle): Selbst-Kalibrierung an den Fotos des Objekts - Verhaeltnis (75-%-Helligkeit Zaehlfenster / Wand darunter, gleiches Foto) der Fotos MIT sichtbarem Pfosten (staerkste Spalte >= PFOSTEN_ANTEIL) gegen OHNE, beide nur beschattet (0 < v < 1); Schwelle = geometrische Mitte der Mediane; Guard >= 3 Fotos je Klasse, Median blind < sehend, 0 < D < 1, sonst Fallback 0,3 (ANNAHME). Schwabentor 1122: 0,337 (38/23 Fotos) -> Pfosten je Kante [5,4,3,3] wie Lauf 1122zl; Schwabentor 1120 (anderer Fotosatz): 0,380 (15/8) -> [4,4,4,4] = Fotozaehlung; Kaufhaus gk2: Fallback (kein beschattetes Fenster), Umgang nicht gefunden = Foto (kein Umgang). Tauschtest Klassengrenze 0,4..0,7: 0,345..0,368. Test (7) tools/test_umgang_eckquader.py (rote Probe anderes Licht)",
+   "wirkung": "Zaehlung (None statt falscher Zahl), keine Gestalt",
+   "herleitung": "tools/umgang_aus_fotos.py:durchblick_schwelle"
   },
   "tools/umgang_aus_fotos.py:PFOSTEN_ANTEIL": {
    "klasse": "C",
    "wert": 0.6,
-   "beleg": "ANNAHME 26.11.: als Pfosten zaehlt nur, was in 60 % der Zeilen senkrecht durchgehend dunkel ist (Schwellenbalken ausgenommen). Nur an 1122 ermittelt.",
+   "beleg": "ANNAHME 26.11., HERLEITUNG OFFEN (ROT bleibt bewusst): als Pfosten zaehlt, was in 60 % der Fensterzeilen schmal-dunkel ist. Versucht 26.11.: (1) je Foto Mitte zwischen Hintergrund-Median und staerkster Spalte, mindestens Mehrheit 0,5 -> 1122 gleich, aber rote Probe (6) test_umgang_eckquader (Rueckwandfenster ueber halbe Fensterhoehe = 0,5) zaehlt als Pfosten - verworfen; (2) Otsu je Foto 0,09..0,74 (trennt Rauschen von allem, nicht Pfosten von Teilhoehe) - verworfen; (3) Leave-one-out-Konsens der Fotos je Wand ueber (Durchblick, Anteil) - entartet zu 'alle Fotos 2 Pfosten' (Einigkeit auf nichts) - verworfen. Ursache: die Grenze Pfosten/Teilhoehe haengt an der Hoehe der Rueckwand-Merkmale im Zaehlfenster, die keine Stufe misst.",
    "wirkung": "Zaehlung, keine Gestalt direkt"
+  },
+  "tools/ebenen_masse.py:KNAGGE_LAGE_RASTER": {
+   "klasse": "A",
+   "wert": 0.02,
+   "beleg": "Rechenraster: Histogramm-Bins der Kanten-Pfostensuche in ebenen_masse (np.arange(u0, u1, 0.02)) = Lageaufloesung einer einzelnen Achsmessung; nur benutzt, wenn keine zweite unabhaengige Achsmessung (Silhouette) vorliegt",
+   "wirkung": "Zuschlag in knaggen_toleranz",
+   "herleitung": "tools/ebenen_masse.py:knaggen_toleranz"
   }
  },
  "weitere": [

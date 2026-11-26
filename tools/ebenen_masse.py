@@ -278,19 +278,60 @@ def ausladung_tauschtest(eid, w, vb_, ref, aus, dschwelle=0.2, schwelle=VORN_SCH
     return e
 
 
-KNAGGE_PFOSTEN_TOL = 0.3     # Pfosten gehoert zur Knagge, wenn er hoechstens 0,3 m neben ihrer Spanne u0..u1 steht (Knagge setzt am Pfosten an)
+KNAGGE_PFOSTEN_TOL = 0.3     # nur FALLBACK (ANNAHME): Pfosten gehoert zur Knagge, wenn er hoechstens so weit neben ihrer Spanne steht; hergeleitet in knaggen_toleranz
+KNAGGE_LAGE_RASTER = 0.02    # Histogrammraster der Kanten-Pfostensuche (bins 0,02 m): Lageunsicherheit, wenn keine zweite unabhaengige Achsmessung vorliegt
+
+
+def knaggen_toleranz(pfosten, holz=None):
+    """KNAGGE_PFOSTEN_TOL AUS DEN DATEN (26.11.2026, Schwellen-Tor; vorher fest 0,3 nur an 1122 gemessen). Eine Knagge setzt an der SEITENFLAECHE des Pfostens an,
+    d. h. ihr Spannenende liegt eine halbe Pfostenbreite neben der Pfostenachse - plus die Lageunsicherheit beider Messungen. Je Pfosten p:
+        tol_p = b_p / 2 + delta
+      b_p   = Breite aus der Silhouette (tools/holz_tiefe.py, >= 3 frontale Fotos, Restfehler <= 2 cm), sonst Breite des Kantenhaufens, sonst Median der gemessenen Breiten;
+      delta = groesste Abweichung zweier UNABHAENGIGER Achsmessungen desselben Pfostens (Silhouette gegen Kantenhaufen, u - u_kanten), ohne Paar das Suchraster
+              KNAGGE_LAGE_RASTER.
+    GUARD (parametrisch gueltig): 0 < tol_p <= halber kleinster Pfostenabstand (sonst haengt jede Knagge an irgendeinem Pfosten). Ohne jede Breitenmessung FALLBACK
+    KNAGGE_PFOSTEN_TOL (ANNAHME). -> (liste tol je Pfosten in der Reihenfolge von pfosten, quelle, annahme_grund)."""
+    P = list(pfosten or []); n = len(P)
+    if not n: return [], "", "keine Pfosten"
+    H = (holz or {}).get("pfosten") or [] if isinstance(holz, dict) else []
+    b = [None] * n; bq = [None] * n
+    for i, p_ in enumerate(P):
+        r_ = min(H, key=lambda r: abs(float(r.get("qc", 1e9)) - float(p_["u"]))) if H else None
+        if r_ and abs(float(r_.get("qc", 1e9)) - float(p_["u"])) < 0.2 and r_.get("n_frontal", 0) >= 3 and r_.get("rest_median", 1) <= 0.02 and r_.get("b"):
+            b[i], bq[i] = float(r_["b"]), "Silhouette"
+        elif p_.get("breite"): b[i], bq[i] = float(p_["breite"]), "Kantenhaufen"
+    gem = [x for x in b if x is not None and 0.0 < x < 1.0]
+    if not gem: return [KNAGGE_PFOSTEN_TOL] * n, "", "keine Pfostenbreite gemessen (weder Silhouette noch Kantenhaufen)"
+    bm = float(np.median(gem)); b = [x if (x is not None and 0.0 < x < 1.0) else bm for x in b]
+    d_ = [abs(float(p_["u"]) - float(p_["u_kanten"])) for p_ in P if p_.get("u_kanten") is not None]
+    delta = max(d_) if d_ else KNAGGE_LAGE_RASTER; dq = (f"max |Silhouette - Kantenhaufen| {delta:.3f} aus {len(d_)} Pfosten" if d_ else f"Suchraster {KNAGGE_LAGE_RASTER}")
+    us = sorted(float(p_["u"]) for p_ in P); cap = 0.5 * min(np.diff(us)) if n >= 2 else None
+    tol = []
+    for x in b:
+        t_ = 0.5 * x + delta
+        if cap is not None: t_ = min(t_, cap)
+        tol.append(round(t_, 3))
+    if not all(np.isfinite(t_) and t_ > 0 for t_ in tol): return [KNAGGE_PFOSTEN_TOL] * n, "", "Herleitung ungueltig (tol <= 0)"
+    q = "b/2 + delta je Pfosten: b " + ", ".join(f"{x:.3f} ({s_ or 'Median'})" for x, s_ in zip(b, bq)) + f"; delta {dq}" + (f"; Deckel halber Pfostenabstand {cap:.3f}" if cap is not None else "")
+    return tol, q, None
 
 
 def knaggen_pfosten(pfosten, knaggen, tol=KNAGGE_PFOSTEN_TOL):
     """Knagge sitzt am Pfostenfuss: eine Knagge, an deren Spanne (u0..u1) kein Kanten-Pfosten steht, ergaenzt einen Pfosten in ihrer Mitte
     (1122w: Mittelpfosten im Band Holm..Raehm ohne Punkte). 26.11.2026 (Fotozaehlung Galerie 1122: 3 Pfosten in 3 Fotos, Kette 4): vorher zaehlte der
     Abstand zur KNAGGENMITTE < 0,6 m - die 1,1 m breite Eckknagge (u -3,42..-2,32) setzt am Eckpfosten -3,57 an, ihre Mitte liegt aber 0,7 m daneben
-    -> Phantompfosten -2,87. Massgeblich ist der Abstand des Pfostens zur Knaggen-SPANNE. Liefert die sortierte Pfostenliste."""
+    -> Phantompfosten -2,87. Massgeblich ist der Abstand des Pfostens zur Knaggen-SPANNE. tol = Zahl oder Liste je Pfosten (knaggen_toleranz; ergaenzte
+    Pfosten bekommen den Median). Liefert die sortierte Pfostenliste."""
     out = [dict(p_) for p_ in pfosten]
+    tl = list(tol) if isinstance(tol, (list, tuple)) else [tol] * len(out)
+    if len(tl) != len(out): tl = [float(np.median(tl)) if tl else KNAGGE_PFOSTEN_TOL] * len(out)
+    for p_, t_ in zip(out, tl): p_["_tol"] = float(t_)
+    tm = float(np.median(tl)) if tl else KNAGGE_PFOSTEN_TOL
     for k_ in knaggen:
         a_, b_ = sorted((float(k_["u0"]), float(k_["u1"])))
-        if not any(max(0.0, a_ - p_["u"], p_["u"] - b_) <= tol for p_ in out):
+        if not any(max(0.0, a_ - p_["u"], p_["u"] - b_) <= p_.get("_tol", tm) for p_ in out):
             out.append(dict(u=round(0.5 * (a_ + b_), 2), breite=None, punkte=k_.get("punkte"), quelle="Knagge im Bruestungsfeld"))
+    for p_ in out: p_.pop("_tol", None)
     return sorted(out, key=lambda p_: p_["u"])
 
 
@@ -433,7 +474,10 @@ def main():
                     br_ = bruestung(u[sv_], z[sv_], w[sv_], aus, km["kasten"], pfosten_u=[float(p_["u"]) for p_ in km.get("pfosten") or []], vorn=vs_)
                     if br_:
                         km["bruestung"] = br_
-                        pf_ = knaggen_pfosten(km.get("pfosten") or [], br_["knaggen"])
+                        import schwellen_beleg as SB; kt_, kt_q, kt_a = knaggen_toleranz(km.get("pfosten") or [], km.get("holz_tiefe"))
+                        km.setdefault("schwellen_herleitung", []).append(SB.herleitung_eintrag("KNAGGE_PFOSTEN_TOL", kt_ if kt_ else KNAGGE_PFOSTEN_TOL, kt_q, KNAGGE_PFOSTEN_TOL, kt_a, ebene=e["id"]))
+                        if kt_a: print(f"{e['id']}: ANNAHME Knaggen-Pfosten-Toleranz {KNAGGE_PFOSTEN_TOL} m ({kt_a})")
+                        pf_ = knaggen_pfosten(km.get("pfosten") or [], br_["knaggen"], tol=kt_ if kt_ else KNAGGE_PFOSTEN_TOL)
                         if pf_: km["pfosten"] = pf_
             if "kasten" in km:
                 g["kanten_mass"] = km; n_ok += 1; K_ = km["kasten"]
