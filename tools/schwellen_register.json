@@ -19,6 +19,24 @@
    "beleg": "26.11. gleicher Wert wie uhren_wandbild.konturen_guard (d) 'weniger druckbar' (5 Prozentpunkte); gemessen: Vektor immer >= Raster (0,89 gegen 0,85 w07_fein)",
    "wirkung": "Guard: Vektorschichten oder Fallback Zellraster"
   },
+  "tools/seiten_audit.py:STREIF_REF": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "26.11. Tiefensprung je Pixel fuer volles Streiflicht = Relief-Raster 2 cm bzw. Schichtstufe dz = tol/2 (1-2,5 cm) in relief_einsatz; Tauschtest Vektor/Zellraster Kontrast 0,70 (tools/test_seiten_tiefenschatten.py)",
+   "wirkung": "nur Darstellung im Sichtblatt seiten.jpg, kein Tor, keine Gestalt"
+  },
+  "tools/seiten_audit.py:STREIF_MAX": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "26.11. groessere Tiefenspruenge (Silhouette, Vorbau, Oeffnung) zeigt die Flaechenschattierung schon; Relief-Klemme relief_einsatz -0,08..+0,15 m liegt darunter",
+   "wirkung": "nur Darstellung im Sichtblatt seiten.jpg, kein Tor, keine Gestalt"
+  },
+  "tools/seiten_audit.py:STREIF_GRAU": {
+   "klasse": "C",
+   "wert": 60,
+   "beleg": "26.11. Grauwert-Hub des Streiflichts, Flaechenschattierung 70..240: Stufe sichtbar ohne Saettigung (Augenmass am Sichtblatt 1122zj gegen Bestand 25.11.)",
+   "wirkung": "nur Darstellung im Sichtblatt seiten.jpg, kein Tor, keine Gestalt"
+  },
   "tools/bestand_tor.py:K_HINTER": {
    "klasse": "B",
    "wert": 1.5,
