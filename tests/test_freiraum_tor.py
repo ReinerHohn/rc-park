@@ -163,5 +163,21 @@ json.dump(dict(zeit="t", rot=[]), open(os.path.join(wz, "o", "audit", "freiraum_
 r = subprocess.run(["bash", os.path.join(TOOLS, "merge_sperre.sh"), "o"], capture_output=True, text=True, env=env, cwd=R0)
 pruef("MERGE GESPERRT: " + os.path.join(wz, "o", "audit", "freiraum_tor.json") not in r.stdout and "freiraum_tor.json" in r.stdout, "ohne rot: kein Freiraum-Sperrgrund")
 
+print("9 VERDECKUNG IST KEIN WIDERSPRUCH (Befund Schwabentor 1122zh..zl: 0/645 Kameras gut, 40 % der Sichten verdeckt, Median-kappa 0,40)")
+def verdeckt(kams, anteil, seed=5):
+    """Karten wie ECHT, aber ein Anteil der Flaeche liegt VOR dem Modell (Verdecker in 8-px-Flecken: Baum/Draht/Nachbarhaus, d x U(0,3..0,9)) - Posen bleiben richtig."""
+    rng = np.random.default_rng(seed); out = []; B8 = 8
+    for k in kams:
+        dm = k["laden"]().copy(); grob = rng.random((H // B8 + 1, W // B8 + 1)) < anteil
+        m = (dm > 0) & np.kron(grob, np.ones((B8, B8), bool))[:H, :W]; dm[m] *= rng.uniform(0.3, 0.9, int(m.sum())).astype(np.float32)
+        out.append(dict(k, laden=(lambda dm=dm: dm)))
+    return out
+_, BV = lauf([HAUS, ERKER], verdeckt(K_ECHT, 0.6))
+pruef(BV["gruppen_gut"] >= 20 and BV["urteil"] == "gruen", f"60 % verdeckt, Modell richtig -> Kameras gut {BV['kameras_gut']}/24, {BV['gruppen_gut']} Gruppen, Urteil {BV['urteil']}")
+_, BVA = lauf([HAUS, ERKER_VERSCH], verdeckt(K_ECHT, 0.6))
+pruef(BVA["zonen"].get("erker", {}).get("urteil") == "ROT", f"60 % verdeckt, Erker im Freiraum -> Erker {BVA['zonen'].get('erker', {}).get('urteil')}")
+_, BVP = lauf([HAUS, ERKER], verdeckt(szene(ECHT, pose_tausch=12), 0.6))
+pruef(BVP["urteil"] == "KEIN URTEIL" and not BVP["rot"], f"60 % verdeckt + vertauschte Posen -> {BVP['urteil']} (Verdeckung macht falsche Posen nicht gut)")
+
 print(f"\n{len(FEHLER)} Fehler" + ("" if not FEHLER else ": " + "; ".join(FEHLER)))
 sys.exit(1 if FEHLER else 0)
