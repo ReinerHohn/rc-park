@@ -7,6 +7,18 @@
    "beleg": "ANNAHME 25.11.: Bau-Stufe schreibt < 25 % des Medians ihrer letzten 5 angenommenen Bauten = zerfallener Bau (1122u: 84 Byte); sollte aus der Streuung der STL-Groessen je Stufe ueber gute Laeufe folgen",
    "wirkung": "Tor (Abbruch der Kette), keine Gestalt"
   },
+  "tools/relief_einsatz.py:GUARD_IOU": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "26.11. gleicher Wert wie uhren_wandbild.konturen_guard min_iou (Register, Uhr-Vektorkontur 25.11.): Deckung Vektorschichten gegen Schichtmasken; gemessen Schwabentor-Reliefs 0,967-1,0, synthetisch 1,0 (tools/test_relief_kontur.py)",
+   "wirkung": "Guard: Vektorschichten oder Fallback Zellraster (Gestalt bleibt in beiden Faellen das gemessene Relief)"
+  },
+  "tools/relief_einsatz.py:GUARD_DRUCK_PP": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "26.11. gleicher Wert wie uhren_wandbild.konturen_guard (d) 'weniger druckbar' (5 Prozentpunkte); gemessen: Vektor immer >= Raster (0,89 gegen 0,85 w07_fein)",
+   "wirkung": "Guard: Vektorschichten oder Fallback Zellraster"
+  },
   "tools/bestand_tor.py:K_HINTER": {
    "klasse": "B",
    "wert": 1.5,
