@@ -33,6 +33,9 @@ NACHTRAG 24.11.2026 (modelle/WEG_HAND_ZU_KETTE.md Punkt 2, Nutzerplan "belegte F
  (b) Form aus >= 3 Fotos belegt, Tiefe trotzdem unmessbar -> Nische gebaut, Tiefe = Sweep-Mass eines Geschwisters derselben Wand (ANNAHME) oder
  Platzhalter Druckmindestmass (ANNAHME_PLATZHALTER); laibung_aus_fotos misst danach die Nischenlaibung aus Schraegfotos und ersetzt die ANNAHME.
  Gemessen flach (Sweep sicher, < --nische_min) bleibt "ohne Nische". Guard Wanddicke/Mindestmass: bauteile.nische_tiefe_guard. Test: tools/test_nische_annahme.py.
+NACHTRAG 26.11.2026 (Kettenlauf 1122zi2, fenster_form_tor 6 x FALSCH 'gebaut gerade, Fotos rund' an Rechteck-Schlitzen 0,1-0,4 m, Fotos zeigen geraden Sturz):
+ waehle() nahm im Gleichstand des GANZEN Umrisses 'rund' vor 'gerade'; bei schmaler Oeffnung unterscheiden sich die Familien nur im kleinen Band ueber dem
+ Kaempfer. Jetzt gilt ein Bogen gegen das Rechteck nur mit mehr Normalengradient im Band (bogen_belegt, Welch > 2 SE). Test: tools/test_form_band.py (--alt = rote Probe).
 """
 import sys, os, json, argparse, shutil, numpy as np
 
@@ -192,14 +195,43 @@ def familien(B, uL, uR, zs, zt, thr, innen=None):
         for zk in kand:
             P_ = _ohne_innen(umriss(f, uL, uR, zs, zk, zt, schritt=0.02), innen); s_ = stuetze(B, P_, thr)
             if s_ > st.get(f, ((-1, -1), 0, 0))[0]: st[f] = (s_, float(zk), len(P_))
+    for f, (s_, zk, n_) in list(st.items()):                               # 26.11.2026 BAND: Stuetze nur dort, wo sich Bogen und Rechteck unterscheiden (z >= Kaempfer)
+        if f == "gerade": continue
+        Pb = _ohne_innen(umriss(f, uL, uR, zs, zk, zt, schritt=0.02, nur_oben_ab=zk), innen); Pg = _ohne_innen(umriss("gerade", uL, uR, zs, zt, zt, schritt=0.02, nur_oben_ab=zk), innen)
+        st[f] = (s_, zk, n_, dict(bogen=_normalen(B, Pb), gerade=_normalen(B, Pg)))
     return st
 
 
+def _normalen(B, P):
+    """(Mittel, Varianz, Anzahl) des Normalengradienten |grad . n| auf den belegten Umrisspunkten P - ohne Schwelle (der Anteil ueber der Kantenschwelle
+    ist bei kontrastreicher, geglaetteter Kante fuer Bogen UND Rechteck ~1 und trennt nicht)."""
+    if len(P) == 0: return (0.0, 0.0, 0)
+    v = np.abs(B.probe(B.gu, P[:, 0], P[:, 1]) * P[:, 2] + B.probe(B.gz, P[:, 0], P[:, 1]) * P[:, 3]); ok = B.probe(B.belegt.astype(np.float32), P[:, 0], P[:, 1]) > 0.5
+    v = v[ok]; return (float(v.mean()), float(v.var()), int(v.size)) if v.size >= 3 else (0.0, 0.0, 0)
+
+
+def bogen_belegt(v):
+    """26.11.2026 (Kettenlauf 1122zi2, fenster_form_tor: sechs rechteckige Schlitze/Luken 0,1-0,4 m breit 'FALSCH, Fotos rund' - Fotos IMG_20261106_113536 u. a.: gerader Sturz):
+    Am ganzen Umriss unterscheiden sich Rundbogen und Rechteck nur im oberen Band (z >= Kaempfer); bei schmaler Oeffnung (halbe Breite 5-7 cm) ist das ein
+    kleiner Teil des Umrisses, und Glaettung/Laibungsschatten tragen beide Formen gleich (Anteil 0,57 : 0,57) - der Gleichstand fiel bisher auf 'rund'. Ein Bogen
+    gilt gegen das Rechteck nur, wenn der mittlere Normalengradient auf SEINEM Bandumriss den auf dem Rechteck im selben Band (Laibungsenden + Sturz) um
+    > 2 Standardfehler (Welch) uebersteigt: liegt der Bogen auf der Kante, schneidet das Rechteck die Ecken in der Wand; liegt das Rechteck darauf, schneidet
+    der Bogen die Ecken im Loch. v = Eintrag aus familien(); ohne Bandwerte (alte Aufrufer) -> True (altes Verhalten)."""
+    if len(v) < 4: return True
+    (mb, vb, nb), (mg, vg, ng) = v[3]["bogen"], v[3]["gerade"]
+    if nb == 0 or ng == 0: return False
+    return bool(mb - mg > 2.0 * np.sqrt(vb / nb + vg / ng))
+
+
 def waehle(st):
-    """Einfachste Formfamilie im Gleichstand mit der besten (Gleichstand = innerhalb 2 Standardfehlern des Anteils: die reichere Form mit freiem Kaempfer muss klar mehr tragen)."""
+    """Einfachste Formfamilie im Gleichstand mit der besten (Gleichstand = innerhalb 2 Standardfehlern des Anteils: die reichere Form mit freiem Kaempfer muss klar mehr tragen).
+    26.11.2026: steht 'gerade' im Gleichstand, gewinnt ein Bogen nur mit Beleg im Band ueber dem Kaempfer (bogen_belegt) - sonst bleibt das Rechteck (kein Bogen ohne Bogenkante)."""
     p_ = max(v[0] for v in st.values())[0]; n_ = max(v[2] for v in st.values())
     tol = max(GLEICH * p_, 2.0 * np.sqrt(p_ * (1 - p_) / max(n_, 1)))
-    return next(f for f in ("rund", "gerade", "stich", "korb", "spitz") if f in st and st[f][0][0] >= p_ - tol)
+    gleich = [f for f in ("rund", "gerade", "stich", "korb", "spitz") if f in st and st[f][0][0] >= p_ - tol]
+    if "gerade" in gleich:
+        return next((f for f in gleich if f != "gerade" and bogen_belegt(st[f])), "gerade")
+    return gleich[0]
 
 
 # ---------------------------------------------------------------- Formfamilie aus >= 3 Einzelfotos (KERNMETHODE: Formfamilie nie aus einem Bild)
