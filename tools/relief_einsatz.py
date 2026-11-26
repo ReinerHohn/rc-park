@@ -8,14 +8,165 @@ Die WAND (Lage, Kanten, Oeffnungen) bleibt Sache des Generators. Aus dem Netz ko
      aus.npz: rel (H x W, m), a, t, n, u0, z0, px, lochanteil, hub_p5_p95. Dazu aus.jpg (Schattierung) zum Ansehen.
   Im Generator:  from relief_einsatz import koerper;  k = koerper("modelle/<obj>/relief/<name>.npz", tiefe=0.06)   -> manifold3d.Manifold (wasserdicht),
      Platte von 'tiefe' HINTER der Wandebene bis zum Relief davor; mit dem Wandkoerper vereinigen. Rand laeuft auf die Wandebene aus (2 Zellen).
+  GESTALT SEIT 26.11.2026 = HOEHENSCHICHTEN AUS VEKTORKONTUREN (koerper(..., kontur=None) -> _koerper_kontur), nicht mehr das Zellraster:
+     Anlass Kettenlauf 1122zi2 (Stufigkeits-Tor ROT: fenster_f03, linien_band_f03, linien_gesims_f01, oeffnung_bogen_f01, uhr_f01 - VIERTER Rueckfall 'Raster als
+     Gestalt' nach Galerie 21.11., Galerie/Vordach 24.11., Uhr 25.11.): die roten Flanken lagen auf dem Raster der Wandreliefs (2-5 cm, w00_misch 2 cm, w06 5 cm),
+     NICHT im Zifferblatt (koerper_uhr ist Vektor) - jede Zelle mit Hoehensprung zum Nachbarn wurde eine schraege Zellflanke, Diagonalen eine Treppe.
+     Verfahren (Regel feedback-raster-nie-als-gestalt-vektorkontur, wie uhren_wandbild.konturen_aus_maske): Toleranz tol = Rasterweite px (feiner hat die Messung
+     nichts); Hoehe quantisiert in Schichten dz = tol/2 um den Median (Fehler <= tol/4 = DP-Toleranz - gleiches Fehlerbudget quer und in der Tiefe); je Schicht die
+     0/1-Maske Gauss sigma = tol/2, Isolinie 0,5 (Marching Squares, subpixelgenau), Vereinfachen eps = tol/4 (CrossSection.simplify), SENKRECHT extrudiert
+     (Seitenflaechen senkrecht zur Wand, Deckflaechen parallel) - Wandtrend (trend=True) als Scherung, Rueckseite exakt bei -tiefe.
+     GUARD (_kontur_guard) gegen die Schichtmasken: Deckung IoU >= GUARD_IOU, kein Teil >= d_min^2 verschluckt/erfunden, nicht weniger druckbar (GUARD_DRUCK_PP).
+     FALLBACK: Guard verletzt oder Fehler -> Hoehenfeld wie bisher (Grund in KONTUR_BERICHT + Ausgabe). OHNE_RELIEF_KONTUR=1 / kontur=False = alter Stand.
+     Verwandt/Vorlaeufer: tools/uhren_wandbild.konturen_aus_maske/konturen_guard (nur quadratische Zifferblatt-Maske, cv2), tools/relief_kantenglatt.py (glaettet das
+     Hoehenbild, baut aber weiter Zellflanken), tools/stufigkeit_tor.py (misst es), tools/test_relief_kontur.py (Test).
 """
-import sys, os, argparse, numpy as np
+import sys, os, json, argparse, numpy as np
+
+GUARD_IOU = 0.85            # B: wie uhren_wandbild.konturen_guard min_iou (Register): Kontur darf die Schichtflaechen nicht umformen
+GUARD_DRUCK_PP = 0.05       # B: wie konturen_guard (d): hoechstens 5 Prozentpunkte weniger Flaeche, die eine Oeffnung mit 0,9 d_min uebersteht
+KONTUR_BERICHT = []         # je koerper()-Aufruf mit Kontur ein dict (npz, ok, Schichten, IoU, Grund) - fuer Belege/Tests
 
 
-def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None):
+def _marsch_konturen(F, s=0.5):
+    """MARCHING SQUARES: Isolinien F == s eines Knotenfelds F (H x W, ausserhalb des Felds gilt 'unter s'), geschlossene Schleifen in Knotenkoordinaten
+    (x = Spalte, y = Zeile, linear interpoliert). Sattel nach dem Mittelwert der vier Ecken. Jeder Kreuzungspunkt gehoert zu genau zwei Segmenten."""
+    G = np.pad(np.asarray(F, np.float64), 1, constant_values=s - 1.0); I = G >= s; H2, W2 = G.shape; NH = H2 * (W2 - 1)
+    ch = I[:, :-1] != I[:, 1:]; cv = I[:-1, :] != I[1:, :]
+    P = np.zeros((NH + (H2 - 1) * W2, 2))
+    i_, j_ = np.nonzero(ch); t_ = (s - G[i_, j_]) / (G[i_, j_ + 1] - G[i_, j_]); P[i_ * (W2 - 1) + j_] = np.c_[j_ + t_, i_]
+    i_, j_ = np.nonzero(cv); t_ = (s - G[i_, j_]) / (G[i_ + 1, j_] - G[i_, j_]); P[NH + i_ * W2 + j_] = np.c_[j_, i_ + t_]
+    case = I[:-1, :-1] * 1 + I[:-1, 1:] * 2 + I[1:, 1:] * 4 + I[1:, :-1] * 8
+    si, sj = np.nonzero((case != 0) & (case != 15)); c = case[si, sj]
+    et, eb, el, er = si * (W2 - 1) + sj, (si + 1) * (W2 - 1) + sj, NH + si * W2 + sj, NH + si * W2 + sj + 1
+    sad = (c == 5) | (c == 10); ns = ~sad
+    E4 = np.stack([et, er, eb, el], 1)[ns]; X4 = np.stack([ch[si, sj], cv[si, sj + 1], ch[si + 1, sj], cv[si, sj]], 1)[ns]
+    r_ = np.arange(len(E4)); A1 = [E4[r_, np.argmax(X4, 1)]]; A2 = [E4[r_, 3 - np.argmax(X4[:, ::-1], 1)]]
+    if sad.any():
+        q = np.where(sad)[0]; mid = (G[si[q], sj[q]] + G[si[q], sj[q] + 1] + G[si[q] + 1, sj[q] + 1] + G[si[q] + 1, sj[q]]) / 4.0 >= s
+        tr = ((c[q] == 5) & mid) | ((c[q] == 10) & ~mid)                 # Segmente (oben, rechts) + (unten, links), sonst (oben, links) + (unten, rechts)
+        A1 += [et[q], eb[q]]; A2 += [np.where(tr, er[q], el[q]), np.where(tr, el[q], er[q])]
+    A1 = np.concatenate(A1); A2 = np.concatenate(A2)
+    if not len(A1): return []
+    ends = np.r_[A1, A2]; oth = np.r_[A2, A1]; o_ = np.argsort(ends, kind="stable"); ends, oth = ends[o_], oth[o_]
+    ue, fi = np.unique(ends, return_index=True); nb1 = np.searchsorted(ue, oth[fi]).tolist(); nb2 = np.searchsorted(ue, oth[fi + 1]).tolist()
+    besucht = [False] * len(ue); schleifen = []
+    for s0 in range(len(ue)):
+        if besucht[s0]: continue
+        L = [s0]; besucht[s0] = True; vor, cur = -1, s0
+        while True:
+            nx = nb1[cur] if nb1[cur] != vor else nb2[cur]
+            if nx == s0 or besucht[nx]: break
+            besucht[nx] = True; L.append(nx); vor, cur = cur, nx
+        if len(L) >= 3: schleifen.append(P[ue[np.array(L)]] - 1.0)        # Rand der Polsterung abziehen
+    return schleifen
+
+
+def _flaeche(p):
+    """Vorzeichenbehaftete Flaeche eines Polygons (n x 2)."""
+    return 0.5 * float(np.dot(p[:, 0], np.roll(p[:, 1], -1)) - np.dot(p[:, 1], np.roll(p[:, 0], -1)))
+
+
+def _polygone_raster(polys, u0, z0, px, H, W):
+    """Polygone (u, z in m; gerade/ungerade) zurueck ins Relief-Raster H x W (Zelle (i, j) Mitte u0 + (j + .5) px, z0 + (H - 1 - i + .5) px): Zelle innen, wenn ihre Mitte innen liegt."""
+    acc = np.zeros((H, W + 1), np.int32)
+    for p in polys:
+        p = np.asarray(p, np.float64)
+        if len(p) < 3: continue
+        x0 = (p[:, 0] - u0) / px - 0.5; y0 = H - 1 - ((p[:, 1] - z0) / px - 0.5); x1 = np.roll(x0, -1); y1 = np.roll(y0, -1)
+        lo, hi = np.minimum(y0, y1), np.maximum(y0, y1); r0 = np.clip(np.ceil(lo).astype(int), 0, H); r1 = np.clip(np.ceil(hi).astype(int), 0, H); nz = r1 - r0
+        if not nz.sum(): continue
+        k = np.repeat(np.arange(len(p)), nz); rr = np.repeat(r0, nz) + (np.arange(nz.sum()) - np.repeat(np.cumsum(nz) - nz, nz))
+        xx = x0[k] + (rr - y0[k]) * (x1[k] - x0[k]) / (y1[k] - y0[k]); np.add.at(acc, (rr, np.clip(np.ceil(xx).astype(int), 0, W)), 1)
+    return (np.cumsum(acc, axis=1)[:, :W] % 2).astype(bool)
+
+
+def _kontur_guard(masken, vektor, px, d_min, tol=None):
+    """GUARD der Schichtkonturen (wie uhren_wandbild.konturen_guard, aber je Schicht und fuer beliebige H x W): masken/vektor = Listen gleich langer bool-Felder.
+    Verletzt bei (a) IoU ueber alle Schichten < GUARD_IOU, (b) ein Maskenteil >= d_min^2 (und irgendwo >= d_min/2 breit) zu < 50 % gedeckt (verschluckt), (c) ein Vektorteil ebenso zu < 50 % in der Maske
+    (erfunden), (d) Anteil der Flaeche, die eine Oeffnung mit 0,9 d_min uebersteht, mehr als GUARD_DRUCK_PP unter dem der Masken. -> dict(ok, iou, druck_vektor, druck_raster, grund)."""
+    from scipy import ndimage as ndi
+    gr = []; si = su = 0; amin = d_min * d_min / (px * px)
+    k = max(3, int(round(0.9 * d_min / px)) | 1); yy, xx = np.mgrid[:k, :k] - (k - 1) / 2.0; D = (xx ** 2 + yy ** 2) <= ((k - 1) / 2.0 + 0.5) ** 2
+    dv = dm = am = av = 0.0; k2 = max(2, int(np.ceil(0.5 * d_min / px - 1e-9))); nt = max(1, int(round(float(px if tol is None else tol) / px)))
+    for M_, V_ in zip(masken, vektor):
+        si += int((M_ & V_).sum()); su += int((M_ | V_).sum())
+        # Deckung je Teil innerhalb der Fototoleranz (Gegenseite um tol geweitet): eine Randzelle, deren Mitte die vereinfachte Kontur um < tol verfehlt, ist
+        # gedeckt (26.11. Handprobe: 1,5 Zellen breite Randbuckel, simplify(tol/4) schnitt die Mitten ab -> 5 Reliefs im Fallback). IoU bleibt ungeweitet.
+        Vt, Mt = ndi.binary_dilation(V_, iterations=nt), ndi.binary_dilation(M_, iterations=nt)
+        for A_, B_, wort in ((M_, Vt, "verschluckt"), (V_, Mt, "erfunden")):
+            if gr and any(wort in g for g in gr): continue
+            lab, n = ndi.label(A_)                                       # 4er-Nachbarschaft: Zellen, die sich nur an der Ecke beruehren, sind kein zusammenhaengendes Teil
+            if not n: continue
+            fl = np.bincount(lab.ravel(), minlength=n + 1); de = np.bincount(lab.ravel(), B_.ravel().astype(float), n + 1)
+            # 26.11. Handprobe: nur Teile, die irgendwo mindestens d_min/2 breit sind (stufigkeit_tor 'schmal'), zaehlen - ein 1 Zelle (3 cm = 0,34 mm H0) breiter
+            # Streifen ist weder druckbar noch Gestalt; vorher 6 Fassaden-Reliefs unnoetig im Zellraster-Fallback
+            breit = np.bincount(lab.ravel(), ndi.binary_opening(A_, np.ones((k2, k2), bool)).ravel().astype(float), n + 1) > 0
+            gross = np.where((fl[1:] >= amin) & breit[1:])[0] + 1; sch = gross[de[gross] < 0.5 * fl[gross]]
+            if len(sch): gr.append(f"Teil {wort} ({fl[sch[0]] * px * px * 1e4:.0f} cm2)")
+        am += M_.sum(); av += V_.sum(); dm += ndi.binary_opening(M_, D).sum(); dv += ndi.binary_opening(V_, D).sum()
+    iou = si / max(su, 1); dv, dm = dv / max(av, 1), dm / max(am, 1)
+    if iou < GUARD_IOU: gr.append(f"Deckung IoU {iou:.3f} < {GUARD_IOU}")
+    if dv < dm - GUARD_DRUCK_PP: gr.append(f"weniger druckbar ({dv * 100:.0f} % statt {dm * 100:.0f} %)")
+    return dict(ok=not gr, iou=round(float(iou), 4), druck_vektor=round(float(dv), 3), druck_raster=round(float(dm), 3), grund="; ".join(gr))
+
+
+def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=None, d_min=None, schichten_aus=None):
+    """HOEHENSCHICHTEN AUS VEKTORKONTUREN statt Zellraster (Kopf des Moduls). rel = fertiges Hoehenbild (H x W, m vor der Wandebene, wie koerper() es bauen wuerde),
+    unten = Zellen auf der Untergrenze 'boden' (Tieffelder/Klemme), ebene = (e0, eu, ez) Wandtrend d = e0 + eu u + ez z (0 ohne trend).
+    Koerper = BODENPLATTE (ganzes Feld, -tiefe .. boden, eben in der Wand) + Schichtstapel der Zellen ueber dem Boden (Rest r = rel - Trend, Schichten dz,
+    um den Trend geschert, unten bei -tiefe abgeschnitten). -> (Manifold oder None, info). Seitenflaechen senkrecht zur Wand (bei Trend um dessen Neigung
+    geschert), Deckflaechen parallel - keine schraege Zellflanke."""
+    from manifold3d import Manifold, CrossSection as CS, FillRule, OpType
+    from scipy import ndimage as ndi
+    H, W = rel.shape; tol = float(px if tol is None else tol); d_min = d_min if d_min is not None else float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+    dz, eps, sig = 0.5 * tol, 0.25 * tol, max(0.5 * tol / px, 0.5); amin = (0.5 * d_min) ** 2
+    e0, eu, ez = ebene; ii, jj = np.mgrid[0:H, 0:W]; U = u0 + (jj + 0.5) * px; Zz = z0 + (H - 1 - ii + 0.5) * px
+    ux0, ux1, zz0, zz1 = u0 + 0.5 * px, u0 + (W - 0.5) * px, z0 + 0.5 * px, z0 + (H - 0.5) * px
+    rect = CS.square((ux1 - ux0, zz1 - zz0)).translate((ux0, zz0)); rect_a = CS.square((W * px, H * px)).translate((u0, z0))
+    T = np.array([[t[0] + eu * n[0], ez * n[0], n[0], a[0] + e0 * n[0]], [t[1] + eu * n[1], ez * n[1], n[1], a[1] + e0 * n[1]], [0.0, 1.0, 0.0, 0.0]])
+    T0 = np.array([[t[0], 0.0, n[0], a[0]], [t[1], 0.0, n[1], a[1]], [0.0, 1.0, 0.0, 0.0]])
+    platte = rect.extrude(boden + tiefe).translate((0.0, 0.0, -tiefe)).transform(T0)
+    ob = ~unten; info = dict(schichten=0, dz_m=round(dz, 4), tol_m=round(tol, 4), ueber_boden=round(float(ob.mean()), 4))
+    if not ob.any(): info.update(ok=True, iou=1.0, grund="", dreiecke=int(platte.num_tri())); return platte, info
+    r = rel - (e0 + eu * U + ez * Zz); r0 = float(np.median(r[ob]))
+    k = np.rint((r - r0) / dz).astype(int); kmin, kmax = int(k[ob].min()), int(k[ob].max()); L = lambda q: r0 + q * dz; e = 1e-4
+    rb = float((-tiefe - (e0 + eu * U + ez * Zz)).min()) - dz
+    teile, masken, vektor = [], [], []
+    for q in range(kmin, kmax + 1):
+        M_ = ob & (k >= q)
+        if not M_.any(): continue
+        B = ndi.gaussian_filter(M_.astype(np.float64), sig, mode="nearest")
+        loops = [np.c_[u0 + (s_[:, 0] + 0.5) * px, z0 + (H - 1 - s_[:, 1] + 0.5) * px] for s_ in _marsch_konturen(B, 0.5)]
+        loops = [p for p in loops if abs(_flaeche(p)) >= amin]             # Inseln/Loecher < (d_min/2)^2: weder aufgeloest noch druckbar (stufigkeit_tor 'schmal' = d_min/2); der Guard schuetzt Teile >= d_min^2
+        cs_v = CS(loops, FillRule.EvenOdd).simplify(eps) if loops else CS(); cs = (cs_v ^ rect) if loops else CS()
+        # Guard-Raster aus der Kontur im AEUSSEREN Zellrahmen: 'rect' endet auf den Mitten der Randzellen (Ausdehnung wie das Zellraster), deren Mitte laege
+        # sonst genau auf der Schnittkante -> Randstreifen (2 Zellen breit, Handprobe 26.11.: 6 Fassaden-Reliefs) als 'verschluckt' gezaehlt, unnoetiger Fallback
+        masken.append(M_); vektor.append(_polygone_raster((cs_v ^ rect_a).to_polygons(), u0, z0, px, H, W) if not cs.is_empty() else np.zeros_like(M_))
+        if cs.is_empty(): continue
+        unten_q = rb if q == kmin else L(q - 1) - e                       # unterste Schicht reicht bis unter die Rueckseite (Schnitt bei -tiefe)
+        teile.append(cs.extrude(L(q) - unten_q).translate((0.0, 0.0, unten_q)))
+        if schichten_aus is not None: schichten_aus.append((L(q), cs))     # Ansicht/Test: Deckflaeche je Schicht (Hoehe ohne Trend, Kontur)
+    info.update(schichten=kmax - kmin + 1, r0_m=round(r0, 4))
+    g = _kontur_guard(masken, vektor, px, d_min, tol); info.update(g)
+    if not g["ok"]: return None, info
+    # VERSUCHT 26.11. und verworfen: Deckflaechen per warp dem Hoehenbild folgen lassen (Abweichung je Schicht aus den naechsten Zellen, +-dz/2) - mit
+    # refine_to_length(px) 2-4,5 x Dreiecke (w07_fein 7,7 Mio.) und wieder 0,04-0,8 % stufig, ohne Verfeinerung 0,07-2,8 % stufig: die Schraegen kehren zurueck.
+    # Ehrlicher Preis der flachen Schichten: sanfte Neigung = Hoehenlinien im Abstand dz (Fehler <= dz/2 = tol/4).
+    m = platte
+    if teile:
+        st = (Manifold.batch_boolean(teile, OpType.Add) if len(teile) > 1 else teile[0]).transform(T)
+        m = platte + (st ^ rect.extrude(float(rel.max()) + tiefe + 1.0).translate((0.0, 0.0, -tiefe)).transform(T0))
+    if m.status().name != "NoError" or m.is_empty() or m.volume() <= 0:
+        info.update(ok=False, grund=f"Koerper ungueltig ({m.status().name}, Volumen {m.volume() if not m.is_empty() else 0:.4f})"); return None, info
+    info["dreiecke"] = int(m.num_tri()); return m, info
+
+
+def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None):
     """flaeche (21.11.2026): gemessener Abstand der Koerperflaeche zur Wandebene (m, + = aussen) - das Relief sitzt dann auf DIESER Flaeche statt auf der
     Ausgleichsebene des Netzes (trend). Grund: Schwabentor-Fotosteine lagen mit trend 0,24-0,5 m HINTER der korrigierten Wand (Netzebene -0,39/-0,51 m, Wand
-    nach Abweichungsschleife -0,15 m) - Eckquader im Beleg, im Modell unsichtbar."""
+    nach Abweichungsschleife -0,15 m) - Eckquader im Beleg, im Modell unsichtbar.
+    kontur (26.11.2026): None = Hoehenschichten aus Vektorkonturen mit Guard + Fallback (Modulkopf), ausser OHNE_RELIEF_KONTUR=1; False = Zellraster (alter Stand)."""
     if flaeche is not None: trend = False
     from manifold3d import Manifold, Mesh
     Z = np.load(npz); rel = Z["rel"].astype(np.float64) * faktor; H, W = rel.shape; a = Z["a"]; t = Z["t"]; n = Z["n"]; u0, z0, px = float(Z["u0"]), float(Z["z0"]), float(Z["px"])
@@ -26,11 +177,22 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=Fal
     for f0, f1, g0, g1 in tief_felder:                                   # Felder, vor die ein FEINERER Einsatz gesetzt wird (tools/relief_mischen.py): Platte dort ganz zurueck, sonst fuellt sie dessen Fugen
         tief |= (u0 + (jj + 0.5) * px >= f0) & (u0 + (jj + 0.5) * px <= f1) & (z0 + (H - 1 - ii + 0.5) * px >= g0) & (z0 + (H - 1 - ii + 0.5) * px <= g1)
     rand = np.minimum.reduce([ii, jj, H - 1 - ii, W - 1 - jj]); rel = rel * np.clip(rand / 2.0, 0, 1) if rand_auslauf else rel        # Rand auf 0 auslaufen (nicht bei Feineinsaetzen vor einem groben Relief: dort gab der Auslauf eine Linie quer ueber den Putz)
+    ebene = (0.0, 0.0, 0.0)
     if trend:                                                             # 15.11.2026: Wandanzug/Lage der Netzflaeche wieder aufschlagen (Nutzerbild: Wolke stand 0,15-0,3 m VOR der Modellfassade)
         tu, tz = [float(v) for v in Z["trend_je_m"]]; rel = rel + float(Z["ebene_abstand_m"]) + versatz + tu * (jj + 0.5) * px - tz * (ii + 0.5) * px   # d(u, z) der Ausgleichsebene; ii laeuft nach unten
+        ebene = (float(Z["ebene_abstand_m"]) + versatz - tu * u0 - tz * (z0 + H * px), tu, tz)      # dieselbe Ebene als d = e0 + eu u + ez z (fuer die Scherung der Konturschichten)
     if flaeche is not None: rel = rel - niv + float(flaeche)                # Putz genau auf der Koerperflaeche, Steine davor
     # sockel: Platte steht ueberall etwas vor der Wandebene - deckungsgleiche Flaechen mit der Wand ergeben Splitter (STL nicht wasserdicht, 656 Koerper)
-    rel[tief] = -tiefe + 0.01; rel = np.maximum(rel, -tiefe + 0.01) + sockel; u = u0 + (jj + 0.5) * px; z = z0 + (H - 1 - ii + 0.5) * px
+    rel[tief] = -tiefe + 0.01; unten = tief | (rel <= -tiefe + 0.01); rel = np.maximum(rel, -tiefe + 0.01) + sockel; u = u0 + (jj + 0.5) * px; z = z0 + (H - 1 - ii + 0.5) * px
+    if kontur is None: kontur = os.environ.get("OHNE_RELIEF_KONTUR") != "1"
+    if kontur:                                                            # 26.11.2026: Raster nie als Gestalt - Hoehenschichten aus Vektorkonturen, Guard, Fallback = Zellraster unten
+        try: mk, info = _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, -tiefe + 0.01 + sockel)
+        except Exception as ex: mk, info = None, dict(ok=False, grund=f"Fehler {type(ex).__name__}: {str(ex)[:160]}")
+        aufruf = dict(tiefe=tiefe, trend=bool(trend), versatz=versatz, flaeche=None if flaeche is None else round(float(flaeche), 4), rand_auslauf=bool(rand_auslauf),
+                      null_felder=[list(map(float, x)) for x in null_felder], tief_felder=[list(map(float, x)) for x in tief_felder], faktor=faktor, sockel=sockel)
+        KONTUR_BERICHT.append(dict(npz=os.path.basename(str(npz)), aufruf=aufruf, **info))
+        if mk is not None: return mk
+        print(f"    relief_kontur {os.path.basename(str(npz))}: FALLBACK Zellraster ({info.get('grund')}) - Aufruf {json.dumps(aufruf)}", flush=True)
     def P(d): return np.c_[(a[0] + u * t[0] + d * n[0]).ravel(), (a[1] + u * t[1] + d * n[1]).ravel(), z.ravel()]
     V = np.r_[P(rel), P(np.full_like(rel, -tiefe))]; N = H * W; idx = (ii * W + jj)
     q00, q01, q10, q11 = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, :-1].ravel(), idx[1:, 1:].ravel()

@@ -122,7 +122,7 @@ if "kontur_xy" in Z.files:
     alt = rel > np.where(rr > RI, float(Z["w_ring"]), float(Z["w_feld"])) + 0.5 * float(Z["hoch"])
     cs, _ = cv2.findContours(alt.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
     PA = ([np.c_[(q[:, 0] + .5) * px - .5 * N * px, .5 * N * px - (q[:, 1] + .5) * px] for q in (c_.reshape(-1, 2).astype(float) for c_ in cs) if len(q) >= 4])
-    ea, La = glaette(PA); ma = RE.koerper(os.path.join(T_, "audit", U["zifferblatt"]), tiefe=0.05, rand_auslauf=False); saa = schraeg_anteil(ma, n_w)
+    ea, La = glaette(PA); ma = RE.koerper(os.path.join(T_, "audit", U["zifferblatt"]), tiefe=0.05, rand_auslauf=False, kontur=False); saa = schraeg_anteil(ma, n_w)
     pruef(ea / 144 > 2.5 or La / L_w > 1.10, f"6 ROT-PROBE: Hoehenfeld-Kontur besteht Teil 3 NICHT ({ea / 144:.1f} Ecken je Wahrheitsecke, Laenge {La / L_w:.2f} x)")
     pruef(saa >= 0.01, f"6 ROT-PROBE: Hoehenfeld-Koerper hat {saa * 100:.1f} % schraege Flaechen (Teil 4 verlangt < 1)")
 print("FEHLER: %d" % F if F else "ALLE BESTANDEN (Zifferblatt-Vektorkontur: Toleranz aus Fotos, treu, glatt, ein Koerper ohne Treppen, druckbar, Fallback, Rot-Probe)")

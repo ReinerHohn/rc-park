@@ -55,7 +55,7 @@ def hoehenfeldbau(td):
     f = os.path.join(td, "zb.npz")
     np.savez(f, rel=np.where(np.hypot(X, Y) <= RA, 0.0, -0.04) + HO * msk, a=np.array([2.5 - RA, 0.0]), t=np.array([1.0, 0.0]), n=np.array([0.0, -1.0]),
              u0=0.0, z0=2.5 - RA, px=PX)
-    return tri(RE.koerper(f, tiefe=0.05, rand_auslauf=False))
+    return tri(RE.koerper(f, tiefe=0.05, rand_auslauf=False, kontur=False))      # ALTER Weg = Zellraster (seit 26.11. nur noch Fallback)
 
 
 def rundteil():
