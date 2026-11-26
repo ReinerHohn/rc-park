@@ -28,6 +28,23 @@ def kipp(ne, u, z):
     return ne["b_u"] * (np.asarray(u, float) - ne["u_ref"]) + ne["c_z"] * (np.asarray(z, float) - ne["z_ref"])
 
 
+def wand_mitte(vj):
+    """26.11.2026 (Schwabentor-1122 f02, Freiraum-Tor: Flanke 0,36 m zu weit aussen; Ursache: fassade_tiefe fand die Wand bei -0,40, aber 'nicht belastbar' (Wandanteil
+    0,32 < 0,35) -> hier hart w = 0 -> das Fotokanten-Suchband (+-band ENTLANG DES STRAHLS, bei schraegem Blick nach oben senkrecht nur +-0,1..0,3 m) erreichte die Wand
+    oberhalb z 9 nicht mehr: Sweep-Modus dort 0..+0,1, Wolke -0,34..-0,38).
+    vorbauten_fNN.json (tools/fassade_tiefe.py) -> (w, neigung, w_such, w_quelle):
+      belastbar                        -> w = wand_versatz_m, neigung = wand_ebene, w_such = w, w_quelle 'fassade_tiefe' (wie bisher)
+      nicht belastbar, Wandtiefe echtes Minimum (wand_im_suchbereich, ungeneigt)
+                                       -> w = 0 (KEINE uebernommene Wand), w_such = wand_versatz_m = nur MITTE des Fotokanten-Suchbands, w_quelle 'fassade_tiefe_schwach'
+      sonst                            -> w = 0, w_such = 0, w_quelle 'lod2' (wie bisher)
+    Ob die Wand verschoben wird, entscheidet erst tools/wandlage_fotokanten.py aus den Sweep-Punkten selbst (Hoehenbaender, Wolken-Veto)."""
+    if vj.get("belastbar"):
+        w = float(vj.get("wand_versatz_m", 0.0)); return w, vj.get("wand_ebene"), w, "fassade_tiefe"
+    if vj.get("wand_im_suchbereich") is True and vj.get("wand_versatz_m") is not None and not vj.get("wand_ebene"):
+        return 0.0, None, float(vj["wand_versatz_m"]), "fassade_tiefe_schwach"
+    return 0.0, None, 0.0, "lod2"
+
+
 def frontal_kameras(K, e, wahl, n_max=24, winkel=45.0, min_sicht=0.5, max_gsd=0.03, n_proben=600):
     """24.11.2026 (Befund 1122z f02/Ost: 1316 Fotokantenpunkte statt 13 501 an f00): die Kantenstufe waehlt 80 Kameras GLOBAL (12 Azimut-Sektoren um die Modellmitte,
     Abstand <= 80 m, Rang Sicht/sqrt(Abstand)). Fuer f02 lagen 49 SfM-Kameras frontal (< winkel Grad), sehen >= 50 % der Wand und hatten 1,2-6,6 cm/px - KEINE davon in
@@ -165,9 +182,10 @@ def main():
     E = []
     for i, F in enumerate(FA):
         vj = os.path.join(a.fassade, f"vorbauten_f{i:02d}.json"); vj_ = json.load(open(vj)) if os.path.exists(vj) else {}
-        ww = float(vj_.get("wand_versatz_m", 0.0)) if vj_.get("belastbar") else 0.0; ne = vj_.get("wand_ebene") if vj_.get("belastbar") else None
+        ww, ne, w_such, w_quelle = wand_mitte(vj_)
         if F.get("flaeche_m2", 0) >= a.min_m2 and len(F.get("fotos") or {}) >= 6:
-            E.append(dict(id=f"f{i:02d}_wand", art="wand", fassade=F.get("id", f"f{i:02d}"), o=F["o"], d=F["d"], n=F["n"], w=round(ww, 3), neigung=ne, zone=[F["u"][0], F["u"][1], F["z"][0], F["z"][1]], band=0.5))
+            E.append(dict(id=f"f{i:02d}_wand", art="wand", fassade=F.get("id", f"f{i:02d}"), o=F["o"], d=F["d"], n=F["n"], w=round(ww, 3), neigung=ne, zone=[F["u"][0], F["u"][1], F["z"][0], F["z"][1]], band=0.5,
+                          w_such=round(w_such, 3), w_quelle=w_quelle))
     vp = os.path.join(od, "audit", "vorbauten_auto.json")
     if os.path.exists(vp):
         for F in json.load(open(vp)).get("fassaden", []):
@@ -200,7 +218,8 @@ def main():
         except Exception as x_: print(f"Wolke {a.wolke} nicht lesbar ({str(x_)[:80]}) - Sicht ohne Wolken-Veto", flush=True)
     for e in E:
         t0 = time.time(); ed = os.path.join(a.aus, e["id"]); os.makedirs(ed, exist_ok=True); o = np.array(e["o"]); d = np.array(e["d"]); n = np.array(e["n"]); u0, u1, z0, z1 = e["zone"]; z0 = max(z0, 0.0)
-        ne = e.get("neigung"); P = lambda u, z: [o[0] + u * d[0] + (e["w"] + kipp(ne, u, z)) * n[0], o[1] + u * d[1] + (e["w"] + kipp(ne, u, z)) * n[1], z]      # geneigte Ebene: 4 Ecken bleiben eben
+        ne = e.get("neigung"); ws_ = float(e.get("w_such", e["w"]))      # Suchmitte des Sweeps (= w ausser bei 'fassade_tiefe_schwach', s. wand_mitte)
+        P = lambda u, z: [o[0] + u * d[0] + (ws_ + kipp(ne, u, z)) * n[0], o[1] + u * d[1] + (ws_ + kipp(ne, u, z)) * n[1], z]      # geneigte Ebene: 4 Ecken bleiben eben
         V = np.array([P(u0, z0), P(u1, z0), P(u1, z1), P(u0, z1)]); stl = os.path.join(ed, "ebene.stl"); trimesh.Trimesh(V, [[0, 1, 2], [0, 2, 3]]).export(stl)
         box = ",".join(f"{x:.2f}" for x in np.r_[V.min(0) - e["band"] - 1.0, V.max(0) + e["band"] + 1.0]); sw = os.path.join(ed, "sweep.npz")
         kw_e = KW; plus = []
@@ -267,7 +286,7 @@ def main():
                 A_, T_, N_ = _ebene(o, o + d, o + n); img, _, _ = wandbild_fotos(a.objekt, A_, T_, N_, (u0, u1, z0, z1), 0.01, w=e["w"] + float(kipp(ne, 0.5 * (u0 + u1), 0.5 * (z0 + z1))), k=5)
                 if img is not None: e["bild"] = os.path.join(ed, "bild.png"); cv2.imwrite(e["bild"], img)
             except Exception as x_: e["bild_fehler"] = str(x_)[:160]
-        print(f"{e['id']}: Ebene w {e['w']:+.2f} m, Zone u {u0:.1f}..{u1:.1f} z {z0:.1f}..{z1:.1f}, Band {e['band']} m -> {e['punkte']} Kantenpunkte"
+        print(f"{e['id']}: Ebene w {e['w']:+.2f} m" + (f" (Suchmitte {e['w_such']:+.2f} m aus {e['w_quelle']})" if e.get("w_such") is not None and e["w_such"] != e["w"] else "") + f", Zone u {u0:.1f}..{u1:.1f} z {z0:.1f}..{z1:.1f}, Band {e['band']} m -> {e['punkte']} Kantenpunkte"
               + (f", {e.get('auf_ebene_anteil', 0) * 100:.0f} % auf der Ebene (+-15 cm)" if e["punkte"] else f"  FEHLER: {e.get('fehler')}")
               + (f", +{e['kameras_ergaenzt']} frontale Kameras" if e.get("kameras_ergaenzt") else "") + (f", {e['kameras_zone']} Zonenkameras ({e['kameras_aus_wahl']} aus kam_wahl, {e['zonen_kameras']['stufe']})" if e.get("kameras_zone") else "")
               + (f", NICHT GESEHEN {e['sicht']['anteil_unter_n_min'] * 100:.0f} % (< {e['sicht']['n_min']} sehende Kameras)" if e.get("sicht") else "") + f" ({e['sekunden']} s)", flush=True)
