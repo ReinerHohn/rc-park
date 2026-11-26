@@ -10,6 +10,7 @@ Erwartung (synthetisch, eigene Masse, Rauschen + Laibungsschatten unter dem Stur
   B Gegenprobe Rundbogen 0,13 m und 0,6 m breit: weiter 'rund' (kein Rechteck aus jedem Bogen).
   C fenster_form_tor auf den Schlitz (gebaut gerade): PASST, nicht FALSCH (vorher FALSCH rc 2).
   D bogen_belegt: Band-Normalengradient 20 : 20,5 -> kein Bogen; 25 : 12 bei 40/50 Punkten -> Bogen; alter 3er-Eintrag -> True (Rueckwaerts).
+  E Durchblick: Zone mit Mitte in einer gebauten Tordurchfahrt (oeffnungen_auto.json) -> uebersprungen; Zwickel ueber dem Bogen und nicht gebaute Oeffnung nicht.
 < 20 s, nur CPU. Rote Probe: --alt prueft mit der Gleichstandsregel vor dem Fix (rund zuerst) und muss A/C ROT zeigen.
 """
 import sys, os, json, subprocess, numpy as np
@@ -75,6 +76,13 @@ def main():
         pruef(NF.bogen_belegt((0.57, 5.2, 40, dict(bogen=(20.0, 9.0, 10), gerade=(20.5, 9.0, 13)))) is False, "D Band Gradient 20 : 20,5 -> kein Bogen")
         pruef(NF.bogen_belegt((0.8, 5.2, 120, dict(bogen=(25.0, 16.0, 40), gerade=(12.0, 40.0, 50)))) is True, "D Band Gradient 25 : 12 -> Bogen")
         pruef(NF.bogen_belegt((0.8, 5.2, 120)) is True, "D alter Eintrag ohne Band -> True")
+        # E Durchblick: Zone in einer gebauten Tordurchfahrt (Spitzbogen u -0,18 +- 2,36, Kaempfer 3,8, Scheitel 6,8) ist kein Wandfenster; Zwickel ueber dem Bogen schon
+        oa = os.path.join(d, "oeffnungen_auto.json")
+        json.dump(dict(f01=dict(oeffnungen=[dict(gebaut=True, form="spitz", u=-0.18, breite=4.72, unten=0.0, kaempfer=3.8, scheitel=6.8), dict(gebaut=False, form="rund", u=5.0, breite=2.0, unten=0.0, kaempfer=2.0, scheitel=3.0)])), open(oa, "w"))
+        DB = NF.durchblick_umrisse(oa, "f01")
+        pruef(len(DB) == 1 and NF.in_durchblick(DB, (0.17, 0.54, 2.03, 2.73)), "E Zone im Tor (1122zi2 f01 Haus dahinter) -> Durchblick")
+        pruef(not NF.in_durchblick(DB, (-2.4, -2.1, 6.0, 6.6)) and not NF.in_durchblick(DB, (4.8, 5.2, 1.0, 1.5)), "E Zwickel ueber dem Spitzbogen / nicht gebaute Oeffnung -> kein Durchblick")
+        pruef(NF.durchblick_umrisse(os.path.join(d, "fehlt.json"), "f01") == [], "E ohne oeffnungen_auto.json -> keine Umrisse")
     print(f"test_form_band{' --alt' if alt else ''}: {F} Fehler"); return 1 if F else 0
 
 

@@ -36,6 +36,8 @@ NACHTRAG 24.11.2026 (modelle/WEG_HAND_ZU_KETTE.md Punkt 2, Nutzerplan "belegte F
 NACHTRAG 26.11.2026 (Kettenlauf 1122zi2, fenster_form_tor 6 x FALSCH 'gebaut gerade, Fotos rund' an Rechteck-Schlitzen 0,1-0,4 m, Fotos zeigen geraden Sturz):
  waehle() nahm im Gleichstand des GANZEN Umrisses 'rund' vor 'gerade'; bei schmaler Oeffnung unterscheiden sich die Familien nur im kleinen Band ueber dem
  Kaempfer. Jetzt gilt ein Bogen gegen das Rechteck nur mit mehr Normalengradient im Band (bogen_belegt, Welch > 2 SE). Test: tools/test_form_band.py (--alt = rote Probe).
+ Folge: Zonen, deren Mitte in einer GEBAUTEN Oeffnung (audit/oeffnungen_auto.json neben der Fensterliste) liegt, fallen weg - im Tor sehen die Fotos das Haus
+ dahinter (f01 z 2,0-2,7: Fenster 0,25 m; vorher nur zufaellig ueber den rund-Gleichstand verworfen). durchblick_umrisse/in_durchblick.
 """
 import sys, os, json, argparse, shutil, numpy as np
 
@@ -508,6 +510,31 @@ def fassade_auswerten(B, kaesten, npz, a, vorbauten=(), bilder=None, liste=()):
     return E, br
 
 
+def durchblick_umrisse(pfad, fid):
+    """26.11.2026 (1122zi2 f01: im Tor der Durchfahrt sehen die Fotos die Fenster des Hauses DAHINTER; der Erkenner meldet dort 'fenster' und der Gleichstand-Fix
+    liess den Umriss erstmals zu): gebaute Oeffnungen dieser Wand (audit/oeffnungen_auto.json, 'gebaut', Form u/breite/unten/kaempfer/scheitel) als Umriss-Polygone
+    (u, z). Fehlt die Datei oder ein Mass -> keine (Verhalten wie vorher)."""
+    try: F = json.load(open(pfad)).get(fid) or {}
+    except (OSError, ValueError): return []
+    out = []
+    for o in F.get("oeffnungen", []) if isinstance(F, dict) else []:
+        try:
+            if not o.get("gebaut"): continue
+            b = float(o["breite"]); u = float(o["u"]); P = umriss(o.get("form") or "gerade", u - b / 2, u + b / 2, float(o.get("unten", 0.0)), float(o["kaempfer"]), float(o["scheitel"]), schritt=0.05)
+            out.append(P[:, :2])
+        except (KeyError, TypeError, ValueError): continue
+    return out
+
+
+def in_durchblick(polys, kasten):
+    """Mitte des Kastens (u0, u1, z0, z1, ...) innerhalb eines Oeffnungs-Umrisses (Strahlverfahren)."""
+    u, z = (kasten[0] + kasten[1]) / 2, (kasten[2] + kasten[3]) / 2
+    for P in polys:
+        x, y = P[:, 0], P[:, 1]; x2, y2 = np.roll(x, -1), np.roll(y, -1); m = (y > z) != (y2 > z)
+        if np.count_nonzero(u < (x2[m] - x[m]) * (z - y[m]) / (y2[m] - y[m]) + x[m]) % 2: return True
+    return False
+
+
 def kontrollbild(grau, rast, br, pfad, rand=1.0):
     import cv2
     if not br: return
@@ -551,8 +578,11 @@ def main():
         nz = os.path.join(a.ordner, f"tiefe_{fid}.npz"); npz = dict(np.load(nz)) if os.path.exists(nz) else None
         k = [(e["u0"], e["u1"], e["z0"], e["z1"], e.get("stimmen", 0)) for e in (E.get(fid) or {}).get("elemente", []) if e.get("klasse") in ("fenster", "bogen") and e.get("stimmen", 0) >= a.min_stimmen]
         k += [(q["u0"], q["u1"], q["z0"], q["z1"], q.get("stimmen_min", a.min_stimmen)) for q in F["fenster"]]
+        DB = durchblick_umrisse(os.path.join(os.path.dirname(os.path.abspath(a.fenster)), "oeffnungen_auto.json"), fid)
+        weg_ = [x for x in k if in_durchblick(DB, x)]; k = [x for x in k if not in_durchblick(DB, x)]
+        for x in weg_: print(f"{fid}: Zone u {x[0]:.2f}..{x[1]:.2f} z {x[2]:.2f}..{x[3]:.2f} uebersprungen: Mitte in gebauter Oeffnung (Durchblick, kein Wandfenster)")
         bil = lambda kasten, fid=fid, rs=rs: einzelbilder(a.fein, fid, (rs["u0"], rs["z1"], rs["zelle"]), kasten)     # je Zone zugeschnitten laden (Speicher)
-        neu, br = fassade_auswerten(B, k, npz, a, VB.get(fid, ()), bil, list(F["fenster"]))
+        neu, br = fassade_auswerten(B, k, npz, a, VB.get(fid, ()), bil, [q for q in F["fenster"] if not in_durchblick(DB, (q["u0"], q["u1"], q["z0"], q["z1"]))])
         bericht[fid] = br
         if not neu: continue
         ub = lambda q: (q.get("nische") or q)
