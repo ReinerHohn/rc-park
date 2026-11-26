@@ -10,7 +10,8 @@
 #            (Fall 1122za), Lauf bis --bis2 (Standard 'bauen': die Stufen mit Netz-/Wolken-/Kamera-Staenden; was danach kommt, prueft Szenario 1).
 # Ablauffehler = veralteter Stand, Handanweisung (--neu ...), Absturz/Traceback, Abbruch, stiller Erfolg (*_beleg), kein GESAMTKETTE_ENDE. Rote Tor-Urteile am
 #   Objekt (Daten) werden gemeldet, sperren aber nicht. Exit: 0 = beide Szenarien OK, 1 = Ablauffehler, 2 = kein Urteil (Datenabbruch, z. B. Lage), 3 = Aufruf/Umgebung,
-#   4 = MERGE GESPERRT (letzter Kettenlauf eines Objekts mit BESTAND RUECKSCHRITT, tools/merge_sperre.sh; 24.11.2026).
+#   4 = Probelauf ok, aber MERGE GESPERRT (tools/merge_sperre.sh rc != 0; 24.11.2026). Seit 25.11.2026 laeuft der Probelauf trotz Sperre (Zeile
+#   "PROBELAUF ok, MERGE weiterhin GESPERRT (...)"); bei Sperre ist der Exit nie 0 (rot bleibt rot: 1/2/3, ok wird 4). Vor dem Merge IMMER bash tools/merge_sperre.sh = 0.
 # Orte (nie Originaldaten): /media/oem/scan/rc-park_tmp/ketten_probe/{code (git archive REV), arbeit (Kopie), grundstand, ergebnis_*.json, probelauf_*.log};
 #   /media/oem/scan/rc-park_daten/kprobe_kaufhaus = Verknuepfung -> arbeit (die Kette schreibt fest nach rc-park_daten/<ziel>).
 #   Quelle (nur gelesen): rc-park_daten/kaufhaus_gk/pipe/kameras.json + fotos/.
@@ -54,9 +55,23 @@ else
   [ -f "$GS/stand.json" ] || fehler "kein Grundstand $GS/stand.json - zuerst: ketten_probelauf.sh --grundstand (als Job)"
 fi
 # 24.11.2026 BESTAND-SPERRE (Nutzer: "sichere das hart ab!"): hatte der letzte Kettenlauf eines Objekts einen BESTAND RUECKSCHRITT (tools/bestand_tor.py), kein Merge -> Exit 4
+# 25.11.2026 ENTKOPPELT (Verklemmung Probe 33/34: Exit 4 hier verhinderte JEDEN Probelauf, obwohl er genau die Ablauffehler vor dem naechsten Lauf finden soll):
+#   der Probelauf LAEUFT trotz Sperre; die Sperre gilt fuer den MERGE unveraendert (merge_sperre.sh selbst wird nicht angefasst, Aufheben nur durch einen Kettenlauf).
+#   Am Ende (jeder Ausgang, auch Abbruch) erneut merge_sperre.sh -> Zeile "PROBELAUF ok, MERGE weiterhin GESPERRT (...)" bzw. "PROBELAUF rc N, MERGE weiterhin GESPERRT";
+#   Exit dann NIE 0: Probelauf ok -> 4, Probelauf rot -> dessen rc (1/2/3). Ein Merge-Skript/Mensch liest also nie gruen, solange die Sperre steht.
 SPERRE=$(bash "$HIER/merge_sperre.sh" 2>&1); SPERRE_RC=$?
-if [ "$SPERRE_RC" != 0 ]; then echo "$SPERRE" | grep -E "GESPERRT|=>" ; [ "${RCPARK_SPERRE_TEST:-}" = 1 ] && exit 4; [ "$PLAN" = 1 ] || exit 4; echo "PLAN: Merge waere GESPERRT (Exit 4)"; fi
+if [ "$SPERRE_RC" != 0 ]; then echo "$SPERRE" | grep -E "GESPERRT|=>" ; [ "${RCPARK_SPERRE_TEST:-}" = 1 ] && exit 4
+  echo "MERGE GESPERRT (merge_sperre.sh rc $SPERRE_RC) - der Probelauf laeuft trotzdem, Exit am Ende nie 0"; fi
 [ "${RCPARK_SPERRE_TEST:-}" = 1 ] && { echo "Bestand-Sperre frei"; exit 0; }
+sperre_ende() {   # EXIT-Falle: Sperre erneut lesen (kann sich waehrend des Laufs geaendert haben), Ergebniszeile, Exit-Code nie gruen bei Sperre
+  local rc=$?; local s r2; s=$(bash "$HIER/merge_sperre.sh" 2>&1); r2=$?
+  if [ "$r2" != 0 ]; then
+    local grund; grund=$(echo "$s" | grep -m3 "MERGE GESPERRT" | sed 's/^MERGE GESPERRT: //' | tr '\n' ';' | cut -c1-400)
+    if [ "$rc" = 0 ]; then echo "PROBELAUF ok, MERGE weiterhin GESPERRT (merge_sperre.sh rc $r2: ${grund:-?})"; exit 4
+    else echo "PROBELAUF rc $rc, MERGE weiterhin GESPERRT (merge_sperre.sh rc $r2: ${grund:-?})"; exit "$rc"; fi
+  elif [ "$SPERRE_RC" != 0 ]; then echo "MERGE-SPERRE inzwischen frei (merge_sperre.sh rc 0) - vor dem Merge trotzdem erneut bash tools/merge_sperre.sh"; fi
+  exit "$rc"; }
+trap sperre_ende EXIT
 [ "$PLAN" = 1 ] || [ "$OHNEJOB" = 1 ] || [ -n "${RCPARK_JOB:-}" ] || fehler "nicht als Job gestartet (Skill langer-job): JOB_RAM_MB=7000 JOB_GPU_MB=3000 bash tools/job_start.sh ketten-probe-$ZEIT /media/oem/scan/rc-park_daten/job_logs/ketten-probe-$ZEIT.log bash tools/ketten_probelauf.sh $*"
 
 echo "KETTEN-PROBELAUF $( [ $PLAN = 1 ] && echo '(PLAN, nichts wird gerechnet)') Stand $REV=$SHA, Objekt $ZIEL (Quelle $QUELLE, $N Fotos), Platz ${FREI} GB, Grundstand ${GSG} GB"
