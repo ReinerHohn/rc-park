@@ -114,29 +114,66 @@ def zone_aus_band(grau, ok, zz, rand=0.2):
     return float(zz[i0]), float(zz[i1]), probe
 
 
-def pfosten_zaehlen(grau, ok, zz, uu, z0, z1, b_max=0.4, rand=0.08):
-    """Pfosten vor dem Ruecksprung: im unteren Teil der Zone (z0 + 10 % .. z0 + 45 %: unter Raehm/Oeffnungen der Rueckwand) das Spaltenprofil der Helligkeit,
-    SCHMALE dunkle Senken (Black-Hat mit Fensterbreite b_max: breite dunkle Flaechen wie Eckquader der Rueckwand fallen heraus), Hoehe > 4 x MAD.
+SCHWELLE_SUCHE = (0.06, 0.6)     # Oberkante der Schwelle (Bruestungsbalken) wird 0,06..0,6 m ueber z0 gesucht (Detektorfenster, kein Bauteilmass)
+SCHWELLE_KANTE = 0.03            # Mindestsprung der Zeilenhelligkeit (hell darueber -> dunkel darunter) fuer eine erkannte Schwellen-Oberkante
+PFOSTEN_FENSTER = 0.8            # Hoehe des Zaehlfensters ueber der Schwellen-Oberkante (unter Kopfbaendern/Raehm; Detektorfenster, kein Bauteilmass)
+PFOSTEN_ANTEIL = 0.6             # Pfosten = senkrecht durchgehend: Spalte in >= 60 % der Fensterzeilen schmal-dunkel
+DURCHBLICK = 0.3                 # Oeffnungen sichtbar: 75-%-Helligkeit im Zaehlfenster >= DURCHBLICK x Wandhelligkeit unter z0, sonst Foto blind (None);
+                                 # 1122: blinde Untersichten (Decke dunkel hinter den Pfosten) 0,03-0,27, sehende 0,34-0,99
+PFOSTEN_MPP_FAKTOR = 2.0         # Zusatzfotos fuer die Pfosten bis 2 x max_mpp (Pfosten 0,24 m breit: bei 6 cm/px noch 4 px; erhoehte Fernsichten)
+
+
+def schwelle_oben(grau, ok, zz, z0, rand=0.2):
+    """Oberkante der Schwelle (dunkler Balken, auf dem die Pfosten stehen) im Zeilenprofil: von z0 aufwaerts der staerkste Uebergang hell (oben, Durchblick
+    auf die Rueckwand) -> dunkel (unten, Schwelle) innerhalb SCHWELLE_SUCHE. None, wenn kein Sprung >= SCHWELLE_KANTE (z. B. Zone ganz im Schatten)."""
+    n = grau.shape[1]; a, b = int(n * rand), int(n * (1 - rand)); g = grau[:, a:b]; m = ok[:, a:b]
+    zeile = np.array([np.median(g[i][m[i]]) if m[i].sum() > 10 else np.nan for i in range(g.shape[0])])
+    if np.isnan(zeile).all(): return None
+    zeile = np.where(np.isnan(zeile), np.nanmedian(zeile), zeile); s = cv2.GaussianBlur(zeile.reshape(-1, 1).astype(np.float32), (1, 5), 0).ravel()
+    dz = np.zeros_like(s); dz[1:-1] = s[2:] - s[:-2]                  # Zeile i: < 0 = nach unten dunkler
+    k = np.where((zz >= z0 + SCHWELLE_SUCHE[0]) & (zz <= z0 + SCHWELLE_SUCHE[1]))[0]
+    if len(k) < 3: return None
+    i = k[int(np.argmin(dz[k]))]
+    return float(zz[i]) if dz[i] <= -SCHWELLE_KANTE else None
+
+
+def pfosten_zaehlen(grau, ok, zz, uu, z0, z1, b_max=0.4, rand=0.08, quer=1.0):
+    """Pfosten vor dem Ruecksprung: im Zaehlfenster das Spaltenprofil der Helligkeit, SCHMALE dunkle Senken (Black-Hat mit Fensterbreite b_max: breite dunkle
+    Flaechen wie Eckquader der Rueckwand fallen heraus), Hoehe > 4 x MAD.
+    26.11.2026 (Fotozaehlung 1122: alle 4 Seiten 4 Pfosten mit Ecken, Kette 4/3/2/Mehrheit 2): Zaehlfenster UEBER der Schwellen-Oberkante (schwelle_oben)
+    statt z0 + 10..45 % der Zone - bei kurz erkannter Zone (z1 an einer Zwischenkante, 0,6 m) lag das alte Fenster ganz auf dem dunklen Schwellenbalken,
+    Pfosten unsichtbar -> '2'. Ohne erkannte Schwelle Fensterbeginn z0 + 10 %. Pfosten = senkrecht durchgehend (Anteil der Zeilen), nicht Spaltenmedian.
+    Foto ohne Durchblick (Untersicht: dunkle Umgangsdecke hinter den Pfosten, oder Schatten) liefert None (keine Stimme) statt 2 - vorher ueberstimmten
+    blinde Fotos die sehenden im Konsens. quer = cos(Blickwinkel zur Wandnormale) fuer die Schraegsicht-Breite.
     Gezaehlt werden die inneren Pfosten (Mittelteil ohne 'rand' je Seite); die Eckpfosten stehen in der dunklen Ecke vor den Eckquadern und sind dort nicht
     trennbar -> + 2 (ANNAHME Eckpfosten, im JSON vermerkt), wenn die Zone bis an beide Wandenden reicht. Liefert (anzahl_mit_ecken, lagen_u_innen)."""
-    h = z1 - z0; r = (zz >= z0 + 0.1 * h) & (zz <= z0 + 0.45 * h)
+    h = z1 - z0; zs = schwelle_oben(grau, ok, zz, z0)
+    lo = z0 + 0.1 * h if zs is None else zs + 0.04
+    hi = min(lo + PFOSTEN_FENSTER, float(zz[0]) - 0.04)
+    r = (zz >= lo) & (zz <= hi)
     if r.sum() < 5: return None, []
     g = grau[r]; m = ok[r]
     if m.mean() < 0.6: return None, []
-    sp = np.array([np.median(g[:, j][m[:, j]]) if m[:, j].sum() > 3 else np.nan for j in range(g.shape[1])])
-    if np.isnan(sp).mean() > 0.2: return None, []
-    sp = np.where(np.isnan(sp), np.nanmedian(sp), sp).astype(np.float32)
-    k = 2 * int(b_max / ZELLE / 2) + 1
-    bh = cv2.morphologyEx(sp.reshape(1, -1), cv2.MORPH_BLACKHAT, np.ones((1, k), np.uint8)).ravel()
-    a, b = int(len(bh) * rand), int(len(bh) * (1 - rand)); x = bh[a:b]
-    mad = float(np.median(np.abs(x - np.median(x)))) + 1e-3; thr = float(np.median(x)) + max(4 * mad, 0.04)
+    a, b = int(g.shape[1] * rand), int(g.shape[1] * (1 - rand))
+    wr = (zz >= z0 - 1.0) & (zz <= z0 - 0.2); wm = ok[wr][:, a:b]
+    if wm.sum() > 20:                                                    # Durchblick-Probe gegen die Wand unter der Zone (gleiches Foto, gleiche Belichtung)
+        hell = float(np.median(grau[wr][:, a:b][wm])); mz = m[:, a:b]
+        if mz.sum() > 20 and float(np.percentile(g[:, a:b][mz], 75)) < DURCHBLICK * hell: return None, []
+    # SENKRECHT DURCHGEHEND: je Zeile Black-Hat (schmale dunkle Senke) ueber der Zeilenschwelle; Pfosten = Spalte, die in >= PFOSTEN_ANTEIL der Zeilen
+    # dunkel-schmal ist (Fenster/Quader der Rueckwand und Kabelstuecke decken nur einen Teil der Hoehe). Schraegsicht (cw < 1): Pfosten erscheint auf der
+    # Wandebene breiter (Seitenflaeche) -> Fensterbreite b_max / cw (hoechstens 1 m).
+    bm = min(1.0, b_max / max(float(quer), 0.3)); k = 2 * int(bm / ZELLE / 2) + 1
+    gb = cv2.GaussianBlur(np.ascontiguousarray(g, np.float32), (3, 1), 0)
+    bh = cv2.morphologyEx(gb, cv2.MORPH_BLACKHAT, np.ones((1, k), np.uint8))
+    x = bh[:, a:b]; med = np.median(x, axis=1, keepdims=True); mad = np.median(np.abs(x - med), axis=1, keepdims=True) + 1e-3
+    sc = ((x > med + np.maximum(4 * mad, 0.04)) & m[:, a:b]).mean(axis=0)
     L = []; j = 0
-    while j < len(x):
-        if x[j] > thr:
+    while j < len(sc):
+        if sc[j] >= PFOSTEN_ANTEIL:
             e = j
-            while e < len(x) and x[e] > thr: e += 1
+            while e < len(sc) and sc[e] >= PFOSTEN_ANTEIL: e += 1
             u_ = float(uu[a + (j + e - 1) // 2])                                             # Mitte des Abschnitts (Pfostenachse)
-            if (e - j) * ZELLE >= 0.04 and not (L and u_ - L[-1] < b_max): L.append(u_)      # Doppelspitze (zwei Kanten desselben Pfostens) = ein Pfosten
+            if (e - j) * ZELLE >= 0.04 and not (L and u_ - L[-1] < bm): L.append(u_)         # Doppelspitze (zwei Kanten desselben Pfostens) = ein Pfosten
             j = e
         else: j += 1
     return len(L) + 2, L
@@ -215,10 +252,12 @@ def main():
             R = cv2.Rodrigues(np.array(K["rvec"], float))[0]; C = -R.T @ np.array(K["t"], float); v = C - Pm; dist = float(np.linalg.norm(v)); cw = float(v @ nv / dist)
             if cw < 0.3: continue
             mpp = dist / (K["f_px"] * cw)
-            if mpp <= a.max_mpp: kand.append((mpp, n, K, C))
+            if mpp <= PFOSTEN_MPP_FAKTOR * a.max_mpp: kand.append((mpp, n, K, C, cw))   # Fotos ueber max_mpp nur fuer die Pfosten (Zone bleibt <= max_mpp)
         kand.sort(key=lambda q: q[0]); je = []
-        for mpp, n, K, C in kand:
-            if len(je) >= a.max_fotos: break
+        for mpp, n, K, C, cw in kand:
+            # 26.11.2026: die ersten max_fotos Fotos wie bisher (Zone + Pfosten); danach weitere NUR fuer die Pfosten, bis max_fotos Fotos die Pfosten SEHEN
+            # (Durchblick) - die naechsten Fotos sind oft steile Untersichten (1122 f01: 4 von 6 blind), die sehenden Schraegfotos lagen dahinter.
+            if len(je) >= a.max_fotos and (sum(f["pfosten"] is not None for f in je) >= a.max_fotos or len(je) >= 3 * a.max_fotos): break
             pf = glob.glob(os.path.join(fd, n + ".*")) or glob.glob(os.path.join(fd, n + "_*"))
             if not pf: continue
             im = cv2.imread(pf[0])
@@ -230,12 +269,16 @@ def main():
             z_ = zone_aus_band(grau, ok, zz)
             if z_ is None: continue
             z0, z1, probe = z_
-            npf, lagen = pfosten_zaehlen(grau, ok, zz, uu, z0, z1)
-            je.append(dict(foto=n, mpp=round(mpp, 4), z0=round(z0, 2), z1=round(z1, 2), pfosten=npf, pfosten_u=[round(x, 2) for x in lagen], **probe))
+            npf, lagen = pfosten_zaehlen(grau, ok, zz, uu, z0, z1, quer=cw)
+            nur_p = len(je) >= a.max_fotos or mpp > a.max_mpp
+            if nur_p and npf is None: continue                                                 # Zusatzfoto ohne Durchblick: nichts beitragen
+            je.append(dict(foto=n, mpp=round(mpp, 4), z0=round(z0, 2), z1=round(z1, 2), pfosten=npf, pfosten_u=[round(x, 2) for x in lagen], **probe,
+                           **({"nur_pfosten": True} if nur_p else {})))
             kontroll.append((F["id"], n, b, ok, uu, zz, z0, z1, lagen))
         erg["waende"].append(dict(id=F["id"], z_top=zt, wandlage=round(wv, 3), fotos=je))
     # Konsens: Zone = Median ueber alle Fotos mit Durchblick-Probe (Zone dunkler als Wand), Pfosten = Mehrheit je Wand, dann ueber die Waende
-    gut = [f for w in erg["waende"] for f in w["fotos"] if f["hell_zone"] < f["hell_wand"] - 0.05 and f["kante_unten"] > 0.03]
+    gut_p = [f for w in erg["waende"] for f in w["fotos"] if f["hell_zone"] < f["hell_wand"] - 0.05 and f["kante_unten"] > 0.03]
+    gut = [f for f in gut_p if not f.get("nur_pfosten")]                    # Zone nur aus den ersten max_fotos je Wand (wie vor dem 26.11.)
     if len(gut) >= 3:
         z0 = float(np.median([f["z0"] for f in gut])); z1_foto = float(np.median([f["z1"] for f in gut]))
         # Die Traufkante steht 'Ueberstand' vor der Wand; von unten gesehen faellt sie auf der Wandebene HOEHER ab -> Oberkante hoechstens die Wandoberkante (Traufe) des Modells.
@@ -253,7 +296,7 @@ def main():
             else: erg["oberkante_quelle"] = f"LoD2-Deckel {deckel:.2f} (Fotokanten belegen z1_foto {z1_foto:.2f} nicht)"
         je_wand = []
         for w in erg["waende"]:
-            fz = [f for f in w["fotos"] if f in gut and abs(f["z0"] - z0) < 0.4]
+            fz = [f for f in w["fotos"] if f in gut_p and abs(f["z0"] - z0) < 0.4]
             lagen = pfosten_konsens([f["pfosten_u"] for f in fz if f["pfosten"] is not None])
             if lagen is None: continue
             w["pfosten_u_konsens"] = lagen; w["pfosten"] = len(lagen) + 2; w["pfosten_fotos"] = len(fz); je_wand.append(w["pfosten"])
