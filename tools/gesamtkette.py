@@ -155,7 +155,7 @@ def _code_stand_stufe(name, cmd):
     if _TB or name.startswith(("bauen", "abnahme")): return {}
     w = sorted({os.path.basename(c) for c in cmd if isinstance(c, str) and re.fullmatch(r"tools/\w+\.(py|sh)", c)})
     if not w: return {}
-    try: return dict(werkzeuge_lauf=w, code_stand_fein=__import__("code_stand").code_stand(*w, wurzel=os.path.join(ROOT, "tools"), fein=True))
+    try: cs_, te_ = __import__("code_stand").stand_und_teile(*w, wurzel=os.path.join(ROOT, "tools")); return dict(werkzeuge_lauf=w, code_stand_fein=cs_, code_stand_teile=te_)   # teile: je Datei, fuer die Begruendung im Teilbau
     except Exception as x: return dict(werkzeuge_lauf=w, code_stand_fehler=f"{type(x).__name__}: {x}"[:200])
 
 
