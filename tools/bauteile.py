@@ -1379,14 +1379,18 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
 def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None):
     """Automatisch erkannte Bogenoeffnungen / Tordurchfahrten (tools/oeffnungen_bogen.py: je Fassade o, d, n und 'oeffnungen' mit form, u, breite, kaempfer, scheitel, unten, tiefe_m)
     in den Koerper schneiden. Nur Eintraege mit gebaut = true (Durchblick im Ebenen-Sweep belegt, Form gegengeprueft). Der Schnitt reicht von 'vor' m vor der Fassadenebene
-    (Reliefs, Vorsprung der LoD2-Wand) bis tiefe_m dahinter. Liefert (koerper, belege, z_massiv): z_massiv = hoechster Scheitel einer DURCHFAHRT + gewoelbe (ANNAHME 0,5 m Gewoelbestaerke)
+    (Reliefs, Vorsprung der LoD2-Wand) bis tiefe_m dahinter. Liefert (koerper, belege, z_massiv): z_massiv = hoechster Scheitel (bzw. Innendecke) einer DURCHFAHRT + gewoelbe (ANNAHME 0,5 m Gewoelbestaerke)
     fuer aushoehlen(z_min=...) - das Torgeschoss bleibt massiv, die Durchfahrt oeffnet sich nicht in den Hohlraum; None, wenn keine Durchfahrt gebaut wurde.
     innenwaende (objekt.json, Kettenstufe 'bauplan', 18.11.2026): liegt eine gebaute Nicht-Durchfahrt im u-Bereich einer Innenwand derselben Fassadenrichtung, reicht ihr
-    Schnitt bis auf die Innenwandebene (gemessene Tiefe statt der Nischen-ANNAHME) - die Innenwand liegt dann im Bogen frei."""
+    Schnitt bis auf die Innenwandebene (gemessene Tiefe statt der Nischen-ANNAHME) - die Innenwand liegt dann im Bogen frei.
+    innen (26.11.2026, tools/durchfahrt_pruefen.py innen_querschnitt): Durchfahrt mit x['innen'] = Bogen nur an den Stirnen (stirn_vorn / stirn_hinten), dazwischen Kasten
+    u_links..u_rechts bis zur Decke; hat die Gegenseite eine eigene Durchfahrt zurueck, schneidet sie ihren Stirnbogen selbst. Ohne 'innen': Prisma ueber die ganze Tiefe."""
     import json, os
     if not os.path.exists(datei): return koerper, [], None
-    belege = []; z_massiv = None; kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json")
-    for fid, F in json.load(open(datei)).items():
+    belege = []; z_massiv = None; kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"); OJ_ = json.load(open(datei))
+    # Gegenseiten mit EIGENER Durchfahrt zurueck auf diese Fassade (oeffnungen_bogen Fall a/b): deren Stirnbogen schneidet sie selbst
+    eigen_ = {(fid_, x_.get("gegen")) for fid_, F_ in OJ_.items() if isinstance(F_, dict) for x_ in F_.get("oeffnungen", []) if x_.get("gebaut") and x_.get("durchfahrt")}
+    for fid, F in OJ_.items():
         for x in F.get("oeffnungen", []):
             if not x.get("gebaut"): continue
             # 24.11.2026 (Risiko a, wandlage_fotokanten): Tiefe tiefe_m ab der GESETZTEN Wand - sonst schnitt das f00-Tor (0,6 m) bei Wand -0,32 nur noch 0,28 m ins Mauerwerk
@@ -1397,9 +1401,22 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                 if n_ @ W.n < 0.98: continue
                 P_ = o + x["u"] * W.t; uu_ = sorted(float(iw_u) for iw_u in iw["u"]); ux_ = float((P_ - A_) @ t_)
                 if uu_[0] <= ux_ <= uu_[1]: T_ = max(T_, float((o - (A_ + float(iw["versatz"]) * n_)) @ n_)); iw_ = iw.get("name")
-            koerper = koerper - W.prisma(bogen_querschnitt(x["form"], x["breite"], x["kaempfer"], x["scheitel"], x.get("unten", 0.0) - 0.5), u=x["u"], w0=-T_, w1=vor)
+            QS_ = bogen_querschnitt(x["form"], x["breite"], x["kaempfer"], x["scheitel"], x.get("unten", 0.0) - 0.5); I_ = x.get("innen") if x.get("durchfahrt") else None
+            if I_ and I_.get("decke") is not None and I_["u_links"] < x["u"] < I_["u_rechts"] and I_["stirn_vorn"] + I_["stirn_hinten"] < I_["dicke"]:
+                # 26.11.2026 (Freiraum-Tor Schwabentor x-1.8y15.3z6.5, Foto 113602: hinter dem Spitzbogen flache Balkendecke + gerade Waende; Prisma ueber 12,3 m liess die
+                # Gewoelbezwickel 0,7-0,9 m im Freiraum stehen): Bogen nur an den Stirnen, dazwischen Kasten Innenwand bis Innenwand, Boden bis Decke (tools/durchfahrt_pruefen.py
+                # innen_querschnitt). Tiefen ab der Fassadenebene -> ab der gesetzten Wand: -(w + wv_). Ueberlappung 0,01 m nur gegen deckungsgleiche Schnittflaechen.
+                wa_, wb_ = I_["stirn_vorn"] + wv_, I_["dicke"] - I_["stirn_hinten"] + wv_
+                hinten_eigen_ = (x.get("gegen"), fid) in eigen_          # Gegenseite schneidet ihren eigenen (gemessenen) Stirnbogen -> diesen Bogen dort nicht durchziehen
+                koerper = koerper - W.prisma(QS_, u=x["u"], w0=-wa_ - 0.01, w1=vor) - W.kasten(I_["u_links"], I_["u_rechts"], x.get("unten", 0.0) - 0.5, I_["decke"], -wb_, -wa_)
+                if not hinten_eigen_: koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=-wb_ + 0.01)
+                x = dict(x, annahmen=list(x.get("annahmen", [])) + [f"Innen: Kasten u {I_['u_links']:+.2f}..{I_['u_rechts']:+.2f} bis Decke {I_['decke']:.2f}, Bogen nur an den Stirnen "
+                                                                      f"({I_['stirn_vorn']:.2f} / {I_['stirn_hinten']:.2f} m) - dichte Wolke; Stirnbogen hinten "
+                                                                      + (f"von {x.get('gegen')} selbst" if hinten_eigen_ else "= dieser Bogen (ANNAHME, Gegenseite ohne eigene Durchfahrt)")])
+            else:
+                koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=vor); I_ = None
             if iw_: x = dict(x, tiefe_m=round(T_, 3), annahmen=list(x.get("annahmen", [])) + [f"Tiefe bis Innenwand {iw_} (gemessen, Stufe bauplan)"])
-            if x.get("durchfahrt"): z_massiv = max(z_massiv or -1e9, x["scheitel"] + gewoelbe)
+            if x.get("durchfahrt"): z_massiv = max(z_massiv or -1e9, max(x["scheitel"], I_["decke"] if I_ else -1e9) + gewoelbe)   # Torgeschoss massiv ueber Scheitel bzw. Decke
             belege.append(dict(seite="wand", element=("Tordurchfahrt" if x.get("durchfahrt") else "Bogenoeffnung") + f" Fassade {fid} ({x['form']}, automatisch erkannt)",
                                quelle="OWLv2-Bogenkasten als Suchfenster (fassade_parsing.py) -> Ebenen-Sweep ueber die Fotos (fassade_tiefe.py: Durchblick = Fotos in der Wandtiefe nicht deckungsgleich) -> Formfamilie eingepasst (tools/oeffnungen_bogen.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                lichte_breite=x["breite"], kaempfer=x["kaempfer"], scheitel=x["scheitel"], tiefe=x["tiefe_m"], wandlage=round(wv_, 3),
