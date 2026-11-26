@@ -294,6 +294,27 @@ def _oberflaeche_w(koerper, W, punkte, w_von=3.0, w_bis=-1.5, radius=4.0):
     return out
 
 
+RUND_VOR = 0.0      # m: Gewaende-Vorderseite so weit vor der Rundkoerper-Oberflaeche im Umriss (26.11.2026 f04, Varianten am Foto-F1: buendig 0,677, +0,02 0,676, +0,07 0,663)
+
+
+def _punkte_im_gewaende(um, f, schritt=0.05, max_n=400):
+    """Rasterpunkte (u, z) im Gewaende-Umriss ohne den Lochkasten (Abstand >= schritt/2 vom Loch und vom Umrissrand) - Proben fuer die echte Oberflaeche unter
+    der Platte. Ohne shapely (Generator-Umgebung): Strahl-Test je Punkt (gerade/ungerade Kreuzungen) + Randabstand ueber die Kanten."""
+    P = np.asarray(um, float)
+    if len(P) < 3: return []
+    u0, z0 = P.min(0); u1, z1 = P.max(0)
+    s = max(schritt, math.sqrt(max((u1 - u0) * (z1 - z0), 1e-9) / max_n))
+    U, Z = np.meshgrid(np.arange(u0 + s / 2, u1, s), np.arange(z0 + s / 2, z1, s)); U = U.ravel(); Z = Z.ravel()
+    A, B = P, np.roll(P, -1, axis=0); inn = np.zeros(len(U), bool); dmin = np.full(len(U), np.inf)
+    for (au, az), (bu, bz) in zip(A, B):
+        c = ((az > Z) != (bz > Z)) & (U < (bu - au) * (Z - az) / ((bz - az) if bz != az else 1e-12) + au); inn ^= c
+        e = np.array([bu - au, bz - az]); L2 = max(float(e @ e), 1e-12); t = np.clip(((U - au) * e[0] + (Z - az) * e[1]) / L2, 0, 1)
+        dmin = np.minimum(dmin, np.hypot(U - (au + t * e[0]), Z - (az + t * e[1])))
+    loch = (U > f["u0"] - s / 2) & (U < f["u1"] + s / 2) & (Z > f["z0"] - s / 2) & (Z < f["z1"] + s / 2)
+    k = inn & ~loch & (dmin >= s / 4)
+    return [(float(a), float(b)) for a, b in zip(U[k], Z[k])][:max_n]
+
+
 def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3):
     """23.11.2026 (1122o, Tuer f04 im Treppenturm, Fenster f03): Loch + Gewaende (tools/loch_gewaende.py) auf der ECHTEN Oberflaeche NACH allen Anbauten nachziehen.
     fenster_aus_json schneidet in die LoD2-Fassadenebene; Rundkoerper/Vorbauten (wolkenrest_koerper, vorbauten_aus_json) kommen erst danach und decken das Loch zu
@@ -318,13 +339,29 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
             ws = float(np.median(wr)); wl = w[-1]
             zu = wl is not None and wl > ws - 0.5 * tf
             h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN) if G.get("umriss") else 0.0
+            # 26.11.2026 (Bestand-Tor 1122zj, Tuer f04 im RUNDEN Treppenturm, F1 0,616 -> 0,676 nur durch die Gewaendehoehe): der Ring-Median ws liegt auf der Facette, der
+            # Turmzylinder steht in der Tuermitte 0,15 m DAVOR - die 0,07-m-Gewaendeplatte (ANNAHME Druckmindestmass) lag in einer Mulde, oben/unten eine Stufe des
+            # Zylinders vor dem Sturz, die Fotos zeigen ein ebenes Werksteinportal VOR dem gekruemmten Putz. Regel: steht die echte Oberflaeche IM Gewaende-Umriss
+            # (ohne Loch; hoechster Strahltreffer = Scheitel, nur ws..ws+0,5) vor der Platte, dann ist die Plattenvorderseite = diese Oberflaeche + RUND_VOR (Portal tangential vor dem
+            # Rundkoerper). GUARD: < 5 Treffer, nichts davor oder weniger als 2 Ringtreffer ebenfalls davor (dann ist es Netzrelief/Beulen IM Umriss, 1122w f01 - das wird
+            # wie bisher abgetragen) -> wie bisher. Gemessene Gewaendehoehen (Sweep) bleiben Untergrenze.
+            rund = False
+            if h_ > 0:
+                pin = _punkte_im_gewaende(um, f)
+                wi = [x for x in (_oberflaeche_w(koerper, W, pin) if pin else []) if x is not None and ws - 0.05 <= x <= ws + 0.5]
+                if len(wi) >= 5:
+                    wv = float(np.max(wi))                                            # Scheitel des Rundkoerpers im Umriss (P90 0,11 statt 0,15: F1 0,634 statt 0,677)
+                    vorn_ring = sum(1 for x in wr if x > ws + h_ - 0.005)                # der Koerper steht auch AUSSERHALB des Umrisses vor (Rundkoerper), nicht nur Relief/Beulen darin
+                    if wv > ws + h_ - 0.005 and vorn_ring >= 2:
+                        h_alt = h_; h_ = round(wv - ws + RUND_VOR, 3); rund = True
+                        aus.append(f"{fid} u {f['u0']:.2f}: Oberflaeche im Gewaende bis {wv - ws:+.2f} m vor dem Ring (Rundkoerper) -> Gewaende {h_alt:.2f} -> {h_:.2f} m (RUND_VOR {RUND_VOR})")
             if h_ > 0:
                 s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in um]
                 if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
                 # 24.11.2026 (1122w Sued f01: Beulen am Fenster): Netzrelief/Kruemel VOR dem Gewaende abtragen - das Gewaende ist die gemessene Gestalt dort (wie bogen_gewaende_spaet)
                 # nie unter max(w_s, 0) + h: das Gewaende von fenster_aus_json (Ebene 0 .. h) bleibt, auch wenn der Ring auf einer zurueckspringenden Nachbarflaeche liegt
-                koerper = koerper - M.extrude(CrossSection([P]), abtrag).translate((0, 0, max(ws, 0.0) + h_)).transform(W.matrix(0))
-            if ws <= min_vor and not zu: continue                              # schon richtig gebaut (fenster_aus_json auf der Ebene)
+                koerper = koerper - M.extrude(CrossSection([P]), abtrag).translate((0, 0, (ws if rund else max(ws, 0.0)) + h_)).transform(W.matrix(0))
+            if ws <= min_vor and not zu and not rund: continue                 # schon richtig gebaut (fenster_aus_json auf der Ebene)
             if h_ > 0:
                 koerper = koerper + M.extrude(CrossSection([P]), h_ + einbinden).translate((0, 0, ws - einbinden)).transform(W.matrix(0))
             b_ = f.get("bogen") or dict(form="gerade", kaempfer=f["z1"], scheitel=f["z1"])

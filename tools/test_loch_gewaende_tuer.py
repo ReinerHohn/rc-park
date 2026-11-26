@@ -13,7 +13,11 @@ Teile:
   B Fenster mit breitem Keilstein-Faecher (Fall 'weit', Wand = Farbe aussen) + Franse in Gewaendefarbe zwischen Bruchstein und Boden -> Faecher bleibt (Strahl von der Lochmitte
     verlaesst ihn an einer Fotokante gegen die Wand), Franse weg (Austritt in Bruchstein/Sockel). ROT-Probe: ohne strahl_beleg -> Franse bleibt.
   C seite_aus_fotos: 6 synthetische Fotos einer Wand, Tuer u 0,30..1,20, Wandbild endet bei 1,00 -> Seite 1,20 +-0,02 aus >= 3 einigen Fotos. Gegenprobe: Tuer endet an
-    der Schnittkante -> 1,00 +-0,02. Guard: Rauschbilder -> keine Seite (Grund)."""
+    der Schnittkante -> 1,00 +-0,02. Guard: Rauschbilder -> keine Seite (Grund).
+  F (26.11.2026, Bestand-Tor 1122zj f04 0,727 -> 0,499) Tuer mit 0,25-m-Laibung, Fotos mit 3D-Strahl gerendert (Laibung sichtbar je nach Blick), Wandbild-Kante links
+    0,25 statt Lichte 0,15 -> seiten_messen: links 0,15 aus Fotos, rechts bestaetigt, Gewaende-Franse jenseits der Aussenkante gekappt. ROT-Probe alter Weg (nur
+    angeschnittene Seiten) bleibt 0,25; Guard: Laibung ANNAHME -> nichts.
+  G Profiliertes Gewaende (Fase staerker als Sandstein/Putz): Aussenkante = aeusserste deutliche Kante 1,40; ROT-Probe staerkste Kante -> Fase 1,27."""
 import sys, os, json, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pfade import temp_ordner
@@ -164,8 +168,72 @@ def teil_c():
     pruef(LG.gewaende_seite_ergaenzen(e2, "rechts", 1.4, 1.0, art="tuer") is None and "gewaende" not in e2, "Guard: ohne gemessenes Gewaende kein Streifen (kein Rahmen erfinden)")
 
 
+def render_fotos(farbe_vorn, oeffnung, T, posen, tag, d_, Wd=400, Hd=560, Fp=520.0, laibung=(110, 125, 180), blatt=TUER):
+    """Synthetische Fotos einer Wand w = 0 (n = +y) mit einer OEFFNUNG (uf0, uf1, z0, z1) und Laibung der Tiefe T: Strahl trifft die Ebene in der Oeffnung -> weiter bis
+    w = -T: in der Oeffnung Tuerblatt, sonst Laibungsflaeche (Sandstein). farbe_vorn(u, z) = Farben der Vorderebene. -> {nr: (kamera, pfad)}"""
+    import cv2
+    kams = {}; rng = np.random.default_rng(11); uf0, uf1, z0, z1 = oeffnung
+    for i, (cu, cz, ab) in enumerate(posen):
+        C = np.array([cu, ab, cz]); zv = np.array([0.6, 0.0, 1.4]) - C; zv /= np.linalg.norm(zv); xv = np.cross(zv, [0, 0, 1.0]); xv /= np.linalg.norm(xv); yv = np.cross(zv, xv)
+        Rm = np.stack([xv, yv, zv]); c = dict(rvec=cv2.Rodrigues(Rm)[0].ravel().tolist(), t=(-Rm @ C).tolist(), f_px=Fp, cx=Wd / 2, cy=Hd / 2)
+        u, v = np.meshgrid(np.arange(Wd) + 0.5, np.arange(Hd) + 0.5); dw = np.stack([(u - Wd / 2) / Fp, (v - Hd / 2) / Fp, np.ones_like(u)], -1) @ Rm
+        dy = np.where(np.abs(dw[..., 1]) < 1e-9, -1e-9, dw[..., 1])
+        s0 = -C[1] / dy; X0 = C + s0[..., None] * dw; s1 = (-T - C[1]) / dy; X1 = C + s1[..., None] * dw
+        img = farbe_vorn(X0[..., 0], X0[..., 2])
+        inn = (X0[..., 0] > uf0) & (X0[..., 0] < uf1) & (X0[..., 2] > z0) & (X0[..., 2] < z1)
+        hint = inn & (X1[..., 0] > uf0) & (X1[..., 0] < uf1) & (X1[..., 2] > z0) & (X1[..., 2] < z1)
+        img[inn] = laibung; img[hint] = blatt; img[s0 <= 0] = 0
+        img = np.clip(img + rng.normal(0, 4, img.shape), 0, 255).astype(np.uint8); p = os.path.join(d_, f"foto{tag}_{i}.png"); cv2.imwrite(p, img); kams[f"foto{tag}_{i}"] = (c, p)
+    return kams
+
+
+def teil_f():
+    """F (26.11.2026, Bestand-Tor 1122zj f04: F1 0,727 -> 0,499): Wandbild-Lochkante um die sichtbare Laibung verschoben, Aussenkante = Randmaximum/Profilkante,
+    Gewaende-Umriss mit Sockel-Fransen jenseits der gemessenen Aussenkante."""
+    print("F) Laibung verschiebt die Wandbild-Kante: Seiten aus Mehrfotokanten, Aussenkante, Kappen")
+    d_ = temp_ordner("test_loch_tuer_laibung_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])
+    OE = (0.15, 1.15, 0.3, 2.45); GA = (-0.05, 1.35, 2.8)                      # Oeffnung vorn (Lichte), Gewaende-Aussenkanten links/rechts/oben
+    def vorn(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float)
+        f[(u >= GA[0]) & (u <= GA[1]) & (z >= 0.3) & (z <= GA[2])] = SAND; f[z < 0.3] = BODEN
+        return f
+    posen = [(-0.8, 1.5, 4.5), (0.4, 1.6, 5.0), (1.6, 1.4, 4.0), (2.2, 1.7, 5.5), (2.8, 1.5, 4.8), (3.2, 1.4, 4.2), (2.0, 2.0, 6.0), (-1.4, 1.6, 5.0)]
+    kams = render_fotos(vorn, OE, 0.25, posen, "f", d_)
+    um_wb = [[-0.26, 0.3], [1.35, 0.3], [1.35, 2.8], [-0.05, 2.8], [-0.05, 0.62], [-0.26, 0.62]]     # Wandbild-Gewaende mit Sockel-Franse links unten (bis -0,26)
+    neu = lambda tq="Ebenen-Sweep: Loch gegen den Wandring": dict(u0=0.25, u1=1.15, z0=0.3, z1=2.45, art="tuer", tiefe=0.25, tiefe_quelle=tq,
+                                                                  loch=dict(u0=0.25, u1=1.15, z0=0.3, z1=2.45), gewaende=dict(umriss=[list(p) for p in um_wb], flaeche_m2=1.6))
+    e = neu(); tx = LG.seiten_messen(e, kams, Fw, {})
+    sf = e["loch"].get("seite_fotos") or {}
+    pruef(abs(e["u0"] - OE[0]) <= 0.03 and abs(e["loch"]["u0"] - OE[0]) <= 0.03, f"Loch links aus Fotos {e['u0']:.3f} (Lichte {OE[0]}, Wandbild 0,25) {tx[:160]}")
+    pruef(abs(e["u1"] - OE[1]) <= 0.03, f"Loch rechts {e['u1']:.3f} (Wandbild stimmt: {(sf.get('rechts') or {}).get('urteil') or (sf.get('rechts') or {}).get('grund')})")
+    um = np.asarray(e["gewaende"]["umriss"], float); seite = um[um[:, 1] <= e["z1"]]
+    pruef(seite[:, 0].min() >= GA[0] - LG.SEITE_TOL - 0.005, f"Gewaende links gekappt an der Fotokante: u min {seite[:, 0].min():.3f} (Aussenkante {GA[0]}, Franse -0,26 weg)")
+    pruef(abs(((sf.get("links") or {}).get("aussen") or {}).get("wert", 9) - GA[0]) <= 0.03, f"Aussenkante links {((sf.get('links') or {}).get('aussen') or {})}")
+    # ROT-Proben / Gegenproben
+    e0 = neu(); LG.seiten_messen(e0, kams, Fw, {}, laibung_min=9.0)
+    pruef(abs(e0["u0"] - 0.25) < 1e-9 and min(p[0] for p in e0["gewaende"]["umriss"]) < -0.2, f"ROT-Probe alter Weg (nur angeschnittene Seiten): Loch links bleibt {e0['u0']} (Laibungsband), Franse bleibt")
+    e1 = neu("ANNAHME 0.12 m (Sweep im Loch nicht messbar)"); LG.seiten_messen(e1, kams, Fw, {})
+    pruef(abs(e1["u0"] - 0.25) < 1e-9, f"Guard: Laibung nicht gemessen (ANNAHME) -> Wandbild-Kante bleibt {e1['u0']}")
+    # G: profiliertes Gewaende (Fase 7 cm neben dem Loch, staerker als Sandstein/Putz): Aussenkante = aeusserste deutliche Kante, nicht die staerkste
+    print("G) Aussenkante bei profiliertem Gewaende")
+    FASE, SAND_H = (90, 90, 90), (140, 150, 175)
+    def vorn_p(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float)
+        f[(u >= 0.05) & (u <= 1.4) & (z >= 0.3) & (z <= 2.75)] = SAND_H; f[(u >= 1.2) & (u <= 1.27) & (z >= 0.3) & (z <= 2.45)] = FASE
+        f[(u >= 0.3) & (u <= 1.2) & (z >= 0.3) & (z <= 2.45)] = TUER; f[z < 0.3] = BODEN; return f
+    kp = render_fotos(vorn_p, (0.3, 1.2, 0.3, 2.45), 0.0, [(-0.8, 1.5, 4.5), (0.2, 1.6, 5.0), (0.8, 1.4, 4.0), (1.5, 1.7, 5.5), (2.2, 1.5, 4.8), (0.6, 2.0, 6.0)], "g", d_)
+    loch = dict(u0=0.3, u1=1.0, z0=0.3, z1=2.45)
+    q = LG.seite_aus_fotos(kp, Fw, loch, "rechts"); ga = q.get("aussen") or {}
+    pruef("wert" in q and abs(q["wert"] - 1.2) <= 0.02 and abs(ga.get("wert", 9) - 1.4) <= 0.02, f"Lochkante {q.get('wert')}, Aussenkante {ga.get('wert')} (soll 1,40, Fase 1,27) {ga.get('grund', '')}")
+    LG.AUSSEN_LOKAL = False
+    try: q0 = LG.seite_aus_fotos(kp, Fw, loch, "rechts")
+    finally: LG.AUSSEN_LOKAL = True
+    g0 = q0.get("aussen") or {}
+    pruef(abs(g0.get("wert", 1.4) - 1.4) > 0.03, f"ROT-Probe alter Weg (staerkste Kante): Aussenkante {g0.get('wert')} {g0.get('grund', '')} statt 1,40")
+
+
 def main():
-    teil_a(); teil_b(); teil_c()
+    teil_a(); teil_b(); teil_c(); teil_f()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 
