@@ -80,6 +80,22 @@ def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08):
                 hinweis="offen = keine waagrechten Frontkanten im Feld ausser an den Knaggen; Knaggenform (Trapez) und Brettstaerke = ANNAHME")
 
 
+KNAGGE_PFOSTEN_TOL = 0.3     # Pfosten gehoert zur Knagge, wenn er hoechstens 0,3 m neben ihrer Spanne u0..u1 steht (Knagge setzt am Pfosten an)
+
+
+def knaggen_pfosten(pfosten, knaggen, tol=KNAGGE_PFOSTEN_TOL):
+    """Knagge sitzt am Pfostenfuss: eine Knagge, an deren Spanne (u0..u1) kein Kanten-Pfosten steht, ergaenzt einen Pfosten in ihrer Mitte
+    (1122w: Mittelpfosten im Band Holm..Raehm ohne Punkte). 26.11.2026 (Fotozaehlung Galerie 1122: 3 Pfosten in 3 Fotos, Kette 4): vorher zaehlte der
+    Abstand zur KNAGGENMITTE < 0,6 m - die 1,1 m breite Eckknagge (u -3,42..-2,32) setzt am Eckpfosten -3,57 an, ihre Mitte liegt aber 0,7 m daneben
+    -> Phantompfosten -2,87. Massgeblich ist der Abstand des Pfostens zur Knaggen-SPANNE. Liefert die sortierte Pfostenliste."""
+    out = [dict(p_) for p_ in pfosten]
+    for k_ in knaggen:
+        a_, b_ = sorted((float(k_["u0"]), float(k_["u1"])))
+        if not any(max(0.0, a_ - p_["u"], p_["u"] - b_) <= tol for p_ in out):
+            out.append(dict(u=round(0.5 * (a_ + b_), 2), breite=None, punkte=k_.get("punkte"), quelle="Knagge im Bruestungsfeld"))
+    return sorted(out, key=lambda p_: p_["u"])
+
+
 def duenne_linien(imb, bmax, breite_zone, galerie, min_anteil=0.2, min_spanne=0.6, rand=0.3):
     """STUFE 2 der Kastensuche bei DUENNEN Kanten (24.11.2026, Rueckfall 1122z/zb/zc: Vorbau-Ebene f00_vb0 nur 3375 statt 13 116 Kantenpunkte, die frontalen Galerie-Fotos
     fehlten in kam_wahl; Holm/Unterkante nur 3,2 / 1,6 m belegt < 0,4 x Zonenbreite 8,92 m -> kein Kasten -> Generator baute das Hoehenfeld als Treppenkloetze).
@@ -170,11 +186,8 @@ def main():
                     br_ = bruestung(u[vb_], z[vb_], w[vb_], aus, km["kasten"])
                     if br_:
                         km["bruestung"] = br_
-                        for k_ in br_["knaggen"]:              # Knagge sitzt am Pfostenfuss: Knagge ohne Kanten-Pfosten in 0,6 m = Pfostenlage (1122w: Mittelpfosten im Band Holm..Raehm ohne Punkte)
-                            um_ = 0.5 * (k_["u0"] + k_["u1"])
-                            if not any(abs(p_["u"] - um_) < 0.6 for p_ in km.get("pfosten") or []):
-                                km.setdefault("pfosten", []).append(dict(u=round(um_, 2), breite=None, punkte=k_["punkte"], quelle="Knagge im Bruestungsfeld"))
-                        if km.get("pfosten"): km["pfosten"].sort(key=lambda p_: p_["u"])
+                        pf_ = knaggen_pfosten(km.get("pfosten") or [], br_["knaggen"])
+                        if pf_: km["pfosten"] = pf_
             if "kasten" in km:
                 g["kanten_mass"] = km; n_ok += 1; K_ = km["kasten"]
                 print(f"{e['id']}: KASTEN z {K_['z_unten']:.2f}..{K_['z_oben']:.2f}, u {K_['u0']:.2f}..{K_['u1']:.2f} (Breite {K_['breite']:.2f}), Ausladung {km['ausladung']:.2f} m"
