@@ -766,8 +766,9 @@
   "tools/umgang_aus_fotos.py:PFOSTEN_ANTEIL": {
    "klasse": "C",
    "wert": 0.6,
-   "beleg": "ANNAHME 26.11., HERLEITUNG OFFEN (ROT bleibt bewusst): als Pfosten zaehlt, was in 60 % der Fensterzeilen schmal-dunkel ist. Versucht 26.11.: (1) je Foto Mitte zwischen Hintergrund-Median und staerkster Spalte, mindestens Mehrheit 0,5 -> 1122 gleich, aber rote Probe (6) test_umgang_eckquader (Rueckwandfenster ueber halbe Fensterhoehe = 0,5) zaehlt als Pfosten - verworfen; (2) Otsu je Foto 0,09..0,74 (trennt Rauschen von allem, nicht Pfosten von Teilhoehe) - verworfen; (3) Leave-one-out-Konsens der Fotos je Wand ueber (Durchblick, Anteil) - entartet zu 'alle Fotos 2 Pfosten' (Einigkeit auf nichts) - verworfen. Ursache: die Grenze Pfosten/Teilhoehe haengt an der Hoehe der Rueckwand-Merkmale im Zaehlfenster, die keine Stufe misst.",
-   "wirkung": "Zaehlung, keine Gestalt direkt"
+   "beleg": "HERGELEITET 26.11. (anteil_widerspruchsfrei): je Schwelle t im Raster 0,5 < t < 1 (Definition 'durchgehend' = mehr als die Haelfte der Fensterzeilen) die Wandzahlen aus pfosten_regelmaessig; gewaehlt = kleinste Schwelle, deren Wandzahlen keiner strengeren widersprechen (strengere Schwellen verlieren Pfosten, erfinden keine). Gemessen 26.11.: Schwabentor 1122, 1120 und schwab_v3 (drei SfM-/Kamerasaetze) geben ueber 0,55..0,95 nur 4 (Fotozaehlung 4) oder keine Wandzahl -> 0,55 (1122: 3 eigene Wandzahlen statt 2 bei 0,6). Rote Probe tests/test_umgang_pfosten_regel.py (6): regelmaessige Rueckwandfenster 62 % Fensterhoehe -> fest 0,6 zaehlt 7, hergeleitet 0,65 -> 4. Fallback 0,6 (ANNAHME) nur ohne Wandzahl; 0,6 bleibt Klassengrenze in durchblick_schwelle (nicht iteriert, offen). Vorversuche verworfen: Mitte Hintergrund/staerkste Spalte, Otsu je Foto, Leave-one-out-Konsens.",
+   "wirkung": "Zaehlung (Pfostenzahl je Wand) - Gestalt ueber pfosten_kanten",
+   "herleitung": "tools/umgang_aus_fotos.py:anteil_widerspruchsfrei"
   },
   "tools/ebenen_masse.py:KNAGGE_LAGE_RASTER": {
    "klasse": "A",
@@ -775,6 +776,13 @@
    "beleg": "Rechenraster: Histogramm-Bins der Kanten-Pfostensuche in ebenen_masse (np.arange(u0, u1, 0.02)) = Lageaufloesung einer einzelnen Achsmessung; nur benutzt, wenn keine zweite unabhaengige Achsmessung (Silhouette) vorliegt",
    "wirkung": "Zuschlag in knaggen_toleranz",
    "herleitung": "tools/ebenen_masse.py:knaggen_toleranz"
+  },
+  "tools/umgang_aus_fotos.py:ANTEIL_RASTER": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Suchraster (Aufloesung) von anteil_widerspruchsfrei im Definitionsbereich 0,5 < t < 1; Gewaehlt wird ein Rasterwert. Feiner Raster aendert an 1122/1120/schwab_v3 nichts (alle Zahlen 4 oder keine).",
+   "wirkung": "Aufloesung der Schwellensuche, keine Gestalt",
+   "herleitung": "tools/umgang_aus_fotos.py:anteil_widerspruchsfrei"
   }
  },
  "weitere": [
