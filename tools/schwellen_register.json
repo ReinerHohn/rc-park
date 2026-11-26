@@ -783,6 +783,53 @@
    "beleg": "Suchraster (Aufloesung) von anteil_widerspruchsfrei im Definitionsbereich 0,5 < t < 1; Gewaehlt wird ein Rasterwert. Feiner Raster aendert an 1122/1120/schwab_v3 nichts (alle Zahlen 4 oder keine).",
    "wirkung": "Aufloesung der Schwellensuche, keine Gestalt",
    "herleitung": "tools/umgang_aus_fotos.py:anteil_widerspruchsfrei"
+  },
+  "tools/umgang_aus_fotos.py:SCHWELLE_SUCHE": {
+   "klasse": "B",
+   "wert": [
+    0.06,
+    0.6
+   ],
+   "beleg": "ANNAHME 26.11. (Probe 34, integ-1122zm): Suchfenster der Schwellen-Oberkante 0,06..0,6 m ueber z0 (schwelle_oben) = Detektorfenster, kein Bauteilmass; untere Grenze 3 Zellen (ZELLE 0,02) ueber der Unterkante (Kante z0 selbst nicht erneut treffen), obere Grenze = gleiche 0,6 m wie die Mindest-Zonenhoehe in zone_aus_band (i0 - 0,6 m). Ohne Treffer faellt pfosten_zaehlen auf z0 + 10 % der Zone zurueck. Sollte aus der Verteilung der gemessenen Schwellenhoehen (zs - z0) ueber die Fotos folgen (je Foto noch nicht im JSON)",
+   "wirkung": "Lage des Pfosten-Zaehlfensters (indirekt Pfostenzahl); Bauteilmasse unberuehrt"
+  },
+  "tools/umgang_aus_fotos.py:SCHWELLE_KANTE": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 26.11.: Mindestsprung der geglaetteten Zeilenhelligkeit (Grau 0..1) fuer eine Schwellen-Oberkante. Groessenordnung aus umgang_auto.json Lauf 1122 (merge_probe33, 18 gute Fotos): Zonen-Unterkante kante_unten 0,10-0,42 bei sehenden Fotos (blinde Untersichten 0,002-0,003), schwache Oberkanten kante_oben meist 0,02-0,07 - 0,03 liegt am unteren Rand echter Kanten. Sollte aus dem Rauschen des Zeilenprofils je Foto folgen (z. B. 3 x MAD von dz im Zaehlfenster); ohne Treffer Fallback z0 + 10 %",
+   "wirkung": "Schwelle erkannt ja/nein -> Lage des Zaehlfensters (indirekt Pfostenzahl)"
+  },
+  "tools/umgang_aus_fotos.py:PFOSTEN_MPP_FAKTOR": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 26.11.: Zusatzfotos nur fuer die Pfostenzaehlung bis 2 x --max_mpp (Standard 0,03 -> 0,06 m/px). Herleitung im Kommentar: Pfosten 0,24 m (bauteile.umgang b=0,24, selbst ANNAHME 'Querschnitte') / 0,06 m/px = 4 px Breite, Mindestbreite fuer eine Black-Hat-Senke; die Zone selbst bleibt <= max_mpp. Sollte aus der gemessenen Pfostenbreite / Mindest-Pixelzahl folgen",
+   "wirkung": "welche Fotos fuer die Pfosten abstimmen (indirekt Pfostenzahl), keine Zonenmasse"
+  },
+  "tools/umgang_aus_fotos.py:REGEL_TOL": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 26.11.: Treffer-Toleranz einer Pfostenlage = 20 % des Pfostenabstands (relativ zur normierten Wand t, |t - k/m| <= REGEL_TOL / m), damit Versatz+Massstab der Netzfoto-Kalibrierung mitskalieren (Streuung der Lagen bis 0,9 m, Lauf 1122zl). Obergrenze aus der Definition: < 0,5 (sonst ueberlappen Nachbarlagen). Sollte aus der Streuung der normierten Lagen t ueber die Fotos folgen",
+   "wirkung": "Treffer/fehlt je Unterteilung in pfosten_regelmaessig (indirekt Pfostenzahl)"
+  },
+  "tools/umgang_aus_fotos.py:REGEL_MIN_ABSTAND": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 26.11.: kleinster gepruefter Pfostenabstand 1,0 m = Obergrenze des Suchbereichs m <= Wandlaenge / 1,0 (Durchgang zwischen Pfosten begehbar; Pfosten 0,24 m + Senken-Mindestabstand bm). Gemessen 1122: Pfostenabstand ~3,4 m (f02), weit darueber. Sollte aus Pfostenbreite + Senkenaufloesung folgen",
+   "wirkung": "Suchbereich der Unterteilungen m (nur Pfostenabstaende < 1 m waeren unerreichbar)"
+  },
+  "tools/umgang_aus_fotos.py:REGEL_STRAFE_FEHLT": {
+   "klasse": "C",
+   "wert": 1.0,
+   "beleg": "ANNAHME 26.11.: Bewertung je Unterteilung = Treffer - 1,0 x fehlende Lage - 0,5 x ueberzaehlige Senke. 1,0 = eine fehlende Lage wiegt wie ein Treffer (symmetrisch); Lauf 1122zl/Probe 34: Fotozaehlung 4 an allen Waenden. Keine Herleitung aus den Fotos; Tauschtest (Gewicht 0,5/2,0 -> gleiche Wandzahl?) offen",
+   "wirkung": "waehlt die Unterteilung m = Pfostenzahl je Wand (Gestalt)",
+   "geduldet": "Zweig 26.11. integ-1122zm (Probe 34), Herleitung offen (naechste Runde: Tauschtest der Gewichte)"
+  },
+  "tools/umgang_aus_fotos.py:REGEL_STRAFE_EXTRA": {
+   "klasse": "C",
+   "wert": 0.5,
+   "beleg": "ANNAHME 26.11.: ueberzaehlige Senke (Rueckwandfenster, Kabel, Laterne) halb so schwer wie eine fehlende Lage - Fremdsenken sind haeufiger als verdeckte Pfosten (1122: Rueckwandfenster in allen Fotos). Keine Herleitung aus den Fotos; sollte aus dem Anteil Fremdsenken je Foto (Senken ohne Konsens) folgen",
+   "wirkung": "waehlt die Unterteilung m = Pfostenzahl je Wand (Gestalt)",
+   "geduldet": "Zweig 26.11. integ-1122zm (Probe 34), Herleitung offen (naechste Runde: aus dem Fremdsenken-Anteil herleiten)"
   }
  },
  "weitere": [
