@@ -63,6 +63,20 @@ SEITE_COS = 0.5            # Blick hoechstens 60 Grad schraeg auf die Wandebene
 #  gewaende_seite_ergaenzen() setzt dort einen Gewaendestreifen an (Lochkante .. Aussenkante, Hoehe = Gewaende-Umriss). Kein Gewaende gemessen -> kein Streifen.
 GEW_MIN = 0.05             # m: Aussenkante mindestens so weit jenseits der Lochkante (sonst dieselbe Kante)
 GEW_MAX = RING[1]          # m: Gewaende hoechstens so breit wie der Wandring der Lochmessung
+# 26.11.2026 (Bestand-Tor 1122zj, Tuer f04 Treppenturm: F1 0,727 -> 0,499, Praezision 0,88 -> 0,52; Bild: Band paralleler Modellkanten in der linken Laibung,
+#  Kanten mitten im rechten Sandstein, aeussere Gewaendekante fehlt). Ursachen am Foto + Schnitt nachgemessen:
+#  (1) LOCHKANTE IM WANDBILD UM DIE SICHTBARE LAIBUNG VERSCHOBEN: das Mehrfoto-Wandbild liegt auf w = 0; Fotos rechts der Tuer sehen die linke Laibung (Sandstein,
+#      k x T breit, T 0,25 m) - der Median zeigt dort Gewaende statt Loch -> Loch links 0,24 statt 0,13-0,15 (Mehrfotokanten 9/11 einig, Foto 113426 ohne Laibung 0,126).
+#      Das Modell schnitt die Laibung 0,1 m zu weit rechts: ihre Kanten liegen im Foto auf dem Tuerblatt / neben der echten Kante. Fix: bei GEMESSENER Laibung
+#      >= LAIBUNG_SEITE_MIN auch die NICHT angeschnittenen Seiten links/rechts/oben aus Mehrfotokanten (seite_aus_fotos: wer die Laibung sieht, misst die Hinterkante
+#      auf w = -T, wer sie nicht sieht, die Vorderkante) - nur nach aussen (das Loch wird nie kleiner als im Wandbild), Guard wie bisher (>= 3 Fotos einig, >= Haelfte).
+#  (2) AUSSENKANTE = RANDMAXIMUM: _aussenkante nahm den staerksten Gradienten ab Lochkante + GEW_MIN - der Auslauf der Lochkante selbst (rechts 5x 1,19-1,195 = erste
+#      erlaubte Stelle) schlug die echte Sandstein/Putz-Kante (1,35-1,38). Jetzt nur echte lokale Maxima mit Nachbarn im erlaubten Bereich (AUSSEN_LOKAL).
+#  (3) GEWAENDE-UMRISS JENSEITS DER GEMESSENEN AUSSENKANTE: das Wandbild-Gewaende reichte links bis -0,26 (Pfeilersteine/Sockel unter dem Portal, Raster-Treppe mit
+#      22 Ecken), die Fotos zeigen die Aussenkante bei -0,05 (8/9 einig). gewaende_seite_ergaenzen kappt jetzt an einer GEMESSENEN Seite den Umriss jenseits der
+#      Aussenkante (nur in der Hoehe der Lochseite, Sturz/Ohren darueber bleiben aus dem Wandbild).
+LAIBUNG_SEITE_MIN = 0.10   # m: ab dieser gemessenen Laibungstiefe verschiebt die sichtbare Laibung die Wandbild-Lochkante messbar (k x T >= 2-3 Zellen bei k >= 0,3)
+AUSSEN_LOKAL = True        # _aussenkante: nur lokale Maxima mit beiden Nachbarn im erlaubten Bereich (False = alter Weg, nur fuer ROT-Proben)
 
 
 def wandfarbe(lab, d, bel, trennung=15.0, it=12):
@@ -368,15 +382,19 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
     wert = float(np.median(ein))
     if s * (wert - kante) < -SEITE_TOL: return dict(grund=f"Fotokante {wert:.3f} innerhalb der Schnittkante {kante:.3f} (Wandbild zeigt dort Loch)", einzel=einzel)
     out = dict(wert=round(wert, 3), fotos=len(werte), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - wert), 90)), 3), einzel=einzel)
-    out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz)
+    # 26.11.2026 (f04 rechts: Lochkanten der Einzelfotos 1,10-1,19, gemeinsam 1,135): Aussenkante je Foto erst jenseits SEINER eigenen Lochkante suchen - sonst ist
+    # in einem Foto mit Lochkante 1,19 die Lochkante selbst die 'Aussenkante' (5 von 9 Fotos 1,19-1,195)
+    basis = {e_["foto"]: e_["wert"] for e_ in einzel if "wert" in e_}
+    out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=basis)
     return out
 
 
-def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz):
+def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=None):
     """AUSSENKANTE DES GEWAENDES jenseits der gemessenen Lochkante 'wert' (25.11.2026, f04: Gewaende endete am Wandbildrand). Je Foto ein Streifen der VORDEREBENE
     (w = versatz; die Aussenkante liegt auf der Wandflaeche, keine Laibung) von wert + GEW_MIN bis wert + GEW_MAX; Kante = staerkster |Gradient| (Gewaende kann heller oder
     dunkler als die Wand sein), nur wo der Zeilenmedian die KANTE_PZT-Schwelle erreicht. Gilt mit >= SEITE_MIN_FOTOS einigen Fotos (+-SEITE_TOL, >= Haelfte) ->
-    dict(wert, fotos, einig, streuung) oder dict(grund)."""
+    dict(wert, fotos, einig, streuung) oder dict(grund). basis {foto: Lochkante dieses Fotos} (26.11.2026): je Foto beginnt die Suche erst GEW_MIN jenseits der
+    weiter aussen liegenden von gemeinsamer und eigener Lochkante (nur mit AUSSEN_LOKAL)."""
     import cv2, flaeche_ortho as FO
     ts = wert + s * np.arange(GEW_MIN - 2 * SEITE_TOL, GEW_MAX + 1e-9, du); qs = np.arange(a0, a1 + 1e-9, dz if senkrecht else du * 4)
     TT, QQ = np.meshgrid(ts, qs); uu, zz = (TT, QQ) if senkrecht else (QQ, TT)
@@ -393,7 +411,17 @@ def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz):
         S = cv2.GaussianBlur(cv2.remap(im, mx, my, cv2.INTER_LINEAR).astype(np.float32), (0, 0), 1.0)
         gx = cv2.Sobel(S, cv2.CV_32F, 1, 0, ksize=3); prof = np.abs(np.median(gx, axis=0))
         prof[:2] = prof[-2:] = 0.0; prof[np.abs(ts - wert) < GEW_MIN] = 0.0
-        jm = int(np.argmax(prof)); thr = max(float(np.percentile(np.abs(gx), KANTE_PZT)), 1e-6)
+        if AUSSEN_LOKAL and basis and nr in basis: prof[s * (ts - wert) < max(0.0, s * (float(basis[nr]) - wert)) + GEW_MIN] = 0.0
+        thr = max(float(np.percentile(np.abs(gx), KANTE_PZT)), 1e-6)
+        if AUSSEN_LOKAL:
+            # 26.11.2026 (f04 rechts 1,19 statt 1,35-1,38): nur lokale Maxima, deren beide Nachbarn im erlaubten Bereich liegen (ein Maximum an der ersten erlaubten
+            # Stelle ist der Auslauf der Lochkante), und davon die AEUSSERSTE deutliche (>= Schwelle und >= halbe staerkste): profilierte Gewaende haben innen
+            # Zwischenkanten (Fase/Falz 5 cm neben dem Loch), der Materialwechsel Gewaende -> Wand ist die letzte Kante nach aussen.
+            ok_ = prof > 0; lok = np.zeros_like(ok_); lok[1:-1] = ok_[1:-1] & ok_[:-2] & ok_[2:] & (prof[1:-1] >= prof[:-2]) & (prof[1:-1] >= prof[2:])
+            pl = np.where(lok, prof, 0.0); kk = np.nonzero(lok & (pl >= max(thr, 0.5 * float(pl.max()))))[0]
+            if len(kk): werte.append(float(ts[kk.max()]))
+            continue
+        jm = int(np.argmax(prof))
         if prof[jm] >= thr: werte.append(float(ts[jm]))
     werte = np.array(werte); ez = [round(float(x), 3) for x in werte]
     if len(werte) < SEITE_MIN_FOTOS: return dict(grund=f"nur {len(werte)} Fotos mit Gewaende-Aussenkante (>= {SEITE_MIN_FOTOS})", einzel=ez)
@@ -406,10 +434,12 @@ def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz):
     return dict(wert=round(w_, 3), fotos=len(werte), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - w_), 90)), 3), einzel=ez)
 
 
-def gewaende_seite_ergaenzen(e, seite, aussen, alt, art=None):
+def gewaende_seite_ergaenzen(e, seite, aussen, alt, art=None, kappen=True):
     """Gewaende-Umriss des Eintrags e an der angeschnittenen 'seite' bis zur Aussenkante 'aussen' (Mehrfotokanten) verlaengern: Streifen von der alten Schnittkante
     (alt - LEER_RAND: dort fehlt das Gewaende wegen des Wandbildrands) bis aussen, quer ueber die Ausdehnung des vorhandenen Umrisses (Tuer: nicht unter die Schwelle).
-    Nur mit vorhandenem Gewaende (kein Gewaende gemessen = kein Rahmen erfinden). Rueckgabe: Text fuer den Bericht oder None."""
+    Nur mit vorhandenem Gewaende (kein Gewaende gemessen = kein Rahmen erfinden). Rueckgabe: Text fuer den Bericht oder None.
+    kappen (26.11.2026, f04 links: Wandbild-Gewaende bis -0,26 mit Sockelsteinen, Fotos -0,05): an links/rechts wird der Umriss JENSEITS der gemessenen Aussenkante
+    (+ SEITE_TOL) in der Hoehe der Lochseite (bis zur Lochoberkante) abgeschnitten - die Fotokante schlaegt die Farbklasse des Wandbilds; darueber (Sturz) bleibt er."""
     G = e.get("gewaende") or {}; um = G.get("umriss") or []
     if len(um) < 3 or (art == "tuer" and seite == "unten"): return None          # Tuer: kein Gewaende unter der Schwelle (wie loch_messen)
     from shapely.geometry import Polygon, box
@@ -417,7 +447,17 @@ def gewaende_seite_ergaenzen(e, seite, aussen, alt, art=None):
     if seite in ("links", "rechts"):
         z0 = max(min(zz), float(e["z0"])) if art == "tuer" else min(zz); z1 = max(zz)
         a, b = (alt - LEER_RAND, aussen) if seite == "rechts" else (aussen, alt + LEER_RAND); R_ = box(min(a, b), z0, max(a, b), z1)
+        if kappen:
+            gross = max(uu) - min(uu) + 10.0; zk = float(e["z1"])
+            K_ = box(aussen + SEITE_TOL, min(zz) - 1.0, max(uu) + gross, zk) if seite == "rechts" else box(min(uu) - gross, min(zz) - 1.0, aussen - SEITE_TOL, zk)
+            P = P.difference(K_)
+            if P.is_empty: return None
     else:
+        if kappen and seite == "oben":                                              # Sturz: Umriss ueber der gemessenen Oberkante (+ SEITE_TOL) weg
+            P = P.difference(box(min(uu) - 1.0, aussen + SEITE_TOL, max(uu) + 1.0, max(zz) + 1.0))
+            if P.is_empty: return None
+            if P.geom_type != "Polygon": P = max(P.geoms, key=lambda g: g.area)
+            uu = [p[0] for p in P.exterior.coords]
         u0, u1 = min(uu), max(uu); a, b = (alt - LEER_RAND, aussen) if seite == "oben" else (aussen, alt + LEER_RAND); R_ = box(u0, min(a, b), u1, max(a, b))
     V = P.union(R_)
     if V.geom_type != "Polygon": V = max(V.geoms, key=lambda g: g.area)
@@ -513,6 +553,45 @@ def eintrag_anpassen(e, erg, npz, fenster_tiefe=0.12):
                              "ANNAHME Druckmindestmass (MINMM x SCALE) - Sweep misst das Gewaende nicht (0,02-0,30 m vor der Wand)",
                              quelle="loch_gewaende: Nicht-Wand-Farbe am Loch im feinen Wandbild (Lab-Abstand zum Wandring > 3 x Median-Abstand im Ring, mind. 10)")
         tx += f", Gewaende {G['flaeche_m2']:.2f} m2 ({len(G['umriss'])} Ecken)"
+    return tx
+
+
+def seiten_messen(e, kams, F, bilder=None, laibung_min=None):
+    """LOCHSEITEN AUS MEHRFOTOKANTEN fuer den Eintrag e (nach eintrag_anpassen). Gemessen werden
+      - die ANGESCHNITTENEN Seiten (25.11.2026, f04: Wandbild endet an der Polygonkante -> Seite sonst aus dem Erkennerkasten) und
+      - bei GEMESSENER Laibung (tiefe nicht ANNAHME, >= laibung_min, Standard LAIBUNG_SEITE_MIN) auch die uebrigen Seiten links/rechts/oben (26.11.2026, f04: die
+        sichtbare Laibung verschiebt die Wandbild-Lochkante zur Mitte, Loch links 0,24 statt 0,14). Unten nie zusaetzlich (Schwelle/Sohlbank, keine Laibung).
+    Je Seite seite_aus_fotos (Guard: >= SEITE_MIN_FOTOS einig, >= Haelfte; nie nach innen); ohne Einigkeit bleibt der Wandbild-Wert. Gewaende-Aussenkante aus denselben
+    Fotos -> gewaende_seite_ergaenzen (verlaengern + jenseits kappen). Schreibt e['loch']['seite_fotos']. -> Zusatztext fuer das Urteil."""
+    L = e.get("loch") or {}; an_ = list(L.get("angeschnitten") or []); tx = ""
+    gemessen = "ANNAHME" not in str(e.get("tiefe_quelle", "ANNAHME")); t_m = float(e["tiefe"]) if gemessen and e.get("tiefe") is not None else None
+    lm = LAIBUNG_SEITE_MIN if laibung_min is None else float(laibung_min)
+    extra = [s_ for s_ in ("links", "rechts", "oben") if s_ not in an_] if (t_m is not None and t_m >= lm) else []
+    if not an_ and not extra: return ""
+    sf = {}; gew = {}
+    # Phase 1 MESSEN in der bisherigen Reihenfolge (angeschnittene zuerst - deren Suchband haengt an den Lochseiten wie vor dem 26.11.), Phase 2 GEWAENDE in der
+    # Reihenfolge links, rechts, oben, unten: der Sturz-Streifen spannt so ueber den schon gekappten Seitenumriss (sonst Ohr aus den Sockel-Fransen, f04 -0,26)
+    for s_ in an_ + extra:
+        if s_ == "oben" and (e.get("bogen") or {}).get("form", "gerade") != "gerade": sf[s_] = dict(grund="Bogen: Oberkante aus dem Bogen"); continue
+        key = dict(rechts="u1", links="u0", oben="z1", unten="z0")[s_]; q_ = seite_aus_fotos(kams, F, e["loch"], s_, t_m, bilder=bilder)
+        sf[s_] = {k_: v_ for k_, v_ in q_.items() if k_ != "einzel"}; sf[s_]["einzel"] = [x for x in q_.get("einzel", []) if "wert" in x][:12]
+        sf[s_]["anlass"] = "angeschnitten" if s_ in an_ else f"Laibung {t_m:.2f} m verschiebt die Wandbild-Kante"
+        if "wert" in q_:
+            alt_ = e["loch"][key]
+            if s_ in extra and abs(q_["wert"] - alt_) <= SEITE_TOL:                     # Wandbild-Kante bestaetigt: nichts aendern (kein Gewaende-Umbau ohne Grund)
+                sf[s_]["urteil"] = "Wandbild-Kante bestaetigt"; continue
+            e["loch"][key] = q_["wert"]
+            if abs(float(e[key]) - float(alt_)) < 1e-6: e[key] = q_["wert"]
+            if key == "z1" and (e.get("bogen") or {}).get("form", "gerade") == "gerade": e["bogen"] = dict(form="gerade", kaempfer=e["z1"], scheitel=e["z1"])
+            tx += f", {s_} {alt_:.2f} -> {q_['wert']:.2f} aus {q_['einig']}/{q_['fotos']} Fotokanten" + ("" if s_ in an_ else " (Laibung sichtbar)")
+            ga_ = q_.get("aussen") or {}
+            if "wert" in ga_: gew[s_] = (ga_, alt_)
+            elif ga_: tx += f", Gewaende {s_} bleibt ({ga_.get('grund', '')[:60]})"
+        else: tx += f", {s_} bleibt ({q_['grund'][:60]})"
+    for s_ in [x for x in ("links", "rechts", "oben", "unten") if x in gew]:
+        ga_, alt_ = gew[s_]; t_g = gewaende_seite_ergaenzen(e, s_, ga_["wert"], alt_, art=e.get("art"))
+        if t_g: tx += f", {t_g} aus {ga_['einig']}/{ga_['fotos']} Fotos"
+    e["loch"]["seite_fotos"] = sf
     return tx
 
 
@@ -620,26 +699,7 @@ def main(argv=None):
                 Lq = erg["loch"]; da = next((q for q in list(F["fenster"]) + neu_tueren if _iou(Lq, q.get("loch") or q) >= 0.5), None)
                 if da is not None: r["urteil"] = f"Doppelung: Loch {Lq['u1'] - Lq['u0']:.2f} x {Lq['z1'] - Lq['z0']:.2f} m ist schon Eintrag u {da['u0']:.2f}..{da['u1']:.2f} z {da['z0']:.2f}..{da['z1']:.2f}"; br.append(r); continue
             r["urteil"] = eintrag_anpassen(e, erg, npz, a.fenster_tiefe)
-            an_ = (e.get("loch") or {}).get("angeschnitten") or []
-            if an_ and kams_ is not None:
-                # 25.11.2026 (f04): angeschnittene Seite aus Mehrfotokanten statt aus dem Erkennerkasten (seite_aus_fotos); ohne Einigkeit bleibt der alte Wert
-                t_m = e.get("tiefe") if "ANNAHME" not in str(e.get("tiefe_quelle", "ANNAHME")) else None; sf = {}
-                for s_ in an_:
-                    if s_ == "oben" and (e.get("bogen") or {}).get("form", "gerade") != "gerade": sf[s_] = dict(grund="Bogen: Oberkante aus dem Bogen"); continue
-                    key = dict(rechts="u1", links="u0", oben="z1", unten="z0")[s_]; q_ = seite_aus_fotos(kams_, FF[fid], e["loch"], s_, t_m, bilder=bild_cache)
-                    sf[s_] = {k_: v_ for k_, v_ in q_.items() if k_ != "einzel"}; sf[s_]["einzel"] = [x for x in q_.get("einzel", []) if "wert" in x][:12]
-                    if "wert" in q_:
-                        alt_ = e["loch"][key]; e["loch"][key] = q_["wert"]
-                        if abs(float(e[key]) - float(alt_)) < 1e-6: e[key] = q_["wert"]
-                        if key == "z1" and (e.get("bogen") or {}).get("form", "gerade") == "gerade": e["bogen"] = dict(form="gerade", kaempfer=e["z1"], scheitel=e["z1"])
-                        r["urteil"] += f", {s_} {alt_:.2f} -> {q_['wert']:.2f} aus {q_['einig']}/{q_['fotos']} Fotokanten"
-                        ga_ = q_.get("aussen") or {}
-                        if "wert" in ga_:
-                            t_g = gewaende_seite_ergaenzen(e, s_, ga_["wert"], alt_, art=e.get("art"))
-                            if t_g: r["urteil"] += f", {t_g} aus {ga_['einig']}/{ga_['fotos']} Fotos"
-                        elif ga_: r["urteil"] += f", Gewaende {s_} bleibt ({ga_.get('grund', '')[:60]})"
-                    else: r["urteil"] += f", {s_} bleibt ({q_['grund'][:60]})"
-                e["loch"]["seite_fotos"] = sf
+            if kams_ is not None: r["urteil"] += seiten_messen(e, kams_, FF[fid], bild_cache)
             r["loch"] = e.get("loch"); r["gewaende"] = e.get("gewaende"); n_ok += 1; br.append(r)
             if e.get("art") == "tuer": neu_tueren.append(e)
         F["fenster"] = F["fenster"] + neu_tueren

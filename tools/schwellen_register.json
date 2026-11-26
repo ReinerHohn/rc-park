@@ -682,6 +682,18 @@
    "beleg": "Gewaende-Aussenkante (_aussenkante) mindestens 5 cm jenseits der gemessenen Lochkante, sonst waere es dieselbe Kante (Sobel-Fenster 3 Zellen a 5 mm + Gruppenbreite 2 x SEITE_TOL); 1122zh f04 rechts: Lochkante 1,135, Aussenkante 1,35 (Gewaende 0,21 m); sollte aus der Kantenbreite im Streifen folgen",
    "wirkung": "Gewaendestreifen an angeschnittener Seite ja/nein"
   },
+  "tools/loch_gewaende.py:LAIBUNG_SEITE_MIN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ab 0,10 m gemessener Laibung verschiebt die sichtbare Laibung die Wandbild-Lochkante um k x T >= 3 cm (k >= 0,3 bei Schraegfotos) = SEITE_TOL; 1122zj f04: T 0,25, Wandbild-Kante 0,24 statt 0,146 (9/11 Fotos); Fenster mit 0,05-m-Laibung (f01, f03) bleiben unberuehrt; sollte aus k-Verteilung der Fotos x T gegen SEITE_TOL folgen",
+   "wirkung": "nicht angeschnittene Lochseiten zusaetzlich aus Mehrfotokanten ja/nein"
+  },
+  "tools/bauteile.py:RUND_VOR": {
+   "klasse": "B",
+   "wert": 0.0,
+   "beleg": "Gewaende-Vorderseite buendig mit dem Scheitel des Rundkoerpers im Umriss (ebenes Werksteinportal tangential am Rundturm, Fotos 1122 f04); Varianten am Foto-F1 der Zone fenster_tuer_f04: buendig 0,677, +0,02 0,676, +0,07 0,663 (Overlay-Bau 26.11.); sollte aus dem Gewaende-Sweep gegen den Zylinder folgen",
+   "wirkung": "Hoehe der Gewaendeplatte vor einem Rundkoerper (loch_gewaende_spaet)"
+  },
   "tools/rund_aus_umriss.py:PROBE_OEFFNUNG_ANTEIL": {
    "klasse": "A",
    "wert": 0.5,
