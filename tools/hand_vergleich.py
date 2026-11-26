@@ -135,7 +135,8 @@ def main():
         if g.get("vordach"): v = g["vordach"]; ist["vordach"] = dict(traufe_z=v["z_traufe"], anschluss_z=v["z_anschluss"], ausladung=round(v["w_traufe"] - wand, 2))
     uh = [u for F in UH.values() if isinstance(F, dict) for u in F.get("uhren", [])]
     if uh: ist["uhr"] = dict(durchmesser=uh[0]["d_aussen"], mitte_z=uh[0]["z"])
-    to = [o for F in OE.values() if isinstance(F, dict) for o in F.get("oeffnungen", []) if o.get("gebaut")]
+    fid_t = next((k for k, F in UH.items() if isinstance(F, dict) and F.get("uhren")), None)      # 26.11.2026 (Messfehler 1122zl): Referenz-Tor gehoert zur Stadtseite = Seite der Uhr; vorher die BREITESTE Oeffnung aller Waende (f01 Feldseite 4,72 gegen Hand f00 4,32)
+    to = [o for k, F in OE.items() if isinstance(F, dict) and (fid_t is None or k == fid_t) for o in F.get("oeffnungen", []) if o.get("gebaut")] or [o for F in OE.values() if isinstance(F, dict) for o in F.get("oeffnungen", []) if o.get("gebaut")]
     if to:    # 21.11.2026: gleiches mit gleichem - breite/scheitel/kaempfer = LICHTE Oeffnung (Innenkante), scheitel_aussen = Aussenkante inkl. Gewaende (oeffnungen_aus_kanten 'aussenmass')
         o = max(to, key=lambda o: o.get("breite") or 0); ist["tor"] = dict(breite=o.get("breite"), scheitel=o.get("scheitel"), kaempfer=o.get("kaempfer"), scheitel_aussen=(o.get("aussenmass") or {}).get("scheitel"))
     if any(o.get("durchfahrt") for o in to): ist["tor_durchfahrt"] = {}
