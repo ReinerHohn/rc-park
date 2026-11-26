@@ -50,10 +50,13 @@ try:
     ziel = "tb_probe"; repo = os.path.join(td, "repo"); tl = os.path.join(repo, "tools"); os.makedirs(tl)
     open(os.path.join(tl, "gesamtkette.py"), "w").write(GK_TEXT)
     for w in ("fassaden_kette", "fassade_ortho", "uhren_wandbild", "ortsteine", "hilfe", "hoehen_angleich"): open(os.path.join(tl, w + ".py"), "w").write(f"# {w}\n" + ("import hilfe\n" if w == "ortsteine" else ""))
-    open(os.path.join(tl, "fassaden_kette.py"), "a").write("def anbauen():\n    from bausteine import Wand\n    return Wand()\n")          # wie fassaden_kette.py:562 (from bauteile import Wand, ..)
+    open(os.path.join(tl, "fassaden_kette.py"), "a").write("def anbauen():\n    from bausteine import Wand\n    return Wand()\n"          # wie fassaden_kette.py:562 (from bauteile import Wand, ..)
+                                                          "def nur_bau():\n    from bausteine import uhr_bauen\n    return uhr_bauen(1)\n"   # 26.11.: nur der Generator ruft das (Programm nicht)
+                                                          "if __name__ == '__main__':\n    import subprocess\n    anbauen()\n    subprocess.run(['python3', 'tools/stein_prog.py'])\n")
+    open(os.path.join(tl, "stein_prog.py"), "w").write("def main():\n    return 1\n\nif __name__ == '__main__':\n    main()\n")      # Unterprozess der Stufe (wie relief_einsatz.py)
     open(os.path.join(tl, "ortsteine.py"), "a").write("import bausteine as BT\nBT.ecke()\n")
-    BAUSTEINE = ("import math\nMASS = 0.8\n\ndef _hilf(x):\n    return x * MASS\n\nclass Wand:\n    def __init__(self):\n        self.d = _hilf(2)\n\n"
-                 "def ecke():\n    return math.pi\n\ndef uhr_bauen(r):\n    # Zifferblatt\n    return r * 2\n")
+    BAUSTEINE = ("import math\nMASS = 0.8\nUHR_MASS = 0.3\n\ndef _hilf(x):\n    return x * MASS\n\nclass Wand:\n    def __init__(self):\n        self.d = _hilf(2)  # Wanddicke\n\n"
+                 "def ecke():\n    return math.pi\n\ndef uhr_bauen(r):\n    # Zifferblatt\n    return r * 2 * UHR_MASS\n\nif __name__ == '__main__':\n    print(uhr_bauen(3))\n")
     open(os.path.join(tl, "bausteine.py"), "w").write(BAUSTEINE)
     Z = os.path.join(repo, "modelle", ziel); os.makedirs(os.path.join(Z, "audit")); os.makedirs(os.path.join(Z, "bestand")); os.makedirs(os.path.join(repo, "modelle", "stl"))
     json.dump(dict(stl=f"modelle/stl/{ziel}_1-87.stl", generator="true"), open(os.path.join(Z, "objekt.json"), "w"))
@@ -77,10 +80,10 @@ try:
     P = BS.planen(sd, "uhr", code)
     pruef(P["laufen"] == ["bauplan_uhren"] and "bauplan_hoehen" in P["muster"] and P["ab"] == "bauplan" and not P["nachgezogen"] and P["rc"]["bauplan_ortsteine"] == 0, f"3. gleicher Code: laufen {P['laufen']}, ab {P['ab']}")
     pruef(0 < P["dauer"]["summe_min"] < 10, f"3. Dauer-Schaetzung {P['dauer']}")
-    open(os.path.join(code, "hilfe.py"), "a").write("X = 1\n")                         # Hilfsmodul von ortsteine.py geaendert (Import zaehlt mit)
+    open(os.path.join(code, "hilfe.py"), "a").write("X = 1\nprint(X)\n")              # Hilfsmodul von ortsteine.py geaendert (Aufruf auf Modulebene laeuft beim Import)
     P2 = BS.planen(sd, "uhr", code)
     pruef("bauplan_ortsteine" in P2["nachgezogen"] and "bauplan_ortsteine" in P2["laufen"], f"3. ROTE PROBE veralteter Erzeuger (bauplan) -> nachgezogen {list(P2['nachgezogen'])}")
-    open(os.path.join(code, "fassaden_kette.py"), "a").write("Y = 2\n")
+    open(os.path.join(code, "fassaden_kette.py"), "a").write("Y = 2\nprint(Y)\n")
     try: BS.planen(sd, "uhr", code); pruef(False, "3. ROTE PROBE fassaden veraltet nicht verweigert")
     except BS.Verweigert as e: pruef("fassaden_kette" in str(e) and "voller Lauf" in str(e), f"3. ROTE PROBE veraltete Gruppe fassaden -> VERWEIGERT ({str(e)[:90]})")
     os.rename(os.path.join(sd, "daten", "fassade", "fassaden.json"), os.path.join(sd, "daten", "fassade", "x.json"))
@@ -96,6 +99,17 @@ try:
     pruef(ok3, f"3b. unbenutzter Baustein (uhr_bauen) geaendert -> Fassaden-Stand GILT, nichts nachgezogen ({P3['nachgezogen']})")
     P3 = BS.planen(sd, "uhr", mit_baustein("\ndef uhr_bauen", "\ndef neu_baustein():\n    return 1\n\ndef uhr_bauen"))
     pruef(not P3["nachgezogen"], "3b. neuer Baustein hinzugefuegt -> Stand gilt")
+    # 3d. ERREICHBARKEIT (26.11.2026, Teilbau stand_20261126_013724 VERALTET): nur was die Stufe ALS PROGRAMM ausfuehrt, zaehlt
+    for alt, neu, was in (("print(uhr_bauen(3))", "print(uhr_bauen(4))", "__main__-Block des Hilfsmoduls"), ("UHR_MASS = 0.3", "UHR_MASS = 0.4", "Konstante nur des Bau-Bausteins"),
+                          ("# Wanddicke", "# Wanddicke in m", "Kommentar im erreichten Code"), ("def uhr_bauen(r):\n    # Zifferblatt\n", "import json\n\ndef uhr_bauen(r):\n    # Zifferblatt\n    json.dumps(r)\n", "Fremd-Import nur fuer den Bau-Baustein")):
+        try: P3 = BS.planen(sd, "uhr", mit_baustein(alt, neu)); ok3 = not P3["nachgezogen"]
+        except BS.Verweigert as e: ok3 = False; P3 = dict(nachgezogen=str(e)[:160])
+        pruef(ok3, f"3d. {was} geaendert -> Fassaden-Stand GILT ({P3['nachgezogen']})")
+    c_ = os.path.join(td, "code_p%d" % len(os.listdir(td))); shutil.copytree(tl, c_)
+    open(os.path.join(c_, "stein_prog.py"), "w").write("def main():\n    return 2\n\nif __name__ == '__main__':\n    main()\n")
+    try: BS.planen(sd, "uhr", c_); pruef(False, "3d. ROTE PROBE per Unterprozess gestartetes Werkzeug geaendert -> NICHT verweigert")
+    except BS.Verweigert as e: pruef("fassaden_kette" in str(e) and "stein_prog.py" in str(e) and "WARUM fassaden nicht teilbar" in str(e),
+                                    f"3d. ROTE PROBE Unterprozess-Werkzeug geaendert -> VERWEIGERT, Grund nennt die Datei und warum nicht teilbar ({str(e)[-160:]})")
     P3 = BS.planen(sd, "uhr", mit_baustein("return math.pi", "return math.e"))
     pruef(list(P3["nachgezogen"]) == ["bauplan_ortsteine"], f"3b. ROTE PROBE benutzter Baustein (ecke, nur ortsteine) geaendert -> nur bauplan_ortsteine nachgezogen {list(P3['nachgezogen'])}")
     for alt, neu, was in (("return x * MASS", "return x * MASS * 2", "indirekt benutzte Hilfsfunktion _hilf (Wand -> _hilf)"), ("MASS = 0.8", "MASS = 0.9", "Konstante auf Modulebene"),

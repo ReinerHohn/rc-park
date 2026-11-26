@@ -25,10 +25,13 @@ Ergebnis: <aus>/TEILBAU.txt + teilbau_ergebnis.json, Zeile "TEILBAU - kein Ersat
 GUARD (Stand-Mechanik tools/code_stand.py, keine zweite): einfrieren schreibt je Stufe des vollen Laufs (Gruppen kanten..bauplan = was ein Lauf `--ab bauen` neu
 rechnet; sfm/tore/dach haengen nach der Kettenregel nur an Eingaben) den CODE-STAND ihrer Werkzeuge - aus dem Repo des Laufs, nur wenn keine der Dateien nach dem
 Laufstart geaendert wurde (sonst 'unbekannt'); hat gesamtkette den Stand BEIM STUFENSTART aufgezeichnet (code_stand_fein, seit 25.11.), gilt dieser.
-Immer code_stand(fein=True): aus Hilfsmodulen wie bauteile.py zaehlt nur der nachweislich benutzte Teil (fassaden_kette nutzt 12 von 97 Funktionen/Klassen) -
-eine Aenderung an einem anderen Baustein laesst den Fassaden-Stand gueltig; nicht beweisbare Nutzung -> ganze Datei (code_stand.py Kopf FEIN). lauf/plan rechnet den CODE-STAND mit dem Code dieses Arbeitsbaums neu: weicht er ab (oder unbekannt), ist die
+Immer code_stand fein (seit 26.11. ERREICHBARKEIT, code_stand.py Kopf): es zaehlt nur der Code, den die Stufe ALS PROGRAMM erreicht - __main__-Bloecke von
+Hilfsmodulen und Funktionen, die nur der Generator beim Bau aufruft (fassaden_kette.anbauen -> relief_einsatz.koerper, bauteile, nischen_fenster), nicht;
+per Unterprozess gestartete Werkzeuge (relief_einsatz.py, steine_aus_foto.py, ...) dafuer mit; nicht beweisbare Nutzung -> ganze Datei. Je Datei ein
+Fingerabdruck (code_stand_teile) -> der Grund nennt die geaenderten Dateien. lauf/plan rechnet den CODE-STAND mit dem Code dieses Arbeitsbaums neu: weicht er ab (oder unbekannt), ist die
 eingefrorene Ausgabe dieser Stufe veraltet -> Gruppe kanten/fototor/fenster/bauplan: wird im Teilbau mitgerechnet ('nachgezogen', Dauer steht im Plan);
-Gruppe fassaden (schreibt ins SfM-Netz pipe/openmvs und loescht die Mono-Reliefs vor dem Neurechnen - nicht teilbar): VERWEIGERT (rc 2), voller Lauf noetig.
+Gruppe fassaden (NICHT_TEILBAR: schreibt ins SfM-Netz pipe/openmvs und loescht die Mono-Reliefs vor dem Neurechnen): VERWEIGERT (rc 2) mit Grund, voller Lauf noetig.
+Bau-Bausteine (Tuer/Fenster/Relief-Koerper/Gewaende) laufen im Generator - jeder Teilbau baut neu, ihre Aenderung macht keinen Stand veraltet.
 Ebenso verweigert: fehlende eingefrorene Eingabe, letzter Lauf ohne Ergebnis/abgebrochen, Kette laeuft gerade fuer dieses Objekt, zu wenig Platz.
 Exit: 0 Teilbau gelaufen (Urteil im Ergebnis), 2 verweigert (Guard), 3 Aufruf, 4 Teilbau-Kette mit Fehler.
 """
@@ -36,7 +39,7 @@ import os, sys, re, ast, json, glob, time, shutil, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(T)
 sys.path.insert(0, T)
-from code_stand import code_stand, dateien as code_dateien
+from code_stand import stand_und_teile, teile_unterschied, erreichbar
 
 WURZEL = os.environ.get("RCPARK_TEILBAU_WURZEL", "/media/oem/rcdaten/rc-park_teilbau")
 DATEN = "/media/oem/scan/rc-park_daten"
@@ -44,6 +47,8 @@ PY = "/media/oem/scan/venv-seg/bin/python"
 STUFEN_GRUPPEN = ["bauen", "kanten", "fototor", "fassaden", "fenster", "bauplan"]      # Reihenfolge wie gesamtkette.STUFEN; was ein Lauf --ab bauen neu rechnet
 GUARD_GRUPPEN = ("kanten", "fototor", "fassaden", "fenster", "bauplan")                # deren eingefrorene Ausgaben der Guard gegen den Code-Stand prueft
 TEIL_GRUPPEN = ("kanten", "fototor", "fenster", "bauplan")                              # im Teilbau ausfuehrbar (fassaden nicht teilbar, siehe Kopf)
+NICHT_TEILBAR = {"fassaden": "fassaden_netz schreibt den Netzausschnitt ins SfM-Netz pipe/openmvs (im Teilbau nur verknuepft, gehoert dem vollen Lauf), "
+                             "mono_* loeschen die Mono-Reliefs vor dem Neurechnen, fassaden_kette braucht ~50 min GPU (Lauf 1122zi2: 3066 s)"}
 IMMER = ("hand_vergleich", "neben_details", "bestand_tor", "bauen_teilbau")            # laufen in jedem Teilbau
 IMMER_PRAEFIX = ("generator_erneuern",)
 DATEN_KOPIE = ("fassade", "fassade_fein", "kanten", "ebenen", "bauplan", "messkoerper.stl", "gesamtkette_bericht.json")
@@ -150,7 +155,7 @@ def stufen_des_laufs(B, i0):
     for e in (B.get("schritte") or [])[i0 + 1:]:
         if e.get("stufe") == "LAUF_START": break
         if "rc" in e and "sekunden" in e and not e.get("eingefroren"):
-            out[e["stufe"]] = dict(rc=e["rc"], sekunden=e["sekunden"], **{k: e[k] for k in ("werkzeuge_lauf", "code_stand_fein") if k in e})
+            out[e["stufe"]] = dict(rc=e["rc"], sekunden=e["sekunden"], **{k: e[k] for k in ("werkzeuge_lauf", "code_stand_fein", "code_stand_teile") if k in e})
     return out
 
 
@@ -210,13 +215,15 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     for n, e in gel.items():
         k = karte_eintrag(karte, n); g = (k or {}).get("gruppe"); w = (k or {}).get("werkzeuge") or []
         x = dict(e, gruppe=g, werkzeuge=w)
-        cl = x.pop("code_stand_fein", None); wl = x.pop("werkzeuge_lauf", None)
+        cl = x.pop("code_stand_fein", None); wl = x.pop("werkzeuge_lauf", None); tl_ = x.pop("code_stand_teile", None)
         if g in GUARD_GRUPPEN and w:
-            if cl and sorted(wl or []) == sorted(w): x.update(code_stand=cl, code_stand_quelle="beim Stufenstart (gesamtkette)")   # wirklich gelaufener Code
+            if cl and sorted(wl or []) == sorted(w): x.update(code_stand=cl, code_stand_quelle="beim Stufenstart (gesamtkette)", **({"code_stand_teile": tl_} if tl_ else {}))   # wirklich gelaufener Code
             else:
-                neu_ = [os.path.basename(p) for p in code_dateien(*w, wurzel=os.path.join(repo, "tools")) if os.path.exists(p) and os.path.getmtime(p) > t_start]
+                neu_ = [os.path.basename(p) for p in erreichbar(*w, wurzel=os.path.join(repo, "tools")) if os.path.exists(p) and os.path.getmtime(p) > t_start]
                 if neu_: x.update(code_stand=None, grund=f"nach dem Laufstart geaendert: {', '.join(neu_[:6])}")
-                else: x.update(code_stand=code_stand(*w, wurzel=os.path.join(repo, "tools"), fein=True), code_stand_quelle="beim Einfrieren (Dateien aelter als der Laufstart)")
+                else:
+                    cs_, te_ = stand_und_teile(*w, wurzel=os.path.join(repo, "tools"))
+                    x.update(code_stand=cs_, code_stand_teile=te_, code_stand_quelle="beim Einfrieren (Dateien aelter als der Laufstart)")
         stufen[n] = x
     sd = os.path.join(wurzel, ziel, "stand_" + start.replace("-", "").replace(" ", "_").replace(":", ""))
     if os.path.exists(os.path.join(sd, "stand.json")): print(f"Stand schon eingefroren: {sd}"); return sd
@@ -293,12 +300,15 @@ def planen(stand_dir, bauteil, code_tools=T):
         if passt(n, F["stufen"]): laufen.add(n); continue
         if e.get("gruppe") not in GUARD_GRUPPEN or not e.get("werkzeuge") or n.startswith(("bauen", "abnahme_nach")) or n in IMMER or n.startswith(IMMER_PRAEFIX): continue   # Bauten laufen ohnehin neu
         k = karte_eintrag(karte, n); w = (k or {}).get("werkzeuge") or e["werkzeuge"]
-        jetzt = code_stand(*w, wurzel=code_tools, fein=True)      # fein: aus Hilfsmodulen wie bauteile.py zaehlt nur der benutzte Teil (code_stand.py Kopf FEIN)
+        jetzt, jt = stand_und_teile(*w, wurzel=code_tools)       # nur der Code, den die Stufe als Programm erreicht (code_stand.py Kopf ERREICHBARKEIT)
         if e.get("code_stand") and jetzt == e["code_stand"]: continue
-        grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)})"
+        dif = teile_unterschied(e["code_stand_teile"], jt) if e.get("code_stand_teile") else []
+        grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)}" + (f"; geaendert: {', '.join(dif[:8])}" if dif else
+                                   "; Stand ohne code_stand_teile = vor dem Format 'fein2' (26.11.2026) eingefroren - nach dem naechsten vollen Lauf neu einfrieren" if e.get("code_stand") and not e.get("code_stand_teile") else "") + ")"
         if e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
         else: verweigert.append(f"{n} [{e['gruppe']}]: {grund}")
-    if verweigert: raise Verweigert("eingefrorene Ausgaben VERALTET gegen den Code dieses Arbeitsbaums, Gruppe nicht teilbar - voller Lauf noetig: " + "; ".join(verweigert[:8]))
+    if verweigert: raise Verweigert("eingefrorene Ausgaben VERALTET gegen den Code dieses Arbeitsbaums, Gruppe nicht teilbar - voller Lauf noetig: " + "; ".join(verweigert[:8])
+                                    + "".join(f" | WARUM {g} nicht teilbar: {NICHT_TEILBAR[g]}" for g in sorted({v.split("[")[1].split("]")[0] for v in verweigert}) if g in NICHT_TEILBAR))
     gruppen = {(karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") for n in laufen} | {(karte.get(m) or karte_eintrag(karte, m.rstrip("*")))["gruppe"] for m in F["stufen"]}
     ab = min((g for g in gruppen if g in TEIL_GRUPPEN), key=STUFEN_GRUPPEN.index)
     sek = lambda n: (S["stufen"].get(n) or {}).get("sekunden") or 0
