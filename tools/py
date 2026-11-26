@@ -10,11 +10,32 @@ T=$1; [ -f "$T" ] || { [ -f "$(dirname "$0")/$T" ] && T="$(dirname "$0")/$T"; }
 [ -f "$T" ] || { echo "tools/py: $1 nicht gefunden" >&2; exit 2; }
 if [ -z "$W" ] && [ "$(basename "$T")" = "p1s_print.py" ]; then [ -n "${PY_ZEIGEN:-}" ] && { echo strom; exit 0; }; shift; exec "$HOME/.venvs/strom/bin/python" -I "$T" "$@"; fi
 if [ -z "$W" ]; then
-  if grep -qE '^\s*(import\s+([A-Za-z0-9_.]+(\s+as\s+[A-Za-z0-9_]+)?\s*,\s*)*pycolmap\b|from\s+pycolmap\b)' "$T"; then W=col
-  elif grep -qE '^\s*(import\s+([A-Za-z0-9_.]+(\s+as\s+[A-Za-z0-9_]+)?\s*,\s*)*(torch|cv2|kornia|lightglue)\b|from\s+(torch|cv2|kornia|lightglue)\b)' "$T"; then W=seg
+  # 25.11.2026: auch die LOKALEN Module (Nachbardateien im Werkzeugordner) zaehlen, transitiv - test_hoehen_angleich.py importiert cv2 nur ueber
+  # 'from test_hoehensitz import ...' (und hoehen_angleich laedt cv2 in einer Funktion) -> landete in gen (kein cv2, numpy.core.multiarray, rc 1).
+  mapfile -t DATEIEN < <(python3 -I - "$T" <<'PYEOF'
+import sys, os, re
+start = os.path.abspath(sys.argv[1]); d = os.path.dirname(start); gesehen = []; offen = [start]
+RX = re.compile(r'^\s*(?:from\s+([A-Za-z_][A-Za-z0-9_]*)[.\w]*\s+import\b|import\s+([A-Za-z0-9_.,\s]+?)(?:#.*)?$)', re.M)
+while offen:
+    f = offen.pop()
+    if f in gesehen: continue
+    gesehen.append(f)
+    try: txt = open(f, encoding="utf-8", errors="replace").read()
+    except OSError: continue
+    for a, b in RX.findall(txt):
+        namen = [a] if a else [t.strip().split()[0].split(".")[0] for t in b.split(",") if t.strip()]
+        for n in namen:
+            q = os.path.join(d, n + ".py")
+            if n and os.path.isfile(q) and q not in gesehen: offen.append(q)
+print("\n".join(gesehen))
+PYEOF
+)
+  [ "${#DATEIEN[@]}" -gt 0 ] || DATEIEN=("$T")
+  if grep -qE '^\s*(import\s+([A-Za-z0-9_.]+(\s+as\s+[A-Za-z0-9_]+)?\s*,\s*)*pycolmap\b|from\s+pycolmap\b)' "$T"; then W=col   # pycolmap nur aus dem Werkzeug selbst (venv-colmap hat weder trimesh noch torch; lokale Module laden pycolmap oft nur in Funktionen)
+  elif grep -qE '^\s*(import\s+([A-Za-z0-9_.]+(\s+as\s+[A-Za-z0-9_]+)?\s*,\s*)*(torch|cv2|kornia|lightglue)\b|from\s+(torch|cv2|kornia|lightglue)\b)' "${DATEIEN[@]}"; then W=seg
   # 20.11.2026: Strahlen (trimesh .ray) gehen nur in venv-seg (rtree + embreex); in ~/.venvs/rcpark fehlt rtree -> ModuleNotFoundError. 14 Werkzeuge wurden falsch nach gen geschickt.
-  elif grep -qE '\.ray\.|intersects_(location|first|id)\(|RayMeshIntersector' "$T"; then W=seg
-  elif grep -qE '^\s*(import\s+([A-Za-z0-9_.]+(\s+as\s+[A-Za-z0-9_]+)?\s*,\s*)*(trimesh|manifold3d|shapely)\b|from\s+(trimesh|manifold3d|shapely)\b)' "$T"; then W=gen
+  elif grep -qE '\.ray\.|intersects_(location|first|id)\(|RayMeshIntersector' "${DATEIEN[@]}"; then W=seg
+  elif grep -qE '^\s*(import\s+([A-Za-z0-9_.]+(\s+as\s+[A-Za-z0-9_]+)?\s*,\s*)*(trimesh|manifold3d|shapely)\b|from\s+(trimesh|manifold3d|shapely)\b)' "$T"; then W=gen   # gen nur aus dem Werkzeug selbst: lokale Module heben nur nach seg (Obermenge), nie ab
   else W=seg; fi
 fi
 [ -n "${PY_ZEIGEN:-}" ] && { echo "$W"; exit 0; }   # PY_ZEIGEN=1: nur die gewaehlte Umgebung zeigen

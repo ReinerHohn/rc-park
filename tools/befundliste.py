@@ -305,6 +305,13 @@ def bauteil_zonen(audit):
             if all(isinstance(x.get(a), (int, float)) for a in ("u0", "u1", "z0", "z1")): k = (x["u0"], x["u1"], x["z0"], x["z1"])
             elif isinstance(x.get("kasten"), list) and len(x["kasten"]) == 4: k = tuple(x["kasten"])
             elif all(isinstance(x.get(a), (int, float)) for a in ("u0", "u1", "z_t", "z_a")): k = (x["u0"], x["u1"], x["z_t"] - 0.5, x["z_a"])
+            # 26.11.2026 (Teilbau f04, neben_detail_fenster_tuer_f04: 'schiefes Trapez'): ein Fenster-/Tuereintrag mit gemessenem Gewaende (loch_gewaende) ist
+            # gebaut als Loch + Gewaende-Relief; der Eintragskasten ist nur das Loch. ecken_im_kasten nahm dann nur die Gewaende-Dreiecke, deren Ecken zufaellig
+            # im Lochkasten + Spiel lagen (rechter Pfosten bis 1,35 drin, Sturz bei 2,877 knapp draussen, Wand-Faecher von der Streifenecke zum Boden drin)
+            # -> Splitter mit schraegen Kanten. Kasten = Loch vereinigt mit dem Gewaende-Umriss.
+            um_ = (x.get("gewaende") or {}).get("umriss") if isinstance(x.get("gewaende"), dict) else None
+            if k and isinstance(um_, list) and len(um_) >= 3 and all(isinstance(p, (list, tuple)) and len(p) >= 2 for p in um_):
+                k = (min(k[0], min(p[0] for p in um_)), max(k[1], max(p[0] for p in um_)), min(k[2], min(p[1] for p in um_)), max(k[3], max(p[1] for p in um_)))
             if k and f2 and k[1] - k[0] < 30 and k[3] - k[2] < 40:
                 Z.append(dict(fassade=f2, u0=float(k[0]), u1=float(k[1]), z0=float(k[2]), z1=float(k[3]), name=name + (("/" + x["art"]) if isinstance(x.get("art"), str) else "")))
                 # 23.11.2026 (Uhr f00, 1122q): runde Bauteile (Mitte u/z + gemessener d_aussen, z. B. uhren_auto.json) tragen ihre BELEGTE Kontur mit - der Kasten
