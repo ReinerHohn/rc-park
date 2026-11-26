@@ -15,6 +15,8 @@ verdeckt dort jede Kamera, der Laufgang unter der Traufe kommt im Wandbild nie v
 24.11.2026 (Befund Hoehen-Angleich 1122): Entzerrung auf der GESETZTEN Wandlage (audit/schleife_korrekturen.json 'wandversatz', wie der Generator; ohne Eintrag
 LoD2-Ebene wie bisher) statt immer auf der LoD2-Ebene (Wand 0,29-0,36 m dahinter -> Zeilen um Versatz x tan(Blickhoehe) zu tief). Der Deckel der Oberkante auf die
 LoD2-Wandoberkante faellt nur, wenn triangulierte Fotokanten (Kantenstufe sweep.npz mit Traufzone) die Kante z1 auf der gesetzten Wand belegen (oberkante_belegt).
+26.11.2026 (Schwellen-Tor): DURCHBLICK je Objekt aus den eigenen Fotos (durchblick_schwelle, zwei Durchgaenge; Fallback 0,3 als ANNAHME, Block
+'schwellen_herleitung' im JSON); PFOSTEN_ANTEIL 0,6 noch fest (Herleitung offen, Register).
 Ausgabe: audit/umgang_auto.json (z0, z1, pfosten_je_seite, ecken der Wand-Hauptflucht, je Wand/Foto die Einzelwerte) + audit/umgang_auto.jpg (Kontrollbild mit Zone und Pfosten).
 Exit 0 = Umgang gefunden, 3 = keiner belegt (JSON mit gefunden=false, Generator baut nichts).
 ANNAHMEN (im JSON): Ruecksprungtiefe (kein Foto misst sie; bauteile.umgang Standard 0,9 m), Querschnitte.
@@ -120,6 +122,27 @@ PFOSTEN_FENSTER = 0.8            # Hoehe des Zaehlfensters ueber der Schwellen-O
 PFOSTEN_ANTEIL = 0.6             # Pfosten = senkrecht durchgehend: Spalte in >= 60 % der Fensterzeilen schmal-dunkel
 DURCHBLICK = 0.3                 # Oeffnungen sichtbar: 75-%-Helligkeit im Zaehlfenster >= DURCHBLICK x Wandhelligkeit unter z0, sonst Foto blind (None);
                                  # 1122: blinde Untersichten (Decke dunkel hinter den Pfosten) 0,03-0,27, sehende 0,34-0,99
+DURCHBLICK_MIN_FOTOS = 3         # Formfamilie >= 3 Fotos (CLAUDE.md): je Klasse (mit / ohne sichtbaren Pfosten) mindestens so viele Fotos fuer durchblick_schwelle
+
+
+def durchblick_schwelle(fotos, struktur=PFOSTEN_ANTEIL, n_min=DURCHBLICK_MIN_FOTOS):
+    """DURCHBLICK AUS DEN FOTOS DES OBJEKTS (26.11.2026, Schwellen-Tor; vorher fest 0,3 nur an 1122). fotos = [(verhaeltnis, sc_max)] aller ausgewerteten Fotos
+    (verhaeltnis = 75-%-Helligkeit im Zaehlfenster / Wandhelligkeit darunter, gleiches Foto). Selbst-Kalibrierung am Objekt: Fotos, deren staerkste Spalte als
+    Pfosten zaehlen wuerde (sc_max >= struktur = PFOSTEN_ANTEIL: senkrechte Struktur sichtbar), gegen Fotos ohne solche Spalte, beide nur mit
+    beschattetem Zaehlfenster (0 < verhaeltnis < 1). Schwelle = geometrische Mitte der
+    beiden Median-Verhaeltnisse (Verhaeltnis = Faktor, darum logarithmische Mitte). GUARD: je Klasse >= n_min Fotos, Median blind < Median sehend, 0 < D < 1
+    (D >= 1 hiesse 'Zaehlfenster heller als die Wand' - dann ist es kein beschatteter Umgang, Kaufhaus 26.11.: Mediane 1,42 / 4,07).
+    -> (D, quelle, annahme_grund) - annahme_grund != None = FALLBACK DURCHBLICK."""
+    # nur beschattete Zaehlfenster (0 < v < 1): der Umgang liegt im Schatten des Dachs; v >= 1 = Fenster heller als die Wand (Himmel, Ueberbelichtung, kein
+    # Ruecksprung) gehoert zu keiner der beiden Klassen (1120: 'ohne Struktur' Median 1,005 > 'mit' 0,48 - die hellen Fotos verdrehten die Klassen)
+    S = [float(v) for v, m in fotos if v is not None and m is not None and m >= struktur and 0 < v < 1]
+    B = [float(v) for v, m in fotos if v is not None and m is not None and m < struktur and 0 < v < 1]
+    if len(S) < n_min or len(B) < n_min: return DURCHBLICK, "", f"zu wenige Fotos je Klasse (mit senkrechter Struktur {len(S)}, ohne {len(B)}; mindestens {n_min})"
+    ms, mb = float(np.median(S)), float(np.median(B)); d = float(np.sqrt(ms * mb))
+    if not (mb < ms and 0.0 < d < 1.0): return DURCHBLICK, "", f"Klassen nicht getrennt oder kein Schatten (Median sehend {ms:.3f}, blind {mb:.3f}, Mitte {d:.3f})"
+    return round(d, 4), f"geometrische Mitte der Median-Verhaeltnisse: {len(S)} Fotos mit senkrechter Struktur {ms:.3f}, {len(B)} ohne {mb:.3f}", None
+
+
 PFOSTEN_MPP_FAKTOR = 2.0         # Zusatzfotos fuer die Pfosten bis 2 x max_mpp (Pfosten 0,24 m breit: bei 6 cm/px noch 4 px; erhoehte Fernsichten)
 
 
@@ -137,7 +160,7 @@ def schwelle_oben(grau, ok, zz, z0, rand=0.2):
     return float(zz[i]) if dz[i] <= -SCHWELLE_KANTE else None
 
 
-def pfosten_zaehlen(grau, ok, zz, uu, z0, z1, b_max=0.4, rand=0.08, quer=1.0):
+def pfosten_zaehlen(grau, ok, zz, uu, z0, z1, b_max=0.4, rand=0.08, quer=1.0, durchblick=DURCHBLICK, anteil=PFOSTEN_ANTEIL, diag=None):
     """Pfosten vor dem Ruecksprung: im Zaehlfenster das Spaltenprofil der Helligkeit, SCHMALE dunkle Senken (Black-Hat mit Fensterbreite b_max: breite dunkle
     Flaechen wie Eckquader der Rueckwand fallen heraus), Hoehe > 4 x MAD.
     26.11.2026 (Fotozaehlung 1122: alle 4 Seiten 4 Pfosten mit Ecken, Kette 4/3/2/Mehrheit 2): Zaehlfenster UEBER der Schwellen-Oberkante (schwelle_oben)
@@ -158,7 +181,10 @@ def pfosten_zaehlen(grau, ok, zz, uu, z0, z1, b_max=0.4, rand=0.08, quer=1.0):
     wr = (zz >= z0 - 1.0) & (zz <= z0 - 0.2); wm = ok[wr][:, a:b]
     if wm.sum() > 20:                                                    # Durchblick-Probe gegen die Wand unter der Zone (gleiches Foto, gleiche Belichtung)
         hell = float(np.median(grau[wr][:, a:b][wm])); mz = m[:, a:b]
-        if mz.sum() > 20 and float(np.percentile(g[:, a:b][mz], 75)) < DURCHBLICK * hell: return None, []
+        if mz.sum() > 20:
+            vh = float(np.percentile(g[:, a:b][mz], 75)) / max(hell, 1e-3)
+            if diag is not None: diag["verhaeltnis"] = round(vh, 4)
+            if durchblick is not None and vh < durchblick: return None, []
     # SENKRECHT DURCHGEHEND: je Zeile Black-Hat (schmale dunkle Senke) ueber der Zeilenschwelle; Pfosten = Spalte, die in >= PFOSTEN_ANTEIL der Zeilen
     # dunkel-schmal ist (Fenster/Quader der Rueckwand und Kabelstuecke decken nur einen Teil der Hoehe). Schraegsicht (cw < 1): Pfosten erscheint auf der
     # Wandebene breiter (Seitenflaeche) -> Fensterbreite b_max / cw (hoechstens 1 m).
@@ -167,16 +193,24 @@ def pfosten_zaehlen(grau, ok, zz, uu, z0, z1, b_max=0.4, rand=0.08, quer=1.0):
     bh = cv2.morphologyEx(gb, cv2.MORPH_BLACKHAT, np.ones((1, k), np.uint8))
     x = bh[:, a:b]; med = np.median(x, axis=1, keepdims=True); mad = np.median(np.abs(x - med), axis=1, keepdims=True) + 1e-3
     sc = ((x > med + np.maximum(4 * mad, 0.04)) & m[:, a:b]).mean(axis=0)
+    if diag is not None: diag["sc_max"] = round(float(sc.max()), 4) if len(sc) else 0.0
+    L = senken_lagen(sc, uu[a:a + len(sc)], bm, anteil)
+    return len(L) + 2, L
+
+
+def senken_lagen(sc, uu_a, bm, anteil=PFOSTEN_ANTEIL):
+    """Pfostenachsen aus dem Spaltenanteil sc (Anteil der Fensterzeilen, in denen die Spalte schmal-dunkel ist): zusammenhaengende Spalten mit sc >= anteil,
+    mindestens 4 cm breit; zwei Spitzen naeher als bm = beide Kanten desselben Pfostens = ein Pfosten. uu_a = u der Spalten von sc."""
     L = []; j = 0
     while j < len(sc):
-        if sc[j] >= PFOSTEN_ANTEIL:
+        if sc[j] >= anteil:
             e = j
-            while e < len(sc) and sc[e] >= PFOSTEN_ANTEIL: e += 1
-            u_ = float(uu[a + (j + e - 1) // 2])                                             # Mitte des Abschnitts (Pfostenachse)
+            while e < len(sc) and sc[e] >= anteil: e += 1
+            u_ = float(uu_a[(j + e - 1) // 2])                                               # Mitte des Abschnitts (Pfostenachse)
             if (e - j) * ZELLE >= 0.04 and not (L and u_ - L[-1] < bm): L.append(u_)         # Doppelspitze (zwei Kanten desselben Pfostens) = ein Pfosten
             j = e
         else: j += 1
-    return len(L) + 2, L
+    return L
 
 
 def pfosten_konsens(listen, toleranz=0.25, anteil=0.5):
@@ -244,6 +278,10 @@ def main():
     erg = dict(quelle="tools/umgang_aus_fotos.py: Band unter der Traufe aus kalibrierten Einzelfotos auf die Wandebene entzerrt, Zone aus Zeilenkanten, Pfosten aus Spaltenprofil",
                fotos_dir=obj.get("fotos_dir", ""), waende=[], gefunden=False); kontroll = []
     kj = a.korrekturen or os.path.join(od, "audit", "schleife_korrekturen.json"); versatz = {}
+    # 26.11.2026 (Schwellen-Tor): ZWEI DURCHGAENGE. 1. je Wand die ersten 3 x max_fotos auswertbaren Fotos ohne Durchblick-Probe auswerten (Verhaeltnis + staerkste
+    # Spalte je Foto) -> DURCHBLICK aus den Fotos DIESES Objekts (durchblick_schwelle, Fallback feste Zahl als ANNAHME); 2. Fotoauswahl wie bisher mit dieser Schwelle.
+    # Die Bilder werden je Foto nur einmal gelesen und entzerrt (Zwischenspeicher).
+    ctx = []
     for F in W:
         zt = float(F["z"][1]); z_lo, z_hi = zt - a.band, zt + 0.6; wv = wandlage(F, kj, (z_lo, z_hi)); versatz[F["id"]] = wv
         o = np.array(F["o"], float) + wv * np.array(F["n"], float)[:2]; d = np.array(F["d"], float); nv = np.array([F["n"][0], F["n"][1], 0.0])
@@ -253,29 +291,56 @@ def main():
             if cw < 0.3: continue
             mpp = dist / (K["f_px"] * cw)
             if mpp <= PFOSTEN_MPP_FAKTOR * a.max_mpp: kand.append((mpp, n, K, C, cw))   # Fotos ueber max_mpp nur fuer die Pfosten (Zone bleibt <= max_mpp)
-        kand.sort(key=lambda q: q[0]); je = []
-        for mpp, n, K, C, cw in kand:
+        kand.sort(key=lambda q: q[0]); ctx.append(dict(F=F, zt=zt, z_lo=z_lo, z_hi=z_hi, wv=wv, o=o, nv=nv, kand=kand, memo={}))
+
+    def auswerten(c_, i):
+        """Foto i der Kandidatenliste der Wand c_: Band entzerren, Zone, Pfosten ohne Durchblick-Probe -> dict oder None (nicht auswertbar). Zwischengespeichert."""
+        if i in c_["memo"]: return c_["memo"][i]
+        mpp, n, K, C, cw = c_["kand"][i]; r_ = None
+        pf = glob.glob(os.path.join(fd, n + ".*")) or glob.glob(os.path.join(fd, n + "_*"))
+        im = cv2.imread(pf[0]) if pf else None
+        if im is not None:
+            dz_ = band_verschiebung(c_["wv"], C, c_["o"], c_["nv"][:2], c_["zt"], a.band)       # gleicher Bildausschnitt wie auf der LoD2-Ebene (Zonen-Suchfenster unveraendert)
+            b, ok, uu, zz = band_entzerren(c_["F"], K, im, c_["z_lo"] + dz_, c_["z_hi"] + dz_, c_["wv"])
+            if ok.mean() >= 0.6:
+                grau = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+                z_ = zone_aus_band(grau, ok, zz)
+                if z_ is not None:
+                    dg = {}; npf, lagen = pfosten_zaehlen(grau, ok, zz, uu, z_[0], z_[1], quer=cw, durchblick=None, diag=dg)
+                    r_ = dict(mpp=mpp, n=n, b=b, ok=ok, uu=uu, zz=zz, z0=z_[0], z1=z_[1], probe=z_[2], npf=npf, lagen=lagen, diag=dg)
+        c_["memo"][i] = r_; return r_
+
+    stich = []                                                                   # Durchgang 1: Stichprobe fuer die Schwelle
+    for c_ in ctx:
+        k_ = 0
+        for i in range(len(c_["kand"])):
+            if k_ >= 3 * a.max_fotos: break
+            r_ = auswerten(c_, i)
+            if r_ is None: continue
+            k_ += 1
+            if r_["npf"] is not None: stich.append((r_["diag"].get("verhaeltnis"), r_["diag"].get("sc_max")))
+    D_, D_q, D_a = durchblick_schwelle(stich)
+    import schwellen_beleg as SB
+    erg["durchblick"] = dict(schwelle=D_, fotos=len(stich), quelle=D_q if D_a is None else f"ANNAHME: feste Zahl {DURCHBLICK} ({D_a})")
+    if D_a: print(f"umgang: ANNAHME Durchblick-Schwelle {DURCHBLICK} ({D_a})")
+    for c_ in ctx:                                                               # Durchgang 2: Fotoauswahl wie bisher, Durchblick-Probe mit D_
+        F = c_["F"]; je = []
+        for i, (mpp, n, K, C, cw) in enumerate(c_["kand"]):
             # 26.11.2026: die ersten max_fotos Fotos wie bisher (Zone + Pfosten); danach weitere NUR fuer die Pfosten, bis max_fotos Fotos die Pfosten SEHEN
             # (Durchblick) - die naechsten Fotos sind oft steile Untersichten (1122 f01: 4 von 6 blind), die sehenden Schraegfotos lagen dahinter.
             if len(je) >= a.max_fotos and (sum(f["pfosten"] is not None for f in je) >= a.max_fotos or len(je) >= 3 * a.max_fotos): break
-            pf = glob.glob(os.path.join(fd, n + ".*")) or glob.glob(os.path.join(fd, n + "_*"))
-            if not pf: continue
-            im = cv2.imread(pf[0])
-            if im is None: continue
-            dz_ = band_verschiebung(wv, C, o, nv[:2], zt, a.band)                         # gleicher Bildausschnitt wie auf der LoD2-Ebene (Zonen-Suchfenster unveraendert)
-            b, ok, uu, zz = band_entzerren(F, K, im, z_lo + dz_, z_hi + dz_, wv)
-            if ok.mean() < 0.6: continue
-            grau = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
-            z_ = zone_aus_band(grau, ok, zz)
-            if z_ is None: continue
-            z0, z1, probe = z_
-            npf, lagen = pfosten_zaehlen(grau, ok, zz, uu, z0, z1, quer=cw)
+            r_ = auswerten(c_, i)
+            if r_ is None: continue
+            vh_ = r_["diag"].get("verhaeltnis"); npf, lagen = r_["npf"], r_["lagen"]
+            if npf is not None and vh_ is not None and vh_ < D_: npf, lagen = None, []            # Foto ohne Durchblick: keine Stimme
             nur_p = len(je) >= a.max_fotos or mpp > a.max_mpp
             if nur_p and npf is None: continue                                                 # Zusatzfoto ohne Durchblick: nichts beitragen
-            je.append(dict(foto=n, mpp=round(mpp, 4), z0=round(z0, 2), z1=round(z1, 2), pfosten=npf, pfosten_u=[round(x, 2) for x in lagen], **probe,
-                           **({"nur_pfosten": True} if nur_p else {})))
-            kontroll.append((F["id"], n, b, ok, uu, zz, z0, z1, lagen))
-        erg["waende"].append(dict(id=F["id"], z_top=zt, wandlage=round(wv, 3), fotos=je))
+            je.append(dict(foto=n, mpp=round(mpp, 4), z0=round(r_["z0"], 2), z1=round(r_["z1"], 2), pfosten=npf, pfosten_u=[round(x, 2) for x in lagen], **r_["probe"],
+                           durchblick=vh_, **({"nur_pfosten": True} if nur_p else {})))
+            kontroll.append((F["id"], n, r_["b"], r_["ok"], r_["uu"], r_["zz"], r_["z0"], r_["z1"], lagen))
+        erg["waende"].append(dict(id=F["id"], z_top=c_["zt"], wandlage=round(c_["wv"], 3), fotos=je))
+    erg["schwellen_herleitung"] = [SB.herleitung_eintrag("DURCHBLICK", D_, D_q, DURCHBLICK, D_a, fotos=len(stich))]
+    del ctx
     # Konsens: Zone = Median ueber alle Fotos mit Durchblick-Probe (Zone dunkler als Wand), Pfosten = Mehrheit je Wand, dann ueber die Waende
     gut_p = [f for w in erg["waende"] for f in w["fotos"] if f["hell_zone"] < f["hell_wand"] - 0.05 and f["kante_unten"] > 0.03]
     gut = [f for f in gut_p if not f.get("nur_pfosten")]                    # Zone nur aus den ersten max_fotos je Wand (wie vor dem 26.11.)
