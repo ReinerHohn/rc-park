@@ -748,6 +748,24 @@
    "wert": 0.001,
    "beleg": "Rundung der gespeicherten Einzelwerte (konvergenz.jsonl bauteile_fein 3 Stellen): kleinere Differenzen sind Rundung; Untergrenze der Streuung (1122zd/ze gleicher STL: grobes F1 bitgleich bis 0,0003, Bauteil fein bis 0,001)",
    "wirkung": "Untergrenze der Streuung im Konvergenzurteil, keine Gestalt"
+  },
+  "tools/ebenen_masse.py:KNAGGE_PFOSTEN_TOL": {
+   "klasse": "C",
+   "wert": 0.3,
+   "beleg": "ANNAHME 26.11.: Pfosten gehoert zur Knagge, wenn er hoechstens 0,3 m neben ihrer Spanne steht (Knagge setzt am Pfostenfuss an). Nur an Schwabentor 1122 gemessen (Eckknagge 1,1 m breit, Eckpfosten 0,15 m neben der Spanne; Fotozaehlung 3 Pfosten an 3 Fotos). Zweites Objekt ungeprueft: Wert soll aus der Pfostenbreite je Objekt folgen.",
+   "wirkung": "Zaehlung (Phantompfosten), keine Gestalt direkt"
+  },
+  "tools/umgang_aus_fotos.py:DURCHBLICK": {
+   "klasse": "C",
+   "wert": 0.3,
+   "beleg": "ANNAHME 26.11.: Foto aus steiler Untersicht sieht hinter den Pfosten nur die dunkle Decke; 75 % der Helligkeit unter 0,3 x Wandhelligkeit = Durchblick nicht gegeben, dann Zaehlung None statt Zahl. Nur an 1122 ermittelt; bei anderem Objekt/Licht ungeprueft.",
+   "wirkung": "Zaehlung (None statt falscher Zahl), keine Gestalt"
+  },
+  "tools/umgang_aus_fotos.py:PFOSTEN_ANTEIL": {
+   "klasse": "C",
+   "wert": 0.6,
+   "beleg": "ANNAHME 26.11.: als Pfosten zaehlt nur, was in 60 % der Zeilen senkrecht durchgehend dunkel ist (Schwellenbalken ausgenommen). Nur an 1122 ermittelt.",
+   "wirkung": "Zaehlung, keine Gestalt direkt"
   }
  },
  "weitere": [
