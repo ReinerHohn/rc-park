@@ -51,6 +51,7 @@ Methoden: `modelle/archiv/METHODE_WAHRZEICHEN_AUS_FOTOS.md` · `METHODE_3D_AUS_A
 - 21.11. · Handmessen statt Kettenstufen → ✗ Handstand nur 2 → 4/11 · nur Kettenlauf zaehlt, Agenten liefern Stufe + Test
 - 21.11. · Kette scheitert, Handfolge nicht → Tauschprobe stufenweise fand Ursache (Sperrliste in dichter Seitenwolke) → ✔ eingebaut
 - 21.11. · Treppenturm/Tor/Nischenfenster/Fotosteine-Paarprobe als Kettenstufen → ✔ eingebaut; Kettenbeweis Lauf 1121o
+- 28.11. · Integration Probe 34 + integ-1122zm nach main (Ursache Rueckschritt 1127b: Kette lief mit main-Code, Bestwerte 1122zh-zm stammen aus nie gemergten Zweigen) → Zweig `integ-main-1128` (main + 151 Commits, 155 Dateien), 10 Konfliktdateien von Hand (ebenen_bauplan Kamera-Ergaenzung = Bedingung integ + K7-Schicht, schnelltest Vereinigung, Doku entdoppelt); nicht eingecheckte Probe-34-Arbeitskopie: alle Werkzeugdateien identisch mit integ oder aelterer Zwischenstand (integ neuer: ecke_zone statt ECKE_ZONE, PFOSTEN_ANTEIL hergeleitet) → nichts zu uebernehmen · Merge nach main + Kettenlauf offen (Hauptagent)
 
 ## Offen
 - Uncommittete Modell-Arbeit vom 30.10. auf `kaufhaus-freiburg` (Hofgut, Kaufhaus, Martinstor, Münster …) sichten und committen (Nutzer)
