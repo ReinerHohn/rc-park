@@ -124,3 +124,16 @@ Höhensitz 0,65 → 1,0 je Seite, Gesims z 6 und Traufe z 20 unverändert.
 **Grenzen / Offen:** Fotokanten ohne Vorzeichen (eine Kante kann die falsche Linie eines Bauteils „bestätigen“); Kantenstufe deckt die Traufzone nicht ab;
 Formfehler (Dicke/Ausladung) sind keine Verschiebung — dafür die erzeugende Stufe fixen; Schwellen (Stimme 50 %, Kanten 2×/1,5×, Einigkeit 0,15 m) ANNAHME,
 nur synthetisch + 1122 geprüft.
+
+## Urteil nur über dem Rauschen: Wiederholstreuung (seit 25.11.2026)
+Werkzeug `tools/wiederholstreuung.py`, eingebaut in `tools/konvergenz.py` (Punkt 8 im Kopf), Test `tools/test_wiederholstreuung.py` (Schnelltest).
+Synonyme: Messrauschen, Laufstreuung, Wiederholbarkeit, Signifikanz, gleicher Stand, GLEICH (im Rauschen), Nullkontrolle grob.
+**Befund:** 1122zd und 1122ze hatten dasselbe STL (Hash 1e16acb1162c). Ihr Unterschied ist reines Messrauschen. Gepoolt über die Seiten (m = 4):
+grobes F1 0,0002 · feines F1 je Seite 0,0003 · Formsitz 0,0014 (max 0,0027) · **Höhensitz 0,036 (max 0,051)** · feines F1 je Bauteil 0,0003 (m 16).
+Die alte feste Schwelle (2 pp) nannte Höhensitz +0,03 „steigt“, und die Reihe zd→ze→zf hieß „PLATEAU“, obwohl nur zwei Stände gemessen waren.
+**Regel:** Läufe mit gleichem STL-Hash zählen als EIN Stand. Ein Schritt ist besser/schlechter nur, wenn |Δ| > k × Streuung. Die Streuung ist
+max(Wiederholstreuung, Bootstrap-SE des gepaarten Gewinns, Auflösung 0,001); k ist das t-Quantil (5 %). Sonst gilt GLEICH (im Rauschen).
+Hauptmaß: feines F1 je Bauteil an allen fein belastbaren Fotos. Unter 3 Fotos heißt es „nicht messbar“. Ergebniszeile:
+„KONVERGENZ: x besser, y gleich (Rauschen), z schlechter von N messbaren Bauteilen; M nicht messbar“.
+Grobes F1 nur, wenn es gegen seine Nullkontrolle trägt (konvergenz_wolke m0). 1122zf: nur West trägt.
+Rückrechnung 1122ze→zf: alle Seiten „Reihe zu kurz“ (vorher Nord/West steigt, Süd fällt, Ost PLATEAU); Bauteile 1 besser (vorbau_f00), 7 gleich, 0 schlechter, 16 nicht messbar.
