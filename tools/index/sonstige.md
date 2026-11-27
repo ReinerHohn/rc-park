@@ -11,6 +11,7 @@
 - `tools/bruecke_bauen.py` [seg] bruecke_bauen.py - Stufe B4/B5 der Kettenstufe BRUECKE (27.11.2026): Massliste (bruecke_messen.py) -> bauteile.ueberdachter_gang -> Tor -> Druckteile + Bilder.
 - `tools/bruecke_hebel.py` [seg] bruecke_hebel.py - SOFTWARE-HEBEL FUER DUENNE BRUECKEN zwischen starren Teilmodellen (22.11.2026, Nutzer: "vollautomatisiert so robust, dass sie auch mit duennen Bruecken umgehen k
 - `tools/bruecke_messen.py` [seg] bruecke_messen.py - Kettenstufe BRUECKE (ueberdachter Gang): Masse aus FOTOKANTEN + SfM-Kameras (Linien-Sweep), 27.11.2026, SPEC_SCHWABENTOR_DEMONSTRATOR Anf. 4, Plan RECHERCHE_BRU
+- `tools/bruecke_render.py` [seg] bruecke_render.py - RENDER-ABGLEICH fuer die Kettenstufe BRUECKE (27.11.2026): Baustein ueberdachter_gang gerastert, sichtbare Kanten gegen LSD-Fotokanten; Guete per Schalter RCPARK_BRUECKE_GUETE (strafe = Standard, kontrast = Nullmodell aus verschobenen Modellkanten, K3).
 - `tools/bruecke_nachmatchen.py` [-] bruecke_nachmatchen.py - eine COLMAP-Datenbank NUR fuer eine kleine Bildmenge (Bruecken-Region, 20-200 Bilder) mit ALIKED+LightGlue verstaerken (22.11.2026).
 - `tools/buendel_stuetz.py` [seg] buendel_stuetz.py - GENERISCH: Buendelausgleich eines COLMAP-Netzes MIT STUETZTERMEN (LoD2-Gebaeudekanten im Foto, Foto-GPS, robuste Verluste), GPU (torch).
 - `tools/code_stand.py` [-] code_stand.py <werkzeug.py> [...] - CODE-STAND fuer Zwischenstaende: Fingerabdruck der beteiligten Werkzeuge (Inhalt, nicht Zeit) samt ihrer Hilfsmodule aus tools/.

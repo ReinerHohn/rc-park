@@ -11,7 +11,7 @@ Lage/Maßstab der Handyfotos: Zweig `lage-bruecke`, `modelle/schwabentor-1122/me
 - Kein stiller Fallback: jede Ersatzform, jedes `fehlt`/`instabil` und jeder Widerspruch zur DOM1-Länge steht in `bruecke_tor.json` als ROT mit Bauteilnamen.
 - Höhen kommen aus Profilen in der Pfostenebene (Straßenfotos: Strahlen fast waagrecht → Höhe gut, Querlage schlecht); Querlagen aus senkrechten Kanten im Grundriss.
 - Zählen: Pfostenzahl erst gültig, wenn ≥ 3 Fotos alle Pfosten und keinen in den Feldmitten zeigen (`zaehlung_pfosten`), sonst `fehlt`.
-- Tests: `tests/test_bruecke_messen.py` (7 Teile, je mit `--fehler` rot belegt), `tests/test_ueberdachter_gang.py` (Baustein).
+- Tests: `tests/test_bruecke_messen.py` (7 Teile, je mit `--fehler` rot belegt), `tests/test_ueberdachter_gang.py` (Baustein), `tests/test_bruecke_guete.py` (Render-Güte, `--fehler alt` rot).
 
 ## Versucht
 - 27.11. · Querkarte S(q,z) mit Canny-Pixeln über 40 Fotos → ✗ · nur Strahlenstreifen, keine Schnittpunkte (Straßenfotos fast waagrecht, Laub) · Höhen als Profil in der Wandebene, Querlage aus Pfosten.
@@ -33,12 +33,14 @@ Lage/Maßstab der Handyfotos: Zweig `lage-bruecke`, `modelle/schwabentor-1122/me
 - 27.11. nachts · Feinsuche Überstand ±0,3 m → ✗ · blieb bei 0,8 (Wahrheit 0,3; Güte bei 0,3 höher, Kurve zweigipflig); jetzt ganzer Bereich. Neu: Messwert nur „gemessen“, wenn die Mehrheit der Fotos mit Kontrast zustimmt (Überstand 5/14 → instabil).
 - 27.11. nachts · Straßenkanten (1,78/1,98/2,16 m) als Unterkante → ✗ · jetzt Lichtraum-Veto aus der Wolke: unterste dichte Schicht im Grundrisskern = Deck-Unterseite (echt 4,87–4,93 m, Zone ±30 % stabil), Kandidaten darunter verworfen (Test 8).
 - 27.11. nachts · Echter Lauf render3 (28 Kameras, Veto aktiv) → ✗ nach der Zuordnung gestoppt · Holm 5,29/Riegel 5,48 (Brüstung 0,44 m über Unterkante, unplausibel), Dach −95 Güte/10°. Ursache gemessen: echte Fotos belegen nur ~25 % der Modellkanten (Synthetik ~50 %); plausibles Modell (Holm 6,18, Riegel 8,33, Traufe 8,79) bringt +506 px belegt, aber +4361 px unbelegt → Strafe 0,25 bestraft „mehr Modell“; Gleichstand erst bei Strafe 0,12. Wolke-Querschnitt (nur Abgleich): Wände q −1,2/+1,9, Wandpunkte bis 8,5 m, First ~10,2 m.
+- 27.11. nachts · K3 robuste Güte (Zweig `k3-robust`, Schalter `RCPARK_BRUECKE_GUETE=kontrast`, Standard bleibt `strafe`): belegt − Nullmodell (Median der belegten Fotokante derselben Modellkanten, senkrecht um 2..6 τ verschoben) statt − 0,25 × unbelegt → ✓ nur Bildraster-Synthetik (`tests/test_bruecke_guete.py`, ohne Rendern): bei 5–30 % Kantenpräzision Holm exakt, alte Strafe wählt zu tief (100 Störkanten) bzw. den Rand (1500); Doppelkante ≤ 1/10, Zufallskante ≤ 1/4 der echten · Grenzen: bei 1500 Störkanten streut die Wahl je Saat +12..+32 px; mit 2/3/4 τ (6 Verschiebungen) streute sie schon bei 800 → 18 Verschiebungen · echter Lauf (render3-Fotos) NICHT belegt; Risiko: parallele echte Kanten im Abstand 2–6 τ heben das Nullmodell.
 
 ## Stand 27.11. (Lauf `/media/oem/rcdaten/tmp/bruecke_baustein/lauf3`)
 - Gemessen: Breite Pfostenebenen 3,16–3,20 · Unterkante 5,42 · Laufebene 6,30 (ANNAHME Stirnbrett) · Holm 7,25 · Riegel 8,43 · Traufe 8,78 · First 10,48 (DOM1 10,54) · Pfostenabstand 3,1 m · Spannweite 28 m (DOM1 32,5: Widerspruch, ROT).
 - Tauschtest instabil: Traufe, Laufebene, Holm, Riegel, Spannweite; Pfostenzahl am Foto in keinem Foto vollständig bestätigt → Tor ROT.
 
 ## Offen
+- K3: echter Lauf mit `RCPARK_BRUECKE_GUETE=kontrast` (gleiche 28 Kameras wie render3) + Bild „Foto neben Modell“; erst dann Standard umstellen (Tests: `tests/test_bruecke_guete.py`).
 - Treppe am Ende a: Podesttreppe mit Wendung + Betonstützen (Fotos 160254, 160233, 155647) — Baustein kann nur geraden Lauf; Stufenkanten-Sweep fehlt → ROT.
 - Stützen unter dem Deck: Kandidaten nur am Turmende, Querschnitt nicht gemessen → ROT. Ende b (Hang/Widerlager) nicht als Gelände-Auflager modelliert.
 - Pfostenbreite, Wand-/Dachdicke = Druck-Mindestmaß (ANNAHME); Gegenseite (q > 0) hat wenige Fotos → Fotoauftrag A5 der Recherche.

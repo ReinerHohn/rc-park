@@ -13,6 +13,15 @@ minus Zufallsrate -> zwei Modellkanten an einer Fotokante doppelt belohnt (duenn
 (kantenarme Modelle gewinnen, wo gleich helle Flaechen keine Fotokante haben); 0,25 -> Wahrheit vor allen Gegenmodellen. CMA-ES ueber alle 15 Parameter und reine
 Koordinatensuche ab Zonenmitte -> lokale Optima (geschlossener schmaler Gang) -> verworfen.
 
+SCHALTER RCPARK_BRUECKE_GUETE (K3, 27.11.; Standard 'strafe' = Weg oben unveraendert, bis am echten Lauf belegt):
+  'kontrast' = Guete je Foto = belegt(Modell) - NULLMODELL. Nullmodell = Median der belegten Fotokante derselben Modellkanten, je Richtungsklasse
+  SENKRECHT zur Kante um 2..6 x tau (Schritt 0,5) nach beiden Seiten verschoben (gleicher Operator 'jedes Fotopixel einmal'). Eine Modellkante zaehlt also nur so viel,
+  wie sie MEHR Fotokante trifft als dieselbe Kante daneben (Zufallsrate des eigenen Fotos), nicht wie viel ihres Laenge belegt ist (Praezision).
+  Warum: render3 (echte Fotos) belegte nur ~25 % der Modellkanten (Synthetik ~50 %), die feste STRAFE 0,25 bestrafte dort jedes richtige Zusatzbauteil
+  (Holm 5,29 statt ~6,2). Doppelkanten an EINER Fotokante treffen verschoben doppelt Zufall -> keine Doppelbelohnung (Versuch 'Summe minus Zufallsrate').
+  Guard: verschobene Kante liegt zu < 50 % im Bild -> diese Verschiebung zaehlt nicht; keine gueltige -> Foto faellt auf die alte Strafe zurueck (gezaehlt
+  in Abgleich.n_fallback). Unbekannter Schalterwert -> 'strafe' mit Warnung. Test: tests/test_bruecke_guete.py (CPU, ohne Rendern).
+
 Suche: (1) KANDIDATEN aus dem Linien-Sweep (bruecke_messen.messen: Wandebenen, Pfostenabstand, Enden, ALLE Hoehenspitzen - ohne Zuordnung); (2) ZUORDNUNG
 Spitzen -> Unterkante/Holm/Riegel/Traufe und Wandpaar per Render-Guete nur auf Laengskanten der Waende (unabhaengig von Dach und Pfosten); (3) DACH gemeinsam
 (Traufe, Neigung, Ueberstand, Dicke; beste 8 Rasterpunkte lokal verfeinert); (4) PFOSTEN gemeinsam (Zahl x Breite); (5) Koordinatenrunden ueber alle Parameter;
@@ -35,6 +44,19 @@ DQ = 8.0          # Abstandsfeld uint8 in 1/8 px, gekappt bei 255/8 ~ 32 px
 TAU = 3.0         # Kappe in Pixeln (verkleinertes Bild): Kante zaehlt voll bei 0 px, gar nicht ab TAU
 STRAFE = 0.25     # Guete je Foto = belegte Fotokante (px, jedes Pixel einmal) - STRAFE x Modellkante ohne Fotokante (px)
 SCHRITT = 0.02    # Abtastschritt der Modellkanten (m) -> Guete in Metern
+NULL_STUFEN = tuple(np.arange(2.0, 6.01, 0.5))   # 'kontrast': Verschiebungen des Nullmodells in tau (>= 2 tau: Baender getrennt); 18 statt 6 Verschiebungen:
+                                                 # Test 27.11. 1500 Stoerkanten 2/3/4 tau -> Wahl streut 160..216 px, 2..6 tau 180..212 (Median 5/8 exakt)
+GUETE_ARTEN = ("strafe", "kontrast")
+_warn = set()
+
+
+def guete_art():
+    """Schalter RCPARK_BRUECKE_GUETE lesen (je Aufruf, damit Tests/Laeufe ihn setzen koennen). Unbekannt -> 'strafe' (alter Weg) mit Warnung."""
+    v = (os.environ.get("RCPARK_BRUECKE_GUETE", "") or "strafe").strip().lower()
+    if v not in GUETE_ARTEN:
+        if v not in _warn: _warn.add(v); print(f"  WARNUNG RCPARK_BRUECKE_GUETE={v!r} unbekannt -> 'strafe' (alter Weg)", flush=True)
+        v = "strafe"
+    return v
 
 
 def _klasse(theta):
@@ -44,11 +66,16 @@ def _klasse(theta):
 
 class FotoKanten:
     """Fotokanten EINES Fotos im verkleinerten Raster (teiler): Abstandsfeld je Richtungsklasse + Kantenpixel je Klasse + Umgebungsverdeckung."""
-    def __init__(self, c, grau, teiler=2, min_len=12, verdeckt=None):
-        self.c = c; self.T = teiler; H, W = grau.shape[0] // teiler, grau.shape[1] // teiler; self.W, self.H = W, H
-        # LSD im VOLLEN Bild (27.11.: im halben Bild fehlten kontrastarme Pfostenkanten -> Pfostenzahl ohne Einfluss), Segmente in das Raster 1/teiler
-        seg = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(grau, (0, 0), 0.8))[0]
-        if seg is not None: seg = (seg.reshape(-1, 4) + 0.5) / teiler - 0.5
+    def __init__(self, c, grau, teiler=2, min_len=12, verdeckt=None, segmente=None, groesse=None):
+        """segmente (N,4) im Raster + groesse (H, W): Kanten direkt vorgeben statt LSD (nur Tests ohne Bild); sonst grau = Grauwertbild."""
+        self.c = c; self.T = teiler
+        if grau is None: H, W = groesse; seg = None if segmente is None or not len(segmente) else np.asarray(segmente, float).reshape(-1, 4)
+        else:
+            H, W = grau.shape[0] // teiler, grau.shape[1] // teiler
+            # LSD im VOLLEN Bild (27.11.: im halben Bild fehlten kontrastarme Pfostenkanten -> Pfostenzahl ohne Einfluss), Segmente in das Raster 1/teiler
+            seg = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(grau, (0, 0), 0.8))[0]
+            if seg is not None: seg = (seg.reshape(-1, 4) + 0.5) / teiler - 0.5
+        self.W, self.H = W, H
         M = np.zeros((NB, H, W), np.uint8)
         if seg is not None:
             seg = seg.reshape(-1, 4); L = np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1]); seg = seg[L >= min_len]
@@ -73,10 +100,11 @@ def kanten_modell(t, winkel=25.0, schritt=SCHRITT):
     return X, eid, A, B
 
 
-def foto_guete(t, X, eid, A, B, fk, tau=TAU):
+def foto_guete(t, X, eid, A, B, fk, tau=TAU, null=False):
     """Kantenabgleich EINES Fotos fuer das Modell t (sichtbare Modellkanten gegen Fotokanten). Liefert (belegt, unbelegt, p_sum, p_n):
     belegt = Fotokantenpixel mit sichtbarer Modellkante gleicher Richtung naeher als tau (jedes Pixel einmal, weich gewichtet), unbelegt = Bildlaenge (px)
-    sichtbarer Modellkanten ohne Fotokante, p_sum/p_n = Trefferguete-Summe/Zahl der sichtbaren Modellpunkte (Diagnose, Praezision = p_sum/p_n)."""
+    sichtbarer Modellkanten ohne Fotokante, p_sum/p_n = Trefferguete-Summe/Zahl der sichtbaren Modellpunkte (Diagnose, Praezision = p_sum/p_n).
+    null=True (Schalter 'kontrast'): zusaetzlich 5. Wert = Nullmodell (belegt der senkrecht verschobenen Kanten, Median) oder None (Guard)."""
     import render_kern as RK
     c = fk.c; T = fk.T; W, H = fk.W, fk.H; Rn = np.asarray(c["Rn"], float); tn = np.asarray(c["tn"], float)
     f2 = c["f"] / T; cx2 = (c["cx"] + 0.5) / T - 0.5; cy2 = (c["cy"] + 0.5) / T - 0.5
@@ -94,23 +122,62 @@ def foto_guete(t, X, eid, A, B, fk, tau=TAU):
     nb = np.r_[np.arange(1, len(X)), len(X) - 1]; letzt = np.r_[eid[1:] != eid[:-1], True]; nb[letzt] = np.arange(len(X))[letzt] - 1
     du = (uvf[nb] - uvf) / T; du[letzt] *= -1; w = np.hypot(du[:, 0], du[:, 1])
     vis &= (z[nb] > 0.5) & (w > 1e-6) & (w <= 8.0)
-    if not vis.any(): return 0.0, 0.0, 0.0, 0
+    if not vis.any(): return (0.0, 0.0, 0.0, 0) + ((None,) if null else ())
     kl = _klasse(np.arctan2(du[vis, 1], du[vis, 0])); u_, v_ = ud[vis], vd[vis]; w = w[vis]                  # Bildlaenge (px) je Abtastpunkt
+    return kanten_guete(fk, kl, u_, v_, w, tau, null)
+
+
+def kanten_guete(fk, kl, u_, v_, w, tau=TAU, null=False):
+    """Guete-Bausteine aus den SICHTBAREN Modellpunkten im Raster (Klasse kl, Pixel u_, v_, Bildlaenge w) - ohne Rendern, damit testbar.
+    Rueckgabe wie foto_guete (belegt, unbelegt, p_sum, p_n[, nullmodell])."""
+    W, H = fk.W, fk.H
     d = fk.dt[kl, v_, u_].astype(np.float32) / DQ; p = np.clip(1 - d / tau, 0, 1)
     unbelegt = float(((1 - p) * w).sum())                                                       # Modellkante ohne Fotokante (px)
     # Belegte Fotokante (px): jedes Fotokantenpixel zaehlt EINMAL, wenn eine sichtbare Modellkante gleicher Richtung naeher als tau liegt
     # (27.11.: Summe ueber Modellpunkte belohnte zwei Modellkanten an EINER Fotokante doppelt -> duenne Wand, dickes Dach, Wahrheit 112,6 gegen falsch 141,4)
-    m = int(math.ceil(tau)) + 1; y0, y1 = max(0, v_.min() - m), min(H, v_.max() + m + 1); x0, x1 = max(0, u_.min() - m), min(W, u_.max() + m + 1)
+    m = int(math.ceil(tau)) + 1
+    # Nullmodell: Verschiebungen +-s*tau senkrecht zur Klassenrichtung; Rand um die groesste Verschiebung erweitert (ohne null: Rand wie bisher -> bitgleich)
+    sh = [sg * s * tau for s in NULL_STUFEN for sg in (1.0, -1.0)] if null else []
+    mr = m + (int(math.ceil(max(abs(s) for s in sh))) + 1 if sh else 0)
+    y0, y1 = max(0, v_.min() - mr), min(H, v_.max() + mr + 1); x0, x1 = max(0, u_.min() - mr), min(W, u_.max() + mr + 1)
     Mm = np.zeros((NB, y1 - y0, x1 - x0), np.uint8); Mm[kl, v_ - y0, u_ - x0] = 1
-    belegt = 0.0
+    belegt = 0.0; nb_ = np.zeros(len(sh)); innen = np.zeros(len(sh))
+    if sh:
+        for b_ in range(NB):       # Guard-Zaehlung: Anteil der Modellpunkte, die nach ihrer Verschiebung noch im Bild liegen
+            sel = kl == b_
+            if not sel.any(): continue
+            th = b_ * np.pi / NB; nx, ny = -math.sin(th), math.cos(th)
+            for j, s in enumerate(sh):
+                uu = u_[sel] + int(round(s * nx)); vv = v_[sel] + int(round(s * ny)); innen[j] += int(((uu >= 0) & (uu < W) & (vv >= 0) & (vv < H)).sum())
     for b_ in range(NB):
         py, px = fk.pix[b_]; s = (py >= y0) & (py < y1) & (px >= x0) & (px < x1)
         if not s.any(): continue
         u = Mm[b_] | Mm[(b_ - 1) % NB] | Mm[(b_ + 1) % NB]
         if not u.any(): continue
         ys_, xs_ = py[s] - y0, px[s] - x0
-        dm = cv2.distanceTransform((1 - u).astype(np.uint8), cv2.DIST_L2, 3)[ys_, xs_]; belegt += float(np.clip(1 - dm / tau, 0, 1).sum())
-    return belegt, unbelegt, float(p.sum()), int(len(p))
+        D = cv2.distanceTransform((1 - u).astype(np.uint8), cv2.DIST_L2, 3)
+        belegt += float(np.clip(1 - D[ys_, xs_] / tau, 0, 1).sum())
+        if sh:
+            # verschobenes Modell (um delta) hat am Fotopixel p den Abstand D(p - delta): Abstandsfeld EINMAL, verschoben abgelesen
+            th = b_ * np.pi / NB; nx, ny = -math.sin(th), math.cos(th)
+            for j, sv in enumerate(sh):
+                yy = ys_ - int(round(sv * ny)); xx = xs_ - int(round(sv * nx)); ok = (yy >= 0) & (yy < D.shape[0]) & (xx >= 0) & (xx < D.shape[1])
+                if ok.any(): nb_[j] += float(np.clip(1 - D[yy[ok], xx[ok]] / tau, 0, 1).sum())
+    out = (belegt, unbelegt, float(p.sum()), int(len(p)))
+    if not null: return out
+    gueltig = innen >= 0.5 * len(u_)                                                            # Guard: verschobene Kante zu >= 50 % im Bild
+    return out + ((float(np.median(nb_[gueltig])) if gueltig.any() else None),)
+
+
+def guete_je_foto(res, art):
+    """Ergebnisse foto_guete je Foto -> Guete je Foto (np.array) + Zahl der Fotos im Fallback. 'strafe' = belegt - STRAFE x unbelegt (alter Weg),
+    'kontrast' = belegt - Nullmodell; Nullmodell None (Guard) -> dieses Foto alter Weg."""
+    if art != "kontrast": return np.array([r[0] - STRAFE * r[1] for r in res]), 0
+    F = []; nf = 0
+    for r in res:
+        if len(r) < 5 or r[4] is None: F.append(r[0] - STRAFE * r[1]); nf += 1
+        else: F.append(r[0] - r[4])
+    return np.array(F), nf
 
 
 # ---------------------------------------------------------------- Parameter <-> Baustein
@@ -130,13 +197,13 @@ def baustein_param(x, zone, dmin):
 
 class Abgleich:
     def __init__(self, fks, zone, massstab=87.0, min_mm=0.8, threads=8, log=print):
-        self.tau = TAU; self.filter = None; self.fks = fks; self.zone = zone; self.dmin = min_mm * massstab / 1000.0; self.cache = {}; self.n_eval = 0; self.log = log; self.threads = threads
+        self.tau = TAU; self.filter = None; self.fks = fks; self.zone = zone; self.dmin = min_mm * massstab / 1000.0; self.cache = {}; self.n_eval = 0; self.n_fallback = 0; self.log = log; self.threads = threads
         from concurrent.futures import ThreadPoolExecutor
         self.ex = ThreadPoolExecutor(threads); self.aussen = ThreadPoolExecutor(4)
 
     def guete(self, x):
         """Gesamtguete (Mittel ueber die Fotos) + Guete je Foto. Ungueltige Parameter (Baustein baut nicht / Ersatzform) -> -1e9."""
-        key = tuple(round(float(x[k]), 4) for k in SCHLUESSEL) + (self.tau, self.filter)
+        key = tuple(round(float(x[k]), 4) for k in SCHLUESSEL) + (self.tau, self.filter, guete_art())
         if key in self.cache: return self.cache[key]
         self.n_eval += 1
         g, _, ms = BT.ueberdachter_gang(baustein_param(x, self.zone, self.dmin))
@@ -154,9 +221,9 @@ class Abgleich:
             ok_e = (np.abs(dv[:, :2] @ Rg.d) > 0.95) & (np.maximum(A[:, 2], B[:, 2]) <= x["zt"] + 0.02) & (np.abs(qa - qc) <= hb) & (np.abs(qb - qc) <= hb)
             m = ok_e[eid]; X, eid = X[m], eid[m]
             if not len(X): r = (-1e9, np.full(len(self.fks), -1e9)); self.cache[key] = r; return r
-        res = list(self.ex.map(lambda fk: foto_guete(tr, X, eid, A, B, fk, self.tau), self.fks))
-        # Guete je Foto = belegte Fotokante (px) - STRAFE x Modellkante ohne Fotokante (px); kein Bereich, der vom Modell abhaengt (siehe Kopf: VERSUCHT)
-        F = np.array([bel - STRAFE * unb for bel, unb, _, _ in res])
+        art = guete_art(); res = list(self.ex.map(lambda fk: foto_guete(tr, X, eid, A, B, fk, self.tau, null=(art == "kontrast")), self.fks))
+        # Guete je Foto: 'strafe' = belegte Fotokante (px) - STRAFE x Modellkante ohne Fotokante (px); 'kontrast' = belegt - Nullmodell (siehe Kopf)
+        F, nf = guete_je_foto(res, art); self.n_fallback += nf
         r = (float(F.mean()), F); self.cache[key] = r; return r
 
     def grenzen(self, x, k, lo, hi):
@@ -406,7 +473,7 @@ def abgleich(kams, bilder, zone, teiler=2, wolke=None, log=print, threads=8, gro
     fks = [FotoKanten(c, im, teiler, verdeckt=BM.tiefenpuffer(c, wolke) if wolke is not None and len(wolke) else None) for c, im in zip(kams, bilder)]
     nseg = sum(f.n_seg for f in fks); log(f"  Fotokanten: {len(fks)} Fotos, {nseg} LSD-Segmente  [{time.time() - t0:.0f} s]")
     if nseg < 10 * len(fks): return dict(status="nicht belegt", grund=f"zu wenige Fotokanten ({nseg})", methode="render_abgleich")
-    ab = Abgleich(fks, zone, threads=threads, log=log)
+    ab = Abgleich(fks, zone, threads=threads, log=log); log(f"  Guete: {guete_art()} (Schalter RCPARK_BRUECKE_GUETE)")
     K = kandidaten_aus_sweep(kams_alle, bilder_alle, zone, log=log, lichtraum=lichtraum_unterkante(wolke_alle, zone)) if sweep else None     # Sweep braucht keine Rasterung: alle Kameras, auch die auf dem Steg
     x, kurven = suchen(ab, zone, grob_runden, fein_runden, log, K=K)
     g, F = ab.guete(x)
@@ -415,7 +482,7 @@ def abgleich(kams, bilder, zone, teiler=2, wolke=None, log=print, threads=8, gro
     P = massliste(x, ab, beleg, zone, namen=namen)
     ml = dict(status="gemessen", methode="render_abgleich", parameter=P, suchvektor=x, guete=g, guete_je_foto=[round(float(v), 4) for v in F],
               rahmen=dict(mitte=R.gedreht(x["gier"]).m.tolist(), achse=R.gedreht(x["gier"]).d.tolist(), neigung_grad=math.degrees(math.atan(R.tg))),
-              qc=0.5 * (x["ql"] + x["qr"]), s_a=x["s_a"], s_b=x["s_b"], auswertungen=ab.n_eval, dauer_s=round(time.time() - t0, 1), beleg=beleg, sweep_kandidaten=K)
+              qc=0.5 * (x["ql"] + x["qr"]), s_a=x["s_a"], s_b=x["s_b"], auswertungen=ab.n_eval, guete_art=guete_art(), fallback_fotoauswertungen=ab.n_fallback, dauer_s=round(time.time() - t0, 1), beleg=beleg, sweep_kandidaten=K)
     ml["gang"] = baustein_param(x, zone, ab.dmin)
     ml["kurven"] = {k: [(float(a), round(float(gg), 4), [round(float(f), 3) for f in F]) for a, gg, F in kv] for k, kv in kurven.items()}   # Diagnose je Foto
     return ml
