@@ -1,4 +1,4 @@
-# Werkzeuge: test (237)
+# Werkzeuge: test (238)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -17,6 +17,7 @@
 - `tools/test_code_stand.py` [-] Fester Test (Sekunden, nur Standardbibliothek) fuer tools/code_stand.py (22.11.2026, Nulllauf kette-schwabentor-null-1122c: Zwischenstaende ohne Code-Stand -> Fix lief nie). 1 Hilf
 - `tools/test_colmap_rig_abgleich.py` [seg] test_colmap_rig_abgleich.py - synthetischer Nachbau des Absturzes der Kettenstufe seiten_luecken (22.11.2026, schwabentor-1120, Laeufe 1122c/1122d): "ValueError: [reconstruction.cc
 - `tools/test_dach_dom1_veto.py` [-] test_dach_dom1_veto.py - DOM1-Veto des Wolken-Dachprofils (tools/dach_profil_wolke.dom1_veto, 21.11.2026). Anlass Schwabentor-1120: Hoehen-Tor meldete Dach +1,62 m ueber DOM1 (k 0,
+- `tools/test_dach_form_guards.py` [gen] test_dach_form_guards.py - zwei Dachfehler der Kette schwabentor 1128e (Nutzer 28.11.2026 "Dach Schrott", Bild 3D-Viewer Zwischenbau 1128e). Verwandt: tools/bauteile.py (drehkoerpe
 - `tools/test_dach_profil_duenn.py` [gen] test_dach_profil_duenn.py - Wolken-Dachprofil bei leerer/duenner Dachseite (tools/dach_profil_wolke.py, 22.11.2026). Anlass Lauf schwabentor-1122n (20:16, Stufe bauplan_dachprofil)
 - `tools/test_dach_sichtschatten.py` [seg] test_dach_sichtschatten.py - Fotodach (tools/dach_aus_fotos.py) bei Fotos nur von einer/zwei Seiten (Befund Kette 1122o, 23.11.2026).
 - `tools/test_dach_veto_traufe.py` [-] test_dach_veto_traufe.py - DOM1-Veto darf den DACHUEBERSTAND nicht abschneiden (tools/dach_profil_wolke.dom1_veto + dom1_kachel.dom1_bilinear(klippe), 21.11.2026). Anlass Schwabent

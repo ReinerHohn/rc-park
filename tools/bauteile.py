@@ -679,11 +679,63 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         for (z0, r0, _), (z1, r1, _) in zip(P[:-1], P[1:]): teile.append(M.cylinder(z1 - z0 + 0.005, r0, r1, nseg).translate((x, y, z0)))
         teile.append(M.cylinder((kd[0] - P[-1][0] + 0.005) if kd else dz / 2, P[-1][1], P[-1][1], nseg).translate((x, y, P[-1][0])))
         if kd: teile += kd[1]
+        # 28.11.2026 (Kette 1128e, Nutzer "Anbau-Dach schlecht"): das LoD2-Prisma des Anbaus (ANNAHME Flachdach auf Wandoberkante 13,69 m, Ecken ausserhalb des Kreises) stand
+        # als Kasten um das gemessene geschweifte Kegeldach (Spitze 14,30 m). Ein LoD2-Teil, dessen Grundriss der gemessene Rundkoerper deckt, wird durch ihn ERSETZT, nicht ergaenzt.
+        r_d_ = max([p[1] for p in P] + [float((H.get("dach") or {}).get("r_traufe") or 0.0)])
+        z_d_ = max(P[-1][0] + dz / 2, float((H.get("dach") or {}).get("z_spitze") or 0.0) if kd else 0.0)
+        koerper, bel_l = lod2_teil_durch_rund(koerper, lod2_teile_aus_objekt(datei), x, y, r_d_, z_d_); belege += bel_l
         koerper = koerper + M.batch_boolean(teile, OpType.Add); belege += bel_k
         belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
                            quelle=(f"FOTO-UMRISS (tools/rund_aus_umriss.py): {H.get('umriss', {}).get('fotos')} Fotos, {H.get('umriss', {}).get('beobachtungen')} Umrissbeobachtungen, Drehprofil in {len(P)} Hoehen, Traufe {H.get('traufe')}; Lage aus der dichten Wolke (Wolkenradius {H.get('kreis_wolke', {}).get('r')} m nur Startwert)"
                                    if H.get("mass_quelle") == "foto_umriss" else f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Kreisausgleich Rest {H['kreis']['rest']} m, Drehprofil in {len(P)} Scheiben (tools/wolke_rest.py) - VORLAEUFIG, kein Fotomass"),
                            hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)"))
+    return koerper, belege
+
+
+def lod2_teile_aus_objekt(datei):
+    """LoD2-Grundrissteile im Modellrahmen (u/v wie tools/dach_bauen.gebaeude_aus_lod2) fuer audit/<datei> eines Objekts -> (polys, haupt, hoehen) oder None.
+    hoehen[i] = Prismenhoehe, wie dach_bauen sie fuer einen Teil ohne Dachmessung baut (eigene LoD2-Wandoberkante, sonst LoD2 heights)."""
+    oj = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "objekt.json")
+    try:
+        obj = json.load(open(oj)); gml = obj["lod2"]["gml"]
+        from lod2_gebaeude import grundflaechen
+        from dach_bauen import ccw, _abstand_rand
+        r = obj["rahmen"]; m0, xh, yh, g0 = np.array(r["mitte_utm"], float), np.array(r["xhat_utm"], float), np.array(r["yhat_utm"], float), float(r["gelaende"])
+        meta, gr, wa = grundflaechen(obj, gml)
+        if meta is None: return None
+    except Exception: return None
+    polys = [ccw(np.c_[(p[:, :2] - m0) @ xh, (p[:, :2] - m0) @ yh]) for p in gr]
+    fl = [abs(CrossSection([p.tolist()]).area()) for p in polys]; haupt = int(np.argmax(fl)); hoehen = []
+    for i, uv in enumerate(polys):
+        mw = lambda w: np.r_[(w[:, :2].mean(0) - m0) @ xh, (w[:, :2].mean(0) - m0) @ yh]            # wie dach_bauen: nur EIGENE Waende (nicht am Nachbarteil)
+        eig = [w for w in wa if len(w) >= 3 and _abstand_rand(mw(w), uv) < 0.3 and all(_abstand_rand(mw(w), q) > 0.5 for j, q in enumerate(polys) if j != i)]
+        hs = meta.get("heights") or []
+        hoehen.append(float(max(w[:, 2].max() for w in eig) - g0) if eig else (float(hs[i]) if i < len(hs) else None))
+    return polys, haupt, hoehen
+
+
+def lod2_teil_durch_rund(koerper, teile, x, y, r, z_oben, deckung_min=0.8, rand=0.1):
+    """Gemessener Rundkoerper (Achse x/y, groesster Radius r inkl. Traufe, oben bis z_oben) ERSETZT ein LoD2-Nebenteil, dessen Grundriss er zu >= deckung_min deckt
+    (Kreis r + rand). Abgetragen wird das Teilprisma bis max(LoD2-Hoehe, z_oben) + 0,5 m, ohne den Raum der uebrigen LoD2-Teile (Hauptkoerper bleibt unberuehrt).
+    Das Hauptteil wird nie ersetzt. -> (koerper, belege). teile = lod2_teile_aus_objekt(...) oder None (dann unveraendert)."""
+    if not teile: return koerper, []
+    polys, haupt, hoehen = teile; belege = []
+    kreis = CrossSection.circle(float(r) + rand, 96).translate((float(x), float(y)))
+    for i, p in enumerate(polys):
+        if i == haupt: continue
+        cs = CrossSection([p.tolist()]); a = cs.area()
+        if a <= 1e-6: continue
+        dk = (cs ^ kreis).area() / a
+        if dk < deckung_min: continue
+        andere = [CrossSection([q.tolist()]) for j, q in enumerate(polys) if j != i]
+        frei = cs
+        for q in andere: frei = frei - q
+        h = min(max(float(hoehen[i] or 0.0), float(z_oben)) + 0.5, float(z_oben) + 3.0)      # Guard: nie hoeher als 3 m ueber dem Rundkoerper abtragen (Traufe/Ueberstand des Hauptdachs)
+        lo = koerper.bounding_box()[2]
+        v0 = koerper.volume(); koerper = koerper - M.extrude(frei, h - lo + 1.0).translate((0.0, 0.0, lo - 1.0))
+        belege.append(dict(seite="wand", element=f"LoD2-Teil {i} durch Rundkoerper bei x {x:.2f} y {y:.2f} ersetzt (Deckung {dk:.2f})", quelle="bauteile.lod2_teil_durch_rund",
+                           volumen_weg_m3=round(float(v0 - koerper.volume()), 2),
+                           hinweis=f"LoD2-Prisma (Hoehe {hoehen[i]}) stand als Kasten um Schaft/Dach des gemessenen Rundkoerpers (Radius {r:.2f} m, oben {z_oben:.2f} m) - Form aus Fotos geht vor LoD2"))
     return koerper, belege
 
 
@@ -742,6 +794,9 @@ def dach_aus_profil(koerper, datei):
         teile += [M.hull_points(np.vstack([a_, b_]).tolist()) for a_, b_ in zip(fl_[1][:-1], fl_[1][1:])]
         ab = float(fl_[2]) if SF.get("gueltig") and SF.get("profil") and SF.get("angenommen") is not False else None
     else:
+        # 28.11.2026 (Kette 1128e, Nutzer "Dach Schrott": flaeche_foto ungueltig "Fotos uneins" -> Wolkenscheiben; Scheibe z 42,96 wieder 0,26 m BREITER als z 42,46 = umlaufender
+        # Absatz/Kerbe 42-44 m, im Foto gerade Pyramide). Guard: zwischen Traufe und Laternenfuss waechst eine Dachflaeche nach oben nicht nach aussen (nur mit Fotobeleg).
+        if ab is not None: P, bel_mo = dachflaeche_monoton(P); bel_fl = bel_fl + bel_mo
         oben = R(P[-1], P[-1][0] + dz)
         teile = [M.hull_points(R(a_, a_[0]) + R(b_, b_[0])) for a_, b_ in zip(P[:-1], P[1:])] + [M.hull_points(R(P[-1], P[-1][0]) + R(P[-1], P[-1][0] + dz))] + [M.hull_points(R(P[0], z0 - 0.02) + R(P[0], P[0][0]))]
     # 22.11.2026 (Koordinator, Foto IMG_113231/113056: offene Laterne mit Pfosten, Krempe, Haube, Knauf, Nadel - Modell runde Zwiebel): LATERNE aus den Kanten im Inneren
@@ -775,6 +830,23 @@ def dach_aus_profil(koerper, datei):
                           quelle=f"dichte Wolke, {len(P)} Scheiben je {dz} m (tools/dach_profil_wolke.py); ersetzt das LoD2/Laser-Dach (bis {D.get('modell_hoehe_vorher', 0):.1f} m)",
                           hinweis=f"ANNAHME: {ann} von {4 * len(P)} Scheibenseiten ohne Wolke an der gemessenen Achse gespiegelt (Dachflaeche von keinem Foto gesehen); Stufen von {dz} m statt glatter Flaeche; "
                                   + ("Laterne/Spitze darueber aus Fotos" if bel_sp else "Spitze/Knauf ueber dem Wolkenende FEHLT") + "; Dach voll" + ("; ueber der Traufe Dachflaeche aus Fotos (siehe Beleg)" if fl_ else ""))] + bel_sp + bel_tr + bel_fl
+
+
+def dachflaeche_monoton(P, tol=0.02):
+    """Gueltigkeits-Guard fuer Wolken-Dachscheiben [z, a0, a1, b0, b1, ...] von der breitesten Scheibe (Traufe) bis zur obersten (Laternenfuss, darueber Fotos):
+    jede Seite darf nach oben nur zuruecktreten (a0/b0 steigend, a1/b1 fallend, laufendes Minimum der Halbbreite). Wolkenrauschen/Laternenstreuung erzeugte sonst
+    umlaufende Absaetze. -> (P neu, Belege). Unterhalb der Traufscheibe bleibt alles (Ueberstand/Traufkasten)."""
+    if len(P) < 3: return P, []
+    w = [(p[2] - p[1]) + (p[4] - p[3]) for p in P]; i0 = int(np.argmax(w)); Q = [list(p) for p in P]; geaendert = []
+    for i in range(i0 + 1, len(Q)):
+        alt = Q[i][1:5]
+        Q[i][1] = max(Q[i][1], Q[i - 1][1]); Q[i][2] = min(Q[i][2], Q[i - 1][2]); Q[i][3] = max(Q[i][3], Q[i - 1][3]); Q[i][4] = min(Q[i][4], Q[i - 1][4])
+        d_ = max(abs(a_ - b_) for a_, b_ in zip(alt, Q[i][1:5]))
+        if d_ > tol: geaendert.append((round(float(Q[i][0]), 2), round(float(d_), 2)))
+    if not geaendert: return Q, []
+    return Q, [dict(seite="dach", element=f"Dachflaeche monoton: {len(geaendert)} Wolkenscheiben ueber der Traufe auf die darunterliegende begrenzt (z, max. Rueckschnitt m: {geaendert})",
+                    quelle="bauteile.dachflaeche_monoton (Gueltigkeits-Guard, keine Messung)",
+                    hinweis="Wolkenscheibe breiter als die darunter = Rauschen/Streuung, keine belegte Gaube/Auskragung; Dachform weiter aus der Wolke (flaeche_foto ungueltig)")]
 
 
 def flaeche_aus_foto(P, D, n=12):
