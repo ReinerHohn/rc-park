@@ -105,6 +105,6 @@ tj = os.path.join(d, "tor.json"); json.dump(dict(belegt=["x"], neu=1, waende=[di
 k, g = SW.kandidaten(tj, sj); S = json.load(open(sj))
 pruef([w["id"] for w in k] == ["f01"], f"seiten_wiederholung.kandidaten: teilweise ungesehene f01 mit belegter neuer Kamera ({k} {g})")
 src = open(os.path.join(T, "gesamtkette.py")).read()
-pruef('or teil) and not TEILLAUF and seiten_wiederholen(' in src and 'get("teilweise")' in src, "gesamtkette: seiten_wiederholen auch bei teilweise ungesehener Wand (hoechstens einmal, nicht im Teillauf)")
+pruef('or teil) and not ueb_ and not TEILLAUF and seiten_wiederholen(' in src and 'get("teilweise")' in src, "gesamtkette: seiten_wiederholen auch bei teilweise ungesehener Wand (hoechstens einmal, nicht im Teillauf)")
 
 print("ALLE BESTANDEN" if not F else f"{F} FEHLER"); sys.exit(1 if F else 0)

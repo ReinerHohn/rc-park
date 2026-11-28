@@ -79,7 +79,7 @@ def vordach_pruefen(k, bv, soll_ok):
 def laterne_pruefen(k, bd, soll_ok):
     LF = D["laterne_foto"]; A = np.array(LF["achse"], float); Z = LF["zonen"]
     zp = 0.5 * (Z["z_pfosten_unten"] + Z["z_pfosten_oben"])
-    tl = [t for t in k.slice(zp).decompose() if np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - A)) < 1.5]
+    tl = [t for t in k.slice(zp).decompose() if 0.3 < np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - A)) < 1.5]   # 28.11.: Dachkopf an der Achse ist kein Pfosten
     r_ = [float(np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - A))) for t in tl]
     def halb(z):
         q = np.vstack([np.asarray(p) for p in k.slice(z).to_polygons()]); q = q[np.hypot(*(q - A).T) < 3.0]

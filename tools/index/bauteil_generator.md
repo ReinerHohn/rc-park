@@ -1,10 +1,12 @@
-# Werkzeuge: bauteil_generator (66)
+# Werkzeuge: bauteil_generator (69)
 - `tools/_test_baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/baum_erzeugen.py` [-] baum_erzeugen.py - Wissensbaum fuer KI-Suche (Nutzer 20.11.2026: "Informationen baumartig, damit der Kontext nicht vollballert"). Erzeugt (nie von Hand pflegen, nach neuen Dateien 
 - `tools/bauteil_erkennen.py` [-] bauteil_erkennen.py - Quader-Relief -> Bauteile mit freien Massen (Schritt 2 'Quader -> Bauteile', Nutzer 6.11.). oeffnungen(): Segmentbogen-Oeffnungen (Rechteck bis Kaempfer zk + 
+- `tools/bauteil_korrektur.py` [seg] bauteil_korrektur.py - FOTO-KORREKTOR JE BAUTEIL (Kettenstufe 'bauteil_korrektur', 25.11.2026; PLAN_HANDMODELL_IN_KETTE: der Handbau kam weit, weil jemand das GEBAUTE Bauteil am Fo
 - `tools/bauteil_kreis.py` [-] bauteil_kreis.py - der Konvergenz-Kreis OHNE Koordinator (Nutzer 9.11.: "Das soll die Pipeline doch bitte selbst machen").
 - `tools/bauteil_overlay.py` [seg] bauteil_overlay.py - Overlay EINES Bauteils (Knick-/Umrisskanten) auf kalibrierte Fotos, leicht (kein Z-Puffer gegen Fremdteile; nur fuer freiliegende Teile wie Gauben). bauteil_ov
+- `tools/bauteil_schleife.py` [-] bauteil_schleife.py - SCHNELLE BAUTEIL-SCHLEIFE (TEILBAU): ein Bauteil neu messen + bauen + Detailbild + Bestand-Tor seiner Zone + Handvergleich-Zeile, auf den EINGEFRORENEN Ergebn
 - `tools/bauteil_sichtliste.py` [seg] bauteil_sichtliste.py - Sichtliste je Bauteil (Koordinator/Nutzer 2026-11-09, Pflicht nach jedem Bau): jedes aktive Bauteil bekommt das Foto, auf dem es am besten zu sehen ist (gro
 - `tools/bauteile.py` [gen] bauteile.py - gemeinsame Bausteine fuer Generatoren (herausgezogen aus modelle/schwab_v3_gen.py, 15.11.2026, Nutzer: "so gut muss der Rest auch werden").
 - `tools/bauwerk_generator.py` [gen] bauwerk_generator.py — GENERISCHE Bauwerk-Engine als BIBLIOTHEK VON ELEMENT-GENERATOREN.
@@ -13,6 +15,7 @@
 - `tools/dach_bauen.py` [gen] dach_bauen.py - Baukoerper je Objekt automatisch aus LoD2-Grundriss + gemessenem Dach (dach.json aus tools/dach_vermessen.py).
 - `tools/dach_dop_check.py` [seg] dach_dop_check.py — GUARD: prüft die Modell-Dachaufsicht gegen das DOP-Luftbild. Das DOP zeigt, wie viele zusammenhängende Dächer es WIRKLICH gibt. Fehler, der mich erwischte: ich 
 - `tools/dach_optimieren.py` [seg] dach_optimieren.py — autonome Varianten-Schleife mit dem OVERLAY-IoU als Zielfunktion. Variiert Dach-Sweep (ROOF_SWEEP) + First-Länge/Spitzigkeit (ROOF_INSET), baut Massing+Hybrid 
+- `tools/dach_overlay_vergleich.py` [seg] dach_overlay_vergleich.py - Pruefbild Foto | Dachflaeche alt/neu (25.11.2026, Befund Kette 1122zd Turmdach zerstueckelt). Verwandt/Vorlaeufer: tools/dachflaeche_aus_umriss.py bild(
 - `tools/dach_params_ndom.py` [seg] dach_params_ndom.py — Dach-FORM-Parameter direkt aus dem LASER (nDOM = DOM1-DGM1) messen: First-Höhe, Trauf-Höhe (Dach-Unterkante am Gebäuderand), First-LÄNGE (→ Walm-Inset/Spitzig
 - `tools/dach_vermessen.py` [seg] dach_vermessen.py <objekt.json> [--wolke npy] - Dachform je LoD2-Grundflaeche aus Laser DOM1 (allgemein, je Objekt; Nullstart-Schritt 'dach').
 - `tools/dachflaeche_aus_umriss.py` [seg] dachflaeche_aus_umriss.py - FORM DER HAUPTDACHFLAECHE (gerade / geschweift / gewoelbt) und FUSSPUNKT DES AUFSATZES aus den Foto-Silhouetten, 21.11.2026.

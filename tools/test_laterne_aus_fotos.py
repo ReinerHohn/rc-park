@@ -124,7 +124,7 @@ with tempfile.TemporaryDirectory() as td:
     pj = os.path.join(td, "dach_profil.json")
     json.dump(dict(o=AX, d=[1, 0], n=[0, 1], z0=40.0, schritt=0.5, wand_halb=[3, 3], scheiben=prof, spitze_foto=SFb, laterne_foto=dict(LF, nadel_z=53.8)), open(pj, "w"))
     kg, bel = BT.dach_aus_profil(M.cube((6, 6, 40)).translate((AX[0] - 3, AX[1] - 3, 0)), pj)
-    zt = kg.bounding_box()[5]; ns = len(kg.slice(47.5).decompose())
+    zt = kg.bounding_box()[5]; ns = sum(1 for t in kg.slice(47.5).decompose() if np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - AX)) > 0.3)   # 28.11.: Dachkopf an der Achse (bauteile.dach_spitze) ist kein Pfosten
     pruef(abs(zt - 53.8) < 0.05 and len(kg.decompose()) == 1 and ns == 4 and any("Laterne aus Fotokanten" in b["element"] for b in bel),
           f"Generator dach_aus_profil + laterne_foto: oben {zt:.2f} (Nadel 53,8), Koerper {len(kg.decompose())}, Schnitt z 47,5: {ns} Pfosten, Beleg {[b['element'][:40] for b in bel if 'Laterne' in b['element']]}")
 
