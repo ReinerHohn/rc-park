@@ -1,5 +1,4 @@
-# Werkzeuge: test (245)
-# Werkzeuge: test (236)
+# Werkzeuge: test (247)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -98,6 +97,7 @@
 - `tools/test_keine_ekernbindung.py` [-] test_keine_ekernbindung.py - Hardware-Bug-Test (27.11.2026): CPU-Jobs duerfen NICHT immer auf die langsamen E-Kerne 16-27 festgenagelt werden. Lehre: job_start.sh band jeden reinen
 - `tools/test_kette_1122c.py` [-] test_kette_1122c.py - fester Test (CPU, Sekunden, echte kleine Fixtures aus dem Kettenlauf schwabentor-1120 1122c, 22.11.2026).
 - `tools/test_kette_beleg.py` [-] test_kette_beleg.py - Beleg-Helfer gegen 'stille Erfolge' (tools/kette_beleg.py, gesamtkette.beleg/sweep_altstand; Audit modelle/AUDIT_STILLE_ERFOLGE_2026-11-23.md). Synthetisch, S
+- `tools/test_kette_codestand.py` [-] test_kette_codestand.py (~3 s) - CODESTAND-PREFLIGHT der Kette (tools/kette_codestand.py) und Zweig-Inventur (tools/zweige_inventur.py) an einem Wegwerf-Repo. Verwandt: tools/test_
 - `tools/test_kette_kreis_orthos.py` [seg] test_kette_kreis_orthos.py - fester Test (CPU, < 20 s, ohne Daten) fuer den KREISFALL der Kette (22.11.2026, Kettenlauf schwabentor 1121v).
 - `tools/test_kette_stabil.py` [seg] test_kette_stabil.py - feste, schnelle Tests gegen STILLE Fehler der Gesamtkette (17.11.2026; Aufruf aus tools/schnelltest.sh, ~15 s, nur Kleinstdateien). Zweite Durchsicht 17.11.2
 - `tools/test_kette_tempo.py` [gen] test_kette_tempo.py - Tempo-Umbau der Kette (21.11.2026) ohne Rechenlast pruefen: 1. fassaden_kette._waende_parallel: Ausgabe in Wandreihenfolge (wie seriell), GPU-Teil (_gpu_run) 

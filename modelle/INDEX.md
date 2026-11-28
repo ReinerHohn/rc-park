@@ -11,10 +11,10 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/METHODE_SEITEN_SFM.md` (16 kB) Methode: Seiten-SfM für Bauten mit ähnlichen Seiten (ab 21.11.2026)
 - `modelle/REGELN_AUSFUEHRLICH.md` (10 kB) RC-Park – Arbeitsregeln (gelten für jede Sitzung, jedes Objekt)
 - `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (72 kB) Rezept: Gebäude aus Fotos zum H0-Modell (Stand 9.11.2026 abends) -> Inhalt `modelle/inhalt/REZEPT_GEBAEUDE_AUS_FOTOS.md` (97 Abschnitte)
-- `modelle/VORLAGE_BAUTEIL_RUNDE.md` (9 kB) Vorlage: Bauteil-Runde (ein Bauteil neu oder richtig bauen)
+- `modelle/VORLAGE_BAUTEIL_RUNDE.md` (10 kB) Vorlage: Bauteil-Runde (ein Bauteil neu oder richtig bauen)
 
 ## Ziel, Stand, Aufgaben
-- `modelle/ZIEL_PIPELINE_H0.md` (23 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (9 Abschnitte)
+- `modelle/ZIEL_PIPELINE_H0.md` (23 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (10 Abschnitte)
 
 ## SfM, Mapper, Lage
 - `modelle/GLOBALER_MAPPER_STABIL.md` (35 kB) Globaler Mapper stabil machen - Versuchsprotokoll und Rezept (ab 19.11.2026) -> Inhalt `modelle/inhalt/GLOBALER_MAPPER_STABIL.md` (18 Abschnitte)

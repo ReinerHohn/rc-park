@@ -582,8 +582,14 @@ def main():
               + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start), flush=True)
         if not TEILLAUF and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
+        cs_ = B.get("code_stand") or {}; print(f"CODESTAND DES LAUFS: {cs_.get('zweig') or ('DETACHED' if cs_.get('detached') else '?')} @{str(cs_.get('head') or 'kein git')[:9]} in {cs_.get('wurzel', ROOT)}" + (" - UEBERSTIMMT: " + "; ".join(cs_.get("sperre") or [])[:200] if cs_.get("ueberstimmt") else ""), flush=True)
         print("GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
     _ABSCHLUSS[0] = abschluss
+    try:                                                                       # 28.11.2026 CODESTAND (tools/kette_codestand.py): 1128e/f liefen aus main ohne Integrationszweig merge-1128
+        import kette_codestand as KC; _CS, _CS_G, _CS_SPERRE = KC.preflight(ROOT, a.ziel); B["code_stand"] = _CS; B["schritte"][n_start - 1]["code"] = _CS.get("head", "kein git")
+    except Exception as e: _CS, _CS_G, _CS_SPERRE = {}, [], False; print("CODESTAND nicht bestimmt:", type(e).__name__, e, flush=True)
+    if _CS_SPERRE: return abschluss(3, "CODESTAND GESPERRT: " + "; ".join(_CS_G)[:600] + " (ueberstimmen nur bewusst: RCPARK_PREFLIGHT_ZWEIG=0)")
+    if _CS_G: notiz(B, "code_stand", True, hinweis="UEBERSTIMMT: " + "; ".join(_CS_G)[:400])
     if os.path.islink(P) and not os.path.exists(P) and any(dran(s_) for s_ in ("sfm", "tore", "fassaden", "seiten")):      # 17.11.2026: kaufhaus_gk/pipe zeigt auf eine externe Platte; ist sie nicht eingehaengt, sind alle `exists(pipe/...)` falsch und die Stufen fielen still aus
         notiz(B, "pipe", False, fehler=f"{P} ist eine Verknuepfung auf {os.path.realpath(P)} - Ziel fehlt (Platte nicht eingehaengt?). Stufen sfm/tore/fassaden/seiten finden ihr SfM-Netz, die dichte Wolke und das Netz nicht")
 

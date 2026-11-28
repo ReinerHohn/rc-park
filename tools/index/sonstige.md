@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (146)
+# Werkzeuge: sonstige (149)
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
@@ -41,6 +41,7 @@
 - `tools/kachel_vereinen.py` [seg] kachel_vereinen.py <alt.ply> <neu.ply> <aus.ply> --ausrichtung SFM-AUSRICHTUNG.json [--kachel 12] [--radius 60] [--faktor 1.3]
 - `tools/kaufhaus_bauplan.py` [-] kaufhaus_bauplan.py — bemaßter Bauplan Historisches Kaufhaus Freiburg, aus dem Frontalfoto vermessen (Referenz Traufe 9,7 / First 21,4 m = LOD2 amtlich). Front-Ansicht + Querschnit
 - `tools/kaufhaus_measured.py` [gen] kaufhaus_measured.py — Historisches Kaufhaus Freiburg, FEIN vermessen aus den hochauflösenden Frontalen/Detailfotos (kh_front2025b, kh_fenster, kh_erker) gegen Referenz Traufe 9,7 
+- `tools/kette_codestand.py` [-] kette_codestand.py [--wurzel DIR] [--ziel NAME] [--json] - CODESTAND-PREFLIGHT der Kette: Git-Stempel + Zweig-Sperre (28.11.2026). Anlass: Kette 1128e/1128f liefen aus `main` OHNE 
 - `tools/ketten_match.py` [seg] ketten_match.py - Linienzuege (Rippen) per Mehrfoto-Zuordnung triangulieren: Ketten werden in JEDEM Foto aus der Stabilitaetskarte extrahiert (Skelett, Lueckenschluss, Kreuzungen g
 - `tools/ketten_probe.py` [-] ketten_probe.py - Helfer des Ketten-Probelaufs (tools/ketten_probelauf.sh): Fotowahl, Marken verstellen, Sichern der Kettenausgaben im Code-Ordner, Auswertung.
 - `tools/ketten_probelauf.sh` [sh] ketten_probelauf.sh [--plan] [--grundstand] [--rev REV] [--bis1 STUFE] [--bis2 STUFE] [--n FOTOS] [--erneuern] [--ohne-job] KETTEN-PROBELAUF vor jedem Merge in main (Skill kette-sc
@@ -145,3 +146,5 @@
 - `tools/zier_3d.py` [-] zier_3d.py - Bild-zu-3D fuer Zierteile (Figuren ...) aus zier_ausschnitt.py (2026-11-05).
 - `tools/zier_ausschnitt.py` [seg] zier_ausschnitt.py - Ausschnitte erkannter Zierteile (Figuren, Wappen ...) in VOLLER Fotoaufloesung aus den Originalfotos (2026-11-05).
 - `tools/zswap_an.sh` [sh] zswap_an.sh [an|aus|stand] - komprimierte Auslagerung im Arbeitsspeicher (zswap) vor der Auslagerungsdatei auf der SSD. Grund (Nutzer 20.11.2026, modelle/HARDWARE_STAND_2026-11-20.
+- `tools/zweige_inventur.py` [-] zweige_inventur.py [--wurzel DIR] [--basis origin/main] [--aus PREFIX] [--tage 14] [--allowlist DATEI] - ZWEIG-INVENTUR: was ist NICHT in main? (28.11.2026) Anlass (Nutzer 28.11.: 
+- `tools/zweige_sichern.sh` [sh] zweige_sichern.sh [--plan] [--seit YYYY-MM-DD] [--alle] - ZWEIG-SICHERUNG (28.11.2026, Nutzer: "Ich will nichts verlieren"): pusht jeden lokalen Zweig mit eigenen Commits, die nich
