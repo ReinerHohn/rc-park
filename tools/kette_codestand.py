@@ -64,10 +64,11 @@ def pruefen(S, liste=None, ziel="", wurzel=R0):
     elif S.get("zweig") not in ["main"] + iz: g.append(f"Code-Checkout auf Zweig '{S.get('zweig')}' - weder main noch Integrationszweig (tools/integrationszweige.txt)")
     for z in iz:
         if z == S.get("zweig"): continue
-        if _git(wurzel, "rev-parse", "-q", "--verify", z + "^{commit}")[0] != 0:
+        ref = next((r for r in (z, "origin/" + z, "origin/sicherung-zweige/" + z) if _git(wurzel, "rev-parse", "-q", "--verify", r + "^{commit}")[0] == 0), None)
+        if not ref:
             g.append(f"Integrationszweig '{z}' existiert hier nicht (Liste veraltet oder Zweig nur auf anderem Rechner: git fetch)"); continue
-        if _git(wurzel, "merge-base", "--is-ancestor", z, "HEAD")[0] != 0:
-            n = _git(wurzel, "rev-list", "--count", "HEAD.." + z)[1]
+        if _git(wurzel, "merge-base", "--is-ancestor", ref, "HEAD")[0] != 0:
+            n = _git(wurzel, "rev-list", "--count", "HEAD.." + ref)[1]
             g.append(f"Integrationszweig '{z}' ({n} Commits) ist NICHT in diesem Code-Stand - zuerst mergen (Fall 1128e/f: merge-1128 fehlte)")
     if S.get("tools_uncommittet"):
         g.append(f"{len(S['tools_uncommittet'])} uncommittete tools-Dateien ({', '.join(S['tools_uncommittet'][:5])}) - Lauf waere nicht wiederholbar; erst committen")
