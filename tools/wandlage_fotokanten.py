@@ -5,12 +5,16 @@ Befund 1122x (audit/ebenen_abweichung.json, Fassade f00 'erfunden 0,98 / Form fe
 Fotokanten 0,32-0,38 m DAHINTER, die dichte Wolke ebenfalls (-0,40). Gemessen an allen Fassaden des Schwabentors: f00 -0,32 / f01 -0,27 (beide Wolke bestaetigt),
 f02 nicht belastbar (Wolke -0,36), f03 +0,10 (Wolke 0,00, Fotokanten-Median -0,05: widerspruechlich). KERNMETHODE: Form = Fotokanten, LoD2/Wolke nur Lage-Veto.
 Je Wand-Ebene aus <ebenen>/ebenen.json (tools/ebenen_bauplan.py: w = RANSAC-Wandebene der Fotokanten-Sweepzellen, fassade_tiefe 'wand_ebene'):
+  Wandlage w = LOTRECHTER Kanten-Median (Median w der Sweep-Punkte auf der ggf. geneigten RANSAC-Ebene +-tol; kanten_beleg), nicht der Ebenenwert am Bezugspunkt
+  (28.11.2026: f03 Ebene +0,094 am Boden, 1,5 Grad geneigt, Kanten-Median -0,048 - eine lotrechte Scheibe gehoert auf den Median).
   UEBERNOMMEN nur, wenn
     (a) Fotokanten-Ebene belastbar: Wandebene vorhanden ('neigung' = RANSAC-Ebene, sonst w = 0 Ersatz), Sweep-Punkte >= --min_punkte, Anteil auf der Ebene (+-tol) >= --min_anteil,
-        Streuung (Median |w - w_ebene| der Punkte) <= tol;
+        Streuung (Median |w - w_ebene| der Punkte) <= tol (Fototoleranz);
     (b) |w| >= --min_versatz (sonst liegt die Wand schon auf der Ebene - nichts zu tun);
-    (c) dichte Wolke bestaetigt DIESELBE Seite: Modus der Wolken-Tiefe im Wandfeld hat dasselbe Vorzeichen wie w und liegt <= tol von w.
+    (c) KEIN Widerspruch der dichten Wolke (nur Lage-Veto): Veto nur, wenn der Modus der Wolken-Tiefe im Wandfeld WEITER als tol von w liegt. Keine/zu wenig Wolke =
+        keine Aussage, kein Veto (bis 28.11.: Ablehnung, und Vorzeichenregel 'gleiche Seite' - Wolke wirkte formgebend, Audit 28.11. f03).
   Sonst bleibt die alte Ebene (LoD2) und die Zeile nennt den Grund.
+Verwandt: tools/ebenen_bauplan.py (liefert ebenen.json/Sweep), tools/ebenen_schleife.py (gleiche Korrekturdatei), bauteile.korrekturen_aus_json (Verbraucher). Vorlaeufer: keiner.
 Uebernommene Waende werden als Korrektur art 'wandversatz' (id 'wl_<fassade>', quelle dieses Werkzeug) in audit/schleife_korrekturen.json geschrieben; eigene Eintraege
 eines frueheren Laufs werden ersetzt, fremde (tools/ebenen_schleife.py) bleiben. Dort liest sie schon jeder Verbraucher:
   bauteile.korrekturen_aus_json(art='wandversatz') setzt die Wand am GRUNDKOERPER (vor Relief/Fenster/Vorbau) als durchgehende Scheibe ueber die ganze Wandbreite zurueck ->
@@ -38,35 +42,46 @@ def wolke_modus(WO, e, schritt=0.04, reich=2.5, rand=0.5):
     return round(float(b[k] + schritt / 2), 3), int(m.sum())
 
 
-def kanten_beleg(e):
-    """Fotokanten-Beleg der Wandebene: (punkte, anteil auf der Ebene, Streuung = Median |w - w_ebene|). Punkte aus e['sweep'] (falls lesbar), sonst aus ebenen.json."""
-    n_ = int(e.get("punkte") or 0); anteil = e.get("auf_ebene_anteil"); streu = None
+def kanten_beleg(e, tol=0.15):
+    """Fotokanten-Beleg der Wandebene: (punkte, anteil auf der Ebene, Streuung = Median |w - w_ebene|, w_lot). Punkte aus e['sweep'] (falls lesbar), sonst aus ebenen.json.
+    w_lot = LOTRECHTE Wandlage der Fotokanten = Median w der Punkte auf der (ggf. geneigten) RANSAC-Ebene (+-tol). 28.11.2026: e['w'] ist der Ebenenwert am Bezugspunkt
+    (u_ref, z_ref ~ Boden); bei Neigung (Schwabentor f03: c_z -0,0079/m, 1,5 Grad) liegt er weit neben den Kanten (f03 +0,094 am Boden, Kanten-Median -0,048) - die
+    Korrektur setzt aber eine LOTRECHTE Scheibe, deren beste Lage der Median der Kantenpunkte ist. Ohne lesbaren Sweep: w_lot = e['w']."""
+    n_ = int(e.get("punkte") or 0); anteil = e.get("auf_ebene_anteil"); streu = None; w_lot = float(e["w"])
     if e.get("sweep") and os.path.exists(e["sweep"]):
         try:
             P = np.load(e["sweep"])["P"].astype(float); o = np.array(e["o"], float); d = np.array(e["d"], float); n = np.array(e["n"], float); u0, u1, z0, z1 = e["zone"]
-            u = (P[:, :2] - o) @ d; z = P[:, 2]; w = (P[:, :2] - o) @ n - float(e["w"])
+            u = (P[:, :2] - o) @ d; z = P[:, 2]; w_roh = (P[:, :2] - o) @ n; w = w_roh - float(e["w"])
             ne = e.get("neigung")
             if ne: w = w - (ne["b_u"] * (u - ne["u_ref"]) + ne["c_z"] * (z - ne["z_ref"]))
-            m = (u >= u0) & (u <= u1) & (z >= max(z0, 0.0)) & (z <= z1); w = w[m]; n_ = int(m.sum())
-            if n_: streu = round(float(np.median(np.abs(w))), 3)
+            m = (u >= u0) & (u <= u1) & (z >= max(z0, 0.0)) & (z <= z1); n_ = int(m.sum())
+            if n_:
+                streu = round(float(np.median(np.abs(w[m]))), 3); auf = m & (np.abs(w) <= tol)
+                if auf.sum(): w_lot = float(np.median(w_roh[auf]))
         except Exception: pass
-    return n_, anteil, streu
+    return n_, anteil, streu, round(w_lot, 3)
 
 
 def entscheiden(e, w_wolke, tol=0.15, min_punkte=300, min_anteil=0.5, min_versatz=0.08, w_alt=0.0):
-    """Eine Wand: -> dict(alt_w, neu_w, uebernommen, grund, beleg). Gueltigkeits-Guard (a)-(c) siehe Kopf; alt_w = Koerperwand (LoD2-Fassadenebene, w 0)."""
-    w = float(e["w"]); n_, anteil, streu = kanten_beleg(e)
-    beleg = dict(w_fotokanten=round(w, 3), punkte=n_, auf_ebene_anteil=anteil, streuung=streu, ransac=bool(e.get("neigung")), w_wolke=w_wolke)
+    """Eine Wand: -> dict(alt_w, neu_w, uebernommen, grund, beleg). alt_w = Koerperwand (LoD2-Fassadenebene, w 0). KERNMETHODE: die LAGE kommt aus den Fotokanten,
+    die Wolke ist nur Lage-VETO. Uebernommen, wenn
+      (a) Fotokanten belastbar: RANSAC-Wandebene, Punkte >= min_punkte, Anteil auf der Ebene >= min_anteil, Streuung <= tol (Fototoleranz);
+      (b) |w_lot - alt| >= min_versatz (sonst liegt die Wand schon auf den Kanten);
+      (c) KEIN WIDERSPRUCH der Wolke: Veto nur, wenn die Wolke eine eigene Flaeche (Modus, >= 100 Punkte) WEITER als tol von w_lot zeigt.
+          Keine Wolke / zu wenig Punkte = keine Aussage (frueher Ablehnung). Wolke innerhalb tol = vereinbar, auch mit anderem Vorzeichen gegen alt_w
+          (28.11.2026: f03 Wolke +0,000 lag 0,094 neben den Kanten - unter der Toleranz, trotzdem 'bestaetigt nicht' = Wolke wirkte formgebend)."""
+    n_, anteil, streu, w = kanten_beleg(e, tol)
+    beleg = dict(w_fotokanten=w, w_ebene_bezug=round(float(e["w"]), 3), punkte=n_, auf_ebene_anteil=anteil, streuung=streu, ransac=bool(e.get("neigung")), w_wolke=w_wolke)
     gr = []
     if not e.get("neigung"): gr.append("keine RANSAC-Wandebene der Fotokanten (fassade_tiefe nicht belastbar)")
     if n_ < min_punkte: gr.append(f"nur {n_} Fotokantenpunkte (< {min_punkte})")
     if anteil is None or anteil < min_anteil: gr.append(f"Anteil auf der Ebene {anteil} (< {min_anteil})")
     if streu is None or streu > tol: gr.append(f"Streuung {streu} m (> {tol})")
     if abs(w - w_alt) < min_versatz: gr.append(f"Versatz {w - w_alt:+.3f} m unter {min_versatz} m - Wand liegt schon auf der Ebene")
-    if w_wolke is None: gr.append("keine Wolken-Gegenprobe (zu wenig Wolkenpunkte im Wandfeld)")
-    elif not ((w_wolke - w_alt) * (w - w_alt) > 0 and abs(w_wolke - w) <= tol): gr.append(f"Wolke bestaetigt nicht (Wolke {w_wolke:+.3f}, Fotokanten {w:+.3f}, Toleranz {tol})")
+    if w_wolke is not None and abs(w_wolke - w) > tol: gr.append(f"Wolke widerspricht (Wolke {w_wolke:+.3f}, Fotokanten {w:+.3f}, Abstand {abs(w_wolke - w):.3f} > Toleranz {tol}) - Lage-Veto")
     ok = not gr
-    return dict(id=e["id"], fassade=e["fassade"], alt_w=round(w_alt, 3), neu_w=round(w if ok else w_alt, 3), uebernommen=ok, grund="; ".join(gr) if gr else "Fotokanten belastbar, Wolke bestaetigt", beleg=beleg)
+    gut = "Fotokanten belastbar, " + ("keine Wolken-Gegenprobe (keine Aussage, kein Veto)" if w_wolke is None else f"Wolke vereinbar ({w_wolke:+.3f}, <= {tol} m)")
+    return dict(id=e["id"], fassade=e["fassade"], alt_w=round(w_alt, 3), neu_w=round(w if ok else w_alt, 3), uebernommen=ok, grund="; ".join(gr) if gr else gut, beleg=beleg)
 
 
 def ecken_u(e, nachbarn, winkel=5.0, such=1.0, ueber=0.05):
@@ -95,7 +110,7 @@ def korrektur(e, E, nachbarn=()):
     _, _, z0, z1 = e["zone"]; u0, u1, bel = ecken_u(e, nachbarn); E["beleg"]["ecken"] = bel
     return dict(id=f"wl_{e['fassade']}", ebene=e["id"], art="wandversatz", schluessel=None, fassade=e["fassade"], o=e["o"], d=e["d"], n=e["n"], u0=round(u0, 3), u1=round(u1, 3), z0=min(z0, 0.0) - 0.05, z1=z1,
                 w_ist=E["alt_w"], w_soll=E["neu_w"], angenommen=True, quelle=QUELLE, zeit=time.strftime("%Y-%m-%d %H:%M"),
-                grund=f"Wandebene {e['id']} aus Fotokanten {E['neu_w']:+.2f} m gegen die Koerperwand (Wolke {E['beleg']['w_wolke']:+.2f}); {E['beleg']['punkte']} Kantenpunkte, Streuung {E['beleg']['streuung']} m")
+                grund=f"Wandebene {e['id']} aus Fotokanten {E['neu_w']:+.2f} m (lotrechter Kanten-Median) gegen die Koerperwand (Wolke {('%+.2f' % E['beleg']['w_wolke']) if E['beleg']['w_wolke'] is not None else 'keine'}); {E['beleg']['punkte']} Kantenpunkte, Streuung {E['beleg']['streuung']} m")
 
 
 def main():
@@ -116,7 +131,7 @@ def main():
         ww, nw = wolke_modus(WO, e); E = entscheiden(e, ww, a.tol, a.min_punkte, a.min_anteil, a.min_versatz); E["beleg"]["wolke_punkte"] = nw; ER.append(E)
         if E["uebernommen"]: KN.append(korrektur(e, E, [F for F in NB if F.get("id") != e["fassade"]]))
         b = E["beleg"]
-        print(f"WANDLAGE {E['fassade']}: alt w {E['alt_w']:+.3f} m, neu w {E['neu_w']:+.3f} m, Beleg Fotokanten {b['w_fotokanten']:+.3f} ({b['punkte']} Pkt, {b['auf_ebene_anteil']} auf Ebene, "
+        print(f"WANDLAGE {E['fassade']}: alt w {E['alt_w']:+.3f} m, neu w {E['neu_w']:+.3f} m, Beleg Fotokanten {b['w_fotokanten']:+.3f} lotrecht (Ebene am Bezugspunkt {b['w_ebene_bezug']:+.3f}, {b['punkte']} Pkt, {b['auf_ebene_anteil']} auf Ebene, "
               f"Streuung {b['streuung']}) Wolke {('%+.3f' % b['w_wolke']) if b['w_wolke'] is not None else '-'} ({nw} Pkt), uebernommen {'ja' if E['uebernommen'] else 'nein'} ({E['grund']})"
               + (f", Ecken {b['ecken']}" if b.get("ecken") else ""), flush=True)
     if a.trocken: print(f"-> TROCKEN: {len(KN)} von {len(ER)} Waenden wuerden auf die Fotokanten-Ebene gesetzt (nichts geschrieben)"); return 0

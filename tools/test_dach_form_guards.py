@@ -30,7 +30,7 @@ neben = np.array([[0.0, 5.9], [3.0, 5.9], [3.0, 8.55], [0.0, 8.55]])            
 xr, yr, rs, rt, zt, zs = 1.5, 7.35, 1.6, 1.75, 12.0, 14.3
 def lod2_koerper():
     return M.extrude(CrossSection([haupt.tolist()]), 36.0) + M.extrude(CrossSection([neben.tolist()]), 13.7)
-H = dict(form="rund", angenommen=True, punkte=1000, kreis=dict(x=xr, y=yr, r=rs, rest=0.05), profil=[[z, rs, 50] for z in np.arange(0.25, 11.9, 0.5)],
+H = dict(form="rund", mass_quelle="foto_umriss", angenommen=True, punkte=1000, kreis=dict(x=xr, y=yr, r=rs, rest=0.05), profil=[[z, rs, 50] for z in np.arange(0.25, 11.9, 0.5)],
          dach=dict(gueltig=True, z_traufe=zt, r_traufe=rt, z_spitze=zs, profil=[[zt, rt], [12.6, 1.1], [13.5, 0.45], [zs, 0.0]], familie="geschweift"))
 from pfade import temp_ordner
 tmp = temp_ordner("dachform_"); os.makedirs(os.path.join(tmp, "audit")); KA = os.path.join(tmp, "audit", "koerper_auto.json"); json.dump(dict(haufen=[H]), open(KA, "w"))

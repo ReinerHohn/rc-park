@@ -660,6 +660,10 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
     for H in json.load(open(datei)).get("haufen", []):
         P = H.get("profil") or []
         if H.get("form") != "rund" or len(P) < 4 or H.get("angenommen") is False: continue
+        if H.get("mass_quelle") != "foto_umriss":                                    # 28.11.2026 KERNMETHODE (SPEC_GESTALT_AUS_FOTOKANTEN Inv. 1/2): Wolken-Drehprofil ist keine Gestalt, auch nicht als Rueckfall
+            belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} NICHT gebaut: kein Fotomass (nur Wolken-Drehprofil, {H.get('punkte')} Punkte)", quelle="bauteile.drehkoerper_aus_wolkenrest; tools/wolke_rest.py",
+                               hinweis="Form nur aus Fotokanten (tools/rund_aus_umriss.py, mass_quelle 'foto_umriss'); Wolke nur Lage - Umriss aus Fotos messen"))
+            continue
         x, y = H["kreis"]["x"], H["kreis"]["y"]; dz = P[1][0] - P[0][0]; weg = []
         # 24.11.2026 GLATTER PUTZ-SCHAFT (Befund 1122zb f04, Treppenturm: Foto glatter weisser Putz bis zum Gesims, Modell 0,7-m-Kerbe z 10,5-12,2 und 48-Eck mit 0,2-m-Facetten):
         # (a) Profilhoehen am Suchrand der Umrissmessung sind kein Messwert (rund_aus_umriss.profil_bereinigen; Daten vor diesem Fix tragen sie noch);
@@ -684,12 +688,37 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         r_d_ = max([p[1] for p in P] + [float((H.get("dach") or {}).get("r_traufe") or 0.0)])
         z_d_ = max(P[-1][0] + dz / 2, float((H.get("dach") or {}).get("z_spitze") or 0.0) if kd else 0.0)
         koerper, bel_l = lod2_teil_durch_rund(koerper, lod2_teile_aus_objekt(datei), x, y, r_d_, z_d_); belege += bel_l
-        koerper = koerper + M.batch_boolean(teile, OpType.Add); belege += bel_k
+        ans_, bel_a = rund_anschluss(koerper, x, y, P, kd[0] if kd else P[-1][0] + dz / 2, nseg); belege += bel_a
+        koerper = koerper + M.batch_boolean(teile + ans_, OpType.Add); belege += bel_k
         belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
                            quelle=(f"FOTO-UMRISS (tools/rund_aus_umriss.py): {H.get('umriss', {}).get('fotos')} Fotos, {H.get('umriss', {}).get('beobachtungen')} Umrissbeobachtungen, Drehprofil in {len(P)} Hoehen, Traufe {H.get('traufe')}; Lage aus der dichten Wolke (Wolkenradius {H.get('kreis_wolke', {}).get('r')} m nur Startwert)"
                                    if H.get("mass_quelle") == "foto_umriss" else f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Kreisausgleich Rest {H['kreis']['rest']} m, Drehprofil in {len(P)} Scheiben (tools/wolke_rest.py) - VORLAEUFIG, kein Fotomass"),
                            hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)"))
     return koerper, belege
+
+
+def rund_anschluss(koerper, x, y, P, z_oben, nseg=48, max_luecke=0.15, ueber=0.05, schritt=0.01):
+    """28.11.2026: Anschluss eines gemessenen Rundkoerpers an den Baukoerper, wenn das LoD2-Nebenteil dazwischen entfaellt (dach_bauen.nebenteile_durch_rund).
+    Schwabentor rund0: Schaft r 1,555 bei y 22,91, Hauptkoerper-Nordwand y ~21,34 - der Kreis BERUEHRT die Wand nur (Flaeche im Hauptgrundriss 0,000 m2) -> zweiter Koerper.
+    Luecke g = kleinster Abstand Schaftkreis (kleinster Profilradius) -> Koerperschnitt in Schaftmitte, gesucht in 1-cm-Schritten bis max_luecke (Fototoleranz).
+    g <= max_luecke: Schaft wird um g + ueber zum Koerper hin gezogen (Huelle zweier Zylinder, z 0..z_oben) - folgt dem gemessenen Radius, kein Musterteil.
+    Ueberlappt der Schaft schon (g = 0, >= 0,01 m2): nichts. g > max_luecke: freistehend, nichts gebaut, Beleg. -> ([Teile], Belege)."""
+    r = float(min(p[1] for p in P)); z_m = 0.5 * float(z_oben); cs = koerper.slice(z_m)
+    if cs.is_empty(): return [], []
+    kreis = lambda r_: CrossSection.circle(r_, nseg).translate((float(x), float(y)))
+    if (cs ^ kreis(r)).area() >= 0.01: return [], []
+    g = None
+    for k in range(1, int(round(max_luecke / schritt)) + 1):
+        if (cs ^ kreis(r + k * schritt)).area() > 1e-4: g = k * schritt; break
+    if g is None:
+        return [], [dict(seite="wand", element=f"Rundkoerper bei x {x:.2f} y {y:.2f} ohne Anschluss: Luecke zum Baukoerper > {max_luecke} m (z {z_m:.1f})", quelle="bauteile.rund_anschluss",
+                         hinweis="freistehend gebaut (eigener Koerper im STL) - Lage pruefen, nicht verschoben")]
+    c = np.array((cs ^ kreis(r + g + ueber)).bounds(), float); m_ = np.array([0.5 * (c[0] + c[2]), 0.5 * (c[1] + c[3])]) - np.array([x, y], float)
+    dirn = m_ / max(np.linalg.norm(m_), 1e-9); v = dirn * (g + ueber)
+    zyl = M.cylinder(float(z_oben), r, r, nseg)
+    teil = M.hull(zyl.translate((float(x), float(y), 0.0)) + zyl.translate((float(x + v[0]), float(y + v[1]), 0.0)))
+    return [teil], [dict(seite="wand", element=f"Rundkoerper bei x {x:.2f} y {y:.2f}: Anschluss an den Baukoerper, Luecke {g:.2f} m (<= {max_luecke}) ueberbrueckt, z 0..{z_oben:.2f}",
+                         quelle="bauteile.rund_anschluss (Gueltigkeits-Guard, keine Messung)", hinweis=f"Schaft r {r:.2f} m um {g + ueber:.2f} m Richtung ({dirn[0]:+.2f}, {dirn[1]:+.2f}) gezogen")]
 
 
 def lod2_teile_aus_objekt(datei):
