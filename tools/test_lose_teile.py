@@ -13,6 +13,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from manifold3d import Manifold as M
 import bauteile as BT
+from pfade import temp_ordner                                         # Temp auf der Datenplatte, beim Ende aufgeraeumt (Schnelltest temp_ordner)
 
 fehler = []
 def pruef(ok, text):
@@ -25,7 +26,7 @@ def wand():          # Wandscheibe x -1..0 (Aussenflaeche x = 0, Normale +x), y 
 def kasten_json(ox, w0=-0.033, w1=0.543):
     H = dict(form="kasten", id="kasten0", angenommen=True, punkte=221, mass=dict(o=[ox, 0.0], d=[0.0, 1.0], n=[1.0, 0.0], u0=-0.2, u1=0.43, w0=w0, w1=w1, z0=1.0, z1=1.17,
              bis_boden=True, flaechen={"front": 0.5}, winkel_front=2.6, rest=0.007))
-    f = os.path.join(tempfile.mkdtemp(prefix="test_lose_teile_"), "koerper_auto.json"); json.dump(dict(haufen=[H]), open(f, "w")); return f
+    f = os.path.join(temp_ordner("test_lose_teile_"), "koerper_auto.json"); json.dump(dict(haufen=[H]), open(f, "w")); return f
 
 # ---- A: Wand 0,26 m zurueckgesetzt -------------------------------------------------------------------------------------------------------------
 f = kasten_json(0.26)
