@@ -229,3 +229,46 @@ Ortsteine) heisst es **mehr messen**, mit eigenem Messplan, weil Z3 nach der Abb
   Zerstueckelung langer Segmente. Das ist ungeprueft, und es wurde absichtlich nicht weiter an Parametern gedreht.
 Offen ist ausserdem die VP-gestuetzte Triangulation (`use_vp_assisted_triangulation`). Sie nutzt nur Bildlinien und waere daher
 nicht zirkulaer. Die Lizenz von JLinkage ist vorher zu pruefen.
+
+## 9. Test T1-T4 vom 28.11.2026 (Agent-Zweig, nur Test, Lizenz egal)
+Fuer den Turm-Kettenlauf abgebrochen (Koordinator). Daten: `/media/oem/rcdaten/tmp/limap_t1` (T1) und `/media/oem/rcdaten/tmp/limap_t2` (T2).
+Werkzeuge: `tools/limap_zone.py` mit neuen Schaltern (`--gluestick --topk --vp --ebenen --punkte --ba --setze --det_aus --merge`),
+`tools/limap_trichter.py`, `tools/limap_senkrecht.py`, `tools/limap_draufsicht.py`. Alle Laeufe nutzen die DeepLSD-Linien von z1/echt wieder
+(`--det_aus`), deshalb brauchen die Parameterlaeufe keine GPU.
+
+Ursache fuer die fehlenden Gesimslinien (Trichter, `limap_trichter.py` auf z1/echt):
+- An den 3 Gesimskanten gibt es 38-58 2D-Segmente in 17-21 Bildern.
+- Daraus entstehen 780-1878 Paare, davon 214-375 mit IoU >= 0,1. Davon liegen 116-164 Vorschlaege <= 20 cm an der Referenz, aber nur 9-15 <= 5 cm.
+- Die Vorschlaege streuen um die Referenz: im Median dz ~0 und dw -3 bis -7 cm, p10/p90 aber +-20 cm in z und w.
+- Im Endmodell bleibt 0 davon uebrig.
+- Damit liegt der Verlust in der Auswahl und Bewertung im exhaustive-Modus. ANNAHME: Mehrdeutigkeit zwischen parallelen Waagerechten.
+
+T1 (Z1, K_S = 7,5 m von 17,75 m):
+- Basis wiederholt bitgleich mit 391 Linien, K_L = 0.
+- Einzelparameter, alle mit K_L = 0: iou 0, sensitivity 85, fullscore 0,5, scale_inv 0,02 und 0,05, linker3d Winkel 20, n_visible 2,
+  filtering2d 10 px/15 Grad, sv 85, overlap 2, min_length 40, 2D-merge, nb 20.
+- Alle Lockerungen zusammen: K_L = 5,7 m. Ganze Wand 11,6 gegen 10,7 m.
+- **GlueStick statt exhaustive: K_L = 7,0 m** (die Kante z 26,81 ganz, Sweep dort 3,3 m; die Kante z 27,36 mit 0 gegen Sweep 4,2 m).
+  Ganze Wand: K_L 10,6 gegen K_S 10,7 m, 310 belegte Linien, Score 0,82 bei Zufall 0,45.
+  Nullkontrollen: N1 (Posen vertauscht) 0 Linien. N2 (10 cm Posenfehler) 92 Linien, K_L 0.
+- GlueStick+VP: K_L = 0. GlueStick+VP+Punkte+BA (also LIMAP-Standard ohne Ebenen): K_L = 0. Ursache ungeklaert.
+- Exhaustive mit VP auf der CPU: Abbruch nach 15 min (Abbruchregel).
+- Nicht gelaufen (Stopp durch den Koordinator): Wiederholbarkeit GlueStick (gs_seed), N2 bei 5 cm, topk 3/10, GlueStick nb 20,
+  GlueStick+OpenCV-LSD, VP+Lockerung.
+- pxwplanar fehlt in venv-limap und ist nicht installiert.
+
+T2 Senkrechte (ganze Wand f01, `limap_senkrecht.py`):
+- Ganze Wand, Basis: LIMAP hat 128 belegte Senkrechte mit 104 m. Die Sweep-Punkte decken davon nur 15 m ab, die Lage stimmt dort (dw -0,9 cm).
+  Diese Linien liegen fast nur bei z 5-16, also an den Bossenfugen ueber dem Tor und an den Turmecken.
+- Band der Eckquader (z 12-25):
+  - Basis: LIMAP 16 Linien mit 34 m gegen Sweep 153 Linien mit 69 m.
+  - GlueStick: LIMAP 25 Linien mit 22 m gegen 69 m.
+  - Die Zahnung der Eckquader findet nur der Sweep (Bild `limap_t2/senk_gs_12_25.jpg`).
+- N3 mit ausbalancierten Haelften ist **nicht gelaufen** (Stopp). Die Zone liegt bereit unter `limap_t2/zone_ganz_bal.json` und `n3.txt`.
+
+T3 nur teilweise (ganze Wand bewertet, Galerie Z3 nicht). T4 LiP-Map lokal abgebrochen: Es braucht nvcc bzw. ein CUDA-Toolkit
+(diff-rect-rasterization, pytorch3d) sowie conda mit py3.10 und torch 2.3.1, und hier fehlt beides. Die Einrichtung dauert sicher > 60 min, dazu kommt eine
+eigene Posen-Umwandlung. Das ist Kandidat fuer den Pod-Agenten.
+
+Bilder: `limap_t1/bild_gs.jpg` (GlueStick, Holdout IMG_113852), `limap_t1/bild_basis.jpg`, `limap_t1/drauf_z1_{basis,gs,locker}.jpg`,
+`limap_t2/senk_echt.jpg`, `limap_t2/drauf_echt.jpg`, `limap_t2/senk_gs_0_99.jpg` und `limap_t2/senk_gs_12_25.jpg`.

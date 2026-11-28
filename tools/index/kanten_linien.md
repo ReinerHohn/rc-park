@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (61)
+# Werkzeuge: kanten_linien (64)
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
 - `tools/epilinie.py` [seg] epilinie.py - Epipolarlinie eines Pixelpicks in weiteren Kameras (Hilfe fuer foto_mass.py --tri).
@@ -36,11 +36,14 @@
 - `tools/koerper_kantenliste.py` [-] koerper_kantenliste.py - Koerper (v11) als Kantenliste mit Kopplungsgruppen fuer das kantenneutrale Tor (tools/kanten_tor.py) und Rueckweg der Korrekturen.
 - `tools/konsolen_sweep.py` [seg] konsolen_sweep.py - Konsolen-Phase und -Form per GPU-Sweep gegen die Stabilitaetskarten ALLER Fotos, die die Konsolenzone sehen (Wiederholungsprior).
 - `tools/limap_auswerten.py` [seg] LIMAP-Linien -> Netzrahmen exportieren und gegen Fotokanten messen (Kontrolle: gleiche Linien um 1,5 m verschoben). venv-limap: limap_auswerten.py <out_dir/geometry_guided_final_mo
+- `tools/limap_draufsicht.py` [seg] limap_draufsicht.py - Bild (28.11.2026, LIMAP-Test): 3D-Linien eines limap_zone-Laufs im Wandrahmen der Zone, links ANSICHT (u-z), rechts DRAUFSICHT (u-w, w = vor der Wand), dazu A
 - `tools/limap_kantenzwang.py` [gen] LIMAP-Linien als Zusatzkanten am Wolkennetz: duenne Stege (4-Eck-Prismen) entlang netzferner Linien, Rahmen Wolke->STL mm = m/0.087. Aufruf: limap_kantenzwang.py NETZ.stl LINIEN.np
 - `tools/limap_lauf.py` [col] LIMAP (BSD-3) 3D-Liniensegmente aus dem dichten COLMAP-Ergebnis (entzerrte Fotos 1600 px + MVS-Tiefenkarten). Aufruf (venv-limap): limap_lauf.py <dicht_dir> <out_dir> [detektor=lsd
 - `tools/limap_proto.py` [col] LIMAP-Prototyp Stufe 2 (venv-limap): limap_proto.py OUTDIR [--detektor lsd] (nach limap_proto_vor.py)
 - `tools/limap_proto_vor.py` [seg] LIMAP-Prototyp Stufe 1 (venv-seg, GPU): Vorbereitung fuer einen kleinen Ausschnitt (Minuten statt Stunden): Ausschnitt = Kugel um ein Zentrum, Fotos = die am besten sehenden, versc
 - `tools/limap_proto_zeigen.py` [col] LIMAP-Prototyp auswerten (venv-limap): limap_proto_zeigen.py OUTDIR PREFIX [--spur 3]. Schreibt Linien (npy) + Overlay auf 2 Fotos (gruen = Spurlaenge >= 5, gelb >= 3) + Frontansic
+- `tools/limap_senkrecht.py` [seg] limap_senkrecht.py - TEST T2 (28.11.2026): SENKRECHTE Kanten (Eckquader, Lisenen, Fugen) LIMAP gegen A-Sweep, am Holdout belegt. Gesims-Referenz (linien_auto) kennt nur Waagerechte
+- `tools/limap_trichter.py` [col] limap_trichter.py - DIAGNOSE (28.11.2026, LIMAP-Test T1): wo verliert LIMAP eine bekannte Referenzkante (z. B. Gesims)? Trichter je Referenzkante aus einem fertigen limap_zone.py-L
 - `tools/limap_zone.py` [col] limap_zone.py - MESSVERSUCH LIMAP je Bauteilzone (25.11.2026, Messplan Doku/projekt/kanten-messen/limap_messplan.md). NUR MESSUNG, kein Einbau. 3D-Linien einer Zone NUR aus Fotos +
 - `tools/linien_bauteile.py` [seg] linien_bauteile.py - WAAGERECHTE LINIEN-BAUTEILE (Gesims, Band, Verdachung, Balkenkopf-Reihe) aus Mehrfoto-Kanten (Kettenstufe 'bauplan_linien', 24.11.2026). Synonyme: Gesims, Kran
 - `tools/luecken_rippen.py` [seg] luecken_rippen.py - Rippen, die im Foto da sind (Rippenmaske-Skelett, siehe kanten_ketten --farbe band), aber von keinem Modellpfad gedeckt sind, als neue Pfade vorschlagen. Aufruf

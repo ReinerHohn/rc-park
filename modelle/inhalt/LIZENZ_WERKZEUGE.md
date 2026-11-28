@@ -18,3 +18,4 @@
 - Z.159: ## Nachtrag 2026-11-22: Primaerquellen-Pruefung Code UND Gewichte (9 Werkzeuge)
 - Z.216: ## Nachtrag 2026-11-22 (spaet): Befunde aus der Bruecken-Recherche
 - Z.232: ## Nachtrag 2026-11-25 (Wissenssuche: Satz-Embedding, nur internes Werkzeug)
+- Z.239: ## 2026-11-28 LIMAP-Test T1-T4 (Agent-Zweig, Nutzer 28.11.: "Lizenz beim Testen egal") - alles NUR TEST

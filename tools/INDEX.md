@@ -9,7 +9,7 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - wolke_dicht (102) -> `tools/index/wolke_dicht.md`
 - lage_ausrichtung (58) -> `tools/index/lage_ausrichtung.md`
 - fassade_relief (70) -> `tools/index/fassade_relief.md`
-- kanten_linien (61) -> `tools/index/kanten_linien.md`
+- kanten_linien (64) -> `tools/index/kanten_linien.md`
 - foto_mass (124) -> `tools/index/foto_mass.md`
 - bauteil_generator (67) -> `tools/index/bauteil_generator.md`
 - druck_stl (41) -> `tools/index/druck_stl.md`
