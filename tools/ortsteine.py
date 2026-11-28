@@ -517,9 +517,35 @@ def bild_zeichnen(J, aus, stufe_bild=2):
     return aus
 
 
-def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3):
+def ecke_gesetzt(Fa, K, fassaden, korrekturen_json=None, max_abstand=0.6, max_cos=0.5):
+    """u der GEBAUTEN Koerperecke am Wandende K der Fassade Fa (28.11.2026, Befund Kette 1128h 'Turmwand verbogen, Kanten ausgefranst'):
+    Nachbarfassade = die (fast) senkrechte Fassade, deren Ebene am Wandende (u_kante) am naechsten liegt (< max_abstand); ihre GESETZTE Wandlage
+    (bauteile.wandversatz_fassade: audit/schleife_korrekturen.json 'wandversatz' aus tools/wandlage_fotokanten.py = Fotokanten) schneidet die eigene Wandlinie.
+    Ohne Nachbar -> (None, None, None): der Aufrufer behaelt das alte Verhalten. Liefert (u_ecke, nachbar_id, wandversatz_nachbar)."""
+    o = np.asarray(Fa["o"], float)[:2]; d = np.asarray(Fa["d"], float)[:2]; n = np.asarray(Fa["n"], float)[:2]
+    P = o + float(K["u_kante"]) * d; best = None
+    for Nb in fassaden:
+        if Nb.get("id") == Fa.get("id") or Nb.get("o") is None or Nb.get("n") is None: continue
+        on = np.asarray(Nb["o"], float)[:2]; nn = np.asarray(Nb["n"], float)[:2]
+        if abs(float(nn @ n)) > max_cos or abs(float(d @ nn)) < 1.0 - max_cos: continue        # nur (fast) senkrechte Nachbarwand
+        ab = abs(float((P - on) @ nn))
+        if ab < max_abstand and (best is None or ab < best[0]): best = (ab, Nb, on, nn)
+    if best is None: return None, None, None
+    _, Nb, on, nn = best
+    wv = 0.0
+    if korrekturen_json:
+        sys.path.insert(0, HIER)
+        from bauteile import wandversatz_fassade
+        wv = float(wandversatz_fassade(korrekturen_json, on, nn, z=(float(K["z0"]), float(K["z1"]))))
+    u_e = (wv - float((o - on) @ nn)) / float(d @ nn)                                            # (o + u d - on) . nn = wv
+    return float(u_e), Nb.get("id"), wv
+
+
+def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, korrekturen_json=None):
     """Bloecke aus ortsteine_erkennen() an den Koerper. Je Stein: Putzflaeche daneben per Strahl (bauteile._oberflaeche_w), Block von dort -einbinden bis +Vorsprung,
     u von der Kante (um den Vorsprung um die Ecke) bis Steinbreite; Teilsteine (Stossfugen) mit Druckmass-Fuge. Kanten mit durchgefallenem Tor werden nicht gebaut.
+    28.11.2026 (Befund 1128h): die Kante ist die GEBAUTE Koerperecke (ecke_gesetzt: Nachbarwand auf ihrer gesetzten Wandlage), nicht die LoD2-Ecke - sonst ragten die
+    Steine nach dem Wandversatz der Nachbarwand (0,27-0,44 m nach innen) Lage fuer Lage ueber deren Flaeche hinaus (Saegezahn-Kante).
     Liefert (koerper, belege)."""
     sys.path.insert(0, HIER)
     from bauteile import Wand, _oberflaeche_w
@@ -529,7 +555,9 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3):
         o = np.asarray(Fa["o"], float); d = np.asarray(Fa["d"], float); n = np.asarray(Fa["n"], float); W = Wand(o, o + d, o + n)
         for K in Fa["kanten"]:
             st = K["steine"]; r_ = K["richtung"]; u_s = K.get("u_stein", K["u_kante"])
-            u_k = min(K["u_kante"], u_s) if r_ > 0 else max(K["u_kante"], u_s)     # Block deckt die Koerperecke (LoD2) UND die Fotokante
+            u_e, nb_id, wv_nb = ecke_gesetzt(Fa, K, J.get("fassaden", []), korrekturen_json)
+            if u_e is not None: u_k = u_e                                           # Block endet an der gebauten Ecke (Nachbarwand auf ihrer Fotokanten-Lage)
+            else: u_k = min(K["u_kante"], u_s) if r_ > 0 else max(K["u_kante"], u_s)     # ohne Nachbarwand: altes Verhalten (Koerperecke UND Fotokante)
             fm = int(K.get("fotos_bestaetigt", 0))
             if fm < min_formfotos: belege.append(dict(seite="wand", element=f"Ortsteine {Fa['id']} {K['ende']} NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"Formfamilie nur aus {fm} Fotos (< {min_formfotos})")); continue
             if K.get("tor") and not K["tor"].get("bestanden", True):
@@ -561,6 +589,8 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3):
                                       + (", Luecken aus ausgerichteten Einzelfotos ergaenzt" if K.get("aus_ergaenzung") else "") + f"), Formfamilie in {fm} von {Fa.get('fotos')} Einzelfotos bestaetigt, "
                                       f"Lagen aus Breitenspruengen + Lagerfugen, Stossfugen aus dunklen Spalten; Tor IoU {(K.get('tor') or {}).get('iou')}; Lage vor der echten Koerperflaeche (Strahltreffer)",
                                ortsteine=gebaut, vorsprung_m=round(vor, 3),
+                               ecke=(dict(u=round(u_k, 3), nachbar=nb_id, wandversatz_nachbar=round(wv_nb, 3), quelle="gebaute Koerperecke: Nachbarwand auf gesetzter Wandlage (schleife_korrekturen 'wandversatz')")
+                                     if u_e is not None else dict(u=round(u_k, 3), quelle="keine Nachbarwand gefunden: LoD2-Kante/Fotokante (alt)")),
                                hinweis=(f"Vorsprung gemessen {K['vorsprung_m']} m ({K['vorsprung_quelle']})" + (f", auf Druckmass {v_min:.3f} m angehoben" if K['vorsprung_m'] < v_min else "") if gemessen else
                                         f"ANNAHME: Vorsprung = Druckmass {v_min:.3f} m ({K['vorsprung_quelle']})") + f"; Einbindung {einbinden} m (ANNAHME), Lager-/Stossfuge {fuge:.3f} m (Druckmass)"))
     from bauteile import _oberflaeche_w_leeren
@@ -585,7 +615,7 @@ def ortsteine_anbauen(koerper, objekt_json):
         except Exception as e:
             print(f"    ortsteine: FEHLER {type(e).__name__}: {str(e)[:160]}", flush=True)
             return koerper, [dict(seite="wand", element="Ortsteine NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"{type(e).__name__}: {str(e)[:160]}")]
-    return ortsteine_bauen(koerper, J)
+    return ortsteine_bauen(koerper, J, korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json"))
 
 
 def main():
