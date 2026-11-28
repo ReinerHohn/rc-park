@@ -11,7 +11,7 @@ else mapfile -t L < <(ls "$WURZEL"/*/audit/bestand_tor.json 2>/dev/null); fi
 GESPERRT=0
 for f in "${L[@]}"; do
   [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Bestand-Tor nie gelaufen) - kein Urteil, nicht gesperrt"; continue; }
-  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rueckschritt') or []; print(('%s|' % d.get('zeit','?')) + '; '.join(r))" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
+  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rueckschritt') or []; print(('%s|' % d.get('zeit','?')) + '; '.join(r) + ((' || CODESTAND: ' + d['code_hinweis']) if r and d.get('code_hinweis') else ''))" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
   Z="${R%%|*}"; RS="${R#*|}"
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) BESTAND RUECKSCHRITT: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rueckschritt"; fi

@@ -5,7 +5,9 @@ Befund: Bestwerte f01/f02/f03_wand (208883/30404/331940 Kantenpunkte) kamen aus 
 Das Tor meldete nur 'EINGANG f02_wand:kantenpunkte 30404->1911' - die Ursache (fremder Code-Stand) musste per Log-Archaeologie gesucht werden.
   1. eingang_fortschreiben schreibt je neuem Maximum die Herkunft (Wurzel + Commit), Maximum bleibt.
   2. ROTE PROBE: Bestwert aus einem Commit, der nicht im laufenden Stand ist -> Zeile nennt 'nicht in diesem Code-Stand' + Wurzel.
-  3. Bestwert aus dem laufenden Stand oder ohne Herkunft (Altbestand) -> Zeile unveraendert (merge_sperre/Tests lesen sie exakt)."""
+  3. Bestwert aus dem laufenden Stand oder ohne Herkunft (Altbestand) -> Zeile unveraendert (merge_sperre/Tests lesen sie exakt).
+  4. (28.11. abends, Kette 1128e/f aus main ohne merge-1128) code_hinweis: Zonen-Bestand aus fremdem Commit -> 'Lauf ohne Commit X des Bestands' (ROTE PROBE);
+     Bestand aus laufendem Stand -> leer; Altbestand ohne 'code' -> Hinweis 'Herkunft unbekannt'."""
 import os, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import bestand_tor as BT
@@ -31,5 +33,10 @@ L = BT.eingang_urteil(B["eingang"], {"f02_wand:kantenpunkte": 1911}, herkunft={"
 pruef(L == ["EINGANG f02_wand:kantenpunkte 30404->1911"], f"3. Bestwert aus laufendem Stand: Zeile unveraendert {L}")
 L = BT.eingang_urteil(B["eingang"], {"f02_wand:kantenpunkte": 1911})
 pruef(L == ["EINGANG f02_wand:kantenpunkte 30404->1911"], f"3. ohne Herkunft (Altbestand): Zeile unveraendert {L}")
+H = BT.code_hinweis(dict(code=dict(wurzel="/tmp/merge_1128", commit="e" * 40)), ST)
+pruef(H.startswith("Lauf ohne Commit eeeeeeeee des Bestands") and "merge-base --is-ancestor" in H, f"4. ROTE PROBE Bestand aus fremdem Commit benannt: {H[:90]}")
+pruef(BT.code_hinweis(dict(code=dict(ST)), ST) == "", "4. Bestand aus laufendem Stand -> kein Hinweis")
+pruef("Herkunft der Zonen-F1 unbekannt" in BT.code_hinweis(dict(zonen={}), ST), "4. Altbestand ohne Codestand -> Hinweis")
+pruef("fremdem Codestand" in BT.code_hinweis(dict(code=dict(ST)), ST, ["EINGANG x 1->0 [Bestwert aus Code /a @f]"]), "4. fremde Eingangs-Herkunft -> Hinweis")
 print("ERGEBNIS: " + ("alle Pruefungen bestanden" if not FEHLER else f"{len(FEHLER)} FEHLER"))
 sys.exit(1 if FEHLER else 0)

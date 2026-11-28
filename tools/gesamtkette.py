@@ -250,9 +250,11 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
         notiz(B, "bestand_tor_urteil", rc != 1, hinweis=f"kein Bericht ({type(e).__name__} {e})"[:240], **({"fehler": f"Bestand-Tor abgestuerzt (rc {rc})"} if rc == 1 else {})); return []
     rs = list(J.get("rueckschritt") or [])
     if rc == 5 and not rs: rs = ["(Zone unbekannt - Bericht ohne Liste)"]
+    ch = J.get("code_hinweis") or ""                                         # 28.11.2026 (1128e/f liefen ohne merge-1128): Codestand-Unterschied Bestand/Lauf = erste Ursache
+    if rs and ch: print("CODESTAND-HINWEIS (erste Ursache pruefen): " + ch, flush=True)
     for r_ in rs: print("BESTAND RUECKSCHRITT: " + r_, flush=True)
     if rs:
-        liste.extend(rs); notiz(B, "bestand_rueckschritt", False, zonen=rs, fehler="BESTAND RUECKSCHRITT: " + "; ".join(rs)[:400] + " - Bilder modelle/<objekt>/bestand/ gegen audit/neben_*.jpg ansehen; Merge gesperrt (tools/merge_sperre.sh)")
+        liste.extend(rs); notiz(B, "bestand_rueckschritt", False, zonen=rs, code_hinweis=ch, fehler=(f"CODESTAND: {ch[:200]} | " if ch else "") + "BESTAND RUECKSCHRITT: " + "; ".join(rs)[:400] + " - Bilder modelle/<objekt>/bestand/ gegen audit/neben_*.jpg ansehen; Merge gesperrt (tools/merge_sperre.sh)")
     else:
         notiz(B, "bestand_tor_urteil", True, urteil=J.get("urteil") or ("fortgeschrieben" if J.get("fortgeschrieben") else "kein Rueckschritt"),
               zonen={z: e.get("urteil") for z, e in (J.get("zonen") or {}).items()}, hinweis="rc 2 = kein Urteil (Bestand angelegt oder zu wenig Fotos)" if rc == 2 else "")

@@ -134,7 +134,7 @@ def bestand_lesen(p):
     except Exception: return None
 
 
-def bestand_schreiben(p, alt, neu, fotos_z, stl, td, objekt, quelle, geos=None):
+def bestand_schreiben(p, alt, neu, fotos_z, stl, td, objekt, quelle, geos=None, stand=None):
     """Bestand fortschreiben: Zonenwerte, Fotosatz, STL + Zonen-STLs auf die Datenplatte (Zeitstempel-Ordner, alte bleiben)."""
     z_ = time.strftime("%Y-%m-%d_%H%M"); dd = os.path.join(DATEN_WURZEL, objekt, z_)
     try:
@@ -147,7 +147,8 @@ def bestand_schreiben(p, alt, neu, fotos_z, stl, td, objekt, quelle, geos=None):
         e = dict(B["zonen"].get(z) or {}); e.update(f1=v, fotos=fotos_z.get(z) or sorted(v), seit=z_)
         if (geos or {}).get(z): e["geo"] = geos[z]
         B["zonen"][z] = e
-    B.update(objekt=objekt, stl_sha=sha(stl), stl_ablage=ablage, zeit=z_, quelle=quelle); B["verlauf"].append(dict(zeit=z_, stl_sha=B["stl_sha"], quelle=quelle))
+    B.update(objekt=objekt, stl_sha=sha(stl), stl_ablage=ablage, zeit=z_, quelle=quelle); B["verlauf"].append(dict(zeit=z_, stl_sha=B["stl_sha"], quelle=quelle, **({"code": stand} if stand else {})))
+    if stand: B["code"] = stand                                                    # 28.11.2026: Codestand der Bestwerte (Zonen-F1) - siehe code_hinweis()
     os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(B, open(p, "w"), indent=1, ensure_ascii=False)
     return B
 
@@ -206,6 +207,18 @@ def eingang_fortschreiben(B_, EIN, stand):
     return B_
 
 
+def code_hinweis(B, stand, herkunft_rs=()):
+    """28.11.2026 (Kette 1128e/f aus main ohne Integrationszweig merge-1128, ~2 h verloren): Codestand des Bestands gegen den des Laufs.
+    -> Hinweistext (leer = Bestand-Code im Lauf enthalten). Ein Codestand-Unterschied ist die ERSTE Ursache, die eine Rueckschrittmeldung nennen muss."""
+    bc = (B or {}).get("code")
+    if bc and bc.get("commit") and not code_enthalten(bc, stand):
+        return (f"Lauf ohne Commit {bc['commit'][:9]} des Bestands ({bc.get('wurzel')}) - Lauf rechnet mit {stand.get('wurzel')} @{str(stand.get('commit'))[:9]}; "
+                f"zuerst Codestand angleichen (git merge-base --is-ancestor {bc['commit'][:9]} HEAD, tools/zweige_inventur.py), dann erst Bauteil-Ursache suchen")
+    if herkunft_rs: return "Eingangs-Bestwerte aus fremdem Codestand (siehe [Bestwert aus Code ...]) - zuerst Codestand angleichen"
+    if B and not bc: return "Bestand ohne Codestand (vor 28.11.2026 angelegt) - Herkunft der Zonen-F1 unbekannt; beim naechsten Fortschreiben wird sie mitgeschrieben"
+    return ""
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--bestand"); ap.add_argument("--aus")
     ap.add_argument("--anlegen", action="store_true", help="Bestand aus --stl anlegen/ueberschreiben (ohne Vergleich) - nur fuer einen nachweislich guten Stand")
@@ -235,7 +248,7 @@ def main(argv=None):
         fotos_z = {z: e["fotos"] for z, e in Z_.items()}; geos = {z: e["geo"] for z, e in Z_.items()}
         neu = messen(op, td, stl, fotos_z)
     if a.anlegen or not B:
-        B2 = bestand_schreiben(bp, None if a.anlegen else B, neu, fotos_z, stl, td, objekt, "angelegt" + (f" aus {a.stl}" if a.stl else ""), geos)
+        B2 = bestand_schreiben(bp, None if a.anlegen else B, neu, fotos_z, stl, td, objekt, "angelegt" + (f" aus {a.stl}" if a.stl else ""), geos, stand=STAND)
         bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), urteil="angelegt", rueckschritt=[], zonen={z: dict(urteil="neu", n=len(v)) for z, v in neu.items()})
         eingang_fortschreiben(B2, EIN, STAND); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False)
         json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False)
@@ -243,12 +256,14 @@ def main(argv=None):
     U = urteil(B, neu, k=a.k, min_fotos=a.min_fotos)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, **U)
+    bericht["code"] = STAND; bericht["bestand_code"] = B.get("code"); bericht["code_hinweis"] = code_hinweis(B, STAND, [r for r in ein_rs if "[Bestwert aus Code" in r])
+    if bericht["code_hinweis"] and U["rueckschritt"]: print("CODESTAND-HINWEIS (erste Ursache pruefen): " + bericht["code_hinweis"], flush=True)
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  F1 {e['alt']:.3f} -> {e['neu']:.3f} (d {e['d']:+.3f}, Schwelle {e['schwelle']:+.3f}, {e['n']} Fotos)" if "d" in e else f"  {e.get('grund', '')}"))
     for r in U["rueckschritt"]: print("BESTAND RUECKSCHRITT: " + r, flush=True)
     beurteilt = [e for e in U["zonen"].values() if "d" in e]
     if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt:
-        bestand_schreiben(bp, B, neu, fotos_z, stl, td, objekt, "fortgeschrieben (alle Zonen >= Bestand)", geos); bericht["fortgeschrieben"] = True
+        bestand_schreiben(bp, B, neu, fotos_z, stl, td, objekt, "fortgeschrieben (alle Zonen >= Bestand)", geos, stand=STAND); bericht["fortgeschrieben"] = True
         print("BESTAND fortgeschrieben (alle Zonen mindestens so gut)")
     B_ = eingang_fortschreiben(bestand_lesen(bp) or {}, EIN, STAND)
     json.dump(B_, open(bp, "w"), indent=1, ensure_ascii=False)                       # Eingangs-Bestwerte = Maximum (kann einen Rueckfall nie verdecken)
