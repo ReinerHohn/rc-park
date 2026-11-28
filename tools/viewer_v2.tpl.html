@@ -1,0 +1,266 @@
+<title>__NAME__ 3D Version 2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f3f2ee; --panel:#fbfaf7; --fg:#22211d; --muted:#6b675d; --line:#d9d5ca;
+  --accent:#a3341f; --stone:#7a5a45; --modell:#c9b9a1; --kante:#4d4133; --canvas:#e9e6de;
+  --kam:#2f5f8f; --kam-steg:#d0661c; --kam-blick:#8a3fa0; --kam-haupt:#8c877b;
+  --lot:#2b6cb0; --waag:#2f8f5b; --schraeg:#b7791f; --bruecke:#3d7ea6; --mess:#c2185b;
+  --f-body:"Source Sans 3",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#181715; --panel:#201f1c; --fg:#ece9e1; --muted:#a39e92; --line:#3a3833;
+  --accent:#e0745c; --stone:#c09a7e; --modell:#bfae95; --kante:#2a241d; --canvas:#11100e;
+  --kam:#6fa8dc; --kam-steg:#f0904a; --kam-blick:#c58ad8; --kam-haupt:#7d786d;
+  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#181715; --panel:#201f1c; --fg:#ece9e1; --muted:#a39e92; --line:#3a3833;
+  --accent:#e0745c; --stone:#c09a7e; --modell:#bfae95; --kante:#2a241d; --canvas:#11100e;
+  --kam:#6fa8dc; --kam-steg:#f0904a; --kam-blick:#c58ad8; --kam-haupt:#7d786d;
+  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px}
+h1{font-size:1.5rem;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.kopf{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.kopf .t{display:flex;flex-direction:column;gap:4px;max-width:72ch;min-width:0}
+.kopf p{margin:0;color:var(--muted)}
+.werk{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.werk{grid-template-columns:minmax(0,1fr)}}
+#fenster{position:relative;width:100%;height:min(76vh,760px);min-height:360px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--canvas);touch-action:none}
+#fenster canvas{display:block;width:100%;height:100%}
+.hinweis{position:absolute;left:10px;bottom:8px;right:10px;font:12px var(--f-mono);color:var(--muted);pointer-events:none}
+.leiste{position:absolute;left:10px;top:8px;right:80px;display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 13px var(--f-body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seite{display:flex;flex-direction:column;gap:14px;min-width:0}
+.block{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.etikett{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+label{display:flex;gap:8px;align-items:center;cursor:pointer;min-width:0}
+label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(--f-mono);white-space:nowrap}
+.punkt{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.ramp{width:10px;height:10px;border-radius:50%;flex:none;background:linear-gradient(90deg,#2b5d9e,#4fa36b,#e0c341,#c8452b)}
+.annahme{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.annahme b{color:var(--accent);font-weight:600}
+.annahme em{font-style:normal;color:var(--fg);font-weight:600}
+.zahl{font-family:var(--f-mono);font-size:12px}
+#kompass{position:absolute;right:10px;top:8px;width:62px;height:62px;pointer-events:none}
+.marke{position:absolute;transform:translate(-50%,-100%);font:600 12px var(--f-body);color:var(--fg);background:color-mix(in srgb,var(--panel) 85%,transparent);
+  border:1px solid var(--bruecke);border-radius:4px;padding:1px 6px;pointer-events:none;white-space:nowrap}
+.marke.mess{border-color:var(--mess);font-family:var(--f-mono)}
+#messwert{font-family:var(--f-mono);font-size:13px}
+</style>
+
+<div class="kopf">
+  <div class="t">
+    <h1>__NAME__ 3D, Version 2</h1>
+    <p>Alle Ebenen liegen im Rahmen der Prüfwerkzeuge (objekt.json: u, v, z über Gelände). Nichts ist von Hand ausgerichtet; die Rahmenprobe rechts ist beim Bau gerechnet.</p>
+  </div>
+  <button id="b-thema" type="button" aria-label="Hell/Dunkel umschalten">Dunkelmodus</button>
+</div>
+<div class="werk">
+  <div id="fenster">
+    <svg id="kompass" viewBox="-31 -31 62 62" aria-label="Kompass"><circle r="29" fill="var(--panel)" stroke="var(--line)"/>
+      <g id="nadel"><path d="M0,-24 L6,0 L0,-4 L-6,0Z" fill="var(--accent)"/><path d="M0,24 L6,0 L0,4 L-6,0Z" fill="var(--muted)"/>
+      <text y="-12" x="10" font-size="10" font-weight="700" fill="var(--fg)" font-family="var(--f-body)">N</text></g></svg>
+    <div class="leiste" role="toolbar" aria-label="Ansichten">
+      <button type="button" data-sicht="nord">Nord</button><button type="button" data-sicht="ost">Ost</button>
+      <button type="button" data-sicht="sued">Süd</button><button type="button" data-sicht="west">West</button>
+      <button type="button" data-sicht="oben">Draufsicht</button><button type="button" data-sicht="alles">Alles</button>
+      <button type="button" id="b-mess" aria-pressed="false">Messen</button>
+    </div>
+    <div class="hinweis" id="hinweis">Ziehen: drehen · Rechts/zwei Finger: schieben · Rad: Zoom</div>
+  </div>
+  <div class="seite">
+    <div class="block">
+      <span class="etikett">Ebenen</span>
+      <label><input type="checkbox" id="c-m" checked><span class="punkt" style="background:var(--modell)"></span>Modell (STL 1:87 → m)<small id="n-m"></small></label>
+      <label><input type="checkbox" id="c-k"><span class="punkt" style="background:var(--kante)"></span>Modell-Kanten</label>
+      <label><input type="checkbox" id="c-w" checked><span class="punkt" style="background:var(--stone)"></span>Dichte Wolke (Fotofarben)<small id="n-w"></small></label>
+      <label><input type="checkbox" id="c-c" checked><span class="punkt" style="background:var(--kam)"></span>Handykameras (PnP)<small id="n-c"></small></label>
+      <label><input type="checkbox" id="c-h"><span class="punkt" style="background:var(--kam-haupt)"></span>Hauptnetz-Kameras<small id="n-h"></small></label>
+      <label><input type="checkbox" id="c-l" checked><span class="punkt" style="background:var(--lot)"></span>3D-Linien LIMAP<small id="n-l"></small></label>
+      <label><input type="checkbox" id="c-b" checked><span class="punkt" style="background:var(--bruecke)"></span>Brücke (Lage, nicht gebaut)</label>
+      <label><input type="checkbox" id="c-d"><span class="ramp"></span>DOM1-Laser (1-m-Pixel)<small id="n-d"></small></label>
+      <label><input type="checkbox" id="c-2"><span class="punkt" style="background:var(--accent)"></span>LoD2-Wände</label>
+      <label><input type="range" id="r-p" min="0.02" max="0.2" step="0.01" value="0.06" aria-label="Punktgröße Wolke" style="flex:1;min-width:0">Punktgröße</label>
+      <label><input type="range" id="r-o" min="0.2" max="1" step="0.05" value="1" aria-label="Deckkraft Modell" style="flex:1;min-width:0">Deckkraft</label>
+    </div>
+    <div class="block">
+      <span class="etikett">Farben</span>
+      <div class="annahme"><span class="punkt" style="background:var(--kam)"></span> Handykamera · <span class="punkt" style="background:var(--kam-steg)"></span> steht auf dem Steg · <span class="punkt" style="background:var(--kam-blick)"></span> blickt auf den Steg</div>
+      <div class="annahme"><span class="punkt" style="background:var(--lot)"></span> Linie lotrecht · <span class="punkt" style="background:var(--waag)"></span> waagrecht · <span class="punkt" style="background:var(--schraeg)"></span> schräg</div>
+    </div>
+    <div class="block">
+      <span class="etikett">Messen</span>
+      <div class="annahme">„Messen“ drücken, dann zwei Punkte auf Modell oder Wolke antippen. Abstand in Metern (Wirklichkeit, nicht 1:87).</div>
+      <div id="messwert">–</div>
+    </div>
+    <div class="block">
+      <span class="etikett">Rahmenprobe (beim Bau gerechnet)</span>
+      <div id="probe" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="block">
+      <span class="etikett">Herkunft: gemessen oder Annahme</span>
+      <div id="quellen" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const dec = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const i16 = s => new Int16Array(dec(s).buffer);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (x, d = 2) => x == null ? "–" : (+x).toFixed(d).replace(".", ",");
+// Rahmen (u, v, z) -> three (u, z, -v); Mitte des Modells in den Ursprung (nur Anzeige, die Daten bleiben im Rahmen)
+const C0 = DATA.mitte;
+const auf3 = (a, sk) => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i += 3) {
+  o[i] = a[i] * sk - C0[0]; o[i + 1] = a[i + 2] * sk; o[i + 2] = -(a[i + 1] * sk - C0[1]); } return o; };
+const rahmen = p => [p.x + C0[0], -p.z + C0[1], p.y];          // three -> Rahmen (u, v, z)
+const fen = $("fenster");
+const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); fen.prepend(ren.domElement);
+const szene = new THREE.Scene(); const kam = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
+const st = new THREE.OrbitControls(kam, ren.domElement); st.enableDamping = true; st.dampingFactor = 0.12;
+szene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a48, 0.8)); const sonne = new THREE.DirectionalLight(0xffffff, 0.65); sonne.position.set(-40, 80, 30); szene.add(sonne);
+const ebenen = {};
+// Modell
+const mv = new Float32Array(dec(DATA.mv).buffer), mf = new Uint32Array(dec(DATA.mf).buffer);
+const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.BufferAttribute(auf3(mv, 1), 3)); mg.setIndex(new THREE.BufferAttribute(mf, 1)); mg.computeVertexNormals();
+const mmat = new THREE.MeshPhongMaterial({ flatShading: true, shininess: 0, specular: 0x000000, color: new THREE.Color(css("--modell")), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+ebenen.m = new THREE.Mesh(mg, mmat); szene.add(ebenen.m); $("n-m").textContent = (mf.length / 3 / 1000).toFixed(0) + " k △";
+ebenen.k = new THREE.LineSegments(new THREE.EdgesGeometry(mg, 40), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--kante")) })); ebenen.k.visible = false; szene.add(ebenen.k);
+mg.computeBoundingBox(); const bb = mg.boundingBox, bm = bb.getCenter(new THREE.Vector3()), bs = bb.getSize(new THREE.Vector3());
+// Wolke
+let wmat = null;
+if (DATA.w) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(auf3(i16(DATA.w), 0.01), 3));
+  const c = dec(DATA.wc), f = new Float32Array(c.length); for (let i = 0; i < c.length; i++) f[i] = c[i] / 255;
+  g.setAttribute("color", new THREE.BufferAttribute(f, 3)); wmat = new THREE.PointsMaterial({ size: 0.06, vertexColors: true });
+  ebenen.w = new THREE.Points(g, wmat); szene.add(ebenen.w); $("n-w").textContent = (DATA.wn / 1000).toFixed(0) + " k"; }
+else $("c-w").closest("label").hidden = true;
+// Kameras als Pyramiden: je Kamera 5 Punkte (Zentrum, 4 Bildecken) -> 8 Kanten
+function pyramiden(s, n) { const P = auf3(i16(s), 0.01), L = new Float32Array(n * 8 * 2 * 3); let o = 0;
+  const kante = (a, b) => { for (let j = 0; j < 3; j++) L[o++] = P[a * 3 + j]; for (let j = 0; j < 3; j++) L[o++] = P[b * 3 + j]; };
+  for (let k = 0; k < n; k++) { const b = k * 5; for (let e = 1; e <= 4; e++) { kante(b, b + e); kante(b + e, b + (e % 4) + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(L, 3)); return g; }
+const KAMFARBE = ["--kam", "--kam-steg", "--kam-blick"];
+function kamFarben(g, typ) { const n = typ.length, f = new Float32Array(n * 16 * 3), c = KAMFARBE.map(v => new THREE.Color(css(v)));
+  for (let k = 0; k < n; k++) for (let v = 0; v < 16; v++) { const q = c[typ[k]]; f.set([q.r, q.g, q.b], (k * 16 + v) * 3); }
+  g.setAttribute("color", new THREE.BufferAttribute(f, 3)); }
+let ktyp = null;
+if (DATA.kam) { const g = pyramiden(DATA.kam.k, DATA.kam.n); ktyp = dec(DATA.kam.typ); kamFarben(g, ktyp);
+  ebenen.c = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })); szene.add(ebenen.c);
+  const z = [0, 0, 0]; for (const t of ktyp) z[t]++; $("n-c").textContent = `${DATA.kam.n} (${z[1]} Steg, ${z[2]} Blick)`; }
+else $("c-c").closest("label").hidden = true;
+if (DATA.haupt) { ebenen.h = new THREE.LineSegments(pyramiden(DATA.haupt.k, DATA.haupt.n), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--kam-haupt")) }));
+  ebenen.h.visible = false; szene.add(ebenen.h); $("n-h").textContent = DATA.haupt.n; } else $("c-h").closest("label").hidden = true;
+// LIMAP-Linien nach Richtung
+let ltyp = null;
+function linFarben(g) { const c = ["--lot", "--waag", "--schraeg"].map(v => new THREE.Color(css(v))), f = new Float32Array(ltyp.length * 6);
+  for (let i = 0; i < ltyp.length; i++) { const q = c[ltyp[i]]; f.set([q.r, q.g, q.b, q.r, q.g, q.b], i * 6); } g.setAttribute("color", new THREE.BufferAttribute(f, 3)); }
+if (DATA.lin) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(auf3(i16(DATA.lin.p), 0.01), 3)); ltyp = dec(DATA.lin.typ); linFarben(g);
+  ebenen.l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true })); szene.add(ebenen.l); $("n-l").textContent = ltyp.length; }
+else $("c-l").closest("label").hidden = true;
+// Bruecke: halbtransparenter Quader + Beschriftung
+let bmat = null, bkant = null, bmarke = null, bpos = null;
+if (DATA.bruecke) { const E = auf3(new Float32Array(DATA.bruecke.ecken.flat()), 1), g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(E, 3));
+  g.setIndex([0,1,2, 0,2,3, 4,6,5, 4,7,6, 0,4,5, 0,5,1, 1,5,6, 1,6,2, 2,6,7, 2,7,3, 3,7,4, 3,4,0]); g.computeVertexNormals();
+  bmat = new THREE.MeshBasicMaterial({ color: new THREE.Color(css("--bruecke")), transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  const box = new THREE.Mesh(g, bmat); bkant = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--bruecke")) }));
+  const lauf = new THREE.Group(); lauf.add(box, bkant);
+  if (DATA.bruecke.lauf) { const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(auf3(new Float32Array(DATA.bruecke.lauf.flat()), 1), 3));
+    const ll = new THREE.LineLoop(lg, new THREE.LineDashedMaterial({ color: new THREE.Color(css("--bruecke")), dashSize: 0.5, gapSize: 0.3 })); ll.computeLineDistances(); lauf.add(ll); }
+  ebenen.b = lauf; szene.add(lauf);
+  const p = DATA.bruecke.marke; bpos = new THREE.Vector3(p[0] - C0[0], p[2], -(p[1] - C0[1]));
+  bmarke = document.createElement("div"); bmarke.className = "marke"; bmarke.textContent = "Brücke (Lage, nicht gebaut)"; fen.append(bmarke); }
+else $("c-b").closest("label").hidden = true;
+// DOM1
+if (DATA.d) { const dp = auf3(i16(DATA.d), 0.01), dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+  let zmax = 0.1; for (let i = 1; i < dp.length; i += 3) zmax = Math.max(zmax, dp[i]);
+  const ramp = [[0.17,0.36,0.62],[0.31,0.64,0.42],[0.88,0.76,0.25],[0.78,0.27,0.17]], dc = new Float32Array(dp.length);
+  for (let i = 0; i < dp.length; i += 3) { const t = Math.max(0, Math.min(0.999, dp[i + 1] / zmax)) * 3, k = Math.floor(t), f = t - k;
+    for (let j = 0; j < 3; j++) dc[i + j] = ramp[k][j] * (1 - f) + ramp[Math.min(3, k + 1)][j] * f; }
+  dg.setAttribute("color", new THREE.BufferAttribute(dc, 3)); ebenen.d = new THREE.Points(dg, new THREE.PointsMaterial({ size: 0.5, vertexColors: true })); ebenen.d.visible = false; szene.add(ebenen.d);
+  $("n-d").textContent = DATA.dn; } else $("c-d").closest("label").hidden = true;
+if (DATA.l2) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(auf3(i16(DATA.l2), 0.01), 3));
+  ebenen["2"] = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(css("--accent")) })); ebenen["2"].visible = false; szene.add(ebenen["2"]); }
+else $("c-2").closest("label").hidden = true;
+const raster = new THREE.GridHelper(120, 24); raster.material.transparent = true; raster.material.opacity = 0.18; szene.add(raster);
+// Schalter
+for (const id of Object.keys(ebenen)) { const c = $("c-" + id); if (!c) continue; c.checked = ebenen[id].visible; c.onchange = e => { ebenen[id].visible = e.target.checked; if (id === "b" && bmarke) bmarke.hidden = !e.target.checked; }; }
+$("c-k").onchange = e => ebenen.k.visible = e.target.checked;
+$("r-o").oninput = e => { mmat.transparent = +e.target.value < 0.99; mmat.opacity = +e.target.value; mmat.depthWrite = +e.target.value > 0.95; mmat.needsUpdate = true; };
+$("r-p").oninput = e => { if (wmat) wmat.size = +e.target.value; };
+// Sichten: Himmelsrichtungen aus dem Rahmen (DATA.nord = Nord in u, v)
+const N3 = new THREE.Vector3(DATA.nord[0], 0, -DATA.nord[1]).normalize(), O3 = new THREE.Vector3(DATA.ost[0], 0, -DATA.ost[1]).normalize(), UP = new THREE.Vector3(0, 1, 0);
+const ziel = (DATA.ziel ? new THREE.Vector3(DATA.ziel[0] - C0[0], DATA.ziel[2], -(DATA.ziel[1] - C0[1])) : bm.clone());
+function sicht(n) {
+  const r = n === "alles" ? 0.5 * Math.hypot(DATA.alles[0], DATA.alles[1]) : 0.5 * bs.length(), f = Math.tan(THREE.MathUtils.degToRad(kam.fov / 2)), d = 1.1 * r / Math.min(f, f * Math.max(kam.aspect, 0.01));
+  let dir; const ziel_ = n === "alles" ? new THREE.Vector3(DATA.alles[2] - C0[0], 6, -(DATA.alles[3] - C0[1])) : ziel.clone();
+  const S_ = (DATA.sichten || {})[n];                                    // Seitenname aus der Rahmen-Konvention: Blick senkrecht auf diese Seite
+  if (S_) dir = new THREE.Vector3(S_[0], 0, -S_[1]).addScaledVector(UP, 0.12);
+  else if (n === "oben" || n === "alles") dir = UP.clone().addScaledVector(N3, -0.002);
+  else dir = N3.clone().multiplyScalar(-0.6).addScaledVector(O3, -0.7).addScaledVector(UP, 0.55);
+  dir.normalize(); kam.position.copy(ziel_).addScaledVector(dir, d); kam.near = Math.max(0.1, d / 300); kam.far = d * 20; kam.updateProjectionMatrix();
+  st.target.copy(ziel_); st.update(); }
+document.querySelectorAll("[data-sicht]").forEach(b => b.onclick = () => sicht(b.dataset.sicht));
+// Kompass: Nord in Bildschirmrichtung (Blickrichtung waagrecht = oben)
+const vorne = new THREE.Vector3(), rechts = new THREE.Vector3();
+function kompass() { kam.getWorldDirection(vorne); vorne.y = 0; if (vorne.lengthSq() < 1e-8) vorne.set(0, 0, -1).applyQuaternion(kam.quaternion).setY(0);
+  if (vorne.lengthSq() < 1e-8) { const u = new THREE.Vector3(0, 1, 0).applyQuaternion(kam.quaternion); vorne.set(u.x, 0, u.z); }
+  vorne.normalize(); rechts.crossVectors(vorne, UP).normalize();
+  const w = Math.atan2(N3.dot(rechts), N3.dot(vorne)); $("nadel").setAttribute("transform", `rotate(${(w * 180 / Math.PI).toFixed(1)})`); }
+// Messen
+let messen = false, mp = [], mobj = new THREE.Group(), mmarke = document.createElement("div"); mmarke.className = "marke mess"; mmarke.hidden = true; fen.append(mmarke); szene.add(mobj);
+const ray = new THREE.Raycaster(); ray.params.Points.threshold = 0.08; let ab = null;
+$("b-mess").onclick = () => { messen = !messen; $("b-mess").setAttribute("aria-pressed", messen); mp = []; mobj.clear(); mmarke.hidden = true;
+  $("hinweis").textContent = messen ? "Messen: zwei Punkte antippen" : "Ziehen: drehen · Rechts/zwei Finger: schieben · Rad: Zoom"; };
+ren.domElement.addEventListener("pointerdown", e => ab = [e.clientX, e.clientY]);
+ren.domElement.addEventListener("pointerup", e => { if (!messen || !ab || Math.hypot(e.clientX - ab[0], e.clientY - ab[1]) > 6) return;
+  const r = ren.domElement.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, kam);
+  const ziele = ["m", "w", "d"].map(k => ebenen[k]).filter(o => o && o.visible); const t = ray.intersectObjects(ziele, false)[0]; if (!t) return;
+  if (mp.length === 2) { mp = []; mobj.clear(); }
+  mp.push(t.point.clone()); const kug = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(css("--mess")), depthTest: false })); kug.position.copy(t.point); kug.renderOrder = 9; mobj.add(kug);
+  const q = rahmen(t.point);
+  if (mp.length === 1) { $("messwert").textContent = `P1 u ${fmt(q[0])} · v ${fmt(q[1])} · z ${fmt(q[2])} m`; mmarke.hidden = true; }
+  else { const g = new THREE.BufferGeometry().setFromPoints(mp), l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color(css("--mess")), depthTest: false })); l.renderOrder = 9; mobj.add(l);
+    const d = mp[0].distanceTo(mp[1]), dz = Math.abs(mp[1].y - mp[0].y), dh = Math.hypot(mp[1].x - mp[0].x, mp[1].z - mp[0].z);
+    $("messwert").innerHTML = `Abstand <b>${fmt(d)} m</b> · waagrecht ${fmt(dh)} m · Höhe ${fmt(dz)} m<br>im Druck 1:87: ${fmt(d / 0.087, 0)} mm`; mmarke.textContent = fmt(d) + " m"; mmarke.hidden = false; } });
+function marke(div, p) { if (!div || div.hidden) return; const v = p.clone().project(kam); if (v.z > 1) { div.style.display = "none"; return; }
+  div.style.display = ""; div.style.left = ((v.x + 1) / 2 * fen.clientWidth) + "px"; div.style.top = ((1 - v.y) / 2 * fen.clientHeight) + "px"; }
+// Texte
+for (const p of DATA.probe || []) { const d = document.createElement("div"); d.className = "annahme"; d.innerHTML = `<em>${p.was}</em> · <span class="zahl">${p.wert}</span>${p.urteil ? ` · ${p.urteil}` : ""}`; $("probe").append(d); }
+for (const q of DATA.quellen || []) { const d = document.createElement("div"); d.className = "annahme"; d.innerHTML = `<em>${q.ebene}</em> · ${q.text}${q.annahme ? ` <b>ANNAHME: ${q.annahme}</b>` : ""}`; $("quellen").append(d); }
+// Thema
+function thema() { szene.background = new THREE.Color(css("--canvas")); mmat.color.set(css("--modell")); ebenen.k.material.color.set(css("--kante"));
+  if (ebenen.c) kamFarben(ebenen.c.geometry, ktyp); if (ebenen.h) ebenen.h.material.color.set(css("--kam-haupt")); if (ebenen.l) linFarben(ebenen.l.geometry);
+  if (bmat) { bmat.color.set(css("--bruecke")); bkant.material.color.set(css("--bruecke")); } if (ebenen["2"]) ebenen["2"].material.color.set(css("--accent"));
+  const dunkel = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  $("b-thema").textContent = dunkel ? "Hellmodus" : "Dunkelmodus"; }
+$("b-thema").onclick = () => { const d = $("b-thema").textContent === "Dunkelmodus"; document.documentElement.dataset.theme = d ? "dark" : "light"; };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", thema);
+new MutationObserver(thema).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+function groesse() { const w = fen.clientWidth, h = fen.clientHeight; ren.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); }
+new ResizeObserver(groesse).observe(fen); groesse(); thema();
+// Startansicht und Ebenen aus der Adresse: #sicht=nord&aus=w,c
+const H_ = new URLSearchParams(location.hash.slice(1));
+for (const id of (H_.get("aus") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = false; const c = $("c-" + id); if (c) c.checked = false; if (id === "b" && bmarke) bmarke.hidden = true; }
+for (const id of (H_.get("an") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = true; const c = $("c-" + id); if (c) c.checked = true; }
+if (H_.get("thema")) { document.documentElement.dataset.theme = H_.get("thema"); thema(); }
+sicht(H_.get("sicht") || "start");
+function bild() { st.update(); kompass(); ren.render(szene, kam); marke(bmarke, bpos || new THREE.Vector3()); if (mp.length === 2) marke(mmarke, mp[0].clone().lerp(mp[1], 0.5)); }
+bild();
+// #abbild=1: Standbild des Canvas als <img> (Headless-Kontrollbild; Firefox --screenshot erfasst WebGL-Canvas sonst nicht)
+if (H_.get("abbild")) { const im = new Image(); im.src = ren.domElement.toDataURL(); im.alt = "Standbild"; im.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; ren.domElement.after(im); }
+else (function los() { requestAnimationFrame(los); bild(); })();
+</script>
