@@ -320,7 +320,8 @@ def ende_auftraege(Z, D, ZJ, ZR, ziel, gp_, mp_ein, lid, teillauf=False, env=Non
         out.append(dict(name="konvergenz", cmd=[PY, "-W", "ignore", "-I", "tools/konvergenz.py", ZR, "--lauf", lid, "--daten", D, "--grob", env.get("KONVERGENZ_GROB") or "auto"], ok=(0, 3), timeout=3600,
                         lid=lid, liest=gemeinsam + [os.path.join(AU, "konvergenz_fotosatz.json"), os.path.join(AU, "konvergenz.jsonl")],
                         schreibt=[os.path.join(AU, "konvergenz_fotosatz.json"), os.path.join(AU, "konvergenz.jsonl"), os.path.join(AU, "konvergenz.png"),
-                                  os.path.join(AU, "formsitz.jpg"), os.path.join(AU, "hoehensitz.jpg"), os.path.join(D, "konvergenz", lid)]))
+                                  os.path.join(AU, "formsitz.jpg"), os.path.join(AU, "hoehensitz.jpg"), os.path.join(AU, "wiederholstreuung.json"), os.path.join(D, "konvergenz", lid)],
+                        ohne_schluessel=("schwellen_herleitung",)))      # Beleg stufen_parallel.GRAPH (schwellen_beleg), Waechter test_stufen_parallel K
     return out
 
 
@@ -338,7 +339,7 @@ def ende_zwischen(Z, D, ZJ, ziel, teillauf=False, tb=_KEIN_TB):
             dict(name="bestand_diff", vor="bestand_tor", liest=g + [be], schreibt=[os.path.join(AU, "bestand_diff.json")]),
             dict(name="freiraum_tor", vor="konvergenz", liest=g + [be, os.path.join(D, "dicht")], schreibt=[os.path.join(AU, "freiraum_tor.json"), os.path.join(AU, "freiraum_*.jpg")]),
             dict(name="tauschtest", vor="konvergenz", liest=tt_, schreibt=[os.path.join(AU, "tauschtest.json")]),
-            dict(name="schwellen_beleg", vor="konvergenz", liest=[os.path.join(AU, "*.json")], schreibt=[os.path.join(AU, "schwellen_beleg.json")])]
+            dict(name="schwellen_beleg", vor="konvergenz", liest=[os.path.join(AU, "*.json")], nur_schluessel="schwellen_herleitung", schreibt=[os.path.join(AU, "schwellen_beleg.json")])]
 
 
 RC_BESTAND_RUECKSCHRITT = 6
@@ -1398,15 +1399,19 @@ def main():
     # startet HIER (Stelle von malplan); eine Gruppenstufe, die eine Zwischenstufe des alten Wegs (ende_zwischen: stufigkeit_tor, bestand_diff, freiraum_tor, tauschtest,
     # schwellen_beleg) ueberholen und dabei deren Dateien beruehren wuerde, bleibt an ihrer alten Stelle. _vorab leer (Schalter aus, Kollision, Budget, < 2 Stufen)
     # = alter sequentieller Weg: _st() ruft ende_auftraege() an der ALTEN Stelle auf (gleiche Bedingung, gleicher Befehl, gleiche Startzeit wie vorher).
+    # 28.11.2026 (Nachtrag) GRUPPE 'tor' (SP_.ende_gruppen): darf bestand_tor hier nicht mit (ueberholt stufigkeit_tor/bestand_diff), wartet konvergenz und laeuft an der
+    # Stelle von bestand_tor NEBEN ihm (ueberholt nur freiraum_tor/tauschtest/schwellen_beleg, Beleg stufen_parallel.GRAPH); ihre Ausgabe wird an ihrer alten Stelle nachgereicht.
     import stufen_parallel as SP_
-    _vorab, _ende = {}, {}
+    _vorab, _ende, _tor_plan = {}, {}, []
     if SP_.an():
         _ende = {A_["name"]: A_ for A_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF)}
-        _gr, _uh = SP_.ueberholt(list(_ende.values()), ende_zwischen(Z, D, ZJ, a.ziel, TEILLAUF), reihe=("malplan", "bestand_tor", "konvergenz"))
-        if _uh: notiz(B, "parallel_ende_ueberholt", True, hinweis="Gruppenstufe bleibt an alter Stelle (wuerde eine Zwischenstufe ueberholen)", gruende=_uh[:8])
+        _gr, _tor, _uh = SP_.ende_gruppen(list(_ende.values()), ende_zwischen(Z, D, ZJ, a.ziel, TEILLAUF)); _tor_plan = [x_["name"] for x_ in _tor]
+        if _uh: notiz(B, "parallel_ende_ueberholt", True, hinweis="Gruppenstufe bleibt an alter Stelle (wuerde eine Zwischenstufe ueberholen) bzw. wartet auf Gruppe 'tor'", gruende=_uh[:8])
         _vorab = SP_.ausfuehren(B, "ende", _gr, log, lauf, notiz, _ABSCHLUSS)
     def _st(name):                                                        # -> (Start, (rc, Ausgabe), Auftrag) aus der Parallelgruppe, (alter Weg) jetzt nacheinander, oder None
-        if name in _vorab: return _vorab[name][2], _vorab[name][:2], _ende[name]
+        if name in _vorab:
+            if len(_vorab[name]) > 3: SP_.nachreichen(B, log, _vorab[name][3])     # Gruppe 'tor': Ausgabe an der alten Stelle
+            return _vorab[name][2], _vorab[name][:2], _ende[name]
         A_ = {x_["name"]: x_ for x_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF)}.get(name)
         if A_ is None: return None
         t_ = time.time(); return t_, lauf(B, name, A_["cmd"], log, ok=A_["ok"], timeout=A_.get("timeout")), A_
@@ -1444,6 +1449,10 @@ def main():
             notiz(B, "bestand_diff_ergebnis", not rot_bd or _bt_laeuft, zeile=bd_.get("zeile"), rot=rot_bd[:20], hinweis="ANSEHEN: audit/bestand_diff.json - Ursache steht in der Zeile 'schlechter als Bestand'",
                   **({"fehler": (bd_.get("zeile") or "")[:400]} if rot_bd and not _bt_laeuft else {}))
         except Exception as e: notiz(B, "bestand_diff_ergebnis", False, fehler=f"BESTAND-DIFF NICHT GEMESSEN: {type(e).__name__} {e} (bestand_tor --nur_eingang rc {rc_bd})"[:300])
+    if _tor_plan and not (set(_tor_plan) & set(_vorab)):               # Gruppe 'tor' an der alten Stelle von bestand_tor (Bedingungen/Befehle frisch wie im alten Weg)
+        _f = {A_["name"]: A_ for A_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF) if A_["name"] in _tor_plan}
+        if all(n_ in _f for n_ in _tor_plan):
+            _ende.update(_f); _vorab.update(SP_.ausfuehren(B, "tor", [_ende[n_] for n_ in _tor_plan], log, lauf, notiz, _ABSCHLUSS, zurueck=("konvergenz",)))
     _r = _st("bestand_tor") if (_bt_laeuft or "bestand_tor" in _vorab) else None      # _bt_laeuft == Bedingung in ende_auftraege (Test I)
     if _r:
         t_bt, (rc_bt, _), _ = _r

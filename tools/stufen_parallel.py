@@ -13,6 +13,10 @@ tools/job_start.sh, dort gegen die Rechnergrenze 7000 MiB gebucht), ohne Buchung
 ueberschreibbar per RCPARK_PARALLEL_BEDARF='{"konvergenz": [4000, 2700]}').
 Abhaengigkeitsgraph (Beleg je Stufe mit Zeilennummern): GRAPH / NICHT_PARALLEL unten; laufzeit_bericht.py nennt damit je Top-Stufe 'parallelisierbar'.
 Test: tools/test_stufen_parallel.py (Dummy-Stufen: gleiche Dateien bitgleich, kuerzer, Kollision -> sequentiell, Fehler wie vorher, Budget, Platztor).
+28.11.2026 (Nachtrag) GRUPPE 'tor' = bestand_tor + konvergenz an der Stelle von bestand_tor (ende_gruppen): in vollen Laeufen kann die Gruppe 'ende' nicht greifen
+(bestand_tor ueberholte stufigkeit_tor/bestand_diff, die bestand/ lesen). konvergenz ueberholt dort nur freiraum_tor/tauschtest/schwellen_beleg (Graph unten, Beleg);
+ihre Ausgabe (Bericht/Log/stdout) wird ZURUECKGEHALTEN und an ihrer alten Stelle nachgereicht (ausfuehren(zurueck=...), nachreichen) -> tauschtest liest denselben
+Bericht wie vorher, Log/Bericht in alter Reihenfolge. Gemessen (Job-Logs 1122zl/1122zm/1127b): bestand_tor 552/596/1924 s, konvergenz 726/974/1054 s.
 """
 import os, io, sys, json, time, fnmatch, threading, subprocess
 
@@ -24,27 +28,39 @@ KETTE_SELBST_MB = 1500        # wie fassaden_kette.parallel_plaetze: Job-Buchung
 # konvergenz = foto_diff_batch mit 2 Faeden (2 x 1330) + danach teil_fotoform; bestand_tor = teil_fotoform im Prozess (1 foto_diff gleichzeitig); malplan CPU.
 # Nach dem ersten echten Lauf mit Auslastungsmessung (audit/laufzeit.json 'stufen') ersetzen.
 BEDARF = {"bestand_tor": (3000, 1500), "konvergenz": (4000, 2700), "malplan": (1500, 0)}
+# Gruppe 'tor' = 7000 MiB RAM + 4200 MiB VRAM (ANNAHME s. o.); Kettenbuchung 1128d: RCPARK_RAM_MB 11000 (-> 9500), RCPARK_GPU_MB 6500 -> passt; sonst Rueckfall sequentiell.
 
 # ABHAENGIGKEITSGRAPH der Endstufen (Code-Lesen 28.11.2026; Zeilennummern = Stand des Commits, der diese Datei einfuehrt). Gruppe 'ende' = malplan + bestand_tor + konvergenz, startet NACH neben_details.
 GRAPH = {
-    "malplan": dict(gruppe="ende",
+    "malplan": dict(gruppe="ende",      # Partner bestand_tor/konvergenz sind in vollen Laeufen nicht an dieser Stelle frei (ende_gruppen) -> praktisch sequentiell
                     liest="<daten>/fassade_fein|fassade/ortho_f*.png + fassaden.json (tools/malplan.py:230,238,482), objekt.json",
                     schreibt="audit/malplan.json (malplan.py:539), audit/malplan.md (:462), audit/malplan_<wand>.jpg"),
-    "bestand_tor": dict(gruppe="ende",
+    "bestand_tor": dict(gruppe="tor",
                         liest="objekt.json + End-STL (bestand_tor.py:183-184), audit/neben_details.json (:86), audit/*_auto.json + vordach_profil.json "
                               "(neben_details.fassaden_rahmen :143), <daten>/fassade/fassaden.json (:89), messprotokoll/K-*.json (:104), <daten>/ebenen/ebenen.json "
                               "+ audit/ebenen_masse.json (:160-164), bestand/bestand.json (:187), Fotos",
                         schreibt="bestand/bestand.json (:151,:206,:220), audit/bestand_tor.json (:207,:221), /media/oem/rcdaten/rc-park_bestand/<obj>/<zeit> (:139-142), "
                                  "Temp tempfile.mkdtemp (:198) + teil_fotoform tff_k_* (teil_fotoform.py:230, je Prozess eigen); teil_fotoform ohne --aus/--bilder schreibt "
                                  "keine Berichtdatei (:389,:428); foto_diff-Punktcache nur mit FD_PUNKTE_DIR und dann unter flock (foto_diff.py:223)"),
-    "konvergenz": dict(gruppe="ende",
+    "konvergenz": dict(gruppe="tor",
                        liest="objekt.json + End-STL (konvergenz.py:535-538), audit/neben_details.json (:569), messprotokoll/K-*.json (:574), "
                              "audit/*_auto.json (fassaden_rahmen), Fotos, dichte Wolke (konvergenz_wolke/formsitz/hoehensitz)",
                        schreibt="audit/konvergenz_fotosatz.json (:582), audit/konvergenz.jsonl (:738-739), audit/konvergenz.png (:740), audit/formsitz.jpg (:648), "
-                                "audit/hoehensitz.jpg (:659), <daten>/konvergenz/<lauf>/ (:588; foto_diff_batch, teil_fotoform.json, wolke/, formsitz/hoehensitz.json), "
+                                "audit/hoehensitz.jpg (:659), audit/wiederholstreuung.json (konvergenz.py:876, Nachtrag 28.11.), <daten>/konvergenz/<lauf>/ (:588; foto_diff_batch, teil_fotoform.json, wolke/, formsitz/hoehensitz.json), "
                                 "Temp konv_teile_* (:618)"),
 }
 # Ergebnis: keine Datei, die eine Stufe der Gruppe schreibt, wird von einer anderen gelesen oder geschrieben; keine schreibt STL, objekt.json, neben_details.json.
+# ZWISCHENSTUFEN, die konvergenz in Gruppe 'tor' ueberholt (alter Weg: bestand_tor -> freiraum_tor -> tauschtest -> schwellen_beleg -> konvergenz), Stand merge-1128 393155472:
+#   freiraum_tor  liest Zonen/STL/bestand/ + <daten>/dicht, schreibt NUR audit/freiraum_tor.json (freiraum_tor.py:492,498) + audit/freiraum_<bauteil>.jpg (:386);
+#                 konvergenz liest davon nichts (audit-Lesen nur *_auto.json/vordach_profil via neben_details.fassaden_rahmen :143, neben_details.json, fotosatz, jsonl).
+#   tauschtest    liest Bericht ('stufe' je Schritt ab n_start, tauschtest.py:178-181) + MESS_STUFEN-Dateien (konvergenz nicht darunter), schreibt audit/tauschtest.json (:220).
+#                 Den Bericht-Eintrag von konvergenz haelt die Gruppe zurueck (nachreichen an alter Stelle) -> derselbe Bericht wie vorher.
+#   schwellen_beleg liest aus audit/*.json (seit Laufbeginn) NUR Bloecke 'schwellen_herleitung' (schwellen_beleg.py:122-140); konvergenz schreibt in audit/ nur
+#                 konvergenz_fotosatz.json (:686) und wiederholstreuung.json (:876), beide ohne diesen Schluessel (konvergenz.py/wiederholstreuung.py enthalten ihn nicht;
+#                 Waechter: test_stufen_parallel K) -> Auftrag 'ohne_schluessel', Zwischenstufe 'nur_schluessel' (konflikte).
+#   Umgekehrt schreibt keine der drei eine Eingabe von konvergenz (STL, objekt.json, neben_details.json, *_auto.json, messprotokoll, Fotos, Wolke).
+# RESTRISIKO (kein Datei-Konflikt im Sinn des Graphen): gemeinsame Caches, die beide Stufen bei Fehlen anlegen - <obj>/himmelsmaske/<foto>.png (foto_pick.himmel_cached,
+#   nicht atomar; Inhalt nur vom Foto abhaengig, ein Teilstand liest sich als None -> Neuberechnung), sigma-Referenz (teil_fotoform.py:219-225, atomar per os.link).
 NICHT_PARALLEL = {
     "neben_details": "schreibt audit/neben_details.json (neben_details.py:527), das bestand_tor (bestand_tor.py:86) und konvergenz (konvergenz.py:569) lesen -> VOR der Gruppe",
     "befundliste": "liest Bericht + Log aller Stufen davor (gesamtkette.py befundliste --ab-schritt/--log) -> nach der Gruppe",
@@ -73,7 +89,8 @@ def _beruehrt(a, b):
 
 
 def konflikte(auftraege):
-    """-> Liste 'x schreibt P, y schreibt/liest Q' fuer jedes Paar mit Schreib-Schreib- oder Lese-nach-Schreib-Beruehrung."""
+    """-> Liste 'x schreibt P, y schreibt/liest Q' fuer jedes Paar mit Schreib-Schreib- oder Lese-nach-Schreib-Beruehrung.
+    Ausnahme (belegt, s. GRAPH): liest y aus seinen Dateien NUR den Schluessel y['nur_schluessel'] und schreibt x ihn nie (x['ohne_schluessel']), ist Lesen kein Konflikt."""
     out = []
     for i, A in enumerate(auftraege):
         for B_ in auftraege[i + 1:]:
@@ -81,6 +98,7 @@ def konflikte(auftraege):
                 for w in X.get("schreibt") or []:
                     for art in ("schreibt", "liest"):
                         if X is B_ and art == "schreibt": continue          # Schreib-Schreib nur einmal je Paar melden
+                        if art == "liest" and Y.get("nur_schluessel") and Y["nur_schluessel"] in (X.get("ohne_schluessel") or ()): continue
                         for q in Y.get(art) or []:
                             if _beruehrt(w, q): out.append(f"{X['name']} schreibt {w}, {Y['name']} {art} {q}")
     return out
@@ -100,6 +118,32 @@ def ueberholt(auftraege, zwischen, reihe=None):
         if k: raus.append(A); gruende.append(f"{A['name']} bleibt an alter Stelle: {k[0]}")
         else: bleiben.append(A)
     return bleiben, gruende
+
+
+def ende_gruppen(auftraege, zwischen):
+    """Endstufen (gesamtkette.ende_auftraege, alte Reihenfolge malplan, bestand_tor, konvergenz) + Zwischenstufen (ende_zwischen) -> (ende, tor, gruende).
+    ende = Gruppe an der Stelle von malplan (wie bisher, ueberholt-gesperrt); tor = Gruppe bestand_tor + konvergenz an der Stelle von bestand_tor, wenn bestand_tor
+    nicht in 'ende' laufen darf: konvergenz wartet dann auf 'tor' (neben malplan ~1 min, neben bestand_tor 9-32 min Gewinn). In 'tor' ueberholt bestand_tor nichts,
+    konvergenz die Zwischenstufen mit vor='konvergenz' (ueberholt -> Sperre bleibt). Gruppen mit < 2 Stufen = [] (sequentiell)."""
+    reihe = ("malplan", "bestand_tor", "konvergenz"); nm = lambda L: [A["name"] for A in L]
+    ende, gruende = ueberholt(auftraege, zwischen, reihe=reihe); gruende = list(gruende)
+    if "bestand_tor" in nm(auftraege) and "bestand_tor" not in nm(ende) and "konvergenz" in nm(ende):
+        ende = [A for A in ende if A["name"] != "konvergenz"]; gruende.append("konvergenz wartet auf Gruppe 'tor' (neben bestand_tor statt neben malplan)")
+    if len(ende) < 2: ende = []
+    rest = [A for A in auftraege if A["name"] in ("bestand_tor", "konvergenz") and A["name"] not in nm(ende)]
+    tor, g2 = ueberholt(rest, [S for S in zwischen if S.get("vor") == "konvergenz"], reihe=("bestand_tor", "konvergenz")); gruende += g2
+    if nm(tor) != ["bestand_tor", "konvergenz"]: tor = []
+    return ende, tor, gruende
+
+
+def nachreichen(B, log, paket):
+    """Zurueckgehaltene Ausgabe einer Gruppenstufe (ausfuehren(zurueck=...)) an ihrer ALTEN Stelle anhaengen: stdout, Teil-Log ans Kettenlog, Bericht-Eintraege. Einmal."""
+    if not paket or paket.get("erledigt"): return
+    paket["erledigt"] = True; sys.stdout.write(paket["stdout"]); sys.stdout.flush()
+    if os.path.exists(paket["teil"]):
+        with open(log, "a") as L, open(paket["teil"], errors="replace") as T: L.write(T.read())
+        os.remove(paket["teil"])
+    B["schritte"].extend(paket["schritte"])
 
 
 def bedarf(name, A=None, env=None):
@@ -139,9 +183,10 @@ class _Weiche(io.TextIOBase):
     def writable(s): return True
 
 
-def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, env=None):
+def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, env=None, zurueck=()):
     """auftraege: [dict(name, cmd, ok=(0,), timeout=None, liest=[...], schreibt=[...], ram_mb/gpu_mb optional)] in SEQUENTIELLER Reihenfolge.
-    -> {} = nicht parallel (Aufrufer laeuft den alten Weg), sonst {name: (rc, ausgabe, t_start)} fuer jede Stufe."""
+    -> {} = nicht parallel (Aufrufer laeuft den alten Weg), sonst {name: (rc, ausgabe, t_start)} fuer jede Stufe; Stufen in 'zurueck': (rc, ausgabe, t_start, paket) -
+    ihre Ausgabe (stdout, Teil-Log, Bericht) bleibt liegen, bis der Aufrufer sie an ihrer alten Stelle nachreicht (nachreichen); bei Abbruch sofort."""
     env = os.environ if env is None else env
     if not an(env) or len(auftraege) < 2: return {}
     k = konflikte(auftraege)
@@ -180,14 +225,17 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
         sys.stdout = echt
         if abschluss_halter: abschluss_halter[0] = halt_alt
     wand = round(time.time() - t_g)
+    pakete = {}
     with open(log, "a") as L:
         for i, A in enumerate(auftraege):
+            for e in Bt[i]["schritte"]: e.setdefault("parallel", gruppe)
+            if os.path.exists(Bt[i]["_pfad"]): os.remove(Bt[i]["_pfad"])
+            if A["name"] in zurueck:
+                pakete[A["name"]] = dict(stdout=bufs[i].getvalue(), teil=teil[i], schritte=Bt[i]["schritte"]); continue
             echt.write(bufs[i].getvalue())
             if os.path.exists(teil[i]):
                 with open(teil[i], errors="replace") as T: L.write(T.read())
                 os.remove(teil[i])
-            if os.path.exists(Bt[i]["_pfad"]): os.remove(Bt[i]["_pfad"])
-            for e in Bt[i]["schritte"]: e.setdefault("parallel", gruppe)
             B["schritte"].extend(Bt[i]["schritte"])
     echt.flush()
     summe = sum(e.get("sekunden") or 0 for i in range(n) for e in Bt[i]["schritte"])
@@ -195,6 +243,7 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
           rc_je_stufe={A["name"]: res[i][0] for i, A in enumerate(auftraege)})
     code = next((c for c in ende if c is not None), None)
     if code is not None:
+        for nm_ in pakete: nachreichen(B, log, pakete[nm_])
         if abschluss_halter and abschluss_halter[0]: abschluss_halter[0](code)
         raise SystemExit(code)
-    return {A["name"]: res[i] for i, A in enumerate(auftraege)}
+    return {A["name"]: res[i] + ((pakete[A["name"]],) if A["name"] in pakete else ()) for i, A in enumerate(auftraege)}

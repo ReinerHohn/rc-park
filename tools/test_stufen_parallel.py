@@ -9,6 +9,10 @@ F  echte Endgruppe der Kette (gesamtkette.ende_auftraege) hat KEINE Kollision un
 G  laufzeit_bericht: Wandzeit aus Start/Sekunden (Parallelgruppe), Auslastung/Leerlauf/Kosten aus Proben, Top-5 'parallelisierbar', Regression gegen letzten Lauf
 I  Schalter AUS == alter Weg: ende_auftraege gegen woertliche Kopie des alten sequentiellen Codes (TEILLAUF, Teilbau, Umgebung, Generator)
 J  Ueberholen: Gruppenstufe, die Dateien einer Zwischenstufe (stufigkeit_tor, bestand_diff, freiraum_tor, tauschtest, schwellen_beleg) beruehrt, bleibt sequentiell
+K  Gruppe 'tor' (bestand_tor + konvergenz an der Stelle von bestand_tor): Plan aus ende_gruppen, Schluessel-Ausnahme schwellen_beleg nur mit Beleg (Waechter: kein
+   'schwellen_herleitung' in konvergenz.py/wiederholstreuung.py), Gegenproben (ohne Ausnahme / konvergenz liest freiraum_tor.json -> keine Gruppe)
+L  Zurueckhalten + Nachreichen (Dummy): bt || kv, dann Zwischenstufe z (liest den Bericht von Platte), dann kv nachgereicht == sequentiell bt, z, kv
+   (Dateien bitgleich, Bericht ohne Zeiten gleich, z sah KEINEN kv-Eintrag, Log-Bloecke in alter Reihenfolge); Gegenprobe ohne Zurueckhalten sieht z den kv-Eintrag
 """
 import os, sys, io, json, time, hashlib, shutil, tempfile, contextlib
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -143,13 +147,59 @@ pruef(any(c[0] == "bestand_tor" and "--nur_zonen" in c[1] for c in alt_weg(Z, D,
 # J  Ueberholen: Gruppe startet vor stufigkeit_tor/bestand_diff/freiraum_tor/tauschtest/schwellen_beleg; wer deren Dateien beruehrt, bleibt an alter Stelle
 ende_z = GK.ende_zwischen(Z, D, ZJ, "obj")
 gr_, gruende_ = SP.ueberholt(A_, ende_z, reihe=("malplan", "bestand_tor", "konvergenz"))
-pruef([x["name"] for x in gr_] == ["malplan"] and any(g.startswith("bestand_tor bleibt") and "bestand" in g for g in gruende_),
-      f"J bestand_tor (schreibt bestand/, das stufigkeit_tor/bestand_diff vorher lesen) und konvergenz (audit/konvergenz_fotosatz.json vs schwellen_beleg audit/*.json) bleiben: {gruende_}")
+pruef([x["name"] for x in gr_] == ["malplan", "konvergenz"] and any(g.startswith("bestand_tor bleibt") and "bestand" in g for g in gruende_),
+      f"J bestand_tor (schreibt bestand/, das stufigkeit_tor/bestand_diff vorher lesen) bleibt; konvergenz darf ueberholen (Schluessel-Ausnahme schwellen_beleg, K): {gruende_}")
 pruef(SP.ueberholt(A_, [], reihe=("malplan", "bestand_tor", "konvergenz"))[0] == A_, "J ohne Zwischenstufen bleibt die Gruppe ganz (Verhalten wie vor dem Merge)")
 ohne_bt = [x for x in A_ if x["name"] != "bestand_tor"]
 pruef([x["name"] for x in SP.ueberholt(ohne_bt, [dict(name="s", vor="bestand_tor", liest=[os.path.join(Z, "audit", "konvergenz.jsonl")], schreibt=[])], reihe=("malplan", "bestand_tor", "konvergenz"))[0]] == ["malplan"],
       "J Zwischenstufe vor einer in diesem Lauf FEHLENDEN Gruppenstufe wird trotzdem als ueberholt erkannt")
 pruef(GK.ende_zwischen(Z, D, ZJ, "obj", teillauf=True) == [] and GK.ende_zwischen(Z, D, ZJ, "obj", tb=dict(zonen=["g"], bauteil="g")) == [], "J Teillauf/Teilbau: keine Zwischenstufen (laufen dort nicht)")
+# K  Gruppe 'tor'
+e_, t_, gk_ = SP.ende_gruppen(A_, ende_z)
+pruef(e_ == [] and [x["name"] for x in t_] == ["bestand_tor", "konvergenz"] and any("wartet auf Gruppe 'tor'" in g for g in gk_),
+      f"K volle Endstufen: Gruppe 'ende' leer (malplan allein), Gruppe 'tor' = bestand_tor + konvergenz: {[x['name'] for x in e_]} / {[x['name'] for x in t_]}")
+pruef([x["name"] for x in SP.ende_gruppen(A_, [])[0]] == ["malplan", "bestand_tor", "konvergenz"] and SP.ende_gruppen(A_, [])[1] == [],
+      "K ohne Zwischenstufen: Gruppe 'ende' wie bisher ganz, keine Gruppe 'tor'")
+kv_ohne = [dict(x, ohne_schluessel=()) if x["name"] == "konvergenz" else x for x in A_]
+pruef(SP.ende_gruppen(kv_ohne, ende_z)[1] == [], "K Gegenprobe: ohne Schluessel-Beleg sperrt schwellen_beleg (audit/*.json) das Ueberholen -> keine Gruppe 'tor'")
+kv_fr = [dict(x, liest=x["liest"] + [os.path.join(Z, "audit", "freiraum_tor.json")]) if x["name"] == "konvergenz" else x for x in A_]
+pruef(SP.ende_gruppen(kv_fr, ende_z)[1] == [], "K Gegenprobe: laese konvergenz audit/freiraum_tor.json -> Ueberhol-Sperre, keine Gruppe 'tor'")
+bt_ohne = [x for x in A_ if x["name"] != "bestand_tor"]
+pruef(SP.ende_gruppen(bt_ohne, ende_z)[1] == [], "K ohne bestand_tor (OHNE_BESTAND_TOR / Generator fehlt) keine Gruppe 'tor'")
+wae = [f for f in ("konvergenz.py", "wiederholstreuung.py") if "schwellen_herleitung" in open(os.path.join(HIER, f), encoding="utf-8").read()]
+pruef(not wae, f"K Waechter: konvergenz schreibt keinen Block 'schwellen_herleitung' nach audit/ (sonst Ausnahme in ende_auftraege streichen): {wae}")
+kvA = [x for x in A_ if x["name"] == "konvergenz"][0]
+pruef(os.path.join(Z, "audit", "wiederholstreuung.json") in kvA["schreibt"], "K konvergenz-Schreibmenge nennt audit/wiederholstreuung.json (konvergenz.py:876)")
+# L  Zurueckhalten + Nachreichen
+def stufe_z(aus, bericht):
+    code = (f"import json; S = json.load(open({bericht!r}))['schritte']; open({aus!r}, 'w').write(str(sum(1 for e in S if e.get('stufe') == 'kv')))")
+    return dict(name="z", cmd=[PYX, "-c", code], ok=(0,), schreibt=[aus], liest=[bericht])
+def lauf_L(d, modus):
+    B = B_neu(d); log = os.path.join(d, "k.log"); t = time.time(); bt_, kv_ = stufe("bt", os.path.join(d, "bt.bin"), 1.5), stufe("kv", os.path.join(d, "kv.bin"), 1.5)
+    z_ = stufe_z(os.path.join(d, "z.txt"), B["_pfad"])
+    if modus == "seq":
+        for A in (bt_, z_, kv_): GK.lauf(B, A["name"], A["cmd"], log, ok=A["ok"])
+        return B, log, time.time() - t
+    r = SP.ausfuehren(B, "tor", [bt_, kv_], log, GK.lauf, GK.notiz, None, env=dict(os.environ, RCPARK_STUFEN_PARALLEL="1", RCPARK_RAM_MB="9000", RCPARK_GPU_MB="1000"),
+                      zurueck=("kv",) if modus == "zurueck" else ())
+    GK.lauf(B, "z", z_["cmd"], log, ok=z_["ok"])
+    if len(r.get("kv", ())) > 3: SP.nachreichen(B, log, r["kv"][3]); SP.nachreichen(B, log, r["kv"][3])      # zweimal: nur einmal angehaengt
+    return B, log, time.time() - t
+dLs, dLp, dLg = (os.path.join(wurzel, n) for n in ("ls", "lp", "lg")); [os.makedirs(x) for x in (dLs, dLp, dLg)]
+with still: BLs, lLs, tLs = lauf_L(dLs, "seq")
+bufL = io.StringIO()
+with contextlib.redirect_stdout(bufL): BLp, lLp, tLp = lauf_L(dLp, "zurueck")
+with still: BLg, _, _ = lauf_L(dLg, "ohne")
+fz = lambda d: {f: open(os.path.join(d, f), "rb").read() for f in sorted(os.listdir(d)) if f.endswith((".bin", ".txt"))}
+pruef(fz(dLs) == fz(dLp) and len(fz(dLp)) == 3 and open(os.path.join(dLp, "z.txt")).read() == "0",
+      f"L Dateien bitgleich sequentiell/Gruppe 'tor', Zwischenstufe sah keinen kv-Eintrag (z.txt {open(os.path.join(dLp, 'z.txt')).read()})")
+pruef(ohne_zeit(BLs["schritte"]) == ohne_zeit(BLp["schritte"]), f"L Bericht ohne Zeiten gleich (bt, z, kv): {[e['stufe'] for e in BLp['schritte']]}")
+pruef(tLp < tLs - 1.0, f"L kuerzer: {tLp:.1f} s gegen {tLs:.1f} s")
+LL = open(lLp).read(); pos_ = [LL.index(f"=== {n}") for n in ("bt", "z", "kv")]
+pruef(pos_ == sorted(pos_) and LL.index("fertig kv") > pos_[2], "L Kettenlog: Bloecke bt, z, kv in alter Reihenfolge, kv-Block zusammen")
+oL = bufL.getvalue(); pruef(oL.index("] z:") < oL.index("] kv:"), "L stdout: kv erst an seiner alten Stelle (nach z)")
+pruef(not [f for f in os.listdir(dLp) if f.endswith(".teil") or f.endswith(".bericht.json")], "L Teil-Logs aufgeraeumt")
+pruef(open(os.path.join(dLg, "z.txt")).read() == "1", "L Gegenprobe: ohne Zurueckhalten saehe die Zwischenstufe den kv-Eintrag (darum zurueck=('konvergenz',))")
 # G
 dG = os.path.join(wurzel, "g"); os.makedirs(dG); t0 = 1_800_000_000.0
 S = [dict(stufe="LAUF_START", ok=True), dict(stufe="sfm", rc=0, ok=True, sekunden=600, start=t0),
