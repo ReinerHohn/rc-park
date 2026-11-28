@@ -431,6 +431,178 @@ def knoten_dom1_veto(knoten, eave, fuss, iso, k_max=K_MAX):
                                                                  neu_minus_laser_median_m=round(float(np.median(v_neu)), 2), neu_minus_laser_max_m=round(float(np.max(v_neu)), 2))
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# MEHRHEIT FOTO / WOLKE / LASER FUER DAS DOM1-VETO (28.11.2026, Befund Schwabentor-1122 Lauf 1127b: Turmdach 84 % der Dachpunkte > 15 cm neben dem Modell,
+# waagrechte Krempe 1,6 m an der Traufe, senkrechtes Band z 42-43): das Ringveto setzte 72 Ringseiten bis 1,64 m nach innen auf die Hoehenlinie des 1-m-Laserrasters
+# ("Laser gewinnt immer") - die Kettenwolke stand dort auf der Fotoflaeche (Aufschiebling + gerade Flaeche), nicht auf dem Laser. Hier: ein Veto gilt nur, wo die rohe
+# Kettenwolke (Punkte, NICHT die schon DOM1-gekappten Scheiben - Lehre 1122zh "Wolke und Laser einig" war zirkulaer) der Laserflaeche naeher liegt als der Fotoflaeche.
+# Jedes Veto meldet, wie viele Wolkenpunkte es kostet (Punkte im Band um die Fotoflaeche, die nach dem Umformen ausserhalb liegen) und gewinnt. Ohne Wolkenbeleg oder
+# gegen die Wolke: KEIN Umformen, Bauteilklasse ROT im Beleg (Konflikt Laser gegen Foto+Wolke ist ein Rahmen-/Messbefund, kein Bauauftrag).
+WOLKE_BAND = 0.15        # Punkt "liegt auf" einer Flaeche, wenn waagrecht <= 0,15 m (Herleitung siehe wolke_band_herleitung; Schwellen-Register)
+WOLKE_MIN_PUNKTE = 60    # Wolkenbeleg: >= 60 Punkte im Band um alt ODER neu (3 Scheiben x 20 Punkte = dach_profil_wolke seiten_messen max(min_p // 4, 15) bei min_p 80)
+WOLKE_R_RAND = 1.0       # Dachpunkte bis 1 m ausserhalb der Traufkante (Traufkasten/Rauschsaum gehoeren dazu, Nachbardaecher nicht)
+
+
+def wolke_band_herleitung(pz, pj, pa, fl):
+    """Robuste Streuung der Wolkenpunkte um die Flaeche, auf der sie liegen (1,4826 MAD der waagrechten Abweichung im 0,5-m-Fenster) -> (sigma | None).
+    Bericht neben WOLKE_BAND: Band = max(WOLKE_BAND, 2 sigma) waere die datengetriebene Grenze; gemeldet, nicht stillschweigend benutzt."""
+    if pz is None or not len(pz): return None
+    s = flaeche_an(fl, pz, pj); r = pa - s; r = r[np.abs(r) <= 0.5]
+    return float(1.4826 * np.median(np.abs(r - np.median(r)))) if len(r) >= WOLKE_MIN_PUNKTE else None
+
+
+_WOLKE_CACHE = {}
+
+
+def wolke_dachpunkte(pfad, o, d, n, z_lo, z_hi, r_max, quellen=None):
+    """Rohe Wolkenpunkte im Dachbereich als Seitenpunkte (z, Seite 0..3 = -d, +d, -n, +n, Abstand nach aussen a) im Rahmen o, d, n. Seite = dominante Richtung.
+    pfad: .npy (N, >= 3) im Modellrahmen; quellen: optional .quellen.npy gleicher Laenge + Liste erlaubter Quellen-Nummern (vereinte Wolke ohne Fremdteilnetz).
+    -> (z, j, a) Arrays oder (None, None, None), wenn nicht lesbar. Liest blockweise (RAM)."""
+    key = (str(pfad), tuple(np.round(o, 3)), tuple(np.round(d, 4)), round(float(z_lo), 2), round(float(z_hi), 2), round(float(r_max), 2), str(quellen))
+    if key in _WOLKE_CACHE: return _WOLKE_CACHE[key]
+    out = (None, None, None)
+    try:
+        if pfad and os.path.exists(str(pfad)):
+            P = np.load(str(pfad), mmap_mode="r"); Q = None
+            if quellen and os.path.exists(str(quellen[0])): Q = np.load(str(quellen[0]), mmap_mode="r")
+            o, d, n = (np.asarray(x, float) for x in (o, d, n)); zz, jj, aa = [], [], []
+            for i in range(0, P.shape[0], 2_000_000):
+                c = np.asarray(P[i:i + 2_000_000, :3], float); m = (c[:, 2] >= z_lo) & (c[:, 2] <= z_hi)
+                if Q is not None: m &= np.isin(np.asarray(Q[i:i + 2_000_000]), list(quellen[1]))
+                c = c[m]; u = (c[:, :2] - o) @ d; v = (c[:, :2] - o) @ n; m2 = np.maximum(np.abs(u), np.abs(v)) <= r_max; c, u, v = c[m2], u[m2], v[m2]
+                j = np.where(np.abs(u) >= np.abs(v), np.where(u < 0, 0, 1), np.where(v < 0, 2, 3)); a = np.where(j < 2, np.abs(u), np.abs(v))
+                zz.append(c[:, 2]); jj.append(j); aa.append(a)
+            out = (np.concatenate(zz), np.concatenate(jj).astype(np.int8), np.concatenate(aa))
+    except Exception as ex:
+        print(f"Wolke {pfad} nicht lesbar: {ex}")
+    _WOLKE_CACHE[key] = out; return out
+
+
+def flaeche_seiten(rs, o, d, n):
+    """Ringflaeche -> (z je Ring, (k, 4) Abstand nach aussen je Seite -d, +d, -n, +n) wie ringe_dom1_veto (Ring = Viereck um die Achse)."""
+    o, d, n = (np.asarray(x, float) for x in (o, d, n)); zs, A = [], []
+    for r in rs:
+        r = np.asarray(r, float); u = (r[:, :2] - o) @ d; v = (r[:, :2] - o) @ n; zs.append(float(r[0, 2])); A.append([(-u).max(), u.max(), (-v).max(), v.max()])
+    zs = np.array(zs); A = np.array(A); ix = np.argsort(zs, kind="stable"); return zs[ix], A[ix]
+
+
+def flaeche_an(fl, pz, pj):
+    """Abstand der Flaeche nach aussen in Hoehe pz auf Seite pj (lineare Interpolation zwischen den Ringen; ausserhalb NaN)."""
+    zs, A = fl; out = np.full(len(pz), np.nan)
+    for j in range(4):
+        m = pj == j
+        if m.any(): out[m] = np.interp(pz[m], zs, A[:, j], left=np.nan, right=np.nan)
+    return out
+
+
+WOLKE_FENSTER = 0.5      # Punkte bis 0,5 m vor/hinter den beiden Flaechen zaehlen fuer die Lage der Wolke (= Laenge des laengsten Vetos + Rauschsaum; ferner: Nachbar/Traufkasten)
+
+
+def wolke_kosten(pz, pj, pa, fl_alt, fl_neu, band=WOLKE_BAND, seiten=(0, 1, 2, 3)):
+    """Was ein Umformen alt -> neu die Wolke kostet: verloren = Punkte im Band um alt, nicht mehr im Band um neu; gewonnen umgekehrt; belegt = Punkte im Fenster
+    zwischen den Flaechen (+- WOLKE_FENSTER); med_alt / med_neu = Median (Wolke minus Flaeche) waagrecht dieser Punkte (+ = Wolke weiter draussen).
+    Nur Hoehen, die beide Flaechen abdecken, nur die genannten Seiten. -> dict(verloren, gewonnen, belegt, med_alt, med_neu)."""
+    leer = dict(verloren=0, gewonnen=0, belegt=0, med_alt=None, med_neu=None)
+    if pz is None or not len(pz): return leer
+    m = np.isin(pj, list(seiten)); z, j, a = pz[m], pj[m], pa[m]
+    sa, sn = flaeche_an(fl_alt, z, j), flaeche_an(fl_neu, z, j); ok = np.isfinite(sa) & np.isfinite(sn)
+    ok &= (a >= np.minimum(sa, sn) - WOLKE_FENSTER) & (a <= np.maximum(sa, sn) + WOLKE_FENSTER)
+    if not ok.any(): return leer
+    na = ok & (np.abs(a - sa) <= band); nn = ok & (np.abs(a - sn) <= band)
+    return dict(verloren=int((na & ~nn).sum()), gewonnen=int((nn & ~na).sum()), belegt=int(ok.sum()),
+                med_alt=round(float(np.median(a[ok] - sa[ok])), 3), med_neu=round(float(np.median(a[ok] - sn[ok])), 3))
+
+
+def veto_mehrheit(kosten, tol=VETO_TOL, min_punkte=WOLKE_MIN_PUNKTE):
+    """Mehrheit aus Foto (alt), Laser (neu) und Wolke (rohe Punkte):
+    'laser'       = Wolke liegt auf der Laserflaeche (|Median| <= tol) und naeher an ihr als an der Fotoflaeche -> Veto darf umformen;
+    'foto'        = Wolke liegt naeher an der Fotoflaeche (oder gleich nah) -> Laser allein gegen Foto + Wolke: NICHT umformen, ROT;
+    'widerspruch' = Wolke naeher am Laser, aber nicht auf ihm (> tol) -> keine Mehrheit: NICHT umformen, ROT;
+    'ohne_wolke'  = < min_punkte Punkte -> kein Wolkenbeleg: NICHT umformen, ROT (Rot-Probe "Veto ohne Wolkenbeleg -> Fehler"). -> (urteil, Text)."""
+    k = kosten; txt = f"Wolke {k['belegt']} Punkte, Veto kostet {k['verloren']} / gewinnt {k['gewonnen']} Punkte im {WOLKE_BAND:.2f}-m-Band"
+    if k["belegt"] < min_punkte or k["med_alt"] is None: return "ohne_wolke", txt + f" (< {min_punkte} = KEIN WOLKENBELEG)"
+    txt += f", Wolke minus Foto {k['med_alt']:+.2f} m / minus Laser {k['med_neu']:+.2f} m (Grenze {tol:.2f})"
+    if abs(k["med_neu"]) < abs(k["med_alt"]): return ("laser", txt + " -> Wolke stuetzt den Laser") if abs(k["med_neu"]) <= tol else ("widerspruch", txt + " -> Wolke auf keiner der beiden")
+    return "foto", txt + " -> Wolke stuetzt das Foto"
+
+
+WOLKE_MIN_LOKAL = 20     # Wolkenbeleg je Ringseite (Fenster +- WOLKE_Z_FENSTER): 20 Punkte = dach_profil_wolke.seiten_messen max(min_p // 4, 15) je 0,5-m-Scheibe und Seite
+VETO_STUFE_MAX = 0.5     # waagrechte Stufe zwischen zwei Ringen gegenueber der Fotoflaeche: 0,5 m = halbe Zelle des 1-m-DOM1-Rasters (groesser = Rasterkante als Gestalt)
+WOLKE_Z_FENSTER = 0.25   # Hoehenfenster je Ringseite = halbe Scheibe (0,5 m) von dach_profil_wolke; 1. Fassung (je ganze Seite) liess an der Traufe die 1,5-m-Krempe stehen
+
+
+def ringe_veto_mehrheit(rs, o, d, n, iso, pts, tol=VETO_TOL):
+    """Ringveto NUR fuer die Ringseiten, an denen die Wolke (Hoehenfenster +- WOLKE_Z_FENSTER, dieselbe Seite) den Laser stuetzt (veto_mehrheit).
+    28.11.2026 erste Fassung je ganze Seite: Seite -d im Mittel 'laser' (oben passt der Laser), an der Traufe aber 1,5 m Krempe gegen die Wolke -> je Ringseite.
+    -> (Ringe, angewandte Eingriffe, {seite: dict(urteil (laser/foto/gemischt/ohne_wolke/widerspruch), text, kosten (Summe), eingriffe, angewandt)})."""
+    rv, ein = ringe_dom1_veto(rs, o, d, n, iso, tol=tol); pz, pj, pa = pts if pts is not None else (None, None, None)
+    fa, fv = flaeche_seiten(rs, o, d, n), flaeche_seiten(rv, o, d, n); urt = {}; o_, d_, n_ = (np.asarray(x, float) for x in (o, d, n))
+    rn = [np.array(r, float).copy() for r in rs]; ein_n = []; SN = ("-d", "+d", "-n", "+n"); ur = {}
+    zr_ = [float(np.asarray(r)[0, 2]) for r in rs]; tw_ = veto_toleranz(iso, min(zr_), max(zr_))[0] if iso else None
+    tol_w = max(tol, tw_ or 0.0)                                                         # Wolke "auf dem Laser": Lasergrenze aus den Daten (wie knoten_dom1_veto), mind. VETO_TOL
+    for e in ein:
+        j = SN.index(e["seite"]); z = float(e["z"])
+        if pz is None: k = dict(verloren=0, gewonnen=0, belegt=0, med_alt=None, med_neu=None)
+        else:
+            m = (pj == j) & (np.abs(pz - z) <= WOLKE_Z_FENSTER); k = wolke_kosten(pz[m], pj[m], pa[m], fa, fv, seiten=(j,))
+        ur[(e["ring"], j)] = (veto_mehrheit(k, tol=tol_w, min_punkte=WOLKE_MIN_LOKAL), k)
+    for e in ein:
+        j = SN.index(e["seite"]); (u, t), k = ur[(e["ring"], j)]
+        # Lauf >= 2 Ringe: eine einzelne Ringseite (0,3 m) liegt unter der Aufloesung der Wolkenfenster (0,5 m) und gaebe eine Kerbe (Probe 28.11.: Seite -n z 42,3)
+        if u == "laser" and not any(ur.get((e["ring"] + s_, j), ((None,),))[0][0] == "laser" for s_ in (-1, 1)): u = "einzeln"
+        s = urt.setdefault(e["seite"], dict(urteile={}, kosten=dict(verloren=0, gewonnen=0, belegt=0), eingriffe=0, angewandt=0))
+        s["urteile"][u] = s["urteile"].get(u, 0) + 1; s["eingriffe"] += 1
+        for q in ("verloren", "gewonnen", "belegt"): s["kosten"][q] += k[q]
+        if u == "laser":                                                                 # nur diese Ringseite auf die Isolinie (wie ringe_dom1_veto)
+            r = rn[e["ring"]]; w = (r[:, :2] - o_) @ (d_ if j < 2 else n_); sg = -1 if j in (0, 2) else 1; zu = sg * w > e["laser_m"] + tol
+            if zu.any():
+                w2 = np.where(zu, sg * e["laser_m"], w); uu = (r[:, :2] - o_) @ d_; vv = (r[:, :2] - o_) @ n_
+                if j < 2: uu = w2
+                else: vv = w2
+                rn[e["ring"]] = np.c_[o_ + uu[:, None] * d_ + vv[:, None] * n_, r[:, 2]]; ein_n.append(e); s["angewandt"] += 1
+    # STUFEN-GUARD: ein Veto darf zwischen zwei Ringen keine waagrechte Stufe > VETO_STUFE_MAX gegenueber der Fotoflaeche erzeugen (Krempe an der Traufe, Kopf/Kerbe);
+    # sonst wird die betroffene Ringseite zurueckgenommen (bis nichts mehr springt) und als 'stufe' gezaehlt -> Bauteilklasse ROT im Beleg.
+    while True:
+        A0 = np.array([[(-(np.asarray(r)[:, :2] - o_) @ d_).max(), ((np.asarray(r)[:, :2] - o_) @ d_).max(), (-(np.asarray(r)[:, :2] - o_) @ n_).max(), ((np.asarray(r)[:, :2] - o_) @ n_).max()] for r in rs])
+        A1 = np.array([[(-(r[:, :2] - o_) @ d_).max(), ((r[:, :2] - o_) @ d_).max(), (-(r[:, :2] - o_) @ n_).max(), ((r[:, :2] - o_) @ n_).max()] for r in rn])
+        weg = None
+        for j in range(4):
+            # nur der UNTERE Anfang eines Veto-Laufs (Ring darunter nicht umgeformt -> Krempe nach innen); Traufring -> erster Ring ausgenommen (Kante der Traufe:
+            # dort darf Laser + Wolke einen flachen Aufschiebling setzen); zurueckgenommen wird der untere Ring des Laufs, der Lauf rueckt so lange nach oben, bis kein Sprung bleibt
+            dv = np.abs(np.diff(A1[:, j]) - np.diff(A0[:, j])); vet = np.abs(A1[:, j] - A0[:, j]) > 1e-6
+            ix = [i for i in np.nonzero(dv > VETO_STUFE_MAX)[0] if i >= 1 and vet[i + 1] and not vet[i]]
+            if ix: weg = (int(ix[0]) + 1, j); break
+        if weg is None: break
+        k_, j = weg; r = rn[k_]; uu = (r[:, :2] - o_) @ d_; vv = (r[:, :2] - o_) @ n_; r0 = np.asarray(rs[k_], float); sg = -1 if j in (0, 2) else 1
+        if j < 2: u0 = (r0[:, :2] - o_) @ d_; uu = np.where(sg * u0 > 0, u0, uu)               # nur die Ecken DIESER Seite zurueck (die Gegenseite behaelt ihr Veto)
+        else: v0 = (r0[:, :2] - o_) @ n_; vv = np.where(sg * v0 > 0, v0, vv)
+        rn[k_] = np.c_[o_ + uu[:, None] * d_ + vv[:, None] * n_, r[:, 2]]
+        e_ = next((e for e in ein_n if e["ring"] == k_ and e["seite"] == SN[j]), None)
+        if e_ is not None:
+            ein_n.remove(e_); s = urt[SN[j]]; s["angewandt"] -= 1; s["urteile"]["laser"] -= 1; s["urteile"]["stufe"] = s["urteile"].get("stufe", 0) + 1
+            if not s["urteile"]["laser"]: s["urteile"].pop("laser")
+    for nm, s in urt.items():
+        uu_ = s.pop("urteile"); s["urteil"] = next(iter(uu_)) if len(uu_) == 1 else "gemischt"; s["urteile_je_ring"] = uu_; k = s["kosten"]
+        s["text"] = (f"{s['angewandt']} von {s['eingriffe']} Ringseiten mit Wolkenmehrheit umgeformt ({uu_}); das volle Laser-Veto dieser Seite kostet {k['verloren']} / gewinnt {k['gewonnen']} "
+                     f"Wolkenpunkte im {WOLKE_BAND:.2f}-m-Band ({k['belegt']} Punkte in den Hoehenfenstern)")
+    return rn, ein_n, urt
+
+
+def wolke_fuer_dach(D, eave, z_t, z_f):
+    """Rohe Kettenwolke des Dachprofils (D['wolke'], ohne Fremdteilnetz) als Seitenpunkte zwischen Traufe und Fuss. -> (pz, pj, pa) oder None (keine Wolke)."""
+    r_ = max(abs(float(x)) for x in eave[3:7]) + WOLKE_R_RAND; pf = D.get("wolke"); qu = None
+    vj = os.path.join(os.path.dirname(str(pf or "")), "vereint.json")
+    if pf and os.path.exists(vj):
+        # vereinte Wolke (tools/wolke_vereinigen.py): nur die Bezugsquelle (Kettenwolke) stimmt ab - Fremdteilnetze koennen am Dach versetzt liegen (1122: handy_teil ~1,3 m daneben)
+        try:
+            V_ = json.load(open(vj)); qs_ = V_.get("quellen") or []; ix_ = [i for i, q in enumerate(qs_) if q.get("rolle") == "Bezug"] or [0]
+            qf_ = os.path.join(os.path.dirname(str(pf)), os.path.basename(str(V_.get("ply") or "vereint_modell.ply")) + ".quellen.npy")
+            if os.path.exists(qf_): qu = (qf_, ix_)
+        except Exception as ex: print(f"vereint.json nicht lesbar ({ex}) - alle Quellen stimmen ab")
+    pz, pj, pa = wolke_dachpunkte(pf, D["o"], D["d"], D["n"], z_t + 0.05, z_f, r_, quellen=qu)
+    return None if pz is None else (pz, pj, pa)
+
+
 def segmente_block(je, sicht, A, eave, fuss, z_t, z_f, unterbau, n_max, k_max=K_MAX):
     """Polygonzug je Foto (foto_segmente + segmente_waehlen) fuer alle Fotos mit genug Hoehen, gut = Deckung >= GUT_DECKUNG und Restfehler <= GUT_FEHLER;
     Konsens segmente_auswerten. -> Block 'segmente' (mit je_foto: k, Knoten, Restfehler je k)."""
@@ -595,22 +767,35 @@ def veto_block(D, obj, eave, fuss, z_t, E, hoehe=None):
     z_f = float(E["z_fuss"]); zs = np.round(np.arange(z_t, z_f + 0.5 + 1e-9, VETO_RASTER), 2)
     try: iso = laser_isolinien(D, hoehe, zs)
     except Exception as ex: return dict(dom1_veto=dict(aktiv=False, grund=f"Laser nicht lesbar: {ex}"))
-    c_ = 0.0 if E.get("familie") == "gerade" else float(E.get("c", 0.0)); SG = E.get("segmente") or {}
+    c_ = float(E.get("c", 0.0) or 0.0); SG = E.get("segmente") or {}                    # 28.11.2026: gemessenes c, nicht auf die Familie gerundet (wie bauteile.flaeche_aus_foto)
     if SG.get("gueltig") and SG.get("knoten"): rs = ringe_knoten(eave, fuss, [(t, z) for t, z in SG["knoten"][:-1]] + [(1.0, z_f)], dz=0.3)   # gebaut wird der Polygonzug (bauteile.flaeche_aus_foto)
     else: rs = ringe(eave, fuss, z_t, z_f, c_, n=max(12, int(math.ceil((z_f - z_t) / 0.3))))
+    pts = wolke_fuer_dach(D, eave, z_t, z_f)
+    _, ein_mehr, urt = ringe_veto_mehrheit(rs, D["o"], D["d"], D["n"], iso, pts)
     _, ein = ringe_dom1_veto(rs, D["o"], D["d"], D["n"], iso)
     ueber = [e["foto_m"] - e["laser_m"] for e in ein]
     V = dict(aktiv=True, tol_m=VETO_TOL, isolinien=[[z] + iso[z] for z in sorted(iso)], eingriffe=len(ein),
              groesster_ueberstand_m=round(max(ueber), 2) if ueber else 0.0, median_ueberstand_m=round(float(np.median(ueber)), 2) if ueber else 0.0,
-             quelle="dach_profil_wolke.dom1_veto-Regeln (Klippe 3 m) auf die Ringe der gebauten Fotoflaeche; bauteile.flaeche_aus_foto setzt die Seiten auf die Isolinie")
+             quelle="dach_profil_wolke.dom1_veto-Regeln (Klippe 3 m) auf die Ringe der gebauten Fotoflaeche; bauteile.flaeche_aus_foto setzt eine Seite nur auf die Isolinie, wenn die Wolke den Laser stuetzt",
+             wolke=dict(pfad=D.get("wolke"), punkte=0 if pts is None else int(len(pts[0])), band_m=WOLKE_BAND, min_punkte=WOLKE_MIN_PUNKTE,
+                        ringveto_je_seite={k: dict(urteil=u["urteil"], **u["kosten"]) for k, u in urt.items()}, ringveto_angewandt=len(ein_mehr)))
+    sg_ = wolke_band_herleitung(*pts, flaeche_seiten(rs, D["o"], D["d"], D["n"])) if pts is not None else None
+    V["schwellen_herleitung"] = [dict(name="WOLKE_BAND", wert=WOLKE_BAND, gemessen_sigma_m=None if sg_ is None else round(sg_, 3),
+                                      daten_grenze_m=None if sg_ is None else round(max(WOLKE_BAND, 2 * sg_), 3), status="hergeleitet" if sg_ is not None else "annahme",
+                                      quelle="tools/dachflaeche_aus_umriss.py:wolke_band_herleitung (1,4826 MAD der Wolke um die Fotoflaeche; gemeldet, Band bleibt WOLKE_BAND)")]
     if SG.get("gueltig") and SG.get("knoten"):                                      # Polygonzug: Veto der Knoten (knoten_dom1_veto, wie bauteile.flaeche_aus_foto)
-        kv, vi = knoten_dom1_veto([(0.0, z_t)] + [(float(t), float(z)) for t, z in SG["knoten"][1:-1]] + [(1.0, z_f)], eave, fuss, iso)
-        V.update(quelle="dachflaeche_aus_umriss.knoten_dom1_veto: Polygonzug-Knoten gegen die Laser-Isolinien (gleiches t je Seite, Guard, Grenze aus Laserdaten); bauteile.flaeche_aus_foto baut diese Knoten",
+        kf = [(0.0, z_t)] + [(float(t), float(z)) for t, z in SG["knoten"][1:-1]] + [(1.0, z_f)]
+        kv, vi = knoten_dom1_veto(kf, eave, fuss, iso)
+        if kv:
+            wk = wolke_kosten(*(pts or (None, None, None)), flaeche_seiten(ringe_knoten(eave, fuss, kf, dz=0.1), D["o"], D["d"], D["n"]),
+                              flaeche_seiten(ringe_knoten(eave, fuss, kv, dz=0.1), D["o"], D["d"], D["n"]))
+            wu, wt = veto_mehrheit(wk, tol=float(vi.get("tol_m") or VETO_TOL)); vi["wolke"] = dict(urteil=wu, text=wt, **wk); print(f"DOM1-VETO WOLKE (Knoten): {wt} -> {wu}")
+        V.update(quelle="dachflaeche_aus_umriss.knoten_dom1_veto: Polygonzug-Knoten gegen die Laser-Isolinien (gleiches t je Seite, Guard, Grenze aus Laserdaten); bauteile.flaeche_aus_foto baut diese Knoten nur mit Wolkenmehrheit",
                  knoten=vi)
         print(f"DOM1-VETO Polygonzug: " + (f"Knoten {vi['knoten_foto']} -> {kv} (Foto bis {vi['foto_minus_laser_max_m']} m draussen, Grenze {vi['tol_m']} m, neu minus Laser Median {vi['neu_minus_laser_median_m']} m)"
                                              if kv else f"nicht angewandt: {vi.get('grund')}"))
     print(f"DOM1-VETO Fotoflaeche: {len(ein)} Ringseiten mehr als {VETO_TOL} m ausserhalb der Laser-Isolinie (Median {V['median_ueberstand_m']} m, groesster {V['groesster_ueberstand_m']} m)"
-          + (" -> Seiten auf die Isolinie (Knick/Aufschiebling statt gerader Ebene ab der Ueberstand-Aussenkante)" if ein else " -> Fotoflaeche passt zum Laser"))
+          + (f" -> mit Wolkenmehrheit {len(ein_mehr)} umgeformt; je Seite " + "; ".join(f"{k} {u['text']} -> {u['urteil']}" for k, u in urt.items()) if ein else " -> Fotoflaeche passt zum Laser"))
     return dict(dom1_veto=V)
 
 

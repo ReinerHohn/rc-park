@@ -84,7 +84,7 @@ pr(ft.get("abgelehnt") is True and VK.get("angewandt") is False and (VK.get("fot
 rv = VK.get("rahmen_versatz") or {}
 pr(rv and abs(rv["dz_m"] - DZ) <= 0.15 and rv["rms_m"] <= 0.15 and rv["rms_ohne_m"] > 0.4 and rv["gleiche_gestalt"] and "Rahmen" in rv["text"], f"T3 Rahmenbefund: {rv.get('text')}")
 
-# T4 Generator: bauteile.flaeche_aus_foto baut den FOTOZUG (Ring bei r 4 m wie ohne Laser), Beleg DOM1-WIDERSPRUCH
+# T4 Generator: bauteile.flaeche_aus_foto baut den FOTOZUG (Ring bei r 4 m wie ohne Laser), Beleg DOM1-KONFLIKT + Klasse ROT (28.11.: ohne Wolkenbeleg nie umformen)
 import bauteile as BT
 P = [[37.0, -6.5, 6.5, -6.5, 6.5, 50, []], [ZT, -6.6, 6.6, -6.6, 6.6, 50, []], [40.0, -4, 4, -4, 4, 50, []]]
 f1, b1 = BT.flaeche_aus_foto([list(p) for p in P], dict(D, flaeche_foto=dict(FF, dom1_veto=V)))
@@ -92,7 +92,7 @@ f0, b0 = BT.flaeche_aus_foto([list(p) for p in P], dict(D, flaeche_foto=dict(FF)
 def z_ring(rs_, r):
     """Flaechenhoehe bei Abstand r (Mitte der Seite -d) aus den gebauten Ringen (Ringe steigen nach innen)."""
     q = sorted((float(-np.min(x[:, 0])), float(x[0, 2])) for x in rs_); return float(np.interp(r, [a for a, _ in q], [b for _, b in q]))
-pr(f1 is not None and f0 is not None and "DOM1-WIDERSPRUCH" in b1[0]["hinweis"] and abs(z_ring(f1[1], 4.0) - z_ring(f0[1], 4.0)) < 0.05,
+pr(f1 is not None and f0 is not None and "DOM1-KONFLIKT" in b1[0]["hinweis"] and b1[0].get("klasse") == "ROT" and abs(z_ring(f1[1], 4.0) - z_ring(f0[1], 4.0)) < 0.05,
    f"T4 Generator baut Fotozug: Ring r 4 m z {z_ring(f1[1], 4.0):.2f} (ohne Laser {z_ring(f0[1], 4.0):.2f}), Beleg '...{b1[0]['hinweis'][-170:]}'")
 
 # T5 GEGENPROBE: Fotos zeigen die Lasergestalt (kein Versatz), nur der Fotozug ist zu breit -> Veto besteht das Foto-Tor

@@ -1023,6 +1023,43 @@
    "beleg": "Bewertung je Unterteilung: - 0,5 x ueberzaehlige Senke (Fenster, Kabel) (Kopfkommentar)",
    "wirkung": "Zaehlung (Pfostenzahl je Wand) - Gestalt",
    "geduldet": "Bestand integ-1122zm 26.11. (Commit 347715cbc nach dem letzten Registerstand eingefuehrt, ohne Eintrag), Herleitung offen"
+  },
+  "tools/dachflaeche_aus_umriss.py:WOLKE_BAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Wolkenpunkt liegt auf einer Dachflaeche, wenn waagrecht <= 0,15 m: 2-3 sigma des Rauschens der Kettenwolke um ebene Daecher (MAD 5-7 cm); je Lauf gemessen und gemeldet (Block schwellen_herleitung im dom1_veto: sigma + Datengrenze max(Band, 2 sigma)) (28.11.2026)",
+   "wirkung": "Kostenzaehlung des Laser-Vetos (verloren/gewonnen); entscheidet nicht allein ueber die Gestalt (Urteil per Median der Wolkenlage)",
+   "herleitung": "tools/dachflaeche_aus_umriss.py:wolke_band_herleitung"
+  },
+  "tools/dachflaeche_aus_umriss.py:VETO_STUFE_MAX": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "halbe Zelle des 1-m-DOM1-Rasters: eine waagrechte Stufe > 0,5 m zwischen zwei Ringen (gegenueber der Fotoflaeche) ist eine Rasterkante, keine Gestalt (Schwabentor 1127b: Krempe 1,5-1,9 m) (28.11.2026)",
+   "wirkung": "Stufen-Guard: Ringseite des Vetos wird zurueckgenommen (Fotoflaeche bleibt)"
+  },
+  "tools/dachflaeche_aus_umriss.py:WOLKE_FENSTER": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Punkte bis 0,5 m vor/hinter Foto- oder Laserflaeche zaehlen fuer die Wolkenlage (Rauschsaum + Nachbar/Traufkasten aussen vor); Rechenfenster (28.11.2026)",
+   "wirkung": "Auswahl der Wolkenpunkte je Urteil"
+  },
+  "tools/dachflaeche_aus_umriss.py:WOLKE_Z_FENSTER": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Hoehenfenster je Ringseite = halbe Scheibe (0,5 m) von dach_profil_wolke (28.11.2026)",
+   "wirkung": "Auswahl der Wolkenpunkte je Ringseite"
+  },
+  "tools/dachflaeche_aus_umriss.py:WOLKE_R_RAND": {
+   "klasse": "A",
+   "wert": 1.0,
+   "beleg": "Dachpunkte bis 1 m ausserhalb der Traufkante (Traufkasten/Rauschsaum ja, Nachbardach nein) (28.11.2026)",
+   "wirkung": "Auswahl der Dachpunkte"
+  },
+  "tools/bauteile.py:LATERNE_SITZ_TOL": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Laterne/Aufsatz hoechstens 5 cm ueber der Dachflaeche (Auftrag 28.11.2026, Nutzer-Screenshots 1127b: Laterne schwebt); unter dem Druckmindestmass 0,8 mm x 87 = 7 cm, im Druck kein Spalt",
+   "wirkung": "Hinweis 'Kopplung noetig'; ROT kommt aus dem Koerper-Guard (Laterne eigenes Teil)"
   }
  },
  "weitere": [

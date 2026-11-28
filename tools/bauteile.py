@@ -813,9 +813,23 @@ def dach_aus_profil(koerper, datei):
     # der Silhouette (tools/laterne_aus_fotos.py, Block 'laterne_foto') als bauteile.laterne; ohne gueltigen Block wie bisher die Drehringe aus spitze_foto.
     LB = laterne_aus_block(D.get("laterne_foto"), SF) if ab is not None else None
     if LB is not None:
-        lp, hq = LB; z_dach = min(p[2] for p in oben); lp = dict(lp, z_fuss=max(min(lp["z_fuss"], z_dach + 0.3), z_dach + 0.05))   # Pfosten stehen im Dach (mind. 0,25 m eingebunden)
-        lk, lh = laterne(**lp); teile.append(lk); LF = D["laterne_foto"]
-        bel_sp = [dict(seite="dach", element=f"Laterne aus Fotokanten: {lp['n']} Pfosten (b {lp['b_pfosten']:.2f} m, Umkreis {lp['r_pfosten']:.2f} m) z {lp['z_fuss']:.2f}..{lp['z_pfosten_oben']:.2f}, "
+        lp, hq = LB
+        # 28.11.2026 (Nutzer-Screenshots 1127b + Bestand: Laterne SCHWEBT ueber flacher Platte z ~46): bis dahin z_fuss = min(Messung, Dachkopf + 0,3) - zwei Messungen
+        # (laterne_aus_fotos z_pfosten_unten, dachflaeche Fuss des Aufsatzes) ohne Kopplung an die Dachflaeche unter den Pfosten; Dach oben als flache Platte (Fussquadrat).
+        # Jetzt: Dachkopf = oberste Dachflaeche bis zur Achse verlaengert (dach_spitze), Pfostenfuss auf der Dachflaeche (laterne_sitz), Guard: Laterne eigenes Teil -> ROT.
+        rg_ = [np.asarray(r, float) for r in fl_[1]] if fl_ is not None else [np.asarray(R(p, p[0]), float) for p in P] + [np.asarray(oben, float)]
+        sp_, sp_h = dach_spitze(rg_, lp["z_pfosten_oben"] - 0.1) if os.environ.get("OHNE_DACHKOPF") != "1" else (None, "OHNE_DACHKOPF (Rot-Probe)")
+        if sp_ is not None: teile.append(M.hull_points(np.vstack([rg_[-1], [sp_]]).tolist())); rg_ = rg_ + [np.array([sp_])]
+        zf_, lu_, ls_h = laterne_sitz(rg_, lp) if os.environ.get("OHNE_LATERNENSITZ") != "1" else (None, None, "OHNE_LATERNENSITZ (Rot-Probe)")
+        if zf_ is not None: lp = dict(lp, z_fuss=zf_)
+        else: z_dach = min(p[2] for p in oben); lp = dict(lp, z_fuss=max(min(lp["z_fuss"], z_dach + 0.3), z_dach + 0.05))   # alter Weg (Rot-Probe / Pfosten ueber dem Dachrand)
+        lk, lh = laterne(**lp); LF = D["laterne_foto"]
+        sitz_ = M.batch_boolean([t for t in teile] + [lk], OpType.Add); n_dach = len(M.batch_boolean(teile, OpType.Add).decompose()); n_mit = len(sitz_.decompose())
+        teile.append(lk); rot_sitz = (n_mit > n_dach) or zf_ is None
+        lh = [sp_h, ls_h] + lh + ([f"ROT LATERNE SCHWEBT: Laterne bildet ein eigenes Teil ({n_mit} statt {n_dach} Koerper) - Luecke zur Dachflaeche > 0"] if n_mit > n_dach else [])
+        if lu_ is not None and lu_ > LATERNE_SITZ_TOL: lh.append(f"Kopplung noetig: Messung allein liesse {lu_:.2f} m Luecke (> {LATERNE_SITZ_TOL} m)")
+        bel_sp = [dict(seite="dach", **(dict(klasse="ROT", rot_grund="Laterne sitzt nicht auf der Dachflaeche") if rot_sitz else {}), sitz=dict(dachkopf=sp_, luecke_ohne_kopplung_m=lu_, koerper_dach=n_dach, koerper_mit_laterne=n_mit),
+                       element=("ROT " if rot_sitz else "") + f"Laterne aus Fotokanten: {lp['n']} Pfosten (b {lp['b_pfosten']:.2f} m, Umkreis {lp['r_pfosten']:.2f} m) z {lp['z_fuss']:.2f}..{lp['z_pfosten_oben']:.2f}, "
                                               f"Krempe z {lp['krempe']['z_kante']:.2f} (r {lp['krempe']['r_kante']:.2f}), Haube {LF.get('familie')} {lp['n_haube']}-Eck bis Hals z {lp['haube'][-1][0]:.2f}, "
                                               f"Knauf {lp['knauf']}, Nadel bis z {lp['nadel'][0] if lp['nadel'] else None}",
                        quelle=f"tools/laterne_aus_fotos.py: {len(LF.get('fotos', [])) - len(LF.get('ausreisser', []))} Fotos (az {LF.get('az_bereich')}), Pfosten-Kontrastabstand {LF['pfosten'].get('abstand')}; bauteile.laterne",
@@ -853,7 +867,10 @@ def flaeche_aus_foto(P, D, n=12):
     r_ = P[ir]; z_t, z_f = float(r_[0]), float(FF["z_fuss"]); a_f = float(FF["fuss"]["halb"])
     if z_f < z_t + 1.0 or a_f >= 0.9 * min(r_[2] - r_[1], r_[4] - r_[3]) / 2: return None, [dict(seite="dach", element="Dachflaeche aus Fotos NICHT gebaut (Guard)", quelle="bauteile.flaeche_aus_foto", hinweis=f"Fuss z {z_f} / halb {a_f} gegen Traufe z {z_t}")]
     from dachflaeche_aus_umriss import ringe as _ringe, ringe_dom1_veto as _veto, ringe_knoten as _ringe_kn, knoten_guard as _kn_guard, knoten_dom1_veto as _kn_veto, segment_neigungen as _kn_neig
-    A = np.array(FF.get("achse") or D["o"], float); c_ = 0.0 if FF.get("familie") == "gerade" else float(FF.get("c", 0.0))   # Familie 'gerade' -> Ebenen (Koordinator 22.11.), c innerhalb der Familie = Messrauschen
+    from dachflaeche_aus_umriss import wolke_fuer_dach as _wolke, wolke_kosten as _w_kosten, veto_mehrheit as _w_mehrheit, flaeche_seiten as _fl_seiten, ringe_veto_mehrheit as _veto_mehr
+    # 28.11.2026 (Schwabentor-1122 Lauf 1127b: gemessen c 0,5 aus 95 Fotos, Stimmen 39 gerade / 32 geschweift / 24 gewoelbt, gebaut c 0): das gemessene c wird NICHT
+    # mehr auf die Familie gerundet - die Familie ist nur Name/Beleg, gebaut wird die gemessene Kurve (Regel "keine freien Multiplikatoren", hier: keine freie Rundung).
+    A = np.array(FF.get("achse") or D["o"], float); c_ = float(FF.get("c", 0.0) or 0.0)
     # 23.11.2026 (Schwabentor-1122p HOEHEN-TOR +1,73 m): DOM1-Veto der Fotoflaeche (Block flaeche_foto.dom1_veto aus tools/dachflaeche_aus_umriss.py) - feinere Ringe (0,3 m),
     # damit die Flaeche dem Laser-Knick an der Traufe folgen kann; Seiten > tol ausserhalb der Isolinie auf die Isolinie
     V = FF.get("dom1_veto") or {}; iso = {round(float(q[0]), 2): q[1:5] for q in V.get("isolinien") or []} if V.get("aktiv") else {}
@@ -866,7 +883,8 @@ def flaeche_aus_foto(P, D, n=12):
     if SG.get("gueltig") and SG.get("knoten") and SG.get("angenommen") is not False:
         kn_ = [(float(t), float(z)) for t, z in SG["knoten"]]; kn_[0] = (0.0, z_t); kn_[-1] = (1.0, z_f); g_ = _kn_guard(kn_, eave_, fuss_)
         if g_: bel_sg = [dict(seite="dach", element="Dachprofil-Segmente aus Fotos NICHT gebaut (Guard)", quelle="dachflaeche_aus_umriss.knoten_guard", hinweis=f"Guard: {g_}; Knoten {SG['knoten']} -> Familie g(t; c)")]; kn_ = None
-    vt = ""
+    vt = ""; rot = []; tol_v = float(V.get("tol_m", 0.3))
+    pts_ = _wolke(D, eave_, z_t, z_f) if iso else None                                  # 28.11.2026: rohe Kettenwolke = dritte Stimme (Mehrheit Foto / Wolke / Laser)
     if iso and kn_:
         # 25.11.2026 (Kette 1122zd, Turmdach zerstueckelt): das Veto je Ringseite auf die Isolinie des 1-m-Rasters (Absatz an der Traufe, senkrechtes Band, schiefe
         # Grate = Hoehenfeld als Gestalt, Verbot PLAN_HANDMODELL 3) ist beim Polygonzug verboten. 25.11.2026 abends (Kette 1122zf HOEHEN-TOR +1,43 m / k 0,965:
@@ -875,14 +893,20 @@ def flaeche_aus_foto(P, D, n=12):
         kn_v, vi_ = _kn_veto(kn_, eave_, fuss_, iso)
         # 25.11.2026 nachts (Lauf 1122zh: Veto-Zug 33/67 Grad statt Foto 43/59, flacher Kragen bis zur halben Dachhoehe): die Fotos haben den Veto-Zug in
         # dachflaeche_aus_umriss.veto_foto_tor abgelehnt (Laser nur Veto, Gestalt aus Fotokanten) -> Fotozug bauen, WIDERSPRUCH + Rahmenbefund im Beleg.
-        ft_ = (V.get("knoten") or {}).get("foto_tor") or {}
-        if kn_v and ft_.get("abgelehnt"):
-            rv_ = (V.get("knoten") or {}).get("rahmen_versatz") or {}
-            vt = (f"; DOM1-WIDERSPRUCH (Knotenveto {kn_v} von den Fotos ABGELEHNT: {ft_.get('grund')}) -> Fotozug gebaut" + (f"; {rv_.get('text')}" if rv_.get("text") else ""))
+        ft_ = (V.get("knoten") or {}).get("foto_tor") or {}; rv_ = (V.get("knoten") or {}).get("rahmen_versatz") or {}
+        # 28.11.2026 (Schwabentor-1122 Lauf 1127b, Analyse 28.11.): Veto-Zug nur, wenn die ROHE Kettenwolke ihn stuetzt (Mehrheit Foto / Wolke / Laser, veto_mehrheit);
+        # das Veto meldet, wie viele Wolkenpunkte es kostet. Ohne Wolkenbeleg oder gegen die Wolke: Fotozug + Bauteilklasse ROT (kein stilles Umformen).
+        if kn_v:
+            wk_ = _w_kosten(*(pts_ or (None, None, None)), _fl_seiten(_ringe_kn(eave_, fuss_, kn_, dz=0.1), D["o"], D["d"], D["n"]),
+                            _fl_seiten(_ringe_kn(eave_, fuss_, kn_v, dz=0.1), D["o"], D["d"], D["n"]))
+            wu_, wt_ = _w_mehrheit(wk_, tol=float(vi_.get("tol_m") or tol_v))
+        if kn_v and wu_ != "laser":
+            rot.append(f"Laser-Knotenveto {kn_v} NICHT angewandt ({wu_}): {wt_}" + (f"; Fotos lehnen es ebenfalls ab: {ft_.get('grund')}" if ft_.get("abgelehnt") else ""))
+            vt = (f"; DOM1-KONFLIKT (Knotenveto {kn_v}, {wt_}) -> Fotozug gebaut" + (f"; Foto-Tor: {ft_.get('grund')}" if ft_.get("abgelehnt") else "") + (f"; {rv_.get('text')}" if rv_.get("text") else ""))
         elif kn_v:
-            vt = (f"; DOM1-VETO DER KNOTEN (Gestalt Polygonzug erhalten): Fotozug {vi_['knoten_foto']} stand im Seitenmedian bis {vi_['foto_minus_laser_max_m']:.2f} m ausserhalb der Laser-Isolinie "
+            vt = (f"; DOM1-VETO DER KNOTEN (Mehrheit Laser + Wolke, {wt_}; Gestalt Polygonzug erhalten): Fotozug {vi_['knoten_foto']} stand im Seitenmedian bis {vi_['foto_minus_laser_max_m']:.2f} m ausserhalb der Laser-Isolinie "
                   f"(Grenze {vi_['tol_m']:.2f} m aus {vi_['tol_herleitung']}; Laser ab z {vi_['z_ab']:.2f} ueber der Traufmischzelle) -> {vi_['segmente']} Segmente {kn_v}, "
-                  f"neu minus Laser Median {vi_['neu_minus_laser_median_m']:+.2f} m")
+                  f"neu minus Laser Median {vi_['neu_minus_laser_median_m']:+.2f} m" + (f"; Foto-Tor (Minderheit): {ft_.get('grund')}" if ft_.get("abgelehnt") else ""))
             kn_ = kn_v
         else:
             _, ein_ = _veto([np.array(r, float) for r in _ringe_kn(eave_, fuss_, kn_, dz=0.3)], D["o"], D["d"], D["n"], iso, tol=float(V.get("tol_m", 0.3)))
@@ -890,15 +914,22 @@ def flaeche_aus_foto(P, D, n=12):
                   f"groesster {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m)" if ein_ else f"; DOM1-Pruefung: Fotoflaeche innerhalb der Laser-Isolinie ({vi_.get('grund')})")
     rs = _ringe_kn(eave_, fuss_, kn_, dz=0.3 if iso else None) if kn_ else _ringe(eave_, fuss_, z_t, z_f, c_, n=n)
     if iso and not kn_:
-        rs, ein_ = _veto(rs, D["o"], D["d"], D["n"], iso, tol=float(V.get("tol_m", 0.3)))
-        vt = (f"; DOM1-VETO: {len(ein_)} Ringseiten auf die Laser-Isolinie gesetzt (Foto bis {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m weiter draussen)" if ein_ else "; DOM1-Veto: Fotoflaeche innerhalb der Laser-Isolinie")
+        # 28.11.2026: Ringveto nur auf Seiten, auf denen die rohe Kettenwolke den Laser stuetzt (vorher "Laser gewinnt immer": 72 Ringseiten bis 1,64 m nach innen,
+        # waagrechte Krempe an der Traufe, senkrechtes Band z 42-43 = Hoehenfeld als Gestalt).
+        rs, ein_, urt_ = _veto_mehr(rs, D["o"], D["d"], D["n"], iso, pts_, tol=tol_v)
+        for nm_, u_ in urt_.items():
+            if u_["urteil"] != "laser": rot.append(f"Laser-Ringveto Seite {nm_} ({u_['urteil']}): {u_['text']}")
+        vt = (((f"; DOM1-VETO (nur mit Wolkenmehrheit): {len(ein_)} Ringseiten auf die Laser-Isolinie gesetzt (Foto bis {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m weiter draussen); "
+                + "; ".join(f"{k_}: {u_['text']}" for k_, u_ in urt_.items() if u_["urteil"] == "laser")) if ein_ else "; DOM1-Veto: keine Ringseite umgeformt")
+              + (("; DOM1-KONFLIKT: " + " | ".join(rot)) if rot else ""))
+    kl_ = dict(klasse="ROT", rot_grund=" | ".join(rot)) if rot else {}               # Bauteilklasse ROT: Konflikt Laser gegen Foto/Wolke = Rahmen-/Messbefund, nicht still umgeformt
     if kn_:
-        return (ir, rs, z_f), [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {SG.get('form')} - Segment-Knoten (t, z) {[(round(t, 3), round(z, 2)) for t, z in kn_]}, Neigung je Segment {_kn_neig(kn_, eave_, fuss_)} Grad, "
+        return (ir, rs, z_f), [dict(seite="dach", **kl_, element=("ROT " if rot else "") + f"Dachflaeche aus Foto-Silhouetten: {SG.get('form')} - Segment-Knoten (t, z) {[(round(t, 3), round(z, 2)) for t, z in kn_]}, Neigung je Segment {_kn_neig(kn_, eave_, fuss_)} Grad, "
                                                        f"von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
                                     quelle=f"tools/dachflaeche_aus_umriss.py segmente_auswerten: Polygonzug je Foto (Analyse durch Synthese, Modellwahl 1..{SG.get('k_max', 3)} Segmente), Stimmen {SG.get('stimmen')} "
                                            f"aus {SG.get('fotos_gut')} guten Fotos; je Knick Fotos/Streuung {[(q.get('fotos'), q.get('streuung_z')) for q in SG.get('je_knoten', [])]}",
                                     hinweis="ersetzt die Wolkenscheiben ueber der Traufe; Flaechen zwischen den Knoten eben (Grate gerade von Knick zu Knick); ANNAHME: Fussquadrat " + str(FF["fuss"].get("quelle")) + vt)]
-    return (ir, rs, z_f), bel_sg + [dict(seite="dach", element=f"Dachflaeche aus Foto-Silhouetten: {FF.get('familie')} (gemessen c {FF.get('c')}, gebaut c {c_}) von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
+    return (ir, rs, z_f), bel_sg + [dict(seite="dach", **kl_, element=("ROT " if rot else "") + f"Dachflaeche aus Foto-Silhouetten: {FF.get('familie')} (gemessen c {FF.get('c')}, gebaut c {c_}) von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
                                 quelle=f"tools/dachflaeche_aus_umriss.py: Himmelskante in {FF.get('fotos_gut')} guten Fotos gegen gerenderte Profil-Hypothesen, Konsens {FF.get('konsens')}, Restfehler {FF.get('fehler_median')} m (gerade {FF.get('fehler_gerade_median')} m)",
                                 hinweis="ersetzt die Wolkenscheiben ueber der Traufe (Wolke/DOM1 dort glockig gestuft); ANNAHME: Fussquerschnitt " + str(FF["fuss"].get("quelle")) + ", Ecken der Traufe laufen gerade zu den Fussecken (Grate)" + vt)]
 
@@ -1035,6 +1066,58 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
 
 
 N_RUND = 48             # Haube 'rund': 48-Eck (Sehne 3 mm bei r 1,1 m in H0 << Druckaufloesung)
+
+
+LATERNE_SITZ_TOL = 0.05      # Laterne/Aufsatz darf hoechstens 5 cm ueber der Dachflaeche stehen (Auftrag 28.11.2026; < Druckmindestmass 0,8 mm x 87 = 7 cm: kleiner ist im Druck kein Spalt)
+
+
+def _rand_abstand(ring, p):
+    """Vorzeichenbehafteter waagrechter Abstand des Punkts p zum Rand des konvexen Rings (Ecken (k, >=2)): > 0 innen, < 0 aussen; ein Punkt-Ring = -Abstand zum Punkt."""
+    q = np.asarray(ring, float)[:, :2]; p = np.asarray(p, float)[:2]
+    if len(q) < 3: return -float(np.linalg.norm(p - q.mean(0)))
+    c = q.mean(0); q = q[np.argsort(np.arctan2(q[:, 1] - c[1], q[:, 0] - c[0]))]; ds = []
+    for a, b in zip(q, np.roll(q, -1, 0)):
+        e = b - a; L = np.linalg.norm(e)
+        if L < 1e-9: continue
+        nrm = np.array([e[1], -e[0]]) / L; nrm = nrm if np.dot(c - a, nrm) > 0 else -nrm; ds.append(float(np.dot(p - a, nrm)))
+    return min(ds) if ds else -float(np.linalg.norm(p - c))
+
+
+def dachhoehe_an(ringe, p):
+    """Hoehe der Dachflaeche (Folge konvexer Ringe von der Traufe aufwaerts, letzter Ring darf ein Punkt = Spitze sein) ueber dem Grundrisspunkt p:
+    zwischen dem obersten Ring, der p noch enthaelt, und dem naechsten linear im Randabstand. None, wenn p ausserhalb des untersten Rings."""
+    R = [np.atleast_2d(np.asarray(r, float)) for r in ringe]; d = [_rand_abstand(r, p) for r in R]; z = [float(r[:, 2].mean()) for r in R]
+    if d[0] < 0: return None
+    for k in range(len(R) - 1):
+        if d[k] >= 0 and d[k + 1] < 0: return z[k] + (z[k + 1] - z[k]) * d[k] / (d[k] - d[k + 1])
+    return z[-1]
+
+
+def dach_spitze(ringe, z_max):
+    """DACHKOPF unter einer offenen Laterne (28.11.2026, Nutzer: Laterne schwebt ueber abgestumpftem Dach; Fotos laterne_foto.jpg: die Dachflaeche laeuft zwischen den Pfosten
+    weiter bis zur Achse): oberste gemessene Dachflaeche je Seite mit ihrer Neigung bis zur Achse verlaengert, niedrigste Seite gilt, hoechstens z_max (Pfosten-Oberkante).
+    -> ([x, y, z] Spitze | None, Hinweis)."""
+    if len(ringe) < 2: return None, "keine Spitze (weniger als 2 Ringe)"
+    b = np.asarray(ringe[-1], float); c = b[:, :2].mean(0); zb = float(b[:, 2].mean()); db = _rand_abstand(b, c)   # Randabstand der Achse (kuerzeste Seite) = waagrechter Weg bis zur Achse
+    a = next((np.asarray(r, float) for r in ringe[-2::-1] if _rand_abstand(r, c) > db + 1e-3), np.asarray(ringe[-2], float))   # Wolkenscheiben: senkrechte Platte oben ueberspringen
+    za = float(a[:, 2].mean()); da = _rand_abstand(a, c)
+    if zb <= za or da <= db or db <= 0: return None, "keine Spitze (oberste Flaeche ohne Neigung)"
+    z = zb + db * (zb - za) / (da - db)
+    z_ = min(z, float(z_max)); return [float(c[0]), float(c[1]), z_], (f"ANNAHME Dachkopf: oberste Dachflaeche bis zur Achse verlaengert, Spitze z {z_:.2f}"
+                                                                     + (f" (gekappt an der Pfosten-Oberkante, frei {z:.2f})" if z_ < z else "") + " - Fotos: Dach laeuft zwischen den Pfosten weiter")
+
+
+def laterne_sitz(ringe, lp):
+    """KOPPLUNG Laterne <-> Dach (28.11.2026): Fussecken jedes Pfostens auf der Dachflaeche (dachhoehe_an). -> (z_fuss neu, Luecke alt in m, Hinweis | ROT-Grund).
+    z_fuss neu = niedrigste Dachhoehe unter den Pfostenecken + 0,25 (Pfosten reichen 0,3 m unter z_fuss -> 5 cm eingebunden). Pfostenecke ausserhalb des Dachs = ROT."""
+    A = lp["achse"]; h = lp["b_pfosten"] / 2; zs = []
+    for k in range(int(lp["n"])):
+        w = math.radians(lp["phase_grad"] + k * 360.0 / lp["n"]); e = np.array([math.cos(w), math.sin(w)]); t = np.array([-e[1], e[0]]); c = np.array(A, float) + lp["r_pfosten"] * e
+        for su in (-1, 1):
+            for sv in (-1, 1): zs.append(dachhoehe_an(ringe, c + su * h * e + sv * h * t))
+    if any(z is None for z in zs): return None, None, "ROT: Laternenpfosten stehen ueber den Dachrand hinaus (keine Dachflaeche darunter)"
+    z_dach = min(zs); luecke = max(0.0, (lp["z_fuss"] - 0.3) - z_dach)
+    return z_dach + 0.25, luecke, f"Laternenfuss auf der Dachflaeche: Pfostenecken z {z_dach:.2f}..{max(zs):.2f} (Messung z_fuss {lp['z_fuss']:.2f} -> Luecke ohne Kopplung {luecke:.2f} m)"
 
 
 def laterne_aus_block(LF, SF=None, massstab=87.0):

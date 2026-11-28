@@ -1135,7 +1135,15 @@ def main():
             # abtrennen, Kandidaten bauen, JE KANDIDAT nachmessen, annehmen/verwerfen -> audit/koerper_auto.json) -> volle Abnahme, wenn die Schleife gebaut hat.
             if os.path.exists(W) and os.path.exists(gp_):
                 dp_, ks_ = (os.path.join(Z, "audit", n_) for n_ in ("dach_profil.json", "koerper_schleife.json")); dach_neu_ = False
-                if not os.path.exists(dp_) and os.path.exists(os.path.join(fo, "fassaden.json")): lauf(B, "bauplan_dachprofil", [PY, "-W", "ignore", "-I", "tools/dach_profil_wolke.py", ZR, W, os.path.join(fo, "fassaden.json")], log, ok=(0, 3)); dach_neu_ = os.path.exists(dp_)
+                # 28.11.2026 (Schwabentor-1122: Dachprofil nur EINMAL aus einer alten Kettenwolke gerechnet, 21 Scheibenseiten aus dem Vormodell): neu messen, sobald die Wolke
+                # neuer ist als die Profilmessung (dach_profil_wolke.profil_veraltet, Stempel wolke_mtime) - Rahmen dann aus dem alten Profil (--neu_messen, nicht gegen das umgebaute STL)
+                if os.path.join(ROOT, "tools") not in sys.path: sys.path.insert(0, os.path.join(ROOT, "tools"))
+                try: from dach_profil_wolke import profil_veraltet as _dp_veraltet
+                except Exception as ex_: _dp_veraltet = lambda p_, w_, ex_=ex_: (not os.path.exists(p_), f"profil_veraltet nicht ladbar ({ex_}) - nur fehlendes Profil")
+                dp_alt_, dp_grund_ = _dp_veraltet(dp_, W); erg_["dachprofil_neu_grund"] = dp_grund_
+                if dp_alt_ and os.path.exists(os.path.join(fo, "fassaden.json")):
+                    lauf(B, "bauplan_dachprofil", [PY, "-W", "ignore", "-I", "tools/dach_profil_wolke.py", ZR, W, os.path.join(fo, "fassaden.json")] + (["--neu_messen"] if os.path.exists(dp_) else []), log, ok=(0, 3))
+                    dach_neu_ = os.path.exists(dp_) and not _dp_veraltet(dp_, W)[0]; print(f"    DACHPROFIL neu gemessen ({dp_grund_}): {'ok' if dach_neu_ else 'NICHT erneuert'}", flush=True)
                 # 21.11.2026 (Schwabentor-1120: Hoehen-Tor +1,62 m / k 0,9605 war kein Massstab - Traufe/Grundriss/Lot/Boden passten -, sondern ein zu breites Wolken-Dachprofil auf 56 Grad):
                 # aeltere Profile ohne DOM1-Veto nachziehen (nur die Scheiben, kein Neumessen gegen das schon umgebaute STL), dann neu bauen.
                 # Version 2 (21.11.2026, 1121q: Ueberstand 0,9 -> 0,12 m): Veto 1 interpolierte ueber die Traufkante - aeltere Vetos von 'scheiben_vorher' neu ziehen (VETO_VERSION in dach_profil_wolke.py)
