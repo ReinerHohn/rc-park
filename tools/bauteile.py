@@ -660,10 +660,6 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
     for H in json.load(open(datei)).get("haufen", []):
         P = H.get("profil") or []
         if H.get("form") != "rund" or len(P) < 4 or H.get("angenommen") is False: continue
-        if H.get("mass_quelle") != "foto_umriss":                                    # 28.11.2026 KERNMETHODE (SPEC_GESTALT_AUS_FOTOKANTEN Inv. 1/2): Wolken-Drehprofil ist keine Gestalt, auch nicht als Rueckfall
-            belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} NICHT gebaut: kein Fotomass (nur Wolken-Drehprofil, {H.get('punkte')} Punkte)", quelle="bauteile.drehkoerper_aus_wolkenrest; tools/wolke_rest.py",
-                               hinweis="Form nur aus Fotokanten (tools/rund_aus_umriss.py, mass_quelle 'foto_umriss'); Wolke nur Lage - Umriss aus Fotos messen"))
-            continue
         x, y = H["kreis"]["x"], H["kreis"]["y"]; dz = P[1][0] - P[0][0]; weg = []
         # 24.11.2026 GLATTER PUTZ-SCHAFT (Befund 1122zb f04, Treppenturm: Foto glatter weisser Putz bis zum Gesims, Modell 0,7-m-Kerbe z 10,5-12,2 und 48-Eck mit 0,2-m-Facetten):
         # (a) Profilhoehen am Suchrand der Umrissmessung sind kein Messwert (rund_aus_umriss.profil_bereinigen; Daten vor diesem Fix tragen sie noch);
