@@ -89,6 +89,7 @@
 - `tools/wolke_solid.py` [seg] wolke_solid.py - "Wolke zuerst" (Spec modelle/archiv/SPEC_S3b_WOLKE_ZUERST.md, Nutzer 5.11. 19:45): Buendelwolke -> druckbarer Solid, das Modell nur als Fueller.
 - `tools/wolke_sparse_abstand.py` [-] Abstand dichter Wolkenpunkte zu den triangulierten Sparse-Punkten (allgemein, je Objekt).
 - `tools/wolke_streiffilter.py` [-] wolke_streiffilter.py - BS43: Punkte streichen, deren PCA-Normale von KEINER Aufnahmeposition aus 'frontal' gesehen wird (max_c |n.v_c| < --schwelle, v_c = Einheitsvektor Punkt->Ka
+- `tools/wolke_tiefen_freiraum.py` [col] wolke_tiefen_freiraum.py - Phantomflaechen der dichten Wolke ueber die TIEFENKARTEN finden: Punkte, durch die die Fotos hindurchsehen (Nord-Phantomdach 1122, 28.11.2026); Kopie statt Original, Guard, nur Quellen derselben Tiefenkarten (--pruefen).
 - `tools/wolke_ueber_foto.py` [seg] wolke_ueber_foto.py - Punktwolke UND Netzkanten mit der festen Kamera K-<nr> ueber das (entzerrte) Foto legen. Frage (Nutzer 7.11.): Liegt die WOLKE auf den Fotokanten, das NETZ ab
 - `tools/wolke_umgebung.py` [seg] wolke_umgebung.py - UMGEBUNGSMASKE und RAUSCHMESSUNG fuer die Elementschleife (generator_elemente_schleife.py). Nichts Objektspezifisches.
 - `tools/wolke_verdeckung.py` [seg] wolke_verdeckung.py - FOTOWOLKEN-VERDECKUNG fuer die Sichtbarkeitspruefung (teil_fotoform, L-KR26, Nutzer 10.11. abends).
