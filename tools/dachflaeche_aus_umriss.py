@@ -17,6 +17,8 @@ KERNMETHODE: Form aus Fotos, Wolke/DOM1 nur Veto. Vorbild tools/vordach_profil.p
  6. DOM1-VETO (23.11.2026, war bis dahin nur angekuendigt): Laser-Isolinien je 0,1 m Hoehe (Regeln wie dach_profil_wolke.dom1_veto, Klippe an der Traufe) in den
     Block 'dom1_veto'; bauteile.flaeche_aus_foto setzt jede Ringseite, die > 0,3 m ausserhalb steht, auf die Isolinie (Traufring bleibt). Schwabentor-1122p ohne Veto:
     HOEHEN-TOR +1,73 m (Foto-Ebene ab der Ueberstand-Aussenkante 6,77 m statt Aufschiebling + 56-Grad-Flaeche wie im Laser).
+    Beim Segment-Polygonzug (Block 'segmente') verschiebt das Veto nur die KNOTEN (knoten_dom1_veto, 25.11.2026 abends nach Kette 1122zf +1,43 m): gleiches t je Seite,
+    Guard, Grenze aus den Laserdaten (veto_toleranz), Traufmischzelle ausgenommen; ohne gueltigen Zug bleibt der Fotozug mit WIDERSPRUCH im Beleg.
 Ausgabe: Block 'flaeche_foto' in audit/dach_profil.json {gueltig, familie, c, z_traufe, z_fuss, fuss {form, theta, halb}, fotos, stimmen, je_foto, grund}
 -> bauteile.dach_aus_profil baut bei 'gerade' die Dachflaeche als Ebenen von der Foto-Traufe bis zum Fuss (statt Wolkenscheiben), darueber Aufsatz aus spitze_foto.
 Bild audit/dachflaeche_umriss.jpg. Aufruf: dachflaeche_aus_umriss.py <objekt.json> [--profil P] [--aus A] [--bild B] [--max-fotos 300] [--nur-messen] [--root R]
@@ -95,13 +97,204 @@ def fuss_finden(zs, h):
 def ringe(eave, fuss, z_t, z_f, c, n=10):
     """Ringe der Dachflaeche (Liste von (4, 3)-Punkten) von der Traufe (Rechteck eave = (o, d, n, u_lo, u_hi, v_lo, v_hi)) zum Fussquadrat (Mitte A, halb a, theta)
     mit Profil g(t; c): t = Anteil des Weges nach innen, z = z_t + (z_f - z_t) g(t)."""
+    E, F = ecken(eave, fuss)
+    return [np.c_[E + t * (F - E), np.full(4, z_t + (z_f - z_t) * float(g_profil(t, c)))] for t in np.linspace(0, 1, n + 1)]
+
+
+def ecken(eave, fuss):
+    """Traufecken E und zugeordnete Fussecken F (je (4, 2)) - Traufe-Rechteck eave = (o, d, n, u_lo, u_hi, v_lo, v_hi), Fussquadrat (Mitte A, halb a, theta)."""
     o, d, n_, ul, uh, vl, vh = eave; A, a, th = fuss
     E = np.array([o + u * d + v * n_ for u, v in ((ul, vl), (uh, vl), (uh, vh), (ul, vh))])
     if th is None: F = np.array([A + a * (sx * d + sy * n_) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])   # nicht gemessen: parallel zur Traufe
     else: tr = math.radians(th); F = np.array([A + a * np.array([sx * math.cos(tr) - sy * math.sin(tr), sx * math.sin(tr) + sy * math.cos(tr)]) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     # Ecken zuordnen: Fussecke mit gleicher Richtung wie die Traufecke
-    F = np.array([F[int(np.argmax([(f - A) @ (e - A) for f in F]))] for e in E])
-    return [np.c_[E + t * (F - E), np.full(4, z_t + (z_f - z_t) * float(g_profil(t, c)))] for t in np.linspace(0, 1, n + 1)]
+    return E, np.array([F[int(np.argmax([(f - A) @ (e - A) for f in F]))] for e in E])
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# DACHPROFIL ALS FOLGE GERADER SEGMENTE (25.11.2026, Befund Kette 1122zd "Turmdach zerstueckelt"): die Familie g(t; c) kennt zwischen Traufkante und Fuss nur
+# EINE Kurve; ein Dach mit Knick (Aufschiebling, Mansarde, mehrfach geknickt) liegt dann in der Mitte bis 1,6 m neben den Fotos, das DOM1-Veto zieht 70 Ringseiten
+# einzeln auf die Laser-Isolinien (Absatz an der Traufe, senkrechtes Band, schiefe Grate = Hoehenfeld als Gestalt). Hier: Profil = Polygonzug in (t, z)
+# (t 0 = Traufring, 1 = Fussquadrat; Ringe E + t (F - E) - jede Flaeche zwischen zwei Knoten bleibt eben), Segmentzahl 1..K_MAX je Foto per Analyse durch Synthese
+# + Modellwahl (ein Knick mehr nur bei SEG_GEWINN weniger Restfehler und Guard), Konsens ueber >= MIN_FOTOS gute Fotos, Knoten = Median nach MAD-Ausreissern.
+K_MAX = 3              # hoechstens 3 gerade Segmente (2 Knicke)
+SEG_GEWINN = 0.2       # ein Segment mehr nur, wenn der Restfehler dieses Fotos um >= 20 % sinkt (Nachbarhoehen sind korreliert -> relativer statt BIC-Gewinn)
+SEG_GEWINN_M = 0.03    # ... und um >= 3 cm (unter dem Maskenrauschen ist jeder relative Gewinn Zufall) - nur FALLBACK (ANNAHME): je Foto gewinn_aus_foto (Kantenrauschen, 25.11.)
+SEG_RAND_M = 0.08      # gleichmaessiger Versatz der Himmelskante (Maskenrand) bis 0,08 m wird je Foto herausgerechnet, bevor Formen verglichen werden
+SEG_MIN_ANTEIL = 0.08  # jedes Segment >= 8 % der Gratlaenge Traufe..Fuss (sonst ist es Maskenrauschen an der Traufkante); flache Segmente begrenzt SEG_MIN_NEIGUNG
+SEG_MIN_KNICK = 4.0    # Neigungsaenderung am Knick >= 4 Grad (darunter ist es eine Gerade)
+SEG_MIN_NEIGUNG, SEG_MAX_NEIGUNG = 3.0, 87.0   # parametrisch gueltig: kein waagrechtes Brett, keine senkrechte Wand als Dachsegment
+SEG_KONSENS = 0.5      # Segmentzahl k gilt, wenn >= 50 % der guten Fotos mindestens k Segmente sehen (verschachtelte Mehrheit) und >= MIN_FOTOS
+SEG_MAX_STREU_S, SEG_MAX_STREU_T = 0.12, 0.12  # Knick robust: MAD der Knotenlage <= 12 % der Hoehe bzw. des Weges, sonst ein Knick weniger
+SEG_PROBE = 0.05       # Probeverschiebung eines Knotens (Anteil von Weg bzw. Hoehe) fuer die Bestimmtheit
+SEG_BESTIMMT_M = 0.01  # ... die den Restfehler um >= 1 cm erhoehen muss, sonst sieht das Foto diesen Knick nicht (verdeckt / unter der Traufe)
+SEG_GITTER = np.round(np.arange(0.1, 0.91, 0.1), 2)
+
+
+def ringe_knoten(eave, fuss, knoten, dz=None):
+    """Ringe an den Profilknoten [(t, z)] (t 0 = Traufring, 1 = Fussquadrat). dz: zusaetzliche Ringe AUF den Segmenten (gleiche Gestalt, nur fuer das DOM1-Veto)."""
+    E, F = ecken(eave, fuss); kn = [(float(t), float(z)) for t, z in knoten]
+    if dz:
+        fein = [kn[0]]
+        for (t0, z0), (t1, z1) in zip(kn[:-1], kn[1:]):
+            m = max(1, int(math.ceil((z1 - z0) / dz))); fein += [(t0 + (t1 - t0) * k / m, z0 + (z1 - z0) * k / m) for k in range(1, m + 1)]
+        kn = fein
+    return [np.c_[E + t * (F - E), np.full(4, z)] for t, z in kn]
+
+
+def knoten_aus_x(x, z_t, z_f):
+    """Parametervektor [t1, s1, t2, s2, ...] (s = Hoehenanteil) -> Knoten [(0, z_t), (t1, z1), ..., (1, z_f)]."""
+    return [(0.0, z_t)] + [(float(x[2 * i]), z_t + (z_f - z_t) * float(x[2 * i + 1])) for i in range(len(x) // 2)] + [(1.0, z_f)]
+
+
+def segment_neigungen(knoten, eave, fuss):
+    """Neigung (Grad) je Segment und Seite: waagrechter Weg = Abstand Traufkante -> Fusskante entlang der Seitennormalen x Anteil t. -> {seite: [Grad je Segment]}."""
+    E, F = ecken(eave, fuss); d, n_ = eave[1], eave[2]; out = {}
+    for nm, ax, ix in (("-d", d, (0, 3)), ("+d", d, (1, 2)), ("-n", n_, (0, 1)), ("+n", n_, (2, 3))):
+        L = abs(float(np.mean([(E[i] - F[i]) @ ax for i in ix])))
+        out[nm] = [round(math.degrees(math.atan2(z1 - z0, max((t1 - t0) * L, 1e-9))), 1) for (t0, z0), (t1, z1) in zip(knoten[:-1], knoten[1:])]
+    return out
+
+
+def knoten_guard(knoten, eave, fuss):
+    """Parametrisch gueltig: t und z streng steigend, jedes Segment >= SEG_MIN_ANTEIL der Gratlaenge, Neigung je Segment SEG_MIN..SEG_MAX_NEIGUNG, Knick je Knoten >= SEG_MIN_KNICK.
+    -> None (gueltig) oder Grund."""
+    E, F = ecken(eave, fuss); L = float(np.mean(np.linalg.norm(E - F, axis=1)))       # waagrechter Weg Traufecke -> Fussecke (Grat)
+    for (t0, z0), (t1, z1) in zip(knoten[:-1], knoten[1:]):
+        if t1 <= t0 + 1e-9 or z1 <= z0 + 1e-9: return f"Polygonzug nicht steigend ({t0:.2f}->{t1:.2f}, z {z0:.2f}->{z1:.2f})"
+    lg = [math.hypot((t1 - t0) * L, z1 - z0) for (t0, z0), (t1, z1) in zip(knoten[:-1], knoten[1:])]
+    if min(lg) < SEG_MIN_ANTEIL * sum(lg) - 1e-9: return f"Segment zu kurz ({min(lg):.2f} m Gratlaenge von {sum(lg):.2f} m)"
+    ng = segment_neigungen(knoten, eave, fuss); w = np.array(list(ng.values()))     # (4 Seiten, k)
+    if (w < SEG_MIN_NEIGUNG).any() or (w > SEG_MAX_NEIGUNG).any(): return f"Neigung ausserhalb {SEG_MIN_NEIGUNG}..{SEG_MAX_NEIGUNG} Grad: {ng}"
+    if w.shape[1] > 1 and (np.abs(np.diff(w, axis=1)).mean(0) < SEG_MIN_KNICK).any(): return f"Knick < {SEG_MIN_KNICK} Grad: {ng}"
+    return None
+
+
+def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K_MAX):
+    """Je Foto: bester Polygonzug mit 1..k_max Segmenten (Analyse durch Synthese wie foto_form, Fuss fest z_f). Grob-Gitter fuer einen Knick, Musterverfeinerung,
+    weitere Knicke durch Einfuegen in jedes Segment + Verfeinerung. -> {k: (knoten, fehler)} | None (zu wenige Hoehen)."""
+    zz = np.array([z for z in hz if z_t + 0.3 <= z <= z_f + 0.8])
+    if len(zz) < 15: return None
+    auf = aufsatz(fuss[0], fuss[1], z_f); cache = {}
+    def fehler(x):
+        key = tuple(np.round(x, 3))
+        if key in cache: return cache[key]
+        kn = knoten_aus_x(x, z_t, z_f); ts = [t for t, _ in kn]; ss = [z for _, z in kn]
+        if any(b <= a + 1e-6 for a, b in zip(ts[:-1], ts[1:])) or any(b <= a + 1e-6 for a, b in zip(ss[:-1], ss[1:])): cache[key] = np.inf; return np.inf
+        hs = breite_messen(hypothese_maske(maske.shape, proj, ringe_knoten(eave, fuss, kn), list(unterbau) + [auf]), proj, A, zz, C)
+        d_ = np.array([hz[round(float(z), 2)] - hs[round(float(z), 2)] for z in zz if round(float(z), 2) in hs])
+        if len(d_) < 0.7 * len(zz): cache[key] = np.inf; return np.inf
+        b_ = float(np.clip(np.median(d_), -SEG_RAND_M, SEG_RAND_M))                  # gleichmaessiger Maskenrand (Segmentierung +-1..3 px) ist keine Form
+        cache[key] = float(np.mean(np.minimum(np.abs(d_ - b_), 1.5))); return cache[key]
+    def verfeinern(x, f):
+        x = np.array(x, float)
+        for st in (0.1, 0.05, 0.025, 0.0125, 0.00625):
+            besser = True
+            while besser:
+                besser = False
+                for i in range(len(x)):
+                    for sg in (-1, 1):
+                        y = x.copy(); y[i] = min(max(y[i] + sg * st, 0.01), 0.99); fy = fehler(y)
+                        if fy < f - 1e-6: x, f, besser = y, fy, True
+        return x, f
+    erg = {1: (knoten_aus_x([], z_t, z_f), fehler(np.array([])))}
+    if k_max >= 2:
+        g = min(((fehler(np.array([t, s])), (t, s)) for t in SEG_GITTER for s in SEG_GITTER), key=lambda q: q[0])
+        x, f = verfeinern(g[1], g[0]); erg[2] = (knoten_aus_x(x, z_t, z_f), f); xb = x
+        for k in range(3, k_max + 1):
+            kn = knoten_aus_x(xb, z_t, z_f); best = (np.inf, None)
+            for i, a_ in [(i, a_) for i in range(len(kn) - 1) for a_ in (1 / 3, 1 / 2, 2 / 3)]:     # neuen Knoten in jedes Segment einfuegen (3 Startlagen)
+                neu = kn[:i + 1] + [(kn[i][0] + a_ * (kn[i + 1][0] - kn[i][0]), kn[i][1] + a_ * (kn[i + 1][1] - kn[i][1]))] + kn[i + 1:]
+                x0 = np.array([v for t, z in neu[1:-1] for v in (t, (z - z_t) / (z_f - z_t))]); x1, f1 = verfeinern(x0, fehler(x0))
+                if f1 < best[0]: best = (f1, x1)
+            if best[1] is None: break
+            erg[k] = (knoten_aus_x(best[1], z_t, z_f), best[0]); xb = best[1]
+    # BESTIMMTHEIT je Knoten: von unten verdeckt die Traufe den unteren Dachteil - dort ist der Knoten in DIESEM Foto frei verschiebbar (flaches Fehlertal).
+    # Knoten zaehlt fuer den Konsens nur, wenn jede Verschiebung um SEG_PROBE (t bzw. Hoehenanteil) den Restfehler um >= SEG_BESTIMMT_M erhoeht.
+    for k, (kn, f) in list(erg.items()):
+        x = np.array([v for t, z in kn[1:-1] for v in (t, (z - z_t) / (z_f - z_t))]); bt = []
+        for i in range(len(x) // 2):
+            anst = []
+            for j in (2 * i, 2 * i + 1):
+                for sg in (-1, 1): y = x.copy(); y[j] = min(max(y[j] + sg * SEG_PROBE, 0.01), 0.99); anst.append(fehler(y) - f)
+            bt.append(bool(min(anst) >= SEG_BESTIMMT_M))
+        erg[k] = (kn, f, bt)
+    return erg
+
+
+def segmente_waehlen(erg, eave, fuss, gewinn_m=None):
+    """Modellwahl je Foto: mehr Segmente nur bei SEG_GEWINN (und gewinn_m) weniger Restfehler als das bisher gewaehlte und gueltigem Polygonzug (knoten_guard). Ein ungueltiger
+    Zwischenschritt (z. B. 2 Segmente mit zu kurzem Fuss) sperrt den naechsten nicht (der 3-Segment-Zug kann gueltig sein). gewinn_m = Mindestgewinn in m aus dem Kantenrauschen
+    DIESES Fotos (gewinn_aus_foto); None = feste Zahl SEG_GEWINN_M (ANNAHME). -> k"""
+    gm = SEG_GEWINN_M if gewinn_m is None else float(gewinn_m); k = 1
+    for k1 in range(2, max(erg) + 1):
+        if np.isfinite(erg[k1][1]) and erg[k1][1] <= min((1 - SEG_GEWINN) * erg[k][1], erg[k][1] - gm) and not knoten_guard(erg[k1][0], eave, fuss): k = k1
+    return k
+
+
+def kantenrauschen(hz, schritt=SCHRITT, min_n=8):
+    """Rauschen der Himmelskante EINES Fotos in m (25.11.2026, tools/schwellen_beleg.py: SEG_GEWINN_M war feste 3 cm 'unter dem Maskenrauschen'): zweite Differenzen
+    der Halbbreite h(z) in aufeinanderfolgenden Hoehen (Abstand schritt) - eine Gerade/ein Knick gibt dort 0 bzw. einen Einzelwert, Maskenrauschen sigma gibt
+    Var = 6 sigma^2 -> sigma = 1,4826 x MAD / sqrt(6) (robust gegen die wenigen Knickstellen). -> sigma oder None (< min_n Tripel)."""
+    zs = sorted(hz); d2 = []
+    for a, b, c in zip(zs, zs[1:], zs[2:]):
+        if abs(b - a - schritt) < 1e-6 and abs(c - b - schritt) < 1e-6: d2.append(hz[a] - 2 * hz[b] + hz[c])
+    if len(d2) < min_n: return None
+    d2 = np.asarray(d2, float); return float(1.4826 * np.median(np.abs(d2 - np.median(d2))) / np.sqrt(6.0))
+
+
+def px_an_achse(proj, A, C, z):
+    """Pixelgroesse der Maske in m an der Dachachse A in Hoehe z (quer zur Blickrichtung) - Quantisierung der Halbbreite = 0,5 px (Mittel zweier Kanten)."""
+    X = np.array([[A[0], A[1], z]], float); b = np.array([A[0] - C[0], A[1] - C[1], 0.0]); b /= max(np.linalg.norm(b), 1e-9); q = np.array([-b[1], b[0], 0.0])
+    p0, zc = proj(X); p1, _ = proj(X + q); ppm = float(np.linalg.norm(np.asarray(p1) - np.asarray(p0)))
+    return 1.0 / ppm if ppm > 1e-9 and float(np.atleast_1d(zc)[0]) > 0.5 else None
+
+
+def gewinn_aus_foto(hz, proj=None, A=None, C=None, z=None):
+    """Mindestgewinn eines weiteren Segments fuer DIESES Foto: Kantenrauschen sigma der Himmelskante, mindestens die Quantisierung 0,5 px an der Achse.
+    -> (gewinn_m, quelle) bzw. (None, grund) -> Aufrufer nimmt SEG_GEWINN_M als ANNAHME."""
+    s = kantenrauschen(hz)
+    if s is None: return None, f"Kantenrauschen nicht messbar (< 8 Hoehentripel)"
+    px = px_an_achse(proj, A, C, z) if proj is not None and A is not None and C is not None and z is not None else None
+    q = 0.5 * px if px else 0.0
+    return max(s, q), (f"Kantenrauschen {s * 100:.1f} cm" + (f", Quantisierung 0,5 px = {q * 100:.1f} cm" if px else ""))
+
+
+def _mad(x): x = np.asarray(x, float); return float(np.median(np.abs(x - np.median(x))))
+
+
+def segmente_auswerten(je, eave, fuss, z_t, z_f):
+    """je: Liste dict(foto, gut, k, fits {k: (knoten, fehler)}). Segmentzahl = groesstes k, das >= SEG_KONSENS der guten Fotos (mind. MIN_FOTOS) mindestens sehen;
+    Knoten je Index: MAD-Ausreisser (> 3 x 1,4826 MAD) weg, dann Median; Knick nicht robust (Streuung) -> ein Segment weniger. Guard auf den Konsens-Polygonzug,
+    sonst Fallback ein Segment weniger. -> Block 'segmente' {gueltig, k, knoten, je_knoten (Fotos, Streuung), neigung_grad, stimmen, grund}."""
+    gut = [j for j in je if j["gut"]]; st = {}
+    for j in gut: st[j["k"]] = st.get(j["k"], 0) + 1
+    out = dict(gueltig=False, fotos_gut=len(gut), stimmen={str(k): v for k, v in sorted(st.items())}, z_traufe=round(z_t, 2), z_fuss=round(z_f, 2))
+    if len(gut) < MIN_FOTOS: out["grund"] = f"nur {len(gut)} gute Fotos (verlangt {MIN_FOTOS})"; return out
+    k = 1
+    for k1 in range(2, K_MAX + 1):
+        n1 = sum(1 for j in gut if j["k"] >= k1)
+        if n1 >= MIN_FOTOS and n1 >= SEG_KONSENS * len(gut): k = k1
+    gruende = []
+    while True:
+        if k == 1: kn = [(0.0, z_t), (1.0, z_f)]; jk = []; break
+        tr = [j["fits"][k] for j in gut if j["k"] >= k]; jk = []; kn = [(0.0, z_t)]; robust = True
+        for i in range(1, k):
+            tq = [q[0] for q in tr if len(q) < 3 or q[2][i - 1]]                       # nur Fotos, in denen dieser Knoten bestimmt ist
+            if len(tq) < MIN_FOTOS: robust = False; jk.append(dict(t=None, z=None, fotos=len(tq), ausreisser=0, streuung_t=None, streuung_z=None, grund="Knick in < %d Fotos bestimmt" % MIN_FOTOS)); kn.append((np.nan, np.nan)); continue
+            T = np.array([q[i][0] for q in tq]); S = np.array([(q[i][1] - z_t) / (z_f - z_t) for q in tq]); keep = np.ones(len(T), bool)
+            for v in (T, S):
+                m_ = _mad(v); keep &= np.abs(v - np.median(v)) <= 3 * 1.4826 * max(m_, 0.01)
+            t_, s_ = float(np.median(T[keep])), float(np.median(S[keep])); mt, ms = _mad(T[keep]), _mad(S[keep])
+            jk.append(dict(t=round(t_, 3), z=round(z_t + (z_f - z_t) * s_, 2), fotos=int(keep.sum()), ausreisser=int((~keep).sum()), unbestimmt=len(tr) - len(tq), streuung_t=round(mt, 3), streuung_z=round(ms * (z_f - z_t), 2)))
+            kn.append((t_, z_t + (z_f - z_t) * s_)); robust &= ms <= SEG_MAX_STREU_S and mt <= SEG_MAX_STREU_T
+        kn.append((1.0, z_f)); g_ = knoten_guard(kn, eave, fuss) if robust else None
+        if robust and g_ is None: break
+        gruende.append(f"{k} Segmente verworfen: " + (g_ or f"Knick nicht robust (Fotos/Streuung {[(q['fotos'], q['streuung_t'], q['streuung_z']) for q in jk]})")); k -= 1
+    out.update(gueltig=True, k=k, knoten=[[round(t, 3), round(z, 2)] for t, z in kn], je_knoten=jk, neigung_grad=segment_neigungen(kn, eave, fuss),
+               fehler_median=round(float(np.median([j["fits"][k][1] for j in gut if k in j["fits"]])), 3), grund=None, verworfen=gruende,
+               form="gerade" if k == 1 else f"{k} gerade Segmente ({k - 1} Knick{'e' if k > 2 else ''})")
+    return out
 
 
 VETO_TOL = 0.3      # wie dach_profil_wolke --dom1_tol: Fotoflaeche darf hoechstens 0,3 m weiter hinaus stehen als die Laser-Isolinie ihrer Hoehe
@@ -147,6 +340,290 @@ def ringe_dom1_veto(rs, o, d, n, iso, tol=VETO_TOL):
             if zu.any(): ein.append(dict(ring=k, z=round(z, 2), seite=nm, foto_m=round(float((sg * w).max()), 2), laser_m=round(L[j], 2))); w[zu] = sg * L[j]
         out.append(np.c_[o + u[:, None] * d + v[:, None] * n, r[:, 2]])
     return out, ein
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# DOM1-VETO DES POLYGONZUGS (25.11.2026, Kette 1122zf HOEHEN-TOR +1,43 m / k 0,965): seit cd693bf62 war DOM1 beim Segment-Polygonzug nur PRUEFUNG (das Veto je
+# Ringseite hatte das Dach zerstueckelt = Hoehenfeld als Gestalt). Folge: Fotoflaeche 68 Ringseiten im Median 1,00 m (bis 1,59 m) ausserhalb der Laser-Isolinie,
+# an z 39-42 auf ALLEN vier Seiten (keine Verschiebung) - Laser UND dichte Wolke (massstab_hoehe_tor: Wolkendach - DOM1 +0,12 m) sagen schmaler.
+# Hier: das Veto verschiebt nur die KNOTEN des Polygonzugs (gleiches t auf allen Seiten -> ebene Flaechen, gerade Grate, hoechstens K_MAX Segmente, knoten_guard),
+# Traufring und Fuss bleiben aus den Fotos. Grenze aus Daten: Lasertoleranz waagrecht aus DOM1-Hoehenfehler / Laserneigung, Rasterquantisierung und Isolinien-
+# Rauschen; die erste Rasterzelle innen an der Traufkante (Mischzelle Dach/Strasse) zaehlt nicht. Kein gueltiger Polygonzug -> Foto bleibt, Beleg WIDERSPRUCH.
+DOM1_SIGMA_Z = 0.3      # Hoehenfehler DOM1 (LGL-Angabe, wie massstab_hoehe_tor TOL_DACH "DOM1 0.3")
+DOM1_RASTER = 1.0       # Rasterweite DOM1 (m)
+VETO_PASST_M = 0.05     # Polygonzug gilt als vetotreu, wenn er hoechstens 5 cm ausserhalb der Vetogrenze steht
+TRAUF_SEITEN_IX = (("-d", 1, (0, 3), -1), ("+d", 1, (1, 2), 1), ("-n", 2, (0, 1), -1), ("+n", 2, (2, 3), 1))   # Seite, Achse (1 = d, 2 = n in eave), Ecken, Vorzeichen
+
+
+def seiten_abstaende(eave, fuss):
+    """Je Seite (Reihenfolge -d, +d, -n, +n) Abstand der Traufkante e und der Fusskante f von o nach aussen; Ring bei t steht bei e + t (f - e)."""
+    E, F = ecken(eave, fuss); o = np.asarray(eave[0], float); out = []
+    for _, ax, ix, sg in TRAUF_SEITEN_IX:
+        a = np.asarray(eave[ax], float); out.append((float(np.mean([sg * (E[i] - o) @ a for i in ix])), float(np.mean([sg * (F[i] - o) @ a for i in ix]))))
+    return out
+
+
+def veto_toleranz(iso, z_lo, z_hi):
+    """Waagrechte Vetogrenze aus den Laserdaten: tan(alpha) = Theil-Sen-Steigung dz/dL der Isolinien zwischen z_lo..z_hi (Paare 1..3 m Hoehenabstand, Plateaus der
+    Klemmung "nach oben nicht breiter" ohne Wegaenderung zaehlen nicht), tol = sqrt((sigma_z / tan)^2 + (Raster/sqrt 12)^2 + sigma_iso^2), sigma_iso = 1,48 MAD
+    der zweiten Differenzen / sqrt(1,5). -> (tol | None, tan | None, Herleitung)."""
+    zk = [z for z in sorted(iso) if z_lo - 1e-6 <= z <= z_hi + 1e-6]; sl = []; r2 = []
+    for j in range(4):
+        w = np.array([np.nan if iso[z][j] is None else float(iso[z][j]) for z in zk]); zz = np.array(zk, float); ok = np.isfinite(w)
+        if ok.sum() < 5: continue
+        w_, z_ = w[ok], zz[ok]; dz_ = z_[None, :] - z_[:, None]; dw_ = w_[:, None] - w_[None, :]
+        m = (dz_ >= 1.0 - 1e-6) & (dz_ <= 3.0 + 1e-6) & (dw_ > 0.05)
+        if m.sum() >= 3: sl.append(float(np.median(dz_[m] / dw_[m])))
+        r2 += list(w_[1:-1] - 0.5 * (w_[:-2] + w_[2:]))
+    if not sl: return None, None, "Laser ohne messbare Dachneigung (Isolinien konstant/blind) - kein Veto"
+    tan_ = float(np.median(sl)); s_iso = 1.4826 * float(np.median(np.abs(r2))) / math.sqrt(1.5) if r2 else 0.0
+    tol = math.sqrt((DOM1_SIGMA_Z / tan_) ** 2 + (DOM1_RASTER / math.sqrt(12)) ** 2 + s_iso ** 2)
+    return tol, tan_, (f"sqrt((DOM1 {DOM1_SIGMA_Z} m / tan {tan_:.2f})^2 + (Raster {DOM1_RASTER} m / sqrt 12)^2 + Isolinienrauschen {s_iso:.3f}^2) = {tol:.2f} m waagrecht")
+
+
+def knoten_dom1_veto(knoten, eave, fuss, iso, k_max=K_MAX):
+    """Polygonzug [(t, z)] (t 0 Traufring .. 1 Fuss) gegen die Laser-Isolinien {z: [l_-d, l_+d, l_-n, l_+n] | None}. Steht die Fotoflaeche an einer vertrauenswuerdigen
+    Laserhoehe (ueber der Traufmischzelle) im Seitenmedian mehr als tol ausserhalb, muss sie dort auf die Isolinie (sonst nur bis tol); gesucht wird der Polygonzug mit
+    1..k_max Segmenten, gleichen Endknoten, Guard, der dem Fotozug am naechsten liegt (Nelder-Mead, mehrere Starts). -> (Knoten neu | None, Info)."""
+    from scipy.optimize import minimize
+    kn = [(float(t), float(z)) for t, z in knoten]; z_t, z_f = kn[0][1], kn[-1][1]; sa = seiten_abstaende(eave, fuss)
+    spann = np.array([e - f for e, f in sa]); info = dict(angewandt=False)
+    if (spann <= 0.1).any(): return None, dict(info, grund="Traufe nicht breiter als der Fuss")
+    tol, tan_, herl = veto_toleranz(iso, z_t, z_f); info.update(tol_m=None if tol is None else round(tol, 3), tol_herleitung=herl)
+    if tol is None: return None, dict(info, grund=herl)
+    z_ab = z_t + DOM1_RASTER * tan_; info["z_ab"] = round(z_ab, 2)                     # erste Rasterzelle innen an der Traufkante = Mischzelle
+    t_von_z = lambda k_, z: np.interp(z, [q[1] for q in k_], [q[0] for q in k_])
+    zs, cs, vs = [], [], []
+    for z in sorted(iso):
+        if not (z_ab - 1e-6 <= z <= z_f + 1e-6): continue
+        L = iso[z]; js = [j for j in range(4) if L[j] is not None]
+        if len(js) < 2: continue
+        tf = float(t_von_z(kn, z)); v = float(np.median([(sa[j][0] + tf * (sa[j][1] - sa[j][0])) - L[j] for j in js]))   # Fotoflaeche minus Laser (m, + = draussen)
+        t_iso = float(np.median([(sa[j][0] - L[j]) / spann[j] for j in js])); t_tol = float(np.median([(sa[j][0] - L[j] - tol) / spann[j] for j in js]))
+        zs.append(z); vs.append(v); cs.append(min(1.0, t_iso if v > tol else t_tol))
+    if not zs: return None, dict(info, grund=f"keine Laserhoehe ueber der Traufmischzelle (ab z {z_ab:.2f})")
+    zs = np.array(zs); cs = np.array(cs); vs = np.array(vs); sp = float(np.mean(spann))
+    info.update(foto_minus_laser_median_m=round(float(np.median(vs)), 2), foto_minus_laser_max_m=round(float(vs.max()), 2), hoehen=len(zs))
+    if (vs <= tol).all(): return None, dict(info, grund="Fotoflaeche innerhalb der Vetogrenze")
+    zd = np.linspace(z_t, z_f, 200); tf_d = t_von_z(kn, zd)
+    def zug(x): return [(0.0, z_t)] + sorted((float(x[2 * i]), float(x[2 * i + 1])) for i in range(len(x) // 2)) + [(1.0, z_f)]
+    def kosten(x):
+        k_ = zug(x)
+        if any(b[0] <= a[0] + 1e-3 or b[1] <= a[1] + 1e-3 for a, b in zip(k_[:-1], k_[1:])): return 1e6
+        return float(np.mean((t_von_z(k_, zd) - tf_d) ** 2) + 1e4 * np.mean(np.maximum(0.0, cs - t_von_z(k_, zs)) ** 2))
+    env = np.maximum.accumulate(np.maximum(t_von_z(kn, zs), cs))                     # Startwerte auf der Huellkurve (Foto oder Veto, nach oben nicht zurueck)
+    best = []
+    for m in range(1, k_max):
+        starts = []
+        if len(kn) - 2 == m: starts.append([v for q in kn[1:-1] for v in q])
+        for q in (np.linspace(0, 1, m + 2)[1:-1], np.linspace(0, 1, m + 2)[1:-1] ** 0.6, np.linspace(0, 1, m + 2)[1:-1] ** 1.6):
+            zq = zs[0] + q * (zs[-1] - zs[0]); starts.append([v for zz, tt in zip(zq, np.interp(zq, zs, env)) for v in (float(tt), float(zz))])
+        for x0 in starts:
+            r = minimize(kosten, np.array(x0, float), method="Nelder-Mead", options=dict(xatol=1e-4, fatol=1e-9, maxiter=4000 * m))
+            k_ = zug(r.x); aus = float(np.max((cs - t_von_z(k_, zs)) * sp))
+            if r.fun < 1e5 and aus <= VETO_PASST_M and knoten_guard(k_, eave, fuss) is None:
+                best.append((float(np.mean((t_von_z(k_, zd) - tf_d) ** 2)), m, k_, aus))
+    if not best: return None, dict(info, grund="kein gueltiger Polygonzug (Guard) haelt die Laser-Vetogrenze - WIDERSPRUCH Foto gegen Laser, Fotozug bleibt")
+    b0 = min(b[0] for b in best); kos, m, k_, aus = min([b for b in best if b[0] <= 1.2 * b0 + 1e-9], key=lambda b: (b[1], b[0]))
+    v_neu = [float(np.median([(sa[j][0] + float(t_von_z(k_, z)) * (sa[j][1] - sa[j][0])) - iso[z][j] for j in range(4) if iso[z][j] is not None])) for z in zs]
+    return [(round(t, 4), round(z, 3)) for t, z in k_], dict(info, angewandt=True, segmente=m + 1, knoten_foto=[(round(t, 3), round(z, 2)) for t, z in kn],
+                                                                 abstand_foto_t_rms=round(math.sqrt(kos), 4), restueberstand_m=round(aus, 3),
+                                                                 neu_minus_laser_median_m=round(float(np.median(v_neu)), 2), neu_minus_laser_max_m=round(float(np.max(v_neu)), 2))
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# MEHRHEIT FOTO / WOLKE / LASER FUER DAS DOM1-VETO (28.11.2026, Befund Schwabentor-1122 Lauf 1127b: Turmdach 84 % der Dachpunkte > 15 cm neben dem Modell,
+# waagrechte Krempe 1,6 m an der Traufe, senkrechtes Band z 42-43): das Ringveto setzte 72 Ringseiten bis 1,64 m nach innen auf die Hoehenlinie des 1-m-Laserrasters
+# ("Laser gewinnt immer") - die Kettenwolke stand dort auf der Fotoflaeche (Aufschiebling + gerade Flaeche), nicht auf dem Laser. Hier: ein Veto gilt nur, wo die rohe
+# Kettenwolke (Punkte, NICHT die schon DOM1-gekappten Scheiben - Lehre 1122zh "Wolke und Laser einig" war zirkulaer) der Laserflaeche naeher liegt als der Fotoflaeche.
+# Jedes Veto meldet, wie viele Wolkenpunkte es kostet (Punkte im Band um die Fotoflaeche, die nach dem Umformen ausserhalb liegen) und gewinnt. Ohne Wolkenbeleg oder
+# gegen die Wolke: KEIN Umformen, Bauteilklasse ROT im Beleg (Konflikt Laser gegen Foto+Wolke ist ein Rahmen-/Messbefund, kein Bauauftrag).
+WOLKE_BAND = 0.15        # Punkt "liegt auf" einer Flaeche, wenn waagrecht <= 0,15 m (Herleitung siehe wolke_band_herleitung; Schwellen-Register)
+WOLKE_MIN_PUNKTE = 60    # Wolkenbeleg: >= 60 Punkte im Band um alt ODER neu (3 Scheiben x 20 Punkte = dach_profil_wolke seiten_messen max(min_p // 4, 15) bei min_p 80)
+WOLKE_R_RAND = 1.0       # Dachpunkte bis 1 m ausserhalb der Traufkante (Traufkasten/Rauschsaum gehoeren dazu, Nachbardaecher nicht)
+
+
+def wolke_band_herleitung(pz, pj, pa, fl):
+    """Robuste Streuung der Wolkenpunkte um die Flaeche, auf der sie liegen (1,4826 MAD der waagrechten Abweichung im 0,5-m-Fenster) -> (sigma | None).
+    Bericht neben WOLKE_BAND: Band = max(WOLKE_BAND, 2 sigma) waere die datengetriebene Grenze; gemeldet, nicht stillschweigend benutzt."""
+    if pz is None or not len(pz): return None
+    s = flaeche_an(fl, pz, pj); r = pa - s; r = r[np.abs(r) <= 0.5]
+    return float(1.4826 * np.median(np.abs(r - np.median(r)))) if len(r) >= WOLKE_MIN_PUNKTE else None
+
+
+_WOLKE_CACHE = {}
+
+
+def wolke_dachpunkte(pfad, o, d, n, z_lo, z_hi, r_max, quellen=None):
+    """Rohe Wolkenpunkte im Dachbereich als Seitenpunkte (z, Seite 0..3 = -d, +d, -n, +n, Abstand nach aussen a) im Rahmen o, d, n. Seite = dominante Richtung.
+    pfad: .npy (N, >= 3) im Modellrahmen; quellen: optional .quellen.npy gleicher Laenge + Liste erlaubter Quellen-Nummern (vereinte Wolke ohne Fremdteilnetz).
+    -> (z, j, a) Arrays oder (None, None, None), wenn nicht lesbar. Liest blockweise (RAM)."""
+    key = (str(pfad), tuple(np.round(o, 3)), tuple(np.round(d, 4)), round(float(z_lo), 2), round(float(z_hi), 2), round(float(r_max), 2), str(quellen))
+    if key in _WOLKE_CACHE: return _WOLKE_CACHE[key]
+    out = (None, None, None)
+    try:
+        if pfad and os.path.exists(str(pfad)):
+            P = np.load(str(pfad), mmap_mode="r"); Q = None
+            if quellen and os.path.exists(str(quellen[0])): Q = np.load(str(quellen[0]), mmap_mode="r")
+            o, d, n = (np.asarray(x, float) for x in (o, d, n)); zz, jj, aa = [], [], []
+            for i in range(0, P.shape[0], 2_000_000):
+                c = np.asarray(P[i:i + 2_000_000, :3], float); m = (c[:, 2] >= z_lo) & (c[:, 2] <= z_hi)
+                if Q is not None: m &= np.isin(np.asarray(Q[i:i + 2_000_000]), list(quellen[1]))
+                c = c[m]; u = (c[:, :2] - o) @ d; v = (c[:, :2] - o) @ n; m2 = np.maximum(np.abs(u), np.abs(v)) <= r_max; c, u, v = c[m2], u[m2], v[m2]
+                j = np.where(np.abs(u) >= np.abs(v), np.where(u < 0, 0, 1), np.where(v < 0, 2, 3)); a = np.where(j < 2, np.abs(u), np.abs(v))
+                zz.append(c[:, 2]); jj.append(j); aa.append(a)
+            out = (np.concatenate(zz), np.concatenate(jj).astype(np.int8), np.concatenate(aa))
+    except Exception as ex:
+        print(f"Wolke {pfad} nicht lesbar: {ex}")
+    _WOLKE_CACHE[key] = out; return out
+
+
+def flaeche_seiten(rs, o, d, n):
+    """Ringflaeche -> (z je Ring, (k, 4) Abstand nach aussen je Seite -d, +d, -n, +n) wie ringe_dom1_veto (Ring = Viereck um die Achse)."""
+    o, d, n = (np.asarray(x, float) for x in (o, d, n)); zs, A = [], []
+    for r in rs:
+        r = np.asarray(r, float); u = (r[:, :2] - o) @ d; v = (r[:, :2] - o) @ n; zs.append(float(r[0, 2])); A.append([(-u).max(), u.max(), (-v).max(), v.max()])
+    zs = np.array(zs); A = np.array(A); ix = np.argsort(zs, kind="stable"); return zs[ix], A[ix]
+
+
+def flaeche_an(fl, pz, pj):
+    """Abstand der Flaeche nach aussen in Hoehe pz auf Seite pj (lineare Interpolation zwischen den Ringen; ausserhalb NaN)."""
+    zs, A = fl; out = np.full(len(pz), np.nan)
+    for j in range(4):
+        m = pj == j
+        if m.any(): out[m] = np.interp(pz[m], zs, A[:, j], left=np.nan, right=np.nan)
+    return out
+
+
+WOLKE_FENSTER = 0.5      # Punkte bis 0,5 m vor/hinter den beiden Flaechen zaehlen fuer die Lage der Wolke (= Laenge des laengsten Vetos + Rauschsaum; ferner: Nachbar/Traufkasten)
+
+
+def wolke_kosten(pz, pj, pa, fl_alt, fl_neu, band=WOLKE_BAND, seiten=(0, 1, 2, 3)):
+    """Was ein Umformen alt -> neu die Wolke kostet: verloren = Punkte im Band um alt, nicht mehr im Band um neu; gewonnen umgekehrt; belegt = Punkte im Fenster
+    zwischen den Flaechen (+- WOLKE_FENSTER); med_alt / med_neu = Median (Wolke minus Flaeche) waagrecht dieser Punkte (+ = Wolke weiter draussen).
+    Nur Hoehen, die beide Flaechen abdecken, nur die genannten Seiten. -> dict(verloren, gewonnen, belegt, med_alt, med_neu)."""
+    leer = dict(verloren=0, gewonnen=0, belegt=0, med_alt=None, med_neu=None)
+    if pz is None or not len(pz): return leer
+    m = np.isin(pj, list(seiten)); z, j, a = pz[m], pj[m], pa[m]
+    sa, sn = flaeche_an(fl_alt, z, j), flaeche_an(fl_neu, z, j); ok = np.isfinite(sa) & np.isfinite(sn)
+    ok &= (a >= np.minimum(sa, sn) - WOLKE_FENSTER) & (a <= np.maximum(sa, sn) + WOLKE_FENSTER)
+    if not ok.any(): return leer
+    na = ok & (np.abs(a - sa) <= band); nn = ok & (np.abs(a - sn) <= band)
+    return dict(verloren=int((na & ~nn).sum()), gewonnen=int((nn & ~na).sum()), belegt=int(ok.sum()),
+                med_alt=round(float(np.median(a[ok] - sa[ok])), 3), med_neu=round(float(np.median(a[ok] - sn[ok])), 3))
+
+
+def veto_mehrheit(kosten, tol=VETO_TOL, min_punkte=WOLKE_MIN_PUNKTE):
+    """Mehrheit aus Foto (alt), Laser (neu) und Wolke (rohe Punkte):
+    'laser'       = Wolke liegt auf der Laserflaeche (|Median| <= tol) und naeher an ihr als an der Fotoflaeche -> Veto darf umformen;
+    'foto'        = Wolke liegt naeher an der Fotoflaeche (oder gleich nah) -> Laser allein gegen Foto + Wolke: NICHT umformen, ROT;
+    'widerspruch' = Wolke naeher am Laser, aber nicht auf ihm (> tol) -> keine Mehrheit: NICHT umformen, ROT;
+    'ohne_wolke'  = < min_punkte Punkte -> kein Wolkenbeleg: NICHT umformen, ROT (Rot-Probe "Veto ohne Wolkenbeleg -> Fehler"). -> (urteil, Text)."""
+    k = kosten; txt = f"Wolke {k['belegt']} Punkte, Veto kostet {k['verloren']} / gewinnt {k['gewonnen']} Punkte im {WOLKE_BAND:.2f}-m-Band"
+    if k["belegt"] < min_punkte or k["med_alt"] is None: return "ohne_wolke", txt + f" (< {min_punkte} = KEIN WOLKENBELEG)"
+    txt += f", Wolke minus Foto {k['med_alt']:+.2f} m / minus Laser {k['med_neu']:+.2f} m (Grenze {tol:.2f})"
+    if abs(k["med_neu"]) < abs(k["med_alt"]): return ("laser", txt + " -> Wolke stuetzt den Laser") if abs(k["med_neu"]) <= tol else ("widerspruch", txt + " -> Wolke auf keiner der beiden")
+    return "foto", txt + " -> Wolke stuetzt das Foto"
+
+
+WOLKE_MIN_LOKAL = 20     # Wolkenbeleg je Ringseite (Fenster +- WOLKE_Z_FENSTER): 20 Punkte = dach_profil_wolke.seiten_messen max(min_p // 4, 15) je 0,5-m-Scheibe und Seite
+VETO_STUFE_MAX = 0.5     # waagrechte Stufe zwischen zwei Ringen gegenueber der Fotoflaeche: 0,5 m = halbe Zelle des 1-m-DOM1-Rasters (groesser = Rasterkante als Gestalt)
+WOLKE_Z_FENSTER = 0.25   # Hoehenfenster je Ringseite = halbe Scheibe (0,5 m) von dach_profil_wolke; 1. Fassung (je ganze Seite) liess an der Traufe die 1,5-m-Krempe stehen
+
+
+def ringe_veto_mehrheit(rs, o, d, n, iso, pts, tol=VETO_TOL):
+    """Ringveto NUR fuer die Ringseiten, an denen die Wolke (Hoehenfenster +- WOLKE_Z_FENSTER, dieselbe Seite) den Laser stuetzt (veto_mehrheit).
+    28.11.2026 erste Fassung je ganze Seite: Seite -d im Mittel 'laser' (oben passt der Laser), an der Traufe aber 1,5 m Krempe gegen die Wolke -> je Ringseite.
+    -> (Ringe, angewandte Eingriffe, {seite: dict(urteil (laser/foto/gemischt/ohne_wolke/widerspruch), text, kosten (Summe), eingriffe, angewandt)})."""
+    rv, ein = ringe_dom1_veto(rs, o, d, n, iso, tol=tol); pz, pj, pa = pts if pts is not None else (None, None, None)
+    fa, fv = flaeche_seiten(rs, o, d, n), flaeche_seiten(rv, o, d, n); urt = {}; o_, d_, n_ = (np.asarray(x, float) for x in (o, d, n))
+    rn = [np.array(r, float).copy() for r in rs]; ein_n = []; SN = ("-d", "+d", "-n", "+n"); ur = {}
+    zr_ = [float(np.asarray(r)[0, 2]) for r in rs]; tw_ = veto_toleranz(iso, min(zr_), max(zr_))[0] if iso else None
+    tol_w = max(tol, tw_ or 0.0)                                                         # Wolke "auf dem Laser": Lasergrenze aus den Daten (wie knoten_dom1_veto), mind. VETO_TOL
+    for e in ein:
+        j = SN.index(e["seite"]); z = float(e["z"])
+        if pz is None: k = dict(verloren=0, gewonnen=0, belegt=0, med_alt=None, med_neu=None)
+        else:
+            m = (pj == j) & (np.abs(pz - z) <= WOLKE_Z_FENSTER); k = wolke_kosten(pz[m], pj[m], pa[m], fa, fv, seiten=(j,))
+        ur[(e["ring"], j)] = (veto_mehrheit(k, tol=tol_w, min_punkte=WOLKE_MIN_LOKAL), k)
+    for e in ein:
+        j = SN.index(e["seite"]); (u, t), k = ur[(e["ring"], j)]
+        # Lauf >= 2 Ringe: eine einzelne Ringseite (0,3 m) liegt unter der Aufloesung der Wolkenfenster (0,5 m) und gaebe eine Kerbe (Probe 28.11.: Seite -n z 42,3)
+        if u == "laser" and not any(ur.get((e["ring"] + s_, j), ((None,),))[0][0] == "laser" for s_ in (-1, 1)): u = "einzeln"
+        s = urt.setdefault(e["seite"], dict(urteile={}, kosten=dict(verloren=0, gewonnen=0, belegt=0), eingriffe=0, angewandt=0))
+        s["urteile"][u] = s["urteile"].get(u, 0) + 1; s["eingriffe"] += 1
+        for q in ("verloren", "gewonnen", "belegt"): s["kosten"][q] += k[q]
+        if u == "laser":                                                                 # nur diese Ringseite auf die Isolinie (wie ringe_dom1_veto)
+            r = rn[e["ring"]]; w = (r[:, :2] - o_) @ (d_ if j < 2 else n_); sg = -1 if j in (0, 2) else 1; zu = sg * w > e["laser_m"] + tol
+            if zu.any():
+                w2 = np.where(zu, sg * e["laser_m"], w); uu = (r[:, :2] - o_) @ d_; vv = (r[:, :2] - o_) @ n_
+                if j < 2: uu = w2
+                else: vv = w2
+                rn[e["ring"]] = np.c_[o_ + uu[:, None] * d_ + vv[:, None] * n_, r[:, 2]]; ein_n.append(e); s["angewandt"] += 1
+    # STUFEN-GUARD: ein Veto darf zwischen zwei Ringen keine waagrechte Stufe > VETO_STUFE_MAX gegenueber der Fotoflaeche erzeugen (Krempe an der Traufe, Kopf/Kerbe);
+    # sonst wird die betroffene Ringseite zurueckgenommen (bis nichts mehr springt) und als 'stufe' gezaehlt -> Bauteilklasse ROT im Beleg.
+    while True:
+        A0 = np.array([[(-(np.asarray(r)[:, :2] - o_) @ d_).max(), ((np.asarray(r)[:, :2] - o_) @ d_).max(), (-(np.asarray(r)[:, :2] - o_) @ n_).max(), ((np.asarray(r)[:, :2] - o_) @ n_).max()] for r in rs])
+        A1 = np.array([[(-(r[:, :2] - o_) @ d_).max(), ((r[:, :2] - o_) @ d_).max(), (-(r[:, :2] - o_) @ n_).max(), ((r[:, :2] - o_) @ n_).max()] for r in rn])
+        weg = None
+        for j in range(4):
+            # nur der UNTERE Anfang eines Veto-Laufs (Ring darunter nicht umgeformt -> Krempe nach innen); Traufring -> erster Ring ausgenommen (Kante der Traufe:
+            # dort darf Laser + Wolke einen flachen Aufschiebling setzen); zurueckgenommen wird der untere Ring des Laufs, der Lauf rueckt so lange nach oben, bis kein Sprung bleibt
+            dv = np.abs(np.diff(A1[:, j]) - np.diff(A0[:, j])); vet = np.abs(A1[:, j] - A0[:, j]) > 1e-6
+            ix = [i for i in np.nonzero(dv > VETO_STUFE_MAX)[0] if i >= 1 and vet[i + 1] and not vet[i]]
+            if ix: weg = (int(ix[0]) + 1, j); break
+        if weg is None: break
+        k_, j = weg; r = rn[k_]; uu = (r[:, :2] - o_) @ d_; vv = (r[:, :2] - o_) @ n_; r0 = np.asarray(rs[k_], float); sg = -1 if j in (0, 2) else 1
+        if j < 2: u0 = (r0[:, :2] - o_) @ d_; uu = np.where(sg * u0 > 0, u0, uu)               # nur die Ecken DIESER Seite zurueck (die Gegenseite behaelt ihr Veto)
+        else: v0 = (r0[:, :2] - o_) @ n_; vv = np.where(sg * v0 > 0, v0, vv)
+        rn[k_] = np.c_[o_ + uu[:, None] * d_ + vv[:, None] * n_, r[:, 2]]
+        e_ = next((e for e in ein_n if e["ring"] == k_ and e["seite"] == SN[j]), None)
+        if e_ is not None:
+            ein_n.remove(e_); s = urt[SN[j]]; s["angewandt"] -= 1; s["urteile"]["laser"] -= 1; s["urteile"]["stufe"] = s["urteile"].get("stufe", 0) + 1
+            if not s["urteile"]["laser"]: s["urteile"].pop("laser")
+    for nm, s in urt.items():
+        uu_ = s.pop("urteile"); s["urteil"] = next(iter(uu_)) if len(uu_) == 1 else "gemischt"; s["urteile_je_ring"] = uu_; k = s["kosten"]
+        s["text"] = (f"{s['angewandt']} von {s['eingriffe']} Ringseiten mit Wolkenmehrheit umgeformt ({uu_}); das volle Laser-Veto dieser Seite kostet {k['verloren']} / gewinnt {k['gewonnen']} "
+                     f"Wolkenpunkte im {WOLKE_BAND:.2f}-m-Band ({k['belegt']} Punkte in den Hoehenfenstern)")
+    return rn, ein_n, urt
+
+
+def wolke_fuer_dach(D, eave, z_t, z_f):
+    """Rohe Kettenwolke des Dachprofils (D['wolke'], ohne Fremdteilnetz) als Seitenpunkte zwischen Traufe und Fuss. -> (pz, pj, pa) oder None (keine Wolke)."""
+    r_ = max(abs(float(x)) for x in eave[3:7]) + WOLKE_R_RAND; pf = D.get("wolke"); qu = None
+    vj = os.path.join(os.path.dirname(str(pf or "")), "vereint.json")
+    if pf and os.path.exists(vj):
+        # vereinte Wolke (tools/wolke_vereinigen.py): nur die Bezugsquelle (Kettenwolke) stimmt ab - Fremdteilnetze koennen am Dach versetzt liegen (1122: handy_teil ~1,3 m daneben)
+        try:
+            V_ = json.load(open(vj)); qs_ = V_.get("quellen") or []; ix_ = [i for i, q in enumerate(qs_) if q.get("rolle") == "Bezug"] or [0]
+            qf_ = os.path.join(os.path.dirname(str(pf)), os.path.basename(str(V_.get("ply") or "vereint_modell.ply")) + ".quellen.npy")
+            if os.path.exists(qf_): qu = (qf_, ix_)
+        except Exception as ex: print(f"vereint.json nicht lesbar ({ex}) - alle Quellen stimmen ab")
+    pz, pj, pa = wolke_dachpunkte(pf, D["o"], D["d"], D["n"], z_t + 0.05, z_f, r_, quellen=qu)
+    return None if pz is None else (pz, pj, pa)
+
+
+def segmente_block(je, sicht, A, eave, fuss, z_t, z_f, unterbau, n_max, k_max=K_MAX):
+    """Polygonzug je Foto (foto_segmente + segmente_waehlen) fuer alle Fotos mit genug Hoehen, gut = Deckung >= GUT_DECKUNG und Restfehler <= GUT_FEHLER;
+    Konsens segmente_auswerten. -> Block 'segmente' (mit je_foto: k, Knoten, Restfehler je k)."""
+    sj = []
+    for j in je:
+        if j["foto"] not in sicht or j["hoehen"] < GUT_DECKUNG * n_max: continue
+        mk_, pj_, C0_, hz = sicht[j["foto"]]
+        erg = foto_segmente(mk_, pj_, A, C0_, eave, fuss, z_t, z_f, unterbau, hz, k_max=k_max)
+        if erg is None: continue
+        gm, gq = gewinn_aus_foto(hz, pj_, A, C0_, 0.5 * (z_t + z_f)) if os.environ.get("SEG_GEWINN_FEST") != "1" else (None, "SEG_GEWINN_FEST=1 (Vergleichslauf)")
+        k = segmente_waehlen(erg, eave, fuss, gm); sj.append(dict(foto=j["foto"], k=k, fits=erg, gut=bool(erg[k][1] <= GUT_FEHLER), gewinn_m=gm, gewinn_quelle=gq))
+    out = segmente_auswerten(sj, eave, fuss, z_t, z_f); out["k_max"] = k_max
+    import schwellen_beleg as SB
+    gms = [q["gewinn_m"] for q in sj if q["gewinn_m"] is not None]; n_fb = sum(1 for q in sj if q["gewinn_m"] is None)
+    out["schwellen_herleitung"] = [SB.herleitung_eintrag("SEG_GEWINN_M", float(np.median(gms)) if gms else SEG_GEWINN_M,
+                                                         f"je Foto aus dem Kantenrauschen der Himmelskante (Median {np.median(gms) * 100:.1f} cm, Spanne {min(gms) * 100:.1f}..{max(gms) * 100:.1f} cm, {len(gms)} Fotos)" if gms else "",
+                                                         SEG_GEWINN_M, None if gms else "kein Foto mit messbarem Kantenrauschen", fotos_fallback=n_fb)]
+    out["je_foto"] = [dict(foto=q["foto"], k=q["k"], gut=q["gut"], gewinn_m=None if q["gewinn_m"] is None else round(q["gewinn_m"], 4), gewinn_quelle=q["gewinn_quelle"],
+                           fehler={str(k): round(float(v[1]), 3) for k, v in q["fits"].items()},
+                           knoten=[[round(t, 3), round(z, 2)] for t, z in q["fits"][q["k"]][0]], bestimmt=q["fits"][q["k"]][2] if len(q["fits"][q["k"]]) > 2 else None) for q in sj]
+    return out
 
 
 def hypothese_maske(shape, proj, rs, unterbau):
@@ -204,6 +681,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--profil"); ap.add_argument("--aus"); ap.add_argument("--bild"); ap.add_argument("--max-fotos", type=int, default=300)
     ap.add_argument("--nur-messen", action="store_true"); ap.add_argument("--root"); ap.add_argument("--cache")
     ap.add_argument("--ohne_dom1", action="store_true", help="kein DOM1-Veto der Fotoflaeche (nur Test)")
+    ap.add_argument("--ohne_segmente", action="store_true", help="kein Segment-Profil (alter Stand: nur Familie g(t; c); Vergleich/Rotprobe)")
     a = ap.parse_args(argv)
     od = os.path.dirname(os.path.abspath(a.objekt)); Au = os.path.join(od, "audit"); pp = a.profil or os.path.join(Au, "dach_profil.json")
     try: D = json.load(open(pp))
@@ -250,13 +728,25 @@ def main(argv=None):
         Rk = lambda ul, uh, vl, vh, z0_, z1_: np.array([[*(o_ + u * d_ + v * n_), z] for u in (ul, uh) for v in (vl, vh) for z in (z0_, z1_)])
         unterbau = [Rk(rg[1], rg[2], rg[3], rg[4], zu, z_t), Rk(-wh[0], wh[0], -wh[1], wh[1], 0.0, zu)]
         E.update(fuss=dict(halb=round(fuss[1], 3), theta=fuss[2], quelle=fq), traufring=[round(float(x), 3) for x in rg[:5]])
-        je = []
+        je = []; sicht = {}
         for nm, pf, c, s, hz in bilder:
-            r_ = foto_form(None if False else DA.himmel_laden(dict(name=nm, W0=int(c["bild"][0]) if c.get("bild") else int(round(c["cx"] * 2)), H0=int(c["bild"][1]) if c.get("bild") else int(round(c["cy"] * 2)), foto=pf), cache, nur_cache=True)[0],
-                           lambda X, c=c, s=s: (FO.projektion(np.atleast_2d(X), c)[0] * s, FO.projektion(np.atleast_2d(X), c)[1]), A, zs, FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2], eave, fuss, z_t, z_fs, unterbau, cs=C_GROB, hz=hz)
+            mk_ = DA.himmel_laden(dict(name=nm, W0=int(c["bild"][0]) if c.get("bild") else int(round(c["cx"] * 2)), H0=int(c["bild"][1]) if c.get("bild") else int(round(c["cy"] * 2)), foto=pf), cache, nur_cache=True)[0]
+            pj_ = lambda X, c=c, s=s: (FO.projektion(np.atleast_2d(X), c)[0] * s, FO.projektion(np.atleast_2d(X), c)[1]); C0_ = FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2]
+            r_ = foto_form(mk_, pj_, A, zs, C0_, eave, fuss, z_t, z_fs, unterbau, cs=C_GROB, hz=hz)
             if r_ is None: continue
             cb, zb, fe, nz = r_; je.append(dict(foto=nm, c=cb, z_fuss=zb, fehler=round(fe[(zb, cb)], 3), fehler_gerade=round(min([v for (z_, c_), v in fe.items() if c_ == 0.0] or [float("nan")]), 3), hoehen=nz))
-        E.update(auswerten(je, int(round((max(z_fs) + 0.8 - z_t - 0.3) / SCHRITT)) + 1)); E["je_foto"] = je
+            sicht[nm] = (mk_, pj_, C0_, hz)
+        n_max = int(round((max(z_fs) + 0.8 - z_t - 0.3) / SCHRITT)) + 1
+        E.update(auswerten(je, n_max)); E["je_foto"] = je
+        # 25.11.2026 DACHPROFIL ALS FOLGE GERADER SEGMENTE (Kette 1122zd, Turmdach zerstueckelt): auch wenn die Familie uneins ist (ein Knick spaltet die c-Stimmen)
+        if not a.ohne_segmente and len(je) >= MIN_FOTOS:
+            E["segmente"] = segmente_block(je, sicht, A, eave, fuss, z_t, float(E.get("z_fuss") or np.median([j["z_fuss"] for j in je])), unterbau, n_max)
+            SG = E["segmente"]
+            print(f"SEGMENTE: " + (f"{SG['form']} - Knoten (t, z) {SG['knoten']}, Neigung je Segment {SG['neigung_grad']} Grad, Stimmen {SG['stimmen']} aus {SG['fotos_gut']} guten Fotos, "
+                                   f"je Knick {[(q['z'], q['fotos'], q['streuung_z']) for q in SG['je_knoten']]} (z, Fotos, Streuung m), Restfehler {SG['fehler_median']} m"
+                                   + (f"; verworfen {SG['verworfen']}" if SG.get("verworfen") else "") if SG.get("gueltig") else f"UNGUELTIG {SG.get('grund')}"))
+            if SG.get("gueltig") and not E.get("gueltig") and SG.get("k", 1) > 1:
+                E.update(gueltig=True, grund_familie=E.get("grund"), grund=None, z_fuss=SG["z_fuss"]); E.setdefault("familie", "segmente"); E.setdefault("c", 0.0)
         if E.get("gueltig") and not a.ohne_dom1: E.update(veto_block(D, obj, eave, fuss, z_t, E))
     print(f"{len(mess)} Fotos mit Silhouette; Fuss in {E.get('fotos_mit_fuss')} (z {E.get('z_fuss')}, Streuung {E.get('z_fuss_streuung')}, {E.get('fuss')}); "
           + (f"FAMILIE {E['familie']} (c {E['c']}, Konsens {E['konsens']}, Restfehler {E['fehler_median']} m, gerade waere {E['fehler_gerade_median']} m), gute Fotos {E['fotos_gut']} {E['stimmen_gut']}" if E.get("gueltig") else f"UNGUELTIG: {E.get('grund')} {E.get('stimmen_gut', '')}"))
@@ -277,15 +767,35 @@ def veto_block(D, obj, eave, fuss, z_t, E, hoehe=None):
     z_f = float(E["z_fuss"]); zs = np.round(np.arange(z_t, z_f + 0.5 + 1e-9, VETO_RASTER), 2)
     try: iso = laser_isolinien(D, hoehe, zs)
     except Exception as ex: return dict(dom1_veto=dict(aktiv=False, grund=f"Laser nicht lesbar: {ex}"))
-    c_ = 0.0 if E.get("familie") == "gerade" else float(E.get("c", 0.0))
-    rs = ringe(eave, fuss, z_t, z_f, c_, n=max(12, int(math.ceil((z_f - z_t) / 0.3))))
+    c_ = float(E.get("c", 0.0) or 0.0); SG = E.get("segmente") or {}                    # 28.11.2026: gemessenes c, nicht auf die Familie gerundet (wie bauteile.flaeche_aus_foto)
+    if SG.get("gueltig") and SG.get("knoten"): rs = ringe_knoten(eave, fuss, [(t, z) for t, z in SG["knoten"][:-1]] + [(1.0, z_f)], dz=0.3)   # gebaut wird der Polygonzug (bauteile.flaeche_aus_foto)
+    else: rs = ringe(eave, fuss, z_t, z_f, c_, n=max(12, int(math.ceil((z_f - z_t) / 0.3))))
+    pts = wolke_fuer_dach(D, eave, z_t, z_f)
+    _, ein_mehr, urt = ringe_veto_mehrheit(rs, D["o"], D["d"], D["n"], iso, pts)
     _, ein = ringe_dom1_veto(rs, D["o"], D["d"], D["n"], iso)
     ueber = [e["foto_m"] - e["laser_m"] for e in ein]
     V = dict(aktiv=True, tol_m=VETO_TOL, isolinien=[[z] + iso[z] for z in sorted(iso)], eingriffe=len(ein),
              groesster_ueberstand_m=round(max(ueber), 2) if ueber else 0.0, median_ueberstand_m=round(float(np.median(ueber)), 2) if ueber else 0.0,
-             quelle="dach_profil_wolke.dom1_veto-Regeln (Klippe 3 m) auf die Ringe der gebauten Fotoflaeche; bauteile.flaeche_aus_foto setzt die Seiten auf die Isolinie")
+             quelle="dach_profil_wolke.dom1_veto-Regeln (Klippe 3 m) auf die Ringe der gebauten Fotoflaeche; bauteile.flaeche_aus_foto setzt eine Seite nur auf die Isolinie, wenn die Wolke den Laser stuetzt",
+             wolke=dict(pfad=D.get("wolke"), punkte=0 if pts is None else int(len(pts[0])), band_m=WOLKE_BAND, min_punkte=WOLKE_MIN_PUNKTE,
+                        ringveto_je_seite={k: dict(urteil=u["urteil"], **u["kosten"]) for k, u in urt.items()}, ringveto_angewandt=len(ein_mehr)))
+    sg_ = wolke_band_herleitung(*pts, flaeche_seiten(rs, D["o"], D["d"], D["n"])) if pts is not None else None
+    V["schwellen_herleitung"] = [dict(name="WOLKE_BAND", wert=WOLKE_BAND, gemessen_sigma_m=None if sg_ is None else round(sg_, 3),
+                                      daten_grenze_m=None if sg_ is None else round(max(WOLKE_BAND, 2 * sg_), 3), status="hergeleitet" if sg_ is not None else "annahme",
+                                      quelle="tools/dachflaeche_aus_umriss.py:wolke_band_herleitung (1,4826 MAD der Wolke um die Fotoflaeche; gemeldet, Band bleibt WOLKE_BAND)")]
+    if SG.get("gueltig") and SG.get("knoten"):                                      # Polygonzug: Veto der Knoten (knoten_dom1_veto, wie bauteile.flaeche_aus_foto)
+        kf = [(0.0, z_t)] + [(float(t), float(z)) for t, z in SG["knoten"][1:-1]] + [(1.0, z_f)]
+        kv, vi = knoten_dom1_veto(kf, eave, fuss, iso)
+        if kv:
+            wk = wolke_kosten(*(pts or (None, None, None)), flaeche_seiten(ringe_knoten(eave, fuss, kf, dz=0.1), D["o"], D["d"], D["n"]),
+                              flaeche_seiten(ringe_knoten(eave, fuss, kv, dz=0.1), D["o"], D["d"], D["n"]))
+            wu, wt = veto_mehrheit(wk, tol=float(vi.get("tol_m") or VETO_TOL)); vi["wolke"] = dict(urteil=wu, text=wt, **wk); print(f"DOM1-VETO WOLKE (Knoten): {wt} -> {wu}")
+        V.update(quelle="dachflaeche_aus_umriss.knoten_dom1_veto: Polygonzug-Knoten gegen die Laser-Isolinien (gleiches t je Seite, Guard, Grenze aus Laserdaten); bauteile.flaeche_aus_foto baut diese Knoten nur mit Wolkenmehrheit",
+                 knoten=vi)
+        print(f"DOM1-VETO Polygonzug: " + (f"Knoten {vi['knoten_foto']} -> {kv} (Foto bis {vi['foto_minus_laser_max_m']} m draussen, Grenze {vi['tol_m']} m, neu minus Laser Median {vi['neu_minus_laser_median_m']} m)"
+                                             if kv else f"nicht angewandt: {vi.get('grund')}"))
     print(f"DOM1-VETO Fotoflaeche: {len(ein)} Ringseiten mehr als {VETO_TOL} m ausserhalb der Laser-Isolinie (Median {V['median_ueberstand_m']} m, groesster {V['groesster_ueberstand_m']} m)"
-          + (" -> Seiten auf die Isolinie (Knick/Aufschiebling statt gerader Ebene ab der Ueberstand-Aussenkante)" if ein else " -> Fotoflaeche passt zum Laser"))
+          + (f" -> mit Wolkenmehrheit {len(ein_mehr)} umgeformt; je Seite " + "; ".join(f"{k} {u['text']} -> {u['urteil']}" for k, u in urt.items()) if ein else " -> Fotoflaeche passt zum Laser"))
     return dict(dom1_veto=V)
 
 

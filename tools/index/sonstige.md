@@ -1,10 +1,13 @@
-# Werkzeuge: sonstige (145)
+# Werkzeuge: sonstige (155)
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
+- `tools/auslastung_messen.py` [-] auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer mitlaufen, bei jedem Lauf pr
 - `tools/bau_parallel.py` [-] bau_parallel.py - unabhaengige, rein dateibasierte Vorbereitungsschritte eines Generatorlaufs in eigenen PROZESSEN rechnen (24.11.2026).
+- `tools/bau_wirkung.py` [-] bau_wirkung.py - BAU-WIRKUNG nach JEDER Bau-Stufe der Gesamtkette (bauen_abnehmen.sh ohne --nur-pruefen): hat der Bau wirklich ein neues, plausibles STL geschrieben? Verwandt/Vorla
 - `tools/bauplan_sheet.py` [seg] bauplan_sheet.py — UNGEFÄHRER BAUPLAN aus vorhandenen Daten: GRUNDRISS (LOD2-Footprint, amtlich) + AUFRISS (LOD2-Höhen Traufe/First + foto-gemessene Fensterachsen + Fassadenbänder)
 - `tools/befundliste.py` [seg] befundliste.py <objekt.json> [--daten DIR] [--bericht B.json --ab-schritt N] [--log L --ab-zeile N] [--neben BILD ...] [--aus audit/befunde.json] [--kachel 30] BEFUNDLISTE (22.11.2
+- `tools/bestand_zone_neu.py` [-] bestand_zone_neu.py - EINE eingefrorene Bestand-Zone neu einfrieren (Kasten aus der Erkennung), NUR mit Nutzerfreigabe (26.11.2026). Anlass: Bestand-Tor schwabentor-1122 Lauf 1122z
 - `tools/betrachter_note.py` [-] betrachter_note.py - Betrachter-Note (SPEC_BETRACHTER_NOTE, Nutzer 11.11.): Prozent der fuer das Auge SICHTBAREN Merkmale, die stimmen. Zwei Stufen: Besucher (Sichtschwelle 0,25 m 
 - `tools/brennweite_schaerfe.py` [col] brennweite_schaerfe.py <sparse-modell> [--aus bericht.json] [--liste datei.txt] [--sperrliste datei.txt --vereinen liste.txt ...] [--weich 4] [--unbestimmt 10]
 - `tools/brennweite_waehlen.py` [-] brennweite_waehlen.py - Pixel-Brennweite eines Einzelfotos aus EXIF herleiten und durch das Foto-GPS absichern (18.11.2026). Anlass Martinstor K-061: EXIF 9,855 mm, Bild 3601x2757 
@@ -17,6 +20,7 @@
 - `tools/doppelschicht.py` [-] doppelschicht.py - Doppelschicht-Detektor (Plan 2.4): enthaelt eine Wandflaeche der Punktwolke ZWEI Ebenen (Doppeldach = Clip-Versatz/Doming) statt einer?
 - `tools/drahtmaske.py` [seg] drahtmaske.py - DETEKTOR fuer Oberleitungen/Spanndraehte in EINEM Foto (nur cv2 + numpy, CPU, ~1 s je 12-MP-Foto). Rueckgabe: Maske 255 = Draht.
 - `tools/drahtmasken.py` [seg] drahtmasken.py - Draht-Masken je Foto (Detektor tools/drahtmaske.py) mit Zwischenspeicher, fuer alle Verbraucher der Kette.
+- `tools/ebene_sicht.py` [seg] ebene_sicht.py - SICHT JE BILDSTELLE: welche Kamera sieht an welcher Stelle einer Ebene wirklich die Ebene (25.11.2026, Befund Galerie 1122ze f00_vb0). Synonyme: Sichtbarkeit je Ze
 - `tools/edge_diag.py` [seg] edge_diag.py — DIAGNOSE (Draufsicht): der EINSCHNITT als EINE Platte mit GERADEN Kanten. Signal ist NICHT Canny/Hough (Rauschen auf Natur), sondern die Grenze flach<->steil: - flac
 - `tools/exif_brennweite.py` [-] exif_brennweite.py - GENERISCH: Brennweite eines Fotos in Pixeln aus EXIF (Prior fuer den Buendelausgleich, Kaufhaus 2026-11-04).
 - `tools/fehlerkarte.py` [seg] fehlerkarte.py - Fehlerkarte je Flaeche (Wand, Vorbau, Dach) fuer die Konvergenzschleife (SPEC_S3_KONVERGENZ Abschnitt 1, nur MESSUNG, 2026-11-05).
@@ -24,6 +28,7 @@
 - `tools/fertigung_split.py` [gen] fertigung_split.py - beliebiges Modell (STL, mm) in LASERCUT-Platten + 3D-DRUCK-Teile aufteilen.
 - `tools/filigran.py` [gen] filigran.py - zu filigrane Strukturen eines H0-Modells finden und als Einsteck-Teile (Stab/Nadel/Kugel) vorschlagen (Register BU, Phase 1: Erkennung + Bericht).
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
+- `tools/grenze.py` [-] grenze.py - GRENZABSTAND eines Tor-Urteils (25.11.2026, Befund "Schwelle an der Grenze": Konsole Breite 0,1499999 gegen 0,15, Torbogen 33 % gegen 40 %, Verwandt/Vorlaeufer: tools/m
 - `tools/handy_kalibrieren.py` [col] handy_kalibrieren.py - Brennweite f (und k1) der Handykamera je Formatgruppe unabhaengig bestimmen, mit Unsicherheit (Register DB).
 - `tools/handy_masken.py` [seg] handy_masken.py - GPU-Masken fuer bewegte/nicht zum Bauwerk gehoerende Dinge in Handyfotos (Personen, Fahrzeuge, Fahrraeder, Marktstaende/Zelte, Kisten). Wie video_masken.py (nicht
 - `tools/handy_masken_v2.py` [seg] handy_masken_v2.py - Handy-Masken v2 (Register DI). v1 (handy_masken.py) bleibt unveraendert. Aenderungen gegenueber v1, alle aus den Segmentierungsklassen (ADE20K id2label) bzw. O
@@ -41,6 +46,7 @@
 - `tools/kachel_vereinen.py` [seg] kachel_vereinen.py <alt.ply> <neu.ply> <aus.ply> --ausrichtung SFM-AUSRICHTUNG.json [--kachel 12] [--radius 60] [--faktor 1.3]
 - `tools/kaufhaus_bauplan.py` [-] kaufhaus_bauplan.py — bemaßter Bauplan Historisches Kaufhaus Freiburg, aus dem Frontalfoto vermessen (Referenz Traufe 9,7 / First 21,4 m = LOD2 amtlich). Front-Ansicht + Querschnit
 - `tools/kaufhaus_measured.py` [gen] kaufhaus_measured.py — Historisches Kaufhaus Freiburg, FEIN vermessen aus den hochauflösenden Frontalen/Detailfotos (kh_front2025b, kh_fenster, kh_erker) gegen Referenz Traufe 9,7 
+- `tools/kette_preflight.py` [-] kette_preflight.py <ziel> [<quelle>] [--stufen bauen,kanten,...] - PREFLIGHT der Gesamtkette VOR der ersten Stufe (< 1 min, nur CPU, schreibt nichts). Verwandt/Vorlaeufer: GENERATO
 - `tools/ketten_match.py` [seg] ketten_match.py - Linienzuege (Rippen) per Mehrfoto-Zuordnung triangulieren: Ketten werden in JEDEM Foto aus der Stabilitaetskarte extrahiert (Skelett, Lueckenschluss, Kreuzungen g
 - `tools/ketten_probe.py` [-] ketten_probe.py - Helfer des Ketten-Probelaufs (tools/ketten_probelauf.sh): Fotowahl, Marken verstellen, Sichern der Kettenausgaben im Code-Ordner, Auswertung.
 - `tools/ketten_probelauf.sh` [sh] ketten_probelauf.sh [--plan] [--grundstand] [--rev REV] [--bis1 STUFE] [--bis2 STUFE] [--n FOTOS] [--erneuern] [--ohne-job] KETTEN-PROBELAUF vor jedem Merge in main (Skill kette-sc
@@ -63,7 +69,7 @@
 - `tools/messung_uebernehmen.py` [gen] messung_uebernehmen.py <objekt> [--anwenden] Uebernimmt die BESTAETIGTEN Direktmessungen aus <objekt>/messungen_wolke.json (tools/messen_interaktiv.py) in die Parameter von objekt.
 - `tools/model3d_textured.py` [seg] (kein Docstring)
 - `tools/nachhol_zwischenspeicher.py` [-] nachhol_zwischenspeicher.py - Ergebnis-Zwischenspeicher nach EINGABE-HASH fuer das Nachholen (tools/seiten_luecken.py), 24.11.2026.
-- `tools/neben_details.py` [seg] neben_details.py <objekt.json> [--daten DIR] [--stl a.stl] [--aus DIR] [--max 24] [--kandidaten 6] [--ohne-verdecker] - je erkanntem Bauteil eine DETAILANSICHT Foto | Modell aus de
+- `tools/neben_details.py` [seg] neben_details.py <objekt.json> [--daten DIR] [--stl a.stl] [--aus DIR] [--max 24] [--kandidaten 6] [--ohne-verdecker] [--nur praefix,...] - je erkanntem Bauteil eine DETAILANSICHT 
 - `tools/objekt_daten.py` [-] objekt_daten.py - GENERISCH: amtliche Grunddaten eines neuen Objekts holen und daraus Modellrahmen + 3D-Anker bauen (Nullstart-Stufe 0).
 - `tools/openbuildings_fallback.py` [gen] openbuildings_fallback.py — HEBEL 5: Weltklasse-Fallback-Geometrie, wenn weder Google 3D Tiles (Hebel 1) noch lokales LOD2 (Hebel 3) ein Mesh liefern.
 - `tools/openverse_holen.py` [-] openverse_holen.py --aus DIR --suche "Schwabentor Freiburg" ["Freiburg Luftbild" ...] [--max 150] [--min-breite 900] [--bekannt herkunft.json ...]
@@ -88,6 +94,7 @@
 - `tools/seiten_eck_koppeln.py` [col] seiten_eck_koppeln.py <db_mapper> <seiten.json> <fotos> --teil N=<modell> [--teil M=<modell> ...] --aus <ordner> (erster --teil = Teil A, Bezugsrahmen)
 - `tools/seiten_erkennen.py` [-] seiten_erkennen.py <db.db> <bilder_ordner> --aus <seiten.json> [--db-aus <kopie.db>] [--min-bilder 12] [--min-paare 20] [--stichprobe 24] [--schwelle 0.45] [--referenz eigen__] [--
 - `tools/seiten_luecken.py` [seg] seiten_luecken.py <objekt.json> <fassaden-ordner> --sparse <SfM-Ordner mit images.bin> --ref-db <db.db> [--schwelle 0.2] [--min_m2 40] [--holen] [--download]
+- `tools/seiten_luecken_stand.py` [-] seiten_luecken_stand.py - STAND der Kettenstufe seiten_luecken (--download --holen) samt Gewinn-Probe (seiten_wiederholung): UEBERSPRINGEN, wenn die Eingaben gegenueber dem letzten
 - `tools/seiten_querspur_binden.py` [col] seiten_querspur_binden.py <modell_a> <modell_b> <ursprungs-db> --gps <vereinen.json> --aus <ordner> [--dicht-a fused.ply --dicht-b fused.ply]
 - `tools/seiten_waende_binden.py` [col] seiten_waende_binden.py <dicht_a.ply> <dicht_b.ply> --gps <vereinen.json> --aus <ordner> [--modell-a <sparse> --modell-b <sparse> --bilder <fotos>]
 - `tools/seiten_wiederholung.py` [-] seiten_wiederholung.py - Entscheidung der Kette, ob nachgeholte Kameras Wandbild/Bau im SELBEN Lauf noch einmal speisen (Stufe seiten, tools/gesamtkette.py).
@@ -112,8 +119,10 @@
 - `tools/stadtmesh_laden.py` [gen] stadtmesh_laden.py - Stadtmesh Freiburg 2025 (Quellentyp 19, STADT_MESH) fuer ein Objekt laden (Auftrag G4).
 - `tools/stoermaske_auffrischen.sh` [sh] Nebenzahl prozent_foto_maskiert zum main-STL: Stoermasken (tools/foto_stoermaske.py, Cache rc-park_tmp/stoermaske) + Formliste mit --stoermaske an, in eigenem Worktree wie fotoform
 - `tools/struktur_abgleich.py` [seg] struktur_abgleich.py — HARTER 3D-STRUKTUR-Abgleich (nicht Farbe!). Vergleicht die FORM des Modells gegen die LASER-Grundwahrheit (hofgut_struktur.obj aus nDOM): dominiert das Dach 
+- `tools/stufen_parallel.py` [-] stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander).
 - `tools/stufenversuch.py` [-] stufenversuch.py - Stufenmodell grob -> fein: gleiches Netz (Nullstart ab 'dicht'), nur die dichte Stufe variiert (Register BK).
 - `tools/sweetspot.py` [-] sweetspot.py - Sweet Spot der dichten Stufe (Bildauflösung für PatchMatch) für EIN Objekt MESSEN statt behaupten (Register BM).
+- `tools/tauschtest.py` [-] tauschtest.py - TAUSCHTEST-TOR gegen zirkulaere Messung (25.11.2026, modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'). Synonyme: Gegenprobe, Tauschtest, zirkulaer
 - `tools/template_match_3d.py` [seg] template_match_3d.py - GLOBALES 3D-Template-Matching auf der GPU (Nutzer 8.11.: Formen ueber die ganze Wolke suchen). Wolke -> binaeres Voxelgitter (aufgeblaeht um --dil Voxel), Vo
 - `tools/terrain_skin_panels.py` [gen] terrain_skin_panels.py — Höhenfeld -> 3D-DRUCK-OBERFLÄCHENPLATTEN (Haut) fürs Gerüst.
 - `tools/terrain_spanten.py` [gen] terrain_spanten.py — Gelände als STECK-SPANTEN-Gerüst (egg-crate) statt Waffelgitter.
@@ -137,6 +146,7 @@
 - `tools/vorbauten_bauplan.py` [seg] vorbauten_bauplan.py - Vorbauten (Erker, Galerie, Vordach, Balkon) aus dem Ebenen-Sweep in eine BAULISTE uebersetzen (20.11.2026).
 - `tools/vorwissen_empfindlichkeit.py` [-] vorwissen_empfindlichkeit.py - Wie viel Vorwissen steckt im Nullstart? (Register BI)
 - `tools/werkzeug_aehnlich.py` [-] werkzeug_aehnlich.py - Doppelgaenger-Warnung: welche tools/*.py tun schon (fast) dasselbe wie ein neuer Auftrag / ein neues Werkzeug?
+- `tools/wiederholstreuung.py` [-] wiederholstreuung.py - WIEDERHOLSTREUUNG je Mass und Urteil "besser / GLEICH (im Rauschen) / schlechter" nur ueber dem Rauschen (25.11.2026). Synonyme: Messrauschen, Wiederholbarke
 - `tools/wissen_bedeutung.py` [seg] wissen_bedeutung.py - Bedeutungssuche (Satz-Embedding) fuer tools/wissen_suchen.py: findet Zeilen auch OHNE gemeinsames Wort.
 - `tools/wissen_suchen.py` [-] Wissen suchen: EIN Aufruf durchsucht Wissensbaum, Register, Archiv, Logbuecher, Memory, Werkzeug-Kopfkommentare und git log.
 - `tools/wissen_wiederfinden.py` [-] wissen_wiederfinden.py - NACHWEIS: findet die Baumsuche verlorenes Wissen wieder? Recall@5 auf echten Verlustfaellen.

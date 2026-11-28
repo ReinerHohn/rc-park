@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (60)
+# Werkzeuge: kanten_linien (62)
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
 - `tools/epilinie.py` [seg] epilinie.py - Epipolarlinie eines Pixelpicks in weiteren Kameras (Hilfe fuer foto_mass.py --tri).
@@ -7,6 +7,7 @@
 - `tools/foto_kanten_loop.py` [seg] foto_kanten_loop.py - Kanten-Schleife (Chamfer, Gradientenabstieg, GPU): STL-Kanten gegen Fotokanten, je Foto Kamera verfeinern, Abweichung je Bauteil messen.
 - `tools/foto_kanten_messen.py` [seg] foto_kanten_messen.py — KANTENERKENNUNG (OpenCV Canny + Hough) + ENTFERNUNGSMESSUNG.
 - `tools/foto_sweep.py` [-] foto_sweep.py - GENERISCH: einen Parameter eines Bauteils in einem Bereich durchfahren und jeden Wert mit dem Foto-Diff bewerten (Peak = bester Wert). Baut je Wert ein STL (baukast
+- `tools/fotokanten_tor.py` [seg] fotokanten_tor.py - GENERISCHES FOTO-KANTEN-TOR OHNE HANDZONEN (28.11.2026, Nutzer: "GENERALISIERT fuer ALLE Bauteile. Ueber Fotokanten erkennen wir die echte Struktur. Das muss de
 - `tools/kaempfer_sweep.py` [seg] kaempfer_sweep.py - Kaempferhoehe und Pfostenlagen der Fenstergruppen per Sweep ueber ALLE Gruppen gemeinsam, zwei getrennte Quellen (nie gemischt): foto : Kantenstuetzung (Stabili
 - `tools/kante_3d.py` [seg] kante_3d.py - Linienhafte Kante (Rippe, Bogen, Gesimslinie, Rahmen) aus 2 kalibrierten Fotos als 3D-Kurve messen (Glied 2+4 der Methode MESSEN_DANN_BAUEN).
 - `tools/kante_auf_flaeche.py` [seg] kante_auf_flaeche.py - Kante aus EINEM Foto auf eine bekannte Flaeche (STL-Teilnetz) projizieren (Alternative zu kante_3d.py ohne Bildzuordnung).
@@ -41,6 +42,7 @@
 - `tools/limap_proto.py` [col] LIMAP-Prototyp Stufe 2 (venv-limap): limap_proto.py OUTDIR [--detektor lsd] (nach limap_proto_vor.py)
 - `tools/limap_proto_vor.py` [seg] LIMAP-Prototyp Stufe 1 (venv-seg, GPU): Vorbereitung fuer einen kleinen Ausschnitt (Minuten statt Stunden): Ausschnitt = Kugel um ein Zentrum, Fotos = die am besten sehenden, versc
 - `tools/limap_proto_zeigen.py` [col] LIMAP-Prototyp auswerten (venv-limap): limap_proto_zeigen.py OUTDIR PREFIX [--spur 3]. Schreibt Linien (npy) + Overlay auf 2 Fotos (gruen = Spurlaenge >= 5, gelb >= 3) + Frontansic
+- `tools/limap_zone.py` [col] limap_zone.py - MESSVERSUCH LIMAP je Bauteilzone (25.11.2026, Messplan Doku/projekt/kanten-messen/limap_messplan.md). NUR MESSUNG, kein Einbau. 3D-Linien einer Zone NUR aus Fotos +
 - `tools/linien_bauteile.py` [seg] linien_bauteile.py - WAAGERECHTE LINIEN-BAUTEILE (Gesims, Band, Verdachung, Balkenkopf-Reihe) aus Mehrfoto-Kanten (Kettenstufe 'bauplan_linien', 24.11.2026). Synonyme: Gesims, Kran
 - `tools/luecken_rippen.py` [seg] luecken_rippen.py - Rippen, die im Foto da sind (Rippenmaske-Skelett, siehe kanten_ketten --farbe band), aber von keinem Modellpfad gedeckt sind, als neue Pfade vorschlagen. Aufruf
 - `tools/oeffnungen_aus_kanten.py` [seg] oeffnungen_aus_kanten.py - OEFFNUNGEN einer Wand (Tor, Rundbogen-, Spitzbogen-, Rechteckfenster) finden und vermessen, ohne Vorwissen (21.11.2026).

@@ -101,9 +101,17 @@ def main():
             ziel = "_schnelltest_kette"; D = "/media/oem/scan/rc-park_daten/_schnelltest_kette"
             assert not os.path.exists(os.path.join(ROOT, "modelle", ziel)) and not os.path.exists(D), "Testordner eines frueheren Laufs liegt noch da: " + D
             try:
-                r = subprocess.run(["python3", "-I", "tools/gesamtkette.py", "ober_tvdr", "--ziel", ziel, "--ab", "html", "--bis", "html"], capture_output=True, text=True, cwd=ROOT)
+                # 25.11.2026: der PREFLIGHT (tools/kette_preflight.py) faengt das fehlende objekt.json jetzt VOR der ersten Stufe - der Abbruchweg dahinter
+                # (abschluss(2, '... fehlt')) wird mit RCPARK_PREFLIGHT=test_aus geprueft (wirkt nur fuer Testobjekte '_schnelltest*', gesamtkette.KPF_TEST_AUS)
+                r = subprocess.run(["python3", "-I", "tools/gesamtkette.py", "ober_tvdr", "--ziel", ziel, "--ab", "html", "--bis", "html"], capture_output=True, text=True, cwd=ROOT, env=dict(os.environ, RCPARK_PREFLIGHT="test_aus"))
                 b = json.load(open(os.path.join(D, "gesamtkette_bericht.json"))); e = b["lauf_ergebnis"]
                 assert r.returncode == 2 and e["rc"] == 2 and "fehlt" in e["abbruch"] and e["fehlgeschlagen"] == ["abbruch"] and "ABGEBROCHEN" in r.stdout and "verlust_warnungen" in e and "verlustbilanz" in b, (r.returncode, e, r.stdout[-300:], r.stderr[-300:])
+                shutil.rmtree(D, ignore_errors=True)
+                # ohne Schalter: der Preflight bricht ab und schreibt ebenfalls ein eigenes Laufergebnis (rc 3, Grund PREFLIGHT ROT mit OBJEKT_FEHLT)
+                r = subprocess.run(["python3", "-I", "tools/gesamtkette.py", "ober_tvdr", "--ziel", ziel, "--ab", "html", "--bis", "html"], capture_output=True, text=True, cwd=ROOT,
+                                   env={k: v for k, v in os.environ.items() if k != "RCPARK_PREFLIGHT"})
+                b = json.load(open(os.path.join(D, "gesamtkette_bericht.json"))); e = b["lauf_ergebnis"]
+                assert r.returncode == 3 and e["rc"] == 3 and "PREFLIGHT ROT" in e["abbruch"] and "OBJEKT_FEHLT" in e["abbruch"] and "preflight" in e["fehlgeschlagen"] and "FEHLER OBJEKT_FEHLT" in r.stdout, (r.returncode, e, r.stdout[-300:])
             finally: shutil.rmtree("/media/oem/scan/rc-park_daten/_schnelltest_kette", ignore_errors=True)
 
         # ---------------- zweite Durchsicht 17.11.2026: stille Fehler in den Stufenwerkzeugen ----------------

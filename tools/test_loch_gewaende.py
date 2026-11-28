@@ -10,6 +10,8 @@ Je Fall des Befunds ein Teil (audit/neben_detail_*.jpg des Laufs 1122o):
                    zu -> loch_gewaende_spaet schneidet sie auf der echten Oberflaeche.
   4 oeffnung f03   Zone ueber einem Bereich OHNE Wandflaeche (Fassadenpolygon dort ausgespart = Rundbau davor) -> wand_anteil < 0,6, Koerper vor der Wand;
                    nicht gebaute Erkennungen (gebaut=false) sind keine Bauteile (befundliste.bauteil_zonen -> neben_details).
+  5 Tuer im Rundturm (26.11.2026, 1122zj f04): Zylinderscheitel 0,15 vor der Facette -> Gewaende buendig mit dem Scheitel (bauteile.loch_gewaende_spaet, RUND_VOR);
+                   alter Stand (Platte 0,07 in der Mulde) waere ROT; Gegenprobe Beule nur im Umriss -> abgetragen wie bisher.
 """
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -135,6 +137,24 @@ def main():
               open(os.path.join(au, "oeffnungen_auto.json"), "w"))
     zn = [z for z in BL.bauteil_zonen(au) if z["name"].startswith("oeffnungen")]
     pruef(len(zn) == 1 and zn[0]["u0"] == 0.0, f"Fall 4: nur die GEBAUTE Oeffnung ist Bauteil (neben_details/befundliste): {[(z['name'], z['u0']) for z in zn]}")
+    # Fall 5 (26.11.2026, Bestand-Tor 1122zj f04): Tuer im RUNDEN Turm - Zylinder steht in der Tuermitte 0,15 m vor der Facette (Ring-Median), die 0,07-m-Platte
+    # lag in einer Mulde -> Gewaende-Vorderseite = Scheitel des Rundkoerpers im Umriss. ROT-Probe: Beule nur IM Umriss (Ring nicht davor) -> wird abgetragen wie bisher.
+    d5 = temp_ordner("test_loch_rund_")
+    tuer = dict(u0=0.15, u1=1.15, z0=0.3, z1=2.45, art="tuer", stimmen_min=3, tiefe=0.25, tiefe_quelle="Ebenen-Sweep", loch=dict(u0=0.15, u1=1.15, z0=0.3, z1=2.45),
+                bogen=dict(form="gerade", kaempfer=2.45, scheitel=2.45),
+                gewaende=dict(umriss=[[-0.05, 0.3], [1.35, 0.3], [1.35, 2.8], [-0.05, 2.8]], hoehe=0.07, hoehe_quelle="ANNAHME Druckmindestmass"))
+    f5 = os.path.join(d5, "fenster_auto.json"); json.dump({"f04": dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], fenster=[tuer])}, open(f5, "w"))
+    wand = M.cube((8.0, 3.0, 8.0)).translate((-4.0, -3.0, 0.0)); kf, _ = fenster_aus_json(wand, f5)
+    zyl = M.cylinder(6.0, 1.95, 1.95, 96).translate((0.6, -1.8, 0.0))                 # Scheitel w = +0,15 bei u 0,6; bei u 0 / 1,2 w ~ +0,055
+    k5, b5 = loch_gewaende_spaet(kf + zyl, f5)
+    s5 = _oberflaeche_w(k5, W, [(0.0, 1.5), (0.6, 2.6), (0.6, 1.5), (2.8, 1.5), (0.6, 3.2)])
+    pruef(nahe(s5[0], 0.15, 0.01) and nahe(s5[1], 0.15, 0.01), f"Fall 5 Rundturm: Gewaende buendig mit dem Zylinderscheitel (Seite w {s5[0]}, Sturz w {s5[1]}, soll 0,15)")
+    pruef(nahe(s5[2], -0.25, 0.02), f"Fall 5: Loch bis ws - Laibung (w {s5[2]}, soll -0,25)")
+    pruef(nahe(s5[3], 0.0, 0.01) and nahe(s5[4], 0.15, 0.01), f"Fall 5: Wand/Zylinder ausserhalb unveraendert (w {s5[3]}, {s5[4]})")
+    pruef(any("Rundkoerper" in str(b.get("hinweis", "")) for b in b5), "Fall 5: Beleg nennt die Anhebung (Rundkoerper)")
+    beule = M.cube((0.3, 0.12, 0.3)).translate((-0.03, -0.02, 1.0))                     # Netzrelief-Beule nur im Gewaende (u -0,03..0,27 ragt bis +0,10)
+    k6, _ = loch_gewaende_spaet(kf + beule, f5); s6 = _oberflaeche_w(k6, W, [(0.05, 1.1), (0.0, 2.0)])
+    pruef(nahe(s6[0], dm, 0.01) and nahe(s6[1], dm, 0.01), f"Fall 5 Gegenprobe: Beule nur im Umriss wird abgetragen, Gewaende bleibt Druckmindestmass (w {s6[0]}, {s6[1]})")
     print(f"test_loch_gewaende: {F} Fehler"); return 1 if F else 0
 
 

@@ -36,7 +36,7 @@ Grundlage: `0_DURCHBRUCH_AGENTEN_SCHLEIFE.md` (lesen). Nichts am Modell von Hand
    ganze Kette auf kprobe_kaufhaus (60 Fotos) in einer Kopie laufen: Szenario Cache + Szenario verstellte Code-Staende (Fall 1122za). rc 1 = Ablauffehler
    (veralteter Stand, Handanweisung, Absturz, *_beleg) -> nicht mergen; rc 2 = kein Urteil (Lage o. ae.) -> melden;
    rc 4 = MERGE GESPERRT. HART (Nutzer 24.11.: "sichere das hart ab!"): unmittelbar vor `git merge` in main IMMER `bash tools/merge_sperre.sh` = 0 -
-   Exit 1 heisst: der letzte Kettenlauf eines Objekts hatte BESTAND RUECKSCHRITT (tools/bestand_tor.py, Kettenende rc 6, Zone im Log); nicht mergen,
+   Exit 1 heisst: der letzte Kettenlauf eines Objekts hatte BESTAND RUECKSCHRITT (tools/bestand_tor.py) oder STUFIGKEIT ROT (tools/stufigkeit_tor.py, Bild audit/stufigkeit_<zone>.jpg; Kettenende rc 6, Zone im Log); nicht mergen,
    Zone + Bild `modelle/<objekt>/bestand/` gegen `audit/neben_*.jpg` melden, Befund-Agent. Keine Umgehung. Dann Probe in main mergen, `bash tools/schnelltest.sh` = 0 Fehler, sonst zurueck + melden; `tools/baum_erzeugen.py`;
    `git pull --no-rebase --no-edit && git push`; gemergte saubere Worktrees entfernen (nie --force). Naechster Lauf (Schritt 1).
 6. **Abbruch/melden:** zwei Laeufe hintereinander schlechter (Bild oder Zahl), Schnelltest rot, Platz < 15 GB trotz Aufraeumen,
