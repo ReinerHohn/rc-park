@@ -23,10 +23,16 @@ Verfahren (Umriss-Tangenten, "visual hull" fuer einen Drehkoerper):
  7. KRANZ (24.11.2026, kranz_messen; Befund Hoehen-Angleich 1122: Silhouetten-Traufe 12,75, Kranz 0,75 m dick, Fotokanten/Wolke 0,75-0,84 m tiefer = Rezept L31):
     Hoehen des auskragenden Rings an der Traufe aus Quellen OHNE Auskragungs-Falle - Ober-/Unterkante je einzeln: triangulierte Fotokanten (--kanten, Ringspitze), sonst
     Wolken-Flaechenmitte (--wolke), sonst Silhouette mit L31-Rueckrechnung; Silhouette nur Radius. Traufe = Kranz-Oberkante (Kegeldach-Traufhoehe dann fest).
+    25.11.2026 RADIUS (kranz_radius; Nutzerbefund 1122zd "Scheibe" am Treppenturm r 2,08 statt Gesims 1,85): zuerst die Fotokanten-Spitzen der Kranzkante, dann die
+    Silhouette NUR im gemessenen Kranzband - nie der Median der ganzen Zone (deren obere Hoehen sind Haube/angebautes Dach).
     Guard (Dicke 0,1-1,5 m, Oberkante im Fenster) sonst alter Weg; Audit 'umriss.kranz' (Quellen, Spitzen, Wolkenband, Grund/fallback). --ohne-kranz = alter Weg.
+ 8. LAGE UNABHAENGIG VOM VORMODELL (25.11.2026, Kette 1122zd: Achse/Radius folgten dem Vorlauf-STL, Tauschtest r 1,68/1,545 je Vormodell): Verdecker 'unabhaengig' =
+    Modell-STL ausserhalb der Suchzone + LoD2-Prismen der Nachbarteile in der Zone (verdecker_unabhaengig); Gegenproben 'stl' (alter Weg) und 'ohne' laufen mit,
+    Streuung aus zwei Fotohaelften, Lagequellen LoD2-Bogen (lod2_kreis), Fotokanten-Ring (kanten_kreis), Wolke -> Block 'umriss.achse_tor' (gruen/warnung/rot,
+    nie gemittelt; Toleranz geht an rund_aus_huelle). --verdecker auto|unabhaengig|stl|ohne, --ohne-gegenprobe. Test tools/test_rund_achse_unabhaengig.py.
 Ausgabe: koerper_auto.json je Haufen 'umriss' (Masse, Stuetze, Fotos, Profil); mit --uebernehmen ersetzt das Fotomass 'kreis'/'profil' (Wolkenwerte bleiben als
 'kreis_wolke'/'profil_wolke'); Bild audit/rund_umriss_<id>.jpg (Fotoausschnitte: gruen Foto-Umriss, rot Wolkenkreis; rechts Profil).
-Aufruf: rund_aus_umriss.py <objekt.json> [--koerper audit/koerper_auto.json] [--stl STL] [--uebernehmen] [--max-fotos 120] [--kanten kanten/sweep.npz] [--wolke npy] [--ohne-kranz]
+Aufruf: rund_aus_umriss.py <objekt.json> [--koerper audit/koerper_auto.json] [--stl STL] [--uebernehmen] [--max-fotos 120] [--kanten kanten/sweep.npz] [--wolke npy] [--ohne-kranz] [--verdecker auto] [--ohne-gegenprobe]
 Verwandt: tools/hoehen_angleich.py (gleiche Quellen am fertigen Modell), tools/rund_aus_huelle.py, tools/test_rund_kranz.py.
 rc 0 = mindestens ein Rundkoerper vermessen, rc 3 = kein Kandidat, rc 4 = zu wenig Fotos/Stuetze (nichts uebernommen).
 """
@@ -240,6 +246,144 @@ class Innenkarte:
         X = np.asarray(X, float); i = np.round((X[:, 0] - self.x - self.g0) / INNEN_SCHRITT).astype(int); j = np.round((X[:, 1] - self.y - self.g0) / INNEN_SCHRITT).astype(int)
         k = np.clip(np.searchsorted(self.zs, X[:, 2]), 0, len(self.zs) - 1); inn = (i >= 0) & (j >= 0) & (i < self.n) & (j < self.n)
         return inn & self.m[k, np.clip(i, 0, self.n - 1), np.clip(j, 0, self.n - 1)]
+
+
+# ---- 25.11.2026 LAGE UNABHAENGIG VOM VORMODELL (Kette 1122zd: Treppenturm-Achse/Radius folgten dem Vorlauf-STL: Bestand 1,54/22,69 r 1,762, neu 1,52/22,89 r 1,575;
+# Tauschtest Kameras x Vormodell: r 1,685/1,68/1,545/1,555 - der VERDECKER entschied, nicht die Fotos). Ursache: das Modell-STL ist eine Vereinigung; innerhalb des
+# Vormodells fehlt die Hauptturmwand, Strahlen durch das ausgenommene Vormodell laufen ins Turminnere ('rueck'/Innenkarte) - wie weit, bestimmt die GROESSE des Vormodells.
+# Behebung: Verdecker 'unabhaengig' = Modell-STL AUSSERHALB der Suchzone des Rundkoerpers + LoD2-Prismen der NACHBAR-Teile (ohne den Teil, der die Achse enthaelt) IN der
+# Zone (geschlossene Hauptturmwand, in jedem Lauf gleich). Gegenproben je Lauf: 'stl' (alter Weg, Vormodell ausgenommen) und 'ohne' (kein Verdecker) -> achse_tor.
+ACHSE_TOL_MIN = 0.05    # m: Lage-Toleranz mindestens 5 cm (Mittelstufe 3 cm Kreis/5 cm Ort, Kamera-Restfehler ~1 px bei 120 px Radius ~ 1-2 cm)
+ACHSE_TOL_STREU = 3.0   # Toleranz = 3 x Streuung der Fotohaelften (|A - B| / 2 je Groesse), mindestens ACHSE_TOL_MIN
+LAGE_VETO = 0.5         # m: Mitte weiter als 0,5 m von JEDER unabhaengigen Lagequelle (LoD2-Bogen, Fotokanten-Ring, Wolke) = rot (Wolke/LoD2 auf Dezimeter genau, s. SUCHE_MITTE)
+ZONE_RAND = 0.3         # m: Suchzone = Startkreis-Mitte +- (SUCHE_R[1] x r0 + SUCHE_MITTE) + 0,3 m (Innenkarte-Rand)
+LOD2_FACETTE = 0.25     # m: LoD2-Prismen in der Zone auf <= 25 cm Dreiecke teilen (Zonengrenze schneidet sonst Wandflaechen ganz weg)
+
+
+def lod2_teile(obj):
+    """LoD2-Teile des Objekts im Modellrahmen: Liste dict(poly (n x 2), z_traufe, z_first) (Hoehen ueber rahmen.gelaende). [] ohne LoD2."""
+    try:
+        import lod2_gebaeude as LG
+        from shapely.geometry import Polygon, Point
+        r = obj["rahmen"]; m0 = np.array(r["mitte_utm"], float); xh = np.array(r["xhat_utm"], float); yh = np.array(r["yhat_utm"], float); g0 = float(r.get("gelaende", 0.0))
+        for meta, polys in LG.extract(obj["lod2"]["gml"], center=tuple(m0), radius=80.0):
+            if meta.get("id") != obj["lod2"]["id"]: continue
+            uv = lambda p: np.c_[(p[:, :2] - m0) @ xh, (p[:, :2] - m0) @ yh]
+            gr = [uv(p) for t, p in polys if t == "GroundSurface"]; dach = [(uv(p), p[:, 2] - g0) for t, p in polys if t == "RoofSurface"]
+            wand = [(uv(p), p[:, 2] - g0) for t, p in polys if t == "WallSurface"]; aus = []
+            for g in gr:
+                if len(g) < 3: continue
+                P = Polygon(g).buffer(0); zd = [z for q, z in dach if P.buffer(0.05).contains(Point(q.mean(0)))]
+                zw = [z for q, z in wand if P.buffer(0.05).contains(Point(q.mean(0)))]
+                z_t = float(min(z.min() for z in zd)) if zd else float(max(z.max() for z in zw)) if zw else None
+                if z_t is None or P.area < 0.5: continue
+                aus.append(dict(poly=g, z_traufe=z_t, z_first=float(max(z.max() for z in zd)) if zd else z_t, flaeche=float(P.area)))
+            return aus
+    except Exception as e:
+        print("  LoD2 nicht lesbar:", e)
+    return []
+
+
+def lod2_eigener_teil(teile, x, y, rand=1.0):
+    """Index des LoD2-Teils, der den Punkt (x, y) enthaelt (oder bis 'rand' m daneben liegt, kleinster Abstand) - der Rundanbau selbst. None, wenn keiner."""
+    from shapely.geometry import Polygon, Point
+    d = [(Polygon(t["poly"]).buffer(0).distance(Point(x, y)), i) for i, t in enumerate(teile)]
+    d = [v for v in d if v[0] <= rand]
+    return min(d)[1] if d else None
+
+
+def kreis_ausgleich(P):
+    """Algebraischer Kreisausgleich (Kasa) -> (x, y, r, Rest-Std) oder None."""
+    P = np.asarray(P, float)
+    if len(P) < 3: return None
+    A = np.c_[2 * P[:, 0], 2 * P[:, 1], np.ones(len(P))]; s = np.linalg.lstsq(A, (P ** 2).sum(1), rcond=None)[0]; r2 = s[2] + s[0] ** 2 + s[1] ** 2
+    if r2 <= 0: return None
+    r = float(np.sqrt(r2)); return float(s[0]), float(s[1]), r, float(np.std(np.hypot(P[:, 0] - s[0], P[:, 1] - s[1]) - r))
+
+
+def bogen_grad(P, x, y):
+    """Winkelumfang (Grad) der Punkte P um (x, y): 360 - groesste Luecke."""
+    a = np.sort(np.degrees(np.arctan2(P[:, 1] - y, P[:, 0] - x)) % 360)
+    if len(a) < 2: return 0.0
+    return float(360 - max(np.max(np.diff(a)), 360 - a[-1] + a[0]))
+
+
+def lod2_kreis(teile, x, y, kante_max=0.8):
+    """LoD2-Grundriss des Rundanbaus (Teil mit dem Startpunkt) als Lagequelle: Kreis durch die BOGEN-Ecken (beide anliegenden Kanten < kante_max m; die geraden
+    Anschlusskanten an den Hauptbau zaehlen nicht). -> dict(x, y, r, rest, bogen_grad, ecken) oder None. Unabhaengig von Fotos und Vormodell (amtlicher Grundriss)."""
+    i = lod2_eigener_teil(teile, x, y)
+    if i is None: return None
+    g = np.asarray(teile[i]["poly"], float)
+    if np.allclose(g[0], g[-1]): g = g[:-1]
+    L = np.linalg.norm(np.roll(g, -1, 0) - g, axis=1); kurz = (L < kante_max) & (np.roll(L, 1) < kante_max); B = g[kurz]
+    k = kreis_ausgleich(B) if len(B) >= 5 else None
+    if not k: return None
+    return dict(x=round(k[0], 3), y=round(k[1], 3), r=round(k[2], 3), rest=round(k[3], 3), bogen_grad=round(bogen_grad(B, k[0], k[1]), 0), ecken=int(len(B)), teil=int(i))
+
+
+def kanten_kreis(KP, x0, y0, r0, z_lo, z_hi, band=0.05, iters=400, seed=0):
+    """Triangulierte Fotokanten (Kantenstufe, STL-Rahmen) eines waagrechten RINGS am Rundkoerper (Gesims/Kranz/Sockel) als Lagequelle: RANSAC-Kreis in der Hoehe
+    z_lo..z_hi, Punkte 0,6..1,6 x r0 um den Start. Feste Kante (Ringkante) - im Gegensatz zum Umriss blickunabhaengig. -> dict(x, y, r, n, bogen_grad, rest) oder None
+    (Guard: >= 20 Punkte auf dem Kreis, Bogen >= 60 Grad - ein kuerzerer Bogen koppelt Mitte und Radius)."""
+    if KP is None or not len(KP): return None
+    d = np.hypot(KP[:, 0] - x0, KP[:, 1] - y0); Q = KP[(d > 0.6 * r0) & (d < 1.6 * r0) & (KP[:, 2] >= z_lo) & (KP[:, 2] <= z_hi)][:, :2].astype(float)
+    if len(Q) < 20: return None
+    rng = np.random.default_rng(seed); best = (0, None)
+    for _ in range(iters):
+        k = kreis_ausgleich(Q[rng.choice(len(Q), 3, replace=False)])
+        if not k or not (0.7 * r0 <= k[2] <= 1.5 * r0) or np.hypot(k[0] - x0, k[1] - y0) > SUCHE_MITTE + 0.3: continue
+        n = int((np.abs(np.hypot(Q[:, 0] - k[0], Q[:, 1] - k[1]) - k[2]) < band).sum())
+        if n > best[0]: best = (n, k)
+    if best[1] is None or best[0] < 20: return None
+    k = best[1]; I = Q[np.abs(np.hypot(Q[:, 0] - k[0], Q[:, 1] - k[1]) - k[2]) < band]; k = kreis_ausgleich(I) or k; bg = bogen_grad(I, k[0], k[1])
+    if bg < 60: return None
+    return dict(x=round(k[0], 3), y=round(k[1], 3), r=round(k[2], 3), n=int(len(I)), bogen_grad=round(bg, 0), rest=round(k[3], 3), z=[round(float(z_lo), 2), round(float(z_hi), 2)])
+
+
+def verdecker_unabhaengig(m_stl, teile, x0, y0, rad, z_max):
+    """Verdecker ohne Vormodell: Flaechen des Modell-STL (trimesh, Meter) mit Schwerpunkt AUSSERHALB der Zone (waagrecht > rad von (x0, y0) oder hoeher als z_max)
+    + LoD2-Prismen der Nachbarteile (ohne den Teil mit dem Startpunkt, bis zu ihrer Traufe) mit Schwerpunkt IN der Zone. Ohne LoD2: nur das STL ausserhalb der Zone
+    (dann fehlt die angrenzende Wand - Gegenprobe zeigt es). -> trimesh oder None."""
+    import trimesh
+    teile_ = []
+    if teile:
+        from shapely.geometry import Polygon
+        ei = lod2_eigener_teil(teile, x0, y0)
+        for i, t in enumerate(teile):
+            if i == ei: continue
+            try:
+                pr = trimesh.creation.extrude_polygon(Polygon(t["poly"]).buffer(0), float(t["z_traufe"]))
+                v, f = trimesh.remesh.subdivide_to_size(pr.vertices, pr.faces, LOD2_FACETTE); teile_.append(trimesh.Trimesh(v, f, process=False))
+            except Exception as e: print("  LoD2-Prisma nicht baubar:", e)
+    stuecke = []
+    if m_stl is not None:
+        c = m_stl.triangles_center; aus = (np.hypot(c[:, 0] - x0, c[:, 1] - y0) > rad) | (c[:, 2] > z_max)
+        stuecke.append(trimesh.Trimesh(m_stl.vertices, m_stl.faces[aus], process=False))
+    for t in teile_:
+        c = t.triangles_center; inn = (np.hypot(c[:, 0] - x0, c[:, 1] - y0) <= rad) & (c[:, 2] <= z_max)
+        if inn.any(): stuecke.append(trimesh.Trimesh(t.vertices, t.faces[inn], process=False))
+    stuecke = [s for s in stuecke if len(s.faces)]
+    return trimesh.util.concatenate(stuecke) if stuecke else None
+
+
+def achse_tor(primaer, streuung, gegen, quellen):
+    """Stabilitaets-Tor der Achse (25.11.2026): Toleranz aus der Fotohaelften-Streuung; Gegenproben (andere Verdecker) ausserhalb = WARNUNG (Verdecker entscheidet
+    mit - nie still gewaehlt); Lage-Veto: liegt die Mitte weiter als LAGE_VETO von ALLEN unabhaengigen Quellen (LoD2-Bogen, Fotokanten-Ring, Wolke) = ROT.
+    Quellen werden nie gemittelt, nur gegenuebergestellt. -> dict."""
+    sx = streuung or {}; s_xy = float(np.hypot(sx.get("x", 0.0), sx.get("y", 0.0))); tol = max(ACHSE_TOL_MIN, ACHSE_TOL_STREU * s_xy); tol_r = max(ACHSE_TOL_MIN, ACHSE_TOL_STREU * sx.get("r", 0.0))
+    ab = {}; warn = []
+    for n, G in gegen.items():
+        if not G: continue
+        d = float(np.hypot(G["x"] - primaer["x"], G["y"] - primaer["y"])); dr = float(G["r"] - primaer["r"]); ab[n] = dict(x=G["x"], y=G["y"], r=G["r"], d_mitte=round(d, 3), d_r=round(dr, 3))
+        if d > tol or abs(dr) > tol_r: warn.append(f"Verdecker '{n}': Mitte {d:.2f} m / r {dr:+.2f} m neben der unabhaengigen Messung (Toleranz {tol:.2f} / {tol_r:.2f})")
+    lq = {}
+    for n, Q in quellen.items():
+        if not Q: continue
+        lq[n] = dict(Q, d_mitte=round(float(np.hypot(Q["x"] - primaer["x"], Q["y"] - primaer["y"])), 3))
+    rot = bool(lq) and all(v["d_mitte"] > LAGE_VETO for v in lq.values())
+    status = "rot" if rot else "warnung" if warn else "gruen"
+    return dict(status=status, toleranz=round(tol, 3), toleranz_r=round(tol_r, 3), streuung=sx, gegenproben=ab, lagequellen=lq, warnungen=warn,
+                veto=f"Mitte > {LAGE_VETO} m von allen Lagequellen {list(lq)}" if rot else None)
 
 
 def bewerten(bilder, obs, c, r, gew=None):
@@ -587,8 +731,28 @@ def wolke_kranz(W, x, y, r_s, R, z_lo, z_hi, z_schaft=None):
     return dict(erg, z_unterkante=round(float(e[a]), 3), z_oberkante=round(float(e[b_ + 1]), 3), scheiben=int(b_ - a + 1))
 
 
+def kranz_radius(prof, r_s, R_zone, z_u, z_o, schritt, spitzen=()):
+    """KRANZ-RADIUS (25.11.2026, Nutzerbefund Kette 1122zd: Treppenturm mit breiter "Scheibe" r 2,08 m statt Gesims r 1,85 - Handmass M-054 Gesims bis r 1,85).
+    Ursache: kranz_zone nahm den Median ALLER Zonenhoehen (1122: z 11,25..13,75), die Hoehen UEBER der gemessenen Oberkante (11,90) sind aber die Haube bzw. das an die
+    Turmwand angebaute Dach dahinter (Silhouette r 2,06-2,10, Stuetze 23-27 statt ~100 am Schaft) - kein Kranz. Rangfolge (KERNMETHODE, nicht gemittelt):
+      1. triangulierte Fotokanten: Median r der Kranzkanten-Spitzen (kanten_spitzen; dieselben Punkte, die Ober-/Unterkante gemessen haben), wenn > KRANZ_UEBER x Schaft;
+      2. Silhouette nur an den Profilhoehen im gemessenen Kranzband (Unterkante - halber Schritt .. Oberkante + halber Schritt) mit r > KRANZ_UEBER x Schaft;
+      3. sonst der Zonenmedian (alter Weg, im Audit).
+    -> (R, quelle, dict der Kandidaten)."""
+    rq = dict(zone=round(float(R_zone), 3))
+    rk = [float(s["r_median"]) for s in spitzen or () if s.get("r_median") is not None]
+    if rk:
+        rq["kanten"] = round(float(np.median(rk)), 3)
+        if rq["kanten"] > KRANZ_UEBER * r_s: return rq["kanten"], "Fotokanten (Median r der Kranzkanten-Spitzen, %d Spitze(n))" % len(rk), rq
+    band = [float(p[1]) for p in prof if z_u - schritt / 2 - 1e-6 <= float(p[0]) <= z_o + schritt / 2 + 1e-6 and float(p[1]) > KRANZ_UEBER * r_s]
+    if band:
+        rq["silhouette_band"] = round(float(np.median(band)), 3)
+        return rq["silhouette_band"], "Silhouette nur im gemessenen Kranzband (%d Hoehen)" % len(band), rq
+    return float(R_zone), "Silhouette (Zonenmedian, alter Weg - keine Kanten-/Bandhoehe)", rq
+
+
 def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=None, log=print):
-    """KRANZ (auskragender Ring an der Traufe) eines Rundkoerpers: Ober- und Unterkante aus Quellen OHNE Auskragungs-Falle, Radius aus der Silhouette.
+    """KRANZ (auskragender Ring an der Traufe) eines Rundkoerpers: Ober- und Unterkante aus Quellen OHNE Auskragungs-Falle, Radius aus kranz_radius (Fotokanten, sonst Silhouette im Kranzband).
     Reihenfolge je Kante (nicht gemittelt): 1. triangulierte Fotokanten (KERNMETHODE), 2. Wolken-Flaechenmitte (wolke_kranz), 3. Silhouette mit L31-Rueckrechnung
     (Oberkante = Zonenende - c, c = tan(Blickhoehe) x sqrt(R^2 - (KRANZ_UEBER x r_s)^2): so weit reicht der Geister-Kranz ueber die wahre Kante; hoechstens halber Profilschritt
     ueber der Hoehe des groessten Radius; Unterkante bleibt Silhouette - ANNAHMEN, im Audit).
@@ -624,6 +788,10 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
         for q in ("kanten", "wolke", "silhouette_l31"):
             if q in un and KRANZ_DICKE[0] <= z_o - un[q] <= KRANZ_DICKE[1]: z_u, q_u = un[q], q; break
         if z_u is None: grund = f"keine Unterkante {KRANZ_DICKE[0]}..{KRANZ_DICKE[1]} m unter der Oberkante {z_o:.2f} ({q_o})"
+    if grund is None:                                                                  # 25.11.2026: Radius aus der gemessenen Kranzkante, nicht aus der ganzen Silhouetten-Zone
+        spk = [s for s in erg.get("kanten", {}).get("spitzen", []) if (q_o == "kanten" and s["z"] == z_o) or (q_u == "kanten" and s["z"] == z_u)]
+        R, q_r, rq = kranz_radius(prof, r_s, R, z_u, z_o, schritt, spk)
+        erg.update(r=round(R, 3), quelle_radius=q_r, radien=rq)
     if grund is None and R <= KRANZ_UEBER * r_s: grund = f"Kranzradius {R:.2f} nicht ueber dem Schaft {r_s:.2f}"
     erg.update(oberkanten={k: round(v, 3) for k, v in ob.items()}, unterkanten={k: round(v, 3) for k, v in un.items()}, gueltig=grund is None, grund=grund)
     if grund is None:
@@ -632,7 +800,7 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
         if "silhouette_l31" in (q_o, q_u): erg["annahmen"] = ["ANNAHME: L31-Rueckrechnung nur an der Oberkante (Geister-Kranz bis tan x sqrt(R^2 - Schwelle^2) darueber), Unterkante = Silhouette, tan = Median der Fotos"]
     else: erg["fallback"] = "alter Weg: Traufe und Kranz aus der Silhouette (Auskragungs-Falle L31 moeglich)"
     log(f"  KRANZ: Silhouette z {z_lo:.2f}..{z_hi:.2f} r {R:.2f}; Oberkanten {erg['oberkanten']}, Unterkanten {erg['unterkanten']} -> "
-        + (f"Kranz z {z_u:.2f}..{z_o:.2f} (Dicke {z_o - z_u:.2f}, oben {q_o}, unten {q_u})" if grund is None else "ALTER WEG: " + grund))
+        + (f"Kranz z {z_u:.2f}..{z_o:.2f} (Dicke {z_o - z_u:.2f}, oben {q_o}, unten {q_u}), r {R:.2f} ({erg.get('quelle_radius')})" if grund is None else "ALTER WEG: " + grund))
     return erg
 
 
@@ -671,6 +839,8 @@ def main(argv=None):
     ap.add_argument("--max-r-px", type=float, default=MAX_R_PX); ap.add_argument("--nur-messen", action="store_true", help="koerper_auto.json nicht schreiben (Vergleichslaeufe)")
     ap.add_argument("--kanten", help="triangulierte Fotokanten der Kantenstufe (kanten/sweep.npz, STL-Rahmen); Standard <DATEN>/<objekt>/kanten/sweep.npz")
     ap.add_argument("--wolke", help="dichte Wolke (npy, Kamerarahmen); Standard konvergenz_wolke.wolke_pfad"); ap.add_argument("--ohne-kranz", action="store_true", help="alter Weg (Traufe aus der Silhouette)")
+    ap.add_argument("--verdecker", choices=("auto", "unabhaengig", "stl", "ohne"), default="auto", help="25.11.2026: Verdecker der Messung; auto = 'unabhaengig' (STL ausserhalb der Zone + LoD2-Nachbarn), ohne LoD2 'stl'. Gegenproben laufen immer mit.")
+    ap.add_argument("--ohne-gegenprobe", action="store_true", help="nur der gewaehlte Verdecker (keine Gegenproben/Fotohaelften; Vergleichslaeufe)")
     a = ap.parse_args(argv)
     od = os.path.dirname(os.path.abspath(a.objekt)); A = os.path.join(od, "audit"); kp = a.koerper or os.path.join(A, "koerper_auto.json"); KA = lade(kp)
     if not KA: print("keine", kp); return 3
@@ -695,9 +865,10 @@ def main(argv=None):
         if not (wp and os.path.exists(wp)): print(f"Kranz: keine dichte Wolke ({wp})"); wp = None
         trs = [c.get("rahmen_verschiebung") for c, _ in cams.values() if c.get("rahmen_verschiebung") is not None]
         if trs: tr = np.median(np.asarray(trs, float), axis=0)                       # Kamerarahmen = STL + rahmen_verschiebung (flaeche_ortho.projektion)
-    stlp = a.stl or os.path.join(FO.ROOT, obj["stl"]) if obj.get("stl") else a.stl; inter = None
+    stlp = a.stl or os.path.join(FO.ROOT, obj["stl"]) if obj.get("stl") else a.stl; inter = None; m_stl = None
+    teile = lod2_teile(obj) if obj.get("lod2", {}).get("gml") and os.path.exists(obj["lod2"]["gml"]) else []
     if stlp and os.path.exists(stlp):
-        import trimesh; m = trimesh.load(stlp); m.apply_scale(obj.get("stl_massstab", 87) / 1000.0); inter = m.ray; normalen = np.asarray(m.face_normals)  # Embree, falls vorhanden (21.11.2026: ray_triangle in numpy auf 2,4 Mio. Dreiecken = 11 GB, Lauf beendet)
+        import trimesh; m = trimesh.load(stlp); m.apply_scale(obj.get("stl_massstab", 87) / 1000.0); inter = m.ray; normalen = np.asarray(m.face_normals); m_stl = m  # Embree, falls vorhanden (21.11.2026: ray_triangle in numpy auf 2,4 Mio. Dreiecken = 11 GB, Lauf beendet)
     rc = 4
     for H in rund:
         k = H.get("kreis_wolke") or H["kreis"]; x0, y0, r0 = k["x"], k["y"], k["r"]; kz = H["kasten"]; za, zb = max(kz[2], 0.3), kz[5]
@@ -711,11 +882,11 @@ def main(argv=None):
             if rpx >= MIN_R_PX: wahl.append((rpx, nr, c, pf, C))
         wahl.sort(key=lambda w: -w[0]); wahl = wahl[:a.max_fotos]
         print(f"{H.get('id')}: Start (Wolke) x {x0:.2f} y {y0:.2f} r {r0:.2f}, z {za:.1f}..{zb:.1f} (+{a.ueber} m darueber); {len(wahl)} Fotos mit r >= {MIN_R_PX} px")
-        bilder = []; verd = {}; stufe = ([], [], []); eigen = eigenkoerper(H); innen = None    # 23.11.2026: Vormodell DIESES Koerpers im STL ist kein Verdecker (zirkulaer, s. eigenkoerper)
+        bilder = []; stufe = ([], [], []); kal = []; eigen_v = eigenkoerper(H)
+        z_box = zs[-1] + KEGEL_H[1] * KEGEL_R[1] * r0 * 0.75                          # 23.11.2026: Ausschnitt bis ueber die hoechste gesuchte Kegelspitze (kegeldach)
         for rpx, nr, c, pf, C in wahl:
             im = cv2.imread(pf, cv2.IMREAD_GRAYSCALE)
             if im is None: continue
-            z_box = zs[-1] + KEGEL_H[1] * KEGEL_R[1] * r0 * 0.75                      # 23.11.2026: Ausschnitt bis ueber die hoechste gesuchte Kegelspitze (kegeldach)
             ring = np.array([[x0 + 1.6 * r0 * math.cos(t), y0 + 1.6 * r0 * math.sin(t), z] for t in np.linspace(0, 2 * math.pi, 16, endpoint=False) for z in (za, z_box)])
             p, zz, _ = FO.projektion(ring, c); p = p * (im.shape[1] / (c["cx"] * 2)); p = p[zz > 0.5]
             if len(p) < 4: continue
@@ -723,20 +894,49 @@ def main(argv=None):
             rpx_bild = rpx * im.shape[1] / (c["cx"] * 2); drei = []
             for ziel in (STUFEN_R_PX[0], STUFEN_R_PX[1], a.max_r_px):
                 B = Bild(c, im, box, FO.projektion, min(1.0, ziel / max(rpx_bild, 1e-6))); B.Cxy = np.asarray(C[:2], float); B.C = np.asarray(C, float); B.nr = nr; B.pf = pf; drei.append(B)
-            if inter is not None:                                                 # 23.11.2026: Verdeckung je Kandidat (Sperrkarte), Vormodell dieses Koerpers ausgenommen
-                sk = Sperrkarte(inter, normalen, c, C, [v / (im.shape[1] / (c["cx"] * 2)) for v in box], eigen)
-                if innen is None: innen = Innenkarte(inter, normalen, x0, y0, SUCHE_R[1] * r0 + SUCHE_MITTE + 0.3, list(zs) + [z_box], eigen)
-                sk.innen = innen
-                for B in drei: B.sperre = sk; B.hinter_nah = HINTERGRUND_NAH * r0
+            kal.append((c, np.asarray(C, float), [v / (im.shape[1] / (c["cx"] * 2)) for v in box]))
             del im; bilder.append(drei[0]); stufe[0].append(drei[0]); stufe[1].append(drei[1]); stufe[2].append(drei[2])
-        if inter is not None:                                                     # Verdeckung des Umrisspunkts (Startkreis + 8 %, ausserhalb des Wolken-Rundkoerpers)
-            for bi, B in enumerate(bilder):
-                T, N, ok = tangenten(np.array([[x0, y0]]), np.array([r0 * 1.08 + 0.05]), B.Cxy)
-                for s in (0, 1):
-                    X = np.array([[T[s, 0, 0], T[s, 0, 1], z] for z in zs])
-                    for z, vd in zip(zs, verdeckt_strahlen(inter, normalen, B.C, X, eigen)): verd[(bi, s, z)] = bool(vd)
-        nv = sum(verd.values()); print(f"  {len(bilder)} Fotos geladen; {nv} von {len(verd)} Umrissbeobachtungen verdeckt (Modell davor)")
-        U = vermessen(list(stufe), (x0, y0, r0), zs, verdeckt=lambda bi, s, z: verd.get((bi, s, z), False))
+        # 25.11.2026 Verdecker-Varianten: Hauptmessung + Gegenproben (achse_tor). 'unabhaengig' braucht kein Vormodell (eigen leer), 'stl' = alter Weg.
+        rad_z = SUCHE_R[1] * r0 + SUCHE_MITTE + ZONE_RAND; varianten = {}
+        if inter is not None or teile:
+            mu = verdecker_unabhaengig(m_stl, teile, x0, y0, rad_z, z_box + 1.0)
+            if mu is not None: varianten["unabhaengig"] = (mu.ray, np.asarray(mu.face_normals), ())
+        if inter is not None: varianten["stl"] = (inter, normalen, eigen_v)
+        varianten["ohne"] = (None, None, ())
+        wahl_v = a.verdecker if a.verdecker != "auto" else ("unabhaengig" if teile and "unabhaengig" in varianten else "stl" if "stl" in varianten else "ohne")
+        if wahl_v not in varianten: wahl_v = "ohne"
+        if a.verdecker == "auto" and wahl_v != "unabhaengig": print(f"  WARNUNG: kein LoD2 - Verdecker '{wahl_v}' (vom Vormodell abhaengig, s. achse_tor)")
+        reihe = [wahl_v] + ([] if a.ohne_gegenprobe else [n for n in varianten if n != wahl_v])
+        def verdeckung(name):
+            it, nm, eg = varianten[name]; vd = {}; inn = None
+            for bi, (c, C, boxk) in enumerate(kal):
+                sk = None
+                if it is not None:
+                    sk = Sperrkarte(it, nm, c, C, boxk, eg)
+                    if inn is None: inn = Innenkarte(it, nm, x0, y0, SUCHE_R[1] * r0 + SUCHE_MITTE + 0.3, list(zs) + [z_box], eg)
+                    sk.innen = inn
+                for st_ in stufe:
+                    st_[bi].sperre = sk; st_[bi].hinter_nah = HINTERGRUND_NAH * r0 if sk is not None else 0
+                if it is not None:                                                # Verdeckung des Umrisspunkts (Startkreis + 8 %, ausserhalb des Wolken-Rundkoerpers)
+                    T, N, ok = tangenten(np.array([[x0, y0]]), np.array([r0 * 1.08 + 0.05]), bilder[bi].Cxy)
+                    for s_ in (0, 1):
+                        X = np.array([[T[s_, 0, 0], T[s_, 0, 1], z] for z in zs])
+                        for z, v_ in zip(zs, verdeckt_strahlen(it, nm, bilder[bi].C, X, eg)): vd[(bi, s_, z)] = bool(v_)
+            return vd
+        mess = {}
+        for name in reihe[1:] + reihe[:1]:                                        # Hauptmessung zuletzt, damit ihre Sperrkarten an den Bildern haengen bleiben (Kranz/Dach/Bild)
+            vd = verdeckung(name); nv = sum(vd.values())
+            Um = vermessen(list(stufe), (x0, y0, r0), zs, verdeckt=lambda bi, s_, z, vd=vd: vd.get((bi, s_, z), False))
+            if name == wahl_v and Um and not a.ohne_gegenprobe:              # Streuung: zwei Fotohaelften (abwechselnd nach Radius in px sortiert -> gleiche Blickverteilung)
+                hal = []
+                for h_ in (0, 1):
+                    I = list(range(h_, len(bilder), 2)); st_h = [[st_[i] for i in I] for st_ in stufe]
+                    hal.append(vermessen(st_h, (x0, y0, r0), zs, verdeckt=lambda bi, s_, z, I=I, vd=vd: vd.get((I[bi], s_, z), False)))
+                if all(hal): Um["haelften"] = [dict(x=h["x"], y=h["y"], r=h["r"], fotos=h["fotos"]) for h in hal]; Um["streuung"] = {k: round(abs(hal[0][k] - hal[1][k]) / 2, 3) for k in ("x", "y", "r")}
+            mess[name] = (Um, vd, nv)
+            if Um: print(f"  Verdecker '{name}': x {Um['x']:.3f} y {Um['y']:.3f} r {Um['r']:.3f} ({nv} von {len(vd)} Beob. verdeckt; Fotos {Um['fotos']})" + (f", Fotohaelften-Streuung {Um.get('streuung')}" if Um.get("streuung") else ""))
+        U, verd, nv = mess[wahl_v]; inter, normalen, eigen = varianten[wahl_v]
+        print(f"  {len(bilder)} Fotos geladen; Verdecker '{wahl_v}': {nv} von {len(verd)} Umrissbeobachtungen verdeckt")
         if not U: print("  keine Beobachtung"); continue
         U["profil_roh"] = U["profil"]; P_, weg = profil_bereinigen(U["profil"], r0); U["profil"] = glaetten(P_)   # 24.11.2026: Suchrand-Werte sind keine Messung (profil_bereinigen)
         if weg: U["profil_suchrand"] = weg; print(f"  Profil: {len(weg)} Hoehen am Suchrand verworfen (z {weg}) - Radius der Hoehe darunter")
@@ -752,8 +952,18 @@ def main(argv=None):
             K_ = kranz_messen(U["profil"], U["r_schaft"], U["x"], U["y"], a.schritt, U["traufe"], KP=KP, W=Wk, tan_blick=tb); U["kranz"] = K_
             if K_.get("gueltig"):
                 U["traufe_silhouette"] = U["traufe"]; U["profil_silhouette"] = U["profil"]; U["profil"] = kranz_einbauen(U["profil"], K_); U["traufe"] = K_["z_oberkante"]; kranz_gut = True
-                U["annahmen_kranz"] = [f"Traufe = Kranz-Oberkante {K_['z_oberkante']} ({K_['quelle_oberkante']}), Kranz-Unterkante {K_['z_unterkante']} ({K_['quelle_unterkante']}); Radius {K_['r']} aus der Silhouette"] + K_.get("annahmen", [])
+                U["annahmen_kranz"] = [f"Traufe = Kranz-Oberkante {K_['z_oberkante']} ({K_['quelle_oberkante']}), Kranz-Unterkante {K_['z_unterkante']} ({K_['quelle_unterkante']}); Radius {K_['r']} ({K_.get('quelle_radius', 'Silhouette')})"] + K_.get("annahmen", [])
         elif a.ohne_kranz: U["kranz"] = dict(gueltig=False, grund="--ohne-kranz", fallback="alter Weg")
+        U["verdecker"] = wahl_v
+        if not a.ohne_gegenprobe:                                                 # 25.11.2026 Stabilitaets-Tor der Achse: Gegenproben + unabhaengige Lagequellen, nie gemittelt
+            Kz = U.get("kranz") or {}
+            zr = (Kz["z_unterkante"] - 0.15, Kz["z_oberkante"] + 0.15) if Kz.get("gueltig") else (za, zs[-1])
+            quellen = dict(lod2_bogen=lod2_kreis(teile, x0, y0) if teile else None, fotokanten_ring=kanten_kreis(KP, x0, y0, r0, *zr), wolke=dict(x=x0, y=y0, r=r0))
+            gegen = {n: (dict(x=m_[0]["x"], y=m_[0]["y"], r=m_[0]["r"]) if m_[0] else None) for n, m_ in mess.items() if n != wahl_v}
+            U["achse_tor"] = achse_tor(U, U.get("streuung"), gegen, quellen); T_ = U["achse_tor"]
+            print(f"  ACHSE-TOR {T_['status'].upper()}: Toleranz {T_['toleranz']} m (r {T_['toleranz_r']}); Gegenproben " + "; ".join(f"{n} d {v['d_mitte']} dr {v['d_r']:+}" for n, v in T_["gegenproben"].items())
+                  + "; Lagequellen " + "; ".join(f"{n} x {v['x']} y {v['y']} r {v['r']} d {v['d_mitte']}" for n, v in T_["lagequellen"].items()))
+            for w_ in T_["warnungen"] + ([T_["veto"]] if T_["veto"] else []): print("  WARNUNG Achse:", w_)
         U["quelle"] = "tools/rund_aus_umriss.py: Umriss-Tangenten in kalibrierten Fotos (messprotokoll/K-*.json), Abstimmung je Foto/Seite/Hoehe normiert"
         U["annahmen"] = ["ANNAHME: Traufe = groesster Radius > 108 % des Schafts in der oberen Haelfte (Dachueberstand), sonst Beginn der Verjuengung < 85 %", "Spitze ueber dem Ende der Umriss-Stuetze FEHLT (nicht gemessen, nicht erfunden)", f"ANNAHME: Oberkante = Ende der Umriss-Stuetze (< {STUETZE_ENDE:.0%} des Medians)", "ANNAHME: Querschnitt kreisrund, Achse lotrecht"]
         gut = U["fotos"] >= MIN_FOTOS and min(U["fotos_links"], U["fotos_rechts"]) >= MIN_SEITEN_FOTOS

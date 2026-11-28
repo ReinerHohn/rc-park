@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (40)
+# Werkzeuge: pruefung_abnahme (41)
 - `tools/bestand_tor.py` [-] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
 - `tools/diff_parallel.py` [-] diff_parallel.py - Foto-Diff-Auswertung (modell_wettbewerb.py) PARALLEL statt nacheinander (7.11., 'Zeit ist Geld'): je (Glaettung, Modus) ein eigener Job ueber tools/job_start.sh 
@@ -35,6 +35,7 @@
 - `tools/seiten_audit.py` [seg] seiten_audit.py - PFLICHT-SICHTBLATT nach jedem Bau (Mechanik fuer Lehre F5/F6: vollstaendiger Mehrflaechen-Audit, nie nur eine Seite).
 - `tools/seiten_blick_tor.py` [col] seiten_blick_tor.py <sparse-modell> <seiten.json> [--min 5] [--winkel 60] [--aus bericht.json]
 - `tools/stadtmesh_vergleich.py` [seg] stadtmesh_vergleich.py - Stadtmesh (Pruefreferenz, Typ 19) und aktuelles Modell-STL aus derselben Richtung rendern (Auftrag G4, Schritt 5).
+- `tools/stufigkeit_tor.py` [gen] stufigkeit_tor.py - STUFIGKEITS-TOR je Bauteilzone (25.11.2026, Nutzer HART: "Lerne generell - IN DER KETTE - nichts manuell"; modelle/ERKENNTNISSE.md 25.11. "Hoehenfeld als Gestal
 - `tools/tor_verschiebung.py` [gen] tor_verschiebung.py - NULLKONTROLLE fuer das Foto-Tor ("F1 nachher > vorher"), Rippen-Befund 11.11. (rippen_diag/BERICHT.md).
 - `tools/umriss_tor.py` [seg] umriss_tor.py <objekt.json> [FOTO ...] [--stl a.stl,...] [--tol 0.35] [--breite 0.6] [--eintragen] - UMRISS-TOR: Dachlinie des Modells gegen die Himmelskante im Foto.
 - `tools/viewer_vergleich.py` [seg] viewer_vergleich.py - 3D-Vergleichsseite (three.js, eine HTML) aus DENSELBEN Dateien/Rahmen wie die Pruefwerkzeuge (CLAUDE.md Regel 3, Log-Fehler 4).

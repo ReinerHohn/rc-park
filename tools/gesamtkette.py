@@ -259,6 +259,27 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
     return rs
 
 
+def stufigkeit_urteil(B, rc, pfad, t0, liste):
+    """STUFIGKEITS-TOR auswerten (25.11.2026, tools/stufigkeit_tor.py; Hoehenfeld als Gestalt zum DRITTEN Mal, Uhr verpixelt): rc 7 = eine Zone stufiger als im
+    Bestand oder stufiger als die Fototoleranz -> je Zone Zeile 'STUFIGKEIT ROT: <zone> ...' ins Log, rote Notiz, Zonen in 'liste' (Ergebniszeile + rc 6).
+    Bericht nicht in DIESEM Lauf geschrieben (Absturz, Stufe lief nicht) = 'STUFIGKEIT NICHT GEMESSEN' = ROT - nie still ueberspringen (wie Handstand)."""
+    try:
+        if not (os.path.exists(pfad) and os.path.getmtime(pfad) >= t0 - 1): raise FileNotFoundError("audit/stufigkeit_tor.json nicht in diesem Lauf geschrieben")
+        J = json.load(open(pfad))
+    except Exception as e:
+        g_ = f"STUFIGKEIT NICHT GEMESSEN (rc {rc}: {type(e).__name__} {e})"[:240]; print(g_, flush=True); liste.append(g_)
+        notiz(B, "stufigkeit_rot", False, fehler=g_); return [g_]
+    rs = list(J.get("rot") or [])
+    if rc == 7 and not rs: rs = ["(Zone unbekannt - Bericht ohne Liste)"]
+    for r_ in rs: print("STUFIGKEIT ROT: " + r_, flush=True)
+    if rs:
+        liste.extend(rs); notiz(B, "stufigkeit_rot", False, zonen=rs, bilder=J.get("bilder"), fehler="STUFIGKEIT ROT: " + "; ".join(rs)[:400]
+                                 + " - Bilder audit/stufigkeit_<zone>.jpg ansehen; Raster/Hoehenfeld als Gestalt -> Vektorkontur (ERKENNTNISSE 25.11.); Merge gesperrt (tools/merge_sperre.sh)")
+    else:
+        notiz(B, "stufigkeit_urteil", True, zonen={z: e.get("urteil") for z, e in (J.get("zonen") or {}).items()})
+    return rs
+
+
 def handstand_referenz(root, ziel, zj):
     """24.11.2026 (P1, PLAN_HANDMODELL_IN_KETTE: in 21 Laeufen 1122 lief der Handvergleich NIE - referenz_hand.json fehlte, Stufe still uebersprungen).
     -> (pfad | None, fehlt-Grund | None). Fehlt die Referenz, obwohl objekt.json eine nennt ('referenz_hand') oder ein Geschwister-Objekt (gleicher Name bis zum
@@ -492,6 +513,7 @@ def main():
 
     _BESTAND_RS = []                                                          # 24.11.2026: Zonen mit BESTAND RUECKSCHRITT in DIESEM Lauf (tools/bestand_tor.py)
     _HAND = []                                                                # 24.11.2026: Ergebnis hand_vergleich DIESES Laufs (x von N PASST)
+    _STUFIG_RS = []                                                           # 25.11.2026: Zonen mit STUFIGKEIT ROT in DIESEM Lauf (tools/stufigkeit_tor.py)
 
     def abschluss(rc=0, abbruch=""):
         """Ende JEDES Laufs, auch der Abbrueche (17.11.2026: `return 3/4` mitten in der Kette liess 'lauf_ergebnis' und oft auch 'lage' des VORIGEN Laufs im Bericht stehen - der Bericht sah gut aus, der Lauf war abgebrochen)."""
@@ -510,10 +532,10 @@ def main():
         except Exception as e: print("Verlustbilanz nicht erstellt:", type(e).__name__, e, flush=True)
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
-        if _BESTAND_RS and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT         # 24.11.2026 BESTAND-TOR: eigener rc, die Ergebniszeile nennt die Zonen
+        if (_BESTAND_RS or _STUFIG_RS) and rc in (0, 4): rc = RC_BESTAND_RUECKSCHRITT      # 24.11.2026 BESTAND-TOR (25.11.: + STUFIGKEITS-TOR): eigener rc, die Ergebniszeile nennt die Zonen
         B["teillauf_ergebnis" if TEILLAUF else "lauf_ergebnis"] = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufen=len(B["schritte"]) - n_start, fehlgeschlagen=[e["stufe"] for e in rot], rc=rc, abbruch=abbruch, verlust_warnungen=len((B.get("verlustbilanz") or {}).get("warnungen") or [])); __import__("json_sicher").schreiben(bp, B)
         print(f"ERGEBNIS DES {'TEILLAUFS (seiten_wiederholung)' if TEILLAUF else 'LAUFS'}: {len(B['schritte']) - n_start} Stufen, " + (f"{len(rot)} NICHT in Ordnung: " + ", ".join(e["stufe"] for e in rot) if rot else "alle in Ordnung") + (" - ABGEBROCHEN" if abbruch else "")
-              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start), flush=True)
+              + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start), flush=True)
         if not TEILLAUF and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
         print("GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
@@ -1099,6 +1121,8 @@ def main():
         if hat(os.path.join(Z, "audit", "fenster_auto.json")) and "fenster_aus_json" not in gtxt: sg_.append("audit/fenster_auto.json (Fenster) - Generator ruft fenster_aus_json nicht")
         fv_ = glob.glob(os.path.join(D, "fassade", "vorbauten_f*.json"))
         if any(json.load(open(f_)).get("kandidaten") for f_ in fv_) and not os.path.exists(os.path.join(Z, "audit", "vorbauten_auto.json")): sg_.append("fassade/vorbauten_fNN.json mit Kandidaten, aber keine Bauliste (tools/vorbauten_bauplan.py lief nicht)")
+        if os.path.exists(W):     # 25.11.2026 Z-NULL-TOR (tools/boden_dgm1.py): Strassenboden der Wolke gegen DGM1; rc 3 = z-Null daneben (1120 lag -0,56 m, Handrahmen v3 -0,32 m, kein Tor sah es)
+            lauf(B, "tor_boden_dgm1", [PY, "-I", "tools/boden_dgm1.py", ZR, "--wolke", W], log)     # Bericht audit/boden_dgm1.json -> hand_vergleich (belegter Hoehenbezug)
         ref_hv, fehlt_hv = handstand_referenz(ROOT, a.ziel, ZJ)
         if fehlt_hv: notiz(B, "handstand", False, fehler="HANDSTAND NICHT GEMESSEN: " + fehlt_hv)      # 24.11.2026: 21 Laeufe 1122 ohne Handvergleich, still uebersprungen
         if ref_hv:
@@ -1168,9 +1192,43 @@ def main():
     # Treppenkloetze lief an allen Toren vorbei): Foto-F1 je erkannter Bauteilzone des End-STL gegen den BESTEN bisherigen Stand (modelle/<objekt>/bestand/bestand.json,
     # tools/bestand_tor.py; Schwelle = Rauschen der gepaarten Fotodifferenz). Rueckschritt: Zeile "BESTAND RUECKSCHRITT: <zone> F1 alt->neu" im Log und in der
     # Ergebniszeile, die Kette laeuft weiter und endet mit rc 6; tools/merge_sperre.sh (ketten_probelauf, Skill kette-schleife Schritt 5) sperrt dann den Merge.
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1":
+    # 25.11.2026 STUFIGKEITS-TOR (Nutzer HART: "Lerne generell - IN DER KETTE - nichts manuell"; ERKENNTNISSE 25.11. Hoehenfeld als Gestalt zum DRITTEN Mal - Uhr
+    # verpixelt, Galerie/Vordach Treppenkloetze): je Bauteilzone Dreiecke, schraege Zellflanken, Ecken/m, Zelle gegen Fototoleranz (tools/stufigkeit_tor.py, CPU);
+    # ROT = stufiger als der Bestand (gepaart ueber Kacheln, Schwelle aus Rauschen) oder stufiger als die Fototoleranz -> Zeile "STUFIGKEIT ROT: <zone> ...", rc 6,
+    # tools/merge_sperre.sh sperrt. VOR dem Bestand-Tor; kein Abschalter, fehlt der Bericht = NICHT GEMESSEN = rot.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+        t_st = time.time(); rc_st, _ = lauf(B, "stufigkeit_tor", [PY, "-W", "ignore", "-I", "tools/stufigkeit_tor.py", ZR, "--daten", D], log, ok=(0, 7), timeout=1800)
+        stufigkeit_urteil(B, rc_st, os.path.join(Z, "audit", "stufigkeit_tor.json"), t_st, _STUFIG_RS)
+    # 25.11.2026 GUT-GEGEN-SCHLECHT-DIFF (modelle/ERKENNTNISSE.md 'Dokumentierte Ursache war falsch': Galerie 1122 schlechter als 1120, die echte Ursache - 52 statt 30
+    # Kameras hinter der Vorbau-Ebene, Frontpunkte 14 044 statt 40 902, Konsolen 5 statt 6 - zeigte erst der Vergleich derselben Messgroessen): je Ebene/Vorbau Eingang +
+    # Masse gegen den Bestand (tools/bestand_tor.py --nur_eingang, CPU, Sekunden) -> audit/bestand_diff.json + Zeile 'schlechter als Bestand: ...'. Fehlt eine Groesse mit
+    # Bestwert = NICHT GEMESSEN = rot. Das volle Bestand-Tor (unten) nimmt dieselben Zeilen in 'rueckschritt' auf (merge_sperre); laeuft es nicht, zaehlen sie hier.
+    _bt_laeuft = os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1"
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+        t_bd = time.time(); rc_bd, _ = lauf(B, "bestand_diff", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D, "--nur_eingang"], log, ok=(0, 2, 5), timeout=600)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "bestand_diff.json"), t_bd): raise FileNotFoundError("audit/bestand_diff.json nicht in diesem Lauf geschrieben")
+            bd_ = json.load(open(os.path.join(Z, "audit", "bestand_diff.json"))); rot_bd = bd_.get("rot") or []
+            if rot_bd and not _bt_laeuft: _BESTAND_RS.extend(r_ for r_ in rot_bd if r_ not in _BESTAND_RS)
+            notiz(B, "bestand_diff_ergebnis", not rot_bd or _bt_laeuft, zeile=bd_.get("zeile"), rot=rot_bd[:20], hinweis="ANSEHEN: audit/bestand_diff.json - Ursache steht in der Zeile 'schlechter als Bestand'",
+                  **({"fehler": (bd_.get("zeile") or "")[:400]} if rot_bd and not _bt_laeuft else {}))
+        except Exception as e: notiz(B, "bestand_diff_ergebnis", False, fehler=f"BESTAND-DIFF NICHT GEMESSEN: {type(e).__name__} {e} (bestand_tor --nur_eingang rc {rc_bd})"[:300])
+    if _bt_laeuft:
         t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D], log, ok=(0, 2, 5), timeout=3600)
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
+    # 25.11.2026 TAUSCHTEST-TOR (modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'; Nutzer: "Lerne generell - IN DER KETTE - nichts manuell"): jede
+    # registrierte Messstufe, die ein Vormodell/Zwischenmodell derselben Kette oder ihre eigene Schwelle liest (tools/tauschtest.py MESS_STUFEN, Beleg Datei:Zeile), muss eine
+    # Gegenprobe tragen (Eingabe getauscht/weggelassen, Fotohaelften). Abweichung > Fototoleranz oder fehlende Gegenprobe ('NICHT GEMESSEN') = ROT (Lauf rc 4, merge_sperre);
+    # Stufen ohne Tauschtest stehen IMMER in audit/tauschtest.json 'ohne_tauschtest' und im Bericht.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF:
+        t_tt = time.time(); rc_tt, _ = lauf(B, "tauschtest", [PY, "-W", "ignore", "-I", "tools/tauschtest.py", ZR, "--bericht", bp, "--ab-schritt", str(n_start)], log, ok=(0, 5), timeout=300)
+        try:
+            if not KB_frisch(os.path.join(Z, "audit", "tauschtest.json"), t_tt): raise FileNotFoundError("audit/tauschtest.json nicht in diesem Lauf geschrieben")
+            tt_ = json.load(open(os.path.join(Z, "audit", "tauschtest.json")))
+            notiz(B, "tauschtest_ergebnis", not tt_.get("rot"), rot=(tt_.get("rot") or [])[:12], warnung=(tt_.get("warnung") or [])[:12], ohne_tauschtest=[o_["stufe"] for o_ in tt_.get("ohne_tauschtest") or []],
+                  hinweis="audit/tauschtest.json: rot = Messung haengt an Vormodell/Schwelle (oder Gegenprobe fehlt); ohne_tauschtest = Stufen, die eine Gegenprobe brauchen",
+                  **({"fehler": "TAUSCHTEST ROT: " + "; ".join(tt_["rot"])[:400]} if tt_.get("rot") else {}))
+        except Exception as e: notiz(B, "tauschtest_ergebnis", False, fehler=f"TAUSCHTEST NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_tt})"[:300])
     # 24.11.2026 KONVERGENZ (Nutzer: "Augenmass ist doof"): FESTER Fotosatz je Seite (audit/konvergenz_fotosatz.json, einmal gewaehlt) + feste Bauteil-Kameras
     # aus neben_details -> grobes F1 (foto_diff_batch auf das End-STL, Ausgabe <daten>/konvergenz/<lauf>) und feines F1 je Bauteil (teil_fotoform f1_fein) ->
     # Zeile audit/konvergenz.jsonl + audit/konvergenz.png; Status je Seite steigt / PLATEAU (Methode erschoepft, mit Restfehler-Ort) / kein Beleg. Bericht, kein Tor.
