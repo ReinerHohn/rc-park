@@ -104,6 +104,15 @@ def foto_messen(maske, proj, A, zs, C):
     return z_sp, None, halb
 
 
+def reihenfolge(eintraege, sektor):
+    """eintraege [(name, az_grad)] -> Namen im Rundlauf ueber die Richtungssektoren (je Sektor nach Name): eine Kappung behaelt alle Richtungen statt der ersten Namen."""
+    je = {}
+    for nr, az in sorted(eintraege): je.setdefault(int((az % 360) // sektor), []).append(nr)
+    listen = [je[k] for k in sorted(je)]; out = []
+    for i in range(max((len(l) for l in listen), default=0)): out += [l[i] for l in listen if i < len(l)]
+    return out
+
+
 def auswerten(messungen, zs, sektor):
     """messungen: Liste (name, az_grad, z_spitze, halb{z: (h, versatz)} [, (kamera_z, abstand_waagrecht)]). -> dict Ergebnis (ohne Dateien, fuer den Test)."""
     sp = [(m[0], m[1], m[2]) for m in messungen if m[2] is not None]
@@ -172,12 +181,20 @@ def main(argv=None):
     zs = np.round(np.arange(z_lo, z_end + a.ueber, a.schritt), 2)
     obj, cams = FO.kameras_laden(a.objekt); cache = a.cache or os.path.join(Au, "himmel_cache")
     print(f"Achse x {A[0]:.2f} y {A[1]:.2f} (Dachprofil), Suche z {z_lo:.1f}..{zs[-1]:.1f}; {len(cams)} Kameras")
-    mess = []; gruende = {}; bilder = []
-    for nr, (c, pf) in sorted(cams.items())[:a.max_fotos]:
+    mess = []; gruende = {}; bilder = []; gemessen = 0
+    # 28.11.2026 (Kette 1128g, Laterne fehlte): frueher sorted(cams)[:max_fotos] - seit kameras_laden die Zusatzfotos (bild_datei, 'IMG_2026...') aufnimmt, standen 390 davon
+    # alphabetisch vor allen Bestandsfotos, hatten noch keine Himmelsmaske, und nur 10 Bestandsfotos blieben (4 Fotos/2 Richtungen -> rc 4 -> Stufe Laterne uebersprungen).
+    # Jetzt: Rundlauf ueber die Blickrichtungs-Sektoren, und --max-fotos zaehlt nur Fotos MIT Himmelsmaske (Test tools/test_spitze_kamerawahl.py).
+    def _az(c):
+        C = FO.projektion(np.array([[A[0], A[1], z_lo]]), c)[2]; return math.degrees(math.atan2(C[1] - A[1], C[0] - A[0]))
+    for nr in reihenfolge([(nr, _az(c)) for nr, (c, _) in cams.items()], SEKTOR_GRAD):
+        if a.max_fotos and gemessen >= a.max_fotos: break
+        c, pf = cams[nr]
         W0, H0 = int(round(c["cx"] * 2)), int(round(c["cy"] * 2)); wh = c.get("bild")
         if wh: W0, H0 = int(wh[0]), int(wh[1])
         kam = dict(name=nr, W0=W0, H0=H0, foto=pf); M_, s = DA.himmel_laden(kam, cache, nur_cache=not a.neu_masken)
         if M_ is None: gruende["keine Himmelsmaske"] = gruende.get("keine Himmelsmaske", 0) + 1; continue
+        gemessen += 1
         s = M_.shape[1] / (c["cx"] * 2) if not wh else s
         proj = projektor(c, s); _, _, C = proj(np.array([[A[0], A[1], z_lo]]))
         z_sp, g, halb = foto_messen(M_, proj, A, zs, C)

@@ -135,7 +135,7 @@ def nebenteile_durch_rund(polys, fl, haupt, rund, deckung_min=0.8, rand=0.1, lid
                 weg.add(i)
                 belege.append(dict(seite="wand", element=f"LoD2-Teil {i} nicht gebaut: gedeckt vom Foto-Rundkoerper {rid} (Deckung {dk:.2f} >= {deckung_min})",
                                    quelle=f"dach_bauen.nebenteile_durch_rund; Rundkoerper aus audit/koerper_auto.json (tools/rund_aus_umriss.py, Fotoumriss), LoD2 {lid} GroundSurface {i}",
-                                   flaeche_m2=round(float(fl[i]), 1), r_schaft=round(r, 3), hinweis="Form aus Fotos geht vor LoD2: Nebenteil-Prisma (ANNAHME-Dach) stand sonst als Kasten um Schaft/Dach"))
+                                   flaeche_m2=round(float(fl[i]), 1), r_schaft=round(r, 3), foto_umriss=rid, hinweis="Form aus Fotos geht vor LoD2: Nebenteil-Prisma (ANNAHME-Dach) stand sonst als Kasten um Schaft/Dach"))
                 break
     return weg, belege
 

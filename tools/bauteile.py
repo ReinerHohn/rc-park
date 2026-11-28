@@ -723,7 +723,9 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         # als Kasten um das gemessene geschweifte Kegeldach (Spitze 14,30 m). Ein LoD2-Teil, dessen Grundriss der gemessene Rundkoerper deckt, wird durch ihn ERSETZT, nicht ergaenzt.
         r_d_ = max([p[1] for p in P] + [float((H.get("dach") or {}).get("r_traufe") or 0.0)])
         z_d_ = max(P[-1][0] + dz / 2, float((H.get("dach") or {}).get("z_spitze") or 0.0) if kd else 0.0)
-        koerper, bel_l = lod2_teil_durch_rund(koerper, lod2_teile_aus_objekt(datei), x, y, r_d_, z_d_); belege += bel_l
+        # 28.11.2026 (Quellen-Waechter #104 rot): Gestalt ist der Foto-Rundkoerper, LoD2 nur die Lage des abgetragenen Teils -> Fotomass im Beleg mitgeben
+        koerper, bel_l = lod2_teil_durch_rund(koerper, lod2_teile_aus_objekt(datei), x, y, r_d_, z_d_,
+                                              foto_umriss=H.get("id") if H.get("mass_quelle") == "foto_umriss" else None); belege += bel_l
         ans_, bel_a = rund_anschluss(koerper, x, y, P, kd[0] if kd else P[-1][0] + dz / 2, nseg); belege += bel_a
         rk_, bel_kap = rund_kappen(M.batch_boolean(teile + ans_, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])))   # 25.11.2026 Abflachung aus Fototextur
         koerper = koerper + rk_; belege += bel_k + bel_kap
@@ -780,7 +782,7 @@ def lod2_teile_aus_objekt(datei):
     return polys, haupt, hoehen
 
 
-def lod2_teil_durch_rund(koerper, teile, x, y, r, z_oben, deckung_min=0.8, rand=0.1):
+def lod2_teil_durch_rund(koerper, teile, x, y, r, z_oben, deckung_min=0.8, rand=0.1, foto_umriss=None):
     """Gemessener Rundkoerper (Achse x/y, groesster Radius r inkl. Traufe, oben bis z_oben) ERSETZT ein LoD2-Nebenteil, dessen Grundriss er zu >= deckung_min deckt
     (Kreis r + rand). Abgetragen wird das Teilprisma bis max(LoD2-Hoehe, z_oben) + 0,5 m, ohne den Raum der uebrigen LoD2-Teile (Hauptkoerper bleibt unberuehrt).
     Das Hauptteil wird nie ersetzt. -> (koerper, belege). teile = lod2_teile_aus_objekt(...) oder None (dann unveraendert)."""
@@ -800,7 +802,7 @@ def lod2_teil_durch_rund(koerper, teile, x, y, r, z_oben, deckung_min=0.8, rand=
         lo = koerper.bounding_box()[2]
         v0 = koerper.volume(); koerper = koerper - M.extrude(frei, h - lo + 1.0).translate((0.0, 0.0, lo - 1.0))
         belege.append(dict(seite="wand", element=f"LoD2-Teil {i} durch Rundkoerper bei x {x:.2f} y {y:.2f} ersetzt (Deckung {dk:.2f})", quelle="bauteile.lod2_teil_durch_rund",
-                           volumen_weg_m3=round(float(v0 - koerper.volume()), 2),
+                           volumen_weg_m3=round(float(v0 - koerper.volume()), 2), **({"foto_umriss": foto_umriss} if foto_umriss else {}),
                            hinweis=f"LoD2-Prisma (Hoehe {hoehen[i]}) stand als Kasten um Schaft/Dach des gemessenen Rundkoerpers (Radius {r:.2f} m, oben {z_oben:.2f} m) - Form aus Fotos geht vor LoD2"))
     return koerper, belege
 
