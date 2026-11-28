@@ -259,6 +259,27 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
     return rs
 
 
+def endmodell_tore(B, ZR, Z, D, log):
+    """28.11.2026 (Audit: Foto-Tor lief VOR dem Bauplan, Bestand-Tor ohne Zonen fuer Dach/Traufe/Kasten/Treppenturm - Wolkenscheiben-Dach blieb unentdeckt):
+    am FERTIGEN Modell (nach dem letzten Bau) (a) QUELLEN-WAECHTER (tools/quellen_waechter.py: Gestalt aus Wolke/LoD2/DOM1 ohne Fotomass) und (b) ENDMODELL-TOR
+    (tools/endmodell_tor.py: Foto-F1 je automatisch aus elemente.json/koerper_auto.json abgeleiteter Zone, rot unter Sollwert oder schlechter als Bestand).
+    Modus je Werkzeug aus RCPARK_QUELLEN_MODUS / RCPARK_ENDTOR_MODUS (Standard 'melden': rc 0, Notiz ok=True mit 'rot'; 'streng' nach Nutzerfreigabe: Notiz rot)."""
+    for name, cmd, bericht in (("quellen_waechter", ["python3", "-I", "tools/quellen_waechter.py", ZR], "quellen_waechter.json"),
+                               ("endmodell_tor", [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D], "endmodell_tor.json")):
+        t0 = time.time(); rc_, _ = lauf(B, name, cmd, log, ok=(0, 2, 5), timeout=3600); pf = os.path.join(Z, "audit", bericht)
+        try:
+            if not (os.path.exists(pf) and os.path.getmtime(pf) >= t0 - 1): raise FileNotFoundError(f"audit/{bericht} nicht in diesem Lauf geschrieben")
+            J = json.load(open(pf))
+        except Exception as e:
+            notiz(B, name + "_urteil", rc_ != 1, hinweis=f"kein Bericht ({type(e).__name__} {e})"[:240], **({"fehler": f"{name} abgestuerzt (rc {rc_})"} if rc_ == 1 else {})); continue
+        rot = [r if isinstance(r, str) else f"{r.get('datei')}#{r.get('nr')} {r.get('name')}: {r.get('grund')}" for r in J.get("rot") or []]
+        streng = J.get("modus") == "streng"
+        for r_ in rot: print(("" if streng else "(melden) ") + name.upper() + " ROT: " + r_[:300], flush=True)
+        notiz(B, name + "_urteil", not (rot and streng), modus=J.get("modus"), rot=[r_[:200] for r_ in rot[:30]], n_rot=len(rot),
+              **({"fehler": f"{len(rot)} rot: " + "; ".join(rot)[:400]} if rot and streng else {}),
+              hinweis=(f"MELDEN (nicht Kette kippend): {len(rot)} rot - Bericht audit/{bericht}; Umschalten auf streng nur nach Nutzerfreigabe" if rot and not streng else ""))
+
+
 def handstand_referenz(root, ziel, zj):
     """24.11.2026 (P1, PLAN_HANDMODELL_IN_KETTE: in 21 Laeufen 1122 lief der Handvergleich NIE - referenz_hand.json fehlte, Stufe still uebersprungen).
     -> (pfad | None, fehlt-Grund | None). Fehlt die Referenz, obwohl objekt.json eine nennt ('referenz_hand') oder ein Geschwister-Objekt (gleicher Name bis zum
@@ -1220,6 +1241,8 @@ def main():
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_BESTAND_TOR") != "1":
         t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D], log, ok=(0, 2, 5), timeout=3600)
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and os.path.exists(gp_) and os.environ.get("OHNE_ENDMODELL_TOR") != "1":
+        endmodell_tore(B, ZR, Z, D, log)                                 # 28.11.2026: Quellen-Waechter + Foto-F1 je Modellzone am FERTIGEN Modell (nach dem letzten Bau)
     # 24.11.2026 KONVERGENZ (Nutzer: "Augenmass ist doof"): FESTER Fotosatz je Seite (audit/konvergenz_fotosatz.json, einmal gewaehlt) + feste Bauteil-Kameras
     # aus neben_details -> grobes F1 (foto_diff_batch auf das End-STL, Ausgabe <daten>/konvergenz/<lauf>) und feines F1 je Bauteil (teil_fotoform f1_fein) ->
     # Zeile audit/konvergenz.jsonl + audit/konvergenz.png; Status je Seite steigt / PLATEAU (Methode erschoepft, mit Restfehler-Ort) / kein Beleg. Bericht, kein Tor.

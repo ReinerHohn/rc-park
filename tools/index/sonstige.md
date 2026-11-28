@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (145)
+# Werkzeuge: sonstige (146)
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
@@ -74,6 +74,7 @@
 - `tools/pose_vertrauen.py` [col] pose_vertrauen.py - Vertrauensmass je registriertem Zusatzfoto (Handyfotos) aus Daten abgeleitet.
 - `tools/pose_vertrauen_gruppen.py` [col] pose_vertrauen_gruppen.py - Posenunsicherheit der Zusatzfotos je Kameragruppe (Register DF, 2026-11-06). Nur Lesen der Eingaben.
 - `tools/quellen_inventar.py` [-] quellen_inventar.py — ERSCHÖPFENDE, ERZWUNGENE Quellen-Inventur für ein Bauwerk.
+- `tools/quellen_waechter.py` [-] quellen_waechter.py - QUELLEN-WAECHTER: Gestalt (Masse/Konturen) darf nicht aus dichter Wolke / LoD2 / DOM1 kommen, wenn kein Fotomass vorliegt (28.11.2026). Anlass (Audit 28.11.):
 - `tools/quellfilter.py` [col] quellfilter.py <workspace> [--ply <workspace>/fused.ply] [--stichprobe N] [--nur_messen] [--threads 4] FREIRAUM-NACHFILTER DER DICHTEN WOLKE (24.11.2026, Kette schwabentor 1122z: b
 - `tools/real_vs_modell.py` [seg] real_vs_modell.py — scharfe Bewertung REALITÄT gegen MODELL.
 - `tools/register_ids_eindeutig.py` [-] register_ids_eindeutig.py - doppelt vergebene Register-IDs (REZEPT, NICHTS_GEBRACHT, VERSUCHSREGISTER) umbenennen: n-tes Vorkommen bekommt Buchstaben-Suffix (L-KR28#2 -> L-KR28b), 
