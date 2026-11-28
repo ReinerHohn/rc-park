@@ -1,0 +1,22 @@
+{
+ "zweck": "Inventar der Pruef-Tore mit Schwellen-Register (Herleitung je Schwelle, keine Handschwellen ohne Quelle). Angelegt 28.11.2026 mit dem Fotokanten-Tor; weitere Tore beim naechsten Anfassen nachtragen.",
+ "tore": [
+  {
+   "name": "fotokanten_tor",
+   "werkzeug": "tools/fotokanten_tor.py",
+   "test": "tools/test_fotokanten_tor.py",
+   "schnelltest": "ja (Zeile nach test_bestand_tor)",
+   "art": "HINWEIS-TOR (28.11.2026): meldet, bricht die Kette nicht ab",
+   "prueft": "JEDE Modellflaeche gegen Fotokanten/Fotoumriss je registrierter Kamera; Zonen entstehen aus Zellen (Seite x Hoehenband x Querlage), keine Handzonen",
+   "rc": {"0": "gruen", "2": "kein Urteil", "4": "ROT Modell passt nicht zu den Fotokanten (Zonen mit cm)", "6": "RUECKSCHRITT gegen Bestwert", "1": "Absturz"},
+   "eingang_unabhaengig": "Fotokanten = Canny auf dem Foto, Fotoumriss = Himmelsmaske foto_pick.himmel (nur Foto); Modell/Wolke fliessen nicht in die Fotoseite",
+   "schwellen": [
+    {"name": "schwelle je Mass (kanten/umriss/fehlt/luecke) in px", "wert": "aus Bestwert-Datei", "herleitung": "Median + 3 x 1,4826 x MAD der Wandzellen des Bezugsstands (bei < 10 Wandzellen alle Zellen), mind. 1 px (Rasteraufloesung der Distanztransformation)", "quelle": "--schwelle_setzen am Bezugsstand; Schwabentor 28.11.: Handmodell schwab_v3 (Massstab PLAN_HANDMODELL_IN_KETTE)"},
+    {"name": "Mindest-Effekt Ratsche (px)", "wert": "aus Bestwert-Datei", "herleitung": "1,4826 x MAD der Wandzellen des Bezugsstands (mind. 0,25 px); zusaetzlich gepaart > 2 x Standardfehler ueber dieselben Kameras", "quelle": "wie oben"},
+    {"name": "Mehrheit der Kameras", "wert": 0.5, "herleitung": "ROT nur, wenn die Haelfte der sehenden Kameras ueber der Schwelle liegt (eine schlechte Kamera kippt keine Zelle)", "quelle": "Mehrheitsregel CLAUDE.md (Gleichrichtung ueber Fotos)"},
+    {"name": "Messparameter (keine Urteilsschwellen)", "wert": "kappe 1,5 m, Knick 30 Grad, Tiefensprung 3 %, streifend |cos| < 0,15, min_px 12, min_kam 3, Zelle 2,5 m x 4 m, Arbeitsbild 960 px", "herleitung": "Knick 25-30 Grad wie foto_diff/foto_kanten_loop; Zellgroesse ~ Bauteilgroesse (Fenster/Gesims/Dachflaeche) am Turm", "quelle": "Vorlaeufer foto_diff.netzkanten, foto_kanten_loop"}
+   ],
+   "beweis": "siehe Doku/projekt/kanten-messen/foto-tore.md (Versucht 28.11.)"
+  }
+ ]
+}
