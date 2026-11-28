@@ -2259,6 +2259,162 @@ def zwischenstand(koerper, name, muster=("relief/*.npz", "dach.json", "objekt.js
 def Z_F(me): return np.asarray(me.tri_verts)
 
 
+def fahnen_schwellen():
+    """Fahnen-Dreieck (Netzguete, nicht Gestalt): laengste Kante L > 25 x MINMM (20 mm bei 0,8 mm) UND Hoehe h < L / 20. ANNAHME: Faktoren 25/20 so gewaehlt,
+    dass ein 1-mm-Gesimsband erst ab 20 mm Kantenlaenge zaehlt; der Faecher der 1128i-Wand w04 (Kanten bis 431 mm, h 0,003-4 mm) faellt klar darueber."""
+    return 25.0 * float(os.environ.get("MINMM", "0.8")), 20.0
+
+
+def fahnen_maske(V, F, l_min=None, q=None):
+    """Vektorisiert: True je Dreieck, das eine Fahne ist (L > l_min und L / h > q, h = 2 x Flaeche / L). V in mm (Druckmassstab)."""
+    l0, q0 = fahnen_schwellen(); l_min = l0 if l_min is None else l_min; q = q0 if q is None else q
+    T = np.asarray(V, np.float64)[np.asarray(F)]
+    L = np.stack([np.linalg.norm(T[:, 0] - T[:, 1], axis=1), np.linalg.norm(T[:, 1] - T[:, 2], axis=1), np.linalg.norm(T[:, 2] - T[:, 0], axis=1)], 1).max(1)
+    h = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / np.maximum(L, 1e-12)
+    return (L > l_min) & (L > q * h)
+
+
+def _fahnen_seriell(V, F, l_min=None, q=None, tol=0.002, runden=16):
+    """FAHNEN (lange, 1/20 bis 1/100000 schmale Dreiecke) im fertigen Netz aufloesen, OHNE die Form zu aendern - Netzguete, keine Gestalt.
+    Anlass 28.11.2026 (Kette 1128i, schwabentor-1122): manifold3d trianguliert eine grosse EBENE Flaeche (Wand w04 ohne Relief, 124 x 414 mm; 89 % der Fahnen aber in den ebenen Relief-Schichten von w01 hinter dem Vorbau) als Faecher von
+    EINER Ecke zu den vielen Ecken der Gegenkante (Ortstein-Verzahnung, 0,8-mm-Stufen): 19 522 Dreiecke mit Kante > 60 mm, bis 431 mm lang und 0,003 mm breit.
+    Im vollen STL eben (Ebenenrest 0,4 um), aber die Quadrik-Vereinfachung der 3D-Seite (fast_simplification, 300k) klappt die Faecher zu einer sichtbaren
+    schraegen 'Fahne' quer ueber die Wand. Weg: (1) laengste Kante jeder Fahne in der Mitte teilen - der neue Punkt liegt AUF der Kante, beide Nachbardreiecke
+    werden mitgeteilt (wasserdicht, Form exakt gleich); (2) Delaunay-Kantenflips nur, wo das Viereck eben ist (jeder der 4 Punkte <= tol mm zur Ebene der anderen
+    drei) und das Flippen nicht faltet; wiederholen bis keine Fahne bleibt oder 'runden' erreicht. Kanten mit != 2 Dreiecken bleiben unangetastet (Rest zaehlt das Tor).
+    Rueckgabe V (float64), F (int64), dict(vorher, nachher, teilungen, flips)."""
+    import time; t_start = time.time()
+    l0, q0 = fahnen_schwellen(); l_min = l0 if l_min is None else l_min; q = q0 if q is None else q
+    V = np.asarray(V, np.float32).astype(np.float64); F = np.asarray(F, np.int64)      # 28.11. (Bau 1128i im Worktree: 18 Koerper, nicht wasserdicht): alles in float32-Lagen
+    fm = fahnen_maske(V, F, l_min, q); info = dict(vorher=int(fm.sum()), nachher=int(fm.sum()), teilungen=0, flips=0, abgelehnt_doppelt=0)
+    if not fm.any(): return V, F, info
+    # Nur der betroffene Bereich wird in Python-Strukturen geladen (3,5 Mio. Dreiecke als Listen/Dict = > 15 GB): FL = geladene/geaenderte Dreiecke, E = Kante -> Dreiecke,
+    # jede Kante in E ist VOLLSTAENDIG (alle Dreiecke, die sie gerade haben); ungeladene Dreiecke sind unveraendert und werden ueber die sortierte Kantentabelle gefunden.
+    nV, nF = len(V), len(F); NEU = []; FL = {}; E = {}; zaehler = [nF]
+    hk = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); hs = hk[:, 0] * (nV + 1) + hk[:, 1]; hf = np.tile(np.arange(nF), 3)
+    o_ = np.argsort(hs, kind="stable"); hs, hf = hs[o_], hf[o_]; del hk, o_
+    def kante_laden(k):
+        if k in E: return
+        s = k[0] * (nV + 1) + k[1]
+        if k[1] >= nV: E[k] = []; return                                         # Kante mit neuem Punkt existiert nur in geladenen Dreiecken
+        i0, i1 = np.searchsorted(hs, s, "left"), np.searchsorted(hs, s, "right"); E[k] = [int(f_) for f_ in hf[i0:i1] if int(f_) not in FL]
+    def laden(fi):
+        if fi in FL: return
+        a, b, c = (int(x) for x in F[fi])
+        for x, y in ((a, b), (b, c), (c, a)): kante_laden((x, y) if x < y else (y, x))
+        FL[fi] = [a, b, c]
+    def fl(fi): return FL[fi] if fi in FL else [int(x) for x in F[fi]]
+    VL = V.tolist(); import struct; _f32 = struct.Struct("<3f")
+    LAGE = None                                                                      # float32-Lage -> Punkt (erst beim ersten Teilen gebaut)
+                                                                   # Punktrechnung in reinem Python (3er-Tupel): numpy je 3-Vektor ~50x langsamer
+    def pt(i): return VL[i] if i < nV else NEU[i - nV]
+    def sub(p_, q_): return (p_[0] - q_[0], p_[1] - q_[1], p_[2] - q_[2])
+    def kreuz(u, v): return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    def skal(u, v): return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+    def lang(u): return math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2])
+    def kante_weg(k, fi):
+        L_ = E.get(k)
+        if L_ is not None:
+            if fi in L_: L_.remove(fi)
+            if not L_: del E[k]
+    def kante_dazu(x, y, fi): E.setdefault((x, y) if x < y else (y, x), []).append(fi)
+    def laengste(fi):
+        a, b, c = fl(fi); pa, pb, pc = pt(a), pt(b), pt(c); d = [(lang(sub(pa, pb)), a, b), (lang(sub(pb, pc)), b, c), (lang(sub(pc, pa)), c, a)]
+        return max(d)
+    def ist_fahne(fi):
+        a, b, c = fl(fi); pa, pb, pc = pt(a), pt(b), pt(c); Lm, _, _ = laengste(fi); h = lang(kreuz(sub(pb, pa), sub(pc, pa))) / max(Lm, 1e-12)
+        return Lm > l_min and Lm > q * h
+    def teilen(x, y):
+        k = (x, y) if x < y else (y, x); kante_laden(k); fs = E.get(k)
+        if fs is None or len(fs) != 2: return []
+        for fi in fs: laden(fi)
+        fs = E.get(k)
+        if fs is None or len(fs) != 2: return []
+        px, py = pt(x), pt(y); mp = _f32.unpack(_f32.pack(0.5 * (px[0] + py[0]), 0.5 * (px[1] + py[1]), 0.5 * (px[2] + py[2])))   # STL speichert float32: Mittelpunkt GLEICH so runden
+        nonlocal LAGE
+        if LAGE is None: LAGE = {tuple(r_): i_ for i_, r_ in enumerate(VL)}
+        if mp in LAGE: info["abgelehnt_doppelt"] += 1; return []                    # faellt in float32 auf einen vorhandenen Punkt -> nach dem Einlesen verschweisst = Lappen/Loch
+        m = nV + len(NEU); NEU.append(mp); LAGE[mp] = m; neu = []
+        for fi in list(fs):
+            f = FL[fi]; i = [j for j in range(3) if f[j] not in (x, y)][0]; r = f[i]; p_, q_ = f[(i + 1) % 3], f[(i + 2) % 3]   # Reihenfolge r -> p -> q
+            nf = zaehler[0]; zaehler[0] += 1; FL[fi] = [r, p_, m]; FL[nf] = [r, m, q_]
+            kante_weg(k, fi); kante_weg((min(q_, r), max(q_, r)), fi); kante_dazu(q_, r, nf)
+            kante_dazu(p_, m, fi); kante_dazu(m, q_, nf); kante_dazu(r, m, fi); kante_dazu(r, m, nf); neu += [fi, nf]
+        info["teilungen"] += 1; return neu
+    def eben(pa, pb, pc, pd):
+        for s_ in ((pa, pb, pc, pd), (pa, pb, pd, pc), (pc, pd, pa, pb), (pc, pd, pb, pa)):
+            n_ = kreuz(sub(s_[1], s_[0]), sub(s_[2], s_[0])); ln = lang(n_)
+            if ln < 1e-12 or abs(skal(sub(s_[3], s_[0]), n_)) / ln > tol: return False
+        return True
+    def winkel(pa, pb, pc):   # Winkel bei pa
+        u, v = sub(pb, pa), sub(pc, pa); return math.acos(max(-1.0, min(1.0, skal(u, v) / max(lang(u) * lang(v), 1e-18))))
+    def flip(k):
+        kante_laden(k); fs = E.get(k)
+        if fs is None or len(fs) != 2: return []
+        f1, f2 = fs; a, b = k
+        c = [v for v in fl(f1) if v not in k]; d = [v for v in fl(f2) if v not in k]
+        if len(c) != 1 or len(d) != 1: return []
+        c, d = c[0], d[0]
+        kd = (min(c, d), max(c, d)); kante_laden(kd)
+        if c == d or E.get(kd): return []                                            # Diagonale gibt es schon -> nicht-mannigfaltig
+        pa, pb, pc, pd = pt(a), pt(b), pt(c), pt(d)
+        u1, v1, u2, v2 = sub(pa, pc), sub(pb, pc), sub(pa, pd), sub(pb, pd)          # Delaunay: Winkel bei c + Winkel bei d > pi <=> sin(Summe) < 0 (ohne acos)
+        if skal(u1, v1) * lang(kreuz(u2, v2)) + lang(kreuz(u1, v1)) * skal(u2, v2) >= -1e-12 * lang(u1) * lang(v1) * lang(u2) * lang(v2): return []   # schon Delaunay
+        if not eben(pa, pb, pc, pd): return []
+        laden(f1); laden(f2)
+        g1, g2 = FL[f1], FL[f2]; i = g1.index(c); x_, y_ = g1[(i + 1) % 3], g1[(i + 2) % 3]      # f1 = c -> x_ -> y_ (x_, y_ = a/b in Umlaufrichtung)
+        n1_, n2_ = kreuz(sub(pt(g1[1]), pt(g1[0])), sub(pt(g1[2]), pt(g1[0]))), kreuz(sub(pt(g2[1]), pt(g2[0])), sub(pt(g2[2]), pt(g2[0])))
+        if skal(n1_, n2_) <= 0: return []                                             # Falte (Dreiecke uebereinander) - nie flippen
+        t1, t2 = [c, x_, d], [c, d, y_]; a_neu = 0.0
+        for t in (t1, t2):
+            nt = kreuz(sub(pt(t[1]), pt(t[0])), sub(pt(t[2]), pt(t[0])))
+            if skal(nt, n1_) <= 0 or skal(nt, n2_) <= 0: return []                    # Viereck nicht konvex -> Flip wuerde falten
+            a_neu += lang(nt)
+        a_alt = lang(n1_) + lang(n2_)
+        if abs(a_neu - a_alt) > 1e-6 * a_alt + 1e-9: return []                         # Flaeche muss gleich bleiben (Form unveraendert)
+        E.pop(k, None); E.pop(kd, None); kante_weg((min(y_, c), max(y_, c)), f1); kante_weg((min(x_, d), max(x_, d)), f2)
+        FL[f1], FL[f2] = t1, t2; kante_dazu(c, d, f1); kante_dazu(c, d, f2); kante_dazu(x_, d, f1); kante_dazu(y_, c, f2)
+        info["flips"] += 1
+        return [(min(c, x_), max(c, x_)), (min(x_, d), max(x_, d)), (min(d, y_), max(d, y_)), (min(y_, c), max(y_, c))]
+    def zusammen():
+        F2 = F.copy()
+        if FL:
+            ids = np.fromiter(FL.keys(), np.int64, len(FL)); T_ = np.array([FL[i] for i in ids.tolist()], np.int64)
+            alt = ids < nF; F2[ids[alt]] = T_[alt]; o2 = np.argsort(ids[~alt]); F2 = np.r_[F2, T_[~alt][o2]]
+        return (np.r_[V, np.array(NEU, np.float64).reshape(-1, 3)] if NEU else V), F2
+    def kanten_von(fis):
+        kq = set()
+        for fi in fis:
+            a, b, c = fl(fi); kq.update({(min(a, b), max(a, b)), (min(b, c), max(b, c)), (min(c, a), max(c, a))})
+        return list(kq)
+    def flippen(kq):
+        n_ = 0; grenze_ = 20 * len(kq) + 1000; drin = set(kq)                        # Kante nur einmal in der Schlange (sonst bis 4x dieselbe Pruefung)
+        while kq and n_ < grenze_:
+            k_ = kq.pop(); drin.discard(k_); r = flip(k_)
+            if r:
+                n_ += 1
+                for e_ in r:
+                    if e_ not in drin: drin.add(e_); kq.append(e_)
+    offen = [int(i) for i in np.flatnonzero(fm)]
+    flippen(kanten_von(offen))                                                       # (0) ohne diesen Schritt 1128i 83 statt 52 s, 112k statt 83k Teilungen (28.11.); erst Delaunay im ebenen Bereich: Faecher -> breitere Dreiecke
+    for _ in range(runden):
+        offen = [fi for fi in offen if ist_fahne(fi)]
+        if not offen: break
+        beruehrt = set(); geteilt = set()
+        for fi in offen:                                                              # (1) je Fahne die laengste Kante EINMAL je Runde teilen (halbiert lange Kanten)
+            if not ist_fahne(fi): continue
+            _, x, y = laengste(fi); k = (min(x, y), max(x, y))
+            if k in geteilt: continue
+            geteilt.add(k); beruehrt.update(teilen(x, y))
+        if not beruehrt: break                                                        # nichts mehr teilbar (Rest an nicht-mannigfaltigen Kanten)
+        flippen(kanten_von(beruehrt))                                                 # (2) Delaunay-Flips im ebenen Bereich
+        ids = list(FL); T_ = np.array([FL[i] for i in ids], np.int64)
+        P_ = np.r_[V, np.array(NEU, np.float64).reshape(-1, 3)] if NEU else V
+        offen = [ids[j] for j in np.flatnonzero(fahnen_maske(P_, T_, l_min, q))]     # nur geladene Dreiecke koennen sich geaendert haben
+    V2, F2 = zusammen(); info["nachher"] = int(fahnen_maske(V2, F2, l_min, q).sum()); info["sekunden"] = round(time.time() - t_start, 1)
+    return V2, F2, info
+
+
 def stl_schreiben(model, pfad, kopf=b"rcpark"):
     """Binaeres STL; Ecken auf 1 Mikrometer verschweisst, entartete Dreiecke entfernt (sonst fallen Splitter als Einzelkoerper heraus)."""
     import os
@@ -2274,12 +2430,64 @@ def stl_schreiben(model, pfad, kopf=b"rcpark"):
         e_ = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); fi_ = np.tile(np.arange(len(F)), 3); o_ = np.lexsort((e_[:, 1], e_[:, 0])); e_, fi_ = e_[o_], fi_[o_]; g_ = np.flatnonzero((e_[1:] == e_[:-1]).all(1))      # Nachbarschaft ueber gemeinsame KANTEN (wie trimesh.split)
         nk_, fl_ = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(F), len(F))), directed=False); F = F[np.bincount(fl_, minlength=nk_)[fl_] > 8]
     except ImportError: pass
+    V, F = _fahnen_vor_dem_schreiben(V, F)
+    return _stl_binaer(V, F, pfad, kopf)
+
+
+def netz_kantenfehler(V, F):
+    """Wie das STL nach dem Einlesen aussieht: Ecken mit gleicher float32-Lage verschweisst; Rueckgabe Zahl der Kanten mit != 2 Dreiecken (0 = wasserdicht, mannigfaltig)."""
+    V = np.asarray(V, np.float32) + np.float32(0.0); _u, inv = np.unique(V.view(np.int32).reshape(-1, 3), axis=0, return_inverse=True); F = inv.ravel()[np.asarray(F)]
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); _u, c = np.unique(e[:, 0] * (int(e.max()) + 1) + e[:, 1], return_counts=True)
+    return int((c != 2).sum())
+
+
+def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002):
+    """Fahnen aufloesen (_fahnen_seriell) mit WAECHTER: nach dem Einlesen als float32-STL (verschweisst) darf es nicht mehr offene/nicht-mannigfaltige Kanten geben
+    als vorher, sonst Rueckfall auf das Eingangsnetz (info['waechter'] nennt den Grund, das FAHNEN-TOR bleibt dann rot). Anlass 28.11.: erster Bau im Worktree 18 Koerper,
+    nicht wasserdicht (neue Mittelpunkte fielen in float32 auf vorhandene Punkte). SERIELL mit Absicht: Parallelfassung je 160-mm-Zelle (8 Kerne, fork) war 42-52 s
+    statt 60 s, aber eingefrorene Zellraender erzwangen 1,8x so viele Teilungen, 430 float32-Doppelpunkte und 8 Kantenfehler -> verworfen (Qualitaet vor Tempo);
+    feinere Zellen (80 mm, Achtelung) waren langsamer (61-81 s)."""
+    import time; t0 = time.time()
+    V2, F2, info = _fahnen_seriell(V, F, l_min, q, tol)
+    if info.get("teilungen", 0) or info.get("flips", 0):
+        k0, k1 = netz_kantenfehler(V, F), netz_kantenfehler(V2, F2); info["kantenfehler"] = [k0, k1]
+        if k1 > k0:
+            info["waechter"] = "Kantenfehler nach float32 %d > vorher %d - Eingangsnetz behalten" % (k1, k0); print("fahnen_aufloesen WAECHTER: " + info["waechter"])
+            V2, F2, info = np.asarray(V, np.float64), np.asarray(F, np.int64), dict(info, nachher=info["vorher"])
+    info["sekunden"] = round(time.time() - t0, 1)
+    return V2, F2, info
+
+
+def _fahnen_vor_dem_schreiben(V, F):
+    """Gemeinsamer Schritt aller STL-Schreibwege (stl_schreiben, stl_netz_schreiben): Fahnen aufloesen, Form unveraendert. OHNE_FAHNEN_AUFLOESEN=1 = alter Weg."""
+    if os.environ.get("OHNE_FAHNEN_AUFLOESEN") == "1": return V, F
+    V, F, fi_ = fahnen_aufloesen(V, F)                                    # 28.11.2026 (1128i 'Fahne' quer ueber die ebene Turmwand w04): Faecher-Dreiecke teilen/flippen
+    if fi_["vorher"]: print("fahnen_aufloesen: Fahnen %d -> %d (%d Teilungen, %d Flips, %.1f s)" % (fi_["vorher"], fi_["nachher"], fi_["teilungen"], fi_["flips"], fi_.get("sekunden", 0.0)))
+    return V, F
+
+
+def _stl_binaer(V, F, pfad, kopf):
+    V = np.asarray(V, np.float32); F = np.asarray(F)
     tri = V[F]; nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-    rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri; os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri; os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
     pfad = os.path.realpath(pfad)                  # modelle/stl/*.stl sind Verknuepfungen auf die Datenplatte - die Verknuepfung darf nicht durch eine Datei auf der Systemplatte ersetzt werden
-    with open(pfad + ".teil", "wb") as f: f.write(kopf.ljust(80, b" ")); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
+    with open(pfad + ".teil", "wb") as f: f.write(kopf[:80].ljust(80, b" ")); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
     os.replace(pfad + ".teil", pfad)      # 16.11.2026: ein abgebrochener Bau (Speicher, Platte) liess sonst ein halbes STL liegen, das die naechste Stufe als frisch las
     return len(F)
+
+
+def stl_netz_schreiben(V, F, pfad, kopf=b"rcpark"):
+    """STL-Schreibpunkt fuer Generatoren OHNE stl_schreiben (eigenes Netz V/F im Druckmassstab mm: martinstor_v4/gk, schwabentor_gen, baukasten_gen, hintergrundhaus).
+    28.11.2026 (Nutzer 'im Zweifel Qualitaet'): das FAHNEN-TOR in bauen_abnehmen gilt fuer jedes Objekt - deshalb hier derselbe fahnen_aufloesen wie in stl_schreiben.
+    Form unveraendert: nur Ecken mit GLEICHEN float32-Koordinaten zusammengelegt (kein Runden), Dreiecke mit doppelter Ecke (Flaeche 0) weg, sonst nichts verworfen
+    (keine Lappen-/Kruemel-Bereinigung wie stl_schreiben - das bleibt Sache des Generators). Rueckgabe (V, F) wie geschrieben."""
+    V = np.asarray(V, np.float32) + np.float32(0.0); F = np.asarray(F, np.int64)      # + 0.0: -0.0 -> 0.0 (gleiche Lage, sonst andere Bits)
+    vq, inv = unique_zeilen(V.view(np.int32).reshape(-1, 3).astype(np.int64), inverse=True); F = inv.ravel()[F]
+    V = vq.astype(np.int32).view(np.float32).reshape(-1, 3)
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    V, F = _fahnen_vor_dem_schreiben(V, F)
+    _stl_binaer(V, F, pfad, kopf); return np.asarray(V, np.float32), F
 
 
 # ===== Generator-Bausteine (box, fbox, fcyl, frustum, prism, Bau, ...) =====

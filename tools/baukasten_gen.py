@@ -1462,9 +1462,8 @@ def main():
     if roh:                                                                                        # stl_teil: Rohdreiecke (m) -> mm, unverschweisst an das Netz haengen
         R_ = np.concatenate(roh) * K; V = np.vstack([V, R_.reshape(-1, 3)]); Fi = np.vstack([Fi, np.arange(len(R_) * 3).reshape(-1, 3) + len(V) - len(R_) * 3])
         print(f"  {len(R_)} Rohdreiecke (stl_teil) angehaengt, nicht verschweisst")
-    tri = V[Fi]; nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-    rec = np.zeros(len(Fi), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri
-    with open(OUT, "wb") as f: f.write(OBJ_DIR.encode()[:80].ljust(80, b" ")); f.write(np.uint32(len(Fi)).tobytes()); f.write(rec.tobytes())
+    from bauteile import stl_netz_schreiben     # 28.11.2026: gemeinsamer Schreibpunkt (Fahnen aufloesen, Form unveraendert) - FAHNEN-TOR in bauen_abnehmen
+    V, Fi = stl_netz_schreiben(V, Fi, OUT, OBJ_DIR.encode()[:80])
     json.dump([dict(e, seite_name=SEITEN.get(e["seite"], e["seite"])) for e in ELEMENTE], open(os.environ.get("ELEMENTE_AUS") or os.path.join(OD, "elemente.json"), "w"), indent=1, ensure_ascii=False)   # ELEMENTE_AUS: Suchlaeufe (param_suche.py) schreiben nicht ins Objekt
     print(f"-> {OUT}  ({len(Fi)} Dreiecke, Volumen {(model.volume() / K**3) if model is not None else float('nan'):.0f} m3, Hoehe {V[:, 2].max() / K:.2f} m)")
 
