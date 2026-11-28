@@ -78,8 +78,12 @@ def fahnen_bericht(mesh, K, gruppe_m=3.0):
     from bauteile import fahnen_maske, fahnen_schwellen
     l_min, q = fahnen_schwellen(); V = np.asarray(mesh.vertices); F = np.asarray(mesh.faces); fm = fahnen_maske(V, F, l_min, q); idx = np.flatnonzero(fm)
     T = V[F[idx]]; L = np.stack([np.linalg.norm(T[:, 0] - T[:, 1], axis=1), np.linalg.norm(T[:, 1] - T[:, 2], axis=1), np.linalg.norm(T[:, 2] - T[:, 0], axis=1)], 1).max(1) if len(idx) else np.zeros(0)
-    gruppen = []
-    if len(idx):
+    gruppen = []; an_rand = 0
+    if len(idx):                                                         # Fahnen, deren laengste Kante nicht genau 2 Dreiecke hat (offen/nicht-mannigfaltig) kann fahnen_aufloesen nicht teilen
+        E_ = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); ks = E_[:, 0] * (len(V) + 1) + E_[:, 1]; uk_, cnt_ = np.unique(ks, return_counts=True)
+        Ff = F[idx]; Ls = np.stack([np.linalg.norm(V[Ff[:, i]] - V[Ff[:, (i + 1) % 3]], axis=1) for i in range(3)], 1); j_ = Ls.argmax(1)
+        a_, b_ = Ff[np.arange(len(idx)), j_], Ff[np.arange(len(idx)), (j_ + 1) % 3]; kl = np.minimum(a_, b_) * (len(V) + 1) + np.maximum(a_, b_)
+        an_rand = int((cnt_[np.searchsorted(uk_, kl)] != 2).sum())
         N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ax = np.argmax(np.abs(N), 1); sg = np.sign(N[np.arange(len(N)), ax])
         C = T.mean(1) / K; key = np.c_[np.floor(C / gruppe_m).astype(int), ax, sg.astype(int)]
         uk, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
@@ -87,12 +91,13 @@ def fahnen_bericht(mesh, K, gruppe_m=3.0):
             s = inv == g; c = C[s]
             gruppen.append(dict(anzahl=int(s.sum()), normale=("+" if uk[g][4] > 0 else "-") + "xyz"[uk[g][3]], laengste_mm=round(float(L[s].max()), 1),
                                 von_m=[round(float(v), 2) for v in c.min(0)], bis_m=[round(float(v), 2) for v in c.max(0)]))
-    return dict(anzahl=int(len(idx)), laengste_mm=round(float(L.max()), 1) if len(idx) else 0.0, l_min_mm=l_min, q=q, gruppen=gruppen)
+    return dict(anzahl=int(len(idx)), laengste_mm=round(float(L.max()), 1) if len(idx) else 0.0, l_min_mm=l_min, q=q, gruppen=gruppen, an_offener_kante=an_rand)
 
 
 def fahnen_zeilen(FB):
     out = [f"FAHNEN: {FB['anzahl']} Dreiecke (Kante > {FB['l_min_mm']:.0f} mm und Hoehe < Kante/{FB['q']:.0f}), laengste {FB['laengste_mm']} mm"
-           + (" - Netz im Bauschritt aufloesen (bauteile.stl_schreiben -> fahnen_aufloesen), nicht im STL" if FB["anzahl"] else "")]
+           + (" - Netz im Bauschritt aufloesen (bauteile.stl_schreiben / stl_netz_schreiben -> fahnen_aufloesen), nicht im STL" if FB["anzahl"] else "")
+           + (f"; davon {FB['an_offener_kante']} an offener/nicht-mannigfaltiger Kante (nicht teilbar - erst das Netz des Generators dicht machen)" if FB.get("an_offener_kante") else "")]
     for g in FB["gruppen"]:
         out.append(f"  FAHNEN-GRUPPE {g['anzahl']} Dreiecke, Normale {g['normale']}, laengste {g['laengste_mm']} mm, Mitte x {g['von_m'][0]}..{g['bis_m'][0]} y {g['von_m'][1]}..{g['bis_m'][1]} z {g['von_m'][2]}..{g['bis_m'][2]} m")
     return out

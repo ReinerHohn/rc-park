@@ -2274,7 +2274,7 @@ def fahnen_maske(V, F, l_min=None, q=None):
     return (L > l_min) & (L > q * h)
 
 
-def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002, runden=16):
+def _fahnen_seriell(V, F, l_min=None, q=None, tol=0.002, runden=16):
     """FAHNEN (lange, 1/20 bis 1/100000 schmale Dreiecke) im fertigen Netz aufloesen, OHNE die Form zu aendern - Netzguete, keine Gestalt.
     Anlass 28.11.2026 (Kette 1128i, schwabentor-1122): manifold3d trianguliert eine grosse EBENE Flaeche (Wand w04 ohne Relief, 124 x 414 mm; 89 % der Fahnen aber in den ebenen Relief-Schichten von w01 hinter dem Vorbau) als Faecher von
     EINER Ecke zu den vielen Ecken der Gegenkante (Ortstein-Verzahnung, 0,8-mm-Stufen): 19 522 Dreiecke mit Kante > 60 mm, bis 431 mm lang und 0,003 mm breit.
@@ -2283,9 +2283,10 @@ def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002, runden=16):
     werden mitgeteilt (wasserdicht, Form exakt gleich); (2) Delaunay-Kantenflips nur, wo das Viereck eben ist (jeder der 4 Punkte <= tol mm zur Ebene der anderen
     drei) und das Flippen nicht faltet; wiederholen bis keine Fahne bleibt oder 'runden' erreicht. Kanten mit != 2 Dreiecken bleiben unangetastet (Rest zaehlt das Tor).
     Rueckgabe V (float64), F (int64), dict(vorher, nachher, teilungen, flips)."""
+    import time; t_start = time.time()
     l0, q0 = fahnen_schwellen(); l_min = l0 if l_min is None else l_min; q = q0 if q is None else q
-    V = np.asarray(V, np.float64); F = np.asarray(F, np.int64)
-    fm = fahnen_maske(V, F, l_min, q); info = dict(vorher=int(fm.sum()), nachher=int(fm.sum()), teilungen=0, flips=0)
+    V = np.asarray(V, np.float32).astype(np.float64); F = np.asarray(F, np.int64)      # 28.11. (Bau 1128i im Worktree: 18 Koerper, nicht wasserdicht): alles in float32-Lagen
+    fm = fahnen_maske(V, F, l_min, q); info = dict(vorher=int(fm.sum()), nachher=int(fm.sum()), teilungen=0, flips=0, abgelehnt_doppelt=0)
     if not fm.any(): return V, F, info
     # Nur der betroffene Bereich wird in Python-Strukturen geladen (3,5 Mio. Dreiecke als Listen/Dict = > 15 GB): FL = geladene/geaenderte Dreiecke, E = Kante -> Dreiecke,
     # jede Kante in E ist VOLLSTAENDIG (alle Dreiecke, die sie gerade haben); ungeladene Dreiecke sind unveraendert und werden ueber die sortierte Kantentabelle gefunden.
@@ -2303,7 +2304,9 @@ def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002, runden=16):
         for x, y in ((a, b), (b, c), (c, a)): kante_laden((x, y) if x < y else (y, x))
         FL[fi] = [a, b, c]
     def fl(fi): return FL[fi] if fi in FL else [int(x) for x in F[fi]]
-    VL = V.tolist()                                                                  # Punktrechnung in reinem Python (3er-Tupel): numpy je 3-Vektor ~50x langsamer
+    VL = V.tolist(); import struct; _f32 = struct.Struct("<3f")
+    LAGE = None                                                                      # float32-Lage -> Punkt (erst beim ersten Teilen gebaut)
+                                                                   # Punktrechnung in reinem Python (3er-Tupel): numpy je 3-Vektor ~50x langsamer
     def pt(i): return VL[i] if i < nV else NEU[i - nV]
     def sub(p_, q_): return (p_[0] - q_[0], p_[1] - q_[1], p_[2] - q_[2])
     def kreuz(u, v): return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
@@ -2327,7 +2330,11 @@ def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002, runden=16):
         for fi in fs: laden(fi)
         fs = E.get(k)
         if fs is None or len(fs) != 2: return []
-        m = nV + len(NEU); px, py = pt(x), pt(y); NEU.append((0.5 * (px[0] + py[0]), 0.5 * (px[1] + py[1]), 0.5 * (px[2] + py[2]))); neu = []
+        px, py = pt(x), pt(y); mp = _f32.unpack(_f32.pack(0.5 * (px[0] + py[0]), 0.5 * (px[1] + py[1]), 0.5 * (px[2] + py[2])))   # STL speichert float32: Mittelpunkt GLEICH so runden
+        nonlocal LAGE
+        if LAGE is None: LAGE = {tuple(r_): i_ for i_, r_ in enumerate(VL)}
+        if mp in LAGE: info["abgelehnt_doppelt"] += 1; return []                    # faellt in float32 auf einen vorhandenen Punkt -> nach dem Einlesen verschweisst = Lappen/Loch
+        m = nV + len(NEU); NEU.append(mp); LAGE[mp] = m; neu = []
         for fi in list(fs):
             f = FL[fi]; i = [j for j in range(3) if f[j] not in (x, y)][0]; r = f[i]; p_, q_ = f[(i + 1) % 3], f[(i + 2) % 3]   # Reihenfolge r -> p -> q
             nf = zaehler[0]; zaehler[0] += 1; FL[fi] = [r, p_, m]; FL[nf] = [r, m, q_]
@@ -2351,7 +2358,8 @@ def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002, runden=16):
         kd = (min(c, d), max(c, d)); kante_laden(kd)
         if c == d or E.get(kd): return []                                            # Diagonale gibt es schon -> nicht-mannigfaltig
         pa, pb, pc, pd = pt(a), pt(b), pt(c), pt(d)
-        if winkel(pc, pa, pb) + winkel(pd, pa, pb) <= math.pi + 1e-9: return []     # schon Delaunay
+        u1, v1, u2, v2 = sub(pa, pc), sub(pb, pc), sub(pa, pd), sub(pb, pd)          # Delaunay: Winkel bei c + Winkel bei d > pi <=> sin(Summe) < 0 (ohne acos)
+        if skal(u1, v1) * lang(kreuz(u2, v2)) + lang(kreuz(u1, v1)) * skal(u2, v2) >= -1e-12 * lang(u1) * lang(v1) * lang(u2) * lang(v2): return []   # schon Delaunay
         if not eben(pa, pb, pc, pd): return []
         laden(f1); laden(f2)
         g1, g2 = FL[f1], FL[f2]; i = g1.index(c); x_, y_ = g1[(i + 1) % 3], g1[(i + 2) % 3]      # f1 = c -> x_ -> y_ (x_, y_ = a/b in Umlaufrichtung)
@@ -2380,12 +2388,15 @@ def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002, runden=16):
             a, b, c = fl(fi); kq.update({(min(a, b), max(a, b)), (min(b, c), max(b, c)), (min(c, a), max(c, a))})
         return list(kq)
     def flippen(kq):
-        n_ = 0; grenze_ = 20 * len(kq) + 1000
+        n_ = 0; grenze_ = 20 * len(kq) + 1000; drin = set(kq)                        # Kante nur einmal in der Schlange (sonst bis 4x dieselbe Pruefung)
         while kq and n_ < grenze_:
-            r = flip(kq.pop())
-            if r: n_ += 1; kq += r
+            k_ = kq.pop(); drin.discard(k_); r = flip(k_)
+            if r:
+                n_ += 1
+                for e_ in r:
+                    if e_ not in drin: drin.add(e_); kq.append(e_)
     offen = [int(i) for i in np.flatnonzero(fm)]
-    flippen(kanten_von(offen))                                                       # (0) erst Delaunay im ebenen Bereich: Faecher -> breitere Dreiecke
+    flippen(kanten_von(offen))                                                       # (0) ohne diesen Schritt 1128i 83 statt 52 s, 112k statt 83k Teilungen (28.11.); erst Delaunay im ebenen Bereich: Faecher -> breitere Dreiecke
     for _ in range(runden):
         offen = [fi for fi in offen if ist_fahne(fi)]
         if not offen: break
@@ -2400,7 +2411,7 @@ def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002, runden=16):
         ids = list(FL); T_ = np.array([FL[i] for i in ids], np.int64)
         P_ = np.r_[V, np.array(NEU, np.float64).reshape(-1, 3)] if NEU else V
         offen = [ids[j] for j in np.flatnonzero(fahnen_maske(P_, T_, l_min, q))]     # nur geladene Dreiecke koennen sich geaendert haben
-    V2, F2 = zusammen(); info["nachher"] = int(fahnen_maske(V2, F2, l_min, q).sum())
+    V2, F2 = zusammen(); info["nachher"] = int(fahnen_maske(V2, F2, l_min, q).sum()); info["sekunden"] = round(time.time() - t_start, 1)
     return V2, F2, info
 
 
@@ -2419,16 +2430,64 @@ def stl_schreiben(model, pfad, kopf=b"rcpark"):
         e_ = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); fi_ = np.tile(np.arange(len(F)), 3); o_ = np.lexsort((e_[:, 1], e_[:, 0])); e_, fi_ = e_[o_], fi_[o_]; g_ = np.flatnonzero((e_[1:] == e_[:-1]).all(1))      # Nachbarschaft ueber gemeinsame KANTEN (wie trimesh.split)
         nk_, fl_ = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(F), len(F))), directed=False); F = F[np.bincount(fl_, minlength=nk_)[fl_] > 8]
     except ImportError: pass
-    if os.environ.get("OHNE_FAHNEN_AUFLOESEN") != "1":                  # 28.11.2026 (1128i 'Fahne' quer ueber die ebene Turmwand w04): Faecher-Dreiecke teilen/flippen, Form unveraendert
-        V, F, fi_ = fahnen_aufloesen(V, F)
-        if fi_["vorher"]: print("fahnen_aufloesen: Fahnen %d -> %d (%d Teilungen, %d Flips)" % (fi_["vorher"], fi_["nachher"], fi_["teilungen"], fi_["flips"]))
-        V = V.astype(np.float32)
+    V, F = _fahnen_vor_dem_schreiben(V, F)
+    return _stl_binaer(V, F, pfad, kopf)
+
+
+def netz_kantenfehler(V, F):
+    """Wie das STL nach dem Einlesen aussieht: Ecken mit gleicher float32-Lage verschweisst; Rueckgabe Zahl der Kanten mit != 2 Dreiecken (0 = wasserdicht, mannigfaltig)."""
+    V = np.asarray(V, np.float32) + np.float32(0.0); _u, inv = np.unique(V.view(np.int32).reshape(-1, 3), axis=0, return_inverse=True); F = inv.ravel()[np.asarray(F)]
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); _u, c = np.unique(e[:, 0] * (int(e.max()) + 1) + e[:, 1], return_counts=True)
+    return int((c != 2).sum())
+
+
+def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002):
+    """Fahnen aufloesen (_fahnen_seriell) mit WAECHTER: nach dem Einlesen als float32-STL (verschweisst) darf es nicht mehr offene/nicht-mannigfaltige Kanten geben
+    als vorher, sonst Rueckfall auf das Eingangsnetz (info['waechter'] nennt den Grund, das FAHNEN-TOR bleibt dann rot). Anlass 28.11.: erster Bau im Worktree 18 Koerper,
+    nicht wasserdicht (neue Mittelpunkte fielen in float32 auf vorhandene Punkte). SERIELL mit Absicht: Parallelfassung je 160-mm-Zelle (8 Kerne, fork) war 42-52 s
+    statt 60 s, aber eingefrorene Zellraender erzwangen 1,8x so viele Teilungen, 430 float32-Doppelpunkte und 8 Kantenfehler -> verworfen (Qualitaet vor Tempo);
+    feinere Zellen (80 mm, Achtelung) waren langsamer (61-81 s)."""
+    import time; t0 = time.time()
+    V2, F2, info = _fahnen_seriell(V, F, l_min, q, tol)
+    if info.get("teilungen", 0) or info.get("flips", 0):
+        k0, k1 = netz_kantenfehler(V, F), netz_kantenfehler(V2, F2); info["kantenfehler"] = [k0, k1]
+        if k1 > k0:
+            info["waechter"] = "Kantenfehler nach float32 %d > vorher %d - Eingangsnetz behalten" % (k1, k0); print("fahnen_aufloesen WAECHTER: " + info["waechter"])
+            V2, F2, info = np.asarray(V, np.float64), np.asarray(F, np.int64), dict(info, nachher=info["vorher"])
+    info["sekunden"] = round(time.time() - t0, 1)
+    return V2, F2, info
+
+
+def _fahnen_vor_dem_schreiben(V, F):
+    """Gemeinsamer Schritt aller STL-Schreibwege (stl_schreiben, stl_netz_schreiben): Fahnen aufloesen, Form unveraendert. OHNE_FAHNEN_AUFLOESEN=1 = alter Weg."""
+    if os.environ.get("OHNE_FAHNEN_AUFLOESEN") == "1": return V, F
+    V, F, fi_ = fahnen_aufloesen(V, F)                                    # 28.11.2026 (1128i 'Fahne' quer ueber die ebene Turmwand w04): Faecher-Dreiecke teilen/flippen
+    if fi_["vorher"]: print("fahnen_aufloesen: Fahnen %d -> %d (%d Teilungen, %d Flips, %.1f s)" % (fi_["vorher"], fi_["nachher"], fi_["teilungen"], fi_["flips"], fi_.get("sekunden", 0.0)))
+    return V, F
+
+
+def _stl_binaer(V, F, pfad, kopf):
+    V = np.asarray(V, np.float32); F = np.asarray(F)
     tri = V[F]; nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-    rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri; os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri; os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
     pfad = os.path.realpath(pfad)                  # modelle/stl/*.stl sind Verknuepfungen auf die Datenplatte - die Verknuepfung darf nicht durch eine Datei auf der Systemplatte ersetzt werden
-    with open(pfad + ".teil", "wb") as f: f.write(kopf.ljust(80, b" ")); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
+    with open(pfad + ".teil", "wb") as f: f.write(kopf[:80].ljust(80, b" ")); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
     os.replace(pfad + ".teil", pfad)      # 16.11.2026: ein abgebrochener Bau (Speicher, Platte) liess sonst ein halbes STL liegen, das die naechste Stufe als frisch las
     return len(F)
+
+
+def stl_netz_schreiben(V, F, pfad, kopf=b"rcpark"):
+    """STL-Schreibpunkt fuer Generatoren OHNE stl_schreiben (eigenes Netz V/F im Druckmassstab mm: martinstor_v4/gk, schwabentor_gen, baukasten_gen, hintergrundhaus).
+    28.11.2026 (Nutzer 'im Zweifel Qualitaet'): das FAHNEN-TOR in bauen_abnehmen gilt fuer jedes Objekt - deshalb hier derselbe fahnen_aufloesen wie in stl_schreiben.
+    Form unveraendert: nur Ecken mit GLEICHEN float32-Koordinaten zusammengelegt (kein Runden), Dreiecke mit doppelter Ecke (Flaeche 0) weg, sonst nichts verworfen
+    (keine Lappen-/Kruemel-Bereinigung wie stl_schreiben - das bleibt Sache des Generators). Rueckgabe (V, F) wie geschrieben."""
+    V = np.asarray(V, np.float32) + np.float32(0.0); F = np.asarray(F, np.int64)      # + 0.0: -0.0 -> 0.0 (gleiche Lage, sonst andere Bits)
+    vq, inv = unique_zeilen(V.view(np.int32).reshape(-1, 3).astype(np.int64), inverse=True); F = inv.ravel()[F]
+    V = vq.astype(np.int32).view(np.float32).reshape(-1, 3)
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    V, F = _fahnen_vor_dem_schreiben(V, F)
+    _stl_binaer(V, F, pfad, kopf); return np.asarray(V, np.float32), F
 
 
 # ===== Generator-Bausteine (box, fbox, fcyl, frustum, prism, Bau, ...) =====

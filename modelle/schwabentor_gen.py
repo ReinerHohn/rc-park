@@ -24,11 +24,8 @@ cu, cv = haupt.mean(0)
 model = koerper.scale((K, K, K))   # 15.11.2026: NICHT zentrieren - STL bleibt im Rahmen (objekt.json rahmen); die Fotowerkzeuge (zentrierung 'achse') erwarten STL = Rahmen, sonst liegt das Modell um (cu, cv) neben Kameras/Wolke
 
 mesh = model.to_mesh(); V = np.asarray(mesh.vert_properties)[:, :3]; F = np.asarray(mesh.tri_verts)
-os.makedirs(os.path.dirname(OUT), exist_ok=True)
-tri = V[F]; nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri
-with open(OUT, "wb") as f:
-    f.write(b"schwabentor".ljust(80, b" ")); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
+from bauteile import stl_netz_schreiben     # 28.11.2026: gemeinsamer Schreibpunkt (Fahnen aufloesen, Form unveraendert) - FAHNEN-TOR in bauen_abnehmen
+V, F = stl_netz_schreiben(V, F, OUT, b"schwabentor")
 
 SEITEN = seiten_aus_rahmen(json.load(open(os.path.join(HERE, "schwabentor", "objekt.json"))))   # +x Nord, +y West (aus rahmen.xhat/yhat)
 json.dump([dict(e, seite_name=SEITEN.get(e["seite"], e["seite"])) for e in ELEMENTE],

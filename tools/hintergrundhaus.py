@@ -321,7 +321,7 @@ def bauen(a):
         tl_ = sorted(T.split(only_watertight=False), key=lambda q_: -len(q_.faces))                # Splitter = Klappen aus 2 deckungsgleichen Nullflaechen-Dreiecken (gemessen tv9v: Flaeche 0)
         T2 = trimesh.util.concatenate([q_ for q_ in tl_ if q_ is tl_[0] or (len(q_.faces) > 12 and q_.area > 1e-3)]); T2.merge_vertices()
         if T2.is_watertight or len(T2.faces) >= 0.99 * len(T.faces): print(f"  Splitter verworfen: {len(tl_) - len(T2.split(only_watertight=False))} Teilnetze, wasserdicht {T2.is_watertight}"); T = T2
-    os.makedirs(os.path.dirname(obj["stl"]), exist_ok=True); T.export(obj["stl"])
+    V_, F_ = BT.stl_netz_schreiben(T.vertices, T.faces, obj["stl"], b"hintergrundhaus"); T = trimesh.Trimesh(V_, F_, process=False)   # 28.11.2026: gemeinsamer Schreibpunkt (Fahnen aufloesen, Form unveraendert)
     json.dump([dict(e, seite_name=SK.get(e.get("seite"), e.get("seite"))) for e in beleg], open(os.path.join(od, "elemente.json"), "w"), indent=1, ensure_ascii=False)
     pruef = dict(wasserdicht=bool(T.is_watertight), koerper=len(T.split(only_watertight=False)), hoehe_m=round(float(T.bounds[1, 2] - T.bounds[0, 2]) * SCALE / 1000, 2),
                  masse_mm=(T.bounds[1] - T.bounds[0]).round(1).tolist(), dreiecke=len(T.faces))

@@ -86,6 +86,16 @@ pruef(any(z.startswith("FAHNEN: 0 ") for z in LT.fahnen_zeilen(fn)) and any("auf
 band = M.cube((120.0, 1.0, 1.0)); Vb = np.array(band.to_mesh().vert_properties)[:, :3].astype(float); Fb = np.asarray(band.to_mesh().tri_verts)
 V2b, F2b, ib = BT.fahnen_aufloesen(Vb, Fb); tb = trimesh.Trimesh(V2b, F2b, process=False)
 pruef(ib["vorher"] > 0 and ib["nachher"] == 0 and tb.is_watertight and abs(tb.volume - 120.0) < 1e-6, f"E: 120-mm-Band 1 x 1 mm: Fahnen {ib['vorher']} -> {ib['nachher']}, Volumen {tb.volume:.4f}")
+# stl_netz_schreiben (Generatoren ohne stl_schreiben, z. B. martinstor_v4/baukasten): gleiches Ergebnis, Form gleich, 0 Fahnen nach dem Einlesen
+p_r, p_n = os.path.join(td, "roh.stl"), os.path.join(td, "netz.stl"); BT._stl_binaer(V_, F_, p_r, b"roh"); Vn_, Fn_ = BT.stl_netz_schreiben(V_, F_, p_n, b"test")
+m_r, m_n = trimesh.load(p_r, force="mesh"), trimesh.load(p_n, force="mesh")      # beide wie der Pruefstand eingelesen (float32, verschweisst)
+pruef(LT.fahnen_bericht(m_n, 1.0)["anzahl"] == 0 and m_n.is_watertight == m_r.is_watertight and len(m_n.split(only_watertight=False)) == len(m_r.split(only_watertight=False))
+      and abs(m_n.area - m_r.area) < 1e-5 * m_r.area and BT.netz_kantenfehler(m_n.vertices, m_n.faces) == BT.netz_kantenfehler(m_r.vertices, m_r.faces),
+      f"E: stl_netz_schreiben -> 0 Fahnen (roh {LT.fahnen_bericht(m_r, 1.0)['anzahl']}), wasserdicht/Koerper/Kantenfehler/Flaeche wie roh ({m_r.is_watertight}, {m_r.area:.1f} -> {m_n.area:.1f})")
+# Waechter-Mass: Loch = Kantenfehler; gleiche Lage unter zwei Nummern wird wie beim Einlesen verschweisst (kein Fehler)
+bx = trimesh.creation.box(extents=(1, 1, 1)); pruef(BT.netz_kantenfehler(bx.vertices, bx.faces) == 0 and BT.netz_kantenfehler(bx.vertices, bx.faces[1:]) == 3, "E: netz_kantenfehler (Box 0, Box mit Loch 3)")
+Vd = np.r_[bx.vertices, bx.vertices[:1]]; Fd = bx.faces.copy(); Fd[0][Fd[0] == 0] = len(bx.vertices)
+pruef(BT.netz_kantenfehler(Vd, Fd) == 0, "E: doppelte Ecke gleicher float32-Lage zaehlt nicht als Fehler (wird beim Einlesen verschweisst)")
 leiste = M.cube((15.0, 1.0, 1.0)); pruef(int(BT.fahnen_maske(np.array(leiste.to_mesh().vert_properties)[:, :3], np.asarray(leiste.to_mesh().tri_verts)).sum()) == 0, "E: 15-mm-Leiste ist keine Fahne")
 
 print("ALLE OK" if not fehler else f"{len(fehler)} FEHLER")
