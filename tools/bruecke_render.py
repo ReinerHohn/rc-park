@@ -22,6 +22,10 @@ SCHALTER RCPARK_BRUECKE_GUETE (K3, 27.11.; Standard 'strafe' = Weg oben unveraen
   Guard: verschobene Kante liegt zu < 50 % im Bild -> diese Verschiebung zaehlt nicht; keine gueltige -> Foto faellt auf die alte Strafe zurueck (gezaehlt
   in Abgleich.n_fallback). Unbekannter Schalterwert -> 'strafe' mit Warnung. Test: tests/test_bruecke_guete.py (CPU, ohne Rendern).
 
+SCHALTER RCPARK_BRUECKE_DIFFRENDER=1 (K4, 27.11.; Standard aus): nach der Suche Feinabgleich von Holm/Riegel/Traufe/Neigung/Ueberstand/Pfostenbreite per
+  differenzierbarem Kantenrendern (tools/bruecke_diffrender.py: Tukey-Kern, belegt - Nullmodell, Holdout jede 3. Kamera, Startwert-Stoerung +-30 %, Guard
+  an der exakten Guete). Verworfen -> Werte der Suche bleiben, ml['diffrender'] nennt den Grund. Test: tests/test_bruecke_diffrender.py (CPU).
+
 Suche: (1) KANDIDATEN aus dem Linien-Sweep (bruecke_messen.messen: Wandebenen, Pfostenabstand, Enden, ALLE Hoehenspitzen - ohne Zuordnung); (2) ZUORDNUNG
 Spitzen -> Unterkante/Holm/Riegel/Traufe und Wandpaar per Render-Guete nur auf Laengskanten der Waende (unabhaengig von Dach und Pfosten); (3) DACH gemeinsam
 (Traufe, Neigung, Ueberstand, Dicke; beste 8 Rasterpunkte lokal verfeinert); (4) PFOSTEN gemeinsam (Zahl x Breite); (5) Koordinatenrunden ueber alle Parameter;
@@ -105,10 +109,19 @@ def foto_guete(t, X, eid, A, B, fk, tau=TAU, null=False):
     belegt = Fotokantenpixel mit sichtbarer Modellkante gleicher Richtung naeher als tau (jedes Pixel einmal, weich gewichtet), unbelegt = Bildlaenge (px)
     sichtbarer Modellkanten ohne Fotokante, p_sum/p_n = Trefferguete-Summe/Zahl der sichtbaren Modellpunkte (Diagnose, Praezision = p_sum/p_n).
     null=True (Schalter 'kontrast'): zusaetzlich 5. Wert = Nullmodell (belegt der senkrecht verschobenen Kanten, Median) oder None (Guard)."""
-    import render_kern as RK
+    sp = sichtbare_punkte(t, X, eid, fk)
+    if sp is None: return (0.0, 0.0, 0.0, 0) + ((None,) if null else ())
+    return kanten_guete(fk, sp[1], sp[2], sp[3], sp[4], tau, null)
+
+
+def sichtbare_punkte(t, X, eid, fk, raster=None):
+    """Sichtbarkeit der Modell-Abtastpunkte X in EINEM Foto (aus foto_guete herausgeloest, K4 27.11.: bruecke_diffrender braucht dieselben Punkte mit Index).
+    raster = Tiefenrasterer mit der Signatur von render_kern.dreiecke_rastern (Standard: render_kern, GPU). Rueckgabe (idx, kl, u_, v_, w) oder None (nichts sichtbar)."""
+    if raster is None:
+        import render_kern as RK; raster = RK.dreiecke_rastern
     c = fk.c; T = fk.T; W, H = fk.W, fk.H; Rn = np.asarray(c["Rn"], float); tn = np.asarray(c["tn"], float)
     f2 = c["f"] / T; cx2 = (c["cx"] + 0.5) / T - 0.5; cy2 = (c["cy"] + 0.5) / T - 0.5
-    depth = RK.dreiecke_rastern(t, Rn, tn, f2, cx2, cy2, W, H, nur_tiefe=True)[0]
+    depth = raster(t, Rn, tn, f2, cx2, cy2, W, H, nur_tiefe=True)[0]
     Xc = X @ Rn.T + tn; z = Xc[:, 2]; zz = np.maximum(z, 1e-3)
     up = np.round(f2 * Xc[:, 0] / zz + cx2).astype(int); vp = np.round(f2 * Xc[:, 1] / zz + cy2).astype(int)
     ok = (z > 0.5) & (up >= 0) & (up < W) & (vp >= 0) & (vp < H)
@@ -122,9 +135,9 @@ def foto_guete(t, X, eid, A, B, fk, tau=TAU, null=False):
     nb = np.r_[np.arange(1, len(X)), len(X) - 1]; letzt = np.r_[eid[1:] != eid[:-1], True]; nb[letzt] = np.arange(len(X))[letzt] - 1
     du = (uvf[nb] - uvf) / T; du[letzt] *= -1; w = np.hypot(du[:, 0], du[:, 1])
     vis &= (z[nb] > 0.5) & (w > 1e-6) & (w <= 8.0)
-    if not vis.any(): return (0.0, 0.0, 0.0, 0) + ((None,) if null else ())
+    if not vis.any(): return None
     kl = _klasse(np.arctan2(du[vis, 1], du[vis, 0])); u_, v_ = ud[vis], vd[vis]; w = w[vis]                  # Bildlaenge (px) je Abtastpunkt
-    return kanten_guete(fk, kl, u_, v_, w, tau, null)
+    return np.nonzero(vis)[0], kl, u_, v_, w
 
 
 def kanten_guete(fk, kl, u_, v_, w, tau=TAU, null=False):
@@ -476,6 +489,13 @@ def abgleich(kams, bilder, zone, teiler=2, wolke=None, log=print, threads=8, gro
     ab = Abgleich(fks, zone, threads=threads, log=log); log(f"  Guete: {guete_art()} (Schalter RCPARK_BRUECKE_GUETE)")
     K = kandidaten_aus_sweep(kams_alle, bilder_alle, zone, log=log, lichtraum=lichtraum_unterkante(wolke_alle, zone)) if sweep else None     # Sweep braucht keine Rasterung: alle Kameras, auch die auf dem Steg
     x, kurven = suchen(ab, zone, grob_runden, fein_runden, log, K=K)
+    dr = None
+    if os.environ.get("RCPARK_BRUECKE_DIFFRENDER", "") == "1":
+        # K4 (27.11.): Feinabgleich per differenzierbarem Kantenrendern NACH der Suche (Holdout, Startwert-Stoerung, Guard; Standard aus)
+        import bruecke_diffrender as DR
+        x, dr = DR.feinabgleich(ab.fks, zone, x, ab.dmin, log=log)
+        for k in dr.get("angenommen", []):     # Belegkurven der geaenderten Parameter um den neuen Wert neu abtasten (Wert selbst bleibt)
+            st, w = FEIN[k]; lo, hi = suchraum(zone)[k]; ab.abtasten(x, k, max(lo, x[k] - w), min(hi, x[k] + w), st, kurven)
     g, F = ab.guete(x)
     if g <= -1e8 or g <= 0: return dict(status="nicht belegt", grund=f"kein gueltiges oder kein belegtes Modell (Guete {g:.3f} m)", methode="render_abgleich")
     beleg = beleg_je_parameter(kurven, x)
@@ -483,6 +503,7 @@ def abgleich(kams, bilder, zone, teiler=2, wolke=None, log=print, threads=8, gro
     ml = dict(status="gemessen", methode="render_abgleich", parameter=P, suchvektor=x, guete=g, guete_je_foto=[round(float(v), 4) for v in F],
               rahmen=dict(mitte=R.gedreht(x["gier"]).m.tolist(), achse=R.gedreht(x["gier"]).d.tolist(), neigung_grad=math.degrees(math.atan(R.tg))),
               qc=0.5 * (x["ql"] + x["qr"]), s_a=x["s_a"], s_b=x["s_b"], auswertungen=ab.n_eval, guete_art=guete_art(), fallback_fotoauswertungen=ab.n_fallback, dauer_s=round(time.time() - t0, 1), beleg=beleg, sweep_kandidaten=K)
+    if dr is not None: ml["diffrender"] = dr
     ml["gang"] = baustein_param(x, zone, ab.dmin)
     ml["kurven"] = {k: [(float(a), round(float(gg), 4), [round(float(f), 3) for f in F]) for a, gg, F in kv] for k, kv in kurven.items()}   # Diagnose je Foto
     return ml
