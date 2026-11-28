@@ -29,6 +29,8 @@ Waechter: tools/test_kantenstufe_traufzone.py (Traufkasten 1 m vor der Wand uebe
 28.11.2026 ZUSATZANTEIL (Messung Schwabentor: 72 Handyfotos 28.11. -> 0 gewaehlt, weiter weg, Nahaufnahmen ohne Rang): --zusatz_anteil A (oder KANTEN_ZUSATZ_ANTEIL)
 reserviert round(A x max_fotos) Plaetze fuer Kameras mit quelle 'zusatz:*' (waehlen_zusatz: je Sektor, Rang f/Abstand x Wurzel(Sicht)); 0 = alter Weg bitgleich.
 kanten_bericht: kameras_je_quelle, gewaehlt_je_quelle. Waechter: tools/test_kantenstufe_zusatzanteil.py.
+29.11.2026 RANG WAND (--rang wand / KANTEN_RANG): Sichtanteil zaehlte Rueckwaende mit; neu Wandabdeckung (Flaechenstichprobe mit Normalen, zugewandt cos > 0,15,
+grober Tiefenpuffer gegen Verdeckung) x px/m, kombinierbar mit --zusatz_anteil. Waechter: tools/test_kantenstufe_rang_wand.py.
 Verwandt: tools/ausrichtung_zusatz.py (setzt quelle), tools/kameras_zusatz.py (K-Dateien der Zusatzfotos), tools/teile_sichtpruefung.py (eigene Fotowahl je Teil).
 Vorlaeufer: kanten_tiefe_sweep_flaeche.py-Aufrufe von Hand (kam_lot2-Kameras, Kaufhaus).
 """
@@ -108,6 +110,11 @@ def waehlen_zusatz(K, V, n, Q, anteil, sicht_min=0.05, d_max=80.0):
             sekz.setdefault(az, []).append((-(k["f"] / max(d, 1.0)) * sicht ** 0.5, f))
         if sicht < 0.2 or d > 80: continue
         sek.setdefault(az, []).append((-sicht / max(d, 3) ** 0.5, f))
+    return quote_wahl(sek, sekz, n, anteil)
+
+
+def quote_wahl(sek, sekz, n, anteil):
+    """Gemeinsamer Teil: sek/sekz = {sektor: [(-rang, bild)]} (alle / nur Zusatz) -> (wahl, sektoren_alle, info)."""
     for s in list(sek.values()) + list(sekz.values()): s.sort()
     sek = dict(sorted(sek.items())); sekz = dict(sorted(sekz.items(), key=lambda x: x[1][0][0]))   # Zusatz: Sektor mit dem besten Foto zuerst (Quote < 12 Sektoren)
     nz = int(round(max(0.0, min(1.0, anteil)) * n))
@@ -118,6 +125,50 @@ def waehlen_zusatz(K, V, n, Q, anteil, sicht_min=0.05, d_max=80.0):
         a = [a for a, s in sekz.items() if any(x[1] == f for x in s)][0]; zs[str(a * 30)] = zs.get(str(a * 30), 0) + 1
     return out, {str(a * 30): len(s) for a, s in sek.items()}, dict(zusatz_plaetze=nz, zusatz_reserviert_gewaehlt=len(wz),
                                                                    zusatz_kandidaten=sum(len(s) for s in sekz.values()), sektoren_zusatz_gewaehlt=zs)
+
+
+def wand_kennwerte(k, V, N, cos_min=0.15, raster=(48, 36), ztol=0.03, zabs=0.3, zweiseitig=False, maske=False):
+    """29.11.2026 (Variante F, Befund: Sichtanteil zaehlt alle Punkte im Bildausschnitt, auch Rueckwaende -> Uebersichtsfotos ~1, Nahaufnahmen hinten).
+    V/N = flaechengleiche Stichprobe des Messkoerpers mit Normalen. Gezaehlt wird ein Punkt nur, wenn (a) im Bild, (b) der Kamera zugewandt
+    (cos(Normale, Richtung zur Kamera) > cos_min, Gewicht cos), (c) nicht verdeckt: grober Tiefenpuffer aus den zugewandten Punkten selbst
+    (raster Zellen ueber das Bild, Punkt sichtbar wenn Tiefe <= Zellminimum x (1 + ztol) + zabs; rein numpy).
+    -> (Wandabdeckung = Summe cos / Anzahl Stichprobe, Pixel je Meter = f / Median-Tiefe der sichtbaren Punkte, Anzahl sichtbar)."""
+    R = np.array(k["Rn"]); t = np.array(k["tn"]); C = np.array(k["C"]); X = V @ R.T + t; z = X[:, 2]; vorn = z > 0.5
+    zs = np.where(vorn, z, 1.0); u = k["f"] * X[:, 0] / zs + k["cx"]; v = k["f"] * X[:, 1] / zs + k["cy"]
+    w = C - V; cos = (N * w).sum(1) / np.maximum(np.linalg.norm(w, axis=1), 1e-9)
+    if zweiseitig: cos = np.abs(cos)                                          # Normalenrichtung unbekannt (Koerper nicht geschlossen): Verdeckung macht dann nur der Tiefenpuffer
+    m = vorn & (u >= 0) & (u < k["W"]) & (v >= 0) & (v < k["H"]) & (cos > cos_min)
+    if not m.any(): return (0.0, 0.0, 0, np.zeros(len(V), bool)) if maske else (0.0, 0.0, 0)
+    gx, gy = raster; zel = (np.clip((v[m] / k["H"] * gy).astype(int), 0, gy - 1) * gx + np.clip((u[m] / k["W"] * gx).astype(int), 0, gx - 1))
+    zmin = np.full(gx * gy, np.inf); np.minimum.at(zmin, zel, z[m]); sicht = z[m] <= zmin[zel] * (1 + ztol) + zabs
+    if not sicht.any(): return (0.0, 0.0, 0, np.zeros(len(V), bool)) if maske else (0.0, 0.0, 0)
+    erg = (float(cos[m][sicht].sum()) / len(V), float(k["f"] / max(np.median(z[m][sicht]), 1.0)), int(sicht.sum()))
+    if maske: M = np.zeros(len(V), bool); M[np.flatnonzero(m)[sicht]] = True; return erg + (M,)      # maske: welche Stichprobenpunkte gezaehlt wurden (Test)
+    return erg
+
+
+def messkoerper_stichprobe(S, anzahl=4000, seed=0):
+    """Flaechengleiche Stichprobe + Normalen (nach aussen; nicht geschlossener Koerper -> zweiseitig, |cos|)."""
+    import trimesh
+    P, fi = trimesh.sample.sample_surface(S, anzahl, seed=seed); N = np.asarray(S.face_normals[fi], float)
+    geschlossen = bool(S.is_watertight)
+    if geschlossen and S.volume < 0: N = -N
+    return np.asarray(P, float), N, geschlossen
+
+
+def waehlen_wand(K, V, N, n, Q=None, anteil=0.0, zweiseitig=False, abdeckung_min=0.01, d_max=80.0, cos_min=0.15):
+    """Variante F (--rang wand): Rang = Wandabdeckung x Pixel je Meter (wand_kennwerte), Sektor-Rundlauf wie bisher; mit anteil > 0 dieselbe Quote fuer
+    Zusatzfotos wie waehlen_zusatz (gleicher Rang, Nahaufnahmen hier ohnehin nicht bestraft). zweiseitig: Normalen unbekannter Richtung -> |cos|."""
+    Q = Q or {}; mid = V.mean(0); sek, sekz = {}, {}; kenn = {}
+    for f, k in K.items():
+        a_ = wand_kennwerte(k, V, N, cos_min, zweiseitig=zweiseitig)
+        d = float(np.linalg.norm(np.array(k["C"]) - mid)); az = int((np.degrees(np.arctan2(*(np.array(k["C"])[:2] - mid[:2])[::-1])) % 360) // 30)
+        kenn[f] = dict(abdeckung=round(a_[0], 4), px_m=round(a_[1], 1), sichtbar=a_[2])
+        if a_[0] < abdeckung_min or d > d_max: continue
+        e = (-a_[0] * a_[1], f); sek.setdefault(az, []).append(e)
+        if ist_zusatz(Q.get(f)): sekz.setdefault(az, []).append(e)
+    out, sk, info = quote_wahl(sek, sekz, n, anteil)
+    return out, sk, dict(info, rang="wand", zweiseitig=zweiseitig), kenn
 
 
 def je_quelle(namen, Q):
@@ -343,6 +394,8 @@ def main():
     ap.add_argument("--geraet", default="cuda", help="cpu nur fuer den Waechter-Test"); ap.add_argument("--stabil_vorhanden", action="store_true", help="Stabilkarten liegen schon in DIR/stabil (Test)")
     ap.add_argument("--zusatz_anteil", type=float, default=float(os.environ.get("KANTEN_ZUSATZ_ANTEIL", "0") or 0),
                     help="28.11.2026: Anteil der --max_fotos Plaetze fuer Zusatzfotos (Quelle 'zusatz:<ordner>' in der Ausrichtung), je Sektor, Rang ohne Nahaufnahme-Strafe; 0 = alter Weg bitgleich (Standard; Umgebung KANTEN_ZUSATZ_ANTEIL)")
+    ap.add_argument("--rang", choices=("sicht", "wand"), default=os.environ.get("KANTEN_RANG", "sicht") or "sicht",
+                    help="sicht = bisheriger Rang Sichtanteil/Wurzel(Abstand) (Standard, bitgleich); wand = Wandabdeckung (zugewandt, unverdeckt, cos-gewichtet) x px/m (29.11.2026)")
     ap.add_argument("--zusatz_sicht_min", type=float, default=0.05, help="Mindest-Sichtanteil des Messkoerpers fuer Zusatzfotos im reservierten Anteil (Standardweg: 0,2)")
     ap.add_argument("--band", type=float, default=0.5); ap.add_argument("--tol", type=float, default=0.15); ap.add_argument("--nur_bewerten", action="store_true"); ap.add_argument("--name", default="", help="Zusatz fuer Bericht/Bild (z.B. _fertig: Bewertung des fertigen Modells nach Fassaden/Bauplan mit dem Sweep der Kantenstufe)")
     a = ap.parse_args(); import trimesh
@@ -360,7 +413,11 @@ def main():
         vorn = a.vorn if a.suchraum == "messkoerper" else 0.0; slo, shi = S.bounds; box = ",".join(f"{x:.2f}" for x in np.r_[slo - vorn - 1.0, shi + vorn + 1.0])
         Q = {}; K = kameras(A, a.bilder, Q); json.dump(K, open(KJ, "w"))
         V = S.sample(4000, seed=0) if len(S.faces) else S.vertices                # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
-        if a.zusatz_anteil > 0:
+        if a.rang == "wand":                                                    # Variante F: Wandabdeckung (zugewandt, unverdeckt) x px/m
+            Vw, Nw, geschl = messkoerper_stichprobe(S); t0_ = time.time()
+            wahl, sek, zinfo, _ = waehlen_wand(K, Vw, Nw, a.max_fotos, Q, a.zusatz_anteil, zweiseitig=not geschl)
+            bericht.update(zusatz_anteil=a.zusatz_anteil, wahl_s=round(time.time() - t0_, 1), **zinfo)
+        elif a.zusatz_anteil > 0:
             wahl, sek, zinfo = waehlen_zusatz(K, np.asarray(V), a.max_fotos, Q, a.zusatz_anteil, a.zusatz_sicht_min); bericht.update(zusatz_anteil=a.zusatz_anteil, **zinfo)
         else: wahl, sek = waehlen(K, np.asarray(V), a.max_fotos)
         json.dump({f: K[f] for f in wahl}, open(KW, "w")); bericht.update(kameras=len(K), gewaehlt=len(wahl), sektoren=sek, vorn_m=vorn)
