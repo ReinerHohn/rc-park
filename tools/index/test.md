@@ -1,9 +1,10 @@
-# Werkzeuge: test (287)
+# Werkzeuge: test (289)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
 - `tools/test_ausrichtung_zusatz.py` [-] Mini-Test (< 2 s, ohne pycolmap) tools/ausrichtung_zusatz.py + gesamtkette.kanten_mit_zusatz (28.11.2026: registrierte Handyfotos gingen nur in die dichte Wolke, nicht in die Kante
 - `tools/test_band_am_rund.py` [gen] test_band_am_rund.py - fester synthetischer Test (25.11.2026): Wolkenrest-Band/Ring AM RUNDKOERPER wird nicht als eckige Platte gebaut (bauteile.wolkenrest_am_rundkoerper in ringko
+- `tools/test_bau_cache.py` [-] Mini-Test (< 20 s, ohne GPU) fuer tools/bau_cache.py + tools/datei_spur.py (28.11.2026, Laufzeit der Kette: Wiederholbauten mit gleichen Eingaben). Spiel-Generator in einem Ordner 
 - `tools/test_bau_wirkung.py` [-] test_bau_wirkung.py - BAU-WIRKUNG nach jeder Bau-Stufe (tools/bau_wirkung.py; 1122ze 4,5 h am alten STL, STL-Hash zd = ze; 1122u leeres STL rc 0). Verwandt/Vorlaeufer: tools/test_k
 - `tools/test_bauteil_erkennen.py` [-] Beweis bauteil_erkennen: kuenstliche Fassade mit 4 Segmentbogen-Arkaden (Kreissegment wie baukasten_gen.segmentbogen), 3 cm Rauschen, Luecken, Ausreisser. Kriterium (vorher): u0, u
 - `tools/test_bauteil_korrektur.py` [seg] test_bauteil_korrektur.py - synthetischer Test FOTO-KORREKTOR JE BAUTEIL (tools/bauteil_korrektur.py, 25.11.2026). CPU, ohne GPU, ohne Objektdaten. Verwandt/Vorlaeufer: tools/test_
@@ -228,6 +229,7 @@
 - `tools/test_stille_erfolge_24.py` [-] test_stille_erfolge_24.py - offene Befunde des Audits 'stille Erfolge' (modelle/AUDIT_STILLE_ERFOLGE_2026-11-23.md, Nachtrag 24.11.2026). Attrappen, Sekunden. Jeder Fall waere am a
 - `tools/test_stoermaske.py` [seg] test_stoermaske.py - SYNTHETISCHER BEWEIS fuer teil_fotoform --stoermaske (SPEC_STOERMASKE). Foto t1 = echtes Foto, t2 = dasselbe mit eingesetztem 'Stoerer' (Schachbrett-Rechteck m
 - `tools/test_stufen_parallel.py` [-] Test tools/stufen_parallel.py + gesamtkette.lauf (28.11.2026, Parallelgruppen der Kette), < 30 s, ohne GPU, Dummy-Stufen (sleep + Dateien): A Schalter aus -> {} (alter sequentielle
+- `tools/test_stufen_parallel_mono.py` [-] Mini-Test (< 30 s, ohne GPU, Dummy-Stufen) 28.11.2026 Laufzeit der Kette: stufen_parallel BREITE (Gruppe 'mono'), gesamtkette.mono_waende (gleiches Ergebnis mit/ohne RCPARK_STUFEN_
 - `tools/test_sweep_synth.py` [-] test_sweep_synth.py <objekt> --wolke w.npy: Beweistest der GPU-Sweep-Methode fuer ALLE aktiven Bauteile (modelle/archiv/METHODE_GPU_SWEEP.md). Wolke = Modellflaeche um bekannten Ve
 - `tools/test_tauschtest.py` [-] Test TAUSCHTEST-TOR (tools/tauschtest.py) + Ausladungs-Tauschtest (tools/ebenen_masse.py) + GUT-GEGEN-SCHLECHT-DIFF (tools/bestand_tor.py bestand_diff), 25.11.2026. Anlass: modelle
 - `tools/test_teil_fotoform.sh` [sh] Beweis (L-KR25): Varianten per Generator; bestanden 10.11. 11:20: OG-Fenster F1 0,891 -> 0,860 (u+0,3 m) / 0,826 (1 statt 3 Lichter), rumpf_og 0,750 -> 0,711 / 0,715. Gegenprobe te

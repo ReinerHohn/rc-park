@@ -170,6 +170,30 @@ def _code_stand_stufe(name, cmd):
     except Exception as x: return dict(werkzeuge_lauf=w, code_stand_fehler=f"{type(x).__name__}: {x}"[:200])
 
 
+def _spur_vorher(B, name):
+    """28.11.2026 STUFEN-SPUR (Schalter RCPARK_STUFEN_SPUR=1, Standard AUS; nur Messlaeufe): Stufe unter strace (tools/datei_spur.py) -> Pfad der rohen Spur, sonst None.
+    Ergebnis je Stufe eine Zeile in RCPARK_STUFEN_SPUR_AUS (Standard <daten>/stufen_spur.jsonl) -> tools/stufen_graph.py (echte Lese-/Schreibmengen, unabhaengige Stufen)."""
+    if os.environ.get("RCPARK_STUFEN_SPUR") != "1" or _TB: return None
+    if not __import__("datei_spur").verfuegbar() or os.environ.get("RCPARK_SPUR_AKTIV") == "1": return None
+    import tempfile
+    fd, p = tempfile.mkstemp(prefix=f"spur_{re.sub(r'[^A-Za-z0-9_]', '_', name)[:40]}_", suffix=".txt", dir="/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan/rc-park_tmp") else None); os.close(fd)
+    return p
+
+
+def _spur_nachher(B, name, sp, e):
+    """Rohe Spur -> Zusammenfassung (Bibliotheken/venvs weg) -> eine jsonl-Zeile; rohe Datei loeschen. Nie ein Kettenfehler."""
+    try:
+        import datei_spur as DS_
+        Z_ = DS_.zusammenfassen(DS_.lesen(sp), ohne=("/tmp",)); weg_ = ("/usr/", "/lib/", "/etc/", "/opt/", os.path.expanduser("~/.venvs/"), "/media/oem/scan/venv-", os.path.expanduser("~/.cache/"))
+        Z_ = {k: [p for p in v if not p.startswith(weg_)] for k, v in Z_.items()}
+        aus = os.environ.get("RCPARK_STUFEN_SPUR_AUS") or os.path.join(os.path.dirname(B["_pfad"]), "stufen_spur.jsonl")
+        with open(aus, "a") as f: f.write(json.dumps(dict(stufe=name, start=e.get("start"), sekunden=e.get("sekunden"), rc=e.get("rc"), **Z_), ensure_ascii=False) + "\n")
+        e["spur"] = {k: len(v) for k, v in Z_.items()}
+    except Exception as x: e["spur_fehler"] = f"{type(x).__name__}: {x}"[:200]
+    finally:
+        if os.path.exists(sp): os.remove(sp)
+
+
 def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     """Eine Stufe starten. 16.11.2026 (Stabilisierung): Ausgabe laeuft ZEILENWEISE ins Log (vorher erst am Stufenende - eine 30-Minuten-Stufe war blind, ein Haenger nicht zu erkennen);
     Zeitlimit je Stufe (Standard RCPARK_STUFE_MAX_S = 3 h, die Prozessgruppe wird beendet) - ein Haenger auf einem Kern hielt am 16.11. die Kette stundenlang an."""
@@ -185,7 +209,9 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
-        p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+        sp_ = _spur_vorher(B, name)                                                                   # 28.11.2026 RCPARK_STUFEN_SPUR=1: Lese-/Schreibmenge je Stufe (tools/datei_spur.py)
+        p = subprocess.Popen(cmd if not sp_ else __import__("datei_spur").befehl(cmd, sp_), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True,
+                             env=None if not sp_ else dict(os.environ, **{__import__("datei_spur").SPUR_AKTIV: "1"}))
         def _stop():
             abgelaufen.append(1)
             try:
@@ -203,6 +229,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
+    if sp_: _spur_nachher(B, name, sp_, e)
     B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B)
     print(f"    rc {r.returncode} ({e['sekunden']} s) {' | '.join(e['ende'])[:300]}", flush=True); return r.returncode, r.stdout
 
@@ -279,6 +306,42 @@ def ebenen_schleife_stufe(B, ZR, Z, D, fo, KD, eb_, W, ziel, log, gp_):
     neu = open(kp).read() if os.path.exists(kp) else None
     if neu != alt: bauen(B, "bauen_mit_ebenen_schleife", ziel, log)
     return erg
+
+
+def mono_waende(B, FK, Z, ZR, stl_m, log):
+    """Stufe 'mono' je Wand (tools/relief_aus_fotos_mono.py, Depth Anything V2 Small; Laeufe 1128c: 7 Waende 334 s nacheinander). -> (mono_w, mono_v, mono_u); schreibt w_['mono'] in FK.
+    28.11.2026 PARALLELGRUPPE 'mono' (Schalter RCPARK_STUFEN_PARALLEL=1, Standard AUS): je Wand liest das Werkzeug relief/<wand>_misch|_voll.npz, objekt.json,
+    messkoerper.stl, K-*.json, Fotos und schreibt NUR relief/<wand>_mono.{npz,jpg,json} (relief_aus_fotos_mono.py:326,381,395,400) -> Waende untereinander unabhaengig.
+    Die Auswahl (welche Wand) haengt nicht von den Mono-Ergebnissen ab (Bedingungen nur auf FK, misch/voll, Messkoerper). Breite nach VRAM-Buchung (je Wand --gpu_mb 3500
+    = Obergrenze, stufen_parallel.BEDARF), Auswertung in alter Reihenfolge. Leeres Ergebnis von ausfuehren (Schalter aus, Budget, Kollision) = alter Weg."""
+    import stufen_parallel as SP_
+    mono_w, mono_v, mono_u, plan = [], {}, [], []
+    for w_ in FK.get("waende", []):                                   # TOR: Korrelation je Foto mit dem Scan-Bandpass >= 0,2 (schwaechere Fotos verwirft das Werkzeug; keins uebrig = rc 4 = Wand ohne Mono-Relief)
+        rq_ = [os.path.join(Z, "relief", w_["name"] + e_ + ".npz") for e_ in ("_misch", "_voll")]; rq_ = [q_ for q_ in rq_ if os.path.exists(q_)]
+        L_, z1m = float(w_.get("laenge", 0.0)), round(min(float(w_.get("z1", 0.0)), 10.0), 2)
+        if w_.get("quader") is False and w_.get("steinzone"): z1m = round(min(z1m, float(w_["steinzone"][1])), 2)      # 24.11.2026 Quader-Tor je Zone: Putzwand mit Steinzone unten -> Mono nur in der Steinzone (Putz/Wandgemaelde korrelieren nicht mit dem Scan)
+        if w_.get("aus") or w_.get("nur_foto") or not rq_ or not os.path.exists(stl_m) or L_ < 2.0 or z1m < 2.0: mono_u.append(w_.get("name")); continue
+        mo = os.path.join(Z, "relief", w_["name"] + "_mono.npz")
+        plan.append((w_, mo, L_, z1m, [PY, "-I", "tools/relief_aus_fotos_mono.py", rq_[0], ZR, mo, "--feld", "0.1", str(round(L_ - 0.1, 2)), "0", str(z1m), "--stl", stl_m, "--min_korr", "0.2", "--gpu_mb", "3500"], rq_))
+    vor_ = {}
+    if SP_.an() and len(plan) >= 2:
+        for _, mo, _, _, _, _ in plan:
+            for e_ in (".npz", ".jpg", ".json"):
+                if os.path.exists(mo[:-4] + e_): os.remove(mo[:-4] + e_)      # wie unten (alter Weg je Wand direkt vor dem Lauf); kein Werkzeug liest die Mono-Datei einer anderen Wand
+        auf_ = [dict(name="mono_" + w_["name"], cmd=c_, ok=(0, 3, 4), liest=rq_ + [stl_m, os.path.join(ROOT, ZR)], schreibt=[mo[:-4] + e_ for e_ in (".npz", ".jpg", ".json")]) for w_, mo, _, _, c_, rq_ in plan]
+        vor_ = SP_.ausfuehren(B, "mono", auf_, log, lauf, notiz, _ABSCHLUSS, breite=int(os.environ.get("RCPARK_PARALLEL_BREITE_MONO", "2")))
+    for w_, mo, L_, z1m, c_, _ in plan:
+        if vor_: rc_ = vor_["mono_" + w_["name"]][0]
+        else:
+            for e_ in (".npz", ".jpg", ".json"):
+                if os.path.exists(mo[:-4] + e_): os.remove(mo[:-4] + e_)      # Ergebnis eines frueheren Laufs gilt nicht (das Werkzeug ueberschreibt nie)
+            rc_ = lauf(B, "mono_" + w_["name"], c_, log, ok=(0, 3, 4))[0]
+        jm = mo[:-4] + ".json"; Jm = json.load(open(jm)) if os.path.exists(jm) else {}
+        kor = [f_.get("korrelation_band_scan") for f_ in Jm.get("fotos", []) if "verworfen" not in f_]
+        w_["mono"] = dict(rc=rc_, feld=[0.1, round(L_ - 0.1, 2), 0.0, z1m], korrelation=kor, fugen_f1=(Jm.get("fugenabgleich") or {}).get("feld"), datei=os.path.basename(mo) if rc_ == 0 and os.path.exists(mo) else None)
+        mono_v[w_["name"]] = rc_
+        if w_["mono"]["datei"]: mono_w.append(w_["name"])
+    return mono_w, mono_v, mono_u
 
 
 def abnahme_nachholen(B, ziel, log):
@@ -691,6 +754,7 @@ def main():
     bp = os.path.join(D, "gesamtkette_bericht.json")
     B = json.load(open(bp)) if os.path.exists(bp) and a.ab != "anlegen" else dict(quelle=a.quelle, ziel=a.ziel, start=time.strftime("%Y-%m-%d %H:%M"), schritte=[])
     B.setdefault("schritte", []).append(dict(stufe="LAUF_START", ok=True, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), ab=a.ab, bis=a.bis, **({"teilbau": _TB["bauteil"]} if _TB else {}))); n_start = len(B["schritte"])      # 16.11.2026: der Bericht haengt alle Laeufe aneinander - Marke, damit man den letzten findet
+    if os.environ.get("RCPARK_STUFEN_SPUR") == "1": os.environ.setdefault("RCPARK_STUFEN_SPUR_AUS", os.path.join(D, "stufen_spur.jsonl"))      # 28.11.2026: auch Parallelgruppen (eigener Bericht) schreiben dorthin
     B["_pfad"] = bp; i0, i1 = STUFEN.index(a.ab), STUFEN.index(a.bis); dran = lambda s: i0 <= STUFEN.index(s) <= i1 and (not _TB or s in __import__("bauteil_schleife").TEIL_GRUPPEN)   # Teilbau: Gruppe fassaden nie (nicht teilbar)
     B.pop("schwellen_zeile", None)                                            # 25.11.2026: Zeile des Schwellen-Tors gilt nur fuer DIESEN Lauf
     QJ = os.path.join(ROOT, "modelle", a.quelle, "objekt.json"); P = os.path.join(D, "pipe")
@@ -1085,20 +1149,7 @@ def main():
     if dran("fassaden") and fk_beleg and os.environ.get("RCPARK_OHNE_MONO") != "1":      # 17.11.2026 Stufe 'mono' (nach relief_putz/steine der Fassaden-Kette): Feinrelief aus Einzelfotos,
         fkj = os.path.join(Z, "audit", "fassaden_kette.json"); FK = json.load(open(fkj)); stl_m = os.path.join(D, "messkoerper.stl"); mono_w = []; mono_v = {}; mono_u = []
         if lauf(B, "mono_messkoerper", [PY, "-W", "ignore", "-I", "tools/fassade_ortho.py", ZR, "--nur-messkoerper", stl_m], log)[0] != 0 and os.path.exists(stl_m): os.remove(stl_m)      # 22.11.2026 KREISFALL: Fotowahl (Sicht) gegen den modellfreien Messkoerper statt gegen das gebaute Modell      # tools/relief_aus_fotos_mono.py (Depth Anything V2 Small, Apache-2.0), Feld = Wand bis 10 m
-        for w_ in FK.get("waende", []):                                   # TOR: Korrelation je Foto mit dem Scan-Bandpass >= 0,2 (schwaechere Fotos verwirft das Werkzeug; keins uebrig = rc 4 = Wand ohne Mono-Relief)
-            rq_ = [os.path.join(Z, "relief", w_["name"] + e_ + ".npz") for e_ in ("_misch", "_voll")]; rq_ = [q_ for q_ in rq_ if os.path.exists(q_)]
-            L_, z1m = float(w_.get("laenge", 0.0)), round(min(float(w_.get("z1", 0.0)), 10.0), 2)
-            if w_.get("quader") is False and w_.get("steinzone"): z1m = round(min(z1m, float(w_["steinzone"][1])), 2)      # 24.11.2026 Quader-Tor je Zone: Putzwand mit Steinzone unten -> Mono nur in der Steinzone (Putz/Wandgemaelde korrelieren nicht mit dem Scan)
-            if w_.get("aus") or w_.get("nur_foto") or not rq_ or not os.path.exists(stl_m) or L_ < 2.0 or z1m < 2.0: mono_u.append(w_.get("name")); continue
-            mo = os.path.join(Z, "relief", w_["name"] + "_mono.npz")
-            for e_ in (".npz", ".jpg", ".json"):
-                if os.path.exists(mo[:-4] + e_): os.remove(mo[:-4] + e_)      # Ergebnis eines frueheren Laufs gilt nicht (das Werkzeug ueberschreibt nie)
-            rc_ = lauf(B, "mono_" + w_["name"], [PY, "-I", "tools/relief_aus_fotos_mono.py", rq_[0], ZR, mo, "--feld", "0.1", str(round(L_ - 0.1, 2)), "0", str(z1m), "--stl", stl_m, "--min_korr", "0.2", "--gpu_mb", "3500"], log, ok=(0, 3, 4))[0]
-            jm = mo[:-4] + ".json"; Jm = json.load(open(jm)) if os.path.exists(jm) else {}
-            kor = [f_.get("korrelation_band_scan") for f_ in Jm.get("fotos", []) if "verworfen" not in f_]
-            w_["mono"] = dict(rc=rc_, feld=[0.1, round(L_ - 0.1, 2), 0.0, z1m], korrelation=kor, fugen_f1=(Jm.get("fugenabgleich") or {}).get("feld"), datei=os.path.basename(mo) if rc_ == 0 and os.path.exists(mo) else None)
-            mono_v[w_["name"]] = rc_
-            if w_["mono"]["datei"]: mono_w.append(w_["name"])
+        mono_w, mono_v, mono_u = mono_waende(B, FK, Z, ZR, stl_m, log)      # 28.11.2026: Schleife als Funktion (Parallelgruppe 'mono' hinter RCPARK_STUFEN_PARALLEL, Ablauf sonst wortgleich)
         json.dump(FK, open(fkj, "w"), indent=1, ensure_ascii=False)
         ok_m, f_m = __import__("kette_beleg").bearbeitet_urteil(mono_w, mono_v, mono_u)      # 24.11.2026 AUDIT Punkt 9: 0 Waende mit Mono-Relief war "in Ordnung"
         notiz(B, "mono", ok_m, waende=mono_w, **({} if ok_m else dict(fehler=f_m + ("" if os.path.exists(stl_m) else " - kein Messkoerper (mono_messkoerper gescheitert)"))), hinweis="ANSEHEN: relief/<wand>_mono.jpg (Foto | Scan | neu); fassaden_kette.anbauen baut <wand>_mono.npz ein (seit 21.11.2026; OHNE_MONO=1 schaltet ab)")

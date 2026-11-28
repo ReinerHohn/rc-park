@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander).
+Verwandt/Vorlaeufer: tools/fassaden_kette.py parallel_plaetze (Budget-Regel), tools/job_start.sh (VRAM-Buchung), tools/stufen_graph.py + tools/datei_spur.py (Graph aus der echten Spur), tools/laufzeit_bericht.py.
 
 Schalter RCPARK_STUFEN_PARALLEL=1 (Standard AUS, bis ein echter Probelauf gleiche Ausgaben belegt). Ohne Schalter, bei weniger als 2 Stufen, bei einer
 Datei-Kollision (Schreib-Schreib oder Lesen-nach-Schreiben zwischen zwei Stufen der Gruppe) oder wenn die Summe der Stufenbedarfe das Budget uebersteigt,
@@ -28,6 +29,9 @@ KETTE_SELBST_MB = 1500        # wie fassaden_kette.parallel_plaetze: Job-Buchung
 # konvergenz = foto_diff_batch mit 2 Faeden (2 x 1330) + danach teil_fotoform; bestand_tor = teil_fotoform im Prozess (1 foto_diff gleichzeitig); malplan CPU.
 # Nach dem ersten echten Lauf mit Auslastungsmessung (audit/laufzeit.json 'stufen') ersetzen.
 BEDARF = {"bestand_tor": (3000, 1500), "konvergenz": (4000, 2700), "malplan": (1500, 0)}
+# 28.11.2026 Gruppe 'mono' (mono_<wand>, gesamtkette.mono_waende): VRAM = --gpu_mb 3500 (set_per_process_memory_fraction, relief_aus_fotos_mono.py:212) = harte Obergrenze
+# je Prozess; RAM ANNAHME 3000 (Fotos + Wandbilder je Wand). 2 gleichzeitig brauchen 7000 MiB VRAM -> nur mit Kettenbuchung RCPARK_GPU_MB >= 7000 (sonst sequentiell).
+BEDARF_MUSTER = {"mono_": (3000, 3500)}
 # Gruppe 'tor' = 7000 MiB RAM + 4200 MiB VRAM (ANNAHME s. o.); Kettenbuchung 1128d: RCPARK_RAM_MB 11000 (-> 9500), RCPARK_GPU_MB 6500 -> passt; sonst Rueckfall sequentiell.
 
 # ABHAENGIGKEITSGRAPH der Endstufen (Code-Lesen 28.11.2026; Zeilennummern = Stand des Commits, der diese Datei einfuehrt). Gruppe 'ende' = malplan + bestand_tor + konvergenz, startet NACH neben_details.
@@ -61,6 +65,10 @@ GRAPH = {
 #   Umgekehrt schreibt keine der drei eine Eingabe von konvergenz (STL, objekt.json, neben_details.json, *_auto.json, messprotokoll, Fotos, Wolke).
 # RESTRISIKO (kein Datei-Konflikt im Sinn des Graphen): gemeinsame Caches, die beide Stufen bei Fehlen anlegen - <obj>/himmelsmaske/<foto>.png (foto_pick.himmel_cached,
 #   nicht atomar; Inhalt nur vom Foto abhaengig, ein Teilstand liest sich als None -> Neuberechnung), sigma-Referenz (teil_fotoform.py:219-225, atomar per os.link).
+# 28.11.2026 GRUPPE 'mono' (gesamtkette.mono_waende, an der Stelle der Mono-Schleife; Breite nach VRAM-Buchung):
+GRAPH["mono_<wand>"] = dict(gruppe="mono",
+    liest="relief/<wand>_misch|_voll.npz (Argument 1), objekt.json (relief_aus_fotos_mono.py: fotos_dir, :230), messprotokoll/K-*.json (:232), Fotos, <daten>/messkoerper.stl (--stl)",
+    schreibt="relief/<wand>_mono.npz (:381), .jpg (:395), .json (:326 rc 4 / :400); --zwischen nur auf Wunsch (Kette setzt es nicht)")
 NICHT_PARALLEL = {
     "neben_details": "schreibt audit/neben_details.json (neben_details.py:527), das bestand_tor (bestand_tor.py:86) und konvergenz (konvergenz.py:569) lesen -> VOR der Gruppe",
     "befundliste": "liest Bericht + Log aller Stufen davor (gesamtkette.py befundliste --ab-schritt/--log) -> nach der Gruppe",
@@ -71,6 +79,12 @@ NICHT_PARALLEL = {
     "bauplan_koerper_schleife": "liest dach_profil.json der Dachstufen davor (gesamtkette.py:1046-1058), baut mit --erst_bauen selbst (STL/objekt.json) -> bauen_mit_wolkenkoerpern liest (:1059-1073)",
     "bauen": "schreibt das STL, das fast jede Folgestufe liest (gesamtkette.py bauen(), Kopf)",
 }
+
+
+def graph_eintrag(name):
+    """GRAPH-Eintrag einer Stufe; mono_<wand> -> 'mono_<wand>' (mono_messkoerper ausgenommen: NICHT_PARALLEL)."""
+    if name in GRAPH: return GRAPH[name]
+    return GRAPH["mono_<wand>"] if name.startswith("mono_") and name not in NICHT_PARALLEL else None
 
 
 def an(env=None):
@@ -152,7 +166,8 @@ def bedarf(name, A=None, env=None):
     try: u = json.loads(env.get("RCPARK_PARALLEL_BEDARF") or "{}")
     except Exception: u = {}
     if name in u: return int(u[name][0]), int(u[name][1])
-    return BEDARF.get(name, (2000, 0))
+    if name in BEDARF: return BEDARF[name]
+    return next((v for k, v in BEDARF_MUSTER.items() if name.startswith(k)), (2000, 0))
 
 
 def _gpu_belegt_mb():
@@ -183,8 +198,20 @@ class _Weiche(io.TextIOBase):
     def writable(s): return True
 
 
-def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, env=None, zurueck=()):
+def breite_nach_budget(bedarfe, ram, gpu, breite):
+    """Groesste Breite k <= breite, bei der die k GROESSTEN Bedarfe zusammen in RAM und VRAM passen (dann passt jede Auswahl von k gleichzeitig laufenden Stufen)."""
+    k = min(int(breite), len(bedarfe))
+    while k >= 2:
+        r_ = sum(sorted((b[0] for b in bedarfe), reverse=True)[:k]); g_ = sum(sorted((b[1] for b in bedarfe), reverse=True)[:k])
+        if r_ <= ram and g_ <= gpu: return k, r_, g_
+        k -= 1
+    return k, None, None
+
+
+def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, env=None, zurueck=(), breite=None):
     """auftraege: [dict(name, cmd, ok=(0,), timeout=None, liest=[...], schreibt=[...], ram_mb/gpu_mb optional)] in SEQUENTIELLER Reihenfolge.
+    breite=None: alle gleichzeitig (Gruppen 'ende'/'tor'); breite=k (28.11.2026, Gruppe 'mono'): hoechstens k gleichzeitig, Start in Reihenfolge, k nach Budget verkleinert
+    (breite_nach_budget; < 2 = sequentiell, alter Weg).
     -> {} = nicht parallel (Aufrufer laeuft den alten Weg), sonst {name: (rc, ausgabe, t_start)} fuer jede Stufe; Stufen in 'zurueck': (rc, ausgabe, t_start, paket) -
     ihre Ausgabe (stdout, Teil-Log, Bericht) bleibt liegen, bis der Aufrufer sie an ihrer alten Stelle nachreicht (nachreichen); bei Abbruch sofort."""
     env = os.environ if env is None else env
@@ -193,7 +220,12 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
     if k:
         notiz(B, f"parallel_{gruppe}", True, hinweis="Datei-Kollision - sequentiell (alter Weg)", konflikte=k[:8]); return {}
     ram, gpu = budget(env); br = sum(bedarf(A["name"], A, env)[0] for A in auftraege); bg = sum(bedarf(A["name"], A, env)[1] for A in auftraege)
-    if br > ram or bg > gpu:
+    if breite is not None:
+        k_, r_, g_ = breite_nach_budget([bedarf(A["name"], A, env) for A in auftraege], ram, gpu, breite)
+        if k_ < 2:
+            notiz(B, f"parallel_{gruppe}", True, hinweis=f"Budget reicht nicht fuer 2 gleichzeitig (RAM {ram} MiB, VRAM {gpu} MiB frei/gebucht) - sequentiell (alter Weg)"); return {}
+        breite, br, bg = k_, r_, g_
+    elif br > ram or bg > gpu:
         notiz(B, f"parallel_{gruppe}", True, hinweis=f"Budget reicht nicht (RAM {br}/{ram} MiB, VRAM {bg}/{gpu} MiB) - sequentiell (alter Weg)"); return {}
     n = len(auftraege); teil = [f"{log}.{A['name']}.teil" for A in auftraege]
     Bt = [dict(schritte=[], _pfad=t + ".bericht.json") for t in teil]; bufs = [io.StringIO() for _ in auftraege]; res = [None] * n; ende = [None] * n
@@ -216,9 +248,17 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
             Bt[i]["schritte"].append(dict(stufe=A["name"], rc=1, ok=False, sekunden=round(time.time() - t0), fehler=f"Parallelgruppe {gruppe}: {type(e).__name__} {e}"[:200]))
         res[i] = (rc, out, t0)
 
+    reihe = list(enumerate(auftraege)); sperre = threading.Lock()
+    def arbeiter():                                                     # breite=k: k Faeden holen die Stufen in Reihenfolge
+        while True:
+            with sperre:
+                if not reihe or any(c is not None for c in ende): return
+                i, A = reihe.pop(0)
+            eins(i, A)
     t_g = time.time(); sys.stdout = W
     try:
-        fd = [threading.Thread(target=eins, args=(i, A), name=f"stufe_{A['name']}") for i, A in enumerate(auftraege)]
+        if breite is None: fd = [threading.Thread(target=eins, args=(i, A), name=f"stufe_{A['name']}") for i, A in enumerate(auftraege)]
+        else: fd = [threading.Thread(target=arbeiter, name=f"{gruppe}_{k}") for k in range(breite)]
         for f in fd: f.start()
         for f in fd: f.join()
     finally:
@@ -240,7 +280,7 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
     echt.flush()
     summe = sum(e.get("sekunden") or 0 for i in range(n) for e in Bt[i]["schritte"])
     notiz(B, f"parallel_{gruppe}", True, stufen=[A["name"] for A in auftraege], wand_s=wand, summe_s=summe, ersparnis_s=summe - wand,
-          rc_je_stufe={A["name"]: res[i][0] for i, A in enumerate(auftraege)})
+          rc_je_stufe={A["name"]: (res[i][0] if res[i] else None) for i, A in enumerate(auftraege)}, **({"breite": breite} if breite else {}))
     code = next((c for c in ende if c is not None), None)
     if code is not None:
         for nm_ in pakete: nachreichen(B, log, pakete[nm_])

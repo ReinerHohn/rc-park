@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer
 mitlaufen, bei jedem Lauf pruefen, was sich noch verbessern laesst"; Kette 1127b 2,6 h bei Last ~8 von 28 Kernen, GPU 0 %).
+Verwandt/Vorlaeufer: tools/laufzeit_bericht.py (Auswertung je Stufe), tools/stufen_parallel.py (Parallelgruppen), tools/job_start.sh (Buchung), tools/aufwand_log.py.
 
 Leichter Hintergrundprozess, den tools/gesamtkette.py zu Beginn eines Job-Laufs selbst startet (KEIN Cron/Zeitplan: er endet mit der Kette - Elternprozess weg,
 max_h erreicht oder SIGTERM aus abschluss()). Je Takt eine JSON-Zeile: t (Epoche), kerne (belegte Kerne aus /proc/stat, 0..N), kerne_p / kerne_e (P-Kerne 0-15,

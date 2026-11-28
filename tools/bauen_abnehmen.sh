@@ -17,7 +17,9 @@ PY=/media/oem/scan/venv-seg/bin/python
 MIT=$(mktemp); exec > >(tee "$MIT") 2>&1      # 16.11.2026: Mitschrift, damit am Ende gezaehlt wird, was NEBEN dem Pruefstand schiefging (die Nebenpruefungen enden mit "|| true")
 if [ "$2" != "--nur-pruefen" ]; then
   GEN=$($PY -c "import json;print(json.load(open('$OBJ'))['generator'])")
-  T_BAU=$(date +%s); echo "+ $GEN"; eval "$GEN"
+  # 28.11.2026 RCPARK_BAU_CACHE=1 (Standard AUS, tools/bau_cache.py): gleiche gelesene Eingaben wie ein frueherer Bau (strace-Spur) -> dessen Ausgaben zurueck statt neu rechnen;
+  # alles danach (kette_beleg, Pruefstand, Tore) unveraendert. Ohne Schalter der alte Weg (eval).
+  T_BAU=$(date +%s); echo "+ $GEN"; if [ "${RCPARK_BAU_CACHE:-0}" = "1" ]; then python3 -I tools/bau_cache.py bauen "$1" "$GEN"; else eval "$GEN"; fi
   # 24.11.2026 (Kettenlauf 1122u): Generator schrieb ein LEERES STL (84 Byte), im Modus RCPARK_NUR_BAUEN=1 kam trotzdem rc 0 + ERGEBNIS-Zeile -> alle Folgestufen
   # stuerzten mit KeyError 'world'. Bau gilt nur, wenn das STL aus objekt.json existiert, seit Baubeginn geschrieben wurde und > 0 Dreiecke hat (tools/kette_beleg.py).
   STL_B=$($PY -c "import json;o=json.load(open('$OBJ'));print(o.get('stl') or 'modelle/stl/$1_1-87.stl')")
