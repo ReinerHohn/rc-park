@@ -31,6 +31,7 @@ reserviert round(A x max_fotos) Plaetze fuer Kameras mit quelle 'zusatz:*' (waeh
 kanten_bericht: kameras_je_quelle, gewaehlt_je_quelle. Waechter: tools/test_kantenstufe_zusatzanteil.py.
 29.11.2026 RANG WAND (--rang wand / KANTEN_RANG): Sichtanteil zaehlte Rueckwaende mit; neu Wandabdeckung (Flaechenstichprobe mit Normalen, zugewandt cos > 0,15,
 grober Tiefenpuffer gegen Verdeckung) x px/m, kombinierbar mit --zusatz_anteil. Waechter: tools/test_kantenstufe_rang_wand.py.
+Offener Messkoerper: normalen_aussen (Strahlen je Dreieck, Seite mit mehr freier Sicht = aussen, Guard 90 % Flaeche sonst zweiseitig); Waechter test_kantenstufe_normalen.py.
 Verwandt: tools/ausrichtung_zusatz.py (setzt quelle), tools/kameras_zusatz.py (K-Dateien der Zusatzfotos), tools/teile_sichtpruefung.py (eigene Fotowahl je Teil).
 Vorlaeufer: kanten_tiefe_sweep_flaeche.py-Aufrufe von Hand (kam_lot2-Kameras, Kaufhaus).
 """
@@ -136,7 +137,8 @@ def wand_kennwerte(k, V, N, cos_min=0.15, raster=(48, 36), ztol=0.03, zabs=0.3, 
     R = np.array(k["Rn"]); t = np.array(k["tn"]); C = np.array(k["C"]); X = V @ R.T + t; z = X[:, 2]; vorn = z > 0.5
     zs = np.where(vorn, z, 1.0); u = k["f"] * X[:, 0] / zs + k["cx"]; v = k["f"] * X[:, 1] / zs + k["cy"]
     w = C - V; cos = (N * w).sum(1) / np.maximum(np.linalg.norm(w, axis=1), 1e-9)
-    if zweiseitig: cos = np.abs(cos)                                          # Normalenrichtung unbekannt (Koerper nicht geschlossen): Verdeckung macht dann nur der Tiefenpuffer
+    if np.ndim(zweiseitig): cos = np.where(zweiseitig, np.abs(cos), cos)        # je Punkt: Aussenrichtung nicht eindeutig (normalen_aussen) -> |cos|
+    elif zweiseitig: cos = np.abs(cos)                                        # Normalenrichtung unbekannt (Koerper nicht geschlossen): Verdeckung macht dann nur der Tiefenpuffer
     m = vorn & (u >= 0) & (u < k["W"]) & (v >= 0) & (v < k["H"]) & (cos > cos_min)
     if not m.any(): return (0.0, 0.0, 0, np.zeros(len(V), bool)) if maske else (0.0, 0.0, 0)
     gx, gy = raster; zel = (np.clip((v[m] / k["H"] * gy).astype(int), 0, gy - 1) * gx + np.clip((u[m] / k["W"] * gx).astype(int), 0, gx - 1))
@@ -154,6 +156,48 @@ def messkoerper_stichprobe(S, anzahl=4000, seed=0):
     geschlossen = bool(S.is_watertight)
     if geschlossen and S.volume < 0: N = -N
     return np.asarray(P, float), N, geschlossen
+
+
+def fibonacci_richtungen(n):
+    i = np.arange(n) + 0.5; phi = np.arccos(1 - 2 * i / n); th = np.pi * (1 + 5 ** 0.5) * i
+    return np.c_[np.cos(th) * np.sin(phi), np.sin(th) * np.sin(phi), np.cos(phi)]
+
+
+def normalen_aussen(S, strahlen=64, min_diff=0.15, boden_m=0.5, min_anteil=0.9):
+    """29.11.2026: Aussenrichtung je Dreieck eines OFFENEN Messkoerpers (LoD2 flach: Teilstuecke, Boden fehlt, Windung uneinheitlich).
+    Je Seite s = +-Normale: Strahlen aus der Dreiecksmitte in die Halbkugel um s*n (Fibonacci-Richtungen); ein Strahl ENTKOMMT, wenn er kein Dreieck trifft
+    und nicht nach unten geht (Boden schliesst den Koerper; abwaerts = blockiert). Aussen = Seite mit mehr entkommenen Strahlen; eindeutig, wenn die
+    Differenz der Anteile >= min_diff. Waagrechte Flaechen in Bodennaehe (< boden_m ueber min z) = Boden, aussen nach unten (Regel).
+    Guard: eindeutiger Flaechenanteil < min_anteil -> alles zweiseitig (Meldung). -> (N_aussen je Dreieck, eindeutig je Dreieck, info)."""
+    Vt = np.asarray(S.vertices, float); Fc = np.asarray(S.faces); N = np.asarray(S.face_normals, float).copy(); A = np.asarray(S.area_faces, float)
+    M = Vt[Fc].mean(1); z0 = float(Vt[:, 2].min()); D = fibonacci_richtungen(strahlen); eps = 1e-3 * max(float(np.ptp(Vt, axis=0).max()), 1.0)
+    ein = np.zeros(len(Fc), bool); boden = (np.abs(N[:, 2]) > 0.9) & (M[:, 2] < z0 + boden_m)
+    N[boden] = [0.0, 0.0, -1.0]; ein[boden] = True
+    for f in np.flatnonzero(~boden):
+        anteil = []
+        for s in (1.0, -1.0):
+            d = D[(D @ (s * N[f])) > 0.05]; ab = d[:, 2] < -0.05; o = np.repeat((M[f] + s * eps * N[f])[None], len(d), 0)
+            try: tr = S.ray.intersects_any(o, d)
+            except Exception: tr = np.zeros(len(d), bool)
+            anteil.append(float((~tr & ~ab).mean()) if len(d) else 0.0)
+        if anteil[1] > anteil[0]: N[f] = -N[f]
+        ein[f] = abs(anteil[0] - anteil[1]) >= min_diff
+    fl = float(A[ein].sum() / max(A.sum(), 1e-12)); ok = fl >= min_anteil
+    info = dict(normalen_eindeutig_flaeche=round(fl, 3), normalen_dreiecke=int(len(Fc)), normalen_einseitig=bool(ok),
+                normalen_text=f"Aussenrichtung eindeutig fuer {fl:.0%} der Flaeche" + ("" if ok else f" < {min_anteil:.0%} -> zweiseitig (|cos|)"))
+    return N, (ein if ok else np.zeros(len(Fc), bool)), info
+
+
+def stichprobe_ausgerichtet(S, anzahl=4000, seed=0):
+    """Wie messkoerper_stichprobe; Normalen eines geschlossenen Koerpers ueber das Volumen, eines offenen ueber normalen_aussen.
+    -> (P, N, zweiseitig je Punkt (bool-Array), info)."""
+    import trimesh
+    P, fi = trimesh.sample.sample_surface(S, anzahl, seed=seed)
+    if S.is_watertight and S.is_winding_consistent:
+        N = np.asarray(S.face_normals[fi], float) * (-1.0 if S.volume < 0 else 1.0)
+        return np.asarray(P, float), N, np.zeros(len(fi), bool), dict(normalen_eindeutig_flaeche=1.0, normalen_einseitig=True, normalen_text="geschlossener Koerper")
+    Nf, ein, info = normalen_aussen(S)
+    return np.asarray(P, float), Nf[fi], ~ein[fi], info
 
 
 def waehlen_wand(K, V, N, n, Q=None, anteil=0.0, zweiseitig=False, abdeckung_min=0.01, d_max=80.0, cos_min=0.15):
@@ -414,8 +458,8 @@ def main():
         Q = {}; K = kameras(A, a.bilder, Q); json.dump(K, open(KJ, "w"))
         V = S.sample(4000, seed=0) if len(S.faces) else S.vertices                # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
         if a.rang == "wand":                                                    # Variante F: Wandabdeckung (zugewandt, unverdeckt) x px/m
-            Vw, Nw, geschl = messkoerper_stichprobe(S); t0_ = time.time()
-            wahl, sek, zinfo, _ = waehlen_wand(K, Vw, Nw, a.max_fotos, Q, a.zusatz_anteil, zweiseitig=not geschl)
+            Vw, Nw, zw, ninfo = stichprobe_ausgerichtet(S); t0_ = time.time(); bericht.update(**ninfo); print("Normalen:", ninfo["normalen_text"], flush=True)
+            wahl, sek, zinfo, _ = waehlen_wand(K, Vw, Nw, a.max_fotos, Q, a.zusatz_anteil, zweiseitig=zw); zinfo["zweiseitig"] = round(float(np.mean(zw)), 3)
             bericht.update(zusatz_anteil=a.zusatz_anteil, wahl_s=round(time.time() - t0_, 1), **zinfo)
         elif a.zusatz_anteil > 0:
             wahl, sek, zinfo = waehlen_zusatz(K, np.asarray(V), a.max_fotos, Q, a.zusatz_anteil, a.zusatz_sicht_min); bericht.update(zusatz_anteil=a.zusatz_anteil, **zinfo)
