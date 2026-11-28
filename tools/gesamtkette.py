@@ -837,6 +837,9 @@ def main():
     if t_k is not None:                                                  # 23.11.2026 AUDIT: kantenstufe endet bei fehlendem Suchraum (rc 4) VOR kam/kam_wahl, bei < 6 Kameras VOR dem Sweep -
         beleg(B, "kanten", [os.path.join(KD, n_) for n_ in ("kam.json", "kam_wahl.json", "sweep.npz")], t_k, altstand_beiseite=True,      # Foto-Tor, Ebenen-Bauplan, Vordach und
               folge="Altstaende beiseite; Foto-Tor, bauplan_ebenen/vordach_profil und kanten_fertig rechnen in diesem Lauf NICHT mit Kameras/Sweep eines frueheren Laufs")   # kanten_fertig lasen sonst den Stand eines frueheren Laufs
+        if os.path.exists(os.path.join(KD, "kam_wahl.json")):            # 28.11.2026 NUTZUNGSBILANZ: erreichen registrierte Zusatzfotos (Handy) die Kantenstufe? (Fehler 28.11.: 399 Fotos nur in der dichten Wolke)
+            rc_n, _ = lauf(B, "foto_nutzung", [PY, "-I", "tools/foto_nutzung_bilanz.py", ZR, "--ausrichtung", AU_K, "--kanten", KD, "--aus", os.path.join(Z, "audit", "foto_nutzung.json")], log, ok=(0, 3))
+            if rc_n == 3: notiz(B, "foto_nutzung_ergebnis", False, fehler="registrierte Zusatzfotos erreichen die Kantenstufe NICHT (tools/foto_nutzung_bilanz.py, audit/foto_nutzung.json) - sie wirken nur in der dichten Wolke; kanten_mit_zusatz/zusatz_ordner pruefen")
     for s_ in ("fototor", "fassaden", "seiten"):                         # 17.11.2026: ohne Ausrichtung fielen diese Stufen STILL aus ("alle in Ordnung" bei 0 Stufen)
         if dran(s_) and not os.path.exists(AU): notiz(B, s_, False, fehler=f"keine Ausrichtung {AU} - Stufe {s_} NICHT gelaufen")
     if dran("fototor") and os.path.exists(AU):
