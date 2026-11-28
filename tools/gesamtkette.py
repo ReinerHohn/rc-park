@@ -636,7 +636,7 @@ def main():
     if pf_aus: print(f"ACHTUNG: PREFLIGHT AUS (RCPARK_PREFLIGHT=test_aus, nur Testobjekt {a.ziel})", flush=True)
     if not TEILLAUF and not pf_aus:                                           # 25.11.2026 PREFLIGHT (tools/kette_preflight.py, < 1 min): 23 % der Kettenzeit 1122* waren Infrastruktur (Generator/daten fehlten
         t_pf = time.time(); import kette_preflight as KPF                     # im Arbeitsbaum, NameError, Syntax) - alles vor der ersten Stufe pruefbar. Rot -> Abbruch, nichts gerechnet.
-        F_pf, H_pf = KPF.pruefen(ROOT, a.ziel, a.quelle, dran=[s_ for s_ in STUFEN if dran(s_)],
+        F_pf, H_pf = KPF.pruefen(ROOT, a.ziel, a.quelle, dran=[s_ for s_ in STUFEN if dran(s_)], teilbau=bool(_TB), daten=D,     # 28.11.: + TEILBAU_IN_OBJEKT
                                  platz=lambda: ("PLATZ ZU KNAPP (tools/platz_pruefen.py)" if platz_tor_rc() != 0 else platz_fehler([D])))
         for z_ in KPF.zeilen(F_pf, H_pf): print(z_, flush=True)
         notiz(B, "preflight", not F_pf, sekunden=round(time.time() - t_pf), **({"fehler": "; ".join(f"{c_}: {t_}" for c_, t_ in F_pf)[:800]} if F_pf else {}), **({"hinweise": H_pf} if H_pf else {}))
