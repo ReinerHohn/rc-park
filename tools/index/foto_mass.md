@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (124)
+# Werkzeuge: foto_mass (125)
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
 - `tools/bilder_holen.py` [seg] bilder_holen.py - PIPELINE-SCHRITT: Fotos einer Attraktion aus freien Quellen holen - nur die mit MEHRWERT fuer die Fotowolke.
@@ -43,6 +43,7 @@
 - `tools/foto_modell_homografie.py` [seg] foto_modell_homografie.py — PERSPEKTIV-GENAUER Bewerter Realität gegen Modell für (nahezu) planare Fassaden OHNE EXIF-Intrinsics.
 - `tools/foto_modell_overlay.py` [seg] foto_modell_overlay.py — das ECHTE 3D-Modell halbtransparent & perspektivisch ins Foto.
 - `tools/foto_modell_vergleich.py` [-] foto_modell_vergleich.py — FAIRER Foto↔Modell-Vergleich (generisch).
+- `tools/foto_nutzung_bilanz.py` [-] foto_nutzung_bilanz.py <objekt.json> --ausrichtung A.json --kanten KANTEN_DIR [--aus audit/foto_nutzung.json] [--streng]
 - `tools/foto_overlay.py` [seg] foto_overlay.py - scharfe STL-Kanten (Winkel > 25 Grad) mit der kalibrierten Kamera K-<nr>.json (rvec,t,f_px,cx,cy; R*X+t wie foto_kalibrieren.py) ueber das echte Foto legen (Regis
 - `tools/foto_pick.py` [seg] foto_pick.py - Ankerpunkte im VOLLBILD auf +-2 px: automatische Spitzen/Kugeln + Lupenblatt fuer Handpicks.
 - `tools/foto_pick_pruefen.py` [seg] foto_pick_pruefen.py - PFLICHT vor jedem Buendel: Picks (gruen) und projizierte Anker (blau, aus der Einzelkamera) ins Foto zeichnen, mit Namen. foto_pick_pruefen.py modelle/<objek
