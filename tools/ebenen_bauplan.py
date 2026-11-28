@@ -28,6 +28,22 @@ def nur_passt(i, nur):
     return any(i == p or (p.endswith("*") and i.startswith(p[:-1])) for p in nur.split(",") if p)
 
 
+def limap_ergaenzen(e, tol=0.15):
+    """28.11.2026: LIMAP-3D-Linien als zweite Kantenquelle (tools/limap_kantenquelle.py) hinter Schalter RCPARK_LIMAP_LINIEN=<linien.json> (Standard aus).
+    Mit Schalter: <ebene>/sweep_linien.npz = Sweep + Linienpunkte der Ebene (ref -1, quelle 1), e['sweep'] zeigt darauf, e['sweep_nur'] = alter Sweep, e['linien'] = Bericht.
+    Guard/Fallback: ohne Schalter, ohne/leere Datei, ohne Sweep, Rahmen passt nicht (Versatz > tol) oder keine Linie in der Ebene -> alter Sweep. -> zu nutzender Sweep-Pfad."""
+    pfad = os.environ.get("RCPARK_LIMAP_LINIEN", "").strip(); alt = e.get("sweep")
+    if not pfad or not alt or not os.path.exists(alt): return alt
+    from limap_kantenquelle import linien_laden, ebene_mit_linien
+    L = linien_laden(pfad)
+    if L is None: e["linien"] = dict(ok=False, grund=f"Linien-Datei fehlt/leer: {pfad}"); return alt
+    neu = os.path.join(os.path.dirname(alt), "sweep_linien.npz"); b = ebene_mit_linien(e, L, neu, "beides", tol); e["linien"] = b
+    if not (b.get("geschrieben") and b.get("merge")):
+        if os.path.exists(neu): os.remove(neu)
+        return alt
+    e["sweep_nur"] = alt; e["sweep"] = neu; e["punkte"] = int(len(np.load(neu)["P"])); return neu
+
+
 def frontal_kameras(K, e, wahl, n_max=24, winkel=45.0, min_sicht=0.5, max_gsd=0.03, n_proben=600):
     """24.11.2026 (Befund 1122z f02/Ost: 1316 Fotokantenpunkte statt 13 501 an f00): die Kantenstufe waehlt 80 Kameras GLOBAL (12 Azimut-Sektoren um die Modellmitte,
     Abstand <= 80 m, Rang Sicht/sqrt(Abstand)). Fuer f02 lagen 49 SfM-Kameras frontal (< winkel Grad), sehen >= 50 % der Wand und hatten 1,2-6,6 cm/px - KEINE davon in
@@ -117,6 +133,7 @@ def main():
                             "--nbdist", "80", "--refs", str(a.refs if kw_e == KW else a.refs + len(plus))] + (["--nb_rel", "1.3"] if kw_e != KW else []) + ["--nb", "12", "--maxpx", str(a.maxpx)], capture_output=True, text=True)
         e["punkte"] = int(len(np.load(sw)["P"])) if os.path.exists(sw) else 0; e["sweep"] = sw if e["punkte"] else None; e["sekunden"] = round(time.time() - t0)
         if r.returncode != 0 or not e["punkte"]: e["fehler"] = (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["?"])[-1][:200]
+        if e["punkte"]: sw = limap_ergaenzen(e)      # 28.11.2026: Schalter RCPARK_LIMAP_LINIEN (Standard aus = alter Weg)
         if e["punkte"]:
             n_ok += 1; Pp = np.load(sw)["P"].astype(float); w_ = (Pp[:, :2] - o) @ n - e["w"] - kipp(ne, (Pp[:, :2] - o) @ d, Pp[:, 2]); e["auf_ebene_anteil"] = round(float((np.abs(w_) < 0.15).mean()), 3)
         if e["art"] == "vorbau" and a.bild and e["punkte"]:

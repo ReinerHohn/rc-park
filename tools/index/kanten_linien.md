@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (60)
+# Werkzeuge: kanten_linien (61)
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
 - `tools/epilinie.py` [seg] epilinie.py - Epipolarlinie eines Pixelpicks in weiteren Kameras (Hilfe fuer foto_mass.py --tri).
@@ -36,6 +36,7 @@
 - `tools/koerper_kantenliste.py` [-] koerper_kantenliste.py - Koerper (v11) als Kantenliste mit Kopplungsgruppen fuer das kantenneutrale Tor (tools/kanten_tor.py) und Rueckweg der Korrekturen.
 - `tools/konsolen_sweep.py` [seg] konsolen_sweep.py - Konsolen-Phase und -Form per GPU-Sweep gegen die Stabilitaetskarten ALLER Fotos, die die Konsolenzone sehen (Wiederholungsprior).
 - `tools/limap_auswerten.py` [seg] LIMAP-Linien -> Netzrahmen exportieren und gegen Fotokanten messen (Kontrolle: gleiche Linien um 1,5 m verschoben). venv-limap: limap_auswerten.py <out_dir/geometry_guided_final_mo
+- `tools/limap_kantenquelle.py` [seg] LIMAP-3D-Linien als ZWEITE KANTENQUELLE je Ebene (28.11.): Linien in Ebene +-Band, Spur >= 3 -> Punkte wie sweep.npz['P'], Gegenprobe/Guard Rahmenversatz, Merge; Kette: ebenen_bauplan.limap_ergaenzen hinter RCPARK_LIMAP_LINIEN. Aufruf: limap_kantenquelle.py <linien.json> <ebenen> <aus> --modus beides|linien|sweep
 - `tools/limap_kantenzwang.py` [gen] LIMAP-Linien als Zusatzkanten am Wolkennetz: duenne Stege (4-Eck-Prismen) entlang netzferner Linien, Rahmen Wolke->STL mm = m/0.087. Aufruf: limap_kantenzwang.py NETZ.stl LINIEN.np
 - `tools/limap_lauf.py` [col] LIMAP (BSD-3) 3D-Liniensegmente aus dem dichten COLMAP-Ergebnis (entzerrte Fotos 1600 px + MVS-Tiefenkarten). Aufruf (venv-limap): limap_lauf.py <dicht_dir> <out_dir> [detektor=lsd
 - `tools/limap_proto.py` [col] LIMAP-Prototyp Stufe 2 (venv-limap): limap_proto.py OUTDIR [--detektor lsd] (nach limap_proto_vor.py)
