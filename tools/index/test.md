@@ -1,4 +1,4 @@
-# Werkzeuge: test (237)
+# Werkzeuge: test (239)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -207,7 +207,8 @@
 - `tools/test_verbund_schwachstellen.py` [-] Synthetischer Test verbund_schwachstellen.py (Sekunden): zwei dichte Bildgruppen, verbunden ueber 1 / 3 / 10 Bruecken-Bilder; eine Gruppe allein. Erwartet: Gelenk bei 1 Bild (zu_du
 - `tools/test_verlustbilanz.py` [-] test_verlustbilanz.py - Verlustbilanz (tools/verlustbilanz.py) an synthetischen Kettenordnern (Sekunden, keine echten Daten). Faelle: (1) Nulllauf schwabentor-1122: gewaehlter Clip
 - `tools/test_versuch_log.py` [-] Test versuch_log: Eintrag, Identitaetswarnung (BS7-Fall), Fehlschlag, Liste. Exit 0 = ALLE BESTANDEN.
-- `tools/test_viewer_v2.py` [-] test_viewer_v2.py - fester Test (28.11.2026) fuer tools/viewer_v2_bauen.py ohne echte Daten: (1) COLMAP-Binaerleser: selbst geschriebenes cameras.bin/images.bin (mit Bildpunkten, d
+- `tools/test_viewer_staende.py` [-] test_viewer_staende.py - fester Mini-Test (< 1 s, ohne trimesh) fuer tools/viewer_staende.py (28.11.2026): (1) --stand traegt ein, gleicher Name ersetzt, --weg entfernt, --liste ba
+- `tools/test_viewer_v2.py` [gen] test_viewer_v2.py - fester Test (28.11.2026) fuer tools/viewer_v2_bauen.py ohne echte Daten: (1) COLMAP-Binaerleser: selbst geschriebenes cameras.bin/images.bin (mit Bildpunkten, d
 - `tools/test_vis_mapping.py` [-] test_vis_mapping.py - Beweis und Dauerwaechter fuer die Zuordnung vis-Index -> Bild (Register CV/CW).
 - `tools/test_vorbau_beleg.py` [-] test_vorbau_beleg.py - synthetisch, CPU, < 5 s (23.11.2026, Befund Kette 1122t: 'Vorbau f03' West war ein Phantom).
 - `tools/test_vorbau_keine_treppe.py` [gen] Test (24.11.2026, RUECKFALL Treppenkloetze Kette 1122z/zb/zc Schwabentor; Verwandt: test_vorbau_pfosten.py, test_vorbau_beleg.py; Vorlaeufer: Sackgasse 21.11. "Hoehenfeld als Gesta

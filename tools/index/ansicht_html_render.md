@@ -1,4 +1,4 @@
-# Werkzeuge: ansicht_html_render (24)
+# Werkzeuge: ansicht_html_render (25)
 - `tools/bauwerk_szene.py` [gen] bauwerk_szene.py — ein BAUWERK-Mesh ins echte LGL-Gelände setzen.
 - `tools/beobachtung_aus_viewer.py` [-] Viewer-Klick -> Beobachtung in der Masstabelle (Regel 2, Lehre L48/L48b: Fund per GEOMETRIE dem Teil zuordnen, nicht raten). Eingabe: der JSON-Text aus dem Viewer ("Alle kopieren")
 - `tools/combined_view.py` [-] combined_view.py — KOMBINIERTE Vorschau: Rippen-Skelett + HAUT + Einhäng-Platte.
@@ -22,4 +22,5 @@
 - `tools/tunnel_preview3d.py` [gen] tunnel_preview3d.py — drehbarer 3D-Viewer: Gelände-Gitter + GLEISBETT + Portal-Galerie.
 - `tools/viewer_bauen.py` [gen] viewer_bauen.py — H0-Modelle (STL) in EINE selbstenthaltene 3D-HTML packen (three.js, Drehen/Zoomen/Gitter/H0-Figur).
 - `tools/viewer_bauen.sh` [sh] viewer_bauen.sh <objekt> [ausgabe.html] - 3D-Viewer in EINEM Befehl: Modell-STL (Referenz), Nullstart-/Vergleichs-STL, Nebengebaeude, rohe + entzerrte Fotowolke (mit Farben). Einhe
+- `tools/viewer_staende.py` [-] viewer_staende.py - MODELLSTAENDE eines Objekts (nur STL, keine dichte Wolke) in EINER selbstenthaltenen 3D-HTML zum Drehen und Vergleichen: Umschalter je Stand, 'Vergleich' (mehre
 - `tools/viewer_v2_bauen.py` [gen] viewer_v2_bauen.py - 3D-Seite 'Version 2' (three.js) je Objekt, Nachfolger von tools/modell_3d_html.py (28.11.2026, Schwabentor inkl. Bruecke). Alle Ebenen im Rahmen von objekt.jso

@@ -1,5 +1,7 @@
 """viewer_v2_bauen.py - 3D-Seite 'Version 2' (three.js) je Objekt, Nachfolger von tools/modell_3d_html.py (28.11.2026, Schwabentor inkl. Bruecke).
 Alle Ebenen im Rahmen von objekt.json (u, v, z ueber rahmen.gelaende = Modellsystem der Pruefwerkzeuge); nichts von Hand ausgerichtet.
+Verwandt: tools/viewer_staende.py (nur Modellstaende mit fester Standliste, ruft dieses Werkzeug), tools/viewer_stl_wolke.py, tools/kh_dicht_viewer.py.
+Vorlaeufer: tools/modell_3d_html.py.
 
 Ebenen (jede schaltbar): Modell (STL 1:87 -> m, fuer die Anzeige per Quadrik-Vereinfachung ausgeduennt), dichte Wolke mit Fotofarben (Voxel-Ausduennung,
 optional nur Punkte der gefilterten Anzeige-Wolke), Handykameras als Pyramiden (COLMAP-Modell + SFM-AUSRICHTUNG -> Modellrahmen; Steg-Kameras farbig),

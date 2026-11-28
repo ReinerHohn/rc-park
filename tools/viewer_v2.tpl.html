@@ -62,6 +62,7 @@ label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(-
 .stand{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
 .stand:first-of-type{border-top:0;padding-top:0}
 .stand[hidden]{display:none}
+label[hidden],#ueberblock[hidden]{display:none}   /* 28.11.: label{display:flex} ueberstimmte hidden - fehlende Ebenen standen trotzdem in der Liste */
 </style>
 
 <div class="kopf">
@@ -98,6 +99,7 @@ label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(-
       <label><input type="checkbox" id="c-b" checked><span class="punkt" style="background:var(--bruecke)"></span>Brücke (Lage, nicht gebaut)</label>
       <label><input type="checkbox" id="c-d"><span class="ramp"></span>DOM1-Laser (1-m-Pixel)<small id="n-d"></small></label>
       <label><input type="checkbox" id="c-2"><span class="punkt" style="background:var(--accent)"></span>LoD2-Wände</label>
+      <label><input type="checkbox" id="c-f" checked><span class="punkt" style="background:var(--mess)"></span>H0-Figur 1,75 m + 10-m-Maßstab</label>
       <label><input type="range" id="r-p" min="0.02" max="0.2" step="0.01" value="0.06" aria-label="Punktgröße Wolke" style="flex:1;min-width:0">Punktgröße</label>
       <label><input type="range" id="r-o" min="0.2" max="1" step="0.05" value="1" aria-label="Deckkraft Modell" style="flex:1;min-width:0">Deckkraft</label>
     </div>
@@ -107,6 +109,12 @@ label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(-
       <label><input type="checkbox" id="c-v">Vergleich: mehrere Stände übereinander</label>
       <div id="standtext" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="annahme" id="standhinweis"></div>
+      <div id="ueberblock" style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px">
+        <span class="etikett">Überblenden A → B</span>
+        <label>A <select id="u-a" aria-label="Stand A"></select></label>
+        <label>B <select id="u-b" aria-label="Stand B"></select></label>
+        <label><input type="range" id="r-u" min="0" max="1" step="0.01" value="0" aria-label="Überblendung von A nach B" style="flex:1;min-width:0"><small id="u-wert">nur A</small></label>
+      </div>
     </div>
     <div class="block">
       <span class="etikett">Farben</span>
@@ -168,7 +176,7 @@ function staende() { ST.forEach((s, i) => { snetz[i].visible = sicht_.has(i); co
   $("standmarke").textContent = "Modellstand: " + (an.length ? an.map(s => s.name).join(" + ") : "keiner"); $("standmarke").hidden = !mgruppe.visible;
   $("n-m").textContent = an.map(s => (s.n / 1000).toFixed(0) + " k △").join(" / "); kanten(); }
 ST.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.id = "sb-" + i; b.innerHTML = `<span class="punkt" style="background:var(--st${i % 4})"></span>${s.name}`;
-  b.onclick = () => { if ($("c-v").checked) { sicht_.has(i) ? sicht_.delete(i) : sicht_.add(i); } else sicht_ = new Set([i]); mgruppe.visible = true; $("c-m").checked = true; staende(); };
+  b.onclick = () => { deckkraft(+$("r-o").value); $("u-wert").textContent = "aus (Standknopf)"; if ($("c-v").checked) { sicht_.has(i) ? sicht_.delete(i) : sicht_.add(i); } else sicht_ = new Set([i]); mgruppe.visible = true; $("c-m").checked = true; staende(); };
   $("standwahl").append(b);
   const d = document.createElement("div"); d.className = "stand"; d.id = "st-" + i;
   d.innerHTML = `<div class="annahme"><span class="punkt" style="background:var(--st${i % 4})"></span> <em>${s.name}</em>${i === (DATA.stand_start || 0) ? " · beim Öffnen gezeigt" : ""}</div>`
@@ -234,14 +242,34 @@ if (DATA.l2) { const g = new THREE.BufferGeometry(); g.setAttribute("position", 
   ebenen["2"] = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(css("--accent")) })); ebenen["2"].visible = false; szene.add(ebenen["2"]); }
 else $("c-2").closest("label").hidden = true;
 const raster = new THREE.GridHelper(120, 24); raster.material.transparent = true; raster.material.opacity = 0.18; szene.add(raster);
+// H0-Figur (Mensch 1,75 m = 2,0 cm bei 1:87) + 10-m-Massstab mit 1-m-Strichen, neben dem Fuss des Modells (nur Anzeige, keine Messgroesse; 28.11.)
+let fmarke = document.createElement("div"), fpos = null; fmarke.className = "marke"; fen.append(fmarke);
+{ const g = new THREE.Group(), fm = new THREE.MeshPhongMaterial({ color: new THREE.Color(css("--mess")), flatShading: true });
+  const rumpf = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 1.5, 12), fm); rumpf.position.y = 0.75;
+  const kopf = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 10), fm); kopf.position.y = 1.625; g.add(rumpf, kopf);
+  const L = []; for (let m = 0; m <= 10; m++) { const h = m % 5 ? 0.15 : 0.4; L.push(m, 0.02, 0, m, 0.02 + h, 0); } L.push(0, 0.02, 0, 10, 0.02, 0);
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(L), 3));
+  const balken = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: new THREE.Color(css("--mess")) })); balken.position.x = 0.6; g.add(balken);
+  g.position.set(bb.max.x + 1.5, bb.min.y, bm.z); ebenen.f = g; szene.add(g); fpos = new THREE.Vector3(bb.max.x + 1.5, bb.min.y + 2.1, bm.z);
+  fmarke.textContent = "H0-Figur 1,75 m ≙ 2,0 cm · Balken 10 m ≙ 11,5 cm"; }
 // Schalter
-for (const id of Object.keys(ebenen)) { const c = $("c-" + id); if (!c || id === "k") continue; c.checked = ebenen[id].visible; c.onchange = e => { ebenen[id].visible = e.target.checked; if (id === "b" && bmarke) bmarke.hidden = !e.target.checked; if (id === "m") staende(); }; }
+for (const id of Object.keys(ebenen)) { const c = $("c-" + id); if (!c || id === "k") continue; c.checked = ebenen[id].visible; c.onchange = e => { ebenen[id].visible = e.target.checked; if (id === "b" && bmarke) bmarke.hidden = !e.target.checked; if (id === "f") fmarke.hidden = !e.target.checked; if (id === "m") staende(); }; }
 $("c-k").checked = false; $("c-k").onchange = kanten;
 $("c-v").onchange = e => { if (!e.target.checked && sicht_.size > 1) { sicht_ = new Set([[...sicht_][0]]); staende(); } };
 function deckkraft(o) { for (const m of smat) { m.transparent = o < 0.99; m.opacity = o; m.depthWrite = o > 0.95; m.needsUpdate = true; } }
 $("r-o").oninput = e => { deckkraft(+e.target.value); $("c-t").checked = +e.target.value < 0.99; };
 $("c-t").onchange = e => { const o = e.target.checked ? 0.45 : 1; $("r-o").value = o; deckkraft(o); };
 $("r-p").oninput = e => { if (wmat) wmat.size = +e.target.value; };
+// Ueberblenden (28.11., viewer_staende.py): Stand A mit Deckkraft 1-t, Stand B mit t; Standknopf oder Deckkraft-Regler beendet die Ueberblendung
+const UA = $("u-a"), UB = $("u-b");
+ST.forEach((s, i) => { for (const u of [UA, UB]) { const o = document.createElement("option"); o.value = i; o.textContent = s.name; u.append(o); } });
+UA.value = 0; UB.value = ST.length - 1; if (ST.length < 2) $("ueberblock").hidden = true;
+function ueberblenden() { const a = +UA.value, b = +UB.value, t = +$("r-u").value; sicht_ = new Set(a === b ? [a] : [a, b]); $("c-v").checked = a !== b; mgruppe.visible = true; $("c-m").checked = true; staende();
+  smat.forEach((m, i) => { const o = a === b ? 1 : i === a ? 1 - t : i === b ? t : 1; m.transparent = o < 0.99; m.opacity = o; m.depthWrite = o >= 0.5; m.needsUpdate = true; snetz[i].renderOrder = o >= 0.5 ? 0 : 1; });
+  if (a !== b) { snetz[a].visible = t < 0.99; snetz[b].visible = t > 0.01; kanten(); }
+  const txt = a === b ? `nur ${ST[a].name}` : `${ST[a].name} ${Math.round((1 - t) * 100)} % · ${ST[b].name} ${Math.round(t * 100)} %`;
+  $("u-wert").textContent = txt; $("standmarke").textContent = "Überblendung: " + txt; }
+$("r-u").oninput = ueberblenden; UA.onchange = ueberblenden; UB.onchange = ueberblenden;
 // Sichten: Himmelsrichtungen aus dem Rahmen (DATA.nord = Nord in u, v)
 const N3 = new THREE.Vector3(DATA.nord[0], 0, -DATA.nord[1]).normalize(), O3 = new THREE.Vector3(DATA.ost[0], 0, -DATA.ost[1]).normalize(), UP = new THREE.Vector3(0, 1, 0);
 const ziel = (DATA.ziel ? new THREE.Vector3(DATA.ziel[0] - C0[0], DATA.ziel[2], -(DATA.ziel[1] - C0[1])) : bm.clone());
@@ -295,14 +323,15 @@ function groesse() { const w = fen.clientWidth, h = fen.clientHeight; ren.setSiz
 new ResizeObserver(groesse).observe(fen); groesse(); thema();
 // Startansicht und Ebenen aus der Adresse: #sicht=nord&aus=w,c
 const H_ = new URLSearchParams(location.hash.slice(1));
-for (const id of (H_.get("aus") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = false; const c = $("c-" + id); if (c) c.checked = false; if (id === "b" && bmarke) bmarke.hidden = true; }
+for (const id of (H_.get("aus") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = false; const c = $("c-" + id); if (c) c.checked = false; if (id === "b" && bmarke) bmarke.hidden = true; if (id === "f") fmarke.hidden = true; }
 for (const id of (H_.get("an") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = true; const c = $("c-" + id); if (c) c.checked = true; }
 if (H_.get("stand") !== null) { const w = H_.get("stand").split(",").map(Number).filter(i => i >= 0 && i < ST.length); if (w.length) { sicht_ = new Set(w); if (w.length > 1) $("c-v").checked = true; } }
+if (H_.get("ueber")) { const u = H_.get("ueber").split(",").map(Number); if (u.length === 3 && u[0] < ST.length && u[1] < ST.length) { UA.value = u[0]; UB.value = u[1]; $("r-u").value = u[2]; } }
 if (H_.get("halb")) { $("c-t").checked = true; $("c-t").onchange({ target: $("c-t") }); }
-staende();
+staende(); if (H_.get("ueber")) ueberblenden();
 if (H_.get("thema")) { document.documentElement.dataset.theme = H_.get("thema"); thema(); }
 sicht(H_.get("sicht") || "start");
-function bild() { st.update(); kompass(); ren.render(szene, kam); marke(bmarke, bpos || new THREE.Vector3()); if (mp.length === 2) marke(mmarke, mp[0].clone().lerp(mp[1], 0.5)); }
+function bild() { st.update(); kompass(); ren.render(szene, kam); marke(bmarke, bpos || new THREE.Vector3()); marke(fmarke, fpos); if (mp.length === 2) marke(mmarke, mp[0].clone().lerp(mp[1], 0.5)); }
 bild();
 // #abbild=1: Standbild des Canvas als <img> (Headless-Kontrollbild; Firefox --screenshot erfasst WebGL-Canvas sonst nicht)
 if (H_.get("abbild")) { const im = new Image(); im.src = ren.domElement.toDataURL(); im.alt = "Standbild"; im.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; ren.domElement.after(im); }
