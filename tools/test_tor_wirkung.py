@@ -44,10 +44,21 @@ def kette_stufen(pfad=os.path.join(H, "gesamtkette.py")):
     for c in ast.walk(ast.parse(open(pfad).read())):
         if not (isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "lauf" and len(c.args) >= 3): continue
         st = name(c.args[1]); wz = next((x.value for x in ast.walk(c.args[2]) if isinstance(x, ast.Constant) and isinstance(x.value, str) and x.value.startswith("tools/")), None)
+        if not st: continue                                               # Name nicht im Quelltext (z. B. _st() der Parallelgruppe): Auftrag steht in ende_auftraege, unten
         ok = (0,)
         for k in c.keywords:
             if k.arg == "ok": ok = tuple(e.value for e in k.value.elts)
-        if st: out.setdefault(st, []).append((wz, ok, c.lineno))
+        out.setdefault(st, []).append((wz, ok, c.lineno))
+    # 28.11.2026 (Merge Parallelgruppe): malplan/bestand_tor/konvergenz laufen ueber gesamtkette.ende_auftraege() -> dict(name=..., cmd=[...], ok=(...)) zaehlt wie lauf()
+    for f in ast.walk(ast.parse(open(pfad).read())):
+        if not (isinstance(f, ast.FunctionDef) and f.name == "ende_auftraege"): continue
+        for c in ast.walk(f):
+            if not (isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "dict"): continue
+            kw = {k.arg: k.value for k in c.keywords}
+            if not ("name" in kw and "cmd" in kw and isinstance(kw["name"], ast.Constant)): continue
+            wz = next((x.value for x in ast.walk(kw["cmd"]) if isinstance(x, ast.Constant) and isinstance(x.value, str) and x.value.startswith("tools/")), None)
+            ok = tuple(e.value for e in kw["ok"].elts) if "ok" in kw else (0,)
+            out.setdefault(kw["name"].value, []).append((wz, ok, c.lineno))
     return out
 
 
