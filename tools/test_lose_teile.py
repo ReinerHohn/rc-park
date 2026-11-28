@@ -66,5 +66,27 @@ pruef(L.get(2.0, {}).get("splitter") is True and q.get("splitter") is False, "D:
 pruef(L.get(3.1, {}).get("kontakt_ecken", 0) >= 1 and L.get(3.1, {}).get("luecke_mm") == 0.0, "D: Kneifstelle erkannt (gemeinsame Ecke, Luecke 0)")
 pruef(any("LOSE TEILE: 3" in z for z in LT.zeilen(B)), "D: Summenzeile 'LOSE TEILE: 3'")
 
+# ---- E: FAHNEN (28.11.2026 Kette 1128i: Faecher ueber ebene Wand, im Viewer schraege 'Fahne') ------------------------------------------------------
+# Ebene Wandscheibe 124 x 1,2 x 414 mm (Druckmassstab) mit 60 Verzahnungsstufen 0,8 x 2 mm an einer Kante: manifold3d trianguliert die grosse Flaeche als Faecher.
+wz = M.cube((124.0, 1.2, 414.0))
+for i_ in range(60): wz = wz + M.cube((0.8, 1.2, 2.0)).translate((124.0, 0.0, 300.0 + 3.0 * i_))
+me_ = wz.to_mesh(); V_ = np.array(me_.vert_properties)[:, :3].astype(float); F_ = np.asarray(me_.tri_verts)
+n_roh = int(BT.fahnen_maske(V_, F_).sum())
+pruef(n_roh > 50, f"E Rot-Probe: manifold-Faecher hat Fahnen ({n_roh})")
+td = temp_ordner("test_fahnen_"); p_alt, p_neu = os.path.join(td, "alt.stl"), os.path.join(td, "neu.stl")
+os.environ["OHNE_FAHNEN_AUFLOESEN"] = "1"; BT.stl_schreiben(wz, p_alt); del os.environ["OHNE_FAHNEN_AUFLOESEN"]; BT.stl_schreiben(wz, p_neu)
+m_alt, m_neu = trimesh.load(p_alt, force="mesh"), trimesh.load(p_neu, force="mesh")
+fa, fn = LT.fahnen_bericht(m_alt, 1.0), LT.fahnen_bericht(m_neu, 1.0)
+pruef(fa["anzahl"] > 50 and fa["laengste_mm"] > 300, f"E: Tor meldet alten Schreibweg rot ({fa['anzahl']} Fahnen, laengste {fa['laengste_mm']} mm)")
+pruef(fn["anzahl"] == 0, f"E: stl_schreiben (fahnen_aufloesen) -> 0 Fahnen (ist {fn['anzahl']})")
+pruef(m_neu.is_watertight and abs(m_neu.volume - m_alt.volume) < 1e-3 * m_alt.volume and abs(m_neu.area - m_alt.area) < 1e-4 * m_alt.area,
+      f"E: Form unveraendert (wasserdicht {m_neu.is_watertight}, Volumen {m_alt.volume:.1f} -> {m_neu.volume:.1f}, Flaeche {m_alt.area:.1f} -> {m_neu.area:.1f})")
+pruef(any(z.startswith("FAHNEN: 0 ") for z in LT.fahnen_zeilen(fn)) and any("aufloesen" in z for z in LT.fahnen_zeilen(fa)), "E: Zeilen 'FAHNEN: n' mit Hinweis auf den Bauschritt")
+# Gegenprobe: echte schmale Leiste (1 x 1 x 15 mm, Kante < 20 mm) ist keine Fahne; 1 x 1 x 120-mm-Band wird geteilt, bleibt aber gleich geformt
+band = M.cube((120.0, 1.0, 1.0)); Vb = np.array(band.to_mesh().vert_properties)[:, :3].astype(float); Fb = np.asarray(band.to_mesh().tri_verts)
+V2b, F2b, ib = BT.fahnen_aufloesen(Vb, Fb); tb = trimesh.Trimesh(V2b, F2b, process=False)
+pruef(ib["vorher"] > 0 and ib["nachher"] == 0 and tb.is_watertight and abs(tb.volume - 120.0) < 1e-6, f"E: 120-mm-Band 1 x 1 mm: Fahnen {ib['vorher']} -> {ib['nachher']}, Volumen {tb.volume:.4f}")
+leiste = M.cube((15.0, 1.0, 1.0)); pruef(int(BT.fahnen_maske(np.array(leiste.to_mesh().vert_properties)[:, :3], np.asarray(leiste.to_mesh().tri_verts)).sum()) == 0, "E: 15-mm-Leiste ist keine Fahne")
+
 print("ALLE OK" if not fehler else f"{len(fehler)} FEHLER")
 sys.exit(1 if fehler else 0)
