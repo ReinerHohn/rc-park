@@ -52,6 +52,7 @@ Kapitel: `Doku/modellbau/` · Methoden: `modelle/archiv/METHODIK_KOMPLETT.md`, `
 - 11.10. · 1,2-m-Hirschsprung true-scale → ⚠ Material ∝ Fläche² (~31 kg/700 €) · 60 cm Sweet Spot
 - 28.10. · Feindetail als Mikro-Geometrie (31.560 Sprossenteile) → ✗ nicht watertight · ↺ 20.11. entschieden: echte Löcher/Relief, aber druckbar ≥ 0,8 mm, keine Mikroteile
 - · S9-Laser über HP-Dock / Pack-Report vertraut → ⚠ Serial-Abbruch · USB direkt; echten G-Code-Bereich prüfen (442 statt 410 mm)
+- 28.11. · Kette 1128d/e Schwabentor: Pruefstand „3 Koerper (Soll 1)“ ohne Zuordnung → ✓ Ursache · loser Quader 7×7×13 mm = `bauteile.kastenkoerper_aus_wolkenrest` kasten0 (w0 aus Wolkenmessung, Wand f01 danach −0,26 m versetzt) → Kontakt-Guard (Rückseite bis an die gebaute Wand, sonst nicht gebaut); 1-mm-Krumen an Ecke w06/w07 z 0,31–0,41 haengt nur an EINER Ecke (Kneifstelle, 2-cm-Relief) – offen · `tools/lose_teile.py` meldet je losem Teil Lage/Lücke/Wand/Beleg, `tools/test_lose_teile.py`
 
 ## Offen
 - Druck: 9 Steinplatten mehrteilig (meist 2 Stücke); Bausatz ohne Steinplatten; Testdruck Steinplatte (Fugen 0,35 mm sichtbar?); `druck_paneele.py` nicht gebaut (Stand 20.11.) [ZIEL Übergabe, PIPELINE_FASSADEN Z.456]

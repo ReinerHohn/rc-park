@@ -34,6 +34,8 @@ fi
 if $PY -c "import json,sys; sys.exit(0 if 'druck_teilung' in json.load(open('$OBJ')) else 1)"; then $PY -W ignore -I tools/druck_teilung.py "$1" | tail -3 || echo "druck_teilung fehlgeschlagen (Pruefung Ueberhang je Teil faellt durch)"; fi
 $PY -W ignore -I tools/freiraum_audit.py "$OBJ" || echo "freiraum_audit fehlgeschlagen - Freiraumpruefung wird nan (FEHLER)"   # Sichtstrahlen gegen Modell (nur mit objekt.json "freiraum")
 set +e; $PY -W ignore -I tools/pruefstand.py "$OBJ"; RC=$?; set -e
+# 28.11.2026 (Kette 1128d: 'Anzahl getrennte Koerper 3 (Soll 1)' ohne Zuordnung): Pruefstand rot -> je losem Teil Lage/Luecke/Wand/Bauschritt-Beleg melden (nur Bericht, loescht nichts)
+if [ "$RC" != "0" ]; then STL_L=$($PY -c "import json;o=json.load(open('$OBJ'));print(o.get('stl') or 'modelle/stl/$1_1-87.stl')"); [ -f "$STL_L" ] && { $PY -W ignore -I tools/lose_teile.py "$STL_L" --objekt "$OBJ" | grep -E "^LOSE|^LOSES|Beleg" | head -12 || true; }; fi
 if $PY -c "import json,sys; sys.exit(0 if json.load(open('$OBJ')).get('hoehen_tor') else 1)"; then set +e; $PY -W ignore -I tools/hoehe_gegen_dom1.py "$OBJ"; RH=$?; set -e; if [ "$RH" = "3" ]; then echo "HOEHEN-TOR (DOM1) NICHT BESTANDEN"; [ "$RC" = "0" ] && RC=3; elif [ "$RH" != "0" ]; then echo "HOEHEN-TOR (DOM1) NICHT GEPRUEFT: tools/hoehe_gegen_dom1.py abgestuerzt (rc $RH) - gilt NICHT als bestanden"; [ "$RC" = "0" ] && RC=3; fi; fi   # 15.11.2026: Modell-Oberseite gegen Laser (objekt.json hoehen_tor: true)      # 17.11.2026: nur rc 3 zaehlte - ein Absturz des Tors (rc 1) galt als bestanden
 # 15.11.2026: Pflichtbild Modell NEBEN Foto aus der Fotokamera (objekt.json "neben_fotos": [FOTO, "FOTO x0 y0 x1 y1", ...]) - erst an diesem Bild sah man Uhr/Putz/Fremdkoerper-Fehler
 $PY -c "
