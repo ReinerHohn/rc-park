@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Test ENDMODELL-TOR + QUELLEN-WAECHTER (28.11.2026, Audit: Wolkenscheiben-Dach/Wolken-kasten0 liefen an allen Foto-Toren vorbei).
+Verwandt: tools/test_bestand_tor.py (gleiches Muster, Messung aus Datei statt GPU). Vorlaeufer: keiner. Ohne GPU und ohne Daten (~2 s).
+'Welche Pruefung haette es am ersten Tag gefunden?' = genau diese beiden; GEGENPROBE = das alte Verhalten muss rot ergeben.
+  1. Zonen automatisch aus dem Modell: Dachflaeche (ab z ...), Traufe (z_unten/z_oben), Kasten (koerper_auto mit Rahmen), Treppenturm (rund mit Kreis),
+     Band mit Fassaden-Id -> Wandzone; ganze Wand (> halbe Modellhoehe) und Element, das nur einen Koerper beschreibt (kasten0), KEINE eigene Zone.
+  2. GEGENPROBE Endmodell: Wolkenscheiben-Dach (Praezision 0,30 je Foto) -> 'ENDMODELL ROT: dach_... NICHT BELEGT'; Modus melden rc 0, streng rc 5.
+  3. NULLKONTROLLE: alle Zonen belegt -> kein Rot, Bestand angelegt; derselbe Stand nochmal -> kein Rot; Dach F1 0,70 -> 0,55 -> RUECKSCHRITT (rot).
+  4. GEGENPROBE Quellen-Waechter: Wolkenscheiben-Dach, Wolken-kasten ohne Fotomass, 'Traufe NICHT aus Fotos ... Wolke' -> rot; Fotodach, LoD2 nur Hoehe,
+     Turm mit foto_umriss, Relief mit Fotokanten -> gruen; melden rc 0, streng rc 5.
+  5. gesamtkette.endmodell_tore: melden -> Notiz ok=True mit 'rot'; streng -> Notiz rot; Aufruf steht NACH dem letzten Bau (bauen_mit_bauplan) und nach bestand_tor."""
+import os, sys, json, io, contextlib, time
+HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER); sys.path.insert(0, HIER)
+import endmodell_tor as ET, quellen_waechter as QW
+from pfade import temp_ordner
+
+FEHLER = []
+def pruef(ok, text):
+    print(("    ok " if ok else "    FEHLER ") + text)
+    if not ok: FEHLER.append(text)
+
+FOTOS = [f"foto{i}" for i in range(6)]
+td = temp_ordner("test_endmodell_tor_")
+od = os.path.join(td, "modelle", "obj_test"); dd = os.path.join(td, "daten"); os.makedirs(os.path.join(od, "audit")); os.makedirs(os.path.join(od, "messprotokoll")); os.makedirs(os.path.join(dd, "fassade"))
+for f in FOTOS: open(os.path.join(od, "messprotokoll", f"K-{f}.json"), "w").write("{}")
+op = os.path.join(od, "objekt.json"); json.dump(dict(generator="true", stl="nicht_da.stl"), open(op, "w"))
+json.dump(dict(fassaden=[dict(id="f00", o=[0, 0, 0], d=[1, 0, 0], n=[0, -1, 0], u=[0, 10], fotos={f: dict(zellen=100 - i) for i, f in enumerate(FOTOS)}),
+                         dict(id="f01", o=[10, 0, 0], d=[0, 1, 0], n=[1, 0, 0], u=[0, 10], fotos={f: dict(zellen=50 - i) for i, f in enumerate(FOTOS[::-1])})]),
+          open(os.path.join(dd, "fassade", "fassaden.json"), "w"))
+ELEM = [
+    dict(seite="dach", element="Dach Teil 0 (Fotodach)", quelle="Fotos: Sichtkegel-Schnitt der Himmelskante aus 336 Fotos (tools/dach_aus_fotos.py)", traufe=38.3, hoehe=50.0),
+    dict(seite="wand", element="Teil 1 (ohne Dachmessung)", quelle="LoD2 Wandoberkante", hoehe=37.0),
+    dict(seite="dach", element="Dach als Schichtprofil ab z 37.0 m: Traufe halb 6.35 x 5.92 m", quelle="dichte Wolke, 18 Scheiben je 0.5 m (tools/dach_profil_wolke.py); ersetzt das LoD2/Laser-Dach"),
+    dict(seite="dach", element="Traufkasten -d aus Fotos: Ueberstand 1.08 m", quelle="tools/traufe_aus_fotos.py: Kanten-Sweep waagrechter Traufkanten in 97 kalibrierten Fotos", z_unten=37.7, z_oben=38.1, ueberstand=1.08),
+    dict(seite="dach", element="Traufe +d NICHT aus Fotos: weiter aus Wolke/DOM1-Scheiben (vorlaeufig)", quelle="tools/traufe_aus_fotos.py"),
+    dict(seite="wand", element="Kasten kasten0: breit 0.63 m, 0.58 m vor der Wand, z 0.00..1.17 m", quelle="dichte Wolke: Rest am Modell (221 Punkte)"),
+    dict(seite="wand", element="Band f01 z 17.18-17.56 m, u 0.45..2.33", quelle="tools/linien_bauteile.py: waagerechte Fotokanten (Ebenen-Sweep, 11 Fotos)", z0=17.18, z1=17.56, u0=0.45, u1=2.33, ausladung=0.3, wand_w=0.0),
+    dict(seite="wand", element="Korrektur wl_f00 f00: u -6.08..6.19 z -0.08..36.86", quelle="Abweichungsschleife: Wandebene aus Fotokanten", kennzahl_vorher=1, kennzahl_nachher=2),
+    dict(seite="wand", element="Feinrelief mono w00_mono_q.npz", quelle="putz_wandbild.relief_kanten_beleg (triangulierte Fotokanten der Wandebene)", koerper=3),
+]
+KOERPER = dict(quelle="tools/wolke_rest.py + tools/koerper_schleife.py", haufen=[
+    dict(id="rund0", form="rund", angenommen=True, kasten=[0.85, 21.68, 1.0, 3.95, 24.74, 10.94], kreis=dict(x=1.53, y=22.91, r=1.555, quelle="foto_umriss"), mass_quelle="foto_umriss"),
+    dict(id="kasten0", form="kasten", angenommen=True, kasten=[3.93, 20.64, 1.0, 4.35, 21.4, 1.38],
+         mass=dict(o=[3.595, 20.893], d=[-0.0326, 0.9995], n=[0.9995, 0.0326], u0=-0.2, u1=0.43, w0=-0.03, w1=0.54, z0=1.0, z1=1.17)),
+    dict(id="band7", form="band", angenommen=False, kasten=[4, 10, 7, 6, 19, 11])])
+json.dump(ELEM, open(os.path.join(od, "elemente.json"), "w")); json.dump(KOERPER, open(os.path.join(od, "audit", "koerper_auto.json"), "w"))
+BBOX = "-9,8,6,25,53"
+
+def mess(werte):
+    """{zone-praefix: praez} -> teil_fotoform-Bericht (praez = recall je Foto, kleine feste Streuung)."""
+    Zn = ET.zonen_ableiten(od, dd, (-9, 8, 6, 25), 53.0); t = {}
+    for z in Zn:
+        p = next((v for k, v in werte.items() if z.startswith(k)), 0.7)
+        t[z] = {f: dict(praez=round(p + 0.01 * (i % 3 - 1), 4), recall=round(p + 0.01 * (i % 3 - 1), 4)) for i, f in enumerate(FOTOS)}
+    return dict(teile=t)
+
+def lauf(werte, modus="melden", name="m"):
+    mp = os.path.join(td, name + ".json"); json.dump(mess(werte), open(mp, "w")); out = io.StringIO()
+    with contextlib.redirect_stdout(out): rc = ET.main([op, "--daten", dd, "--bbox=" + BBOX, "--messung", mp, "--modus", modus])
+    return rc, out.getvalue(), json.load(open(os.path.join(od, "audit", "endmodell_tor.json")))
+
+try:
+    # 1. Zonen
+    Zn = ET.zonen_ableiten(od, dd, (-9, 8, 6, 25), 53.0); nm = sorted(Zn)
+    pruef(any(z.startswith("dach_z370-530") for z in nm), f"1a. Dachflaeche 'ab z 37.0' -> Scheibe bis Oberkante {nm}")
+    pruef(any(z.startswith("dach_z383-500") for z in nm) and any(z.startswith("traufkasten_z377-381") for z in nm), "1b. Fotodach + Traufkasten (z_unten/z_oben) als Zone")
+    pruef(Zn.get("rund_x2y23z1", {}).get("geo", {}).get("art") == "rund", "1c. Treppenturm (koerper rund mit Kreis) -> Rundzone")
+    pruef("kasten_x4y21z1" in Zn and Zn["kasten_x4y21z1"]["geo"]["o"] == [3.595, 20.893], "1d. kasten0 -> Kastenzone im Rahmen o/d/n")
+    pruef(not any(z.startswith("kasten_z") for z in nm), "1e. Element 'Kasten kasten0' bekommt keine zweite (Scheiben-)Zone")
+    pruef(not any(z.startswith("korrektur") for z in nm) and not any("band_x5" in z for z in nm), "1f. ganze Wand (> halbe Hoehe) und nicht angenommener Haufen: keine Zone")
+    pruef(Zn.get("band_f01_z172-176", {}).get("fassade") == "f01", "1g. Band mit Fassaden-Id -> Wandzone f01")
+    pruef(all("." not in z for z in nm), "1h. Zonennamen ohne Punkt (Name = STL-Datei)")
+    F_ = ET.fotos_waehlen(od, dd, Zn); pruef(all(len(v) >= 3 for v in F_.values()) and F_["band_f01_z172-176"][0] == "foto5", "1i. Fotos je Zone (Wandzone: Fotos der Fassade, Rest reihum)")
+
+    # 2. Gegenprobe Wolkenscheiben-Dach
+    bp = os.path.join(od, "bestand", "endmodell_tor.json")
+    rc, out, J = lauf({"dach_z370": 0.30}, "melden", "g1")
+    pruef(rc == 0 and "ENDMODELL ROT: dach_z370-530 NICHT BELEGT" in out and not os.path.exists(bp), f"2a. GEGENPROBE melden: Wolkenscheiben-Dach rot, rc 0, kein Bestand (rc {rc})")
+    rc, out, J = lauf({"dach_z370": 0.30}, "streng", "g2"); pruef(rc == 5, f"2b. GEGENPROBE streng: rc 5 (rc {rc})")
+
+    # 3. Nullkontrolle + Bestand
+    rc, out, J = lauf({}, "streng", "n1"); pruef(rc == 0 and not J["rot"] and os.path.exists(bp), f"3a. alle belegt -> gruen, Bestand angelegt (rc {rc}, rot {J['rot'][:2]})")
+    rc, out, J = lauf({}, "streng", "n2"); pruef(rc == 0 and not J["rot"], f"3b. NULLKONTROLLE derselbe Stand: kein Rot (rc {rc})")
+    rc, out, J = lauf({"dach_z383": 0.55}, "streng", "n3")
+    pruef(rc == 5 and any("dach_z383-500" in r and "RUECKSCHRITT" in r for r in J["rot"]), f"3c. Dach F1 0,70 -> 0,55 (ueber Sollwert, aber schlechter als Bestand) -> RUECKSCHRITT (rc {rc}, {J['rot'][:2]})")
+
+    # 4. Quellen-Waechter
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out): rc = QW.main([op])
+    Q = json.load(open(os.path.join(od, "audit", "quellen_waechter.json"))); rn = " | ".join(r["name"] for r in Q["rot"])
+    pruef("Dach als Schichtprofil" in rn and "Kasten kasten0" in rn and "kasten kasten0" in rn and "Traufe +d NICHT" in rn, f"4a. GEGENPROBE: Wolkenscheiben-Dach, Wolken-kasten (elemente + koerper), Traufe NICHT aus Fotos rot: {rn}")
+    pruef(not any(k in rn for k in ("Fotodach", "Teil 1", "rund0", "Feinrelief", "Traufkasten -d", "Band f01")), "4b. Fotodach, LoD2 nur Hoehe, Turm foto_umriss, Relief/Band aus Fotokanten gruen")
+    pruef(rc == 0 and "QUELLE ROT:" in out.getvalue(), "4c. melden: rc 0 + Zeilen 'QUELLE ROT'")
+    with contextlib.redirect_stdout(io.StringIO()): rc = QW.main([op, "--modus", "streng"])
+    pruef(rc == 5, f"4d. streng: rc 5 (rc {rc})")
+
+    # 5. gesamtkette
+    import gesamtkette as GK
+    GK.notiz = lambda B_, name, ok, **k: B_["schritte"].append(dict(stufe=name, ok=ok, **k))
+    def stub(modus):
+        def l_(B_, name, cmd, log, ok=(0,), timeout=None, platz=()):
+            js = "quellen_waechter.json" if name == "quellen_waechter" else "endmodell_tor.json"
+            json.dump(dict(modus=modus, rot=["dach_z370-530 NICHT BELEGT"]), open(os.path.join(od, "audit", js), "w")); return (5 if modus == "streng" else 0), ""
+        return l_
+    for modus, soll in (("melden", True), ("streng", False)):
+        GK.lauf = stub(modus); Bk = dict(schritte=[])
+        with contextlib.redirect_stdout(io.StringIO()): GK.endmodell_tore(Bk, op, od, dd, "/dev/null")
+        u = [e for e in Bk["schritte"] if e["stufe"].endswith("_urteil")]
+        pruef(len(u) == 2 and all(e["ok"] is soll and e["n_rot"] == 1 for e in u), f"5. gesamtkette {modus}: beide Notizen ok={soll} mit rot")
+    src = open(os.path.join(HIER, "gesamtkette.py")).read(); i_call = src.rfind("endmodell_tore(B, ZR, Z, D, log)")
+    import re as _re; letzter_bau = max(m.start() for m in _re.finditer(r'bauen\(B, "bauen_', src))
+    pruef(i_call > letzter_bau and i_call > src.find('"tools/bestand_tor.py"') and "def endmodell_tore" not in src[i_call - 5:i_call + 40], "5b. Aufruf nach dem letzten Bau (bauen_*) und nach bestand_tor")
+finally:
+    pass
+print("ERGEBNIS:", "OK" if not FEHLER else f"{len(FEHLER)} FEHLER")
+sys.exit(1 if FEHLER else 0)
