@@ -13,6 +13,7 @@ Vergleich: Familie >= WACHS_FAKTOR x Vorlauf und >= WACHS_MIN_S mehr = "gewachse
 rc 0 = Bericht geschrieben (auch mit Hinweisen: Bericht, kein Tor), rc 2 = Log nicht lesbar.
 """
 import argparse, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from collections import OrderedDict
 
 TEUER_S = 120          # ANNAHME: unter 2 min je Lauf lohnt das Zusammenlegen nicht (Kette 1122x: 163 min Summe, Stufen < 2 min zusammen ~25 %)
@@ -129,14 +130,108 @@ def bericht(log, vorlauf=None, ab_zeile=0, unterlog=None, job=None):
                 vergleich=vgl, hinweise=hinweise)
 
 
+LEER_KERNE = 2.0          # ANNAHME: unter 2 belegten Kernen und < 5 % GPU = Leerlauf (die Kette selbst + Werkzeugstart belegen ~1 Kern)
+LEER_GPU = 5.0
+REGR_FAKTOR = 1.2         # ANNAHME: Wandzeit-Schwankung gleicher Laeufe bisher < 1,1x (1122zl 97 / 1122zm 107 min); ab 1,2x und +10 min = Hinweis
+REGR_MIN = 10.0
+
+
+def stufen_aus_bericht(pfad, ab_schritt=0):
+    """Laeufe (mit 'sekunden') ab der Marke LAUF_START aus gesamtkette_bericht.json -> [dict(stufe, start, sekunden, parallel)], [Parallelnotizen]."""
+    try: S = json.load(open(pfad)).get("schritte") or []
+    except Exception: return [], []
+    la = [dict(stufe=e["stufe"], start=e.get("start"), sekunden=int(e.get("sekunden") or 0), parallel=e.get("parallel")) for e in S[ab_schritt:] if "sekunden" in e and "rc" in e]
+    pa = [e for e in S[ab_schritt:] if str(e.get("stufe", "")).startswith("parallel_")]
+    return la, pa
+
+
+def auslastung_lesen(pfad):
+    out = []
+    try:
+        for z in open(pfad):
+            try: out.append(json.loads(z))
+            except Exception: pass
+    except OSError: pass
+    return sorted(out, key=lambda p: p.get("t") or 0)
+
+
+def _mittel(ps, k):
+    v = [p[k] for p in ps if p.get(k) is not None]
+    return round(sum(v) / len(v), 2) if v else None
+
+
+def auswerten(stufen, proben, parallel_notizen=(), ncpu=None):
+    """Wandzeit, Auslastung je Stufe und gesamt, Leerlauf, Kosten (Kern-h, GPU-h), Top-5 mit 'parallelisierbar' laut tools/stufen_parallel.py."""
+    import stufen_parallel as SP
+    ncpu = ncpu or os.cpu_count() or 1
+    mit_t = [s for s in stufen if s.get("start")]
+    wand = (max(s["start"] + s["sekunden"] for s in mit_t) - min(s["start"] for s in mit_t)) if mit_t else sum(s["sekunden"] for s in stufen)
+    rechen = sum(s["sekunden"] for s in stufen)
+    for s in mit_t:
+        ps = [p for p in proben if s["start"] <= (p.get("t") or 0) <= s["start"] + s["sekunden"]]
+        s.update(kerne=_mittel(ps, "kerne"), gpu=_mittel(ps, "gpu"), proben=len(ps))
+    G = {}
+    if len(proben) >= 2:
+        kh = gh = leer = 0.0; ges = 0.0
+        for p0, p1 in zip(proben, proben[1:]):
+            dt = max(0.0, (p1.get("t") or 0) - (p0.get("t") or 0)); ges += dt; k = p1.get("kerne") or 0.0; g = p1.get("gpu")
+            kh += k * dt; gh += (g or 0.0) / 100.0 * dt; leer += dt if (k < LEER_KERNE and (g is None or g < LEER_GPU)) else 0.0
+        G = dict(kerne_mittel=_mittel(proben, "kerne"), kerne_p_mittel=_mittel(proben, "kerne_p"), kerne_e_mittel=_mittel(proben, "kerne_e"), gpu_mittel=_mittel(proben, "gpu"),
+                 vram_max_mb=max((p["vram_mb"] for p in proben if p.get("vram_mb") is not None), default=None),
+                 ram_frei_min_mb=min((p["ram_frei_mb"] for p in proben if p.get("ram_frei_mb") is not None), default=None),
+                 cpu_ungenutzt=round(1 - (_mittel(proben, "kerne") or 0) / ncpu, 3), leerlauf_anteil=round(leer / ges, 3) if ges else None,
+                 kern_stunden=round(kh / 3600, 2), gpu_stunden=round(gh / 3600, 2), proben=len(proben), kerne_rechner=ncpu)
+    top = sorted(stufen, key=lambda s: -s["sekunden"])[:5]
+    for s in top:
+        g = SP.GRAPH.get(s["stufe"])
+        s["parallelisierbar"] = (f"ja (Gruppe {g['gruppe']}" + (", lief parallel)" if s.get("parallel") else ", Schalter RCPARK_STUFEN_PARALLEL=1)")) if g else \
+                                (f"nein: {SP.NICHT_PARALLEL[s['stufe']]}" if s["stufe"] in SP.NICHT_PARALLEL else "ungeprueft (kein Eintrag im Abhaengigkeitsgraph tools/stufen_parallel.py)")
+    grp = {}
+    for s in stufen:
+        g = SP.GRAPH.get(s["stufe"])
+        if g and not s.get("parallel"): grp.setdefault(g["gruppe"], []).append(s["sekunden"])
+    schaetz = {k: dict(summe_min=round(sum(v) / 60, 1), max_min=round(max(v) / 60, 1), ersparnis_min=round((sum(v) - max(v)) / 60, 1),
+                       art="SCHAETZUNG aus gemessenen Stufenzeiten (nicht belegt bis ein echter Lauf parallel laeuft)") for k, v in grp.items() if len(v) >= 2}
+    gemessen = {e["stufe"]: dict(wand_s=e.get("wand_s"), summe_s=e.get("summe_s"), ersparnis_s=e.get("ersparnis_s")) for e in parallel_notizen if e.get("wand_s") is not None}
+    return dict(wand_min=round(wand / 60, 1), rechen_min=round(rechen / 60, 1), auslastung=G, top5=[{k: s.get(k) for k in ("stufe", "sekunden", "kerne", "gpu", "parallelisierbar")} for s in top],
+                stufen=[{k: s.get(k) for k in ("stufe", "sekunden", "kerne", "gpu", "parallel")} for s in stufen], parallel_schaetzung=schaetz, parallel_gemessen=gemessen,
+                kosten=dict(wand_stunden=round(wand / 3600, 2), kern_stunden=G.get("kern_stunden"), gpu_stunden=G.get("gpu_stunden")))
+
+
+def regression(neu, alt):
+    """Wandzeit gegen den letzten Lauf (vorige audit/laufzeit.json): Hinweis, kein Abbruch."""
+    try: a_, n_ = float(alt.get("wand_min") or alt.get("summe_min")), float(neu.get("wand_min") or neu.get("summe_min"))
+    except (TypeError, ValueError, AttributeError): return []
+    if n_ >= REGR_FAKTOR * a_ and n_ - a_ >= REGR_MIN: return [f"REGRESSION Laufzeit: {a_:.1f} -> {n_:.1f} min gegen den letzten Lauf ({alt.get('zeit') or '?'}) - nur Hinweis, Ursache je Stufe unter GEWACHSEN"]
+    return []
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("log"); ap.add_argument("--vorlauf", default=""); ap.add_argument("--aus", default="")
     ap.add_argument("--ab-zeile", type=int, default=0)
     ap.add_argument("--unterlog", default="", help="pipe/pipeline.log (Fusionen der SfM-Stufe)"); ap.add_argument("--job", default="", help="Jobname (RCPARK_JOB) zum Abschnitt im Unterlog")
+    ap.add_argument("--bericht", default="", help="gesamtkette_bericht.json: Stufen mit Start/Sekunden (Wandzeit, Parallelgruppen)"); ap.add_argument("--ab-schritt", type=int, default=0)
+    ap.add_argument("--auslastung", default="", help="Proben von tools/auslastung_messen.py (jsonl)")
     a = ap.parse_args(argv)
     if not os.path.exists(a.log): print(f"Log fehlt: {a.log}"); return 2
     r = bericht(a.log, a.vorlauf or None, a.ab_zeile, a.unterlog or None, a.job or None)
-    print(f"LAUFZEIT: {r['summe_min']} min Rechenzeit; " + " | ".join(f"{f['familie']} {f['minuten']} min ({100 * f['anteil']:.0f} %)" for f in r["familien"][:6]))
+    alt = None
+    if a.aus and os.path.exists(a.aus):
+        try: alt = json.load(open(a.aus))
+        except Exception: alt = None
+    st, pa = stufen_aus_bericht(a.bericht, a.ab_schritt) if a.bericht else ([], [])
+    if st: r["summe_min"] = round(sum(s["sekunden"] for s in st) / 60, 1)    # Summe der Stufen aus dem Bericht (gesamtkette.log-Abstaende stimmen mit Parallelgruppen nicht)
+    else: st = [dict(stufe=n, start=None, sekunden=s, parallel=None) for n, _, s in lesen(a.log, a.ab_zeile)[0]]
+    r.update(auswerten(st, auslastung_lesen(a.auslastung) if a.auslastung else [], pa))
+    r["zeit"] = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
+    if alt: r["hinweise"] = r["hinweise"] + regression(r, alt); r["vorher"] = dict(zeit=alt.get("zeit"), wand_min=alt.get("wand_min"), summe_min=alt.get("summe_min"))
+    G = r.get("auslastung") or {}
+    print(f"LAUFZEIT: {r.get('wand_min', r['summe_min'])} min Wandzeit, {r['summe_min']} min Rechenzeit"
+          + (f"; Kerne Mittel {G.get('kerne_mittel')}/{G.get('kerne_rechner')}, GPU Mittel {G.get('gpu_mittel')} %, Leerlauf {round(100 * (G.get('leerlauf_anteil') or 0))} %, "
+             f"{G.get('kern_stunden')} Kern-h, {G.get('gpu_stunden')} GPU-h" if G else "; keine Auslastungsproben")
+          + "; " + " | ".join(f"{f['familie']} {f['minuten']} min ({100 * f['anteil']:.0f} %)" for f in r["familien"][:6]))
+    for s in r.get("top5") or []: print(f"  TOP {s['stufe']}: {s['sekunden'] / 60:.1f} min, Kerne {s.get('kerne')}, GPU {s.get('gpu')} % - parallel: {s['parallelisierbar'][:140]}")
+    for k, v in (r.get("parallel_schaetzung") or {}).items(): print(f"  PARALLEL {k}: {v['summe_min']} -> {v['max_min']} min, Ersparnis ~{v['ersparnis_min']} min ({v['art']})")
     for h in r["hinweise"]: print("  " + h)
     if a.aus:
         os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); json.dump(r, open(a.aus, "w"), indent=1, ensure_ascii=False)

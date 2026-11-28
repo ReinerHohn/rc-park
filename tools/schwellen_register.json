@@ -1,6 +1,30 @@
 {
  "stand": "2026-11-28",
  "eintraege": {
+  "tools/laufzeit_bericht.py:LEER_KERNE": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 28.11. (Parallelgruppe/Auslastung): unter 2 belegten Kernen = Leerlauf; die Kette selbst + Werkzeugstart belegen ~1 Kern; sollte aus den Auslastungsproben echter Laeufe folgen",
+   "wirkung": "nur Bericht (Leerlauf-Anteil in audit/laufzeit.json), kein Tor, keine Gestalt"
+  },
+  "tools/laufzeit_bericht.py:LEER_GPU": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "ANNAHME 28.11.: unter 5 % GPU-Last (nvidia-smi) zusammen mit LEER_KERNE = Leerlauf",
+   "wirkung": "nur Bericht (Leerlauf-Anteil), kein Tor, keine Gestalt"
+  },
+  "tools/laufzeit_bericht.py:REGR_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.2,
+   "beleg": "ANNAHME 28.11.: Wandzeit-Schwankung gleicher Laeufe bisher < 1,1x (1122zl 97 / 1122zm 107 min); ab 1,2x (und REGR_MIN) Hinweis REGRESSION",
+   "wirkung": "nur Hinweis im Laufzeitbericht, kein Abbruch, keine Gestalt"
+  },
+  "tools/laufzeit_bericht.py:REGR_MIN": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "ANNAHME 28.11.: Mindestzuwachs 10 min Wandzeit fuer den Hinweis REGRESSION (kleinere Schwankung = Rauschen der Stufenzeiten)",
+   "wirkung": "nur Hinweis im Laufzeitbericht, kein Abbruch, keine Gestalt"
+  },
   "tools/bau_wirkung.py:MIN_ANTEIL": {
    "klasse": "B",
    "wert": 0.25,

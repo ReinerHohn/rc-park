@@ -30,6 +30,8 @@ Stufen (Bericht: /media/oem/scan/rc-park_daten/<ziel>/gesamtkette_bericht.json; 
   html       tools/modell_3d_html.py -> <daten>/<ziel>_3d.html (Wolke = gefilterte Kopie, wenn neuer als das Original)
   vergleich  optional --referenz-wolke: Abstand neue Wolke -> bewiesene Wolke (Median, Anteil < 0,5 m) = Konvergenzbeweis
   (am Ende) tools/konvergenz.py -> audit/konvergenz.jsonl + konvergenz.png: F1 grob/fein je Seite auf FESTEM Fotosatz, Status steigt/PLATEAU/kein Beleg
+  (28.11.) RCPARK_STUFEN_PARALLEL=1 (Standard AUS): malplan + bestand_tor + konvergenz nebeneinander (tools/stufen_parallel.py, Graph + Kollisions-/Budget-Rueckfall);
+             Job-Laeufe messen die Auslastung (tools/auslastung_messen.py) -> Stufe laufzeit: Kerne/GPU je Stufe, Leerlauf, Kosten, Top-5 parallelisierbar, REGRESSION
   (immer am Ende) tools/befundliste.py -> audit/befunde.json + audit/befunde/bNN.jpg: sichtbare Fehler je Ort/Art/Beleg/Werkzeug fuer die Agenten-Schleife
 Umgebung: venv-seg (s.o.) oder `tools/py tools/gesamtkette.py ...`; Teilschritte mit pycolmap ruft die Kette selbst mit venv-colmap.
 Exit: 0 = Kette durchgelaufen, 2 = Datenplatte fehlt / modelle/<ziel>/objekt.json fehlt, 3 = keine Lage besteht alle Tore oder Platz zu knapp,
@@ -197,7 +199,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         p.wait(); uhr.cancel()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
     r = _Erg(p.returncode if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
-    e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [], **cs_)
+    e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), start=round(t0, 1), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [], **cs_)
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
@@ -284,6 +286,59 @@ def abnahme_nachholen(B, ziel, log):
     if not _BAU_OFFEN[0] or _TB: return None                              # Teilbau: keine volle Abnahme (Detailbild + Bestand-Tor der Zone statt dessen)
     n = _BAU_OFFEN[0]; _BAU_OFFEN[0] = None
     return lauf(B, "abnahme_nach_" + n, ["bash", "tools/bauen_abnehmen.sh", ziel, "--nur-pruefen"], log, ok=(0, 1))
+
+
+_KEIN_TB = object()
+
+
+def _ende_gemeinsam(Z, D, ZJ, ziel):
+    """Gemeinsame Lesemenge der Endstufen (Zonen/Kameras/End-STL), s. stufen_parallel.GRAPH."""
+    AU = os.path.join(Z, "audit")
+    try: stl = os.path.join(ROOT, json.load(open(ZJ)).get("stl") or "-")
+    except Exception: stl = os.path.join(ROOT, "modelle", "stl", f"{ziel}_1-87.stl")
+    return [ZJ, stl, os.path.join(AU, "neben_details.json"), os.path.join(AU, "*_auto.json"), os.path.join(AU, "vordach_profil.json"), os.path.join(Z, "messprotokoll"),
+            os.path.join(D, "fassade"), os.path.join(D, "ebenen"), os.path.join(AU, "ebenen_masse.json")]
+
+
+def ende_auftraege(Z, D, ZJ, ZR, ziel, gp_, mp_ein, lid, teillauf=False, env=None, tb=_KEIN_TB):
+    """28.11.2026: Endstufen malplan / bestand_tor / konvergenz mit Lese-/Schreibmengen fuer tools/stufen_parallel.py (Belege: stufen_parallel.GRAPH).
+    Bedingungen, Befehle, ok-Tupel und Zeitlimits = EXAKT der alte sequentielle Code (Stand merge-1128 f9ad05f9d: 'not _TB' fuer malplan/konvergenz,
+    bestand_tor auch im Teilbau mit Zonen + '--nur_zonen/--teilbau', konvergenz '--grob KONVERGENZ_GROB|auto'); der sequentielle Weg ruft diese Funktion an der
+    alten Stelle auf (Beweis: tools/test_stufen_parallel.py Teil I gegen eine woertliche Kopie des alten Codes). Reihenfolge = alte Reihenfolge. tb = Teilbau (_TB)."""
+    env = os.environ if env is None else env
+    tb = _TB if tb is _KEIN_TB else tb
+    AU = os.path.join(Z, "audit")
+    if not os.path.isdir(AU) or teillauf: return []
+    gemeinsam = _ende_gemeinsam(Z, D, ZJ, ziel)
+    out = []
+    if mp_ein and not tb: out.append(dict(name="malplan", cmd=[PY, "-W", "ignore", "-I", "tools/malplan.py", mp_ein, "--aus", AU, "--objekt", ziel], ok=(0, 3),
+                                          liest=[mp_ein, ZJ], schreibt=[os.path.join(AU, "malplan.json"), os.path.join(AU, "malplan.md"), os.path.join(AU, "malplan_*.jpg")]))
+    if os.path.exists(gp_) and env.get("OHNE_BESTAND_TOR") != "1" and not (tb and not tb["zonen"]):
+        out.append(dict(name="bestand_tor", cmd=[PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D] + (["--nur_zonen", ",".join(tb["zonen"]), "--teilbau", tb["bauteil"]] if tb else []),
+                        ok=(0, 2, 5), timeout=3600, liest=gemeinsam + [os.path.join(Z, "bestand")], schreibt=[os.path.join(Z, "bestand"), os.path.join(AU, "bestand_tor.json")]))
+    if not tb:
+        out.append(dict(name="konvergenz", cmd=[PY, "-W", "ignore", "-I", "tools/konvergenz.py", ZR, "--lauf", lid, "--daten", D, "--grob", env.get("KONVERGENZ_GROB") or "auto"], ok=(0, 3), timeout=3600,
+                        lid=lid, liest=gemeinsam + [os.path.join(AU, "konvergenz_fotosatz.json"), os.path.join(AU, "konvergenz.jsonl")],
+                        schreibt=[os.path.join(AU, "konvergenz_fotosatz.json"), os.path.join(AU, "konvergenz.jsonl"), os.path.join(AU, "konvergenz.png"),
+                                  os.path.join(AU, "formsitz.jpg"), os.path.join(AU, "hoehensitz.jpg"), os.path.join(D, "konvergenz", lid)]))
+    return out
+
+
+def ende_zwischen(Z, D, ZJ, ziel, teillauf=False, tb=_KEIN_TB):
+    """Stufen des alten Wegs ZWISCHEN den Endstufen (seit 25.11.: stufigkeit_tor + bestand_diff vor bestand_tor; freiraum_tor + tauschtest + schwellen_beleg vor
+    konvergenz), mit Lese-/Schreibmengen. Die Parallelgruppe startet an der Stelle von malplan; eine Gruppenstufe, die eine davon UEBERHOLEN wuerde und eine
+    ihrer Dateien beruehrt, bleibt an ihrer alten Stelle (stufen_parallel.ueberholt). Konservativ: schwellen_beleg liest alle audit/*.json (herleitungen_sammeln)."""
+    tb = _TB if tb is _KEIN_TB else tb
+    AU = os.path.join(Z, "audit")
+    if not os.path.isdir(AU) or teillauf or tb: return []
+    g = _ende_gemeinsam(Z, D, ZJ, ziel); be = os.path.join(Z, "bestand")
+    try: tt_ = [os.path.join(Z, s_["datei"]) for s_ in __import__("tauschtest").MESS_STUFEN if s_.get("datei")]
+    except Exception: tt_ = [os.path.join(AU, "*.json")]
+    return [dict(name="stufigkeit_tor", vor="bestand_tor", liest=g + [be], schreibt=[os.path.join(AU, "stufigkeit_tor.json"), os.path.join(AU, "stufigkeit_*.jpg")]),
+            dict(name="bestand_diff", vor="bestand_tor", liest=g + [be], schreibt=[os.path.join(AU, "bestand_diff.json")]),
+            dict(name="freiraum_tor", vor="konvergenz", liest=g + [be, os.path.join(D, "dicht")], schreibt=[os.path.join(AU, "freiraum_tor.json"), os.path.join(AU, "freiraum_*.jpg")]),
+            dict(name="tauschtest", vor="konvergenz", liest=tt_, schreibt=[os.path.join(AU, "tauschtest.json")]),
+            dict(name="schwellen_beleg", vor="konvergenz", liest=[os.path.join(AU, "*.json")], schreibt=[os.path.join(AU, "schwellen_beleg.json")])]
 
 
 RC_BESTAND_RUECKSCHRITT = 6
@@ -596,6 +651,15 @@ def main():
     B.pop("schwellen_zeile", None)                                            # 25.11.2026: Zeile des Schwellen-Tors gilt nur fuer DIESEN Lauf
     QJ = os.path.join(ROOT, "modelle", a.quelle, "objekt.json"); P = os.path.join(D, "pipe")
 
+    # 28.11.2026 AUSLASTUNG je Takt (tools/auslastung_messen.py; endet mit der Kette, kein Zeitplan) -> <daten>/auslastung/<job>.jsonl, Auswertung in der Stufe laufzeit.
+    # Nur in Job-Laeufen (RCPARK_JOB), nie im Teillauf; RCPARK_AUSLASTUNG=0 schaltet ab.
+    AUSL = os.path.join(D, "auslastung", os.environ.get("RCPARK_JOB", "") + ".jsonl"); _ausl_p = [None]
+    if os.environ.get("RCPARK_JOB") and not TEILLAUF and os.environ.get("RCPARK_AUSLASTUNG") != "0":
+        try:
+            if os.path.exists(AUSL): os.remove(AUSL)
+            _ausl_p[0] = subprocess.Popen([sys.executable, "-I", os.path.join(ROOT, "tools", "auslastung_messen.py"), AUSL, "--eltern", str(os.getpid())],
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e: print("Auslastungsmessung nicht gestartet:", type(e).__name__, e, flush=True)
     _BESTAND_RS = []                                                          # 24.11.2026: Zonen mit BESTAND RUECKSCHRITT in DIESEM Lauf (tools/bestand_tor.py)
     _HAND = []                                                                # 24.11.2026: Ergebnis hand_vergleich DIESES Laufs (x von N PASST)
     _STUFIG_RS = []                                                           # 25.11.2026: Zonen mit STUFIGKEIT ROT in DIESEM Lauf (tools/stufigkeit_tor.py)
@@ -603,6 +667,9 @@ def main():
     def abschluss(rc=0, abbruch=""):
         """Ende JEDES Laufs, auch der Abbrueche (17.11.2026: `return 3/4` mitten in der Kette liess 'lauf_ergebnis' und oft auch 'lage' des VORIGEN Laufs im Bericht stehen - der Bericht sah gut aus, der Lauf war abgebrochen)."""
         _ABSCHLUSS[0] = None
+        if _ausl_p[0] is not None:
+            try: _ausl_p[0].terminate(); _ausl_p[0].wait(timeout=10)
+            except Exception: pass
         if abbruch: print("ABBRUCH: " + abbruch, flush=True); notiz(B, "abbruch", False, fehler=abbruch)
         try:                                                                   # 15.11. (Nutzer): Warnungen aller Logs des Laufs in den Bericht - nichts ungelesen verwerfen
             sys.path.insert(0, os.path.join(ROOT, "tools")); import log_warnungen as LW
@@ -1326,8 +1393,26 @@ def main():
     # 24.11.2026 MALPLAN (Nutzer 23.11.: "das Malen ist fuer mich das Kritischste", Doku/projekt/bahn-anlage.md Gestaltung/Malen): Farbzonen je Wand aus dem
     # 1-cm-Wandbild (fassade_fein, sonst fassade) -> audit/malplan.json + malplan_<wand>.jpg + malplan.md. NUR Ausgabe/Bericht, kein Tor, aendert nichts am Modell. CPU, Sekunden.
     _mp_ein = next((q_ for q_ in (os.path.join(D, "fassade_fein"), os.path.join(D, "fassade")) if glob.glob(os.path.join(q_, "ortho_f*.png"))), None)
-    if _mp_ein and os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
-        t_mp = time.time(); rc_mp, _ = lauf(B, "malplan", [PY, "-W", "ignore", "-I", "tools/malplan.py", _mp_ein, "--aus", os.path.join(Z, "audit"), "--objekt", a.ziel], log, ok=(0, 3))
+    # 28.11.2026 PARALLELGRUPPE 'ende' (tools/stufen_parallel.py, Schalter RCPARK_STUFEN_PARALLEL=1, Standard AUS): malplan + bestand_tor + konvergenz lesen nur
+    # (neben_details.json, STL, objekt.json, Fotos) und schreiben disjunkte Dateien (Graph mit Zeilenbelegen in stufen_parallel.GRAPH) -> nebeneinander. Die Gruppe
+    # startet HIER (Stelle von malplan); eine Gruppenstufe, die eine Zwischenstufe des alten Wegs (ende_zwischen: stufigkeit_tor, bestand_diff, freiraum_tor, tauschtest,
+    # schwellen_beleg) ueberholen und dabei deren Dateien beruehren wuerde, bleibt an ihrer alten Stelle. _vorab leer (Schalter aus, Kollision, Budget, < 2 Stufen)
+    # = alter sequentieller Weg: _st() ruft ende_auftraege() an der ALTEN Stelle auf (gleiche Bedingung, gleicher Befehl, gleiche Startzeit wie vorher).
+    import stufen_parallel as SP_
+    _vorab, _ende = {}, {}
+    if SP_.an():
+        _ende = {A_["name"]: A_ for A_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF)}
+        _gr, _uh = SP_.ueberholt(list(_ende.values()), ende_zwischen(Z, D, ZJ, a.ziel, TEILLAUF), reihe=("malplan", "bestand_tor", "konvergenz"))
+        if _uh: notiz(B, "parallel_ende_ueberholt", True, hinweis="Gruppenstufe bleibt an alter Stelle (wuerde eine Zwischenstufe ueberholen)", gruende=_uh[:8])
+        _vorab = SP_.ausfuehren(B, "ende", _gr, log, lauf, notiz, _ABSCHLUSS)
+    def _st(name):                                                        # -> (Start, (rc, Ausgabe), Auftrag) aus der Parallelgruppe, (alter Weg) jetzt nacheinander, oder None
+        if name in _vorab: return _vorab[name][2], _vorab[name][:2], _ende[name]
+        A_ = {x_["name"]: x_ for x_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF)}.get(name)
+        if A_ is None: return None
+        t_ = time.time(); return t_, lauf(B, name, A_["cmd"], log, ok=A_["ok"], timeout=A_.get("timeout")), A_
+    _r = _st("malplan")
+    if _r:
+        t_mp, (rc_mp, _), _ = _r
         try:
             if not KB_frisch(os.path.join(Z, "audit", "malplan.json"), t_mp): raise FileNotFoundError("nicht in diesem Lauf geschrieben (Stand eines frueheren Laufs)")
             mp_ = json.load(open(os.path.join(Z, "audit", "malplan.json")))
@@ -1359,8 +1444,9 @@ def main():
             notiz(B, "bestand_diff_ergebnis", not rot_bd or _bt_laeuft, zeile=bd_.get("zeile"), rot=rot_bd[:20], hinweis="ANSEHEN: audit/bestand_diff.json - Ursache steht in der Zeile 'schlechter als Bestand'",
                   **({"fehler": (bd_.get("zeile") or "")[:400]} if rot_bd and not _bt_laeuft else {}))
         except Exception as e: notiz(B, "bestand_diff_ergebnis", False, fehler=f"BESTAND-DIFF NICHT GEMESSEN: {type(e).__name__} {e} (bestand_tor --nur_eingang rc {rc_bd})"[:300])
-    if _bt_laeuft:
-        t_bt = time.time(); rc_bt, _ = lauf(B, "bestand_tor", [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D] + (["--nur_zonen", ",".join(_TB["zonen"]), "--teilbau", _TB["bauteil"]] if _TB else []), log, ok=(0, 2, 5), timeout=3600)
+    _r = _st("bestand_tor") if (_bt_laeuft or "bestand_tor" in _vorab) else None      # _bt_laeuft == Bedingung in ende_auftraege (Test I)
+    if _r:
+        t_bt, (rc_bt, _), _ = _r
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
     # 25.11.2026 FREIRAUM-TOR je Bauteil (Befund 1122zd: Fremdquader am Vorbau, glatt = kaum Kanten, kein F1-Tor sieht ihn; tools/freiraum_tor.py, CPU): Flaechenproben je
     # Bauteilzone gegen die Tiefenkarten (dicht/stereo/depth_maps) - durchschauen >= 3 unabhaengige Kameragruppen das Bauteil (Marge aus der Kartenstreuung), Zeile
@@ -1404,13 +1490,12 @@ def main():
     # 24.11.2026 KONVERGENZ (Nutzer: "Augenmass ist doof"): FESTER Fotosatz je Seite (audit/konvergenz_fotosatz.json, einmal gewaehlt) + feste Bauteil-Kameras
     # aus neben_details -> grobes F1 (foto_diff_batch auf das End-STL, Ausgabe <daten>/konvergenz/<lauf>) und feines F1 je Bauteil (teil_fotoform f1_fein) ->
     # Zeile audit/konvergenz.jsonl + audit/konvergenz.png; Status je Seite steigt / PLATEAU (Methode erschoepft, mit Restfehler-Ort) / kein Beleg. Bericht, kein Tor.
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB:     # == Bedingung von konvergenz in ende_auftraege (Test I)
         try:
-            t_kv = time.time(); lid_ = os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M")
             # 25.11.2026 (tools/wiederholstreuung.py): Urteil je Bauteil nur ueber k x Streuung; grobes F1 nur, wenn es gegen seine Nullkontrolle traegt
             # (Schalter KONVERGENZ_GROB=auto|an|aus, Standard auto). EINE Zeile 'KONVERGENZ: ...' + grob-Ergebnis in der Ergebniszeile des Laufs.
             B["konvergenz_zeile"] = dict(ab=n_start, zeile="KONVERGENZ NICHT GEMESSEN")
-            rc_kv, _ = lauf(B, "konvergenz", [PY, "-W", "ignore", "-I", "tools/konvergenz.py", ZR, "--lauf", lid_, "--daten", D, "--grob", os.environ.get("KONVERGENZ_GROB") or "auto"], log, ok=(0, 3), timeout=3600)
+            t_kv, (rc_kv, _), A_kv = _st("konvergenz"); lid_ = A_kv["lid"]
             zl_ = open(os.path.join(Z, "audit", "konvergenz.jsonl")).read().splitlines()[-1] if KB_frisch(os.path.join(Z, "audit", "konvergenz.jsonl"), t_kv) else None
             if zl_ is None: raise FileNotFoundError("audit/konvergenz.jsonl nicht in diesem Lauf geschrieben")
             kv_ = json.loads(zl_)
@@ -1431,10 +1516,14 @@ def main():
         try:
             _lz = [PY, "-I", "tools/laufzeit_bericht.py", log, "--aus", os.path.join(Z, "audit", "laufzeit.json"), "--ab-zeile", str(log_ab)]
             if os.environ.get("RCPARK_JOB"): _lz += ["--unterlog", os.path.join(D, "pipe", "pipeline.log"), "--job", os.environ["RCPARK_JOB"]]
+            _lz += ["--bericht", bp, "--ab-schritt", str(n_start)] + (["--auslastung", AUSL] if os.path.exists(AUSL) else [])      # 28.11.2026: Wandzeit/Parallelgruppen, Auslastung, Kosten, Regression
             lauf(B, "laufzeit", _lz, log, ok=(0,), timeout=300)
             _lzj = json.load(open(os.path.join(Z, "audit", "laufzeit.json")))
-            notiz(B, "laufzeit_ergebnis", True, summe_min=_lzj.get("summe_min"), hinweise=(_lzj.get("hinweise") or [])[:8],
-                  hinweis="DOPPELARBEIT/WIEDERHOLUNG/GEWACHSEN = Beschleunigungs-Befund fuer die Agenten-Schleife")
+            notiz(B, "laufzeit_ergebnis", True, summe_min=_lzj.get("summe_min"), wand_min=_lzj.get("wand_min"), hinweise=(_lzj.get("hinweise") or [])[:8],
+                  auslastung={k_: (_lzj.get("auslastung") or {}).get(k_) for k_ in ("kerne_mittel", "gpu_mittel", "leerlauf_anteil", "kern_stunden", "gpu_stunden")},
+                  top5=[f"{s_['stufe']} {round(s_['sekunden'] / 60, 1)} min - parallel: {s_['parallelisierbar'][:80]}" for s_ in _lzj.get("top5") or []],
+                  parallel_schaetzung=_lzj.get("parallel_schaetzung"), parallel_gemessen=_lzj.get("parallel_gemessen"),
+                  hinweis="DOPPELARBEIT/WIEDERHOLUNG/GEWACHSEN/REGRESSION = Beschleunigungs-Befund fuer die Agenten-Schleife (nur Hinweis, kein Abbruch)")
         except Exception as e: notiz(B, "laufzeit_ergebnis", True, hinweis=f"Laufzeit-Bericht ohne Ergebnis (kein Kettenfehler): {type(e).__name__} {e}"[:240])
     # 22.11.2026 BEFUNDLISTE (Agenten-Schleife automatisch, 0_DURCHBRUCH_AGENTEN_SCHLEIFE.md): nach allen Toren und der letzten Abnahme (neben_*.jpg sind frisch) die
     # sichtbaren Fehler maschinenlesbar -> audit/befunde.json + Ausschnitte audit/befunde/bNN.jpg (Foto | Modell). Bericht, kein Tor (ok auch mit Befunden).
