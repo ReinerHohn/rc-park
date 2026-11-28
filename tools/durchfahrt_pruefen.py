@@ -13,6 +13,9 @@ Pruefung je gebauter Oeffnung ohne Durchfahrt (nur LAGE aus der Wolke - die Form
      der Scheiben. Eine Nische endet an ihrer Rueckwand; Streupunkte im Inneren (erste Fassung zaehlte alle Punkte im Querschnitt: massive Wand neben dem Tor 'bestand' auch) haben keinen Kontrast.
   3. KEINE RUECKWAND: keine Tiefenscheibe ab 1 m hinter der Wand deckt das Rechteck unter dem Kaempfer (Zellen ZELLE_M, Rand RAND_M) zu mehr als RUECKWAND_DECKUNG ab.
 Treffer -> durchfahrt=True, gegen=<id>, tiefe_m = Dicke + 0,6 (Querschnitt dieser Seite gerade durch das ganze Gebaeude, ANNAHME), beleg_durchfahrt {scheiben, deckung}.
+  4. INNENFORM (26.11.2026, innen_querschnitt): Stirntiefen, flache Decke, Innenwaende aus der Wolke -> x['innen'] {decke, u_links, u_rechts, stirn_vorn, stirn_hinten, dicke};
+     bauteile.oeffnungen_aus_json baut dann den Bogen nur an den Stirnen und innen einen Kasten bis zur Decke. Ohne Befund kein 'innen' (Rueckfall: Prisma ganze Tiefe).
+     Auch fuer schon vorhandene Durchfahrten (Fall a/b) nachgetragen. Beleg (Profile, Haeufungen, Zwickel-Gegenprobe) in x['beleg_innen'].
 Aufruf: durchfahrt_pruefen.py <fassaden.json> <oeffnungen_auto.json> --wolke <punkte.npy>   (schreibt oeffnungen_auto.json in place)
 rc 0 = mind. eine Durchfahrt (neu oder schon da), rc 3 = keine.
 """
@@ -55,6 +58,121 @@ def pruefen(W, o, d, n, x, dicke):
     return dict(ok=ok, laibung=sei, gesehen_anteil={k_: round(v_, 2) for k_, v_ in ant.items()}, max_deckung=round(dmax, 2), grund=grund)
 
 
+def _laeufe(werte, schwelle):
+    """Zusammenhaengende Laeufe (i0, i1 exklusiv) von Stufen mit werte >= schwelle."""
+    L = []; i0 = None
+    for i, v in enumerate(list(werte) + [-1.0]):
+        if v >= schwelle and i0 is None: i0 = i
+        elif v < schwelle and i0 is not None: L.append((i0, i)); i0 = None
+    return L
+
+
+def _bogen_z(form, hb, kaempfer, scheitel, a):
+    """Hoehe der Bogenlinie im Abstand a von der Mitte (nur Gebietsgrenze fuer die Zwickel-Gegenprobe): Spitzbogen aus zwei Kreisboegen, sonst halbe Ellipse."""
+    a = np.minimum(np.abs(a), hb); h = max(scheitel - kaempfer, 1e-6)
+    if form == "spitz" and h >= hb:
+        R = (hb * hb + h * h) / (2 * hb); return kaempfer + np.sqrt(np.maximum(R * R - (R - hb + a) ** 2, 0.0))
+    return kaempfer + h * np.sqrt(np.maximum(1.0 - (a / hb) ** 2, 0.0))
+
+
+def innen_querschnitt(W, o, d, n, x, dicke):
+    """INNENFORM des Torwegs (26.11.2026, Freiraum-Tor Schwabentor x-1.8y15.3z6.5: Foto 113602 zeigt hinter dem Spitzbogen eine FLACHE Balkendecke und gerade Waende,
+    das Modell hatte ein Spitzbogen-Prisma ueber die ganze Tiefe - die Gewoelbezwickel standen 0,7-0,9 m im Freiraum). Nur dichte Wolke (Lage), keine neue Schwelle:
+    Raster ZELLE_M, Kontrast KONTRAST, Rand RAND_M, Boden BODEN_M, Suchbreite KONTROLLE_M[1], Randzone SCHEIBE_M (wie pruefen()).
+      1. STIRNEN: Punkte je ZELLE_M-Tiefenscheibe auf der Bogenlinie (+- ZELLE_M, quer |u-uc| < hb - RAND_M, ueber dem Kaempfer). Die Laibung des Stirnbogens ist dort
+         dicht, ein hoeherer Innenraum dort leer (Streupunkte); Laufende = Flanke (unter 1/KONTRAST des Laufmedians). Stirn vorn = Lauf >= KONTRAST x Median, der in den ersten SCHEIBE_M hinter der Fassade beginnt; hinten ebenso von der Gegenseite.
+         Ein durchgehendes Gewoelbe hat in jeder Scheibe gleich viele Punkte -> kein Lauf -> keine Innenform (Rueckfall Prisma).
+      2. DECKE: Anteil belegter (u x Tiefe)-Zellen je ZELLE_M-Hoehenstufe zwischen den Stirnen; Grundpegel = Median der Stufen unter dem Kaempfer (belegter Freiraum, durch
+         pruefen() gesichert - der Median ueber alle Hoehen haengt an der Suchobergrenze); Decke = OBERSTE Haeufung >= KONTRAST x Grundpegel, Hoehe = Median der Punkt-z darin.
+      3. WAENDE: Anteil belegter (Tiefe x z)-Zellen je ZELLE_M-Querscheibe bis hb + KONTROLLE_M[1] neben der Mitte (z Boden..Decke); Grundpegel = Median der Scheiben im
+         lichten Bogen; Wand je Seite = AEUSSERSTE Haeufung, Lage = Median der Punkt-u darin. Ohne Haeufung: Stirnkante (ANNAHME, im beleg).
+      4. GEGENPROBE ZWICKEL: Punkte je Tiefenscheibe ueber der Bogenlinie (+ ZELLE_M) und unter der Decke - die Rueckseite der Stirnwand waere dort eine Haeufung (beleg, nur gemeldet).
+    -> dict(ok, decke, u_links, u_rechts, stirn_vorn, stirn_hinten, beleg) - Tiefen w ab der Fassadenebene (o), u wie x['u']; ok False mit grund = Rueckfall Prisma."""
+    u = (W[:, :2] - o) @ d; w = -((W[:, :2] - o) @ n); z = W[:, 2]
+    zb = float(x.get("unten", 0.0)); hb = x["breite"] / 2; uc = x["u"]; k = float(x["kaempfer"]); s = float(x["scheitel"]); a = u - uc
+    ns = int(np.ceil(dicke / ZELLE_M)); nr = int(SCHEIBE_M / ZELLE_M); beleg = {}
+
+    def stirnen():
+        # nur Punkte AUF der Bogenlinie (+- ZELLE_M): ein Balken/eine Leitung quer durch den Torweg liegt waagrecht und kreuzt sie nur an einer Stelle (erste Fassung
+        # mit dem ganzen Band Kaempfer..Scheitel: Balken z 5,3 dicht hinter der Stirn verlaengerte sie am Schwabentor um 0,75 m)
+        band = (np.abs(a) < hb - RAND_M) & (z > k) & (np.abs(z - _bogen_z(x.get("form"), hb, k, s, a)) < ZELLE_M) & (w >= 0) & (w < dicke)
+        cnt = np.bincount(np.clip((w[band] / ZELLE_M).astype(int), 0, ns - 1), minlength=ns).astype(float)
+        sw = KONTRAST * max(float(np.median(cnt)), 1.0); L = _laeufe(cnt, sw); vorn = [l for l in L if l[0] < nr]; hint = [l for l in L if l[1] > ns - nr]
+        bl = dict(punkte_je_scheibe=cnt.astype(int).tolist(), schwelle=round(sw, 1), laeufe=[[round(i0 * ZELLE_M, 2), round(i1 * ZELLE_M, 2)] for i0, i1 in L])
+        if not vorn or not hint or vorn[0] == hint[-1]: return None, None, bl
+        # Flanke: die Laibung endet, wo die Dichte unter 1/KONTRAST ihres eigenen Medians faellt (Auslaeufer dicht hinter der Stirn)
+        (v0, v1), (h0, h1) = vorn[0], hint[-1]; mv = float(np.median(cnt[v0:v1])) / KONTRAST; mh = float(np.median(cnt[h0:h1])) / KONTRAST
+        while v1 - 1 > v0 and cnt[v1 - 1] < mv: v1 -= 1
+        while h0 + 1 < h1 and cnt[h0] < mh: h0 += 1
+        bl.update(flanke_vorn=round(v1 * ZELLE_M, 2), flanke_hinten=round(h0 * ZELLE_M, 2))
+        return min(v1 * ZELLE_M, dicke), max(dicke - h0 * ZELLE_M, 0.0), bl
+
+    z_ = lambda i: zb + BODEN_M + i * ZELLE_M
+    def decke_profil(w0, w1):
+        """Anteil belegter (u x Tiefe)-Zellen je Hoehenstufe. Decke = oberste Haeufung >= KONTRAST x Grundpegel UND >= Spitze / KONTRAST (Spitze = staerkste Stufe
+        ueber dem Kaempfer): trennt Decke von Einbauten darunter (Balken z 5,3 am Schwabentor) und duennem Rauschen darueber (z 8,5: 0,16 bei Grundpegel 0,08).
+        einbau (nur im beleg) = lose Haeufungen (nur KONTRAST x Grundpegel) ueber dem Kaempfer und ganz unter der Decke."""
+        qi = (np.abs(a) < hb - RAND_M) & (w > w0) & (w < w1) & (z > zb + BODEN_M)
+        nu = max(1, int(2 * (hb - RAND_M) / ZELLE_M)); nw = max(1, int((w1 - w0) / ZELLE_M))
+        iu = np.clip(((a[qi] + hb - RAND_M) / ZELLE_M).astype(int), 0, nu - 1); iw = np.clip(((w[qi] - w0) / ZELLE_M).astype(int), 0, nw - 1); zq = z[qi]
+        iz = ((zq - zb - BODEN_M) / ZELLE_M).astype(int); nz = int(iz.max()) + 1 if len(iz) else 0
+        anteil = np.array([len(set((iu[iz == j] * nw + iw[iz == j]).tolist())) / (nu * nw) for j in range(nz)])
+        nk = int((k - zb - BODEN_M) / ZELLE_M)
+        if nk < 1 or nz <= nk: return dict(grund="kein Freiraum unter dem Kaempfer / keine Punkte darueber")
+        grund_ = float(np.median(anteil[:nk])); lose = KONTRAST * max(grund_, 1.0 / (nu * nw)); sd = max(lose, float(anteil[nk:].max()) / KONTRAST)
+        Ld = [l for l in _laeufe(anteil, sd) if l[1] > nk]
+        bl = dict(anteil=[round(v, 2) for v in anteil], z0=round(zb + BODEN_M, 3), grundpegel=round(grund_, 3), schwelle=round(sd, 3),
+                  haeufungen=[[round(z_(i0), 2), round(z_(i1), 2), round(float(anteil[i0:i1].max()), 2)] for i0, i1 in Ld])
+        if not Ld or float(anteil[nk:].max()) < lose: return dict(grund="keine Deckenhaeufung ueber dem Kaempfer", beleg=bl)
+        i0, i1 = Ld[-1]; bl["einbau"] = [[round(z_(j0), 2), round(z_(j1), 2)] for j0, j1 in _laeufe(anteil, lose) if j1 > nk and j1 <= i0]   # nur gemeldet (Balken/Lampen, ohne Masse)
+        return dict(decke=float(np.median(zq[(iz >= i0) & (iz < i1)])), nw=nw, beleg=bl)
+
+    # 1. Stirnen, 2. Decke zwischen den Stirnen
+    st_v, st_h, beleg["stirn"] = stirnen()
+    if st_v is None: return dict(ok=False, grund="keine abgegrenzte Stirnlaibung (Bogenlinie in jeder Tiefe gleich dicht = durchgehendes Gewoelbe, oder ungesehen)", beleg=beleg)
+    w0, w1 = st_v, dicke - st_h
+    if w1 - w0 < 2 * ZELLE_M: return dict(ok=False, grund=f"Stirnen fuellen die Tiefe ({st_v:.2f} + {st_h:.2f} von {dicke:.2f} m)", beleg=beleg)
+    D = decke_profil(w0, w1)
+    if "beleg" in D: beleg["decke"] = D["beleg"]
+    if "decke" not in D: return dict(ok=False, grund=D["grund"], beleg=beleg)
+    decke, nw = D["decke"], D["nw"]
+    if decke <= s: return dict(ok=False, grund=f"oberste Haeufung z {decke:.2f} nicht ueber dem Stirnscheitel {s:.2f} (Einbau wie Balken/Leitung, Decke ungesehen) - "
+                                "eine Decke unter dem Scheitel wuerde den Torweg schliessen", beleg=beleg)
+    # 3. Waende
+    ur = hb + KONTROLLE_M[1]; nq = int(2 * ur / ZELLE_M)
+    qw = (np.abs(a) < ur) & (w > w0) & (w < w1) & (z > zb + BODEN_M) & (z < decke)
+    nwz = max(1, int((decke - zb - BODEN_M) / ZELLE_M))
+    ia = np.clip(((a[qw] + ur) / ZELLE_M).astype(int), 0, nq - 1); cz = np.clip(((w[qw] - w0) / ZELLE_M).astype(int), 0, nw - 1) * nwz + np.clip(((z[qw] - zb - BODEN_M) / ZELLE_M).astype(int), 0, nwz - 1)
+    aq = np.array([len(set(cz[ia == j].tolist())) / (nw * nwz) for j in range(nq)]); mitte = np.abs((np.arange(nq) + 0.5) * ZELLE_M - ur) < hb - RAND_M
+    gw = float(np.median(aq[mitte])); swd = KONTRAST * max(gw, 1.0 / (nw * nwz)); Lw = _laeufe(aq, swd); jm = nq // 2
+    beleg["waende"] = dict(anteil=[round(v, 2) for v in aq], u0=round(uc - ur, 3), grundpegel=round(gw, 3), schwelle=round(swd, 3))
+    seiten = {}
+    for nm, L_ in (("links", [l for l in Lw if l[1] <= jm]), ("rechts", [l for l in Lw if l[0] >= jm])):
+        if not L_: seiten[nm] = (uc - hb if nm == "links" else uc + hb, "ANNAHME: keine Wandhaeufung - Stirnkante"); continue
+        j0, j1 = L_[0] if nm == "links" else L_[-1]; aa = a[qw][(ia >= j0) & (ia < j1)]
+        seiten[nm] = (float(uc + np.median(aa)), f"Haeufung u {uc - ur + j0 * ZELLE_M:+.2f}..{uc - ur + j1 * ZELLE_M:+.2f}, Anteil {aq[j0:j1].max():.2f}")
+    beleg["waende"].update(links=seiten["links"][1], rechts=seiten["rechts"][1])
+    # 4. Gegenprobe Zwickel (Rueckseite der Stirnwand)
+    zw = (np.abs(a) < hb) & (z > _bogen_z(x.get("form"), hb, k, s, a) + ZELLE_M) & (z < decke - ZELLE_M) & (w >= 0) & (w < dicke)
+    czw = np.bincount(np.clip((w[zw] / ZELLE_M).astype(int), 0, ns - 1), minlength=ns).astype(float); Lz = _laeufe(czw, KONTRAST * max(float(np.median(czw)), 1.0))
+    beleg["zwickel"] = dict(punkte_je_scheibe=czw.astype(int).tolist(), laeufe=[[round(i0 * ZELLE_M, 2), round(i1 * ZELLE_M, 2)] for i0, i1 in Lz],
+                            hinweis="Rueckseite der Stirnwand = Ende des ersten/Beginn des letzten Laufs; nur gemeldet (die Rueckseite blickt von der Torseite weg)")
+    return dict(ok=True, decke=round(decke, 3), u_links=round(seiten["links"][0], 3), u_rechts=round(seiten["rechts"][0], 3), stirn_vorn=round(st_v, 3), stirn_hinten=round(st_h, 3),
+                dicke=round(dicke, 3), beleg=beleg)
+
+
+def innen_eintragen(x, W, o, d, n, dicke, fid=""):
+    """innen_querschnitt -> x['innen'] (nur bei ok; sonst entfernt, Grund in x['beleg_innen']). Rueckgabe: True, wenn eine Innenform eingetragen wurde."""
+    I = innen_querschnitt(W, o, d, n, x, dicke); bl = I.pop("beleg", {})
+    x["beleg_innen"] = dict(bl, ok=I["ok"], grund=I.get("grund"), quelle="tools/durchfahrt_pruefen.py innen_querschnitt (dichte Wolke: Lage)")
+    if not I["ok"]:
+        x.pop("innen", None); print(f"  {fid} u {x['u']:+.2f}: keine Innenform ({I['grund']}) -> Bogenprisma ueber die ganze Tiefe"); return False
+    I.pop("ok"); x["innen"] = I
+    print(f"  {fid} u {x['u']:+.2f}: INNEN Decke {I['decke']:.2f} (Scheitel {x['scheitel']:.2f}), Waende u {I['u_links']:+.2f} / {I['u_rechts']:+.2f} (Stirnkanten {x['u'] - x['breite'] / 2:+.2f} / {x['u'] + x['breite'] / 2:+.2f}), "
+          f"Stirn vorn {I['stirn_vorn']:.2f} / hinten {I['stirn_hinten']:.2f} von {dicke:.2f} m")
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("fassaden"); ap.add_argument("oeffnungen"); ap.add_argument("--wolke", required=True); a = ap.parse_args(argv)
     FL = {F.get("id"): F for F in json.load(open(a.fassaden))["fassaden"]}; OE = json.load(open(a.oeffnungen))
@@ -63,8 +181,13 @@ def main(argv=None):
         if not isinstance(A, dict): continue
         for x in A.get("oeffnungen", []):
             if not x.get("gebaut") or "u" not in x: continue
-            if x.get("durchfahrt"): n_df += 1; continue
             oa, da, na = (np.array(A[q], float) for q in ("o", "d", "n"))
+            if x.get("durchfahrt"):
+                n_df += 1; G = FL.get(x.get("gegen"))
+                if G is not None and "innen" not in x and "beleg_innen" not in x:          # Durchfahrt schon da (oeffnungen_bogen Fall a/b, oder frueherer Lauf): Innenform nachtragen
+                    if W is None: W = np.asarray(np.load(a.wolke, mmap_mode="r")[:, :3])
+                    innen_eintragen(x, W, oa, da, na, float(-(np.array(G["o"], float) - oa) @ na), fid)
+                continue
             for gid, F in FL.items():
                 if gid == fid: continue
                 nb = np.array(F["n"], float)
@@ -78,6 +201,9 @@ def main(argv=None):
                 if P["ok"]:
                     x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), annahmen=[a_ for a_ in x.get("annahmen", []) if "kein Gegenstueck" not in a_] +
                              [f"ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude ({dicke:.2f} m) - Gegenseite {gid} ohne eigenen Bogenkandidaten, Torweg in der Wolke durchgehend ohne Rueckwand"]); n_df += 1
+                    if innen_eintragen(x, W, oa, da, na, dicke, fid):
+                        x["annahmen"] = [a_ for a_ in x["annahmen"] if "DIESEM Querschnitt" not in a_] + [f"Querschnitt {x['form']} nur an den Stirnen (vorn {x['innen']['stirn_vorn']:.2f} m, hinten "
+                            f"{x['innen']['stirn_hinten']:.2f} m), innen Kasten bis Decke {x['innen']['decke']:.2f} (Wolke); ANNAHME: Stirnbogen der Gegenseite {gid} = dieser Bogen (nicht eigens gemessen)"]
                     break
     json.dump(OE, open(a.oeffnungen, "w"), indent=1, ensure_ascii=False); print("->", a.oeffnungen, f"({n_df} Durchfahrt(en))")
     return 0 if n_df else 3

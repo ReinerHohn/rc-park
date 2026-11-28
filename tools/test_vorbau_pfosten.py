@@ -12,7 +12,7 @@ try:
     J = dict(fassaden=[dict(id="f00", o=[0.0, 0.0], d=[0.0, 1.0], n=[1.0, 0.0], w_wand=0.0, gruppen=[dict(
         u0=-4, u1=4.6, z0=9.8, z1=20.4, raster=0.2, w=[[0.0]], koerper={}, galerie=dict(z_dach=15.98),
         kanten_mass=dict(ausladung=1.27, kasten=dict(z_unten=10.81, z_oben=12.05, u0=-3.81, u1=4.09, breite=7.9),
-                         pfosten=[dict(u=-3.45, breite=None), dict(u=4.25, breite=None)]))])])
+                         pfosten=[dict(u=-3.45, breite=0.22), dict(u=4.25, breite=None)]))])])      # 25.11.2026: Querschnitt nur noch gemessen (holz_querschnitt) - linker Pfosten mit zwei Flanken wie Kette 1122zd
     f = os.path.join(td, "vorbauten_auto.json"); json.dump(J, open(f, "w"))
     wand = M.cube((6, 10, 20)).translate((-6, -5, 0))
     k, bel = B.vorbauten_aus_json(wand, f)

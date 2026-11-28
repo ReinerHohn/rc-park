@@ -92,10 +92,13 @@ def main():
               f"auf der Ebene {we['inlier']} statt {we['inlier_konst']} Zellen konstant -> zweiter Sweep relativ zur geneigten Ebene")
         plan = torch.tensor(we["a"] + we["b_u"] * (Un - u_ref) + we["c_z"] * (Zn - z_ref), device=dev).float().reshape(-1, 1)
         wbest, sicher, gut, struktur, gesehen = sweep(B0 + plan * nv)
+    # 26.11.2026 (Schwabentor-1122 f02, Freiraum-Tor: Flanke 0,36 m zu weit aussen): 'wand_im_suchbereich' = die haeufigste Tiefe ist ein echtes Minimum (nicht am Rand des
+    # Suchbereichs, dasselbe Kriterium wie in 'belastbar'). tools/ebenen_bauplan.py zentriert damit das Fotokanten-Suchband auch bei NICHT belastbarer Wand (f02: -0,40 bei
+    # Wandanteil 0,32 < 0,35) - nur als Suchmitte (w_quelle 'fassade_tiefe_schwach'), nie als uebernommene Wand.
     hist, kanten = np.histogram(wbest[gut], bins=len(ws), range=(ws[0] - a.dw / 2, ws[-1] + a.dw / 2)); w_wand = float(ws[int(np.argmax(hist))])      # haeufigste sichere Tiefe = die Wand selbst (LoD2-Ebene liegt oft 0,1-0,3 m daneben)
     print(f"Wandebene: haeufigste sichere Tiefe {w_wand:+.2f} m gegen die " + ("geneigte Wandebene" if we else "Fassadenebene (LoD2)") + " - Kandidaten zaehlen relativ dazu")
     wm = ndi.median_filter(np.where(gut, wbest - w_wand, 0.0), 7)
-    wand_anteil = float((gut & (np.abs(wm) < 0.12)).sum() / max(gut.sum(), 1)); belastbar = wand_anteil >= a.min_wand and gut.mean() >= 0.3 and (a.w[0] + 3 * a.dw) < w_wand < (a.w[1] - 3 * a.dw)      # Wandtiefe am Rand des Suchbereichs = kein echtes Minimum
+    wand_anteil = float((gut & (np.abs(wm) < 0.12)).sum() / max(gut.sum(), 1)); im_bereich = bool((a.w[0] + 3 * a.dw) < w_wand < (a.w[1] - 3 * a.dw)); belastbar = wand_anteil >= a.min_wand and gut.mean() >= 0.3 and im_bereich      # Wandtiefe am Rand des Suchbereichs = kein echtes Minimum
     print(f"Guete: {wand_anteil * 100:.0f} % der sicheren Zellen liegen auf der Wandtiefe (Tor >= {a.min_wand * 100:.0f} %), sichere Tiefe auf {gut.mean() * 100:.0f} % der Wand -> " + ("belastbar" if belastbar else "NICHT BELASTBAR (zu wenig Parallaxe / falsche Kameras) - keine Kandidaten"))
     out = []; rel_lo, rel_hi = a.w[0] - w_wand + 2 * a.dw, a.w[1] - w_wand - 2 * a.dw            # Tiefen am Rand des Suchbereichs = kein Minimum gefunden (Draehte, Spiegelungen)
     for lo, hi in ((0.6, rel_hi), (a.min_w, 0.6), (rel_lo, -a.min_w * 0.8)):                      # Tiefenklassen getrennt segmentieren: weit vorn (Balkon/Vordach), knapp vorn (Gesims/Erkerfuss), hinten (Nische/Laibung)
@@ -112,7 +115,7 @@ def main():
     if not belastbar: out = []
     A_ = we["a"] if we else 0.0      # gespeicherte Tiefen: relativ zur (geneigten) Wand + Wand am Fassadenfuss -> w - wand_versatz_m = Abstand zur oertlichen Wand (Verbraucher unveraendert)
     out.sort(key=lambda e: -e["flaeche_m2"]); np.savez_compressed(os.path.join(a.ordner, f"tiefe_f{a.nr:02d}.npz"), w=(wbest + A_).astype(np.float32), sicher=sicher.astype(np.float32), gut=gut, u0=u0, z1=z1, zelle=c, fenster_m=a.fenster * c)   # fenster_m: Kosten-Mittelungsfenster (m) - kleinere Loecher loest der Sweep nicht auf (fenster_tiefe_tor)
-    json.dump(dict(fassade=a.nr, fotos=namen[:N], zelle=c, wand_versatz_m=round(w_wand + A_, 3), belastbar=bool(belastbar), wand_anteil=round(wand_anteil, 2), w_bereich=[round(a.w[0] + A_, 3), round(a.w[1] + A_, 3)],
+    json.dump(dict(fassade=a.nr, fotos=namen[:N], zelle=c, wand_versatz_m=round(w_wand + A_, 3), belastbar=bool(belastbar), wand_anteil=round(wand_anteil, 2), wand_im_suchbereich=im_bereich, dw=a.dw, w_bereich=[round(a.w[0] + A_, 3), round(a.w[1] + A_, 3)],
                    wand_ebene=dict(we, a=round(we["a"] + w_wand, 3), hinweis="Wand im Kamerarahmen: w(u,z) = a + b_u*(u-u_ref) + c_z*(z-z_ref); a = wand_versatz_m") if we else None,
                    kandidaten=out, hinweis="Vorschlaege aus dem Ebenen-Sweep; am Bild tiefe_fNN.jpg pruefen, dann auf der eigenen Ebene messen"), open(os.path.join(a.ordner, f"vorbauten_f{a.nr:02d}.json"), "w"), indent=1)
     v0, _ = lies(0, 0.0); farbe = cv2.applyColorMap(np.clip((wbest - a.w[0]) / (a.w[1] - a.w[0]) * 255, 0, 255).astype(np.uint8), cv2.COLORMAP_TURBO); farbe[~gut] = (farbe[~gut] * 0.25).astype(np.uint8)

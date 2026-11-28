@@ -26,7 +26,7 @@ def main():
     if not voll: sys.exit("keine voll sichtbare Flaeche markiert - Zaehlung ungueltig")
     if len(set(voll)) != 1: sys.exit(f"voll sichtbare Flaechen haben verschieden viele Punkte {je} - Zaehlung widerspruechlich, nichts geschrieben")
     fd = obj.get("fotos_dir", "daten/martinstor/fotos"); fd = fd if os.path.isabs(fd) else os.path.join(root, fd)
-    cands = sorted(glob.glob(os.path.join(fd, f"{a.foto}_*.jpg")) + glob.glob(os.path.join(fd, f"{a.foto}_*.png"))); assert cands, f"Foto {a.foto} nicht in {fd}"
+    cands = sorted(glob.glob(os.path.join(fd, f"{a.foto}.jpg")) + glob.glob(os.path.join(fd, f"{a.foto}.png"))) or sorted(glob.glob(os.path.join(fd, f"{a.foto}_*.jpg")) + glob.glob(os.path.join(fd, f"{a.foto}_*.png")));   # 26.11.2026: voller Fotoname (Kettenobjekte) vor Praefix assert cands, f"Foto {a.foto} nicht in {fd}"
     im = cv2.imread(cands[0])
     mp = os.path.join(od, "messprotokoll"); os.makedirs(mp, exist_ok=True)
     nr = a.nr or 1 + max([int(os.path.basename(f).split("-")[2].split(".")[0]) for f in glob.glob(os.path.join(mp, f"Z-{a.foto}-*.json"))] or [0]); pid = f"Z-{a.foto}-{nr:03d}"

@@ -24,6 +24,9 @@ dichten Wolke (Treppenturm = Kreisausgleich der Wolke, Dach = Traufecken) - hier
                 zur naechsten Flaeche <= 10 cm und <= 6 % der kleinsten Kante), Frontebene belegt und <= 15 Grad zur Wand -> Wandrahmen o/d/n, u0..u1, w0..w1, z0..z1, belegte Flaechen
        'platte' duennste Hauptachse <= 0,25 m (nur Meldung), sonst 'koerper' (unbenannt, nur Meldung).
      Alle Schwellen sind ANNAHMEN (Schwabentor + synthetische Tests), an einem zweiten Bauwerk pruefen.
+  5. VORBAU-RAUM (25.11.2026, Befund 1122zd: Platte unter der Galerie): liegt der Kasten eines Kandidaten zu >= 50 % im Raum eines Vorbaus aus audit/vorbauten_auto.json
+     (vorbau_raeume: Gruppe + Strebenfuss + Vordach-Traufe/-Anschluss), ist er KEIN Kandidat - dort baut der Vorbau aus seinen Fotokanten; bauteile.wolkenrest_koerper
+     laesst solche Eintraege auch aus einer aelteren koerper_auto.json weg (Beleg 'NICHT gebaut').
 Kernmethode: die Wolke nennt nur WO und GROB WAS; die Masse kommen danach aus Fotokanten auf den Ebenen dieses Haufens.
 Je Haufen und je Kandidat aus audit/koerper_auto.json zusaetzlich 'am_modell': Wolkenpunkte naeher als --nah (0,15 m) an der Modellflaeche im Kasten des Haufens (+ 0,5 m) - Grundlage der Annahmeregel
 in tools/koerper_schleife.py (vorher/nachher je Kandidat statt nur der Gesamtzahl).
@@ -35,7 +38,8 @@ HIER = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HIER)
 BAUBAR = ("rund", "kasten", "ring", "band", "stab")          # dafuer gibt es einen generischen Koerper in tools/bauteile.py (wolkenrest_koerper)
 # Schwellen der Grobformen - alle ANNAHMEN (eingestellt am Schwabentor und an synthetischen Koerpern, tools/test_wolke_rest_formen.py)
 SW = dict(rund_rest=0.08, rund_bogen=90.0, stab_hoehe=1.0, stab_dicke=0.8, stab_schlank=4.0, stab_steil=0.94, stab_rest=0.08, ring_abdeckung=0.5, ring_flach=0.5, ring_rest=0.25, ring_sektoren=24, band_laenge=2.0, band_schlank=3.0,
-          kasten_min=0.4, kasten_rest=0.10, kasten_rel=0.06, kasten_winkel=15.0, kasten_front=0.10, nachbar_hoehe=3.0, nachbar_schnitt=0.03, dach_tol=1.0, eigen_anteil=0.2, rand=0.5)
+          kasten_min=0.4, kasten_rest=0.10, kasten_rel=0.06, kasten_winkel=15.0, kasten_front=0.10, nachbar_hoehe=3.0, nachbar_schnitt=0.03, dach_tol=1.0, eigen_anteil=0.2, rand=0.5,
+          vorbau_anteil=0.5)      # 25.11.2026: Haufen-Kasten zu >= 50 % im Raum eines Vorbaus (vorbau_raeume) -> kein Kandidat (Befund 1122zd: Platte unter der Galerie)
 
 
 def kreis(xy):
@@ -148,6 +152,61 @@ def form_kasten(P, Sn, Nn, z_boden):
     return ok, mass, dict(ok=bool(ok), kanten=[round(k, 2) for k in kanten], rest=round(rest, 3), rest_rel=round(rest / max(min(kanten), 1e-6), 3), front=fl["front"], winkel=round(winkel, 1))
 
 
+def vorbau_raeume(datei, rand=0.3):
+    """VORBAU-RAEUME aus audit/vorbauten_auto.json (+ audit/vordach_profil.json daneben) im Modellrahmen (25.11.2026, Befund Kette 1122zd Schwabentor: Wolkenrest-Band 'band9'
+    z 8,9-9,7 m, 0,72 m Ausladung, 6 m lang = die Strebenpunkte UNTER der Galerie; koerper_schleife nahm es an (+5706 Wolkenpunkte am Modell) und der Generator baute eine Platte,
+    die im Foto nicht existiert). Kernmethode: die Gestalt eines Vorbaus kommt aus den Fotokanten seiner Ebene (ebenen_masse, vordach_profil) - die Wolke ist dort nur Lage-Veto.
+    Je nicht verworfener Gruppe ein Quader im Wandrahmen (o, d, n): u0..u1, z vom tiefsten gemessenen Fuss (Gruppe, Strebenfuss aus Kanten, Galerie-Strebenfuss) bis zum hoechsten
+    Punkt (Gruppe, Vordach-Anschluss), w von 0,5 m hinter der Wand bis zur weitesten gemessenen Front (Ausladung aus Kanten, Grobkoerper p90, Vordach-Traufe) - alles +- rand.
+    -> Liste dict(id, o, d, n, u0, u1, z0, z1, w0, w1); ohne Datei leer."""
+    if not datei or not os.path.exists(datei): return []
+    try: J = json.load(open(datei))
+    except Exception: return []
+    VP = {}
+    vpd = os.path.join(os.path.dirname(os.path.abspath(datei)), "vordach_profil.json")
+    if os.path.exists(vpd):
+        try: VP = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("w_t") is not None}
+        except Exception: VP = {}
+    R = []
+    for F in J.get("fassaden", []):
+        try: o = np.array(F["o"], float); d = np.array(F["d"], float); n = np.array(F["n"], float); ww = float(F.get("w_wand", 0.0))
+        except (KeyError, TypeError, ValueError): continue
+        for gi, g in enumerate(F.get("gruppen", [])):
+            if g.get("verworfen"): continue
+            km = g.get("kanten_mass") or {}; G = g.get("galerie") or {}; k = g.get("koerper") or {}; V = G.get("vordach") or {}; vp = VP.get((F.get("id"), gi)) or {}
+            try: u0, u1, z0, z1 = float(g["u0"]), float(g["u1"]), float(g["z0"]), float(g["z1"])
+            except (KeyError, TypeError, ValueError): continue
+            fuss = [x for x in (z0, (km.get("streben") or {}).get("z_fuss"), G.get("z_fuss")) if x is not None]
+            kopf = [x for x in (z1, V.get("z_anschluss"), vp.get("z_a")) if x is not None]
+            front = [ww + float(x) for x in (km.get("ausladung"), k.get("w_p90"), k.get("w_median")) if x is not None] + [float(x) for x in (V.get("w_traufe"), vp.get("w_t")) if x is not None]
+            if not front: continue
+            R.append(dict(id=f"{F.get('id', '')}/{gi}", o=o, d=d, n=n, u0=u0 - rand, u1=u1 + rand, z0=float(min(fuss)) - rand, z1=float(max(kopf)) + rand, w0=ww - 0.5, w1=float(max(front)) + rand))
+    return R
+
+
+def anteil_im_vorbau(kasten, raeume, n=7):
+    """Anteil des Haufen-Kastens [x0, y0, z0, x1, y1, z1] (Rasterpunkte n^3), der in einem Vorbau-Raum (vorbau_raeume) liegt -> (anteil, raum_id) des Raums mit dem groessten Anteil."""
+    if not raeume or not kasten or len(kasten) < 6: return 0.0, None
+    a = np.asarray(kasten, float); g = [np.linspace(a[i], a[i + 3], n) for i in range(3)]; X, Y, Z = np.meshgrid(*g, indexing="ij"); P = np.c_[X.ravel(), Y.ravel(), Z.ravel()]
+    best = (0.0, None)
+    for r in raeume:
+        q = P[:, :2] - r["o"]; u = q @ r["d"]; w = q @ r["n"]
+        ins = (u >= r["u0"]) & (u <= r["u1"]) & (w >= r["w0"]) & (w <= r["w1"]) & (P[:, 2] >= r["z0"]) & (P[:, 2] <= r["z1"])
+        if ins.mean() > best[0]: best = (float(ins.mean()), r["id"])
+    return best
+
+
+def im_vorbau_markieren(H, raeume):
+    """Kandidaten, deren Kasten zu >= SW['vorbau_anteil'] in einem Vorbau-Raum liegt, sind KEINE Kandidaten (Gestalt des Vorbaus = Fotokanten; Wolke nur Lage-Veto). Aendert H in place."""
+    for h in H:
+        if not h.get("kandidat"): continue
+        an_, rid = anteil_im_vorbau(h.get("kasten"), raeume)
+        if an_ >= SW["vorbau_anteil"]:
+            h.update(kandidat=False, im_vorbau=dict(raum=rid, anteil=round(an_, 2)),
+                     grund=f"liegt zu {an_ * 100:.0f} % im Raum des Vorbaus {rid} (vorbauten_auto.json): dessen Gestalt kommt aus den Fotokanten seiner Ebene - Wolke dort nur Lage-Veto (Befund 1122zd: Platte unter der Galerie)")
+    return H
+
+
 def gleich(h, k):
     """derselbe Koerper wie ein schon eingetragener Kandidat (auch ein verworfener: wird nicht wieder vorgeschlagen)."""
     if h.get("form") != k.get("form"): return False
@@ -247,6 +306,7 @@ def main():
         q = S[::50, :2]; eigen = list(eigen or []) + [p for nm, p, zd in fremd if in_polygon(q, p).mean() >= SW["eigen_anteil"]]; fremd = [(nm, p, zd) for nm, p, zd in fremd if in_polygon(q, p).mean() < SW["eigen_anteil"]]
     A = os.path.join(od, "audit"); os.makedirs(A, exist_ok=True); kp = os.path.join(A, "koerper_auto.json"); K = json.load(open(kp)).get("haufen", []) if os.path.exists(kp) else []
     H, kenn, (R, kl), kmess = messen(S, N, W, a, eigen, fremd, K)
+    im_vorbau_markieren(H, vorbau_raeume(os.path.join(A, "vorbauten_auto.json")))
     print(f"Wolke im Kasten: {kenn['im_kasten']} Punkte, an der Modellflaeche (<= {a.fern} m): {kenn['an_flaeche_punkte']} = {kenn['an_flaeche'] * 100:.1f} % (Vergleich zwischen Bauten ueber die ANZAHL: der Kasten waechst mit dem Modell), Rest bis {a.weit} m: {kenn['rest']}"
           f" (davon im Vollkoerper {kenn['rest_innen']}, ueber fremder Grundflaeche {kenn['rest_fremd']})\nGrundflaechen: {gq}" + ("" if fremd is not None else " -> Nachbarn nur ueber die geometrische Ersatzregel (ANNAHME)"))
     for h in H: print(text(h))
