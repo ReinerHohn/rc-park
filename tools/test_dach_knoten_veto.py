@@ -39,6 +39,14 @@ def hoehe_ueber_laser(kn, eave, fuss, laser, rs_bau=None):
     return float(np.median(d_))
 
 
+def wolke_aus_laser(hoehe, r_max=7.0, schritt=0.05, z_min=30.0):
+    """28.11.2026: synthetische Kettenwolke, die DIESELBE Dachflaeche zeigt wie der Laser (Laser UND Wolke einig) - das Veto formt nur mit Wolkenmehrheit um
+    (dachflaeche_aus_umriss.veto_mehrheit). -> Pfad einer .npy (x, y, z) im Temp-Ordner."""
+    import tempfile
+    g = np.arange(-r_max, r_max + 1e-9, schritt); X, Y = [a.ravel() for a in np.meshgrid(g, g)]; Z = np.asarray(hoehe(X, Y), float); m = (Z > z_min) & (Z < 46.5)
+    p = os.path.join(tempfile.mkdtemp(), "wolke.npy"); np.save(p, np.c_[X[m], Y[m], Z[m]]); return p
+
+
 D = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])
 ZT, ZF = 37.5, 45.9
 zs = np.round(np.arange(ZT, ZF + 0.5 + 1e-9, 0.1), 2)
@@ -83,6 +91,7 @@ pr(tol is not None and abs(tan_ - 1.48) <= 0.15 and 0.25 <= tol <= 0.5 and abs(i
 import bauteile as BT
 FF = dict(gueltig=True, familie="gerade", c=0.0, z_traufe=ZT, z_fuss=ZF, achse=[0, 0], fuss=dict(halb=0.8, theta=None, quelle="t"),
           segmente=dict(gueltig=True, k=2, knoten=[list(q) for q in KN], form="2 gerade Segmente (1 Knick)"))
+D = dict(D, wolke=wolke_aus_laser(L0))                                            # 28.11.2026: Wolke zeigt die Laserflaeche (Mehrheit Laser + Wolke)
 V = DF.veto_block(D, {}, eave, fuss, ZT, FF, hoehe=L0)["dom1_veto"]
 P = [[37.0, -6.5, 6.5, -6.5, 6.5, 50, []], [ZT, -7.0, 7.0, -7.0, 7.0, 50, []], [40.0, -4, 4, -4, 4, 50, []]]
 f1, b1 = BT.flaeche_aus_foto([list(p) for p in P], dict(D, flaeche_foto=dict(FF, dom1_veto=V)))
@@ -91,4 +100,9 @@ z_ring = lambda rs_, r: next((float(q[0, 2]) for q in reversed(rs_) if np.abs(q[
 pr(f1 is not None and "DOM1-VETO DER KNOTEN" in b1[0]["hinweis"] and V.get("knoten", {}).get("angewandt") and f0 is not None and "DOM1" not in b0[0]["hinweis"]
    and z_ring(f1[1], 4.0) - z_ring(f0[1], 4.0) < -0.5,
    f"T7 Generator: Ring bei r 4 m z {z_ring(f1[1], 4.0):.2f} (ohne Laser {z_ring(f0[1], 4.0):.2f}), Beleg '{b1[0]['hinweis'][-160:]}'")
+# T8 ROT-PROBE (28.11.2026): Knotenveto ohne Wolkenbeleg -> Fotozug, Klasse ROT
+f2, b2 = BT.flaeche_aus_foto([list(p) for p in P], dict(D, wolke=None, flaeche_foto=dict(FF, dom1_veto=V)))
+rf_ = DF.ringe_knoten(eave, fuss, KN, dz=0.3)                                       # Fotozug in denselben feinen Ringen wie mit Laserblock
+pr(b2[0].get("klasse") == "ROT" and "KEIN WOLKENBELEG" in b2[0]["hinweis"] and len(f2[1]) == len(rf_) and all(np.allclose(a, b) for a, b in zip(f2[1], rf_)),
+   f"T8 ROT-Probe Knotenveto ohne Wolkenbeleg: Klasse {b2[0].get('klasse')}, gebaut = Fotozug {KN} (Ring r 4 m z {z_ring(f2[1], 4.0):.2f}, mit Wolke {z_ring(f1[1], 4.0):.2f})")
 print("FEHLER:", F); sys.exit(1 if F else 0)
