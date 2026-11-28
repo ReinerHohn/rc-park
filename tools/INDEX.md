@@ -15,7 +15,7 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - druck_stl (41) -> `tools/index/druck_stl.md`
 - pruefung_abnahme (40) -> `tools/index/pruefung_abnahme.md`
 - betrieb_job_gpu (51) -> `tools/index/betrieb_job_gpu.md`
-- ansicht_html_render (23) -> `tools/index/ansicht_html_render.md`
+- ansicht_html_render (24) -> `tools/index/ansicht_html_render.md`
 - bewertung_beweis (28) -> `tools/index/bewertung_beweis.md`
 - geometrie_flaechen (39) -> `tools/index/geometrie_flaechen.md`
 - sonstige (145) -> `tools/index/sonstige.md`
