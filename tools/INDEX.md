@@ -3,6 +3,7 @@ Umgebung: col = /media/oem/scan/venv-colmap (pycolmap), seg = /media/oem/scan/ve
 Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools/index/*.md`. Einstieg der Kette: tools/gesamtkette.py, ./0-3d-modell.sh.
 
 - test (245) -> `tools/index/test.md`
+- test (236) -> `tools/index/test.md`
 - kette_einstieg (12) -> `tools/index/kette_einstieg.md`
 - alt_objekte_frueher (26) -> `tools/index/alt_objekte_frueher.md`
 - sfm_mapper (64) -> `tools/index/sfm_mapper.md`
