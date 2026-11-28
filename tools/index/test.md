@@ -1,4 +1,4 @@
-# Werkzeuge: test (240)
+# Werkzeuge: test (245)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -21,6 +21,7 @@
 - `tools/test_dach_profil_duenn.py` [gen] test_dach_profil_duenn.py - Wolken-Dachprofil bei leerer/duenner Dachseite (tools/dach_profil_wolke.py, 22.11.2026). Anlass Lauf schwabentor-1122n (20:16, Stufe bauplan_dachprofil)
 - `tools/test_dach_sichtschatten.py` [seg] test_dach_sichtschatten.py - Fotodach (tools/dach_aus_fotos.py) bei Fotos nur von einer/zwei Seiten (Befund Kette 1122o, 23.11.2026).
 - `tools/test_dach_veto_traufe.py` [-] test_dach_veto_traufe.py - DOM1-Veto darf den DACHUEBERSTAND nicht abschneiden (tools/dach_profil_wolke.dom1_veto + dom1_kachel.dom1_bilinear(klippe), 21.11.2026). Anlass Schwabent
+- `tools/test_dach_wandbild.py` [seg] Test Dachform-Erkennung + Dachwandbild (28.11.2026, synthetisch, Sekunden, ohne Vorwissen ueber ein Objekt): 1. dachflaeche_aus_umriss.profil_form: synthetische Silhouetten h(z) ei
 - `tools/test_dachflaeche_aus_umriss.py` [-] Test dachflaeche_aus_umriss.py + bauteile.flaeche_aus_foto (synthetisch, Sekunden): Profil-Familie aus gerenderten Silhouetten zurueckgewinnen, Formfamilie nur aus >= 3 einigen Fot
 - `tools/test_dachflaeche_dom1_veto.py` [-] Test DOM1-Veto der Foto-Dachflaeche (23.11.2026, Schwabentor-1122p HOEHEN-TOR +1,73 m / k 0,958): dachflaeche_aus_umriss.laser_isolinien / ringe_dom1_veto / veto_block + bauteile.f
 - `tools/test_dicht_alt_auto.py` [-] Test pipeline_objekt.dicht_alt_behandeln (24.11.2026: 1122za brach nach 2 min ab - SfM-Netz neu geschrieben, dichte Wolke alt -> rc 3 mit Handanweisung). --bis kameras: Hinweis, rc
@@ -32,6 +33,7 @@
 - `tools/test_eck_reproj.py` [col] Test seiten_eck_koppeln REPROJ (23.11.2026): Kopplungsweg pycolmap.align_reconstructions_via_reprojections, dieselben Tore wie der Punkt-Weg. (1) Synthetisch (pycolmap.synthesize_d
 - `tools/test_eck_teilkameras.py` [-] Test seiten_eck_koppeln, Stand 23.11.2026 (Befund 1122t: Teil 1 'Massstab nicht belegt', Haelften 2,3 %): (1) KAMERA-PROBE: flache Wand + gespiegelter Teil - die Punkte allein best
 - `tools/test_element_einpassen.py` [seg] test_element_einpassen.py - S9 Beweis 1 (synthetisch, Wahrheit bekannt, VOR dem Kaufhaus gelaufen): Rund-, Stich-, Spitzbogen verschiedener Masse (je andere Breite/Hoehe/Lage) + Kl
+- `tools/test_endmodell_tor.py` [-] Test ENDMODELL-TOR + QUELLEN-WAECHTER (28.11.2026, Audit: Wolkenscheiben-Dach/Wolken-kasten0 liefen an allen Foto-Toren vorbei). Verwandt: tools/test_bestand_tor.py (gleiches Muste
 - `tools/test_farbdatei.py` [-] test_farbdatei.py - gesamtkette.farbdatei: Farbdatei zur Punktdatei, auch fuer die vereinte Wolke (27.11.2026). Vorfall: wf_ = W.replace("punkte_modell_", "punkte_farben_") traf pu
 - `tools/test_farbteile_neigung.py` [gen] test_farbteile_neigung.py - Schnelltest fuer tools/druck_farbteile.py: Plattentiefe folgt der OERTLICHEN Wand (18.11.2026). Synthetisch: Quader 12 x 8 x 10 m, um 2 Grad gegen die M
 - `tools/test_feinmass.py` [seg] test_feinmass.py - SYNTHETISCHER BEWEIS fuer f1_fein (modelle/archiv/SPEC_ORNAMENT_FEINMASS.md). Testflaeche mit aufgesetzten Rippen (bekannte Lage, Metrik in m) wird mit der echte
@@ -50,6 +52,7 @@
 - `tools/test_foto_diff.py` [seg] test_foto_diff.py - BEWEIS (bekannte Wahrheit) fuer foto_diff.py, generisch fuer jedes Objekt mit K-Kamera (2026-11-04). Das "Foto" ist ein Render des Modells mit derselben Kamera 
 - `tools/test_foto_diff_batch.py` [-] Test foto_diff_batch.py (Register BS8): Ergebnisgleichheit zum Original-foto_diff (je Foto eigener Prozess). /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_foto_diff_b
 - `tools/test_foto_luecken.py` [gen] test_foto_luecken.py - Beweistest fuer tools/foto_luecken.py (synthetisch, GPU). Ausgabe BESTANDEN / DURCHGEFALLEN, Exit 0/1.
+- `tools/test_foto_nutzung_bilanz.py` [-] Mini-Test (< 1 s) tools/foto_nutzung_bilanz.py + Kettenschritt foto_nutzung (28.11.2026: 399 registrierte Handyfotos gingen nur in die dichte Wolke, keine Stelle zaehlte, wie viele
 - `tools/test_foto_tor_bezug.py` [gen] Nachweis tools/foto_tor_bezug.py an Paaren mit BEKANNTEM Ausgang (Auftrag 17.11.2026). Bezug = schwab_v3 (eingefrorene Kopie /media/oem/scan/rc-park_tmp/fototor_bezug/v3_frei.stl) 
 - `tools/test_fotos_sammeln_fremd.py` [seg] Test fotos_sammeln (22.11.2026): Fremdbilder in einem --eigen-Ordner (alter Sammelordner) bekommen ihre echte Quelle und laufen ueber die Vorpruefung.
 - `tools/test_fremd_anzahl.py` [-] seiten.json 'fremd' als Liste (Martinstor 1121b: SfM-Ziel blieb 1053 statt ~373, weil int(list) still scheiterte).
@@ -99,7 +102,6 @@
 - `tools/test_kette_vordach_laterne.py` [gen] test_kette_vordach_laterne.py - KETTENFALL Vordach + Laterne mit den echten JSON-Staenden des Kettenlaufs 1122c (22.11.2026). Sekunden, < 300 MB.
 - `tools/test_ketten_probelauf.py` [-] Test des Ketten-Probelaufs (tools/ketten_probe.py + tools/ketten_probelauf.sh, 24.11.2026; Anlass Kettenlauf 1122za: Abbruch nach 2 min, weil die dichte Wolke "aelter als das SfM-N
 - `tools/test_koerper_schleife.py` [gen] test_koerper_schleife.py - fester Test ohne GPU fuer tools/wolke_rest.py (Grobformen, Nachbar-Abtrennung), bauteile.wolkenrest_koerper und tools/koerper_schleife.py (21.11.2026).
-- `tools/test_wolkenrest_fototor.py` [gen] test_wolkenrest_fototor.py - Foto-Annahmeregel Wolkenrest (Band/Kasten/Stab nur mit Fotomass, Gegenprobe alter Wolkenweg, Vorlage objekt_anlegen, Schwabentor-Echtdaten), 28.11.2026.
 - `tools/test_konsens_urteil.py` [-] Test der Konsens-Annahme (global_mapper_konsens.urteil, 19.11.2026): gutes Modell traegt; duennes Rueckgrat / wenig Bilder / kein Clip -> Gruende + Ursache + Abhilfe.
 - `tools/test_kontur_mittel.py` [-] Beweistest (synthetisch): Mittelform aus verrauschten Kopien, Kreisbogen-RANSAC. Aufruf: python tools/test_kontur_mittel.py --synth
 - `tools/test_konvergenz.py` [seg] test_konvergenz.py - synthetische Pruefung von tools/konvergenz.py (24.11.2026, Nutzer: "Augenmass ist doof").
@@ -119,6 +121,7 @@
 - `tools/test_loch_gewaende.py` [seg] test_loch_gewaende.py - fester synthetischer Test fuer den Befund 'Oeffnungen und Fenster' aus Kettenlauf 1122o (23.11.2026), < 20 s, nur CPU.
 - `tools/test_lod2_nebenteil_rund.py` [gen] test_lod2_nebenteil_rund.py - LoD2-Nebenteil nie ZUSAETZLICH zu einem Foto-Rundkoerper (Audit Schwabentor 28.11.2026: LoD2-Teil 1, Prisma 2,99 x 2,65 m mit ANNAHME-Flachdach 13,69 
 - `tools/test_lokales_fototor.py` [gen] Synthetischer Beweis des lokalen Foto-Tors (modelle/archiv/SPEC_LOKALES_FOTOTOR.md, Punkte 1-3), am echten Modell (Teile-Ordner eines Kreislaufs): 1. erfundenes Detail (Kasten 0,4 
+- `tools/test_lose_teile.py` [gen] test_lose_teile.py - feste synthetische Tests (Sekunden, ohne Dateien) fuer den Kontakt-Guard in bauteile.kastenkoerper_aus_wolkenrest und tools/lose_teile.py.
 - `tools/test_lot_wandneigung.py` [-] Test Lot-Runde 22.11.2026: lot_wandneigung (Kippung vs. Anzug, Urteile), kipp_rotvec (echte Kippung im Kasten), lage_bestanden mit Lot, Pruefstand-Vergleich mit Mondkamera.
 - `tools/test_messflaeche_kreis.py` [seg] test_messflaeche_kreis.py - WAECHTER gegen zirkulaere Messung (CPU, wenige Sekunden, ohne Daten; 22.11.2026, Kreisfall Einzelorthos schwabentor-1120).
 - `tools/test_modell_zerlegen.py` [-] Fester Test fuer modell_zerlegen.stuecke: zwei Bildgruppen ohne gemeinsame Punkte in EINEM Modell (Martinstor-Fall 20.11.) muessen getrennt werden; eine schwache Bruecke (< min_pun
@@ -237,6 +240,7 @@
 - `tools/test_wolke_vereinigen.py` [seg] test_wolke_vereinigen.py - ROTER TEST fuer tools/wolke_vereinigen.py (27.11.2026, Nutzer: "Immer vereinen"; Schwabentor: Handy-Wolke ersetzte die alte NICHT). Synthetische Wolken (
 - `tools/test_wolken_vereinen_kette.py` [-] test_wolken_vereinen_kette.py - Dummy-Test des Kettenschritts wolken_vereinen (tools/wolken_vereinen_kette.py, tools/gesamtkette.py) ohne Rechenjob (27.11.2026). Prueft: Register d
 - `tools/test_wolken_vereinen_stufe.sh` [sh] test_wolken_vereinen_stufe.sh - Dummy-Test der Nachtketten-Schlussstufe tools/wolken_vereinen_stufe.sh (27.11.2026): zwei kleine Wolken, direkt (WV_DIREKT=1, kein systemd-Job). Erw
+- `tools/test_wolkenrest_fototor.py` [gen] test_wolkenrest_fototor.py - Foto-Annahmeregel fuer Wolkenrest-Koerper (tools/wolkenrest_fotobeleg.py, bauteile.wolkenrest_koerper/fotokoerper_aus_wolkenlage, tools/objekt_anlegen.
 - `tools/test_zonen_verworfen.py` [-] Test: verworfene Erkennungen sind keine Bauteil-Zonen (befundliste.bauteil_zonen -> neben_details, befundliste).
 - `tools/test_zusatzfotos_kameras.py` [-] Test zusatzfotos_registrieren.kamera_gruppen: Gruppen aus Format UND Zoomklasse, f/k1/cy aus Parameter-JSON (f in Bildpixeln = f_orig*skala), Hauptpunkt auf das UNGECROPPTE Origina
 - `tools/test_zusatzfotos_lightglue.py` [-] Test zusatzfotos_lightglue.py: Stufen/Argumente vorhanden, Modul ohne torch/pycolmap importierbar, GPU-Werkzeugliste enthaelt es; bei vorhandenem Ergebnis (kaufhaus_handy/lg) Plaus

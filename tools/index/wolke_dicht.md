@@ -1,4 +1,4 @@
-# Werkzeuge: wolke_dicht (102)
+# Werkzeuge: wolke_dicht (103)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
@@ -101,3 +101,4 @@
 - `tools/wolken_vereinen_kette.py` [-] wolken_vereinen_kette.py - Kettenschritt 'wolken_vereinen' fuer tools/gesamtkette.py (27.11.2026, Nutzer: "Ich dachte, das machst du automatisch. ... Immer vereinen.").
 - `tools/wolken_vereinen_stufe.sh` [sh] wolken_vereinen_stufe.sh <objekt.json> <name> <wolke.ply|npy> <rahmen> [lagetor] - Schlussstufe JEDER Nachtkette mit neuer dichter Wolke (27.11.2026, Nutzer: "Immer vereinen"). 1. 
 - `tools/wolken_vergleich.py` [-] wolken_vergleich.py - mehrere Punktwolken derselben Seite MIT GLEICHEM SCHAETZER nebeneinander (Bewertung der Bodenwolke, Nutzerwunsch Sweetspot).
+- `tools/wolkenrest_fotobeleg.py` [-] wolkenrest_fotobeleg.py - FOTO-ANNAHMEREGEL fuer Koerper aus dem Wolkenrest (Band/Ring/Kasten/Stab aus tools/wolke_rest.py), 28.11.2026.

@@ -20,7 +20,7 @@
 - `tools/handy_teilmodell_nachlauf.sh` [sh] handy_teilmodell_nachlauf.sh - parallele Nachtstufe: Teilmodell-Mapper NUR aus den Handyfotos (Bruecke/Treppe/Unterdurchgang, die nicht per PnP ins Hauptnetz kamen), dann Einpassen
 - `tools/huellen_stl.py` [gen] Huellen-npz (objekte_huellen.py / objekte_schnitzen.py) -> STL: Gesamt und je Objekt. Aufruf: python -I tools/huellen_stl.py IN.npz AUSVERZ
 - `tools/llm_urteil_auswerten.py` [-] llm_urteil_auswerten.py - sammelt Urteile unabhaengiger Beurteiler (<lauf>/urteile/<beurteiler>/<Pnn>.json {"urteil":"links|rechts|gleich","grund":..}), entschluesselt mit _schlues
-- `tools/lose_teile.py` [gen] lose_teile.py - Druck-Check 'EIN Koerper, kein Splitter': jedes lose Teil eines Generator-STL MELDEN (nie still loeschen) - Lage, Luecke, Kneifstelle, naechste Wand, Bauschritt-Beleg aus elemente.json.
+- `tools/lose_teile.py` [gen] lose_teile.py - Druck-Check 'EIN Koerper, kein Splitter': jedes lose Teil eines Generator-STL MELDEN (nie still loeschen) - Lage in Modellmetern, Groesse im Druck, Luecke zum Haupt
 - `tools/mesh_druckbar.py` [gen] mesh_druckbar.py — beliebiges (auch GEKAUFTES, nicht-druckfertiges) Mesh → druckbarer Solid.
 - `tools/modell_teilen.py` [gen] modell_teilen.py - AUTOMATISCH ein zu hohes Modell in druckbare Segmente teilen (Steckzapfen + Bohrung) und die Nadel durch eine Stabbohrung ersetzen (Plan: Druckvorbereitung).
 - `tools/p1s_print.py` [-] p1s_print.py — Bambu P1S im LAN steuern: Status / Upload+Druckstart (ohne Cloud).

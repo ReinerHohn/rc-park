@@ -1,4 +1,4 @@
-# Werkzeuge: fassade_relief (70)
+# Werkzeuge: fassade_relief (71)
 - `tools/aufwand_log.py` [-] aufwand_log.py - Aufwand eines Rechenjobs MITSCHREIBEN, damit spaeter bewertet werden kann, ob er sich gelohnt hat (Nutzerwunsch 3.11.: Sweetspot fuer 'schnell durch die Stadt, moe
 - `tools/bogen_anpassen.py` [seg] bogen_anpassen.py - Bogenmasse (u0, u1, Kaempfer zk, Scheitel zs) je Bogen an die Fotokanten mehrerer kalibrierter Fotos anpassen (5.11., Nutzer: "die vier Boegen muessen stimmen")
 - `tools/bogen_fit.py` [-] bogen_fit.py - robuster Kreisbogen-Fit je Bogen an die Laibungslinie (bogen_unterkante.py -> unterkante.json), Kontur ZUERST messen, danach benennen. Schritte: obere Huellkurve (Pe
@@ -7,6 +7,7 @@
 - `tools/bogen_kontur_robust.py` [seg] bogen_kontur_robust.py - Laibungslinie der Bogenoeffnungen aus dem Belegungsbild (bogen_aus_wolke.py: platte_loecher.png, weiss = Wolke, schwarz = leer). Gegenueber bogen_unterkant
 - `tools/bogen_ratsche.py` [-] bogen_ratsche.py — ARC_BW so setzen, dass die Gold-Archivolte die Bogen-ÖFFNUNG genau rahmt.
 - `tools/bogen_unterkante.py` [seg] bogen_unterkante.py - Untere Kante des Bogenbandes aus der Wolkenplatte (bogen_aus_wolke.py liefert die Belegung): je Spalte von oben das erste zusammenhaengende belegte Band, Unte
+- `tools/dach_wandbild.py` [seg] dach_wandbild.py - DACH ALS WANDBILD: je Dachseite ein entzerrtes Bild (Abwicklung ueber das GEMESSENE Profil) aus vielen Fotos + Tiefe je Zelle (Ebenen-Sweep entlang der Flaechenn
 - `tools/fachwerk_aus_ortho.py` [seg] fachwerk_aus_ortho.py <ortho-ordner> <aus-ordner> ID [ID ...] [--px 0.025] [--hoehe 0.035] [--v 0.42] - Fachwerkbalken einer Geschossflaeche als flaches Relief aus dem MEHRFOTO-Fas
 - `tools/fassade_diagnose.py` [seg] fassade_diagnose.py <objekt.json> --stl <modell.stl> [--aus diagnose.json] [--schritt 0.2] [--max-winkel 70] [--max-mpp 0.06] [--tol 0.10] - WARUM hat eine Fassade keine Bilddaten?
 - `tools/fassade_ein_foto.py` [seg] fassade_ein_foto.py <fassaden.json> <nr> <objekt.json> <FOTO|auto> <aus.png> [--stl a.stl,b.stl] [--z z0 z1] [--u u0 u1] - entzerrtes Fassadenbild einer Wand aus EINEM kalibrierten

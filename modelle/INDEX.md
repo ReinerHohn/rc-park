@@ -29,6 +29,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/LOGBUCH_RIPPEN_2026-11-13.md` (41 kB) Logbuch Rippen unter dem Erker (13.11.2026) - zum spaeteren Analysieren "wie schneller zum Ziel" -> Inhalt `modelle/inhalt/LOGBUCH_RIPPEN_2026-11-13.md` (46 Abschnitte)
 - `modelle/PIPELINE_FASSADEN.md` (87 kB) Fassaden-Pipeline (Stand 15.11.2026) -> Inhalt `modelle/inhalt/PIPELINE_FASSADEN.md` (46 Abschnitte)
 - `modelle/PIPELINE_HYBRID_WOLKE_KANTEN.md` (4 kB) Pipeline Hybrid: Wolke-Körper + 3D-Kanten + Diff gegen Wolke (3D) und JEDES Foto (Perspektive)
+- `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md` (2 kB) SPEC: Gestalt nur aus Fotokanten (Nutzer 28.11.2026: "das ging unter, obwohl es in der CLAUDE.md stand")
 
 ## Versuche, Sackgassen
 - `modelle/NICHTS_GEBRACHT.md` (167 kB) Sackgassen (nicht doppelt versuchen) - Kaufhaus, Wolke -> Netz, Stand 7.11.2026 -> Inhalt `modelle/inhalt/NICHTS_GEBRACHT.md` (297 Abschnitte)
