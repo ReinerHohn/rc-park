@@ -50,7 +50,7 @@ Vs = max(WB.verzerrung(g)["scherung_grad"] for g in WB.seiten_geometrie(profil(0
 pruef(Vs > 5.0, f"Traufring 2 m aussermittig -> Scherung {Vs} Grad gemeldet")
 
 # 3. Synthetische Kameras: Schachbrett auf Seite '-n' (Normale -y, nach oben geneigt)
-td = tempfile.mkdtemp(prefix="test_dach_wandbild_"); G = [g for g in GS if g["name"] == "-n"][0]
+from pfade import temp_ordner; td = temp_ordner("test_dach_wandbild_"); G = [g for g in GS if g["name"] == "-n"][0]
 class A_: zelle = 0.1; n_fotos = 4; max_winkel = 80.0; max_mpp = 0.2; sweep = [-0.3, 0.3, 0.1]
 X, N, innen, us, ss = WB.raster(G, 0.1)
 def textur(P): return np.where(((np.floor(P[..., 0] / 0.5) + np.floor(P[..., 2] / 0.5)) % 2) > 0, 200.0, 60.0)
