@@ -3,7 +3,7 @@
 Allgemein fuer jedes Objekt (keine Kaufhaus-Pfade). Die dichte Wolke wird NICHT benutzt.
 
   /media/oem/scan/venv-seg/bin/python -I tools/kantenstufe.py modelle/<obj>/objekt.json --ausrichtung <SFM-AUSRICHTUNG.json> --bilder <ORDNER> --aus <DIR>
-        [--max_fotos 80] [--refs 30] [--band 0.5] [--vorn 2.0] [--tol 0.15] [--nur_bewerten] [--suchraum messkoerper|modell] [--messkoerper STL] [--wolke W.npy] [--geraet cuda]
+        [--max_fotos 80] [--zusatz_anteil 0] [--refs 30] [--band 0.5] [--vorn 2.0] [--tol 0.15] [--nur_bewerten] [--suchraum messkoerper|modell] [--messkoerper STL] [--wolke W.npy] [--geraet cuda]
 Schritte:
   1. Kameras aus der Ausrichtung (X_sfm = ..., je Kamera R, t im Modellrahmen = STL-Meter) -> DIR/kam.json (kam_lot2-Format: Rn, tn, C, f, cx, cy, W, H, modell, params).
      Auswahl: Kameras, die den Messkoerper sehen (Anteil projizierter Modellpunkte im Bild, Abstand < 80 m), gleichmaessig ueber 12 Blickrichtungen -> DIR/kam_wahl.json.
@@ -26,6 +26,11 @@ Grenze: Teile weiter als --vorn vor der Messflaeche fehlen weiterhin (dafuer Fot
 Messkoerper erst auf dem Dach dahinter -> Fenster verfehlt die Traufe). Jetzt zweiter Sweep um eine senkrechte Traufschuerze je Wandoberkante (traufzone():
 Hoehe = Wolken-Dachfuss bzw. LoD2-Traufe + --traufzone_rand, kein Objektwert), Punkte nur in der Zone an sweep.npz angehaengt; --traufzone_rand 0 = alter Weg.
 Waechter: tools/test_kantenstufe_traufzone.py (Traufkasten 1 m vor der Wand ueber der Oberkante: alt nicht gefunden, neu gefunden).
+28.11.2026 ZUSATZANTEIL (Messung Schwabentor: 72 Handyfotos 28.11. -> 0 gewaehlt, weiter weg, Nahaufnahmen ohne Rang): --zusatz_anteil A (oder KANTEN_ZUSATZ_ANTEIL)
+reserviert round(A x max_fotos) Plaetze fuer Kameras mit quelle 'zusatz:*' (waehlen_zusatz: je Sektor, Rang f/Abstand x Wurzel(Sicht)); 0 = alter Weg bitgleich.
+kanten_bericht: kameras_je_quelle, gewaehlt_je_quelle. Waechter: tools/test_kantenstufe_zusatzanteil.py.
+Verwandt: tools/ausrichtung_zusatz.py (setzt quelle), tools/kameras_zusatz.py (K-Dateien der Zusatzfotos), tools/teile_sichtpruefung.py (eigene Fotowahl je Teil).
+Vorlaeufer: kanten_tiefe_sweep_flaeche.py-Aufrufe von Hand (kam_lot2-Kameras, Kaufhaus).
 """
 import sys, os, json, glob, argparse, subprocess, time, numpy as np
 
@@ -48,19 +53,82 @@ def bild_finden(bd, name):
     return g[0] if g else None
 
 
-def kameras(A, bd):
+def kameras(A, bd, Q=None):
+    """-> {bild: Kamera}. Q (dict, optional) bekommt je Bild die Quelle aus der Ausrichtung (`quelle`, z. B. 'zusatz:<ordner>' aus
+    tools/ausrichtung_zusatz.py; ohne Eintrag 'sfm'). Die Quelle steht bewusst NICHT in K, damit kam.json/kam_wahl.json unveraendert bleiben."""
     K = {}
     for nm, k in A["kameras"].items():
         f = bild_finden(bd, nm)
         if not f or "R" not in k: continue
+        if Q is not None: Q[f] = str(k.get("quelle") or "sfm")
         R = np.array(k["R"], float); t = np.array(k["t"], float); fp = float(k["f_px_original"]); k1 = float((k.get("k") or [0.0])[0])
         K[f] = dict(Rn=R.tolist(), tn=t.tolist(), C=(-R.T @ t).tolist(), f=fp, cx=float(k["cx"]), cy=float(k["cy"]), W=int(float(k.get("bild_b", 2 * float(k["cx"])))),
                     H=int(float(k.get("bild_h", 2 * float(k["cy"])))), modell="SIMPLE_RADIAL", params=[fp, float(k["cx"]), float(k["cy"]), k1])
     return K
 
 
+ZUSATZ_PRAEFIX = "zusatz"          # Quelle registrierter Zusatzfotos (tools/ausrichtung_zusatz.py: quelle='zusatz:<ordner>')
+
+
+def ist_zusatz(q):
+    return str(q or "").startswith(ZUSATZ_PRAEFIX)
+
+
+def sicht_abstand(k, V, mid):
+    """-> (Sichtanteil der Messkoerper-Punkte im Bild, Abstand Kamera-Modellmitte m, Sektor 0..11 (30 Grad))."""
+    R = np.array(k["Rn"]); t = np.array(k["tn"]); X = V @ R.T + t; z = X[:, 2]; ok = z > 0.5
+    u = k["f"] * X[ok, 0] / z[ok] + k["cx"]; v = k["f"] * X[ok, 1] / z[ok] + k["cy"]
+    sicht = float(((u >= 0) & (u < k["W"]) & (v >= 0) & (v < k["H"])).sum()) / len(V); d = float(np.linalg.norm(np.array(k["C"]) - mid))
+    az = int((np.degrees(np.arctan2(*(np.array(k["C"])[:2] - mid[:2])[::-1])) % 360) // 30)
+    return sicht, d, az
+
+
+def rundlauf(sek, n, out=None, schon=()):
+    """Je Sektor der Reihe nach den naechstbesten (Liste sortiert nach Rang), bis n Plaetze voll; `schon` wird uebersprungen."""
+    out = [] if out is None else out; i = {a: 0 for a in sek}; schon = set(schon)
+    while len(out) < n:
+        neu = False
+        for a, s in sek.items():
+            while i[a] < len(s) and s[i[a]][1] in schon: i[a] += 1
+            if i[a] < len(s) and len(out) < n: out.append(s[i[a]][1]); schon.add(s[i[a]][1]); i[a] += 1; neu = True
+        if not neu: break
+    return out
+
+
+def waehlen_zusatz(K, V, n, Q, anteil, sicht_min=0.05, d_max=80.0):
+    """28.11.2026 (Messung Schwabentor: 57 zugelassene Handyfotos vom 28.11., 0 gewaehlt - weiter weg, Nahaufnahmen sehen nur einen Teil des Messkoerpers).
+    round(anteil * n) Plaetze fuer Kameras mit Quelle 'zusatz*' reserviert, gleichmaessig ueber die 30-Grad-Sektoren (Rundlauf). Rang im Zusatzanteil =
+    Aufloesung am Objekt (f / Abstand, px je m) x Wurzel(Sichtanteil): eine Nahaufnahme/Zoom (kleiner Sichtanteil, hohe px/m) wird nicht bestraft;
+    Mindest-Sichtanteil sicht_min statt 0,2. Restplaetze (und fehlende Zusatzplaetze) wie bisher (Sichtanteil/Wurzel(Abstand)) ueber ALLE Kameras.
+    -> (wahl, sektoren_alle, info{sektoren_zusatz, zusatz_plaetze, zusatz_kandidaten})."""
+    mid = V.mean(0); sek, sekz = {}, {}
+    for f, k in K.items():
+        sicht, d, az = sicht_abstand(k, V, mid)
+        if ist_zusatz(Q.get(f)) and sicht >= sicht_min and d <= d_max:
+            sekz.setdefault(az, []).append((-(k["f"] / max(d, 1.0)) * sicht ** 0.5, f))
+        if sicht < 0.2 or d > 80: continue
+        sek.setdefault(az, []).append((-sicht / max(d, 3) ** 0.5, f))
+    for s in list(sek.values()) + list(sekz.values()): s.sort()
+    sek = dict(sorted(sek.items())); sekz = dict(sorted(sekz.items(), key=lambda x: x[1][0][0]))   # Zusatz: Sektor mit dem besten Foto zuerst (Quote < 12 Sektoren)
+    nz = int(round(max(0.0, min(1.0, anteil)) * n))
+    wz = rundlauf(sekz, nz)
+    out = rundlauf(sek, n, out=list(wz), schon=wz)
+    zs = {}
+    for f in wz:
+        a = [a for a, s in sekz.items() if any(x[1] == f for x in s)][0]; zs[str(a * 30)] = zs.get(str(a * 30), 0) + 1
+    return out, {str(a * 30): len(s) for a, s in sek.items()}, dict(zusatz_plaetze=nz, zusatz_reserviert_gewaehlt=len(wz),
+                                                                   zusatz_kandidaten=sum(len(s) for s in sekz.values()), sektoren_zusatz_gewaehlt=zs)
+
+
+def je_quelle(namen, Q):
+    z = {}
+    for f in namen: q = Q.get(f, "sfm"); z[q] = z.get(q, 0) + 1
+    return dict(sorted(z.items()))
+
+
 def waehlen(K, V, n):
-    """Kameras, die das Modell sehen; je 30-Grad-Sektor (Blick um die Modellmitte) die besten zuerst (Rundlauf)."""
+    """Kameras, die das Modell sehen; je 30-Grad-Sektor (Blick um die Modellmitte) die besten zuerst (Rundlauf).
+    Standard (bitgleich bis 28.11.2026). Zusatzfoto-Anteil: waehlen_zusatz()."""
     mid = V.mean(0); sek = {}
     for f, k in K.items():
         R = np.array(k["Rn"]); t = np.array(k["tn"]); X = V @ R.T + t; z = X[:, 2]; ok = z > 0.5
@@ -273,6 +341,9 @@ def main():
     ap.add_argument("--traufzone_rand", type=float, default=1.0, help="Suchraum ueber der Wandoberkante bis Dachfuss (Wolke) bzw. LoD2-Traufe + RAND m (zweiter Sweep um die Traufschuerze); 0 = aus (alter Suchraum)")
     ap.add_argument("--wolke", default="", help="dichte Wolke (npy N x 3, Modellrahmen) nur als LAGE-VETO und fuer die Hoehe der Traufzone"); ap.add_argument("--veto_m", type=float, default=1.5)
     ap.add_argument("--geraet", default="cuda", help="cpu nur fuer den Waechter-Test"); ap.add_argument("--stabil_vorhanden", action="store_true", help="Stabilkarten liegen schon in DIR/stabil (Test)")
+    ap.add_argument("--zusatz_anteil", type=float, default=float(os.environ.get("KANTEN_ZUSATZ_ANTEIL", "0") or 0),
+                    help="28.11.2026: Anteil der --max_fotos Plaetze fuer Zusatzfotos (Quelle 'zusatz:<ordner>' in der Ausrichtung), je Sektor, Rang ohne Nahaufnahme-Strafe; 0 = alter Weg bitgleich (Standard; Umgebung KANTEN_ZUSATZ_ANTEIL)")
+    ap.add_argument("--zusatz_sicht_min", type=float, default=0.05, help="Mindest-Sichtanteil des Messkoerpers fuer Zusatzfotos im reservierten Anteil (Standardweg: 0,2)")
     ap.add_argument("--band", type=float, default=0.5); ap.add_argument("--tol", type=float, default=0.15); ap.add_argument("--nur_bewerten", action="store_true"); ap.add_argument("--name", default="", help="Zusatz fuer Bericht/Bild (z.B. _fertig: Bewertung des fertigen Modells nach Fassaden/Bauplan mit dem Sweep der Kantenstufe)")
     a = ap.parse_args(); import trimesh
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); os.makedirs(a.aus, exist_ok=True)
@@ -287,9 +358,14 @@ def main():
         print(f"Suchraum: {squelle}", flush=True)
         if S is None: return ende(f"KEIN modellfreier Suchraum ({squelle}) - LoD2/rahmen im Objekt pruefen; --suchraum modell waere der zirkulaere alte Weg")
         vorn = a.vorn if a.suchraum == "messkoerper" else 0.0; slo, shi = S.bounds; box = ",".join(f"{x:.2f}" for x in np.r_[slo - vorn - 1.0, shi + vorn + 1.0])
-        K = kameras(A, a.bilder); json.dump(K, open(KJ, "w"))
-        V = S.sample(4000, seed=0) if len(S.faces) else S.vertices; wahl, sek = waehlen(K, np.asarray(V), a.max_fotos)      # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
+        Q = {}; K = kameras(A, a.bilder, Q); json.dump(K, open(KJ, "w"))
+        V = S.sample(4000, seed=0) if len(S.faces) else S.vertices                # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
+        if a.zusatz_anteil > 0:
+            wahl, sek, zinfo = waehlen_zusatz(K, np.asarray(V), a.max_fotos, Q, a.zusatz_anteil, a.zusatz_sicht_min); bericht.update(zusatz_anteil=a.zusatz_anteil, **zinfo)
+        else: wahl, sek = waehlen(K, np.asarray(V), a.max_fotos)
         json.dump({f: K[f] for f in wahl}, open(KW, "w")); bericht.update(kameras=len(K), gewaehlt=len(wahl), sektoren=sek, vorn_m=vorn)
+        bericht.update(kameras_je_quelle=je_quelle(K, Q), gewaehlt_je_quelle=je_quelle(wahl, Q))   # 28.11.2026: Meldung, wie viele je Quelle (sfm / zusatz:<ordner>) gewaehlt
+        print(f"gewaehlt je Quelle {bericht['gewaehlt_je_quelle']} (von {bericht['kameras_je_quelle']})", flush=True)
         print(f"Kameras {len(K)}, gewaehlt {len(wahl)} (Sektoren {sek})", flush=True)
         if len(wahl) < 6: return ende("weniger als 6 Kameras sehen den Messkoerper")
         if not a.stabil_vorhanden: subprocess.run([PY, "-I", os.path.join(ROOT, "tools/stabil_alle.py"), KW, a.bilder, SD], check=True)
