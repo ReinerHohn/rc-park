@@ -45,7 +45,7 @@ def main():
     if nur_gen and os.path.exists(gp):
         alt = open(gp).read()
         if "Generator-Rumpf (manifold3d)" not in alt or len(alt.splitlines()) > 100: print("Generator ist kein unberuehrter Rumpf - NICHT erneuert:", gp); return 3
-        if "fenster_fuer_bau" in alt and "fenster_aus_json" in alt and "stl_schreiben" in alt and "oeffnungen_aus_json" in alt and "rueckwaende" in alt and "oeffnungen_aus_wandbild" in alt and "laube_aus_wandbild" in alt and "vorbauten_aus_json" in alt and "uhren_aus_json" in alt and "korrekturen_aus_json" in alt and "wolkenrest_koerper" in alt and "dach_aus_profil" in alt and "umgang_aus_json" in alt and "loch_gewaende_spaet" in alt and "bogen_gewaende_spaet" in alt and "hoehen_aus_json" in alt and "linien_aus_json" in alt: print("Generator-Rumpf ist aktuell:", gp); return 0
+        if "fenster_fuer_bau" in alt and "fenster_aus_json" in alt and "stl_schreiben" in alt and "oeffnungen_aus_json" in alt and "rueckwaende" in alt and "oeffnungen_aus_wandbild" in alt and "laube_aus_wandbild" in alt and "vorbauten_aus_json" in alt and "uhren_aus_json" in alt and "korrekturen_aus_json" in alt and "fotokoerper_aus_wolkenlage" in alt and "dach_aus_profil(" not in alt and "umgang_aus_json" in alt and "loch_gewaende_spaet" in alt and "bogen_gewaende_spaet" in alt and "hoehen_aus_json" in alt and "linien_aus_json" in alt: print("Generator-Rumpf ist aktuell:", gp); return 0
         import time; os.replace(gp, gp + ".alt_" + time.strftime("%Y%m%d_%H%M")); print("alter Generator-Rumpf beiseitegelegt:", gp + ".alt_*")
     if not os.path.exists(gp):
         open(gp, "w").write(f'''#!/usr/bin/env python3
@@ -60,6 +60,8 @@ ELEMENTE = []
 def beleg(seite, element, quelle, **masse): ELEMENTE.append(dict(seite=seite, element=element, quelle=quelle, **masse))
 OBJ = os.path.join(HERE, "{ob}", "objekt.json"); obj = json.load(open(OBJ))
 SEITEN = seiten_aus_rahmen(obj)
+# OFFEN 28.11.2026 (SPEC_GESTALT_AUS_FOTOKANTEN Invariante 5): der Grundkoerper kommt noch aus LoD2/DOM1 (gebaeude_aus_lod2) - es gibt noch keinen Grundkoerper aus Fotokanten;
+# Wandlagen korrigiert danach die Abweichungsschleife (korrekturen_aus_json 'wandversatz'). Ersatz: Aufgabe des Hauptkoerper-Agenten (tools/dach_bauen.py).
 if obj.get("lod2", {{}}).get("id"):                    # Standard: LoD2-Grundriss + DOM1-Dach (dach.json, Nullstart-Schritt 'dach') - tools/dach_bauen.py
     koerper, belege, haupt = gebaeude_aus_lod2(OBJ)
     for b_ in belege: beleg(**b_)
@@ -113,12 +115,10 @@ if obj.get("lod2", {{}}).get("id"):                    # Standard: LoD2-Grundris
         from bauteile import vorbauten_aus_json
         koerper, bel_v = vorbauten_aus_json(koerper, os.path.join(HERE, "{ob}", "audit", "vorbauten_auto.json"))
         for b_ in bel_v: beleg(**b_)
-        from bauteile import wolkenrest_koerper           # 21.11.2026: Koerper aus dem Rest der dichten Wolke (rund, Kasten, Ring/Band, Stab; tools/koerper_schleife.py -> audit/koerper_auto.json, nur angenommene)
-        koerper, bel_d = wolkenrest_koerper(koerper, os.path.join(HERE, "{ob}", "audit", "koerper_auto.json"))
+        from bauteile import fotokoerper_aus_wolkenlage    # 28.11.2026 FOTO-ANNAHMEREGEL (SPEC_GESTALT_AUS_FOTOKANTEN): Wolkenrest (audit/koerper_auto.json) gibt nur die LAGE; Mass aus Fotokanten
+        koerper, bel_d = fotokoerper_aus_wolkenlage(koerper, os.path.join(HERE, "{ob}", "audit", "koerper_auto.json"))   # (linien_auto.json), Rund nur mit Fotosilhouette; sonst Beleg 'kein Fotomass'
         for b_ in bel_d: beleg(**b_)
-        from bauteile import dach_aus_profil               # 21.11.2026: Dach mit Ueberstand/Laternenkoerper als Schichtprofil der dichten Wolke (tools/dach_profil_wolke.py -> audit/dach_profil.json)
-        koerper, bel_p = dach_aus_profil(koerper, os.path.join(HERE, "{ob}", "audit", "dach_profil.json"))
-        for b_ in bel_p: beleg(**b_)
+        # 28.11.2026: KEIN Dach-Schichtprofil der dichten Wolke mehr in neuen Generatoren (frueher bauteile.dach_aus_profil <- audit/dach_profil.json) - Wolke gibt keine Gestalt.
         from bauteile import uhren_aus_json            # 21.11.2026: Turmuhren (Kettenstufe 'bauplan': tools/uhren_wandbild.py -> audit/uhren_auto.json)
         koerper, bel_u = uhren_aus_json(koerper, os.path.join(HERE, "{ob}", "audit", "uhren_auto.json"))
         for b_ in bel_u: beleg(**b_)
