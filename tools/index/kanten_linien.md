@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (61)
+# Werkzeuge: kanten_linien (62)
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
 - `tools/epilinie.py` [seg] epilinie.py - Epipolarlinie eines Pixelpicks in weiteren Kameras (Hilfe fuer foto_mass.py --tri).
@@ -7,6 +7,7 @@
 - `tools/foto_kanten_loop.py` [seg] foto_kanten_loop.py - Kanten-Schleife (Chamfer, Gradientenabstieg, GPU): STL-Kanten gegen Fotokanten, je Foto Kamera verfeinern, Abweichung je Bauteil messen.
 - `tools/foto_kanten_messen.py` [seg] foto_kanten_messen.py — KANTENERKENNUNG (OpenCV Canny + Hough) + ENTFERNUNGSMESSUNG.
 - `tools/foto_sweep.py` [-] foto_sweep.py - GENERISCH: einen Parameter eines Bauteils in einem Bereich durchfahren und jeden Wert mit dem Foto-Diff bewerten (Peak = bester Wert). Baut je Wert ein STL (baukast
+- `tools/fotokanten_tor.py` [seg] fotokanten_tor.py - GENERISCHES FOTO-KANTEN-TOR OHNE HANDZONEN (28.11.2026, Nutzer: "GENERALISIERT fuer ALLE Bauteile. Ueber Fotokanten erkennen wir die echte Struktur. Das muss de
 - `tools/kaempfer_sweep.py` [seg] kaempfer_sweep.py - Kaempferhoehe und Pfostenlagen der Fenstergruppen per Sweep ueber ALLE Gruppen gemeinsam, zwei getrennte Quellen (nie gemischt): foto : Kantenstuetzung (Stabili
 - `tools/kante_3d.py` [seg] kante_3d.py - Linienhafte Kante (Rippe, Bogen, Gesimslinie, Rahmen) aus 2 kalibrierten Fotos als 3D-Kurve messen (Glied 2+4 der Methode MESSEN_DANN_BAUEN).
 - `tools/kante_auf_flaeche.py` [seg] kante_auf_flaeche.py - Kante aus EINEM Foto auf eine bekannte Flaeche (STL-Teilnetz) projizieren (Alternative zu kante_3d.py ohne Bildzuordnung).
