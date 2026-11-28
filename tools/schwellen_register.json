@@ -1054,6 +1054,12 @@
    "wert": 1.0,
    "beleg": "Dachpunkte bis 1 m ausserhalb der Traufkante (Traufkasten/Rauschsaum ja, Nachbardach nein) (28.11.2026)",
    "wirkung": "Auswahl der Dachpunkte"
+  },
+  "tools/bauteile.py:LATERNE_SITZ_TOL": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Laterne/Aufsatz hoechstens 5 cm ueber der Dachflaeche (Auftrag 28.11.2026, Nutzer-Screenshots 1127b: Laterne schwebt); unter dem Druckmindestmass 0,8 mm x 87 = 7 cm, im Druck kein Spalt",
+   "wirkung": "Hinweis 'Kopplung noetig'; ROT kommt aus dem Koerper-Guard (Laterne eigenes Teil)"
   }
  },
  "weitere": [

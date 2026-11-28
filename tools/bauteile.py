@@ -813,9 +813,23 @@ def dach_aus_profil(koerper, datei):
     # der Silhouette (tools/laterne_aus_fotos.py, Block 'laterne_foto') als bauteile.laterne; ohne gueltigen Block wie bisher die Drehringe aus spitze_foto.
     LB = laterne_aus_block(D.get("laterne_foto"), SF) if ab is not None else None
     if LB is not None:
-        lp, hq = LB; z_dach = min(p[2] for p in oben); lp = dict(lp, z_fuss=max(min(lp["z_fuss"], z_dach + 0.3), z_dach + 0.05))   # Pfosten stehen im Dach (mind. 0,25 m eingebunden)
-        lk, lh = laterne(**lp); teile.append(lk); LF = D["laterne_foto"]
-        bel_sp = [dict(seite="dach", element=f"Laterne aus Fotokanten: {lp['n']} Pfosten (b {lp['b_pfosten']:.2f} m, Umkreis {lp['r_pfosten']:.2f} m) z {lp['z_fuss']:.2f}..{lp['z_pfosten_oben']:.2f}, "
+        lp, hq = LB
+        # 28.11.2026 (Nutzer-Screenshots 1127b + Bestand: Laterne SCHWEBT ueber flacher Platte z ~46): bis dahin z_fuss = min(Messung, Dachkopf + 0,3) - zwei Messungen
+        # (laterne_aus_fotos z_pfosten_unten, dachflaeche Fuss des Aufsatzes) ohne Kopplung an die Dachflaeche unter den Pfosten; Dach oben als flache Platte (Fussquadrat).
+        # Jetzt: Dachkopf = oberste Dachflaeche bis zur Achse verlaengert (dach_spitze), Pfostenfuss auf der Dachflaeche (laterne_sitz), Guard: Laterne eigenes Teil -> ROT.
+        rg_ = [np.asarray(r, float) for r in fl_[1]] if fl_ is not None else [np.asarray(R(p, p[0]), float) for p in P] + [np.asarray(oben, float)]
+        sp_, sp_h = dach_spitze(rg_, lp["z_pfosten_oben"] - 0.1) if os.environ.get("OHNE_DACHKOPF") != "1" else (None, "OHNE_DACHKOPF (Rot-Probe)")
+        if sp_ is not None: teile.append(M.hull_points(np.vstack([rg_[-1], [sp_]]).tolist())); rg_ = rg_ + [np.array([sp_])]
+        zf_, lu_, ls_h = laterne_sitz(rg_, lp) if os.environ.get("OHNE_LATERNENSITZ") != "1" else (None, None, "OHNE_LATERNENSITZ (Rot-Probe)")
+        if zf_ is not None: lp = dict(lp, z_fuss=zf_)
+        else: z_dach = min(p[2] for p in oben); lp = dict(lp, z_fuss=max(min(lp["z_fuss"], z_dach + 0.3), z_dach + 0.05))   # alter Weg (Rot-Probe / Pfosten ueber dem Dachrand)
+        lk, lh = laterne(**lp); LF = D["laterne_foto"]
+        sitz_ = M.batch_boolean([t for t in teile] + [lk], OpType.Add); n_dach = len(M.batch_boolean(teile, OpType.Add).decompose()); n_mit = len(sitz_.decompose())
+        teile.append(lk); rot_sitz = (n_mit > n_dach) or zf_ is None
+        lh = [sp_h, ls_h] + lh + ([f"ROT LATERNE SCHWEBT: Laterne bildet ein eigenes Teil ({n_mit} statt {n_dach} Koerper) - Luecke zur Dachflaeche > 0"] if n_mit > n_dach else [])
+        if lu_ is not None and lu_ > LATERNE_SITZ_TOL: lh.append(f"Kopplung noetig: Messung allein liesse {lu_:.2f} m Luecke (> {LATERNE_SITZ_TOL} m)")
+        bel_sp = [dict(seite="dach", **(dict(klasse="ROT", rot_grund="Laterne sitzt nicht auf der Dachflaeche") if rot_sitz else {}), sitz=dict(dachkopf=sp_, luecke_ohne_kopplung_m=lu_, koerper_dach=n_dach, koerper_mit_laterne=n_mit),
+                       element=("ROT " if rot_sitz else "") + f"Laterne aus Fotokanten: {lp['n']} Pfosten (b {lp['b_pfosten']:.2f} m, Umkreis {lp['r_pfosten']:.2f} m) z {lp['z_fuss']:.2f}..{lp['z_pfosten_oben']:.2f}, "
                                               f"Krempe z {lp['krempe']['z_kante']:.2f} (r {lp['krempe']['r_kante']:.2f}), Haube {LF.get('familie')} {lp['n_haube']}-Eck bis Hals z {lp['haube'][-1][0]:.2f}, "
                                               f"Knauf {lp['knauf']}, Nadel bis z {lp['nadel'][0] if lp['nadel'] else None}",
                        quelle=f"tools/laterne_aus_fotos.py: {len(LF.get('fotos', [])) - len(LF.get('ausreisser', []))} Fotos (az {LF.get('az_bereich')}), Pfosten-Kontrastabstand {LF['pfosten'].get('abstand')}; bauteile.laterne",
@@ -1052,6 +1066,58 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
 
 
 N_RUND = 48             # Haube 'rund': 48-Eck (Sehne 3 mm bei r 1,1 m in H0 << Druckaufloesung)
+
+
+LATERNE_SITZ_TOL = 0.05      # Laterne/Aufsatz darf hoechstens 5 cm ueber der Dachflaeche stehen (Auftrag 28.11.2026; < Druckmindestmass 0,8 mm x 87 = 7 cm: kleiner ist im Druck kein Spalt)
+
+
+def _rand_abstand(ring, p):
+    """Vorzeichenbehafteter waagrechter Abstand des Punkts p zum Rand des konvexen Rings (Ecken (k, >=2)): > 0 innen, < 0 aussen; ein Punkt-Ring = -Abstand zum Punkt."""
+    q = np.asarray(ring, float)[:, :2]; p = np.asarray(p, float)[:2]
+    if len(q) < 3: return -float(np.linalg.norm(p - q.mean(0)))
+    c = q.mean(0); q = q[np.argsort(np.arctan2(q[:, 1] - c[1], q[:, 0] - c[0]))]; ds = []
+    for a, b in zip(q, np.roll(q, -1, 0)):
+        e = b - a; L = np.linalg.norm(e)
+        if L < 1e-9: continue
+        nrm = np.array([e[1], -e[0]]) / L; nrm = nrm if np.dot(c - a, nrm) > 0 else -nrm; ds.append(float(np.dot(p - a, nrm)))
+    return min(ds) if ds else -float(np.linalg.norm(p - c))
+
+
+def dachhoehe_an(ringe, p):
+    """Hoehe der Dachflaeche (Folge konvexer Ringe von der Traufe aufwaerts, letzter Ring darf ein Punkt = Spitze sein) ueber dem Grundrisspunkt p:
+    zwischen dem obersten Ring, der p noch enthaelt, und dem naechsten linear im Randabstand. None, wenn p ausserhalb des untersten Rings."""
+    R = [np.atleast_2d(np.asarray(r, float)) for r in ringe]; d = [_rand_abstand(r, p) for r in R]; z = [float(r[:, 2].mean()) for r in R]
+    if d[0] < 0: return None
+    for k in range(len(R) - 1):
+        if d[k] >= 0 and d[k + 1] < 0: return z[k] + (z[k + 1] - z[k]) * d[k] / (d[k] - d[k + 1])
+    return z[-1]
+
+
+def dach_spitze(ringe, z_max):
+    """DACHKOPF unter einer offenen Laterne (28.11.2026, Nutzer: Laterne schwebt ueber abgestumpftem Dach; Fotos laterne_foto.jpg: die Dachflaeche laeuft zwischen den Pfosten
+    weiter bis zur Achse): oberste gemessene Dachflaeche je Seite mit ihrer Neigung bis zur Achse verlaengert, niedrigste Seite gilt, hoechstens z_max (Pfosten-Oberkante).
+    -> ([x, y, z] Spitze | None, Hinweis)."""
+    if len(ringe) < 2: return None, "keine Spitze (weniger als 2 Ringe)"
+    b = np.asarray(ringe[-1], float); c = b[:, :2].mean(0); zb = float(b[:, 2].mean()); db = _rand_abstand(b, c)   # Randabstand der Achse (kuerzeste Seite) = waagrechter Weg bis zur Achse
+    a = next((np.asarray(r, float) for r in ringe[-2::-1] if _rand_abstand(r, c) > db + 1e-3), np.asarray(ringe[-2], float))   # Wolkenscheiben: senkrechte Platte oben ueberspringen
+    za = float(a[:, 2].mean()); da = _rand_abstand(a, c)
+    if zb <= za or da <= db or db <= 0: return None, "keine Spitze (oberste Flaeche ohne Neigung)"
+    z = zb + db * (zb - za) / (da - db)
+    z_ = min(z, float(z_max)); return [float(c[0]), float(c[1]), z_], (f"ANNAHME Dachkopf: oberste Dachflaeche bis zur Achse verlaengert, Spitze z {z_:.2f}"
+                                                                     + (f" (gekappt an der Pfosten-Oberkante, frei {z:.2f})" if z_ < z else "") + " - Fotos: Dach laeuft zwischen den Pfosten weiter")
+
+
+def laterne_sitz(ringe, lp):
+    """KOPPLUNG Laterne <-> Dach (28.11.2026): Fussecken jedes Pfostens auf der Dachflaeche (dachhoehe_an). -> (z_fuss neu, Luecke alt in m, Hinweis | ROT-Grund).
+    z_fuss neu = niedrigste Dachhoehe unter den Pfostenecken + 0,25 (Pfosten reichen 0,3 m unter z_fuss -> 5 cm eingebunden). Pfostenecke ausserhalb des Dachs = ROT."""
+    A = lp["achse"]; h = lp["b_pfosten"] / 2; zs = []
+    for k in range(int(lp["n"])):
+        w = math.radians(lp["phase_grad"] + k * 360.0 / lp["n"]); e = np.array([math.cos(w), math.sin(w)]); t = np.array([-e[1], e[0]]); c = np.array(A, float) + lp["r_pfosten"] * e
+        for su in (-1, 1):
+            for sv in (-1, 1): zs.append(dachhoehe_an(ringe, c + su * h * e + sv * h * t))
+    if any(z is None for z in zs): return None, None, "ROT: Laternenpfosten stehen ueber den Dachrand hinaus (keine Dachflaeche darunter)"
+    z_dach = min(zs); luecke = max(0.0, (lp["z_fuss"] - 0.3) - z_dach)
+    return z_dach + 0.25, luecke, f"Laternenfuss auf der Dachflaeche: Pfostenecken z {z_dach:.2f}..{max(zs):.2f} (Messung z_fuss {lp['z_fuss']:.2f} -> Luecke ohne Kopplung {luecke:.2f} m)"
 
 
 def laterne_aus_block(LF, SF=None, massstab=87.0):
