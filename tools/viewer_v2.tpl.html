@@ -8,18 +8,19 @@
   --accent:#a3341f; --stone:#7a5a45; --modell:#c9b9a1; --kante:#4d4133; --canvas:#e9e6de;
   --kam:#2f5f8f; --kam-steg:#d0661c; --kam-blick:#8a3fa0; --kam-haupt:#8c877b;
   --lot:#2b6cb0; --waag:#2f8f5b; --schraeg:#b7791f; --bruecke:#3d7ea6; --mess:#c2185b;
+  --st0:#c9b9a1; --st1:#9fb2c8; --st2:#b5c49a; --st3:#d1a3a0;
   --f-body:"Source Sans 3",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#181715; --panel:#201f1c; --fg:#ece9e1; --muted:#a39e92; --line:#3a3833;
   --accent:#e0745c; --stone:#c09a7e; --modell:#bfae95; --kante:#2a241d; --canvas:#11100e;
   --kam:#6fa8dc; --kam-steg:#f0904a; --kam-blick:#c58ad8; --kam-haupt:#7d786d;
-  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; color-scheme:dark}}
+  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; --st0:#bfae95; --st1:#8fa3bb; --st2:#a4b38a; --st3:#c09390; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#181715; --panel:#201f1c; --fg:#ece9e1; --muted:#a39e92; --line:#3a3833;
   --accent:#e0745c; --stone:#c09a7e; --modell:#bfae95; --kante:#2a241d; --canvas:#11100e;
   --kam:#6fa8dc; --kam-steg:#f0904a; --kam-blick:#c58ad8; --kam-haupt:#7d786d;
-  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; color-scheme:dark}
+  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; --st0:#bfae95; --st1:#8fa3bb; --st2:#a4b38a; --st3:#c09390; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
@@ -43,7 +44,7 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 .etikett{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 label{display:flex;gap:8px;align-items:center;cursor:pointer;min-width:0}
 label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(--f-mono);white-space:nowrap}
+label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(--f-mono);text-align:right;min-width:0}
 .punkt{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .ramp{width:10px;height:10px;border-radius:50%;flex:none;background:linear-gradient(90deg,#2b5d9e,#4fa36b,#e0c341,#c8452b)}
 .annahme{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
@@ -55,6 +56,12 @@ label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(-
   border:1px solid var(--bruecke);border-radius:4px;padding:1px 6px;pointer-events:none;white-space:nowrap}
 .marke.mess{border-color:var(--mess);font-family:var(--f-mono)}
 #messwert{font-family:var(--f-mono);font-size:13px}
+#standmarke{position:absolute;left:10px;bottom:30px;max-width:calc(100% - 20px);font:600 13px var(--f-body);color:var(--fg);background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:5px;padding:3px 8px;pointer-events:none;overflow-wrap:anywhere}
+.standwahl{display:flex;flex-wrap:wrap;gap:6px}
+.standwahl button{display:flex;gap:6px;align-items:center;text-align:left}
+.stand{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+.stand:first-of-type{border-top:0;padding-top:0}
+.stand[hidden]{display:none}
 </style>
 
 <div class="kopf">
@@ -75,12 +82,14 @@ label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(-
       <button type="button" data-sicht="oben">Draufsicht</button><button type="button" data-sicht="alles">Alles</button>
       <button type="button" id="b-mess" aria-pressed="false">Messen</button>
     </div>
+    <div id="standmarke"></div>
     <div class="hinweis" id="hinweis">Ziehen: drehen · Rechts/zwei Finger: schieben · Rad: Zoom</div>
   </div>
   <div class="seite">
     <div class="block">
       <span class="etikett">Ebenen</span>
-      <label><input type="checkbox" id="c-m" checked><span class="punkt" style="background:var(--modell)"></span>Modell (STL 1:87 → m)<small id="n-m"></small></label>
+      <label><input type="checkbox" id="c-m" checked><span class="punkt" style="background:var(--modell)"></span>Modell (gewählter Modellstand)<small id="n-m"></small></label>
+      <label><input type="checkbox" id="c-t"><span class="punkt" style="background:var(--modell);opacity:.45"></span>Modell halbtransparent</label>
       <label><input type="checkbox" id="c-k"><span class="punkt" style="background:var(--kante)"></span>Modell-Kanten</label>
       <label><input type="checkbox" id="c-w" checked><span class="punkt" style="background:var(--stone)"></span>Dichte Wolke (Fotofarben)<small id="n-w"></small></label>
       <label><input type="checkbox" id="c-c" checked><span class="punkt" style="background:var(--kam)"></span>Handykameras (PnP)<small id="n-c"></small></label>
@@ -91,6 +100,13 @@ label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(-
       <label><input type="checkbox" id="c-2"><span class="punkt" style="background:var(--accent)"></span>LoD2-Wände</label>
       <label><input type="range" id="r-p" min="0.02" max="0.2" step="0.01" value="0.06" aria-label="Punktgröße Wolke" style="flex:1;min-width:0">Punktgröße</label>
       <label><input type="range" id="r-o" min="0.2" max="1" step="0.05" value="1" aria-label="Deckkraft Modell" style="flex:1;min-width:0">Deckkraft</label>
+    </div>
+    <div class="block">
+      <span class="etikett">Modellstand</span>
+      <div class="standwahl" id="standwahl" role="group" aria-label="Modellstand wählen"></div>
+      <label><input type="checkbox" id="c-v">Vergleich: mehrere Stände übereinander</label>
+      <div id="standtext" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="annahme" id="standhinweis"></div>
     </div>
     <div class="block">
       <span class="etikett">Farben</span>
@@ -133,13 +149,35 @@ const szene = new THREE.Scene(); const kam = new THREE.PerspectiveCamera(40, 1, 
 const st = new THREE.OrbitControls(kam, ren.domElement); st.enableDamping = true; st.dampingFactor = 0.12;
 szene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a48, 0.8)); const sonne = new THREE.DirectionalLight(0xffffff, 0.65); sonne.position.set(-40, 80, 30); szene.add(sonne);
 const ebenen = {};
-// Modell
-const mv = new Float32Array(dec(DATA.mv).buffer), mf = new Uint32Array(dec(DATA.mf).buffer);
-const mg = new THREE.BufferGeometry(); mg.setAttribute("position", new THREE.BufferAttribute(auf3(mv, 1), 3)); mg.setIndex(new THREE.BufferAttribute(mf, 1)); mg.computeVertexNormals();
-const mmat = new THREE.MeshPhongMaterial({ flatShading: true, shininess: 0, specular: 0x000000, color: new THREE.Color(css("--modell")), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-ebenen.m = new THREE.Mesh(mg, mmat); szene.add(ebenen.m); $("n-m").textContent = (mf.length / 3 / 1000).toFixed(0) + " k △";
-ebenen.k = new THREE.LineSegments(new THREE.EdgesGeometry(mg, 40), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--kante")) })); ebenen.k.visible = false; szene.add(ebenen.k);
-mg.computeBoundingBox(); const bb = mg.boundingBox, bm = bb.getCenter(new THREE.Vector3()), bs = bb.getSize(new THREE.Vector3());
+// Modellstaende: je Stand ein Netz (cm-int16-Ecken), Standard nur einer sichtbar (DATA.stand_start)
+const ST = DATA.staende || [{ name: "Modell", mv16: null, mv: DATA.mv, mf: DATA.mf, n: 0, probe: [], herkunft: "" }];
+const smat = [], snetz = [], skant = [];
+const mgruppe = new THREE.Group(), kgruppe = new THREE.Group(); kgruppe.visible = false;
+ST.forEach((s, i) => {
+  const mv = s.mv16 === null ? new Float32Array(dec(s.mv).buffer) : auf3(i16(s.mv), 0.01), mf = new Uint32Array(dec(s.mf).buffer);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(s.mv16 === null ? auf3(mv, 1) : mv, 3)); g.setIndex(new THREE.BufferAttribute(mf, 1)); g.computeVertexNormals();
+  const m = new THREE.MeshPhongMaterial({ flatShading: true, shininess: 0, specular: 0x000000, color: new THREE.Color(css("--st" + (i % 4))), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const me = new THREE.Mesh(g, m); me.visible = false; smat.push(m); snetz.push(me); mgruppe.add(me); skant.push(null); });
+const mmat = smat[0], mg = snetz[0].geometry;
+ebenen.m = mgruppe; szene.add(mgruppe); ebenen.k = kgruppe; szene.add(kgruppe);
+let sicht_ = new Set([Math.min(DATA.stand_start || 0, ST.length - 1)]);
+function kanten() { ST.forEach((s, i) => { if (snetz[i].visible && $("c-k").checked && !skant[i]) { skant[i] = new THREE.LineSegments(new THREE.EdgesGeometry(snetz[i].geometry, 40), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--kante")) })); kgruppe.add(skant[i]); }
+  if (skant[i]) skant[i].visible = snetz[i].visible; }); kgruppe.visible = $("c-k").checked && mgruppe.visible; }
+function staende() { ST.forEach((s, i) => { snetz[i].visible = sicht_.has(i); const b = $("sb-" + i); if (b) b.setAttribute("aria-pressed", sicht_.has(i)); const t = $("st-" + i); if (t) t.hidden = !sicht_.has(i); });
+  const an = ST.filter((s, i) => sicht_.has(i));
+  $("standmarke").textContent = "Modellstand: " + (an.length ? an.map(s => s.name).join(" + ") : "keiner"); $("standmarke").hidden = !mgruppe.visible;
+  $("n-m").textContent = an.map(s => (s.n / 1000).toFixed(0) + " k △").join(" / "); kanten(); }
+ST.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.id = "sb-" + i; b.innerHTML = `<span class="punkt" style="background:var(--st${i % 4})"></span>${s.name}`;
+  b.onclick = () => { if ($("c-v").checked) { sicht_.has(i) ? sicht_.delete(i) : sicht_.add(i); } else sicht_ = new Set([i]); mgruppe.visible = true; $("c-m").checked = true; staende(); };
+  $("standwahl").append(b);
+  const d = document.createElement("div"); d.className = "stand"; d.id = "st-" + i;
+  d.innerHTML = `<div class="annahme"><span class="punkt" style="background:var(--st${i % 4})"></span> <em>${s.name}</em>${i === (DATA.stand_start || 0) ? " · beim Öffnen gezeigt" : ""}</div>`
+    + `<div class="annahme">Stand/Herkunft: ${s.herkunft || "–"}</div>`
+    + `<div class="annahme zahl">${s.datei || ""} · ${s.n0 ? (s.n0 / 1e6).toFixed(2).replace(".", ",") + " Mio △ → Anzeige " + (s.n / 1000).toFixed(0) + " k △" : ""} · Höhe ${fmt(s.hoehe)} m</div>`
+    + (s.probe || []).map(p => `<div class="annahme">${p.was} · <span class="zahl">${p.wert}</span>${p.urteil ? " · " + p.urteil : ""}</div>`).join("");
+  $("standtext").append(d); });
+if (DATA.stand_hinweis) $("standhinweis").textContent = DATA.stand_hinweis; else $("standhinweis").hidden = true;
+snetz[[...sicht_][0]].geometry.computeBoundingBox(); const bb = snetz[[...sicht_][0]].geometry.boundingBox, bm = bb.getCenter(new THREE.Vector3()), bs = bb.getSize(new THREE.Vector3());
 // Wolke
 let wmat = null;
 if (DATA.w) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(auf3(i16(DATA.w), 0.01), 3));
@@ -197,9 +235,12 @@ if (DATA.l2) { const g = new THREE.BufferGeometry(); g.setAttribute("position", 
 else $("c-2").closest("label").hidden = true;
 const raster = new THREE.GridHelper(120, 24); raster.material.transparent = true; raster.material.opacity = 0.18; szene.add(raster);
 // Schalter
-for (const id of Object.keys(ebenen)) { const c = $("c-" + id); if (!c) continue; c.checked = ebenen[id].visible; c.onchange = e => { ebenen[id].visible = e.target.checked; if (id === "b" && bmarke) bmarke.hidden = !e.target.checked; }; }
-$("c-k").onchange = e => ebenen.k.visible = e.target.checked;
-$("r-o").oninput = e => { mmat.transparent = +e.target.value < 0.99; mmat.opacity = +e.target.value; mmat.depthWrite = +e.target.value > 0.95; mmat.needsUpdate = true; };
+for (const id of Object.keys(ebenen)) { const c = $("c-" + id); if (!c || id === "k") continue; c.checked = ebenen[id].visible; c.onchange = e => { ebenen[id].visible = e.target.checked; if (id === "b" && bmarke) bmarke.hidden = !e.target.checked; if (id === "m") staende(); }; }
+$("c-k").checked = false; $("c-k").onchange = kanten;
+$("c-v").onchange = e => { if (!e.target.checked && sicht_.size > 1) { sicht_ = new Set([[...sicht_][0]]); staende(); } };
+function deckkraft(o) { for (const m of smat) { m.transparent = o < 0.99; m.opacity = o; m.depthWrite = o > 0.95; m.needsUpdate = true; } }
+$("r-o").oninput = e => { deckkraft(+e.target.value); $("c-t").checked = +e.target.value < 0.99; };
+$("c-t").onchange = e => { const o = e.target.checked ? 0.45 : 1; $("r-o").value = o; deckkraft(o); };
 $("r-p").oninput = e => { if (wmat) wmat.size = +e.target.value; };
 // Sichten: Himmelsrichtungen aus dem Rahmen (DATA.nord = Nord in u, v)
 const N3 = new THREE.Vector3(DATA.nord[0], 0, -DATA.nord[1]).normalize(), O3 = new THREE.Vector3(DATA.ost[0], 0, -DATA.ost[1]).normalize(), UP = new THREE.Vector3(0, 1, 0);
@@ -228,7 +269,7 @@ $("b-mess").onclick = () => { messen = !messen; $("b-mess").setAttribute("aria-p
 ren.domElement.addEventListener("pointerdown", e => ab = [e.clientX, e.clientY]);
 ren.domElement.addEventListener("pointerup", e => { if (!messen || !ab || Math.hypot(e.clientX - ab[0], e.clientY - ab[1]) > 6) return;
   const r = ren.domElement.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, kam);
-  const ziele = ["m", "w", "d"].map(k => ebenen[k]).filter(o => o && o.visible); const t = ray.intersectObjects(ziele, false)[0]; if (!t) return;
+  const ziele = [...(mgruppe.visible ? snetz.filter(o => o.visible) : []), ...["w", "d"].map(k => ebenen[k]).filter(o => o && o.visible)]; const t = ray.intersectObjects(ziele, false)[0]; if (!t) return;
   if (mp.length === 2) { mp = []; mobj.clear(); }
   mp.push(t.point.clone()); const kug = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(css("--mess")), depthTest: false })); kug.position.copy(t.point); kug.renderOrder = 9; mobj.add(kug);
   const q = rahmen(t.point);
@@ -242,7 +283,7 @@ function marke(div, p) { if (!div || div.hidden) return; const v = p.clone().pro
 for (const p of DATA.probe || []) { const d = document.createElement("div"); d.className = "annahme"; d.innerHTML = `<em>${p.was}</em> · <span class="zahl">${p.wert}</span>${p.urteil ? ` · ${p.urteil}` : ""}`; $("probe").append(d); }
 for (const q of DATA.quellen || []) { const d = document.createElement("div"); d.className = "annahme"; d.innerHTML = `<em>${q.ebene}</em> · ${q.text}${q.annahme ? ` <b>ANNAHME: ${q.annahme}</b>` : ""}`; $("quellen").append(d); }
 // Thema
-function thema() { szene.background = new THREE.Color(css("--canvas")); mmat.color.set(css("--modell")); ebenen.k.material.color.set(css("--kante"));
+function thema() { szene.background = new THREE.Color(css("--canvas")); smat.forEach((m, i) => m.color.set(css("--st" + (i % 4)))); skant.forEach(k => k && k.material.color.set(css("--kante")));
   if (ebenen.c) kamFarben(ebenen.c.geometry, ktyp); if (ebenen.h) ebenen.h.material.color.set(css("--kam-haupt")); if (ebenen.l) linFarben(ebenen.l.geometry);
   if (bmat) { bmat.color.set(css("--bruecke")); bkant.material.color.set(css("--bruecke")); } if (ebenen["2"]) ebenen["2"].material.color.set(css("--accent"));
   const dunkel = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -256,6 +297,9 @@ new ResizeObserver(groesse).observe(fen); groesse(); thema();
 const H_ = new URLSearchParams(location.hash.slice(1));
 for (const id of (H_.get("aus") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = false; const c = $("c-" + id); if (c) c.checked = false; if (id === "b" && bmarke) bmarke.hidden = true; }
 for (const id of (H_.get("an") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = true; const c = $("c-" + id); if (c) c.checked = true; }
+if (H_.get("stand") !== null) { const w = H_.get("stand").split(",").map(Number).filter(i => i >= 0 && i < ST.length); if (w.length) { sicht_ = new Set(w); if (w.length > 1) $("c-v").checked = true; } }
+if (H_.get("halb")) { $("c-t").checked = true; $("c-t").onchange({ target: $("c-t") }); }
+staende();
 if (H_.get("thema")) { document.documentElement.dataset.theme = H_.get("thema"); thema(); }
 sicht(H_.get("sicht") || "start");
 function bild() { st.update(); kompass(); ren.render(szene, kam); marke(bmarke, bpos || new THREE.Vector3()); if (mp.length === 2) marke(mmarke, mp[0].clone().lerp(mp[1], 0.5)); }

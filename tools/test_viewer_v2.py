@@ -48,8 +48,33 @@ def main():
     Z = np.array([[2.0, 0.5, 7.6], [0.0, -15.0, 1.6], [0.0, -15.0, 1.6], [0.0, 0.5, 1.6]]); A = np.array([[1.0, 0, 0], [0, 1.0, 0.3], [0, -1.0, 0], [0, 1.0, 0]])
     k = V.steg_klassen(Z, A / np.linalg.norm(A, axis=1, keepdims=True), g).tolist()
     if k != [1, 2, 0, 0]: fehler.append(f"Steg-Klassen {k} statt [1, 2, 0, 0] (auf, Blick, weg, unter dem Steg nach oben ausserhalb Hoehe? -> 0)")
+    # (4) Modellstaende (28.11.: Nutzer wusste nicht, welcher STL-Stand gezeigt wird): zwei STL -> zwei Staende mit Name/Herkunft, Hoehe aus cm-int16 exakt
+    try:
+        import trimesh, fast_simplification, json, base64  # noqa: F401
+        with tempfile.TemporaryDirectory() as d:
+            od = os.path.join(d, "modelle", "probe"); os.makedirs(od)
+            json.dump({"name": "Probe", "stl": "x.stl", "stl_massstab": 87, "stl_einheit_mm": True,
+                       "rahmen": {"mitte_utm": [0, 0], "xhat_utm": [1, 0], "yhat_utm": [0, 1], "gelaende": 0}}, open(os.path.join(od, "objekt.json"), "w"))
+            pf = []
+            for i, h in enumerate((100.0, 200.0)):                       # mm im Druck -> 8,7 m / 17,4 m
+                b = trimesh.creation.box(extents=[50, 50, h]); b.apply_translation([0, 0, h / 2]); pf.append(os.path.join(d, f"s{i}.stl")); b.export(pf[-1])
+            aus = os.path.join(d, "v.html"); alt = sys.argv
+            sys.argv = ["x", os.path.join(od, "objekt.json"), aus, "--ohne_dom1", "--stand", f"Bestand A|{pf[0]}|Bestandsordner", "--stand", f"Lauf B|{pf[1]}|Kettenlauf", "--stand_start", "1", "--stand_hinweis", "kommt"]
+            try:
+                import io, contextlib
+                with contextlib.redirect_stdout(io.StringIO()): rc = V.main()
+            finally: sys.argv = alt
+            s = open(aus).read(); i = s.find('{"name"'); Dj, _ = json.JSONDecoder().raw_decode(s[i:]); St = Dj.get("staende", [])
+            if rc != 0 or [x["name"] for x in St] != ["Bestand A", "Lauf B"] or Dj.get("stand_start") != 1 or St[1]["herkunft"] != "Kettenlauf":
+                fehler.append(f"Staende rc {rc} {[x.get('name') for x in St]} start {Dj.get('stand_start')}")
+            else:
+                for x, soll in zip(St, (8.7, 17.4)):
+                    z = np.frombuffer(base64.b64decode(x["mv"]), np.int16).reshape(-1, 3)[:, 2].max() / 100
+                    if abs(z - soll) > 0.011 or abs(x["hoehe"] - soll) > 0.01: fehler.append(f"Stand {x['name']} Hoehe {z} statt {soll}")
+            if "DATA.staende" not in open(V.TPL).read(): fehler.append("Vorlage kennt DATA.staende nicht")
+    except ImportError as e: print("Hinweis: Stand-Test ausgelassen (", e, ")")
     if fehler: print("ROT:", "; ".join(fehler)); return 1
-    print("OK viewer_v2: COLMAP-Leser, Sim3-Kameras, Steg-Klassen"); return 0
+    print("OK viewer_v2: COLMAP-Leser, Sim3-Kameras, Steg-Klassen, Modellstaende"); return 0
 
 
 if __name__ == "__main__":

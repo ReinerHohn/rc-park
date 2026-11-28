@@ -10,6 +10,9 @@ Aufruf (venv-seg: trimesh + fast_simplification; pycolmap NICHT noetig, eigener 
   /media/oem/scan/venv-seg/bin/python -I tools/viewer_v2_bauen.py modelle/schwabentor-1122/objekt.json <aus.html> \
      --wolke <punkte_modell.npy> --farben <punkte_farben.npy> [--wolke_filter <anzeige.npy>] --sparse <sparse/0> --registrierung <registrierung.json> \
      --ausrichtung <SFM-AUSRICHTUNG.json> --linien <k2_linien.json> --bruecke <BRUECKE-LAGE.json> [--max_mb 14] [--dreiecke 150000] [--bilder <ordner>]
+Modellstaende (28.11., Nutzer wusste nicht, welcher STL gezeigt wird): --stand "NAME|STL|HERKUNFT" mehrfach -> je Stand eine schaltbare Ebene (Umschalter
+'Modellstand', Standard nur --stand_start sichtbar, 'Vergleich' legt mehrere uebereinander), Name im Bild, Herkunft + eigene Rahmenprobe (Linien, Wolke, Rahmen-Versatz) im Seitenteil.
+Speicher: je Stand Probe + Vereinfachung in einem Kindprozess (sonst 2,7 GB Rest), Binaer-STL direkt gelesen; Bau mit zwei 3,5-Mio-Staenden < 2,6 GB.
 Rahmenprobe (immer): Kamerahoehe ueber DGM1 (Median), Abstand der LIMAP-Linienpunkte (Zone turm/treppenturm) zur Modelloberflaeche (exakt, volles STL),
 Abstand Wolke -> Modell (Stichprobe in der Modellbox). --bilder: Kontrollbilder (matplotlib, orthografisch) Nord + Draufsicht aus denselben Daten.
 Exit 0 = geschrieben und Seite <= max_mb; 3 = groesser (Warnung).
@@ -22,6 +25,12 @@ TPL = os.path.join(T, "viewer_v2.tpl.html")
 KAM_TIEFE_M = 0.8          # Anzeige: Pyramidentiefe der Kameras (m), keine Messgroesse
 STEG_RAND_M = 1.0          # ANNAHME: Kamera 'auf dem Steg' = im Streifen +1 m und hoeher als Laufebene - 1,5 m; 'Blick auf Steg' = optische Achse trifft Streifen +1 m bis 60 m
 BLICK_MAX_M = 60.0
+
+
+def ram(was):
+    """RAM-Protokoll (28.11.: Bau unter 3-GB-Grenze): anonymer Speicher des Prozesses in MB."""
+    try: print(f"  RAM {was}: {int(open('/proc/self/status').read().split('RssAnon:')[1].split()[0]) // 1024} MB", flush=True)
+    except Exception: pass
 
 
 def b64(a): return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
@@ -101,13 +110,15 @@ def seiten(r):
 
 def wolke_waehlen(X, ok, voxel, n, rng):
     """Voxel-Ausduennung (ein Punkt je voxel), dann gleichmaessig zufaellig auf n."""
-    i = np.flatnonzero(ok); key = np.floor(np.asarray(X[i], float) / voxel).astype(np.int64); key = (key[:, 0] + 20000) * 40000 * 40000 + (key[:, 1] + 20000) * 40000 + (key[:, 2] + 20000)
+    i = np.flatnonzero(ok); key = np.empty(len(i), np.int64)
+    for k in range(0, len(i), 2000000):                                          # 28.11.: in Bloecken (27 Mio Punkte als float64 + Schluessel sprengten 3 GB)
+        q = np.floor(np.asarray(X[i[k:k + 2000000]], float) / voxel).astype(np.int64); key[k:k + len(q)] = (q[:, 0] + 20000) * 40000 * 40000 + (q[:, 1] + 20000) * 40000 + (q[:, 2] + 20000)
     _, erst = np.unique(key, return_index=True); i = i[erst]
     if len(i) > n: i = np.sort(rng.choice(i, n, replace=False))
     return i
 
 
-def kontrollbilder(ordner, V, F, W, WC, KP, KT, LP, LT, BR, nord, ost, name, nordseite=None):
+def kontrollbilder(ordner, V, F, W, WC, KP, KT, LP, LT, BR, nord, ost, name, nordseite=None, tag=""):
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt; from matplotlib.collections import PolyCollection, LineCollection
     os.makedirs(ordner, exist_ok=True); nord = np.r_[nord, 0]; ost = np.r_[ost, 0]; up = np.array([0, 0, 1.0])
     ns = np.r_[nordseite, 0.0] if nordseite is not None else nord; west = np.cross(-ns, up)        # Nordansicht senkrecht auf die Nordseite der Rahmen-Konvention (wie im Viewer)
@@ -130,13 +141,14 @@ def kontrollbilder(ordner, V, F, W, WC, KP, KT, LP, LT, BR, nord, ost, name, nor
         for a_ in axs:
             a_.set_xlim(lo[0] - pad[0], hi[0] + pad[0]); a_.set_ylim(lo[1] - pad[1], hi[1] + pad[1]); a_.set_aspect("equal"); a_.grid(alpha=0.25)
             a_.set_xlabel("Westen <- m -> Osten" if sicht == "oben" else "Ost-Ecke <- m -> West-Ecke (Blick senkrecht auf die Nordseite)"); a_.set_ylabel("Sueden <- m -> Norden" if sicht == "oben" else "Hoehe m")
-        p = os.path.join(ordner, f"kontrolle_{sicht}.jpg"); fig.tight_layout(); fig.savefig(p, dpi=110); plt.close(fig); out.append(p)
+        p = os.path.join(ordner, f"kontrolle_{sicht}{tag}.jpg"); fig.tight_layout(); fig.savefig(p, dpi=110); plt.close(fig); out.append(p)
     return out
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("aus")
-    ap.add_argument("--stl", default=""); ap.add_argument("--wolke", default=""); ap.add_argument("--farben", default=""); ap.add_argument("--wolke_filter", default="", help="nur Punkte, die auch in dieser npy liegen (z. B. Anzeige-Wolke ohne Draehte)")
+    ap.add_argument("--stl", default=""); ap.add_argument("--stand", action="append", default=[], help="Modellstand 'NAME|STL|HERKUNFT' (mehrfach, erster = Bezug)")
+    ap.add_argument("--stand_start", type=int, default=0, help="beim Oeffnen sichtbarer Stand"); ap.add_argument("--stand_hinweis", default="", help="Satz unter den Modellstaenden (z. B. laufender Kettenlauf)"); ap.add_argument("--wolke", default=""); ap.add_argument("--farben", default=""); ap.add_argument("--wolke_filter", default="", help="nur Punkte, die auch in dieser npy liegen (z. B. Anzeige-Wolke ohne Draehte)")
     ap.add_argument("--sparse", default=""); ap.add_argument("--registrierung", default=""); ap.add_argument("--ausrichtung", default=""); ap.add_argument("--linien", default=""); ap.add_argument("--bruecke", default="")
     ap.add_argument("--max_mb", type=float, default=14.0); ap.add_argument("--dreiecke", type=int, default=150000); ap.add_argument("--n", type=int, default=900000); ap.add_argument("--voxel", type=float, default=0.04)
     ap.add_argument("--radius", type=float, default=70.0); ap.add_argument("--bilder", default=""); ap.add_argument("--ohne_dom1", action="store_true")
@@ -145,15 +157,27 @@ def main():
     m0, xh, yh, g0 = np.array(r["mitte_utm"], float), np.array(r["xhat_utm"], float), np.array(r["yhat_utm"], float), float(r["gelaende"])
     nord = np.array([xh[1], yh[1]]); ost = np.array([xh[0], yh[0]])                 # Einheitsvektor Nord/Ost in (u, v): N_utm=(0,1) . xhat, . yhat
     import trimesh, fast_simplification
-    stl = a.stl or os.path.join(root, obj["stl"]); ms = trimesh.load(stl, process=False); ms.merge_vertices()      # STL: je Dreieck eigene Ecken -> ohne Verschmelzen zerfaellt die Vereinfachung in Einzeldreiecke (28.11.)
-    ms.apply_scale(float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0)
-    print(f"STL {os.path.basename(stl)}: {len(ms.faces)} Dreiecke, Box {ms.bounds.round(2).tolist()} m ({time.time() - t0:.0f} s)")
+    sk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
+
+    def stl_laden(p):
+        """-> (V float32, F int32) in m; das trimesh-Objekt wird sofort freigegeben (RAM <= 3 GB bei mehreren 3,5-Mio-Netzen, 28.11.)"""
+        n_ = (os.path.getsize(p) - 84) // 50
+        if os.path.getsize(p) == 84 + 50 * n_ and n_ == np.fromfile(p, np.uint32, 1, offset=80)[0]:         # Binaer-STL direkt lesen: trimesh.load braucht 2 GB je 3,5-Mio-Netz
+            T_ = np.fromfile(p, np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), offset=84)["v"].reshape(-1, 3)
+            uq, inv = np.unique(np.ascontiguousarray(T_).view(np.dtype((np.void, 12))).ravel(), return_inverse=True); del T_   # gleiche Ecken verschmelzen (exakt)
+            return (uq.view(np.float32).reshape(-1, 3) * np.float32(sk)), inv.reshape(-1, 3).astype(np.int32)
+        m_ = trimesh.load(p, process=False); m_.merge_vertices(); m_.apply_scale(sk); V_, F_ = np.asarray(m_.vertices, np.float32), np.asarray(m_.faces, np.int32); del m_; return V_, F_     # STL: je Dreieck eigene Ecken -> ohne Verschmelzen zerfaellt die Vereinfachung in Einzeldreiecke (28.11.)
+    # Modellstaende (28.11.: Nutzer wusste nicht, welcher Stand gezeigt wird) - je Stand NAME|STL|HERKUNFT; der erste gibt Rahmenmitte und Sichten vor
+    stl = a.stl or os.path.join(root, obj["stl"])
+    st_def = [s.split("|", 2) + [""] * (3 - len(s.split("|", 2))) for s in a.stand] or [[os.path.basename(stl), stl, "objekt.json 'stl'"]]
+    VF0 = stl_laden(st_def[0][1]); stl = st_def[0][1]; ms_bounds = np.array([VF0[0].min(0), VF0[0].max(0)], float)
+    print(f"STL {os.path.basename(stl)}: {len(VF0[1])} Dreiecke, Box {ms_bounds.round(2).tolist()} m ({time.time() - t0:.0f} s)")
     probe, quellen = [], []
     D = dict(name=obj.get("name", os.path.basename(od)), seiten=seiten(r), nord=nord.round(5).tolist(), ost=ost.round(5).tolist())
     ACHSE = {"+x": [1, 0], "-x": [-1, 0], "+y": [0, 1], "-y": [0, -1]}                # Sichten Nord/Ost/... senkrecht auf die Seite, Seitenname aus der Konvention (seiten_aus_rahmen)
     D["sichten"] = {nm.lower(): ACHSE[k] for k, nm in D["seiten"].items()}
-    bmin, bmax = ms.bounds; c = (bmin + bmax) / 2; D["mitte"] = c[:2].round(2).tolist(); D["ziel"] = c.round(2).tolist()
-    pq = trimesh.proximity.ProximityQuery(ms)
+    bmin, bmax = ms_bounds; c = (bmin + bmax) / 2; D["mitte"] = c[:2].round(2).tolist(); D["ziel"] = c.round(2).tolist()
+    LQ = {}                                                                     # Zone -> Linienpunkte, Abstand je Modellstand (unten)
     # Wolke
     W = WC = np.zeros((0, 3))
     if a.wolke:
@@ -164,9 +188,15 @@ def main():
                 for i in range(0, len(Y), 4000000):
                     b = np.ascontiguousarray(Y[i:i + 4000000], dtype=np.float64).view(np.uint64); o_[i:i + len(b)] = b[:, 0] * np.uint64(1000003) ^ b[:, 1] * np.uint64(998244353) ^ b[:, 2]
                 return o_
-            with np.errstate(over="ignore"): fm = np.isin(h(a.wolke), h(a.wolke_filter))
+            with np.errstate(over="ignore"):                                   # 28.11.: np.isin auf 2 x 27 Mio braucht > 1 GB -> sortieren + searchsorted in Bloecken (RAM-Grenze 3 GB)
+                Hf = h(a.wolke_filter); Hf.sort(); Y_ = np.load(a.wolke, mmap_mode="r"); fm = np.zeros(len(Y_), bool)
+                for i in range(0, len(Y_), 4000000):
+                    b = np.ascontiguousarray(Y_[i:i + 4000000], dtype=np.float64).view(np.uint64); hb = b[:, 0] * np.uint64(1000003) ^ b[:, 1] * np.uint64(998244353) ^ b[:, 2]
+                    j = np.searchsorted(Hf, hb).clip(0, len(Hf) - 1); fm[i:i + len(hb)] = Hf[j] == hb
+                del Hf
             ok &= fm; txt += f", gefiltert wie {os.path.basename(a.wolke_filter)} ({int((~fm).sum())} Draht-/Fahnenpunkte weg)"
         D["wquelle"] = txt; Xok = ok
+    ram("vor Kameras")
     # Kameras
     if a.sparse and a.ausrichtung:
         P2M, D2M = ausrichtung(a.ausrichtung); K = colmap_kameras(a.sparse); alle = colmap_bilder(a.sparse)
@@ -184,6 +214,7 @@ def main():
         probe.append(dict(was="Blickachsen der Handykameras", wert=f"Neigung Median {np.median(nei):+.0f}°, Blick zum Turm (< 45°) {int((wink < 45).sum())} von {len(KA)}",
                           urteil="Kameras schauen zum Objekt" if (wink < 45).mean() > 0.4 else "<b>Blickachsen prüfen</b>"))
         print(f"Kameras: {len(hand)} Handy, {len(haupt)} Hauptnetz; ueber DGM1 Median {np.nanmedian(ub):.2f} m; z Median {np.median(KZ[:, 2]):.2f} m")
+    ram("vor Bruecke")
     # Bruecke
     if a.bruecke:
         B = json.load(open(a.bruecke)); g = steg_geometrie(B); s = B["steg"]
@@ -199,6 +230,7 @@ def main():
         D["haupt"] = dict(k=cm16(HP), n=len(haupt))
         quellen.append(dict(ebene="Kameras", text=f"{len(hand)} Handyfotos per PnP ins Hauptnetz ({os.path.basename(os.path.dirname(os.path.dirname(a.sparse)))}), dazu {len(haupt)} Hauptnetz-Kameras; Rahmen über {os.path.basename(a.ausrichtung)} (X_sfm = s·R·X + t). Pyramidentiefe {KAM_TIEFE_M} m nur Anzeige.".replace("0.8", "0,8"),
                             annahme=f"‚auf dem Steg‘ = Zentrum im Streifen ±{STEG_RAND_M:.0f} m und höher als Laufebene −1,5 m; ‚Blick auf Steg‘ = Bildmitte trifft den Streifen innerhalb {BLICK_MAX_M:.0f} m"))
+    ram("vor Linien")
     # Linien
     if a.linien:
         Lj = json.load(open(a.linien)); LP = np.array([np.r_[l["s"], l["e"]] for l in Lj]).reshape(-1, 3)
@@ -206,18 +238,39 @@ def main():
         zone = np.array([l.get("zone", "") for l in Lj]); t1 = time.time()
         for zn in ("turm", "treppenturm"):
             m_ = zone == zn
-            if not m_.any(): continue
-            Q = np.concatenate([np.linspace(l["s"], l["e"], 3) for l in np.array(Lj, object)[m_]]); _, d_, _ = pq.on_surface(Q)
-            probe.append(dict(was=f"LIMAP-Linien Zone {zn} ({int(m_.sum())}) → Modelloberfläche", wert=f"Median {np.median(d_) * 100:.1f} cm, 90 % unter {np.percentile(d_, 90) * 100:.1f} cm".replace(".", ","),
-                              urteil="liegen auf dem Modell" if np.median(d_) < 0.10 else "<b>liegen NEBEN dem Modell</b>"))
-            print(f"Linien {zn}: {int(m_.sum())} Linien, {len(Q)} Punkte -> Modell Median {np.median(d_) * 100:.1f} cm, p90 {np.percentile(d_, 90) * 100:.1f} cm ({time.time() - t1:.0f} s)")
+            if m_.any(): LQ[zn] = (int(m_.sum()), np.concatenate([np.linspace(l["s"], l["e"], 3) for l in np.array(Lj, object)[m_]]))
         quellen.append(dict(ebene="3D-Linien LIMAP", text=f"{len(Lj)} Linien aus {os.path.basename(a.linien)} in Modellmetern; Farbe nach Feld lot/waag (sonst schräg). Zonen: " + ", ".join(f"{z} {int((zone == z).sum())}" for z in sorted(set(zone))) + ". ‚sonst‘ = Nachbarhäuser/Straße, nicht im Modell."))
-    # Wolke -> Modell (Stichprobe in der Modellbox)
+    ram("vor Wolke")
+    # Wolke -> Modell (Stichprobe in der Modellbox, je Stand unten)
     if a.wolke:
-        idx = np.flatnonzero(Xok); sp = np.sort(rng.choice(idx, min(400000, len(idx)), replace=False)); S = np.asarray(X[sp], float)
-        inb = np.all((S > bmin - 0.3) & (S < bmax + 0.3), 1); S = S[inb][:4000]; _, dw, _ = pq.on_surface(S)
-        probe.append(dict(was="Wolke in der Modellbox → Modell", wert=f"Median {np.median(dw) * 100:.1f} cm (Stichprobe {len(S)})".replace(".", ","), urteil="Modell und Wolke im selben Rahmen" if np.median(dw) < 0.15 else "<b>Versatz?</b>"))
-        print(f"Wolke -> Modell Median {np.median(dw) * 100:.1f} cm (n {len(S)})")
+        idx = np.flatnonzero(Xok); sp = np.sort(rng.choice(idx, min(400000, len(idx)), replace=False)); S_alle = np.asarray(X[sp], float)
+
+    def stand_probe(m_, nm):
+        """Rahmenprobe je Modellstand: LIMAP-Linien (turm/treppenturm) und Wolke in der Modellbox -> Oberflaeche (exakt, volles STL)."""
+        m_ = trimesh.Trimesh(m_[0], m_[1], process=False); pq_ = trimesh.proximity.ProximityQuery(m_); pr_ = []; lo_, hi_ = m_.bounds; t1 = time.time()
+        abst = lambda Q: np.concatenate([pq_.on_surface(Q[k:k + 250])[1] for k in range(0, len(Q), 250)])     # 28.11.: in Bloecken, sonst > 3 GB (Kandidaten je Punkt)
+        for zn, (nl, Q) in LQ.items():
+            d_ = abst(Q)
+            pr_.append(dict(was=f"LIMAP-Linien Zone {zn} ({nl}) → Modelloberfläche", wert=f"Median {np.median(d_) * 100:.1f} cm, 90 % unter {np.percentile(d_, 90) * 100:.1f} cm".replace(".", ","),
+                            urteil="liegen auf dem Modell" if np.median(d_) < 0.10 else "<b>liegen NEBEN dem Modell</b>", wert_cm=round(float(np.median(d_) * 100), 1)))
+            print(f"  [{nm}] Linien {zn}: {nl} Linien, {len(Q)} Punkte -> Modell Median {np.median(d_) * 100:.1f} cm, p90 {np.percentile(d_, 90) * 100:.1f} cm ({time.time() - t1:.0f} s)")
+        if a.wolke:
+            inb = np.all((S_alle > lo_ - 0.3) & (S_alle < hi_ + 0.3), 1); S = S_alle[inb][:4000]; dw = abst(S)
+            pr_.append(dict(was="Wolke in der Modellbox → Modell", wert=f"Median {np.median(dw) * 100:.1f} cm (Stichprobe {len(S)})".replace(".", ","),
+                            urteil="Modell und Wolke im selben Rahmen" if np.median(dw) < 0.15 else "<b>Versatz?</b>", wert_cm=round(float(np.median(dw) * 100), 1)))
+            print(f"  [{nm}] Wolke -> Modell Median {np.median(dw) * 100:.1f} cm (n {len(S)})")
+            # Rahmen-Versatz (28.11.: Bestand 25.11. lag 28 cm neben der heutigen Wolke): Turmkoerper ohne Dach/Boden, beste reine Verschiebung (4 Runden, innere 70 %)
+            Q = S_alle[np.all((S_alle > lo_ + [0.5, 0.5, 3]) & (S_alle < hi_ - [0.5, 0.5, 8]), 1)][:3000]; t_ = np.zeros(3)
+            if len(Q) > 200:
+                for _ in range(4):
+                    C = np.concatenate([pq_.on_surface(Q[k:k + 250] + t_)[0] for k in range(0, len(Q), 250)]); R = C - (Q + t_); d = np.linalg.norm(R, axis=1)
+                    t_ = t_ + np.median(R[d < np.percentile(d, 70)], 0)
+                tn = float(np.linalg.norm(t_)) * 100
+                pr_.append(dict(was="Rahmen-Versatz Modell gegen Wolke (Turmkörper, beste Verschiebung)", wert=f"u {t_[0] * 100:+.0f} · v {t_[1] * 100:+.0f} · z {t_[2] * 100:+.0f} cm, danach Median {np.median(d) * 100:.1f} cm".replace(".", ","),
+                                urteil="gleicher Rahmen" if tn < 10 else f"<b>Modell liegt {tn:.0f} cm versetzt zur heutigen Wolke (anderer Rahmen/Ausrichtung beim Bau)</b>", wert_cm=round(tn, 1)))
+                print(f"  [{nm}] Versatz Modell-Wolke (u,v,z) {(t_ * 100).round(1).tolist()} cm, danach Median {np.median(d) * 100:.1f} cm")
+        return pr_
+    ram("vor DOM1")
     # DOM1 + LoD2
     if not a.ohne_dom1:
         from dom1_kachel import dom1_hoehe
@@ -235,38 +288,83 @@ def main():
             for i in range(len(Q)): lin.append(np.r_[Q[i], Q[(i + 1) % len(Q)]])
         if lin: D["l2"] = cm16(np.array(lin).reshape(-1, 3)); quellen.append(dict(ebene="LoD2-Wände", text=f"{obj['lod2'].get('id', '')}, nur Abgleich."))
     except Exception as e: print("LoD2 ausgelassen:", e)
-    quellen.insert(0, dict(ebene="Modell", text=f"{os.path.basename(stl)} ×{obj.get('stl_massstab', 87)}/1000 → m, liegt im Rahmen (zentrierung {obj.get('zentrierung')}); Anzeige vereinfacht (Quadrik), das STL bleibt unverändert. Höhe {bmax[2]:.2f} m.".replace(".", ",").replace(",stl", ".stl")))
+    quellen.insert(0, dict(ebene="Modell", text=f"je Modellstand ein STL ×{obj.get('stl_massstab', 87)}/1000 → m im Rahmen (zentrierung {obj.get('zentrierung')}); Anzeige vereinfacht (Quadrik), die STL bleiben unverändert. Herkunft, Datum und Rahmenprobe je Stand im Block ‚Modellstand‘."))
     # Sichtfeld 'Alles' (Modell + Bruecke + Kameras)
-    pts = [ms.bounds]; pts += [np.array(D["bruecke"]["ecken"])] if "bruecke" in D else []; pts += [np.percentile(KZ, [5, 95], 0)] if a.sparse else []
+    pts = [ms_bounds]; pts += [np.array(D["bruecke"]["ecken"])] if "bruecke" in D else []; pts += [np.percentile(KZ, [5, 95], 0)] if a.sparse else []
     P_ = np.vstack(pts); lo, hi = P_[:, :2].min(0), P_[:, :2].max(0); D["alles"] = [float(hi[0] - lo[0]), float(hi[1] - lo[1]), float((lo[0] + hi[0]) / 2), float((lo[1] + hi[1]) / 2)]
     D["probe"] = probe; tpl = open(TPL).read()
+    ram("vor Modellstaenden"); D["stand_start"] = a.stand_start; D["stand_hinweis"] = a.stand_hinweis
+    # Modellstaende nacheinander laden (RAM: immer nur ein volles Netz), proben, Vollnetz als float32/int32 fuer die Vereinfachung behalten
+    ST = []; import gc
+    def stand_bearbeiten(i, nm, pfad, herk, VF):
+        V_, F_ = VF if VF is not None else stl_laden(pfad); lo_, hi_ = V_.min(0).astype(float), V_.max(0).astype(float)
+        if i: print(f"STL {os.path.basename(pfad)}: {len(F_)} Dreiecke, Box {np.array([lo_, hi_]).round(2).tolist()} m", flush=True)
+        r_ = dict(name=nm, pfad=pfad, herkunft=herk, n0=len(F_), hoehe=float(hi_[2]), box=np.array([lo_, hi_]).round(2).tolist(),
+                  boxdiff=float(max(np.abs(lo_ - ms_bounds[0]).max(), np.abs(hi_ - ms_bounds[1]).max())), probe=stand_probe((V_, F_), nm))
+        Vs, Fs = fast_simplification.simplify(V_, F_, target_reduction=max(0.0, 1 - a.dreiecke / len(F_))); ram(f"Stand {i} vereinfacht")
+        benutzt = np.unique(Fs); neu = np.full(len(Vs), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); r_.update(V=Vs[benutzt], F=neu[Fs].astype(np.int32)); return r_
 
+    def im_kind(fn, *args):
+        """28.11.: Probe (rtree) + Vereinfachung geben ihren Speicher im selben Prozess nicht zurueck (2,7 GB nach zwei Staenden) -> je Stand ein Kindprozess (fork)."""
+        import multiprocessing as mp
+        ctx = mp.get_context("fork"); q = ctx.Queue(); pr = ctx.Process(target=lambda: q.put(fn(*args))); pr.start(); r_ = None
+        import queue
+        while r_ is None:
+            try: r_ = q.get(timeout=5)
+            except queue.Empty:
+                if not pr.is_alive(): raise RuntimeError(f"Kindprozess ohne Ergebnis beendet (Exit {pr.exitcode}, Speicher?)")
+        pr.join()
+        if pr.exitcode: raise RuntimeError(f"Kindprozess Exit {pr.exitcode}")
+        return r_
+
+    for i, (nm, pfad, herk) in enumerate(st_def):
+        ST.append(im_kind(stand_bearbeiten, i, nm, pfad, herk, VF0 if i == 0 else None)); VF0 = None; gc.collect(); ram(f"nach Stand {i}")
     netz = {}
 
+    def vereinfacht(i, nf):
+        """Anzeige-Netz: einmal auf --dreiecke vereinfacht (oben); nur wenn die Seite trotz Wolke 150k zu gross ist, weiter von dort aus."""
+        if (i, nf) not in netz:
+            s_ = ST[i]
+            if nf >= len(s_["F"]): netz[(i, nf)] = (s_["V"], s_["F"])
+            else:
+                V, F = fast_simplification.simplify(s_["V"], s_["F"].astype(np.int32), target_reduction=1 - nf / len(s_["F"]))
+                benutzt = np.unique(F); neu = np.full(len(V), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); netz[(i, nf)] = (V[benutzt], neu[F])
+        return netz[(i, nf)]
+
     def seite(nf, n):
-        if nf not in netz: netz[nf] = fast_simplification.simplify(np.asarray(ms.vertices, np.float32), np.asarray(ms.faces, np.int32), target_reduction=max(0.0, 1 - nf / len(ms.faces)))
-        V, F = netz[nf]; benutzt = np.unique(F); neu = np.full(len(V), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); V, F = V[benutzt], neu[F]
-        D_ = dict(D, mv=b64(V.astype(np.float32)), mf=b64(F.astype(np.uint32)), quellen=list(quellen))
+        print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {nf}"); staende = []
+        for i, s_ in enumerate(ST):
+            V, F = vereinfacht(i, nf)
+            staende.append(dict(name=s_["name"], herkunft=s_["herkunft"], datei=os.path.basename(s_["pfad"]), pfad=s_["pfad"], n0=s_["n0"], n=len(F), hoehe=round(s_["hoehe"], 2),
+                                probe=[{k: v for k, v in p.items() if k != "wert_cm"} for p in s_["probe"]], mv=cm16(V), mf=b64(F.astype(np.uint32))))
+        D_ = dict(D, staende=staende, quellen=list(quellen))
         if a.wolke:
             iw = wolke_waehlen(X, Xok, a.voxel, n, rng); Wp = np.asarray(X[iw], float); Cw = np.load(a.farben, mmap_mode="r")[iw] if a.farben else np.full((len(iw), 3), 150)
             Cw = np.asarray(Cw if Cw.max() > 1 else Cw * 255, np.uint8); D_.update(w=cm16(Wp), wc=b64(Cw), wn=len(iw))
             D_["quellen"].insert(1, dict(ebene="Dichte Wolke", text=f"{D['wquelle']}; Anzeige {len(iw)} Punkte (je {a.voxel * 100:.0f}-cm-Voxel einer, dann zufällig), Fotofarben.".replace(".", ",").replace(",npy", ".npy")))
         else: Wp, Cw = np.zeros((0, 3)), np.zeros((0, 3), np.uint8)
         html = tpl.replace("/*__DATA__*/null", json.dumps(D_, ensure_ascii=False)).replace("__NAME__", D["name"])
-        return html, V, F, Wp, Cw
+        return html, Wp, Cw
 
-    nf, n = a.dreiecke, a.n
+    nf, n = a.dreiecke, a.n; stufen = []
     for _ in range(12):
-        html, V, F, Wp, Cw = seite(nf, n); mb = len(html.encode()) / 1e6
+        html, Wp, Cw = seite(nf, n); mb = len(html.encode()) / 1e6; stufen.append(f"Wolke {len(Wp)}, Dreiecke je Stand <= {nf}: {mb:.1f} MB")
         if mb <= a.max_mb: break
         f_ = a.max_mb / mb * 0.97; n = int(len(Wp) * f_) if len(Wp) > 150000 else n; nf = int(nf * (f_ if len(Wp) <= 150000 else 1.0))
         print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Wolke {n}, Dreiecke {nf}")
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); open(a.aus, "w").write(html); mb = os.path.getsize(a.aus) / 1e6
-    print(f"-> {a.aus} ({mb:.2f} MB): Modell {len(F)} Dreiecke, Wolke {len(Wp)}, Kameras {D.get('kam', {}).get('n', 0)}, Linien {len(D.get('lin', {}).get('p', '')) and len(LT)}, DOM1 {D.get('dn', 0)} ({time.time() - t0:.0f} s)")
+    print(f"-> {a.aus} ({mb:.2f} MB): {len(ST)} Modellstaende, Wolke {len(Wp)}, Kameras {D.get('kam', {}).get('n', 0)}, Linien {len(D.get('lin', {}).get('p', '')) and len(LT)}, DOM1 {D.get('dn', 0)} ({time.time() - t0:.0f} s)")
+    print("  STUFEN", " | ".join(stufen))
     for p in probe: print("  PROBE", p["was"], "|", p["wert"], "|", p.get("urteil", ""))
+    for i, s_ in enumerate(ST):
+        print(f"  STAND {i} {s_['name']}: {s_['n0']} -> {len(vereinfacht(i, nf)[1])} Dreiecke, Hoehe {s_['hoehe']:.2f} m, Box-Abweichung zum Bezug {s_['boxdiff']:.2f} m; "
+              + "; ".join(f"{p['was']} {p['wert']}" for p in s_["probe"]))
     if a.bilder:
-        print("Kontrollbilder:", kontrollbilder(a.bilder, V, F, Wp, Cw, KP if a.sparse else np.zeros((0, 3)), KT if a.sparse else np.zeros(0, int),
-                                                LP if a.linien else np.zeros((0, 3)), LT if a.linien else np.zeros(0, int), np.array(D["bruecke"]["ecken"]) if "bruecke" in D else np.zeros((8, 3)), nord, ost, D["name"], np.array(D["sichten"].get("nord", nord), float)))
+        for i, s_ in enumerate(ST):
+            V, F = vereinfacht(i, nf)
+            print("Kontrollbilder:", kontrollbilder(a.bilder, V, F, Wp, Cw, KP if a.sparse else np.zeros((0, 3)), KT if a.sparse else np.zeros(0, int),
+                                                    LP if a.linien else np.zeros((0, 3)), LT if a.linien else np.zeros(0, int), np.array(D["bruecke"]["ecken"]) if "bruecke" in D else np.zeros((8, 3)), nord, ost,
+                                                    f"{D['name']} - Stand {s_['name']}", np.array(D["sichten"].get("nord", nord), float), tag=f"_stand{i}" if len(ST) > 1 else ""))
     return 0 if mb <= a.max_mb else 3
 
 
