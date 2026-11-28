@@ -12,6 +12,10 @@ Pruefung je gebauter Oeffnung ohne Durchfahrt (nur LAGE aus der Wolke - die Form
      Wand bis Dicke - 0,5 m mind. MIN_PUNKTE Wolkenpunkte und KONTRAST x so viele wie ein Kontrollstreifen im Mauerwerk daneben - auf mind. einer Seite in ANTEIL_SCHEIBEN
      der Scheiben. Eine Nische endet an ihrer Rueckwand; Streupunkte im Inneren (erste Fassung zaehlte alle Punkte im Querschnitt: massive Wand neben dem Tor 'bestand' auch) haben keinen Kontrast.
   3. KEINE RUECKWAND: keine Tiefenscheibe ab 1 m hinter der Wand deckt das Rechteck unter dem Kaempfer (Zellen ZELLE_M, Rand RAND_M) zu mehr als RUECKWAND_DECKUNG ab.
+     28.11.2026 DICHTEUNABHAENGIG: eine Zelle zaehlt erst ab (Flaechendichte der Laibung derselben Scheibe x Zellflaeche / KONTRAST) Punkten, Guard: Laibung ungesehen ->
+     1 Punkt (alte Regel). Vorher >= 1 Punkt: die VEREINTE Schwabentor-Wolke (mehr Streupunkte) hatte Deckung 0,76 -> Torweg verworfen, 0,0 m2 Durchfahrt im Modell.
+     Vereinte Wolke (vereint.json + vereint_modell.ply.quellen.npy neben der Wolke): Punkte aus Bloecken 'eigene Schicht' einer Nicht-Bezugsquelle (Lage nicht belegt)
+     zaehlen nicht in die Entscheidung, nur separat im Beleg (beleg_durchfahrt.quellen). Test: tools/test_durchfahrt_dichte.py.
 Treffer -> durchfahrt=True, gegen=<id>, tiefe_m = Dicke + 0,6 (Querschnitt dieser Seite gerade durch das ganze Gebaeude, ANNAHME), beleg_durchfahrt {scheiben, deckung}.
   4. INNENFORM (26.11.2026, innen_querschnitt): Stirntiefen, flache Decke, Innenwaende aus der Wolke -> x['innen'] {decke, u_links, u_rechts, stirn_vorn, stirn_hinten, dicke};
      bauteile.oeffnungen_aus_json baut dann den Bogen nur an den Stirnen und innen einen Kasten bis zur Decke. Ohne Befund kein 'innen' (Rueckfall: Prisma ganze Tiefe).
@@ -47,15 +51,29 @@ def pruefen(W, o, d, n, x, dicke):
         ko = hz & (ka > KONTROLLE_M[0]) & (ka < KONTROLLE_M[1]) & (sg * (u - ui) > 0); ki = hz & (ka > KONTROLLE_M[0]) & (ka < KONTROLLE_M[1]) & (sg * (u - ui) < 0)   # Mauerwerk aussen / Torweg innen
         wl, wk, wi = w[st], w[ko], w[ki]; sei[nm] = [[int(((wl >= a) & (wl < b)).sum()), max(int(((wk >= a) & (wk < b)).sum()), int(((wi >= a) & (wi < b)).sum()))] for a, b in zip(kanten[:-1], kanten[1:])]
     ant = {nm: float(np.mean([s_ >= MIN_PUNKTE and s_ >= KONTRAST * max(k_, 1) for s_, k_ in v])) for nm, v in sei.items()}
-    rq = (np.abs(u - uc) < hb - RAND_M) & hz; dmax = 0.0; nu = max(1, int(2 * (hb - RAND_M) / ZELLE_M)); nz = max(1, int((x["kaempfer"] - zb - BODEN_M) / ZELLE_M))
-    for a, b in zip(kanten[:-1], kanten[1:]):
-        r = rq & (w >= a) & (w < b)
+    # RUECKWAND (28.11.2026 dichteunabhaengig): eine Zelle zaehlt erst ab min_pkt Punkten, min_pkt aus der Laibung DERSELBEN Tiefenscheibe: Flaechendichte der besser
+    # gesehenen Seitenwand (Punkte im Laibungsstreifen / (SCHEIBE_M x Hoehe)) x Zellflaeche / KONTRAST - eine Wand quer im Torweg, von denselben Kameras gesehen, ist mind.
+    # halb so dicht wie die Seitenwand (frontal eher dichter), Streupunkte im Freiraum nicht. Vorher >= 1 Punkt: Schwabentor Kettenwolke 0,39 (bestanden), VEREINTE Wolke
+    # 0,76 (verworfen, Log 27.11. 18:43) - je dichter die Wolke, desto sicherer verschwand der Torweg. Guard: Laibung der Scheibe < MIN_PUNKTE (ungesehen, keine Dichte) ->
+    # Rueckfall 1 Punkt je Zelle (alte Regel, eher 'Wand' als 'Durchfahrt'). Die alte Deckung (>= 1 Punkt) steht nur im Beleg.
+    rq = (np.abs(u - uc) < hb - RAND_M) & hz; dmax = 0.0; dmax1 = 0.0; nu = max(1, int(2 * (hb - RAND_M) / ZELLE_M)); nz = max(1, int((x["kaempfer"] - zb - BODEN_M) / ZELLE_M))
+    h_lb = max(x["kaempfer"] - zb - BODEN_M, ZELLE_M); je = []
+    for i, (a, b) in enumerate(zip(kanten[:-1], kanten[1:])):
+        ref = max(sei["links"][i][0], sei["rechts"][i][0]); rueck = ref < MIN_PUNKTE
+        mp = 1.0 if rueck else max(1.0, ref / (SCHEIBE_M * h_lb) * ZELLE_M * ZELLE_M / KONTRAST)
+        r = rq & (w >= a) & (w < b); d1 = dr = 0.0
         if r.any():
             iu = np.clip(((u[r] - uc + hb - RAND_M) / ZELLE_M).astype(int), 0, nu - 1); iz = np.clip(((z[r] - zb - BODEN_M) / ZELLE_M).astype(int), 0, nz - 1)
-            dmax = max(dmax, len(set(zip(iu.tolist(), iz.tolist()))) / (nu * nz))
+            c = np.bincount(iu * nz + iz, minlength=nu * nz); d1 = float((c >= 1).mean()); dr = float((c >= mp).mean())
+        dmax = max(dmax, dr); dmax1 = max(dmax1, d1)
+        je.append(dict(w=[round(float(a), 2), round(float(b), 2)], laibung=int(ref), min_pkt=round(mp, 1), deckung=round(dr, 2), deckung_1pkt=round(d1, 2), rueckfall=rueck))
     best = max(ant.values()); ok = best >= ANTEIL_SCHEIBEN and dmax <= RUECKWAND_DECKUNG
     grund = None if ok else ("Rueckwand im Torweg (Deckung %.2f)" % dmax if dmax > RUECKWAND_DECKUNG else "Laibung nicht bis zur Gegenseite gesehen (beste Seite %.0f %% der Tiefenscheiben)" % (100 * best))
-    return dict(ok=ok, laibung=sei, gesehen_anteil={k_: round(v_, 2) for k_, v_ in ant.items()}, max_deckung=round(dmax, 2), grund=grund)
+    n_rf = sum(e["rueckfall"] for e in je)
+    sh = dict(name="durchfahrt_pruefen.zelle_min_punkte", wert=[e["min_pkt"] for e in je], fallback=1, annahme=n_rf > 0,
+              quelle=("Laibungsdichte je Tiefenscheibe / KONTRAST" + (f"; ANNAHME: feste Zahl 1 in {n_rf} Scheibe(n) ohne gesehene Laibung (< MIN_PUNKTE)" if n_rf else "")))
+    return dict(ok=ok, laibung=sei, gesehen_anteil={k_: round(v_, 2) for k_, v_ in ant.items()}, max_deckung=round(dmax, 2), max_deckung_1pkt=round(dmax1, 2),
+                rueckwand_je_scheibe=je, schwellen_herleitung=[sh], grund=grund)
 
 
 def _laeufe(werte, schwelle):
@@ -173,10 +191,47 @@ def innen_eintragen(x, W, o, d, n, dicke, fid=""):
     return True
 
 
+def quellen_lage(wolke, quellen=None, vereint=None):
+    """Lage-Sicherheit je Punkt einer VEREINTEN Wolke (tools/wolke_vereinigen.py, 28.11.2026): Punkte einer Nicht-Bezugsquelle in einem Block, den das Blocktor
+    dieser Quelle als 'eigene Schicht' fuehrt (Abweichung zur Bezugsquelle > max_abw, nicht nachpassbar - Schwabentor: handy_teil im Torweg 0,66-0,75 m versetzt),
+    zaehlen nicht in die Entscheidung, nur separat im Beleg. Dateien neben der Wolke: vereint.json + vereint_modell.ply.quellen.npy (oder explizit).
+    -> (unsicher bool je Punkt oder None, namen {index: name}, text). Guard: fehlende/unlesbare Dateien oder Laengen ungleich -> None (alle Punkte zaehlen, Text sagt warum)."""
+    dd = os.path.dirname(os.path.abspath(wolke)); vj = vereint or os.path.join(dd, "vereint.json"); qn = quellen or os.path.join(dd, "vereint_modell.ply.quellen.npy")
+    if not (os.path.isfile(vj) and os.path.isfile(qn)): return None, {}, "keine Quelleninfo (Einzelwolke) - alle Punkte zaehlen"
+    try:
+        V = json.load(open(vj)); Q = np.load(qn, mmap_mode="r"); n = np.load(wolke, mmap_mode="r").shape[0]
+        namen = {int(k): v for k, v in (V.get("quellen_index") or {str(i): q["name"] for i, q in enumerate(V["quellen"])}).items()}; bm = float(V["block_m"])
+    except (OSError, ValueError, KeyError, TypeError) as ex: return None, {}, f"Quelleninfo nicht lesbar ({type(ex).__name__}: {ex}) - alle Punkte zaehlen"
+    if len(Q) != n: return None, namen, f"Quellen {len(Q)} != Punkte {n} - alle Punkte zaehlen"
+    frei = {i: {tuple(np.floor(np.asarray(b["mitte"], float) / bm).astype(int).tolist()) for b in q.get("bloecke_eigene_schicht", [])}
+            for i, q in enumerate(V["quellen"]) if q.get("rolle") != "Bezug"}
+    return dict(Q=Q, frei=frei, block_m=bm), namen, "vereinte Wolke: Bloecke 'eigene Schicht' je Quelle ausgeschlossen"
+
+
+def _ausschnitt(Wm, o, d, n, x, dicke, ql=None, stueck=2_000_000):
+    """Punkte um den Torweg (|u - uc| < hb + KONTROLLE_M[1] + LAIBUNG_M, Tiefe -SCHEIBE_M..Dicke + SCHEIBE_M; deckt pruefen() und innen_querschnitt()) stueckweise aus
+    der (memmap-)Wolke -> (W k x 3, unsicher bool k, quelle int k oder None). Haelt den Speicher klein (vereinte Wolke 27 Mio. Punkte)."""
+    ur = x["breite"] / 2 + KONTROLLE_M[1] + LAIBUNG_M; Ws, Us, Qs = [], [], []
+    for i in range(0, Wm.shape[0], stueck):
+        P = np.asarray(Wm[i:i + stueck, :3], float); u = (P[:, :2] - o) @ d - x["u"]; w = -((P[:, :2] - o) @ n)
+        m = (np.abs(u) < ur) & (w > -SCHEIBE_M) & (w < dicke + SCHEIBE_M); Ws.append(P[m])
+        if ql is not None:
+            q = np.asarray(ql["Q"][i:i + stueck])[m].astype(int); kb = np.floor(P[m] / ql["block_m"]).astype(int); un = np.zeros(int(m.sum()), bool)
+            code = lambda k_: ((k_[..., 0] + 100_000) * 200_000 + (k_[..., 1] + 100_000)) * 200_000 + (k_[..., 2] + 100_000)
+            for qi, fr in ql["frei"].items():
+                s = q == qi
+                if fr and s.any(): un[s] = np.isin(code(kb[s].astype(np.int64)), code(np.array(sorted(fr), np.int64)))
+            Us.append(un); Qs.append(q)
+        else: Us.append(np.zeros(int(m.sum()), bool))
+    return np.concatenate(Ws), np.concatenate(Us), (np.concatenate(Qs) if ql is not None else None)
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("fassaden"); ap.add_argument("oeffnungen"); ap.add_argument("--wolke", required=True); a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser(); ap.add_argument("fassaden"); ap.add_argument("oeffnungen"); ap.add_argument("--wolke", required=True)
+    ap.add_argument("--quellen", help="uint8 Quelle je Punkt (Standard: vereint_modell.ply.quellen.npy neben der Wolke)"); ap.add_argument("--vereint", help="vereint.json (Standard: neben der Wolke)")
+    a = ap.parse_args(argv)
     FL = {F.get("id"): F for F in json.load(open(a.fassaden))["fassaden"]}; OE = json.load(open(a.oeffnungen))
-    W = None; n_df = 0
+    W = None; n_df = 0; QL, QN, qtxt = None, {}, ""
     for fid, A in OE.items():
         if not isinstance(A, dict): continue
         for x in A.get("oeffnungen", []):
@@ -185,8 +240,9 @@ def main(argv=None):
             if x.get("durchfahrt"):
                 n_df += 1; G = FL.get(x.get("gegen"))
                 if G is not None and "innen" not in x and "beleg_innen" not in x:          # Durchfahrt schon da (oeffnungen_bogen Fall a/b, oder frueherer Lauf): Innenform nachtragen
-                    if W is None: W = np.asarray(np.load(a.wolke, mmap_mode="r")[:, :3])
-                    innen_eintragen(x, W, oa, da, na, float(-(np.array(G["o"], float) - oa) @ na), fid)
+                    if W is None: W = np.load(a.wolke, mmap_mode="r"); QL, QN, qtxt = quellen_lage(a.wolke, a.quellen, a.vereint)
+                    dk = float(-(np.array(G["o"], float) - oa) @ na); Wl, Ul, _ = _ausschnitt(W, oa, da, na, x, dk, QL)
+                    innen_eintragen(x, Wl[~Ul], oa, da, na, dk, fid)
                 continue
             for gid, F in FL.items():
                 if gid == fid: continue
@@ -195,13 +251,22 @@ def main(argv=None):
                 dicke = float(-(np.array(F["o"], float) - oa) @ na)
                 ub = float((oa + x["u"] * da - np.array(F["o"], float)) @ np.array(F["d"], float)); r_ = F.get("raster") or {}
                 if dicke <= 1.5 or (r_ and not (r_["u0"] <= ub <= r_["u0"] + r_["nu"] * r_["zelle"])): continue
-                if W is None: W = np.asarray(np.load(a.wolke, mmap_mode="r")[:, :3])
-                P = pruefen(W, oa, da, na, x, dicke); print(f"{fid} u {x['u']:+.2f} gegen {gid} (Dicke {dicke:.2f} m): {'DURCHFAHRT' if P['ok'] else 'keine'} - Laibung gesehen {P.get('gesehen_anteil')}, Deckung max {P.get('max_deckung')}" + (f" ({P['grund']})" if P.get("grund") else ""))
-                x["beleg_durchfahrt"] = dict(P, gegen=gid, dicke=round(dicke, 2), quelle="tools/durchfahrt_pruefen.py (dichte Wolke: Lage)")
+                if W is None: W = np.load(a.wolke, mmap_mode="r"); QL, QN, qtxt = quellen_lage(a.wolke, a.quellen, a.vereint)
+                Wl, Ul, Ql = _ausschnitt(W, oa, da, na, x, dicke, QL); W_ = Wl[~Ul]
+                P = pruefen(W_, oa, da, na, x, dicke)
+                qb = dict(text=qtxt, entscheidung="ohne unsichere Punkte" if Ul.any() else "alle Punkte", punkte_ausschnitt=int(len(Wl)), unsicher=int(Ul.sum()))
+                if Ql is not None:
+                    qb["je_quelle"] = {QN.get(int(i), str(i)): dict(punkte=int((Ql == i).sum()), unsicher=int(((Ql == i) & Ul).sum())) for i in np.unique(Ql)}
+                if Ul.any():                                                             # separat gezaehlt: Ergebnis MIT den unsicheren Punkten (nur Beleg)
+                    Pa = pruefen(Wl, oa, da, na, x, dicke); qb["mit_unsicheren"] = dict(ok=Pa["ok"], max_deckung=Pa.get("max_deckung"), gesehen_anteil=Pa.get("gesehen_anteil"), grund=Pa.get("grund"))
+                print(f"{fid} u {x['u']:+.2f} gegen {gid} (Dicke {dicke:.2f} m): {'DURCHFAHRT' if P['ok'] else 'keine'} - Laibung gesehen {P.get('gesehen_anteil')}, Deckung max {P.get('max_deckung')} "
+                      f"(Zelle ab {min((e['min_pkt'] for e in P.get('rueckwand_je_scheibe') or [dict(min_pkt=1)]))}-{max((e['min_pkt'] for e in P.get('rueckwand_je_scheibe') or [dict(min_pkt=1)]))} Pkt aus Laibungsdichte; "
+                      f"alt >= 1 Pkt {P.get('max_deckung_1pkt')}), Quellen: {qb['entscheidung']}, {qb['unsicher']} unsicher von {qb['punkte_ausschnitt']}" + (f" ({P['grund']})" if P.get("grund") else ""))
+                x["beleg_durchfahrt"] = dict(P, gegen=gid, dicke=round(dicke, 2), quellen=qb, quelle="tools/durchfahrt_pruefen.py (dichte Wolke: Lage)")
                 if P["ok"]:
                     x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), annahmen=[a_ for a_ in x.get("annahmen", []) if "kein Gegenstueck" not in a_] +
                              [f"ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude ({dicke:.2f} m) - Gegenseite {gid} ohne eigenen Bogenkandidaten, Torweg in der Wolke durchgehend ohne Rueckwand"]); n_df += 1
-                    if innen_eintragen(x, W, oa, da, na, dicke, fid):
+                    if innen_eintragen(x, W_, oa, da, na, dicke, fid):              # Ausschnitt ohne lage-unsichere Punkte
                         x["annahmen"] = [a_ for a_ in x["annahmen"] if "DIESEM Querschnitt" not in a_] + [f"Querschnitt {x['form']} nur an den Stirnen (vorn {x['innen']['stirn_vorn']:.2f} m, hinten "
                             f"{x['innen']['stirn_hinten']:.2f} m), innen Kasten bis Decke {x['innen']['decke']:.2f} (Wolke); ANNAHME: Stirnbogen der Gegenseite {gid} = dieser Bogen (nicht eigens gemessen)"]
                     break
