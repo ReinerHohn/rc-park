@@ -121,20 +121,23 @@ def zonen_kameras(K, e, n_max=60, n_min=8, winkel=85.0, min_sicht=0.1, min_px=30
     info["gewaehlt"] = len(out); info["duenn"] = len(out) < n_min; return out, info
 
 
-def foto_uebereinstimmung(K, P, SD, hit=0.4, max_p=20000, dichte=None):
+def foto_uebereinstimmung(K, P, SD, hit=0.4, max_p=20000, dichte=None, herkunft=None):
     """25.11.2026 SICHT AM FOTO (Lehre L11: erst Sichtbarkeit pruefen, dann Plaetze vergeben): Anteil der Kantenpunkte P (Welt, aus einem Vorlauf-Sweep), die in Foto f
     auf einer stabilen Kante (Stabilkarte >= hit, 1 px Toleranz) liegen - nur Punkte im Bildfeld vor der Kamera. Verdeckte Fotos (Baum, Bahn, Nachbarhaus, Turm dazwischen),
     Gemaelde/abweichende Zustaende und schlecht orientierte Kameras zeigen ~Zufall (Kantendichte 0,05-0,07), sehende 0,5-0,95; nahe Steilblicke auf raeumliche Teile
-    liegen tiefer (0,15-0,4: Silhouetten wandern mit dem Blick). -> {foto: Anteil} (-1 = < 200 Punkte im Bild); dichte (dict) bekommt je Foto die Zufallsrate (Kantenanteil der Karte)."""
+    liegen tiefer (0,15-0,4: Silhouetten wandern mit dem Blick). -> {foto: Anteil} (-1 = < 200 Punkte im Bild); dichte (dict) bekommt je Foto die Zufallsrate (Kantenanteil der Karte).
+    28.11.2026 herkunft (je Punkt der Name des Referenzfotos, aus dem Vorlauf-Sweep): ein Foto wird NUR an den Punkten der ANDEREN Referenzen gemessen - seine eigenen
+    Referenzpunkte liegen per Bau auf seinen Kanten (Selbstbestaetigung, Tauschtest: Ergebnis darf nicht von der eigenen Vorlauf-Teilnahme abhaengen)."""
     import cv2
-    P = np.asarray(P, float)
-    if len(P) > max_p: P = P[np.random.default_rng(0).choice(len(P), max_p, replace=False)]
+    P = np.asarray(P, float); HK = None if herkunft is None else np.asarray(herkunft)
+    if len(P) > max_p:
+        ix = np.random.default_rng(0).choice(len(P), max_p, replace=False); P = P[ix]; HK = None if HK is None else HK[ix]
     out = {}
     for f, k in K.items():
         im = cv2.imread(os.path.join(SD, os.path.splitext(f)[0] + ".png"), 0)
         if im is None: continue
-        hm = cv2.dilate((im >= 255 * hit).astype(np.uint8), np.ones((3, 3), np.uint8)); sj = im.shape[1] / float(k["W"])
-        X = P @ np.array(k["Rn"], float).T + np.array(k["tn"], float); zc = X[:, 2]; ok = zc > 1.0
+        hm = cv2.dilate((im >= 255 * hit).astype(np.uint8), np.ones((3, 3), np.uint8)); sj = im.shape[1] / float(k["W"]); Pf = P if HK is None else P[HK != f]
+        X = Pf @ np.array(k["Rn"], float).T + np.array(k["tn"], float); zc = X[:, 2]; ok = zc > 1.0
         x = X[ok, 0] / zc[ok]; y = X[ok, 1] / zc[ok]; k1 = float((k.get("params") or [0, 0, 0, 0.0])[3]) if len(k.get("params") or []) > 3 else 0.0; fq = 1 + k1 * (x * x + y * y)
         u = (k["f"] * x * fq + k["cx"]) * sj; v = (k["f"] * y * fq + k["cy"]) * sj; ii = (u >= 0) & (u < im.shape[1]) & (v >= 0) & (v < im.shape[0])
         out[f] = float(hm[v[ii].astype(int), u[ii].astype(int)].mean()) if ii.sum() >= 200 else -1.0
@@ -142,17 +145,32 @@ def foto_uebereinstimmung(K, P, SD, hit=0.4, max_p=20000, dichte=None):
     return out
 
 
-def zonen_satz(K, e, vorrang, SD, vorlauf, karten=lambda z: z, n_max=100, n_min=8, treffer=0.12, koerper=None):
+def zonen_satz(K, e, vorrang, SD, vorlauf, karten=lambda z: z, n_max=100, n_min=8, treffer=0.12, koerper=None, nachfuellen=4):
     """25.11.2026 Kamerasatz einer Zone in vier Schritten (Lehre L11: Sichtbarkeit pruefen, BEVOR Plaetze vergeben werden):
     (1) zonen_kameras: Kandidaten nach Geometrie; (2) karten(): Stabilkarten (fehlende rechnen); (3) vorlauf(namen) -> Kantenpunkte (Sweep mit den Kandidaten);
-    (4) foto_uebereinstimmung: nur Fotos, deren Kanten die Vorlaufpunkte zeigen (>= treffer und >= 2 x Zufallsrate), bleiben. -> (Liste | [] = globale Wahl, Info)."""
-    zk, zi = zonen_kameras(K, e, n_max=n_max, n_min=n_min, koerper=koerper, vorrang=vorrang); zk = karten(zk)
+    (4) foto_uebereinstimmung: nur Fotos, deren Kanten die Vorlaufpunkte zeigen (>= treffer und >= 2 x Zufallsrate), bleiben. -> (Liste | [] = globale Wahl, Info).
+    28.11.2026 NACHFUELLEN (Befund Kette 1128g, f02_wand 50153 -> 22234 Kantenpunkte): Schritt (4) verwarf 55 der 100 Vorlauf-Kameras (ueberwiegend die nahen,
+    geometrisch vorn stehenden Handyfotos vom 26.11., deren Kanten an f02 die Vorlaufpunkte nicht zeigen), die freien Plaetze blieben LEER -> Hauptlauf mit 45 Kameras.
+    Jetzt werden freie Plaetze aus den naechsten Kandidaten der Geometrie-Rangfolge (bis nachfuellen x n_max) aufgefuellt; jede nachgerueckte Kamera muss dieselbe
+    Sicht am Foto gegen die Vorlaufpunkte bestehen (je Kamera gemessen, kein Typ-Ausschluss, Schwelle unveraendert). nachfuellen <= 1 = alter Weg."""
+    zl, zi = zonen_kameras(K, e, n_max=n_max * max(int(nachfuellen), 1), n_min=n_min, koerper=koerper, vorrang=vorrang)
+    rest = zl[n_max:]; zk = karten(zl[:n_max]); zi["kandidaten_rang"] = len(zl); zi["gewaehlt"] = min(len(zl), n_max); zi["streng"] = min(zi.get("streng", 0), n_max)
     if len(zk) < 6: zi["hinweis"] = f"nur {len(zk)} Zonenkameras - globale Wahl"; return [], zi
-    P0 = vorlauf(zk); zi["vorlauf_punkte"] = int(len(P0))
+    P0 = vorlauf(zk); HK0 = None
+    if isinstance(P0, tuple): P0, HK0 = P0                                         # (Punkte, Referenzfoto je Punkt) -> Messung ohne Selbstbestaetigung
+    zi["vorlauf_punkte"] = int(len(P0))
     if len(P0) < 200: zi["hinweis"] = "Vorlauf ohne Punkte - Satz nur nach Geometrie"; return zk, zi
-    dz = {}; ue = foto_uebereinstimmung({f: K[f] for f in zk}, P0, SD, dichte=dz); sw = {f: max(treffer, 2.0 * dz.get(f, 0.0)) for f in zk}
+    dz = {}; ue = foto_uebereinstimmung({f: K[f] for f in zk}, P0, SD, dichte=dz, herkunft=HK0); sw = {f: max(treffer, 2.0 * dz.get(f, 0.0)) for f in zk}
     zi["treffer"] = {f: round(ue.get(f, -1.0), 3) for f in zk}; gut = [f for f in zk if ue.get(f, 0.0) >= sw[f]]
     zi["sehend"] = len(gut); zi["verworfen_verdeckt"] = sum(0 <= ue.get(f, -1.0) < sw[f] for f in zk)
+    n_dazu = n_gepr = 0
+    while len(gut) < n_max and rest:                                             # freie Plaetze: naechste Kandidaten (Rangfolge), gleiche Pruefung gegen P0
+        b = rest[:max(n_max - len(gut), 10)]; rest = rest[len(b):]; b = karten(b); n_gepr += len(b)
+        dzb = {}; ueb = foto_uebereinstimmung({f: K[f] for f in b}, P0, SD, dichte=dzb, herkunft=HK0)
+        for f in b:
+            zi["treffer"][f] = round(ueb.get(f, -1.0), 3)
+            if len(gut) < n_max and ueb.get(f, 0.0) >= max(treffer, 2.0 * dzb.get(f, 0.0)): gut.append(f); n_dazu += 1
+    if n_gepr: zi["nachgeprueft"] = n_gepr; zi["nachgefuellt"] = n_dazu; zi["sehend"] = len(gut)
     if len(gut) >= 6: return gut, zi
     zi["hinweis"] = f"nur {len(gut)} Kameras mit Fotobeleg - Satz nur nach Geometrie"; return zk, zi
 
@@ -167,6 +185,7 @@ def main():
     ap.add_argument("--zonen_max", type=int, default=100, help="25.11.2026: Kamerasatz JE ZONE (zonen_kameras), hoechstens N; 0 = alter Weg (globale kam_wahl)")
     ap.add_argument("--zonen_treffer", type=float, default=0.12, help="Sicht am Foto: Mindestanteil der Vorlauf-Kantenpunkte auf einer Kante des Fotos (und >= 2 x Zufallsrate der Karte); verdeckt/Gegenseite 0-0,1, sehend 0,15-0,95")
     ap.add_argument("--zonen_min", type=int, default=8, help="Mindestzahl guter Frontkameras je Zone (sonst gelockert + 'duenn')")
+    ap.add_argument("--zonen_nachfuellen", type=int, default=1 if os.environ.get("OHNE_ZONEN_NACHFUELLEN") == "1" else 4, help="28.11.2026: von der Sicht am Foto verworfene Plaetze aus den naechsten Kandidaten der Rangfolge (bis N x zonen_max) nachfuellen, gleiche Pruefung; 1 oder OHNE_ZONEN_NACHFUELLEN=1 = alter Weg")
     ap.add_argument("--koerper", default="", help="Verdeckungsnetz (Standard <kanten>/messkoerper.stl in Objekt-STL-Einheit; '-' = ohne)"); ap.add_argument("--koerper_m", action="store_true", help="Verdeckungsnetz schon in Metern")
     ap.add_argument("--bilder", default="", help="Fotoordner der Kantenstufe (Stabilkarten fuer ergaenzte Kameras); Standard <kanten>/../fotos")
     ap.add_argument("--wolke", default="", help="25.11.2026: Wolke (N x 3, .npy, Kamerarahmen) NUR als Veto der Sicht je Bildstelle (tools/ebene_sicht.py); leer = ohne Wolken-Veto")
@@ -246,8 +265,9 @@ def main():
         if ZONEN and KALLE:
             def vorlauf_(namen):
                 kv = os.path.join(ed, "kam_zone_vorlauf.json"); json.dump({f: KALLE[f] for f in namen}, open(kv, "w")); sweep_lauf(kv, len(namen), ["--nb_rel", "1.3"])
-                return np.load(sw)["P"].astype(float) if os.path.exists(sw) else np.zeros((0, 3))
-            zk, zi = zonen_satz(KALLE, e, set(KWAHL), SD, vorlauf_, karten=karten, n_max=a.zonen_max, n_min=a.zonen_min, treffer=a.zonen_treffer, koerper=KOERPER); e["zonen_kameras"] = zi
+                if not os.path.exists(sw): return np.zeros((0, 3))
+                S_ = np.load(sw); return (S_["P"].astype(float), np.asarray(S_["fotos"])[S_["ref"]]) if "ref" in S_.files and "fotos" in S_.files else S_["P"].astype(float)
+            zk, zi = zonen_satz(KALLE, e, set(KWAHL), SD, vorlauf_, karten=karten, n_max=a.zonen_max, n_min=a.zonen_min, treffer=a.zonen_treffer, koerper=KOERPER, nachfuellen=a.zonen_nachfuellen); e["zonen_kameras"] = zi
             if zk:
                 kw_e = os.path.join(ed, "kam_zone.json"); json.dump({f: KALLE[f] for f in zk}, open(kw_e, "w")); e["kameras_zone"] = len(zk); e["kameras_aus_wahl"] = sum(f in KWAHL for f in zk)
         # 24.11.2026 (Rueckfall Treppenkloetze 1122z-zc): auch die VORBAU-Ebene bekommt frontale Zusatzkameras - f00_vb0 hatte 3375 statt 13 116 Kantenpunkte,
