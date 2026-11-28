@@ -13,18 +13,20 @@ VERFAHREN je Seite (Achse aus objekt.json seiten_konvention, Rahmen wie tools/ho
  1. Linien: Spruenge der Aussenlage in z fuer Modell und dichte Wolke (hoehensitz.seite_messen, 1-m-Streifen, 5-cm-Zellen).
  2. LINIENZUG = Modell-Linien gleichen Vorzeichens in benachbarten Streifen (<= KETTE_DS) mit |dz| <= KETTE_DZ; nur Zuege ueber >= MIN_STREIFEN Streifen
     (ein Bauteil ist breiter als ein Streifen; Einzellinien sind Fugen/Rauschen).
- 3. QUELLE WOLKE (3D, Mehrfoto-Triangulation): Verschiebungs-Abstimmung - fuer jedes delta in +-MAX_DZ zaehlt, in wie vielen Streifen des Zuges eine Wolken-Linie
+ 3. QUELLE WOLKE (3D, Mehrfoto-Triangulation): Verschiebungs-Abstimmung - fuer jedes delta in +-SUCH_DZ zaehlt, in wie vielen Streifen des Zuges eine Wolken-Linie
     gleichen Vorzeichens bei z + delta (+-VOTE_TOL) liegt. delta_wolke = beste Stimme (>= STUETZ_MIN der Streifen), mehrdeutig, wenn eine zweite Spitze
-    >= MEHRDEUTIG der besten hat (zwei Gesimse untereinander).
+    (0,3..MAX_DZ neben der besten) >= MEHRDEUTIG der besten hat (zwei Gesimse untereinander).
  4. QUELLE FOTOKANTEN (KERNMETHODE, unabhaengig von der Wolke): triangulierte 3D-Kantenpunkte der Kantenstufe (tools/kantenstufe.py -> <daten>/kanten/sweep.npz)
-    in der Aussenschale der Seite (<= KANT_SCHALE hinter der Aussenlage) und im t-Bereich des Zuges -> Hoehen-Histogramm. Eine waagerechte Kante ist eine Spitze
-    (senkrechte Kanten verteilen sich gleichmaessig ueber z). Beleg, wenn bei z + delta_wolke eine Spitze >= KANT_PROM x Untergrund steht und sie die Stelle der
-    Modell-Linie um >= KANT_VORRANG uebertrifft (sonst bestaetigen die Kanten das Modell). Die Kantenpunkte sind 3D-trianguliert - KEINE Auskragungs-Falle.
+    in der Aussenschale (Wolken-Aussenlage an der Wolken-Hoehe, <= KANT_SCHALE dahinter) und im t-Bereich des Zuges -> Hoehen-Histogramm um die Wolken-Hoehe. Eine
+    waagerechte Kante ist eine Spitze (senkrechte Kanten verteilen sich gleichmaessig ueber z). Beleg, wenn bei z + delta_wolke eine Spitze >= KANT_PROM x Untergrund
+    steht. NUR DATEN (25.11.2026): die Kantenspitze an der Stelle des Vormodells (frueher KANT_VORRANG) steht nur im Bericht - sie machte das Urteil vom Vormodell
+    abhaengig (Tauschtest rot). Die Kantenpunkte sind 3D-trianguliert - KEINE Auskragungs-Falle.
     Ohne Kantenpunkte im Fenster (Kantenstufe hat dort nicht gesucht, z. B. ueber der LoD2-Wandoberkante): 'Fotokanten nicht abgedeckt' -> keine Aenderung.
- 5. ENTSCHEIDUNG (Guard): angleichen NUR, wenn Wolke UND Fotokanten belegt sind, |delta_wolke - delta_kanten| <= EINIG_M, MIN_DZ <= |delta| <= MAX_DZ
-    (MAX_DZ = Suchweite der Linienpaarung des Hoehensitzes: weiter weg ist der Partner nicht eindeutig - lieber Befund als falsche Verschiebung). delta = Mittel
-    beider Quellen. Sonst bleibt die Linie, Grund im JSON (sitzt / nur Wolke / nur Kanten / uneinig / mehrdeutig / nicht abgedeckt / zu weit / Faltung).
-    Zuege, die laut Wolke sitzen (Stimme bei delta 0), sind ANKER (delta 0) und begrenzen jede Verschiebung.
+ 5. MESSUNG z_gemessen = z + Mittel beider Quellen, nur wenn Wolke UND Fotokanten belegt und |delta_wolke - delta_kanten| <= EINIG_M. ENTSCHEIDUNG (Guard): 'sitzt'
+    bei |delta| < MIN_DZ (Anker), 'angleichen' bei MIN_DZ <= |delta| <= MAX_DZ (MAX_DZ = Suchweite der Linienpaarung des Hoehensitzes: weiter weg ist der Partner
+    nicht eindeutig - lieber Befund als falsche Verschiebung). Sonst bleibt die Linie, Grund im JSON (nur Wolke / uneinig / mehrdeutig / nicht abgedeckt / zu weit /
+    Faltung). Gleiche Beweislast fuer 'sitzt' und 'angleichen' (25.11.: die Wolke allein ist KEIN 'sitzt' mehr, sondern 'behalten').
+    Alle nicht verschobenen Zuege sind ANKER (delta 0) und begrenzen jede Verschiebung.
  6. KORREKTUR = monotone Hoehenabbildung je Seite (stueckweise linear zwischen Ankern/Zuegen, Rampe RAMPE_M, im t-Bereich des Zuges mit Rampe T_RAMPE, nur in der
     Aussenschale SCHALE_M der Seite; Ecken = gewichtetes Mittel der Seiten). Faltungs-Guard: Steigung der Abbildung >= FALT_MIN, sonst wird der schwaechere
     Zug verworfen. Der Generator wendet sie als letzten Schritt an (bauteile.hoehen_aus_json -> Manifold.warp_batch); Beleg je Bauteil in elemente.json.
@@ -44,7 +46,11 @@ HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 MIN_STREIFEN = 3; KETTE_DS = 2; KETTE_DZ = 0.20
 VOTE_SCHRITT = 0.05; VOTE_TOL = 0.10; STUETZ_MIN = 0.5; MEHRDEUTIG = 0.8; MEHRDEUTIG_ABST = 0.3
 MIN_DZ = 0.10; MAX_DZ = 1.0; EINIG_M = 0.15
-KANT_BIN = 0.05; KANT_SCHALE = 1.0; KANT_MIN = 20; KANT_PROM = 2.0; KANT_VORRANG = 1.5; KANT_FENSTER = 0.10
+# 25.11.2026 TAUSCHTEST-FIX (Lauf 1122ze rot +y:z8.65 'vormodell_plus' 8,947 statt 8,346; 1122zf 0 von 14 gruen): die MESSUNG (Datenhoehe einer Linie) ist von der
+# ENTSCHEIDUNG (angleichen ja/nein, Guard MAX_DZ) getrennt. Gesucht wird in +-SUCH_DZ um das Vormodell, entschieden mit MAX_DZ - sonst verschwindet eine 0,7-m-Linie
+# aus der Messung, sobald das Vormodell 0,3 m weiter weg liegt (Lauf 1122zf +x:z36.89 dz +0,72, 'vormodell_minus' 1,02 m > MAX_DZ). SUCH_DZ = MAX_DZ + Tauschtest-Versatz.
+# SUCH_DZ (Messweite) = MAX_DZ + TT_VERSATZ, gesetzt unter TT_VERSATZ (Abschnitt Tauschtest)
+KANT_BIN = 0.05; KANT_SCHALE = 1.0; KANT_MIN = 20; KANT_PROM = 2.0; KANT_FENSTER = 0.10      # KANT_VORRANG (1,5) 25.11.2026 entfernt: Urteil hing am Vormodell
 RAMPE_M = 1.0; T_RAMPE = 1.0; SCHALE_M = (1.5, 3.0); FALT_MIN = 0.3; ZUORD_M = 0.3
 ELEMENT_BELEG = "Hoehenangleich"
 
@@ -76,7 +82,7 @@ def wolke_stimme(zug, Lm, Lw, DZ):
     for s, z, sg, _ in Lw: W.setdefault((s, sg), []).append(z * DZ)
     W = {k: np.asarray(v) for k, v in W.items()}
     zm = [(Lm[k][0], Lm[k][1] * DZ) for k in zug["idx"]]; ns = len(zug["streifen"])
-    deltas = np.round(np.arange(-MAX_DZ, MAX_DZ + 1e-9, VOTE_SCHRITT), 3)
+    deltas = np.round(np.arange(-SUCH_DZ, SUCH_DZ + 1e-9, VOTE_SCHRITT), 3)      # Messweite (nicht der Entscheidungs-Guard MAX_DZ)
 
     def stimmen(d):
         hit = set(); off = []
@@ -89,7 +95,8 @@ def wolke_stimme(zug, Lm, Lw, DZ):
     sc = np.array([stimmen(d)[0] for d in deltas], float)
     b = int(np.argmax(sc - 1e-3 * np.abs(deltas))); best = sc[b]
     st0 = stimmen(0.0)[0] / ns
-    weit = np.abs(deltas - deltas[b]) > MEHRDEUTIG_ABST; zweite = float(sc[weit].max()) if weit.any() else 0.0
+    weit = (np.abs(deltas - deltas[b]) > MEHRDEUTIG_ABST) & (np.abs(deltas - deltas[b]) <= MAX_DZ)   # Konkurrenz um die GEFUNDENE Linie (+-MAX_DZ), nicht um das Vormodell
+    zweite = float(sc[weit].max()) if weit.any() else 0.0
     if best / ns < STUETZ_MIN: return dict(delta=None, stuetze=round(best / ns, 3), stuetze0=round(st0, 3), zweite=round(zweite / ns, 3), mehrdeutig=False)
     d = float(np.median(stimmen(float(deltas[b]))[1]))
     return dict(delta=round(d, 3), stuetze=round(best / ns, 3), stuetze0=round(st0, 3), zweite=round(zweite / ns, 3), mehrdeutig=bool(zweite >= MEHRDEUTIG * best))
@@ -107,18 +114,27 @@ def kanten_hist(KP, ax, geo, t0, t1, r_aussen, zlo, zhi):
 
 
 def kanten_beleg(h, zc, z_alt, z_soll):
-    """Spitze der Kantenpunkte bei z_soll (+-KANT_FENSTER) gegen den Untergrund und gegen die Stelle der Modell-Linie z_alt -> dict(beleg, delta, ...)."""
+    """Spitze der Kantenpunkte bei z_soll (+-KANT_FENSTER, z_soll = Wolken-Hoehe) gegen den Untergrund -> dict(beleg, delta, ...).
+    25.11.2026 (Tauschtest rot, Lehre 'zirkulaere Messung'): das URTEIL haengt nur an den Daten (Kantenspitze bei der Wolken-Hoehe). Frueher entschied zusaetzlich der
+    Vergleich mit der Kantenspitze an der Stelle des VORMODELLS (z_alt, KANT_VORRANG): lag das Vormodell zufaellig auf einer Nachbarkante (Fuge, Gesimsoberkante),
+    blieb die Linie, sonst wurde sie verschoben - dieselben Daten ergaben je nach Vormodell eine andere Endhoehe (1122ze +y:z8.65: 8,35 bzw. 8,95 m).
+    k_alt (Spitze an der Modell-Hoehe) steht nur noch im Bericht ('bestaetigt_modell'); delta bleibt relativ zu z_alt (Datenhoehe = z_alt + delta)."""
     if not len(h) or h.sum() < KANT_MIN: return dict(beleg=False, grund="Fotokanten nicht abgedeckt", n=int(h.sum()) if len(h) else 0)
     bg = max(1.0, float(np.median(h)))
     w = np.abs(zc - z_soll) <= KANT_FENSTER; a = np.abs(zc - z_alt) <= KANT_FENSTER
     k_neu = float(h[w].max()) if w.any() else 0.0; k_alt = float(h[a].max()) if a.any() else 0.0
+    bm = bool(k_alt >= KANT_PROM * bg and abs(z_soll - z_alt) > KANT_FENSTER)
     if k_neu < KANT_PROM * bg:
-        if k_alt >= KANT_PROM * bg: return dict(beleg=False, grund=f"Fotokanten bestaetigen die MODELL-Hoehe (Spitze {k_alt:.0f} dort, {k_neu:.0f} bei der Wolken-Hoehe, Untergrund {bg:.0f})", k_neu=k_neu, k_alt=k_alt, untergrund=bg, bestaetigt_modell=True)
-        return dict(beleg=False, grund=f"keine Kantenspitze bei der Wolken-Hoehe ({k_neu:.0f} < {KANT_PROM:g} x Untergrund {bg:.0f})", k_neu=k_neu, k_alt=k_alt, untergrund=bg)
-    if k_neu < KANT_VORRANG * k_alt: return dict(beleg=False, grund=f"Fotokanten stuetzen die Modell-Hoehe mindestens ebenso ({k_alt:.0f} gegen {k_neu:.0f})", k_neu=k_neu, k_alt=k_alt, untergrund=bg, bestaetigt_modell=k_alt >= KANT_PROM * bg)
-    ii = np.nonzero(w)[0]; p = ii[int(np.argmax(h[ii]))]; nb = np.arange(max(0, p - 2), min(len(h), p + 3))
+        return dict(beleg=False, grund=f"keine Kantenspitze bei der Wolken-Hoehe ({k_neu:.0f} < {KANT_PROM:g} x Untergrund {bg:.0f})" + (f"; Kantenspitze {k_alt:.0f} an der Modell-Hoehe (nur Bericht)" if bm else ""),
+                    k_neu=k_neu, k_alt=k_alt, untergrund=bg, bestaetigt_modell=bm)
+    ii = np.nonzero(w)[0]; p = ii[int(np.argmax(h[ii]))]
+    # ECHTE SPITZE (ersetzt den Vormodell-Vergleich, datenbezogen): das Maximum im Fenster muss ein lokales Maximum des ganzen Histogramms sein - steigt es zum
+    # Fensterrand hin weiter an, liegt die Kante NEBEN der Wolken-Hoehe (Flanke einer Nachbarkante, Probe B: Kanten 13,6 / Wolke 13,4 -> sonst 'einig' -0,47)
+    if (p > 0 and h[p - 1] > h[p]) or (p + 1 < len(h) and h[p + 1] > h[p]):
+        return dict(beleg=False, grund=f"Kantenspitze liegt neben der Wolken-Hoehe (Flanke bei z {zc[p]:.2f}, steigt nach aussen)", k_neu=k_neu, k_alt=k_alt, untergrund=bg, bestaetigt_modell=bm)
+    nb = np.arange(max(0, p - 2), min(len(h), p + 3))
     zp = float(np.average(zc[nb], weights=np.maximum(h[nb] - bg, 1e-6)))
-    return dict(beleg=True, delta=round(zp - z_alt, 3), k_neu=k_neu, k_alt=k_alt, untergrund=bg)
+    return dict(beleg=True, delta=round(zp - z_alt, 3), z=round(zp, 3), k_neu=k_neu, k_alt=k_alt, untergrund=bg, bestaetigt_modell=bm)
 
 
 # ---------------------------------------------------------------- Hoehenabbildung (auch vom Generator benutzt)
@@ -201,37 +217,98 @@ def zuordnen(z, eh):
     return [n for _, n in sorted(tr)[:3]]
 
 
+# ---------------------------------------------------------------- Tauschtest (25.11.2026)
+TT_VERSATZ = 0.3      # m: Vormodell fuer die Gegenprobe um +-0,3 m in z verschoben (ANNAHME: > 2 x EINIG_M, damit eine Toleranz aus der Quellen-Uneinigkeit es nicht schluckt)
+TT_ZUORD_M = 0.25     # m: Zuordnung Linie <-> Linie im verschobenen Lauf (Modell-Lage z + versatz); der Zug-Median wandert, wenn sich Streifen anders verketten
+                      # (1122zf: +x:z12.07 mit 0,1 m 'nicht gefunden'); < 2 x KETTE_DZ + Rand. Eine Fehlzuordnung misst eine ANDERE Datenlinie -> rot, nie falsch gruen.
+SUCH_DZ = MAX_DZ + TT_VERSATZ   # Messweite der Wolken-Abstimmung (s. TAUSCHTEST-FIX oben): eine Linie, ueber die die Stufe entscheidet (|d| <= MAX_DZ), bleibt messbar, auch wenn das Vormodell TT_VERSATZ weiter weg liegt
+
+
+def vormodell_tauschtest(L, KP, geo, eh, rahmen, seiten, versatz=TT_VERSATZ):
+    """TAUSCHTEST (tools/tauschtest.py; Erkenntnis 25.11. 'Zirkulaere Messung'): die Stufe liest das VORMODELL (Modell-Linien des gebauten STL). Jede Linie, zu der sie eine
+    Aussage aus den DATEN macht (Feld 'z_gemessen': Wolke UND Fotokanten einig - 'sitzt', 'angleichen', 'zu weit', Faltung), muss dieselbe GEMESSENE HOEHE auch dann
+    ergeben, wenn das Vormodell um +-versatz in z verschoben ist - sonst folgt die Messung dem Vormodell (rot). Gegenproben je Linie: 'vormodell_plus'/'vormodell_minus' =
+    z_gemessen der passenden Linie (gleiche Achse, t ueberlappt, z +- versatz) im verschobenen Lauf; ohne Beleg dort = rot (die Messung trug nur mit diesem Vormodell).
+    Zusaetzlich (nur Vergleich, Warnung) bei 'angleichen': 'endhoehe_plus/minus' = Hoehe nach der Entscheidung (Guard MAX_DZ/Faltung duerfen anders entscheiden).
+    25.11.2026: vorher war die Hauptgroesse die ENDHOEHE und 'sitzt' (Wolke allein) nur Warnung - 1122zf 0 von 14 gleich, 1122ze rot +y:z8.65.
+    Toleranz = max(5 cm, 3 x halbe Uneinigkeit Wolke/Fotokanten). -> {groesse: Eintrag}."""
+    import tauschtest as TT
+    var = {}
+    for nm, s_ in (("vormodell_plus", versatz), ("vormodell_minus", -versatz)):
+        L2 = dict(L); PM = np.array(L["PM"], dtype=np.float32, copy=True); PM[:, 2] += np.float32(s_); L2["PM"] = PM
+        var[nm] = (s_, messen(L2, KP, geo, eh, rahmen)[0])
+    out = {}
+    for ax, S in seiten.items():
+        for e in S["zuege"]:
+            if e.get("z_gemessen") is None: continue
+            erg = e.get("ergebnis"); gegen = {}
+            pp = erg in ("sitzt", "angleichen")       # nur Messungen, die die Stufe NUTZT, pruefen primaer; 'zu weit'/Faltung (Bericht) nur Vergleich - |d| > MAX_DZ liegt
+                                                      # im verschobenen Lauf jenseits der Messweite SUCH_DZ = MAX_DZ + Versatz (1122zf +x:z36.51 +1,16 m)
+            for nm, (s_, sv) in var.items():
+                kand = [q for q in ((sv.get(ax) or {}).get("zuege") or []) if q["vorzeichen"] == e["vorzeichen"] and min(q["t1"], e["t1"]) > max(q["t0"], e["t0"])
+                        and abs(float(q["z"]) - (float(e["z"]) + s_)) <= TT_ZUORD_M]    # naechste nach MODELL-Lage (nie nach dem Messwert - sonst gruen durch Auswahl)
+                q = min(kand, key=lambda q: abs(float(q["z"]) - (float(e["z"]) + s_))) if kand else None
+                zg_ = None if q is None else q.get("z_gemessen")
+                gegen[nm] = dict(wert=zg_, prueft_primaer=pp, art="vormodell", ergebnis=None if q is None else q.get("ergebnis"),
+                                 grund="Linie im verschobenen Vormodell nicht gefunden" if q is None else (None if zg_ is not None else "dort ohne Beleg: " + str(q.get("grund"))[:160]))
+                if erg == "angleichen" and q is not None:
+                    gegen[nm.replace("vormodell", "endhoehe")] = dict(wert=round(float(q["z"]) + float(q.get("dz") or 0.0), 3), prueft_primaer=False, art="entscheidung", ergebnis=q.get("ergebnis"))
+            kb = (e.get("kanten") or {}).get("delta"); wd = (e.get("wolke") or {}).get("delta")
+            st = abs(float(kb) - float(wd)) / 2.0 if kb is not None and wd is not None else None
+            g = f"{ax}:z{e['z']:.2f}"
+            out[g] = TT.gegenprobe("bauplan_hoehen", g, float(e["z_gemessen"]), gegen, streuung=st, quelle_tol="max(5 cm, 3 x halbe Uneinigkeit Wolke/Fotokanten)")
+            out[g]["ergebnis"] = erg
+    return out
+
+
 # ---------------------------------------------------------------- Ablauf
+def seite_linien(PM, PW, ax, geo, rw=None):
+    """Wie hoehensitz.seite_messen, aber mit TOLERANTER gemeinsamer Maske (25.11.2026, Tauschtest): hoehensitz nimmt Linien nur in Zellen, die Modell UND Wolke belegen -
+    verschiebt sich das Vormodell um 0,3 m, faellt eine Linie am Rand der Wolke (Dachfuss, Treppenturm-Oberkante) aus der Maske, die Messung verschwindet (1122zf
+    -y:z36.39, +y:z37.69 'nicht gefunden'). Hier: Modell-Linien in Modellzellen, die hoechstens SUCH_DZ (in z) von einer Wolkenzelle entfernt sind, Wolken-Linien in
+    Wolkenzellen hoechstens SUCH_DZ von einer Modellzelle - so weit sucht die Abstimmung ohnehin. -> (Lm, Lw, rm, rw)."""
+    import hoehensitz as HS
+    from scipy.ndimage import binary_dilation
+    rm = HS.profil(PM, ax, geo, HS.MIN_MODELL)
+    if rw is None: rw = HS.profil(PW, ax, geo, HS.MIN_WOLKE)
+    k = int(round(SUCH_DZ / HS.DZ_M)); st_ = np.ones((1, 2 * k + 1), bool); fm, fw = np.isfinite(rm), np.isfinite(rw)
+    return HS.linien(rm, fm & binary_dilation(fw, st_)), HS.linien(rw, fw & binary_dilation(fm, st_)), rm, rw
+
+
 def messen(L, KP, geo, eh, rahmen):
     """Alle Seiten -> (seiten-Bericht, korrekturen, anker, seiten_rahmen) im MODELLRAHMEN (Kamerarahmen minus rahmen)."""
     import hoehensitz as HS
     DZ = HS.DZ_M; PM, PW = L["PM"], L["PW"]; seiten, korr, anker, sr = {}, [], [], []
     for ax in L["achsen"]:
-        bew, Lm, Lw, rm, rw = HS.seite_messen(PM, PW, ax, geo)
+        Lm, Lw, rm, rw = seite_linien(PM, PW, ax, geo)
         i, sg, j, mitte = HS.seiten_rahmen(ax, geo["lo"], geo["hi"])
         r_wand = float(np.nanmedian(rm)) if np.isfinite(rm).any() else 0.0
         sr.append(dict(achse=ax, i=i, sg=float(sg), j=j, mitte=float(mitte - rahmen[i]), r_wand=r_wand))
         zl = []
-        for zg in zuege(Lm, bew["dz"], geo, DZ):
+        for zg in zuege(Lm, None, geo, DZ):
             z_alt = float(HS.z_m(geo, float(np.median(zg["zi"]))))
             t0 = float(geo["t0"][j] + min(zg["streifen"]) * HS.STREIF_M); t1 = float(geo["t0"][j] + (max(zg["streifen"]) + 1) * HS.STREIF_M)
-            st = sorted(zg["streifen"]); ra = np.concatenate([rm[st], rw[st]], axis=1)
-            k_lo, k_hi = int((z_alt - 0.5 - geo["z0"]) / DZ), int((z_alt + 0.5 - geo["z0"]) / DZ)
-            seg = ra[:, max(0, k_lo):max(1, k_hi)]; r_aussen = float(np.nanmedian(seg)) if np.isfinite(seg).any() else r_wand
+            st = sorted(zg["streifen"])
             ws = wolke_stimme(zg, Lm, Lw, DZ)
             e = dict(z=round(z_alt - rahmen[2], 3), vorzeichen=zg["vz"], streifen=len(st), t0=round(t0 - rahmen[j], 2), t1=round(t1 - rahmen[j], 2),
                      wolke=ws, bauteile=zuordnen(z_alt - rahmen[2], eh))
-            if ws["delta"] is not None and abs(ws["delta"]) < MIN_DZ and not ws["mehrdeutig"]:
-                e.update(ergebnis="sitzt", grund=f"Wolken-Linie in {ws['stuetze']:.0%} der Streifen < {MIN_DZ:g} m"); anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="sitzt"))
-                zl.append(e); continue
+            # 25.11.2026 TAUSCHTEST-FIX: frueher galt eine Linie schon mit der Wolke ALLEIN als 'sitzt' (|delta| < MIN_DZ), fuer eine Verschiebung brauchte es aber Wolke
+            # UND Fotokanten - ungleiche Beweislast zugunsten des Vormodells: lag das Vormodell 0,3 m daneben, blieb es mangels Fotokanten stehen (1122zf: 0 von 14 gleich).
+            # Jetzt gilt fuer 'sitzt' und 'angleichen' derselbe Beleg (Wolke + Fotokanten an der WOLKEN-Hoehe); die Wolke allein ist 'behalten' (Anker, keine Aussage).
             if ws["delta"] is None: e.update(ergebnis="behalten", grund=f"keine Wolken-Mehrheit (beste Stimme {ws['stuetze']:.0%} < {STUETZ_MIN:.0%})"); zl.append(e); continue
             if ws["mehrdeutig"]: e.update(ergebnis="behalten", grund=f"Wolke mehrdeutig (zweite Spitze {ws['zweite']:.0%} gegen {ws['stuetze']:.0%})"); zl.append(e); continue
-            h, zc, nk = kanten_hist(KP, ax, geo, t0, t1, r_aussen, z_alt - MAX_DZ - 0.5, z_alt + MAX_DZ + 0.5) if KP is not None else (np.zeros(0), np.zeros(0), 0)
-            kb = kanten_beleg(h, zc, z_alt, z_alt + ws["delta"]); e["kanten"] = dict({k: v for k, v in kb.items() if k != "beleg"}, n=nk)
-            if not kb["beleg"]: e.update(ergebnis="behalten", grund="nur Wolke: " + kb["grund"]); zl.append(e); continue
+            z_w = z_alt + ws["delta"]                                    # Datenhoehe der Wolke - Fenster und Aussenschale der Kanten daran, nicht am Vormodell
+            k_lo, k_hi = int((z_w - 0.5 - geo["z0"]) / DZ), int((z_w + 0.5 - geo["z0"]) / DZ)
+            seg = rw[st][:, max(0, k_lo):max(1, k_hi)]
+            r_aussen = float(np.nanmedian(seg)) if np.isfinite(seg).any() else (float(np.nanmedian(rw)) if np.isfinite(rw).any() else r_wand)
+            h, zc, nk = kanten_hist(KP, ax, geo, t0, t1, r_aussen, z_w - MAX_DZ - 0.5, z_w + MAX_DZ + 0.5) if KP is not None else (np.zeros(0), np.zeros(0), 0)
+            kb = kanten_beleg(h, zc, z_alt, z_w); e["kanten"] = dict({k: v for k, v in kb.items() if k != "beleg"}, n=nk)
+            if not kb["beleg"]:
+                e.update(ergebnis="behalten", grund=("nur Wolke (sitzt laut Wolke, " if abs(ws["delta"]) < MIN_DZ else "nur Wolke (") + f"{ws['delta']:+.2f} m): " + kb["grund"]); zl.append(e); continue
             if abs(kb["delta"] - ws["delta"]) > EINIG_M: e.update(ergebnis="behalten", grund=f"Quellen uneinig (Wolke {ws['delta']:+.2f}, Kanten {kb['delta']:+.2f} m)"); zl.append(e); continue
             d = 0.5 * (kb["delta"] + ws["delta"])
-            if abs(d) < MIN_DZ: e.update(ergebnis="sitzt", grund=f"beide Quellen < {MIN_DZ:g} m"); anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="sitzt")); zl.append(e); continue
+            e["z_gemessen"] = round(z_alt + d - rahmen[2], 3)            # MESSUNG (Wolke + Fotokanten einig) - unabhaengig vom Vormodell; Tauschtest prueft diese Groesse
+            if abs(d) < MIN_DZ: e.update(ergebnis="sitzt", grund=f"Wolke {ws['delta']:+.2f} und Fotokanten {kb['delta']:+.2f} m < {MIN_DZ:g} m"); anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="sitzt")); zl.append(e); continue
             if abs(d) > MAX_DZ: e.update(ergebnis="behalten", grund=f"zu weit ({d:+.2f} m > {MAX_DZ:g} m)"); zl.append(e); continue
             e.update(ergebnis="angleichen", dz=round(d, 3), grund=f"Wolke {ws['delta']:+.2f} m ({ws['stuetze']:.0%} der Streifen) und Fotokanten {kb['delta']:+.2f} m einig")
             korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=True, grund=e["grund"], bauteile=e["bauteile"]))
@@ -282,7 +359,8 @@ def main(argv=None):
     import hoehensitz as HS
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--wolke"); ap.add_argument("--fotosatz"); ap.add_argument("--kanten")
     ap.add_argument("--aus"); ap.add_argument("--bild"); ap.add_argument("--nur-messen", action="store_true", help="JSON mit angenommen=false fuer alle Korrekturen (nur Bericht)")
-    ap.add_argument("--n-wolke", type=int, default=HS.N_WOLKE); ap.add_argument("--n-modell", type=int, default=HS.N_MODELL); a = ap.parse_args(argv)
+    ap.add_argument("--n-wolke", type=int, default=HS.N_WOLKE); ap.add_argument("--n-modell", type=int, default=HS.N_MODELL)
+    ap.add_argument("--ohne-tauschtest", action="store_true", help="keine Vormodell-Gegenprobe (Block 'tauschtest' fehlt -> Tauschtest-Tor: NICHT GEMESSEN = rot)"); a = ap.parse_args(argv)
     t_start = time.time()
     L = HS.laden(a)
     if isinstance(L, str): print(L); return 1
@@ -308,14 +386,16 @@ def main(argv=None):
     ep = os.path.join(L["root"], L["obj"].get("elemente") or "-"); eh = element_hoehen(json.load(open(ep))) if os.path.exists(ep) else []
     geo = HS.geo_aus(L["lo"], L["hi"])
     seiten, korr, anker, sr = messen(L, KP, geo, eh, rahmen)
+    TT_ = None if a.ohne_tauschtest else vormodell_tauschtest(L, KP, geo, eh, rahmen, seiten)
     if a.nur_messen:
         for q in korr: q["angenommen"] = False
     n_ang = sum(1 for q in korr if q.get("angenommen"))
     erg = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle="tools/hoehen_angleich.py (Wolken-Linien + triangulierte Fotokanten, beide noetig)", stl=os.path.abspath(L["stl"]),
                kanten=os.path.abspath(kp) if KP is not None else None, basis=basis, rahmen=[round(float(x), 4) for x in rahmen], sek=round(time.time() - t_start, 1),
                schwellen=dict(min_streifen=MIN_STREIFEN, vote_tol=VOTE_TOL, stuetz_min=STUETZ_MIN, min_dz=MIN_DZ, max_dz=MAX_DZ, einig_m=EINIG_M, kant_prom=KANT_PROM,
-                              kant_vorrang=KANT_VORRANG, kant_schale=KANT_SCHALE, rampe_m=RAMPE_M, t_rampe=T_RAMPE, schale_m=list(SCHALE_M), falt_min=FALT_MIN),
+                              such_dz=SUCH_DZ, kant_schale=KANT_SCHALE, rampe_m=RAMPE_M, t_rampe=T_RAMPE, schale_m=list(SCHALE_M), falt_min=FALT_MIN),
                seiten=seiten, seiten_rahmen=sr, korrekturen=korr, anker=anker, n_angenommen=n_ang)
+    if TT_ is not None: erg["tauschtest"] = TT_; erg["tauschtest_versatz_m"] = TT_VERSATZ
     os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
     json.dump(erg, open(aus + ".tmp", "w"), indent=1, ensure_ascii=False); os.replace(aus + ".tmp", aus)
     if a.bild:
@@ -328,6 +408,9 @@ def main(argv=None):
             if e.get("ergebnis") == "sitzt": continue
             print(f"    z {e['z']:6.2f} ({e['streifen']} Streifen, t {e['t0']}..{e['t1']}) -> {e['ergebnis']}" + (f" dz {e['dz']:+.2f}" if e.get("dz") is not None else "")
                   + f": {e['grund']}" + (f" | {e['bauteile'][0]}" if e.get("bauteile") else ""))
+    for g_, t_ in (TT_ or {}).items():
+        if t_["status"] != "gruen": print(f"  TAUSCHTEST {t_['status'].upper()} {g_} ({t_['ergebnis']}): Endhoehe {t_['primaer']} | " + "; ".join(t_["gruende"])[:240])
+    if TT_ is not None: print(f"  Tauschtest Vormodell +-{TT_VERSATZ} m: {sum(1 for t_ in TT_.values() if t_['status'] == 'gruen')} von {len(TT_)} belegten Linien gleich")
     print(f"{n_ang} Korrektur(en) angenommen -> {aus} ({erg['sek']} s)")
     if KP is None: return 3
     return 0 if n_ang else 2

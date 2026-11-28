@@ -11,6 +11,10 @@ Je Wand-Ebene aus <ebenen>/ebenen.json (tools/ebenen_bauplan.py: w = RANSAC-Wand
     (b) |w| >= --min_versatz (sonst liegt die Wand schon auf der Ebene - nichts zu tun);
     (c) dichte Wolke bestaetigt DIESELBE Seite: Modus der Wolken-Tiefe im Wandfeld hat dasselbe Vorzeichen wie w und liegt <= tol von w.
   Sonst bleibt die alte Ebene (LoD2) und die Zeile nennt den Grund.
+  26.11.2026 (Schwabentor-1122 f02, Freiraum-Tor: Flanke 0,36 m zu weit aussen; fassade_tiefe -0,40 aber 'nicht belastbar' -> keine 'neigung' -> bisher immer 'nein'):
+    ohne 'neigung' schaetzt ebene_aus_sweep die (ungeneigte) Ebene aus den Sweep-Punkten selbst - Modus je Hoehenband, nur signifikante Modi nicht am Bandrand, Wert in
+    mehreren Baendern einig; (a) gilt dann fuer diesen Beleg, (b)/(c) unveraendert (Wolke muss dieselbe Seite zeigen). Das Suchband zentriert tools/ebenen_bauplan.py
+    (wand_mitte, 'w_such' = schwacher fassade_tiefe-Wert). Mit 'neigung' (f00/f01) bitgleich. Test: tools/test_wandlage_sweep_ebene.py.
 Uebernommene Waende werden als Korrektur art 'wandversatz' (id 'wl_<fassade>', quelle dieses Werkzeug) in audit/schleife_korrekturen.json geschrieben; eigene Eintraege
 eines frueheren Laufs werden ersetzt, fremde (tools/ebenen_schleife.py) bleiben. Dort liest sie schon jeder Verbraucher:
   bauteile.korrekturen_aus_json(art='wandversatz') setzt die Wand am GRUNDKOERPER (vor Relief/Fenster/Vorbau) als durchgehende Scheibe ueber die ganze Wandbreite zurueck ->
@@ -53,12 +57,71 @@ def kanten_beleg(e):
     return n_, anteil, streu
 
 
+def ebene_aus_sweep(e, tol=0.15, min_punkte=300, schritt=0.04):
+    """26.11.2026 (Schwabentor-1122 f02: fassade_tiefe nicht belastbar -> keine 'neigung' -> bisher nie verschoben, obwohl Wolke -0,36 und Freiraum-Tor 9 Meldungen):
+    ungeneigte Wandebene AUS DEN SWEEP-PUNKTEN SELBST, in Hoehenbaendern (ein Sockel/Anbau unten zaehlt dann nur so viel wie seine Hoehe, nicht wie seine Punktzahl).
+      Suchbereich w_such +- band (tools/ebenen_bauplan.py wand_mitte), Histogramm-Schritt 'schritt' (wie wolke_modus); Baender gleicher Hoehe, Anzahl K = sqrt(N / Bins)
+      (Wurzelregel: je Band im Mittel sqrt(N * Bins) Punkte); je Band der Modus, gueltig nur wenn
+        - signifikant: Gipfel > Mittel + 3 sqrt(Mittel) (Gleichverteilung ueber die Bins = kein Gipfel),
+        - NICHT am Rand: nicht im ersten/letzten belegten Bin des Bandes oder daneben (das Suchband ist ENTLANG DES STRAHLS +-band, senkrecht nur +-band*|cos| - liegt die Wand
+          ausserhalb, haeufen sich die Treffer am erreichbaren Rand: f02 z 0-6 -0,42..-0,46 bei Band +-0,5 um 0).
+      Wand = Wert, auf den die meisten gueltigen Baender (+- tol) zeigen; w = Median dieser Bandmodi. -> dict(w, baender, baender_einig, baender_anteil, punkte (in den einigen
+      Baendern), streuung (Median |w - w_wand| dort), auf_ebene_anteil (alle Punkte +- tol), modi) oder (None, Grund)."""
+    if not (e.get("sweep") and os.path.exists(e["sweep"])): return None, "kein Sweep"
+    try: P = np.load(e["sweep"])["P"].astype(float)
+    except Exception as x: return None, f"Sweep nicht lesbar ({str(x)[:60]})"
+    o = np.array(e["o"], float); d = np.array(e["d"], float); n = np.array(e["n"], float); u0, u1, z0, z1 = e["zone"]; z0 = max(z0, 0.0)
+    u = (P[:, :2] - o) @ d; z = P[:, 2]; w = (P[:, :2] - o) @ n
+    m = (u >= u0) & (u <= u1) & (z >= z0) & (z <= z1); w, z = w[m], z[m]; N = int(m.sum())
+    if N < min_punkte: return None, f"nur {N} Sweep-Punkte (< {min_punkte})"
+    mitte = float(e.get("w_such", e.get("w", 0.0))); band = float(e.get("band", 0.5))
+    bins = np.arange(mitte - band - schritt, mitte + band + 2 * schritt, schritt); nb = len(bins) - 1
+    K = max(1, int(round(np.sqrt(N / nb)))); kz = np.linspace(z0, z1, K + 1); modi = []
+    for j in range(K):
+        mj = (z >= kz[j]) & (z < kz[j + 1]) if j < K - 1 else (z >= kz[j]) & (z <= kz[j + 1])
+        if mj.sum() == 0: continue
+        h, _ = np.histogram(w[mj], bins=bins); k = int(np.argmax(h)); bel = np.flatnonzero(h); mittel = mj.sum() / nb
+        sig = h[k] > mittel + 3 * np.sqrt(mittel); rand = k <= bel[0] + 1 or k >= bel[-1] - 1
+        modi.append(dict(z0=round(float(kz[j]), 2), z1=round(float(kz[j + 1]), 2), n=int(mj.sum()), modus=round(float(bins[k] + schritt / 2), 3), gueltig=bool(sig and not rand),
+                         grund=("am Rand" if rand else "") + ("" if sig else (" + " if rand else "") + "kein Gipfel")))
+    G = [x for x in modi if x["gueltig"]]
+    if len(G) < 2: return None, f"nur {len(G)} von {len(modi)} Hoehenbaendern mit gueltigem Modus"
+    mv = np.array([x["modus"] for x in G]); cnt = np.array([(np.abs(mv - c) <= tol).sum() for c in mv]); c = mv[int(np.argmax(cnt))]
+    ein = np.abs(mv - c) <= tol; w_w = float(np.median(mv[ein]))
+    if ein.sum() < 2: return None, "kein Wert in mehreren Hoehenbaendern"
+    me = np.zeros(N, bool)
+    for x, ok in zip(G, ein):
+        if ok: me |= (z >= x["z0"]) & (z <= x["z1"])
+    fein = me & (np.abs(w - w_w) <= schritt)                                      # feiner als das Bin-Raster: Median der Punkte im Gipfel-Bin +- 1 Bin der einigen Baender
+    if fein.any(): w_w = float(np.median(w[fein]))
+    return dict(w=round(w_w, 3), baender=len(modi), baender_gueltig=len(G), baender_einig=int(ein.sum()), baender_anteil=round(float(ein.sum() / len(G)), 3), punkte=int(me.sum()),
+                streuung=round(float(np.median(np.abs(w[me] - w_w))), 3), auf_ebene_anteil=round(float((np.abs(w - w_w) <= tol).mean()), 3), suchmitte=round(mitte, 3),
+                modi=modi), ""
+
+
 def entscheiden(e, w_wolke, tol=0.15, min_punkte=300, min_anteil=0.5, min_versatz=0.08, w_alt=0.0):
-    """Eine Wand: -> dict(alt_w, neu_w, uebernommen, grund, beleg). Gueltigkeits-Guard (a)-(c) siehe Kopf; alt_w = Koerperwand (LoD2-Fassadenebene, w 0)."""
+    """Eine Wand: -> dict(alt_w, neu_w, uebernommen, grund, beleg). Gueltigkeits-Guard (a)-(c) siehe Kopf; alt_w = Koerperwand (LoD2-Fassadenebene, w 0).
+    26.11.2026: ohne 'neigung' (fassade_tiefe nicht belastbar) wird die Ebene aus den Sweep-Punkten selbst geschaetzt (ebene_aus_sweep); Guard (a) gilt dann fuer den
+    Hoehenband-Beleg (Anteil = Anteil der gueltigen Hoehenbaender, die auf die Wand zeigen; Punkte/Streuung in diesen Baendern), (b) und (c) unveraendert."""
+    if not e.get("neigung"):
+        es, warum = ebene_aus_sweep(e, tol, min_punkte)
+        if es is None:
+            n_, anteil, streu = kanten_beleg(e)
+            beleg = dict(w_fotokanten=round(float(e["w"]), 3), punkte=n_, auf_ebene_anteil=anteil, streuung=streu, ransac=False, w_wolke=w_wolke, w_quelle=e.get("w_quelle"))
+            return dict(id=e["id"], fassade=e["fassade"], alt_w=round(w_alt, 3), neu_w=round(w_alt, 3), uebernommen=False,
+                        grund=f"keine RANSAC-Wandebene der Fotokanten (fassade_tiefe nicht belastbar) und keine Ebene aus den Sweep-Punkten ({warum})", beleg=beleg)
+        w = es["w"]; n_, anteil, streu = es["punkte"], es["baender_anteil"], es["streuung"]
+        beleg = dict(w_fotokanten=round(w, 3), punkte=n_, auf_ebene_anteil=anteil, streuung=streu, ransac=False, w_wolke=w_wolke, w_quelle="sweep_hoehenbaender",
+                     suchmitte=es["suchmitte"], suchmitte_quelle=e.get("w_quelle"), baender=dict((k, es[k]) for k in ("baender", "baender_gueltig", "baender_einig")),
+                     punkte_auf_ebene_alle=es["auf_ebene_anteil"], modi=es["modi"])
+        return _guards(e, w, n_, anteil, streu, beleg, w_wolke, tol, min_punkte, min_anteil, min_versatz, w_alt, [])
     w = float(e["w"]); n_, anteil, streu = kanten_beleg(e)
     beleg = dict(w_fotokanten=round(w, 3), punkte=n_, auf_ebene_anteil=anteil, streuung=streu, ransac=bool(e.get("neigung")), w_wolke=w_wolke)
-    gr = []
-    if not e.get("neigung"): gr.append("keine RANSAC-Wandebene der Fotokanten (fassade_tiefe nicht belastbar)")
+    return _guards(e, w, n_, anteil, streu, beleg, w_wolke, tol, min_punkte, min_anteil, min_versatz, w_alt, [])
+
+
+def _guards(e, w, n_, anteil, streu, beleg, w_wolke, tol, min_punkte, min_anteil, min_versatz, w_alt, gr):
+    """Guards (a)-(c) des Kopfs auf einen Fotokanten-Beleg (RANSAC-Weg oder ebene_aus_sweep) -> Entscheidungs-dict."""
     if n_ < min_punkte: gr.append(f"nur {n_} Fotokantenpunkte (< {min_punkte})")
     if anteil is None or anteil < min_anteil: gr.append(f"Anteil auf der Ebene {anteil} (< {min_anteil})")
     if streu is None or streu > tol: gr.append(f"Streuung {streu} m (> {tol})")
@@ -66,7 +129,7 @@ def entscheiden(e, w_wolke, tol=0.15, min_punkte=300, min_anteil=0.5, min_versat
     if w_wolke is None: gr.append("keine Wolken-Gegenprobe (zu wenig Wolkenpunkte im Wandfeld)")
     elif not ((w_wolke - w_alt) * (w - w_alt) > 0 and abs(w_wolke - w) <= tol): gr.append(f"Wolke bestaetigt nicht (Wolke {w_wolke:+.3f}, Fotokanten {w:+.3f}, Toleranz {tol})")
     ok = not gr
-    return dict(id=e["id"], fassade=e["fassade"], alt_w=round(w_alt, 3), neu_w=round(w if ok else w_alt, 3), uebernommen=ok, grund="; ".join(gr) if gr else "Fotokanten belastbar, Wolke bestaetigt", beleg=beleg)
+    return dict(id=e["id"], fassade=e["fassade"], alt_w=round(w_alt, 3), neu_w=round(w if ok else w_alt, 3), uebernommen=ok, grund="; ".join(gr) if gr else "Fotokanten belastbar, Wolke bestaetigt" + (" (Ebene aus Sweep-Hoehenbaendern)" if beleg.get("w_quelle") == "sweep_hoehenbaender" else ""), beleg=beleg)
 
 
 def ecken_u(e, nachbarn, winkel=5.0, such=1.0, ueber=0.05):

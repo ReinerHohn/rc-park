@@ -56,3 +56,4 @@
 - Z.553: ## UEBERGABE 26.11.2026 04:40
 - Z.556: ## UEBERGABE 26.11.2026 10:30
 - Z.559: ## 26.11.2026 ~11:05 Duenne Wolke hinter dem Tor (Nordzelle x 5-10, y 5-20): NICHT Fotos, sondern die TEILFUSION (Messung)
+- Z.565: ## 26.11.2026 ~10:30 Teilbau: Code-Stand nur ueber den Programmpfad der Stufe (Agent im Worktree, nur Code + Tests, KEIN Kettenlauf)

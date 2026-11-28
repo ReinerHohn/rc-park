@@ -57,6 +57,18 @@ keine Zeitreihe, Laeufe nicht vergleichbar (Lehre NICHTS_GEBRACHT 10.11. Kreis a
 Ausgabe: Zeile in audit/konvergenz.jsonl (lauf, zeit, git, stl_sha, je Seite F1 grob/fein + n + Status + Restfehler), Text, audit/konvergenz.png (F1 je
 Seite ueber die Laeufe, grob und fein). --lesen DIR: foto_diff_<foto>.json aus DIR statt neu rechnen (Probe/Test); --fein-json: teil_fotoform-Bericht lesen.
 --aus DIR: Fotosatz/Reihe/Bild dorthin statt audit/ (Probe ohne Objektordner). --trocken: keine Zeile anhaengen.
+8. RAUSCHEN STATT FESTER SCHWELLE (Nachtrag 25.11., tools/wiederholstreuung.py; Analyse 1122zd/ze/zf: "steigt/PLATEAU" bei Deltas < 0,01, Hoehensitz
+   streute bei GLEICHEM STL bis 0,05): (a) Laeufe mit gleichem STL-Hash sind EIN Stand - die Reihe fasst sie zusammen (der neueste zaehlt), ein Gewinn
+   zwischen ihnen ist Rauschen, nie "kein Fortschritt". (b) Schwelle je Schritt = max(--schwelle, k x Streuung), Streuung = max(Wiederholstreuung des
+   Masses aus Paaren gleichen Stands, Bootstrap-Standardfehler des gepaarten Gewinns), k = t-Quantil (5 %, zweiseitig). (c) Je Seite und Mass
+   'vergleich' gegen den letzten Lauf mit ANDEREM Stand: besser / GLEICH (im Rauschen) / schlechter / nicht messbar, mit abstand_streuung.
+   HAUPTMASS je Bauteil (bauteile_fotos): feines F1 (teil_fotoform f1_f) je Bauteil an ALLEN Fotos des festen Satzes, die das Teil fein belastbar
+   zeigen (wirksame Aufloesung <= 5 cm, >= FEIN_MIN_PX Feinkanten) - nicht nur an den 1-2 eingefrorenen Kameras; < 3 gemeinsame Fotos -> "nicht messbar".
+   Zeile konvergenz_zeile "KONVERGENZ: x besser, y gleich (Rauschen), z schlechter von N messbaren Bauteilen; M nicht messbar" (gesamtkette Ergebniszeile).
+   GROBES F1 NUR, WENN ES GEGEN SEINE NULLKONTROLLE TRAEGT (--grob auto|an|aus, Standard auto): Nullkontrolle = konvergenz_wolke (Modell-Kantenkarte
+   1,3/2,1 m verschoben, m0 je Foto); Seite signifikant, wenn mean(m - m0) > k x Standardfehler UND Median-Guete >= guete_min von konvergenz_wolke.
+   Trug im letzten gemessenen Lauf KEINE Seite, misst auto weder foto_diff_batch noch konvergenz_wolke (~10 min) - Nachpruefung jeder GROB_NACHPRUEFEN-te
+   Lauf; Seiten ohne Signifikanz haben status_grob "nicht trennbar (Zufallsniveau)". Ergebnis grob_zeile (gesamtkette Ergebniszeile).
 Exit 0 = Zeile geschrieben, 1 = Aufruf falsch, 3 = keine Seite mit Beleg (Bericht, kein Kettenfehler),
 4 = KONVERGENZ NICHT GEMESSEN (eine Gruppe grob oder fein NUR aus Messfehlern: OOM/Absturz/keine Ausgabe; Zeile trotzdem geschrieben, Stufe nicht in Ordnung).
 Jeder None-Wert hat einen Grund: fotos_grund / bauteile_fein_grund je Seite (Praefix MESSFEHLER oder DATENDECKE); messfehler/gemessen/modus_grob je Zeile.
@@ -82,6 +94,11 @@ MESSFEHLER = "Messfehler (Werkzeug, kein Datenbefund) -> Werkzeug beheben, kein 
 # Nachtrag 24.11. (Agent konvergenz-f1): jeder None-Wert traegt einen GRUND (fotos_grund / bauteile_fein_grund je Seite, Praefix MF = Werkzeug, DD = Foto/Kamera);
 # eine Gruppe grob oder fein NUR aus Messfehlern -> Exit 4 "KONVERGENZ NICHT GEMESSEN" (Kette: Stufe nicht in Ordnung, nicht still rc 3).
 MF = "MESSFEHLER"; DD = "DATENDECKE"; MODUS_GROB_STD = "raster"
+# 25.11.2026 (tools/wiederholstreuung.py): Masse mit Vergleich gegen den Vorlauf; grobes F1 uebersprungen, wenn es gegen seine Nullkontrolle nicht traegt
+FELDER_VERGLEICH = ("f1", "f1_fein", "formsitz", "hoehensitz")
+GROB_AUS = "uebersprungen (grobes F1 nicht ueber seiner Nullkontrolle)"; UEBERSPRUNGEN = "UEBERSPRUNGEN"
+FEIN_NICHT = "nicht messbar (< 3 Bauteile mit feinem Wert)"
+GROB_NACHPRUEFEN = 5     # auto: spaetestens jeder 5. Lauf misst das grobe F1 wieder (ein besseres Modell koennte ueber Zufall kommen)
 
 
 def messfehler_grob(quelle):
@@ -397,22 +414,102 @@ def gewinn(a, b):
     return _wert(b) - _wert(a)
 
 
-def status_reihe(werte, schwelle):
-    """werte = Eintraege (Wert oder (Wert, Einzelwerte); Wert None = kein Beleg) ab dem letzten Bruch, aeltester zuerst."""
+def status_reihe(werte, schwelle, schwelle_fn=None):
+    """werte = Eintraege (Wert oder (Wert, Einzelwerte); Wert None = kein Beleg) ab dem letzten Bruch, aeltester zuerst.
+    schwelle_fn(a, b) -> Schwelle fuer den Schritt a -> b (25.11.: max(schwelle, k x Streuung), schwelle_rauschen); ohne: feste schwelle."""
     if not werte or _wert(werte[-1]) is None: return KEIN
     v = [x for x in werte if _wert(x) is not None]
     if len(v) < 3: return KURZ
     g1, g2 = gewinn(v[-3], v[-2]), gewinn(v[-2], v[-1])
-    if g2 < -schwelle: return FAELLT
-    return PLATEAU if g1 < schwelle and g2 < schwelle else STEIGT
+    s1, s2 = (schwelle_fn(v[-3], v[-2]), schwelle_fn(v[-2], v[-1])) if schwelle_fn else (schwelle, schwelle)
+    if g2 < -s2: return FAELLT
+    return PLATEAU if g1 < s1 and g2 < s2 else STEIGT
+
+
+def schwelle_rauschen(basis, wied):
+    """Schwelle je Schritt (25.11.2026, tools/wiederholstreuung.py): max(basis, k x Streuung) mit Streuung = max(Wiederholstreuung des Masses, Bootstrap-
+    Standardfehler des gepaarten Gewinns dieses Schritts, Aufloesung), k = t-Quantil der benutzten Quelle. Ohne Rauschmass bleibt die basis."""
+    import wiederholstreuung as WS
+    def fn(a, b):
+        d = WS.paar_differenzen(a, b); s, ks = [], []
+        if wied: s.append(wied["sigma"]); ks.append(WS.k_faktor(wied["m"]))
+        sb = WS.bootstrap_se(d) if len(d) >= WS.N_MIN else None
+        if sb is not None: s.append(sb); ks.append(WS.k_faktor(len(d) - 1))
+        return max(basis, max(ks) * max(s + [WS.AUFLOESUNG])) if s else basis
+    return fn
+
+
+def auszug_seite(feld):
+    """Laufzeile -> {gruppe: (Wert, Einzelwerte)} eines Seitenmasses (fuer wiederholstreuung)."""
+    return lambda z: {g: (e.get(feld), e.get(EINZEL.get(feld, "")) or {}) for g, e in (z.get("seiten") or {}).items() if e.get(feld) is not None}
+
+
+def bauteile_fotos(tf, rms=None):
+    """teil_fotoform-Bericht -> {bauteil: {foto: f1_f}} an ALLEN Fotos, die das Teil fein belastbar zeigen (Hauptmass 25.11.): f1_f vorhanden, Feinkanten Modell
+    und Foto >= FEIN_MIN_PX, wirksame Aufloesung max(FEIN_TOL_M, 2 x rms x Meter/Pixel) <= FEIN_ZIEL_M (Meter/Pixel = FEIN_TOL_M / tol_px; rms je Foto aus der
+    K-Datei, fehlt sie: 1 px)."""
+    out = {}
+    for nm, je in ((tf or {}).get("teile") or {}).items():
+        v = {}
+        for f, q in (je or {}).items():
+            if f.startswith("_") or not isinstance(q, dict) or q.get("f1_f") is None: continue
+            if min(q.get("mkf_px", 0), q.get("fkf_px", 0)) < FEIN_MIN_PX: continue
+            tp = q.get("tol_px")
+            if tp and max(FEIN_TOL_M, 2.0 * float((rms or {}).get(f) or 1.0) * FEIN_TOL_M / float(tp)) > FEIN_ZIEL_M: continue
+            v[f] = round(float(q["f1_f"]), 4)
+        if v: out[nm] = v
+    return out
+
+
+_TF_CACHE = {}
+
+
+def auszug_bauteile(z):
+    """Laufzeile -> {bauteil: (Median, {foto: f1_f})}. Zeilen vor dem 25.11. ohne 'bauteile_fotos': aus <quelle>/teil_fotoform.json nachgelesen (rms 1 px)."""
+    bf = z.get("bauteile_fotos")
+    if bf is None and z.get("quelle"):
+        p = os.path.join(z["quelle"], "teil_fotoform.json")
+        if p not in _TF_CACHE:
+            try: _TF_CACHE[p] = bauteile_fotos(json.load(open(p)))
+            except (OSError, ValueError): _TF_CACHE[p] = None
+        bf = _TF_CACHE[p]
+    return {nm: (float(np.median(list(v.values()))), v) for nm, v in (bf or {}).items() if v}
+
+
+def grob_nullkontrolle(wolke):
+    """konvergenz_wolke-Bericht -> {gruppe: dict(ueber_zufall, se, n, guete, signifikant)}: traegt das grobe F1 (Punktfassung, m) gegen seine Nullkontrolle
+    (dieselbe Kantenkarte 1,3/2,1 m verschoben, m0)? signifikant = n >= 3, mean(m - m0) > k(n-1) x Standardfehler und Median-Guete >= guete_min des Berichts."""
+    import wiederholstreuung as WS
+    gmin = ((wolke or {}).get("schwellen") or {}).get("guete_min"); out = {}
+    for g, e in ((wolke or {}).get("seiten") or {}).items():
+        q = [(x["m"], x["m0"]) for x in (e.get("fotos") or {}).values() if isinstance(x, dict) and x.get("m") is not None and x.get("m0") is not None]
+        if len(q) < WS.N_MIN: out[g] = dict(n=len(q), signifikant=False, grund=f"{len(q)} Fotos < {WS.N_MIN}"); continue
+        d = np.array([m - m0 for m, m0 in q]); se = float(d.std(ddof=1) / math.sqrt(len(d))); gu = float(np.median([(m - m0) / max(1e-6, 1 - m0) for m, m0 in q]))
+        sig = bool(d.mean() > WS.k_faktor(len(d) - 1) * max(se, WS.AUFLOESUNG) and (gmin is None or gu >= gmin))
+        out[g] = dict(ueber_zufall=round(float(d.mean()), 4), se=round(se, 4), n=len(d), guete=round(gu, 4), guete_min=gmin, signifikant=sig)
+    return out
+
+
+def grob_entscheid(zeilen, wahl):
+    """--grob auto|an|aus -> (messen: bool, grund). auto: misst, solange kein frueherer Lauf eine Nullkontrolle hat oder der letzte gemessene trug; trug er
+    nicht, wird uebersprungen, bis GROB_NACHPRUEFEN - 1 Laeufe ohne Messung vergangen sind."""
+    if wahl == "aus": return False, "abgeschaltet (--grob aus)"
+    if wahl == "an": return True, "erzwungen (--grob an)"
+    idx = [i for i, z in enumerate(zeilen) if z.get("grob_null")]
+    if not idx: return True, "keine fruehere Nullkontrolle"
+    z = zeilen[idx[-1]]; seit = len(zeilen) - 1 - idx[-1]
+    if z.get("grob_signifikant"): return True, f"Lauf {z.get('lauf')}: grob traegt gegen die Nullkontrolle"
+    if seit >= GROB_NACHPRUEFEN - 1: return True, f"Nachpruefung (seit {z.get('lauf')} {seit} Laeufe ohne Messung)"
+    return False, f"Lauf {z.get('lauf')}: keine Seite ueber der Nullkontrolle (" + ", ".join(f"{g} {q.get('ueber_zufall')}+-{q.get('se')}" for g, q in z["grob_null"].items()) + ")"
 
 
 def status_seite(sg, sf):
     """grob/fein-Status -> Seitenstatus. PLATEAU nur, wenn grob flach und fein flach (oder fein ohne Beleg)."""
+    if sg in (GROB_AUS, TRENNT_NICHT): return sf if sf in (STEIGT, FAELLT, PLATEAU) else TRENNT_NICHT     # grob ohne Aussage -> nur fein urteilt
     if sg == KEIN: return KEIN
     if FAELLT in (sg, sf): return FAELLT
     if STEIGT in (sg, sf): return STEIGT
-    if sg == PLATEAU and sf in (PLATEAU, KEIN): return PLATEAU
+    if sg == PLATEAU and sf in (PLATEAU, KEIN, FEIN_NICHT): return PLATEAU
     return KURZ
 
 
@@ -438,13 +535,18 @@ def status_mit_hoehe(status, sh):
 
 
 def reihe(zeilen, gruppe, feld):
-    """Eintraege (Wert, Einzelwerte) einer Gruppe ab dem letzten Bruch (einschliesslich)."""
-    v = []
+    """Eintraege (Wert, Einzelwerte) einer Gruppe ab dem letzten Bruch (einschliesslich). 25.11.2026: aufeinanderfolgende Laeufe mit GLEICHEM STL-Hash sind
+    EIN Stand (1122zd/ze: zweimal gemessen, Unterschied = Rauschen) - der neuere (mit Wert) ersetzt den aelteren, sonst hiesse Wiederholung 'kein Gewinn'."""
+    v = []; sha_ = None
     for z in zeilen:
         e = (z.get("seiten") or {}).get(gruppe)
         if e is None: continue
-        if e.get("bruch"): v = []
-        v.append((e.get(feld), e.get(EINZEL.get(feld, "")) or {}))
+        if e.get("bruch"): v = []; sha_ = None
+        x = (e.get(feld), e.get(EINZEL.get(feld, "")) or {})
+        if v and sha_ and z.get("stl_sha") == sha_:
+            if x[0] is not None or v[-1][0] is None: v[-1] = x
+        else: v.append(x)
+        sha_ = z.get("stl_sha")
     return v
 
 
@@ -531,7 +633,9 @@ def main(argv=None):
     ap.add_argument("--modus-grob", choices=["punkt", "raster"], help="Messart grobes F1 (Standard: aus dem Fotosatz, sonst raster); Wechsel = BRUCH der Reihe")
     ap.add_argument("--threads", type=int, help="Faeden foto_diff_batch (Standard raster 2, punkt 3)")
     ap.add_argument("--stl", help="anderes STL im selben Rahmen messen (Rueckrechnung/Vergleich, z. B. Handmodell); Standard objekt.json stl")
+    ap.add_argument("--grob", choices=["auto", "an", "aus"], default="auto", help="grobes F1 + Wolkenvergleich: auto = nur, wenn es gegen seine Nullkontrolle traegt")
     a = ap.parse_args(argv)
+    import wiederholstreuung as WS
     obj = json.load(open(a.objekt)); od = os.path.dirname(os.path.abspath(a.objekt))
     root = os.path.dirname(os.path.dirname(od)); fotos_dir = os.path.join(root, obj.get("fotos_dir", ""))
     audit = os.path.join(root, obj.get("audit") or os.path.relpath(os.path.join(od, "audit"), root)); aus = a.aus or audit; os.makedirs(aus, exist_ok=True)
@@ -581,9 +685,11 @@ def main(argv=None):
     bt = S.get("bauteile") or {}
     json.dump(S, open(sp + ".tmp", "w"), indent=1, ensure_ascii=False); os.replace(sp + ".tmp", sp)
     satz = sorted({nr for s in S["seiten"].values() for nr in s["fotos"]})
-    # --- grob messen / lesen
-    batch_rc = None
-    if a.lesen: quelle = a.lesen
+    # --- grob messen / lesen (25.11.: nur, wenn es gegen seine Nullkontrolle traegt - grob_entscheid)
+    batch_rc = None; grob_an, grob_grund_ = grob_entscheid(zeilen, a.grob) if not a.lesen else (True, "gelesen (--lesen)")
+    if not grob_an: print(f"GROBES F1 UEBERSPRUNGEN: {grob_grund_} (--grob an erzwingt)")
+    if not grob_an: quelle = os.path.join(a.daten or aus, "konvergenz", a.lauf); os.makedirs(quelle, exist_ok=True)
+    elif a.lesen: quelle = a.lesen
     else:
         quelle = os.path.join(a.daten or aus, "konvergenz", a.lauf); os.makedirs(quelle, exist_ok=True)
         if not os.path.exists(stl): batch_rc = f"STL fehlt: {stl}"
@@ -595,10 +701,10 @@ def main(argv=None):
                                 "--fotos", ",".join(satz), "--modus", modus, "--threads", str(a.threads or (3 if modus == "punkt" else 2))], cwd=root, capture_output=True, text=True,
                                env=dict(os.environ, CUDA_VISIBLE_DEVICES="") if modus == "punkt" else dict(os.environ))
             if r.returncode: batch_rc = r.returncode; print(f"HINWEIS: foto_diff_batch rc {r.returncode}: {(r.stderr or r.stdout)[-300:]}")
-    fehl_grob = messfehler_grob(quelle)
+    fehl_grob = messfehler_grob(quelle) if grob_an else {}
     if fehl_grob: print(f"FEHLER: grobe Messung (foto_diff_batch) {len(fehl_grob)} von {len(satz)} Fotos ohne Ergebnis, z. B. {next(iter(fehl_grob))}: {next(iter(fehl_grob.values()))[:100]} - Werkzeugfehler, kein Datenbefund")
-    diffs, alt, grob_grund = {}, [], {}
-    for nr in satz:
+    diffs, alt, grob_grund = {}, [], ({} if grob_an else {nr: f"{UEBERSPRUNGEN} {grob_grund_}" for nr in satz})
+    for nr in (satz if grob_an else []):
         d, p = diff_lesen(quelle, nr)
         gg = grund_grob(d, fehl_grob.get(nr), batch_rc)
         if gg: grob_grund[nr] = gg
@@ -632,7 +738,8 @@ def main(argv=None):
     fein_grund = gruende_fein(tf, bt, tf_fehler, geschnitten) if bt else {}
     # --- Wolke gegen Modell (Verlust der Modellierung) messen / lesen
     wolke = None; wj = os.path.join(a.lesen or quelle, "konvergenz_wolke.json")
-    if not a.ohne_wolke and not a.lesen and satz and os.path.exists(stl):
+    if not grob_an and os.path.exists(wj) and not a.lesen: os.remove(wj)                  # uebersprungen: keinen alten Bericht derselben Lauf-ID lesen
+    if grob_an and not a.ohne_wolke and not a.lesen and satz and os.path.exists(stl):
         try:
             r = subprocess.run([PY_SEG, "-W", "ignore", "-I", os.path.join(HIER, "konvergenz_wolke.py"), a.objekt, "--aus", os.path.join(quelle, "wolke"), "--fotosatz", sp,
                                 "--json", wj] + (["--wolke", a.wolke] if a.wolke else []), cwd=root, capture_output=True, text=True, timeout=2400)
@@ -702,28 +809,72 @@ def main(argv=None):
         Z["seiten"][g] = e
     allf = [v for e in Z["seiten"].values() for v in e["fotos"].values()]; allb = [v[0] for v in fein.values()]
     Z["gesamt"] = dict(f1=median_oder_none(allf)[0], n=median_oder_none(allf)[1], f1_fein=median_oder_none(allb)[0], n_fein=median_oder_none(allb)[1])
-    zeilen_neu = zeilen + [Z]
+    # 25.11.2026 grobes F1 gegen seine Nullkontrolle (konvergenz_wolke m0) + Hauptmass feines F1 je Bauteil an allen belastbaren Fotos
+    gnull = grob_nullkontrolle(wolke) if (grob_an and wolke) else None
+    Z.update(grob=dict(gemessen=grob_an, grund=grob_grund_), grob_null=gnull, grob_signifikant=(any(q.get("signifikant") for q in gnull.values()) if gnull else None))
+    if tf:
+        rms_ = {}
+        for f_ in {f_ for je in (tf.get("teile") or {}).values() for f_ in (je or {})}:
+            try: rms_[f_] = kamera(json.load(open(os.path.join(od, "messprotokoll", f"K-{f_}.json"))))["rms"]
+            except Exception: pass
+        Z["bauteile_fotos"] = bauteile_fotos(tf, rms_)
+    zeilen_neu = zeilen + [Z]; i_ = len(zeilen_neu) - 1
+    WIED = {f: WS.streuung_wiederholung(zeilen_neu, auszug_seite(f)) for f in FELDER_VERGLEICH}; WIED["bauteil_fein"] = WS.streuung_wiederholung(zeilen_neu, auszug_bauteile)
+    Z["wiederholstreuung"] = {f: ({k: v for k, v in w.items() if k != "proben"} if w else None) for f, w in WIED.items()}
+    j_ = WS.vorlauf_anderer_stand(zeilen_neu, i_); Z["vorlauf_anderer_stand"] = zeilen_neu[j_].get("lauf") if j_ is not None else None
     for g, name in gruppen:
         e = Z["seiten"][g]; st_, stf_ = streuung(zeilen_neu, g, "f1"), streuung(zeilen_neu, g, "f1_fein")
-        s_eff = max(a.schwelle, 2 * st_) if st_ is not None else a.schwelle; sf_eff = max(a.schwelle, 2 * stf_) if stf_ is not None else a.schwelle
-        sg = status_reihe(reihe(zeilen_neu, g, "f1"), s_eff) if g != "rund" else KEIN
-        sf = status_reihe(reihe(zeilen_neu, g, "f1_fein"), sf_eff)
+        fn_g, fn_f = schwelle_rauschen(a.schwelle, WIED["f1"]), schwelle_rauschen(a.schwelle, WIED["f1_fein"])
+        rg, rf = reihe(zeilen_neu, g, "f1"), reihe(zeilen_neu, g, "f1_fein")
+        s_eff = fn_g(rg[-2], rg[-1]) if len(rg) > 1 and rg[-1][0] is not None and rg[-2][0] is not None else a.schwelle
+        sf_eff = fn_f(rf[-2], rf[-1]) if len(rf) > 1 and rf[-1][0] is not None and rf[-2][0] is not None else a.schwelle
+        sg = status_reihe(rg, s_eff, fn_g) if g != "rund" else KEIN
+        if g != "rund" and not grob_an: sg = GROB_AUS
+        elif g != "rund" and gnull and g in gnull and not gnull[g].get("signifikant") and sg not in (KEIN, KURZ): sg = TRENNT_NICHT   # grob traegt hier nicht
+        sf = status_reihe(rf, sf_eff, fn_f)
+        if sf != KEIN and (e.get("n_fein") or 0) < WS.N_MIN: sf = FEIN_NICHT                # 25.11.: < 3 Bauteile mit Wert -> kein feines Seitenurteil
         e.update(status_grob=sg, status_fein=sf, status=status_seite(sg, sf) if g != "rund" else sf, schwelle=round(s_eff, 4), schwelle_fein=round(sf_eff, 4),
                  streuung_gleicher_stand=round(st_, 4) if st_ is not None else None, streuung_fein_gleicher_stand=round(stf_, 4) if stf_ is not None else None)
+        if gnull and g in gnull: e["grob_null"] = gnull[g]
         if e.get("formsitz") is not None and g != "rund":                                   # Formsitz ersetzt das grobe F1 im Urteil (nur wenn er trennt)
-            sto = streuung(zeilen_neu, g, "formsitz"); so_eff = max(a.schwelle, 2 * sto) if sto is not None else a.schwelle
-            sform = status_reihe(reihe(zeilen_neu, g, "formsitz"), so_eff) if e["formsitz_trennt"] else TRENNT_NICHT
+            fn_o = schwelle_rauschen(a.schwelle, WIED["formsitz"]); ro = reihe(zeilen_neu, g, "formsitz")
+            so_eff = fn_o(ro[-2], ro[-1]) if len(ro) > 1 and ro[-2][0] is not None else a.schwelle
+            sform = status_reihe(ro, so_eff, fn_o) if e["formsitz_trennt"] else TRENNT_NICHT
             e.update(status_formsitz=sform, schwelle_formsitz=round(so_eff, 4), status=status_mit_formsitz(sform, sf, e["formsitz_trennt"]))
         if e.get("hoehensitz") is not None and g != "rund":                                 # Hoehensitz ergaenzt (Formsitz ist hoehenblind)
-            sth = streuung(zeilen_neu, g, "hoehensitz"); sh_eff = max(a.schwelle, 2 * sth) if sth is not None else a.schwelle
-            sh = status_reihe(reihe(zeilen_neu, g, "hoehensitz"), sh_eff) if e["hoehensitz_trennt"] else TRENNT_NICHT
+            fn_h = schwelle_rauschen(a.schwelle, WIED["hoehensitz"]); rh = reihe(zeilen_neu, g, "hoehensitz")
+            sh_eff = fn_h(rh[-2], rh[-1]) if len(rh) > 1 and rh[-2][0] is not None else a.schwelle
+            sh = status_reihe(rh, sh_eff, fn_h) if e["hoehensitz_trennt"] else TRENNT_NICHT
             e.update(status_hoehe=sh, schwelle_hoehe=round(sh_eff, 4), status=status_mit_hoehe(e["status"], sh))
+        if j_ is not None:                                                                    # je Mass: Vergleich gegen den letzten Lauf mit ANDEREM Stand
+            ev = (zeilen_neu[j_].get("seiten") or {}).get(g) or {}
+            e["vergleich"] = {f: WS.vergleich((ev.get(f), ev.get(EINZEL.get(f, "")) or {}), (e.get(f), e.get(EINZEL.get(f, "")) or {}), WIED[f], pflicht_n=(f == "f1_fein"))
+                              for f in FELDER_VERGLEICH if e.get(f) is not None or ev.get(f) is not None}
+            ohne = dict(f1=gnull is not None and g in gnull and not gnull[g].get("signifikant"), formsitz=e.get("formsitz_trennt") is False,
+                        hoehensitz=e.get("hoehensitz_trennt") is False)
+            for f, ja in ohne.items():                                                         # Mass ohne Trennschaerfe/Nullkontrolle: kein Urteil, auch ueber dem Rauschen
+                if ja and f in e["vergleich"] and e["vergleich"][f]["urteil"] != WS.NICHT:
+                    e["vergleich"][f] = dict(e["vergleich"][f], urteil=WS.NICHT, grund=TRENNT_NICHT + " - Abstand zum Rauschen nur Bericht")
         e["status"] = status_messfehler(e["status"], S["seiten"].get(g, {}).get("fotos", []), fehl_grob, fein_fehl, rund=(g == "rund"))
         if "fein" in e["nicht_gemessen"]: e["status_fein"] = MESSFEHLER
         if "grob" in e["nicht_gemessen"]: e["status_grob"] = MESSFEHLER
         if e["status"] == MESSFEHLER: e["messfehler"] = dict(grob=sorted(nr for nr in S["seiten"].get(g, {}).get("fotos", []) if nr in fehl_grob), fein=fein_fehl)
         if e["status"] in (PLATEAU, KEIN, TRENNT_NICHT) or e["status"].startswith("faellt"):
             e["restfehler"] = restfehler(diffs, S["seiten"].get(g, {}).get("fotos", []), bt, g, fein)
+    # 25.11.2026 HAUPTMASS: feines F1 je Bauteil gegen den letzten Lauf mit ANDEREM Stand (gleicher Stand = Wiederholung), Urteil nur ueber k x Streuung
+    bb = auszug_bauteile(Z); jb = WS.vorlauf_anderer_stand(zeilen_neu, i_, hat=lambda z_: bool(auszug_bauteile(z_)))
+    ba = auszug_bauteile(zeilen_neu[jb]) if jb is not None else {}
+    KB = {}
+    for nm in sorted(set(bt) | set(bb)):
+        if nm not in bb: KB[nm] = dict(urteil=WS.NICHT, n=0, grund=fein_grund.get(nm) or "in diesem Lauf an keinem Foto fein belastbar gemessen"); continue
+        if jb is None: KB[nm] = dict(urteil=WS.NICHT, n=len(bb[nm][1]), grund="kein Vorlauf mit anderem STL-Stand und Bauteilmessung"); continue
+        KB[nm] = WS.vergleich(ba.get(nm, (None, {})), bb[nm], WIED["bauteil_fein"], pflicht_n=True)
+    zl_, zz_ = WS.zusammenfassen(KB)
+    gz_ = ("grobes F1 uebersprungen: " + grob_grund_) if not grob_an else ("grobes F1 gemessen, traegt gegen Nullkontrolle: " + (", ".join(f"{S['seiten'][g]['name'] if g in S['seiten'] else g} {'ja' if q.get('signifikant') else 'nein'}"
+                                                                                                                       for g, q in gnull.items()) if gnull else "unbekannt (keine Nullkontrolle)"))
+    Z.update(konvergenz_bauteile=KB, konvergenz_zaehlung=zz_, konvergenz_vorlauf=zeilen_neu[jb].get("lauf") if jb is not None else None, konvergenz_zeile=zl_, grob_zeile=gz_[:300])
+    try: json.dump(dict(lauf=a.lauf, zeit=Z["zeit"], stl_sha=Z["stl_sha"], wiederholstreuung=WIED), open(os.path.join(aus, "wiederholstreuung.json"), "w"), indent=1, ensure_ascii=False)
+    except OSError as ex: print(f"HINWEIS: wiederholstreuung.json nicht geschrieben ({ex})")
     mfg = sorted(nr for nr, q in grob_grund.items() if q.startswith(MF)); mff = sorted(nm for nm, q in fein_grund.items() if q.startswith(MF))
     Z["messfehler"] = dict(grob=len(mfg), grob_von=len(satz), fein=len(mff), fein_von=len(bt), beispiel=([grob_grund[mfg[0]]] if mfg else []) + ([fein_grund[mff[0]]] if mff else []))
     Z["gemessen"] = not any(e["nicht_gemessen"] or e["status"] == MESSFEHLER for e in Z["seiten"].values())
@@ -743,7 +894,7 @@ def main(argv=None):
     print(f"KONVERGENZ Lauf {a.lauf} ({len(zeilen_neu)} Laeufe in der Reihe, Satz {len(satz)} Fotos, {len(bt)} Bauteile):")
     for g, name in gruppen:
         e = Z["seiten"][g]
-        fg = f"grob F1 {e['f1']:.3f} (n {e['n']}" + (f", Fotos streuen +-{e['spreizung_fotos']:.2f}" if e["spreizung_fotos"] else "") + ")" if e["f1"] is not None else "grob: kein Beleg"
+        fg = f"grob F1 {e['f1']:.3f} (n {e['n']}" + (f", Fotos streuen +-{e['spreizung_fotos']:.2f}" if e["spreizung_fotos"] else "") + ")" if e["f1"] is not None else ("grob: uebersprungen" if not grob_an else "grob: kein Beleg")
         ff = f"fein F1 {e['f1_fein']:.3f} (n {e['n_fein']})" if e["f1_fein"] is not None else "fein: kein Beleg"
         print(f"  {name}: {fg}; {ff} -> {e['status']}" + (f" [BRUCH: {e['bruch_grund']}]" if e["bruch"] else ""))
         for nr, q in list(e["fotos_grund"].items())[:3]: print(f"      ohne grob {nr}: {q}")
@@ -756,9 +907,15 @@ def main(argv=None):
             print(f"      Hoehensitz {e['hoehensitz']:.3f} (Zufall {e['hoehensitz_null']}, Trennschaerfe {e['hoehensitz_trennschaerfe']}) a10 {e['hoehe_a10']} a25 {e['hoehe_a25']}"
                   f" med|dz| {e['hoehe_med_dz']} m -> {e['status_hoehe']}" + (f" | {fl}" if fl else ""))
         if e.get("status_wolke"): print(f"      Wolke F1 {e['f1_wolke']} / Modell (Punktfassung) {e['f1_modell_gleich']} -> verlust {e['verlust']} (ueber Zufall {e.get('verlust_zufall')}), Abdeckung {e['abdeckung_wolke']} (n {e['n_wolke']}): {e['status_wolke']}")
+        for f_, v_ in (e.get("vergleich") or {}).items():
+            print(f"      gegen {Z['vorlauf_anderer_stand']} {f_}: {v_['urteil']}" + (f" (d {v_['delta']:+.4f}, Schwelle {v_['schwelle']:.4f} = {v_['k']} x {v_['streuung']:.4f} [{v_['quelle']}],"
+                  f" Abstand/Streuung {v_['abstand_streuung']:+.1f}, n {v_['n']})" if "schwelle" in v_ else f" ({v_.get('grund')})"))
         for q in (e.get("restfehler") or {}).get("grob", [])[:3]: print(f"      Rest grob: {q['art']} {q['ort']} {q['laenge']} m Kante")
         for q in (e.get("restfehler") or {}).get("fein", [])[:3]: print(f"      Rest fein: {q['bauteil']} F1 {q['f1_fein']}")
         if (e.get("restfehler") or {}).get("fein_nicht_belastbar"): print(f"      fein nicht belastbar (Kamera zu fern/ungenau -> Nahaufnahme): {e['restfehler']['fein_nicht_belastbar']}")
+    for nm, v_ in Z["konvergenz_bauteile"].items():
+        print(f"  Bauteil {nm}: {v_['urteil']}" + (f" (d {v_['delta']:+.4f}, Schwelle {v_['schwelle']:.4f}, n {v_['n']})" if "schwelle" in v_ else f" ({str(v_.get('grund'))[:100]})"))
+    print(Z["konvergenz_zeile"] + (f" (gegen {Z['konvergenz_vorlauf']})" if Z.get("konvergenz_vorlauf") else "") + " | " + Z["grob_zeile"])
     print(f"Reihe: {jp}  Bild: {os.path.join(aus, 'konvergenz.png')}  Fotosatz: {sp}")
     if not Z["gemessen"]:
         print(f"KONVERGENZ NICHT GEMESSEN - NICHT IN ORDNUNG: Messfehler grob {Z['messfehler']['grob']}/{Z['messfehler']['grob_von']} Fotos, fein "

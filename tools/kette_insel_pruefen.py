@@ -14,6 +14,20 @@ Schreibt audit/kette_insel.json ('ausschliessen': Bildnamen ohne Endung; wolke_n
 import sys, os, json, collections
 
 
+def inseln(je, anteil, gruppe, anker, druck=print):
+    """Kern des Tors (25.11.2026 herausgeloest fuer die Wirkprobe tools/test_tor_wirkung.py, Verhalten unveraendert): je = {quelle: [(bild, punkte, fremd), ...]}.
+    -> (ausschliessen, gruppen {quelle: n Inselbilder >= gruppe}, hinweis {Ankerquelle: n}); rc 3 der Kette <=> gruppen nicht leer."""
+    aus, gruppen, hinweis = [], {}, {}
+    for q, l in sorted(je.items()):
+        insel = sorted(nm for nm, n, f in l if f < anteil * max(n, 1))
+        if not insel: continue
+        if q in anker: hinweis[q] = len(insel); druck(f"  {q[:50]:50s} {len(insel):3d} von {len(l):3d} ohne Fremdstuetze - Ankerquelle, nur Hinweis"); continue
+        aus += insel; mark = ""
+        if len(insel) >= gruppe: gruppen[q] = len(insel); mark = "  <-- INSEL-KETTE"
+        druck(f"  {q[:50]:50s} {len(insel):3d} von {len(l):3d} ohne Fremdstuetze{mark}")
+    return aus, gruppen, hinweis
+
+
 def main():
     a = sys.argv[1:]
     if len(a) < 2: sys.exit(__doc__)
@@ -28,14 +42,7 @@ def main():
     for i, im in r.images.items():
         ids = [p.point3D_id for p in im.points2D if p.has_point3D()]; n = len(ids); f = sum(fremd_pt[q] for q in ids)
         name = os.path.splitext(im.name)[0]; werte[name] = dict(punkte=n, fremd=f); je[src[i]].append((name, n, f))
-    aus, gruppen, hinweis = [], {}, {}
-    for q, l in sorted(je.items()):
-        insel = sorted(nm for nm, n, f in l if f < anteil * max(n, 1))
-        if not insel: continue
-        if q in anker: hinweis[q] = len(insel); print(f"  {q[:50]:50s} {len(insel):3d} von {len(l):3d} ohne Fremdstuetze - Ankerquelle, nur Hinweis"); continue
-        aus += insel; mark = ""
-        if len(insel) >= gruppe: gruppen[q] = len(insel); mark = "  <-- INSEL-KETTE"
-        print(f"  {q[:50]:50s} {len(insel):3d} von {len(l):3d} ohne Fremdstuetze{mark}")
+    aus, gruppen, hinweis = inseln(je, anteil, gruppe, anker)
     print(f"{len(aus)} von {len(src)} Bildern ohne Fremdstuetze (Anteil < {anteil:.0%}); Insel-Ketten: {len(gruppen)}")
     os.makedirs(os.path.join(od, "audit"), exist_ok=True)
     json.dump(dict(werkzeug="kette_insel_pruefen.py", sparse=a[1], anteil=anteil, n=len(src), gruppen=gruppen, hinweis_anker=hinweis, ausschliessen=sorted(aus),
