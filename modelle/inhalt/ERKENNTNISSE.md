@@ -51,3 +51,4 @@
   - Z.53: - 26.11.2026 · ANNAHME WIDERLEGT · 'Der Bilderdeckel (120 je Kachel) kostet die Turmwaende 18-22 % Punkte': 3 
   - Z.54: - 26.11.2026 · NICHT IN DER AUTOMATIK · Quellfilter rechnete auf 11 CPU-Kernen (Nutzerregel: GPU immer): GPU-Z
   - Z.55: - 26.11.2026 · ANNAHME WIDERLEGT · Kontaktbogen-Aussage 'Treppenturm fehlt im Netz' (Handyfotos) war falsch: 2
+  - Z.56: - 28.11.2026 · NICHT IN DER AUTOMATIK · 399 registrierte Handyfotos (327 vom 26.11. + 72 vom 28.11.; "eingeord
