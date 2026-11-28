@@ -22,6 +22,7 @@
 - `tools/joint_fit_test.py` [-] joint_fit_test.py — ECHTER Steck-Test der Egg-Crate-Rippen (nicht abstrakte Schlitze!).
 - `tools/koerper_kette.sh` [sh] koerper_kette.sh GITTER.json AUSDIR [AUDITDIR] - Stufe 11 der Gitterkette: Gitter -> Rohkoerper -> Fenster/Erker-Analyse -> Flaeche-vs-Oeffnung (Laube) -> Konsolen-Wiederholung -> 
 - `tools/koerper_schleife.py` [-] koerper_schleife.py - KOERPER AUS DEM WOLKENREST FINDEN, BAUEN, NACHMESSEN, ANNEHMEN ODER VERWERFEN (21.11.2026).
+- `tools/wolkenrest_fotobeleg.py` [-] wolkenrest_fotobeleg.py - FOTO-ANNAHMEREGEL fuer Wolkenrest-Koerper (Band/Ring/Kasten/Stab): Mass nur aus Linien-Sweep/Fotokanten, Wolke nur Lage (28.11.2026). Synonyme: Band, Gesims, Kasten, wolkenrest, Annahmeregel, kein Fotomass.
 - `tools/koerper_v10.py` [gen] koerper_v10.py - Kaufhaus-Koerper v10 aus dem Kantengitter: Rohkoerper (gitter_koerper.baue mit korrigierten Enden/Staffelgiebeln) + Fensterfamilie + Erker mit senkrechtem Schaft u
 - `tools/koerper_v11.py` [gen] koerper_v11.py - Kaufhaus-Koerper v11 (druckfertiges Rohteil): wie v10, aber Rumpf + Verlaengerung als EIN Koerper (Fuenfeck ueber die volle Laenge, oberhalb der Traufe hinter den 
 - `tools/kontur_mittel.py` [seg] Konturen mitteln und Boegen anpassen (rein numerisch, ohne Objektbezug). - mittelform(): gleiche Elemente (z. B. 5 Fenster) ausrichten (Verschiebung, Skalierung, zyklische Startpun

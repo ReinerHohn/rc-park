@@ -2398,10 +2398,54 @@ def stabkoerper_aus_wolkenrest(koerper, datei, nseg=16):
     return koerper, belege
 
 
-def wolkenrest_koerper(koerper, datei, nseg=48):
+def kasten_aus_fotomass(koerper, H, q, luecke_max=0.5, einbinden=0.05):
+    """Quader an einer Wand mit MASS AUS FOTOKANTEN (q = tools/wolkenrest_fotobeleg.beleg(...)['mass']: Rahmen o/d/n der Fassade, u0/u1 + z1 + Front w1 aus der Oberkante des
+    Linien-Sweeps, z0 aus der Unterkante oder Boden). Rueckseite = gebaute Wand im Streifen dahinter (wand_hinter_streifen, Kontakt-Guard wie kastenkoerper_aus_wolkenrest, 28.11.);
+    keine Wand bis luecke_max -> nicht gebaut. Aus der Wolke kommt nur die Lage (welche Fassade/welcher Bereich). Guard: jede Kante >= 0,2 m. -> (koerper, beleg)"""
+    o, d, n = (np.asarray(q[k], float) for k in ("o", "d", "n")); u0, u1, z0, z1, w1 = (float(q[k]) for k in ("u0", "u1", "z0", "z1", "w1"))
+    ws = [w for w in wand_hinter_streifen(koerper, o, d, n, u0, u1, -luecke_max, w1, [z0 + f * (z1 - z0) for f in (0.25, 0.5, 0.75)]) if w is not None]
+    if not ws or w1 - min(ws) < 0.2 or u1 - u0 < 0.2 or z1 - z0 < 0.2:
+        return koerper, dict(seite="wand", element=f"Kasten {H.get('id', '')} NICHT gebaut (" + ("kein Kontakt: keine Modellwand hinter der Fotofront" if not ws else "Kante < 0,2 m") + ")", quelle="Fotokanten (tools/wolkenrest_fotobeleg.py); Guard bauteile.kasten_aus_fotomass")
+    w0 = min(ws) - einbinden
+    koerper = koerper + M.hull_points([[o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z] for u in (u0, u1) for w in (w0, w1) for z in (z0, z1)])
+    return koerper, dict(seite="wand", element=f"Kasten {H.get('id', '')}: breit {u1 - u0:.2f} m, Front {w1:.2f} m vor der Fassade, z {z0:.2f}..{z1:.2f} m", quelle="Quelle der Gestalt: Fotokanten (Linien-Sweep) - " + q.get("grund", ""),
+                         hinweis="ANNAHME: Quader (oben flach, voll), Rueckseite an der gebauten Wand; Wolke nur Lage")
+
+
+def fotokoerper_aus_wolkenlage(koerper, datei, linien=None, nseg=48, rund_nur_foto=True):
+    """28.11.2026 FOTO-ANNAHMEREGEL (tools/wolkenrest_fotobeleg.py, SPEC_GESTALT_AUS_FOTOKANTEN Invariante 1-3): Haufen aus audit/koerper_auto.json liefern nur die LAGE.
+    Band/Ring: nie aus der Wolke gebaut - Mass nur aus dem Linien-Sweep (das Foto-Bauteil baut linien_aus_json; Beleg 'ersetzt') oder Beleg 'kein Fotomass'.
+    Kasten: nur mit Ober-(+Unter-)kante als Fotokante, Mass aus den Kanten (kasten_aus_fotomass). Stab: kein Fotomass -> nicht gebaut.
+    Rund: rund_nur_foto=True (Vorlage objekt_anlegen) nur mit mass_quelle 'foto_umriss' (Drehprofil aus der Fotosilhouette, tools/rund_aus_umriss.py), False = wie bisher.
+    linien: Pfad zu linien_auto.json (Vorgabe: neben datei). Liefert (koerper, belege)."""
+    import wolkenrest_fotobeleg as FB
+    if not os.path.exists(datei): return koerper, []
+    L = FB.linien_laden(linien or os.path.join(os.path.dirname(datei), "linien_auto.json")); belege = []
+    HH = [H for H in json.load(open(datei)).get("haufen", []) if H.get("angenommen") is not False and H.get("mass")]
+    for H in HH:
+        if H.get("form") not in ("band", "ring", "kasten", "stab"): continue
+        b = FB.beleg(H, L)
+        if b["art"] == "foto": koerper, bl = kasten_aus_fotomass(koerper, H, dict(b["mass"], grund=b["grund"])); belege.append(bl); continue
+        belege.append(dict(seite="wand", element=f"{H['form'].capitalize()} {H.get('id', '')} aus dem Wolkenrest NICHT gebaut ({b['art']})", quelle="Foto-Annahmeregel tools/wolkenrest_fotobeleg.py", hinweis=b["grund"]))
+    if any(H.get("form") == "rund" for H in json.load(open(datei)).get("haufen", [])):
+        if rund_nur_foto:
+            D = json.load(open(datei)); weg = [H for H in D.get("haufen", []) if H.get("form") == "rund" and H.get("angenommen") is not False and H.get("mass_quelle") != "foto_umriss"]
+            for H in weg: H["angenommen"] = False; belege.append(dict(seite="wand", element=f"Rund {H.get('id', '')} NICHT gebaut (kein Fotomass)", quelle="Foto-Annahmeregel bauteile.fotokoerper_aus_wolkenlage", hinweis="Drehprofil nur aus der Wolke (mass_quelle != foto_umriss) - tools/rund_aus_umriss.py laufen lassen"))
+            tmp = datei + ".nur_foto.json"; json.dump(D, open(tmp, "w"))
+            try: koerper, b = drehkoerper_aus_wolkenrest(koerper, tmp, nseg)
+            finally: os.remove(tmp)
+        else: koerper, b = drehkoerper_aus_wolkenrest(koerper, datei, nseg)
+        belege += b
+    return koerper, belege
+
+
+def wolkenrest_koerper(koerper, datei, nseg=48, foto_tor=True, linien=None):
     """SAMMELAUFRUF fuer den Generator (eine Zeile): alle Koerper aus audit/koerper_auto.json (tools/wolke_rest.py, angenommen/verworfen durch tools/koerper_schleife.py) -
-    Ring/Band zuerst (Querschnitt des Modells OHNE die uebrigen Wolkenkoerper), dann rund (drehkoerper_aus_wolkenrest), Kasten, Stab. Liefert (koerper, belege)."""
+    Ring/Band zuerst (Querschnitt des Modells OHNE die uebrigen Wolkenkoerper), dann rund (drehkoerper_aus_wolkenrest), Kasten, Stab. Liefert (koerper, belege).
+    28.11.2026 foto_tor=True (Vorgabe): Band/Ring/Kasten/Stab nur nach der Foto-Annahmeregel (fotokoerper_aus_wolkenlage) - Wolkenmass baut nichts mehr; Rund unveraendert
+    (Drehprofil aus Fotosilhouette oder Wolke, eigene Stufe). foto_tor=False = alter Wolkenweg, NUR fuer Gegenproben in Tests."""
     belege = []
+    if foto_tor: return fotokoerper_aus_wolkenlage(koerper, datei, linien=linien, nseg=nseg, rund_nur_foto=False)
     for f in (ringkoerper_aus_wolkenrest, lambda k, d: drehkoerper_aus_wolkenrest(k, d, nseg), kastenkoerper_aus_wolkenrest, stabkoerper_aus_wolkenrest):
         koerper, b = f(koerper, datei); belege += b
     return koerper, belege

@@ -8,6 +8,9 @@ Je Runde:
   2. KANDIDATEN = alle baubaren Haufen (rund, kasten, ring, band, stab), die noch nicht in audit/koerper_auto.json stehen (auch nicht als verworfen) -> dort mit angenommen = null
      und 'am_modell_vorher' = Wolkenpunkte naeher als --nah (0,15 m) an der Modellflaeche im Kasten des Haufens (+ 0,5 m).
   3. BAUEN: Generator aus objekt.json['generator'] (bauteile.wolkenrest_koerper baut alles mit angenommen != false) - alle offenen Kandidaten in EINEM Bau.
+  2b. FOTO-ANNAHMEREGEL (28.11.2026, tools/wolkenrest_fotobeleg.py): Band/Ring/Kasten/Stab brauchen ein Fotomass aus audit/linien_auto.json (Linien-Sweep, >= 3 Fotos).
+     Band/Ring mit Foto-Bauteil -> 'ersetzt' (baut linien_aus_json), ohne -> 'verworfen: kein Fotomass', beides OHNE Bau; Kasten nur mit Fotokanten-Mass gebaut.
+     Bestand, der nach der alten Wolkenregel angenommen war, wird beim Start neu geurteilt. Die Wolkenregel in Schritt 4 ist fuer diese Formen nur noch LAGE-VETO.
   4. NACHMESSEN je Kandidat im selben Kasten: 'am_modell_nachher'. ANNAHMEREGEL: Gewinn = nachher - vorher >= --gewinn (0,3) x Punktzahl des Haufens.
      Begruendung: die Punkte des Haufens SIND die Oberflaeche des fehlenden Koerpers; stimmt der gebaute Koerper, liegen sie danach an seiner Flaeche. Die Grenze 0,15 m (statt der
      Restgrenze 0,35 m) macht die Regel auch fuer kleine Koerper scharf (ein 0,8-m-Klotz irgendwo im Haufen laege sonst immer 'am Modell'). 30 % statt 100 %, weil Deckflaechen,
@@ -43,6 +46,15 @@ def main():
         if k.get("angenommen") in (True, False): continue
         if "am_modell_vorher" in k and k.get("urteil") is None: K.remove(k); erst = True      # offener Kandidat eines abgebrochenen Laufs: Stand unbekannt -> weg, sauber bauen, neu finden
         else: k["angenommen"] = True; k["urteil"] = "Altbestand ohne Messung (vor tools/koerper_schleife.py uebernommen) - mit --neu neu pruefen"
+    import wolkenrest_fotobeleg as FB                                                        # 28.11.2026 FOTO-ANNAHMEREGEL: Mass nur aus Fotokanten, Wolkengewinn nur noch Lage-Veto
+    L = FB.linien_laden(os.path.join(A, "linien_auto.json"))
+    def foto_regel(k):
+        """True = darf gebaut werden (Kasten mit Fotomass, Rund/sonstige Form); sonst Urteil ohne Bau (ersetzt durch Foto-Bauteil / kein Fotomass)."""
+        b = FB.beleg(k, L); k["foto_beleg"] = dict(art=b["art"], grund=b["grund"])
+        if b["art"] in ("foto", "frei"): return True
+        k["angenommen"] = False; k["urteil"] = ("ersetzt: " if b["art"] == "ersetzt" else "verworfen: ") + b["grund"]; return False
+    for k in K:                                                                             # Bestand nach der alten Wolkenregel (Gewinn an Wolkenpunkten) neu urteilen
+        if k.get("angenommen") is True and k.get("form") in ("band", "ring", "kasten", "stab") and not foto_regel(k): k["urteil"] += " (Foto-Annahmeregel 28.11., vorher nach Wolkenpunkten angenommen)"
 
     def speichern(): json.dump(dict(quelle="tools/wolke_rest.py + tools/koerper_schleife.py", haufen=K), open(kp, "w"), indent=1)
 
@@ -72,6 +84,9 @@ def main():
     while True:
         neu = WR.uebernehmen(B["haufen"], K)                                                # nur am sauberen Stand (alle gebauten Koerper angenommen)
         if not neu: break
+        for k in [k for k in neu if not foto_regel(k)]:                                     # ohne Fotomass: Urteil ohne Bau (Wolke gibt nie das Mass)
+            neu.remove(k); print(f"Foto-Regel: {kurz(k)}: {k['urteil']}", flush=True)
+        if not neu: speichern(); continue
         if runde >= a.runden:
             for k in neu: K.remove(k)
             ende = f"Rundengrenze {a.runden} ({len(neu)} Kandidaten ungemessen, beim naechsten Lauf wieder da)"; break
@@ -82,7 +97,7 @@ def main():
             if Bn is None: k["angenommen"] = False; k["urteil"] = "verworfen: Bau/Messung gescheitert: " + err
             else:
                 n = Bn.get("kandidaten", {}).get(k["id"]); k["am_modell_nachher"] = n; g = (n if n is not None else -10 ** 9) - int(k.get("am_modell_vorher") or 0); k["gewinn"] = g if n is not None else None
-                if n is not None and g >= soll: k["angenommen"] = True; k["urteil"] = f"angenommen: {g} Wolkenpunkte mehr am Modell (Soll >= {soll} = {a.gewinn * 100:.0f} % von {k['punkte']})"
+                if n is not None and g >= soll: k["angenommen"] = True; k["urteil"] = (f"angenommen: {k['foto_beleg']['grund']}; Lage-Veto der Wolke bestanden: " if k.get("foto_beleg", {}).get("art") == "foto" else "angenommen: ") + f"{g} Wolkenpunkte mehr am Modell (Soll >= {soll} = {a.gewinn * 100:.0f} % von {k['punkte']})"
                 else: k["angenommen"] = False; k["urteil"] = f"verworfen: nur {g if n is not None else 'keine Messung'} Wolkenpunkte mehr am Modell (Soll >= {soll} = {a.gewinn * 100:.0f} % von {k['punkte']}) - gebauter Koerper trifft die Wolke nicht"
             print(f"Runde {runde}: {kurz(k)}: {k['urteil']}", flush=True)
             with open(os.path.join(A, "koerper_schleife_verlauf.jsonl"), "a") as f_: f_.write(json.dumps(dict(zeit=time.strftime("%Y-%m-%d %H:%M"), git=rev, runde=runde, **{x: k.get(x) for x in ("id", "form", "punkte", "kasten", "am_modell_vorher", "am_modell_nachher", "gewinn", "gewinn_soll", "angenommen", "urteil")}), ensure_ascii=False) + "\n")
