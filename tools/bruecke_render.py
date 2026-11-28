@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """bruecke_render.py - RENDER-ABGLEICH fuer die Kettenstufe BRUECKE (27.11.2026, Analyse durch Synthese; loest die Profilspitzen-Deutung in bruecke_messen.messen ab).
 
+Vorlaeufer: tools/bruecke_messen.py (Profilspitzen, liefert hier nur Kandidaten). Verwandt: tools/bruecke_bauen.py (Bau + Bild), tools/teil_fotoform.py, tools/render_kern.py.
+
 Warum: die Profilspitzen-Messung (bruecke_messen.messen) musste jede Spitze im Hoehenprofil einem Bauteil ZUORDNEN (unterste = Unterkante, oberste = Traufe ...).
 Kanten anderer Ebenen (Geisterkanten der Gegenseite, Dach, Strasse) erschienen als zusaetzliche Spitzen -> falsche Zuordnung (Synthetik: Traufe 10,56 statt 8,60,
 Tauschtest instabil). Hier ordnet das MODELL zu: der Baustein bauteile.ueberdachter_gang (derselbe wie im Bau) wird je Kamera mit eigener Verdeckung gerastert
