@@ -96,6 +96,50 @@ def seiten_aus_rahmen(obj):
     return {"+x": nm(xh), "-x": nm(-xh), "+y": nm(yh), "-y": nm(-yh)}
 
 
+def rund_aus_fotos(koerper_auto, rand=0.1):
+    """Gemessene Rundkoerper aus audit/koerper_auto.json, die der Generator baut (bauteile.drehkoerper_aus_wolkenrest): form 'rund', mass_quelle 'foto_umriss'
+    (Umriss aus Fotokanten - Wolken-Rundkoerper zaehlen NICHT, KERNMETHODE), angenommen != false, Profil >= 4 Hoehen. -> [(id, x, y, r_schaft)]; r_schaft = groesster
+    Schaftradius des bereinigten Profils (rund_aus_umriss.profil_bereinigen wie im Generator), ohne Traufe/Dach."""
+    if not os.path.exists(koerper_auto): return []
+    out = []
+    for H in json.load(open(koerper_auto)).get("haufen", []):
+        P = H.get("profil") or []
+        if H.get("form") != "rund" or H.get("mass_quelle") != "foto_umriss" or len(P) < 4 or H.get("angenommen") is False: continue
+        r0_ = (H.get("umriss") or {}).get("start_wolke", {}).get("r") or (H.get("kreis_wolke") or {}).get("r")
+        if r0_:
+            try:
+                from rund_aus_umriss import profil_bereinigen
+                P, _ = profil_bereinigen(P, r0_)
+            except Exception: pass
+        out.append((H.get("id", ""), float(H["kreis"]["x"]), float(H["kreis"]["y"]), float(max(p[1] for p in P))))
+    return out
+
+
+def lod2_deckung(poly, x, y, r, rand=0.1):
+    """Anteil der LoD2-Grundflaeche poly (u/v), den der Kreis (x, y, r + rand) deckt."""
+    cs = CrossSection([np.asarray(poly, float).tolist()]); a = cs.area()
+    return float((cs ^ CrossSection.circle(float(r) + rand, 96).translate((float(x), float(y)))).area() / a) if a > 1e-6 else 0.0
+
+
+def nebenteile_durch_rund(polys, fl, haupt, rund, deckung_min=0.8, rand=0.1, lid=""):
+    """28.11.2026 (Audit Schwabentor: LoD2-Teil 1 = Prisma 2,99 x 2,65 m mit ANNAHME Flachdach 13,69 m stand ZUSAETZLICH zum Foto-Rundkoerper rund0 und verdeckte dessen
+    Kegeldach): ein LoD2-NEBENteil, dessen Grundriss ein gemessener Foto-Rundkoerper zu >= deckung_min deckt, wird gar NICHT gebaut - Form aus Fotos, LoD2 nur Lage.
+    Ersetzt an der Quelle das nachtraegliche Abtragen (bauteile.lod2_teil_durch_rund, Commit 243d6d2f3): dort lief es NACH Fenstern/Baendern/aushoehlen - der Hohlraum
+    des Hauptkoerpers lag dann an der alten Fuge offen, Baender um das Prisma blieben als Reste. Hauptteil nie. -> (Menge der Indizes, Belege)."""
+    weg, belege = set(), []
+    for i, p in enumerate(polys):
+        if i == haupt or fl[i] < 0.5: continue
+        for rid, x, y, r in rund:
+            dk = lod2_deckung(p, x, y, r, rand)
+            if dk >= deckung_min:
+                weg.add(i)
+                belege.append(dict(seite="wand", element=f"LoD2-Teil {i} nicht gebaut: gedeckt vom Foto-Rundkoerper {rid} (Deckung {dk:.2f} >= {deckung_min})",
+                                   quelle=f"dach_bauen.nebenteile_durch_rund; Rundkoerper aus audit/koerper_auto.json (tools/rund_aus_umriss.py, Fotoumriss), LoD2 {lid} GroundSurface {i}",
+                                   flaeche_m2=round(float(fl[i]), 1), r_schaft=round(r, 3), hinweis="Form aus Fotos geht vor LoD2: Nebenteil-Prisma (ANNAHME-Dach) stand sonst als Kasten um Schaft/Dach"))
+                break
+    return weg, belege
+
+
 def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
     obj = json.load(open(objekt_json)); od = os.path.dirname(os.path.abspath(objekt_json)); r = obj["rahmen"]
     m0 = np.array(r["mitte_utm"], float); xh = np.array(r["xhat_utm"], float); yh = np.array(r["yhat_utm"], float); g0 = float(r["gelaende"])
@@ -108,11 +152,14 @@ def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
     fl = [0.5 * abs(np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1])) for p in polys]
     haupt = int(np.argmax(fl)); lid = obj["lod2"]["id"]
     belege = []; teile = []
+    ersetzt, bel_r = (set(), []) if os.environ.get("LOD2_NEBENTEIL_IMMER") == "1" else nebenteile_durch_rund(polys, fl, haupt, rund_aus_fotos(os.path.join(od, "audit", "koerper_auto.json")), lid=lid)
+    belege += bel_r
     for i, uv in enumerate(polys):
-        if fl[i] < 0.5: continue
+        if fl[i] < 0.5 or i in ersetzt: continue
         cs = CrossSection([uv.tolist()])
         if i != haupt:                                                                  # nur in Nachbarteile hineinwachsen, aussen unveraendert
-            andere = [CrossSection([q.tolist()]) for j, q in enumerate(polys) if j != i and fl[j] >= 0.5]
+            andere = [CrossSection([q.tolist()]) for j, q in enumerate(polys) if j != i and fl[j] >= 0.5 and j not in ersetzt]
+            if not andere: andere = [CrossSection([polys[haupt].tolist()])]
             nb = andere[0]
             for q in andere[1:]: nb = nb + q
             cs = cs + (cs.offset(UEBERLAPP, JoinType.Miter) ^ nb.offset(UEBERLAPP, JoinType.Miter))   # Bruecke: LoD2-Teile haben oft Spalt (Schwabentor ~5 cm)
