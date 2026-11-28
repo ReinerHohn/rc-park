@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""neben_details.py <objekt.json> [--daten DIR] [--stl a.stl] [--aus DIR] [--max 24] [--kandidaten 6] [--ohne-verdecker] - je erkanntem Bauteil eine DETAILANSICHT Foto | Modell
+"""neben_details.py <objekt.json> [--daten DIR] [--stl a.stl] [--aus DIR] [--max 24] [--kandidaten 6] [--ohne-verdecker] [--nur praefix,...] - je erkanntem Bauteil eine DETAILANSICHT Foto | Modell
 aus der dafuer besten SfM-Kamera -> audit/neben_detail_<bauteil>.jpg, Uebersicht audit/neben_details.jpg (Raster), Wahl + Wertung audit/neben_details.json.
 
 Anlass 22.11.2026 (0_DURCHBRUCH_AGENTEN_SCHLEIFE.md, Lehre "Ein Nebenbild reicht nicht"): am festen Nebenbild neben_eigen__IMG_20261106_113231 (Steilblick,
@@ -495,6 +495,8 @@ def main(argv=None):
     TA, FA = (np.concatenate([T, extra[0]]), np.concatenate([FN, extra[1]])) if extra else (T, FN)   # einmal zusammenfuegen (Sicht-Render), T/FN = Sicht auf TA[:len(T)]
     T, FN = TA[:len(T)], FA[:len(FN)]
     B = bauteile_sammeln(audit, T, daten)
+    if "--nur" in a:                                                               # 25.11.2026 TEILBAU (tools/bauteil_schleife.py): nur Bauteile mit diesen Namens-Praefixen
+        nur_ = [p_ for p_ in opt("--nur", "").split(",") if p_]; B = [b for b in B if any(b["name"].startswith(p_) for p_ in nur_)]
     B.sort(key=lambda b: (not b["profil"], -((b["r"] * 2) ** 2 if b["art"] == "rund" else (b["u1"] - b["u0"])) * (b["z1"] - b["z0"])))
     if len(B) > mx: print(f"{len(B)} Bauteile, nur die ersten {mx} (Profil-Bauteile, dann groesste) - Rest mit --max"); B = B[:mx]
     print(f"{len(T)} Dreiecke, {len(kams)} Messkameras mit Foto, {len(B)} Bauteile")

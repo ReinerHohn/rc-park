@@ -12,7 +12,9 @@ with tempfile.TemporaryDirectory() as T:
         dict(bauteil="laterne", masse=dict(spitze_z=50.25, krempe_z=48.0), toleranz_m=0.6),
         # Tor: lichte Masse gegen lichte, Aussen-Scheitel gegen aussenmass; Kaempfer als Handannahme (angezeigt, nicht geurteilt)
         dict(bauteil="tor", masse=dict(breite=4.4, scheitel=6.3, scheitel_aussen=6.7, kaempfer=4.0), toleranz_m=0.4, hand_annahme=dict(kaempfer="test"))]), open(os.path.join(T, "referenz_hand.json"), "w"))
-    json.dump(dict(f00=dict(oeffnungen=[dict(gebaut=True, breite=4.5, scheitel=6.22, kaempfer=2.99, aussenmass=dict(scheitel=6.6, breite=5.26))])), open(os.path.join(T, "audit", "oeffnungen_auto.json"), "w"))
+    json.dump(dict(f00=dict(oeffnungen=[dict(gebaut=True, breite=4.5, scheitel=6.22, kaempfer=2.99, aussenmass=dict(scheitel=6.6, breite=5.26))]),
+                   f01=dict(oeffnungen=[dict(gebaut=True, breite=4.95, scheitel=6.9, kaempfer=3.9, aussenmass=dict(scheitel=7.3, breite=5.5))])), open(os.path.join(T, "audit", "oeffnungen_auto.json"), "w"))
+    json.dump(dict(f00=dict(uhren=[dict(d_aussen=2.0, z=40.0)])), open(os.path.join(T, "audit", "uhren_auto.json"), "w"))     # 26.11.2026 rote Probe: Tor = Seite der Uhr (f00), nicht die breiteste Oeffnung (f01 4,95)
     json.dump(dict(haufen=[dict(punkte=100, form="rund", kreis=dict(x=0, y=0, r=1.6), kasten=[0, 0, 1, 1, 1, 11.7]),
                            dict(punkte=50, form="kasten", kasten=[0, 0, 0, 1, 1, 30])]), open(os.path.join(T, "audit", "koerper_auto.json"), "w"))
     sch = []
@@ -24,6 +26,7 @@ with tempfile.TemporaryDirectory() as T:
     r = subprocess.run([sys.executable, os.path.join(H, "hand_vergleich.py"), oj], capture_output=True, text=True)
     erg = {b["bauteil"]: b for b in json.load(open(os.path.join(T, "audit", "hand_vergleich.json")))["bauteile"]}
     fehler = [b for b in ("treppenturm", "zeltdach_ueberstand", "laterne", "tor") if erg[b]["urteil"] != "PASST"]
+    if erg["tor"]["masse"]["breite"]["ist"] != 4.5: fehler.append("tor: Seite der Uhr (f00) statt breiteste Oeffnung (f01)")
     if erg["tor"]["masse"]["scheitel_aussen"]["ist"] != 6.6 or not erg["tor"]["masse"]["kaempfer"].get("hand_annahme"): fehler.append("tor: aussen/annahme")
     R_ = json.load(open(os.path.join(T, "referenz_hand.json"))); R_["bauteile"][3].pop("hand_annahme"); json.dump(R_, open(os.path.join(T, "referenz_hand.json"), "w"))
     subprocess.run([sys.executable, os.path.join(H, "hand_vergleich.py"), oj], capture_output=True, text=True)      # ohne Annahme-Vermerk muss der Kaempfer wieder urteilen
