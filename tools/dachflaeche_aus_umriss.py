@@ -199,11 +199,59 @@ def auswerten(je, n_hoehen_max):
     erg.update(gueltig=True, grund=None); return erg
 
 
+PF_TOL_MIN = 0.07      # Fototoleranz der Profilform mindestens 7 cm (= 0,8 mm Druck-Mindestmass in H0 1:87; feiner ist im Modell nicht darstellbar)
+PF_TOL_PX = 3.0        # ... sonst 3 Pixel an der Achse (Maskenkante +-1 px, Ziegel-/Firstrauschen)
+PF_MIN_LAENGE = 1.5    # mind. 1,5 m Dachflaeche oberhalb des Traufschattens je Foto
+PF_RAND = 0.3          # Abstand ueber der Traufschatten-Grenze
+
+
+def traufschatten_z(z_t, r_ecke, elev_grad):
+    """Bis zu welcher Hoehe die Traufe (Ecke, Abstand r_ecke von der Achse) die Silhouette an der Achse VERDECKT: von unten unter dem Hoehenwinkel elev sieht man
+    an der Achsenzeile noch die Traufkante, nicht die Dachflaeche (Perspektive). Reine Geometrie, keine Objektkonstante."""
+    return z_t + r_ecke * math.tan(math.radians(max(elev_grad, 0.0))) + PF_RAND
+
+
+def profil_form(mess, z_t, r_ecke, z_f):
+    """EBEN oder GEKRUEMMT aus den Fotos selbst (28.11.2026, Nutzer: 'Kette muss die Dachform automatisch erkennen').
+    mess: Liste dict(foto, hz {z: Halbbreite an der Achse}, elev Grad, mpp m/px). Je Foto nur der Teil OBERHALB des Traufschattens (traufschatten_z) bis z_f:
+    Gerade h(z) und Parabel einpassen; Pfeilhoehe der Parabel ueber die gemessene Laenge (= groesste Abweichung einer gleichmaessigen Kruemmung von der Geraden, m)
+    gegen die Fototoleranz max(PF_TOL_PX x m/px, PF_TOL_MIN). Foto stimmt 'eben', wenn Pfeil < Toleranz, sonst 'konkav'/'konvex' (Vorzeichen).
+    Form gilt, wenn >= MIN_FOTOS Fotos messen und >= KONSENS davon dieselbe Stimme haben; sonst 'unbestimmt' (Aufrufer: Fallback Ebene, gemeldet)."""
+    je = []
+    for m in mess:
+        z0 = traufschatten_z(z_t, r_ecke, m["elev"]); zz = np.array([z for z in sorted(m["hz"]) if z0 <= z <= z_f], float)
+        if len(zz) < 5 or zz[-1] - zz[0] < PF_MIN_LAENGE: continue
+        h = np.array([m["hz"][round(float(z), 2)] for z in zz]); L = zz[-1] - zz[0]
+        A1 = np.c_[zz, np.ones_like(zz)]; r1 = h - A1 @ np.linalg.lstsq(A1, h, rcond=None)[0]
+        q = np.linalg.lstsq(np.c_[(zz - zz.mean()) ** 2, zz, np.ones_like(zz)], h, rcond=None)[0]
+        pfeil = float(abs(q[0]) * L * L / 8.0); tol = max(PF_TOL_PX * float(m.get("mpp") or 0.0), PF_TOL_MIN)
+        st = "eben" if pfeil < tol else ("konkav" if q[0] > 0 else "konvex")      # q > 0: Halbbreite nimmt nach oben immer langsamer ab = Flaeche oben steiler (geschweift)
+        st_ = float(m.get("stuetz") or 1.0); pp_ = np.polyfit(zz, h, 1); sl_ = float(pp_[0]) / st_      # Halbbreite an der Achse = Stuetzfunktion des Rechtecks (|cos| + |sin| x Abstand)
+        r_ref = float(np.polyval(pp_, z_f - 1.0)) / st_                               # Abstand Achse -> Flaeche 1 m unter dem Fuss (Ebene aus dem freien Silhouettenteil)
+        je.append(dict(foto=m["foto"], z0=round(float(zz[0]), 2), z1=round(float(zz[-1]), 2), pfeil=round(pfeil, 3), tol=round(tol, 3),
+                       neigung_grad=round(math.degrees(math.atan2(1.0, abs(sl_))), 1) if abs(sl_) > 1e-6 else 90.0, r_ref=round(r_ref, 3), dr_dz=round(sl_, 4),
+                       rms_gerade=round(float(np.sqrt((r1 ** 2).mean())), 3), steigung=round(float(np.polyfit(zz, h, 1)[0]), 3), stimme=st))
+    erg = dict(fotos=len(je), quelle="dachflaeche_aus_umriss.profil_form: Silhouette oberhalb des Traufschattens, Pfeilhoehe gegen Fototoleranz", je_foto=je)
+    if len(je) < MIN_FOTOS: erg.update(form="unbestimmt", grund=f"nur {len(je)} Fotos sehen >= {PF_MIN_LAENGE} m Dachflaeche ueber dem Traufschatten"); return erg
+    st = {}
+    for j in je: st[j["stimme"]] = st.get(j["stimme"], 0) + 1
+    best = max(st, key=st.get); erg.update(stimmen=st, pfeil_median=round(float(np.median([j["pfeil"] for j in je])), 3), tol_median=round(float(np.median([j["tol"] for j in je])), 3),
+                                          rms_gerade_median=round(float(np.median([j["rms_gerade"] for j in je])), 3),
+                                          neigung_grad_median=round(float(np.median([j["neigung_grad"] for j in je])), 1),
+                                          # EBENE aus dem freien Teil (Median ueber die Fotos, ANNAHME: alle Seiten gleich geneigt - je Seite trennen ist offen): r(z) = r_ref + dr_dz (z - z_ref).
+                                          # Liegt die Traufkante (r_ecke-Rechteck) AUSSERHALB dieser Ebene auf Traufhoehe, hat das Dach unten einen flacheren Teil (Aufschiebling/Knick):
+                                          # z_ebene_trifft_traufe = Hoehe, auf der die Ebene die Traufhalbbreite erreicht (Bauplan: Knick zwischen z_t und dort, Lage aus Traufkante).
+                                          ebene=dict(z_ref=round(z_f - 1.0, 2), r_ref=round(float(np.median([j["r_ref"] for j in je])), 3), dr_dz=round(float(np.median([j["dr_dz"] for j in je])), 4)))
+    if st[best] < MIN_FOTOS or st[best] < KONSENS * len(je): erg.update(form="unbestimmt", grund=f"Fotos uneins {st}"); return erg
+    erg.update(form="eben" if best == "eben" else "gekruemmt", kruemmung=None if best == "eben" else best, konsens=round(st[best] / len(je), 2), grund=None); return erg
+
+
 def main(argv=None):
     import cv2, flaeche_ortho as FO, dach_aus_fotos as DA
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--profil"); ap.add_argument("--aus"); ap.add_argument("--bild"); ap.add_argument("--max-fotos", type=int, default=300)
     ap.add_argument("--nur-messen", action="store_true"); ap.add_argument("--root"); ap.add_argument("--cache")
     ap.add_argument("--ohne_dom1", action="store_true", help="kein DOM1-Veto der Fotoflaeche (nur Test)")
+    ap.add_argument("--neue-masken", type=int, default=250, help="hoechstens so viele fehlende Himmelsmasken neu rechnen (CPU ~1,3 s je Foto; 0 = nur Cache wie bis 28.11.)")
     a = ap.parse_args(argv)
     od = os.path.dirname(os.path.abspath(a.objekt)); Au = os.path.join(od, "audit"); pp = a.profil or os.path.join(Au, "dach_profil.json")
     try: D = json.load(open(pp))
@@ -213,18 +261,28 @@ def main(argv=None):
     A = np.array(SF["achse"], float) if SF.get("achse") else np.array(D["o"], float) + D["achse_uv"][0] * np.array(D["d"]) + D["achse_uv"][1] * np.array(D["n"])
     zo = [E["z_oben"] for E in (TF.get("seiten") or {}).values() if E.get("gueltig")]; z_t = float(np.median(zo)) if zo and TF.get("gueltig") else float(D["z0"])
     z_hi = float(SF.get("spitze_z") or (D["scheiben"][-1][0] + 2)); zs = np.round(np.arange(z_t, z_hi + 1e-9, SCHRITT), 2)
-    obj, cams = FO.kameras_laden(a.objekt); cache = a.cache or os.path.join(Au, "himmel_cache"); mess = []; bilder = []
+    obj, cams = FO.kameras_laden(a.objekt); cache = a.cache or os.path.join(Au, "himmel_cache"); mess = []; bilder = []; pf_mess = []; n_neu = 0
     print(f"Achse {A.round(2)}, Traufe z {z_t:.2f} ({'traufe_foto' if zo else 'z0'}), Suche bis z {z_hi:.2f}; {len(cams)} Kameras")
     for nr, (c, pf) in sorted(cams.items()):
         if len(mess) >= a.max_fotos: break
         _, _, C = FO.projektion(np.array([[A[0], A[1], z_t]]), c)
         if math.hypot(C[0] - A[0], C[1] - A[1]) < ABSTAND_MIN: continue
         wh = c.get("bild"); W0, H0 = (int(wh[0]), int(wh[1])) if wh else (int(round(c["cx"] * 2)), int(round(c["cy"] * 2)))
-        M_, s = DA.himmel_laden(dict(name=nr, W0=W0, H0=H0, foto=pf), cache, nur_cache=True)
+        q_, zc_, _ = FO.projektion(np.array([[A[0], A[1], z_t], [A[0], A[1], z_hi]]), c)
+        if (zc_ <= 0).any() or not ((q_[:, 0] >= 0) & (q_[:, 0] < W0) & (q_[:, 1] >= 0) & (q_[:, 1] < H0)).any(): continue    # Dachachse nicht im Bild: keine Maske rechnen
+        neu_ = not os.path.exists(os.path.join(cache, f"umriss_{nr}.png")) and not os.path.exists(os.path.join(cache, f"{nr}.kein"))
+        if neu_ and n_neu >= a.neue_masken: continue
+        M_, s = DA.himmel_laden(dict(name=nr, W0=W0, H0=H0, foto=pf), cache, nur_cache=not neu_)
+        n_neu += int(neu_)
         if M_ is None: continue
         def proj(X, c=c, s=s): q, zc, _ = FO.projektion(np.atleast_2d(X), c); return q * s, zc
         hz = breite_messen(M_, proj, A, zs, C)
-        if len(hz) >= 20: mess.append((nr, math.degrees(math.atan2(C[1] - A[1], C[0] - A[0])), hz)); bilder.append((nr, pf, c, s, hz))
+        if len(hz) >= 20:
+            mess.append((nr, math.degrees(math.atan2(C[1] - A[1], C[0] - A[0])), hz)); bilder.append((nr, pf, c, s, hz))
+            p0_, _ = proj(np.array([[A[0], A[1], z_t]])); b_ = np.array([A[0] - C[0], A[1] - C[1]]); b_ /= max(np.linalg.norm(b_), 1e-9)
+            p1_, _ = proj(np.array([[A[0] - b_[1], A[1] + b_[0], z_t]])); mpp_ = 1.0 / max(float(np.linalg.norm(p1_ - p0_)), 1e-9)      # m je Maskenpixel (dort wird gemessen)
+            dd_ = np.asarray(D["d"], float)[:2]; dd_ = dd_ / max(np.linalg.norm(dd_), 1e-9); cphi = abs(float(b_ @ dd_)); sphi = math.sqrt(max(0.0, 1 - cphi * cphi))
+            pf_mess.append(dict(foto=nr, hz=hz, elev=math.degrees(math.atan2(z_t - C[2], math.hypot(C[0] - A[0], C[1] - A[1]))), mpp=mpp_, stuetz=cphi + sphi))
     if os.environ.get("DACHFLAECHE_DIAG"):
         for nm, az, hz in mess:
             zz = sorted(hz); print(f"  {nm[-24:]:24s} az {az:6.0f} z {zz[0]:.1f}..{zz[-1]:.1f} n {len(zz):3d} | " + " ".join(f"{z:.0f}:{hz[z]:.2f}" for z in zz[::10]))
@@ -257,6 +315,20 @@ def main(argv=None):
             if r_ is None: continue
             cb, zb, fe, nz = r_; je.append(dict(foto=nm, c=cb, z_fuss=zb, fehler=round(fe[(zb, cb)], 3), fehler_gerade=round(min([v for (z_, c_), v in fe.items() if c_ == 0.0] or [float("nan")]), 3), hoehen=nz))
         E.update(auswerten(je, int(round((max(z_fs) + 0.8 - z_t - 0.3) / SCHRITT)) + 1)); E["je_foto"] = je
+        # 28.11.2026 PROFILFORM eben/gekruemmt aus dem Silhouettenteil OBERHALB des Traufschattens (die c-Familie oben mischt den Traufschatten ein: von unten zeigt
+        # die Achsenzeile bis z_t + r_ecke tan(Hoehenwinkel) die Traufkante -> scheinbar flache Traufe = 'geschweift'). Eben + Konsens -> Familie 'gerade' (Ebenen),
+        # gekruemmt -> c-Familie bleibt; unbestimmt -> nichts geaendert (Fallback wie bisher), gemeldet.
+        r_ecke = max(float(np.linalg.norm(o_ + u * d_ + v * n_ - A)) for u in (rg[1], rg[2]) for v in (rg[3], rg[4]))
+        PF = profil_form(pf_mess, z_t, r_ecke, float(E.get("z_fuss") or E.get("z_fuss_knick") or z_f)); E["profil_form"] = {k: v for k, v in PF.items() if k != "je_foto"}
+        E["profil_form"]["je_foto"] = PF["je_foto"][:400]; E["profil_form"]["r_ecke"] = round(r_ecke, 3)
+        if PF["form"] == "eben":
+            if E.get("familie") != "gerade" or not E.get("gueltig"):
+                E.update(familie_c=E.get("familie"), grund_c=E.get("grund"), familie="gerade", c_gebaut_grund=f"Profilform eben aus {PF['fotos']} Fotos (Pfeil {PF['pfeil_median']} m < Toleranz {PF['tol_median']} m)")
+            if E.get("z_fuss") is None: E["z_fuss"] = E.get("z_fuss_knick")
+            E.update(gueltig=True, grund=None)
+        print(f"PROFILFORM {PF['form']} {PF.get('kruemmung') or ''}: {PF['fotos']} Fotos ueber dem Traufschatten, Stimmen {PF.get('stimmen')}, Pfeil {PF.get('pfeil_median')} m "
+              f"(Toleranz {PF.get('tol_median')} m, RMS Gerade {PF.get('rms_gerade_median')} m), Neigung {PF.get('neigung_grad_median')} Grad, Ebene {PF.get('ebene')}; {PF.get('grund') or ''}")
+        if PF["form"] == "gekruemmt" and E.get("familie") == "gerade": E["hinweis_profil"] = f"Profilform {PF['kruemmung']} ({PF['stimmen']}), c-Familie sagt gerade - c-Familie gebaut"
         if E.get("gueltig") and not a.ohne_dom1: E.update(veto_block(D, obj, eave, fuss, z_t, E))
     print(f"{len(mess)} Fotos mit Silhouette; Fuss in {E.get('fotos_mit_fuss')} (z {E.get('z_fuss')}, Streuung {E.get('z_fuss_streuung')}, {E.get('fuss')}); "
           + (f"FAMILIE {E['familie']} (c {E['c']}, Konsens {E['konsens']}, Restfehler {E['fehler_median']} m, gerade waere {E['fehler_gerade_median']} m), gute Fotos {E['fotos_gut']} {E['stimmen_gut']}" if E.get("gueltig") else f"UNGUELTIG: {E.get('grund')} {E.get('stimmen_gut', '')}"))
