@@ -18,6 +18,8 @@ PRUEFT (jede Verletzung = eine Zeile 'FEHLER <CODE>: ...', die Kette bricht ab):
                       vorhanden, compile() (in-memory, kein .pyc) bzw. bash -n.
   UNDEFINIERT         neue undefinierte Namen (tools/test_undefinierte_namen.py, pyflakes) in einem dieser Werkzeuge (Fall q5,q95 im Kommentar). Fehlt pyflakes: Hinweis.
   PLATZ               Platztor (Aufrufer reicht die Funktion herein, gesamtkette: platz_tor_rc/platz_fehler).
+  TEILBAU_IN_OBJEKT   (28.11.2026) voller Lauf (kein --teilbau), aber objekt.json traegt den Teilbau-Marker 'teilbau' oder 'fassade_fein' zeigt ausserhalb
+                      von <daten>/<ziel> (z. B. rc-park_teilbau/.../teil_*/daten/fassade_fein) - Kette 1127b/1128a lasen so das Wandbild eines Teilbaus vom 26.11.
 Aufruf als Werkzeug: rc 0 = alles da, 3 = PREFLIGHT ROT. In der Kette: gesamtkette.main() ruft pruefen() vor der ersten Stufe. Test: tools/test_kette_preflight.py.
 Python: nur Standardbibliothek (python3 -I)."""
 import os, re, sys, ast, json, shlex, subprocess, argparse
@@ -103,10 +105,24 @@ def _undefiniert(root, namen):
     return f, ""
 
 
-def pruefen(root, ziel, quelle=None, dran=(), platz=None, undefiniert=True):
-    """-> (fehler [(code, text)], hinweise [text]). dran = Namen der Stufen dieses Laufs. platz = Funktion () -> '' | Fehlertext."""
+def teilbau_in_objekt(obj, daten=None, ziel=""):
+    """TEILBAU_IN_OBJEKT (28.11.2026): Teilbau-Eintraege in der objekt.json eines VOLLEN Laufs -> Liste Fehlertexte (mit der Zeile, die zu entfernen ist).
+    Ursache damals: Stand aus einer Arbeitskopie mit verknuepftem modelle/<ziel> eingefroren, Teilbau schrieb ueber die Verknuepfung in die echte objekt.json."""
+    out = []; o = obj or {}; mo = f"modelle/{ziel}/objekt.json" if ziel else "objekt.json"
+    if o.get("teilbau"): out.append(f"{mo} enthaelt den Teilbau-Marker \"teilbau\": {json.dumps(o['teilbau'], ensure_ascii=False)[:200]} - Schluessel entfernen")
+    q = o.get("fassade_fein")
+    if q:
+        aussen = "rc-park_teilbau" in str(q).split(os.sep) or bool(daten and os.path.isabs(q) and not os.path.realpath(q).startswith(os.path.realpath(daten) + os.sep))
+        if aussen: out.append(f"{mo} Zeile \"fassade_fein\": \"{q}\" zeigt ausserhalb des Datenordners {daten or '<daten>/' + ziel} (Teilbau-/Fremd-Wandbild) - Schluessel entfernen")
+    return out
+
+
+def pruefen(root, ziel, quelle=None, dran=(), platz=None, undefiniert=True, teilbau=False, daten=None):
+    """-> (fehler [(code, text)], hinweise [text]). dran = Namen der Stufen dieses Laufs. platz = Funktion () -> '' | Fehlertext.
+    teilbau = Lauf ist ein Teilbau (dort gehoeren 'teilbau'/'fassade_fein' in die Kopie); daten = Datenordner des Laufs (gesamtkette: D)."""
     F, H = [], []; dran = set(dran)
     obj, why = _obj(root, ziel)
+    if obj is not None and not teilbau: F += [("TEILBAU_IN_OBJEKT", t_) for t_ in teilbau_in_objekt(obj, daten, ziel)]
     if obj is None and "anlegen" not in dran: F.append(("OBJEKT_FEHLT", f"modelle/{ziel}/objekt.json {why} - zuerst Stufe 'anlegen' (--ab anlegen)"))
     baut = bool(dran & set(STUFEN_BAU)); liest = bool(dran & set(STUFEN_STL))
     if obj is not None or "anlegen" not in dran:

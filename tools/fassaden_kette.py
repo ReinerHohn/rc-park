@@ -345,10 +345,27 @@ def kantenglatt(f, objekt_json, art="Relief"):
                     hinweis=f"ANNAHME: Struktur feiner als {dm * 100:.0f} cm (0,8 mm H0) ohne Fotokante in 0,15 m = Netz-/Mono-Rauschen; Bild relief/{os.path.basename(fo)[:-4]}.jpg")
 
 
+_FEIN_GEWARNT = set()
+
+
+def teilbau_fremd_fein(o, q, daten):
+    """28.11.2026 GUARD (Kette 1127b/1128a lasen das Wandbild des Teilbaus teil_tor_durchfahrt_20261126_203742 vom 26.11. statt des eigenen <daten>/fassade_fein):
+    ausserhalb eines Teilbaus (RCPARK_TEILBAU != 1) gilt objekt.json 'fassade_fein' nur, wenn objekt.json KEINEN 'teilbau'-Marker traegt und der Pfad nicht unter
+    rc-park_teilbau liegt. Sonst WARNUNG + None (fein_ordner nimmt dann <daten>/fassade_fein). -> q oder None."""
+    if not q or os.environ.get("RCPARK_TEILBAU") == "1": return q
+    if o.get("teilbau") or "rc-park_teilbau" in str(q).split(os.sep):
+        if q in _FEIN_GEWARNT: return None
+        _FEIN_GEWARNT.add(q); print(f"WARNUNG fein_ordner: objekt.json 'fassade_fein' = {q} stammt aus einem TEILBAU (Marker 'teilbau' {'ja' if o.get('teilbau') else 'nein'}) - im vollen Lauf "
+              f"NICHT gelesen, Wandbild aus {daten}/fassade_fein. objekt.json bereinigen (Schluessel 'fassade_fein' und 'teilbau' entfernen)", flush=True)
+        return None
+    return q
+
+
 def fein_ordner(objekt_json):
     """Ordner des feinen Wandbilds (Kettenstufe fenster: fassade_ortho --zelle 0.01 --einzeln -> <daten>/fassade_fein). objekt.json 'fassade_fein' (relativ zum Repo oder absolut)
     geht vor, sonst /media/oem/scan/rc-park_daten/<objektordner>/fassade_fein wie tools/gesamtkette.py. '' wenn nicht da."""
-    od = os.path.dirname(os.path.abspath(objekt_json)); q = json.load(open(objekt_json)).get("fassade_fein")
+    od = os.path.dirname(os.path.abspath(objekt_json)); o_ = json.load(open(objekt_json)); q = o_.get("fassade_fein")
+    q = teilbau_fremd_fein(o_, q, os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od)))
     for p in ([q if os.path.isabs(q) else os.path.join(os.path.dirname(os.path.dirname(od)), q)] if q else []) + [os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od), "fassade_fein")]:
         if os.path.exists(os.path.join(p, "fassaden.json")): return p
     return ""

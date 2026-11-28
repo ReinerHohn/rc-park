@@ -199,6 +199,17 @@ def _kopie(q, z, verknuepft=()):
     else: shutil.copy2(q, z, follow_symlinks=False)
 
 
+def verknuepft_im_stand(stand_dir, ziel):
+    """28.11.2026 (Teilbau schrieb in die ECHTE objekt.json): Eintraege des Standes unter repo/modelle, die Verknuepfungen sind (statt Kopien).
+    Ursache: einfrieren() aus einer Arbeitskopie (merge_probe34), deren modelle/<ziel> eine Verknuepfung auf den Haupt-Checkout war - _kopie() kopierte die
+    VERKNUEPFUNG; der Teilbau (ueberlagerung) schrieb dann objekt.json 'fassade_fein'/'teilbau' + audit/relief ueber sie in den echten Objektordner und der volle Lauf
+    las das Wandbild des Teilbaus. -> Liste [(pfad, ziel_der_verknuepfung)]; leer = Stand ist eingefroren."""
+    SM = os.path.join(stand_dir, "repo", "modelle")
+    kand = [os.path.join(SM, n) for n in (os.listdir(SM) if os.path.isdir(SM) else []) if n != "stl"]
+    kand += [os.path.join(SM, "stl", n) for n in (os.listdir(os.path.join(SM, "stl")) if os.path.isdir(os.path.join(SM, "stl")) else [])]
+    return [(p, os.path.realpath(p)) for p in kand if os.path.islink(p)]
+
+
 def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     """Stand des letzten VOLLEN Laufs sichern -> <wurzel>/<ziel>/stand_<laufstart>/ {repo/modelle/<ziel>, <ziel>_gen.py, stl/<STL>, daten/..., stand.json}."""
     if kette_laeuft(ziel): raise Verweigert(f"es laeuft gerade eine Kette fuer {ziel} - nach dem Laufende einfrieren")
@@ -232,8 +243,9 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     tmp = sd + ".tmp"
     if os.path.exists(tmp): raise Verweigert(f"{tmp} existiert (abgebrochenes Einfrieren?) - ansehen, dann beiseite legen")
     os.makedirs(os.path.join(tmp, "repo", "modelle", "stl"))
-    _kopie(Z, os.path.join(tmp, "repo", "modelle", ziel)); _kopie(gen, os.path.join(tmp, "repo", "modelle", os.path.basename(gen)))
-    _kopie(stl, os.path.join(tmp, "repo", "modelle", "stl", os.path.basename(stl)))
+    # 28.11.2026: realpath - ist modelle/<ziel> (Generator, STL) in der Arbeitskopie eine Verknuepfung, wird der INHALT eingefroren, nicht die Verknuepfung
+    _kopie(os.path.realpath(Z), os.path.join(tmp, "repo", "modelle", ziel)); _kopie(os.path.realpath(gen), os.path.join(tmp, "repo", "modelle", os.path.basename(gen)))
+    _kopie(os.path.realpath(stl), os.path.join(tmp, "repo", "modelle", "stl", os.path.basename(stl)))
     os.makedirs(os.path.join(tmp, "daten"))
     for n in DATEN_KOPIE:
         if os.path.exists(os.path.join(D, n)): _kopie(os.path.join(D, n), os.path.join(tmp, "daten", n))
@@ -368,7 +380,10 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     for n in eigen: _kopie(os.path.join(SM, n), os.path.join(R, "modelle", n), verknuepft=("sfm",) if n == ziel else ())
     for n in os.listdir(os.path.join(SM, "stl")): _kopie(os.path.join(SM, "stl", n), os.path.join(R, "modelle", "stl", n))
     _kopie(os.path.join(stand_dir, "daten"), os.path.join(aus, "daten"), verknuepft=DATEN_VERKNUEPFT)
-    oj = os.path.join(R, "modelle", ziel, "objekt.json"); o = json.load(open(oj))
+    oj = os.path.join(R, "modelle", ziel, "objekt.json")
+    if not os.path.realpath(oj).startswith(os.path.realpath(aus) + os.sep):      # 28.11.2026: nie ueber eine Verknuepfung in die echte objekt.json schreiben
+        raise Verweigert(f"objekt.json der Teilbau-Kopie {oj} liegt in Wahrheit unter {os.path.realpath(oj)} (ausserhalb von {aus}) - verweigert, der volle Lauf wuerde die Teilbau-Eintraege lesen")
+    o = json.load(open(oj))
     o["fassade_fein"] = os.path.join(aus, "daten", "fassade_fein")          # Bau (fassaden_kette.fein_ordner) liest das feine Wandbild der Kopie, nicht des vollen Laufs
     o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)
     json.dump(o, open(oj, "w"), indent=1, ensure_ascii=False)
@@ -404,6 +419,9 @@ def lauf(ziel, bauteil, stand_dir=None, wurzel=WURZEL, aus=None, code_tools=T, k
     if kette_laeuft(ziel): raise Verweigert(f"es laeuft gerade eine Kette fuer {ziel} (CPU/GPU gehoeren ihr; ein Teilbau rechnet nicht parallel)")
     t0 = time.time(); stand_dir = stand_dir or neuester_stand(ziel, wurzel); P = planen(stand_dir, bauteil, code_tools)
     S = json.load(open(os.path.join(stand_dir, "stand.json")))
+    vk = verknuepft_im_stand(stand_dir, ziel)
+    if vk: raise Verweigert(f"Stand {stand_dir} ist NICHT eingefroren: " + "; ".join(f"{os.path.relpath(p, stand_dir)} -> {q}" for p, q in vk[:4])
+                            + " (Verknuepfung statt Kopie - ein Teilbau schriebe in den echten Objektordner). Nach dem naechsten vollen Lauf neu einfrieren: bauteil_schleife.py einfrieren " + ziel)
     aus = os.path.abspath(aus or os.path.join(wurzel, ziel, f"teil_{bauteil}_{time.strftime('%Y%m%d_%H%M%S')}"))
     if os.path.exists(aus): raise Verweigert(f"{aus} existiert - eigener Ordner je Teilbau")
     _platz(os.path.dirname(aus), sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten")))
