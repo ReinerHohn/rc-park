@@ -1,4 +1,4 @@
-# Werkzeuge: wolke_dicht (103)
+# Werkzeuge: wolke_dicht (104)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
@@ -24,6 +24,7 @@
 - `tools/handy_dicht_nachlauf.sh` [sh] handy_dicht_nachlauf.sh - zweite Nachtstufe nach tools/handy_nachlauf.sh: dichte Wolke der registrierten Handyfotos 26.11. (Schwabentor). Wartet auf "FERTIG" in $Z/nachlauf.log, da
 - `tools/handy_fusion_nachlauf.sh` [sh] handy_fusion_nachlauf.sh - Mehrmethoden-Fusion der Handy-Teilmodell-Wolke (Nutzer 27.11.: "mehrere Methoden, mergen, lieber mehr Zeit, hoehere Qualitaet"). A = Teilfusion (laeuft a
 - `tools/helm_profil_wolke.py` [-] helm_profil_wolke.py - Profil r(z) eines N-eckigen Helms/Turms (Apothem je Hoehe) aus der Fotowolke, mit Achslage und Flaechenphase (generisch, kein Objektname).
+- `tools/holz_tiefe.py` [seg] holz_tiefe.py - TIEFE (und Breite) der Galerie-Hoelzer AUS DEN FOTOS (25.11.2026, Befund Galerie-Kamera-Agent: Pfosten-/Raehm-/Knaggentiefe war nur ANNAHME min(Breite, Konsolen-Qua
 - `tools/iphone_dicht.py` [col] iphone_dicht.py <bilder> <sparse/N> <ausgabeordner> [max_bild] - COLMAP dicht (undistort -> PatchMatch-Stereo CUDA -> Fusion). Nutzer 8.11.: Punktwolke aus iPhone-Fotos ergaenzen.
 - `tools/kachelfusion.py` [col] kachelfusion.py <dicht-ordner> <aus.ply> --ausrichtung SFM-AUSRICHTUNG.json [--kachel 12] [--radius 60] [--max_bilder 120] [--min_num_pixels 3]
 - `tools/kanten_fusion.py` [-] Median-Fusion der Kantenquellen je Wolkenpunkt (KEIN Mittelwert): Anteil_i = kan_i / vis; fusioniert = Median ueber die Quellen (bei 3 Quellen: mindestens 2 muessen den Punkt klar 

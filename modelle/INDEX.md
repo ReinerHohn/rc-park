@@ -5,7 +5,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 ## Regeln, Methode, Vorlagen
 - `modelle/KI_AUFRAEUMEN_2026-11-20.md` (3 kB) KI-konformes Aufraeumen (20.11.2026)
 - `modelle/LIZENZ_WERKZEUGE.md` (38 kB) Lizenz-Register: Werkzeuge und Daten (für späteren Verkauf der Bausätze) -> Inhalt `modelle/inhalt/LIZENZ_WERKZEUGE.md` (19 Abschnitte)
-- `modelle/METHODE_EBENEN_BAUPLAN.md` (8 kB) Methode: Bauplan je Ebene und Abweichungsschleife (ab 21.11.2026)
+- `modelle/METHODE_EBENEN_BAUPLAN.md` (9 kB) Methode: Bauplan je Ebene und Abweichungsschleife (ab 21.11.2026)
 - `modelle/METHODE_MASSTABELLE.md` (13 kB) METHODE: Masstabelle + generischer Pruefstand (das Rueckgrat jeder Modellerzeugung aus Daten)
 - `modelle/METHODE_MESSEN_DANN_BAUEN.md` (26 kB) Methode: Detail messen, Kurve anpassen, dann bauen (Ergaenzung zu VORLAGE_BAUTEIL_RUNDE.md) -> Inhalt `modelle/inhalt/METHODE_MESSEN_DANN_BAUEN.md` (10 Abschnitte)
 - `modelle/METHODE_SEITEN_SFM.md` (16 kB) Methode: Seiten-SfM für Bauten mit ähnlichen Seiten (ab 21.11.2026)
@@ -45,7 +45,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 ## Logbuecher
 - `modelle/LOGBUCH_GIEBEL_OST_KREIS1_2026-11-10.md` (1 kB) Logbuch Kreis1 Fehlteil fk_+16_+0_+26 (Ost-Staffelgiebel), 2026-11-10
 - `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (74 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (37 Abschnitte)
-- `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (210 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (57 Abschnitte)
+- `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (214 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (58 Abschnitte)
 
 ## Sonstiges
 - `modelle/ANALYSE_SACKGASSEN_2026-11-21.md` (3 kB) Analyse: Warum 19.-21.11.2026 in Sackgassen (Auftrag Nutzer 21.11. 09:57)
@@ -56,10 +56,10 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/BERICHT_K2_K8_2026-11-27.md` (5 kB) Bericht K2 (Linien-Triangulation) und K8 (S23DR-Dachdrahtgitter) - Runpod 27.11.2026
 - `modelle/BERICHT_K9_2026-11-27.md` (18 kB) Bericht K9: GlueMAP gegen Global-Mapper (GLOMAP in COLMAP) an Steg, Laube und Treppe (Runpod, 27./28.11.2026)
 - `modelle/CPU_LEISTUNG.md` (13 kB) CPU/GPU maximal auslasten - Messung, Werkzeuge, Einrichtung (Stand 2026-11-06)
-- `modelle/ERKENNTNISSE.md` (26 kB) Erkenntnis-Register (destilliert; Ablauf: allgemeiner Skill `erkenntnis` (~/git/claude-mds) + `.claude/erkenntnis.md`; Einzelheiten in den Logbuechern -> Inhalt `modelle/inhalt/ERKENNTNISSE.md` (53 Abschnitte)
+- `modelle/ERKENNTNISSE.md` (32 kB) Erkenntnis-Register (destilliert; Ablauf: allgemeiner Skill `erkenntnis` (~/git/claude-mds) + `.claude/erkenntnis.md`; Einzelheiten in den Logbuechern -> Inhalt `modelle/inhalt/ERKENNTNISSE.md` (59 Abschnitte)
 - `modelle/ERKLAERUNG_DRAHTGITTER.md` (3 kB) Wie das Kanten-Drahtgitter entsteht (einfach erklaert, Stand 9.11.2026 abends)
 - `modelle/ERKLAERUNG_FOTO_ZU_PUNKTWOLKE.md` (2 kB) Foto -> Punktwolke: wie es funktioniert (Kurzfassung zum Nachlesen)
-- `modelle/FEATURE_FORMSITZ.md` (13 kB) Feature: Trennscharfes Formmaß „Formsitz" (seit 24.11.2026)
+- `modelle/FEATURE_FORMSITZ.md` (14 kB) Feature: Trennscharfes Formmaß „Formsitz" (seit 24.11.2026)
 - `modelle/GPU_LUECKEN_2026-11-08.md` (8 kB) GPU-Luecken (Suche 8.11., Nutzerauftrag) - nach Code-Durchsicht, Laufzeiten NOCH NICHT gemessen
 - `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` (13 kB) GPU-Parallelbetrieb: Untersuchung (Zwischenstand 2026-11-06, wird laufend ergaenzt)
 - `modelle/HARDWARE_STAND_2026-11-20.md` (9 kB) Hardware-Stand und Aufruest-Optionen (gemessen 20.11.2026)

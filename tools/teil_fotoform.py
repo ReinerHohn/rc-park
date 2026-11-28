@@ -31,11 +31,19 @@ METRIK = "v2_wolkenverdeckung_festbereich"
 METRIK_V3 = "v3_sigma_fest_wolkenverdeckung_festbereich"
 
 
+_RAHMEN = {}
+
+
 def rahmen(stl, obj, kk):
-    """Gleiche Verschiebung wie foto_diff._netz_raster (aus dem GANZEN Modell), damit Teile im Kamerarahmen liegen."""
-    m = trimesh.load(stl, force="mesh"); m.apply_scale(obj.get("stl_massstab", 87) / 1000.0)
-    c = m.bounds.mean(0) if obj.get("zentrierung", "huelle") == "huelle" else np.zeros(3)
-    return np.asarray(kk["rahmen_verschiebung"] if "rahmen_verschiebung" in kk else [-c[0], -c[1], -m.bounds[0, 2]], float)
+    """Gleiche Verschiebung wie foto_diff._netz_raster (aus dem GANZEN Modell), damit Teile im Kamerarahmen liegen.
+    25.11.2026 (bestand_tor 42 min): Huelle je STL einmal (Schluessel Pfad+Groesse+Zeit+Massstab+Zentrierung) statt das 127-MB-STL je Foto neu zu laden - gleiche Zahlen."""
+    if "rahmen_verschiebung" in kk: return np.asarray(kk["rahmen_verschiebung"], float)
+    st = os.stat(stl); k = (os.path.abspath(stl), st.st_size, st.st_mtime_ns, obj.get("stl_massstab", 87), obj.get("zentrierung", "huelle"))
+    if k not in _RAHMEN:
+        m = trimesh.load(stl, force="mesh"); m.apply_scale(obj.get("stl_massstab", 87) / 1000.0)
+        c = m.bounds.mean(0) if obj.get("zentrierung", "huelle") == "huelle" else np.zeros(3)
+        _RAHMEN.clear(); _RAHMEN[k] = np.asarray([-c[0], -c[1], -m.bounds[0, 2]], float)
+    return _RAHMEN[k].copy()
 
 
 def waagerecht(maske, winkel=30.0):

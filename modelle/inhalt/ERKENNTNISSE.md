@@ -50,5 +50,11 @@
   - Z.52: - 26.11.2026 · ARBEITSWEISE · Kachelfusion (Ersatz fuer Teilfusion) war auf den Turmwaenden SCHLECHTER (-18..-
   - Z.53: - 26.11.2026 · ANNAHME WIDERLEGT · 'Der Bilderdeckel (120 je Kachel) kostet die Turmwaende 18-22 % Punkte': 3 
   - Z.54: - 26.11.2026 · NICHT IN DER AUTOMATIK · Quellfilter rechnete auf 11 CPU-Kernen (Nutzerregel: GPU immer): GPU-Z
-  - Z.55: - 26.11.2026 · ANNAHME WIDERLEGT · Kontaktbogen-Aussage 'Treppenturm fehlt im Netz' (Handyfotos) war falsch: 2
-  - Z.56: - 28.11.2026 · NICHT IN DER AUTOMATIK · 399 registrierte Handyfotos (327 vom 26.11. + 72 vom 28.11.; "eingeord
+  - Z.55: - 26.11.2026 · ANNAHME WIDERLEGT · 'Galerie: Kette 4 Pfosten koennte recht haben' - Foto (113231, 113312, 1133
+  - Z.56: - 26.11.2026 · STILLER FEHLER · Umgang-Pfosten: Fotos aus steiler Untersicht sehen hinter den Pfosten nur die 
+  - Z.57: - 26.11.2026 · ANNAHME WIDERLEGT · 'Eine Schwelle aus den Daten muss nur das Handmodell treffen': drei an Schw
+  - Z.58: - 26.11.2026 · ANNAHME WIDERLEGT · 'Eine Detektor-Schwelle muss fest sein, sonst gibt es keine Zahl': die drei
+  - Z.59: - 26.11.2026 · URSACHE · Flanke f02 Schwabentor-1122 0,36 m zu weit aussen (Freiraum-Tor, 9 Meldungen): fassad
+  - Z.60: - 26.11.2026 · ANNAHME WIDERLEGT · 'Kette nutzt DOM1-Massstab k 0,97, Handstand 0,933 - 4 % Unterschied': k 0,
+  - Z.61: - 26.11.2026 · ANNAHME WIDERLEGT · Kontaktbogen-Aussage 'Treppenturm fehlt im Netz' (Handyfotos) war falsch: 2
+  - Z.62: - 28.11.2026 · NICHT IN DER AUTOMATIK · 399 registrierte Handyfotos (327 vom 26.11. + 72 vom 28.11.; "eingeord

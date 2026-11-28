@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer
+mitlaufen, bei jedem Lauf pruefen, was sich noch verbessern laesst"; Kette 1127b 2,6 h bei Last ~8 von 28 Kernen, GPU 0 %).
+Verwandt: tools/gpu_messen.py (VRAM je Befehl), tools/leistung_messen.py (Leistung je Stufe), tools/aufwand_log.py, tools/stufen_parallel.py (Verbraucher der Messung). Vorlaeufer: keiner.
+
+Leichter Hintergrundprozess, den tools/gesamtkette.py zu Beginn eines Job-Laufs selbst startet (KEIN Cron/Zeitplan: er endet mit der Kette - Elternprozess weg,
+max_h erreicht oder SIGTERM aus abschluss()). Je Takt eine JSON-Zeile: t (Epoche), kerne (belegte Kerne aus /proc/stat, 0..N), kerne_p / kerne_e (P-Kerne 0-15,
+E-Kerne 16-27 - Speicher feedback-keine-ekern-bindung), gpu (Auslastung %), vram_mb, ram_frei_mb. nvidia-smi fehlt -> gpu None. Kosten je Takt: ein /proc-Lesen
++ ein nvidia-smi-Aufruf (~50 ms). Auswertung: tools/laufzeit_bericht.py --auslastung.
+"""
+import os, sys, json, time, argparse, subprocess
+
+
+def cpu_zeiten():
+    """{kern: (beschaeftigt, gesamt)} aus /proc/stat (Jiffies)."""
+    out = {}
+    for z in open("/proc/stat"):
+        if z.startswith("cpu") and z[3:4].isdigit():
+            f = z.split(); w = list(map(int, f[1:9])); idle = w[3] + w[4]
+            out[int(f[0][3:])] = (sum(w) - idle, sum(w))
+    return out
+
+
+def gpu_lesen():
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10)
+        u, m = r.stdout.strip().splitlines()[0].split(",")[:2]; return float(u), float(m)
+    except Exception: return None, None
+
+
+def ram_frei():
+    try: return int([z.split()[1] for z in open("/proc/meminfo") if z.startswith("MemAvailable")][0]) // 1024
+    except Exception: return None
+
+
+def lebt(pid):
+    try: os.kill(pid, 0); return True
+    except ProcessLookupError: return False
+    except PermissionError: return True
+
+
+def probe(alt, neu, p_kerne=16):
+    """Belegte Kerne zwischen zwei cpu_zeiten-Staenden (gesamt, P, E)."""
+    k = kp = ke = 0.0
+    for c, (b1, g1) in neu.items():
+        b0, g0 = alt.get(c, (b1, g1)); d = (b1 - b0) / (g1 - g0) if g1 > g0 else 0.0
+        k += d; kp += d if c < p_kerne else 0.0; ke += d if c >= p_kerne else 0.0
+    return round(k, 2), round(kp, 2), round(ke, 2)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(); ap.add_argument("aus"); ap.add_argument("--eltern", type=int, required=True)
+    ap.add_argument("--takt", type=float, default=10.0); ap.add_argument("--max_h", type=float, default=12.0)
+    a = ap.parse_args(argv)
+    os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True)
+    try: os.nice(10)
+    except OSError: pass
+    t0 = time.time(); alt = cpu_zeiten()
+    with open(a.aus, "a") as f:
+        while lebt(a.eltern) and time.time() - t0 < a.max_h * 3600:
+            time.sleep(a.takt); neu = cpu_zeiten(); k, kp, ke = probe(alt, neu); alt = neu; g, v = gpu_lesen()
+            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei())) + "\n"); f.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

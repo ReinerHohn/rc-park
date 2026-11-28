@@ -52,12 +52,12 @@ import bauteile as BT
 D = dict(o=[0, 0], d=[1, 0], n=[0, 1], flaeche_foto=dict(gueltig=True, familie="gerade", c=0.5, z_traufe=ZT, z_fuss=ZF, achse=[0, 0], fuss=dict(halb=0.8, theta=None, quelle="t")))
 P = [[37.0, -6.5, 6.5, -6.5, 6.5, 50, False], [38.0, -7, 7, -7, 7, 50, False], [40.0, -4, 4, -4, 4, 50, False], [44.0, -3.5, 3.5, -3.5, 3.5, 50, False]]
 fl, bel = BT.flaeche_aus_foto(P, D)
-ok = fl is not None and fl[0] == 1 and len(bel) == 1 and "gebaut c 0.0" in bel[0]["element"]
+ok = fl is not None and fl[0] == 1 and len(bel) == 1 and "gebaut c 0.5" in bel[0]["element"]          # 28.11.2026: gemessenes c gebaut, nicht auf die Familie gerundet
 if ok:
     rs = fl[1]; zr = [r[0, 2] for r in rs]; hr = [abs(r[0, 0]) for r in rs]; ok = all(abs(abs(r[0, 0]) - abs(r[0, 1])) < 1e-6 for r in rs)   # Grat auf der Diagonale
-    lin = np.allclose(np.diff(zr), np.diff(zr)[0]) and np.allclose(np.diff(hr), np.diff(hr)[0])
+    t_ = (hr[0] - np.array(hr)) / (hr[0] - hr[-1]); lin = np.allclose(np.diff(hr), np.diff(hr)[0]) and np.allclose(zr, ZT + (ZF - ZT) * DF.g_profil(t_, 0.5), atol=1e-6)
     ok = ok and lin and abs(zr[0] - ZT) < 1e-6 and abs(zr[-1] - ZF) < 1e-6 and abs(hr[-1] - 0.8) < 1e-6
-pr(ok, "T4a gerade: Ebenen Traufe 38 -> Fuss 47 (halb 0.8), gleichmaessig, c 0 gebaut")
+pr(ok, "T4a Familie gerade, gemessen c 0,5: Ringe Traufe 38 -> Fuss 47 (halb 0.8) mit dem GEMESSENEN Profil g(t; 0,5) gebaut (nicht auf c 0 gerundet)")
 D["flaeche_foto"]["z_fuss"] = 38.5; fl, bel = BT.flaeche_aus_foto(P, D); pr(fl is None and "Guard" in bel[0]["element"], "T4b Guard Fuss zu tief")
 D["flaeche_foto"]["gueltig"] = False; fl, bel = BT.flaeche_aus_foto(P, D); pr(fl is None and not bel, "T4c ungueltig -> Wolkenscheiben bleiben")
 

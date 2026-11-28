@@ -251,6 +251,14 @@ def wolke_veto(P, wolke, veto_m, lo, hi, geraet):
     return ok, f"{int((~ok).sum())} von {len(P)} Kantenpunkten weiter als {veto_m} m von der Wolke (verworfen)"
 
 
+def wolke_veto_anwenden(SW, wolke, veto_m, lo, hi, geraet):
+    """Lage-Veto auf die Sweep-Datei SW anwenden (25.11.2026 aus main herausgeloest fuer die Wirkprobe tools/test_tor_wirkung.py, Verhalten unveraendert):
+    verworfene Kantenpunkte fallen aus P/s/ref, alle anderen Felder bleiben. -> Berichtstext."""
+    Z = dict(np.load(SW)); ok, txt = wolke_veto(Z["P"].astype(float), wolke, veto_m, lo, hi, geraet)
+    if not ok.all(): np.savez(SW, **{k: (v[ok] if k in ("P", "s", "ref") else v) for k, v in Z.items()})
+    return txt
+
+
 def modellkanten(m, winkel=30.0, schritt=0.05):
     import trimesh
     adj = m.face_adjacency; ang = m.face_adjacency_angles; E = m.face_adjacency_edges[ang > np.radians(winkel)]
@@ -301,10 +309,8 @@ def main():
             print("Traufzone:", bericht["traufzone"].get("text"), flush=True)
         if a.wolke and os.path.exists(a.wolke):                                 # Lage-Veto (KERNMETHODE: Wolke nie Form, nur Lage)
             try:
-                Z = dict(np.load(SW)); ok, txt = wolke_veto(Z["P"].astype(float), a.wolke, a.veto_m, slo - vorn - 1.0, shi + vorn + 1.0, a.geraet)
-                if not ok.all(): np.savez(SW, **{k: (v[ok] if k in ("P", "s", "ref") else v) for k, v in Z.items()})
-                bericht["wolke_veto"] = txt
-            except Exception as e_: bericht["wolke_veto"] = f"ausgefallen ({type(e_).__name__}: {str(e_)[:150]}) - Kanten ohne Veto"
+                bericht["wolke_veto"] = wolke_veto_anwenden(SW, a.wolke, a.veto_m, slo - vorn - 1.0, shi + vorn + 1.0, a.geraet)
+            except Exception as e_: bericht["wolke_veto"] = f"ausgefallen ({type(e_).__name__}: {str(e_)[:150]}) - Kanten ohne Veto"; bericht["wolke_veto_ausgefallen"] = True   # 25.11.: Kette -> rote Notiz
             print("Wolke-Veto:", bericht["wolke_veto"], flush=True)
     Z = np.load(SW); P = Z["P"].astype(float); bericht["sweep_punkte"] = int(len(P))
     if len(P) < 2000: return ende(f"nur {len(P)} Kantenpunkte")
