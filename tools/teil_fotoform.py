@@ -460,6 +460,9 @@ def main(argv=None):
             je["_gesamt"].update({"praez_v": round(pv, 3), "recall_v": round(rv, 3), "f1_v": round(2 * pv * rv / (pv + rv), 3) if pv + rv else 0.0, "fotos_v": len(vv)})
     if SM_ON:   # 29.11.2026: Stoermasken-Bilanz immer als Zeile (nie still)
         if erg["stoermaske_genutzt"]: erg["metrik"] += "_stoermaske"   # eigene Metrik-Version: nie mit Listen ohne Maske mischen
+        n_v, n_m = len(erg["stoermaske_genutzt"]), len(erg["stoermaske_genutzt"]) + len(erg["stoermaske_fehlt"])
+        erg["stoermaske_bilanz"] = dict(vorhanden=n_v, von=n_m, etikett="mit Maske" if n_v else "OHNE Maske")   # 29.11.2026 Pod: leerer Ordner galt als 'an'
+        if n_m and not n_v: print(f"STOERMASKE FEHLT GANZ: 0 von {n_m} Fotos haben eine Maske in {erg['stoermaske']}/{SM_OBJ} - Ergebnis gilt als OHNE Maske (Etikett {erg['metrik']})", flush=True)
         n_aus = sum(len(v) for v in erg["stoermaske_ausgeschlossen"].values())
         print(f"STOERMASKE: {len(erg['stoermaske_genutzt'])} Fotos maskiert, {len(erg['stoermaske_fehlt'])} OHNE Maske (unmaskiert gemessen), {n_aus} Teil-Foto-Paare wegen Maske ausgeschlossen "
               f"(frei < {SS.SICHT_MIN:.0%} des Teilbereichs)", flush=True)

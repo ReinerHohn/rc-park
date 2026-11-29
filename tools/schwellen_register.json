@@ -1251,6 +1251,12 @@
    "wert": 0.5,
    "beleg": "Mehrheitsdefinition (wie ebene_sicht POSE_MEHRHEIT, rund_aus_umriss PROBE_OEFFNUNG_ANTEIL): ein Foto urteilt ueber eine Zone nur, wenn nach der Stoermaske die Mehrheit ihres sichtbaren Teilbereichs frei bleibt - sonst bestimmt die Maske mehr als das Foto (29.11.2026, Laubfoto fenster_f01 Schwabentor F1 0,94). Test tools/test_stoer_sicht.py a/c (frei 0,18 ausgeschlossen, 0,71 gewertet)",
    "wirkung": "Messung: welche Fotos fuer eine Zone zaehlen (teil_fotoform -> Foto-Tor, bestand_tor, Dreiervergleich); keine Gestalt"
+  },
+  "tools/foto_stoermaske.py:BEWUCHS_HIMMEL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Gemessen 29.11.2026 (Pod, 71 Schwabentor-Fotos, 117 Bewuchs-Komponenten >= 0,2 % Bild): Ring ohne Himmel 0,000-0,024 (Bauschmuck, Baeume vor Fassade), Ring mit Himmel ab 0,111 - Schwelle in der Luecke. Sichtprobe 26 Fotos: kein Gebaeudeteil neu maskiert, Wandbild St. Georg (commons 217) frei. Synthetisch tools/test_stoer_sicht.py g",
+   "wirkung": "Stoermaske: Bewuchs ohne Bodenkontakt wird maskiert, wenn sein Ring >= 10 % Himmel hat (Messung + Kanten-Sweep); Bauschmuck/Wandbild (Ring = Wand) bleibt frei"
   }
  },
  "weitere": [

@@ -33,10 +33,30 @@ H.BODENPFLICHT = tuple(H.BODENPFLICHT) + ("plant", "flower", "pot", "palm", "tre
 H.P["owl_max"] = 0.25
 SCHILD, SCHILD_MIN = ("signboard", "poster", "trade name", "bulletin board"), 0.002
 WAND_RING, WAND_FLAECHE = 0.6, 0.004   # kleine 'Person/Pflanze' mit ringsum Wand/Gewoelbe = Schlussstein/Wappen (Sichtprobe d17, 6182, 6206, 6124)
+# 29.11.2026 BEWUCHS VOR HIMMEL (Pod-Messung: kahles Geaest eigen 153459/153501, commons 192, ov_0038 'kein Bodenkontakt' -> unmaskiert, F1 unveraendert):
+# Fehlerklasse "Bewuchs ohne sichtbaren Stamm/Boden faellt durch die Schutzregel". Die Bodenpflicht (Schutz fuer Wappen/Wandbilder) bleibt; ZWEITES, unabhaengiges
+# Merkmal, das ein Wandbild/Wappen nie hat: der Ring um die Bewuchs-Komponente enthaelt HIMMEL (ein gemalter Baum/Wappen liegt ganz in der Wand, Ring = Fassade).
+BEWUCHS = ("tree", "plant", "palm", "flower")
+BEWUCHS_HIMMEL = 0.1   # Register tools/schwellen_register.json (Herleitung dort: gemessene Ringanteile Himmel Baum vs. Bauschmuck, 71 Schwabentor-Fotos)
+
+
+def ring_himmel(seg, nm, cls_ids, comp):
+    """Anteil HIMMEL im Ring um die Komponente (nur Pixel, die keine Stoerer-Klasse sind; Ring wie handy_masken_v2.kontext: Radius 0,25 x Wurzel(Flaeche))."""
+    dyn = np.isin(seg, list(cls_ids["alle"])); sky = np.zeros(256, bool); sky[H.ids_von(nm, H.HIMMEL)] = True
+    r = max(3, int(round(0.25 * np.sqrt(comp.sum()))))
+    ring = (cv2.dilate(comp, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0) & (comp == 0) & ~dyn
+    return float(sky[seg][ring].mean()) if ring.any() else 0.0
+
+
 _komp0 = H.komponenten
 def _komponenten(seg, nm, cls_ids):
     res = _komp0(seg, nm, cls_ids)
     for rec, comp in res:
+        if rec["klasse"] in BEWUCHS:
+            rec["ring_himmel"] = round(ring_himmel(seg, nm, cls_ids, comp), 3)
+            if not rec["behalten"] and rec["grund"].startswith("kein Bodenkontakt") and rec["ring_himmel"] >= BEWUCHS_HIMMEL:
+                rec.update(behalten=True, grund="Bewuchs vor Himmel (Ring %.0f %% Himmel, kein Wandbild)" % (100 * rec["ring_himmel"]))
+                continue   # kein 'kleiner Fleck ringsum Fassade' - der Ring ist nicht nur Fassade
         if rec["behalten"] and "ring_fassade" in rec and rec["flaeche"] < WAND_FLAECHE and rec["ring_fassade"] >= WAND_RING:
             rec.update(behalten=False, grund="kleiner Fleck ringsum Fassade/Gewoelbe (Bauschmuck)")
         if rec["behalten"] and rec["klasse"] in SCHILD and rec["flaeche"] < SCHILD_MIN:   # Schlusssteine/Wappen werden als winziges 'signboard' erkannt (d17, 6182, 6124)
@@ -58,12 +78,28 @@ def foto_laden(obj, objp, nr):
     import fehlteile_finden as FF
     kp = FF.k_datei(objp, obj, R0, nr)
     if not kp or not os.path.exists(kp): return None
-    K = json.load(open(kp)); bild = glob.glob(os.path.join(R0, obj["fotos_dir"], nr + "_*"))
+    K = json.load(open(kp)); bild = foto_datei(obj, nr, K.get("kamera"))
     if not bild or "kamera" not in K: return None
     im = cv2.imread(bild[0])
     if im is None: return None
     im, _k1 = FF.foto_entzerren(im, K.get("kamera", {}))
     return im, K, bild[0]
+
+
+def quelle_da(obj, objp, nr):
+    """K-Datei mit Kamera UND Bilddatei vorhanden (ohne das Bild zu lesen)."""
+    import fehlteile_finden as FF
+    kp = FF.k_datei(objp, obj, R0, nr)
+    if not kp or not os.path.exists(kp): return False
+    K = json.load(open(kp)); return "kamera" in K and bool(foto_datei(obj, nr, K.get("kamera")))
+
+
+def foto_datei(obj, nr, kamera):
+    """Bilddatei wie teil_fotoform: genau <nr>.<ext> (Kettenfotos), sonst <nr>_* (Kaufhaus), sonst K.bild_datei (Zusatzfotos, 28.11.).
+    29.11.2026 (Pod-Lauf: nur <nr>_* gesucht -> 71x 'kein Foto'). -> [pfad] oder []."""
+    import pfade
+    fd = os.path.join(R0, obj["fotos_dir"])
+    return glob.glob(os.path.join(fd, glob.escape(nr) + ".*")) or glob.glob(os.path.join(fd, glob.escape(nr) + "_*")) or pfade.foto_aus_k(kamera)
 
 
 def puffer_px(obj, objp, K, nr, W, H_, modell_zentrum):
@@ -94,6 +130,10 @@ def main(argv=None):
     bp = os.path.join(od, "bericht.json"); bericht = json.load(open(bp)) if os.path.exists(bp) else {"fotos": {}}
     todo = [nr for nr in fotos if a.neu or not os.path.exists(os.path.join(od, nr + ".png"))]
     print(f"{len(fotos)} Fotos, {len(todo)} zu rechnen", flush=True)
+    if not fotos: print("FEHLER: 0 Fotos (keine K-Dateien/--fotos leer) - keine Maske gerechnet", flush=True); return 2
+    ohne = [nr for nr in todo if not quelle_da(obj, objp, nr)]   # vor dem Modell-Laden: Fotos ohne Bild/Kamera (29.11.: 71x 'kein Foto' lief leer gruen)
+    if ohne: print(f"WARNUNG: {len(ohne)} von {len(todo)} Fotos ohne Bilddatei/K-Kamera (z. B. {', '.join(ohne[:3])})", flush=True)
+    todo = [nr for nr in todo if nr not in set(ohne)]
     # Modellmitte (Kamerarahmen) fuer den Pixelpuffer
     import trimesh, teil_fotoform as TFF
     stl = a.stl or os.path.join(R0, obj["stl"]); m = trimesh.load(stl, force="mesh"); m.apply_scale(obj.get("stl_massstab", 87) / 1000.0)
@@ -112,7 +152,7 @@ def main(argv=None):
         t0 = time.time()
         for i, nr in enumerate(todo):
             r = foto_laden(obj, objp, nr)
-            if r is None: print(f"  {nr}: kein Foto/keine Kamera", flush=True); continue
+            if r is None: print(f"  {nr}: kein Foto/keine Kamera", flush=True); ohne.append(nr); continue
             im, K, pfad = r; Hh, Ww = im.shape[:2]
             tr = TFF.rahmen(stl, obj, K["kamera"]); pu, dist = puffer_px(obj, objp, K, nr, Ww, Hh, zentrum_roh + tr)
             try:
@@ -133,6 +173,9 @@ def main(argv=None):
         if dev == "cuda": print(f"GPU-Spitze {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB", flush=True)
     bericht.update(version="v1", segformer=H.MODELL, owl=None if a.kein_owl else H.OWL, abfragen=H.OWL_ABFRAGEN, zusatzklassen=list(STOERER_ZUSATZ), puffer_m=PUFFER_M)
     json.dump(bericht, open(bp, "w"), ensure_ascii=False, indent=1)
+    vorhanden = sum(os.path.exists(os.path.join(od, nr + ".png")) for nr in fotos)
+    print(f"STOERMASKE: Masken vorhanden {vorhanden} von {len(fotos)}" + (f", OHNE Foto/Kamera {len(ohne)} (z. B. {', '.join(ohne[:3])})" if ohne else ""), flush=True)
+    bericht["rc"] = 0 if vorhanden == len(fotos) else (2 if vorhanden == 0 else 3)
     if not a.kein_blick:
         bf = set(a.blick_fotos.split(",")) if a.blick_fotos else None
         for nr in fotos:
@@ -147,7 +190,7 @@ def main(argv=None):
             s = 1500.0 / ov.shape[1]; ov = cv2.resize(ov, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
             cv2.putText(ov, f"{nr} maskiert {100 * mk.mean():.1f}%", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 3)
             cv2.imwrite(os.path.join(bd, nr + ".jpg"), ov, [cv2.IMWRITE_JPEG_QUALITY, 85])
-    return bericht
+    return bericht["rc"]   # 29.11.2026: 0 alle Masken da, 3 teilweise, 2 keine (vorher immer 0 = leer gruen)
 
 
 def maske_laden(objekt, nr, W, H_, ausgabe=CACHE, kk=None):

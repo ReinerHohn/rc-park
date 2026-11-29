@@ -95,6 +95,12 @@ def auswerten(a, Z, quelle, stls):
     M = {nm: json.load(open(os.path.join(a.aus, f"mess_{nm}.json"))) for nm in stls}
     F = {nm: BT.zonen_f1(m) for nm, m in M.items()}
     out = dict(stl=stls, sigma_ref=a.sigma_ref, k=a.k, fotos="fotosatz" if a.nur_fotosatz else "alle gemeinsam beurteilbaren", zonen={})
+    # 29.11.2026 (Pod: leerer Maskenordner lief als 'Stoermaske an'): Bilanz je Modell aus teil_fotoform; Etikett 'mit Maske' nur, wenn Masken da waren
+    bil = {nm: (M[nm].get("stoermaske_bilanz") or ({"vorhanden": len(M[nm].get("stoermaske_genutzt") or []), "von": len(M[nm].get("stoermaske_genutzt") or []) + len(M[nm].get("stoermaske_fehlt") or [])} if "stoermaske" in M[nm] else None)) for nm in stls}
+    if any(b is not None for b in bil.values()):
+        v_ = min((b or {}).get("vorhanden", 0) for b in bil.values()); m_ = max((b or {}).get("von", 0) for b in bil.values())
+        out["stoermaske"] = dict(vorhanden=v_, von=m_, je_modell=bil, etikett="mit Maske" if v_ else "OHNE Maske", vollstaendig=bool(m_) and v_ == m_)
+    else: out["stoermaske"] = dict(etikett="aus")
     for z in sorted(Z):
         e = dict(quelle=quelle.get(z), fotosatz=Z[z]["fotos"], modelle={})
         gem = set(Z[z]["fotos"]) if a.nur_fotosatz else None              # Standard: ALLE Fotos, an denen die Zone fuer JEDES Modell beurteilbar war (gleiche Kameras)
@@ -124,7 +130,8 @@ def auswerten(a, Z, quelle, stls):
             e["spanne"] = round(e["modelle"][rang[0]]["f1"] - e["modelle"][rang[-1]]["f1"], 3)
         out["zonen"][z] = e
     json.dump(out, open(os.path.join(a.aus, a.ergebnis_name + ".json"), "w"), indent=1, ensure_ascii=False)
-    zeilen = []
+    sm_ = out["stoermaske"]
+    zeilen = [f"Stoermaske: {sm_['etikett']}" + (f" - Masken vorhanden {sm_['vorhanden']} von {sm_['von']}{'' if sm_['vollstaendig'] else ' (UNVOLLSTAENDIG: Fotos ohne Maske unmaskiert gemessen)'}" if "von" in sm_ else "")]
     for z, e in sorted(out["zonen"].items(), key=lambda kv: -(kv[1].get("spanne") or 0)):
         mz = f" | Fotos gewertet {e['n_fotos']} / wegen Maske ausgeschlossen {len(e.get('maske_ausgeschlossen') or [])}"
         if "rang" not in e: zeilen.append(f"{z}: kein Urteil ({e['n_fotos']} gemeinsame Fotos, < {a.min_fotos} nach Maske = kein Fotomass){mz}"); continue
