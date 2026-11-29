@@ -1133,6 +1133,27 @@
    "schaetzung": []
   },
   {
+   "stufe": "fenster_r8_messen",
+   "ort": "pod:gpu",
+   "rechen_s": 621.0,
+   "anzahl": 3,
+   "par": 2,
+   "hoch_s": null,
+   "runter_s": null,
+   "hoch_mb": null,
+   "runter_mb": null,
+   "preis_h": null,
+   "datum": "2026-11-29",
+   "beleg": "/media/oem/rcdaten/tmp/agent_fenster_1129/r8/dv_ohne/_pod/zeiten.txt",
+   "schaetzung": [],
+   "nr": 0,
+   "je_einheit": [
+    614,
+    614,
+    313
+   ]
+  },
+  {
    "stufe": "foto_auftrag",
    "ort": "lokal",
    "rechen_s": 2.0,
