@@ -330,6 +330,34 @@ def fuss_segmente_foto(maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz):
     out.update(z_f=round(z_, 3), bestimmt=True, grund=None, tal_m=round(tief, 3)); return out
 
 
+_FS_AUFG = None
+
+
+def _fs_eine(i):
+    try:        # 29.11.2026: je Kind ein BLAS-Faden, sonst ueberbucht jobs x BLAS-Faeden die Kerne (Ergebnis unabhaengig davon)
+        import threadpoolctl; threadpoolctl.threadpool_limits(1)
+    except Exception: pass
+    return fuss_segmente_foto(*_FS_AUFG[i])
+
+
+def fuss_segmente_alle(aufg, jobs=None):
+    """29.11.2026 (Laufzeit Dachstufe 13 -> 24 min durch die Fusssuche): fuss_segmente_foto fuer jede Aufgabe (maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz).
+    Fotos sind unabhaengig -> Prozesse per fork (proj sind Lambdas, nicht picklebar; die Kinder erben aufg). Reihenfolge = Eingabe, Ergebnis bitgleich zum
+    seriellen Weg (tools/test_dach_fuss_knick.py T6). jobs: None = Umgebung DACHFLAECHE_JOBS, sonst die erlaubten Kerne (sched_getaffinity, keine eigene
+    Kernbindung - die Buchung von tools/job_start.sh entscheidet ueber P-/E-Kerne); 1 = seriell."""
+    global _FS_AUFG
+    if jobs is None:
+        try: jobs = int(os.environ.get("DACHFLAECHE_JOBS") or 0) or len(os.sched_getaffinity(0))
+        except Exception: jobs = os.cpu_count() or 1
+    jobs = max(1, min(int(jobs), len(aufg)))
+    if jobs == 1: return [fuss_segmente_foto(*a) for a in aufg]
+    import multiprocessing as mp
+    _FS_AUFG = aufg
+    try:
+        with mp.get_context("fork").Pool(jobs) as pool: return pool.map(_fs_eine, range(len(aufg)), chunksize=1)
+    finally: _FS_AUFG = None
+
+
 def fuss_konsens(je, z_alt):
     """je: Liste dict(foto, gut, z_f, bestimmt). -> Block {gueltig, z_fuss, streuung, fotos, ausreisser, unbestimmt, z_fuss_familie, grund}."""
     gut = [j for j in je if j.get("gut")]; b = [j for j in gut if j.get("bestimmt")]; out = dict(z_fuss_familie=round(float(z_alt), 2), fotos_gut=len(gut), unbestimmt=len(gut) - len(b))
@@ -852,12 +880,12 @@ def main(argv=None):
         if not a.ohne_segmente and len(je) >= MIN_FOTOS:
             z_f_seg = float(E.get("z_fuss") or np.median([j["z_fuss"] for j in je]))
             if not a.fuss_familie:      # 29.11.2026: Fuss gemeinsam mit dem Knick messen (fuss_segmente_foto), nicht aus der knickfreien Familie uebernehmen
-                fj = []
-                for j in je:
-                    if j["foto"] not in sicht or j["hoehen"] < GUT_DECKUNG * n_max: continue
-                    mk_, pj_, C0_, hz = sicht[j["foto"]]; r_ = fuss_segmente_foto(mk_, pj_, A, C0_, eave, fuss, z_t, z_fs, unterbau, hz)
+                fj = []; jf = [j for j in je if j["foto"] in sicht and j["hoehen"] >= GUT_DECKUNG * n_max]; t_fs = __import__("time").time()
+                rs_ = fuss_segmente_alle([(sicht[j["foto"]][0], sicht[j["foto"]][1], A, sicht[j["foto"]][2], eave, fuss, z_t, z_fs, unterbau, sicht[j["foto"]][3]) for j in jf])
+                for j, r_ in zip(jf, rs_):
                     if r_ is None: continue
                     r_.update(foto=j["foto"], gut=bool(min(r_["fehler"].values()) <= GUT_FEHLER)); fj.append(r_)
+                print(f"  Fusssuche {len(jf)} Fotos in {__import__('time').time() - t_fs:.0f} s")
                 FK = fuss_konsens(fj, z_f_seg); FK["je_foto"] = fj; FK["quelle"] = "dachflaeche_aus_umriss.fuss_segmente_foto: Fusshoehe und Knick gemeinsam je Foto (Gitter z_fs), Konsens Median"
                 import schwellen_beleg as SB
                 FK["schwellen_herleitung"] = [SB.herleitung_eintrag("FUSS_PROBE_M", SEG_PROBE * (z_f_seg - z_t), f"SEG_PROBE {SEG_PROBE} x Dachhoehe {z_f_seg - z_t:.2f} m (wie die Knick-Bestimmtheit), "

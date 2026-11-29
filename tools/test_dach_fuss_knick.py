@@ -74,4 +74,16 @@ pr((not KG.get("gueltig")) or abs(KG["z_fuss"] - ZF) <= 0.1, f"T4 gerades Dach: 
 M, proj, C = fotos(KNICK, 5)[0]; zs = np.round(np.arange(ZT, ZF + 3.0, DF.SCHRITT), 2); hz = DF.breite_messen(M, proj, A, zs, C)
 e1 = DF.foto_segmente(M, proj, A, C, EAVE, FUSS, ZT, ZF - 0.5, UNTER, hz, k_max=2, z_hi=ZF + 1.0); e2 = DF.foto_segmente(M, proj, A, C, EAVE, FUSS, ZT, ZF, UNTER, hz, k_max=2, z_hi=ZF + 1.0)
 pr(e1 is not None and e2 is not None and min(v[1] for v in e2.values()) < min(v[1] for v in e1.values()), f"T5 feste Vergleichshoehen: Restfehler wahrer Fuss {min(v[1] for v in e2.values()):.3f} < Fuss -0,5 m {min(v[1] for v in e1.values()):.3f}")
+# T6 (29.11.2026, Laufzeit Dachstufe 13 -> 24 min): Fusssuche je Foto parallel (fuss_segmente_alle, fork) == serieller Weg, bitgleich, Reihenfolge erhalten
+import json, time
+zs = np.round(np.arange(ZT, ZF + 3.0, DF.SCHRITT), 2); aufg = []
+for M, proj, C in fotos(KNICK, 3)[:4]: aufg.append((M, proj, A, C, EAVE, FUSS, ZT, Z_FS, UNTER, DF.breite_messen(M, proj, A, zs, C)))
+t0 = time.time(); ser = [DF.fuss_segmente_foto(*a) for a in aufg]; t1 = time.time()
+par = DF.fuss_segmente_alle(aufg, jobs=4) if hasattr(DF, "fuss_segmente_alle") else None; t2 = time.time()
+pr(par is not None and json.dumps(par, sort_keys=True) == json.dumps(ser, sort_keys=True), f"T6 parallel (4 Prozesse) bitgleich zum seriellen Weg: {'gleich' if par is not None and json.dumps(par, sort_keys=True) == json.dumps(ser, sort_keys=True) else 'FEHLT/ANDERS'} (seriell {t1 - t0:.1f} s, parallel {t2 - t1:.1f} s)")
+pr(par is not None and json.dumps(DF.fuss_segmente_alle(aufg, jobs=1), sort_keys=True) == json.dumps(ser, sort_keys=True), "T6b jobs=1 = serieller Weg")
+# T7 (29.11.2026): Aenderungen an dachflaeche_aus_umriss.py duerfen den Code-Stand der Fassaden-Stufen nicht beruehren (sonst verweigert die Teilbau-Schleife die Dach-Familie)
+from code_stand import stand_und_teile
+_t7 = {w: sorted(stand_und_teile(w, wurzel=H_)[1]) for w in ("fassaden_kette.py", "netz_aus_dicht.py", "fassade_ortho.py", "relief_aus_fotos_mono.py")}
+pr(all("dachflaeche_aus_umriss.py" not in v for v in _t7.values()), f"T7 Fassaden-Stufen erreichen dachflaeche_aus_umriss.py nicht: {[w for w, v in _t7.items() if 'dachflaeche_aus_umriss.py' in v] or 'keine'}")
 print(f"FEHLER: {F_}"); sys.exit(1 if F_ else 0)
