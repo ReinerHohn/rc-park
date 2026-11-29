@@ -258,6 +258,15 @@ def teil_h():
     pruef(abs(e["u0"] - OE[0]) <= 0.02 and abs(e["loch"]["u0"] - OE[0]) <= 0.02, f"links Vorderkante {e['u0']:.3f} (Lichte {OE[0]}, Farbschwelle 0,25) {tx[:140]}")
     pruef(abs(e["u1"] - OE[1]) <= 0.02, f"rechts Vorderkante {e['u1']:.3f} (Lichte {OE[1]}, Farbschwelle 0,95)")
     pruef(abs(e["z1"] - 2.35) < 1e-9, f"oben bleibt {e['z1']} (kein Foto ueber dem Sturz sieht die Vorderkante ohne Laibung)")
+    pruef(abs(float(e.get("tiefe") or 0) - 0.30) <= 0.04 and "Fotokanten" in str(e.get("tiefe_quelle")),
+          f"Laibung aus Fotokanten {e.get('tiefe')} (echt 0,30, Sweep 0,05): {str(e.get('tiefe_quelle'))[:120]}")
+    LG.LAIBUNG_AUS_FOTOS = False
+    try: eL = neu(); LG.seiten_messen(eL, kams, Fw, {}, npz=NZ)
+    finally: LG.LAIBUNG_AUS_FOTOS = True
+    pruef(abs(float(eL["tiefe"]) - 0.05) < 1e-9, f"ROT-Probe alter Weg: Laibung bleibt Sweep {eL['tiefe']} (fast buendig gebaut)")
+    kf = render_fotos(vorn, OE, 0.0, posen, "hf", d_, blatt=(20, 20, 24))     # Gegenprobe: buendiges (gemaltes) Fenster ohne Laibung -> keine erfundene Tiefe
+    eF = neu(); LG.seiten_messen(eF, kf, Fw, {}, npz=NZ)
+    pruef(abs(float(eF["tiefe"]) - 0.05) < 1e-9, f"Guard: ohne Laibung kein Fotomass, Tiefe bleibt {eF['tiefe']} ({[((eF['loch'].get('seite_fotos') or {}).get(x) or {}).get('laibung', {}).get('grund', '')[:50] for x in ('links', 'rechts')]})")
     sf = e["loch"].get("seite_fotos") or {}
     pruef(all("Vorderkante" in str((sf.get(s) or {}).get("anlass", "")) for s in ("links", "rechts")) and min(p[0] for p in (e.get("gewaende") or {}).get("umriss", [[0, 0]])) == 0,
           "Anlass 'Vorderkante' im Bericht, kein Gewaende-Umbau")

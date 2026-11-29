@@ -86,6 +86,7 @@ VORDERKANTE = True         # 29.11.2026 seiten_messen: ohne gemessene Laibung li
 TIEFENBELEG = True         # False = Stand vorher (Farbkante reicht), nur fuer ROT-Proben
 LOCH_TIEFE_MIN = 0.04      # m: Streifen mindestens so weit hinter der Wand -> Loch belegt (Sweep-Loch f01 selbst nur 0,05 tief; f03-Fugenstreifen 0,00)
 WAND_TOL = 0.03            # m: Streifen innerhalb +- so viel von der Wand -> Malkante
+LAIBUNG_AUS_FOTOS = True   # 29.11.2026 seiten_messen: Laibungstiefe aus den Fotokanten der Laibung, wenn nicht gemessen (False = Stand vorher)
 
 
 def wandfarbe(lab, d, bel, trennung=15.0, it=12):
@@ -333,7 +334,7 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
     return out
 
 
-def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False):
+def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False, nur_laibung=False, aussen=True):
     """SEITE EINES ANGESCHNITTENEN LOCHS AUS MEHRFOTOKANTEN (25.11.2026, f04 Treppenturm Nord: Wandbild endet an der Polygonkante u 0,80, Tuer laut Fotos bis ~1,0;
     die Seite kam aus dem Erkennerkasten). kams: {nr: (kamera, foto)} (flaeche_ortho.kameras_laden), F: Wand (o, d, n; messflaeche.versatz), loch dict(u0,u1,z0,z1),
     seite links/rechts/oben/unten, tiefe = Laibung (m, sonst 0). Je Foto (frontal >= SEITE_COS, Streifen ganz im Bild) wird ein Streifen der Wandebene von der
@@ -356,6 +357,7 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
         # sieht das Foto die Laibungsflaeche dieser Seite? (nur fuer links/rechts; oben/unten: Laibung oben sieht, wer tiefer steht)
         sieht = (cu < kante) if seite == "rechts" else (cu > kante) if seite == "links" else (float(Cc[2]) < kante) if seite == "oben" else (float(Cc[2]) > kante)
         if nur_vorderkante and sieht: continue                              # 29.11.2026: Laibungstiefe unbekannt -> nur Fotos, die die VORDERKANTE sehen (w = 0, tiefenfrei)
+        if nur_laibung and not sieht: continue                              # 29.11.2026 laibung_aus_fotos: nur Fotos, die die Laibung dieser Seite sehen
         w = vs - (t_ if sieht else 0.0)
         X = np.c_[o[0] + uu.ravel() * d[0] + w * n[0], o[1] + uu.ravel() * d[1] + w * n[1], zz.ravel()]
         px, zc, C = FO.projektion(X, c)
@@ -395,8 +397,31 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
     # 26.11.2026 (f04 rechts: Lochkanten der Einzelfotos 1,10-1,19, gemeinsam 1,135): Aussenkante je Foto erst jenseits SEINER eigenen Lochkante suchen - sonst ist
     # in einem Foto mit Lochkante 1,19 die Lochkante selbst die 'Aussenkante' (5 von 9 Fotos 1,19-1,195)
     basis = {e_["foto"]: e_["wert"] for e_ in einzel if "wert" in e_}
-    out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=basis)
+    if aussen: out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=basis)
     return out
+
+
+LAIBUNG_TIEFEN = np.round(np.arange(0.04, 0.80 + 1e-9, 0.02), 3)   # m: Suchgitter der Laibungstiefe aus Fotokanten
+LAIBUNG_SCHAERFE = 2.0     # Abweichung bei T* +- 0,10 m muss >= so viel x der Abweichung bei T* sein (deutliches Minimum, sonst nicht messbar)
+
+
+def laibung_aus_fotos(kams, F, loch, seite, vorn, bilder=None, tiefen=LAIBUNG_TIEFEN):
+    """LAIBUNGSTIEFE AUS FOTOKANTEN (29.11.2026, Abnahme Fenster Runde 2, f01 Sued: Kette baute die Rundbogenoeffnung fast buendig (Sweep 0,05 m im dunklen Loch,
+    Glas/Gitter ohne Textur), V3 und Foto zeigen eine tiefe Laibung). Fotos, die die Laibung der Seite SEHEN, zeigen die Hell-Dunkel-Kante an der HINTERKANTE der
+    Laibung (w = -T). Fuer jede Probetiefe T wird diese Kante in der Ebene w = -T gemessen (seite_aus_fotos nur_laibung, >= SEITE_MIN_FOTOS einig); die richtige T
+    legt sie auf die VORDERKANTE 'vorn' (aus den Fotos ohne Laibungssicht). ANNAHME: Laibung senkrecht zur Wand (Hinterkante ueber der Vorderkante, nicht geschraegt).
+    Guard: Abweichung am Minimum <= SEITE_TOL, Minimum deutlich (LAIBUNG_SCHAERFE), T nicht am Rand des Gitters -> dict(tiefe, fotos, abweichung) oder dict(grund)."""
+    ab = []
+    for T in tiefen:
+        q = seite_aus_fotos(kams, F, loch, seite, float(T), bilder=bilder, nur_laibung=True, aussen=False)
+        ab.append((abs(q["wert"] - vorn), q["einig"]) if "wert" in q else (np.inf, 0))
+    a = np.array([x[0] for x in ab]); i = int(np.argmin(a))
+    if not np.isfinite(a[i]): return dict(grund=f"keine Probetiefe mit >= {SEITE_MIN_FOTOS} einigen Laibungsfotos")
+    if a[i] > SEITE_TOL: return dict(grund=f"Hinterkante trifft die Vorderkante nicht (bestens {a[i]:.3f} m bei T {tiefen[i]:.2f})")
+    if i == 0 or i == len(tiefen) - 1: return dict(grund=f"Minimum am Rand des Tiefengitters (T {tiefen[i]:.2f}) - nicht messbar")
+    k = max(1, int(round(0.10 / float(tiefen[1] - tiefen[0])))); nb = [a[j] for j in (i - k, i + k) if 0 <= j < len(a)]
+    if not nb or min(nb) < LAIBUNG_SCHAERFE * max(a[i], 0.005): return dict(grund=f"Minimum flach (T {tiefen[i]:.2f}: {a[i]:.3f} m, +-0,10: {[round(float(x), 3) for x in nb]})")
+    return dict(tiefe=float(tiefen[i]), fotos=int(ab[i][1]), abweichung=round(float(a[i]), 3))
 
 
 def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=None):
@@ -641,6 +666,21 @@ def seiten_messen(e, kams, F, bilder=None, laibung_min=None, vorderkante=None, n
     for s_ in [x for x in ("links", "rechts", "oben", "unten") if x in gew]:
         ga_, alt_ = gew[s_]; t_g = gewaende_seite_ergaenzen(e, s_, ga_["wert"], alt_, art=e.get("art"))
         if t_g: tx += f", {t_g} aus {ga_['einig']}/{ga_['fotos']} Fotos"
+    if vk and LAIBUNG_AUS_FOTOS:                                                # 29.11.2026: Laibungstiefe aus den Fotokanten der Laibung (laibung_aus_fotos)
+        lt = {}
+        for s_ in [x for x in ("links", "rechts") if x in vorn]:
+            q_ = sf.get(s_) or {}
+            if "wert" not in q_ or str(q_.get("urteil", "")).startswith("Fotokante"): continue          # Vorderkante nicht gemessen / als Malkante verworfen
+            r_ = laibung_aus_fotos(kams, F, e["loch"], s_, float(e["loch"][dict(links="u0", rechts="u1")[s_]]), bilder=bilder)
+            q_["laibung"] = r_
+            if "tiefe" in r_: lt[s_] = r_
+        tv = [v["tiefe"] for v in lt.values()]
+        if tv and (len(tv) == 1 or max(tv) - min(tv) <= 2 * SEITE_TOL):
+            alt_t = e.get("tiefe"); e["tiefe"] = round(float(np.median(tv)), 3)
+            e["tiefe_quelle"] = (f"Laibung aus Fotokanten (Hinterkante auf die Vorderkante, {', '.join(f'{k} {v['tiefe']:.2f} aus {v['fotos']} Fotos' for k, v in lt.items())}; "
+                                 f"vorher {alt_t} {str(e.get('tiefe_quelle', ''))[:40]}) - ANNAHME senkrechte Laibung")
+            tx += f", Laibung {e['tiefe']:.2f} m aus Fotokanten"
+        elif tv: tx += f", Laibung uneinig ({', '.join(f'{k} {v['tiefe']:.2f}' for k, v in lt.items())}) - kein Fotomass"
     e["loch"]["seite_fotos"] = sf
     return tx
 
