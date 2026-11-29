@@ -63,14 +63,16 @@ def entscheiden(f1_v, f1_r, druck_v, tol=VEKTOR_F1_TOL):
     return "raster", f"F1 Vektor {f1_v:.3f} < Raster {f1_r:.3f} - {tol}"
 
 
-def messbauten(objekt, aus, daten=None, py=None):
+def messbauten(objekt, aus, daten=None, py=None, direkt=False):
     """Messbauten beider Varianten + dreiervergleich (Uhr-Zonen). Rueckgabe Pfad ergebnis.json oder None. Objekt liegt unter <R0>/modelle/<ziel>/objekt.json."""
     import subprocess, shutil
     od = os.path.dirname(os.path.abspath(objekt)); ziel = os.path.basename(od); R0 = os.path.dirname(os.path.dirname(od)); O = json.load(open(objekt))
     stl = O["stl"] if os.path.isabs(O["stl"]) else os.path.join(R0, O["stl"]); py = py or sys.executable; os.makedirs(aus, exist_ok=True); st = {}
     for var in ("vektor", "raster"):                                       # raster zuletzt: danach liegt der bisherige Stand auf der Platte
         env = dict(os.environ, UHR_VARIANTE=var, RCPARK_NUR_BAUEN="1")
-        r = subprocess.run(["bash", "tools/bauen_abnehmen.sh", ziel], cwd=R0, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        # direkt (nur Messplatz ausserhalb der Kette, z. B. geteilter Pod): Generator-Befehl aus objekt.json ohne bauen_abnehmen-Tore (Platz/Sperre gelten dort fuer fremde Laeufe)
+        bc = ["bash", "-c", O["generator"]] if direkt else ["bash", "tools/bauen_abnehmen.sh", ziel]
+        r = subprocess.run(bc, cwd=R0, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         open(os.path.join(aus, f"bau_{var}.log"), "w").write(r.stdout)
         if r.returncode not in (0, 1) or not os.path.exists(stl): print(f"Messbau {var} gescheitert (rc {r.returncode}), Log {aus}/bau_{var}.log"); return None
         st[var] = os.path.join(aus, f"{var}.stl"); shutil.copy2(stl, st[var])
@@ -84,7 +86,7 @@ def messbauten(objekt, aus, daten=None, py=None):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("uhren_json"); ap.add_argument("--druck", action="store_true"); ap.add_argument("--ergebnis")
     ap.add_argument("--raster", default="raster"); ap.add_argument("--vektor", default="vektor"); ap.add_argument("--messen", metavar="OBJEKT_JSON")
-    ap.add_argument("--aus"); ap.add_argument("--daten"); a = ap.parse_args()
+    ap.add_argument("--aus"); ap.add_argument("--daten"); ap.add_argument("--direkt", action="store_true", help="Messbauten mit dem Generator-Befehl direkt (Messplatz ausserhalb der Kette)"); a = ap.parse_args()
     J = json.load(open(a.uhren_json)); au = os.path.dirname(os.path.abspath(a.uhren_json))
     if a.messen:
         a.druck = True; kand = []
@@ -97,7 +99,7 @@ def main():
         json.dump(J, open(a.uhren_json, "w"), indent=1)
         if not kand: print("keine Uhr mit druckbarem Vektor - keine Messung, Raster bleibt"); a.messen = None
         else:
-            a.ergebnis = messbauten(a.messen, a.aus or os.path.join(au, "uhr_variante"), a.daten)
+            a.ergebnis = messbauten(a.messen, a.aus or os.path.join(au, "uhr_variante"), a.daten, direkt=a.direkt)
             if not a.ergebnis: print("UHR-VARIANTE: Messung gescheitert - Raster bleibt"); return 5
             J = json.load(open(a.uhren_json))
     E = json.load(open(a.ergebnis)) if a.ergebnis else None
@@ -129,7 +131,7 @@ def main():
                   f"({U.get('f1_fotos')} Fotos); druckbar raster {'ja' if dr.get('ok') else 'NEIN'} (Inseln {dr.get('inseln')}, Stege {dr.get('steg_anteil')}, Zeigerteile {dr.get('zeiger_teile')}), "
                   f"vektor {'ja' if dv.get('ok') else 'NEIN'} (Inseln {dv.get('inseln')}, Stege {dv.get('steg_anteil')}, Zeigerteile {dv.get('zeiger_teile')})")
     json.dump(J, open(a.uhren_json, "w"), indent=1)
-    if a.messen and any(U.get("variante") == "vektor" for F in J.values() for U in F.get("uhren", [])):    # Vektor gewinnt -> Stand neu bauen (zuletzt lag Raster auf der Platte)
+    if a.messen and not a.direkt and any(U.get("variante") == "vektor" for F in J.values() for U in F.get("uhren", [])):    # Vektor gewinnt -> Stand neu bauen (zuletzt lag Raster auf der Platte)
         import subprocess
         od = os.path.dirname(os.path.abspath(a.messen)); R0 = os.path.dirname(os.path.dirname(od))
         r = subprocess.run(["bash", "tools/bauen_abnehmen.sh", os.path.basename(od)], cwd=R0, env=dict(os.environ, RCPARK_NUR_BAUEN="1"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
