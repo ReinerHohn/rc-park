@@ -1,4 +1,4 @@
-# Werkzeuge: test (318)
+# Werkzeuge: test (320)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -45,6 +45,7 @@
 - `tools/test_dicht_alt_auto.py` [-] Test pipeline_objekt.dicht_alt_behandeln (24.11.2026: 1122za brach nach 2 min ab - SfM-Netz neu geschrieben, dichte Wolke alt -> rc 3 mit Handanweisung). --bis kameras: Hinweis, rc
 - `tools/test_dicht_cache.py` [col] test_dicht_cache.py - Gegenproben fuer dicht_handy_cache.py, OHNE GPU/PatchMatch. (1) synthetisch: Schluessel aendern sich bei jeder relevanten Eingabeaenderung und nur dann; Treff
 - `tools/test_dichte_diagnose.py` [col] test_dichte_diagnose.py - ROTE PROBE fuer das Hinweis-Tor tools/dichte_diagnose.py (Kettenstufe tor_dichte_diagnose{}, rc 3 = >= 5 RECHEN-Zellen mit >= 100 Sparse-Punkten). Anlass 
+- `tools/test_drehprofil_punkte.py` [-] test_drehprofil_punkte.py - DREHPROFIL ALS PUNKTE (V3-Rezept) fuer Laterne/Haube: tools/drehprofil_punkte.py + bauteile.laterne_aus_block (29.11.2026). Ohne Dateien, < 10 s.
 - `tools/test_durchfahrt_dichte.py` [-] test_durchfahrt_dichte.py - Rueckwand-Pruefung in tools/durchfahrt_pruefen.py DICHTEUNABHAENGIG (28.11.2026). Synthetisch < 10 s, Realfall ~1 min (liest nur).
 - `tools/test_durchfahrt_innen.py` [gen] test_durchfahrt_innen.py - Innenform einer Tordurchfahrt: Bogen nur an den Stirnen, innen flache Decke + gerade Waende (26.11.2026). Ohne Dateien, < 30 s.
 - `tools/test_durchfahrt_wandbild.py` [gen] test_durchfahrt_wandbild.py - Tordurchfahrt, deren Sweep-Form verworfen wurde, kommt ueber die Fotokanten doch ins Modell (23.11.2026). Ohne Dateien, < 30 s.
@@ -209,6 +210,7 @@
 - `tools/test_rund_putz_glatt.py` [gen] test_rund_putz_glatt.py - glatter Putz-Schaft am Rundkoerper (rund_aus_umriss.profil_bereinigen + bauteile.drehkoerper_aus_wolkenrest), 24.11.2026. Anlass: Kettenlauf 1122zb Schwab
 - `tools/test_rund_querschnitt.py` [seg] test_rund_querschnitt.py - Rundkoerper-QUERSCHNITT aus der Fototextur + Huelle nur als Obergrenze (25.11.2026).
 - `tools/test_s4.py` [gen] test_s4.py - Beweise S4 (SPEC_S4_FEHLENDE_BAUTEILE.md Abschnitt 4): T1 Vorbauflaechen, T2 Kacheln, T3 Neuvernetzung der Figuren-Netze. Ausgaben unter /media/oem/scan/rc-park_null/t
+- `tools/test_schweben.py` [gen] test_schweben.py - rote Proben fuer tools/schweben_pruefen.py und die Viewer-Vereinfachung ohne Schweben (Befund 29.11.2026: Laterne schwebt im Viewer 1129b). Nachgebaut (Meter): T
 - `tools/test_schwellen_beleg.py` [-] test_schwellen_beleg.py - rote Proben fuer das SCHWELLEN-TOR tools/schwellen_beleg.py und die Herleitungen vom 25.11.2026 (synthetisch, CPU, < 10 s).
 - `tools/test_schwerkraft_je_bild.py` [seg] Fester Test fuer schwerkraft_je_bild.py: synthetisches Bild einer Fassade (senkrechte Kanten) aus einer nach oben geneigten, leicht gerollten Kamera. Erwartung: 'unten' im Kamerasy
 - `tools/test_seiten_bruecke_kette.py` [-] test_seiten_bruecke_kette.py - Befund Kette 1122q (23.11.2026): Suedseite (Teil 1) nicht gebaut, Fernfotos abgeschnitten. Ursache 1: die Kette rief tools/seiten_erkennen.py nie mit

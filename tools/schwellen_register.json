@@ -1325,6 +1325,102 @@
    "wert": 0.1,
    "beleg": "ANNAHME 29.11.: kleinste gebaute Oeffnung der Kette 0,32 x 0,18 m = 0,06 m2 (Schlitz f03, fenster_bau 1129a), aufgerundet; Abfaelle darunter = Rauschen der Belegzaehlung (w02 misch 0,06 m2)",
    "wirkung": "nur Tor (Relief-Abfall -> rot), keine Gestalt"
+  },
+  "tools/drehprofil_punkte.py:MAD_K": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Faktor (1,4826 x MAD = Sigma einer Normalverteilung); Ausreisser-Regel der Mehrheit",
+   "wirkung": "welche Fotos fuer einen Profilpunkt zaehlen"
+  },
+  "tools/drehprofil_punkte.py:TOL_Z": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Mindesttoleranz Hoehe = 2 Zeilen des 5-cm-Rasters der Silhouette (bei MAD ~0 waere sonst jede Rasterstufe ein Ausreisser); sollte aus der Zeilenhoehe je Foto (px/m) folgen",
+   "wirkung": "Ausreisser-Grenze Hoehe"
+  },
+  "tools/drehprofil_punkte.py:TOL_R_REL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Mindesttoleranz Radius 5 % (Breitenstreuung guter Fotos 2-3 %, laterne_aus_fotos BAUCH_ANTEIL 4 %); sollte aus der Breitenstreuung der Fotos folgen",
+   "wirkung": "Ausreisser-Grenze Radius"
+  },
+  "tools/drehprofil_punkte.py:SPRUNG": {
+   "klasse": "B",
+   "wert": 1.3,
+   "beleg": "wie laterne_aus_fotos.zonen_aus_profil (Krempe = Breite > 1,3 x Pfostensilhouette); nur Startfenster, Krempe selbst per Synthese + Mehrheit",
+   "wirkung": "Suchfenster Krempe/Bauch"
+  },
+  "tools/drehprofil_punkte.py:KREMPE_FENSTER": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Krempenkante 0,6 m ueber dem Breitensprung (Krempe 0,1-0,3 m, Schuerze darunter); nur Startwert der Synthese / Suchfenster des Bauchs",
+   "wirkung": "Suchfenster"
+  },
+  "tools/drehprofil_punkte.py:BAUCH_AB": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Bauch mind. 0,25 m ueber der Krempe (inneres Maximum, sonst kein Punkt in diesem Foto)",
+   "wirkung": "Suchfenster Bauch"
+  },
+  "tools/drehprofil_punkte.py:BAUCH_BIS": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Haubenhoehe von Dachreitern 1-3 m (Suchfenster)",
+   "wirkung": "Suchfenster Bauch"
+  },
+  "tools/drehprofil_punkte.py:HALS_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "wie laterne_aus_fotos.zonen_ab_krempe (Haubenende < 35 % der Bauchbreite); nur Beginn der Knaufsuche, Hals selbst per Synthese",
+   "wirkung": "Suchfenster Knauf"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_FENSTER": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Knauf im 1 m ueber der Einschnuerung (wie laterne_aus_fotos zonen_ab_krempe)",
+   "wirkung": "Suchfenster Knauf"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_DELLE": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Knauf nur bei Einschnuerung < 85 % seiner Breite darunter (Breitenrauschen ~1 cm bei Knauf 0,2 m = 5 %, 3-fach)",
+   "wirkung": "Knauf je Foto erkannt ja/nein (Mehrheit >= 3 Fotos entscheidet)"
+  },
+  "tools/drehprofil_punkte.py:FORM_A": {
+   "klasse": "A",
+   "wert": [
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    4.0
+   ],
+   "beleg": "Rechenraster der Schweifungsbeiwerte (Synthese waehlt je Foto, Mehrheit/MAD)",
+   "wirkung": "Profilform Bauch -> Hals (aus Fotos gewaehlt)"
+  },
+  "tools/drehprofil_punkte.py:FORM_B": {
+   "klasse": "A",
+   "wert": [
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0
+   ],
+   "beleg": "Rechenraster der Schweifungsbeiwerte (Synthese waehlt je Foto, Mehrheit/MAD)",
+   "wirkung": "Profilform Bauch -> Hals (aus Fotos gewaehlt)"
+  },
+  "tools/laterne_aus_fotos.py:KANTE_REL": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): unscharf = Kantenbreite > 2 x Median der Fotos (Schwabentor 29.11.: 2,0-5,8 px, Median 3,2; kein Foto ueber 6,4)",
+   "wirkung": "Foto fuer Profilpunkte gesperrt"
+  },
+  "tools/laterne_aus_fotos.py:STOER_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): > 5 % Stoermaske im Laternen-Ausschnitt = Foto nicht fuer Profilpunkte (Silhouette wird an der Stoerstelle falsch breit)",
+   "wirkung": "Foto fuer Profilpunkte gesperrt"
   }
  },
  "weitere": [
