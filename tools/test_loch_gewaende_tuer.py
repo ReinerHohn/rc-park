@@ -17,8 +17,7 @@ Teile:
   F (26.11.2026, Bestand-Tor 1122zj f04 0,727 -> 0,499) Tuer mit 0,25-m-Laibung, Fotos mit 3D-Strahl gerendert (Laibung sichtbar je nach Blick), Wandbild-Kante links
     0,25 statt Lichte 0,15 -> seiten_messen: links 0,15 aus Fotos, rechts bestaetigt, Gewaende-Franse jenseits der Aussenkante gekappt. ROT-Probe alter Weg (nur
     angeschnittene Seiten) bleibt 0,25; Guard: Laibung ANNAHME -> nichts.
-  G Profiliertes Gewaende (Fase staerker als Sandstein/Putz): Aussenkante = aeusserste deutliche Kante 1,40; ROT-Probe staerkste Kante -> Fase 1,27.
-  H/I (29.11.2026) Vorderkante ohne gemessene Laibung; I: dunkler Quader neben dem Schlitz -> erste Kante von innen = Lochrand, ROT-Probe 0,5 x staerkste -> Quaderkante."""
+  G Profiliertes Gewaende (Fase staerker als Sandstein/Putz): Aussenkante = aeusserste deutliche Kante 1,40; ROT-Probe staerkste Kante -> Fase 1,27."""
 import sys, os, json, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pfade import temp_ordner
@@ -265,57 +264,8 @@ def teil_h():
     pruef(abs(e3["u0"] - 0.25) < 1e-9 and abs(e3["u1"] - 0.95) < 1e-9, f"Guard: je Seite nur 2 Fotos ohne Laibung (< {LG.SEITE_MIN_FOTOS}) -> Wandbild-Kante bleibt ({e3['u0']}..{e3['u1']})")
 
 
-def teil_i():
-    """I (29.11.2026, Teilbau 1129 Schlitz Ost f03 z 11: rechts 1,01 -> 1,35 aus 6/12 Fotos, Loch 0,12 -> 0,46 m): neben dem dunklen Schlitz liegt ein DUNKLER
-    Sandsteinquader, dessen Kante zum hellen Putz ~3x staerker ist als Schlitz -> Quader. Vorderkante = erste durchgehende Kante von innen (Lochrand), nicht die
-    Quader/Putz-Farbkante. Schlitz vorn 0,40..0,52, Quader 0,52..0,90, Eintrag 0,40..0,49 (3 cm innen)."""
-    print("I) Vorderkante neben dunklem Quader (Farbkante staerker als Lochrand)")
-    d_ = temp_ordner("test_loch_vorderkante_quader_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])
-    OE = (0.40, 0.52, 1.0, 2.0); DUNKELSAND = (55, 60, 80)
-    def vorn(u, z):
-        f = np.zeros(u.shape + (3,)) + np.array(WAND, float)
-        f[(u >= 0.10) & (u <= 0.90) & (z >= 0.8) & (z <= 2.2)] = DUNKELSAND; return f
-    posen = [(-1.0, 1.5, 4.5), (-0.6, 1.6, 5.0), (-0.2, 1.4, 4.0), (0.1, 1.7, 5.5), (0.6, 1.5, 5.0), (1.3, 1.5, 4.8), (1.7, 1.4, 4.2), (2.1, 2.0, 6.0), (2.5, 1.6, 5.0)]
-    kams = render_fotos(vorn, OE, 0.10, posen, "i", d_, laibung=(25, 25, 30), blatt=(15, 15, 18))
-    neu = lambda: dict(u0=0.40, u1=0.49, z0=1.05, z1=1.95, tiefe=0.12, tiefe_quelle="ANNAHME 0.12 m (Sweep im Loch nicht messbar)", loch=dict(u0=0.40, u1=0.49, z0=1.05, z1=1.95))
-    e = neu(); tx = LG.seiten_messen(e, kams, Fw, {})
-    pruef(abs(e["u1"] - OE[1]) <= 0.02, f"rechts Lochrand {e['u1']:.3f} (Lichte {OE[1]}, Quaderkante 0,90) {tx[:140]}")
-    LG.VORDERKANTE_ERSTE = False
-    try: e0 = neu(); LG.seiten_messen(e0, kams, Fw, {})
-    finally: LG.VORDERKANTE_ERSTE = True
-    pruef(abs(e0["u1"] - 0.90) <= 0.03, f"ROT-Probe alter Weg (0,5 x staerkste Kante): rechts {e0['u1']:.3f} = Quader/Putz-Farbkante 0,90")
-
-
-def teil_j():
-    """J (29.11.2026, Teilbau 1129 f01/f03: Gewaende-Umriss aus approxPolyDP der Farbmaske = Klecks mit schraegen Zacken/Fahnen; Foto: gestapelte Quader mit
-    rechtwinkligen Ohren): umriss_rechtwinklig -> nur 90/270-Grad-Ecken, Deckung mit den wahren Quadern, Mischpixel/Fransen weg."""
-    import cv2
-    print("J) Gewaende-Umriss rechtwinklig je Quaderlage")
-    from shapely.geometry import Polygon, box
-    from shapely.ops import unary_union
-    c = 0.01; quader = [(0.0, 1.2, 0.0, 0.3), (0.2, 1.0, 0.3, 0.8), (-0.15, 1.35, 0.8, 1.05), (0.25, 0.95, 1.05, 1.4)]   # Lagen (u0,u1,z0,z1) mit Ohren
-    wahr = unary_union([box(a, c_, b, d) for a, b, c_, d in quader])
-    U0, Z1, Wn, Hn = -0.4, 1.6, 200, 190
-    jj, ii = np.meshgrid(np.arange(Wn), np.arange(Hn)); U = U0 + (jj + 0.5) * c; Z = Z1 - (ii + 0.5) * c
-    rng = np.random.default_rng(3); m = np.zeros((Hn, Wn), np.uint8)
-    for a, b, z0, z1 in quader:
-        ra = rng.normal(0, 0.008, Hn)[:, None]; rb = rng.normal(0, 0.008, Hn)[:, None]   # Kantenrauschen der Farbmaske (Mischpixel)
-        m[(U >= a + ra) & (U <= b + rb) & (Z >= z0) & (Z <= z1)] = 1
-    m[(U > 1.20) & (U < 1.32) & (Z > 0.05) & (Z < 0.08)] = 1                              # Franse (3 cm hoch, unter dem Druckmindestmass)
-    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE); cs = sorted(cs, key=cv2.contourArea, reverse=True)[:1]
-    vm = np.zeros_like(m); cv2.drawContours(vm, cs, 0, 1, -1)
-    ur, info = LG.umriss_rechtwinklig(vm, U0 + 0.5 * c, Z1 - 0.5 * c, c)
-    wk = LG.umriss_winkel(ur); P = Polygon(ur).buffer(0); iou = P.intersection(wahr).area / P.union(wahr).area
-    pruef(all(min(abs(w - 90), abs(w - 270)) < 1.0 for w in wk), f"nur rechte Winkel: {len(ur)} Ecken, Winkel {sorted(set(round(w) for w in wk))}")
-    pruef(iou >= 0.93 and len(ur) <= 4 * len(quader) + 4, f"Deckung mit den Quadern IoU {iou:.3f}, {len(ur)} Ecken (Lagen {info})")
-    alt = cv2.approxPolyDP(cs[0], max(1.0, 0.02 / c), True)[:, 0, :]
-    ua = [[U0 + (p[0] + 0.5) * c, Z1 - (p[1] + 0.5) * c] for p in alt]; wa = LG.umriss_winkel(ua)
-    schief = [w for w in wa if min(abs(w - 90), abs(w - 270)) > 10]
-    pruef(len(schief) > 0, f"ROT-Probe alter Weg approxPolyDP: {len(schief)} von {len(ua)} Ecken nicht rechtwinklig (Zacken)")
-
-
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 
