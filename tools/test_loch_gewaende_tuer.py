@@ -327,8 +327,39 @@ def teil_j():
     pruef("tiefe" not in LG.laibung_aus_schraegfotos(k2, Fw, L, "links", 0.2), "Guard: < 3 Schraegfotos -> kein Mass")
 
 
+def teil_k():
+    """K (29.11.2026 Runde 5, Quaderteilung als Malkanten): Fugen im Wandbild gelten nur mit Mehrfoto-Beleg auf der Wandebene (>= 3 Fotos, >= 2/3);
+    eine Linie NUR im Wandbild (nicht in den Fotos) faellt weg; zwei Fugen 7 cm auseinander (< 2 Rillenbreiten) -> eine, Vermerk."""
+    print("K) Quaderfugen als Malkanten mit Mehrfoto-Beleg")
+    d_ = temp_ordner("test_loch_fugen_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0]); OE = (0.45, 0.75, 1.0, 2.2); FUGE = (40, 40, 40)
+    def vorn(u, z, fake=False):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float); g = (u >= -0.15) & (u <= 1.35) & (z >= 0.8) & (z <= 2.7); f[g] = SAND
+        f[g & (np.abs(z - 1.6) <= 0.01) & (u <= 0.45)] = FUGE                                   # Lagerfuge links
+        f[g & (np.abs(u - 0.15) <= 0.01) & (z <= 1.6)] = FUGE                                   # Stossfuge links unten
+        f[g & ((np.abs(z - 1.30) <= 0.01) | (np.abs(z - 1.37) <= 0.01)) & (u >= 0.75)] = FUGE   # zwei Fugen 7 cm auseinander rechts (< 2 x Rille 0,05)
+        if fake: f[g & (np.abs(z - 2.0) <= 0.01) & (u >= 0.75)] = FUGE                         # nur im Wandbild
+        return f
+    posen = [(-0.4, 1.5, 4.5), (0.2, 1.6, 5.0), (0.6, 1.4, 4.0), (1.0, 1.7, 5.5), (1.5, 1.5, 4.8), (0.6, 2.0, 6.0)]
+    kams = render_fotos(vorn, OE, 0.30, posen, "k", d_, blatt=(20, 20, 24))
+    c = 0.01; R = LG.Raster(-0.5, 3.0, c, 300, 250); jj, ii = np.meshgrid(np.arange(250), np.arange(300))
+    bgr = vorn(R.u0 + (jj + 0.5) * c, R.z1 - (ii + 0.5) * c, fake=True).astype(np.uint8)
+    um = [[-0.15, 0.8], [1.35, 0.8], [1.35, 2.7], [-0.15, 2.7]]
+    e = dict(u0=OE[0], u1=OE[1], z0=OE[2], z1=OE[3], loch=dict(u0=OE[0], u1=OE[1], z0=OE[2], z1=OE[3]), gewaende=dict(umriss=um))
+    tx = LG.fugen_messen(e, bgr, R, kams, Fw, {}, rille=0.05)
+    mk = e["gewaende"].get("malkanten") or []
+    lage = lambda m: (m["p0"][1] if abs(m["p1"][0] - m["p0"][0]) > abs(m["p1"][1] - m["p0"][1]) else m["p0"][0], abs(m["p1"][0] - m["p0"][0]) > abs(m["p1"][1] - m["p0"][1]))
+    L_ = [lage(m) for m in mk]
+    pruef(any(w and abs(x - 1.6) <= 0.03 for x, w in L_) and any((not w) and abs(x - 0.15) <= 0.03 for x, w in L_), f"Lagerfuge 1,60 + Stossfuge 0,15 belegt: {L_} {tx[:120]}")
+    pruef(not any(w and abs(x - 2.0) <= 0.03 for x, w in L_), "Linie nur im Wandbild (z 2,0) ohne Mehrfoto-Beleg -> keine Malkante")
+    pruef(sum(1 for x, w in L_ if w and 1.27 <= x <= 1.40) == 1 and " 0 ausgeduennt" not in e["gewaende"].get("malkanten_vermerk", ""), f"zwei Fugen 7 cm auseinander (< 2 Rillen) -> eine (Vermerk: {e['gewaende'].get('malkanten_vermerk')})")
+    pruef(all(m["art"] == "malkante" and m["fotos"] >= LG.SEITE_MIN_FOTOS for m in mk), "jede Malkante mit Fotobeleg (>= 3 Fotos)")
+    import bauteile as BT
+    W = BT.Wand(np.array([0.0, 0.0]), np.array([1.0, 0.0]), aussen=np.array([0.0, 1.0])); fm = BT.fugen_malkanten(W, mk, 0.07)
+    pruef(fm is not None and fm.volume() > 0, "bauteile.fugen_malkanten baut je Fuge eine Rille")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 

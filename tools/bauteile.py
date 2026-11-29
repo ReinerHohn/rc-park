@@ -235,6 +235,21 @@ def gewaende_malkante(W, umriss, rille):
     return M.extrude(ring, rille + 0.05).translate((0, 0, -rille)).transform(W.matrix(0))
 
 
+def fugen_malkanten(W, malkanten, rille):
+    """QUADERFUGEN ALS MALKANTEN (29.11.2026; Quelle der Gestalt: loch_gewaende.fugen_messen - Fuge im Wandbild, >= 3 Fotos deckungsgleich auf der Wandebene):
+    je Fuge eine Rille (Breite = Tiefe = rille = Druckmindestmass) entlang p0..p1. -> Manifold zum Abziehen oder None."""
+    r = float(rille); teile = []
+    for m in malkanten or []:
+        (ua, za), (ub, zb) = m["p0"], m["p1"]
+        u0, u1 = min(ua, ub) - (r / 2 if abs(zb - za) > abs(ub - ua) else 0.0), max(ua, ub) + (r / 2 if abs(zb - za) > abs(ub - ua) else 0.0)
+        z0, z1 = min(za, zb) - (r / 2 if abs(ub - ua) >= abs(zb - za) else 0.0), max(za, zb) + (r / 2 if abs(ub - ua) >= abs(zb - za) else 0.0)
+        if u1 - u0 > 1e-3 and z1 - z0 > 1e-3: teile.append(W.kasten(u0, u1, z0, z1, -r, 0.05))
+    if not teile: return None
+    out = teile[0]
+    for t in teile[1:]: out = out + t
+    return out
+
+
 def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     """Automatisch erkannte Fenster (tools/fenster_aus_parsing.py: je Fassade o, d, n und Rechtecke mit Pfosten/Kaempfer) in den Koerper schneiden.
     Fenster, vor denen im Modell schon etwas steht (Sonde 3-8 cm vor der Flaeche zu > 20 % gefuellt), werden ausgelassen. Liefert (koerper, belege).
@@ -259,6 +274,8 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             if len(G.get("umriss") or []) >= 3 and gewaende_bauart_fuer(G) == "buendig":
                 gm_ = gewaende_malkante(W, G["umriss"], DRUCK_MIN)
                 if gm_ is not None: koerper = koerper - gm_; formen["Gewaende buendig (Malkante)"] = formen.get("Gewaende buendig (Malkante)", 0) + 1
+                fm_ = fugen_malkanten(W, G.get("malkanten"), DRUCK_MIN)
+                if fm_ is not None: koerper = koerper - fm_; formen["Quaderfugen (Malkante)"] = formen.get("Quaderfugen (Malkante)", 0) + len(G.get("malkanten") or [])
             elif len(G.get("umriss") or []) >= 3:
                 h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in G["umriss"]]
                 if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]

@@ -784,6 +784,24 @@
    "beleg": "Interquartil der Sweep-Tiefe im Gewaende hoechstens 0,08 m (1,5 Sweep-Schritte), sonst uneinig; 085535: IQR 0,00-0,05 an allen 5 Oeffnungen, synthetisch Streuung 0,15 -> IQR 0,20 = uneinig; sollte aus dem Sweep-Schritt folgen",
    "wirkung": "Bauart der Rahmung belegt / nicht belegt"
   },
+  "tools/loch_gewaende.py:LAIBUNG_EINIG_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.667,
+   "beleg": "Koordinator 29.11. nach Regel 'Fotos uneinig -> Ursache klaeren oder nicht bauen': eine Laibungsseite gilt nur mit >= 2/3 einigen Fotos (Mehrheit deutlich ueber Zufallspaarung); 085535: f01 links 4/5 gilt, oben 6/10 und f00 0,44 (4/8) / 0,27 (5/10) fallen weg - die knappen Haelften widersprachen sich zwischen den Seiten um 0,17 m; gleiche Schwelle fuer den Fugenbeleg; sollte aus der Einzelstreuung je Foto folgen",
+   "wirkung": "Laibungstiefe/Fuge gilt ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_MIN_LAENGE": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "kuerzeste Fuge 0,15 m: Stossfuge eines Quaders ab ~0,25 m Hoehe abzueglich zweier Rillenbreiten Rand; kuerzere Hough-Segmente sind Steinstruktur; synthetisch Test K: Stossfuge 0,8 m lang gefunden, 085535: 14-62 Kandidaten je Oeffnung; sollte aus der Quaderhoehe im Wandbild folgen",
+   "wirkung": "Fugen-Kandidat ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_WINKEL": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "Quaderverband: Lager- und Stossfugen waagrecht/senkrecht; +-10 Grad deckt Wandbild-Schraege (Raster 1 cm, Segment 0,15 m -> 1 Zelle = 4 Grad) zweifach; sollte aus der Rasterweite folgen",
+   "wirkung": "Fugen-Kandidat ja/nein"
+  },
   "tools/bauteile.py:RUND_VOR": {
    "klasse": "B",
    "wert": 0.0,
