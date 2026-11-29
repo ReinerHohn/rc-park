@@ -1363,6 +1363,30 @@
    "beleg": "ANNAHME 29.11.2026 aus Messung: Vektor-Baukasten 0,4-0,5 % (Rundungssaum der Rasterung 1 cm an Spitzen), Stand 1129 Raster f00 1,3 %/f01 0,7 %, Haarstrich-Probe test_uhr_variante 8,5 %; 2 % trennt Rastersaum von echten Stegen < 0,8 mm",
    "wirkung": "Druckbar-Pruefung der Uhr (Variante nur mit ok)"
   },
+  "tools/uhren_wandbild.py:UHR_PUNKTE_MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Nutzerauftrag/Rezept v3-rezept B1 29.11.2026: Masse als Punkte aus >= 3 guten Fotos (Mehrheit/MAD)",
+   "wirkung": "punkte_mass: weniger Fotos -> Gestaltfoto-Wert (Beleg grund)"
+  },
+  "tools/uhren_wandbild.py:UHR_FOTO_IOU_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 29.11.2026 aus Messung Stand 1129: gute Fotos Ziffernring-IoU gegen Mehrheit 0,57-0,89, verworfene (unscharf/ECC verrutscht) 0,00-0,28",
+   "wirkung": "punkte_mass: Foto zaehlt nur bei IoU >= Wert"
+  },
+  "tools/uhren_wandbild.py:UHR_FOTO_DECKUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "ANNAHME 29.11.2026: Randsaum der Entzerrung (5x5-Erosion) kostet ganzen Fotos ~3-8 % der Scheibe; 0,97 verwarf 7 von 9 guten f00-Fotos",
+   "wirkung": "punkte_mass: Foto zaehlt nur bei Deckung >= Wert"
+  },
+  "tools/uhren_wandbild.py:UHR_PUNKTE_PX": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "Messung 29.11.2026: 2 cm (Flaechenmittel) verlor die Pfeilspitze (test_uhr_variante Teil 8 rot), 1 cm = Raster der Einzelfoto-Masken",
+   "wirkung": "punkte_mass: Messraster je Foto"
+  },
   "tools/galerie_punkte.py:BLICK_MIN": {
    "klasse": "B",
    "wert": 0.8,

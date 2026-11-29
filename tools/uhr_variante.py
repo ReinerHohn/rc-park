@@ -21,6 +21,9 @@ Aufruf:
       Nur wenn eine Uhr einen druckbaren Vektor hat - sonst bleibt es ohne Messung beim Raster.
 rc 0 = entschieden/geschrieben, 3 = keine Uhr mit Zifferblatt, 4 = keine F1-Zahlen fuer eine Uhr (bleibt raster), 5 = Messbau/Messung gescheitert (bleibt raster).
 Test: tools/test_uhr_variante.py. Python: venv-seg (cv2 + manifold3d).
+Verwandt: tools/uhren_wandbild.py (vektor_mass/punkte_mass, druck_pruefung), tools/bauteile.py (zifferblatt_vektor_flaeche, uhren_aus_json),
+          tools/versuche/dreiervergleich_1128/dreiervergleich.py (Rueckprojektions-F1), tools/bauteil_kreis.py (Foto-F1-Tor je Bauteil).
+Vorlaeufer: Hand-Generator schwab_v3 (bauteile.Wand.zifferblatt, Katalog-Ziffern ohne Tor); 21.11.-Verbot "kein Baukasten" (aufgehoben 29.11. nur mit diesem Tor).
 """
 import sys, os, json, argparse
 import numpy as np

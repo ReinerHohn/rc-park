@@ -6,13 +6,20 @@ neben_detail_uhr_f00.jpg: Raster-Uhr zerrissen) fuer den VEKTOR-BAUKASTEN der Tu
   3 ROT: Raster mit zerrissenem Zeiger (Stuecke), Kruemel (Insel < 1 mm^2) und Haarstrich (Steg < 0,8 mm) faellt in druck_pruefung durch
   4 Tor-Regel (uhr_variante.entscheiden): Vektor nur bei F1 >= Raster - 0,01 UND druckbar; ohne Messung Raster; f1_gepaart nur gemeinsame Fotos
   5 (wenn vorhanden) echter Stand 1129 032940: Raster f00/f01 ROT, Vektor gruen
-Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_uhr_variante.py   (CPU, < 5 s)
+  6 (Nutzer 29.11. abends am V3-Druck: "Zeiger viel kleiner, roemische Zahlen viel zu klein") Ziffern, die den Wulst beruehren, und eine Pfeilspitze, die in den
+    Ziffernring reicht: gemessene Zifferhoehe und Zeigerlaenge hoechstens 10 % unter dem Sollmass (alt: Kreisausschluss schnitt die Ziffernenden ab, Zeigersuche
+    nur r < 0,98 ri)
+  7 punkte_mass: Masse als Punkte aus 3 Fotos verschiedener Uhrzeit (Zeiger gedreht) -> Mehrheit; Spitze ueber einer Ziffer = verdeckt (zaehlt nicht)
+  8 echte Zeichenmasken je Foto (tools/testdaten/uhr_fotos_f00/f01.npz = Stand 1129 032940, 13 bzw. 5 Einzelfotos): Vektor-Zifferhoehe und Pfeilspitze nicht
+    mehr als 10 % unter dem Fotomass (Median der guten Fotos); Pfeilspitze im Ziffernring (> ri), Vektor druckbar. Alt (Stand-Code): 0,59 statt 0,80 m, 1,52 statt 1,90 m
+Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_uhr_variante.py   (CPU, ~15 s: Teil 8 misst 18 echte Fotomasken)
 """
-import os, sys, tempfile
+import os, sys
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import cv2
 import uhren_wandbild as UW, uhr_variante as UV, bauteile as BT, relief_einsatz as RE
+from pfade import temp_ordner
 
 F = 0
 D_MIN = 0.8 * 87 / 1000.0
@@ -51,7 +58,7 @@ def ab(a, b): return abs((a - b + 180) % 360 - 180)
 
 
 def main():
-    d = tempfile.mkdtemp(prefix="test_uhr_variante_"); px = 0.0232
+    d = temp_ordner("test_uhr_variante_"); px = 0.0232
     print("1 vektor_mass: Drehsinn, Zeiger, Ziffern aus einer Zeichenmaske")
     for rich in (1, -1):
         V = soll_v(rich); M, _ = maske_von(V, px); p = os.path.join(d, f"s{rich}.npz"); npz_aus_maske(M, px, V["ra"], V["ri"], p)
@@ -95,6 +102,33 @@ def main():
         pruef(not B_["raster"]["ok"], f"{f} Raster ROT: {B_['raster']['grund']}")
         pruef(B_["vektor"]["ok"], f"{f} Vektor gruen: Inseln {B_['vektor']['inseln']}, Stege {B_['vektor']['steg_anteil']}, Zeigerteile {B_['vektor']['zeiger_teile']}")
         pruef(W["richtung"] == 1 and ab(W["zeiger"]["stunde_w"], 348) < 5, f"{f} Drehsinn {W['richtung']}, Stunde {W['zeiger']['stunde_w']:.0f} Grad (Foto: Sonne kurz vor XII)")
+    print("6 Ziffern bis an den Wulst, Pfeilspitze im Ziffernring (<= 10 % unter Soll)")
+    V6 = soll_v(m=192.0); V6["ziffer"].update(r0=1.61 + 0.05, r1=2.51 - 0.09); V6["zeiger"].update(minute_r=1.95, pfeil_l=0.45, gegen_r=0.9)
+    M6, _ = maske_von(V6, 0.01); p6 = os.path.join(d, "s6.npz"); npz_aus_maske(M6, 0.01, V6["ra"], V6["ri"], p6); W6 = UW.vektor_mass(p6)
+    h_soll = V6["ziffer"]["r1"] - V6["ziffer"]["r0"]
+    pruef(W6 is not None and W6["ziffer"]["hoehe"] >= 0.9 * h_soll, f"Zifferhoehe {W6 and W6['ziffer']['hoehe']} m >= 90 % von {h_soll:.2f} (Ziffern beruehren den Wulst)")
+    pruef(W6 is not None and W6["zeiger"]["minute_r"] >= 0.9 * 1.95, f"Pfeilspitze {W6 and W6['zeiger']['minute_r']} m >= 90 % von 1,95 (reicht in den Ziffernring, ri 1,61)")
+    print("7 punkte_mass: 3 Fotos verschiedener Uhrzeit + 1 Foto mit Spitze ueber einer Ziffer")
+    fot = []
+    for h_, m_ in ((340.0, 192.0), (40.0, 100.0), (250.0, 285.0), (20.0, 180.0)):
+        Vk = soll_v(h=h_, m=m_); Vk["ziffer"].update(r0=1.66, r1=2.42); Vk["zeiger"].update(minute_r=1.95, pfeil_l=0.45, gegen_r=0.9); fot.append(maske_von(Vk, 0.01)[0])
+    p7 = os.path.join(d, "s7.npz"); npz_aus_maske(fot[0], 0.01, 2.51, 1.61, p7); Z7 = dict(np.load(p7)); Nf = fot[0].shape[0]
+    Z7.update(fotos_gold=np.packbits(np.array(fot, bool)), fotos_deckung=np.packbits(np.ones((len(fot), Nf, Nf), bool)), fotos_n=len(fot), fotos_N=Nf, fotos_px=0.01)
+    np.savez_compressed(p7, **Z7); W7 = UW.vektor_mass(p7); P7 = (W7 or {}).get("punkte") or {}; w7 = (P7.get("werte") or {}).get("zeiger.minute_r") or {}
+    pruef(len(P7.get("fotos_gut", [])) == 4, f"4 gute Fotos: {[g['foto'] for g in P7.get('fotos_gut', [])]}")
+    pruef(w7.get("n", 0) >= 3 and abs((w7.get("wert") or 0) - 1.95) < 0.1, f"Pfeilspitze als Mehrheit: {w7.get('wert')} m aus {w7.get('n')} Fotos (Soll 1,95; je Foto {w7.get('je_foto')})")
+    wz = (P7.get("werte") or {}).get("ziffer.r1") or {}
+    pruef(wz.get("n", 0) >= 3 and abs((wz.get("wert") or 0) - 2.42) < 0.05, f"Ziffern-Aussenende als Mehrheit: {wz.get('wert')} m aus {wz.get('n')} Fotos (Soll 2,42)")
+    print("8 echte Masken je Foto (Stand 1129 032940)")
+    for f in ("f00", "f01"):
+        p = os.path.join(HIER, "testdaten", f"uhr_fotos_{f}.npz"); W8 = UW.vektor_mass(p); P8 = (W8 or {}).get("punkte") or {}; we = P8.get("werte") or {}
+        je = lambda k: [x for x in (we.get(k) or {}).get("je_foto", [])]
+        h_f = float(np.median(je("ziffer.r1"))) - float(np.median(je("ziffer.r0"))) if je("ziffer.r1") else float("nan")
+        pruef(W8 is not None and W8["ziffer"]["hoehe"] >= 0.9 * h_f, f"{f} Zifferhoehe Vektor {W8 and W8['ziffer']['hoehe']} m vs Fotomass {h_f:.3f} m ({len(P8.get('fotos_gut', []))} gute Fotos)")
+        sp_ = we.get("zeiger.minute_r") or {}
+        pruef(W8 is not None and sp_.get("wert") and W8["zeiger"]["minute_r"] >= 0.9 * sp_["wert"] and W8["zeiger"]["minute_r"] > W8["ri"],
+              f"{f} Pfeilspitze Vektor {W8 and W8['zeiger']['minute_r']} m vs Fotomass {sp_.get('wert')} ({sp_.get('grund', '') or str(sp_.get('n')) + ' Fotos'}), ri {W8 and W8['ri']}")
+        M8, _ = maske_von(W8, 0.01); D8 = UW.druck_pruefung(M8, 0.01, D_MIN, ri=W8["ri"]); pruef(D8["ok"], f"{f} Vektor neu druckbar: Inseln {D8['inseln']}, Stege {D8['steg_anteil']}, Zeigerteile {D8['zeiger_teile']}")
     import shutil; shutil.rmtree(d, True)
     print("ERGEBNIS: " + ("alles gruen" if F == 0 else f"{F} FEHLER")); return 1 if F else 0
 
