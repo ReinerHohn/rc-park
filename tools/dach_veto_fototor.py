@@ -3,7 +3,8 @@
 Verwandt/Vorlaeufer: tools/dachflaeche_aus_umriss.py (knoten_dom1_veto, veto_block, foto_segmente - dieses Modul wird aus dessen main() aufgerufen),
 bauteile.flaeche_aus_foto (baut den Fotozug, wenn knoten.foto_tor.abgelehnt), tools/massstab_hoehe_tor.py (Massstab/Hoehe), tools/hoehe_gegen_dom1.py (Hoehen-Tor).
 Eigenes Modul, weil code_stand (fein) jede Aenderung in dachflaeche_aus_umriss.py der Fassaden-Stufe zuschreibt (bauteile importiert dort 6 Namen, deren Huelle
-fast die ganze Datei ist) - sonst verweigert die Teilbau-Schleife.
+fast die ganze Datei ist) - sonst verweigert die Teilbau-Schleife. ÜBERHOLT seit code_stand ERREICHBARKEIT (26.11.): geprüft 29.11., die Fassaden-Stufen erreichen
+dachflaeche_aus_umriss.py nicht mehr (tools/test_dach_fuss_knick.py T7; Plan zeltdach_ueberstand auf stand_20261129_032940 nach Änderung frei).
 
 ANLASS: Lauf 1122zh (Stand 20261125_202029). Das Knotenveto (knoten_dom1_veto, 99c8f0792) legte den Knick des Foto-Polygonzugs von t 0,36 / z 39,88
 (Neigung 43/59 Grad) auf t 0,56 / z 40,08 (33/67 Grad): flacher Kragen bis zur halben Dachhoehe; die Fotos zeigen ein steiles gerades Zeltdach mit schmalem Knick.

@@ -1239,6 +1239,92 @@
    ],
    "beleg": "Normgroessen der Ronde nach VzKat/StVO (Groesse 1/2/3), Definitionsgroesse",
    "wirkung": "Bezugsmass des Massstab-Urteils, keine Gestalt"
+  },
+  "tools/normteil_massstab.py:MIN_SERIEN": {
+   "klasse": "A",
+   "wert": 2,
+   "beleg": "kleinste Zahl unabhaengiger Aufnahmeserien, aus der eine Streuung schaetzbar ist (Definitionsgroesse)",
+   "wirkung": "nur das Massstab-Urteil, keine Gestalt"
+  },
+  "tools/kette_grenze.py:EINFAEDIG_KERNE": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 29.11.: Stufenmittel unter 1,5 Kernen = einfaedig (Kette selbst + ein Werkzeugfaden ~1 Kern; laufzeit_bericht LEER_KERNE 2 = Leerlauf); sollte aus den Auslastungsproben eines Laufs folgen",
+   "wirkung": "nur Bericht (Markierung EINFAEDIG, Liste 'was noch ginge' in kette_grenze), kein Tor, keine Gestalt"
+  },
+  "tools/kette_grenze.py:TOLERANZ_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Fallback-Toleranz des Urteils 'maximal beschleunigt': Wiederholstreuung tiefe_lokal w00_fein 629/631/637/658 s (gesamtkette.log 26.-29.11., gleiche Eingaben) = bis 4,6 % um den Median 634 s; HERGELEITET mit --vergleich aus zwei Laeufen gleicher Eingaben (Median |d1-d2|/d1)",
+   "wirkung": "nur Bericht/Urteil kette_grenze (rc 0/4), kein Kettentor, keine Gestalt",
+   "herleitung": "tools/kette_grenze.py:toleranz_aus_daten"
+  },
+  "tools/stufen_ort.py:POD_STREUUNG": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Fallback der Pod-Streuung: vk0/vk1 = gleiche Messung nebeneinander 359/378 s (/media/oem/rcdaten/tmp/pod_mess_1129/fenster/dv2/_pod/zeiten.txt) = 5,2 % Spanne; HERGELEITET aus allen Pod-Laeufen mit >= 2 verschiedenen Einzelzeiten (Median der relativen Spanne, 29.11.: 3 Laeufe -> 0,052). Urteilsschwelle FAKTOR_MIN = 1/(1 - Streuung) = x1,054: 'Pod lohnt' nur, wenn der Gewinn mit Uebertragung die Messstreuung uebersteigt",
+   "wirkung": "nur Bericht/Urteil stufen_ort + ort_waehlen (nicht eingeschaltet), kein Kettentor, keine Gestalt",
+   "herleitung": "tools/stufen_ort.py:pod_streuung"
+  },
+  "tools/stoer_sicht.py:SICHT_MIN": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Mehrheitsdefinition (wie ebene_sicht POSE_MEHRHEIT, rund_aus_umriss PROBE_OEFFNUNG_ANTEIL): ein Foto urteilt ueber eine Zone nur, wenn nach der Stoermaske die Mehrheit ihres sichtbaren Teilbereichs frei bleibt - sonst bestimmt die Maske mehr als das Foto (29.11.2026, Laubfoto fenster_f01 Schwabentor F1 0,94). Test tools/test_stoer_sicht.py a/c (frei 0,18 ausgeschlossen, 0,71 gewertet)",
+   "wirkung": "Messung: welche Fotos fuer eine Zone zaehlen (teil_fotoform -> Foto-Tor, bestand_tor, Dreiervergleich); keine Gestalt"
+  },
+  "tools/foto_stoermaske.py:BEWUCHS_HIMMEL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Gemessen 29.11.2026 (Pod, 71 Schwabentor-Fotos, 117 Bewuchs-Komponenten >= 0,2 % Bild): Ring ohne Himmel 0,000-0,024 (Bauschmuck, Baeume vor Fassade), Ring mit Himmel ab 0,111 - Schwelle in der Luecke. Sichtprobe 26 Fotos: kein Gebaeudeteil neu maskiert, Wandbild St. Georg (commons 217) frei. Synthetisch tools/test_stoer_sicht.py g",
+   "wirkung": "Stoermaske: Bewuchs ohne Bodenkontakt wird maskiert, wenn sein Ring >= 10 % Himmel hat (Messung + Kanten-Sweep); Bauschmuck/Wandbild (Ring = Wand) bleibt frei"
+  },
+  "tools/bedarf_kamerawahl.py:MIN_SICHT": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "Bestand: gleiche Sichtgrenze wie kantenstufe.waehlen (sicht < 0.2 -> verworfen, seit 15.11.); hier je Zone statt ganzer Koerper",
+   "wirkung": "nur Kamerawahl der Kantenstufe (Bedarfskameras KOMMEN ZUR globalen Wahl HINZU, keine faellt heraus); kein Bau-/Nicht-Bau-Entscheid"
+  },
+  "tools/bedarf_kamerawahl.py:MAX_EINFALL": {
+   "klasse": "B",
+   "wert": 85.0,
+   "beleg": "Bestand: ebenen_bauplan.zonen_kameras winkel=85 (25.11., nahe Steilblicke liefern Kanten); Rang ueber cos(Einfall) drueckt streifende Blicke ohnehin",
+   "wirkung": "nur Kamerawahl der Kantenstufe (Bedarfskameras KOMMEN ZUR globalen Wahl HINZU, keine faellt heraus); kein Bau-/Nicht-Bau-Entscheid"
+  },
+  "tools/bedarf_kamerawahl.py:SERIE_WINKEL": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Doku/projekt/kanten-messen/limap_messplan.md: Fotos naeher als 3 Grad an einem anderen = Serienbilder (gleicher Blick, keine Basis)",
+   "wirkung": "nur Kamerawahl der Kantenstufe (Bedarfskameras KOMMEN ZUR globalen Wahl HINZU, keine faellt heraus); kein Bau-/Nicht-Bau-Entscheid; nur Doppelzaehlung von Serien je Zone"
+  },
+  "tools/bedarf_kamerawahl.py:DMAX_SWEEP": {
+   "klasse": "A",
+   "wert": 90.0,
+   "beleg": "Definitionsgroesse: Standard --dmax von tools/kanten_tiefe_sweep_flaeche.py (opt('--dmax', 90.0)); fernere Kameras nur, wenn eine Zone sonst < JE_ZONE hat - dann hebt kantenstufe --dmax an",
+   "wirkung": "nur Kamerawahl der Kantenstufe (Bedarfskameras KOMMEN ZUR globalen Wahl HINZU, keine faellt heraus); kein Bau-/Nicht-Bau-Entscheid"
+  },
+  "tools/bedarf_kamerawahl.py:WOLKE_VOXEL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 29.11.: Verdeckungsraster = Bandbreite der Kantenstufe hinter der Flaeche (--band 0,5); Wolke nur Verdeckungs-VETO (Lage), nie Gestalt; sollte aus der Wolkendichte folgen",
+   "wirkung": "nur Kamerawahl der Kantenstufe (Bedarfskameras KOMMEN ZUR globalen Wahl HINZU, keine faellt heraus); kein Bau-/Nicht-Bau-Entscheid; bestimmt, ob eine Kamera eine Zone als frei sichtbar zaehlt"
+  },
+  "tools/bauteil_bestand_waechter.py:IOU_MIN": {
+   "klasse": "B",
+   "wert": 0.39,
+   "beleg": "29.11. hergeleitet aus SUCH (tools/nischen_fenster.py, 25 % = Kastengenauigkeit des Erkenners): zwei gleich grosse Kaesten, in beiden Achsen um 25 % verschoben -> IoU (0,75^2)/(2-0,75^2) = 0,39; Kettendaten 1129a->1129b: 19 Partner IoU 0,74..1,0, fehlende Bauteile IoU 0",
+   "wirkung": "nur Tor (Bauteil fehlt gegenueber Bestand -> rot), keine Gestalt"
+  },
+  "tools/bauteil_bestand_waechter.py:HALB": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "29.11. gleiche Regel wie das Eingangs-Tor (bestand_tor.bestand_diff anteil=0.5, Nutzervorgabe 25.11.: Abfall unter die Haelfte = Rueckschritt); 1129a->1129b: Gesims Hoehe 0,92->0,28 rot, Ausladung 0,27->0,15 (55 %) nicht",
+   "wirkung": "nur Tor (Bauteil verkuemmert/Relief-Abfall -> rot), keine Gestalt"
+  },
+  "tools/bauteil_bestand_waechter.py:RELIEF_MIN_M2": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 29.11.: kleinste gebaute Oeffnung der Kette 0,32 x 0,18 m = 0,06 m2 (Schlitz f03, fenster_bau 1129a), aufgerundet; Abfaelle darunter = Rauschen der Belegzaehlung (w02 misch 0,06 m2)",
+   "wirkung": "nur Tor (Relief-Abfall -> rot), keine Gestalt"
   }
  },
  "weitere": [

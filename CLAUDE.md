@@ -52,6 +52,7 @@ Kette baut automatisch mindestens so gut wie Handmodell schwab_v3: jeder Hand-Sc
 - Fassaden/Fenster/Relief/leere Wand -> `fassaden` (`modelle/PIPELINE_FASSADEN.md`).
 - Rippen/Baender/Leisten/Staebe -> `linien-features`.
 - Vorbauten/Erker, Ebenen, Abweichungsschleife, "Kette soll den Handstand erreichen" -> `modelle/METHODE_EBENEN_BAUPLAN.md`.
+- Teilbau je Bauteil -> `3d-teilbau-runde`. Neue Fotos/Handy am USB -> `3d-foto-eingang`. Agentenbericht pruefen -> `3d-agent-abnahme`, danach mergen -> `3d-zweig-einpflegen` (Gruppe `~/git/claude-mds/claude/skills-3d-erzeugung`). Jeder Agentenauftrag nennt den passenden Skill beim Namen und verlangt im Bericht die Zeile "Skill geladen: <name>".
 - Drucken -> `druck`.
 - Lehren: `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (Lehren-Register). Platten: Memory reference-laufwerke-uuid.
 

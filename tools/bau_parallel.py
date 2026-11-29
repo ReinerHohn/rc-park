@@ -75,7 +75,8 @@ def prozess_map(modul, funktion, aufgaben, name="bau_parallel", n=None, gewichte
         f = getattr(__import__(modul), funktion)
         return [f(*a, **k) for a, k in aufgaben]
     from concurrent.futures import ThreadPoolExecutor
-    t0 = time.time(); dauer = [0.0] * len(aufgaben); td = tempfile.mkdtemp(prefix="bau_parallel_"); pfade = [p for p in sys.path if p and os.path.isdir(p)]
+    t0 = time.time(); dauer = [0.0] * len(aufgaben); _ao = __import__("pfade").arbeitsordner("bau_parallel_"); td = _ao.__enter__();   # 29.11.2026: Datenplatte statt /tmp (Pickles der Bauaufgaben)
+    pfade = [p for p in sys.path if p and os.path.isdir(p)]
 
     def eins(i):
         pe, pa = os.path.join(td, f"{i}.ein"), os.path.join(td, f"{i}.aus")
@@ -89,8 +90,7 @@ def prozess_map(modul, funktion, aufgaben, name="bau_parallel", n=None, gewichte
         folge = sorted(range(len(aufgaben)), key=lambda i: -gewichte[i]) if gewichte is not None else list(range(len(aufgaben)))
         with ThreadPoolExecutor(n) as ex: fu = {i: ex.submit(eins, i) for i in folge}; R = [fu[i].result() for i in range(len(aufgaben))]
     finally:
-        for x in os.listdir(td): os.remove(os.path.join(td, x))
-        os.rmdir(td)
+        _ao.__exit__(None, None, None)
     erg = []
     for e, ausgabe, fehler in R:                                         # Ausgabe in Aufgabenreihenfolge (Log wie seriell)
         if ausgabe: sys.stdout.write(ausgabe)

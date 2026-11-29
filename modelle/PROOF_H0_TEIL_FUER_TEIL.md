@@ -89,7 +89,35 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
   Ursache kleine/ferne Scheiben und Handyfotos mit schlechter Lage in der Anpassung; Fix: nur Scheiben >= 100 px messen, Farbton statt Saettigung (Folie ausgeblichen, S 95-116).
 - **Grenzen**: ein Mass in 2,9 m Hoehe, waagrecht wie senkrecht in der Schildebene - es eicht den Rahmen am Sockel, nicht getrennt die Hoehe ueber 40 m (dafuer bleibt das Massstab-Tor Traufe/Dach).
   Randrest der Anpassung 5 cm (einzelne Halb-Ellipsen in 4 von 16 Fotos). Vor-Ort-Messung der Durchfahrt bleibt die staerkere Gegenprobe (Nutzer: "Beides").
-- **Status R2**: Massstab mit Gebaeudemass geeicht = belegt in 2 Runden (Messung + rote Probe), Runde 3 (Widerlegungsversuch) offen. `HOEHEN-TOR bestanden` weiter NICHT erfuellt (Dachform, Agent laeuft).
+- ~~Status R2: Massstab mit Gebaeudemass geeicht = belegt in 2 Runden~~ **ZURUECKGENOMMEN 29.11. nach Runde 3.**
+- **Runde 3 (Widerlegungsversuch, Lese-Agent): "teilweise widerlegt".** Von mir nachgeprueft und bestaetigt:
+  - Halb-Ellipsen: der weisse Querbalken teilt das Rot in zwei Haelften, `max(contourArea)` nahm in 6 von 16 Fotos nur eine Haelfte -> Durchmesser 2-5 % zu klein, Median nach unten gezogen.
+    Saubere Kameras (113428/426/538/530/536/608): 0,5771 .. 0,5842 m, Median 0,5836 -> mit Platte/Rot 1,062-1,066 Platte ~0,62 m -> **k ~0,964-0,968** (Rahmen ~3,5 % zu GROSS), nahe am Laser-Faktor 0,9692.
+  - Platte/Rot am Pixelprofil des scharfen Nahfotos nachgemessen: Rot endet bei r 368,5-370 px, Weiss bis 392-393 px -> 1,062 (weisser Rand ~17,5 mm). Bestaetigt.
+  - 16 Kameras = 2 Aufnahmeserien (06.11.: 12 Fotos, Median 0,574; 23.11.: 4 Fotos, 0,557) - 3 % auseinander; Unsicherheit +-0,93 % war zu klein (MAD/sqrt 16 statt Serien).
+  - d_m haengt an der Scheibengroesse in Pixeln (corr 0,68) - Randfehler eher ~6 px als 1 px. Kontrollbild (Kacheln 260 px) loest 1 % nicht auf.
+  - Der synthetische Test hat diese Fehler nicht (sattes Rot, keine Teilung) - meine Folgerung "echtes k eher 0,99-1,00" trug nicht.
+  - `massstab_hoehe.json` Traufe +0,5 % ist KEIN unabhaengiger Gegenbeleg (Rahmen an LoD2/DGM1 ausgerichtet).
+- **Folge**: "kein Massstabsfehler" und "+1,25 m = Dachform" sind NICHT belegt. Offen stehen zwei Hypothesen: Rahmen ~3 % zu gross (Schild sauber + Laser) gegen Dachform
+  (Laternenkoerper/Grundriss-Proben vom 21.11., GPS +2 %). Die Schild-Messung entscheidet auf +-3 % nichts. Entscheidend bleibt das Vor-Ort-Mass (Durchfahrt, O3).
+- Werkzeug korrigiert (beide Rothaelften umhuellen, Teilscheiben verwerfen, Unsicherheit je Aufnahmeserie, < 2 Serien = kein Urteil), Neulauf laeuft. Rote Probe fuer die Halb-Ellipse fehlt noch im Test.
+- **Neulauf mit korrigiertem Werkzeug 29.11. 11:19** (`/media/oem/rcdaten/tmp/schild_massstab_1129/lauf3.log`, `normteil_massstab_v2.json`, woertlich):
+  `895 Fotos durchsucht, 34 rote Ellipsen in 22 Fotos` · `NORMTEIL-MASSSTAB OHNE URTEIL: nur 1 unabhaengige Aufnahmeserie(n) (261106: 7) - Unsicherheit nicht schaetzbar, Fotos von einem zweiten Tag/Geraet noetig`.
+  Rote Scheibe 0,5828 m, 7 Kameras 0,5775 .. 0,5873 m (Scheibe 116..424 px; die Abhaengigkeit von der Pixelgroesse ist weg). Die Serie 23.11. faellt ganz heraus (Teilscheiben).
+  Von Hand weitergerechnet (KEIN Urteil des Werkzeugs): x Platte/Rot 1,062 = 0,619 m gegen 600 mm -> k ~0,969 - gleich dem Laser-Faktor 0,9692. Das ist ein Hinweis auf "Rahmen ~3 % zu gross", kein Beleg (eine Serie).
+  Zweite Serie = die 40 Fotos vom 29.11., sobald sie eingeordnet sind (Pod-Lauf) und das Schild darin >= 100 px gross ist.
+- **Lauf 4 und 5 (29.11. 11:30/11:35, nach roter Probe F)**: Probe F deckte auf, dass ganz geteilte Scheiben in der SUCHSTUFE verloren gingen (darum fehlte die Serie 23.11.). Fix: Konturpaar ueber die Huelle.
+  `lauf5.log` woertlich: `NORMTEIL-MASSSTAB: rote Scheibe 0.5804 m (+- 0.0001, 17 Kameras, Blick [6.7, 58.6] Grad), Platte/Rot 1.0661 (...4 Nahfotos) -> Platte 0.6187 m gegen Norm 600 mm: k 0.9697 +- 0.0093 -> modell_zu_gross`.
+  Serien (`normteil_massstab_v4.json`): 261106 n 13 -> 0,5803 m; 261123 n 4 -> 0,5805 m (0,03 % auseinander; vorher 3 %). Je Kamera 0,5761 .. 0,5893 m.
+  Lauf 4 meldete mit denselben Zahlen noch `k 0.9697 +- 0.0399 -> vereinbar`: EIN unscharfes Nahfoto (c0cc38c9: Platte/Rot 1,149, eigene Streuung 0,056 gegen 0,003-0,013) blaehte die Standardabweichung;
+  jetzt 1,4826 x MAD ab 3 Nahfotos (passend zum Median als Wert). Anteile der Unsicherheit: Randlage 1 px / 178 px = 0,56 %, Nahfotos 0,77 %.
+- **Grenzen von Lauf 5 (ehrlich)**: Abweichung 3,03 % bei Grenze 3 Sigma = 2,8 % - knapp. Die Randlage ist mit 1 px angesetzt (ANNAHME aus dem synthetischen Test); bei 2 px waere das Urteil wieder 'vereinbar'.
+  Ein Widerlegungsversuch (Runde 3) gegen Lauf 5 steht aus. Unabhaengiger Gleichlauf: Laser-Faktor Hoehen-Tor 0,9692.
+- **WIDERSPRUCH 29.11. 11:50 (Dach-Agent a2cef06, Bericht; Zahlen von mir noch NICHT nachgelesen)**: gegen einen Massstabsfehler von 3 % spricht: dichte Wolke und Fotozug liegen im selben Rahmen,
+  das Wolkendach steht aber nur +0,12 .. +0,36 m ueber dem Laser (bei 3,5 % waeren es ~1,3 m); Laternenkoerper 21.11. +0,6 %. Der Fotozug des Dachs = Laserform + 1,20 m (Rest 0,05 m rms).
+  Die Fotos lehnen die Laserlage in allen Kameragruppen ab (Restfehler 0,133 -> 0,513). Schild (k 0,970, in 2,9 m Hoehe an der Nordwand) und Dach-Befund passen so nicht zusammen.
+  Folge: KEINE Massstabskorrektur im Kettenlauf vom 29.11. Entscheidung nur durch das Vor-Ort-Mass der Durchfahrt (O3) oder eine vom Laser unabhaengige triangulierte Dachkante.
+- **Status R2**: OFFEN, zwei widerspruechliche Belege; Schild allein: Tendenz "Rahmen ~3 % zu gross" (Schild 2 Serien k 0,970 + Laser 0,969). Belegt erst mit Runde 3 oder dem Vor-Ort-Mass der Durchfahrt.
 
 ## R12 Nachtrag 29.11. - neue Fotos des Nutzers (noch NICHT eingeordnet)
 - 40 Originale `IMG_20261129_100204 .. 102339` per USB vom Handy nach `/media/oem/rcdaten/schwabentor_fotos_nutzer_20261129/original` (151 MB), `mit GPS: 40 von 40`.
@@ -98,3 +126,10 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
   sonst `PASST NICHT`, naechste Treffer Standpunkt 1 `8 m daneben`, Standpunkt 6 `6 m daneben` (7 Fotos), Standpunkt 5 `13 m daneben`; Standpunkte 2, 3, 4, 7, 8 (74-114 m entfernt) fehlen.
   Nicht im Auftrag, aber inhaltlich wertvoll (angesehen): 15 Fotos vom Schlossberg von oben (Dach, Umgang unter der Traufe, Ostseite ueber dem Nachbardach).
 - Offen: Einordnen ins SfM-Netz (Rechenlauf), danach Abdeckung f02 nachher. Erfolg zaehlt erst als "in der Formstufe gelesen", nicht als "eingeordnet".
+
+## R12 Nachtrag 29.11. 11:45 - 40 Fotos eingeordnet (Pod-Agent ae82619, von mir nachgeprueft)
+- Selbst gelesen: `zusatz_20261129_pod/lg/registrierung.json` `"registriert": 36, "von": 40`, `reproj_median_px 1.333`; gefiltertes Netz `lg/sparse_handy/0` = 939 Bilder, davon 36 vom 29.11.,
+  die vier ausgeschlossenen (100945 nicht eingeordnet; 100947, 101101, 101103 unmoegliche Lage, z -2 / -14 / -15 m) sind NICHT darin. Lageskizze angesehen (`/media/oem/rcdaten/tmp/pod_fotos_1129/bilder_bericht/lageskizze.png`).
+- Pod `c74a9c7x4s5hju` geloescht: `list-pods` leer; Guthaben 33,3377 -> 32,9067 USD = 0,43 USD (28 min). SIFT allein 39/40 = Hybrid 39/40: die GPU brachte hier KEINEN Mehrwert, nur Zeit (lokal war der Rechenplatz belegt).
+- Angemeldet: `objekt.json zusatzfotos` dritte Zeile. NICHT belegt: Nutzung in der Formstufe (Zaehlung nach dem naechsten Kettenlauf, f02 gegen abdeckung 0,395 / 73,8 m2). GPS des Handys: Median 6,8 m bei frischem Fix, bis 38 m daneben - als Lagebeleg nur grob.
+- Offen: Bruecke hat im Hauptnetz keine Punkte; Treppe/Unterdurchgang 0 Fotos.

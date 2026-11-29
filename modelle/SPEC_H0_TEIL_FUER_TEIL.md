@@ -18,6 +18,8 @@ Laser/DOM1 und LoD2 sind Veto, Hoehe und Gegenprobe - nie Quelle der Gestalt. Da
 - D5 Massstab/Hoehe: **Laser/DOM1 und ein Gebaeudemass eichen den Massstab einmal am Anfang**; Form und Proportion aus Fotos.
 - D6 Fehlende Fotos (Ostseite, verdeckte Fenster): **erst Bestand/Netz/Videos ausreizen**, dann Fotoauftrag an den Nutzer; bis dahin glatt und "nicht belegt".
 - D7 Festgefahren: **2 Teilbau-Runden ohne Gewinn am Foto = Methode wechseln**, Lage mit Bild zeigen, Bauteil bleibt auf dem besten Stand.
+- D8 (29.11. mittags, auf den Vorschlag "V3 als Grundlage + bessere Kettenteile"): **vollautomatisch, kein Mischmodell mit V3-Teilen.** "Da, wo wir nicht weiterkommen, da musst du halt fragen und Bilder zeigen. Ich sage, passt, passt nicht, mach mal so."
+  Festgefahren (D7) -> Bild Foto | V3 | Kette + EINE Frage an den Nutzer; die Antwort lenkt Erkenner/Baustein, sie wird kein Handwert im Modell.
 - Aus dem Gespraech: im Zweifel Qualitaet vor Tempo; bei jeder Modellaenderung ein 3D-HTML; Bild vor Zahl; Quelle der Gestalt zuerst nennen.
 
 ## Nicht-Ziele

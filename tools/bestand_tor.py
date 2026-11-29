@@ -85,6 +85,31 @@ def urteil(bestand, neu, k=2.0, min_fotos=3):
     return dict(zonen=erg, rueckschritt=rs, alle_mindestens=alle and not rs)
 
 
+def bauteil_luecken(U, zonen_bestand, V):
+    """29.11.2026 (Kette 1129b: linkes Nordfenster fehlte, Zone fenster_f00 'kein Urteil'): Bauteil-Waechter (tools/bauteil_bestand_waechter.py) in das Urteil.
+    Jedes fehlende Bestandsbauteil ist RUECKSCHRITT (Zeile 'BAUTEIL ... fehlt'); eine Zone mit 'kein Urteil', deren Kasten (gleiche Fassade) ein fehlendes
+    Bauteil ueberlappt, wird RUECKSCHRITT (grund = Bauteilzeile) - 'kein Urteil' darf ein verschwundenes Bauteil nicht verdecken. In place, liefert die Zeilen."""
+    if not V or not V.get("fehlt"): return []
+    for z, e in (U.get("zonen") or {}).items():
+        if e.get("urteil") != "kein Urteil": continue
+        g = (zonen_bestand.get(z) or {}).get("geo") or {}
+        if g.get("art") != "fassade": continue
+        hit = [b for b in V["fehlt"] if b.get("fassade") == g.get("fassade") and min(b["u1"], g["u1"]) > max(b["u0"], g["u0"]) and min(b["z1"], g["z1"]) > max(b["z0"], g["z0"])]
+        if hit:
+            import bauteil_bestand_waechter as BW
+            e.update(urteil="RUECKSCHRITT", grund_vorher=e.get("grund"), grund="Bauteil fehlt: " + "; ".join(BW.zeile(b) for b in hit))
+    U["rueckschritt"] = list(U.get("rueckschritt") or []) + list(V["rot"]); U["alle_mindestens"] = False
+    return list(V["rot"])
+
+
+def bauteile_bestand_schreiben(bp, op, quelle):
+    """Bauteilliste des aktuellen Stands neben bestand.json (bauteile.json) - beim Anlegen/Fortschreiben, gleicher Stand wie das Bestand-STL."""
+    try:
+        import bauteil_bestand_waechter as BW
+        od = os.path.dirname(op); BW.bestand_schreiben(os.path.join(os.path.dirname(bp), "bauteile.json"), os.path.join(od, "audit"), (json.load(open(op)) or {}).get("seiten_konvention"), quelle)
+    except Exception as ex: print(f"  Bauteil-Bestand nicht geschrieben ({type(ex).__name__}: {ex})")
+
+
 def gegenprobe_gleicher_bereich(U, messe, k=2.0, min_fotos=3):
     """GEGENPROBE IM GLEICHEN BILDBEREICH (25.11.2026, REZEPT L38 "vorher/nachher nur auf gleichem Bereich"; Befund Kette 1122zd fenster_tuer_f04 0,810 -> 0,702):
     Die Zonen-F1 misst Modell- gegen Fotokanten im SICHTBAREN TEILBEREICH des ausgeschnittenen Zonen-STLs (teil_fotoform). Der Kasten ist eingefroren, aber sein Inhalt
@@ -484,6 +509,17 @@ def eingang_urteil(best, neu, anteil=0.5):
 
 
 def main(argv=None):
+    """Arbeitsordner (Zonen-STLs) lebt bis zum Ende von main und wird danach IMMER entfernt (auch bei Ausnahme/SIGTERM); bestand_schreiben kopiert ihn vorher in die Ablage."""
+    global _ARBEIT
+    import contextlib
+    with contextlib.ExitStack() as _ARBEIT:
+        return _main(argv)
+
+
+_ARBEIT = None
+
+
+def _main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--bestand"); ap.add_argument("--aus")
     ap.add_argument("--anlegen", action="store_true", help="Bestand aus --stl anlegen/ueberschreiben (ohne Vergleich) - nur fuer einen nachweislich guten Stand")
     ap.add_argument("--messung", help="teil_fotoform-Bericht des neuen Stands (statt GPU-Messung; Tests)"); ap.add_argument("--teile_dir")
@@ -525,7 +561,7 @@ def main(argv=None):
         for z, e in ((B or {}).get("zonen") or {}).items():                           # eingefrorene Zonen des Bestands haben Vorrang (gleicher Kasten, gleicher Fotosatz)
             if not a.anlegen and e.get("geo") and e.get("fotos"): Z_[z] = dict(geo=e["geo"], fotos=e["fotos"])
         Z_ = {z: e for z, e in Z_.items() if wahl_(z)}                               # --nur_zonen (Teilbau)
-        if not td: td = tempfile.mkdtemp(prefix="bestand_zonen_", dir=os.environ.get("TMPDIR") or None)
+        if not td: td = _ARBEIT.enter_context(__import__("pfade").arbeitsordner("bestand_zonen_"))   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp, liegengeblieben)
         nt = teile_ausschneiden(stl, obj, Z_, td)
         print(f"Zonen aus der Erkennung: {len(Z_)}, im Modell ausgeschnitten {nt}")
         fotos_z = {z: e["fotos"] for z, e in Z_.items()}; geos = {z: e["geo"] for z, e in Z_.items()}
@@ -539,6 +575,7 @@ def main(argv=None):
         bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), urteil="angelegt", rueckschritt=[], zonen={z: dict(urteil="neu", n=len(v)) for z, v in neu.items()})
         if a.anlegen: B2.pop("eingang", None); B2.pop("eingang_min", None)               # --anlegen: Bestwerte = dieser Stand
         bestwerte_fortschreiben(B2, EV, masse_auch=True); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False)
+        bauteile_bestand_schreiben(bp, op, B2.get("quelle") or "angelegt")
         json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False)
         print(f"BESTAND angelegt: {len(neu)} Zonen -> {bp}" + ("" if a.anlegen else " (kein Bestand vorhanden - KEIN Urteil in diesem Lauf)")); return 0 if a.anlegen else 2
     U = urteil(dict(B, zonen={z: e for z, e in (B.get("zonen") or {}).items() if wahl_(z)}), neu, k=a.k, min_fotos=a.min_fotos)
@@ -559,6 +596,12 @@ def main(argv=None):
             wp = next((p for p in (os.path.join(a.daten, "wolke_anzeige", f"punkte_modell_{objekt}.npy"), os.path.join(od, "sfm", f"punkte_modell_{objekt}.npy")) if os.path.exists(p)), None)
             try: lage_gegenprobe(U, B, stl, stl_b, obj, wp)
             except Exception as ex: print(f"  LAGE-GEGENPROBE fehlgeschlagen ({type(ex).__name__}: {ex}) - Urteil unveraendert")
+    try:                                                                             # 29.11.2026: Bauteil-Waechter (Zahl + Lage der gebauten Bauteile gegen den Bestand)
+        import bauteil_bestand_waechter as BW
+        V_ = BW.pruefen(op, bestand=os.path.join(os.path.dirname(bp), "bauteile.json"))
+    except Exception as ex: V_ = None; print(f"  BAUTEIL-WAECHTER fehlgeschlagen ({type(ex).__name__}: {ex})")
+    if V_ is None: print("  BAUTEIL-WAECHTER: kein Bauteil-Bestand (bestand/bauteile.json) - kein Urteil ueber fehlende Bauteile")
+    else: U["bauteil_waechter"] = dict(bestand=V_["bestand"], bestand_zeit=V_.get("bestand_zeit"), passt=len(V_["passt"]), fehlt=len(V_["fehlt"]), neu=len(V_["neu"])); bauteil_luecken(U, B.get("zonen") or {}, V_)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
     for z, e in sorted(U["zonen"].items()):
@@ -567,6 +610,7 @@ def main(argv=None):
     beurteilt = [e for e in U["zonen"].values() if "d" in e]
     if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt and not TB_:
         bestand_schreiben(bp, B, neu, fotos_z, stl, td, objekt, "fortgeschrieben (alle Zonen >= Bestand)", geos); bericht["fortgeschrieben"] = True
+        bauteile_bestand_schreiben(bp, op, "fortgeschrieben (alle Zonen >= Bestand)")
         print("BESTAND fortgeschrieben (alle Zonen mindestens so gut)")
     if not TB_:                                                                      # Teilbau: Bestand nie fortschreiben
         B_ = bestand_lesen(bp) or {}; bestwerte_fortschreiben(B_, EV, masse_auch=bool(bericht.get("fortgeschrieben")))

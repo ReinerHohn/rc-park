@@ -578,3 +578,22 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 - Tor 1122zj (STL 4e4efd7c, Kopie des Bestands, --teilbau, nichts fortgeschrieben): 0,727 -> 0,499 ROT (d -0,228, Schwelle -0,073), Gegenprobe im vereinigten Bereich 0,727 -> 0,550 ebenfalls rot; Lage neu an der Wolke (0,05 m), Bestand 0,28 m davor.
 - URSACHE (Bilder teil_fotoform je Foto, Praezision faellt 0,88 -> 0,52 / 0,72 -> 0,33): ERFUNDENE Kanten - linke Laibung als breites Band paralleler Modellkanten (ca. 0,2-0,3 m, rot) links der echten Tuerkante, rechte Laibung ebenso innerhalb des Sandsteins; FEHLEND (gelb) aeussere Sandstein-Gewaendekante und Sturz (Inschrift 1517). Der eingefrorene Kasten war also nicht der einzige Grund: der neue Stand ist im vollen Kasten echt schlechter (Form, nicht Lage).
 - Bilder: /media/oem/rcdaten/rc-park_bestand/schwabentor-1122/pruefung_2026-11-26_tuer_f04/bilder/ (`*_bestand.jpg` / `*_neu.jpg`).
+
+## UEBERGABE 29.11.2026 11:20
+- Stand der Sitzung (Spec-Build H0 Teil fuer Teil, Schild-Massstab zurueckgenommen, Pod fuer 40 Fotos, drei Agenten mit Frist): siehe `.claude/UEBERGABE.md` und `modelle/PROOF_H0_TEIL_FUER_TEIL.md`.
+
+## Nachtrag 29.11. 15:50 - Agent Nordfenster: linkes Rundbogen-Nischenfenster fehlte in 1129b (Worktree, nicht gemergt)
+- FEHLER zuerst: Kette 1129b baute an Nord f00 nur das rechte Nischenfenster; kein Tor rot (Bestand-Tor fenster_f00 'kein Urteil', dieselbe Meldung schon 1129a).
+- Gut-gegen-Schlecht: Erkenner (fassade/elemente.json f00) 1129a hatte den inneren Kasten u -2,23..-1,67 z 23,51..25,10 (3 Stimmen), 1129b nicht; Bogenkasten
+  u -2,95..-0,76 in beiden. nischen_fenster: 1129a 2 Paare, 1129b 1 Paar; Geschwister-Regel Zone 2,19 m gegen GEMESSENE Nische 1,64 m: 0,55 > 0,547 -> still weg.
+  STL-Schnitt (nord_vergleich.py, CPU): links Fenstertiefe 1129a w -1,115, 1129b -0,385 (= Wand).
+- Fix: Zone gegen Zone (nischen_fenster.geschwister_passt), Berichtzeile NICHT GEBAUT; Bauteil-Waechter tools/bauteil_bestand_waechter.py + bestand_tor.bauteil_luecken.
+  Probe 1129b-Daten: 2 Fenster mit Nische; Waechter 1129a->1129b: 19 passt, 4 fehlen. Bild /media/oem/rcdaten/tmp/agent_nordfenster_1129/nord_vergleich.jpg.
+- Nebenbefunde: Dreiecke 1,03 M -> 0,72 M schon in bauen_mit_fassaden (Relief-Stufe, nicht Fenster); Sued f01 neues Band z 5,72-6,32 Ausladung 0,75 m (Balken),
+  Relief w01_foto 'Tiefensprung belegt' 0,98 -> 0,0 m2 (kleine Fenster unten links = Relief, nicht in fenster_bau). Ursachen dort NICHT geklaert.
+## 29.11.2026 15:30 West-Traufe wellig (Kette 1129b) - Agent Traufe
+- FEHLER zuerst: 1129b baut die West-Traufe (+y) im +x-Drittel 0,3..0,8 m zu hoch und schief (Knick bei x ~0,4 m), 1129a gerade. Ursache NICHT Dachfuss/Fuss+Knick-Merge und NICHT Traufzone/neue Kameras: dach_profil.json traufe_foto + Traufring a/b gleich.
+- Ursache: `tools/hoehen_angleich.py:_seite_dz` - Korrektur '+x z36.79 +0,89 m' (Log 1129b 14:06 bauplan_hoehen, TAUSCHTEST WARNUNG endhoehe_minus 36,49 statt 37,67, trotzdem angenommen) wirkt bis 3 m hinter der Nordwand und mit t-Rampe ueber die Ecke in den Traufueberstand der Westseite. Beleg: Abbildung entlang der +y-Traufe 0 bis x 0,4 m, dann +0,32/+0,46/+0,78 m (z 38,0/37,7/37,0); Bild /media/oem/rcdaten/tmp/agent_traufe_1129/traufe_west.jpg (Skripte tools/versuche/traufe_west_*_1129.py).
+- Laufzeit Dachstufe 1129b: bauplan_dachflaeche_foto 384 s (1129a 286 s), Fusssuche 230 Fotos in 51 s - nicht 24 min.
+- Fix: Guard Traufkante = waagerechte Gerade (`traufen_gerade_pruefen`, Schwelle Druckmindestmass 0,07 m) in Stufe und Generator; Test tools/test_traufe_gerade.py rot -> gruen. Folge: naechster Kettenlauf baut die Westtraufe ohne die Abbildung; Foto-F1 siehe Bericht.
+- Foto-F1 (Pod, 71 Fotos, --fotos_alle_zonen, /media/oem/rcdaten/tmp/agent_traufe_1129/mess/ergebnis.txt): Dach a1129 0,761 / b1129 0,776 / V3 0,795; Traufe a 0,665 / b 0,672 / V3 0,697 (SE 0,016-0,017). Die Welle im +x-Drittel der Westtraufe bewegt die Traufe-F1 NICHT messbar (b-a +0,007 < SE) - Guard ist Regel (Traufe = Gerade aus Fotos), kein F1-Gewinn; Wirkung erst im naechsten Kettenlauf am Bild pruefen.

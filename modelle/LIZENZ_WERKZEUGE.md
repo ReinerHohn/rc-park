@@ -128,6 +128,8 @@ NC-Modelle nur zur Forschung; was im Verkaufsprodukt steckt, muss aus lizenzfrei
 |---|---|---|---|---|
 | `nvidia/segformer-b4-finetuned-ade-512-512` (Gewichte), Trainingsdaten scene_parse_150 = ADE20K | Modellkarte: `license: other` (NVIDIA SegFormer-Lizenz, im Original-Repo als nicht kommerziell bekannt; ADE20K-Daten ebenfalls Forschungsbedingungen) | ⚠ nur zum Testen / als Zwischenschritt (Masken fliessen nur in SfM-Merkmalsauswahl, nicht in STL/Textur); vor Verkauf Wortlaut pruefen oder durch Apache/MIT-Segmentierer ersetzen | tools/video_masken.py, tools/gebaeude_segment.py, tools/handy_masken.py | Modellkarte per curl 2026-11-06 (nur der Eintrag "other" belegt; NC-Einordnung = Einschaetzung, Lizenztext nicht gelesen) |
 
+Nachtrag 29.11.2026: Seit der Kettenstufe `stoermaske` (tools/foto_stoermaske.py, tools/stoer_sicht.py) wirken die SegFormer-Masken auch in Kanten-Sweep, Wandbild (fassade_ortho) und Foto-Tor. Sie bestimmen damit, welche Fotopixel zur Gestalt beitragen dürfen (sie entfernen nur Störer, sie erzeugen keine Form). Zum Testen ist das in Ordnung (Nutzer 28.11.). Fürs Produkt bleibt ⚠: vor dem Verkauf den Lizenzwortlaut prüfen oder das Modell durch ein kommerziell freies Segmentierungsmodell ersetzen. Ladebefehl (Cache /media/oem/scan/hf_cache, ~257 MB): `HF_HOME=/media/oem/scan/hf_cache /media/oem/scan/venv-seg/bin/python -I -c "from transformers import SegformerForSemanticSegmentation as S; S.from_pretrained('nvidia/segformer-b4-finetuned-ade-512-512')"`.
+
 ## Nachtrag 2026-11-06 (OWLv2, Handy-Masken v2, Register DI)
 | Werkzeug / Gewichte | Lizenz | Status | Wo genutzt | Quelle der Angabe |
 |---|---|---|---|---|

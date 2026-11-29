@@ -22,6 +22,8 @@ Platzhalter: `<OBJEKT>` (z. B. kaufhaus_grob3), `<BAUTEIL>` (z. B. erker:0, erke
 
 Repo /home/oem/git/rc-park, Objekt `<OBJEKT>`. Sprache Deutsch. Auftrag: Bauteil(e) `<BAUTEIL>` nach Foto belegen und im Generator richtig bauen. Befund: „`<BEFUND>`“.
 
+SKILL ZUERST LADEN (Skill-Werkzeug): `3d-teilbau-runde` bei Arbeit auf dem eingefrorenen Stand, `3d-foto-eingang` bei neuen Fotos; im Bericht die Zeile "Skill geladen: <name>" (fehlt sie, gilt der Ablauf als nicht befolgt).
+
 ZUERST LESEN: `CLAUDE.md` (Kurzregeln) und in `modelle/REGELN_AUSFUEHRLICH.md` die Regeln 2, 3b, 3c, 8b, 9, 9b, 9c, 9d (gezielt per grep), `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (Messweg und Lehren-Register), `modelle/NICHTS_GEBRACHT.md`, das Logbuch der letzten Generatorrunde von `<OBJEKT>`.
 
 VORARBEIT (vom Auftraggeber eingefuellt, Pflicht seit 24.11.2026): Ergebnis von `python3 -I tools/wissen_suchen.py <BAUTEIL + BEFUND in eigenen Worten>` (TOP 5) und `python3 -I tools/werkzeug_aehnlich.py "<BEFUND>"` (Doppelgaenger-Werkzeuge): `<VORARBEIT>`. Wer ein Werkzeug von dort neu baut statt es zu erweitern, nennt den Grund. Jedes neue `tools/*.py` traegt im Kopf `Verwandt/Vorlaeufer: ...` (Schnelltest `werkzeug_aehnlich.py --kopf-pruefen`). Neue Register-ID: vorher `python3 -I tools/wissen_ablage_pruefen.py` (doppelte IDs sind rot). Masse vorher in `modelle/WIDERSPRUECHE.md` nachsehen.
