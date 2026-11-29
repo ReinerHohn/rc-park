@@ -802,6 +802,24 @@
    "beleg": "Quaderverband: Lager- und Stossfugen waagrecht/senkrecht; +-10 Grad deckt Wandbild-Schraege (Raster 1 cm, Segment 0,15 m -> 1 Zelle = 4 Grad) zweifach; sollte aus der Rasterweite folgen",
    "wirkung": "Fugen-Kandidat ja/nein"
   },
+  "tools/loch_gewaende.py:FUGEN_JE_FOTO": {
+   "klasse": "A",
+   "wert": true,
+   "beleg": "Schalter, kein Schwellwert: True = Quaderfugen je Einzelfoto (fugen_aus_fotos), False = Wandbild-Kandidaten (fugen_messen, Stand Runde 5) fuer A/B; Test L ROT-Probe",
+   "wirkung": "Weg der Fugensuche"
+  },
+  "tools/loch_gewaende.py:FUGE_STOER_MAX": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ein Foto sieht den Fugenbereich nicht frei, wenn > 20 % seiner Punkte unter der Stoermaske liegen (Median-Profil quer zur Fuge kippt erst ab ~50 %, Marge zweifach); Test L: 3 von 5 Fotos maskiert -> weder Beleg noch Nenner; sollte aus dem Profil-Median folgen",
+   "wirkung": "Foto zaehlt fuer den Fugenbeleg ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_LINK_PX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Verkettungsabstand der Einzelfoto-Fugenlagen = 1 Fotopixel x Median m/px der Fotos: gemessene Reprojektionsstreuung f01 (085535, 36 Fotos ohne Bewuchs) sigma 2,3-3,2 cm bei 2-3 cm/px = ~1 px; Spanne 9 cm wird durch Verkettung erreicht, Nachbarfugen liegen >= 20 cm auseinander; Test L (1-2 px Lagefehler) findet alle 5 Fugen",
+   "wirkung": "Gruppierung der Fugenlagen"
+  },
   "tools/bauteile.py:RUND_VOR": {
    "klasse": "B",
    "wert": 0.0,

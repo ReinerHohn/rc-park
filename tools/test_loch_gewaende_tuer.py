@@ -358,8 +358,59 @@ def teil_k():
     pruef(fm is not None and fm.volume() > 0, "bauteile.fugen_malkanten baut je Fuge eine Rille")
 
 
+def teil_l():
+    """L (29.11.2026 Runde 6, Quaderfugen je Einzelfoto): 5 Fotos mit je 1-2 px Lagefehler (Kamerazentrum versetzt, wie die gemessene Reprojektionsstreuung an f01),
+    duenne Fugen (1 cm) auf strukturiertem Sandstein -> fugen_aus_fotos findet Lagerfugen 1,30 / 1,75 und die Stossfuge 0,15 (je >= 3 Fotos, >= 2/3).
+    ROT-Probe: das Wandbild-Mittel derselben 5 Fotos (mit ihren Lagefehlern) ueber fugen_messen findet sie nicht. Guard: Stoermaske ueber dem Fugenbereich in
+    3 Fotos -> diese zaehlen weder als Beleg noch im Nenner (maskiert = 3)."""
+    import cv2, flaeche_ortho as FO
+    print("L) Quaderfugen je Einzelfoto (Lagefehler 1-2 px)")
+    d_ = temp_ordner("test_loch_fugen_l_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0]); OE = (0.45, 0.75, 1.0, 2.2); FUGE = (60, 66, 95)
+    def tex(u, z): return 22.0 * np.sin(u * 37.0 + 3.0 * np.sin(z * 23.0)) * np.cos(z * 29.0 + 2.0 * np.sin(u * 19.0))     # Steinstruktur, staerker als die Fuge im Mittel
+    def vorn(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float); g = (u >= -0.15) & (u <= 1.35) & (z >= 0.8) & (z <= 2.7)
+        f[g] = np.array(SAND, float) + tex(u, z)[g][:, None]
+        j = g & (((np.abs(z - 1.30) <= 0.005) | (np.abs(z - 1.75) <= 0.005)) & ((u <= 0.45) | (u >= 0.75)) | ((np.abs(u - 0.15) <= 0.005) & (z <= 1.30)))
+        f[j] = FUGE; return f
+    posen = [(-0.4, 1.5, 4.5), (0.2, 1.6, 5.0), (0.6, 1.4, 4.0), (1.0, 1.7, 5.5), (1.5, 1.5, 4.8)]
+    kams = render_fotos(vorn, OE, 0.30, posen, "l", d_, Wd=600, Hd=840, Fp=780.0, blatt=(20, 20, 24))
+    fehler = [(0.0, +1.5), (+1.2, -1.0), (-1.5, +2.0), (+1.0, -2.0), (-2.0, -1.2)]       # Lagefehler je Foto in px (u, z)
+    for (nr, (c, pf)), (fu, fz) in zip(sorted(kams.items()), fehler):
+        Rm = cv2.Rodrigues(np.array(c["rvec"]))[0]; C = -Rm.T @ np.array(c["t"]); ab = float(np.linalg.norm(C - np.array([0.6, 0.0, 1.5])))
+        C2 = C + np.array([fu, 0.0, fz]) * ab / c["f_px"]; c["t"] = (-Rm @ C2).tolist()
+    um = [[-0.15, 0.8], [1.35, 0.8], [1.35, 2.7], [-0.15, 2.7]]
+    e = dict(u0=OE[0], u1=OE[1], z0=OE[2], z1=OE[3], loch=dict(u0=OE[0], u1=OE[1], z0=OE[2], z1=OE[3]), gewaende=dict(umriss=[list(p) for p in um]))
+    tx = LG.fugen_aus_fotos(e, kams, Fw, {}, rille=0.05); mk = e["gewaende"]["malkanten"]
+    wq = lambda m: abs(m["p1"][0] - m["p0"][0]) > abs(m["p1"][1] - m["p0"][1])
+    L_ = [(m["p0"][1] if wq(m) else m["p0"][0], wq(m)) for m in mk]
+    hat = lambda x0, w: any(w_ == w and abs(x - x0) <= 0.03 for x, w_ in L_)
+    pruef(hat(1.30, True) and hat(1.75, True) and hat(0.15, False), f"je Einzelfoto: Lagerfugen 1,30 + 1,75 und Stossfuge 0,15 gefunden: {L_}{tx[:80]}")
+    pruef(all(m["fotos"] >= LG.SEITE_MIN_FOTOS and m["fotos"] >= LG.LAIBUNG_EINIG_ANTEIL * m["geprueft"] - 1e-9 for m in mk), "jede Fuge >= 3 Fotos und >= 2/3 der freien")
+    # ROT-Probe: Wandbild-Mittel der 5 Fotos (1 cm Zelle) mit denselben Lagefehlern -> alter Weg fugen_messen
+    c_ = 0.01; R = LG.Raster(-0.5, 3.0, c_, 300, 250); jj, ii = np.meshgrid(np.arange(250), np.arange(300)); uu = R.u0 + (jj + 0.5) * c_; zz = R.z1 - (ii + 0.5) * c_
+    X = np.c_[uu.ravel(), np.zeros(uu.size), zz.ravel()]; summe = np.zeros(uu.shape + (3,)); nn = 0
+    for nr, (c, pf) in kams.items():
+        px = FO.projektion(X, c)[0]; im = cv2.imread(pf)
+        summe += cv2.remap(im, px[:, 0].reshape(uu.shape).astype(np.float32), px[:, 1].reshape(uu.shape).astype(np.float32), cv2.INTER_LINEAR).astype(float); nn += 1
+    bgr = (summe / nn).astype(np.uint8)
+    e2 = dict(u0=OE[0], u1=OE[1], z0=OE[2], z1=OE[3], loch=dict(u0=OE[0], u1=OE[1], z0=OE[2], z1=OE[3]), gewaende=dict(umriss=[list(p) for p in um]))
+    LG.fugen_messen(e2, bgr, R, kams, Fw, {}, rille=0.05); mk2 = e2["gewaende"].get("malkanten") or []
+    L2 = [(m["p0"][1] if wq(m) else m["p0"][0], wq(m)) for m in mk2]
+    alle2 = all(any(w_ == w and abs(x - x0) <= 0.03 for x, w_ in L2) for x0, w in ((1.30, True), (1.75, True), (0.15, False)))
+    pruef(not alle2, f"ROT-Probe Wandbild-Mittel allein (fugen_messen) findet die Fugen nicht vollstaendig: {L2}")
+    # Guard: Stoermaske ueber dem ganzen Bild in 3 Fotos -> maskiert, nicht im Nenner
+    namen = sorted(kams)[:3]; e3 = dict(e2); e3["gewaende"] = dict(umriss=[list(p) for p in um])
+    LG.fugen_aus_fotos(e3, kams, Fw, {}, rille=0.05, stoer=lambda nr, W_, H_: np.ones((H_, W_), bool) if nr in namen else None)
+    v3 = e3["gewaende"]["malkanten_vermerk"]
+    pruef("'maskiert': 3" in v3 and not e3["gewaende"]["malkanten"], f"3 von 5 Fotos maskiert -> nur 2 frei, keine Fuge (< 3 Fotos): {v3[-160:]}")
+    # Guard Umrisskante: Fotokante 3 cm neben einer parallelen Umrisskante = Stein-Putz-Rand, keine Fuge; an einer Stufe bleibt nur das Stueck zwischen zwei Steinen
+    k_ = [((1.0, 0.8), (1.0, 2.0)), ((0.6, 1.5), (1.4, 1.5))]
+    pruef(LG._ohne_randkanten(k_, 1.03, False, (0.9, 1.9), 0.14) is None and LG._ohne_randkanten(k_, 1.52, True, (0.2, 1.4), 0.14) == (0.2, 0.6),
+          "Fotokante an der Umrisskante verworfen, Lagerfuge an der Stufe auf den Steinteil gekuerzt")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k(); teil_l()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 
