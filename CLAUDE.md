@@ -12,7 +12,7 @@ WISSENSBAEUME (nie ganze Ordner/grosse Dateien lesen):
 Stand 3D zuerst: `modelle/ZIEL_PIPELINE_H0.md` (UEBERGABE/NACHTRAG am Ende) -> dort verlinktes Logbuch. Sitzungsbeginn: Skill `sitzungsbeginn`.
 
 ## ⛔ HAUPTZIEL (Nutzer 24.11.: "davon haengt mein Projekt ab"): `modelle/PLAN_HANDMODELL_IN_KETTE.md`
-Kette baut automatisch mindestens so gut wie Handmodell schwab_v3: jeder Hand-Schritt (Punkte picken -> Mass -> Bauart) als Kettenstufe
+Skill `v3-rezept` (Bauweise gegen V3, Punkte aus guten Fotos, Bauart-Baustein, Vektor, Rueckprojektions-Tor). Kette baut automatisch mindestens so gut wie Handmodell schwab_v3: jeder Hand-Schritt (Punkte picken -> Mass -> Bauart) als Kettenstufe
 (Zone im Wandbild -> Kanten-Sweep -> Massliste -> generischer Baustein). Arbeit an der Kette richtet sich nach dessen Reihenfolge + Checkliste.
 
 ## KERNMETHODE (nie vergessen)
