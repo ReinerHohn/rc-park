@@ -23,6 +23,13 @@ else:
     if not g: fehler.append(f"zwei zustimmende Gegenfotos (50/45 %) werden verworfen ({n}/{m})")
     g, n, m = S.paar_mehrheit([0.42], 0.3, 1)
     if not g: fehler.append("ohne --streng (bestaetigt 1) muss das alte Verhalten bleiben")
+# Quader-Tor je Foto, gemessen 29.11. an Nord w00 mit zwei Vorlauf-STLs: 1128i (Hauptfoto ov_0038) 10/3/27/23/23 %, 1129a (Hauptfoto 153433) 25/24/32/25 %,
+# Schwelle 12 %. Einzelfoto: kein Quader / Quader (kippt mit dem Vorlauf-Modell); Mehrheit: beide Quader.
+if not hasattr(S, "tor_mehrheit"): fehler.append("tor_mehrheit fehlt: Quader-Tor haengt am EINEN Hauptfoto (kippt mit dem Verdecker-STL des Vorlaufs)")
+else:
+    e = [S.tor_mehrheit([d >= 0.12 for d in st])[0] for st in ((0.10, 0.03, 0.27, 0.23, 0.23), (0.25, 0.24, 0.32, 0.25))]
+    if e[0] != e[1]: fehler.append(f"Materialzone w00 haengt am Vorlauf-STL: 1128i {e[0]}, 1129a {e[1]}")
+    if S.tor_mehrheit([True, True])[0]: fehler.append("Quader aus nur 2 Fotos (< 3)")
 src = open(pfad).read()
 if "--bestaetigt" not in src: fehler.append("Option --bestaetigt fehlt")
 for f in fehler: print("FEHLER", f)

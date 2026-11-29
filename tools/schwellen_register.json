@@ -1326,6 +1326,12 @@
    "beleg": "ANNAHME 29.11.: kleinste gebaute Oeffnung der Kette 0,32 x 0,18 m = 0,06 m2 (Schlitz f03, fenster_bau 1129a), aufgerundet; Abfaelle darunter = Rauschen der Belegzaehlung (w02 misch 0,06 m2)",
    "wirkung": "nur Tor (Relief-Abfall -> rot), keine Gestalt"
   },
+  "tools/linien_bauteile.py:KAPPA_RESID_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "gemessen 29.11. (Skripte /media/oem/rcdaten/tmp/agent_nordfenster_1129/kappa_je_foto.py, kappa_neu.py, 1129b-Daten): Residuen-MAD der kappa-Geraden Fehlkante Nord z 5,755 0,191 m (Fotos sehen zwei Lagerfugen 5,50 / 6,00), echte Kanten 0,007 / 0,013 / 0,015 / 0,054; ~ halber Lagerfugenabstand 0,24 m mit Abstand zum groessten echten Wert",
+   "wirkung": "kappa verworfen (Kante unbestimmt), keine Gestalt erfunden"
+  },
   "tools/linien_bauteile.py:KAPPA_GEGEN_SWEEP": {
    "klasse": "B",
    "wert": 3.0,

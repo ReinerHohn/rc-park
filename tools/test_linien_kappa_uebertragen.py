@@ -34,5 +34,23 @@ Bs = dict(typ="band", z0=2.162, z1=2.413, u0=3.48, u1=4.48, ausladung=0.181, pro
 w2 = {"f00": dict(bauteile=[Bs], unbestimmt=[]), "f03": dict(bauteile=[], unbestimmt=[dict(z=2.3, u0=1.9, u1=3.65, fotos=7)])}
 L.ausladung_uebertragen(w2, DMIN)
 if not w2["f03"]["bauteile"] or abs(w2["f03"]["bauteile"][0]["ausladung"] - 0.181) > 1e-6: fehler.append("Sweep-belegte Quelle wird nicht mehr 1:1 uebertragen")
+# kappa mit springender Kante: die Hoehen je Foto aus der 1129b-Probe (zwei Lagerfugen 5,50 / 6,00; nahe Fotos oben, ferne gemischt) -> kein kappa
+import numpy as np
+beob = [(53.2, 5.986), (54.2, 5.52), (26.0, 5.532), (75.5, 5.508), (75.5, 5.508), (75.5, 5.976), (75.5, 5.504), (75.6, 5.974), (55.2, 5.97), (55.3, 5.983),
+        (41.3, 5.513), (41.1, 5.506), (35.2, 5.505), (21.4, 5.987), (21.5, 5.993), (8.4, 6.014), (8.5, 6.013), (10.7, 5.996), (10.7, 6.012), (10.6, 5.999),
+        (10.6, 6.005), (19.6, 6.005), (58.0, 5.505), (62.8, 5.533)]
+echt = [(cw, 5.6 + 0.15 * (5.6 - 1.4) / cw + 0.01 * ((i % 3) - 1)) for i, (cw, _) in enumerate(beob)]          # echte Ausladung 0,15 m, 1 cm Rauschen
+F0 = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])
+for name, B_, soll in (("springende Kante", beob, False), ("echte Kante 0,15 m", echt, True)):
+    tab = {}; fotos = []
+    for i, (cw, zb) in enumerate(B_):
+        g = np.zeros((2, 2), np.uint8); g[0, 0] = i + 1; tab[i + 1] = zb; fotos.append((f"p{i}", g, np.array([0.0, cw, 1.4])))
+    alt_k = L.kante_im_foto; L.kante_im_foto = lambda g, rast, u0, u1, z, such=0.3: (tab[int(g[0, 0])], 10.0, 1.0)
+    try:
+        K = dict(z=5.755, u0=-6.0, u1=-1.5); L.ausladung_kappa(fotos, (0.0, 10.0, 0.01), [K], F0, 0.0, None)
+    finally: L.kante_im_foto = alt_k
+    hat = "d" in K["kappa"]
+    if hat != soll: fehler.append(f"kappa {name}: {'gemessen' if hat else 'verworfen'} ({K['kappa']}) - erwartet {'gemessen' if soll else 'verworfen'}")
+    elif hat and abs(K["kappa"]["d"] - 0.15) > 0.03: fehler.append(f"kappa echte Kante d {K['kappa']['d']} statt 0,15")
 for f in fehler: print("FEHLER", f)
 print(f"{len(fehler)} Fehler"); sys.exit(1 if fehler else 0)

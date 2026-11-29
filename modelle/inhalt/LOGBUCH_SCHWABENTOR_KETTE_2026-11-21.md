@@ -62,3 +62,4 @@
 - Z.585: ## Nachtrag 29.11. 15:50 - Agent Nordfenster: linkes Rundbogen-Nischenfenster fehlte in 1129b (Worktree, nicht gemergt)
 - Z.594: ## 29.11.2026 15:30 West-Traufe wellig (Kette 1129b) - Agent Traufe
 - Z.600: ## Nachtrag 29.11. 17:30 - Agent Nordfenster Runde 3: Materialzone, Nord-Balken, Relief w01 (Worktree, nicht gemergt)
+- Z.606: ## Nachtrag 29.11. 18:20 - Agent Nordfenster Runde 4 (Worktree, nicht gemergt)
