@@ -1,5 +1,5 @@
 {
- "stand": "2026-11-28",
+ "stand": "2026-11-29",
  "eintraege": {
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
@@ -1151,6 +1151,24 @@
    "wert": 0.3,
    "beleg": "ANNAHME 28.11.: Sicherheitsabstand ueber der berechneten Traufschatten-Grenze",
    "wirkung": "Beginn des ausgewerteten Silhouettenteils"
+  },
+  "tools/viewer_v2_bauen.py:KAM_TIEFE_M": {
+   "klasse": "A",
+   "wert": 0.8,
+   "beleg": "29.11.: reine Anzeigegroesse (Pyramidentiefe der Kamerasymbole im 3D-Viewer), keine Messgroesse",
+   "wirkung": "nur Darstellung im Viewer, kein Tor, keine Gestalt"
+  },
+  "tools/viewer_v2_bauen.py:STEG_RAND_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 29.11. (Kommentar im Code): Kamera 'auf dem Steg' = im Streifen +1 m; sollte aus der Lagestreuung der Kameras folgen",
+   "wirkung": "nur Filter 'Kameras am Steg' im Viewer, kein Tor, keine Gestalt"
+  },
+  "tools/viewer_v2_bauen.py:BLICK_MAX_M": {
+   "klasse": "B",
+   "wert": 60.0,
+   "beleg": "ANNAHME 29.11.: groesste Entfernung, bis zu der 'Blick auf Steg' (optische Achse trifft den Streifen) gezaehlt wird; sollte aus den Kameraabstaenden folgen",
+   "wirkung": "nur Filter 'Blick auf Steg' im Viewer, kein Tor, keine Gestalt"
   }
  },
  "weitere": [
