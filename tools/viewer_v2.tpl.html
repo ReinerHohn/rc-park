@@ -5,22 +5,25 @@
 <style>
 :root{
   --bg:#f3f2ee; --panel:#fbfaf7; --fg:#22211d; --muted:#6b675d; --line:#d9d5ca;
-  --accent:#a3341f; --stone:#7a5a45; --modell:#c9b9a1; --kante:#4d4133; --canvas:#e9e6de;
+  --accent:#a3341f; --stone:#7a5a45; --modell:#cdbfa5; --kante:#2e261d; --canvas:#e4e1d9;
+  --gut:#2c7a4b; --rot:#b3261e; --ziel:#2f5f8f; --info:#6b675d;
   --kam:#2f5f8f; --kam-steg:#d0661c; --kam-blick:#8a3fa0; --kam-haupt:#8c877b;
   --lot:#2b6cb0; --waag:#2f8f5b; --schraeg:#b7791f; --bruecke:#3d7ea6; --mess:#c2185b;
-  --st0:#c9b9a1; --st1:#9fb2c8; --st2:#b5c49a; --st3:#d1a3a0;
+  --st0:#cdbfa5; --st1:#a3b3c4; --st2:#b4c29b; --st3:#c9a27c;
   --f-body:"Source Sans 3",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#181715; --panel:#201f1c; --fg:#ece9e1; --muted:#a39e92; --line:#3a3833;
-  --accent:#e0745c; --stone:#c09a7e; --modell:#bfae95; --kante:#2a241d; --canvas:#11100e;
+  --accent:#e0745c; --stone:#c09a7e; --modell:#c4b69c; --kante:#1d1813; --canvas:#2a2824;
+  --gut:#5cc28a; --rot:#f0786e; --ziel:#6fa8dc; --info:#a39e92;
   --kam:#6fa8dc; --kam-steg:#f0904a; --kam-blick:#c58ad8; --kam-haupt:#7d786d;
-  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; --st0:#bfae95; --st1:#8fa3bb; --st2:#a4b38a; --st3:#c09390; color-scheme:dark}}
+  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; --st0:#c4b69c; --st1:#9aaabb; --st2:#a9b791; --st3:#c39c78; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#181715; --panel:#201f1c; --fg:#ece9e1; --muted:#a39e92; --line:#3a3833;
-  --accent:#e0745c; --stone:#c09a7e; --modell:#bfae95; --kante:#2a241d; --canvas:#11100e;
+  --accent:#e0745c; --stone:#c09a7e; --modell:#c4b69c; --kante:#1d1813; --canvas:#2a2824;
+  --gut:#5cc28a; --rot:#f0786e; --ziel:#6fa8dc; --info:#a39e92;
   --kam:#6fa8dc; --kam-steg:#f0904a; --kam-blick:#c58ad8; --kam-haupt:#7d786d;
-  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; --st0:#bfae95; --st1:#8fa3bb; --st2:#a4b38a; --st3:#c09390; color-scheme:dark}
+  --lot:#63a4e8; --waag:#5cc28a; --schraeg:#e0a84a; --bruecke:#6cb2d8; --mess:#f06292; --st0:#c4b69c; --st1:#9aaabb; --st2:#a9b791; --st3:#c39c78; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45;
@@ -31,9 +34,23 @@ h1{font-size:1.5rem;margin:0;text-wrap:balance;letter-spacing:-.01em}
 .kopf p{margin:0;color:var(--muted)}
 .werk{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 @media (max-width:860px){.werk{grid-template-columns:minmax(0,1fr)}}
-#fenster{position:relative;width:100%;height:min(76vh,760px);min-height:360px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--canvas);touch-action:none}
+/* 29.11. Handy: 3D-Fenster fast bildschirmhoch, Standwahl direkt darueber, Texte unten gestapelt statt uebereinander */
+.links{display:flex;flex-direction:column;gap:8px;min-width:0}
+#fenster{position:relative;width:100%;height:min(80vh,800px);min-height:420px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--canvas);touch-action:none}
+@media (max-width:860px){#fenster{height:calc(100vh - 120px);height:calc(100svh - 120px);min-height:440px}.kopf p{display:none}}
+.standleiste{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.standleiste button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;max-width:16rem}
+.standleiste button .ab{font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:15rem}
+.ab-gut{color:var(--gut)} .ab-rot{color:var(--rot)} .ab-ziel{color:var(--ziel)} .ab-info{color:var(--info)}
+button[aria-pressed="true"] .ab{color:#fff}
+.unterleiste{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.unterleiste label{gap:6px;font-size:13px}
+.fuss{position:absolute;left:10px;right:10px;bottom:8px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.nebenmarke{position:absolute;font:600 12px var(--f-body);color:var(--fg);background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:5px;padding:2px 7px;pointer-events:none;max-width:calc(50% - 20px)}
 #fenster canvas{display:block;width:100%;height:100%}
-.hinweis{position:absolute;left:10px;bottom:8px;right:10px;font:12px var(--f-mono);color:var(--muted);pointer-events:none}
+.hinweis{font:12px var(--f-mono);color:var(--muted)}
+#h0text{font:12px var(--f-body);color:var(--muted)}
+@media (max-width:600px){.hinweis{display:none}}
 .leiste{position:absolute;left:10px;top:8px;right:80px;display:flex;flex-wrap:wrap;gap:6px}
 button{font:600 13px var(--f-body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px 9px;cursor:pointer}
 button:hover{border-color:var(--muted)}
@@ -56,7 +73,7 @@ label small{color:var(--muted);font-size:12px;margin-left:auto;font-family:var(-
   border:1px solid var(--bruecke);border-radius:4px;padding:1px 6px;pointer-events:none;white-space:nowrap}
 .marke.mess{border-color:var(--mess);font-family:var(--f-mono)}
 #messwert{font-family:var(--f-mono);font-size:13px}
-#standmarke{position:absolute;left:10px;bottom:30px;max-width:calc(100% - 20px);font:600 13px var(--f-body);color:var(--fg);background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:5px;padding:3px 8px;pointer-events:none;overflow-wrap:anywhere}
+#standmarke{max-width:100%;font:600 13px var(--f-body);color:var(--fg);background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:5px;padding:3px 8px;pointer-events:none;overflow-wrap:anywhere}
 .standwahl{display:flex;flex-wrap:wrap;gap:6px}
 .standwahl button{display:flex;gap:6px;align-items:center;text-align:left}
 .stand{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
@@ -73,6 +90,8 @@ label[hidden],#ueberblock[hidden]{display:none}   /* 28.11.: label{display:flex}
   <button id="b-thema" type="button" aria-label="Hell/Dunkel umschalten">Dunkelmodus</button>
 </div>
 <div class="werk">
+  <div class="links">
+  <div class="standleiste" id="standwahl" role="group" aria-label="Modellstand wählen"></div>
   <div id="fenster">
     <svg id="kompass" viewBox="-31 -31 62 62" aria-label="Kompass"><circle r="29" fill="var(--panel)" stroke="var(--line)"/>
       <g id="nadel"><path d="M0,-24 L6,0 L0,-4 L-6,0Z" fill="var(--accent)"/><path d="M0,24 L6,0 L0,4 L-6,0Z" fill="var(--muted)"/>
@@ -83,15 +102,21 @@ label[hidden],#ueberblock[hidden]{display:none}   /* 28.11.: label{display:flex}
       <button type="button" data-sicht="oben">Draufsicht</button><button type="button" data-sicht="alles">Alles</button>
       <button type="button" id="b-mess" aria-pressed="false">Messen</button>
     </div>
-    <div id="standmarke"></div>
-    <div class="hinweis" id="hinweis">Ziehen: drehen · Rechts/zwei Finger: schieben · Rad: Zoom</div>
+    <div class="nebenmarke" id="neben-a" hidden></div><div class="nebenmarke" id="neben-b" hidden></div>
+    <div class="fuss"><div id="standmarke"></div><div id="h0text">Magenta-Figur = Mensch 1,75 m (H0 2,0 cm) · Balken 10 m (H0 11,5 cm)</div>
+      <div class="hinweis" id="hinweis">Ziehen: drehen · Rechts/zwei Finger: schieben · Rad: Zoom</div></div>
+  </div>
+  <div class="unterleiste">
+    <label><input type="checkbox" id="c-k" checked><span class="punkt" style="background:var(--kante)"></span>Kanten</label>
+    <label>ab Knick <input type="range" id="r-k" min="10" max="80" step="5" value="40" aria-label="Kanten ab Knickwinkel" style="width:7rem"><small id="k-wert" class="zahl">40°</small></label>
+    <button type="button" id="b-neben" aria-pressed="false">A | B nebeneinander</button>
+  </div>
   </div>
   <div class="seite">
     <div class="block">
       <span class="etikett">Ebenen</span>
       <label><input type="checkbox" id="c-m" checked><span class="punkt" style="background:var(--modell)"></span>Modell (gewählter Modellstand)<small id="n-m"></small></label>
       <label><input type="checkbox" id="c-t"><span class="punkt" style="background:var(--modell);opacity:.45"></span>Modell halbtransparent</label>
-      <label><input type="checkbox" id="c-k"><span class="punkt" style="background:var(--kante)"></span>Modell-Kanten</label>
       <label><input type="checkbox" id="c-w" checked><span class="punkt" style="background:var(--stone)"></span>Dichte Wolke (Fotofarben)<small id="n-w"></small></label>
       <label><input type="checkbox" id="c-c" checked><span class="punkt" style="background:var(--kam)"></span>Handykameras (PnP)<small id="n-c"></small></label>
       <label><input type="checkbox" id="c-h"><span class="punkt" style="background:var(--kam-haupt)"></span>Hauptnetz-Kameras<small id="n-h"></small></label>
@@ -105,12 +130,11 @@ label[hidden],#ueberblock[hidden]{display:none}   /* 28.11.: label{display:flex}
     </div>
     <div class="block">
       <span class="etikett">Modellstand</span>
-      <div class="standwahl" id="standwahl" role="group" aria-label="Modellstand wählen"></div>
       <label><input type="checkbox" id="c-v">Vergleich: mehrere Stände übereinander</label>
       <div id="standtext" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="annahme" id="standhinweis"></div>
       <div id="ueberblock" style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px">
-        <span class="etikett">Überblenden A → B</span>
+        <span class="etikett">Überblenden A → B · nebeneinander A | B</span>
         <label>A <select id="u-a" aria-label="Stand A"></select></label>
         <label>B <select id="u-b" aria-label="Stand B"></select></label>
         <label><input type="range" id="r-u" min="0" max="1" step="0.01" value="0" aria-label="Überblendung von A nach B" style="flex:1;min-width:0"><small id="u-wert">nur A</small></label>
@@ -138,6 +162,7 @@ label[hidden],#ueberblock[hidden]{display:none}   /* 28.11.: label{display:flex}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako_inflate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 const DATA = /*__DATA__*/null;
@@ -155,31 +180,48 @@ const fen = $("fenster");
 const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); fen.prepend(ren.domElement);
 const szene = new THREE.Scene(); const kam = new THREE.PerspectiveCamera(40, 1, 0.1, 3000);
 const st = new THREE.OrbitControls(kam, ren.domElement); st.enableDamping = true; st.dampingFactor = 0.12;
-szene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a48, 0.8)); const sonne = new THREE.DirectionalLight(0xffffff, 0.65); sonne.position.set(-40, 80, 30); szene.add(sonne);
+// Licht (29.11., Nutzer: "keine Konturen"): schwaches Himmelslicht + Streiflicht, das der Kamera folgt (oben links) -> jede Sicht hat Schatten an Gesimsen/Laibungen
+szene.add(new THREE.HemisphereLight(0xffffff, 0x4f473d, 0.42)); const sonne = new THREE.DirectionalLight(0xffffff, 0.78); szene.add(sonne, sonne.target);
+const kOben = new THREE.Vector3(), kLinks = new THREE.Vector3();
+function licht() { kOben.set(0, 1, 0).applyQuaternion(kam.quaternion); kLinks.set(-1, 0, 0).applyQuaternion(kam.quaternion); const d = kam.position.distanceTo(st.target);
+  sonne.position.copy(kam.position).addScaledVector(kOben, 0.8 * d).addScaledVector(kLinks, 0.6 * d); sonne.target.position.copy(st.target); }
 const ebenen = {};
 // Modellstaende: je Stand ein Netz (cm-int16-Ecken), Standard nur einer sichtbar (DATA.stand_start)
 const ST = DATA.staende || [{ name: "Modell", mv16: null, mv: DATA.mv, mf: DATA.mf, n: 0, probe: [], herkunft: "" }];
 const smat = [], snetz = [], skant = [];
 const mgruppe = new THREE.Group(), kgruppe = new THREE.Group(); kgruppe.visible = false;
+// 29.11.: Netz gepackt (viewer_v2_bauen.netz_z): zlib (pako) + laufende Summe; Ecken cm-int16 (Ueberlauf gewollt, Int16Array rechnet modulo 2^16), Indizes int32
+const auf = s => pako.inflate(dec(s)).slice().buffer;
 ST.forEach((s, i) => {
-  const mv = s.mv16 === null ? new Float32Array(dec(s.mv).buffer) : auf3(i16(s.mv), 0.01), mf = new Uint32Array(dec(s.mf).buffer);
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(s.mv16 === null ? auf3(mv, 1) : mv, 3)); g.setIndex(new THREE.BufferAttribute(mf, 1)); g.computeVertexNormals();
-  const m = new THREE.MeshPhongMaterial({ flatShading: true, shininess: 0, specular: 0x000000, color: new THREE.Color(css("--st" + (i % 4))), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  let pos, mf;
+  if (s.mvz) { const q = new Int16Array(auf(s.mvz)); for (let k = 3; k < q.length; k++) q[k] += q[k - 3];
+    const d = new Int32Array(auf(s.mfz)); for (let k = 1; k < d.length; k++) d[k] += d[k - 1]; pos = auf3(q, 0.01); mf = new Uint32Array(d.buffer); }
+  else { const mv = s.mv16 === null ? new Float32Array(dec(s.mv).buffer) : auf3(i16(s.mv), 0.01); pos = s.mv16 === null ? auf3(mv, 1) : mv; mf = new Uint32Array(dec(s.mf).buffer); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(mf, 1)); g.computeVertexNormals();
+  const m = new THREE.MeshPhongMaterial({ flatShading: true, shininess: 0, specular: 0x000000, color: new THREE.Color(css("--modell")), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const me = new THREE.Mesh(g, m); me.visible = false; smat.push(m); snetz.push(me); mgruppe.add(me); skant.push(null); });
 const mmat = smat[0], mg = snetz[0].geometry;
 ebenen.m = mgruppe; szene.add(mgruppe); ebenen.k = kgruppe; szene.add(kgruppe);
 let sicht_ = new Set([Math.min(DATA.stand_start || 0, ST.length - 1)]);
-function kanten() { ST.forEach((s, i) => { if (snetz[i].visible && $("c-k").checked && !skant[i]) { skant[i] = new THREE.LineSegments(new THREE.EdgesGeometry(snetz[i].geometry, 40), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--kante")) })); kgruppe.add(skant[i]); }
+// Kanten (29.11.: standardmaessig AN): Feature-Kanten = Knick zwischen Nachbarflaechen ueber kwinkel Grad (Regler r-k), je Stand bei Bedarf gebaut
+let kwinkel = DATA.kanten_winkel || 40, neben = null;
+function kante(i) { if (!skant[i]) { skant[i] = new THREE.LineSegments(new THREE.EdgesGeometry(snetz[i].geometry, kwinkel), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--kante")), transparent: true, opacity: 0.8 })); kgruppe.add(skant[i]); } return skant[i]; }
+function kanten() { ST.forEach((s, i) => { if ((snetz[i].visible || (neben && neben.includes(i))) && $("c-k").checked) kante(i);
   if (skant[i]) skant[i].visible = snetz[i].visible; }); kgruppe.visible = $("c-k").checked && mgruppe.visible; }
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const abHtml = s => s.abnahme ? ` · <span class="ab-${s.abnahme_klasse || "info"}">${esc(s.abnahme)}</span>` : "";
+function farben() { const viele = sicht_.size > 1 && !neben; smat.forEach((m, i) => m.color.set(css(viele ? "--st" + (i % 4) : "--modell"))); }
 function staende() { ST.forEach((s, i) => { snetz[i].visible = sicht_.has(i); const b = $("sb-" + i); if (b) b.setAttribute("aria-pressed", sicht_.has(i)); const t = $("st-" + i); if (t) t.hidden = !sicht_.has(i); });
   const an = ST.filter((s, i) => sicht_.has(i));
-  $("standmarke").textContent = "Modellstand: " + (an.length ? an.map(s => s.name).join(" + ") : "keiner"); $("standmarke").hidden = !mgruppe.visible;
-  $("n-m").textContent = an.map(s => (s.n / 1000).toFixed(0) + " k △").join(" / "); kanten(); }
-ST.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.id = "sb-" + i; b.innerHTML = `<span class="punkt" style="background:var(--st${i % 4})"></span>${s.name}`;
-  b.onclick = () => { deckkraft(+$("r-o").value); $("u-wert").textContent = "aus (Standknopf)"; if ($("c-v").checked) { sicht_.has(i) ? sicht_.delete(i) : sicht_.add(i); } else sicht_ = new Set([i]); mgruppe.visible = true; $("c-m").checked = true; staende(); };
+  $("standmarke").innerHTML = "Modellstand: " + (an.length ? an.map(s => esc(s.name) + abHtml(s)).join(" + ") : "keiner"); $("standmarke").hidden = !mgruppe.visible || !!neben;
+  $("n-m").textContent = an.map(s => (s.n / 1000).toFixed(0) + " k △").join(" / "); farben(); kanten(); }
+ST.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.id = "sb-" + i; b.title = s.abnahme || "";
+  b.innerHTML = `<span style="display:flex;gap:6px;align-items:center"><span class="punkt" style="background:var(--st${i % 4})"></span>${esc(s.name)}</span>` + (s.abnahme ? `<span class="ab ab-${s.abnahme_klasse || "info"}">${esc(s.abnahme)}</span>` : "");
+  b.onclick = () => { if (neben) nebenSetzen(false); deckkraft(+$("r-o").value); $("u-wert").textContent = "aus (Standknopf)"; if ($("c-v").checked) { sicht_.has(i) ? sicht_.delete(i) : sicht_.add(i); } else sicht_ = new Set([i]); mgruppe.visible = true; $("c-m").checked = true; staende(); };
   $("standwahl").append(b);
   const d = document.createElement("div"); d.className = "stand"; d.id = "st-" + i;
   d.innerHTML = `<div class="annahme"><span class="punkt" style="background:var(--st${i % 4})"></span> <em>${s.name}</em>${i === (DATA.stand_start || 0) ? " · beim Öffnen gezeigt" : ""}</div>`
+    + `<div class="annahme">Abnahme: <span class="ab-${s.abnahme_klasse || "info"}" style="font-weight:600">${esc(s.abnahme || "– (kein Etikett)")}</span></div>`
     + `<div class="annahme">Stand/Herkunft: ${s.herkunft || "–"}</div>`
     + `<div class="annahme zahl">${s.datei || ""} · ${s.n0 ? (s.n0 / 1e6).toFixed(2).replace(".", ",") + " Mio △ → Anzeige " + (s.n / 1000).toFixed(0) + " k △" : ""} · Höhe ${fmt(s.hoehe)} m</div>`
     + (s.probe || []).map(p => `<div class="annahme">${p.was} · <span class="zahl">${p.wert}</span>${p.urteil ? " · " + p.urteil : ""}</div>`).join("");
@@ -251,10 +293,12 @@ let fmarke = document.createElement("div"), fpos = null; fmarke.className = "mar
   const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(L), 3));
   const balken = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: new THREE.Color(css("--mess")) })); balken.position.x = 0.6; g.add(balken);
   g.position.set(bb.max.x + 1.5, bb.min.y, bm.z); ebenen.f = g; szene.add(g); fpos = new THREE.Vector3(bb.max.x + 1.5, bb.min.y + 2.1, bm.z);
-  fmarke.textContent = "H0-Figur 1,75 m ≙ 2,0 cm · Balken 10 m ≙ 11,5 cm"; }
+  fmarke.hidden = true; }      // 29.11.: Text verdeckte am Handy das Modell -> steht jetzt unten im Fenster (#h0text)
 // Schalter
-for (const id of Object.keys(ebenen)) { const c = $("c-" + id); if (!c || id === "k") continue; c.checked = ebenen[id].visible; c.onchange = e => { ebenen[id].visible = e.target.checked; if (id === "b" && bmarke) bmarke.hidden = !e.target.checked; if (id === "f") fmarke.hidden = !e.target.checked; if (id === "m") staende(); }; }
-$("c-k").checked = false; $("c-k").onchange = kanten;
+for (const id of Object.keys(ebenen)) { const c = $("c-" + id); if (!c || id === "k") continue; c.checked = ebenen[id].visible; c.onchange = e => { ebenen[id].visible = e.target.checked; if (id === "b" && bmarke) bmarke.hidden = !e.target.checked; if (id === "f") $("h0text").hidden = !e.target.checked; if (id === "m") staende(); }; }
+$("c-k").checked = DATA.kanten_an !== false; $("c-k").onchange = kanten; $("r-k").value = kwinkel; $("k-wert").textContent = kwinkel + "°";
+$("r-k").oninput = e => { $("k-wert").textContent = e.target.value + "°"; };
+$("r-k").onchange = e => { kwinkel = +e.target.value; skant.forEach((k, i) => { if (k) { kgruppe.remove(k); k.geometry.dispose(); skant[i] = null; } }); kanten(); };
 $("c-v").onchange = e => { if (!e.target.checked && sicht_.size > 1) { sicht_ = new Set([[...sicht_][0]]); staende(); } };
 function deckkraft(o) { for (const m of smat) { m.transparent = o < 0.99; m.opacity = o; m.depthWrite = o > 0.95; m.needsUpdate = true; } }
 $("r-o").oninput = e => { deckkraft(+e.target.value); $("c-t").checked = +e.target.value < 0.99; };
@@ -263,18 +307,30 @@ $("r-p").oninput = e => { if (wmat) wmat.size = +e.target.value; };
 // Ueberblenden (28.11., viewer_staende.py): Stand A mit Deckkraft 1-t, Stand B mit t; Standknopf oder Deckkraft-Regler beendet die Ueberblendung
 const UA = $("u-a"), UB = $("u-b");
 ST.forEach((s, i) => { for (const u of [UA, UB]) { const o = document.createElement("option"); o.value = i; o.textContent = s.name; u.append(o); } });
-UA.value = 0; UB.value = ST.length - 1; if (ST.length < 2) $("ueberblock").hidden = true;
+const zielI = ST.findIndex(s => s.abnahme_klasse === "ziel"), startI = Math.min(DATA.stand_start || 0, ST.length - 1);
+UA.value = zielI >= 0 && zielI !== startI ? zielI : 0; UB.value = startI; if (ST.length < 2) { $("ueberblock").hidden = true; $("b-neben").hidden = true; }
 function ueberblenden() { const a = +UA.value, b = +UB.value, t = +$("r-u").value; sicht_ = new Set(a === b ? [a] : [a, b]); $("c-v").checked = a !== b; mgruppe.visible = true; $("c-m").checked = true; staende();
   smat.forEach((m, i) => { const o = a === b ? 1 : i === a ? 1 - t : i === b ? t : 1; m.transparent = o < 0.99; m.opacity = o; m.depthWrite = o >= 0.5; m.needsUpdate = true; snetz[i].renderOrder = o >= 0.5 ? 0 : 1; });
   if (a !== b) { snetz[a].visible = t < 0.99; snetz[b].visible = t > 0.01; kanten(); }
   const txt = a === b ? `nur ${ST[a].name}` : `${ST[a].name} ${Math.round((1 - t) * 100)} % · ${ST[b].name} ${Math.round(t * 100)} %`;
   $("u-wert").textContent = txt; $("standmarke").textContent = "Überblendung: " + txt; }
-$("r-u").oninput = ueberblenden; UA.onchange = ueberblenden; UB.onchange = ueberblenden;
+$("r-u").oninput = ueberblenden; UA.onchange = UB.onchange = () => neben ? nebenSetzen(true) : ueberblenden();
+// Nebeneinander (29.11., Nutzer will Kette gegen V3 sehen): A und B in zwei Bildhaelften, gleiche Kamera; quer = links|rechts, hochkant = oben/unten
+function nebenSetzen(an) { neben = an ? [+UA.value, +UB.value] : null; $("b-neben").setAttribute("aria-pressed", !!neben);
+  if (neben && messen) $("b-mess").onclick();
+  $("neben-a").hidden = $("neben-b").hidden = !neben; if (bmarke) bmarke.style.visibility = neben ? "hidden" : "";
+  if (neben) { $("neben-a").innerHTML = "A: " + esc(ST[neben[0]].name) + abHtml(ST[neben[0]]); $("neben-b").innerHTML = "B: " + esc(ST[neben[1]].name) + abHtml(ST[neben[1]]); mgruppe.visible = true; $("c-m").checked = true; }
+  staende(); nebenMarken(); }
+function nebenMarken() { if (!neben) return; const quer = fen.clientWidth >= fen.clientHeight, a = $("neben-a").style, b = $("neben-b").style;
+  a.left = "10px"; a.top = "84px"; b.left = quer ? "calc(50% + 10px)" : "10px"; b.top = quer ? "84px" : "calc(50% + 8px)"; a.maxWidth = b.maxWidth = quer ? "calc(50% - 20px)" : "calc(100% - 20px)"; }
+$("b-neben").onclick = () => nebenSetzen(!neben);
 // Sichten: Himmelsrichtungen aus dem Rahmen (DATA.nord = Nord in u, v)
 const N3 = new THREE.Vector3(DATA.nord[0], 0, -DATA.nord[1]).normalize(), O3 = new THREE.Vector3(DATA.ost[0], 0, -DATA.ost[1]).normalize(), UP = new THREE.Vector3(0, 1, 0);
 const ziel = (DATA.ziel ? new THREE.Vector3(DATA.ziel[0] - C0[0], DATA.ziel[2], -(DATA.ziel[1] - C0[1])) : bm.clone());
 function sicht(n) {
-  const r = n === "alles" ? 0.5 * Math.hypot(DATA.alles[0], DATA.alles[1]) : 0.5 * bs.length(), f = Math.tan(THREE.MathUtils.degToRad(kam.fov / 2)), d = 1.1 * r / Math.min(f, f * Math.max(kam.aspect, 0.01));
+  // 29.11. Handy: Abstand aus Hoehe und Breite getrennt (statt Raumdiagonale) und mit dem Seitenverhaeltnis der Bildhaelfte bei 'nebeneinander' -> Turm fuellt das Fenster
+  const w_ = fen.clientWidth, h_ = fen.clientHeight, asp = neben ? (w_ >= h_ ? w_ / 2 / h_ : w_ / (h_ / 2)) : Math.max(kam.aspect, 0.01), f = Math.tan(THREE.MathUtils.degToRad(kam.fov / 2));
+  const d = n === "alles" ? 1.1 * 0.5 * Math.hypot(DATA.alles[0], DATA.alles[1]) / Math.min(f, f * asp) : 1.12 * Math.max(0.5 * bs.y / f, 0.5 * Math.hypot(bs.x, bs.z) / (f * asp)) + 0.5 * Math.hypot(bs.x, bs.z);
   let dir; const ziel_ = n === "alles" ? new THREE.Vector3(DATA.alles[2] - C0[0], 6, -(DATA.alles[3] - C0[1])) : ziel.clone();
   const S_ = (DATA.sichten || {})[n];                                    // Seitenname aus der Rahmen-Konvention: Blick senkrecht auf diese Seite
   if (S_) dir = new THREE.Vector3(S_[0], 0, -S_[1]).addScaledVector(UP, 0.12);
@@ -311,7 +367,7 @@ function marke(div, p) { if (!div || div.hidden) return; const v = p.clone().pro
 for (const p of DATA.probe || []) { const d = document.createElement("div"); d.className = "annahme"; d.innerHTML = `<em>${p.was}</em> · <span class="zahl">${p.wert}</span>${p.urteil ? ` · ${p.urteil}` : ""}`; $("probe").append(d); }
 for (const q of DATA.quellen || []) { const d = document.createElement("div"); d.className = "annahme"; d.innerHTML = `<em>${q.ebene}</em> · ${q.text}${q.annahme ? ` <b>ANNAHME: ${q.annahme}</b>` : ""}`; $("quellen").append(d); }
 // Thema
-function thema() { szene.background = new THREE.Color(css("--canvas")); smat.forEach((m, i) => m.color.set(css("--st" + (i % 4)))); skant.forEach(k => k && k.material.color.set(css("--kante")));
+function thema() { szene.background = new THREE.Color(css("--canvas")); farben(); skant.forEach(k => k && k.material.color.set(css("--kante")));
   if (ebenen.c) kamFarben(ebenen.c.geometry, ktyp); if (ebenen.h) ebenen.h.material.color.set(css("--kam-haupt")); if (ebenen.l) linFarben(ebenen.l.geometry);
   if (bmat) { bmat.color.set(css("--bruecke")); bkant.material.color.set(css("--bruecke")); } if (ebenen["2"]) ebenen["2"].material.color.set(css("--accent"));
   const dunkel = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -319,19 +375,27 @@ function thema() { szene.background = new THREE.Color(css("--canvas")); smat.for
 $("b-thema").onclick = () => { const d = $("b-thema").textContent === "Dunkelmodus"; document.documentElement.dataset.theme = d ? "dark" : "light"; };
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", thema);
 new MutationObserver(thema).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-function groesse() { const w = fen.clientWidth, h = fen.clientHeight; ren.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); }
+function groesse() { const w = fen.clientWidth, h = fen.clientHeight; ren.setSize(w, h, false); kam.aspect = w / h; kam.updateProjectionMatrix(); nebenMarken(); }
 new ResizeObserver(groesse).observe(fen); groesse(); thema();
 // Startansicht und Ebenen aus der Adresse: #sicht=nord&aus=w,c
 const H_ = new URLSearchParams(location.hash.slice(1));
-for (const id of (H_.get("aus") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = false; const c = $("c-" + id); if (c) c.checked = false; if (id === "b" && bmarke) bmarke.hidden = true; if (id === "f") fmarke.hidden = true; }
+for (const id of (H_.get("aus") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = false; const c = $("c-" + id); if (c) c.checked = false; if (id === "b" && bmarke) bmarke.hidden = true; if (id === "f") $("h0text").hidden = true; }
 for (const id of (H_.get("an") || "").split(",").filter(Boolean)) if (ebenen[id]) { ebenen[id].visible = true; const c = $("c-" + id); if (c) c.checked = true; }
 if (H_.get("stand") !== null) { const w = H_.get("stand").split(",").map(Number).filter(i => i >= 0 && i < ST.length); if (w.length) { sicht_ = new Set(w); if (w.length > 1) $("c-v").checked = true; } }
 if (H_.get("ueber")) { const u = H_.get("ueber").split(",").map(Number); if (u.length === 3 && u[0] < ST.length && u[1] < ST.length) { UA.value = u[0]; UB.value = u[1]; $("r-u").value = u[2]; } }
 if (H_.get("halb")) { $("c-t").checked = true; $("c-t").onchange({ target: $("c-t") }); }
 staende(); if (H_.get("ueber")) ueberblenden();
+if (H_.get("neben")) { const u = H_.get("neben").split(",").map(Number); if (u.length === 2 && u.every(i => i >= 0 && i < ST.length)) { UA.value = u[0]; UB.value = u[1]; nebenSetzen(true); } }
 if (H_.get("thema")) { document.documentElement.dataset.theme = H_.get("thema"); thema(); }
 sicht(H_.get("sicht") || "start");
-function bild() { st.update(); kompass(); ren.render(szene, kam); marke(bmarke, bpos || new THREE.Vector3()); marke(fmarke, fpos); if (mp.length === 2) marke(mmarke, mp[0].clone().lerp(mp[1], 0.5)); }
+function bild() { st.update(); kompass(); licht();
+  if (!neben) { ren.render(szene, kam); marke(bmarke, bpos || new THREE.Vector3()); marke(fmarke, fpos); if (mp.length === 2) marke(mmarke, mp[0].clone().lerp(mp[1], 0.5)); return; }
+  const w = fen.clientWidth, h = fen.clientHeight, quer = w >= h, hw = quer ? w / 2 : w, hh = quer ? h : h / 2, vis = snetz.map(m => m.visible);
+  kam.aspect = hw / hh; kam.updateProjectionMatrix(); ren.setScissorTest(true);
+  neben.forEach((s, k) => { snetz.forEach((m, i) => { m.visible = i === s; if (skant[i]) skant[i].visible = i === s; });
+    const x = quer ? k * hw : 0, y = quer ? 0 : (1 - k) * hh; ren.setViewport(x, y, hw, hh); ren.setScissor(x, y, hw, hh); ren.render(szene, kam); });
+  snetz.forEach((m, i) => { m.visible = vis[i]; if (skant[i]) skant[i].visible = vis[i]; });
+  ren.setScissorTest(false); ren.setViewport(0, 0, w, h); kam.aspect = w / h; kam.updateProjectionMatrix(); }
 bild();
 // #abbild=1: Standbild des Canvas als <img> (Headless-Kontrollbild; Firefox --screenshot erfasst WebGL-Canvas sonst nicht)
 if (H_.get("abbild")) { const im = new Image(); im.src = ren.domElement.toDataURL(); im.alt = "Standbild"; im.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; ren.domElement.after(im); }

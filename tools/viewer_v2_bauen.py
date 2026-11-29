@@ -39,8 +39,26 @@ def b64(a): return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 def cm16(X): return b64(np.round(np.asarray(X, float) * 100).clip(-32767, 32767).astype(np.int16))
 
 
+def netz_z(V, F):
+    """Anzeige-Netz gepackt (29.11., Nutzer am Handy: 'keine Konturen' - 165k Dreiecke reichten nicht fuer Fenster/Gesimse): Ecken in Reihenfolge des ersten
+    Auftretens, cm-int16 als Differenz zur Vorgaenger-Ecke, Dreiecksindizes als int32-Differenz, beides zlib -> base64. ~2,8x kleiner als mv/mf
+    (1129a voll: 17,9 -> 6,2 MB) - bei gleicher Seitengroesse also ~2,5x mehr Dreiecke. Entpacken in der Vorlage per pako (cdnjs) + laufende Summe;
+    int16-Ueberlauf der Differenz ist gewollt (Rueckweg rechnet ebenfalls modulo 2^16)."""
+    import zlib
+    fl = np.asarray(F, np.int64).ravel(); _, erst = np.unique(fl, return_index=True); folge = fl[np.sort(erst)]
+    neu = np.full(len(V), -1, np.int64); neu[folge] = np.arange(len(folge))
+    q = np.round(np.asarray(V, float)[folge] * 100).clip(-32767, 32767).astype(np.int32)
+    dq = np.diff(q, axis=0, prepend=np.zeros((1, 3), np.int32)).astype(np.int16)                   # bewusst modulo 2^16
+    df = np.diff(neu[fl], prepend=0).astype(np.int32)
+    z = lambda a: base64.b64encode(zlib.compress(np.ascontiguousarray(a).tobytes(), 9)).decode()
+    return z(dq), z(df), len(folge)
+
+
 # ------------------------------------------------------------------ COLMAP binaer (cameras.bin / images.bin), ohne pycolmap
 CAM_NPAR = {0: 3, 1: 4, 2: 4, 3: 5, 4: 8, 5: 8, 6: 12, 7: 5, 8: 4, 9: 5, 10: 12}
+
+
+from viewer_staende import abnahme_klasse      # 29.11.: eine Stelle (viewer_staende laeuft mit nacktem python3)
 
 
 def colmap_kameras(sp):
@@ -154,7 +172,9 @@ def main():
     ap.add_argument("--sparse", default=""); ap.add_argument("--registrierung", default=""); ap.add_argument("--ausrichtung", default=""); ap.add_argument("--linien", default=""); ap.add_argument("--bruecke", default="")
     ap.add_argument("--max_mb", type=float, default=14.0); ap.add_argument("--dreiecke", type=int, default=150000); ap.add_argument("--n", type=int, default=900000); ap.add_argument("--voxel", type=float, default=0.04)
     ap.add_argument("--radius", type=float, default=70.0); ap.add_argument("--bilder", default=""); ap.add_argument("--ohne_dom1", action="store_true")
-    a = ap.parse_args(); t0 = time.time(); rng = np.random.default_rng(0)
+    ap.add_argument("--stand_abnahme", default="[]", help="JSON-Liste: Abnahme-Etikett je Stand (z. B. 'bester Kettenstand', 'nicht abgenommen: ...')")
+    ap.add_argument("--kanten_winkel", type=int, default=40, help="Feature-Kanten ab diesem Knickwinkel (Grad), in der Seite per Regler aenderbar")
+    a = ap.parse_args(); t0 = time.time(); rng = np.random.default_rng(0); ABN = json.loads(a.stand_abnahme)
     obj = json.load(open(a.objekt)); od = os.path.dirname(os.path.abspath(a.objekt)); r = obj["rahmen"]; root = os.path.dirname(os.path.dirname(od))
     m0, xh, yh, g0 = np.array(r["mitte_utm"], float), np.array(r["xhat_utm"], float), np.array(r["yhat_utm"], float), float(r["gelaende"])
     nord = np.array([xh[1], yh[1]]); ost = np.array([xh[0], yh[0]])                 # Einheitsvektor Nord/Ost in (u, v): N_utm=(0,1) . xhat, . yhat
@@ -290,12 +310,12 @@ def main():
             for i in range(len(Q)): lin.append(np.r_[Q[i], Q[(i + 1) % len(Q)]])
         if lin: D["l2"] = cm16(np.array(lin).reshape(-1, 3)); quellen.append(dict(ebene="LoD2-Wände", text=f"{obj['lod2'].get('id', '')}, nur Abgleich."))
     except Exception as e: print("LoD2 ausgelassen:", e)
-    quellen.insert(0, dict(ebene="Modell", text=f"je Modellstand ein STL ×{obj.get('stl_massstab', 87)}/1000 → m im Rahmen (zentrierung {obj.get('zentrierung')}); Anzeige vereinfacht (Quadrik), die STL bleiben unverändert. Herkunft, Datum und Rahmenprobe je Stand im Block ‚Modellstand‘."))
+    quellen.insert(0, dict(ebene="Modell", text=f"je Modellstand ein STL ×{obj.get('stl_massstab', 87)}/1000 → m im Rahmen (zentrierung {obj.get('zentrierung')}); Anzeige vereinfacht (Quadrik, Budget je Stand so gross, wie die Seite erlaubt; gepackt), Kanten = Knick über dem eingestellten Winkel; die STL bleiben unverändert. Herkunft, Datum und Rahmenprobe je Stand im Block ‚Modellstand‘."))
     # Sichtfeld 'Alles' (Modell + Bruecke + Kameras)
     pts = [ms_bounds]; pts += [np.array(D["bruecke"]["ecken"])] if "bruecke" in D else []; pts += [np.percentile(KZ, [5, 95], 0)] if a.sparse else []
     P_ = np.vstack(pts); lo, hi = P_[:, :2].min(0), P_[:, :2].max(0); D["alles"] = [float(hi[0] - lo[0]), float(hi[1] - lo[1]), float((lo[0] + hi[0]) / 2), float((lo[1] + hi[1]) / 2)]
     D["probe"] = probe; tpl = open(TPL).read()
-    ram("vor Modellstaenden"); D["stand_start"] = a.stand_start; D["stand_hinweis"] = a.stand_hinweis
+    ram("vor Modellstaenden"); D["stand_start"] = a.stand_start; D["stand_hinweis"] = a.stand_hinweis; D["kanten_an"] = True; D["kanten_winkel"] = a.kanten_winkel
     # Modellstaende nacheinander laden (RAM: immer nur ein volles Netz), proben, Vollnetz als float32/int32 fuer die Vereinfachung behalten
     ST = []; import gc
     def stand_bearbeiten(i, nm, pfad, herk, VF):
@@ -337,8 +357,10 @@ def main():
         print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {nf}"); staende = []
         for i, s_ in enumerate(ST):
             V, F = vereinfacht(i, nf)
-            staende.append(dict(name=s_["name"], herkunft=s_["herkunft"], datei=os.path.basename(s_["pfad"]), pfad=s_["pfad"], n0=s_["n0"], n=len(F), hoehe=round(s_["hoehe"], 2),
-                                probe=[{k: v for k, v in p.items() if k != "wert_cm"} for p in s_["probe"]], mv=cm16(V), mf=b64(F.astype(np.uint32))))
+            mvz, mfz, nv = netz_z(V, F); ab = ABN[i] if i < len(ABN) else ""
+            staende.append(dict(name=s_["name"], herkunft=s_["herkunft"], datei=os.path.basename(s_["pfad"]), pfad=s_["pfad"], n0=s_["n0"], n=len(F), nv=nv, hoehe=round(s_["hoehe"], 2),
+                                abnahme=ab, abnahme_klasse=abnahme_klasse(ab),
+                                probe=[{k: v for k, v in p.items() if k != "wert_cm"} for p in s_["probe"]], mvz=mvz, mfz=mfz))
         D_ = dict(D, staende=staende, quellen=list(quellen))
         if a.wolke:
             iw = wolke_waehlen(X, Xok, a.voxel, n, rng); Wp = np.asarray(X[iw], float); Cw = np.load(a.farben, mmap_mode="r")[iw] if a.farben else np.full((len(iw), 3), 150)
