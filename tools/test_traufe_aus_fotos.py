@@ -10,6 +10,7 @@ Kameras 1,6 m hoch in 8..80 m Abstand (Hoehenwinkel ~19..74 Grad), Bilder per St
   T6 hand_vergleich wertet zeltdach_ueberstand "aus Fotos" (Quelle foto), ohne gueltigen Block weiter "wolke".
   T8 (24.11.2026) Stirn-Unterkante aus den 3D-Kanten der Kantenstufe (Traufzone): gefunden, ersetzt die ANNAHME; Guards Formfamilie/Linie/Rauschen/ohne Datei.
   T9 (29.11.2026) helle waagrechte Linie AUF der Dachflaeche ueber/innerhalb der Traufe: Aussenkante = aeusserste Kante, nicht die hoechste (Dreiervergleich 1128i).
+  T11 (29.11.2026) Traufkaesten enden auf dem Traufring (waagrechte Traufe), nicht auf z_oben der einzelnen Seite.
   T10 (29.11.2026) Ueberstand 1,0 m, dunkle Wand: Wandanschluss = echte Spitze, nicht die Flanke der Traufspitze am Rand des Suchfensters (Schwabentor +d)."""
 import os, sys, json, math, tempfile, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -149,6 +150,14 @@ E9 = messen(KAMS, poly=POLY9, farben=[190.0, 45.0, 120.0, 80.0, 215.0, 80.0, 80.
 print("  T9:", {k: E9.get(k) for k in ("gueltig", "a_aussen", "z_oben", "kandidaten", "aussen_regel")})
 pruef(E9.get("gueltig") is True and abs(E9.get("a_aussen", 9) - A_O) <= 0.1 and abs(E9.get("z_oben", 99) - Z_O) <= 0.1,
       f"T9 Dachlinie {L9} m innerhalb der Traufe: Aussenkante a {E9.get('a_aussen')} z {E9.get('z_oben')} (Soll {A_O} / {Z_O} +- 0,1, nicht die Dachlinie a {YO - L9 - H:.2f} z {Z_O + L9 * math.tan(NEIG):.2f})")
+# ---- T11 (29.11.2026) Seiten mit verschiedener gemessener Aussenkante (Streuung 0,56 m am Schwabentor): Kaesten enden alle auf dem Traufring (waagrechte Traufe),
+# kein Kasten steht ueber/unter dem Dachrand (alter Weg: Kasten bis z_oben der Seite -> Doppelkante am Foto).
+E11a = dict(E, z_oben=E["z_oben"] + 0.3); E11b = dict(E, z_oben=E["z_oben"] - 0.2)
+D11 = dict(D, scheiben=sch, traufe_foto=dict(gueltig=True, seiten={"+n": E11a, "-n": E11b, "+d": dict(E)}, gueltige_seiten=["+n", "-n", "+d"]))
+P11, K11, _ = BT.traufe_einbauen([list(p) for p in sch], D11)
+zr11 = next(p[0] for p in P11 if len(p) > 6 and p[6] == "traufe_foto")
+pruef(len(K11) == 3 and all(abs(k.bounding_box()[5] - zr11) <= 1e-6 for k in K11), f"T11 Kasten-Oberkanten {[round(k.bounding_box()[5], 3) for k in K11]} = Traufring z {zr11}")
+
 # ---- T10 (29.11.2026, Schwabentor +d in 1128i ungueltig -> Traufe aus der Wolke): Ueberstand 1,0 m, Wand kaum heller als die Untersicht - die Traufspitze ragt
 # ueber den Rand des Wand-Suchfensters (a <= 0,8); alter Weg nahm deren FLANKE bei a 0,80 als Wandanschluss (synthetisch z 31,24, Aussenkante dann 31,76).
 A10 = 1.0; Y10 = H + A10

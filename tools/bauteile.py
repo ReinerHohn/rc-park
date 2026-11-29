@@ -1078,7 +1078,10 @@ def traufe_einbauen(P, D, einbinden=0.3):
     for s, E in gut.items():
         e = {"-d": -d, "+d": d, "-n": -n, "+n": n}[s]; t = n if "d" in s else d
         s0, s1 = (ring[3], ring[4]) if "d" in s else (ring[1], ring[2])
-        h = E["_h"]; kaesten.append(traufkasten(o, e, t, h + E["a_wand"] - einbinden, h + E["a_wand"], E["_zw"], h + E["a_aussen"], E["_zu"], E["z_oben"], s0, s1))
+        # 29.11.2026 (Kette 1128i/Probe Dach): Kasten-Oberkante = Hoehe des Traufrings zr (waagrechte Traufe, ANNAHME im Block), nicht z_oben DIESER Seite - sonst
+        # steht der Kasten bis 0,3 m ueber/unter dem Dachrand (Doppelkante/Stufe am Foto: +d 38,16 gegen Ring 37,86). Stirn-Unterkante bleibt je Seite gemessen.
+        zu_ = min(E["_zu"], zr - 0.08); zw_ = min(E["_zw"], zu_)
+        h = E["_h"]; kaesten.append(traufkasten(o, e, t, h + E["a_wand"] - einbinden, h + E["a_wand"], zw_, h + E["a_aussen"], zu_, zr, s0, s1))
         st = (f"Stirn {E['z_oben'] - E['z_unten']:.2f} m (Unterkante z {E['z_unten']:.2f} gemessen)" if E.get("z_unten") is not None
               else (E.get("unterkante_quelle") or "ANNAHME: Stirn-Unterkante in den Fotos nicht aufgeloest -> Untersicht als Ebene Wandanschluss -> Aussenkante") + f" (Untersicht {E.get('untersicht_grad')} Grad, Stirn {E['z_oben'] - E['_zu']:.2f} m)")
         if E.get("umgang_z1") is not None: st += f"; offener Umgang darunter (Raehm z {E['umgang_z1']:.2f}): Kasten erst ab z {E['_zw']:.2f}, Laufgang bleibt offen"
