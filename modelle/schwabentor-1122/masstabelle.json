@@ -1,0 +1,91 @@
+{
+ "_doku": "Masstabelle = einzige Wahrheit ueber die Masse; siehe modelle/METHODE_MASSTABELLE.md",
+ "konstanten": {},
+ "messungen": {
+  "hoehe": {
+   "typ": "hoehe_max"
+  },
+  "wasserdicht": {
+   "typ": "wasserdicht"
+  },
+  "koerper": {
+   "typ": "koerper_anzahl"
+  }
+ },
+ "pruefungen": [
+  {
+   "name": "Wasserdicht (1=ja)",
+   "wert": "wasserdicht",
+   "soll": [
+    1,
+    1
+   ],
+   "quelle": "Druckfaehigkeit",
+   "quelltyp": "modell",
+   "merkmal": "druck"
+  },
+  {
+   "name": "Anzahl getrennte Koerper",
+   "wert": "koerper",
+   "soll": [
+    1,
+    1
+   ],
+   "quelle": "Schwebende Teile",
+   "quelltyp": "modell",
+   "merkmal": "druck"
+  }
+ ],
+ "beobachtungen_offen": [
+  {
+   "datum": "heute",
+   "wer": "Anlage",
+   "text": "Quellen sichten: Dokumente (Hoehe), LoD2 (Grundriss/Traufe), DOM1 (Dachform), Fotos je Seite",
+   "naechster_schritt": "objekt.json/quellen fuellen, Zeilen mit Quelle anlegen"
+  },
+  {
+   "datum": "2026-11-25",
+   "wer": "Nutzer (Screenshot 3D 1122zf)",
+   "text": "Galerie Nord: zwei Konsolen/Streben dicht nebeneinander (Kette lage u -0,97..-0,82 und -0,557..-0,282 = 0,41 m Abstand bei Rastermass 1,56 m; 7 gebaut)",
+   "naechster_schritt": "Konsolenzahl am Foto zaehlen (foto_zaehlung), Detektor Konsolen-Lage auf Doppeltreffer pruefen; Nutzerbild nur als Abnahme"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-0",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.56 m ueber 1.14 m bei [-1.98, 14.49, 50.41] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-1",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +1.74 m ueber 0.63 m bei [3.2, 21.45, 22.89] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-2",
+   "text": "Modell hoeher (zu hoch / erfunden): -0.86 m ueber 1.18 m bei [3.3, 21.37, 27.62] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "2026-11-29",
+   "wer": "Nutzer (Bildschirmfoto der 3D-Seite, Stand 1129a, 18:27, rot umkreist)",
+   "teil": "Rundkoerper-Dach (Treppentuermchen Westseite, koerper_auto rund*, Block 'dach')",
+   "merkmal": "haube_form",
+   "art": "form",
+   "text": "Tuermchen hat einen glatten Kegel mit kleiner Spitze. Nutzer: 'Ich will es nicht ins Handeditieren uebergehen'.",
+   "naechster_schritt": "NUR ABNAHME (feedback-beobachtung-nur-als-abnahme): tools/test_tuermchen_haube.py prueft den gebauten Dachblock (Formfamilie nicht 'kegel', Aufsatz aus Fotos) und das Abdeckungs-Tor (Haube gemessen); Masse nur aus Fotos (drehprofil_punkte.punkte_haube), kein Wert aus dieser Zeile in den Code",
+   "pruefung": {
+    "bauteil": "rund*_dach",
+    "verlangt": [
+     "formfamilie_nicht_kegel",
+     "aufsatz_aus_fotos",
+     "zone_gemessen"
+    ]
+   }
+  }
+ ]
+}

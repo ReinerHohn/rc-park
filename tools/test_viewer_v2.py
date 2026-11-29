@@ -69,7 +69,8 @@ def main():
                 fehler.append(f"Staende rc {rc} {[x.get('name') for x in St]} start {Dj.get('stand_start')}")
             else:
                 for x, soll in zip(St, (8.7, 17.4)):
-                    z = np.frombuffer(base64.b64decode(x["mv"]), np.int16).reshape(-1, 3)[:, 2].max() / 100
+                    import zlib                                           # 29.11.: Netz gepackt (netz_z: zlib + Differenzen, test_viewer_anzeige.py)
+                    dq = np.frombuffer(zlib.decompress(base64.b64decode(x["mvz"])), np.int16).reshape(-1, 3); z = np.cumsum(dq, 0, dtype=np.int16)[:, 2].max() / 100
                     if abs(z - soll) > 0.011 or abs(x["hoehe"] - soll) > 0.01: fehler.append(f"Stand {x['name']} Hoehe {z} statt {soll}")
             if "DATA.staende" not in open(V.TPL).read(): fehler.append("Vorlage kennt DATA.staende nicht")
     except ImportError as e: print("Hinweis: Stand-Test ausgelassen (", e, ")")

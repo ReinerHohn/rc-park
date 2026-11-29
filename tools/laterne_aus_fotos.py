@@ -281,6 +281,51 @@ def haube_huelle(fotos, A, zs, P, Z):
     return HB, Z3
 
 
+# ---- 29.11.2026 V3-Rezept: gute Fotos + Eingabe fuer tools/drehprofil_punkte.py ------------------------------------------------------------------------
+KANTE_REL = 2.0          # unscharf: Kantenbreite (px) > 2 x Median der Fotos (Bewegungs-/Fokusunschaerfe verschiebt die Silhouette um die halbe Breite)
+STOER_CACHE = "/media/oem/scan/rc-park_tmp/stoermaske"   # wie stoer_sicht.CACHE / foto_stoermaske.CACHE
+STOER_MAX = 0.05         # Stoermaske: > 5 % des Laternen-Ausschnitts Stoerer (Baum, Leitung, Kran) -> Foto nicht fuer Profilpunkte (stoer_sicht SICHT_MIN gilt fuer Zonen)
+
+
+def foto_guete(im, c, sb, A, q, z0, z1, xr, nr, objekt):
+    """Schaerfe und Stoeranteil im Laternen-Ausschnitt eines Fotos. Kantenbreite (px) = Kontrast (97.-3. Perzentil) / 99.-Perzentil des Gradienten:
+    eine scharfe Himmelskante steigt in ~1-2 px, eine unscharfe in 5+. Stoerer = Anteil Stoermaske (tools/stoer_sicht.roh_maske_fuer) im Ausschnitt, None ohne Maske."""
+    import cv2, flaeche_ortho as FO
+    E = np.array([[A[0] + x * q[0], A[1] + x * q[1], z] for x in (-xr, xr) for z in (z0, z1)]); p = FO.projektion(E, c)[0] * sb
+    x0, y0 = np.floor(p.min(0)).astype(int); x1, y1 = np.ceil(p.max(0)).astype(int); H, W = im.shape[:2]
+    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
+    if x1 - x0 < 8 or y1 - y0 < 8: return None, None
+    g = im[y0:y1, x0:x1].astype(np.float32); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3) / 8.0; gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3) / 8.0
+    gm = np.hypot(gx, gy); kon = float(np.percentile(g, 97) - np.percentile(g, 3)); st = None
+    kb = round(kon / max(float(np.percentile(gm, 99)), 1e-6), 2)
+    try:
+        # Rohmaske der Kettenstufe 'stoermaske' (tools/foto_stoermaske.py --roh: Rahmen = Originalfoto, 0 = Stoerer), Ordner wie stoer_sicht.CACHE bzw. RCPARK_STOERMASKE_DIR
+        W0, H0 = int(round(2 * c["cx"])), int(round(2 * c["cy"])); q0 = p / sb                     # Kamerarahmen (projektion ohne Bildskalierung sb)
+        mp = os.path.join(os.environ.get("RCPARK_STOERMASKE_DIR") or STOER_CACHE, os.path.basename(os.path.dirname(os.path.abspath(objekt))), "roh", nr + ".png")
+        m = cv2.imread(mp, 0) if os.path.exists(mp) else None
+        if m is not None:
+            m = cv2.resize(m, (W0, H0), interpolation=cv2.INTER_NEAREST) == 0 if m.shape != (H0, W0) else m == 0
+            u0, v0 = np.clip(np.floor(q0.min(0)).astype(int), 0, None); u1, v1 = np.ceil(q0.max(0)).astype(int)
+            st = round(float(m[v0:min(H0, v1), u0:min(W0, u1)].mean()), 4) if u1 > u0 and v1 > v0 else None
+    except Exception as e_: print(f"  Stoermaske {nr}: {type(e_).__name__} {e_}")
+    return kb, st
+
+
+def punkte_beob(fotos, Z):
+    """Fotos (dict mit C, az, halb_f/halb, ppm, el, schaerfe, stoer) -> Eingabe fuer drehprofil_punkte.punkte_laterne: Farbsilhouette in der Achsenebene auf den
+    ROHEN Kamerahoehen, seitlich zentriert (zentrieren: Mitte aus dem Koerper, symmetrisch auf die schmalere Seite), Fotos mit Mangel als 'schlecht' (Grund)."""
+    kb = [F["schaerfe"] for F in fotos if F.get("schaerfe")]; kb_m = float(np.median(kb)) if kb else None; out = []
+    for F in fotos:
+        h = F.get("halb_f") or F["halb"]
+        if len(h) < 5 or F.get("C") is None: continue
+        zg, l, r = profil_raster(h); B = dict(nr=F["nr"], C=F["C"], az=F["az"], A0=None, zg=zg, l=l, r=r, el=F.get("el"), ppm=F.get("ppm"), schaerfe=F.get("schaerfe"), stoer=F.get("stoer"))
+        if kb_m and F.get("schaerfe") and F["schaerfe"] > KANTE_REL * kb_m: B["schlecht"] = f"unscharf: Kantenbreite {F['schaerfe']} px > {KANTE_REL} x Median {kb_m:.2f}"
+        elif F.get("stoer") is not None and F["stoer"] > STOER_MAX: B["schlecht"] = f"Stoermaske {F['stoer']:.0%} > {STOER_MAX:.0%} im Laternen-Ausschnitt"
+        out.append(B)
+    zentrieren(out, (float(Z["z_pfosten_oben"]), float(max(B["zg"][-1] for B in out)) if out else 0.0))
+    return out
+
+
 # ---- Fotos ---------------------------------------------------------------------------------------------------------------------------------------
 def main(argv=None):
     import cv2, flaeche_ortho as FO
@@ -346,8 +391,10 @@ def main(argv=None):
                            lambda z: NADEL_DUNKEL if z > SF.get("krempe_z", z_fuss) + 3 else DUNKEL) if imc is not None else {}
         imc = None                                                                  # Farbbild freigeben (Speicher)
         C_ = FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2]; el = math.degrees(math.atan2(float(z_fuss + 3.0 - C_[2]), float(np.hypot(C_[0] - A[0], C_[1] - A[1]))))
-        fotos.append(dict(nr=nr, az=az, ppm=ppm, c=c, sb=sb, q=q, xs=xs, dk=dk, hi=hi, lo=lo, halb=halb, im=im, pf=pf, himmel=ha, C=[float(v) for v in C_], el=el, halb_f=halb_f))
-        print(f"{nr}: az {az:6.1f} Hoehenwinkel {el:5.1f} ppm {ppm:.0f} Hoehen {len(halb)}")
+        sch_, st_ = foto_guete(im, c, sb, A, q, z_fuss, z_top, xr_[1], nr, a.objekt)                # 29.11.2026 V3-Rezept: gute Fotos (scharf, Stoermaske frei)
+        fotos.append(dict(nr=nr, az=az, ppm=ppm, c=c, sb=sb, q=q, xs=xs, dk=dk, hi=hi, lo=lo, halb=halb, im=im, pf=pf, himmel=ha, C=[float(v) for v in C_], el=el, halb_f=halb_f,
+                          schaerfe=sch_, stoer=st_))
+        print(f"{nr}: az {az:6.1f} Hoehenwinkel {el:5.1f} ppm {ppm:.0f} Hoehen {len(halb)} Kantenbreite {sch_} px Stoerer {st_}")
     if len(fotos) < MIN_FOTOS: return schreiben(D, pp, a, dict(gueltig=False, grund=f"nur {len(fotos)} Fotos mit >= {a.min_ppm} px/m"), 4)
     # Median-Breitenprofil (Halbbreite = halbe Ausdehnung, Mitte = Mitte der Ausdehnung)
     def median_profil(fs):
@@ -372,10 +419,15 @@ def main(argv=None):
     # 23.11.2026 HAUBE ALS DREHKOERPER: ueber der Krempe Sehstrahl-Huelle (Kreis) statt Median der Halbbreiten (Krempe von unten ragt in die Taillen-Zeilen), Zonen neu
     HB, HZ = haube_huelle(fotos_alle, A, zs, P, Z)
     if HZ is not None: Z = HZ
+    # 29.11.2026 V3-REZEPT: Profilpunkte aus guten Fotos (tools/drehprofil_punkte.py) - Krempe/Bauch/Hals/Knauf/Spitze je Foto, Mehrheit/MAD; Baustein nimmt sie vor der Huelle
+    Z_med = zonen_aus_profil(P) or Z                                                 # Pfostenoberkante/-silhouette aus dem Median-Profil (Huelle aendert sie nicht)
+    PPB = punkte_beob(fotos_alle, Z_med)
     if a.roh and HB is not None and "alle" in HB:
         json.dump(dict(achse=[float(A[0]), float(A[1])], zh=[float(z) for z in HB["zh"]], P=P, Z0={k: v for k, v in zonen_aus_profil(P).items() if k != "i"},
                        beob=[dict(nr=B["nr"], C=B["C"], az=B["az"], A0=[float(v) for v in B["A0"]], zg=[float(z) for z in B["zg"]], dz=B.get("dz"), mitte=B.get("mitte"), rest=B.get("rest"), l=[None if not np.isfinite(v) else round(float(v), 4) for v in B["l"]],
-                                  r=[None if not np.isfinite(v) else round(float(v), 4) for v in B["r"]]) for B in HB["alle"]], gut=[B["nr"] for B in HB["beob"]]), open(a.roh, "w"))
+                                  r=[None if not np.isfinite(v) else round(float(v), 4) for v in B["r"]]) for B in HB["alle"]], gut=[B["nr"] for B in HB["beob"]],
+                       Z_med={k: v for k, v in Z_med.items() if k != "i"}, pfosten=None, punkte_beob=[dict(nr=B["nr"], C=B["C"], az=B["az"], zg=[float(z) for z in B["zg"]], el=B.get("el"), ppm=B.get("ppm"), schlecht=B.get("schlecht"),
+                                         schaerfe=B.get("schaerfe"), stoer=B.get("stoer"), w=[None if not np.isfinite(v) else round(float(v), 4) for v in B["r"]]) for B in PPB]), open(a.roh, "w"))
     # Nadel: ueber dem Knauf die oberste Hoehe, die durchgehend (Luecken <= 0,15 m) im schmalen Fenster an der Knaufmitte dunkel ist (Mischpixel: NADEL_DUNKEL);
     # nur das Fenster +-NADEL_FENSTER_M, damit Oberleitungen/Draehte weiter seitlich nicht zaehlen. Je Foto, dann Median.
     spitzen = []; nadel_einzel = {}
@@ -456,6 +508,12 @@ def main(argv=None):
                                    quelle="Sehstrahl-Huelle ueber der Krempe: je Foto groesster Querschnitt ganz in der Silhouette, Radius = " + f"{K_HUELLE}.-kleinster Fotowert")
         print(f"Haube Huelle: Querschnitt {Q['art']} {Q.get('n')} ({Q['quelle']}; Kreis-Rest {Q['rest_kreis']} m, bestes {Q['n_best']}-Eck {Q['rest_best']} m, t {Q['t']}, besser {Q['besser_fotos']}), "
               f"Familie {fam_h}, bindend {len(bind_f)} Fotos, raus {list(HB['weg'])}, dz {[B['dz'] for B in HB['beob']]}; Taille z {Z['z_taille']:.2f} r {Z['r_taille']:.2f}, Bauch z {Z['z_bauch']:.2f} r {Z['r_bauch']:.2f}, Hals z {Z['z_hals']:.2f} r {Z['r_hals']:.2f}, Knauf z {Z['z_knauf']:.2f} r {Z['r_knauf']:.2f}")
+    import drehprofil_punkte as DP
+    Pf_pp = erg.get("pfosten") or {}
+    erg["profil_punkte"] = DP.punkte_laterne(PPB, A, float(Z_med["z_pfosten_oben"]), float(Z_med["r_pfosten_silh"]), n_krempe=Pf_pp.get("n"), phase_krempe=float(Pf_pp.get("phase") or 0.0))
+    pp_ = erg["profil_punkte"]
+    print("Profilpunkte:", "gueltig" if pp_["gueltig"] else f"UNGUELTIG ({pp_.get('grund')})", {k: (v.get("z"), v.get("r"), v.get("n")) for k, v in (pp_.get("punkte") or {}).items() if isinstance(v, dict) and "z" in v},
+          "Querschnitt Haube", (pp_.get("querschnitt_haube") or {}).get("art"), "raus", pp_.get("fotos_weg"))
     # Formfamilie der Haube je Foto (Taille .. Hals)
     fam = {}
     for F in fotos:

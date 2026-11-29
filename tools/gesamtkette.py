@@ -433,7 +433,9 @@ def endmodell_tore(B, ZR, Z, D, log):
     (tools/endmodell_tor.py: Foto-F1 je automatisch aus elemente.json/koerper_auto.json abgeleiteter Zone, rot unter Sollwert oder schlechter als Bestand).
     Modus je Werkzeug aus RCPARK_QUELLEN_MODUS / RCPARK_ENDTOR_MODUS (Standard 'melden': rc 0, Notiz ok=True mit 'rot'; 'streng' nach Nutzerfreigabe: Notiz rot)."""
     for name, cmd, bericht in (("quellen_waechter", ["python3", "-I", "tools/quellen_waechter.py", ZR], "quellen_waechter.json"),
-                               ("endmodell_tor", [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D], "endmodell_tor.json")):
+                               ("endmodell_tor", [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D], "endmodell_tor.json"),
+                               # 29.11.2026 ABDECKUNGS-TOR (Tuermchenhaube 1129a in keiner Zone): jedes gebaute Bauteil gemessen? rot = keine Zone/< 3 Fotos, gelb = F1 klar unter dem Rest
+                               ("abdeckung_bauteile", [PY, "-W", "ignore", "-I", "tools/abdeckung_bauteile.py", ZR, "--daten", D], "abdeckung_bauteile.json")):
         t0 = time.time(); rc_, _ = lauf(B, name, cmd, log, ok=(0, 2, 5), timeout=3600); pf = os.path.join(Z, "audit", bericht)
         try:
             if not (os.path.exists(pf) and os.path.getmtime(pf) >= t0 - 1): raise FileNotFoundError(f"audit/{bericht} nicht in diesem Lauf geschrieben")
@@ -510,6 +512,17 @@ def verlauf_bauteile(z, hand, bestand_rs, B, n_start, rc):
 
 def notiz(B, name, ok, **k):
     B["schritte"].append(dict(stufe=name, ok=ok, **k)); __import__("json_sicher").schreiben(B["_pfad"], B); print(f"    {name}: {k}", flush=True)
+
+
+def rahmen_waechter(B, Z):
+    """29.11.2026 (B1 LOGBUCH_KETTE_LAUFZEIT_2026-11-29: Stempel kippte 14/14 Laeufe mit der STL-Unterkante des Vorlaufs): Rahmen-Stempel der K-Dateien
+    (messprotokoll/RAHMEN.json) als Notiz 'rahmen_stempel'; anderer Stempel als im Vorlauf = rote Notiz mit lauter Zeile."""
+    import kamera_rahmen as KR_
+    st = KR_.aktuell(os.path.join(Z, "messprotokoll")) or {}
+    if not st.get("id"): notiz(B, "rahmen_stempel", False, fehler="kein Rahmen-Stempel (messprotokoll/RAHMEN.json) nach fototor_kameras"); return
+    vor, zeile = KR_.stempel_wechsel(B.get("schritte"), st["id"])
+    if zeile: print("    " + zeile, flush=True)
+    notiz(B, "rahmen_stempel", zeile is None, rahmen=st["id"], T_=st.get("T_"), vorlauf=vor, **({"fehler": zeile} if zeile else {}))
 
 
 def tor_urteil_notizen(B, erg, tag="", vereint=False):
@@ -1147,6 +1160,7 @@ def main():
         if dran(s_) and not os.path.exists(AU): notiz(B, s_, False, fehler=f"keine Ausrichtung {AU} - Stufe {s_} NICHT gelaufen")
     if dran("fototor") and os.path.exists(AU):
         rc_k = lauf(B, "fototor_kameras", [PYC, "-I", "tools/kameras_aus_buendel.py", ZR, "--ausrichtung", AU, "--fotos", FV] + (["--sparse", os.path.join(P, "sfm", "sparse", "0")] if os.path.exists(os.path.join(P, "sfm", "sparse", "0", "images.bin")) else []), log)[0]
+        if rc_k == 0: rahmen_waechter(B, Z)                               # 29.11.2026: Rahmen-Stempel im Bericht, Wechsel gegen den Vorlauf = laute Zeile
         if rc_k == 0: k_zusatz(B, Z, ZR, AU, FV, log, json.load(open(ZJ)))      # 28.11.2026: K-Dateien der Zusatzfotos (Handy), VOR kamera_plausibel / Foto-Tor / Wandbild / F1
         lauf(B, "kamera_plausibel", [PY, "-I", "tools/kamera_plausibel.py", Z, "--beiseite", "--tief=3"], log, ok=(0, 3))      # 16.11.2026: Kameras "am Mond" (Abstand/Zoom nicht trennbar) beiseitelegen, bevor ein Werkzeug sie benutzt
         kw = os.path.join(KD, "kam_wahl.json"); wahl = list(json.load(open(kw))) if os.path.exists(kw) else []
@@ -1277,6 +1291,9 @@ def main():
                 erg_["ebenen_masse_rc"] = lauf(B, "bauplan_ebenen_masse", [PY, "-W", "ignore", "-I", "tools/ebenen_masse.py", ZR, eb_], log, ok=(0, 3))[0]
                 # 21.11.2026 (Nutzer: Vordach im Foto geschweiftes Walmdach, Modell ebene Platte): Profil/Walm aus Foto-Silhouetten (SfM-Kameras) -> audit/vordach_profil.json -> bauteile.vordach_walm
                 if os.path.exists(os.path.join(KD, "kam.json")): erg_["vordach_profil_rc"] = lauf(B, "bauplan_vordach_profil", [PY, "-W", "ignore", "-I", "tools/vordach_profil.py", ZR, KD], log, ok=(0, 3))[0]
+                # 29.11.2026 V3-REZEPT Galerie: Strebenzahl/-lage/-fuss als Punkte aus guten Fotos (frontal, nah, scharf, Stoermaske frei; Mehrheit + MAD) -> audit/galerie_punkte.json
+                # -> bauteile.vorbauten_aus_json baut die Galerie mit dem Baustein Wand.galerie (rc 3 = keine Galerie/keine Einigkeit, Bau wie bisher)
+                if os.path.exists(os.path.join(KD, "kam.json")): erg_["galerie_punkte_rc"] = lauf(B, "bauplan_galerie_punkte", [PY, "-W", "ignore", "-I", "tools/galerie_punkte.py", ZR, KD], log, ok=(0, 3))[0]
                 # 23.11.2026 (1122t: Phantom-Vorbau f03 - Ebene ohne Kantenpunkt, Sweep-Tiefen am Rand des Suchraums, Fototor trotzdem BELEGT): BELEG-TOR vor dem Bau -
                 # verworfene Gruppen bekommen 'verworfen' in vorbauten_auto.json, bauteile.vorbauten_aus_json baut sie nicht (rc 2 = verworfen, kein Fehler)
                 if os.path.exists(os.path.join(Z, "audit", "vorbauten_auto.json")):
@@ -1331,6 +1348,12 @@ def main():
                                          + ["--bild", os.path.join(Z, "audit", "linien_auto.jpg")], log, ok=(0, 3))[0]
                 beleg(B, "bauplan_linien", [li_j], t_li, altstand_beiseite=True, folge="Altstand beiseite - Generator baut KEINE Gesimse/Baender/Balkenkoepfe eines frueheren Laufs")
             if os.path.exists(gp_): bauen(B, "bauen_mit_bauplan", a.ziel, log)
+            # 29.11.2026 (Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt): Uhr RASTER (Zeichenmaske) gegen VEKTOR-Baukasten
+            # (bauteile.zifferblatt_vektor_flaeche, Masse uhren_wandbild.vektor_mass) - Messbauten beider Varianten, Foto-F1 der Uhr-Zonen (dreiervergleich, gleicher
+            # Fotosatz) + Druckbar-Pruefung; Vektor nur bei F1 >= Raster - 0,01 UND druckbar, sonst Raster (tools/uhr_variante.py, 'variante' in audit/uhren_auto.json).
+            uj_ = os.path.join(Z, "audit", "uhren_auto.json")
+            if os.path.exists(gp_) and os.path.exists(uj_) and os.environ.get("OHNE_UHR_VARIANTE") != "1":
+                erg_["uhr_variante_rc"] = lauf(B, "bauplan_uhren_variante", [PY, "-W", "ignore", "-I", "tools/uhr_variante.py", uj_, "--messen", ZJ, "--daten", D], log, ok=(0, 3, 4, 5), timeout=5400)[0]
             # 22.11.2026 (1122n: Bilderker fehlte ohne Meldung): Foto-F1 je gebautem Vorbau (teil_fotoform) - rc 2 = NICHT BELEGT (Praezision < 0,5), rc 3 = nichts zu pruefen
             vba_ = os.path.join(Z, "audit", "vorbauten_auto.json")
             if os.path.exists(gp_) and os.path.exists(vba_) and json.load(open(vba_)).get("fassaden"):
@@ -1368,6 +1391,12 @@ def main():
                 # 22.11.2026: Dachflaechen-Form (gerade/geschweift/gewoelbt) + Fuss des Aufsatzes aus Foto-Silhouetten (Analyse durch Synthese), ersetzt die Wolkenscheiben ueber der Traufe
                 # 25.11.2026 nachts (Lauf 1122zh: DOM1-Knotenveto formte 33/67 Grad statt Foto 43/59): ueber tools/dach_veto_fototor.py = dachflaeche_aus_umriss + FOTO-TOR des Veto-Zugs
                 fl_rc_ = lauf(B, "bauplan_dachflaeche_foto", [PY, "-u", "-W", "ignore", "-I", "tools/dach_veto_fototor.py", ZR], log, ok=(0, 3, 4))[0] if os.path.exists(dp_) else 3; erg_["dachflaeche_foto_rc"] = fl_rc_
+                # 29.11.2026 (BEWEIS PLAN_HANDMODELL_IN_KETTE, Rezept V3): ZELTDACH AUS TRIANGULIERTEN PUNKTEN (tools/dach_punkte.py: 4 Traufecken aus Konturenden vieler Fotos,
+                # Gratprofil Strahl x Gratebene, Ueberstand aus Wandkanten -> Block 'punkte_foto' in dach_profil.json). bauteile.dach_aus_profil baut es nur, wenn die Stufe es
+                # gewaehlt hat (Rueckprojektion <= Fotoflaeche UND Laser-Hoehenveto gruen); rc 0 gewaehlt, 3 gemessen/nicht gewaehlt, 2 nicht messbar.
+                pk_rc_ = lauf(B, "bauplan_dach_punkte", [PY, "-u", "-W", "ignore", "-I", "tools/dach_punkte.py", ZR, "--schreiben", "--bild", os.path.join(Z, "audit", "dach_punkte.jpg")], log, ok=(0, 2, 3))[0] if os.path.exists(dp_) else 2
+                erg_["dach_punkte_rc"] = pk_rc_
+                if pk_rc_ == 0: fl_rc_ = 0
                 # 28.11.2026 (Nutzer "Das Dach soll so aussehen wie in echt"): DACH ALS WANDBILD je Dachseite (tools/dach_wandbild.py: Abwicklung ueber das gemessene
                 # Profil, Median vieler Fotos, Tiefe je Zelle per Sweep -> audit/dach_wandbild/dach_wandbild.json = Bauplan Relief/Ziegelreihen). Nur Messung, baut noch nichts.
                 erg_["dach_wandbild_rc"] = lauf(B, "bauplan_dach_wandbild", [PY, "-u", "-W", "ignore", "-I", "tools/dach_wandbild.py", ZR], log, ok=(0, 3))[0] if fl_rc_ in (0, 4) else 3

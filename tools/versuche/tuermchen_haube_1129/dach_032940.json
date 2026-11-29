@@ -1,0 +1,50 @@
+{
+ "gueltig": true,
+ "grund": null,
+ "z_traufe": 12.0,
+ "r_traufe": 1.789,
+ "z_spitze": 14.1,
+ "hoehe": 2.1,
+ "neigung_grad": 49.6,
+ "profil": [
+  [
+   12.0,
+   1.789
+  ],
+  [
+   12.3,
+   1.481
+  ],
+  [
+   12.6,
+   1.204
+  ],
+  [
+   12.9,
+   0.921
+  ],
+  [
+   13.2,
+   0.661
+  ],
+  [
+   13.5,
+   0.465
+  ],
+  [
+   13.8,
+   0.262
+  ],
+  [
+   14.1,
+   0.0
+  ]
+ ],
+ "familie": "kegel",
+ "fotos": 38,
+ "einig": 18,
+ "stuetze": null,
+ "r_schaft": 1.683,
+ "quelle": "tools/rund_aus_huelle.py: Sehstrahl-Huelle aus einseitigen Foto-Silhouetten gegen Himmel (tools/drehkoerper_aus_fotos.py)",
+ "_quelle": "stand_20261129_032940 audit/koerper_auto.json rund0.dach (nur lesen)"
+}

@@ -133,8 +133,20 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Zeltdach + Knick + Ueberstand: 4 Traufecken + Gratknick -> Sichthuelle (+1,25 m) -> Agent Dach laeuft.
 - Laterne: Pfosten + Krempe + Zwiebel-Drehprofil -> Pfosten + Schichtprofil -> Agent Laterne/Turmhaube (gestartet 17:30).
 - Rundbogenfenster: KORREKTUR 17:50 (Fenster-Agent Runde 8): Nord f00 ist in 032940 schon Verbund Nische+Oeffnung+Sohlbank (Masse weichen ab: Nische 2,11 statt 1,95, Oeffnungshoehe 1,45-1,52 statt 1,76); V3 gewinnt f01/f03 ueber das STEINGEWAENDE (steine_aus_foto), nicht ueber einen Verbund -> Fenster-Agent: Gewaende als Vektor-Baustein + f00-Masse aus guten Fotos neu.
+  Stand 29.11. abends (Agent a234c2e1): Rezept 1-4 erledigt im Teilbau - Punkte aus guten Fotos (tools/drehprofil_punkte.py), Baustein laterne nimmt sie, Vektor-Drehkoerper, Tor Foto-F1 laterne 0,762 (V3 0,738, alt 0,668, 27 Fotos), Schweben gruen; Kettenlauf offen.
+- Rundbogenfenster: Blendnische + Oeffnung + Sohlbank -> ein Rechteck -> Fenster-Agent umgestellt auf Verbund-Baustein.
+  Stand 29.11. abends (Agent a234c2e1): Rezept 1-4 erledigt im Teilbau - Punkte aus guten Fotos (tools/drehprofil_punkte.py), Baustein laterne nimmt sie, Vektor-Drehkoerper, Tor Foto-F1 laterne 0,762 (V3 0,738, alt 0,668, 27 Fotos), Schweben gruen; Kettenlauf offen.
+- Rundbogenfenster: KORREKTUR 17:50 (Fenster-Agent Runde 8): Nord f00 ist in 032940 schon Verbund Nische+Oeffnung+Sohlbank (Masse weichen ab: Nische 2,11 statt 1,95, Oeffnungshoehe 1,45-1,52 statt 1,76); V3 gewinnt f01/f03 ueber das STEINGEWAENDE (steine_aus_foto), nicht ueber einen Verbund -> Fenster-Agent: Gewaende als Vektor-Baustein + f00-Masse aus guten Fotos neu.
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
+  ERGEBNIS 29.11. (Zweig worktree-agent-a260e41cba7fa95e9): Galerie = galerie_punkte (Streben aus guten Fotos) + Wand.galerie, vorbau_f00 F1 0,624 -> 0,667 (37 Fotos, V3 0,625) GEWAEHLT;
+  Vordach unveraendert (vordach_f00 0,581 alt / 0,580 neu / V3 0,502, 34 Fotos) - die Dach-Silhouette (Grat/Ortgang) wird in keiner Variante getroffen -> naechster Schritt Vordach.
+  RUNDE 2 30.11. (gleicher Zweig): Rezept 1-4 erledigt fuer Vordach (Punkte = Traufkante/Traufenden/Silhouette aus 13 Fotos, unsymmetrisch, geschweift c +2,0;
+  Baustein vordach_walm As_r; Vektor; Tor vordach_f00 0,699 -> 0,713 klar, 39 Fotos, V3 0,629) und Balkenkoepfe (konsole_mass 14 Fotos, Wand.galerie konsolen;
+  vorbau_f00 0,777 -> 0,782 knapp). Pfostenzahl am oberen Holm NICHT zaehlbar (Pfeiler dunkel wie Holz) -> bleibt Kanten+Sweep. Tor-Zonen der Saat schnitten
+  das auskragende Dach ab (w <= 0,3) - Nachmessung mit w bis 1,9 m; Dachumriss im Tor bei allen Modellen gelb = Messfrage, Projektionsbild trifft.
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
+  Stand 29.11. abends: NICHT gebaut - im Messsatz keine eigene Zone (nur Teilbau treppenturm), Silhouette meist einseitig vor der Turmwand; naechster Schritt: Zone im dreiervergleich + drehprofil_punkte mit einseitiger Breite.
+  Stand 29.11. 19:40 (Agent af0357893, Zweig nicht gemergt): Rezept 1 ja (Profilpunkte aus 4-5 freien Fotos, drehprofil_punkte.punkte_haube; Kugel aus 4 Fotos), 2 ja (kegeldach_teile: n-Eck/Stange/Kugel), 3 ja (Vektor), 4 knapp (Foto-F1 Zone rund_rund0_dach 0,781 neu / 0,776 alt / 0,752 V3, 58 Fotos, +1 SE; Schweben gleich alt; Stange 1,0 mm H0). Offen: 12-Eck nicht belegt (t -1,2), Gesimsprofil, Anschlussdach zur Turmwand. ABDECKUNGS-TOR (tools/abdeckung_bauteile.py) als Kettenstufe: Stand 032940 meldet die Haube ROT.
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
 - Grundkoerper Westwand-Drehung (Agent R3/R4, Zweig worktree-agent-a8a6143ac0aa2ecd0, NICHT gemergt): 2 Runden ohne Gewinn (Gesims f03 0,424->0,377, NW-Ecke 0,708->0,681) -> eingestellt 17:55. Offen: Tauschtest parallel-alt auf Fotokanten-Flucht (Drehung vs Lage); Hypothese Sweep misst Steinrelief statt Bauflucht.
@@ -150,3 +162,4 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Bleibt gueltig: Uhr = Goldmaske zerrissen (Bild neben_detail_uhr_f00); Fenster f01/f03 V3 vorn ueber Steingewaende; Punktedach schlaegt Huelle am Foto-F1
   (Dachflaeche 0,760 -> 0,783, V3 0,794; Traufe 0,664 -> 0,683, V3 0,697; 48-50 Fotos) - Verfahrensgewinn klein, Abstand zu V3 halbiert.
 - Bild beweis_dachprofil_v3_gegen_1129a.png ist ein Rahmenvergleich ohne Abgleich -> umbenannt in *_FALSCHER_RAHMEN.png.
+- UMSETZUNG Dach (29.11. 17:40, Agent a364c777, Zweig worktree-agent-a364c777b8695d3a3): Rezept 1 Punkte ✓ (tools/dach_punkte.py), 2 Bauart ✓ (bauteile.zeltdach_aus_punkten), 3 Vektor ✓, 4 Tor: F1 Dach 0,783 / Traufe 0,683 >= alt 0,760/0,664 ✓, Laser ✗ +1,30 m (V3 im selben Rahmen ebenso; Rahmen-Befund) -> nicht gewaehlt.

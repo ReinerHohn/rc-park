@@ -23,6 +23,8 @@ rc 0 = mindestens ein Vordach gemessen, rc 3 = kein Vordach in vorbauten_auto.js
 import sys, os, json, argparse, numpy as np
 
 C_GITTER = np.round(np.arange(-3.0, 6.01, 0.5), 2)          # Krummheit c (0 = gerade)
+ASYM_MIN = 0.2          # m: Traufenden links/rechts (traufenden) weichen um >= 0,2 m ab -> unsymmetrisch pruefen (darunter ~ 4 Schritte, Rauschen der Traufkante)
+ASYM_GEWINN_MIN = 0.02  # Silhouetten-Guete (je Streuung): unsymmetrisch nur, wenn um mehr als dies besser (ein freier Wert mehr je Seite darf nicht von allein gewinnen)
 
 
 def g_profil(s, c):
@@ -35,11 +37,13 @@ def familie(c, schwelle=0.75):
     return "gerade" if abs(c) < schwelle else ("geschweift" if c > 0 else "gewoelbt")
 
 
-def walm_kurven(u0, u1, w_a, w_t, z_t, z_a, c, As, n=24):
-    """3D-Kanten des Walm-Vordachs in Wandkoordinaten (u, z, w): zwei Grate (Traufecke -> Wand), Wandanschluss zwischen den Graten. Liste von (n, 3)-Arrays."""
+def walm_kurven(u0, u1, w_a, w_t, z_t, z_a, c, As, n=24, As_r=None):
+    """3D-Kanten des Walm-Vordachs in Wandkoordinaten (u, z, w): zwei Grate (Traufecke -> Wand), Wandanschluss zwischen den Graten. Liste von (n, 3)-Arrays.
+    As_r (30.11.2026): Walm-Ruecksprung rechts, wenn er vom linken (As) abweicht (unsymmetrisches Vordach)."""
+    As_r = As if As_r is None else As_r
     t = np.linspace(0.0, 1.0, n); A = w_t - w_a; z = z_t + (z_a - z_t) * g_profil(t, c); w = w_t - t * A
-    links = np.stack([u0 + t * As, z, w], 1); rechts = np.stack([u1 - t * As, z, w], 1)
-    ua, ub = u0 + As, u1 - As; oben = np.stack([np.linspace(ua, ub, n), np.full(n, z_a), np.full(n, w_a)], 1) if ub > ua + 0.2 else np.zeros((0, 3))
+    links = np.stack([u0 + t * As, z, w], 1); rechts = np.stack([u1 - t * As_r, z, w], 1)
+    ua, ub = u0 + As, u1 - As_r; oben = np.stack([np.linspace(ua, ub, n), np.full(n, z_a), np.full(n, w_a)], 1) if ub > ua + 0.2 else np.zeros((0, 3))
     return [links, rechts, oben]
 
 
@@ -52,9 +56,10 @@ def flaechen(p, n=16):
     """Alle Dachflaechen der Hypothese p als 3D-Vierecke (Wandkoordinaten u, z, w): je Profilstufe ein Frontstreifen und zwei Walmseiten-Streifen
     (Seite = vom Grat bis an die Wand w_a, wie bauteile.vordach_walm baut). Ihre Vereinigung im Foto ist die Silhouette des Dachkoerpers."""
     t = np.linspace(0.0, 1.0, n + 1); A = p["w_t"] - p["w_a"]; z = p["z_t"] + (p["z_a"] - p["z_t"]) * g_profil(t, p["c"]); Q = []
+    Al, Ar = p.get("As_l", p["As"]), p.get("As_r", p["As"])          # 30.11.2026: Walm links/rechts getrennt (unsymmetrisch), sonst As
     for i in range(n):
         a, b = t[i], t[i + 1]; wa, wb = p["w_t"] - a * A, p["w_t"] - b * A
-        la, ra, lb, rb = p["u0"] + a * p["As"], p["u1"] - a * p["As"], p["u0"] + b * p["As"], p["u1"] - b * p["As"]
+        la, ra, lb, rb = p["u0"] + a * Al, p["u1"] - a * Ar, p["u0"] + b * Al, p["u1"] - b * Ar
         Q.append(np.array([(la, z[i], wa), (ra, z[i], wa), (rb, z[i + 1], wb), (lb, z[i + 1], wb)]))
         for ua, ub in ((la, lb), (ra, rb)): Q.append(np.array([(ua, z[i], wa), (ua, z[i], p["w_a"]), (ub, z[i + 1], p["w_a"]), (ub, z[i + 1], wb)]))
     return Q
@@ -208,9 +213,15 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print):
     # 22.11.2026: gesucht wird k = Gratkopf-Einrueckung gegen die Kastenkante (As = k + s) statt As: so verschiebt der seitliche Ueberstand s nur den Gratfuss
     # (Traufecke), der im Foto gut sichtbare Gratkopf an der Wand bleibt stehen. Mit As als Groesse hingen s und As fest aneinander (Nebenoptimum seitlich 0,20 statt 0,35).
     q = dict(w_t=wf + 0.25, z_t=z_t, s=0.15, z_a=z_a, c=0.0, k=0.45)
-    def hyp(q_): return dict(u0=Kb["u0"] - q_["s"], u1=Kb["u1"] + q_["s"], w_a=ww, w_t=q_["w_t"], z_t=q_["z_t"], z_a=q_["z_a"], c=q_["c"], As=q_["k"] + q_["s"])
+    def hyp(q_):
+        if "sl" in q_:     # 30.11.2026 UNSYMMETRISCH: Traufenden links/rechts und Gratkopf links/rechts getrennt (Schwabentor: Traufkante endet links 0,43 m neben, rechts 0,28 m innerhalb des Kastens)
+            return dict(u0=Kb["u0"] - q_["sl"], u1=Kb["u1"] + q_["sr"], w_a=ww, w_t=q_["w_t"], z_t=q_["z_t"], z_a=q_["z_a"], c=q_["c"], As=q_["kl"] + q_["sl"], As_l=q_["kl"] + q_["sl"], As_r=q_["kr"] + q_["sr"])
+        return dict(u0=Kb["u0"] - q_["s"], u1=Kb["u1"] + q_["s"], w_a=ww, w_t=q_["w_t"], z_t=q_["z_t"], z_a=q_["z_a"], c=q_["c"], As=q_["k"] + q_["s"])
     RING = [4]
-    def ges(q_): return -9.0 if q_["k"] + q_["s"] < 0 else float(np.mean([f_.guete(hyp(q_), ring=RING[0]) for f_ in FO]))
+    def ges(q_):
+        h_ = hyp(q_)
+        if min(h_.get("As_l", h_["As"]), h_.get("As_r", h_["As"])) < 0 or h_["u1"] - h_["u0"] < h_.get("As_l", h_["As"]) + h_.get("As_r", h_["As"]) + 0.2: return -9.0
+        return float(np.mean([f_.guete(h_, ring=RING[0]) for f_ in FO]))
     # 22.11.2026 STARTSUCHE statt fester Startwerte: grobes Gitter ueber Traufausladung, seitlichen Ueberstand, Gratkopf und Krummheit (gekoppelt - Traufecke,
     # Grat und Schweifung zeichnen dieselbe Umrisslinie); Traufhoehe je Ausladung aus der Traufkante allein (schnell, ohne Silhouette). Der Abstieg von festen
     # Startwerten (Traufe 0,25 m vor der Front, c 0) blieb synthetisch bei gerade/seitlich 0,05 haengen, obwohl die wahre Form im Foto besser passte.
@@ -231,13 +242,13 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print):
             g_b = ges(q)
             for runde in range(5):
                 alt = dict(q)
-                for k_ in [k_ for k_ in ("s", "w_t", "z_t", "z_a", "k", "c") if k_ in frei]:
+                for k_ in [k_ for k_ in ("s", "w_t", "z_t", "z_a", "k", "kl", "kr", "c") if k_ in frei]:
                     for v_ in B[k_]:
                         q2 = dict(q); q2[k_] = float(v_); g2 = ges(q2)
                         if g2 > g_b + 1e-9: g_b, q = g2, q2
                 # 22.11.2026: gekoppelte Paare gemeinsam (grob, jeder 2. Gitterwert): Traufhoehe <-> Traufausladung (von unten gesehen fast dieselbe Bildlage),
                 # Krummheit <-> Gratkopf, seitlicher Ueberstand <-> Gratkopf. Einzeln blieb der Abstieg im Nebenoptimum haengen (synthetisch: seitlich 0,40 statt 0,10, Traufe 10 cm zu tief).
-                for k1, k2 in [pp for pp in (("z_t", "w_t"), ("c", "k"), ("s", "k")) if pp[0] in frei and pp[1] in frei]:
+                for k1, k2 in [pp for pp in (("z_t", "w_t"), ("c", "k"), ("s", "k"), ("c", "kl"), ("c", "kr")) if pp[0] in frei and pp[1] in frei]:
                     for v1 in B[k1][::2]:
                         for v2 in B[k2][::2]:
                             q2 = dict(q); q2[k1] = float(v1); q2[k2] = float(v2); g2 = ges(q2)
@@ -251,32 +262,51 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print):
     # kaum (Sandstein-Ecklisenen dahinter sind so dunkel wie das Dach) - Schwabentor 1122a: seitlich 0,05 m gemessen, Traufkante endet aber ~0,4 m neben dem Kasten.
     TE = traufenden(FO, hyp, q, Kb)
     log(f"  Traufenden im Foto: links {TE['links']} rechts {TE['rechts']} m neben dem Kasten (Kantenhoehe {TE['hoehe']:.2f})")
+    asym = TE["links"] is not None and TE["rechts"] is not None and abs(TE["links"] - TE["rechts"]) >= ASYM_MIN and os.environ.get("OHNE_VORDACH_ASYM") != "1"
+    g_sym = None
     if TE["s"] is not None:
         q = dict(q, s=float(TE["s"])); q, g_b, runde = abstieg(q, (4,), ("w_t", "z_t", "z_a", "k", "c"))
     for c_ in C_GITTER:                                                     # Abschluss: c und Gratkopf gemeinsam (gekoppelt: krummer Grat <-> Ruecksprung)
         for a_ in B["k"]:
             q2 = dict(q, c=float(c_), k=float(a_)); g2 = ges(q2)
             if g2 > g_b + 1e-9: g_b, q = g2, q2
-    log(f"  Silhouette (Runde {runde + 1}): Traufe w {q['w_t']:.2f} z {q['z_t']:.2f} (Front {wf:.2f}), seitlich {q['s']:.2f}, Anschluss z {q['z_a']:.2f}, c {q['c']:+.1f}, As {q['k'] + q['s']:.2f}, Kontrast {g_b:.3f}")
+    if asym:
+        # 30.11.2026 (Koordinator: Vordach-Silhouette bei allen Modellen gelb; Projektion Stand 032940 in 113130/113106/113233: rechter Grat und rechte Traufecke
+        # ~0,5 m neben dem Dach im Foto, links passt): Traufenden links/rechts aus der Traufkante (traufenden) NICHT mehr mitteln, Gratkopf links/rechts getrennt
+        # suchen. Symmetrie war eine ANNAHME des Bausteins. Gewaehlt nur, wenn die Silhouette ueber alle Fotos besser ist als symmetrisch.
+        B["kl"] = B["kr"] = np.round(np.arange(-0.5, 2.51, 0.0625), 4); g_sym, q_sym = g_b, dict(q)
+        qa = dict(q, sl=float(TE["links"]), sr=float(TE["rechts"])); qa["kl"] = q["k"] + q["s"] - qa["sl"]; qa["kr"] = q["k"] + q["s"] - qa["sr"]
+        qa.pop("s"); qa.pop("k")
+        qa, g_a, runde = abstieg(qa, (4,), ("w_t", "z_t", "z_a", "kl", "kr", "c"))
+        log(f"  UNSYMMETRISCH: Traufenden links {qa['sl']:+.2f} rechts {qa['sr']:+.2f}, Walm links {qa['kl'] + qa['sl']:.2f} rechts {qa['kr'] + qa['sr']:.2f} m, c {qa['c']:+.1f}, Guete {g_a:.3f} (symmetrisch {g_sym:.3f})")
+        if g_a > g_sym + ASYM_GEWINN_MIN: q, g_b = qa, g_a
+        else: asym = False; log("  -> symmetrisch bleibt (unsymmetrisch nicht deutlich besser)")
+    H_ = hyp(q)
+    log(f"  Silhouette (Runde {runde + 1}): Traufe w {q['w_t']:.2f} z {q['z_t']:.2f} (Front {wf:.2f}), u {H_['u0']:.2f}..{H_['u1']:.2f}, Anschluss z {q['z_a']:.2f}, c {q['c']:+.1f}, As {H_.get('As_l', H_['As']):.2f}/{H_.get('As_r', H_['As']):.2f}, Kontrast {g_b:.3f}")
     # Familie je Foto: bestes (c, As) bei sonst gemeinsamen Werten
     je = []
     for f_ in FO:
-        Sg = np.array([[(f_.guete(hyp(dict(q, c=float(c_), k=float(a_)))) if a_ + q["s"] >= 0 else -9.0) for a_ in B["k"]] for c_ in C_GITTER]); i_, j_ = np.unravel_index(np.argmax(Sg), Sg.shape)
-        je.append(dict(foto=f_.name, c=float(C_GITTER[i_]), As=round(float(B["k"][j_] + q["s"]), 3), familie=familie(C_GITTER[i_]), guete=round(float(Sg[i_, j_]), 3),
+        if asym:          # je Foto nur die Krummheit (Gratkoepfe gemeinsam gemessen)
+            Sg = np.array([[f_.guete(hyp(dict(q, c=float(c_))))] for c_ in C_GITTER]); i_, j_ = int(np.argmax(Sg[:, 0])), 0; As_f = H_.get("As_l", H_["As"])
+        else:
+            Sg = np.array([[(f_.guete(hyp(dict(q, c=float(c_), k=float(a_)))) if a_ + q["s"] >= 0 else -9.0) for a_ in B["k"]] for c_ in C_GITTER]); i_, j_ = np.unravel_index(np.argmax(Sg), Sg.shape); As_f = float(B["k"][j_] + q["s"])
+        je.append(dict(foto=f_.name, c=float(C_GITTER[i_]), As=round(As_f, 3), familie=familie(C_GITTER[i_]), guete=round(float(Sg[i_, j_]), 3),
                        guete_gerade=round(float(Sg[int(np.argmin(np.abs(C_GITTER))), j_]), 3)))
-    am_rand = [k_ for k_ in ("s", "w_t", "z_t", "z_a") if q[k_] in (float(B[k_][0]), float(B[k_][-1])) and not (k_ == "s" and q[k_] == 0.0)]
+    am_rand = [k_ for k_ in ("s", "w_t", "z_t", "z_a", "kl", "kr") if k_ in q and q[k_] in (float(B[k_][0]), float(B[k_][-1])) and not (k_ == "s" and q[k_] == 0.0)]
     g_tr = float(np.mean([f_.traufe(hyp(q)) for f_ in FO]))
-    log(f"  Traufkante im Foto (Band oben - unten) {g_tr:.3f}, Ueberstand vor der Galeriefront {q['w_t'] - wf:.2f} m, seitlich {q['s']:.2f} m" + (f"; AM SUCHRAND: {', '.join(am_rand)}" if am_rand else ""))
+    s_ = round(float(q["s"] if "s" in q else 0.5 * (q["sl"] + q["sr"])), 3)
+    log(f"  Traufkante im Foto (Band oben - unten) {g_tr:.3f}, Ueberstand vor der Galeriefront {q['w_t'] - wf:.2f} m, seitlich {s_:.2f} m" + (f"; AM SUCHRAND: {', '.join(am_rand)}" if am_rand else ""))
     c_b = q["c"]; fam = familie(c_b); n_fam = sum(1 for e in je if e["familie"] == fam); gerade = ges(dict(q, c=0.0)); belegt = n_fam >= min_fotos
     log(f"  Profil: {fam} ({n_fam}/{len(FO)} Fotos einzeln gleich), Kontrast {g_b:.3f} gegen gerade {gerade:.3f}")
     if not belegt: c_b = 0.0
-    w_t, z_t, z_a, As_b, s_ = q["w_t"], q["z_t"], q["z_a"], round(q["k"] + q["s"], 3), q["s"]; u0, u1 = Kb["u0"] - s_, Kb["u1"] + s_; A = w_t - ww
+    w_t, z_t, z_a = q["w_t"], q["z_t"], q["z_a"]; u0, u1 = H_["u0"], H_["u1"]; A = w_t - ww
+    As_b = round(float(H_.get("As_l", H_["As"])), 3); As_r_b = round(float(H_.get("As_r", H_["As"])), 3)
     ww, w_t, wf = ww - kipp_, w_t - kipp_, wf - kipp_      # zurueck in den Baurahmen (A und Hoehen unveraendert)
     t = np.linspace(0, 1, 13); prof = [[round(float(w_t - x * A), 3), round(float(z_t + (z_a - z_t) * g_profil(x, c_b)), 3)] for x in t]
-    return dict(id=F.get("id"), u0=round(u0, 3), u1=round(u1, 3), w_wand=ww, w_t=round(float(w_t), 3), z_t=round(z_t, 3), z_a=round(z_a, 3), c=c_b, As=As_b, familie=fam if belegt else "gerade",
+    return dict(id=F.get("id"), u0=round(u0, 3), u1=round(u1, 3), w_wand=ww, w_t=round(float(w_t), 3), z_t=round(z_t, 3), z_a=round(z_a, 3), c=c_b, As=As_b, As_r=As_r_b, unsymmetrisch=bool(asym), guete_symmetrisch=(None if g_sym is None else round(g_sym, 3)), familie=fam if belegt else "gerade",
                 familie_gemessen=fam, fotos_familie=n_fam, fotos=[f_.name for f_ in FO], guete=round(g_b, 3), guete_gerade=round(gerade, 3),
                 je_foto=je, profil=prof, belegt=belegt, ueberstand_seitlich=s_, kasten_quelle=Kb.get("quelle"), front=round(wf, 3), ueberstand_front=round(float(w_t - wf), 3), guete_traufe=round(g_tr, 3), am_suchrand=am_rand,
-                traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), quelle="Traufkante je 0,1 m, Median ueber die Fotos; s = Mittel links/rechts (Vordach symmetrisch gebaut)"), sweep=dict(z_traufe=float(V["z_traufe"]), z_anschluss=float(V["z_anschluss"])),
+                traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), quelle="Traufkante je 0,1 m, Median ueber die Fotos; " + ("links/rechts getrennt gebaut (unsymmetrisch, 30.11.)" if asym else "s = Mittel links/rechts (Vordach symmetrisch gebaut)")), sweep=dict(z_traufe=float(V["z_traufe"]), z_anschluss=float(V["z_anschluss"])),
                 annahme=("" if belegt else f"Familie nicht von >= {min_fotos} Fotos belegt -> gerade; ") + "Seitenflaechen mit demselben Profil wie die Front (auf As skaliert); Ziegel glatt (Reihen < 0,8 mm im Druck); Eckzier (Spitzen) nicht gebaut"), FO
 
 
@@ -286,7 +316,7 @@ def kontrollbild(pfad, erg, FO, n=5):
     for f_ in FO[:n]:
         b = cv2.cvtColor(f_.bild.astype(np.uint8), cv2.COLOR_GRAY2BGR)
         for fa, c, col in (("gerade", 0.0, (255, 160, 0)), ("mess", erg["c"], (0, 0, 255))):
-            for k in walm_kurven(erg["u0"], erg["u1"], erg["w_wand"], erg["w_t"], erg["z_t"], erg["z_a"], c, erg["As"]) + traufe_kurven(erg["u0"], erg["u1"], erg["w_t"], erg["z_t"]):
+            for k in walm_kurven(erg["u0"], erg["u1"], erg["w_wand"], erg["w_t"], erg["z_t"], erg["z_a"], c, erg["As"], As_r=erg.get("As_r")) + traufe_kurven(erg["u0"], erg["u1"], erg["w_t"], erg["z_t"]):
                 if len(k): x, y = f_.px(k); cv2.polylines(b, [np.stack([x, y], 1).astype(np.int32)], False, col, 1)
         cv2.putText(b, f_.name[-22:], (4, 16), 0, 0.45, (255, 0, 255), 1); h = 420; teile.append(cv2.resize(b, (int(b.shape[1] * h / b.shape[0]), h)))
     if teile: cv2.imwrite(pfad, np.hstack(teile))

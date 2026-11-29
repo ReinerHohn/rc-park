@@ -1,0 +1,554 @@
+{
+ "quelle": "tools/drehprofil_punkte.py: Profilpunkte je Foto (Farbsilhouette in der Achsenebene, SfM-Kameras), Mehrheit/MAD; Hals/Schweifung durch Synthese je Foto",
+ "fotos_weg": {
+  "online_orig__od_02": "Hoehenversatz -1.33 m > 0.8 (Kameralage)",
+  "IMG_20261128_112938": "Hoehenversatz +1.25 m > 0.8 (Kameralage)",
+  "commons_orig2__093": "Hoehenversatz +1.72 m > 0.8 (Kameralage)",
+  "IMG_20261128_112936": "Hoehenversatz +0.90 m > 0.8 (Kameralage)",
+  "IMG_20261128_113128": "Bauchbreite weicht ab (Mehrheit 1.3214392132875414)",
+  "IMG_20261128_120701": "Bauchbreite weicht ab (Mehrheit 1.3214392132875414)"
+ },
+ "gueltig": true,
+ "sektoren": [
+  3,
+  4,
+  5,
+  7
+ ],
+ "querschnitt_haube": {
+  "streu_rund": 0.0343,
+  "streu_eck": 0.0134,
+  "bestes_n": 8,
+  "t": 2.54,
+  "t_grenze": 2.2,
+  "besser": 12,
+  "art": "n-eck",
+  "n": 8,
+  "phase": 6.0,
+  "R": 1.3214392132875414
+ },
+ "querschnitt_krempe": {
+  "art": "n-eck",
+  "n": 4,
+  "phase": 0.0,
+  "quelle": "ANNAHME: Krempe hat Eckenzahl und Lage der Pfosten"
+ },
+ "fotos": [
+  "IMG_20261128_112937",
+  "IMG_20261128_113932",
+  "IMG_20261128_114154",
+  "IMG_20261128_114240",
+  "IMG_20261128_120709",
+  "IMG_20261128_120724",
+  "commons_orig2__049",
+  "commons_orig2__052",
+  "commons_orig2__190",
+  "commons_orig2__191",
+  "dl_openverse__ov_0044",
+  "eigen__IMG_20261106_113148",
+  "eigen__IMG_20261106_113149",
+  "eigen__IMG_20261106_113205",
+  "eigen__eigen__IMG_20261123_152810_usb0",
+  "eigen__eigen__IMG_20261123_154847_usb0"
+ ],
+ "nah_fotos": [
+  "IMG_20261128_113932",
+  "IMG_20261128_120709",
+  "IMG_20261128_120724",
+  "dl_openverse__ov_0044",
+  "eigen__IMG_20261106_113148",
+  "eigen__IMG_20261106_113149",
+  "eigen__IMG_20261106_113205",
+  "eigen__eigen__IMG_20261123_152810_usb0"
+ ],
+ "punkte": {
+  "bauch": {
+   "z": 49.36,
+   "n": 14,
+   "mad": 0.15,
+   "fotos": [
+    "IMG_20261128_112937",
+    "IMG_20261128_113932",
+    "IMG_20261128_114240",
+    "IMG_20261128_120709",
+    "IMG_20261128_120724",
+    "commons_orig2__049",
+    "commons_orig2__052",
+    "commons_orig2__190",
+    "commons_orig2__191",
+    "dl_openverse__ov_0044",
+    "eigen__IMG_20261106_113148",
+    "eigen__IMG_20261106_113149",
+    "eigen__IMG_20261106_113205",
+    "eigen__eigen__IMG_20261123_154847_usb0"
+   ],
+   "weg": [
+    "IMG_20261128_113128",
+    "IMG_20261128_120701",
+    "eigen__eigen__IMG_20261123_152810_usb0"
+   ],
+   "r": 1.321,
+   "n_r": 15,
+   "mad_r": 0.0111
+  },
+  "spitze": {
+   "z": 53.01,
+   "n": 7,
+   "mad": 0.05,
+   "fotos": [
+    "IMG_20261128_113932",
+    "IMG_20261128_120709",
+    "IMG_20261128_120724",
+    "dl_openverse__ov_0044",
+    "eigen__IMG_20261106_113149",
+    "eigen__IMG_20261106_113205",
+    "eigen__eigen__IMG_20261123_152810_usb0"
+   ],
+   "weg": [
+    "eigen__IMG_20261106_113148"
+   ]
+  },
+  "knauf": {
+   "z": 52.16,
+   "n": 6,
+   "mad": 0.125,
+   "fotos": [
+    "IMG_20261128_113932",
+    "IMG_20261128_120709",
+    "IMG_20261128_120724",
+    "dl_openverse__ov_0044",
+    "eigen__IMG_20261106_113205",
+    "eigen__eigen__IMG_20261123_152810_usb0"
+   ],
+   "weg": [],
+   "r": 0.259,
+   "n_r": 6,
+   "mad_r": 0.0041
+  },
+  "krempe": {
+   "z": 48.66,
+   "n": 16,
+   "mad": 0.35,
+   "fotos": [
+    "IMG_20261128_112937",
+    "IMG_20261128_113932",
+    "IMG_20261128_114154",
+    "IMG_20261128_114240",
+    "IMG_20261128_120709",
+    "IMG_20261128_120724",
+    "commons_orig2__049",
+    "commons_orig2__052",
+    "commons_orig2__190",
+    "commons_orig2__191",
+    "dl_openverse__ov_0044",
+    "eigen__IMG_20261106_113148",
+    "eigen__IMG_20261106_113149",
+    "eigen__IMG_20261106_113205",
+    "eigen__eigen__IMG_20261123_152810_usb0",
+    "eigen__eigen__IMG_20261123_154847_usb0"
+   ],
+   "weg": [
+    "IMG_20261128_114154"
+   ],
+   "r": 1.321,
+   "n_r": 15,
+   "mad_r": 0.0661
+  },
+  "hals": {
+   "z": 51.66,
+   "n": 15,
+   "mad": 0.15,
+   "fotos": [
+    "IMG_20261128_112937",
+    "IMG_20261128_113932",
+    "IMG_20261128_114240",
+    "IMG_20261128_120709",
+    "IMG_20261128_120724",
+    "commons_orig2__049",
+    "commons_orig2__052",
+    "commons_orig2__190",
+    "commons_orig2__191",
+    "dl_openverse__ov_0044",
+    "eigen__IMG_20261106_113148",
+    "eigen__IMG_20261106_113149",
+    "eigen__IMG_20261106_113205",
+    "eigen__eigen__IMG_20261123_152810_usb0",
+    "eigen__eigen__IMG_20261123_154847_usb0"
+   ],
+   "weg": [
+    "IMG_20261128_114154",
+    "commons_orig2__190",
+    "commons_orig2__191",
+    "dl_openverse__ov_0044"
+   ],
+   "r": 0.1,
+   "n_r": 13,
+   "mad_r": 0.02
+  },
+  "fuss": {
+   "z": 48.73,
+   "r": 0.496,
+   "n": 16,
+   "mad": 0.2313,
+   "fotos": [
+    "IMG_20261128_112937",
+    "IMG_20261128_113932",
+    "IMG_20261128_114154",
+    "IMG_20261128_114240",
+    "IMG_20261128_120709",
+    "IMG_20261128_120724",
+    "commons_orig2__049",
+    "commons_orig2__052",
+    "commons_orig2__190",
+    "commons_orig2__191",
+    "dl_openverse__ov_0044",
+    "eigen__IMG_20261106_113148",
+    "eigen__IMG_20261106_113149",
+    "eigen__IMG_20261106_113205",
+    "eigen__eigen__IMG_20261123_152810_usb0",
+    "eigen__eigen__IMG_20261123_154847_usb0"
+   ],
+   "weg": []
+  },
+  "form": {
+   "a": 2.0,
+   "b": 1.75,
+   "n": 16
+  }
+ },
+ "registrierung": {
+  "eigen__IMG_20261106_113205": 0.0,
+  "IMG_20261128_120709": 0.2,
+  "dl_openverse__ov_0044": -0.2,
+  "IMG_20261128_120724": 0.4,
+  "IMG_20261128_113932": 0.0,
+  "eigen__IMG_20261106_113149": -0.4,
+  "eigen__IMG_20261106_113148": -0.375,
+  "eigen__eigen__IMG_20261123_152810_usb0": 0.55,
+  "commons_orig2__052": -0.2,
+  "commons_orig2__049": 0.4,
+  "commons_orig2__190": -0.35,
+  "commons_orig2__191": -0.3,
+  "IMG_20261128_112937": 0.35,
+  "eigen__eigen__IMG_20261123_154847_usb0": -0.35,
+  "IMG_20261128_114154": 0.0,
+  "IMG_20261128_114240": 0.3
+ },
+ "synthese": {
+  "eigen__IMG_20261106_113205": {
+   "krempe": [
+    48.71,
+    1.321
+   ],
+   "hals": [
+    51.81,
+    0.16
+   ],
+   "form": [
+    3.0,
+    3.0
+   ],
+   "fuss_r": 0.463,
+   "rest": 0.0378
+  },
+  "IMG_20261128_120709": {
+   "krempe": [
+    48.56,
+    1.288
+   ],
+   "hals": [
+    51.66,
+    0.1
+   ],
+   "form": [
+    2.0,
+    1.5
+   ],
+   "fuss_r": 1.123,
+   "rest": 0.0464
+  },
+  "dl_openverse__ov_0044": {
+   "krempe": [
+    48.81,
+    1.156
+   ],
+   "hals": [
+    51.86,
+    0.3
+   ],
+   "form": [
+    2.0,
+    1.5
+   ],
+   "fuss_r": 1.123,
+   "rest": 0.0439
+  },
+  "IMG_20261128_120724": {
+   "krempe": [
+    48.11,
+    1.354
+   ],
+   "hals": [
+    51.31,
+    0.12
+   ],
+   "form": [
+    2.0,
+    1.5
+   ],
+   "fuss_r": 0.264,
+   "rest": 0.0415
+  },
+  "IMG_20261128_113932": {
+   "krempe": [
+    48.26,
+    1.354
+   ],
+   "hals": [
+    51.16,
+    0.16
+   ],
+   "form": [
+    2.0,
+    1.5
+   ],
+   "fuss_r": 0.264,
+   "rest": 0.0412
+  },
+  "eigen__IMG_20261106_113149": {
+   "krempe": [
+    48.76,
+    1.255
+   ],
+   "hals": [
+    51.46,
+    0.08
+   ],
+   "form": [
+    1.5,
+    1.0
+   ],
+   "fuss_r": 0.859,
+   "rest": 0.0486
+  },
+  "eigen__IMG_20261106_113148": {
+   "krempe": [
+    48.96,
+    1.255
+   ],
+   "hals": [
+    51.61,
+    0.1
+   ],
+   "form": [
+    2.0,
+    1.5
+   ],
+   "fuss_r": 1.189,
+   "rest": 0.0557
+  },
+  "eigen__eigen__IMG_20261123_152810_usb0": {
+   "krempe": [
+    48.61,
+    1.321
+   ],
+   "hals": [
+    51.71,
+    0.1
+   ],
+   "form": [
+    2.5,
+    2.5
+   ],
+   "fuss_r": 1.057,
+   "rest": 0.0211
+  },
+  "commons_orig2__052": {
+   "krempe": [
+    48.21,
+    1.421
+   ],
+   "hals": [
+    51.26,
+    0.12
+   ],
+   "form": [
+    2.0,
+    1.5
+   ],
+   "fuss_r": 0.264,
+   "rest": 0.0373
+  },
+  "commons_orig2__049": {
+   "krempe": [
+    48.01,
+    1.354
+   ],
+   "hals": [
+    51.56,
+    0.08
+   ],
+   "form": [
+    1.5,
+    1.0
+   ],
+   "fuss_r": 0.529,
+   "rest": 0.0475
+  },
+  "commons_orig2__190": {
+   "krempe": [
+    49.06,
+    1.222
+   ],
+   "hals": [
+    51.81,
+    0.3
+   ],
+   "form": [
+    3.0,
+    2.5
+   ],
+   "fuss_r": 1.255,
+   "rest": 0.0458
+  },
+  "commons_orig2__191": {
+   "krempe": [
+    48.86,
+    1.189
+   ],
+   "hals": [
+    51.81,
+    0.32
+   ],
+   "form": [
+    2.5,
+    2.0
+   ],
+   "fuss_r": 1.057,
+   "rest": 0.0461
+  },
+  "IMG_20261128_112937": {
+   "krempe": [
+    48.26,
+    1.388
+   ],
+   "hals": [
+    51.76,
+    0.18
+   ],
+   "form": [
+    2.5,
+    2.5
+   ],
+   "fuss_r": 0.264,
+   "rest": 0.033
+  },
+  "eigen__eigen__IMG_20261123_154847_usb0": {
+   "krempe": [
+    49.06,
+    1.09
+   ],
+   "hals": [
+    51.76,
+    0.16
+   ],
+   "form": [
+    4.0,
+    3.0
+   ],
+   "fuss_r": 0.264,
+   "rest": 0.0574
+  },
+  "IMG_20261128_114154": {
+   "krempe": [
+    49.06,
+    0.958
+   ],
+   "hals": [
+    49.86,
+    0.04
+   ],
+   "form": [
+    1.5,
+    3.0
+   ],
+   "fuss_r": 0.264,
+   "rest": 0.5401
+  },
+  "IMG_20261128_114240": {
+   "krempe": [
+    48.41,
+    1.354
+   ],
+   "hals": [
+    50.91,
+    0.1
+   ],
+   "form": [
+    4.0,
+    3.0
+   ],
+   "fuss_r": 0.264,
+   "rest": 0.0877
+  }
+ },
+ "krempe_dicke": 0.06960000000000001,
+ "z_rahmen": 47.96,
+ "annahmen": [
+  "ANNAHME: Krempenplatte 0.06960000000000001 m dick (im Foto nicht aufgeloest)",
+  "ANNAHME: Haube Viertelellipse Fuss -> Bauch, Schweifung (1 - t^a)^b Bauch -> Hals (Formbeiwerte aus den Fotos)",
+  "ANNAHME: Haubenfuss auf der Krempenplatte (z Krempe + 0.06960000000000001)",
+  "ANNAHME: Krempe hat Eckenzahl und Lage der Pfosten"
+ ],
+ "grund": null,
+ "profil": [
+  [
+   48.73,
+   0.496
+  ],
+  [
+   48.887,
+   1.042
+  ],
+  [
+   49.045,
+   1.21
+  ],
+  [
+   49.203,
+   1.295
+  ],
+  [
+   49.36,
+   1.321
+  ],
+  [
+   49.689,
+   1.278
+  ],
+  [
+   50.017,
+   1.152
+  ],
+  [
+   50.346,
+   0.956
+  ],
+  [
+   50.674,
+   0.711
+  ],
+  [
+   51.003,
+   0.45
+  ],
+  [
+   51.331,
+   0.22
+  ],
+  [
+   51.66,
+   0.1
+  ]
+ ]
+}

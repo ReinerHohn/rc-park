@@ -144,6 +144,7 @@ Regel: kein Bauteil als Einzelfall in den Objekt-Generator. Erst hier pruefen/er
 - `Wand.fenster(u0, u1, z0, z1, w, teiler, kaempfer, sprossen)`: Nische + Rahmen; meldet sich in `DURCH` fuer `aushoehlen`. `fenster_aus_json` fuer erkannte Fenster.
 - `aushoehlen(koerper, d, schnitte, z_min)`: Gebaeude hohl, Fenster als Loecher; `kneifkanten_schliessen`.
 - `Wand.zifferblatt(u, z, d_aussen, d_innen, zeit)`: Turmuhr.
+- `zifferblatt_vektor_flaeche(V)` (29.11.2026): Turmuhr als VEKTOR-Baukasten mit Fotomassen (`tools/uhren_wandbild.py vektor_mass`: Drehsinn, Ringbaender, Ziffernband, Zifferbreiten, Strichbreite, Zeigerwinkel, Sonne/Mond/Pfeil) -> Zeichenflaeche fuer `relief_einsatz.koerper_uhr(G=...)`; nur per Rueckprojektions-Tor `tools/uhr_variante.py` (Foto-F1 Vektor >= Raster - 0,01 und druckbar, Nutzerentscheid 29.11. 17:10).
 - `Wand.galerie(u0, u1, z_boden, z_holm, z_dach, w, pfosten, streben, z_fuss, tafeln, knaggen)`: auskragende Holzgalerie / Holzerker.
 - `Wand.masswerk_fischblase(u0, u1, z0, z1, w0, w1)`: durchbrochenes Bruestungsfeld.
 - `saeule(W, u, w, z0, z1, d, basis, kapitell)`: runde Saeule mit Plinthe (quadrat/rund) + Wulst, Kapitell als Aufweitung; `laube(..., frei=[(u0,u1,z1[,w_hinten])])` raeumt dafuer die Pfeilerzone (17.11.2026, kaufhaus_gk).

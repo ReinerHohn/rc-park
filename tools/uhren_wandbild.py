@@ -16,6 +16,9 @@ Ablauf je Fassade:
   5. VEKTORKONTUR (25.11.2026, Nutzer: Uhr "verrauscht, verpixelt") = die druckbare Maske geglaettet innerhalb der FOTOTOLERANZ (foto_toleranz: Streuung der Raender
      zwischen den Fotos bzw. Kantenunschaerfe des Gestalt-Fotos), subpixel konturiert, vereinfacht (konturen_aus_maske); Guard gegen die Maske (konturen_guard), sonst
      keine Kontur und der Bau nimmt das Hoehenfeld wie bisher. Bau: tools/relief_einsatz.koerper_uhr (senkrecht extrudiert) ueber bauteile.uhren_aus_json.
+  6. VEKTOR-BAUKASTEN (29.11.2026, Nutzerentscheid 17:10: Baukasten erlaubt mit Rueckprojektion; Raster-Uhr 1129 zerrissen) = vektor_mass misst aus der Zeichenmaske
+     Drehsinn, Ringbaender, Ziffernband, Zifferbreiten/Strichbreite, Zeigerwinkel, Sonne/Mond/Pfeil -> U['vektor']; druck_pruefung (Inseln < 1 mm^2, Stege < 0,8 mm,
+     Zeiger in Stuecken) beider Varianten -> U['druck_raster'/'druck_vektor']. Wahl per Foto-F1: tools/uhr_variante.py (Kettenstufe bauplan_uhren_variante).
 Verwandt: tools/bauteile.py uhren_aus_json (Bau), tools/relief_einsatz.py (npz -> Koerper), tools/neben_details.py (Detailbild). Vorlaeufer: Hand-Generator schwab_v3
 (Wand.zifferblatt, Katalog-Ziffern - nicht in der Kette), gold_maske + Aufweiten um d_min/2 (21.-24.11.). Tests: tests/test_zifferblatt_gestalt.py, tests/test_zifferblatt_vektor.py, tests/test_uhr_einzelfotos.py, tools/test_putz_uhr.py.
 Aufruf:  uhren_wandbild.py <objekt.json> <fassade_fein-ordner> --elemente <fassade/elemente.json> [--aus audit/uhren_auto.json]
@@ -201,6 +204,153 @@ def konturen_guard(P, maske, px, d_min=0.8 * 87 / 1000.0, min_iou=0.85):
     return dict(ok=not gr, iou=round(iou, 3), druck_vektor=round(dv, 3), druck_raster=round(dm, 3), grund="; ".join(gr))
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# VEKTOR-BAUKASTEN (29.11.2026, Nutzerentscheid 17:10: "Baukasten ist erlaubt ... wenn wir das 3D-Modell ins Kantenmodell rueckprojizieren und es gut passt").
+# Anlass: das Zifferblatt aus der Zeichenmaske (zifferblatt_aus_fotos -> relief_einsatz.koerper_uhr) ist zerrissen (Stand 1129 032940, neben_detail_uhr_f00.jpg):
+# Haarstriche, Kruemel, Zeiger in Stuecken. Gemessen aus den Fotos bleiben Lage, Kreise, Ringbaender, Ziffernband, Zifferbreiten, Strichbreite, Zeigerwinkel,
+# Sonne/Mond/Pfeil; nur die Glyphenform (I/V/X als Striche) ist Baukasten. Die Kette waehlt Raster oder Vektor per Rueckprojektion (tools/uhr_variante.py).
+UHR_INSEL_MM2 = 1.0          # Druck: erhabenes Teil kleiner als 1 mm^2 (im Massstab) = Insel = ROT (Nutzerauftrag 29.11.)
+UHR_STEG_ANTEIL = 0.02       # Druck: Flaechenanteil, der eine Oeffnung mit 0,9 d_min nicht uebersteht (Stege < 0,8 mm), ab dem die Uhr ROT ist
+
+
+def gold_aus_npz(Z):
+    """Zeichenmaske (bool, Raster px, Mitte = Rastermitte) aus einem Zifferblatt-npz von zifferblatt_aus_fotos: Relief hoeher als Grund + hoch/2.
+    Rueckgabe (G, px, X, Y, rr, ra, ri) mit X nach +u, Y nach +z (m, um die Scheibenmitte)."""
+    rel = Z["rel"]; px = float(Z["px"]); N = rel.shape[0]; S = 0.5 * N * px; ra, ri = 0.5 * float(Z["d_aussen"]), 0.5 * float(Z["d_innen"])
+    g = (np.arange(N) + 0.5) * px - S; X, Y = np.meshgrid(g, -g); rr = np.hypot(X, Y)
+    wr = float(Z["w_ring"]) if "w_ring" in Z.files else 0.10; wf = float(Z["w_feld"]) if "w_feld" in Z.files else 0.06; ho = float(Z["hoch"]) if "hoch" in Z.files else 0.07
+    G = (rel > np.where(rr > ri, wr, wf) + 0.5 * ho) & (rr <= ra)
+    return G, px, X, Y, rr, ra, ri
+
+
+def vektor_mass(npz, d_min=0.8 * 87 / 1000.0):
+    """MASSE FUER DEN VEKTOR-BAUKASTEN aus der Zeichenmaske des Zifferblatts (Fotos: schaerfstes Foto + Mehrheit, zifferblatt_aus_fotos). Alles gemessen, je Wert Quelle:
+    richtung  +1/-1: laufen die Ziffern im Uhrzeigersinn, wenn +u nach rechts zeigt? Korrelation der Zeichenmasse je 30-Grad-Sektor mit der Strichzahl I..XII (IIII, VIII
+              dicht, I, X duenn) fuer beide Drehsinne - die Wand kann im Wandbild gespiegelt liegen.
+    band      Ziffernband r_g0..r_g1 = wo das radiale Zeichenprofil unter (Plateau + 1)/2 faellt (innen/aussen davon: Randwulst); rand_aussen = ra - r_g1, rand_innen = r_g0 - ri.
+    ziffer    Zifferhoehe = Median der radialen Ausdehnung (p2..p98) je Sektor; Zifferbreiten je Sektor (tangential, p2..p98) -> kleinste Quadrate fuer
+              Strichbreite b, V/X-Breite wv, Abstand s (Breite = nI b + nVX wv + (k-1) s).
+    zeiger    Sonne = dickste Stelle im Innenfeld (Abstandstransformation, r > 0,4 ri) -> Stundenzeigerwinkel + Sonnenradius; Strahlen = staerkste Periode 6..16 des
+              Zeichenprofils auf dem Kreis 1,4 r_sonne um die Sonne; Minutenzeiger = staerkster Winkel ausserhalb der Stundenachse, Pfeilende = Ende mit mehr Masse
+              (0,55..0,98 ri); Reichweiten = p98-Radius je Ende; Mond = Masse um die Gegenrichtung der Sonne nach Oeffnung (Zeigerschaft weg), Hoehlung = Seite mit weniger Masse;
+              Nabe = dickste Stelle r < 0,3 ri; Schaftbreite = Median 2 x Abstandstransformation auf dem Minutenzeiger 0,35..0,6 ri.
+    Winkel = Uhrwinkel im Uhrzeigersinn ab 12 IM ANSICHTSRAHMEN (x = richtung * u). Rueckgabe dict (JSON-faehig) oder None (keine Zeichen)."""
+    Z = np.load(npz) if isinstance(npz, str) else npz; G, px, X, Y, rr, ra, ri = gold_aus_npz(Z)
+    if G.sum() < 50: return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from bauteile import ROEMISCH     # I..XII (IIII statt IV), Glyphen = bauteile.zifferblatt_vektor_flaeche
+    th_u = np.degrees(np.arctan2(X, Y)) % 360                                # Uhrwinkel, wenn +u = rechts
+    st_soll = np.array([sum(2 if c in "VX" else 1 for c in t) for t in ROEMISCH], float)
+    band_roh = G & (rr > ri + 0.25 * (ra - ri) - 0.2) & (rr < ra - 0.1 * (ra - ri))
+    kor = {}
+    for sg in (1, -1):
+        m = [band_roh[np.abs((th_u - sg * 30 * n + 180) % 360 - 180) < 13].sum() for n in range(1, 13)]
+        kor[sg] = float(np.corrcoef(m, st_soll)[0, 1]) if np.std(m) > 0 else 0.0
+    ri_ = 1 if kor[1] >= kor[-1] else -1; Xv = ri_ * X; th = np.degrees(np.arctan2(Xv, Y)) % 360     # Ansichtsrahmen: Ziffern im Uhrzeigersinn
+    # radiales Profil im Ring
+    rb = np.arange(ri, ra, px); prof = np.array([G[(rr >= a) & (rr < a + px)].mean() if ((rr >= a) & (rr < a + px)).any() else 0.0 for a in rb])
+    mid = (rb > ri + 0.25 * (ra - ri)) & (rb < ra - 0.25 * (ra - ri)); p_m = float(np.median(prof[mid])); thr = 0.5 * (p_m + 1.0)
+    unter = np.flatnonzero(prof < thr); r_g0 = float(rb[unter[0]]) if len(unter) else ri; r_g1 = float(rb[unter[-1]] + px) if len(unter) else ra
+    # Kreise (Randwulst, Kreislinien) = Radien, deren VOLLER Umfang mehr als 1,6 x Plateau gedeckt ist (Ziffern decken jeden Radius hoechstens ~ Plateau), +- 1 Zelle
+    kreis_r = np.zeros(len(rb) + 2, bool); kreis_r[1:-1] = prof > 1.6 * p_m; kreis_r = kreis_r[:-2] | kreis_r[1:-1] | kreis_r[2:]
+    ib = np.clip(((rr - ri) / px).astype(int), 0, len(rb) - 1); band = G & (rr > ri) & (rr < ra) & ~kreis_r[ib]
+    ziff = []
+    for n in range(1, 13):
+        d_ = (th - 30 * n + 180) % 360 - 180; s_ = band & (np.abs(d_) < 14); rq_all = rr * np.cos(np.radians(d_))
+        if s_.sum() < 10: ziff.append(None); continue
+        tq = rr[s_] * np.sin(np.radians(d_[s_])); rq = rq_all[s_]
+        ziff.append(dict(breite=float(np.percentile(tq, 99) - np.percentile(tq, 1)), r0=float(np.percentile(rq, 1)), r1=float(np.percentile(rq, 99))))
+    ok_ = [(t, z) for t, z in zip(ROEMISCH, ziff) if z]
+    if len(ok_) < 6: return None
+    A_ = np.array([[t.count("I"), sum(c in "VX" for c in t), len(t) - 1] for t, _ in ok_], float); w_ = np.array([z["breite"] for _, z in ok_])
+    aus_ = []                                                             # robust: bis zu 3 Ausreisser (Kabel, Spiegelung vor einer Ziffer) mit Restfehler > 2 d_min weg
+    for _ in range(4):
+        x_ = np.linalg.lstsq(A_, w_, rcond=None)[0]; res = np.abs(A_ @ x_ - w_); j = int(np.argmax(res))
+        if res[j] <= 2 * d_min or len(w_) <= 6: break
+        aus_.append(ok_[j][0]); A_ = np.delete(A_, j, 0); w_ = np.delete(w_, j); ok_ = ok_[:j] + ok_[j + 1:]
+    b_m, wv_m, s_m = [float(x) for x in x_]
+    z_r0 = float(np.median([z["r0"] for _, z in ok_])); z_r1 = float(np.median([z["r1"] for _, z in ok_]))
+    # Zeiger (Innenfeld ohne Innenwulst)
+    I = G & (rr < ri - d_min); dt = cv2.distanceTransform(I.astype(np.uint8), cv2.DIST_L2, 5) * px
+    d1 = np.where(rr > 0.4 * ri, dt, 0); i1 = np.unravel_index(np.argmax(d1), d1.shape); r_sonne = float(d1[i1])
+    h_w = float(th[i1]); h_r = float(rr[i1]); sx, sy = Xv[i1], Y[i1]
+    c0 = np.where(rr < 0.3 * ri, dt, 0); r_nabe = float(c0.max())
+    ab = lambda a, b: np.abs((a - b + 180) % 360 - 180)
+    m_ = I & (rr > 0.3 * ri) & (rr < 0.98 * ri) & (ab(th, h_w) > 12) & (ab(th, h_w + 180) > 12)
+    hh = np.bincount(th[m_].astype(int) % 360, minlength=360).astype(float); hs = np.convolve(np.r_[hh[-2:], hh, hh[:2]], np.ones(5) / 5, "valid")
+    a0 = int(np.argmax(hs)); ende = []
+    for b in (a0, (a0 + 180) % 360):
+        e_ = I & (ab(th, b) < 8) & (rr > 0.55 * ri) & (rr < 0.98 * ri); ende.append((int(e_.sum()), float(np.percentile(rr[e_], 98)) if e_.sum() > 3 else 0.0, b))
+    (m_pf, r_pf, m_w), (m_sw, r_sw, _) = sorted(ende, reverse=True)
+    sch = I & (ab(th, m_w) < 6) & (rr > 0.35 * ri) & (rr < 0.6 * ri); b_schaft = float(np.median(2 * dt[sch])) if sch.sum() > 3 else d_min
+    # Pfeilspitze: tangentiale Breite nahe der Spitze, Laenge = Strecke mit Breite > 1,8 Schaft
+    d_ = (th - m_w + 180) % 360 - 180; s_ = I & (np.abs(d_) < 15) & (rr > 0.5 * ri); tq = rr * np.sin(np.radians(d_)); pf_b, pf_l = 0.0, 0.0
+    if s_.sum() > 5:
+        rs_ = np.arange(0.5 * ri, min(r_pf, ri - 2.5 * d_min), px); br_ = np.array([np.ptp(np.percentile(tq[s_ & (np.abs(rr - r) < px)], [2, 98])) if (s_ & (np.abs(rr - r) < px)).sum() > 1 else 0.0 for r in rs_])
+        jj = np.flatnonzero(br_ > 1.8 * max(b_schaft, d_min)); lauf_ = [l_ for l_ in np.split(jj, np.flatnonzero(np.diff(jj) > 2) + 1) if len(l_) >= 2] if len(jj) else []
+        if lauf_: l_ = lauf_[-1]; pf_b = float(br_[l_].max()); pf_l = float(r_pf - rs_[l_[0]])      # aeusserster breiter Lauf = Pfeilspitze (Basis bis Spitze)
+    # Sonnenstrahlen
+    phi = np.linspace(0, 2 * np.pi, 360, endpoint=False); n_str = 0; r_str = r_sonne
+    qx = np.round((sx * ri_ + 1.4 * r_sonne * np.sin(phi) * ri_ + 0.5 * G.shape[0] * px) / px - 0.5).astype(int)
+    qy = np.round((0.5 * G.shape[0] * px - (sy + 1.4 * r_sonne * np.cos(phi))) / px - 0.5).astype(int); okq = (qx >= 0) & (qx < G.shape[1]) & (qy >= 0) & (qy < G.shape[0])
+    if okq.all():
+        prof_s = G[qy, qx].astype(float); fr = float(prof_s.mean())
+        if 0.15 < fr < 0.85:
+            F_ = np.abs(np.fft.rfft(prof_s - fr)); k_ = np.arange(6, 17); n_str = int(k_[np.argmax(F_[k_])]) if F_[k_].max() > 3 * np.median(F_[1:60]) else 0
+            dd = np.hypot(Xv - sx, Y - sy); ring_ = G & (rr < ri - 2.5 * d_min) & (dd > r_sonne) & (dd < 2.2 * r_sonne) & (ab(np.degrees(np.arctan2(-sx, -sy)) % 360, np.degrees(np.arctan2(Xv - sx, Y - sy)) % 360) > 30)
+            r_str = float(np.percentile(dd[ring_], 95)) if ring_.sum() > 5 else r_sonne
+    # Mond: auf der Gegenachse der Sonne (+- 35 Grad), Minutenzeiger samt Pfeil (senkrechter Abstand <= Pfeilbreite/2 + px) weg; entlang der Achse q, quer p:
+    # wo die Querbreite > 2,5 x Schaft (mind. d_min) wird, beginnt der Mond; Radius = halbe groesste Querbreite, Mitte = aeusserer Rand - Radius
+    gw = np.radians(h_w + 180); ax_ = np.array([np.sin(gw), np.cos(gw)]); mw_ = np.radians(m_w); amw = np.array([np.sin(mw_), np.cos(mw_)])
+    perp_m = np.abs(Xv * amw[1] - Y * amw[0]); auf_m = Xv * amw[0] + Y * amw[1] > 0.3 * ri
+    mo = I & (ab(th, h_w + 180) < 35) & (rr > 0.3 * ri) & (rr < 0.98 * ri) & ~(auf_m & (perp_m <= 0.5 * max(pf_b, b_schaft) + px)); mond = None
+    q = Xv * ax_[0] + Y * ax_[1]; p = Xv * ax_[1] - Y * ax_[0]; schw = 2.5 * max(b_schaft, d_min)
+    if mo.sum() > 10:
+        qs = np.arange(0.3 * ri, 0.98 * ri, px); wid = np.array([(np.percentile(p[mo & (np.abs(q - a) < px)], 98) - np.percentile(p[mo & (np.abs(q - a) < px)], 2)) if (mo & (np.abs(q - a) < px)).sum() > 2 else 0.0 for a in qs])
+        dick = np.flatnonzero(wid > schw)
+        if len(dick):                                                    # erster zusammenhaengender Lauf von der Mitte aus (der Mond haengt am Zeiger; Boegen der Kreislinie weiter aussen zaehlen nicht)
+            lauf_ = [l_ for l_ in np.split(dick, np.flatnonzero(np.diff(dick) > 2) + 1) if len(l_) >= 3]; dick = lauf_[0] if lauf_ else dick[:0]
+        if len(dick) >= 3:
+            q0, q1 = float(qs[dick[0]]), float(qs[dick[-1]] + px); Rm = 0.5 * float(wid[dick].max()); ms = mo & (q >= q0) & (q <= q1)
+            pc = float(np.median(p[ms])); qc = q1 - Rm; mx, my = qc * ax_[0] + pc * ax_[1], qc * ax_[1] - pc * ax_[0]
+            if ms.sum() * px * px >= 4 * d_min * d_min:
+                mond = dict(x=float(mx), y=float(my), r=Rm, w=float(np.degrees(np.arctan2(mx, my)) % 360), abstand=float(np.hypot(mx, my)), q0=q0, q1=q1,
+                            hoehlung="innen" if (ms & (q > qc)).sum() > (ms & (q < qc)).sum() else "aussen")
+    r4 = lambda x: round(float(x), 4)
+    return dict(richtung=ri_, richtung_korrelation={"+1": round(kor[1], 3), "-1": round(kor[-1], 3)}, ra=r4(ra), ri=r4(ri),
+                band=dict(r_g0=r4(r_g0), r_g1=r4(r_g1), rand_aussen=r4(ra - r_g1), rand_innen=r4(r_g0 - ri), plateau=r4(p_m)),
+                ziffer=dict(r0=r4(z_r0), r1=r4(z_r1), hoehe=r4(z_r1 - z_r0), b=r4(b_m), wv=r4(wv_m), s=r4(s_m), ausreisser=aus_, breiten=[r4(z["breite"]) if z else None for z in ziff]),
+                zeiger=dict(stunde_w=r4(h_w), sonne_r=r4(r_sonne), sonne_abstand=r4(h_r), sonne_strahlen=n_str, sonne_r_strahl=r4(r_str),
+                            minute_w=float(m_w), minute_r=r4(r_pf), gegen_r=r4(r_sw), pfeil_b=r4(pf_b), pfeil_l=r4(pf_l), schaft_b=r4(b_schaft), nabe_r=r4(r_nabe),
+                            mond={k: (r4(v) if isinstance(v, float) else v) for k, v in mond.items()} if mond else None),
+                quelle="tools/uhren_wandbild.py vektor_mass (Zeichenmaske des Zifferblatts aus den Fotos: schaerfstes Foto + Mehrheit)")
+
+
+def maske_aus_flaeche(polys, ra, px=0.01):
+    """Polygone (Liste n x 2 in m um die Scheibenmitte, Loecher gerade/ungerade bzw. manifold3d to_polygons) -> bool-Raster der Scheibe (Zelle px, Mitte = Rastermitte)."""
+    N = int(np.ceil(2 * (ra + 0.05) / px)); return konturen_raster([np.asarray(p, float) for p in polys if len(p) >= 3], N, px)
+
+
+def druck_pruefung(maske, px, d_min=0.8 * 87 / 1000.0, massstab=87.0, insel_mm2=UHR_INSEL_MM2, steg_anteil=UHR_STEG_ANTEIL, ri=None):
+    """DRUCKBAR-PRUEFUNG der erhabenen Zeichenflaeche einer Uhr (29.11.2026): Inseln = zusammenhaengende Teile < insel_mm2 im Druck; Stege = Flaeche, die eine
+    Oeffnung mit 0,9 d_min nicht uebersteht (Teile schmaler als ~0,8 mm), Anteil an der Zeichenflaeche. ROT wenn eine Insel oder Steganteil > steg_anteil.
+    ri (Innenradius, m; Maske = Scheibe um die Rastermitte): Zeiger-Teile = Teile im Innenfeld (r < ri - d_min) - Zeiger, Sonne, Mond haengen an der Nabe, also
+    genau EIN Teil; mehr = Zeiger zerrissen (Raster 1129 032940: Minutenzeiger in Stuecken) = ROT.
+    Rueckgabe dict(ok, inseln, steg_anteil, steg_teile, zeiger_teile, flaeche_m2, grund)."""
+    M_ = maske.astype(np.uint8); A_min = insel_mm2 * 1e-6 * massstab * massstab
+    n, lab, st, _ = cv2.connectedComponentsWithStats(M_, connectivity=8); fl = st[1:, cv2.CC_STAT_AREA] * px * px; inseln = int((fl < A_min).sum())
+    k = max(3, int(round(0.9 * d_min / px)) | 1); E = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    weg = maske & ~cv2.morphologyEx(M_, cv2.MORPH_OPEN, E).astype(bool); sa = float(weg.sum() / max(maske.sum(), 1))
+    n2, _, st2, _ = cv2.connectedComponentsWithStats(weg.astype(np.uint8), connectivity=8); steg_teile = int((st2[1:, cv2.CC_STAT_AREA] * px * px >= 0.25 * d_min * d_min).sum())
+    gr = ([f"{inseln} Inseln < {insel_mm2:g} mm2"] if inseln else []) + ([f"Stege < 0,8 mm: {sa * 100:.1f} % der Zeichenflaeche (> {steg_anteil * 100:.0f} %)"] if sa > steg_anteil else [])
+    zt = None
+    if ri is not None:
+        N_ = maske.shape[0]; g_ = (np.arange(N_) + 0.5) * px - 0.5 * N_ * px; rr_ = np.hypot(*np.meshgrid(g_, g_))
+        n3, _, st3, _ = cv2.connectedComponentsWithStats((maske & (rr_ < ri - d_min)).astype(np.uint8), connectivity=8)
+        zt = int((st3[1:, cv2.CC_STAT_AREA] * px * px >= A_min).sum())
+        if zt > 1: gr.append(f"Zeiger zerrissen: {zt} Teile im Innenfeld (Soll 1, alles an der Nabe)")
+    return dict(ok=not gr, inseln=inseln, steg_anteil=round(sa, 4), steg_teile=steg_teile, zeiger_teile=zt, flaeche_m2=round(float(maske.sum() * px * px), 4), grund="; ".join(gr))
+
+
 def scheiben_in_einzelfotos(fein, fid, raster, u, z, ra, rand=1.0, min_st=0.7):
     """Je entzerrtem Einzelfoto (fein/ortho_<fid>_einzeln/*.png, Raster wie das Wandbild) die Scheibe um (u, z) mit Radius ra (m) +- 12 % suchen (Kreis-Hough im
     Suchfenster +- rand m: die Einzelbilder liegen bis 0,85 m gegeneinander versetzt), Kantenstuetze >= min_st. Liefert je Foto dict(foto, im, cx, cy, r, stuetze) in Pixeln."""
@@ -340,6 +490,13 @@ def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3):
                                 **{k_: E[k_] for k_ in ("w_ring", "w_feld", "hoch", "wulst_innen", "d_min", "toleranz", "kontur_xy", "kontur_n") if k_ in E})   # 25.11.2026: Vektorkontur (relief_einsatz.koerper_uhr)
             U["kontur"] = dict(toleranz_m=round(E["toleranz"], 4), **E["toleranz_einzeln"], **E["kontur_guard"], polygone=int(len(E.get("kontur_n", []))))
             U["zifferblatt"] = os.path.basename(aus); U["zifferblatt_fotos"] = E["fotos"]; U["zeiger_foto"] = E["zeiger_foto"]; U["gold_anteil"] = round(E["gold_anteil"], 3); n += 1
+            try:                                                           # 29.11.2026: Masse fuer den Vektor-Baukasten + Druckbar-Pruefung beider Varianten (Wahl: tools/uhr_variante.py)
+                U["vektor"] = vektor_mass(aus)
+                import uhr_variante as UV_; D_ = UV_.druck_beide(aus, U["vektor"]); U["druck_raster"], U["druck_vektor"] = D_.get("raster"), D_.get("vektor")
+                print(f"{fid}: Uhr {k}: Vektor-Masse (Ziffern {U['vektor']['ziffer']['hoehe']:.2f} m hoch, Strich {U['vektor']['ziffer']['b']:.3f} m, Stunde {U['vektor']['zeiger']['stunde_w']:.0f} Grad, "
+                      f"Minute {U['vektor']['zeiger']['minute_w']:.0f} Grad); druckbar Raster {U['druck_raster'].get('ok')} ({U['druck_raster'].get('grund')}), Vektor {(U['druck_vektor'] or {}).get('ok')}")
+            except Exception as e_:
+                U["vektor_fehler"] = f"{type(e_).__name__}: {e_}"; print(f"{fid}: Uhr {k}: Vektor-Masse FEHLER {U['vektor_fehler']} - es bleibt das Raster")
             print(f"{fid}: Uhr {k}: Zifferblatt aus {len(E['fotos'])} Einzelfotos (Gold {E['gold_anteil'] * 100:.0f} % der Scheibe, Zeiger aus {E['zeiger_foto']}) -> {aus}; "
                   + (f"Vektorkontur {len(E['kontur_n'])} Polygone, Fototoleranz {E['toleranz'] * 100:.1f} cm, IoU {E['kontur_guard']['iou']:.2f}" if "kontur_n" in E else f"KEINE Vektorkontur (Guard: {E['kontur_guard']['grund']}) -> Hoehenfeld"))
     return n

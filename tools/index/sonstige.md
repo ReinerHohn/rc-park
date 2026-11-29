@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (164)
+# Werkzeuge: sonstige (165)
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
@@ -144,6 +144,7 @@
 - `tools/triberg_wasserfall.py` [gen] Triberg-Wasserfall — ECHTER LASERSCAN (LGL-1m-LiDAR) als Basis, nur fuers Wasser leicht eingefraest. KEINE gestaltete Geometrie.
 - `tools/truss_kit.py` [gen] truss_kit.py — ZWEI-LAGEN-Gerüst: tragende 4mm-BALKEN (grob, voll) + dichte 2mm-STREBEN (Band).
 - `tools/tunnel_floor_portal.py` [-] tunnel_floor_portal.py — GLEISBETT (ganze Trasse) + PORTAL-GALERIE (Eingang) als Laser-Teile.
+- `tools/uhr_variante.py` [-] uhr_variante.py - RUECKPROJEKTIONS-TOR fuer Turmuhren: Raster (Zeichenmaske der Fotos) gegen Vektor-Baukasten (29.11.2026).
 - `tools/validate_bauwerk.py` [gen] validate_bauwerk.py — validiert ein BAUWERK-Modell gegen die Realität.
 - `tools/validate_modell.py` [gen] validate_modell.py — VALIDIERUNG: wie nah ist das erzeugte Modell an der Realität, und ist es ohne viel Nacharbeit lasercut-/druckbar?
 - `tools/variante_bauen.sh` [sh] variante_bauen.sh - Generator-Variante bauen UND PRUEFEN, DASS SIE SICH UNTERSCHEIDET. Falle (2026-11-01): sed-Muster griff nicht ("TWs = 2.6" statt "TWs, T0, T1 = 2.6,") -> drei "

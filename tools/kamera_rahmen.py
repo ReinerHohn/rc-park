@@ -45,6 +45,28 @@ def _sfm_zentren(A, namen=None):
     return out
 
 
+def verschiebung(obj, V):
+    """Rahmenverschiebung T_ des Werkzeugrahmens (X_w = X_modell + T_) aus FESTEN Bezuegen (29.11.2026, Befund B1 LOGBUCH_KETTE_LAUFZEIT_2026-11-29).
+    VORHER (kameras_aus_buendel.py:45): T_ = (-Mitte_xy, -Unterkante_z) des GERADE vorhandenen STL = Bau des Vorlaufs -> Zirkel Modell -> Kamera -> Modell: der
+    Stempel kippte 14/14 Laeufe zwischen e705380bde46 (z 0,028) und 015c3015c572 (z 0,039), jede Kippung machte alle abgeleiteten Kameras 'veraltet' und die Fotowahl
+    der Wand w00 kippte mit. JETZT: zentrierung 'achse' -> T_ = 0 (Werkzeugrahmen = Modellrahmen der Ausrichtung, haengt nur an der Ausrichtung).
+    zentrierung 'huelle' (Martinstor u. a.: das STL definiert den Rahmen) -> wie bisher aus dem STL, quelle 'stl' (Rueckfall, im Bericht genannt).
+    -> (T_ np.array(3), quelle 'fest_ausrichtung' | 'stl')."""
+    if obj.get("zentrierung", "huelle") == "achse": return np.zeros(3), "fest_ausrichtung"
+    lo, hi = V.min(0), V.max(0); c = (lo + hi) / 2
+    return np.array([-c[0], -c[1], -lo[2]]), "stl"
+
+
+def stempel_wechsel(schritte, neu_id, name="rahmen_stempel"):
+    """Waechter: Stempel des letzten Vorlaufs (letzte Notiz 'name' in den Schritten des Kettenberichts VOR diesem Aufruf) gegen neu_id.
+    -> (vorher_id oder None, Zeile oder None). Zeile = laute Meldung bei Wechsel."""
+    vor = next((e.get("rahmen") for e in reversed(schritte or []) if e.get("stufe") == name and e.get("rahmen")), None)
+    if vor and vor != neu_id:
+        return vor, (f"RAHMEN-STEMPEL GEWECHSELT {vor} -> {neu_id} gegenueber dem Vorlauf: alle Kameras liegen in einem anderen Werkzeugrahmen, abgeleitete werden "
+                     f"umgerechnet/gesperrt, Fotowahl/Punktzahlen koennen kippen - Ursache klaeren (neue Ausrichtung = gewollt; sonst Fehler)")
+    return vor, None
+
+
 def stempel(A, T_, ausrichtung_pfad="", zeit=None):
     """Rahmenstempel einer Ausrichtung (dict aus SFM-AUSRICHTUNG-*.json) mit Rahmenverschiebung T_ des Werkzeugrahmens."""
     T = A["transformation"]; T_ = [round(float(x), 4) for x in T_]

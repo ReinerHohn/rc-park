@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""stand_huelle.py - GESCHLOSSENER STAND: ein eingefrorener Stand (tools/bauteil_schleife.py einfrieren) darf nicht still an Dateien AUSSERHALB des Standes haengen (29.11.2026).
+Verwandt/Vorlaeufer: tools/bauteil_schleife.py (einfrieren/lauf/pruefen/schliessen rufen dies auf; verknuepft_im_stand() = Vorlaeufer nur fuer Verknuepfungen unter
+repo/modelle), tools/code_stand.py (Code-Stand des Standes), tools/kette_preflight.py:teilbau_in_objekt (Gegenrichtung: Teilbau-Pfade in der echten objekt.json).
+Synonyme: eingefroren ist nicht eingefroren, Live-Daten, Aussenverweis, absoluter Pfad, Stand haengt am Datenordner, Reproduzierbarkeit, Pod fehlt Datei.
+
+ANLASS: stand_20261129_032940 (schwabentor-1122): daten/ebenen/ebenen.json verwies mit ABSOLUTEN Pfaden auf /media/oem/scan/rc-park_daten/<ziel>/ebenen/<id>/sweep.npz
+(Live-Ordner) statt auf die Kopie im Stand; Kettenlauf 1129b ueberschrieb sie 13:27-13:35, auf dem Pod fehlten sie (Bestand-Tor: 22 Eingangswerte NICHT GEMESSEN).
+Ursache-Klasse: einfrieren kopierte die ORDNER, schrieb aber die Verweise IN den Dateien nicht um - jede Stufe, die einen Pfad aus einer eingefrorenen JSON liest,
+las weiter den Live-Stand. Messung am Stand 032940: 2341 Aussenverweise (154 in Live-Ordner der kopierten Daten, 127 Dateien sonst ausserhalb 5,5 GB, ...).
+
+VERWEIS = JSON-Zeichenkette (beliebig tief), die als GANZES ein absoluter Pfad ist (keine Leerzeichen; Logzeilen mit eingebettetem Pfad liest kein Werkzeug als Datei),
+npz-Feld mit Text-Dtype ebenso, und jede Verknuepfung im Stand. stand.json (Herkunft: repo/daten des Laufs) wird bewusst NICHT geprueft. Aussen = zeigt nicht in den Stand.
+ARTEN je Aussenverweis (aussenverweise()):
+  abgebildet  - liegt unter einer Quelle, die in den Stand KOPIERT wurde (Abbildung Quelle -> Stand) -> schliessen() schreibt um (der eigentliche Fehler vom 29.11.)
+  kopieren    - Datei sonst ausserhalb -> schliessen() kopiert nach <stand>/aussen/<absoluter pfad> + schreibt um (kleinste zuerst bis zur Grenze AUSSEN_MAX_ANTEIL)
+  fest        - nicht kopiert, Fingerabdruck in <stand>/aussen.json (Datei: Groesse+mtime; Ordner: Anzahl+Summe+neueste mtime): Fotos (unveraenderlich, ist_foto),
+                was die Kopiergrenze sprengt (gross: SfM, LoD2) und Ordner ausserhalb. pruefen vergleicht: stimmt -> geschlossen, geaendert/fehlt -> ROT
+  verknuepft  - liegt unter einer erklaerten Nur-Lese-Verknuepfung des Standes (bauteil_schleife.DATEN_VERKNUEPFT: daten/pipe, fotos, video_frames) -> erlaubt, gezaehlt
+  tot         - Ziel existiert nicht -> auf <stand>/aussen/... umgeschrieben (kann nie wieder still live werden)
+  ordner      - Ordner ausserhalb ohne Fingerabdruck -> offen
+GESCHLOSSEN = keine offenen Verweise (abgebildet/kopieren/tot/ordner) und jeder Fingerabdruck stimmt.
+NACH DEM LAUFENDE geaenderte Aussendatei (schliessen nur_bis): wird NICHT kopiert (kaeme aus heutiger Lage, nicht vom Laufzeitpunkt), Verweis zeigt unter aussen/ ins
+Leere, Liste laut im Bericht + aussen.json 'nach_laufende_nicht_uebernommen' (ein Teilbau, der sie braucht, scheitert sichtbar statt still heute zu lesen).
+Aufruf (Diagnose, schreibt nichts): stand_huelle.py <stand> [--abbildung QUELLE=STAND ...] [--json] -> rc 0 geschlossen, 1 Aussenverweise (Liste), 3 Aufruf.
+Test: tools/test_stand_huelle.py. Python: Standardbibliothek + numpy (nur npz; ohne numpy: npz NICHT GEPRUEFT = nicht geschlossen).
+"""
+import os, sys, json, shutil, zipfile
+
+TEXT_ENDUNG = (".json",)
+NPZ_ENDUNG = (".npz",)
+FOTO_ENDUNG = (".jpg", ".jpeg", ".png", ".heic", ".tif", ".tiff")
+OHNE = ("stand.json", "aussen.json")                 # Herkunfts-/Huellenbuchfuehrung, keine Eingaben
+# Schwelle (Register tools/schwellen_register.json, Herleitung kopiergrenze()): Anteil der zusaetzlich kopierten Aussendateien an der Groesse des Standes selbst.
+AUSSEN_MAX_ANTEIL = 1.0
+
+
+def ist_foto(p):
+    """Standard-Praedikat 'unveraenderlich': Fotodatei (Originale/Videobilder/Bilder werden nicht an Ort ueberschrieben - der Fingerabdruck prueft es)."""
+    return p.lower().endswith(FOTO_ENDUNG)
+
+
+def _unter(p, wurzel):
+    p = os.path.normpath(p); w = os.path.normpath(wurzel)
+    return p == w or p.startswith(w.rstrip(os.sep) + os.sep)
+
+
+def ist_pfad(s):
+    return isinstance(s, str) and len(s) > 1 and s.startswith("/") and not any(c.isspace() for c in s) and "\x00" not in s
+
+
+def _strings(o):
+    if isinstance(o, str): yield o
+    elif isinstance(o, dict):
+        for k, v in o.items(): yield from _strings(k); yield from _strings(v)
+    elif isinstance(o, list):
+        for v in o: yield from _strings(v)
+
+
+def _ersetze(o, f):
+    if isinstance(o, str): return f(o)
+    if isinstance(o, dict): return {_ersetze(k, f): _ersetze(v, f) for k, v in o.items()}
+    if isinstance(o, list): return [_ersetze(v, f) for v in o]
+    return o
+
+
+def _np():
+    try:
+        import numpy as np; return np
+    except ImportError: return None
+
+
+def _npz_strings(p, np):
+    with np.load(p, allow_pickle=False) as z:
+        for k in z.files:
+            try: a = z[k]
+            except ValueError: continue                     # Objekt-Arrays (pickle) werden nicht geladen
+            if a.dtype.kind in "US":
+                for s in a.ravel().tolist(): yield s.decode("utf-8", "replace") if isinstance(s, bytes) else s
+
+
+def _alle_dateien(stand):
+    for d, ds, fs in os.walk(stand):
+        ds[:] = [x for x in ds if not os.path.islink(os.path.join(d, x))]
+        for f in fs: yield os.path.join(d, f)
+
+
+def verweise(stand):
+    """-> (Liste dict(datei, quelle json|npz|link, pfad), Liste nicht pruefbarer Dateien)."""
+    V = []; unpruefbar = []; np = None
+    for d, ds, fs in os.walk(stand):
+        for x in list(ds):
+            if os.path.islink(os.path.join(d, x)): V.append(dict(datei=os.path.relpath(os.path.join(d, x), stand), quelle="link", pfad=os.readlink(os.path.join(d, x)))); ds.remove(x)
+        for f in fs:
+            p = os.path.join(d, f); rel = os.path.relpath(p, stand)
+            if os.path.islink(p): V.append(dict(datei=rel, quelle="link", pfad=os.readlink(p))); continue
+            if rel in OHNE: continue
+            if f.endswith(TEXT_ENDUNG):
+                try: o = json.load(open(p))
+                except (ValueError, UnicodeDecodeError, OSError) as e: unpruefbar.append(f"{rel}: {type(e).__name__}"); continue
+                V += [dict(datei=rel, quelle="json", pfad=s) for s in sorted(set(_strings(o))) if ist_pfad(s)]
+            elif f.endswith(NPZ_ENDUNG):
+                np = np or _np()
+                if np is None: unpruefbar.append(f"{rel}: numpy fehlt - npz NICHT GEPRUEFT"); continue
+                try: V += [dict(datei=rel, quelle="npz", pfad=s) for s in sorted(set(_npz_strings(p, np))) if ist_pfad(s)]
+                except (OSError, ValueError, zipfile.BadZipFile) as e: unpruefbar.append(f"{rel}: {type(e).__name__}")
+    for v in V:
+        if v["quelle"] == "link" and not v["pfad"].startswith("/"): v["pfad"] = os.path.normpath(os.path.join(stand, os.path.dirname(v["datei"]), v["pfad"]))
+    return V, unpruefbar
+
+
+def _abbilden(p, abbildung):
+    for q, z in sorted(abbildung.items(), key=lambda t: -len(t[0])):
+        q = os.path.normpath(q)
+        if _unter(p, q): return z if os.path.normpath(p) == q else os.path.normpath(z + p[len(q):])
+    return None
+
+
+def _groesse(p):
+    try: return os.path.getsize(p)
+    except OSError: return 0
+
+
+def aussen_ziel(stand, p):
+    return os.path.join(stand, "aussen", os.path.normpath(p).lstrip("/"))
+
+
+def fingerabdruck(p):
+    """Datei: Groesse + mtime_ns; Ordner (rekursiv, ohne Verknuepfungen zu verfolgen): Anzahl, Summe, neueste mtime_ns."""
+    if os.path.isdir(p):
+        n = s = m = 0
+        for f in _alle_dateien(p):
+            try: st = os.lstat(f)
+            except OSError: continue
+            n += 1; s += st.st_size; m = max(m, st.st_mtime_ns)
+        return dict(ordner=True, anzahl=n, groesse=s, mtime_ns=m)
+    st = os.stat(p); return dict(groesse=st.st_size, mtime_ns=st.st_mtime_ns)
+
+
+def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto):
+    """Alle Aussenverweise des Standes mit Art und Groesse. abbildung {quelle: ziel im stand}; verknuepft = Pfade relativ zum Stand erklaerter
+    Nur-Lese-Verknuepfungen (z. B. daten/pipe); fest = Praedikat pfad -> bool fuer unveraenderliche Dateien (Fingerabdruck statt Kopie)."""
+    stand = os.path.abspath(stand); abbildung = abbildung or {}
+    V, unpruefbar = verweise(stand)
+    vk_stand = [os.path.join(stand, r) for r in verknuepft if os.path.islink(os.path.join(stand, r))]
+    vk_ziele = [os.path.realpath(x) for x in vk_stand]
+    FA = {}
+    try: FA = json.load(open(os.path.join(stand, "aussen.json"))).get("fest") or {}
+    except (OSError, ValueError): pass
+    A = []
+    for v in V:
+        p = os.path.normpath(v["pfad"])
+        if v["quelle"] == "link" and os.path.join(stand, v["datei"]) in vk_stand: A.append(dict(v, art="verknuepft", groesse=0)); continue
+        if _unter(p, stand):
+            if any(_unter(p, s) for s in vk_stand): A.append(dict(v, art="verknuepft", groesse=0))
+            continue
+        if any(_unter(p, w) for w in vk_ziele): A.append(dict(v, art="verknuepft", groesse=0)); continue
+        z = _abbilden(p, abbildung)
+        if z is not None: A.append(dict(v, art="abgebildet", ziel=z, groesse=0)); continue
+        da = os.path.exists(p)
+        if p in FA or (da and os.path.isfile(p) and fest(p)):
+            fa = FA.get(p); A.append(dict(v, art="fest", groesse=_groesse(p), fingerabdruck_ok=(da and fa == fingerabdruck(p)) if fa else None)); continue
+        if not da: A.append(dict(v, art="tot", groesse=0, ziel=aussen_ziel(stand, p)))
+        elif os.path.isdir(p): A.append(dict(v, art="ordner", groesse=0))
+        else: A.append(dict(v, art="kopieren", groesse=_groesse(p), ziel=aussen_ziel(stand, p)))
+    return A, unpruefbar
+
+
+def offen(A, unpruefbar=()):
+    """Verweise, die den Stand NICHT geschlossen sein lassen + unpruefbare Dateien."""
+    o = [a for a in A if a["art"] in ("abgebildet", "kopieren", "tot", "ordner") or (a["art"] == "fest" and a.get("fingerabdruck_ok") is not True)]
+    return o + [dict(datei=u, quelle="?", pfad="", art="unpruefbar", groesse=0) for u in unpruefbar]
+
+
+def eigengroesse(stand):
+    return sum(_groesse(f) for f in _alle_dateien(stand))
+
+
+def kopiergrenze(stand_bytes, anteil=AUSSEN_MAX_ANTEIL):
+    """Herleitung AUSSEN_MAX_ANTEIL: der Stand ist die Kopie dessen, was der Lauf SCHREIBT (032940: 1,8 GB). Was darueber hinaus kopiert werden muesste, ist eine
+    andere Datenklasse (Eingaben wie SfM-Modelle 1,1-1,9 GB, LoD2 1,5 GB) - sie wird nicht still verdoppelt, sondern per Fingerabdruck festgehalten.
+    Grenze = anteil x Groesse des Standes (der Stand waechst hoechstens auf das Doppelte)."""
+    return int(anteil * stand_bytes)
+
+
+def zeilen(A, unpruefbar=(), max_n=8):
+    o = offen(A, unpruefbar)
+    n_vk = sum(a["art"] == "verknuepft" for a in A); n_f = sum(a["art"] == "fest" and a.get("fingerabdruck_ok") is True for a in A)
+    if not o: return [f"Stand ist geschlossen (Verweise: {n_vk} ueber erklaerte Nur-Lese-Verknuepfungen, {n_f} ausserhalb mit stimmendem Fingerabdruck)"]
+    z = [f"STAND NICHT GESCHLOSSEN: {len(o)} Aussenverweise ({n_vk} verknuepft erlaubt, {n_f} Fingerabdruck stimmt)"]
+    for art in ("abgebildet", "kopieren", "tot", "ordner", "fest", "unpruefbar"):
+        g = [a for a in o if a["art"] == art]
+        if not g: continue
+        z.append(f"  {art}{' (Fingerabdruck fehlt/geaendert)' if art == 'fest' else ''}: {len(g)} Verweise in {len({a['datei'] for a in g})} Dateien, "
+                 f"{sum({a['pfad']: a['groesse'] for a in g}.values()) / 2 ** 20:.1f} MB ({len({a['pfad'] for a in g})} Ziele)")
+        z += [f"    {a['datei']} -> {a['pfad']}" + (f" ({a['groesse'] / 2 ** 20:.1f} MB)" if a["groesse"] else "") for a in sorted(g, key=lambda a: -a["groesse"])[:max_n]]
+    return z
+
+
+def _umschreiben_json(p, f):
+    o = json.load(open(p)); n = _ersetze(o, f)
+    if n != o: json.dump(n, open(p, "w"), indent=1, ensure_ascii=False); return True
+    return False
+
+
+def _umschreiben_npz(p, f, np):
+    with np.load(p, allow_pickle=False) as z: d = {k: z[k] for k in z.files}
+    neu = {}
+    for k, a in d.items():
+        if a.dtype.kind in "US":
+            alt = [s.decode() if isinstance(s, bytes) else s for s in a.ravel().tolist()]; nn = [f(s) for s in alt]
+            if nn != alt: neu[k] = np.array(nn).reshape(a.shape)
+    if not neu: return False
+    gepackt = any(i.compress_type != zipfile.ZIP_STORED for i in zipfile.ZipFile(p).infolist())
+    d.update(neu); tmp = p + ".umschreiben.npz"
+    (np.savez_compressed if gepackt else np.savez)(tmp, **d); os.replace(tmp, p); return True
+
+
+def umschreiben_in(wurzel, abbildung):
+    """Alle Verweise (json/npz-Texte, Verknuepfungen) unter wurzel, die unter einer Quelle der Abbildung liegen, auf das Ziel umschreiben (Verknuepfte Ordner
+    werden nicht betreten). Fuer Kopien eines Standes (Teilbau-Ordner, .tmp -> endgueltig). -> Liste umgeschriebener Dateien (relativ)."""
+    V, _ = verweise(wurzel); karte = {}
+    for v in V:
+        z = _abbilden(os.path.normpath(v["pfad"]), abbildung)
+        if z is not None: karte[os.path.normpath(v["pfad"])] = z
+    f = lambda s: karte.get(os.path.normpath(s), s) if ist_pfad(s) else s
+    geaendert = []; np = None
+    for rel in sorted({v["datei"] for v in V if os.path.normpath(v["pfad"]) in karte}):
+        p = os.path.join(wurzel, rel); q = next(v["quelle"] for v in V if v["datei"] == rel)
+        if q == "link": z = f(os.readlink(p)); os.unlink(p); os.symlink(z, p); geaendert.append(rel)
+        elif q == "json" and _umschreiben_json(p, f): geaendert.append(rel)
+        elif q == "npz":
+            np = np or _np()
+            if _umschreiben_npz(p, f, np): geaendert.append(rel)
+    return geaendert
+
+
+def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=None, nur_bis=None):
+    """Schliesst den Stand: abgebildete Verweise umschreiben; Aussendateien kleinste zuerst bis grenze_bytes kopieren + umschreiben, der Rest (zu gross)
+    und Ordner ausserhalb mit Fingerabdruck; tote umschreiben. nur_bis (Epoche, Laufende): eine zu kopierende Aussendatei mit mtime > nur_bis -> ValueError
+    (kaeme aus heutiger Lage). -> (zeilen, offen_danach)."""
+    stand = os.path.abspath(stand); A, unp = aussenverweise(stand, abbildung, verknuepft, fest)
+    if unp: raise ValueError("nicht pruefbar: " + "; ".join(unp[:6]))
+    kand = {}
+    for a in A:
+        if a["art"] == "kopieren": kand[os.path.normpath(a["pfad"])] = a
+    spaet = sorted(p for p in kand if nur_bis is not None and os.path.getmtime(p) > nur_bis)
+    for p in spaet: kand.pop(p)                          # kaeme aus heutiger Lage, nicht vom Laufzeitpunkt -> NICHT uebernommen (Verweis wird tot, laut gemeldet)
+    g = kopiergrenze(eigengroesse(stand)) if grenze_bytes is None else grenze_bytes
+    kop, gross, summe = {}, [], 0
+    for p, a in sorted(kand.items(), key=lambda t: t[1]["groesse"]):
+        if summe + a["groesse"] <= g: kop[p] = a; summe += a["groesse"]
+        else: gross.append(p)
+    for p, a in kop.items():
+        os.makedirs(os.path.dirname(a["ziel"]), exist_ok=True); shutil.copy2(p, a["ziel"])
+    karte = {os.path.normpath(a["pfad"]): a["ziel"] for a in A if a["art"] in ("abgebildet", "tot") or (a["art"] == "kopieren" and os.path.normpath(a["pfad"]) in kop)}
+    karte.update({p: aussen_ziel(stand, p) for p in spaet})
+    geaendert = umschreiben_in(stand, karte)          # Karte exakter Pfade (Abbildung eines Pfades auf sich selbst = genau dieser Pfad)
+    alt = {}
+    try: alt = json.load(open(os.path.join(stand, "aussen.json")))
+    except (OSError, ValueError): pass
+    FA = dict(alt.get("fest") or {})
+    for a in A:
+        p = os.path.normpath(a["pfad"])
+        if p not in FA and os.path.exists(p) and (a["art"] == "fest" or a["art"] == "ordner" or p in gross): FA[p] = fingerabdruck(p)
+    json.dump(dict(hinweis="Aussenverweise des Standes (tools/stand_huelle.py): kopiert = Kopie unter aussen/, fest = nicht kopiert, Fingerabdruck",
+                   fest=FA, kopiert={**(alt.get("kopiert") or {}), **{p: a["ziel"] for p, a in kop.items()}}, zu_gross_nicht_kopiert=sorted(gross),
+                   nach_laufende_nicht_uebernommen=sorted(set((alt.get("nach_laufende_nicht_uebernommen") or []) + spaet)),
+                   umgeschrieben=sorted(set((alt.get("umgeschrieben") or []) + geaendert)), grenze_bytes=g),
+              open(os.path.join(stand, "aussen.json"), "w"), indent=1, ensure_ascii=False)
+    A2, u2 = aussenverweise(stand, abbildung, verknuepft, fest)
+    z = [f"Huelle: {len(geaendert)} Dateien umgeschrieben, {len(kop)} Aussendateien kopiert ({summe / 2 ** 20:.1f} MB, Grenze {g / 2 ** 20:.0f} MB), "
+         f"{len(gross)} zu gross (Fingerabdruck), {len(FA)} Fingerabdruecke"]
+    if spaet: z += [f"  ACHTUNG {len(spaet)} Aussendateien NACH dem Laufende geaendert - NICHT uebernommen (Verweis zeigt ins Leere unter aussen/, kaeme sonst aus heutiger Lage):"] + [f"    {p}" for p in spaet[:12]]
+    return z + zeilen(A2, u2), offen(A2, u2)
+
+
+def main(a):
+    if not a or a[0] in ("-h", "--help"): print(__doc__); return 3
+    ab = {}; i = 1
+    while i < len(a):
+        if a[i] == "--abbildung" and i + 1 < len(a): q, z = a[i + 1].split("=", 1); ab[q] = z; i += 2
+        else: i += 1
+    A, u = aussenverweise(a[0], ab, verknuepft=("daten/pipe", "daten/fotos", "daten/video_frames"))
+    if "--json" in a: print(json.dumps(dict(offen=offen(A, u)), indent=1, ensure_ascii=False))
+    else: print("\n".join(zeilen(A, u)))
+    return 1 if offen(A, u) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,8 +1,9 @@
-# Werkzeuge: wolke_dicht (104)
+# Werkzeuge: wolke_dicht (107)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
 - `tools/dach_profil_wolke.py` [gen] dach_profil_wolke.py - DACH ALS SCHICHTPROFIL AUS DER DICHTEN WOLKE (Ueberstand, Neigung, Laterne ohne Musterteil), 21.11.2026.
+- `tools/dach_punkte.py` [seg] dach_punkte.py <objekt.json> [--schreiben] [--bild PFAD] [--max_kameras N] [--laser/--ohne_laser] - ZELTDACH AUS TRIANGULIERTEN FOTOKANTEN-PUNKTEN (Vektor statt Huelle).
 - `tools/dach_wolke_fit.py` [-] dach_wolke_fit.py - Satteldach-Parameter (baukasten 'satteldach') per CMA-ES in die Punktwolke einpassen (nur Wolkenabstand, ohne Foto): schnell, viele Auswertungen. Ziel: Mittel(m
 - `tools/dicht_ausrichten.py` [gen] dicht_ausrichten.py <fused.ply> <T.npz> <aus_prefix> [--max N] Dichte COLMAP-Wolke mit der Aehnlichkeitstransformation (R,s,t aus iphone_ausrichten.py) in den Netzrahmen legen: p' 
 - `tools/dicht_bildwahl.py` [col] dicht_bildwahl.py <sparse_ein> <sparse_aus> - Bildauswahl fuer die dichte Wolke (Tiefenkarten = teuerster Schritt). Lehre Schwabentor 2026-11-14 (Nutzer: 'koennen wir nicht weiter 
@@ -16,10 +17,12 @@
 - `tools/dicht_vorpruefung.py` [-] dicht_vorpruefung.py - billige Schranke VOR einer teuren dichten Rechnung (Sweetspot-Ziel: viele Modelle in kurzer Zeit; Lehre aus der Bodenwolke 3.11., >1 h GPU).
 - `tools/dichte_diagnose.py` [col] dichte_diagnose.py - WARUM ist die dichte Wolke an einer Stelle duenn? Foto-Bedarf oder Rechen-Bedarf? (Nutzer 26.11.2026, generisch fuer jedes Objekt)
 - `tools/dichte_nachtrag.py` [col] dichte_nachtrag.py <voll-sparse> <dicht-ordner> <bilder-ordner> <aus-ordner> --zelle x0 x1 y0 y1 --ausrichtung SFM-AUSRICHTUNG.json [--min_punkte 20]
+- `tools/drehprofil_punkte.py` [-] drehprofil_punkte.py - DREHPROFIL ALS PUNKTE aus guten Fotos (V3-Rezept, 29.11.2026): Laterne/Haube = wenige Profilpunkte (Krempe, Haubenfuss, Bauch, Hals, Knauf, Spitze + Formbeiw
 - `tools/fassade_tiefe.py` [seg] fassade_tiefe.py <objekt.json> <fassaden-ordner> <nr> [--zelle 0.04] [--w -0.8 2.5] [--dw 0.05] [--fotos a,b,...] [--min_m2 0.5] [--min_w 0.25]
 - `tools/fenster_tiefe_tor.py` [-] fenster_tiefe_tor.py - Fensterliste (audit/fenster_auto.json) mit dem Ebenen-Sweep pruefen und ergaenzen (21.11.2026, Kettenstufe 'bauplan').
 - `tools/foto_punkt_picker.py` [seg] foto_punkt_picker.py — erzeugt eine eigenständige HTML-Seite zum PRÄZISEN Markieren von Modell-Passpunkten in einem Foto (Handy/Desktop). Du klickst die bekannten Bauwerks-Punkte (
 - `tools/fusion_vorab.py` [-] fusion_vorab.py - EINE Fusion je Kettenlauf statt zwei (24.11.2026, Laufzeit-Bericht 1122z: TEILFUSION 470 s in 'sfm' + 445 s in 'neu_fusionieren').
+- `tools/galerie_punkte.py` [seg] galerie_punkte.py - GALERIE-MASSE ALS PUNKTE AUS GUTEN FOTOS (V3-Rezept Schritt 1, 29.11.2026, Nutzer: "nutzen wir das jetzt endlich auch mal?").
 - `tools/gruppen_punkt_tor.py` [col] gruppen_punkt_tor.py <sparse> <objekt.json> <picks.json> [--tol 0.3] - TOR: derselbe Objektpunkt, aus verschiedenen FOTOGRUPPEN trianguliert, muss zusammenfallen.
 - `tools/handy_dicht_nachlauf.sh` [sh] handy_dicht_nachlauf.sh - zweite Nachtstufe nach tools/handy_nachlauf.sh: dichte Wolke der registrierten Handyfotos 26.11. (Schwabentor). Wartet auf "FERTIG" in $Z/nachlauf.log, da
 - `tools/handy_fusion_nachlauf.sh` [sh] handy_fusion_nachlauf.sh - Mehrmethoden-Fusion der Handy-Teilmodell-Wolke (Nutzer 27.11.: "mehrere Methoden, mergen, lieber mehr Zeit, hoehere Qualitaet"). A = Teilfusion (laeuft a
