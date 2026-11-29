@@ -439,7 +439,9 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
                     wv = float(np.max(wi))                                            # Scheitel des Rundkoerpers im Umriss (P90 0,11 statt 0,15: F1 0,634 statt 0,677)
                     vorn_ring = sum(1 for x in wr if x > ws + hp_ - 0.005)               # der Koerper steht auch AUSSERHALB des Umrisses vor (Rundkoerper), nicht nur Relief/Beulen darin
                     if wv > ws + hp_ - 0.005 and vorn_ring >= 2:
-                        h_alt = h_; h_ = round(wv - ws + RUND_VOR + (h_ if vm_ else 0.0), 3); rund = True   # Modellbau-Vorstand (Runde 8) auch vor dem Rundkoerper
+                        # Runde 9: KEIN Modellbau-Vorstand vor dem Rundkoerper - Bestand-Tor tuer_f04 faellt monoton mit ihm (Stand 0: 0,810, r8b 0,35 mm: 0,748,
+                        # r9 0,8 mm: 0,612); das Portal steht ohnehin tangential vor dem Zylinder (sichtbar ohne Zuschlag)
+                        h_alt = h_; h_ = round(wv - ws + RUND_VOR, 3); rund = True
                         aus.append(f"{fid} u {f['u0']:.2f}: Oberflaeche im Gewaende bis {wv - ws:+.2f} m vor dem Ring (Rundkoerper) -> Gewaende {h_alt:.2f} -> {h_:.2f} m (RUND_VOR {RUND_VOR})")
             if h_ > 0:
                 s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in um]
