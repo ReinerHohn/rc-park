@@ -137,3 +137,4 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
+- Grundkoerper Westwand-Drehung (Agent R3/R4, Zweig worktree-agent-a8a6143ac0aa2ecd0, NICHT gemergt): 2 Runden ohne Gewinn (Gesims f03 0,424->0,377, NW-Ecke 0,708->0,681) -> eingestellt 17:55. Offen: Tauschtest parallel-alt auf Fotokanten-Flucht (Drehung vs Lage); Hypothese Sweep misst Steinrelief statt Bauflucht.
