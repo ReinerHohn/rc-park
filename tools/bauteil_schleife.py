@@ -13,6 +13,8 @@ Rueckmeldung alle 4 h buendelte viele Fixes ohne Zuordnung. Der Handbau kam weit
   bauteil_schleife.py einfrieren <ziel> [--repo REPO] [--wurzel W]       nach einem VOLLEN Lauf (CPU, Kopie ~1,5 GB, ~1 min) -> W/<ziel>/stand_<laufstart>/
   bauteil_schleife.py plan <ziel> <bauteil> [--stand DIR] [--wurzel W]   Stufen, Guard, erwartete Dauer (SCHAETZUNG aus den Stufenzeiten des Standes); schreibt nichts
   bauteil_schleife.py lauf <ziel> <bauteil> [--stand DIR] [--wurzel W]   Teilbau (als Job, Skill langer-job) -> W/<ziel>/teil_<bauteil>_<zeit>/
+  bauteil_schleife.py pruefen <stand>                                     HUELLE (29.11.): "Stand ist geschlossen" (rc 0) oder Liste der Aussenverweise (rc 5); schreibt nichts
+  bauteil_schleife.py schliessen <stand> [--trocken] [--heutige_lage]     alten Stand nachtraeglich schliessen (tools/stand_huelle.py); --trocken = nur zeigen
 Standard W = /media/oem/rcdaten/rc-park_teilbau (gross, nie Root). <bauteil> = Name aus hand_vergleich (galerie, uhr, tor, ...; `liste`).
 
 ABLAUF lauf: Stand (Objektordner modelle/<ziel>, Generator-Rumpf, STL, Datenordner fassade/fassade_fein/kanten/ebenen/bauplan, Kettenbericht) -> Kopie in den
@@ -33,13 +35,19 @@ eingefrorene Ausgabe dieser Stufe veraltet -> Gruppe kanten/fototor/fenster/baup
 Gruppe fassaden (NICHT_TEILBAR: schreibt ins SfM-Netz pipe/openmvs und loescht die Mono-Reliefs vor dem Neurechnen): VERWEIGERT (rc 2) mit Grund, voller Lauf noetig.
 Bau-Bausteine (Tuer/Fenster/Relief-Koerper/Gewaende) laufen im Generator - jeder Teilbau baut neu, ihre Aenderung macht keinen Stand veraltet.
 Ebenso verweigert: fehlende eingefrorene Eingabe, letzter Lauf ohne Ergebnis/abgebrochen, Kette laeuft gerade fuer dieses Objekt, zu wenig Platz.
-Exit: 0 Teilbau gelaufen (Urteil im Ergebnis), 2 verweigert (Guard), 3 Aufruf, 4 Teilbau-Kette mit Fehler.
+HUELLE (29.11.2026, stand_20261129_032940: ebenen.json zeigte auf die LIVE-sweep.npz, Lauf 1129b ueberschrieb sie, Pod fehlten sie): einfrieren schreibt alle
+Verweise in json/npz des Standes, die in die kopierten Quellen (Datenordner-Teile DATEN_KOPIE, modelle/<ziel>, Generator, STL) zeigen, auf die Kopie um, kopiert
+sonstige Aussendateien nach <stand>/aussen/ (Grenze stand_huelle.AUSSEN_MAX_ANTEIL) bzw. haelt zu grosse/Fotos/Ordner per Fingerabdruck fest (aussen.json);
+eine Aussendatei, die NACH dem Laufende geaendert wurde, wird nicht uebernommen (laute Zeile); nicht schliessbar (unlesbare json/npz) = verweigert. lauf verweigert einen nicht geschlossenen Stand (pruefen) und schreibt in
+der Teilbau-Kopie die Stand-Pfade auf die Kopie um (ein Teilbau liest/schreibt nie im Stand oder im Live-Ordner).
+Exit: 0 Teilbau gelaufen (Urteil im Ergebnis), 2 verweigert (Guard), 3 Aufruf, 4 Teilbau-Kette mit Fehler, 5 pruefen: Stand nicht geschlossen.
 """
 import os, sys, re, ast, json, glob, time, shutil, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(T)
 sys.path.insert(0, T)
 from code_stand import stand_und_teile, teile_unterschied, erreichbar
+import stand_huelle as SH
 
 WURZEL = os.environ.get("RCPARK_TEILBAU_WURZEL", "/media/oem/rcdaten/rc-park_teilbau")
 DATEN = "/media/oem/scan/rc-park_daten"
@@ -61,8 +69,8 @@ HINWEIS = "TEILBAU - kein Ersatz fuer den vollen Lauf"
 # FOLGE: misst das GEBAUTE Modell und korrigiert es im letzten Bau (bauteile.hoehen_aus_json) - ein eingefrorener Wert stammt vom alten Modell; laeuft darum in
 # jeder Familie mit (wie im vollen Lauf nach dem Bau des Bauplans), kostet ~10 s + einen Bau.
 FOLGE_STUFEN = ["bauplan_hoehen"]
-_NACHBAU = ("bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle", "bauplan_spitze_umriss", "bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_vorbau_fototor")
-_VORBAU = ["bauplan_sweep_f*", "bauplan_vorbauten", "bauplan_ebenen", "bauplan_ebenen_masse", "bauplan_vorbau_beleg", "bauplan_vorbau_fototor"]
+_NACHBAU = ("bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle", "bauplan_spitze_umriss", "bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_dach_punkte", "bauplan_vorbau_fototor")
+_VORBAU = ["bauplan_sweep_f*", "bauplan_vorbauten", "bauplan_ebenen", "bauplan_ebenen_masse", "bauplan_galerie_punkte", "bauplan_vorbau_beleg", "bauplan_vorbau_fototor"]
 _TOR = ["oeffnungen_bogen", "oeffnungen_durchfahrt", "bauplan_oeffnungen_wandbild", "bauplan_oeffnungen_durchfahrt", "bauplan_bogen_gewaende"]
 FAMILIEN = {
     "galerie": dict(stufen=_VORBAU, zonen=["vorbau_"]),
@@ -73,7 +81,7 @@ FAMILIEN = {
     "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende",
                                      "bauplan_laibung", "bauplan_sohlbank", "bauplan_fenster_form_tor"], zonen=["fenster_"]),
     "laterne": dict(stufen=["bauplan_spitze_umriss", "bauplan_laterne_foto"], zonen=["laterne", "spitze"]),
-    "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto"], zonen=["dachflaeche", "traufe"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)
+    "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_dach_punkte"], zonen=["dachflaeche", "traufe"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)
     "treppenturm": dict(stufen=["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle"], zonen=["rund"]),
     "umgang": dict(stufen=["bauplan_umgang"], zonen=["umgang"]),
     "eckquader": dict(stufen=["bauplan_ortsteine"], zonen=["ortsteine"]),
@@ -177,7 +185,9 @@ def _repo_des_objekts(ziel, repo=None):
     raise Verweigert(f"kein Objektordner modelle/{ziel} mit audit/ in {kand}")
 
 
-def _platz(pfad, noetig_b, reserve_gb=15):
+def _platz(pfad, noetig_b, reserve_gb=None):
+    # 29.11.2026: Mindestplatz 15 GB gilt fuer die interne SSD (CLAUDE.md); auf dem Mess-Pod (Pod-Platte 40 GB, geteilt) per RCPARK_TEILBAU_RESERVE_GB kleiner
+    reserve_gb = float(os.environ.get("RCPARK_TEILBAU_RESERVE_GB", "15")) if reserve_gb is None else reserve_gb
     os.makedirs(pfad, exist_ok=True); frei = shutil.disk_usage(pfad).free
     if frei < noetig_b + reserve_gb * 2 ** 30: raise Verweigert(f"zu wenig Platz auf {pfad}: frei {frei / 2 ** 30:.1f} GB < {noetig_b / 2 ** 30:.1f} GB + {reserve_gb} GB Mindestplatz")
 
@@ -239,7 +249,7 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     sd = os.path.join(wurzel, ziel, "stand_" + start.replace("-", "").replace(" ", "_").replace(":", ""))
     if os.path.exists(os.path.join(sd, "stand.json")): print(f"Stand schon eingefroren: {sd}"); return sd
     quellen = [Z, stl, gen] + [os.path.join(D, n) for n in DATEN_KOPIE if os.path.exists(os.path.join(D, n))]
-    _platz(wurzel, sum(_groesse(q) for q in quellen))
+    _platz(wurzel, int((1 + SH.AUSSEN_MAX_ANTEIL) * sum(_groesse(q) for q in quellen)))      # + Aussendateien der Huelle (hoechstens AUSSEN_MAX_ANTEIL x Stand)
     tmp = sd + ".tmp"
     if os.path.exists(tmp): raise Verweigert(f"{tmp} existiert (abgebrochenes Einfrieren?) - ansehen, dann beiseite legen")
     os.makedirs(os.path.join(tmp, "repo", "modelle", "stl"))
@@ -254,7 +264,13 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     json.dump(dict(ziel=ziel, quelle=B.get("quelle"), lauf_start=start, lauf_ende=E.get("zeit"), lauf_rc=E.get("rc"), repo=repo, daten=D,
                    stl=os.path.relpath(stl, repo), stufen=stufen, eingefroren=time.strftime("%Y-%m-%d %H:%M:%S"), hinweis=HINWEIS + " (Eingabe-Stand)"),
               open(os.path.join(tmp, "stand.json"), "w"), indent=1, ensure_ascii=False)
-    os.rename(tmp, sd)
+    try: zh, _ = huelle_schliessen(tmp, ziel, D, Z, stl, gen, repo, nur_bis=time.mktime(time.strptime(E["zeit"], "%Y-%m-%d %H:%M:%S")) if E.get("zeit") else None)
+    except ValueError as e: raise Verweigert(f"Stand nicht schliessbar ({tmp} bleibt zum Ansehen): {e}")
+    os.rename(tmp, sd); SH.umschreiben_in(sd, {tmp: sd})
+    aj = os.path.join(sd, "aussen.json")
+    if os.path.exists(aj):
+        t_ = open(aj).read().replace(tmp + "/", sd + "/"); open(aj, "w").write(t_)
+    for z_ in zh: print(z_)
     print(f"EINGEFROREN: {sd} (Lauf {start} .. {E.get('zeit')}, {len(stufen)} Stufen, davon Code-Stand unbekannt: "
           f"{sum(1 for s in stufen.values() if s.get('gruppe') in GUARD_GRUPPEN and s.get('werkzeuge') and not s.get('code_stand'))})")
     return sd
@@ -365,6 +381,44 @@ def entscheid(TB, name):
 
 
 # ------------------------------------------------------------------ Teilbau ausfuehren
+VERKNUEPFT_IM_STAND = tuple("daten/" + n for n in DATEN_VERKNUEPFT)
+
+
+def huelle_abbildung(stand, ziel, D, Z, stl, gen, repo):
+    """Quelle (Live) -> Kopie im Stand fuer alles, was einfrieren kopiert (je auch ueber realpath erreichbar)."""
+    ab = {}
+    def zu(q, z):
+        for x in {os.path.normpath(q), os.path.realpath(q)}: ab[x] = z
+    for n in DATEN_KOPIE + DATEN_VERKNUEPFT: zu(os.path.join(D, n), os.path.join(stand, "daten", n))
+    zu(Z, os.path.join(stand, "repo", "modelle", ziel)); zu(os.path.join(repo, "modelle", ziel), os.path.join(stand, "repo", "modelle", ziel))
+    zu(gen, os.path.join(stand, "repo", "modelle", os.path.basename(gen))); zu(stl, os.path.join(stand, "repo", "modelle", "stl", os.path.basename(stl)))
+    return ab
+
+
+def huelle_schliessen(stand, ziel, D, Z, stl, gen, repo, nur_bis=None, trocken=False):
+    ab = huelle_abbildung(stand, ziel, D, Z, stl, gen, repo)
+    if trocken:
+        A, u = SH.aussenverweise(stand, ab, VERKNUEPFT_IM_STAND)
+        neu_ = sorted({a["pfad"] for a in A if a["art"] == "kopieren" and nur_bis and os.path.getmtime(a["pfad"]) > nur_bis})
+        return SH.zeilen(A, u) + [f"  NACH dem Laufende geaendert (kaeme aus heutiger Lage): {len(neu_)}"] + [f"    {p}" for p in neu_[:20]], SH.offen(A, u)
+    return SH.schliessen(stand, ab, VERKNUEPFT_IM_STAND, nur_bis=nur_bis)
+
+
+def _abbildung_aus_stand(stand_dir):
+    try: S = json.load(open(os.path.join(stand_dir, "stand.json")))
+    except (OSError, ValueError): return {}
+    r_, z_ = S.get("repo"), S.get("ziel")
+    if not (r_ and z_ and S.get("daten") and S.get("stl")): return {}
+    return huelle_abbildung(stand_dir, z_, S["daten"], os.path.join(r_, "modelle", z_), os.path.join(r_, S["stl"]), os.path.join(r_, "modelle", f"{z_}_gen.py"), r_)
+
+
+def huelle_pruefen(stand_dir):
+    """-> (geschlossen, zeilen). Jeder Verweis aus dem Stand heraus ist offen, ausser erklaerte Nur-Lese-Verknuepfungen (DATEN_VERKNUEPFT) und stimmende
+    Fingerabdruecke; Verweise in die LIVE-Quellen des Standes (stand.json repo/daten) heissen 'abgebildet' (kopiert, aber nicht umgeschrieben = Fehler 29.11.)."""
+    A, u = SH.aussenverweise(stand_dir, _abbildung_aus_stand(stand_dir), VERKNUEPFT_IM_STAND)
+    return not SH.offen(A, u), SH.zeilen(A, u)
+
+
 def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     """<aus>/repo = Repo-Ueberlagerung (tools -> Code dieses Arbeitsbaums; modelle/<ziel>, Generator-Rumpf, STL = Kopie des Standes; alles andere verknuepft
     auf das Repo des vollen Laufs, nur gelesen) und <aus>/daten = Kopie der Daten des Standes (pipe/fotos verknuepft)."""
@@ -383,6 +437,12 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     oj = os.path.join(R, "modelle", ziel, "objekt.json")
     if not os.path.realpath(oj).startswith(os.path.realpath(aus) + os.sep):      # 28.11.2026: nie ueber eine Verknuepfung in die echte objekt.json schreiben
         raise Verweigert(f"objekt.json der Teilbau-Kopie {oj} liegt in Wahrheit unter {os.path.realpath(oj)} (ausserhalb von {aus}) - verweigert, der volle Lauf wuerde die Teilbau-Eintraege lesen")
+    # 29.11.2026: Stand-Pfade in der Kopie auf die Kopie umschreiben - sonst liest/schreibt der Teilbau ueber absolute Pfade im Stand selbst
+    SM_ab = {os.path.join(stand_dir, "daten"): os.path.join(aus, "daten"), os.path.join(SM, "stl"): os.path.join(R, "modelle", "stl")}
+    SM_ab.update({os.path.join(SM, n): os.path.join(R, "modelle", n) for n in eigen})
+    if os.path.isdir(os.path.join(stand_dir, "aussen")):                   # Aussendateien der Huelle (Caches wie fototor_bezug) - der Teilbau darf sie nicht im Stand aendern
+        _kopie(os.path.join(stand_dir, "aussen"), os.path.join(aus, "aussen")); SM_ab[os.path.join(stand_dir, "aussen")] = os.path.join(aus, "aussen")
+    SH.umschreiben_in(os.path.join(aus, "daten"), SM_ab); [SH.umschreiben_in(os.path.join(R, "modelle", n), SM_ab) for n in eigen if os.path.isdir(os.path.join(R, "modelle", n))]
     o = json.load(open(oj))
     o["fassade_fein"] = os.path.join(aus, "daten", "fassade_fein")          # Bau (fassaden_kette.fein_ordner) liest das feine Wandbild der Kopie, nicht des vollen Laufs
     o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)
@@ -417,7 +477,11 @@ def ergebnis(P, aus, rc_kette):
 
 def lauf(ziel, bauteil, stand_dir=None, wurzel=WURZEL, aus=None, code_tools=T, kette_cmd=None):
     if kette_laeuft(ziel): raise Verweigert(f"es laeuft gerade eine Kette fuer {ziel} (CPU/GPU gehoeren ihr; ein Teilbau rechnet nicht parallel)")
-    t0 = time.time(); stand_dir = stand_dir or neuester_stand(ziel, wurzel); P = planen(stand_dir, bauteil, code_tools)
+    t0 = time.time(); stand_dir = stand_dir or neuester_stand(ziel, wurzel)
+    ok_h, zh = huelle_pruefen(stand_dir)
+    if not ok_h: raise Verweigert(f"Stand {stand_dir} ist NICHT GESCHLOSSEN (haengt an Dateien ausserhalb, die ein anderer Lauf ueberschreiben kann): " + " | ".join(zh[:6])
+                                  + f" -> nach dem naechsten vollen Lauf neu einfrieren oder: bauteil_schleife.py schliessen {stand_dir} --trocken")
+    P = planen(stand_dir, bauteil, code_tools)
     S = json.load(open(os.path.join(stand_dir, "stand.json")))
     vk = verknuepft_im_stand(stand_dir, ziel)
     if vk: raise Verweigert(f"Stand {stand_dir} ist NICHT eingefroren: " + "; ".join(f"{os.path.relpath(p, stand_dir)} -> {q}" for p, q in vk[:4])
@@ -445,6 +509,15 @@ def main(a):
             for z_ in staende_hinweis(w): print(z_)
             return 0
         if pos[0] == "einfrieren": einfrieren(pos[1], opt("--repo"), w); return 0
+        if pos[0] == "pruefen":
+            ok_h, zh = huelle_pruefen(os.path.abspath(pos[1])); print("\n".join(zh)); return 0 if ok_h else 5
+        if pos[0] == "schliessen":
+            sd = os.path.abspath(pos[1]); S = json.load(open(os.path.join(sd, "stand.json"))); r_ = S["repo"]; z_ = S["ziel"]
+            ende = None if "--heutige_lage" in a else time.mktime(time.strptime(S["lauf_ende"], "%Y-%m-%d %H:%M:%S"))
+            try: zh, of = huelle_schliessen(sd, z_, S["daten"], os.path.join(r_, "modelle", z_), os.path.join(r_, S["stl"]), os.path.join(r_, "modelle", f"{z_}_gen.py"), r_,
+                                           nur_bis=ende, trocken="--trocken" in a)
+            except ValueError as e: raise Verweigert(str(e))
+            print("\n".join(zh)); return 0 if not of or "--trocken" in a else 5
         if pos[0] == "plan":
             P = planen(opt("--stand") or neuester_stand(pos[1], w), pos[2])
             print(json.dumps({k: P[k] for k in ("bauteil", "stand", "ab", "laufen", "nachgezogen", "zonen", "zonen_gefunden", "dauer")}, indent=1, ensure_ascii=False)); return 0

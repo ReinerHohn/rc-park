@@ -38,6 +38,27 @@ def zonen_bestimmen(od, daten, n, bestand_p):
     return Z, quelle
 
 
+def zonen_aus_modell(ods, ref_stl, daten, n, schon):
+    """29.11.2026 (Abdeckungs-Tor, Tuermchenhaube ohne Zone): Zonen aus der GEBAUTEN Geometrie (tools/endmodell_tor.zonen_ableiten: koerper_auto-Teile inkl. Dach/Haube
+    der Rundkoerper, elemente.json) fuer einen oder mehrere Objektordner (alt/neu); gleicher Name in mehreren Ordnern -> Vereinigung (rund: groesster Radius,
+    weitester Hoehenbereich), damit alle Modelle im SELBEN Bereich gemessen werden. Schon vorhandene Zonen (Saat/Bestand) bleiben. -> {zone: dict(geo, fotos, herkunft)}."""
+    import endmodell_tor as ET
+    obj = json.load(open(os.path.join(ods[0], "objekt.json"))); bbox, ztop = ET.modell_rahmen(ref_stl, obj); out = {}
+    for od in ods:
+        for z, e in ET.zonen_ableiten(od, daten, bbox, ztop).items():
+            if z in schon: continue
+            if e["geo"]["art"] == "rund" and z not in out:                # gleiches Koerperteil mit leicht verschobener Achse (Name aus gerundeter Lage) -> gleiche Zone
+                gl = [k for k, v in out.items() if v["geo"]["art"] == "rund" and k.rsplit("_", 1)[-1] == z.rsplit("_", 1)[-1]
+                      and np.hypot(*(np.asarray(v["geo"]["achse"][:2]) - np.asarray(e["geo"]["achse"][:2]))) < 0.5 * min(v["geo"]["r"], e["geo"]["r"])]
+                if gl: z = gl[0]
+            if z in out and out[z]["geo"]["art"] == e["geo"]["art"] == "rund":
+                g = out[z]["geo"]; g["r"] = max(g["r"], e["geo"]["r"]); g["z0"] = min(g["z0"], e["geo"]["z0"]); g["z1"] = max(g["z1"], e["geo"]["z1"])
+            elif z not in out: out[z] = dict(e, herkunft=f"modell {os.path.basename(os.path.dirname(os.path.dirname(od)))}: {e.get('herkunft')}")
+    F = ET.fotos_waehlen(ods[0], daten, out, n)
+    for z in out: out[z]["fotos"] = F.get(z) or []
+    return out
+
+
 def spiegel_objekt(objp):
     """<R0>/modelle/_dv_<obj>/objekt.json mit absoluten Pfaden (Original bleibt unberuehrt)."""
     obj = json.load(open(objp)); od = os.path.dirname(os.path.abspath(objp)); r_orig = os.path.dirname(os.path.dirname(od))
@@ -158,6 +179,9 @@ def main(argv=None):
                     "Nur Modelle IM RAHMEN nehmen - ein versetztes Modell blaeht den Bereich auf und verduennt den Recall aller")
     ap.add_argument("--nur_messen", help="Komma-Liste: nur diese STL messen (paralleler Teillauf im selben --aus; Auswertung nur wenn alle Messungen da sind)")
     ap.add_argument("--stoermaske", choices=["an", "aus"], default=None, help="29.11.2026: Stoermaske (tools/stoer_sicht.py) an|aus fuer A/B; Standard = RCPARK_STOERMASKE bzw. an")
+    ap.add_argument("--zonen_modell", help="29.11.2026: Komma-Liste Objektordner (modelle/<obj> mit elemente.json + audit/koerper_auto.json): Zonen aus der gebauten Geometrie "
+                    "(endmodell_tor.zonen_ableiten) zusaetzlich zu Erkennung/Bestand - jedes gebaute Bauteil bekommt eine Zone (Abdeckungs-Tor tools/abdeckung_bauteile.py)")
+    ap.add_argument("--zonen_daten", help="Datenordner mit fassade/fassaden.json fuer die Fotowahl der Modellzonen (Standard --daten; Stand-Kopie: <stand>/daten)")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od); a._objekt = objekt
     if a.stoermaske is None: a.stoermaske = __import__("stoer_sicht").modus()
@@ -167,6 +191,12 @@ def main(argv=None):
     if os.path.exists(zp): J = json.load(open(zp)); Z, quelle = J["zonen"], J["quelle"]
     else:
         Z, quelle = zonen_bestimmen(od, daten, a.fotos, a.bestand or os.path.join(od, "bestand", "bestand.json"))
+        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
+    if a.zonen_modell:
+        rp_ = os.path.join(a.aus, "sigma", "ref.stl")                  # Referenz-STL der festen Fotokanten (Saat), sonst das genannte STL
+        neu = zonen_aus_modell(a.zonen_modell.split(","), rp_ if os.path.exists(rp_) else stls[a.sigma_ref], a.zonen_daten or daten, a.fotos, set(Z))
+        for z, e in neu.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = e["herkunft"]
+        print(f"Zonen aus der Modellgeometrie (endmodell_tor.zonen_ableiten): {len(neu)} neu ({', '.join(sorted(neu)[:12])}{' ...' if len(neu) > 12 else ''})", flush=True)
         json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
     if a.fotos_alle_zonen: a._Z_alle = dict(Z)
     if a.nur_zonen: Z = {z: e for z, e in Z.items() if any(z.startswith(p) for p in a.nur_zonen.split(","))}

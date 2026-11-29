@@ -12,13 +12,13 @@ WISSENSBAEUME (nie ganze Ordner/grosse Dateien lesen):
 Stand 3D zuerst: `modelle/ZIEL_PIPELINE_H0.md` (UEBERGABE/NACHTRAG am Ende) -> dort verlinktes Logbuch. Sitzungsbeginn: Skill `sitzungsbeginn`.
 
 ## ⛔ HAUPTZIEL (Nutzer 24.11.: "davon haengt mein Projekt ab"): `modelle/PLAN_HANDMODELL_IN_KETTE.md`
-Kette baut automatisch mindestens so gut wie Handmodell schwab_v3: jeder Hand-Schritt (Punkte picken -> Mass -> Bauart) als Kettenstufe
+Skill `v3-rezept` (Bauweise gegen V3, Punkte aus guten Fotos, Bauart-Baustein, Vektor, Rueckprojektions-Tor). Kette baut automatisch mindestens so gut wie Handmodell schwab_v3: jeder Hand-Schritt (Punkte picken -> Mass -> Bauart) als Kettenstufe
 (Zone im Wandbild -> Kanten-Sweep -> Massliste -> generischer Baustein). Arbeit an der Kette richtet sich nach dessen Reihenfolge + Checkliste.
 
 ## KERNMETHODE (nie vergessen)
 - Form = Fotokanten + Triangulation (Kanten-Tiefen-Sweep mit SfM-Kameras). SfM liefert die KAMERAS. Dichte Wolke/LoD2/DOM1 nur Lage-Veto, Hoehe, Gegenprobe.
 - WANDBILD = BAUPLAN: Wand aus vielen Fotos entzerrt (`tools/fassade_fein.py`) + Tiefe je Zelle -> Gestalt nachbilden. Erkennen = nur Zone/Loch. Baukasten/Vorlage (z. B. roemische Ziffern) erlaubt, wenn rueckprojiziert ins Foto-Kantenmodell mind. so gut wie Raster + druckbar (Nutzer 29.11.); V3 = Vektor je Bauteil, Raster nur Steinoberflaeche.
-- Jede Kette: Kantenstufe + Foto-F1 (`tools/teil_fotoform.py`) + `tools/foto_diff.py` als Tor.
+- Jede Kette: Kantenstufe + Foto-F1 (`tools/teil_fotoform.py`) + `tools/foto_diff.py` als Tor. SEHEN FUER JEDES FEATURE: jedes Bauteil aus elemente.json hat automatisch eine Messzone, ungemessen = ROT (Nutzer 29.11., Tuermchen-Kegel).
 - Formfamilie aus >= 3 Fotos. Zaehlen nur am Foto (`tools/foto_zaehlung.py`), Masse nur `tools/foto_mass.py`.
 - Quellen nicht mitteln; Lage unabhaengig belegen (GPS, DOM1-Hoehe, Massstab). Neue Objekte: Fotos -> SfM -> LoD2 nur Abgleich.
 - Ungesehene Wand nie spiegeln/erfinden -> Fotos suchen. Neue Bauteile nur generisch in `tools/bauteile.py`.

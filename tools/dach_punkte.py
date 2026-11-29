@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""dach_punkte.py <objekt.json> [--schreiben] [--bild PFAD] [--max_kameras N] [--laser/--ohne_laser] - ZELTDACH AUS TRIANGULIERTEN FOTOKANTEN-PUNKTEN (Vektor statt Huelle).
+
+Anlass 29.11.2026 (BEWEIS in modelle/PLAN_HANDMODELL_IN_KETTE.md, Stand 1129a/032940): die Kette baute das Zeltdach als Sichthuelle (dach_aus_fotos.py, "Huelle >= Koerper,
+Einbuchtungen unsichtbar") + Wolken-Schichtprofil; Modell +1,25 m ueber dem DOM1-Laser, konkaver Knick (Aufschiebling) mathematisch unmoeglich. Das Handmodell V3
+(modelle/schwab_v3_gen.py ~162-181) triangulierte 4 Traufecken + Gratknick als PUNKTE und baute Ringe (hull_points) zwischen Achse und Ecken. Dies ist dieses Rezept
+automatisch (keine Handwerte), generisch fuer jedes Zelt-/Walmdach mit rechteckigem Grundriss und Aufsatz/Spitze in der Mitte:
+  1. Kameras messprotokoll/K-*.json (Guete/Plausibilitaet wie dach_aus_fotos), Himmelsmaske aus dem Cache audit/himmel_cache (dach_aus_fotos.himmel_laden).
+  2. Je Foto die OBERKONTUR (erste Nicht-Himmel-Zeile je Spalte im Dachfenster, duenne Draehte weg per Oeffnung). Vom Achsenpixel nach aussen laufen: die letzte
+     Spalte, in der das Dach noch steht, ist die TRAUFECKE (Konturende) -> ein Strahl je Seite und Foto.
+  3. Traufecken = Konsenspunkt vieler Strahlen (RANSAC aus Strahlpaaren mit Schnittwinkel, Inlier per Rueckprojektionsfehler in px, Nachschaerfen + MAD-Ausreisser).
+     Suchbereich um die Vorlage aus dach_profil.json (nur Zuordnung, nicht Gestalt). Je Ecke: Fotozahl, Restfehler, Streuung.
+  4. Wandecken (Ueberstand) = senkrechte Turmkanten: aeusserste Nicht-Himmel-Spalte in einem Hoehenband unter der Traufe -> Strahl; im Grundriss geschnitten (2D-Konsens).
+     Ueberstand je Seite = Abstand Traufkante - Wandkante entlang der Seitennormalen (beides aus Fotos).
+  5. GRATPROFIL: je Foto die Grate, die Umrisslinie sind (Vorzeichenwechsel der Sichtbarkeit der Nachbarflaechen am Vorlage-Zelt aus den gemessenen Ecken), deren
+     Konturspalten -> Strahl geschnitten mit der senkrechten Gratebene (Achse-Ecke) -> (s = Anteil des Achsabstands, z). Kein Huellenschnitt: jeder Strahl liegt
+     tangential am Grat, ein konkaver Knick bleibt sichtbar. Je s-Fach Median aller Fotos (MAD), dann Polygonzug mit 0/1/2 Knicken (Modellwahl: Gewinn >= KNICK_GEWINN).
+  6. Ringe (V3-Bauweise): Ring s=1 = die 4 Traufecken, Ringe an den Knicken und am oberen Ende (S_OBEN, darueber Aufsatz/Laterne) homothetisch zur Achse.
+  7. Tore: (a) Rueckprojektion: Oberkontur je Foto gegen Punktedach UND gegen das bisherige Dach (flaeche_foto-Ringe bzw. Huellenprofil) -> mittlerer Konturfehler in m;
+     (b) Laser DOM1 nur Hoehen-Veto (Median Punktedach - Laser auf Flaechenpixeln, > tol = ROT). gewaehlt = gueltig UND Laser gruen UND Konturfehler <= bisheriges Dach.
+Ausgabe: audit/dach_punkte.json (+ Bild audit/dach_punkte.jpg mit --bild), --schreiben: Block 'punkte_foto' in audit/dach_profil.json (bauteile.dach_aus_profil baut
+ihn ueber bauteile.zeltdach_aus_punkten, wenn 'gewaehlt'). rc 0 gewaehlt, 3 gemessen aber nicht gewaehlt (Tor rot/schlechter), 2 nicht messbar (zu wenige Fotos/Punkte).
+Grenzen: rechteckiger Grundriss mit 4 Graten (Zelt/Walm mit kurzem First als Zelt); Gauben/Giebel nicht; Profil gemeinsam fuer alle 4 Grate (je Grat nur Bericht).
+Verwandt: tools/dachflaeche_aus_umriss.py (Fotoflaeche per Analyse durch Synthese), tools/dach_aus_fotos.py (Sichthuelle, Himmelsmasken), tools/traufe_aus_fotos.py,
+  tools/dach_veto_fototor.py, tools/hoehe_gegen_dom1.py (Hoehen-Tor am STL), tools/foto_mass.py --tri (Handtriangulation). Vorlaeufer: Handmodell modelle/schwab_v3_gen.py.
+Test: tools/test_dach_punkte.py (synthetisch: Zeltdach mit Knick aus gerenderten Masken zurueck; ROT: Huellendach 1,25 m ueber Laser).
+"""
+import sys, os, json, glob, argparse, time, math
+import numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+TOL_PX = 3.0            # Inlier-Grenze Rueckprojektion (px in der 1600-px-Maske); Herleitung: konsens_punkt meldet den gemessenen Restfehler (rest_px) daneben
+GATE_M = 3.0            # Suchradius um die Vorlage-Ecke (m) - nur Zuordnung Strahl -> Ecke; Herleitung: Abstand Ecke-Knick der Vorlage begrenzt ihn (vorlage_ecken)
+KNICK_GEWINN = 0.25     # Polygonzug mit Knick nur, wenn der robuste Restfehler um >= 25 % sinkt (Modellwahl wie dachflaeche_aus_umriss.segmente_auswerten)
+S_OBEN = 0.25           # Rueckfall: oberes Ende der Gratmessung (Anteil des Achsabstands); Herleitung s_oben_herleiten: 2 x Aufsatz-Halbbreite (spitze_foto/laterne_foto) / Gratlaenge
+MIN_FOTOS = 3           # Formfamilie/Punkt aus >= 3 Fotos (CLAUDE.md)
+
+
+# ---------------------------------------------------------------- Geometrie
+def proj(P, k, s=1.0):
+    """P (n,3) -> (u, v, z) in Maskenpixeln (Massstab s), Verzeichnung k1 wie dach_aus_fotos.projizieren."""
+    P = np.atleast_2d(np.asarray(P, float)); Xc = P @ k["R"].T + k["t"]; z = Xc[:, 2]; zz = np.where(z > 1e-6, z, 1.0)
+    xn = Xc[:, 0] / zz; yn = Xc[:, 1] / zz; d = 1 + k.get("k1", 0.0) * (xn * xn + yn * yn)
+    return (k["f"] * xn * d + k["cx"]) * s, (k["f"] * yn * d + k["cy"]) * s, z
+
+
+def strahl(u, v, k, s=1.0):
+    """Pixel (Maskenmassstab s) -> (Ursprung C, Einheitsrichtung) mit Entzerrung k1 (Fixpunkt)."""
+    xd = (u / s - k["cx"]) / k["f"]; yd = (v / s - k["cy"]) / k["f"]; xn, yn = xd, yd
+    for _ in range(6): d = 1 + k.get("k1", 0.0) * (xn * xn + yn * yn); xn, yn = xd / d, yd / d
+    r = k["R"].T @ np.array([xn, yn, 1.0]); return k["C"], r / np.linalg.norm(r)
+
+
+def tri(O, D):
+    """Kleinste-Quadrate-Punkt naechst an allen Strahlen (O, D je (n,3))."""
+    A = np.zeros((3, 3)); b = np.zeros(3)
+    for o, d in zip(O, D): Pm = np.eye(3) - np.outer(d, d); A += Pm; b += Pm @ o
+    return np.linalg.solve(A, b)
+
+
+def strahl_abstand(P, O, D):
+    w = P - O; t = (w * D).sum(1); return np.linalg.norm(w - t[:, None] * D, axis=1), t
+
+
+def konsens_punkt(O, D, pxm, fotos, P0, gate=GATE_M, tol_px=TOL_PX, min_fotos=MIN_FOTOS, iters=2000, seed=0):
+    """RANSAC-Triangulation: Strahlen O/D (Ursprung, Richtung), pxm = Pixel je Meter im Abstand des Strahls (Rueckprojektionsfehler ~ Abstand * pxm), fotos = Fotoname je Strahl.
+    Nur Strahlen, die naeher als gate an P0 vorbeigehen; Paar aus verschiedenen Fotos mit Schnittwinkel >= 5 Grad. -> dict(P, fotos, inlier, rest_m, rest_px, mad_m) oder None."""
+    O = np.asarray(O, float); D = np.asarray(D, float); pxm = np.asarray(pxm, float); fotos = np.asarray(fotos)
+    if len(O) < 2: return None
+    dd, tt = strahl_abstand(np.asarray(P0, float), O, D); kand = np.where((dd < gate) & (tt > 0))[0]
+    if len(kand) < 2: return None
+    rng = np.random.default_rng(seed); best = None; cmax = math.cos(math.radians(5.0))
+    paare = [(i, j) for i in kand for j in kand if i < j] if len(kand) <= 64 else [tuple(rng.choice(kand, 2, replace=False)) for _ in range(iters)]
+    for i, j in paare:
+        if fotos[i] == fotos[j] or abs(D[i] @ D[j]) > cmax: continue
+        P = tri(O[[i, j]], D[[i, j]])
+        if np.linalg.norm(P - P0) > gate: continue
+        d2, _ = strahl_abstand(P, O[kand], D[kand]); inl = kand[d2 * pxm[kand] < tol_px]
+        n_f = len(set(fotos[inl]))
+        if best is None or n_f > best[1] or (n_f == best[1] and d2[np.isin(kand, inl)].sum() < best[2]): best = (P, n_f, float(d2[np.isin(kand, inl)].sum()), inl)
+    if best is None: return None
+    P, _, _, inl = best
+    for _ in range(4):
+        if len(inl) < 2: break
+        P = tri(O[inl], D[inl]); d2, _ = strahl_abstand(P, O[kand], D[kand]); r_px = d2 * pxm[kand]
+        ri = r_px[np.isin(kand, inl)]; med = float(np.median(ri)); mad = float(np.median(np.abs(ri - med))) * 1.4826 + 0.3
+        inl = kand[(r_px < tol_px) & (r_px <= med + 3.0 * mad)]
+    nf = sorted(set(fotos[inl].tolist()))
+    if len(nf) < min_fotos: return dict(P=P.tolist(), fotos=nf, inlier=len(inl), gueltig=False, grund=f"nur {len(nf)} Fotos einig (< {min_fotos})")
+    d2, _ = strahl_abstand(P, O[inl], D[inl])
+    # Streuung des Punkts: Leave-one-foto-out (wie weit wandert der Punkt ohne je ein Foto)
+    lo = []
+    for f in nf:
+        m = fotos[inl] != f
+        if m.sum() >= 2 and len(set(fotos[inl][m])) >= 2: lo.append(np.linalg.norm(tri(O[inl][m], D[inl][m]) - P))
+    return dict(P=[round(float(x), 3) for x in P], fotos=nf, inlier=int(len(inl)), kandidaten=int(len(kand)), rest_m=round(float(np.median(d2)), 3),
+                rest_px=round(float(np.median(d2 * pxm[inl])), 2), streuung_m=round(float(np.max(lo)) if lo else 0.0, 3), gueltig=True)
+
+
+def linien_schnitt_2d(O, D, fotos, P0, gate=GATE_M, tol_m=0.15, min_fotos=MIN_FOTOS):
+    """Senkrechte Kante aus Silhouettenstrahlen: Strahlen auf den Grundriss projiziert = 2D-Geraden durch den Kantenfusspunkt. RANSAC-Schnitt nahe P0 (xy).
+    -> dict(P xy, fotos, rest_m) oder None."""
+    O = np.asarray(O, float)[:, :2]; D = np.asarray(D, float)[:, :2]; n = np.linalg.norm(D, axis=1); ok = n > 0.05
+    O, D, fotos = O[ok], D[ok] / n[ok, None], np.asarray(fotos)[ok]
+    if len(O) < 2: return None
+    Nn = np.stack([-D[:, 1], D[:, 0]], 1); P0 = np.asarray(P0, float)[:2]
+    ab = lambda P: np.abs(((P - O) * Nn).sum(1))
+    kand = np.where(ab(P0) < gate)[0]; best = None
+    for a in range(len(kand)):
+        for b in range(a + 1, len(kand)):
+            i, j = kand[a], kand[b]
+            if fotos[i] == fotos[j] or abs(D[i] @ D[j]) > math.cos(math.radians(8)): continue
+            A = np.stack([Nn[i], Nn[j]]); P = np.linalg.solve(A, [Nn[i] @ O[i], Nn[j] @ O[j]])
+            if np.linalg.norm(P - P0) > gate: continue
+            inl = kand[ab(P)[kand] < tol_m]; nf = len(set(fotos[inl]))
+            if best is None or nf > best[1]: best = (P, nf, inl)
+    if best is None or best[1] < min_fotos: return None
+    inl = best[2]; A = Nn[inl]; P = np.linalg.lstsq(A, (Nn[inl] * O[inl]).sum(1), rcond=None)[0]
+    return dict(P=[round(float(x), 3) for x in P], fotos=sorted(set(fotos[inl].tolist())), rest_m=round(float(np.median(ab(P)[inl])), 3))
+
+
+# ---------------------------------------------------------------- Bild
+def oberkontur(nicht_himmel, k, s, box, oeffnen=5):
+    """Oberkontur im Fenster der projizierten Box: je Spalte erste Nicht-Himmel-Zeile. -> (u0, v0, top, oben_offen) oder None.
+    oben_offen[i]: ueber der Konturzeile ist bis zum Fensterrand Himmel (sonst Verdecker/Fensterrand -> Spalte unbrauchbar)."""
+    u, v, z = proj(box, k, s)
+    if (z < 1.0).any(): return None
+    H, W = nicht_himmel.shape; u0, u1 = int(max(0, u.min())), int(min(W - 1, u.max())); v0, v1 = int(max(0, v.min())), int(min(H - 1, v.max()))
+    if u1 - u0 < 20 or v1 - v0 < 20: return None
+    sub = nicht_himmel[v0:v1 + 1, u0:u1 + 1].astype(np.uint8)
+    if oeffnen: sub = cv2.morphologyEx(sub, cv2.MORPH_OPEN, np.ones((oeffnen, oeffnen), np.uint8))
+    has = sub.any(0); top = np.where(has, sub.argmax(0), sub.shape[0]).astype(float)
+    offen = has & (top > 1)
+    return u0, v0, top + v0, offen
+
+
+def traufe_endpunkte(kont, k, s, achse3, z_unter, z_achse, roh=None):
+    """Vom Achsenpixel nach aussen: letzte Spalte, deren Kontur ueber der Hoehe z_unter (projiziert) steht = Traufecke dieser Bildseite. -> [(u, v, richt)]."""
+    u0, v0, top, offen = kont; ua, va, _ = proj([[achse3[0], achse3[1], z_achse]], k, s); ia = int(round(ua[0])) - u0
+    if not 0 <= ia < len(top): return []
+    vgr = proj([[achse3[0], achse3[1], z_unter]], k, s)[1][0]; aus = []
+    for richt in (-1, 1):
+        i = ia; last = None
+        while 0 <= i < len(top):
+            if top[i] > vgr or not offen[i]: break
+            last = i; i += richt
+        if last is None or not (0 <= i < len(top)) or not offen[last]: continue
+        if top[i] < vgr and offen[i]: continue                              # Lauf endete an einem Verdecker, nicht am Dachende
+        c, r = last + u0, int(top[last])
+        if roh is not None:                                                 # Spitze an der ungeoeffneten Maske nachschaerfen (die Oeffnung stumpft die Ecke ab)
+            H_, W_ = roh.shape
+            for _ in range(8):
+                fen = roh[max(0, r - 3):min(H_, r + 4), c + richt] if 0 <= c + richt < W_ else np.zeros(0, bool)
+                if not fen.any(): break
+                c += richt; r = max(0, r - 3) + int(np.argmax(fen))
+            while r > 0 and roh[r - 1, c]: r -= 1
+        aus.append((c + 0.5 * richt, r - 0.5, richt))                        # Pixelkante (Mitte bei ganzen Zahlen): aussen/oben
+    return aus
+
+
+def wand_endpunkte(nicht_himmel, k, s, achse3, z_band):
+    """Aeusserste Nicht-Himmel-Spalte je Bildseite in der Zeile der Hoehe z_band ueber der Achse (senkrechte Turmkante unter der Traufe). -> [(u, v, richt)]."""
+    ua, vb, _ = proj([[achse3[0], achse3[1], z_band]], k, s); r = int(round(vb[0])); c = int(round(ua[0])); H, W = nicht_himmel.shape
+    if not (0 <= r < H and 0 <= c < W) or not nicht_himmel[r, c]: return []
+    zeile = nicht_himmel[r]; aus = []
+    for richt in (-1, 1):
+        i = c
+        while 0 <= i + richt < W and zeile[i + richt]: i += richt
+        if 0 < i < W - 1: aus.append((i + 0.5 * richt, float(r), richt))
+    return aus
+
+
+# ---------------------------------------------------------------- Vorlage + Grate
+def vorlage(D):
+    """Vorlage aus dach_profil.json: Achse o, Achsen d/n, Traufring [z, u0, u1, v0, v1] (flaeche_foto.traufring > breiteste Scheibe), z oben. Nur fuer Zuordnung/Suchfenster."""
+    o = np.array(D["o"], float); d = np.array(D["d"], float); n = np.array(D["n"], float)
+    FF = D.get("flaeche_foto") or {}; tr = FF.get("traufring")
+    if not tr:
+        P = D.get("scheiben") or []; tr = max(P, key=lambda p: (p[2] - p[1]) + (p[4] - p[3]))[:5] if P else None
+    if tr is None: return None
+    z_oben = float(FF.get("z_fuss") or (D.get("spitze_foto") or {}).get("hals_z") or tr[0] + 6.0)
+    ecken = [np.array([*(o + u * d + v * n), tr[0]]) for u, v in ((tr[1], tr[3]), (tr[2], tr[3]), (tr[2], tr[4]), (tr[1], tr[4]))]   # umlaufend
+    return dict(o=o, d=d, n=n, ecken=ecken, z_traufe=float(tr[0]), z_oben=z_oben)
+
+
+def s_oben_herleiten(D, L):
+    """Oberes Messende am Grat aus der gemessenen Aufsatzbreite (Krempe/Hals der Laterne, Stufen spitze_aus_umriss/laterne_aus_fotos): darueber verdeckt der Aufsatz
+    den Grat in der Kontur. -> (s_oben, Herleitung)."""
+    r = [float(x) for x in ((D.get("spitze_foto") or {}).get("krempe_halb"), ((D.get("laterne_foto") or {}).get("zonen") or {}).get("r_krempe")) if x]
+    if not r or L <= 0: return S_OBEN, f"ANNAHME S_OBEN {S_OBEN} (keine Aufsatzbreite gemessen)"
+    s = float(np.clip(2.0 * max(r) / L, 0.1, 0.45)); return s, f"2 x Aufsatz-Halbbreite {max(r):.2f} m / Gratlaenge {L:.2f} m"
+
+
+def grat_generatoren(C, ecken, spitze):
+    """Welche Grate (Index der Ecke) sind fuer Kamera C Umrisslinie: die zwei Nachbarflaechen sind verschieden sichtbar."""
+    E = [np.asarray(e, float) for e in ecken]; T = np.asarray(spitze, float); sicht = []
+    for i in range(4):
+        a, b = E[i], E[(i + 1) % 4]; nrm = np.cross(b - a, T - a); m = (a + b + T) / 3
+        if nrm[:2] @ (m[:2] - T[:2]) < 0: nrm = -nrm                                                 # nach aussen
+        sicht.append(nrm @ (C - m) > 0)
+    return [i for i in range(4) if sicht[(i - 1) % 4] != sicht[i]]
+
+
+def grat_proben(nicht_himmel, k, s, kont, ecken, achse, z_spitze, s_min=S_OBEN):
+    """Konturspalten der Umriss-Grate -> (grat, s, z) je Spalte: Strahl x senkrechte Gratebene (Achse-Ecke)."""
+    u0, v0, top, offen = kont; A = np.asarray(achse, float)[:2]; aus = []
+    T = np.array([A[0], A[1], z_spitze])
+    for gi in grat_generatoren(k["C"], ecken, T):
+        E = np.asarray(ecken[gi], float); L = np.linalg.norm(E[:2] - A); g = (E[:2] - A) / L; nrm = np.array([-g[1], g[0]])
+        pu, _, _ = proj([E, [A[0] + s_min * L * g[0], A[1] + s_min * L * g[1], z_spitze]], k, s)
+        for u in range(int(max(u0, min(pu))), int(min(u0 + len(top) - 1, max(pu))) + 1):
+            i = u - u0
+            if not offen[i]: continue
+            o, d = strahl(u + 0.5, top[i], k, s); dn = d[:2] @ nrm
+            if abs(dn) < 0.17: continue                                    # Strahl fast in der Gratebene (schleifend) -> unbestimmt
+            t = ((A - o[:2]) @ nrm) / dn
+            if t <= 0: continue
+            X = o + t * d; sx = ((X[:2] - A) @ g) / L
+            if s_min - 0.02 <= sx <= 1.03: aus.append((gi, float(sx), float(X[2])))
+    return aus
+
+
+def profil_fit(proben, z_traufe, s_min=S_OBEN, fach=0.025, gewinn=KNICK_GEWINN, min_fotos=MIN_FOTOS):
+    """Proben [(s, z, foto)] -> Gratprofil. Je s-Fach Median (>= min_fotos Fotos), dann Polygonzug durch (1, z_traufe) mit 0/1/2 Knicken (robust, L1).
+    -> dict(knoten [(s, z)], faecher [(s, z, n_fotos, mad)], modell, rest_m je Modell) oder None."""
+    if not proben: return None
+    S = np.array([p[0] for p in proben]); Z = np.array([p[1] for p in proben]); F = np.array([p[2] for p in proben]); fa = []
+    for s0 in np.arange(s_min, 1.0 + 1e-9, fach):
+        m = np.abs(S - s0) <= fach / 2
+        if len(set(F[m])) >= min_fotos:
+            zm = float(np.median(Z[m])); fa.append((round(float(s0), 3), zm, len(set(F[m])), float(np.median(np.abs(Z[m] - zm)))))
+    if len(fa) < 6: return None
+    s_ = np.array([f[0] for f in fa]); z_ = np.array([f[1] for f in fa]); w_ = np.sqrt([f[2] for f in fa])
+    def zug(kn):                                                                    # kn: Knoten [(s, z)] absteigend in s, beginnend bei (1, z_traufe)
+        return np.interp(s_, [k[0] for k in kn[::-1]], [k[1] for k in kn[::-1]])
+    def fit(knick_s):
+        # Knoten-z per Kleinste-Quadrate (lineares Problem in den Knotenhoehen, Traufe fest)
+        ss = [1.0] + list(knick_s) + [s_min]; best = None
+        Bm = np.zeros((len(s_), len(ss) - 1))
+        for j in range(1, len(ss)):
+            e = np.zeros(len(ss)); e[j] = 1.0; Bm[:, j - 1] = np.interp(s_, ss[::-1], e[::-1])
+        y = z_ - np.interp(s_, ss[::-1], ([z_traufe] + [0.0] * (len(ss) - 1))[::-1]); W = w_.copy()
+        for _ in range(5):                                                         # IRLS -> L1
+            zk = np.linalg.lstsq(Bm * W[:, None], y * W, rcond=None)[0]; r = np.abs(Bm @ zk - y); W = w_ / np.maximum(r, 0.03)
+        kn = [(1.0, z_traufe)] + [(float(a), float(b)) for a, b in zip(ss[1:], zk)]
+        return kn, float(np.average(np.abs(zug(kn) - z_), weights=w_))
+    gitter = np.arange(s_min + 0.1, 0.96, 0.025)
+    m0 = fit([]); m1 = min((fit([a]) for a in gitter), key=lambda x: x[1])
+    m2 = min((fit([a, b]) for a in gitter for b in gitter if b < a - 0.1), key=lambda x: x[1])
+    # Rauschgrenze aus den Daten: Standardfehler des Fach-Medians (MAD x 1,4826 / Wurzel Fotos) - ein Knick muss mehr bringen als das Rauschen
+    rausch = float(np.median([f[3] * 1.4826 / math.sqrt(max(f[2], 1)) for f in fa]))
+    wahl, name = m0, "gerade"
+    if m1[1] <= (1 - gewinn) * m0[1] and m0[1] - m1[1] > rausch: wahl, name = m1, "ein_knick"
+    if name == "ein_knick" and m2[1] <= (1 - gewinn) * m1[1] and m1[1] - m2[1] > rausch: wahl, name = m2, "zwei_knicke"
+    kn = [(round(a, 3), round(b, 3)) for a, b in wahl[0]]
+    je = []
+    for a, b in kn[1:-1]:
+        m = np.abs(S - a) <= 0.05; je.append(dict(s=a, z=b, fotos=len(set(F[m])), streuung_m=round(float(np.median(np.abs(Z[m] - b))) * 1.4826, 3) if m.any() else None))
+    return dict(knoten=kn, modell=name, rauschen_m=round(rausch, 4), rest_m=dict(gerade=round(m0[1], 3), ein_knick=round(m1[1], 3), zwei_knicke=round(m2[1], 3)),
+                faecher=[[a, round(b, 3), c, round(d, 3)] for a, b, c, d in fa], je_knick=je, fotos=len(set(F.tolist())))
+
+
+def ringe(ecken, achse, knoten):
+    """V3-Ringe: je Knoten (s, z) die 4 Ecken homothetisch zur Achse; s=1 mit der gemessenen z je Ecke."""
+    A = np.asarray(achse, float)[:2]; aus = []
+    for s_, z_ in knoten:
+        aus.append([[A[0] + s_ * (e[0] - A[0]), A[1] + s_ * (e[1] - A[1]), float(e[2]) if s_ >= 0.999 else float(z_)] for e in ecken])
+    return aus
+
+
+def dach_hoehe(ringe_, x, y):
+    """Hoehe des Ringdachs an (x, y) (lineare Interpolation in s ueber den Ringen); None ausserhalb des Traufrings."""
+    r0 = np.asarray(ringe_[0], float); A = r0[:, :2].mean(0); p = np.array([x, y]) - A
+    # s des Punkts: Polygon-"Radius" in Richtung p (Ring 0 = s 1)
+    best = None
+    for i in range(4):
+        a = r0[i, :2] - A; b = r0[(i + 1) % 4, :2] - A; M = np.stack([a, b], 1)
+        try: lam = np.linalg.solve(M, p)
+        except np.linalg.LinAlgError: continue
+        if lam.min() >= -1e-9: best = lam.sum(); break
+    if best is None or best > 1.0: return None
+    ss = []; zs = []
+    for R in ringe_:
+        R = np.asarray(R, float); sr = np.linalg.norm(R[0, :2] - A) / max(np.linalg.norm(r0[0, :2] - A), 1e-9); ss.append(sr); zs.append(R[:, 2].mean())
+    o = np.argsort(ss); return float(np.interp(best, np.array(ss)[o], np.array(zs)[o]))
+
+
+def laser_tor(ringe_, laser_pixel, tol=0.5, s_rand=(0.25, 0.9)):
+    """Hoehen-VETO (Laser nur Hoehe): laser_pixel [(x, y, z_laser)] im Objektrahmen. Nur Flaechenpixel mit s in s_rand (Traufmischzelle/Laterne weg).
+    -> dict(median_m, pixel, mad_m, rot) - rot, wenn Median(Dach - Laser) > tol."""
+    r0 = np.asarray(ringe_[0], float); A = r0[:, :2].mean(0); Lm = np.linalg.norm(r0[:, :2] - A, axis=1).mean(); dz = []
+    for x, y, zl in laser_pixel:
+        zm = dach_hoehe(ringe_, x, y)
+        if zm is None: continue
+        # s grob ueber den Abstand zur Achse relativ zur Eckdiagonale (Seitenmitte s ~ r / (L cos45))
+        if not (s_rand[0] * 0.7 * Lm <= np.hypot(x - A[0], y - A[1]) <= s_rand[1] * Lm): continue
+        dz.append(zm - zl)
+    if not dz: return dict(median_m=None, pixel=0, rot=False, grund="keine Laserpixel auf der Dachflaeche")
+    dz = np.array(dz); med = float(np.median(dz))
+    return dict(median_m=round(med, 3), pixel=int(len(dz)), mad_m=round(float(np.median(np.abs(dz - med))), 3), tol_m=tol, rot=bool(med > tol))
+
+
+def laser_pixel_laden(obj, achse, radius=10.0):
+    """DOM1-Pixel (1 m) um die Achse im Objektrahmen -> [(x, y, z ueber gelaende)] oder [] (keine Kachel)."""
+    try:
+        from dom1_kachel import dom1_hoehe
+        r = obj["rahmen"]; m0 = np.array(r["mitte_utm"], float); xh = np.array(r["xhat_utm"], float); yh = np.array(r["yhat_utm"], float); g0 = float(r["gelaende"])
+    except Exception: return []
+    E0, N0 = m0 + achse[0] * xh + achse[1] * yh; aus = []
+    Minv = np.linalg.inv(np.stack([xh, yh], 1))
+    for E in np.arange(np.floor(E0 - radius) + 0.5, E0 + radius, 1.0):
+        for N in np.arange(np.floor(N0 - radius) + 0.5, N0 + radius, 1.0):
+            try: h = dom1_hoehe(E, N)
+            except Exception: return []
+            if h is None or not np.isfinite(h): continue
+            x, y = Minv @ (np.array([E, N]) - m0); aus.append((float(x), float(y), float(h) - g0))
+    return aus
+
+
+def kontur_fehler(kams_kont, ringe_, z_unter):
+    """Rueckprojektion: je Foto mittlerer |Oberkontur - Modellkontur| (m, ueber pxm) in den Spalten, in denen das Modell ueber z_unter steht. -> Median ueber Fotos."""
+    fe = []
+    for k, s, kont, pxm in kams_kont:
+        u0, v0, top, offen = kont; H = int(top.max()) + 2; W = len(top); m = np.zeros((int(v0 + H + 2), int(u0 + W + 2)), np.uint8)
+        for a, b in zip(ringe_[:-1], ringe_[1:]):
+            u, v, z = proj(np.vstack([a, b]), k, s)
+            if (z < 1).any(): continue
+            cv2.fillConvexPoly(m, cv2.convexHull(np.stack([u, v], 1).astype(np.int32)), 1)
+        sub = m[int(v0):, int(u0):int(u0) + W]
+        if sub.shape[1] != W: continue
+        has = sub.any(0); mt = np.where(has, sub.argmax(0), 1e9) + v0; ok = has & offen
+        ut, _, _ = proj(ringe_[-1], k, s); ok[max(0, int(ut.min() - u0)):max(0, int(ut.max() - u0) + 1)] = False     # Spalten des Aufsatzes (ueber dem obersten Ring) nicht werten
+        if ok.sum() < 10: continue
+        fe.append(float(np.mean(np.minimum(np.abs(mt[ok] - top[ok]), 5 * pxm) / pxm)))
+    return (round(float(np.median(fe)), 3), len(fe)) if fe else (None, 0)
+
+
+# ---------------------------------------------------------------- Kameras
+def kameras_laden(od, cache, log=print):
+    import kamera_plausibel as KP
+    aus = []
+    for kp in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
+        try: k = json.load(open(kp)).get("kamera")
+        except Exception: continue
+        if not isinstance(k, dict) or "rvec" not in k: continue
+        if (k.get("sfm_guete") or {}).get("klasse") == "schlecht" or k.get("tiefe_unsicher"): continue
+        if not KP.datei_pruefen(kp)[0]: continue
+        nm = os.path.basename(kp)[2:-5]; pc = os.path.join(cache, f"umriss_{nm}.png")
+        if not os.path.exists(pc): continue
+        R = cv2.Rodrigues(np.array(k["rvec"], float))[0]; t = np.array(k["t"], float); wh = k.get("bild") or [2 * k["cx"], 2 * k["cy"]]
+        aus.append(dict(name=nm, R=R, t=t, f=float(k["f_px"]), cx=float(k["cx"]), cy=float(k["cy"]), k1=float(k.get("k1") or 0.0), W0=int(wh[0]), H0=int(wh[1]),
+                        C=-R.T @ t, maske=pc, bild=k.get("bild_datei")))
+    log(f"Kameras mit Himmelsmaske im Cache: {len(aus)}"); return aus
+
+
+def messen(kams, V, D=None, log=print):
+    """Kern: Traufecken, Wandecken, Gratprofil. V = vorlage(). -> dict."""
+    o = V["o"]; zt = V["z_traufe"]; zo = V["z_oben"]; E0 = V["ecken"]; A3 = np.array([o[0], o[1], zt])
+    h = max(np.linalg.norm(e[:2] - o) for e in E0) + 3.0
+    box = np.array([[o[0] + a, o[1] + b, z] for a in (-h, h) for b in (-h, h) for z in (zt - 6.0, zo + 8.0)])
+    st = dict(O=[], D=[], pxm=[], f=[]); wa = dict(O=[], D=[], f=[]); kk = []; t0 = time.time()
+    for k in kams:
+        m = cv2.imread(k["maske"], cv2.IMREAD_GRAYSCALE)
+        if m is None: continue
+        nh = m <= 127; s = m.shape[1] / k["W0"]; kont = oberkontur(nh, k, s, box)
+        if kont is None: continue
+        pxm = k["f"] * s / max(np.linalg.norm(k["C"] - A3), 1.0); kk.append((k, s, kont, pxm, nh))
+        for u, v, _ in traufe_endpunkte(kont, k, s, A3, zt - 3.0, zt, roh=nh):
+            O_, D_ = strahl(u, v, k, s); st["O"].append(O_); st["D"].append(D_); st["pxm"].append(pxm); st["f"].append(k["name"])
+        for u, v, _ in wand_endpunkte(nh, k, s, A3, zt - 4.0):
+            O_, D_ = strahl(u, v, k, s); wa["O"].append(O_); wa["D"].append(D_); wa["f"].append(k["name"])
+    log(f"Konturen {len(kk)} Fotos, Traufstrahlen {len(st['O'])}, Wandstrahlen {len(wa['O'])} ({time.time() - t0:.1f} s)")
+    erg = dict(fotos_kontur=len(kk), traufstrahlen=len(st["O"]), ecken=[], wandecken=[])
+    for i, P0 in enumerate(E0):
+        e = konsens_punkt(st["O"], st["D"], st["pxm"], st["f"], P0, seed=i) if st["O"] else None
+        erg["ecken"].append(e or dict(gueltig=False, grund="keine Strahlen nahe der Vorlage"))
+    gut = [e for e in erg["ecken"] if e.get("gueltig")]
+    if len(gut) < 4: erg["grund"] = f"nur {len(gut)} von 4 Traufecken trianguliert"; return erg, kk
+    EC = [np.array(e["P"]) for e in erg["ecken"]]; achse = np.mean([e[:2] for e in EC], 0); erg["achse"] = [round(float(x), 3) for x in achse]
+    # Wandecken: Ecke um die Vorlage-Ueberstandsrichtung nach innen (Suchmitte), 2D-Konsens
+    for i, e in enumerate(EC):
+        r = linien_schnitt_2d(wa["O"], wa["D"], wa["f"], e[:2] + 0.8 * (achse - e[:2]) / np.linalg.norm(achse - e[:2]), gate=1.5) if wa["O"] else None
+        erg["wandecken"].append(r or dict(gueltig=False))
+    # Grate
+    L = float(np.mean([np.linalg.norm(e[:2] - achse) for e in EC])); s_ob, s_her = s_oben_herleiten(D or {}, L); erg["s_oben"] = dict(wert=round(s_ob, 3), herleitung=s_her)
+    erg["schwellen_herleitung"] = [dict(name="S_OBEN", wert=round(s_ob, 3), fallback=S_OBEN, annahme=s_her.startswith("ANNAHME"), quelle=s_her)]
+    pr = []
+    for k, s, kont, pxm, nh in kk:
+        for gi, sx, z in grat_proben(nh, k, s, kont, EC, achse, zo, s_min=s_ob): pr.append((sx, z, k["name"], gi))
+    erg["grat_proben"] = len(pr); je = {}
+    for gi in range(4):
+        q = [(a, b, c) for a, b, c, g in pr if g == gi]; f = profil_fit(q, float(EC[gi][2]), s_min=s_ob) if q else None
+        je[str(gi)] = None if f is None else dict(knoten=f["knoten"], modell=f["modell"], fotos=f["fotos"])
+    zt_m = float(np.mean([e[2] for e in EC])); fit = profil_fit([(a, b, c) for a, b, c, g in pr], zt_m, s_min=s_ob)
+    erg["profil"] = fit; erg["profil_je_grat"] = je
+    if fit is None: erg["grund"] = "Gratprofil: zu wenige Fotos je Fach"; return erg, kk
+    erg["ringe"] = [[[round(float(x), 3) for x in p] for p in R] for R in ringe(EC, achse, fit["knoten"])]
+    erg["traufe_z"] = round(zt_m, 3)
+    # Ueberstand je Seite (Seite i = Ecke i -> i+1): Abstand der Traufkante zur Wandkante entlang der Aussennormalen
+    W = [np.array(w["P"]) if w.get("P") else None for w in erg["wandecken"]]; ue = {}
+    for i in range(4):
+        a, b = EC[i][:2], EC[(i + 1) % 4][:2]; t = (b - a) / np.linalg.norm(b - a); nn = np.array([t[1], -t[0]])
+        if (a - achse) @ nn < 0: nn = -nn
+        ws = [w for w in (W[i], W[(i + 1) % 4]) if w is not None]
+        if ws: ue[f"{i}-{(i + 1) % 4}"] = round(float(np.mean([(a - w) @ nn for w in ws])), 3)
+    erg["ueberstand_m"] = ue; erg["gueltig"] = True
+    return erg, kk
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("objekt"); ap.add_argument("--schreiben", action="store_true")
+    ap.add_argument("--bild", default=None); ap.add_argument("--max_kameras", type=int, default=0); ap.add_argument("--ohne_laser", action="store_true")
+    ap.add_argument("--profil", default=None, help="dach_profil.json (Standard audit/dach_profil.json)"); ap.add_argument("--aus", default=None, help="Ausgabe-JSON (Standard audit/dach_punkte.json; Stand nur lesen)")
+    a = ap.parse_args()
+    od = os.path.dirname(os.path.abspath(a.objekt)); obj = json.load(open(a.objekt)); root = os.path.dirname(os.path.dirname(od))
+    au = os.path.join(root, obj.get("audit", os.path.join(od, "audit"))) if not os.path.isabs(obj.get("audit", "")) else obj["audit"]
+    if not os.path.isdir(au): au = os.path.join(od, "audit")
+    dp = a.profil or os.path.join(au, "dach_profil.json"); aus = a.aus or os.path.join(au, "dach_punkte.json")
+    erg = dict(werkzeug="dach_punkte.py", datum=time.strftime("%Y-%m-%d %H:%M"), gueltig=False, gewaehlt=False)
+    def ende(rc):
+        json.dump(erg, open(aus, "w"), indent=1, ensure_ascii=False); print("->", aus)
+        if a.schreiben and os.path.exists(dp):
+            D = json.load(open(dp)); D["punkte_foto"] = {k: v for k, v in erg.items() if k not in ("grat_proben_roh",)}
+            __import__("json_sicher").schreiben(dp, D); print(f"dach_profil.json: Block 'punkte_foto' eingetragen (gewaehlt {erg['gewaehlt']})")
+        return rc
+    if not os.path.exists(dp): erg["grund"] = f"{dp} fehlt"; return ende(2)
+    D = json.load(open(dp)); V = vorlage(D)
+    if V is None: erg["grund"] = "keine Vorlage (Traufring/Scheiben) in dach_profil.json"; return ende(2)
+    kams = kameras_laden(od, os.path.join(au, "himmel_cache"))
+    if a.max_kameras and len(kams) > a.max_kameras: kams = kams[:: max(1, len(kams) // a.max_kameras)]
+    m, kk = messen(kams, V, D); erg.update(m)
+    if not m.get("gueltig"): print("NICHT GUELTIG:", m.get("grund")); return ende(2)
+    R = m["ringe"]
+    # Tor (a) Rueckprojektion gegen das bisherige Dach (flaeche_foto-Ringe aus bauteile-freier Nachbildung: Traufring -> Fuss als Pyramidenstumpf)
+    kk4 = [(k, s, kont, pxm) for k, s, kont, pxm, nh in kk]; fe_neu, n_neu = kontur_fehler(kk4, R, V["z_traufe"] - 3)
+    FF = D.get("flaeche_foto") or {}; alt = None
+    if FF.get("traufring") and FF.get("fuss"):
+        tr = FF["traufring"]; o, d, n = V["o"], V["d"], V["n"]; Af = np.array(FF.get("achse") or o, float); hf = float(FF["fuss"]["halb"])
+        r0 = [[*(o + u * d + v * n), tr[0]] for u, v in ((tr[1], tr[3]), (tr[2], tr[3]), (tr[2], tr[4]), (tr[1], tr[4]))]
+        r1 = [[*(Af + u * d + v * n), float(FF["z_fuss"])] for u, v in ((-hf, -hf), (hf, -hf), (hf, hf), (-hf, hf))]
+        alt = [r0, r1]
+    fe_alt, n_alt = kontur_fehler(kk4, alt, V["z_traufe"] - 3) if alt else (None, 0)
+    erg["rueckprojektion"] = dict(punktedach_m=fe_neu, fotos=n_neu, bisher_m=fe_alt, bisher_fotos=n_alt, bisher="flaeche_foto (Traufring -> Fuss)" if alt else None)
+    # Tor (b) Laser nur Hoehe
+    lt = None
+    if not a.ohne_laser:
+        lp = laser_pixel_laden(obj, m["achse"])
+        lt = laser_tor(R, lp) if lp else dict(median_m=None, pixel=0, rot=False, grund="keine DOM1-Kachel")
+        if alt and lp: erg["laser_bisher"] = laser_tor(alt, lp)
+    erg["laser"] = lt
+    besser = fe_neu is not None and (fe_alt is None or fe_neu <= fe_alt)
+    erg["gewaehlt"] = bool(besser and not (lt or {}).get("rot"))
+    erg["wahl_grund"] = ("gewaehlt: Rueckprojektion <= bisher und Laser-Hoehe gruen" if erg["gewaehlt"] else
+                         "; ".join(x for x in (None if besser else f"Rueckprojektion {fe_neu} m > bisher {fe_alt} m", "Laser ROT" if (lt or {}).get("rot") else None) if x))
+    p = m["profil"]
+    print(f"TRAUFECKEN: " + " | ".join(f"{e['P']} ({len(e['fotos'])} Fotos, Rest {e['rest_px']} px, Streuung {e['streuung_m']} m)" for e in m["ecken"]))
+    print(f"UEBERSTAND je Seite: {m['ueberstand_m']}; PROFIL {p['modell']} Knoten {p['knoten']} (Rest {p['rest_m']}), Fotos {p['fotos']}")
+    print(f"RUECKPROJEKTION Punktedach {fe_neu} m ({n_neu} Fotos) gegen bisher {fe_alt} m; LASER {lt}; -> {erg['wahl_grund']}")
+    if a.bild: bild_schreiben(a.bild, erg, kk, V)
+    return ende(0 if erg["gewaehlt"] else 3)
+
+
+def bild_schreiben(pfad, erg, kk, V):
+    """Kontrollbild: Gratprofil (Faecher + Polygonzug) und je Ecke 2 Fotoausschnitte mit dem triangulierten Punkt."""
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(1, 1, figsize=(6, 5)); p = erg["profil"]
+    ax.scatter([f[0] for f in p["faecher"]], [f[1] for f in p["faecher"]], s=[4 + f[2] for f in p["faecher"]], c="gray", label="Fach-Median (Groesse = Fotos)")
+    ax.plot([k[0] for k in p["knoten"]], [k[1] for k in p["knoten"]], "r-o", label=f"Polygonzug {p['modell']}"); ax.set_xlabel("s (Anteil Achse -> Traufecke)"); ax.set_ylabel("z m")
+    ax.invert_xaxis(); ax.legend(); ax.grid(alpha=0.3); fig.tight_layout(); fig.canvas.draw(); pl = np.asarray(fig.canvas.buffer_rgba())[:, :, 2::-1].copy(); plt.close(fig)
+    KN = {k["name"]: (k, s) for k, s, *_ in kk}; kach = []
+    for e in erg["ecken"]:
+        for fn in e.get("fotos", [])[:2]:
+            k, _ = KN[fn]; im = cv2.imread(k["bild"]) if k.get("bild") and os.path.exists(k["bild"]) else None
+            if im is None: continue
+            s = im.shape[1] / k["W0"]; u, v, _ = proj([e["P"]], k, s); cu, cv_ = int(u[0]), int(v[0]); r = 120
+            cr = im[max(0, cv_ - r):cv_ + r, max(0, cu - r):cu + r].copy()
+            if cr.size == 0: continue
+            cv2.circle(cr, (cu - max(0, cu - r), cv_ - max(0, cv_ - r)), 6, (0, 0, 255), 2); kach.append(cv2.resize(cr, (240, 240)))
+    if kach:
+        while len(kach) % 4: kach.append(np.zeros((240, 240, 3), np.uint8))
+        g = np.vstack([np.hstack(kach[i:i + 4]) for i in range(0, len(kach), 4)]); pl = cv2.resize(pl, (int(pl.shape[1] * g.shape[0] / pl.shape[0]), g.shape[0]))
+        pl = np.hstack([pl, g])
+    cv2.imwrite(pfad, pl); print("->", pfad, "(ANSEHEN)")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

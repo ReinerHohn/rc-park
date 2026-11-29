@@ -4,7 +4,8 @@ als K-<foto>.json 'kamera' schreiben, damit die Vergleichswerkzeuge (foto_diff.p
 ALLEN registrierten Fotos laufen - nicht nur auf den wenigen handkalibrierten (Kaufhaus hatte 0 K-Kameras, Martinstor 7).
 
 Umrechnung: SfM-Bildpixel -> Originalfoto (Faktor s = Breite_Original / Breite_SfM; f, cx, cy x s; k1 bleibt, normierte Koordinaten), Modellrahmen ->
-Werkzeugrahmen (STL skaliert + zentriert wie textur_projektion.modell_laden: X_w = X_modell + T_, t' = t - R T_). rms_px = Median-Rueckprojektion
+Werkzeugrahmen X_w = X_modell + T_, t' = t - R T_; T_ aus FESTEN Bezuegen (kamera_rahmen.verschiebung, 29.11.2026: zentrierung 'achse' -> T_ = 0;
+vorher Unterkante des gerade vorhandenen STL = Bau des Vorlaufs -> Stempel kippte e705380bde46/015c3015c572). rms_px = Median-Rueckprojektion
 dieser Kamera im Buendelnetz (pycolmap), in Originalpixeln. Ankerzone = DGM-Boden bis Modelloberkante (LoD2/DGM1 tragen das ganze Gebaeude).
 Vorhandene K-Kameras (handkalibriert, amtliche Picks) werden NICHT ueberschrieben (--ueberschreiben erzwingt); Picks/Linien bleiben immer erhalten.
 RAHMEN (23.11.2026, tools/kamera_rahmen.py): jede geschriebene Kamera traegt kamera.rahmen, messprotokoll/RAHMEN.json den gueltigen Rahmen. ABGELEITETE Kameras
@@ -42,7 +43,7 @@ def main():
     ap_ = a.ausrichtung if os.path.isabs(a.ausrichtung) else (os.path.join(od, a.ausrichtung) if os.path.exists(os.path.join(od, a.ausrichtung)) else os.path.join(root, a.ausrichtung))
     A = json.load(open(ap_))
     V = stl_punkte(a.stl or os.path.join(root, obj["stl"])) * obj.get("stl_massstab", 87) / 1000.0
-    lo, hi = V.min(0), V.max(0); c = (lo + hi) / 2 if obj.get("zentrierung", "huelle") == "huelle" else np.zeros(3); T_ = np.array([-c[0], -c[1], -lo[2]])
+    lo, hi = V.min(0), V.max(0); T_, T_quelle = KR.verschiebung(obj, V)            # 29.11.2026: fester Rahmen (kamera_rahmen.verschiebung), nicht die Unterkante des Vorlauf-STL
     zone = [-0.5, float(hi[2] - lo[2]) + 0.5]
     # Guete je Kamera im Netz (Zahl der Netzpunkte, Rueckprojektion) - ohne pycolmap (16.11.2026: der alte pycolmap-Block lief in der Kette nie, 'sparse' war dort None;
     # 21 Kameras OHNE einen einzigen Netzpunkt wurden als Messkamera geschrieben und 22 schlechte in Fassadenbildern benutzt)
@@ -112,7 +113,7 @@ def main():
             if not a.trocken: os.replace(kp_, kp_ + ".veraltet")
     if not a.trocken: KR.setzen(mp_, ST)
     for nr, b in ber: print(f"  K-{nr}: {b}")
-    print(f"{neu} K-Kameras aus dem Buendel {'(trocken) ' if a.trocken else ''}geschrieben, {gesch} handkalibrierte behalten" + (f", {alt} veraltete beiseitegelegt" if alt else "") + (f", abgeleitete im alten Rahmen: {umg} umgerechnet, {gesp} gesperrt" if umg + gesp else "") + f"; Rahmen {ST['id']}, T_ {T_.round(3).tolist()}, Ankerzone {zone}")
+    print(f"{neu} K-Kameras aus dem Buendel {'(trocken) ' if a.trocken else ''}geschrieben, {gesch} handkalibrierte behalten" + (f", {alt} veraltete beiseitegelegt" if alt else "") + (f", abgeleitete im alten Rahmen: {umg} umgerechnet, {gesp} gesperrt" if umg + gesp else "") + f"; Rahmen {ST['id']}, T_ {T_.round(3).tolist()} ({T_quelle}), Ankerzone {zone}")
     fehlt = sum(1 for _, b in ber if b == "Foto fehlt")
     if fehlt > 0.5 * max(len(A["kameras"]), 1): print(f"WARNUNG: zu {fehlt} von {len(A['kameras'])} Kameras der Ausrichtung fehlt das Foto - falscher Fotoordner (--fotos / fotos_dir)?")
     if neu + gesch == 0:                                               # 17.11.2026: rc 0 ohne eine einzige Kamera (leere Ausrichtung, falscher Fotoordner) - die Kette rechnete mit den K-Dateien eines frueheren Laufs weiter

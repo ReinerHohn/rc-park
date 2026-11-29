@@ -1326,6 +1326,25 @@
    "beleg": "ANNAHME 29.11.: kleinste gebaute Oeffnung der Kette 0,32 x 0,18 m = 0,06 m2 (Schlitz f03, fenster_bau 1129a), aufgerundet; Abfaelle darunter = Rauschen der Belegzaehlung (w02 misch 0,06 m2)",
    "wirkung": "nur Tor (Relief-Abfall -> rot), keine Gestalt"
   },
+  "tools/linien_bauteile.py:KAPPA_RESID_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "gemessen 29.11. (Skripte /media/oem/rcdaten/tmp/agent_nordfenster_1129/kappa_je_foto.py, kappa_neu.py, 1129b-Daten): Residuen-MAD der kappa-Geraden Fehlkante Nord z 5,755 0,191 m (Fotos sehen zwei Lagerfugen 5,50 / 6,00), echte Kanten 0,007 / 0,013 / 0,015 / 0,054; ~ halber Lagerfugenabstand 0,24 m mit Abstand zum groessten echten Wert",
+   "wirkung": "kappa verworfen (Kante unbestimmt), keine Gestalt erfunden"
+  },
+  "tools/linien_bauteile.py:KAPPA_GEGEN_SWEEP": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "gemessen 29.11. an allen kappa-gewaehlten Kanten Schwabentor 1129a/1129b (Skript /media/oem/rcdaten/tmp/agent_nordfenster_1129/kappa_merkmale.py): echte Kanten kappa/Sweep-IQR 0,5 / 0,7 / 1,1 / 1,8, Fehlkante Nord z 5,755 (Foto: glatte Quader, kein Balken) 4,7; Mitte (geometrisch ~2,9) gerundet. Nur 1 Fehlfall - ANNAHME bis weitere Faelle",
+   "wirkung": "kappa-Ausladung gegen Sweep derselben Kante -> unbestimmt (nicht bauen); Gestalt nur kleiner/weg, nie groesser"
+  },
+  "tools/stand_huelle.py:AUSSEN_MAX_ANTEIL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "herleitung": "tools/stand_huelle.py:kopiergrenze",
+   "beleg": "29.11. Stand 032940: Stand selbst 1,8 GB (Kopie dessen, was der Lauf schreibt); offene Aussendateien 3,55 GB, davon Eingaben SfM-Punkte 0,37-1,9 GB / LoD2 1,5 GB / Wolke 0,55 GB = andere Datenklasse -> Fingerabdruck statt Kopie; Kopie kleinste zuerst bis 1 x Standgroesse (Stand hoechstens doppelt)",
+   "wirkung": "nur Reproduzierbarkeit (Kopie vs. Fingerabdruck einer Aussendatei im eingefrorenen Stand), keine Gestalt, kein Bau"
+  },
   "tools/uhr_variante.py:VEKTOR_F1_TOL": {
    "klasse": "A",
    "wert": 0.01,
@@ -1367,6 +1386,306 @@
    "wert": 0.01,
    "beleg": "Messung 29.11.2026: 2 cm (Flaechenmittel) verlor die Pfeilspitze (test_uhr_variante Teil 8 rot), 1 cm = Raster der Einzelfoto-Masken",
    "wirkung": "punkte_mass: Messraster je Foto"
+  },
+  "tools/galerie_punkte.py:BLICK_MIN": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 29.11. (V3-Rezept 'frontal'): cos Blick >= 0,8 (<= 37 Grad Schraege); bei schraegerem Blick verdecken sich die Streben gegenseitig (Kontrollbild galerie_punkte.jpg); sollte aus der Strebenausladung/-abstand folgen",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:GSD_MAX": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 29.11. ('nah'): Strebe 0,15-0,25 m >= 6 Pixel; sollte aus der gemessenen Holzbreite folgen",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:SCHAERFE_REL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 29.11. ('scharf'): Laplace-Streuung >= halber Median der Kandidaten (relativ, keine absolute Bildschwelle)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:FREI_MIN": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "ANNAHME 29.11. ('frei laut Stoermaske'): hoechstens 15 % des Streifens maskiert (Leitungen/Laub/Menschen)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:STANDORT_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 29.11.: Serienbilder vom selben Standort (< 1 m) zaehlen einmal (sonst Mehrheit durch Wiederholung)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:ABSTAND_MIN": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 29.11.: kleinster Strebenabstand 0,6 m (Gefach Schwabentor 1,5 m gemessen; Doppelkante/Schatten einer Strebe < 0,3 m)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:SENKE_MIN": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME 29.11.: Abdunklung >= 12 % gegen den Hintergrund = dunkle Spalte; synthetischer Test test_galerie_punkte (Rauschen 6/255) + Kontrollbild 113130",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:PX": {
+   "klasse": "A",
+   "wert": 0.02,
+   "beleg": "Rechenraster des entzerrten Streifens 2 cm/Pixel (Definitionsgroesse, < halbe Strebenbreite)",
+   "wirkung": "Rechenraster, keine Gestalt"
+  },
+  "tools/galerie_punkte.py:FUSS_MAD_MAX": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "ANNAHME 29.11.: Strebenfuss gilt nur, wenn die einigen Fotos auf <= 0,15 m (MAD) uebereinstimmen; sonst Sweep-Fuss mit Beleg (Messung Schwabentor: MAD 0,035 aus 16 Fotos)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/drehprofil_punkte.py:MAD_K": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Faktor (1,4826 x MAD = Sigma einer Normalverteilung); Ausreisser-Regel der Mehrheit",
+   "wirkung": "welche Fotos fuer einen Profilpunkt zaehlen"
+  },
+  "tools/drehprofil_punkte.py:TOL_Z": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Mindesttoleranz Hoehe = 2 Zeilen des 5-cm-Rasters der Silhouette (bei MAD ~0 waere sonst jede Rasterstufe ein Ausreisser); sollte aus der Zeilenhoehe je Foto (px/m) folgen",
+   "wirkung": "Ausreisser-Grenze Hoehe"
+  },
+  "tools/drehprofil_punkte.py:TOL_R_REL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Mindesttoleranz Radius 5 % (Breitenstreuung guter Fotos 2-3 %, laterne_aus_fotos BAUCH_ANTEIL 4 %); sollte aus der Breitenstreuung der Fotos folgen",
+   "wirkung": "Ausreisser-Grenze Radius"
+  },
+  "tools/drehprofil_punkte.py:SPRUNG": {
+   "klasse": "B",
+   "wert": 1.3,
+   "beleg": "wie laterne_aus_fotos.zonen_aus_profil (Krempe = Breite > 1,3 x Pfostensilhouette); nur Startfenster, Krempe selbst per Synthese + Mehrheit",
+   "wirkung": "Suchfenster Krempe/Bauch"
+  },
+  "tools/drehprofil_punkte.py:KREMPE_FENSTER": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Krempenkante 0,6 m ueber dem Breitensprung (Krempe 0,1-0,3 m, Schuerze darunter); nur Startwert der Synthese / Suchfenster des Bauchs",
+   "wirkung": "Suchfenster"
+  },
+  "tools/drehprofil_punkte.py:BAUCH_AB": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Bauch mind. 0,25 m ueber der Krempe (inneres Maximum, sonst kein Punkt in diesem Foto)",
+   "wirkung": "Suchfenster Bauch"
+  },
+  "tools/drehprofil_punkte.py:BAUCH_BIS": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Haubenhoehe von Dachreitern 1-3 m (Suchfenster)",
+   "wirkung": "Suchfenster Bauch"
+  },
+  "tools/drehprofil_punkte.py:HALS_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "wie laterne_aus_fotos.zonen_ab_krempe (Haubenende < 35 % der Bauchbreite); nur Beginn der Knaufsuche, Hals selbst per Synthese",
+   "wirkung": "Suchfenster Knauf"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_FENSTER": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Knauf im 1 m ueber der Einschnuerung (wie laterne_aus_fotos zonen_ab_krempe)",
+   "wirkung": "Suchfenster Knauf"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_DELLE": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): Knauf nur bei Einschnuerung < 85 % seiner Breite darunter (Breitenrauschen ~1 cm bei Knauf 0,2 m = 5 %, 3-fach)",
+   "wirkung": "Knauf je Foto erkannt ja/nein (Mehrheit >= 3 Fotos entscheidet)"
+  },
+  "tools/drehprofil_punkte.py:FORM_A": {
+   "klasse": "A",
+   "wert": [
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    4.0
+   ],
+   "beleg": "Rechenraster der Schweifungsbeiwerte (Synthese waehlt je Foto, Mehrheit/MAD)",
+   "wirkung": "Profilform Bauch -> Hals (aus Fotos gewaehlt)"
+  },
+  "tools/drehprofil_punkte.py:FORM_B": {
+   "klasse": "A",
+   "wert": [
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0
+   ],
+   "beleg": "Rechenraster der Schweifungsbeiwerte (Synthese waehlt je Foto, Mehrheit/MAD)",
+   "wirkung": "Profilform Bauch -> Hals (aus Fotos gewaehlt)"
+  },
+  "tools/laterne_aus_fotos.py:KANTE_REL": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): unscharf = Kantenbreite > 2 x Median der Fotos (Schwabentor 29.11.: 2,0-5,8 px, Median 3,2; kein Foto ueber 6,4)",
+   "wirkung": "Foto fuer Profilpunkte gesperrt"
+  },
+  "tools/laterne_aus_fotos.py:STOER_MAX": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): > 5 % Stoermaske im Laternen-Ausschnitt = Foto nicht fuer Profilpunkte (Silhouette wird an der Stoerstelle falsch breit)",
+   "wirkung": "Foto fuer Profilpunkte gesperrt"
+  },
+  "tools/dach_punkte.py:TOL_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "29.11. Inlier-Grenze Rueckprojektion je Strahl (1600-px-Maske); gemessener Restfehler der Traufecken Schwabentor-1122 1,3-1,7 px (Ausgabe rest_px je Ecke), synthetisch < 1 px",
+   "wirkung": "Zuordnung Strahl -> Traufecke (Konsens), keine Gestalt"
+  },
+  "tools/dach_punkte.py:GATE_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "29.11. Suchradius um die Vorlage-Ecke (nur Zuordnung); Vorlage (Sichthuelle) lag 1129a 0,4 m hoch und bis 0,9 m seitlich neben den triangulierten Ecken, Abstand Ecke-Knick am Grat ~3,4 m",
+   "wirkung": "Zuordnung, keine Gestalt"
+  },
+  "tools/dach_punkte.py:KNICK_GEWINN": {
+   "klasse": "C",
+   "wert": 0.25,
+   "beleg": "29.11. Modellwahl Polygonzug 0/1/2 Knicke: Knick nur bei >= 25 % weniger robustem Restfehler UND Gewinn > Rauschgrenze (Standardfehler der Fach-Mediane, aus den Daten); 1122: gerade 0,187 / ein Knick 0,028 / zwei 0,022 m -> ein Knick; synthetisch Knick s 0,6 zurueck",
+   "wirkung": "Segmentzahl des Dachprofils",
+   "herleitung": "tools/dach_punkte.py:profil_fit"
+  },
+  "tools/dach_punkte.py:S_OBEN": {
+   "klasse": "C",
+   "wert": 0.25,
+   "beleg": "29.11. Rueckfall oberes Messende am Grat; HERGELEITET aus 2 x gemessener Aufsatz-Halbbreite / Gratlaenge (1122: 2 x 1,34 / 9,27 = 0,289); darueber verdeckt die Laterne den Grat (Fach-Mediane s < 0,25 sprangen auf 45-50 m)",
+   "wirkung": "oberer Ring des Punktedachs",
+   "herleitung": "tools/dach_punkte.py:s_oben_herleiten"
+  },
+  "tools/abdeckung_bauteile.py:UEBERLAPP_MIN": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Definition 'Zone deckt Bauteil': Mehrheit (>= 50 %) seiner Hoehe liegt im Bildbereich der Zone",
+   "wirkung": "nur Tor (rot/gruen), keine Gestalt"
+  },
+  "tools/abdeckung_bauteile.py:ANTEIL_MIN": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 29.11.: Bauteil >= 20 % des Zonenvolumens, sonst ertrinkt es (Stand 032940: Tuermchenhaube in der Grundriss-Scheibe z 10..22,5 = 1,7 %, in der eigenen Zone 57 %, Elemente in ihrer Zone ~100 %); sollte aus dem Anteil der Teilkanten an den Zonenkanten folgen",
+   "wirkung": "nur Tor"
+  },
+  "tools/abdeckung_bauteile.py:K_GELB": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2-Sigma-Faktor auf die robuste Streuung (1,4826 x MAD) der Zonen-F1 desselben Modells; Schwelle selbst aus den Daten (Stand 032940: Median 0,342, MAD 0,085 -> 0,091)",
+   "wirkung": "nur Tor (gelb = naechste Teilbau-Runde)"
+  },
+  "tools/abdeckung_bauteile.py:RAND_R": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Zonenrand um ein Koerperteil: Traufbrett/Kranz + Kamerarestfehler 1-2 dm (rms 1-3 px bei 20-60 px/m)",
+   "wirkung": "Bildbereich der Zone, keine Gestalt"
+  },
+  "tools/abdeckung_bauteile.py:RAND_Z": {
+   "klasse": "B",
+   "wert": [
+    0.2,
+    0.4
+   ],
+   "beleg": "Zonenrand unten 0,2 / oben 0,4 m (Spitze/Knauf ueber dem Profil, Kamerahoehe einige dm unsicher wie DZ_MAX)",
+   "wirkung": "Bildbereich der Zone, keine Gestalt"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_FORM_A": {
+   "klasse": "A",
+   "wert": [
+    1.0,
+    1.5,
+    2.0,
+    3.0
+   ],
+   "beleg": "Rechenraster der Schweifung (1 - t^a)^b: a = 1 gerade/geschweift, > 1 Schulter",
+   "wirkung": "Suchraster je Foto; Profil kommt aus der Mehrheit je Hoehe"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_FORM_B": {
+   "klasse": "A",
+   "wert": [
+    0.6,
+    0.8,
+    1.0,
+    1.3,
+    1.6,
+    2.0,
+    2.5
+   ],
+   "beleg": "Rechenraster der Schweifung: b < 1 gebaucht, 1 Kegel, > 1 geschweift",
+   "wirkung": "Suchraster je Foto"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_TRAUFE_BAND": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Suchband +-0,6 m um die Huellen-Traufe fuer die groesste Breite je Foto (Ueberstand, Kamerahoehe einige dm unsicher); Fuss z dann per Synthese +-0,3 m",
+   "wirkung": "Suchfenster, Wert kommt aus dem Foto"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_DZ": {
+   "klasse": "A",
+   "wert": 0.15,
+   "beleg": "Rechenraster der Profilpunkte (Haube 2 m = 14 Punkte; Fotoaufloesung 2-5 cm/px)",
+   "wirkung": "Stuetzpunkte des Vektorprofils"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_TOL_R": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Mindesttoleranz Radius je Hoehe 5 cm (2-3 px bei 50 px/m; bei MAD ~0 wuerde jede Rasterstufe Ausreisser)",
+   "wirkung": "welche Fotos je Profilpunkt zaehlen"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_HALS_R": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Kantenaufloesung: Stange/Hals (3-7 cm) ist im Foto 1-3 px breit und mal da, mal nicht (Rohsilhouetten Teilbau p0: 0,02-0,05 m oder Himmel); darueber abgesetzter Koerper = Aufsatz (Kugel 0,13-0,18 m in 4 Fotos). Sollte aus px/m je Foto folgen",
+   "wirkung": "Ende des Haubenprofils / Beginn Aufsatz"
+  },
+  "tools/drehprofil_punkte.py:AUFSATZ_FENSTER": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "Kugel/Knauf/Fahne bis 1,5 m ueber dem Haubenende (Dachreiter/Tuermchen); nur abgeschlossene Koerper (oben wieder Himmel)",
+   "wirkung": "Suchfenster des Aufsatzes"
+  },
+  "tools/galerie_punkte.py:PFOSTEN_ORT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 30.11.: ein Pfosten-Ort gilt, wenn er in >= 60 % der guten Fotos dunkel ist (Mehrheit je Ort; 0,5 = Gleichstand). Schwabentor: Mittelpfosten 0,73, Draht/Figuren < 0,6",
+   "wirkung": "Pfostenzaehlung am oberen Holm (galerie_punkte.pfosten_am_holm); Lage ersetzt Kanten-/Sweep-Pfosten innerhalb 0,6 m"
+  },
+  "tools/galerie_punkte.py:HOLM_BAND_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 30.11.: Band 0,6 m unter dem oberen Holm (Raehm) - Kopfbaender liegen darin, Bestaetigung im Pfostenband darunter (pfosten_am_holm)",
+   "wirkung": "nur Zaehlband der Pfosten"
+  },
+  "tools/galerie_punkte.py:KONSOLE_MAD_MAX": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 30.11.: Balkenkopf-Hoehe/-Breite gelten nur, wenn die Fotos auf <= 0,08 m (MAD) uebereinstimmen; sonst kein Bau (Beleg)",
+   "wirkung": "Balkenkoepfe je Strebe in Wand.galerie (konsolen)"
+  },
+  "tools/galerie_punkte.py:DRUCK_MIN_M_GP": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Druckgrenze 0,8 mm bei 1:87 (CLAUDE.md Feindetail-Mindestmass)",
+   "wirkung": "flachere Balkenkoepfe werden nicht gebaut"
+  },
+  "tools/vordach_profil.py:ASYM_MIN": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 30.11.: Traufenden links/rechts (traufenden, Schritt 0,05 m) weichen um >= 0,2 m ab -> unsymmetrische Hypothese pruefen. Schwabentor: links +0,43, rechts -0,28",
+   "wirkung": "nur ob die unsymmetrische Suche laeuft; gewaehlt wird sie nur bei besserer Silhouette (ASYM_GEWINN_MIN)"
+  },
+  "tools/vordach_profil.py:ASYM_GEWINN_MIN": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 30.11.: unsymmetrisches Vordach nur, wenn der Silhouettenkontrast (je Streuung, Mittel ueber die Fotos) um > 0,02 steigt - zwei freie Werte mehr duerfen nicht von allein gewinnen",
+   "wirkung": "Wahl symmetrisch/unsymmetrisch; Foto-F1-Tor vordach_f00 entscheidet den Bau"
   }
  },
  "weitere": [

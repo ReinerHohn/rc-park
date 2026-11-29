@@ -28,7 +28,8 @@ def fotos_fuer_wand(od, a, b, n, z0, z1, k=3, max_winkel=65.0):
     for f in glob.glob(os.path.join(od, "messprotokoll", "K-*.json")):
         K = json.load(open(f)).get("kamera")
         if not K or "rvec" not in K or not __import__("kamera_rahmen").kamera_ok(f, K, os.path.dirname(f)): continue      # 23.11.2026: alter Rahmen (kamera_rahmen.py)
-        R = cv2.Rodrigues(np.array(K["rvec"]))[0]; t = np.array(K["t"]); S = -R.T @ t; d = S - c; L = float(np.linalg.norm(d)); w = np.degrees(np.arccos(np.clip(d[:2] @ n / max(np.linalg.norm(d[:2]), 1e-9), -1, 1)))
+        T_ = np.asarray(K.get("rahmen_verschiebung") or [0, 0, 0], float)        # 29.11.2026: Wandpunkte (Modellrahmen) in den Werkzeugrahmen der Kamera
+        R = cv2.Rodrigues(np.array(K["rvec"]))[0]; t = np.array(K["t"]) + R @ T_; S = -R.T @ t; d = S - c; L = float(np.linalg.norm(d)); w = np.degrees(np.arccos(np.clip(d[:2] @ n / max(np.linalg.norm(d[:2]), 1e-9), -1, 1)))
         if w > max_winkel or L > 400: continue
         p = G @ R.T + t; ok = (p[:, 2] > 0); x = K["f_px"] * p[:, 0] / np.where(ok, p[:, 2], 1) + K["cx"]; y = K["f_px"] * p[:, 1] / np.where(ok, p[:, 2], 1) + K["cy"]
         ab = float((ok & (x > 0) & (x < 2 * K["cx"]) & (y > 0) & (y < 2 * K["cy"])).mean())
@@ -865,7 +866,7 @@ def main():
                 if sz_:
                     rc_z = lauf([os.path.join(HIER, "steine_aus_foto.py"), r0, rpr, "-", "0", "-", "--foto", "auto", "--objekt", a.objekt, "--stl", verd, "--feld", "0.1", str(round(L - 0.1, 2)), str(sz_[0]), str(sz_[1]), "--px", "0.03", "--nah", "0", "--streng"] + (["--massstab", *a.massstab] if a.massstab else []))
                     w["steinzone_tor"] = dict(zone=list(sz_), rc=rc_z)
-                    if rc_z == 0: w["steinzone"] = list(sz_); print(f"    Quader-Tor je Zone: Steinzone z {sz_[0]:.1f}..{sz_[1]:.1f} m hat Fugenraster (Wandbild + Foto) - dort Stein, darueber Putz", flush=True)
+                    if rc_z == 0: w["steinzone"] = list(sz_); w["steinzone_fotos"] = int(np.load(rpr).get("fotos_einig", 0)) if os.path.exists(rpr) else 0; print(f"    Quader-Tor je Zone: Steinzone z {sz_[0]:.1f}..{sz_[1]:.1f} m hat Fugenraster (Wandbild + Foto) - dort Stein, darueber Putz", flush=True)
                     else: print(f"    Quader-Tor je Zone: Wandbild-Steinzone z {sz_[0]:.1f}..{sz_[1]:.1f} m, Foto ohne Fugenraster (rc {rc_z}) - ganze Wand Putz", flush=True)
             for q_ in (rpr, rpr[:-4] + ".jpg"):
                 if os.path.exists(q_) and rc_t != 0: os.remove(q_)
@@ -889,7 +890,7 @@ def main():
             rfo = os.path.join(rd, w["name"] + "_foto.npz")                                 # mit Fugen aus dem BESTEN Foto, direkt auf der Wandebene, Verdeckung gegen das Modell + Gegenfoto (Baeume)
             if os.path.exists(stl_) and lauf([os.path.join(HIER, "steine_aus_foto.py"), quelle, rfo, "-", "0", "-", "--foto", "auto", "--objekt", a.objekt, "--stl", verd,
                                               "--feld", "0.1", str(round(L - 0.1, 2)), str(fab), str(w["z1"]), "--px", "0.03", "--nah", "0", "--streng"] + (["--massstab", *a.massstab] if a.massstab else [])) == 0 and os.path.exists(rfo):
-                w["foto_feld"] = [0.0, round(L, 2), fab, round(float(w["z1"]), 2)]; w["foto_steine"] = int(np.load(rfo)["steine"])
+                w["foto_feld"] = [0.0, round(L, 2), fab, round(float(w["z1"]), 2)]; w["foto_steine"] = int(np.load(rfo)["steine"]); w["foto_feld_fotos"] = int(np.load(rfo).get("fotos_einig", 0))
         if leer:
             if not w.get("foto_feld"): w["aus"] = "kein Netz und kein brauchbares Foto fuer Steine"; print("    AUS:", w["aus"]); return
             w["nur_foto"] = True                                          # anbauen(): nur die Fotoplatte, keine leere Grundplatte (gab 193 Splitterkoerper am Haertetest)

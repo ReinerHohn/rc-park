@@ -177,6 +177,17 @@ def dach_block(E):
                 quelle="tools/rund_aus_huelle.py: Sehstrahl-Huelle aus einseitigen Foto-Silhouetten gegen Himmel (tools/drehkoerper_aus_fotos.py)")
 
 
+def dach_block_punkte(PH, E):
+    """29.11.2026: Haube aus Profilpunkten (drehprofil_punkte.punkte_haube) -> Block 'dach' fuer bauteile.kegeldach_teile (Profil, Aufsatz Stange/Kugel, n-Eck)."""
+    P = PH["profil"]; Q = PH.get("querschnitt") or {}; z_t, r_t = P[0]; z_s = P[-1][0]
+    return dict(gueltig=True, grund=None, z_traufe=z_t, r_traufe=r_t, z_spitze=z_s, hoehe=round(z_s - z_t, 2), neigung_grad=round(math.degrees(math.atan2(z_s - z_t, r_t)), 1),
+                profil=P, familie=PH.get("familie"), aufsatz=PH.get("aufsatz") or [], n_ecken=Q.get("n") if Q.get("art") == "n-eck" else None, phase=Q.get("phase", 0.0),
+                querschnitt=Q, fotos=len(PH.get("fotos") or []), einig=min((q["n"] for q in PH.get("profil_punkte") or []), default=0), stuetze=None, r_schaft=E.get("r_schaft_dach"),
+                profil_punkte=PH.get("profil_punkte"), huelle_profil=E.get("dach_profil"),
+                quelle="tools/drehprofil_punkte.punkte_haube: Profilpunkte je Foto aus einseitigen Silhouetten gegen Himmel (Oberkante frei), Mehrheit/MAD je Hoehe; "
+                       "Querschnitt per gepaartem t-Test; Kugel direkt (abgesetzter Koerper ueber der Haube)")
+
+
 def main(argv=None):
     import cv2, flaeche_ortho as FO, dach_aus_fotos as DA
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--koerper"); ap.add_argument("--uebernehmen", action="store_true"); ap.add_argument("--bild")
@@ -235,8 +246,10 @@ def main(argv=None):
         print(f"  Fotos mit Silhouette gegen Himmel: {len(beob)}; verworfen {gr}")
         streu = DK.fotos_streuen([(B["ppm"] * min(1.0, B["n_mess"] / 40.0), B["az"], i) for i, B in enumerate(beob)])
         beob = [beob[t[2]] for t in streu]
-        if a.roh: json.dump([dict(nr=B["nr"], C=B["C"], az=B["az"], A0=B["A0"].tolist(), l=[None if np.isnan(v) else float(v) if np.isfinite(v) else str(v) for v in B["l"]],
-                                  r=[None if np.isnan(v) else float(v) if np.isfinite(v) else str(v) for v in B["r"]]) for B in beob] + [dict(zs=zs.tolist(), A=A.tolist(), r0=r0)], open(a.roh, "w"))
+        # 29.11.2026: Rohsilhouetten IMMER neben das Bild (audit/rund_huelle_roh_<id>.json, ~4 KB je Foto) - Nachrechnung der Haubenpunkte (drehprofil_punkte.punkte_haube) ohne Fotos
+        roh_p = a.roh or os.path.join(Au, f"rund_huelle_roh_{H.get('id', 'r')}.json")
+        json.dump([dict(nr=B["nr"], C=B["C"], az=B["az"], A0=B["A0"].tolist(), ppm=round(float(B["ppm"]), 2), l=[None if np.isnan(v) else float(v) if np.isfinite(v) else str(v) for v in B["l"]],
+                        r=[None if np.isnan(v) else float(v) if np.isfinite(v) else str(v) for v in B["r"]]) for B in beob] + [dict(zs=zs.tolist(), A=A.tolist(), r0=r0)], open(roh_p, "w"))
         at_ = ((H.get("umriss") or {}).get("achse_tor") or {}).get("toleranz") or 0.0          # 25.11.2026: Lage-Toleranz aus rund_aus_umriss (Fotohaelften-Streuung)
         E = huelle_messen(beob, A, zs, r0, achse_frei=a.achse_frei, achse_tol=at_)
         E["sektoren"] = sorted({int((B["az"] % 360) // DK.SEKTOR_GRAD) for B in beob if B["nr"] in E["fotos"]})
@@ -253,8 +266,19 @@ def main(argv=None):
             print(f"  WARNUNG Haube: {E.get('grund')} -> {H['huelle_warnung']['folge']}")
         if E["gueltig"]:
             rc = 0
+            # 29.11.2026 V3-Rezept (Nutzer: Tuermchen 'glatter Kegel mit kleiner Spitze'): Haube als PUNKTE aus guten Fotos (Oberkante frei vor Himmel, Mehrheit/MAD,
+            # Synthese je Foto) statt Sehstrahl-Huelle; Aufsatz (Kugel) und Querschnitt per t-Test. Ungueltig -> Huellen-Dach bleibt (Beleg 'haube_punkte.grund').
+            PH = None
+            if os.environ.get("RCPARK_HAUBE_PUNKTE", "1") == "1":
+                import drehprofil_punkte as DP
+                PH = DP.punkte_haube([B for B in beob if B["nr"] in E["fotos"]], np.array(E["achse"], float), E["z_traufe"], E["r_traufe"], r_schaft=E.get("r_schaft_dach"))
+                H["haube_punkte"] = {k: v for k, v in PH.items() if k != "synthese"}
+                print(f"  HAUBE PUNKTE: " + (f"{PH['familie']}, Traufe z {PH['profil'][0][0]} r {PH['profil'][0][1]}, Hals z {PH['profil'][-1][0]}, Aufsatz "
+                      f"{[(q['art'], q.get('z', q.get('z1'))) for q in PH['aufsatz']]}, Querschnitt {PH['querschnitt'].get('art')} {PH['querschnitt'].get('n') or ''}, Fotos {len(PH['fotos'])}"
+                      if PH["gueltig"] else f"UNGUELTIG ({PH.get('grund')}) - Huellen-Dach bleibt"), flush=True)
             if a.uebernehmen:
-                KD = dach_block(E); H["dach_umriss"] = H.get("dach"); H["dach"] = KD; H["traufe"] = E["z_traufe"]
+                KD = dach_block_punkte(PH, E) if PH and PH.get("gueltig") else dach_block(E)
+                H["dach_umriss"] = H.get("dach"); H["dach"] = KD; H["traufe"] = KD["z_traufe"]
                 H.setdefault("kreis_umriss", dict(H["kreis"])); H["kreis"] = dict(H["kreis"], x=E["achse"][0], y=E["achse"][1])
                 H.setdefault("profil_umriss", H.get("profil"))
                 if E.get("r_schaft") is not None and E["schaft_anteil"] >= SCHAFT_ANTEIL:
@@ -263,7 +287,7 @@ def main(argv=None):
                     kr_ = (H.get("umriss") or {}).get("kranz")
                     H["profil"], H["schaft_begrenzung"] = schaft_begrenzen(H["profil"], E["r_schaft"], kr_)
                     H["kreis"]["r"] = round(min(float(H["kreis"]["r"]), float(E["r_schaft"])), 3); H["schaft_quelle"] = "foto_umriss, Huelle als Obergrenze"
-                H["profil"] = [p for p in H["profil"] if p[0] < E["z_traufe"]]               # Schaft endet an der Traufe (vorher: Umriss bis zum Suchende 13,75)
+                H["profil"] = [p for p in H["profil"] if p[0] < KD["z_traufe"]]               # Schaft endet an der Traufe (vorher: Umriss bis zum Suchende 13,75)
                 if len(H["profil"]) < 2: H["profil"] = [[z_lo, H["kreis"]["r"], 0], [E["z_traufe"] - 0.3, H["kreis"]["r"], 0]]
         if a.bild:
             try: bild(beob, E, a.bild.replace(".jpg", f"_{H.get('id', 'r')}.jpg") if len(rund) > 1 else a.bild)

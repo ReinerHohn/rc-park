@@ -1,0 +1,16 @@
+# Inhalt von modelle/PLAN_HANDMODELL_IN_KETTE.md (erzeugt; lesen mit Read offset=Zeile)
+- Z.1: # PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab")
+- Z.7: ## 1. Wie das Handmodell entstand (schwab_v3_gen.py, 15.–17.11.)
+- Z.16: ## 2. Der automatische Weg (je Hand-Schritt eine Kettenstufe)
+- Z.25: ## 2b. Kernursache (Weg-Analyse 24.11., `modelle/WEG_HAND_ZU_KETTE.md`)
+- Z.39: ## 3. Verbote (aus Rueckfaellen)
+- Z.45: ## 4. Fortschritt messen (Bild schlaegt Zahl)
+- Z.51: ## 5. Reihenfolge (nach Sichtbarkeit am Zielbild)
+- Z.56: ## 6. Ablauf je Bauteil (Skill kette-schleife)
+- Z.60: ## 7. Fertig, wenn
+- Z.64: ## 8. TIEFENPRUEFUNG 24.11. 23:30 (Nutzer: "tief ueberpruefen, ob wir konvergieren, ob wir gelernt haben")
+- Z.78: ### Arbeitsplan (abarbeiten, Stand je Punkt fortschreiben)
+- Z.100: ## Stand (fortschreiben, neueste oben)
+- Z.106: ## BEWEIS 29.11.2026 16:45 – warum V3 gut ist und die Kette nicht (Nutzer: "beweise es endlich")
+- Z.127: ## UMSETZUNG ab 29.11.2026 17:30 – V3-Rezept fuer JEDES Bauteil (Nutzer: "nutzen wir das jetzt endlich auch mal?")
+- Z.154: ## KORREKTUR 29.11.2026 18:05 zum BEWEIS 16:45 (Dach-Agent a364c777, Bild modelle/schwabentor-1122/bestand/dach_punkte_schnitt_1129.png im Z

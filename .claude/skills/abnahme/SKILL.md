@@ -8,3 +8,4 @@ description: Pflicht-Abnahme nach JEDER Generatoraenderung, objekt.json- oder ma
 4. Bericht: Fehlerliste je Teil zuerst, dann Realitaets-% (`tools/realitaet_prozent.py <objekt>`, Foto-F1 mitnennen), Bild per SendUserFile, 3D-HTML aktualisieren.
 5. Skill `logbuch-commit`.
 Neue Elemente im Generator: `beleg(seite, element, quelle)`; Annahmen `ANNAHME: ...`; nie ein Bauteil ersatzlos abschalten.
+5. SEHEN FUER JEDES FEATURE (Nutzer 29.11.): jedes Bauteil aus elemente.json muss eine Messzone mit >= 3 Fotos haben (Abdeckungs-Tor); fehlt eine -> ROT, nicht abnehmen. Liste der ungemessenen Bauteile im Bericht nennen.

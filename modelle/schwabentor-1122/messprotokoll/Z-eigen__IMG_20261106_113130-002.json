@@ -1,0 +1,48 @@
+{
+ "id": "Z-eigen__IMG_20261106_113130-002",
+ "typ": "zaehlung",
+ "foto": "eigen__IMG_20261106_113130",
+ "datei": "eigen__IMG_20261106_113130.jpg",
+ "was": "Holzgalerie Nord: Pfosten zwischen Holm und Vordach",
+ "wer": "Claude (Sichtzaehlung am Foto)",
+ "datum": "2026-11-29",
+ "punkte": [
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 909.0,
+   "y": 2148.0
+  },
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 1627.0,
+   "y": 2148.0
+  },
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 2316.0,
+   "y": 2148.0
+  }
+ ],
+ "je_flaeche_gezaehlt": {
+  "G": {
+   "art": "voll",
+   "n": 3
+  }
+ },
+ "ergebnis": {
+  "je_flaeche": 3,
+  "voll_sichtbare_flaechen": 1
+ },
+ "bild": "Z-eigen__IMG_20261106_113130-002.jpg",
+ "ausschnitt": [
+  659,
+  1898,
+  2566,
+  2398
+ ],
+ "regel": "Quelle: Foto (Sichtzaehlung, massstabsfrei). NICHT aus Punktwolke/Generatoreingabe ableiten (Register CB).",
+ "hinweis": "Agent Galerie V3-Rezept 29.11."
+}
