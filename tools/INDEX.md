@@ -13,7 +13,7 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - foto_mass (128) -> `tools/index/foto_mass.md`
 - bauteil_generator (70) -> `tools/index/bauteil_generator.md`
 - druck_stl (42) -> `tools/index/druck_stl.md`
-- pruefung_abnahme (44) -> `tools/index/pruefung_abnahme.md`
+- pruefung_abnahme (45) -> `tools/index/pruefung_abnahme.md`
 - betrieb_job_gpu (51) -> `tools/index/betrieb_job_gpu.md`
 - ansicht_html_render (25) -> `tools/index/ansicht_html_render.md`
 - bewertung_beweis (28) -> `tools/index/bewertung_beweis.md`

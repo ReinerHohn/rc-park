@@ -35,6 +35,22 @@ def ram(was):
     except Exception: pass
 
 
+def vereinfachen(V, F, n):
+    """29.11.2026 (Nutzer 16:25, Viewer 1129b: Laterne schwebt, Dach gekappt): Quadrik-Vereinfachung auf <= n Dreiecke OHNE neues Schweben. fast_simplification
+    loescht duenne Traeger (Laternenpfosten 0,18 m) und kappt Spitzen -> Aufsatz schwebt nur in der Anzeige. Guard: schweben_pruefen.vergleichen(voll, vereinfacht);
+    neues Schweben -> Dreieckszahl verdoppeln bis zum vollen Netz. Liefert (V, F, info)."""
+    import fast_simplification, schweben_pruefen as SP_
+    V = np.asarray(V, np.float32); F = np.asarray(F, np.int32); nf = int(n); info = ""
+    while nf < len(F):
+        Vs, Fs = fast_simplification.simplify(V, F, target_reduction=max(0.0, 1 - nf / len(F)))
+        benutzt = np.unique(Fs); neu = np.full(len(Vs), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); Vs, Fs = Vs[benutzt], neu[Fs].astype(np.int32)
+        sw = SP_.vergleichen(V, F, Vs, Fs)
+        if not sw: return Vs, Fs, info + f"vereinfacht auf {len(Fs)} Dreiecke, kein neues Schweben"
+        info += f"{nf} Dreiecke: {len(sw)} Teil(e) schweben (z {sw[0]['z0']}..{sw[0]['z1']}) -> mehr Dreiecke; "
+        print(f"  SCHWEBEN in der Vereinfachung ({nf} Dreiecke): {sw[:2]} -> {2 * nf}", flush=True); nf *= 2
+    return V, F, info + f"volles Netz {len(F)} Dreiecke (jede Vereinfachung liess Teile schweben)"
+
+
 def b64(a): return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 def cm16(X): return b64(np.round(np.asarray(X, float) * 100).clip(-32767, 32767).astype(np.int16))
 
@@ -323,8 +339,8 @@ def main():
         if i: print(f"STL {os.path.basename(pfad)}: {len(F_)} Dreiecke, Box {np.array([lo_, hi_]).round(2).tolist()} m", flush=True)
         r_ = dict(name=nm, pfad=pfad, herkunft=herk, n0=len(F_), hoehe=float(hi_[2]), box=np.array([lo_, hi_]).round(2).tolist(),
                   boxdiff=float(max(np.abs(lo_ - ms_bounds[0]).max(), np.abs(hi_ - ms_bounds[1]).max())), probe=stand_probe((V_, F_), nm))
-        Vs, Fs = fast_simplification.simplify(V_, F_, target_reduction=max(0.0, 1 - a.dreiecke / len(F_))); ram(f"Stand {i} vereinfacht")
-        benutzt = np.unique(Fs); neu = np.full(len(Vs), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); r_.update(V=Vs[benutzt], F=neu[Fs].astype(np.int32)); return r_
+        Vs, Fs, info_ = vereinfachen(V_, F_, a.dreiecke); ram(f"Stand {i} vereinfacht"); print(f"  Stand {nm}: {info_}", flush=True)
+        r_.update(V=Vs, F=Fs, vereinfachung=info_); return r_
 
     def im_kind(fn, *args):
         """28.11.: Probe (rtree) + Vereinfachung geben ihren Speicher im selben Prozess nicht zurueck (2,7 GB nach zwei Staenden) -> je Stand ein Kindprozess (fork)."""
@@ -349,8 +365,7 @@ def main():
             s_ = ST[i]
             if nf >= len(s_["F"]): netz[(i, nf)] = (s_["V"], s_["F"])
             else:
-                V, F = fast_simplification.simplify(s_["V"], s_["F"].astype(np.int32), target_reduction=1 - nf / len(s_["F"]))
-                benutzt = np.unique(F); neu = np.full(len(V), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); netz[(i, nf)] = (V[benutzt], neu[F])
+                V, F, _ = vereinfachen(s_["V"], s_["F"], nf); netz[(i, nf)] = (V, F)     # 29.11.: auch die Nachverkleinerung ohne neues Schweben
         return netz[(i, nf)]
 
     def seite(nf, n):
