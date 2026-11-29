@@ -17,22 +17,24 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Vorher Skill `sitzungsbegin
 - Skill `/spec` hat Modus `verify` (claude-mds 6a82870). Neue Skill-Gruppe `~/git/claude-mds/claude/skills-3d-erzeugung/`: 3d-agent-abnahme, 3d-teilbau-runde, 3d-foto-eingang, 3d-zweig-einpflegen (e1529d8); in CLAUDE.md + Vorlage verankert. Im Einsatz noch nicht erprobt.
 - Runpod gelesen 11:18: Guthaben 33,34 USD (vor Pod-Start).
 
-## Läuft gerade
-- Pod `c74a9c7x4s5hju` „rcpark-fotos1129", RTX 4090, 0,89 USD/h, EU-RO-1, seit 11:06 Ortszeit (list-pods). Pod-Agent ae82619ac49c1b1cb ordnet die 40 Fotos ein; Grenze 6 USD / 3 h; MUSS am Ende gelöscht sein → `list-pods` prüfen, Ergebnisse unter `/media/oem/rcdaten/tmp/pod_fotos_1129/`.
-- Dach-Agent a2cef06daf7a20cc1 (Zweig worktree-agent-a2cef06…, Daten `/media/oem/rcdaten/tmp/agent_dach_1129/`), Job `rcpark-dach1129mess`. Frist 12:00. Soll „Maßstab ~3 % zu groß" gegen „Dachform" trennen.
-- Fenster-Agent a71eb4e057be7a9fd (Zweig worktree-agent-a71eb4e…), Job `rcpark-teilbau-rb-a71-vk1` (A/B VORDERKANTE). Frist 12:00. Offen: Widerspruch f03 (Detailbild bytegleich bei F1 0,156→0,516), Gewände-Klecks.
-- Grundkörper-Agent a8a6143ac0aa2ecd0 (Zweig worktree-agent-a8a6143…, Commits 89a4bcb72 + Merge main): Code/Tests grün, Wächter 134/8 rot ohne Grundriss-Zeile; FEHLT Foto-F1 je Zone → Frist 12:30, sonst erst Abendlauf. Bild `/media/oem/rcdaten/tmp/agent_grundkoerper_1129/grundriss_alt_neu.jpg`.
-- Schild-Neulauf (korrigiertes Werkzeug): Ergebnis `/media/oem/rcdaten/tmp/schild_massstab_1129/normteil_massstab_v2.json`, Log `lauf3.log` (Prüfen: `tail -2 lauf3.log`).
-- Berichte der Agenten kommen als Nachricht in die Sitzung; Prüfbefehl Jobs: `systemctl --user list-units 'rcpark-*' --no-legend`.
+## Stand 29.11. 12:05 (ersetzt "Läuft gerade"/"Nächste Schritte" von 11:20)
+- NUTZER 12:00 (Spec D8, Memory feedback-vollautomatisch-fragen-mit-bild): VOLLAUTOMATISCH, kein V3-Mischmodell; wo festgefahren: Bild zeigen + EINE Frage, Nutzer sagt passt / passt nicht / mach mal so.
+- Schild (R2): Werkzeug 2x korrigiert (Konturpaar, robuste Nahfoto-Streuung, Proben F+G), Lauf 5: k 0,9697 +- 0,0093 "modell_zu_gross", 2 Serien 0,5803/0,5805 m. ABER Dach-Agent: Wolkendach nur +0,12..0,36 m über Laser -> Widerspruch, R2 OFFEN, KEINE Maßstabskorrektur im Lauf. Entscheidet: Vor-Ort-Maß Durchfahrt.
+- Pod Fotos: gelöscht, 0,43 USD, 36/40 eingeordnet, `objekt.json zusatzfotos` 3. Zeile (e9a65bd08). Nutzung in der Formstufe NACH dem Lauf zählen (f02 gegen 0,395).
+- Grundkörper-Agent a8a6143 (Zweig …a8a6143…, 97d7feb46): Job `rcpark-gk1129dv` rechnet Foto-F1 alt/neu (Log /media/oem/rcdaten/tmp/agent_grundkoerper_1129/dv.log), Frist 12:45. Dann Abnahme (Skill 3d-agent-abnahme).
+- Fenster-Agent a71eb4e: NACHBESSERN; misst F1 vk0/vk1 erst nach gk-Job, klärt Bild-Widerspruch 085535; Frist 13:00. Tür-f04-Rückschritt ist ALT (schon im Stand: 0,81->0,61).
+- Dach-Agent a2cef06: Teil-Fix Fuß+Knick (Dach 0,758->0,775, Traufe 0,665->0,681, je ~1 SE), Höhen-Tor bleibt +1,20 m. NACHBESSERN (main gemergt, Parallelisierung 71a13e1cf); Bericht steht aus -> dann 3d-zweig-einpflegen.
+- Pod-MESSPLATZ (Agent a74dfba8, Dateien /media/oem/rcdaten/tmp/pod_mess_1129/, Timer `rcpark-podmess-ende`): Eichprobe = Dach-Messung auf +-0,005 nachrechnen; danach Störmasken 71 Fotos + Fenster f01/f03 ohne/mit Maske. Grenze 6 USD, bis 19:00. `list-pods` + `get-balance` prüfen; Pod am Ende löschen, wenn nicht mehr gebraucht.
+- BEFUND Baumfotos: fenster_f01 wertet Laub/Geäst (od_03 F1 0,94 = Baum, als Bestfoto gezeigt). Störmaske (`tools/foto_stoermaske.py`) existiert, war nie in Kette/Dreiervergleich/Sweep verdrahtet. Agent a5fc0e34 (Worktree, opus) baut Kettenstufe + Messung + Formstufe; nur Code, Zwischenbericht nach 75 min.
+- 3D-HTML: /media/oem/rcdaten/tmp/viewer_staende/schwabentor_staende.html (Bestand, V3, 1129a, Grundkörper-Agent ungeprüft) – dem Nutzer geschickt.
 
 ## Nächste Schritte
-1. Schild-Neulauf lesen (`tail -2 /media/oem/rcdaten/tmp/schild_massstab_1129/lauf3.log`), Wert + Serien ins Beleg-Buch; rote Probe „Halb-Ellipse" in `tools/test_normteil_massstab.py` nachziehen.
-2. Agentenberichte nach Skill `3d-agent-abnahme` prüfen (Log selbst lesen, Bild neben Bestand, md5 alt/neu), Annahme → `3d-zweig-einpflegen`.
-3. Voller Lauf (nur EIN Rechenjob): `JOB_RAM_MB=… bash tools/job_start.sh kette-schwabentor-main-1129b /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-main-1129b.log env PYTHONUNBUFFERED=1 RCPARK_BESTAND_EINZELN=1 /media/oem/scan/venv-seg/bin/python -I tools/gesamtkette.py schwab_auto --ziel schwabentor-1122 --ab bauen --dicht-stufe schnell` (Vorlauf 1129a: 146 min). Vorher Skill `selbstpruefung` + `langer-job`, Dummy-Test; nach 5 min erste Bau-Stufe + STL-Zeitstempel prüfen.
-4. Nach dem Lauf: `audit/neben_*.jpg` neben Bestand ansehen, beide + 3D-HTML (`tools/viewer_staende.py`, V3 als Vergleich) an den Nutzer, Fehlerliste zuerst; neu einfrieren (`bauteil_schleife.py einfrieren`).
-5. Pod-Bericht: Zusatzordner/einpassung.json anmelden (Skill `3d-foto-eingang` Schritt 6), Nutzung nach dem nächsten Lauf zählen; `list-pods` leer + `get-balance`.
-6. Voller `bash tools/schnelltest.sh` auf main, sobald kein Rechenjob läuft.
-7. Am Ende der Spec: `/spec verify modelle/SPEC_H0_TEIL_FUER_TEIL.md`. Skills 3d-pod-lauf, 3d-tagesziel, 3d-schnelltest-rot schreiben. Fotoauftrag: Soll-Punkte gegen begehbaren Grund prüfen, Toleranz auf GPS-Genauigkeit.
+1. Berichte abnehmen (Dach, Grundkörper, Fenster), nur Belegtes nach main (Schnelltest auf main, Push).
+2. Voller Lauf, sobald KEIN lokaler Rechenjob läuft (geplant ~13:00): `JOB_RAM_MB=11000 JOB_GPU_MB=… bash tools/job_start.sh kette-schwabentor-main-1129b /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-main-1129b.log env PYTHONUNBUFFERED=1 RCPARK_BESTAND_EINZELN=1 /media/oem/scan/venv-seg/bin/python -I tools/gesamtkette.py schwab_auto --ziel schwabentor-1122 --ab bauen --dicht-stufe schnell` (1129a: 146 min; Buchung am Log 1129a nachsehen, nicht blind kopieren). Skills selbstpruefung + langer-job; nach 5 min erste Bau-Stufe + STL-Zeitstempel.
+3. Nach dem Lauf: neben_*.jpg neben Bestand, beide + 3D-HTML an den Nutzer, Fehlerliste zuerst; einfrieren; Nutzung der Zusatzfotos zählen.
+4. Fensterzahlen erst mit Störmaske belastbar. Festgefahren -> Bild + Frage an den Nutzer (D8).
+5. Voller Schnelltest auf main; am Ende `/spec verify`.
+- OFFEN beim Nutzer (3x gefragt, keine Antwort): 19 gemergte saubere Worktrees entfernen? Root nur 2,2 GB frei.
 
 ## Entscheidungen des Nutzers
 - ✓ O3 „Beides"; ✓ Pod für die 40 Fotos („Ja,"); ✓ `verify` in /spec („Ja."); ✓ vier 3d-Skills in claude-mds mit Unterordner.
