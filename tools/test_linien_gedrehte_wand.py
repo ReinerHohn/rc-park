@@ -60,6 +60,7 @@ def main():
     pruef("Wand gedreht" not in hu and len(ku.decompose()) == 1, f"(5) Relief-Stufen ohne Gerade: nicht gedreht, gebaut ({hu[:160]})")
     relief(d, Wd, b)
     fenster(d, Wd, b)
+    relief_auf_gedrehter_wand(d, Wd, b)
     print("ERGEBNIS:", "OK" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
 
 
@@ -103,6 +104,19 @@ def fenster(d, Wd, b):
     pruef(n_ == 2 and all(x is not None and abs(x - 0.12) <= 0.015 for x in t_), f"(9) Fenster auf gedrehter Wand: {n_} gebaut, Laibung ab gebauter Flaeche {t_} (soll 2 x 0,12); {ann[:140]}")
     np_, tp_, _ = lauf(wand_koerper(Wd, 0.0))
     pruef(np_ == 2 and all(x is not None and abs(x - 0.12) <= 0.015 for x in tp_), f"(10) parallele Wand unveraendert: {np_} Fenster, Laibung {tp_}")
+
+
+
+def relief_auf_gedrehter_wand(d, Wd, b):
+    """(11) 29.11. abends (Pod-Vergleich Runde 3: Gesims West 'Wand unruhig (Sonden-Rest 0,031 > 0,015) - Gang 0,215 nicht als Drehung genommen'): auf der
+    gedrehten Wand sitzen Reliefsteine (+-3 cm) -> die Sonden streuen, die Drehung (Gang 0,19 m) ist trotzdem eindeutig. Soll: gedreht, Vorstand ueberall 0,20 +- 0,04."""
+    wand = wand_koerper(Wd, b)
+    for i, h in enumerate([0.0, 0.035, 0.0, 0.0, 0.0, 0.035, 0.035, 0.0, 0.0, 0.0, 0.035, 0.0]):          # Steinfeld unter dem Gesims (z 8..9,9), je 1 m
+        if h > 0: wand = wand + Wd.huelle([(u, z, w) for u in (i + 0.1, i + 0.9) for z in (8.0, 9.9) for w in (b * (u - 6.0) - 0.05, b * (u - 6.0) + h)])
+    jd = os.path.join(d, "bau.json"); k, bel = BT.linien_aus_json(wand, jd); h_ = " ".join(str(x.get("hinweis", "")) for x in bel)
+    vs = {u: vorstand(k, Wd, u) for u in (1.0, 6.0, 11.0)}
+    print("   (11) Vorstand je u:", {u: (None if v is None else round(v, 3)) for u, v in vs.items()})
+    pruef("Wand gedreht" in h_ and all(v is not None and abs(v - 0.2) <= 0.04 for v in vs.values()), f"(11) Reliefsteine auf gedrehter Wand: gedreht erkannt, Vorstand {vs}; {h_[:150]}")
 
 
 if __name__ == "__main__":

@@ -571,19 +571,24 @@ def linien_profil(W, u0, u1, profil, wf, einbinden=0.10, druck_min=None, w_rueck
     return W.huelle(pts), ann
 
 
-def wand_gerade_aus_sonden(P_, laenge, min_dreh=0.03, max_rest=0.015, min_sonden=4):
-    """EINE Stelle fuer 'steht die gebaute Wand schraeg?' (29.11.2026; Linien, Relief, Fenster): Sonden [(u, w)] der gebauten Flaeche -> Ausgleichsgerade w = c + m u.
-    gedreht = Gang |m| x laenge >= min_dreh UND groesster Rest <= max_rest (unruhiges Relief/Stufen = keine Drehung, Vermerk). None bei < min_sonden Sonden."""
+def wand_gerade_aus_sonden(P_, laenge, min_dreh=0.03, max_rest=0.015, min_sonden=4, min_anteil=0.6):
+    """EINE Stelle fuer 'steht die gebaute Wand schraeg?' (29.11.2026; Linien, Relief, Fenster): Sonden [(u, w)] der gebauten Flaeche -> robuste Gerade w = c + m u
+    (Theil-Sen: Median der Paarsteigungen, c = Median der Reste). gedreht = Gang |m| x laenge >= min_dreh UND mindestens min_anteil der Sonden liegen
+    <= max_rest auf der Geraden (einzelne Reliefsteine/Fugen unter der Sonde stoeren nicht - Pod-Vergleich 29.11.: Gesims West blieb parallel, weil 2 von 5
+    Sonden auf Steinen sassen); sonst Vermerk 'unruhig' bzw. parallel. None bei < min_sonden Sonden."""
     if len(P_) < min_sonden: return None
-    uu = np.array([p[0] for p in P_], float); ww = np.array([p[1] for p in P_], float); m_, c_ = np.polyfit(uu, ww, 1)
-    rest = float(np.max(np.abs(ww - (c_ + m_ * uu)))); gang = abs(float(m_)) * float(laenge)
-    if gang < min_dreh: return dict(gedreht=False, m=float(m_), c=float(c_), gang=gang, rest=rest, vermerk="")
-    if rest > max_rest: return dict(gedreht=False, m=float(m_), c=float(c_), gang=gang, rest=rest,
-                                    vermerk=f"Wand unruhig (Sonden-Rest {rest:.3f} m > {max_rest}) - Gang {gang:.3f} m nicht als Drehung genommen, Sondentiefe Median")
-    return dict(gedreht=True, m=float(m_), c=float(c_), gang=gang, rest=rest, vermerk=f"Wand gedreht {np.degrees(np.arctan(m_)):+.2f} Grad gegen die Messebene (Gang {gang:.3f} m, {len(P_)} Sonden, Rest {rest:.3f} m)")
+    uu = np.array([p[0] for p in P_], float); ww = np.array([p[1] for p in P_], float)
+    sl = [(ww[j] - ww[i]) / (uu[j] - uu[i]) for i in range(len(uu)) for j in range(i + 1, len(uu)) if abs(uu[j] - uu[i]) > 1e-6]
+    if not sl: return None
+    m_ = float(np.median(sl)); c_ = float(np.median(ww - m_ * uu)); r_ = np.abs(ww - (c_ + m_ * uu)); rest = float(np.max(r_)); anteil = float(np.mean(r_ <= max_rest))
+    gang = abs(m_) * float(laenge)
+    if gang < min_dreh: return dict(gedreht=False, m=m_, c=c_, gang=gang, rest=rest, vermerk="")
+    if anteil < min_anteil: return dict(gedreht=False, m=m_, c=c_, gang=gang, rest=rest,
+                                        vermerk=f"Wand unruhig (nur {anteil:.0%} der Sonden <= {max_rest} m an der Geraden) - Gang {gang:.3f} m nicht als Drehung genommen, Sondentiefe Median")
+    return dict(gedreht=True, m=m_, c=c_, gang=gang, rest=rest, vermerk=f"Wand gedreht {np.degrees(np.arctan(m_)):+.2f} Grad gegen die Messebene (Gang {gang:.3f} m, {len(P_)} Sonden, {anteil:.0%} an der Geraden, groesster Rest {rest:.3f} m)")
 
 
-def wand_rahmen_gebaut(koerper, W, u0, u1, z_unten, z_oben, min_dreh=0.03, max_rest=0.015, anteile=(0.1, 0.3, 0.5, 0.7, 0.9)):
+def wand_rahmen_gebaut(koerper, W, u0, u1, z_unten, z_oben, min_dreh=0.03, max_rest=0.015, anteile=(0.05, 0.16, 0.27, 0.38, 0.5, 0.62, 0.73, 0.84, 0.95)):
     """Rahmen der GEBAUTEN Wand ueber u0..u1 (29.11.2026, Grundkoerper aus Fotokanten R3): Stab-Sonden (flaeche_w) an 5 Stellen 0,15 m unter z_unten (sonst ueber z_oben),
     Ausgleichsgerade w(u). Steht die Wand schraeg (Gang ueber die Laenge >= min_dreh) UND liegen die Sonden auf der Geraden (groesster Rest <= max_rest), wird ein
     Wand-Rahmen entlang der gebauten Flaeche geliefert (Flaeche dort bei w = 0, u von 0 bis zur neuen Laenge). Sonst (parallel, zu wenig Sonden, unruhiges Relief)

@@ -287,7 +287,7 @@ def koerper_flaeche_neigung(basis, npz, anteile_u=(0.1, 0.3, 0.5, 0.7, 0.9), ant
     from bauteile import wand_gerade_aus_sonden
     Z = np.load(npz); hh, ww = Z["rel"].shape; px = float(Z["px"]); u0, z0 = float(Z["u0"]), float(Z["z0"]); P_ = []
     for fu in anteile_u:
-        u_ = u0 + fu * ww * px; w_ = koerper_flaeche(basis, Z["a"], Z["t"], Z["n"], [(u_, z0 + fz * hh * px) for fz in anteile_z])
+        u_ = u0 + fu * ww * px; w_ = koerper_flaeche(basis, Z["a"], Z["t"], Z["n"], [(u_, z0 + fz * hh * px) for fz in anteile_z], schritt=0.002)   # fein: 1-cm-Raster gab 0,1 Grad Steigungsfehler
         if w_ is not None: P_.append((u_, w_))
     G_ = wand_gerade_aus_sonden(P_, (anteile_u[-1] - anteile_u[0]) * ww * px)
     if G_ is None or not G_["gedreht"]: return None, ("" if G_ is None else G_["vermerk"])
