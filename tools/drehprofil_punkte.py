@@ -12,10 +12,11 @@ VERFAHREN (Quelle der Gestalt: Fotokanten = Farbsilhouetten je Foto mit den SfM-
     darueber, Knauf = Maximum ueber der Einschnuerung, Spitze = oberstes dunkles Pixel der Nadel.
  2. MEHRHEIT/MAD je Punkt: Median, Ausreisser > max(MAD_K x 1,4826 x MAD, Mindesttoleranz) raus, Wert = Median der Uebrigen; < MIN_FOTOS -> kein Mass.
     Je Foto Hoehenversatz dz = Median seiner Punkte gegen die Mehrheit (Kameralage); |dz| > DZ_MAX -> Foto raus (falsche Kamera).
- 3. QUERSCHNITT aus den Breiten je Blickrichtung (querschnitt_aus_breiten): n-Eck nur, wenn es die Breitenstreuung deutlich senkt (Krempe: 4-Eck der Pfosten).
+ 3. QUERSCHNITT aus den Breiten je Blickrichtung (querschnitt_aus_breiten): n-Eck nur mit gepaartem t-Test gegen rund (wie drehkoerper_aus_fotos.querschnitt_synthese).
  4. SYNTHESE fuer die verdeckten Punkte (Hals, Haubenfuss, Schweifung): je Foto das Profil aus den Mehrheitspunkten abbilden (drehkoerper_aus_fotos.ebene_abbilden,
     gleiche Perspektive wie das Foto) und Hals z/r, Formbeiwerte und Fussradius so waehlen, dass die Silhouette DIESES Fotos am besten passt; dann wieder Mehrheit/MAD.
  5. Vektor-Profil (laterne_profil): Haube = Viertelellipse Fuss -> Bauch, Schweifung (1 - t^a)^b Bauch -> Hals, Knauf als Kugel, Nadel; Baustein bauteile.laterne.
+Verwandt: tools/drehkoerper_aus_fotos.py (Sehstrahl-Huelle/Synthese, Vorlaeufer der Haube), tools/laterne_aus_fotos.py (Silhouetten je Foto), tools/dach_profil_wolke.py (Schichtprofil aus der Wolke, abgeloest fuer die Gestalt).
 Aufruf: als Bibliothek aus tools/laterne_aus_fotos.py (Block laterne_foto.profil_punkte); Nachrechnung aus einer Rohdatei: drehprofil_punkte.py <roh.json> [--aus x.json].
 """
 import sys, os, math, json
