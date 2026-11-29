@@ -1,0 +1,20 @@
+# Inhalt von modelle/RECHERCHE_BESSER_2026-11-25.md (erzeugt; lesen mit Read offset=Zeile)
+- Z.1: # Recherche "besser machen" (25.11.2026) – Stand der Technik gegen die 8 Schwaechen
+- Z.10: ## Vorpruefung: was schon versucht oder gesperrt ist (nicht wiederholen, ausser die Ursache gilt nicht mehr)
+- Z.38: ## Die 12 Ideen, nach erwarteter Wirkung sortiert
+- Z.40: ### 1. Linien-Triangulation je Bauteilzone (LIMAP mit DeepLSD/ScaleLSD, nur Posen, ohne Wolkentiefe)
+- Z.57: ### 2. Pfosten- und Holztiefe aus Schraegansichten: b·|cos a| + t·|sin a| als Ausgleichsrechnung
+- Z.71: ### 3. Einstufige Kurven- und Segment-Optimierung gegen die Kantenabstandsfelder aller Fotos (SketchSplat/CurveGaussian-Prinzip, Eigenbau)
+- Z.90: ### 4. Parameter-Feinabgleich je Bauteil per differenzierbarem Rendern = Foto-Tor ohne Handmodell
+- Z.107: ### 5. Generische Vektorisierungsstufe + Stufigkeits-Tor (gegen Raster als Gestalt)
+- Z.126: ### 6. Generisches Zirkularitaets-Tor je Messstufe (Tauschtest + Holdout + Startwert-Stoerung)
+- Z.136: ### 7. Rundkoerper mit Haube: Kegelspitze als echter Punkt, Drehprofil aus Silhouetten-Erzeugenden
+- Z.150: ### 8. Dach als Ebenen aus Kantenpaaren: First, Grat, Traufe als 3D-Linien, Ebenen aus je zwei Linien
+- Z.165: ### 9. Registrierung schwieriger Fotos (Seiten, Schraegen, Gegenseite): MP-SfM mit freien Priors bzw. MapAnything-Apache nur fuer Kameras
+- Z.187: ### 10. Fotoauftrag nach Bauteil-Unsicherheit (Next-Best-View fuer den Nutzer)
+- Z.200: ### 11. Lizenzsaubere Segmentierung fuer Masken, Oeffnungen und Fenster (Ersatz fuer SegFormer)
+- Z.212: ### 12. Mono-Tiefe und Normalen nur als Lage-Veto bzw. Zonen-Plausibilitaet (MoGe-2, DA3, VGGT-1B-Commercial)
+- Z.226: ## Rangliste Top 5 mit Begruendung
+- Z.239: ## Was wahrscheinlich NICHT bringt (ehrlich)
+- Z.253: ## Zweites Objekt und Testdaten
+- Z.259: ## Fuer LIZENZ_WERKZEUGE.md nachzutragen (nicht von mir geaendert)

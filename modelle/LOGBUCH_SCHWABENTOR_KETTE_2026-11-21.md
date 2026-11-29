@@ -578,3 +578,6 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 - Tor 1122zj (STL 4e4efd7c, Kopie des Bestands, --teilbau, nichts fortgeschrieben): 0,727 -> 0,499 ROT (d -0,228, Schwelle -0,073), Gegenprobe im vereinigten Bereich 0,727 -> 0,550 ebenfalls rot; Lage neu an der Wolke (0,05 m), Bestand 0,28 m davor.
 - URSACHE (Bilder teil_fotoform je Foto, Praezision faellt 0,88 -> 0,52 / 0,72 -> 0,33): ERFUNDENE Kanten - linke Laibung als breites Band paralleler Modellkanten (ca. 0,2-0,3 m, rot) links der echten Tuerkante, rechte Laibung ebenso innerhalb des Sandsteins; FEHLEND (gelb) aeussere Sandstein-Gewaendekante und Sturz (Inschrift 1517). Der eingefrorene Kasten war also nicht der einzige Grund: der neue Stand ist im vollen Kasten echt schlechter (Form, nicht Lage).
 - Bilder: /media/oem/rcdaten/rc-park_bestand/schwabentor-1122/pruefung_2026-11-26_tuer_f04/bilder/ (`*_bestand.jpg` / `*_neu.jpg`).
+
+## UEBERGABE 29.11.2026 11:20
+- Stand der Sitzung (Spec-Build H0 Teil fuer Teil, Schild-Massstab zurueckgenommen, Pod fuer 40 Fotos, drei Agenten mit Frist): siehe `.claude/UEBERGABE.md` und `modelle/PROOF_H0_TEIL_FUER_TEIL.md`.
