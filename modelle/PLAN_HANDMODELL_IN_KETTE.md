@@ -163,3 +163,9 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
   (Dachflaeche 0,760 -> 0,783, V3 0,794; Traufe 0,664 -> 0,683, V3 0,697; 48-50 Fotos) - Verfahrensgewinn klein, Abstand zu V3 halbiert.
 - Bild beweis_dachprofil_v3_gegen_1129a.png ist ein Rahmenvergleich ohne Abgleich -> umbenannt in *_FALSCHER_RAHMEN.png.
 - UMSETZUNG Dach (29.11. 17:40, Agent a364c777, Zweig worktree-agent-a364c777b8695d3a3): Rezept 1 Punkte ✓ (tools/dach_punkte.py), 2 Bauart ✓ (bauteile.zeltdach_aus_punkten), 3 Vektor ✓, 4 Tor: F1 Dach 0,783 / Traufe 0,683 >= alt 0,760/0,664 ✓, Laser ✗ +1,30 m (V3 im selben Rahmen ebenso; Rahmen-Befund) -> nicht gewaehlt.
+
+## METHODENUMBAU 29.11.2026 21:50 (Nutzer: "Nicht fixen, du musst die Methode verbessern, nicht die Einzelfixes" -> "mach weiter")
+Einzelfixes gestoppt (Traufkasten-Agent beendet). Symptome Traufe offen, Tuermchen-Kegel, Uhr zu klein, Laterne = zwei Methodenfehler (Audit `Doku/projekt/pipeline/tore_audit_2026-11-29.md`):
+1. Kette sieht nicht: keine einheitliche Rueckprojektion je Bauteil mit Richtung fehlt/erfunden, streng. -> Agent "eine Rueckprojektion" (Richtung, gute Fotos, einzige Grundlage fuer Wahl + Merge-Sperre, Rueckkopplung audit/naechste_runde.json -> bauteil_schleife).
+2. Kette baut aus falschen Quellen: Wolke/Laser/Huelle formen. -> Agent "Quelle als Feld": gestalt_quelle = Foto-Mess-ID je Element, ohne -> nicht bauen + Fotoauftrag; Wolke/Laser nur Veto, Veto formt nie um; 9 Formverstoesse umstellen.
+Danach: ein Kettenlauf mit beidem; Erfolg = Kette meldet Traufe/Tuermchen/Uhr selbst und korrigiert sie in der Folgerunde ohne Handfix.
