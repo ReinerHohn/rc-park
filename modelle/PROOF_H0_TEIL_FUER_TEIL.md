@@ -89,7 +89,19 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
   Ursache kleine/ferne Scheiben und Handyfotos mit schlechter Lage in der Anpassung; Fix: nur Scheiben >= 100 px messen, Farbton statt Saettigung (Folie ausgeblichen, S 95-116).
 - **Grenzen**: ein Mass in 2,9 m Hoehe, waagrecht wie senkrecht in der Schildebene - es eicht den Rahmen am Sockel, nicht getrennt die Hoehe ueber 40 m (dafuer bleibt das Massstab-Tor Traufe/Dach).
   Randrest der Anpassung 5 cm (einzelne Halb-Ellipsen in 4 von 16 Fotos). Vor-Ort-Messung der Durchfahrt bleibt die staerkere Gegenprobe (Nutzer: "Beides").
-- **Status R2**: Massstab mit Gebaeudemass geeicht = belegt in 2 Runden (Messung + rote Probe), Runde 3 (Widerlegungsversuch) offen. `HOEHEN-TOR bestanden` weiter NICHT erfuellt (Dachform, Agent laeuft).
+- ~~Status R2: Massstab mit Gebaeudemass geeicht = belegt in 2 Runden~~ **ZURUECKGENOMMEN 29.11. nach Runde 3.**
+- **Runde 3 (Widerlegungsversuch, Lese-Agent): "teilweise widerlegt".** Von mir nachgeprueft und bestaetigt:
+  - Halb-Ellipsen: der weisse Querbalken teilt das Rot in zwei Haelften, `max(contourArea)` nahm in 6 von 16 Fotos nur eine Haelfte -> Durchmesser 2-5 % zu klein, Median nach unten gezogen.
+    Saubere Kameras (113428/426/538/530/536/608): 0,5771 .. 0,5842 m, Median 0,5836 -> mit Platte/Rot 1,062-1,066 Platte ~0,62 m -> **k ~0,964-0,968** (Rahmen ~3,5 % zu GROSS), nahe am Laser-Faktor 0,9692.
+  - Platte/Rot am Pixelprofil des scharfen Nahfotos nachgemessen: Rot endet bei r 368,5-370 px, Weiss bis 392-393 px -> 1,062 (weisser Rand ~17,5 mm). Bestaetigt.
+  - 16 Kameras = 2 Aufnahmeserien (06.11.: 12 Fotos, Median 0,574; 23.11.: 4 Fotos, 0,557) - 3 % auseinander; Unsicherheit +-0,93 % war zu klein (MAD/sqrt 16 statt Serien).
+  - d_m haengt an der Scheibengroesse in Pixeln (corr 0,68) - Randfehler eher ~6 px als 1 px. Kontrollbild (Kacheln 260 px) loest 1 % nicht auf.
+  - Der synthetische Test hat diese Fehler nicht (sattes Rot, keine Teilung) - meine Folgerung "echtes k eher 0,99-1,00" trug nicht.
+  - `massstab_hoehe.json` Traufe +0,5 % ist KEIN unabhaengiger Gegenbeleg (Rahmen an LoD2/DGM1 ausgerichtet).
+- **Folge**: "kein Massstabsfehler" und "+1,25 m = Dachform" sind NICHT belegt. Offen stehen zwei Hypothesen: Rahmen ~3 % zu gross (Schild sauber + Laser) gegen Dachform
+  (Laternenkoerper/Grundriss-Proben vom 21.11., GPS +2 %). Die Schild-Messung entscheidet auf +-3 % nichts. Entscheidend bleibt das Vor-Ort-Mass (Durchfahrt, O3).
+- Werkzeug korrigiert (beide Rothaelften umhuellen, Teilscheiben verwerfen, Unsicherheit je Aufnahmeserie, < 2 Serien = kein Urteil), Neulauf laeuft. Rote Probe fuer die Halb-Ellipse fehlt noch im Test.
+- **Status R2**: OFFEN. Belegt ist nur: Zeichen der Klasse 600 gefunden, Massstab stimmt auf etwa +-5 %.
 
 ## R12 Nachtrag 29.11. - neue Fotos des Nutzers (noch NICHT eingeordnet)
 - 40 Originale `IMG_20261129_100204 .. 102339` per USB vom Handy nach `/media/oem/rcdaten/schwabentor_fotos_nutzer_20261129/original` (151 MB), `mit GPS: 40 von 40`.

@@ -42,7 +42,7 @@ def aufbau(td, s, n_kam):
     rng = np.random.default_rng(3); M = np.array([2.0, -0.08, 2.6]) * s; n = np.array([0.0, -1.0, 0.0]); KS = []
     orte = [(-1.0, -5.0, 1.6), (0.5, -6.0, 1.6), (2.0, -7.0, 1.7), (3.5, -6.0, 1.5), (5.5, -5.0, 1.6), (2.2, -3.0, 1.5), (6.5, -9.0, 4.0)][:n_kam]
     for i, C in enumerate(orte):
-        K = kamera(np.array(C, float) * s, M); K["foto"] = f"syn_{i}"; rendern(K, M, n, 0.600 * s, 0.576 * s, os.path.join(td, f"syn_{i}.jpg"), rng); KS.append(K)
+        K = kamera(np.array(C, float) * s, M); K["foto"] = f"IMG_2026010{1 + i % 2}_syn{i}"; rendern(K, M, n, 0.600 * s, 0.576 * s, os.path.join(td, K["foto"] + ".jpg"), rng); KS.append(K)
     Kn = kamera(np.array([2.1, -1.6, 2.2]) * s, M); Kn["foto"] = "nah"; rendern(Kn, M, n, 0.600 * s, 0.576 * s, os.path.join(td, "nah.jpg"), rng)
     return KS, os.path.join(td, "nah.jpg")
 

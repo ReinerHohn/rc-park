@@ -1239,6 +1239,12 @@
    ],
    "beleg": "Normgroessen der Ronde nach VzKat/StVO (Groesse 1/2/3), Definitionsgroesse",
    "wirkung": "Bezugsmass des Massstab-Urteils, keine Gestalt"
+  },
+  "tools/normteil_massstab.py:MIN_SERIEN": {
+   "klasse": "A",
+   "wert": 2,
+   "beleg": "kleinste Zahl unabhaengiger Aufnahmeserien, aus der eine Streuung schaetzbar ist (Definitionsgroesse)",
+   "wirkung": "nur das Massstab-Urteil, keine Gestalt"
   }
  },
  "weitere": [

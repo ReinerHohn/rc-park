@@ -32,6 +32,7 @@ ROT_H_UNTEN = 165      # Verkehrsrot liegt blaustichig (OpenCV-H 165-179 und 0-3
 ROT_H_OBEN = 3
 WEISS_MIN = 0.06       # Anteil heller, ungesaettigter Pixel im Ellipsenkasten (Querbalken ~ 9 % der Scheibe); ohne Balken kein Kandidat
 D_PX_MESS = 100.0      # Messkameras: Randlage RAND_PX / Durchmesser <= 1 % (Ziel: 3 % Massstabsfehler sicher sehen); kleinere Scheiben finden nur die Lage
+MIN_SERIEN = 2         # unabhaengige Aufnahmeserien fuer eine Unsicherheit (eine Serie = ein systematischer Fehler unbekannter Groesse)
 SUCH_BREITE = 1600     # Suchbild (Pixel Breite); der Rand wird danach im vollen Ausschnitt neu angepasst
 
 
@@ -83,7 +84,15 @@ def ellipsen_suchen(bgr):
         aus = bgr[Y0:Y0 + 2 * r, X0:X0 + 2 * r]; mm = cv2.morphologyEx(rot_maske(aus), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
         cc, _ = cv2.findContours(mm, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
         if not cc: continue
-        c2 = max(cc, key=cv2.contourArea)
+        # 29.11. (Widerlegungsversuch R2): der Querbalken teilt das Rot in ZWEI Haelften; 'groesste Kontur' ergab Halb-Ellipsen (Durchmesser 2-5 % zu klein).
+        # Jetzt: alle roten Flaechen, deren Schwerpunkt in der Suchellipse liegt und die >= 5 % der groessten sind, gemeinsam umhuellen.
+        gr = max(cv2.contourArea(q) for q in cc); rs = max(a, b) / s * 0.55; teile = []
+        for q in cc:
+            if cv2.contourArea(q) < 0.05 * gr: continue
+            mq = q[:, 0, :].mean(0)
+            if np.hypot(mq[0] - r, mq[1] - r) <= rs: teile.append(q)
+        if not teile: continue
+        c2 = np.vstack(teile)
         if len(c2) < 40: continue
         hull = cv2.convexHull(c2)[:, 0, :].astype(float)                         # Aussenrand (Balken/Aufkleber/Reflexe schneiden nur nach innen)
         if len(hull) < 12: continue
@@ -93,8 +102,16 @@ def ellipsen_suchen(bgr):
         px = fx + fa / 2 * np.cos(th) * cw - fb / 2 * np.sin(th) * sw; py = fy + fa / 2 * np.cos(th) * sw + fb / 2 * np.sin(th) * cw
         d = np.min(np.hypot(hull[:, None, 0] - px[None], hull[:, None, 1] - py[None]), 1); rest = float(np.sqrt(np.mean(d ** 2)))
         if rest > 0.03 * max(fa, fb) + 1.0: continue
+        if cv2.contourArea(hull.astype(np.float32)) < 0.93 * math.pi * fa * fb / 4.0: continue   # Huelle fuellt die Ellipse nicht (Teilscheibe, verdeckt)
         out.append(dict(mitte=[fx + X0, fy + Y0], achsen=[fa, fb], winkel=fw, rand=np.stack([px + X0, py + Y0], 1), rest_px=rest))
     return out
+
+
+def serie_von(foto):
+    """Aufnahmeserie = erstes Datum JJJJMMTT (oder JJMMTT) im Dateinamen; ohne Datum der Namensstamm bis zur letzten Zahl. Fotos einer Serie gelten als abhaengig."""
+    import re
+    m = re.search(r"(20\d{6}|\d{6})(?=[_-])", foto)
+    return m.group(1)[-6:] if m else re.sub(r"[_-]?\d+$", "", foto)
 
 
 def naechster_punkt(C1, d1, C2, d2):
@@ -214,7 +231,16 @@ def messen(kameras, fotos_dir, nah=(), max_fotos=None, log=print):
     alle = list(G0.values()); G = [g for g in alle if max(g["e"]["achsen"]) >= D_PX_MESS]
     if len(G) < MIN_KAM: return dict(gueltig=False, grund=f"nur {len(G)} Kameras mit Scheibe >= {D_PX_MESS:.0f} px (von {len(alle)} mit Treffer) - naeher fotografieren", fotos=n), B
     KR = kreis_anpassen(G, X)
-    r = np.array(KR["radius_je_kamera"]); med = float(np.median(r)); mad = float(1.4826 * np.median(np.abs(r - med))); se = mad / math.sqrt(len(r)) if len(r) > 1 else float("nan")
+    r = np.array(KR["radius_je_kamera"]); med = float(np.median(r)); mad = float(1.4826 * np.median(np.abs(r - med)))
+    # 29.11. (Widerlegungsversuch R2): Fotos EINER Aufnahmeserie (gleicher Tag/gleiche Kamera, Minuten auseinander) sind nicht unabhaengig - gleiche Brennweite,
+    # gleiche Lagefehler. Unsicherheit = Streuung der SERIEN-Mediane / sqrt(Serien); mit nur einer Serie gibt es keine ehrliche Unsicherheit -> kein Urteil.
+    ser = {}
+    for g, rr in zip(G, r): ser.setdefault(serie_von(g["K"]["foto"]), []).append(float(rr))
+    sm = np.array([np.median(v) for v in ser.values()])
+    if len(sm) < MIN_SERIEN:
+        return dict(gueltig=False, grund=f"nur {len(sm)} unabhaengige Aufnahmeserie(n) ({', '.join(f'{k}: {len(v)}' for k, v in ser.items())}) - Unsicherheit nicht schaetzbar, Fotos von einem zweiten Tag/Geraet noetig",
+                    fotos=n, d_rot_m=round(2 * med, 4), je_kamera=[dict(foto=g["K"]["foto"], d_m=round(2 * float(rr), 4), d_px=round(float(max(g["e"]["achsen"])), 1)) for g, rr in zip(G, r)]), G
+    med = float(np.mean(sm)); se = float(np.std(sm, ddof=1) / math.sqrt(len(sm)))
     # Blickwinkel-Faecher um die Normale: ohne Faecher ist der Radius mit der Ebene verkoppelt
     nv = np.array(KR["normale"]); M = np.array(KR["mitte"]); bl = [(g["K"]["C"] - M) / np.linalg.norm(g["K"]["C"] - M) for g in G]
     win = [math.degrees(math.acos(min(1.0, abs(float(b @ nv))))) for b in bl]
@@ -225,12 +251,15 @@ def messen(kameras, fotos_dir, nah=(), max_fotos=None, log=print):
     d_px_med = float(np.median([max(g["e"]["achsen"]) for g in G])); sys_rot = RAND_PX / d_px_med
     sys_nah = (RAND_PX / max(v["d_rot_px"] for v in V)) if V else 0.0
     stat_nah = (max((v["streuung"] / math.sqrt(v["strahlen"]) for v in V), default=0.0) / verh) if verh else 0.0
+    if len(V) >= 2: stat_nah = max(stat_nah, float(np.std([v["verhaeltnis"] for v in V], ddof=1)) / verh)        # Streuung ZWISCHEN den Nahfotos (nicht / sqrt: wenige, gleiche Serie)
+    elif len(V) == 1: stat_nah = max(stat_nah, 0.01)                                                           # ANNAHME 1 %: ein einzelnes Nahfoto hat keine Gegenprobe
     se_rel = math.sqrt((se / med if med else 0.0) ** 2 + sys_rot ** 2 + sys_nah ** 2 + stat_nah ** 2)
     E = dict(gueltig=True, fotos=n, kameras=len(G), mitte=[round(float(v), 3) for v in KR["mitte"]], normale=[round(float(v), 3) for v in KR["normale"]],
              d_rot_m=round(2 * med, 4), d_rot_streuung_m=round(2 * mad, 4), d_rot_standardfehler_m=round(2 * se, 4), rms_rand_m=round(KR["rms_m"], 4),
              blickwinkel_zur_normalen_grad=[round(min(win), 1), round(max(win), 1)], d_px=[round(float(min(max(g["e"]["achsen"]) for g in G)), 0), round(float(max(max(g["e"]["achsen"]) for g in G)), 0)],
              je_kamera=[dict(foto=g["K"]["foto"], d_m=round(2 * float(rr), 4), d_px=round(float(max(g["e"]["achsen"])), 1)) for g, rr in zip(G, r)],
              unsicherheit_anteile=dict(kameras_zufall=round(se / med if med else 0.0, 5), randlage_rot=round(sys_rot, 5), randlage_nah=round(sys_nah, 5), nah_zufall=round(stat_nah, 5)),
+             serien={k: dict(n=len(v), d_m=round(2 * float(np.median(v)), 4)) for k, v in ser.items()},
              nahfotos=V, quelle="tools/normteil_massstab.py: roter Kreis im Raum aus Randstrahlen eingeordneter Fotos; Norm VzKat Ronde 420/600/750 mm")
     E.update(urteil(2 * med, se_rel, verh, "gemessen am Nahfoto " + ", ".join(v["foto"] for v in V)))
     return E, G
