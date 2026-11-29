@@ -460,7 +460,9 @@ def main(argv=None):
                 erg["fotos"].pop(nr, None); torch.cuda.empty_cache(); print(f"Foto {nr}: GPU-Speicher voll, Versuch {versuch + 1}, warte 60 s", flush=True); time.sleep(60)
         else: erg["fotos"][nr] = "GPU-Speicher dauerhaft voll"
         print(f"Foto {nr}: {sum(1 for v in erg['teile'].values() if nr in v)} Teile beurteilt", flush=True)
-        if TEIL: json.dump(erg, open(TEIL, "w"), ensure_ascii=False)   # Zwischenstand je Foto (11:56 brach ein 38-min-Lauf am Ende ab, alles verloren)
+        if TEIL:   # Zwischenstand je Foto (11:56 brach ein 38-min-Lauf am Ende ab, alles verloren); 30.11.: atomar, Platte voll hinterliess halbes JSON
+            with open(TEIL + ".neu", "w") as f_: json.dump(erg, f_, ensure_ascii=False)
+            os.replace(TEIL + ".neu", TEIL)
     for name, je in erg["teile"].items():   # Mittel ueber Fotos, gewichtet mit Pixelzahl
         je = {k: v for k, v in je.items() if isinstance(v, dict) and "mk_px" in v}; erg["teile"][name] = je
         mk = sum(v["mk_px"] for v in je.values()); fk = sum(v["fk_px"] for v in je.values())
