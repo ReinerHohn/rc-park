@@ -7,7 +7,8 @@ MODELL: das obere Gesims sitzt ringsum 0,6 m zu hoch (13,6) - typisch fuer eine 
      nach der Abbildung sitzt das Gesims (Hoehensitz steigt je Seite), Gesims z 6 und Traufe z 20 bleiben (Verschiebung ~0), Abbildung umkehrbar.
   B  Fotokanten an der MODELL-Hoehe (13,6 / 14,0) -> Quellen uneinig / Kanten stuetzen das Modell -> KEINE Korrektur (Guard: zwei Quellen noetig).
   C  keine Kantendatei -> rc 3, nichts angenommen (nur Bericht).
-  F  Faltungs-Guard: unbelegte Nachbarlinie 0,2 m unter einer -0,6-m-Korrektur -> verworfen.
+  F  Faltungs-Guard: gemessene ('sitzt') Nachbarlinie 0,2 m unter einer -0,6-m-Korrektur -> verworfen; unbelegte (Vormodell) seit 29.11.2026 kein Festpunkt.
+  V  (29.11.2026 Quelle als Feld) zwei gleich starke Gesims-Kantenpaare im Foto -> mehrdeutig, keine Korrektur (frueher entschied die Wolke).
   G  bauteile.hoehen_aus_json verschiebt einen Manifold-Koerper (warp_batch), Beleg 'Hoehenangleich'; ohne angenommene Korrektur unveraendert.
 Nur CPU, ~1-2 min. Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_hoehen_angleich.py
 """
@@ -67,7 +68,9 @@ def main():
     Pw = np.asarray(trimesh.sample.sample_surface(wahr, 1500000, seed=5)[0]) + np.random.default_rng(6).normal(0, 0.02, (1500000, 3))
     np.save(os.path.join(OD, "sfm", "punkte_modell_probe.npy"), Pw.astype(np.float32))
     rng = np.random.default_rng(3)
-    kA = os.path.join(R0, "kanten_wahr.npz"); np.savez(kA, P=kantenpunkte(13.0, rng)); kB = os.path.join(R0, "kanten_modell.npz"); np.savez(kB, P=kantenpunkte(13.6, rng))
+    REF = lambda P_: rng.integers(0, 9, len(P_))     # 29.11.2026: 'ref' = Referenzfoto je Kantenpunkt (wie sweep.npz) -> Fotozahl der gestalt_quelle (9 Fotos)
+    PA_, PB_ = kantenpunkte(13.0, rng), kantenpunkte(13.6, rng)
+    kA = os.path.join(R0, "kanten_wahr.npz"); np.savez(kA, P=PA_, ref=REF(PA_)); kB = os.path.join(R0, "kanten_modell.npz"); np.savez(kB, P=PB_, ref=REF(PB_))
     N = ["--n-modell", "1500000", "--n-wolke", "1500000", "--fotosatz", sp]
 
     def lauf(name, extra):
@@ -152,13 +155,15 @@ def main():
     h2 = np.ones_like(zc_) + 200.0 * np.exp(-0.5 * ((zc_ - 8.48) / 0.04) ** 2)    # Flanke: nur eine Kante 0,13 m neben der Wolken-Hoehe, ihre Flanke reicht ins Fenster
     pruef(not HA.kanten_beleg(h2, zc_, 8.65, 8.35)["beleg"], "K: Kantenspitze NEBEN der Wolken-Hoehe (Flanke einer Nachbarkante) ist kein Beleg")
 
-    # --- V: Fotokanten an WAHRER und (staerker) an MODELL-Hoehe -> frueher 'Kanten stuetzen das Modell' (Vormodell entschied), jetzt Beleg aus den Daten + Tauschtest gruen
-    kV = os.path.join(R0, "kanten_beide.npz"); np.savez(kV, P=np.vstack([kantenpunkte(13.0, rng), kantenpunkte(13.6, rng)[:4000]]))
+    # --- V: Fotokanten an WAHRER und gleich stark an MODELL-Hoehe (zwei Gesims-Kantenpaare im Foto). Bis 29.11.2026 entschied die WOLKE (Wolke zuerst, Mittel) und
+    #     glich an - das ist jetzt ROT (Wolke waehlt die Form). Neu: die Fotos sind uneinig -> 'mehrdeutig', KEINE Korrektur am oberen Gesims (Ursache klaeren),
+    #     die Wolke steht nur als Veto/Gegenprobe im Bericht.
+    PV_ = np.vstack([kantenpunkte(13.0, rng), kantenpunkte(13.6, rng)[:4000]])
+    kV = os.path.join(R0, "kanten_beide.npz"); np.savez(kV, P=PV_, ref=REF(PV_))
     rc, V, txt = lauf("V", ["--kanten", kV])
-    angV = [q for q in V.get("korrekturen", []) if q.get("angenommen")]; TV = V.get("tauschtest") or {}
-    pruef(rc == 0 and angV and all(-0.72 <= q["dz"] <= -0.48 for q in angV), f"V: Kanten auch an der Modell-Hoehe -> trotzdem angeglichen ({[(q['achse'], q['z'], q['dz']) for q in angV][:4]})")
-    pruef(TV and all(t["status"] in ("gruen", "warnung") for t in TV.values()) and any(t["status"] == "gruen" and t.get("ergebnis") == "angleichen" for t in TV.values()),
-          f"V: Tauschtest der genutzten Messungen gruen ({[(k, t['status']) for k, t in TV.items()][:6]})")
+    angV = [q for q in V.get("korrekturen", []) if q.get("angenommen") and 13.0 <= q["z"] <= 14.2]
+    grV = [e["grund"] for s_ in V.get("seiten", {}).values() for e in s_["zuege"] if 13.4 <= e["z"] <= 14.2]
+    pruef(not angV and grV and any("mehrdeutig" in g for g in grV), f"V: zwei Kantenpaare im Foto -> mehrdeutig, oberes Gesims NICHT angeglichen ({[(q['achse'], q['z'], q['dz']) for q in angV][:4]}; {grV[:2]})")
 
     # --- B: Kanten an der Modell-Hoehe -> Guard
     rc, B, txt = lauf("B", ["--kanten", kB])
@@ -172,7 +177,9 @@ def main():
 
     # --- F: Faltungs-Guard
     korr = [dict(achse="+x", z=13.6, dz=-0.6, t0=-4, t1=4, stuetze=0.8, angenommen=True)]
-    pruef(HA.faltung_pruefen(korr, [dict(achse="+x", z=13.4, t0=-4, t1=4)], "+x") == [0], "F: unbelegte Nachbarlinie 0,2 m darunter -> Korrektur verworfen")
+    # 29.11.2026 QUELLE ALS FELD: eine UNBELEGTE Nachbarlinie (Vormodell, kein Fotomass) ist kein Festpunkt mehr (alt: verworfen = ROT); eine 'sitzt'-Linie (Fotomass) haelt fest
+    pruef(HA.faltung_pruefen(korr, [dict(achse="+x", z=13.4, t0=-4, t1=4)], "+x") == [], "F: unbelegte Nachbarlinie 0,2 m darunter -> Korrektur bleibt (kein Festpunkt ohne Fotomass)")
+    pruef(HA.faltung_pruefen(korr, [dict(achse="+x", z=13.4, t0=-4, t1=4, fest="sitzt")], "+x") == [0], "F: gemessene 'sitzt'-Linie 0,2 m darunter -> Korrektur verworfen")
     pruef(HA.faltung_pruefen(korr, [dict(achse="+x", z=11.0, t0=-4, t1=4)], "+x") == [], "F: Nachbarlinie 2,6 m entfernt -> Korrektur bleibt")
     pruef(HA.faltung_pruefen(korr, [dict(achse="+x", z=13.4, t0=10, t1=14)], "+x") == [], "F: Nachbarlinie in anderem t-Bereich begrenzt nicht")
 

@@ -16,6 +16,8 @@ Je Runde:
      Restgrenze 0,35 m) macht die Regel auch fuer kleine Koerper scharf (ein 0,8-m-Klotz irgendwo im Haufen laege sonst immer 'am Modell'). 30 % statt 100 %, weil Deckflaechen,
      Profile und Stufen der Grobform fehlen duerfen. Beide Zahlen sind ANNAHMEN (Schwabentor + synthetische Tests).
      Sonst: angenommen = false mit Grund - bleibt als Protokoll in der Datei, wird beim naechsten Bau weggelassen und nie wieder vorgeschlagen.
+     29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 6): Schritt 4 entscheidet NICHT mehr ueber die Annahme. Der Gewinn ist nur noch LAGE-VETO (Feld 'veto', rot -
+     Ursache klaeren); angenommen ist, was die Foto-Annahmeregel zulaesst, gebaut wird im Baustein nur mit Foto-Messung (gestalt_quelle, z. B. Rund nur mit foto_umriss).
   5. Wurde etwas verworfen: neu bauen (ohne die Verworfenen), dann erst neu messen (Schritt 1 nur am sauberen Stand). ENDE: kein neuer Kandidat oder --runden erreicht
      (offene Kandidaten, die nicht mehr gemessen wurden, werden aus der Datei genommen und beim naechsten Lauf wieder gefunden).
 Eintraege ohne Messung aus der Zeit vor diesem Treiber (wolke_rest --uebernehmen allein) bleiben als 'Altbestand' angenommen; --neu verwirft die Datei und prueft alles von vorn.
@@ -97,8 +99,14 @@ def main():
             if Bn is None: k["angenommen"] = False; k["urteil"] = "verworfen: Bau/Messung gescheitert: " + err
             else:
                 n = Bn.get("kandidaten", {}).get(k["id"]); k["am_modell_nachher"] = n; g = (n if n is not None else -10 ** 9) - int(k.get("am_modell_vorher") or 0); k["gewinn"] = g if n is not None else None
-                if n is not None and g >= soll: k["angenommen"] = True; k["urteil"] = (f"angenommen: {k['foto_beleg']['grund']}; Lage-Veto der Wolke bestanden: " if k.get("foto_beleg", {}).get("art") == "foto" else "angenommen: ") + f"{g} Wolkenpunkte mehr am Modell (Soll >= {soll} = {a.gewinn * 100:.0f} % von {k['punkte']})"
-                else: k["angenommen"] = False; k["urteil"] = f"verworfen: nur {g if n is not None else 'keine Messung'} Wolkenpunkte mehr am Modell (Soll >= {soll} = {a.gewinn * 100:.0f} % von {k['punkte']}) - gebauter Koerper trifft die Wolke nicht"
+                # 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 6): der WOLKENPUNKT-GEWINN entscheidet nicht mehr ueber die Annahme (Selbstpruefung der Wolke, so kasten0).
+                # Angenommen ist, was die Foto-Annahmeregel zulaesst (Gestalt erst mit Foto-Messung im Baustein, gestalt_quelle); zu wenig Gewinn = LAGE-VETO rot (Ursache klaeren).
+                foto_ = k.get("foto_beleg", {}).get("art") == "foto"
+                k["angenommen"] = True
+                if n is not None and g >= soll: k.pop("veto", None); k["urteil"] = (f"angenommen (Foto: {k['foto_beleg']['grund']}); " if foto_ else "Kandidat (Lage; Gestalt erst mit Foto-Messung): ") + f"Lage-Veto der Wolke bestanden ({g} Wolkenpunkte mehr, Soll >= {soll})"
+                else:
+                    k["veto"] = dict(art="lage", quelle="dichte Wolke", wert=g, grenze=soll, urteil="rot - Ursache klaeren", text=f"nur {g if n is not None else 'keine Messung'} Wolkenpunkte mehr am Modell (Soll >= {soll} = {a.gewinn * 100:.0f} % von {k['punkte']})")
+                    k["urteil"] = ("angenommen (Foto) mit " if foto_ else "Kandidat mit ") + "LAGE-VETO rot: " + k["veto"]["text"] + " - formt nicht um, Ursache klaeren"
             print(f"Runde {runde}: {kurz(k)}: {k['urteil']}", flush=True)
             with open(os.path.join(A, "koerper_schleife_verlauf.jsonl"), "a") as f_: f_.write(json.dumps(dict(zeit=time.strftime("%Y-%m-%d %H:%M"), git=rev, runde=runde, **{x: k.get(x) for x in ("id", "form", "punkte", "kasten", "am_modell_vorher", "am_modell_nachher", "gewinn", "gewinn_soll", "angenommen", "urteil")}), ensure_ascii=False) + "\n")
         speichern()

@@ -7,11 +7,10 @@ Hoehenlinie des 1-m-Rasters (Laser lag ~1,2 m tiefer = Rahmenversatz, Wolke stan
 Synthetisch (keine Werte eines echten Objekts): Zeltdach mit Knick (Aufschiebling 34 Grad, darueber 58 Grad), Laser = dasselbe Dach im 1-m-Raster 1,2 m zu tief,
 Kettenwolke = das wahre Dach.
   T1 ROT-PROBE alter Stand: Ringveto ohne Wolke ("Laser gewinnt immer") erzeugt eine waagrechte Stufe > 0,5 m gegen die Wolke.
-  T2 Familie g(t; c) + Ringveto mit Wolkenmehrheit (bauteile.flaeche_aus_foto): keine Stufe > 0,5 m, Kopf nicht breiter als Wolke + 0,2 m, gemessenes c gebaut, Klasse ROT
-     (Laser allein gegen Foto + Wolke), Veto meldet die Wolkenpunkte, die es gekostet haette.
+  T2 Familie g(t; c) + Ringveto (bauteile.flaeche_aus_foto): keine Stufe > 0,5 m, Kopf nicht breiter als Wolke + 0,2 m, gemessenes c gebaut, Klasse ROT, formt nicht um.
   T3 Knick-Polygonzug (Segmente) + Knotenveto: Wolke stuetzt das Foto -> Knickdach aus den Fotos gebaut, keine Stufe, Kopf <= Wolke + 0,2 m, Klasse ROT.
-  T4 ROT-PROBE Veto ohne Wolkenbeleg -> nicht umgeformt, Klasse ROT, "KEIN WOLKENBELEG".
-  T5 Gegenprobe Laser UND Wolke einig (Laser ohne Versatz, Foto zu breit) -> Veto formt um, Beleg ohne ROT, meldet Kosten.
+  T4 Veto ohne Wolke -> dasselbe wie mit Wolke (nicht umgeformt, ROT).
+  T5 seit 29.11.2026 (Quelle als Feld): Laser UND Wolke einig, Foto zu breit -> NICHT umgeformt, ROT (frueher Mehrheit -> umgeformt = alter Zustand rot).
   T6 TAUSCHTEST dach_profil_wolke: Scheiben aus der Wolke, Seite ohne Wolke = LUECKE mit Laser-Isolinie, nichts aus dem Vormodell (seiten_aus_modell 0); --neu_messen mit
      ANDEREM Vormodell (STL) -> dieselben Scheiben.
   T7 profil_veraltet: Stempel wolke_mtime; neuere Wolke / anderer Pfad / Altstand ohne Stempel -> neu messen (gesamtkette rechnete das Profil nur einmal).
@@ -82,7 +81,8 @@ pr(st1 > 0.5, f"T1 ROT alter Stand (c 0 + Ringveto 'Laser gewinnt immer'): {len(
 D2 = dict(D0, wolke=W); V2 = DF.veto_block(D2, {}, EAVE, FUSS, ZT, FF, hoehe=L1)["dom1_veto"]
 f2, b2 = BT.flaeche_aus_foto([list(p) for p in P], dict(D2, flaeche_foto=dict(FF, dom1_veto=V2)))
 st2, kp2 = stufe_kopf(f2[1]); h2 = b2[-1]["hinweis"]
-pr(f2 is not None and st2 <= 0.5 and kp2 <= 0.2 and "gebaut c 0.5" in b2[-1]["element"] and b2[-1].get("klasse") == "ROT" and "kostet" in h2,
+# 29.11.2026 QUELLE ALS FELD: das Veto formt nicht um (frueher: Mehrheit Laser + Wolke entschied, Beleg "kostet") -> Fotoflaeche c 0,5, Klasse ROT, "formt nicht um"
+pr(f2 is not None and st2 <= 0.5 and kp2 <= 0.2 and "gebaut c 0.5" in b2[-1]["element"] and b2[-1].get("klasse") == "ROT" and "formt nicht um" in h2,
    f"T2 Familie g(t; 0,5) + Ringveto mit Wolkenmehrheit: Stufe {st2:.2f} m (<= 0,5), Kopf {kp2:+.2f} m (<= 0,2), Klasse {b2[-1].get('klasse')}, Beleg '...{h2[-200:]}'")
 
 # T3 Knick-Polygonzug aus den Fotos (Segmente) + Knotenveto: Wolke stuetzt das Foto -> Fotozug
@@ -95,16 +95,18 @@ pr(kv3.get("angewandt") and wu3 == "foto" and b3[0].get("klasse") == "ROT" and s
 
 # T4 ROT-PROBE Veto ohne Wolkenbeleg
 f4, b4 = BT.flaeche_aus_foto([list(p) for p in P], dict(D0, wolke=None, flaeche_foto=dict(FF3, dom1_veto=V3)))
-rf4 = DF.ringe_knoten(EAVE, FUSS, [tuple(q) for q in SG["knoten"]], dz=0.3)
-pr(b4[0].get("klasse") == "ROT" and "KEIN WOLKENBELEG" in b4[0]["hinweis"] and all(np.allclose(a, b) for a, b in zip(f4[1], rf4)),
-   f"T4 ROT Veto ohne Wolkenbeleg: nicht umgeformt, Klasse {b4[0].get('klasse')}")
+rf4 = DF.ringe_knoten(EAVE, FUSS, [tuple(q) for q in SG["knoten"]], dz=None)
+pr(b4[0].get("klasse") == "ROT" and len(f4[1]) == len(rf4) and all(np.allclose(a, b) for a, b in zip(f4[1], rf4)) and all(np.allclose(a, b) for a, b in zip(f4[1], f3[1])),
+   f"T4 Veto ohne Wolke = mit Wolke: Fotozug nicht umgeformt, Klasse {b4[0].get('klasse')} (Wolke stimmt nicht mit, 29.11.2026)")
 
-# T5 Gegenprobe: Laser UND Wolke einig (kein Versatz), Fotozug zu breit -> Veto formt um, kein ROT, Kosten gemeldet
+# T5 (29.11.2026 umgeschrieben, alter Zustand = ROT): Laser UND Wolke einig, Fotozug zu breit -> frueher formte das Veto um (Wolke/Laser = Gestalt). Jetzt:
+#    gebaut bleibt der Fotozug, Element ROT ("Ursache klaeren": Foto, Rahmen oder Massstab), keine Mehrheit.
 L0 = laser_mit(0.0); SGb = dict(SG, knoten=[[0.0, ZT], [0.15, 40.4], [1.0, ZF]]); FF5 = dict(FF, segmente=SGb)
 V5 = DF.veto_block(D2, {}, EAVE, FUSS, ZT, FF5, hoehe=L0)["dom1_veto"]; f5, b5 = BT.flaeche_aus_foto([list(p) for p in P], dict(D2, flaeche_foto=dict(FF5, dom1_veto=V5)))
 st5, kp5 = stufe_kopf(f5[1]); h5 = b5[0]["hinweis"]
-pr(b5[0].get("klasse") is None and "Mehrheit Laser + Wolke" in h5 and "kostet" in h5 and st5 <= 0.5,
-   f"T5 Gegenprobe Laser + Wolke einig: Veto angewandt, Stufe {st5:.2f}, Kopf {kp5:+.2f}, Beleg '...{h5[h5.find('Mehrheit'):][:150]}'")
+rf5 = DF.ringe_knoten(EAVE, FUSS, [tuple(q) for q in SGb["knoten"]], dz=None)
+pr(b5[0].get("klasse") == "ROT" and "Mehrheit" not in h5 and len(f5[1]) == len(rf5) and all(np.allclose(a, b) for a, b in zip(f5[1], rf5)),
+   f"T5 Laser + Wolke einig, Foto zu breit: NICHT umgeformt (Fotozug), Klasse {b5[0].get('klasse')}, Beleg '...{h5[-150:]}'")
 
 # T6 TAUSCHTEST dach_profil_wolke: Seite -n ohne Wolke -> LUECKE mit Laser-Isolinie, kein Vormodell; --neu_messen mit anderem STL -> gleiche Scheiben
 import trimesh, dach_profil_wolke as DPW

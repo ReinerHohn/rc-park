@@ -109,7 +109,7 @@ k3, _ = BT.laterne(**dict(kw, n=8, n_haube=8, phase_haube=0.0))
 pruef(len(k3.slice(47.5).decompose()) == 8 and len(k3.decompose()) == 1, f"D Achteck-Laterne: {len(k3.slice(47.5).decompose())} Pfosten im Schnitt, {len(k3.decompose())} Koerper")
 LF = dict(gueltig=True, achse=[1.0, -2.0], z_fuss=46.6, pfosten=dict(n=4, phase=87.0, R=0.73, breite=0.15, silh_faktor=1.0),
           haube=dict(n=5, phase=10.0, eindeutig=False, abstand=0.01), zonen=dict(z_pfosten_unten=46.6, z_pfosten_oben=48.4, z_krempe=48.8, r_krempe=1.3, z_taille=49.2,
-          z_hals=52.0, z_knauf=52.35, r_knauf=0.2, r_hals=0.16), profil=[[z, r, 5] for z, r in haube], nadel_z=None)
+          z_hals=52.0, z_knauf=52.35, r_knauf=0.2, r_hals=0.16), profil=[[z, r, 5] for z, r in haube], nadel_z=None, fotos=[f"foto{i}" for i in range(6)], ausreisser=[])   # Fotos: gestalt_quelle (29.11.)
 pb = BT.laterne_aus_block(LF, dict(spitze_z=53.4))
 pruef(pb is not None and pb[0]["n_haube"] == 4 and "ANNAHME" in pb[1] and pb[0]["nadel"][0] == 53.4 and pb[0]["knauf"] == (52.35, 0.2),
       f"D laterne_aus_block: Haube unentschieden -> {pb[0]['n_haube'] if pb else None}-Eck wie Pfosten ({pb[1][:40] if pb else ''}...), Nadel aus spitze_foto {pb[0]['nadel'] if pb else None}")
@@ -122,7 +122,8 @@ AX = [1.0, -2.0]; prof = [[round(z, 2), -h, h, -h, h, 500, []] for z in np.arang
 SFb = dict(gueltig=True, achse=AX, spitze_z=53.4, hals_halb=0.8, wolke_ende_z=46.0, profil=[[round(z, 2), 0.8, 9, 0.01] for z in np.arange(46.0, 48.4, 0.1)] + [[48.5, 1.3, 9, 0.01]])
 with tempfile.TemporaryDirectory() as td:
     pj = os.path.join(td, "dach_profil.json")
-    json.dump(dict(o=AX, d=[1, 0], n=[0, 1], z0=40.0, schritt=0.5, wand_halb=[3, 3], scheiben=prof, spitze_foto=SFb, laterne_foto=dict(LF, nadel_z=53.8)), open(pj, "w"))
+    from _test_fotodach import fotodach   # 29.11.2026 Quelle als Feld: Dach nur aus Fotos (synthetisch wie die Scheiben: halb 3,0 bei z 40 -> 0,8 bei z 46)
+    json.dump(fotodach(dict(o=AX, d=[1, 0], n=[0, 1], z0=40.0, schritt=0.5, wand_halb=[3, 3], scheiben=prof, spitze_foto=SFb, laterne_foto=dict(LF, nadel_z=53.8)), 40.1, 46.0, 0.8, ueberstand=0.01), open(pj, "w"))
     kg, bel = BT.dach_aus_profil(M.cube((6, 6, 40)).translate((AX[0] - 3, AX[1] - 3, 0)), pj)
     zt = kg.bounding_box()[5]; ns = sum(1 for t in kg.slice(47.5).decompose() if np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - AX)) > 0.3)   # 28.11.: Dachkopf an der Achse (bauteile.dach_spitze) ist kein Pfosten
     pruef(abs(zt - 53.8) < 0.05 and len(kg.decompose()) == 1 and ns == 4 and any("Laterne aus Fotokanten" in b["element"] for b in bel),

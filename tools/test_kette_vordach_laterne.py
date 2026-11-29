@@ -45,7 +45,7 @@ def front(k, z, u0=-8.0, u1=9.0):
     return float(w[s].max()) if s.any() else None, ((float(u[v].min()), float(u[v].max())) if v.any() else None)
 
 
-def bauen(env=None, lf=None):
+def bauen(env=None, lf=None, tf=None):
     """Generator-Reihenfolge (modelle/schwabentor-1120_gen.py): vorbauten_aus_json -> dach_aus_profil, Dateinamen wie im Objektordner audit/."""
     alt = {k: os.environ.get(k) for k in (env or {})}
     os.environ.update(env or {})
@@ -53,7 +53,7 @@ def bauen(env=None, lf=None):
         with tempfile.TemporaryDirectory() as td:
             json.dump(FX["vorbauten_auto"], open(os.path.join(td, "vorbauten_auto.json"), "w"))
             json.dump(FX["vordach_profil"], open(os.path.join(td, "vordach_profil.json"), "w"))
-            json.dump(dict(D, laterne_foto=lf if lf is not None else D["laterne_foto"]), open(os.path.join(td, "dach_profil.json"), "w"))
+            json.dump(dict(D, laterne_foto=lf if lf is not None else D["laterne_foto"], traufe_foto=tf if tf is not None else D["traufe_foto"]), open(os.path.join(td, "dach_profil.json"), "w"))
             k, bv = BT.vorbauten_aus_json(turm(), os.path.join(td, "vorbauten_auto.json"))
             k, bd = BT.dach_aus_profil(k, os.path.join(td, "dach_profil.json"))
     finally:
@@ -79,10 +79,12 @@ def vordach_pruefen(k, bv, soll_ok):
 def laterne_pruefen(k, bd, soll_ok):
     LF = D["laterne_foto"]; A = np.array(LF["achse"], float); Z = LF["zonen"]
     zp = 0.5 * (Z["z_pfosten_unten"] + Z["z_pfosten_oben"])
-    tl = [t for t in k.slice(zp).decompose() if 0.3 < np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - A)) < 1.5]   # 28.11.: Dachkopf an der Achse ist kein Pfosten
+    tl = [t for t in k.slice(zp).decompose() if t.to_polygons() and 0.3 < np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - A)) < 1.5]   # 28.11.: Dachkopf an der Achse ist kein Pfosten
     r_ = [float(np.hypot(*(np.mean(np.asarray(t.to_polygons()[0]), 0) - A))) for t in tl]
     def halb(z):
-        q = np.vstack([np.asarray(p) for p in k.slice(z).to_polygons()]); q = q[np.hypot(*(q - A).T) < 3.0]
+        pp = k.slice(z).to_polygons()
+        if not pp: return 0.0
+        q = np.vstack([np.asarray(p) for p in pp]); q = q[np.hypot(*(q - A).T) < 3.0]
         return float(np.hypot(*(q - A).T).max()) if len(q) else 0.0
     rb = halb(Z["z_bauch"]); zt = k.bounding_box()[5]; sz = float(D["spitze_foto"]["spitze_z"])
     beleg = any("Laterne aus Fotokanten" in b["element"] for b in bd)
@@ -94,9 +96,18 @@ def laterne_pruefen(k, bd, soll_ok):
 print("Kettenfall 1122c: " + FX["quelle"][:90])
 pruef(D["laterne_foto"].get("nadel_z") is None and D["laterne_foto"].get("gueltig"), "Fixture: laterne_foto gueltig mit nadel_z None (wie im Lauf 1122c)")
 pruef(float(D["z0"]) > float(VP["z_a"]) + 1.0, f"Reihenfolge: dach_aus_profil traegt erst ab z0 {float(D['z0']):.2f} ab, Vordach-Anschluss z {VP['z_a']} liegt darunter")
+# 29.11.2026 QUELLE ALS FELD: im echten Stand 1122c ist die Traufe nur auf +n aus Fotos gueltig (-d/+d/-n ungueltig). Frueher kam die Traufe dort aus den Wolkenscheiben
+# (Rueckfall) und das Dach mit Laterne wurde gebaut - das ist jetzt ROT: Dach/Laterne NICHT gebaut, nicht_gebaut nennt die drei Traufseiten; das Vordach bleibt.
 k, bv, bd = bauen()
-vordach_pruefen(k, bv, True); laterne_pruefen(k, bd, True)
+vordach_pruefen(k, bv, True); laterne_pruefen(k, bd, False)
+nb_ = [b for b in bd if b.get("rolle") == "nicht_gebaut"]
+pruef(any("Dach ab z" in b["element"] for b in nb_) and all(any(f"Traufe {s_}" in b["element"] for b in nb_) for s_ in ("-d", "+d", "-n")),
+      f"B0 Stand 1122c: Dach NICHT gebaut (Traufe -d/+d/-n ohne Fotomessung), Belege {[b['element'][:40] for b in nb_]}")
+# B1: dieselben Daten, die drei Traufseiten SYNTHETISCH als Fotomessung gueltig gesetzt (Test der Laternen-Geometrie, kein Objektwert)
+TF_ = json.loads(json.dumps(D["traufe_foto"])); TF_["seiten"] = {s_: dict(TF_["seiten"]["+n"]) for s_ in ("-d", "+d", "-n", "+n")}   # +n-Messung auf alle Seiten kopiert (synthetisch)
+k, bv, bd = bauen(tf=TF_)
+laterne_pruefen(k, bd, True)
 pruef(len(k.decompose()) == 1, f"ein Koerper (Vorbau + Dach + Laterne): {len(k.decompose())}")
 k2, bv2, _ = bauen(env={"OHNE_VORDACH_PROFIL": "1"}); vordach_pruefen(k2, bv2, False)
-k3, _, bd3 = bauen(lf=dict(D["laterne_foto"], gueltig=False)); laterne_pruefen(k3, bd3, False)
+k3, _, bd3 = bauen(lf=dict(D["laterne_foto"], gueltig=False), tf=TF_); laterne_pruefen(k3, bd3, False)
 print(("FEHLER " if fehler else "OK ") + f"test_kette_vordach_laterne: {len(fehler)} Fehler"); sys.exit(1 if fehler else 0)
