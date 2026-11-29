@@ -104,7 +104,32 @@ def main():
     t_, ann = BT.linien_profil(Wd, 1.0, 2.0, [[10.0, 0.0], [10.02, 0.03]], 0.0, druck_min=0.0696)   # ROT (d)
     pruef(t_ is not None and any("Druckmindestmass" in x for x in ann) and len(ann) == 2, f"ROT (d) Profil unter Druckmindestmass angehoben: {ann}")
     test_25_11(d)
+    test_29_11(d)
     print(f"test_linien_bauteile: {F} Fehler"); return 1 if F else 0
+
+
+def test_29_11(d):
+    """Befund Abnahme schwabentor-1122 (Kette 1128i/1129a, 29.11.2026): 'Koerperzahl 4', loses Teil 4,6 x 11,6 x 8,6 mm = 'Band f00 z 2,35-3,10' - die Stab-Sonde
+    traf 0,15 m UNTER dem Band eine vorstehende Reliefzelle (w -0,17), in Bandhoehe lag die gebaute Wand 0,13 m tiefer -> Rueckseite (Sonde - 0,10) 0,027 m vor der Wand.
+    Szene: Wand bei w -0,25, darunter ein Sockel bis z 9,95 bei w 0 (Sonde z 9,85 trifft ihn), Band z 10,0..10,5 -> muss mit der Wand EIN Koerper sein."""
+    import bauteile as BT
+    Wd = BT.Wand([0, 0], [1, 0], aussen=[0, -5])
+    wand = Wd.kasten(0, 12, 0, 20, -1.0, -0.25) + Wd.kasten(0, 12, 0, 9.95, -1.0, 0.0)
+    jd = os.path.join(d, "bau_stufe.json")
+    json.dump(dict(fassaden=dict(f00=dict(o=[0, 0], d=[1, 0], n=[0, -1], bauteile=[dict(typ="band", u0=1.0, u1=11.0, z0=10.0, z1=10.5, ausladung=0.2, fotos=10, kanten=[],
+              profil=[[10.0, 0.15], [10.4, 0.2], [10.5, 0.1]])]))), open(jd, "w"))
+    k, bel = BT.linien_aus_json(wand, jd)
+    import trimesh, lose_teile                                             # dasselbe LOSE-TEILE-Tor wie bauen_abnehmen.sh (Kantennachbarschaft wie im STL)
+    me = k.to_mesh(); tm = trimesh.Trimesh(np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts), process=True)
+    n = 1 + len(lose_teile.teile_bericht(tm, 1.0, min_mm=0.0)["lose"])
+    pruef(n == 1 and k.volume() > wand.volume() + 1e-3, f"(j) Band ueber vorstehendem Sockel, Wand in Bandhoehe 0,25 m tiefer: {n} Koerper (soll 1, rot vor 29.11.: 2), "
+          f"Beleg {[b.get('hinweis', '')[-90:] for b in bel]}")
+    pruef(any(b.get("rueckseite_verlaengert_m", 0) > 0.1 for b in bel), f"(j) Beleg nennt die Verlaengerung der Rueckseite: {[b.get('rueckseite_verlaengert_m') for b in bel]}")
+    # ROT (j2): Wand in Bandhoehe weiter als luecke_max hinter der Sonde -> NICHT gebaut (nie schwebend), Beleg 'kein Kontakt'
+    wand2 = Wd.kasten(0, 12, 0, 20, -2.0, -1.2) + Wd.kasten(0, 12, 0, 9.95, -2.0, 0.0)
+    k2, bel2 = BT.linien_aus_json(wand2, jd)
+    pruef(len(k2.decompose()) == 1 and abs(k2.volume() - wand2.volume()) < 1e-6 and any("kein Kontakt" in b["element"] for b in bel2),
+          f"ROT (j2) Wand 1,2 m hinter der Sonde -> nicht gebaut: {[b['element'] for b in bel2]}")
 
 
 def test_25_11(d):
