@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""drehprofil_punkte.py - DREHPROFIL ALS PUNKTE aus guten Fotos (V3-Rezept, 29.11.2026): Laterne/Haube = wenige Profilpunkte (Krempe, Haubenfuss, Bauch, Hals,
+Knauf, Spitze + Formbeiwerte der Schweifung) je Foto, dann MEHRHEIT/MAD ueber die Fotos - statt Median aller Halbbreiten oder k-kleinster Sehstrahl-Huelle.
+
+Anlass (Plan modelle/PLAN_HANDMODELL_IN_KETTE.md, BEWEIS 29.11. 16:45 + UMSETZUNG 17:30): V3 mass die Laterne als PUNKTE auf der Ebene durch die Achse
+(Krempe, groesste Haubenbreite, Hals, Knauf, Spitze) und baute daraus ein Drehprofil; die Kette nahm Volumenverfahren (Sehstrahl-Huelle k=3, Median-Profil).
+Am Schwabentor sehen fast alle Fotos die Laterne von schraeg unten (Hoehenwinkel 30-54 Grad): jeder waagrechte Ring erscheint in der Achsenebene als Ellipse,
+die bis r * tan(e) ueber und unter seine Hoehe reicht. Darum verschmieren Taille/Hals (Minima) im Breitenprofil, die k-kleinste Huelle schnuert ein
+(Stand 032940: 'Krempe z 49,76, Taille r 0,05'). MAXIMA und die SPITZE bleiben dagegen an ihrer Hoehe (die Seitenpunkte des Rings liegen in der Achsenebene).
+VERFAHREN (Quelle der Gestalt: Fotokanten = Farbsilhouetten je Foto mit den SfM-Kameras, tools/laterne_aus_fotos.py):
+ 1. DIREKTE PUNKTE je Foto aus dem eigenen Halbbreitenprofil: Krempe = erstes inneres Maximum nach dem Breitensprung ueber den Pfosten, Bauch = inneres Maximum
+    darueber, Knauf = Maximum ueber der Einschnuerung, Spitze = oberstes dunkles Pixel der Nadel.
+ 2. MEHRHEIT/MAD je Punkt: Median, Ausreisser > max(MAD_K x 1,4826 x MAD, Mindesttoleranz) raus, Wert = Median der Uebrigen; < MIN_FOTOS -> kein Mass.
+    Je Foto Hoehenversatz dz = Median seiner Punkte gegen die Mehrheit (Kameralage); |dz| > DZ_MAX -> Foto raus (falsche Kamera).
+ 3. QUERSCHNITT aus den Breiten je Blickrichtung (querschnitt_aus_breiten): n-Eck nur, wenn es die Breitenstreuung deutlich senkt (Krempe: 4-Eck der Pfosten).
+ 4. SYNTHESE fuer die verdeckten Punkte (Hals, Haubenfuss, Schweifung): je Foto das Profil aus den Mehrheitspunkten abbilden (drehkoerper_aus_fotos.ebene_abbilden,
+    gleiche Perspektive wie das Foto) und Hals z/r, Formbeiwerte und Fussradius so waehlen, dass die Silhouette DIESES Fotos am besten passt; dann wieder Mehrheit/MAD.
+ 5. Vektor-Profil (laterne_profil): Haube = Viertelellipse Fuss -> Bauch, Schweifung (1 - t^a)^b Bauch -> Hals, Knauf als Kugel, Nadel; Baustein bauteile.laterne.
+Aufruf: als Bibliothek aus tools/laterne_aus_fotos.py (Block laterne_foto.profil_punkte); Nachrechnung aus einer Rohdatei: drehprofil_punkte.py <roh.json> [--aus x.json].
+"""
+import sys, os, math, json
+import numpy as np
+
+H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
+from drehkoerper_aus_fotos import silhouette_vorhersage, querschnitt_einheit, t_grenze, MIN_FOTOS, MIN_FAMILIE, DZ_MAX
+from drehkoerper_aus_fotos import SEKTOR_GRAD as SEKTOR   # Blickrichtungs-Sektor 45 Grad (Fotoauswahl der Drehkoerper)
+
+# MIN_FOTOS / MIN_FAMILIE = 3 (Mass/Formfamilie aus >= 3 Fotos, CLAUDE.md); DZ_MAX = 0,8 m (Kameralage an der Laternenspitze einige dm unsicher) - wie drehkoerper_aus_fotos
+MIN_SEKTOREN = 2         # ... aus mind. 2 verschiedenen Blickrichtungs-Sektoren (V3-Rezept: "verschiedene Richtungen"; 1 Sektor = keine Gegenrichtung)
+MAD_K = 3.0              # Ausreisser: |x - Median| > 3 x 1,4826 x MAD (3 Sigma einer Normalverteilung)
+TOL_Z = 0.10             # Mindesttoleranz Hoehe: 2 Zeilen des 5-cm-Rasters (bei MAD ~0 wuerde sonst jede Rasterstufe zum Ausreisser)
+TOL_R_REL = 0.05         # Mindesttoleranz Radius: 5 % (Breitenstreuung guter Fotos 2-3 %, laterne_aus_fotos BAUCH_ANTEIL)
+SPRUNG = 1.3             # Krempe: Breite > 1,3 x Pfostensilhouette (laterne_aus_fotos.zonen_aus_profil)
+KREMPE_FENSTER = 0.6     # Krempenkante im Fenster 0,6 m ueber dem Sprung (Krempe selbst 0,1-0,3 m hoch, Schuerze darunter)
+BAUCH_AB = 0.25          # Bauch mind. 0,25 m ueber der Krempe ...
+BAUCH_BIS = 3.0          # ... hoechstens 3 m (Haubenhoehe Dachreiter 1-3 m)
+HALS_ANTEIL = 0.35       # Haubenende: erste Hoehe ueber dem Bauch unter 35 % der Bauchbreite (laterne_aus_fotos.zonen_ab_krempe)
+KNAUF_FENSTER = 1.0      # Knauf im 1 m ueber dem Haubenende
+KNAUF_DELLE = 0.85       # ... nur als Knauf, wenn darunter eine Einschnuerung < 85 % seiner Breite liegt (sonst Nadel/Haubenrest)
+NADEL_LUECKE = 3         # Spitze: Luecken bis 3 Zeilen (0,15 m) in der Nadel ueberbruecken (Mischpixel)
+# Krempenplatte: im Foto 1-3 px (nicht messbar) -> Druckmindestmass (MINMM x SCALE, wie bauteile/schweben_pruefen), ANNAHME im Beleg
+KREMPE_DICKE = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+FORM_A = (1.5, 2.0, 2.5, 3.0, 4.0)      # Rechenraster der Schweifung r = r_h + (r_b - r_h) (1 - t^a)^b: a = Schulter (gross = voll), b = Spitze (>1 = konkav, Zwiebel)
+FORM_B = (1.0, 1.5, 2.0, 2.5, 3.0)
+N_RUND = 48              # wie bauteile.N_RUND
+
+
+def sektor(az): return int((float(az) % 360.0) // SEKTOR)
+
+
+def mehrheit(werte, tol_min):
+    """werte {foto: x} -> dict(wert [Median der Mehrheit | None bei < MIN_FOTOS], mad, n, fotos, weg [Ausreisser])."""
+    w = {k: float(v) for k, v in werte.items() if v is not None and np.isfinite(v)}
+    if not w: return dict(wert=None, mad=None, n=0, fotos=[], weg=[])
+    x = np.array(list(w.values())); med = float(np.median(x)); mad = float(np.median(np.abs(x - med)))
+    g = max(MAD_K * 1.4826 * mad, tol_min); gut = {k: v for k, v in w.items() if abs(v - med) <= g + 1e-12}; weg = sorted(k for k in w if k not in gut)
+    if len(gut) < MIN_FOTOS: return dict(wert=None, mad=round(mad, 4), n=len(gut), fotos=sorted(gut), weg=weg, grund=f"nur {len(gut)} einige Fotos (verlangt {MIN_FOTOS})")
+    xs = np.array(list(gut.values())); m2 = float(np.median(xs))
+    return dict(wert=m2, mad=round(float(np.median(np.abs(xs - m2))), 4), n=len(gut), fotos=sorted(gut), weg=weg)
+
+
+def silh_faktor(n, phase, az):
+    """Sichtbare Halbbreite eines regelmaessigen n-Ecks (Umkreis 1, Ecke 0 bei phase) aus Blickrichtung az = max |sin(az - alpha_k)|; n None = Kreis (1)."""
+    if not n: return 1.0
+    a = np.radians(phase + np.arange(n) * 360.0 / n); return float(np.max(np.abs(np.sin(math.radians(az) - a))))
+
+
+def querschnitt_aus_breiten(breiten, n_kand=(4, 8, 12), phase_fest=None, phase_schritt=1.0):
+    """breiten {foto: (az, halbbreite)} -> dict(art 'rund'|'n-eck', n, phase, R [Umkreis], streu_rund, streu_eck, t, besser).
+    Je Hypothese (Kreis bzw. n-Eck in Lage phase) der Umkreis je Foto = Halbbreite / Silhouettenfaktor; Restfehler je Foto = |Umkreis - Median| / Median.
+    n-Eck nur mit FOTOBELEG wie drehkoerper_aus_fotos.querschnitt_synthese: in >= MIN_FAMILIE Fotos kleinerer Restfehler als rund UND gepaarter t-Wert >= t_grenze
+    (keine eigene Schwelle; Kreis = keine Eckenzahl belegt)."""
+    if len(breiten) < MIN_FOTOS: return dict(art="rund", n=None, phase=0.0, R=None, grund=f"nur {len(breiten)} Fotos")
+    az = np.array([v[0] for v in breiten.values()], float); w = np.array([v[1] for v in breiten.values()], float)
+    def rest(R): m = float(np.median(R)); return np.abs(R - m) / max(m, 1e-9), m
+    e0, m0 = rest(w); best = None
+    for n in n_kand:
+        for ph in ([phase_fest] if phase_fest is not None else np.arange(0.0, 360.0 / n, phase_schritt)):
+            e, m = rest(w / np.array([silh_faktor(n, ph, a) for a in az]))
+            if best is None or np.median(e) < np.median(best[0]): best = (e, n, float(ph), m)
+    d = e0 - best[0]; t = float(d.mean() / max(d.std(ddof=1), 1e-9) * math.sqrt(len(d))) if len(d) > 1 else 0.0; besser = int((d > 0).sum())
+    erg = dict(streu_rund=round(1.4826 * float(np.median(e0)), 4), streu_eck=round(1.4826 * float(np.median(best[0])), 4), bestes_n=best[1], t=round(t, 2), t_grenze=t_grenze(len(d)), besser=besser)
+    if besser >= MIN_FAMILIE and t >= t_grenze(len(d)): return dict(erg, art="n-eck", n=best[1], phase=best[2], R=best[3])
+    return dict(erg, art="rund", n=None, phase=0.0, R=m0)
+
+
+# ---- Profil aus Punkten (Vektor) --------------------------------------------------------------------------------------------------------------------
+def haube_profil(P, dz=0.05):
+    """Runder Teil (Haube, Hals, Knauf, Nadel) als (zs, rs) aus den Punkten P: fuss (z, r) -> bauch (z, r) Viertelellipse, bauch -> hals Schweifung (1 - t^a)^b,
+    hals -> knauf (Kugel um knauf), Nadel bis spitze (r 0,03 -> 0,01; im Bau auf Druckmindestmass)."""
+    zf, rf = P["fuss"]; zb, rb = P["bauch"]; zh, rh = P["hals"]; a, b = P.get("form") or (2.0, 1.5)
+    zs = []; rs = []
+    for z in np.arange(zf, zb, dz):
+        t = (z - zf) / max(zb - zf, 1e-6); zs.append(z); rs.append(rf + (rb - rf) * math.sqrt(max(0.0, 1 - (1 - t) ** 2)))
+    for z in np.arange(zb, zh, dz):
+        t = (z - zb) / max(zh - zb, 1e-6); zs.append(z); rs.append(rh + (rb - rh) * max(0.0, 1 - t ** a) ** b)
+    zs.append(zh); rs.append(rh); z_ob = zh
+    if P.get("knauf"):
+        zn, rn = P["knauf"]
+        if zn - rn > zh + 1e-3: zs.append(zn - rn); rs.append(min(rh, 0.6 * rn))
+        for z in np.arange(max(zn - rn, zh) + dz / 2, zn + rn, dz / 2): zs.append(z); rs.append(math.sqrt(max(0.0, rn * rn - (z - zn) ** 2)))
+        z_ob = zn + rn
+    if P.get("spitze") and P["spitze"] > z_ob + dz: zs += [z_ob + 1e-3, P["spitze"]]; rs += [0.03, 0.01]
+    o = np.argsort(zs, kind="stable"); zs = np.array(zs)[o]; rs = np.array(rs)[o]; k = np.r_[True, np.diff(zs) > 1e-6]
+    return zs[k], np.maximum(rs[k], 0.0)
+
+
+def laterne_teile(P, r_pfosten_silh=None):
+    """Teile fuer die Silhouetten-Vorhersage: [(zs, rs, n | None, phase)]. Pfosten (als Silhouette rund r_pfosten_silh bis z_rahmen), Krempe (n-Eck, Schuerze vom
+    Rahmen zur Kante + Platte KREMPE_DICKE), Haube rund."""
+    T = []; zk, Rk = P["krempe"]; zr = P["z_rahmen"]
+    if r_pfosten_silh: T.append((np.array([zr - 1.5, zr]), np.array([r_pfosten_silh, r_pfosten_silh]), None, 0.0))
+    r0 = r_pfosten_silh or 0.5 * Rk
+    if zk > zr + 1e-3: T.append((np.array([zr, zk, zk + KREMPE_DICKE]), np.array([r0, Rk, Rk]), P.get("n_krempe"), float(P.get("phase_krempe") or 0.0)))
+    else: T.append((np.array([zk, zk + KREMPE_DICKE]), np.array([Rk, Rk]), P.get("n_krempe"), float(P.get("phase_krempe") or 0.0)))
+    zs, rs = haube_profil(P); T.append((zs, rs, P.get("n_haube"), float(P.get("phase_haube") or 0.0))); return T
+
+
+def vorhersage(B, A, zs, rs, quer):
+    """Silhouette (l, r) des Drehteils im Foto B (Gitter B['zg']) - drehkoerper_aus_fotos.silhouette_vorhersage."""
+    return silhouette_vorhersage(B, A, np.asarray(zs, float), np.asarray(rs, float), quer)
+
+
+def vorhersage_breite(B, A, P, r_pfosten_silh=None, nur_rund=False):
+    """Halbbreite je Zeile von B['zg'] fuer die ganze Laterne aus den Punkten P (NaN = nichts)."""
+    l = np.full(len(B["zg"]), np.inf); r = np.full(len(B["zg"]), -np.inf)
+    for zs, rs, n, ph in laterne_teile(P, r_pfosten_silh):
+        if nur_rund and n: continue
+        lp, rp = vorhersage(B, A, zs, rs, querschnitt_einheit(n, ph, m=48))
+        l = np.fmin(l, np.where(np.isfinite(lp), lp, np.inf)); r = np.fmax(r, np.where(np.isfinite(rp), rp, -np.inf))
+    w = (r - l) / 2; w[~(np.isfinite(l) & np.isfinite(r))] = np.nan; return w
+
+
+# ---- direkte Punkte je Foto ------------------------------------------------------------------------------------------------------------------------
+def halbbreite(B):
+    """Halbbreite je Zeile (symmetrisch: zentrierte Silhouetten haben l = -w, r = w; sonst (r - l) / 2)."""
+    l, r = np.asarray(B["l"], float), np.asarray(B["r"], float); w = (r - l) / 2; w[~(np.isfinite(l) & np.isfinite(r))] = np.nan; return w
+
+
+def _inneres_max(z, w, z0, z1):
+    sel = np.where((z >= z0 - 1e-9) & (z <= z1 + 1e-9) & np.isfinite(w))[0]
+    if len(sel) < 3: return None
+    i = sel[int(np.argmax(w[sel]))]
+    if i == sel[-1] or i == sel[0]: return None              # Rand des Fensters = kein Maximum (Profil steigt weiter)
+    return int(i)
+
+
+def punkte_direkt(z, w, z_pf_oben, w_pf):
+    """Direkte Punkte EINES Fotos (Rohhoehen der Kamera): dict krempe/bauch/knauf -> (z, halbbreite), spitze -> z, ende -> z (Haubenende 35 %)."""
+    z = np.asarray(z, float); w = np.asarray(w, float); out = {}
+    j = next((i for i in range(len(z)) if z[i] >= z_pf_oben - 0.2 and np.isfinite(w[i]) and w[i] > SPRUNG * w_pf), None)
+    if j is None: return out
+    ik = _inneres_max(z, w, z[j], z[j] + KREMPE_FENSTER)
+    if ik is not None: out["krempe"] = (float(z[ik]), float(w[ik]))
+    zk = z[ik] if ik is not None else z[j]
+    ib = _inneres_max(z, w, zk + BAUCH_AB, zk + BAUCH_BIS)
+    if ib is None: return out
+    out["bauch"] = (float(z[ib]), float(w[ib]))
+    ie = next((i for i in range(ib, len(z)) if np.isfinite(w[i]) and w[i] < HALS_ANTEIL * w[ib]), None)
+    if ie is None: return out
+    out["ende"] = float(z[ie])
+    im = ie                                                    # Einschnuerung: vom Haubenende aufwaerts, solange die Breite faellt (Rauschen 1 cm)
+    while im + 1 < len(z) and np.isfinite(w[im + 1]) and w[im + 1] <= w[im] + 0.01: im += 1
+    sel = np.where((z > z[im]) & (z <= z[im] + KNAUF_FENSTER) & np.isfinite(w))[0]
+    if len(sel) >= 3:
+        i_n = sel[int(np.argmax(w[sel]))]
+        if w[im] < KNAUF_DELLE * w[i_n] and i_n != sel[-1]: out["knauf"] = (float(z[i_n]), float(w[i_n]))
+    top = None; leer = 0
+    for i in range(ie, len(z)):
+        if np.isfinite(w[i]) and w[i] > 0: top = float(z[i]); leer = 0
+        else:
+            leer += 1
+            if leer > NADEL_LUECKE: break
+    if top is not None: out["spitze"] = top
+    return out
+
+
+# ---- Synthese je Foto ------------------------------------------------------------------------------------------------------------------------------
+def _rest(B, A, P, band, r_pf):
+    wp = vorhersage_breite(B, A, P, r_pf); wm = halbbreite(B); sel = (B["zg"] >= band[0]) & (B["zg"] <= band[1])
+    gm = np.isfinite(wm) & sel; gp = np.isfinite(wp) & sel
+    e = np.where(gm & gp, np.abs(wm - wp), np.where(gm, wm, np.where(gp, wp, np.nan)))[gm | gp]
+    return float(np.mean(e)) if len(e) else np.inf
+
+
+def synthese_foto(B, A, P0, r_pf, runden=2):
+    """Verdeckte/perspektivisch verschobene Punkte fuer EIN Foto (zg schon um dz verschoben) durch Synthese: Krempe (z, Umkreis; n-Eck-Ecken ausserhalb der
+    Achsenebene erscheinen von unten um d tan(e) versetzt), Haubenfuss r, Hals (z, r), Schweifung (a, b). Koordinatenabstieg auf dem Raster, Restfehler der
+    Halbbreiten im Band Rahmen..Bauch bzw. Bauch..Knauf. -> dict(krempe=(z, R), hals=(z, r), form=(a, b), fuss_r, rest)."""
+    P = dict(P0); zb, rb = P["bauch"]; zn = P["knauf"][0] - P["knauf"][1] if P.get("knauf") else (P.get("spitze") or zb + 3.0) - 0.5
+    b_oben = (zb, (P["knauf"][0] if P.get("knauf") else zn + 0.3)); b_unten = (P["z_rahmen"], zb)
+    zh_grid = np.arange(zb + 0.5, zn + 1e-6, 0.05); rh_grid = np.arange(0.04, 0.32, 0.02); rf_grid = np.linspace(0.2, 1.0, 17) * rb
+    zk_grid = np.arange(P["z_rahmen"] + 0.05, zb - 0.3 + 1e-6, 0.05); Rk_grid = np.arange(0.6, 1.5001, 0.025) * rb
+    if len(zh_grid) == 0 or len(zk_grid) == 0: return None
+    def fuss(P_): return (P_["krempe"][0] + KREMPE_DICKE, P_["fuss"][1])
+    for _ in range(runden):
+        P["krempe"] = (min((_rest(B, A, dict(P, krempe=(z, P["krempe"][1]), fuss=fuss(dict(P, krempe=(z, 0)))), b_unten, r_pf), z) for z in zk_grid)[1], P["krempe"][1]); P["fuss"] = fuss(P)
+        P["krempe"] = (P["krempe"][0], min((_rest(B, A, dict(P, krempe=(P["krempe"][0], R)), b_unten, r_pf), R) for R in Rk_grid)[1])
+        P["fuss"] = (P["fuss"][0], min((_rest(B, A, dict(P, fuss=(P["fuss"][0], r)), b_unten, r_pf), r) for r in rf_grid)[1])
+        P["hals"] = (min((_rest(B, A, dict(P, hals=(z, P["hals"][1])), b_oben, r_pf), z) for z in zh_grid)[1], P["hals"][1])
+        P["hals"] = (P["hals"][0], min((_rest(B, A, dict(P, hals=(P["hals"][0], r)), b_oben, r_pf), r) for r in rh_grid)[1])
+        P["form"] = min((_rest(B, A, dict(P, form=(a, b)), b_oben, r_pf), (a, b)) for a in FORM_A for b in FORM_B)[1]
+    return dict(krempe=P["krempe"], hals=P["hals"], form=P["form"], fuss_r=P["fuss"][1], rest=round(_rest(B, A, P, (b_unten[0], b_oben[1]), r_pf), 4))
+
+
+# ---- Gesamtablauf -------------------------------------------------------------------------------------------------------------------------------
+def punkte_laterne(beob, A, z_pfosten_oben, r_pfosten_silh, n_krempe=4, phase_krempe=0.0, log=None):
+    """beob: Fotos dict(nr, C, az, A0, zg [Kamerahoehen], l, r [Silhouette in der Achsenebene], optional el, schlecht [Grund]). -> Block 'profil_punkte'."""
+    A = np.asarray(A, float); weg = {}; D = {}
+    for B in beob:
+        if B.get("A0") is None: B["A0"] = A
+    for B in beob:
+        if B.get("schlecht"): weg[B["nr"]] = B["schlecht"]; continue
+        D[B["nr"]] = punkte_direkt(np.asarray(B["zg"], float), halbbreite(B), z_pfosten_oben, r_pfosten_silh)
+    erg = dict(quelle="tools/drehprofil_punkte.py: Profilpunkte je Foto (Farbsilhouette in der Achsenebene, SfM-Kameras), Mehrheit/MAD; Hals/Schweifung durch Synthese je Foto",
+               fotos_weg=weg, gueltig=False)
+    def mh(k, i, tol, nur=None):
+        return mehrheit({nr: d[k][i] if isinstance(d[k], tuple) else d[k] for nr, d in D.items() if k in d and (nur is None or nr in nur)}, tol)
+    # 1. Hoehen der direkten (robusten) Punkte -> Mehrheit, Hoehenversatz je Foto, Fotos mit falscher Kamera raus, Mehrheit neu.
+    #    Die Krempe zaehlt hier NICHT: ihre n-Eck-Ecken liegen ausserhalb der Achsenebene und erscheinen von unten um d tan(e) versetzt -> Synthese (Schritt 2).
+    ROB = ("bauch", "knauf", "spitze")
+    for runde in range(2):
+        Hz = {k: mh(k, 0, TOL_Z) for k in ROB}
+        dz = {}
+        for nr, d in D.items():
+            ab = [(d[k][0] if isinstance(d[k], tuple) else d[k]) - Hz[k]["wert"] for k in Hz if k in d and Hz[k]["wert"] is not None]
+            if ab: dz[nr] = float(np.median(ab))
+        neu = {nr: f"Hoehenversatz {v:+.2f} m > {DZ_MAX} (Kameralage)" for nr, v in dz.items() if abs(v) > DZ_MAX}
+        if not neu: break
+        weg.update(neu); D = {nr: d for nr, d in D.items() if nr not in neu}
+    # Breiten: Foto mit Fremdkoerper/falscher Breite -> Mehrheit der Bauchbreiten (rund oder n-Eck nach Querschnitt)
+    by = {B["nr"]: B for B in beob}
+    br_b = {nr: (by[nr]["az"], d["bauch"][1]) for nr, d in D.items() if "bauch" in d}
+    Qb = querschnitt_aus_breiten(br_b)
+    if os.environ.get("DREHPROFIL_NUR_RUND") == "1" and Qb.get("art") != "rund":          # A/B-Probe: Querschnitt rund erzwingen (Foto-F1 rund gegen n-Eck)
+        Qb = dict(Qb, art="rund", n=None, phase=0.0, R=float(np.median([v[1] for v in br_b.values()])), probe="DREHPROFIL_NUR_RUND=1 (A/B)")
+    Rb = mehrheit({nr: w / silh_faktor(Qb.get("n"), Qb.get("phase", 0.0), az) for nr, (az, w) in br_b.items()}, TOL_R_REL * (Qb.get("R") or 1.0))
+    for nr in Rb["weg"]: weg[nr] = f"Bauchbreite weicht ab (Mehrheit {Rb['wert']})"
+    D = {nr: d for nr, d in D.items() if nr not in Rb["weg"]}
+    Hz = {k: mh(k, 0, TOL_Z) for k in ROB}
+    Rn = mh("knauf", 1, 0.02)
+    sek = sorted({sektor(by[nr]["az"]) for nr in D})
+    fehlt = [k for k in ("bauch", "spitze") if Hz[k]["wert"] is None] + (["Bauchbreite"] if Rb["wert"] is None else [])
+    Qk = dict(art="n-eck" if n_krempe else "rund", n=n_krempe, phase=float(phase_krempe or 0.0), quelle="ANNAHME: Krempe hat Eckenzahl und Lage der Pfosten")
+    erg.update(sektoren=sek, querschnitt_haube=Qb, querschnitt_krempe=Qk, fotos=sorted(D))
+    if len(D) < MIN_FOTOS or fehlt or len(sek) < MIN_SEKTOREN:
+        erg["grund"] = "; ".join(([f"nur {len(D)} Fotos (verlangt {MIN_FOTOS})"] if len(D) < MIN_FOTOS else []) + ([f"ohne Mehrheit: {', '.join(fehlt)}"] if fehlt else [])
+                                 + ([f"nur {len(sek)} Richtung(en) (Sektoren {sek}, verlangt {MIN_SEKTOREN})"] if len(sek) < MIN_SEKTOREN else []))
+        erg["punkte_roh"] = {k: v for k, v in Hz.items()}; return erg
+    dzf = {}
+    for nr, d in D.items():
+        ab = [(d[k][0] if isinstance(d[k], tuple) else d[k]) - Hz[k]["wert"] for k in Hz if k in d and Hz[k]["wert"] is not None]
+        dzf[nr] = round(float(np.median(ab)), 3) if ab else 0.0
+    # Hoehen der robusten Punkte REGISTRIERT (Rohhoehe - Hoehenversatz des Fotos): Kameralage-Fehler streuen sonst jeden Punkt um einige dm (MAD 0,3-0,4 m roh)
+    Hz_roh = Hz
+    # Kleine Teile (Knauf, Nadelspitze) nur aus NAHEN Fotos (V3-Rezept "frontal/nah"): eine 3-cm-Nadel verschwindet bei wenigen px/m im Mischpixel (nur verlieren,
+    # nie erfinden) - px/m >= Median der Fotos, sofern davon >= MIN_FOTOS bleiben.
+    pp_ = {nr: by[nr].get("ppm") for nr in D if by[nr].get("ppm")}
+    nah = {nr for nr, v in pp_.items() if v >= float(np.median(list(pp_.values())))} if len(pp_) >= 2 * MIN_FOTOS else set(D)
+    Hz = {k: mehrheit({nr: (d[k][0] if isinstance(d[k], tuple) else d[k]) - dzf[nr] for nr, d in D.items() if k in d and (k == "bauch" or nr in nah)}, TOL_Z) for k in ROB}
+    for k in ROB:
+        if Hz[k]["wert"] is None: Hz[k] = Hz_roh[k]
+    if nah != set(D): Rn = mehrheit({nr: d["knauf"][1] for nr, d in D.items() if "knauf" in d and nr in nah}, 0.02) if sum(1 for nr in nah if "knauf" in D[nr]) >= MIN_FOTOS else Rn
+    erg["nah_fotos"] = sorted(nah)
+    zk0 = mh("krempe", 0, TOL_Z)["wert"]; zb_ = Hz["bauch"]["wert"]
+    zk0 = zk0 if zk0 is not None and z_pfosten_oben < zk0 < zb_ - 0.3 else (z_pfosten_oben + zb_ - 0.3) / 2
+    P0 = dict(z_rahmen=float(z_pfosten_oben), krempe=(zk0, Rb["wert"]), n_krempe=Qk.get("n"), phase_krempe=Qk.get("phase", 0.0), n_haube=Qb.get("n"), phase_haube=Qb.get("phase", 0.0),
+              bauch=(zb_, Rb["wert"]), spitze=Hz["spitze"]["wert"], form=(2.0, 1.5),
+              knauf=(Hz["knauf"]["wert"], Rn["wert"]) if Hz["knauf"]["wert"] is not None and Rn["wert"] is not None else None)
+    P0["fuss"] = (P0["krempe"][0] + KREMPE_DICKE, 0.7 * P0["bauch"][1])
+    P0["hals"] = (((P0["knauf"][0] - P0["knauf"][1]) if P0["knauf"] else P0["spitze"] - 0.5) - 0.1, 0.1)
+    # 2. Synthese je Foto (Rohhoehen um dz verschoben): Krempe, Haubenfuss, Hals, Schweifung
+    S = {}
+    for nr in D:
+        B = dict(by[nr]); B["zg"] = np.asarray(B["zg"], float) - dzf[nr]
+        s_ = synthese_foto(B, A, P0, r_pfosten_silh)
+        if s_: S[nr] = s_
+        if log: log(f"  {nr}: dz {dzf[nr]:+.2f} {s_}")
+    Mk_z = mehrheit({nr: s["krempe"][0] for nr, s in S.items()}, TOL_Z); Mk_r = mehrheit({nr: s["krempe"][1] for nr, s in S.items()}, TOL_R_REL * Rb["wert"])
+    Mh_z = mehrheit({nr: s["hals"][0] for nr, s in S.items()}, TOL_Z); Mh_r = mehrheit({nr: s["hals"][1] for nr, s in S.items()}, 0.03)
+    Ma = mehrheit({nr: s["form"][0] for nr, s in S.items()}, 0.5); Mb = mehrheit({nr: s["form"][1] for nr, s in S.items()}, 0.5)
+    Mf = mehrheit({nr: s["fuss_r"] for nr, s in S.items()}, TOL_R_REL * Rb["wert"])
+    syn_fehlt = [n_ for n_, m in (("Krempe z", Mk_z), ("Krempe r", Mk_r), ("Hals z", Mh_z), ("Hals r", Mh_r), ("Schweifung a", Ma), ("Schweifung b", Mb), ("Fussradius", Mf)) if m["wert"] is None]
+    def pk(mz, mr=None):
+        d = dict(z=round(mz["wert"], 3), n=mz["n"], mad=mz["mad"], fotos=mz["fotos"], weg=mz["weg"])
+        if mr is not None: d.update(r=round(mr["wert"], 3), n_r=mr["n"], mad_r=mr["mad"], weg=sorted(set(mz["weg"]) | set(mr["weg"])))
+        return d
+    punkte = dict(bauch=pk(Hz["bauch"], Rb), spitze=pk(Hz["spitze"]))
+    if P0["knauf"]: punkte["knauf"] = pk(Hz["knauf"], Rn)
+    if not syn_fehlt:
+        punkte["krempe"] = pk(Mk_z, Mk_r); punkte["hals"] = pk(Mh_z, Mh_r)
+        punkte["fuss"] = dict(z=round(Mk_z["wert"] + KREMPE_DICKE, 3), r=round(Mf["wert"], 3), n=Mf["n"], mad=Mf["mad"], fotos=Mf["fotos"], weg=Mf["weg"])
+        punkte["form"] = dict(a=Ma["wert"], b=Mb["wert"], n=min(Ma["n"], Mb["n"]))
+    erg.update(punkte=punkte, registrierung=dzf, synthese={nr: dict(krempe=[round(s["krempe"][0], 3), round(s["krempe"][1], 3)], hals=[round(s["hals"][0], 3), round(s["hals"][1], 3)],
+                                                                      form=list(s["form"]), fuss_r=round(s["fuss_r"], 3), rest=s["rest"]) for nr, s in S.items()},
+               krempe_dicke=KREMPE_DICKE, z_rahmen=float(z_pfosten_oben),
+               annahmen=[f"ANNAHME: Krempenplatte {KREMPE_DICKE} m dick (im Foto nicht aufgeloest)", "ANNAHME: Haube Viertelellipse Fuss -> Bauch, Schweifung (1 - t^a)^b Bauch -> Hals (Formbeiwerte aus den Fotos)",
+                         f"ANNAHME: Haubenfuss auf der Krempenplatte (z Krempe + {KREMPE_DICKE})", Qk["quelle"]])
+    if syn_fehlt: erg["grund"] = f"Synthese ohne Mehrheit: {', '.join(syn_fehlt)}"; return erg
+    erg["gueltig"] = True; erg["grund"] = None
+    erg["profil"] = [[round(float(z), 3), round(float(r), 3)] for z, r in zip(*laterne_profil(erg))]
+    return erg
+
+
+def punkte_als_P(blk):
+    """Block 'profil_punkte' -> Punkte-dict fuer haube_profil/laterne_teile."""
+    p = blk["punkte"]
+    return dict(z_rahmen=blk.get("z_rahmen"), krempe=(p["krempe"]["z"], p["krempe"]["r"]), n_krempe=(blk.get("querschnitt_krempe") or {}).get("n"),
+                phase_krempe=(blk.get("querschnitt_krempe") or {}).get("phase", 0.0), n_haube=(blk.get("querschnitt_haube") or {}).get("n"),
+                phase_haube=(blk.get("querschnitt_haube") or {}).get("phase", 0.0), fuss=(p["fuss"]["z"], p["fuss"]["r"]), bauch=(p["bauch"]["z"], p["bauch"]["r"]),
+                hals=(p["hals"]["z"], p["hals"]["r"]), form=(p["form"]["a"], p["form"]["b"]), knauf=(p["knauf"]["z"], p["knauf"]["r"]) if p.get("knauf") else None,
+                spitze=p["spitze"]["z"])
+
+
+def laterne_profil(blk, n_fuss=4, n_schweif=7):
+    """Vektor-Profil der Haube (Fuss .. Hals) als wenige Stuetzpunkte (z, r) fuer bauteile.laterne: Fuss, n_fuss-1 Zwischenpunkte, Bauch, n_schweif-1 Zwischenpunkte, Hals."""
+    P = punkte_als_P(blk); zf, rf = P["fuss"]; zb, rb = P["bauch"]; zh, rh = P["hals"]; a, b = P["form"]; out = []
+    for t in np.linspace(0, 1, n_fuss + 1)[:-1]: out.append((zf + t * (zb - zf), rf + (rb - rf) * math.sqrt(max(0.0, 1 - (1 - t) ** 2))))
+    for t in np.linspace(0, 1, n_schweif + 1): out.append((zb + t * (zh - zb), rh + (rb - rh) * max(0.0, 1 - t ** a) ** b))
+    z = np.array([p[0] for p in out]); r = np.array([p[1] for p in out]); return z, r
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument("roh", help="Rohdatei aus laterne_aus_fotos.py --roh"); ap.add_argument("--aus"); ap.add_argument("--n_krempe", type=int, default=None)
+    ap.add_argument("--phase_krempe", type=float, default=None); a = ap.parse_args(argv)
+    R = json.load(open(a.roh)); A = np.array(R["achse"], float)
+    beob = []
+    if R.get("punkte_beob"):                                                          # laterne_aus_fotos --roh ab 29.11.2026: Rohhoehen, zentriert, mit Fotoguete
+        for B in R["punkte_beob"]:
+            w = np.array([np.nan if v is None else v for v in B["w"]], float)
+            beob.append(dict(B, zg=np.array(B["zg"], float), l=-w, r=w, A0=A))
+    for B in ([] if beob else R["beob"]):
+        zg = np.array(B["zg"], float) - float(B.get("dz") or 0.0)
+        beob.append(dict(B, zg=zg, l=np.array([np.nan if v is None else v for v in B["l"]], float), r=np.array([np.nan if v is None else v for v in B["r"]], float), A0=A))
+    Pf = R.get("pfosten") or {}
+    Z0 = R.get("Z_med") or R["Z0"]
+    erg = punkte_laterne(beob, A, Z0["z_pfosten_oben"], Z0["r_pfosten_silh"], n_krempe=a.n_krempe or Pf.get("n") or 4,
+                         phase_krempe=a.phase_krempe if a.phase_krempe is not None else float(Pf.get("phase") or 0.0), log=print)
+    print(json.dumps({k: v for k, v in erg.items() if k in ("gueltig", "grund", "punkte", "querschnitt_haube", "querschnitt_krempe", "fotos_weg", "sektoren")}, indent=1, ensure_ascii=False))
+    if a.aus: json.dump(erg, open(a.aus, "w"), indent=1, ensure_ascii=False)
+    return 0 if erg["gueltig"] else 4
+
+
+if __name__ == "__main__":
+    sys.exit(main())
