@@ -16,6 +16,9 @@ Ablauf je Fassade:
   5. VEKTORKONTUR (25.11.2026, Nutzer: Uhr "verrauscht, verpixelt") = die druckbare Maske geglaettet innerhalb der FOTOTOLERANZ (foto_toleranz: Streuung der Raender
      zwischen den Fotos bzw. Kantenunschaerfe des Gestalt-Fotos), subpixel konturiert, vereinfacht (konturen_aus_maske); Guard gegen die Maske (konturen_guard), sonst
      keine Kontur und der Bau nimmt das Hoehenfeld wie bisher. Bau: tools/relief_einsatz.koerper_uhr (senkrecht extrudiert) ueber bauteile.uhren_aus_json.
+  6. VEKTOR-BAUKASTEN (29.11.2026, Nutzerentscheid 17:10: Baukasten erlaubt mit Rueckprojektion; Raster-Uhr 1129 zerrissen) = vektor_mass misst aus der Zeichenmaske
+     Drehsinn, Ringbaender, Ziffernband, Zifferbreiten/Strichbreite, Zeigerwinkel, Sonne/Mond/Pfeil -> U['vektor']; druck_pruefung (Inseln < 1 mm^2, Stege < 0,8 mm,
+     Zeiger in Stuecken) beider Varianten -> U['druck_raster'/'druck_vektor']. Wahl per Foto-F1: tools/uhr_variante.py (Kettenstufe bauplan_uhren_variante).
 Verwandt: tools/bauteile.py uhren_aus_json (Bau), tools/relief_einsatz.py (npz -> Koerper), tools/neben_details.py (Detailbild). Vorlaeufer: Hand-Generator schwab_v3
 (Wand.zifferblatt, Katalog-Ziffern - nicht in der Kette), gold_maske + Aufweiten um d_min/2 (21.-24.11.). Tests: tests/test_zifferblatt_gestalt.py, tests/test_zifferblatt_vektor.py, tests/test_uhr_einzelfotos.py, tools/test_putz_uhr.py.
 Aufruf:  uhren_wandbild.py <objekt.json> <fassade_fein-ordner> --elemente <fassade/elemente.json> [--aus audit/uhren_auto.json]
