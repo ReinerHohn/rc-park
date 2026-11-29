@@ -87,7 +87,9 @@ def laser_im_rahmen(obj, art="dom1", klippe=None):
 def dom1_veto(P, c, d, n, hoehe, tol=0.3, reichweite=12.0, raster=0.1, min_flaeche=2.0, unter_max=0.5):
     """DOM1-VETO je Scheibe und Seite (21.11.2026, Schwabentor-1120: Kettendach 1,62 m ueber dem Laser, obwohl Traufe/Massstab stimmten - die Wolkenschale war in
     z 39,9-45 je Seite 0,8-1,3 m breiter als die Laser-Dachflaeche (Rauschsaum + 18 gespiegelte Seiten), auf 56 Grad Neigung = +1,2..1,9 m Hoehe).
-    Der Laser sieht jede Dachflaeche von oben: steht die Scheibe in Hoehe z um mehr als tol weiter hinaus als die Laser-Isolinie z, wird sie auf die Isolinie gesetzt.
+    Der Laser sieht jede Dachflaeche von oben: steht die Scheibe in Hoehe z um mehr als tol weiter hinaus als die Laser-Isolinie z, ist das ein VETO-Eintrag (rot).
+    29.11.2026 (Tore-Audit Formverstoss 1): die Scheibe wird NICHT mehr auf die Isolinie gesetzt (Veto formt nie um); die Wolkenscheiben sind ohnehin keine Gestalt mehr
+    (bauteile.dach_aus_profil baut nur das Foto-Dach).
     Kein Veto, wo der Laser blind ist: Sektor ohne Laserflaeche >= min_flaeche ueber z oder z > Sektor-Lasermaximum - unter_max (Laterne, Spitze, Stangen).
     P: [[z, u_lo, u_hi, v_lo, v_hi, ...]], u = (xy - c) @ d, v = (xy - c) @ n. hoehe(x, y) -> Laserhoehe im Rahmen. Rueckgabe Liste der Eingriffe."""
     c, d, n = (np.asarray(x, float) for x in (c, d, n)); g = np.arange(-reichweite, reichweite + 1e-9, raster); U, V = [a.ravel() for a in np.meshgrid(g, g)]
@@ -100,8 +102,8 @@ def dom1_veto(P, c, d, n, hoehe, tol=0.3, reichweite=12.0, raster=0.1, min_flaec
             s = sek[i] & fin & (H >= z)
             if s.sum() * raster * raster < min_flaeche or z > hmax[i] - unter_max: continue
             las = float(ko[i][s].max()); alt = -p[i] if i in (1, 3) else p[i]
-            if alt > las + tol:                                                              # auf die Isolinie selbst (nicht + tol: das hob das Dach um tol * Neigung = 0,45 m)
-                p[i] = round(-las if i in (1, 3) else las, 3); eingriffe.append(dict(z=z, seite=nm, wolke_m=round(alt, 2), laser_m=round(las, 2)))
+            if alt > las + tol:                                                              # 29.11.2026 QUELLE ALS FELD: VETO formt NIE um - die Scheibe bleibt, Eintrag = rot (Ursache klaeren)
+                eingriffe.append(dict(z=z, seite=nm, wolke_m=round(alt, 2), laser_m=round(las, 2), urteil="rot - Ursache klaeren", umgeformt=False))
     return eingriffe
 
 

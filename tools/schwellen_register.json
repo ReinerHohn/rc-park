@@ -1662,6 +1662,18 @@
    "wert": 0.02,
    "beleg": "ANNAHME 30.11.: unsymmetrisches Vordach nur, wenn der Silhouettenkontrast (je Streuung, Mittel ueber die Fotos) um > 0,02 steigt - zwei freie Werte mehr duerfen nicht von allein gewinnen",
    "wirkung": "Wahl symmetrisch/unsymmetrisch; Foto-F1-Tor vordach_f00 entscheidet den Bau"
+  },
+  "tools/hoehen_angleich.py:PAAR_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Definitionsgroesse 29.11.2026 (Quelle als Feld): Ober- und Unterkante EINES waagrechten Bauteils sehen dieselben Fotos; als Partner gilt nur eine Kante mit >= 1/4 der Punkte der staerkeren - Rauschen/Eckkanten liegen im synthetischen Test < 5 %, echte Kantenpaare > 50 %",
+   "wirkung": "Paar-Wertung kanten_spitze (Gesims bewegt sich als Ganzes)"
+  },
+  "tools/hoehen_angleich.py:PARTNER_DZ": {
+   "klasse": "A",
+   "wert": 1.0,
+   "beleg": "= MAX_DZ (gleiche Herleitung: Suchweite der Linienpaarung des Hoehensitzes) - groesster Abstand Ober-/Unterkante eines Bauteils, der als Paar gewertet wird",
+   "wirkung": "Partnerwahl in messen"
   }
  },
  "weitere": [

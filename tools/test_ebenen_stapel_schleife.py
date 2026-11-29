@@ -3,6 +3,7 @@
 Rot ohne die K7-Aenderung (tools/ebenen_stapel.py fehlt, ebenen_schleife ohne --neu_eigene/--ohne_wandversatz/Schichten, gesamtkette ohne ebenen_schleife_stufe).
 Werte sind Testgeometrie, kein Objektmass. Keine GPU, kein Kettenlauf, < 1 min.
   A ebenen_stapel.spitzen: oertliche Maxima >= 2 % der staerksten; urteil: >= 80 % Ebene, 40-80 pruefen, sonst Schein.
+  B (29.11.2026 Quelle als Feld): Ebene = Fotokanten-Spitze mit gestalt_quelle; Wolke nur Freiraum-Veto (< 40 % rot, Ebene bleibt); ohne Wolke Fotoebenen.
   B ebenen_stapel (--schichten): Wand f00 w 0, Schichten -0,3..+2,4; Spitzen bei 0 (Wand), +1,2 (Wolke bestaetigt) und +2,1 (Wolke fehlt = Scheintreffer)
     -> ebenen.json = Kettenebenen + NUR f00_s05 (w +1,2); ohne Wolke rc 3 und keine ebenen.json; Altstand ebenen.json wird entfernt.
   C ebenen_schleife: Wandscheibe y -0,5..0, Schicht w +1,2 mit Kantenfeld x 3..5, z 3..5 ohne Modellflaeche (Form fehlt) -> Runde 1 Kasten auf +1,2, angenommen,
@@ -35,7 +36,7 @@ try:
     ws = np.round(np.arange(-0.3, 2.4 + 1e-6, 0.3), 3); zahl = {0.0: 4000, 1.2: 1500, 2.1: 600}; S = []; WO = []
     for j, w in enumerate(ws):
         k = zahl.get(float(w), 30); P = feld(float(w), k, *(((3, 5), (3, 5)) if float(w) == 1.2 else ((1, 9), (1, 7))))
-        sw = os.path.join(st, "schichten", f"s{j:02d}.npz"); np.savez(sw, P=P.astype(np.float32))
+        sw = os.path.join(st, "schichten", f"s{j:02d}.npz"); np.savez(sw, P=P.astype(np.float32), ref=rg.integers(0, 8, len(P)))   # ref = Referenzfoto je Punkt (8 Fotos)
         S.append(dict(id=f"f00_s{j:02d}", art="schicht", fassade="f00", o=o, d=d, n=n, w=float(w), w_wand=0.0, zone=zone, band=0.15, punkte=k, sweep=sw))
         if float(w) in (0.0, 1.2): WO.append(P + rg.normal(0, 0.02, P.shape))                 # Wolke bestaetigt Wand und Erkerfront, NICHT die Schicht +2,1 (Draht)
     WO.append(feld(2.45, 500))                                                                # duenne Wolke 0,35 m HINTER der Drahtschicht: Umfeld belegt, Kanten nicht bestaetigt
@@ -43,14 +44,19 @@ try:
     open(os.path.join(st, "ebenen.json"), "w").write("{}")                                   # Altstand
     PY = sys.executable; ST = os.path.join(H, "ebenen_stapel.py")
     r = subprocess.run([PY, "-I", ST, "x.json", T, T, eb, st, "--schichten", sj], capture_output=True, text=True)
-    pruef(r.returncode == 3 and not os.path.exists(os.path.join(st, "ebenen.json")), f"B ohne Wolke rc 3 und keine ebenen.json (Altstand entfernt) (rc {r.returncode})")
+    # 29.11.2026 QUELLE ALS FELD: frueher "ohne Wolke rc 3, keine Ebene" (Wolke = Tor der Gestalt) - jetzt waehlen die Fotokanten: Erkerfront UND Draht (keine Gegenprobe)
+    M0 = json.load(open(os.path.join(st, "ebenen.json")))["ebenen"] if os.path.exists(os.path.join(st, "ebenen.json")) else []
+    pruef(r.returncode == 0 and [e["id"] for e in M0] == ["f00_wand", "f00_s05", "f00_s08"] and all((e.get("gestalt_quelle") or {}).get("werkzeug") == "ebenen_stapel" for e in M0[1:]),
+          f"B ohne Wolke: Ebenen aus Fotokanten (rc {r.returncode}, {[e['id'] for e in M0]}), gestalt_quelle ebenen_stapel")
     r = subprocess.run([PY, "-I", ST, "x.json", T, T, eb, st, "--schichten", sj, "--wolke", wo], capture_output=True, text=True)
     ej = os.path.join(st, "ebenen.json"); M = json.load(open(ej))["ebenen"] if os.path.exists(ej) else []
     pruef(r.returncode == 0, f"B mit Wolke rc 0 (rc {r.returncode}) {r.stderr.strip()[-200:]}")
-    pruef([e["id"] for e in M] == ["f00_wand", "f00_s05"], f"B ebenen.json = Wand + nur Erkerfront-Schicht (ist {[e['id'] for e in M]})")
+    # 29.11.2026: alt (jetzt rot) = Wolke filtert den Draht weg (Wolke entscheidet ueber die Gestalt). Neu: Fotoebenen wie gemessen, der Draht traegt das Freiraum-Veto ROT
+    pruef([e["id"] for e in M] == ["f00_wand", "f00_s05", "f00_s08"], f"B ebenen.json = Wand + Fotoebenen wie gemessen (ist {[e['id'] for e in M]})")
     rb = json.load(open(os.path.join(st, "stapel_ebenen.json"))) if os.path.exists(os.path.join(st, "stapel_ebenen.json")) else {}
     zz = {z["id"]: z for b in rb.get("waende", []) for z in b["schichten"]}
-    pruef(zz.get("f00_s08", {}).get("urteil") == "schein" and zz.get("f00_s01", {}).get("rolle") == "wand", "B Bericht: +2,1 Scheintreffer, Schicht 0 = Wand")
+    pruef(zz.get("f00_s08", {}).get("urteil") == "schein" and zz.get("f00_s08", {}).get("rolle") == "zusatzebene" and (zz.get("f00_s08", {}).get("veto") or {}).get("urteil", "").startswith("rot") and zz.get("f00_s05", {}).get("veto") is None
+          and zz.get("f00_s01", {}).get("rolle") == "wand", "B Bericht: +2,1 Freiraum-Veto ROT (verwendet wie gemessen), Erker ohne Veto; Schicht 0 = Wand")
 
     # ---------- C Schleife mit Dummy-Generator ----------
     od = os.path.join(T, "obj"); os.makedirs(os.path.join(od, "audit")); stl = os.path.join(T, "modell.stl"); gen = os.path.join(T, "gen.py")

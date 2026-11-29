@@ -67,7 +67,8 @@ chk(not tl3, "N4e Schaft ueberlappt schon -> kein Anschluss")
 k5, b5 = B.drehkoerper_aus_wolkenrest(k0, KA)
 chk(any("Rundkoerper foto" in b["element"] for b in b5) and any("Anschluss" in b["element"] for b in b5), "N5 Foto-Rundkoerper gebaut und angeschlossen")
 
-# N6 Quellen-Waechter (Kette 1128g #0/#104 rot): Ersetzen durch den FOTO-Rundkoerper traegt das Fotomass; ohne Fotomass bleibt es rot (Rot-Probe)
+# N6 Quellen-Waechter (Kette 1128g #0/#104 rot): Ersetzen durch den FOTO-Rundkoerper = Bericht (rolle 'bericht', die Gestalt traegt der Rundkoerper mit gestalt_quelle);
+# ohne Fotomass bleibt es rot (Rot-Probe). 29.11.2026: der Waechter liest das FELD (gestalt_quelle/rolle), nicht mehr den Text.
 import quellen_waechter as QW
 chk(QW.pruefe_eintrag(bel[0]) is None, f"N6a nebenteile_durch_rund-Beleg traegt Fotomass (foto_umriss={bel[0].get('foto_umriss')})")
 _, b6 = B.lod2_teil_durch_rund(M.extrude(CrossSection([haupt.tolist()]), 12.0) + M.extrude(CrossSection([neben.tolist()]), 10.0), ([haupt, neben], 0, [12.0, 10.0]), xr, yr, rs, 10.0, foto_umriss="foto")

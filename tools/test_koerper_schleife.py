@@ -11,7 +11,7 @@ Synthetisch: Turm 8 x 8 x 20 m als Modell; Wolke = Turmflaechen + sechs Dinge, d
 Teil 1 (im Prozess): Formen, Masse, Kandidaten; Nachbar nie Kandidat (mit und ohne Grundflaechen).
 Teil 2 (Treiber mit BAU-ATTRAPPE statt Generator: Turm + bauteile.wolkenrest_koerper; seit 28.11. FOTO-ANNAHMEREGEL mit synthetischem audit/linien_auto.json:
   Oberkante des Kastens als Fotokante z 6 / Ausladung 2, Umgang als Foto-Gesims z 14..15, Stab ohne Fotomass):
-  Lauf A (Fotokante absichtlich 3,6 m daneben): Rund angenommen, Kasten durch das LAGE-VETO der Wolke verworfen, Ring 'ersetzt' (Foto-Bauteil), Stab 'kein Fotomass' - beide OHNE Bau;
+  Lauf A (Fotokante absichtlich 3,6 m daneben): Rund angenommen, Kasten gebaut wie gemessen mit LAGE-VETO ROT (seit 29.11.2026; frueher verworfen), Ring 'ersetzt' (Foto-Bauteil), Stab 'kein Fotomass' - beide OHNE Bau;
   zweiter Lauf: nichts zu tun. Lauf B (Fotokante richtig): Kasten mit Fotomass angenommen. Gegenprobe alter Code: Ring/Stab wurden nach Wolkenpunkten angenommen.
 Aufruf: /media/oem/scan/venv-seg/bin/python -I tools/test_koerper_schleife.py     (Attrappe intern: ~/.venvs/rcpark/bin/python -I tools/test_koerper_schleife.py --attrappe)
 """
@@ -101,13 +101,16 @@ def main():
             ok(u("ring").startswith("ersetzt") and "Linien-Sweep" in u("ring") and K["ring"]["angenommen"] is False, f"{lauf}: Ring nicht durch das Foto-Bauteil ersetzt: {u('ring')}")
             ok("kein Fotomass" in u("stab") and K["stab"]["angenommen"] is False, f"{lauf}: Stab ohne Fotomass nicht verworfen: {u('stab')}")
             ok(K.get("rund", {}).get("angenommen") is True, f"{lauf}: Rund nicht angenommen: {u('rund')}")
-            ok(Z["baulaeufe"] == (2 if falsch else 1) and Z["runden"] == 1, f"{lauf}: {Z['baulaeufe']} Baulaeufe / {Z['runden']} Runden (Ring/Stab duerfen keinen Bau kosten)")
+            ok(Z["baulaeufe"] == 1 and Z["runden"] == 1, f"{lauf}: {Z['baulaeufe']} Baulaeufe / {Z['runden']} Runden (Ring/Stab duerfen keinen Bau kosten; 29.11.: Veto verwirft nicht -> kein Neubau)")
             bel = json.load(open(os.path.join(A, "attrappe_belege.json")))
             if falsch:
-                ok(K["kasten"]["angenommen"] is False and "verworfen" in u("kasten") and "Wolkenpunkte" in u("kasten"), f"A: falsch gebauter Kasten nicht durch das Lage-Veto verworfen: {u('kasten')}")
-                ok(sorted(x["form"] for x in Z["angenommen"]) == ["rund"] and not any("Kasten" in b["element"] for b in bel), f"A: angenommen {[x['form'] for x in Z['angenommen']]}, Belege {[b['element'][:30] for b in bel]}")
+                # 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 6): alt (jetzt rot) = der Wolkenpunkt-GEWINN verwarf den Kasten (Wolke entschied ueber die Gestalt).
+                # Neu: gebaut wie aus dem Foto gemessen, Lage-Veto ROT am Haufen ('veto', Ursache klaeren), Quellen-Waechter streng rot.
+                ok(K["kasten"]["angenommen"] is True and (K["kasten"].get("veto") or {}).get("urteil", "").startswith("rot") and "LAGE-VETO rot" in u("kasten") and "Wolkenpunkte" in u("kasten"),
+                   f"A: falsch liegender Foto-Kasten: Lage-Veto ROT, nicht verworfen: {u('kasten')}")
+                ok(sorted(x["form"] for x in Z["angenommen"]) == ["kasten", "rund"] and any(b["element"].startswith("Kasten") for b in bel), f"A: angenommen {[x['form'] for x in Z['angenommen']]}, Belege {[b['element'][:30] for b in bel]}")
                 r = subprocess.run(cmd, env=env, capture_output=True, text=True); Z2 = json.load(open(os.path.join(A, "koerper_schleife.json")))
-                ok(r.returncode == 3 and Z2["baulaeufe"] == 0 and len(Z2["verworfen"]) == 3 and len(Z2["angenommen"]) == 1, f"A zweiter Lauf: rc {r.returncode}, {Z2['baulaeufe']} Baulaeufe: {r.stdout[-300:]}")
+                ok(r.returncode == 3 and Z2["baulaeufe"] == 0 and len(Z2["verworfen"]) == 2 and len(Z2["angenommen"]) == 2, f"A zweiter Lauf: rc {r.returncode}, {Z2['baulaeufe']} Baulaeufe: {r.stdout[-300:]}")
             else:
                 ok(K["kasten"]["angenommen"] is True and "Fotomass" in u("kasten") and "Lage-Veto" in u("kasten"), f"B: Kasten mit Fotomass nicht angenommen: {u('kasten')}")
                 kb = [b for b in bel if b["element"].startswith("Kasten")]; ok(len(kb) == 1 and "Fotokanten" in kb[0]["quelle"] and "Front 2.00" in kb[0]["element"], f"B: Kastenbeleg ohne Fotoquelle: {kb}")

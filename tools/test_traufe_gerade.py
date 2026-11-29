@@ -81,7 +81,8 @@ def main():
     try:
         from manifold3d import Manifold
         d = temp_ordner("test_traufe_gerade_"); os.makedirs(os.path.join(d, "audit"), exist_ok=True)
-        json.dump(dict(korrekturen=[korr()], anker=ANKER, seiten_rahmen=SR), open(os.path.join(d, "audit", "hoehen_angleich.json"), "w"))
+        GQ_ = dict(id="fm:hoehen_angleich:t", werkzeug="hoehen_angleich", art="foto", n_fotos=12)   # 29.11.2026 Quelle als Feld: Korrektur MIT Foto-Messung, damit der Guard (nicht die Pflicht) urteilt
+        json.dump(dict(korrekturen=[dict(korr(), gestalt_quelle=GQ_)], anker=ANKER, seiten_rahmen=SR), open(os.path.join(d, "audit", "hoehen_angleich.json"), "w"))
         json.dump(ELEM, open(os.path.join(d, "elemente.json"), "w"))
         import bauteile
         K0 = Manifold.cube((10.0, 12.0, 38.0)).translate((-7.0, 10.0, 0.0))

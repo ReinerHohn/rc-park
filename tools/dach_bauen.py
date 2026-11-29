@@ -5,7 +5,9 @@ Allgemein fuer jedes Objekt (Nullstart-Schritt 'dach', Generator-Vorlage aus too
 Je LoD2-GroundSurface (gleiche Reihenfolge wie dach_vermessen: Teil-Index = GroundSurface-Index):
   - Prisma des Grundrisses; kleinere Teile bekommen eine Bruecke offset(teil,0,3) ^ offset(nachbarn,0,3): fuellt LoD2-Spalten < 0,6 m und ueberlappt
     (Schwabentor: Treppentuerm-Polygon beruehrt den Turm nicht -> zwei Koerper)
-  - Teil mit Dachmessung: Prisma 0..first, geschnitten mit z <= first - steigung * (ca a + cb b + d) je Ebene (Achsen mitte_uv/achse_a)
+  29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoesse 2/3): KEIN Dach mehr aus Sichthuelle oder DOM1-Familie - nur Wand bis zur Traufe (Hoehe), Dach baut
+  bauteile.dach_aus_profil aus Fotokanten; Sichthuelle/DOM1-Dach/DOM1-Spitze stehen in audit/nicht_gebaut.json. Die folgenden Punkte beschreiben den alten Weg:
+  - (alt) Teil mit Dachmessung: Prisma 0..first, geschnitten mit z <= first - steigung * (ca a + cb b + d) je Ebene (Achsen mitte_uv/achse_a)
   - Teil ohne Messung (zu klein / keine Pixel): Flachdach auf LoD2-Wandoberkante der eigenen Waende; ANNAHME im Beleg
   - Teil mit belegtem Fotodach (dach.json Block 'foto' aus tools/dach_aus_fotos.py): Prisma bis Traufunterkante + Profilkoerper (Traufe, Knick, First, Aufsatz); geht vor DOM1.
     DACH_OHNE_FOTO=1 baut zum Vergleich das DOM1-Dach
@@ -16,6 +18,7 @@ import sys, os, json
 import numpy as np
 from manifold3d import Manifold as M, CrossSection, JoinType
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gestalt_quelle as GQ   # 29.11.2026 Quelle als Feld
 from lod2_gebaeude import grundflaechen
 
 UEBERLAPP = 0.3
@@ -77,8 +80,10 @@ def ueber_traufe_nur_dach(koerper, objekt_json, rand=3.0):
         if not f.get("belegt"): continue
         g = np.array(t["grundriss_uv"], float); z0 = float(f["profil"][0][0]) + 0.05; z1 = float(f["hoechster_punkt_z"]) + 5.0
         kasten = M.cube((float(np.ptp(g[:, 0])) + 2 * rand, float(np.ptp(g[:, 1])) + 2 * rand, z1 - z0)).translate((float(g[:, 0].min()) - rand, float(g[:, 1].min()) - rand, z0))
-        v0 = koerper.volume(); d_ = dach_aus_profil(t); koerper = (koerper - kasten) + d_; weg = v0 - koerper.volume()
-        belege.append(dict(seite="dach", element=f"Teil {t['teil']}: ueber der Traufunterkante nur das Fotodach", quelle="tools/dach_bauen.ueber_traufe_nur_dach (Reliefreste ueber der Wand entfernt)", volumen_weg_m3=round(float(weg), 2)))
+        # 29.11.2026 QUELLE ALS FELD: die Sichthuelle wird NICHT mehr aufgesetzt (nur Obergrenze); es bleibt das Freischneiden der Reliefreste ueber der Traufe (Vorgang)
+        v0 = koerper.volume(); koerper = koerper - kasten; weg = v0 - koerper.volume()
+        belege.append(dict(seite="dach", element=f"Teil {t['teil']}: ueber der Traufunterkante freigeschnitten (Reliefreste weg, Dach aus bauteile.dach_aus_profil)", rolle="vorgang",
+                           quelle="tools/dach_bauen.ueber_traufe_nur_dach (Reliefreste ueber der Wand entfernt; Sichthuelle nur Obergrenze)", volumen_weg_m3=round(float(weg), 2)))
     return koerper, belege
 
 
@@ -133,7 +138,7 @@ def nebenteile_durch_rund(polys, fl, haupt, rund, deckung_min=0.8, rand=0.1, lid
             dk = lod2_deckung(p, x, y, r, rand)
             if dk >= deckung_min:
                 weg.add(i)
-                belege.append(dict(seite="wand", element=f"LoD2-Teil {i} nicht gebaut: gedeckt vom Foto-Rundkoerper {rid} (Deckung {dk:.2f} >= {deckung_min})",
+                belege.append(dict(seite="wand", rolle="bericht", element=f"LoD2-Teil {i} nicht gebaut: gedeckt vom Foto-Rundkoerper {rid} (Deckung {dk:.2f} >= {deckung_min})",
                                    quelle=f"dach_bauen.nebenteile_durch_rund; Rundkoerper aus audit/koerper_auto.json (tools/rund_aus_umriss.py, Fotoumriss), LoD2 {lid} GroundSurface {i}",
                                    flaeche_m2=round(float(fl[i]), 1), r_schaft=round(r, 3), foto_umriss=rid, hinweis="Form aus Fotos geht vor LoD2: Nebenteil-Prisma (ANNAHME-Dach) stand sonst als Kasten um Schaft/Dach"))
                 break
@@ -141,6 +146,12 @@ def nebenteile_durch_rund(polys, fl, haupt, rund, deckung_min=0.8, rand=0.1, lid
 
 
 def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
+    """Grundkoerper (Wand bis Traufe) je LoD2-Teil -> (Manifold, belege, Hauptgrundriss). Nicht gebaute Dachteile: audit/nicht_gebaut.json (Schritt gebaeude_aus_lod2)."""
+    with GQ.im_schritt("gebaeude_aus_lod2", os.path.dirname(os.path.abspath(objekt_json))):
+        return _gebaeude_aus_lod2(objekt_json, dach_json, zielhoehe)
+
+
+def _gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
     obj = json.load(open(objekt_json)); od = os.path.dirname(os.path.abspath(objekt_json)); r = obj["rahmen"]
     m0 = np.array(r["mitte_utm"], float); xh = np.array(r["xhat_utm"], float); yh = np.array(r["yhat_utm"], float); g0 = float(r["gelaende"])
     meta, gr, wa = grundflaechen(obj, obj["lod2"]["gml"])
@@ -164,42 +175,30 @@ def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
             for q in andere[1:]: nb = nb + q
             cs = cs + (cs.offset(UEBERLAPP, JoinType.Miter) ^ nb.offset(UEBERLAPP, JoinType.Miter))   # Bruecke: LoD2-Teile haben oft Spalt (Schwabentor ~5 cm)
         t = dach.get(i)
-        if t and (t.get("foto") or {}).get("belegt") and os.environ.get("DACH_OHNE_FOTO") != "1":      # 17.11.2026: Dach aus den Fotos (tools/dach_aus_fotos.py) geht vor DOM1 - Form aus Fotos, Laser nur Gegenprobe
-            f = t["foto"]; k = M.extrude(cs, float(f["profil"][0][0]) + 0.05) + dach_aus_profil(t); gk = f.get("gegenprobe_kurz", {})
-            belege.append(dict(seite="dach", element=f"Dach Teil {i} (Fotodach" + (", mit Aufsatz" if f.get("aufsatz") else "") + ")",
-                               quelle=f"Fotos: Sichtkegel-Schnitt der Himmelskante aus {f.get('fotos_abgestimmt')} Fotos (tools/dach_aus_fotos.py, {f.get('datum')}); Gegenprobe {gk.get('passt')} von {gk.get('fotos')} Fotos <= {gk.get('grenze_m')} m",
-                               traufe=f["traufe_z"], first=f["first_z"], hoehe=f["hoechster_punkt_z"], traufe_breite_a=f["traufe_breite_a"], traufe_breite_b=f["traufe_breite_b"],
-                               hinweis=" | ".join(f.get("annahmen", []) + ["WIDERSPRUCH (gemeldet, nicht gemittelt): " + w for w in f.get("widerspruch", [])])))
-        elif t:
-            b = t["beste"]; zf = float(b["first"])
-            k = dach_schneiden(M.extrude(cs, zf), t)
-            belege.append(dict(seite="dach", element=f"Dach Teil {i} ({b['form']})", quelle=f"Laser DOM1 (tools/dach_vermessen.py) ueber LoD2 {lid}-Grundriss Teil {i}",
-                               first=round(zf, 2), neigung_grad=round(float(b["neigung_grad"]), 1), rms_m=round(float(b["rms_m"]), 2),
-                               eindeutig=bool(t.get("eindeutig")), **({} if t.get("eindeutig") else {"hinweis": "ANNAHME: Form nicht eindeutig (BIC)"})))
-            sp = t.get("spitze")
-            if sp:
-                ziel = max(float(zielhoehe or 0), float(sp["dom1_max"]))
-                s = max(np.sqrt(sp["pixel"]), 1.0) / 2; p = np.array(sp["lage_uv"], float)
-                c_ = np.array(t["mitte_uv"], float)
-                if np.hypot(*(p - c_)) < 2 * s + 1.0: p = c_                   # DOM1-Maximum (1-m-Raster) nahe Dachmitte -> Spitze auf den First/die Mitte
-                z0 = dach_hoehe(t, p) - 1.0
-                basis = [[p[0] + dx, p[1] + dy, z0] for dx in (-s, s) for dy in (-s, s)]
-                k = k + M.hull_points(basis + [[p[0], p[1], ziel]])
-                belege.append(dict(seite="dach", element=f"Spitze Teil {i}", quelle=f"DOM1 {sp['pixel']} Pixel bis {sp['dom1_max']:.1f} m; Hoehe "
-                                   + ("objekt.json hoehe_m" if zielhoehe and float(zielhoehe) >= sp["dom1_max"] else "DOM1-max"),
-                                   hoehe=round(ziel, 2), hinweis=f"ANNAHME: Pyramide Grundseite {2 * s:.1f} m (sqrt Pixel), Form nicht gemessen"))
+        # 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoesse 2 + 3, Nutzer 21:45 "Methode verbessern"): das Dach dieses Bausteins war entweder die SICHTHUELLE der
+        # Himmelskante (dach_aus_fotos: Huelle >= Koerper, gebaut trotz WIDERSPRUCH +1,85 m) oder die DOM1-Dachfamilie per BIC (dach_vermessen: Laser waehlt die Form).
+        # Beides ist keine Foto-Messung der Gestalt: die Sichthuelle ist nur OBERGRENZE, DOM1 nur Hoehe/Gegenprobe. Gebaut wird hier nur noch die WAND bis zur Traufe
+        # (Hoehe: Traufe der Sichthuelle bzw. LoD2-Wandoberkante = Rolle Hoehe); das Dach selbst baut bauteile.dach_aus_profil aus Foto-Dachflaeche + Fototraufe -
+        # fehlt sie, fehlt das Dach (audit/nicht_gebaut.json mit Fotoauftrag).
+        f = (t or {}).get("foto") or {}
+        eig = [w for w in wa if len(w) >= 3 and _abstand_rand(np.r_[(w[:, :2].mean(0) - m0) @ xh, (w[:, :2].mean(0) - m0) @ yh], uv) < 0.3
+               and all(_abstand_rand(np.r_[(w[:, :2].mean(0) - m0) @ xh, (w[:, :2].mean(0) - m0) @ yh], q) > 0.5 for j, q in enumerate(polys) if j != i)]
+        if f.get("belegt") and f.get("profil"): h = float(f["profil"][0][0]) + 0.05; q = f"Traufunterkante der Sichthuelle (tools/dach_aus_fotos.py, nur Hoehe/Obergrenze)"
+        elif eig: h = float(max(w[:, 2].max() for w in eig) - g0); q = f"LoD2 {lid} Wandoberkante ({len(eig)} eigene Waende)"
         else:
-            eig = [w for w in wa if len(w) >= 3 and _abstand_rand(np.r_[(w[:, :2].mean(0) - m0) @ xh, (w[:, :2].mean(0) - m0) @ yh], uv) < 0.3
-                   and all(_abstand_rand(np.r_[(w[:, :2].mean(0) - m0) @ xh, (w[:, :2].mean(0) - m0) @ yh], q) > 0.5 for j, q in enumerate(polys) if j != i)]
-            if eig: h = float(max(w[:, 2].max() for w in eig) - g0); q = f"LoD2 {lid} Wandoberkante ({len(eig)} eigene Waende)"
-            else:
-                hs = meta.get("heights") or []; h = float(hs[i]) if i < len(hs) else float(max(w[:, 2].max() for w in wa) - g0); q = f"LoD2 {lid} heights"
-            k = M.extrude(cs, h)
-            belege.append(dict(seite="wand", element=f"Teil {i} (ohne Dachmessung)", quelle=q, hoehe=round(h, 2),
-                               hinweis="ANNAHME: Flachdach auf Wandoberkante (Teil zu klein fuer DOM1-Dachfit)"))
+            hs = meta.get("heights") or []; h = float(hs[i]) if i < len(hs) else float(max(w[:, 2].max() for w in wa) - g0); q = f"LoD2 {lid} heights"
+        k = M.extrude(cs, h)
+        belege.append(dict(seite="wand", element=f"Teil {i}: Wand bis z {h:.2f} m (Dach separat aus Fotos)", quelle=q, hoehe=round(h, 2), rolle="basis",
+                           hinweis="Hoehe = erlaubte Rolle der Laser-/Huellenquelle; Gestalt der Wand = Grundkoerper (LoD2-Grundriss, rot im Quellen-Waechter bis Fotokanten-Grundriss)"))
+        if t:
+            versucht = (f"Sichthuelle aus {f.get('fotos_abgestimmt')} Fotos (nur Obergrenze)" + ("; WIDERSPRUCH " + "; ".join(f.get("widerspruch", [])) if f.get("widerspruch") else "")
+                        if f.get("belegt") else f"DOM1-Dachfamilie {((t.get('beste') or {}).get('form'))} per BIC (tools/dach_vermessen.py)")
+            belege.append(GQ.nicht_bauen(f"Dach Teil {i} (Sichthuelle/DOM1)", "Sichthuelle ist nur Obergrenze, DOM1-Familie nur Gegenprobe - Dachgestalt kommt aus bauteile.dach_aus_profil (Foto-Dachflaeche)",
+                                         seite="dach", versucht=versucht, wo=f"Dach Teil {i}"))
+            if t.get("spitze"): belege.append(GQ.nicht_bauen(f"Spitze Teil {i} (DOM1-Pixel)", "Spitze aus DOM1-Pixelzahl = keine Foto-Messung", seite="dach", versucht="DOM1", wo="Spitze/Knauf"))
         teile.append(k)
         su, sv = np.ptp(uv[:, 0]), np.ptp(uv[:, 1])
-        belege.append(dict(seite="wand", element=f"Grundriss Teil {i}", quelle=f"LoD2 {lid} GroundSurface {i}", breite_u=round(su, 2), tiefe_v=round(sv, 2),
+        belege.append(dict(seite="wand", element=f"Grundriss Teil {i}", quelle=f"LoD2 {lid} GroundSurface {i}", breite_u=round(su, 2), tiefe_v=round(sv, 2), rolle="basis",
                            flaeche_m2=round(fl[i], 1)))
     k = teile[0]
     for t in teile[1:]: k = k + t

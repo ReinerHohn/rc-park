@@ -3,7 +3,8 @@
 tools/objekt_anlegen.py-Vorlage), 28.11.2026, < 20 s, nur CPU.
 
 Synthetisch: Turm 8 x 8 x 20 m, Fassade f00 an x = 8 (o (8,0), d (0,1), n (1,0)). Wolken-Haufen (Masse absichtlich FALSCH gegenueber den Fotos):
-  T1 Band z 10..10,5 Ausladung 0,6 ohne Foto-Bauteil              -> NICHT gebaut ('kein Fotomass'); GEGENPROBE alter Code (foto_tor=False) baut es (Volumen waechst)
+  T1 Band z 10..10,5 Ausladung 0,6 ohne Foto-Bauteil              -> NICHT gebaut ('kein Fotomass'); GEGENPROBE alter Code (foto_tor=False, ohne Gestalt-Pflicht) baut es;
+     T1b (29.11.2026 Quelle als Feld): mit Gestalt-Pflicht baut auch foto_tor=False nichts (Schritt zurueck, nicht_gebaut)
   T2 Band z 14,1..14,9 mit Foto-Gesims z 14..15 (5 Fotos)         -> 'ersetzt' (Foto-Bauteil baut linien_aus_json), Wolkenkoerper nicht gebaut
   T3 Band in der Ausschlusszone 'Vorbau'                         -> 'ausschluss'; Foto-Bauteil mit nur 2 Fotos zaehlt nicht
   T4 Kasten: Wolke y 2..5,3 / Front 2,4 / oben 6,3; Fotokante z 6,0 u 2..5 Ausladung 2,0 (5 Fotos) -> gebaut mit FOTOMASS (Front 2,0, oben 6,0), nicht Wolkenmass
@@ -52,13 +53,17 @@ def main():
     try:
         if M is not None:
             turm = M.cube((8, 8, 20)); v0 = turm.volume()
-            def bau(haufen, lin=True, foto_tor=True):
+            def bau(haufen, lin=True, foto_tor=True, pflicht=None):
+                # 29.11.2026 Quelle als Feld: GEGENPROBE alter Code = foto_tor=False OHNE die Gestalt-Pflicht (bauteile.GESTALT_SCHRITTE, __wrapped__)
                 for f_ in ("koerper_auto.json", "linien_auto.json"):
                     if os.path.exists(os.path.join(T, f_)): os.remove(os.path.join(T, f_))
                 json.dump(dict(haufen=haufen), open(os.path.join(T, "koerper_auto.json"), "w"))
                 if lin: json.dump(LIN, open(os.path.join(T, "linien_auto.json"), "w"))
-                k, bel = BT.wolkenrest_koerper(turm, os.path.join(T, "koerper_auto.json"), foto_tor=foto_tor); return k.volume() - v0, bel
-            dv, bel = bau([band(1, 10, 10.5, 0.6)]); ok(abs(dv) < 1e-6 and "NICHT gebaut" in bel[0]["element"], f"T1 Bau: Band ohne Fotomass gebaut (dV {dv:.3f})")
+                f_ = BT.wolkenrest_koerper if (pflicht if pflicht is not None else foto_tor) else BT.wolkenrest_koerper.__wrapped__
+                k, bel = f_(turm, os.path.join(T, "koerper_auto.json"), foto_tor=foto_tor); return k.volume() - v0, bel
+            dv, bel = bau([band(1, 10, 10.5, 0.6)]); ok(abs(dv) < 1e-6 and "NICHT GEBAUT" in bel[0]["element"].upper(), f"T1 Bau: Band ohne Fotomass gebaut (dV {dv:.3f})")
+            dv, bel = bau([band(1, 10, 10.5, 0.6)], foto_tor=False, pflicht=True)
+            ok(abs(dv) < 1e-6 and any(b_.get("rolle") == "nicht_gebaut" for b_ in bel), f"T1b Gestalt-Pflicht: auch der alte Wolkenpfad (foto_tor=False) baut das Band NICHT (dV {dv:.3f}), Schritt zurueckgenommen")
             dv, _ = bau([band(1, 10, 10.5, 0.6)], foto_tor=False); ok(dv > 0.5, f"T1 GEGENPROBE alter Code baut das Wolkenband nicht (dV {dv:.3f}) - Test waere blind")
             dv, bel = bau([band(2, 14.1, 14.9, 0.5)]); ok(abs(dv) < 1e-6 and "ersetzt" in bel[0]["element"], f"T2 Bau: Wolkenband trotz Foto-Bauteil gebaut (dV {dv:.3f}) {bel}")
             dv, bel = bau([kasten(0, 2.0, 5.3, 2.4, 6.3)]); ok(abs(dv - 3.0 * 2.0 * 6.0) < 0.05 and "Fotokanten" in bel[0]["quelle"], f"T4 Bau: Kastenvolumen {dv:.3f} statt Fotomass 3 x 2 x 6 = 36 (Einbindung 5 cm liegt im Turm) {bel}")

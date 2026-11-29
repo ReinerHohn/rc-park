@@ -126,6 +126,6 @@ pr(fl2 is not None and not any("Segment-Knoten" in b["element"] for b in bel2) a
 FF["segmente"] = dict(gueltig=True, k=2, knoten=[list(q) for q in SOLL[2]], form="2 gerade Segmente (1 Knick)")
 FF["dom1_veto"] = dict(aktiv=True, tol_m=0.3, isolinien=[[round(z, 2), 1.0, 1.0, 1.0, 1.0] for z in np.arange(ZT, ZF + 0.5, 0.1)])
 fl3, bel3 = BT.flaeche_aus_foto(P, D)
-gleich = fl3 is not None and all(np.allclose(a, b) for a, b in zip([r for r in fl3[1]], DF.ringe_knoten((o, d, n, -4.6, 4.6, -5.4, 5.4), FUSS, SOLL[2], dz=0.3)))
-pr(gleich and "DOM1-PRUEFUNG" in bel3[0]["hinweis"], f"T6c Polygonzug + DOM1: Ringe unveraendert, Beleg '{bel3[0]['hinweis'][-120:] if bel3 else None}'")
+gleich = fl3 is not None and all(np.allclose(a, b) for a, b in zip([r for r in fl3[1]], DF.ringe_knoten((o, d, n, -4.6, 4.6, -5.4, 5.4), FUSS, SOLL[2], dz=None)))   # 29.11.: Veto aendert auch die Ringteilung nicht
+pr(gleich and "DOM1-PRUEFUNG" in bel3[0]["hinweis"].upper(), f"T6c Polygonzug + DOM1: Ringe unveraendert, Beleg '{bel3[0]['hinweis'][-120:] if bel3 else None}'")
 print("FEHLER:", F_); sys.exit(1 if F_ else 0)
