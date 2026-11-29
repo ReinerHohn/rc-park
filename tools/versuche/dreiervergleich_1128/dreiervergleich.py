@@ -140,8 +140,11 @@ def auswerten(a, Z, quelle, stls):
             e["modelle"][nm] = dict(f1=round(float(np.mean(f1)), 3) if f1 else None, praez=round(float(np.mean(pr)), 3) if pr else None,
                                     recall=round(float(np.mean(rc)), 3) if rc else None, f1_je_foto={f: F[nm][z][f] for f in gem},
                                     phantom=z in (M[nm].get("phantom") or []))
-            G = __import__("kante_signiert").urteil_aus_bericht(je, fotos=set(gem))   # 29.11.2026: RICHTUNG (- = Modell kleiner als Foto) auf demselben Fotosatz
-            if G: e["modelle"][nm]["groesse"] = G
+            # 29.11.2026 DIE EINE RUECKPROJEKTION (tools/rueckprojektion.bauteil): gute Fotos aus dem gemeinsamen Satz, fehlt/erfunden, Toleranz aus Fotostreuung,
+            # Befunde (inkl. RICHTUNG zu klein/zu gross aus kante_signiert) - dieselbe Rechnung wie endmodell_tor
+            RB = __import__("rueckprojektion").bauteil(je, fotos=set(gem), null=__import__("rueckprojektion").nullniveau(M[nm].get("teile") or {}))
+            e["modelle"][nm].update(befunde=RB["befunde"], urteil_rp=RB["urteil"], **{q: RB[q] for q in ("fehlt", "erfunden", "toleranz", "n_gut", "richtungen") if q in RB})
+            if RB.get("groesse"): e["modelle"][nm]["groesse"] = RB["groesse"]
         e["n_fotos"] = len(gem)
         if len(gem) >= a.min_fotos:
             rang = sorted(stls, key=lambda nm: -e["modelle"][nm]["f1"]); e["rang"] = rang
@@ -153,6 +156,10 @@ def auswerten(a, Z, quelle, stls):
                     dd = np.array([F[x][z][f] - F[y][z][f] for f in gem]); s_ = float(dd.std(ddof=1) / np.sqrt(len(dd))) if len(dd) > 1 else 0.0
                     paare[f"{x}-{y}"] = dict(d=round(float(dd.mean()), 3), se=round(s_, 3), klar=bool(abs(dd.mean()) > a.k * s_))
             e["paare"] = paare
+            # gepaart nach DERSELBEN Regel wie Bestand/Merge-Sperre (rueckprojektion.gepaart, Nullkontrolle): je Modell gegen das erste (Bezug)
+            ref = list(stls)[0]; Mt = {nm: (M[nm].get("teile") or {}).get(z) or {} for nm in stls}
+            e["gepaart"] = {nm: {q: v for q, v in __import__("rueckprojektion").gepaart(Mt[ref], Mt[nm], k=a.k, fotos=set(gem)).items() if q != "fotos"}
+                            for nm in list(stls)[1:]}
             e["spanne"] = round(e["modelle"][rang[0]]["f1"] - e["modelle"][rang[-1]]["f1"], 3)
         out["zonen"][z] = e
     json.dump(out, open(os.path.join(a.aus, a.ergebnis_name + ".json"), "w"), indent=1, ensure_ascii=False)

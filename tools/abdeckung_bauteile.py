@@ -25,7 +25,7 @@ tools/abdeckung_meldung.py (anderes Thema: Fotoabdeckung der Waende durch Zusatz
 Aufruf: abdeckung_bauteile.py <objekt.json> [--daten D] [--zonen zonen.json] [--mess endmodell_tor.json | --dv ergebnis.json --modell M] [--bbox x0,y0,x1,y1,ztop]
         [--aus A] [--modus melden|streng]    rc 0 gruen/melden, 5 rot (streng), 3 nichts zu pruefen.
 """
-import sys, os, re, json, argparse, math
+import sys, os, re, json, argparse, math, time
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -164,7 +164,14 @@ def urteilen(B, Z, mess):
                     groesse.append(f"{b['name']}: Zone {z} {G['urteil'].upper()} um {abs(G['d_m']):.3f} m ({G['d_px']:+.1f} px, Schwelle {G['schwelle_m']:.3f} m, "
                                    f"Mehrheit {G['mehrheit']:.0%} von {G['n_gut']} guten Fotos) - naechste Teilbau-Runde")
         erg.append(e)
-    nt = sorted({e["name"] for e in erg if e["urteil"] in ("ROT", "GELB") or (e.get("groesse") or {}).get("urteil") in ("zu klein", "zu gross")})
+    # 29.11.2026 RUECKKOPPLUNG (Nutzer 21:45): Befunde der einen Rueckprojektion (tools/rueckprojektion: fehlt/erfunden/zu klein/zu gross/verschlechtert) je Bauteil
+    for e in erg:
+        bf = list((mess.get(e.get("zone")) or {}).get("befunde") or []) if e.get("zone") else []
+        if e["urteil"] == "ROT": bf = ["nicht gemessen"] + bf
+        if (e.get("groesse") or {}).get("urteil") in ("zu klein", "zu gross"): bf.append(e["groesse"]["urteil"])
+        if e["urteil"] == "GELB" and "fehlt" not in bf: bf.append("fehlt")          # F1 klar unter den anderen Bauteilen desselben Modells
+        e["befunde"] = list(dict.fromkeys(bf))
+    nt = sorted({e["name"] for e in erg if e["befunde"]})
     return dict(bauteile=erg, rot=rot, gelb=gelb, groesse=groesse, naechste_teilbau=nt, schwelle_gelb=None if sg is None else round(sg, 4), schwelle_info=sinfo,
                 konstanten=dict(UEBERLAPP_MIN=UEBERLAPP_MIN, ANTEIL_MIN=ANTEIL_MIN, MIN_FOTOS=MIN_FOTOS, K_GELB=K_GELB))
 
@@ -174,10 +181,10 @@ def mess_lesen(a):
     if a.dv:
         J = json.load(open(a.dv)); out = {}
         for z, e in (J.get("zonen") or {}).items():
-            m = (e.get("modelle") or {}).get(a.modell) or {}; out[z] = dict(f1=m.get("f1"), n=e.get("n_fotos") or 0, groesse=m.get("groesse"))
+            m = (e.get("modelle") or {}).get(a.modell) or {}; out[z] = dict(f1=m.get("f1"), n=e.get("n_fotos") or 0, groesse=m.get("groesse"), befunde=m.get("befunde") or [])
         return out
     J = json.load(open(a.mess)) if a.mess and os.path.exists(a.mess) else {}
-    return {z: dict(f1=e.get("f1"), n=e.get("n") or 0, groesse=e.get("groesse")) for z, e in (J.get("zonen") or {}).items()}
+    return {z: dict(f1=e.get("f1"), n=e.get("n") or 0, groesse=e.get("groesse"), befunde=e.get("befunde") or []) for z, e in (J.get("zonen") or {}).items()}
 
 
 def main(argv=None):
@@ -210,6 +217,12 @@ def main(argv=None):
     print(f"ABDECKUNG: {len(B)} Bauteile - gruen {n['GRUEN']}, gelb {n['GELB']}, rot {n['ROT']} (Schwelle gelb {U['schwelle_gelb']})")
     aus = a.aus or os.path.join(od, "audit", "abdeckung_bauteile.json"); os.makedirs(os.path.dirname(aus), exist_ok=True)
     json.dump(U, open(aus, "w"), indent=1, ensure_ascii=False); print("->", aus)
+    import rueckprojektion as RP   # 29.11.2026: Auftragsliste fuer tools/bauteil_schleife.py (naechste) - je Bauteil mit Befund, Zone = Messzone
+    NR = RP.naechste_runde({e["name"]: dict(befunde=e["befunde"], f1=e.get("f1"), bauteil=e["name"], zone=e.get("zone")) for e in U["bauteile"]}, quelle=aus)
+    BB = {x["name"]: x for x in U["bauteile"]}
+    for e in NR["auftrag"]: e["zone"], e["zonen"] = BB[e["bauteil"]].get("zone"), BB[e["bauteil"]].get("zonen")
+    np_ = os.path.join(os.path.dirname(aus), "naechste_runde.json"); json.dump(dict(NR, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), objekt=objekt), open(np_, "w"), indent=1, ensure_ascii=False)
+    print(f"NAECHSTE RUNDE: {len(NR['auftrag'])} Bauteile mit Befund -> {np_}")
     return RC_ROT if U["rot"] and a.modus == "streng" else 0
 
 

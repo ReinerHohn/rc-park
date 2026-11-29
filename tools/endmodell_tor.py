@@ -17,6 +17,10 @@ URTEIL je Zone (rot = eine der Bedingungen):
   NICHT BELEGT  Median-Praezision < --praez_min (Standard 0,5 = Sollwert tools/vorbau_fototor.py: mehr als die Haelfte der gebauten Kanten liegt auf Fotokanten)
   RUECKSCHRITT  gepaarte Foto-F1 gegen den eigenen Bestand modelle/<objekt>/bestand/endmodell_tor.json (bestand_tor.urteil, Rauschen statt fester Schwelle)
   < --min_fotos beurteilbare Fotos = 'kein Urteil' (gelb, nicht rot).
+  29.11.2026 RECHNUNG = tools/rueckprojektion.py (DIE EINE Rueckprojektion): nur gute Fotos (nah+scharf, >= 3 Blickrichtungen), je Foto fehlt/erfunden,
+  Toleranz aus der Foto-Streuung, Befunde je Zone (fehlt/erfunden/zu klein/zu gross/verschlechtert). Feld 'verschlechtert' = NUR gepaarter Rueckschritt gegen
+  den Bestand -> tools/merge_sperre.sh sperrt darauf STRENG (unabhaengig vom Modus); absolute Befunde -> audit/naechste_runde.json (abdeckung_bauteile).
+  Bestand speichert seit 29.11. auch praez/recall je Foto ('pr') -> Feld bestand_richtung (+ = mehr fehlt / mehr erfunden als im Bestand).
 MODUS: melden (Standard; rc 0, Zeilen 'ENDMODELL ROT: ...') | streng (rc 5 bei Rot) - Standard aus RCPARK_ENDTOR_MODUS; 'streng' erst nach Nutzerfreigabe.
 Bestand fortschreiben nur, wenn keine Zone rot und alle beurteilten >= Bestand.
 Aufruf (GPU, venv-seg): endmodell_tor.py modelle/<objekt>/objekt.json [--daten D] [--stl S] [--messung M.json (Tests, statt GPU)] [--nur_zonen (Zonenliste, ohne Messung)]
@@ -152,25 +156,34 @@ def fotos_waehlen(od, daten, zonen, n=8):
 
 
 def urteilen(neu_m, bestand, praez_min=0.5, min_fotos=3, k=2.0):
-    """REINE Urteilslogik (ohne GPU). neu_m = teil_fotoform-Bericht {'teile': {zone: {foto: {praez, recall}}}}, bestand = endmodell_tor.json oder None.
-    -> dict(zonen={zone: dict(urteil, praez, f1, n, ...)}, rot=[...], alle_mindestens)."""
+    """REINE Urteilslogik (ohne GPU). neu_m = teil_fotoform-Bericht {'teile': {zone: {foto: {praez, recall, groesse, blick}}}}, bestand = endmodell_tor.json oder None.
+    29.11.2026: Rechnung = tools/rueckprojektion (DIE EINE Rueckprojektion): je Zone nur GUTE Fotos (nah+scharf, >= 3 Richtungen), je Foto fehlt/erfunden,
+    Toleranz aus der Foto-Streuung, Befunde fehlt/erfunden/zu klein/zu gross; gegen den Bestand GEPAART (rueckprojektion.gepaart ueber bestand_tor.urteil).
+    -> dict(zonen={zone: dict(urteil, praez, f1, fehlt, erfunden, befunde, n, ...)}, rot=[...], verschlechtert=[...] (nur gepaart -> merge_sperre), alle_mindestens)."""
+    import rueckprojektion as RP
     erg = {}; rot = []
+    NULL = RP.nullniveau(neu_m.get("teile") or {})   # Nullkontrolle der Richtung je Foto (Mess-/Rahmenversatz ueber alle Zonen)
     for z, je in (neu_m.get("teile") or {}).items():
-        pp = [float(v["praez"]) for f, v in je.items() if not f.startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v]
-        f1 = [BT.f1_von(v) for f, v in je.items() if not f.startswith("_")]; f1 = [x for x in f1 if x is not None]
-        if len(pp) < min_fotos: erg[z] = dict(urteil="kein Urteil", n=len(pp), grund=f"{len(pp)} beurteilbare Fotos < {min_fotos}"); continue
-        pm = float(np.median(pp)); erg[z] = dict(urteil="BELEGT" if pm >= praez_min else "NICHT BELEGT", praez=round(pm, 4), f1=round(float(np.median(f1)), 4), n=len(pp))
-        # 29.11.2026 (Nutzer: Uhr-Ziffern zu klein, "gilt fuer alle Formen"): dieselbe Rueckprojektion meldet zusaetzlich die RICHTUNG (kante_signiert: - = Modell kleiner als Foto)
-        G = __import__("kante_signiert").urteil_aus_bericht(je)
-        if G: erg[z]["groesse"] = G
-        if pm < praez_min: rot.append(f"{z} NICHT BELEGT: Praezision {pm:.3f} < {praez_min} ({len(pp)} Fotos) - gebaute Kanten liegen nicht auf Fotokanten")
-    alle = True
+        R = RP.bauteil(je, null=NULL)
+        if R["urteil"] == "kein Urteil": erg[z] = dict(urteil="kein Urteil", n=R["n"], n_gut=R["n_gut"], richtungen=R["richtungen"], grund=R["grund"], befunde=[]); continue
+        pm = R["praez"]; erg[z] = dict(R, urteil="BELEGT" if pm >= praez_min and "erfunden" not in R["befunde"] else "NICHT BELEGT")
+        erg[z].pop("je_foto", None); erg[z].pop("konstanten", None)
+        if erg[z]["urteil"] == "NICHT BELEGT":
+            rot.append(f"{z} NICHT BELEGT: Praezision {pm:.3f} < {praez_min} ({R['n_gut']} gute Fotos, Toleranz {R['toleranz']['erfunden']:.3f}) - gebaute Kanten liegen nicht auf Fotokanten")
+    schw = RP.ausreisser({z: e for z, e in erg.items() if e.get("fehlt") is not None})
+    alle = True; vs = []
     if bestand:
         U = BT.urteil(bestand, BT.zonen_f1(neu_m), k=k, min_fotos=min_fotos); alle = U["alle_mindestens"]
         for z, u in U["zonen"].items():
-            if z in erg: erg[z]["bestand"] = u.get("urteil"); erg[z].update({f"bestand_{q}": u[q] for q in ("alt", "d", "schwelle") if q in u})
-        rot += [f"{r} RUECKSCHRITT gegen Bestand" for r in U["rueckschritt"]]
-    return dict(zonen=erg, rot=rot, alle_mindestens=alle and not rot)
+            if z in erg:
+                erg[z]["bestand"] = u.get("urteil"); erg[z].update({f"bestand_{q}": u[q] for q in ("alt", "d", "schwelle") if q in u})
+                if u.get("urteil") == "RUECKSCHRITT": erg[z].setdefault("befunde", []).append("verschlechtert")
+                pr = ((bestand.get("zonen") or {}).get(z) or {}).get("pr")   # Bestand mit praez/recall je Foto (seit 29.11.): RICHTUNG der Aenderung
+                if pr:
+                    G = RP.gepaart({f: dict(praez=v[0], recall=v[1]) for f, v in pr.items()}, (neu_m.get("teile") or {}).get(z) or {}, k=k, min_fotos=min_fotos)
+                    if G.get("richtung"): erg[z]["bestand_richtung"] = G["richtung"]   # + = mehr fehlt / mehr erfunden als im Bestand
+        vs = [f"{r} RUECKSCHRITT gegen Bestand" for r in U["rueckschritt"]]; rot += vs
+    return dict(zonen=erg, rot=rot, verschlechtert=vs, alle_mindestens=alle and not rot, schwellen_ausreisser=schw, metrik="rueckprojektion_v1")
 
 
 def modell_rahmen(stl, obj):
@@ -222,7 +235,7 @@ def main(argv=None):
     beurteilt = {z: v for z, v in BT.zonen_f1(M).items() if U["zonen"].get(z, {}).get("urteil") in ("BELEGT", "NICHT BELEGT")}
     if beurteilt and not U["rot"] and U["alle_mindestens"]:
         B2 = dict(B or {}); B2.setdefault("zonen", {})
-        for z, v in beurteilt.items(): B2["zonen"][z] = dict(f1=v, fotos=fotos_z.get(z) or sorted(v), geo=(Z_.get(z) or {}).get("geo"), seit=time.strftime("%Y-%m-%d_%H%M"))
+        for z, v in beurteilt.items(): B2["zonen"][z] = dict(f1=v, pr={f: [e["praez"], e["recall"]] for f, e in (M["teile"].get(z) or {}).items() if f in v and isinstance(e, dict)}, fotos=fotos_z.get(z) or sorted(v), geo=(Z_.get(z) or {}).get("geo"), seit=time.strftime("%Y-%m-%d_%H%M"))
         B2.update(objekt=objekt, zeit=time.strftime("%Y-%m-%d_%H%M"), stl_sha=BT.sha(stl) if os.path.exists(stl) else None)
         os.makedirs(os.path.dirname(bp), exist_ok=True); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False); bericht["fortgeschrieben"] = True
         print("ENDMODELL-Bestand " + ("fortgeschrieben" if B else "angelegt") + f": {len(beurteilt)} Zonen -> {bp}")

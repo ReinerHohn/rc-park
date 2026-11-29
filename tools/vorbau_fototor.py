@@ -107,6 +107,13 @@ def urteil(je, min_fotos=3, praez_min=0.5, beleg_=None):
     """je = teil_fotoform erg['teile'][name]. (BELEGT|NICHT BELEGT|KEIN URTEIL, gesamt).
     beleg_ (dict aus beleg()): Regel (c) - schwache Praezision (< PRAEZ_SCHWACH) zusammen mit knappem Kanten-/Randbeleg -> NICHT BELEGT."""
     g = (je or {}).get("_gesamt")
+    # 29.11.2026 DIE EINE RUECKPROJEKTION (tools/rueckprojektion.bauteil): mit Einzelfotos urteilt sie - gute Fotos (nah+scharf, >= 3 Richtungen),
+    # Praezision als Median der guten Fotos statt Pixelmittel ueber alle (ein grosses schlechtes Fernfoto kippte das Teil); ohne Einzelfotos wie bisher _gesamt.
+    if je and any(not str(f).startswith("_") and isinstance(v, dict) and "praez" in v for f, v in je.items()):
+        import rueckprojektion as RP
+        R = RP.bauteil(je)
+        if R["urteil"] == "kein Urteil": return "KEIN URTEIL", dict(g or {}, grund=R["grund"])
+        g = dict(praez=R["praez"], recall=round(1 - R["fehlt"], 4), f1=R["f1"], fotos=R["n_gut"], befunde=R["befunde"], metrik="rueckprojektion_v1")
     if not g or g.get("fotos", 0) < min_fotos: return "KEIN URTEIL", g
     if g["praez"] < praez_min: return "NICHT BELEGT", g
     if beleg_ and (beleg_.get("knapp") or beleg_.get("gruende")) and g["praez"] < PRAEZ_SCHWACH: return "NICHT BELEGT", g

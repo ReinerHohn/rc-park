@@ -7,7 +7,8 @@ import sys, os, json, argparse, glob
 import numpy as np, cv2
 
 ap = argparse.ArgumentParser(); ap.add_argument("dv"); ap.add_argument("--aus"); ap.add_argument("--kette", default="k1129a"); ap.add_argument("--v3", default="v3_a")
-a = ap.parse_args(); aus = a.aus or a.dv; os.makedirs(aus, exist_ok=True)
+ap.add_argument("--bilder", help="Ordner mit bilder/<modell>/ aus eigenem Bilderlauf (Standard: dv)")
+a =ap.parse_args(); aus = a.aus or a.dv; os.makedirs(aus, exist_ok=True)
 J = json.load(open(os.path.join(a.dv, "ergebnis.json")))
 erg = {}; zeilen = []
 for z, e in sorted(J["zonen"].items()):
@@ -42,7 +43,8 @@ for z in sorted(erg, key=lambda z: (erg[z][a.kette]["d_m"] if erg[z][a.kette]["d
 def bild_paar(z):
     gut = (erg[z][a.kette]["fotos_gut"] or []) + (erg[z][a.v3]["fotos_gut"] or [])
     for fo in dict.fromkeys(gut):
-        pk = os.path.join(a.dv, "bilder", a.kette, f"{z}_{fo}_groesse.jpg"); pv = os.path.join(a.dv, "bilder", a.v3, f"{z}_{fo}_groesse.jpg")
+        bq = a.bilder or a.dv
+        pk = os.path.join(bq, "bilder", a.kette, f"{z}_{fo}_groesse.jpg"); pv = os.path.join(bq, "bilder", a.v3, f"{z}_{fo}_groesse.jpg")
         if os.path.exists(pk) and os.path.exists(pv):
             A, B = cv2.imread(pk), cv2.imread(pv); h = max(A.shape[0], B.shape[0])
             sc = lambda X: cv2.copyMakeBorder(X, 0, h - X.shape[0], 0, 6, cv2.BORDER_CONSTANT, value=(40, 40, 40))

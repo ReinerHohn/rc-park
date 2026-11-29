@@ -298,6 +298,7 @@ def main(argv=None):
             del _dtF, _dF, _s
             R, t, f, _, _ = FF.kamera_laden(K, obj, nr, R0, W, H); cx, cy = float(kk.get("cx", W / 2)), float(kk.get("cy", H / 2))
             tr = rahmen(stl, obj, kk)
+            C_kam = -np.asarray(R, float).T @ np.asarray(t, float).ravel()   # Kamerazentrum (x_kam = R X + t, render_kern)
             zc = None
             if VERD is not None and "rahmen_verschiebung" in kk:   # Wolke nur im Kamerarahmen (K-Datei traegt ihren Rahmen), sonst wie bisher
                 ZL = max(2, int(round(12 * float(os.environ.get("RCPARK_FOTO_SKALA") or 1.0)))); zc = VERD.zkarte(R, t, f, cx, cy, W, H, zelle=ZL)
@@ -350,7 +351,8 @@ def main(argv=None):
                     gy0, gy1, gx0, gx1 = max(0, by0 - 2), min(H, by1 + 2), max(0, bx0 - 2), min(W, bx1 + 2)
                     gr = dict(box=(gy0, gy1, gx0, gx1), fin=fin[gy0:gy1, gx0:gx1].copy(), vis=vis_eigen[gy0:gy1, gx0:gx1].copy(),
                               dp=dp[gy0:gy1, gx0:gx1].astype(np.float32), dv=np.asarray(dv[gy0:gy1, gx0:gx1], np.float32))
-                sichtbar[name] = dict(gr=gr, mf=mf, vis=vis[by0:by1, bx0:bx1].copy(), vd=vd[by0:by1, bx0:bx1].copy() if (a.bilder and zc is not None) else None, vw=vw, box=(by0, by1, bx0, bx1))
+                _bl = C_kam - m.centroid; _bl = (_bl / (np.linalg.norm(_bl) + 1e-12)).round(3).tolist()   # 29.11.: Blickrichtung Teil->Kamera (rueckprojektion: mind. 3 Richtungen)
+                sichtbar[name] = dict(blick=_bl, gr=gr, mf=mf, vis=vis[by0:by1, bx0:bx1].copy(), vd=vd[by0:by1, bx0:bx1].copy() if (a.bilder and zc is not None) else None, vw=vw, box=(by0, by1, bx0, bx1))
                 ymin, ymax, xmin, xmax = min(ymin, by0), max(ymax, by1), min(xmin, bx0), max(xmax, bx1)
             if not sichtbar: return
             # ---- gemeinsamer Ausschnitt C: alle Teile + Rand (Dilatation 3, Richtungsfilter ~22, Abstandskappe kap, Bildrand 40) ----
@@ -392,7 +394,7 @@ def main(argv=None):
                 else: hw = {}
                 fl_r, fl_g = flecken(rot, pos), flecken(gelb, pos)
                 for fl_ in fl_r + fl_g: fl_["bbox_px"][0] += cx0; fl_["bbox_px"][1] += cy0   # zurueck in Bildkoordinaten des ganzen Fotos
-                e = {**hw, "praez": round(float(ok_m.mean()), 3) if ok_m.size else 0.0, "recall": round(float(ok_f.mean()), 3), "mk_px": int(mk_t.sum()), "fk_px": int(fk_t.sum()), "sicht_px": int(vis.sum()), "wolke_verd_px": vw,
+                e = {**hw, "praez": round(float(ok_m.mean()), 3) if ok_m.size else 0.0, "recall": round(float(ok_f.mean()), 3), "mk_px": int(mk_t.sum()), "fk_px": int(fk_t.sum()), "sicht_px": int(vis.sum()), "wolke_verd_px": vw, "blick": sv.get("blick"),
                      "rot": fl_r, "gelb": fl_g, **({"sicht_maske": K_["sicht_maske"]} if "sicht_maske" in K_ else {})}
                 if FEIN and sv["mf"] is not None:
                     mfb, tolpx = sv["mf"]; mfm = np.zeros((Hc, Wc), bool); mfm[by0 - cy0:by1 - cy0, bx0 - cx0:bx1 - cx0] = mfb

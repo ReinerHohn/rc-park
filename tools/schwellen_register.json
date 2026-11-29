@@ -1746,6 +1746,48 @@
    "wert": 0.02,
    "beleg": "ANNAHME 30.11.: unsymmetrisches Vordach nur, wenn der Silhouettenkontrast (je Streuung, Mittel ueber die Fotos) um > 0,02 steigt - zwei freie Werte mehr duerfen nicht von allein gewinnen",
    "wirkung": "Wahl symmetrisch/unsymmetrisch; Foto-F1-Tor vordach_f00 entscheidet den Bau"
+  },
+  "tools/rueckprojektion.py:K": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 x Standardfehler ueber die guten Fotos (Toleranz 1,4826 x MAD / sqrt(n), gepaart SE der Foto-Differenzen) - Schwelle aus den Daten, wie bestand_tor k=2 und kante_signiert K_SE",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:K_AUSREISSER": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "Ausreisser unter den Bauteilen desselben Modells: Median + 2 x 1,4826 x MAD (robuste ~2 Sigma), wie abdeckung_bauteile K_GELB - Schwelle aus den Daten",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:PRAEZ_SOLL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Sollwert tools/vorbau_fototor.py praez_min 0,5 / endmodell_tor --praez_min (seit 28.11.): mehr als die Haelfte der gebauten Kanten liegt auf Fotokanten; gemessen 29.11. Lauf 1129a gegen V3 (70 Zonen): Median-Praezision der Zonen V3 0,733 / Kette 0,71, 10-%-Quantil V3 0,60 - 0,5 trennt das Handmodell sicher",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:RICHTUNG_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 29.11.: zwei Blicke mit < 20 Grad Azimut-Abstand sehen dieselbe Seite der Kante (praktisch gleiche Silhouette); sollte aus der Silhouettenaenderung je Blickwinkel folgen",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:DRUCK_MIN_M": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Druck-Mindestmass 0,8 mm (CLAUDE.md Entscheidung 20.11.: druckbar, Mindestmass 0,8 mm) x Massstab 87 = 0,0696 m am Bau: kleinere Groessenabweichung ist im H0-Modell nicht baubar -> kein Auftrag (Feld unter_druckmass bleibt)",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befund zu klein/zu gross"
+  },
+  "tools/rueckprojektion.py:MIN_ZONEN_NULL": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "ANNAHME 29.11.: Nullniveau eines Fotos (Median d_px ueber Zonen) erst ab 5 Zonen - Median bleibt bei 2 echten Formfehlern im selben Foto unbeeinflusst; gemessen 1129a/V3: gemeinsamer Versatz +1..3 px in Nah-/Mittelfotos beider Modelle",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befund zu klein/zu gross"
+  },
+  "tools/test_befund_pruefsatz.py:MAX_FALSCH": {
+   "klasse": "B",
+   "wert": 1,
+   "beleg": "Coordinator 29.11. (Abnahme-Beweis): an V3 und abgenommenen Teilen 'keine bzw. hoechstens eine benannte Falschmeldung'",
+   "wirkung": "nur Test"
   }
  },
  "weitere": [

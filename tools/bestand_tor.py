@@ -32,6 +32,7 @@ import sys, os, json, argparse, hashlib, shutil, tempfile, time
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER); sys.path.insert(0, HIER)
+import rueckprojektion as RP
 DATEN_WURZEL = os.environ.get("RCPARK_BESTAND_DATEN", "/media/oem/rcdaten/rc-park_bestand")
 RC_RUECKSCHRITT = 5
 
@@ -70,16 +71,12 @@ def urteil(bestand, neu, k=2.0, min_fotos=3):
             erg[z] = dict(urteil="kein Urteil", grund=f"{len(ff)} gemeinsame Fotos < {min_fotos}" + (" (Zone fehlt im neuen Modell)" if not nv else ""), n=len(ff))
             if not nv: alle = False                                       # verschwundene Zone: nie fortschreiben (sie koennte das Problem sein)
             continue
-        d = np.array([nv[f] - alt[f] for f in ff]); m = float(d.mean()); se = float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else 0.0
-        # Nullkontrolle: wie genau ist die Zonen-F1 des Bestands selbst bekannt? (Streuung ueber die Fotos / sqrt(n)); ueberschreibbar per bestand.json 'nullrauschen'
-        av = np.array([alt[f] for f in ff]); nr = float(B["nullrauschen"]) if B.get("nullrauschen") is not None else float(av.std(ddof=1) / np.sqrt(len(av))) * k; a_m = float(np.mean([alt[f] for f in ff])); n_m = float(np.mean([nv[f] for f in ff]))
-        schlechter = m < -k * se - 1e-9 and m < -nr
-        u = "RUECKSCHRITT" if schlechter else ("besser" if m > k * se + 1e-9 and m > nr else "gleich")
-        erg[z] = dict(urteil=u, alt=round(a_m, 4), neu=round(n_m, 4), d=round(m, 4), se=round(se, 4), schwelle=round(-max(k * se, nr), 4), n=len(ff))
-        st_ = max(k * se, nr) / k                                         # 25.11.2026 nur BERICHT (tools/wiederholstreuung.py): Abstand in Einheiten der Streuung, die das Urteil benutzt
-        erg[z].update(streuung=round(st_, 4), abstand_streuung=round(m / st_, 2) if st_ > 1e-9 else None)
-        if schlechter: rs.append(f"{z} F1 {a_m:.3f}->{n_m:.3f}")
-        if m < 0: alle = False
+        # 29.11.2026: Rechnung in tools/rueckprojektion.gepaart (DIE EINE Rueckprojektion; gleiche Formel: Mittel/SE der Foto-Differenzen, Nullkontrolle Bestand-Streuung)
+        G = RP.gepaart(alt, nv, k=k, min_fotos=min_fotos, nullrauschen=B.get("nullrauschen"))
+        u = {"schlechter": "RUECKSCHRITT", "besser": "besser"}.get(G["urteil"], "gleich")
+        erg[z] = dict(urteil=u, **{q: G[q] for q in ("alt", "neu", "d", "se", "schwelle", "n", "streuung", "abstand_streuung")})
+        if u == "RUECKSCHRITT": rs.append(f"{z} F1 {G['alt']:.3f}->{G['neu']:.3f}")
+        if G["d"] < 0: alle = False
     for z in neu:
         if z not in (bestand.get("zonen") or {}): erg[z] = dict(urteil="neu", neu=round(float(np.mean(list(neu[z].values()))), 4), n=len(neu[z]))
     return dict(zonen=erg, rueckschritt=rs, alle_mindestens=alle and not rs)
