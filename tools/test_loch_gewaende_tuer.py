@@ -409,8 +409,48 @@ def teil_l():
           "Fotokante an der Umrisskante verworfen, Lagerfuge an der Stufe auf den Steinteil gekuerzt")
 
 
+def teil_m():
+    """M (29.11.2026 Runde 7, Keilsteinfugen): Rundbogen (Kaempfer 1,70, Scheitel 2,00, Mittelpunkt 0,60/1,70) mit 5 radialen Fugen (-60/-30/0/30/60 Grad) im
+    Faecher, 5 Fotos mit 1 px Lagefehler -> fugen_aus_fotos findet 5 Strahlen durch den Bogenmittelpunkt (je >= 3 Fotos, >= 2/3). ROT-Probe alter Weg
+    (FUGEN_RADIAL = False, Sturzband waagrecht/senkrecht) findet hoechstens 1. Guard: ueberbelichtete Fotos zaehlen nicht; schraege Rille wird gebaut."""
+    import cv2
+    print("M) Keilsteinfugen radial im Bogenfaecher")
+    d_ = temp_ordner("test_loch_fugen_m_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0]); cu, cz, R = 0.6, 1.7, 0.3; WINK = (-60, -30, 0, 30, 60)
+    def tex(u, z): return 22.0 * np.sin(u * 37.0 + 3.0 * np.sin(z * 23.0)) * np.cos(z * 29.0 + 2.0 * np.sin(u * 19.0))
+    def vorn(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float); g = (u >= -0.1) & (u <= 1.3) & (z >= 0.8) & (z <= 2.6)
+        f[g] = np.array(SAND, float) + tex(u, z)[g][:, None]
+        rr = np.hypot(u - cu, z - cz); ww = np.degrees(np.arctan2(u - cu, z - cz))
+        for w0 in WINK: f[g & (rr > R) & (rr < 0.95) & (np.abs(np.radians(ww - w0)) * rr <= 0.006)] = (60, 66, 95)
+        f[(rr <= R) & (z >= cz)] = (20, 20, 24); return f
+    posen = [(-0.4, 1.8, 4.5), (0.2, 1.9, 5.0), (0.6, 1.7, 4.0), (1.0, 2.0, 5.5), (1.5, 1.8, 4.8)]
+    kams = render_fotos(vorn, (0.3, 0.9, 1.0, 1.7), 0.30, posen, "m", d_, Wd=600, Hd=840, Fp=780.0, blatt=(20, 20, 24))
+    for (nr, (c, pf)), (fu, fz) in zip(sorted(kams.items()), [(1.0, 0.0), (0.0, -1.0), (-1.0, 0.5), (0.5, 1.0), (-0.5, -1.0)]):
+        Rm = cv2.Rodrigues(np.array(c["rvec"]))[0]; C = -Rm.T @ np.array(c["t"]); ab = float(np.linalg.norm(C - np.array([0.6, 0.0, 1.8])))
+        c["t"] = (-Rm @ (C + np.array([fu, 0.0, fz]) * ab / c["f_px"])).tolist()
+    bg = dict(form="rund", kaempfer=1.7, scheitel=2.0); um = [[-0.1, 0.8], [1.3, 0.8], [1.3, 2.6], [-0.1, 2.6]]
+    neu = lambda: dict(u0=0.3, u1=0.9, z0=1.0, z1=2.0, bogen=dict(bg), loch=dict(u0=0.3, u1=0.9, z0=1.0, z1=2.0, bogen=dict(bg)), gewaende=dict(umriss=[list(p) for p in um]))
+    e = neu(); LG.fugen_aus_fotos(e, kams, Fw, {}, rille=0.05)
+    rad = [m for m in e["gewaende"]["malkanten"] if abs(m["p1"][0] - m["p0"][0]) > 1e-3 or m["p0"][1] > cz + R]
+    wk = sorted(round(math.degrees(math.atan2(m["p1"][0] - cu, m["p1"][1] - cz))) for m in rad)
+    durch = all(abs(math.atan2(m["p0"][0] - cu, m["p0"][1] - cz) - math.atan2(m["p1"][0] - cu, m["p1"][1] - cz)) < 0.02 for m in rad)
+    pruef(len(wk) == 5 and all(abs(a - b) <= 4 for a, b in zip(wk, WINK)) and durch, f"5 Keilsteinfugen als Strahlen durch den Mittelpunkt: {wk} Grad, {e['gewaende']['malkanten_vermerk'][-200:]}")
+    pruef(all(m["fotos"] >= LG.SEITE_MIN_FOTOS and m["fotos"] >= LG.LAIBUNG_EINIG_ANTEIL * m["geprueft"] - 1e-9 for m in rad), "jede Keilsteinfuge >= 3 Fotos und >= 2/3")
+    LG.FUGEN_RADIAL = False; e2 = neu(); LG.fugen_aus_fotos(e2, kams, Fw, {}, rille=0.05); LG.FUGEN_RADIAL = True
+    alt = [m for m in e2["gewaende"]["malkanten"] if min(m["p0"][1], m["p1"][1]) > cz]
+    pruef(len(alt) <= 1, f"ROT-Probe alter Weg (Sturzband waagrecht/senkrecht) findet hoechstens 1 der 5: {[(m['p0'], m['p1']) for m in alt]}")
+    hellbild = {}
+    for nr, (c, pf) in list(kams.items())[:3]: hellbild[pf] = np.full_like(cv2.imread(pf, cv2.IMREAD_GRAYSCALE), 255)
+    e3 = neu(); LG.fugen_aus_fotos(e3, kams, Fw, hellbild, rille=0.05)
+    pruef("'ueberbelichtet': 3" in e3["gewaende"]["malkanten_vermerk"] and not e3["gewaende"]["malkanten"], "3 ueberbelichtete Fotos zaehlen weder als Beleg noch im Nenner -> keine Fuge")
+    import bauteile as BT
+    W = BT.Wand(np.array([0.0, 0.0]), np.array([1.0, 0.0]), aussen=np.array([0.0, 1.0])); fm = BT.fugen_malkanten(W, rad[:1] if rad else [], 0.05)
+    L_ = math.hypot(rad[0]["p1"][0] - rad[0]["p0"][0], rad[0]["p1"][1] - rad[0]["p0"][1]) if rad else 0
+    pruef(fm is not None and 0.7 * L_ * 0.05 * 0.10 < fm.volume() < 1.3 * L_ * 0.05 * 0.10, "schraege Rille (Keilsteinfuge) gebaut, Volumen ~ Laenge x Rille x (Rille + 5 cm)")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k(); teil_l()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k(); teil_l(); teil_m()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 

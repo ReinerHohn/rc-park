@@ -55,4 +55,10 @@ if g is not None:
     bb = np.asarray(g.bounding_box(), float).ravel(); pts = np.array(um)          # (xmin, ymin, zmin, xmax, ymax, zmax)
     pruef(bb[2] >= pts[:, 1].min() - 1e-6 and bb[5] <= pts[:, 1].max() + 1e-6, f"Rille ganz innerhalb des Umrisses (z {bb[2]:.2f}..{bb[5]:.2f})")
 pruef(BT.gewaende_malkante(W, um[:2], r) is None, "Guard: Umriss < 3 Punkte -> keine Rille")
+# Runde 7 (Kontrollbild zeigte die Loch-Oberkante gerade): ein Eintrag mit Stichbogen schneidet einen BOGEN, keinen Kasten (Scheitel oben, Ecken bleiben stehen)
+ob = dict(u0=0.0, u1=1.0, z1=2.14, bogen=dict(form="stich", kaempfer=2.0, scheitel=2.14))
+pz = BT._umriss_prisma(W, ob, 1.0, -0.3, 0.05); bbz = np.asarray(pz.bounding_box(), float).ravel()
+kasten = 1.0 * 1.14 * 0.35; bogen_soll = 1.0 * 1.0 * 0.35 + (2 / 3) * 1.0 * 0.14 * 0.35
+pruef(abs(bbz[5] - 2.14) < 0.005 and abs(pz.volume() - bogen_soll) < 0.15 * (kasten - bogen_soll + 1e-9) + 0.002 and pz.volume() < kasten - 0.005,
+      f"Stichbogen-Oeffnung: Scheitel {bbz[5]:.3f}, Volumen {pz.volume():.4f} ~ Bogen {bogen_soll:.4f} < Kasten {kasten:.4f}")
 print(f"test_gewaende_bauart: {F} Fehler"); sys.exit(1 if F else 0)

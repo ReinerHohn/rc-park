@@ -241,6 +241,10 @@ def fugen_malkanten(W, malkanten, rille):
     r = float(rille); teile = []
     for m in malkanten or []:
         (ua, za), (ub, zb) = m["p0"], m["p1"]
+        if min(abs(ub - ua), abs(zb - za)) > 1e-3:                            # schraege Fuge (Keilsteinfuge, Strahl um den Bogenmittelpunkt): gedrehter Quader
+            lg = math.hypot(ub - ua, zb - za); nu, nz = -(zb - za) / lg * r / 2, (ub - ua) / lg * r / 2
+            teile.append(M.hull_points([W.punkt(u, z, w) for u, z in ((ua + nu, za + nz), (ua - nu, za - nz), (ub + nu, zb + nz), (ub - nu, zb - nz)) for w in (-r, 0.05)]))
+            continue
         u0, u1 = min(ua, ub) - (r / 2 if abs(zb - za) > abs(ub - ua) else 0.0), max(ua, ub) + (r / 2 if abs(zb - za) > abs(ub - ua) else 0.0)
         z0, z1 = min(za, zb) - (r / 2 if abs(ub - ua) >= abs(zb - za) else 0.0), max(za, zb) + (r / 2 if abs(ub - ua) >= abs(zb - za) else 0.0)
         if u1 - u0 > 1e-3 and z1 - z0 > 1e-3: teile.append(W.kasten(u0, u1, z0, z1, -r, 0.05))
