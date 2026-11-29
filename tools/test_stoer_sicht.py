@@ -202,6 +202,12 @@ def bilanz_leer():
         out = DV.auswerten(a, dict(z1=dict(fotos=["f1", "f2", "f3"], geo={})), {"z1": "t"}, {"a": "a.stl", "b": "b.stl"})
         z0 = open(os.path.join(tmp, "ergebnis.txt")).read().splitlines()[0]
         pruef(out["stoermaske"]["etikett"] == "OHNE Maske" and "Masken vorhanden 0 von 3" in z0, f"i leerer Maskenordner -> '{z0[:110]}'")
+        for nm, n in (("a", 3), ("b", 2)):   # Pod 29.11.: Modelle sehen verschieden viele Fotos (44/44, 43/43) - beide vollstaendig, nicht 'UNVOLLSTAENDIG 43 von 44'
+            M = json.load(open(os.path.join(tmp, f"mess_{nm}.json"))); M.update(stoermaske_genutzt=["f1", "f2", "f3"][:n], stoermaske_fehlt=[]); M.pop("stoermaske_bilanz", None)
+            json.dump(M, open(os.path.join(tmp, f"mess_{nm}.json"), "w"))
+        out = DV.auswerten(a, dict(z1=dict(fotos=["f1", "f2", "f3"], geo={})), {"z1": "t"}, {"a": "a.stl", "b": "b.stl"})
+        z0 = open(os.path.join(tmp, "ergebnis.txt")).read().splitlines()[0]
+        pruef(out["stoermaske"]["vollstaendig"] and "UNVOLLSTAENDIG" not in z0 and out["stoermaske"]["etikett"] == "mit Maske", f"i Modelle mit 3/3 und 2/2 Masken -> vollstaendig ('{z0[:80]}')")
     finally: shutil.rmtree(tmp, ignore_errors=True)
 
 

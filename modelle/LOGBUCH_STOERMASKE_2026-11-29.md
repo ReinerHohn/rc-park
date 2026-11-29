@@ -37,3 +37,5 @@ Fix:
 - Wandbild: fassade_ortho nimmt Störer-Pixel wie die Drahtmaske heraus. Zuerst gilt die Rohmaske, sonst wird die entzerrte Maske zurückverzerrt.
 - Masken (Pod): /media/oem/rcdaten/tmp/agent_stoermaske_1129/stm2/. Vorher/nachher-Bilder: /media/oem/rcdaten/tmp/agent_stoermaske_1129/vn_*.jpg, kontakt0/1.jpg.
 - Tests g–l: rot am alten Stand (rot2_alt.log, rot3_alt.log), grün (gruen3.log).
+- Pod-A/B mit den neuen Masken (stm2, Zonen f01/f03, Code des Zweigs): /media/oem/rcdaten/tmp/agent_stoermaske_1129/dv_mit2/ergebnis.txt. Bei f01 sind jetzt 3 Fotos ausgeschlossen statt 1: od_03 (frei 0,0), 153459 (0,42) und 153501 (0,29). 153501 hatte vorher V3-F1 1,000. Gewertet bleiben 24 Fotos, V3 0,847 gegen k1129a 0,643, der Sieger ändert sich nicht. Gewertet bleiben auch commons 192 (frei 0,66, F1 0,878 → 0,853) und ov_0038 (frei 0,58, 0,831 → 0,785). f03: 22 gewertet / 5 ausgeschlossen, f03_2: 21 / 5, f03_5: 23 / 1.
+- Dabei gefunden: Die Bilanz im Dreiervergleich nahm min/max über die Modelle und meldete deshalb fälschlich „UNVOLLSTÄNDIG 43 von 44“, obwohl beide Modelle vollständig waren. Behoben, mit Test i.

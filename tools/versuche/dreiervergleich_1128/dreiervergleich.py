@@ -98,8 +98,11 @@ def auswerten(a, Z, quelle, stls):
     # 29.11.2026 (Pod: leerer Maskenordner lief als 'Stoermaske an'): Bilanz je Modell aus teil_fotoform; Etikett 'mit Maske' nur, wenn Masken da waren
     bil = {nm: (M[nm].get("stoermaske_bilanz") or ({"vorhanden": len(M[nm].get("stoermaske_genutzt") or []), "von": len(M[nm].get("stoermaske_genutzt") or []) + len(M[nm].get("stoermaske_fehlt") or [])} if "stoermaske" in M[nm] else None)) for nm in stls}
     if any(b is not None for b in bil.values()):
-        v_ = min((b or {}).get("vorhanden", 0) for b in bil.values()); m_ = max((b or {}).get("von", 0) for b in bil.values())
-        out["stoermaske"] = dict(vorhanden=v_, von=m_, je_modell=bil, etikett="mit Maske" if v_ else "OHNE Maske", vollstaendig=bool(m_) and v_ == m_)
+        # je Modell zaehlt teil_fotoform nur Fotos, in denen es Teile sieht (k1129a 43, v3_a 44 - beide vollstaendig): Bilanz des schwaechsten Modells, nicht min/max quer
+        b_ = min((b or {"vorhanden": 0, "von": 0} for b in bil.values()), key=lambda b: (b.get("vorhanden", 0) / max(1, b.get("von", 0)), b.get("vorhanden", 0)))
+        v_, m_ = b_.get("vorhanden", 0), b_.get("von", 0)
+        out["stoermaske"] = dict(vorhanden=v_, von=m_, je_modell=bil, etikett="mit Maske" if all((b or {}).get("vorhanden") for b in bil.values()) else "OHNE Maske",
+                                 vollstaendig=all(b is not None and b.get("von") and b.get("vorhanden") == b.get("von") for b in bil.values()))
     else: out["stoermaske"] = dict(etikett="aus")
     for z in sorted(Z):
         e = dict(quelle=quelle.get(z), fotosatz=Z[z]["fotos"], modelle={})
