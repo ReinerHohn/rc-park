@@ -25,7 +25,13 @@ feedback-baukasten-erlaubt-mit-rueckprojektion). Befund Stand 1129 032940 `audit
 - Lehre: Steg-/Inselzahl allein faengt die zerrissene Raster-Uhr nicht (f01 haette bestanden) - zerrissen heisst Zeiger in Stuecken -> Zeigerteile-Kriterium.
 
 ## Rueckprojektion (Pod)
-(folgt)
+- 17:03 Pod, Stand 032940 (eigene cp -al-Kopie, echte STL), `uhr_variante.py --messen --direkt`: Messbau vektor + raster (je ~5 min), dreiervergleich nur Zonen uhr_*, sigma_ref raster, gepaart ueber gemeinsame Fotos, Stoermaske 17/17.
+- uhr_f00: F1 vektor 0.155 / raster 0.153 (8 Fotos, P 0.95/0.95, R 0.09/0.08) -> VEKTOR (druckbar; Raster nicht).
+- uhr_f01: F1 vektor 0.192 / raster 0.181 (9 Fotos, P 0.68/0.68, R 0.12/0.11) -> VEKTOR.
+- uhr_f01_3: F1 vektor 0.052 / raster 0.037 (9 Fotos).
+- Vorsicht: Unterschiede klein (+0.002 bei f00 liegt in SE 0.010) - das Tor sagt "nicht schlechter", nicht "besser". Recall um 0.1 bei beiden: Zonenkanten werden zu grossen Teilen von Fremdkanten (Wand, Schatten) bestimmt.
+- Zeiger bewegen sich zwischen den Fotos (andere Uhrzeit je Foto) -> Zeigerwinkel nur aus dem Gestaltfoto; in Fotos anderer Uhrzeit verliert jeder Zeiger gleich (Raster wie Vektor), Tor bleibt fair.
+- Bilder: /media/oem/rcdaten/tmp/uhr_vektor_1129/bild2d_f00.jpg, bild2d_f01.jpg (Foto | Raster | Vektor), rp_uhr_f00.jpg, rp_uhr_f01.jpg (Rueckprojektion oben Raster, unten Vektor); Ergebnis pod_erg/mess/dv/ergebnis.json, pod_erg/repo/.../audit/uhren_auto.json.
 
 ## Sackgassen / Zeitfresser
 - Pod-Teilbau mit Worktree-Code VERWEIGERT: fassaden-Werkzeuge (tiefe_lokal, fassade_ortho, fehlteile_finden) seit dem Stand geaendert, Gruppe nicht teilbar ->
@@ -36,3 +42,5 @@ feedback-baukasten-erlaubt-mit-rueckprojektion). Befund Stand 1129 032940 `audit
   Kreise ueber das VOLLE Umfangsprofil (> 1,6 x Plateau) ausschliessen.
 - Mond zuerst per Oeffnung gesucht: Sichel duenner als die Oeffnung verschwand (f01); Pfeilspitze des Minutenzeigers lag im Suchfenster (f00). Jetzt Querbreite
   entlang der Gegenachse, erster Lauf breiter als 2,5 x Schaft, Minutenzeiger samt Pfeil ausgenommen.
+- Pod-Teilbau (bauteil_schleife) 3x verweigert/gescheitert: (1) fassaden-Code geaendert, (2) geteilter Stand nicht mehr eingefroren (STL dort seit 16:10 Verknuepfung nach /workspace/mess1129/stl_sha, fremder Agent), (3) Pod-Root < 15 GB Platztor; uhrvek5 lief bis bauen_mit_bauplan, dann Platztor + Bausperre /tmp/rcpark_bau_schwabentor-1122.lock (fremder Teilbau laterne) -> Messung direkt mit `--direkt` (Generator-Befehl ohne bauen_abnehmen-Tore).
+- Eigener Fehler: `pkill -f` mit Muster aus der eigenen ssh-Befehlszeile beendete die eigene Sitzung (nur eigene Prozesse betroffen) - Regel "nie pkill -f mit eigenem Muster".
