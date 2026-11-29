@@ -360,7 +360,11 @@ def main(argv=None):
                 J[fid].setdefault("fenster", []).extend(neu); n_neu += len(neu)
         bericht[fid] = dict(arbeitsbild=R["info"], neu=[{x: e[x] for x in ("u0", "u1", "z0", "z1", "stimmen_min", "form_quelle", "tiefe", "tiefe_quelle", "aufloesung_m")} for e in neu],
                             verworfen=[x for x in weg if not x.get("grund", "").startswith(("zu schmal", "zu gross", "fuellt"))],
-                            verworfen_masse=len([x for x in weg if x.get("grund", "").startswith(("zu schmal", "zu gross", "fuellt"))]), erkennerkaesten_verworfen=ek_weg)
+                            verworfen_masse=len([x for x in weg if x.get("grund", "").startswith(("zu schmal", "zu gross", "fuellt"))]), erkennerkaesten_verworfen=ek_weg,
+                            # 29.11.2026 (Kette 1129b: Schlitz f00 u -2,88..-2,54 z 34,26 'fuellt zu 50 % Steinfarbe' bei Schwelle >= 0,5 - nur mitgezaehlt, still weg):
+                            # Massenfunde ab Druckmass knapp gelistet (Kasten + Grund + Werte), damit der Bauteil-Waechter den Verwurf eines Bestandsbauteils nennen kann
+                            verworfen_masse_liste=[{x_: k_[x_] for x_ in ("u0", "u1", "z0", "z1", "grund", "fuellung", "stein_anteil") if x_ in k_}
+                                                   for k_ in weg if k_.get("grund", "").startswith(("fuellt", "zu gross"))])
         if neu or kand: kontrollbild(rgb, R, neu, weg, bek, os.path.join(aus, f"schlitze_{fid}.jpg"), kasten_weg=ek_weg)
         for e in neu: print(f"{fid} NEU {e['u1'] - e['u0']:.2f} x {e['z1'] - e['z0']:.2f} m bei u {e['u0']:.2f} z {e['z0']:.2f}-{e['z1']:.2f}: {e['form_quelle']}; Tiefe {e['tiefe']} ({e['tiefe_quelle'][:30]})")
         for x in bericht[fid]["verworfen"]: print(f"{fid} verworfen u {x['u0']:.2f}-{x['u1']:.2f} z {x['z0']:.2f}-{x['z1']:.2f}: {x['grund']}")

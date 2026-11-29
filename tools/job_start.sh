@@ -31,6 +31,13 @@ if [ -z "${JOB_GPU_MB:-}" ] && [ "${BUDGET:-0}" = "0" ] && [ "$GPUJOB" = "0" ]; 
   case "$*" in *venv-seg*|*venv-colmap*|*colmap*|*flexglue*|*cuda*) echo "WARNUNG job_start: Befehl sieht nach GPU aus, aber ohne JOB_GPU_MB und ohne Eintrag in tools/gpu_budget.txt - laeuft UNGEBUCHT neben anderen GPU-Jobs (OOM-Gefahr). JOB_GPU_MB=<MiB> setzen oder JOB_GPU_MB=0 fuer reine CPU." >&2;; esac
 fi
 [ -z "${JOB_RAM_MB:-}" ] && echo "HINWEIS job_start: ohne JOB_RAM_MB (Standard 2000 MiB Buchung); grosse Jobs mit JOB_RAM_MB=11000." >&2
+# 29.11.2026 (Lauf 1129b: RCPARK_STUFEN_PARALLEL=1 ohne JOB_GPU_MB -> RCPARK_GPU_MB=0 -> Parallelgruppen still sequentiell): Kette mit Schalter -> Buchung gegen
+# den Vorschlag aus stufen_parallel.BEDARF pruefen (python3 tools/stufen_parallel.py --vorschlag); zu klein = laute WARNUNG mit dem genauen Zusatz fuer den Startbefehl.
+case "$*" in *gesamtkette.py*) case "$*" in *RCPARK_STUFEN_PARALLEL=1*) [ "${RCPARK_STUFEN_PARALLEL:-}" = "" ] && RCPARK_STUFEN_PARALLEL=1;; esac
+  if [ "${RCPARK_STUFEN_PARALLEL:-}" = "1" ]; then VS=$(python3 -I "$(dirname "$0")/stufen_parallel.py" --vorschlag 2>/dev/null); VR=$(echo "$VS" | sed -n 's/.*JOB_RAM_MB=\([0-9]*\).*/\1/p'); VG=$(echo "$VS" | sed -n 's/.*JOB_GPU_MB=\([0-9]*\).*/\1/p')
+    if [ -n "$VG" ] && { [ "${JOB_GPU_MB:-0}" -lt "$VG" ] || [ "${JOB_RAM_MB:-2000}" -lt "$VR" ]; } 2>/dev/null; then
+      echo "WARNUNG job_start: Kette mit RCPARK_STUFEN_PARALLEL=1, aber Buchung JOB_RAM_MB=${JOB_RAM_MB:-2000} JOB_GPU_MB=${JOB_GPU_MB:-0} < Vorschlag $VS - Parallelgruppen laufen sonst SEQUENTIELL. Start mit: $VS bash tools/job_start.sh ..." >&2; fi; fi;;
+esac
 # BUCHUNG statt Messung (15.11.2026, Nutzer "macht das"): bisher (a) griff die Sperre nur bei Werkzeugnamen aus gpu_werkzeuge.txt - Skriptjobs mit JOB_GPU_MB
 # liefen ungebremst - und (b) wurde der freie VRAM nur GEMESSEN: zwei fast gleichzeitige Starts sahen beide "frei" (3x CUDA out of memory am 15.11.).
 # Jetzt: JOB_GPU_MB > 0 macht jeden Job zum GPU-Job; das Budget wird unter flock in $BUCH (NAME MiB ZEIT) gebucht. Start nur, wenn

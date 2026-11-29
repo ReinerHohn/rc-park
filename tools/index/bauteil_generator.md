@@ -1,7 +1,8 @@
-# Werkzeuge: bauteil_generator (69)
+# Werkzeuge: bauteil_generator (70)
 - `tools/_test_baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/baum_erzeugen.py` [-] baum_erzeugen.py - Wissensbaum fuer KI-Suche (Nutzer 20.11.2026: "Informationen baumartig, damit der Kontext nicht vollballert"). Erzeugt (nie von Hand pflegen, nach neuen Dateien 
+- `tools/bauteil_bestand_waechter.py` [-] bauteil_bestand_waechter.py - BESTANDS-WAECHTER BAUTEILZAHL: je Familie und Wand Zahl und Lage der GEBAUTEN Bauteile gegen den besten Stand (29.11.2026).
 - `tools/bauteil_erkennen.py` [-] bauteil_erkennen.py - Quader-Relief -> Bauteile mit freien Massen (Schritt 2 'Quader -> Bauteile', Nutzer 6.11.). oeffnungen(): Segmentbogen-Oeffnungen (Rechteck bis Kaempfer zk + 
 - `tools/bauteil_korrektur.py` [seg] bauteil_korrektur.py - FOTO-KORREKTOR JE BAUTEIL (Kettenstufe 'bauteil_korrektur', 25.11.2026; PLAN_HANDMODELL_IN_KETTE: der Handbau kam weit, weil jemand das GEBAUTE Bauteil am Fo
 - `tools/bauteil_kreis.py` [-] bauteil_kreis.py - der Konvergenz-Kreis OHNE Koordinator (Nutzer 9.11.: "Das soll die Pipeline doch bitte selbst machen").

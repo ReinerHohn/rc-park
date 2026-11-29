@@ -56,6 +56,56 @@ def temp_wurzel():
     return tempfile.gettempdir()
 
 
+def _auf_root(p):
+    try: return os.stat(p).st_dev == os.stat("/").st_dev
+    except OSError: return True
+
+
+def arbeits_wurzel():
+    """Wurzel fuer GROSSE Arbeitsordner: RCPARK_TMP -> TMPDIR -> TEMP_KANDIDATEN, nur Ordner, die NICHT auf der Root-Platte liegen (ein auf /tmp gesetztes TMPDIR
+    zaehlt nicht). -> (pfad, warnung|None). Rueckfall System-Temp nur ohne Datenplatte, dann mit lauter WARNUNG."""
+    for k in (os.environ.get("RCPARK_TMP") or "", os.environ.get("TMPDIR") or "") + tuple(TEMP_KANDIDATEN):
+        if k and os.path.isdir(k) and os.access(k, os.W_OK) and not _auf_root(k): return k, None
+    import tempfile
+    t = tempfile.gettempdir()
+    return t, f"WARNUNG ARBEITSORDNER AUF ROOT ({t}): keine Datenplatte beschreibbar (RCPARK_TMP/TMPDIR/{'/'.join(TEMP_KANDIDATEN)}) - Root-Platte kann volllaufen"
+
+
+class _Abbruch(SystemExit):
+    pass
+
+
+def arbeitsordner(prefix="arbeit_", behalten=None):
+    """29.11.2026 Fehlerklasse 'grosse Zwischendateien im System-/tmp (Root), bei Abbruch nie aufgeraeumt' (/tmp/endmodell_zonen_* je 2,45 GB vom 28.11.):
+    Kontextmanager -> Ordner unter arbeits_wurzel(); wird IMMER entfernt (Ende, Ausnahme, sys.exit, SIGTERM/SIGHUP/SIGINT; nicht SIGKILL/Stromausfall -
+    dafuer meldet der Schnelltest-Waechter liegengebliebene Ordner). RCPARK_ARBEIT_BEHALTEN=1 (oder behalten=True) laesst ihn zur Fehlersuche stehen (Pfad gemeldet).
+    Nutzung: `with pfade.arbeitsordner("endmodell_zonen_") as td: ...`"""
+    import contextlib, tempfile, shutil, signal, threading
+
+    @contextlib.contextmanager
+    def _cm():
+        w, warn = arbeits_wurzel()
+        if warn: print(warn, file=sys.stderr, flush=True)
+        d = tempfile.mkdtemp(prefix=prefix, dir=w)
+        beh = (os.environ.get("RCPARK_ARBEIT_BEHALTEN") == "1") if behalten is None else bool(behalten)
+        alt = {}
+        if threading.current_thread() is threading.main_thread():
+            def _h(sig, _f): raise _Abbruch(128 + sig)
+            for s in (signal.SIGTERM, signal.SIGHUP):
+                try:
+                    if signal.getsignal(s) in (signal.SIG_DFL, None): alt[s] = signal.signal(s, _h)
+                except (ValueError, OSError): pass
+        try:
+            yield d
+        finally:
+            for s, h in alt.items():
+                try: signal.signal(s, h)
+                except (ValueError, OSError): pass
+            if beh: print(f"(Arbeitsordner bleibt stehen: {d})", file=sys.stderr, flush=True)
+            else: shutil.rmtree(d, ignore_errors=True)
+    return _cm()
+
+
 def temp_ordner(prefix="tmp_"):
     """Neuer Temp-Ordner unter temp_wurzel(), der beim Prozessende entfernt wird (atexit: auch nach Ausnahme/assert/sys.exit, nicht nach SIGKILL).
     RCPARK_TEST_BEHALTEN=1 laesst ihn zum Ansehen stehen (Pfad wird gemeldet). Ersatz fuer tempfile.mkdtemp in Tests und Selbsttests."""

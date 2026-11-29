@@ -147,6 +147,70 @@ def zwischenstand_passt(W, schl):
     return alt == schl and os.path.isfile(os.path.join(W, "fused.ply")) and os.path.getsize(os.path.join(W, "fused.ply")) > 0
 
 
+def platz_schluessel(W):
+    """Schluessel des fused.ply im Platz <W> (None = kein gueltiger Zwischenstand)."""
+    try: s_ = open(os.path.join(W, SCHLUESSEL_DATEI)).read().strip()
+    except OSError: return None
+    return s_ if s_ and os.path.isfile(os.path.join(W, "fused.ply")) and os.path.getsize(os.path.join(W, "fused.ply")) > 0 else None
+
+
+ABLAGE_MAX = 4                                                         # Schluessel je Wand in der Ablage (w00 ~52 MB je fused.ply; 4 = ~210 MB je Wand, Datenplatte)
+
+
+def ablage_an():
+    """Schalter RCPARK_TIEFE_ABLAGE (Standard an, '0' = aus = alter EIN-Platz-Zwischenstand)."""
+    return os.environ.get("RCPARK_TIEFE_ABLAGE", "1") != "0"
+
+
+def ablage_ablegen(W, schl):
+    """ZWISCHENSTAND JE SCHLUESSEL (29.11.2026, Lauf 1129a: w00_fein 631 s Neurechnung). Ursache des Kippens (Log 14 Laeufe 25.-29.11.): der Rahmen-Stempel der
+    K-Dateien (fototor_kameras, kameras_aus_buendel) wechselt mit T_ der STL-Zentrierung (z 0,028 m Rahmen e705380bde46 / 0,039 m Rahmen 015c3015c572, je nach STL des
+    Vorlaufs); fotos_fuer_wand vergleicht Kamerazentren im Werkzeugrahmen mit Wandpunkten im LoD2-Rahmen -> die Stereo-Fotowahl kippt zwischen zwei Saetzen, jeder
+    Wechsel verwarf den EINEN Platz (1552425 <-> 1524080 Punkte, 14/14 Laeufe passen zum Rahmen). Hier: fused.ply(+.vis) je Schluessel als harte Verknuepfung unter
+    <W>/ablage/<schl>/ (kein Platz doppelt), hoechstens ABLAGE_MAX Schluessel, aelteste zuerst weg. Gleicher Schluessel = gleiche Eingaben wie bisher (fused_schluessel)."""
+    if not ablage_an() or not os.path.isfile(os.path.join(W, "fused.ply")): return None
+    d = os.path.join(W, "ablage", schl); tmp = d + ".tmp"; shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
+    for n_ in ("fused.ply", "fused.ply.vis"):
+        q = os.path.join(W, n_)
+        if not os.path.isfile(q): continue
+        try: os.link(q, os.path.join(tmp, n_))
+        except OSError: shutil.copy2(q, os.path.join(tmp, n_))               # anderes Dateisystem: Kopie
+    open(os.path.join(tmp, SCHLUESSEL_DATEI), "w").write(schl + "\n"); shutil.rmtree(d, ignore_errors=True); os.replace(tmp, d)
+    alle = sorted((e for e in os.listdir(os.path.join(W, "ablage")) if not e.endswith(".tmp")), key=lambda e: os.path.getmtime(os.path.join(W, "ablage", e)))
+    for e in alle[:max(0, len(alle) - ABLAGE_MAX)]: shutil.rmtree(os.path.join(W, "ablage", e), ignore_errors=True)
+    return d
+
+
+def ablage_holen(W, schl):
+    """fused.ply des Schluessels <schl> aus der Ablage nach <W> zurueck (harte Verknuepfung). True = uebernommen; False = nicht vorhanden/aus/RCPARK_TIEFE_LOKAL_NEU=1."""
+    if not ablage_an() or os.environ.get("RCPARK_TIEFE_LOKAL_NEU") == "1": return False
+    d = os.path.join(W, "ablage", schl)
+    try: ok = open(os.path.join(d, SCHLUESSEL_DATEI)).read().strip() == schl and os.path.getsize(os.path.join(d, "fused.ply")) > 0
+    except OSError: return False
+    if not ok: return False
+    for n_ in ("fused.ply", "fused.ply.vis", SCHLUESSEL_DATEI):
+        z = os.path.join(W, n_)
+        if os.path.exists(z): os.remove(z)
+    for n_ in ("fused.ply", "fused.ply.vis"):
+        if os.path.isfile(os.path.join(d, n_)):
+            try: os.link(os.path.join(d, n_), os.path.join(W, n_))
+            except OSError: shutil.copy2(os.path.join(d, n_), os.path.join(W, n_))
+    open(os.path.join(W, SCHLUESSEL_DATEI), "w").write(schl + "\n"); os.utime(d)
+    return True
+
+
+def zwischenstand_bereitstellen(W, schl, rechnen):
+    """fused.ply fuer Schluessel <schl> in <W> bereitstellen: 'platz' (EIN-Platz-Zwischenstand passt), 'ablage' (aus <W>/ablage/<schl>), sonst rechnen() -> 'gerechnet'.
+    Ein Platz mit FREMDEM Schluessel wandert vor dem Ueberschreiben in die Ablage; jedes gueltige Ergebnis wird abgelegt (ablage_ablegen)."""
+    alt_ = platz_schluessel(W)
+    if alt_ and alt_ != schl: ablage_ablegen(W, alt_)
+    if zwischenstand_passt(W, schl): ablage_ablegen(W, schl); return "platz"
+    if ablage_holen(W, schl): return "ablage"
+    rechnen()
+    if zwischenstand_passt(W, schl): ablage_ablegen(W, schl)
+    return "gerechnet"
+
+
 def main():
     import pycolmap, resource
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))                     # 15.11.2026: zwei Abstuerze (CUDA out of memory) schrieben je 590 MB Speicherabbild nach /var/lib/systemd/coredump = Root-Platte
@@ -184,8 +248,9 @@ def main():
         if bilder_anpassen(rec, a.bilder) < 4: print("ABBRUCH: weniger als 4 Fotos passen zu ihrer Kamera (Bildgroesse)"); return 1
         sp = os.path.join(W, "sparse_teil"); shutil.rmtree(sp, ignore_errors=True); os.makedirs(sp); rec.write(sp)
         schl = fused_schluessel(sp, a.bilder, a.max_size)
-        if zwischenstand_passt(W, schl): print(f"Zwischenstand uebernommen: fused.ply mit gleichen Eingaben (Teilnetz, {len(nimm)} Bilder, max_size {a.max_size}, Stereo-Code) - Schluessel {schl}; RCPARK_TIEFE_LOKAL_NEU=1 rechnet neu", flush=True)
-        else: stereo_rechnen(W, sp, a.bilder, a.max_size, fused, t0, schl)
+        art_ = zwischenstand_bereitstellen(W, schl, lambda: stereo_rechnen(W, sp, a.bilder, a.max_size, fused, t0, schl))
+        if art_ == "platz": print(f"Zwischenstand uebernommen: fused.ply mit gleichen Eingaben (Teilnetz, {len(nimm)} Bilder, max_size {a.max_size}, Stereo-Code) - Schluessel {schl}; RCPARK_TIEFE_LOKAL_NEU=1 rechnet neu", flush=True)
+        elif art_ == "ablage": print(f"Zwischenstand aus der Ablage (je Schluessel, RCPARK_TIEFE_ABLAGE): fused.ply mit gleichen Eingaben - Schluessel {schl}; RCPARK_TIEFE_LOKAL_NEU=1 rechnet neu", flush=True)
     for d_ in ("stereo", "images", "sparse"): shutil.rmtree(os.path.join(W, d_), ignore_errors=True)   # Zwischendaten weg (2-4 GB je Feld; 15.11. liefen so 13 GB auf der Datenplatte voll) - fused.ply und sparse_teil bleiben
     V = ply_lesen(fused); X = ((np.c_[V["x"], V["y"], V["z"]].astype(np.float64) - tt) / s) @ R
     if a.massstab: k_, M3 = a.massstab[0], np.array(a.massstab[1:]); X = M3 + (X - M3) / k_

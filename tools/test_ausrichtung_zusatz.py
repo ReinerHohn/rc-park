@@ -82,7 +82,7 @@ MODUS[0] = 3; r = G.kanten_mit_zusatz(B, Z, AU, fv, KD, "/dev/null", dict(zusatz
 pruef(r == (AU, fv) and not os.path.isdir(os.path.join(KD, "zusatz", "bilder")), f"4 rc 3: {r}, Linkordner bleibt={os.path.isdir(os.path.join(KD, 'zusatz', 'bilder'))}")
 # 5
 src = open(os.path.join(T_, "gesamtkette.py")).read()
-pruef("AU_K, FV_K = kanten_mit_zusatz(" in src and '"tools/kantenstufe.py", ZR, "--ausrichtung", AU_K, "--bilder", FV_K' in src and src.count('"--ausrichtung", AU_K, "--bilder", FV_K') == 2,
+pruef("AU_K, FV_K = kanten_mit_zusatz(" in src and '"tools/kantenstufe.py", ZR, "--ausrichtung", AU_K, "--bilder", FV_K' in src and src.count('"tools/kantenstufe.py", ZR, "--ausrichtung", AU_K, "--bilder", FV_K') == 2,   # 29.11.: je Kantenstufen-Aufruf gezaehlt (die Stufe stoermaske bekommt AU_K/FV_K ebenfalls)
       "5 Kette gibt AU_K/FV_K nicht an kantenstufe + kanten_fertig")
 
 import shutil; shutil.rmtree(tmp, ignore_errors=True)

@@ -1,0 +1,38 @@
+{
+ "stand": "2026-11-28 (Code-Lesen merge-1128 + Logs kette-schwabentor-integ-1128a..d; echte Lese-/Schreibmengen erst mit RCPARK_STUFEN_SPUR=1 -> tools/stufen_graph.py)",
+ "quelle_zeiten_s": "Job-Logs /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-integ-1128c.log (bis bauplan_ebenen) und ...1128d.log (ab bauplan_innenwaende)",
+ "gruppen": [
+  {"name": "tor", "stufen": ["bestand_tor", "konvergenz"], "zeiten_s": [873, 691], "ersparnis_s_annahme": 690, "status": "gebaut (stufen_parallel.ende_gruppen), Schalter RCPARK_STUFEN_PARALLEL, Bitgleichheit offen",
+   "beleg": "stufen_parallel.GRAPH bestand_tor/konvergenz"},
+  {"name": "ende", "stufen": ["malplan", "bestand_tor", "konvergenz"], "zeiten_s": [62, 873, 691], "ersparnis_s_annahme": 60, "status": "gebaut, greift in vollen Laeufen praktisch nie (bestand_tor ueberholt stufigkeit_tor/bestand_diff)"},
+  {"name": "mono", "stufen": ["mono_w00", "mono_w01", "mono_w02", "mono_w03", "mono_w05", "mono_w06", "mono_w07"], "zeiten_s": [102, 36, 46, 46, 15, 34, 55], "breite": 2,
+   "ersparnis_s_annahme": 150, "bedarf_je_stufe_mib": [3000, 3500], "voraussetzung": "Kettenbuchung RCPARK_GPU_MB >= 7000, sonst sequentiell",
+   "status": "gebaut 28.11. (gesamtkette.mono_waende), Schalter RCPARK_STUFEN_PARALLEL, Bitgleichheit offen",
+   "liest": ["relief/<wand>_misch|_voll.npz", "objekt.json", "messprotokoll/K-*.json", "Fotos", "<daten>/messkoerper.stl"], "schreibt": ["relief/<wand>_mono.npz|.jpg|.json"]}
+ ],
+ "kandidaten_ungeprueft": [
+  {"stufen": ["bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_laterne_foto"], "zeiten_s": [101, 157, 15], "frage": "schreiben alle in dach_profil.json? -> Spur"},
+  {"stufen": ["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle"], "zeiten_s": [114, 85, 56], "frage": "koerper_schleife baut selbst (--erst_bauen) -> vermutlich nein"},
+  {"stufen": ["bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_laibung", "bauplan_sohlbank", "bauplan_fenster_form_tor"], "zeiten_s": [112, 50, 9, 6, 106],
+   "frage": "alle lesen/aendern audit/fenster_auto.json bzw. objekt.json (laibung/sohlbank) -> vermutlich Kette; fenster_form_tor nur Leser?"},
+  {"stufen": ["draehte", "neben_details", "html"], "zeiten_s": [200, 116, 3], "frage": "draehte schreibt? neben_details liest STL/audit -> Spur"},
+  {"stufen": ["bauplan_ortsteine", "bauplan_umgang", "bauplan_uhren"], "zeiten_s": [47, 13, 10], "frage": "je eigene audit/*_auto.json, alle lesen fassade_fein -> wahrscheinlich unabhaengig"}
+ ],
+ "nicht_parallel": {
+  "fassaden_kette -> bauen_mit_fassaden -> mono_*": "relief/<wand>* + audit/fassaden_kette.json (stufen_parallel.NICHT_PARALLEL)",
+  "fenster_ortho -> fenster_parsing -> fenster_ortho_fein -> fenster_fein -> oeffnungen_bogen": "jede Stufe liest den Ordner <daten>/fassade(_fein) der vorigen",
+  "bauplan_innenwaende -> bauplan_oeffnungen_aussen -> bauplan_rueckwand": "bauplan/tiefe, audit/oeffnungen_aussen.json",
+  "bauplan_ebenen -> ebenen_masse / vordach_profil / wandlage / oeffnungen_wandbild / linien": "<daten>/ebenen/ebenen.json",
+  "jede bauen_*": "schreibt das STL, das fast jede Folgestufe liest",
+  "befundliste, laufzeit, tauschtest": "lesen Kettenbericht/-log aller Stufen davor"
+ },
+ "bauten_1128": {
+  "summe_s": 1733, "anzahl": 12,
+  "liste": [["a", "bauen", 279], ["a", "bauen_mit_fotodach", 228], ["b", "bauen", 173], ["b", "bauen_mit_fotodach", 157], ["c", "bauen", 163], ["c", "bauen_mit_fotodach", 159],
+            ["c", "bauen_mit_fassaden", 132], ["c", "bauen_mit_fenstern", 137], ["d", "bauen_mit_bauplan", 93], ["d", "bauen_mit_wolkenkoerpern", 93], ["d", "bauen_mit_hoehen", 91],
+            ["d", "abnahme_nach_bauen_mit_hoehen", 28]],
+  "wiederholt_gleicher_stand_annahme": ["b bauen", "b bauen_mit_fotodach", "c bauen", "c bauen_mit_fotodach"],
+  "wiederholt_s_annahme": 652,
+  "grund": "a/b/c brachen ab (a/b mitten in fassaden_kette, c PLATZ ZU KNAPP) und begannen von vorn; d setzte ab bauplan fort. Innerhalb eines Laufs hat jeder Bau neue Eingaben (Dreieckszahlen verschieden)."
+ }
+}

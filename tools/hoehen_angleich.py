@@ -30,6 +30,8 @@ VERFAHREN je Seite (Achse aus objekt.json seiten_konvention, Rahmen wie tools/ho
  6. KORREKTUR = monotone Hoehenabbildung je Seite (stueckweise linear zwischen Ankern/Zuegen, Rampe RAMPE_M, im t-Bereich des Zuges mit Rampe T_RAMPE, nur in der
     Aussenschale SCHALE_M der Seite; Ecken = gewichtetes Mittel der Seiten). Faltungs-Guard: Steigung der Abbildung >= FALT_MIN, sonst wird der schwaechere
     Zug verworfen. Der Generator wendet sie als letzten Schritt an (bauteile.hoehen_aus_json -> Manifold.warp_batch); Beleg je Bauteil in elemente.json.
+ 6b. TRAUFE-GUARD (29.11.2026, Kette 1129b): eine Traufkante je Seite (Traufkasten aus Fotos, elemente.json) bleibt eine waagerechte Gerade - verbiegt die
+    Abbildung sie um mehr als das Druckmindestmass, wird die Korrektur verworfen (ROT TRAUFE-GERADE, Traufe bleibt beim Fotomass); Generator prueft dasselbe.
  7. BAUTEIL-ZUORDNUNG (nur Bericht): Elemente aus elemente.json, deren z-Werte (Felder/Text) <= ZUORD_M bei der Linie liegen.
  Basis: Ist das gemessene STL schon MIT einer frueheren Korrektur gebaut (Beleg 'Hoehenangleich' in elemente.json, STL neuer als das JSON), werden die
  Modellpunkte zuerst zurueckgerechnet (Fixpunkt) - die Stufe misst immer gegen den unkorrigierten Bau, kein Aufschaukeln.
@@ -181,6 +183,68 @@ def zurueckrechnen(P, J, n_iter=6):
     for _ in range(n_iter):
         R = Q.copy(); Q[:, 2] = P[:, 2] - verschiebung(R, J)
     return Q.astype(np.float32)
+
+
+# ---------------------------------------------------------------- Guard: Traufkante bleibt waagerechte Gerade (29.11.2026, Befund Kette 1129b)
+# Fehlerklasse "Kante, die am Bau eine Gerade ist, wird aus uneinigen Messungen stueckweise gebaut": die Korrektur '+x z36.79 +0.89 m' (Nordwand-Oberkante) wirkt
+# in der 3-m-Aussenschale ihrer Seite und im t-Bereich +-T_RAMPE - der reicht ueber die Ecke in den Traufueberstand der Nachbarseiten. Die West-Traufe (+y) wurde
+# im +x-Drittel um 0,3..0,8 m gehoben (unten mehr als oben), sonst nicht -> Knick + Schraege. Die Traufe ist ein eigenes Bauteil aus Fotokanten
+# (traufe_aus_fotos: EIN z je Seite = waagerechte Gerade); eine Abbildung, die sie stueckweise verbiegt, wird verworfen (Traufe bleibt beim Fotomass).
+def traufe_aus_elementen(elemente):
+    """Traufband aus den Traufkasten-Belegen (elemente.json, bauteile.traufkasten aus tools/traufe_aus_fotos.py): dict(z_lo, z_hi, ueberstand, n) oder None."""
+    zs, ue, n = [], [], 0
+    for e in elemente or []:
+        if not str(e.get("element", "")).startswith("Traufkasten"): continue
+        z_ = [float(e[k]) for k in ("z_wand", "z_oben", "z_unten") if isinstance(e.get(k), (int, float)) and not isinstance(e.get(k), bool)]
+        if not z_: continue
+        zs += z_; n += 1
+        if isinstance(e.get("ueberstand"), (int, float)): ue.append(float(e["ueberstand"]))
+    if not zs: return None
+    return dict(z_lo=min(zs), z_hi=max(zs), ueberstand=max(ue) if ue else 1.0, n=n)
+
+
+def traufe_schwelle():
+    """HERGELEITET: kleinstes am Druck darstellbares Mass MINMM x SCALE (wie bauteile DRUCK_MIN, H0 0,8 mm x 87 = 0,07 m). Eine Abweichung der Traufkante von
+    ihrer Geraden darunter ist im Modell nicht sichtbar; darueber ist sie eine gebaute Welle/Schraege, die keine Fotokante belegt (Befund 1129b: 0,3..0,8 m)."""
+    return float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+
+
+def traufe_rest(J, sr, traufe, n_t=81):
+    """Abweichung der Traufkanten von ihrer waagerechten Geraden unter der Abbildung J: je Seite Linien laengs der ganzen Seite (Ecke +- Ueberstand) im
+    Ueberstand (a 0 / halb / voll vor der Wand) auf Unterkante, Mitte, Oberkante des Traufbands; Rest = max |dz - Median(dz)| je Linie.
+    Liefert dict(rest_max, seite, z, a)."""
+    best = dict(rest_max=0.0, seite=None, z=None, a=None)
+    if not traufe or not J.get("korrekturen"): return best
+    ue = float(traufe["ueberstand"]); zl, zh = float(traufe["z_lo"]), float(traufe["z_hi"])
+    for s in sr:
+        quer = [r for r in sr if r["i"] == s["j"]]
+        if not quer: continue
+        kanten = [r["mitte"] + r["sg"] * r["r_wand"] for r in quer]
+        t = np.linspace(min(kanten) - ue, max(kanten) + ue, n_t)
+        for a in (0.0, 0.5 * ue, ue):
+            for z in (zl, 0.5 * (zl + zh), zh):
+                P = np.zeros((n_t, 3)); P[:, s["i"]] = s["mitte"] + s["sg"] * (s["r_wand"] + a); P[:, s["j"]] = t; P[:, 2] = z
+                d = verschiebung(P, J); r_ = float(np.max(np.abs(d - np.median(d))))
+                if r_ > best["rest_max"]: best = dict(rest_max=r_, seite=s["achse"], z=round(z, 2), a=round(a, 2))
+    return best
+
+
+def traufen_gerade_pruefen(korr, anker, sr, traufe, schwelle):
+    """Guard: verbiegt die Abbildung eine Traufkante um mehr als 'schwelle' gegen ihre waagerechte Gerade, wird die Korrektur mit dem groessten Anteil verworfen
+    (angenommen=False, Anker 'verworfen' = Linie bleibt beim Fotomass), bis die Traufe gerade bleibt. Liefert rote Meldungen (leer = nichts verworfen)."""
+    meld = []
+    if not traufe: return meld
+    while True:
+        an = [q for q in korr if q.get("angenommen")]
+        R = traufe_rest(dict(korrekturen=an, anker=anker, seiten_rahmen=sr), sr, traufe)
+        if not an or R["rest_max"] <= schwelle: return meld
+        anteil = [(traufe_rest(dict(korrekturen=[q], anker=anker, seiten_rahmen=sr), sr, traufe)["rest_max"], k) for k, q in enumerate(korr) if q.get("angenommen")]
+        _, k = max(anteil); q = korr[k]
+        txt = (f"Traufkante {R['seite']} nicht mehr gerade (Rest {R['rest_max']:.2f} m > {schwelle:.3f} m = Druckmindestmass, z {R['z']}, a {R['a']}) - "
+               f"Korrektur {q['achse']} z {q['z']:.2f} {q['dz']:+.2f} m wuerde die Traufe stueckweise verbiegen; Traufe bleibt beim Fotomass")
+        q["angenommen"] = False; q["grund"] = q.get("grund", "") + " | VERWORFEN: " + txt
+        anker.append(dict(achse=q["achse"], z=q["z"], t0=q["t0"], t1=q["t1"], fest="verworfen"))
+        meld.append("ROT TRAUFE-GERADE: " + txt)
 
 
 def faltung_pruefen(korr, anker, achse):
@@ -387,6 +451,12 @@ def main(argv=None):
     geo = HS.geo_aus(L["lo"], L["hi"])
     seiten, korr, anker, sr = messen(L, KP, geo, eh, rahmen)
     TT_ = None if a.ohne_tauschtest else vormodell_tauschtest(L, KP, geo, eh, rahmen, seiten)
+    traufe = traufe_aus_elementen(json.load(open(ep))) if os.path.exists(ep) else None
+    t_meld = traufen_gerade_pruefen(korr, anker, sr, traufe, traufe_schwelle())
+    for q in korr:
+        if q.get("angenommen"): continue
+        for e in seiten.get(q["achse"], {}).get("zuege", []):
+            if e.get("ergebnis") == "angleichen" and e["z"] == q["z"] and e["t0"] == q["t0"]: e.update(ergebnis="behalten", grund=q["grund"])
     if a.nur_messen:
         for q in korr: q["angenommen"] = False
     n_ang = sum(1 for q in korr if q.get("angenommen"))
@@ -394,7 +464,9 @@ def main(argv=None):
                kanten=os.path.abspath(kp) if KP is not None else None, basis=basis, rahmen=[round(float(x), 4) for x in rahmen], sek=round(time.time() - t_start, 1),
                schwellen=dict(min_streifen=MIN_STREIFEN, vote_tol=VOTE_TOL, stuetz_min=STUETZ_MIN, min_dz=MIN_DZ, max_dz=MAX_DZ, einig_m=EINIG_M, kant_prom=KANT_PROM,
                               such_dz=SUCH_DZ, kant_schale=KANT_SCHALE, rampe_m=RAMPE_M, t_rampe=T_RAMPE, schale_m=list(SCHALE_M), falt_min=FALT_MIN),
-               seiten=seiten, seiten_rahmen=sr, korrekturen=korr, anker=anker, n_angenommen=n_ang)
+               seiten=seiten, seiten_rahmen=sr, korrekturen=korr, anker=anker, n_angenommen=n_ang,
+               traufe_gerade=dict(traufe=traufe, schwelle=round(traufe_schwelle(), 4), schwelle_herleitung="Druckmindestmass MINMM x SCALE (bauteile DRUCK_MIN)",
+                                  rot=t_meld, rest_nach=traufe_rest(dict(korrekturen=[q for q in korr if q.get("angenommen")], anker=anker, seiten_rahmen=sr), sr, traufe)))
     if TT_ is not None: erg["tauschtest"] = TT_; erg["tauschtest_versatz_m"] = TT_VERSATZ
     os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
     json.dump(erg, open(aus + ".tmp", "w"), indent=1, ensure_ascii=False); os.replace(aus + ".tmp", aus)
@@ -410,6 +482,7 @@ def main(argv=None):
                   + f": {e['grund']}" + (f" | {e['bauteile'][0]}" if e.get("bauteile") else ""))
     for g_, t_ in (TT_ or {}).items():
         if t_["status"] != "gruen": print(f"  TAUSCHTEST {t_['status'].upper()} {g_} ({t_['ergebnis']}): Endhoehe {t_['primaer']} | " + "; ".join(t_["gruende"])[:240])
+    for m_ in t_meld: print("  " + m_[:300])
     if TT_ is not None: print(f"  Tauschtest Vormodell +-{TT_VERSATZ} m: {sum(1 for t_ in TT_.values() if t_['status'] == 'gruen')} von {len(TT_)} belegten Linien gleich")
     print(f"{n_ang} Korrektur(en) angenommen -> {aus} ({erg['sek']} s)")
     if KP is None: return 3

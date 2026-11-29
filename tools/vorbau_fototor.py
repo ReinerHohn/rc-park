@@ -114,6 +114,17 @@ def urteil(je, min_fotos=3, praez_min=0.5, beleg_=None):
 
 
 def main(argv=None):
+    """29.11.2026: Arbeitsordner (pfade.arbeitsordner, Datenplatte) leben bis zum Ende von main und werden danach IMMER entfernt (auch bei Ausnahme/SIGTERM)."""
+    global _ARBEIT
+    import contextlib
+    with contextlib.ExitStack() as _ARBEIT:
+        return _main(argv)
+
+
+_ARBEIT = None
+
+
+def _main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt", nargs="?"); ap.add_argument("fassaden", nargs="?")
     ap.add_argument("--export", nargs=2, metavar=("VORBAUTEN_JSON", "TEILE")); ap.add_argument("--skala", type=float, default=float(os.environ.get("SCALE", "87")))
     ap.add_argument("--fotos", type=int, default=8); ap.add_argument("--stl"); ap.add_argument("--vorher_stl"); ap.add_argument("--aus"); ap.add_argument("--bilder_dir")
@@ -134,7 +145,7 @@ def main(argv=None):
     od = os.path.join(R0, "modelle", a.objekt); vj = os.path.join(od, "audit", "vorbauten_auto.json")
     if not os.path.exists(vj) or not json.load(open(vj)).get("fassaden"): print("keine Vorbauten gebaut - nichts zu pruefen"); return 3
     VJ = json.load(open(vj)); GR = {f"vorbau_{F['id']}_{k}": g for F in VJ["fassaden"] for k, g in enumerate(F["gruppen"])}; neu_verworfen = []
-    td = tempfile.mkdtemp(prefix="vbft_", dir=os.environ.get("TMPDIR") or None)
+    td = _ARBEIT.enter_context(__import__("pfade").arbeitsordner("vbft_"))   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp)
     r = subprocess.run([GEN_PY, "-W", "ignore", "-I", os.path.abspath(__file__), "--export", vj, td, "--skala", str(a.skala)], capture_output=True, text=True)
     teile = [l.split()[1] for l in r.stdout.splitlines() if l.startswith("EXPORT ")]
     if not teile:
@@ -159,7 +170,7 @@ def main(argv=None):
             GR[nm]["verworfen"] = f"Fototor (c): Praezision {g_['praez']:.3f} < {PRAEZ_SCHWACH} und Beleg knapp ({'; '.join(bl_.get('knapp') or bl_.get('gruende'))})"; neu_verworfen.append(nm)
         b_ = dict(urteil=u_, nachher=g_, beleg=bl_, fotos=fotos, je_foto={k: dict(praez=v["praez"], recall=v["recall"]) for k, v in (e_n["teile"].get(nm) or {}).items() if k != "_gesamt"})
         if a.vorher_stl:      # Phantom: Teilbereich des neuen Teils, Modellkanten aus dem Stand OHNE Vorbau (teil_fotoform --bereich_von)
-            tv = tempfile.mkdtemp(prefix="vbft_v_", dir=os.environ.get("TMPDIR") or None)
+            tv = _ARBEIT.enter_context(__import__("pfade").arbeitsordner("vbft_v_"))
             e_v = TF.main([a.objekt, "--teile_dir", tv, "--nur", nm, "--bereich_von", td, "--stl", a.vorher_stl, "--fotos", ",".join(fotos)] + TF_WOLKE + (["--bilder", "--bilder_dir", a.bilder_dir, "--etikett", "vorher"] if a.bilder_dir else []))
             b_["vorher"] = (e_v["teile"].get(nm) or {}).get("_gesamt")
         bericht["gruppen"][nm] = b_
