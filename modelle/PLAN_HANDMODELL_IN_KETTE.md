@@ -102,3 +102,20 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
 - 24.11. 23:30 · Tiefenpruefung: 11/11 (1120) -> 4/11 -> 5/11 (1122); P1 Grundlinie erledigt, P2-P5 bei Agenten.
 - 24.11. 22:45 · Plan angelegt. In Arbeit: Galerie-Treppen + Bestand-Tor, Uhr, Vordach/Galerie-Pfosten, Weg-Analyse (WEG_HAND_ZU_KETTE.md),
   Kegeldach, Kanten ueber Traufe, Massstab. Checkliste: noch nicht gemessen.
+
+## BEWEIS 29.11.2026 16:45 – warum V3 gut ist und die Kette nicht (Nutzer: "beweise es endlich")
+Bild: `modelle/schwabentor-1122/bestand/beweis_dachprofil_v3_gegen_1129a.png` (STL-Schnitte V3 gegen Kette 1129a, Laser- und Wolkentraufe).
+1. Wo die Kette das V3-Rezept nutzt (Zone -> Fotokanten -> Mass -> parametrisches Bauteil), trifft sie V3 auf Zentimeter oder schlaegt es:
+   Tor Nord Kette 4,31/3,90/6,63 m gegen V3 (x0,933) 4,32/4,01/6,47; Uhr 5,03/4,91 gegen 5,00/4,95; Foto-F1 (dreiervergleich_1128, gleicher Fotosatz):
+   Kette gewinnt 12 Zonen (Bogen f01, alle 3 Uhren, Gesims/Baender), V3 11. Schaft unter der Traufe deckt sich mit der Wolke (11,4-11,6 m).
+2. Wo die Kette ein VOLUMENVERFAHREN statt des Rezepts nutzt, verliert sie sichtbar:
+   - Dach = Sichthuelle (dach_aus_fotos.py, eigener Kopf: "Sichthuelle >= wahrer Koerper, Einbuchtungen unsichtbar"): Modell +1,25 m ueber Laser (62 Pixel, MAD 0,13,
+     hoehe_gegen_dom1.json), Wolke selbst am Laser (+0,5 %), Traufe 38,3 statt 36,6 m, Ueberstand 0,15-0,38 statt 0,83-0,9 m, konkaver Knick (V3 z 38,78) mathematisch
+     unmoeglich. Foto-F1 Dachflaeche V3 0,786 gegen Kette 0,649. V3 trianguliert 4 Traufecken + Gratknick als PUNKTE.
+   - Laterne: Kette gerader Zylinder 1,52 m, V3 Krempe 2,85 / Zwiebel 2,64 aus Foto-Profil.
+   - Fenster Nord/Ost: Kette ein Rechteck (f03 1,0 m, Tiefe 0,05), V3 Verbund Blendnische 2,09 + Oeffnung 0,68 + Sohlbank; F1 V3 +0,16..+0,31 (3 Zonen, 23-27 Fotos).
+   - Galerie/Vordach: Kette Hoehenfeld-Raster 0,2 m (vorbauten_bauplan), V3 Bauteil galerie(); F1 gleichauf - das Mass sieht den Unterschied NICHT.
+3. Warum Wochen: (a) Optimiert wurde an Zonen-F1, in denen die Kette laengst gleichauf ist; die sichtbaren Fehler (Silhouette, Hoehe) sieht F1 kaum.
+   (b) Das Hoehen-Tor war ROT (+1,25 m) und lief als "konflikt_foto_laser" durch - Laser darf laut OBERSTER REGEL Hoehe pruefen. (c) V3 = 26 Handmessprotokolle
+   + 27 Nutzerkorrekturen + Bauart-Wissen je Teil; die Kette hat fuer Dach/Laterne/Fensterverbund/Galerie keine Bauart, nur Huelle/Raster.
+Folgerung (Kette, kein Handwert): Dach, Laterne, Fensterverbund als parametrische Bausteine aus triangulierten Fotokanten-Punkten; Hoehen-Tor > 0,5 m = ROT, kein Durchlass.
