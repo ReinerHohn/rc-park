@@ -553,6 +553,27 @@ def linien_profil(W, u0, u1, profil, wf, einbinden=0.10, druck_min=None, w_rueck
     return W.huelle(pts), ann
 
 
+def wand_rahmen_gebaut(koerper, W, u0, u1, z_unten, z_oben, min_dreh=0.03, max_rest=0.015, anteile=(0.1, 0.3, 0.5, 0.7, 0.9)):
+    """Rahmen der GEBAUTEN Wand ueber u0..u1 (29.11.2026, Grundkoerper aus Fotokanten R3): Stab-Sonden (flaeche_w) an 5 Stellen 0,15 m unter z_unten (sonst ueber z_oben),
+    Ausgleichsgerade w(u). Steht die Wand schraeg (Gang ueber die Laenge >= min_dreh) UND liegen die Sonden auf der Geraden (groesster Rest <= max_rest), wird ein
+    Wand-Rahmen entlang der gebauten Flaeche geliefert (Flaeche dort bei w = 0, u von 0 bis zur neuen Laenge). Sonst (parallel, zu wenig Sonden, unruhiges Relief)
+    der bisherige Rahmen W (Vermerk bei unruhiger Wand). Die Lage kommt aus der gebauten Wand (Grundkoerper aus Fotokanten), nicht aus LoD2.
+    -> (W_rahmen, u0_neu, u1_neu, vermerke)."""
+    us = [u0 + f * (u1 - u0) for f in anteile]
+    def sonden(z_):
+        return [(u_, w_) for u_, w_ in ((u_, flaeche_w(koerper, W, u_, z_)) for u_ in us) if w_ is not None]
+    P_ = sonden(z_unten - 0.15)
+    if len(P_) < 4: P_ = sonden(z_oben + 0.15)
+    if len(P_) < 4: return W, u0, u1, []
+    uu = np.array([p[0] for p in P_]); ww = np.array([p[1] for p in P_]); m_, c_ = np.polyfit(uu, ww, 1); rest = float(np.max(np.abs(ww - (c_ + m_ * uu))))
+    gang = abs(m_) * (u1 - u0)
+    if gang < min_dreh: return W, u0, u1, []
+    if rest > max_rest: return W, u0, u1, [f"Wand unruhig (Sonden-Rest {rest:.3f} m > {max_rest}) - Gang {gang:.3f} m nicht als Drehung genommen, Sondentiefe Median"]
+    pa = np.array(W.punkt(u0, 0.0, c_ + m_ * u0)[:2]); pb = np.array(W.punkt(u1, 0.0, c_ + m_ * u1)[:2])
+    W2 = Wand(pa, pb, aussen=pa + W.n)
+    return W2, 0.0, W2.laenge, [f"Wand gedreht {np.degrees(np.arctan(m_)):+.2f} Grad gegen die Messebene (Gang {gang:.3f} m ueber {u1 - u0:.2f} m, {len(P_)} Sonden, Rest {rest:.3f} m) - Bauteil entlang der gebauten Wand"]
+
+
 def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
     """Gesimse, Baender, Verdachungen und Balkenkopf-Reihen aus tools/linien_bauteile.py (audit/linien_auto.json, Kettenstufe 'bauplan_linien', 24.11.2026).
     Lage der Koerperflaeche je Bauteil per Stab-Sonde (flaeche_w, 3 Stellen 0,15 m unter dem Profil, sonst darueber) - das Bauteil haengt an der GEBAUTEN Wand
@@ -576,13 +597,19 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
         for B in F.get("bauteile", []):
             u0, u1 = float(B["u0"]), float(B["u1"]); wf = wand_bei([u0 + f * (u1 - u0) for f in (0.2, 0.5, 0.8)], float(B["z0"]), float(B["z1"]))
             if wf is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="keine Koerperflaeche an der Stelle getroffen")); continue
+            # 29.11.2026 (Grundkoerper aus Fotokanten R3, Westwand schwabentor-1122 ~1 Grad gedreht: Gesims mit EINER Sondentiefe parallel zum Fassadenrahmen = am einen
+            # Ende eingegraben): steht die GEBAUTE Wand schraeg zur Messebene, wird das Bauteil im Rahmen der gebauten Wand gezogen (Vorstand = Fotomass an jeder Stelle).
+            W_b, ug0, ug1, ann_dreh = wand_rahmen_gebaut(koerper, W_, u0, u1, float(B["z0"]), float(B["z1"]))
+            if W_b is not W_: wf = 0.0
+            ann_dreh = list(ann_dreh)
             zp = sorted(float(z_) for z_, _a in B["profil"]); zp0, zp1 = zp[0], max(zp[-1], zp[0] + 1e-3)
-            ws = [w for w in wand_hinter_streifen(koerper, W_.a, W_.t, W_.n, u0, u1, wf - einbinden - luecke_max, wf, [zp0 + f * (zp1 - zp0) for f in (0.1, 0.5, 0.9)]) if w is not None]
+            ws = [w for w in wand_hinter_streifen(koerper, W_b.a, W_b.t, W_b.n, ug0, ug1, wf - einbinden - luecke_max, wf, [zp0 + f * (zp1 - zp0) for f in (0.1, 0.5, 0.9)]) if w is not None]
             if not ws:
                 belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut (kein Kontakt: keine gebaute Wand in Bauteilhoehe bis {luecke_max:.2f} m hinter der Sonde)",
                                    quelle="tools/linien_bauteile.py; Kontakt-Guard bauteile.linien_aus_json (wand_hinter_streifen)", hinweis=f"Sonde w {wf:.3f} ausserhalb der Bauteilhoehe")); continue
             verl = max(0.0, wf - min(ws))
-            t_, ann = linien_profil(W_, u0, u1, B["profil"], wf, einbinden, w_rueck=min(ws) - einbinden if verl > 0 else None)
+            t_, ann = linien_profil(W_b, ug0, ug1, B["profil"], wf, einbinden, w_rueck=min(ws) - einbinden if verl > 0 else None)
+            ann = ann_dreh + ann
             if t_ is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="; ".join(ann))); continue
             teile.append(t_)
             if verl > 0: ann = ann + [f"KONTAKT: Rueckseite um {verl:.2f} m bis an die gebaute Wand in Bauteilhoehe verlaengert (Sonde ausserhalb traf w {wf:.2f}), Front gemessen"]
