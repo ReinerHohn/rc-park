@@ -6,7 +6,7 @@ Widerlegungsversuch (Lese-Agent ohne meine Begruendung). Status: belegt / offen 
 ## Schritt 1 - R1 Fundament eingefroren (+ E7 Teilbau verweigert)
 Stand: `/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261129_032940` (Lauf 29.11. 03:29:40-05:57:18, eingefroren 08:25:46), Code main `e8ddec3d0`.
 
-- **Runde 1 (Ausfuehrung, 29.11. ~09:10)**: `for b in $(tools/py tools/bauteil_schleife.py liste | awk '/Stufen /{print $1}'); do tools/py tools/bauteil_schleife.py plan schwabentor-1122 $b --stand <stand>; echo "$b exit=$?"; done`
+- **Runde 1 (Ausfuehrung, 29.11.)**: `for b in $(tools/py tools/bauteil_schleife.py liste | awk '/Stufen /{print $1}'); do tools/py tools/bauteil_schleife.py plan schwabentor-1122 $b --stand <stand>; echo "$b exit=$?"; done`
   Ausgabe woertlich: `galerie exit=0` · `vordach exit=0` · `uhr exit=0` · `tor exit=0` · `tor_durchfahrt exit=0` · `rundbogenfenster exit=0` · `laterne exit=0` ·
   `zeltdach_ueberstand exit=0` · `treppenturm exit=0` · `umgang exit=0` · `eckquader exit=0` · `linien exit=0` (12 von 12). In allen 12 Plaenen `"nachgezogen": {}`.
   Zusatz "mit allen Fixes": eigener Vergleich aller 79 Guard-Stufen (Gruppen kanten/fototor/fassaden/fenster/bauplan) eingefrorener Code-Stand gegen heute:
@@ -27,7 +27,7 @@ Stand: `/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261129_03294
 - **Status**: belegt (R1, E7). Folgepunkte aus Runde 3 stehen bei R4/R5/R9/R13.
 
 ## Schritt 2 - R2 Massstab geeicht (+ E2 Foto gegen Laser) - OFFEN
-Zwischenstand 29.11. ~10:30, noch KEINE Beweisrunde gruen. Gemessen am eingefrorenen Stand 032940 (nichts geaendert):
+Zwischenstand 29.11., noch KEINE Beweisrunde gruen. Gemessen am eingefrorenen Stand 032940 (nichts geaendert):
 - **Hoehen-Tor heute rot** (`audit/hoehe_gegen_dom1.json`, woertlich): `median_modell_minus_laser_m: 1.25` · `massstab_k: 0.9692` · `pixel: 62` · `bestanden: False` ·
   `trennung.art: konflikt_foto_laser` ("... Dach NICHT an den Laser schieben (DOM1 keine Gestalt)"). E2 ist damit erfuellt: Tor meldet den Konflikt, kein stilles Verschieben.
 - **Massstab-Tor gruen** (`audit/massstab_hoehe.json`): `meldung: Massstab belegt: Traufe +0.5 %, Dach +0.3 % im Band; GPS-Grundriss +2.0 % (+-3.3 %) vertraeglich`.
@@ -41,3 +41,16 @@ Zwischenstand 29.11. ~10:30, noch KEINE Beweisrunde gruen. Gemessen am eingefror
 - **Gebaeudemass (O3)**: Nutzer 29.11.: "Beides" (veroeffentlichtes Mass suchen + Vor-Ort-Messung, Vor-Ort gewinnt). Netzsuche 29.11.: KEIN belastbares Mass gefunden
   (Hoehenangaben 63/65 m betreffen die Aufstockung 1901-1954, Grundriss/Durchfahrt/Zifferblatt nirgends). Vor-Ort-Messung der lichten Durchfahrtsbreite steht aus.
 - **Status**: offen. Nachweis `HOEHEN-TOR ... bestanden` fehlt; Gebaeudemass fehlt (nicht belegbar ohne Nutzer vor Ort).
+
+## Vorarbeit zu R3/R7 - Nachweisbefehl des Quellen-Waechters repariert (29.11.)
+Fund beim Lesen: der Nachweisbefehl der Spec `python3 -I tools/quellen_waechter.py modelle/schwabentor-1122` (ORDNER statt objekt.json) ergab woertlich
+`Quellen-Waechter: 0 Eintraege, 0 rot (Modus melden)` · `exit=0` - falsches Gruen, R3 und R7 waeren damit "belegt" gewesen. Klasse: Tor ohne Eingabe meldet bestanden.
+- **Rot zuerst** (`tools/test_endmodell_tor.py` 4e/4f neu, vor dem Fix): `FEHLER 4e. Objekt-ORDNER statt objekt.json: gleiches Urteil (-1 geprueft, 0 rot; Datei 11/4)` ·
+  `FEHLER 4f. nichts zu pruefen ... (rc 0: Quellen-Waechter: 0 Eintraege, 0 rot (Modus melden))` · `ERGEBNIS: 2 FEHLER` · `exit=1`.
+- **Fix** `tools/quellen_waechter.py`: Ordner oder objekt.json als Argument; 0 gepruefte Eintraege -> `Quellen-Waechter NICHT GEPRUEFT ...`, rc 3 (in der Kette nicht in ok=(0,2,5) -> Fehler statt Gruen).
+- **Gruen danach**: `ok 4e. ... (11 geprueft, 4 rot; Datei 11/4)` · `ok 4f. ... (rc 3: Quellen-Waechter NICHT GEPRUEFT ...)` · `ERGEBNIS: OK` · `exit=0`.
+- **Ausgangswert R3/R7** (Nachweisbefehl jetzt richtig, Repo-Ordner und eingefrorener Stand gleich): `Quellen-Waechter: 141 Eintraege, 9 rot (Modus melden)`; darunter
+  `elemente.json#2 Grundriss Teil 0 - Gestalt aus LoD2 ohne Fotomass` (R3), 7 x `Relief Fassade w00/w01/w02/w03/w05/w06/w07 ... Gestalt aus dichte Wolke` (R7) und
+  `elemente.json#112 Dach als Schichtprofil ab z 37.0 m ... Gestalt aus dichte Wolke/LoD2/DOM1` (Dach; an den Dach-Agenten gemeldet). Die Spec nannte "5 rot" - gemessen sind 9.
+- Mein Fehlaufruf hatte je eine 170-Byte-Datei `modelle/audit/quellen_waechter.json` im Repo und im eingefrorenen Stand angelegt; beide wieder entfernt (Stand unveraendert).
+- **Status**: Werkzeugfix belegt in 2 Runden (Rot/Gruen); unabhaengiger Widerlegungsversuch folgt mit Schritt R3. Voller Schnelltest: laeuft nach Ende des fremden Teilbaus.

@@ -19,6 +19,7 @@ rc: 0 = gruen oder melden, 5 = rot im Modus streng, 1 = Absturz.
 import sys, os, re, json, argparse, time
 
 RC_ROT = 5
+RC_NICHT_GEPRUEFT = 3   # nichts zu pruefen = kein Urteil (nie stilles Gruen)
 QUELLE_GESTALT = {"dichte Wolke": re.compile(r"Wolke|wolke_rest|koerper_schleife|dach_profil_wolke", re.I),
                   "LoD2": re.compile(r"LoD2|LOD2|GroundSurface", re.I), "DOM1": re.compile(r"DOM1|Laser", re.I)}
 FOTOMASS = re.compile(r"Fotokant|foto_umriss|FOTO-UMRISS|Sweep|foto_f1|teil_fotoform|Himmelskante|aus (\d+ )?(kalibrierten |entzerrten )?(Einzel)?Fotos|"
@@ -74,8 +75,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--aus")
     ap.add_argument("--modus", choices=["melden", "streng"], default=os.environ.get("RCPARK_QUELLEN_MODUS", "melden"))
     a = ap.parse_args(argv)
-    od = os.path.dirname(os.path.abspath(a.objekt)); aus = a.aus or os.path.join(od, "audit", "quellen_waechter.json")
-    E = pruefen(od); E.update(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), modus=a.modus, regel="KERNMETHODE: Wolke/LoD2/DOM1 nur Lage-Veto, Hoehe, Gegenprobe")
+    od = os.path.abspath(a.objekt) if os.path.isdir(a.objekt) else os.path.dirname(os.path.abspath(a.objekt))   # Ordner oder objekt.json (29.11.2026)
+    aus = a.aus or os.path.join(od, "audit", "quellen_waechter.json")
+    E = pruefen(od)
+    if not E["geprueft"]:   # 29.11.2026: Ordner statt objekt.json ergab '0 Eintraege, 0 rot' rc 0 = falsches Gruen (Spec H0 R3/R7). Nichts geprueft ist kein Urteil.
+        print(f"Quellen-Waechter NICHT GEPRUEFT: weder elemente.json noch audit/koerper_auto.json mit Eintraegen unter {od}", flush=True); return RC_NICHT_GEPRUEFT
+    E.update(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), modus=a.modus, regel="KERNMETHODE: Wolke/LoD2/DOM1 nur Lage-Veto, Hoehe, Gegenprobe")
     for r in E["rot"]: print(f"QUELLE ROT: {r['datei']}#{r['nr']} {r['name']} - {r['grund']}", flush=True)
     print(f"Quellen-Waechter: {E['geprueft']} Eintraege, {len(E['rot'])} rot (Modus {a.modus})")
     os.makedirs(os.path.dirname(aus), exist_ok=True); json.dump(E, open(aus, "w"), indent=1, ensure_ascii=False)
