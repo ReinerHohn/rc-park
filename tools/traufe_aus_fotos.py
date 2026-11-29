@@ -12,8 +12,8 @@ Verfahren je Seite (-d, +d, -n, +n) - Kanten-Tiefen-Sweep fuer WAAGRECHTE Kanten
     geteilt durch den mittleren Gradientenbetrag auf allen Hypothesen dieses Fotos (Textur-Normierung). Eine gerade durchgehende Kante gibt einen hohen
     Betrag, Mauerwerk/Ziegel mitteln sich weg. Ein Foto legt nur einen Sehstrahl in der (a, z)-Ebene fest; erst Fotos aus verschiedenen Hoehenwinkeln
     schneiden sich im Punkt der Kante (Triangulation) - Spitze der Summenkarte = 3D-Kante.
- 3. WANDANSCHLUSS (a_wand, z_wand) = staerkste Kante nahe der Wandebene; AUSSENKANTE (a_aussen, z_oben) = staerkste Kante mind. 0,2 m davor und 0,15 m
-    darueber (Traufkante gegen Himmel/Dach). Gueltig nur, wenn beide Kanten (a) mind. STARK x Median der Karte und (b) in BEIDEN Haelften der Fotos (nach
+ 3. WANDANSCHLUSS (a_wand, z_wand) = staerkste Kante nahe der Wandebene; AUSSENKANTE (a_aussen, z_oben) = AEUSSERSTE bestaetigte Kante mind. 0,2 m davor und
+    0,15 m darueber (Traufkante gegen Himmel/Dach; in der Spalte +-TOL_A die hoechste; 29.11.2026: hoehere Kanten weiter innen = Dachlinie, nicht Traufe). Gueltig nur, wenn beide Kanten (a) mind. STARK x Median der Karte und (b) in BEIDEN Haelften der Fotos (nach
     Hoehenwinkel geteilt, je mind. MIN_HALB Fotos) an derselben Stelle (+-TOL_A / TOL_Z) wiederkehren = Formfamilie aus vielen Fotos, kein Einzelfoto.
  4. STIRN-UNTERKANTE: Spalte a_aussen, flache Fotos (Hoehenwinkel < EL_STIRN, dort sieht man die Stirnflaeche von vorn), Spitze zwischen Wandanschluss
     und Aussenkante, ebenfalls in beiden Haelften. Nicht gefunden -> z_unten = None (ehrlich: nicht aufgeloest), Bau: Untersicht als Ebene vom Wandanschluss
@@ -117,7 +117,11 @@ def auswerten(A, Z, M, SG, EL, min_fotos=MIN_FOTOS):
     med = float(np.median(v)); lo = EL <= np.median(EL); hi = ~lo
     if hi.sum() < MIN_HALB or float(np.median(EL[hi]) - np.median(EL[lo])) < EL_SPANNE:
         erg["grund"] = f"Hoehenwinkel zu einheitlich ({np.median(EL[lo]):.0f} / {np.median(EL[hi]) if hi.any() else 0:.0f} Grad, verlangt {EL_SPANNE:.0f} Grad Abstand) - keine Triangulation"; return erg
-    w = _spitze(S, A, Z, A <= 0.8, np.ones(len(Z), bool))
+    # 29.11.2026 (Schwabentor +d, Kette 1128i: 'Wandanschluss a +0,80 z 38,40' = Flanke der Traufspitze am Rand des Suchfensters, Seite dadurch ungueltig und aus
+    # der Wolke gebaut): Wandanschluss = staerkste ECHTE Spitze der ganzen Karte (lokales Maximum, Fenster +-TOL) mit a <= 0,8, nicht der Randwert des Fensters.
+    from scipy.ndimage import maximum_filter as _mf
+    _sp = S == _mf(S, size=(2 * int(round(TOL_A / RASTER)) + 1, 2 * int(round(TOL_Z / RASTER)) + 1))
+    w = _spitze(np.where(_sp, S, 0.0), A, Z, A <= 0.8, np.ones(len(Z), bool))
     if w is None or w[2] < STARK * med: erg["grund"] = f"kein Wandanschluss (staerkste Kante {0 if w is None else w[2] / med:.1f} x Median, verlangt {STARK})"; return erg
     a_w, z_w = float(A[w[0]]), float(Z[w[1]])
     # Kandidaten vor dem Wandanschluss: lokale Spitzen (Fenster +-TOL_A / +-TOL_Z), >= STARK x Median. AUSSENKANTE = die HOECHSTE davon, die in beiden Fotohaelften
@@ -129,10 +133,20 @@ def auswerten(A, Z, M, SG, EL, min_fotos=MIN_FOTOS):
     bw = [_bestaetigt(M, k, A, Z, a_w, z_w) for k in (lo, hi)]
     erg.update(a_wand=round(a_w, 2), z_wand=round(z_w, 2), el_bereich=[round(float(EL.min())), round(float(EL.max()))], kandidaten=[[round(float(A[i]), 2), round(z, 2), round(float(S[i, j]) / med, 2)] for z, i, j in kand[:8]])
     if not all(b[0] for b in bw): erg["grund"] = f"Wandanschluss nicht in beiden Fotohaelften (flach/steil) an derselben Stelle ({[b[1] for b in bw]})"; return erg
-    au = None; bo = None
+    # 29.11.2026 (Dreiervergleich 1128i, Traufe -d z 38,32 statt 37,72): die Traufkante ist die AEUSSERSTE waagrechte Kante vor der Wand. Eine hoehere Kante weiter
+    # innen liegt auf der Dachflaeche (Schneefanggitter, Ziegelreihe) oder ist ein Schnitt der Sehstrahl-Kaemme zweier Kanten - von unten liegt sie hinter der Traufe.
+    # Regel: unter den in beiden Haelften bestaetigten Kandidaten die mit a >= a_max - TOL_A (Stirn-Unterkante liegt in derselben Spalte, flache Strahlen
+    # verschmieren a um < TOL_A), davon die HOECHSTE (Traufkante ueber der Stirn-Unterkante, s. o.).
+    best_ = []
     for z, i, j in kand:
         b_ = [_bestaetigt(M, k, A, Z, float(A[i]), z) for k in (lo, hi)]
-        if all(b[0] for b in b_): au, bo = (i, j, float(S[i, j])), b_; break
+        if all(b[0] for b in b_): best_.append((z, i, j, b_))
+    au = None; bo = None
+    if best_:
+        a_max = max(float(A[i]) for _, i, _, _ in best_); aussen_ = [q for q in best_ if float(A[q[1]]) >= a_max - TOL_A - 1e-9]
+        z, i, j, bo = max(aussen_, key=lambda q: q[0]); au = (i, j, float(S[i, j]))
+        innen_ = [[round(float(A[q[1]]), 2), round(q[0], 2)] for q in best_ if q not in aussen_]
+        erg["aussen_regel"] = "aeusserste bestaetigte Kante (a >= a_max - TOL_A), davon die hoechste" + (f"; weiter innen verworfen (Dachlinie/Strahlschnitt/Wandkante): {innen_}" if innen_ else "")
     if au is None: erg["grund"] = f"keine in beiden Fotohaelften bestaetigte Aussenkante vor dem Wandanschluss ({len(kand)} Kandidaten >= {STARK} x Median)"; return erg
     a_o, z_o = float(A[au[0]]), float(Z[au[1]])
     erg.update(a_aussen=round(a_o, 2), z_oben=round(z_o, 2), staerke=dict(wand=round(w[2] / med, 2), aussen=round(au[2] / med, 2)), haelften=dict(wand=[b[1] for b in bw], aussen=[b[1] for b in bo]),

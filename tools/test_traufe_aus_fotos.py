@@ -8,7 +8,9 @@ Kameras 1,6 m hoch in 8..80 m Abstand (Hoehenwinkel ~19..74 Grad), Bilder per St
   T3 alle Kameras gleicher Hoehenwinkel -> ungueltig (keine Triangulation); T4 5 Fotos -> ungueltig (Formfamilie)
   T5 Generator: Koerper steht in Stirnhoehe bis zur gemessenen Aussenkante, ungemessene Seite bleibt bei der Wolkenscheibe, Belege nennen beides
   T6 hand_vergleich wertet zeltdach_ueberstand "aus Fotos" (Quelle foto), ohne gueltigen Block weiter "wolke".
-  T8 (24.11.2026) Stirn-Unterkante aus den 3D-Kanten der Kantenstufe (Traufzone): gefunden, ersetzt die ANNAHME; Guards Formfamilie/Linie/Rauschen/ohne Datei."""
+  T8 (24.11.2026) Stirn-Unterkante aus den 3D-Kanten der Kantenstufe (Traufzone): gefunden, ersetzt die ANNAHME; Guards Formfamilie/Linie/Rauschen/ohne Datei.
+  T9 (29.11.2026) helle waagrechte Linie AUF der Dachflaeche ueber/innerhalb der Traufe: Aussenkante = aeusserste Kante, nicht die hoechste (Dreiervergleich 1128i).
+  T10 (29.11.2026) Ueberstand 1,0 m, dunkle Wand: Wandanschluss = echte Spitze, nicht die Flanke der Traufspitze am Rand des Suchfensters (Schwabentor +d)."""
 import os, sys, json, math, tempfile, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2, flaeche_ortho as FO, traufe_aus_fotos as T
@@ -30,23 +32,24 @@ def kamera(dist, x, hoehe=1.6, W=640, Hb=480):
     return dict(rvec=cv2.Rodrigues(Rm)[0].ravel().tolist(), t=(-Rm @ C).tolist(), f_px=f, cx=W / 2, cy=Hb / 2, k1=0.0, bild=[W, Hb]), C, Rm
 
 
-def rendern(c, C, Rm, stirn=120.0, rng=None):
+def rendern(c, C, Rm, stirn=120.0, rng=None, poly=None, farben=None):
+    POLY_ = POLY if poly is None else poly
     W, Hb = c["bild"]; u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(Hb) + 0.5); r = np.stack([(u - c["cx"]) / c["f_px"], (v - c["cy"]) / c["f_px"], np.ones_like(u)], -1) @ Rm
     ry, rz = r[..., 1], r[..., 2]; best = np.full(u.shape, np.inf); wer = np.full(u.shape, -1)
-    for k, ((y0, z0), (y1, z1)) in enumerate(zip(POLY[:-1], POLY[1:])):        # Strahl (C_y + l ry, C_z + l rz) gegen Strecke
+    for k, ((y0, z0), (y1, z1)) in enumerate(zip(POLY_[:-1], POLY_[1:])):        # Strahl (C_y + l ry, C_z + l rz) gegen Strecke
         ey, ez = y1 - y0, z1 - z0; den = ry * (-ez) - rz * (-ey)
         with np.errstate(divide="ignore", invalid="ignore"):
             l = ((y0 - C[1]) * (-ez) - (z0 - C[2]) * (-ey)) / den; s = (ry * (z0 - C[2]) - rz * (y0 - C[1])) / den
         hit = (np.abs(den) > 1e-12) & (l > 0) & (s >= 0) & (s <= 1) & (l < best); best[hit] = l[hit]; wer[hit] = k
-    farbe = np.array([190.0, 45.0, stirn, 80.0, 80.0]); im = np.where(wer >= 0, farbe[np.clip(wer, 0, 4)], np.where(rz > 0, 235.0, 110.0))
+    farbe = np.array([190.0, 45.0, stirn, 80.0, 80.0] if farben is None else farben, float); im = np.where(wer >= 0, farbe[np.clip(wer, 0, len(farbe) - 1)], np.where(rz > 0, 235.0, 110.0))
     if rng is not None: im = im + rng.normal(0, 4, im.shape)
     return cv2.GaussianBlur(np.clip(im, 0, 255).astype(np.uint8), (0, 0), 0.8)
 
 
-def messen(kams, stirn=120.0, min_fotos=10):          # synthetisch rauschfrei genug fuer 10 Fotos; die echte Schwelle (MIN_FOTOS) prueft T4b
+def messen(kams, stirn=120.0, min_fotos=10, poly=None, farben=None):          # synthetisch rauschfrei genug fuer 10 Fotos; die echte Schwelle (MIN_FOTOS) prueft T4b
     rng = np.random.default_rng(1); o = np.array(D["o"]); e, t, h, hl = T.rahmen(D, "+n"); A, Z = T.gitter(D["z0"]); Ms, SGs, EL = [], [], []
     for dist, x in kams:
-        c, C, Rm = kamera(dist, x); im = rendern(c, C, Rm, stirn, rng)
+        c, C, Rm = kamera(dist, x); im = rendern(c, C, Rm, stirn, rng, poly, farben)
         r = T.foto_karte(im, lambda X, c=c: FO.projektion(X, c)[:2], o, e, t, h, hl, A, Z)
         if r is None: continue
         Ms.append(r[0]); SGs.append(r[1]); EL.append(math.degrees(math.atan2(D["z0"] - C[2], dist)))
@@ -136,6 +139,24 @@ pruef(z_ is None and "Linie" in b_.get("grund", ""), f"T8 Guard Linie: Haufen an
 z_, b_ = T.stirn_aus_kanten(np.vstack([Po, Pn]), np.concatenate([Ro, rng8.integers(0, 9, 150)]), D, "+n", E8)
 pruef(z_ is None, f"T8 Guard nur Rauschen + Oberkante: keine Unterkante erfunden ({b_.get('grund')})")
 pruef(T.stirn_aus_kanten(None, None, D, "+n", E8)[0] is None, "T8 ohne sweep.npz: Fallback (None)")
+
+# ---- T9 (29.11.2026, Dreiervergleich 1128i: Traufe -d z 38,32 statt 37,72 -> Dach 0,3..0,6 m zu hoch/breit): waagrechte Linie AUF der Dachflaeche (Schneefang-
+# gitter/Ziegelreihe) oberhalb und innerhalb der Traufkante. Die Traufkante ist die AEUSSERSTE waagrechte Kante vor der Wand; eine hoehere Kante weiter innen liegt auf
+# dem Dach (von unten hinter der Traufe verdeckt). Alte Regel 'hoechster bestaetigter Kandidat' nahm die Dachlinie.
+L9 = 0.6; Y9a, Y9b = YO - L9, YO - L9 - 0.15
+POLY9 = POLY[:4] + [(Y9a, Z_O + L9 * math.tan(NEIG)), (Y9b, Z_O + (L9 + 0.15) * math.tan(NEIG)), (0.0, Z_O + YO * math.tan(NEIG)), (-20.0, Z_O + YO * math.tan(NEIG))]
+E9 = messen(KAMS, poly=POLY9, farben=[190.0, 45.0, 120.0, 80.0, 215.0, 80.0, 80.0])
+print("  T9:", {k: E9.get(k) for k in ("gueltig", "a_aussen", "z_oben", "kandidaten", "aussen_regel")})
+pruef(E9.get("gueltig") is True and abs(E9.get("a_aussen", 9) - A_O) <= 0.1 and abs(E9.get("z_oben", 99) - Z_O) <= 0.1,
+      f"T9 Dachlinie {L9} m innerhalb der Traufe: Aussenkante a {E9.get('a_aussen')} z {E9.get('z_oben')} (Soll {A_O} / {Z_O} +- 0,1, nicht die Dachlinie a {YO - L9 - H:.2f} z {Z_O + L9 * math.tan(NEIG):.2f})")
+# ---- T10 (29.11.2026, Schwabentor +d in 1128i ungueltig -> Traufe aus der Wolke): Ueberstand 1,0 m, Wand kaum heller als die Untersicht - die Traufspitze ragt
+# ueber den Rand des Wand-Suchfensters (a <= 0,8); alter Weg nahm deren FLANKE bei a 0,80 als Wandanschluss (synthetisch z 31,24, Aussenkante dann 31,76).
+A10 = 1.0; Y10 = H + A10
+POLY10 = [(YW, 0.0), (YW, Z_W), (Y10, Z_U), (Y10, Z_O), (0.0, Z_O + Y10 * math.tan(NEIG)), (-20.0, Z_O + Y10 * math.tan(NEIG))]
+E10 = messen(KAMS, poly=POLY10, farben=[70.0, 45.0, 120.0, 80.0, 80.0])
+pruef(E10.get("gueltig") is True and abs(E10.get("a_wand", 9) - A_W) <= 0.1 and abs(E10.get("z_wand", 99) - Z_W) <= 0.1 and abs(E10.get("a_aussen", 9) - A10) <= 0.1
+      and abs(E10.get("z_oben", 99) - Z_O) <= 0.1, f"T10 Wandanschluss ist eine echte Spitze, nicht die Flanke der Traufe am Fensterrand: Wand a {E10.get('a_wand')} z {E10.get('z_wand')} "
+      f"(Soll {A_W} / {Z_W}), Aussenkante a {E10.get('a_aussen')} z {E10.get('z_oben')} (Soll {A10} / {Z_O})")
 
 print(f"{'FEHLER: ' + str(len(fehler)) if fehler else 'alle Tests bestanden'}")
 sys.exit(1 if fehler else 0)

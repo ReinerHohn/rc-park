@@ -74,7 +74,7 @@ def messen_alle(a, nm_obj, Z, stls):
         if pp and not os.path.exists(os.path.join(tv, z + ".stl")): stl_zusammen(pp, os.path.join(tv, z + ".stl"))   # nie waehrend eines parallelen Teillaufs ueberschreiben
     zz = [z for z in Z if os.path.exists(os.path.join(tv, z + ".stl"))]
     alle = []
-    for z in zz: alle += [f for f in Z[z]["fotos"] if f not in alle]
+    for z in (getattr(a, "_Z_alle", None) or zz): alle += [f for f in (getattr(a, "_Z_alle", None) or Z)[z]["fotos"] if f not in alle]   # --fotos_alle_zonen: Fotosatz wie der Volllauf
     sd = os.path.join(a.aus, "sigma"); os.makedirs(sd, exist_ok=True)
     rp = os.path.join(sd, "ref.stl")
     if not os.path.exists(rp): shutil.copyfile(stls[a.sigma_ref], rp)
@@ -135,6 +135,7 @@ def main(argv=None):
     ap.add_argument("--sigma_ref", help="Name des STL, aus dem die festen Fotokanten-Glaettungen kommen (Standard: erstes)")
     ap.add_argument("--k", type=float, default=2.0); ap.add_argument("--min_fotos", type=int, default=3); ap.add_argument("--nur_zonen")
     ap.add_argument("--nur_auswerten", action="store_true")
+    ap.add_argument("--fotos_alle_zonen", action="store_true", help="mit --nur_zonen: trotzdem den Fotosatz ALLER Zonen messen (gleiche Fotos wie der Volllauf, Nachmessung eines Teils)")
     ap.add_argument("--fotos_praefix", help="nur Fotos mit diesen Praefixen (Komma) urteilen - Gegenprobe gegen Fremd-/Nacht-/Baumfotos")
     ap.add_argument("--ergebnis_name", default="ergebnis", help="Name der Ergebnisdateien (Gegenproben nicht ueberschreiben)")
     ap.add_argument("--nur_fotosatz", action="store_true", help="Urteil nur auf dem eingefrorenen Fotosatz der Zone (wie bestand_tor); Standard: alle gemeinsam beurteilbaren Fotos")
@@ -150,6 +151,7 @@ def main(argv=None):
     else:
         Z, quelle = zonen_bestimmen(od, daten, a.fotos, a.bestand or os.path.join(od, "bestand", "bestand.json"))
         json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
+    if a.fotos_alle_zonen: a._Z_alle = dict(Z)
     if a.nur_zonen: Z = {z: e for z, e in Z.items() if any(z.startswith(p) for p in a.nur_zonen.split(","))}
     print(f"Zonen: {len(Z)} ({sum(1 for q in quelle.values() if q.startswith('bestand'))} aus dem Bestand eingefroren)", flush=True)
     if not a.nur_auswerten:
