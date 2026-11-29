@@ -14,11 +14,12 @@ neben_detail_uhr_f00.jpg: Raster-Uhr zerrissen) fuer den VEKTOR-BAUKASTEN der Tu
     mehr als 10 % unter dem Fotomass (Median der guten Fotos); Pfeilspitze im Ziffernring (> ri), Vektor druckbar. Alt (Stand-Code): 0,59 statt 0,80 m, 1,52 statt 1,90 m
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_uhr_variante.py   (CPU, ~15 s: Teil 8 misst 18 echte Fotomasken)
 """
-import os, sys, tempfile
+import os, sys
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import cv2
 import uhren_wandbild as UW, uhr_variante as UV, bauteile as BT, relief_einsatz as RE
+from pfade import temp_ordner
 
 F = 0
 D_MIN = 0.8 * 87 / 1000.0
@@ -57,7 +58,7 @@ def ab(a, b): return abs((a - b + 180) % 360 - 180)
 
 
 def main():
-    d = tempfile.mkdtemp(prefix="test_uhr_variante_"); px = 0.0232
+    d = temp_ordner("test_uhr_variante_"); px = 0.0232
     print("1 vektor_mass: Drehsinn, Zeiger, Ziffern aus einer Zeichenmaske")
     for rich in (1, -1):
         V = soll_v(rich); M, _ = maske_von(V, px); p = os.path.join(d, f"s{rich}.npz"); npz_aus_maske(M, px, V["ra"], V["ri"], p)

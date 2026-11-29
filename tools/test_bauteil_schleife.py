@@ -43,13 +43,19 @@ def main():
         lauf(B, "bauplan_uhren", [PY, "-I", "tools/uhren_wandbild.py", ZR], log)
         lauf(B, "bauplan_ortsteine", [PY, "-I", "tools/ortsteine.py", ZR], log)
         bauen(B, "bauen_mit_bauplan", z, log)
+        if os.path.exists(uj_):
+            lauf(B, "bauplan_uhren_variante", [PY, "-I", "tools/uhr_variante.py", uj_], log)
         lauf(B, "bauplan_hoehen", [PY, "-I", "tools/hoehen_angleich.py", ZR], log)
 '''
+# 30.11.: jede Familienstufe muss in der ECHTEN gesamtkette.py als lauf()/bauen() stehen (Probekette oben bildet sie nach; Familie uhr +bauplan_uhren_variante)
+_K_echt = BS.stufen_karte(open(os.path.join(HIER, "gesamtkette.py")).read())
+_fehlt = [f"{f}:{m}" for f, F_ in BS.FAMILIEN.items() for m in F_["stufen"] if not (_K_echt.get(m) or BS.karte_eintrag(_K_echt, m.rstrip("*")))]
+pruef(not _fehlt, f"1b. alle Familienstufen in tools/gesamtkette.py gefunden (fehlend: {_fehlt})")
 td = temp_ordner("test_bauteil_schleife_")
 try:
     ziel = "tb_probe"; repo = os.path.join(td, "repo"); tl = os.path.join(repo, "tools"); os.makedirs(tl)
     open(os.path.join(tl, "gesamtkette.py"), "w").write(GK_TEXT)
-    for w in ("fassaden_kette", "fassade_ortho", "uhren_wandbild", "ortsteine", "hilfe", "hoehen_angleich"): open(os.path.join(tl, w + ".py"), "w").write(f"# {w}\n" + ("import hilfe\n" if w == "ortsteine" else ""))
+    for w in ("fassaden_kette", "fassade_ortho", "uhren_wandbild", "uhr_variante", "ortsteine", "hilfe", "hoehen_angleich"): open(os.path.join(tl, w + ".py"), "w").write(f"# {w}\n" + ("import hilfe\n" if w == "ortsteine" else ""))
     open(os.path.join(tl, "fassaden_kette.py"), "a").write("def anbauen():\n    from bausteine import Wand\n    return Wand()\n"          # wie fassaden_kette.py:562 (from bauteile import Wand, ..)
                                                           "def nur_bau():\n    from bausteine import uhr_bauen\n    return uhr_bauen(1)\n"   # 26.11.: nur der Generator ruft das (Programm nicht)
                                                           "if __name__ == '__main__':\n    import subprocess\n    anbauen()\n    subprocess.run(['python3', 'tools/stein_prog.py'])\n")
