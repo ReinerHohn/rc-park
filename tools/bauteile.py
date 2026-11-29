@@ -1263,6 +1263,24 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
     sonst die der Pfosten (ANNAHME im Beleg). Radien = Silhouetten-Halbbreite / Silhouettenfaktor des Vielecks. Nadel: eigene Messung, sonst spitze_foto.spitze_z."""
     if not LF or not LF.get("gueltig") or LF.get("angenommen") is False: return None
     Pf, Z, H = LF["pfosten"], LF["zonen"], LF.get("haube") or {}
+    # 29.11.2026 V3-REZEPT (Plan PLAN_HANDMODELL_IN_KETTE.md UMSETZUNG): Profilpunkte aus guten Fotos (tools/drehprofil_punkte.py: Krempe, Haubenfuss, Bauch, Hals,
+    # Knauf, Spitze je Foto, Mehrheit/MAD; Hals/Krempe/Schweifung durch Synthese mit der Fotoperspektive) gehen vor Huelle/Median-Profil. Pfosten bleiben aus der Pfostenmessung.
+    PP = LF.get("profil_punkte") or {}
+    if PP.get("gueltig") and PP.get("profil") and os.environ.get("LATERNE_OHNE_PUNKTE") != "1":
+        p_ = PP["punkte"]; Qh = PP.get("querschnitt_haube") or {}; Qk = PP.get("querschnitt_krempe") or {}
+        rund_ = Qh.get("art") != "n-eck"; d_min = 0.8 * massstab / 1000.0
+        hb = [(float(z), float(r)) for z, r in PP["profil"]]
+        zr1 = float(Z["z_pfosten_oben"]) + float(Pf["breite"])                                   # Rahmen auf den Pfosten (laterne: deck = b_pfosten)
+        zk = max(float(p_["krempe"]["z"]), zr1 + 0.02)
+        hq = (f"Haube aus Profilpunkten (V3-Rezept, tools/drehprofil_punkte.py): Krempe z {p_['krempe']['z']:.2f} R {p_['krempe']['r']:.2f} ({p_['krempe']['n']} Fotos), "
+              f"Bauch z {p_['bauch']['z']:.2f} r {p_['bauch']['r']:.2f} ({p_['bauch']['n']} Fotos, MAD {p_['bauch']['mad']}), Hals z {p_['hals']['z']:.2f} r {p_['hals']['r']:.2f} ({p_['hals']['n']} Fotos), "
+              f"Spitze z {p_['spitze']['z']:.2f} ({p_['spitze']['n']} Fotos); Querschnitt Haube {'rund ' + str(N_RUND) + '-Eck' if rund_ else str(Qh.get('n')) + '-Eck'}"
+              + (f" (Breitenstreuung rund {Qh.get('streu_rund')}, bestes n-Eck {Qh.get('streu_eck')})" if Qh.get("streu_rund") is not None else ""))
+        kn = p_.get("knauf")
+        return dict(achse=LF["achse"], n=int(Pf["n"]), phase_grad=float(Pf["phase"]), r_pfosten=float(Pf["R"]), b_pfosten=float(Pf["breite"]), z_fuss=float(Z.get("z_pfosten_unten", LF["z_fuss"])),
+                    z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min)),
+                    haube=hb, knauf=(float(kn["z"]), float(kn["r"])) if kn else None, nadel=(float(p_["spitze"]["z"]), 0.03),
+                    n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab), hq
     if H.get("eindeutig"): nh, phh, fh, hq = int(H["n"]), float(H["phase"]), float(H.get("silh_faktor") or 1.0), f"Haube {H['n']}-Eck aus Facettenstufen (Abstand {H.get('abstand')})"
     else: nh, phh, fh, hq = int(Pf["n"]), float(Pf["phase"]), float(Pf.get("silh_faktor") or 1.0), f"ANNAHME: Haube {Pf['n']}-Eck wie die Pfosten (Facettenprobe unentschieden: bestes {H.get('n')}-Eck, Abstand {H.get('abstand')})"
     fp = float(Pf.get("silh_faktor") or 1.0)

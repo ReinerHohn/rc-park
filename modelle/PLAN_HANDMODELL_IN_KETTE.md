@@ -133,10 +133,13 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Zeltdach + Knick + Ueberstand: 4 Traufecken + Gratknick -> Sichthuelle (+1,25 m) -> Agent Dach laeuft.
 - Laterne: Pfosten + Krempe + Zwiebel-Drehprofil -> Pfosten + Schichtprofil -> Agent Laterne/Turmhaube (gestartet 17:30).
 - Rundbogenfenster: KORREKTUR 17:50 (Fenster-Agent Runde 8): Nord f00 ist in 032940 schon Verbund Nische+Oeffnung+Sohlbank (Masse weichen ab: Nische 2,11 statt 1,95, Oeffnungshoehe 1,45-1,52 statt 1,76); V3 gewinnt f01/f03 ueber das STEINGEWAENDE (steine_aus_foto), nicht ueber einen Verbund -> Fenster-Agent: Gewaende als Vektor-Baustein + f00-Masse aus guten Fotos neu.
+  Stand 29.11. abends (Agent a234c2e1): Rezept 1-4 erledigt im Teilbau - Punkte aus guten Fotos (tools/drehprofil_punkte.py), Baustein laterne nimmt sie, Vektor-Drehkoerper, Tor Foto-F1 laterne 0,762 (V3 0,738, alt 0,668, 27 Fotos), Schweben gruen; Kettenlauf offen.
+- Rundbogenfenster: Blendnische + Oeffnung + Sohlbank -> ein Rechteck -> Fenster-Agent umgestellt auf Verbund-Baustein.
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
   ERGEBNIS 29.11. (Zweig worktree-agent-a260e41cba7fa95e9): Galerie = galerie_punkte (Streben aus guten Fotos) + Wand.galerie, vorbau_f00 F1 0,624 -> 0,667 (37 Fotos, V3 0,625) GEWAEHLT;
   Vordach unveraendert (vordach_f00 0,581 alt / 0,580 neu / V3 0,502, 34 Fotos) - die Dach-Silhouette (Grat/Ortgang) wird in keiner Variante getroffen -> naechster Schritt Vordach.
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
+  Stand 29.11. abends: NICHT gebaut - im Messsatz keine eigene Zone (nur Teilbau treppenturm), Silhouette meist einseitig vor der Turmwand; naechster Schritt: Zone im dreiervergleich + drehprofil_punkte mit einseitiger Breite.
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
 - Grundkoerper Westwand-Drehung (Agent R3/R4, Zweig worktree-agent-a8a6143ac0aa2ecd0, NICHT gemergt): 2 Runden ohne Gewinn (Gesims f03 0,424->0,377, NW-Ecke 0,708->0,681) -> eingestellt 17:55. Offen: Tauschtest parallel-alt auf Fotokanten-Flucht (Drehung vs Lage); Hypothese Sweep misst Steinrelief statt Bauflucht.

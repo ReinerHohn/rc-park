@@ -185,7 +185,9 @@ def _repo_des_objekts(ziel, repo=None):
     raise Verweigert(f"kein Objektordner modelle/{ziel} mit audit/ in {kand}")
 
 
-def _platz(pfad, noetig_b, reserve_gb=15):
+def _platz(pfad, noetig_b, reserve_gb=None):
+    # 29.11.2026: Mindestplatz 15 GB gilt fuer die interne SSD (CLAUDE.md); auf dem Mess-Pod (Pod-Platte 40 GB, geteilt) per RCPARK_TEILBAU_RESERVE_GB kleiner
+    reserve_gb = float(os.environ.get("RCPARK_TEILBAU_RESERVE_GB", "15")) if reserve_gb is None else reserve_gb
     os.makedirs(pfad, exist_ok=True); frei = shutil.disk_usage(pfad).free
     if frei < noetig_b + reserve_gb * 2 ** 30: raise Verweigert(f"zu wenig Platz auf {pfad}: frei {frei / 2 ** 30:.1f} GB < {noetig_b / 2 ** 30:.1f} GB + {reserve_gb} GB Mindestplatz")
 

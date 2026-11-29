@@ -124,6 +124,8 @@ Format: Lehre (allgemein formuliert) | Anlass | wo im Werkzeug/Ablauf umgesetzt.
 - **L-EBENE5:** Ein Kettenergebnis, das kein Generator verbaut, ist ein Fehler, kein „in Ordnung“ (Sackgassen-Tor). Vier Tage lag der Sweep als „Vorschlag“ herum.
 - **L-EBENE6:** Zuerst Kette gegen Handstand vergleichen; der Handstand ist dabei kein cm-Sollwert (Handpunkte bis 0,38 m unsicher).
 
+- **L-DREH1 (29.11.):** Drehkoerper aus Fotos von unten: Maxima (Bauch, Knauf) und Spitze bleiben in der Silhouette an ihrer Hoehe, Minima (Hals) und n-Eck-Ecken (Krempe) verschiebt die Perspektive (Ring = Ellipse +-r tan e) - die direkt nur Maxima ablesen, den Rest per Synthese je Foto, dann Mehrheit/MAD; Hoehenversatz je Foto vorher registrieren (MAD der Hoehen sonst 0,3-0,4 m). Laterne: Foto-F1 0,668 -> 0,762 (`tools/drehprofil_punkte.py`).
+
 ## Was die Methode heute nicht kann (ehrlich)
 - Blanke Wände: Eine Kantenwolke kann Wand und Öffnung nicht unterscheiden (Stirnwände blieben ANNAHME). Dafür braucht es eine dichte Wolke oder Fototextur.
 - Dach über 15 m: Abdeckung 0,20. Dafür braucht es Drohnen-/Hochframes und Dachebenen aus dem Generator.
