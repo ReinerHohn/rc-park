@@ -1325,6 +1325,13 @@
    "wert": 0.1,
    "beleg": "ANNAHME 29.11.: kleinste gebaute Oeffnung der Kette 0,32 x 0,18 m = 0,06 m2 (Schlitz f03, fenster_bau 1129a), aufgerundet; Abfaelle darunter = Rauschen der Belegzaehlung (w02 misch 0,06 m2)",
    "wirkung": "nur Tor (Relief-Abfall -> rot), keine Gestalt"
+  },
+  "tools/stand_huelle.py:AUSSEN_MAX_ANTEIL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "herleitung": "tools/stand_huelle.py:kopiergrenze",
+   "beleg": "29.11. Stand 032940: Stand selbst 1,8 GB (Kopie dessen, was der Lauf schreibt); offene Aussendateien 3,55 GB, davon Eingaben SfM-Punkte 0,37-1,9 GB / LoD2 1,5 GB / Wolke 0,55 GB = andere Datenklasse -> Fingerabdruck statt Kopie; Kopie kleinste zuerst bis 1 x Standgroesse (Stand hoechstens doppelt)",
+   "wirkung": "nur Reproduzierbarkeit (Kopie vs. Fingerabdruck einer Aussendatei im eingefrorenen Stand), keine Gestalt, kein Bau"
   }
  },
  "weitere": [
