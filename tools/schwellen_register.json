@@ -1512,6 +1512,32 @@
    "wert": 0.05,
    "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): > 5 % Stoermaske im Laternen-Ausschnitt = Foto nicht fuer Profilpunkte (Silhouette wird an der Stoerstelle falsch breit)",
    "wirkung": "Foto fuer Profilpunkte gesperrt"
+  },
+  "tools/dach_punkte.py:TOL_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "29.11. Inlier-Grenze Rueckprojektion je Strahl (1600-px-Maske); gemessener Restfehler der Traufecken Schwabentor-1122 1,3-1,7 px (Ausgabe rest_px je Ecke), synthetisch < 1 px",
+   "wirkung": "Zuordnung Strahl -> Traufecke (Konsens), keine Gestalt"
+  },
+  "tools/dach_punkte.py:GATE_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "29.11. Suchradius um die Vorlage-Ecke (nur Zuordnung); Vorlage (Sichthuelle) lag 1129a 0,4 m hoch und bis 0,9 m seitlich neben den triangulierten Ecken, Abstand Ecke-Knick am Grat ~3,4 m",
+   "wirkung": "Zuordnung, keine Gestalt"
+  },
+  "tools/dach_punkte.py:KNICK_GEWINN": {
+   "klasse": "C",
+   "wert": 0.25,
+   "beleg": "29.11. Modellwahl Polygonzug 0/1/2 Knicke: Knick nur bei >= 25 % weniger robustem Restfehler UND Gewinn > Rauschgrenze (Standardfehler der Fach-Mediane, aus den Daten); 1122: gerade 0,187 / ein Knick 0,028 / zwei 0,022 m -> ein Knick; synthetisch Knick s 0,6 zurueck",
+   "wirkung": "Segmentzahl des Dachprofils",
+   "herleitung": "tools/dach_punkte.py:profil_fit"
+  },
+  "tools/dach_punkte.py:S_OBEN": {
+   "klasse": "C",
+   "wert": 0.25,
+   "beleg": "29.11. Rueckfall oberes Messende am Grat; HERGELEITET aus 2 x gemessener Aufsatz-Halbbreite / Gratlaenge (1122: 2 x 1,34 / 9,27 = 0,289); darueber verdeckt die Laterne den Grat (Fach-Mediane s < 0,25 sprangen auf 45-50 m)",
+   "wirkung": "oberer Ring des Punktedachs",
+   "herleitung": "tools/dach_punkte.py:s_oben_herleiten"
   }
  },
  "weitere": [

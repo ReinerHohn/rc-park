@@ -17,6 +17,7 @@ A_MIN = d^2 (kleinster druckbarer Querschnitt; duenner = Haarfaden, traegt nicht
 vergleichen(V0,F0,V1,F1): Schweben, das erst im zweiten Netz (z. B. Viewer-Vereinfachung) entsteht.
 Exit 0 = nichts schwebt, 4 = schwebende Teile (mit --tor), 1 = Aufruf/Datei falsch. CPU, Schwabentor 630k Dreiecke ~1 min.
 Aufruf: /media/oem/scan/venv-seg/bin/python -I tools/schweben_pruefen.py modelle/stl/schwabentor-1122_1-87.stl --tor
+Verwandt: tools/lose_teile.py (Koerperzahl split), tools/viewer_v2_bauen.py (Vereinfachung), bauteile.laterne_sitz.
 """
 import sys, os, json, argparse
 import numpy as np

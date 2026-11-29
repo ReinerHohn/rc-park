@@ -613,3 +613,8 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 - FEHLER zuerst: Runde-3-Aussage 'Balken = Weihnachtsbaum/Fahrleitung' war FALSCH (Maske 0 %% im Band, ohne 1129-Fotos kappa ebenfalls 0,75); Ursache: Kante springt zwischen zwei Lagerfugen (z_beob 5,50 / 6,00). Hauptfotowahl in steine_aus_foto haengt weiter am Vorlauf-STL (nur das Material ist stabil).
 - w00: Quader-Tor-Mehrheit -> mit STL 1128i und 1129a beide Quader (Eckquaderstreifen), Bild /media/oem/rcdaten/tmp/agent_nordfenster_1129/w00foto_a_r4_klein.jpg.
 - Relief w01_foto: es kippt kanten_vb (ist_vb, Vorbau-Abbild 8,01 -> 6,80 m2 bei frueher belegt 9,39 -> 4,75), NICHT dach (unter Vordach 6,05 -> 4,61 m2, also kleiner); Zone 19,84 -> 10,57 m2 - der Ausschluss ist nicht gewachsen, die Zone ist geschrumpft.
+
+## 29.11. 17:40 Dach als Vektor aus triangulierten Punkten (Agent a364c777, Zweig worktree-agent-a364c777b8695d3a3, nicht gemergt)
+- Neu: tools/dach_punkte.py (Stufe bauplan_dach_punkte nach bauplan_dachflaeche_foto), bauteile.zeltdach_aus_punkten (Hook in dach_aus_profil, baut nur bei 'gewaehlt'; DACH_PUNKTE=1 = Probe), test_dach_punkte.py (rot zuerst: Ecken 0,12 m/Modell zwei_knicke -> Fix Spitze an der ungeoeffneten Maske + Rauschgrenze), Register 4 Konstanten.
+- Stand 032940: Traufecken z 37,80-38,08 (13-25 Fotos), Knick s 0,662 z 40,30, Ueberstand 0,86-1,35 m; F1 Dachflaeche 0,760->0,783, Traufe 0,664->0,683 (V3_a 0,794/0,697).
+- Laser rot (+1,30 m, Parallelversatz, MAD 0,08) -> Stufe waehlt NICHT. V3 im Kettenrahmen (ICP s 1,0347) ebenso +1,2 m: Ursache Rahmen/Massstab gegen DOM1, nicht Huelle. Bilder bestand/dach_punkte_schnitt_1129.png, dach_punkte_foto_v3_alt_neu_1129.jpg, dach_punkte_profil_ecken_1129.jpg.

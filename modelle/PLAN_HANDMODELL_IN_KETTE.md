@@ -155,3 +155,4 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Bleibt gueltig: Uhr = Goldmaske zerrissen (Bild neben_detail_uhr_f00); Fenster f01/f03 V3 vorn ueber Steingewaende; Punktedach schlaegt Huelle am Foto-F1
   (Dachflaeche 0,760 -> 0,783, V3 0,794; Traufe 0,664 -> 0,683, V3 0,697; 48-50 Fotos) - Verfahrensgewinn klein, Abstand zu V3 halbiert.
 - Bild beweis_dachprofil_v3_gegen_1129a.png ist ein Rahmenvergleich ohne Abgleich -> umbenannt in *_FALSCHER_RAHMEN.png.
+- UMSETZUNG Dach (29.11. 17:40, Agent a364c777, Zweig worktree-agent-a364c777b8695d3a3): Rezept 1 Punkte ✓ (tools/dach_punkte.py), 2 Bauart ✓ (bauteile.zeltdach_aus_punkten), 3 Vektor ✓, 4 Tor: F1 Dach 0,783 / Traufe 0,683 >= alt 0,760/0,664 ✓, Laser ✗ +1,30 m (V3 im selben Rahmen ebenso; Rahmen-Befund) -> nicht gewaehlt.
