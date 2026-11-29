@@ -13,6 +13,8 @@ KERNMETHODE: Form aus Fotos, Wolke/DOM1 nur Veto. Vorbild tools/vordach_profil.p
  4. FORM je Foto zwischen z_t und Fuss: h(s) = h_t - (h_t - h_f) * g^-1(s; c), s = (z - z_t)/(z_f - z_t), g wie vordach_profil (c = 0 gerade, c > 0 geschweift =
     flach an der Traufe/steil oben = glockig, c < 0 gewoelbt). h_t, h_f je c per Ausgleich, c = kleinster Fehler. Familie gilt, wenn >= MIN_FOTOS Fotos sie
     waehlen und sie die Mehrheit hat (Formfamilie aus >= 3 Fotos).
+    29.11.2026: fuer den Segment-Polygonzug wird der Fuss NICHT aus dieser knickfreien Familie uebernommen, sondern je Foto gemeinsam mit dem Knick gemessen
+    (fuss_segmente_foto, Konsens fuss_konsens, Block 'fuss_segmente'; --fuss_familie = alter Weg). Synthetisch hebt die Familie den Fuss eines Aufschiebling-Dachs um 0,5 m.
  5. Fussquerschnitt: spitze_aus_umriss.querschnitt aus h_f je Blickrichtung (eckig/rund, Lage, Halbseite).
  6. DOM1-VETO (23.11.2026, war bis dahin nur angekuendigt): Laser-Isolinien je 0,1 m Hoehe (Regeln wie dach_profil_wolke.dom1_veto, Klippe an der Traufe) in den
     Block 'dom1_veto'; bauteile.flaeche_aus_foto setzt jede Ringseite, die > 0,3 m ausserhalb steht, auf die Isolinie (Traufring bleibt). Schwabentor-1122p ohne Veto:
@@ -170,12 +172,15 @@ def knoten_guard(knoten, eave, fuss):
     return None
 
 
-def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K_MAX):
+def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K_MAX, z_hi=None, x_start=None):
     """Je Foto: bester Polygonzug mit 1..k_max Segmenten (Analyse durch Synthese wie foto_form, Fuss fest z_f). Grob-Gitter fuer einen Knick, Musterverfeinerung,
-    weitere Knicke durch Einfuegen in jedes Segment + Verfeinerung. -> {k: (knoten, fehler)} | None (zu wenige Hoehen)."""
-    zz = np.array([z for z in hz if z_t + 0.3 <= z <= z_f + 0.8])
+    weitere Knicke durch Einfuegen in jedes Segment + Verfeinerung. -> {k: (knoten, fehler)} | None (zu wenige Hoehen).
+    z_hi (29.11.2026, fuss_segmente_foto): feste Obergrenze der Vergleichshoehen statt z_f + 0,8 und Aufsatz bis dorthin - nur so sind Restfehler verschiedener
+    Fusshoehen vergleichbar. x_start: Startlage des Knicks (t, Hoehenanteil) statt Grob-Gitter (Nachbar-Fusshoehe)."""
+    z_hi_ = z_f + 0.8 if z_hi is None else float(z_hi)
+    zz = np.array([z for z in hz if z_t + 0.3 <= z <= z_hi_])
     if len(zz) < 15: return None
-    auf = aufsatz(fuss[0], fuss[1], z_f); cache = {}
+    auf = aufsatz(fuss[0], fuss[1], z_f, hoehe=max(1.5, z_hi_ + 0.3 - z_f)); cache = {}
     def fehler(x):
         key = tuple(np.round(x, 3))
         if key in cache: return cache[key]
@@ -199,7 +204,7 @@ def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K
         return x, f
     erg = {1: (knoten_aus_x([], z_t, z_f), fehler(np.array([])))}
     if k_max >= 2:
-        g = min(((fehler(np.array([t, s])), (t, s)) for t in SEG_GITTER for s in SEG_GITTER), key=lambda q: q[0])
+        g = min(((fehler(np.array([t, s])), (t, s)) for t in SEG_GITTER for s in SEG_GITTER), key=lambda q: q[0]) if x_start is None else (fehler(np.array(x_start, float)), tuple(x_start))
         x, f = verfeinern(g[1], g[0]); erg[2] = (knoten_aus_x(x, z_t, z_f), f); xb = x
         for k in range(3, k_max + 1):
             kn = knoten_aus_x(xb, z_t, z_f); best = (np.inf, None)
@@ -294,6 +299,43 @@ def segmente_auswerten(je, eave, fuss, z_t, z_f):
     out.update(gueltig=True, k=k, knoten=[[round(t, 3), round(z, 2)] for t, z in kn], je_knoten=jk, neigung_grad=segment_neigungen(kn, eave, fuss),
                fehler_median=round(float(np.median([j["fits"][k][1] for j in gut if k in j["fits"]])), 3), grund=None, verworfen=gruende,
                form="gerade" if k == 1 else f"{k} gerade Segmente ({k - 1} Knick{'e' if k > 2 else ''})")
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# FUSSHOEHE MIT KNICK (29.11.2026, Ursache-Agent Dach Schwabentor-1122, Hoehen-Tor +1,25 m): die Fusshoehe z_f kam aus foto_form, also aus der Familie g(t; c)
+# OHNE Knick, und wurde dann fuer den Polygonzug festgehalten. Bei einem Dach mit Aufschiebling/Knick passt die knickfreie Kurve nur mit einem zu HOHEN Fuss
+# (synthetisch: wahrer Fuss 27,5, foto_form-Median 28,0 = Gitterrand); der Polygonzug kann das nur am Knick ausgleichen, die obere Flaeche kippt nach aussen.
+# Hier: je Foto Fusshoehe UND Knick gemeinsam (gleiches Gitter z_fs wie foto_form, feste Vergleichshoehen bis max(z_fs) + 0,8), Restfehler je z_f, Scheitel der
+# Parabel; Foto zaehlt nur, wenn beide Nachbarn um >= SEG_BESTIMMT_M schlechter sind (sonst sieht es den Fuss nicht); Konsens Median nach MAD-Ausreissern
+# (wie segmente_auswerten) aus >= MIN_FOTOS Fotos, sonst bleibt der Familien-Fuss (gemeldet).
+def fuss_segmente_foto(maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz):
+    """Je Foto: Restfehler des besten Polygonzugs (1 oder 2 Segmente) je Fusshoehe z_f aus z_fs. -> dict(fehler {z_f: f}, z_f, bestimmt, grund) | None."""
+    z_fs = sorted(float(z) for z in z_fs); z_hi = max(z_fs) + 0.8; fe = {}; xs = None
+    for z_f in z_fs:
+        erg = foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=2, z_hi=z_hi, x_start=xs)
+        if erg is None: return None
+        f_ = min(float(erg[k][1]) for k in erg)
+        if np.isfinite(f_): fe[round(z_f, 2)] = f_
+        if 2 in erg and np.isfinite(erg[2][1]): xs = [v for t, z in erg[2][0][1:-1] for v in (t, (z - z_t) / (z_f - z_t))]
+    if len(fe) < 3: return None
+    zk = sorted(fe); i = int(np.argmin([fe[z] for z in zk])); out = dict(fehler={str(z): round(fe[z], 4) for z in zk})
+    if i == 0 or i == len(zk) - 1: out.update(z_f=zk[i], bestimmt=False, grund="Minimum am Gitterrand"); return out
+    a_, b_, c_ = fe[zk[i - 1]], fe[zk[i]], fe[zk[i + 1]]; h_ = zk[i + 1] - zk[i]
+    # Scheitel der V-Form (Restfehler = mittlerer Betrag -> zwei Geraden gleicher Steigung): Versatz h (a - c) / (2 (max(a, c) - b))
+    dz = 0.5 * h_ * (a_ - c_) / max(max(a_, c_) - b_, 1e-9); z_ = zk[i] + float(np.clip(dz, -h_ / 2, h_ / 2))
+    # Bestimmtheit wie beim Knick (SEG_PROBE x Dachhoehe, auf ganze Gitterschritte aufgerundet): diese Verschiebung muss den Restfehler um >= SEG_BESTIMMT_M erhoehen
+    m_ = max(1, int(math.ceil(SEG_PROBE * (z_ - z_t) / h_ - 1e-9))); tief = min(fe[zk[j]] for j in (i - m_, i + m_) if 0 <= j < len(zk)) - b_ if (i - m_ >= 0 or i + m_ < len(zk)) else 0.0
+    if tief < SEG_BESTIMMT_M: out.update(z_f=round(z_, 3), bestimmt=False, grund=f"flaches Tal ({tief:.3f} m < {SEG_BESTIMMT_M} bei +-{m_ * h_:.2f} m)"); return out
+    out.update(z_f=round(z_, 3), bestimmt=True, grund=None, tal_m=round(tief, 3)); return out
+
+
+def fuss_konsens(je, z_alt):
+    """je: Liste dict(foto, gut, z_f, bestimmt). -> Block {gueltig, z_fuss, streuung, fotos, ausreisser, unbestimmt, z_fuss_familie, grund}."""
+    gut = [j for j in je if j.get("gut")]; b = [j for j in gut if j.get("bestimmt")]; out = dict(z_fuss_familie=round(float(z_alt), 2), fotos_gut=len(gut), unbestimmt=len(gut) - len(b))
+    if len(b) < MIN_FOTOS: out.update(gueltig=False, grund=f"Fuss nur in {len(b)} guten Fotos bestimmt (verlangt {MIN_FOTOS}) - Familien-Fuss bleibt"); return out
+    z = np.array([j["z_f"] for j in b], float); m_ = _mad(z); keep = np.abs(z - np.median(z)) <= 3 * 1.4826 * max(m_, 0.01)
+    out.update(gueltig=True, z_fuss=round(float(np.median(z[keep])), 2), streuung=round(_mad(z[keep]), 2), fotos=int(keep.sum()), ausreisser=int((~keep).sum()), grund=None)
     return out
 
 
@@ -739,6 +781,7 @@ def main(argv=None):
     ap.add_argument("--ohne_dom1", action="store_true", help="kein DOM1-Veto der Fotoflaeche (nur Test)")
     ap.add_argument("--neue-masken", type=int, default=250, help="hoechstens so viele fehlende Himmelsmasken neu rechnen (CPU ~1,3 s je Foto; 0 = nur Cache wie bis 28.11.)")
     ap.add_argument("--ohne_segmente", action="store_true", help="kein Segment-Profil (alter Stand: nur Familie g(t; c); Vergleich/Rotprobe)")
+    ap.add_argument("--fuss_familie", action="store_true", help="Fuss des Polygonzugs aus der Familie g(t; c) wie bis 29.11.2026 (Vergleich/Rotprobe)")
     a = ap.parse_args(argv)
     od = os.path.dirname(os.path.abspath(a.objekt)); Au = os.path.join(od, "audit"); pp = a.profil or os.path.join(Au, "dach_profil.json")
     try: D = json.load(open(pp))
@@ -807,7 +850,24 @@ def main(argv=None):
         E.update(auswerten(je, n_max)); E["je_foto"] = je
         # 25.11.2026 DACHPROFIL ALS FOLGE GERADER SEGMENTE (Kette 1122zd, Turmdach zerstueckelt): auch wenn die Familie uneins ist (ein Knick spaltet die c-Stimmen)
         if not a.ohne_segmente and len(je) >= MIN_FOTOS:
-            E["segmente"] = segmente_block(je, sicht, A, eave, fuss, z_t, float(E.get("z_fuss") or np.median([j["z_fuss"] for j in je])), unterbau, n_max)
+            z_f_seg = float(E.get("z_fuss") or np.median([j["z_fuss"] for j in je]))
+            if not a.fuss_familie:      # 29.11.2026: Fuss gemeinsam mit dem Knick messen (fuss_segmente_foto), nicht aus der knickfreien Familie uebernehmen
+                fj = []
+                for j in je:
+                    if j["foto"] not in sicht or j["hoehen"] < GUT_DECKUNG * n_max: continue
+                    mk_, pj_, C0_, hz = sicht[j["foto"]]; r_ = fuss_segmente_foto(mk_, pj_, A, C0_, eave, fuss, z_t, z_fs, unterbau, hz)
+                    if r_ is None: continue
+                    r_.update(foto=j["foto"], gut=bool(min(r_["fehler"].values()) <= GUT_FEHLER)); fj.append(r_)
+                FK = fuss_konsens(fj, z_f_seg); FK["je_foto"] = fj; FK["quelle"] = "dachflaeche_aus_umriss.fuss_segmente_foto: Fusshoehe und Knick gemeinsam je Foto (Gitter z_fs), Konsens Median"
+                import schwellen_beleg as SB
+                FK["schwellen_herleitung"] = [SB.herleitung_eintrag("FUSS_PROBE_M", SEG_PROBE * (z_f_seg - z_t), f"SEG_PROBE {SEG_PROBE} x Dachhoehe {z_f_seg - z_t:.2f} m (wie die Knick-Bestimmtheit), "
+                                                                    f"aufgerundet auf Gitterschritte {float(z_fs[1] - z_fs[0]):.2f} m; Talmindesttiefe SEG_BESTIMMT_M {SEG_BESTIMMT_M} m", None),
+                                              SB.herleitung_eintrag("FUSS_GITTER", [float(min(z_fs)), float(max(z_fs))], "dasselbe Gitter z_fs wie foto_form (Knick der Halbbreite -1,5 .. +0,5 m), Vergleich bis max + 0,8 m", None)]
+                E["fuss_segmente"] = FK
+                print(f"FUSS MIT KNICK: " + (f"z {FK['z_fuss']} (Streuung {FK['streuung']}, {FK['fotos']} Fotos, {FK['ausreisser']} Ausreisser, {FK['unbestimmt']} unbestimmt) statt Familie {FK['z_fuss_familie']}"
+                                             if FK["gueltig"] else FK["grund"]))
+                if FK["gueltig"]: z_f_seg = float(FK["z_fuss"]); E.update(z_fuss_familie=E.get("z_fuss"), z_fuss=z_f_seg)
+            E["segmente"] = segmente_block(je, sicht, A, eave, fuss, z_t, z_f_seg, unterbau, n_max)
             SG = E["segmente"]
             print(f"SEGMENTE: " + (f"{SG['form']} - Knoten (t, z) {SG['knoten']}, Neigung je Segment {SG['neigung_grad']} Grad, Stimmen {SG['stimmen']} aus {SG['fotos_gut']} guten Fotos, "
                                    f"je Knick {[(q['z'], q['fotos'], q['streuung_z']) for q in SG['je_knoten']]} (z, Fotos, Streuung m), Restfehler {SG['fehler_median']} m"
