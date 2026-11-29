@@ -35,7 +35,9 @@ if not DS.verfuegbar():
     print("SKIP Spur-Teil: strace fehlt"); sys.exit(1 if F else 0)
 basis = "/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan/rc-park_tmp") else os.path.join(os.path.dirname(T), ".test_tmp")
 os.makedirs(basis, exist_ok=True)
-W = tempfile.mkdtemp(prefix="test_bau_cache_", dir=basis); Z0 = tempfile.mkdtemp(prefix="test_bau_cache_zaehler_")
+W = tempfile.mkdtemp(prefix="test_bau_cache_", dir=basis); Z0 = tempfile.mkdtemp(prefix="test_bau_cache_zaehler_", dir=tempfile.gettempdir())
+# AUSNAHME System-Temp (29.11., bewusst): der Zaehler (wenige Bytes, im finally entfernt) muss AUSSERHALB der vom Bau-Cache erfassten Pfade liegen -
+# auf der Datenplatte gilt z.txt als Ausgabe des Baus und wird bei einem Treffer zurueckgeschrieben (Fall 3 schlug dann fehl, selbst geprueft).
 try:
     os.makedirs(os.path.join(W, "audit")); os.makedirs(os.path.join(W, "stl"))
     open(os.path.join(W, "objekt.json"), "w").write('{"hoehe": 3}')

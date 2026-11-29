@@ -29,7 +29,7 @@ def lauf(*a, **k): raise AssertionError("darf im Rueckfall nicht laufen")
 
 
 def main():
-    d = tempfile.mkdtemp(prefix="test_sp_warn_"); log = os.path.join(d, "kette.log"); open(log, "w").close()
+    d = __import__("pfade").temp_ordner(prefix="test_sp_warn_"); log = os.path.join(d, "kette.log"); open(log, "w").close()
     SP._gpu_belegt_mb = lambda: 6900                                     # GPU fast voll (gemockt)
     A = [dict(name="bestand_tor", cmd=["true"], liest=["/x/a"], schreibt=["/x/b"]), dict(name="konvergenz", cmd=["true"], liest=["/x/a"], schreibt=["/x/c"])]
     env = {"RCPARK_STUFEN_PARALLEL": "1", "RCPARK_GPU_MB": "0", "RCPARK_RAM_MB": "11000"}

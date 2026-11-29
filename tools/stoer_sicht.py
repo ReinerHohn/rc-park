@@ -3,6 +3,7 @@
 ein reines Laubfoto war "Bestfoto" mit F1 0,94 - Laub hat ueberall Kanten, jede Modellkante gilt als bestaetigt).
 FEHLERKLASSE: Verdeckung durch Dinge, die das Modell nie hat (Baeume, Menschen, Fahrzeuge, Schilder ...), wurde in Messung UND Formstufe nicht ausgeschlossen.
 Synonyme: Stoermaske, Verdeckung, Fremdverdeckung, Baumfoto, Laub, Geaest, Vordergrund, Sicht nach Maske.
+Verwandt: tools/foto_stoermaske.py (erzeugt die Masken), tools/teil_fotoform.py (--stoermaske), tools/ebene_sicht.py (Fremdverdeckung durch Nachbarhaeuser). Vorlaeufer: Drahtmaske der Stabilkarten.
 
 Nur numpy/cv2 (keine GPU). Die Masken selbst macht tools/foto_stoermaske.py (SegFormer/OWLv2, 255 = benutzen, 0 = Stoerer; Gebaeudeteile/Statuen
 werden dort NIE maskiert). Hier nur, WIE sie wirken:
