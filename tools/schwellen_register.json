@@ -1337,6 +1337,13 @@
    "wert": 3.0,
    "beleg": "gemessen 29.11. an allen kappa-gewaehlten Kanten Schwabentor 1129a/1129b (Skript /media/oem/rcdaten/tmp/agent_nordfenster_1129/kappa_merkmale.py): echte Kanten kappa/Sweep-IQR 0,5 / 0,7 / 1,1 / 1,8, Fehlkante Nord z 5,755 (Foto: glatte Quader, kein Balken) 4,7; Mitte (geometrisch ~2,9) gerundet. Nur 1 Fehlfall - ANNAHME bis weitere Faelle",
    "wirkung": "kappa-Ausladung gegen Sweep derselben Kante -> unbestimmt (nicht bauen); Gestalt nur kleiner/weg, nie groesser"
+  },
+  "tools/stand_huelle.py:AUSSEN_MAX_ANTEIL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "herleitung": "tools/stand_huelle.py:kopiergrenze",
+   "beleg": "29.11. Stand 032940: Stand selbst 1,8 GB (Kopie dessen, was der Lauf schreibt); offene Aussendateien 3,55 GB, davon Eingaben SfM-Punkte 0,37-1,9 GB / LoD2 1,5 GB / Wolke 0,55 GB = andere Datenklasse -> Fingerabdruck statt Kopie; Kopie kleinste zuerst bis 1 x Standgroesse (Stand hoechstens doppelt)",
+   "wirkung": "nur Reproduzierbarkeit (Kopie vs. Fingerabdruck einer Aussendatei im eingefrorenen Stand), keine Gestalt, kein Bau"
   }
  },
  "weitere": [

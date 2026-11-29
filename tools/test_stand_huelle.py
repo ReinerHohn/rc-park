@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""test_stand_huelle.py - EINGEFROREN IST EINGEFROREN: ein Stand darf nicht still an Live-Dateien ausserhalb haengen (29.11.2026, synthetisch, CPU, < 5 s).
+Verwandt/Vorlaeufer: tools/test_teilbau_in_objekt.py (Verknuepfung statt Kopie), tools/test_bauteil_schleife.py (Guard/Code-Stand).
+ANLASS: stand_20261129_032940/daten/ebenen/ebenen.json -> /media/oem/scan/rc-park_daten/<ziel>/ebenen/<id>/sweep.npz (Live), Lauf 1129b ueberschrieb sie, Pod fehlten sie.
+  1. ROTE PROBE alter Stand (Ordner kopiert, Verweise nicht umgeschrieben): pruefen rc 5, 'abgebildet' nennt ebenen.json -> Live-sweep; lauf VERWEIGERT 'NICHT GESCHLOSSEN'.
+  2. einfrieren neu: pruefen rc 0 'Stand ist geschlossen'; ebenen.json zeigt in den Stand; kleine Aussendatei kopiert, grosse/Foto mit Fingerabdruck;
+     nach dem Laufende geaenderte Aussendatei NICHT uebernommen (laute Zeile).
+  3. Live-sweep danach ueberschrieben (Lauf 1129b): bestand_tor.kameras_je_ebene liest am Stand die EINGEFRORENEN 3 Fotos, nicht die 5 der Live-Datei.
+  4. Teilbau-Kopie (ueberlagerung): ebenen.json zeigt in die Kopie <aus>/daten, nicht in den Stand; Leser liest die Kopie (Kopie geaendert -> Leser sieht es).
+  5. Foto ausserhalb geaendert -> pruefen rc 5 (Fingerabdruck geaendert); npz-Textfeld mit Live-Pfad wird umgeschrieben.
+Rote Probe gegen den alten Code: RCPARK_TEST_BS=<alte bauteil_schleife.py> (z. B. git show HEAD~1:tools/bauteil_schleife.py > /x/bs_alt.py).
+Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_stand_huelle.py
+"""
+import os, sys, json, io, contextlib, time, shutil, importlib.util
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+os.environ["RCPARK_PLATZ_TOR"] = "test_ersetzt"; os.environ.pop("RCPARK_TEILBAU", None)
+import numpy as np
+import stand_huelle as SH
+if os.environ.get("RCPARK_TEST_BS"):
+    sp = importlib.util.spec_from_file_location("bauteil_schleife", os.environ["RCPARK_TEST_BS"]); BS = importlib.util.module_from_spec(sp); sp.loader.exec_module(BS)
+else: import bauteil_schleife as BS
+import bestand_tor as BT
+from pfade import temp_ordner
+
+FEHLER = []
+def pruef(ok, text):
+    print(("    ok " if ok else "    FEHLER ") + text)
+    if not ok: FEHLER.append(text)
+
+def still(f, *a, **k):
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o): r = f(*a, **k)
+    return r, o.getvalue()
+
+def pruefen_rc(sd):
+    r, out = still(BS.main, ["pruefen", sd]); return r, out
+
+td = temp_ordner("test_stand_huelle_")
+ZIEL = "sh_obj"
+# Live-Daten + Repo wie nach einem vollen Lauf
+D = os.path.join(td, "daten", ZIEL); R = os.path.join(td, "repo"); Z = os.path.join(R, "modelle", ZIEL)
+for d_ in (os.path.join(D, "ebenen", "w0"), os.path.join(D, "fassade"), os.path.join(D, "pipe"), os.path.join(Z, "audit"), os.path.join(R, "modelle", "stl"), os.path.join(R, "tools")):
+    os.makedirs(d_, exist_ok=True)
+np.savez(os.path.join(D, "ebenen", "w0", "sweep.npz"), fotos=np.array(["a.jpg", "b.jpg", "c.jpg"]), ref=np.array([0, 1, 2]))
+json.dump(dict(quelle="q", ebenen=[dict(id="w0", sweep=os.path.join(D, "ebenen", "w0", "sweep.npz"))]), open(os.path.join(D, "ebenen", "ebenen.json"), "w"))
+json.dump(dict(fassaden=[]), open(os.path.join(D, "fassade", "fassaden.json"), "w"))
+np.savez(os.path.join(D, "fassade", "wand.npz"), quelle=np.array([os.path.join(D, "ebenen", "w0", "sweep.npz")]), z=np.zeros(3))
+AUSSEN = os.path.join(td, "cache"); os.makedirs(AUSSEN)
+klein = os.path.join(AUSSEN, "bezug.npz"); np.savez(klein, x=np.arange(10))
+gross = os.path.join(AUSSEN, "wolke.npy"); np.save(gross, np.zeros(400000))          # 3,2 MB > Kopiergrenze (Stand ~ wenige kB)
+spaet = os.path.join(AUSSEN, "spaet.json"); json.dump({}, open(spaet, "w"))
+FOTOS = os.path.join(td, "fotoarchiv"); os.makedirs(FOTOS); foto = os.path.join(FOTOS, "p1.jpg"); open(foto, "wb").write(b"\xff\xd8" + b"x" * 100)
+json.dump(dict(name=ZIEL, stl=f"modelle/stl/{ZIEL}_1-87.stl", generator="true"), open(os.path.join(Z, "objekt.json"), "w"))
+json.dump(dict(bezug=klein, wolke=gross, spaet=spaet, bild=os.path.join(Z, "audit", "b.png"), log="Zeile mit /pfad/drin nicht gelesen"), open(os.path.join(Z, "audit", "tor.json"), "w"))
+open(os.path.join(R, "modelle", "stl", f"{ZIEL}_1-87.stl"), "wb").write(b"solid x\nendsolid x\n"); open(os.path.join(R, "modelle", f"{ZIEL}_gen.py"), "w").write("# gen\n")
+open(os.path.join(R, "tools", "gesamtkette.py"), "w").write("def main():\n    if dran('bauplan'):\n        bauen(B, 'bauen_mit_bauplan', z, log)\n")
+os.makedirs(os.path.join(D, "kanten", "bilder")); os.symlink(foto, os.path.join(D, "kanten", "bilder", "p1.jpg"))
+t_s = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 120)); t_e = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 60))
+json.dump(dict(quelle="q", schritte=[dict(stufe="LAUF_START", ok=True, zeit=t_s, ab="bauen", bis="vergleich"), dict(stufe="bauen_mit_bauplan", ok=True, rc=0, sekunden=150)],
+               lauf_ergebnis=dict(zeit=t_e, rc=0, abbruch="")), open(os.path.join(D, "gesamtkette_bericht.json"), "w"))
+for p_ in (klein, gross, foto, os.path.join(D, "ebenen", "w0", "sweep.npz")): os.utime(p_, (time.time() - 300, time.time() - 300))   # vor dem Laufende
+W = os.path.join(td, "w")
+
+# 1. ROTE PROBE: alter Stand (so fror einfrieren bis 29.11. ein: Ordner kopiert, Verweise unveraendert)
+SA = os.path.join(W, ZIEL, "stand_alt"); shutil.copytree(D, os.path.join(SA, "daten"), symlinks=True); shutil.copytree(Z, os.path.join(SA, "repo", "modelle", ZIEL))
+os.makedirs(os.path.join(SA, "repo", "modelle", "stl"))
+json.dump(dict(ziel=ZIEL, repo=R, daten=D, stl=f"modelle/stl/{ZIEL}_1-87.stl", lauf_start=t_s, lauf_ende=t_e, stufen={}), open(os.path.join(SA, "stand.json"), "w"))
+rc, out = pruefen_rc(SA)
+pruef(rc == 5 and "NICHT GESCHLOSSEN" in out and "abgebildet" in out and "ebenen.json -> " + os.path.join(D, "ebenen", "w0", "sweep.npz") in out,
+      f"1. ROTE PROBE alter Stand: pruefen rc {rc}, nennt ebenen.json -> Live-sweep ({out.splitlines()[0] if out else 'leer'})")
+try: still(BS.lauf, ZIEL, "uhr", SA, W); pruef(False, "1. ROTE PROBE lauf auf offenem Stand NICHT verweigert")
+except Exception as e: pruef(isinstance(e, BS.Verweigert) and "NICHT GESCHLOSSEN" in str(e), f"1. lauf auf offenem Stand VERWEIGERT ({type(e).__name__}: {str(e)[:90]})")
+
+# 2. einfrieren (neu): Stand geschlossen
+time.sleep(0.01); json.dump({"neu": 1}, open(spaet, "w"))                                # nach dem Laufende geaendert
+try: sd, out_e = still(BS.einfrieren, ZIEL, R, W, daten=D)
+except Exception as e: pruef(False, f"2. einfrieren: {type(e).__name__}: {e}"); sd, out_e = "", ""
+rc, out = pruefen_rc(sd)
+pruef(rc == 0 and out.startswith("Stand ist geschlossen"), f"2. einfrieren neu -> pruefen rc {rc}: {out.strip()[:120]}")
+ej = json.load(open(os.path.join(sd, "daten", "ebenen", "ebenen.json")))
+pruef(ej["ebenen"][0]["sweep"] == os.path.join(sd, "daten", "ebenen", "w0", "sweep.npz"), f"2. ebenen.json zeigt in den Stand ({ej['ebenen'][0]['sweep']})")
+tj = json.load(open(os.path.join(sd, "repo", "modelle", ZIEL, "audit", "tor.json")))
+pruef(tj["bezug"] == SH.aussen_ziel(sd, klein) and os.path.exists(tj["bezug"]), "2. kleine Aussendatei nach <stand>/aussen kopiert + umgeschrieben")
+AJ = json.load(open(os.path.join(sd, "aussen.json")))
+pruef(tj["wolke"] == gross and gross in AJ["fest"] and gross in AJ["zu_gross_nicht_kopiert"], "2. grosse Aussendatei (> Kopiergrenze) NICHT kopiert, Fingerabdruck")
+pruef(tj["spaet"] == SH.aussen_ziel(sd, spaet) and not os.path.exists(tj["spaet"]) and spaet in AJ["nach_laufende_nicht_uebernommen"] and "NACH dem Laufende" in out_e,
+      "2. nach dem Laufende geaenderte Aussendatei NICHT uebernommen, laute Zeile")
+pruef(tj["bild"] == os.path.join(sd, "repo", "modelle", ZIEL, "audit", "b.png") and tj["log"].startswith("Zeile mit"), "2. Objektordner-Pfad abgebildet, Logzeile unberuehrt")
+with np.load(os.path.join(sd, "daten", "fassade", "wand.npz")) as z_: q_ = str(z_["quelle"][0])
+pruef(q_ == os.path.join(sd, "daten", "ebenen", "w0", "sweep.npz"), f"2. npz-Textfeld umgeschrieben ({q_})")
+pruef(not any(".tmp" in v for v in AJ["kopiert"].values()), "2. keine .tmp-Pfade im Stand")
+
+# 3. Lauf 1129b ueberschreibt die Live-sweep -> Stand liest weiter die eingefrorene
+np.savez(os.path.join(D, "ebenen", "w0", "sweep.npz"), fotos=np.array(["a", "b", "c", "d", "e"]), ref=np.array([0, 1, 2, 3, 4]))
+_, _, info = BT.kameras_je_ebene(os.path.join(sd, "daten", "ebenen", "ebenen.json"), None)
+_, _, info_alt = BT.kameras_je_ebene(os.path.join(SA, "daten", "ebenen", "ebenen.json"), None)
+pruef(info.get("w0:kameras") == 3 and info_alt.get("w0:kameras") == 5, f"3. Leser am Stand: {info.get('w0:kameras')} Fotos (eingefroren 3); alter Stand las Live {info_alt.get('w0:kameras')}")
+
+# 4. Teilbau-Kopie liest die Kopie
+AUS = os.path.join(W, ZIEL, "teil_probe"); os.makedirs(AUS); BS.ueberlagerung(sd, AUS, ZIEL, R, code_tools=HIER)
+ej2 = json.load(open(os.path.join(AUS, "daten", "ebenen", "ebenen.json")))
+pruef(ej2["ebenen"][0]["sweep"] == os.path.join(AUS, "daten", "ebenen", "w0", "sweep.npz"), f"4. Teilbau-ebenen.json zeigt in die Kopie ({ej2['ebenen'][0]['sweep'][len(td):]})")
+np.savez(os.path.join(AUS, "daten", "ebenen", "w0", "sweep.npz"), fotos=np.array(["a", "b"]), ref=np.array([0, 1]))
+_, _, info2 = BT.kameras_je_ebene(os.path.join(AUS, "daten", "ebenen", "ebenen.json"), None)
+pruef(info2.get("w0:kameras") == 2, f"4. Leser im Teilbau liest die Kopie (2 Fotos nach Aenderung der Kopie, ist {info2.get('w0:kameras')})")
+tj2 = json.load(open(os.path.join(AUS, "repo", "modelle", ZIEL, "audit", "tor.json")))
+pruef(tj2["bild"].startswith(AUS + os.sep), "4. Objektordner-Verweis der Teilbau-Kopie zeigt in die Kopie")
+pruef(tj2["bezug"] == SH.aussen_ziel(AUS, klein) and os.path.exists(tj2["bezug"]), "4. Aussen-Kopie (Cache) der Teilbau-Kopie zeigt in <aus>/aussen, nicht in den Stand")
+
+# 5. Foto ausserhalb geaendert -> nicht mehr geschlossen
+open(foto, "ab").write(b"neu")
+rc, out = pruefen_rc(sd)
+pruef(rc == 5 and "fest" in out and "p1.jpg" in out, f"5. Foto ausserhalb geaendert -> pruefen rc {rc} (Fingerabdruck)")
+
+print(f"test_stand_huelle: {'ALLES OK' if not FEHLER else str(len(FEHLER)) + ' FEHLER'}")
+shutil.rmtree(td, ignore_errors=True)
+sys.exit(1 if FEHLER else 0)

@@ -512,6 +512,17 @@ def notiz(B, name, ok, **k):
     B["schritte"].append(dict(stufe=name, ok=ok, **k)); __import__("json_sicher").schreiben(B["_pfad"], B); print(f"    {name}: {k}", flush=True)
 
 
+def rahmen_waechter(B, Z):
+    """29.11.2026 (B1 LOGBUCH_KETTE_LAUFZEIT_2026-11-29: Stempel kippte 14/14 Laeufe mit der STL-Unterkante des Vorlaufs): Rahmen-Stempel der K-Dateien
+    (messprotokoll/RAHMEN.json) als Notiz 'rahmen_stempel'; anderer Stempel als im Vorlauf = rote Notiz mit lauter Zeile."""
+    import kamera_rahmen as KR_
+    st = KR_.aktuell(os.path.join(Z, "messprotokoll")) or {}
+    if not st.get("id"): notiz(B, "rahmen_stempel", False, fehler="kein Rahmen-Stempel (messprotokoll/RAHMEN.json) nach fototor_kameras"); return
+    vor, zeile = KR_.stempel_wechsel(B.get("schritte"), st["id"])
+    if zeile: print("    " + zeile, flush=True)
+    notiz(B, "rahmen_stempel", zeile is None, rahmen=st["id"], T_=st.get("T_"), vorlauf=vor, **({"fehler": zeile} if zeile else {}))
+
+
 def tor_urteil_notizen(B, erg, tag="", vereint=False):
     """25.11.2026 TOR-WIRKPROBE (tools/test_tor_wirkung.py, tools/tor_inventar.json): Urteile, die die Lage-Entscheidung NICHT kippen (lage_bestanden unveraendert,
     kein Abbruch), waren still - nur Logzeile. Jetzt je Urteil eine Notiz im Laufergebnis: rot (ok False -> 'NICHT in Ordnung: ...') bzw. 'OHNE URTEIL' (ok True,
@@ -1147,6 +1158,7 @@ def main():
         if dran(s_) and not os.path.exists(AU): notiz(B, s_, False, fehler=f"keine Ausrichtung {AU} - Stufe {s_} NICHT gelaufen")
     if dran("fototor") and os.path.exists(AU):
         rc_k = lauf(B, "fototor_kameras", [PYC, "-I", "tools/kameras_aus_buendel.py", ZR, "--ausrichtung", AU, "--fotos", FV] + (["--sparse", os.path.join(P, "sfm", "sparse", "0")] if os.path.exists(os.path.join(P, "sfm", "sparse", "0", "images.bin")) else []), log)[0]
+        if rc_k == 0: rahmen_waechter(B, Z)                               # 29.11.2026: Rahmen-Stempel im Bericht, Wechsel gegen den Vorlauf = laute Zeile
         if rc_k == 0: k_zusatz(B, Z, ZR, AU, FV, log, json.load(open(ZJ)))      # 28.11.2026: K-Dateien der Zusatzfotos (Handy), VOR kamera_plausibel / Foto-Tor / Wandbild / F1
         lauf(B, "kamera_plausibel", [PY, "-I", "tools/kamera_plausibel.py", Z, "--beiseite", "--tief=3"], log, ok=(0, 3))      # 16.11.2026: Kameras "am Mond" (Abstand/Zoom nicht trennbar) beiseitelegen, bevor ein Werkzeug sie benutzt
         kw = os.path.join(KD, "kam_wahl.json"); wahl = list(json.load(open(kw))) if os.path.exists(kw) else []
