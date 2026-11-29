@@ -73,7 +73,7 @@ FAMILIEN = {
     "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende",
                                      "bauplan_laibung", "bauplan_sohlbank", "bauplan_fenster_form_tor"], zonen=["fenster_"]),
     "laterne": dict(stufen=["bauplan_spitze_umriss", "bauplan_laterne_foto"], zonen=["laterne", "spitze"]),
-    "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto"], zonen=[]),
+    "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto"], zonen=["dachflaeche", "traufe"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)
     "treppenturm": dict(stufen=["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle"], zonen=["rund"]),
     "umgang": dict(stufen=["bauplan_umgang"], zonen=["umgang"]),
     "eckquader": dict(stufen=["bauplan_ortsteine"], zonen=["ortsteine"]),
