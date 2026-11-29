@@ -81,27 +81,34 @@ class Wand:
         """Gerader Stab von p = (u, z) nach q = (u, z), Breite b, von w0 bis w1 vor der Wand (Zeiger, Ziffernstriche, Leisten)."""
         p = np.array(p, float); q = np.array(q, float); d = q - p; d = d / np.linalg.norm(d); s = np.array([-d[1], d[0]]) * b / 2
         return self.huelle([(c[0], c[1], w_) for c in (p + s, p - s, q + s, q - s) for w_ in (w0, w1)])
-    def galerie(self, u0, u1, z_boden, z_holm, z_dach, w, pfosten=3, streben=6, z_fuss=None, boden=0.35, b=0.22, tafeln=True, knaggen=True, w_wand=-0.05):
+    def galerie(self, u0, u1, z_boden, z_holm, z_dach, w, pfosten=3, streben=6, z_fuss=None, boden=0.35, b=0.22, tafeln=True, knaggen=True, w_wand=-0.05,
+                bruestung=True, b_strebe=0.2, knagge_dicke=0.06):
         """Auskragende Holzgalerie / Holzerker vor einer Wand (GENERISCH, Nutzer 16.11.2026: "lerne daraus und baue generische Tools").
         u0..u1 Breite, z_boden Unterkante Schwelle, z_holm Oberkante Bruestung, z_dach Oberkante der Pfosten (Anschluss Vordach), w Ausladung.
         Teile: Bodenplatte, Schwelle und Holm als vorstehende Riegel, geschlossene Bruestung, 'pfosten' Pfosten (Zahl oder Liste von u-Lagen),
         tafeln=True: Fuellung zwischen den Pfosten oberhalb des Holms (bemalte Tafeln, verglaste oder verbretterte Felder), 7 cm hinter der Pfostenflucht;
         knaggen=True: dreieckige Knaggen beidseits jedes Pfostens im Bruestungsband; 'streben' Kopfstreben vom Wandfuss z_fuss unter den Boden (0 = keine).
-        Gemessen werden muessen nur u0, u1, z_boden, z_holm, z_dach, w und die Zahlen (am Foto zaehlen); Querschnitte sind Standardwerte = ANNAHME."""
+        Gemessen werden muessen nur u0, u1, z_boden, z_holm, z_dach, w und die Zahlen (am Foto zaehlen); Querschnitte sind Standardwerte = ANNAHME.
+        29.11.2026 (V3-Rezept in der Kette, tools/galerie_punkte.py): 'streben' auch als Liste von u-Lagen (am Foto gemessen), bruestung=False = offene Bruestung
+        (nur Holm + Schwelle + Knaggen, Feld dazwischen offen; Foto 113130: Wandbild hinter dem Holm sichtbar), b_strebe = Strebenbreite, knagge_dicke = Knaggenstaerke
+        (Druck: >= 0,8 mm bei 1:87 = 0,07 m). Standardwerte = bisheriges Verhalten (schwab_v3 unveraendert)."""
         K = self.kasten; ups = list(np.linspace(u0 + b / 2, u1 - b / 2, pfosten)) if np.isscalar(pfosten) else list(pfosten)
-        g = K(u0, u1, z_boden, z_boden + boden, w_wand, w) + K(u0, u1, z_boden, z_holm, w - 0.15, w) + K(u0, u0 + 0.15, z_boden, z_holm, w_wand, w) + K(u1 - 0.15, u1, z_boden, z_holm, w_wand, w)
+        g = K(u0, u1, z_boden, z_boden + boden, w_wand, w) + K(u0, u0 + 0.15, z_boden, z_holm, w_wand, w) + K(u1 - 0.15, u1, z_boden, z_holm, w_wand, w)
+        if bruestung: g = g + K(u0, u1, z_boden, z_holm, w - 0.15, w)
         g = g + K(u0 - 0.05, u1 + 0.05, z_holm - 0.20, z_holm + 0.08, w - b, w + 0.06) + K(u0 - 0.05, u1 + 0.05, z_boden, z_boden + 0.22, w - b, w + 0.05)       # Holm und Schwelle stehen vor
         for up in ups:
             g = g + K(up - b / 2, up + b / 2, z_boden, z_dach, w - b, w + 0.02)
             if knaggen:
                 for sg in (-1.0, 1.0):
-                    if u0 + 0.3 < up + sg * 0.5 < u1 - 0.3: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in (w - 0.02, w + 0.04)] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in (w - 0.02, w + 0.04)] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in (w - 0.02, w + 0.04)])
+                    kw_ = (w - 0.02, w - 0.02 + knagge_dicke)
+                    if u0 + 0.3 < up + sg * 0.5 < u1 - 0.3: g = g + self.huelle([(up + sg * b / 2, z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * (b / 2 + 0.38), z_holm - 0.2, w_) for w_ in kw_] + [(up + sg * b / 2, z_holm - 0.62, w_) for w_ in kw_])
         if tafeln:
             for ua, ub in zip(ups[:-1], ups[1:]): g = g + K(ua + b / 2 - 0.01, ub - b / 2 + 0.01, z_holm, z_dach, w - 0.17, w - 0.07)
             g = g + K(u0, u0 + 0.1, z_holm, z_dach, w_wand, w - 0.05) + K(u1 - 0.1, u1, z_holm, z_dach, w_wand, w - 0.05)                                      # Seiten geschlossen
         if streben and z_fuss is not None:
-            for us in np.linspace(u0 + 0.3, u1 - 0.3, streben):
-                g = g + self.huelle([(us + du, z_boden, w_) for du in (-0.1, 0.1) for w_ in (w - 0.3, w - 0.05)] + [(us + du, z_, w_wand) for du in (-0.1, 0.1) for z_ in (z_fuss, z_fuss + 0.35)])
+            hb_ = b_strebe / 2
+            for us in (np.linspace(u0 + 0.3, u1 - 0.3, streben) if np.isscalar(streben) else list(streben)):
+                g = g + self.huelle([(us + du, z_boden, w_) for du in (-hb_, hb_) for w_ in (w - 0.3, w - 0.05)] + [(us + du, z_, w_wand) for du in (-hb_, hb_) for z_ in (z_fuss, z_fuss + 0.35)])
         return g
     def ortgang_quader(self, first_u, first_z, steigung, bloecke, w, laenge=(0.65, 0.42), schicht=0.30, staerke=0.04, rand=0.25):
         """Stufenquader entlang der Ortgaenge eines Steilgiebels (GENERISCH): je Block (seite +1/-1 = Richtung +u/-u vom First, z_oben, z_unten) liegen Quader am Ortgang
@@ -1424,6 +1431,10 @@ def treppen_anteil(mesh, o, d, n, u0, u1, z0, z1, w_min=0.1, zelle=0.1, klein=(0
     return (kl / paare if paare else 0.0), paare
 
 
+GALERIE_BRUESTUNG_STANDARD = "offen"   # 29.11.2026 Baustein Wand.galerie in der Kette: Bruestungsfeld offen (Foto 113130: Wandbild zwischen Holm und Schwelle sichtbar); Wahl am Foto-F1 (Logbuch), GALERIE_BRUESTUNG=zu = geschlossen
+DRUCK_MIN_M = 0.8 * 87 / 1000.0        # Druck-Mindestmass 0,8 mm bei 1:87 in Metern (CLAUDE.md "Mindestmass 0,8 mm") - Knaggenstaerke der Ketten-Galerie
+
+
 def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     """Vorbauten (Erker, Galerie, Vordach, Balkon) aus dem Ebenen-Sweep an die Wand bauen (20.11.2026, GENERISCH; Liste: tools/vorbauten_bauplan.py
     -> audit/vorbauten_auto.json, Kettenstufe 'bauplan'). Je Gruppe ein Hoehenfeld w[zeile][spalte] (m vor der gemessenen Wand, Raster 'raster', Zeile 0 = oben):
@@ -1437,6 +1448,12 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     if os.path.exists(vpd) and os.environ.get("OHNE_VORDACH_PROFIL") != "1":
         try: VPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(vpd)).get("fassaden", []) if e.get("profil")}
         except Exception: VPJ = {}
+    # 29.11.2026 V3-REZEPT (Nutzer 29.11.: "Baukasten ist erlaubt ... wenn wir das 3D-Modell ins Kantenmodell rueckprojizieren und es gut passt"): Galerie-Punkte aus guten
+    # Fotos (tools/galerie_punkte.py: Strebenzahl/-lage/-fuss nach Mehrheit) -> Baustein Wand.galerie im Kasten-Zweig. OHNE_GALERIE_BAUKASTEN=1 = alter Weg (rote Probe).
+    GPJ = {}; gpd = os.path.join(os.path.dirname(os.path.abspath(datei)), "galerie_punkte.json")
+    if os.path.exists(gpd) and os.environ.get("OHNE_GALERIE_BAUKASTEN") != "1":
+        try: GPJ = {(e.get("id"), e.get("gruppe", 0)): e for e in json.load(open(gpd)).get("fassaden", []) if ((e.get("streben") or {}).get("anzahl") or 0) >= 2}
+        except Exception: GPJ = {}
     for F in J.get("fassaden", []):
         o = np.array(F["o"], float); d = np.array(F["d"], float); n = np.array(F["n"], float); ww = float(F.get("w_wand", 0.0))
         # 24.11.2026 (Risiko b, wandlage_fotokanten): Einbindung bis hinter die GESETZTE Wand (Front bleibt gemessen ww + Ausladung) - sonst Spalt, wenn die Wand hinter w_wand liegt
@@ -1463,7 +1480,10 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                 # 25.11.2026 (Nutzerentscheid 24.11. "Alle Masse muessen aus Fotos kommen"): Holzquerschnitt (Pfosten, Raehm, Knaggen) aus den Fotokanten statt 0,22 / 0,25 / 0,12 m
                 QS_ = holz_querschnitt(KM_)
                 ann.append("Holzquerschnitt: " + (QS_["quelle"] + "; " + QS_["tiefe_quelle"] if QS_ else "NICHT gemessen (kein Pfosten mit zwei Flanken, keine Konsolen) - Pfosten/Raehm/Knaggen nicht gebaut, Fotoauftrag Seitenansicht"))
-                if Br_.get("offen") and os.environ.get("OHNE_BRUESTUNG_OFFEN") != "1":
+                GP_ = GPJ.get((F.get("id"), gi_)) if QS_ else None          # Baustein Wand.galerie nur mit gemessenem Holzquerschnitt und Strebenzahl aus >= 3 Fotos
+                if GP_:
+                    pass                                                       # Schwelle/Boden/Holm/Knaggen/Streben/Pfosten baut unten Wand.galerie (nach der Pfostenliste)
+                elif Br_.get("offen") and os.environ.get("OHNE_BRUESTUNG_OFFEN") != "1":
                     # 24.11.2026 (1122w, Foto 113130: Schwelle, vorstehender Holm, dazwischen offen mit Knaggen an den Pfosten, Gemaelde dahinter sichtbar; Kette baute einen
                     # vollen Kasten): Riegel und Knaggen aus den Kantenpunkten (ebenen_masse.bruestung), Feld offen. Schwelle traegt Boden und Pfosten.
                     hu_ = Br_["holm_unten"]; hh_m = Kb["z_oben"] - hu_                                                 # gemessene Holmhoehe (Kantenband)
@@ -1519,8 +1539,23 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     # Kanten-Pfosten und Sweep-Pfostenspalten sind beide Fotomessungen - Sweep-Pfosten ohne Kanten-Pfosten in 0,6 m werden ergaenzt (nicht ersetzt).
                     neu_ = [float(u_) for u_ in (G_ or {}).get("pfosten") or [] if not any(abs(float(u_) - float(p_["u"])) < 0.6 for p_ in Pf)]
                     if neu_: Pf = sorted(Pf + [dict(u=u_, breite=None) for u_ in neu_], key=lambda p_: p_["u"]); ann.append("Sweep-Pfosten ergaenzt bei u %s" % ", ".join("%.2f" % u_ for u_ in neu_))
+                if GP_:
+                    # 29.11.2026 V3-REZEPT: Baustein Wand.galerie (Bauart des Handstands schwab_v3) mit Massen aus Fotos: Kasten (Schwelle unten, Holm oben, Breite) und
+                    # Ausladung = triangulierte Fotokanten (ebenen_masse), Pfostenlage = Kanten/Silhouette (+ Sweep), Holzquerschnitt = holz_querschnitt, Streben = Zahl/Lage/Fuss
+                    # aus guten Fotos (galerie_punkte, Mehrheit + MAD). ANNAHME (Baukasten): Bodenplatte, Holm-/Schwellenhoehe, Knaggenform, Strebe gerade.
+                    St_ = GP_["streben"]; bp_ = float(QS_["breite"]); z_top = (z_d + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
+                    zf_ = St_.get("z_fuss") if St_.get("z_fuss") is not None else (G_ or {}).get("z_fuss")
+                    ups_ = [min(max(float(p_["u"]), Kb["u0"] + bp_ / 2), Kb["u1"] - bp_ / 2) for p_ in Pf] if z_top > Kb["z_oben"] else []
+                    offen_ = os.environ.get("GALERIE_BRUESTUNG", GALERIE_BRUESTUNG_STANDARD) == "offen"
+                    teile.append(WG.galerie(Kb["u0"], Kb["u1"], Kb["z_unten"], Kb["z_oben"], z_top, wf, pfosten=ups_, streben=[float(u_) for u_ in St_["u"]] if zf_ is not None else 0,
+                                            z_fuss=float(zf_) if zf_ is not None else None, b=bp_, tafeln=False, knaggen=bool(ups_), w_wand=wi, bruestung=not offen_,
+                                            b_strebe=bp_, knagge_dicke=max(0.06, DRUCK_MIN_M)))
+                    ann.append("Baustein Wand.galerie (V3-Bauart): %d Streben bei u %s aus %d/%d guten Fotos (MAD max %.2f m), Fuss z %s; Bruestung %s; %d Pfosten; Bodenplatte 0,35 m, "
+                               "Holm/Schwelle 0,28/0,22 m, Knaggenform = ANNAHME (Baukasten)" % (St_["anzahl"], ", ".join("%.2f" % u_ for u_ in St_["u"]), St_["einig"], St_["fotos_gut"],
+                               max(St_.get("mad") or [0.0]), ("%.2f aus Fotos (MAD %.2f)" % (zf_, St_["z_fuss_mad"])) if St_.get("z_fuss") is not None else ("%s Sweep (Fotos uneinig)" % zf_),
+                               "offen (Holm, Schwelle, Knaggen)" if offen_ else "geschlossen", len(ups_)))
                 if z_d and z_d > Kb["z_oben"] + 0.5:
-                    for p_ in Pf if QS_ else []:
+                    for p_ in Pf if QS_ and not GP_ else []:
                         # 24.11.2026 (Kette 1122u: Abnahme "2 getrennte Koerper" = Pfosten f00 bei u 4,25 neben dem Kasten u -3,81..4,09 - stand frei zwischen Kasten und Raehm):
                         # Pfosten traegt Raehm und steht auf dem Kasten -> Mitte in dessen u-Bereich ziehen (Kanten-Pfostenlage und Kastenende uneinig = Messunschaerfe am Rand)
                         # 25.11.2026: Breite = eigene Kantenmessung (zwei Flanken), sonst Holzquerschnitt der Galerie (holz_querschnitt) - keine Festzahl 0,22 m mehr
@@ -1529,7 +1564,8 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                         up = min(max(float(p_["u"]), Kb["u0"] + bp / 2), Kb["u1"] - bp / 2)
                         if abs(up - float(p_["u"])) > 1e-6: ann.append("Pfosten u %.2f lag neben dem Kasten (u %.2f..%.2f) -> auf %.2f an dessen Ende gerueckt" % (p_["u"], Kb["u0"], Kb["u1"], up))
                         teile.append(KK(up - bp / 2, up + bp / 2, z_p0, z_d + 0.02, wf - tp, wf))
-                    if Pf and QS_ and QS_.get("gemessen"): ann.append("Pfosten %.2f x %.2f m aus Fotos (Geschwister ohne eigene Messung uebernehmen den gemessenen Querschnitt, ANNAHME gleiches Holz)" % (QS_["breite"], QS_["tiefe"]))
+                    if Pf and GP_: ann.append("Pfosten (Wand.galerie) %.2f x %.2f m = Holzquerschnitt der Galerie, ab der Schwelle bis zum Raehm" % (QS_["breite"], QS_["breite"]))
+                    elif Pf and QS_ and QS_.get("gemessen"): ann.append("Pfosten %.2f x %.2f m aus Fotos (Geschwister ohne eigene Messung uebernehmen den gemessenen Querschnitt, ANNAHME gleiches Holz)" % (QS_["breite"], QS_["tiefe"]))
                     elif Pf and QS_: ann.append("Pfostenbreite %s, Tiefe %.2f m (ANNAHME quadratisch)" % (", ".join(("%.2f m gemessen" % p_["breite"]) if p_.get("breite") else "%.2f m Holzquerschnitt" % QS_["breite"] for p_ in Pf), QS_["tiefe"]))
                     elif Pf: ann.append("%d Pfosten NICHT gebaut: Querschnitt nicht gemessen (Fotoauftrag Seitenansicht Galerie)" % len(Pf))
                     zt = V_["z_traufe"] if V_ else z_d + 0.3
@@ -1551,7 +1587,8 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                         ann.append("Vordach = ebene Platte (allgemeines Bauteil): Traufe und Wandanschluss gemessen, Ueberstand 0,25 m und Dachhaut 0,15 m Standard")
                 if KM_.get("ersatz"): ann.append(KM_["ersatz_annahme"])
                 belege.append(dict(seite="wand", element=f"Vorbau {F.get('id', '')} aus {'Fotokanten' if not KM_.get('ersatz') else 'Ersatzmessung ' + KM_['ersatz']}: Kasten z {Kb['z_unten']:.2f}-{Kb['z_oben']:.2f}, Breite {Kb['breite']:.2f}, Ausladung {KM_['ausladung']:.2f} m"
-                                   + (f", {Ko['anzahl']} Konsolen" if Ko else "") + (f", {len(Pf)} Pfosten" if Pf and z_d else "") + (", Vordach" if V_ and z_d else ""),
+                                   + (f", {Ko['anzahl']} Konsolen" if Ko else "") + (f", {len(Pf)} Pfosten" if Pf and z_d else "") + (", Vordach" if V_ and z_d else "")
+                                   + (f", Baustein Wand.galerie mit {GP_['streben']['anzahl']} Streben (galerie_punkte)" if GP_ else ""),
                                    quelle=KM_.get("quelle", "tools/ebenen_masse.py"), kasten=Kb, konsolen=(Ko or {}).get("anzahl"), konsolen_abstand=(Ko or {}).get("abstand"), strebenfuss=(St or {}).get("z_fuss"),
                                    pfosten_u=[p_["u"] for p_ in Pf], traufe=(V_ or {}).get("z_traufe"), anschluss=(V_ or {}).get("z_anschluss"), hinweis="ANNAHME: " + "; ".join(ann) if ann else ""))
                 continue

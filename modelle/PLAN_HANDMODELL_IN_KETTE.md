@@ -134,6 +134,8 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Laterne: Pfosten + Krempe + Zwiebel-Drehprofil -> Pfosten + Schichtprofil -> Agent Laterne/Turmhaube (gestartet 17:30).
 - Rundbogenfenster: Blendnische + Oeffnung + Sohlbank -> ein Rechteck -> Fenster-Agent umgestellt auf Verbund-Baustein.
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
+  ERGEBNIS 29.11. (Zweig worktree-agent-a260e41cba7fa95e9): Galerie = galerie_punkte (Streben aus guten Fotos) + Wand.galerie, vorbau_f00 F1 0,624 -> 0,667 (37 Fotos, V3 0,625) GEWAEHLT;
+  Vordach unveraendert (vordach_f00 0,581 alt / 0,580 neu / V3 0,502, 34 Fotos) - die Dach-Silhouette (Grat/Ortgang) wird in keiner Variante getroffen -> naechster Schritt Vordach.
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
