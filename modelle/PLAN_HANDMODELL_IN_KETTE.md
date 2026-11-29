@@ -123,3 +123,17 @@ Folgerung (Kette, kein Handwert): Dach, Laterne, Fensterverbund als parametrisch
    Vektorkoerper (Kreise, Boegen, Huellen, Bauteile.Wand.zifferblatt mit Ziffern/Zeigern), Raster nur fuer die Steinoberflaeche der Waende. Die Kette baut Uhr (Goldmaske
    der Fotos -> zerrissene Ziffern/Zeiger, Bild audit/neben_detail_uhr_f00.jpg im Stand 032940), Dach (Sichthuelle + Wolken-Schichtprofil) und Hoehenangleich als Raster.
    Konflikt: V3-Uhr ist gut WEIL sie Ziffernformen als Vorlage nutzt - fuer die Kette am 21.11. abgeschaltet ("kein Baukasten"). Entscheidung beim Nutzer.
+
+## UMSETZUNG ab 29.11.2026 17:30 – V3-Rezept fuer JEDES Bauteil (Nutzer: "nutzen wir das jetzt endlich auch mal?")
+Rezept je Bauteil: (1) Masse als PUNKTE aus guten Fotos (scharf, frontal/nah, Stoermaske frei, >= 3 Fotos, Mehrheit statt Median ueber alle),
+(2) Bauart-Baustein (Baukasten erlaubt, Nutzer 29.11.), (3) Vektor-Koerper, (4) Tor = Rueckprojektion gegen Fotokanten >= alte Variante + druckbar + Laser-Hoehenveto.
+Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
+- Tor Nord/Sued: Spitzbogen-Vektor -> schon Rezept (gleichauf) -> nur Punkt (1) Fotoguete pruefen.
+- Uhr Nord/Sued: Ring + 12 Ziffern + Zeiger -> Goldmaske (zerrissen) -> Agent Uhr laeuft.
+- Zeltdach + Knick + Ueberstand: 4 Traufecken + Gratknick -> Sichthuelle (+1,25 m) -> Agent Dach laeuft.
+- Laterne: Pfosten + Krempe + Zwiebel-Drehprofil -> Pfosten + Schichtprofil -> Agent Laterne/Turmhaube (gestartet 17:30).
+- Rundbogenfenster: Blendnische + Oeffnung + Sohlbank -> ein Rechteck -> Fenster-Agent umgestellt auf Verbund-Baustein.
+- Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
+- Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
+- Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
+- Steinoberflaeche: Raster (auch V3) -> bleibt.
