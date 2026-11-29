@@ -113,7 +113,11 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
   jetzt 1,4826 x MAD ab 3 Nahfotos (passend zum Median als Wert). Anteile der Unsicherheit: Randlage 1 px / 178 px = 0,56 %, Nahfotos 0,77 %.
 - **Grenzen von Lauf 5 (ehrlich)**: Abweichung 3,03 % bei Grenze 3 Sigma = 2,8 % - knapp. Die Randlage ist mit 1 px angesetzt (ANNAHME aus dem synthetischen Test); bei 2 px waere das Urteil wieder 'vereinbar'.
   Ein Widerlegungsversuch (Runde 3) gegen Lauf 5 steht aus. Unabhaengiger Gleichlauf: Laser-Faktor Hoehen-Tor 0,9692.
-- **Status R2**: OFFEN, Tendenz "Rahmen ~3 % zu gross" (Schild 2 Serien k 0,970 + Laser 0,969). Belegt erst mit Runde 3 oder dem Vor-Ort-Mass der Durchfahrt.
+- **WIDERSPRUCH 29.11. 11:50 (Dach-Agent a2cef06, Bericht; Zahlen von mir noch NICHT nachgelesen)**: gegen einen Massstabsfehler von 3 % spricht: dichte Wolke und Fotozug liegen im selben Rahmen,
+  das Wolkendach steht aber nur +0,12 .. +0,36 m ueber dem Laser (bei 3,5 % waeren es ~1,3 m); Laternenkoerper 21.11. +0,6 %. Der Fotozug des Dachs = Laserform + 1,20 m (Rest 0,05 m rms).
+  Die Fotos lehnen die Laserlage in allen Kameragruppen ab (Restfehler 0,133 -> 0,513). Schild (k 0,970, in 2,9 m Hoehe an der Nordwand) und Dach-Befund passen so nicht zusammen.
+  Folge: KEINE Massstabskorrektur im Kettenlauf vom 29.11. Entscheidung nur durch das Vor-Ort-Mass der Durchfahrt (O3) oder eine vom Laser unabhaengige triangulierte Dachkante.
+- **Status R2**: OFFEN, zwei widerspruechliche Belege; Schild allein: Tendenz "Rahmen ~3 % zu gross" (Schild 2 Serien k 0,970 + Laser 0,969). Belegt erst mit Runde 3 oder dem Vor-Ort-Mass der Durchfahrt.
 
 ## R12 Nachtrag 29.11. - neue Fotos des Nutzers (noch NICHT eingeordnet)
 - 40 Originale `IMG_20261129_100204 .. 102339` per USB vom Handy nach `/media/oem/rcdaten/schwabentor_fotos_nutzer_20261129/original` (151 MB), `mit GPS: 40 von 40`.
