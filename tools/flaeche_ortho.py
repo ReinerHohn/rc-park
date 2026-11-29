@@ -63,6 +63,9 @@ def kameras_laden(objekt, fotos=None):
             if nr.startswith(("dl_", "neu__")) and not c.get("vertrauen"): continue
             if "buendel_tor" in c and not c["buendel_tor"].get("ok"): continue
         pf = glob.glob(os.path.join(ROOT, obj["fotos_dir"], nr + ".*")) or glob.glob(os.path.join(ROOT, obj["fotos_dir"], nr + "_*"))
+        # 28.11.2026 (Dachwandbild-Agent): registrierte Zusatzfotos (Handy, tools/kameras_zusatz.py) liegen nicht in fotos_dir, sondern unter kamera.bild_datei -
+        # ohne diesen Rueckfall fielen 390 von 1317 Schwabentor-Kameras still aus jeder Foto-Dachstufe (Erfolgsmass = Nutzung, nicht Einordnung).
+        if not pf and isinstance(c.get("bild_datei"), str) and os.path.exists(c["bild_datei"]): pf = [c["bild_datei"]]
         if pf: out[nr] = (c, pf[0])
     return obj, out
 

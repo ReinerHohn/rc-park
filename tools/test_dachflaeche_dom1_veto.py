@@ -33,7 +33,7 @@ def wolke_aus_laser(hoehe, r_max=7.0, schritt=0.05, z_min=30.0):
     (dachflaeche_aus_umriss.veto_mehrheit). -> Pfad einer .npy (x, y, z) im Temp-Ordner."""
     import tempfile
     g = np.arange(-r_max, r_max + 1e-9, schritt); X, Y = [a.ravel() for a in np.meshgrid(g, g)]; Z = np.asarray(hoehe(X, Y), float); m = (Z > z_min) & (Z < 46.5)
-    p = os.path.join(tempfile.mkdtemp(), "wolke.npy"); np.save(p, np.c_[X[m], Y[m], Z[m]]); return p
+    p = os.path.join(__import__("pfade").temp_ordner(), "wolke.npy"); np.save(p, np.c_[X[m], Y[m], Z[m]]); return p
 
 
 D = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])

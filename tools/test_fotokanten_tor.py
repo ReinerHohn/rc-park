@@ -44,7 +44,7 @@ def foto(mesh, k):
 
 
 def main():
-    tmp = tempfile.mkdtemp(prefix="fktor_test_")
+    tmp = __import__("pfade").temp_ordner(prefix="fktor_test_")
     try:
         od = os.path.join(tmp, "modelle", "t"); os.makedirs(os.path.join(od, "messprotokoll")); os.makedirs(os.path.join(od, "audit", "himmel_cache"))
         fd = os.path.join(tmp, "daten", "t", "fotos"); os.makedirs(fd); os.makedirs(os.path.join(tmp, "modelle", "stl"))

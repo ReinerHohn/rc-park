@@ -84,7 +84,7 @@ mB = RB["beleg"].get("modi") or []
 pruef(any((not x["gueltig"]) and "Rand" in x["grund"] for x in mB), "B Randhaufen (Wand ausserhalb des erreichbaren Bands) gilt nicht als Modus")
 # C: Wolke Gegenseite
 RC = WL.entscheiden(eA, WL.wolke_modus(wolke(rng, 0.30), eA)[0])
-pruef(not RC["uebernommen"] and "Wolke bestaetigt nicht" in RC["grund"], f"C Wolke auf der Gegenseite -> Veto ({RC['grund'][:100]})")
+pruef(not RC["uebernommen"] and "Wolke widerspricht" in RC["grund"], f"C Wolke auf der Gegenseite -> Veto ({RC['grund'][:100]})")
 # D: Wand wirklich auf LoD2
 eD = ebene("D_wand", sweep_sim(rng, 0.0, 0.0, sockel=0.0))
 RD = WL.entscheiden(eD, WL.wolke_modus(wolke(rng, 0.0), eD)[0])
@@ -93,8 +93,8 @@ pruef(not RD["uebernommen"] and RD["neu_w"] == 0.0, f"D Wand auf LoD2 -> nicht v
 NE = dict(a=-0.3, b_u=0.0, c_z=0.0, u_ref=0.0, z_ref=0.0)
 eE = ebene("E_wand", sweep_sim(rng, -0.30, -0.30, sockel=-0.30), w=-0.30, neigung=NE); eE["auf_ebene_anteil"] = 0.9
 wwE = WL.wolke_modus(wolke(rng, -0.30), eE)[0]; RE = WL.entscheiden(eE, wwE)
-n_, an_, st_ = WL.kanten_beleg(eE)
-pruef(RE["uebernommen"] and RE["neu_w"] == -0.3 and RE["beleg"] == dict(w_fotokanten=-0.3, punkte=n_, auf_ebene_anteil=0.9, streuung=st_, ransac=True, w_wolke=wwE) and RE["grund"] == "Fotokanten belastbar, Wolke bestaetigt",
+n_, an_, st_, wl_ = WL.kanten_beleg(eE)                                       # 28.11. (merge-1128e): w = lotrechter Kanten-Median, Wolke nur Veto
+pruef(RE["uebernommen"] and RE["neu_w"] == wl_ and abs(wl_ + 0.3) <= 0.02 and RE["beleg"] == dict(w_fotokanten=wl_, w_ebene_bezug=-0.3, punkte=n_, auf_ebene_anteil=0.9, streuung=st_, ransac=True, w_wolke=wwE) and RE["grund"].startswith("Fotokanten belastbar, Wolke vereinbar"),
       f"E Nullkontrolle mit RANSAC-'neigung': Ergebnis und Beleg wie bisher ({RE['neu_w']}, {RE['grund']})")
 
 # F Werkzeug-Lauf (Fall A + Nullkontrolle E)

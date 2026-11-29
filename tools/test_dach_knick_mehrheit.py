@@ -53,7 +53,7 @@ def wolke(fehlende_seite=None, n=160000, seed=0):
     rng = np.random.default_rng(seed); x, y = rng.uniform(-AT, AT, (2, n)); r = np.maximum(np.abs(x), np.abs(y)); m = r >= AF
     x, y, r = x[m], y[m], r[m]; z = z_wahr(r) + rng.normal(0, 0.02, len(r))
     if fehlende_seite == "-n": k = ~((-y > np.abs(x)) & (z > ZT + 0.1)); x, y, z = x[k], y[k], z[k]
-    p = os.path.join(tempfile.mkdtemp(), "wolke.npy"); np.save(p, np.c_[x, y, z]); return p
+    p = os.path.join(__import__("pfade").temp_ordner(), "wolke.npy"); np.save(p, np.c_[x, y, z]); return p
 
 
 D0 = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])
@@ -108,7 +108,7 @@ pr(b5[0].get("klasse") is None and "Mehrheit Laser + Wolke" in h5 and "kostet" i
 
 # T6 TAUSCHTEST dach_profil_wolke: Seite -n ohne Wolke -> LUECKE mit Laser-Isolinie, kein Vormodell; --neu_messen mit anderem STL -> gleiche Scheiben
 import trimesh, dach_profil_wolke as DPW
-T = tempfile.mkdtemp(); os.makedirs(os.path.join(T, "audit")); Wn = wolke("-n", n=120000, seed=1)
+T = __import__("pfade").temp_ordner(); os.makedirs(os.path.join(T, "audit")); Wn = wolke("-n", n=120000, seed=1)
 rng = np.random.default_rng(2); wz = rng.uniform(20, 37.6, 40000); ws = rng.integers(0, 4, 40000); wt = rng.uniform(-6, 6, 40000)
 wand = np.c_[np.where(ws == 0, -6, np.where(ws == 1, 6, wt)), np.where(ws == 2, -6, np.where(ws == 3, 6, wt)), wz]
 np.save(Wn, np.vstack([np.load(Wn), wand]))

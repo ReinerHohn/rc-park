@@ -538,24 +538,31 @@ def sohlbank(koerper, W, sb, druck_min=None, einbinden=0.10):
     return koerper + W.kasten(u0, u1, z0, z1, wf - einbinden, wf + d), ann
 
 
-def linien_profil(W, u0, u1, profil, wf, einbinden=0.10, druck_min=None):
+def linien_profil(W, u0, u1, profil, wf, einbinden=0.10, druck_min=None, w_rueck=None):
     """WAAGERECHTES LINIEN-BAUTEIL (Gesims/Band/Verdachung, 24.11.2026) als Prisma ueber u0..u1: Querschnitt = konvexe Huelle der gemessenen Kantenpunkte
     (z, Ausladung a ab der Koerperflaeche wf) + Rueckseite 'einbinden' m IN der Flaeche. Ausladung/Hoehe unter Druckmindestmass werden angehoben (Vermerk).
+    w_rueck (29.11.2026, Kontakt-Guard linien_aus_json): Lage der Rueckseite, wenn die gebaute Wand in Bauteilhoehe tiefer liegt als wf - einbinden (Front bleibt gemessen).
     Liefert (koerper_teil, vermerke) oder (None, vermerke) bei unbrauchbarem Profil."""
     if druck_min is None: druck_min = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
     pr = sorted((float(z), float(a)) for z, a in profil); ann = []
     if u1 - u0 < druck_min or not pr or max(a for _, a in pr) <= 0: return None, [f"Linienbauteil u {u0:.2f}..{u1:.2f}: unbrauchbar (Laenge {u1 - u0:.2f}, Profil {pr})"]
     if max(a for _, a in pr) < druck_min: ann.append(f"Ausladung {max(a for _, a in pr):.3f} -> {druck_min:.3f} m (Druckmindestmass)"); pr = [(z, druck_min if a > 0 else a) for z, a in pr]
     if pr[-1][0] - pr[0][0] < druck_min: ann.append(f"Hoehe {pr[-1][0] - pr[0][0]:.3f} -> {druck_min:.3f} m (Druckmindestmass, nach oben)"); pr.append((pr[0][0] + druck_min, pr[-1][1]))
-    pts = [(u, z, wf + a) for u in (u0, u1) for z, a in pr] + [(u, z, wf - einbinden) for u in (u0, u1) for z in (pr[0][0], pr[-1][0])]
+    wr = wf - einbinden if w_rueck is None else min(float(w_rueck), wf - einbinden)
+    pts = [(u, z, wf + a) for u in (u0, u1) for z, a in pr] + [(u, z, wr) for u in (u0, u1) for z in (pr[0][0], pr[-1][0])]
     return W.huelle(pts), ann
 
 
-def linien_aus_json(koerper, datei, einbinden=0.10):
+def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
     """Gesimse, Baender, Verdachungen und Balkenkopf-Reihen aus tools/linien_bauteile.py (audit/linien_auto.json, Kettenstufe 'bauplan_linien', 24.11.2026).
     Lage der Koerperflaeche je Bauteil per Stab-Sonde (flaeche_w, 3 Stellen 0,15 m unter dem Profil, sonst darueber) - das Bauteil haengt an der GEBAUTEN Wand
     (Relief/Wandversatz), nicht an der Messebene. Masse (Hoehe je Kante, Ausladung, Stueckzahl, Teilung) aus den Fotos; ANNAHMEN stehen im JSON und im Beleg.
-    Ohne getroffene Flaeche wird nichts gebaut (nichts schwebend). Liefert (koerper, belege)."""
+    Ohne getroffene Flaeche wird nichts gebaut (nichts schwebend). Liefert (koerper, belege).
+    29.11.2026 KONTAKT-GUARD (Abnahme schwabentor-1122, Kette 1128i/1129a: 'Koerperzahl 4', loses Teil 4,6 x 11,6 x 8,6 mm = Band f00 z 2,35-3,10): die Sonde
+    0,15 m UNTER dem Band traf eine vorstehende Reliefzelle (w -0,17), in Bandhoehe lag die gebaute Wand 0,13 m tiefer -> Rueckseite 0,027 m VOR der Wand, Band frei.
+    Jetzt wird die gebaute Wand IN Bauteilhoehe gesucht (wand_hinter_streifen, 3 Hoehen, wie kastenkoerper_aus_wolkenrest): liegt sie hinter wf, reicht nur die
+    Rueckseite bis an sie (+ einbinden); Front/Profil bleiben aus den Fotokanten (Beleg rueckseite_verlaengert_m). Keine Wand bis luecke_max hinter wf -> NICHT gebaut
+    (Beleg 'kein Kontakt'). ANNAHME luecke_max 0,5 m wie kastenkoerper_aus_wolkenrest (groesster gemessener Wandversatz 0,42 m + Rand)."""
     if not os.path.exists(datei): return koerper, []
     try: J = json.load(open(datei))
     except Exception as e: return koerper, [dict(seite="wand", element="Linien-Bauteile NICHT gebaut", quelle=datei, hinweis=f"JSON nicht lesbar: {e}")]
@@ -569,10 +576,17 @@ def linien_aus_json(koerper, datei, einbinden=0.10):
         for B in F.get("bauteile", []):
             u0, u1 = float(B["u0"]), float(B["u1"]); wf = wand_bei([u0 + f * (u1 - u0) for f in (0.2, 0.5, 0.8)], float(B["z0"]), float(B["z1"]))
             if wf is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="keine Koerperflaeche an der Stelle getroffen")); continue
-            t_, ann = linien_profil(W_, u0, u1, B["profil"], wf, einbinden)
+            zp = sorted(float(z_) for z_, _a in B["profil"]); zp0, zp1 = zp[0], max(zp[-1], zp[0] + 1e-3)
+            ws = [w for w in wand_hinter_streifen(koerper, W_.a, W_.t, W_.n, u0, u1, wf - einbinden - luecke_max, wf, [zp0 + f * (zp1 - zp0) for f in (0.1, 0.5, 0.9)]) if w is not None]
+            if not ws:
+                belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut (kein Kontakt: keine gebaute Wand in Bauteilhoehe bis {luecke_max:.2f} m hinter der Sonde)",
+                                   quelle="tools/linien_bauteile.py; Kontakt-Guard bauteile.linien_aus_json (wand_hinter_streifen)", hinweis=f"Sonde w {wf:.3f} ausserhalb der Bauteilhoehe")); continue
+            verl = max(0.0, wf - min(ws))
+            t_, ann = linien_profil(W_, u0, u1, B["profil"], wf, einbinden, w_rueck=min(ws) - einbinden if verl > 0 else None)
             if t_ is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="; ".join(ann))); continue
             teile.append(t_)
-            belege.append(dict(seite="wand", element=f"{B['typ'].capitalize()} {fid} z {B['z0']:.2f}-{B['z1']:.2f} m, u {u0:.2f}..{u1:.2f}, Ausladung {B['ausladung']:.2f} m",
+            if verl > 0: ann = ann + [f"KONTAKT: Rueckseite um {verl:.2f} m bis an die gebaute Wand in Bauteilhoehe verlaengert (Sonde ausserhalb traf w {wf:.2f}), Front gemessen"]
+            belege.append(dict(seite="wand", rueckseite_verlaengert_m=round(verl, 3), element=f"{B['typ'].capitalize()} {fid} z {B['z0']:.2f}-{B['z1']:.2f} m, u {u0:.2f}..{u1:.2f}, Ausladung {B['ausladung']:.2f} m",
                                quelle="tools/linien_bauteile.py: waagerechte Fotokanten (Ebenen-Sweep, " + str(B.get("fotos")) + " Fotos)" + (f", Profil von Wand {B['uebertragen']}" if B.get("uebertragen") else ""),
                                z0=B["z0"], z1=B["z1"], u0=u0, u1=u1, ausladung=B["ausladung"], profil=B["profil"], wand_w=round(wf, 3), fehlende_kanten_haufen=len(B.get("haufen") or []),
                                hinweis="; ".join((B.get("annahmen") or []) + ann + [f"Ausladung aus {', '.join(sorted(set(str(k.get('aus') or '?') for k in B.get('kanten', []))))}"])))
@@ -719,12 +733,91 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         for (z0, r0, _), (z1, r1, _) in zip(P[:-1], P[1:]): teile.append(M.cylinder(z1 - z0 + 0.005, r0, r1, nseg).translate((x, y, z0)))
         teile.append(M.cylinder((kd[0] - P[-1][0] + 0.005) if kd else dz / 2, P[-1][1], P[-1][1], nseg).translate((x, y, P[-1][0])))
         if kd: teile += kd[1]
-        rk_, bel_kap = rund_kappen(M.batch_boolean(teile, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])))   # 25.11.2026 Abflachung aus Fototextur
+        # 28.11.2026 (Kette 1128e, Nutzer "Anbau-Dach schlecht"): das LoD2-Prisma des Anbaus (ANNAHME Flachdach auf Wandoberkante 13,69 m, Ecken ausserhalb des Kreises) stand
+        # als Kasten um das gemessene geschweifte Kegeldach (Spitze 14,30 m). Ein LoD2-Teil, dessen Grundriss der gemessene Rundkoerper deckt, wird durch ihn ERSETZT, nicht ergaenzt.
+        r_d_ = max([p[1] for p in P] + [float((H.get("dach") or {}).get("r_traufe") or 0.0)])
+        z_d_ = max(P[-1][0] + dz / 2, float((H.get("dach") or {}).get("z_spitze") or 0.0) if kd else 0.0)
+        # 28.11.2026 (Quellen-Waechter #104 rot): Gestalt ist der Foto-Rundkoerper, LoD2 nur die Lage des abgetragenen Teils -> Fotomass im Beleg mitgeben
+        koerper, bel_l = lod2_teil_durch_rund(koerper, lod2_teile_aus_objekt(datei), x, y, r_d_, z_d_,
+                                              foto_umriss=H.get("id") if H.get("mass_quelle") == "foto_umriss" else None); belege += bel_l
+        ans_, bel_a = rund_anschluss(koerper, x, y, P, kd[0] if kd else P[-1][0] + dz / 2, nseg); belege += bel_a
+        rk_, bel_kap = rund_kappen(M.batch_boolean(teile + ans_, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])))   # 25.11.2026 Abflachung aus Fototextur
         koerper = koerper + rk_; belege += bel_k + bel_kap
         belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
                            quelle=(f"FOTO-UMRISS (tools/rund_aus_umriss.py): {H.get('umriss', {}).get('fotos')} Fotos, {H.get('umriss', {}).get('beobachtungen')} Umrissbeobachtungen, Drehprofil in {len(P)} Hoehen, Traufe {H.get('traufe')}; Lage aus der dichten Wolke (Wolkenradius {H.get('kreis_wolke', {}).get('r')} m nur Startwert)"
                                    if H.get("mass_quelle") == "foto_umriss" else f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Kreisausgleich Rest {H['kreis']['rest']} m, Drehprofil in {len(P)} Scheiben (tools/wolke_rest.py) - VORLAEUFIG, kein Fotomass"),
                            hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)"))
+    return koerper, belege
+
+
+def rund_anschluss(koerper, x, y, P, z_oben, nseg=48, max_luecke=0.15, ueber=0.05, schritt=0.01):
+    """28.11.2026: Anschluss eines gemessenen Rundkoerpers an den Baukoerper, wenn das LoD2-Nebenteil dazwischen entfaellt (dach_bauen.nebenteile_durch_rund).
+    Schwabentor rund0: Schaft r 1,555 bei y 22,91, Hauptkoerper-Nordwand y ~21,34 - der Kreis BERUEHRT die Wand nur (Flaeche im Hauptgrundriss 0,000 m2) -> zweiter Koerper.
+    Luecke g = kleinster Abstand Schaftkreis (kleinster Profilradius) -> Koerperschnitt in Schaftmitte, gesucht in 1-cm-Schritten bis max_luecke (Fototoleranz).
+    g <= max_luecke: Schaft wird um g + ueber zum Koerper hin gezogen (Huelle zweier Zylinder, z 0..z_oben) - folgt dem gemessenen Radius, kein Musterteil.
+    Ueberlappt der Schaft schon (g = 0, >= 0,01 m2): nichts. g > max_luecke: freistehend, nichts gebaut, Beleg. -> ([Teile], Belege)."""
+    r = float(min(p[1] for p in P)); z_m = 0.5 * float(z_oben); cs = koerper.slice(z_m)
+    if cs.is_empty(): return [], []
+    kreis = lambda r_: CrossSection.circle(r_, nseg).translate((float(x), float(y)))
+    if (cs ^ kreis(r)).area() >= 0.01: return [], []
+    g = None
+    for k in range(1, int(round(max_luecke / schritt)) + 1):
+        if (cs ^ kreis(r + k * schritt)).area() > 1e-4: g = k * schritt; break
+    if g is None:
+        return [], [dict(seite="wand", element=f"Rundkoerper bei x {x:.2f} y {y:.2f} ohne Anschluss: Luecke zum Baukoerper > {max_luecke} m (z {z_m:.1f})", quelle="bauteile.rund_anschluss",
+                         hinweis="freistehend gebaut (eigener Koerper im STL) - Lage pruefen, nicht verschoben")]
+    c = np.array((cs ^ kreis(r + g + ueber)).bounds(), float); m_ = np.array([0.5 * (c[0] + c[2]), 0.5 * (c[1] + c[3])]) - np.array([x, y], float)
+    dirn = m_ / max(np.linalg.norm(m_), 1e-9); v = dirn * (g + ueber)
+    zyl = M.cylinder(float(z_oben), r, r, nseg)
+    teil = M.hull(zyl.translate((float(x), float(y), 0.0)) + zyl.translate((float(x + v[0]), float(y + v[1]), 0.0)))
+    return [teil], [dict(seite="wand", element=f"Rundkoerper bei x {x:.2f} y {y:.2f}: Anschluss an den Baukoerper, Luecke {g:.2f} m (<= {max_luecke}) ueberbrueckt, z 0..{z_oben:.2f}",
+                         quelle="bauteile.rund_anschluss (Gueltigkeits-Guard, keine Messung)", hinweis=f"Schaft r {r:.2f} m um {g + ueber:.2f} m Richtung ({dirn[0]:+.2f}, {dirn[1]:+.2f}) gezogen")]
+
+
+def lod2_teile_aus_objekt(datei):
+    """LoD2-Grundrissteile im Modellrahmen (u/v wie tools/dach_bauen.gebaeude_aus_lod2) fuer audit/<datei> eines Objekts -> (polys, haupt, hoehen) oder None.
+    hoehen[i] = Prismenhoehe, wie dach_bauen sie fuer einen Teil ohne Dachmessung baut (eigene LoD2-Wandoberkante, sonst LoD2 heights)."""
+    oj = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "objekt.json")
+    try:
+        obj = json.load(open(oj)); gml = obj["lod2"]["gml"]
+        from lod2_gebaeude import grundflaechen
+        from dach_bauen import ccw, _abstand_rand
+        r = obj["rahmen"]; m0, xh, yh, g0 = np.array(r["mitte_utm"], float), np.array(r["xhat_utm"], float), np.array(r["yhat_utm"], float), float(r["gelaende"])
+        meta, gr, wa = grundflaechen(obj, gml)
+        if meta is None: return None
+    except Exception: return None
+    polys = [ccw(np.c_[(p[:, :2] - m0) @ xh, (p[:, :2] - m0) @ yh]) for p in gr]
+    fl = [abs(CrossSection([p.tolist()]).area()) for p in polys]; haupt = int(np.argmax(fl)); hoehen = []
+    for i, uv in enumerate(polys):
+        mw = lambda w: np.r_[(w[:, :2].mean(0) - m0) @ xh, (w[:, :2].mean(0) - m0) @ yh]            # wie dach_bauen: nur EIGENE Waende (nicht am Nachbarteil)
+        eig = [w for w in wa if len(w) >= 3 and _abstand_rand(mw(w), uv) < 0.3 and all(_abstand_rand(mw(w), q) > 0.5 for j, q in enumerate(polys) if j != i)]
+        hs = meta.get("heights") or []
+        hoehen.append(float(max(w[:, 2].max() for w in eig) - g0) if eig else (float(hs[i]) if i < len(hs) else None))
+    return polys, haupt, hoehen
+
+
+def lod2_teil_durch_rund(koerper, teile, x, y, r, z_oben, deckung_min=0.8, rand=0.1, foto_umriss=None):
+    """Gemessener Rundkoerper (Achse x/y, groesster Radius r inkl. Traufe, oben bis z_oben) ERSETZT ein LoD2-Nebenteil, dessen Grundriss er zu >= deckung_min deckt
+    (Kreis r + rand). Abgetragen wird das Teilprisma bis max(LoD2-Hoehe, z_oben) + 0,5 m, ohne den Raum der uebrigen LoD2-Teile (Hauptkoerper bleibt unberuehrt).
+    Das Hauptteil wird nie ersetzt. -> (koerper, belege). teile = lod2_teile_aus_objekt(...) oder None (dann unveraendert)."""
+    if not teile: return koerper, []
+    polys, haupt, hoehen = teile; belege = []
+    kreis = CrossSection.circle(float(r) + rand, 96).translate((float(x), float(y)))
+    for i, p in enumerate(polys):
+        if i == haupt: continue
+        cs = CrossSection([p.tolist()]); a = cs.area()
+        if a <= 1e-6: continue
+        dk = (cs ^ kreis).area() / a
+        if dk < deckung_min: continue
+        andere = [CrossSection([q.tolist()]) for j, q in enumerate(polys) if j != i]
+        frei = cs
+        for q in andere: frei = frei - q
+        h = min(max(float(hoehen[i] or 0.0), float(z_oben)) + 0.5, float(z_oben) + 3.0)      # Guard: nie hoeher als 3 m ueber dem Rundkoerper abtragen (Traufe/Ueberstand des Hauptdachs)
+        lo = koerper.bounding_box()[2]
+        v0 = koerper.volume(); koerper = koerper - M.extrude(frei, h - lo + 1.0).translate((0.0, 0.0, lo - 1.0))
+        belege.append(dict(seite="wand", element=f"LoD2-Teil {i} durch Rundkoerper bei x {x:.2f} y {y:.2f} ersetzt (Deckung {dk:.2f})", quelle="bauteile.lod2_teil_durch_rund",
+                           volumen_weg_m3=round(float(v0 - koerper.volume()), 2), **({"foto_umriss": foto_umriss} if foto_umriss else {}),
+                           hinweis=f"LoD2-Prisma (Hoehe {hoehen[i]}) stand als Kasten um Schaft/Dach des gemessenen Rundkoerpers (Radius {r:.2f} m, oben {z_oben:.2f} m) - Form aus Fotos geht vor LoD2"))
     return koerper, belege
 
 
@@ -807,6 +900,9 @@ def dach_aus_profil(koerper, datei):
         teile += [M.hull_points(np.vstack([a_, b_]).tolist()) for a_, b_ in zip(fl_[1][:-1], fl_[1][1:])]
         ab = float(fl_[2]) if SF.get("gueltig") and SF.get("profil") and SF.get("angenommen") is not False else None
     else:
+        # 28.11.2026 (Kette 1128e, Nutzer "Dach Schrott": flaeche_foto ungueltig "Fotos uneins" -> Wolkenscheiben; Scheibe z 42,96 wieder 0,26 m BREITER als z 42,46 = umlaufender
+        # Absatz/Kerbe 42-44 m, im Foto gerade Pyramide). Guard: zwischen Traufe und Laternenfuss waechst eine Dachflaeche nach oben nicht nach aussen (nur mit Fotobeleg).
+        if ab is not None: P, bel_mo = dachflaeche_monoton(P); bel_fl = bel_fl + bel_mo
         oben = R(P[-1], P[-1][0] + dz)
         teile = [M.hull_points(R(a_, a_[0]) + R(b_, b_[0])) for a_, b_ in zip(P[:-1], P[1:])] + [M.hull_points(R(P[-1], P[-1][0]) + R(P[-1], P[-1][0] + dz))] + [M.hull_points(R(P[0], z0 - 0.02) + R(P[0], P[0][0]))]
     # 22.11.2026 (Koordinator, Foto IMG_113231/113056: offene Laterne mit Pfosten, Krempe, Haube, Knauf, Nadel - Modell runde Zwiebel): LATERNE aus den Kanten im Inneren
@@ -854,6 +950,23 @@ def dach_aus_profil(koerper, datei):
                           quelle=f"dichte Wolke, {len(P)} Scheiben je {dz} m (tools/dach_profil_wolke.py); ersetzt das LoD2/Laser-Dach (bis {D.get('modell_hoehe_vorher', 0):.1f} m)",
                           hinweis=f"ANNAHME: {ann} von {4 * len(P)} Scheibenseiten ohne Wolke an der gemessenen Achse gespiegelt (Dachflaeche von keinem Foto gesehen); Stufen von {dz} m statt glatter Flaeche; "
                                   + ("Laterne/Spitze darueber aus Fotos" if bel_sp else "Spitze/Knauf ueber dem Wolkenende FEHLT") + "; Dach voll" + ("; ueber der Traufe Dachflaeche aus Fotos (siehe Beleg)" if fl_ else ""))] + bel_sp + bel_tr + bel_fl
+
+
+def dachflaeche_monoton(P, tol=0.02):
+    """Gueltigkeits-Guard fuer Wolken-Dachscheiben [z, a0, a1, b0, b1, ...] von der breitesten Scheibe (Traufe) bis zur obersten (Laternenfuss, darueber Fotos):
+    jede Seite darf nach oben nur zuruecktreten (a0/b0 steigend, a1/b1 fallend, laufendes Minimum der Halbbreite). Wolkenrauschen/Laternenstreuung erzeugte sonst
+    umlaufende Absaetze. -> (P neu, Belege). Unterhalb der Traufscheibe bleibt alles (Ueberstand/Traufkasten)."""
+    if len(P) < 3: return P, []
+    w = [(p[2] - p[1]) + (p[4] - p[3]) for p in P]; i0 = int(np.argmax(w)); Q = [list(p) for p in P]; geaendert = []
+    for i in range(i0 + 1, len(Q)):
+        alt = Q[i][1:5]
+        Q[i][1] = max(Q[i][1], Q[i - 1][1]); Q[i][2] = min(Q[i][2], Q[i - 1][2]); Q[i][3] = max(Q[i][3], Q[i - 1][3]); Q[i][4] = min(Q[i][4], Q[i - 1][4])
+        d_ = max(abs(a_ - b_) for a_, b_ in zip(alt, Q[i][1:5]))
+        if d_ > tol: geaendert.append((round(float(Q[i][0]), 2), round(float(d_), 2)))
+    if not geaendert: return Q, []
+    return Q, [dict(seite="dach", element=f"Dachflaeche monoton: {len(geaendert)} Wolkenscheiben ueber der Traufe auf die darunterliegende begrenzt (z, max. Rueckschnitt m: {geaendert})",
+                    quelle="bauteile.dachflaeche_monoton (Gueltigkeits-Guard, keine Messung)",
+                    hinweis="Wolkenscheibe breiter als die darunter = Rauschen/Streuung, keine belegte Gaube/Auskragung; Dachform weiter aus der Wolke (flaeche_foto ungueltig)")]
 
 
 def flaeche_aus_foto(P, D, n=12):
@@ -979,7 +1092,10 @@ def traufe_einbauen(P, D, einbinden=0.3):
     for s, E in gut.items():
         e = {"-d": -d, "+d": d, "-n": -n, "+n": n}[s]; t = n if "d" in s else d
         s0, s1 = (ring[3], ring[4]) if "d" in s else (ring[1], ring[2])
-        h = E["_h"]; kaesten.append(traufkasten(o, e, t, h + E["a_wand"] - einbinden, h + E["a_wand"], E["_zw"], h + E["a_aussen"], E["_zu"], E["z_oben"], s0, s1))
+        # 29.11.2026 (Kette 1128i/Probe Dach): Kasten-Oberkante = Hoehe des Traufrings zr (waagrechte Traufe, ANNAHME im Block), nicht z_oben DIESER Seite - sonst
+        # steht der Kasten bis 0,3 m ueber/unter dem Dachrand (Doppelkante/Stufe am Foto: +d 38,16 gegen Ring 37,86). Stirn-Unterkante bleibt je Seite gemessen.
+        zu_ = min(E["_zu"], zr - 0.08); zw_ = min(E["_zw"], zu_)
+        h = E["_h"]; kaesten.append(traufkasten(o, e, t, h + E["a_wand"] - einbinden, h + E["a_wand"], zw_, h + E["a_aussen"], zu_, zr, s0, s1))
         st = (f"Stirn {E['z_oben'] - E['z_unten']:.2f} m (Unterkante z {E['z_unten']:.2f} gemessen)" if E.get("z_unten") is not None
               else (E.get("unterkante_quelle") or "ANNAHME: Stirn-Unterkante in den Fotos nicht aufgeloest -> Untersicht als Ebene Wandanschluss -> Aussenkante") + f" (Untersicht {E.get('untersicht_grad')} Grad, Stirn {E['z_oben'] - E['_zu']:.2f} m)")
         if E.get("umgang_z1") is not None: st += f"; offener Umgang darunter (Raehm z {E['umgang_z1']:.2f}): Kasten erst ab z {E['_zw']:.2f}, Laufgang bleibt offen"
@@ -2100,17 +2216,40 @@ def unique_zeilen(A, inverse=False, counts=False, stellen=None):
     return erg[0] if len(erg) == 1 else tuple(erg)
 
 
-def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4):
+def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile=False):
     """Kanten, an denen sich der Koerper nur beruehrt (4 Flaechen an einer Kante, z. B. Hohlraum tippt an eine Nische): im STL 'nicht wasserdicht'.
-    Um jede solche Kante einen kleinen Klotz (r) auffuellen - schliesst die Beruehrung, oeffnet nie ein Loch."""
+    Um jede solche Kante einen kleinen Klotz (r) auffuellen - schliesst die Beruehrung, oeffnet nie ein Loch.
+    29.11.2026 TEILE-WAECHTER (Abnahme schwabentor-1122, Kette 1128i/1129a: 2 Splitter < 0,2 mm, Volumen ~0): der Rohkoerper war EIN Teil, erst die Kloetze dieser
+    Stufe (Runde 2, r 0,375 mm, Kneifkanten an der Nahtstelle der Reliefeinsaetze z 9-10 m, w01/w07) liessen 0,5 mm neben der Kante Flaechenstuecke ohne Dicke als eigene
+    Teile stehen (manifold-Vereinigung nahezu deckungsgleicher Flaechen). Jetzt: steigt die Teilezahl in einer Runde, wird die Runde Klotz fuer Klotz wiederholt und jeder
+    Klotz, der ein Teil abspaltet, mit 2r / 4r gesetzt (der groessere Klotz schliesst den Spalt ein, statt ihn zu schneiden); bleibt es trotzdem, wird dieser Klotz
+    weggelassen und gemeldet (die Kneifkante bleibt dann fuer das Tor sichtbar - lieber eine gemeldete Kante als ein stiller Splitter).
+    Nur stl_schreiben (Druckmassstab, letzter Schritt) setzt ohne_neue_teile=True; aushoehlen (r 2 cm, Hohlraum-Kanten) bleibt beim alten Stand - dort meldete der Waechter
+    im Probelauf 13-28 'abspaltende' Kloetze, die der Rohkoerper vor stl_schreiben NICHT als Teile hatte (1 Teil) -> nicht noetig, haette Kneifkanten offen gelassen."""
+    def klotz(a_, b_, rr):
+        o = np.array([[sx, sy, sz] for sx in (-rr, rr) for sy in (-rr, rr) for sz in (-rr, rr)])
+        return M.hull_points(np.r_[a_ + o, b_ + o].tolist())
+    n_teile = len(koerper.decompose()) if ohne_neue_teile else None
     for runde in range(runden):
         me = koerper.to_mesh(); V = np.array(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts)
         vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]
         if not len(bad): break
         r = r * (1.5 if runde else 1.0)                                  # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
-        o = np.array([[sx, sy, sz] for sx in (-r, r) for sy in (-r, r) for sz in (-r, r)])
-        for a_, b_ in vq[bad]: koerper = koerper + M.hull_points(np.r_[a_ + o, b_ + o].tolist())
+        neu = koerper
+        for a_, b_ in vq[bad]: neu = neu + klotz(a_, b_, r)
+        n_neu = len(neu.decompose()) if n_teile is not None else None
+        if n_teile is not None and n_neu > n_teile:                      # Runde spaltet Teile ab -> Klotz fuer Klotz
+            neu = koerper; groesser = []; weg = []
+            for a_, b_ in vq[bad]:
+                for f_ in (1.0, 2.0, 4.0):
+                    t_ = neu + klotz(a_, b_, r * f_)
+                    if len(t_.decompose()) <= n_teile: neu = t_; (groesser.append(f_) if f_ > 1 else None); break
+                else: weg.append(0.5 * (a_ + b_))
+            print(f"kneifkanten Teile-Waechter: Runde {runde + 1} spaltete Teile ab -> {len(groesser)} Kloetze vergroessert (2r/4r), {len(weg)} weggelassen"
+                  + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg[:4]) if weg else ""), flush=True)
+        elif n_teile is not None: n_teile = n_neu                         # Kloetze duerfen Teile verbinden (Zahl sinkt) - neue Bezugszahl
+        koerper = neu
         print("kneifkanten geschlossen:", len(bad))
     return koerper
 
@@ -2160,12 +2299,168 @@ def zwischenstand(koerper, name, muster=("relief/*.npz", "dach.json", "objekt.js
 def Z_F(me): return np.asarray(me.tri_verts)
 
 
+def fahnen_schwellen():
+    """Fahnen-Dreieck (Netzguete, nicht Gestalt): laengste Kante L > 25 x MINMM (20 mm bei 0,8 mm) UND Hoehe h < L / 20. ANNAHME: Faktoren 25/20 so gewaehlt,
+    dass ein 1-mm-Gesimsband erst ab 20 mm Kantenlaenge zaehlt; der Faecher der 1128i-Wand w04 (Kanten bis 431 mm, h 0,003-4 mm) faellt klar darueber."""
+    return 25.0 * float(os.environ.get("MINMM", "0.8")), 20.0
+
+
+def fahnen_maske(V, F, l_min=None, q=None):
+    """Vektorisiert: True je Dreieck, das eine Fahne ist (L > l_min und L / h > q, h = 2 x Flaeche / L). V in mm (Druckmassstab)."""
+    l0, q0 = fahnen_schwellen(); l_min = l0 if l_min is None else l_min; q = q0 if q is None else q
+    T = np.asarray(V, np.float64)[np.asarray(F)]
+    L = np.stack([np.linalg.norm(T[:, 0] - T[:, 1], axis=1), np.linalg.norm(T[:, 1] - T[:, 2], axis=1), np.linalg.norm(T[:, 2] - T[:, 0], axis=1)], 1).max(1)
+    h = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / np.maximum(L, 1e-12)
+    return (L > l_min) & (L > q * h)
+
+
+def _fahnen_seriell(V, F, l_min=None, q=None, tol=0.002, runden=16):
+    """FAHNEN (lange, 1/20 bis 1/100000 schmale Dreiecke) im fertigen Netz aufloesen, OHNE die Form zu aendern - Netzguete, keine Gestalt.
+    Anlass 28.11.2026 (Kette 1128i, schwabentor-1122): manifold3d trianguliert eine grosse EBENE Flaeche (Wand w04 ohne Relief, 124 x 414 mm; 89 % der Fahnen aber in den ebenen Relief-Schichten von w01 hinter dem Vorbau) als Faecher von
+    EINER Ecke zu den vielen Ecken der Gegenkante (Ortstein-Verzahnung, 0,8-mm-Stufen): 19 522 Dreiecke mit Kante > 60 mm, bis 431 mm lang und 0,003 mm breit.
+    Im vollen STL eben (Ebenenrest 0,4 um), aber die Quadrik-Vereinfachung der 3D-Seite (fast_simplification, 300k) klappt die Faecher zu einer sichtbaren
+    schraegen 'Fahne' quer ueber die Wand. Weg: (1) laengste Kante jeder Fahne in der Mitte teilen - der neue Punkt liegt AUF der Kante, beide Nachbardreiecke
+    werden mitgeteilt (wasserdicht, Form exakt gleich); (2) Delaunay-Kantenflips nur, wo das Viereck eben ist (jeder der 4 Punkte <= tol mm zur Ebene der anderen
+    drei) und das Flippen nicht faltet; wiederholen bis keine Fahne bleibt oder 'runden' erreicht. Kanten mit != 2 Dreiecken bleiben unangetastet (Rest zaehlt das Tor).
+    Rueckgabe V (float64), F (int64), dict(vorher, nachher, teilungen, flips)."""
+    import time; t_start = time.time()
+    l0, q0 = fahnen_schwellen(); l_min = l0 if l_min is None else l_min; q = q0 if q is None else q
+    V = np.asarray(V, np.float32).astype(np.float64); F = np.asarray(F, np.int64)      # 28.11. (Bau 1128i im Worktree: 18 Koerper, nicht wasserdicht): alles in float32-Lagen
+    fm = fahnen_maske(V, F, l_min, q); info = dict(vorher=int(fm.sum()), nachher=int(fm.sum()), teilungen=0, flips=0, abgelehnt_doppelt=0)
+    if not fm.any(): return V, F, info
+    # Nur der betroffene Bereich wird in Python-Strukturen geladen (3,5 Mio. Dreiecke als Listen/Dict = > 15 GB): FL = geladene/geaenderte Dreiecke, E = Kante -> Dreiecke,
+    # jede Kante in E ist VOLLSTAENDIG (alle Dreiecke, die sie gerade haben); ungeladene Dreiecke sind unveraendert und werden ueber die sortierte Kantentabelle gefunden.
+    nV, nF = len(V), len(F); NEU = []; FL = {}; E = {}; zaehler = [nF]
+    hk = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); hs = hk[:, 0] * (nV + 1) + hk[:, 1]; hf = np.tile(np.arange(nF), 3)
+    o_ = np.argsort(hs, kind="stable"); hs, hf = hs[o_], hf[o_]; del hk, o_
+    def kante_laden(k):
+        if k in E: return
+        s = k[0] * (nV + 1) + k[1]
+        if k[1] >= nV: E[k] = []; return                                         # Kante mit neuem Punkt existiert nur in geladenen Dreiecken
+        i0, i1 = np.searchsorted(hs, s, "left"), np.searchsorted(hs, s, "right"); E[k] = [int(f_) for f_ in hf[i0:i1] if int(f_) not in FL]
+    def laden(fi):
+        if fi in FL: return
+        a, b, c = (int(x) for x in F[fi])
+        for x, y in ((a, b), (b, c), (c, a)): kante_laden((x, y) if x < y else (y, x))
+        FL[fi] = [a, b, c]
+    def fl(fi): return FL[fi] if fi in FL else [int(x) for x in F[fi]]
+    VL = V.tolist(); import struct; _f32 = struct.Struct("<3f")
+    LAGE = None                                                                      # float32-Lage -> Punkt (erst beim ersten Teilen gebaut)
+                                                                   # Punktrechnung in reinem Python (3er-Tupel): numpy je 3-Vektor ~50x langsamer
+    def pt(i): return VL[i] if i < nV else NEU[i - nV]
+    def sub(p_, q_): return (p_[0] - q_[0], p_[1] - q_[1], p_[2] - q_[2])
+    def kreuz(u, v): return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    def skal(u, v): return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+    def lang(u): return math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2])
+    def kante_weg(k, fi):
+        L_ = E.get(k)
+        if L_ is not None:
+            if fi in L_: L_.remove(fi)
+            if not L_: del E[k]
+    def kante_dazu(x, y, fi): E.setdefault((x, y) if x < y else (y, x), []).append(fi)
+    def laengste(fi):
+        a, b, c = fl(fi); pa, pb, pc = pt(a), pt(b), pt(c); d = [(lang(sub(pa, pb)), a, b), (lang(sub(pb, pc)), b, c), (lang(sub(pc, pa)), c, a)]
+        return max(d)
+    def ist_fahne(fi):
+        a, b, c = fl(fi); pa, pb, pc = pt(a), pt(b), pt(c); Lm, _, _ = laengste(fi); h = lang(kreuz(sub(pb, pa), sub(pc, pa))) / max(Lm, 1e-12)
+        return Lm > l_min and Lm > q * h
+    def teilen(x, y):
+        k = (x, y) if x < y else (y, x); kante_laden(k); fs = E.get(k)
+        if fs is None or len(fs) != 2: return []
+        for fi in fs: laden(fi)
+        fs = E.get(k)
+        if fs is None or len(fs) != 2: return []
+        px, py = pt(x), pt(y); mp = _f32.unpack(_f32.pack(0.5 * (px[0] + py[0]), 0.5 * (px[1] + py[1]), 0.5 * (px[2] + py[2])))   # STL speichert float32: Mittelpunkt GLEICH so runden
+        nonlocal LAGE
+        if LAGE is None: LAGE = {tuple(r_): i_ for i_, r_ in enumerate(VL)}
+        if mp in LAGE: info["abgelehnt_doppelt"] += 1; return []                    # faellt in float32 auf einen vorhandenen Punkt -> nach dem Einlesen verschweisst = Lappen/Loch
+        m = nV + len(NEU); NEU.append(mp); LAGE[mp] = m; neu = []
+        for fi in list(fs):
+            f = FL[fi]; i = [j for j in range(3) if f[j] not in (x, y)][0]; r = f[i]; p_, q_ = f[(i + 1) % 3], f[(i + 2) % 3]   # Reihenfolge r -> p -> q
+            nf = zaehler[0]; zaehler[0] += 1; FL[fi] = [r, p_, m]; FL[nf] = [r, m, q_]
+            kante_weg(k, fi); kante_weg((min(q_, r), max(q_, r)), fi); kante_dazu(q_, r, nf)
+            kante_dazu(p_, m, fi); kante_dazu(m, q_, nf); kante_dazu(r, m, fi); kante_dazu(r, m, nf); neu += [fi, nf]
+        info["teilungen"] += 1; return neu
+    def eben(pa, pb, pc, pd):
+        for s_ in ((pa, pb, pc, pd), (pa, pb, pd, pc), (pc, pd, pa, pb), (pc, pd, pb, pa)):
+            n_ = kreuz(sub(s_[1], s_[0]), sub(s_[2], s_[0])); ln = lang(n_)
+            if ln < 1e-12 or abs(skal(sub(s_[3], s_[0]), n_)) / ln > tol: return False
+        return True
+    def winkel(pa, pb, pc):   # Winkel bei pa
+        u, v = sub(pb, pa), sub(pc, pa); return math.acos(max(-1.0, min(1.0, skal(u, v) / max(lang(u) * lang(v), 1e-18))))
+    def flip(k):
+        kante_laden(k); fs = E.get(k)
+        if fs is None or len(fs) != 2: return []
+        f1, f2 = fs; a, b = k
+        c = [v for v in fl(f1) if v not in k]; d = [v for v in fl(f2) if v not in k]
+        if len(c) != 1 or len(d) != 1: return []
+        c, d = c[0], d[0]
+        kd = (min(c, d), max(c, d)); kante_laden(kd)
+        if c == d or E.get(kd): return []                                            # Diagonale gibt es schon -> nicht-mannigfaltig
+        pa, pb, pc, pd = pt(a), pt(b), pt(c), pt(d)
+        u1, v1, u2, v2 = sub(pa, pc), sub(pb, pc), sub(pa, pd), sub(pb, pd)          # Delaunay: Winkel bei c + Winkel bei d > pi <=> sin(Summe) < 0 (ohne acos)
+        if skal(u1, v1) * lang(kreuz(u2, v2)) + lang(kreuz(u1, v1)) * skal(u2, v2) >= -1e-12 * lang(u1) * lang(v1) * lang(u2) * lang(v2): return []   # schon Delaunay
+        if not eben(pa, pb, pc, pd): return []
+        laden(f1); laden(f2)
+        g1, g2 = FL[f1], FL[f2]; i = g1.index(c); x_, y_ = g1[(i + 1) % 3], g1[(i + 2) % 3]      # f1 = c -> x_ -> y_ (x_, y_ = a/b in Umlaufrichtung)
+        n1_, n2_ = kreuz(sub(pt(g1[1]), pt(g1[0])), sub(pt(g1[2]), pt(g1[0]))), kreuz(sub(pt(g2[1]), pt(g2[0])), sub(pt(g2[2]), pt(g2[0])))
+        if skal(n1_, n2_) <= 0: return []                                             # Falte (Dreiecke uebereinander) - nie flippen
+        t1, t2 = [c, x_, d], [c, d, y_]; a_neu = 0.0
+        for t in (t1, t2):
+            nt = kreuz(sub(pt(t[1]), pt(t[0])), sub(pt(t[2]), pt(t[0])))
+            if skal(nt, n1_) <= 0 or skal(nt, n2_) <= 0: return []                    # Viereck nicht konvex -> Flip wuerde falten
+            a_neu += lang(nt)
+        a_alt = lang(n1_) + lang(n2_)
+        if abs(a_neu - a_alt) > 1e-6 * a_alt + 1e-9: return []                         # Flaeche muss gleich bleiben (Form unveraendert)
+        E.pop(k, None); E.pop(kd, None); kante_weg((min(y_, c), max(y_, c)), f1); kante_weg((min(x_, d), max(x_, d)), f2)
+        FL[f1], FL[f2] = t1, t2; kante_dazu(c, d, f1); kante_dazu(c, d, f2); kante_dazu(x_, d, f1); kante_dazu(y_, c, f2)
+        info["flips"] += 1
+        return [(min(c, x_), max(c, x_)), (min(x_, d), max(x_, d)), (min(d, y_), max(d, y_)), (min(y_, c), max(y_, c))]
+    def zusammen():
+        F2 = F.copy()
+        if FL:
+            ids = np.fromiter(FL.keys(), np.int64, len(FL)); T_ = np.array([FL[i] for i in ids.tolist()], np.int64)
+            alt = ids < nF; F2[ids[alt]] = T_[alt]; o2 = np.argsort(ids[~alt]); F2 = np.r_[F2, T_[~alt][o2]]
+        return (np.r_[V, np.array(NEU, np.float64).reshape(-1, 3)] if NEU else V), F2
+    def kanten_von(fis):
+        kq = set()
+        for fi in fis:
+            a, b, c = fl(fi); kq.update({(min(a, b), max(a, b)), (min(b, c), max(b, c)), (min(c, a), max(c, a))})
+        return list(kq)
+    def flippen(kq):
+        n_ = 0; grenze_ = 20 * len(kq) + 1000; drin = set(kq)                        # Kante nur einmal in der Schlange (sonst bis 4x dieselbe Pruefung)
+        while kq and n_ < grenze_:
+            k_ = kq.pop(); drin.discard(k_); r = flip(k_)
+            if r:
+                n_ += 1
+                for e_ in r:
+                    if e_ not in drin: drin.add(e_); kq.append(e_)
+    offen = [int(i) for i in np.flatnonzero(fm)]
+    flippen(kanten_von(offen))                                                       # (0) ohne diesen Schritt 1128i 83 statt 52 s, 112k statt 83k Teilungen (28.11.); erst Delaunay im ebenen Bereich: Faecher -> breitere Dreiecke
+    for _ in range(runden):
+        offen = [fi for fi in offen if ist_fahne(fi)]
+        if not offen: break
+        beruehrt = set(); geteilt = set()
+        for fi in offen:                                                              # (1) je Fahne die laengste Kante EINMAL je Runde teilen (halbiert lange Kanten)
+            if not ist_fahne(fi): continue
+            _, x, y = laengste(fi); k = (min(x, y), max(x, y))
+            if k in geteilt: continue
+            geteilt.add(k); beruehrt.update(teilen(x, y))
+        if not beruehrt: break                                                        # nichts mehr teilbar (Rest an nicht-mannigfaltigen Kanten)
+        flippen(kanten_von(beruehrt))                                                 # (2) Delaunay-Flips im ebenen Bereich
+        ids = list(FL); T_ = np.array([FL[i] for i in ids], np.int64)
+        P_ = np.r_[V, np.array(NEU, np.float64).reshape(-1, 3)] if NEU else V
+        offen = [ids[j] for j in np.flatnonzero(fahnen_maske(P_, T_, l_min, q))]     # nur geladene Dreiecke koennen sich geaendert haben
+    V2, F2 = zusammen(); info["nachher"] = int(fahnen_maske(V2, F2, l_min, q).sum()); info["sekunden"] = round(time.time() - t_start, 1)
+    return V2, F2, info
+
+
 def stl_schreiben(model, pfad, kopf=b"rcpark"):
     """Binaeres STL; Ecken auf 1 Mikrometer verschweisst, entartete Dreiecke entfernt (sonst fallen Splitter als Einzelkoerper heraus)."""
     import os
     if model.num_tri() == 0 or model.status() != model.status().__class__.NoError:   # 24.11.2026 (1122u): leeres Modell nie als STL schreiben - Generator bricht ab statt still Erfolg zu melden
         raise SystemExit("stl_schreiben: Modell LEER oder ungueltig (%s, %d Dreiecke) - kein STL geschrieben: %s" % (model.status(), model.num_tri(), pfad))
-    model = kneifkanten_schliessen(model, r=0.25, stellen=3)           # im Druckmassstab (mm): Beruehrkanten, die erst nach dem Skalieren zusammenfallen (16.11.2026 Blendmasswerk)
+    model = kneifkanten_schliessen(model, r=0.25, stellen=3, ohne_neue_teile=os.environ.get("OHNE_KNEIF_WAECHTER") != "1")   # im Druckmassstab (mm); Teile-Waechter 29.11.2026: Beruehrkanten, die erst nach dem Skalieren zusammenfallen (16.11.2026 Blendmasswerk)
     mesh = model.to_mesh(); V = np.array(mesh.vert_properties)[:, :3]; F = np.asarray(mesh.tri_verts)
     vq, inv = unique_zeilen(np.round(V.astype(np.float64), 3), inverse=True, stellen=3); F = inv[F]; V = vq.astype(np.float32)
     F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
@@ -2175,12 +2470,64 @@ def stl_schreiben(model, pfad, kopf=b"rcpark"):
         e_ = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); fi_ = np.tile(np.arange(len(F)), 3); o_ = np.lexsort((e_[:, 1], e_[:, 0])); e_, fi_ = e_[o_], fi_[o_]; g_ = np.flatnonzero((e_[1:] == e_[:-1]).all(1))      # Nachbarschaft ueber gemeinsame KANTEN (wie trimesh.split)
         nk_, fl_ = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(F), len(F))), directed=False); F = F[np.bincount(fl_, minlength=nk_)[fl_] > 8]
     except ImportError: pass
+    V, F = _fahnen_vor_dem_schreiben(V, F)
+    return _stl_binaer(V, F, pfad, kopf)
+
+
+def netz_kantenfehler(V, F):
+    """Wie das STL nach dem Einlesen aussieht: Ecken mit gleicher float32-Lage verschweisst; Rueckgabe Zahl der Kanten mit != 2 Dreiecken (0 = wasserdicht, mannigfaltig)."""
+    V = np.asarray(V, np.float32) + np.float32(0.0); _u, inv = np.unique(V.view(np.int32).reshape(-1, 3), axis=0, return_inverse=True); F = inv.ravel()[np.asarray(F)]
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); _u, c = np.unique(e[:, 0] * (int(e.max()) + 1) + e[:, 1], return_counts=True)
+    return int((c != 2).sum())
+
+
+def fahnen_aufloesen(V, F, l_min=None, q=None, tol=0.002):
+    """Fahnen aufloesen (_fahnen_seriell) mit WAECHTER: nach dem Einlesen als float32-STL (verschweisst) darf es nicht mehr offene/nicht-mannigfaltige Kanten geben
+    als vorher, sonst Rueckfall auf das Eingangsnetz (info['waechter'] nennt den Grund, das FAHNEN-TOR bleibt dann rot). Anlass 28.11.: erster Bau im Worktree 18 Koerper,
+    nicht wasserdicht (neue Mittelpunkte fielen in float32 auf vorhandene Punkte). SERIELL mit Absicht: Parallelfassung je 160-mm-Zelle (8 Kerne, fork) war 42-52 s
+    statt 60 s, aber eingefrorene Zellraender erzwangen 1,8x so viele Teilungen, 430 float32-Doppelpunkte und 8 Kantenfehler -> verworfen (Qualitaet vor Tempo);
+    feinere Zellen (80 mm, Achtelung) waren langsamer (61-81 s)."""
+    import time; t0 = time.time()
+    V2, F2, info = _fahnen_seriell(V, F, l_min, q, tol)
+    if info.get("teilungen", 0) or info.get("flips", 0):
+        k0, k1 = netz_kantenfehler(V, F), netz_kantenfehler(V2, F2); info["kantenfehler"] = [k0, k1]
+        if k1 > k0:
+            info["waechter"] = "Kantenfehler nach float32 %d > vorher %d - Eingangsnetz behalten" % (k1, k0); print("fahnen_aufloesen WAECHTER: " + info["waechter"])
+            V2, F2, info = np.asarray(V, np.float64), np.asarray(F, np.int64), dict(info, nachher=info["vorher"])
+    info["sekunden"] = round(time.time() - t0, 1)
+    return V2, F2, info
+
+
+def _fahnen_vor_dem_schreiben(V, F):
+    """Gemeinsamer Schritt aller STL-Schreibwege (stl_schreiben, stl_netz_schreiben): Fahnen aufloesen, Form unveraendert. OHNE_FAHNEN_AUFLOESEN=1 = alter Weg."""
+    if os.environ.get("OHNE_FAHNEN_AUFLOESEN") == "1": return V, F
+    V, F, fi_ = fahnen_aufloesen(V, F)                                    # 28.11.2026 (1128i 'Fahne' quer ueber die ebene Turmwand w04): Faecher-Dreiecke teilen/flippen
+    if fi_["vorher"]: print("fahnen_aufloesen: Fahnen %d -> %d (%d Teilungen, %d Flips, %.1f s)" % (fi_["vorher"], fi_["nachher"], fi_["teilungen"], fi_["flips"], fi_.get("sekunden", 0.0)))
+    return V, F
+
+
+def _stl_binaer(V, F, pfad, kopf):
+    V = np.asarray(V, np.float32); F = np.asarray(F)
     tri = V[F]; nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-    rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri; os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]); rec["n"], rec["v"] = nrm, tri; os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
     pfad = os.path.realpath(pfad)                  # modelle/stl/*.stl sind Verknuepfungen auf die Datenplatte - die Verknuepfung darf nicht durch eine Datei auf der Systemplatte ersetzt werden
-    with open(pfad + ".teil", "wb") as f: f.write(kopf.ljust(80, b" ")); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
+    with open(pfad + ".teil", "wb") as f: f.write(kopf[:80].ljust(80, b" ")); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
     os.replace(pfad + ".teil", pfad)      # 16.11.2026: ein abgebrochener Bau (Speicher, Platte) liess sonst ein halbes STL liegen, das die naechste Stufe als frisch las
     return len(F)
+
+
+def stl_netz_schreiben(V, F, pfad, kopf=b"rcpark"):
+    """STL-Schreibpunkt fuer Generatoren OHNE stl_schreiben (eigenes Netz V/F im Druckmassstab mm: martinstor_v4/gk, schwabentor_gen, baukasten_gen, hintergrundhaus).
+    28.11.2026 (Nutzer 'im Zweifel Qualitaet'): das FAHNEN-TOR in bauen_abnehmen gilt fuer jedes Objekt - deshalb hier derselbe fahnen_aufloesen wie in stl_schreiben.
+    Form unveraendert: nur Ecken mit GLEICHEN float32-Koordinaten zusammengelegt (kein Runden), Dreiecke mit doppelter Ecke (Flaeche 0) weg, sonst nichts verworfen
+    (keine Lappen-/Kruemel-Bereinigung wie stl_schreiben - das bleibt Sache des Generators). Rueckgabe (V, F) wie geschrieben."""
+    V = np.asarray(V, np.float32) + np.float32(0.0); F = np.asarray(F, np.int64)      # + 0.0: -0.0 -> 0.0 (gleiche Lage, sonst andere Bits)
+    vq, inv = unique_zeilen(V.view(np.int32).reshape(-1, 3).astype(np.int64), inverse=True); F = inv.ravel()[F]
+    V = vq.astype(np.int32).view(np.float32).reshape(-1, 3)
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    V, F = _fahnen_vor_dem_schreiben(V, F)
+    _stl_binaer(V, F, pfad, kopf); return np.asarray(V, np.float32), F
 
 
 # ===== Generator-Bausteine (box, fbox, fcyl, frustum, prism, Bau, ...) =====
@@ -2599,20 +2946,47 @@ def _wolkenrest_haufen(datei, formen):
     return [H for H in json.load(open(datei)).get("haufen", []) if H.get("form") in formen and H.get("angenommen") is not False and H.get("mass") and H.get("id") not in aus]
 
 
-def kastenkoerper_aus_wolkenrest(koerper, datei):
+def wand_hinter_streifen(koerper, o, d, n, u0, u1, w_von, w_bis, zs):
+    """Aeusserste Lage w (entlang n) des Modells im Streifen u0..u1 x w_von..w_bis (Rahmen o + u d + w n), je Hoehe in zs per Querschnitt koerper.slice(z).
+    Liefert eine Liste (je z ein Wert oder None = kein Modell im Streifen). Zweck: pruefen, ob ein Anbauteil seine Wand im GEBAUTEN Koerper beruehrt."""
+    o, d, n = (np.asarray(v, float)[:2] for v in (o, d, n))
+    P = [o + u * d + w * n for u, w in ((u0, w_von), (u1, w_von), (u1, w_bis), (u0, w_bis))]
+    if sum(P[i][0] * P[(i + 1) % 4][1] - P[(i + 1) % 4][0] * P[i][1] for i in range(4)) < 0: P = P[::-1]      # gegen den Uhrzeigersinn (Fuellregel positiv)
+    st = CrossSection([[list(map(float, p)) for p in P]]); werte = []
+    for z in zs:
+        cs = koerper.slice(float(z)); i_ = None if cs.is_empty() else cs ^ st
+        if i_ is None or i_.is_empty() or i_.area() < 1e-6: werte.append(None); continue
+        Q = np.array([p for poly in i_.to_polygons() for p in poly], float); werte.append(float(((Q - o) @ n).max()))
+    return werte
+
+
+def kastenkoerper_aus_wolkenrest(koerper, datei, luecke_max=0.5, einbinden=0.05):
     """Quader an einer Wand (Anbau, Erker, Risalit) aus tools/wolke_rest.py, Form 'kasten': Wandrahmen o/d/n aus der Normale der naechsten Modellflaeche, Aussenflaechen = Ebenen-Fit der
     Wolkenpunkte (u0/u1 Seiten, w1 Front, z0/z1). Gebaut wird von 5 cm hinter der Wandflaeche (w0) bis zur Front; 'bis_boden': bis z 0 (Wolke am Boden abgeschnitten). Kein Musterteil:
-    nur der gemessene Quader - Dach, Gliederung, Oeffnungen kommen aus Fotokanten auf seinen Ebenen. Guard: jede Kante >= 0,2 m, sonst nicht gebaut (Beleg)."""
+    nur der gemessene Quader - Dach, Gliederung, Oeffnungen kommen aus Fotokanten auf seinen Ebenen. Guard: jede Kante >= 0,2 m, sonst nicht gebaut (Beleg).
+    28.11.2026 KONTAKT-GUARD (Kette 1128d/e, Schwabentor kasten0: 7 x 7 x 13 mm loser Quader 0,24 m vor der Wand): w0 stammt aus dem Modell, gegen das tools/wolke_rest.py
+    gemessen hat; die Abweichungsschleife verschiebt die Wand danach (Wandversatz f01 -0,26 m) -> der Quader stand frei. Jetzt wird die GEBAUTE Wand im Streifen hinter der
+    Rueckseite gesucht (wand_hinter_streifen, 3 Hoehen): liegt sie hinter w0, wird nur die Rueckseite bis an sie verlaengert (+ einbinden), Front/Seiten/Hoehe bleiben gemessen
+    (Beleg nennt die Verlaengerung). Keine Wand innerhalb luecke_max -> NICHT gebaut (Beleg 'kein Kontakt'), nie ein schwebender Koerper.
+    ANNAHME luecke_max 0,5 m: groesster bisher gemessener Wandversatz der Abweichungsschleife 0,42 m (Schwabentor f02, 28.11.) + Rand."""
     belege = []
     for H in _wolkenrest_haufen(datei, ("kasten",)):
-        m = H["mass"]; o = np.array(m["o"], float); d = np.array(m["d"], float); n = np.array(m["n"], float); z0 = 0.0 if m.get("bis_boden") else float(m["z0"]); w0 = float(m["w0"]) - 0.05
+        m = H["mass"]; o = np.array(m["o"], float); d = np.array(m["d"], float); n = np.array(m["n"], float); z0 = 0.0 if m.get("bis_boden") else float(m["z0"]); w0 = float(m["w0"]) - einbinden
         if min(m["u1"] - m["u0"], m["w1"] - w0, m["z1"] - z0) < 0.2:
             belege.append(dict(seite="wand", element=f"Kasten {H.get('id', '')} NICHT gebaut (Kante < 0,2 m)", quelle="tools/wolke_rest.py; Gueltigkeits-Guard bauteile.kastenkoerper_aus_wolkenrest")); continue
+        ws = [w for w in wand_hinter_streifen(koerper, o, d, n, m["u0"], m["u1"], float(m["w0"]) - luecke_max - einbinden, float(m["w1"]), [z0 + f * (m["z1"] - z0) for f in (0.25, 0.5, 0.75)]) if w is not None]
+        if not ws:
+            belege.append(dict(seite="wand", element=f"Kasten {H.get('id', '')} NICHT gebaut (kein Kontakt: keine Modellwand bis {luecke_max:.2f} m hinter der gemessenen Rueckseite)",
+                               quelle="tools/wolke_rest.py; Kontakt-Guard bauteile.kastenkoerper_aus_wolkenrest (gebauter Koerper im Streifen hinter dem Quader)", hinweis="Fremdkoerper (Strassenmoebel?) oder Wand an anderer Stelle - aus Fotokanten pruefen")); continue
+        verl = 0.0
+        if min(ws) < float(m["w0"]):                                     # gebaute Wand liegt hinter der gemessenen Rueckseite -> Rueckseite bis an die Wand (an jeder der 3 Hoehen)
+            verl = float(m["w0"]) - min(ws); w0 = min(ws) - einbinden
         koerper = koerper + M.hull_points([[o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z] for u in (m["u0"], m["u1"]) for w in (w0, m["w1"]) for z in (z0, m["z1"])])
         ohne = [k for k, v in (m.get("flaechen") or {}).items() if v < 0.03]
-        belege.append(dict(seite="wand", element=f"Kasten {H.get('id', '')}: breit {m['u1'] - m['u0']:.2f} m, {m['w1'] - m['w0']:.2f} m vor der Wand, z {z0:.2f}..{m['z1']:.2f} m (Mitte x {o[0] + 0.5 * (m['u0'] + m['u1']) * d[0]:.2f} y {o[1] + 0.5 * (m['u0'] + m['u1']) * d[1]:.2f})",
+        verl_t = f"; KONTAKT: Rueckseite um {verl:.2f} m bis an die gebaute Wand verlaengert (gemessene Rueckseite lag davor - Wandversatz nach der Wolkenmessung?), Front gemessen" if verl > 0 else ""
+        belege.append(dict(seite="wand", rueckseite_verlaengert_m=round(verl, 3), element=f"Kasten {H.get('id', '')}: breit {m['u1'] - m['u0']:.2f} m, {m['w1'] - m['w0']:.2f} m vor der Wand, z {z0:.2f}..{m['z1']:.2f} m (Mitte x {o[0] + 0.5 * (m['u0'] + m['u1']) * d[0]:.2f} y {o[1] + 0.5 * (m['u0'] + m['u1']) * d[1]:.2f})",
                            quelle=f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Punkte liegen im Median {m['rest']} m an den Aussenflaechen des Quaders, Front {m.get('winkel_front')} Grad zur Wand (tools/wolke_rest.py)",
-                           hinweis="ANNAHME: Quader (oben flach, keine Gliederung, voll)" + (", bis zum Boden verlaengert (Wolke unter 1 m abgeschnitten)" if m.get("bis_boden") else "") + (f"; Flaechen ohne Wolkenpunkte: {', '.join(ohne)} (Lage aus dem Rand der uebrigen Punkte)" if ohne else "") + "; Masse aus Fotokanten nachmessen (offen)"))
+                           hinweis="ANNAHME: Quader (oben flach, keine Gliederung, voll)" + (", bis zum Boden verlaengert (Wolke unter 1 m abgeschnitten)" if m.get("bis_boden") else "") + (f"; Flaechen ohne Wolkenpunkte: {', '.join(ohne)} (Lage aus dem Rand der uebrigen Punkte)" if ohne else "") + verl_t + "; Masse aus Fotokanten nachmessen (offen)"))
     return koerper, belege
 
 
@@ -2697,12 +3071,58 @@ def stabkoerper_aus_wolkenrest(koerper, datei, nseg=16):
     return koerper, belege
 
 
-def wolkenrest_koerper(koerper, datei, nseg=48):
+def kasten_aus_fotomass(koerper, H, q, luecke_max=0.5, einbinden=0.05):
+    """Quader an einer Wand mit MASS AUS FOTOKANTEN (q = tools/wolkenrest_fotobeleg.beleg(...)['mass']: Rahmen o/d/n der Fassade, u0/u1 + z1 + Front w1 aus der Oberkante des
+    Linien-Sweeps, z0 aus der Unterkante oder Boden). Rueckseite = gebaute Wand im Streifen dahinter (wand_hinter_streifen, Kontakt-Guard wie kastenkoerper_aus_wolkenrest, 28.11.);
+    keine Wand bis luecke_max -> nicht gebaut. Aus der Wolke kommt nur die Lage (welche Fassade/welcher Bereich). Guard: jede Kante >= 0,2 m. -> (koerper, beleg)"""
+    o, d, n = (np.asarray(q[k], float) for k in ("o", "d", "n")); u0, u1, z0, z1, w1 = (float(q[k]) for k in ("u0", "u1", "z0", "z1", "w1"))
+    ws = [w for w in wand_hinter_streifen(koerper, o, d, n, u0, u1, -luecke_max, w1, [z0 + f * (z1 - z0) for f in (0.25, 0.5, 0.75)]) if w is not None]
+    if not ws or w1 - min(ws) < 0.2 or u1 - u0 < 0.2 or z1 - z0 < 0.2:
+        return koerper, dict(seite="wand", element=f"Kasten {H.get('id', '')} NICHT gebaut (" + ("kein Kontakt: keine Modellwand hinter der Fotofront" if not ws else "Kante < 0,2 m") + ")", quelle="Fotokanten (tools/wolkenrest_fotobeleg.py); Guard bauteile.kasten_aus_fotomass")
+    w0 = min(ws) - einbinden
+    koerper = koerper + M.hull_points([[o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z] for u in (u0, u1) for w in (w0, w1) for z in (z0, z1)])
+    return koerper, dict(seite="wand", element=f"Kasten {H.get('id', '')}: breit {u1 - u0:.2f} m, Front {w1:.2f} m vor der Fassade, z {z0:.2f}..{z1:.2f} m", quelle="Quelle der Gestalt: Fotokanten (Linien-Sweep) - " + q.get("grund", ""),
+                         hinweis="ANNAHME: Quader (oben flach, voll), Rueckseite an der gebauten Wand; Wolke nur Lage")
+
+
+def fotokoerper_aus_wolkenlage(koerper, datei, linien=None, nseg=48, rund_nur_foto=True):
+    """28.11.2026 FOTO-ANNAHMEREGEL (tools/wolkenrest_fotobeleg.py, SPEC_GESTALT_AUS_FOTOKANTEN Invariante 1-3): Haufen aus audit/koerper_auto.json liefern nur die LAGE.
+    Band/Ring: nie aus der Wolke gebaut - Mass nur aus dem Linien-Sweep (das Foto-Bauteil baut linien_aus_json; Beleg 'ersetzt') oder Beleg 'kein Fotomass'.
+    Kasten: nur mit Ober-(+Unter-)kante als Fotokante, Mass aus den Kanten (kasten_aus_fotomass). Stab: kein Fotomass -> nicht gebaut.
+    Rund: rund_nur_foto=True (Vorlage objekt_anlegen) nur mit mass_quelle 'foto_umriss' (Drehprofil aus der Fotosilhouette, tools/rund_aus_umriss.py), False = wie bisher.
+    linien: Pfad zu linien_auto.json (Vorgabe: neben datei). Liefert (koerper, belege)."""
+    import wolkenrest_fotobeleg as FB
+    if not os.path.exists(datei): return koerper, []
+    L = FB.linien_laden(linien or os.path.join(os.path.dirname(datei), "linien_auto.json")); belege = []
+    aus_vb = wolkenrest_im_vorbau(datei)                                            # Haufen im Raum eines Vorbaus: Gestalt aus dessen Ebene (Befund 1122zd), hier nie gebaut
+    HH = [H for H in json.load(open(datei)).get("haufen", []) if H.get("angenommen") is not False and H.get("mass") and H.get("id") not in aus_vb]
+    for H in HH:
+        if H.get("form") not in ("band", "ring", "kasten", "stab"): continue
+        b = FB.beleg(H, L)
+        if b["art"] == "foto": koerper, bl = kasten_aus_fotomass(koerper, H, dict(b["mass"], grund=b["grund"])); belege.append(bl); continue
+        belege.append(dict(seite="wand", element=f"{H['form'].capitalize()} {H.get('id', '')} aus dem Wolkenrest NICHT gebaut ({b['art']})", quelle="Foto-Annahmeregel tools/wolkenrest_fotobeleg.py", hinweis=b["grund"]))
+    if any(H.get("form") == "rund" for H in json.load(open(datei)).get("haufen", [])):
+        if rund_nur_foto:
+            D = json.load(open(datei)); weg = [H for H in D.get("haufen", []) if H.get("form") == "rund" and H.get("angenommen") is not False and H.get("mass_quelle") != "foto_umriss"]
+            for H in weg: H["angenommen"] = False; belege.append(dict(seite="wand", element=f"Rund {H.get('id', '')} NICHT gebaut (kein Fotomass)", quelle="Foto-Annahmeregel bauteile.fotokoerper_aus_wolkenlage", hinweis="Drehprofil nur aus der Wolke (mass_quelle != foto_umriss) - tools/rund_aus_umriss.py laufen lassen"))
+            tmp = datei + ".nur_foto.json"; json.dump(D, open(tmp, "w"))
+            try: koerper, b = drehkoerper_aus_wolkenrest(koerper, tmp, nseg)
+            finally: os.remove(tmp)
+        else: koerper, b = drehkoerper_aus_wolkenrest(koerper, datei, nseg)
+        belege += b
+    return koerper, belege
+
+
+def wolkenrest_koerper(koerper, datei, nseg=48, foto_tor=True, linien=None):
     """SAMMELAUFRUF fuer den Generator (eine Zeile): alle Koerper aus audit/koerper_auto.json (tools/wolke_rest.py, angenommen/verworfen durch tools/koerper_schleife.py) -
-    Ring/Band zuerst (Querschnitt des Modells OHNE die uebrigen Wolkenkoerper), dann rund (drehkoerper_aus_wolkenrest), Kasten, Stab. Liefert (koerper, belege)."""
+    Ring/Band zuerst (Querschnitt des Modells OHNE die uebrigen Wolkenkoerper), dann rund (drehkoerper_aus_wolkenrest), Kasten, Stab. Liefert (koerper, belege).
+    28.11.2026 foto_tor=True (Vorgabe): Band/Ring/Kasten/Stab nur nach der Foto-Annahmeregel (fotokoerper_aus_wolkenlage) - Wolkenmass baut nichts mehr; Rund unveraendert
+    (Drehprofil aus Fotosilhouette oder Wolke, eigene Stufe). foto_tor=False = alter Wolkenweg, NUR fuer Gegenproben in Tests."""
     belege = [dict(seite="wand", element=f"Wolkenrest-Koerper {i_} NICHT gebaut (liegt zu {a_ * 100:.0f} % im Raum des Vorbaus {r_})", quelle="bauteile.wolkenrest_im_vorbau (wolke_rest.vorbau_raeume)",
                    hinweis="Gestalt des Vorbaus aus den Fotokanten seiner Ebene (ebenen_masse, vordach_profil); Wolke dort nur Lage-Veto - Befund 1122zd: Platte unter der Galerie")
               for i_, (a_, r_) in wolkenrest_im_vorbau(datei).items()]
+    if foto_tor:
+        koerper, b = fotokoerper_aus_wolkenlage(koerper, datei, linien=linien, nseg=nseg, rund_nur_foto=False); return koerper, belege + b
     for f in (ringkoerper_aus_wolkenrest, lambda k, d: drehkoerper_aus_wolkenrest(k, d, nseg), kastenkoerper_aus_wolkenrest, stabkoerper_aus_wolkenrest):
         koerper, b = f(koerper, datei); belege += b
     return koerper, belege

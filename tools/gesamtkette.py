@@ -427,6 +427,27 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
     return rs
 
 
+def endmodell_tore(B, ZR, Z, D, log):
+    """28.11.2026 (Audit: Foto-Tor lief VOR dem Bauplan, Bestand-Tor ohne Zonen fuer Dach/Traufe/Kasten/Treppenturm - Wolkenscheiben-Dach blieb unentdeckt):
+    am FERTIGEN Modell (nach dem letzten Bau) (a) QUELLEN-WAECHTER (tools/quellen_waechter.py: Gestalt aus Wolke/LoD2/DOM1 ohne Fotomass) und (b) ENDMODELL-TOR
+    (tools/endmodell_tor.py: Foto-F1 je automatisch aus elemente.json/koerper_auto.json abgeleiteter Zone, rot unter Sollwert oder schlechter als Bestand).
+    Modus je Werkzeug aus RCPARK_QUELLEN_MODUS / RCPARK_ENDTOR_MODUS (Standard 'melden': rc 0, Notiz ok=True mit 'rot'; 'streng' nach Nutzerfreigabe: Notiz rot)."""
+    for name, cmd, bericht in (("quellen_waechter", ["python3", "-I", "tools/quellen_waechter.py", ZR], "quellen_waechter.json"),
+                               ("endmodell_tor", [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D], "endmodell_tor.json")):
+        t0 = time.time(); rc_, _ = lauf(B, name, cmd, log, ok=(0, 2, 5), timeout=3600); pf = os.path.join(Z, "audit", bericht)
+        try:
+            if not (os.path.exists(pf) and os.path.getmtime(pf) >= t0 - 1): raise FileNotFoundError(f"audit/{bericht} nicht in diesem Lauf geschrieben")
+            J = json.load(open(pf))
+        except Exception as e:
+            notiz(B, name + "_urteil", rc_ != 1, hinweis=f"kein Bericht ({type(e).__name__} {e})"[:240], **({"fehler": f"{name} abgestuerzt (rc {rc_})"} if rc_ == 1 else {})); continue
+        rot = [r if isinstance(r, str) else f"{r.get('datei')}#{r.get('nr')} {r.get('name')}: {r.get('grund')}" for r in J.get("rot") or []]
+        streng = J.get("modus") == "streng"
+        for r_ in rot: print(("" if streng else "(melden) ") + name.upper() + " ROT: " + r_[:300], flush=True)
+        notiz(B, name + "_urteil", not (rot and streng), modus=J.get("modus"), rot=[r_[:200] for r_ in rot[:30]], n_rot=len(rot),
+              **({"fehler": f"{len(rot)} rot: " + "; ".join(rot)[:400]} if rot and streng else {}),
+              hinweis=(f"MELDEN (nicht Kette kippend): {len(rot)} rot - Bericht audit/{bericht}; Umschalten auf streng nur nach Nutzerfreigabe" if rot and not streng else ""))
+
+
 def stufigkeit_urteil(B, rc, pfad, t0, liste):
     """STUFIGKEITS-TOR auswerten (25.11.2026, tools/stufigkeit_tor.py; Hoehenfeld als Gestalt zum DRITTEN Mal, Uhr verpixelt): rc 7 = eine Zone stufiger als im
     Bestand oder stufiger als die Fototoleranz -> je Zone Zeile 'STUFIGKEIT ROT: <zone> ...' ins Log, rote Notiz, Zonen in 'liste' (Ergebniszeile + rc 6).
@@ -1102,6 +1123,9 @@ def main():
     if t_k is not None:                                                  # 23.11.2026 AUDIT: kantenstufe endet bei fehlendem Suchraum (rc 4) VOR kam/kam_wahl, bei < 6 Kameras VOR dem Sweep -
         beleg(B, "kanten", [os.path.join(KD, n_) for n_ in ("kam.json", "kam_wahl.json", "sweep.npz")], t_k, altstand_beiseite=True,      # Foto-Tor, Ebenen-Bauplan, Vordach und
               folge="Altstaende beiseite; Foto-Tor, bauplan_ebenen/vordach_profil und kanten_fertig rechnen in diesem Lauf NICHT mit Kameras/Sweep eines frueheren Laufs")   # kanten_fertig lasen sonst den Stand eines frueheren Laufs
+        if os.path.exists(os.path.join(KD, "kam_wahl.json")):            # 28.11.2026 NUTZUNGSBILANZ: erreichen registrierte Zusatzfotos (Handy) die Kantenstufe? (Fehler 28.11.: 399 Fotos nur in der dichten Wolke)
+            rc_n, _ = lauf(B, "foto_nutzung", [PY, "-I", "tools/foto_nutzung_bilanz.py", ZR, "--ausrichtung", AU_K, "--kanten", KD, "--aus", os.path.join(Z, "audit", "foto_nutzung.json")], log, ok=(0, 3))
+            if rc_n == 3: notiz(B, "foto_nutzung_ergebnis", False, fehler="registrierte Zusatzfotos erreichen die Kantenstufe NICHT (tools/foto_nutzung_bilanz.py, audit/foto_nutzung.json) - sie wirken nur in der dichten Wolke; kanten_mit_zusatz/zusatz_ordner pruefen")
     for s_ in ("fototor", "fassaden", "seiten"):                         # 17.11.2026: ohne Ausrichtung fielen diese Stufen STILL aus ("alle in Ordnung" bei 0 Stufen)
         if dran(s_) and not os.path.exists(AU): notiz(B, s_, False, fehler=f"keine Ausrichtung {AU} - Stufe {s_} NICHT gelaufen")
     if dran("fototor") and os.path.exists(AU):
@@ -1327,6 +1351,9 @@ def main():
                 # 22.11.2026: Dachflaechen-Form (gerade/geschweift/gewoelbt) + Fuss des Aufsatzes aus Foto-Silhouetten (Analyse durch Synthese), ersetzt die Wolkenscheiben ueber der Traufe
                 # 25.11.2026 nachts (Lauf 1122zh: DOM1-Knotenveto formte 33/67 Grad statt Foto 43/59): ueber tools/dach_veto_fototor.py = dachflaeche_aus_umriss + FOTO-TOR des Veto-Zugs
                 fl_rc_ = lauf(B, "bauplan_dachflaeche_foto", [PY, "-u", "-W", "ignore", "-I", "tools/dach_veto_fototor.py", ZR], log, ok=(0, 3, 4))[0] if os.path.exists(dp_) else 3; erg_["dachflaeche_foto_rc"] = fl_rc_
+                # 28.11.2026 (Nutzer "Das Dach soll so aussehen wie in echt"): DACH ALS WANDBILD je Dachseite (tools/dach_wandbild.py: Abwicklung ueber das gemessene
+                # Profil, Median vieler Fotos, Tiefe je Zelle per Sweep -> audit/dach_wandbild/dach_wandbild.json = Bauplan Relief/Ziegelreihen). Nur Messung, baut noch nichts.
+                erg_["dach_wandbild_rc"] = lauf(B, "bauplan_dach_wandbild", [PY, "-u", "-W", "ignore", "-I", "tools/dach_wandbild.py", ZR], log, ok=(0, 3))[0] if fl_rc_ in (0, 4) else 3
                 t_ks = time.time(); rc_ = lauf(B, "bauplan_koerper_schleife", [PY, "-W", "ignore", "-I", "tools/koerper_schleife.py", ZR, W, "--bild", os.path.join(Z, "audit", "wolke_rest.jpg")] + (["--erst_bauen"] if dach_neu_ else []), log, ok=(0, 3))[0]
                 try: k_ = json.load(open(ks_)) if rc_ in (0, 3) and beleg(B, "bauplan_koerper_schleife", [ks_], t_ks, folge="Wolkenkoerper/Abgleich eines frueheren Laufs NICHT verwendet") else {}      # 23.11.2026 AUDIT: Altstand stoesst sonst Bau/Abgleich an
                 except Exception: k_ = {}
@@ -1593,6 +1620,8 @@ def main():
                   hinweis="audit/schwellen_beleg.json: neue feste Schwellen mit Klasse/Beleg; 'annahme' = Stufe nahm die feste Zahl statt der Herleitung",
                   **({"fehler": "SCHWELLEN ROT: " + "; ".join(sb_["rot"])[:400]} if sb_.get("rot") else {}))
         except Exception as e: B["schwellen_zeile"] = None; notiz(B, "schwellen_beleg_ergebnis", False, fehler=f"SCHWELLEN-BELEG NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_sb})"[:300])
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and os.path.exists(gp_) and os.environ.get("OHNE_ENDMODELL_TOR") != "1":
+        endmodell_tore(B, ZR, Z, D, log)                                 # 28.11.2026: Quellen-Waechter + Foto-F1 je Modellzone am FERTIGEN Modell (nach dem letzten Bau)
     # 24.11.2026 KONVERGENZ (Nutzer: "Augenmass ist doof"): FESTER Fotosatz je Seite (audit/konvergenz_fotosatz.json, einmal gewaehlt) + feste Bauteil-Kameras
     # aus neben_details -> grobes F1 (foto_diff_batch auf das End-STL, Ausgabe <daten>/konvergenz/<lauf>) und feines F1 je Bauteil (teil_fotoform f1_fein) ->
     # Zeile audit/konvergenz.jsonl + audit/konvergenz.png; Status je Seite steigt / PLATEAU (Methode erschoepft, mit Restfehler-Ort) / kein Beleg. Bericht, kein Tor.

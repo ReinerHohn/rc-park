@@ -201,7 +201,26 @@ def rund_bauteile(audit):
         if r > 15 or z1 - z0 < 0.3: continue
         out.append(dict(name=_kurz(k.replace("_foto", "")), art="rund", achse=[float(ach[0]), float(ach[1])], r=r, z0=z0, z1=z1, profil=True,
                         quelle=f"dach_profil.json/{k}", gueltig=v.get("gueltig", True), **quell_fotos(v)))
+    out += dachflaeche_zonen(j)
     return out
+
+
+def dachflaeche_zonen(j):
+    """28.11.2026 (Nutzer: 'Das Dach soll so aussehen wie in echt'): Zonen 'dachflaeche' (Traufe .. Fuss des Aufsatzes) und 'traufe' (Traufband) aus dem gemessenen
+    Block flaeche_foto (tools/dachflaeche_aus_umriss.py: Achse, Traufring [z, u0, u1, v0, v1] im Rahmen o/d/n, z_fuss) - vorher gab es nur laterne/spitze, das
+    Bestand-Tor meldete 'gleich' bei glatter Pyramide oder 0,5-m-Wolkentreppen. Nur aus Messwerten; fehlt einer, keine Zone (kein Ersatzwert)."""
+    F = j.get("flaeche_foto") if isinstance(j.get("flaeche_foto"), dict) else {}
+    tr = F.get("traufring"); A = F.get("achse"); zf = F.get("z_fuss") or F.get("z_fuss_knick")
+    if not (isinstance(tr, list) and len(tr) >= 5 and isinstance(A, list) and zf and isinstance(j.get("o"), list)): return []
+    o, d, n = (np.asarray(j[k][:2], float) for k in ("o", "d", "n")); A = np.asarray(A[:2], float); z_t = float(tr[0])
+    r = max(float(np.linalg.norm(o + u * d + v * n - A)) for u in (tr[1], tr[2]) for v in (tr[3], tr[4]))
+    if not (z_t + 1.0 < float(zf) < z_t + 40 and 0.5 < r < 30): return []
+    fo = quell_fotos(dict(fotos=[e.get("foto") for e in F.get("je_foto") or [] if isinstance(e, dict) and e.get("gut")]))
+    band = max(0.3, 0.1 * (float(zf) - z_t))                                    # Traufband: 10 % der Dachhoehe, mind. 0,3 m
+    return [dict(name="dachflaeche", art="rund", achse=[float(A[0]), float(A[1])], r=r, z0=z_t, z1=float(zf), profil=True, quelle="dach_profil.json/flaeche_foto",
+                 gueltig=bool(F.get("gueltig")), **fo),
+            dict(name="traufe", art="rund", achse=[float(A[0]), float(A[1])], r=r + 0.3, z0=z_t - band, z1=z_t + band, profil=True, quelle="dach_profil.json/flaeche_foto.traufring",
+                 gueltig=bool(F.get("gueltig")), **fo)]
 
 
 def zonen_bauteile(audit, rahmen):

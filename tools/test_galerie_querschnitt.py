@@ -67,13 +67,16 @@ KA = os.path.join(td, "koerper_auto.json")
 def band(id_, k, a):
     return dict(id=id_, form="band", angenommen=True, punkte=842, kasten=k, mass=dict(c=[-3.0, 0.0], z0=k[2], z1=k[5], ausladung=a, grenzen=[k[0], k[1], k[3], k[4]], rest=0.05))
 json.dump(dict(haufen=[band("band9", K_IN, 0.72), band("band0", K_AUS, 0.5)]), open(KA, "w"))
-k2, b2 = B.wolkenrest_koerper(wand, KA)
+k2, b2 = B.wolkenrest_koerper(wand, KA, foto_tor=False)                         # alter Wolkenweg (Gegenprobe; Kette baut Baender nur mit Fotomass, foto_tor=True)
 v_in = vol_in(k2, 0.05, 1.0, -2.5, 2.5, 9.0, 9.6); v_aus = vol_in(k2, 0.05, 1.0, -2.5, 2.5, 3.1, 3.5)
 pruef(v_in < 1e-6 and v_aus > 0.5, f"unter der Galerie {v_in:.3f} m3 (Soll 0), weit darunter {v_aus:.3f} m3 (gebaut)")
 pruef(any("band9" in b_.get("element", "") and "NICHT gebaut" in b_.get("element", "") for b_ in b2), "Beleg 'Wolkenrest-Koerper band9 NICHT gebaut'")
-k2r, _ = mit_env({"MIT_WOLKENREST_IM_VORBAU": "1"}, B.wolkenrest_koerper, wand, KA)
+k2r, _ = mit_env({"MIT_WOLKENREST_IM_VORBAU": "1"}, B.wolkenrest_koerper, wand, KA, 48, False)
 v_r = vol_in(k2r, 0.05, 1.0, -2.5, 2.5, 9.0, 9.6)
 pruef(v_r > 0.5, f"ROTE PROBE MIT_WOLKENREST_IM_VORBAU=1: Platte unter der Galerie {v_r:.3f} m3 (alter Weg baute sie)")
+k2f, b2f = B.wolkenrest_koerper(wand, KA)                                       # Kettenweg foto_tor=True: Vorbau-Ausschluss gilt auch dort
+pruef(vol_in(k2f, 0.05, 1.0, -2.5, 2.5, 9.0, 9.6) < 1e-6 and any("band9" in b_.get("element", "") and "NICHT gebaut" in b_.get("element", "") and "Vorbau" in b_.get("element", "") for b_ in b2f),
+      "Foto-Tor-Weg: band9 im Vorbau-Raum nicht gebaut, Beleg 'im Raum des Vorbaus'")
 
 print("3. holz_querschnitt")
 q1 = B.holz_querschnitt(KM); q2 = B.holz_querschnitt(dict(KM, pfosten=[dict(u=0.6, breite=None)])); q3 = B.holz_querschnitt(dict(KM, pfosten=[], konsolen=None))

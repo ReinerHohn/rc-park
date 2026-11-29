@@ -13,6 +13,8 @@ KERNMETHODE: Form aus Fotos, Wolke/DOM1 nur Veto. Vorbild tools/vordach_profil.p
  4. FORM je Foto zwischen z_t und Fuss: h(s) = h_t - (h_t - h_f) * g^-1(s; c), s = (z - z_t)/(z_f - z_t), g wie vordach_profil (c = 0 gerade, c > 0 geschweift =
     flach an der Traufe/steil oben = glockig, c < 0 gewoelbt). h_t, h_f je c per Ausgleich, c = kleinster Fehler. Familie gilt, wenn >= MIN_FOTOS Fotos sie
     waehlen und sie die Mehrheit hat (Formfamilie aus >= 3 Fotos).
+    29.11.2026: fuer den Segment-Polygonzug wird der Fuss NICHT aus dieser knickfreien Familie uebernommen, sondern je Foto gemeinsam mit dem Knick gemessen
+    (fuss_segmente_foto, Konsens fuss_konsens, Block 'fuss_segmente'; --fuss_familie = alter Weg). Synthetisch hebt die Familie den Fuss eines Aufschiebling-Dachs um 0,5 m.
  5. Fussquerschnitt: spitze_aus_umriss.querschnitt aus h_f je Blickrichtung (eckig/rund, Lage, Halbseite).
  6. DOM1-VETO (23.11.2026, war bis dahin nur angekuendigt): Laser-Isolinien je 0,1 m Hoehe (Regeln wie dach_profil_wolke.dom1_veto, Klippe an der Traufe) in den
     Block 'dom1_veto'; bauteile.flaeche_aus_foto setzt jede Ringseite, die > 0,3 m ausserhalb steht, auf die Isolinie (Traufring bleibt). Schwabentor-1122p ohne Veto:
@@ -170,12 +172,15 @@ def knoten_guard(knoten, eave, fuss):
     return None
 
 
-def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K_MAX):
+def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K_MAX, z_hi=None, x_start=None):
     """Je Foto: bester Polygonzug mit 1..k_max Segmenten (Analyse durch Synthese wie foto_form, Fuss fest z_f). Grob-Gitter fuer einen Knick, Musterverfeinerung,
-    weitere Knicke durch Einfuegen in jedes Segment + Verfeinerung. -> {k: (knoten, fehler)} | None (zu wenige Hoehen)."""
-    zz = np.array([z for z in hz if z_t + 0.3 <= z <= z_f + 0.8])
+    weitere Knicke durch Einfuegen in jedes Segment + Verfeinerung. -> {k: (knoten, fehler)} | None (zu wenige Hoehen).
+    z_hi (29.11.2026, fuss_segmente_foto): feste Obergrenze der Vergleichshoehen statt z_f + 0,8 und Aufsatz bis dorthin - nur so sind Restfehler verschiedener
+    Fusshoehen vergleichbar. x_start: Startlage des Knicks (t, Hoehenanteil) statt Grob-Gitter (Nachbar-Fusshoehe)."""
+    z_hi_ = z_f + 0.8 if z_hi is None else float(z_hi)
+    zz = np.array([z for z in hz if z_t + 0.3 <= z <= z_hi_])
     if len(zz) < 15: return None
-    auf = aufsatz(fuss[0], fuss[1], z_f); cache = {}
+    auf = aufsatz(fuss[0], fuss[1], z_f, hoehe=max(1.5, z_hi_ + 0.3 - z_f)); cache = {}
     def fehler(x):
         key = tuple(np.round(x, 3))
         if key in cache: return cache[key]
@@ -199,7 +204,7 @@ def foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=K
         return x, f
     erg = {1: (knoten_aus_x([], z_t, z_f), fehler(np.array([])))}
     if k_max >= 2:
-        g = min(((fehler(np.array([t, s])), (t, s)) for t in SEG_GITTER for s in SEG_GITTER), key=lambda q: q[0])
+        g = min(((fehler(np.array([t, s])), (t, s)) for t in SEG_GITTER for s in SEG_GITTER), key=lambda q: q[0]) if x_start is None else (fehler(np.array(x_start, float)), tuple(x_start))
         x, f = verfeinern(g[1], g[0]); erg[2] = (knoten_aus_x(x, z_t, z_f), f); xb = x
         for k in range(3, k_max + 1):
             kn = knoten_aus_x(xb, z_t, z_f); best = (np.inf, None)
@@ -294,6 +299,71 @@ def segmente_auswerten(je, eave, fuss, z_t, z_f):
     out.update(gueltig=True, k=k, knoten=[[round(t, 3), round(z, 2)] for t, z in kn], je_knoten=jk, neigung_grad=segment_neigungen(kn, eave, fuss),
                fehler_median=round(float(np.median([j["fits"][k][1] for j in gut if k in j["fits"]])), 3), grund=None, verworfen=gruende,
                form="gerade" if k == 1 else f"{k} gerade Segmente ({k - 1} Knick{'e' if k > 2 else ''})")
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------------------
+# FUSSHOEHE MIT KNICK (29.11.2026, Ursache-Agent Dach Schwabentor-1122, Hoehen-Tor +1,25 m): die Fusshoehe z_f kam aus foto_form, also aus der Familie g(t; c)
+# OHNE Knick, und wurde dann fuer den Polygonzug festgehalten. Bei einem Dach mit Aufschiebling/Knick passt die knickfreie Kurve nur mit einem zu HOHEN Fuss
+# (synthetisch: wahrer Fuss 27,5, foto_form-Median 28,0 = Gitterrand); der Polygonzug kann das nur am Knick ausgleichen, die obere Flaeche kippt nach aussen.
+# Hier: je Foto Fusshoehe UND Knick gemeinsam (gleiches Gitter z_fs wie foto_form, feste Vergleichshoehen bis max(z_fs) + 0,8), Restfehler je z_f, Scheitel der
+# Parabel; Foto zaehlt nur, wenn beide Nachbarn um >= SEG_BESTIMMT_M schlechter sind (sonst sieht es den Fuss nicht); Konsens Median nach MAD-Ausreissern
+# (wie segmente_auswerten) aus >= MIN_FOTOS Fotos, sonst bleibt der Familien-Fuss (gemeldet).
+def fuss_segmente_foto(maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz):
+    """Je Foto: Restfehler des besten Polygonzugs (1 oder 2 Segmente) je Fusshoehe z_f aus z_fs. -> dict(fehler {z_f: f}, z_f, bestimmt, grund) | None."""
+    z_fs = sorted(float(z) for z in z_fs); z_hi = max(z_fs) + 0.8; fe = {}; xs = None
+    for z_f in z_fs:
+        erg = foto_segmente(maske, proj, A, C, eave, fuss, z_t, z_f, unterbau, hz, k_max=2, z_hi=z_hi, x_start=xs)
+        if erg is None: return None
+        f_ = min(float(erg[k][1]) for k in erg)
+        if np.isfinite(f_): fe[round(z_f, 2)] = f_
+        if 2 in erg and np.isfinite(erg[2][1]): xs = [v for t, z in erg[2][0][1:-1] for v in (t, (z - z_t) / (z_f - z_t))]
+    if len(fe) < 3: return None
+    zk = sorted(fe); i = int(np.argmin([fe[z] for z in zk])); out = dict(fehler={str(z): round(fe[z], 4) for z in zk})
+    if i == 0 or i == len(zk) - 1: out.update(z_f=zk[i], bestimmt=False, grund="Minimum am Gitterrand"); return out
+    a_, b_, c_ = fe[zk[i - 1]], fe[zk[i]], fe[zk[i + 1]]; h_ = zk[i + 1] - zk[i]
+    # Scheitel der V-Form (Restfehler = mittlerer Betrag -> zwei Geraden gleicher Steigung): Versatz h (a - c) / (2 (max(a, c) - b))
+    dz = 0.5 * h_ * (a_ - c_) / max(max(a_, c_) - b_, 1e-9); z_ = zk[i] + float(np.clip(dz, -h_ / 2, h_ / 2))
+    # Bestimmtheit wie beim Knick (SEG_PROBE x Dachhoehe, auf ganze Gitterschritte aufgerundet): diese Verschiebung muss den Restfehler um >= SEG_BESTIMMT_M erhoehen
+    m_ = max(1, int(math.ceil(SEG_PROBE * (z_ - z_t) / h_ - 1e-9))); tief = min(fe[zk[j]] for j in (i - m_, i + m_) if 0 <= j < len(zk)) - b_ if (i - m_ >= 0 or i + m_ < len(zk)) else 0.0
+    if tief < SEG_BESTIMMT_M: out.update(z_f=round(z_, 3), bestimmt=False, grund=f"flaches Tal ({tief:.3f} m < {SEG_BESTIMMT_M} bei +-{m_ * h_:.2f} m)"); return out
+    out.update(z_f=round(z_, 3), bestimmt=True, grund=None, tal_m=round(tief, 3)); return out
+
+
+_FS_AUFG = None
+
+
+def _fs_eine(i):
+    try:        # 29.11.2026: je Kind ein BLAS-Faden, sonst ueberbucht jobs x BLAS-Faeden die Kerne (Ergebnis unabhaengig davon)
+        import threadpoolctl; threadpoolctl.threadpool_limits(1)
+    except Exception: pass
+    return fuss_segmente_foto(*_FS_AUFG[i])
+
+
+def fuss_segmente_alle(aufg, jobs=None):
+    """29.11.2026 (Laufzeit Dachstufe 13 -> 24 min durch die Fusssuche): fuss_segmente_foto fuer jede Aufgabe (maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz).
+    Fotos sind unabhaengig -> Prozesse per fork (proj sind Lambdas, nicht picklebar; die Kinder erben aufg). Reihenfolge = Eingabe, Ergebnis bitgleich zum
+    seriellen Weg (tools/test_dach_fuss_knick.py T6). jobs: None = Umgebung DACHFLAECHE_JOBS, sonst die erlaubten Kerne (sched_getaffinity, keine eigene
+    Kernbindung - die Buchung von tools/job_start.sh entscheidet ueber P-/E-Kerne); 1 = seriell."""
+    global _FS_AUFG
+    if jobs is None:
+        try: jobs = int(os.environ.get("DACHFLAECHE_JOBS") or 0) or len(os.sched_getaffinity(0))
+        except Exception: jobs = os.cpu_count() or 1
+    jobs = max(1, min(int(jobs), len(aufg)))
+    if jobs == 1: return [fuss_segmente_foto(*a) for a in aufg]
+    import multiprocessing as mp
+    _FS_AUFG = aufg
+    try:
+        with mp.get_context("fork").Pool(jobs) as pool: return pool.map(_fs_eine, range(len(aufg)), chunksize=1)
+    finally: _FS_AUFG = None
+
+
+def fuss_konsens(je, z_alt):
+    """je: Liste dict(foto, gut, z_f, bestimmt). -> Block {gueltig, z_fuss, streuung, fotos, ausreisser, unbestimmt, z_fuss_familie, grund}."""
+    gut = [j for j in je if j.get("gut")]; b = [j for j in gut if j.get("bestimmt")]; out = dict(z_fuss_familie=round(float(z_alt), 2), fotos_gut=len(gut), unbestimmt=len(gut) - len(b))
+    if len(b) < MIN_FOTOS: out.update(gueltig=False, grund=f"Fuss nur in {len(b)} guten Fotos bestimmt (verlangt {MIN_FOTOS}) - Familien-Fuss bleibt"); return out
+    z = np.array([j["z_f"] for j in b], float); m_ = _mad(z); keep = np.abs(z - np.median(z)) <= 3 * 1.4826 * max(m_, 0.01)
+    out.update(gueltig=True, z_fuss=round(float(np.median(z[keep])), 2), streuung=round(_mad(z[keep]), 2), fotos=int(keep.sum()), ausreisser=int((~keep).sum()), grund=None)
     return out
 
 
@@ -676,12 +746,70 @@ def auswerten(je, n_hoehen_max):
     erg.update(gueltig=True, grund=None); return erg
 
 
+PF_TOL_MIN = 0.07      # Fototoleranz der Profilform mindestens 7 cm (= 0,8 mm Druck-Mindestmass in H0 1:87; feiner ist im Modell nicht darstellbar)
+PF_TOL_PX = 3.0        # ... sonst 3 Pixel an der Achse (Maskenkante +-1 px, Ziegel-/Firstrauschen)
+PF_MIN_LAENGE = 1.5    # mind. 1,5 m Dachflaeche oberhalb des Traufschattens je Foto
+PF_RAND = 0.3          # Abstand ueber der Traufschatten-Grenze
+PF_K_SIGMA = 3         # Toleranz = 3 Sigma des gemessenen Kantenrauschens (Definitionsfaktor)
+
+
+def pf_toleranz(m):
+    """Fototoleranz der Pfeilhoehe EINES Fotos, aus den Daten (Schwellen-Tor 28.11.2026): max(PF_K_SIGMA x Kantenrauschen der Himmelskante (kantenrauschen),
+    PF_TOL_MIN = Druck-Mindestmass). Kantenrauschen nicht messbar (< 8 Hoehentripel) -> ANNAHME PF_TOL_PX x m/px. -> (tol, quelle)."""
+    s_ = kantenrauschen(m["hz"])
+    if s_ is not None: return max(PF_K_SIGMA * s_, PF_TOL_MIN), f"{PF_K_SIGMA} x Kantenrauschen {s_ * 100:.1f} cm (min {PF_TOL_MIN})"
+    return max(PF_TOL_PX * float(m.get("mpp") or 0.0), PF_TOL_MIN), f"ANNAHME: feste Zahl PF_TOL_PX {PF_TOL_PX} px (Kantenrauschen nicht messbar)"
+
+
+def traufschatten_z(z_t, r_ecke, elev_grad):
+    """Bis zu welcher Hoehe die Traufe (Ecke, Abstand r_ecke von der Achse) die Silhouette an der Achse VERDECKT: von unten unter dem Hoehenwinkel elev sieht man
+    an der Achsenzeile noch die Traufkante, nicht die Dachflaeche (Perspektive). Reine Geometrie, keine Objektkonstante."""
+    return z_t + r_ecke * math.tan(math.radians(max(elev_grad, 0.0))) + PF_RAND
+
+
+def profil_form(mess, z_t, r_ecke, z_f):
+    """EBEN oder GEKRUEMMT aus den Fotos selbst (28.11.2026, Nutzer: 'Kette muss die Dachform automatisch erkennen').
+    mess: Liste dict(foto, hz {z: Halbbreite an der Achse}, elev Grad, mpp m/px). Je Foto nur der Teil OBERHALB des Traufschattens (traufschatten_z) bis z_f:
+    Gerade h(z) und Parabel einpassen; Pfeilhoehe der Parabel ueber die gemessene Laenge (= groesste Abweichung einer gleichmaessigen Kruemmung von der Geraden, m)
+    gegen die Fototoleranz pf_toleranz (3 x Kantenrauschen, min PF_TOL_MIN; ANNAHME PF_TOL_PX x m/px). Foto stimmt 'eben', wenn Pfeil < Toleranz, sonst 'konkav'/'konvex' (Vorzeichen).
+    Form gilt, wenn >= MIN_FOTOS Fotos messen und >= KONSENS davon dieselbe Stimme haben; sonst 'unbestimmt' (Aufrufer: Fallback Ebene, gemeldet)."""
+    je = []
+    for m in mess:
+        z0 = traufschatten_z(z_t, r_ecke, m["elev"]); zz = np.array([z for z in sorted(m["hz"]) if z0 <= z <= z_f], float)
+        if len(zz) < 5 or zz[-1] - zz[0] < PF_MIN_LAENGE: continue
+        h = np.array([m["hz"][round(float(z), 2)] for z in zz]); L = zz[-1] - zz[0]
+        A1 = np.c_[zz, np.ones_like(zz)]; r1 = h - A1 @ np.linalg.lstsq(A1, h, rcond=None)[0]
+        q = np.linalg.lstsq(np.c_[(zz - zz.mean()) ** 2, zz, np.ones_like(zz)], h, rcond=None)[0]
+        pfeil = float(abs(q[0]) * L * L / 8.0); tol, tol_q = pf_toleranz(m)
+        st = "eben" if pfeil < tol else ("konkav" if q[0] > 0 else "konvex")      # q > 0: Halbbreite nimmt nach oben immer langsamer ab = Flaeche oben steiler (geschweift)
+        st_ = float(m.get("stuetz") or 1.0); pp_ = np.polyfit(zz, h, 1); sl_ = float(pp_[0]) / st_      # Halbbreite an der Achse = Stuetzfunktion des Rechtecks (|cos| + |sin| x Abstand)
+        r_ref = float(np.polyval(pp_, z_f - 1.0)) / st_                               # Abstand Achse -> Flaeche 1 m unter dem Fuss (Ebene aus dem freien Silhouettenteil)
+        je.append(dict(foto=m["foto"], z0=round(float(zz[0]), 2), z1=round(float(zz[-1]), 2), pfeil=round(pfeil, 3), tol=round(tol, 3), tol_quelle=tol_q,
+                       neigung_grad=round(math.degrees(math.atan2(1.0, abs(sl_))), 1) if abs(sl_) > 1e-6 else 90.0, r_ref=round(r_ref, 3), dr_dz=round(sl_, 4),
+                       rms_gerade=round(float(np.sqrt((r1 ** 2).mean())), 3), steigung=round(float(np.polyfit(zz, h, 1)[0]), 3), stimme=st))
+    erg = dict(fotos=len(je), quelle="dachflaeche_aus_umriss.profil_form: Silhouette oberhalb des Traufschattens, Pfeilhoehe gegen Fototoleranz", je_foto=je)
+    if len(je) < MIN_FOTOS: erg.update(form="unbestimmt", grund=f"nur {len(je)} Fotos sehen >= {PF_MIN_LAENGE} m Dachflaeche ueber dem Traufschatten"); return erg
+    st = {}
+    for j in je: st[j["stimme"]] = st.get(j["stimme"], 0) + 1
+    best = max(st, key=st.get); erg.update(stimmen=st, pfeil_median=round(float(np.median([j["pfeil"] for j in je])), 3), tol_median=round(float(np.median([j["tol"] for j in je])), 3),
+                                          rms_gerade_median=round(float(np.median([j["rms_gerade"] for j in je])), 3),
+                                          neigung_grad_median=round(float(np.median([j["neigung_grad"] for j in je])), 1),
+                                          # EBENE aus dem freien Teil (Median ueber die Fotos, ANNAHME: alle Seiten gleich geneigt - je Seite trennen ist offen): r(z) = r_ref + dr_dz (z - z_ref).
+                                          # Liegt die Traufkante (r_ecke-Rechteck) AUSSERHALB dieser Ebene auf Traufhoehe, hat das Dach unten einen flacheren Teil (Aufschiebling/Knick):
+                                          # z_ebene_trifft_traufe = Hoehe, auf der die Ebene die Traufhalbbreite erreicht (Bauplan: Knick zwischen z_t und dort, Lage aus Traufkante).
+                                          ebene=dict(z_ref=round(z_f - 1.0, 2), r_ref=round(float(np.median([j["r_ref"] for j in je])), 3), dr_dz=round(float(np.median([j["dr_dz"] for j in je])), 4)))
+    if st[best] < MIN_FOTOS or st[best] < KONSENS * len(je): erg.update(form="unbestimmt", grund=f"Fotos uneins {st}"); return erg
+    erg.update(form="eben" if best == "eben" else "gekruemmt", kruemmung=None if best == "eben" else best, konsens=round(st[best] / len(je), 2), grund=None); return erg
+
+
 def main(argv=None):
     import cv2, flaeche_ortho as FO, dach_aus_fotos as DA
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--profil"); ap.add_argument("--aus"); ap.add_argument("--bild"); ap.add_argument("--max-fotos", type=int, default=300)
     ap.add_argument("--nur-messen", action="store_true"); ap.add_argument("--root"); ap.add_argument("--cache")
     ap.add_argument("--ohne_dom1", action="store_true", help="kein DOM1-Veto der Fotoflaeche (nur Test)")
+    ap.add_argument("--neue-masken", type=int, default=250, help="hoechstens so viele fehlende Himmelsmasken neu rechnen (CPU ~1,3 s je Foto; 0 = nur Cache wie bis 28.11.)")
     ap.add_argument("--ohne_segmente", action="store_true", help="kein Segment-Profil (alter Stand: nur Familie g(t; c); Vergleich/Rotprobe)")
+    ap.add_argument("--fuss_familie", action="store_true", help="Fuss des Polygonzugs aus der Familie g(t; c) wie bis 29.11.2026 (Vergleich/Rotprobe)")
     a = ap.parse_args(argv)
     od = os.path.dirname(os.path.abspath(a.objekt)); Au = os.path.join(od, "audit"); pp = a.profil or os.path.join(Au, "dach_profil.json")
     try: D = json.load(open(pp))
@@ -691,18 +819,28 @@ def main(argv=None):
     A = np.array(SF["achse"], float) if SF.get("achse") else np.array(D["o"], float) + D["achse_uv"][0] * np.array(D["d"]) + D["achse_uv"][1] * np.array(D["n"])
     zo = [E["z_oben"] for E in (TF.get("seiten") or {}).values() if E.get("gueltig")]; z_t = float(np.median(zo)) if zo and TF.get("gueltig") else float(D["z0"])
     z_hi = float(SF.get("spitze_z") or (D["scheiben"][-1][0] + 2)); zs = np.round(np.arange(z_t, z_hi + 1e-9, SCHRITT), 2)
-    obj, cams = FO.kameras_laden(a.objekt); cache = a.cache or os.path.join(Au, "himmel_cache"); mess = []; bilder = []
+    obj, cams = FO.kameras_laden(a.objekt); cache = a.cache or os.path.join(Au, "himmel_cache"); mess = []; bilder = []; pf_mess = []; n_neu = 0
     print(f"Achse {A.round(2)}, Traufe z {z_t:.2f} ({'traufe_foto' if zo else 'z0'}), Suche bis z {z_hi:.2f}; {len(cams)} Kameras")
     for nr, (c, pf) in sorted(cams.items()):
         if len(mess) >= a.max_fotos: break
         _, _, C = FO.projektion(np.array([[A[0], A[1], z_t]]), c)
         if math.hypot(C[0] - A[0], C[1] - A[1]) < ABSTAND_MIN: continue
         wh = c.get("bild"); W0, H0 = (int(wh[0]), int(wh[1])) if wh else (int(round(c["cx"] * 2)), int(round(c["cy"] * 2)))
-        M_, s = DA.himmel_laden(dict(name=nr, W0=W0, H0=H0, foto=pf), cache, nur_cache=True)
+        q_, zc_, _ = FO.projektion(np.array([[A[0], A[1], z_t], [A[0], A[1], z_hi]]), c)
+        if (zc_ <= 0).any() or not ((q_[:, 0] >= 0) & (q_[:, 0] < W0) & (q_[:, 1] >= 0) & (q_[:, 1] < H0)).any(): continue    # Dachachse nicht im Bild: keine Maske rechnen
+        neu_ = not os.path.exists(os.path.join(cache, f"umriss_{nr}.png")) and not os.path.exists(os.path.join(cache, f"{nr}.kein"))
+        if neu_ and n_neu >= a.neue_masken: continue
+        M_, s = DA.himmel_laden(dict(name=nr, W0=W0, H0=H0, foto=pf), cache, nur_cache=not neu_)
+        n_neu += int(neu_)
         if M_ is None: continue
         def proj(X, c=c, s=s): q, zc, _ = FO.projektion(np.atleast_2d(X), c); return q * s, zc
         hz = breite_messen(M_, proj, A, zs, C)
-        if len(hz) >= 20: mess.append((nr, math.degrees(math.atan2(C[1] - A[1], C[0] - A[0])), hz)); bilder.append((nr, pf, c, s, hz))
+        if len(hz) >= 20:
+            mess.append((nr, math.degrees(math.atan2(C[1] - A[1], C[0] - A[0])), hz)); bilder.append((nr, pf, c, s, hz))
+            p0_, _ = proj(np.array([[A[0], A[1], z_t]])); b_ = np.array([A[0] - C[0], A[1] - C[1]]); b_ /= max(np.linalg.norm(b_), 1e-9)
+            p1_, _ = proj(np.array([[A[0] - b_[1], A[1] + b_[0], z_t]])); mpp_ = 1.0 / max(float(np.linalg.norm(p1_ - p0_)), 1e-9)      # m je Maskenpixel (dort wird gemessen)
+            dd_ = np.asarray(D["d"], float)[:2]; dd_ = dd_ / max(np.linalg.norm(dd_), 1e-9); cphi = abs(float(b_ @ dd_)); sphi = math.sqrt(max(0.0, 1 - cphi * cphi))
+            pf_mess.append(dict(foto=nr, hz=hz, elev=math.degrees(math.atan2(z_t - C[2], math.hypot(C[0] - A[0], C[1] - A[1]))), mpp=mpp_, stuetz=cphi + sphi))
     if os.environ.get("DACHFLAECHE_DIAG"):
         for nm, az, hz in mess:
             zz = sorted(hz); print(f"  {nm[-24:]:24s} az {az:6.0f} z {zz[0]:.1f}..{zz[-1]:.1f} n {len(zz):3d} | " + " ".join(f"{z:.0f}:{hz[z]:.2f}" for z in zz[::10]))
@@ -740,13 +878,44 @@ def main(argv=None):
         E.update(auswerten(je, n_max)); E["je_foto"] = je
         # 25.11.2026 DACHPROFIL ALS FOLGE GERADER SEGMENTE (Kette 1122zd, Turmdach zerstueckelt): auch wenn die Familie uneins ist (ein Knick spaltet die c-Stimmen)
         if not a.ohne_segmente and len(je) >= MIN_FOTOS:
-            E["segmente"] = segmente_block(je, sicht, A, eave, fuss, z_t, float(E.get("z_fuss") or np.median([j["z_fuss"] for j in je])), unterbau, n_max)
+            z_f_seg = float(E.get("z_fuss") or np.median([j["z_fuss"] for j in je]))
+            if not a.fuss_familie:      # 29.11.2026: Fuss gemeinsam mit dem Knick messen (fuss_segmente_foto), nicht aus der knickfreien Familie uebernehmen
+                fj = []; jf = [j for j in je if j["foto"] in sicht and j["hoehen"] >= GUT_DECKUNG * n_max]; t_fs = __import__("time").time()
+                rs_ = fuss_segmente_alle([(sicht[j["foto"]][0], sicht[j["foto"]][1], A, sicht[j["foto"]][2], eave, fuss, z_t, z_fs, unterbau, sicht[j["foto"]][3]) for j in jf])
+                for j, r_ in zip(jf, rs_):
+                    if r_ is None: continue
+                    r_.update(foto=j["foto"], gut=bool(min(r_["fehler"].values()) <= GUT_FEHLER)); fj.append(r_)
+                print(f"  Fusssuche {len(jf)} Fotos in {__import__('time').time() - t_fs:.0f} s")
+                FK = fuss_konsens(fj, z_f_seg); FK["je_foto"] = fj; FK["quelle"] = "dachflaeche_aus_umriss.fuss_segmente_foto: Fusshoehe und Knick gemeinsam je Foto (Gitter z_fs), Konsens Median"
+                import schwellen_beleg as SB
+                FK["schwellen_herleitung"] = [SB.herleitung_eintrag("FUSS_PROBE_M", SEG_PROBE * (z_f_seg - z_t), f"SEG_PROBE {SEG_PROBE} x Dachhoehe {z_f_seg - z_t:.2f} m (wie die Knick-Bestimmtheit), "
+                                                                    f"aufgerundet auf Gitterschritte {float(z_fs[1] - z_fs[0]):.2f} m; Talmindesttiefe SEG_BESTIMMT_M {SEG_BESTIMMT_M} m", None),
+                                              SB.herleitung_eintrag("FUSS_GITTER", [float(min(z_fs)), float(max(z_fs))], "dasselbe Gitter z_fs wie foto_form (Knick der Halbbreite -1,5 .. +0,5 m), Vergleich bis max + 0,8 m", None)]
+                E["fuss_segmente"] = FK
+                print(f"FUSS MIT KNICK: " + (f"z {FK['z_fuss']} (Streuung {FK['streuung']}, {FK['fotos']} Fotos, {FK['ausreisser']} Ausreisser, {FK['unbestimmt']} unbestimmt) statt Familie {FK['z_fuss_familie']}"
+                                             if FK["gueltig"] else FK["grund"]))
+                if FK["gueltig"]: z_f_seg = float(FK["z_fuss"]); E.update(z_fuss_familie=E.get("z_fuss"), z_fuss=z_f_seg)
+            E["segmente"] = segmente_block(je, sicht, A, eave, fuss, z_t, z_f_seg, unterbau, n_max)
             SG = E["segmente"]
             print(f"SEGMENTE: " + (f"{SG['form']} - Knoten (t, z) {SG['knoten']}, Neigung je Segment {SG['neigung_grad']} Grad, Stimmen {SG['stimmen']} aus {SG['fotos_gut']} guten Fotos, "
                                    f"je Knick {[(q['z'], q['fotos'], q['streuung_z']) for q in SG['je_knoten']]} (z, Fotos, Streuung m), Restfehler {SG['fehler_median']} m"
                                    + (f"; verworfen {SG['verworfen']}" if SG.get("verworfen") else "") if SG.get("gueltig") else f"UNGUELTIG {SG.get('grund')}"))
             if SG.get("gueltig") and not E.get("gueltig") and SG.get("k", 1) > 1:
                 E.update(gueltig=True, grund_familie=E.get("grund"), grund=None, z_fuss=SG["z_fuss"]); E.setdefault("familie", "segmente"); E.setdefault("c", 0.0)
+        # 28.11.2026 PROFILFORM eben/gekruemmt aus dem Silhouettenteil OBERHALB des Traufschattens (die c-Familie oben mischt den Traufschatten ein: von unten zeigt
+        # die Achsenzeile bis z_t + r_ecke tan(Hoehenwinkel) die Traufkante -> scheinbar flache Traufe = 'geschweift'). Eben + Konsens -> Familie 'gerade' (Ebenen),
+        # gekruemmt -> c-Familie bleibt; unbestimmt -> nichts geaendert (Fallback wie bisher), gemeldet.
+        r_ecke = max(float(np.linalg.norm(o_ + u * d_ + v * n_ - A)) for u in (rg[1], rg[2]) for v in (rg[3], rg[4]))
+        PF = profil_form(pf_mess, z_t, r_ecke, float(E.get("z_fuss") or E.get("z_fuss_knick") or z_f)); E["profil_form"] = {k: v for k, v in PF.items() if k != "je_foto"}
+        E["profil_form"]["je_foto"] = PF["je_foto"][:400]; E["profil_form"]["r_ecke"] = round(r_ecke, 3)
+        if PF["form"] == "eben":
+            if E.get("familie") != "gerade" or not E.get("gueltig"):
+                E.update(familie_c=E.get("familie"), grund_c=E.get("grund"), familie="gerade", c_gebaut_grund=f"Profilform eben aus {PF['fotos']} Fotos (Pfeil {PF['pfeil_median']} m < Toleranz {PF['tol_median']} m)")
+            if E.get("z_fuss") is None: E["z_fuss"] = E.get("z_fuss_knick")
+            E.update(gueltig=True, grund=None)
+        print(f"PROFILFORM {PF['form']} {PF.get('kruemmung') or ''}: {PF['fotos']} Fotos ueber dem Traufschatten, Stimmen {PF.get('stimmen')}, Pfeil {PF.get('pfeil_median')} m "
+              f"(Toleranz {PF.get('tol_median')} m, RMS Gerade {PF.get('rms_gerade_median')} m), Neigung {PF.get('neigung_grad_median')} Grad, Ebene {PF.get('ebene')}; {PF.get('grund') or ''}")
+        if PF["form"] == "gekruemmt" and E.get("familie") == "gerade": E["hinweis_profil"] = f"Profilform {PF['kruemmung']} ({PF['stimmen']}), c-Familie sagt gerade - c-Familie gebaut"
         if E.get("gueltig") and not a.ohne_dom1: E.update(veto_block(D, obj, eave, fuss, z_t, E))
     print(f"{len(mess)} Fotos mit Silhouette; Fuss in {E.get('fotos_mit_fuss')} (z {E.get('z_fuss')}, Streuung {E.get('z_fuss_streuung')}, {E.get('fuss')}); "
           + (f"FAMILIE {E['familie']} (c {E['c']}, Konsens {E['konsens']}, Restfehler {E['fehler_median']} m, gerade waere {E['fehler_gerade_median']} m), gute Fotos {E['fotos_gut']} {E['stimmen_gut']}" if E.get("gueltig") else f"UNGUELTIG: {E.get('grund')} {E.get('stimmen_gut', '')}"))

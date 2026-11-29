@@ -14,7 +14,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/VORLAGE_BAUTEIL_RUNDE.md` (9 kB) Vorlage: Bauteil-Runde (ein Bauteil neu oder richtig bauen)
 
 ## Ziel, Stand, Aufgaben
-- `modelle/ZIEL_PIPELINE_H0.md` (23 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (9 Abschnitte)
+- `modelle/ZIEL_PIPELINE_H0.md` (24 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (11 Abschnitte)
 
 ## SfM, Mapper, Lage
 - `modelle/GLOBALER_MAPPER_STABIL.md` (35 kB) Globaler Mapper stabil machen - Versuchsprotokoll und Rezept (ab 19.11.2026) -> Inhalt `modelle/inhalt/GLOBALER_MAPPER_STABIL.md` (18 Abschnitte)
@@ -29,6 +29,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/LOGBUCH_RIPPEN_2026-11-13.md` (41 kB) Logbuch Rippen unter dem Erker (13.11.2026) - zum spaeteren Analysieren "wie schneller zum Ziel" -> Inhalt `modelle/inhalt/LOGBUCH_RIPPEN_2026-11-13.md` (46 Abschnitte)
 - `modelle/PIPELINE_FASSADEN.md` (87 kB) Fassaden-Pipeline (Stand 15.11.2026) -> Inhalt `modelle/inhalt/PIPELINE_FASSADEN.md` (46 Abschnitte)
 - `modelle/PIPELINE_HYBRID_WOLKE_KANTEN.md` (4 kB) Pipeline Hybrid: Wolke-Körper + 3D-Kanten + Diff gegen Wolke (3D) und JEDES Foto (Perspektive)
+- `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md` (2 kB) SPEC: Gestalt nur aus Fotokanten (Nutzer 28.11.2026: "das ging unter, obwohl es in der CLAUDE.md stand")
 
 ## Versuche, Sackgassen
 - `modelle/NICHTS_GEBRACHT.md` (167 kB) Sackgassen (nicht doppelt versuchen) - Kaufhaus, Wolke -> Netz, Stand 7.11.2026 -> Inhalt `modelle/inhalt/NICHTS_GEBRACHT.md` (297 Abschnitte)
@@ -44,7 +45,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 ## Logbuecher
 - `modelle/LOGBUCH_GIEBEL_OST_KREIS1_2026-11-10.md` (1 kB) Logbuch Kreis1 Fehlteil fk_+16_+0_+26 (Ost-Staffelgiebel), 2026-11-10
 - `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (74 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (37 Abschnitte)
-- `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (214 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (58 Abschnitte)
+- `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (217 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (60 Abschnitte)
 
 ## Sonstiges
 - `modelle/ANALYSE_SACKGASSEN_2026-11-21.md` (3 kB) Analyse: Warum 19.-21.11.2026 in Sackgassen (Auftrag Nutzer 21.11. 09:57)
@@ -55,7 +56,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/BERICHT_K2_K8_2026-11-27.md` (5 kB) Bericht K2 (Linien-Triangulation) und K8 (S23DR-Dachdrahtgitter) - Runpod 27.11.2026
 - `modelle/BERICHT_K9_2026-11-27.md` (18 kB) Bericht K9: GlueMAP gegen Global-Mapper (GLOMAP in COLMAP) an Steg, Laube und Treppe (Runpod, 27./28.11.2026)
 - `modelle/CPU_LEISTUNG.md` (13 kB) CPU/GPU maximal auslasten - Messung, Werkzeuge, Einrichtung (Stand 2026-11-06)
-- `modelle/ERKENNTNISSE.md` (31 kB) Erkenntnis-Register (destilliert; Ablauf: allgemeiner Skill `erkenntnis` (~/git/claude-mds) + `.claude/erkenntnis.md`; Einzelheiten in den Logbuechern -> Inhalt `modelle/inhalt/ERKENNTNISSE.md` (58 Abschnitte)
+- `modelle/ERKENNTNISSE.md` (32 kB) Erkenntnis-Register (destilliert; Ablauf: allgemeiner Skill `erkenntnis` (~/git/claude-mds) + `.claude/erkenntnis.md`; Einzelheiten in den Logbuechern -> Inhalt `modelle/inhalt/ERKENNTNISSE.md` (59 Abschnitte)
 - `modelle/ERKLAERUNG_DRAHTGITTER.md` (3 kB) Wie das Kanten-Drahtgitter entsteht (einfach erklaert, Stand 9.11.2026 abends)
 - `modelle/ERKLAERUNG_FOTO_ZU_PUNKTWOLKE.md` (2 kB) Foto -> Punktwolke: wie es funktioniert (Kurzfassung zum Nachlesen)
 - `modelle/FEATURE_FORMSITZ.md` (14 kB) Feature: Trennscharfes Formmaß „Formsitz" (seit 24.11.2026)
@@ -76,8 +77,10 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/PIPELINE_LERNREGISTER.md` (7 kB) Pipeline-Lernregister (objektübergreifend)
 - `modelle/PLAN_HANDMODELL_IN_KETTE.md` (10 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab")
 - `modelle/PLAN_NACHT_2026-11-21.md` (7 kB) Nachtplan 21./22.11.2026 – Schwabentor fertig aus der Kette (für einfache Agenten)
+- `modelle/PROOF_H0_TEIL_FUER_TEIL.md` (19 kB) PROOF: Beleg-Buch zu `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (Skill `spec build`, ab 29.11.2026) -> Inhalt `modelle/inhalt/PROOF_H0_TEIL_FUER_TEIL.md` (9 Abschnitte)
 - `modelle/PROTOKOLL_VALIDATOR.md` (18 kB) Protokoll: Einheitlicher vollautomatischer Modell-Validator
 - `modelle/QUELLEN_REGISTER.md` (7 kB) QUELLEN-REGISTER — kanonische Liste ALLER Datenquellen für Bauwerks-/Geländemodelle
+- `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (14 kB) SPEC: H0-Modell Teil fuer Teil aus Fotokanten (Kantenmodell -> Projektion in Fotos -> Fehler -> naechste Runde)
 - `modelle/SPEC_SCHWABENTOR_DEMONSTRATOR.md` (4 kB) SPEC: Schwabentor-Demonstrator (Freiburg) inkl. Brücke
 - `modelle/SPEC_VERFAHREN_RUNPOD_2026-11-27.md` (9 kB) SPEC: Neue Verfahren mit Runpod erproben, um druckbare H0-Modelle aus Bildern besser zu erreichen (27.11.2026)
 - `modelle/SPEC_VOLLAUTOMATIK_FOTOS_ZU_3D.md` (7 kB) SPEC: "Ich fotografiere nur" - Vollautomatik Fotos -> druckbares 3D-Modell
@@ -89,4 +92,4 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/WIDERSPRUECHE.md` (2 kB) Widerspruchsliste: gleiche Groesse, verschiedene Werte (mit Status)
 
 ## Objekte (modelle/<objekt>/: objekt.json, masstabelle.json, MASSNACHWEIS.md, audit/)
-`hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_grob3`, `martinstor`, `martinstor_gk`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`
+`hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_grob3`, `martinstor`, `martinstor_gk`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`, `schwabentor-1122`

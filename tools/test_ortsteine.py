@@ -153,4 +153,19 @@ d9 = os.path.dirname(fein); aus9 = os.path.join(d9, "ortsteine_auto.json")
 r9 = subprocess.run([sys.executable, "-W", "ignore", os.path.join(HIER, "ortsteine.py"), os.path.join(d9, "objekt.json"), "--fein", fein, "--aus", aus9, "--bild", os.path.join(d9, "o.jpg")], capture_output=True, text=True)
 J9 = json.load(open(aus9)) if os.path.exists(aus9) else {}
 ok(r9.returncode == 0 and J9.get("tor", {}).get("bestanden") == 2 and os.path.exists(os.path.join(d9, "o.jpg")), f"main: rc {r9.returncode}, Tor-Block, Bild ({r9.stderr[-200:]})")
+# 10 (28.11.2026, Befund Kette 1128h 'Turmwand verbogen': Kanten West/Ost ausgefranst) - Kante = GEBAUTE Ecke, nicht LoD2-Ecke.
+# Nachbarwand f01 (x = 0, aussen -x) per Wandlage aus Fotokanten 0,4 m nach innen gesetzt, Koerper beginnt bei x = 0,4. Alt: Steine bis x = 0 - Vorsprung
+# (ragen 0,45 m ueber die Nachbarflaeche, je Lage ein Zahn). Soll: Steine enden an x = 0,4 - Vorsprung; ohne Korrektur unveraendert wie bisher.
+d10 = temp_ordner("test_ortsteine_ecke_"); kj10 = os.path.join(d10, "schleife_korrekturen.json")
+json.dump(dict(korrekturen=[dict(art="wandversatz", id="wl_f01", fassade="f01", o=[0.0, 0.0], d=[0.0, 1.0], n=[-1.0, 0.0], u0=-1.0, u1=9.0, z0=0.0, z1=20.0, w_ist=0.0, w_soll=-0.4)]), open(kj10, "w"))
+J10 = json.loads(json.dumps(J)); J10["fassaden"].append(dict(id="f01", o=[0.0, 0.0], d=[0.0, 1.0], n=[-1.0, 0.0], kanten=[]))
+koerper10 = M.cube((UW - 0.4, 8.0, 20.0)).translate((0.4, 0.0, 0.0))
+k10, b10 = O.ortsteine_bauen(koerper10, J10, korrekturen_json=kj10); V10 = np.asarray(k10.to_mesh().vert_properties)[:, :3]
+vor10 = max(K["anfang"]["vorsprung_m"], O.druck_m(0.5))
+ok(V10[:, 0].min() >= 0.4 - vor10 - 0.01, f"Ecke gesetzt: Steine enden an der gebauten Ecke x {V10[:, 0].min():.3f} (Soll >= {0.4 - vor10:.3f}, alt {0.0 - vor10:.3f})")
+ok(V10[:, 0].max() > UW + 0.03, "Wandende ohne Nachbarwand: weiter um die Ecke gefuehrt (altes Verhalten)")
+e10 = [b["ecke"] for b in b10 if "ecke" in b]; ok(any(e.get("nachbar") == "f01" and abs(e.get("wandversatz_nachbar", 0) + 0.4) < 1e-6 for e in e10), f"Beleg nennt Nachbarwand + Wandversatz ({e10})")
+k10b, _ = O.ortsteine_bauen(koerper, J10); V10b = np.asarray(k10b.to_mesh().vert_properties)[:, :3]
+ok(abs(V10b[:, 0].min() - V[:, 0].min()) < 0.01, f"ohne Wandversatz: Ecke wie bisher ({V10b[:, 0].min():.3f} = {V[:, 0].min():.3f})")
+src_o = open(os.path.join(HIER, "ortsteine.py")).read(); ok('korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json")' in src_o, "Generatorweg ortsteine_anbauen reicht die gesetzte Wandlage durch")
 print(f"alle {n_ok} Ortstein-Pruefungen bestanden")

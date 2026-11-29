@@ -142,3 +142,9 @@ Stand, laufende Jobs (SIFT 677 Handyfotos, ALIKED+LightGlue eingereiht), naechst
 
 ## UEBERGABE 28.11.2026 13:55
 Stand, laufende Agenten (Hybrid-Registrierung 138 Handyfotos, LIMAP-Test, Pod-Aufbau), offene Schritte und Lehren: siehe `.claude/UEBERGABE.md`.
+
+## UEBERGABE 28.11.2026 18:30
+Stand: Gestalt-nur-aus-Fotokanten (Spec `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md`), Rueckschritt 1128e = Lauf ohne `merge-1128` (171 Commits), Merge-Konflikte werden geloest, neue Kette folgt; Details, Agenten, Pod und Sammelmerge-Frage: `.claude/UEBERGABE.md`.
+
+## UEBERGABE 28.11.2026 19:20
+Stand: main enthaelt merge-1128 + Fotokanten-Korrekturen (9591f6362), Kette 1128g laeuft, 93 Zweige als sicherung-zweige/* gesichert, Praeventionszweig (kette_codestand, zweige_inventur) wartet auf Merge; Details: `.claude/UEBERGABE.md`.

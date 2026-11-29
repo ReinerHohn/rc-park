@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander).
-Verwandt/Vorlaeufer: tools/fassaden_kette.py parallel_plaetze (Budget-Regel), tools/job_start.sh (VRAM-Buchung), tools/stufen_graph.py + tools/datei_spur.py (Graph aus der echten Spur), tools/laufzeit_bericht.py.
+Verwandt: tools/bau_parallel.py (Vorbereitung im Generatorlauf parallel), tools/gesamtkette.py (Aufrufer), tools/auslastung_messen.py, tools/gpu_buchung.py; tools/fassaden_kette.py parallel_plaetze (Budget-Regel), tools/job_start.sh (VRAM-Buchung), tools/stufen_graph.py + tools/datei_spur.py (Graph aus der echten Spur), tools/laufzeit_bericht.py.
 
 Schalter RCPARK_STUFEN_PARALLEL=1 (Standard AUS, bis ein echter Probelauf gleiche Ausgaben belegt). Ohne Schalter, bei weniger als 2 Stufen, bei einer
 Datei-Kollision (Schreib-Schreib oder Lesen-nach-Schreiben zwischen zwei Stufen der Gruppe) oder wenn die Summe der Stufenbedarfe das Budget uebersteigt,

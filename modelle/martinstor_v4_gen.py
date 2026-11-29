@@ -362,15 +362,8 @@ for k_, d_ in _g.items():
     if len(d_.get(1, [])) and len(d_.get(-1, [])): _weg += [d_[1][0], d_[-1][0]]                       # gleiche Eckpunkte, entgegengesetzter Umlaufsinn
 if _weg:
     F = np.delete(F, _weg, axis=0); print(f"Doppelte gegenlaeufige Dreiecke (Blech ohne Volumen) entfernt: {len(_weg) // 2} Paar(e)")
-tri = V[F]
-nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
-rec["n"], rec["v"] = nrm, tri
-os.makedirs(os.path.dirname(OUT), exist_ok=True)
-with open(OUT, "wb") as f:
-    f.write(b"martinstor_detail (c) OSM ODbL + rc-park".ljust(80, b" "))
-    f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
+from bauteile import stl_netz_schreiben     # 28.11.2026: gemeinsamer Schreibpunkt (Fahnen aufloesen, Form unveraendert) - FAHNEN-TOR in bauen_abnehmen
+V, F = stl_netz_schreiben(V, F, OUT, b"martinstor_detail (c) OSM ODbL + rc-park")
 import json as _json
 _ep = os.path.join(os.path.dirname(os.path.abspath(__file__)), OBJ_DIR, "elemente.json")
 _json.dump([dict(e, seite_name=SEITEN.get(e["seite"], e["seite"])) for e in ELEMENTE], open(_ep, "w"), indent=1, ensure_ascii=False)

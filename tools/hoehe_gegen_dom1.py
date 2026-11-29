@@ -76,7 +76,7 @@ def main():
                          hinweis="JA = sicher ueber tol, NEIN = sicher darunter, UNENTSCHIEDEN = GRENZFALL (Urteil per Rauschen) - nur Bericht, rc unveraendert")
     try:
         import massstab_hoehe_tor as MH
-        res["trennung"] = MH.trennung(med, a.tol, MH.bericht_laden(os.path.join(od, "audit")))
+        res["trennung"] = MH.trennung(med, a.tol, MH.bericht_laden(os.path.join(od, "audit")), dach_veto=MH.dach_veto_laden(os.path.join(od, "audit")))      # 28.11.: + Wolkenurteil der Dachstufe (1128i)
     except Exception as e_: res["trennung"] = dict(art="offen", text=f"Trennung nicht moeglich ({type(e_).__name__}: {e_}) - k ist KEIN Massstab")
     os.makedirs(os.path.join(od, "audit"), exist_ok=True); json.dump(res, open(os.path.join(od, "audit", "hoehe_gegen_dom1.json"), "w"), indent=1)
     print(f"HOEHEN-TOR: {n} Flaechenpixel (Laser {res['hoehen_laser'][0]}-{res['hoehen_laser'][2]} m): Modell - Laser Median {med:+.2f} m (MAD {mad:.2f}) beim Lageversatz des Modells ({vdx:+.2f}, {vdy:+.2f}) m; ohne Versatz {med0:+.2f}; Massstab k {k:.4f}"

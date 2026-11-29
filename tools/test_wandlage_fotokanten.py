@@ -61,7 +61,7 @@ k0 = [k for k in eig if k["fassade"] == "f00"]
 pruef(len(k0) == 1 and abs(k0[0]["w_soll"] + 0.3) < 1e-6 and k0[0]["art"] == "wandversatz", f"A f00 verschoben auf -0,30: {[(k['fassade'], k['w_soll']) for k in eig]}")
 pruef(bool(k0) and abs(k0[0]["u0"] - (-4.05)) < 1e-6 and abs(k0[0]["u1"] - 4.05) < 1e-6, f"A Wandenden bis an die Ecken f02/f03 (+5 cm): {k0[0]['u0'] if k0 else None}..{k0[0]['u1'] if k0 else None}")
 pruef(not any(k["fassade"] == "f01" for k in eig) and "f01: alt w +0.000 m, neu w +0.000 m" in r.stdout, "B f01 schwach belegt -> nicht verschoben")
-pruef(not any(k["fassade"] == "f03" for k in eig) and any(z.startswith("WANDLAGE f03") and "Wolke bestaetigt nicht" in z for z in zeilen), "C f03 Wolke widerspricht -> nicht verschoben (Veto)")
+pruef(not any(k["fassade"] == "f03" for k in eig) and any(z.startswith("WANDLAGE f03") and "Wolke widerspricht" in z for z in zeilen), "C f03 Wolke widerspricht -> nicht verschoben (Veto)")
 pruef(any(k.get("id") == "k00" for k in KO), "F fremde Korrektur bleibt")
 WJ = json.load(open(os.path.join(A, "wandlage_fotokanten.json"))); pruef(len(WJ["waende"]) == 3, "Beleg-JSON audit/wandlage_fotokanten.json je Wand")
 

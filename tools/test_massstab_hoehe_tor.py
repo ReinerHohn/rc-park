@@ -5,7 +5,8 @@ Synthetischer Turm 12 x 12 m, Traufe 36,9 m, Zeltdach Neigung 1,3 mit 1 m Uebers
  2  ROTE PROBE Massstab: Wolke x1,03 (isotrop, um Boden/Achse) -> 'massstab_rot' rc 3, e_traufe ~ +3 %, s_belegt = s x 1,03 (Zahl aus der Traufe, kein Mittel).
  3  ROTE PROBE Trennung: nur das Wolkendach 1 m zu breit (Waende wahr) -> 'dachform' (KEIN Massstab), rc 0.
  4  waagerechter Lageversatz 0,6 m der ganzen Wolke: Dachflaechen +-0,8 m je Seite -> dach_versatz loest t ~ (0,6, 0), e_dach ~ 0, 'belegt'.
- 5  trennung() am gebauten Modell: Modelldach +1,4 m bei Wolke 'belegt' -> 'bau_dach'; bei 'massstab_rot' -> 'massstab'; ohne Wolkenbericht -> 'offen'.
+ 5  trennung() am gebauten Modell: Modelldach +1,4 m bei Wolke 'belegt' -> 'bau_dach'; bei 'massstab_rot' -> 'massstab'; ohne Wolkenbericht -> 'offen';
+    5e-h (1128i): Dachstufen-Wolkenurteil 'foto' gegen Massstabprobe 'belegt' -> 'konflikt_foto_laser' (kein Bauauftrag 'Dach an den Laser').
  6  ergebnis_zeile(): Massstab rot und Hoehen-Tor rot erscheinen in der Kettenzeile; alte Berichte (vor 'seit') nicht.
  7  GPS: Traufe/Dach +3 % bei GPS-Grundriss 0 +-1 % -> 'anisotrop' im Text.
 < 30 s, numpy/scipy."""
@@ -77,6 +78,19 @@ pruef(t5a["art"] == "bau_dach", f"5a Modelldach +1,4 bei Wolke 'belegt' -> bau_d
 pruef(t5b["art"] == "massstab", f"5b bei Wolke 'massstab_rot' -> massstab: {t5b}")
 pruef(t5c["art"] == "offen" and "KEIN Massstab" in t5c["text"], f"5c ohne Wolkenbericht -> offen: {t5c}")
 pruef(t5d["art"] == "bestanden", f"5d Modelldach im Band -> bestanden: {t5d}")
+# 5e ROTE PROBE (Kette 1128i, 28.11.2026): Massstabprobe 'belegt' (Wolke am Laser NACH 0,73 m Lageversatz), aber die Dachstufe selbst hat die Fotoflaeche gegen
+# das DOM1-Veto gehalten, weil IHR Wolkenurteil 'foto' war (Wolke naeher an der Fotoflaeche) - die Trennung darf dann NICHT 'Dachstufe weicht ab, Wolke am Laser
+# (belegt)' melden: zwei Wolkenurteile widersprechen sich -> 'konflikt_foto_laser' (Ursache klaeren, Dach nicht an den Laser schieben). Ohne Dachveto-Block wie 5a.
+DV = dict(knoten=dict(angewandt=True, wolke=dict(urteil="foto", text="Wolke 22257 Punkte ... -> Wolke stuetzt das Foto", med_alt=-0.245, med_neu=0.506),
+                      rahmen_versatz=dict(dz_m=1.42, rms_m=0.171, rms_ohne_m=0.98)))
+t5e = MH.trennung(1.67, 0.5, e1, dach_veto=DV); t5f = MH.trennung(1.67, 0.5, e1, dach_veto=dict(knoten=dict(angewandt=True, wolke=dict(urteil="laser"))))
+pruef(t5e["art"] == "konflikt_foto_laser" and "1.42" in t5e["text"] and "foto" in t5e["text"], f"5e ROTE PROBE Dachstufen-Wolkenurteil 'foto' gegen Massstabprobe 'belegt' -> konflikt_foto_laser: {t5e}")
+pruef(t5f["art"] == "bau_dach", f"5f Dachstufen-Wolkenurteil 'laser' (Veto haette greifen sollen) -> bau_dach wie bisher: {t5f}")
+pruef(MH.trennung(1.67, 0.5, None, dach_veto=DV)["art"] == "offen", "5g ohne Massstabprobe bleibt 'offen' (Dachveto allein trennt nicht)")
+with tempfile.TemporaryDirectory() as d:
+    pruef(MH.dach_veto_laden(d) is None, "5h dach_veto_laden ohne audit/dach_profil.json -> None")
+    json.dump(dict(flaeche_foto=dict(dom1_veto=DV)), open(os.path.join(d, "dach_profil.json"), "w"))
+    pruef((MH.dach_veto_laden(d) or {}).get("knoten", {}).get("wolke", {}).get("urteil") == "foto", "5h dach_veto_laden liest flaeche_foto.dom1_veto")
 # 6 Ergebniszeile
 with tempfile.TemporaryDirectory() as d:
     t0 = time.time() - 5

@@ -31,7 +31,7 @@ def profil(r_pf, z_pf_unten):
               zonen=dict(z_pfosten_unten=z_pf_unten, z_pfosten_oben=47.8, z_krempe=48.2, r_krempe=1.15, z_taille=48.3, z_hals=51.2, z_knauf=51.5, r_knauf=0.22, r_hals=0.14),
               profil=[[48.3, 1.1], [49.3, 1.2], [50.3, 1.0], [51.2, 0.15]], haube={})
     D = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], z0=30.0, schritt=0.5, wand_halb=[6.0, 6.0], scheiben=sch, spitze_foto=SF, laterne_foto=LF, modell_hoehe_vorher=40.0)
-    p = os.path.join(tempfile.mkdtemp(), "dach_profil.json"); json.dump(D, open(p, "w")); return p
+    p = os.path.join(__import__("pfade").temp_ordner(), "dach_profil.json"); json.dump(D, open(p, "w")); return p
 
 
 def turm(art):

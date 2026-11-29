@@ -1,4 +1,6 @@
 # RC-Park Freiburg – Arbeitsregeln
+## ⛔ OBERSTE REGEL (Nutzer 28.11.2026, ging bisher unter): GESTALT NUR AUS FOTOKANTEN
+Masse/Konturen/Dach/Kaesten/Baender kommen aus Fotokanten (Sweep, Wandbild). Dichte Wolke/LoD2/DOM1 NUR Lage-Veto, Hoehe, Gegenprobe - NIE als Quelle der Gestalt, auch nicht als Rueckfall. Fotos uneinig -> Ursache klaeren oder Teil nicht bauen. Spec + Pruefungen: `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md` (pfadabhaengige Regel `.claude/rules/gestalt-aus-fotokanten.md`). Jeder Agentenauftrag nennt diese Regel.
 ## 🔥💥 ZUERST LESEN: `0_DURCHBRUCH_AGENTEN_SCHLEIFE.md` – GIGANTISCHE, BOMBENGEILE HARDCORE-ERFAHRUNG (Nutzer 22.11.2026) 💥🔥
 Skill `kette-schleife`. Kettenlauf -> Nebeneinander-Bild ansehen -> je Befund ein Agent (Vorlage, Worktree, opus, Kettenstufe+Test, nicht rechnen waehrend Kette) -> Merge nur bei Schnelltest 0 -> naechster Lauf. Bild schlaegt Zahl.
 Gesamtprojekt: Miniatur-Wunderland zum Selbersteuern (Konzept/Businessplan) + 3D-Pipeline Fotos -> SfM (COLMAP) -> druckbares H0-Modell (1:87), wird verkauft.
@@ -50,6 +52,7 @@ Kette baut automatisch mindestens so gut wie Handmodell schwab_v3: jeder Hand-Sc
 - Fassaden/Fenster/Relief/leere Wand -> `fassaden` (`modelle/PIPELINE_FASSADEN.md`).
 - Rippen/Baender/Leisten/Staebe -> `linien-features`.
 - Vorbauten/Erker, Ebenen, Abweichungsschleife, "Kette soll den Handstand erreichen" -> `modelle/METHODE_EBENEN_BAUPLAN.md`.
+- Teilbau je Bauteil -> `3d-teilbau-runde`. Neue Fotos/Handy am USB -> `3d-foto-eingang`. Agentenbericht pruefen -> `3d-agent-abnahme`, danach mergen -> `3d-zweig-einpflegen` (Gruppe `~/git/claude-mds/claude/skills-3d-erzeugung`). Jeder Agentenauftrag nennt den passenden Skill beim Namen und verlangt im Bericht die Zeile "Skill geladen: <name>".
 - Drucken -> `druck`.
 - Lehren: `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (Lehren-Register). Platten: Memory reference-laufwerke-uuid.
 

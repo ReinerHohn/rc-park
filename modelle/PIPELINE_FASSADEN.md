@@ -131,6 +131,9 @@ Umgebungsvariable `WAND_MM` aendert sie ohne Codeaenderung; `OHNE_HOHL=1` baut v
 ### Anzeige (3D-Seite)
 "Strahlen" auf ebenen Waenden kamen vom Ecken-Clustering: der Rasterpunkt liegt bis 2 cm neben der Wandebene, lange Dreiecke kippen. Jetzt Schwerpunkt der Gruppe
 (`modell_3d_html.py`). Ebene Flaechennormalen allein (erster Versuch) haben das NICHT behoben. Seitenlimit 16 MB: mit Hohlraeumen `--netz_raster 0.042 --n 40000`.
+28.11.: schraege "Fahne" quer ueber eine ebene Turmwand (Viewer-Staende, Quadrik-Vereinfachung auf 300k) = Faecher-Dreiecke im STL (manifold3d trianguliert eine grosse
+ebene Flaeche von einer Ecke zu vielen Kantenpunkten, bis 431 mm lang, 0,003 mm breit); voller STL eben, erst die Vereinfachung klappt sie um. Behoben im Schreibschritt
+`bauteile.stl_schreiben -> fahnen_aufloesen` (Kanten teilen + ebene Delaunay-Flips, Form gleich), FAHNEN-TOR in `tools/lose_teile.py` / `bauen_abnehmen.sh`.
 ### Noch nicht automatisch
 `steine_aus_foto.py` und `relief_quader_eben.py` sind KEINE Stufe von `tools/fassaden_kette.py`/`gesamtkette.py` - Felder und Schwelle werden von Hand gesetzt.
 
