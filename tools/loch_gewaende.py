@@ -77,6 +77,7 @@ GEW_MAX = RING[1]          # m: Gewaende hoechstens so breit wie der Wandring de
 #      Aussenkante (nur in der Hoehe der Lochseite, Sturz/Ohren darueber bleiben aus dem Wandbild).
 LAIBUNG_SEITE_MIN = 0.10   # m: ab dieser gemessenen Laibungstiefe verschiebt die sichtbare Laibung die Wandbild-Lochkante messbar (k x T >= 2-3 Zellen bei k >= 0,3)
 AUSSEN_LOKAL = True        # _aussenkante: nur lokale Maxima mit beiden Nachbarn im erlaubten Bereich (False = alter Weg, nur fuer ROT-Proben)
+VORDERKANTE = True         # 29.11.2026 seiten_messen: ohne gemessene Laibung links/rechts/oben als Vorderkante aus Fotos ohne sichtbare Laibung (False = Stand vorher, ROT-Proben)
 
 
 def wandfarbe(lab, d, bel, trennung=15.0, it=12):
@@ -324,7 +325,7 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
     return out
 
 
-def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None):
+def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False):
     """SEITE EINES ANGESCHNITTENEN LOCHS AUS MEHRFOTOKANTEN (25.11.2026, f04 Treppenturm Nord: Wandbild endet an der Polygonkante u 0,80, Tuer laut Fotos bis ~1,0;
     die Seite kam aus dem Erkennerkasten). kams: {nr: (kamera, foto)} (flaeche_ortho.kameras_laden), F: Wand (o, d, n; messflaeche.versatz), loch dict(u0,u1,z0,z1),
     seite links/rechts/oben/unten, tiefe = Laibung (m, sonst 0). Je Foto (frontal >= SEITE_COS, Streifen ganz im Bild) wird ein Streifen der Wandebene von der
@@ -346,6 +347,7 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
         if cw <= 0: continue
         # sieht das Foto die Laibungsflaeche dieser Seite? (nur fuer links/rechts; oben/unten: Laibung oben sieht, wer tiefer steht)
         sieht = (cu < kante) if seite == "rechts" else (cu > kante) if seite == "links" else (float(Cc[2]) < kante) if seite == "oben" else (float(Cc[2]) > kante)
+        if nur_vorderkante and sieht: continue                              # 29.11.2026: Laibungstiefe unbekannt -> nur Fotos, die die VORDERKANTE sehen (w = 0, tiefenfrei)
         w = vs - (t_ if sieht else 0.0)
         X = np.c_[o[0] + uu.ravel() * d[0] + w * n[0], o[1] + uu.ravel() * d[1] + w * n[1], zz.ravel()]
         px, zc, C = FO.projektion(X, c)
@@ -556,26 +558,36 @@ def eintrag_anpassen(e, erg, npz, fenster_tiefe=0.12):
     return tx
 
 
-def seiten_messen(e, kams, F, bilder=None, laibung_min=None):
+def seiten_messen(e, kams, F, bilder=None, laibung_min=None, vorderkante=None):
     """LOCHSEITEN AUS MEHRFOTOKANTEN fuer den Eintrag e (nach eintrag_anpassen). Gemessen werden
       - die ANGESCHNITTENEN Seiten (25.11.2026, f04: Wandbild endet an der Polygonkante -> Seite sonst aus dem Erkennerkasten) und
       - bei GEMESSENER Laibung (tiefe nicht ANNAHME, >= laibung_min, Standard LAIBUNG_SEITE_MIN) auch die uebrigen Seiten links/rechts/oben (26.11.2026, f04: die
         sichtbare Laibung verschiebt die Wandbild-Lochkante zur Mitte, Loch links 0,24 statt 0,14). Unten nie zusaetzlich (Schwelle/Sohlbank, keine Laibung).
+      - 29.11.2026 OHNE gemessene Laibung (ANNAHME oder < laibung_min): links/rechts/oben als VORDERKANTE nur aus den Fotos, die die Laibung dieser Seite NICHT
+        sehen (seite_aus_fotos nur_vorderkante, tiefenfrei). Anlass Dreiervergleich 1128i/1129a, Rundbogenfenster Sued f01 (Foto-F1 Kette 0,56, V3 0,82): das Loch
+        kam aus der DUNKLEN Komponente des Wandbilds (Farbschwelle <= 0,6 x Wand-L), deren Kasten liegt um den Kantenverlauf INNEN - Loch -0,616..0,254, die
+        Mehrfotokanten zeigen -0,666 / 0,314 (9/12 Fotos einig), das Fotokanten-Mass ist 0,98 statt 0,87 m breit; ebenso f03-Schlitz links 0,87 statt 0,89.
+        Nur Lochseiten, kein Gewaende-Umbau (die Aussenkante bleibt aus dem Wandbild). vorderkante=False = Stand vor dem 29.11. (ROT-Probe).
     Je Seite seite_aus_fotos (Guard: >= SEITE_MIN_FOTOS einig, >= Haelfte; nie nach innen); ohne Einigkeit bleibt der Wandbild-Wert. Gewaende-Aussenkante aus denselben
     Fotos -> gewaende_seite_ergaenzen (verlaengern + jenseits kappen). Schreibt e['loch']['seite_fotos']. -> Zusatztext fuer das Urteil."""
     L = e.get("loch") or {}; an_ = list(L.get("angeschnitten") or []); tx = ""
     gemessen = "ANNAHME" not in str(e.get("tiefe_quelle", "ANNAHME")); t_m = float(e["tiefe"]) if gemessen and e.get("tiefe") is not None else None
     lm = LAIBUNG_SEITE_MIN if laibung_min is None else float(laibung_min)
     extra = [s_ for s_ in ("links", "rechts", "oben") if s_ not in an_] if (t_m is not None and t_m >= lm) else []
+    vk = (VORDERKANTE if vorderkante is None else bool(vorderkante)) and not extra
+    vorn = [s_ for s_ in ("links", "rechts", "oben") if s_ not in an_] if vk else []
+    extra = extra + vorn
     if not an_ and not extra: return ""
     sf = {}; gew = {}
     # Phase 1 MESSEN in der bisherigen Reihenfolge (angeschnittene zuerst - deren Suchband haengt an den Lochseiten wie vor dem 26.11.), Phase 2 GEWAENDE in der
     # Reihenfolge links, rechts, oben, unten: der Sturz-Streifen spannt so ueber den schon gekappten Seitenumriss (sonst Ohr aus den Sockel-Fransen, f04 -0,26)
     for s_ in an_ + extra:
         if s_ == "oben" and (e.get("bogen") or {}).get("form", "gerade") != "gerade": sf[s_] = dict(grund="Bogen: Oberkante aus dem Bogen"); continue
-        key = dict(rechts="u1", links="u0", oben="z1", unten="z0")[s_]; q_ = seite_aus_fotos(kams, F, e["loch"], s_, t_m, bilder=bilder)
+        key = dict(rechts="u1", links="u0", oben="z1", unten="z0")[s_]; nv_ = s_ in vorn
+        q_ = seite_aus_fotos(kams, F, e["loch"], s_, None if nv_ else t_m, bilder=bilder, nur_vorderkante=nv_)
         sf[s_] = {k_: v_ for k_, v_ in q_.items() if k_ != "einzel"}; sf[s_]["einzel"] = [x for x in q_.get("einzel", []) if "wert" in x][:12]
-        sf[s_]["anlass"] = "angeschnitten" if s_ in an_ else f"Laibung {t_m:.2f} m verschiebt die Wandbild-Kante"
+        sf[s_]["anlass"] = ("angeschnitten" if s_ in an_ else "Vorderkante aus Fotos ohne sichtbare Laibung (Laibung nicht gemessen; Farbschwellen-Kasten liegt innen)" if nv_
+                            else f"Laibung {t_m:.2f} m verschiebt die Wandbild-Kante")
         if "wert" in q_:
             alt_ = e["loch"][key]
             if s_ in extra and abs(q_["wert"] - alt_) <= SEITE_TOL:                     # Wandbild-Kante bestaetigt: nichts aendern (kein Gewaende-Umbau ohne Grund)
@@ -583,8 +595,9 @@ def seiten_messen(e, kams, F, bilder=None, laibung_min=None):
             e["loch"][key] = q_["wert"]
             if abs(float(e[key]) - float(alt_)) < 1e-6: e[key] = q_["wert"]
             if key == "z1" and (e.get("bogen") or {}).get("form", "gerade") == "gerade": e["bogen"] = dict(form="gerade", kaempfer=e["z1"], scheitel=e["z1"])
-            tx += f", {s_} {alt_:.2f} -> {q_['wert']:.2f} aus {q_['einig']}/{q_['fotos']} Fotokanten" + ("" if s_ in an_ else " (Laibung sichtbar)")
+            tx += f", {s_} {alt_:.2f} -> {q_['wert']:.2f} aus {q_['einig']}/{q_['fotos']} Fotokanten" + ("" if s_ in an_ else " (Vorderkante)" if nv_ else " (Laibung sichtbar)")
             ga_ = q_.get("aussen") or {}
+            if nv_: continue                                                   # 29.11.2026: nur die Lochseite, Gewaende bleibt aus dem Wandbild
             if "wert" in ga_: gew[s_] = (ga_, alt_)
             elif ga_: tx += f", Gewaende {s_} bleibt ({ga_.get('grund', '')[:60]})"
         else: tx += f", {s_} bleibt ({q_['grund'][:60]})"
