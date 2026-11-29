@@ -209,7 +209,8 @@ def trennung(modell_dz_m, modell_tol_m, wolke_bericht, dach_veto=None):
     """TRENNREGEL fuer das HOEHEN-TOR am GEBAUTEN Modell (hoehe_gegen_dom1): Modelldach - Laser modell_dz_m gegen die Wolkenprobe dieses Werkzeugs.
     dach_veto: optional Block flaeche_foto.dom1_veto (dach_veto_laden) - Wolkenurteil der Dachstufe.
     -> dict(art, text). art: 'bestanden', 'massstab', 'bau_dach' (Wolke liegt am Laser, das gebaute Dach nicht), 'dachform_wolke', 'offen' (keine Wolkenprobe),
-    'konflikt_foto_laser' (Massstabprobe sieht die Wolke am Laser, die Dachstufe sah sie an der Fotoflaeche - Wolkenurteile uneinig, kein Bauauftrag)."""
+    'konflikt_foto_laser' (Massstabprobe sieht die Wolke am Laser, die Dachstufe sah sie an der Fotoflaeche - Wolkenurteile uneinig, kein Bauauftrag; nur Dach UNTER dem Laser),
+    'dach_ueber_laser' (ROT: Dach ueber dem Laser > Toleranz, auch bei Wolkenkonflikt - 29.11.2026)."""
     if abs(modell_dz_m) <= modell_tol_m: return dict(art="bestanden", text="Modelldach am Laser")
     wb = wolke_bericht or {}; u = wb.get("urteil")
     if u is None: return dict(art="offen", text=f"Modelldach {modell_dz_m:+.2f} m - Trennung OFFEN (keine Traufe-/Wolkenprobe audit/massstab_hoehe.json): k ist KEIN Massstab")
@@ -227,8 +228,15 @@ def trennung(modell_dz_m, modell_tol_m, wolke_bericht, dach_veto=None):
     if kw.get("urteil") in ("foto", "widerspruch"):
         rv = kv.get("rahmen_versatz") or {}
         rvt = f"; Fotoflaeche - Laser als reiner Hoehenversatz dz {rv['dz_m']:+.2f} m (Rest rms {rv.get('rms_m')} m)" if rv.get("dz_m") is not None else ""
-        return dict(art="konflikt_foto_laser", text=f"Modelldach {modell_dz_m:+.2f} m; Massstabprobe: Wolke {wd:+.2f} m am Laser ({u}, Lageversatz {wdach.get('lageversatz_m')}), "
-                    f"Dachstufe: Wolkenurteil '{kw['urteil']}' ({kw.get('text', '')[-60:]}){rvt} -> WOLKENURTEILE UNEINIG: Foto+Wolke gegen Laser - Ursache klaeren "
+        kt = (f"Massstabprobe: Wolke {wd:+.2f} m am Laser ({u}, Lageversatz {wdach.get('lageversatz_m')}), "
+              f"Dachstufe: Wolkenurteil '{kw['urteil']}' ({kw.get('text', '')[-60:]}){rvt}")
+        # 29.11.2026 (Stand 032940/1129b: Modell - Laser +1,25 m, Fotozug = Laserform + 1,14 m, lief als 'konflikt' durch): ein Dach UEBER dem Laser ausserhalb der
+        # Toleranz des Hoehen-Tors ist ROT - der Laser darf die HOEHE belegen (OBERSTE REGEL: Lage-Veto, Hoehe, Gegenprobe), der Wolkenkonflikt entschuldigt es nicht.
+        # Ursache (Sichthuelle >= Koerper in dach_aus_fotos/dachflaeche, oder Kamerarahmen/Massstab k) bleibt zu klaeren; kein Wert von Hand.
+        if modell_dz_m > modell_tol_m:
+            return dict(art="dach_ueber_laser", text=f"ROT DACH UEBER LASER: Modelldach {modell_dz_m:+.2f} m > {modell_tol_m:.2f} m; {kt} -> Gestalt aus Fotos, HOEHE gegen den "
+                        f"Laser falsch (Sichthuelle zu hoch oder Kamerarahmen) - Ursache klaeren, nicht als Konflikt durchlassen")
+        return dict(art="konflikt_foto_laser", text=f"Modelldach {modell_dz_m:+.2f} m; {kt} -> WOLKENURTEILE UNEINIG: Foto+Wolke gegen Laser - Ursache klaeren "
                     f"(Kamera-/Wolkenlage am Dach), Dach NICHT an den Laser schieben (DOM1 keine Gestalt)")
     return dict(art="bau_dach", text=f"Modelldach {modell_dz_m:+.2f} m, Wolke {wd:+.2f} m (+-{wdach.get('tol_m')}) am Laser ({u}) - die DACHSTUFE des Baus weicht ab, nicht der Massstab")
 
