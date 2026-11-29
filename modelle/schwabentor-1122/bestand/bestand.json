@@ -364,14 +364,14 @@
   },
   "fenster_tuer_f04": {
    "f1": {
-    "eigen__IMG_20261106_113426": 0.9407,
-    "eigen__IMG_20261106_114112": 0.9468,
-    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.8321,
-    "eigen__eigen__IMG_20261123_153336_usb0": 0.8839,
-    "eigen__eigen__IMG_20261123_153337_usb0": 0.8002,
-    "eigen__IMG_20261106_114122": 0.7217,
-    "eigen__video_frames_VID20261123154247__vf_000": 0.6568,
-    "eigen__video_frames_VID20261123154247__vf_016": 0.6954
+    "eigen__IMG_20261106_113426": 0.7851,
+    "eigen__IMG_20261106_114112": 0.8669,
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+    "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+    "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+    "eigen__IMG_20261106_114122": 0.6781,
+    "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+    "eigen__video_frames_VID20261123154247__vf_016": 0.5934
    },
    "fotos": [
     "eigen__IMG_20261106_113426",
@@ -383,7 +383,7 @@
     "eigen__video_frames_VID20261123154247__vf_000",
     "eigen__video_frames_VID20261123154247__vf_016"
    ],
-   "seit": "2026-11-25_0227",
+   "seit": "2026-11-26_081043",
    "geo": {
     "art": "fassade",
     "fassade": "f04",
@@ -399,24 +399,28 @@
      0.9994473283975093,
      0.033242108222572134
     ],
-    "u0": 0.229,
-    "u1": 0.804,
-    "z0": 0.32,
-    "z1": 2.4,
+    "u0": -0.262,
+    "u1": 1.195,
+    "z0": 0.29,
+    "z1": 2.88,
     "w0": -0.3,
     "w1": 0.3
+   },
+   "neu_eingefroren": {
+    "zeit": "2026-11-26_081043",
+    "freigabe": "Ja, du kannst einfrieren"
    }
   },
   "fenster_tuer_f04_3": {
    "f1": {
-    "eigen__IMG_20261106_113426": 0.9396,
-    "eigen__IMG_20261106_114112": 0.9463,
-    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.8327,
-    "eigen__eigen__IMG_20261123_153336_usb0": 0.8846,
-    "eigen__eigen__IMG_20261123_153337_usb0": 0.8009,
-    "eigen__IMG_20261106_114122": 0.7223,
-    "eigen__video_frames_VID20261123154247__vf_000": 0.655,
-    "eigen__video_frames_VID20261123154247__vf_016": 0.6954
+    "eigen__IMG_20261106_113426": 0.7851,
+    "eigen__IMG_20261106_114112": 0.8669,
+    "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+    "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+    "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+    "eigen__IMG_20261106_114122": 0.6781,
+    "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+    "eigen__video_frames_VID20261123154247__vf_016": 0.5934
    },
    "fotos": [
     "eigen__IMG_20261106_113426",
@@ -428,7 +432,7 @@
     "eigen__video_frames_VID20261123154247__vf_000",
     "eigen__video_frames_VID20261123154247__vf_016"
    ],
-   "seit": "2026-11-25_0227",
+   "seit": "2026-11-26_081043",
    "geo": {
     "art": "fassade",
     "fassade": "f04",
@@ -444,12 +448,16 @@
      0.9994473283975093,
      0.033242108222572134
     ],
-    "u0": 0.241,
-    "u1": 0.829,
+    "u0": -0.262,
+    "u1": 1.195,
     "z0": 0.29,
-    "z1": 2.39,
+    "z1": 2.88,
     "w0": -0.3,
     "w1": 0.3
+   },
+   "neu_eingefroren": {
+    "zeit": "2026-11-26_081043",
+    "freigabe": "Ja, du kannst einfrieren"
    }
   },
   "fenster_f01": {
@@ -635,5 +643,209 @@
   "f00_vb0_li:kantenpunkte": 141,
   "f00_vb0_re:kantenpunkte": 3,
   "f00_vb0:punkte_front": 2430
- }
+ },
+ "historie": [
+  {
+   "zeit": "2026-11-26_081043",
+   "werkzeug": "tools/bestand_zone_neu.py",
+   "freigabe": "Ja, du kannst einfrieren",
+   "grund": "Eingefrorener Kasten (Anlegen 25.11. 02:27) misst nur die linke Tuerhaelfte (u 0,23..0,80); Bestand-Tor 1122zj F1 0,81 -> 0,54 rot, obwohl das Bild Tuer + Gewaende + Vertiefung richtig zeigt; Erkennung 1122zj umfasst Tuer + Gewaende",
+   "sicherung": "/home/oem/git/rc-park/.claude/worktrees/agent-a48b14a86946e8fd2/modelle/schwabentor-1122/bestand/bestand.vor_zone_neu_2026-11-26_081043.json",
+   "bestand_stl": "/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/2026-11-25_0227/schwabentor-1122_1-87.stl",
+   "bestand_stl_sha": "afefc28cab7ff75a",
+   "erkennung": {
+    "datei": "/media/oem/scan/rc-park_tmp/merge_probe34/modelle/schwabentor-1122/audit/neben_details.json",
+    "sha": "23cf82f4b8cf7cda"
+   },
+   "zonen_stl_alt": "/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/2026-11-25_0227/zonen_vor_2026-11-26_081043",
+   "zonen": {
+    "fenster_tuer_f04": {
+     "erkennung": "fenster_tuer_f04",
+     "geo_alt": {
+      "art": "fassade",
+      "fassade": "f04",
+      "o": [
+       2.967750999769615,
+       22.213053000076812
+      ],
+      "d": [
+       -0.033242108222572134,
+       0.9994473283975093
+      ],
+      "n": [
+       0.9994473283975093,
+       0.033242108222572134
+      ],
+      "u0": 0.229,
+      "u1": 0.804,
+      "z0": 0.32,
+      "z1": 2.4,
+      "w0": -0.3,
+      "w1": 0.3
+     },
+     "geo_neu": {
+      "art": "fassade",
+      "fassade": "f04",
+      "o": [
+       2.967750999769615,
+       22.213053000076812
+      ],
+      "d": [
+       -0.033242108222572134,
+       0.9994473283975093
+      ],
+      "n": [
+       0.9994473283975093,
+       0.033242108222572134
+      ],
+      "u0": -0.262,
+      "u1": 1.195,
+      "z0": 0.29,
+      "z1": 2.88,
+      "w0": -0.3,
+      "w1": 0.3
+     },
+     "enthalten": 1.0,
+     "fotos": [
+      "eigen__IMG_20261106_113426",
+      "eigen__IMG_20261106_114112",
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+      "eigen__eigen__IMG_20261123_153336_usb0",
+      "eigen__eigen__IMG_20261123_153337_usb0",
+      "eigen__IMG_20261106_114122",
+      "eigen__video_frames_VID20261123154247__vf_000",
+      "eigen__video_frames_VID20261123154247__vf_016"
+     ],
+     "f1_gespeichert": {
+      "eigen__IMG_20261106_113426": 0.9407,
+      "eigen__IMG_20261106_114112": 0.9468,
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.8321,
+      "eigen__eigen__IMG_20261123_153336_usb0": 0.8839,
+      "eigen__eigen__IMG_20261123_153337_usb0": 0.8002,
+      "eigen__IMG_20261106_114122": 0.7217,
+      "eigen__video_frames_VID20261123154247__vf_000": 0.6568,
+      "eigen__video_frames_VID20261123154247__vf_016": 0.6954
+     },
+     "f1_alt_nachgemessen": {
+      "eigen__IMG_20261106_113426": 0.9429,
+      "eigen__IMG_20261106_114112": 0.9501,
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.8321,
+      "eigen__eigen__IMG_20261123_153336_usb0": 0.8839,
+      "eigen__eigen__IMG_20261123_153337_usb0": 0.8002,
+      "eigen__IMG_20261106_114122": 0.7221,
+      "eigen__video_frames_VID20261123154247__vf_000": 0.6568,
+      "eigen__video_frames_VID20261123154247__vf_016": 0.6954
+     },
+     "f1_neu": {
+      "eigen__IMG_20261106_113426": 0.7851,
+      "eigen__IMG_20261106_114112": 0.8669,
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+      "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+      "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+      "eigen__IMG_20261106_114122": 0.6781,
+      "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+      "eigen__video_frames_VID20261123154247__vf_016": 0.5934
+     },
+     "mittel": {
+      "gespeichert": 0.8097,
+      "alt_nachgemessen": 0.8104,
+      "neu": 0.7272
+     }
+    },
+    "fenster_tuer_f04_3": {
+     "erkennung": "fenster_tuer_f04",
+     "geo_alt": {
+      "art": "fassade",
+      "fassade": "f04",
+      "o": [
+       2.967750999769615,
+       22.213053000076812
+      ],
+      "d": [
+       -0.033242108222572134,
+       0.9994473283975093
+      ],
+      "n": [
+       0.9994473283975093,
+       0.033242108222572134
+      ],
+      "u0": 0.241,
+      "u1": 0.829,
+      "z0": 0.29,
+      "z1": 2.39,
+      "w0": -0.3,
+      "w1": 0.3
+     },
+     "geo_neu": {
+      "art": "fassade",
+      "fassade": "f04",
+      "o": [
+       2.967750999769615,
+       22.213053000076812
+      ],
+      "d": [
+       -0.033242108222572134,
+       0.9994473283975093
+      ],
+      "n": [
+       0.9994473283975093,
+       0.033242108222572134
+      ],
+      "u0": -0.262,
+      "u1": 1.195,
+      "z0": 0.29,
+      "z1": 2.88,
+      "w0": -0.3,
+      "w1": 0.3
+     },
+     "enthalten": 1.0,
+     "fotos": [
+      "eigen__IMG_20261106_113426",
+      "eigen__IMG_20261106_114112",
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee",
+      "eigen__eigen__IMG_20261123_153336_usb0",
+      "eigen__eigen__IMG_20261123_153337_usb0",
+      "eigen__IMG_20261106_114122",
+      "eigen__video_frames_VID20261123154247__vf_000",
+      "eigen__video_frames_VID20261123154247__vf_016"
+     ],
+     "f1_gespeichert": {
+      "eigen__IMG_20261106_113426": 0.9396,
+      "eigen__IMG_20261106_114112": 0.9463,
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.8327,
+      "eigen__eigen__IMG_20261123_153336_usb0": 0.8846,
+      "eigen__eigen__IMG_20261123_153337_usb0": 0.8009,
+      "eigen__IMG_20261106_114122": 0.7223,
+      "eigen__video_frames_VID20261123154247__vf_000": 0.655,
+      "eigen__video_frames_VID20261123154247__vf_016": 0.6954
+     },
+     "f1_alt_nachgemessen": {
+      "eigen__IMG_20261106_113426": 0.9424,
+      "eigen__IMG_20261106_114112": 0.9496,
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.8327,
+      "eigen__eigen__IMG_20261123_153336_usb0": 0.8852,
+      "eigen__eigen__IMG_20261123_153337_usb0": 0.8009,
+      "eigen__IMG_20261106_114122": 0.7227,
+      "eigen__video_frames_VID20261123154247__vf_000": 0.655,
+      "eigen__video_frames_VID20261123154247__vf_016": 0.6954
+     },
+     "f1_neu": {
+      "eigen__IMG_20261106_113426": 0.7851,
+      "eigen__IMG_20261106_114112": 0.8669,
+      "eigen__eigen__IMG_20261123_153335_1f18c1ee": 0.7229,
+      "eigen__eigen__IMG_20261123_153336_usb0": 0.7782,
+      "eigen__eigen__IMG_20261123_153337_usb0": 0.7624,
+      "eigen__IMG_20261106_114122": 0.6781,
+      "eigen__video_frames_VID20261123154247__vf_000": 0.6303,
+      "eigen__video_frames_VID20261123154247__vf_016": 0.5934
+     },
+     "mittel": {
+      "gespeichert": 0.8096,
+      "alt_nachgemessen": 0.8105,
+      "neu": 0.7272
+     }
+    }
+   }
+  }
+ ]
 }
