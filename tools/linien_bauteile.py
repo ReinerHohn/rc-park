@@ -181,6 +181,28 @@ def in_zone(u0, u1, z, R):
 
 
 # ------------------------------------------------------------------ 3a. Ausladung gegen die Blickschraege (Einzelfoto-Orthos)
+def stoer_im_ortho(objekt, nm, F, rast, shape, i0, i1, versatz=0.0, ordner=None):
+    """29.11.2026 (Nord f00 z 5,755: Weihnachtsbaum/Fahrleitung in den neuen 1129-Fotos machten kappa 0,75 m): Stoermaske (tools/stoer_sicht, Rohmaske im Rahmen
+    des Originalfotos) ins Einzelortho dieser Wand bringen - Zellen der Zeilen i0..i1 auf der Wandebene (+ versatz) in die Kamera projizieren, Maske lesen.
+    -> bool (H, W) True = Stoerer, oder None (keine Maske / keine Kamera / Schalter aus)."""
+    import stoer_sicht as SS, fassade_ein_foto as FE
+    if SS.modus() == "aus": return None
+    d = ordner or SS.roh_ordner() or os.path.join(SS.CACHE, os.path.basename(os.path.dirname(os.path.abspath(objekt))), "roh")
+    kf = os.path.join(os.path.dirname(os.path.abspath(objekt)), "messprotokoll", f"K-{nm}.json")
+    if not os.path.isdir(d) or not os.path.exists(kf): return None
+    try: K = FE.kamera(kf)
+    except Exception: K = None
+    if K is None: return None
+    m = SS.roh_maske(d, nm, (int(round(2 * K["cy"])), int(round(2 * K["cx"]))))
+    if m is None: return None
+    o, dd, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); H, W = shape[:2]; i0, i1 = max(0, i0), min(H, i1)
+    jj, ii = np.meshgrid(np.arange(W), np.arange(i0, i1)); u = rast[0] + (jj + 0.5) * rast[2]; z = rast[1] - (ii + 0.5) * rast[2]
+    P = np.stack([o[0] + u * dd[0] + versatz * n[0], o[1] + u * dd[1] + versatz * n[1], z], -1).reshape(-1, 3)
+    ok, mx, my, _ = FE.sichtbar(None, K, P, None)
+    st = np.zeros(P.shape[0], bool); st[ok] = m[my[ok].astype(int), mx[ok].astype(int)]
+    out = np.zeros((H, W), bool); out[i0:i1] = st.reshape(ii.shape); return out
+
+
 def kamera_zentren(objekt, namen):
     """Kamerazentren (Modellrahmen) aus messprotokoll/K-<name>.json (wie sohlbank_aus_fotos)."""
     from sohlbank_aus_fotos import kamera_zentrum
@@ -243,7 +265,12 @@ def ausladung_kappa(fotos, rast, kanten, F, versatz, rel=None):
             K["kappa"] = dict(fehler=f"{len(X)} Fotos mit Kante, Blickspanne {sp:.2f} (noetig >= {MIN_FOTOS} / {K_SPANNE})"); continue
         f = gerade(X, Y, MIN_FOTOS)
         if f is None or f["streuung_d"] is None: K["kappa"] = dict(fehler="Ausgleich nicht bestimmt", fotos=len(X)); continue
-        K["kappa"] = dict(d=round(f["d"], 3), streuung=round(f["streuung_d"], 3), z=round(f["a"], 3), fotos=int(f["n"]), spanne=round(sp, 3))
+        res_ = np.asarray(Y) - (f["a"] + f["d"] * np.asarray(X)); mad_ = float(np.median(np.abs(res_ - np.median(res_))))
+        if mad_ > KAPPA_RESID_MAX:
+            # 29.11.2026 Nord f00 z 5,755: die Fotos sahen ZWEI Lagerfugen (z_beob 5,50-5,53 bzw. 5,97-6,01), nahe Fotos die obere, ferne meist die untere ->
+            # Scheinsteigung d 0,742. Stoermaske aendert nichts (0 % Stoerer im Band). Kantenhoehen je Foto uneinig = keine Kante, kein kappa.
+            K["kappa"] = dict(fehler=f"Kantenhoehe je Foto uneinig (Residuen-MAD {mad_:.3f} m > {KAPPA_RESID_MAX}, z_beob {min(Y):.2f}..{max(Y):.2f}) - Kante springt zwischen Fugen", fotos=len(X), d_verworfen=round(f["d"], 3)); continue
+        K["kappa"] = dict(d=round(f["d"], 3), streuung=round(f["streuung_d"], 3), z=round(f["a"], 3), fotos=int(f["n"]), spanne=round(sp, 3), resid_mad=round(mad_, 3))
 
 
 NCC_LOG = []             # (schwelle, annahme) je Parallaxe-Messung dieses Laufs
@@ -356,6 +383,19 @@ def linie_verlaengern(K, fotos, rast, u_min, u_max, fenster=0.5, schritt=0.25, r
     if (K["u0"], K["u1"]) != alt: K["verlaengert"] = dict(alt=[alt[0], alt[1]], **info)
 
 
+KAPPA_RESID_MAX = 0.1    # Residuen-MAD der kappa-Geraden (m): gemessen 29.11. Fehlkante Nord z 5,755 0,191 (zwei Lagerfugen 0,48 m auseinander), echte kappa-Kanten 0,019 / 0,054
+KAPPA_GEGEN_SWEEP = 3.0  # kappa-Ausladung hoechstens so viele Sweep-IQR derselben Kante (gemessen 29.11.: 4 echte kappa-Kanten 1129a/b 0,5-1,8, Fehlkante Nord z 5,755 4,7)
+
+
+def ausladung_belegt(B):
+    """Was an der Quelle belegt ist: gebaute Ausladung, bei kappa-Kanten hoechstens d - Streuung (untere Grenze) - eine Uebertragung baut nie mehr."""
+    a_ = float(B["ausladung"])
+    for k in B.get("kanten", []):
+        kp = k.get("kappa") if isinstance(k.get("kappa"), dict) else {}
+        if "d" in kp and str(k.get("aus") or k.get("ausladung_aus") or "").startswith("kappa"): a_ = min(a_, float(kp.get("d_wand", kp["d"])) - float(kp["streuung"]))
+    return a_
+
+
 def ausladung_entscheiden(K, dmin):
     """Schritt 3: setzt K['ausladung'] (m, 0 = flach), K['ausladung_aus'] und K['zustand'] ('vor', 'flach', 'unbestimmt').
     Reihenfolge (Lauf 1122 an der Kopie 24.11.: kappa-d flacher Farbkanten streute -0,32..+0,05 m - Registrierfehler der Einzelorthos wie in sohlbank_aus_fotos
@@ -367,6 +407,12 @@ def ausladung_entscheiden(K, dmin):
     kp = K.get("kappa") or {}
     if "d" in kp:
         d_, s_ = kp.get("d_wand", kp["d"]), kp["streuung"]
+        iqr_ = max(K["w_q75"] - K["w_q25"], 1e-3)
+        if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_ and d_ / iqr_ > KAPPA_GEGEN_SWEEP:
+            # 29.11.2026 Nord f00 z 5,755 (Kette 1129b): kappa 0,752 +- 0,148 (28 Fotos), Sweep Median +0,058 IQR 0,159 (24 Fotos), Foto: glatte Quader am Bogenansatz,
+            # kein Balken; dieselbe Kante 1129a: kappa -0,049 (28 Fotos) - kappa folgt je Foto einer anderen Lagerfuge. Eine Ausladung von mehr als KAPPA_GEGEN_SWEEP
+            # Sweep-IQR widerspricht der Sweep-Verteilung derselben Kante -> Fotos uneinig -> unbestimmt (nicht bauen), nicht kappa.
+            K.update(ausladung=None, ausladung_aus=f"kappa {d_:+.3f} widerspricht Sweep (Median {K['w_med']:+.3f}, IQR {iqr_:.3f}: {d_ / iqr_:.1f} x > {KAPPA_GEGEN_SWEEP}) - Fotos uneinig", zustand="unbestimmt"); return
         if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_: K.update(ausladung=round(d_, 3), ausladung_aus=f"kappa ({kp['fotos']} Fotos, +-{s_:.3f})", zustand="vor"); return
         # kappa 'flach' entscheidet NICHT (Bias der Einzelorthos, s. o.) - Kante bleibt unbestimmt -> Uebertragung/Fotoauftrag
     K.update(ausladung=None, ausladung_aus="weder Sweep noch kappa eindeutig", zustand="unbestimmt")
@@ -569,13 +615,17 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         rs = FF[fid]["raster"]; rast = (rs["u0"], rs["z1"], rs["zelle"]); versatz = float((FF[fid].get("messflaeche") or {}).get("versatz", 0.0))
         namen = [os.path.basename(p)[:-4] for p in sorted(glob.glob(os.path.join(ed, "*.png")))]; C = kamera_zentren(objekt, namen)
         zlo = min(K["z"] for K in kand) - 0.5; zhi = max(K["z"] for K in kand) + 0.5
-        i0, i1 = max(0, int((rast[1] - zhi) / rast[2])), int((rast[1] - zlo) / rast[2])
+        i0, i1 = max(0, int((rast[1] - zhi) / rast[2])), int((rast[1] - zlo) / rast[2]); n_maske = 0
         for nm in namen:
             if nm not in C: continue
             g = cv2.imread(os.path.join(ed, nm + ".png"), cv2.IMREAD_GRAYSCALE)
             if g is None: continue
-            G = np.zeros_like(g); G[i0:i1] = g[i0:i1]; fotos.append((nm, G, C[nm]))
+            G = np.zeros_like(g); G[i0:i1] = g[i0:i1]
+            sm = stoer_im_ortho(objekt, nm, FF[fid], rast, g.shape, i0, i1, versatz)      # Stoerer (Baum, Leitung, Mensch) = kein Foto (0), wie fehlende Abdeckung
+            if sm is not None: G[cv2.dilate(sm.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)] = 0; n_maske += 1
+            fotos.append((nm, G, C[nm]))
         rp = os.path.join(fein, f"relief_{fid}.png"); rel = cv2.imread(rp, cv2.IMREAD_UNCHANGED) if os.path.exists(rp) else None
+        print(f"{fid}: kappa ueber {len(fotos)} Einzelorthos, Stoermaske auf {n_maske}" + ("" if n_maske else " (KEINE Maske gefunden - Stoerer zaehlen mit)"), flush=True)
         ausladung_kappa(fotos, rast, kand, F, versatz, rel)
         for K in kand:                                                     # Ortho-Flaeche s gegen die geneigte Wandebene: kappa-d gilt ab s, Ausladung ab der Wand
             if "d" in (K.get("kappa") or {}): K["kappa"]["d_wand"] = round(K["kappa"]["d"] + K["ortho_s"] - ebene_w(e, 0.5 * (K["u0"] + K["u1"]), K["z"]), 3)
@@ -637,8 +687,12 @@ def ausladung_uebertragen(waende, dmin):
             if not q: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Form belegt ({K['fotos']} Fotos), Ausladung nicht messbar - Fotos von schraeg unten/oben noetig"); continue
             f2, B = min(q, key=lambda x: abs(0.5 * (x[1]["z0"] + x[1]["z1"]) - K["z"]))
             dz = K["z"] - B["profil"][-2][0] if len(B["profil"]) >= 2 else 0.0
-            prof = [[round(p[0] + dz, 3), p[1]] for p in B["profil"]]
-            W["bauteile"].append(dict(typ=B["typ"], art=B["typ"], u0=K["u0"], u1=K["u1"], z0=min(p[0] for p in prof), z1=max(p[0] for p in prof), profil=prof, ausladung=B["ausladung"],
+            a_bel = ausladung_belegt(B)                                     # 29.11.2026: nie groesser als an der Quelle belegt (Nord-Balken 0,75 m wurde 1:1 nach f01 kopiert)
+            if a_bel < dmin: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Quelle {f2} belegt nur {a_bel:+.3f} m < Druckmindestmass - nicht uebertragen"); continue
+            fak = min(1.0, a_bel / max(float(B["ausladung"]), 1e-6))
+            prof = [[round(p[0] + dz, 3), round(p[1] * fak, 3)] for p in B["profil"]]
+            W["bauteile"].append(dict(typ=B["typ"], art=B["typ"], u0=K["u0"], u1=K["u1"], z0=min(p[0] for p in prof), z1=max(p[0] for p in prof), profil=prof, ausladung=round(min(float(B["ausladung"]), a_bel), 3),
+                                      ausladung_aus=f"uebertragen von {f2} (dort {float(B['ausladung']):.3f}, belegt {a_bel:.3f})",
                                       fotos=K["fotos"], uebertragen=f2, wand_w=None, kanten=[{k: v for k, v in K.items() if k != "idx"}], haufen=[],
                                       annahmen=[f"ANNAHME Profil/Ausladung von Wand {f2} (gleiche Hoehe, dort {B['kanten'][0]['aus']}); hier nur Lage z {K['z']:.2f} aus {K['fotos']} Fotos"]))
 
