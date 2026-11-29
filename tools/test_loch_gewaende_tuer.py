@@ -308,8 +308,27 @@ def teil_i():
     pruef(tb["gilt"] and tb["art"] == "loch", f"Gegenprobe: Streifen 0,30 hinter der Wand -> Loch belegt ({tb['grund']})")
 
 
+def teil_j():
+    """J (29.11.2026 Runde 4, f01 Sued: Laibung so dunkel wie das Loch, Weg 1 ohne Mass): Laibungstiefe aus der LAIBUNGSBREITE im Schraegfoto
+    (laibung_aus_schraegfotos, Gradientenbetrag, Sichtbarkeit je Kamera). Nische 0,30 m, Laibung hell, Loch dunkel; Gegenprobe buendig -> kein Mass."""
+    print("J) Laibungstiefe aus der Laibungsbreite im Schraegfoto")
+    d_ = temp_ordner("test_loch_schraeg_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0]); OE = (0.20, 1.00, 1.0, 2.4); L = dict(u0=0.2, u1=1.0, z0=1.0, z1=2.4)
+    def vorn(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float); f[(u >= -0.15) & (u <= 1.35) & (z >= 0.8) & (z <= 2.7)] = SAND; return f
+    posen = [(-1.0, 1.5, 4.5), (-0.6, 1.6, 5.0), (-0.2, 1.4, 4.0), (0.1, 1.7, 5.5), (1.3, 1.5, 4.8), (1.7, 1.4, 4.2), (2.1, 2.0, 6.0), (2.5, 1.6, 5.0), (0.6, 0.2, 4.0), (0.3, 0.0, 3.5)]
+    k = render_fotos(vorn, OE, 0.30, posen, "j", d_, laibung=(200, 220, 235), blatt=(20, 20, 24))
+    for s_, v_ in (("links", 0.2), ("rechts", 1.0), ("oben", 2.4)):
+        r = LG.laibung_aus_schraegfotos(k, Fw, L, s_, v_)
+        pruef(abs(r.get("tiefe", 9) - 0.30) <= 0.03, f"{s_}: Tiefe {r.get('tiefe')} aus {r.get('einig')}/{r.get('fotos')} Fotos (echt 0,30) {r.get('grund', '')}")
+    kb = render_fotos(vorn, OE, 0.0, posen, "jb", d_, laibung=(200, 220, 235), blatt=(20, 20, 24))
+    rb = [LG.laibung_aus_schraegfotos(kb, Fw, L, s_, v_) for s_, v_ in (("links", 0.2), ("rechts", 1.0), ("oben", 2.4))]
+    pruef(all("tiefe" not in r for r in rb), f"Gegenprobe buendiges Fenster: kein Mass ({[r.get('grund', '')[:40] for r in rb]})")
+    k2 = {n_: v for n_, v in k.items() if n_ in ("fotoj_0", "fotoj_1")}
+    pruef("tiefe" not in LG.laibung_aus_schraegfotos(k2, Fw, L, "links", 0.2), "Guard: < 3 Schraegfotos -> kein Mass")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 

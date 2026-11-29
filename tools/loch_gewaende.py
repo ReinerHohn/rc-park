@@ -424,6 +424,71 @@ def laibung_aus_fotos(kams, F, loch, seite, vorn, bilder=None, tiefen=LAIBUNG_TI
     return dict(tiefe=float(tiefen[i]), fotos=int(ab[i][1]), abweichung=round(float(a[i]), 3))
 
 
+SCHRAEG_K_MIN = 0.25       # tan(Blickwinkel gegen die Wandnormale in der Suchrichtung): darunter ist die Laibung im Foto zu schmal
+SCHRAEG_K_MAX = 2.0        # darueber (> 63 Grad, streifender Blick) verdeckt die Vorderkante die Hinterkante bald und das Band laeuft ueber das Loch hinaus
+LAIBUNG_TOL = 0.04         # m: Einzeltiefen der Fotos auf +- so viel einig
+LAIBUNG_T_MAX = 0.8        # m: tiefste gesuchte Laibung
+
+
+def laibung_aus_schraegfotos(kams, F, loch, seite, vorn, bilder=None, max_fotos=12, du=0.005, dz=0.02, t_min=0.04):
+    """LAIBUNGSTIEFE AUS DER LAIBUNGSBREITE IM SCHRAEGFOTO (29.11.2026, Abnahme Fenster Runde 4, f01 Sued; Weg 1 laibung_aus_fotos scheiterte, weil die
+    Seitenlaibung so dunkel ist wie das Loch). Je Foto, das die Laibung DIESER Seite sieht (aus der Kamera berechnet: linke Laibung nur von rechts, obere nur von unten):
+    Streifen der Wandebene (w = versatz) von der Vorderkante 'vorn' nach INNEN, Profil = Zeilenmedian des GRADIENTENBETRAGS (beide Seiten duerfen dunkel sein).
+    Vorderkante = staerkstes lokales Maximum bei vorn (+- SEITE_TOL); Innenkante (Fensterebene, Hinterkante der Laibung) = staerkstes lokales Maximum weiter innen
+    (bis k x LAIBUNG_T_MAX, hoechstens 60 % der Lochbreite). Die Hinterkante (vorn, w = -T) erscheint in der Wandebene um k x T nach innen verschoben, k = Abstand der
+    Kamera quer zur Kante / Abstand vor der Wand -> T = Bandbreite / k. 'oben' am Bogen: nur das mittlere Drittel (Scheitel, dort waagrecht).
+    ANNAHME senkrechte Laibung. Guard: >= SEITE_MIN_FOTOS einig auf +- LAIBUNG_TOL und >= Haelfte -> dict(tiefe, fotos, einig, streuung, einzel) oder dict(grund)."""
+    import cv2, flaeche_ortho as FO
+    o = np.asarray(F["o"], float); d = np.asarray(F["d"], float); n = np.asarray(F["n"], float); vs = float((F.get("messflaeche") or {}).get("versatz", 0.0) or 0.0)
+    senk = seite in ("links", "rechts"); s = 1.0 if seite in ("rechts", "oben") else -1.0
+    breite = (loch["u1"] - loch["u0"]) if senk else (loch["z1"] - loch["z0"])
+    if senk: a0, a1 = loch["z0"] + 0.1 * (loch["z1"] - loch["z0"]), loch["z1"] - 0.1 * (loch["z1"] - loch["z0"])
+    else:
+        m_, h_ = 0.5 * (loch["u0"] + loch["u1"]), (loch["u1"] - loch["u0"]) / 6.0; a0, a1 = m_ - h_, m_ + h_
+    einzel = []; kand = []
+    for nr, (c, pf) in kams.items():
+        Cc = FO.projektion(np.array([[o[0], o[1], 0.0]]), c)[2]; cu = float((Cc[:2] - o) @ d); cw = float((Cc[:2] - o) @ n) - vs
+        if cw <= 0.5: continue
+        quer = (vorn - cu) if seite == "rechts" else (cu - vorn) if seite == "links" else (vorn - float(Cc[2])) if seite == "oben" else (float(Cc[2]) - vorn)
+        k = quer / cw                                                           # > 0: Kamera auf der Gegenseite -> sieht diese Laibung
+        if not SCHRAEG_K_MIN <= k <= SCHRAEG_K_MAX: continue
+        innen = min(k * LAIBUNG_T_MAX, 0.6 * breite)
+        ts = vorn + s * np.arange(-innen, 2 * SEITE_TOL + 1e-9, du); qs = np.arange(a0, a1 + 1e-9, dz if senk else du * 4)
+        TT, QQ = np.meshgrid(ts, qs); uu, zz = (TT, QQ) if senk else (QQ, TT)
+        X = np.c_[o[0] + uu.ravel() * d[0] + vs * n[0], o[1] + uu.ravel() * d[1] + vs * n[1], zz.ravel()]
+        px, zc, C = FO.projektion(X, c)
+        if not (zc > 0.5).all(): continue
+        Wc, Hc = c["cx"] * 2, c["cy"] * 2
+        if px[:, 0].min() < 1 or px[:, 1].min() < 1 or px[:, 0].max() > Wc - 2 or px[:, 1].max() > Hc - 2: continue
+        kand.append((c["f_px"] / max(float(np.linalg.norm(C - X.mean(0))), 1e-9), nr, c, pf, px, TT.shape, ts, k))      # Guete = Pixel je Meter
+    kand.sort(key=lambda x: -x[0])
+    for _g, nr, c, pf, px, shp, ts, k in kand[:max_fotos]:
+        im = (bilder or {}).get(pf)
+        if im is None:
+            im = cv2.imread(pf, cv2.IMREAD_GRAYSCALE)
+            if im is None: continue
+            if bilder is not None: bilder[pf] = im
+        sk = im.shape[1] / (c["cx"] * 2); mx = (px[:, 0] * sk).reshape(shp).astype(np.float32); my = (px[:, 1] * sk).reshape(shp).astype(np.float32)
+        S = cv2.GaussianBlur(cv2.remap(im, mx, my, cv2.INTER_LINEAR).astype(np.float32), (0, 0), 1.0)
+        g = np.abs(cv2.Sobel(S, cv2.CV_32F, 1, 0, ksize=3)); prof = np.median(g, axis=0); prof[:2] = prof[-2:] = 0.0
+        thr = max(float(np.percentile(g, KANTE_PZT)), 1e-6)
+        lok = np.zeros(len(prof), bool); lok[1:-1] = (prof[1:-1] >= prof[:-2]) & (prof[1:-1] >= prof[2:]) & (prof[1:-1] >= thr)
+        ab = s * (ts - vorn)                                                    # > 0 aussen, < 0 innen
+        vk = np.nonzero(lok & (np.abs(ab) <= SEITE_TOL))[0]
+        # Vorderkante im Foto (falls sichtbar), sonst die gemessene 'vorn' selbst: Gewaende und Laibung sind oft derselbe Stein (keine Kante dazwischen)
+        jv = vk[np.argmax(prof[vk])] if len(vk) else int(np.argmin(np.abs(ab)))
+        ik = np.nonzero(lok & (ab < ab[jv] - k * t_min))[0]
+        if not len(ik): einzel.append(dict(foto=nr, grund="keine Innenkante")); continue
+        ji = ik[np.argmax(prof[ik])]
+        einzel.append(dict(foto=nr, tiefe=round(float((ab[jv] - ab[ji]) / k), 3), k=round(float(k), 2), band=round(float(ab[jv] - ab[ji]), 3), vorderkante_im_foto=bool(len(vk))))
+    T = np.array([e["tiefe"] for e in einzel if "tiefe" in e])
+    if len(T) < SEITE_MIN_FOTOS: return dict(grund=f"nur {len(T)} Schraegfotos mit Laibungsband (>= {SEITE_MIN_FOTOS}), {len(kand)} sehen die Laibung", einzel=einzel)
+    nb = np.array([int((np.abs(T - x) <= LAIBUNG_TOL).sum()) for x in T]); m0 = float(T[int(np.argmax(nb))]); ein = T[np.abs(T - m0) <= LAIBUNG_TOL]
+    if len(ein) < SEITE_MIN_FOTOS or len(ein) < 0.5 * len(T): return dict(grund=f"Fotos uneinig: {len(ein)} von {len(T)} auf +-{LAIBUNG_TOL} m", einzel=einzel)
+    t_ = float(np.median(ein))
+    return dict(tiefe=round(t_, 3), fotos=len(T), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - t_), 90)), 3), einzel=einzel)
+
+
 def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=None):
     """AUSSENKANTE DES GEWAENDES jenseits der gemessenen Lochkante 'wert' (25.11.2026, f04: Gewaende endete am Wandbildrand). Je Foto ein Streifen der VORDEREBENE
     (w = versatz; die Aussenkante liegt auf der Wandflaeche, keine Laibung) von wert + GEW_MIN bis wert + GEW_MAX; Kante = staerkster |Gradient| (Gewaende kann heller oder
@@ -668,11 +733,16 @@ def seiten_messen(e, kams, F, bilder=None, laibung_min=None, vorderkante=None, n
         if t_g: tx += f", {t_g} aus {ga_['einig']}/{ga_['fotos']} Fotos"
     if vk and LAIBUNG_AUS_FOTOS:                                                # 29.11.2026: Laibungstiefe aus den Fotokanten der Laibung (laibung_aus_fotos)
         lt = {}
-        for s_ in [x for x in ("links", "rechts") if x in vorn]:
-            q_ = sf.get(s_) or {}
-            if "wert" not in q_ or str(q_.get("urteil", "")).startswith("Fotokante"): continue          # Vorderkante nicht gemessen / als Malkante verworfen
-            r_ = laibung_aus_fotos(kams, F, e["loch"], s_, float(e["loch"][dict(links="u0", rechts="u1")[s_]]), bilder=bilder)
-            q_["laibung"] = r_
+        for s_ in [x for x in ("links", "rechts", "oben") if x in vorn]:
+            q_ = sf.setdefault(s_, {})
+            if str(q_.get("urteil", "")).startswith("Fotokante"): continue      # Vorderkante als Malkante verworfen
+            v_ = float(e["loch"][dict(links="u0", rechts="u1", oben="z1")[s_]])
+            # 29.11.2026 Runde 4: zuerst die Laibungsbreite im Schraegfoto (Gradientenbetrag, Sichtbarkeit je Kamera), sonst Weg 1 (Hinterkante auf die Vorderkante)
+            r_ = laibung_aus_schraegfotos(kams, F, e["loch"], s_, v_, bilder=bilder)
+            if "tiefe" not in r_ and s_ != "oben" and "wert" in q_:
+                r1_ = laibung_aus_fotos(kams, F, e["loch"], s_, v_, bilder=bilder)
+                r_ = dict(r1_, weg="hinterkante") if "tiefe" in r1_ else dict(r_, weg1=r1_.get("grund"))
+            q_["laibung"] = {k_: v__ for k_, v__ in r_.items() if k_ != "einzel"}
             if "tiefe" in r_: lt[s_] = r_
         tv = [v["tiefe"] for v in lt.values()]
         if tv and (len(tv) == 1 or max(tv) - min(tv) <= 2 * SEITE_TOL):

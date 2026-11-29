@@ -748,6 +748,30 @@
    "beleg": "laibung_aus_fotos: Abweichung Hinterkante-Vorderkante bei T* +- 0,10 m mindestens 2 x der Abweichung bei T* (deutliches Minimum); synthetisch Laibung 0,30: 0,32/0,28 klar, buendiges Fenster: Minimum am Gitterrand; sollte aus der Fotowinkel-Verteilung (k x 0,10 gegen SEITE_TOL) folgen",
    "wirkung": "Laibungstiefe aus Fotokanten ja/nein ('kein Fotomass')"
   },
+  "tools/loch_gewaende.py:SCHRAEG_K_MIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "laibung_aus_schraegfotos: Foto zaehlt erst ab tan(Blickwinkel) 0,25 quer zur Kante - Laibung 0,10 m erscheint dann >= 2,5 cm breit (5 Abtastschritte zu 5 mm), darunter verschwindet das Band in der Kantenbreite; synthetisch 0,30 m: 0,28/0,283/0,28; sollte aus Abtastweite/SEITE_TOL folgen",
+   "wirkung": "Foto fuer die Laibungsbreite ja/nein"
+  },
+  "tools/loch_gewaende.py:SCHRAEG_K_MAX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ueber tan 2 (63 Grad) Streifblick: Band k x T laeuft ueber 60 % der Lochbreite hinaus, Gitter/Gegenlaibung werden Innenkante; f01 29.11. mit k 4-11: Einzeltiefen 0,04-0,12 statt 0,2-0,3; sollte aus Lochbreite/T_max folgen",
+   "wirkung": "Foto fuer die Laibungsbreite ja/nein"
+  },
+  "tools/loch_gewaende.py:LAIBUNG_TOL": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "Einzeltiefen der Schraegfotos einig auf +-0,04 m: Kantenlage +-SEITE_TOL (0,03) geteilt durch k ~ 1 plus Ausrichtung; f01 links 4/5 Streuung 0,022, oben 6/10 0,032; sollte aus SEITE_TOL/k je Foto folgen",
+   "wirkung": "Laibungstiefe aus Schraegfotos gilt / uneinig"
+  },
+  "tools/loch_gewaende.py:LAIBUNG_T_MAX": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "tiefste gesuchte Laibung 0,8 m (Mauerstaerke Stadttor-Obergeschoss; nischen_fenster plausibel bis 1,0); nur Suchbereich, kein Urteil",
+   "wirkung": "Suchbereich der Innenkante"
+  },
   "tools/bauteile.py:RUND_VOR": {
    "klasse": "B",
    "wert": 0.0,
