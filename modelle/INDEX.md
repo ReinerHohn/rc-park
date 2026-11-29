@@ -10,7 +10,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/METHODE_MESSEN_DANN_BAUEN.md` (26 kB) Methode: Detail messen, Kurve anpassen, dann bauen (Ergaenzung zu VORLAGE_BAUTEIL_RUNDE.md) -> Inhalt `modelle/inhalt/METHODE_MESSEN_DANN_BAUEN.md` (10 Abschnitte)
 - `modelle/METHODE_SEITEN_SFM.md` (16 kB) Methode: Seiten-SfM für Bauten mit ähnlichen Seiten (ab 21.11.2026)
 - `modelle/REGELN_AUSFUEHRLICH.md` (10 kB) RC-Park – Arbeitsregeln (gelten für jede Sitzung, jedes Objekt)
-- `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (73 kB) Rezept: Gebäude aus Fotos zum H0-Modell (Stand 9.11.2026 abends) -> Inhalt `modelle/inhalt/REZEPT_GEBAEUDE_AUS_FOTOS.md` (99 Abschnitte)
+- `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (74 kB) Rezept: Gebäude aus Fotos zum H0-Modell (Stand 9.11.2026 abends) -> Inhalt `modelle/inhalt/REZEPT_GEBAEUDE_AUS_FOTOS.md` (100 Abschnitte)
 - `modelle/VORLAGE_BAUTEIL_RUNDE.md` (9 kB) Vorlage: Bauteil-Runde (ein Bauteil neu oder richtig bauen)
 
 ## Ziel, Stand, Aufgaben
@@ -78,7 +78,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/PIPELINE_H0.md` (19 kB) Pipeline: beliebiges Objekt → druckfertiges H0-Modell (1:87) -> Inhalt `modelle/inhalt/PIPELINE_H0.md` (18 Abschnitte)
 - `modelle/PIPELINE_KOMPLETT_2026-11-07.md` (23 kB) RC-Park – Kaufhaus Freiburg: Pipeline-Review und Arbeitsplan -> Inhalt `modelle/inhalt/PIPELINE_KOMPLETT_2026-11-07.md` (30 Abschnitte)
 - `modelle/PIPELINE_LERNREGISTER.md` (7 kB) Pipeline-Lernregister (objektübergreifend)
-- `modelle/PLAN_HANDMODELL_IN_KETTE.md` (18 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab")
+- `modelle/PLAN_HANDMODELL_IN_KETTE.md` (20 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab") -> Inhalt `modelle/inhalt/PLAN_HANDMODELL_IN_KETTE.md` (15 Abschnitte)
 - `modelle/PLAN_NACHT_2026-11-21.md` (7 kB) Nachtplan 21./22.11.2026 – Schwabentor fertig aus der Kette (für einfache Agenten)
 - `modelle/PROOF_H0_TEIL_FUER_TEIL.md` (19 kB) PROOF: Beleg-Buch zu `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (Skill `spec build`, ab 29.11.2026) -> Inhalt `modelle/inhalt/PROOF_H0_TEIL_FUER_TEIL.md` (9 Abschnitte)
 - `modelle/PROTOKOLL_VALIDATOR.md` (18 kB) Protokoll: Einheitlicher vollautomatischer Modell-Validator
