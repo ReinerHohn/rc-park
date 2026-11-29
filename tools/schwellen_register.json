@@ -1245,6 +1245,19 @@
    "wert": 2,
    "beleg": "kleinste Zahl unabhaengiger Aufnahmeserien, aus der eine Streuung schaetzbar ist (Definitionsgroesse)",
    "wirkung": "nur das Massstab-Urteil, keine Gestalt"
+  },
+  "tools/kette_grenze.py:EINFAEDIG_KERNE": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 29.11.: Stufenmittel unter 1,5 Kernen = einfaedig (Kette selbst + ein Werkzeugfaden ~1 Kern; laufzeit_bericht LEER_KERNE 2 = Leerlauf); sollte aus den Auslastungsproben eines Laufs folgen",
+   "wirkung": "nur Bericht (Markierung EINFAEDIG, Liste 'was noch ginge' in kette_grenze), kein Tor, keine Gestalt"
+  },
+  "tools/kette_grenze.py:TOLERANZ_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Fallback-Toleranz des Urteils 'maximal beschleunigt': Wiederholstreuung tiefe_lokal w00_fein 629/631/637/658 s (gesamtkette.log 26.-29.11., gleiche Eingaben) = bis 4,6 % um den Median 634 s; HERGELEITET mit --vergleich aus zwei Laeufen gleicher Eingaben (Median |d1-d2|/d1)",
+   "wirkung": "nur Bericht/Urteil kette_grenze (rc 0/4), kein Kettentor, keine Gestalt",
+   "herleitung": "tools/kette_grenze.py:toleranz_aus_daten"
   }
  },
  "weitere": [
