@@ -83,7 +83,8 @@ def messen_alle(a, nm_obj, Z, stls):
         p = stls[nm]; mp = os.path.join(a.aus, f"mess_{nm}.json")
         if os.path.exists(mp): print(f"{nm}: Messung vorhanden ({mp})"); continue
         arg = [nm_obj, "--teile_dir", os.path.join(td0, nm), "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", p, "--sigma_fest", "an", "--sigma_dir", sd,
-               "--bereich_von", tv, "--aus", mp + ".tmp", "--bilder", "--bilder_dir", os.path.join(a.aus, "bilder", nm)]
+               "--bereich_von", tv, "--aus", mp + ".tmp", "--bilder", "--bilder_dir", os.path.join(a.aus, "bilder", nm),
+               "--stoermaske", a.stoermaske, "--stoermaske_objekt", a._objekt]   # 29.11.2026: Masken des ORIGINALS (Spiegel-Objekt heisst _dv_<obj>_<pid>)
         print(f"== {nm}: teil_fotoform {len(zz)} Zonen x {len(alle)} Fotos", flush=True)
         erg = TF.main(arg); json.dump(erg, open(mp, "w"), ensure_ascii=False);
         for q in (mp + ".tmp", mp + ".tmp.teil"):
@@ -94,12 +95,24 @@ def auswerten(a, Z, quelle, stls):
     M = {nm: json.load(open(os.path.join(a.aus, f"mess_{nm}.json"))) for nm in stls}
     F = {nm: BT.zonen_f1(m) for nm, m in M.items()}
     out = dict(stl=stls, sigma_ref=a.sigma_ref, k=a.k, fotos="fotosatz" if a.nur_fotosatz else "alle gemeinsam beurteilbaren", zonen={})
+    # 29.11.2026 (Pod: leerer Maskenordner lief als 'Stoermaske an'): Bilanz je Modell aus teil_fotoform; Etikett 'mit Maske' nur, wenn Masken da waren
+    bil = {nm: (M[nm].get("stoermaske_bilanz") or ({"vorhanden": len(M[nm].get("stoermaske_genutzt") or []), "von": len(M[nm].get("stoermaske_genutzt") or []) + len(M[nm].get("stoermaske_fehlt") or [])} if "stoermaske" in M[nm] else None)) for nm in stls}
+    if any(b is not None for b in bil.values()):
+        # je Modell zaehlt teil_fotoform nur Fotos, in denen es Teile sieht (k1129a 43, v3_a 44 - beide vollstaendig): Bilanz des schwaechsten Modells, nicht min/max quer
+        b_ = min((b or {"vorhanden": 0, "von": 0} for b in bil.values()), key=lambda b: (b.get("vorhanden", 0) / max(1, b.get("von", 0)), b.get("vorhanden", 0)))
+        v_, m_ = b_.get("vorhanden", 0), b_.get("von", 0)
+        out["stoermaske"] = dict(vorhanden=v_, von=m_, je_modell=bil, etikett="mit Maske" if all((b or {}).get("vorhanden") for b in bil.values()) else "OHNE Maske",
+                                 vollstaendig=all(b is not None and b.get("von") and b.get("vorhanden") == b.get("von") for b in bil.values()))
+    else: out["stoermaske"] = dict(etikett="aus")
     for z in sorted(Z):
         e = dict(quelle=quelle.get(z), fotosatz=Z[z]["fotos"], modelle={})
         gem = set(Z[z]["fotos"]) if a.nur_fotosatz else None              # Standard: ALLE Fotos, an denen die Zone fuer JEDES Modell beurteilbar war (gleiche Kameras)
         for nm in stls: gem = set((F[nm].get(z) or {}).keys()) if gem is None else gem & set((F[nm].get(z) or {}).keys())
         if a.fotos_praefix: gem = {f for f in gem if any(f.startswith(p_) for p_ in a.fotos_praefix.split(","))}   # Tauschtest Foto-Herkunft (z. B. nur eigene Fotos)
-        gem = sorted(gem)
+        # 29.11.2026 STOERMASKE (Laubfoto fenster_f01 war Bestfoto mit F1 0,94): Fotos, die teil_fotoform fuer diese Zone wegen Maske ausgeschlossen hat (bei
+        # IRGENDEINEM Modell), zaehlen fuer KEIN Modell - gleicher Fotosatz fuer alle; sie stehen nie in f1_je_foto (= Bestfoto der Anzeige).
+        ausg = sorted({f for nm in stls for f in ((M[nm].get("stoermaske_ausgeschlossen") or {}).get(z) or {})})
+        gem = sorted(set(gem) - set(ausg)); e["maske_ausgeschlossen"] = ausg
         for nm in stls:
             je = (M[nm].get("teile") or {}).get(z) or {}
             pr = [je[f]["praez"] for f in gem]; rc = [je[f]["recall"] for f in gem]; f1 = [F[nm][z][f] for f in gem]
@@ -120,11 +133,13 @@ def auswerten(a, Z, quelle, stls):
             e["spanne"] = round(e["modelle"][rang[0]]["f1"] - e["modelle"][rang[-1]]["f1"], 3)
         out["zonen"][z] = e
     json.dump(out, open(os.path.join(a.aus, a.ergebnis_name + ".json"), "w"), indent=1, ensure_ascii=False)
-    zeilen = []
+    sm_ = out["stoermaske"]
+    zeilen = [f"Stoermaske: {sm_['etikett']}" + (f" - Masken vorhanden {sm_['vorhanden']} von {sm_['von']}{'' if sm_['vollstaendig'] else ' (UNVOLLSTAENDIG: Fotos ohne Maske unmaskiert gemessen)'}" if "von" in sm_ else "")]
     for z, e in sorted(out["zonen"].items(), key=lambda kv: -(kv[1].get("spanne") or 0)):
-        if "rang" not in e: zeilen.append(f"{z}: kein Urteil ({e['n_fotos']} gemeinsame Fotos)"); continue
+        mz = f" | Fotos gewertet {e['n_fotos']} / wegen Maske ausgeschlossen {len(e.get('maske_ausgeschlossen') or [])}"
+        if "rang" not in e: zeilen.append(f"{z}: kein Urteil ({e['n_fotos']} gemeinsame Fotos, < {a.min_fotos} nach Maske = kein Fotomass){mz}"); continue
         mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {e['modelle'][nm]['praez']:.2f}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''})" for nm in e["rang"])
-        zeilen.append(f"{z}: Sieger {e['sieger']} {'klar' if e['klar'] else 'knapp'} (+{e['abstand_f1']:.3f}, SE {e['se']:.3f}, {e['n_fotos']} Fotos) - {mm}")
+        zeilen.append(f"{z}: Sieger {e['sieger']} {'klar' if e['klar'] else 'knapp'} (+{e['abstand_f1']:.3f}, SE {e['se']:.3f}, {e['n_fotos']} Fotos) - {mm}{mz}")
     open(os.path.join(a.aus, a.ergebnis_name + ".txt"), "w").write("\n".join(zeilen) + "\n"); print("\n".join(zeilen))
     return out
 
@@ -142,8 +157,10 @@ def main(argv=None):
     ap.add_argument("--vereinigt_aus", help="Komma-Liste der Modelle, deren Zonen-Teile den gemeinsamen Bildbereich bilden (Standard: alle geschnittenen). "
                     "Nur Modelle IM RAHMEN nehmen - ein versetztes Modell blaeht den Bereich auf und verduennt den Recall aller")
     ap.add_argument("--nur_messen", help="Komma-Liste: nur diese STL messen (paralleler Teillauf im selben --aus; Auswertung nur wenn alle Messungen da sind)")
+    ap.add_argument("--stoermaske", choices=["an", "aus"], default=None, help="29.11.2026: Stoermaske (tools/stoer_sicht.py) an|aus fuer A/B; Standard = RCPARK_STOERMASKE bzw. an")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
-    objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od)
+    objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od); a._objekt = objekt
+    if a.stoermaske is None: a.stoermaske = __import__("stoer_sicht").modus()
     stls = dict(e.split("=", 1) for e in a.stl); a.sigma_ref = a.sigma_ref or next(iter(stls))
     daten = a.daten or os.path.join("/media/oem/scan/rc-park_daten", objekt)
     zp = os.path.join(a.aus, "zonen.json")

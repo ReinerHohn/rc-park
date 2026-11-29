@@ -36,6 +36,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/VERSUCHSREGISTER_MARTINSTOR.md` (340 kB) Versuchsregister Martinstor – was schon probiert wurde (nicht wiederholen) -> Inhalt `modelle/inhalt/VERSUCHSREGISTER_MARTINSTOR.md` (143 Abschnitte)
 
 ## Recherchen
+- `modelle/RECHERCHE_BESSER_2026-11-25.md` (26 kB) Recherche "besser machen" (25.11.2026) – Stand der Technik gegen die 8 Schwaechen -> Inhalt `modelle/inhalt/RECHERCHE_BESSER_2026-11-25.md` (19 Abschnitte)
 - `modelle/RECHERCHE_BRUECKE_UND_PUTZ_2026-11-27.md` (22 kB) Recherche + Plan: Schwabentor-Brücke als Kettenbaustein (Teil A) und Putz/Bruchstein im H0-Druck (Teil B) -> Inhalt `modelle/inhalt/RECHERCHE_BRUECKE_UND_PUTZ_2026-11-27.md` (17 Abschnitte)
 - `modelle/RECHERCHE_PIPELINE_LEHREN_2026-11-23.md` (5 kB) Recherche Pipeline-Lehren (23.11.2026)
 - `modelle/RECHERCHE_RUNDE_ELEMENTE_2026-11-18.md` (2 kB) Recherche 18.11.2026: runde Elemente (Tuermchen, Erker, Rundtuerme, Pfeiler) - Wandbild/Bauplan
@@ -47,6 +48,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (74 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (37 Abschnitte)
 - `modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md` (4 kB) Logbuch Kette Laufzeit 29.11.2026 (Nutzer: "Zeit ist das Allerwichtigste", "Beweise, dass wir die Kette maximal beschleunigt haben")
 - `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (217 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (60 Abschnitte)
+- `modelle/LOGBUCH_STOERMASKE_2026-11-29.md` (5 kB) Logbuch Störmaske in Messung und Formstufe, 29.11.2026 (Agent im Worktree, nur Code + synthetische Tests)
 
 ## Sonstiges
 - `modelle/ANALYSE_SACKGASSEN_2026-11-21.md` (3 kB) Analyse: Warum 19.-21.11.2026 in Sackgassen (Auftrag Nutzer 21.11. 09:57)
@@ -93,4 +95,4 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/WIDERSPRUECHE.md` (2 kB) Widerspruchsliste: gleiche Groesse, verschiedene Werte (mit Status)
 
 ## Objekte (modelle/<objekt>/: objekt.json, masstabelle.json, MASSNACHWEIS.md, audit/)
-`hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_grob3`, `martinstor`, `martinstor_gk`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`, `schwabentor-1122`
+`hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_gk2`, `kaufhaus_grob`, `kaufhaus_grob2`, `kaufhaus_grob3`, `kaufhaus_null4`, `kaufhaus_null5`, `kaufhaus_wolke`, `kaufhaus_wolke_detail`, `martinstor`, `martinstor-1120`, `martinstor_gk`, `martinstor_gk3`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`, `schwabentor-1122`

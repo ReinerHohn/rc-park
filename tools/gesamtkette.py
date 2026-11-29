@@ -1115,13 +1115,27 @@ def main():
         if not frisch(stl_b, t_b): notiz(B, "bauen_stl", False, fehler=f"{os.path.relpath(stl_b, ROOT)} wurde vom Bau NICHT neu geschrieben - Kanten, Foto-Tor, Fassadenbilder und 3D-Seite dieses Laufs zeigen das Modell eines frueheren Baus")      # 17.11.2026: nach gescheitertem Bau lasen alle Folgestufen das alte STL als frisch
     KD = os.path.join(D, "kanten"); t_k = None                          # t_k: Start der Kantenstufe in DIESEM Lauf (None = nicht gelaufen -> Kantendateien nur auf Existenz)
     AU_K, FV_K = AU, FV                                                  # 28.11.2026: Kantenstufe mit registrierten Zusatzfotos (kanten_mit_zusatz)
+    # 29.11.2026 STUFE 'stoermaske' (Nutzerbefund fenster_f01: Laubfoto F1 0,94 als Bestfoto; Fehlerklasse "Verdeckung durch Dinge, die das Modell nie hat,
+    # wird in Messung UND Formstufe nicht ausgeschlossen"): Rohmasken (tools/foto_stoermaske.py --roh, SegFormer/OWLv2, Gebaeude/Statuen nie maskiert) fuer alle
+    # Fotos der Kanten-Ausrichtung (inkl. Zusatzfotos) VOR der ersten Fotokanten-Stufe; RCPARK_STOERMASKE_ROH gilt fuer alle Folgestufen dieses Laufs (Kanten-Sweep,
+    # Traufzone, Ebenen-Bauplan ueber kanten_tiefe_sweep_flaeche; teil_fotoform/bestand_tor entzerren die Rohmaske mit der K-Kamera). RCPARK_STOERMASKE=aus = alter Weg (A/B).
+    SS_ = __import__("stoer_sicht")
+    if SS_.modus() == "an": os.environ["RCPARK_STOERMASKE_ROH"] = os.path.join(SS_.CACHE, a.ziel, "roh")
     if dran("kanten"):
         if os.path.exists(AU):
             AU_K, FV_K = kanten_mit_zusatz(B, Z, AU, FV, KD, log, json.load(open(ZJ)))
+            if SS_.modus() == "an":
+                rc_sm, _ = lauf(B, "stoermaske", [PY, "-W", "ignore", "-I", "tools/foto_stoermaske.py", a.ziel, "--roh", "--ausrichtung", AU_K, "--bilder", FV_K, "--kein_blick"], log, ok=(0, 3))
+                if rc_sm != 0: notiz(B, "stoermaske_ergebnis", False, fehler=f"Stoermaske rc {rc_sm}: Fotos OHNE Maske (Zahl im Log 'STOERMASKE roh') - sie stimmen in Kanten-Sweep/Foto-F1 UNMASKIERT mit (Laub/Menschen koennen Kanten belegen)")
+            else: notiz(B, "stoermaske", True, hinweis="RCPARK_STOERMASKE=aus - alter Weg ohne Stoermaske (A/B)")
             t_k = time.time()
             if lauf(B, "kanten", [PY, "-u", "-I", "tools/kantenstufe.py", ZR, "--ausrichtung", AU_K, "--bilder", FV_K, "--aus", KD] + (["--wolke", W] if os.path.exists(W) else []), log, ok=(0, 4))[0] == 4:      # 22.11.2026 KREISFALL: Suchraum = modellfreier Messkoerper (Standard der Kantenstufe), Wolke nur Lage-Veto      # 17.11.2026: rc 4 (< 6 Kameras sehen das Modell / < 2000 Kantenpunkte) stand als 'in Ordnung' im Bericht -
                 notiz(B, "kanten_ergebnis", False, fehler="Kantenstufe OHNE Ergebnis (rc 4: zu wenige Kameras oder Kantenpunkte, kein Kanten-F1) - Kernmethode nicht erfuellt; Kameras/Stabilkarten pruefen (kanten_bericht.json 'fehler')")      # die Kernmethode (Fotokanten) lief leer
         else: notiz(B, "kanten", False, fehler=f"keine Ausrichtung {AU}")
+    if t_k is not None:                                                  # 29.11.2026: Stoermaske der Formstufe sichtbar (fehlende Masken = rote Notiz mit Zahl)
+        try: sm_k = json.load(open(os.path.join(KD, "kanten_bericht.json"))).get("stoermaske") or {}
+        except Exception: sm_k = {}
+        if SS_.modus() == "an" and (not sm_k or sm_k.get("fehlt")): notiz(B, "stoermaske_kanten", False, fehler=f"Kanten-Sweep: {len(sm_k.get('fehlt') or []) if sm_k else 'alle'} Stabilkarten OHNE Stoermaske (maskiert {sm_k.get('maskiert', 0)}) - Laub/Menschen belegen dort Kanten")
     if t_k is not None: kanten_veto_notiz(B, KD, t_k)                   # 25.11.2026: Veto-Ausnahme der Kantenstufe = rote Notiz 'WOLKEN-VETO AUSGEFALLEN'
     if t_k is not None:                                                  # 23.11.2026 AUDIT: kantenstufe endet bei fehlendem Suchraum (rc 4) VOR kam/kam_wahl, bei < 6 Kameras VOR dem Sweep -
         beleg(B, "kanten", [os.path.join(KD, n_) for n_ in ("kam.json", "kam_wahl.json", "sweep.npz")], t_k, altstand_beiseite=True,      # Foto-Tor, Ebenen-Bauplan, Vordach und

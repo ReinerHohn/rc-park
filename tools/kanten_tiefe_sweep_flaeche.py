@@ -20,7 +20,14 @@ NREF = opt("--refs", 40, int); NB = opt("--nb", 12, int); VMIN = opt("--vmin", 0
 dev = opt("--geraet", "cuda", str); KAM = json.load(open(sys.argv[1])); sd = sys.argv[2]; fs = [f for f in sorted(KAM) if os.path.exists(os.path.join(sd, os.path.splitext(f)[0] + ".png"))]; J = len(fs); t0 = time.time()
 V = []; 
 for f in fs:
-    v = cv2.imread(os.path.join(sd, os.path.splitext(f)[0] + ".png"), 0); V.append(torch.from_numpy(v).to(dev))
+    v = cv2.imread(os.path.join(sd, os.path.splitext(f)[0] + ".png"), 0); V.append(v)
+# 29.11.2026 STOERMASKE (Fehlerklasse Laub/Menschen/Fahrzeuge vor dem Bauteil, Befund fenster_f01): Stabilkarte in der Maske = 0 -> dort weder Referenzkante
+# noch Nachbarstimme (kein Kantenbeleg aus Laub). Rohmasken RCPARK_STOERMASKE_ROH (Kettenstufe 'stoermaske'); RCPARK_STOERMASKE=aus oder ohne Ordner = alter Weg bitgleich.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stoer_sicht as SS_
+SMB_ = SS_.karten_maskieren(V, fs, SS_.roh_ordner()); SS_.bericht_schreiben(sys.argv[3] + ".stoermaske.json", SMB_)
+if SMB_["ordner"]: print(f"STOERMASKE: {SMB_['maskiert']} von {J} Stabilkarten maskiert, {len(SMB_['fehlt'])} OHNE Maske" + (f" (z. B. {', '.join(SMB_['fehlt'][:3])})" if SMB_["fehlt"] else ""), flush=True)
+elif SMB_["modus"] == "an": print("STOERMASKE: kein Maskenordner (RCPARK_STOERMASKE_ROH) - Stabilkarten UNMASKIERT", flush=True)
+V = [torch.from_numpy(v).to(dev) for v in V]
 HW = [tuple(v.shape) for v in V]; HITM = [Fn.max_pool2d((v >= 255 * HIT).float()[None, None], 2 * TOLPX + 1, 1, TOLPX)[0, 0].to(torch.uint8) for v in V]   # Treffer mit 1 px Toleranz (Hoch-/Querformat gemischt)
 print("Fotos", J, "Karten geladen %.0fs" % (time.time() - t0), flush=True)
 T = lambda x: torch.tensor(np.array(x), device=dev, dtype=torch.float32)

@@ -312,6 +312,9 @@ def main():
                 bericht["wolke_veto"] = wolke_veto_anwenden(SW, a.wolke, a.veto_m, slo - vorn - 1.0, shi + vorn + 1.0, a.geraet)
             except Exception as e_: bericht["wolke_veto"] = f"ausgefallen ({type(e_).__name__}: {str(e_)[:150]}) - Kanten ohne Veto"; bericht["wolke_veto_ausgefallen"] = True   # 25.11.: Kette -> rote Notiz
             print("Wolke-Veto:", bericht["wolke_veto"], flush=True)
+    try: _smb = json.load(open(SW + ".stoermaske.json"))      # 29.11.2026 Stoermaske der Formstufe (kanten_tiefe_sweep_flaeche): maskiert / fehlt je Lauf in den Bericht
+    except Exception: _smb = None
+    if _smb is not None: bericht["stoermaske"] = dict(modus=_smb.get("modus"), ordner=_smb.get("ordner"), maskiert=_smb.get("maskiert"), fehlt=_smb.get("fehlt"))
     Z = np.load(SW); P = Z["P"].astype(float); bericht["sweep_punkte"] = int(len(P))
     if len(P) < 2000: return ende(f"nur {len(P)} Kantenpunkte")
     if not os.path.exists(stl): return ende(f"Kanten gefunden ({len(P)} Punkte), aber kein Modell {obj['stl']} zum Bewerten")
