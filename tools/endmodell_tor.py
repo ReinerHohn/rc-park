@@ -191,16 +191,16 @@ def main(argv=None):
     if a.messung: M = json.load(open(a.messung))
     else:
         import teil_fotoform as TF
-        td = tempfile.mkdtemp(prefix="endmodell_zonen_", dir=os.environ.get("TMPDIR") or None)
-        nt = BT.teile_ausschneiden(stl, obj, Z_, td); print(f"im fertigen Modell ausgeschnitten: {nt} Zonen")
-        gruppen = {}
-        for z, ff in fotos_z.items():
-            if ff and os.path.exists(os.path.join(td, z + ".stl")): gruppen.setdefault(tuple(ff), []).append(z)
-        M = dict(teile={})
-        for ff, zz in gruppen.items():
-            M["teile"].update((TF.main([op, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl]) or {}).get("teile") or {})
-        for z in Z_:
-            if z not in M["teile"]: M["teile"][z] = {}                            # Zone ohne Dreiecke/Fotos = kein Urteil, aber sichtbar im Bericht
+        with __import__("pfade").arbeitsordner("endmodell_zonen_") as td:   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp, 2,45 GB je Abbruch liegengeblieben)
+            nt = BT.teile_ausschneiden(stl, obj, Z_, td); print(f"im fertigen Modell ausgeschnitten: {nt} Zonen")
+            gruppen = {}
+            for z, ff in fotos_z.items():
+                if ff and os.path.exists(os.path.join(td, z + ".stl")): gruppen.setdefault(tuple(ff), []).append(z)
+            M = dict(teile={})
+            for ff, zz in gruppen.items():
+                M["teile"].update((TF.main([op, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl]) or {}).get("teile") or {})
+            for z in Z_:
+                if z not in M["teile"]: M["teile"][z] = {}                            # Zone ohne Dreiecke/Fotos = kein Urteil, aber sichtbar im Bericht
     U = urteilen(M, B, a.praez_min, a.min_fotos)
     for z, e in U["zonen"].items(): e["herkunft"] = (Z_.get(z) or {}).get("herkunft")
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U)
