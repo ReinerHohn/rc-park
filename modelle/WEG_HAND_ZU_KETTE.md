@@ -18,6 +18,7 @@ Die Kette verwirft an dieser Stelle und fällt auf Höhenfeld, Kasten oder nicht
 ## Je Bauteil (alle beleg()-Einträge von schwab_v3)
 
 ### Holzgalerie Nord (schwab_v3_gen.py:128-138, M-113231-001..-004, bauteile.Wand.galerie)
+- STAND 30.11.2026 (Runde 2): Vordach unsymmetrisch (vordach_profil, Traufenden je Seite), Balkenkoepfe je Strebe (galerie_punkte.konsole_mass + Wand.galerie konsolen), Pfosten am Holm nur Bericht; vordach_f00 0,699 -> 0,713 (39 Fotos, weite Zonen). Details Doku/projekt/bauteile-kreis/generator.md.
 - STAND 29.11.2026 (Agent Galerie, V3-Rezept): Stufe `bauplan_galerie_punkte` (tools/galerie_punkte.py) zählt die Streben je gutem Foto (frontal/nah/scharf/Störmaske, Mehrheit 6 aus 16/30 Fotos, MAD <= 0,09 m, Fuß z 8,85 MAD 0,04 an der Mauerkante); Bau = Baustein `Wand.galerie` (offene Brüstung, Knaggen, 6 Streben, Pfosten) im Kasten-Zweig. Foto-F1 vorbau_f00 (37 Fotos): neu 0,667 / alt 0,624 / V3 0,625. Am Foto gezählt (113130, Z-…-001/-002): 6 Streben, 3 Pfosten = Modell. Offen: Konsolen-Balkenköpfe auf den Streben, Knaggenform, Vordach-Silhouette (s. unten).
 - Kette: fassade_tiefe (Sweep) -> vorbauten_bauplan (Grobband + `galerie`-Block mit Pfosten und 6 Streben aus dem Wandbild) -> ebenen_bauplan (Kanten auf der Erkerebene) -> ebenen_masse (Kasten, Konsolen, Pfosten, Brüstung) -> bauteile.vorbauten_aus_json.
 - Status: FEHLT als Gestalt. Gebaut wird das treppige Höhenfeld (Bild: Kasten mit Klötzen, keine offene Brüstung, keine Pfosten).

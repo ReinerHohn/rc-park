@@ -140,6 +140,10 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
   ERGEBNIS 29.11. (Zweig worktree-agent-a260e41cba7fa95e9): Galerie = galerie_punkte (Streben aus guten Fotos) + Wand.galerie, vorbau_f00 F1 0,624 -> 0,667 (37 Fotos, V3 0,625) GEWAEHLT;
   Vordach unveraendert (vordach_f00 0,581 alt / 0,580 neu / V3 0,502, 34 Fotos) - die Dach-Silhouette (Grat/Ortgang) wird in keiner Variante getroffen -> naechster Schritt Vordach.
+  RUNDE 2 30.11. (gleicher Zweig): Rezept 1-4 erledigt fuer Vordach (Punkte = Traufkante/Traufenden/Silhouette aus 13 Fotos, unsymmetrisch, geschweift c +2,0;
+  Baustein vordach_walm As_r; Vektor; Tor vordach_f00 0,699 -> 0,713 klar, 39 Fotos, V3 0,629) und Balkenkoepfe (konsole_mass 14 Fotos, Wand.galerie konsolen;
+  vorbau_f00 0,777 -> 0,782 knapp). Pfostenzahl am oberen Holm NICHT zaehlbar (Pfeiler dunkel wie Holz) -> bleibt Kanten+Sweep. Tor-Zonen der Saat schnitten
+  das auskragende Dach ab (w <= 0,3) - Nachmessung mit w bis 1,9 m; Dachumriss im Tor bei allen Modellen gelb = Messfrage, Projektionsbild trifft.
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
   Stand 29.11. abends: NICHT gebaut - im Messsatz keine eigene Zone (nur Teilbau treppenturm), Silhouette meist einseitig vor der Turmwand; naechster Schritt: Zone im dreiervergleich + drehprofil_punkte mit einseitiger Breite.
   Stand 29.11. 19:40 (Agent af0357893, Zweig nicht gemergt): Rezept 1 ja (Profilpunkte aus 4-5 freien Fotos, drehprofil_punkte.punkte_haube; Kugel aus 4 Fotos), 2 ja (kegeldach_teile: n-Eck/Stange/Kugel), 3 ja (Vektor), 4 knapp (Foto-F1 Zone rund_rund0_dach 0,781 neu / 0,776 alt / 0,752 V3, 58 Fotos, +1 SE; Schweben gleich alt; Stange 1,0 mm H0). Offen: 12-Eck nicht belegt (t -1,2), Gesimsprofil, Anschlussdach zur Turmwand. ABDECKUNGS-TOR (tools/abdeckung_bauteile.py) als Kettenstufe: Stand 032940 meldet die Haube ROT.
