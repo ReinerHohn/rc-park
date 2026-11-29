@@ -25,7 +25,9 @@ import sys, os, json, argparse, time
 
 IOU_MIN = 0.39
 RC_ROT = 5
-QUELLEN = ("fenster_bau.json", "oeffnungen_auto.json", "vorbauten_auto.json")
+HALB = 0.5            # 'Abfall unter die Haelfte' = Rueckschritt (gleiche Regel wie das Eingangs-Tor in bestand_tor.bestand_diff, anteil=0.5)
+RELIEF_MIN_M2 = 0.1   # kleinster belegter Relief-Abfall, der zaehlt (ANNAHME: Groessenordnung der kleinsten gebauten Oeffnung 0,32 x 0,18 m = 0,06 m2, aufgerundet)
+QUELLEN = ("fenster_bau.json", "oeffnungen_auto.json", "vorbauten_auto.json", "linien_auto.json", "elemente.json")
 
 
 def _kasten(e, k=("u0", "u1", "z0", "z1")):
@@ -62,7 +64,74 @@ def bauteile_lesen(audit, konv=None):
     J = lade("vorbauten_auto.json")
     for F in (J or {}).get("fassaden", []) if isinstance(J, dict) else []:
         for g in F.get("gruppen") or []: dazu("vorbau", F.get("id"), F.get("n"), _kasten(g), "vorbauten_auto.json")
+    J = lade("linien_auto.json")                                           # 29.11. Linien-Bauteile (Gesims/Band/Verdachung): Lage, Ausladung, Hoehe
+    for fid, F in ((J or {}).get("fassaden") or {}).items() if isinstance(J, dict) else []:
+        for b in (F or {}).get("bauteile") or []:
+            k = _kasten(b); n0 = len(L); dazu("linie_" + str(b.get("art") or b.get("typ")), fid, F.get("n"), k, "linien_auto.json")
+            if len(L) > n0:
+                L[-1].update(ausladung=b.get("ausladung"), hoehe=round(k[3] - k[2], 3))
+                if b.get("uebertragen"): L[-1]["annahme"] = f"Ausladung uebertragen von {b['uebertragen']}"
     return L, ok
+
+
+def verwuerfe_lesen(audit):
+    """Verwurfslisten der Stufen dieses Laufs -> [(fassade, kasten-dict, grund, stufe)]: nischen_fenster.json (art 'ohne_paar' u. a. mit 'NICHT GEBAUT'/'kein Fenster'),
+    schlitze_wandbild.json ('verworfen' + 'verworfen_masse_liste'). Damit nennt eine ROT-Zeile 'fehlt' den Grund des Verwurfs (knapp verfehlte Schwelle sichtbar)."""
+    V = []
+    try: N = json.load(open(os.path.join(audit, "nischen_fenster.json")))
+    except (OSError, ValueError): N = {}
+    for fid, L in (N or {}).items():
+        for r in L if isinstance(L, list) else []:
+            za = r.get("zone_aussen"); u = str(r.get("urteil") or "")
+            if za and len(za) == 4 and (u.startswith(("NICHT GEBAUT", "kein Fenster", "nische_geschwister:")) or "Fenster ohne Nische" in u):
+                V.append((fid, dict(u0=za[0], u1=za[1], z0=za[2], z1=za[3]), u, "nischen_fenster"))
+    try: S = json.load(open(os.path.join(audit, "schlitze_wandbild.json")))
+    except (OSError, ValueError): S = {}
+    for fid, F in (S or {}).items():
+        for x in ((F or {}).get("verworfen") or []) + ((F or {}).get("verworfen_masse_liste") or []) if isinstance(F, dict) else []:
+            if all(k in x for k in ("u0", "u1", "z0", "z1")): V.append((fid, x, str(x.get("grund", "")), "schlitze_wandbild"))
+    return V
+
+
+def verwurf_zu(b, V):
+    """Verwurf dieses Laufs, dessen Kasten das fehlende Bestandsbauteil b am staerksten ueberlappt (IoU >= IOU_MIN) -> ' [verworfen in <stufe>: <grund>]' oder ''."""
+    best = max(((iou(b, x), st, g) for fid, x, g, st in V if fid == b.get("fassade")), default=(0.0, "", ""))
+    return f" [verworfen in {best[1]}: {best[2][:140]}]" if best[0] >= IOU_MIN else ""      # gleiche Zuordnungsregel wie Bestand->neu (kein Sammelkasten)
+
+
+def relief_lesen(od):
+    """elemente.json (Objektordner) -> {wand: {element-schluessel: m2 'Tiefensprung belegt'}} - die aus Fotokanten belegte Relief-Flaeche je Wand und Relief-Art."""
+    import re
+    try: E = json.load(open(os.path.join(od, "elemente.json")))
+    except (OSError, ValueError): return None
+    R = {}
+    for e in E if isinstance(E, list) else []:
+        t = str(e.get("element", "")); m = re.match(r"^(.*?): .*?([0-9.]+) m2 Tiefensprung belegt", t); w = re.search(r"\b(w\d\d)", t)
+        if m and w:
+            try: R.setdefault(w.group(1), {})[m.group(1)] = float(m.group(2))
+            except ValueError: pass
+    return R
+
+
+def relief_vergleichen(alt, neu):
+    """-> Zeilen ROT: je Relief-Art (in beiden Staenden) und je Wand (Summe) Abfall unter HALB x Bestand UND um >= RELIEF_MIN_M2."""
+    rot = []
+    if not alt: return rot
+    neu = neu or {}
+    for w, A in sorted(alt.items()):
+        Nw = neu.get(w) or {}
+        paare = [(k, A[k], Nw[k]) for k in sorted(A) if k in Nw] + [(f"Summe {w}", sum(A.values()), sum(Nw.values()))]
+        for k, a, n in paare:
+            if n < HALB * a and a - n >= RELIEF_MIN_M2: rot.append(f"RELIEF {w} '{k}' Tiefensprung belegt {a:.2f} -> {n:.2f} m2 (unter die Haelfte) gegenueber Bestand")
+    return rot
+
+
+def _linie_wert(b, n):
+    """Zuordnungswert zweier Linien-Bauteile: Ueberlappung in u (Anteil der kuerzeren) x Ueberlappung in z (Anteil der niedrigeren); 0 = kein Partner
+    (u-Ueberlappung < HALB oder z-Bereiche getrennt)."""
+    ou = max(0.0, min(b["u1"], n["u1"]) - max(b["u0"], n["u0"])) / max(min(b["u1"] - b["u0"], n["u1"] - n["u0"]), 1e-9)
+    oz = max(0.0, min(b["z1"], n["z1"]) - max(b["z0"], n["z0"])) / max(min(b["z1"] - b["z0"], n["z1"] - n["z0"]), 1e-9)
+    return ou * oz if ou >= HALB and oz > 0 else 0.0
 
 
 def iou(a, b):
@@ -76,7 +145,7 @@ def zeile(b, wort="fehlt gegenueber Bestand"):
             f"{b['u1'] - b['u0']:.2f} x {b['z1'] - b['z0']:.2f} m) {wort}")
 
 
-def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN):
+def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=()):
     """REINE Logik. best/neu = Listen aus bauteile_lesen. -> dict(fehlt=[...], passt=[(b, n, iou)], neu=[...], rot=[zeilen]).
     quellen_ok: {datei: False} = Liste im neuen Stand nicht lesbar -> deren Bestandsbauteile 'NICHT GEMESSEN' (rot)."""
     gruppen = {}
@@ -84,20 +153,28 @@ def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN):
     for n in neu: gruppen.setdefault((n["familie"], n["fassade"]), ([], []))[1].append(n)
     fehlt, passt, neu_ = [], [], []
     for (fam, fid), (B, N) in sorted(gruppen.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1]))):
-        P = sorted(((iou(b, n), i, j) for i, b in enumerate(B) for j, n in enumerate(N)), reverse=True); ib, jn = set(), set()
+        lin = str(fam).startswith("linie_"); wert = _linie_wert if lin else iou; schw = 1e-9 if lin else iou_min
+        P = sorted(((wert(b, n), i, j) for i, b in enumerate(B) for j, n in enumerate(N)), reverse=True); ib, jn = set(), set()
         for v, i, j in P:
-            if v < iou_min: break
+            if v < schw: break
             if i in ib or j in jn: continue
             ib.add(i); jn.add(j); passt.append((B[i], N[j], round(v, 3)))
         fehlt += [b for i, b in enumerate(B) if i not in ib]; neu_ += [n for j, n in enumerate(N) if j not in jn]
-    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand") for b in fehlt]
+    attr = []
+    for b, n, v in passt:                                                  # Linien: Ausladung/Hoehe unter die Haelfte = Rueckschritt (Lage passt, Bauteil verkuemmert)
+        for k in ("ausladung", "hoehe"):
+            a_, n_ = b.get(k), n.get(k)
+            if isinstance(a_, (int, float)) and isinstance(n_, (int, float)) and a_ > 0 and n_ < HALB * a_:
+                attr.append(zeile(b, f"{k.capitalize()} {a_:.2f} -> {n_:.2f} m (unter die Haelfte) gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "")))
+    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + verwurf_zu(b, verwuerfe)) for b in fehlt] + attr
     return dict(fehlt=fehlt, passt=passt, neu=neu_, rot=rot)
 
 
 def bestand_schreiben(pfad, audit, konv, quelle):
     L, ok = bauteile_lesen(audit, konv)
     os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
-    json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle=quelle, audit=os.path.abspath(audit), listen=ok, bauteile=L), open(pfad, "w"), indent=1, ensure_ascii=False)
+    json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle=quelle, audit=os.path.abspath(audit), listen=ok, bauteile=L,
+                   relief=relief_lesen(os.path.dirname(os.path.abspath(audit)))), open(pfad, "w"), indent=1, ensure_ascii=False)
     return L
 
 
@@ -107,8 +184,8 @@ def pruefen(objekt_json, audit=None, bestand=None):
     bp = bestand or os.path.join(od, "bestand", "bauteile.json")
     try: BJ = json.load(open(bp))
     except (OSError, ValueError): return None
-    neu, ok = bauteile_lesen(audit or os.path.join(od, "audit"), konv)
-    V = vergleichen(BJ.get("bauteile") or [], neu, ok); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
+    au = audit or os.path.join(od, "audit"); neu, ok = bauteile_lesen(au, konv)
+    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au)); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
 
 
 def main(argv=None):
@@ -123,7 +200,8 @@ def main(argv=None):
     try: BJ = json.load(open(bp))
     except (OSError, ValueError):
         print(f"BAUTEIL-WAECHTER: kein Bestand {bp} - kein Urteil"); json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), urteil="kein Bestand", rot=[]), open(aus, "w"), indent=1); return 2
-    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min)
+    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit))
+    V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(audit))))
     for b, n, v in V["passt"]: print(f"  passt {b['familie']} {b['fassade']} u {(b['u0'] + b['u1']) / 2:+.2f} z {(b['z0'] + b['z1']) / 2:.2f} -> u {(n['u0'] + n['u1']) / 2:+.2f} z {(n['z0'] + n['z1']) / 2:.2f} (IoU {v})")
     for n in V["neu"]: print("  " + zeile(n, "neu (kein Bestandspartner)"))
     for r in V["rot"]: print("BAUTEIL-WAECHTER ROT: " + r, flush=True)

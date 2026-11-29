@@ -50,8 +50,12 @@ def main():
     with contextlib.redirect_stdout(io.StringIO()): BW.main([op, "--anlegen_aus", gut, "--audit", gut])
     # 1. ROT
     audit(au, [RECHTS]); q = io.StringIO()
+    json.dump(dict(f00=dict(verworfen=[], verworfen_masse_liste=[dict(u0=-2.25, u1=-1.6, z0=23.5, z1=25.0, grund="fuellt zu 50 % Steinfarbe (dunkler Sandstein/Fuge, kein Loch)", stein_anteil=0.5)])),
+              open(os.path.join(au, "schlitze_wandbild.json"), "w"))
     with contextlib.redirect_stdout(q): rc = BW.main([op])
     o = q.getvalue(); rot = [l for l in o.splitlines() if l.startswith("BAUTEIL-WAECHTER ROT")]
+    pruef(any("fenster f00 (Nord, u -1.93" in l and "[verworfen in schlitze_wandbild: fuellt zu 50 % Steinfarbe" in l for l in rot), "1b. ROT-Zeile nennt den Verwurf dieses Laufs (Massenfund, sonst nur gezaehlt)")
+    os.remove(os.path.join(au, "schlitze_wandbild.json"))
     pruef(rc == BW.RC_ROT and any("BAUTEIL fenster f00 (Nord, u -1.93" in l and "fehlt gegenueber Bestand" in l for l in rot) and any("nische f00" in l for l in rot) and len(rot) == 2,
           f"1. Bestand 2, neu 1 -> rc {rc}: " + " | ".join(rot))
     # 2. GRUEN (verschoben, breiter, Reihenfolge vertauscht)
