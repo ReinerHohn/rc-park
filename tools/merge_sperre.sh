@@ -33,6 +33,20 @@ for f in "${T[@]}"; do
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) $ART: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rot"; fi
 done
+# 29.11.2026 DIE EINE RUECKPROJEKTION (tools/rueckprojektion.py ueber tools/endmodell_tor.py -> audit/endmodell_tor.json, Feld 'verschlechtert'):
+# Zone am FERTIGEN Modell GEPAART (gleicher Fotosatz, gute Fotos) schlechter als der Bestand -> gesperrt, STRENG (kein Modus melden). Absolute Befunde
+# (erfunden/fehlt/zu klein/zu gross) sperren NICHT - sie gehen als Auftrag nach audit/naechste_runde.json (Nutzer 21:45: "gesperrt nur bei gepaarter Verschlechterung").
+# Alter Bericht ohne Feld 'verschlechtert' (vor 29.11.): Hinweis, kein Urteil.
+if [ "$#" -gt 0 ]; then E=(); for o in "$@"; do E+=("$WURZEL/$o/audit/endmodell_tor.json"); done
+else mapfile -t E < <(ls "$WURZEL"/*/audit/endmodell_tor.json 2>/dev/null); fi
+for f in "${E[@]}"; do
+  [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Rueckprojektion in diesem Lauf nicht gelaufen) - kein Urteil"; continue; }
+  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); v=d.get('verschlechtert'); r=(['TEILBAU-Ergebnis (kein voller Lauf, zaehlt nie als gruen)'] if d.get('teilbau') else [])+list(v or []); print(('%s|%s|' % (d.get('zeit','?'), 'alt' if v is None else 'neu')) + '; '.join(r)[:600])" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
+  Z="${R%%|*}"; R2="${R#*|}"; AR="${R2%%|*}"; RS="${R2#*|}"
+  if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) RUECKPROJEKTION GEPAART SCHLECHTER: $RS"; GESPERRT=1
+  elif [ "$AR" = alt ]; then echo "merge_sperre: $f (Lauf $Z) alter Bericht ohne Feld verschlechtert - kein Urteil"
+  else echo "merge_sperre: $f (Lauf $Z) Rueckprojektion gepaart nicht schlechter"; fi
+done
 # 25.11.2026 SCHWELLEN-TOR (tools/schwellen_beleg.py): neue feste Schwelle im Modulkopf von tools/*.py ohne Klasse/Beleg bzw. neue C-Schwelle ohne Herleitung im
 # zu mergenden CODE (nicht im Lauf) -> gesperrt. Prueft den Arbeitsstand dieses Skripts (Worktree des Zweigs).
 SB_R=$(python3 -I "$(dirname "$0")/schwellen_beleg.py" --wurzel "$(cd "$(dirname "$0")/.." && pwd)" 2>&1); SB_RC=$?

@@ -31,3 +31,4 @@ Kernbefund: Die eine Foto-Rueckprojektion existiert 5-6x unter anderen Namen (en
 3. Lage/SfM-Tore wie bisher.
 4. Druckbar (schweben, Stege, Inseln) + Schwellen-Tor Klasse C ohne Herleitung = rot.
 Status: Nutzerentscheidung offen (29.11. 20:25).
+Umsetzung Punkt 1 (29.11. 22:30, Nutzer 21:45 "Methode verbessern"): `tools/rueckprojektion.py` = Urteilslogik (gute Fotos + 3 Richtungen, fehlt/erfunden, Toleranz aus Fotostreuung, gepaart mit Nullkontrolle, `wahl()`, `naechste_runde()`); bestand_tor.urteil, endmodell_tor, vorbau_fototor, dreiervergleich rechnen damit; merge_sperre sperrt streng auf endmodell_tor 'verschlechtert'; abdeckung_bauteile schreibt audit/naechste_runde.json, `bauteil_schleife.py naechste` liest sie; Test tools/test_rueckprojektion.py. Offen: konvergenz, foto_tor_bezug, fenster_form_tor, umriss_tor, ebenen_abweichung noch eigene Rechnung; uhr_variante/dach_punkte noch nicht auf `wahl()` (Dateien anderer Agenten).

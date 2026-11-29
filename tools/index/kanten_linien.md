@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (62)
+# Werkzeuge: kanten_linien (63)
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
 - `tools/epilinie.py` [seg] epilinie.py - Epipolarlinie eines Pixelpicks in weiteren Kameras (Hilfe fuer foto_mass.py --tri).
@@ -11,6 +11,7 @@
 - `tools/kaempfer_sweep.py` [seg] kaempfer_sweep.py - Kaempferhoehe und Pfostenlagen der Fenstergruppen per Sweep ueber ALLE Gruppen gemeinsam, zwei getrennte Quellen (nie gemischt): foto : Kantenstuetzung (Stabili
 - `tools/kante_3d.py` [seg] kante_3d.py - Linienhafte Kante (Rippe, Bogen, Gesimslinie, Rahmen) aus 2 kalibrierten Fotos als 3D-Kurve messen (Glied 2+4 der Methode MESSEN_DANN_BAUEN).
 - `tools/kante_auf_flaeche.py` [seg] kante_auf_flaeche.py - Kante aus EINEM Foto auf eine bekannte Flaeche (STL-Teilnetz) projizieren (Alternative zu kante_3d.py ohne Bildzuordnung).
+- `tools/kante_signiert.py` [seg] kante_signiert.py - VORZEICHENBEHAFTETER KANTENABSTAND Modellsilhouette -> Fotokante je Bauteil und Foto (29.11.2026, Groessen-Tor).
 - `tools/kanten_3d.py` [seg] kanten_3d.py - 3D-Linien aus kalibrierten Fotos (SPEC S8 Baustein 3). Eigenbau (LIMAP nicht installierbar, siehe Register).
 - `tools/kanten_3d_vote.py` [seg] 3D-Kanten per Mehrfoto-Abstimmung: SAM-Grenzen jedes Fotos (Labelbild aus sam_mehrfoto_3d --kachel) auf die Wolke projizieren, je Punkt zaehlen: in wie vielen Fotos, die den Punkt 
 - `tools/kanten_abgleich.py` [-] kanten_abgleich.py — ZENTRALE automatische Kanten-Gate: Struktur-Kanten Foto↔Modell je Region.

@@ -13,6 +13,8 @@ Rueckmeldung alle 4 h buendelte viele Fixes ohne Zuordnung. Der Handbau kam weit
   bauteil_schleife.py einfrieren <ziel> [--repo REPO] [--wurzel W]       nach einem VOLLEN Lauf (CPU, Kopie ~1,5 GB, ~1 min) -> W/<ziel>/stand_<laufstart>/
   bauteil_schleife.py plan <ziel> <bauteil> [--stand DIR] [--wurzel W]   Stufen, Guard, erwartete Dauer (SCHAETZUNG aus den Stufenzeiten des Standes); schreibt nichts
   bauteil_schleife.py lauf <ziel> <bauteil> [--stand DIR] [--wurzel W]   Teilbau (als Job, Skill langer-job) -> W/<ziel>/teil_<bauteil>_<zeit>/
+  bauteil_schleife.py naechste <ziel> [--datei F]                         RUECKKOPPLUNG (29.11.): Auftrag aus modelle/<ziel>/audit/naechste_runde.json (eine Rueckprojektion)
+  bauteil_schleife.py lauf <ziel> naechste [...]                          Teilbau der ersten Familie dieser Liste
   bauteil_schleife.py pruefen <stand>                                     HUELLE (29.11.): "Stand ist geschlossen" (rc 0) oder Liste der Aussenverweise (rc 5); schreibt nichts
   bauteil_schleife.py schliessen <stand> [--trocken] [--heutige_lage]     alten Stand nachtraeglich schliessen (tools/stand_huelle.py); --trocken = nur zeigen
 Standard W = /media/oem/rcdaten/rc-park_teilbau (gross, nie Root). <bauteil> = Name aus hand_vergleich (galerie, uhr, tor, ...; `liste`).
@@ -498,6 +500,22 @@ def lauf(ziel, bauteil, stand_dir=None, wurzel=WURZEL, aus=None, code_tools=T, k
     return ergebnis(P, aus, r.returncode)
 
 
+def naechste_runde(pfad):
+    """29.11.2026 RUECKKOPPLUNG (Nutzer 21:45): audit/naechste_runde.json (tools/abdeckung_bauteile.py aus der einen Rueckprojektion tools/rueckprojektion.py)
+    -> Auftragsliste [dict(bauteil=<Familie>, zonen, befunde, eintraege)] in der Reihenfolge der Datei (verschlechtert > nicht gemessen > fehlt > erfunden >
+    zu klein > zu gross). Zuordnung Zone -> Familie ueber FAMILIEN[...]['zonen'] (Praefix, laengster Treffer); ohne Familie: bauteil None (Zeile 'keine Familie')."""
+    J = json.load(open(pfad)); out = []; idx = {}
+    for e in J.get("auftrag") or []:
+        zz = [z for z in ([e.get("zone")] + list(e.get("zonen") or []) + [e.get("bauteil")]) if z]
+        tr = sorted(((len(p), b) for b, F in FAMILIEN.items() for p in F["zonen"] for z in zz if z.startswith(p)), reverse=True)
+        b = tr[0][1] if tr else None
+        if b not in idx: idx[b] = len(out); out.append(dict(bauteil=b, zonen=[], befunde=[], eintraege=[]))
+        A = out[idx[b]]; A["eintraege"].append(e)
+        A["zonen"] += [z for z in zz[:1] if z not in A["zonen"]]; A["befunde"] += [x for x in e.get("befunde") or [] if x not in A["befunde"]]
+    out.sort(key=lambda A: A["bauteil"] is None)
+    return out
+
+
 def main(a):
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 3
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
@@ -507,6 +525,13 @@ def main(a):
         if pos[0] == "liste":
             for b, F in FAMILIEN.items(): print(f"  {b:20s} Stufen {', '.join(F['stufen'])}; Zonen {', '.join(F['zonen']) or '-'}")
             for z_ in staende_hinweis(w): print(z_)
+            return 0
+        if pos[0] == "naechste":
+            pf = opt("--datei") or os.path.join(ROOT, "modelle", pos[1], "audit", "naechste_runde.json")
+            if not os.path.exists(pf): raise Verweigert(f"{pf} fehlt - erst ein voller Lauf (Stufe abdeckung_bauteile schreibt die Liste)")
+            L = naechste_runde(pf)
+            for A in L: print(f"  {A['bauteil'] or '(keine Familie)':20s} {', '.join(A['befunde'])}: {', '.join(A['zonen'])[:160]}")
+            print(f"NAECHSTE RUNDE: {sum(1 for A in L if A['bauteil'])} Familien als Auftrag ({pf}); Start: bauteil_schleife.py lauf {pos[1]} naechste")
             return 0
         if pos[0] == "einfrieren": einfrieren(pos[1], opt("--repo"), w); return 0
         if pos[0] == "pruefen":
@@ -522,6 +547,11 @@ def main(a):
             P = planen(opt("--stand") or neuester_stand(pos[1], w), pos[2])
             print(json.dumps({k: P[k] for k in ("bauteil", "stand", "ab", "laufen", "nachgezogen", "zonen", "zonen_gefunden", "dauer")}, indent=1, ensure_ascii=False)); return 0
         if pos[0] == "lauf":
+            if pos[2] == "naechste":   # erste Familie der Rueckkopplungsliste (audit/naechste_runde.json des Objekts)
+                pf = opt("--datei") or os.path.join(ROOT, "modelle", pos[1], "audit", "naechste_runde.json")
+                L = [A for A in (naechste_runde(pf) if os.path.exists(pf) else []) if A["bauteil"]]
+                if not L: raise Verweigert(f"keine Familie mit Befund in {pf}")
+                print(f"NAECHSTE RUNDE: {L[0]['bauteil']} ({', '.join(L[0]['befunde'])}; Zonen {', '.join(L[0]['zonen'])[:120]})", flush=True); pos[2] = L[0]["bauteil"]
             E = lauf(pos[1], pos[2], opt("--stand"), w, opt("--aus")); return 0 if E["rc_kette"] in (0, 4, 6) and not E.get("fehlgeschlagen") else 4
     except Verweigert as e:
         print(f"VERWEIGERT ({HINWEIS}): {e}", flush=True); return 2

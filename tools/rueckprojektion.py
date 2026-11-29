@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""rueckprojektion.py - DIE EINE FOTO-RUECKPROJEKTION je Bauteil: reine Urteilslogik (ohne GPU) ueber den teil_fotoform-Bericht (29.11.2026).
+Anlass: Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md - dieselbe Rueckprojektion existierte 5-6x unter anderen Namen (endmodell_tor, bestand_tor-F1,
+konvergenz, foto_tor_bezug, vorbau_fototor, ...), keine streng, keine mit Richtung; Nutzer 29.11. 20:10 "alle Kanten im 3D-Modell uebers echte Foto legen, gucken,
+ob es passt - generell gueltige Regel, kein Spezialtor"; 21:45 "Methode verbessern, nicht Einzelfixes".
+Verwandt: tools/teil_fotoform.py (MESSUNG je Teil und Foto: praez/recall, groesse, blick), tools/kante_signiert.py (Richtung zu klein/zu gross),
+tools/endmodell_tor.py + tools/bestand_tor.py + tools/versuche/dreiervergleich_1128/dreiervergleich.py + tools/abdeckung_bauteile.py (rufen nur diese Logik),
+tools/merge_sperre.sh (sperrt nur auf 'verschlechtert' = gepaart). Vorlaeufer: bestand_tor.urteil (gepaarte F1, Nullkontrolle) - Rechnung hierher verlegt.
+
+JE FOTO UND BAUTEIL zwei Werte (aus derselben Messung):  fehlt = 1 - recall (Fotokante ohne Modellkante),  erfunden = 1 - praez (Modellkante ohne Fotokante).
+GUTE FOTOS: Stoermaske (teil_fotoform schliesst verdeckte Teil-Foto-Paare schon aus), Rang nah (px_je_m) + scharf (Laplace-Varianz) -> obere Haelfte, mind. MIN_FOTOS;
+  mindestens MIN_RICHTUNGEN verschiedene Blickrichtungen (Azimut-Abstand >= RICHTUNG_GRAD, Feld 'blick' von teil_fotoform), sonst 'kein Urteil'.
+  Alter Bericht ohne 'blick': Richtungen unbekannt (Feld richtungen=None, Hinweis), nicht gezaehlt.
+TOLERANZ aus der Foto-Streuung: K x 1,4826 x MAD / sqrt(n) der Werte ueber die guten Fotos (kein fester Wert).
+URTEIL je Bauteil (bauteil()):  'erfunden' = Median erfunden - Toleranz > 1 - PRAEZ_SOLL (Sollwert vorbau_fototor praez_min 0,5);
+  'fehlt' / 'erfunden' auch, wenn der Wert unter allen Bauteilen DESSELBEN Modells ein Ausreisser ist (Median + K_AUSREISSER x 1,4826 x MAD, ausreisser());
+  'zu klein' / 'zu gross' aus kante_signiert (gleiche Fotos). 'kein Urteil' bei < MIN_FOTOS guten Fotos oder < MIN_RICHTUNGEN Richtungen.
+GEPAART (gepaart()): zwei Modelle/Varianten/Bestand auf GLEICHEM Fotosatz (Schnitt), je Foto d = neu - alt (F1, fehlt, erfunden), Mittel + SE;
+  Nullkontrolle = Streuung des alten Werts / sqrt(n) x K (wie bisher bestand_tor). 'schlechter' nur, wenn d_F1 < -max(K x SE, Nullrauschen).
+  -> EINZIGE Grundlage fuer Variantenwahl (wahl()) und Merge-Sperre.
+"""
+import math
+import numpy as np
+
+MIN_FOTOS = 3           # wie bestand_tor/endmodell_tor min_fotos: unter 3 Fotos keine Streuung, kein Urteil
+MIN_RICHTUNGEN = 3      # Nutzer 21:45 "mind. 3 Richtungen": Formfamilie aus >= 3 Fotos verschiedener Richtung (CLAUDE.md Kernmethode)
+RICHTUNG_GRAD = 20.0    # ANNAHME: zwei Blicke mit < 20 Grad Azimut-Abstand sehen dieselbe Seite der Kante (gleiche Silhouette) -> eine Richtung
+K = 2.0                 # ~2 Sigma, wie bestand_tor k und kante_signiert K_SE
+PRAEZ_SOLL = 0.5        # Sollwert tools/vorbau_fototor.py praez_min 0,5: mehr als die Haelfte der gebauten Kanten liegt auf Fotokanten
+DRUCK_MIN_M = 0.0008 * 87   # Druck-Mindestmass 0,8 mm in H0 (1:87) = 0,0696 m am Bau (CLAUDE.md "druckbar, Mindestmass 0,8 mm"): kleinere Groessenabweichung ist im Modell nicht baubar
+MIN_ZONEN_NULL = 5      # ANNAHME: Nullniveau eines Fotos erst aus >= 5 Zonen (Median robust gegen 2 echte Formfehler im selben Foto)
+K_AUSREISSER = 2.0      # Ausreisser unter den Bauteilen desselben Modells: Median + 2 x 1,4826 x MAD (wie abdeckung_bauteile K_GELB, Schwelle aus den Daten)
+
+
+def _ist_foto(f, v): return not str(f).startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v
+
+
+def werte(v):
+    """Teil-Foto-Eintrag -> (fehlt, erfunden, f1)."""
+    p, r = float(v["praez"]), float(v["recall"])
+    return 1.0 - r, 1.0 - p, (2 * p * r / (p + r) if p + r > 0 else 0.0)
+
+
+def _rang(ff, je, key):
+    v = sorted(ff, key=lambda f: -(((je[f].get("groesse") or {}).get(key)) or 0)); return {f: i for i, f in enumerate(v)}
+
+
+def gute_fotos(je):
+    """je {foto: teil_fotoform-Eintrag} -> sortierte Liste guter Fotos: Rang nah + Rang scharf (aus dem Feld groesse), obere Haelfte, mind. MIN_FOTOS.
+    Ohne Feld groesse (alter Bericht): nach sichtbaren Pixeln (sicht_px) - groesser = naeher."""
+    ff = [f for f, v in je.items() if _ist_foto(f, v)]
+    if len(ff) <= MIN_FOTOS: return sorted(ff)
+    if any(je[f].get("groesse") for f in ff):
+        rn, rs = _rang(ff, je, "px_je_m"), _rang(ff, je, "schaerfe"); best = sorted(ff, key=lambda f: (rn[f] + rs[f], f))
+    else:
+        best = sorted(ff, key=lambda f: (-(je[f].get("sicht_px") or 0), f))
+    return sorted(best[:max(MIN_FOTOS, (len(ff) + 1) // 2)])
+
+
+def richtungen(je, fotos, grad=RICHTUNG_GRAD):
+    """Anzahl verschiedener Blickrichtungen (Azimut des Felds 'blick', gierig zu Gruppen >= grad Abstand). None, wenn ein Foto kein 'blick' hat."""
+    az = []
+    for f in fotos:
+        b = je.get(f, {}).get("blick")
+        if not b: return None
+        az.append(math.degrees(math.atan2(float(b[1]), float(b[0]))) % 360.0)
+    gr = []
+    for a in sorted(az):
+        if all(min(abs(a - g), 360 - abs(a - g)) >= grad for g in gr): gr.append(a)
+    return len(gr)
+
+
+def toleranz(x, k=K):
+    """Toleranz aus der Foto-Streuung: k x 1,4826 x MAD / sqrt(n)."""
+    x = np.asarray(x, float)
+    if len(x) < 2: return 0.0
+    return float(k * 1.4826 * np.median(np.abs(x - np.median(x))) / math.sqrt(len(x)))
+
+
+def nullniveau(teile, min_zonen=MIN_ZONEN_NULL):
+    """NULLKONTROLLE der Richtung je Foto (29.11.2026, Befund-Pruefsatz: V3 = Ziel meldete 15 Zonen 'zu gross'; gemessen 1129a/V3: beide Modelle +1..3 px in
+    Nah-/Mittelfotos, ~0 in Fernfotos = Mess-/Rahmenversatz des Fotos, nicht Gestalt): teile {zone: {foto: Eintrag}} desselben Modells ->
+    {foto: Median d_px ueber alle Zonen dieses Fotos} (nur Fotos mit >= min_zonen Zonen). Ein globaler Massstabsfehler wird hier NICHT gesehen - er gehoert
+    dem Massstab-Tor (Lage/Massstab), nicht der Bauteilform."""
+    d = {}
+    for je in teile.values():
+        for f, v in je.items():
+            g = v.get("groesse") if isinstance(v, dict) else None
+            if g and g.get("d_px") is not None and (g.get("n") or 0) > 0: d.setdefault(f, []).append(float(g["d_px"]))
+    return {f: float(np.median(x)) for f, x in d.items() if len(x) >= min_zonen}
+
+
+def _ohne_null(je, null):
+    """Kopie von je mit groesse.d_px/d_m um das Nullniveau des Fotos verschoben (q25/q75 ebenso)."""
+    if not null: return je
+    out = {}
+    for f, v in je.items():
+        g = v.get("groesse") if isinstance(v, dict) else None
+        if g and f in null and g.get("d_px") is not None:
+            mp = g.get("m_je_px") or 0.0; g2 = dict(g, d_px=g["d_px"] - null[f], null_px=round(null[f], 3))
+            for q in ("d_m", "q25_m", "q75_m"):
+                if g.get(q) is not None: g2[q] = g[q] - null[f] * mp
+            v = dict(v, groesse=g2)
+        out[f] = v
+    return out
+
+
+def bauteil(je, fotos=None, null=None):
+    """je {foto: teil_fotoform-Eintrag} (fotos = erlaubter Fotosatz, z. B. gemeinsam mit einem Vergleichsmodell) ->
+    dict(urteil 'BELEGT'|'ERFUNDEN'|'kein Urteil', befunde [...], fehlt, erfunden, f1, praez, toleranz, n, n_gut, richtungen, fotos_gut, je_foto, groesse)."""
+    je = {f: v for f, v in je.items() if _ist_foto(f, v) and (fotos is None or f in fotos)}
+    gut = gute_fotos(je); ri = richtungen(je, gut)
+    out = dict(n=len(je), n_gut=len(gut), fotos_gut=gut, richtungen=ri, befunde=[],
+               konstanten=dict(MIN_FOTOS=MIN_FOTOS, MIN_RICHTUNGEN=MIN_RICHTUNGEN, RICHTUNG_GRAD=RICHTUNG_GRAD, K=K, PRAEZ_SOLL=PRAEZ_SOLL))
+    if len(gut) < MIN_FOTOS:
+        out.update(urteil="kein Urteil", grund=f"{len(gut)} gute Fotos < {MIN_FOTOS}"); return out
+    if ri is not None and ri < MIN_RICHTUNGEN:
+        out.update(urteil="kein Urteil", grund=f"{ri} Blickrichtungen < {MIN_RICHTUNGEN} (gute Fotos {', '.join(gut)})"); return out
+    W = np.array([werte(je[f]) for f in gut]); fe, er, f1 = (float(np.median(W[:, i])) for i in range(3))
+    tf, te = toleranz(W[:, 0]), toleranz(W[:, 1])
+    out.update(fehlt=round(fe, 4), erfunden=round(er, 4), f1=round(f1, 4), praez=round(1 - er, 4), toleranz=dict(fehlt=round(tf, 4), erfunden=round(te, 4)),
+               je_foto={f: dict(fehlt=round(float(a), 4), erfunden=round(float(b), 4)) for f, (a, b, _) in zip(gut, W)})
+    if ri is None: out["hinweis"] = "Blickrichtungen unbekannt (Bericht ohne Feld 'blick') - nicht gezaehlt"
+    # 29.11.2026 (Pruefsatz umriss_auto_2: ortsteine_f03 Praezision gute Fotos 0,422 < 0,5, mit abgezogener Toleranz 0,15 aber 'belegt' - das alte Tor fand ihn):
+    # Befund nach der PUNKTSCHAETZUNG gegen den Sollwert; 'sicher' nur, wenn auch die Toleranz jenseits liegt (Feld erfunden_sicher)
+    if er > 1 - PRAEZ_SOLL: out["befunde"].append("erfunden"); out["erfunden_sicher"] = bool(er - te > 1 - PRAEZ_SOLL)
+    import kante_signiert as KS
+    G = KS.urteil_aus_bericht(_ohne_null(je, null), fotos=set(gut))
+    if G and null: G["nullniveau"] = "je Foto abgezogen (rueckprojektion.nullniveau)"
+    if G:
+        out["groesse"] = G
+        if G.get("urteil") in ("zu klein", "zu gross") and abs(G.get("d_m") or 0.0) >= DRUCK_MIN_M: out["befunde"].append(G["urteil"])
+        elif G.get("urteil") in ("zu klein", "zu gross"): out["unter_druckmass"] = G["urteil"]   # messbar, aber kleiner als das druckbare Mindestmass: kein Auftrag
+        if G.get("form_urteil") == "form falsch":   # Formfamilie (Kruemmungsverlauf der Aussenkante, kante_signiert.formprofil) - zaehlt auch unter dem Druckmass
+            out["befunde"].append("form falsch")
+            out["form"] = dict(c_px=G["form_c_px"], c_m=G["form_c_m"], seite="Foto bauchiger als Modell" if G["form_c_px"] > 0 else "Modell bauchiger als Foto")
+    out["urteil"] = "ERFUNDEN" if "erfunden" in out["befunde"] else "BELEGT"
+    return out
+
+
+def ausreisser(U, k=K_AUSREISSER):
+    """U {zone: bauteil()-Ergebnis} desselben Modells -> in place: Befund 'fehlt'/'erfunden', wenn der Wert - Toleranz ueber Median + k x 1,4826 x MAD aller
+    beurteilten Bauteile liegt. Liefert die Schwellen."""
+    sch = {}
+    for q in ("fehlt", "erfunden"):
+        x = np.array([e[q] for e in U.values() if e.get(q) is not None])
+        if len(x) < 3: sch[q] = None; continue
+        med = float(np.median(x)); s = med + k * 1.4826 * float(np.median(np.abs(x - med))); sch[q] = round(s, 4)
+        for e in U.values():
+            if e.get(q) is not None and e[q] - e["toleranz"][q] > s and q not in e["befunde"]: e["befunde"].append(q)
+    return sch
+
+
+def _wert(v, q):
+    if isinstance(v, (int, float)): return float(v) if q == "f1" else None          # Bestand speichert nur F1 je Foto
+    if not _ist_foto("x", v): return None
+    return dict(zip(("fehlt", "erfunden", "f1"), werte(v)))[q]
+
+
+def gepaart(alt, neu, k=K, min_fotos=MIN_FOTOS, nullrauschen=None, fotos=None):
+    """alt/neu {foto: teil_fotoform-Eintrag | F1-Zahl} -> GEPAARTES Urteil auf dem GLEICHEN Fotosatz (Schnitt, optional auf fotos begrenzt):
+    dict(urteil 'schlechter'|'besser'|'gleich'|'kein Urteil', d, se, schwelle, alt, neu, n, richtung {fehlt, erfunden} (Mittel neu-alt), fotos)."""
+    ff = sorted(f for f in set(alt) & set(neu) if (fotos is None or f in fotos) and _wert(alt[f], "f1") is not None and _wert(neu[f], "f1") is not None)
+    if len(ff) < min_fotos: return dict(urteil="kein Urteil", grund=f"{len(ff)} gemeinsame Fotos < {min_fotos}", n=len(ff), fotos=ff)
+    a = np.array([_wert(alt[f], "f1") for f in ff]); b = np.array([_wert(neu[f], "f1") for f in ff]); d = b - a
+    m = float(d.mean()); se = float(d.std(ddof=1) / math.sqrt(len(d))) if len(d) > 1 else 0.0
+    nr = float(nullrauschen) if nullrauschen is not None else float(a.std(ddof=1) / math.sqrt(len(a))) * k   # Nullkontrolle: wie genau ist der alte Wert selbst bekannt
+    schlechter = m < -k * se - 1e-9 and m < -nr
+    u = "schlechter" if schlechter else ("besser" if m > k * se + 1e-9 and m > nr else "gleich")
+    ri = {}
+    for q in ("fehlt", "erfunden"):
+        dq = [_wert(neu[f], q) - _wert(alt[f], q) for f in ff if _wert(neu[f], q) is not None and _wert(alt[f], q) is not None]
+        if len(dq) >= min_fotos: ri[q] = round(float(np.mean(dq)), 4)
+    st = max(k * se, nr) / k
+    return dict(urteil=u, alt=round(float(a.mean()), 4), neu=round(float(b.mean()), 4), d=round(m, 4), se=round(se, 4), schwelle=round(-max(k * se, nr), 4),
+                streuung=round(st, 4), abstand_streuung=round(m / st, 2) if st > 1e-9 else None, n=len(ff), richtung=ri, fotos=ff)
+
+
+def wahl(varianten, standard, fotos_je=None):
+    """VARIANTENWAHL gepaart: varianten {name: {zone: {foto: Eintrag}}}, standard = Name der Standardvariante.
+    Je Variante gegen den Standard auf gleichem Fotosatz je Zone; gewaehlt wird eine Variante nur, wenn sie in KEINER Zone 'schlechter' und in mindestens einer
+    'besser' ist (bei mehreren: meiste 'besser', dann groesste Summe d). Sonst der Standard. -> dict(gewaehlt, grund, vergleich {name: {zone: gepaart()}})."""
+    S = varianten[standard]; vg = {}; kand = []
+    for nm, V in varianten.items():
+        if nm == standard: continue
+        vg[nm] = {z: gepaart(S.get(z) or {}, V.get(z) or {}, fotos=(fotos_je or {}).get(z)) for z in sorted(set(S) | set(V))}
+        sch = [z for z, g in vg[nm].items() if g["urteil"] == "schlechter"]; bes = [z for z, g in vg[nm].items() if g["urteil"] == "besser"]
+        if not sch and bes: kand.append((len(bes), sum(g.get("d") or 0 for g in vg[nm].values()), nm, bes))
+    if not kand: return dict(gewaehlt=standard, grund="keine Variante gepaart besser ohne Verschlechterung", vergleich=vg)
+    kand.sort(reverse=True); _, _, nm, bes = kand[0]
+    return dict(gewaehlt=nm, grund=f"gepaart besser in {', '.join(bes)}, nirgends schlechter (gegen {standard})", vergleich=vg)
+
+
+def naechste_runde(zonen, quelle):
+    """zonen {zone: dict(befunde [...], ...)} -> Auftragsliste fuer tools/bauteil_schleife.py (audit/naechste_runde.json): nur Zonen mit Befund."""
+    L = [dict(zone=z, befunde=list(e.get("befunde") or []), **{q: e[q] for q in ("fehlt", "erfunden", "f1", "bauteil") if e.get(q) is not None})
+         for z, e in sorted(zonen.items()) if e.get("befunde")]
+    rang = {"verschlechtert": 0, "nicht gemessen": 1, "fehlt": 2, "erfunden": 3, "zu klein": 4, "zu gross": 5}
+    L.sort(key=lambda e: (min(rang.get(b, 9) for b in e["befunde"]), e["zone"]))
+    return dict(quelle=quelle, auftrag=L)

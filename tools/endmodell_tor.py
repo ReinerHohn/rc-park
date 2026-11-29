@@ -17,6 +17,10 @@ URTEIL je Zone (rot = eine der Bedingungen):
   NICHT BELEGT  Median-Praezision < --praez_min (Standard 0,5 = Sollwert tools/vorbau_fototor.py: mehr als die Haelfte der gebauten Kanten liegt auf Fotokanten)
   RUECKSCHRITT  gepaarte Foto-F1 gegen den eigenen Bestand modelle/<objekt>/bestand/endmodell_tor.json (bestand_tor.urteil, Rauschen statt fester Schwelle)
   < --min_fotos beurteilbare Fotos = 'kein Urteil' (gelb, nicht rot).
+  29.11.2026 RECHNUNG = tools/rueckprojektion.py (DIE EINE Rueckprojektion): nur gute Fotos (nah+scharf, >= 3 Blickrichtungen), je Foto fehlt/erfunden,
+  Toleranz aus der Foto-Streuung, Befunde je Zone (fehlt/erfunden/zu klein/zu gross/verschlechtert). Feld 'verschlechtert' = NUR gepaarter Rueckschritt gegen
+  den Bestand -> tools/merge_sperre.sh sperrt darauf STRENG (unabhaengig vom Modus); absolute Befunde -> audit/naechste_runde.json (abdeckung_bauteile).
+  Bestand speichert seit 29.11. auch praez/recall je Foto ('pr') -> Feld bestand_richtung (+ = mehr fehlt / mehr erfunden als im Bestand).
 MODUS: melden (Standard; rc 0, Zeilen 'ENDMODELL ROT: ...') | streng (rc 5 bei Rot) - Standard aus RCPARK_ENDTOR_MODUS; 'streng' erst nach Nutzerfreigabe.
 Bestand fortschreiben nur, wenn keine Zone rot und alle beurteilten >= Bestand.
 Aufruf (GPU, venv-seg): endmodell_tor.py modelle/<objekt>/objekt.json [--daten D] [--stl S] [--messung M.json (Tests, statt GPU)] [--nur_zonen (Zonenliste, ohne Messung)]
@@ -119,6 +123,69 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5):
     return out
 
 
+EINZEL_MAX = 16        # hoechstens 16 Einzelteile je Zone (groesste zuerst) - Messaufwand teil_fotoform waechst linear mit der Teilzahl
+EINZEL_DECKUNG = 0.8   # Komponente, die >= 80 % der Zone in BEIDEN waagrechten Richtungen ueberdeckt, ist der Traeger (Wand, Zifferblatt, Dachring) - keine Einzelzone
+EINZEL_RAND = 0.03     # m Rand um den Kasten der Komponente (Kantenpixel der Silhouette liegen im Teil)
+
+
+SEITE_MIN_U = 3.0      # m: Hauptfassade (Treppenturm-Facetten f04..f07 < 1,6 m sind keine Seite einer Ringzone); Ringzone = mind. 2 x 3 m in beiden Richtungen
+SEITE_U_RAND = 2.0     # m ueber die Fassadenkanten hinaus (Traufkasten-Ueberstand bis 1,84 m, elemente.json Traufkasten -d)
+SEITE_W = (-1.0, 2.5)  # m: von 1 m hinter der Wandebene bis 2,5 m davor (Ueberstand 1,84 m + Rand)
+
+
+def einzelteil_zonen(stls, obj, Z, td, n_max=EINZEL_MAX, min_m=None, deckung=EINZEL_DECKUNG, rand=EINZEL_RAND, FA=None):
+    """29.11.2026 ZONEN JE EINZELTEIL (Coordinator nach dem Befund-Pruefsatz: Ziffer/Zeiger, Konsole, Traufkasten je Seite statt Gruppenzonen; Ursache der
+    verfehlten Befunde = ein Teil ertrinkt in den Kanten seiner Gruppe). Aus der GEOMETRIE, nicht von Hand: jede Zone in jedem STL ausschneiden
+    (konvergenz.teile_schreiben), in zusammenhaengende Komponenten zerlegen, Traeger (deckt die Zone in beiden Richtungen) und Teile unter dem Druckmass
+    (rueckprojektion.DRUCK_MIN_M) weglassen, Kaesten mehrerer STL (Kette + Bezug) bei Ueberlappung > 50 % vereinigen -> {zone~uUwWzZ: dict(geo, fotos, herkunft, eltern)}.
+    Kasten im Rahmen der Elternzone (Fassade o/d/n bzw. Achsenrahmen bei Rundzonen), Name aus der Lage in dm (dieselbe Stelle = derselbe Name)."""
+    import trimesh, konvergenz as KV, rueckprojektion as RP
+    min_m = RP.DRUCK_MIN_M if min_m is None else min_m
+    fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
+    K = {z: [] for z in Z}
+    for i, stl in enumerate(stls):
+        d_ = os.path.join(td, f"s{i}"); os.makedirs(d_, exist_ok=True); KV.teile_schreiben(stl, obj, {z: dict(geo=e["geo"]) for z, e in Z.items()}, d_)
+        for z, e in Z.items():
+            p = os.path.join(d_, z + ".stl")
+            if not os.path.exists(p): continue
+            g = e["geo"]
+            if g.get("art") == "rund": o, dd, nn = np.zeros(2), np.array([1.0, 0.0]), np.array([0.0, 1.0]); ur = (g["achse"][0] - g["r"], g["achse"][0] + g["r"]); wr = (g["achse"][1] - g["r"], g["achse"][1] + g["r"])
+            else: o, dd, nn = (np.asarray(g[k][:2], float) for k in ("o", "d", "n")); ur, wr = (g["u0"], g["u1"]), (g["w0"], g["w1"])
+            m = trimesh.load(p, force="mesh"); m.merge_vertices(); m.apply_scale(fk)
+            for c in m.split(only_watertight=False):
+                X = np.asarray(c.vertices); u = (X[:, :2] - o) @ dd; w = (X[:, :2] - o) @ nn
+                b = np.array([u.min(), u.max(), w.min(), w.max(), X[:, 2].min(), X[:, 2].max()])
+                if max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) < min_m: continue
+                if (b[1] - b[0]) >= deckung * (ur[1] - ur[0]) and (b[3] - b[2]) >= deckung * (wr[1] - wr[0]): continue
+                K[z].append((b, o, dd, nn))
+    out = {}
+    def _vol(b): return max(b[1] - b[0], 1e-3) * max(b[3] - b[2], 1e-3) * max(b[5] - b[4], 1e-3)
+    for z, L in K.items():
+        V = []
+        for b, o, dd, nn in sorted(L, key=lambda t: -_vol(t[0])):
+            for j, (c, *_r) in enumerate(V):
+                ix = [max(0.0, min(b[k + 1], c[k + 1]) - max(b[k], c[k])) for k in (0, 2, 4)]; inter = ix[0] * ix[1] * ix[2]
+                if inter > 0.5 * (_vol(b) + _vol(c) - inter):   # IoU > 0,5: dasselbe Teil in zwei STL (kleines Teil im Kasten eines grossen bleibt eigenes Teil)
+                    V[j] = (np.array([min(b[0], c[0]), max(b[1], c[1]), min(b[2], c[2]), max(b[3], c[3]), min(b[4], c[4]), max(b[5], c[5])]), *_r); break
+            else: V.append((b, o, dd, nn))
+        for b, o, dd, nn in sorted(V, key=lambda t: -_vol(t[0]))[:n_max]:
+            nm = f"{z}~u{_dm((b[0] + b[1]) / 2)}w{_dm((b[2] + b[3]) / 2)}z{_dm((b[4] + b[5]) / 2)}"
+            out[nm] = dict(geo=dict(art="fassade", o=o.tolist(), d=dd.tolist(), n=nn.tolist(), u0=float(b[0] - rand), u1=float(b[1] + rand), w0=float(b[2] - rand),
+                                    w1=float(b[3] + rand), z0=float(b[4] - rand), z1=float(b[5] + rand)),
+                           fotos=list(Z[z].get("fotos") or []), herkunft=f"Einzelteil (Komponente) von {z}", eltern=z)
+    # JE SEITE: waagrechte Scheiben ueber den ganzen Grundriss (Traufe, Traufkasten, Gesimsring, Dachflaeche) haengen als EINE Komponente zusammen -
+    # je Hauptfassade (u-Laenge >= SEITE_MIN_U) eine Seitenzone im Fassadenrahmen: u +- SEITE_U_RAND (Ecke/Ueberstand), w SEITE_W (Wand innen .. Ueberstand aussen)
+    for z, e in Z.items():
+        g = e["geo"]; ganz = (g.get("art") == "rund" and g.get("r", 0) >= SEITE_MIN_U) or (g.get("art") != "rund" and g["u1"] - g["u0"] >= 2 * SEITE_MIN_U and g["w1"] - g["w0"] >= 2 * SEITE_MIN_U)
+        if not ganz or e.get("fassade"): continue
+        for F in FA or []:
+            if not all(k in F for k in ("o", "d", "n", "u")) or F["u"][1] - F["u"][0] < SEITE_MIN_U: continue
+            out[f"{z}~{F['id']}"] = dict(geo=dict(art="fassade", o=list(map(float, F["o"][:2])), d=list(map(float, F["d"][:2])), n=list(map(float, F["n"][:2])),
+                                                  u0=float(F["u"][0]) - SEITE_U_RAND, u1=float(F["u"][1]) + SEITE_U_RAND, w0=SEITE_W[0], w1=SEITE_W[1], z0=float(g["z0"]), z1=float(g["z1"])),
+                                         fotos=list(e.get("fotos") or []), herkunft=f"Seite {F['id']} von {z}", eltern=z)
+    return out
+
+
 def fotos_waehlen(od, daten, zonen, n=8):
     """Fotos je Zone mit Messkamera (messprotokoll/K-<foto>.json): Wandzone -> Fotos dieser Fassade (meiste Zellen zuerst); Kasten/Rund/Scheibe -> Fassade,
     vor der der Zonenmittelpunkt liegt, sonst reihum die besten Fotos aller Fassaden (Rundum-Sicht fuer Dach/Traufe/Turm)."""
@@ -152,22 +219,34 @@ def fotos_waehlen(od, daten, zonen, n=8):
 
 
 def urteilen(neu_m, bestand, praez_min=0.5, min_fotos=3, k=2.0):
-    """REINE Urteilslogik (ohne GPU). neu_m = teil_fotoform-Bericht {'teile': {zone: {foto: {praez, recall}}}}, bestand = endmodell_tor.json oder None.
-    -> dict(zonen={zone: dict(urteil, praez, f1, n, ...)}, rot=[...], alle_mindestens)."""
+    """REINE Urteilslogik (ohne GPU). neu_m = teil_fotoform-Bericht {'teile': {zone: {foto: {praez, recall, groesse, blick}}}}, bestand = endmodell_tor.json oder None.
+    29.11.2026: Rechnung = tools/rueckprojektion (DIE EINE Rueckprojektion): je Zone nur GUTE Fotos (nah+scharf, >= 3 Richtungen), je Foto fehlt/erfunden,
+    Toleranz aus der Foto-Streuung, Befunde fehlt/erfunden/zu klein/zu gross; gegen den Bestand GEPAART (rueckprojektion.gepaart ueber bestand_tor.urteil).
+    -> dict(zonen={zone: dict(urteil, praez, f1, fehlt, erfunden, befunde, n, ...)}, rot=[...], verschlechtert=[...] (nur gepaart -> merge_sperre), alle_mindestens)."""
+    import rueckprojektion as RP
     erg = {}; rot = []
+    NULL = RP.nullniveau(neu_m.get("teile") or {})   # Nullkontrolle der Richtung je Foto (Mess-/Rahmenversatz ueber alle Zonen)
     for z, je in (neu_m.get("teile") or {}).items():
-        pp = [float(v["praez"]) for f, v in je.items() if not f.startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v]
-        f1 = [BT.f1_von(v) for f, v in je.items() if not f.startswith("_")]; f1 = [x for x in f1 if x is not None]
-        if len(pp) < min_fotos: erg[z] = dict(urteil="kein Urteil", n=len(pp), grund=f"{len(pp)} beurteilbare Fotos < {min_fotos}"); continue
-        pm = float(np.median(pp)); erg[z] = dict(urteil="BELEGT" if pm >= praez_min else "NICHT BELEGT", praez=round(pm, 4), f1=round(float(np.median(f1)), 4), n=len(pp))
-        if pm < praez_min: rot.append(f"{z} NICHT BELEGT: Praezision {pm:.3f} < {praez_min} ({len(pp)} Fotos) - gebaute Kanten liegen nicht auf Fotokanten")
-    alle = True
+        R = RP.bauteil(je, null=NULL)
+        if R["urteil"] == "kein Urteil": erg[z] = dict(urteil="kein Urteil", n=R["n"], n_gut=R["n_gut"], richtungen=R["richtungen"], grund=R["grund"], befunde=[]); continue
+        pm = R["praez"]; erg[z] = dict(R, urteil="BELEGT" if pm >= praez_min and "erfunden" not in R["befunde"] else "NICHT BELEGT")
+        erg[z].pop("je_foto", None); erg[z].pop("konstanten", None)
+        if erg[z]["urteil"] == "NICHT BELEGT":
+            rot.append(f"{z} NICHT BELEGT: Praezision {pm:.3f} < {praez_min} ({R['n_gut']} gute Fotos, Toleranz {R['toleranz']['erfunden']:.3f}) - gebaute Kanten liegen nicht auf Fotokanten")
+    schw = RP.ausreisser({z: e for z, e in erg.items() if e.get("fehlt") is not None})
+    alle = True; vs = []
     if bestand:
         U = BT.urteil(bestand, BT.zonen_f1(neu_m), k=k, min_fotos=min_fotos); alle = U["alle_mindestens"]
         for z, u in U["zonen"].items():
-            if z in erg: erg[z]["bestand"] = u.get("urteil"); erg[z].update({f"bestand_{q}": u[q] for q in ("alt", "d", "schwelle") if q in u})
-        rot += [f"{r} RUECKSCHRITT gegen Bestand" for r in U["rueckschritt"]]
-    return dict(zonen=erg, rot=rot, alle_mindestens=alle and not rot)
+            if z in erg:
+                erg[z]["bestand"] = u.get("urteil"); erg[z].update({f"bestand_{q}": u[q] for q in ("alt", "d", "schwelle") if q in u})
+                if u.get("urteil") == "RUECKSCHRITT": erg[z].setdefault("befunde", []).append("verschlechtert")
+                pr = ((bestand.get("zonen") or {}).get(z) or {}).get("pr")   # Bestand mit praez/recall je Foto (seit 29.11.): RICHTUNG der Aenderung
+                if pr:
+                    G = RP.gepaart({f: dict(praez=v[0], recall=v[1]) for f, v in pr.items()}, (neu_m.get("teile") or {}).get(z) or {}, k=k, min_fotos=min_fotos)
+                    if G.get("richtung"): erg[z]["bestand_richtung"] = G["richtung"]   # + = mehr fehlt / mehr erfunden als im Bestand
+        vs = [f"{r} RUECKSCHRITT gegen Bestand" for r in U["rueckschritt"]]; rot += vs
+    return dict(zonen=erg, rot=rot, verschlechtert=vs, alle_mindestens=alle and not rot, schwellen_ausreisser=schw, metrik="rueckprojektion_v1")
 
 
 def modell_rahmen(stl, obj):
@@ -219,7 +298,7 @@ def main(argv=None):
     beurteilt = {z: v for z, v in BT.zonen_f1(M).items() if U["zonen"].get(z, {}).get("urteil") in ("BELEGT", "NICHT BELEGT")}
     if beurteilt and not U["rot"] and U["alle_mindestens"]:
         B2 = dict(B or {}); B2.setdefault("zonen", {})
-        for z, v in beurteilt.items(): B2["zonen"][z] = dict(f1=v, fotos=fotos_z.get(z) or sorted(v), geo=(Z_.get(z) or {}).get("geo"), seit=time.strftime("%Y-%m-%d_%H%M"))
+        for z, v in beurteilt.items(): B2["zonen"][z] = dict(f1=v, pr={f: [e["praez"], e["recall"]] for f, e in (M["teile"].get(z) or {}).items() if f in v and isinstance(e, dict)}, fotos=fotos_z.get(z) or sorted(v), geo=(Z_.get(z) or {}).get("geo"), seit=time.strftime("%Y-%m-%d_%H%M"))
         B2.update(objekt=objekt, zeit=time.strftime("%Y-%m-%d_%H%M"), stl_sha=BT.sha(stl) if os.path.exists(stl) else None)
         os.makedirs(os.path.dirname(bp), exist_ok=True); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False); bericht["fortgeschrieben"] = True
         print("ENDMODELL-Bestand " + ("fortgeschrieben" if B else "angelegt") + f": {len(beurteilt)} Zonen -> {bp}")

@@ -1698,6 +1698,183 @@
    "wert": 1.0,
    "beleg": "= MAX_DZ (gleiche Herleitung: Suchweite der Linienpaarung des Hoehensitzes) - groesster Abstand Ober-/Unterkante eines Bauteils, der als Paar gewertet wird",
    "wirkung": "Partnerwahl in messen"
+  },
+  "tools/kante_signiert.py:R_M": {
+   "klasse": "A",
+   "wert": 0.15,
+   "beleg": "Suchfenster der Fotokante +-0,15 m um die Modellkante = Foto-F1-Toleranz (teil_fotoform --schwelle 0,4 x Kappe 0,35 m = 0,14 m); groesserer Versatz ist ein Formfehler, den F1 schon meldet",
+   "wirkung": "nur Messung (Feld groesse), keine Gestalt"
+  },
+  "tools/kante_signiert.py:SCHRITT": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Abtastschritt 1/4 px im Grauwertprofil + Parabel-Unterpixel; Synthetik test_groesse_bauteile misst Versatz auf 0,15 px genau",
+   "wirkung": "nur Messung (Feld groesse)"
+  },
+  "tools/kante_signiert.py:TIEFE_ABS": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 29.11.: Nachbar 'dahinter' ab 2 cm Tiefensprung (Relief-Ziffern 1-2 cm vor der Wand zaehlen als Aussenkante; Zonen-Schnittkanten durch durchgehende Wand haben 0 cm und zaehlen nicht)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:TIEFE_REL": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "ANNAHME 29.11.: ... bzw. 0,2 % der Tiefe (Tiefenquantisierung des Rasterers bei 50 m Abstand ~1 cm)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:R_PX_MIN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "ANNAHME 29.11.: Suchfenster mindestens +-3 px (ferne Fotos, R_M unter 3 px), sonst findet die Parabel keine Spitze",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:R_PX_MAX": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 29.11.: hoechstens +-40 px (nahe Fotos), sonst greift das Fenster in Nachbarteile",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:MAX_RAND": {
+   "klasse": "C",
+   "wert": 4000,
+   "beleg": "Rechenzeit: hoechstens 4000 Randpunkte je Teil und Foto (gleichmaessig ausgeduennt), Median aendert sich darunter nicht messbar",
+   "wirkung": "nur Laufzeit"
+  },
+  "tools/kante_signiert.py:N_MIN": {
+   "klasse": "B",
+   "wert": 30,
+   "beleg": "ANNAHME 29.11.: Foto zaehlt fuer die Groesse ab 30 gefundenen Randpunkten (Median robust)",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Formfamilie aus >= 3 Fotos (CLAUDE.md), wie abdeckung_bauteile/endmodell_tor",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:PEAK_K": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.: Kante nur, wenn die Gradientenspitze >= 2 x Median des Profils (flache Profile = Wand gleicher Farbe hinter dem Teil); Synthetik test_groesse_bauteile findet 100 % der Rand-Kanten",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:GRAD_MIN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 29.11.: >= 4 Grauwerte/px (JPEG-Rauschen ~1-2)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:KANTE_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.: Kantenaufloesung + Kamera-Restfehler ~2 px (Synthetik misst auf 0,15 px genau, SfM-Rueckprojektion ~1 px, Unterpixel-Kante ~0,5 px); Untergrenze der Schwelle 'zu klein/zu gross' in m = 2 px x m/px der guten Fotos; sollte aus dem Rueckprojektionsfehler je Kamera folgen",
+   "wirkung": "nur Tor-Feld groesse (zu klein / zu gross -> naechste Teilbau-Runde)"
+  },
+  "tools/kante_signiert.py:K_SE": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 x Standardfehler des Medians (1,4826 x MAD / sqrt(n)) ueber die guten Fotos - Schwelle aus den Daten, wie bestand_tor k=2",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 29.11.: >= 3/4 der guten Fotos mit gleichem Vorzeichen (bei 3 Fotos alle 3; 2 gegen 1 ist keine Formfamilie, test_groesse_bauteile 'gemischte Vorzeichen')",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/rueckprojektion.py:K": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 x Standardfehler ueber die guten Fotos (Toleranz 1,4826 x MAD / sqrt(n), gepaart SE der Foto-Differenzen) - Schwelle aus den Daten, wie bestand_tor k=2 und kante_signiert K_SE",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:K_AUSREISSER": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "Ausreisser unter den Bauteilen desselben Modells: Median + 2 x 1,4826 x MAD (robuste ~2 Sigma), wie abdeckung_bauteile K_GELB - Schwelle aus den Daten",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:PRAEZ_SOLL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Sollwert tools/vorbau_fototor.py praez_min 0,5 / endmodell_tor --praez_min (seit 28.11.): mehr als die Haelfte der gebauten Kanten liegt auf Fotokanten; gemessen 29.11. Lauf 1129a gegen V3 (70 Zonen): Median-Praezision der Zonen V3 0,733 / Kette 0,71, 10-%-Quantil V3 0,60 - 0,5 trennt das Handmodell sicher",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:RICHTUNG_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 29.11.: zwei Blicke mit < 20 Grad Azimut-Abstand sehen dieselbe Seite der Kante (praktisch gleiche Silhouette); sollte aus der Silhouettenaenderung je Blickwinkel folgen",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
+  },
+  "tools/rueckprojektion.py:DRUCK_MIN_M": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Druck-Mindestmass 0,8 mm (CLAUDE.md Entscheidung 20.11.: druckbar, Mindestmass 0,8 mm) x Massstab 87 = 0,0696 m am Bau: kleinere Groessenabweichung ist im H0-Modell nicht baubar -> kein Auftrag (Feld unter_druckmass bleibt)",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befund zu klein/zu gross"
+  },
+  "tools/rueckprojektion.py:MIN_ZONEN_NULL": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "ANNAHME 29.11.: Nullniveau eines Fotos (Median d_px ueber Zonen) erst ab 5 Zonen - Median bleibt bei 2 echten Formfehlern im selben Foto unbeeinflusst; gemessen 1129a/V3: gemeinsamer Versatz +1..3 px in Nah-/Mittelfotos beider Modelle",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befund zu klein/zu gross"
+  },
+  "tools/test_befund_pruefsatz.py:MAX_FALSCH": {
+   "klasse": "B",
+   "wert": 1,
+   "beleg": "Coordinator 29.11. (Abnahme-Beweis): an V3 und abgenommenen Teilen 'keine bzw. hoechstens eine benannte Falschmeldung'",
+   "wirkung": "nur Test"
+  },
+  "tools/kante_signiert.py:INNEN": {
+   "klasse": "A",
+   "wert": true,
+   "beleg": "Schalter, keine Schwelle: innere Tiefenkanten mitmessen (Coordinator 29.11.: Richtung auch fuer innere Kanten)",
+   "wirkung": "Feld groesse"
+  },
+  "tools/kante_signiert.py:FORM_N_MIN": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 29.11.: Fit d = a + b t + c t^2 braucht deutlich mehr Punkte als 3 Parameter; 40 Randpunkte = Standardfehler von c ~ 1/sqrt(40) des Punktrauschens",
+   "wirkung": "Feld groesse.form_*"
+  },
+  "tools/endmodell_tor.py:EINZEL_MAX": {
+   "klasse": "B",
+   "wert": 16,
+   "beleg": "ANNAHME 29.11.: Messaufwand teil_fotoform linear in der Teilzahl; 16 deckt 12 Ziffern + 2 Zeiger + Ring einer Uhr bzw. 6-7 Konsolen + Pfosten der Galerie",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:EINZEL_DECKUNG": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 29.11.: Komponente ueber >= 80 % der Zone in beiden waagrechten Richtungen = Traeger (Wand, Zifferblatt, Dachring), gemessen k1129d uhr_f00 Zifferblatt 5,13 m in 5,13-m-Zone",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:EINZEL_RAND": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 29.11.: 3 cm Rand um den Komponentenkasten, kleiner als der Abstand Ziffer-Ziffer (~0,3 m), groesser als Rasterfehler der Dreiecksauswahl",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:SEITE_MIN_U": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Hauptfassaden f00..f03 haben 11-12 m, Treppenturm-Facetten f04..f07 <= 1,6 m (fassaden.json Schwabentor 29.11.); 3 m trennt beide",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:SEITE_U_RAND": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "elemente.json Traufkasten -d: Ueberstand 1,84 m vor der Wand -> Ecke reicht bis 1,84 m ueber die Fassadenkante; 2 m Rand",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:SEITE_W": {
+   "klasse": "B",
+   "wert": [
+    -1.0,
+    2.5
+   ],
+   "beleg": "Traufkasten-Ueberstand bis 1,84 m (elemente.json) + 0,66 m Rand aussen; 1 m hinter die Wandebene (Wandstaerke-Unsicherheit)",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
   }
  },
  "weitere": [
