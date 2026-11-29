@@ -1,0 +1,371 @@
+{
+ "quelle": "tools/drehprofil_punkte.punkte_haube: Punkte je Foto aus einseitigen Farbsilhouetten gegen Himmel (rund_aus_huelle, SfM-Kameras), Mehrheit/MAD; Hals/Schweifung/Fussradius durch Synthese je Foto (perspektivisch abgebildet)",
+ "gueltig": true,
+ "fotos_weg": {
+  "eigen__IMG_20261106_114039": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153341_usb0": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__IMG_20261106_114037": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153337_usb0": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153444_6210cc32": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153445_97089c76": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153436_b1ff2e13": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153435_8af14eb5": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153433_633e77f0": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "eigen__eigen__IMG_20261123_153434_usb0": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "IMG_20261128_112406": "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel",
+  "IMG_20261128_113714": "Traufbreite weicht ab (Mehrheit 1.957499999999861)"
+ },
+ "punkte": {
+  "traufe_z": {
+   "wert": 11.9,
+   "n": 5,
+   "mad": 0.1,
+   "fotos": [
+    "IMG_20261128_113714",
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Traufe z (direkt)"
+  },
+  "traufe_r": {
+   "wert": 1.957,
+   "n": 4,
+   "mad": 0.0025,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [
+    "IMG_20261128_113714"
+   ],
+   "name": "Traufradius (Umkreis, direkt)"
+  },
+  "oberkante": {
+   "wert": 14.1,
+   "n": 5,
+   "mad": 0.0,
+   "fotos": [
+    "IMG_20261128_113714",
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Oberkante (direkt)"
+  },
+  "fuss_z": {
+   "wert": 11.9,
+   "n": 4,
+   "mad": 0.0,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Fuss/Traufe z (Synthese)"
+  },
+  "fuss_r": {
+   "wert": 1.933,
+   "n": 4,
+   "mad": 0.0245,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Fussradius (Synthese)"
+  },
+  "hals_z": {
+   "wert": 14.1,
+   "n": 4,
+   "mad": 0.0,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Hals z (Synthese)"
+  },
+  "hals_r": {
+   "wert": 0.08,
+   "n": 3,
+   "mad": 0.0,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [
+    "dl_openverse__ov_0038"
+   ],
+   "name": "Hals r (Synthese)"
+  },
+  "form_a": {
+   "wert": 1.0,
+   "n": 4,
+   "mad": 0.0,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Schweifung a"
+  },
+  "form_b": {
+   "wert": 1.3,
+   "n": 4,
+   "mad": 0.0,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Schweifung b"
+  },
+  "aufsatz_z": {
+   "wert": 15.25,
+   "n": 4,
+   "mad": 0.05,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Aufsatz/Kugel z (direkt)"
+  },
+  "aufsatz_r": {
+   "wert": 0.161,
+   "n": 4,
+   "mad": 0.0112,
+   "fotos": [
+    "IMG_20261128_120649",
+    "commons_orig2__192",
+    "dl_openverse__ov_0038",
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+   ],
+   "weg": [],
+   "name": "Aufsatz/Kugel r (direkt)"
+  }
+ },
+ "querschnitt": {
+  "streu_rund": 0.0038,
+  "streu_eck": 0.0004,
+  "bestes_n": 6,
+  "t": -1.23,
+  "t_grenze": 2.78,
+  "besser": 1,
+  "art": "rund",
+  "n": null,
+  "phase": 0.0,
+  "R": 1.957499999999861
+ },
+ "sektoren": [
+  3,
+  7
+ ],
+ "fotos": [
+  "IMG_20261128_120649",
+  "commons_orig2__192",
+  "dl_openverse__ov_0038",
+  "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg"
+ ],
+ "registrierung": {
+  "dl_openverse__ov_0038": 0.0,
+  "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": -0.1,
+  "commons_orig2__192": 0.0,
+  "IMG_20261128_120649": -0.1,
+  "IMG_20261128_113714": 0.0
+ },
+ "profil_punkte": [
+  {
+   "z": 11.9,
+   "r": 1.933,
+   "n": 4,
+   "mad": 0.0245
+  },
+  {
+   "z": 12.05,
+   "r": 1.798,
+   "n": 4,
+   "mad": 0.0253
+  },
+  {
+   "z": 12.2,
+   "r": 1.637,
+   "n": 3,
+   "mad": 0.0015
+  },
+  {
+   "z": 12.35,
+   "r": 1.479,
+   "n": 3,
+   "mad": 0.0054
+  },
+  {
+   "z": 12.5,
+   "r": 1.325,
+   "n": 3,
+   "mad": 0.0092
+  },
+  {
+   "z": 12.65,
+   "r": 1.176,
+   "n": 3,
+   "mad": 0.0129
+  },
+  {
+   "z": 12.8,
+   "r": 1.031,
+   "n": 3,
+   "mad": 0.0165
+  },
+  {
+   "z": 12.95,
+   "r": 0.891,
+   "n": 3,
+   "mad": 0.02
+  },
+  {
+   "z": 13.1,
+   "r": 0.756,
+   "n": 3,
+   "mad": 0.0199
+  },
+  {
+   "z": 13.25,
+   "r": 0.627,
+   "n": 3,
+   "mad": 0.0161
+  },
+  {
+   "z": 13.4,
+   "r": 0.52,
+   "n": 4,
+   "mad": 0.021
+  },
+  {
+   "z": 13.55,
+   "r": 0.407,
+   "n": 4,
+   "mad": 0.02
+  },
+  {
+   "z": 13.7,
+   "r": 0.291,
+   "n": 4,
+   "mad": 0.009
+  },
+  {
+   "z": 13.85,
+   "r": 0.19,
+   "n": 4,
+   "mad": 0.0029
+  },
+  {
+   "z": 14.0,
+   "r": 0.113,
+   "n": 4,
+   "mad": 0.0044
+  }
+ ],
+ "profil": [
+  [
+   11.9,
+   1.933
+  ],
+  [
+   12.05,
+   1.798
+  ],
+  [
+   12.2,
+   1.637
+  ],
+  [
+   12.35,
+   1.479
+  ],
+  [
+   12.5,
+   1.325
+  ],
+  [
+   12.65,
+   1.176
+  ],
+  [
+   12.8,
+   1.031
+  ],
+  [
+   12.95,
+   0.891
+  ],
+  [
+   13.1,
+   0.756
+  ],
+  [
+   13.25,
+   0.627
+  ],
+  [
+   13.4,
+   0.52
+  ],
+  [
+   13.55,
+   0.407
+  ],
+  [
+   13.7,
+   0.291
+  ],
+  [
+   13.85,
+   0.19
+  ],
+  [
+   14.0,
+   0.113
+  ]
+ ],
+ "familie": "geschweift",
+ "r_halbe_hoehe": 0.891,
+ "r_gerade": 1.023,
+ "aufsatz": [
+  {
+   "art": "stange",
+   "z0": 14.0,
+   "z1": 15.25,
+   "r": null,
+   "hinweis": "ANNAHME: Stange Hals -> Kugel, Radius = Druckmindestmass (im Foto unter der Kantenaufloesung)"
+  },
+  {
+   "art": "kugel",
+   "z": 15.25,
+   "r": 0.161,
+   "z_oben": 15.411,
+   "n": 4
+  }
+ ],
+ "grund": null
+}

@@ -108,14 +108,14 @@ try:
     GK.notiz = lambda B_, name, ok, **k: B_["schritte"].append(dict(stufe=name, ok=ok, **k))
     def stub(modus):
         def l_(B_, name, cmd, log, ok=(0,), timeout=None, platz=()):
-            js = "quellen_waechter.json" if name == "quellen_waechter" else "endmodell_tor.json"
+            js = {"quellen_waechter": "quellen_waechter.json", "abdeckung_bauteile": "abdeckung_bauteile.json"}.get(name, "endmodell_tor.json")   # 29.11.: + Abdeckungs-Tor
             json.dump(dict(modus=modus, rot=["dach_z370-530 NICHT BELEGT"]), open(os.path.join(od, "audit", js), "w")); return (5 if modus == "streng" else 0), ""
         return l_
     for modus, soll in (("melden", True), ("streng", False)):
         GK.lauf = stub(modus); Bk = dict(schritte=[])
         with contextlib.redirect_stdout(io.StringIO()): GK.endmodell_tore(Bk, op, od, dd, "/dev/null")
         u = [e for e in Bk["schritte"] if e["stufe"].endswith("_urteil")]
-        pruef(len(u) == 2 and all(e["ok"] is soll and e["n_rot"] == 1 for e in u), f"5. gesamtkette {modus}: beide Notizen ok={soll} mit rot")
+        pruef(len(u) == 3 and all(e["ok"] is soll and e["n_rot"] == 1 for e in u), f"5. gesamtkette {modus}: alle drei Notizen (Quellen, Endmodell, Abdeckung) ok={soll} mit rot")
     src = open(os.path.join(HIER, "gesamtkette.py")).read(); i_call = src.rfind("endmodell_tore(B, ZR, Z, D, log)")
     import re as _re; letzter_bau = max(m.start() for m in _re.finditer(r'bauen\(B, "bauen_', src))
     pruef(i_call > letzter_bau and i_call > src.find('"tools/bestand_tor.py"') and "def endmodell_tore" not in src[i_call - 5:i_call + 40], "5b. Aufruf nach dem letzten Bau (bauen_*) und nach bestand_tor")

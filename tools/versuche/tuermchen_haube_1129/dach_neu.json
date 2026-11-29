@@ -1,0 +1,238 @@
+{
+ "gueltig": true,
+ "grund": null,
+ "z_traufe": 11.9,
+ "r_traufe": 1.933,
+ "z_spitze": 14.0,
+ "hoehe": 2.1,
+ "neigung_grad": 47.4,
+ "profil": [
+  [
+   11.9,
+   1.933
+  ],
+  [
+   12.05,
+   1.798
+  ],
+  [
+   12.2,
+   1.637
+  ],
+  [
+   12.35,
+   1.479
+  ],
+  [
+   12.5,
+   1.325
+  ],
+  [
+   12.65,
+   1.176
+  ],
+  [
+   12.8,
+   1.031
+  ],
+  [
+   12.95,
+   0.891
+  ],
+  [
+   13.1,
+   0.756
+  ],
+  [
+   13.25,
+   0.627
+  ],
+  [
+   13.4,
+   0.52
+  ],
+  [
+   13.55,
+   0.407
+  ],
+  [
+   13.7,
+   0.291
+  ],
+  [
+   13.85,
+   0.19
+  ],
+  [
+   14.0,
+   0.113
+  ]
+ ],
+ "familie": "geschweift",
+ "aufsatz": [
+  {
+   "art": "stange",
+   "z0": 14.0,
+   "z1": 15.25,
+   "r": null,
+   "hinweis": "ANNAHME: Stange Hals -> Kugel, Radius = Druckmindestmass (im Foto unter der Kantenaufloesung)"
+  },
+  {
+   "art": "kugel",
+   "z": 15.25,
+   "r": 0.161,
+   "z_oben": 15.411,
+   "n": 4
+  }
+ ],
+ "n_ecken": null,
+ "phase": 0.0,
+ "querschnitt": {
+  "streu_rund": 0.0038,
+  "streu_eck": 0.0004,
+  "bestes_n": 6,
+  "t": -1.23,
+  "t_grenze": 2.78,
+  "besser": 1,
+  "art": "rund",
+  "n": null,
+  "phase": 0.0,
+  "R": 1.957499999999861
+ },
+ "fotos": 4,
+ "einig": 3,
+ "stuetze": null,
+ "r_schaft": 1.622,
+ "profil_punkte": [
+  {
+   "z": 11.9,
+   "r": 1.933,
+   "n": 4,
+   "mad": 0.0245
+  },
+  {
+   "z": 12.05,
+   "r": 1.798,
+   "n": 4,
+   "mad": 0.0253
+  },
+  {
+   "z": 12.2,
+   "r": 1.637,
+   "n": 3,
+   "mad": 0.0015
+  },
+  {
+   "z": 12.35,
+   "r": 1.479,
+   "n": 3,
+   "mad": 0.0054
+  },
+  {
+   "z": 12.5,
+   "r": 1.325,
+   "n": 3,
+   "mad": 0.0092
+  },
+  {
+   "z": 12.65,
+   "r": 1.176,
+   "n": 3,
+   "mad": 0.0129
+  },
+  {
+   "z": 12.8,
+   "r": 1.031,
+   "n": 3,
+   "mad": 0.0165
+  },
+  {
+   "z": 12.95,
+   "r": 0.891,
+   "n": 3,
+   "mad": 0.02
+  },
+  {
+   "z": 13.1,
+   "r": 0.756,
+   "n": 3,
+   "mad": 0.0199
+  },
+  {
+   "z": 13.25,
+   "r": 0.627,
+   "n": 3,
+   "mad": 0.0161
+  },
+  {
+   "z": 13.4,
+   "r": 0.52,
+   "n": 4,
+   "mad": 0.021
+  },
+  {
+   "z": 13.55,
+   "r": 0.407,
+   "n": 4,
+   "mad": 0.02
+  },
+  {
+   "z": 13.7,
+   "r": 0.291,
+   "n": 4,
+   "mad": 0.009
+  },
+  {
+   "z": 13.85,
+   "r": 0.19,
+   "n": 4,
+   "mad": 0.0029
+  },
+  {
+   "z": 14.0,
+   "r": 0.113,
+   "n": 4,
+   "mad": 0.0044
+  }
+ ],
+ "huelle_profil": [
+  [
+   12.0,
+   1.76
+  ],
+  [
+   12.3,
+   1.495
+  ],
+  [
+   12.6,
+   1.192
+  ],
+  [
+   12.9,
+   0.866
+  ],
+  [
+   13.2,
+   0.663
+  ],
+  [
+   13.5,
+   0.411
+  ],
+  [
+   13.8,
+   0.246
+  ],
+  [
+   14.1,
+   0.052
+  ],
+  [
+   14.2,
+   0.0
+  ]
+ ],
+ "quelle": "tools/drehprofil_punkte.punkte_haube: Profilpunkte je Foto aus einseitigen Silhouetten gegen Himmel (Oberkante frei), Mehrheit/MAD je Hoehe; Querschnitt per gepaartem t-Test; Kugel direkt (abgesetzter Koerper ueber der Haube)",
+ "_quelle": "Teilbau p2 (Pod, 29.11. 19:32) audit/koerper_auto.json rund0.dach"
+}

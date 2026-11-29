@@ -125,6 +125,7 @@ Format: Lehre (allgemein formuliert) | Anlass | wo im Werkzeug/Ablauf umgesetzt.
 - **L-EBENE6:** Zuerst Kette gegen Handstand vergleichen; der Handstand ist dabei kein cm-Sollwert (Handpunkte bis 0,38 m unsicher).
 
 - **L-DREH1 (29.11.):** Drehkoerper aus Fotos von unten: Maxima (Bauch, Knauf) und Spitze bleiben in der Silhouette an ihrer Hoehe, Minima (Hals) und n-Eck-Ecken (Krempe) verschiebt die Perspektive (Ring = Ellipse +-r tan e) - die direkt nur Maxima ablesen, den Rest per Synthese je Foto, dann Mehrheit/MAD; Hoehenversatz je Foto vorher registrieren (MAD der Hoehen sonst 0,3-0,4 m). Laterne: Foto-F1 0,668 -> 0,762 (`tools/drehprofil_punkte.py`).
+- **L-DREH2 / L-ABDECK1 (29.11.):** Gebautes Bauteil ohne eigene Messzone ist "stilles Gruen" (Tuermchenhaube: Zone = Wolkenkasten bis z 10,94, Haube nie gemessen) -> ABDECKUNGS-TOR `tools/abdeckung_bauteile.py` (Kettenstufe nach dem Bau: ohne Zone/< 3 Fotos ROT, F1 klar unter dem Rest GELB), Zonen aus der gebauten Geometrie. Einseitige Haube vor einer Wand: Oberkante nur werten, wenn darueber Himmel an der Achse folgt (sonst laeuft sie in den Hintergrund); Hals = erste Zeile unter Kantenaufloesung, Kugel = abgesetzter Koerper darueber (`drehprofil_punkte.punkte_haube`). Zonennamen nie aus gerundeter Lage.
 
 ## Was die Methode heute nicht kann (ehrlich)
 - Blanke Wände: Eine Kantenwolke kann Wand und Öffnung nicht unterscheiden (Stirnwände blieben ANNAHME). Dafür braucht es eine dichte Wolke oder Fototextur.
