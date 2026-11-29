@@ -6,7 +6,7 @@ Grundlage: `modelle/PLAN_HANDMODELL_IN_KETTE.md` (Abschnitte BEWEIS 29.11. 16:45
 
 **A. Vergleich zuerst (vor jeder neuen Runde, ~10 min)**
 1. `elemente.json` des Handmodells (`modelle/schwab_v3/elemente.json`) gegen den besten Kettenstand je Bauteil: Bauweise (VEKTOR-Bauteil / RASTER-Hoehenfeld / HUELLE / Wolke), Massquelle, Mass in m (V3-Rohmasse x 0,933).
-2. STL-Schnittprofile (Breite je Hoehe) V3 gegen Kette + Laser-/Wolkentraufe zeichnen (Vorlage: Bild `modelle/schwabentor-1122/bestand/beweis_dachprofil_v3_gegen_1129a.png`); `audit/hoehe_gegen_dom1.json` lesen - rot bleibt rot, nie "Konflikt".
+2. STL-Schnittprofile (Breite je Hoehe) V3 gegen Kette + Laser-/Wolkentraufe zeichnen (Vorlage: Bild `modelle/schwabentor-1122/bestand/beweis_dachprofil_v3_gegen_1129a_FALSCHER_RAHMEN.png - erst V3 per ICP in den Kettenrahmen legen (dreiervergleich_1128/rahmen.json), sonst Rahmenfehler statt Bauweise`); `audit/hoehe_gegen_dom1.json` lesen - rot bleibt rot, nie "Konflikt".
 3. Foto-F1 (`tools/versuche/dreiervergleich_1128/dreiervergleich.py --fotos_alle_zonen`) nur als EIN Beleg: es sieht Silhouette, Hoehe, Pfostenzahl und Druckbarkeit kaum. Detailbild selbst ansehen.
 
 **B. Rezept je Bauteil (jeder Punkt Pflicht)**
