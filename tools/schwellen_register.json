@@ -1344,6 +1344,24 @@
    "herleitung": "tools/stand_huelle.py:kopiergrenze",
    "beleg": "29.11. Stand 032940: Stand selbst 1,8 GB (Kopie dessen, was der Lauf schreibt); offene Aussendateien 3,55 GB, davon Eingaben SfM-Punkte 0,37-1,9 GB / LoD2 1,5 GB / Wolke 0,55 GB = andere Datenklasse -> Fingerabdruck statt Kopie; Kopie kleinste zuerst bis 1 x Standgroesse (Stand hoechstens doppelt)",
    "wirkung": "nur Reproduzierbarkeit (Kopie vs. Fingerabdruck einer Aussendatei im eingefrorenen Stand), keine Gestalt, kein Bau"
+  },
+  "tools/uhr_variante.py:VEKTOR_F1_TOL": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "Nutzerauftrag 29.11.2026 (Rueckprojektions-Tor Uhr): Vektor-Baukasten nur wenn Foto-F1 >= Raster - 0,01; Groessenordnung = Standardfehler der gepaarten Foto-F1 je Zone (dreiervergleich SE 0,016-0,021)",
+   "wirkung": "Wahl Raster/Vektor der Turmuhr (Gestalt der Zeichen), nur zusammen mit Druckbar-Pruefung"
+  },
+  "tools/uhren_wandbild.py:UHR_INSEL_MM2": {
+   "klasse": "A",
+   "wert": 1.0,
+   "beleg": "Nutzerauftrag 29.11.2026: erhabene Teile < 1 mm^2 im Druck (1:87) = Insel = ROT; Druckmindestmass-Definition wie 0,8 mm",
+   "wirkung": "Druckbar-Pruefung der Uhr (Variante nur mit ok)"
+  },
+  "tools/uhren_wandbild.py:UHR_STEG_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 29.11.2026 aus Messung: Vektor-Baukasten 0,4-0,5 % (Rundungssaum der Rasterung 1 cm an Spitzen), Stand 1129 Raster f00 1,3 %/f01 0,7 %, Haarstrich-Probe test_uhr_variante 8,5 %; 2 % trennt Rastersaum von echten Stegen < 0,8 mm",
+   "wirkung": "Druckbar-Pruefung der Uhr (Variante nur mit ok)"
   }
  },
  "weitere": [

@@ -75,7 +75,7 @@ _TOR = ["oeffnungen_bogen", "oeffnungen_durchfahrt", "bauplan_oeffnungen_wandbil
 FAMILIEN = {
     "galerie": dict(stufen=_VORBAU, zonen=["vorbau_"]),
     "vordach": dict(stufen=_VORBAU + ["bauplan_vordach_profil"], zonen=["vordach_", "vorbau_"]),
-    "uhr": dict(stufen=["bauplan_uhren"], zonen=["uhr_"]),
+    "uhr": dict(stufen=["bauplan_uhren", "bauplan_uhren_variante"], zonen=["uhr_"]),      # 29.11.: + Rueckprojektions-Tor Raster/Vektor (tools/uhr_variante.py)
     "tor": dict(stufen=_TOR, zonen=["oeffnung_"]),
     "tor_durchfahrt": dict(stufen=_TOR, zonen=["oeffnung_"]),
     "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende",

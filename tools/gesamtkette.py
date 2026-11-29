@@ -1343,6 +1343,12 @@ def main():
                                          + ["--bild", os.path.join(Z, "audit", "linien_auto.jpg")], log, ok=(0, 3))[0]
                 beleg(B, "bauplan_linien", [li_j], t_li, altstand_beiseite=True, folge="Altstand beiseite - Generator baut KEINE Gesimse/Baender/Balkenkoepfe eines frueheren Laufs")
             if os.path.exists(gp_): bauen(B, "bauen_mit_bauplan", a.ziel, log)
+            # 29.11.2026 (Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt): Uhr RASTER (Zeichenmaske) gegen VEKTOR-Baukasten
+            # (bauteile.zifferblatt_vektor_flaeche, Masse uhren_wandbild.vektor_mass) - Messbauten beider Varianten, Foto-F1 der Uhr-Zonen (dreiervergleich, gleicher
+            # Fotosatz) + Druckbar-Pruefung; Vektor nur bei F1 >= Raster - 0,01 UND druckbar, sonst Raster (tools/uhr_variante.py, 'variante' in audit/uhren_auto.json).
+            uj_ = os.path.join(Z, "audit", "uhren_auto.json")
+            if os.path.exists(gp_) and os.path.exists(uj_) and os.environ.get("OHNE_UHR_VARIANTE") != "1":
+                erg_["uhr_variante_rc"] = lauf(B, "bauplan_uhren_variante", [PY, "-W", "ignore", "-I", "tools/uhr_variante.py", uj_, "--messen", ZJ, "--daten", D], log, ok=(0, 3, 4, 5), timeout=5400)[0]
             # 22.11.2026 (1122n: Bilderker fehlte ohne Meldung): Foto-F1 je gebautem Vorbau (teil_fotoform) - rc 2 = NICHT BELEGT (Praezision < 0,5), rc 3 = nichts zu pruefen
             vba_ = os.path.join(Z, "audit", "vorbauten_auto.json")
             if os.path.exists(gp_) and os.path.exists(vba_) and json.load(open(vba_)).get("fassaden"):

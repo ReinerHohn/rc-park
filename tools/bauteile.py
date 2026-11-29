@@ -1277,10 +1277,74 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
                 nadel=(float(nz), 0.03) if nz else None, n_haube=nh, phase_haube=phh, massstab=massstab), hq
 
 
+ROEMISCH = ("I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")     # Turmuhren: IIII statt IV (am Foto gegengeprueft: uhren_wandbild.vektor_mass richtung)
+
+
+def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
+    """VEKTOR-BAUKASTEN eines Zifferblatts (29.11.2026, Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt - Tor tools/uhr_variante.py).
+    V = Masse aus tools/uhren_wandbild.vektor_mass (alles aus der Zeichenmaske der Fotos): richtung, ra/ri, band (Randwulstbreiten), ziffer (r0/r1, Strichbreite b,
+    V/X-Breite wv, Abstand s), zeiger (Winkel Stunde/Minute im Ansichtsrahmen, Sonne mit Radius/Strahlen, Mond mit Mitte/Radius/Hoehlung, Pfeil, Schaft, Nabe).
+    Baukasten (ANNAHME) ist nur die Glyphenform: I = senkrechter Strich, V = zwei Schraegstriche zur Fussmitte, X = zwei Diagonalen, Fuss zur Mitte, IIII statt IV;
+    Mondsichel = Kreis minus Kreis 0,8 r um 0,45 r zur Hoehlung versetzt; Sonnenstrahlen Trapeze bis r_strahl.
+    DRUCKBAR per Bau: jeder Strich/Abstand >= d_min (0,8 mm bei 1:87), am Ende morphologische Oeffnung mit 0,9 d_min (Spitzen/Haarstriche weg).
+    Rueckgabe manifold3d CrossSection (m um die Scheibenmitte, x = +u, y = +z) - fuer relief_einsatz.koerper_uhr(G=...)."""
+    from manifold3d import CrossSection as CS, JoinType
+    d_min = float(d_min if d_min is not None else float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0)
+    sg = float(V.get("richtung", 1)); ra, ri = float(V["ra"]), float(V["ri"]); B = V["band"]; Zf = V["ziffer"]; Zg = V["zeiger"]
+    def poly(pts):
+        p = np.array(pts, float); p[:, 0] *= sg
+        if 0.5 * np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) < 0: p = p[::-1]
+        return CS([p.tolist()])
+    def kreis(c, r): return CS.circle(float(r), max(48, int(np.ceil(np.pi / np.arccos(max(1 - sehne / max(r, sehne), -1.0)))))).translate((sg * float(c[0]), float(c[1])))
+    def stab(p, q, b):
+        p = np.array(p, float); q = np.array(q, float); d = q - p; d = d / max(np.linalg.norm(d), 1e-9); s = np.array([-d[1], d[0]]) * b / 2
+        return poly([p + s, q + s, q - s, p - s])
+    def ring(r0, r1): return kreis((0, 0), r1) - kreis((0, 0), max(r0, 0.01))
+    vec = lambda w, r: np.array([np.sin(np.radians(w)), np.cos(np.radians(w))]) * r
+    # Randwulste an den gemessenen Kreisen (Breite gemessen, mindestens d_min)
+    G = ring(ra - max(float(B["rand_aussen"]), d_min), ra) + ring(ri - 0.5 * d_min, ri + max(float(B["rand_innen"]), 0.5 * d_min))
+    # Ziffern
+    bw = max(float(Zf["b"]), d_min); sp = max(float(Zf["s"]), d_min); wv = max(float(Zf["wv"]), 2 * bw + d_min); y0, y1 = float(Zf["r0"]), float(Zf["r1"])
+    for n_, txt in enumerate(ROEMISCH, 1):
+        psi = np.radians(30.0 * n_); rh = np.array([np.sin(psi), np.cos(psi)]); th_ = np.array([np.cos(psi), -np.sin(psi)])
+        P = lambda x, y: (x * th_ + y * rh).tolist()
+        br = [bw if c == "I" else wv for c in txt]; x = -0.5 * (sum(br) + sp * (len(txt) - 1)); gl = None
+        for c, w_ in zip(txt, br):
+            x0, x1 = x, x + w_; xm = 0.5 * (x0 + x1); x = x1 + sp; e = bw
+            if c == "I": t_ = stab(P(xm, y0), P(xm, y1), bw)
+            elif c == "V": t_ = stab(P(x0 + bw / 2, y1 + e), P(xm, y0 - e), bw) + stab(P(x1 - bw / 2, y1 + e), P(xm, y0 - e), bw)
+            else: t_ = stab(P(x0 + bw / 2, y1 + e), P(x1 - bw / 2, y0 - e), bw) + stab(P(x0 + bw / 2, y0 - e), P(x1 - bw / 2, y1 + e), bw)
+            t_ = t_ ^ poly([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]); gl = t_ if gl is None else gl + t_
+        G = G + gl
+    # Zeiger
+    bs = max(float(Zg["schaft_b"]), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
+    G = G + kreis((0, 0), max(float(Zg["nabe_r"]), d_min))
+    sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg["sonne_r"]), d_min); G = G + kreis(sonne, rs)
+    ns = int(Zg.get("sonne_strahlen") or 0); rst = float(Zg.get("sonne_r_strahl") or rs)
+    if ns >= 6 and rst > rs + d_min:
+        for k in range(ns):
+            a = 2 * np.pi * k / ns; u_ = np.array([np.sin(a), np.cos(a)]); v_ = np.array([u_[1], -u_[0]]); bb = max(0.6 * np.pi * rs / ns, d_min)
+            G = G + poly([sonne + 0.85 * rs * u_ + bb * v_, sonne + rst * u_ + 0.5 * d_min * v_, sonne + rst * u_ - 0.5 * d_min * v_, sonne + 0.85 * rs * u_ - bb * v_])
+    M_ = Zg.get("mond"); start = np.zeros(2)
+    if M_:
+        c = np.array([float(M_["x"]), float(M_["y"])]); R = max(float(M_["r"]), 2 * d_min); zu = -c / max(np.linalg.norm(c), 1e-9)
+        if M_.get("hoehlung") == "aussen": zu = -zu
+        G = G + (kreis(c, R) - kreis(c + 0.45 * R * zu, 0.8 * R)); start = c - 0.6 * R * zu            # Schaft endet im Ruecken der Sichel
+    G = G + stab(start, sonne, bs)
+    r_m = float(Zg["minute_r"]); pl = float(Zg.get("pfeil_l") or 0.0); pb = float(Zg.get("pfeil_b") or 0.0)
+    basis_ = r_m - pl if pl > d_min and pb > 2 * bs else r_m
+    G = G + stab(vec(mw + 180, float(Zg["gegen_r"])), vec(mw, basis_ + 0.5 * bs), bs)
+    if basis_ < r_m:
+        q_ = np.array([np.cos(np.radians(mw)), -np.sin(np.radians(mw))]); G = G + poly([vec(mw, basis_) + 0.5 * pb * q_, vec(mw, r_m), vec(mw, basis_) - 0.5 * pb * q_])
+    o = 0.45 * d_min
+    return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
+
+
 def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):      # 21.11.2026: Katalog-Ziffern/Zeiger aus (Nutzer: kein Baukasten) - nur die gemessenen Kreise
     """Turmuhren aus tools/uhren_wandbild.py (audit/uhren_auto.json, Kettenstufe 'bauplan', 21.11.2026; vorher nur Hand-Generator schwab_v3/martinstor_v4).
     Gemessen: Mitte, Aussen- und (falls belegt) Innendurchmesser im feinen Wandbild. Ring bis w_ring vor der Wandebene, Innenfeld bis w_feld (ANNAHME 10 / 6 cm wie schwab_v3);
-    details=True: Wand.zifferblatt (Wulste, 12 Ziffern, Zeiger) - Ziffernform/Zeit = ANNAHME. Ohne Innenkreis: Innenfeld = 0,66 x Aussen (ANNAHME, schwab_v3 3,52/5,36)."""
+    details=True: Wand.zifferblatt (Wulste, 12 Ziffern, Zeiger) - Ziffernform/Zeit = ANNAHME. Ohne Innenkreis: Innenfeld = 0,66 x Aussen (ANNAHME, schwab_v3 3,52/5,36).
+    29.11.2026: Verbot vom 21.11. (kein Baukasten) aufgehoben NUR mit Rueckprojektions-Tor - U["variante"] == "vektor" (tools/uhr_variante.py) baut zifferblatt_vektor_flaeche."""
     if not os.path.exists(datei): return koerper, []
     belege = []
     # 21.11.2026 (Kettenlauf 1121m: Abnahme 'Anzahl getrennte Koerper' = 2): die Schleife hatte die Wand um -0,15 m zurueckgesetzt (Korrektur 'wandversatz'), der Uhrring reichte
@@ -1300,12 +1364,24 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from relief_einsatz import koerper as _rk, koerper_uhr as _rku
                 b_ = wv_.get(fid, 0.0); t_ = 0.05 - b_
                 # 25.11.2026 (Nutzer: Uhr "verrauscht, verpixelt"): Vektorkonturen aus uhren_wandbild (glatt, senkrechte Flanken) statt Hoehenfeld; ohne Konturen (Guard) wie bisher
-                zk_ = _rku(zb_, tiefe=t_, flaeche=b_)
+                # 29.11.2026 (Nutzerentscheid 17:10, Baukasten mit Rueckprojektions-Tor): Variante 'vektor' = Glyphen/Zeiger aus zifferblatt_vektor_flaeche mit den
+                # Fotomassen U['vektor'] (uhren_wandbild.vektor_mass); gewaehlt von tools/uhr_variante.py (Foto-F1 beider Varianten + Druckbar-Pruefung) in U['variante'].
+                # UHR_VARIANTE=raster|vektor erzwingt eine Variante (nur fuer die Messbauten des Tors).
+                wahl_ = os.environ.get("UHR_VARIANTE") or U.get("variante") or "raster"
+                Gv_ = zifferblatt_vektor_flaeche(U["vektor"]) if wahl_ == "vektor" and U.get("vektor") else None
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_)
                 koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
-                belege.append(dict(seite="wand", element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt-Relief aus dem Wandbild", quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)",
+                vk_ = Gv_ is not None
+                belege.append(dict(seite="wand", element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),
+                                   quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)"
+                                          + (" + vektor_mass -> bauteile.zifferblatt_vektor_flaeche" if vk_ else ""),
                                    mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di, gold_anteil=float(Zz_["gold_anteil"]), wand_w=b_, zeiger_foto=U.get("zeiger_foto"),
-                                   hinweis="Gestalt (Ziffernfelder, Randwulst, Zeiger) aus dem Wandbild; Zeiger aus dem schaerfsten Einzelfoto (Uhrzeit dieses Fotos); ANNAHME Hoehen: Feld 6 cm, Ring 10 cm, Gold +7 cm (0,8 mm); Striche auf 0,8 mm verbreitert; audit/" + U["zifferblatt"][:-4] + ".jpg ansehen"))
+                                   variante="vektor" if vk_ else "raster", f1_vektor=U.get("f1_vektor"), f1_raster=U.get("f1_raster"),
+                                   hinweis=("Vektor: Kreise, Ziffernband, Zifferbreiten, Strichbreite, Zeigerwinkel, Sonne/Mond/Pfeil gemessen (U['vektor']); ANNAHME Glyphenform I/V/X (Baukasten), "
+                                            "Sichel-Innenkreis 0,8 r; Rueckprojektions-Tor tools/uhr_variante.py; " if vk_ else
+                                            "Gestalt (Ziffernfelder, Randwulst, Zeiger) aus dem Wandbild; Zeiger aus dem schaerfsten Einzelfoto (Uhrzeit dieses Fotos); Striche auf 0,8 mm verbreitert; ")
+                                           + "ANNAHME Hoehen: Feld 6 cm, Ring 10 cm, Gold +7 cm (0,8 mm); audit/" + U["zifferblatt"][:-4] + ".jpg ansehen"))
                 continue
             ring = W_.scheibe(U["u"], U["z"], da, min(-0.05, wv_.get(fid, 0.0) - 0.05), w_ring) - W_.scheibe(U["u"], U["z"], di, w_feld, w_ring + 0.05)
             koerper = koerper + ring
