@@ -772,6 +772,18 @@
    "beleg": "tiefste gesuchte Laibung 0,8 m (Mauerstaerke Stadttor-Obergeschoss; nischen_fenster plausibel bis 1,0); nur Suchbereich, kein Urteil",
    "wirkung": "Suchbereich der Innenkante"
   },
+  "tools/loch_gewaende.py:GEWAENDE_VOR_MIN": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Rahmung gilt als vorstehend ab 2 cm Sweep-Abstand (wie sweep_werte: Gewaendehoehe erst ab 0,02 plausibel); wirksam ist max(0,02, halber Sweep-Schritt) - Schwabentor-Sweep in 0,05-m-Schritten -> 0,025; 29.11. Teilbau 085535: f01, f03 unten/Mitte +0,00 (buendig), f03 oben/f04 -0,05 (nicht belegt); sollte aus der Sweep-Streuung im Wandring folgen",
+   "wirkung": "Bauart der Rahmung erhaben/buendig (RCPARK_GEWAENDE_BAUART=auto)"
+  },
+  "tools/loch_gewaende.py:GEWAENDE_STREU_MAX": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "Interquartil der Sweep-Tiefe im Gewaende hoechstens 0,08 m (1,5 Sweep-Schritte), sonst uneinig; 085535: IQR 0,00-0,05 an allen 5 Oeffnungen, synthetisch Streuung 0,15 -> IQR 0,20 = uneinig; sollte aus dem Sweep-Schritt folgen",
+   "wirkung": "Bauart der Rahmung belegt / nicht belegt"
+  },
   "tools/bauteile.py:RUND_VOR": {
    "klasse": "B",
    "wert": 0.0,

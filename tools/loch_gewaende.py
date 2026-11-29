@@ -87,6 +87,8 @@ TIEFENBELEG = True         # False = Stand vorher (Farbkante reicht), nur fuer R
 LOCH_TIEFE_MIN = 0.04      # m: Streifen mindestens so weit hinter der Wand -> Loch belegt (Sweep-Loch f01 selbst nur 0,05 tief; f03-Fugenstreifen 0,00)
 WAND_TOL = 0.03            # m: Streifen innerhalb +- so viel von der Wand -> Malkante
 LAIBUNG_AUS_FOTOS = True   # 29.11.2026 seiten_messen: Laibungstiefe aus den Fotokanten der Laibung, wenn nicht gemessen (False = Stand vorher)
+GEWAENDE_VOR_MIN = 0.02    # m: Rahmung (Gewaende) steht messbar vor dem Putz ab 2 cm Sweep-Abstand (wie sweep_werte: Gewaendehoehe erst ab 0,02 plausibel)
+GEWAENDE_STREU_MAX = 0.08  # m: Interquartilsabstand der Sweep-Tiefe im Gewaende hoechstens so gross, sonst uneinig (Tiefe nicht belegt)
 
 
 def wandfarbe(lab, d, bel, trennung=15.0, it=12):
@@ -620,6 +622,33 @@ def streifen_tiefe(npz, loch, seite, neu, ring=RING, min_gut=0.3):
     return dict(gilt=False, art="unbelegt", tiefe=round(t, 3), gut=round(g_s, 2), grund=f"Tiefe {t:+.2f} m weder Wand noch Loch (< {LOCH_TIEFE_MIN})")
 
 
+def gewaende_bauart_messen(npz, umriss, loch, ring=RING, min_gut=0.3, min_zellen=6):
+    """BAUART DER RAHMUNG AUS DER MESSUNG (29.11.2026, Nutzer zur Sandstein-Rahmung: 'das, was Sweet-Spot-maessig den Realismus erhoeht' -> die Messung entscheidet):
+    Ebenen-Sweep (Mehrfoto-Tiefe je Zelle) im Gewaende-Umriss ohne Loch gegen den Wandring (wie sweep_werte). d = Median Gewaende - Median Wand.
+    d >= GEWAENDE_VOR_MIN -> 'erhaben' (Staerke d); |d| < GEWAENDE_VOR_MIN -> 'buendig' (Malkante); zu wenig gute Zellen, Interquartilsabstand > GEWAENDE_STREU_MAX
+    oder d < -GEWAENDE_VOR_MIN (Rahmung hinter dem Putz?) -> 'unbelegt' (Bau: buendig + Vermerk). -> dict(bauart, tiefe, zellen, streuung, gut, grund)."""
+    import cv2
+    if npz is None or not umriss or len(umriss) < 3: return dict(bauart="unbelegt", grund="kein Ebenen-Sweep / kein Gewaende-Umriss")
+    w, gut = npz["w"], npz["gut"].astype(bool); c = float(npz["zelle"]); u0, z1 = float(npz["u0"]), float(npz["z1"]); H, W = w.shape
+    a_ = lambda u, z: (int(round((u - u0) / c)), int(round((z1 - z) / c)))
+    li = np.zeros((H, W), np.uint8); cv2.rectangle(li, a_(loch["u0"], loch["z1"]), a_(loch["u1"], loch["z0"]), 1, -1)
+    voll = li.copy(); P = np.array([[(u - u0) / c, (z1 - z) / c] for u, z in umriss]).round().astype(np.int32); cv2.fillPoly(voll, [P], 1)
+    g = cv2.erode(voll, np.ones((3, 3), np.uint8)).astype(bool) & ~cv2.dilate(li, np.ones((3, 3), np.uint8)).astype(bool)     # Randzellen weg (Kantenmischung)
+    k1, k0 = 2 * int(round(ring[1] / c)) + 1, 2 * int(round(ring[0] / c)) + 1
+    r = cv2.dilate(voll, np.ones((k1, k1), np.uint8)).astype(bool) & ~cv2.dilate(voll, np.ones((k0, k0), np.uint8)).astype(bool)
+    ng = int((g & gut).sum()); gg = float(gut[g].mean()) if g.any() else 0.0; gr = float(gut[r].mean()) if r.any() else 0.0
+    if ng < min_zellen or gg < min_gut or gr < min_gut:
+        return dict(bauart="unbelegt", zellen=ng, gut=round(gg, 2), grund=f"Tiefe nicht belegt ({ng} gute Zellen im Gewaende, gut {gg:.0%}/{gr:.0%})")
+    wg = w[g & gut]; wand = float(np.median(w[r & gut])); d = float(np.median(wg)) - wand; iqr = float(np.percentile(wg, 75) - np.percentile(wg, 25))
+    uq = np.unique(np.round(w[(g | r) & gut], 4)); df_ = np.diff(uq); schritt = float(df_[df_ > 1e-4].min()) if (df_ > 1e-4).any() else 0.0
+    vm = max(GEWAENDE_VOR_MIN, 0.5 * schritt)                                   # Sweep in Tiefenschritten (Schwabentor 0,05 m): darunter nicht unterscheidbar
+    out = dict(tiefe=round(d, 3), zellen=ng, streuung=round(iqr, 3), gut=round(gg, 2), sweep_schritt=round(schritt, 3), schwelle=round(vm, 3))
+    if iqr > GEWAENDE_STREU_MAX: return dict(out, bauart="unbelegt", grund=f"Tiefe nicht belegt (uneinig: Interquartil {iqr:.2f} m)")
+    if d >= vm: return dict(out, bauart="erhaben", grund=f"Rahmung {d:.2f} m vor dem Putz")
+    if d > -vm: return dict(out, bauart="buendig", grund=f"Rahmung in der Wandebene ({d:+.2f} m, Sweep-Schritt {schritt:.2f}) - Malkante")
+    return dict(out, bauart="unbelegt", grund=f"Tiefe nicht belegt (Rahmung {d:+.2f} m hinter dem Putz?)")
+
+
 def druck_min():
     return float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
 
@@ -673,11 +702,13 @@ def eintrag_anpassen(e, erg, npz, fenster_tiefe=0.12):
     elif e.get("tiefe") is None or "ANNAHME" in str(e.get("tiefe_quelle", "")):
         e["tiefe"] = e.get("tiefe") or fenster_tiefe; e["tiefe_quelle"] = f"ANNAHME {e['tiefe']} m (Sweep im Loch nicht messbar); Bau mindestens Druckmindestmass"
     if G:
-        e["gewaende"] = dict(umriss=G["umriss"], flaeche_m2=G["flaeche_m2"], hoehe=h if h is not None else round(druck_min(), 3),
+        bm_ = gewaende_bauart_messen(npz, G.get("umriss"), e)                    # 29.11.2026: Bauart der Rahmung aus der Messung (bauteile: RCPARK_GEWAENDE_BAUART=auto)
+        if bm_.get("bauart") == "erhaben": h = bm_["tiefe"]
+        e["gewaende"] = dict(umriss=G["umriss"], flaeche_m2=G["flaeche_m2"], bauart_mess=bm_, hoehe=h if h is not None else round(druck_min(), 3),
                              hoehe_quelle="Ebenen-Sweep (Gewaende gegen Wandring)" if h is not None else
                              "ANNAHME Druckmindestmass (MINMM x SCALE) - Sweep misst das Gewaende nicht (0,02-0,30 m vor der Wand)",
                              quelle="loch_gewaende: Nicht-Wand-Farbe am Loch im feinen Wandbild (Lab-Abstand zum Wandring > 3 x Median-Abstand im Ring, mind. 10)")
-        tx += f", Gewaende {G['flaeche_m2']:.2f} m2 ({len(G['umriss'])} Ecken)"
+        tx += f", Gewaende {G['flaeche_m2']:.2f} m2 ({len(G['umriss'])} Ecken), Bauart {bm_['bauart']} ({bm_.get('tiefe')} m, {bm_.get('zellen')} Zellen)"
     return tx
 
 
