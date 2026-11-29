@@ -730,6 +730,24 @@
    "beleg": "ab 0,10 m gemessener Laibung verschiebt die sichtbare Laibung die Wandbild-Lochkante um k x T >= 3 cm (k >= 0,3 bei Schraegfotos) = SEITE_TOL; 1122zj f04: T 0,25, Wandbild-Kante 0,24 statt 0,146 (9/11 Fotos); Fenster mit 0,05-m-Laibung (f01, f03) bleiben unberuehrt; sollte aus k-Verteilung der Fotos x T gegen SEITE_TOL folgen",
    "wirkung": "nicht angeschnittene Lochseiten zusaetzlich aus Mehrfotokanten ja/nein"
   },
+  "tools/loch_gewaende.py:LOCH_TIEFE_MIN": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "Streifen einer Lochvergroesserung gilt als Loch, wenn der Ebenen-Sweep ihn >= 0,04 m hinter dem Wandring zeigt: ueber WAND_TOL (0,03) + Sweep-Streuung; 29.11. Teilbau 085535: f03-Fugenstreifen +0,00 (Malkante), f01 links 0,10, f01 rechts 0,05 = Loch f01 selbst (sweep_werte 0,05); sollte aus der Sweep-Streuung im Wandring folgen",
+   "wirkung": "Vorderkanten-Vergroesserung des Lochs ja/nein (TIEFENBELEG)"
+  },
+  "tools/loch_gewaende.py:WAND_TOL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "Streifen innerhalb +-0,03 m der Wand = Wandebene -> MALKANTE (Farb-/Fugenkante); = SEITE_TOL, Sweep auf glattem Sandstein streut < 0,01 (f03 085535: Streifen +0,00, gut 99 %); sollte aus der Sweep-Streuung im Wandring folgen",
+   "wirkung": "Urteil Malkante statt 'Tiefe nicht belegt'"
+  },
+  "tools/loch_gewaende.py:LAIBUNG_SCHAERFE": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "laibung_aus_fotos: Abweichung Hinterkante-Vorderkante bei T* +- 0,10 m mindestens 2 x der Abweichung bei T* (deutliches Minimum); synthetisch Laibung 0,30: 0,32/0,28 klar, buendiges Fenster: Minimum am Gitterrand; sollte aus der Fotowinkel-Verteilung (k x 0,10 gegen SEITE_TOL) folgen",
+   "wirkung": "Laibungstiefe aus Fotokanten ja/nein ('kein Fotomass')"
+  },
   "tools/bauteile.py:RUND_VOR": {
    "klasse": "B",
    "wert": 0.0,
