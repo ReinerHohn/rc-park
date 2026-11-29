@@ -1557,6 +1557,90 @@
    "beleg": "2-Sigma-Faktor auf die robuste Streuung (1,4826 x MAD) der Zonen-F1 desselben Modells; Schwelle selbst aus den Daten (Stand 032940: Median 0,342, MAD 0,085 -> 0,091)",
    "wirkung": "nur Tor (gelb = naechste Teilbau-Runde)"
   },
+  "tools/kante_signiert.py:R_M": {
+   "klasse": "A",
+   "wert": 0.15,
+   "beleg": "Suchfenster der Fotokante +-0,15 m um die Modellkante = Foto-F1-Toleranz (teil_fotoform --schwelle 0,4 x Kappe 0,35 m = 0,14 m); groesserer Versatz ist ein Formfehler, den F1 schon meldet",
+   "wirkung": "nur Messung (Feld groesse), keine Gestalt"
+  },
+  "tools/kante_signiert.py:SCHRITT": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Abtastschritt 1/4 px im Grauwertprofil + Parabel-Unterpixel; Synthetik test_groesse_bauteile misst Versatz auf 0,15 px genau",
+   "wirkung": "nur Messung (Feld groesse)"
+  },
+  "tools/kante_signiert.py:TIEFE_ABS": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 29.11.: Nachbar 'dahinter' ab 2 cm Tiefensprung (Relief-Ziffern 1-2 cm vor der Wand zaehlen als Aussenkante; Zonen-Schnittkanten durch durchgehende Wand haben 0 cm und zaehlen nicht)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:TIEFE_REL": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "ANNAHME 29.11.: ... bzw. 0,2 % der Tiefe (Tiefenquantisierung des Rasterers bei 50 m Abstand ~1 cm)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:R_PX_MIN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "ANNAHME 29.11.: Suchfenster mindestens +-3 px (ferne Fotos, R_M unter 3 px), sonst findet die Parabel keine Spitze",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:R_PX_MAX": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 29.11.: hoechstens +-40 px (nahe Fotos), sonst greift das Fenster in Nachbarteile",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:MAX_RAND": {
+   "klasse": "C",
+   "wert": 4000,
+   "beleg": "Rechenzeit: hoechstens 4000 Randpunkte je Teil und Foto (gleichmaessig ausgeduennt), Median aendert sich darunter nicht messbar",
+   "wirkung": "nur Laufzeit"
+  },
+  "tools/kante_signiert.py:N_MIN": {
+   "klasse": "B",
+   "wert": 30,
+   "beleg": "ANNAHME 29.11.: Foto zaehlt fuer die Groesse ab 30 gefundenen Randpunkten (Median robust)",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Formfamilie aus >= 3 Fotos (CLAUDE.md), wie abdeckung_bauteile/endmodell_tor",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:PEAK_K": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.: Kante nur, wenn die Gradientenspitze >= 2 x Median des Profils (flache Profile = Wand gleicher Farbe hinter dem Teil); Synthetik test_groesse_bauteile findet 100 % der Rand-Kanten",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:GRAD_MIN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 29.11.: >= 4 Grauwerte/px (JPEG-Rauschen ~1-2)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:KANTE_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.: Kantenaufloesung + Kamera-Restfehler ~2 px (Synthetik misst auf 0,15 px genau, SfM-Rueckprojektion ~1 px, Unterpixel-Kante ~0,5 px); Untergrenze der Schwelle 'zu klein/zu gross' in m = 2 px x m/px der guten Fotos; sollte aus dem Rueckprojektionsfehler je Kamera folgen",
+   "wirkung": "nur Tor-Feld groesse (zu klein / zu gross -> naechste Teilbau-Runde)"
+  },
+  "tools/kante_signiert.py:K_SE": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 x Standardfehler des Medians (1,4826 x MAD / sqrt(n)) ueber die guten Fotos - Schwelle aus den Daten, wie bestand_tor k=2",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 29.11.: >= 3/4 der guten Fotos mit gleichem Vorzeichen (bei 3 Fotos alle 3; 2 gegen 1 ist keine Formfamilie, test_groesse_bauteile 'gemischte Vorzeichen')",
+   "wirkung": "nur Tor-Feld groesse"
+  },
   "tools/abdeckung_bauteile.py:RAND_R": {
    "klasse": "B",
    "wert": 0.3,

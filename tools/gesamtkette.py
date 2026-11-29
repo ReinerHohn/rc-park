@@ -445,7 +445,9 @@ def endmodell_tore(B, ZR, Z, D, log):
         rot = [r if isinstance(r, str) else f"{r.get('datei')}#{r.get('nr')} {r.get('name')}: {r.get('grund')}" for r in J.get("rot") or []]
         streng = J.get("modus") == "streng"
         for r_ in rot: print(("" if streng else "(melden) ") + name.upper() + " ROT: " + r_[:300], flush=True)
+        for g_ in (J.get("groesse") or [])[:30]: print("(melden) " + name.upper() + " GROESSE: " + str(g_)[:300], flush=True)   # 29.11.2026: Richtung zu klein/zu gross (Feld, kein eigenes Tor)
         notiz(B, name + "_urteil", not (rot and streng), modus=J.get("modus"), rot=[r_[:200] for r_ in rot[:30]], n_rot=len(rot),
+              **({"groesse": [str(g_)[:200] for g_ in J["groesse"][:30]], "naechste_teilbau": (J.get("naechste_teilbau") or [])[:40]} if J.get("groesse") else {}),
               **({"fehler": f"{len(rot)} rot: " + "; ".join(rot)[:400]} if rot and streng else {}),
               hinweis=(f"MELDEN (nicht Kette kippend): {len(rot)} rot - Bericht audit/{bericht}; Umschalten auf streng nur nach Nutzerfreigabe" if rot and not streng else ""))
 

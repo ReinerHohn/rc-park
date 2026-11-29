@@ -140,6 +140,8 @@ def auswerten(a, Z, quelle, stls):
             e["modelle"][nm] = dict(f1=round(float(np.mean(f1)), 3) if f1 else None, praez=round(float(np.mean(pr)), 3) if pr else None,
                                     recall=round(float(np.mean(rc)), 3) if rc else None, f1_je_foto={f: F[nm][z][f] for f in gem},
                                     phantom=z in (M[nm].get("phantom") or []))
+            G = __import__("kante_signiert").urteil_aus_bericht(je, fotos=set(gem))   # 29.11.2026: RICHTUNG (- = Modell kleiner als Foto) auf demselben Fotosatz
+            if G: e["modelle"][nm]["groesse"] = G
         e["n_fotos"] = len(gem)
         if len(gem) >= a.min_fotos:
             rang = sorted(stls, key=lambda nm: -e["modelle"][nm]["f1"]); e["rang"] = rang
@@ -159,7 +161,8 @@ def auswerten(a, Z, quelle, stls):
     for z, e in sorted(out["zonen"].items(), key=lambda kv: -(kv[1].get("spanne") or 0)):
         mz = f" | Fotos gewertet {e['n_fotos']} / wegen Maske ausgeschlossen {len(e.get('maske_ausgeschlossen') or [])}"
         if "rang" not in e: zeilen.append(f"{z}: kein Urteil ({e['n_fotos']} gemeinsame Fotos, < {a.min_fotos} nach Maske = kein Fotomass){mz}"); continue
-        mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {e['modelle'][nm]['praez']:.2f}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''})" for nm in e["rang"])
+        gz = lambda m: (lambda G: f", Groesse {G['urteil']} {G['d_m']:+.3f} m" if G and G.get("d_m") is not None else "")(m.get("groesse"))
+        mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {e['modelle'][nm]['praez']:.2f}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''}{gz(e['modelle'][nm])})" for nm in e["rang"])
         zeilen.append(f"{z}: Sieger {e['sieger']} {'klar' if e['klar'] else 'knapp'} (+{e['abstand_f1']:.3f}, SE {e['se']:.3f}, {e['n_fotos']} Fotos) - {mm}{mz}")
     open(os.path.join(a.aus, a.ergebnis_name + ".txt"), "w").write("\n".join(zeilen) + "\n"); print("\n".join(zeilen))
     return out

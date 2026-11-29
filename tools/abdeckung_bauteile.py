@@ -17,6 +17,8 @@ URTEIL je Bauteil:
                           sonst ertrinkt es in einer grossen Zone) oder die deckende Zone hat < MIN_FOTOS gewertete Fotos.
   GELB 'naechste Teilbau-Runde'  Zonen-F1 < Median - K_GELB x 1,4826 x MAD der F1 aller gemessenen Zonen desselben Modells (Schwelle aus den Daten).
   GRUEN sonst.
+  GROESSE (29.11.2026, Feld je Bauteil, kein eigenes Tor): Richtung der Abweichung aus DERSELBEN Rueckprojektion (teil_fotoform Feld 'groesse', tools/kante_signiert.py):
+          'zu klein' / 'zu gross' = Median des vorzeichenbehafteten Kantenabstands ueber die guten Fotos jenseits der Schwelle + Mehrheit -> Liste 'groesse', naechste_teilbau.
 Ausgabe audit/abdeckung_bauteile.json: bauteile[], rot[], gelb[], naechste_teilbau[], schwelle_gelb. Modus melden (rc 0, Zeilen 'ABDECKUNG ROT/GELB') | streng (rc 5 bei rot).
 Verwandt: tools/endmodell_tor.py (Zonen + Messung am fertigen Modell), tools/bestand_tor.py, tools/versuche/dreiervergleich_1128/dreiervergleich.py (--zonen_modell),
 tools/abdeckung_meldung.py (anderes Thema: Fotoabdeckung der Waende durch Zusatzfotos).
@@ -141,7 +143,7 @@ def schwelle_gelb(mess):
 
 def urteilen(B, Z, mess):
     """B Bauteile, Z {zone: dict(geo)}, mess {zone: dict(f1, n)} -> dict(bauteile, rot, gelb, naechste_teilbau, schwelle_gelb)."""
-    sg, sinfo = schwelle_gelb(mess); erg = []; rot = []; gelb = []
+    sg, sinfo = schwelle_gelb(mess); erg = []; rot = []; gelb = []; groesse = []
     for b in B:
         dz = [z for z, e in Z.items() if e.get("geo") and deckt(e["geo"], b["geo"])]
         gm = [z for z in dz if (mess.get(z) or {}).get("f1") is not None and (mess[z].get("n") or 0) >= MIN_FOTOS]
@@ -155,9 +157,15 @@ def urteilen(B, Z, mess):
             if sg is not None and mess[z]["f1"] < sg:
                 e["urteil"] = "GELB"; gelb.append(f"{b['name']}: Zone {z} F1 {mess[z]['f1']:.3f} < {sg:.3f} ({mess[z]['n']} Fotos) - naechste Teilbau-Runde")
             else: e["urteil"] = "GRUEN"
+            G = mess[z].get("groesse")   # 29.11.2026 RICHTUNG aus derselben Rueckprojektion (kante_signiert): zu klein / zu gross = Feld, kein eigenes Tor
+            if G:
+                e["groesse"] = G
+                if G.get("urteil") in ("zu klein", "zu gross"):
+                    groesse.append(f"{b['name']}: Zone {z} {G['urteil'].upper()} um {abs(G['d_m']):.3f} m ({G['d_px']:+.1f} px, Schwelle {G['schwelle_m']:.3f} m, "
+                                   f"Mehrheit {G['mehrheit']:.0%} von {G['n_gut']} guten Fotos) - naechste Teilbau-Runde")
         erg.append(e)
-    nt = sorted({e["name"] for e in erg if e["urteil"] in ("ROT", "GELB")})
-    return dict(bauteile=erg, rot=rot, gelb=gelb, naechste_teilbau=nt, schwelle_gelb=None if sg is None else round(sg, 4), schwelle_info=sinfo,
+    nt = sorted({e["name"] for e in erg if e["urteil"] in ("ROT", "GELB") or (e.get("groesse") or {}).get("urteil") in ("zu klein", "zu gross")})
+    return dict(bauteile=erg, rot=rot, gelb=gelb, groesse=groesse, naechste_teilbau=nt, schwelle_gelb=None if sg is None else round(sg, 4), schwelle_info=sinfo,
                 konstanten=dict(UEBERLAPP_MIN=UEBERLAPP_MIN, ANTEIL_MIN=ANTEIL_MIN, MIN_FOTOS=MIN_FOTOS, K_GELB=K_GELB))
 
 
@@ -166,10 +174,10 @@ def mess_lesen(a):
     if a.dv:
         J = json.load(open(a.dv)); out = {}
         for z, e in (J.get("zonen") or {}).items():
-            m = (e.get("modelle") or {}).get(a.modell) or {}; out[z] = dict(f1=m.get("f1"), n=e.get("n_fotos") or 0)
+            m = (e.get("modelle") or {}).get(a.modell) or {}; out[z] = dict(f1=m.get("f1"), n=e.get("n_fotos") or 0, groesse=m.get("groesse"))
         return out
     J = json.load(open(a.mess)) if a.mess and os.path.exists(a.mess) else {}
-    return {z: dict(f1=e.get("f1"), n=e.get("n") or 0) for z, e in (J.get("zonen") or {}).items()}
+    return {z: dict(f1=e.get("f1"), n=e.get("n") or 0, groesse=e.get("groesse")) for z, e in (J.get("zonen") or {}).items()}
 
 
 def main(argv=None):
@@ -197,6 +205,7 @@ def main(argv=None):
     U.update(modus=a.modus, zonen_quelle=a.zonen or "endmodell_tor.zonen_ableiten + Bestand", mess_quelle=a.dv or a.mess, modell=a.modell)
     for r in U["rot"]: print(("(melden) " if a.modus == "melden" else "") + "ABDECKUNG ROT: " + r, flush=True)
     for g in U["gelb"]: print("ABDECKUNG GELB: " + g, flush=True)
+    for g in U["groesse"]: print("ABDECKUNG GROESSE: " + g, flush=True)
     n = {k: sum(1 for e in U["bauteile"] if e["urteil"] == k) for k in ("GRUEN", "GELB", "ROT")}
     print(f"ABDECKUNG: {len(B)} Bauteile - gruen {n['GRUEN']}, gelb {n['GELB']}, rot {n['ROT']} (Schwelle gelb {U['schwelle_gelb']})")
     aus = a.aus or os.path.join(od, "audit", "abdeckung_bauteile.json"); os.makedirs(os.path.dirname(aus), exist_ok=True)

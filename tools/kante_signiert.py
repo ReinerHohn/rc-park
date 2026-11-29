@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""kante_signiert.py - VORZEICHENBEHAFTETER KANTENABSTAND Modellsilhouette -> Fotokante je Bauteil und Foto (29.11.2026, Groessen-Tor).
+
+Anlass (Nutzer 29.11. 20:05, Vektor-Uhr der Kette: roemische Ziffern zu klein, Zeiger reichen nicht bis in den Ring; "Das muss generell gelten fuer alle
+Formen. Im V3-Bau war es perfekt"): Foto-F1/Praezision/Recall sind VORZEICHENLOS - ein Teil, das rundum 5 cm zu klein ist, hat fast dieselbe F1 wie eins,
+das 5 cm zu gross ist (beide Kanten liegen innerhalb der Toleranz 0,14 m). Ein systematischer Schrumpf- oder Bläh-Bias der Kette bleibt so unsichtbar.
+
+VORZEICHEN (fest, ueberall gleich): d = Lage der MODELLkante minus Lage der FOTOkante entlang der AUSSEN-Normalen der Modellsilhouette.
+  d > 0  Modellkante liegt AUSSERHALB der Fotokante = Modell ZU GROSS
+  d < 0  Modellkante liegt INNERHALB der Fotokante  = Modell ZU KLEIN (Schrumpf)
+Einheit px (Foto) und m (d_px x Teiltiefe / f).
+
+VERFAHREN je Teil und Foto (rein numpy/cv2, der Aufrufer liefert die Render):
+ 1. silhouette_rand: Randpixel des sichtbaren Teils, deren 4-Nachbar NICHT zum Teil gehoert UND dort nichts naeher als das Teil liegt (Hintergrund oder
+    weiter hinten liegende Flaeche) = echte Aussenkante. Verdeckungsraender (Nachbar liegt VOR dem Teil) zaehlen nicht - dort ist die Fotokante die des Verdeckers.
+    Aussennormale aus der geglaetteten Teilmaske. Modellkante = Pixelmitte + 0,5 x max(|nx|,|ny|) px nach aussen (Pixel i deckt [i-0,5, i+0,5], render_kern).
+ 2. profil_versatz: Grauwertprofil entlang der Normalen (+-R px, R aus R_M Metern ueber die Teiltiefe), Fotokante = Ort des STAERKSTEN Gradienten
+    (Unterpixel per Parabel). Kein "naechste Canny-Kante": Steinfugen INNEN wuerden die Suche systematisch nach innen ziehen (Schrumpf-Messfehler).
+    Profil ohne klare Kante (Spitze < PEAK_K x Median des Profils oder < GRAD_MIN) oder Spitze am Fensterrand = verworfen.
+ 3. zusammenfassen: Median/MAD/Quartile von d (px und m), Anteil gefundener Kanten, Schaerfe (Laplace-Varianz im Teilbereich) und px je m fuer die Fotowahl.
+
+Konstanten im Register tools/schwellen_register.json (R_M, PEAK_K, GRAD_MIN, MAX_RAND, TIEFE_ABS/TIEFE_REL).
+Verwandt: tools/teil_fotoform.py (ruft messen() je Teil und Foto, Feld 'groesse'), tools/groesse_bauteile.py (Groessen-Tor: Mehrheit/MAD ueber gute Fotos),
+tools/kanten_richtung.py (03.11.: Kantenversatz dx/dy je Bauteil aus Kostenkarten - vorzeichenbehaftet, aber ohne Aussen/Innen und ueber die geglaetteten
+Fotokanten; Befund damals ~-0,5 px Pixelkonventions-Offset - hier durch Schritt 1 korrigiert).
+Test: tools/test_groesse_bauteile.py (synthetisch: Scheibe r gegen Foto r+2 px -> d = -2 px, Steinfugen innen verschieben nichts).
+"""
+import numpy as np
+import cv2
+
+R_M = 0.15        # Suchfenster +- 0,15 m um die Modellkante (= Foto-F1-Toleranz 0,4 x 0,35 m = 0,14 m; groesserer Versatz ist ohnehin ein Formfehler)
+R_PX_MIN = 3      # mindestens +-3 px (ferne Fotos), hoechstens R_PX_MAX
+R_PX_MAX = 40
+PEAK_K = 2.0      # Spitze des Gradientenprofils >= 2 x Median des Profils (sonst keine klare Kante, z. B. Wand gleicher Farbe hinter dem Teil)
+GRAD_MIN = 4.0    # ... und >= 4 Grauwerte/px (Rauschen jpg ~1-2)
+MAX_RAND = 4000   # hoechstens so viele Randpunkte je Teil und Foto (gleichmaessig ausgeduennt)
+TIEFE_ABS = 0.02  # Nachbar gilt als 'dahinter', wenn seine Tiefe > Teiltiefe + max(2 cm, 0,2 % der Tiefe) (Relief-Ziffern 1-2 cm vor der Wand zaehlen)
+TIEFE_REL = 0.002
+SCHRITT = 0.25    # Abtastschritt im Profil [px]
+
+
+def silhouette_rand(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL):
+    """-> (ys, xs, ny, nx) Aussenrand des sichtbaren Teils mit Aussennormale (Bildkoordinaten des uebergebenen Ausschnitts).
+    teil_fin: Teil hat Flaeche (bool), teil_vis: davon sichtbar (nicht verdeckt), teil_d: Tiefe des Teils (inf leer), modell_d: Tiefe des ganzen Modells."""
+    H, W = teil_fin.shape
+    vis = teil_vis.astype(bool); fin = teil_fin.astype(bool)
+    md = np.where(np.isfinite(modell_d), modell_d, np.inf).astype(np.float64); td = np.where(np.isfinite(teil_d), teil_d, np.inf).astype(np.float64)
+    rand = np.zeros((H, W), bool)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        ys0, ys1 = max(0, -dy), H - max(0, dy); xs0, xs1 = max(0, -dx), W - max(0, dx)
+        p = (slice(ys0, ys1), slice(xs0, xs1)); q = (slice(ys0 + dy, ys1 + dy), slice(xs0 + dx, xs1 + dx))
+        dp = td[p]; dq = md[q]
+        hinten = ~np.isfinite(dq) | (dq > dp + np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(dp), dp, 0)))
+        rand[p] |= vis[p] & ~fin[q] & hinten
+    rand[0, :] = rand[-1, :] = False; rand[:, 0] = rand[:, -1] = False          # Bildrand: Kante ausserhalb unbekannt
+    ys, xs = np.nonzero(rand)
+    if not len(ys): return ys, xs, np.zeros(0), np.zeros(0)
+    g = cv2.GaussianBlur(fin.astype(np.float32), (0, 0), 1.5)
+    gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
+    ny, nx = -gy[ys, xs], -gx[ys, xs]; nn = np.hypot(ny, nx); ok = nn > 1e-6
+    return ys[ok], xs[ok], ny[ok] / nn[ok], nx[ok] / nn[ok]
+
+
+def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT):
+    """-> (d_px, ok): d = Modellkante - Fotokante entlang der Aussennormalen [px] je Randpunkt (siehe Kopf), ok = klare Kante gefunden."""
+    n = len(ys)
+    if not n: return np.zeros(0), np.zeros(0, bool)
+    t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)            # Pixelmitte -> Modellkante (Pixel deckt [i-0,5, i+0,5])
+    tt = t[None, :] + off[:, None]                                               # Profil um die MODELLkante
+    mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
+    g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 0.8)
+    P = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
+    D = np.abs(np.gradient(P, schritt, axis=1))
+    D[~np.isfinite(D)] = 0.0
+    k = np.argmax(D, axis=1); pk = D[np.arange(n), k]; med = np.median(D, axis=1)
+    ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & np.isfinite(P).all(1)
+    kk = np.clip(k, 1, len(t) - 2); a, b, c = D[np.arange(n), kk - 1], D[np.arange(n), kk], D[np.arange(n), kk + 1]
+    den = a - 2 * b + c; sub = np.where(np.abs(den) > 1e-9, 0.5 * (a - c) / den, 0.0); sub = np.clip(sub, -0.5, 0.5)
+    t_foto = t[kk] + sub * schritt                                               # Fotokante relativ zur Modellkante (+ = aussen)
+    return (-t_foto).astype(np.float64), ok                                      # d = Modell - Foto
+
+
+def bild(im, P, d_med=None, schritt=12, skala=4.0):
+    """Pruefbild (BGR): Modellkante gruen, je schritt-tem Randpunkt ein Pfeil Modellkante -> Fotokante (x skala verlaengert, rot = Fotokante AUSSEN = Modell zu klein,
+    blau = Fotokante INNEN = Modell zu gross); Ausschnitt um das Teil."""
+    out = im.copy() if im.ndim == 3 else cv2.cvtColor(im.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    ys, xs, ny, nx, d, ok = (P[k] for k in ("ys", "xs", "ny", "nx", "d", "ok"))
+    for y, x in zip(ys, xs): out[y, x] = (0, 255, 0)
+    for i in range(0, len(ys), schritt):
+        if not ok[i]: continue
+        t = -d[i]; p0 = (int(round(xs[i])), int(round(ys[i]))); p1 = (int(round(xs[i] + nx[i] * t * skala)), int(round(ys[i] + ny[i] * t * skala)))
+        cv2.arrowedLine(out, p0, p1, (0, 0, 255) if t > 0 else (255, 120, 0), 1, tipLength=0.3)
+    y0, y1, x0, x1 = max(0, ys.min() - 30), min(out.shape[0], ys.max() + 30), max(0, xs.min() - 30), min(out.shape[1], xs.max() + 30)
+    out = out[y0:y1, x0:x1].copy()
+    if d_med is not None: cv2.putText(out, f"d {d_med:+.1f} px (- = Modell zu klein)", (4, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+    return out
+
+
+def schaerfe(gray, maske):
+    """Laplace-Varianz im Teilbereich (Fotowahl 'scharf'); None, wenn zu wenig Pixel."""
+    if maske.sum() < 50: return None
+    L = cv2.Laplacian(gray.astype(np.float32), cv2.CV_32F, ksize=3)
+    return float(L[maske].var())
+
+
+def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False):
+    """Je Teil und Foto -> dict(n_rand, n, anteil, d_px, d_m, q25_m, q75_m, mad_px, tiefe_m, m_je_px, px_je_m, r_px, schaerfe) oder None (kein Aussenrand).
+    gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht."""
+    ys, xs, ny, nx = silhouette_rand(teil_fin, teil_vis, teil_d, modell_d)
+    if stoer is not None and len(ys):
+        st = cv2.dilate(stoer.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; keep = ~st[ys, xs]; ys, xs, ny, nx = ys[keep], xs[keep], ny[keep], nx[keep]
+    if len(ys) < 20: return None
+    if len(ys) > max_rand:
+        sel = np.linspace(0, len(ys) - 1, max_rand).astype(int); ys, xs, ny, nx = ys[sel], xs[sel], ny[sel], nx[sel]
+    z = float(np.median(teil_d[ys, xs])); m_px = z / float(f_px)
+    r_px = float(np.clip(r_m / max(m_px, 1e-9), R_PX_MIN, R_PX_MAX))
+    d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px)
+    P = dict(ys=ys, xs=xs, ny=ny, nx=nx, d=d, ok=ok) if punkte else None
+    out = dict(n_rand=int(len(ys)), n=int(ok.sum()), anteil=round(float(ok.mean()), 3), tiefe_m=round(z, 3), m_je_px=round(m_px, 5), px_je_m=round(1.0 / max(m_px, 1e-9), 2),
+               r_px=round(r_px, 2), schaerfe=(lambda s: None if s is None else round(s, 2))(schaerfe(gray, teil_vis.astype(bool))))
+    if punkte: out["_punkte"] = P
+    if ok.sum() < 20: return dict(out, d_px=None, d_m=None)
+    dd = d[ok]; med = float(np.median(dd)); mad = float(np.median(np.abs(dd - med)))
+    q25, q75 = np.percentile(dd, [25, 75])
+    return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
+                aussen_anteil=round(float((dd > 0).mean()), 3))
+
+
+# ---- Urteil je Bauteil (Zone) ueber die Fotos: Feld 'groesse' im Ergebnis der vorhandenen Tore (endmodell_tor, abdeckung_bauteile, dreiervergleich) ----
+N_MIN = 30         # gefundene Randpunkte je Foto, sonst zaehlt das Foto fuer die Groesse nicht
+MIN_FOTOS = 3      # Formfamilie aus >= 3 Fotos (CLAUDE.md), wie abdeckung_bauteile/endmodell_tor
+KANTE_PX = 2.0     # ANNAHME: Kantenaufloesung + Kamera-Restfehler ~2 px (Synthetik misst auf 0,15 px genau, SfM-Rueckprojektion ~1 px, Unterpixel-Kante ~0,5 px)
+K_SE = 2.0         # ... und mindestens 2 x Standardfehler des Medians ueber die guten Fotos (1,4826 x MAD / sqrt(n)) - Schwelle aus den Daten
+MEHRHEIT = 0.75    # mindestens 3/4 der guten Fotos zeigen dasselbe Vorzeichen (bei 3 Fotos alle 3: 2 gegen 1 ist keine Formfamilie)
+
+
+def gute_fotos(je):
+    """je {foto: groesse-dict} -> sortierte Liste guter Fotos (V3-Rezept B1: scharf + nah; frei = Stoermaske schon in teil_fotoform):
+    Rang nach px_je_m + Rang nach Schaerfe, obere Haelfte, mindestens MIN_FOTOS (sonst alle)."""
+    ff = [f for f, g in je.items() if g and g.get("d_m") is not None and (g.get("n") or 0) >= N_MIN]
+    if len(ff) <= MIN_FOTOS: return sorted(ff)
+    def rang(key):
+        v = sorted(ff, key=lambda f: -(je[f].get(key) or 0)); return {f: i for i, f in enumerate(v)}
+    rn, rs = rang("px_je_m"), rang("schaerfe")
+    best = sorted(ff, key=lambda f: (rn[f] + rs[f], f))
+    return sorted(best[:max(MIN_FOTOS, (len(ff) + 1) // 2)])
+
+
+def urteil(je, praez_recall=None):
+    """je {foto: groesse-dict aus messen()} (+ optional {foto: (praez, recall)}) -> dict(urteil 'zu klein'|'zu gross'|'passt'|'kein Urteil', d_m, d_px, schwelle_m,
+    mehrheit, n_gut, fotos_gut, je_foto {foto: d_m}, r_durch_p). Vorzeichen: - = Modell kleiner als Foto."""
+    gut = gute_fotos(je); out = dict(n_fotos=sum(1 for g in je.values() if g and g.get("d_m") is not None), n_gut=len(gut), fotos_gut=gut,
+                                     je_foto={f: g.get("d_m") for f, g in sorted(je.items()) if g and g.get("d_m") is not None})
+    if praez_recall:
+        rp = [r / p for p, r in praez_recall.values() if p and p > 0 and r is not None]
+        rpg = [praez_recall[f][1] / praez_recall[f][0] for f in gut if f in praez_recall and praez_recall[f][0]]
+        out.update(r_durch_p=round(float(np.median(rp)), 3) if rp else None, r_durch_p_gut=round(float(np.median(rpg)), 3) if rpg else None)
+    if len(gut) < MIN_FOTOS: return dict(out, urteil="kein Urteil", grund=f"{len(gut)} Fotos mit Aussenkante < {MIN_FOTOS}")
+    d = np.array([je[f]["d_m"] for f in gut]); dp = np.array([je[f]["d_px"] for f in gut]); mpx = float(np.median([je[f]["m_je_px"] for f in gut]))
+    D = float(np.median(d)); mad = float(np.median(np.abs(d - D))); se = 1.4826 * mad / np.sqrt(len(d))
+    S = max(KANTE_PX * mpx, K_SE * se); sg = np.sign(D) if D else 0.0
+    mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
+    u = "passt"
+    if abs(D) > S and mh >= MEHRHEIT: u = "zu klein" if D < 0 else "zu gross"
+    return dict(out, urteil=u, d_m=round(D, 4), d_px=round(float(np.median(dp)), 2), mad_m=round(mad, 4), schwelle_m=round(S, 4), m_je_px=round(mpx, 5),
+                mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
+
+
+def urteil_aus_bericht(je_teil, fotos=None):
+    """teil_fotoform-Bericht eines Teils {foto: e} -> urteil() (liest e['groesse'], e['praez'], e['recall']); fotos = nur diese (gemeinsamer Satz); None ohne Groessenfelder."""
+    E = {f: e for f, e in je_teil.items() if not f.startswith("_") and isinstance(e, dict) and (fotos is None or f in fotos)}
+    G = {f: e.get("groesse") for f, e in E.items() if e.get("groesse")}
+    if not G: return None
+    return urteil(G, {f: (e.get("praez"), e.get("recall")) for f, e in E.items() if "praez" in e})

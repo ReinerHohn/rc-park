@@ -160,6 +160,9 @@ def urteilen(neu_m, bestand, praez_min=0.5, min_fotos=3, k=2.0):
         f1 = [BT.f1_von(v) for f, v in je.items() if not f.startswith("_")]; f1 = [x for x in f1 if x is not None]
         if len(pp) < min_fotos: erg[z] = dict(urteil="kein Urteil", n=len(pp), grund=f"{len(pp)} beurteilbare Fotos < {min_fotos}"); continue
         pm = float(np.median(pp)); erg[z] = dict(urteil="BELEGT" if pm >= praez_min else "NICHT BELEGT", praez=round(pm, 4), f1=round(float(np.median(f1)), 4), n=len(pp))
+        # 29.11.2026 (Nutzer: Uhr-Ziffern zu klein, "gilt fuer alle Formen"): dieselbe Rueckprojektion meldet zusaetzlich die RICHTUNG (kante_signiert: - = Modell kleiner als Foto)
+        G = __import__("kante_signiert").urteil_aus_bericht(je)
+        if G: erg[z]["groesse"] = G
         if pm < praez_min: rot.append(f"{z} NICHT BELEGT: Praezision {pm:.3f} < {praez_min} ({len(pp)} Fotos) - gebaute Kanten liegen nicht auf Fotokanten")
     alle = True
     if bestand:
