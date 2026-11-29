@@ -93,6 +93,15 @@ try:
     pruef(rc == 0 and "QUELLE ROT:" in out.getvalue(), "4c. melden: rc 0 + Zeilen 'QUELLE ROT'")
     with contextlib.redirect_stdout(io.StringIO()): rc = QW.main([op, "--modus", "streng"])
     pruef(rc == 5, f"4d. streng: rc 5 (rc {rc})")
+    # 4e/4f (29.11.2026, Spec H0 R3/R7): der Nachweisbefehl der Spec nannte den ORDNER statt objekt.json -> '0 Eintraege, 0 rot', rc 0 = falsches Gruen.
+    out = io.StringIO()
+    qp = os.path.join(od, "audit", "quellen_waechter.json"); os.remove(qp)       # sonst liest die Pruefung den Bericht von 4d
+    with contextlib.redirect_stdout(out): rc = QW.main([od])
+    Qo = json.load(open(qp)) if os.path.exists(qp) else dict(geprueft=-1, rot=[])
+    pruef(rc == 0 and Qo["geprueft"] == Q["geprueft"] and len(Qo["rot"]) == len(Q["rot"]) and Q["geprueft"] > 0, f"4e. Objekt-ORDNER statt objekt.json: gleiches Urteil ({Qo['geprueft']} geprueft, {len(Qo['rot'])} rot; Datei {Q['geprueft']}/{len(Q['rot'])})")
+    leer = os.path.join(os.path.dirname(od), "leer_objekt"); os.makedirs(leer, exist_ok=True); out = io.StringIO()
+    with contextlib.redirect_stdout(out): rc = QW.main([leer])
+    pruef(rc == 3 and "NICHT GEPRUEFT" in out.getvalue(), f"4f. nichts zu pruefen (kein elemente.json/koerper_auto.json) -> rc 3 'NICHT GEPRUEFT', nie stilles Gruen (rc {rc}: {out.getvalue().strip()[:120]})")
 
     # 5. gesamtkette
     import gesamtkette as GK

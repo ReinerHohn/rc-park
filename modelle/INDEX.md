@@ -45,7 +45,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 ## Logbuecher
 - `modelle/LOGBUCH_GIEBEL_OST_KREIS1_2026-11-10.md` (1 kB) Logbuch Kreis1 Fehlteil fk_+16_+0_+26 (Ost-Staffelgiebel), 2026-11-10
 - `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (74 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (37 Abschnitte)
-- `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (215 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (58 Abschnitte)
+- `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (217 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (60 Abschnitte)
 
 ## Sonstiges
 - `modelle/ANALYSE_SACKGASSEN_2026-11-21.md` (3 kB) Analyse: Warum 19.-21.11.2026 in Sackgassen (Auftrag Nutzer 21.11. 09:57)
@@ -77,8 +77,10 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/PIPELINE_LERNREGISTER.md` (7 kB) Pipeline-Lernregister (objektübergreifend)
 - `modelle/PLAN_HANDMODELL_IN_KETTE.md` (10 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab")
 - `modelle/PLAN_NACHT_2026-11-21.md` (7 kB) Nachtplan 21./22.11.2026 – Schwabentor fertig aus der Kette (für einfache Agenten)
+- `modelle/PROOF_H0_TEIL_FUER_TEIL.md` (19 kB) PROOF: Beleg-Buch zu `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (Skill `spec build`, ab 29.11.2026) -> Inhalt `modelle/inhalt/PROOF_H0_TEIL_FUER_TEIL.md` (9 Abschnitte)
 - `modelle/PROTOKOLL_VALIDATOR.md` (18 kB) Protokoll: Einheitlicher vollautomatischer Modell-Validator
 - `modelle/QUELLEN_REGISTER.md` (7 kB) QUELLEN-REGISTER — kanonische Liste ALLER Datenquellen für Bauwerks-/Geländemodelle
+- `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (14 kB) SPEC: H0-Modell Teil fuer Teil aus Fotokanten (Kantenmodell -> Projektion in Fotos -> Fehler -> naechste Runde)
 - `modelle/SPEC_SCHWABENTOR_DEMONSTRATOR.md` (4 kB) SPEC: Schwabentor-Demonstrator (Freiburg) inkl. Brücke
 - `modelle/SPEC_VERFAHREN_RUNPOD_2026-11-27.md` (9 kB) SPEC: Neue Verfahren mit Runpod erproben, um druckbare H0-Modelle aus Bildern besser zu erreichen (27.11.2026)
 - `modelle/SPEC_VOLLAUTOMATIK_FOTOS_ZU_3D.md` (7 kB) SPEC: "Ich fotografiere nur" - Vollautomatik Fotos -> druckbares 3D-Modell
@@ -90,4 +92,4 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/WIDERSPRUECHE.md` (2 kB) Widerspruchsliste: gleiche Groesse, verschiedene Werte (mit Status)
 
 ## Objekte (modelle/<objekt>/: objekt.json, masstabelle.json, MASSNACHWEIS.md, audit/)
-`hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_grob3`, `martinstor`, `martinstor_gk`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`
+`hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_grob3`, `martinstor`, `martinstor_gk`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`, `schwabentor-1122`

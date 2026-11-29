@@ -538,24 +538,31 @@ def sohlbank(koerper, W, sb, druck_min=None, einbinden=0.10):
     return koerper + W.kasten(u0, u1, z0, z1, wf - einbinden, wf + d), ann
 
 
-def linien_profil(W, u0, u1, profil, wf, einbinden=0.10, druck_min=None):
+def linien_profil(W, u0, u1, profil, wf, einbinden=0.10, druck_min=None, w_rueck=None):
     """WAAGERECHTES LINIEN-BAUTEIL (Gesims/Band/Verdachung, 24.11.2026) als Prisma ueber u0..u1: Querschnitt = konvexe Huelle der gemessenen Kantenpunkte
     (z, Ausladung a ab der Koerperflaeche wf) + Rueckseite 'einbinden' m IN der Flaeche. Ausladung/Hoehe unter Druckmindestmass werden angehoben (Vermerk).
+    w_rueck (29.11.2026, Kontakt-Guard linien_aus_json): Lage der Rueckseite, wenn die gebaute Wand in Bauteilhoehe tiefer liegt als wf - einbinden (Front bleibt gemessen).
     Liefert (koerper_teil, vermerke) oder (None, vermerke) bei unbrauchbarem Profil."""
     if druck_min is None: druck_min = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
     pr = sorted((float(z), float(a)) for z, a in profil); ann = []
     if u1 - u0 < druck_min or not pr or max(a for _, a in pr) <= 0: return None, [f"Linienbauteil u {u0:.2f}..{u1:.2f}: unbrauchbar (Laenge {u1 - u0:.2f}, Profil {pr})"]
     if max(a for _, a in pr) < druck_min: ann.append(f"Ausladung {max(a for _, a in pr):.3f} -> {druck_min:.3f} m (Druckmindestmass)"); pr = [(z, druck_min if a > 0 else a) for z, a in pr]
     if pr[-1][0] - pr[0][0] < druck_min: ann.append(f"Hoehe {pr[-1][0] - pr[0][0]:.3f} -> {druck_min:.3f} m (Druckmindestmass, nach oben)"); pr.append((pr[0][0] + druck_min, pr[-1][1]))
-    pts = [(u, z, wf + a) for u in (u0, u1) for z, a in pr] + [(u, z, wf - einbinden) for u in (u0, u1) for z in (pr[0][0], pr[-1][0])]
+    wr = wf - einbinden if w_rueck is None else min(float(w_rueck), wf - einbinden)
+    pts = [(u, z, wf + a) for u in (u0, u1) for z, a in pr] + [(u, z, wr) for u in (u0, u1) for z in (pr[0][0], pr[-1][0])]
     return W.huelle(pts), ann
 
 
-def linien_aus_json(koerper, datei, einbinden=0.10):
+def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
     """Gesimse, Baender, Verdachungen und Balkenkopf-Reihen aus tools/linien_bauteile.py (audit/linien_auto.json, Kettenstufe 'bauplan_linien', 24.11.2026).
     Lage der Koerperflaeche je Bauteil per Stab-Sonde (flaeche_w, 3 Stellen 0,15 m unter dem Profil, sonst darueber) - das Bauteil haengt an der GEBAUTEN Wand
     (Relief/Wandversatz), nicht an der Messebene. Masse (Hoehe je Kante, Ausladung, Stueckzahl, Teilung) aus den Fotos; ANNAHMEN stehen im JSON und im Beleg.
-    Ohne getroffene Flaeche wird nichts gebaut (nichts schwebend). Liefert (koerper, belege)."""
+    Ohne getroffene Flaeche wird nichts gebaut (nichts schwebend). Liefert (koerper, belege).
+    29.11.2026 KONTAKT-GUARD (Abnahme schwabentor-1122, Kette 1128i/1129a: 'Koerperzahl 4', loses Teil 4,6 x 11,6 x 8,6 mm = Band f00 z 2,35-3,10): die Sonde
+    0,15 m UNTER dem Band traf eine vorstehende Reliefzelle (w -0,17), in Bandhoehe lag die gebaute Wand 0,13 m tiefer -> Rueckseite 0,027 m VOR der Wand, Band frei.
+    Jetzt wird die gebaute Wand IN Bauteilhoehe gesucht (wand_hinter_streifen, 3 Hoehen, wie kastenkoerper_aus_wolkenrest): liegt sie hinter wf, reicht nur die
+    Rueckseite bis an sie (+ einbinden); Front/Profil bleiben aus den Fotokanten (Beleg rueckseite_verlaengert_m). Keine Wand bis luecke_max hinter wf -> NICHT gebaut
+    (Beleg 'kein Kontakt'). ANNAHME luecke_max 0,5 m wie kastenkoerper_aus_wolkenrest (groesster gemessener Wandversatz 0,42 m + Rand)."""
     if not os.path.exists(datei): return koerper, []
     try: J = json.load(open(datei))
     except Exception as e: return koerper, [dict(seite="wand", element="Linien-Bauteile NICHT gebaut", quelle=datei, hinweis=f"JSON nicht lesbar: {e}")]
@@ -569,10 +576,17 @@ def linien_aus_json(koerper, datei, einbinden=0.10):
         for B in F.get("bauteile", []):
             u0, u1 = float(B["u0"]), float(B["u1"]); wf = wand_bei([u0 + f * (u1 - u0) for f in (0.2, 0.5, 0.8)], float(B["z0"]), float(B["z1"]))
             if wf is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="keine Koerperflaeche an der Stelle getroffen")); continue
-            t_, ann = linien_profil(W_, u0, u1, B["profil"], wf, einbinden)
+            zp = sorted(float(z_) for z_, _a in B["profil"]); zp0, zp1 = zp[0], max(zp[-1], zp[0] + 1e-3)
+            ws = [w for w in wand_hinter_streifen(koerper, W_.a, W_.t, W_.n, u0, u1, wf - einbinden - luecke_max, wf, [zp0 + f * (zp1 - zp0) for f in (0.1, 0.5, 0.9)]) if w is not None]
+            if not ws:
+                belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut (kein Kontakt: keine gebaute Wand in Bauteilhoehe bis {luecke_max:.2f} m hinter der Sonde)",
+                                   quelle="tools/linien_bauteile.py; Kontakt-Guard bauteile.linien_aus_json (wand_hinter_streifen)", hinweis=f"Sonde w {wf:.3f} ausserhalb der Bauteilhoehe")); continue
+            verl = max(0.0, wf - min(ws))
+            t_, ann = linien_profil(W_, u0, u1, B["profil"], wf, einbinden, w_rueck=min(ws) - einbinden if verl > 0 else None)
             if t_ is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="; ".join(ann))); continue
             teile.append(t_)
-            belege.append(dict(seite="wand", element=f"{B['typ'].capitalize()} {fid} z {B['z0']:.2f}-{B['z1']:.2f} m, u {u0:.2f}..{u1:.2f}, Ausladung {B['ausladung']:.2f} m",
+            if verl > 0: ann = ann + [f"KONTAKT: Rueckseite um {verl:.2f} m bis an die gebaute Wand in Bauteilhoehe verlaengert (Sonde ausserhalb traf w {wf:.2f}), Front gemessen"]
+            belege.append(dict(seite="wand", rueckseite_verlaengert_m=round(verl, 3), element=f"{B['typ'].capitalize()} {fid} z {B['z0']:.2f}-{B['z1']:.2f} m, u {u0:.2f}..{u1:.2f}, Ausladung {B['ausladung']:.2f} m",
                                quelle="tools/linien_bauteile.py: waagerechte Fotokanten (Ebenen-Sweep, " + str(B.get("fotos")) + " Fotos)" + (f", Profil von Wand {B['uebertragen']}" if B.get("uebertragen") else ""),
                                z0=B["z0"], z1=B["z1"], u0=u0, u1=u1, ausladung=B["ausladung"], profil=B["profil"], wand_w=round(wf, 3), fehlende_kanten_haufen=len(B.get("haufen") or []),
                                hinweis="; ".join((B.get("annahmen") or []) + ann + [f"Ausladung aus {', '.join(sorted(set(str(k.get('aus') or '?') for k in B.get('kanten', []))))}"])))
@@ -2202,17 +2216,40 @@ def unique_zeilen(A, inverse=False, counts=False, stellen=None):
     return erg[0] if len(erg) == 1 else tuple(erg)
 
 
-def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4):
+def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile=False):
     """Kanten, an denen sich der Koerper nur beruehrt (4 Flaechen an einer Kante, z. B. Hohlraum tippt an eine Nische): im STL 'nicht wasserdicht'.
-    Um jede solche Kante einen kleinen Klotz (r) auffuellen - schliesst die Beruehrung, oeffnet nie ein Loch."""
+    Um jede solche Kante einen kleinen Klotz (r) auffuellen - schliesst die Beruehrung, oeffnet nie ein Loch.
+    29.11.2026 TEILE-WAECHTER (Abnahme schwabentor-1122, Kette 1128i/1129a: 2 Splitter < 0,2 mm, Volumen ~0): der Rohkoerper war EIN Teil, erst die Kloetze dieser
+    Stufe (Runde 2, r 0,375 mm, Kneifkanten an der Nahtstelle der Reliefeinsaetze z 9-10 m, w01/w07) liessen 0,5 mm neben der Kante Flaechenstuecke ohne Dicke als eigene
+    Teile stehen (manifold-Vereinigung nahezu deckungsgleicher Flaechen). Jetzt: steigt die Teilezahl in einer Runde, wird die Runde Klotz fuer Klotz wiederholt und jeder
+    Klotz, der ein Teil abspaltet, mit 2r / 4r gesetzt (der groessere Klotz schliesst den Spalt ein, statt ihn zu schneiden); bleibt es trotzdem, wird dieser Klotz
+    weggelassen und gemeldet (die Kneifkante bleibt dann fuer das Tor sichtbar - lieber eine gemeldete Kante als ein stiller Splitter).
+    Nur stl_schreiben (Druckmassstab, letzter Schritt) setzt ohne_neue_teile=True; aushoehlen (r 2 cm, Hohlraum-Kanten) bleibt beim alten Stand - dort meldete der Waechter
+    im Probelauf 13-28 'abspaltende' Kloetze, die der Rohkoerper vor stl_schreiben NICHT als Teile hatte (1 Teil) -> nicht noetig, haette Kneifkanten offen gelassen."""
+    def klotz(a_, b_, rr):
+        o = np.array([[sx, sy, sz] for sx in (-rr, rr) for sy in (-rr, rr) for sz in (-rr, rr)])
+        return M.hull_points(np.r_[a_ + o, b_ + o].tolist())
+    n_teile = len(koerper.decompose()) if ohne_neue_teile else None
     for runde in range(runden):
         me = koerper.to_mesh(); V = np.array(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts)
         vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]
         if not len(bad): break
         r = r * (1.5 if runde else 1.0)                                  # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
-        o = np.array([[sx, sy, sz] for sx in (-r, r) for sy in (-r, r) for sz in (-r, r)])
-        for a_, b_ in vq[bad]: koerper = koerper + M.hull_points(np.r_[a_ + o, b_ + o].tolist())
+        neu = koerper
+        for a_, b_ in vq[bad]: neu = neu + klotz(a_, b_, r)
+        n_neu = len(neu.decompose()) if n_teile is not None else None
+        if n_teile is not None and n_neu > n_teile:                      # Runde spaltet Teile ab -> Klotz fuer Klotz
+            neu = koerper; groesser = []; weg = []
+            for a_, b_ in vq[bad]:
+                for f_ in (1.0, 2.0, 4.0):
+                    t_ = neu + klotz(a_, b_, r * f_)
+                    if len(t_.decompose()) <= n_teile: neu = t_; (groesser.append(f_) if f_ > 1 else None); break
+                else: weg.append(0.5 * (a_ + b_))
+            print(f"kneifkanten Teile-Waechter: Runde {runde + 1} spaltete Teile ab -> {len(groesser)} Kloetze vergroessert (2r/4r), {len(weg)} weggelassen"
+                  + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg[:4]) if weg else ""), flush=True)
+        elif n_teile is not None: n_teile = n_neu                         # Kloetze duerfen Teile verbinden (Zahl sinkt) - neue Bezugszahl
+        koerper = neu
         print("kneifkanten geschlossen:", len(bad))
     return koerper
 
@@ -2423,7 +2460,7 @@ def stl_schreiben(model, pfad, kopf=b"rcpark"):
     import os
     if model.num_tri() == 0 or model.status() != model.status().__class__.NoError:   # 24.11.2026 (1122u): leeres Modell nie als STL schreiben - Generator bricht ab statt still Erfolg zu melden
         raise SystemExit("stl_schreiben: Modell LEER oder ungueltig (%s, %d Dreiecke) - kein STL geschrieben: %s" % (model.status(), model.num_tri(), pfad))
-    model = kneifkanten_schliessen(model, r=0.25, stellen=3)           # im Druckmassstab (mm): Beruehrkanten, die erst nach dem Skalieren zusammenfallen (16.11.2026 Blendmasswerk)
+    model = kneifkanten_schliessen(model, r=0.25, stellen=3, ohne_neue_teile=os.environ.get("OHNE_KNEIF_WAECHTER") != "1")   # im Druckmassstab (mm); Teile-Waechter 29.11.2026: Beruehrkanten, die erst nach dem Skalieren zusammenfallen (16.11.2026 Blendmasswerk)
     mesh = model.to_mesh(); V = np.array(mesh.vert_properties)[:, :3]; F = np.asarray(mesh.tri_verts)
     vq, inv = unique_zeilen(np.round(V.astype(np.float64), 3), inverse=True, stellen=3); F = inv[F]; V = vq.astype(np.float32)
     F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
