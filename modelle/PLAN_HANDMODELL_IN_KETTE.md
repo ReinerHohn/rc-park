@@ -132,7 +132,7 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Uhr Nord/Sued: Ring + 12 Ziffern + Zeiger -> Goldmaske (zerrissen) -> Agent Uhr laeuft.
 - Zeltdach + Knick + Ueberstand: 4 Traufecken + Gratknick -> Sichthuelle (+1,25 m) -> Agent Dach laeuft.
 - Laterne: Pfosten + Krempe + Zwiebel-Drehprofil -> Pfosten + Schichtprofil -> Agent Laterne/Turmhaube (gestartet 17:30).
-- Rundbogenfenster: Blendnische + Oeffnung + Sohlbank -> ein Rechteck -> Fenster-Agent umgestellt auf Verbund-Baustein.
+- Rundbogenfenster: KORREKTUR 17:50 (Fenster-Agent Runde 8): Nord f00 ist in 032940 schon Verbund Nische+Oeffnung+Sohlbank (Masse weichen ab: Nische 2,11 statt 1,95, Oeffnungshoehe 1,45-1,52 statt 1,76); V3 gewinnt f01/f03 ueber das STEINGEWAENDE (steine_aus_foto), nicht ueber einen Verbund -> Fenster-Agent: Gewaende als Vektor-Baustein + f00-Masse aus guten Fotos neu.
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
