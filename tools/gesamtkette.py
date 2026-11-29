@@ -433,7 +433,9 @@ def endmodell_tore(B, ZR, Z, D, log):
     (tools/endmodell_tor.py: Foto-F1 je automatisch aus elemente.json/koerper_auto.json abgeleiteter Zone, rot unter Sollwert oder schlechter als Bestand).
     Modus je Werkzeug aus RCPARK_QUELLEN_MODUS / RCPARK_ENDTOR_MODUS (Standard 'melden': rc 0, Notiz ok=True mit 'rot'; 'streng' nach Nutzerfreigabe: Notiz rot)."""
     for name, cmd, bericht in (("quellen_waechter", ["python3", "-I", "tools/quellen_waechter.py", ZR], "quellen_waechter.json"),
-                               ("endmodell_tor", [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D], "endmodell_tor.json")):
+                               ("endmodell_tor", [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D], "endmodell_tor.json"),
+                               # 29.11.2026 ABDECKUNGS-TOR (Tuermchenhaube 1129a in keiner Zone): jedes gebaute Bauteil gemessen? rot = keine Zone/< 3 Fotos, gelb = F1 klar unter dem Rest
+                               ("abdeckung_bauteile", [PY, "-W", "ignore", "-I", "tools/abdeckung_bauteile.py", ZR, "--daten", D], "abdeckung_bauteile.json")):
         t0 = time.time(); rc_, _ = lauf(B, name, cmd, log, ok=(0, 2, 5), timeout=3600); pf = os.path.join(Z, "audit", bericht)
         try:
             if not (os.path.exists(pf) and os.path.getmtime(pf) >= t0 - 1): raise FileNotFoundError(f"audit/{bericht} nicht in diesem Lauf geschrieben")

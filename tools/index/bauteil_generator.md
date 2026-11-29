@@ -1,5 +1,6 @@
-# Werkzeuge: bauteil_generator (70)
+# Werkzeuge: bauteil_generator (71)
 - `tools/_test_baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
+- `tools/abdeckung_bauteile.py` [-] abdeckung_bauteile.py - ABDECKUNGS-TOR: ist JEDES gebaute Bauteil am Foto gemessen? (29.11.2026)
 - `tools/baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/baum_erzeugen.py` [-] baum_erzeugen.py - Wissensbaum fuer KI-Suche (Nutzer 20.11.2026: "Informationen baumartig, damit der Kontext nicht vollballert"). Erzeugt (nie von Hand pflegen, nach neuen Dateien 
 - `tools/bauteil_bestand_waechter.py` [-] bauteil_bestand_waechter.py - BESTANDS-WAECHTER BAUTEILZAHL: je Familie und Wand Zahl und Lage der GEBAUTEN Bauteile gegen den besten Stand (29.11.2026).

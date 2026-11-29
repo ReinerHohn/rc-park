@@ -321,6 +321,174 @@ def laterne_profil(blk, n_fuss=4, n_schweif=7):
     z = np.array([p[0] for p in out]); r = np.array([p[1] for p in out]); return z, r
 
 
+# ---- 29.11.2026 HAUBE EINES RUNDKOERPERS (Treppentuermchen) aus EINSEITIGEN Silhouetten -------------------------------------------------------------
+# Anlass: Nutzer 29.11. 18:27 (Stand 1129a): Tuermchen mit glattem Kegel und kleiner Spitze. Die Haube kam aus der Sehstrahl-Huelle (rund_aus_huelle: k-kleinster
+# Wert je Hoehe), also aus dem Foto mit dem SCHMALSTEN Umriss je Zeile - eine Volumenschranke, keine Punkte. Hier wie bei der Laterne: Punkte je Foto, Mehrheit/MAD.
+# Das Tuermchen steht vor der Turmwand: je Foto ist meist nur EINE Seite gegen Himmel messbar (l = -inf bzw. r = +inf = Seite nicht messbar) -> Vergleich je Seite.
+HAUBE_FORM_A = (1.0, 1.5, 2.0, 3.0)                 # r = r_h + (r_f - r_h) (1 - t^a)^b: a = 1, b > 1 geschweift (unten ausgestellt), b < 1 gebaucht, a > 1 Schulter
+HAUBE_FORM_B = (0.6, 0.8, 1.0, 1.3, 1.6, 2.0, 2.5)
+HAUBE_TRAUFE_BAND = 0.6   # Traufe je Foto: groesste Breite im Band +-0,6 m um die Huellen-Traufe (Ueberstand/Traufbrett, Kamerahoehe einige dm unsicher)
+HAUBE_N = (6, 8, 12, 16)  # Eckenzahlen fuer den t-Test gegen rund (Haube eines Treppentuermchens: Schiefer-/Kupferfelder)
+HAUBE_DZ = 0.15          # Profilpunkte alle 0,15 m (Haube 2 m = 14 Punkte; Fotoaufloesung 2-5 cm/px, Vektorprofil statt Raster)
+HAUBE_TOL_R = 0.05       # Mindesttoleranz Radius je Hoehe 5 cm (MAD ~0 bei gleichen Rasterwerten)
+HAUBE_HALS_R = 0.12      # Hals: Profil endet, wenn r nicht mehr faellt und <= 12 cm (darueber Stange/Kugel als Aufsatz)
+AUFSATZ_FENSTER = 1.5     # Kugel/Knauf/Fahne: abgesetzter Koerper bis 1,5 m ueber der Haubenoberkante (Stange dazwischen unter der Kantenaufloesung)
+
+
+def einseitig_breite(B):
+    """Halbbreite je Zeile aus den MESSBAREN Seiten (|l| bzw. r endlich), Mittel beider, wenn beide messbar; NaN = keine Seite messbar oder Himmel an der Achse."""
+    l, r = np.asarray(B["l"], float), np.asarray(B["r"], float); A = np.where(np.isfinite(l), -l, np.nan); Bv = np.where(np.isfinite(r), r, np.nan)
+    with np.errstate(invalid="ignore"): return np.nanmean(np.c_[A, Bv], 1) if len(l) else np.zeros(0)
+
+
+def haube_profil_punkte(P, dz=0.05):
+    """Haube Fuss (z_f, r_f) -> Hals (z_h, r_h) mit Schweifung (a, b) als (zs, rs)."""
+    zf, rf = P["fuss"]; zh, rh = P["hals"]; a, b = P["form"]; zs = np.arange(zf, zh, dz)
+    t = (zs - zf) / max(zh - zf, 1e-6); rs = rh + (rf - rh) * np.maximum(0.0, 1 - t ** a) ** b
+    if P.get("schaft"):                                                    # Schaft darunter (nur fuer die Silhouetten-Vorhersage: Zeilen unter dem Fuss)
+        return np.r_[zf - 1.5, zf - 1e-3, zs, zh], np.r_[P["schaft"], P["schaft"], rs, rh]
+    return np.r_[zs, zh], np.r_[rs, rh]
+
+
+def _rest_einseitig(B, A, P, band, quer):
+    """Mittlere Abweichung gemessene - vorhergesagte Kante je MESSBARER Seite in den Zeilen von band; Zeile nur in Messung oder nur in Vorhersage = ganze Breite."""
+    zs, rs = haube_profil_punkte(P); lp, rp = silhouette_vorhersage(B, A, zs, rs, quer); sel = (B["zg"] >= band[0]) & (B["zg"] <= band[1]); e = []
+    for m, p, sg in ((np.asarray(B["l"], float), lp, -1), (np.asarray(B["r"], float), rp, 1)):
+        gm = np.isfinite(m) & sel; gp = np.isfinite(p) & sel
+        ok_seite = ~np.isinf(m) & sel                                         # +-inf = Seite nicht messbar -> kein Beitrag; NaN = Himmel an der Achse (Vorhersage dort = zu hoch)
+        both = gm & gp; e += list(np.abs(m[both] - p[both])); e += list(np.abs(m[gm & ~gp])); e += list(np.abs(p[gp & ~gm & ok_seite]))
+    return float(np.mean(e)) if e else np.inf
+
+
+def synthese_haube(B, A, P0, quer, runden=2):
+    """Haubenpunkte EINES Fotos durch Synthese (perspektivisch richtig: von unten liegt der Umriss einer sich verjuengenden Haube hoeher/breiter als das Profil):
+    Fussradius, Hals (z, r), Schweifung (a, b). -> dict oder None."""
+    P = dict(P0); zf, rf = P["fuss"]; zt = P["top"]; band = (zf - 0.4, zt)
+    zh_grid = np.arange(zf + 0.5, zt + 1e-6, 0.05); rh_grid = np.array([0.0, 0.04, 0.08, 0.12, 0.18, 0.25, 0.35]); rf_grid = rf * np.linspace(0.85, 1.15, 13)
+    zf_grid = zf + np.arange(-0.3, 0.301, 0.05)      # die direkte Traufe liegt von unten gesehen zu hoch (Vorderkante des Traufrings erscheint hoeher, Rezept L31)
+    if len(zh_grid) == 0: return None
+    R = lambda **kw: _rest_einseitig(B, A, dict(P, **kw), band, quer)
+    for _ in range(runden):
+        # Hals-Hoehe und Schweifung GEMEINSAM (gekoppelt: tiefer Hals + volle Schulter ~ hoher Hals + starke Schweifung), dann Fuss (z, r) GEMEINSAM
+        _, zh_, ab_ = min((R(hals=(z, P["hals"][1]), form=(a, b)), z, (a, b)) for z in zh_grid[::2] for a in HAUBE_FORM_A for b in HAUBE_FORM_B)
+        P["hals"] = (zh_, P["hals"][1]); P["form"] = ab_
+        P["hals"] = (P["hals"][0], min((R(hals=(P["hals"][0], r)), r) for r in rh_grid if r < P["fuss"][1])[1])
+        P["fuss"] = min((R(fuss=(z, r)), (z, r)) for z in zf_grid for r in rf_grid)[1]
+    return dict(fuss_z=P["fuss"][0], fuss_r=P["fuss"][1], hals=P["hals"], form=P["form"], rest=round(_rest_einseitig(B, A, P, band, quer), 4))
+
+
+def punkte_direkt_haube(z, w, himmel, z_t0, ab_luecke=NADEL_LUECKE):
+    """Direkte Punkte eines Fotos: traufe (z, w) = groesste Breite im Band um die Huellen-Traufe; top = letzte Zeile mit Koerper vor > ab_luecke Zeilen HIMMEL AN DER
+    ACHSE (himmel = l und r NaN; nur so ist die Oberkante 'frei' - ohne bestaetigten Himmel darueber steht etwas dahinter, kein top); aufsatz (z, w) = abgesetzter
+    Koerper bis AUFSATZ_FENSTER ueber top, oben wieder Himmel (Kugel/Knauf auf einer Stange unter der Kantenaufloesung)."""
+    out = {}; z = np.asarray(z, float); w = np.asarray(w, float); himmel = np.asarray(himmel, bool)
+    sel = np.where((np.abs(z - z_t0) <= HAUBE_TRAUFE_BAND) & np.isfinite(w))[0]
+    if len(sel) < 3: return out
+    i_t = sel[int(np.argmax(w[sel]))]; out["traufe"] = (float(z[i_t]), float(w[i_t]))
+    # Haubenende (top) = erste Zeile ueber Traufe + 0,5 m mit Himmel an der Achse oder Breite <= HAUBE_HALS_R (Stange/Hals: duenner als die Kantenaufloesung,
+    # im Foto mal da, mal nicht - darum NICHT das letzte Koerperpixel). 'Frei' nur, wenn bis AUFSATZ_FENSTER darueber bestaetigter Himmel an der Achse folgt.
+    top = None
+    for i in range(i_t, len(z)):
+        if z[i] < z[i_t] + 0.5: continue
+        if himmel[i] or (np.isfinite(w[i]) and w[i] <= HAUBE_HALS_R): top = i; break
+    if top is None: return out
+    oben = [i for i in range(top, len(z)) if z[i] <= z[top] + AUFSATZ_FENSTER + 0.5]
+    lauf = 0; frei = False
+    for i in oben:
+        lauf = lauf + 1 if himmel[i] else 0
+        if lauf > ab_luecke: frei = True; break
+    if not frei: return out
+    out["top"] = float(z[top])
+    # Aufsatz (Kugel/Knauf): Breite > HAUBE_HALS_R ueber dem Haubenende, bis AUFSATZ_FENSTER, oben wieder Himmel (abgeschlossener Koerper)
+    k = [i for i in oben if z[top] < z[i] <= z[top] + AUFSATZ_FENSTER and not himmel[i] and np.isfinite(w[i]) and w[i] > HAUBE_HALS_R]
+    if k and any(himmel[j] for j in range(k[-1] + 1, min(len(z), k[-1] + 2 + ab_luecke))):
+        i_k = k[int(np.argmax(w[k]))]; out["aufsatz"] = (float(z[i_k]), float(w[i_k]))
+    return out
+
+
+def punkte_haube(beob, A, z_t0, r_t0, log=None, n_kand=HAUBE_N, r_schaft=None):
+    """beob: Fotos aus rund_aus_huelle (dict nr, C, az, A0, zg, l, r [+-inf = Seite nicht messbar], ppm); A Achse; z_t0/r_t0 = Huellen-Traufe (nur Suchmitte).
+    -> Block 'haube_punkte' (gueltig, punkte mit Fotozahl/MAD, querschnitt, profil [z, r], aufsatz, Fotos)."""
+    A = np.asarray(A, float); by = {B["nr"]: B for B in beob}; D = {}; weg = {}
+    for B in beob:
+        d = punkte_direkt_haube(B["zg"], einseitig_breite(B), np.isnan(np.asarray(B["l"], float)) & np.isnan(np.asarray(B["r"], float)), z_t0)
+        if "traufe" in d and "top" in d: D[B["nr"]] = d
+        else: weg[B["nr"]] = "Silhouette oben nicht frei (kein Himmel an der Achse ueber der Haube) oder keine Traufe gegen Himmel"
+    erg = dict(quelle="tools/drehprofil_punkte.punkte_haube: Punkte je Foto aus einseitigen Farbsilhouetten gegen Himmel (rund_aus_huelle, SfM-Kameras), Mehrheit/MAD; "
+                      "Hals/Schweifung/Fussradius durch Synthese je Foto (perspektivisch abgebildet)", gueltig=False, fotos_weg=weg)
+    # 1. Hoehen: Traufe und Oberkante je Foto -> Mehrheit; Hoehenversatz je Foto (Kameralage) = Median der Abweichungen
+    for _ in range(2):
+        Mt = mehrheit({nr: d["traufe"][0] for nr, d in D.items()}, TOL_Z); Mo = mehrheit({nr: d["top"] for nr, d in D.items()}, TOL_Z)
+        if Mt["wert"] is None or Mo["wert"] is None: break
+        # Hoehenversatz nur aus der OBERKANTE (Punkt auf der Achse): die direkte Traufhoehe haengt vom Blickwinkel ab (Traufring von unten hoeher), das ist Perspektive,
+        # kein Kamerafehler - die Synthese bildet sie ab
+        dzf = {nr: float(d["top"] - Mo["wert"]) for nr, d in D.items()}
+        neu = {nr: f"Hoehenversatz {v:+.2f} m > {DZ_MAX} (Kameralage)" for nr, v in dzf.items() if abs(v) > DZ_MAX}
+        if not neu: break
+        weg.update(neu); D = {nr: d for nr, d in D.items() if nr not in neu}
+    sek = sorted({sektor(by[nr]["az"]) for nr in D})
+    if len(D) < MIN_FOTOS or len(sek) < MIN_SEKTOREN or Mt["wert"] is None or Mo["wert"] is None:
+        erg["grund"] = f"{len(D)} Fotos mit Traufe+Oberkante (verlangt {MIN_FOTOS}), Sektoren {sek} (verlangt {MIN_SEKTOREN})"; return erg
+    dzf = {nr: round(float(d["top"] - Mo["wert"]), 3) for nr, d in D.items()}
+    # 2. Querschnitt aus den Traufbreiten je Blickrichtung (n-Eck nur mit gepaartem t-Test)
+    Q = querschnitt_aus_breiten({nr: (by[nr]["az"], d["traufe"][1]) for nr, d in D.items()}, n_kand=n_kand)
+    if os.environ.get("DREHPROFIL_NUR_RUND") == "1" and Q.get("art") != "rund": Q = dict(Q, art="rund", n=None, phase=0.0, probe="DREHPROFIL_NUR_RUND=1 (A/B)")
+    quer = querschnitt_einheit(Q.get("n"), Q.get("phase", 0.0), m=48)
+    Rt = mehrheit({nr: d["traufe"][1] / silh_faktor(Q.get("n"), Q.get("phase", 0.0), by[nr]["az"]) for nr, d in D.items()}, TOL_R_REL * r_t0)
+    for nr in Rt["weg"]: weg[nr] = f"Traufbreite weicht ab (Mehrheit {Rt['wert']})"
+    D = {nr: d for nr, d in D.items() if nr not in Rt["weg"]}
+    if Rt["wert"] is None: erg["grund"] = "Traufradius ohne Mehrheit"; return erg
+    # 3. Synthese je Foto (registriert): Fussradius, Hals, Schweifung
+    P0 = dict(fuss=(Mt["wert"], Rt["wert"]), hals=(Mo["wert"] - 0.2, 0.08), form=(1.0, 1.0), top=Mo["wert"], schaft=r_schaft); S = {}
+    for nr in D:
+        B = dict(by[nr]); B["zg"] = np.asarray(B["zg"], float) - dzf[nr]; s_ = synthese_haube(B, A, P0, quer)
+        if s_: S[nr] = s_
+        if log: log(f"  {nr}: dz {dzf[nr]:+.2f} {s_}")
+    Mf = mehrheit({nr: s["fuss_r"] for nr, s in S.items()}, TOL_R_REL * Rt["wert"]); Mfz = mehrheit({nr: s["fuss_z"] for nr, s in S.items()}, TOL_Z); Mhz = mehrheit({nr: s["hals"][0] for nr, s in S.items()}, TOL_Z)
+    Mhr = mehrheit({nr: s["hals"][1] for nr, s in S.items()}, 0.03); Ma = mehrheit({nr: s["form"][0] for nr, s in S.items()}, 0.5); Mb = mehrheit({nr: s["form"][1] for nr, s in S.items()}, 0.3)
+    Mk = mehrheit({nr: d["aufsatz"][0] - dzf[nr] for nr, d in D.items() if "aufsatz" in d}, TOL_Z); Mkr = mehrheit({nr: d["aufsatz"][1] for nr, d in D.items() if "aufsatz" in d}, 0.03)
+    def pk(m, nm): return dict(wert=None if m["wert"] is None else round(m["wert"], 3), n=m["n"], mad=m["mad"], fotos=m["fotos"], weg=m["weg"], name=nm)
+    punkte = dict(traufe_z=pk(Mt, "Traufe z (direkt)"), traufe_r=pk(Rt, "Traufradius (Umkreis, direkt)"), oberkante=pk(Mo, "Oberkante (direkt)"), fuss_z=pk(Mfz, "Fuss/Traufe z (Synthese)"), fuss_r=pk(Mf, "Fussradius (Synthese)"),
+                  hals_z=pk(Mhz, "Hals z (Synthese)"), hals_r=pk(Mhr, "Hals r (Synthese)"), form_a=pk(Ma, "Schweifung a"), form_b=pk(Mb, "Schweifung b"),
+                  aufsatz_z=pk(Mk, "Aufsatz/Kugel z (direkt)"), aufsatz_r=pk(Mkr, "Aufsatz/Kugel r (direkt)"))
+    erg.update(punkte=punkte, querschnitt=Q, sektoren=sek, fotos=sorted(D), registrierung=dzf, synthese={nr: dict(s, hals=[round(s["hals"][0], 3), round(s["hals"][1], 3)]) for nr, s in S.items()})
+    fehlt = [k for k in ("fuss_z", "fuss_r", "hals_z") if punkte[k]["wert"] is None]
+    if fehlt: erg["grund"] = "Synthese ohne Mehrheit: " + ", ".join(fehlt); return erg
+    # PROFILPUNKTE je Hoehe: Hals/Schweifung sind gekoppelt (tiefer Hals + volle Schulter ~ hoher Hals + starke Schweifung) - Mehrheit je PARAMETER mischt Fotos zu
+    # einer Form, die kein Foto zeigt. Darum je Foto seine Synthese-Kurve r(z) und je Hoehe (Raster HAUBE_DZ ab dem Mehrheits-Fuss) Mehrheit/MAD ueber die Fotos.
+    zf0 = Mfz["wert"]; zz = np.arange(zf0, max(s["hals"][0] for s in S.values()) + 1e-6, HAUBE_DZ); PP = []
+    for z in zz:
+        w_ = {}
+        for nr, s in S.items():
+            if z > s["hals"][0] + 1e-6: w_[nr] = float(s["hals"][1]); continue
+            t = (z - s["fuss_z"]) / max(s["hals"][0] - s["fuss_z"], 1e-6)
+            w_[nr] = float(s["hals"][1] + (s["fuss_r"] - s["hals"][1]) * max(0.0, 1 - max(t, 0.0) ** s["form"][0]) ** s["form"][1]) if t >= 0 else float(s["fuss_r"])
+        m = mehrheit(w_, max(HAUBE_TOL_R, TOL_R_REL * float(np.median(list(w_.values())))))
+        if m["wert"] is None: break
+        PP.append(dict(z=round(float(z), 3), r=round(m["wert"], 3), n=m["n"], mad=m["mad"]))
+    for i in range(1, len(PP)): PP[i]["r"] = min(PP[i]["r"], PP[i - 1]["r"])              # Haube verjuengt sich (Guard bauteile.kegeldach_teile)
+    while len(PP) > 2 and PP[-1]["r"] <= PP[-2]["r"] + 1e-6 and PP[-2]["r"] <= HAUBE_HALS_R: PP.pop()   # flaches Ende = Hals erreicht
+    if len(PP) < 3: erg["grund"] = f"nur {len(PP)} Profilhoehen mit Mehrheit"; return erg
+    erg["profil_punkte"] = PP
+    zs = np.array([q["z"] for q in PP]); rs = np.array([q["r"] for q in PP]); P = dict(fuss=(zs[0], rs[0]), hals=(zs[-1], rs[-1]))
+    erg["profil"] = [[float(z), float(r)] for z, r in zip(zs, rs)]
+    Mhz = dict(Mhz, wert=float(zs[-1]))
+    # Formfamilie aus der FORM (nicht aus a/b - verschiedene a/b geben fast gleiche Kurven): Radius auf halber Haubenhoehe gegen die Gerade Fuss-Hals
+    from rund_aus_huelle import FAMILIE_TOL
+    zm = (P["fuss"][0] + P["hals"][0]) / 2; rm = float(np.interp(zm, zs, rs)); rg = (P["fuss"][1] + P["hals"][1]) / 2
+    erg["familie"] = "geschweift" if rm < (1 - FAMILIE_TOL) * rg else "gebaucht" if rm > (1 + FAMILIE_TOL) * rg else "kegel"
+    erg["r_halbe_hoehe"] = round(rm, 3); erg["r_gerade"] = round(rg, 3)
+    erg["aufsatz"] = []
+    if Mk["wert"] is not None and Mkr["wert"] is not None and Mk["wert"] > Mhz["wert"]:
+        erg["aufsatz"] = [dict(art="stange", z0=round(Mhz["wert"], 3), z1=round(Mk["wert"], 3), r=None, hinweis="ANNAHME: Stange Hals -> Kugel, Radius = Druckmindestmass (im Foto unter der Kantenaufloesung)"),
+                          dict(art="kugel", z=round(Mk["wert"], 3), r=round(Mkr["wert"], 3), z_oben=round(Mk["wert"] + Mkr["wert"], 3), n=min(Mk["n"], Mkr["n"]))]
+    elif Mo["wert"] > Mhz["wert"] + 0.15:
+        erg["aufsatz"] = [dict(art="stange", z0=round(Mhz["wert"], 3), z1=round(Mo["wert"], 3), r=None, z_oben=round(Mo["wert"], 3),
+                               hinweis="Oberkante ueber dem Hals in der Mehrheit gesehen, keine Kugel belegt; Radius = Druckmindestmass")]
+    erg["gueltig"] = True; erg["grund"] = None
+    return erg
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument("roh", help="Rohdatei aus laterne_aus_fotos.py --roh"); ap.add_argument("--aus"); ap.add_argument("--n_krempe", type=int, default=None)

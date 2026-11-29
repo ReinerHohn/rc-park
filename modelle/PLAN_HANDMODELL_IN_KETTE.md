@@ -137,6 +137,7 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
   Stand 29.11. abends: NICHT gebaut - im Messsatz keine eigene Zone (nur Teilbau treppenturm), Silhouette meist einseitig vor der Turmwand; naechster Schritt: Zone im dreiervergleich + drehprofil_punkte mit einseitiger Breite.
+  Stand 29.11. 19:40 (Agent af0357893, Zweig nicht gemergt): Rezept 1 ja (Profilpunkte aus 4-5 freien Fotos, drehprofil_punkte.punkte_haube; Kugel aus 4 Fotos), 2 ja (kegeldach_teile: n-Eck/Stange/Kugel), 3 ja (Vektor), 4 knapp (Foto-F1 Zone rund_rund0_dach 0,781 neu / 0,776 alt / 0,752 V3, 58 Fotos, +1 SE; Schweben gleich alt; Stange 1,0 mm H0). Offen: 12-Eck nicht belegt (t -1,2), Gesimsprofil, Anschlussdach zur Turmwand. ABDECKUNGS-TOR (tools/abdeckung_bauteile.py) als Kettenstufe: Stand 032940 meldet die Haube ROT.
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
 - Grundkoerper Westwand-Drehung (Agent R3/R4, Zweig worktree-agent-a8a6143ac0aa2ecd0, NICHT gemergt): 2 Runden ohne Gewinn (Gesims f03 0,424->0,377, NW-Ecke 0,708->0,681) -> eingestellt 17:55. Offen: Tauschtest parallel-alt auf Fotokanten-Flucht (Drehung vs Lage); Hypothese Sweep misst Steinrelief statt Bauflucht.

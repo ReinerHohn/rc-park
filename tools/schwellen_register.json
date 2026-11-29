@@ -1421,6 +1421,94 @@
    "wert": 0.05,
    "beleg": "ANNAHME 29.11.2026 Laternen-Agent (V3-Rezept Drehprofil-Punkte): > 5 % Stoermaske im Laternen-Ausschnitt = Foto nicht fuer Profilpunkte (Silhouette wird an der Stoerstelle falsch breit)",
    "wirkung": "Foto fuer Profilpunkte gesperrt"
+  },
+  "tools/abdeckung_bauteile.py:UEBERLAPP_MIN": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Definition 'Zone deckt Bauteil': Mehrheit (>= 50 %) seiner Hoehe liegt im Bildbereich der Zone",
+   "wirkung": "nur Tor (rot/gruen), keine Gestalt"
+  },
+  "tools/abdeckung_bauteile.py:ANTEIL_MIN": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 29.11.: Bauteil >= 20 % des Zonenvolumens, sonst ertrinkt es (Stand 032940: Tuermchenhaube in der Grundriss-Scheibe z 10..22,5 = 1,7 %, in der eigenen Zone 57 %, Elemente in ihrer Zone ~100 %); sollte aus dem Anteil der Teilkanten an den Zonenkanten folgen",
+   "wirkung": "nur Tor"
+  },
+  "tools/abdeckung_bauteile.py:K_GELB": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2-Sigma-Faktor auf die robuste Streuung (1,4826 x MAD) der Zonen-F1 desselben Modells; Schwelle selbst aus den Daten (Stand 032940: Median 0,342, MAD 0,085 -> 0,091)",
+   "wirkung": "nur Tor (gelb = naechste Teilbau-Runde)"
+  },
+  "tools/abdeckung_bauteile.py:RAND_R": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Zonenrand um ein Koerperteil: Traufbrett/Kranz + Kamerarestfehler 1-2 dm (rms 1-3 px bei 20-60 px/m)",
+   "wirkung": "Bildbereich der Zone, keine Gestalt"
+  },
+  "tools/abdeckung_bauteile.py:RAND_Z": {
+   "klasse": "B",
+   "wert": [
+    0.2,
+    0.4
+   ],
+   "beleg": "Zonenrand unten 0,2 / oben 0,4 m (Spitze/Knauf ueber dem Profil, Kamerahoehe einige dm unsicher wie DZ_MAX)",
+   "wirkung": "Bildbereich der Zone, keine Gestalt"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_FORM_A": {
+   "klasse": "A",
+   "wert": [
+    1.0,
+    1.5,
+    2.0,
+    3.0
+   ],
+   "beleg": "Rechenraster der Schweifung (1 - t^a)^b: a = 1 gerade/geschweift, > 1 Schulter",
+   "wirkung": "Suchraster je Foto; Profil kommt aus der Mehrheit je Hoehe"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_FORM_B": {
+   "klasse": "A",
+   "wert": [
+    0.6,
+    0.8,
+    1.0,
+    1.3,
+    1.6,
+    2.0,
+    2.5
+   ],
+   "beleg": "Rechenraster der Schweifung: b < 1 gebaucht, 1 Kegel, > 1 geschweift",
+   "wirkung": "Suchraster je Foto"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_TRAUFE_BAND": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Suchband +-0,6 m um die Huellen-Traufe fuer die groesste Breite je Foto (Ueberstand, Kamerahoehe einige dm unsicher); Fuss z dann per Synthese +-0,3 m",
+   "wirkung": "Suchfenster, Wert kommt aus dem Foto"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_DZ": {
+   "klasse": "A",
+   "wert": 0.15,
+   "beleg": "Rechenraster der Profilpunkte (Haube 2 m = 14 Punkte; Fotoaufloesung 2-5 cm/px)",
+   "wirkung": "Stuetzpunkte des Vektorprofils"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_TOL_R": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Mindesttoleranz Radius je Hoehe 5 cm (2-3 px bei 50 px/m; bei MAD ~0 wuerde jede Rasterstufe Ausreisser)",
+   "wirkung": "welche Fotos je Profilpunkt zaehlen"
+  },
+  "tools/drehprofil_punkte.py:HAUBE_HALS_R": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "Kantenaufloesung: Stange/Hals (3-7 cm) ist im Foto 1-3 px breit und mal da, mal nicht (Rohsilhouetten Teilbau p0: 0,02-0,05 m oder Himmel); darueber abgesetzter Koerper = Aufsatz (Kugel 0,13-0,18 m in 4 Fotos). Sollte aus px/m je Foto folgen",
+   "wirkung": "Ende des Haubenprofils / Beginn Aufsatz"
+  },
+  "tools/drehprofil_punkte.py:AUFSATZ_FENSTER": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "Kugel/Knauf/Fahne bis 1,5 m ueber dem Haubenende (Dachreiter/Tuermchen); nur abgeschlossene Koerper (oben wieder Himmel)",
+   "wirkung": "Suchfenster des Aufsatzes"
   }
  },
  "weitere": [

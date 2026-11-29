@@ -95,6 +95,11 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5):
             else: geo = achsenkasten(k)
             c = [(k[0] + k[3]) / 2, (k[1] + k[4]) / 2]
             dazu(f"{fo}_x{c[0]:.0f}y{c[1]:.0f}z{k[2]:.0f}", geo, None, f"koerper_auto {h.get('id')}"); koerper_ids.add(str(h.get("id")))
+            # 29.11.2026 (Nutzer: Tuermchen-Kegel 1129a unentdeckt): die Koerperzone oben ist der WOLKENKASTEN (z bis 10,94), das gebaute Dach/die Haube des Koerpers
+            # (Block 'dach': Traufe..Spitze/Aufsatz, z 12,0..14,1) lag in KEINER Zone und das Kegeldach-Element wurde als 'beschreibt rund0' uebersprungen.
+            # Eigene Zone aus der GEBAUTEN Geometrie (abdeckung_bauteile.koerper_teile), Messung getrennt vom Schaft (kleines Teil ertrinkt sonst in der Schaftzone).
+            for t_ in __import__("abdeckung_bauteile").koerper_teile(h):
+                if t_["teil"] != "schaft": dazu(t_["name"], t_["geo"], None, f"koerper_auto {h.get('id')} {t_['teil']} (gebaute Geometrie)")
     ep = os.path.join(od, "elemente.json")
     if os.path.exists(ep):
         for i, e in enumerate(json.load(open(ep)) or []):
@@ -126,17 +131,21 @@ def fotos_waehlen(od, daten, zonen, n=8):
             l_ = FF.get(F.get("id")) or []
             if r < len(l_) and l_[r] not in reihum: reihum.append(l_[r])
     def vor_fassade(geo):
-        if geo["art"] == "rund": return None
-        o, d, nn = (np.asarray(geo[k], float) for k in ("o", "d", "n"))
-        c = o + d * (geo["u0"] + geo["u1"]) / 2 + nn * (geo["w0"] + geo["w1"]) / 2; best = None
+        # 29.11.2026: Rundzone (Tuermchen/Haube) -> Fassade, vor der ihre ACHSE liegt (Abstand bis 3 m + Radius); vorher reihum alle Fassaden (Fotos von der
+        # Gegenseite sehen ein Tuermchen an der Westwand nicht -> < 3 gewertete Fotos). Turmdach/Laterne um die Hauptachse liegen vor keiner Fassade -> reihum wie bisher.
+        if geo["art"] == "rund": c = np.asarray(geo["achse"][:2], float); w_max = 3.0 + float(geo["r"])
+        else:
+            o, d, nn = (np.asarray(geo[k], float) for k in ("o", "d", "n"))
+            c = o + d * (geo["u0"] + geo["u1"]) / 2 + nn * (geo["w0"] + geo["w1"]) / 2; w_max = 3.0
+        best = None
         for F in FA:
             if not all(k in F for k in ("o", "d", "n")): continue
             rel = c - np.asarray(F["o"][:2], float); w = float(rel @ np.asarray(F["n"][:2], float)); u = float(rel @ np.asarray(F["d"][:2], float)); ur = F.get("u") or [-1e9, 1e9]
-            if -1.0 <= w <= 3.0 and ur[0] - 1 <= u <= ur[1] + 1 and (best is None or abs(w) < best[0]): best = (abs(w), F["id"])
+            if -1.0 <= w <= w_max and ur[0] - 1 <= u <= ur[1] + 1 and (best is None or abs(w) < best[0]): best = (abs(w), F["id"])
         return best[1] if best else None
     out = {}
     for z, e in zonen.items():
-        fas = e.get("fassade") or (vor_fassade(e["geo"]) if e["geo"]["art"] != "rund" and e["geo"]["u1"] - e["geo"]["u0"] < 8 else None)
+        fas = e.get("fassade") or (vor_fassade(e["geo"]) if e["geo"]["art"] == "rund" or e["geo"]["u1"] - e["geo"]["u0"] < 8 else None)
         ff = (FF.get(fas) or [])[:n] if fas else []
         out[z] = ff if len(ff) >= 3 else reihum[:n]
     return out
