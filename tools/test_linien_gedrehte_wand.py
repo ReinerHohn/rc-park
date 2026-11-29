@@ -58,7 +58,51 @@ def main():
     # GUARD (5): unruhige Wand -> keine Drehung, Vermerk
     wu = wand_koerper(Wd, 0.0, stufen=True); ku, belu = BT.linien_aus_json(wu, jd); hu = " ".join(str(x.get("hinweis", "")) for x in belu)
     pruef("Wand gedreht" not in hu and len(ku.decompose()) == 1, f"(5) Relief-Stufen ohne Gerade: nicht gedreht, gebaut ({hu[:160]})")
+    relief(d, Wd, b)
+    fenster(d, Wd, b)
     print("ERGEBNIS:", "OK" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
+
+
+def relief(d, Wd, b):
+    """RELIEF auf der gedrehten Wand (fassaden_kette.koerper_flaeche_neigung + relief_einsatz.koerper(flaeche_neigung)): Reliefbild u 0..12, z 2..8, Steinhoehe 0,03 ueberall
+    (Putzniveau 0) -> Relief-Vorderseite muss an jeder Stelle 0,03 + Sockel vor der GEBAUTEN Wand stehen. Alt (parallel, eine Sondentiefe): am Ende versenkt/zu weit vorn.
+    GUARD: parallele Wand -> keine Neigung (None)."""
+    import fassaden_kette as FK, relief_einsatz as RE
+    px = 0.1; H_, W_ = 60, 120; npz = os.path.join(d, "rel.npz")
+    np.savez(npz, rel=np.full((H_, W_), 0.03, np.float32), px=px, u0=0.0, z0=2.0, a=np.array([0.0, 0.0]), t=np.array([1.0, 0.0]), n=np.array([0.0, -1.0]), putz_niveau_m=0.0)
+    wand = wand_koerper(Wd, b)
+    fl = FK.koerper_flaeche(wand, [0, 0], [1, 0], [0, -1], [(fu * 12, 2 + fz * 6) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)])
+    neig, vm = FK.koerper_flaeche_neigung(wand, npz)
+    pruef(neig is not None and abs(neig[0] - b) < 0.002, f"(6) Relief: Neigung der gebauten Wand erkannt m {None if neig is None else round(neig[0], 4)} (soll {b:.4f}), {vm[:90]}")
+    def vorn(k, u): return BT.flaeche_w(k, Wd, u, 5.0, halb=0.02)
+    for name, ng in (("neu", neig), ("alt", None)):
+        rk = RE.koerper(npz, tiefe=0.06, flaeche=fl, flaeche_neigung=ng, kontur=None); k = wand + rk
+        vs = [vorn(k, u) - (b * (u - 6.0)) for u in (1.0, 6.0, 11.0)]
+        if name == "neu": pruef(all(abs(v - 0.035) <= 0.01 for v in vs), f"(7) Relief-Vorderseite ueberall 0,035 vor der gebauten Wand: {[round(v, 3) for v in vs]}")
+        else: pruef(max(vs) - min(vs) > 0.1, f"ROT-Probe (7a) ohne Neigung (alter Weg) Relief am Ende versenkt/vorn: {[round(v, 3) for v in vs]}")
+    neig_p, _ = FK.koerper_flaeche_neigung(wand_koerper(Wd, 0.0), npz)
+    pruef(neig_p is None, "(8) parallele Wand -> keine Neigung")
+
+
+
+def fenster(d, Wd, b):
+    """FENSTER auf der gedrehten Wand (bauteile.fenster_aus_json + wand_lokal): zwei Rechteckfenster u 0,6..1,6 und 10,4..11,4, z 4..6. Soll: beide gebaut
+    (alt: rechtes verworfen - Vorsatz-Sonde 3-8 cm vor der Fassadenebene lag IN der 8 cm vorstehenden Wand), Laibung je 0,12 m tief ab der GEBAUTEN Flaeche."""
+    sub = os.path.join(d, "fenster"); os.makedirs(sub, exist_ok=True); jd = os.path.join(sub, "fenster_auto.json")
+    json.dump(dict(f00=dict(o=[0, 0], d=[1, 0], n=[0, -1], fenster=[dict(u0=0.6, u1=1.6, z0=4.0, z1=6.0, stimmen_min=3), dict(u0=10.4, u1=11.4, z0=4.0, z1=6.0, stimmen_min=3)])), open(jd, "w"))
+    def lauf(wand):
+        BT.DURCH.clear(); k, bel = BT.fenster_aus_json(wand, jd)
+        n_ = sum(int(x["element"].split()[0]) for x in bel if "automatisch erkannt" in x["element"])
+        t_ = []
+        for u in (1.1, 10.9):
+            wf = b_w(wand, u); wl = BT.flaeche_w(k, Wd, u, 5.0, w_aussen=0.6, w_innen=-0.8, halb=0.02, schritt=0.002)   # Nischengrund (Fenster = Kasten bis w - tiefe)
+            t_.append(None if wl is None else round(wf - wl, 3))
+        return n_, t_, " ".join(str(x.get("wandlage", "")) for x in bel)
+    def b_w(wand, u): return BT.flaeche_w(wand, Wd, u, 5.0, w_aussen=0.6, w_innen=-0.6, halb=0.02)
+    n_, t_, ann = lauf(wand_koerper(Wd, b))
+    pruef(n_ == 2 and all(x is not None and abs(x - 0.12) <= 0.015 for x in t_), f"(9) Fenster auf gedrehter Wand: {n_} gebaut, Laibung ab gebauter Flaeche {t_} (soll 2 x 0,12); {ann[:140]}")
+    np_, tp_, _ = lauf(wand_koerper(Wd, 0.0))
+    pruef(np_ == 2 and all(x is not None and abs(x - 0.12) <= 0.015 for x in tp_), f"(10) parallele Wand unveraendert: {np_} Fenster, Laibung {tp_}")
 
 
 if __name__ == "__main__":

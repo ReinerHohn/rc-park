@@ -83,7 +83,8 @@ FJ = os.path.join(A, "fenster_test.json")
 json.dump({"f00": dict(o=FA[0]["o"], d=FA[0]["d"], n=FA[0]["n"], fenster=[dict(u0=-1.0, u1=1.0, z0=2.0, z1=4.0, stimmen_min=3)])}, open(FJ, "w"))
 Wd = BT.Wand(np.array(FA[0]["o"]), np.array(FA[0]["o"]) + np.array(FA[0]["d"]), aussen=np.array(FA[0]["o"]) + np.array(FA[0]["n"]))
 probe = Wd.kasten(-0.5, 0.5, 2.5, 3.5, -0.36, -0.32)       # Mauerwerk direkt hinter der gesetzten Wand (w -0,30) im Fensterfeld
-os.replace(KP, KP + ".weg"); K_alt, _ = BT.fenster_aus_json(K1, FJ); os.replace(KP + ".weg", KP)
+# 29.11.2026: fenster_aus_json sucht die gebaute Wand jetzt auch selbst (bauteile.wand_lokal) - die rote Probe "ohne Bezug" braucht dazu FENSTER_PARALLEL=1
+os.replace(KP, KP + ".weg"); os.environ["FENSTER_PARALLEL"] = "1"; K_alt, _ = BT.fenster_aus_json(K1, FJ); os.environ.pop("FENSTER_PARALLEL"); os.replace(KP + ".weg", KP)
 K_neu, bel_f = BT.fenster_aus_json(K1, FJ)
 v_alt, v_neu = (K_alt ^ probe).volume(), (K_neu ^ probe).volume()
 pruef(v_alt > 0.9 * probe.volume() and v_neu < 0.05 * probe.volume(), f"E Fenster schneidet ab der gesetzten Wand (Mauerwerk im Fensterfeld: ohne Bezug {v_alt:.3f}, mit {v_neu:.3f} m3)")

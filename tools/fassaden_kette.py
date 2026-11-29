@@ -278,6 +278,22 @@ def koerper_flaeche(basis, a, t, n, felder, w_aussen=1.0, w_innen=-1.5, schritt=
     return float(np.median(ws)) if ws else None
 
 
+def koerper_flaeche_neigung(basis, npz, anteile_u=(0.1, 0.3, 0.5, 0.7, 0.9), anteile_z=(0.3, 0.6, 0.9)):
+    """Steht die gebaute Koerperflaeche im Feld eines Reliefbilds SCHRAEG zur Wandebene? (29.11.2026, Grundkoerper aus Fotokanten R3: Westwand schwabentor-1122
+    ~1 Grad gedreht, Relief/Gesims mit EINER Sondentiefe = am einen Ende versenkt.) Je u-Stelle Median der Stab-Sonden (koerper_flaeche), Gerade + Guard wie
+    bauteile.wand_gerade_aus_sonden. -> ((m, u_ref), vermerk) fuer relief_einsatz.koerper(flaeche_neigung=...), sonst (None, vermerk). u_ref = Mitte der Sonden
+    (dort gilt der Median von koerper_flaeche). RELIEF_PARALLEL=1 = alter Stand (immer parallel)."""
+    if os.environ.get("RELIEF_PARALLEL") == "1" or not npz or not os.path.exists(npz): return None, ""
+    from bauteile import wand_gerade_aus_sonden
+    Z = np.load(npz); hh, ww = Z["rel"].shape; px = float(Z["px"]); u0, z0 = float(Z["u0"]), float(Z["z0"]); P_ = []
+    for fu in anteile_u:
+        u_ = u0 + fu * ww * px; w_ = koerper_flaeche(basis, Z["a"], Z["t"], Z["n"], [(u_, z0 + fz * hh * px) for fz in anteile_z])
+        if w_ is not None: P_.append((u_, w_))
+    G_ = wand_gerade_aus_sonden(P_, (anteile_u[-1] - anteile_u[0]) * ww * px)
+    if G_ is None or not G_["gedreht"]: return None, ("" if G_ is None else G_["vermerk"])
+    return (G_["m"], u0 + 0.5 * ww * px), G_["vermerk"] + " - Relief folgt der gebauten Wand"
+
+
 def flaeche_relief(basis, npz, grund=10):
     """Gemessene Koerperflaeche (m zur Wandebene) fuer EIN Reliefbild, so dass relief_einsatz.koerper(npz, flaeche=...) dessen Wandniveau genau auf den Grundkoerper legt.
     Proben im eigenen Feld des Reliefs (Mono z 0-10 m misst dort, wo es gebaut wird). Relief ohne Putzniveau: Niveau = Median der Wandzellen (relief_roh 'vorstand').
@@ -638,12 +654,16 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
         if fl_w is None and w.get("quader") is not False and not w.get("nur_foto"):      # 24.11.2026: auch Quaderwaende auf die gemessene Koerperflaeche (flaeche_relief)
             fl_w = flaeche_relief(basis, f)
             if fl_w is not None: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} auf der gemessenen Koerperflaeche ({fl_w:+.2f} m zur Wandebene)", quelle="fassaden_kette.flaeche_relief (Stab-Sonde gegen den Grundkoerper)", relief_auf_flaeche_m=round(fl_w, 3)))
-        if not w.get("nur_foto"): koerper = koerper + offen(relief_koerper(f, tiefe=tiefe, trend=not w.get("ohne_trend"), tief_felder=tf + ([tuple(w["foto_feld"])] if hat_foto else []), flaeche=fl_w) ^ hu)
+        neig_w, vm_w = koerper_flaeche_neigung(basis, f) if fl_w is not None and not w.get("nur_foto") else (None, "")
+        if vm_w: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']}: {vm_w}", quelle="fassaden_kette.koerper_flaeche_neigung (Stab-Sonden gegen den Grundkoerper)", relief_neigung=None if neig_w is None else round(neig_w[0], 5)))
+        if not w.get("nur_foto"): koerper = koerper + offen(relief_koerper(f, tiefe=tiefe, trend=not w.get("ohne_trend"), tief_felder=tf + ([tuple(w["foto_feld"])] if hat_foto else []), flaeche=fl_w, flaeche_neigung=neig_w) ^ hu)
         fl_ = None
         if hat_foto and os.environ.get("FOTOSTEINE_NETZEBENE") != "1":   # 21.11.2026: Fotosteine auf die gemessene Koerperflaeche (Netzebene lag 0,24-0,5 m hinter der korrigierten Wand -> Steine unsichtbar)
             zf0_ = np.load(ff); hh_, ww_ = zf0_["rel"].shape; px_ = float(zf0_["px"]); u0_, z0_ = float(zf0_["u0"]), float(zf0_["z0"])
             fl_ = koerper_flaeche(basis, zf0_["a"], zf0_["t"], zf0_["n"], [(u0_ + fu * ww_ * px_, z0_ + fz * hh_ * px_) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)])
-        if hat_foto: koerper = koerper + offen(relief_koerper(ff, tiefe=tiefe, trend=True, rand_auslauf=False, flaeche=fl_) ^ hu); belege.append(dict(seite="wand", element=f"Quader mit Fugen aus dem Foto, Fassade {w['name']} ab z {w['foto_feld'][2]:.0f} m", quelle="tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)", steine=w.get("foto_steine"), hinweis="Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen"))
+        neig_f, vm_f = koerper_flaeche_neigung(basis, ff) if hat_foto and fl_ is not None else (None, "")
+        if vm_f: belege.append(dict(seite="wand", element=f"Fotoquader Fassade {w['name']}: {vm_f}", quelle="fassaden_kette.koerper_flaeche_neigung", relief_neigung=None if neig_f is None else round(neig_f[0], 5)))
+        if hat_foto: koerper = koerper + offen(relief_koerper(ff, tiefe=tiefe, trend=True, rand_auslauf=False, flaeche=fl_, flaeche_neigung=neig_f) ^ hu); belege.append(dict(seite="wand", element=f"Quader mit Fugen aus dem Foto, Fassade {w['name']} ab z {w['foto_feld'][2]:.0f} m", quelle="tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)", steine=w.get("foto_steine"), hinweis="Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen"))
         if hat_foto and os.environ.get("OHNE_ECKQUADER_BELEG") != "1":     # 21.11.2026: Eckquader sind Teil des Fotoreliefs - hier benennen, was davon an einer Gebaeudeecke steht (nur gebaute Steine)
             from bauteile import eckquader_aus_relief
             zf_ = np.load(ff); WL_ = json.load(open(B))["waende"]
@@ -655,7 +675,9 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
                                    hinweis="Quader = Fotorelief (Fugenlage aus dem Foto, Bosse ANNAHME); Ecke = Wandende ohne gleichgerichtete Nachbarwand; Relief auf der gemessenen Koerperflaeche (fassaden_kette.koerper_flaeche)"))
         if mono_:
             fl_mo = flaeche_relief(basis, fmo)                              # 24.11.2026: Mono-Steine auf die Koerperflaeche (Netzebene lag 0,23 m dahinter -> Steine versenkt)
-            koerper = koerper + offen(relief_koerper(fmo, tiefe=tiefe, trend=True, rand_auslauf=False, flaeche=fl_mo) ^ hu)
+            neig_mo, vm_mo = koerper_flaeche_neigung(basis, fmo) if fl_mo is not None else (None, "")
+            if vm_mo: belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']}: {vm_mo}", quelle="fassaden_kette.koerper_flaeche_neigung", relief_neigung=None if neig_mo is None else round(neig_mo[0], 5)))
+            koerper = koerper + offen(relief_koerper(fmo, tiefe=tiefe, trend=True, rand_auslauf=False, flaeche=fl_mo, flaeche_neigung=neig_mo) ^ hu)
             belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']} aus Einzelfotos (Feld u {feld_mo[0]:.1f}..{feld_mo[1]:.1f}, z {feld_mo[2]:.1f}..{feld_mo[3]:.1f})", quelle="Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
                                korrelation=(w.get("mono") or {}).get("korrelation"), hinweis="relief/<wand>_mono.jpg ansehen"))
         elif tf: koerper = koerper + (relief_koerper(fm, tiefe=tiefe, trend=True, flaeche=flaeche_relief(basis, fm)) ^ hu)                # lokale Feinrechnung (tools/tiefe_lokal.py + relief_mischen.py) vor dem groben Relief
