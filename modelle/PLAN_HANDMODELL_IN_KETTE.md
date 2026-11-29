@@ -112,10 +112,14 @@ Bild: `modelle/schwabentor-1122/bestand/beweis_dachprofil_v3_gegen_1129a.png` (S
    - Dach = Sichthuelle (dach_aus_fotos.py, eigener Kopf: "Sichthuelle >= wahrer Koerper, Einbuchtungen unsichtbar"): Modell +1,25 m ueber Laser (62 Pixel, MAD 0,13,
      hoehe_gegen_dom1.json), Wolke selbst am Laser (+0,5 %), Traufe 38,3 statt 36,6 m, Ueberstand 0,15-0,38 statt 0,83-0,9 m, konkaver Knick (V3 z 38,78) mathematisch
      unmoeglich. Foto-F1 Dachflaeche V3 0,786 gegen Kette 0,649. V3 trianguliert 4 Traufecken + Gratknick als PUNKTE.
-   - Laterne: Kette gerader Zylinder 1,52 m, V3 Krempe 2,85 / Zwiebel 2,64 aus Foto-Profil.
+   - Laterne: KORREKTUR 17:05 (Agent aa4e98a4): kein Zylinder - 1,52 m ist der Abstand der 4 Pfosten (je 0,18 m), sie stehen im STL auf dem Dach; 'schwebt' kam aus der Viewer-Vereinfachung. V3 Krempe 2,85 / Zwiebel 2,64 aus Foto-Profil, Kette dort 1,76-2,0 m.
    - Fenster Nord/Ost: Kette ein Rechteck (f03 1,0 m, Tiefe 0,05), V3 Verbund Blendnische 2,09 + Oeffnung 0,68 + Sohlbank; F1 V3 +0,16..+0,31 (3 Zonen, 23-27 Fotos).
    - Galerie/Vordach: Kette Hoehenfeld-Raster 0,2 m (vorbauten_bauplan), V3 Bauteil galerie(); F1 gleichauf - das Mass sieht den Unterschied NICHT.
 3. Warum Wochen: (a) Optimiert wurde an Zonen-F1, in denen die Kette laengst gleichauf ist; die sichtbaren Fehler (Silhouette, Hoehe) sieht F1 kaum.
    (b) Das Hoehen-Tor war ROT (+1,25 m) und lief als "konflikt_foto_laser" durch - Laser darf laut OBERSTER REGEL Hoehe pruefen. (c) V3 = 26 Handmessprotokolle
    + 27 Nutzerkorrekturen + Bauart-Wissen je Teil; die Kette hat fuer Dach/Laterne/Fensterverbund/Galerie keine Bauart, nur Huelle/Raster.
 Folgerung (Kette, kein Handwert): Dach, Laterne, Fensterverbund als parametrische Bausteine aus triangulierten Fotokanten-Punkten; Hoehen-Tor > 0,5 m = ROT, kein Durchlass.
+4. Vektor gegen Raster (Nutzer 17:00: "V3 hat einen Vektor gemacht, die Kette irgendwelche Netze, die Uhr ist nicht druckbar gut"): V3 baut JEDES Bauteil als
+   Vektorkoerper (Kreise, Boegen, Huellen, Bauteile.Wand.zifferblatt mit Ziffern/Zeigern), Raster nur fuer die Steinoberflaeche der Waende. Die Kette baut Uhr (Goldmaske
+   der Fotos -> zerrissene Ziffern/Zeiger, Bild audit/neben_detail_uhr_f00.jpg im Stand 032940), Dach (Sichthuelle + Wolken-Schichtprofil) und Hoehenangleich als Raster.
+   Konflikt: V3-Uhr ist gut WEIL sie Ziffernformen als Vorlage nutzt - fuer die Kette am 21.11. abgeschaltet ("kein Baukasten"). Entscheidung beim Nutzer.
