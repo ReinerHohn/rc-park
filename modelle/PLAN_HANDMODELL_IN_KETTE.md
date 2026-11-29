@@ -132,8 +132,10 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Uhr Nord/Sued: Ring + 12 Ziffern + Zeiger -> Goldmaske (zerrissen) -> Agent Uhr laeuft.
 - Zeltdach + Knick + Ueberstand: 4 Traufecken + Gratknick -> Sichthuelle (+1,25 m) -> Agent Dach laeuft.
 - Laterne: Pfosten + Krempe + Zwiebel-Drehprofil -> Pfosten + Schichtprofil -> Agent Laterne/Turmhaube (gestartet 17:30).
+  Stand 29.11. abends (Agent a234c2e1): Rezept 1-4 erledigt im Teilbau - Punkte aus guten Fotos (tools/drehprofil_punkte.py), Baustein laterne nimmt sie, Vektor-Drehkoerper, Tor Foto-F1 laterne 0,762 (V3 0,738, alt 0,668, 27 Fotos), Schweben gruen; Kettenlauf offen.
 - Rundbogenfenster: Blendnische + Oeffnung + Sohlbank -> ein Rechteck -> Fenster-Agent umgestellt auf Verbund-Baustein.
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
+  Stand 29.11. abends: NICHT gebaut - im Messsatz keine eigene Zone (nur Teilbau treppenturm), Silhouette meist einseitig vor der Turmwand; naechster Schritt: Zone im dreiervergleich + drehprofil_punkte mit einseitiger Breite.
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
