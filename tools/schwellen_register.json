@@ -1245,6 +1245,12 @@
    "wert": 2,
    "beleg": "kleinste Zahl unabhaengiger Aufnahmeserien, aus der eine Streuung schaetzbar ist (Definitionsgroesse)",
    "wirkung": "nur das Massstab-Urteil, keine Gestalt"
+  },
+  "tools/bauteil_bestand_waechter.py:IOU_MIN": {
+   "klasse": "B",
+   "wert": 0.39,
+   "beleg": "29.11. hergeleitet aus SUCH (tools/nischen_fenster.py, 25 % = Kastengenauigkeit des Erkenners): zwei gleich grosse Kaesten, in beiden Achsen um 25 % verschoben -> IoU (0,75^2)/(2-0,75^2) = 0,39; Kettendaten 1129a->1129b: 19 Partner IoU 0,74..1,0, fehlende Bauteile IoU 0",
+   "wirkung": "nur Tor (Bauteil fehlt gegenueber Bestand -> rot), keine Gestalt"
   }
  },
  "weitere": [

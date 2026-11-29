@@ -443,7 +443,7 @@ def tiefe_einzeln(npz, f, ring=(0.1, 0.4), min_gut=0.3):
     d = float(np.median(w[fi & g]) - np.median(w[wr & g])); return dict(fenster_roh=round(d, 3), fenster=round(d, 3) if -1.0 < d < -0.02 else None)
 
 
-GESCHWISTER_TOL = 0.25   # Geschwister: Breite/Hoehe/Sohle je +-25 % (wie SUCH: so ungenau trifft ein Erkennerkasten die Kante; Kasten gegen Kasten verglichen)
+GESCHWISTER_TOL = SUCH   # Geschwister: Breite/Hoehe/Sohle je +-SUCH (so ungenau trifft ein Erkennerkasten die Kante - darum Kasten gegen Kasten, nie Kasten gegen Messung)
 
 
 def geschwister_abweichung(Z, G):

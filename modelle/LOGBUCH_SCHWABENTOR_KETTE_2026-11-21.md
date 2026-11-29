@@ -581,3 +581,13 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 
 ## UEBERGABE 29.11.2026 11:20
 - Stand der Sitzung (Spec-Build H0 Teil fuer Teil, Schild-Massstab zurueckgenommen, Pod fuer 40 Fotos, drei Agenten mit Frist): siehe `.claude/UEBERGABE.md` und `modelle/PROOF_H0_TEIL_FUER_TEIL.md`.
+
+## Nachtrag 29.11. 15:50 - Agent Nordfenster: linkes Rundbogen-Nischenfenster fehlte in 1129b (Worktree, nicht gemergt)
+- FEHLER zuerst: Kette 1129b baute an Nord f00 nur das rechte Nischenfenster; kein Tor rot (Bestand-Tor fenster_f00 'kein Urteil', dieselbe Meldung schon 1129a).
+- Gut-gegen-Schlecht: Erkenner (fassade/elemente.json f00) 1129a hatte den inneren Kasten u -2,23..-1,67 z 23,51..25,10 (3 Stimmen), 1129b nicht; Bogenkasten
+  u -2,95..-0,76 in beiden. nischen_fenster: 1129a 2 Paare, 1129b 1 Paar; Geschwister-Regel Zone 2,19 m gegen GEMESSENE Nische 1,64 m: 0,55 > 0,547 -> still weg.
+  STL-Schnitt (nord_vergleich.py, CPU): links Fenstertiefe 1129a w -1,115, 1129b -0,385 (= Wand).
+- Fix: Zone gegen Zone (nischen_fenster.geschwister_passt), Berichtzeile NICHT GEBAUT; Bauteil-Waechter tools/bauteil_bestand_waechter.py + bestand_tor.bauteil_luecken.
+  Probe 1129b-Daten: 2 Fenster mit Nische; Waechter 1129a->1129b: 19 passt, 4 fehlen. Bild /media/oem/rcdaten/tmp/agent_nordfenster_1129/nord_vergleich.jpg.
+- Nebenbefunde: Dreiecke 1,03 M -> 0,72 M schon in bauen_mit_fassaden (Relief-Stufe, nicht Fenster); Sued f01 neues Band z 5,72-6,32 Ausladung 0,75 m (Balken),
+  Relief w01_foto 'Tiefensprung belegt' 0,98 -> 0,0 m2 (kleine Fenster unten links = Relief, nicht in fenster_bau). Ursachen dort NICHT geklaert.
