@@ -31,10 +31,12 @@ import bestand_tor as BT
 
 def zonen_bestimmen(od, daten, n, bestand_p):
     """Zonen der Erkennung (audit/neben_details.json) + eingefrorene Bestand-Zonen (Vorrang, gleicher Kasten + Fotosatz wie das Tor)."""
-    Z = BT.zonen_einfrieren(od, daten, n); quelle = {z: "erkennung" for z in Z}
-    B = BT.bestand_lesen(bestand_p) or {}
-    for z, e in (B.get("zonen") or {}).items():
-        if e.get("geo") and e.get("fotos"): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = "bestand (eingefroren)"
+    import zonen_namen_pruefen as ZN
+    Z = BT.zonen_einfrieren(od, daten, n)
+    B = BT.bestand_lesen(bestand_p) or {}; BZ = {z: e for z, e in (B.get("zonen") or {}).items() if e.get("geo") and e.get("fotos")}
+    Z, umb = ZN.zonen_zuordnen(Z, BZ)                                             # 29.11.2026: Zuordnung ueber den Kasten, nicht den Namen
+    quelle = {z: ("bestand (eingefroren)" if z in BZ else "erkennung") for z in Z}
+    for a_, b_ in umb.items(): quelle[b_] = quelle[b_] + f" (erkannt als {a_})"
     return Z, quelle
 
 

@@ -45,6 +45,35 @@ def kollisionen(A, B, min_ue=0.5):
     return gem, [(n, A[n], B[n], round(ueberlapp(A[n], B[n]), 3)) for n in gem if ueberlapp(A[n], B[n]) < min_ue]
 
 
+def _kasten_geo(g):
+    """geo-dict (fassade, u0, u1, z0, z1) -> Tupel fuer ueberlapp; Rundteile/unvollstaendig -> None."""
+    if not isinstance(g, dict) or g.get("art", "fassade") != "fassade" or not all(k in g for k in ("u0", "u1", "z0", "z1")): return None
+    return (g.get("fassade"), float(g["u0"]), float(g["u1"]), float(g["z0"]), float(g["z1"]))
+
+
+def zonen_zuordnen(erkannt, bestand, min_ue=0.5):
+    """ZONEN UEBER DEN KASTEN ZUORDNEN, NICHT UEBER DEN NAMEN (29.11.2026, Vorschlag aus der Abnahme Fenster): erkannt {name: dict(geo, fotos)} dieses Laufs,
+    bestand {name: dict(geo, fotos)} eingefroren. Eine erkannte Zone, deren Kasten eine Bestandszone (gleiche Fassade, Ueberlappung >= min_ue) deckt, wird zu DIESER
+    Bestandszone (deren Kasten + Fotosatz, Vorrang wie bisher); eine erkannte Zone ohne Partner, deren Name aber im Bestand ein ANDERES Bauteil meint, bekommt
+    einen eindeutigen Namen (<name>@<fassade>_z<z0>) statt die Bestandszone zu ueberschreiben. Rundteile: wie bisher ueber den Namen.
+    -> (zonen {name: dict(geo, fotos)}, umbenannt {alt: neu})."""
+    out = {}; umb = {}
+    for z, e in (bestand or {}).items():
+        if e.get("geo") and e.get("fotos"): out[z] = dict(geo=e["geo"], fotos=e["fotos"])
+    for z, e in (erkannt or {}).items():
+        k = _kasten_geo(e.get("geo"))
+        if k is None:
+            out.setdefault(z, e); continue
+        best = max(((ueberlapp(k, kb), zb) for zb, eb in out.items() if (kb := _kasten_geo(eb.get("geo"))) is not None), default=(0.0, None))
+        if best[0] >= min_ue:
+            if best[1] != z: umb[z] = best[1]
+            continue                                                            # Bestandszone (gleicher Kasten) hat Vorrang
+        if z in out:
+            nz = f"{z}@{k[0]}_z{k[3]:.1f}"; umb[z] = nz; out[nz] = e
+        else: out[z] = e
+    return out, umb
+
+
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
     pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or not a[i - 1].startswith("--"))]

@@ -32,6 +32,23 @@ with tempfile.TemporaryDirectory(dir="/media/oem/rcdaten/tmp" if os.path.isdir("
     zo["fenster_f03"]["geo"]["fassade"] = "f01"; json.dump(zo, open(pb, "w"))
     pruef(ZN.main([pa, pb]) == 1, "andere Fassade unter gleichem Namen = Kollision")
 
+# Zuordnung ueber den Kasten (zonen_zuordnen): erkannter f03 = oberes Fenster, Bestand f03 = Schlitz unten, Bestand f03_5 = oberes Fenster
+G = lambda u0, u1, z0, z1, f="f03": dict(art="fassade", fassade=f, u0=u0, u1=u1, z0=z0, z1=z1)
+best = {"fenster_f03": dict(geo=G(0.335, 1.485, 10.8, 12.23), fotos=["a"]), "fenster_f03_5": dict(geo=G(-0.24, 2.40, 22.07, 25.04), fotos=["b"])}
+erk = {"fenster_f03": dict(geo=G(-0.275, 2.515, 21.93, 25.03), fotos=["c"]), "fenster_f01": dict(geo=G(-0.5, 0.3, 23.1, 24.4, "f01"), fotos=["d"]),
+       "fenster_f03_2": dict(geo=G(5.0, 5.5, 30.0, 31.0), fotos=["e"]), "laterne": dict(geo=dict(art="rund", achse=[0, 0], r=1, z0=30, z1=33), fotos=["f"])}
+Z, umb = ZN.zonen_zuordnen(erk, best)
+pruef(Z["fenster_f03"]["geo"]["z0"] == 10.8 and Z["fenster_f03"]["fotos"] == ["a"], "Bestandszone f03 (Schlitz unten) bleibt mit eigenem Kasten + Fotosatz")
+pruef(umb.get("fenster_f03") == "fenster_f03_5" and Z["fenster_f03_5"]["fotos"] == ["b"], f"erkannter f03 (oberes Fenster) wird ueber den Kasten zu f03_5: {umb}")
+pruef("fenster_f01" in Z and "fenster_f03_2" in Z and "laterne" in Z, "Zonen ohne Partner/Rundteile bleiben unter ihrem Namen")
+erk2 = {"fenster_f03": dict(geo=G(5.0, 5.4, 15.0, 16.0), fotos=["g"])}
+Z2, umb2 = ZN.zonen_zuordnen(erk2, best)
+pruef(Z2["fenster_f03"]["fotos"] == ["a"] and any(k.startswith("fenster_f03@f03_z15") for k in Z2), f"Namenskollision ohne Kastenpartner -> eindeutiger Name, Bestand nicht ueberschrieben: {umb2}")
+# ROT-Probe alter Weg (Name gewinnt): erkannte Zone ueberschreibt / wird ueberschrieben ohne Kastenpruefung
+alt = dict(erk); alt.update({z: e for z, e in best.items()})
+pruef(alt["fenster_f03"]["geo"]["z0"] == 10.8 and "fenster_f03_5" in alt and not any(k.startswith("fenster_f03@") for k in alt),
+      "ROT-Probe alter Weg: oberes Fenster unter 'fenster_f03' verschwindet still (Name entscheidet)")
+
 # echter Fall (nur wenn die Laufdateien noch da sind): Zonen des Dreiervergleichs gegen die Detailbilder des Teilbaus 085535
 ZV = "/media/oem/rcdaten/tmp/agent_fenster_1129/dv/zonen.json"
 NT = "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/teil_rundbogenfenster_20261129_085535/repo/modelle/schwabentor-1122/audit/neben_details.json"
