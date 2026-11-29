@@ -106,7 +106,14 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
   Rote Scheibe 0,5828 m, 7 Kameras 0,5775 .. 0,5873 m (Scheibe 116..424 px; die Abhaengigkeit von der Pixelgroesse ist weg). Die Serie 23.11. faellt ganz heraus (Teilscheiben).
   Von Hand weitergerechnet (KEIN Urteil des Werkzeugs): x Platte/Rot 1,062 = 0,619 m gegen 600 mm -> k ~0,969 - gleich dem Laser-Faktor 0,9692. Das ist ein Hinweis auf "Rahmen ~3 % zu gross", kein Beleg (eine Serie).
   Zweite Serie = die 40 Fotos vom 29.11., sobald sie eingeordnet sind (Pod-Lauf) und das Schild darin >= 100 px gross ist.
-- **Status R2**: OFFEN. Belegt ist nur: Zeichen der Klasse 600 gefunden, Massstab stimmt auf etwa +-5 %.
+- **Lauf 4 und 5 (29.11. 11:30/11:35, nach roter Probe F)**: Probe F deckte auf, dass ganz geteilte Scheiben in der SUCHSTUFE verloren gingen (darum fehlte die Serie 23.11.). Fix: Konturpaar ueber die Huelle.
+  `lauf5.log` woertlich: `NORMTEIL-MASSSTAB: rote Scheibe 0.5804 m (+- 0.0001, 17 Kameras, Blick [6.7, 58.6] Grad), Platte/Rot 1.0661 (...4 Nahfotos) -> Platte 0.6187 m gegen Norm 600 mm: k 0.9697 +- 0.0093 -> modell_zu_gross`.
+  Serien (`normteil_massstab_v4.json`): 261106 n 13 -> 0,5803 m; 261123 n 4 -> 0,5805 m (0,03 % auseinander; vorher 3 %). Je Kamera 0,5761 .. 0,5893 m.
+  Lauf 4 meldete mit denselben Zahlen noch `k 0.9697 +- 0.0399 -> vereinbar`: EIN unscharfes Nahfoto (c0cc38c9: Platte/Rot 1,149, eigene Streuung 0,056 gegen 0,003-0,013) blaehte die Standardabweichung;
+  jetzt 1,4826 x MAD ab 3 Nahfotos (passend zum Median als Wert). Anteile der Unsicherheit: Randlage 1 px / 178 px = 0,56 %, Nahfotos 0,77 %.
+- **Grenzen von Lauf 5 (ehrlich)**: Abweichung 3,03 % bei Grenze 3 Sigma = 2,8 % - knapp. Die Randlage ist mit 1 px angesetzt (ANNAHME aus dem synthetischen Test); bei 2 px waere das Urteil wieder 'vereinbar'.
+  Ein Widerlegungsversuch (Runde 3) gegen Lauf 5 steht aus. Unabhaengiger Gleichlauf: Laser-Faktor Hoehen-Tor 0,9692.
+- **Status R2**: OFFEN, Tendenz "Rahmen ~3 % zu gross" (Schild 2 Serien k 0,970 + Laser 0,969). Belegt erst mit Runde 3 oder dem Vor-Ort-Mass der Durchfahrt.
 
 ## R12 Nachtrag 29.11. - neue Fotos des Nutzers (noch NICHT eingeordnet)
 - 40 Originale `IMG_20261129_100204 .. 102339` per USB vom Handy nach `/media/oem/rcdaten/schwabentor_fotos_nutzer_20261129/original` (151 MB), `mit GPS: 40 von 40`.

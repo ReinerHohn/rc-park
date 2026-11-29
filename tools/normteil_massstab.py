@@ -261,7 +261,11 @@ def messen(kameras, fotos_dir, nah=(), max_fotos=None, log=print):
     d_px_med = float(np.median([max(g["e"]["achsen"]) for g in G])); sys_rot = RAND_PX / d_px_med
     sys_nah = (RAND_PX / max(v["d_rot_px"] for v in V)) if V else 0.0
     stat_nah = (max((v["streuung"] / math.sqrt(v["strahlen"]) for v in V), default=0.0) / verh) if verh else 0.0
-    if len(V) >= 2: stat_nah = max(stat_nah, float(np.std([v["verhaeltnis"] for v in V], ddof=1)) / verh)        # Streuung ZWISCHEN den Nahfotos (nicht / sqrt: wenige, gleiche Serie)
+    # Streuung ZWISCHEN den Nahfotos (nicht / sqrt: wenige, gleiche Serie). Ab 3 Nahfotos robust (1,4826 x MAD) - passend zum Median als Wert:
+    # 29.11. machte EIN verwackeltes Nahfoto (1,149 gegen 3 x 1,055-1,066) aus +-1 % ein +-4 % und damit jedes Urteil 'vereinbar'.
+    vv = np.array([v["verhaeltnis"] for v in V]) if V else np.zeros(0)
+    if len(V) >= 3: stat_nah = max(stat_nah, 1.4826 * float(np.median(np.abs(vv - np.median(vv)))) / verh)
+    elif len(V) == 2: stat_nah = max(stat_nah, float(np.std(vv, ddof=1)) / verh)
     elif len(V) == 1: stat_nah = max(stat_nah, 0.01)                                                           # ANNAHME 1 %: ein einzelnes Nahfoto hat keine Gegenprobe
     se_rel = math.sqrt((se / med if med else 0.0) ** 2 + sys_rot ** 2 + sys_nah ** 2 + stat_nah ** 2)
     E = dict(gueltig=True, fotos=n, kameras=len(G), mitte=[round(float(v), 3) for v in KR["mitte"]], normale=[round(float(v), 3) for v in KR["normale"]],
