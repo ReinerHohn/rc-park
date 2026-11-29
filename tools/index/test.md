@@ -1,4 +1,4 @@
-# Werkzeuge: test (308)
+# Werkzeuge: test (309)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -149,6 +149,7 @@
 - `tools/test_laterne_aus_fotos.py` [gen] test_laterne_aus_fotos.py - feste synthetische Tests fuer tools/laterne_aus_fotos.py und bauteile.laterne (22.11.2026). Ohne Dateien, Sekunden.
 - `tools/test_laterne_drehprofil.py` [-] test_laterne_drehprofil.py - Haube der Laterne als DREHKOERPER aus Silhouetten (tools/laterne_aus_fotos.py: Sehstrahl-Huelle, Registrierung, Querschnitt), 23.11.2026.
 - `tools/test_laterne_sitz.py` [gen] test_laterne_sitz.py - LATERNE SITZT AUF DEM DACH (bauteile.dach_aus_profil: dach_spitze + laterne_sitz + Guard, 28.11.2026).
+- `tools/test_lauf_bitgleich_inhalt.py` [-] test_lauf_bitgleich_inhalt.py - lauf_bitgleich --inhalt (29.11.2026): gleicher Inhalt mit anderer Zip-Uhrzeit (.npz) bzw. anderen Zeitfeldern (.json) = gleich; anderer Inhalt bleib
 - `tools/test_laufzeit_bericht.py` [-] Test laufzeit_bericht.py: Familien, Doppel-Fusion (Kettenlog + Unterlog), Wiederholung teurer Bauten, Vorlauf aus derselben Datei, Job-Log-Format.
 - `tools/test_leistung_messen.py` [-] test_leistung_messen.py - Kurztest fuer tools/leistung_messen.py (22.11.2026): synthetische numpy-Schleife (~1 s, ~120 MB, 1-2 Threads), Sweep mit Platzhalter, Auswertung 'kleinste
 - `tools/test_linien_bauteile.py` [gen] test_linien_bauteile.py - fester synthetischer Test fuer tools/linien_bauteile.py + bauteile.linien_aus_json (24.11.2026), < 30 s, nur CPU. Verwandt: tools/test_sohlbank.py (gleich
