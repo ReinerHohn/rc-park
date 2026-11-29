@@ -54,6 +54,7 @@ RAND = 0.25                # Suchbereich um die Zone (Anteil der Zonengroesse; d
 LEER_RAND = 0.05           # m: Gewaendezellen so nah an Zellen ohne Foto zaehlen nicht (Wandbildrand: Ausrichtung/Mischpixel ~2-3 Zellen, Fransen < 3 cm)
 KANTE_STRENG = False       # Versuch 25.11.: Austritt zusaetzlich auf Gradienten-Kante (KANTE_PZT) -> f03-Gewaende 3,97 -> 3,26 m2 mit Strahlen-Streifen (weiche Sandstein/Putz-Grenze); aus
 KANTE_PZT = 90            # Perzentil des Helligkeitsgradienten im Fenster ab dem eine Zelle Kante ist (Daten-relativ, keine feste Grauwertschwelle)
+SEITE_EINIG_ANTEIL = 2.0 / 3.0   # Runde 9: Lochseite aus Fotokanten nur mit >= 2/3 einigen Fotos (vorher 0,5; Tuer f04 rechts 4/7 -> 1,14 statt 0,83)
 SEITE_TOL = 0.03           # m: Kantenlagen der Einzelfotos muessen auf +-3 cm einig sein (~2 Fotopixel bei 1,5 cm/px + Ausrichtung)
 SEITE_MIN_FOTOS = 3        # Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md)
 SEITE_COS = 0.5            # Blick hoechstens 60 Grad schraeg auf die Wandebene
@@ -336,7 +337,7 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
     return out
 
 
-def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False, nur_laibung=False, aussen=True):
+def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False, nur_laibung=False, aussen=True, w_kante=0.0):
     """SEITE EINES ANGESCHNITTENEN LOCHS AUS MEHRFOTOKANTEN (25.11.2026, f04 Treppenturm Nord: Wandbild endet an der Polygonkante u 0,80, Tuer laut Fotos bis ~1,0;
     die Seite kam aus dem Erkennerkasten). kams: {nr: (kamera, foto)} (flaeche_ortho.kameras_laden), F: Wand (o, d, n; messflaeche.versatz), loch dict(u0,u1,z0,z1),
     seite links/rechts/oben/unten, tiefe = Laibung (m, sonst 0). Je Foto (frontal >= SEITE_COS, Streifen ganz im Bild) wird ein Streifen der Wandebene von der
@@ -360,7 +361,7 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
         sieht = (cu < kante) if seite == "rechts" else (cu > kante) if seite == "links" else (float(Cc[2]) < kante) if seite == "oben" else (float(Cc[2]) > kante)
         if nur_vorderkante and sieht: continue                              # 29.11.2026: Laibungstiefe unbekannt -> nur Fotos, die die VORDERKANTE sehen (w = 0, tiefenfrei)
         if nur_laibung and not sieht: continue                              # 29.11.2026 laibung_aus_fotos: nur Fotos, die die Laibung dieser Seite sehen
-        w = vs - (t_ if sieht else 0.0)
+        w = vs + float(w_kante) - (t_ if sieht else 0.0)                         # w_kante (Runde 9): Kante liegt vor (+) / hinter (-) der Wandebene (gekruemmter Turm)
         X = np.c_[o[0] + uu.ravel() * d[0] + w * n[0], o[1] + uu.ravel() * d[1] + w * n[1], zz.ravel()]
         px, zc, C = FO.projektion(X, c)
         if not (zc > 0.5).all(): continue
@@ -391,8 +392,11 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
     werte = np.array([e["wert"] for e in einzel if "wert" in e])
     if len(werte) < SEITE_MIN_FOTOS: return dict(grund=f"nur {len(werte)} Fotos mit Kante (>= {SEITE_MIN_FOTOS})", einzel=einzel, kandidaten=len(kand))
     m0 = float(np.median(werte)); ein = werte[np.abs(werte - m0) <= SEITE_TOL]
-    if len(ein) < SEITE_MIN_FOTOS or len(ein) < 0.5 * len(werte):
-        return dict(grund=f"Fotos uneinig: {len(ein)} von {len(werte)} auf +-{SEITE_TOL} m", einzel=einzel)
+    # Runde 9 (Tuer f04 rechts 0,83 -> 1,14 im Teilbau r7/r8): Stand 032940 hatte 12 Fotos, 4 einig -> uneinig, Seite aus dem Erkennerkasten 0,83; der Teilbau sah
+    # 7 Fotos (ohne die Handyfotos 26.11.), 4 einig = 57 % >= Haelfte -> 1,14 gebaut. Kanten-Tiefen-Sweep (diag_tuer.json, 24 Fotos): einig nur bei w 0..+0,05
+    # mit 6/10 bzw. 5/10, sonst <= 4/10 - eine Minderheit. Regel wie bei der Laibung (Koordinator 29.11. 'Fotos uneinig -> nicht bauen'): >= SEITE_EINIG_ANTEIL.
+    if len(ein) < SEITE_MIN_FOTOS or len(ein) < SEITE_EINIG_ANTEIL * len(werte) - 1e-9:
+        return dict(grund=f"Fotos uneinig: {len(ein)} von {len(werte)} auf +-{SEITE_TOL} m (< {SEITE_EINIG_ANTEIL:.2f})", einzel=einzel)
     wert = float(np.median(ein))
     if s * (wert - kante) < -SEITE_TOL: return dict(grund=f"Fotokante {wert:.3f} innerhalb der Schnittkante {kante:.3f} (Wandbild zeigt dort Loch)", einzel=einzel)
     out = dict(wert=round(wert, 3), fotos=len(werte), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - wert), 90)), 3), einzel=einzel)
@@ -755,6 +759,18 @@ FUGEN_RADIAL = True         # 29.11.2026 Runde 7: Keilsteinfugen als Strahlen um
 FUGE_SATT_MAX = 0.2         # Anteil ueberbelichteter Punkte (>= 250) im Fugenbereich, ab dem ein Foto die Stelle nicht sieht (weder Beleg noch Nenner)
 FUGE_STOER_MAX = 0.2       # Anteil des Fugenbereichs unter der Stoermaske, ab dem ein Foto die Stelle nicht frei sieht (zaehlt weder als Beleg noch im Nenner)
 FUGE_LINK_PX = 1.0         # Cluster-Verkettung der Einzelfoto-Fugenlagen: 1 Fotopixel (Median der Fotos, m/px) - Reprojektionsstreuung f01 sigma 2,5 cm bei 2-3 cm/px
+# 29.11.2026 Runde 9 (Koordinator: 'Steinzahl, Fugenlagen ... als Punkte aus GUTEN Fotos: scharf, frontal/nah, laut Stoermaske frei, mindestens 3 Fotos, Mehrheit/MAD'):
+# Diagnose r9 (diag_fugen.json, unteres f03 links): die Lagerfuge liegt in 11 von 15 nahen Fotos bei 11,45-11,52 (Streuung der Reprojektion 2-3 cm), die Verkettung
+# mit 1 px (0,8 cm) zerreisst die Gruppe an Luecken von 1 cm, und die fernen Fotos (2-6 cm/px: Fuge unter einem Pixel) zaehlen im Nenner mit.
+# Freie Suche mit 'Mehrheit der guten Fotos' (> 1/2, Fenster 2,5 px) VERWORFEN: im synthetischen Test L/M bestehen Texturlinien mit 3/5 Fotos (Fuge 2,35 ueber dem
+# Loch, Strahlen -135/-61 Grad) - die Zahl der Fotos trennt Fuge und Textur dort nicht (echte Fugen f01 6/10). Darum: freie Suche streng wie bisher (alle Fotos,
+# >= 2/3), und die STUFEN DES GEWAENDE-UMRISSES (Ohrensteine: jede waagrechte Umrisskante endet an einer Lagerfuge, Umriss aus den Fotokanten) sind Kandidaten,
+# die mit der Mehrheit der GUTEN Fotos bestaetigt werden (Lage = Median ihrer Spitzen, Streuung 1,4826 x MAD).
+FUGEN_GUTE_FOTOS = True     # False = Stand Runde 8 (keine Umriss-Stufen-Kandidaten)
+FUGE_GUT_MPP = 0.015        # m je Fotopixel hoechstens: nur NAHE Fotos zaehlen fuer die Bestaetigung (Beleg UND Nenner); eine 1-2-cm-Fuge ist darueber kein ganzer Pixel
+FUGE_TOL_PX = 2.5          # Fenster +- um die Fugenlage, in dem ein Foto zustimmt, in Fotopixeln (Median m/px der guten Fotos): f01 (1,1 cm/px) 2,8 cm ~ Reprojektionsstreuung sigma 2,5 cm (Runde 6)
+STUFE_LAGE_TOL = 0.02      # m: die Fuge darf so weit neben der Umriss-Stufe liegen (Umriss aus dem 1-cm-Wandbild, Kontur geglaettet)
+FUGE_MEHRHEIT = 0.5         # Anteil der guten Fotos, der zustimmen muss (Mehrheit: > Haelfte), zusaetzlich >= SEITE_MIN_FOTOS
 
 
 def _fotos_frontal(kams, F, X, max_fotos=None):
@@ -771,7 +787,7 @@ def _fotos_frontal(kams, F, X, max_fotos=None):
     return out[:max_fotos] if max_fotos else out
 
 
-def fugen_je_foto(kams, F, bereich, waag=True, bilder=None, du=0.005, stoer=None, polar=None):
+def fugen_je_foto(kams, F, bereich, waag=True, bilder=None, du=0.005, stoer=None, polar=None, diag=None):
     """FUGEN JE EINZELFOTO (29.11.2026 Runde 6). Gut-gegen-Schlecht f01 linkes Gewaende (36 frontale Fotos ohne Bewuchs): die Lagerfugen z 23,72 / 24,13 / 24,47
     liegen in 27 / 22 / 8 Einzelfotos, Reprojektionsstreuung sigma 2,5 cm, Spanne 9 cm (Versatz je Foto gleichsinnig an beiden Fugen = Kameralage); das Wandbild
     verschmiert NICHT (Halbwertsbreite 4-5 cm wie im Einzelfoto, Spitzen 23,70 / 24,08 / 24,44 vorhanden). Ursache des alten Fehlschlags: Canny/Hough im Wandbild
@@ -793,7 +809,7 @@ def fugen_je_foto(kams, F, bereich, waag=True, bilder=None, du=0.005, stoer=None
     if polar: cu, cz, Rm = polar; r__, s__ = (QQ, LL) if waag else (LL, QQ); uu, zz = cu + r__ * np.sin(s__ / Rm), cz + r__ * np.cos(s__ / Rm)
     X = np.c_[o[0] + uu.ravel() * d[0] + vs * n[0], o[1] + uu.ravel() * d[1] + vs * n[1], zz.ravel()]
     fo = _fotos_frontal(kams, F, X)
-    sp = []; ger = 0; mpp = []; maskiert = 0; hell = 0
+    sp = []; ger = 0; mpp = []; maskiert = 0; hell = 0; gute = []; sp_gut = []; mpp_gut = []
     for nr, c, pf, px, m_ in fo:
         im = (bilder or {}).get(pf)
         if im is None:
@@ -812,7 +828,12 @@ def fugen_je_foto(kams, F, bereich, waag=True, bilder=None, du=0.005, stoer=None
         thr = max(float(np.percentile(g, KANTE_PZT)), 1e-6); ger += 1; mpp.append(m_)
         lok = np.nonzero((p[1:-1] >= p[:-2]) & (p[1:-1] >= p[2:]) & (p[1:-1] >= thr))[0] + 1
         sp += [(float(ls[k]), nr) for k in lok]
-    if not ger: return dict(fugen=[], geprueft=0, grund="kein Foto sieht den Bereich", maskiert=maskiert, ueberbelichtet=hell)
+        if m_ <= FUGE_GUT_MPP: gute.append(nr); sp_gut += [(float(ls[k]), nr) for k in lok]; mpp_gut.append(m_)     # Runde 9: Spitzen der guten (nahen) Fotos
+        if diag is not None:                                                     # Runde 9: Gutes-Foto-Merkmale je Foto (Schaerfe = Laplace-Varianz / Helligkeit^2 im Bereich)
+            sch = float(cv2.Laplacian(S0.astype(np.float32), cv2.CV_32F).var()) / max(float(S0.mean()) ** 2, 1.0) * 1e3
+            diag.append(dict(nr=nr, mpp=round(m_, 4), schaerfe=round(sch, 3), spitzen=[round(float(ls[k]), 3) for k in lok]))
+    if not ger: return dict(fugen=[], geprueft=0, grund="kein Foto sieht den Bereich", maskiert=maskiert, ueberbelichtet=hell, gut=dict(spitzen=[], n=0, tol=None))
+    gut_ = dict(spitzen=sp_gut, n=len(gute), tol=round(FUGE_TOL_PX * float(np.median(mpp_gut)), 4) if mpp_gut else None)
     link = FUGE_LINK_PX * float(np.median(mpp)); sp.sort(); gr = []
     for x in sp:
         if gr and x[0] - gr[-1][-1][0] <= link: gr[-1].append(x)
@@ -823,7 +844,33 @@ def fugen_je_foto(kams, F, bereich, waag=True, bilder=None, du=0.005, stoer=None
         if len(nrs) >= SEITE_MIN_FOTOS and len(nrs) >= LAIBUNG_EINIG_ANTEIL * ger - 1e-9:
             fugen.append(dict(lage=round(float(np.median(lagen)), 3), fotos=len(nrs), geprueft=ger, streuung=round(float(np.std(lagen)), 3)))
         elif len(nrs) >= 2: verw += 1
-    return dict(fugen=fugen, geprueft=ger, link=round(link, 3), verworfen=verw, maskiert=maskiert, ueberbelichtet=hell)
+    return dict(fugen=fugen, geprueft=ger, link=round(link, 3), verworfen=verw, maskiert=maskiert, ueberbelichtet=hell, gut=gut_)
+
+
+def fugen_mehrheit(sp, ger, tol=None, anteil=None, min_fotos=None):
+    """Runde 9: Fugenlagen aus Einzelfoto-Spitzen sp = [(lage, foto)] per MEHRHEIT: wiederholt das Fenster +-tol mit den meisten VERSCHIEDENEN Fotos nehmen
+    (je Foto die Spitze naechst der Fenstermitte), gilt mit >= min_fotos und > anteil x ger (ger = gute Fotos, die die Stelle frei sehen); Lage = Median dieser
+    Spitzen, MAD als Streuung; alle Spitzen bis 2 x tol um die Lage sind verbraucht. -> (fugen, verworfen)."""
+    tol = 0.025 if tol is None else tol; anteil = FUGE_MEHRHEIT if anteil is None else anteil; mf = SEITE_MIN_FOTOS if min_fotos is None else min_fotos
+    rest = sorted(sp); fugen = []; verw = 0
+    while rest:
+        L_ = np.array([x[0] for x in rest]); best = None
+        for x0 in L_:
+            im_ = np.abs(L_ - x0) <= tol; je = {}
+            for k in np.nonzero(im_)[0]:
+                l_, nr_ = rest[k]
+                if nr_ not in je or abs(l_ - x0) < abs(je[nr_] - x0): je[nr_] = l_
+            v_ = np.array(list(je.values())); key = (len(je), -float(np.median(np.abs(v_ - np.median(v_)))))
+            if best is None or key > best[0]: best = (key, x0, v_, im_)
+        (n_, _), x0, v_, im_ = best
+        if n_ < 2: break
+        m_ = float(np.median(v_))
+        if n_ >= mf and n_ > anteil * ger:
+            fugen.append(dict(lage=round(m_, 3), fotos=int(n_), geprueft=int(ger), streuung=round(float(np.median(np.abs(v_ - m_))) * 1.4826, 3)))
+        else: verw += 1
+        rest = [x for x in rest if abs(x[0] - m_) > 2 * tol]                    # verbraucht: Spitzen bis 2 x tol (eine breite Fuge hat je Foto 2-3 Spitzen; Fugen naeher als 2 Rillen werden ohnehin ausgeduennt)
+    fugen.sort(key=lambda f: f["lage"])
+    return fugen, verw
 
 
 def _umriss_schnitt(um, lage, waag, ab, seite):
@@ -879,14 +926,52 @@ def _ohne_randkanten(kanten, lage, waag, ab, abstand):
     return tuple(round(float(x), 3) for x in max(frei, key=lambda t: t[1] - t[0])) if frei else None
 
 
+def umriss_stufen(um, L, seite, z0, z1, min_laenge=0.03, max_neigung=0.025):
+    """Runde 9: waagrechte Kanten des Gewaende-Umrisses (Stufen der Ohrensteine) neben dem Loch (links: ganz links von L.u0, rechts: rechts von L.u1) mit
+    z in (z0, z1) -> Kandidaten-Lagen der Lagerfugen (eine Stufe des Umrisses liegt in einer Lagerfuge). Umriss = Fotokanten (Wandbild loch_gewaende)."""
+    P = [tuple(map(float, p)) for p in um or []]; out = []
+    for i in range(len(P)):
+        (u0_, z0_), (u1_, z1_) = P[i], P[(i + 1) % len(P)]
+        if abs(u1_ - u0_) < min_laenge or abs(z1_ - z0_) > max_neigung: continue
+        if seite == "links" and max(u0_, u1_) >= L["u0"]: continue
+        if seite == "rechts" and min(u0_, u1_) <= L["u1"]: continue
+        zm = 0.5 * (z0_ + z1_)
+        if z0 < zm < z1 and not any(abs(zm - c) < 0.02 for c in out): out.append(zm)
+    return sorted(out)
+
+
+def stufen_bestaetigen(kandidaten, gut, schon, abstand):
+    """Runde 9: Kandidat c gilt als Lagerfuge, wenn >= SEITE_MIN_FOTOS gute Fotos UND mehr als FUGE_MEHRHEIT der guten Fotos eine Spitze in +- gut['tol'] um c
+    haben (je Foto die naechste); Lage = Median dieser Spitzen. Kandidaten naeher als 'abstand' an einer schon belegten Fuge entfallen. -> [dict(lage, fotos, ...)]"""
+    sp = gut.get("spitzen") or []; n = int(gut.get("n") or 0); tol = gut.get("tol"); out = []
+    if not sp or not n or not tol: return out
+    for c in kandidaten:
+        if any(abs(c - x) < abstand for x in schon): continue
+        best = {}
+        for x0 in [l_ for l_, _ in sp if abs(l_ - c) <= tol + STUFE_LAGE_TOL]:      # Fugenlage nahe der Stufe (Umriss-Lage +- STUFE_LAGE_TOL), Fenster +- tol
+            je = {}
+            for l_, nr_ in sp:
+                if abs(l_ - x0) <= tol and (nr_ not in je or abs(l_ - x0) < abs(je[nr_] - x0)): je[nr_] = l_
+            if len(je) > len(best): best = je
+        je = best
+        if any(abs(float(np.median(list(je.values()))) - x) < abstand for x in schon) if je else False: continue
+        if len(je) >= SEITE_MIN_FOTOS and len(je) > FUGE_MEHRHEIT * n:
+            v_ = np.array(list(je.values())); m_ = float(np.median(v_))
+            out.append(dict(lage=round(m_, 3), fotos=len(je), geprueft=n, streuung=round(float(np.median(np.abs(v_ - m_))) * 1.4826, 3), kandidat=round(c, 3)))
+    return out
+
+
 def fugen_aus_fotos(e, kams, F, bilder=None, rille=None, stoer=None):
     """QUADERFUGEN JE EINZELFOTO (Runde 6, ersetzt die Wandbild-Kandidaten von fugen_messen): Lager- UND Stossfugen in den vier Gewaendebaendern
     (links/rechts in Lochhoehe, Sturz/Sohlbank in Lochbreite) ueber fugen_je_foto; Malkanten wie fugen_messen (Ausduennen < 2 Rillen, e['gewaende']['malkanten'])."""
     G = e.get("gewaende") or {}; um = G.get("umriss"); L = e.get("loch") or e
     if not um or len(um) < 3: return ""
     r_ = float(rille or druck_min()); U = [p[0] for p in um]; Z = [p[1] for p in um]; rand = r_
-    bereiche = [("links", (min(U) + rand, L["u0"] - rand, L["z0"] + rand, L["z1"] - rand)),
-                ("rechts", (L["u1"] + rand, max(U) - rand, L["z0"] + rand, L["z1"] - rand)),
+    # Runde 9 verworfen: Seitenspalten ueber die ganze Umrisshoehe (Sturz-/Sohlbankfuge) - im Test L Textur-Fuge 2,35 aus 3/5 Fotos ueber dem Loch, im Bogen (M)
+    # schneiden die Keilsteinfugen die Spalte; Seitenspalten bleiben in Lochhoehe
+    zs0, zs1 = L["z0"] + rand, L["z1"] - rand
+    bereiche = [("links", (min(U) + rand, L["u0"] - rand, zs0, zs1)),
+                ("rechts", (L["u1"] + rand, max(U) - rand, zs0, zs1)),
                 ("oben", (L["u0"] - rand, L["u1"] + rand, L["z1"] + rand, max(Z) - rand)),
                 ("unten", (L["u0"] - rand, L["u1"] + rand, min(Z) + rand, L["z0"] - rand))]
     mk = []; bericht = {}
@@ -894,13 +979,16 @@ def fugen_aus_fotos(e, kams, F, bilder=None, rille=None, stoer=None):
     v_ = 2 * r_                                                              # Lochkanten um 2 Rillen verlaengert: Ecke/Laibungsschatten setzt sich ins Band fort
     kanten += [((L["u0"] - v_, L["z0"]), (L["u1"] + v_, L["z0"])), ((L["u1"], L["z0"] - v_), (L["u1"], L["z1"] + v_)),
                ((L["u1"] + v_, L["z1"]), (L["u0"] - v_, L["z1"])), ((L["u0"], L["z1"] + v_), (L["u0"], L["z0"] - v_))]
-    verdeckt = []
+    verdeckt = []; gut_band = {}
     def suche(key, ber, waag, seite):
         a0, a1, b0, b1 = ber; la, qa = (b1 - b0, a1 - a0) if waag else (a1 - a0, b1 - b0)      # quer (Lage) / entlang der Fuge
         if la < 0.05 or qa < FUGE_MIN_LAENGE / 2: bericht[key] = "zu klein"; return []
-        r = fugen_je_foto(kams, F, ber, waag, bilder, stoer=stoer); bericht[key] = {k: v for k, v in r.items() if k != "fugen"} | dict(n=len(r["fugen"]))
-        out = []
-        for f in r["fugen"]:
+        r = fugen_je_foto(kams, F, ber, waag, bilder, stoer=stoer); bericht[key] = {k: v for k, v in r.items() if k not in ("fugen", "gut")} | dict(n=len(r["fugen"]))
+        gut_band[key] = r.get("gut") or {}
+        return fugen_strecken(r["fugen"], ber, waag, seite)
+    def fugen_strecken(fugen, ber, waag, seite):
+        a0, a1, b0, b1 = ber; out = []
+        for f in fugen:
             ab = _umriss_schnitt(um, f["lage"], waag, (a0, a1) if waag else (b0, b1), seite)
             if ab is None: continue                                             # Fuge nur im Stein: am Umriss dieser Hoehe/Lage abgeschnitten
             ab = _ohne_randkanten(kanten, f["lage"], waag, ab, 2 * r_)
@@ -937,6 +1025,13 @@ def fugen_aus_fotos(e, kams, F, bilder=None, rille=None, stoer=None):
         # zuerst die durchgehenden Fugen des Bandes (Seiten: Lagerfugen, Sturz/Sohlbank: Stossfugen), dann je Steinlage dazwischen die kurzen quer dazu
         # (eine Stossfuge reicht nur ueber EINE Steinlage: im Profil-Median des ganzen Bandes ginge sie unter)
         seitl = nm in ("links", "rechts"); prim = suche(nm + ("_lager" if seitl else "_stoss"), (a0, a1, b0, b1), seitl, nm if seitl else "laengste"); mk += prim
+        if FUGEN_GUTE_FOTOS and seitl:                                          # Runde 9: Umriss-Stufen als Kandidaten, Bestaetigung durch die Mehrheit der guten Fotos
+            st_ = umriss_stufen(um, L, nm, b0, b1); g_ = gut_band.get(nm + "_lager") or {}
+            kb_ = [x for x in stufen_bestaetigen(st_, g_, [p_["lage"] for p_ in prim], 2 * r_)]
+            bericht[nm + "_stufen"] = dict(kandidaten=[round(c, 3) for c in st_], gute=g_.get("n"), tol=g_.get("tol"), bestaetigt=[(f["lage"], f["fotos"]) for f in kb_])
+            neu_ = fugen_strecken(kb_, (a0, a1, b0, b1), True, nm)
+            for x in neu_: x["quelle_zusatz"] = "Umriss-Stufe, Mehrheit guter Fotos"
+            prim = prim + neu_; mk += neu_
         lo, hi = (b0, b1) if seitl else (a0, a1); gr = [lo] + sorted(x["lage"] for x in prim) + [hi]
         for k in range(len(gr) - 1):
             s0, s1 = gr[k] + 0.02, gr[k + 1] - 0.02
@@ -953,6 +1048,63 @@ def fugen_aus_fotos(e, kams, F, bilder=None, rille=None, stoer=None):
     G["malkanten_vermerk"] = (f"{len(mk)} Fugen belegt, {len(bleib)} gebaut, {duenn} ausgeduennt (naeher als 2 x {r_:.2f} m), {len(verdeckt)} auf Umriss-/Lochkante "
                               f"{verdeckt}; Bereiche {bericht}")
     return f", Malkanten {len(bleib)} aus Einzelfotos ({len(mk)} belegt, {duenn} ausgeduennt)"
+
+
+VERBUND_MESSEN = True       # 29.11.2026 Runde 9: Oeffnung im Nischen-Verbund (f00 Rundbogenfenster) aus Kantenlagen guter Fotos nachmessen (False = Stand vorher)
+VERBUND_RAND = 0.25         # m: so weit um die bisherige Oeffnungsseite wird die Vorderkante gesucht
+VERBUND_SEITEN = False      # Oeffnungsseiten aus den guten Fotos UEBERNEHMEN? Nein: diag_f00 (Ebene w 0) zeigt Kantenpaare -2,261/-2,201 und -1,641/-1,584 (Fenster 0)
+                            # bzw. 1,897/1,959 und 2,512/2,564 (Fenster 1), auf der Nischenebene (w -0,10) nur -2,206 / -1,564 bzw. 1,954 - welche Kante die Vorderkante ist,
+                            # haengt von der Ebene ab (Fotos uneinig -> nicht bauen). Seiten nur als Beleg in e['verbund_mess']; der Scheitel ist in beiden Ebenen
+                            # und beiden Fenstern belegt (25,24-25,31, 7-8 von 9-11 guten Fotos).
+
+
+def _kanten_gut(kams, F, bereich, waag, bilder, stoer):
+    """Kantenlagen im Bereich aus den GUTEN Fotos (<= FUGE_GUT_MPP) per Mehrheit (fugen_mehrheit: >= SEITE_MIN_FOTOS, > FUGE_MEHRHEIT, Fenster FUGE_TOL_PX px)."""
+    r = fugen_je_foto(kams, F, bereich, waag, bilder, stoer=stoer); g = r.get("gut") or {}
+    if not g.get("n") or not g.get("tol"): return [], 0
+    return fugen_mehrheit(g["spitzen"], g["n"], tol=g["tol"])[0], int(g["n"])
+
+
+def verbund_messen(e, kams, F, bilder=None, stoer=None):
+    """VERBUND NISCHE + OEFFNUNG + SOHLBANK (29.11.2026 Runde 9, Koordinator: 'Nische, Oeffnung und Sohlbank-z als Punkte aus mindestens 3 guten Fotos neu
+    messen'). Diagnose r9 (diag_f00.json, f00, 9-11 gute Fotos je Profil): Oeffnungsscheitel 25,24 / 25,235 (Stand 24,99 / 24,93 - die dunkle Komponente im
+    Wandbild endet unter dem Scheitel), Oeffnung rechts 2,564 (Stand 2,449; links 1,897, Fenster 0: -2,261 / -1,584 wie Stand), Oeffnungsunterkante 23,465-23,475
+    und Nischenscheitel 25,84-25,91 wie Stand. Profile auf der NISCHENEBENE (w = versatz - Nischentiefe): B Spalte Oeffnungsmitte +-0,12 (waagrechte Kanten
+    von z1 - 0,4 bis Nischenscheitel - 0,2: Scheitel = Kante mit den meisten Fotos), C Zeile in Oeffnungshoehe (senkrechte Kanten +- VERBUND_RAND um u0/u1:
+    jeweils die AEUSSERSTE = Vorderkante, innen liegen Laibungskanten). Uebernommen nur, was > SEITE_TOL vom Stand abweicht; Rundbogen: Kaempfer = Scheitel -
+    halbe Breite. Sohlbank/Unterkante: A-Spalten neben der Oeffnung (Kanten z0 +- 0,15) nur als Beleg (e['verbund_mess']). -> Zusatztext."""
+    N = e.get("nische") or {}
+    if not N: return ""
+    F_ = dict(F); F_["messflaeche"] = dict(F.get("messflaeche") or {}); F_["messflaeche"]["versatz"] = float((F.get("messflaeche") or {}).get("versatz", 0.0) or 0.0) - float(N.get("tiefe") or 0.0)
+    m = 0.5 * (e["u0"] + e["u1"]); vm = dict(quelle="loch_gewaende.verbund_messen: Kantenlagen je gutem Foto (<= %.3f m/px), Mehrheit" % FUGE_GUT_MPP); tx = []
+    kb, nb = _kanten_gut(kams, F_, (m - 0.12, m + 0.12, e["z1"] - 0.4, float(N["z1"]) - 0.2), True, bilder, stoer)
+    vm["scheitel_kanten"] = [(k["lage"], k["fotos"], nb) for k in kb]
+    zc, n_ = 0.5 * (e["z0"] + min(e["z1"], (e.get("bogen") or {}).get("kaempfer") or e["z1"])), 0
+    kc, nc = _kanten_gut(kams, F_, (e["u0"] - VERBUND_RAND, e["u1"] + VERBUND_RAND, zc - 0.3, zc + 0.3), False, bilder, stoer)
+    vm["seiten_kanten"] = [(k["lage"], k["fotos"], nc) for k in kc]
+    # je Seite die Kante mit den MEISTEN Fotos (f00 Fenster 0: Vorderkanten -2,261 / -1,584 in 10/11, Laibungskanten -2,201 / -1,641 in 7/11), Gleichstand -> die
+    # aeussere (die Laibung liegt innen); Mitte der Oeffnung trennt links/rechts
+    links = [k for k in kc if k["lage"] < m]; rechts = [k for k in kc if k["lage"] > m]
+    alt = dict(u0=e["u0"], u1=e["u1"], z1=e["z1"])
+    if not VERBUND_SEITEN: links = rechts = []                                # Runde 9: Seiten nur Beleg (s. VERBUND_SEITEN)
+    if links:
+        u_ = max(links, key=lambda k: (k["fotos"], -k["lage"]))["lage"]
+        if abs(u_ - e["u0"]) > SEITE_TOL: e["u0"] = round(u_, 3); tx.append(f"links {alt['u0']:.2f} -> {e['u0']:.2f}")
+    if rechts:
+        u_ = max(rechts, key=lambda k: (k["fotos"], k["lage"]))["lage"]
+        if abs(u_ - e["u1"]) > SEITE_TOL: e["u1"] = round(u_, 3); tx.append(f"rechts {alt['u1']:.2f} -> {e['u1']:.2f}")
+    if kb:
+        s_ = max(kb, key=lambda k: (k["fotos"], -k["streuung"]))["lage"]
+        if abs(s_ - e["z1"]) > SEITE_TOL: e["z1"] = round(s_, 3); tx.append(f"Scheitel {alt['z1']:.2f} -> {e['z1']:.2f}")
+    b_ = e.get("bogen") or {}
+    if tx and b_.get("form") == "rund":
+        e["bogen"] = dict(b_, scheitel=e["z1"], kaempfer=round(e["z1"] - 0.5 * (e["u1"] - e["u0"]), 3))
+    elif tx and b_: e["bogen"] = dict(b_, scheitel=e["z1"], kaempfer=round(min(float(b_.get("kaempfer") or e["z1"]), e["z1"]), 3))
+    ka, na = _kanten_gut(kams, F_, (float(N["u0"]) + 0.12, e["u0"] - 0.08, e["z0"] - 0.15, e["z0"] + 0.15), True, bilder, stoer)
+    vm["unterkante_kanten"] = [(k["lage"], k["fotos"], na) for k in ka]
+    vm["alt"] = alt; vm["neu"] = dict(u0=e["u0"], u1=e["u1"], z1=e["z1"]); vm["geaendert"] = tx; e["verbund_mess"] = vm
+    if tx: e["quelle"] = str(e.get("quelle", "")) + " | Verbund aus guten Fotos (Runde 9): " + ", ".join(tx)
+    return ", Verbund " + (", ".join(tx) if tx else "bestaetigt") + f" ({nb}/{nc}/{na} gute Fotos)"
 
 
 def druck_min():
@@ -1186,7 +1338,10 @@ def main(argv=None):
         br = []; neu_tueren = []; rgb_ = None; mk_ = []
         for e in list(F["fenster"]) + T.get(fid, []):
             r = dict(zone=[round(e[k], 3) for k in ("u0", "u1", "z0", "z1")], art=e.get("art", "fenster"))
-            if e.get("nische"): r["urteil"] = "uebersprungen: Fenster in Nische (nischen_fenster, zwei Ebenen)"; br.append(r); continue
+            if e.get("nische"):
+                r["urteil"] = "uebersprungen: Fenster in Nische (nischen_fenster, zwei Ebenen)"
+                if kams_ is not None and VERBUND_MESSEN: r["urteil"] += verbund_messen(e, kams_, FF[fid], bild_cache, stoer=stoer_)     # Runde 9
+                br.append(r); continue
             if e.get("loch"): r["urteil"] = "uebersprungen: schon vermessen (zweiter Lauf auf derselben Liste)"; br.append(r); continue
             if e.get("art") == "tuer" and not a.ohne_kastenpruefung:
                 # 24.11.2026 (1122zb f04): Tuerzone = Erkennerkasten -> erst pruefen, ob das Wandbild/die Tiefe dort eine Tuer belegt (Loch/Rahmen/Tiefe + Boden/Schwelle);

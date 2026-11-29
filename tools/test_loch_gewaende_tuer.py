@@ -449,8 +449,58 @@ def teil_m():
     pruef(fm is not None and 0.7 * L_ * 0.05 * 0.10 < fm.volume() < 1.3 * L_ * 0.05 * 0.10, "schraege Rille (Keilsteinfuge) gebaut, Volumen ~ Laenge x Rille x (Rille + 5 cm)")
 
 
+def teil_n():
+    """N (29.11.2026 Runde 9, Steinteilung aus guten Fotos): Umriss-Stufen (Ohrensteine) als Fugen-Kandidaten, Bestaetigung durch die Mehrheit der GUTEN Fotos.
+    Echte Spitzen wie unteres f03 links (diag_fugen.json: 15 nahe Fotos, Fuge 11,45-11,53 in 9-11 Fotos, Lagefehler +-2,5 cm): die strenge freie Suche (Verkettung
+    1 px, >= 2/3) findet sie nicht (ROT-Probe), die Stufe 11,51 des Umrisses wird mit > Haelfte der guten Fotos bestaetigt. Guards: Kandidat mit 5/15 Fotos
+    verworfen; Kandidat naeher als 2 Rillen an einer schon belegten Fuge entfaellt; Stufe ueber dem Loch (nicht neben dem Loch) ist kein Kandidat.
+    Lochseite: 4 von 7 Fotos einig = Minderheit unter 2/3 -> SEITE_EINIG_ANTEIL verwirft (Tuer f04 rechts 1,14 im Teilbau r7/r8)."""
+    print("N) Steinteilung: Umriss-Stufen + Mehrheit guter Fotos")
+    rng = np.random.default_rng(7); fotos = [f"g{i:02d}" for i in range(15)]
+    sp = [(11.49 + float(rng.normal(0, 0.008)), nr) for nr in fotos[:9]]                   # Fuge in 9 von 15 nahen Fotos
+    sp += [(float(x), nr) for nr in fotos for x in rng.uniform(11.15, 11.85, 1)]            # Textur-/Rauschspitzen, je Foto 1
+    sp += [(11.70 + float(rng.normal(0, 0.005)), nr) for nr in fotos[:5]]                  # schwache Linie nur in 5 von 15
+    um = [[0.445, 12.241], [0.445, 11.981], [0.335, 11.811], [0.335, 11.521], [0.405, 11.501], [0.395, 11.031], [0.445, 11.011], [0.455, 10.831], [1.445, 10.811],
+          [1.355, 11.311], [1.375, 11.541], [1.485, 11.561], [1.485, 12.231]]
+    L = dict(u0=0.89, u1=1.01, z0=11.056, z1=11.956)
+    stl = LG.umriss_stufen(um, L, "links", L["z0"] + 0.07, L["z1"] - 0.07); str_ = LG.umriss_stufen(um, L, "rechts", L["z0"] + 0.07, L["z1"] - 0.07)
+    pruef(len(stl) == 1 and abs(stl[0] - 11.511) < 0.01 and len(str_) == 1 and abs(str_[0] - 11.551) < 0.01, f"Umriss-Stufen links {stl}, rechts {str_} (je eine Stufe neben dem Loch)")
+    oben = LG.umriss_stufen(um, L, "links", 11.9, 12.3)
+    pruef(oben == [], f"Stufe/Kante ueber dem Loch ist kein Seiten-Kandidat: {oben}")
+    gut = dict(spitzen=sp, n=15, tol=2.5 * 0.0067)
+    b_ = LG.stufen_bestaetigen(stl + [11.70], gut, [], 0.14)
+    pruef(len(b_) == 1 and abs(b_[0]["lage"] - 11.49) < 0.015 and b_[0]["fotos"] >= 8, f"Stufe 11,51 bestaetigt (Lage Median der Spitzen), 11,70 mit 5/15 verworfen: {b_}")
+    pruef(LG.stufen_bestaetigen(stl, gut, [11.45], 0.14) == [], "Kandidat neben schon belegter Fuge entfaellt")
+    s_ = sorted(sp); link = LG.FUGE_LINK_PX * 0.0067; gr = []
+    for x in s_:
+        if gr and x[0] - gr[-1][-1][0] <= link: gr[-1].append(x)
+        else: gr.append([x])
+    alt = [g for g in gr if len({x[1] for x in g}) >= LG.SEITE_MIN_FOTOS and len({x[1] for x in g}) >= LG.LAIBUNG_EINIG_ANTEIL * 15]
+    pruef(not alt, f"ROT-Probe: strenge freie Suche (1 px, >= 2/3) findet die Fuge nicht ({len(alt)} Gruppen)")
+    pruef(4 < LG.SEITE_EINIG_ANTEIL * 7 and 8 >= LG.SEITE_EINIG_ANTEIL * 12, "Lochseite: 4/7 einig verworfen, 8/12 gilt (SEITE_EINIG_ANTEIL 2/3)")
+
+
+def teil_o():
+    """O (29.11.2026 Runde 9, f00-Verbund): Oeffnung 0,3..0,9 x 1,0..2,0 in einer Nischenwand (Tiefe 0 fuer die Probe), Eintrag aus dem Wandbild endet 0,25 m zu
+    tief (z1 1,75; f00 Stand 24,99 statt 25,24-25,31) -> verbund_messen hebt den Scheitel auf die Fotokante (5 nahe Fotos), Seiten bleiben (VERBUND_SEITEN False).
+    ROT-Probe VERBUND_MESSEN-Weg aus (Eintrag unveraendert). Guard: Fotos zu fern (FUGE_GUT_MPP 0,001) -> nichts geaendert."""
+    print("O) Verbund Nische + Oeffnung: Scheitel aus guten Fotos")
+    d_ = temp_ordner("test_loch_verbund_o_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0]); OE = (0.3, 0.9, 1.0, 2.0)
+    def vorn(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float); f[(u >= -0.2) & (u <= 1.4) & (z >= 0.9) & (z <= 2.6)] = SAND; return f
+    kams = render_fotos(vorn, OE, 0.5, [(0.3, 1.5, 3.5), (0.6, 1.6, 3.0), (0.9, 1.4, 3.8), (0.5, 1.8, 3.2), (0.7, 1.3, 3.4)], "o", d_, Wd=600, Hd=840, Fp=780.0, blatt=(20, 20, 24))
+    neu = lambda: dict(u0=0.3, u1=0.9, z0=1.0, z1=1.75, bogen=dict(form="rund", kaempfer=1.45, scheitel=1.75), nische=dict(u0=-0.2, u1=1.4, z0=0.9, z1=2.6, tiefe=0.0))
+    e = neu(); t = LG.verbund_messen(e, kams, Fw, {}); vm = e.get("verbund_mess") or {}
+    pruef(abs(e["z1"] - 2.0) <= 0.03 and e["bogen"]["scheitel"] == e["z1"] and abs(e["bogen"]["kaempfer"] - (e["z1"] - 0.3)) < 1e-6,
+          f"Scheitel 1,75 -> {e['z1']} (Fotokante 2,00), Bogen nachgezogen {e['bogen']}{t}")
+    pruef(e["u0"] == 0.3 and e["u1"] == 0.9, f"Seiten unveraendert (nur Beleg {vm.get('seiten_kanten')})")
+    alt = LG.FUGE_GUT_MPP; LG.FUGE_GUT_MPP = 0.001; e2 = neu(); LG.verbund_messen(e2, kams, Fw, {}); LG.FUGE_GUT_MPP = alt
+    pruef(e2["z1"] == 1.75, "keine guten Fotos -> Eintrag unveraendert")
+    pruef(neu()["z1"] == 1.75, "ROT-Probe: ohne verbund_messen bleibt der Scheitel 0,25 m zu tief")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k(); teil_l(); teil_m()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i(); teil_j(); teil_k(); teil_l(); teil_m(); teil_n(); teil_o()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 

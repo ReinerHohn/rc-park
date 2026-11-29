@@ -1433,6 +1433,42 @@
    "wert": 0.07,
    "beleg": "Lochscheitel aus der Blickschraege gilt nur mindestens ein Druckmindestmass (0,8 mm x 87 = 0,07 m) unter der Oberkante des Gewaende-Umrisses (Rahmen hat oben einen Stein); f03 oben (r7): Scheitel 19,26 ueber Umriss 19,12 = Plattenoberkante statt Lochscheitel; test_gewaende_vorstand D; sollte aus der gemessenen Sturzhoehe folgen",
    "wirkung": "Scheitel aus hoehe_messen uebernommen ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_GUT_MPP": {
+   "klasse": "B",
+   "wert": 0.015,
+   "beleg": "Runde 9 diag_fugen.json: Fugen 1-2 cm breit; gute (nahe) Fotos 0,4-1,2 cm/px, ferne 2-6 cm/px (Fuge unter einem Pixel, keine Spitze); sollte aus Fugenbreite / 1,5 px folgen",
+   "wirkung": "nur Fotos <= 1,5 cm/px bestaetigen Umriss-Stufen-Fugen und Verbund-Kanten (Beleg und Nenner)"
+  },
+  "tools/loch_gewaende.py:FUGE_TOL_PX": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "Reprojektionsstreuung der SfM-Kameras sigma 2,5 cm bei f01 (Runde 6, 1,1 cm/px guter Fotos) = 2,3 px; Fenster +- 2,5 px des Median-m/px",
+   "wirkung": "Zustimmungsfenster je Foto um eine Fugen-/Kantenlage"
+  },
+  "tools/loch_gewaende.py:FUGE_MEHRHEIT": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Koordinator 29.11. Runde 9: 'mindestens 3 Fotos, Mehrheit/MAD' - Mehrheit = mehr als die Haelfte der guten Fotos, die die Stelle frei sehen",
+   "wirkung": "Bestaetigung Umriss-Stufen-Fuge / Verbund-Kante"
+  },
+  "tools/loch_gewaende.py:STUFE_LAGE_TOL": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Umriss aus dem 1-cm-Wandbild (geglaettete Kontur, 1-2 Zellen); f03 unten Stufe 11,511 gegen Fotofuge 11,476-11,49",
+   "wirkung": "Fuge darf so weit neben der Umriss-Stufe liegen"
+  },
+  "tools/loch_gewaende.py:VERBUND_RAND": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Suchband = Laibungsbreite in Schraegsicht (f00 Laibung 0,56 m, Blick bis 30 Grad -> Kante bis 0,25 m neben der Vorderkante, diag_f00: Kantenpaare 0,06-0,12 m); nur Beleg, Seiten werden nicht uebernommen (VERBUND_SEITEN False); sollte aus Laibungstiefe x tan(Blickwinkel) folgen",
+   "wirkung": "Breite des Suchbands fuer Oeffnungsseiten im Verbund"
+  },
+  "tools/loch_gewaende.py:SEITE_EINIG_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.667,
+   "beleg": "Koordinator 29.11. 'Fotos uneinig -> nicht bauen', wie LAIBUNG_EINIG_ANTEIL (2/3); Tuer f04 rechts 4/7 bzw. 6/10 einig = Minderheit/knapp -> Erkennerkasten 0,83 bleibt",
+   "wirkung": "Lochseite aus Fotokanten nur mit >= 2/3 einigen Fotos"
   }
  },
  "weitere": [
