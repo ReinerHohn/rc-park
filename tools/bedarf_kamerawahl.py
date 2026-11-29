@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """bedarf_kamerawahl.py - KAMERAWAHL NACH BEDARF JE WAND/ZONE (29.11.2026, Befund Kette 1129b schwabentor-1122).
 Synonyme: Fotoauswahl, Bildwahl, Kamerawahl, Bedarfsdeckung, Deckel, max_fotos, Zusatzfotos gewaehlt, Nutzung, Luecken-Wand, ohne Daten.
+Verwandt: tools/kantenstufe.py (waehlen: globale Sektorwahl, bleibt), tools/foto_nutzung_bilanz.py (Tor LUECKEN-WAND), tools/ebenen_bauplan.py (zonen_kameras), tools/seiten_luecken.py. Vorlaeufer: frontal_kameras (24.11.).
 
 BEFUND: die Kantenstufe hatte 1338 Kameras und waehlte 80 (kantenstufe.waehlen: 12 Azimut-Sektoren um die Modellmitte, je Sektor Rang
 Sicht des GANZEN Messkoerpers / sqrt(Abstand), Abstand <= 80 m, Rundlauf bis zum Deckel 80). Die 36 Fotos vom 29.11., eigens fuer die Ostwand f02
