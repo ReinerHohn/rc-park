@@ -581,3 +581,9 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 
 ## UEBERGABE 29.11.2026 11:20
 - Stand der Sitzung (Spec-Build H0 Teil fuer Teil, Schild-Massstab zurueckgenommen, Pod fuer 40 Fotos, drei Agenten mit Frist): siehe `.claude/UEBERGABE.md` und `modelle/PROOF_H0_TEIL_FUER_TEIL.md`.
+
+## 29.11.2026 15:30 West-Traufe wellig (Kette 1129b) - Agent Traufe
+- FEHLER zuerst: 1129b baut die West-Traufe (+y) im +x-Drittel 0,3..0,8 m zu hoch und schief (Knick bei x ~0,4 m), 1129a gerade. Ursache NICHT Dachfuss/Fuss+Knick-Merge und NICHT Traufzone/neue Kameras: dach_profil.json traufe_foto + Traufring a/b gleich.
+- Ursache: `tools/hoehen_angleich.py:_seite_dz` - Korrektur '+x z36.79 +0,89 m' (Log 1129b 14:06 bauplan_hoehen, TAUSCHTEST WARNUNG endhoehe_minus 36,49 statt 37,67, trotzdem angenommen) wirkt bis 3 m hinter der Nordwand und mit t-Rampe ueber die Ecke in den Traufueberstand der Westseite. Beleg: Abbildung entlang der +y-Traufe 0 bis x 0,4 m, dann +0,32/+0,46/+0,78 m (z 38,0/37,7/37,0); Bild /media/oem/rcdaten/tmp/agent_traufe_1129/traufe_west.jpg (Skripte tools/versuche/traufe_west_*_1129.py).
+- Laufzeit Dachstufe 1129b: bauplan_dachflaeche_foto 384 s (1129a 286 s), Fusssuche 230 Fotos in 51 s - nicht 24 min.
+- Fix: Guard Traufkante = waagerechte Gerade (`traufen_gerade_pruefen`, Schwelle Druckmindestmass 0,07 m) in Stufe und Generator; Test tools/test_traufe_gerade.py rot -> gruen. Folge: naechster Kettenlauf baut die Westtraufe ohne die Abbildung; Foto-F1 siehe Bericht.

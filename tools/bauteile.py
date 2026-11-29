@@ -417,12 +417,27 @@ def hoehen_aus_json(koerper, datei):
     J = json.load(open(datei)); K_ = [q for q in J.get("korrekturen", []) if q.get("angenommen")]
     if not K_: return koerper, []
     import hoehen_angleich as HA_
+    # 29.11.2026 (Kette 1129b, West-Traufe wellig): auch eine aeltere JSON darf die Traufkante nicht stueckweise verbiegen (Guard wie in der Stufe; Traufband aus
+    # dem Block traufe_gerade bzw. elemente.json neben audit/) - sonst nicht angewendet + ROT-Beleg, nie still gebaut.
+    TG = (J.get("traufe_gerade") or {}).get("traufe")
+    if TG is None:
+        ep_ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "elemente.json")
+        try: TG = HA_.traufe_aus_elementen(json.load(open(ep_))) if os.path.exists(ep_) else None
+        except Exception: TG = None
+    an_ = [dict(q) for q in J.get("korrekturen", [])]; ank_ = [dict(r) for r in J.get("anker", [])]
+    rot_ = HA_.traufen_gerade_pruefen(an_, ank_, J.get("seiten_rahmen", []), TG, HA_.traufe_schwelle())
+    bel0 = []
+    if rot_:
+        J = dict(J, korrekturen=an_, anker=ank_); K_ = [q for q in an_ if q.get("angenommen")]
+        bel0 = [dict(seite="dach", element=f"Traufe-Guard ROT (Hoehenabbildung nicht angewendet): {m_[:240]}", quelle="bauteile.hoehen_aus_json (Guard Traufkante = waagerechte Gerade)") for m_ in rot_]
+        for m_ in rot_: print(m_)
+        if not K_: return koerper, bel0
     neu = koerper.warp_batch(lambda V: HA_.verschoben(V, J))
     if neu.is_empty() or neu.volume() < 0.5 * koerper.volume():                # Gueltigkeits-Guard: Abbildung darf den Koerper nicht zerstoeren
         return koerper, [dict(seite="wand", element=f"{HA_.ELEMENT_BELEG} NICHT angewendet (Koerper nach Abbildung ungueltig)", quelle="bauteile.hoehen_aus_json (Guard)")]
     bel = [dict(seite=q["achse"], element=f"{HA_.ELEMENT_BELEG}: Linie z {q['z']:.2f} t {q['t0']:.1f}..{q['t1']:.1f} um {q['dz']:+.2f} m", quelle="tools/hoehen_angleich.py: " + q.get("grund", ""),
                 bauteile=q.get("bauteile", []), z_vorher=q["z"], dz=q["dz"]) for q in K_]
-    return neu, bel
+    return neu, bel0 + bel
 
 
 def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
