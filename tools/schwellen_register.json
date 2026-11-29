@@ -1788,6 +1788,57 @@
    "wert": 1,
    "beleg": "Coordinator 29.11. (Abnahme-Beweis): an V3 und abgenommenen Teilen 'keine bzw. hoechstens eine benannte Falschmeldung'",
    "wirkung": "nur Test"
+  },
+  "tools/kante_signiert.py:INNEN": {
+   "klasse": "A",
+   "wert": true,
+   "beleg": "Schalter, keine Schwelle: innere Tiefenkanten mitmessen (Coordinator 29.11.: Richtung auch fuer innere Kanten)",
+   "wirkung": "Feld groesse"
+  },
+  "tools/kante_signiert.py:FORM_N_MIN": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 29.11.: Fit d = a + b t + c t^2 braucht deutlich mehr Punkte als 3 Parameter; 40 Randpunkte = Standardfehler von c ~ 1/sqrt(40) des Punktrauschens",
+   "wirkung": "Feld groesse.form_*"
+  },
+  "tools/endmodell_tor.py:EINZEL_MAX": {
+   "klasse": "B",
+   "wert": 16,
+   "beleg": "ANNAHME 29.11.: Messaufwand teil_fotoform linear in der Teilzahl; 16 deckt 12 Ziffern + 2 Zeiger + Ring einer Uhr bzw. 6-7 Konsolen + Pfosten der Galerie",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:EINZEL_DECKUNG": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 29.11.: Komponente ueber >= 80 % der Zone in beiden waagrechten Richtungen = Traeger (Wand, Zifferblatt, Dachring), gemessen k1129d uhr_f00 Zifferblatt 5,13 m in 5,13-m-Zone",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:EINZEL_RAND": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 29.11.: 3 cm Rand um den Komponentenkasten, kleiner als der Abstand Ziffer-Ziffer (~0,3 m), groesser als Rasterfehler der Dreiecksauswahl",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:SEITE_MIN_U": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Hauptfassaden f00..f03 haben 11-12 m, Treppenturm-Facetten f04..f07 <= 1,6 m (fassaden.json Schwabentor 29.11.); 3 m trennt beide",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:SEITE_U_RAND": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "elemente.json Traufkasten -d: Ueberstand 1,84 m vor der Wand -> Ecke reicht bis 1,84 m ueber die Fassadenkante; 2 m Rand",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/endmodell_tor.py:SEITE_W": {
+   "klasse": "B",
+   "wert": [
+    -1.0,
+    2.5
+   ],
+   "beleg": "Traufkasten-Ueberstand bis 1,84 m (elemente.json) + 0,66 m Rand aussen; 1 m hinter die Wandebene (Wandstaerke-Unsicherheit)",
+   "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
   }
  },
  "weitere": [

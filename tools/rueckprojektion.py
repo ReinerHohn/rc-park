@@ -121,7 +121,9 @@ def bauteil(je, fotos=None, null=None):
     out.update(fehlt=round(fe, 4), erfunden=round(er, 4), f1=round(f1, 4), praez=round(1 - er, 4), toleranz=dict(fehlt=round(tf, 4), erfunden=round(te, 4)),
                je_foto={f: dict(fehlt=round(float(a), 4), erfunden=round(float(b), 4)) for f, (a, b, _) in zip(gut, W)})
     if ri is None: out["hinweis"] = "Blickrichtungen unbekannt (Bericht ohne Feld 'blick') - nicht gezaehlt"
-    if er - te > 1 - PRAEZ_SOLL: out["befunde"].append("erfunden")
+    # 29.11.2026 (Pruefsatz umriss_auto_2: ortsteine_f03 Praezision gute Fotos 0,422 < 0,5, mit abgezogener Toleranz 0,15 aber 'belegt' - das alte Tor fand ihn):
+    # Befund nach der PUNKTSCHAETZUNG gegen den Sollwert; 'sicher' nur, wenn auch die Toleranz jenseits liegt (Feld erfunden_sicher)
+    if er > 1 - PRAEZ_SOLL: out["befunde"].append("erfunden"); out["erfunden_sicher"] = bool(er - te > 1 - PRAEZ_SOLL)
     import kante_signiert as KS
     G = KS.urteil_aus_bericht(_ohne_null(je, null), fotos=set(gut))
     if G and null: G["nullniveau"] = "je Foto abgezogen (rueckprojektion.nullniveau)"
@@ -129,6 +131,9 @@ def bauteil(je, fotos=None, null=None):
         out["groesse"] = G
         if G.get("urteil") in ("zu klein", "zu gross") and abs(G.get("d_m") or 0.0) >= DRUCK_MIN_M: out["befunde"].append(G["urteil"])
         elif G.get("urteil") in ("zu klein", "zu gross"): out["unter_druckmass"] = G["urteil"]   # messbar, aber kleiner als das druckbare Mindestmass: kein Auftrag
+        if G.get("form_urteil") == "form falsch":   # Formfamilie (Kruemmungsverlauf der Aussenkante, kante_signiert.formprofil) - zaehlt auch unter dem Druckmass
+            out["befunde"].append("form falsch")
+            out["form"] = dict(c_px=G["form_c_px"], c_m=G["form_c_m"], seite="Foto bauchiger als Modell" if G["form_c_px"] > 0 else "Modell bauchiger als Foto")
     out["urteil"] = "ERFUNDEN" if "erfunden" in out["befunde"] else "BELEGT"
     return out
 

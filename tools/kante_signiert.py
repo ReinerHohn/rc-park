@@ -37,28 +37,50 @@ MAX_RAND = 4000   # hoechstens so viele Randpunkte je Teil und Foto (gleichmaess
 TIEFE_ABS = 0.02  # Nachbar gilt als 'dahinter', wenn seine Tiefe > Teiltiefe + max(2 cm, 0,2 % der Tiefe) (Relief-Ziffern 1-2 cm vor der Wand zaehlen)
 TIEFE_REL = 0.002
 SCHRITT = 0.25    # Abtastschritt im Profil [px]
+INNEN = True      # 29.11.: innere Tiefenkanten mitmessen (rand_punkte)
+FORM_N_MIN = 40   # mindestens 40 gefundene Aussenrandpunkte fuer den Formverlauf (3 Parameter, robust gegen einzelne Fehlkanten)
 
 
 def silhouette_rand(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL):
-    """-> (ys, xs, ny, nx) Aussenrand des sichtbaren Teils mit Aussennormale (Bildkoordinaten des uebergebenen Ausschnitts).
+    """Nur Aussenrand (wie bis 29.11. 23:00); innere Tiefenkanten: rand_punkte(..., innen=True).
+    """
+    ys, xs, ny, nx, _ = rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen=False)
+    return ys, xs, ny, nx
+
+
+def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, innen=True):
+    """29.11.2026 (Coordinator: RICHTUNG AUCH FUER INNERE KANTEN): wie silhouette_rand, zusaetzlich INNERE Tiefenkanten des Teils - Nachbar gehoert zum Teil,
+    liegt aber um mehr als die Tiefenschwelle weiter hinten (Ziffer/Zeiger vor dem Zifferblatt, Konsole vor der Wand, Kasten vor dem Dach). Normale dort =
+    geglaettete Richtung zum tieferen Nachbarn (die naehere Flaeche ist 'das Teil', + = Modell ragt weiter als das Foto). Knickkanten ohne Tiefensprung
+    haben keine definierte Richtung und zaehlen nicht. -> (ys, xs, ny, nx, ist_innen).
+    Aussenrand des sichtbaren Teils mit Aussennormale (Bildkoordinaten des uebergebenen Ausschnitts).
     teil_fin: Teil hat Flaeche (bool), teil_vis: davon sichtbar (nicht verdeckt), teil_d: Tiefe des Teils (inf leer), modell_d: Tiefe des ganzen Modells."""
     H, W = teil_fin.shape
     vis = teil_vis.astype(bool); fin = teil_fin.astype(bool)
     md = np.where(np.isfinite(modell_d), modell_d, np.inf).astype(np.float64); td = np.where(np.isfinite(teil_d), teil_d, np.inf).astype(np.float64)
-    rand = np.zeros((H, W), bool)
+    rand = np.zeros((H, W), bool); rin = np.zeros((H, W), bool); VY = np.zeros((H, W), np.float32); VX = np.zeros((H, W), np.float32)
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         ys0, ys1 = max(0, -dy), H - max(0, dy); xs0, xs1 = max(0, -dx), W - max(0, dx)
         p = (slice(ys0, ys1), slice(xs0, xs1)); q = (slice(ys0 + dy, ys1 + dy), slice(xs0 + dx, xs1 + dx))
         dp = td[p]; dq = md[q]
         hinten = ~np.isfinite(dq) | (dq > dp + np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(dp), dp, 0)))
         rand[p] |= vis[p] & ~fin[q] & hinten
-    rand[0, :] = rand[-1, :] = False; rand[:, 0] = rand[:, -1] = False          # Bildrand: Kante ausserhalb unbekannt
+        if innen:
+            st = vis[p] & fin[q] & np.isfinite(dq) & hinten; rin[p] |= st; VY[p] += st * dy; VX[p] += st * dx
+    rin &= ~rand
+    for R_ in (rand, rin): R_[0, :] = R_[-1, :] = False; R_[:, 0] = R_[:, -1] = False   # Bildrand: Kante ausserhalb unbekannt
     ys, xs = np.nonzero(rand)
-    if not len(ys): return ys, xs, np.zeros(0), np.zeros(0)
     g = cv2.GaussianBlur(fin.astype(np.float32), (0, 0), 1.5)
     gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
-    ny, nx = -gy[ys, xs], -gx[ys, xs]; nn = np.hypot(ny, nx); ok = nn > 1e-6
-    return ys[ok], xs[ok], ny[ok] / nn[ok], nx[ok] / nn[ok]
+    ny, nx = -gy[ys, xs], -gx[ys, xs]
+    yi, xi = np.nonzero(rin)
+    if len(yi):
+        vy = cv2.GaussianBlur(VY, (0, 0), 1.5); vx = cv2.GaussianBlur(VX, (0, 0), 1.5)
+        ys = np.concatenate([ys, yi]); xs = np.concatenate([xs, xi]); ny = np.concatenate([ny, vy[yi, xi]]); nx = np.concatenate([nx, vx[yi, xi]])
+    ist_i = np.arange(len(ys)) >= len(ys) - len(yi)
+    nn = np.hypot(ny, nx); ok = nn > 1e-6
+    if not ok.any(): return ys[:0], xs[:0], np.zeros(0), np.zeros(0), np.zeros(0, bool)
+    return ys[ok], xs[ok], ny[ok] / nn[ok], nx[ok] / nn[ok], ist_i[ok]
 
 
 def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT):
@@ -79,6 +101,22 @@ def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN,
     den = a - 2 * b + c; sub = np.where(np.abs(den) > 1e-9, 0.5 * (a - c) / den, 0.0); sub = np.clip(sub, -0.5, 0.5)
     t_foto = t[kk] + sub * schritt                                               # Fotokante relativ zur Modellkante (+ = aussen)
     return (-t_foto).astype(np.float64), ok                                      # d = Modell - Foto
+
+
+def formprofil(ys, xs, d, n_min=FORM_N_MIN):
+    """29.11.2026 FORMFAMILIE (Coordinator: Kegel gegen Haube liegt im Abstand unter dem Druckmass, das Auge sieht die Kruemmung): Verlauf von d entlang der
+    Aussenkante. t = Lage auf der Hauptachse der Randpunkte (PCA, auf [-1, 1]); Fit d = a + b t + c t^2 (kleinste Quadrate). c [px] = Kruemmungsanteil des
+    Abstands: c < 0 = Modell in der Mitte weiter aussen als an den Enden RELATIV zum Foto (Foto schlanker/geradliniger), c > 0 = Foto baucht in der Mitte
+    staerker aus als das Modell (Haube im Foto, Kegel im Modell). Gerade Versatz (a) und Neigung (b) zaehlen hier nicht. -> dict(form_c_px, form_c_se) oder {}."""
+    if len(d) < n_min: return {}
+    P = np.stack([xs, ys], 1).astype(np.float64); P -= P.mean(0)
+    w, V = np.linalg.eigh(P.T @ P); t = P @ V[:, -1]; s_ = np.abs(t).max()
+    if s_ < 3: return {}
+    t = t / s_; A = np.stack([np.ones_like(t), t, t * t], 1)
+    co, res, rk, _ = np.linalg.lstsq(A, d, rcond=None)
+    if rk < 3: return {}
+    r = d - A @ co; s2 = float(r @ r) / max(1, len(d) - 3); C = np.linalg.pinv(A.T @ A) * s2
+    return dict(form_c_px=round(float(co[2]), 3), form_c_se=round(float(np.sqrt(max(C[2, 2], 0.0))), 3))
 
 
 def bild(im, P, d_med=None, schritt=12, skala=4.0):
@@ -107,12 +145,12 @@ def schaerfe(gray, maske):
 def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False):
     """Je Teil und Foto -> dict(n_rand, n, anteil, d_px, d_m, q25_m, q75_m, mad_px, tiefe_m, m_je_px, px_je_m, r_px, schaerfe) oder None (kein Aussenrand).
     gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht."""
-    ys, xs, ny, nx = silhouette_rand(teil_fin, teil_vis, teil_d, modell_d)
+    ys, xs, ny, nx, ii = rand_punkte(teil_fin, teil_vis, teil_d, modell_d, innen=INNEN)
     if stoer is not None and len(ys):
-        st = cv2.dilate(stoer.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; keep = ~st[ys, xs]; ys, xs, ny, nx = ys[keep], xs[keep], ny[keep], nx[keep]
+        st = cv2.dilate(stoer.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; keep = ~st[ys, xs]; ys, xs, ny, nx, ii = ys[keep], xs[keep], ny[keep], nx[keep], ii[keep]
     if len(ys) < 20: return None
     if len(ys) > max_rand:
-        sel = np.linspace(0, len(ys) - 1, max_rand).astype(int); ys, xs, ny, nx = ys[sel], xs[sel], ny[sel], nx[sel]
+        sel = np.linspace(0, len(ys) - 1, max_rand).astype(int); ys, xs, ny, nx, ii = ys[sel], xs[sel], ny[sel], nx[sel], ii[sel]
     z = float(np.median(teil_d[ys, xs])); m_px = z / float(f_px)
     r_px = float(np.clip(r_m / max(m_px, 1e-9), R_PX_MIN, R_PX_MAX))
     d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px)
@@ -123,6 +161,9 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if ok.sum() < 20: return dict(out, d_px=None, d_m=None)
     dd = d[ok]; med = float(np.median(dd)); mad = float(np.median(np.abs(dd - med)))
     q25, q75 = np.percentile(dd, [25, 75])
+    oi = ok & ii; oa = ok & ~ii
+    if oi.sum() >= 20: out.update(n_innen=int(oi.sum()), d_px_innen=round(float(np.median(d[oi])), 3), d_m_innen=round(float(np.median(d[oi])) * m_px, 4))
+    out.update(formprofil(ys[oa], xs[oa], d[oa]))
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
@@ -163,6 +204,12 @@ def urteil(je, praez_recall=None):
     mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
     u = "passt"
     if abs(D) > S and mh >= MEHRHEIT: u = "zu klein" if D < 0 else "zu gross"
+    # 29.11.2026 FORMFAMILIE: Kruemmungsanteil c des Abstandsverlaufs (formprofil) ueber dieselben guten Fotos - zaehlt auch unter dem Druckmass
+    cc = np.array([je[f]["form_c_px"] for f in gut if je[f].get("form_c_px") is not None])
+    if len(cc) >= MIN_FOTOS:
+        C = float(np.median(cc)); sc = max(KANTE_PX, K_SE * 1.4826 * float(np.median(np.abs(cc - C))) / np.sqrt(len(cc))); mc = float(np.mean(np.sign(cc) == np.sign(C))) if C else 0.0
+        out.update(form_c_px=round(C, 3), form_c_m=round(C * mpx, 4), form_schwelle_px=round(sc, 3), form_mehrheit=round(mc, 3),
+                   form_urteil=("form falsch" if abs(C) > sc and mc >= MEHRHEIT else "form passt"))
     return dict(out, urteil=u, d_m=round(D, 4), d_px=round(float(np.median(dp)), 2), mad_m=round(mad, 4), schwelle_m=round(S, 4), m_je_px=round(mpx, 5),
                 mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
 

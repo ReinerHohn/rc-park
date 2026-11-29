@@ -181,6 +181,7 @@ def main(argv=None):
     ap.add_argument("--sigma_ref", help="Name des STL, aus dem die festen Fotokanten-Glaettungen kommen (Standard: erstes)")
     ap.add_argument("--k", type=float, default=2.0); ap.add_argument("--min_fotos", type=int, default=3); ap.add_argument("--nur_zonen")
     ap.add_argument("--nur_auswerten", action="store_true")
+    ap.add_argument("--einzelteile", help="29.11.2026: Komma-Liste STL-Namen, aus deren Komponenten Zonen je Einzelteil entstehen (endmodell_tor.einzelteil_zonen)")
     ap.add_argument("--fotos_alle_zonen", action="store_true", help="mit --nur_zonen: trotzdem den Fotosatz ALLER Zonen messen (gleiche Fotos wie der Volllauf, Nachmessung eines Teils)")
     ap.add_argument("--fotos_praefix", help="nur Fotos mit diesen Praefixen (Komma) urteilen - Gegenprobe gegen Fremd-/Nacht-/Baumfotos")
     ap.add_argument("--ergebnis_name", default="ergebnis", help="Name der Ergebnisdateien (Gegenproben nicht ueberschreiben)")
@@ -210,6 +211,17 @@ def main(argv=None):
         json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
     if a.fotos_alle_zonen: a._Z_alle = dict(Z)
     if a.nur_zonen: Z = {z: e for z, e in Z.items() if any(z.startswith(p) for p in a.nur_zonen.split(","))}
+    if a.einzelteile:   # 29.11.2026 Zonen je Einzelteil aus der Geometrie (endmodell_tor.einzelteil_zonen), Kaesten aus den genannten STL, fuer alle Modelle gleich
+        ep = os.path.join(a.aus, "zonen_einzel.json")
+        if os.path.exists(ep): ZE = json.load(open(ep))
+        else:
+            import endmodell_tor as ET
+            with __import__("pfade").arbeitsordner("einzelteile_") as td_:
+                fj_ = os.path.join(daten, "fassade", "fassaden.json"); FA_ = json.load(open(fj_)).get("fassaden") if os.path.exists(fj_) else None
+                ZE = ET.einzelteil_zonen([stls[m] for m in a.einzelteile.split(",")], json.load(open(objp)), Z, td_, FA=FA_)
+            json.dump(ZE, open(ep, "w"), indent=1, ensure_ascii=False)
+        for z, e in ZE.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = e["herkunft"]
+        print(f"Einzelteil-Zonen: {len(ZE)} aus {a.einzelteile}", flush=True)
     print(f"Zonen: {len(Z)} ({sum(1 for q in quelle.values() if q.startswith('bestand'))} aus dem Bestand eingefroren)", flush=True)
     if not a.nur_auswerten:
         nm_obj, _ = spiegel_objekt(objp); messen_alle(a, nm_obj, Z, stls)

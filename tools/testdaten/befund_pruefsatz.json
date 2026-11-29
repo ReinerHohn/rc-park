@@ -2,8 +2,10 @@
  "zweck": "Abnahme-Beweis der einen Rueckprojektion (tools/rueckprojektion.py, Test tools/test_befund_pruefsatz.py): echte Nutzerbefunde mit Stand, Zone(n) und erwarteter Richtung. Richtung: klein = Modell fehlt etwas / zu klein; gross = Modell erfindet / zu gross; verschlechtert = gepaart schlechter als Bestand; form = irgendein Befund. Messungen: dreiervergleich-Laeufe am Pod (gleicher Fotosatz, Zonen aus zonen.json der Saat), Modellname = --stl-Name.",
  "messungen": {
   "dv_1129a": "/media/oem/rcdaten/tmp/agent_groesse_1129/dv",
-  "dv_staende": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv"
+  "dv_staende": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv",
+  "dv_einzel": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv_einzel"
  },
+ "vorrang": {"dv_1129a": "dv_einzel", "dv_staende": "dv_einzel", "_grund": "Runde 2 (29.11. nachts): dieselben Staende mit Zonen je Einzelteil + inneren Kanten + Formprofil; vorhandenes Modell dort ersetzt die Runde-1-Messung (gleiche Saat, gleicher Fotosatz)"},
  "referenz": "v3_a",
  "bestand": "modelle/schwabentor-1122/bestand/bestand.json",
  "staende": {
@@ -25,7 +27,8 @@
   {"id": "uhr_zu_klein_1129d", "quelle": "wie uhr_zu_klein_1129a, Stand der Kette zum Zeitpunkt des Befunds (1129d, Uhr-Variante im Lauf)",
    "messung": "dv_staende", "modell": "k1129d", "zonen": ["uhr_f00", "uhr_f01", "uhr_f01_3"], "richtung": "klein"},
   {"id": "dach_zu_hoch_1129b", "quelle": "Doku/projekt/pipeline/tore_audit_2026-11-29.md Punkt 2: hoehe_gegen_dom1 +1,11 m rot (Laser); Commit e221024aa 'Hoehen-Tor bleibt +1,20 m'. ANNAHME: 1129b statt 1129c (STL 1129c nicht aufbewahrt)",
-   "messung": "dv_staende", "modell": "k1129b", "zonen": ["dach_z370-532", "dachflaeche"], "richtung": "gross"},
+   "messung": "dv_staende", "modell": "k1129b", "zonen": ["dach_z370-532", "dachflaeche"], "richtung": "gross",
+   "strittig": "Laser gegen Foto (Coordinator 29.11.: nicht im N, bis R2 geklaert): Messung 1129b dach_z370-532 Silhouette d -0,006 m (passt), F1 0,696 gegen V3 0,700 (gepaart gleich) - die Fotos sehen kein 1,1 m zu hohes Dach"},
   {"id": "dach_zu_hoch_1122zf", "quelle": "Commit 25.11. 19:54 'Kette 1122zf HOEHEN-TOR +1,43 m' (Dach-Knotenveto)",
    "messung": "dv_staende", "modell": "z1122zf", "zonen": ["dach_z370-532", "dachflaeche"], "richtung": "gross"},
   {"id": "tuer_f04_1129", "quelle": "job_logs/kette-schwabentor-main-1129c.log 'BESTAND RUECKSCHRITT: fenster_tuer_f04 F1 0.727->0.305'; Tore-Audit: tuer_f04 in 10/12 Laeufen RUECKSCHRITT. Gemessen an 1129d (Befund besteht dort weiter: bestand_tor 0.727->0.278)",
