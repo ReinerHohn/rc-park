@@ -37,11 +37,12 @@ try:
         return {f: e["teile"].get(a.teil, {}).get(f) for f in ("t1", "t2")}
     def zeile(n, d):
         print(f"{n:34s}", *(f"{f}: recall {d[f]['recall']:.3f} praez {d[f]['praez']:.3f} fk {d[f]['fk_px']} mk {d[f]['mk_px']} |" for f in d if d[f]), flush=True)
-    r_aus = lauf(); zeile("ohne Maske (Standard)", r_aus)
+    os.environ["RCPARK_STOERMASKE"] = "aus"; r_aus = lauf(); os.environ.pop("RCPARK_STOERMASKE")   # 29.11.2026: Standard ist jetzt 'an' (stoer_sicht.modus) - alter Weg per Umgebung
+    zeile("ohne Maske (RCPARK_STOERMASKE=aus)", r_aus)
     r_aus2 = lauf("--stoermaske", "aus"); zeile("--stoermaske aus", r_aus2)
     r_an = lauf("--stoermaske", "an"); zeile("--stoermaske an", r_an)
     ok = []
-    ok.append(("(3) aus == Standard", r_aus == r_aus2))
+    ok.append(("(3) --stoermaske aus == RCPARK_STOERMASKE=aus", r_aus == r_aus2))
     ok.append(("(1) ohne Maske: Recall t2 < t1 - 0,02", r_aus["t2"]["recall"] < r_aus["t1"]["recall"] - 0.02))
     l0 = abs(r_aus["t2"]["recall"] - r_aus["t1"]["recall"]); l1 = abs(r_an["t2"]["recall"] - r_an["t1"]["recall"])
     print(f"Recall-Luecke t1/t2: ohne Maske {l0:.3f}, mit Maske {l1:.3f}")

@@ -1,8 +1,9 @@
-# Werkzeuge: sonstige (156)
+# Werkzeuge: sonstige (164)
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
 - `tools/auslastung_messen.py` [-] auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer mitlaufen, bei jedem Lauf pr
+- `tools/bau_cache.py` [-] bau_cache.py - BAU NUR NEU, WENN SICH EINE EINGABE GEAENDERT HAT (28.11.2026, Nutzer: Laufzeit der Gesamtkette deutlich senken). Schalter RCPARK_BAU_CACHE=1 (Standard AUS, bis Phas
 - `tools/bau_parallel.py` [-] bau_parallel.py - unabhaengige, rein dateibasierte Vorbereitungsschritte eines Generatorlaufs in eigenen PROZESSEN rechnen (24.11.2026).
 - `tools/bau_wirkung.py` [-] bau_wirkung.py - BAU-WIRKUNG nach JEDER Bau-Stufe der Gesamtkette (bauen_abnehmen.sh ohne --nur-pruefen): hat der Bau wirklich ein neues, plausibles STL geschrieben? Verwandt/Vorla
 - `tools/bauplan_sheet.py` [seg] bauplan_sheet.py — UNGEFÄHRER BAUPLAN aus vorhandenen Daten: GRUNDRISS (LOD2-Footprint, amtlich) + AUFRISS (LOD2-Höhen Traufe/First + foto-gemessene Fensterachsen + Fassadenbänder)
@@ -15,6 +16,7 @@
 - `tools/bruecke_nachmatchen.py` [-] bruecke_nachmatchen.py - eine COLMAP-Datenbank NUR fuer eine kleine Bildmenge (Bruecken-Region, 20-200 Bilder) mit ALIKED+LightGlue verstaerken (22.11.2026).
 - `tools/buendel_stuetz.py` [seg] buendel_stuetz.py - GENERISCH: Buendelausgleich eines COLMAP-Netzes MIT STUETZTERMEN (LoD2-Gebaeudekanten im Foto, Foto-GPS, robuste Verluste), GPU (torch).
 - `tools/code_stand.py` [-] code_stand.py <werkzeug.py> [...] - CODE-STAND fuer Zwischenstaende: Fingerabdruck der beteiligten Werkzeuge (Inhalt, nicht Zeit) samt ihrer Hilfsmodule aus tools/.
+- `tools/datei_spur.py` [-] datei_spur.py - DATEI-SPUR eines Befehls (strace -f, alle Dateizugriffe auch von Kindprozessen und C-Bibliotheken): was er LIEST, SCHREIBT, LOESCHT, nur PRUEFT (stat/exists) oder v
 - `tools/db_masken_filter.py` [seg] db_masken_filter.py <db.db> <masken-ordner> --aus <kopie.db> [--min 15]
 - `tools/dom_full_prep.py` [-] dom_full_prep.py — baut dom025_full.npy EXAKT auf dem Raster von dgm025_full.npy (4000x4000, 0.25 m), aus den georeferenzierten DOM1-Kacheln (bilinear resampled). Damit kann terrai
 - `tools/doppelschicht.py` [-] doppelschicht.py - Doppelschicht-Detektor (Plan 2.4): enthaelt eine Wandflaeche der Punktwolke ZWEI Ebenen (Doppeldach = Clip-Versatz/Doming) statt einer?
@@ -46,12 +48,14 @@
 - `tools/kachel_vereinen.py` [seg] kachel_vereinen.py <alt.ply> <neu.ply> <aus.ply> --ausrichtung SFM-AUSRICHTUNG.json [--kachel 12] [--radius 60] [--faktor 1.3]
 - `tools/kaufhaus_bauplan.py` [-] kaufhaus_bauplan.py — bemaßter Bauplan Historisches Kaufhaus Freiburg, aus dem Frontalfoto vermessen (Referenz Traufe 9,7 / First 21,4 m = LOD2 amtlich). Front-Ansicht + Querschnit
 - `tools/kaufhaus_measured.py` [gen] kaufhaus_measured.py — Historisches Kaufhaus Freiburg, FEIN vermessen aus den hochauflösenden Frontalen/Detailfotos (kh_front2025b, kh_fenster, kh_erker) gegen Referenz Traufe 9,7 
+- `tools/kette_grenze.py` [-] kette_grenze.py - BEWEIS "MAXIMAL BESCHLEUNIGT?" fuer einen Kettenlauf (29.11.2026, Nutzer: "Beweise, dass wir die Kette maximal beschleunigt haben."). Synonyme: kritischer Pfad, u
 - `tools/kette_preflight.py` [-] kette_preflight.py <ziel> [<quelle>] [--stufen bauen,kanten,...] - PREFLIGHT der Gesamtkette VOR der ersten Stufe (< 1 min, nur CPU, schreibt nichts). Verwandt/Vorlaeufer: GENERATO
 - `tools/ketten_match.py` [seg] ketten_match.py - Linienzuege (Rippen) per Mehrfoto-Zuordnung triangulieren: Ketten werden in JEDEM Foto aus der Stabilitaetskarte extrahiert (Skelett, Lueckenschluss, Kreuzungen g
 - `tools/ketten_probe.py` [-] ketten_probe.py - Helfer des Ketten-Probelaufs (tools/ketten_probelauf.sh): Fotowahl, Marken verstellen, Sichern der Kettenausgaben im Code-Ordner, Auswertung.
 - `tools/ketten_probelauf.sh` [sh] ketten_probelauf.sh [--plan] [--grundstand] [--rev REV] [--bis1 STUFE] [--bis2 STUFE] [--n FOTOS] [--erneuern] [--ohne-job] KETTEN-PROBELAUF vor jedem Merge in main (Skill kette-sc
 - `tools/knoten_abstimmung.py` [seg] knoten_abstimmung.py - 3D-Knoten (Rippenkreuzungen) per Mehrfoto-Eckenabstimmung statt Handzuordnung (13.11.2026). Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/kn
 - `tools/konsolen_zelle.py` [seg] konsolen_zelle.py - Konsolenform aus der GEFALTETEN Musterzelle (wie baluster_fit: Profil aus der Faltung), danach Phase je Quelle, Entscheidregel.
+- `tools/lauf_bitgleich.py` [-] lauf_bitgleich.py - Sind zwei Kettenlaeufe BITGLEICH? (28.11.2026, Laufzeit der Kette: Parallelgruppen / Bau-Cache duerfen das Ergebnis nicht aendern) Vergleicht (1) je Ordnerpaar 
 - `tools/laufzeit_bericht.py` [-] laufzeit_bericht.py <kettenlog> [--vorlauf <kettenlog>] [--aus <json>] [--ab-zeile N]
 - `tools/lg_match.py` [seg] lg_match.py - Merkmale + Zuordnungen mit ALIKED + LightGlue (gelernter Matcher) fuer grosse Blickwinkel (Luftbild gegen Strasse).
 - `tools/lg_zwischenspeicher.py` [-] lg_zwischenspeicher.py - Zwischenspeicher fuer ALIKED-Merkmale und Grob-LightGlue-Paarwerte des Nachholens (tools/zusatzfotos_lightglue.py paare), 23.11.2026.
@@ -118,8 +122,12 @@
 - `tools/spitze_hoehe.py` [seg] spitze_hoehe.py - Hoehe von Helm-/Nadelspitzen AUTOMATISCH aus der Himmelssilhouette aller kalibrierten Fotos (2026-11-05).
 - `tools/stabil_alle.py` [seg] Stabilitaetskarten fuer alle kalibrierten Fotos (GPU, sequentiell) -> OUTDIR/<foto>.png (uint8 = Laufanteil*255, Breite 1500). Aufruf: stabil_alle.py KAM.json BILDER OUTDIR 24.11.2
 - `tools/stadtmesh_laden.py` [gen] stadtmesh_laden.py - Stadtmesh Freiburg 2025 (Quellentyp 19, STADT_MESH) fuer ein Objekt laden (Auftrag G4).
+- `tools/stoer_sicht.py` [seg] stoer_sicht.py - STOERMASKE IN MESSUNG UND FORMSTUFE (29.11.2026, Nutzerbefund fenster_f01 Schwabentor: Laub-/Geaestfotos wurden gewertet, ein reines Laubfoto war "Bestfoto" mit F1
 - `tools/stoermaske_auffrischen.sh` [sh] Nebenzahl prozent_foto_maskiert zum main-STL: Stoermasken (tools/foto_stoermaske.py, Cache rc-park_tmp/stoermaske) + Formliste mit --stoermaske an, in eigenem Worktree wie fotoform
 - `tools/struktur_abgleich.py` [seg] struktur_abgleich.py — HARTER 3D-STRUKTUR-Abgleich (nicht Farbe!). Vergleicht die FORM des Modells gegen die LASER-Grundwahrheit (hofgut_struktur.obj aus nDOM): dominiert das Dach 
+- `tools/stufen_cache.py` [-] stufen_cache.py - KETTENSTUFE UEBERSPRINGEN, WENN EINGABEN + CODE-STAND GLEICH SIND (29.11.2026, Nutzer: "Zeit ist das Allerwichtigste"). Erster Nutzer: Stufe 'draehte' (tools/wolk
+- `tools/stufen_graph.py` [-] stufen_graph.py - ABHAENGIGKEITSGRAPH der Gesamtkette aus der ECHTEN Datei-Spur je Stufe (28.11.2026, Laufzeit: 98 % CPU meist einfaedig, GPU ~2 %). Eingabe: <daten>/stufen_spur.js
+- `tools/stufen_ort.py` [-] stufen_ort.py - MERKER "welche Stufe wo, wie lange, was kostet es": Laeufe je Stufe/Messung mit Ort (lokal | pod:<gpu>), Rechenzeit, Uebertragung, Preis (29.11.2026, Nutzer 13:15: 
 - `tools/stufen_parallel.py` [-] stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander). Verwandt: tools/bau_parallel.py (Vorb
 - `tools/stufenversuch.py` [-] stufenversuch.py - Stufenmodell grob -> fein: gleiches Netz (Nullstart ab 'dicht'), nur die dichte Stufe variiert (Register BK).
 - `tools/sweetspot.py` [-] sweetspot.py - Sweet Spot der dichten Stufe (Bildauflösung für PatchMatch) für EIN Objekt MESSEN statt behaupten (Register BM).

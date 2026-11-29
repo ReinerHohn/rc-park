@@ -532,6 +532,14 @@ def main(argv=None):
         # 24.11.2026 DRAHTMASKE (tools/drahtmasken.py; OHNE_DRAHTMASKE=1 aus): Oberleitung/Spanndraehte vor der Wand tragen nicht bei - die Zelle fuellen andere Fotos;
         # in den Einzelbildern (--einzeln, fassade_fein) bleibt sie schwarz = ungueltig. Rand 3 px gegen Weichzeichnen/Abtastung.
         dmask = __import__("drahtmasken").maske_fuer(pf[0], im, rand_px=3) if os.environ.get("OHNE_DRAHTMASKE", "0") != "1" else None
+        # 29.11.2026 STOERMASKE (Laub/Menschen/Fahrzeuge vor der Wand, Befund fenster_f01): wie die Drahtmaske - diese Fotopixel fliessen nicht ins Wandbild (die Zelle
+        # fuellen andere Fotos; Einzelbilder --einzeln: schwarz). RCPARK_STOERMASKE=aus = alter Weg; keine Maskendatei = wie bisher + Zaehler in fassade_ortho-Ausgabe.
+        if SM_AN:
+            sm_ = SS.roh_maske_fuer(SM_OBJ, nr, W, H, kk, os.environ.get("RCPARK_STOERMASKE_DIR"))
+            if sm_ is None: SM_Z["fehlt"].append(nr)
+            else:
+                SM_Z["maskiert"] += 1
+                if sm_.any(): dmask = sm_.astype(np.uint8) if dmask is None else ((dmask > 0) | sm_).astype(np.uint8)
         if dmask is not None and not dmask.any(): dmask = None
         for i, F in enumerate(fas):
             if F["_wahl"] is not None and nr not in F["_wahl"]: continue
@@ -561,7 +569,9 @@ def main(argv=None):
         return nr, erg
 
     zeit("kamerawahl")
+    import stoer_sicht as SS; SM_AN = SS.modus() == "an"; SM_OBJ = os.path.basename(os.path.dirname(os.path.abspath(a.objekt))) if str(a.objekt).endswith(".json") else str(a.objekt); SM_Z = dict(maskiert=0, fehlt=[])
     with ThreadPoolExecutor(min(len(fotos), a.arbeiter)) as ex: alle = list(ex.map(ein_foto, fotos))
+    if SM_AN: print(f"STOERMASKE Wandbild: {SM_Z['maskiert']} Fotos mit Maske, {len(SM_Z['fehlt'])} OHNE Maske" + (f" (z. B. {', '.join(SM_Z['fehlt'][:3])})" if SM_Z["fehlt"] else ""), flush=True)
     zeit("fotos")
     def verschmelzen(iF):
         i, F = iF

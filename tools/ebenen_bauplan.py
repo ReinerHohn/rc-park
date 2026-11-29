@@ -18,6 +18,8 @@ Aufruf: ebenen_bauplan.py <objekt.json> <fassade-ordner> <kanten-ordner> <aus-or
 rc 0 = mindestens eine Ebene mit Punkten, rc 3 = keine.
 """
 import sys, os, json, argparse, subprocess, time, numpy as np
+EBENEN_VRAM_MB = 1000          # je Zone gleichzeitig: VRAM-Spitze bauplan_ebenen 1129a 861 MiB (Auslastungsproben) aufgerundet
+EBENEN_RAM_MB = 3500           # je Zone: RAM-Spitze bauplan_ebenen 1129a 3426 MiB ueber Leerlauf (Auslastungsproben)
 
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 
@@ -175,6 +177,36 @@ def zonen_satz(K, e, vorrang, SD, vorlauf, karten=lambda z: z, n_max=100, n_min=
     zi["hinweis"] = f"nur {len(gut)} Kameras mit Fotobeleg - Satz nur nach Geometrie"; return zk, zi
 
 
+
+_SD_SPERRE = __import__("threading").Lock()
+
+
+def breite_aus_umgebung(n, env=None):
+    """29.11.2026 (Lauf 1129a: bauplan_ebenen 613 s, 7 Zonen nacheinander 26+21+183+23+93+99+159 s, im Mittel 7,1 Kerne, VRAM-Spitze 861 MiB, RAM-Spitze 3,4 GB):
+    Schalter RCPARK_EBENEN_BREITE=k (Standard 1 = alter Weg, nacheinander in Reihenfolge). k > 1: hoechstens k Zonen gleichzeitig, begrenzt durch die Buchung:
+    VRAM RCPARK_GPU_MB // EBENEN_VRAM_MB, RAM (RCPARK_RAM_MB - 1500) // EBENEN_RAM_MB (Spitzen aus 1129a, ANNAHME bis ein Lauf je Zone misst)."""
+    env = os.environ if env is None else env
+    try: k = int(env.get("RCPARK_EBENEN_BREITE") or 1)
+    except ValueError: k = 1
+    if k <= 1: return 1
+    g = int(env.get("RCPARK_GPU_MB") or 0); r = int(env.get("RCPARK_RAM_MB") or 0)
+    gr = g // EBENEN_VRAM_MB if g > 0 else 1; rr = (r - 1500) // EBENEN_RAM_MB if r > 0 else 1
+    b = max(1, min(k, n, gr, rr))
+    if b < k: print(f"WARNUNG EBENEN-BREITE: {k} gewuenscht, {b} moeglich (Buchung RCPARK_GPU_MB={g}, RCPARK_RAM_MB={r}; je Zone {EBENEN_VRAM_MB} MiB VRAM / {EBENEN_RAM_MB} MiB RAM)", flush=True)
+    return b
+
+
+def zonen_laufen(E, zone, breite):
+    """Jede Zone e in E mit zone(e) rechnen. breite 1 = nacheinander in Reihenfolge (alter Weg). Sonst Faeden, Start in Reihenfolge; jede Zone schreibt nur in ihr e
+    und ihren Ordner <aus>/<id>/ (sweep.npz, kam_*.json, sicht.npz, bild.png), geteilt ist nur der Stabilkarten-Ordner (_SD_SPERRE). Ausnahme einer Zone wird
+    nach dem Ende aller weitergereicht (wie vorher: Abbruch)."""
+    if breite <= 1:
+        for e in E: zone(e)
+        return
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=breite) as ex: fu = [ex.submit(zone, e) for e in E]
+    for f in fu: f.result()
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("fassade"); ap.add_argument("kanten"); ap.add_argument("aus")
     ap.add_argument("--min_m2", type=float, default=40.0); ap.add_argument("--maxpx", type=int, default=150000); ap.add_argument("--refs", type=int, default=80); ap.add_argument("--nur", default="")
@@ -240,7 +272,7 @@ def main():
     if SICHT_ARTEN and a.wolke and os.path.exists(a.wolke):
         try: WOLKE = np.load(a.wolke, mmap_mode="r")[:, :3].astype(np.float32)
         except Exception as x_: print(f"Wolke {a.wolke} nicht lesbar ({str(x_)[:80]}) - Sicht ohne Wolken-Veto", flush=True)
-    for e in E:
+    def zone(e):                                                         # 29.11.2026: Rumpf der alten Zonenschleife unveraendert (RCPARK_EBENEN_BREITE, s. unten)
         t0 = time.time(); ed = os.path.join(a.aus, e["id"]); os.makedirs(ed, exist_ok=True); o = np.array(e["o"]); d = np.array(e["d"]); n = np.array(e["n"]); u0, u1, z0, z1 = e["zone"]; z0 = max(z0, 0.0)
         ne = e.get("neigung"); ws_ = float(e.get("w_such", e["w"]))      # Suchmitte des Sweeps (= w ausser bei 'fassade_tiefe_schwach', s. wand_mitte)
         P = lambda u, z: [o[0] + u * d[0] + (ws_ + kipp(ne, u, z)) * n[0], o[1] + u * d[1] + (ws_ + kipp(ne, u, z)) * n[1], z]      # geneigte Ebene: 4 Ecken bleiben eben
@@ -255,7 +287,7 @@ def main():
             fehlt = [f for f in namen if not os.path.exists(os.path.join(SD, os.path.splitext(f)[0] + ".png"))]
             if fehlt and os.path.isdir(BILDER):
                 kp = os.path.join(ed, "kam_plus.json"); json.dump({f: KALLE[f] for f in fehlt}, open(kp, "w"))
-                rs = subprocess.run([PY, "-I", os.path.join(HIER, "stabil_alle.py"), kp, BILDER, SD], capture_output=True, text=True)
+                rs = _stabil(kp)
                 if rs.returncode != 0: e["stabil_fehler"] = (rs.stderr.strip().splitlines() or ["?"])[-1][:200]
             return [f for f in namen if os.path.exists(os.path.join(SD, os.path.splitext(f)[0] + ".png"))]
         # 25.11.2026 KAMERAWAHL JE ZONE: (1) zonen_kameras = Kandidaten aus ALLEN SfM-Kameras nach Geometrie (vor der Ebene, Einfall, Sicht, Aufloesung, Koerper-Verdeckung);
@@ -278,7 +310,7 @@ def main():
             plus = frontal_kameras(KALLE, e, KWAHL, n_max=a.kam_ergaenzen)
             if plus:
                 kw_e = os.path.join(ed, "kam_wand.json"); json.dump({**KWAHL, **{f: KALLE[f] for f in plus}}, open(kw_e, "w")); kp = os.path.join(ed, "kam_plus.json"); json.dump({f: KALLE[f] for f in plus}, open(kp, "w"))
-                rs = subprocess.run([PY, "-I", os.path.join(HIER, "stabil_alle.py"), kp, BILDER, SD], capture_output=True, text=True)      # nur fehlende Karten (vorhandene bleiben)
+                rs = _stabil(kp)      # nur fehlende Karten (vorhandene bleiben)
                 e["kameras_ergaenzt"] = sum(os.path.exists(os.path.join(SD, os.path.splitext(f)[0] + ".png")) for f in plus)
                 if rs.returncode != 0: e["stabil_fehler"] = (rs.stderr.strip().splitlines() or ["?"])[-1][:200]
         # 25.11.2026 SICHT JE BILDSTELLE (tools/ebene_sicht.py; Befund 1122ze f00_vb0: Nachbarhaus im rechten Drittel von Wandbild und Sweep): je Kamera des Satzes und
@@ -298,7 +330,7 @@ def main():
         e["punkte"] = int(len(np.load(sw)["P"])) if os.path.exists(sw) else 0; e["sweep"] = sw if e["punkte"] else None; e["sekunden"] = round(time.time() - t0)
         if r.returncode != 0 or not e["punkte"]: e["fehler"] = (r.stderr.strip().splitlines() or r.stdout.strip().splitlines() or ["?"])[-1][:200]
         if e["punkte"]:
-            n_ok += 1; Pp = np.load(sw)["P"].astype(float); w_ = (Pp[:, :2] - o) @ n - e["w"] - kipp(ne, (Pp[:, :2] - o) @ d, Pp[:, 2]); e["auf_ebene_anteil"] = round(float((np.abs(w_) < 0.15).mean()), 3)
+            Pp = np.load(sw)["P"].astype(float); w_ = (Pp[:, :2] - o) @ n - e["w"] - kipp(ne, (Pp[:, :2] - o) @ d, Pp[:, 2]); e["auf_ebene_anteil"] = round(float((np.abs(w_) < 0.15).mean()), 3)
         if RS is not None and a.bild and e["punkte"]:                                   # Wandbild aus dem besten SEHENDEN Einzelfoto je Stelle, nicht gesehen = leer + Pruefbild
             try:
                 import cv2
@@ -317,6 +349,10 @@ def main():
               + (f", {e.get('auf_ebene_anteil', 0) * 100:.0f} % auf der Ebene (+-15 cm)" if e["punkte"] else f"  FEHLER: {e.get('fehler')}")
               + (f", +{e['kameras_ergaenzt']} frontale Kameras" if e.get("kameras_ergaenzt") else "") + (f", {e['kameras_zone']} Zonenkameras ({e['kameras_aus_wahl']} aus kam_wahl, {e['zonen_kameras']['stufe']})" if e.get("kameras_zone") else "")
               + (f", NICHT GESEHEN {e['sicht']['anteil_unter_n_min'] * 100:.0f} % (< {e['sicht']['n_min']} sehende Kameras)" if e.get("sicht") else "") + f" ({e['sekunden']} s)", flush=True)
+    def _stabil(kp):                                                     # Stabilkarten in den GETEILTEN Ordner SD: nie zwei Zonen gleichzeitig (gleiche Karte, nicht atomar)
+        with _SD_SPERRE: return subprocess.run([PY, "-I", os.path.join(HIER, "stabil_alle.py"), kp, BILDER, SD], capture_output=True, text=True)
+    zonen_laufen(E, zone, breite_aus_umgebung(len(E)))
+    n_ok = sum(1 for e in E if e.get("punkte"))
     json.dump(dict(quelle="tools/ebenen_bauplan.py", ebenen=E), open(os.path.join(a.aus, "ebenen.json"), "w"), indent=1)
     print(f"-> {os.path.join(a.aus, 'ebenen.json')}: {n_ok} von {len(E)} Ebenen mit Kantenpunkten"); return 0 if n_ok else 3
 

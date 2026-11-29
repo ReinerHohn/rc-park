@@ -11,10 +11,10 @@
 - Z.102: ## Nachtrag 2026-11-05 (G4: Stadt Freiburg, Daten getrennt von Code)
 - Z.115: ## Nachtrag 2026-11-06 (Recherche Gaussian-Splatting-Mesh, noch NICHT eingesetzt)
 - Z.126: ## Nachtrag 2026-11-06 (SegFormer-B4 ADE20K, Handy-Masken)
-- Z.131: ## Nachtrag 2026-11-06 (OWLv2, Handy-Masken v2, Register DI)
-- Z.140: ## Nachtrag 7.11. (Recherche modelle/archiv/RECHERCHE_2026-11-07_MESH_KANTEN.md, Quelle Subagent aus Repo-Seiten/Suchtreffern - vor Verkauf 
-- Z.150: ## 2026-11-08 pymeshfix (GPL) nur Test
-- Z.155: ## 2026-11-11 Relief aus Einzelbild (Beweistest, tools/relief_aus_foto.py)
-- Z.159: ## Nachtrag 2026-11-22: Primaerquellen-Pruefung Code UND Gewichte (9 Werkzeuge)
-- Z.216: ## Nachtrag 2026-11-22 (spaet): Befunde aus der Bruecken-Recherche
-- Z.232: ## Nachtrag 2026-11-25 (Wissenssuche: Satz-Embedding, nur internes Werkzeug)
+- Z.133: ## Nachtrag 2026-11-06 (OWLv2, Handy-Masken v2, Register DI)
+- Z.142: ## Nachtrag 7.11. (Recherche modelle/archiv/RECHERCHE_2026-11-07_MESH_KANTEN.md, Quelle Subagent aus Repo-Seiten/Suchtreffern - vor Verkauf 
+- Z.152: ## 2026-11-08 pymeshfix (GPL) nur Test
+- Z.157: ## 2026-11-11 Relief aus Einzelbild (Beweistest, tools/relief_aus_foto.py)
+- Z.161: ## Nachtrag 2026-11-22: Primaerquellen-Pruefung Code UND Gewichte (9 Werkzeuge)
+- Z.218: ## Nachtrag 2026-11-22 (spaet): Befunde aus der Bruecken-Recherche
+- Z.234: ## Nachtrag 2026-11-25 (Wissenssuche: Satz-Embedding, nur internes Werkzeug)
