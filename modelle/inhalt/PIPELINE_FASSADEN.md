@@ -16,32 +16,32 @@
 - Z.131: ### Anzeige (3D-Seite)
 - Z.137: ### Noch nicht automatisch
 - Z.140: ## Bauteil-Katalog (generisch, `tools/bauteile.py`) - Nutzer 16.11.2026: "lerne daraus und baue generische Tools"
-- Z.157: ## Ungesehene Seite (kein SfM-Foto) - Nutzer 16.11.2026: "Nein, nicht spiegeln. Du musst Fotos suchen von dieser ungesehenen Seite."
-- Z.168: ## Stufe `seiten` der Gesamtkette: Wand ohne Foto -> Fotos holen (16.11.2026)
-- Z.185: ## Vorbauten automatisch: Ebenen-Sweep je Fassade (`tools/fassade_tiefe.py`, 16.11.2026) - ERSTE FASSUNG, nur Vorschlaege
-- Z.203: ## Nachregistrieren fremder Fotos - Stand 16.11.2026
-- Z.211: ## Stufe `seiten`: ERSTER DURCHLAUF bis zur Messkamera (16.11.2026 ~10:45, Schwabentor)
-- Z.221: ## Kamera am Modell nachziehen (`tools/kamera_verfeinern.py`, 16.11.2026) - schliesst die Luecke der Stufe `seiten`
-- Z.232: ## Fotoauftrag an den Nutzer (`tools/foto_auftrag.py`, 16.11.2026)
-- Z.247: ## Sofort-Urteil fuer Fotos vor Ort (`tools/foto_schnellcheck.py`, Aufruf `tools/foto_check.sh <objekt> <datei>`) - 16.11.2026
-- Z.258: ## Lehren 16.11.2026 nachmittags (fuer das naechste Gebaeude) und was davon schon generisch ist
-- Z.276: ## Runde Bauteile und Wandebene - 16.11.2026 mittags (Nutzer: Treppenturm "kleine Fensterchen", "wichtig fuer Schloesser"; "Warum nicht auto
-- Z.312: ## HAERTETEST 16.11.2026 nachmittags: drittes Gebaeude `ober_tvdr` (LoD2 DEBW_0010007Tvdr, Haeuserzeile Oberlinden noerdlich des Tors)
-- Z.399: ## Nachtrag 16.11.2026 nachts: Fehlersuche (statische Pruefung + Kettenbericht + Bild Modell neben Foto)
-- Z.420: ## Nachtrag 16.11.2026 spaet nachts: zweite Fehlersuche (Kameras)
-- Z.429: ## Nachtrag 17.11.2026 00:30: Stabilisierung der Kette
-- Z.440: ## Nachtrag 17.11.2026: Bausatz - Farbteile, Druckteilung, Druckzeit (Nutzerziel: mehrere Teile, je Farbe ein Teil, Stein flach drucken, gut
-- Z.453: ### Druckzeit gemessen (17.11.2026, Turm, PrusaSlicer-Standardprofil, Bett 256 mm) - Grundlage fuer die naechste Bauart
-- Z.462: ### Bausatz Turm, Stand 17.11.2026 vormittags (Variante 2,2 mm Wand, nie gedruckt)
-- Z.471: ### Bausatz fuer zwei Drucker (17.11.2026, Nutzer: grobe Teile Prusa MK4S 0,8-mm-Duese, feine Teile Bambu) - `tools/bausatz.sh <objekt> <mas
-- Z.480: ### Drucker aus der Sitzung starten + Demonstrator (17.11.2026)
-- Z.487: ### Agentenrunde 17.11.2026 (von mir nachgeprueft)
-- Z.496: ## Nachtrag 17.11.2026: Bauteil-Katalog erweitert (Bauteil-Runde Kaufhaus, `tools/bauteile.py`)
-- Z.507: ## Feinrelief aus Einzelfotos per monokularer Tiefe (`tools/relief_aus_fotos_mono.py`) - VERSUCH 17.11.2026
-- Z.523: ### Nachtrag 17.11.2026 abends: Mono-Relief im Schwabentor-Generator und in der Gesamtkette
-- Z.539: ### Nachtrag 17.11.2026 nachts: Feinausrichtung der Wandbilder ("pixelgenau uebereinander") - `tools/wand_feinausrichtung.py`
-- Z.558: ## Nachtrag 17.11.2026 abends: Runde 3 Kaufhaus - Feinteil-Mass, Restbrei, Erker-Masswerk, Dachdeckung, Figuren
-- Z.570: ### Nachtrag 17.11.2026 nachts: Gestalt aus Wandbild + Tiefe - `tools/form_aus_wandbild.py` (Versuch, nicht Standard)
-- Z.577: ### Nachtrag 18.11.2026 nachts: Kanten einrasten + affiner Konsens (form_aus_wandbild, Agent Kanten)
-- Z.584: ## Nachtrag 18.11.2026: Rueckwand hinter Oeffnungen (Regel A) und Innenwaende (Laube/Arkade)
-- Z.606: ## Nachtrag 24.11.2026: Ortsteine / Eckverzahnung aus dem Wandbild (`tools/ortsteine.py`)
+- Z.158: ## Ungesehene Seite (kein SfM-Foto) - Nutzer 16.11.2026: "Nein, nicht spiegeln. Du musst Fotos suchen von dieser ungesehenen Seite."
+- Z.169: ## Stufe `seiten` der Gesamtkette: Wand ohne Foto -> Fotos holen (16.11.2026)
+- Z.186: ## Vorbauten automatisch: Ebenen-Sweep je Fassade (`tools/fassade_tiefe.py`, 16.11.2026) - ERSTE FASSUNG, nur Vorschlaege
+- Z.204: ## Nachregistrieren fremder Fotos - Stand 16.11.2026
+- Z.212: ## Stufe `seiten`: ERSTER DURCHLAUF bis zur Messkamera (16.11.2026 ~10:45, Schwabentor)
+- Z.222: ## Kamera am Modell nachziehen (`tools/kamera_verfeinern.py`, 16.11.2026) - schliesst die Luecke der Stufe `seiten`
+- Z.233: ## Fotoauftrag an den Nutzer (`tools/foto_auftrag.py`, 16.11.2026)
+- Z.248: ## Sofort-Urteil fuer Fotos vor Ort (`tools/foto_schnellcheck.py`, Aufruf `tools/foto_check.sh <objekt> <datei>`) - 16.11.2026
+- Z.259: ## Lehren 16.11.2026 nachmittags (fuer das naechste Gebaeude) und was davon schon generisch ist
+- Z.277: ## Runde Bauteile und Wandebene - 16.11.2026 mittags (Nutzer: Treppenturm "kleine Fensterchen", "wichtig fuer Schloesser"; "Warum nicht auto
+- Z.313: ## HAERTETEST 16.11.2026 nachmittags: drittes Gebaeude `ober_tvdr` (LoD2 DEBW_0010007Tvdr, Haeuserzeile Oberlinden noerdlich des Tors)
+- Z.400: ## Nachtrag 16.11.2026 nachts: Fehlersuche (statische Pruefung + Kettenbericht + Bild Modell neben Foto)
+- Z.421: ## Nachtrag 16.11.2026 spaet nachts: zweite Fehlersuche (Kameras)
+- Z.430: ## Nachtrag 17.11.2026 00:30: Stabilisierung der Kette
+- Z.441: ## Nachtrag 17.11.2026: Bausatz - Farbteile, Druckteilung, Druckzeit (Nutzerziel: mehrere Teile, je Farbe ein Teil, Stein flach drucken, gut
+- Z.454: ### Druckzeit gemessen (17.11.2026, Turm, PrusaSlicer-Standardprofil, Bett 256 mm) - Grundlage fuer die naechste Bauart
+- Z.463: ### Bausatz Turm, Stand 17.11.2026 vormittags (Variante 2,2 mm Wand, nie gedruckt)
+- Z.472: ### Bausatz fuer zwei Drucker (17.11.2026, Nutzer: grobe Teile Prusa MK4S 0,8-mm-Duese, feine Teile Bambu) - `tools/bausatz.sh <objekt> <mas
+- Z.481: ### Drucker aus der Sitzung starten + Demonstrator (17.11.2026)
+- Z.488: ### Agentenrunde 17.11.2026 (von mir nachgeprueft)
+- Z.497: ## Nachtrag 17.11.2026: Bauteil-Katalog erweitert (Bauteil-Runde Kaufhaus, `tools/bauteile.py`)
+- Z.508: ## Feinrelief aus Einzelfotos per monokularer Tiefe (`tools/relief_aus_fotos_mono.py`) - VERSUCH 17.11.2026
+- Z.524: ### Nachtrag 17.11.2026 abends: Mono-Relief im Schwabentor-Generator und in der Gesamtkette
+- Z.540: ### Nachtrag 17.11.2026 nachts: Feinausrichtung der Wandbilder ("pixelgenau uebereinander") - `tools/wand_feinausrichtung.py`
+- Z.559: ## Nachtrag 17.11.2026 abends: Runde 3 Kaufhaus - Feinteil-Mass, Restbrei, Erker-Masswerk, Dachdeckung, Figuren
+- Z.571: ### Nachtrag 17.11.2026 nachts: Gestalt aus Wandbild + Tiefe - `tools/form_aus_wandbild.py` (Versuch, nicht Standard)
+- Z.578: ### Nachtrag 18.11.2026 nachts: Kanten einrasten + affiner Konsens (form_aus_wandbild, Agent Kanten)
+- Z.585: ## Nachtrag 18.11.2026: Rueckwand hinter Oeffnungen (Regel A) und Innenwaende (Laube/Arkade)
+- Z.607: ## Nachtrag 24.11.2026: Ortsteine / Eckverzahnung aus dem Wandbild (`tools/ortsteine.py`)

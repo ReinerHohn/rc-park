@@ -97,3 +97,4 @@
   - Z.254: - L55d (2026-11-11, Kreis2 Baldachin-Mitte): Relative Lage zweier Teile (Krone ueber Figur) nur in DEMSELBEN K
   - Z.256: - **L58 (11.11., Eckfiguren Erker)**: Ein Modell-Eckpunkt (Polygonvertex bei Gesimshoehe) in mehrere kalibrier
   - Z.260: - L55e (12.11.): Aussparungen eines Profilteils an die lokale Front (n_front) binden; nach Aenderung Teilvolum
+  - Z.262: - **L-PUNKT1 (29.11.):** Traufecken = Konturenden vieler Fotos + Strahlkonsens (RANSAC, MAD) liefern Punkte au
