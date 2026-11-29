@@ -1362,6 +1362,60 @@
    "wert": 0.02,
    "beleg": "ANNAHME 29.11.2026 aus Messung: Vektor-Baukasten 0,4-0,5 % (Rundungssaum der Rasterung 1 cm an Spitzen), Stand 1129 Raster f00 1,3 %/f01 0,7 %, Haarstrich-Probe test_uhr_variante 8,5 %; 2 % trennt Rastersaum von echten Stegen < 0,8 mm",
    "wirkung": "Druckbar-Pruefung der Uhr (Variante nur mit ok)"
+  },
+  "tools/galerie_punkte.py:BLICK_MIN": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 29.11. (V3-Rezept 'frontal'): cos Blick >= 0,8 (<= 37 Grad Schraege); bei schraegerem Blick verdecken sich die Streben gegenseitig (Kontrollbild galerie_punkte.jpg); sollte aus der Strebenausladung/-abstand folgen",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:GSD_MAX": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 29.11. ('nah'): Strebe 0,15-0,25 m >= 6 Pixel; sollte aus der gemessenen Holzbreite folgen",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:SCHAERFE_REL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 29.11. ('scharf'): Laplace-Streuung >= halber Median der Kandidaten (relativ, keine absolute Bildschwelle)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:FREI_MIN": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "ANNAHME 29.11. ('frei laut Stoermaske'): hoechstens 15 % des Streifens maskiert (Leitungen/Laub/Menschen)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:STANDORT_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 29.11.: Serienbilder vom selben Standort (< 1 m) zaehlen einmal (sonst Mehrheit durch Wiederholung)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:ABSTAND_MIN": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 29.11.: kleinster Strebenabstand 0,6 m (Gefach Schwabentor 1,5 m gemessen; Doppelkante/Schatten einer Strebe < 0,3 m)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:SENKE_MIN": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME 29.11.: Abdunklung >= 12 % gegen den Hintergrund = dunkle Spalte; synthetischer Test test_galerie_punkte (Rauschen 6/255) + Kontrollbild 113130",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:PX": {
+   "klasse": "A",
+   "wert": 0.02,
+   "beleg": "Rechenraster des entzerrten Streifens 2 cm/Pixel (Definitionsgroesse, < halbe Strebenbreite)",
+   "wirkung": "Rechenraster, keine Gestalt"
+  },
+  "tools/galerie_punkte.py:FUSS_MAD_MAX": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "ANNAHME 29.11.: Strebenfuss gilt nur, wenn die einigen Fotos auf <= 0,15 m (MAD) uebereinstimmen; sonst Sweep-Fuss mit Beleg (Messung Schwabentor: MAD 0,035 aus 16 Fotos)",
+   "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
   }
  },
  "weitere": [

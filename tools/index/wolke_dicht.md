@@ -1,4 +1,4 @@
-# Werkzeuge: wolke_dicht (104)
+# Werkzeuge: wolke_dicht (105)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
@@ -20,6 +20,7 @@
 - `tools/fenster_tiefe_tor.py` [-] fenster_tiefe_tor.py - Fensterliste (audit/fenster_auto.json) mit dem Ebenen-Sweep pruefen und ergaenzen (21.11.2026, Kettenstufe 'bauplan').
 - `tools/foto_punkt_picker.py` [seg] foto_punkt_picker.py — erzeugt eine eigenständige HTML-Seite zum PRÄZISEN Markieren von Modell-Passpunkten in einem Foto (Handy/Desktop). Du klickst die bekannten Bauwerks-Punkte (
 - `tools/fusion_vorab.py` [-] fusion_vorab.py - EINE Fusion je Kettenlauf statt zwei (24.11.2026, Laufzeit-Bericht 1122z: TEILFUSION 470 s in 'sfm' + 445 s in 'neu_fusionieren').
+- `tools/galerie_punkte.py` [seg] galerie_punkte.py - GALERIE-MASSE ALS PUNKTE AUS GUTEN FOTOS (V3-Rezept Schritt 1, 29.11.2026, Nutzer: "nutzen wir das jetzt endlich auch mal?").
 - `tools/gruppen_punkt_tor.py` [col] gruppen_punkt_tor.py <sparse> <objekt.json> <picks.json> [--tol 0.3] - TOR: derselbe Objektpunkt, aus verschiedenen FOTOGRUPPEN trianguliert, muss zusammenfallen.
 - `tools/handy_dicht_nachlauf.sh` [sh] handy_dicht_nachlauf.sh - zweite Nachtstufe nach tools/handy_nachlauf.sh: dichte Wolke der registrierten Handyfotos 26.11. (Schwabentor). Wartet auf "FERTIG" in $Z/nachlauf.log, da
 - `tools/handy_fusion_nachlauf.sh` [sh] handy_fusion_nachlauf.sh - Mehrmethoden-Fusion der Handy-Teilmodell-Wolke (Nutzer 27.11.: "mehrere Methoden, mergen, lieber mehr Zeit, hoehere Qualitaet"). A = Teilfusion (laeuft a

@@ -70,7 +70,7 @@ HINWEIS = "TEILBAU - kein Ersatz fuer den vollen Lauf"
 # jeder Familie mit (wie im vollen Lauf nach dem Bau des Bauplans), kostet ~10 s + einen Bau.
 FOLGE_STUFEN = ["bauplan_hoehen"]
 _NACHBAU = ("bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle", "bauplan_spitze_umriss", "bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_vorbau_fototor")
-_VORBAU = ["bauplan_sweep_f*", "bauplan_vorbauten", "bauplan_ebenen", "bauplan_ebenen_masse", "bauplan_vorbau_beleg", "bauplan_vorbau_fototor"]
+_VORBAU = ["bauplan_sweep_f*", "bauplan_vorbauten", "bauplan_ebenen", "bauplan_ebenen_masse", "bauplan_galerie_punkte", "bauplan_vorbau_beleg", "bauplan_vorbau_fototor"]
 _TOR = ["oeffnungen_bogen", "oeffnungen_durchfahrt", "bauplan_oeffnungen_wandbild", "bauplan_oeffnungen_durchfahrt", "bauplan_bogen_gewaende"]
 FAMILIEN = {
     "galerie": dict(stufen=_VORBAU, zonen=["vorbau_"]),

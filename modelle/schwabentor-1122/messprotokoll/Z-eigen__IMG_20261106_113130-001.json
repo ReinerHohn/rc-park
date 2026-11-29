@@ -1,0 +1,66 @@
+{
+ "id": "Z-eigen__IMG_20261106_113130-001",
+ "typ": "zaehlung",
+ "foto": "eigen__IMG_20261106_113130",
+ "datei": "eigen__IMG_20261106_113130.jpg",
+ "was": "Holzgalerie Nord: Kopfstreben unter dem Boden",
+ "wer": "Claude (Sichtzaehlung am Foto)",
+ "datum": "2026-11-29",
+ "punkte": [
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 938.0,
+   "y": 3067.0
+  },
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 1235.0,
+   "y": 3067.0
+  },
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 1531.0,
+   "y": 3067.0
+  },
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 1828.0,
+   "y": 3067.0
+  },
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 2115.0,
+   "y": 3067.0
+  },
+  {
+   "flaeche": "G",
+   "art": "voll",
+   "x": 2393.0,
+   "y": 3067.0
+  }
+ ],
+ "je_flaeche_gezaehlt": {
+  "G": {
+   "art": "voll",
+   "n": 6
+  }
+ },
+ "ergebnis": {
+  "je_flaeche": 6,
+  "voll_sichtbare_flaechen": 1
+ },
+ "bild": "Z-eigen__IMG_20261106_113130-001.jpg",
+ "ausschnitt": [
+  688,
+  2817,
+  2643,
+  3317
+ ],
+ "regel": "Quelle: Foto (Sichtzaehlung, massstabsfrei). NICHT aus Punktwolke/Generatoreingabe ableiten (Register CB).",
+ "hinweis": "Agent Galerie V3-Rezept 29.11.; Vergleich galerie_punkte.py (Mehrheit 6 aus 16/30 guten Fotos)"
+}
