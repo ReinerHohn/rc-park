@@ -1,5 +1,5 @@
 # 📐 Kanten, Linien-Features, Foto-Tore & Messen am Foto  ← [PROJEKT.md](../../PROJEKT.md)
-Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-11-13.md` · `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (Lehren L1–L57) · Skill `linien-features` · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [foto-tore](kanten-messen/foto-tore.md) · [kanten](kanten-messen/kanten.md) · [messen](kanten-messen/messen.md)
+Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-11-13.md` · `modelle/REZEPT_GEBAEUDE_AUS_FOTOS.md` (Lehren L1–L57) · Skill `linien-features` · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [foto-tore](kanten-messen/foto-tore.md) · [kanten](kanten-messen/kanten.md) · [messen](kanten-messen/messen.md) · [vergleich-am-foto](kanten-messen/vergleich-am-foto.md) (mehrere Stände je Zone am Foto, Rahmen-Tor, Methode ohne Handmodell, 28.11.)
 
 ## Gilt
 - Linienhafte Features (Rippen, Bänder, Leisten) nie per Farbschwelle/Wolke: Mehrfoto-Sweep mit Stabilitätskarten → `kanten_features --farbe stabil --sweep` → `features_in_objekt` [CLAUDE.md; METHODE_MESSEN_DANN_BAUEN Nachtrag 12.11.]
@@ -9,7 +9,7 @@ Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-
 - Ein Maß erst glauben, wenn ≥ 3 Fotos aus verschiedenen Blickwinkeln übereinstimmen; am selben Foto, in einer Ebene, als Verhältnis messen [LERNJOURNAL_MARTINSTOR 13, 17]
 - Messwerkzeug schreibt nichts, bevor `plausibel()` (möglich?) und `pruefe()` (Streuung ≤ Unsicherheit) bestanden sind [VERSUCHSREGISTER AC/AD]
 - Jede Kennzahl braucht Nullkontrolle (gedreht/verschoben) und Positivkontrolle an sicherer Kante [REZEPT L15, L46]
-- Vorher/nachher nur auf gemeinsamen Fotos und gleichem Bereich vergleichen [REZEPT L38]
+- Vorher/nachher nur auf gemeinsamen Fotos und gleichem Bereich vergleichen [REZEPT L38]; zwei Stände nur im selben Rahmen vergleichen, das Foto entscheidet über roh/ausgerichtet ([vergleich-am-foto](kanten-messen/vergleich-am-foto.md), 28.11.)
 - Fortschritt/PLATEAU nur mit dem trennscharfen Formmaß **Formsitz** (Tiefen-IoU Modell–Wolke je Foto, Nullprobe + Trennschärfe; urteilt nur bei Trennschärfe ≥ 0,25; höhenblind) + **Höhensitz** (waagerechte Linien Modell–Wolke je Seite, Höhe/Gesims/Traufe) → [modelle/FEATURE_FORMSITZ.md](../../modelle/FEATURE_FORMSITZ.md) (24.11.)
 - Wiederholungs-Prior: Periode, Instanzen falten, jede Kopie am Foto abnehmen; zuerst Konstanz der Abstände prüfen (Nutzer 9.11.) [memory feedback-wiederholungs-prior; REZEPT L1]
 - Nie eine fotobelegte Kante verlieren: Gitter über Läufe vereinigen (`gitter_zurueck.py`) (Nutzer 9.11.) [memory feedback-nie-belegte-kanten-verlieren]
