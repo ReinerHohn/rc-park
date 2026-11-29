@@ -104,7 +104,7 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
   Kegeldach, Kanten ueber Traufe, Massstab. Checkliste: noch nicht gemessen.
 
 ## BEWEIS 29.11.2026 16:45 – warum V3 gut ist und die Kette nicht (Nutzer: "beweise es endlich")
-Bild: `modelle/schwabentor-1122/bestand/beweis_dachprofil_v3_gegen_1129a.png` (STL-Schnitte V3 gegen Kette 1129a, Laser- und Wolkentraufe).
+Bild: `modelle/schwabentor-1122/bestand/beweis_dachprofil_v3_gegen_1129a_FALSCHER_RAHMEN.png` (FALSCH: ohne Rahmenabgleich, siehe KORREKTUR 18:05) (STL-Schnitte V3 gegen Kette 1129a, Laser- und Wolkentraufe).
 1. Wo die Kette das V3-Rezept nutzt (Zone -> Fotokanten -> Mass -> parametrisches Bauteil), trifft sie V3 auf Zentimeter oder schlaegt es:
    Tor Nord Kette 4,31/3,90/6,63 m gegen V3 (x0,933) 4,32/4,01/6,47; Uhr 5,03/4,91 gegen 5,00/4,95; Foto-F1 (dreiervergleich_1128, gleicher Fotosatz):
    Kette gewinnt 12 Zonen (Bogen f01, alle 3 Uhren, Gesims/Baender), V3 11. Schaft unter der Traufe deckt sich mit der Wolke (11,4-11,6 m).
@@ -132,8 +132,21 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Uhr Nord/Sued: Ring + 12 Ziffern + Zeiger -> Goldmaske (zerrissen) -> Agent Uhr laeuft.
 - Zeltdach + Knick + Ueberstand: 4 Traufecken + Gratknick -> Sichthuelle (+1,25 m) -> Agent Dach laeuft.
 - Laterne: Pfosten + Krempe + Zwiebel-Drehprofil -> Pfosten + Schichtprofil -> Agent Laterne/Turmhaube (gestartet 17:30).
-- Rundbogenfenster: Blendnische + Oeffnung + Sohlbank -> ein Rechteck -> Fenster-Agent umgestellt auf Verbund-Baustein.
+- Rundbogenfenster: KORREKTUR 17:50 (Fenster-Agent Runde 8): Nord f00 ist in 032940 schon Verbund Nische+Oeffnung+Sohlbank (Masse weichen ab: Nische 2,11 statt 1,95, Oeffnungshoehe 1,45-1,52 statt 1,76); V3 gewinnt f01/f03 ueber das STEINGEWAENDE (steine_aus_foto), nicht ueber einen Verbund -> Fenster-Agent: Gewaende als Vektor-Baustein + f00-Masse aus guten Fotos neu.
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
+- Grundkoerper Westwand-Drehung (Agent R3/R4, Zweig worktree-agent-a8a6143ac0aa2ecd0, NICHT gemergt): 2 Runden ohne Gewinn (Gesims f03 0,424->0,377, NW-Ecke 0,708->0,681) -> eingestellt 17:55. Offen: Tauschtest parallel-alt auf Fotokanten-Flucht (Drehung vs Lage); Hypothese Sweep misst Steinrelief statt Bauflucht.
+
+## KORREKTUR 29.11.2026 18:05 zum BEWEIS 16:45 (Dach-Agent a364c777, Bild modelle/schwabentor-1122/bestand/dach_punkte_schnitt_1129.png im Zweig)
+- FALSCH war: "Dach +1,25 m wegen Sichthuelle". Mein Beweisbild legte V3 (eigener, per Laser auf 0,933 skalierter Rahmen) und Kette (Kettenrahmen) OHNE Rahmenabgleich
+  uebereinander. Im gemeinsamen Rahmen (V3 per ICP s 1,0347, dreiervergleich_1128/rahmen.json) decken sich V3, Huellen-Dach und neues Punktedach fast; ALLE liegen auf den
+  Dachflanken ~1,2-1,3 m ueber DOM1, an der Traufe nahe am Laser. Punktedach gegen Laser: reiner Versatz +1,26 m, MAD 0,08.
+- Damit ist der grosse Dach-Unterschied im Bild kein Verfahrensfehler, sondern Rahmen/Massstab (R2): V3 hat einen Lasermassstab 0,933 angewendet, die Kette keinen.
+  Belege fuer "Kettenrahmen ~3 % zu gross": Normteil-Schild k 0,970, hoehe_gegen_dom1 k 0,969, V3-ICP 1/1,0347 = 0,966, Schaftbreite Kette/V3 1,05.
+  Dagegen: massstab_hoehe_tor "belegt" (Wandoberkante Wolke 36,91 gegen LoD2 36,97). Vorsicht hoehe_gegen_dom1-Kopf: auf steilen Daechern ist "zu breit" von
+  "zu hoch" nicht zu trennen. UNGEKLAERT - Entscheidung per unabhaengigem Mass (Vor-Ort-Mass Durchfahrt, Nutzer O3 "Beides").
+- Bleibt gueltig: Uhr = Goldmaske zerrissen (Bild neben_detail_uhr_f00); Fenster f01/f03 V3 vorn ueber Steingewaende; Punktedach schlaegt Huelle am Foto-F1
+  (Dachflaeche 0,760 -> 0,783, V3 0,794; Traufe 0,664 -> 0,683, V3 0,697; 48-50 Fotos) - Verfahrensgewinn klein, Abstand zu V3 halbiert.
+- Bild beweis_dachprofil_v3_gegen_1129a.png ist ein Rahmenvergleich ohne Abgleich -> umbenannt in *_FALSCHER_RAHMEN.png.
