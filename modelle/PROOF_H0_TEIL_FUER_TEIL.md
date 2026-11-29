@@ -90,3 +90,11 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
 - **Grenzen**: ein Mass in 2,9 m Hoehe, waagrecht wie senkrecht in der Schildebene - es eicht den Rahmen am Sockel, nicht getrennt die Hoehe ueber 40 m (dafuer bleibt das Massstab-Tor Traufe/Dach).
   Randrest der Anpassung 5 cm (einzelne Halb-Ellipsen in 4 von 16 Fotos). Vor-Ort-Messung der Durchfahrt bleibt die staerkere Gegenprobe (Nutzer: "Beides").
 - **Status R2**: Massstab mit Gebaeudemass geeicht = belegt in 2 Runden (Messung + rote Probe), Runde 3 (Widerlegungsversuch) offen. `HOEHEN-TOR bestanden` weiter NICHT erfuellt (Dachform, Agent laeuft).
+
+## R12 Nachtrag 29.11. - neue Fotos des Nutzers (noch NICHT eingeordnet)
+- 40 Originale `IMG_20261129_100204 .. 102339` per USB vom Handy nach `/media/oem/rcdaten/schwabentor_fotos_nutzer_20261129/original` (151 MB), `mit GPS: 40 von 40`.
+  Die zuvor per App hochgeladenen 46 Dateien hatten einen leeren GPS-Block (Standort beim Teilen entfernt) - nur Notkopie, nicht verwenden.
+- Standpunkt-Pruefung `tools/foto_auftrag_skizze.py --pruefen audit/foto_auftrag.json` (woertlich): `ERFÜLLT Standpunkt 6 (Foto 1 von 1, Ostseite über dem Nachbardach), 2.5 m vom Soll`;
+  sonst `PASST NICHT`, naechste Treffer Standpunkt 1 `8 m daneben`, Standpunkt 6 `6 m daneben` (7 Fotos), Standpunkt 5 `13 m daneben`; Standpunkte 2, 3, 4, 7, 8 (74-114 m entfernt) fehlen.
+  Nicht im Auftrag, aber inhaltlich wertvoll (angesehen): 15 Fotos vom Schlossberg von oben (Dach, Umgang unter der Traufe, Ostseite ueber dem Nachbardach).
+- Offen: Einordnen ins SfM-Netz (Rechenlauf), danach Abdeckung f02 nachher. Erfolg zaehlt erst als "in der Formstufe gelesen", nicht als "eingeordnet".
