@@ -77,7 +77,9 @@ GEW_MAX = RING[1]          # m: Gewaende hoechstens so breit wie der Wandring de
 #      Aussenkante (nur in der Hoehe der Lochseite, Sturz/Ohren darueber bleiben aus dem Wandbild).
 LAIBUNG_SEITE_MIN = 0.10   # m: ab dieser gemessenen Laibungstiefe verschiebt die sichtbare Laibung die Wandbild-Lochkante messbar (k x T >= 2-3 Zellen bei k >= 0,3)
 AUSSEN_LOKAL = True        # _aussenkante: nur lokale Maxima mit beiden Nachbarn im erlaubten Bereich (False = alter Weg, nur fuer ROT-Proben)
-VORDERKANTE = True         # 29.11.2026 seiten_messen: ohne gemessene Laibung links/rechts/oben als Vorderkante aus Fotos ohne sichtbare Laibung (False = Stand vorher, ROT-Proben)
+RECHTWINKLIG = True        # 29.11.2026 loch_messen: Gewaende-Umriss als rechtwinkliger Polygonzug je Quaderlage (False = approxPolyDP wie bisher, ROT-Probe)
+VORDERKANTE_ERSTE = True   # 29.11.2026 seite_aus_fotos nur_vorderkante: erste durchgehende Kante von innen = Lochrand (False = 0,5 x staerkste wie bisher, ROT-Probe Schlitz f03)
+VORDERKANTE = os.environ.get("RCPARK_LOCH_VORDERKANTE", "1") != "0"   # 29.11.2026 seiten_messen (Umgebung =0 nur fuer den A/B-Teilbau): ohne gemessene Laibung links/rechts/oben als Vorderkante aus Fotos ohne sichtbare Laibung (False = Stand vorher, ROT-Proben)
 
 
 def wandfarbe(lab, d, bel, trennung=15.0, it=12):
@@ -319,10 +321,86 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
         if cs:
             P = cv2.approxPolyDP(cs[0], max(1.0, 0.02 / c), True)[:, 0, :]
             um = [[round(R.u0 + (j0 + p[0]) * c, 3), round(R.z1 - (i0 + p[1]) * c, 3)] for p in P]
+            if RECHTWINKLIG and len(um) >= 3:
+                # 29.11.2026: rechtwinkliger Polygonzug je Quaderlage statt approxPolyDP (Zacken/Fahnen); Guard: nur 90/270-Grad-Winkel und Deckung mit der Maske
+                vm = np.zeros_like(voll); cv2.drawContours(vm, cs, 0, 1, -1)
+                ur, info = umriss_rechtwinklig(vm, R.u0 + (j0 + 0.5) * c, R.z1 - (i0 + 0.5) * c, c)
+                if ur and len(ur) >= 4:
+                    from shapely.geometry import Polygon as _Pg
+                    pr, pm = _Pg(ur).buffer(0), _Pg(um).buffer(0)
+                    iou = pr.intersection(pm).area / max(pr.union(pm).area, 1e-9)
+                    # Mindestdeckung HERGELEITET: jede Treppe darf hoechstens tol neben der Maskenkante liegen -> Flaechenfehler <= tol x Umfang
+                    iou_min = max(0.0, 1.0 - info["tol"] * pm.length / max(pm.area, 1e-9))
+                    wk = umriss_winkel(ur); spitz = [w for w in wk if min(abs(w - 90), abs(w - 270)) > 1.0]
+                    if pr.is_valid and not spitz and iou >= iou_min:
+                        out["umriss_raster"] = dict(ecken=len(um), iou=round(iou, 3), iou_min=round(iou_min, 3), **info); um = ur
+                    else: out["umriss_raster"] = dict(ecken=len(um), grund=f"rechtwinklig verworfen: IoU {iou:.2f} (< {iou_min:.2f} = 1 - tol x Umfang / Flaeche) oder Winkel {spitz[:3]}")
             if len(um) >= 3:
                 out["gewaende"] = dict(umriss=um, flaeche_m2=round(gfl, 3))
     out["_masken"] = (i0, j0, m, g)
     return out
+
+
+def _lagen(x, n_min, tol):
+    """Stueckweise konstante Folge (Quaderlagen) aus einer Zeilenfolge x (m, NaN = Zeile leer): neue Lage, sobald der Median der naechsten n_min Zeilen um mehr als
+    tol vom Median der laufenden Lage abweicht; Lagen kuerzer als n_min gehen in der Nachbarlage mit dem naeheren Wert auf. -> Liste [i_start, i_ende, wert]."""
+    L = []; i = 0; n = len(x)
+    while i < n:
+        j = i + 1
+        while j < n:
+            vor = np.nanmedian(x[i:j]); nach = np.nanmedian(x[j:min(n, j + n_min)])
+            if abs(nach - vor) > tol and j - i >= 1: break
+            j += 1
+        L.append([i, j, float(np.nanmedian(x[i:j]))]); i = j
+    k = 0
+    while len(L) > 1 and k < len(L):                                       # zu kurze Lagen verschmelzen (kuerzeste zuerst)
+        kurz = [q for q in range(len(L)) if L[q][1] - L[q][0] < n_min]
+        if not kurz: break
+        q = min(kurz, key=lambda q: L[q][1] - L[q][0])
+        nb = [r for r in (q - 1, q + 1) if 0 <= r < len(L)]; r = min(nb, key=lambda r: abs(L[r][2] - L[q][2]))
+        a, b = sorted((q, r)); L[a] = [L[a][0], L[b][1], float(np.nanmedian(x[L[a][0]:L[b][1]]))]; del L[b]
+    return L
+
+
+def umriss_rechtwinklig(voll, x0, z_oben, c, tol=None, h_min=None):
+    """GEWAENDE-UMRISS ALS RECHTWINKLIGER POLYGONZUG JE QUADERLAGE (29.11.2026, Teilbau 1129 f01/f03: approxPolyDP auf der Farbmaske gab einen Klecks mit Zacken und
+    spitzen Fahnen (f01 45, f03 88 Ecken); im Foto sind es gestapelte Quader mit rechtwinkligen Ohren). Regel 'Raster nie als Gestalt -> Vektorkontur mit
+    Fototoleranz + Guard'. voll = Maske Loch + Gewaende (Zellen, Zeile 0 oben), x0/z_oben = u/z der Zellmitte (0,0), c = Zellweite.
+    Je Zeile linke/rechte Aussenkante der Maske -> Lagen (stueckweise konstant, _lagen): Toleranz tol = max(SEITE_TOL, 2 Zellen) (Fototoleranz: Einzelfoto-Kanten
+    einig auf +-SEITE_TOL, Mischpixel 2 Zellen), Mindestlagenhoehe h_min = Druckmindestmass (duenner ist im Druck keine Lage). Polygon: rechte Treppe von oben
+    nach unten, linke zurueck - nur waagerechte/senkrechte Kanten, Innenwinkel 90/270 Grad (keine Zacken). -> (umriss [[u, z]..], info) oder (None, grund)."""
+    tol = max(SEITE_TOL, 2 * c) if tol is None else tol; h_min = druck_min() if h_min is None else h_min
+    zeilen = np.nonzero(voll.any(1))[0]
+    if len(zeilen) < 3: return None, "zu wenige Zeilen"
+    i0, i1 = int(zeilen[0]), int(zeilen[-1]) + 1; sub = voll[i0:i1].astype(bool); n_min = max(2, int(round(h_min / c)))
+    links = np.array([np.nonzero(r)[0][0] if r.any() else np.nan for r in sub], float) * c
+    rechts = np.array([np.nonzero(r)[0][-1] + 1 if r.any() else np.nan for r in sub], float) * c
+    Ll, Lr = _lagen(links, n_min, tol), _lagen(rechts, n_min, tol)
+    zz = lambda i: round(z_oben - (i0 + i) * c + c / 2, 3)                  # Oberkante der Zeile i (relativ zu sub)
+    uu = lambda v: round(x0 - c / 2 + v, 3)
+    P = []
+    for a, b, v in Lr: P += [[uu(v), zz(a)], [uu(v), zz(b)]]
+    for a, b, v in reversed(Ll): P += [[uu(v), zz(b)], [uu(v), zz(a)]]
+    Q = []                                                                  # doppelte/kollineare Punkte weg
+    for p in P:
+        if Q and abs(p[0] - Q[-1][0]) < 1e-9 and abs(p[1] - Q[-1][1]) < 1e-9: continue
+        Q.append(p)
+    if len(Q) > 1 and Q[0] == Q[-1]: Q.pop()
+    k = 0
+    while k < len(Q) and len(Q) > 4:
+        a, b, d_ = Q[k - 1], Q[k], Q[(k + 1) % len(Q)]
+        if (abs(a[0] - b[0]) < 1e-9 and abs(b[0] - d_[0]) < 1e-9) or (abs(a[1] - b[1]) < 1e-9 and abs(b[1] - d_[1]) < 1e-9): del Q[k]; continue
+        k += 1
+    return Q, dict(lagen_links=len(Ll), lagen_rechts=len(Lr), tol=round(tol, 3), h_min=round(h_min, 3))
+
+
+def umriss_winkel(um):
+    """Innenwinkel (Grad) eines Polygonzugs [[u, z]..] - Guard 'keine Zacken' (rechtwinklig: nur 90/270)."""
+    P = np.asarray(um, float); n = len(P); W = []
+    for k in range(n):
+        a, b, d_ = P[k - 1], P[k], P[(k + 1) % n]; v1, v2 = a - b, d_ - b
+        w = np.degrees(np.arctan2(v1[0] * v2[1] - v1[1] * v2[0], v1 @ v2)) % 360.0; W.append(float(w))
+    return W
 
 
 def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False):
@@ -373,7 +451,12 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
         thr = max(float(np.percentile(np.abs(gx), KANTE_PZT)), 1e-6)
         if not np.isfinite(prof[jm]) or prof[jm] < thr: einzel.append(dict(foto=nr, grund="keine durchgehende Hell-Dunkel-Kante")); continue
         # ERSTE deutliche Kante von innen (Loch -> Gewaende), nicht die staerkste: Gewaende (Sandstein) -> heller Putz ist oft staerker als Tuerblatt -> Gewaende
-        lok = [k for k in range(2, len(prof) - 2) if prof[k] >= max(thr, 0.5 * prof[jm]) and prof[k] >= prof[k - 1] and prof[k] >= prof[k + 1]]
+        # 29.11.2026 (Teilbau 1129, Schlitz f03 z 11: rechts 1,01 -> 1,35 aus 6/12): VORDERKANTE ohne Laibung = Rand des DUNKLEN Lochs. Neben dem Schlitz liegt ein
+        # dunkler Sandsteinquader (Grau 48-76, Loch 14-21, Putz 142-186); dessen Kante zum Putz ist 3x staerker als Loch -> Quader und fiel unter 0,5 x Maximum -> die
+        # Quader/Putz-FARBKANTE wurde Lochseite (foto_mass --tri2d M-schlitz_f03-001/-002: Lochkante u 1,023, Quaderkante 1,371, beide auf der Wandebene).
+        # Ohne Laibung gibt es keine Tuerblatt-Ecke, die zu ueberspringen waere: die ERSTE durchgehende Kante (>= thr) von innen ist die Lochkante.
+        rel_ = 0.0 if nur_vorderkante and VORDERKANTE_ERSTE else 0.5
+        lok = [k for k in range(2, len(prof) - 2) if prof[k] >= max(thr, rel_ * prof[jm]) and prof[k] >= prof[k - 1] and prof[k] >= prof[k + 1]]
         j = lok[0] if lok else jm
         einzel.append(dict(foto=nr, wert=round(float(ts[j]), 3), staerke=round(float(prof[j]), 1), laibung_sichtbar=bool(sieht), guete=round(float(gue), 1)))
     werte = np.array([e["wert"] for e in einzel if "wert" in e])
@@ -553,8 +636,10 @@ def eintrag_anpassen(e, erg, npz, fenster_tiefe=0.12):
         e["gewaende"] = dict(umriss=G["umriss"], flaeche_m2=G["flaeche_m2"], hoehe=h if h is not None else round(druck_min(), 3),
                              hoehe_quelle="Ebenen-Sweep (Gewaende gegen Wandring)" if h is not None else
                              "ANNAHME Druckmindestmass (MINMM x SCALE) - Sweep misst das Gewaende nicht (0,02-0,30 m vor der Wand)",
-                             quelle="loch_gewaende: Nicht-Wand-Farbe am Loch im feinen Wandbild (Lab-Abstand zum Wandring > 3 x Median-Abstand im Ring, mind. 10)")
-        tx += f", Gewaende {G['flaeche_m2']:.2f} m2 ({len(G['umriss'])} Ecken)"
+                             quelle="loch_gewaende: Nicht-Wand-Farbe am Loch im feinen Wandbild (Lab-Abstand zum Wandring > 3 x Median-Abstand im Ring, mind. 10)",
+                             **({"umriss_form": erg["umriss_raster"]} if erg.get("umriss_raster") else {}))
+        ur_ = erg.get("umriss_raster") or {}
+        tx += f", Gewaende {G['flaeche_m2']:.2f} m2 ({len(G['umriss'])} Ecken" + (f", rechtwinklig statt {ur_['ecken']}" if "iou" in ur_ else f", {ur_['grund']}" if ur_.get("grund") else "") + ")"
     return tx
 
 
