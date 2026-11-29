@@ -785,6 +785,96 @@
    "schaetzung": []
   },
   {
+   "stufe": "dreiervergleich",
+   "ort": "pod:rtx4090",
+   "rechen_s": 321.0,
+   "anzahl": 4,
+   "par": 4,
+   "hoch_s": 136.0,
+   "runter_s": 226.0,
+   "hoch_mb": 163.2,
+   "runter_mb": null,
+   "preis_h": 0.89,
+   "datum": "2026-11-29",
+   "beleg": "/media/oem/rcdaten/tmp/pod_mess_1129/eich/mess/_pod/zeiten.txt",
+   "schaetzung": [
+    "hoch_mb"
+   ],
+   "nr": 0,
+   "je_einheit": [
+    274,
+    278,
+    280,
+    313
+   ]
+  },
+  {
+   "stufe": "dreiervergleich",
+   "ort": "pod:rtx4090",
+   "rechen_s": 385.0,
+   "anzahl": 2,
+   "par": 4,
+   "hoch_s": 22.0,
+   "runter_s": 23.0,
+   "hoch_mb": 26.4,
+   "runter_mb": null,
+   "preis_h": 0.89,
+   "datum": "2026-11-29",
+   "beleg": "/media/oem/rcdaten/tmp/pod_mess_1129/fenster/dv2/_pod/zeiten.txt",
+   "schaetzung": [
+    "hoch_mb"
+   ],
+   "nr": 0,
+   "je_einheit": [
+    359,
+    378
+   ]
+  },
+  {
+   "stufe": "dreiervergleich",
+   "ort": "pod:rtx4090",
+   "rechen_s": 635.0,
+   "anzahl": 2,
+   "par": 4,
+   "hoch_s": 82.0,
+   "runter_s": 25.0,
+   "hoch_mb": 98.4,
+   "runter_mb": null,
+   "preis_h": 0.89,
+   "datum": "2026-11-29",
+   "beleg": "/media/oem/rcdaten/tmp/pod_mess_1129/stm_dv/mit/_pod/zeiten.txt",
+   "schaetzung": [
+    "hoch_mb"
+   ],
+   "nr": 0,
+   "je_einheit": [
+    622,
+    626
+   ]
+  },
+  {
+   "stufe": "dreiervergleich",
+   "ort": "pod:rtx4090",
+   "rechen_s": 519.0,
+   "anzahl": 2,
+   "par": 4,
+   "hoch_s": 82.0,
+   "runter_s": 29.0,
+   "hoch_mb": 98.4,
+   "runter_mb": null,
+   "preis_h": 0.89,
+   "datum": "2026-11-29",
+   "beleg": "/media/oem/rcdaten/tmp/pod_mess_1129/stm_dv/ohne_sauber/_pod/zeiten.txt",
+   "schaetzung": [
+    "hoch_mb"
+   ],
+   "nr": 0,
+   "je_einheit": [
+    505,
+    505
+   ]
+  },
+  {
    "stufe": "dreiervergleich_dach_traufe_4stl",
    "ort": "lokal",
    "rechen_s": 1985,
@@ -1619,6 +1709,19 @@
    "schaetzung": []
   },
   {
+   "stufe": "parallel_tor",
+   "ort": "lokal",
+   "rechen_s": 2859.0,
+   "anzahl": 1,
+   "par": 2,
+   "preis_h": 0.0,
+   "datum": "2026-11-29",
+   "parallel": "gescheitert",
+   "schaetzung": [],
+   "beleg": "/media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-main-1129b.log:236-239 + gesamtkette.log.konvergenz.teil (CUDA OutOfMemory)",
+   "notiz": "parallel: gescheitert (OOM konvergenz; RCPARK_GPU_MB=0, Budget 6985 = freier VRAM, Bedarf ANNAHME 4200, gemessen 5055+4439=9494 MiB); Gruppe 2859 s gegen sequentiell 571+826=1397 s (1129a) = +24 min; frueher geschaetzt -9,5 min"
+  },
+  {
    "stufe": "quellen_waechter",
    "ort": "lokal",
    "rechen_s": 0.0,
@@ -1661,6 +1764,22 @@
    "notiz": "lokal ungemessen (Gewichte fehlen lokal)"
   },
   {
+   "stufe": "stoermaske_71",
+   "ort": "pod:rtx4090",
+   "rechen_s": 112.0,
+   "anzahl": 71,
+   "par": 1,
+   "hoch_s": null,
+   "runter_s": null,
+   "hoch_mb": null,
+   "runter_mb": null,
+   "preis_h": 0.89,
+   "beleg": "/media/oem/rcdaten/tmp/pod_mess_1129/stm/stm.log",
+   "notiz": null,
+   "schaetzung": [],
+   "datum": "2026-11-29"
+  },
+  {
    "stufe": "stufigkeit_tor",
    "ort": "lokal",
    "rechen_s": 24.0,
@@ -1687,6 +1806,22 @@
    "gpu": null,
    "kerne": null,
    "schaetzung": []
+  },
+  {
+   "stufe": "teilbau_uhr",
+   "ort": "pod:rtx4090",
+   "rechen_s": 880.0,
+   "anzahl": 1,
+   "par": 1,
+   "hoch_s": null,
+   "runter_s": null,
+   "hoch_mb": null,
+   "runter_mb": null,
+   "preis_h": 0.89,
+   "beleg": "/media/oem/rcdaten/tmp/pod_mess_1129/teilbau_uhr/teilbau_uhr.log",
+   "notiz": "bauteil_schleife lauf uhr, Stand 032940, main-Code; lokal kein Vergleichslauf",
+   "schaetzung": [],
+   "datum": "2026-11-29"
   },
   {
    "stufe": "tor_boden_dgm1",

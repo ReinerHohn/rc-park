@@ -25,7 +25,7 @@ try:
     pruef(SP.breite_nach_budget([(3000, 3500)] * 4, 9000, 7000, 2)[0] == 2, "A 2 x (3000 MiB, 3500 MiB VRAM) passen in 9000/7000")
     pruef(SP.breite_nach_budget([(3000, 3500)] * 4, 9000, 6500, 2)[0] < 2, "A VRAM 6500 -> < 2 (sequentiell)")
     pruef(SP.breite_nach_budget([(1000, 0)] * 5, 9000, 0, 3)[0] == 3, "A Breite durch Wunsch begrenzt (3)")
-    pruef(SP.bedarf("mono_w03") == (3000, 3500) and SP.graph_eintrag("mono_w03")["gruppe"] == "mono" and SP.graph_eintrag("mono_messkoerper") is None, "A Bedarf/Graph fuer mono_<wand>, mono_messkoerper nicht")
+    pruef((SP.bedarf("mono_w03") or (0, 0))[1] == SP.MONO_GPU_MB and (SP.bedarf("mono_w03") or (0, 0))[0] > 0 and SP.graph_eintrag("mono_w03")["gruppe"] == "mono" and SP.graph_eintrag("mono_messkoerper") is None, "A Bedarf/Graph fuer mono_<wand>, mono_messkoerper nicht")
 
     # B
     PYX = sys.executable

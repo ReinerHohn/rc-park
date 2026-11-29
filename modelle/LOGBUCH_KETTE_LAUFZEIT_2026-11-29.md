@@ -19,3 +19,12 @@ Zweig worktree-agent-a04009bb382a4adf2. Waehrend Lauf 1129b lief: nur Code + syn
 
 ## UEBERGABE 2026-11-29 12:50
 Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur) -> Startstand zurueck -> 1129d (Referenz) -> lauf_bitgleich --inhalt C gegen D -> kette_grenze auf 1129c. Befehle im Agentenbericht vom 29.11.
+
+## NACHTRAG 2026-11-29 15:20
+- Befund 1129b: Gruppe tor lief parallel (14:22:20, "VRAM 4200/6985 MiB") und scheiterte: konvergenz CUDA OutOfMemory (gesamtkette.log.konvergenz.teil, 28 Treffer), rc bestand_tor 5 / konvergenz 4, Gruppe 2859 s statt 571+826 = 1397 s sequentiell (1129a) = +24 min statt der geschaetzten -9,5 min.
+- Ursache 1: budget() nahm ohne Buchung (RCPARK_GPU_MB=0) 7000 - belegt = 6985 MiB, also freien statt gebuchten VRAM. Jetzt zaehlt nur die Buchung (0 = keine GPU-Gruppe).
+- Ursache 2: BEDARF war ANNAHME (bestand_tor 1500, konvergenz 2700 MiB). Gemessen (Auslastung 1128g/1128h/1129a, allein gelaufen): bestand_tor 4453/5055/4633 MiB VRAM, 5337 MiB RAM; konvergenz 4439 MiB VRAM, 3407 MiB RAM. Summe 9494 MiB > 7000 -> Gruppe tor kann auf diesem Rechner nie parallel laufen.
+- Fix: Register modelle/stufen_bedarf.json (95 Stufen, `python3 tools/stufen_parallel.py --bedarf_messen <bericht> <auslastung>`); ungemessen = sequentiell + Warnzeile; OOM in einer Gruppe = "WARNUNG PARALLEL GESCHEITERT", Bericht parallel_<gruppe>_gescheitert (parallel gescheitert: OOM), Gruppe fuer den Rest des Laufs aus. laufzeit_bericht schaetzt keine Ersparnis mehr fuer Gruppen, deren gemessener Bedarf nicht passt. mono: VRAM = max(gemessen 515-1545, Obergrenze --gpu_mb 3500) -> 2 x 3500 > 6500, bleibt sequentiell.
+- 1129c: Befehl wie in der Uebergabe 12:50, aber OHNE RCPARK_STUFEN_PARALLEL=1 (keine Gruppe passt gemessen: `stufen_parallel.gruppen_ueber_buchung()` meldet tor 9494, ende 9509, mono 7000 MiB > 6500). Die anderen Schalter (RCPARK_TIEFE_ABLAGE, RCPARK_DRAEHTE_CACHE=1, RCPARK_EBENEN_BREITE, RCPARK_STUFEN_SPUR=1) und JOB_RAM_MB=11000 JOB_GPU_MB=6500 bleiben.
+- Merker: modelle/stufen_ort.json Eintrag parallel_tor (parallel: gescheitert).
+
