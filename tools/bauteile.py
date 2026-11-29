@@ -206,6 +206,26 @@ def wand_gesetzt(korrekturen_json, F, z=None):
     return o + wv * np.array(F["n"], float)[:len(o)], wv
 
 
+def gewaende_bauart():
+    """29.11.2026 (Abnahme Fenster Runde 2, OFFENE Nutzerfrage: steht die Sandstein-Rahmung vor der Wand oder ist sie buendig?): Schalter RCPARK_GEWAENDE_BAUART
+    'erhaben' (Standard = bisheriges Verhalten: Relief mit gemessener bzw. Mindest-Staerke) oder 'buendig' (kein Relief; Umriss als gravierte MALKANTE, Rille
+    Druckmindestmass breit/tief entlang der Quaderstufen). Unbekannter Wert -> 'erhaben' (kein stilles Umbauen)."""
+    import os
+    b = os.environ.get("RCPARK_GEWAENDE_BAUART", "erhaben").strip().lower()
+    return b if b in ("erhaben", "buendig") else "erhaben"
+
+
+def gewaende_malkante(W, umriss, rille):
+    """BUENDIGES GEWAENDE: Rille (Breite = Tiefe = rille) innen entlang des Gewaende-Umrisses (Quelle der Gestalt: Wandbild-Umriss aus den Fotokanten, loch_gewaende).
+    -> Manifold zum Abziehen (w -rille .. +0,05) oder None (Umriss < 3 Punkte / entartet)."""
+    if len(umriss or []) < 3: return None
+    s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in umriss]
+    if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
+    cs = CrossSection([P]); ring = cs - cs.offset(-float(rille), JoinType.Miter)
+    if ring.area() <= 1e-6: return None
+    return M.extrude(ring, rille + 0.05).translate((0, 0, -rille)).transform(W.matrix(0))
+
+
 def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     """Automatisch erkannte Fenster (tools/fenster_aus_parsing.py: je Fassade o, d, n und Rechtecke mit Pfosten/Kaempfer) in den Koerper schneiden.
     Fenster, vor denen im Modell schon etwas steht (Sonde 3-8 cm vor der Flaeche zu > 20 % gefuellt), werden ausgelassen. Liefert (koerper, belege).
@@ -227,7 +247,10 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             # 23.11.2026 tools/loch_gewaende.py (1122o: Fenster/Tuer = Erkennerkasten um Loch UND Gewaende): Gewaende als Relief aus dem Wandbild-Umriss VOR dem Lochschnitt,
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
             G = f.get("gewaende") or {}; w_vor = 0.05
-            if len(G.get("umriss") or []) >= 3:
+            if len(G.get("umriss") or []) >= 3 and gewaende_bauart() == "buendig":
+                gm_ = gewaende_malkante(W, G["umriss"], DRUCK_MIN)
+                if gm_ is not None: koerper = koerper - gm_; formen["Gewaende buendig (Malkante)"] = formen.get("Gewaende buendig (Malkante)", 0) + 1
+            elif len(G.get("umriss") or []) >= 3:
                 h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in G["umriss"]]
                 if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
                 rel = M.extrude(CrossSection([P]), h_ + 0.2).translate((0, 0, -0.2)).transform(W.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
@@ -338,7 +361,7 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
             if len(wr) < 3 or float(np.max(wr) - np.min(wr)) > 0.5: aus.append(f"{fid} u {f['u0']:.2f}: Oberflaeche um das Loch nicht eben/nicht getroffen ({len(wr)} Treffer)"); continue
             ws = float(np.median(wr)); wl = w[-1]
             zu = wl is not None and wl > ws - 0.5 * tf
-            h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN) if G.get("umriss") else 0.0
+            h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN) if (G.get("umriss") and gewaende_bauart() == "erhaben") else 0.0     # buendig: kein Relief (Rille in fenster_aus_json)
             # 26.11.2026 (Bestand-Tor 1122zj, Tuer f04 im RUNDEN Treppenturm, F1 0,616 -> 0,676 nur durch die Gewaendehoehe): der Ring-Median ws liegt auf der Facette, der
             # Turmzylinder steht in der Tuermitte 0,15 m DAVOR - die 0,07-m-Gewaendeplatte (ANNAHME Druckmindestmass) lag in einer Mulde, oben/unten eine Stufe des
             # Zylinders vor dem Sturz, die Fotos zeigen ein ebenes Werksteinportal VOR dem gekruemmten Putz. Regel: steht die echte Oberflaeche IM Gewaende-Umriss
