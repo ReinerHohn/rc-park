@@ -141,6 +141,7 @@ def main(argv=None):
     ap.add_argument("--nur_fotosatz", action="store_true", help="Urteil nur auf dem eingefrorenen Fotosatz der Zone (wie bestand_tor); Standard: alle gemeinsam beurteilbaren Fotos")
     ap.add_argument("--vereinigt_aus", help="Komma-Liste der Modelle, deren Zonen-Teile den gemeinsamen Bildbereich bilden (Standard: alle geschnittenen). "
                     "Nur Modelle IM RAHMEN nehmen - ein versetztes Modell blaeht den Bereich auf und verduennt den Recall aller")
+    ap.add_argument("--ecken", action="store_true", help="Ecken-Zonen (bestand_tor.ecken_zonen aus audit/grundkoerper_fotokanten.json) dazunehmen: Gebaeudeecke direkt am Foto (29.11.2026)")
     ap.add_argument("--nur_messen", help="Komma-Liste: nur diese STL messen (paralleler Teillauf im selben --aus; Auswertung nur wenn alle Messungen da sind)")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od)
@@ -151,6 +152,11 @@ def main(argv=None):
     else:
         Z, quelle = zonen_bestimmen(od, daten, a.fotos, a.bestand or os.path.join(od, "bestand", "bestand.json"))
         json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
+    if a.ecken and not any(z.startswith("ecke_") for z in Z):
+        EZ, meld = BT.ecken_zonen(od, daten, a.fotos)
+        for m_ in meld: print("  ECKEN:", m_, flush=True)
+        for z, e in EZ.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = "ecke (grundkoerper_fotokanten)"
+        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False); print(f"  ECKEN: {len(EZ)} Ecken-Zonen dazu", flush=True)
     if a.fotos_alle_zonen: a._Z_alle = dict(Z)
     if a.nur_zonen: Z = {z: e for z, e in Z.items() if any(z.startswith(p) for p in a.nur_zonen.split(","))}
     print(f"Zonen: {len(Z)} ({sum(1 for q in quelle.values() if q.startswith('bestand'))} aus dem Bestand eingefroren)", flush=True)
