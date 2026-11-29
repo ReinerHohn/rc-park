@@ -46,6 +46,9 @@ def vereinfachen(V, F, n):
         benutzt = np.unique(Fs); neu = np.full(len(Vs), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); Vs, Fs = Vs[benutzt], neu[Fs].astype(np.int32)
         sw = SP_.vergleichen(V, F, Vs, Fs)
         if not sw: return Vs, Fs, info + f"vereinfacht auf {len(Fs)} Dreiecke, kein neues Schweben"
+        if os.environ.get("RCPARK_VIEWER_SCHWEBEN") == "warnen":   # 29.11. 20:50 Nutzer wartet 2 h auf Seite: Guard-Verdopplung + Groessen-Schrumpfung liefen im Kreis
+            print(f"  WARNUNG Schweben nur in der Anzeige ({nf} Dreiecke): {sw[:2]}", flush=True)
+            return Vs, Fs, info + f"vereinfacht auf {len(Fs)} Dreiecke, WARNUNG {len(sw)} Teil(e) schweben nur in der Anzeige"
         info += f"{nf} Dreiecke: {len(sw)} Teil(e) schweben (z {sw[0]['z0']}..{sw[0]['z1']}) -> mehr Dreiecke; "
         print(f"  SCHWEBEN in der Vereinfachung ({nf} Dreiecke): {sw[:2]} -> {2 * nf}", flush=True); nf *= 2
     return V, F, info + f"volles Netz {len(F)} Dreiecke (jede Vereinfachung liess Teile schweben)"
