@@ -909,6 +909,11 @@ def dach_aus_profil(koerper, datei):
     # 22.11.2026 (Koordinator, Kontrollbild IMG_113056: Foto gerade Pyramide, Modell glockig gestuft + breiter Absatz unter dem Aufsatz): DACHFLAECHE aus den Foto-
     # Silhouetten (tools/dachflaeche_aus_umriss.py, Block 'flaeche_foto': Profil g(t; c) von der Foto-Traufkante bis zum Fuss des Aufsatzes) statt Wolkenscheiben.
     fl_, bel_fl = flaeche_aus_foto(P, D)
+    # 29.11.2026 (BEWEIS PLAN_HANDMODELL_IN_KETTE: V3-Rezept Punkte statt Huelle): Zeltdach aus TRIANGULIERTEN Traufecken + Gratprofil (tools/dach_punkte.py, Block 'punkte_foto')
+    # ersetzt die Fotoflaeche, wenn die Stufe es gewaehlt hat (Rueckprojektion <= bisher UND Laser-Hoehe gruen); DACH_PUNKTE=1 erzwingt es fuer Proben (Beleg sagt es).
+    pk_, bel_pk = zeltdach_aus_punkten(P, D)
+    if pk_ is not None: fl_, bel_fl = pk_, bel_pk + [dict(b_, element="ERSETZT (Punktedach gewaehlt): " + b_["element"]) for b_ in bel_fl]
+    elif bel_pk: bel_fl = bel_fl + bel_pk
     if fl_ is not None:
         P = P[:fl_[0] + 1]; oben = [list(map(float, q)) for q in fl_[1][-1]]
         teile = [M.hull_points(R(a_, a_[0]) + R(b_, b_[0])) for a_, b_ in zip(P[:-1], P[1:])] + [M.hull_points(R(P[0], z0 - 0.02) + R(P[0], P[0][0]))]
@@ -982,6 +987,36 @@ def dachflaeche_monoton(P, tol=0.02):
     return Q, [dict(seite="dach", element=f"Dachflaeche monoton: {len(geaendert)} Wolkenscheiben ueber der Traufe auf die darunterliegende begrenzt (z, max. Rueckschnitt m: {geaendert})",
                     quelle="bauteile.dachflaeche_monoton (Gueltigkeits-Guard, keine Messung)",
                     hinweis="Wolkenscheibe breiter als die darunter = Rauschen/Streuung, keine belegte Gaube/Auskragung; Dachform weiter aus der Wolke (flaeche_foto ungueltig)")]
+
+
+def zeltdach_aus_punkten(P, D):
+    """ZELTDACH ALS VEKTOR aus triangulierten Fotokanten-Punkten (29.11.2026, Rezept Handmodell V3 schwab_v3_gen.py ~162-181, automatisch: tools/dach_punkte.py, Block 'punkte_foto').
+    Ringe (je 4 Ecken, homothetisch zur Achse) von den 4 Traufecken ueber die Gratknicke bis zum oberen Messende; konkaver Knick (Aufschiebling) moeglich, da jede
+    Flaeche zwischen zwei Ringen eben ist und kein Huellenschnitt gerechnet wird. Unter der Traufe bleibt die letzte Scheibe unter der Traufstirn (auf den Traufring
+    begrenzt) als Anschluss (Untersicht = Ebene Scheibe -> Traufring). -> ((Index der Anschlussscheibe, Ringe, z oben) | None, Belege). Guard: 4 Ecken, Ringe steigend,
+    Ringe schrumpfend; gebaut nur bei 'gewaehlt' (Foto-Rueckprojektion + Laser-Hoehenveto in der Stufe) oder DACH_PUNKTE=1 (Probe, Beleg ROT-markiert)."""
+    PF = D.get("punkte_foto") or {}
+    if not PF.get("gueltig") or PF.get("angenommen") is False or not P or not PF.get("ringe"): return None, []
+    erzw = os.environ.get("DACH_PUNKTE") == "1"
+    if not PF.get("gewaehlt") and not erzw:
+        return None, [dict(seite="dach", element="Punktedach (triangulierte Traufecken + Gratprofil) gemessen, NICHT gewaehlt", quelle="tools/dach_punkte.py", hinweis=str(PF.get("wahl_grund")))]
+    RG = [np.asarray(r, float) for r in PF["ringe"]]; zt = float(min(r[2] for r in RG[0]))
+    zs = [float(r[:, 2].mean()) for r in RG]; A = RG[0][:, :2].mean(0); rad = [float(np.linalg.norm(r[:, :2] - A, axis=1).mean()) for r in RG]
+    if len(RG) < 2 or any(b <= a for a, b in zip(zs, zs[1:])) or any(b >= a for a, b in zip(rad, rad[1:])):
+        return None, [dict(seite="dach", element="Punktedach NICHT gebaut (Guard: Ringe nicht steigend/schrumpfend)", quelle="bauteile.zeltdach_aus_punkten", hinweis=f"z {zs}, r {rad}")]
+    o = np.array(D["o"], float); d = np.array(D["d"], float); n = np.array(D["n"], float)
+    uv = np.array([[(p[:2] - o) @ d, (p[:2] - o) @ n] for p in RG[0]]); lo, hi = uv.min(0), uv.max(0)
+    ir = max([k for k, p in enumerate(P) if p[0] <= zt - 0.25] or [0])
+    for p in P[:ir + 1]: p[1], p[2], p[3], p[4] = max(p[1], lo[0]), min(p[2], hi[0]), max(p[3], lo[1]), min(p[4], hi[1])     # Scheiben unter der Traufe nirgends ueber den Traufring
+    an = [[*(o + u * d + v * n), float(P[ir][0])] for u in (P[ir][1], P[ir][2]) for v in (P[ir][3], P[ir][4])]
+    PR = PF.get("profil") or {}; ec = PF.get("ecken") or []; ue = PF.get("ueberstand_m") or {}
+    return (ir, [an] + [r.tolist() for r in RG], zs[-1]), [dict(
+        seite="dach", **(dict(klasse="ROT", rot_grund=f"Punktedach ERZWUNGEN (DACH_PUNKTE=1), Stufe: {PF.get('wahl_grund')}") if erzw and not PF.get("gewaehlt") else {}),
+        element=f"Zeltdach aus triangulierten Fotopunkten: 4 Traufecken z {', '.join(f'{r[2]:.2f}' for r in RG[0])}, Gratprofil {PR.get('modell')} Knoten {PR.get('knoten')}, "
+                f"Ueberstand je Seite {ue} m",
+        quelle=f"tools/dach_punkte.py: Traufecken je aus {[len(e.get('fotos', [])) for e in ec]} Fotos (Restfehler px {[e.get('rest_px') for e in ec]}), Gratprofil aus {PR.get('fotos')} Fotos "
+               f"(Strahl x Gratebene); Rueckprojektion {PF.get('rueckprojektion')}; Laser {PF.get('laser')}",
+        hinweis="Vektorkoerper (Ringe wie Handmodell V3); Profil gemeinsam fuer alle 4 Grate; ueber dem obersten Ring Dachkopf/Laterne wie bisher; Untersicht = Ebene Anschlussscheibe -> Traufring (ANNAHME)")]
 
 
 def flaeche_aus_foto(P, D, n=12):

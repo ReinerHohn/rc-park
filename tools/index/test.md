@@ -1,4 +1,4 @@
-# Werkzeuge: test (319)
+# Werkzeuge: test (320)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -35,6 +35,7 @@
 - `tools/test_dach_knick_mehrheit.py` [gen] test_dach_knick_mehrheit.py - KNICKDACH + LASER-VETO NUR MIT WOLKENMEHRHEIT + DACHPROFIL OHNE VORMODELL (28.11.2026).
 - `tools/test_dach_knoten_veto.py` [-] test_dach_knoten_veto.py - DOM1-VETO DES DACH-POLYGONZUGS (tools/dachflaeche_aus_umriss.knoten_dom1_veto, bauteile.flaeche_aus_foto), 25.11.2026.
 - `tools/test_dach_profil_duenn.py` [gen] test_dach_profil_duenn.py - Wolken-Dachprofil bei leerer/duenner Dachseite (tools/dach_profil_wolke.py, 22.11.2026). Anlass Lauf schwabentor-1122n (20:16, Stufe bauplan_dachprofil)
+- `tools/test_dach_punkte.py` [seg] test_dach_punkte.py - synthetischer Test fuer tools/dach_punkte.py + bauteile.zeltdach_aus_punkten (< 5 s, ohne Daten). Zeltdach mit konkavem Knick (Aufschiebling) + Turm darunter,
 - `tools/test_dach_sichtschatten.py` [seg] test_dach_sichtschatten.py - Fotodach (tools/dach_aus_fotos.py) bei Fotos nur von einer/zwei Seiten (Befund Kette 1122o, 23.11.2026).
 - `tools/test_dach_veto_fototor.py` [seg] test_dach_veto_fototor.py - FOTO-TOR DES DOM1-VETO-ZUGS (tools/dach_veto_fototor.py veto_foto_tor / rahmen_versatz / foto_tor_anwenden / main, bauteile.flaeche_aus_foto), 25.11.202
 - `tools/test_dach_veto_traufe.py` [-] test_dach_veto_traufe.py - DOM1-Veto darf den DACHUEBERSTAND nicht abschneiden (tools/dach_profil_wolke.dom1_veto + dom1_kachel.dom1_bilinear(klippe), 21.11.2026). Anlass Schwabent

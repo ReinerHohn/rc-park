@@ -1368,6 +1368,12 @@ def main():
                 # 22.11.2026: Dachflaechen-Form (gerade/geschweift/gewoelbt) + Fuss des Aufsatzes aus Foto-Silhouetten (Analyse durch Synthese), ersetzt die Wolkenscheiben ueber der Traufe
                 # 25.11.2026 nachts (Lauf 1122zh: DOM1-Knotenveto formte 33/67 Grad statt Foto 43/59): ueber tools/dach_veto_fototor.py = dachflaeche_aus_umriss + FOTO-TOR des Veto-Zugs
                 fl_rc_ = lauf(B, "bauplan_dachflaeche_foto", [PY, "-u", "-W", "ignore", "-I", "tools/dach_veto_fototor.py", ZR], log, ok=(0, 3, 4))[0] if os.path.exists(dp_) else 3; erg_["dachflaeche_foto_rc"] = fl_rc_
+                # 29.11.2026 (BEWEIS PLAN_HANDMODELL_IN_KETTE, Rezept V3): ZELTDACH AUS TRIANGULIERTEN PUNKTEN (tools/dach_punkte.py: 4 Traufecken aus Konturenden vieler Fotos,
+                # Gratprofil Strahl x Gratebene, Ueberstand aus Wandkanten -> Block 'punkte_foto' in dach_profil.json). bauteile.dach_aus_profil baut es nur, wenn die Stufe es
+                # gewaehlt hat (Rueckprojektion <= Fotoflaeche UND Laser-Hoehenveto gruen); rc 0 gewaehlt, 3 gemessen/nicht gewaehlt, 2 nicht messbar.
+                pk_rc_ = lauf(B, "bauplan_dach_punkte", [PY, "-u", "-W", "ignore", "-I", "tools/dach_punkte.py", ZR, "--schreiben", "--bild", os.path.join(Z, "audit", "dach_punkte.jpg")], log, ok=(0, 2, 3))[0] if os.path.exists(dp_) else 2
+                erg_["dach_punkte_rc"] = pk_rc_
+                if pk_rc_ == 0: fl_rc_ = 0
                 # 28.11.2026 (Nutzer "Das Dach soll so aussehen wie in echt"): DACH ALS WANDBILD je Dachseite (tools/dach_wandbild.py: Abwicklung ueber das gemessene
                 # Profil, Median vieler Fotos, Tiefe je Zelle per Sweep -> audit/dach_wandbild/dach_wandbild.json = Bauplan Relief/Ziegelreihen). Nur Messung, baut noch nichts.
                 erg_["dach_wandbild_rc"] = lauf(B, "bauplan_dach_wandbild", [PY, "-u", "-W", "ignore", "-I", "tools/dach_wandbild.py", ZR], log, ok=(0, 3))[0] if fl_rc_ in (0, 4) else 3

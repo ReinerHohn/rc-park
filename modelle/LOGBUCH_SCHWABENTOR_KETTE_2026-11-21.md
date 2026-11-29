@@ -603,3 +603,8 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 - Fix: tools/schweben_pruefen.py (generisch: Aufsatz ohne druckbaren Querschnitt zum Traeger = ROT), Viewer vereinfacht ohne neues Schweben (1129b: 150k schwebt -> 300k, 87 s), SCHWEBEN-TOR in bauen_abnehmen.sh. Test tools/test_schweben.py rot -> gruen.
 - Hoehen-Tor: massstab_hoehe_tor.trennung meldet ein Dach > Toleranz UEBER dem Laser jetzt ROT 'dach_ueber_laser' (vorher 'konflikt_foto_laser'); test_massstab_hoehe_tor 5e angepasst (Koordinator 29.11.), 5i neu.
 - Rest-Schiefe West (Dach-Rahmen, tools/versuche/traufe_westseite_dachrahmen_1129.py): Dachflaechen waagerecht laengs jeder Seite, Schraege nur im Traufband z 37,5-38,4 - Sichthuelle 'Dach Teil 0' oder Wolken-Schichtprofil, offen.
+
+## 29.11. 17:40 Dach als Vektor aus triangulierten Punkten (Agent a364c777, Zweig worktree-agent-a364c777b8695d3a3, nicht gemergt)
+- Neu: tools/dach_punkte.py (Stufe bauplan_dach_punkte nach bauplan_dachflaeche_foto), bauteile.zeltdach_aus_punkten (Hook in dach_aus_profil, baut nur bei 'gewaehlt'; DACH_PUNKTE=1 = Probe), test_dach_punkte.py (rot zuerst: Ecken 0,12 m/Modell zwei_knicke -> Fix Spitze an der ungeoeffneten Maske + Rauschgrenze), Register 4 Konstanten.
+- Stand 032940: Traufecken z 37,80-38,08 (13-25 Fotos), Knick s 0,662 z 40,30, Ueberstand 0,86-1,35 m; F1 Dachflaeche 0,760->0,783, Traufe 0,664->0,683 (V3_a 0,794/0,697).
+- Laser rot (+1,30 m, Parallelversatz, MAD 0,08) -> Stufe waehlt NICHT. V3 im Kettenrahmen (ICP s 1,0347) ebenso +1,2 m: Ursache Rahmen/Massstab gegen DOM1, nicht Huelle. Bilder bestand/dach_punkte_schnitt_1129.png, dach_punkte_foto_v3_alt_neu_1129.jpg, dach_punkte_profil_ecken_1129.jpg.

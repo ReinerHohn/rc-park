@@ -61,7 +61,7 @@ HINWEIS = "TEILBAU - kein Ersatz fuer den vollen Lauf"
 # FOLGE: misst das GEBAUTE Modell und korrigiert es im letzten Bau (bauteile.hoehen_aus_json) - ein eingefrorener Wert stammt vom alten Modell; laeuft darum in
 # jeder Familie mit (wie im vollen Lauf nach dem Bau des Bauplans), kostet ~10 s + einen Bau.
 FOLGE_STUFEN = ["bauplan_hoehen"]
-_NACHBAU = ("bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle", "bauplan_spitze_umriss", "bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_vorbau_fototor")
+_NACHBAU = ("bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle", "bauplan_spitze_umriss", "bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_dach_punkte", "bauplan_vorbau_fototor")
 _VORBAU = ["bauplan_sweep_f*", "bauplan_vorbauten", "bauplan_ebenen", "bauplan_ebenen_masse", "bauplan_vorbau_beleg", "bauplan_vorbau_fototor"]
 _TOR = ["oeffnungen_bogen", "oeffnungen_durchfahrt", "bauplan_oeffnungen_wandbild", "bauplan_oeffnungen_durchfahrt", "bauplan_bogen_gewaende"]
 FAMILIEN = {
@@ -73,7 +73,7 @@ FAMILIEN = {
     "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende",
                                      "bauplan_laibung", "bauplan_sohlbank", "bauplan_fenster_form_tor"], zonen=["fenster_"]),
     "laterne": dict(stufen=["bauplan_spitze_umriss", "bauplan_laterne_foto"], zonen=["laterne", "spitze"]),
-    "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto"], zonen=["dachflaeche", "traufe"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)
+    "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_dach_punkte"], zonen=["dachflaeche", "traufe"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)
     "treppenturm": dict(stufen=["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle"], zonen=["rund"]),
     "umgang": dict(stufen=["bauplan_umgang"], zonen=["umgang"]),
     "eckquader": dict(stufen=["bauplan_ortsteine"], zonen=["ortsteine"]),

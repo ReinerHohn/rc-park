@@ -123,3 +123,4 @@ Folgerung (Kette, kein Handwert): Dach, Laterne, Fensterverbund als parametrisch
    Vektorkoerper (Kreise, Boegen, Huellen, Bauteile.Wand.zifferblatt mit Ziffern/Zeigern), Raster nur fuer die Steinoberflaeche der Waende. Die Kette baut Uhr (Goldmaske
    der Fotos -> zerrissene Ziffern/Zeiger, Bild audit/neben_detail_uhr_f00.jpg im Stand 032940), Dach (Sichthuelle + Wolken-Schichtprofil) und Hoehenangleich als Raster.
    Konflikt: V3-Uhr ist gut WEIL sie Ziffernformen als Vorlage nutzt - fuer die Kette am 21.11. abgeschaltet ("kein Baukasten"). Entscheidung beim Nutzer.
+- UMSETZUNG Dach (29.11. 17:40, Agent a364c777, Zweig worktree-agent-a364c777b8695d3a3): Rezept 1 Punkte ✓ (tools/dach_punkte.py), 2 Bauart ✓ (bauteile.zeltdach_aus_punkten), 3 Vektor ✓, 4 Tor: F1 Dach 0,783 / Traufe 0,683 >= alt 0,760/0,664 ✓, Laser ✗ +1,30 m (V3 im selben Rahmen ebenso; Rahmen-Befund) -> nicht gewaehlt.

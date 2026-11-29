@@ -62,3 +62,4 @@
 - Z.585: ## Nachtrag 29.11. 15:50 - Agent Nordfenster: linkes Rundbogen-Nischenfenster fehlte in 1129b (Worktree, nicht gemergt)
 - Z.594: ## 29.11.2026 15:30 West-Traufe wellig (Kette 1129b) - Agent Traufe
 - Z.601: ## 29.11.2026 16:50 Laterne schwebt (Viewer 1129b) - Agent Traufe
+- Z.607: ## 29.11. 17:40 Dach als Vektor aus triangulierten Punkten (Agent a364c777, Zweig worktree-agent-a364c777b8695d3a3, nicht gemergt)
