@@ -43,6 +43,10 @@ if [ "$RC" != "0" ]; then STL_L=$($PY -c "import json;o=json.load(open('$OBJ'));
 STL_F=$($PY -c "import json;o=json.load(open('$OBJ'));print(o.get('stl') or 'modelle/stl/$1_1-87.stl')")
 if [ -f "$STL_F" ]; then set +e; FOUT=$($PY -W ignore -I tools/lose_teile.py "$STL_F" --objekt "$OBJ" --nur_fahnen --tor 2>&1); RF=$?; set -e; echo "$FOUT" | head -6
   if [ "$RF" != "0" ]; then echo "FAHNEN-TOR NICHT BESTANDEN"; [ "$RC" = "0" ] && RC=3; fi; fi
+# 29.11.2026 (Viewer 1129b: Laterne schwebt; 'ein Koerper laut split' misst Haarfaden-Verbindungen nicht): SCHWEBEN-TOR - Hoehenscheiben im Druckmindestmass,
+# Aufsatz ohne druckbaren Querschnitt zum Traeger darunter = rot (tools/schweben_pruefen.py; Viewer-Vereinfachung prueft dasselbe in viewer_v2_bauen.vereinfachen)
+if [ -f "$STL_F" ]; then set +e; SOUT=$($PY -W ignore -I tools/schweben_pruefen.py "$STL_F" --tor 2>&1); RS=$?; set -e; echo "$SOUT" | tail -4
+  if [ "$RS" = "4" ]; then echo "SCHWEBEN-TOR NICHT BESTANDEN"; [ "$RC" = "0" ] && RC=3; elif [ "$RS" != "0" ]; then echo "SCHWEBEN-TOR NICHT GEPRUEFT (rc $RS)"; fi; fi
 if $PY -c "import json,sys; sys.exit(0 if json.load(open('$OBJ')).get('hoehen_tor') else 1)"; then set +e; $PY -W ignore -I tools/hoehe_gegen_dom1.py "$OBJ"; RH=$?; set -e; if [ "$RH" = "3" ]; then echo "HOEHEN-TOR (DOM1) NICHT BESTANDEN"; [ "$RC" = "0" ] && RC=3; elif [ "$RH" != "0" ]; then echo "HOEHEN-TOR (DOM1) NICHT GEPRUEFT: tools/hoehe_gegen_dom1.py abgestuerzt (rc $RH) - gilt NICHT als bestanden"; [ "$RC" = "0" ] && RC=3; fi; fi   # 15.11.2026: Modell-Oberseite gegen Laser (objekt.json hoehen_tor: true)      # 17.11.2026: nur rc 3 zaehlte - ein Absturz des Tors (rc 1) galt als bestanden
 # 15.11.2026: Pflichtbild Modell NEBEN Foto aus der Fotokamera (objekt.json "neben_fotos": [FOTO, "FOTO x0 y0 x1 y1", ...]) - erst an diesem Bild sah man Uhr/Putz/Fremdkoerper-Fehler
 $PY -c "

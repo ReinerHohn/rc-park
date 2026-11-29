@@ -84,7 +84,10 @@ pruef(t5d["art"] == "bestanden", f"5d Modelldach im Band -> bestanden: {t5d}")
 DV = dict(knoten=dict(angewandt=True, wolke=dict(urteil="foto", text="Wolke 22257 Punkte ... -> Wolke stuetzt das Foto", med_alt=-0.245, med_neu=0.506),
                       rahmen_versatz=dict(dz_m=1.42, rms_m=0.171, rms_ohne_m=0.98)))
 t5e = MH.trennung(1.67, 0.5, e1, dach_veto=DV); t5f = MH.trennung(1.67, 0.5, e1, dach_veto=dict(knoten=dict(angewandt=True, wolke=dict(urteil="laser"))))
-pruef(t5e["art"] == "konflikt_foto_laser" and "1.42" in t5e["text"] and "foto" in t5e["text"], f"5e ROTE PROBE Dachstufen-Wolkenurteil 'foto' gegen Massstabprobe 'belegt' -> konflikt_foto_laser: {t5e}")
+# 29.11.2026 (Koordinator, Stand 032940/1129b: Modell - Laser +1,25 m lief als 'konflikt_foto_laser' durch, Fotozug = Laserform + 1,14 m): ein Dach UEBER dem Laser
+# (> Toleranz des Hoehen-Tors) ist ROT 'dach_ueber_laser' (Laser fuer die Hoehe erlaubt, OBERSTE REGEL), der Wolkenkonflikt steht nur noch im Text. Unter dem Laser bleibt 'konflikt'.
+pruef(t5e["art"] == "dach_ueber_laser" and t5e["text"].startswith("ROT") and "1.42" in t5e["text"] and "foto" in t5e["text"], f"5e ROTE PROBE Dach +1,67 ueber dem Laser trotz Wolkenkonflikt -> dach_ueber_laser ROT: {t5e}")
+pruef(MH.trennung(-1.67, 0.5, e1, dach_veto=DV)["art"] == "konflikt_foto_laser", "5i Dach UNTER dem Laser mit Wolkenkonflikt bleibt konflikt_foto_laser")
 pruef(t5f["art"] == "bau_dach", f"5f Dachstufen-Wolkenurteil 'laser' (Veto haette greifen sollen) -> bau_dach wie bisher: {t5f}")
 pruef(MH.trennung(1.67, 0.5, None, dach_veto=DV)["art"] == "offen", "5g ohne Massstabprobe bleibt 'offen' (Dachveto allein trennt nicht)")
 with tempfile.TemporaryDirectory() as d:
