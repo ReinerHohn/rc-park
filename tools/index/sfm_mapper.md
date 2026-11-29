@@ -1,5 +1,6 @@
-# Werkzeuge: sfm_mapper (64)
+# Werkzeuge: sfm_mapper (65)
 - `tools/ansichten_foto_paare.py` [seg] ansichten_foto_paare.py - FUER JEDES MODELL: Kantenbild des Modells aus den kalibrierten Kameras NEBEN dem Foto, ueber alle Blickrichtungen UND Hoehenwinkel (von oben, eben, von un
+- `tools/bedarf_kamerawahl.py` [-] bedarf_kamerawahl.py - KAMERAWAHL NACH BEDARF JE WAND/ZONE (29.11.2026, Befund Kette 1129b schwabentor-1122). Synonyme: Fotoauswahl, Bildwahl, Kamerawahl, Bedarfsdeckung, Deckel, m
 - `tools/bildsuche_paare.py` [seg] bildsuche_paare.py <bilder-ordner> --aus <paare.txt> [--k 40] [--liste namen.txt] [--pruefen-db <db>]
 - `tools/colmap_db_schema.py` [-] colmap_db_schema.py <db.db> - KOPIE einer COLMAP-Datenbank auf das Schema von pycolmap 4.2.1 (venv-colmap) zurueckfuehren. 18.11.2026 (Kaufhaus gk2h, Stufe seiten_luecken: "No regi
 - `tools/colmap_rig_abgleich.py` [col] colmap_rig_abgleich.py pruefen|angleichen|probe --db <db.db> --sparse <SfM-Ordner> [--arbeit <ordner>] - Kamera/Rig/Frame einer COLMAP-Datenbank an eine Rekonstruktion angleichen.

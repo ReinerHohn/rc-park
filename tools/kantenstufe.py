@@ -26,6 +26,11 @@ Grenze: Teile weiter als --vorn vor der Messflaeche fehlen weiterhin (dafuer Fot
 Messkoerper erst auf dem Dach dahinter -> Fenster verfehlt die Traufe). Jetzt zweiter Sweep um eine senkrechte Traufschuerze je Wandoberkante (traufzone():
 Hoehe = Wolken-Dachfuss bzw. LoD2-Traufe + --traufzone_rand, kein Objektwert), Punkte nur in der Zone an sweep.npz angehaengt; --traufzone_rand 0 = alter Weg.
 Waechter: tools/test_kantenstufe_traufzone.py (Traufkasten 1 m vor der Wand ueber der Oberkante: alt nicht gefunden, neu gefunden).
+29.11.2026 BEDARFSWAHL JE WAND/ZONE (Kette 1129b: 1338 Kameras, 80 gewaehlt, 36 eigens fuer die Ostwand-Luecke aufgenommene Fotos -> 1, 72 vom 28.11. -> 0):
+die globale Wahl (waehlen, Deckel --max_fotos) bleibt unveraendert; DAZU kommen je Wand und je Luecken-Zone (audit/seiten_luecken.json) die besten
+--bedarf_je_zone (3) frei sehenden Kameras (tools/bedarf_kamerawahl.py, Wolke nur Verdeckungs-Veto) -> DIR/kam_bedarf.json (Sicht je Kamera/Zone, Grund der
+globalen Wahl; Leser: foto_nutzung_bilanz LUECKEN-TOR). Sweep-Referenzen: die alten bitgleich (alte_refs) + Bedarfskameras (--ref_namen); ferne Bedarfskameras
+(> 90 m) heben --dmax und setzen --nb_rel 1,3. --bedarf_je_zone 0 = alter Weg. Test: tools/test_bedarf_kamerawahl.py.
 """
 import sys, os, json, glob, argparse, subprocess, time, numpy as np
 
@@ -59,13 +64,16 @@ def kameras(A, bd):
     return K
 
 
-def waehlen(K, V, n):
-    """Kameras, die das Modell sehen; je 30-Grad-Sektor (Blick um die Modellmitte) die besten zuerst (Rundlauf)."""
+def waehlen(K, V, n, info=None):
+    """Kameras, die das Modell sehen; je 30-Grad-Sektor (Blick um die Modellmitte) die besten zuerst (Rundlauf).
+    info (dict, optional): je Kamera der Ausschlussgrund der GLOBALEN Wahl ('sicht < 0.2', 'abstand > 80 m', 'Sektor-Rang r von m (Deckel n)') -
+    29.11.2026 fuer tools/foto_nutzung_bilanz.py (Grund je nicht gewaehltem Zusatzfoto)."""
     mid = V.mean(0); sek = {}
     for f, k in K.items():
         R = np.array(k["Rn"]); t = np.array(k["tn"]); X = V @ R.T + t; z = X[:, 2]; ok = z > 0.5
         u = k["f"] * X[ok, 0] / z[ok] + k["cx"]; v = k["f"] * X[ok, 1] / z[ok] + k["cy"]
         sicht = float(((u >= 0) & (u < k["W"]) & (v >= 0) & (v < k["H"])).sum()) / len(V); d = float(np.linalg.norm(np.array(k["C"]) - mid))
+        if info is not None and (sicht < 0.2 or d > 80): info[f] = f"global: Sicht ganzer Messkoerper {sicht:.2f} < 0.2" if sicht < 0.2 else f"global: Abstand {d:.0f} m > 80 m"
         if sicht < 0.2 or d > 80: continue
         az = int((np.degrees(np.arctan2(*(np.array(k["C"])[:2] - mid[:2])[::-1])) % 360) // 30); sek.setdefault(az, []).append((-sicht / max(d, 3) ** 0.5, f))
     for s in sek.values(): s.sort()
@@ -74,7 +82,21 @@ def waehlen(K, V, n):
         for s in sek.values():
             if i < len(s) and len(out) < n: out.append(s[i][1])
         i += 1
+    if info is not None:
+        gs = set(out)
+        for a_, s in sek.items():
+            for r, (_, f) in enumerate(s):
+                if f not in gs: info[f] = f"global: Sektor {a_ * 30} Grad Rang {r + 1} von {len(s)} (Deckel {n} gesamt, je Sektor ~{-(-n // max(len(sek), 1))})"
     return out, {str(a * 30): len(s) for a, s in sorted(sek.items())}
+
+
+def alte_refs(wahl, SD, n):
+    """Referenzen, die kanten_tiefe_sweep_flaeche fuer den Kamerasatz `wahl` ZUFAELLIG gezogen haette (sortiert, nur mit Stabilkarte, rng(0)) -
+    29.11.2026: mit Bedarfskameras im Satz bleiben die alten Referenzen dadurch bitgleich, die Bedarfskameras kommen als Referenzen dazu."""
+    fs = [f for f in sorted(wahl) if os.path.exists(os.path.join(SD, os.path.splitext(f)[0] + ".png"))]
+    if not fs: return []
+    idx = np.random.default_rng(0).choice(np.arange(len(fs)), min(n, len(fs)), replace=False)
+    return [fs[i] for i in idx]
 
 
 def messkoerper_laden(a, obj, objp, skala):
@@ -217,7 +239,7 @@ def traufzone_lauf(a, S, sq, skala, vorn, KW, SD, SW):
     sp = os.path.join(a.aus, "traufschuerze.stl"); m.export(sp); ST = os.path.join(a.aus, "sweep_traufe.npz"); lo, hi = m.bounds
     box = ",".join(f"{x:.2f}" for x in np.r_[lo - 1.0, hi + 1.0])
     r = subprocess.run([PY, "-I", os.path.join(ROOT, "tools/kanten_tiefe_sweep_flaeche.py"), KW, SD, ST, "--flaeche", sp, "--flaeche_skala", "1.0", "--box3", box,
-                        "--band", str(a.band), "--ziel_auto", "--ziel_flaeche", sq, "--ziel_skala", str(skala), "--nbdist", "80", "--refs", str(max(a.refs, a.max_fotos)), "--nb", "12",
+                        "--band", str(a.band), "--ziel_auto", "--ziel_flaeche", sq, "--ziel_skala", str(skala), "--nbdist", "80", "--refs", str(max(a.refs, a.max_fotos, len(json.load(open(KW))))), "--nb", "12",      # 29.11.: + Bedarfskameras (alle Kameras des Satzes bleiben Referenz)
                         "--maxpx", "40000", "--geraet", a.geraet, "--vorn", f"{v2:.2f}"], capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(ST):
         info["text"] += f"; Sweep ausgefallen (rc {r.returncode}: {((r.stdout + r.stderr).strip().splitlines() or ['?'])[-1][:160]}) - sweep.npz ohne Traufzone"; return info
@@ -280,6 +302,7 @@ def main():
     ap.add_argument("--vorn", type=float, default=2.0, help="Suchraum vor der Messflaeche (m, senkrecht): Vordach/Erker/Traufe; nur --suchraum messkoerper")
     ap.add_argument("--traufzone_rand", type=float, default=1.0, help="Suchraum ueber der Wandoberkante bis Dachfuss (Wolke) bzw. LoD2-Traufe + RAND m (zweiter Sweep um die Traufschuerze); 0 = aus (alter Suchraum)")
     ap.add_argument("--wolke", default="", help="dichte Wolke (npy N x 3, Modellrahmen) nur als LAGE-VETO und fuer die Hoehe der Traufzone"); ap.add_argument("--veto_m", type=float, default=1.5)
+    ap.add_argument("--bedarf_je_zone", type=int, default=3, help="29.11.2026: je Wand/Luecken-Zone die besten N frei sehenden Kameras ZUSAETZLICH zur globalen Wahl (tools/bedarf_kamerawahl.py); 0 = alter Weg (nur global, Deckel --max_fotos)")
     ap.add_argument("--geraet", default="cuda", help="cpu nur fuer den Waechter-Test"); ap.add_argument("--stabil_vorhanden", action="store_true", help="Stabilkarten liegen schon in DIR/stabil (Test)")
     ap.add_argument("--band", type=float, default=0.5); ap.add_argument("--tol", type=float, default=0.15); ap.add_argument("--nur_bewerten", action="store_true"); ap.add_argument("--name", default="", help="Zusatz fuer Bericht/Bild (z.B. _fertig: Bewertung des fertigen Modells nach Fassaden/Bauplan mit dem Sweep der Kantenstufe)")
     a = ap.parse_args(); import trimesh
@@ -296,14 +319,35 @@ def main():
         if S is None: return ende(f"KEIN modellfreier Suchraum ({squelle}) - LoD2/rahmen im Objekt pruefen; --suchraum modell waere der zirkulaere alte Weg")
         vorn = a.vorn if a.suchraum == "messkoerper" else 0.0; slo, shi = S.bounds; box = ",".join(f"{x:.2f}" for x in np.r_[slo - vorn - 1.0, shi + vorn + 1.0])
         K = kameras(A, a.bilder); json.dump(K, open(KJ, "w"))
-        V = S.sample(4000, seed=0) if len(S.faces) else S.vertices; wahl, sek = waehlen(K, np.asarray(V), a.max_fotos)      # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
-        json.dump({f: K[f] for f in wahl}, open(KW, "w")); bericht.update(kameras=len(K), gewaehlt=len(wahl), sektoren=sek, vorn_m=vorn)
+        V = S.sample(4000, seed=0) if len(S.faces) else S.vertices; grund = {}; wahl, sek = waehlen(K, np.asarray(V), a.max_fotos, grund)      # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
+        wahl_global = list(wahl); bed = None; sweep_extra = []
+        if a.bedarf_je_zone > 0:                                                 # 29.11.2026 BEDARF JE WAND/ZONE (Befund 1129b: 36 Ost-Fotos -> 1 gewaehlt; tools/bedarf_kamerawahl.py)
+            import bedarf_kamerawahl as BK
+            lk, lk_p = BK.luecken_laden(od); blo = slo - vorn - BK.DMAX_SWEEP; bhi = shi + vorn + BK.DMAX_SWEEP      # Verdeckungsbox = Suchtiefe des Sweeps um den Messkoerper
+            try: belegt = BK.wolke_belegt(a.wolke, blo, bhi) if a.wolke else None
+            except Exception as e_: belegt = None; print(f"Bedarfswahl: Wolke fuer das Verdeckungs-Veto nicht lesbar ({type(e_).__name__}) - ohne Veto", flush=True)
+            bed = BK.waehlen(K, S, wahl, lk, belegt, rest=vorn + BK.WOLKE_VOXEL, je_zone=a.bedarf_je_zone, quellen=BK.quellen_laden(obj))
+            wahl = wahl + [f for f in bed["neu"] if f not in wahl]
+            bed.update(luecken_quelle=(os.path.relpath(lk_p, ROOT) if lk else f"keine ({os.path.relpath(lk_p, ROOT)} fehlt) - nur Wand-Zonen"), global_gewaehlt=len(wahl_global),
+                       gesamt=len(wahl), grund_global={f: g for f, g in grund.items()}, wahl_global=wahl_global)
+            json.dump(bed, open(os.path.join(a.aus, "kam_bedarf.json"), "w"), ensure_ascii=False)
+            bericht["bedarf"] = dict(neu=len(bed["neu"]), refs=len(bed["refs"]), fern_m=bed["fern_m"], verdeckung=bed["verdeckung"], luecken=bed["luecken_quelle"],
+                                     zonen=[{k_: z_[k_] for k_ in ("zone", "kandidaten", "global_gewaehlt_sehend", "neu", "grund")} for z_ in bed["zonen"]])
+            print(f"Bedarfswahl je Zone: +{len(bed['neu'])} Kameras (global {len(wahl_global)} -> {len(wahl)}; {bed['verdeckung']}; Luecken {bed['luecken_quelle']}): "
+                  + "; ".join(f"{z_['zone']} {z_['kandidaten']} frei sehend, global {z_['global_gewaehlt_sehend']}, +{len(z_['neu'])}" for z_ in bed["zonen"]), flush=True)
+        json.dump({f: K[f] for f in wahl}, open(KW, "w")); bericht.update(kameras=len(K), gewaehlt=len(wahl), gewaehlt_global=len(wahl_global), sektoren=sek, vorn_m=vorn)
         print(f"Kameras {len(K)}, gewaehlt {len(wahl)} (Sektoren {sek})", flush=True)
         if len(wahl) < 6: return ende("weniger als 6 Kameras sehen den Messkoerper")
         if not a.stabil_vorhanden: subprocess.run([PY, "-I", os.path.join(ROOT, "tools/stabil_alle.py"), KW, a.bilder, SD], check=True)
+        if bed and bed["neu"]:                                                   # alte Referenzen bitgleich + Bedarfskameras als Referenzen; ferne Bedarfskameras -> Suchtiefe/Nachbarabstand
+            rn = alte_refs(wahl_global, SD, a.refs); rn += [f for f in bed["refs"] if f not in rn and os.path.exists(os.path.join(SD, os.path.splitext(f)[0] + ".png"))]
+            if any("," in f for f in rn): print("Bedarfswahl: Referenzen mit Komma im Namen nicht uebergebbar (--ref_namen):", [f for f in rn if "," in f][:3], flush=True); rn = [f for f in rn if "," not in f]
+            sweep_extra = ["--ref_namen", ",".join(rn)]
+            if bed["fern_m"] > 0: sweep_extra += ["--dmax", str(round(bed["fern_m"] + vorn + a.band, 1)), "--nb_rel", "1.3"]      # 1,3 wie ebenen_bauplan (ferne Referenz, 24.11.)
+            bericht["bedarf"].update(sweep_refs=len(rn), sweep_extra=sweep_extra[2:])
         subprocess.run([PY, "-I", os.path.join(ROOT, "tools/kanten_tiefe_sweep_flaeche.py"), KW, SD, SW, "--flaeche", sq, "--flaeche_skala", str(skala), "--box3", box,
                         "--band", str(a.band), "--ziel_auto", "--nbdist", "80", "--refs", str(a.refs), "--nb", "12", "--maxpx", "40000", "--geraet", a.geraet]
-                       + (["--vorn", str(vorn), "--huelle"] if vorn > 0 else []), check=True)
+                       + (["--vorn", str(vorn), "--huelle"] if vorn > 0 else []) + sweep_extra, check=True)
         if a.traufzone_rand > 0 and vorn > 0:                                   # 24.11.2026: zweiter Lauf um die Traufschuerze (Traufe/Dachfuss ueber der Wandoberkante)
             bericht["traufzone"] = traufzone_lauf(a, S, sq, skala, vorn, KW, SD, SW)
             print("Traufzone:", bericht["traufzone"].get("text"), flush=True)
