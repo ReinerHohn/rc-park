@@ -60,3 +60,4 @@
 - Z.575: ## 26.11.2026 08:10 Bestand-Zone Tuer f04 neu eingefroren (Freigabe Nutzer) - Tuer auch im vollen Kasten schlechter
 - Z.582: ## UEBERGABE 29.11.2026 11:20
 - Z.585: ## Nachtrag 29.11. 15:50 - Agent Nordfenster: linkes Rundbogen-Nischenfenster fehlte in 1129b (Worktree, nicht gemergt)
+- Z.594: ## 29.11.2026 15:30 West-Traufe wellig (Kette 1129b) - Agent Traufe
