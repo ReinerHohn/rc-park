@@ -1,4 +1,4 @@
-# Werkzeuge: test (318)
+# Werkzeuge: test (321)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
@@ -12,6 +12,7 @@
 - `tools/test_bauteil_korrektur.py` [seg] test_bauteil_korrektur.py - synthetischer Test FOTO-KORREKTOR JE BAUTEIL (tools/bauteil_korrektur.py, 25.11.2026). CPU, ohne GPU, ohne Objektdaten. Verwandt/Vorlaeufer: tools/test_
 - `tools/test_bauteil_schleife.py` [-] test_bauteil_schleife.py - fester Test ohne GPU fuer die TEILBAU-Schleife (tools/bauteil_schleife.py, gesamtkette --teilbau, bestand_tor --nur_zonen/--teilbau, merge_sperre). Synth
 - `tools/test_bauteil_waechter_linien_relief.py` [-] test_bauteil_waechter_linien_relief.py - Bauteil-Waechter (tools/bauteil_bestand_waechter.py) fuer LINIEN-Bauteile und RELIEF-Flaeche je Wand (29.11.2026), < 2 s, CPU.
+- `tools/test_bauteil_waechter_material.py` [-] test_bauteil_waechter_material.py - Materialzone (Stein/Putz) je Wand gegen Bestand: Wechsel = ROT (29.11.2026, Schwabentor Nord 1129a -> 1129b: w00 bekam ein Fotostein-Feld z 10-3
 - `tools/test_bedarf_kamerawahl.py` [gen] test_bedarf_kamerawahl.py - rote Probe fuer die BEDARFSWAHL je Wand/Zone (tools/bedarf_kamerawahl.py, kantenstufe --bedarf_je_zone) und das LUECKEN-TOR in tools/foto_nutzung_bilanz
 - `tools/test_befundliste.py` [seg] test_befundliste.py - synthetische Pruefung von tools/befundliste.py (22.11.2026, Agenten-Schleife automatisch).
 - `tools/test_bestand_lage.py` [-] Test bestand_tor.lage_vergleich / lage_gegenprobe (25.11.2026, Kette 1122zf fenster_tuer_f04: Bestand-Tuer 0,28 m vor der Wolke, neu 0,02 m - die Zonen-F1 belohnte den falsch gelag
@@ -157,6 +158,7 @@
 - `tools/test_laufzeit_bericht.py` [-] Test laufzeit_bericht.py: Familien, Doppel-Fusion (Kettenlog + Unterlog), Wiederholung teurer Bauten, Vorlauf aus derselben Datei, Job-Log-Format.
 - `tools/test_leistung_messen.py` [-] test_leistung_messen.py - Kurztest fuer tools/leistung_messen.py (22.11.2026): synthetische numpy-Schleife (~1 s, ~120 MB, 1-2 Threads), Sweep mit Platzhalter, Auswertung 'kleinste
 - `tools/test_linien_bauteile.py` [gen] test_linien_bauteile.py - fester synthetischer Test fuer tools/linien_bauteile.py + bauteile.linien_aus_json (24.11.2026), < 30 s, nur CPU. Verwandt: tools/test_sohlbank.py (gleich
+- `tools/test_linien_kappa_uebertragen.py` [-] test_linien_kappa_uebertragen.py - kappa gegen Sweep + Uebertragung nie groesser als an der Quelle belegt (29.11.2026, Schwabentor Nord-"Balken" 0,75 m).
 - `tools/test_loch_gewaende.py` [seg] test_loch_gewaende.py - fester synthetischer Test fuer den Befund 'Oeffnungen und Fenster' aus Kettenlauf 1122o (23.11.2026), < 20 s, nur CPU.
 - `tools/test_loch_gewaende_tuer.py` [seg] test_loch_gewaende_tuer.py - Tuer/Loch am Wandbildrand: Gewaende-Streifen, Fransen unter der Schwelle/neben dem Gewaende, angeschnittene Seite aus Mehrfotokanten (25.11.2026), < 20
 - `tools/test_lod2_nebenteil_rund.py` [gen] test_lod2_nebenteil_rund.py - LoD2-Nebenteil nie ZUSAETZLICH zu einem Foto-Rundkoerper (Audit Schwabentor 28.11.2026: LoD2-Teil 1, Prisma 2,99 x 2,65 m mit ANNAHME-Flachdach 13,69 
@@ -240,6 +242,7 @@
 - `tools/test_spitze_kamerawahl.py` [seg] test_spitze_kamerawahl.py - LATERNE FEHLT, weil spitze_aus_umriss die Kameras alphabetisch kappte (28.11.2026). Ohne echte Dateien, < 30 s.
 - `tools/test_stabil_schnitt.py` [-] test_stabil_schnitt.py - Schnelltest fuer tools/sfm_stabil_schnitt.schnitt(): synthetische Kameras entlang einer Strasse (fast kollinear, wie Martinstor), Lauf B = Aehnlichkeitstra
 - `tools/test_standort_und_svd.py` [-] test_standort_und_svd.py - Kette 1122r (23.11.2026): zwei Abstuerze, die das vereinte Sued-Modell zerstoerten.
+- `tools/test_steine_materialzone.py` [-] test_steine_materialzone.py - Materialzone (Stein/Putz) darf nicht an EINEM Fotopaar haengen (29.11.2026, Schwabentor Nord w02/w00, Kette 1129a -> 1129b).
 - `tools/test_steine_paar.py` [seg] Test steine_aus_foto.py Paar-Probe (21.11.2026, Schwabentor West w00): synthetische Quaderwand (3 x 3 m, Schichten 35 cm, Fugen 2 cm) und vier Fotos. A1 = naechstes Foto, aber verw
 - `tools/test_steine_standort.py` [seg] Test steine_aus_foto.py Fotowahl je STANDORT (23.11.2026, Schwabentor Sued w05/w07 "STRENG: kein Ergebnis (kein Gegenfoto)"). Befund: die Rangliste nahm die 12 Fotos mit der feinst
 - `tools/test_steinzone_je_zone.py` [-] Test (24.11.2026, Kette 1122u Schwabentor Sued w06/w07, Nord w02): Quader-Entscheidung JE ZONE statt je Wand. Befund: unten Buckelquader bis zur Putzkante (~8 m), darueber Putz mit

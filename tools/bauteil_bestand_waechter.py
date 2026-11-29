@@ -126,6 +126,35 @@ def relief_vergleichen(alt, neu):
     return rot
 
 
+def material_lesen(audit):
+    """audit/fassaden_kette.json -> {wand: {quader, steinzone, fotostein}}: Materialzone (Stein/Putz) je Wand, wie die Fassaden-Kette sie entschieden hat
+    (quader = Quader-Tor; steinzone = Steinzonen-Tor [z0, z1] oder None; fotostein = Fotostufe 5c [z0, z1] oder None). 29.11.2026: Nord w00/w02 kippten
+    1129a -> 1129b zwischen Stein und Putz, weil die Entscheidung an EINEM Foto hing."""
+    try: FK = json.load(open(os.path.join(audit, "fassaden_kette.json")))
+    except (OSError, ValueError): return None
+    M = {}
+    for w in FK.get("waende", []) if isinstance(FK, dict) else []:
+        sz, ff = w.get("steinzone"), w.get("foto_feld")
+        M[w.get("name")] = dict(quader=w.get("quader"), steinzone=list(sz) if sz else None, fotostein=[ff[2], ff[3]] if ff else None)
+    return M
+
+
+def material_vergleichen(alt, neu):
+    """-> Zeilen ROT: Wechsel Stein <-> Putz je Wand gegenueber Bestand (Quader-Tor True <-> False, Steinzone bzw. Fotostein-Feld da <-> weg)."""
+    rot = []
+    if not alt: return rot
+    if neu is None: return ["MATERIAL: audit/fassaden_kette.json fehlt im neuen Stand - Materialzonen NICHT GEMESSEN"]
+    for w, A in sorted(alt.items()):
+        N = neu.get(w)
+        if N is None: rot.append(f"MATERIAL {w}: Wand fehlt im neuen Stand"); continue
+        if isinstance(A.get("quader"), bool) and isinstance(N.get("quader"), bool) and A["quader"] != N["quader"]:
+            rot.append(f"MATERIAL {w}: Quader-Tor {'Stein' if A['quader'] else 'Putz'} -> {'Stein' if N['quader'] else 'Putz'} gegenueber Bestand")
+        for k, wort in (("steinzone", "Steinzone"), ("fotostein", "Fotostein-Feld (Fotostufe 5c)")):
+            if bool(A.get(k)) != bool(N.get(k)):
+                rot.append(f"MATERIAL {w}: {wort} {A.get(k) or 'keine'} -> {N.get(k) or 'keine'} (Stein <-> Putz) gegenueber Bestand")
+    return rot
+
+
 def _linie_wert(b, n):
     """Zuordnungswert zweier Linien-Bauteile: Ueberlappung in u (Anteil der kuerzeren) x Ueberlappung in z (Anteil der niedrigeren); 0 = kein Partner
     (u-Ueberlappung < HALB oder z-Bereiche getrennt)."""
@@ -174,7 +203,7 @@ def bestand_schreiben(pfad, audit, konv, quelle):
     L, ok = bauteile_lesen(audit, konv)
     os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
     json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle=quelle, audit=os.path.abspath(audit), listen=ok, bauteile=L,
-                   relief=relief_lesen(os.path.dirname(os.path.abspath(audit)))), open(pfad, "w"), indent=1, ensure_ascii=False)
+                   relief=relief_lesen(os.path.dirname(os.path.abspath(audit))), material=material_lesen(audit)), open(pfad, "w"), indent=1, ensure_ascii=False)
     return L
 
 
@@ -185,7 +214,7 @@ def pruefen(objekt_json, audit=None, bestand=None):
     try: BJ = json.load(open(bp))
     except (OSError, ValueError): return None
     au = audit or os.path.join(od, "audit"); neu, ok = bauteile_lesen(au, konv)
-    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au)); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
+    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au)); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(au)); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
 
 
 def main(argv=None):
@@ -202,6 +231,7 @@ def main(argv=None):
         print(f"BAUTEIL-WAECHTER: kein Bestand {bp} - kein Urteil"); json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), urteil="kein Bestand", rot=[]), open(aus, "w"), indent=1); return 2
     neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit))
     V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(audit))))
+    V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(audit))
     for b, n, v in V["passt"]: print(f"  passt {b['familie']} {b['fassade']} u {(b['u0'] + b['u1']) / 2:+.2f} z {(b['z0'] + b['z1']) / 2:.2f} -> u {(n['u0'] + n['u1']) / 2:+.2f} z {(n['z0'] + n['z1']) / 2:.2f} (IoU {v})")
     for n in V["neu"]: print("  " + zeile(n, "neu (kein Bestandspartner)"))
     for r in V["rot"]: print("BAUTEIL-WAECHTER ROT: " + r, flush=True)

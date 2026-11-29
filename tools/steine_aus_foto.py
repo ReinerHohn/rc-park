@@ -23,6 +23,19 @@ import sys, os, json, argparse, numpy as np, cv2
 from scipy import ndimage as ndi
 
 
+BESTAETIGT_STRENG = 2    # --streng: so viele Gegenfotos ANDERER Standorte muessen dem Hauptfoto zustimmen (Hauptfoto + 2 = 3 Fotos, Mehrheit der geprueften)
+
+
+def paar_mehrheit(einig_liste, paar, bestaetigt):
+    """29.11.2026 (Schwabentor Nord w02, Kette 1129a -> 1129b): die Materialzone (Stein/Putz) hing an EINEM Fotopaar - 113432+113435 einig 42 %
+    (knapp ueber --paar 0,3), die beiden besten Hauptfotos stimmten mit KEINEM Gegenfoto ueberein (0-3 %). Nach neuer SfM rutschte 113431 (82 %) vor
+    113432 auf Rang 3 -> kein Paar -> Steinzonen-Tor rc 3 statt rc 0. Jetzt: ein Hauptfoto gilt nur, wenn mindestens `bestaetigt` Gegenfotos anderer
+    Standorte zustimmen (Hauptfoto + 2 = 3 Fotos zeigen dasselbe). Nicht zustimmende Gegenfotos zaehlen NICHT dagegen - sie haben laut Paar-Probe
+    (21.11.) eher eine falsche Kamera. einig_liste = Anteile je geprueftem Gegenfoto. -> (gilt, n_einig, n_geprueft)."""
+    n = sum(1 for e in einig_liste if e >= paar); m = len(einig_liste)
+    return n >= bestaetigt, n, m
+
+
 def linien(m, min_len):
     lab, n = ndi.label(m, np.ones((3, 3)))
     if not n: return m & False, 0.0
@@ -41,7 +54,7 @@ def main():
     ap.add_argument("--tor", type=float, default=0.12, help="Quader-Tor: Mindestanteil der Feldhoehe mit regelmaessigen, durchlaufenden Lagerfugen (0 = aus). Gemessen 17.11.2026: Gemessen 17.11.2026: echtes Quaderwerk (Schwabentor Sued/West/Nord, beide Polaritaeten) 18-40 %% mit 7-25 Schichten; kein Quaderwerk (kaufhaus_gk Hauptfassade roter Putz mit Fenstern/Gesimsen, Seitenstreifen) 0-3 %% mit 0-1 Schichten. Schwelle dazwischen; ausserdem >= 4 Schichten. Schwelle dazwischen; rc 5 bei Ablehnung")
     ap.add_argument("--paar", type=float, default=0.3, help="Paar-Probe: Haupt- und Gegenfoto muessen auf mindestens diesem Anteil der gemeinsam gesehenen Struktur uebereinstimmen, sonst ist eine Kamera falsch (kein Verdecker) und das naechste Foto wird versucht")
     ap.add_argument("--haupt_max", type=int, default=3, help="so viele Hauptfotos (Rangfolge) hoechstens versuchen"); ap.add_argument("--gegen_max", type=int, default=4, help="so viele Gegenfotos je Hauptfoto hoechstens versuchen")
-    ap.add_argument("--je_standort", type=int, default=4, help="--foto auto: hoechstens so viele Fotos eines Standorts (Serie) unter den 12 Kandidaten, damit Gegenfotos anderer Standorte nicht verdraengt werden (4: verwackelte Serienbilder haben noch scharfe Nachbarn)")
+    ap.add_argument("--bestaetigt", type=int, default=None, help="so viele Gegenfotos anderer Standorte muessen dem Hauptfoto zustimmen (Standard: 1, mit --streng BESTAETIGT_STRENG=2, d. h. Materialzone aus >= 3 Fotos)"); ap.add_argument("--je_standort", type=int, default=4, help="--foto auto: hoechstens so viele Fotos eines Standorts (Serie) unter den 12 Kandidaten, damit Gegenfotos anderer Standorte nicht verdraengt werden (4: verwackelte Serienbilder haben noch scharfe Nachbarn)")
     ap.add_argument("--schwelle", type=float, default=2.4, help="Fuge ab so vielen Standardabweichungen der Abweichung vom oertlichen Median"); a = ap.parse_args()
     Z = dict(np.load(a.relief)); rel = Z["rel"].astype(np.float32); H, W = rel.shape; rp = float(Z["px"]); u0 = float(Z["u0"]); z0 = float(Z["z0"]); A = Z["a"]; t = Z["t"]; niv = float(Z.get("putz_niveau_m", 0.0))
     if not a.foto: F = json.load(open(a.fassaden))["fassaden"][int(a.nr)]; R = F["raster"]; o = np.array(F["o"]); d = np.array(F["d"]); im = cv2.imread(a.ortho)
@@ -99,17 +112,24 @@ def main():
         for hf in haupt:
             ok_, bild, zc_, Kc = lesen(hf); erst = erst or (hf, ok_, bild, zc_, Kc); na_, sa_ = nrm_(bild); C0_ = standort(Kc)
             kand2 = [a.gegenfoto] if a.gegenfoto else [q_[1] for q_ in rang if q_[1] != hf and q_[2] > 0.3 and np.linalg.norm(standort(FE.kamera(os.path.join(mp_, "K-" + q_[1] + ".json"))) - C0_) > 0.08 * np.linalg.norm(C0_ - P_.mean(0))]
+            bst_ = a.bestaetigt if a.bestaetigt is not None else (BESTAETIGT_STRENG if a.streng and not a.gegenfoto else 1); ein_ = []; best_ = None
             for n2 in kand2[:a.gegen_max]:
                 ok2, b2, _, _ = lesen(n2); nb_, sb_ = nrm_(b2); beide = ok_.reshape(U.shape) & ok2.reshape(U.shape); korr = cv2.blur(na_ * nb_, (81, 81))      # oertliche Korrelation: gleiche Wand = hoch, Laub gegen Wand oder Laub gegen Laub = ~0
                 tex = beide & (sa_ > a.textur); te_ = beide & ((sa_ > a.textur) | (sb_ > a.textur))      # Einigkeit auf der Struktur BEIDER Fotos: ein verwackeltes Hauptfoto hat kaum eigene Struktur und waere sonst immer 'einig'
                 einig = float((korr[te_] >= a.uneinig).mean()) if te_.sum() >= 2000 else 1.0      # zu wenig Struktur zum Vergleichen (glatter Putz) = wie bisher annehmen
+                ein_.append(einig)
                 if einig >= a.paar or a.gegenfoto:
                     kf_ = cv2.blur(nrm_(bild, 1.0)[0] * nrm_(b2, 1.0)[0], (81, 81)); km_ = float(np.clip(kf_[te_], 0, 1).mean()) if te_.sum() >= 2000 else 1.0
                     # Rang: mittlere FEINE Korrelation (1 cm statt 3 cm vorgeglaettet, stetig) - der Anteil 'einig' saettigt, ein verwackeltes Foto ist oft noch zu 100 % 'einig'
                     wert = km_ * float(ok_.mean()); je_haupt.append(f"{hf[-12:]}+{n2[-12:]}: einig {einig * 100:.0f} %, Korrelation {km_:.2f} x sichtbar {ok_.mean() * 100:.0f} %")      # bestaetigte Flaeche: Abdeckung zaehlt mit
-                    if gew is None or wert > gew[0]: gew = (wert, hf, ok_, bild, zc_, Kc, n2, beide, korr, tex, einig)
-                    break
+                    best_ = best_ or (wert, hf, ok_, bild, zc_, Kc, n2, beide, korr, tex, einig)      # erstes zustimmendes Gegenfoto wie bisher (Ausblendmaske)
+                    if bst_ <= 1: break
+                    continue
                 abgelehnt.append(f"{hf[-12:]}+{n2[-12:]}: einig {einig * 100:.0f} %")
+            gilt_, n_e, n_g = paar_mehrheit(ein_, a.paar, bst_) if not a.gegenfoto else (best_ is not None, len(ein_), len(ein_))
+            if best_ and gilt_:
+                if gew is None or best_[0] > gew[0]: gew = best_
+            elif best_: abgelehnt.append(f"{hf[-12:]}: nur {n_e} von {n_g} Gegenfotos einig (noetig {bst_}: Materialzone aus >= {bst_ + 1} Fotos)")
         if abgelehnt: print(f"Fotopaare verworfen (stimmen auf der Wandebene auf < {a.paar * 100:.0f} % der Struktur ueberein = Kamera eines Fotos falsch, kein Verdecker):", abgelehnt)
         if len(je_haupt) > 1: print("Paar-Probe je Hauptfoto (Anteil der Struktur, auf dem das Gegenfoto dasselbe zeigt):", je_haupt)
         zweit = None

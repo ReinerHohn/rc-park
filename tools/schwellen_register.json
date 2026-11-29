@@ -1325,6 +1325,12 @@
    "wert": 0.1,
    "beleg": "ANNAHME 29.11.: kleinste gebaute Oeffnung der Kette 0,32 x 0,18 m = 0,06 m2 (Schlitz f03, fenster_bau 1129a), aufgerundet; Abfaelle darunter = Rauschen der Belegzaehlung (w02 misch 0,06 m2)",
    "wirkung": "nur Tor (Relief-Abfall -> rot), keine Gestalt"
+  },
+  "tools/linien_bauteile.py:KAPPA_GEGEN_SWEEP": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "gemessen 29.11. an allen kappa-gewaehlten Kanten Schwabentor 1129a/1129b (Skript /media/oem/rcdaten/tmp/agent_nordfenster_1129/kappa_merkmale.py): echte Kanten kappa/Sweep-IQR 0,5 / 0,7 / 1,1 / 1,8, Fehlkante Nord z 5,755 (Foto: glatte Quader, kein Balken) 4,7; Mitte (geometrisch ~2,9) gerundet. Nur 1 Fehlfall - ANNAHME bis weitere Faelle",
+   "wirkung": "kappa-Ausladung gegen Sweep derselben Kante -> unbestimmt (nicht bauen); Gestalt nur kleiner/weg, nie groesser"
   }
  },
  "weitere": [

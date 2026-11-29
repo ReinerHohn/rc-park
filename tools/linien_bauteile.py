@@ -356,6 +356,18 @@ def linie_verlaengern(K, fotos, rast, u_min, u_max, fenster=0.5, schritt=0.25, r
     if (K["u0"], K["u1"]) != alt: K["verlaengert"] = dict(alt=[alt[0], alt[1]], **info)
 
 
+KAPPA_GEGEN_SWEEP = 3.0  # kappa-Ausladung hoechstens so viele Sweep-IQR derselben Kante (gemessen 29.11.: 4 echte kappa-Kanten 1129a/b 0,5-1,8, Fehlkante Nord z 5,755 4,7)
+
+
+def ausladung_belegt(B):
+    """Was an der Quelle belegt ist: gebaute Ausladung, bei kappa-Kanten hoechstens d - Streuung (untere Grenze) - eine Uebertragung baut nie mehr."""
+    a_ = float(B["ausladung"])
+    for k in B.get("kanten", []):
+        kp = k.get("kappa") if isinstance(k.get("kappa"), dict) else {}
+        if "d" in kp and str(k.get("aus") or k.get("ausladung_aus") or "").startswith("kappa"): a_ = min(a_, float(kp.get("d_wand", kp["d"])) - float(kp["streuung"]))
+    return a_
+
+
 def ausladung_entscheiden(K, dmin):
     """Schritt 3: setzt K['ausladung'] (m, 0 = flach), K['ausladung_aus'] und K['zustand'] ('vor', 'flach', 'unbestimmt').
     Reihenfolge (Lauf 1122 an der Kopie 24.11.: kappa-d flacher Farbkanten streute -0,32..+0,05 m - Registrierfehler der Einzelorthos wie in sohlbank_aus_fotos
@@ -367,6 +379,12 @@ def ausladung_entscheiden(K, dmin):
     kp = K.get("kappa") or {}
     if "d" in kp:
         d_, s_ = kp.get("d_wand", kp["d"]), kp["streuung"]
+        iqr_ = max(K["w_q75"] - K["w_q25"], 1e-3)
+        if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_ and d_ / iqr_ > KAPPA_GEGEN_SWEEP:
+            # 29.11.2026 Nord f00 z 5,755 (Kette 1129b): kappa 0,752 +- 0,148 (28 Fotos), Sweep Median +0,058 IQR 0,159 (24 Fotos), Foto: glatte Quader am Bogenansatz,
+            # kein Balken; dieselbe Kante 1129a: kappa -0,049 (28 Fotos) - kappa folgt je Foto einer anderen Lagerfuge. Eine Ausladung von mehr als KAPPA_GEGEN_SWEEP
+            # Sweep-IQR widerspricht der Sweep-Verteilung derselben Kante -> Fotos uneinig -> unbestimmt (nicht bauen), nicht kappa.
+            K.update(ausladung=None, ausladung_aus=f"kappa {d_:+.3f} widerspricht Sweep (Median {K['w_med']:+.3f}, IQR {iqr_:.3f}: {d_ / iqr_:.1f} x > {KAPPA_GEGEN_SWEEP}) - Fotos uneinig", zustand="unbestimmt"); return
         if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_: K.update(ausladung=round(d_, 3), ausladung_aus=f"kappa ({kp['fotos']} Fotos, +-{s_:.3f})", zustand="vor"); return
         # kappa 'flach' entscheidet NICHT (Bias der Einzelorthos, s. o.) - Kante bleibt unbestimmt -> Uebertragung/Fotoauftrag
     K.update(ausladung=None, ausladung_aus="weder Sweep noch kappa eindeutig", zustand="unbestimmt")
@@ -637,8 +655,12 @@ def ausladung_uebertragen(waende, dmin):
             if not q: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Form belegt ({K['fotos']} Fotos), Ausladung nicht messbar - Fotos von schraeg unten/oben noetig"); continue
             f2, B = min(q, key=lambda x: abs(0.5 * (x[1]["z0"] + x[1]["z1"]) - K["z"]))
             dz = K["z"] - B["profil"][-2][0] if len(B["profil"]) >= 2 else 0.0
-            prof = [[round(p[0] + dz, 3), p[1]] for p in B["profil"]]
-            W["bauteile"].append(dict(typ=B["typ"], art=B["typ"], u0=K["u0"], u1=K["u1"], z0=min(p[0] for p in prof), z1=max(p[0] for p in prof), profil=prof, ausladung=B["ausladung"],
+            a_bel = ausladung_belegt(B)                                     # 29.11.2026: nie groesser als an der Quelle belegt (Nord-Balken 0,75 m wurde 1:1 nach f01 kopiert)
+            if a_bel < dmin: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Quelle {f2} belegt nur {a_bel:+.3f} m < Druckmindestmass - nicht uebertragen"); continue
+            fak = min(1.0, a_bel / max(float(B["ausladung"]), 1e-6))
+            prof = [[round(p[0] + dz, 3), round(p[1] * fak, 3)] for p in B["profil"]]
+            W["bauteile"].append(dict(typ=B["typ"], art=B["typ"], u0=K["u0"], u1=K["u1"], z0=min(p[0] for p in prof), z1=max(p[0] for p in prof), profil=prof, ausladung=round(min(float(B["ausladung"]), a_bel), 3),
+                                      ausladung_aus=f"uebertragen von {f2} (dort {float(B['ausladung']):.3f}, belegt {a_bel:.3f})",
                                       fotos=K["fotos"], uebertragen=f2, wand_w=None, kanten=[{k: v for k, v in K.items() if k != "idx"}], haufen=[],
                                       annahmen=[f"ANNAHME Profil/Ausladung von Wand {f2} (gleiche Hoehe, dort {B['kanten'][0]['aus']}); hier nur Lage z {K['z']:.2f} aus {K['fotos']} Fotos"]))
 
