@@ -318,6 +318,9 @@ def hoehe_messen(felder, kam3, c, a, t_soll=None, t_tol=0.0, z_ref=None, t_min=0
     return e
 
 
+HOEHE_RAHMEN_RAND = 0.07     # m: Lochscheitel mindestens ein Druckmindestmass unter der Oberkante des Gewaende-Umrisses (Rahmen hat oben einen Stein)
+
+
 def hoehen_anwenden(q, H):
     """Gemessene Hoehen (hoehe_messen je Art, ohne 'fehler') in den Eintrag q uebernehmen; Bogenform bleibt (Kaempfer wandert mit dem Scheitel).
     Fensterunterkante folgt der Sohle, wenn sie vorher mit dem Nischengrund zusammenfiel (<= 15 cm, Wandbild f00: 5-9 cm) oder sonst unter ihr laege. Liefert Liste der Aenderungen."""
@@ -328,6 +331,12 @@ def hoehen_anwenden(q, H):
         E["z1"] = round(z, 3)
         if B: B["scheitel"] = round(z, 3); B["kaempfer"] = round(float(B.get("kaempfer") or z) + dz, 3) if B.get("form") != "gerade" else round(z, 3)
         return dz
+    um_ = (q.get("gewaende") or {}).get("umriss") or []
+    if "scheitel" in H and len(um_) >= 3 and H["scheitel"]["z"] > max(p[1] for p in um_) - HOEHE_RAHMEN_RAND:
+        # 29.11.2026 Runde 8 (Abnahme r7, f03 oben: Scheitel 18,58 -> 19,26 aus 6 Fotos, Gewaende-Umriss endet bei 19,12): eine Oeffnung endet IN ihrer Rahmung -
+        # ein Scheitel ueber dem Rahmen-Umriss (aus den Fotokanten) ist eine andere Kante (Plattenoberkante), nicht der Lochscheitel -> nicht uebernehmen
+        ae.append(("scheitel_verworfen", f"{H['scheitel']['z']:.3f} ueber Gewaende-Umriss {max(p[1] for p in um_):.3f} - {HOEHE_RAHMEN_RAND}"))
+        H = {k: v for k, v in H.items() if k != "scheitel"}
     if "scheitel" in H: ae.append(("scheitel", round(scheitel(q, H["scheitel"]["z"]), 3)))
     if N is not None and "nische_scheitel" in H: ae.append(("nische_scheitel", round(scheitel(N, H["nische_scheitel"]["z"]), 3)))
     if N is not None and "sohle" in H:

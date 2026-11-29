@@ -71,4 +71,15 @@ if gf:
     pruef(w_pl is not None and abs(w_pl - 0.35 * 87 / 1000) < 0.003, f"Rahmung tritt um genau 0,35 mm x 87 = 0,030 m vor (w {w_pl})")
     pruef(w_f is not None and w_f < (w_pl or 0) - 0.05, f"Quaderfuge als Rille IN der Platte (w {w_f})")
     os.environ.pop("RCPARK_GEWAENDE_MINDEST_MM", None)
+print("D) Lochscheitel nicht ueber dem Rahmen (f03 oben r7: 18,58 -> 19,26, Umriss bis 19,12)")
+try:
+    import laibung_aus_fotos as LA
+    um3 = [[0.23, 17.48], [1.66, 17.48], [1.66, 19.12], [0.23, 19.12]]
+    q = dict(u0=0.87, u1=0.98, z0=17.83, z1=18.58, bogen=dict(form="gerade", kaempfer=18.58, scheitel=18.58), gewaende=dict(umriss=um3))
+    ae = LA.hoehen_anwenden(q, dict(scheitel=dict(z=19.256)))
+    pruef(abs(q["z1"] - 18.58) < 1e-9 and any(a_[0] == "scheitel_verworfen" for a_ in ae), f"Scheitel ueber dem Umriss verworfen (z1 {q['z1']}, {ae})")
+    q2 = dict(u0=0.87, u1=0.98, z0=17.83, z1=18.58, bogen=dict(form="gerade", kaempfer=18.58, scheitel=18.58), gewaende=dict(umriss=um3))
+    LA.hoehen_anwenden(q2, dict(scheitel=dict(z=18.70)))
+    pruef(abs(q2["z1"] - 18.70) < 1e-9, f"Scheitel im Rahmen wird uebernommen (z1 {q2['z1']})")
+except Exception as ex: pruef(False, f"laibung_aus_fotos: {ex}")
 print(f"test_gewaende_vorstand: {F} Fehler"); sys.exit(1 if F else 0)

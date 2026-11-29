@@ -1427,6 +1427,12 @@
    "wert": 0.1,
    "beleg": "ANNAHME 29.11.: kleinste gebaute Oeffnung der Kette 0,32 x 0,18 m = 0,06 m2 (Schlitz f03, fenster_bau 1129a), aufgerundet; Abfaelle darunter = Rauschen der Belegzaehlung (w02 misch 0,06 m2)",
    "wirkung": "nur Tor (Relief-Abfall -> rot), keine Gestalt"
+  },
+  "tools/laibung_aus_fotos.py:HOEHE_RAHMEN_RAND": {
+   "klasse": "B",
+   "wert": 0.07,
+   "beleg": "Lochscheitel aus der Blickschraege gilt nur mindestens ein Druckmindestmass (0,8 mm x 87 = 0,07 m) unter der Oberkante des Gewaende-Umrisses (Rahmen hat oben einen Stein); f03 oben (r7): Scheitel 19,26 ueber Umriss 19,12 = Plattenoberkante statt Lochscheitel; test_gewaende_vorstand D; sollte aus der gemessenen Sturzhoehe folgen",
+   "wirkung": "Scheitel aus hoehe_messen uebernommen ja/nein"
   }
  },
  "weitere": [
