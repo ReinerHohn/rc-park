@@ -136,6 +136,10 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
 - Holzgalerie + geschweiftes Vordach: galerie() mit Pfosten/Streben, Vordach mit Schweifung -> Kasten/Raster -> Agent Galerie (gestartet 17:30).
   ERGEBNIS 29.11. (Zweig worktree-agent-a260e41cba7fa95e9): Galerie = galerie_punkte (Streben aus guten Fotos) + Wand.galerie, vorbau_f00 F1 0,624 -> 0,667 (37 Fotos, V3 0,625) GEWAEHLT;
   Vordach unveraendert (vordach_f00 0,581 alt / 0,580 neu / V3 0,502, 34 Fotos) - die Dach-Silhouette (Grat/Ortgang) wird in keiner Variante getroffen -> naechster Schritt Vordach.
+  RUNDE 2 30.11. (gleicher Zweig): Rezept 1-4 erledigt fuer Vordach (Punkte = Traufkante/Traufenden/Silhouette aus 13 Fotos, unsymmetrisch, geschweift c +2,0;
+  Baustein vordach_walm As_r; Vektor; Tor vordach_f00 0,699 -> 0,713 klar, 39 Fotos, V3 0,629) und Balkenkoepfe (konsole_mass 14 Fotos, Wand.galerie konsolen;
+  vorbau_f00 0,777 -> 0,782 knapp). Pfostenzahl am oberen Holm NICHT zaehlbar (Pfeiler dunkel wie Holz) -> bleibt Kanten+Sweep. Tor-Zonen der Saat schnitten
+  das auskragende Dach ab (w <= 0,3) - Nachmessung mit w bis 1,9 m; Dachumriss im Tor bei allen Modellen gelb = Messfrage, Projektionsbild trifft.
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.

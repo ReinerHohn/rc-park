@@ -1379,6 +1379,42 @@
    "wert": 0.15,
    "beleg": "ANNAHME 29.11.: Strebenfuss gilt nur, wenn die einigen Fotos auf <= 0,15 m (MAD) uebereinstimmen; sonst Sweep-Fuss mit Beleg (Messung Schwabentor: MAD 0,035 aus 16 Fotos)",
    "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:PFOSTEN_ORT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 30.11.: ein Pfosten-Ort gilt, wenn er in >= 60 % der guten Fotos dunkel ist (Mehrheit je Ort; 0,5 = Gleichstand). Schwabentor: Mittelpfosten 0,73, Draht/Figuren < 0,6",
+   "wirkung": "Pfostenzaehlung am oberen Holm (galerie_punkte.pfosten_am_holm); Lage ersetzt Kanten-/Sweep-Pfosten innerhalb 0,6 m"
+  },
+  "tools/galerie_punkte.py:HOLM_BAND_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 30.11.: Band 0,6 m unter dem oberen Holm (Raehm) - Kopfbaender liegen darin, Bestaetigung im Pfostenband darunter (pfosten_am_holm)",
+   "wirkung": "nur Zaehlband der Pfosten"
+  },
+  "tools/galerie_punkte.py:KONSOLE_MAD_MAX": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 30.11.: Balkenkopf-Hoehe/-Breite gelten nur, wenn die Fotos auf <= 0,08 m (MAD) uebereinstimmen; sonst kein Bau (Beleg)",
+   "wirkung": "Balkenkoepfe je Strebe in Wand.galerie (konsolen)"
+  },
+  "tools/galerie_punkte.py:DRUCK_MIN_M_GP": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Druckgrenze 0,8 mm bei 1:87 (CLAUDE.md Feindetail-Mindestmass)",
+   "wirkung": "flachere Balkenkoepfe werden nicht gebaut"
+  },
+  "tools/vordach_profil.py:ASYM_MIN": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 30.11.: Traufenden links/rechts (traufenden, Schritt 0,05 m) weichen um >= 0,2 m ab -> unsymmetrische Hypothese pruefen. Schwabentor: links +0,43, rechts -0,28",
+   "wirkung": "nur ob die unsymmetrische Suche laeuft; gewaehlt wird sie nur bei besserer Silhouette (ASYM_GEWINN_MIN)"
+  },
+  "tools/vordach_profil.py:ASYM_GEWINN_MIN": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 30.11.: unsymmetrisches Vordach nur, wenn der Silhouettenkontrast (je Streuung, Mittel ueber die Fotos) um > 0,02 steigt - zwei freie Werte mehr duerfen nicht von allein gewinnen",
+   "wirkung": "Wahl symmetrisch/unsymmetrisch; Foto-F1-Tor vordach_f00 entscheidet den Bau"
   }
  },
  "weitere": [

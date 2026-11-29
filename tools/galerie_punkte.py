@@ -34,6 +34,10 @@ STANDORT_M = 1.0        # je Kamerastandort ein Foto (Serienbilder zaehlen nicht
 ABSTAND_MIN = 0.6       # m, kleinster Abstand zweier Streben/Pfosten (halber Gefachabstand 1,2-1,6 m am Schwabentor; Doppelkanten einer Strebe < 0,3 m)
 SENKE_MIN = 0.12        # relative Abdunklung gegen den Hintergrund, ab der eine Spalte 'dunkel' ist
 PX = 0.02               # m je Streifenpixel
+PFOSTEN_ORT_ANTEIL = 0.6     # Anteil der guten Fotos, in denen ein Pfosten-Ort dunkel sein muss (Mehrheit je Ort; 0,5 = Gleichstand zaehlt nicht)
+HOLM_BAND_M = 0.6       # m, Band unter dem oberen Holm (Raehm) fuer die Pfostenzaehlung je Ort (Kopfbaender darin; Bestaetigung im Pfostenband darunter)
+KONSOLE_MAD_MAX = 0.08  # m, Streuung (MAD) von Hoehe/Breite der Balkenkoepfe ueber die Fotos, ab der sie als 'nicht gemessen' gelten (nicht gebaut)
+DRUCK_MIN_M_GP = 0.8 * 87 / 1000.0   # m, kleinstes druckbares Mass bei 1:87 (0,8 mm); flachere Koepfe werden nicht gebaut
 FUSS_MAD_MAX = 0.15     # m, Streuung (MAD) des Strebenfusses ueber die einigen Fotos, ab der der Fuss als 'nicht gemessen' gilt
 
 
@@ -79,6 +83,38 @@ def senken(S, px=PX, b_min=0.05, b_max=0.5, abstand=ABSTAND_MIN, senke=SENKE_MIN
     return sorted(gew, key=lambda s: s["i"])
 
 
+def je_ort(profile, px=PX, anteil_min=None, b_max=0.5):
+    """PFOSTEN JE ORT (30.11.2026, Koordinator: im Pfostenband keine Mehrheit der ZAHL je Foto - Draehte, Figuren des Wandgemaeldes, Steinpfeiler verschieben die Zahl
+    in jedem Foto anders): alle Streifen liegen im selben u-Raster -> Spaltenprofil je Foto (Spaltenmedian / 85-%-Quantil), Kandidaten = Senken im Median-Profil
+    (tools/galerie_punkte.senken), ein Ort gilt, wenn er in >= anteil_min der Fotos dunkel (< 0,8 x Hellniveau) ist (Mehrheit JE ORT, nicht Mittel der Bilder).
+    profile = Liste 1-D-Arrays gleicher Laenge. -> Liste dict(i, anteil)."""
+    anteil_min = PFOSTEN_ORT_ANTEIL if anteil_min is None else anteil_min
+    P = np.array(profile, np.float32)
+    if len(P) == 0: return []
+    med = np.median(P, 0); L = []
+    for s_ in senken(np.repeat(med[None, :] * 200.0, 5, 0), b_max=b_max):
+        c = int(round(s_["i"])); a = float((P[:, max(0, c - 2):c + 3].mean(1) < 0.8).mean())
+        if a >= anteil_min: L.append(dict(i=float(s_["i"]), anteil=round(a, 3)))
+    return sorted(L, key=lambda e: e["i"])
+
+
+def profil(S):
+    """Spaltenprofil eines Streifens: Spaltenmedian / 85-%-Quantil (Belichtung je Foto heraus)."""
+    pr = np.median(np.asarray(S, np.float32), 0); return pr / max(float(np.percentile(pr, 85)), 1.0)
+
+
+def pfosten_am_holm(oben, mitte, px=PX, toleranz=0.25):
+    """Pfosten = dunkle Spalte UNTER DEM OBEREN HOLM (Raehm, Band ohne Wandbild) UND im Pfostenband darunter (je_ort beider Baender, Lage innerhalb 'toleranz'):
+    Kopfbaender/Knaggen sind nur oben dunkel, Gemaeldefiguren nur in der Mitte. -> Liste dict(i, anteil_oben, anteil_mitte)."""
+    A = je_ort(oben); B = je_ort(mitte); L = []
+    for a in A:
+        b = min(B, key=lambda b_: abs(b_["i"] - a["i"]), default=None)
+        n_ = len(oben[0]) if len(oben) else 0
+        if min(a["i"], n_ - 1 - a["i"]) * px < 0.3: continue      # Streifenende: Kante des Steinpfeilers (Schwabentor-Lauf 30.11.: u -3,92 = Pfeilerkante, kein Pfosten)
+        if b is not None and abs(b["i"] - a["i"]) * px <= toleranz: L.append(dict(i=0.5 * (a["i"] + b["i"]), anteil_oben=a["anteil"], anteil_mitte=b["anteil"]))
+    return L
+
+
 def mehrheit(je, min_fotos=3):
     """je = Liste (foto, [u...]) -> dict(anzahl, u, mad, fotos, einig, zahlen) nach Mehrheit; None, wenn keine Zahl >= min_fotos und >= Haelfte der Fotos traegt."""
     if not je: return None
@@ -109,6 +145,41 @@ def fuss_z(S_wand, spalten, z_oben, px=PX, senke=SENKE_MIN):
     return float(np.median(zs)) if len(zs) >= 2 else None
 
 
+def konsole_mass(S_front, spalten, z_oben, px=PX, senke=SENKE_MIN):
+    """BALKENKOEPFE (Konsolen) oben auf den Streben unter dem Boden (30.11.2026, Koordinator Runde 2; Foto 113130: dunkle Bloecke unter der Schwelle, breiter als die Strebe).
+    Frontstreifen (Ebene der Galeriefront, Zeile 0 = z_oben, abwaerts) je Strebe: je Zeile die Breite des breitesten dunklen Laufs (1 - Pixel / 85-%-Quantil der
+    Zeile > senke), der das Fenster +-0,2 m um die Strebenlage beruehrt (die Strebe ist schraeg: an der Front liegt sie neben ihrer Lage in Wandmitte).
+    Schwelle/Boden oben sind gleichmaessig dunkel (Quantil-Bezug -> kein Lauf), Kopf = erste >= 3 Zeilen mit Lauf breiter als die Strebe + 4 px, darunter die Strebe
+    (Breite = Median der Laufbreiten im unteren Drittel). -> dict(h, b, z_oben, n) als Median ueber die Streben (>= 2 Streben) oder None."""
+    S = np.asarray(S_front, np.float32); r = 1.0 - S / np.maximum(np.quantile(S, 0.85, axis=1, keepdims=True), 1.0); an = r > senke; H_, W_ = an.shape
+    fen = max(2, int(round(0.2 / px)))
+    def breite(j, c):
+        # Laufgrenze bei halber Tiefe (Halbwertsbreite) - mit fester Schwelle zaehlten Schattensaum und Helligkeitsverlauf der Wand mit (113130: 0,6 statt ~0,33 m)
+        best, i = 0, max(0, c - fen); w0, w1 = max(0, c - fen), min(W_, c + fen + 1); a_ = an[j] & (r[j] > 0.5 * float(r[j, w0:w1].max()))
+        while i <= min(W_ - 1, c + fen):
+            if not a_[i]: i += 1; continue
+            a = i
+            while a > 0 and a_[a - 1]: a -= 1
+            b = i
+            while b < W_ - 1 and a_[b + 1]: b += 1
+            best = max(best, b - a + 1); i = b + 1
+        return best
+    hs, bs, zos = [], [], []
+    for c in spalten:
+        c = int(round(c))
+        if not 0 <= c < W_: continue
+        bw = np.array([breite(j, c) for j in range(H_)]); st = bw[2 * H_ // 3:]; st = st[st > 0]
+        if len(st) < 3: continue
+        b_st = float(np.median(st)); kopf = (bw >= b_st + 4) & (bw * px <= 1.0); j = 0
+        while j < H_ - 2 and not kopf[j:j + 3].all(): j += 1
+        if j >= H_ // 2: continue                                               # Kopf muss in der oberen Haelfte beginnen (direkt unter dem Boden)
+        k0 = j
+        while j < H_ and (kopf[j] or (j + 1 < H_ and kopf[j + 1])): j += 1      # eine Zeile Luecke erlaubt
+        if j - k0 >= 3: hs.append((j - k0) * px); bs.append(float(np.median(bw[k0:j])) * px); zos.append(z_oben - k0 * px)
+    if len(hs) < 2: return None
+    return dict(h=round(float(np.median(hs)), 3), b=round(float(np.median(bs)), 3), z_oben=round(float(np.median(zos)), 3), n=len(hs))
+
+
 def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
     """Eine Galerie (Gruppe g der Fassade F aus vorbauten_auto.json) messen. -> dict oder None (keine Galerie)."""
     import cv2
@@ -119,6 +190,7 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
     welt = lambda P: np.stack([o[0] + P[:, 0] * d[0] + P[:, 2] * n[0], o[1] + P[:, 0] * d[1] + P[:, 2] * n[1], P[:, 1]], 1)
     zf_s = float(G.get("z_fuss") or zu - 1.0); zst0, zst1 = max(zf_s, zu - 1.2), zu - 0.10        # Strebenband unter dem Boden (Sweep-Fuss nur als Suchgrenze)
     zd = float(G.get("z_dach") or zo + 3.0); zpf0, zpf1 = zo + 0.4, zd - 0.4                       # Pfostenband zwischen Holm und Traufe
+    zh0, zh1 = zd - HOLM_BAND_M, zd - 0.1; ua_, ub_ = u0 - 0.4, u1 + 0.4                              # Band unter dem oberen Holm (Raehm), seitlich 0,4 m Rand fuer Endpfosten
     wm = 0.5 * (ww + wf); box = np.array([[u, z, w] for u in (u0, u1) for z in (zst0, zd) for w in (ww, wf)])
     kand = []
     for nm, K in KA.items():
@@ -138,6 +210,9 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
         if im is None: continue
         r = streifen(im, k["K"], welt, u0, u1, zst0, zst1, wm); rp = streifen(im, k["K"], welt, u0, u1, zpf0, zpf1, wf - 0.1)
         rw = streifen(im, k["K"], welt, u0, u1, zst0 - 1.2, zst1, ww + 0.02)
+        ro = streifen(im, k["K"], welt, ua_, ub_, zh0, zh1, wf - 0.1); rm = streifen(im, k["K"], welt, ua_, ub_, zpf0, zpf1, wf - 0.1)
+        k["So"] = ro[0] if ro and rm else None; k["Spm"] = rm[0] if ro and rm else None
+        rf = streifen(im, k["K"], welt, u0, u1, zu - 0.9, zu + 0.3, wf); k["Sf"] = rf[0] if rf else None     # Frontstreifen unter dem Boden (Balkenkoepfe)
         if r is None or rp is None: continue
         S, xs, ys = r; k["S"] = S; k["Sp"] = rp[0]; k["Sw"] = rw[0] if rw else None
         k["schaerfe"] = float(cv2.Laplacian(S, cv2.CV_32F).var())
@@ -155,26 +230,45 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
                  "Standort doppelt" if any(np.linalg.norm(k["C"] - g_["C"]) < STANDORT_M for g_ in gut) else "")
         k["grund"] = grund or "gut"
         if not grund: gut.append(k)
-    je_s, je_p, zfs, je = [], [], [], []
+    je_s, je_p, pr_o, pr_m, zfs, je = [], [], [], [], [], []
     for k in gut:
         ss = senken(k["S"]); sp = senken(k["Sp"]); us = [u0 + s["i"] * PX for s in ss]; up = [u0 + s["i"] * PX for s in sp]
         je_s.append((k["foto"], us)); je_p.append((k["foto"], up))
+        if k.get("So") is not None: pr_o.append(profil(k["So"])); pr_m.append(profil(k["Spm"]))
         if k.get("Sw") is not None and ss:
             zf = fuss_z(k["Sw"], [s["i"] for s in ss], zst1)
             if zf is not None: zfs.append((k["foto"], zf))
         je.append(dict(foto=k["foto"], blick=k["blick"], gsd=k["gsd"], schaerfe=round(k["schaerfe"], 1), frei=None if k["frei"] is None else round(k["frei"], 3),
                        streben=len(us), streben_u=[round(v, 2) for v in us], pfosten=len(up), pfosten_u=[round(v, 2) for v in up]))
     st = mehrheit(je_s, min_fotos); pf = mehrheit(je_p, min_fotos)
+    ph = None
+    if not (pf and pf.get("anzahl")) and len(pr_o) >= min_fotos:
+        # 30.11.2026 (Koordinator): keine Mehrheit der Zahl im Pfostenband -> Pfosten am OBEREN HOLM zaehlen (unter dem Raehm kein Wandbild dahinter), je Ort Mehrheit
+        L = pfosten_am_holm(pr_o, pr_m); ph = dict(anzahl=len(L), u=[round(ua_ + e["i"] * PX, 3) for e in L], anteil_oben=[e["anteil_oben"] for e in L],
+                                                   anteil_mitte=[e["anteil_mitte"] for e in L], fotos=len(pr_o), band_oben=[round(zh0, 3), round(zh1, 3)],
+                                                   hinweis="Orte an den Streifenenden (Steinpfeiler dunkel wie Holz) sind nicht unterscheidbar; ein Pfosten vor dem Pfeiler fehlt hier")
     if st and st.get("anzahl"):
         zf_ = np.array([z for f, z in zfs if f in st["fotos"]], float)          # nur Fotos, die die Mehrheitszahl gesehen haben
         st["z_fuss_fotos"] = len(zf_); st["z_fuss"] = None
         if len(zf_) >= min_fotos:
             st["z_fuss_median"] = round(float(np.median(zf_)), 3); st["z_fuss_mad"] = round(float(np.median(np.abs(zf_ - np.median(zf_)))), 3)
             st["z_fuss"] = st["z_fuss_median"] if st["z_fuss_mad"] <= FUSS_MAD_MAX else None   # uneinig -> nicht gemessen (Bau nimmt den Sweep-Fuss, Beleg)
-    log(f"  {len(kand)} Kandidaten, {len(gut)} gute Fotos; Streben {st}; Pfosten {pf}")
+        # 30.11.2026 BALKENKOEPFE je Strebe (konsole_mass): je gutem Foto Median ueber die Streben; zaehlt nur, wenn das Foto den Kopf an >= Anzahl-1 Streben sah
+        # (Draht/Pfeiler davor -> weniger); Mass = Median ueber diese Fotos, nur wenn >= min_fotos und MAD von Hoehe und Breite <= KONSOLE_MAD_MAX
+        KM_ = [(k["foto"], konsole_mass(k["Sf"], [(u_ - u0) / PX for u_ in st["u"]], zu + 0.3)) for k in gut if k.get("Sf") is not None]
+        KM_ = [(f, m) for f, m in KM_ if m and m["n"] >= max(2, st["anzahl"] - 1)]
+        st["konsole"] = None
+        if len(KM_) >= min_fotos:
+            H = np.array([m["h"] for _, m in KM_]); Bk = np.array([m["b"] for _, m in KM_]); Zk = np.array([m["z_oben"] for _, m in KM_])
+            mad = lambda A: round(float(np.median(np.abs(A - np.median(A)))), 3)
+            kn = dict(h=round(float(np.median(H)), 3), b=round(float(np.median(Bk)), 3), z_oben=round(float(np.median(Zk)), 3), h_mad=mad(H), b_mad=mad(Bk), z_mad=mad(Zk),
+                      fotos=len(KM_), fotos_liste=[f for f, _ in KM_])
+            kn["gemessen"] = bool(kn["h_mad"] <= KONSOLE_MAD_MAX and kn["b_mad"] <= KONSOLE_MAD_MAX and kn["h"] >= DRUCK_MIN_M_GP)
+            st["konsole"] = kn
+    log(f"  {len(kand)} Kandidaten, {len(gut)} gute Fotos; Streben {st}; Pfosten {pf}; Pfosten am oberen Holm {ph}")
     if bilder is not None: bilder.extend([(F.get("id"), k, st) for k in gut[:6]])
     return dict(id=F.get("id"), u0=u0, u1=u1, z_band_streben=[round(zst0, 3), round(zst1, 3)], z_band_pfosten=[round(zpf0, 3), round(zpf1, 3)], w_streifen=round(wm, 3),
-                fotos_kandidaten=len(kand), fotos_gut=len(gut), streben=st, pfosten=pf, je_foto=je,
+                fotos_kandidaten=len(kand), fotos_gut=len(gut), streben=st, pfosten=pf, pfosten_holm=ph, je_foto=je,
                 verworfen=[dict(foto=k["foto"], grund=k["grund"]) for k in kand if k["grund"] != "gut"],
                 quelle="tools/galerie_punkte.py: entzerrte Streifen je gutem Foto (SfM-Kameras kanten/kam.json), Mehrheit + MAD")
 
