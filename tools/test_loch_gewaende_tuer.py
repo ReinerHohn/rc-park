@@ -232,6 +232,14 @@ def teil_f():
     pruef(abs(g0.get("wert", 1.4) - 1.4) > 0.03, f"ROT-Probe alter Weg (staerkste Kante): Aussenkante {g0.get('wert')} {g0.get('grund', '')} statt 1,40")
 
 
+def sweep_npz(loecher, u0=-2.0, u1=3.0, z0=0.0, z1=4.0, c=0.04, wand=0.0, tiefe=0.30):
+    """Synthetischer Ebenen-Sweep (tiefe_<fid>.npz): Wand w = wand, in jeder Oeffnung (uf0, uf1, z0, z1) w = wand - tiefe, alles gut."""
+    W_, H_ = int(round((u1 - u0) / c)), int(round((z1 - z0) / c)); w = np.full((H_, W_), wand, float)
+    uu = u0 + (np.arange(W_) + 0.5) * c; zz = z1 - (np.arange(H_) + 0.5) * c
+    for a0, a1, b0, b1 in loecher: w[np.ix_((zz > b0) & (zz < b1), (uu > a0) & (uu < a1))] = wand - tiefe
+    return dict(w=w, gut=np.ones_like(w, bool), u0=u0, z1=z1, zelle=c)
+
+
 def teil_h():
     """H (29.11.2026, Dreiervergleich 1129a, Rundbogenfenster Sued f01: Kette 0,56 / V3 0,82): Loch aus der dunklen Komponente liegt INNEN (Farbschwelle), Laibung
     nicht gemessen (Sweep 0,05 < LAIBUNG_SEITE_MIN) -> seiten_messen nimmt links/rechts als Vorderkante aus den Fotos, die die Laibung der Seite NICHT sehen.
@@ -245,7 +253,8 @@ def teil_h():
     posen = [(-1.0, 1.5, 4.5), (-0.6, 1.6, 5.0), (-0.2, 1.4, 4.0), (0.1, 1.7, 5.5), (0.6, 1.5, 5.0), (1.3, 1.5, 4.8), (1.7, 1.4, 4.2), (2.1, 2.0, 6.0), (2.5, 1.6, 5.0)]
     kams = render_fotos(vorn, OE, 0.30, posen, "h", d_, blatt=(20, 20, 24))
     neu = lambda u0=0.25, u1=0.95, tq="Ebenen-Sweep: Loch gegen den Wandring", t=0.05: dict(u0=u0, u1=u1, z0=1.05, z1=2.35, tiefe=t, tiefe_quelle=tq, loch=dict(u0=u0, u1=u1, z0=1.05, z1=2.35))
-    e = neu(); tx = LG.seiten_messen(e, kams, Fw, {})
+    NZ = sweep_npz([OE])                                                  # 29.11.2026 TIEFENBELEG: Sweep zeigt die Oeffnung hinter der Wand
+    e = neu(); tx = LG.seiten_messen(e, kams, Fw, {}, npz=NZ)
     pruef(abs(e["u0"] - OE[0]) <= 0.02 and abs(e["loch"]["u0"] - OE[0]) <= 0.02, f"links Vorderkante {e['u0']:.3f} (Lichte {OE[0]}, Farbschwelle 0,25) {tx[:140]}")
     pruef(abs(e["u1"] - OE[1]) <= 0.02, f"rechts Vorderkante {e['u1']:.3f} (Lichte {OE[1]}, Farbschwelle 0,95)")
     pruef(abs(e["z1"] - 2.35) < 1e-9, f"oben bleibt {e['z1']} (kein Foto ueber dem Sturz sieht die Vorderkante ohne Laibung)")
@@ -254,18 +263,44 @@ def teil_h():
           "Anlass 'Vorderkante' im Bericht, kein Gewaende-Umbau")
     e0 = neu(); LG.seiten_messen(e0, kams, Fw, {}, vorderkante=False)
     pruef(abs(e0["u0"] - 0.25) < 1e-9 and abs(e0["u1"] - 0.95) < 1e-9, f"ROT-Probe alter Weg (nur mit gemessener Laibung): Loch bleibt {e0['u0']}..{e0['u1']} (5 cm innen)")
-    e1 = neu(tq="ANNAHME 0.12 m (Sweep im Loch nicht messbar)", t=0.12); LG.seiten_messen(e1, kams, Fw, {})
+    e1 = neu(tq="ANNAHME 0.12 m (Sweep im Loch nicht messbar)", t=0.12); LG.seiten_messen(e1, kams, Fw, {}, npz=NZ)
     pruef(abs(e1["u0"] - OE[0]) <= 0.02 and abs(e1["u1"] - OE[1]) <= 0.02, f"Laibung ANNAHME: Vorderkante ebenso {e1['u0']:.3f}..{e1['u1']:.3f} (tiefenfrei)")
-    e2 = neu(u0=0.20, u1=1.00); LG.seiten_messen(e2, kams, Fw, {})
+    e2 = neu(u0=0.20, u1=1.00); LG.seiten_messen(e2, kams, Fw, {}, npz=NZ)
     pruef(e2["u0"] == 0.20 and e2["u1"] == 1.00 and ((e2["loch"].get("seite_fotos") or {}).get("links") or {}).get("urteil") == "Wandbild-Kante bestaetigt",
           f"Gegenprobe: Loch schon an der Lichte -> bestaetigt, unveraendert ({e2['u0']}..{e2['u1']})")
     k3 = {k: v for k, v in kams.items() if k in ("fotoh_0", "fotoh_1", "fotoh_7", "fotoh_8")}
-    e3 = neu(); LG.seiten_messen(e3, k3, Fw, {})
+    e3 = neu(); LG.seiten_messen(e3, k3, Fw, {}, npz=NZ)
     pruef(abs(e3["u0"] - 0.25) < 1e-9 and abs(e3["u1"] - 0.95) < 1e-9, f"Guard: je Seite nur 2 Fotos ohne Laibung (< {LG.SEITE_MIN_FOTOS}) -> Wandbild-Kante bleibt ({e3['u0']}..{e3['u1']})")
 
 
+def teil_i():
+    """I (29.11.2026, Abnahme Fenster Runde 2, Teilbau 085535 Schlitz f03): Vorderkante rechts sprang vom Schlitz (1,01) auf die Kante Sandsteinquader -> Putz
+    (1,35) = FARBKANTE, Loch 0,46 statt 0,12 m breit (L-Arm). Regel TIEFENBELEG: Vergroesserung nur, wenn der Sweep den Streifen HINTER der Wand zeigt."""
+    print("I) Lochkante aus Farb-/Fugenkante statt aus Tiefe (Malkante)")
+    d_ = temp_ordner("test_loch_malkante_"); Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0])
+    OE = (0.89, 1.01, 1.0, 2.0); QUADER = (45, 50, 85)                       # Schlitz (Lichte), dunkler Sandsteinquader rechts bis 1,35, dann heller Putz
+    def vorn(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float)
+        f[(u >= 0.55) & (u <= 1.35) & (z >= 0.8) & (z <= 2.2)] = QUADER; return f
+    posen = [(-1.0, 1.5, 4.5), (-0.6, 1.6, 5.0), (-0.2, 1.4, 4.0), (0.4, 1.7, 5.5), (0.9, 1.5, 5.0), (1.5, 1.5, 4.8), (1.9, 1.4, 4.2), (2.3, 2.0, 6.0), (2.7, 1.6, 5.0)]
+    kams = render_fotos(vorn, OE, 0.30, posen, "i", d_, blatt=(20, 20, 24))
+    neu = lambda: dict(u0=OE[0], u1=OE[1], z0=1.05, z1=1.95, tiefe=0.12, tiefe_quelle="ANNAHME 0.12 m (Sweep im Loch nicht messbar)", loch=dict(u0=OE[0], u1=OE[1], z0=1.05, z1=1.95))
+    LG.TIEFENBELEG = False
+    try: e0 = neu(); LG.seiten_messen(e0, kams, Fw, {}, npz=sweep_npz([OE]))
+    finally: LG.TIEFENBELEG = True
+    pruef(e0["u1"] > 1.2, f"ROT-Probe alter Weg (Farbkante reicht): Schlitz rechts {e0['u1']:.3f} statt {OE[1]} (Loch auf die Quaderkante verbreitert)")
+    e = neu(); tx = LG.seiten_messen(e, kams, Fw, {}, npz=sweep_npz([OE]))
+    sr = (e["loch"].get("seite_fotos") or {}).get("rechts") or {}
+    pruef(abs(e["u1"] - OE[1]) < 1e-9 and (sr.get("tiefenbeleg") or {}).get("art") == "malkante", f"Schlitz rechts bleibt {e['u1']} (Streifen in der Wandebene = MALKANTE: {sr.get('urteil')})")
+    e2 = neu(); LG.seiten_messen(e2, kams, Fw, {})
+    pruef(abs(e2["u1"] - OE[1]) < 1e-9, f"Guard ohne Sweep: Tiefe nicht belegt -> Wandbild-Kante bleibt {e2['u1']}")
+    # Gegenprobe: echtes Loch bis 1,35 (Sweep zeigt den Streifen hinten) -> Vergroesserung gilt
+    tb = LG.streifen_tiefe(sweep_npz([(0.89, 1.35, 1.0, 2.0)]), e["loch"], "rechts", 1.35)
+    pruef(tb["gilt"] and tb["art"] == "loch", f"Gegenprobe: Streifen 0,30 hinter der Wand -> Loch belegt ({tb['grund']})")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f(); teil_h()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 

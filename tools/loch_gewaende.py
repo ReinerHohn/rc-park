@@ -78,6 +78,14 @@ GEW_MAX = RING[1]          # m: Gewaende hoechstens so breit wie der Wandring de
 LAIBUNG_SEITE_MIN = 0.10   # m: ab dieser gemessenen Laibungstiefe verschiebt die sichtbare Laibung die Wandbild-Lochkante messbar (k x T >= 2-3 Zellen bei k >= 0,3)
 AUSSEN_LOKAL = True        # _aussenkante: nur lokale Maxima mit beiden Nachbarn im erlaubten Bereich (False = alter Weg, nur fuer ROT-Proben)
 VORDERKANTE = True         # 29.11.2026 seiten_messen: ohne gemessene Laibung links/rechts/oben als Vorderkante aus Fotos ohne sichtbare Laibung (False = Stand vorher, ROT-Proben)
+# 29.11.2026 (Abnahme Fenster Runde 2, Teilbau 085535, Schlitz f03 u 0,89-1,01 z 11,1-12,0): die Vorderkante rechts sprang auf 1,348 (6/12 Fotos, zwei Gruppen
+#  ~1,00 und ~1,35) - die Kante Sandsteinquader -> Putz, eine FARBKANTE; das Loch wurde 0,46 statt 0,12 m breit (L-Arm im Bild, Foto-F1 0,156 -> 0,516 fuer eine
+#  Kante am falschen Ort). Fehlerklasse 'Lochkante aus Farb-/Fugenkante statt aus Tiefe'. Regel (Spec R8): eine Lochkante, die das Loch VERGROESSERT, gilt nur,
+#  wenn die Tiefe im hinzukommenden Streifen belegt ist (Ebenen-Sweep tiefe_<fid>.npz aus den Fotos: Streifen liegt >= LOCH_TIEFE_MIN hinter dem Wandring);
+#  liegt der Streifen in der Wandebene, ist die Kante eine MALKANTE (kein Loch); ist er nicht messbar, bleibt die Wandbild-Kante (nicht raten).
+TIEFENBELEG = True         # False = Stand vorher (Farbkante reicht), nur fuer ROT-Proben
+LOCH_TIEFE_MIN = 0.04      # m: Streifen mindestens so weit hinter der Wand -> Loch belegt (Sweep-Loch f01 selbst nur 0,05 tief; f03-Fugenstreifen 0,00)
+WAND_TOL = 0.03            # m: Streifen innerhalb +- so viel von der Wand -> Malkante
 
 
 def wandfarbe(lab, d, bel, trennung=15.0, it=12):
@@ -497,6 +505,31 @@ def sweep_werte(npz, umriss, loch, ring=RING, min_gut=0.3):
     return h, t
 
 
+def streifen_tiefe(npz, loch, seite, neu, ring=RING, min_gut=0.3):
+    """TIEFENBELEG fuer eine Lochvergroesserung (29.11.2026, TIEFENBELEG oben): Streifen zwischen der bisherigen Lochkante und 'neu' (mittlere 80 % der anderen
+    Richtung) gegen den Wandring um Loch + Streifen (Ebenen-Sweep, w positiv = vor der Wand). -> dict(gilt, art 'loch'/'malkante'/'unbelegt', tiefe, gut, grund)."""
+    import cv2
+    if npz is None: return dict(gilt=False, art="unbelegt", grund="Tiefe nicht belegt (kein Ebenen-Sweep)")
+    w, gut = npz["w"], npz["gut"].astype(bool); c = float(npz["zelle"]); u0, z1 = float(npz["u0"]), float(npz["z1"]); H, W = w.shape
+    a_ = lambda u, z: (int(round((u - u0) / c)), int(round((z1 - z) / c)))
+    L = dict(u0=loch["u0"], u1=loch["u1"], z0=loch["z0"], z1=loch["z1"]); key = dict(rechts="u1", links="u0", oben="z1", unten="z0")[seite]
+    S = dict(L); senk = seite in ("links", "rechts")
+    if senk: S.update(u0=min(L[key], neu), u1=max(L[key], neu)); dz_ = 0.1 * (L["z1"] - L["z0"]); S.update(z0=L["z0"] + dz_, z1=L["z1"] - dz_)
+    else: S.update(z0=min(L[key], neu), z1=max(L[key], neu)); du_ = 0.1 * (L["u1"] - L["u0"]); S.update(u0=L["u0"] + du_, u1=L["u1"] - du_)
+    ms = np.zeros((H, W), np.uint8); cv2.rectangle(ms, a_(S["u0"], S["z1"]), a_(S["u1"], S["z0"]), 1, -1); ms = ms.astype(bool)
+    ges = dict(u0=min(L["u0"], S["u0"]), u1=max(L["u1"], S["u1"]), z0=min(L["z0"], S["z0"]), z1=max(L["z1"], S["z1"]))
+    vo = np.zeros((H, W), np.uint8); cv2.rectangle(vo, a_(ges["u0"], ges["z1"]), a_(ges["u1"], ges["z0"]), 1, -1)
+    k1, k0 = 2 * int(round(ring[1] / c)) + 1, 2 * int(round(ring[0] / c)) + 1
+    r = cv2.dilate(vo, np.ones((k1, k1), np.uint8)).astype(bool) & ~cv2.dilate(vo, np.ones((k0, k0), np.uint8)).astype(bool)
+    if ms.sum() < 2: return dict(gilt=False, art="unbelegt", grund=f"Streifen schmaler als 2 Sweep-Zellen ({c:.2f} m) - Tiefe nicht messbar")
+    g_s = float(gut[ms].mean()); g_r = float(gut[r].mean()) if r.any() else 0.0
+    if g_s < min_gut or g_r < min_gut: return dict(gilt=False, art="unbelegt", gut=round(g_s, 2), grund=f"Tiefe nicht belegt (Sweep gut {g_s:.0%} im Streifen, {g_r:.0%} im Ring)")
+    wand = float(np.median(w[r & gut])); t = wand - float(np.median(w[ms & gut]))
+    if t >= LOCH_TIEFE_MIN: return dict(gilt=True, art="loch", tiefe=round(t, 3), gut=round(g_s, 2), grund=f"Streifen {t:.2f} m hinter der Wand")
+    if abs(t) <= WAND_TOL: return dict(gilt=False, art="malkante", tiefe=round(t, 3), gut=round(g_s, 2), grund=f"MALKANTE: Streifen in der Wandebene ({t:+.2f} m) - Farb-/Fugenkante, kein Loch")
+    return dict(gilt=False, art="unbelegt", tiefe=round(t, 3), gut=round(g_s, 2), grund=f"Tiefe {t:+.2f} m weder Wand noch Loch (< {LOCH_TIEFE_MIN})")
+
+
 def druck_min():
     return float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
 
@@ -558,7 +591,7 @@ def eintrag_anpassen(e, erg, npz, fenster_tiefe=0.12):
     return tx
 
 
-def seiten_messen(e, kams, F, bilder=None, laibung_min=None, vorderkante=None):
+def seiten_messen(e, kams, F, bilder=None, laibung_min=None, vorderkante=None, npz=None):
     """LOCHSEITEN AUS MEHRFOTOKANTEN fuer den Eintrag e (nach eintrag_anpassen). Gemessen werden
       - die ANGESCHNITTENEN Seiten (25.11.2026, f04: Wandbild endet an der Polygonkante -> Seite sonst aus dem Erkennerkasten) und
       - bei GEMESSENER Laibung (tiefe nicht ANNAHME, >= laibung_min, Standard LAIBUNG_SEITE_MIN) auch die uebrigen Seiten links/rechts/oben (26.11.2026, f04: die
@@ -592,6 +625,10 @@ def seiten_messen(e, kams, F, bilder=None, laibung_min=None, vorderkante=None):
             alt_ = e["loch"][key]
             if s_ in extra and abs(q_["wert"] - alt_) <= SEITE_TOL:                     # Wandbild-Kante bestaetigt: nichts aendern (kein Gewaende-Umbau ohne Grund)
                 sf[s_]["urteil"] = "Wandbild-Kante bestaetigt"; continue
+            if nv_ and TIEFENBELEG and (q_["wert"] - alt_) * (1.0 if s_ in ("rechts", "oben") else -1.0) > SEITE_TOL:
+                tb_ = streifen_tiefe(npz, e["loch"], s_, q_["wert"]); sf[s_]["tiefenbeleg"] = tb_      # 29.11.2026: Vergroesserung nur mit Tiefe dahinter (Malkante sonst)
+                if not tb_["gilt"]:
+                    sf[s_]["urteil"] = f"Fotokante {q_['wert']:.3f} verworfen: {tb_['grund']}"; tx += f", {s_} bleibt ({tb_['grund'][:60]})"; continue
             e["loch"][key] = q_["wert"]
             if abs(float(e[key]) - float(alt_)) < 1e-6: e[key] = q_["wert"]
             if key == "z1" and (e.get("bogen") or {}).get("form", "gerade") == "gerade": e["bogen"] = dict(form="gerade", kaempfer=e["z1"], scheitel=e["z1"])
@@ -712,7 +749,7 @@ def main(argv=None):
                 Lq = erg["loch"]; da = next((q for q in list(F["fenster"]) + neu_tueren if _iou(Lq, q.get("loch") or q) >= 0.5), None)
                 if da is not None: r["urteil"] = f"Doppelung: Loch {Lq['u1'] - Lq['u0']:.2f} x {Lq['z1'] - Lq['z0']:.2f} m ist schon Eintrag u {da['u0']:.2f}..{da['u1']:.2f} z {da['z0']:.2f}..{da['z1']:.2f}"; br.append(r); continue
             r["urteil"] = eintrag_anpassen(e, erg, npz, a.fenster_tiefe)
-            if kams_ is not None: r["urteil"] += seiten_messen(e, kams_, FF[fid], bild_cache)
+            if kams_ is not None: r["urteil"] += seiten_messen(e, kams_, FF[fid], bild_cache, npz=npz)
             r["loch"] = e.get("loch"); r["gewaende"] = e.get("gewaende"); n_ok += 1; br.append(r)
             if e.get("art") == "tuer": neu_tueren.append(e)
         F["fenster"] = F["fenster"] + neu_tueren
