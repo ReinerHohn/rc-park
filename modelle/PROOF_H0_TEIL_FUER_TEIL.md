@@ -25,3 +25,19 @@ Stand: `/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261129_03294
 - **Ehrliche Grenzen**: Der eingefrorene volle Lauf endete mit `lauf_rc 6`; 22 Stufen rc != 0 (u. a. bauen 1, bestand_tor 5, freiraum_tor 7, tauschtest 5, bauplan_hoehen 2,
   bauplan_sweep_f02/f06/f07 4, mono_w02/w06 4). R1 verlangt nur "eingefroren + teilbar"; die roten Tore gehoeren zu R2/R3/R9/R10. `plan` ist eine Zusage des Guards, kein gelaufener Teilbau.
 - **Status**: belegt (R1, E7). Folgepunkte aus Runde 3 stehen bei R4/R5/R9/R13.
+
+## Schritt 2 - R2 Massstab geeicht (+ E2 Foto gegen Laser) - OFFEN
+Zwischenstand 29.11. ~10:30, noch KEINE Beweisrunde gruen. Gemessen am eingefrorenen Stand 032940 (nichts geaendert):
+- **Hoehen-Tor heute rot** (`audit/hoehe_gegen_dom1.json`, woertlich): `median_modell_minus_laser_m: 1.25` · `massstab_k: 0.9692` · `pixel: 62` · `bestanden: False` ·
+  `trennung.art: konflikt_foto_laser` ("... Dach NICHT an den Laser schieben (DOM1 keine Gestalt)"). E2 ist damit erfuellt: Tor meldet den Konflikt, kein stilles Verschieben.
+- **Massstab-Tor gruen** (`audit/massstab_hoehe.json`): `meldung: Massstab belegt: Traufe +0.5 %, Dach +0.3 % im Band; GPS-Grundriss +2.0 % (+-3.3 %) vertraeglich`.
+  Aeltere unabhaengige Proben (Logbuch 21.11. 18:15): LoD2-Grundriss gegen Kette 0 %, Laternenkoerper Wolke 49,9 gegen DOM1 49,62, Wolkenpunkte der Dachflaeche auf der Laserlinie.
+- **Eigener Profilschnitt** (volle Dachbreite in m quer d / quer n; Skript nur im Scratchpad, Werte woertlich):
+  z 39,96: Laser 7,80/7,30 · Wolken-Aussenlage 9,16/8,95 · Kette 9,64/9,13 · V3 roh 7,55/6,96.
+  z 40,96: Laser 6,50/6,10 · Wolke 7,76/7,31 · Kette 8,31/7,88 · V3 roh 6,37/5,87. V3 roh steht in einem anderen Rahmen (ICP 28.11.: s 1,035) - ausgerichtet ist V3 aehnlich breit wie die Kette.
+- **Ursache der +1,24 m (Stand der Erkenntnis, ANNAHME bis zur Gegenprobe)**: kein Massstabsfehler, sondern Dachform. Die Foto-Dachflaeche (Polygonzug Traufring z 37,86 -> Knick
+  t 0,344 / z 39,82 mit Streuung z 0,55 m -> Fuss z 45,91) steht waagrecht 0,5-0,8 m je Seite ausserhalb der Laser-Isolinie; auf 57 Grad sind das +0,8..1,2 m Hoehe.
+  Im Bild `audit/neben_detail_dachflaeche.jpg` sitzt der Knick des Aufschieblings am Modell sichtbar hoeher als im Foto. Nicht belegt: ob Knickhoehe, Traufring oder beides falsch ist.
+- **Gebaeudemass (O3)**: Nutzer 29.11.: "Beides" (veroeffentlichtes Mass suchen + Vor-Ort-Messung, Vor-Ort gewinnt). Netzsuche 29.11.: KEIN belastbares Mass gefunden
+  (Hoehenangaben 63/65 m betreffen die Aufstockung 1901-1954, Grundriss/Durchfahrt/Zifferblatt nirgends). Vor-Ort-Messung der lichten Durchfahrtsbreite steht aus.
+- **Status**: offen. Nachweis `HOEHEN-TOR ... bestanden` fehlt; Gebaeudemass fehlt (nicht belegbar ohne Nutzer vor Ort).

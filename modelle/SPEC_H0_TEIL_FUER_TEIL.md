@@ -100,11 +100,12 @@ Laser/DOM1 und LoD2 sind Veto, Hoehe und Gegenprobe - nie Quelle der Gestalt. Da
 ## Offene Punkte
 - O1 Tiefe und Breite der Malkante im Druck (Vorschlag: 0,8 mm breit, 0,2 mm tief; am Probedruck der naechsten Spec eichen).
 - O2 Messstreuung je Zone fuer R5 (Standardfehler aus dem Fotosatz; im Build festlegen und begruenden).
-- O3 Welches Gebaeudemass fuer R2 (unabhaengig von LoD2: z. B. Tordurchfahrt-Breite vor Ort gemessen?) - Nutzer fragen.
+- O3 Gebaeudemass fuer R2: ENTSCHIEDEN Nutzer 29.11. "Beides" - veroeffentlichtes Mass suchen (29.11.: keines gefunden) UND Vor-Ort-Messung (lichte Breite der Tordurchfahrt, wenn moeglich Turmbreite am Sockel); Vor-Ort gewinnt. Messung steht aus.
 - O4 Bestandswerte Tuer f04 und Rundbogen-Sohlbank: freigegebene Zweige `a48b14`, `rundbogen-1127` vor R9 mergen.
 - O5 Nachfolger des Dreiervergleich-Skripts als festes Werkzeug in `tools/` (heute unter `tools/versuche/`).
 - O6 16 aufraeumbare Worktrees (nur nach Nutzer-Ja), gesicherte Aenderung `modelle/martinstor_gk_gen.py`.
 - O7 Teilbau-Laufzeit je Bauteil messen (erste Runde), danach hier eintragen.
 
 ## Stand (fortschreiben, neueste oben)
+- 29.11. Build begonnen, Beleg-Buch `modelle/PROOF_H0_TEIL_FUER_TEIL.md`. R1 belegt (12/12 teilbar). R2 offen: Massstab an Laser/Wolke belegt (+0,3..0,5 %), +1,25 m am Hoehen-Tor = Dachform (Foto-Dachflaeche 0,5-0,8 m je Seite ausserhalb des Lasers, Knick sichtbar zu hoch), Ursache-Agent Dach laeuft; Gebaeudemass vor Ort steht aus.
 - 29.11. Spec geschrieben. Laufend: Agenten Rundbogenfenster f01/f03 und lose Teile w01 (Teilbau auf Stand 032940), noch ohne Bericht.
