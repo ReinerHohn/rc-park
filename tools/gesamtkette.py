@@ -837,6 +837,9 @@ def main():
         for z_ in KPF.zeilen(F_pf, H_pf): print(z_, flush=True)
         notiz(B, "preflight", not F_pf, sekunden=round(time.time() - t_pf), **({"fehler": "; ".join(f"{c_}: {t_}" for c_, t_ in F_pf)[:800]} if F_pf else {}), **({"hinweise": H_pf} if H_pf else {}))
         if F_pf: return abschluss(3, f"PREFLIGHT ROT ({', '.join(sorted({c_ for c_, _ in F_pf}))}) - vor der ersten Stufe, nichts gerechnet")
+    import stufen_parallel as SP_b                                            # 29.11.2026 (1129b: Schalter an, ohne JOB_GPU_MB gestartet -> Gruppen still sequentiell): Buchung beim Start pruefen
+    _gb = SP_b.start_pruefung()
+    if _gb: SP_b.nicht_gelaufen(B, "buchung", _gb, log, notiz)
     if os.path.islink(P) and not os.path.exists(P) and any(dran(s_) for s_ in ("sfm", "tore", "fassaden", "seiten")):      # 17.11.2026: kaufhaus_gk/pipe zeigt auf eine externe Platte; ist sie nicht eingehaengt, sind alle `exists(pipe/...)` falsch und die Stufen fielen still aus
         notiz(B, "pipe", False, fehler=f"{P} ist eine Verknuepfung auf {os.path.realpath(P)} - Ziel fehlt (Platte nicht eingehaengt?). Stufen sfm/tore/fassaden/seiten finden ihr SfM-Netz, die dichte Wolke und das Netz nicht")
 

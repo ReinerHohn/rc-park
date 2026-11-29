@@ -24,6 +24,8 @@ import os, io, sys, json, time, fnmatch, threading, subprocess
 SCHALTER = "RCPARK_STUFEN_PARALLEL"
 GPU_GRENZE_MB = 7000          # Rechnergrenze (CLAUDE.md, tools/job_start.sh JOB_GPU_LIMIT_MB)
 KETTE_SELBST_MB = 1500        # wie fassaden_kette.parallel_plaetze: Job-Buchung minus 1,5 GB fuer die Kette selbst
+VRAM_RESERVE_MB = 500         # Xorg (gemessen 29.11. 4 MiB) + Kettenprozess selbst vor der ersten GPU-Stufe; job_start bucht nur bei gemessen + Buchung <= 7000
+KETTE_RAM_MIN_MB = 11000      # Kettenbuchung bisher (job_start.sh Kopf: grosse Jobs JOB_RAM_MB=11000; Laeufe 1128d/1129a/1129b); fassaden_kette plant mit der ganzen Buchung
 
 # ANNAHME (kein gemessener Spitzenwert je Stufe vorhanden, Stand 28.11.): (RAM MiB, VRAM MiB). foto_diff Spitze 1102-1330 MiB (tools/gpu_budget.txt);
 # konvergenz = foto_diff_batch mit 2 Faeden (2 x 1330) + danach teil_fotoform; bestand_tor = teil_fotoform im Prozess (1 foto_diff gleichzeitig); malplan CPU.
@@ -170,6 +172,56 @@ def bedarf(name, A=None, env=None):
     return next((v for k, v in BEDARF_MUSTER.items() if name.startswith(k)), (2000, 0))
 
 
+def nicht_gelaufen(B, gruppe, grund, log, notiz, **mehr):
+    """29.11.2026 (Lauf 1129b: Schalter an, aber ohne JOB_GPU_MB gestartet -> RCPARK_GPU_MB=0 -> Rueckfall STILL, nur ein Bericht-Hinweis): Rueckfall bei
+    GESETZTEM Schalter ist ein Befund. Laute Zeile 'WARNUNG PARALLEL NICHT GELAUFEN' auf stdout UND im Kettenlog + Bericht-Eintrag parallel_<gruppe> mit
+    parallel_gelaufen=False und Grund (ok bleibt True: der sequentielle Weg ist korrekt, nur langsamer - kein Tor)."""
+    z = f"WARNUNG PARALLEL NICHT GELAUFEN: Gruppe {gruppe} sequentiell (alter Weg) - Grund: {grund}"
+    print(z, flush=True)
+    try:
+        with open(log, "a") as L: L.write(z + "\n")
+    except OSError: pass
+    notiz(B, f"parallel_{gruppe}", True, hinweis=f"parallel NICHT gelaufen, Grund: {grund}", parallel_gelaufen=False, grund=grund, **mehr)
+
+
+def buchung_grund(env=None):
+    """Zusatz zum Grund: ohne Kettenbuchung (RCPARK_GPU_MB=0) zaehlt nur der gerade freie VRAM (ungebucht) - Startbefehl ohne JOB_GPU_MB."""
+    env = os.environ if env is None else env
+    return "" if int(env.get("RCPARK_GPU_MB") or 0) > 0 else " | Kette OHNE VRAM-Buchung gestartet (RCPARK_GPU_MB=0: job_start ohne JOB_GPU_MB) - Vorschlag: " + vorschlag_text()
+
+
+def buchung_vorschlag():
+    """Buchung (RAM MiB, VRAM MiB) fuer eine Kette mit RCPARK_STUFEN_PARALLEL=1. RAM: groesste Gruppe aus BEDARF (tor/ende = Summe, mono = 2 x BEDARF_MUSTER)
+    + KETTE_SELBST_MB, mindestens KETTE_RAM_MIN_MB (fassaden_kette plant mit der ganzen Buchung). VRAM: GPU_GRENZE_MB - VRAM_RESERVE_MB = das Groesste, was
+    job_start.sh buchen KANN (es startet nur bei gemessen + Buchung <= Grenze; Xorg/Kette belegen immer etwas, 7000 waere nie buchbar) - auch fassaden_kette
+    (Feinplaetze tiefe_lokal 2 x 2300) nutzt die ganze Buchung. Gruppen ueber dieser Grenze (mono 2 x 3500 = 7000) bleiben sequentiell und melden das laut."""
+    gr = {"tor": [BEDARF["bestand_tor"], BEDARF["konvergenz"]], "ende": [BEDARF[k] for k in ("malplan", "bestand_tor", "konvergenz")],
+          "mono": [BEDARF_MUSTER["mono_"]] * 2}
+    ram = max(sum(b[0] for b in v) for v in gr.values()) + KETTE_SELBST_MB
+    return max(ram, KETTE_RAM_MIN_MB), GPU_GRENZE_MB - VRAM_RESERVE_MB
+
+
+def gruppen_ueber_buchung():
+    """Gruppen, deren VRAM-Summe auch mit buchung_vorschlag nicht passt (-> bleiben sequentiell; Liste fuer kette_grenze 'was noch ginge')."""
+    g = buchung_vorschlag()[1]; out = []
+    if 2 * BEDARF_MUSTER["mono_"][1] > g: out.append(f"mono: 2 x {BEDARF_MUSTER['mono_'][1]} MiB VRAM > buchbar {g} MiB (relief_aus_fotos_mono --gpu_mb)")
+    return out
+
+
+def start_pruefung(env=None):
+    """Beim Kettenstart: Schalter an, aber Buchung kleiner als buchung_vorschlag -> Grund-Text (sonst None). Schalter aus -> None (gewollt sequentiell)."""
+    env = os.environ if env is None else env
+    if not an(env): return None
+    r, g = buchung_vorschlag(); hr = int(env.get("RCPARK_RAM_MB") or 0); hg = int(env.get("RCPARK_GPU_MB") or 0)
+    if hr >= r and hg >= g: return None
+    return (f"Schalter {SCHALTER}=1, aber Kettenbuchung RCPARK_RAM_MB={hr} RCPARK_GPU_MB={hg} < Bedarf der groessten Gruppe ({r}/{g} MiB, stufen_parallel.BEDARF) - "
+            f"Gruppen mit zu grossem Bedarf laufen sequentiell; Startbefehl mit {vorschlag_text()} (tools/job_start.sh)")
+
+
+def vorschlag_text():
+    r, g = buchung_vorschlag(); return f"JOB_RAM_MB={r} JOB_GPU_MB={g}"
+
+
 def _gpu_belegt_mb():
     try: return int(float(subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout.split()[0]))
     except Exception: return None
@@ -218,15 +270,15 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
     if not an(env) or len(auftraege) < 2: return {}
     k = konflikte(auftraege)
     if k:
-        notiz(B, f"parallel_{gruppe}", True, hinweis="Datei-Kollision - sequentiell (alter Weg)", konflikte=k[:8]); return {}
+        nicht_gelaufen(B, gruppe, "Datei-Kollision", log, notiz, konflikte=k[:8]); return {}
     ram, gpu = budget(env); br = sum(bedarf(A["name"], A, env)[0] for A in auftraege); bg = sum(bedarf(A["name"], A, env)[1] for A in auftraege)
     if breite is not None:
         k_, r_, g_ = breite_nach_budget([bedarf(A["name"], A, env) for A in auftraege], ram, gpu, breite)
         if k_ < 2:
-            notiz(B, f"parallel_{gruppe}", True, hinweis=f"Budget reicht nicht fuer 2 gleichzeitig (RAM {ram} MiB, VRAM {gpu} MiB frei/gebucht) - sequentiell (alter Weg)"); return {}
+            nicht_gelaufen(B, gruppe, f"Budget reicht nicht fuer 2 gleichzeitig (RAM {ram} MiB, VRAM {gpu} MiB frei/gebucht)" + buchung_grund(env), log, notiz); return {}
         breite, br, bg = k_, r_, g_
     elif br > ram or bg > gpu:
-        notiz(B, f"parallel_{gruppe}", True, hinweis=f"Budget reicht nicht (RAM {br}/{ram} MiB, VRAM {bg}/{gpu} MiB) - sequentiell (alter Weg)"); return {}
+        nicht_gelaufen(B, gruppe, f"Budget reicht nicht (RAM {br}/{ram} MiB, VRAM {bg}/{gpu} MiB)" + buchung_grund(env), log, notiz); return {}
     n = len(auftraege); teil = [f"{log}.{A['name']}.teil" for A in auftraege]
     Bt = [dict(schritte=[], _pfad=t + ".bericht.json") for t in teil]; bufs = [io.StringIO() for _ in auftraege]; res = [None] * n; ende = [None] * n
     for t in teil:
@@ -287,3 +339,7 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
         if abschluss_halter and abschluss_halter[0]: abschluss_halter[0](code)
         raise SystemExit(code)
     return {A["name"]: res[i] + ((pakete[A["name"]],) if A["name"] in pakete else ()) for i, A in enumerate(auftraege)}
+
+
+if __name__ == "__main__":                                              # python3 tools/stufen_parallel.py --vorschlag -> 'JOB_RAM_MB=.. JOB_GPU_MB=..' (job_start.sh nutzt es)
+    if "--vorschlag" in sys.argv: print(vorschlag_text())
