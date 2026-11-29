@@ -68,8 +68,15 @@ def ellipsen_suchen(bgr):
     H, W = bgr.shape[:2]; s = min(1.0, SUCH_BREITE / float(W)); klein = cv2.resize(bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else bgr
     m = cv2.morphologyEx(rot_maske(klein), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)); out = []
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    for c in cs:
-        if len(c) < 20: continue
+    # 29.11. (rote Probe F): teilt der Balken das Rot schon im Suchbild ganz, sind es ZWEI Konturen - jede allein ist keine Ellipse und die Scheibe
+    # ging verloren (0 Kandidaten). Darum zusaetzlich jedes Paar benachbarter Konturen gemeinsam (ueber die Huelle) pruefen.
+    cs = [c for c in cs if len(c) >= 20]; gruppen = list(cs); gr_k = [math.sqrt(max(cv2.contourArea(c), 1.0)) for c in cs]; mi_k = [c[:, 0, :].mean(0) for c in cs]
+    for i in range(len(cs)):
+        for j in range(i + 1, len(cs)):
+            if 0.5 <= gr_k[i] / gr_k[j] <= 2.0 and np.hypot(*(mi_k[i] - mi_k[j])) <= 1.3 * max(gr_k[i], gr_k[j]):
+                gruppen.append(cv2.convexHull(np.vstack([cs[i], cs[j]])))
+    for c in gruppen:
+        if len(c) < 12: continue
         (ex, ey), (a, b), _w = cv2.fitEllipse(c)
         if min(a, b) / s < MIN_D_PX or min(a, b) / max(a, b) < 0.35: continue
         x0, y0, bw, bh = cv2.boundingRect(c); fl = float(m[y0:y0 + bh, x0:x0 + bw].sum()); voll = math.pi * a * b / 4.0
@@ -103,7 +110,10 @@ def ellipsen_suchen(bgr):
         d = np.min(np.hypot(hull[:, None, 0] - px[None], hull[:, None, 1] - py[None]), 1); rest = float(np.sqrt(np.mean(d ** 2)))
         if rest > 0.03 * max(fa, fb) + 1.0: continue
         if cv2.contourArea(hull.astype(np.float32)) < 0.93 * math.pi * fa * fb / 4.0: continue   # Huelle fuellt die Ellipse nicht (Teilscheibe, verdeckt)
-        out.append(dict(mitte=[fx + X0, fy + Y0], achsen=[fa, fb], winkel=fw, rand=np.stack([px + X0, py + Y0], 1), rest_px=rest))
+        neu = dict(mitte=[fx + X0, fy + Y0], achsen=[fa, fb], winkel=fw, rand=np.stack([px + X0, py + Y0], 1), rest_px=rest)
+        dopp = [k for k, o in enumerate(out) if np.hypot(o["mitte"][0] - neu["mitte"][0], o["mitte"][1] - neu["mitte"][1]) < 0.5 * max(max(o["achsen"]), max(fa, fb))]
+        if not dopp: out.append(neu)                                              # dieselbe Scheibe aus Einzelkontur und Paar: die groessere bleibt
+        elif max(fa, fb) > max(out[dopp[0]]["achsen"]): out[dopp[0]] = neu
     return out
 
 

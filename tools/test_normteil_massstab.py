@@ -6,6 +6,8 @@ Ein rundes Zeichen (weisse Platte, rote Scheibe, weisser Querbalken) haengt an e
  C  Verhaeltnis Platte/Rot am Nahfoto gemessen (Soll 600/576) auf 0,5 %.
  D  Zu wenige Kameras (3) -> kein Urteil (gueltig False), nie ein Massstab aus zu wenig Blickrichtungen.
  E  Ohne Nahfoto: Lichtkante als ANNAHME im Beleg benannt.
+ F  ROTE PROBE Halb-Ellipse: der Balken teilt das Rot in zwei Haelften -> trotzdem k = 1 auf 1 % (Fehlmeldung 29.11.: nur eine Haelfte gemessen).
+ G  Nur 1 Aufnahmeserie -> kein Urteil.
 Aufruf: tools/py tools/test_normteil_massstab.py  (cv2, scipy). Exit 0 = alles gruen."""
 import sys, os, math, tempfile, shutil
 import numpy as np, cv2
@@ -25,25 +27,25 @@ def kamera(C, ziel, f=3000.0, w=4000, h=3000):
     return dict(foto="", R=R, t=t, C=np.array(C, float), f=f, cx=w / 2.0, cy=h / 2.0, k1=0.0, w=w, h=h)
 
 
-def rendern(K, M, n, d_platte, d_rot, pfad, rng):
+def rendern(K, M, n, d_platte, d_rot, pfad, rng, balken=0.40):
     w, h = K["w"], K["h"]; img = np.full((h, w, 3), (70, 80, 110), np.uint8); img += rng.integers(0, 25, img.shape, dtype=np.uint8)   # Sandstein-Ton mit Rauschen
     a = np.cross(n, [0, 0, 1.0]); a /= np.linalg.norm(a); b = np.cross(n, a); th = np.linspace(0, 2 * math.pi, 720)
     def poly(P): uv, _ = NM.projiziere(K, P); return np.round(uv * 16).astype(np.int32)
     kreis = lambda r: M + r * (np.cos(th)[:, None] * a + np.sin(th)[:, None] * b)
     cv2.fillPoly(img, [poly(kreis(d_platte / 2))], (235, 235, 235), cv2.LINE_AA, 4)
     cv2.fillPoly(img, [poly(kreis(d_rot / 2))], (60, 50, 200), cv2.LINE_AA, 4)
-    bw, bh = 0.40 * d_rot, 0.075 * d_rot
+    bw, bh = balken * d_rot, 0.075 * d_rot   # balken > 0,5: der Balken teilt das Rot in zwei Haelften (ausgeblichene Folie am echten Schild)
     cv2.fillPoly(img, [poly(np.array([M + sx * bw * a + sy * bh * b for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))], (240, 240, 240), cv2.LINE_AA, 4)
     cv2.imwrite(pfad, cv2.GaussianBlur(img, (0, 0), 1.0))
 
 
-def aufbau(td, s, n_kam):
+def aufbau(td, s, n_kam, balken=0.40, serien=2):
     """Wand y = 0 (Normale -y), Zeichen bei (2, -0.08, 2.6); Rahmenfaktor s skaliert ALLES (Kameras und Geometrie) - das Zeichen bleibt real 0,600 m."""
     rng = np.random.default_rng(3); M = np.array([2.0, -0.08, 2.6]) * s; n = np.array([0.0, -1.0, 0.0]); KS = []
     orte = [(-1.0, -5.0, 1.6), (0.5, -6.0, 1.6), (2.0, -7.0, 1.7), (3.5, -6.0, 1.5), (5.5, -5.0, 1.6), (2.2, -3.0, 1.5), (6.5, -9.0, 4.0)][:n_kam]
     for i, C in enumerate(orte):
-        K = kamera(np.array(C, float) * s, M); K["foto"] = f"IMG_2026010{1 + i % 2}_syn{i}"; rendern(K, M, n, 0.600 * s, 0.576 * s, os.path.join(td, K["foto"] + ".jpg"), rng); KS.append(K)
-    Kn = kamera(np.array([2.1, -1.6, 2.2]) * s, M); Kn["foto"] = "nah"; rendern(Kn, M, n, 0.600 * s, 0.576 * s, os.path.join(td, "nah.jpg"), rng)
+        K = kamera(np.array(C, float) * s, M); K["foto"] = f"IMG_2026010{1 + i % serien}_syn{i}"; rendern(K, M, n, 0.600 * s, 0.576 * s, os.path.join(td, K["foto"] + ".jpg"), rng, balken); KS.append(K)
+    Kn = kamera(np.array([2.1, -1.6, 2.2]) * s, M); Kn["foto"] = "nah"; rendern(Kn, M, n, 0.600 * s, 0.576 * s, os.path.join(td, "nah.jpg"), rng, balken)
     return KS, os.path.join(td, "nah.jpg")
 
 
@@ -63,6 +65,11 @@ def main():
         pruef(not E3.get("gueltig"), f"D nur 3 Kameras -> kein Urteil ({E3.get('grund')})")
         E4, _ = NM.messen(aufbau(da, 1.0, 7)[0], da, [], log=still)
         pruef(E4.get("gueltig") and "ANNAHME" in str(E4.get("verhaeltnis_quelle")), f"E ohne Nahfoto: {E4.get('verhaeltnis_quelle')}, k {E4.get('k')}")
+        df = os.path.join(td, "f"); os.makedirs(df); KS, nah = aufbau(df, 1.0, 7, balken=0.52); E5, _ = NM.messen(KS, df, [nah], log=still)
+        pruef(E5.get("gueltig") and abs(E5["k"] - 1) < 0.01 and E5["urteil"] == "vereinbar",
+              f"F ROTE PROBE Halb-Ellipse (Balken teilt das Rot): k {E5.get('k')} +- {E5.get('k_unsicherheit')}, {E5.get('urteil')} {E5.get('grund', '')}")
+        dg = os.path.join(td, "g"); os.makedirs(dg); KS, nah = aufbau(dg, 1.0, 7, serien=1); E6, _ = NM.messen(KS, dg, [nah], log=still)
+        pruef(not E6.get("gueltig") and "Aufnahmeserie" in str(E6.get("grund")), f"G nur 1 Aufnahmeserie -> kein Urteil ({E6.get('grund')})")
     finally:
         shutil.rmtree(td, ignore_errors=True)
     print(f"test_normteil_massstab: {FEHLER} Fehler"); return 1 if FEHLER else 0

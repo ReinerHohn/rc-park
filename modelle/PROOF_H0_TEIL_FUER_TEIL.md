@@ -101,6 +101,11 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
 - **Folge**: "kein Massstabsfehler" und "+1,25 m = Dachform" sind NICHT belegt. Offen stehen zwei Hypothesen: Rahmen ~3 % zu gross (Schild sauber + Laser) gegen Dachform
   (Laternenkoerper/Grundriss-Proben vom 21.11., GPS +2 %). Die Schild-Messung entscheidet auf +-3 % nichts. Entscheidend bleibt das Vor-Ort-Mass (Durchfahrt, O3).
 - Werkzeug korrigiert (beide Rothaelften umhuellen, Teilscheiben verwerfen, Unsicherheit je Aufnahmeserie, < 2 Serien = kein Urteil), Neulauf laeuft. Rote Probe fuer die Halb-Ellipse fehlt noch im Test.
+- **Neulauf mit korrigiertem Werkzeug 29.11. 11:19** (`/media/oem/rcdaten/tmp/schild_massstab_1129/lauf3.log`, `normteil_massstab_v2.json`, woertlich):
+  `895 Fotos durchsucht, 34 rote Ellipsen in 22 Fotos` · `NORMTEIL-MASSSTAB OHNE URTEIL: nur 1 unabhaengige Aufnahmeserie(n) (261106: 7) - Unsicherheit nicht schaetzbar, Fotos von einem zweiten Tag/Geraet noetig`.
+  Rote Scheibe 0,5828 m, 7 Kameras 0,5775 .. 0,5873 m (Scheibe 116..424 px; die Abhaengigkeit von der Pixelgroesse ist weg). Die Serie 23.11. faellt ganz heraus (Teilscheiben).
+  Von Hand weitergerechnet (KEIN Urteil des Werkzeugs): x Platte/Rot 1,062 = 0,619 m gegen 600 mm -> k ~0,969 - gleich dem Laser-Faktor 0,9692. Das ist ein Hinweis auf "Rahmen ~3 % zu gross", kein Beleg (eine Serie).
+  Zweite Serie = die 40 Fotos vom 29.11., sobald sie eingeordnet sind (Pod-Lauf) und das Schild darin >= 100 px gross ist.
 - **Status R2**: OFFEN. Belegt ist nur: Zeichen der Klasse 600 gefunden, Massstab stimmt auf etwa +-5 %.
 
 ## R12 Nachtrag 29.11. - neue Fotos des Nutzers (noch NICHT eingeordnet)
