@@ -140,6 +140,16 @@ def nebenteile_durch_rund(polys, fl, haupt, rund, deckung_min=0.8, rand=0.1, lid
     return weg, belege
 
 
+def grundriss_aus_fotokanten(od, lod2_id, teil):
+    """29.11.2026 (Spec H0 R3, Quellen-Waechter 'Grundriss Teil 0 - Gestalt aus LoD2 ohne Fotomass'): Grundriss des LoD2-Teils 'teil' aus den Fotokanten
+    (Kettenstufe bauplan_grundkoerper, tools/grundkoerper_fotokanten.py -> audit/grundkoerper_fotokanten.json): Wandebenen (Lage + Richtung) aus dem Kanten-Sweep,
+    Ecken = Schnitt der Foto-Wandebenen, nicht belegte Waende auf der LoD2-Ebene (Veto-Rueckhalt, eigener Beleg 'ohne Fotomass'). -> (uv (k, 2) ccw, belege) oder
+    None (Datei fehlt/passt nicht/keine Wand aus Fotos, GRUNDKOERPER_LOD2=1 = alter Weg zum Vergleich)."""
+    from grundkoerper_fotokanten import fuer_bau
+    r = fuer_bau(od, lod2_id, teil)
+    return None if r is None else (ccw(r[0]), r[1])
+
+
 def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
     obj = json.load(open(objekt_json)); od = os.path.dirname(os.path.abspath(objekt_json)); r = obj["rahmen"]
     m0 = np.array(r["mitte_utm"], float); xh = np.array(r["xhat_utm"], float); yh = np.array(r["yhat_utm"], float); g0 = float(r["gelaende"])
@@ -152,6 +162,8 @@ def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
     fl = [0.5 * abs(np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1])) for p in polys]
     haupt = int(np.argmax(fl)); lid = obj["lod2"]["id"]
     belege = []; teile = []
+    gk_ = grundriss_aus_fotokanten(od, lid, haupt)                                 # 29.11.2026 R3: Hauptteil-Grundriss aus Fotokanten (LoD2 nur Veto/Zuordnung)
+    if gk_ is not None: polys[haupt] = gk_[0]; fl[haupt] = 0.5 * abs(np.sum(gk_[0][:, 0] * np.roll(gk_[0][:, 1], -1) - np.roll(gk_[0][:, 0], -1) * gk_[0][:, 1]))
     ersetzt, bel_r = (set(), []) if os.environ.get("LOD2_NEBENTEIL_IMMER") == "1" else nebenteile_durch_rund(polys, fl, haupt, rund_aus_fotos(os.path.join(od, "audit", "koerper_auto.json")), lid=lid)
     belege += bel_r
     for i, uv in enumerate(polys):
@@ -199,6 +211,7 @@ def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
                                hinweis="ANNAHME: Flachdach auf Wandoberkante (Teil zu klein fuer DOM1-Dachfit)"))
         teile.append(k)
         su, sv = np.ptp(uv[:, 0]), np.ptp(uv[:, 1])
+        if i == haupt and gk_ is not None: belege += gk_[1]; continue
         belege.append(dict(seite="wand", element=f"Grundriss Teil {i}", quelle=f"LoD2 {lid} GroundSurface {i}", breite_u=round(su, 2), tiefe_v=round(sv, 2),
                            flaeche_m2=round(fl[i], 1)))
     k = teile[0]

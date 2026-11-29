@@ -680,6 +680,10 @@ def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
         if K.get("art") == "wandversatz" and K.get("angenommen") is not False: wv_[K.get("fassade")] = min(wv_.get(K.get("fassade"), 0.0), float(K["w_soll"]))
     for K in KL:
         if K.get("angenommen") is False or (art and K.get("art") != art) or (ohne and K.get("art") == ohne): continue      # art='wandversatz': am GRUNDKOERPER vor dem Relief (1. Fassung trug das Relief mit ab: Modellkanten 208 000 -> 38 000)
+        if K.get("art") == "wandversatz" and K.get("im_grundkoerper") and os.environ.get("GRUNDKOERPER_LOD2") != "1":   # 29.11.2026 R3: Wand steht schon im Foto-Grundriss
+            belege.append(dict(seite="wand", element=f"Korrektur {K.get('id', '')} {K.get('fassade', '')}: im Grundkoerper aus Fotokanten (kein zweiter Abtrag)",
+                               quelle="tools/grundkoerper_fotokanten.py (audit/grundkoerper_fotokanten.json); Lage fuer Fenster/Relief bleibt w_soll %+.2f m: %s" % (K["w_soll"], K.get("grund", ""))))
+            continue
         o = np.array(K["o"], float); d = np.array(K["d"], float); n = np.array(K["n"], float)
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
         wa, wb = (min(K["w_ist"], wv_.get(K.get("fassade"), 0.0)) - 0.05, K["w_soll"]) if K["w_soll"] > K["w_ist"] else (K["w_soll"], K["w_ist"] + 0.05)

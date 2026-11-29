@@ -1218,6 +1218,10 @@ def main():
             # (tools/wandlage_fotokanten.py, Guard: Fotokanten belastbar + Wolke gleiche Seite) -> 'wandversatz' in audit/schleife_korrekturen.json -> Generator setzt die Wand
             # am Grundkoerper zurueck (bauteile.korrekturen_aus_json), Relief/Fenster/Uhr folgen. Kettenlog: je Fassade eine Zeile 'WANDLAGE fNN: alt w, neu w, Beleg, uebernommen'.
             erg_["wandlage_rc"] = lauf(B, "bauplan_wandlage", [PY, "-W", "ignore", "-I", "tools/wandlage_fotokanten.py", ZR, eb_, "--fassade", fo] + (["--wolke", W] if os.path.exists(W) else []), log, ok=(0, 3))[0]
+            # 29.11.2026 (Spec H0 R3, Quellen-Waechter 'Grundriss Teil 0 - Gestalt aus LoD2'): GRUNDKOERPER AUS FOTOKANTEN - je Wand Lage + Richtung + Lotrechte aus dem
+            # Kanten-Sweep, Ecken = Schnitt der Foto-Wandebenen, LoD2 nur Veto (Ecke > hergeleitete Veto-Grenze = rc 5 konflikt_foto_lod2, Wand nicht aus Fotos) ->
+            # audit/grundkoerper_fotokanten.json -> dach_bauen.gebaeude_aus_lod2 (Prisma des Hauptteils). rc 2 = Wand nicht belegt (LoD2-Rueckhalt, Waechter rot), 3 = nicht anwendbar.
+            erg_["grundkoerper_rc"] = lauf(B, "bauplan_grundkoerper", [PY, "-W", "ignore", "-I", "tools/grundkoerper_fotokanten.py", ZR, eb_, "--fassade", fo] + (["--wolke", W] if os.path.exists(W) else []), log, ok=(0, 2, 3, 5))[0]
             if os.path.exists(fa_): erg_["fenster_tor_rc"] = lauf(B, "bauplan_fenster_tiefe", [PY, "-I", "tools/fenster_tiefe_tor.py", fa_, fo], log)[0]
             if os.path.exists(fa_) and os.path.isdir(ffn): erg_["nischen_fenster_rc"] = lauf(B, "bauplan_nischen_fenster", [PY, "-I", "tools/nischen_fenster.py", fa_, fo, ffn], log, ok=(0, 3))[0]   # 21.11.2026: Fenster in Nischen = zwei Ebenen, Umriss aus Bildkanten (Schwabentor: 1 statt 2 Rundbogenfenster, Nische 0,59 statt ~2 m)
             # 24.11.2026 (1122w West: Schlitz und Luke ueber 28 m fehlten - OWLv2 ohne Kasten, feines Wandbild dort leer wegen --max-mpp 0,02): kleine dunkle Oeffnungen
