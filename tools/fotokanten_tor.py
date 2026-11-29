@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fotokanten_tor.py - GENERISCHES FOTO-KANTEN-TOR OHNE HANDZONEN (28.11.2026, Nutzer: "GENERALISIERT fuer ALLE Bauteile. Ueber Fotokanten erkennen
 wir die echte Struktur. Das muss der Massstab fuer einen Test sein.").
-Verwandt: tools/bestand_tor.py (Zonen aus neben_details), tools/endmodell_tor.py (Zonen aus elemente/koerper_auto), tools/foto_diff.py, tools/foto_tor_bezug.py. Vorlaeufer: keiner.
+Verwandt: tools/bestand_tor.py (Zonen aus neben_details), tools/endmodell_tor.py (Zonen aus elemente/koerper_auto), tools/foto_diff.py, tools/foto_tor_bezug.py; tools/bestand_tor.py (Foto-F1 je Bauteilzone gegen Bestand), tools/foto_diff.py (Kontur Modell gegen Foto), tools/foto_tor_bezug.py, tools/stufigkeit_tor.py.
 
 Warum: das Bestand-Tor (tools/bestand_tor.py) prueft nur die ~15 Zonen aus neben_details (Fenster, Tuer, Uhr, Laterne, Spitze, Vorbau). Turmdach, Traufe,
 Galerie, Waende, Torweg, Treppenturm-Dach hatten KEINE Zone -> das abgestumpfte Dach mit Krempe und schwebender Laterne (Kette 1127b) konnte nie rot werden.

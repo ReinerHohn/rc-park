@@ -1245,6 +1245,26 @@
    "wert": 2,
    "beleg": "kleinste Zahl unabhaengiger Aufnahmeserien, aus der eine Streuung schaetzbar ist (Definitionsgroesse)",
    "wirkung": "nur das Massstab-Urteil, keine Gestalt"
+  },
+  "tools/kette_grenze.py:EINFAEDIG_KERNE": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 29.11.: Stufenmittel unter 1,5 Kernen = einfaedig (Kette selbst + ein Werkzeugfaden ~1 Kern; laufzeit_bericht LEER_KERNE 2 = Leerlauf); sollte aus den Auslastungsproben eines Laufs folgen",
+   "wirkung": "nur Bericht (Markierung EINFAEDIG, Liste 'was noch ginge' in kette_grenze), kein Tor, keine Gestalt"
+  },
+  "tools/kette_grenze.py:TOLERANZ_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Fallback-Toleranz des Urteils 'maximal beschleunigt': Wiederholstreuung tiefe_lokal w00_fein 629/631/637/658 s (gesamtkette.log 26.-29.11., gleiche Eingaben) = bis 4,6 % um den Median 634 s; HERGELEITET mit --vergleich aus zwei Laeufen gleicher Eingaben (Median |d1-d2|/d1)",
+   "wirkung": "nur Bericht/Urteil kette_grenze (rc 0/4), kein Kettentor, keine Gestalt",
+   "herleitung": "tools/kette_grenze.py:toleranz_aus_daten"
+  },
+  "tools/stufen_ort.py:POD_STREUUNG": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Fallback der Pod-Streuung: vk0/vk1 = gleiche Messung nebeneinander 359/378 s (/media/oem/rcdaten/tmp/pod_mess_1129/fenster/dv2/_pod/zeiten.txt) = 5,2 % Spanne; HERGELEITET aus allen Pod-Laeufen mit >= 2 verschiedenen Einzelzeiten (Median der relativen Spanne, 29.11.: 3 Laeufe -> 0,052). Urteilsschwelle FAKTOR_MIN = 1/(1 - Streuung) = x1,054: 'Pod lohnt' nur, wenn der Gewinn mit Uebertragung die Messstreuung uebersteigt",
+   "wirkung": "nur Bericht/Urteil stufen_ort + ort_waehlen (nicht eingeschaltet), kein Kettentor, keine Gestalt",
+   "herleitung": "tools/stufen_ort.py:pod_streuung"
   }
  },
  "weitere": [

@@ -183,15 +183,21 @@ def auswerten(stufen, proben, parallel_notizen=(), ncpu=None):
                  kern_stunden=round(kh / 3600, 2), gpu_stunden=round(gh / 3600, 2), proben=len(proben), kerne_rechner=ncpu)
     top = sorted(stufen, key=lambda s: -s["sekunden"])[:5]
     for s in top:
-        g = SP.GRAPH.get(s["stufe"])
+        g = SP.graph_eintrag(s["stufe"])
         s["parallelisierbar"] = (f"ja (Gruppe {g['gruppe']}" + (", lief parallel)" if s.get("parallel") else ", Schalter RCPARK_STUFEN_PARALLEL=1)")) if g else \
                                 (f"nein: {SP.NICHT_PARALLEL[s['stufe']]}" if s["stufe"] in SP.NICHT_PARALLEL else "ungeprueft (kein Eintrag im Abhaengigkeitsgraph tools/stufen_parallel.py)")
     grp = {}
     for s in stufen:
-        g = SP.GRAPH.get(s["stufe"])
+        g = SP.graph_eintrag(s["stufe"])
         if g and not s.get("parallel"): grp.setdefault(g["gruppe"], []).append(s["sekunden"])
-    schaetz = {k: dict(summe_min=round(sum(v) / 60, 1), max_min=round(max(v) / 60, 1), ersparnis_min=round((sum(v) - max(v)) / 60, 1),
-                       art="SCHAETZUNG aus gemessenen Stufenzeiten (nicht belegt bis ein echter Lauf parallel laeuft)") for k, v in grp.items() if len(v) >= 2}
+    try: ub = {x.split(":")[0]: x for x in SP.gruppen_ueber_buchung()}                  # 29.11.2026 (1129b tor OOM): Schaetzung nur, wenn der GEMESSENE Bedarf passt
+    except Exception as ex: ub = {}; print(f"WARNUNG laufzeit_bericht: gruppen_ueber_buchung nicht lesbar ({type(ex).__name__}: {ex})")
+    schaetz = {k: (dict(summe_min=round(sum(v) / 60, 1), max_min=round(sum(v) / 60, 1), ersparnis_min=0.0, art=f"KEINE Ersparnis: {ub[k]} (Gruppe bleibt sequentiell)") if k in ub else
+                   dict(summe_min=round(sum(v) / 60, 1), max_min=round(max(v) / 60, 1), ersparnis_min=round((sum(v) - max(v)) / 60, 1),
+                        art="SCHAETZUNG aus gemessenen Stufenzeiten (nicht belegt bis ein echter Lauf parallel laeuft)")) for k, v in grp.items() if len(v) >= 2}
+    for e in parallel_notizen:
+        if e.get("parallel_gescheitert"): schaetz[e["stufe"].replace("parallel_", "").replace("_gescheitert", "")] = dict(summe_min=0.0, max_min=0.0, ersparnis_min=0.0,
+                                                                                                                         art=f"parallel gescheitert: {e['parallel_gescheitert']} (dieser Lauf)")
     gemessen = {e["stufe"]: dict(wand_s=e.get("wand_s"), summe_s=e.get("summe_s"), ersparnis_s=e.get("ersparnis_s")) for e in parallel_notizen if e.get("wand_s") is not None}
     return dict(wand_min=round(wand / 60, 1), rechen_min=round(rechen / 60, 1), auslastung=G, top5=[{k: s.get(k) for k in ("stufe", "sekunden", "kerne", "gpu", "parallelisierbar")} for s in top],
                 stufen=[{k: s.get(k) for k in ("stufe", "sekunden", "kerne", "gpu", "parallel")} for s in stufen], parallel_schaetzung=schaetz, parallel_gemessen=gemessen,

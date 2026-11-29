@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""datei_spur.py - DATEI-SPUR eines Befehls (strace -f, alle Dateizugriffe auch von Kindprozessen und C-Bibliotheken): was er LIEST, SCHREIBT, LOESCHT,
+nur PRUEFT (stat/exists) oder vergeblich sucht (ENOENT). Grundlage fuer
+  - tools/bau_cache.py  (Bau nur neu, wenn sich eine gelesene Eingabe geaendert hat; 28.11.2026, 12 Bauten = 28,9 min in den Laeufen integ-1128a..d),
+  - gesamtkette RCPARK_STUFEN_SPUR=1 (Lese-/Schreibmenge JE STUFE -> tools/stufen_graph.py -> unabhaengige Stufen fuer tools/stufen_parallel.py).
+Verwandt/Vorlaeufer: tools/stufen_parallel.py (GRAPH von Hand aus Code-Lesen), tools/code_stand.py (Code-Stand fein), tools/kette_beleg.py (Frische einer Ausgabe),
+tools/laufzeit_bericht.py (Zeit je Stufe), tools/auslastung_messen.py (Kerne/GPU je Stufe).
+
+WARUM strace und nicht ein Python-Audit-Hook: Generator und Stufen lesen auch ueber C (cv2.imread, np.load-mmap, trimesh/manifold) und starten Kindprozesse
+(teils mit python -I, dort greift kein sitecustomize). strace -f sieht jeden Systemaufruf; -y schreibt Verzeichnis- und Ergebnis-Deskriptoren als absolute Pfade
+(strace >= 6: 'openat(AT_FDCWD</arbeits/ordner>, "rel", ...) = 3</abs/datei>'), daher kein Nachfuehren des Arbeitsordners noetig.
+Kosten: nur die Dateiaufrufe werden angehalten (Python-Importe ~ tausende stat); Rechenzeit (numpy/manifold/CUDA) bleibt unberuehrt. Messung Phase 2.
+
+Rollen je Pfad (erstes Ereignis entscheidet, ob es eine EINGABE ist): R gelesen (Inhalt), L Verzeichnis gelistet, S nur stat/exists/access, N gesucht + fehlte,
+W geschrieben/angelegt/Ziel einer Umbenennung, D geloescht/Quelle einer Umbenennung.
+API: befehl(cmd, spur) -> strace-Kommando; lesen(spur) -> {pfad: [rollen in Reihenfolge]}; zusammenfassen(ereignisse) -> dict(eingaben, ausgaben, geloescht,
+fehlend, gelistet, nur_stat, lesen_vor_schreiben). Nur Standardbibliothek.
+CLI: datei_spur.py lauf SPUR.json -- CMD ...   (fuehrt CMD unter strace aus, rc = rc von CMD, schreibt die Zusammenfassung)
+     datei_spur.py zeigen ROH.txt              (Zusammenfassung einer rohen strace-Ausgabe)
+"""
+import os, re, sys, json, codecs, shutil, tempfile, subprocess
+
+SPUR_AKTIV = "RCPARK_SPUR_AKTIV"      # gesetzt, solange ein Befehl unter strace laeuft: verschachteltes strace kann nicht anhaengen (ptrace belegt)
+# Nie Ein-/Ausgabe: Kernel-/Geraetedateien, Python-Bytecode-Ablage (wird neu erzeugt), Sperrdateien.
+AUSSEN = ("/proc/", "/sys/", "/dev/", "/run/")
+_ZEILE = re.compile(r"^(\d+)\s+(.*)$")
+_AUFRUF = re.compile(r"^([a-z0-9_]+)\((.*)\)\s+=\s+(.*)$", re.S)
+_STR = re.compile(r'"((?:[^"\\]|\\.)*)"')
+_DECO = re.compile(r"<((?:[^<>\\]|\\.)*)>")
+_SCHREIB_FLAGS = ("O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND")
+
+
+def verfuegbar():
+    return shutil.which("strace") is not None
+
+
+def befehl(cmd, spur):
+    """strace-Huelle um cmd (Liste). -f Kinder/Faeden, -qq ohne Anhaenge-Meldungen, -s 4096 volle Pfade, -y Deskriptoren als Pfade, nur Dateiaufrufe."""
+    return ["strace", "-f", "-qq", "-s", "4096", "-y", "-o", spur, "-e", "trace=%file"] + list(cmd)
+
+
+def _dek(s):
+    try: return codecs.escape_decode(s.encode("latin-1", "backslashreplace"))[0].decode("utf-8", "surrogateescape")
+    except Exception: return s
+
+
+def _abs(pfad, basis):
+    if not pfad: return None
+    p = pfad if pfad.startswith("/") else os.path.join(basis or "/", pfad)
+    return os.path.normpath(p)
+
+
+def _dirfd_basis(arg):
+    """'AT_FDCWD</a/b>' oder '3</a/b>' -> '/a/b'."""
+    m = _DECO.search(arg or "")
+    return _dek(m.group(1)) if m else None
+
+
+def _ok(ret):
+    return not ret.lstrip().startswith("-1")
+
+
+def _enoent(ret):
+    return "ENOENT" in ret or "ENOTDIR" in ret
+
+
+def ereignisse(zeilen):
+    """Rohe strace-Zeilen -> Liste (pfad, rolle) in Reihenfolge. Faeden: '<unfinished ...>' / '<... x resumed>' werden je Prozess zusammengesetzt."""
+    offen, cwd, out = {}, {}, []
+    for z in zeilen:
+        m = _ZEILE.match(z.rstrip("\n"))
+        if not m: continue
+        pid, rest = m.group(1), m.group(2)
+        if rest.startswith("+++") or rest.startswith("---"): continue
+        if rest.endswith("<unfinished ...>"): offen[pid] = rest[: -len("<unfinished ...>")]; continue
+        r_ = re.match(r"^<\.\.\. [a-z0-9_]+ resumed>(.*)$", rest)
+        if r_: rest = offen.pop(pid, "") + r_.group(1)
+        a = _AUFRUF.match(rest)
+        if not a: continue
+        name, args, ret = a.group(1), a.group(2), a.group(3)
+        teile = [t.strip() for t in re.split(r",\s(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", args)]   # Kommas ausserhalb von "..."
+        strs = [_dek(s) for s in _STR.findall(args)]
+        b0 = _dirfd_basis(teile[0]) if teile and ("AT_FDCWD" in teile[0] or re.match(r"^\d+<", teile[0])) else None
+        if b0 and "AT_FDCWD" in teile[0]: cwd[pid] = b0
+        basis = b0 or cwd.get(pid)
+        if name in ("openat", "open", "creat", "openat2"):
+            if not strs: continue
+            p = _abs(strs[0], basis); fl = args
+            if _ok(ret):
+                d = _DECO.search(ret); pz = _dek(d.group(1)) if d else p
+                if name == "creat" or any(f in fl for f in _SCHREIB_FLAGS): out.append((pz, "W"))
+                elif "O_DIRECTORY" in fl: out.append((pz, "L"))
+                elif "O_PATH" in fl: out.append((pz, "S"))
+                else: out.append((pz, "R"))
+            elif _enoent(ret): out.append((p, "N"))
+        elif name in ("stat", "lstat", "newfstatat", "fstatat64", "statx", "access", "faccessat", "faccessat2", "readlink", "readlinkat", "statfs", "getxattr", "lgetxattr"):
+            if not strs or (name in ("newfstatat", "statx", "fstatat64") and strs[0] == "" and "AT_EMPTY_PATH" in args): continue   # fstat ueber Deskriptor
+            p = _abs(strs[0], basis)
+            if _ok(ret): out.append((p, "S"))
+            elif _enoent(ret): out.append((p, "N"))
+        elif name in ("execve", "execveat"):
+            if strs and _ok(ret): out.append((_abs(strs[0], basis), "R"))
+        elif name in ("unlink", "unlinkat", "rmdir"):
+            if strs and _ok(ret): out.append((_abs(strs[-1] if name == "unlinkat" else strs[0], basis), "D"))
+        elif name in ("rename", "renameat", "renameat2"):
+            if len(strs) >= 2 and _ok(ret):
+                if name == "rename": q_, z_ = _abs(strs[0], basis), _abs(strs[1], basis)
+                else:
+                    ziel_b = _dirfd_basis(teile[2]) if len(teile) > 2 else basis
+                    q_, z_ = _abs(strs[0], basis), _abs(strs[1], ziel_b or basis)
+                out += [(q_, "D"), (z_, "W")]
+        elif name in ("mkdir", "mkdirat", "link", "linkat", "symlink", "symlinkat", "truncate", "chmod", "fchmodat", "utimensat", "utime", "utimes"):
+            if strs and _ok(ret): out.append((_abs(strs[-1] if name in ("link", "linkat", "symlink", "symlinkat", "mkdirat", "fchmodat", "utimensat") else strs[0], basis), "W"))
+    return out
+
+
+def lesen(spur):
+    with open(spur, errors="replace") as f: return ereignisse(f)
+
+
+def _innen(p, aussen=AUSSEN, ohne=()):
+    if not p or p.startswith(aussen): return False
+    if "/__pycache__/" in p or p.endswith(".lock"): return False
+    return not any(p == o or p.startswith(o.rstrip("/") + "/") for o in ohne)
+
+
+def zusammenfassen(ev, ohne=()):
+    """ev = ereignisse(...). ohne = Ordner, die nie zaehlen (Temp). -> dict mit sortierten Listen.
+    eingaben  = erstes Ereignis R (Inhalt gelesen, bevor ER schrieb); nur_stat = erstes Ereignis S und nie gelesen; fehlend = erstes Ereignis N (vor eigenem Schreiben);
+    gelistet  = L; ausgaben = je geschrieben (W), am Ende nicht geloescht; geloescht = zuletzt D; lesen_vor_schreiben = Pfad mit R vor einem eigenen W (Platz-Aenderung)."""
+    rollen = {}
+    for p, r in ev:
+        if _innen(p, ohne=ohne): rollen.setdefault(p, []).append(r)
+    ein, stat_, fehl, gel, aus, weg, lvs = [], [], [], [], [], [], []
+    for p, rs in rollen.items():
+        erst = rs[0]; w_ = "W" in rs or "D" in rs
+        if erst == "R": ein.append(p)
+        elif erst == "S" and "R" not in rs:
+            if not w_: stat_.append(p)                                        # eigene Ausgabe vorher nur geprueft (exists vor dem Schreiben) -> keine Eingabe
+        elif erst == "S" and "R" in rs and (not w_ or rs.index("R") < min(rs.index(x) for x in ("W", "D") if x in rs)): ein.append(p)
+        elif erst == "N" and not w_: fehl.append(p)
+        if erst == "L" or ("L" in rs and not w_): gel.append(p)
+        if w_:
+            if "R" in rs and rs.index("R") < min(rs.index(x) for x in ("W", "D") if x in rs): lvs.append(p)
+            (weg if rs[max(i for i, x in enumerate(rs) if x in "WD")] == "D" else aus).append(p)
+    S = lambda L: sorted(set(L))
+    gel = S(gel); ein = S(x for x in ein if x not in set(lvs))
+    return dict(eingaben=ein, nur_stat=S(stat_), fehlend=S(fehl), gelistet=gel, ausgaben=S(aus), geloescht=S(weg), lesen_vor_schreiben=S(lvs))
+
+
+def lauf(cmd, ohne=(), cwd=None, env=None, roh=None):
+    """cmd unter strace ausfuehren -> (rc, zusammenfassung | None). Ohne strace oder unter aeusserer Spur: (rc, None) - Befehl laeuft trotzdem."""
+    env = dict(os.environ if env is None else env)
+    if not verfuegbar() or env.get(SPUR_AKTIV) == "1":
+        return subprocess.run(cmd, cwd=cwd, env=env).returncode, None
+    fd, sp = tempfile.mkstemp(prefix="datei_spur_", suffix=".txt"); os.close(fd)
+    env[SPUR_AKTIV] = "1"
+    try:
+        rc = subprocess.run(befehl(cmd, sp), cwd=cwd, env=env).returncode
+        ev = lesen(sp)
+        if roh: shutil.copy(sp, roh)
+    finally:
+        if os.path.exists(sp): os.remove(sp)
+    tmp = [tempfile.gettempdir()] + list(ohne)
+    return rc, zusammenfassen(ev, ohne=tmp)
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[0] == "zeigen":
+        print(json.dumps({k: (v if len(v) <= 40 else v[:40] + [f"... +{len(v) - 40}"]) for k, v in zusammenfassen(lesen(argv[1])).items()}, indent=1, ensure_ascii=False)); return 0
+    if len(argv) >= 3 and argv[0] == "lauf" and "--" in argv:
+        i = argv.index("--"); rc, z = lauf(argv[i + 1:])
+        json.dump(z, open(argv[1], "w"), indent=1, ensure_ascii=False); return rc
+    print(__doc__); return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -428,6 +428,17 @@ def eingang_urteil(best, neu, anteil=0.5):
 
 
 def main(argv=None):
+    """Arbeitsordner (Zonen-STLs) lebt bis zum Ende von main und wird danach IMMER entfernt (auch bei Ausnahme/SIGTERM); bestand_schreiben kopiert ihn vorher in die Ablage."""
+    global _ARBEIT
+    import contextlib
+    with contextlib.ExitStack() as _ARBEIT:
+        return _main(argv)
+
+
+_ARBEIT = None
+
+
+def _main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--bestand"); ap.add_argument("--aus")
     ap.add_argument("--anlegen", action="store_true", help="Bestand aus --stl anlegen/ueberschreiben (ohne Vergleich) - nur fuer einen nachweislich guten Stand")
     ap.add_argument("--messung", help="teil_fotoform-Bericht des neuen Stands (statt GPU-Messung; Tests)"); ap.add_argument("--teile_dir")
@@ -469,7 +480,7 @@ def main(argv=None):
         for z, e in ((B or {}).get("zonen") or {}).items():                           # eingefrorene Zonen des Bestands haben Vorrang (gleicher Kasten, gleicher Fotosatz)
             if not a.anlegen and e.get("geo") and e.get("fotos"): Z_[z] = dict(geo=e["geo"], fotos=e["fotos"])
         Z_ = {z: e for z, e in Z_.items() if wahl_(z)}                               # --nur_zonen (Teilbau)
-        if not td: td = tempfile.mkdtemp(prefix="bestand_zonen_", dir=os.environ.get("TMPDIR") or None)
+        if not td: td = _ARBEIT.enter_context(__import__("pfade").arbeitsordner("bestand_zonen_"))   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp, liegengeblieben)
         nt = teile_ausschneiden(stl, obj, Z_, td)
         print(f"Zonen aus der Erkennung: {len(Z_)}, im Modell ausgeschnitten {nt}")
         fotos_z = {z: e["fotos"] for z, e in Z_.items()}; geos = {z: e["geo"] for z, e in Z_.items()}

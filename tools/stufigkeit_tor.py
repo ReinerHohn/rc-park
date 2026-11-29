@@ -260,6 +260,17 @@ def zeilen(U):
 
 
 def main(argv=None):
+    """29.11.2026: Arbeitsordner (pfade.arbeitsordner, Datenplatte) leben bis zum Ende von main und werden danach IMMER entfernt (auch bei Ausnahme/SIGTERM)."""
+    global _ARBEIT
+    import contextlib
+    with contextlib.ExitStack() as _ARBEIT:
+        return _main(argv)
+
+
+_ARBEIT = None
+
+
+def _main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt", nargs="?"); ap.add_argument("--stl"); ap.add_argument("--daten"); ap.add_argument("--aus")
     ap.add_argument("--zonen_dir", help="neue Zonen-STLs direkt (statt aus dem Modell-STL auszuschneiden)"); ap.add_argument("--bestand_dir", help="Bestand-Zonen-STLs (Standard: bestand.json stl_ablage/zonen)")
     ap.add_argument("--einheit", choices=("mm", "m"), help="Einheit der Zonen-STLs (Standard aus objekt.json: mm H0 -> x stl_massstab/1000)")
@@ -286,7 +297,7 @@ def main(argv=None):
         Z_ = BT.zonen_einfrieren(od, a.daten or os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od)), 8) if os.path.exists(os.path.join(od, "audit", "neben_details.json")) else {}
         for z, g in geos.items(): Z_[z] = dict(geo=g, fotos=fotos.get(z) or (Z_.get(z) or {}).get("fotos") or [])
         for z, e in Z_.items(): geos[z] = e["geo"]; fotos.setdefault(z, e.get("fotos") or [])
-        zd = tempfile.mkdtemp(prefix="stufig_zonen_", dir=os.environ.get("TMPDIR") or None)
+        zd = _ARBEIT.enter_context(__import__("pfade").arbeitsordner("stufig_zonen_"))   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp)
         if os.path.exists(stl) and Z_: print(f"Zonen: {len(Z_)}, im Modell ausgeschnitten {BT.teile_ausschneiden(stl, obj, Z_, zd)}")
         else: hinweis = f"keine Zonen (neben_details/bestand) oder STL fehlt ({stl})"
     bd = a.bestand_dir or (os.path.join(B["stl_ablage"], "zonen") if B and B.get("stl_ablage") and os.path.isdir(os.path.join(B["stl_ablage"], "zonen")) else None)
