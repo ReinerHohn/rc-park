@@ -101,11 +101,13 @@ Laser/DOM1 und LoD2 sind Veto, Hoehe und Gegenprobe - nie Quelle der Gestalt. Da
 - O1 Tiefe und Breite der Malkante im Druck (Vorschlag: 0,8 mm breit, 0,2 mm tief; am Probedruck der naechsten Spec eichen).
 - O2 Messstreuung je Zone fuer R5 (Standardfehler aus dem Fotosatz; im Build festlegen und begruenden).
 - O3 Gebaeudemass fuer R2: ENTSCHIEDEN Nutzer 29.11. "Beides" - veroeffentlichtes Mass suchen (29.11.: keines gefunden) UND Vor-Ort-Messung (lichte Breite der Tordurchfahrt, wenn moeglich Turmbreite am Sockel); Vor-Ort gewinnt. Messung steht aus.
-- O4 Bestandswerte Tuer f04 und Rundbogen-Sohlbank: freigegebene Zweige `a48b14`, `rundbogen-1127` vor R9 mergen.
+- O4 Bestandswerte Tuer f04 und Rundbogen-Sohlbank: `a48b14` (Bestand-Zone Tuer f04, Freigabe 26.11.) am 29.11. nach main gemergt (6dd50e3f7); `rundbogen-1127` (sohlbank_z 23,43, Freigabe 27.11.) steckt im Fenster-Zweig worktree-agent-a71eb4e057be7a9fd und kommt mit dessen Merge.
 - O5 Nachfolger des Dreiervergleich-Skripts als festes Werkzeug in `tools/` (heute unter `tools/versuche/`).
 - O6 16 aufraeumbare Worktrees (nur nach Nutzer-Ja), gesicherte Aenderung `modelle/martinstor_gk_gen.py`.
 - O7 Teilbau-Laufzeit je Bauteil messen (erste Runde), danach hier eintragen.
 
 ## Stand (fortschreiben, neueste oben)
+- 29.11. Fenster-Teilbau (Agent a71) NICHT angenommen: Gewaende f01/f03 im Bild ein Klecks mit Zacken, Detailbild f03 bytegleich zum Stand trotz gemeldetem F1 0,156 -> 0,516 (Widerspruch in Klaerung), Bestand-Tor rc 4. Schnelltest main: 5 Fehler -> Ursache 3 unregistrierte Viewer-Konstanten, behoben (bleibt: Worktree-Zaehlung). GEKLAERT (Fehlalarm): `bestand.json` und `wolken.json` im Haupt-Repo trugen den Zeitstempel 09:50:06 - das war mein abgebrochener Merge-Versuch; der Inhalt (eingang/eingang_min bzw. Wolkenliste vom 28.11.) ist alte uncommittete Kettenausgabe, kein neuer Schreiber (Gegenprobe: tests/test_stufigkeit_tor.py aendert die Dateien nicht).
+- 29.11. Laufend (Worktree-Agenten, nur Code + Nachrechnung auf Kopien, kein Merge ohne Schnelltest 0 und Bild): Dachflaeche/Hoehen-Tor (R2, Dach), Grundkoerper aus Fotokanten (R3), Rundbogenfenster f01/f03 + Familien-Ausreisser-Tor (R6, Zweig worktree-agent-a71eb4e057be7a9fd). Quellen-Waechter-Nachweis repariert: 9 rot statt faelschlich 0 (Spec nannte 5). R12: Ostseite f02 39,5 % belegt, 190 m2 hinter dem Nachbarhaus; Fotoauftrag + Bitte um Durchfahrtsbreite an den Nutzer geschickt.
 - 29.11. Build begonnen, Beleg-Buch `modelle/PROOF_H0_TEIL_FUER_TEIL.md`. R1 belegt (12/12 teilbar). R2 offen: Massstab an Laser/Wolke belegt (+0,3..0,5 %), +1,25 m am Hoehen-Tor = Dachform (Foto-Dachflaeche 0,5-0,8 m je Seite ausserhalb des Lasers, Knick sichtbar zu hoch), Ursache-Agent Dach laeuft; Gebaeudemass vor Ort steht aus.
 - 29.11. Spec geschrieben. Laufend: Agenten Rundbogenfenster f01/f03 und lose Teile w01 (Teilbau auf Stand 032940), noch ohne Bericht.

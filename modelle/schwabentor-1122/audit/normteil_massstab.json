@@ -1,0 +1,149 @@
+{
+ "gueltig": true,
+ "fotos": 895,
+ "kameras": 16,
+ "mitte": [
+  3.423,
+  19.157,
+  2.99
+ ],
+ "normale": [
+  0.981,
+  -0.192,
+  -0.008
+ ],
+ "d_rot_m": 0.5702,
+ "d_rot_streuung_m": 0.0155,
+ "d_rot_standardfehler_m": 0.0039,
+ "rms_rand_m": 0.0536,
+ "blickwinkel_zur_normalen_grad": [
+  6.7,
+  58.6
+ ],
+ "d_px": [
+  104.0,
+  424.0
+ ],
+ "je_kamera": [
+  {
+   "foto": "eigen__IMG_20261106_113141",
+   "d_m": 0.5631,
+   "d_px": 104.0
+  },
+  {
+   "foto": "eigen__IMG_20261106_113142",
+   "d_m": 0.5621,
+   "d_px": 105.3
+  },
+  {
+   "foto": "eigen__IMG_20261106_113208",
+   "d_m": 0.5632,
+   "d_px": 119.1
+  },
+  {
+   "foto": "eigen__IMG_20261106_113336",
+   "d_m": 0.5702,
+   "d_px": 136.2
+  },
+  {
+   "foto": "eigen__IMG_20261106_113337",
+   "d_m": 0.571,
+   "d_px": 183.9
+  },
+  {
+   "foto": "eigen__IMG_20261106_113418",
+   "d_m": 0.5533,
+   "d_px": 162.0
+  },
+  {
+   "foto": "eigen__IMG_20261106_113426",
+   "d_m": 0.584,
+   "d_px": 399.2
+  },
+  {
+   "foto": "eigen__IMG_20261106_113428",
+   "d_m": 0.5839,
+   "d_px": 424.4
+  },
+  {
+   "foto": "eigen__IMG_20261106_113530",
+   "d_m": 0.5771,
+   "d_px": 248.5
+  },
+  {
+   "foto": "eigen__IMG_20261106_113536",
+   "d_m": 0.5842,
+   "d_px": 211.4
+  },
+  {
+   "foto": "eigen__IMG_20261106_113538",
+   "d_m": 0.5833,
+   "d_px": 258.2
+  },
+  {
+   "foto": "eigen__IMG_20261106_113608",
+   "d_m": 0.5808,
+   "d_px": 161.5
+  },
+  {
+   "foto": "eigen__eigen__IMG_20261123_153359_b47d90c3",
+   "d_m": 0.5549,
+   "d_px": 154.5
+  },
+  {
+   "foto": "eigen__eigen__IMG_20261123_153400_3f923636",
+   "d_m": 0.5485,
+   "d_px": 114.2
+  },
+  {
+   "foto": "eigen__eigen__IMG_20261123_153402_usb0",
+   "d_m": 0.5702,
+   "d_px": 118.2
+  },
+  {
+   "foto": "eigen__eigen__IMG_20261123_153404_b4e0a6fa",
+   "d_m": 0.5599,
+   "d_px": 191.0
+  }
+ ],
+ "unsicherheit_anteile": {
+  "kameras_zufall": 0.0068,
+  "randlage_rot": 0.00618,
+  "randlage_nah": 0.00132,
+  "nah_zufall": 0.0017
+ },
+ "nahfotos": [
+  {
+   "foto": "13578a48-image.jpg",
+   "verhaeltnis": 1.0660000000000003,
+   "strahlen": 59,
+   "streuung": 0.012080664529057645,
+   "d_rot_px": 755.4449462890625
+  },
+  {
+   "foto": "05988d64-image.jpg",
+   "verhaeltnis": 1.0550541082164329,
+   "strahlen": 54,
+   "streuung": 0.013355284569138124,
+   "d_rot_px": 753.136474609375
+  },
+  {
+   "foto": "d86b3520-image.jpg",
+   "verhaeltnis": 1.066132264529058,
+   "strahlen": 59,
+   "streuung": 0.003173991356206397,
+   "d_rot_px": 752.2637939453125
+  }
+ ],
+ "quelle": "tools/normteil_massstab.py: roter Kreis im Raum aus Randstrahlen eingeordneter Fotos; Norm VzKat Ronde 420/600/750 mm",
+ "norm_mm": 600.0,
+ "platte_modell_m": 0.6079,
+ "verhaeltnis_platte_rot": 1.066,
+ "verhaeltnis_quelle": "gemessen am Nahfoto 13578a48-image.jpg, 05988d64-image.jpg, d86b3520-image.jpg",
+ "k": 0.9871,
+ "k_unsicherheit": 0.0093,
+ "klasse_eindeutig": true,
+ "zweite_klasse_mm": 750.0,
+ "urteil": "vereinbar",
+ "lesart": "k = Norm / gemessen; k > 1: Modellrahmen zu klein, k < 1: zu gross"
+}

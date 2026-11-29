@@ -1,5 +1,5 @@
 {
- "stand": "2026-11-28",
+ "stand": "2026-11-29",
  "eintraege": {
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
@@ -1151,6 +1151,100 @@
    "wert": 0.3,
    "beleg": "ANNAHME 28.11.: Sicherheitsabstand ueber der berechneten Traufschatten-Grenze",
    "wirkung": "Beginn des ausgewerteten Silhouettenteils"
+  },
+  "tools/viewer_v2_bauen.py:KAM_TIEFE_M": {
+   "klasse": "A",
+   "wert": 0.8,
+   "beleg": "29.11.: reine Anzeigegroesse (Pyramidentiefe der Kamerasymbole im 3D-Viewer), keine Messgroesse",
+   "wirkung": "nur Darstellung im Viewer, kein Tor, keine Gestalt"
+  },
+  "tools/viewer_v2_bauen.py:STEG_RAND_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 29.11. (Kommentar im Code): Kamera 'auf dem Steg' = im Streifen +1 m; sollte aus der Lagestreuung der Kameras folgen",
+   "wirkung": "nur Filter 'Kameras am Steg' im Viewer, kein Tor, keine Gestalt"
+  },
+  "tools/viewer_v2_bauen.py:BLICK_MAX_M": {
+   "klasse": "B",
+   "wert": 60.0,
+   "beleg": "ANNAHME 29.11.: groesste Entfernung, bis zu der 'Blick auf Steg' (optische Achse trifft den Streifen) gezaehlt wird; sollte aus den Kameraabstaenden folgen",
+   "wirkung": "nur Filter 'Blick auf Steg' im Viewer, kein Tor, keine Gestalt"
+  },
+  "tools/normteil_massstab.py:MIN_KAM": {
+   "klasse": "A",
+   "wert": 4,
+   "beleg": "Kreis im Raum hat 6 Unbekannte; >= 4 Kameras noetig (Definitionsgroesse der Anpassung)",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:MIN_D_PX": {
+   "klasse": "B",
+   "wert": 24,
+   "beleg": "ANNAHME 29.11.: kleinste Scheibe, die als Kandidat fuer die LAGE zaehlt (Rand < 4 %); Messung selbst erst ab D_PX_MESS",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:K_SIGMA": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Faktor des Urteils",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:RAND_PX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "systematische Randlage des Farbrands; hergeleitet am synthetischen Test test_normteil_massstab A (+0,5 % bei ~300 px Durchmesser), sollte je Foto aus der Kantenschaerfe folgen",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:ROT_S_MIN": {
+   "klasse": "B",
+   "wert": 85,
+   "beleg": "gemessen 29.11. am echten Zeichen: ausgeblichene Folie S 95-116; ANNAHME als untere Grenze",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:ROT_H_UNTEN": {
+   "klasse": "B",
+   "wert": 165,
+   "beleg": "gemessen 29.11.: Verkehrsrot OpenCV-H 171-172 (blaustichig), Sandstein H 4-15; ANNAHME Fensterbreite",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:ROT_H_OBEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "wie ROT_H_UNTEN (oberes Ende des Rot-Fensters ueber den Nullpunkt)",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:WEISS_MIN": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "Querbalken des Zeichens 267 ~ 9 % der Scheibe; ANNAHME 6 % als Mindestanteil heller Pixel",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:D_PX_MESS": {
+   "klasse": "B",
+   "wert": 100.0,
+   "beleg": "folgt aus RAND_PX und dem Ziel 1 % Randlage (RAND_PX / 0,01); Ziel: 3 % Massstabsfehler sicher sehen",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:SUCH_BREITE": {
+   "klasse": "A",
+   "wert": 1600,
+   "beleg": "Rechenraster des Suchbilds; der Rand wird danach im vollen Ausschnitt neu angepasst",
+   "wirkung": "nur das Massstab-Urteil aus dem Normteil (Pruefung), keine Gestalt"
+  },
+  "tools/normteil_massstab.py:RONDEN_MM": {
+   "klasse": "A",
+   "wert": [
+    420.0,
+    600.0,
+    750.0
+   ],
+   "beleg": "Normgroessen der Ronde nach VzKat/StVO (Groesse 1/2/3), Definitionsgroesse",
+   "wirkung": "Bezugsmass des Massstab-Urteils, keine Gestalt"
+  },
+  "tools/normteil_massstab.py:MIN_SERIEN": {
+   "klasse": "A",
+   "wert": 2,
+   "beleg": "kleinste Zahl unabhaengiger Aufnahmeserien, aus der eine Streuung schaetzbar ist (Definitionsgroesse)",
+   "wirkung": "nur das Massstab-Urteil, keine Gestalt"
   }
  },
  "weitere": [
