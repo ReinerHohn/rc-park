@@ -20,7 +20,7 @@ Belegt die gemeinsame GPU-Schlange (gpu_slot). Exit 0 = gelaufen (Bericht, kein 
 """
 import sys, os, json, glob, argparse, tempfile, subprocess, time, numpy as np, cv2, trimesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import foto_diff as FD, fehlteile_finden as FF, render_kern as RK
+import foto_diff as FD, fehlteile_finden as FF, render_kern as RK, stoer_sicht as SS
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # METRIK-VERSION (Cache-Schluessel!): bei JEDER Aenderung der Bewertung hochzaehlen. bauteil_kreis.py liest die Zeile per Regex (^METRIK = "...").
@@ -150,6 +150,27 @@ def flecken(maske, pos, n=3, min_px=40):
     return out
 
 
+def teil_kern(vis, SMC, mkp, fkp, dF, dM, schwelle, min_px, festbereich, sicht_min=SS.SICHT_MIN):
+    """Kern der Bewertung je Teil und Foto (ausgelagert 29.11.2026 fuer den synthetischen Test tools/test_stoer_sicht.py): Teilbereich ms = sichtbarer Bereich
+    + 3 px; Stoermaske SMC (True = Stoerer): Pixel darin zaehlen weder als Foto- noch als Modellkante. None = nicht beurteilbar.
+    29.11.2026 (Laubfoto fenster_f01, F1 0,94): bleibt nach der Maske weniger als sicht_min des Teilbereichs frei, ist das Foto fuer dieses Teil
+    AUSGESCHLOSSEN -> {'ausgeschlossen': True, 'sicht_maske': Anteil}. Ohne Maske (SMC None) unveraendert."""
+    ms = cv2.dilate(vis.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    ms, frei, gewertet = SS.zone_maskieren(ms, SMC, sicht_min)   # Stoermaske: Pixel in der Maske zaehlen weder als Foto- noch als Modellkante
+    if not gewertet: return dict(ausgeschlossen=True, sicht_maske=round(frei, 3))
+    mk_t, fk_t = mkp & ms, fkp & ms
+    # FEHLENDES TEIL IM FESTBEREICH (11.11., Dienste a030758: vorher nur 2 von 9 Fotos beurteilt, weil vor glatter Wand kaum Modellkanten):
+    # mit --bereich_von zaehlt ein Foto mit genug FOTOkanten auch ohne Modellkanten - Recall ~0 senkt F1, Praezision traegt mit Gewicht mk_px (0) nichts bei.
+    if fk_t.sum() < min_px or (mk_t.sum() < min_px and not festbereich): return None
+    return dict(ms=ms, mk_t=mk_t, fk_t=fk_t, ok_m=dF[mk_t] < schwelle, ok_f=dM[fk_t] < schwelle, **({"sicht_maske": round(frei, 3)} if frei is not None else {}))
+
+
+def stoermaske_standard():
+    """Standard des Schalters --stoermaske: seit 29.11.2026 'an' (tools/stoer_sicht.modus, RCPARK_STOERMASKE=aus = alter Weg fuer A/B).
+    Ohne Maskendatei fuer ein Foto: Zahlen wie ohne Maske, aber Warnzeile + erg['stoermaske_fehlt'] (nie still)."""
+    return SS.modus()
+
+
 def objekt_name(o):
     """Objekt-NAME (Ordner unter modelle/). 24.11.2026 (Kette 1122zb, Stufe konvergenz): konvergenz.py gab den Pfad 'modelle/<obj>/objekt.json' (wie alle
     anderen Werkzeuge dort) -> 'modelle/modelle/<obj>/objekt.json/objekt.json' FileNotFoundError, feines F1 aller Seiten 'kein Beleg (Datendecke)'.
@@ -167,9 +188,10 @@ def main(argv=None):
     ap.add_argument("--min_px", type=int, default=150, help="Mindestzahl Kantenpixel je Teil und Foto, sonst nicht beurteilbar")
     ap.add_argument("--sigma_fest", choices=["an", "aus"], default=os.environ.get("RCPARK_SIGMA_FEST", "aus"), help="dmed/sigma je Foto aus Referenz-STL (Metrik v3, Standard) statt aus dem aktuellen Modell (v2)")
     ap.add_argument("--sigma_dir", default=os.environ.get("RCPARK_SIGMA_DIR"), help="Ordner mit ref.stl und dmed_*.json (Standard /media/oem/scan/rc-park_tmp/fotoform_cache/sigma_<objekt>)")
-    ap.add_argument("--stoermaske", choices=["an", "aus"], default=os.environ.get("RCPARK_STOERMASKE", "aus"),
-                    help="Stoermaske (tools/foto_stoermaske.py: Menschen/Fahrzeuge/Schilder/Moebel/Pflanzen/Fahnen): Foto- UND Modellkantenpixel in der Maske zaehlen nicht. Standard aus = bitgleich zum Ist. Auch RCPARK_STOERMASKE=an")
+    ap.add_argument("--stoermaske", choices=["an", "aus"], default=stoermaske_standard(),
+                    help="Stoermaske (tools/foto_stoermaske.py: Menschen/Fahrzeuge/Schilder/Moebel/Pflanzen/Baeume/Fahnen): Foto- UND Modellkantenpixel in der Maske zaehlen nicht; Foto fuer ein Teil ausgeschlossen, wenn < stoer_sicht.SICHT_MIN frei. Standard an seit 29.11.2026 (ohne Maskendatei bitgleich + Warnzeile); RCPARK_STOERMASKE=aus = alter Weg")
     ap.add_argument("--stoermaske_dir", default=os.environ.get("RCPARK_STOERMASKE_DIR"), help="Maskenordner (Standard /media/oem/scan/rc-park_tmp/stoermaske); Dateien <dir>/<objekt>/<foto>.png")
+    ap.add_argument("--stoermaske_objekt", help="Objektname der Masken (Standard = objekt; Spiegel-Objekte wie _dv_<obj>_<pid> des Dreiervergleichs lesen die Masken des Originals)")
     ap.add_argument("--fein", choices=["an", "aus"], default=os.environ.get("RCPARK_FEIN", "an"), help="Nebenzahl f1_fein (voll aufgeloeste Kanten, Hauptzahl F1 unveraendert); auch RCPARK_FEIN=aus")
     ap.add_argument("--fein_n", type=int, default=5, help="SPEC_FEINSUCHE: Zahl der groessten Fein-Fehlflecken je Teil und Foto (Standard 5 war an 32/36 Fotos ausgeschoepft: kleinste Fleck ~1000 px)"); ap.add_argument("--fein_min_px", type=int, default=30)
     ap.add_argument("--fein_rand_m", type=float, default=0.0, help="SPEC_FEINSUCHE: > 0 = Zusatzfeld flecken_fein_rand (Feinkanten bis diesen Abstand in METERN ausserhalb der Modellsilhouette, z. B. Drachen vor Himmel; Weltpunkt = naechster Modelltreffer); 0 = aus, Hauptzahlen unberuehrt")
@@ -230,7 +252,9 @@ def main(argv=None):
     SM_ON = a.stoermaske == "an"
     if SM_ON:
         import foto_stoermaske as FS
-        erg["metrik"] += "_stoermaske"; erg["stoermaske"] = a.stoermaske_dir or FS.CACHE; erg["stoermaske_fehlt"] = []   # eigene Metrik-Version: nie mit Listen ohne Maske mischen
+        # 29.11.2026: Etikett '_stoermaske' erst am Ende und nur, wenn mindestens EIN Foto maskiert gemessen wurde (ohne Maskendatei = alte Zahlen, altes Etikett, aber Warnzeile)
+        erg["stoermaske"] = a.stoermaske_dir or FS.CACHE; erg["stoermaske_fehlt"] = []; erg["stoermaske_genutzt"] = []; erg["stoermaske_ausgeschlossen"] = {}
+        SM_OBJ = a.stoermaske_objekt or a.objekt
     if phantom: erg["phantom"] = phantom   # nur Bereich des Nachher-Teils, Vorher-Modell ohne dieses Teil
     if a.bereich_von: erg["bereich_von"] = a.bereich_von   # F1 in Vereinigungsbereich: NICHT mit Listen ohne dieses Feld vergleichen/mischen (nur vorher/nachher-Paar eines Tors)
     _td = "/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan") else None   # nie Root-Platte (10.11.: 76 Reste = 4,1 GB in /tmp, Root 5 GB)
@@ -324,9 +348,9 @@ def main(argv=None):
             C = (slice(cy0, cy1), slice(cx0, cx1))
             SMC = None
             if SM_ON:
-                _sm = FS.maske_laden(a.objekt, nr, W, H, a.stoermaske_dir or FS.CACHE)
+                _sm = FS.maske_laden(SM_OBJ, nr, W, H, a.stoermaske_dir or FS.CACHE, kk=kk)
                 if _sm is None: erg["stoermaske_fehlt"].append(nr); print(f"WARNUNG: keine Stoermaske fuer {nr} (Foto unmaskiert gemessen)", flush=True)
-                else: SMC = _sm[C]
+                else: SMC = _sm[C]; erg["stoermaske_genutzt"].append(nr)
             gray_c = cv2.cvtColor(FF.foto_entzerren(im0_voll, kk)[0][C], cv2.COLOR_BGR2GRAY) if FEIN else None   # Fotokanten wie foto_diff aus dem ENTZERRTEN Foto (Renderer = Lochkamera)
             mkp, fkp = mkp[C], fkp[C]; dF, dM = dF16[C].astype(np.float32), dM16[C].astype(np.float32); im0 = im0[C]
             pos = pos[cy0:cy1, cx0:cx1]; pos = pos.cpu().numpy() if hasattr(pos, "cpu") else np.ascontiguousarray(pos)
@@ -339,13 +363,11 @@ def main(argv=None):
             Hc, Wc = mkp.shape
             for name, sv in sichtbar.items():
                 by0, by1, bx0, bx1 = sv["box"]; vis = np.zeros((Hc, Wc), bool); vis[by0 - cy0:by1 - cy0, bx0 - cx0:bx1 - cx0] = sv["vis"]; vw = sv["vw"]
-                ms = cv2.dilate(vis.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
-                if SMC is not None: ms &= ~SMC   # Stoermaske: Pixel in der Maske zaehlen weder als Foto- noch als Modellkante
-                mk_t, fk_t = mkp & ms, fkp & ms
-                # FEHLENDES TEIL IM FESTBEREICH (11.11., Dienste a030758: vorher nur 2 von 9 Fotos beurteilt, weil vor glatter Wand kaum Modellkanten):
-                # mit --bereich_von zaehlt ein Foto mit genug FOTOkanten auch ohne Modellkanten - Recall ~0 senkt F1, Praezision traegt mit Gewicht mk_px (0) nichts bei.
-                if fk_t.sum() < a.min_px or (mk_t.sum() < a.min_px and not a.bereich_von): continue
-                ok_m, ok_f = dF[mk_t] < a.schwelle, dM[fk_t] < a.schwelle
+                K_ = teil_kern(vis, SMC, mkp, fkp, dF, dM, a.schwelle, a.min_px, bool(a.bereich_von))
+                if K_ is None: continue
+                if K_.get("ausgeschlossen"):   # 29.11.2026: Zone hinter Laub/Menschen/... - Foto zaehlt fuer dieses Teil nicht (nie Bestfoto)
+                    erg["stoermaske_ausgeschlossen"].setdefault(name, {})[nr] = K_["sicht_maske"]; continue
+                ms, mk_t, fk_t, ok_m, ok_f = K_["ms"], K_["mk_t"], K_["fk_t"], K_["ok_m"], K_["ok_f"]
                 rot = mk_t & (dF >= a.schwelle); gelb = fk_t & (dM >= a.schwelle)
                 if kap:
                     mh_t, fh_t = mkh & ms, fkh & ms
@@ -359,7 +381,7 @@ def main(argv=None):
                 fl_r, fl_g = flecken(rot, pos), flecken(gelb, pos)
                 for fl_ in fl_r + fl_g: fl_["bbox_px"][0] += cx0; fl_["bbox_px"][1] += cy0   # zurueck in Bildkoordinaten des ganzen Fotos
                 e = {**hw, "praez": round(float(ok_m.mean()), 3) if ok_m.size else 0.0, "recall": round(float(ok_f.mean()), 3), "mk_px": int(mk_t.sum()), "fk_px": int(fk_t.sum()), "sicht_px": int(vis.sum()), "wolke_verd_px": vw,
-                     "rot": fl_r, "gelb": fl_g}
+                     "rot": fl_r, "gelb": fl_g, **({"sicht_maske": K_["sicht_maske"]} if "sicht_maske" in K_ else {})}
                 if FEIN and sv["mf"] is not None:
                     mfb, tolpx = sv["mf"]; mfm = np.zeros((Hc, Wc), bool); mfm[by0 - cy0:by1 - cy0, bx0 - cx0:bx1 - cx0] = mfb
                     mfm &= ms; ff = feinkanten_foto(gray_c, ms) & ms
@@ -398,7 +420,10 @@ def main(argv=None):
     if TEIL and os.path.exists(TEIL):   # Wiederaufnahme: abgebrochener Lauf zum selben STL
         try:
             alt = json.load(open(TEIL))
-            if alt.get("stl_sha") == erg["stl_sha"] and alt.get("metrik") == erg["metrik"] and alt.get("metrik_fein") == erg.get("metrik_fein"): erg["fotos"], erg["teile"] = alt["fotos"], alt["teile"]; print("Wiederaufnahme:", sum(isinstance(v, dict) for v in alt["fotos"].values()), "Fotos fertig", flush=True)
+            if alt.get("stl_sha") == erg["stl_sha"] and alt.get("metrik") == erg["metrik"] and alt.get("metrik_fein") == erg.get("metrik_fein"):
+                erg["fotos"], erg["teile"] = alt["fotos"], alt["teile"]; print("Wiederaufnahme:", sum(isinstance(v, dict) for v in alt["fotos"].values()), "Fotos fertig", flush=True)
+                for k_ in ("stoermaske_fehlt", "stoermaske_genutzt", "stoermaske_ausgeschlossen"):
+                    if k_ in erg and k_ in alt: erg[k_] = alt[k_]
         except Exception: pass
     import torch
     for nr in fotos:
@@ -433,6 +458,11 @@ def main(argv=None):
         if mv_ and fv_:
             pv = sum(v["praez_v"] * v["mkv_px"] for v in vv) / mv_; rv = sum(v["recall_v"] * v["fkv_px"] for v in vv) / fv_
             je["_gesamt"].update({"praez_v": round(pv, 3), "recall_v": round(rv, 3), "f1_v": round(2 * pv * rv / (pv + rv), 3) if pv + rv else 0.0, "fotos_v": len(vv)})
+    if SM_ON:   # 29.11.2026: Stoermasken-Bilanz immer als Zeile (nie still)
+        if erg["stoermaske_genutzt"]: erg["metrik"] += "_stoermaske"   # eigene Metrik-Version: nie mit Listen ohne Maske mischen
+        n_aus = sum(len(v) for v in erg["stoermaske_ausgeschlossen"].values())
+        print(f"STOERMASKE: {len(erg['stoermaske_genutzt'])} Fotos maskiert, {len(erg['stoermaske_fehlt'])} OHNE Maske (unmaskiert gemessen), {n_aus} Teil-Foto-Paare wegen Maske ausgeschlossen "
+              f"(frei < {SS.SICHT_MIN:.0%} des Teilbereichs)", flush=True)
     if a.aus: json.dump(erg, open(a.aus, "w"), ensure_ascii=False, indent=1)
     print(f"{'Teil':30s} {'Fotos':>5s} {'Praez':>6s} {'Recall':>6s} {'F1':>6s}")
     for name, je in sorted(((k, v) for k, v in erg["teile"].items() if "_gesamt" in v), key=lambda kv: kv[1]["_gesamt"]["f1"]):

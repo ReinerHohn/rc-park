@@ -1,0 +1,22 @@
+# Logbuch Störmaske in Messung und Formstufe, 29.11.2026 (Agent im Worktree, nur Code + synthetische Tests)
+Anlass (Nutzer 29.11.: "Also wird es Sinn machen, dass man Baumfotos filtert"): Bei fenster_f01 (Schwabentor) zeigt ein reines Laubfoto online_orig__od_03 F1 0,94 (V3) bzw. 0,86 (Kette) und war das „Bestfoto“. Laub hat überall Kanten, deshalb gilt jede Modellkante als bestätigt.
+Fehlerklasse: Verdeckung durch Dinge, die das Modell nie hat, wird in Messung UND Formstufe nicht ausgeschlossen.
+
+## Fehler und Grenzen zuerst
+- Echte A/B-Messung NICHT gefahren (lokal lief Kette 1129b). Auf diesem Rechner fehlen die SegFormer-Gewichte (nvidia/segformer-b4-finetuned-ade-512-512, nur OWLv2 in /media/oem/scan/hf_cache). Die Kettenstufe `stoermaske` endet hier mit rc 1, die Kette meldet das rot.
+- In foto_stoermaske braucht „tree“ Bodenkontakt (Schutz gegen maskierte Wappen). Ein reines Laubfoto ohne sichtbaren Stamm wird deshalb vielleicht NICHT maskiert. Ungeprüft, das soll die Pod-Messung zeigen.
+- Nicht verdrahtet: das foto_diff-Fototor (foto_tor_bezug), das Wandbild (fassade_ortho/fassade_fein), ebene_sicht (Sicht am Foto) und andere Leser von kanten/stabil (kanten_features, rippen_f1 ...).
+- Maskierte Nachbarpixel im Sweep zählen als „keine Kante“, ihr Nenner bleibt gleich. Das ist strenger als nötig und erzeugt nie einen Scheinbeleg.
+- Voller Schnelltest nicht gefahren (Kette lief). Ein versehentlich gestarteter Lauf wurde nach ca. 1 min abgebrochen.
+
+## Was gebaut wurde
+- `tools/stoer_sicht.py`: Schalter RCPARK_STOERMASKE (Standard an), SICHT_MIN 0,5 (Mehrheitsdefinition, Register), Zone maskieren, Rohmasken auf Stabilkarten.
+- `teil_fotoform.teil_kern`: Foto für ein Teil ausgeschlossen, wenn weniger als 50 % frei → `stoermaske_ausgeschlossen`. Etikett `_stoermaske` nur, wenn eine Maske benutzt wurde. Zeile „STOERMASKE: n maskiert, m OHNE Maske, k ausgeschlossen“. `--stoermaske_objekt`.
+- `foto_stoermaske --roh --ausrichtung --bilder`: Rohmasken ohne K-Dateien. `maske_laden` entzerrt Rohmasken mit k1.
+- `kanten_tiefe_sweep_flaeche`: maskierte Stabilkarten-Pixel werden 0, dazu `<out>.stoermaske.json`. Die Kantenstufe übernimmt den Block `stoermaske` in den kanten_bericht.
+- `gesamtkette`: Stufe `stoermaske` nach kanten_mit_zusatz und vor der Kantenstufe, `RCPARK_STOERMASKE_ROH` für alle Folgestufen. Rote Notizen bei fehlenden Masken.
+- Dreiervergleich: `--stoermaske an|aus`. Je Zone steht „Fotos gewertet / wegen Maske ausgeschlossen“. Ausgeschlossene Fotos stehen nie in f1_je_foto, können also kein Bestfoto sein.
+
+## Tests
+- `tools/test_stoer_sicht.py` (im Schnelltest). ROT am alten Code: /media/oem/rcdaten/tmp/agent_stoermaske_1129/rot_alt.log (8 FEHLER, u. a. „a Standardweg: ... (Ergebnis: F1 0.93 gewertet)“, „d ... (658 Punkte < 5 cm, Grenze 20)“). GRÜN: gruen.log (BESTANDEN).
+- test_kantenstufe_kreis, test_kantenstufe_traufzone, test_bestand_tor_buendel, test_tor_wirkung, test_schwellen_beleg: bestanden.

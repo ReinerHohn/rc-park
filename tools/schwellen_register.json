@@ -1245,6 +1245,12 @@
    "wert": 2,
    "beleg": "kleinste Zahl unabhaengiger Aufnahmeserien, aus der eine Streuung schaetzbar ist (Definitionsgroesse)",
    "wirkung": "nur das Massstab-Urteil, keine Gestalt"
+  },
+  "tools/stoer_sicht.py:SICHT_MIN": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Mehrheitsdefinition (wie ebene_sicht POSE_MEHRHEIT, rund_aus_umriss PROBE_OEFFNUNG_ANTEIL): ein Foto urteilt ueber eine Zone nur, wenn nach der Stoermaske die Mehrheit ihres sichtbaren Teilbereichs frei bleibt - sonst bestimmt die Maske mehr als das Foto (29.11.2026, Laubfoto fenster_f01 Schwabentor F1 0,94). Test tools/test_stoer_sicht.py a/c (frei 0,18 ausgeschlossen, 0,71 gewertet)",
+   "wirkung": "Messung: welche Fotos fuer eine Zone zaehlen (teil_fotoform -> Foto-Tor, bestand_tor, Dreiervergleich); keine Gestalt"
   }
  },
  "weitere": [
