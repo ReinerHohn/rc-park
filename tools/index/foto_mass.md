@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (127)
+# Werkzeuge: foto_mass (128)
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
 - `tools/bilder_holen.py` [seg] bilder_holen.py - PIPELINE-SCHRITT: Fotos einer Attraktion aus freien Quellen holen - nur die mit MEHRWERT fuer die Fotowolke.
@@ -101,6 +101,7 @@
 - `tools/netz_verfeinern.py` [seg] netz_verfeinern.py - Netz REGIONWEISE gegen Fotokanten verfeinern (differenzierbares Rendern, PyTorch3D 0.7.9, BSD-3). venv-seg/bin/python -W ignore -I tools/netz_verfeinern.py obj
 - `tools/netz_vergleich.py` [col] netz_vergleich.py - GENERISCH: zwei Ausrichtungen DESSELBEN SfM-Netzes im Modellsystem vergleichen (gleiche Bildnamen, gleiche Punkt-IDs).
 - `tools/netz_winding.py` [gen] netz_winding.py - Netz mit Luecken/Selbstdurchdringung -> wasserdicht per Generalized Winding Number + Marching Cubes. Test BS40 (7.11.): behaelt die Form des besten Diff-Netzes (m
+- `tools/normteil_massstab.py` [seg] normteil_massstab.py - MASSSTAB AUS EINEM NORMTEIL IM BILD: rundes Verkehrszeichen (rote Scheibe, z. B. Zeichen 267) als unabhaengiges Gebaeudemass (29.11.2026). Synonyme: Verkehrs
 - `tools/reproj_je_foto.py` [col] reproj_je_foto.py - Reprojektionsfehler JE FOTO aus einem COLMAP-Modell (Kamera-Qualitaet; Nutzerauftrag 7.11.). /media/oem/scan/venv-colmap/bin/python -I tools/reproj_je_foto.py S
 - `tools/sam_mehrfoto_3d.py` [seg] 3D-Objekte aus der Wolke per SAM auf vielen kalibrierten Fotos (Nutzer 9.11.: 'das reale 3D-Objekt so wie es die Wolke darstellt'). Je Foto SAM-Masken (grob->fein, kleinere uebersc
 - `tools/schwerkraft_je_bild.py` [col] schwerkraft_je_bild.py - Schwerkraft (Richtung 'unten') JE BILD aus den senkrechten Kanten, fuer den globalen Mapper (GlobalMapper.ra_use_gravity 1).

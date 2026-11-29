@@ -75,3 +75,18 @@ Fund beim Lesen: der Nachweisbefehl der Spec `python3 -I tools/quellen_waechter.
   Fuer die Splitter (Teile-Waechter in `kneifkanten_schliessen`) gibt es KEINEN roten Test - nur am echten Bau belegt.
 - Neuer Befund des Agenten (nicht behoben): Relieftiefe w01 = Median des Wolken-Reliefs je Fotostein -> Wolke als Gestalt (R7).
 - Gebaut auf dem eingefrorenen Stand 1129a, kein Kettenlauf; `wand_dicke_tor` nicht gefahren. **Status**: offen.
+
+## R2 Nachtrag 29.11. - Gebaeudemass aus dem Verkehrszeichen (Idee Nutzer: "Ich habe doch dieses Verkehrsschild")
+Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`, im Schnelltest). Zeichen 267 an der Nordwand (Modell x 3,43 / y 19,15 / z 2,94 m).
+- **Messung** (`modelle/schwabentor-1122/audit/normteil_massstab.json`, woertlich): `895 Fotos durchsucht, 432 rote Ellipsen in 252 Fotos` ·
+  `NORMTEIL-MASSSTAB: rote Scheibe 0.5702 m (+- 0.0039, 16 Kameras, Blick [6.7, 58.6] Grad), Platte/Rot 1.066 (gemessen am Nahfoto ...) -> Platte 0.6079 m gegen Norm 600 mm: k 0.9871 +- 0.0093 -> vereinbar`.
+  Je Kamera 0,5485 .. 0,5842 m (16 Werte, Scheibe 104..424 px); Platte/Rot je Nahfoto 1,066 / 1,055 / 1,066. Kontrollbild angesehen: der rueckprojizierte Kreis liegt in den scharfen Fotos auf dem Rand.
+- **Lesart**: k = Norm / gemessen. 0,987 +- 0,009 heisst: kein Massstabsfehler nachweisbar (Rahmen hoechstens ~1 % zu gross). Der Laser-Faktor des Hoehen-Tors (k 0,969) liegt 1,9 Sigma daneben.
+  Das stuetzt den Befund "Dachform, nicht Massstab".
+- **Rote Probe** (synthetisch, `test_normteil_massstab.py`): `ok B ROTE PROBE Rahmen 4 % zu gross: k 0.9528 +- 0.0035 (Soll 0.9615), modell_zu_gross`; `ok A Rahmen richtig: ... k 0.9909 +- 0.0037, vereinbar`;
+  `ok D nur 3 Kameras -> kein Urteil`. Das Werkzeug schaetzt k im Test 0,5-0,9 % zu klein (Farbrand sitzt aussen) - echtes k also eher 0,99-1,00.
+- **Verworfene Laeufe (ehrlich)**: Lauf 1 und 2 liefen ins Zeitlimit (Rotfilter traf den Sandstein, 2 s je Foto). Lauf 3: Kreis sichtbar zu klein (0,4637 m, Klasse nicht eindeutig) -
+  Ursache kleine/ferne Scheiben und Handyfotos mit schlechter Lage in der Anpassung; Fix: nur Scheiben >= 100 px messen, Farbton statt Saettigung (Folie ausgeblichen, S 95-116).
+- **Grenzen**: ein Mass in 2,9 m Hoehe, waagrecht wie senkrecht in der Schildebene - es eicht den Rahmen am Sockel, nicht getrennt die Hoehe ueber 40 m (dafuer bleibt das Massstab-Tor Traufe/Dach).
+  Randrest der Anpassung 5 cm (einzelne Halb-Ellipsen in 4 von 16 Fotos). Vor-Ort-Messung der Durchfahrt bleibt die staerkere Gegenprobe (Nutzer: "Beides").
+- **Status R2**: Massstab mit Gebaeudemass geeicht = belegt in 2 Runden (Messung + rote Probe), Runde 3 (Widerlegungsversuch) offen. `HOEHEN-TOR bestanden` weiter NICHT erfuellt (Dachform, Agent laeuft).

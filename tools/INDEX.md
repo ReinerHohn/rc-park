@@ -2,7 +2,7 @@
 Umgebung: col = /media/oem/scan/venv-colmap (pycolmap), seg = /media/oem/scan/venv-seg (torch/CUDA), gen = ~/.venvs/rcpark (trimesh), - = beliebig.
 Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools/index/*.md`. Einstieg der Kette: tools/gesamtkette.py, ./0-3d-modell.sh.
 
-- test (299) -> `tools/index/test.md`
+- test (300) -> `tools/index/test.md`
 - kette_einstieg (12) -> `tools/index/kette_einstieg.md`
 - alt_objekte_frueher (26) -> `tools/index/alt_objekte_frueher.md`
 - sfm_mapper (64) -> `tools/index/sfm_mapper.md`
@@ -10,7 +10,7 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - lage_ausrichtung (59) -> `tools/index/lage_ausrichtung.md`
 - fassade_relief (71) -> `tools/index/fassade_relief.md`
 - kanten_linien (62) -> `tools/index/kanten_linien.md`
-- foto_mass (127) -> `tools/index/foto_mass.md`
+- foto_mass (128) -> `tools/index/foto_mass.md`
 - bauteil_generator (69) -> `tools/index/bauteil_generator.md`
 - druck_stl (42) -> `tools/index/druck_stl.md`
 - pruefung_abnahme (44) -> `tools/index/pruefung_abnahme.md`
