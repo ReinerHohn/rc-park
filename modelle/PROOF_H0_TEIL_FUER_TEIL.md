@@ -54,3 +54,15 @@ Fund beim Lesen: der Nachweisbefehl der Spec `python3 -I tools/quellen_waechter.
   `elemente.json#112 Dach als Schichtprofil ab z 37.0 m ... Gestalt aus dichte Wolke/LoD2/DOM1` (Dach; an den Dach-Agenten gemeldet). Die Spec nannte "5 rot" - gemessen sind 9.
 - Mein Fehlaufruf hatte je eine 170-Byte-Datei `modelle/audit/quellen_waechter.json` im Repo und im eingefrorenen Stand angelegt; beide wieder entfernt (Stand unveraendert).
 - **Status**: Werkzeugfix belegt in 2 Runden (Rot/Gruen); unabhaengiger Widerlegungsversuch folgt mit Schritt R3. Voller Schnelltest: laeuft nach Ende des fremden Teilbaus.
+
+## Vorarbeit zu R12 - Ostseite (f02 = -y = Ost laut `objekt.json seiten_konvention`), nur gelesen, 29.11.
+- **Abdeckung vorher** (`audit/seiten_luecken.json`, Lauf 1129a, woertlich): f00 `abdeckung 0.999`, f01 `0.999`, f03 `0.991`, f02 `abdeckung 0.395` ·
+  `ohne_daten_m2 259.2` · `verdeckt_nachbar_m2 189.7` · `ohne_daten_frei_m2 73.8` · `zone_ohne_daten {'z_von': 17.72, 'z_bis': 23.87, 'm2': 53.8}` · `ungesehen []` · `teilweise [2]`.
+  189,7 m2 der Ostwand liegen hinter dem Nachbarhaus (nie fotografierbar -> bleibt "nicht belegt"), 73,8 m2 sind frei, aber ohne Daten.
+- **Bestand ausgereizt (D6)**: `seiten_luecken.json` `fotobestand 1189`, Nachholen `_rc 3 'kein messbarer Gewinn'` (Ergebnis vom 28.11. 19:24 weiterverwendet, Eingaben unveraendert).
+- **Formstufe Ost rot**: Kettenbericht `bauplan_sweep_f02` rc 4: "Wandebene: haeufigste sichere Tiefe +2.40 m gegen die Fassadenebene (LoD2) ... 10 % der sicheren Zellen liegen auf
+  der Wandtiefe (Tor >= 35 %) ... NICHT BELASTBAR". Ursache der +2,40 m nicht geklaert (ANNAHME: Nachbardach statt Turmwand) - offen fuer R12.
+- **Fotoauftrag** liegt aus dem Kettenlauf vor: `modelle/schwabentor-1122/audit/foto_auftrag.{md,png,json}` (29.11. 05:57, 8 Standpunkte mit GPS/Richtung/Neigung/Skizze,
+  Luecke "Ostseite ueber 29 m: 206 Punkte je m2 = 3,3 % der bestbelegten Wand"). Am 29.11. mit der Bitte um das Gebaeudemass (O3) an den Nutzer geschickt.
+- Falscher Alarm vermieden: der `KeyError: 'dl_commons__000_...Württemberg...'` im Kettenbericht stammt aus Lauf 1122n (22.11.), nicht aus 1129a.
+- **Status**: offen (keine Beweisrunde; Nachweis "Abdeckung nachher" braucht die neuen Fotos).
