@@ -598,9 +598,11 @@ def wand_gerade_aus_sonden(P_, laenge, min_dreh=0.03, max_rest=0.015, min_sonden
     m_ = float(np.median(sl)); c_ = float(np.median(ww - m_ * uu)); r_ = np.abs(ww - (c_ + m_ * uu)); rest = float(np.max(r_)); anteil = float(np.mean(r_ <= max_rest))
     gang = abs(m_) * float(laenge)
     if gang < min_dreh: return dict(gedreht=False, m=m_, c=c_, gang=gang, rest=rest, vermerk="")
-    if anteil < min_anteil: return dict(gedreht=False, m=m_, c=c_, gang=gang, rest=rest,
-                                        vermerk=f"Wand unruhig (nur {anteil:.0%} der Sonden <= {max_rest} m an der Geraden) - Gang {gang:.3f} m nicht als Drehung genommen, Sondentiefe Median")
-    return dict(gedreht=True, m=m_, c=c_, gang=gang, rest=rest, vermerk=f"Wand gedreht {np.degrees(np.arctan(m_)):+.2f} Grad gegen die Messebene (Gang {gang:.3f} m, {len(P_)} Sonden, {anteil:.0%} an der Geraden, groesster Rest {rest:.3f} m)")
+    streu_k = float(np.median(np.abs(ww - np.median(ww)))); streu_g = float(np.median(r_))   # Streuung um eine Konstante (parallel) bzw. um die Gerade
+    erklaert = streu_g <= max_rest and streu_k >= 2.0 * max(streu_g, 0.002)                # Gerade erklaert die Sonden klar besser als 'parallel'
+    if anteil < min_anteil and not erklaert: return dict(gedreht=False, m=m_, c=c_, gang=gang, rest=rest,
+                                        vermerk=f"Wand unruhig (nur {anteil:.0%} der Sonden <= {max_rest} m an der Geraden, Median-Rest {streu_g:.3f} gegen {streu_k:.3f} m parallel) - Gang {gang:.3f} m nicht als Drehung genommen, Sondentiefe Median")
+    return dict(gedreht=True, m=m_, c=c_, gang=gang, rest=rest, vermerk=f"Wand gedreht {np.degrees(np.arctan(m_)):+.2f} Grad gegen die Messebene (Gang {gang:.3f} m, {len(P_)} Sonden, {anteil:.0%} an der Geraden, Median-Rest {streu_g:.3f} gegen {streu_k:.3f} m parallel)")
 
 
 def wand_rahmen_gebaut(koerper, W, u0, u1, z_unten, z_oben, min_dreh=0.03, max_rest=0.015, anteile=(0.05, 0.16, 0.27, 0.38, 0.5, 0.62, 0.73, 0.84, 0.95)):

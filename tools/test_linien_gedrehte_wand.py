@@ -111,7 +111,7 @@ def relief_auf_gedrehter_wand(d, Wd, b):
     """(11) 29.11. abends (Pod-Vergleich Runde 3: Gesims West 'Wand unruhig (Sonden-Rest 0,031 > 0,015) - Gang 0,215 nicht als Drehung genommen'): auf der
     gedrehten Wand sitzen Reliefsteine (+-3 cm) -> die Sonden streuen, die Drehung (Gang 0,19 m) ist trotzdem eindeutig. Soll: gedreht, Vorstand ueberall 0,20 +- 0,04."""
     wand = wand_koerper(Wd, b)
-    for i, h in enumerate([0.0, 0.035, 0.0, 0.0, 0.0, 0.035, 0.035, 0.0, 0.0, 0.0, 0.035, 0.0]):          # Steinfeld unter dem Gesims (z 8..9,9), je 1 m
+    for i, h in enumerate([0.035, 0.0, 0.035, 0.0, 0.035, 0.035, 0.0, 0.035, 0.0, 0.0, 0.035, 0.035]):          # Steinfeld unter dem Gesims (z 8..9,9), je 1 m
         if h > 0: wand = wand + Wd.huelle([(u, z, w) for u in (i + 0.1, i + 0.9) for z in (8.0, 9.9) for w in (b * (u - 6.0) - 0.05, b * (u - 6.0) + h)])
     jd = os.path.join(d, "bau.json"); k, bel = BT.linien_aus_json(wand, jd); h_ = " ".join(str(x.get("hinweis", "")) for x in bel)
     vs = {u: vorstand(k, Wd, u) for u in (1.0, 6.0, 11.0)}
