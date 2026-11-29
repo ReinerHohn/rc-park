@@ -1481,8 +1481,12 @@ def main():
         sp_ = os.path.join(P, "sfm", "sparse", "0"); si_ = os.path.join(os.path.dirname(W_ANZ), "sicht.npz")      # Freiraum-Test: SfM-Beobachtungen durchleuchten Fahnen vor der Wand
         if os.path.exists(si_): os.remove(si_)
         if os.path.isdir(sp_) and os.path.exists(AU): lauf(B, "draehte_sicht", [PYC, "-I", "tools/wolke_draehte.py", si_, "--sicht_export", sp_, AU], log, ok=(0, 5))   # 5 = anderes SfM-Modell
-        lauf(B, "draehte", [PY, "-I", "tools/wolke_draehte.py", W, "--aus", os.path.dirname(W_ANZ), "--bericht", os.path.join(Z, "audit", "wolke_draehte.json"),
-                            "--bild", os.path.join(Z, "audit", "wolke_draehte.jpg")] + (["--farben", wf_] if os.path.exists(wf_) else []) + (["--sicht", si_] if os.path.exists(si_) else []), log)
+        c_dr = [PY, "-I", "tools/wolke_draehte.py", W, "--aus", os.path.dirname(W_ANZ), "--bericht", os.path.join(Z, "audit", "wolke_draehte.json"),
+                "--bild", os.path.join(Z, "audit", "wolke_draehte.jpg")] + (["--farben", wf_] if os.path.exists(wf_) else []) + (["--sicht", si_] if os.path.exists(si_) else [])
+        if os.environ.get("RCPARK_DRAEHTE_CACHE") == "1":                    # 29.11.2026 (1129a: 367 s, nur Anzeige): gleiche Wolke/Farben/Sicht + Code-Stand -> Ausgaben zurueck (tools/stufen_cache.py)
+            c_dr = __import__("stufen_cache").befehl("draehte_" + a.ziel, c_dr, [W] + ([wf_] if os.path.exists(wf_) else []) + ([si_] if os.path.exists(si_) else []), ["wolke_draehte.py"],
+                                                     [W_ANZ] + ([os.path.join(os.path.dirname(W_ANZ), os.path.basename(wf_))] if os.path.exists(wf_) else []) + [os.path.join(Z, "audit", "wolke_draehte.json"), os.path.join(Z, "audit", "wolke_draehte.jpg")], py="python3")
+        lauf(B, "draehte", c_dr, log)
         beleg(B, "draehte", [os.path.join(Z, "audit", "wolke_draehte.json"), W_ANZ], t_dr, folge="html zeigt die ungefilterte Wolke (Draehte/Oberleitung sichtbar)")
     if not (os.path.exists(W_ANZ) and os.path.exists(W) and os.path.getmtime(W_ANZ) >= os.path.getmtime(W)): W_ANZ = W   # Kopie fehlt/veraltet -> Original zeigen
     if dran("html"):

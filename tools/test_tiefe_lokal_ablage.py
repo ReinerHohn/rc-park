@@ -12,7 +12,7 @@ T_ der STL-Zentrierung; 1552425 <-> 1524080 Punkte) und der EINE Platz jedes Mal
 Aufruf: python3 -I tools/test_tiefe_lokal_ablage.py   (braucht numpy + cv2, wie tiefe_lokal)
 """
 import os, sys, hashlib, shutil, tempfile
-HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.environ.get("TEST_TIEFE_LOKAL_DIR") or HIER)
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.environ.get("TEST_TIEFE_LOKAL_DIR") or HIER); sys.path.insert(1, HIER)
 F = 0
 
 
@@ -31,7 +31,8 @@ def main():
         TL.zwischenstand_bereitstellen
     except (ImportError, AttributeError) as e:
         print(f"    FEHLER tiefe_lokal.zwischenstand_bereitstellen fehlt ({type(e).__name__}: {e}) - Zwischenstand nur in EINEM Platz"); print("1 Fehler"); return 1
-    W = tempfile.mkdtemp(prefix="test_tl_ablage_"); n = [0]
+    from pfade import temp_ordner
+    W = temp_ordner("test_tl_ablage_"); n = [0]
     def rechner(inhalt, ok=True):
         def f():
             n[0] += 1
