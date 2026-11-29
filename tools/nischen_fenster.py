@@ -443,6 +443,18 @@ def tiefe_einzeln(npz, f, ring=(0.1, 0.4), min_gut=0.3):
     d = float(np.median(w[fi & g]) - np.median(w[wr & g])); return dict(fenster_roh=round(d, 3), fenster=round(d, 3) if -1.0 < d < -0.02 else None)
 
 
+GESCHWISTER_TOL = 0.25   # Geschwister: Breite/Hoehe/Sohle je +-25 % (wie SUCH: so ungenau trifft ein Erkennerkasten die Kante; Kasten gegen Kasten verglichen)
+
+
+def geschwister_abweichung(Z, G):
+    """Groesste relative Abweichung zweier Zonen (u0,u1,z0,z1): Breite und Hoehe je Anteil an Z, Sohle als Anteil der Hoehe von Z."""
+    bz, hz = Z[1] - Z[0], Z[3] - Z[2]
+    return max(abs((G[1] - G[0]) - bz) / bz, abs((G[3] - G[2]) - hz) / hz, abs(G[2] - Z[2]) / hz)
+
+
+def geschwister_passt(Z, G, tol=GESCHWISTER_TOL): return geschwister_abweichung(Z, G) <= tol
+
+
 def _ueber(a, b): return min(a[1], b[1]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[2], b[2])
 
 
@@ -454,6 +466,7 @@ def fassade_auswerten(B, kaesten, npz, a, vorbauten=(), bilder=None, liste=()):
     lade = bilder if callable(bilder) else (lambda kasten: list(bilder or ()))     # bilder: Liste [(foto, Bild)] oder Lader(kasten) -> Liste
     ZA = [Z_[:4] for Z_ in zonen(kaesten)]                                 # 24.11.: Kaesten anderer Fenster/Nischen derselben Wand - nicht im weiten Wandring (tiefen)
     fremd = lambda n: [z_ for z_ in ZA if not _ueber(z_, (n["u0"], n["u1"], n["z0"], n["z1"]))]
+    zone_von = {}                                                          # id(Eintrag) -> Erkennerzone der Nische (Geschwister-Vergleich Kasten gegen Kasten)
     for A, I in paare(zonen(kaesten), a.flaeche_max_anteil):
         r = dict(zone_aussen=[round(x, 2) for x in A[:4]], zone_innen=[round(x, 2) for x in I[:4]], stimmen=[A[4], I[4]], art="paar")
         if vor(A): r["urteil"] = "uebersprungen: hinter einem Vorbau"; br.append(r); continue
@@ -464,18 +477,30 @@ def fassade_auswerten(B, kaesten, npz, a, vorbauten=(), bilder=None, liste=()):
         if "fehler" not in n: form_bestaetigen(n, bil, A[:4], innen=fi, **kw)
         t = tiefen(npz, n, f, fremd=fremd(n)) if (npz is not None and "fehler" not in n) else dict(nische=None, fenster=None); r["tiefe"] = t
         E.append(_eintrag(f, n, t, I[4], a, "nischen_fenster: Erkennerzone -> Umriss aus Kanten des 1-cm-Wandbilds -> Tiefe aus dem Ebenen-Sweep", r)); br.append(r)
+        zone_von[id(E[-1])] = tuple(A[:4])
     # 22.11.2026 (Kettenlauf schwabentor 1122c: rundbogenfenster 1 statt 2): die linke Nische hatte nur den Bogenkasten des Erkenners (4/6 Stimmen), das Fenster darin
     # nur 2 von 7 Stimmen -> kein Paar -> kein Fenster. Gegenstueck zur Geschwister-Regel unten: eine Zone OHNE inneren Kasten, so gross wie die Nische eines vermessenen
     # Paars derselben Wand (Breite/Hoehe +-25 %, Sohlbank +-25 % der Hoehe), bekommt dessen Fenster, um die Nischenlage verschoben, als SUCHZONE; Umriss, Form und Tiefe
     # kommen nur aus den Kanten/Fotos/Sweep HIER (kein Mass vom Geschwister).
+    # 29.11.2026 (Kettenlauf 1129b, Nord f00: LINKES Rundbogenfenster fehlt, 1129a hatte es): der Erkenner verlor den inneren Fensterkasten (1129a 3 Stimmen),
+    # die Geschwister-Regel verglich die ERKENNERZONE (2,19 m) mit der GEMESSENEN Nische des Geschwisters (1,64 m) - |0,55| > 0,25 x 2,19 = 0,547 -> kein
+    # Geschwister -> Zone still verworfen. Kasten gegen Messung zaehlt den Kastenfehler (SUCH = bis 25 %) doppelt. Jetzt Gleiches mit Gleichem: Zone gegen die
+    # ERKENNERZONE des Geschwisters (geschwister_passt); die Lage verschiebt sich um die Zonenmitte. Zone ohne Geschwister wird NICHT mehr still verworfen:
+    # Berichtzeile 'ohne_paar' mit der knappsten Abweichung (Test: tools/test_nische_geschwister_zone.py).
     for Z in zonen(kaesten):
         Zb = Z[:4]
         if any(_ueber(Zb, (x["u0"], x["u1"], x["z0"], x["z1"])) or (x.get("nische") and _ueber(Zb, (x["nische"]["u0"], x["nische"]["u1"], x["nische"]["z0"], x["nische"]["z1"]))) for x in E): continue
-        bz, hz = Zb[1] - Zb[0], Zb[3] - Zb[2]
-        gs = [x for x in E if x.get("nische") and abs((x["nische"]["u1"] - x["nische"]["u0"]) - bz) <= 0.25 * bz and abs((x["nische"]["z1"] - x["nische"]["z0"]) - hz) <= 0.25 * hz
-              and abs(x["nische"]["z0"] - Zb[2]) <= 0.25 * hz]
-        if not gs: continue
-        x = min(gs, key=lambda x: abs(x["nische"]["z0"] - Zb[2])); N = x["nische"]; du = (Zb[0] + Zb[1] - N["u0"] - N["u1"]) / 2; dz = Zb[2] - N["z0"]
+        hz = Zb[3] - Zb[2]
+        kand = [(x, zone_von.get(id(x)) or (x["nische"]["u0"], x["nische"]["u1"], x["nische"]["z0"], x["nische"]["z1"])) for x in E if x.get("nische")]
+        gs = [(x, G) for x, G in kand if geschwister_passt(Zb, G)]
+        if not gs:
+            if kand and min(geschwister_abweichung(Zb, G) for _, G in kand) <= 2 * GESCHWISTER_TOL:     # nur Beinahe-Geschwister melden (Fensterreihen anderer Stufen nicht)
+                x, G = min(kand, key=lambda xg: geschwister_abweichung(Zb, xg[1]))
+                br.append(dict(zone_aussen=[round(v, 2) for v in Zb], zone_innen=[round(v, 2) for v in Zb], stimmen=[Z[4], 0], art="ohne_paar",
+                               urteil=f"NICHT GEBAUT: Zone ohne inneres Fenster, kein Geschwister (knappste Abweichung {geschwister_abweichung(Zb, G):.2f} > {GESCHWISTER_TOL} "
+                                      f"gegen Zone u {G[0]:+.2f}..{G[1]:+.2f})"))
+            continue
+        x, G = min(gs, key=lambda xg: abs(xg[1][2] - Zb[2])); du = (Zb[0] + Zb[1] - G[0] - G[1]) / 2; dz = Zb[2] - G[2]
         I_ = (x["u0"] + du, x["u1"] + du, x["z0"] + dz, x["z1"] + dz)
         r = dict(zone_aussen=[round(v, 2) for v in Zb], zone_innen=[round(v, 2) for v in I_], stimmen=[Z[4], 0], art="nische_geschwister", geschwister=[x["u0"], x["u1"], x["z0"], x["z1"]])
         if vor(Zb): r["urteil"] = "nische_geschwister uebersprungen: hinter einem Vorbau"; br.append(r); continue
@@ -486,6 +511,7 @@ def fassade_auswerten(B, kaesten, npz, a, vorbauten=(), bilder=None, liste=()):
         if "fehler" not in n: form_bestaetigen(n, bil, Zb, innen=fi, **kw)
         t = tiefen(npz, n, f, fremd=fremd(n)) if (npz is not None and "fehler" not in n) else dict(nische=None, fenster=None); r["tiefe"] = t
         E.append(_eintrag(f, n, t, Z[4], a, "nischen_fenster (Nischenzone, Fenster-Suchzone vom Geschwister): Erkennerzone -> Umriss aus Kanten des 1-cm-Wandbilds -> Tiefe aus dem Ebenen-Sweep", r)); br.append(r)
+        zone_von[id(E[-1])] = tuple(Zb)
     # 21.11.2026 (Nutzer 'Das ist noch nicht gut', Schwabentor f00 Lauf 1121s): das LINKE Rundbogenfenster hatte keinen Nischenkasten im Erkenner -> kein Paar -> blieb Rechteck.
     for q in liste:
         Q = (q["u0"], q["u1"], q["z0"], q["z1"])
