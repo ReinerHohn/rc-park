@@ -107,5 +107,6 @@ Laser/DOM1 und LoD2 sind Veto, Hoehe und Gegenprobe - nie Quelle der Gestalt. Da
 - O7 Teilbau-Laufzeit je Bauteil messen (erste Runde), danach hier eintragen.
 
 ## Stand (fortschreiben, neueste oben)
+- 29.11. Laufend (Worktree-Agenten, nur Code + Nachrechnung auf Kopien, kein Merge ohne Schnelltest 0 und Bild): Dachflaeche/Hoehen-Tor (R2, Dach), Grundkoerper aus Fotokanten (R3), Rundbogenfenster f01/f03 + Familien-Ausreisser-Tor (R6, Zweig worktree-agent-a71eb4e057be7a9fd). Quellen-Waechter-Nachweis repariert: 9 rot statt faelschlich 0 (Spec nannte 5). R12: Ostseite f02 39,5 % belegt, 190 m2 hinter dem Nachbarhaus; Fotoauftrag + Bitte um Durchfahrtsbreite an den Nutzer geschickt.
 - 29.11. Build begonnen, Beleg-Buch `modelle/PROOF_H0_TEIL_FUER_TEIL.md`. R1 belegt (12/12 teilbar). R2 offen: Massstab an Laser/Wolke belegt (+0,3..0,5 %), +1,25 m am Hoehen-Tor = Dachform (Foto-Dachflaeche 0,5-0,8 m je Seite ausserhalb des Lasers, Knick sichtbar zu hoch), Ursache-Agent Dach laeuft; Gebaeudemass vor Ort steht aus.
 - 29.11. Spec geschrieben. Laufend: Agenten Rundbogenfenster f01/f03 und lose Teile w01 (Teilbau auf Stand 032940), noch ohne Bericht.
