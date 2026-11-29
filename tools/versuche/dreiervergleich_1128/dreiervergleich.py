@@ -66,6 +66,7 @@ def messen_alle(a, nm_obj, Z, stls):
     td0 = os.path.join(a.aus, "teile"); tv = os.path.join(td0, "_vereinigt"); os.makedirs(tv, exist_ok=True)
     for nm, p in stls.items():
         td = os.path.join(td0, nm)
+        if a.nur_messen and nm not in a.nur_messen.split(","): continue          # 29.11.2026: nur die zu messenden STL schneiden (Bestand-STL 178 MB nicht neu laden)
         if not os.path.isdir(td) or not glob.glob(os.path.join(td, "*.stl")):
             n = BT.teile_ausschneiden(p, obj_lok, Z, td); print(f"{nm}: {n} Zonen-Teile ausgeschnitten", flush=True)
     alle_m = a.vereinigt_aus.split(",") if a.vereinigt_aus else sorted(d for d in os.listdir(td0) if d != "_vereinigt" and os.path.isdir(os.path.join(td0, d)))   # alle je geschnittenen Modelle (auch aus parallelen Teillaeufen)
