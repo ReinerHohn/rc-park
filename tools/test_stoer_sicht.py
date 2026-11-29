@@ -13,6 +13,8 @@
   h  (29.11. Pod) Fotosuche foto_stoermaske: <nr>.jpg (Kette), <nr>_x.jpg, K.bild_datei; 0 gefundene Fotos -> rc != 0 (nie leer gruen).
   i  (29.11. Pod) leerer Maskenordner -> Ergebnis 'OHNE Maske', 'Masken vorhanden 0 von n' (nicht 'an').
   j  (29.11.) Spiegel-Objekt _dv_<obj>_<pid> des Dreiervergleichs liest die Masken des ORIGINALS.
+  k  (29.11.) Foto-Tor foto_diff: Stoermaske wirkt als Verdecker (occ); aus / keine Maskendatei -> occ bitgleich; teil_fotoform reicht das Original-Objekt durch.
+  l  (29.11.) Wandbild fassade_ortho: Maske im Originalfoto-Rahmen (Rohmaske bzw. entzerrte Maske zurueckverzerrt) nimmt Stoerer-Pixel aus dem Wandbild; aus = alter Weg.
 rc 0 = bestanden.
 """
 import sys, os, json, re, shutil, subprocess
@@ -226,8 +228,43 @@ def spiegel():
     finally: shutil.rmtree(tmp, ignore_errors=True)
 
 
+def fototor():
+    import foto_diff as FD
+    from pfade import temp_ordner
+    tmp = temp_ordner("stoersicht_fd_")
+    try:
+        W_, H_ = 80, 60; occ0 = np.zeros((H_, W_), bool); occ0[5:10, 5:10] = True; sil = np.ones((H_, W_), bool)
+        md = os.path.join(tmp, "orig"); os.makedirs(md); m = np.full((H_, W_), 255, np.uint8); m[20:40, 30:60] = 0; cv2.imwrite(os.path.join(md, "f1.png"), m)
+        o_aus, q_aus, i_aus = FD.stoermaske_occ(occ0.copy(), "x", dict(an=False, dir=tmp, objekt="orig"), "f1", W_, H_, {}, sil)
+        o_leer, _, i_leer = FD.stoermaske_occ(occ0.copy(), "x", dict(an=True, dir=tmp, objekt="orig"), "f_fehlt", W_, H_, {}, sil)
+        o_an, q_an, i_an = FD.stoermaske_occ(occ0.copy(), "x", dict(an=True, dir=tmp, objekt="orig"), "f1", W_, H_, {}, sil)
+        pruef(np.array_equal(o_aus, occ0) and i_aus is None and np.array_equal(o_leer, occ0) and i_leer == {"maske": False},
+              "k Foto-Tor: Schalter aus und fehlende Maskendatei -> Verdecker bitgleich (fehlende Maske gemeldet)")
+        pruef(o_an[25, 40] and o_an[7, 7] and not o_an[50, 5] and i_an["maske"] and "Stoermaske" in q_an, f"k Foto-Tor: Stoerer-Pixel zaehlen als verdeckt (Anteil {i_an['anteil_silhouette']})")
+        src = open(os.path.join(H, "teil_fotoform.py")).read()
+        pruef("FD._STOER = dict(an=SM_ON" in src and "objekt=(a.stoermaske_objekt or a.objekt)" in src, "k teil_fotoform gibt Schalter + Original-Objekt an foto_diff weiter")
+    finally: shutil.rmtree(tmp, ignore_errors=True)
+
+
+def wandbild():
+    import stoer_sicht as SS
+    from pfade import temp_ordner
+    tmp = temp_ordner("stoersicht_wb_")
+    try:
+        W_, H_ = 120, 90; os.makedirs(os.path.join(tmp, "o", "roh"))
+        m = np.full((H_, W_), 255, np.uint8); m[10:30, 10:50] = 0; cv2.imwrite(os.path.join(tmp, "o", "roh", "r1.png"), m)
+        e = np.full((H_, W_), 255, np.uint8); e[40:80, 60:110] = 0; cv2.imwrite(os.path.join(tmp, "o", "e1.png"), e)
+        kk = dict(f_px=100.0, cx=60.0, cy=45.0, k1=-0.1)
+        r1 = SS.roh_maske_fuer("o", "r1", W_, H_, kk, tmp); e1 = SS.roh_maske_fuer("o", "e1", W_, H_, kk, tmp); e0 = SS.roh_maske_fuer("o", "e1", W_, H_, dict(f_px=100.0), tmp)
+        pruef(r1 is not None and r1[20, 20] and not r1[60, 80] and SS.roh_maske_fuer("o", "fehlt", W_, H_, kk, tmp) is None, "l Wandbild: Rohmaske gelesen, fehlende = None")
+        pruef(e1 is not None and e1[60, 85] and e0 is not None and np.array_equal(e0, e == 0) and not np.array_equal(e1, e == 0), "l Wandbild: entzerrte Maske mit k1 zurueckverzerrt (k1 0 = unveraendert)")
+        src = open(os.path.join(H, "fassade_ortho.py")).read()
+        pruef("SS.roh_maske_fuer(SM_OBJ, nr, W, H, kk" in src and 'SM_AN = SS.modus() == "an"' in src and "STOERMASKE Wandbild:" in src, "l fassade_ortho nimmt Stoerer-Pixel wie die Drahtmaske aus dem Wandbild, Zaehlerzeile, Schalter")
+    finally: shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
-    for fn in (messung, formstufe, dreiervergleich, kette, bewuchs, fotosuche, bilanz_leer, spiegel):
+    for fn in (messung, formstufe, dreiervergleich, kette, bewuchs, fotosuche, bilanz_leer, spiegel, fototor, wandbild):
         try: fn()
         except Exception as ex: pruef(False, f"{fn.__name__}: Absturz {type(ex).__name__}: {str(ex)[:200]}")
     print("BESTANDEN" if F_ == 0 else f"{F_} FEHLER"); sys.exit(1 if F_ else 0)

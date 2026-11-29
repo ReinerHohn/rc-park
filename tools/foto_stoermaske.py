@@ -19,6 +19,7 @@ import sys, os, json, glob, argparse, time
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import handy_masken_v2 as H
+if os.path.isdir("/media/oem/scan/hf_cache"): os.environ.setdefault("HF_HOME", "/media/oem/scan/hf_cache")   # 29.11.2026: Gewichte (SegFormer-B4, OWLv2) liegen dort, nicht in ~/.cache (Kettenstufe lief offline rc 1)
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = "/media/oem/scan/rc-park_tmp/stoermaske"

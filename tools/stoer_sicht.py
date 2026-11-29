@@ -81,3 +81,23 @@ def maske_entzerren(stoer_roh, kk):
 def bericht_schreiben(pfad, B):
     try: json.dump(B, open(pfad, "w"), ensure_ascii=False, indent=1)
     except OSError as e: print(f"WARNUNG: Stoermasken-Bericht {pfad} nicht geschrieben ({e})", flush=True)
+
+
+def roh_maske_fuer(objekt, nr, W, H, kk, ordner=None):
+    """Wandbild (fassade_ortho): Stoermaske im Rahmen des ORIGINALFOTOS (Pixel aus der Projektion mit k1), bool (H,W) True = Stoerer; None = keine Datei.
+    Zuerst die Rohmaske der Kettenstufe (<ordner>/<objekt>/roh/<nr>.png), sonst die entzerrte Maske (<ordner>/<objekt>/<nr>.png) mit k1 zurueckverzerrt."""
+    d = ordner or CACHE
+    p = os.path.join(d, objekt, "roh", nr + ".png")
+    if os.path.exists(p):
+        m = cv2.imread(p, 0)
+        if m is not None:
+            if m.shape != (H, W): m = cv2.resize(m, (W, H), interpolation=cv2.INTER_NEAREST)
+            return m == 0
+    p = os.path.join(d, objekt, nr + ".png")
+    if not os.path.exists(p): return None
+    m = cv2.imread(p, 0)
+    if m is None: return None
+    if m.shape != (H, W): m = cv2.resize(m, (W, H), interpolation=cv2.INTER_NEAREST)
+    import fehlteile_finden as FF
+    v = FF.foto_verzerren(cv2.cvtColor(m, cv2.COLOR_GRAY2BGR), kk or {})
+    return v[..., 0] <= 127

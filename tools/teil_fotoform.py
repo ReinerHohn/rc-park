@@ -275,13 +275,14 @@ def main(argv=None):
             # Kostenkarte im Speicher zurueck und hoert nach der Kostenkarte auf (Bericht/Bilder/zweites Vollraster/npz entfallen).
             schnell = os.environ.get("TFF_LANGSAM") != "1"
             FD._RUECK = ({"nur_kosten": os.environ.get("TFF_PRUEF") != "1", **({"sigma_fest": SIG} if SIG else {})}) if schnell else None
+            FD._STOER = dict(an=SM_ON, dir=a.stoermaske_dir, objekt=(a.stoermaske_objekt or a.objekt))   # 29.11.2026: Stoermaske auch in foto_diff (Kostenkarte), Masken des Originals
             try:
                 FD.main([objp, nr, "--stl", stl, "--bewertung-maske", voll, "--kostenkarte", npz, "--aus", tmp])
             except BaseException as ex:
                 if 'out of memory' in str(ex).lower(): raise
                 erg["fotos"][nr] = f"foto_diff fehlgeschlagen: {str(ex)[:120]}"; return
             finally:
-                rueck, FD._RUECK = FD._RUECK, None
+                rueck, FD._RUECK = FD._RUECK, None; FD._STOER = None
             if schnell and rueck and "kosten" in rueck:
                 Z = rueck["kosten"]
             elif os.path.exists(npz): Z = np.load(npz)
