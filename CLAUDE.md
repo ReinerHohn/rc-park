@@ -17,7 +17,7 @@ Kette baut automatisch mindestens so gut wie Handmodell schwab_v3: jeder Hand-Sc
 
 ## KERNMETHODE (nie vergessen)
 - Form = Fotokanten + Triangulation (Kanten-Tiefen-Sweep mit SfM-Kameras). SfM liefert die KAMERAS. Dichte Wolke/LoD2/DOM1 nur Lage-Veto, Hoehe, Gegenprobe.
-- WANDBILD = BAUPLAN: Wand aus vielen Fotos entzerrt (`tools/fassade_fein.py`) + Tiefe je Zelle -> Gestalt nachbilden. Erkennen = nur Zone/Loch. Keine Musterteile; Katalog nur Freistehendes.
+- WANDBILD = BAUPLAN: Wand aus vielen Fotos entzerrt (`tools/fassade_fein.py`) + Tiefe je Zelle -> Gestalt nachbilden. Erkennen = nur Zone/Loch. Baukasten/Vorlage (z. B. roemische Ziffern) erlaubt, wenn rueckprojiziert ins Foto-Kantenmodell mind. so gut wie Raster + druckbar (Nutzer 29.11.); V3 = Vektor je Bauteil, Raster nur Steinoberflaeche.
 - Jede Kette: Kantenstufe + Foto-F1 (`tools/teil_fotoform.py`) + `tools/foto_diff.py` als Tor.
 - Formfamilie aus >= 3 Fotos. Zaehlen nur am Foto (`tools/foto_zaehlung.py`), Masse nur `tools/foto_mass.py`.
 - Quellen nicht mitteln; Lage unabhaengig belegen (GPS, DOM1-Hoehe, Massstab). Neue Objekte: Fotos -> SfM -> LoD2 nur Abgleich.
