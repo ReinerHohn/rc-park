@@ -66,3 +66,12 @@ Fund beim Lesen: der Nachweisbefehl der Spec `python3 -I tools/quellen_waechter.
   Luecke "Ostseite ueber 29 m: 206 Punkte je m2 = 3,3 % der bestbelegten Wand"). Am 29.11. mit der Bitte um das Gebaeudemass (O3) an den Nutzer geschickt.
 - Falscher Alarm vermieden: der `KeyError: 'dl_commons__000_...Württemberg...'` im Kettenbericht stammt aus Lauf 1122n (22.11.), nicht aus 1129a.
 - **Status**: offen (keine Beweisrunde; Nachweis "Abdeckung nachher" braucht die neuen Fotos).
+
+## Vorarbeit zu R10 - lose Teile (Agent a9f58, Zweig gemergt 5f20e866c, 29.11.)
+- **Abnahme im Agenten-Worktree** (`/media/oem/scan/rc-park_tmp/agent_lose/abnahme_neu.log`, woertlich, von mir nachgelesen): `OK Wasserdicht (1=ja) 1.00 Soll 1..1` ·
+  `OK Anzahl getrennte Koerper 1.00 Soll 1..1` · `GEAENDERT seit letztem Lauf: koerper 4.00->1.00` · `FAHNEN: 0 Dreiecke` · `ERGEBNIS: alle Pruefungen bestanden` -
+  ABER `HOEHEN-TOR (DOM1) NICHT BESTANDEN` (+1,25 m, R2) und `ANSEHEN (Modell neben Foto): FEHLER` -> `ABNAHME schwabentor-1122 rc=3`. R10 verlangt "alle Pruefungen bestanden" mit rc 0: NICHT erfuellt.
+- Rote Probe: `tools/test_linien_bauteile.py` (j)/(j2) (loses Band = 2 Koerper rot, danach gruen); auf main nach dem Merge `test_linien_bauteile: 0 Fehler`.
+  Fuer die Splitter (Teile-Waechter in `kneifkanten_schliessen`) gibt es KEINEN roten Test - nur am echten Bau belegt.
+- Neuer Befund des Agenten (nicht behoben): Relieftiefe w01 = Median des Wolken-Reliefs je Fotostein -> Wolke als Gestalt (R7).
+- Gebaut auf dem eingefrorenen Stand 1129a, kein Kettenlauf; `wand_dicke_tor` nicht gefahren. **Status**: offen.
