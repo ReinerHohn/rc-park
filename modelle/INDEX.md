@@ -78,10 +78,10 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/PIPELINE_LERNREGISTER.md` (7 kB) Pipeline-Lernregister (objektübergreifend)
 - `modelle/PLAN_HANDMODELL_IN_KETTE.md` (10 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab")
 - `modelle/PLAN_NACHT_2026-11-21.md` (7 kB) Nachtplan 21./22.11.2026 – Schwabentor fertig aus der Kette (für einfache Agenten)
-- `modelle/PROOF_H0_TEIL_FUER_TEIL.md` (15 kB) PROOF: Beleg-Buch zu `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (Skill `spec build`, ab 29.11.2026)
+- `modelle/PROOF_H0_TEIL_FUER_TEIL.md` (19 kB) PROOF: Beleg-Buch zu `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (Skill `spec build`, ab 29.11.2026) -> Inhalt `modelle/inhalt/PROOF_H0_TEIL_FUER_TEIL.md` (9 Abschnitte)
 - `modelle/PROTOKOLL_VALIDATOR.md` (18 kB) Protokoll: Einheitlicher vollautomatischer Modell-Validator
 - `modelle/QUELLEN_REGISTER.md` (7 kB) QUELLEN-REGISTER — kanonische Liste ALLER Datenquellen für Bauwerks-/Geländemodelle
-- `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (13 kB) SPEC: H0-Modell Teil fuer Teil aus Fotokanten (Kantenmodell -> Projektion in Fotos -> Fehler -> naechste Runde)
+- `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (14 kB) SPEC: H0-Modell Teil fuer Teil aus Fotokanten (Kantenmodell -> Projektion in Fotos -> Fehler -> naechste Runde)
 - `modelle/SPEC_SCHWABENTOR_DEMONSTRATOR.md` (4 kB) SPEC: Schwabentor-Demonstrator (Freiburg) inkl. Brücke
 - `modelle/SPEC_VERFAHREN_RUNPOD_2026-11-27.md` (9 kB) SPEC: Neue Verfahren mit Runpod erproben, um druckbare H0-Modelle aus Bildern besser zu erreichen (27.11.2026)
 - `modelle/SPEC_VOLLAUTOMATIK_FOTOS_ZU_3D.md` (7 kB) SPEC: "Ich fotografiere nur" - Vollautomatik Fotos -> druckbares 3D-Modell
