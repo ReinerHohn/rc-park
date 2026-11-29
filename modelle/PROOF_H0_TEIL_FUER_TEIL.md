@@ -122,3 +122,10 @@ Werkzeug neu: `tools/normteil_massstab.py` (+ `tools/test_normteil_massstab.py`,
   sonst `PASST NICHT`, naechste Treffer Standpunkt 1 `8 m daneben`, Standpunkt 6 `6 m daneben` (7 Fotos), Standpunkt 5 `13 m daneben`; Standpunkte 2, 3, 4, 7, 8 (74-114 m entfernt) fehlen.
   Nicht im Auftrag, aber inhaltlich wertvoll (angesehen): 15 Fotos vom Schlossberg von oben (Dach, Umgang unter der Traufe, Ostseite ueber dem Nachbardach).
 - Offen: Einordnen ins SfM-Netz (Rechenlauf), danach Abdeckung f02 nachher. Erfolg zaehlt erst als "in der Formstufe gelesen", nicht als "eingeordnet".
+
+## R12 Nachtrag 29.11. 11:45 - 40 Fotos eingeordnet (Pod-Agent ae82619, von mir nachgeprueft)
+- Selbst gelesen: `zusatz_20261129_pod/lg/registrierung.json` `"registriert": 36, "von": 40`, `reproj_median_px 1.333`; gefiltertes Netz `lg/sparse_handy/0` = 939 Bilder, davon 36 vom 29.11.,
+  die vier ausgeschlossenen (100945 nicht eingeordnet; 100947, 101101, 101103 unmoegliche Lage, z -2 / -14 / -15 m) sind NICHT darin. Lageskizze angesehen (`/media/oem/rcdaten/tmp/pod_fotos_1129/bilder_bericht/lageskizze.png`).
+- Pod `c74a9c7x4s5hju` geloescht: `list-pods` leer; Guthaben 33,3377 -> 32,9067 USD = 0,43 USD (28 min). SIFT allein 39/40 = Hybrid 39/40: die GPU brachte hier KEINEN Mehrwert, nur Zeit (lokal war der Rechenplatz belegt).
+- Angemeldet: `objekt.json zusatzfotos` dritte Zeile. NICHT belegt: Nutzung in der Formstufe (Zaehlung nach dem naechsten Kettenlauf, f02 gegen abdeckung 0,395 / 73,8 m2). GPS des Handys: Median 6,8 m bei frischem Fix, bis 38 m daneben - als Lagebeleg nur grob.
+- Offen: Bruecke hat im Hauptnetz keine Punkte; Treppe/Unterdurchgang 0 Fotos.
