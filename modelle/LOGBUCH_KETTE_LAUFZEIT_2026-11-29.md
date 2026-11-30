@@ -59,3 +59,9 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
   konvergenz formsitz/hoehensitz/konvergenz_wolke derselben Lauf-ID. OFFEN (Absicht/Design, Koordinator): foto_tor_bezug (kamera_sha nicht im Urteil), bestand_tor/endmodell_tor
   (eingefrorene Bestand-F1 ohne Metrik/Kamera/Code-Abgleich), foto_stoermaske (Masken nur nach Existenz, kameraabhaengig), teil_fotoform Standard-sigma ref.stl
   ("nie wieder aendern"), foto_pick.himmel_cached (mtime > 0 statt Foto-mtime), himmel_cache umriss_*.png, Kreis-Werkzeuge (kreis_rauschtor, teil_varianten_tor, bauteil_kreis).
+
+## 30.11. 22:40 Dreiervergleich 1130d / 1130b / V3 (gleiche Fotos, gleicher Bildbereich, 28 Zonen)
+- 1130d vs 1130b: 1130d klar besser in 7 Zonen (fenster_f03 +0.047, gesims_f01 +0.088, band_f01 +0.092, spitze, laterne, uhr_f01_3, vorbau_f00); dachflaeche +0.084 (SE 0.043, 47 Fotos) und traufe +0.030 nur knapp; 1130b nirgends klar vorn (4x knapp, <= 0.029). Kein Rueckschritt gegen 1130b.
+- V3 klar vorn: fenster_f01 (+0.149), fenster_tuer_f04 (+0.130; in 1130b und 1130d gleich 0.348 -> alter Rueckschritt, nicht von 1130d).
+- VORSICHT: V3 verliert fast alle Zonen mit niedrigem Recall - im Bild ist V3 klar besser (Mauerwerk, Rundbogen Nord, Zwiebel). Verdacht Ausrichtung/Massstab V3 gegen Kettenkameras; ungeprueft, Zahl gegen V3 nicht als Ueberholung melden.
+- Ergebnis: modelle/schwabentor-1122/audit/dreiervergleich_1130d.txt, Lauf /media/oem/rcdaten/tmp/dv_1130d
