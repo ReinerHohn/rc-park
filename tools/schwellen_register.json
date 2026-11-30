@@ -1323,7 +1323,10 @@
   },
   "tools/endmodell_tor.py:FENSTER_W": {
    "klasse": "B",
-   "wert": [-0.15, 0.3],
+   "wert": [
+    -0.15,
+    0.3
+   ],
    "beleg": "30.11. ANNAHME: Laibung bis Tiefe + 0,15 m hinter der Wandebene (Tiefe aus fenster_bau.json, Sweep oder ANNAHME 0,12), Sohlbank/Gewaende bis 0,3 m davor (sohlbank_aus_fotos Ausladung < 0,3 m)",
    "wirkung": "nur Messzone (Zuschnitt), keine Gestalt"
   },
@@ -1984,6 +1987,78 @@
    "wert": 1.6,
    "beleg": "Augenhoehe Fotograf",
    "wirkung": "Standort/Zoom im Fotoauftrag (tools/foto_auftrag_bauart.py), kein Einfluss auf die Gestalt"
+  },
+  "tools/abweichungsfinder.py:BREITE": {
+   "klasse": "A",
+   "wert": 1280,
+   "beleg": "Rechenraster: laengste Bildseite des Arbeitsbilds (wie fotokanten_tor --breite); Rechenzeit ~3-5 s je Foto",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 30.11.: Untergrenze Kantentoleranz 0,2 m (~2 mm H0); je Foto mind. KAM_FAKTOR x gemessenes Kamerarauschen am Himmelsumriss (im Lauf: kamerarauschen_px)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KAM_FAKTOR": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 30.11.: 2 x Median-Abstand Modellumriss->Fotoumriss gegen Himmel = Kamera-/Registrierfehler nicht als Formfehler werten",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:MIN_LINIE_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 30.11.: gerade Fotolinie ab 0,6 m = Bauteilkante; Bruchstein-/Quaderfugen kuerzer bzw. nicht gerade (Sichtkontrolle Probe 1130)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KNICK_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "wie tools/fotokanten_tor.py knick_grad=30 (Modellkante bei Knick > 30 Grad)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BUENDEL_M": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 30.11.: Flecken verschiedener Fotos mit gemeinsamer 0,8-m-Rasterzelle = dieselbe Stelle (Registrierfehler 0,1-0,3 m + Tiefenfehler am Rand)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Nutzerregel CLAUDE.md: Formfamilie/Befund aus >= 3 Fotos",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:MIN_QUOTE": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 30.11.: mind. 30 % der Fotos, die die Stelle unverdeckt sehen, zeigen den Fleck (Einzelstoerer/Verdeckung fallen raus)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:MIN_FLECK_M2": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "ANNAHME 30.11.: kleinster Fleck 0,2 x 0,2 m je Foto (unter H0-Druckmindestmass sinnlos)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UMRISS_BAND_M": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 30.11.: fehlende Form am Himmel bis 4 m neben dem Modellumriss suchen (Spitze/Haube/Anbau); weiter weg = Nachbarbau",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:MIN_BILDANTEIL": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 30.11.: Kameraauswahl - Modellkasten fuellt >= 8 % des Fotos (Fernfotos mit Briefmarken-Turm raus)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:TEILE_MAX": {
+   "klasse": "A",
+   "wert": 400,
+   "beleg": "Rechenzeit: hoechstens 400 Flecken je Foto und Art",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   }
  },
  "weitere": [
