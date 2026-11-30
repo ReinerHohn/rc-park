@@ -441,10 +441,16 @@ def main(argv=None):
                         ys, xs = np.where(ms | vd2); y0, y1, x0, x1 = max(0, ys.min() - 40), min(Hc, ys.max() + 40), max(0, xs.min() - 40), min(Wc, xs.max() + 40)
                     cv2.imwrite(os.path.join(bd, f"{name}_{nr}{('_' + a.etikett) if a.etikett else ''}.jpg"), ov[y0:y1, x0:x1], [cv2.IMWRITE_JPEG_QUALITY, 85])
     TEIL = (a.aus + ".teil") if a.aus else None
+    if TEIL:    # 30.11.2026 (Befund UH1, Klasse "Zwischenstand nach Existenz"): Wiederaufnahme nur bei gleichen Eingaben - Teile-STL, Kameras je Foto, Fotoliste,
+        import stufen_cache as SC   # sigma-Referenz, alle Parameter, Code (vorher nur stl_sha + Metrik: andere Teile/Fotos/Kameras uebernahmen alte Fotowerte)
+        kd_ = os.path.join(os.path.dirname(objp), "messprotokoll")
+        erg["frische"] = SC.frische_schluessel(ein=sorted(teile) + [os.path.join(kd_, f"K-{f}.json") for f in fotos] + ([SIG["ref"]] if SIG else []), code=("teil_fotoform.py",),
+                                              werte=dict(fotos=list(fotos), args={k: v for k, v in sorted(vars(a).items()) if k not in ("aus", "bilder", "bilder_dir")}))
     if TEIL and os.path.exists(TEIL):   # Wiederaufnahme: abgebrochener Lauf zum selben STL
         try:
             alt = json.load(open(TEIL))
-            if alt.get("stl_sha") == erg["stl_sha"] and alt.get("metrik") == erg["metrik"] and alt.get("metrik_fein") == erg.get("metrik_fein"):
+            if alt.get("frische") != erg.get("frische"): print("Wiederaufnahme verworfen: Eingaben/Code geaendert (Frische-Schluessel)", flush=True)
+            elif alt.get("stl_sha") == erg["stl_sha"] and alt.get("metrik") == erg["metrik"] and alt.get("metrik_fein") == erg.get("metrik_fein"):
                 erg["fotos"], erg["teile"] = alt["fotos"], alt["teile"]; print("Wiederaufnahme:", sum(isinstance(v, dict) for v in alt["fotos"].values()), "Fotos fertig", flush=True)
                 for k_ in ("stoermaske_fehlt", "stoermaske_genutzt", "stoermaske_ausgeschlossen"):
                     if k_ in erg and k_ in alt: erg[k_] = alt[k_]

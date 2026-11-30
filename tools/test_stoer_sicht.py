@@ -222,8 +222,10 @@ def spiegel():
         a = A_(); a.aus = tmp; a.sigma_ref = "a"; a.vereinigt_aus = None; a.nur_messen = None; a.stoermaske = "an"; a._objekt = "schwabentor-orig"
         gefangen = []; alt = TF.main; TF.main = lambda arg: (gefangen.append(arg), {"teile": {}})[1]
         sd = os.path.join(ROOT, "modelle", "_dv_schwabentor-orig_4711"); os.makedirs(sd, exist_ok=True); json.dump({}, open(os.path.join(sd, "objekt.json"), "w"))   # Spiegel wie spiegel_objekt
+        # 30.11.2026 (UH1): vorgefertigte Teile ohne Frische-Marke werden neu geschnitten -> Schnitt-Attrappe (Zone ohne geo)
+        alt_s = DV.BT.teile_ausschneiden; DV.BT.teile_ausschneiden = lambda p, o, Z, td: (os.makedirs(td, exist_ok=True), open(os.path.join(td, "z1.stl"), "wb").write(b"\0" * 84), 1)[2]
         try: DV.messen_alle(a, "_dv_schwabentor-orig_4711", dict(z1=dict(fotos=["f1"])), {"a": os.path.join(tmp, "a.stl")})
-        finally: TF.main = alt; shutil.rmtree(sd, ignore_errors=True)
+        finally: TF.main = alt; DV.BT.teile_ausschneiden = alt_s; shutil.rmtree(sd, ignore_errors=True)
         arg = gefangen[0] if gefangen else []
         so = arg[arg.index("--stoermaske_objekt") + 1] if "--stoermaske_objekt" in arg else None
         md = os.path.join(tmp, "masken", "schwabentor-orig"); os.makedirs(md); cv2.imwrite(os.path.join(md, "f1.png"), np.full((10, 10), 255, np.uint8))

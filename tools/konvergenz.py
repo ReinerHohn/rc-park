@@ -738,7 +738,7 @@ def main(argv=None):
     fein_grund = gruende_fein(tf, bt, tf_fehler, geschnitten) if bt else {}
     # --- Wolke gegen Modell (Verlust der Modellierung) messen / lesen
     wolke = None; wj = os.path.join(a.lesen or quelle, "konvergenz_wolke.json")
-    if not grob_an and os.path.exists(wj) and not a.lesen: os.remove(wj)                  # uebersprungen: keinen alten Bericht derselben Lauf-ID lesen
+    if os.path.exists(wj) and not a.lesen: os.remove(wj)       # uebersprungen ODER neu gerechnet: keinen alten Bericht derselben Lauf-ID lesen (30.11. UH1: auch wenn der Unterlauf scheitert)
     if grob_an and not a.ohne_wolke and not a.lesen and satz and os.path.exists(stl):
         try:
             r = subprocess.run([PY_SEG, "-W", "ignore", "-I", os.path.join(HIER, "konvergenz_wolke.py"), a.objekt, "--aus", os.path.join(quelle, "wolke"), "--fotosatz", sp,
@@ -749,7 +749,11 @@ def main(argv=None):
         try: wolke = json.load(open(wj))
         except Exception as ex: print(f"HINWEIS: {wj} unlesbar ({ex})")
     # --- Formsitz (Tiefen-IoU Modell gegen dichte Wolke, Nullprobe + Trennschaerfe; tools/formsitz.py, CPU)
-    form = None; fj = os.path.join(a.lesen or quelle, "formsitz.json")
+    form = None; fj = os.path.join(a.lesen or quelle, "formsitz.json"); hj = os.path.join(a.lesen or quelle, "hoehensitz.json")
+    # 30.11.2026 (Befund UH1, Klasse "Zwischenstand nach Existenz"): Bericht derselben Lauf-ID vor dem Neurechnen weg - scheitert der Unterlauf (rc/Timeout),
+    # galt sonst still die alte Datei (Wiederholung nach Speichermangel) und speiste den PLATEAU-Status. Ohne Neurechnen (--lesen) bleibt sie.
+    for q_ in (fj, hj):
+        if not a.lesen and os.path.exists(q_): os.remove(q_)
     if not a.ohne_formsitz and not a.lesen and satz and os.path.exists(stl):
         try:
             r = subprocess.run([PY_SEG, "-W", "ignore", "-I", os.path.join(HIER, "formsitz.py"), a.objekt, "--fotosatz", sp, "--json", fj, "--bild", os.path.join(aus, "formsitz.jpg")]

@@ -27,7 +27,8 @@ def pr(ok, txt):
 
 
 T = temp_ordner("mess_frische_"); DV.R0 = T
-os.makedirs(os.path.join(T, "modelle", "_dv_obj"), exist_ok=True); json.dump({"stl": "x"}, open(os.path.join(T, "modelle", "_dv_obj", "objekt.json"), "w"))
+os.makedirs(os.path.join(T, "modelle", "_dv_obj"), exist_ok=True); os.makedirs(os.path.join(T, "messprotokoll")); open(os.path.join(T, "messprotokoll", "K-f1.json"), "w").write('{"kamera": 1}')
+json.dump({"stl": "x", "masstabelle": os.path.join(T, "masstabelle.json")}, open(os.path.join(T, "modelle", "_dv_obj", "objekt.json"), "w"))
 MESS = []; SCHNITT = []
 
 
@@ -69,6 +70,9 @@ lauf(("f1", "f3")); pr(sorted(MESS) == [("raster.stl", "f1,f3"), ("vektor.stl", 
 for nm in st:
     for q in (os.path.join(aus, f"mess_{nm}.json"),): SC.marke_weg(q) if hasattr(SC, "marke_weg") else None
 lauf(("f1", "f3")); pr(len(MESS) == 2, f"M4 Bestand ohne Frische-Marke -> neu gemessen ({len(MESS)} Messungen)")
+open(os.path.join(T, "messprotokoll", "K-f1.json"), "w").write('{"kamera": 2}'); lauf(("f1", "f3"))
+pr(len(MESS) == 2, f"M6 Kamera K-f1.json geaendert -> neu gemessen ({len(MESS)} Messungen)")
+lauf(("f1", "f3")); pr(len(MESS) == 0, f"M6b danach unveraendert -> wiederverwendet ({len(MESS)})")
 # M5 Baustein
 if hasattr(SC, "frische_schluessel"):
     k1 = SC.frische_schluessel(ein=[st["raster"]], code=["teil_fotoform.py"], werte={"a": 1}); k2 = SC.frische_schluessel(ein=[st["raster"]], code=["stufen_cache.py"], werte={"a": 1})     # foto_diff/teil_fotoform importieren sich gegenseitig (gleiche 55 Dateien)

@@ -108,7 +108,8 @@ def messen_alle(a, nm_obj, Z, stls):
     for nm in (a.nur_messen.split(",") if a.nur_messen else list(stls)):
         p = stls[nm]; mp = os.path.join(a.aus, f"mess_{nm}.json")
         tv_k = [SC.frische_schluessel(ein=[os.path.join(tv, z + ".stl")]) for z in zz]
-        km = SC.frische_schluessel(ein=[p], code=code, werte=dict(stufe="mess", zonen=zz, fotos=alle, ref=kr, teile=k_teil.get(nm), vereinigt=tv_k, stoermaske=a.stoermaske, objekt=a._objekt))
+        kd_ = os.path.join(os.path.dirname(obj_lok.get("masstabelle") or ""), "messprotokoll")      # Kameras je Foto (K-<foto>.json) gehoeren zur Eingabe
+        km = SC.frische_schluessel(ein=[p] + [os.path.join(kd_, f"K-{f}.json") for f in alle], code=code, werte=dict(stufe="mess", zonen=zz, fotos=alle, ref=kr, teile=k_teil.get(nm), vereinigt=tv_k, stoermaske=a.stoermaske, objekt=a._objekt))
         if SC.frisch_oder_weg(mp, km, f"{nm}: Messung"): continue
         tm_ = mp + ".tmp.teil"                                              # Fortsetzungsstand von teil_fotoform: nur zum selben Schluessel
         if os.path.exists(tm_) and not SC.ist_frisch(tm_, km)[0]:
@@ -211,11 +212,13 @@ def main(argv=None):
     if a.stoermaske is None: a.stoermaske = __import__("stoer_sicht").modus()
     stls = dict(e.split("=", 1) for e in a.stl); a.sigma_ref = a.sigma_ref or next(iter(stls))
     daten = a.daten or os.path.join("/media/oem/scan/rc-park_daten", objekt)
-    zp = os.path.join(a.aus, "zonen.json")
-    if os.path.exists(zp): J = json.load(open(zp)); Z, quelle = J["zonen"], J["quelle"]
+    zp = os.path.join(a.aus, "zonen.json"); import stufen_cache as SC
+    bp_ = a.bestand or os.path.join(od, "bestand", "bestand.json")      # 30.11.2026 (Befund UH1): Zonen nur wiederverwenden, wenn Bestand/Objekt/Fassaden gleich sind
+    kz_ = SC.frische_schluessel(ein=[bp_, objp, os.path.join(daten, "fassade", "fassaden.json"), os.path.join(od, "audit", "neben_details.json")], code=("bestand_tor.py",), werte=dict(daten=daten, fotos=a.fotos))
+    if SC.frisch_oder_weg(zp, kz_, "zonen.json"): J = json.load(open(zp)); Z, quelle = J["zonen"], J["quelle"]
     else:
-        Z, quelle = zonen_bestimmen(od, daten, a.fotos, a.bestand or os.path.join(od, "bestand", "bestand.json"))
-        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
+        Z, quelle = zonen_bestimmen(od, daten, a.fotos, bp_)
+        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False); SC.merken(zp, kz_)
     if a.zonen_modell:
         rp_ = os.path.join(a.aus, "sigma", "ref.stl")                  # Referenz-STL der festen Fotokanten (Saat), sonst das genannte STL
         neu = zonen_aus_modell(a.zonen_modell.split(","), rp_ if os.path.exists(rp_) else stls[a.sigma_ref], a.zonen_daten or daten, a.fotos, set(Z))
