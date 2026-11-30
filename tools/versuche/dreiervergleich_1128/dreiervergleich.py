@@ -82,33 +82,46 @@ def stl_zusammen(pfade, ziel):
 
 
 def messen_alle(a, nm_obj, Z, stls):
-    import teil_fotoform as TF
+    import teil_fotoform as TF, stufen_cache as SC
     obj_lok = json.load(open(os.path.join(R0, "modelle", nm_obj, "objekt.json")))
     td0 = os.path.join(a.aus, "teile"); tv = os.path.join(td0, "_vereinigt"); os.makedirs(tv, exist_ok=True)
+    # 30.11.2026 (Befund UH1: Zwischenstaende nach Existenz wiederverwendet -> Uhr-Variante 3 Laeufe auf der Messung vom 29.11.): jede Stufe hier nur wiederverwenden,
+    # wenn ihre Eingaben (STL-INHALT, Zonen, Fotosatz, Code-Stand) gleich sind (stufen_cache.frische_schluessel, Marke *.frische.json); sonst entfernen + neu.
+    zj = json.loads(json.dumps(Z, sort_keys=True, default=str)); code = ("teil_fotoform.py", "foto_diff.py", "bestand_tor.py")
+    k_teil = {}
     for nm, p in stls.items():
-        td = os.path.join(td0, nm)
-        if not os.path.isdir(td) or not glob.glob(os.path.join(td, "*.stl")):
-            n = BT.teile_ausschneiden(p, obj_lok, Z, td); print(f"{nm}: {n} Zonen-Teile ausgeschnitten", flush=True)
+        td = os.path.join(td0, nm); k_teil[nm] = SC.frische_schluessel(ein=[p], code=code, werte=dict(stufe="teile", zonen=zj))
+        if not (SC.frisch_oder_weg(td, k_teil[nm], f"{nm}: Zonen-Teile") and glob.glob(os.path.join(td, "*.stl"))):
+            n = BT.teile_ausschneiden(p, obj_lok, Z, td); print(f"{nm}: {n} Zonen-Teile ausgeschnitten", flush=True); SC.merken(td, k_teil[nm], dict(stl=p))
     alle_m = a.vereinigt_aus.split(",") if a.vereinigt_aus else sorted(d for d in os.listdir(td0) if d != "_vereinigt" and os.path.isdir(os.path.join(td0, d)))   # alle je geschnittenen Modelle (auch aus parallelen Teillaeufen)
     for z in Z:
         pp = [os.path.join(td0, nm, z + ".stl") for nm in alle_m if os.path.exists(os.path.join(td0, nm, z + ".stl"))]
-        if pp and not os.path.exists(os.path.join(tv, z + ".stl")): stl_zusammen(pp, os.path.join(tv, z + ".stl"))   # nie waehrend eines parallelen Teillaufs ueberschreiben
+        zv = os.path.join(tv, z + ".stl"); kv = SC.frische_schluessel(ein=pp, werte=dict(stufe="vereinigt"))
+        if pp and not SC.frisch_oder_weg(zv, kv, f"vereinigt {z}"): stl_zusammen(pp, zv); SC.merken(zv, kv)   # gleiche Teile -> nie waehrend eines parallelen Teillaufs ueberschreiben
     zz = [z for z in Z if os.path.exists(os.path.join(tv, z + ".stl"))]
     alle = []
     for z in (getattr(a, "_Z_alle", None) or zz): alle += [f for f in (getattr(a, "_Z_alle", None) or Z)[z]["fotos"] if f not in alle]   # --fotos_alle_zonen: Fotosatz wie der Volllauf
     sd = os.path.join(a.aus, "sigma"); os.makedirs(sd, exist_ok=True)
-    rp = os.path.join(sd, "ref.stl")
-    if not os.path.exists(rp): shutil.copyfile(stls[a.sigma_ref], rp)
+    rp = os.path.join(sd, "ref.stl"); kr = SC.frische_schluessel(ein=[stls[a.sigma_ref]], werte=dict(stufe="sigma_ref"))
+    if not SC.frisch_oder_weg(rp, kr, "sigma/ref.stl"): shutil.copyfile(stls[a.sigma_ref], rp); SC.merken(rp, kr, dict(quelle=a.sigma_ref))   # dmed_* sind je ref-sha geschluesselt (foto_diff._dmed_fest)
     print(f"{len(zz)} Zonen, {len(alle)} Fotos, Fotokanten fest aus {a.sigma_ref}", flush=True)
     for nm in (a.nur_messen.split(",") if a.nur_messen else list(stls)):
         p = stls[nm]; mp = os.path.join(a.aus, f"mess_{nm}.json")
-        if os.path.exists(mp): print(f"{nm}: Messung vorhanden ({mp})"); continue
+        tv_k = [SC.frische_schluessel(ein=[os.path.join(tv, z + ".stl")]) for z in zz]
+        km = SC.frische_schluessel(ein=[p], code=code, werte=dict(stufe="mess", zonen=zz, fotos=alle, ref=kr, teile=k_teil.get(nm), vereinigt=tv_k, stoermaske=a.stoermaske, objekt=a._objekt))
+        if SC.frisch_oder_weg(mp, km, f"{nm}: Messung"): continue
+        tm_ = mp + ".tmp.teil"                                              # Fortsetzungsstand von teil_fotoform: nur zum selben Schluessel
+        if os.path.exists(tm_) and not SC.ist_frisch(tm_, km)[0]:
+            for q in (mp + ".tmp", tm_, SC.marke(tm_)):
+                if os.path.exists(q): os.remove(q)
+            print(f"{nm}: Fortsetzungsstand verworfen (andere Eingaben)", flush=True)
+        if not os.path.exists(tm_): SC.merken(tm_, km)                     # Marke vor dem Lauf: ein abgebrochener Lauf setzt nur mit gleichem Schluessel fort
         arg = [nm_obj, "--teile_dir", os.path.join(td0, nm), "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", p, "--sigma_fest", "an", "--sigma_dir", sd,
                "--bereich_von", tv, "--aus", mp + ".tmp", "--bilder", "--bilder_dir", os.path.join(a.aus, "bilder", nm),
                "--stoermaske", a.stoermaske, "--stoermaske_objekt", a._objekt]   # 29.11.2026: Masken des ORIGINALS (Spiegel-Objekt heisst _dv_<obj>_<pid>)
         print(f"== {nm}: teil_fotoform {len(zz)} Zonen x {len(alle)} Fotos", flush=True)
-        erg = TF.main(arg); json.dump(erg, open(mp, "w"), ensure_ascii=False);
-        for q in (mp + ".tmp", mp + ".tmp.teil"):
+        erg = TF.main(arg); json.dump(erg, open(mp, "w"), ensure_ascii=False); SC.merken(mp, km, dict(stl=p, fotos=len(alle), zonen=len(zz)))
+        for q in (mp + ".tmp", tm_, SC.marke(tm_)):
             if os.path.exists(q): os.remove(q)
 
 

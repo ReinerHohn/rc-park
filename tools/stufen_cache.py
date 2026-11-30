@@ -46,6 +46,59 @@ def schluessel(cmd, ein, code):
     return hashlib.sha1(json.dumps(roh, sort_keys=True).encode()).hexdigest()[:20], roh
 
 
+_CODE = {}
+
+
+def frische_schluessel(ein=(), code=(), werte=None):
+    """FRISCHE EINES MESS-ZWISCHENSTANDS (Befund UH1 30.11.2026: dreiervergleich nahm mess_*.json / sigma/ref.stl / Zonen-Teile, sobald die Datei existierte ->
+    Uhr-Variante entschied 3 Laeufe lang auf der Messung vom 29.11.). Schluessel = INHALT jeder Eingabe in Reihenfolge (nicht Pfad/mtime: shutil.copy2 behaelt
+    die alte mtime) + code_stand der Werkzeuge (Inhalt samt tools-Importen) + Parameter 'werte' (json). Zusammen mit merken/ist_frisch/frisch_oder_weg."""
+    import code_stand as CS
+    ck = tuple(code)
+    if ck and ck not in _CODE: _CODE[ck] = CS.code_stand(*ck)
+    roh = dict(ein=[inhalt(p) for p in ein], code=_CODE.get(ck), werte=werte)
+    return hashlib.sha1(json.dumps(roh, sort_keys=True, default=str).encode()).hexdigest()[:20]
+
+
+def marke(ausgabe):
+    """Pfad der Frische-Marke: Ordner -> <ordner>/.frische.json, Datei -> <datei>.frische.json."""
+    return os.path.join(ausgabe, ".frische.json") if os.path.isdir(ausgabe) else ausgabe.rstrip("/") + ".frische.json"
+
+
+def merken(ausgabe, k, info=None):
+    """Nach erfolgreicher Rechnung: Marke mit Schluessel schreiben (atomar). Ausgabe muss existieren."""
+    m = marke(ausgabe); t = m + f".{os.getpid()}.tmp"
+    json.dump(dict(schluessel=k, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), info=info), open(t, "w")); os.replace(t, m)
+
+
+def marke_weg(ausgabe):
+    m = marke(ausgabe)
+    if os.path.exists(m): os.remove(m)
+
+
+def ist_frisch(ausgabe, k):
+    """-> (frisch, grund). Ohne Marke = Stand vor der Frische-Pruefung = NICHT frisch (nie still uebernehmen)."""
+    if not os.path.exists(ausgabe): return False, "fehlt"
+    m = marke(ausgabe)
+    if not os.path.exists(m): return False, "ohne Frische-Marke (alter Stand)"
+    try: k0 = json.load(open(m)).get("schluessel")
+    except Exception as x: return False, f"Marke unlesbar ({type(x).__name__})"
+    return (True, "Eingaben gleich") if k0 == k else (False, f"Eingaben/Code geaendert (Schluessel {k0} -> {k})")
+
+
+def frisch_oder_weg(ausgabe, k, was=""):
+    """True = wiederverwenden. Sonst Ausgabe (Datei oder Ordner) + Marke entfernen, Grund ausgeben, False (Aufrufer rechnet neu und ruft merken)."""
+    ok, grund = ist_frisch(ausgabe, k)
+    if ok: print(f"{was}: wiederverwendet ({grund})", flush=True); return True
+    if os.path.exists(ausgabe):
+        print(f"{was}: VERALTET - {grund} -> neu", flush=True)
+        m = marke(ausgabe)
+        if os.path.isdir(ausgabe): shutil.rmtree(ausgabe)
+        else: os.remove(ausgabe)
+        if os.path.exists(m): os.remove(m)
+    return False
+
+
 def _frei_gb(p):
     try: st = os.statvfs(p); return st.f_bavail * st.f_frsize / 2**30
     except OSError: return 0.0
