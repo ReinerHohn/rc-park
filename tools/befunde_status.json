@@ -232,6 +232,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "UH1",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Uhr-Variante entscheidet auf veralteter Messung: dv/mess_*.json + sigma/ref.stl vom 29.11. 21:25 werden wiederverwendet, F1 vektor 0.1736 / raster 0.1938 identisch in 1129d, 1130a, 1130b; Messbauten laufen leer (Klasse: Mess-Zwischenstand ohne Frische-Pruefung)",
+   "erstellt": "2026-11-30T16:55+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
