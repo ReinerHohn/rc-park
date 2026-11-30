@@ -15,7 +15,7 @@ Baustein (generisch, keine Objektwerte):
      Farbregel), Mehrheit >= max(3, Haelfte). Steine = Gewaende ohne Fugen, Teile >= STEIN_MIN_M2 (druckbar, keine Inseln < 1 mm2 bei 1:87), Umriss je Stein als
      Vektorpolygon (approxPolyDP 1,5 cm). Fugen bleiben auf Wandniveau -> die Fugenkanten stehen im Modell wie im Foto.
   4. Eintrag (fenster_auto.json): Lochkasten, bogen, gewaende{umriss, steine, hoehe, gestalt_quelle}; Bau: bauteile.fenster_aus_json (Steine je Vektor-Prisma).
-GUARD: < MIN_FOTOS gueltige Fotos -> Eintrag unveraendert + Fotoauftrag-Zeile im Bericht (nie aus Wolke/V3 ergaenzen). Formfamilie ohne Mehrheit -> Form bleibt.
+GUARD: < MEHRHEIT_MIN_FOTOS (5) gueltige Fotos -> Eintrag unveraendert + Fotoauftrag-Zeile im Bericht (nie aus Wolke/V3 ergaenzen). Formfamilie ohne Mehrheit -> Form bleibt.
 Relief-Hoehe der Steine: ANNAHME Druckmindestmass (MINMM x SCALE) - die Fotos messen die Ausladung nicht (im Eintrag vermerkt).
 
   tools/py seg tools/oeffnung_bauart.py <fenster_auto.json> <fassade_fein-Ordner> [--nur f01,f03] [--zonen u0,u1,z0,z1@fid ...] [--aus DIR] [--bilder]
@@ -29,6 +29,10 @@ import numpy as np
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 
 MIN_FOTOS = 3          # Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md, gestalt_quelle.MIN_FOTOS)
+# 30.11.2026 (Foto-F1 fenster_f01: 3 Fotos -> Mehrheit k = 3 = EINSTIMMIGKEIT, Loch/Steine = Schnitt aller Masken, F1 0,500 -> 0,378 klar schlechter;
+# f03-Fenster mit 5/12 Fotos klar besser 0,19 -> 0,35/0,39): eine echte Mehrheit von >= MIN_FOTOS Stimmen, die EIN abweichendes Foto ueberstimmt,
+# braucht n >= 2*MIN_FOTOS - 1 Fotos. Darunter: Eintrag unveraendert + Fotoauftrag (kein Raten aus der Schnittmenge).
+MEHRHEIT_MIN_FOTOS = 2 * MIN_FOTOS - 1
 BELEG_MIN = 0.80       # Anteil belegter Zellen im Messfenster eines Einzelfotos (sonst angeschnitten/verdeckt)
 SCHAERFE_REL = 0.30    # Laplace-Varianz relativ zum schaerfsten Foto der Zone (unscharfe Fernfotos zaehlen nicht)
 FUGE_MEDIAN_M = 0.09   # m: Fenster des oertlichen Medians fuer die Fugen-Linien
@@ -122,8 +126,8 @@ def messen(fein, fid, R, zone, art=None):
         J.append(dict(foto=nm, erg=erg, i0=i0, j0=j0, m=m, g=g, L=lab[..., 0]))
     ok = [x for x in J if "erg" in x and x["m"].shape == next(y for y in J if "erg" in y)["m"].shape] if any("erg" in x for x in J) else []
     fotos = [x["foto"] for x in ok]
-    if len(ok) < MIN_FOTOS:
-        return dict(ok=False, grund=f"nur {len(ok)} Einzelfotos mit Loch+Gewaende (< {MIN_FOTOS}) von {len(F)} scharfen/deckenden", fotos=fotos,
+    if len(ok) < MEHRHEIT_MIN_FOTOS:
+        return dict(ok=False, grund=f"nur {len(ok)} Einzelfotos mit Loch+Gewaende (< {MEHRHEIT_MIN_FOTOS} fuer eine echte Mehrheit von {MIN_FOTOS}) von {len(F)} scharfen/deckenden", fotos=fotos,
                     fehler_je_foto={x["foto"]: x["fehler"] for x in J if "fehler" in x})
     n = len(ok); k = max(MIN_FOTOS, int(np.ceil(0.5 * n))); i0, j0 = ok[0]["i0"], ok[0]["j0"]; c = R.c
     M = sum(x["m"].astype(np.int32) for x in ok); G = sum(x["g"].astype(np.int32) for x in ok)
@@ -218,7 +222,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
     import loch_gewaende as LG
     aus = a.aus or os.path.dirname(os.path.abspath(a.fenster)); os.makedirs(aus, exist_ok=True)
-    J = json.load(open(a.fenster)); FF = {F["id"]: F for F in json.load(open(os.path.join(a.fein, "fassaden.json")))["fassaden"]}
+    J = json.load(open(a.fenster)); vor = a.fenster[:-5] + "_vor_bauart.json"
+    # 30.11.2026 (2. Lauf auf derselben Datei: Eingabe war schon die eigene Ausgabe, Messzonen + Vorlage verschoben - f03 #1 12 -> 11 Fotos): idempotent -
+    # traegt die Eingabe schon Eintraege dieser Stufe und gibt es die Vorlage, wird die Vorlage gemessen und nie ueberschrieben
+    schon = any(str((e.get("loch") or {}).get("quelle", "")).startswith("oeffnung_bauart") for F in J.values() if isinstance(F, dict) for e in (F.get("fenster") or []))
+    if schon and os.path.exists(vor): print(f"Eingabe enthaelt schon oeffnung_bauart-Eintraege -> Vorlage {vor}", flush=True); J = json.load(open(vor))
+    FF = {F["id"]: F for F in json.load(open(os.path.join(a.fein, "fassaden.json")))["fassaden"]}
     dmin = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
     bericht = {}; n_ok = 0
     for fid, F in J.items():
@@ -241,7 +250,7 @@ def main(argv=None):
     json.dump(bericht, open(os.path.join(aus, "oeffnung_bauart.json"), "w"), indent=1, ensure_ascii=False)
     if not n_ok: print("keine Oeffnung gemessen - Fensterliste unveraendert"); return 3
     ziel = os.path.join(aus, os.path.basename(a.fenster))
-    if os.path.abspath(ziel) == os.path.abspath(a.fenster): shutil.copy(a.fenster, a.fenster[:-5] + "_vor_bauart.json")
+    if os.path.abspath(ziel) == os.path.abspath(a.fenster) and not (schon and os.path.exists(vor)): shutil.copy(a.fenster, vor)
     json.dump(J, open(ziel, "w"), indent=1, ensure_ascii=False); print(f"-> {ziel}: {n_ok} Oeffnung(en) gemessen"); return 0
 
 

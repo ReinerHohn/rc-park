@@ -2,7 +2,7 @@
 """test_oeffnung_bauart.py - Bauart-Baustein "Oeffnung im Steingewaende" (tools/oeffnung_bauart.py, 30.11.2026) an SYNTHETISCHEN Einzelfoto-Orthos.
 Wand weiss verputzt, Rundbogenloch 0,80 x 1,40 m (Kaempfer 1,00, Scheitel 1,40 ueber Sohle 0), Sandsteingewaende 0,25 m breit aus 6 Steinen mit hellen Fugen.
 Prueft: (A) 5 Fotos (Rauschen, Versatz <= 1 cm) -> Loch auf +-3 cm, Formfamilie rund, Gewaende mit >= 4 Steinen, gestalt_quelle gueltig (>= 3 Fotos);
-(B) nur 2 Fotos -> nicht gemessen (Fotoauftrag), nie geraten; (C) bauteile.fenster_aus_json baut die Steine einzeln (Fugen = Wandniveau: weniger Volumen als der
+(B) nur 2-4 Fotos (keine echte Mehrheit) -> nicht gemessen (Fotoauftrag), nie geraten; (C) bauteile.fenster_aus_json baut die Steine einzeln (Fugen = Wandniveau: weniger Volumen als der
 volle Umriss, mehr als die halbe Steinflaeche)."""
 import os, sys, json, tempfile
 import numpy as np
@@ -65,8 +65,9 @@ def main():
         v1, v2 = k1.volume(), k2.volume(); fl = sum(abs(sum(s[i][0] * s[(i + 1) % len(s)][1] - s[(i + 1) % len(s)][0] * s[i][1] for i in range(len(s)))) / 2 for s in e["gewaende"]["steine"])
         pruef(v1 < v2 - 1e-4, f"C: Steine einzeln (Volumen {v1:.4f}) < voller Umriss ({v2:.4f}) - Fugen auf Wandniveau")
         pruef(any("Gewaende-Steine" in str(b.get("formen")) for b in b1), "C: Beleg nennt Gewaende-Steine")
-    d2 = ordner(2); erg2 = OB.messen(d2, "f09", R, [-0.35, 0.35, 0.1, 1.1])
-    pruef(not erg2["ok"] and "< 3" in erg2["grund"], f"B: 2 Fotos -> nicht gemessen ({erg2.get('grund')})")
+    for nf in (2, 3, 4):   # 30.11.2026: unter 5 Fotos ist die Mehrheit von 3 Einstimmigkeit (Schnittmenge) -> nicht messen (fenster_f01 F1 0,50 -> 0,38)
+        d2 = ordner(nf); erg2 = OB.messen(d2, "f09", R, [-0.35, 0.35, 0.1, 1.1])
+        pruef(not erg2["ok"] and "< 5" in erg2["grund"], f"B: {nf} Fotos -> nicht gemessen ({erg2.get('grund')})")
     print("FEHLER:", len(FEHLER)); return 1 if FEHLER else 0
 
 
