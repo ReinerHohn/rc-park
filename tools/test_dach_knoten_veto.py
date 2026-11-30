@@ -87,7 +87,7 @@ pr(kv5 is not None and abs(d5 - d_neu) <= 0.3, f"T5 Laser 0,6 m verschoben: Knot
 tol, tan_, _ = DF.veto_toleranz(iso, ZT, ZF)
 pr(tol is not None and abs(tan_ - 1.48) <= 0.15 and 0.25 <= tol <= 0.5 and abs(info["z_ab"] - (ZT + tan_)) < 0.02, f"T6 Grenze aus Daten: tan {tan_:.2f} (Soll 1,48), tol {tol:.2f} m, Laser ab z {info['z_ab']}")
 
-# T7 Generator: bauteile.flaeche_aus_foto baut die Veto-Knoten (Beleg DOM1-VETO DER KNOTEN), ohne Isolinien den Fotozug
+# T7 Generator: bauteile.flaeche_aus_foto baut IMMER den Fotozug; das Laser-Veto markiert nur ROT (29.11.2026, frueher: Veto-Knoten gebaut)
 import bauteile as BT
 FF = dict(gueltig=True, familie="gerade", c=0.0, z_traufe=ZT, z_fuss=ZF, achse=[0, 0], fuss=dict(halb=0.8, theta=None, quelle="t"),
           segmente=dict(gueltig=True, k=2, knoten=[list(q) for q in KN], form="2 gerade Segmente (1 Knick)"))
@@ -97,12 +97,14 @@ P = [[37.0, -6.5, 6.5, -6.5, 6.5, 50, []], [ZT, -7.0, 7.0, -7.0, 7.0, 50, []], [
 f1, b1 = BT.flaeche_aus_foto([list(p) for p in P], dict(D, flaeche_foto=dict(FF, dom1_veto=V)))
 f0, b0 = BT.flaeche_aus_foto([list(p) for p in P], dict(D, flaeche_foto=dict(FF)))
 z_ring = lambda rs_, r: next((float(q[0, 2]) for q in reversed(rs_) if np.abs(q[:, :2]).max() >= r - 1e-6), np.nan)
-pr(f1 is not None and "DOM1-VETO DER KNOTEN" in b1[0]["hinweis"] and V.get("knoten", {}).get("angewandt") and f0 is not None and "DOM1" not in b0[0]["hinweis"]
-   and z_ring(f1[1], 4.0) - z_ring(f0[1], 4.0) < -0.5,
-   f"T7 Generator: Ring bei r 4 m z {z_ring(f1[1], 4.0):.2f} (ohne Laser {z_ring(f0[1], 4.0):.2f}), Beleg '{b1[0]['hinweis'][-160:]}'")
-# T8 ROT-PROBE (28.11.2026): Knotenveto ohne Wolkenbeleg -> Fotozug, Klasse ROT
+rf_ = DF.ringe_knoten(eave, fuss, KN, dz=None)                                      # Fotozug wie ohne Laserblock (29.11.: Veto aendert auch die Ringteilung nicht)
+# 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 4): der Laser FORMT NICHT UM. Alt (rot): Ring bei r 4 m > 0,5 m tiefer = Veto-Knoten gebaut. Neu: gebaut = Fotozug,
+# Klasse ROT ("DOM1-VETO ... Ursache klaeren"), Veto-Eintrag; gestalt_quelle = dachflaeche_aus_umriss.
+pr(f1 is not None and len(f1[1]) == len(rf_) and all(np.allclose(a, b) for a, b in zip(f1[1], rf_)) and b1[0].get("klasse") == "ROT" and "DOM1-VETO" in b1[0]["hinweis"]
+   and (b1[0].get("gestalt_quelle") or {}).get("werkzeug") == "dachflaeche_aus_umriss" and f0 is not None and "DOM1" not in b0[0]["hinweis"],
+   f"T7 Generator: Laser-Veto formt NICHT um (Ring r 4 m z {z_ring(f1[1], 4.0):.2f} = Fotozug {z_ring(rf_, 4.0):.2f}), Klasse {b1[0].get('klasse')}, Beleg '{b1[0]['hinweis'][-120:]}'")
+# T8 Wolke stimmt nicht mehr mit: ohne Wolke dasselbe Ergebnis (alt: Mehrheit Laser + Wolke entschied)
 f2, b2 = BT.flaeche_aus_foto([list(p) for p in P], dict(D, wolke=None, flaeche_foto=dict(FF, dom1_veto=V)))
-rf_ = DF.ringe_knoten(eave, fuss, KN, dz=0.3)                                       # Fotozug in denselben feinen Ringen wie mit Laserblock
-pr(b2[0].get("klasse") == "ROT" and "KEIN WOLKENBELEG" in b2[0]["hinweis"] and len(f2[1]) == len(rf_) and all(np.allclose(a, b) for a, b in zip(f2[1], rf_)),
-   f"T8 ROT-Probe Knotenveto ohne Wolkenbeleg: Klasse {b2[0].get('klasse')}, gebaut = Fotozug {KN} (Ring r 4 m z {z_ring(f2[1], 4.0):.2f}, mit Wolke {z_ring(f1[1], 4.0):.2f})")
+pr(b2[0].get("klasse") == "ROT" and len(f2[1]) == len(f1[1]) and all(np.allclose(a, b) for a, b in zip(f2[1], f1[1])),
+   f"T8 Wolke ohne Stimme: mit/ohne Wolke gleicher Fotozug, Klasse {b2[0].get('klasse')} (Ring r 4 m z {z_ring(f2[1], 4.0):.2f})")
 print("FEHLER:", F); sys.exit(1 if F else 0)

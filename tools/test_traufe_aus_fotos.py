@@ -6,7 +6,7 @@ Kameras 1,6 m hoch in 8..80 m Abstand (Hoehenwinkel ~19..74 Grad), Bilder per St
   T1 Wandanschluss / Aussenkante auf +-0,1 m, Ueberstand 1,0 +-0,12; Stirn heller als Untersicht -> Unterkante gemessen (+-0,12)
   T2 Stirn so dunkel wie die Untersicht -> Unterkante NICHT erfunden (None), Seite trotzdem gueltig, Bau mit Druckmindestmass
   T3 alle Kameras gleicher Hoehenwinkel -> ungueltig (keine Triangulation); T4 5 Fotos -> ungueltig (Formfamilie)
-  T5 Generator: Koerper steht in Stirnhoehe bis zur gemessenen Aussenkante, ungemessene Seite bleibt bei der Wolkenscheibe, Belege nennen beides
+  T5 Generator: Koerper steht in Stirnhoehe bis zur gemessenen Aussenkante; seit 29.11.2026 (Quelle als Feld) mit nur EINER gemessenen Seite KEIN Dach (frueher Wolkenscheibe = Rueckfall)
   T6 hand_vergleich wertet zeltdach_ueberstand "aus Fotos" (Quelle foto), ohne gueltigen Block weiter "wolke".
   T8 (24.11.2026) Stirn-Unterkante aus den 3D-Kanten der Kantenstufe (Traufzone): gefunden, ersetzt die ANNAHME; Guards Formfamilie/Linie/Rauschen/ohne Datei.
   T9 (29.11.2026) helle waagrechte Linie AUF der Dachflaeche ueber/innerhalb der Traufe: Aussenkante = aeusserste Kante, nicht die hoechste (Dreiervergleich 1128i).
@@ -83,16 +83,27 @@ from manifold3d import Manifold as M
 sch = [[round(z, 2), -(H + 0.5) + 1.28 ** -1 * 0 - (z - 30.0) / math.tan(NEIG), (H + 0.5) - (z - 30.0) / math.tan(NEIG), -(H + 0.5) + (z - 30.0) / math.tan(NEIG), (H + 0.5) - (z - 30.0) / math.tan(NEIG), 500, []]
        for z in np.arange(30.0, 34.01, 0.5)]
 blk = dict(gueltig=True, seiten={"+n": E, "-n": dict(gueltig=False, grund="keine Kamera sieht die Traufe dieser Seite")}, gueltige_seiten=["+n"])
+from _test_fotodach import fotodach
+def mit_fotodach(Dd, seiten):
+    """29.11.2026 Quelle als Feld: Dach nur mit Foto-Dachflaeche + Fototraufe auf ALLEN Seiten (synthetische Dachflaeche wie die Scheiben)."""
+    X = fotodach(dict(Dd, scheiben=sch), E["z_oben"], 34.0, (H + 0.5) - 4.0 / math.tan(NEIG))
+    X["traufe_foto"] = dict(gueltig=True, seiten=seiten, gueltige_seiten=[s_ for s_, e_ in seiten.items() if e_.get("gueltig")]); return X
 with tempfile.TemporaryDirectory() as td:
-    pj = os.path.join(td, "dach_profil.json"); json.dump(dict(D, scheiben=sch, traufe_foto=blk), open(pj, "w"))
-    k, bel = BT.dach_aus_profil(M.cube((2 * H, 2 * H, 32)).translate((-H, -H, 0)), pj)
-    def ausdehnung(z): b = k.slice(z).bounds(); return b
+    # T5a (29.11.2026, frueher: "ungemessene Seite -n bleibt bei der Wolkenscheibe" = Rueckfall Wolke, jetzt ROT): nur +n gemessen -> Dach NICHT gebaut, -n/-d/+d benannt
+    pj = os.path.join(td, "dach_profil.json"); json.dump(mit_fotodach(D, blk["seiten"]), open(pj, "w"))
+    R0_ = M.cube((2 * H, 2 * H, 32)).translate((-H, -H, 0)); k, bel = BT.dach_aus_profil(R0_, pj)
+    pruef(abs(k.volume() - R0_.volume()) < 1e-6 and all(any(x.get("rolle") == "nicht_gebaut" and f"Traufe {s_}" in x["element"] for x in bel) for s_ in ("-n", "-d", "+d")),
+          f"T5a nur +n aus Fotos: Dach NICHT gebaut (kein Wolken-Rueckfall), Belege {[x['element'][:28] for x in bel if x.get('rolle') == 'nicht_gebaut']}")
+    # T5b alle Seiten gemessen (dieselbe Messung je Seite, synthetisch): Traufkasten +n bis zur Aussenkante
+    pj = os.path.join(td, "dach_profil.json"); json.dump(mit_fotodach(D, {s_: E for s_ in ("+n", "-n", "+d", "-d")}), open(pj, "w"))
+    k, bel = BT.dach_aus_profil(R0_, pj)
+    STR_ = M.cube((2.0, 40.0, 80.0)).translate((-1.0, -20.0, -10.0))      # Streifen |x| < 1 m: Ausdehnung der +n/-n-Seite ohne die Ecken der d-Seiten-Kaesten (29.11.: alle 4 Seiten gebaut)
+    def ausdehnung(z): b = (k ^ STR_).slice(z).bounds(); return b
     b = ausdehnung((E["z_unten_bau"] + E["z_oben"]) / 2)
     pruef(abs(b[3] - (H + E["a_aussen"])) <= 0.03, f"T5 Koerper in Stirnhoehe bis y {b[3]:.2f} (Soll Aussenkante {H + E['a_aussen']:.2f})")
-    pruef(abs(-b[1] - (H + 0.5 - (((E['z_unten_bau'] + E['z_oben']) / 2) - 30.0) / math.tan(NEIG))) <= 0.35, f"T5 ungemessene Seite -n bleibt bei der Wolkenscheibe (y {b[1]:.2f})")
     bz = ausdehnung(E["z_wand"] + 0.05)
     pruef(bz[3] <= H + 0.02, f"T5 knapp ueber dem Wandanschluss keine Platte vor der Wand (y {bz[3]:.2f}, Untersicht steigt nach aussen)")
-    pruef(any("Traufkasten +n aus Fotos" in x["element"] for x in bel) and any("NICHT aus Fotos" in x["element"] and "-n" in x["element"] for x in bel), "T5 Belege: +n aus Fotos, -n ehrlich nicht")
+    pruef(any("Traufkasten +n aus Fotos" in x["element"] and (x.get("gestalt_quelle") or {}).get("werkzeug") == "traufe_aus_fotos" for x in bel), "T5 Belege: Traufkasten +n aus Fotos mit gestalt_quelle")
     pruef(k.genus() >= 0 and k.num_vert() > 0 and k.status().name == "NoError", "T5 Koerper gueltig")
     # ---- T6 hand_vergleich --------------------------------------------------------------------------------------------------------------
     os.makedirs(os.path.join(td, "obj", "audit")); ob = os.path.join(td, "obj", "objekt.json"); json.dump({}, open(ob, "w"))
@@ -114,9 +125,9 @@ pruef(E7.get("z_wand_bau") == 30.3 and E7.get("z_unten_bau") == 30.3 and E7.get(
 pruef(T.umgang_anpassen(dict(E2), dict(U, z1=20.0)) == E2 and T.umgang_anpassen(dict(E2), None) == E2 and T.umgang_anpassen(dict(E), U).get("z_unten") == E.get("z_unten"),
       "T7 Umgang weit unter der Traufe / ohne Umgang: unveraendert; gemessene Stirn-Unterkante bleibt")
 with tempfile.TemporaryDirectory() as td:
-    pj = os.path.join(td, "dach_profil.json"); json.dump(dict(D, scheiben=sch, traufe_foto=dict(blk, seiten={"+n": E7})), open(pj, "w"))
+    pj = os.path.join(td, "dach_profil.json"); json.dump(mit_fotodach(D, {"+n": E7, "-n": E, "+d": E, "-d": E}), open(pj, "w"))
     k7, bel7 = BT.dach_aus_profil(M.cube((2 * H, 2 * H, 32)).translate((-H, -H, 0)), pj)
-    b_lauf = k7.slice((Z_W + 30.3) / 2).bounds(); b_stirn = k7.slice((30.3 + E7["z_oben"]) / 2).bounds()
+    b_lauf = (k7 ^ STR_).slice((Z_W + 30.3) / 2).bounds(); b_stirn = (k7 ^ STR_).slice((30.3 + E7["z_oben"]) / 2).bounds()
     pruef(b_lauf[3] <= H + 0.02 and abs(b_stirn[3] - (H + E7["a_aussen"])) <= 0.03, f"T7 Generator: im Umgang kein Kasten (y {b_lauf[3]:.2f}), darueber Stirn bis y {b_stirn[3]:.2f}")
     pruef(any("Laufgang bleibt offen" in x.get("hinweis", "") for x in bel7), "T7 Beleg nennt den Umgang")
 

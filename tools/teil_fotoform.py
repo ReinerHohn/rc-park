@@ -20,7 +20,7 @@ Belegt die gemeinsame GPU-Schlange (gpu_slot). Exit 0 = gelaufen (Bericht, kein 
 """
 import sys, os, json, glob, argparse, tempfile, subprocess, time, numpy as np, cv2, trimesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import foto_diff as FD, fehlteile_finden as FF, render_kern as RK, stoer_sicht as SS
+import foto_diff as FD, fehlteile_finden as FF, render_kern as RK, stoer_sicht as SS, kante_signiert as KS
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # METRIK-VERSION (Cache-Schluessel!): bei JEDER Aenderung der Bewertung hochzaehlen. bauteil_kreis.py liest die Zeile per Regex (^METRIK = "...").
@@ -195,6 +195,9 @@ def main(argv=None):
     ap.add_argument("--fein", choices=["an", "aus"], default=os.environ.get("RCPARK_FEIN", "an"), help="Nebenzahl f1_fein (voll aufgeloeste Kanten, Hauptzahl F1 unveraendert); auch RCPARK_FEIN=aus")
     ap.add_argument("--fein_n", type=int, default=5, help="SPEC_FEINSUCHE: Zahl der groessten Fein-Fehlflecken je Teil und Foto (Standard 5 war an 32/36 Fotos ausgeschoepft: kleinste Fleck ~1000 px)"); ap.add_argument("--fein_min_px", type=int, default=30)
     ap.add_argument("--fein_rand_m", type=float, default=0.0, help="SPEC_FEINSUCHE: > 0 = Zusatzfeld flecken_fein_rand (Feinkanten bis diesen Abstand in METERN ausserhalb der Modellsilhouette, z. B. Drachen vor Himmel; Weltpunkt = naechster Modelltreffer); 0 = aus, Hauptzahlen unberuehrt")
+    ap.add_argument("--groesse", choices=["an", "aus"], default=os.environ.get("RCPARK_GROESSE", "an"),
+                    help="29.11.2026 (Nutzer: Uhr-Ziffern zu klein, 'gilt fuer alle Formen'): zusaetzlich zur Passung die RICHTUNG - vorzeichenbehafteter Abstand Modellsilhouette -> "
+                         "Fotokante (tools/kante_signiert.py; + = Modell zu gross, - = zu klein) als Feld 'groesse' je Teil und Foto. Hauptzahlen unberuehrt; RCPARK_GROESSE=aus = ohne")
     ap.add_argument("--aus"); ap.add_argument("--bilder", action="store_true", help="je Teil+Foto Ausschnitt mit gruen/rot/gelb nach audit/teil_fotoform/")
     ap.add_argument("--nur", help="nur diese Teile (Komma), z. B. das Kreis-Ziel"); ap.add_argument("--etikett", default="", help="Zusatz im Bildnamen (vorher/nachher)")
     ap.add_argument("--bilder_dir", help="Bilder hierhin statt modelle/<objekt>/audit/teil_fotoform (Kreis: Datenplatte, nicht ins Repo)")
@@ -247,7 +250,8 @@ def main(argv=None):
             os.remove(tp_)
         SIG = dict(dir=sd, ref=rp, ref_sha=hashlib.sha256(open(rp, "rb").read()).hexdigest()[:16]); erg["sigma_fest"] = SIG["ref_sha"]
     erg["metrik"] = METRIK_V3 if SIG else METRIK; erg["wolke_verdeckung"] = "an" if VERD is not None else "aus"   # aus = Vergleichslauf, nie mit "an"-Listen mischen
-    FEIN = a.fein == "an"
+    FEIN = a.fein == "an"; GROESSE = a.groesse == "an"
+    if GROESSE: erg["metrik_groesse"] = "kante_signiert_v1"
     if FEIN: erg["metrik_fein"] = METRIK_FEIN
     SM_ON = a.stoermaske == "an"
     if SM_ON:
@@ -294,6 +298,7 @@ def main(argv=None):
             del _dtF, _dF, _s
             R, t, f, _, _ = FF.kamera_laden(K, obj, nr, R0, W, H); cx, cy = float(kk.get("cx", W / 2)), float(kk.get("cy", H / 2))
             tr = rahmen(stl, obj, kk)
+            C_kam = -np.asarray(R, float).T @ np.asarray(t, float).ravel()   # Kamerazentrum (x_kam = R X + t, render_kern)
             zc = None
             if VERD is not None and "rahmen_verschiebung" in kk:   # Wolke nur im Kamerarahmen (K-Datei traegt ihren Rahmen), sonst wie bisher
                 ZL = max(2, int(round(12 * float(os.environ.get("RCPARK_FOTO_SKALA") or 1.0)))); zc = VERD.zkarte(R, t, f, cx, cy, W, H, zelle=ZL)
@@ -316,11 +321,12 @@ def main(argv=None):
                 if TM[name] is None: continue
                 m = TM[name].copy(); m.apply_translation(tr)
                 dp = RK.dreiecke_rastern(m, R, t, f, cx, cy, W, H, nur_tiefe=True)[0]
-                fin = np.isfinite(dp); vis = fin & (dp <= dv * 1.003 + 0.03)
+                fin = np.isfinite(dp); vis = fin & (dp <= dv * 1.003 + 0.03); vis_eigen = None
                 vw = 0; vd = None
                 if zc is not None:
                     vd = VERD.verdeckt(zc, dp, ZL, a.wolke_abs, a.wolke_rel, a.wolke_schliess) & vis; vw = int(vd.sum()); vis &= ~vd   # Fotowolke vor dem Teil = verdeckt
                 finu = fin
+                if GROESSE: vis_eigen = vis.copy()   # nur das EIGENE Teil (ohne Vereinigung mit dem Vorher-Teil) bestimmt die Modellsilhouette
                 if a.bereich_von:   # Vereinigung mit dem sichtbaren Bereich des Vorher-Teils (gleicher Bildbereich vorher/nachher)
                     if name not in TV:
                         pv = os.path.join(a.bereich_von, name + ".stl"); mv_ = trimesh.load(pv, force="mesh") if os.path.exists(pv) else None
@@ -340,7 +346,13 @@ def main(argv=None):
                     fn = np.asarray(TM[name].face_normals, np.float32)
                     mf = feinkanten_modell(d2[by0:by1, bx0:bx1], fid2[by0:by1, bx0:bx1], fn); del d2, fid2
                     zt = float(np.median(dp[by0:by1, bx0:bx1][vis[by0:by1, bx0:bx1]])); mf = (mf, FEIN_TOL_M * f / max(zt, 1e-3))
-                sichtbar[name] = dict(mf=mf, vis=vis[by0:by1, bx0:bx1].copy(), vd=vd[by0:by1, bx0:bx1].copy() if (a.bilder and zc is not None) else None, vw=vw, box=(by0, by1, bx0, bx1))
+                gr = None
+                if GROESSE and vis_eigen is not None and vis_eigen.sum() >= 200:   # Ausschnitt + 2 px Rand: Aussennachbarn der Silhouette
+                    gy0, gy1, gx0, gx1 = max(0, by0 - 2), min(H, by1 + 2), max(0, bx0 - 2), min(W, bx1 + 2)
+                    gr = dict(box=(gy0, gy1, gx0, gx1), fin=fin[gy0:gy1, gx0:gx1].copy(), vis=vis_eigen[gy0:gy1, gx0:gx1].copy(),
+                              dp=dp[gy0:gy1, gx0:gx1].astype(np.float32), dv=np.asarray(dv[gy0:gy1, gx0:gx1], np.float32))
+                _bl = C_kam - m.centroid; _bl = (_bl / (np.linalg.norm(_bl) + 1e-12)).round(3).tolist()   # 29.11.: Blickrichtung Teil->Kamera (rueckprojektion: mind. 3 Richtungen)
+                sichtbar[name] = dict(blick=_bl, gr=gr, mf=mf, vis=vis[by0:by1, bx0:bx1].copy(), vd=vd[by0:by1, bx0:bx1].copy() if (a.bilder and zc is not None) else None, vw=vw, box=(by0, by1, bx0, bx1))
                 ymin, ymax, xmin, xmax = min(ymin, by0), max(ymax, by1), min(xmin, bx0), max(xmax, bx1)
             if not sichtbar: return
             # ---- gemeinsamer Ausschnitt C: alle Teile + Rand (Dilatation 3, Richtungsfilter ~22, Abstandskappe kap, Bildrand 40) ----
@@ -352,7 +364,8 @@ def main(argv=None):
                 _sm = FS.maske_laden(SM_OBJ, nr, W, H, a.stoermaske_dir or FS.CACHE, kk=kk)
                 if _sm is None: erg["stoermaske_fehlt"].append(nr); print(f"WARNUNG: keine Stoermaske fuer {nr} (Foto unmaskiert gemessen)", flush=True)
                 else: SMC = _sm[C]; erg["stoermaske_genutzt"].append(nr)
-            gray_c = cv2.cvtColor(FF.foto_entzerren(im0_voll, kk)[0][C], cv2.COLOR_BGR2GRAY) if FEIN else None   # Fotokanten wie foto_diff aus dem ENTZERRTEN Foto (Renderer = Lochkamera)
+            ent_c = FF.foto_entzerren(im0_voll, kk)[0][C] if (FEIN or GROESSE) else None
+            gray_c = cv2.cvtColor(ent_c, cv2.COLOR_BGR2GRAY) if ent_c is not None else None   # Fotokanten wie foto_diff aus dem ENTZERRTEN Foto (Renderer = Lochkamera)
             mkp, fkp = mkp[C], fkp[C]; dF, dM = dF16[C].astype(np.float32), dM16[C].astype(np.float32); im0 = im0[C]
             pos = pos[cy0:cy1, cx0:cx1]; pos = pos.cpu().numpy() if hasattr(pos, "cpu") else np.ascontiguousarray(pos)
             if kap:
@@ -381,7 +394,7 @@ def main(argv=None):
                 else: hw = {}
                 fl_r, fl_g = flecken(rot, pos), flecken(gelb, pos)
                 for fl_ in fl_r + fl_g: fl_["bbox_px"][0] += cx0; fl_["bbox_px"][1] += cy0   # zurueck in Bildkoordinaten des ganzen Fotos
-                e = {**hw, "praez": round(float(ok_m.mean()), 3) if ok_m.size else 0.0, "recall": round(float(ok_f.mean()), 3), "mk_px": int(mk_t.sum()), "fk_px": int(fk_t.sum()), "sicht_px": int(vis.sum()), "wolke_verd_px": vw,
+                e = {**hw, "praez": round(float(ok_m.mean()), 3) if ok_m.size else 0.0, "recall": round(float(ok_f.mean()), 3), "mk_px": int(mk_t.sum()), "fk_px": int(fk_t.sum()), "sicht_px": int(vis.sum()), "wolke_verd_px": vw, "blick": sv.get("blick"),
                      "rot": fl_r, "gelb": fl_g, **({"sicht_maske": K_["sicht_maske"]} if "sicht_maske" in K_ else {})}
                 if FEIN and sv["mf"] is not None:
                     mfb, tolpx = sv["mf"]; mfm = np.zeros((Hc, Wc), bool); mfm[by0 - cy0:by1 - cy0, bx0 - cx0:bx1 - cx0] = mfb
@@ -407,6 +420,16 @@ def main(argv=None):
                             fo = (im0 // 2).copy(); fo[ff] = (255, 160, 0); fo[mfm] = (0, 220, 0); fo[mfm & ff] = (255, 255, 255)
                             ys, xs = np.where(ms); fy0, fy1, fx0, fx1 = max(0, ys.min() - 20), min(Hc, ys.max() + 20), max(0, xs.min() - 20), min(Wc, xs.max() + 20)
                             cv2.imwrite(os.path.join(bd, f"{name}_{nr}{('_' + a.etikett) if a.etikett else ''}_fein.jpg"), fo[fy0:fy1, fx0:fx1], [cv2.IMWRITE_JPEG_QUALITY, 85])
+                if GROESSE and sv.get("gr") is not None:   # RICHTUNG der Abweichung (Groesse): nur gewertete Teil-Foto-Paare, gleiche Stoermaske
+                    g_ = sv["gr"]; gy0, gy1, gx0, gx1 = g_["box"]; sy0, sy1, sx0, sx1 = max(gy0, cy0), min(gy1, cy1), max(gx0, cx0), min(gx1, cx1)
+                    if sy1 > sy0 + 4 and sx1 > sx0 + 4:
+                        bs = (slice(sy0 - gy0, sy1 - gy0), slice(sx0 - gx0, sx1 - gx0)); cs = (slice(sy0 - cy0, sy1 - cy0), slice(sx0 - cx0, sx1 - cx0))
+                        gm = KS.messen(gray_c[cs], g_["fin"][bs], g_["vis"][bs], g_["dp"][bs], g_["dv"][bs], f, stoer=None if SMC is None else SMC[cs], punkte=a.bilder)
+                        if gm is not None:
+                            P_ = gm.pop("_punkte", None); e["groesse"] = gm
+                            if a.bilder and P_ is not None and len(P_["ys"]):
+                                cv2.imwrite(os.path.join(bd, f"{name}_{nr}{('_' + a.etikett) if a.etikett else ''}_groesse.jpg"),
+                                            KS.bild(ent_c[cs], P_, gm.get("d_px")), [cv2.IMWRITE_JPEG_QUALITY, 88])
                 erg["teile"].setdefault(name, {})[nr] = e
                 if a.bilder:
                     ys, xs = np.where(ms); y0, y1, x0, x1 = max(0, ys.min() - 40), min(Hc, ys.max() + 40), max(0, xs.min() - 40), min(Wc, xs.max() + 40)

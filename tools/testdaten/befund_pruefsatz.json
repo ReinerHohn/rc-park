@@ -1,0 +1,55 @@
+{
+ "zweck": "Abnahme-Beweis der einen Rueckprojektion (tools/rueckprojektion.py, Test tools/test_befund_pruefsatz.py): echte Nutzerbefunde mit Stand, Zone(n) und erwarteter Richtung. Richtung: klein = Modell fehlt etwas / zu klein; gross = Modell erfindet / zu gross; verschlechtert = gepaart schlechter als Bestand; form = irgendein Befund. Messungen: dreiervergleich-Laeufe am Pod (gleicher Fotosatz, Zonen aus zonen.json der Saat), Modellname = --stl-Name.",
+ "messungen": {
+  "dv_1129a": "/media/oem/rcdaten/tmp/agent_groesse_1129/dv",
+  "dv_staende": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv",
+  "dv_einzel": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv_einzel"
+ },
+ "vorrang": {"dv_1129a": "dv_einzel", "dv_staende": "dv_einzel", "_grund": "Runde 2 (29.11. nachts): dieselben Staende mit Zonen je Einzelteil + inneren Kanten + Formprofil; vorhandenes Modell dort ersetzt die Runde-1-Messung (gleiche Saat, gleicher Fotosatz)"},
+ "referenz": "v3_a",
+ "bestand": "modelle/schwabentor-1122/bestand/bestand.json",
+ "staende": {
+  "k1129a": "stand_20261129_032940 = Kette 1129a (STL tmp/stl_staende/schwabentor-1122_1129a_2026-11-29_0510.stl)",
+  "z1122zf": "stand_20261125_163904 = Kette 1122zf (Lauf 25.11. 16:39-19:25; Commits 25.11. 19:04-20:11 nennen 1122zf)",
+  "k1129b": "Kette 1129b (tmp/stl_staende/schwabentor-1122_1129b_2026-11-29_1409.stl)",
+  "k1129d": "Kette 1129d (Live-STL 29.11. 21:44, kopiert nach tmp/agent_pruefsatz_1129/stl/k1129d.stl; die 1129c-STL ist nicht aufbewahrt)",
+  "v3_a": "Handmodell schwab_v3 im Kettenrahmen (tmp/dreiervergleich_1128/stl/v3_ausgerichtet.stl)",
+  "gal_neu": "Galerie neu (Teilbau 29.11. 17:31, vom Nutzer abgenommen laut Coordinator 29.11.)",
+  "lat_neu": "Laterne neu (Teilbau 29.11. 17:50, vom Nutzer abgenommen laut Coordinator 29.11.)"
+ },
+ "befunde": [
+  {"id": "tuermchen_kegel", "quelle": "modelle/schwabentor-1122/masstabelle.json beobachtungen_offen merkmal haube_form (Nutzer 29.11. 18:27, Bildschirmfoto 3D-Seite Stand 1129a: glatter Kegel statt Haube)",
+   "messung": "dv_1129a", "modell": "k1129a", "zonen": ["rund_rund0_dach"], "richtung": "klein"},
+  {"id": "traufe_offen", "quelle": "Nutzerbefund ueber Coordinator 29.11. (Abnahme-Auftrag): Traufe offen / Traufkasten fehlt an allen 4 Seiten, Stand 032940",
+   "messung": "dv_1129a", "modell": "k1129a", "zonen": ["traufe", "traufkasten_z376-382"], "richtung": "klein"},
+  {"id": "uhr_zu_klein_1129a", "quelle": "Nutzer 29.11. 20:05 ueber Coordinator: roemische Ziffern zu klein, Zeiger reichen nicht in den Ring (Vektor-Uhr der Kette)",
+   "messung": "dv_1129a", "modell": "k1129a", "zonen": ["uhr_f00", "uhr_f01", "uhr_f01_3"], "richtung": "klein"},
+  {"id": "uhr_zu_klein_1129d", "quelle": "wie uhr_zu_klein_1129a, Stand der Kette zum Zeitpunkt des Befunds (1129d, Uhr-Variante im Lauf)",
+   "messung": "dv_staende", "modell": "k1129d", "zonen": ["uhr_f00", "uhr_f01", "uhr_f01_3"], "richtung": "klein"},
+  {"id": "dach_zu_hoch_1129b", "quelle": "Doku/projekt/pipeline/tore_audit_2026-11-29.md Punkt 2: hoehe_gegen_dom1 +1,11 m rot (Laser); Commit e221024aa 'Hoehen-Tor bleibt +1,20 m'. ANNAHME: 1129b statt 1129c (STL 1129c nicht aufbewahrt)",
+   "messung": "dv_staende", "modell": "k1129b", "zonen": ["dach_z370-532", "dachflaeche"], "richtung": "gross",
+   "strittig": "Laser gegen Foto (Coordinator 29.11.: nicht im N, bis R2 geklaert): Messung 1129b dach_z370-532 Silhouette d -0,006 m (passt), F1 0,696 gegen V3 0,700 (gepaart gleich) - die Fotos sehen kein 1,1 m zu hohes Dach"},
+  {"id": "dach_zu_hoch_1122zf", "quelle": "Commit 25.11. 19:54 'Kette 1122zf HOEHEN-TOR +1,43 m' (Dach-Knotenveto)",
+   "messung": "dv_staende", "modell": "z1122zf", "zonen": ["dach_z370-532", "dachflaeche"], "richtung": "gross"},
+  {"id": "tuer_f04_1129", "quelle": "job_logs/kette-schwabentor-main-1129c.log 'BESTAND RUECKSCHRITT: fenster_tuer_f04 F1 0.727->0.305'; Tore-Audit: tuer_f04 in 10/12 Laeufen RUECKSCHRITT. Gemessen an 1129d (Befund besteht dort weiter: bestand_tor 0.727->0.278)",
+   "messung": "dv_staende", "modell": "k1129d", "zonen": ["fenster_tuer_f04", "fenster_tuer_f04_3"], "richtung": "verschlechtert"},
+  {"id": "tuer_f04_1122zf", "quelle": "Commit 25.11. 20:06 'Tuer Treppenturm Nord f04 (1122zf F1 0,81->0,63)'",
+   "messung": "dv_staende", "modell": "z1122zf", "zonen": ["fenster_tuer_f04", "fenster_tuer_f04_3"], "richtung": "verschlechtert"},
+  {"id": "galerie_konsolen", "quelle": "masstabelle.json beobachtungen_offen 2026-11-25 Nutzer (Screenshot 3D 1122zf): Galerie Nord zwei Konsolen dicht nebeneinander, 7 statt 6 gebaut (Commit 25.11. 20:11)",
+   "messung": "dv_staende", "modell": "z1122zf", "zonen": ["vorbau_f00", "vorbau_f00_z105-120"], "richtung": "gross"},
+  {"id": "umriss_auto_0", "quelle": "masstabelle.json beobachtungen_offen auto umriss-eigen__IMG_20261106_113231-0: Foto hoeher (Modell fehlt etwas) +0,56 m bei [-1.98, 14.49, 50.41]. ANNAHME Stand: 1129a (auto-Eintrag ohne Lauf; Zonen per tools/versuche/groesse_1129/punkt_zonen.py)",
+   "messung": "dv_1129a", "modell": "k1129a", "punkt": [-1.98, 14.49, 50.41], "zonen": ["laterne", "spitze", "dach_z370-532"], "richtung": "klein"},
+  {"id": "umriss_auto_1", "quelle": "masstabelle.json beobachtungen_offen auto umriss-eigen__IMG_20261106_113231-1: Foto hoeher +1,74 m bei [3.2, 21.45, 22.89]. ANNAHME Stand 1129a",
+   "messung": "dv_1129a", "modell": "k1129a", "punkt": [3.2, 21.45, 22.89], "zonen": ["eckquader_z180-362", "ortsteine_f00_z175-361", "ortsteine_f00_z179-281", "ortsteine_f03_z89-262"], "richtung": "klein"},
+  {"id": "umriss_auto_2", "quelle": "masstabelle.json beobachtungen_offen auto umriss-eigen__IMG_20261106_113231-2: Modell hoeher (zu hoch / erfunden) -0,86 m bei [3.3, 21.37, 27.62]. ANNAHME Stand 1129a",
+   "messung": "dv_1129a", "modell": "k1129a", "punkt": [3.3, 21.37, 27.62], "zonen": ["eckquader_z254-300", "gesims_f00_z269-278", "gesims_f03_z268-276", "ortsteine_f03_z274-319"], "richtung": "gross"},
+  {"id": "kranzradius_1122zd", "quelle": "Commit 2b8d0b1b4 25.11. Nutzerbefund 1122zd: Treppenturm-Kranzradius 2,075 statt 1,85 m (zu gross)", "messung": null, "modell": "1122zd", "zonen": ["rund"], "richtung": "gross", "grund_nicht_messbar": "STL 1122zd nicht aufbewahrt"},
+  {"id": "ost_zu_tief", "quelle": "Commit 50d60127b 24.11. Logbuch: Nutzerbefund Ost-Teil zu tief (5-6 m)", "messung": null, "modell": "1122 (24.11.)", "zonen": [], "richtung": "gross", "grund_nicht_messbar": "STL des Laufs nicht aufbewahrt"},
+  {"id": "holz_duenn", "quelle": "Commit 4c85dfee8 25.11. Nutzerbefund duenne Staebe (Galerie-Streben)", "messung": null, "modell": "1122 (25.11.)", "zonen": ["vorbau_f00"], "richtung": "klein", "grund_nicht_messbar": "Lauf nicht eindeutig zuzuordnen (25.11. mehrere Laeufe), STL nicht aufbewahrt"}
+ ],
+ "nullkontrolle": [
+  {"id": "v3_alle", "quelle": "Handmodell V3 = Ziel (Nutzer: 'im V3-Bau war es perfekt')", "messung": "dv_1129a", "modell": "v3_a", "zonen": "alle"},
+  {"id": "galerie_neu", "quelle": "Galerie neu (Teilbau 17:31) vom Nutzer abgenommen", "messung": "dv_staende", "modell": "gal_neu", "zonen": ["vorbau_f00", "vorbau_f00_z105-120"]},
+  {"id": "laterne_neu", "quelle": "Laterne neu (Teilbau 17:50) vom Nutzer abgenommen", "messung": "dv_staende", "modell": "lat_neu", "zonen": ["laterne", "spitze"]}
+ ]
+}

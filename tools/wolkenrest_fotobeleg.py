@@ -64,7 +64,8 @@ def beleg(H, L, z_rand=0.3, kante_dz=0.3, min_fotos=MIN_FOTOS):   # ANNAHME: Suc
     """Foto-Annahmeregel fuer einen Haufen H (Eintrag aus koerper_auto.json) gegen L (linien_auto.json['fassaden']).
     -> dict(art='ersetzt'|'ausschluss'|'foto'|'kein'|'frei', grund=..., fassade=..., mass=... (nur 'foto': Kastenmass aus Fotokanten im Rahmen der Fassade))."""
     form = H.get("form"); m = H.get("mass") or {}
-    if form not in ("band", "ring", "kasten", "stab"): return dict(art="frei", grund=f"Form '{form}' nicht durch diese Regel geregelt")
+    # 'frei' (rund u. a.) = nur KANDIDAT der Lage: seit 29.11.2026 (Quelle als Feld) baut bauteile.fotokoerper_aus_wolkenlage Rund nur mit Foto-Umriss (gestalt_quelle)
+    if form not in ("band", "ring", "kasten", "stab"): return dict(art="frei", grund=f"Form '{form}' nicht durch diese Regel geregelt (Kandidat; Gestalt nur mit Foto-Messung im Baustein)")
     if L is None: return dict(art="kein", grund="kein Fotomass: audit/linien_auto.json fehlt (Kettenstufe 'bauplan_linien' nicht gelaufen)")
     if form == "stab": return dict(art="kein", grund="kein Fotomass: der Linien-Sweep misst keine lotrechten Staebe (Radius/Profil nur aus der Wolke)")
     z0, z1 = float(m.get("z0", 0)), float(m.get("z1", 0))
@@ -90,7 +91,8 @@ def beleg(H, L, z_rand=0.3, kante_dz=0.3, min_fotos=MIN_FOTOS):   # ANNAHME: Suc
             ku = None if m.get("bis_boden") else kante(z0, 0.0)
             if m.get("bis_boden") or ku:
                 zu = 0.0 if m.get("bis_boden") else float(ku["z"])
-                return dict(art="foto", fassade=fid, mass=dict(o=list(f["o"]), d=list(f["d"]), n=list(f["n"]), u0=float(ko["u0"]), u1=float(ko["u1"]), z0=zu, z1=float(ko["z"]), w1=float(ko["ausladung"])),
+                return dict(art="foto", fassade=fid, mass=dict(o=list(f["o"]), d=list(f["d"]), n=list(f["n"]), u0=float(ko["u0"]), u1=float(ko["u1"]), z0=zu, z1=float(ko["z"]), w1=float(ko["ausladung"]),
+                                                             fotos=int(min(ko["fotos"], ku["fotos"]) if ku else ko["fotos"])),   # 29.11.2026: Fotozahl fuer gestalt_quelle
                             grund=f"Fotomass: Oberkante {fid} z {ko['z']:.2f} u {ko['u0']:.2f}..{ko['u1']:.2f} Ausladung {ko['ausladung']:.2f} m ({ko['fotos']} Fotos, {ko.get('aus') or 'Linien-Sweep'})"
                                   + (f", Unterkante z {ku['z']:.2f} ({ku['fotos']} Fotos)" if ku else ", unten bis zum Boden (ANNAHME: Wolke zeigt Bodenkontakt = nur Lage)"))
             else: return dict(art="kein", fassade=fid, grund=f"kein Fotomass: Oberkante z {ko['z']:.2f} belegt, Unterkante z {z0:.2f} ohne Fotokante")

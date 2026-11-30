@@ -8,6 +8,8 @@ Methode: modelle/METHODE_EBENEN_BAUPLAN.md Schritt 1 (Schichtstapel) + Regeln au
   2. SPITZEN der Punktzahl je Wand = Ebenen: oertliches Maximum der Kantenpunkte ueber die Schichten UND >= 2 % der staerksten Schicht (Logbuch-Regel).
   3. GEGENPROBE dichte Wolke (Kernmethode: Wolke nur Veto): Anteil der Kantenpunkte der Schicht mit Wolkenpunkt <= 10 cm; >= 80 % = Ebene, 40-80 % = pruefen (nicht verwendet),
      darunter = Scheintreffer (Draehte, Mehrdeutigkeit). Ohne Wolke wird keine Schicht verwendet (rc 3, alter Weg).
+     29.11.2026 QUELLE ALS FELD: ersetzt - die Fotokanten-Spitze (>= 3 Fotos laut sweep.npz 'ref') ist die Ebene (gestalt_quelle), die Wolke nur Freiraum-Veto
+     (< 40 % = rot in audit/quellen_veto.json, Ebene bleibt wie gemessen); ohne Wolke wird die Fotoebene verwendet (keine Gegenprobe, im Bericht).
   4. Ausgabe <aus>/ebenen.json = Ebenen der Kette (ebenen-ordner) + bestaetigte Schichten (art 'schicht', ohne die Schicht der Wand selbst) -> Eingang fuer tools/ebenen_schleife.py;
      Bericht <aus>/stapel_ebenen.json (alle Schichten mit Punktzahl, Spitze, Wolkenanteil, Urteil).
 Aufruf: ebenen_stapel.py <objekt.json> <fassade-ordner> <kanten-ordner> <ebenen-ordner> <aus-ordner> [--wolke npy] [--tol 0.15] [--schichten stapel/ebenen.json]
@@ -17,7 +19,8 @@ rc 0 = mindestens eine bestaetigte Zusatzebene (aus/ebenen.json geschrieben), 3 
 """
 import sys, os, json, argparse, subprocess, numpy as np
 
-HIER = os.path.dirname(os.path.abspath(__file__))
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+import gestalt_quelle as GQ   # 29.11.2026 Quelle als Feld
 MIN_ANTEIL_STAERKSTE = 0.02            # Logbuch 21.11. Nachtrag 02:33: Schicht gilt als Ebene, wenn Punktzahl >= 2 % der staerksten Schicht ...
 WOLKE_ABSTAND = 0.10                   # ... und die dichte Wolke >= 80 % ihrer Kantenpunkte bestaetigt (<= 10 cm); 40-80 % = pruefen
 WOLKE_EBENE, WOLKE_PRUEFEN = 0.80, 0.40
@@ -57,8 +60,19 @@ def bereich(fassade, waende):
     return (min(lo), max(hi)) if lo else None
 
 
+def sweep_fotos(P_npz):
+    """Fotozahl der Kantenpunkte einer Schicht (sweep.npz 'ref' = Referenzfoto je Punkt, sonst 'fotos'); None = unbekannt."""
+    if "ref" in P_npz.files: return int(len(np.unique(P_npz["ref"])))
+    if "fotos" in P_npz.files: return int(len(P_npz["fotos"]))
+    return None
+
+
 def auswerten(S, E, WO, schritt):
-    """S = Schichten (art 'schicht'), E = Ebenen der Kette. -> (Bericht je Wand, bestaetigte Zusatzebenen)."""
+    """S = Schichten (art 'schicht'), E = Ebenen der Kette. -> (Bericht je Wand, Zusatzebenen).
+    29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 9 'WOLKE_* in ebenen_stapel'): die Ebene waehlt die FOTOKANTEN-SPITZE (>= 3 Fotos, gestalt_quelle);
+    die Wolke ist kein Tor mehr (frueher: ohne Wolke / unter 80 % keine Ebene), nur noch FREIRAUM-VETO: Anteil < WOLKE_PRUEFEN = die Wolke sieht dort keine
+    Flaeche -> Schicht ROT 'Ursache klaeren' (audit/quellen_veto.json, Quellen-Waechter streng rot); die Ebene bleibt wie gemessen (ein Veto aendert nie die Bauentscheidung).
+    Ohne Wolke wird die Fotoebene verwendet (keine Gegenprobe)."""
     wand = {e["id"][:3]: e for e in E if e.get("art") == "wand"}; ber, neu = [], []
     for k in sorted({s["id"][:3] for s in S}):
         L = sorted([s for s in S if s["id"][:3] == k], key=lambda s: s["w"]); pk = set(spitzen([s.get("punkte", 0) for s in L])); w_wand = wand.get(k, {}).get("w")
@@ -66,9 +80,15 @@ def auswerten(S, E, WO, schritt):
         for j, s in enumerate(L):
             z = dict(id=s["id"], w=s["w"], punkte=int(s.get("punkte", 0)), spitze=j in pk)
             if j in pk and s.get("sweep") and os.path.exists(s["sweep"]):
-                z["wolke_anteil"] = wolke_anteil(np.load(s["sweep"])["P"].astype(float), WO); z["urteil"] = urteil(z["wolke_anteil"])
+                Z_ = np.load(s["sweep"]); z["wolke_anteil"] = wolke_anteil(Z_["P"].astype(float), WO); z["urteil"] = urteil(z["wolke_anteil"])
+                gq = GQ.messung("ebenen_stapel", n_fotos=sweep_fotos(Z_), ebene=s["id"], w=s["w"], punkte=z["punkte"]); ok_, grund_ = GQ.gueltig(gq)
                 if w_wand is not None and abs(s["w"] - w_wand) <= schritt / 2 + 1e-6: z["rolle"] = "wand"          # Schicht der Wand selbst: Ebene f..._wand gibt es schon
-                elif z["urteil"] == "ebene": neu.append({**s, "stapel_spitze": True, "wolke_anteil": round(z["wolke_anteil"], 3)}); z["rolle"] = "zusatzebene"
+                elif not ok_: z["rolle"] = "nicht_gebaut"; z["grund"] = grund_; GQ.nicht_bauen(f"Zusatzebene {s['id']} w {s['w']:+.2f}", grund_, seite=k)
+                else:
+                    if z["wolke_anteil"] is not None and z["wolke_anteil"] < WOLKE_PRUEFEN:
+                        z["veto"] = GQ.veto(f"Zusatzebene {s['id']} w {s['w']:+.2f}", "freiraum", z["wolke_anteil"], WOLKE_PRUEFEN, "dichte Wolke", seite=k,
+                                            text=f"nur {z['wolke_anteil'] * 100:.0f} % der Kantenpunkte mit Wolkenpunkt <= {WOLKE_ABSTAND} m (Draht/Mehrdeutigkeit?) - verwendet wie gemessen, ROT")
+                    neu.append({**s, "stapel_spitze": True, "wolke_anteil": None if z["wolke_anteil"] is None else round(z["wolke_anteil"], 3), "gestalt_quelle": gq}); z["rolle"] = "zusatzebene"; z["gestalt_quelle"] = gq
             zeilen.append(z)
         ber.append(dict(wand=k, w_wand=w_wand, schichten=zeilen))
     return ber, neu
@@ -99,7 +119,9 @@ def main():
         print(f"{b['wand']}: " + ", ".join(f"{z['id']} w {z['w']:+.2f} {z['punkte']}" + (f" SPITZE Wolke {z['wolke_anteil'] * 100:.0f} % {z['urteil']}" if z.get("wolke_anteil") is not None else (" SPITZE ohne Wolke" if z["spitze"] else ""))
                                        + (f" [{z['rolle']}]" if z.get("rolle") else "") for z in b["schichten"]))
     json.dump(dict(quelle="tools/ebenen_stapel.py", schritt=schritt, wolke=bool(WO is not None), waende=ber, zusatzebenen=[s["id"] for s in neu]), open(os.path.join(a.aus, "stapel_ebenen.json"), "w"), indent=1)
-    if not neu: print("STAPEL: keine bestaetigte Zusatzebene" + ("" if WO is not None else " (ohne Wolke keine Gegenprobe)") + " - Schleife nimmt die Ebenen der Kette"); return 3
+    od_ = os.path.dirname(os.path.abspath(a.objekt))
+    if os.path.isdir(os.path.join(od_, "audit")): GQ.schreiben(od_, "ebenen_stapel")
+    if not neu: print("STAPEL: keine Zusatzebene aus Fotokanten" + ("" if WO is not None else " (ohne Wolke keine Gegenprobe)") + " - Schleife nimmt die Ebenen der Kette"); return 3
     json.dump(dict(quelle="tools/ebenen_stapel.py", ebenen=E + neu), open(ej_aus, "w"), indent=1)
     print(f"STAPEL: {len(neu)} bestaetigte Zusatzebenen ({', '.join(s['id'] for s in neu)}) -> {ej_aus}"); return 0
 

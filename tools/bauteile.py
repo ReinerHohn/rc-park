@@ -12,9 +12,11 @@ tools/wand_ortho.py. Reihenfolge im Generator: Relief (relief_einsatz.koerper) z
 Kein Kommandozeilenwerkzeug: Bibliothek, nur per import (Generator laeuft mit ~/.venvs/rcpark, braucht manifold3d/trimesh).
 Neue Bauteile nur hier als generische Funktion (Katalog in modelle/PIPELINE_FASSADEN.md); am Generatorende bauteile.aushoehlen (Fenster = Loecher).
 """
-import json, math, os, random
+import json, math, os, random, sys
 import numpy as np
 from manifold3d import Manifold as M, CrossSection, OpType, JoinType
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gestalt_quelle as GQ   # 29.11.2026 QUELLE ALS FELD: jeder Bau-Baustein (Liste GESTALT_SCHRITTE am Dateiende) baut nur Elemente mit Foto-Messung
 
 # Seitenkonvention des Modellrahmens (+x Sued, +y Ost, z oben): je Fassadenseite die Tiefenachse, ihr Vorzeichen nach aussen und die Querachse.
 # (18.11.2026 wieder eingefuegt: bei der Umstellung auf die Bibliothek 497af805 verloren gegangen -> regression.py martinstor, foto_silhouette_profil, masse_aus_profilen, wolke_baender brachen)
@@ -424,7 +426,11 @@ def hoehen_aus_json(koerper, datei):
     aus tools/hoehen_angleich.py (audit/hoehen_angleich.json; nur Korrekturen mit angenommen=true, d. h. Wolken-Linie UND triangulierte Fotokanten einig).
     Manifold.warp_batch verschiebt nur z (Steigung >= FALT_MIN, keine Faltung -> gueltige Huelle). Liefert (koerper, belege); Beleg-Name 'Hoehenangleich'."""
     if not os.path.exists(datei): return koerper, []
-    J = json.load(open(datei)); K_ = [q for q in J.get("korrekturen", []) if q.get("angenommen")]
+    J = json.load(open(datei))
+    # 29.11.2026 QUELLE ALS FELD: nur Korrekturen mit gueltiger Foto-Messung (gestalt_quelle der Stufe); aeltere JSON ohne Feld -> nicht angewendet (nicht_gebaut.json)
+    for q in J.get("korrekturen", []):
+        if q.get("angenommen") and not GQ.zulassen(f"Hoehenangleich Linie {q.get('achse')} z {q.get('z')}", q.get("gestalt_quelle"), seite=q.get("achse"), versucht=str(q.get("grund"))[:120]): q["angenommen"] = False
+    K_ = [q for q in J.get("korrekturen", []) if q.get("angenommen")]
     if not K_: return koerper, []
     import hoehen_angleich as HA_
     # 29.11.2026 (Kette 1129b, West-Traufe wellig): auch eine aeltere JSON darf die Traufkante nicht stueckweise verbiegen (Guard wie in der Stufe; Traufband aus
@@ -439,14 +445,15 @@ def hoehen_aus_json(koerper, datei):
     bel0 = []
     if rot_:
         J = dict(J, korrekturen=an_, anker=ank_); K_ = [q for q in an_ if q.get("angenommen")]
-        bel0 = [dict(seite="dach", element=f"Traufe-Guard ROT (Hoehenabbildung nicht angewendet): {m_[:240]}", quelle="bauteile.hoehen_aus_json (Guard Traufkante = waagerechte Gerade)") for m_ in rot_]
+        bel0 = [dict(seite="dach", element=f"Traufe-Guard ROT (Hoehenabbildung nicht angewendet): {m_[:240]}", quelle="bauteile.hoehen_aus_json (Guard Traufkante = waagerechte Gerade)", rolle="bericht") for m_ in rot_]
         for m_ in rot_: print(m_)
         if not K_: return koerper, bel0
     neu = koerper.warp_batch(lambda V: HA_.verschoben(V, J))
     if neu.is_empty() or neu.volume() < 0.5 * koerper.volume():                # Gueltigkeits-Guard: Abbildung darf den Koerper nicht zerstoeren
-        return koerper, [dict(seite="wand", element=f"{HA_.ELEMENT_BELEG} NICHT angewendet (Koerper nach Abbildung ungueltig)", quelle="bauteile.hoehen_aus_json (Guard)")]
+        return koerper, [dict(seite="wand", element=f"{HA_.ELEMENT_BELEG} NICHT angewendet (Koerper nach Abbildung ungueltig)", quelle="bauteile.hoehen_aus_json (Guard)", rolle="bericht")]
     bel = [dict(seite=q["achse"], element=f"{HA_.ELEMENT_BELEG}: Linie z {q['z']:.2f} t {q['t0']:.1f}..{q['t1']:.1f} um {q['dz']:+.2f} m", quelle="tools/hoehen_angleich.py: " + q.get("grund", ""),
-                bauteile=q.get("bauteile", []), z_vorher=q["z"], dz=q["dz"]) for q in K_]
+                bauteile=q.get("bauteile", []), z_vorher=q["z"], dz=q["dz"], gestalt_quelle=q.get("gestalt_quelle"),
+                **({"veto": GQ.veto(f"Hoehenangleich {q['achse']} z {q['z']}", "hoehe", q["veto"].get("wert_m"), q["veto"].get("grenze_m"), "dichte Wolke", seite=q["achse"], text=q["veto"].get("text", ""))} if q.get("veto") else {})) for q in K_]
     return neu, bel0 + bel
 
 
@@ -750,7 +757,7 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         dmin_ = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
         r_max_ = max([p[1] for p in P] + [float((H.get("dach") or {}).get("r_traufe") or 0.0)])
         nseg = max(int(nseg), int(np.ceil(2 * np.pi * r_max_ / max(dmin_, 1e-3))))
-        if weg: belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')}: {len(weg)} Profilhoehen am Suchrand verworfen (z {weg})", quelle="rund_aus_umriss.profil_bereinigen",
+        if weg: belege.append(dict(seite="wand", rolle="bericht", element=f"Rundkoerper {H.get('id', '')}: {len(weg)} Profilhoehen am Suchrand verworfen (z {weg})", quelle="rund_aus_umriss.profil_bereinigen",
                                    hinweis="Radius am Rand des Suchbereichs = kein Umriss gefunden; Hoehe traegt den Radius der gemessenen Hoehe darunter"))
         kd, bel_k = kegeldach_teile(H.get("dach"), x, y, P, nseg)                   # 23.11.2026: Kegeldach aus den Foto-Umrissen (rund_aus_umriss.kegeldach), sonst flach wie bisher
         if kd: P = [p for p in P if p[0] < kd[0] - 1e-6]
@@ -764,11 +771,13 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         z_d_ = max(P[-1][0] + dz / 2, float((H.get("dach") or {}).get("z_spitze") or 0.0) if kd else 0.0)
         # 28.11.2026 (Quellen-Waechter #104 rot): Gestalt ist der Foto-Rundkoerper, LoD2 nur die Lage des abgetragenen Teils -> Fotomass im Beleg mitgeben
         koerper, bel_l = lod2_teil_durch_rund(koerper, lod2_teile_aus_objekt(datei), x, y, r_d_, z_d_,
-                                              foto_umriss=H.get("id") if H.get("mass_quelle") == "foto_umriss" else None); belege += bel_l
-        ans_, bel_a = rund_anschluss(koerper, x, y, P, kd[0] if kd else P[-1][0] + dz / 2, nseg); belege += bel_a
+                                              foto_umriss=H.get("id") if H.get("mass_quelle") == "foto_umriss" else None)
+        ans_, bel_a = rund_anschluss(koerper, x, y, P, kd[0] if kd else P[-1][0] + dz / 2, nseg)
         rk_, bel_kap = rund_kappen(M.batch_boolean(teile + ans_, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])))   # 25.11.2026 Abflachung aus Fototextur
-        koerper = koerper + rk_; belege += bel_k + bel_kap
-        belege.append(dict(seite="wand", element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
+        koerper = koerper + rk_; gq_r = GQ.gestalt_aus_rund(H)
+        if H.get("veto"): GQ.veto(f"Rundkoerper {H.get('id', '')}", H["veto"].get("art", "lage"), None, None, H["veto"].get("quelle"), seite="wand", text=H["veto"].get("text"))   # 29.11.: Lage-Veto nur rot
+        belege += GQ.uebernehmen(bel_l + bel_a + bel_k + bel_kap, gq_r)                 # Teile desselben Foto-Rundkoerpers (Kegeldach, Anschluss, Kappung, LoD2-Ersatz)
+        belege.append(dict(seite="wand", gestalt_quelle=gq_r, element=f"Rundkoerper {H.get('id', '')} bei x {x:.2f} y {y:.2f}: Schaft r {float(np.median([p[1] for p in P])):.2f} m, z 0..{P[-1][0] + dz / 2:.2f} m, groesster Radius {max(p[1] for p in P):.2f} m",
                            quelle=(f"FOTO-UMRISS (tools/rund_aus_umriss.py): {H.get('umriss', {}).get('fotos')} Fotos, {H.get('umriss', {}).get('beobachtungen')} Umrissbeobachtungen, Drehprofil in {len(P)} Hoehen, Traufe {H.get('traufe')}; Lage aus der dichten Wolke (Wolkenradius {H.get('kreis_wolke', {}).get('r')} m nur Startwert)"
                                    if H.get("mass_quelle") == "foto_umriss" else f"dichte Wolke: Rest am Modell ({H['punkte']} Punkte), Kreisausgleich Rest {H['kreis']['rest']} m, Drehprofil in {len(P)} Scheiben (tools/wolke_rest.py) - VORLAEUFIG, kein Fotomass"),
                            hinweis="ANNAHME: voll (nicht hohl), " + ("Kegeldach siehe eigener Beleg" if kd else "oben flach abgeschlossen, wo die Wolke endet - Haube/Dach FEHLT") + "; Oeffnungen fehlen (Abwicklung noch nicht in der Kette)"))
@@ -841,7 +850,7 @@ def lod2_teil_durch_rund(koerper, teile, x, y, r, z_oben, deckung_min=0.8, rand=
         lo = koerper.bounding_box()[2]
         v0 = koerper.volume(); koerper = koerper - M.extrude(frei, h - lo + 1.0).translate((0.0, 0.0, lo - 1.0))
         belege.append(dict(seite="wand", element=f"LoD2-Teil {i} durch Rundkoerper bei x {x:.2f} y {y:.2f} ersetzt (Deckung {dk:.2f})", quelle="bauteile.lod2_teil_durch_rund",
-                           volumen_weg_m3=round(float(v0 - koerper.volume()), 2), **({"foto_umriss": foto_umriss} if foto_umriss else {}),
+                           volumen_weg_m3=round(float(v0 - koerper.volume()), 2), **({"foto_umriss": foto_umriss, "rolle": "bericht"} if foto_umriss else {}),   # 29.11.: Abtrag unter dem Foto-Rundkoerper = bericht; ohne Fotomass Gestaltentscheid aus Wolke = rot
                            hinweis=f"LoD2-Prisma (Hoehe {hoehen[i]}) stand als Kasten um Schaft/Dach des gemessenen Rundkoerpers (Radius {r:.2f} m, oben {z_oben:.2f} m) - Form aus Fotos geht vor LoD2"))
     return koerper, belege
 
@@ -877,12 +886,12 @@ def kegeldach_teile(KD, x, y, P, nseg=48):
     sonst None (Rundkoerper bleibt oben flach, Beleg nennt den Grund). Druckbar: Traufbrett mind. MINMM x SCALE dick (0,8 mm in H0 = 7 cm), Spitze als Kegelstumpf mit
     Radius MINMM/2 x SCALE (keine Nadelspitze unter dem Druckmass)."""
     if not KD: return None, []
-    if not KD.get("gueltig"): return None, [dict(seite="dach", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut", quelle="tools/rund_aus_umriss.kegeldach", hinweis=str(KD.get("grund")))]
+    if not KD.get("gueltig"): return None, [dict(seite="dach", rolle="bericht", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut", quelle="tools/rund_aus_umriss.kegeldach", hinweis=str(KD.get("grund")))]
     dmin = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
     z_t, r_e, z_s = float(KD["z_traufe"]), float(KD["r_traufe"]), float(KD["z_spitze"]); r_s = float(np.median([p[1] for p in P if p[0] < z_t] or [p[1] for p in P]))
     unter = [p for p in P if p[0] < z_t - 1e-6]
     if z_s < z_t + 0.2 or not 0.5 * r_s <= r_e <= 2.0 * r_s or len(unter) < 2:
-        return None, [dict(seite="dach", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut (Guard)", quelle="bauteile.kegeldach_teile", hinweis=f"Traufe z {z_t} r {r_e}, Spitze z {z_s}, Schaft r {r_s:.2f}, Profilhoehen unter der Traufe {len(unter)}")]
+        return None, [dict(seite="dach", rolle="bericht", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut (Guard)", quelle="bauteile.kegeldach_teile", hinweis=f"Traufe z {z_t} r {r_e}, Spitze z {z_s}, Schaft r {r_s:.2f}, Profilhoehen unter der Traufe {len(unter)}")]
     r_top = max(0.5 * dmin, 0.01); brett = dmin
     # 29.11.2026 Haube aus Profilpunkten (rund_aus_huelle.dach_block_punkte): Querschnitt n-Eck nur, wenn der t-Test es belegt (n_ecken), Lage phase (Ecke 0, Grad)
     n_e = int(KD.get("n_ecken") or 0); ph = float(KD.get("phase") or 0.0)
@@ -891,7 +900,7 @@ def kegeldach_teile(KD, x, y, P, nseg=48):
     # 23.11.2026 geschweiftes/gebauchtes Dach: Profil (Traufe -> Knick -> Spitze) aus rund_aus_umriss.kegeldach, je Stueck ein Kegelstumpf; gerade = ein Stumpf
     PR = [[float(z), float(r)] for z, r in (KD.get("profil") or [[z_t, r_e], [z_s, 0.0]])]
     if any(z1 <= z0 + 1e-3 or r1 > r0 + 1e-6 for (z0, r0), (z1, r1) in zip(PR[:-1], PR[1:])) or abs(PR[0][0] - z_t) > 1e-3 or abs(PR[-1][0] - z_s) > 1e-3:
-        return None, [dict(seite="dach", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut (Guard Profil)", quelle="bauteile.kegeldach_teile", hinweis=f"Profil {PR} nicht steigend/verjuengend")]
+        return None, [dict(seite="dach", rolle="bericht", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut (Guard Profil)", quelle="bauteile.kegeldach_teile", hinweis=f"Profil {PR} nicht steigend/verjuengend")]
     z_o, r_o = PR[-2]; PR[-1] = [z_s - (z_s - z_o) * r_top / max(r_o, 1e-9), r_top]                 # Spitze als Stumpf mit Druckradius (auf der Mantellinie des obersten Stuecks)
     teile = [_dreh(M.cylinder(brett + 0.005, r_e, r_e, nseg_d)).translate((x, y, z_t - brett))]                 # Traufbrett (sonst Messerkante am Ueberstand)
     for (z0, r0), (z1, r1) in zip(PR[:-1], PR[1:]):
@@ -925,33 +934,38 @@ def dach_aus_profil(koerper, datei):
     if len(P) < 4 or D.get("angenommen") is False: return koerper, []
     o = np.array(D["o"], float); d = np.array(D["d"], float); n = np.array(D["n"], float); dz = float(D.get("schritt", 0.5)); z0 = float(D["z0"])
     R = lambda p, z: [[o[0] + u * d[0] + v * n[0], o[1] + u * d[1] + v * n[1], z] for u in (p[1], p[2]) for v in (p[3], p[4])]
+    koerper0 = koerper                                                             # 29.11.2026: ohne Foto-Dach bleibt der Koerper wie er ist (nichts abgetragen, nichts aus der Wolke)
     lo, hi = koerper.bounding_box()[:3], koerper.bounding_box()[3:]; koerper = koerper - M.cube((hi[0] - lo[0] + 20, hi[1] - lo[1] + 20, hi[2] - z0 + 40)).translate((lo[0] - 10, lo[1] - 10, z0))
     SF = D.get("spitze_foto") or {}; ab = spitze_ab(SF); bel_sp = []
     if ab is not None: P = [p for p in P if p[0] + dz <= ab + 1e-6] or P[:1]       # 21.11.2026: ueber 'ab' kommt die Laterne/Spitze aus den Foto-Silhouetten (tools/spitze_aus_umriss.py), die Wolke ist dort duenn
     # 21.11.2026 (Nutzer "noch nicht gut", neben_eigen__IMG_20261106_113231.jpg: dicke dunkle Traufe im Foto, duenne 2-cm-Scheibe im Modell): Traufe der Seiten mit
     # Fotomessung (tools/traufe_aus_fotos.py, Block 'traufe_foto') als Traufkasten mit Untersicht + Stirn; Scheiben dort auf die Aussenkante begrenzt, Traufring eingefuegt.
     P, kaesten_tr, bel_tr = traufe_einbauen(P, D)
+    rest_tr = [b_ for b_ in bel_tr if b_.get("rolle") == "nicht_gebaut"]          # Traufseiten ohne Foto-Messung (Traufring dort waere Wolke)
     # 22.11.2026 (Koordinator, Kontrollbild IMG_113056: Foto gerade Pyramide, Modell glockig gestuft + breiter Absatz unter dem Aufsatz): DACHFLAECHE aus den Foto-
     # Silhouetten (tools/dachflaeche_aus_umriss.py, Block 'flaeche_foto': Profil g(t; c) von der Foto-Traufkante bis zum Fuss des Aufsatzes) statt Wolkenscheiben.
     fl_, bel_fl = flaeche_aus_foto(P, D)
     # 29.11.2026 (BEWEIS PLAN_HANDMODELL_IN_KETTE: V3-Rezept Punkte statt Huelle): Zeltdach aus TRIANGULIERTEN Traufecken + Gratprofil (tools/dach_punkte.py, Block 'punkte_foto')
     # ersetzt die Fotoflaeche, wenn die Stufe es gewaehlt hat (Rueckprojektion <= bisher UND Laser-Hoehe gruen); DACH_PUNKTE=1 erzwingt es fuer Proben (Beleg sagt es).
     pk_, bel_pk = zeltdach_aus_punkten(P, D)
-    if pk_ is not None: fl_, bel_fl = pk_, bel_pk + [dict(b_, element="ERSETZT (Punktedach gewaehlt): " + b_["element"]) for b_ in bel_fl]
+    if pk_ is not None: fl_, bel_fl = pk_, bel_pk + [dict(b_, element="ERSETZT (Punktedach gewaehlt): " + b_["element"], rolle="bericht") for b_ in bel_fl]
     elif bel_pk: bel_fl = bel_fl + bel_pk
-    if fl_ is not None:
-        P = P[:fl_[0] + 1]; oben = [list(map(float, q)) for q in fl_[1][-1]]
-        teile = [M.hull_points(R(a_, a_[0]) + R(b_, b_[0])) for a_, b_ in zip(P[:-1], P[1:])] + [M.hull_points(R(P[0], z0 - 0.02) + R(P[0], P[0][0]))]
-        teile += [M.hull_points(np.vstack([a_, b_]).tolist()) for a_, b_ in zip(fl_[1][:-1], fl_[1][1:])]
-        ab = float(fl_[2]) if SF.get("gueltig") and SF.get("profil") and SF.get("angenommen") is not False else None
-    else:
-        # 28.11.2026 (Kette 1128e, Nutzer "Dach Schrott": flaeche_foto ungueltig "Fotos uneins" -> Wolkenscheiben; Scheibe z 42,96 wieder 0,26 m BREITER als z 42,46 = umlaufender
-        # Absatz/Kerbe 42-44 m, im Foto gerade Pyramide). Guard: zwischen Traufe und Laternenfuss waechst eine Dachflaeche nach oben nicht nach aussen (nur mit Fotobeleg).
-        if ab is not None: P, bel_mo = dachflaeche_monoton(P); bel_fl = bel_fl + bel_mo
-        oben = R(P[-1], P[-1][0] + dz)
-        teile = [M.hull_points(R(a_, a_[0]) + R(b_, b_[0])) for a_, b_ in zip(P[:-1], P[1:])] + [M.hull_points(R(P[-1], P[-1][0]) + R(P[-1], P[-1][0] + dz))] + [M.hull_points(R(P[0], z0 - 0.02) + R(P[0], P[0][0]))]
-    # 22.11.2026 (Koordinator, Foto IMG_113231/113056: offene Laterne mit Pfosten, Krempe, Haube, Knauf, Nadel - Modell runde Zwiebel): LATERNE aus den Kanten im Inneren
-    # der Silhouette (tools/laterne_aus_fotos.py, Block 'laterne_foto') als bauteile.laterne; ohne gueltigen Block wie bisher die Drehringe aus spitze_foto.
+    # 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 1, Nutzer 21:45): das Dach ist NIE mehr das Schichtprofil der dichten Wolke. Gebaut wird nur mit Foto-Dachflaeche
+    # (flaeche_foto/punkte_foto) UND Traufring aus Fotos auf allen Seiten; zwischen z0 und dem Traufring laeuft die Wand des Grundkoerpers senkrecht weiter (Querschnitt bei z0),
+    # die Wolkenscheiben sind nur noch Rahmen/Lage. Sonst: Dach NICHT gebaut (audit/nicht_gebaut.json mit Fotoauftrag), Koerper unveraendert.
+    if fl_ is None or rest_tr or not any(len(p_) > 6 and p_[6] == "traufe_foto" for p_ in P):
+        grund_ = ("keine gueltige Foto-Dachflaeche (flaeche_foto/punkte_foto)" if fl_ is None else "") + ("; " if fl_ is None and rest_tr else "") + \
+                 ("Traufe ohne Foto-Messung: " + ", ".join(b_["element"] for b_ in rest_tr) if rest_tr else ("" if fl_ is None else "kein Traufring aus Fotos"))
+        nb_ = [GQ.nicht_bauen(f"Dach ab z {z0:.1f} m (Dachflaeche, Traufkasten, Laterne/Spitze)", grund_ + " - frueher: Schichtprofil der dichten Wolke", seite="dach",
+                              versucht="dichte Wolke (tools/dach_profil_wolke.py)", wo="Dachflaeche und Traufe aller vier Seiten, Laterne")]
+        return koerper0, nb_ + [dict(b_, rolle="bericht") for b_ in bel_fl if not b_.get("gestalt_quelle")] + [b_ for b_ in bel_tr if b_.get("rolle") == "nicht_gebaut"]
+    rings_ = fl_[1][1:] if pk_ is not None else fl_[1]                          # Punktedach: Ring 0 = Anschlussscheibe der Wolke -> weg, Start an den Fotoecken
+    oben = [list(map(float, q)) for q in rings_[-1]]; z_r0 = float(min(q[2] for q in rings_[0]))
+    cs_ = koerper.slice(z0 - 0.05)
+    teile = [M.extrude(cs_, max(z_r0 - z0 + 0.1, 0.05)).translate((0.0, 0.0, z0 - 0.05))] if not cs_.is_empty() else []   # Wand des Grundkoerpers bis zum Traufring
+    teile += [M.hull_points(np.vstack([a_, b_]).tolist()) for a_, b_ in zip(rings_[:-1], rings_[1:])]
+    fl_ = (fl_[0], rings_, fl_[2])
+    ab = float(fl_[2]) if SF.get("gueltig") and SF.get("profil") and SF.get("angenommen") is not False else None
     LB = laterne_aus_block(D.get("laterne_foto"), SF) if ab is not None else None
     if LB is not None:
         lp, hq = LB
@@ -974,6 +988,7 @@ def dach_aus_profil(koerper, datei):
                                               f"Krempe z {lp['krempe']['z_kante']:.2f} (r {lp['krempe']['r_kante']:.2f}), Haube {LF.get('familie')} {lp['n_haube']}-Eck bis Hals z {lp['haube'][-1][0]:.2f}, "
                                               f"Knauf {lp['knauf']}, Nadel bis z {lp['nadel'][0] if lp['nadel'] else None}",
                        quelle=f"tools/laterne_aus_fotos.py: {len(LF.get('fotos', [])) - len(LF.get('ausreisser', []))} Fotos (az {LF.get('az_bereich')}), Pfosten-Kontrastabstand {LF['pfosten'].get('abstand')}; bauteile.laterne",
+                       gestalt_quelle=GQ.messung("laterne_aus_fotos", fotos=[f_ for f_ in LF.get("fotos", []) if f_ not in set(LF.get("ausreisser", []))]),
                        hinweis="; ".join([hq] + lh + list(LF.get("annahmen", [])) + ([LF["nadel_grund"]] if LF.get("nadel_grund") else []) + ["ANNAHME: Nadelradius 0,03 m (nicht gemessen)"]))]
         ab = None
     if ab is not None:
@@ -988,13 +1003,13 @@ def dach_aus_profil(koerper, datei):
         nr_ = sum(1 for p in FP if len(p) > 6 and p[4] == "eckig")
         bel_sp = [dict(seite="dach", element=f"Laterne/Spitze aus Foto-Silhouetten ab z {ab:.2f} bis Spitze z {SF['spitze_z']:.2f} m" + (f", Krempe z {SF['krempe_z']:.2f} (Hals z {SF['hals_z']:.2f})" if SF.get("krempe_z") else ""),
                        quelle=f"tools/spitze_aus_umriss.py: Himmelskante in {SF.get('fotos')} kalibrierten Fotos aus Sektoren {SF.get('sektoren')}, Spitze Median (Streuung {SF.get('spitze_streuung')} m)",
+                       gestalt_quelle=GQ.messung("spitze_aus_umriss", n_fotos=SF.get("fotos") if isinstance(SF.get("fotos"), int) else len(SF.get("fotos") or [])),
                        hinweis=f"ANNAHME: Querschnitt {nr_} von {len(FP)} Hoehen eckig, Rest rund (Blickrichtungs-Abhaengigkeit der Halbbreite); Laterne voll gebaut (offene Pfosten nicht aufgeloest); Spitze auf der Dachachse")]
     teile += kaesten_tr
-    koerper = koerper + M.batch_boolean(teile, OpType.Add); ann = sum(len(p[6]) for p in P if len(p) > 6 and isinstance(p[6], list))
-    return koerper, [dict(seite="dach", element=f"Dach als Schichtprofil ab z {z0:.1f} m: Traufe halb {(P[0][2] - P[0][1]) / 2:.2f} x {(P[0][4] - P[0][3]) / 2:.2f} m (Wand {D['wand_halb'][0]:.2f} x {D['wand_halb'][1]:.2f}), Neigung ~{D.get('neigung_grad')} Grad, bis z {P[-1][0] + dz:.1f} m",
-                          quelle=f"dichte Wolke, {len(P)} Scheiben je {dz} m (tools/dach_profil_wolke.py); ersetzt das LoD2/Laser-Dach (bis {D.get('modell_hoehe_vorher', 0):.1f} m)",
-                          hinweis=f"ANNAHME: {ann} von {4 * len(P)} Scheibenseiten ohne Wolke an der gemessenen Achse gespiegelt (Dachflaeche von keinem Foto gesehen); Stufen von {dz} m statt glatter Flaeche; "
-                                  + ("Laterne/Spitze darueber aus Fotos" if bel_sp else "Spitze/Knauf ueber dem Wolkenende FEHLT") + "; Dach voll" + ("; ueber der Traufe Dachflaeche aus Fotos (siehe Beleg)" if fl_ else ""))] + bel_sp + bel_tr + bel_fl
+    koerper = koerper + M.batch_boolean(teile, OpType.Add)
+    return koerper, [dict(seite="dach", element=f"Dach ab z {z0:.1f} m neu: Wand des Grundkoerpers senkrecht bis zum Traufring z {z_r0:.2f}, darueber Dachflaeche/Traufe/Aufsatz aus Fotos",
+                          quelle="bauteile.dach_aus_profil (29.11.2026 Quelle als Feld: Wolkenscheiben nur Rahmen, nie Gestalt)", rolle="basis",
+                          hinweis="Wandverlaengerung = Querschnitt des Grundkoerpers bei z0 (Gestalt der Wand wie der Grundkoerper); " + ("Laterne/Spitze aus Fotos" if bel_sp else "Spitze/Knauf FEHLT (keine Foto-Messung)"))] + bel_sp + bel_tr + bel_fl
 
 
 def dachflaeche_monoton(P, tol=0.02):
@@ -1024,11 +1039,11 @@ def zeltdach_aus_punkten(P, D):
     if not PF.get("gueltig") or PF.get("angenommen") is False or not P or not PF.get("ringe"): return None, []
     erzw = os.environ.get("DACH_PUNKTE") == "1"
     if not PF.get("gewaehlt") and not erzw:
-        return None, [dict(seite="dach", element="Punktedach (triangulierte Traufecken + Gratprofil) gemessen, NICHT gewaehlt", quelle="tools/dach_punkte.py", hinweis=str(PF.get("wahl_grund")))]
+        return None, [dict(seite="dach", element="Punktedach (triangulierte Traufecken + Gratprofil) gemessen, NICHT gewaehlt", quelle="tools/dach_punkte.py", hinweis=str(PF.get("wahl_grund")), rolle="bericht")]
     RG = [np.asarray(r, float) for r in PF["ringe"]]; zt = float(min(r[2] for r in RG[0]))
     zs = [float(r[:, 2].mean()) for r in RG]; A = RG[0][:, :2].mean(0); rad = [float(np.linalg.norm(r[:, :2] - A, axis=1).mean()) for r in RG]
     if len(RG) < 2 or any(b <= a for a, b in zip(zs, zs[1:])) or any(b >= a for a, b in zip(rad, rad[1:])):
-        return None, [dict(seite="dach", element="Punktedach NICHT gebaut (Guard: Ringe nicht steigend/schrumpfend)", quelle="bauteile.zeltdach_aus_punkten", hinweis=f"z {zs}, r {rad}")]
+        return None, [dict(seite="dach", element="Punktedach NICHT gebaut (Guard: Ringe nicht steigend/schrumpfend)", quelle="bauteile.zeltdach_aus_punkten", hinweis=f"z {zs}, r {rad}", rolle="bericht")]
     o = np.array(D["o"], float); d = np.array(D["d"], float); n = np.array(D["n"], float)
     uv = np.array([[(p[:2] - o) @ d, (p[:2] - o) @ n] for p in RG[0]]); lo, hi = uv.min(0), uv.max(0)
     ir = max([k for k, p in enumerate(P) if p[0] <= zt - 0.25] or [0])
@@ -1041,7 +1056,8 @@ def zeltdach_aus_punkten(P, D):
                 f"Ueberstand je Seite {ue} m",
         quelle=f"tools/dach_punkte.py: Traufecken je aus {[len(e.get('fotos', [])) for e in ec]} Fotos (Restfehler px {[e.get('rest_px') for e in ec]}), Gratprofil aus {PR.get('fotos')} Fotos "
                f"(Strahl x Gratebene); Rueckprojektion {PF.get('rueckprojektion')}; Laser {PF.get('laser')}",
-        hinweis="Vektorkoerper (Ringe wie Handmodell V3); Profil gemeinsam fuer alle 4 Grate; ueber dem obersten Ring Dachkopf/Laterne wie bisher; Untersicht = Ebene Anschlussscheibe -> Traufring (ANNAHME)")]
+        hinweis="Vektorkoerper (Ringe wie Handmodell V3); Profil gemeinsam fuer alle 4 Grate; ueber dem obersten Ring Dachkopf/Laterne wie bisher; Untersicht = Ebene Anschlussscheibe -> Traufring (ANNAHME)",
+        gestalt_quelle=GQ.messung("dach_punkte", n_fotos=min([len(e.get("fotos", [])) for e in ec] + [int(PR.get("fotos") or 0) if isinstance(PR.get("fotos"), int) else len(PR.get("fotos") or [])]) if ec else 0))]
 
 
 def flaeche_aus_foto(P, D, n=12):
@@ -1053,7 +1069,7 @@ def flaeche_aus_foto(P, D, n=12):
     ir = next((k for k, p in enumerate(P) if len(p) > 6 and p[6] == "traufe_foto"), None)
     if ir is None: ir = max([k for k, p in enumerate(P) if p[0] <= float(FF.get("z_traufe", P[0][0])) + 1e-6] or [0])
     r_ = P[ir]; z_t, z_f = float(r_[0]), float(FF["z_fuss"]); a_f = float(FF["fuss"]["halb"])
-    if z_f < z_t + 1.0 or a_f >= 0.9 * min(r_[2] - r_[1], r_[4] - r_[3]) / 2: return None, [dict(seite="dach", element="Dachflaeche aus Fotos NICHT gebaut (Guard)", quelle="bauteile.flaeche_aus_foto", hinweis=f"Fuss z {z_f} / halb {a_f} gegen Traufe z {z_t}")]
+    if z_f < z_t + 1.0 or a_f >= 0.9 * min(r_[2] - r_[1], r_[4] - r_[3]) / 2: return None, [dict(seite="dach", element="Dachflaeche aus Fotos NICHT gebaut (Guard)", quelle="bauteile.flaeche_aus_foto", hinweis=f"Fuss z {z_f} / halb {a_f} gegen Traufe z {z_t}", rolle="bericht")]
     from dachflaeche_aus_umriss import ringe as _ringe, ringe_dom1_veto as _veto, ringe_knoten as _ringe_kn, knoten_guard as _kn_guard, knoten_dom1_veto as _kn_veto, segment_neigungen as _kn_neig
     from dachflaeche_aus_umriss import wolke_fuer_dach as _wolke, wolke_kosten as _w_kosten, veto_mehrheit as _w_mehrheit, flaeche_seiten as _fl_seiten, ringe_veto_mehrheit as _veto_mehr
     # 28.11.2026 (Schwabentor-1122 Lauf 1127b: gemessen c 0,5 aus 95 Fotos, Stimmen 39 gerade / 32 geschweift / 24 gewoelbt, gebaut c 0): das gemessene c wird NICHT
@@ -1062,7 +1078,7 @@ def flaeche_aus_foto(P, D, n=12):
     # 23.11.2026 (Schwabentor-1122p HOEHEN-TOR +1,73 m): DOM1-Veto der Fotoflaeche (Block flaeche_foto.dom1_veto aus tools/dachflaeche_aus_umriss.py) - feinere Ringe (0,3 m),
     # damit die Flaeche dem Laser-Knick an der Traufe folgen kann; Seiten > tol ausserhalb der Isolinie auf die Isolinie
     V = FF.get("dom1_veto") or {}; iso = {round(float(q[0]), 2): q[1:5] for q in V.get("isolinien") or []} if V.get("aktiv") else {}
-    if iso: n = max(n, int(math.ceil((z_f - z_t) / 0.3)))
+    # 29.11.2026: KEINE feineren Ringe mehr bei aktivem Veto (die dienten nur dem Umformen auf den Laser-Knick) - das Veto aendert die Gestalt nicht, auch nicht die Ringteilung
     eave_ = (np.array(D["o"], float), np.array(D["d"], float), np.array(D["n"], float), r_[1], r_[2], r_[3], r_[4]); fuss_ = (A, a_f, None if FF["fuss"].get("theta") is None else float(FF["fuss"]["theta"]))
     # 25.11.2026 (Kette 1122zd, Turmdach zerstueckelt): Profil als FOLGE GERADER SEGMENTE (Block flaeche_foto.segmente, dachflaeche_aus_umriss.segmente_auswerten) -
     # Ringe an den gemessenen Knoten (Traufring -> Knicke -> Fuss), jede Flaeche zwischen zwei Knoten eben. Knoten auf Traufring/Fuss dieses Baus umgelegt
@@ -1070,56 +1086,38 @@ def flaeche_aus_foto(P, D, n=12):
     SG = FF.get("segmente") or {}; kn_ = None; bel_sg = []
     if SG.get("gueltig") and SG.get("knoten") and SG.get("angenommen") is not False:
         kn_ = [(float(t), float(z)) for t, z in SG["knoten"]]; kn_[0] = (0.0, z_t); kn_[-1] = (1.0, z_f); g_ = _kn_guard(kn_, eave_, fuss_)
-        if g_: bel_sg = [dict(seite="dach", element="Dachprofil-Segmente aus Fotos NICHT gebaut (Guard)", quelle="dachflaeche_aus_umriss.knoten_guard", hinweis=f"Guard: {g_}; Knoten {SG['knoten']} -> Familie g(t; c)")]; kn_ = None
+        if g_: bel_sg = [dict(seite="dach", element="Dachprofil-Segmente aus Fotos NICHT gebaut (Guard)", quelle="dachflaeche_aus_umriss.knoten_guard", hinweis=f"Guard: {g_}; Knoten {SG['knoten']} -> Familie g(t; c)", rolle="bericht")]; kn_ = None
     vt = ""; rot = []; tol_v = float(V.get("tol_m", 0.3))
-    pts_ = _wolke(D, eave_, z_t, z_f) if iso else None                                  # 28.11.2026: rohe Kettenwolke = dritte Stimme (Mehrheit Foto / Wolke / Laser)
+    # 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 4, Nutzer 21:45): Knoten-/Ringveto per Laser/Wolken-MEHRHEIT formte die Dachflaeche um (Laserzug statt Fotozug,
+    # Ringseiten auf die Laser-Isolinie). Jetzt: gebaut wird IMMER der Fotozug bzw. die Fotoringe; der Laser (DOM1-Isolinie) ist nur noch HOEHEN-/LAGE-VETO - steht die
+    # Fotoflaeche > tol ausserhalb, wird das Element ROT (Ursache klaeren: Rahmen/Massstab/Foto) und das Veto steht in audit/quellen_veto.json. Die Wolke stimmt nicht mehr mit.
     if iso and kn_:
-        # 25.11.2026 (Kette 1122zd, Turmdach zerstueckelt): das Veto je Ringseite auf die Isolinie des 1-m-Rasters (Absatz an der Traufe, senkrechtes Band, schiefe
-        # Grate = Hoehenfeld als Gestalt, Verbot PLAN_HANDMODELL 3) ist beim Polygonzug verboten. 25.11.2026 abends (Kette 1122zf HOEHEN-TOR +1,43 m / k 0,965:
-        # ohne jedes Veto stand die Fotoflaeche im Median 1,0 m ausserhalb, Laser UND Wolke einig): Veto der KNOTEN (dachflaeche_aus_umriss.knoten_dom1_veto) -
-        # gleiches t auf allen Seiten, ebene Flaechen, <= K_MAX Segmente, Guard, Grenze aus den Laserdaten; ohne gueltigen Zug bleibt der Fotozug (WIDERSPRUCH im Beleg).
         kn_v, vi_ = _kn_veto(kn_, eave_, fuss_, iso)
-        # 25.11.2026 nachts (Lauf 1122zh: Veto-Zug 33/67 Grad statt Foto 43/59, flacher Kragen bis zur halben Dachhoehe): die Fotos haben den Veto-Zug in
-        # dachflaeche_aus_umriss.veto_foto_tor abgelehnt (Laser nur Veto, Gestalt aus Fotokanten) -> Fotozug bauen, WIDERSPRUCH + Rahmenbefund im Beleg.
-        ft_ = (V.get("knoten") or {}).get("foto_tor") or {}; rv_ = (V.get("knoten") or {}).get("rahmen_versatz") or {}
-        # 28.11.2026 (Schwabentor-1122 Lauf 1127b, Analyse 28.11.): Veto-Zug nur, wenn die ROHE Kettenwolke ihn stuetzt (Mehrheit Foto / Wolke / Laser, veto_mehrheit);
-        # das Veto meldet, wie viele Wolkenpunkte es kostet. Ohne Wolkenbeleg oder gegen die Wolke: Fotozug + Bauteilklasse ROT (kein stilles Umformen).
         if kn_v:
-            wk_ = _w_kosten(*(pts_ or (None, None, None)), _fl_seiten(_ringe_kn(eave_, fuss_, kn_, dz=0.1), D["o"], D["d"], D["n"]),
-                            _fl_seiten(_ringe_kn(eave_, fuss_, kn_v, dz=0.1), D["o"], D["d"], D["n"]))
-            wu_, wt_ = _w_mehrheit(wk_, tol=float(vi_.get("tol_m") or tol_v))
-        if kn_v and wu_ != "laser":
-            rot.append(f"Laser-Knotenveto {kn_v} NICHT angewandt ({wu_}): {wt_}" + (f"; Fotos lehnen es ebenfalls ab: {ft_.get('grund')}" if ft_.get("abgelehnt") else ""))
-            vt = (f"; DOM1-KONFLIKT (Knotenveto {kn_v}, {wt_}) -> Fotozug gebaut" + (f"; Foto-Tor: {ft_.get('grund')}" if ft_.get("abgelehnt") else "") + (f"; {rv_.get('text')}" if rv_.get("text") else ""))
-        elif kn_v:
-            vt = (f"; DOM1-VETO DER KNOTEN (Mehrheit Laser + Wolke, {wt_}; Gestalt Polygonzug erhalten): Fotozug {vi_['knoten_foto']} stand im Seitenmedian bis {vi_['foto_minus_laser_max_m']:.2f} m ausserhalb der Laser-Isolinie "
-                  f"(Grenze {vi_['tol_m']:.2f} m aus {vi_['tol_herleitung']}; Laser ab z {vi_['z_ab']:.2f} ueber der Traufmischzelle) -> {vi_['segmente']} Segmente {kn_v}, "
-                  f"neu minus Laser Median {vi_['neu_minus_laser_median_m']:+.2f} m" + (f"; Foto-Tor (Minderheit): {ft_.get('grund')}" if ft_.get("abgelehnt") else ""))
-            kn_ = kn_v
-        else:
-            _, ein_ = _veto([np.array(r, float) for r in _ringe_kn(eave_, fuss_, kn_, dz=0.3)], D["o"], D["d"], D["n"], iso, tol=float(V.get("tol_m", 0.3)))
-            vt = (f"; DOM1-PRUEFUNG (Knotenveto nicht angewandt: {vi_.get('grund')}): {len(ein_)} Ringseiten > {V.get('tol_m', 0.3)} m ausserhalb der Laser-Isolinie (Median {float(np.median([e['foto_m'] - e['laser_m'] for e in ein_])):.2f} m, "
-                  f"groesster {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m)" if ein_ else f"; DOM1-Pruefung: Fotoflaeche innerhalb der Laser-Isolinie ({vi_.get('grund')})")
-    rs = _ringe_kn(eave_, fuss_, kn_, dz=0.3 if iso else None) if kn_ else _ringe(eave_, fuss_, z_t, z_f, c_, n=n)
+            g_ = float(vi_.get("foto_minus_laser_max_m") or 0.0)
+            GQ.veto("Dachflaeche (Fotozug)", "hoehe", g_, vi_.get("tol_m"), "DOM1 (Laser-Isolinie)", seite="dach", text=f"Laser wuerde den Zug auf {kn_v} legen ({vi_.get('tol_herleitung')}) - nicht umgeformt")
+            rot.append(f"DOM1-VETO (formt nicht um): Fotozug bis {g_:.2f} m ausserhalb der Laser-Isolinie (Grenze {vi_.get('tol_m')} m) - Ursache klaeren")
+            vt = f"; DOM1-VETO rot: Laser wuerde {kn_v} legen, gebaut bleibt der Fotozug"
+        else: vt = f"; DOM1-Pruefung: Fotozug innerhalb der Laser-Isolinie ({vi_.get('grund')})"
+    rs = _ringe_kn(eave_, fuss_, kn_, dz=None) if kn_ else _ringe(eave_, fuss_, z_t, z_f, c_, n=n)
     if iso and not kn_:
-        # 28.11.2026: Ringveto nur auf Seiten, auf denen die rohe Kettenwolke den Laser stuetzt (vorher "Laser gewinnt immer": 72 Ringseiten bis 1,64 m nach innen,
-        # waagrechte Krempe an der Traufe, senkrechtes Band z 42-43 = Hoehenfeld als Gestalt).
-        rs, ein_, urt_ = _veto_mehr(rs, D["o"], D["d"], D["n"], iso, pts_, tol=tol_v)
-        for nm_, u_ in urt_.items():
-            if u_["urteil"] != "laser": rot.append(f"Laser-Ringveto Seite {nm_} ({u_['urteil']}): {u_['text']}")
-        vt = (((f"; DOM1-VETO (nur mit Wolkenmehrheit): {len(ein_)} Ringseiten auf die Laser-Isolinie gesetzt (Foto bis {max(e['foto_m'] - e['laser_m'] for e in ein_):.2f} m weiter draussen); "
-                + "; ".join(f"{k_}: {u_['text']}" for k_, u_ in urt_.items() if u_["urteil"] == "laser")) if ein_ else "; DOM1-Veto: keine Ringseite umgeformt")
-              + (("; DOM1-KONFLIKT: " + " | ".join(rot)) if rot else ""))
+        _, ein_ = _veto([np.array(r, float) for r in rs], D["o"], D["d"], D["n"], iso, tol=tol_v)   # nur gemessen: die Ringe bleiben die Fotoringe
+        if ein_:
+            g_ = max(e['foto_m'] - e['laser_m'] for e in ein_)
+            GQ.veto("Dachflaeche (Fotoringe)", "hoehe", g_, tol_v, "DOM1 (Laser-Isolinie)", seite="dach", text=f"{len(ein_)} Ringseiten > {tol_v} m ausserhalb - nicht umgeformt")
+            rot.append(f"DOM1-VETO (formt nicht um): {len(ein_)} Ringseiten bis {g_:.2f} m ausserhalb der Laser-Isolinie - Ursache klaeren")
+        vt = ("; DOM1-VETO rot: " + rot[-1]) if ein_ else "; DOM1-Pruefung: Fotoringe innerhalb der Laser-Isolinie"
+    gq_ = GQ.messung("dachflaeche_aus_umriss", n_fotos=int((SG.get("fotos_gut") if kn_ else FF.get("fotos_gut")) or 0), form=("segmente" if kn_ else FF.get("familie")))
     kl_ = dict(klasse="ROT", rot_grund=" | ".join(rot)) if rot else {}               # Bauteilklasse ROT: Konflikt Laser gegen Foto/Wolke = Rahmen-/Messbefund, nicht still umgeformt
     if kn_:
         return (ir, rs, z_f), [dict(seite="dach", **kl_, element=("ROT " if rot else "") + f"Dachflaeche aus Foto-Silhouetten: {SG.get('form')} - Segment-Knoten (t, z) {[(round(t, 3), round(z, 2)) for t, z in kn_]}, Neigung je Segment {_kn_neig(kn_, eave_, fuss_)} Grad, "
                                                        f"von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
                                     quelle=f"tools/dachflaeche_aus_umriss.py segmente_auswerten: Polygonzug je Foto (Analyse durch Synthese, Modellwahl 1..{SG.get('k_max', 3)} Segmente), Stimmen {SG.get('stimmen')} "
                                            f"aus {SG.get('fotos_gut')} guten Fotos; je Knick Fotos/Streuung {[(q.get('fotos'), q.get('streuung_z')) for q in SG.get('je_knoten', [])]}",
-                                    hinweis="ersetzt die Wolkenscheiben ueber der Traufe; Flaechen zwischen den Knoten eben (Grate gerade von Knick zu Knick); ANNAHME: Fussquadrat " + str(FF["fuss"].get("quelle")) + vt)]
+                                    hinweis="ersetzt die Wolkenscheiben ueber der Traufe; Flaechen zwischen den Knoten eben (Grate gerade von Knick zu Knick); ANNAHME: Fussquadrat " + str(FF["fuss"].get("quelle")) + vt, gestalt_quelle=gq_)]
     return (ir, rs, z_f), bel_sg + [dict(seite="dach", **kl_, element=("ROT " if rot else "") + f"Dachflaeche aus Foto-Silhouetten: {FF.get('familie')} (gemessen c {FF.get('c')}, gebaut c {c_}) von der Traufe z {z_t:.2f} bis zum Fuss des Aufsatzes z {z_f:.2f} (halb {a_f:.2f} m)",
                                 quelle=f"tools/dachflaeche_aus_umriss.py: Himmelskante in {FF.get('fotos_gut')} guten Fotos gegen gerenderte Profil-Hypothesen, Konsens {FF.get('konsens')}, Restfehler {FF.get('fehler_median')} m (gerade {FF.get('fehler_gerade_median')} m)",
-                                hinweis="ersetzt die Wolkenscheiben ueber der Traufe (Wolke/DOM1 dort glockig gestuft); ANNAHME: Fussquerschnitt " + str(FF["fuss"].get("quelle")) + ", Ecken der Traufe laufen gerade zu den Fussecken (Grate)" + vt)]
+                                hinweis="ersetzt die Wolkenscheiben ueber der Traufe (Wolke/DOM1 dort glockig gestuft); ANNAHME: Fussquerschnitt " + str(FF["fuss"].get("quelle")) + ", Ecken der Traufe laufen gerade zu den Fussecken (Grate)" + vt, gestalt_quelle=gq_)]
 
 
 TRAUF_SEITEN = {"-d": (1, -1), "+d": (2, 1), "-n": (3, -1), "+n": (4, 1)}      # Seite -> (Index in der Scheibe [z, u_lo, u_hi, v_lo, v_hi], Vorzeichen)
@@ -1138,9 +1136,12 @@ def traufe_einbauen(P, D, einbinden=0.3):
     """Traufe der FOTO-gemessenen Seiten (dach_profil.json 'traufe_foto', tools/traufe_aus_fotos.py) in das Scheibenprofil einbauen -> (P neu, Traufkaesten, Belege).
     Je gueltiger Seite: alle Scheiben auf die Aussenkante begrenzt (das Dach steht nirgends weiter hinaus als die gemessene Traufe), ein Traufring in Hoehe der
     Aussenkante eingefuegt (die Dachflaeche beginnt an der Traufkante) und ein Traufkasten (Untersicht + Stirn) von der Wand bis zur Aussenkante, entlang der Seite
-    bis zur Traufe der Nachbarseiten (Ecke). Seiten ohne gueltige Fotomessung bleiben wie die Wolke/DOM1 sie liefern (Beleg nennt sie und den Grund)."""
+    bis zur Traufe der Nachbarseiten (Ecke). Seiten ohne gueltige Fotomessung: NICHT gebaut (29.11.2026, frueher Rueckfall Wolke/DOM1)."""
     TF = D.get("traufe_foto") or {}
-    if not TF.get("gueltig") or TF.get("angenommen") is False or not P: return P, [], []
+    # 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 8): eine Seite ohne gueltige Fotomessung bleibt NICHT mehr "wie Wolke/DOM1 sie liefern" - sie ist nicht gebaut
+    # (Beleg rolle 'nicht_gebaut' + audit/nicht_gebaut.json); dach_aus_profil baut das Dach dann gar nicht.
+    if not TF.get("gueltig") or TF.get("angenommen") is False or not P:
+        return P, [], [GQ.nicht_bauen(f"Traufe {s_}", "keine gueltige Fotomessung der Traufe (traufe_foto fehlt/ungueltig)", seite="dach", versucht="dichte Wolke/DOM1", wo=f"Traufe Seite {s_}") for s_ in TRAUF_SEITEN] if P else []
     o = np.array(D["o"], float); d = np.array(D["d"], float); n = np.array(D["n"], float); wh = D["wand_halb"]
     gut = {}
     for s, E in (TF.get("seiten") or {}).items():
@@ -1148,7 +1149,7 @@ def traufe_einbauen(P, D, einbinden=0.3):
         zu = E.get("z_unten") if E.get("z_unten") is not None else E.get("z_unten_bau", E["z_oben"] - 0.08); zw = E.get("z_wand_bau", E["z_wand"])   # z_wand_bau: ueber einem offenen Umgang
         if not (E["a_wand"] < E["a_aussen"] and zw <= zu <= E["z_oben"] and E["a_aussen"] - E["a_wand"] <= 2.5 and E["z_oben"] - zw <= 3.0): continue   # Gueltigkeits-Guard
         gut[s] = dict(E, _zu=zu, _zw=zw, _h=float(wh[0] if "d" in s else wh[1]))
-    if not gut: return P, [], []
+    if not gut: return P, [], [GQ.nicht_bauen(f"Traufe {s_}", "Fotomessung ungueltig (Guard)", seite="dach", versucht="dichte Wolke/DOM1", wo=f"Traufe Seite {s_}") for s_ in TRAUF_SEITEN]
     P = [list(p) for p in P]
     for s, E in gut.items():                                                       # Dach nirgends weiter hinaus als die Traufkante dieser Seite
         i, sg = TRAUF_SEITEN[s]; ext = E["_h"] + E["a_aussen"]
@@ -1177,10 +1178,11 @@ def traufe_einbauen(P, D, einbinden=0.3):
         bel.append(dict(seite="dach", element=f"Traufkasten {s} aus Fotos: Ueberstand {E['ueberstand']:.2f} m vor dem Wandanschluss, Aussenkante z {E['z_oben']:.2f} m, Wandanschluss z {E['z_wand']:.2f} m",
                         quelle=f"tools/traufe_aus_fotos.py: Kanten-Sweep waagrechter Traufkanten in {E.get('fotos')} kalibrierten Fotos (Hoehenwinkel {E.get('el_bereich')}), in beiden Fotohaelften bestaetigt; bauteile.traufkasten",
                         ueberstand=E["ueberstand"], a_wand=E["a_wand"], a_aussen=E["a_aussen"], z_wand=E["z_wand"], z_oben=E["z_oben"], z_unten=E.get("z_unten"),
+                        gestalt_quelle=GQ.messung("traufe_aus_fotos", n_fotos=E.get("fotos") if isinstance(E.get("fotos"), int) else len(E.get("fotos") or []), seite=s),
                         hinweis=st + f"; Wandanschluss {E['a_wand']:+.2f} m gegen die Profilwand (wand_halb) - die Modellwand darunter wird hier nicht verschoben"))
     rest = [s for s in TRAUF_SEITEN if s not in gut]
-    if rest: bel.append(dict(seite="dach", element=f"Traufe {', '.join(rest)} NICHT aus Fotos: weiter aus Wolke/DOM1-Scheiben (vorlaeufig)",
-                             quelle="tools/traufe_aus_fotos.py", hinweis="; ".join(f"{s}: {((TF.get('seiten') or {}).get(s) or {}).get('grund') or 'nicht gemessen'}" for s in rest)))
+    for s in rest: bel.append(GQ.nicht_bauen(f"Traufe {s}", "keine gueltige Fotomessung: " + str(((TF.get('seiten') or {}).get(s) or {}).get('grund') or 'nicht gemessen'),
+                                             seite="dach", versucht="dichte Wolke/DOM1 (bis 29.11. Rueckfall)", wo=f"Traufe Seite {s}"))
     return P, kaesten, bel
 
 
@@ -3289,10 +3291,10 @@ def kasten_aus_fotomass(koerper, H, q, luecke_max=0.5, einbinden=0.05):
     o, d, n = (np.asarray(q[k], float) for k in ("o", "d", "n")); u0, u1, z0, z1, w1 = (float(q[k]) for k in ("u0", "u1", "z0", "z1", "w1"))
     ws = [w for w in wand_hinter_streifen(koerper, o, d, n, u0, u1, -luecke_max, w1, [z0 + f * (z1 - z0) for f in (0.25, 0.5, 0.75)]) if w is not None]
     if not ws or w1 - min(ws) < 0.2 or u1 - u0 < 0.2 or z1 - z0 < 0.2:
-        return koerper, dict(seite="wand", element=f"Kasten {H.get('id', '')} NICHT gebaut (" + ("kein Kontakt: keine Modellwand hinter der Fotofront" if not ws else "Kante < 0,2 m") + ")", quelle="Fotokanten (tools/wolkenrest_fotobeleg.py); Guard bauteile.kasten_aus_fotomass")
+        return koerper, dict(seite="wand", rolle="nicht_gebaut", element=f"Kasten {H.get('id', '')} NICHT gebaut (" + ("kein Kontakt: keine Modellwand hinter der Fotofront" if not ws else "Kante < 0,2 m") + ")", quelle="Fotokanten (tools/wolkenrest_fotobeleg.py); Guard bauteile.kasten_aus_fotomass")
     w0 = min(ws) - einbinden
     koerper = koerper + M.hull_points([[o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z] for u in (u0, u1) for w in (w0, w1) for z in (z0, z1)])
-    return koerper, dict(seite="wand", element=f"Kasten {H.get('id', '')}: breit {u1 - u0:.2f} m, Front {w1:.2f} m vor der Fassade, z {z0:.2f}..{z1:.2f} m", quelle="Quelle der Gestalt: Fotokanten (Linien-Sweep) - " + q.get("grund", ""),
+    return koerper, dict(seite="wand", gestalt_quelle=GQ.messung("wolkenrest_fotobeleg", n_fotos=int(q.get("fotos") or 0), fassade=q.get("fassade")), element=f"Kasten {H.get('id', '')}: breit {u1 - u0:.2f} m, Front {w1:.2f} m vor der Fassade, z {z0:.2f}..{z1:.2f} m", quelle="Quelle der Gestalt: Fotokanten (Linien-Sweep) - " + q.get("grund", ""),
                          hinweis="ANNAHME: Quader (oben flach, voll), Rueckseite an der gebauten Wand; Wolke nur Lage")
 
 
@@ -3310,12 +3312,15 @@ def fotokoerper_aus_wolkenlage(koerper, datei, linien=None, nseg=48, rund_nur_fo
     for H in HH:
         if H.get("form") not in ("band", "ring", "kasten", "stab"): continue
         b = FB.beleg(H, L)
-        if b["art"] == "foto": koerper, bl = kasten_aus_fotomass(koerper, H, dict(b["mass"], grund=b["grund"])); belege.append(bl); continue
-        belege.append(dict(seite="wand", element=f"{H['form'].capitalize()} {H.get('id', '')} aus dem Wolkenrest NICHT gebaut ({b['art']})", quelle="Foto-Annahmeregel tools/wolkenrest_fotobeleg.py", hinweis=b["grund"]))
+        if b["art"] == "foto":
+            koerper, bl = kasten_aus_fotomass(koerper, H, dict(b["mass"], grund=b["grund"])); belege.append(bl)
+            if H.get("veto"): GQ.veto(f"{H['form'].capitalize()} {H.get('id', '')}", H["veto"].get("art", "lage"), H["veto"].get("wert"), H["veto"].get("grenze"), H["veto"].get("quelle"), seite="wand", text=H["veto"].get("text"))   # 29.11.: koerper_schleife-Lage-Veto nur rot
+            continue
+        belege.append(GQ.nicht_bauen(f"{H['form'].capitalize()} {H.get('id', '')} aus dem Wolkenrest ({b['art']})", b["grund"], seite="wand", versucht="dichte Wolke (wolke_rest)", wo=f"{H['form']} z {(H.get('mass') or {}).get('z0')}..{(H.get('mass') or {}).get('z1')}"))
     if any(H.get("form") == "rund" for H in json.load(open(datei)).get("haufen", [])):
         if rund_nur_foto:
             D = json.load(open(datei)); weg = [H for H in D.get("haufen", []) if H.get("form") == "rund" and H.get("angenommen") is not False and H.get("mass_quelle") != "foto_umriss"]
-            for H in weg: H["angenommen"] = False; belege.append(dict(seite="wand", element=f"Rund {H.get('id', '')} NICHT gebaut (kein Fotomass)", quelle="Foto-Annahmeregel bauteile.fotokoerper_aus_wolkenlage", hinweis="Drehprofil nur aus der Wolke (mass_quelle != foto_umriss) - tools/rund_aus_umriss.py laufen lassen"))
+            for H in weg: H["angenommen"] = False; belege.append(GQ.nicht_bauen(f"Rund {H.get('id', '')} (Drehprofil)", "kein Fotomass: Drehprofil nur aus der Wolke (mass_quelle nicht foto_umriss, Umriss ungueltig: " + str((H.get("umriss") or {}).get("grund")) + ")", seite="wand", versucht="dichte Wolke (Wolkenkreis)", wo=f"Rundkoerper {H.get('id', '')}"))
             tmp = datei + ".nur_foto.json"; json.dump(D, open(tmp, "w"))
             try: koerper, b = drehkoerper_aus_wolkenrest(koerper, tmp, nseg)
             finally: os.remove(tmp)
@@ -3329,11 +3334,25 @@ def wolkenrest_koerper(koerper, datei, nseg=48, foto_tor=True, linien=None):
     Ring/Band zuerst (Querschnitt des Modells OHNE die uebrigen Wolkenkoerper), dann rund (drehkoerper_aus_wolkenrest), Kasten, Stab. Liefert (koerper, belege).
     28.11.2026 foto_tor=True (Vorgabe): Band/Ring/Kasten/Stab nur nach der Foto-Annahmeregel (fotokoerper_aus_wolkenlage) - Wolkenmass baut nichts mehr; Rund unveraendert
     (Drehprofil aus Fotosilhouette oder Wolke, eigene Stufe). foto_tor=False = alter Wolkenweg, NUR fuer Gegenproben in Tests."""
-    belege = [dict(seite="wand", element=f"Wolkenrest-Koerper {i_} NICHT gebaut (liegt zu {a_ * 100:.0f} % im Raum des Vorbaus {r_})", quelle="bauteile.wolkenrest_im_vorbau (wolke_rest.vorbau_raeume)",
+    belege = [dict(seite="wand", rolle="nicht_gebaut", element=f"Wolkenrest-Koerper {i_} NICHT gebaut (liegt zu {a_ * 100:.0f} % im Raum des Vorbaus {r_})", quelle="bauteile.wolkenrest_im_vorbau (wolke_rest.vorbau_raeume)",
                    hinweis="Gestalt des Vorbaus aus den Fotokanten seiner Ebene (ebenen_masse, vordach_profil); Wolke dort nur Lage-Veto - Befund 1122zd: Platte unter der Galerie")
               for i_, (a_, r_) in wolkenrest_im_vorbau(datei).items()]
     if foto_tor:
-        koerper, b = fotokoerper_aus_wolkenlage(koerper, datei, linien=linien, nseg=nseg, rund_nur_foto=False); return koerper, belege + b
+        # 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 7): rund_nur_foto=True - der Wolkenkreis baut nie mehr einen Rundkoerper (Rueckfall bei ungueltigem Umriss)
+        koerper, b = fotokoerper_aus_wolkenlage(koerper, datei, linien=linien, nseg=nseg, rund_nur_foto=True); return koerper, belege + b
     for f in (ringkoerper_aus_wolkenrest, lambda k, d: drehkoerper_aus_wolkenrest(k, d, nseg), kastenkoerper_aus_wolkenrest, stabkoerper_aus_wolkenrest):
         koerper, b = f(koerper, datei); belege += b
     return koerper, belege
+
+
+# ---------------------------------------------------------------- 29.11.2026 QUELLE ALS FELD: zentrale Gestalt-Pflicht (tools/gestalt_quelle.gestalt_pflicht)
+# Jeder hier gelistete Bau-Baustein darf nur Belege mit gueltiger gestalt_quelle (Foto-Messung >= 3 Fotos) oder rolle ohne Gestalt (vorgang/bericht/nicht_gebaut/
+# veto/basis) liefern - sonst nimmt der Dekorator den GANZEN Schritt zurueck und schreibt audit/nicht_gebaut.json (Grund + Fotoauftrag). Umgestellt sind die Bausteine
+# der 9 Formverstoesse aus dem Tore-Audit 29.11. (Dach, Hoehen, Wolkenrest-Koerper; LoD2-Grundkoerper in dach_bauen.gebaeude_aus_lod2 als rolle basis).
+# NOCH NICHT umgestellt (Belege ohne Feld, im Quellen-Waechter ROT, hier bewusst NICHT gelistet, weil der Dekorator sie sonst ganz zuruecknaehme - Liste der
+# Gegenprobe `python3 -I tools/gestalt_quelle.py --gegenprobe <stand>`): linien_aus_json, fenster_aus_json, oeffnungen_aus_json, vorbauten_aus_json,
+# umgang_aus_json, korrekturen_aus_json, loch_gewaende_spaet, bogen_gewaende_spaet, laube_aus_wandbild, oeffnungen_aus_wandbild, uhren_aus_json (Uhr-Zweig).
+GESTALT_SCHRITTE = ("dach_aus_profil", "hoehen_aus_json", "wolkenrest_koerper")
+for _n in GESTALT_SCHRITTE:
+    globals()[_n] = GQ.gestalt_pflicht(_n)(globals()[_n])
+del _n

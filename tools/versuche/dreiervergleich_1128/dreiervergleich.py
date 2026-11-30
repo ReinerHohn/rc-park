@@ -140,6 +140,11 @@ def auswerten(a, Z, quelle, stls):
             e["modelle"][nm] = dict(f1=round(float(np.mean(f1)), 3) if f1 else None, praez=round(float(np.mean(pr)), 3) if pr else None,
                                     recall=round(float(np.mean(rc)), 3) if rc else None, f1_je_foto={f: F[nm][z][f] for f in gem},
                                     phantom=z in (M[nm].get("phantom") or []))
+            # 29.11.2026 DIE EINE RUECKPROJEKTION (tools/rueckprojektion.bauteil): gute Fotos aus dem gemeinsamen Satz, fehlt/erfunden, Toleranz aus Fotostreuung,
+            # Befunde (inkl. RICHTUNG zu klein/zu gross aus kante_signiert) - dieselbe Rechnung wie endmodell_tor
+            RB = __import__("rueckprojektion").bauteil(je, fotos=set(gem), null=__import__("rueckprojektion").nullniveau(M[nm].get("teile") or {}))
+            e["modelle"][nm].update(befunde=RB["befunde"], urteil_rp=RB["urteil"], **{q: RB[q] for q in ("fehlt", "erfunden", "toleranz", "n_gut", "richtungen") if q in RB})
+            if RB.get("groesse"): e["modelle"][nm]["groesse"] = RB["groesse"]
         e["n_fotos"] = len(gem)
         if len(gem) >= a.min_fotos:
             rang = sorted(stls, key=lambda nm: -e["modelle"][nm]["f1"]); e["rang"] = rang
@@ -151,6 +156,10 @@ def auswerten(a, Z, quelle, stls):
                     dd = np.array([F[x][z][f] - F[y][z][f] for f in gem]); s_ = float(dd.std(ddof=1) / np.sqrt(len(dd))) if len(dd) > 1 else 0.0
                     paare[f"{x}-{y}"] = dict(d=round(float(dd.mean()), 3), se=round(s_, 3), klar=bool(abs(dd.mean()) > a.k * s_))
             e["paare"] = paare
+            # gepaart nach DERSELBEN Regel wie Bestand/Merge-Sperre (rueckprojektion.gepaart, Nullkontrolle): je Modell gegen das erste (Bezug)
+            ref = list(stls)[0]; Mt = {nm: (M[nm].get("teile") or {}).get(z) or {} for nm in stls}
+            e["gepaart"] = {nm: {q: v for q, v in __import__("rueckprojektion").gepaart(Mt[ref], Mt[nm], k=a.k, fotos=set(gem)).items() if q != "fotos"}
+                            for nm in list(stls)[1:]}
             e["spanne"] = round(e["modelle"][rang[0]]["f1"] - e["modelle"][rang[-1]]["f1"], 3)
         out["zonen"][z] = e
     json.dump(out, open(os.path.join(a.aus, a.ergebnis_name + ".json"), "w"), indent=1, ensure_ascii=False)
@@ -159,7 +168,8 @@ def auswerten(a, Z, quelle, stls):
     for z, e in sorted(out["zonen"].items(), key=lambda kv: -(kv[1].get("spanne") or 0)):
         mz = f" | Fotos gewertet {e['n_fotos']} / wegen Maske ausgeschlossen {len(e.get('maske_ausgeschlossen') or [])}"
         if "rang" not in e: zeilen.append(f"{z}: kein Urteil ({e['n_fotos']} gemeinsame Fotos, < {a.min_fotos} nach Maske = kein Fotomass){mz}"); continue
-        mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {e['modelle'][nm]['praez']:.2f}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''})" for nm in e["rang"])
+        gz = lambda m: (lambda G: f", Groesse {G['urteil']} {G['d_m']:+.3f} m" if G and G.get("d_m") is not None else "")(m.get("groesse"))
+        mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {e['modelle'][nm]['praez']:.2f}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''}{gz(e['modelle'][nm])})" for nm in e["rang"])
         zeilen.append(f"{z}: Sieger {e['sieger']} {'klar' if e['klar'] else 'knapp'} (+{e['abstand_f1']:.3f}, SE {e['se']:.3f}, {e['n_fotos']} Fotos) - {mm}{mz}")
     open(os.path.join(a.aus, a.ergebnis_name + ".txt"), "w").write("\n".join(zeilen) + "\n"); print("\n".join(zeilen))
     return out
@@ -171,6 +181,7 @@ def main(argv=None):
     ap.add_argument("--sigma_ref", help="Name des STL, aus dem die festen Fotokanten-Glaettungen kommen (Standard: erstes)")
     ap.add_argument("--k", type=float, default=2.0); ap.add_argument("--min_fotos", type=int, default=3); ap.add_argument("--nur_zonen")
     ap.add_argument("--nur_auswerten", action="store_true")
+    ap.add_argument("--einzelteile", help="29.11.2026: Komma-Liste STL-Namen, aus deren Komponenten Zonen je Einzelteil entstehen (endmodell_tor.einzelteil_zonen)")
     ap.add_argument("--fotos_alle_zonen", action="store_true", help="mit --nur_zonen: trotzdem den Fotosatz ALLER Zonen messen (gleiche Fotos wie der Volllauf, Nachmessung eines Teils)")
     ap.add_argument("--fotos_praefix", help="nur Fotos mit diesen Praefixen (Komma) urteilen - Gegenprobe gegen Fremd-/Nacht-/Baumfotos")
     ap.add_argument("--ergebnis_name", default="ergebnis", help="Name der Ergebnisdateien (Gegenproben nicht ueberschreiben)")
@@ -200,6 +211,17 @@ def main(argv=None):
         json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
     if a.fotos_alle_zonen: a._Z_alle = dict(Z)
     if a.nur_zonen: Z = {z: e for z, e in Z.items() if any(z.startswith(p) for p in a.nur_zonen.split(","))}
+    if a.einzelteile:   # 29.11.2026 Zonen je Einzelteil aus der Geometrie (endmodell_tor.einzelteil_zonen), Kaesten aus den genannten STL, fuer alle Modelle gleich
+        ep = os.path.join(a.aus, "zonen_einzel.json")
+        if os.path.exists(ep): ZE = json.load(open(ep))
+        else:
+            import endmodell_tor as ET
+            with __import__("pfade").arbeitsordner("einzelteile_") as td_:
+                fj_ = os.path.join(daten, "fassade", "fassaden.json"); FA_ = json.load(open(fj_)).get("fassaden") if os.path.exists(fj_) else None
+                ZE = ET.einzelteil_zonen([stls[m] for m in a.einzelteile.split(",")], json.load(open(objp)), Z, td_, FA=FA_)
+            json.dump(ZE, open(ep, "w"), indent=1, ensure_ascii=False)
+        for z, e in ZE.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = e["herkunft"]
+        print(f"Einzelteil-Zonen: {len(ZE)} aus {a.einzelteile}", flush=True)
     print(f"Zonen: {len(Z)} ({sum(1 for q in quelle.values() if q.startswith('bestand'))} aus dem Bestand eingefroren)", flush=True)
     if not a.nur_auswerten:
         nm_obj, _ = spiegel_objekt(objp); messen_alle(a, nm_obj, Z, stls)
