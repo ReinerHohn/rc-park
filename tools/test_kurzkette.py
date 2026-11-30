@@ -85,6 +85,26 @@ def main():
     pruef(S["bleiben"] == ["gut", "nur_b"] and sorted(S["raus"]) == ["kaputt", "schlecht"] and Rz["gut"]["zonen"]["z1"]["urteil"] == "besser"
           and Rz["schlecht"]["zonen"]["z2"]["urteil"] == "schlechter", f"F SAMMEL ROT-Probe: bleiben {S['bleiben']}, raus {S['raus']} {[r['gruende'][:1] for r in S['zweige']]}")
     pruef("wt_" not in git(repo, "worktree", "list").stdout, "F temporaere Worktrees entfernt")
+    # G FLIESSBAND: Messung von Zweig N laeuft, waehrend Zweig N+1 baut (gespielter Bau 0,4 s / Messung 0,4 s); gleiche Urteile wie nacheinander, schneller
+    import time as _t
+    spur = []
+
+    def bau_fn(ziel, stand, r, fotos, stufen, wurzel, ziel_min):
+        a = _t.time(); _t.sleep(0.4); E_ = lauf_fn(ziel, stand, r, fotos, stufen, wurzel, ziel_min); spur.append(("bau", a, _t.time())); return E_
+
+    def mess_fn(ctx):
+        a = _t.time(); _t.sleep(0.4); spur.append(("mess", a, _t.time())); return ctx
+    zw_ = [("gut", [gut]), ("schlecht", [schlecht]), ("gut2", [gut])]
+    t_ = _t.time(); S2 = KK.sammel(stufen_pruefen=False, ziel="obj", zweige=zw_, stand=d, basis=repo, wurzel=W, bau_fn=bau_fn, mess_fn=mess_fn, basis_commit="HEAD"); dt_band = _t.time() - t_
+    spur_b = list(spur); spur.clear()
+    t_ = _t.time(); S3 = KK.sammel(stufen_pruefen=False, ziel="obj", zweige=zw_, stand=d, basis=repo, wurzel=W, bau_fn=bau_fn, mess_fn=mess_fn, basis_commit="HEAD", fliessband=False,
+                                   lauf_fn=lambda *a: mess_fn(bau_fn(*a))); dt_seq = _t.time() - t_
+    ueber = any(m[0] == "mess" and b[0] == "bau" and m[1] < b[2] and b[1] < m[2] for m in spur_b for b in spur_b)
+    pruef(ueber and S2["bleiben"] == S3["bleiben"] == ["gut", "gut2"] and S2["raus"] == S3["raus"] == ["schlecht"] and dt_band < dt_seq - 0.5 and S2["fliessband"],
+          f"G FLIESSBAND: Messung ueberlappt den naechsten Bau ({ueber}), Urteile gleich ({S2['bleiben']} / {S3['bleiben']}), {dt_band:.1f} s statt {dt_seq:.1f} s")
+    ks = open(os.path.join(T, "kurzkette.py")).read()
+    pruef('"OHNE_BESTAND_TOR": "1"} if getrennt' in ks and 'env.get("OHNE_BESTAND_TOR") != "1"' in gk and "--max_fotos" in ks,
+          "G getrennt: Kette baut ohne Bestand-Tor (gesamtkette kennt OHNE_BESTAND_TOR), auswerten() misst mit denselben Argumenten")
     print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0
 
 

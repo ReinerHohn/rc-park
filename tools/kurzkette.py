@@ -90,7 +90,9 @@ def _lade(p):
     except (OSError, ValueError): return None
 
 
-def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_min=10.0, kette_cmd=None):
+def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_min=10.0, kette_cmd=None, getrennt=False):
+    """getrennt=True (FLIESSBAND, Sammel-Kurzkette): die Kette baut OHNE Bestand-Tor und lauf() gibt den Kontext zurueck; auswerten(ctx) misst danach
+    (bestand_tor auf dem fertigen STL) und prueft - so kann der naechste Zweig schon bauen, waehrend dieser misst."""
     t0 = time.time(); rot = []; C0 = codestand(repo)
     if not C0["sauber"]: rot.append(f"Codestand nicht committet (tools/: {', '.join(C0['geaendert'][:5])}) - Ergebnis gehoert zu keinem Commit")
     if BS.kette_laeuft(ziel): raise BS.Verweigert(f"es laeuft gerade eine Kette fuer {ziel}")
@@ -114,11 +116,37 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     oj = json.load(open(os.path.join(R, "modelle", ziel, "objekt.json"))); stl = os.path.join(R, oj.get("stl") or f"modelle/stl/{ziel}_1-87.stl")
     print(f"KURZKETTE {ziel}: Commit {C0['head'][:12]}, Stand {stand}, Stufen {P['laufen'] or 'keine (nur Generator)'}, veraltet nicht nachgezogen {len(P['veraltet'])}, "
           f"{len(P['zonen'])} Zonen x {fotos} Fotos, Kopie {t_kopie} s -> {aus}", flush=True)
-    env = dict(os.environ, RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos))
+    env = dict(os.environ, RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos), **({"OHNE_BESTAND_TOR": "1"} if getrennt else {}))
     t_k = time.time()
     cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]
     with open(os.path.join(aus, "kurzkette.log"), "w") as L: rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
     t_k = round(time.time() - t_k)
+    ctx = dict(ziel=ziel, stand=stand, repo=repo, fotos=fotos, wurzel=wurzel, ziel_min=ziel_min, t0=t0, rot=rot, C0=C0, SM=SM, P=P, BT_stand=BT_stand, aus=aus, bz=bz,
+               R=R, stl=stl, rk=rk, t_k=t_k, t_kopie=t_kopie, getrennt=getrennt, env=env)
+    return ctx if getrennt else auswerten(ctx)
+
+
+def bestand_cmd(ctx):
+    """Bestand-Tor wie gesamtkette.ende_auftraege im Teilbau (--nur_zonen/--teilbau/--max_fotos)."""
+    P = ctx["P"]
+    return [PY, "-W", "ignore", "-I", "tools/bestand_tor.py", os.path.join("modelle", ctx["ziel"], "objekt.json"), "--daten", P["daten"],
+            "--nur_zonen", ",".join(P["zonen"]), "--teilbau", P["bauteil"], "--max_fotos", str(ctx["fotos"])]
+
+
+def auswerten(ctx, bestand_fn=None):
+    """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei."""
+    ziel, stand, repo, fotos, wurzel, ziel_min, t0, rot, C0, P, BT_stand, aus, bz, R, stl, rk, t_k, t_kopie = (ctx[k] for k in (
+        "ziel", "stand", "repo", "fotos", "wurzel", "ziel_min", "t0", "rot", "C0", "P", "BT_stand", "aus", "bz", "R", "stl", "rk", "t_k", "t_kopie"))
+    t_m = 0
+    if ctx.get("getrennt"):
+        t_m = time.time()
+        if bestand_fn: bestand_fn(ctx)
+        else:
+            with open(os.path.join(aus, "kurzkette.log"), "a") as L:
+                L.write(f"\n[{time.strftime('%H:%M:%S')}] bestand_tor (Fliessband, nach dem Bau): {' '.join(bestand_cmd(ctx))}\n"); L.flush()
+                rb = subprocess.run(bestand_cmd(ctx), cwd=R, stdout=L, stderr=subprocess.STDOUT, env=ctx["env"], timeout=3600).returncode
+            if rb not in (0, 2, 5): rot.append(f"Bestand-Tor rc {rb} (Fliessband-Messung)")
+        t_m = round(time.time() - t_m)
     log = open(os.path.join(aus, "kurzkette.log"), errors="replace").read()
     erg_z = next((z for z in reversed(log.splitlines()) if "ERGEBNIS DES" in z), "")
     if rk not in GUT_RC_KETTE: rot.append(f"Kette rc {rk} (Abbruch/Absturz) - {aus}/kurzkette.log")
@@ -140,7 +168,7 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     dauer = round((time.time() - t0) / 60, 1)
     warn = [f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
-             dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
+             dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos)
@@ -242,9 +270,16 @@ def zweig_entfernen(basis, wt):
     return r.returncode == 0 or print(f"  Worktree {wt} NICHT entfernt: {r.stderr.strip()[-200:]}", flush=True)
 
 
-def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_min=10.0, lauf_fn=None, basis_commit=None, stufen_pruefen=True):
-    """zweige = [(name, [refs])]. -> Ergebnis-dict (auch <wurzel>/<ziel>/sammel_<zeit>.json)."""
-    lauf_fn = lauf_fn or lauf; t0 = time.time()
+def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_min=10.0, lauf_fn=None, basis_commit=None, stufen_pruefen=True,
+           fliessband=True, bau_fn=None, mess_fn=None):
+    """zweige = [(name, [refs])]. -> Ergebnis-dict (auch <wurzel>/<ziel>/sammel_<zeit>.json).
+    FLIESSBAND (Nutzeridee 30.11.: CPU und GPU stapeln): Zweig N misst (Bestand-Tor auf seinem fertigen STL) in einem Nebenfaden, waehrend Zweig N+1 baut.
+    Zweige sind unabhaengig (eigene Ueberlagerung, eigener Worktree) - kein Ergebnisrisiko; Buchung des Jobs: ein Bau + eine Messung (VRAM <= 6500 MiB).
+    lauf_fn gesetzt = alter Weg nacheinander (Tests); bau_fn/mess_fn ersetzen lauf(getrennt=True)/auswerten (Tests)."""
+    band_ = fliessband and lauf_fn is None
+    bau_fn = bau_fn or (lambda *a: lauf(*a, getrennt=True)); mess_fn = mess_fn or auswerten
+    basis_fn = lauf_fn or (lambda *a: (mess_fn(bau_fn(*a)) if band_ else lauf(*a)))
+    t0 = time.time()
     stand = os.path.abspath(stand or BS.neuester_stand(ziel, BS.WURZEL)); C = codestand(basis)
     if basis_commit: C = dict(head=_git(basis, "rev-parse", basis_commit).stdout.strip(), sauber=True)   # Zweige auf diesen Commit (z. B. letzter Basislauf)
     E0 = _lade(ergebnis_pfad(C["head"], wurzel)) if C["sauber"] else None
@@ -253,34 +288,58 @@ def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_mi
         if basis_commit:
             wt0 = os.path.join(wurzel, ziel, f"wt_basis_{C['head'][:12]}"); ok0, t0_ = zweig_anlegen(basis, wt0, [], C["head"])
             if not ok0: raise BS.Verweigert(f"Basis-Worktree: {t0_}")
-            try: E0 = lauf_fn(ziel, stand, wt0, fotos, (), wurzel, ziel_min)
+            try: E0 = basis_fn(ziel, stand, wt0, fotos, (), wurzel, ziel_min)
             finally: zweig_entfernen(basis, wt0)
-        else: E0 = lauf_fn(ziel, stand, basis, fotos, (), wurzel, ziel_min)
+        else: E0 = basis_fn(ziel, stand, basis, fotos, (), wurzel, ziel_min)
     else: print(f"SAMMEL: Basislauf wiederverwendet ({E0['aus']})", flush=True)
     Z0 = _zonen(E0); sd = os.path.join(wurzel, ziel, f"sammel_{time.strftime('%Y%m%d_%H%M%S')}"); os.makedirs(sd, exist_ok=True); R = []
+    import threading, concurrent.futures as CF
+    sperre_ = threading.Lock()
+
+    def abschluss(name, refs, txt, wt, st_ja, st_nein, t1, E1):
+        V = zonen_vergleich(Z0, _zonen(E1)) if E1.get("aus") else {}
+        raus, g = zweig_urteil(E0, E1, V)
+        ungeprueft = [f"Stufe {n} (Gruppe {gr}) nicht teilbar - Aenderung von der Kurzkette NICHT geprueft" for n, gr in st_nein]
+        r = dict(name=name, refs=refs, commit=txt, raus=raus, gruende=g, ungeprueft=ungeprueft, stufen_mit=st_ja, bauweise=f"{(E0.get('bauweise') or {}).get('neu')} -> {(E1.get('bauweise') or {}).get('neu')}",
+                 zonen={z: dict(urteil=u, d=d) for z, (u, d) in V.items()}, aus=E1.get("aus"), minuten=round((time.time() - t1) / 60, 1), sekunden=E1.get("sekunden"))
+        zweig_entfernen(basis, wt)
+        geaendert = ", ".join(f"{z} {u} {d:+.3f}" for z, (u, d) in V.items() if u in ("besser", "schlechter"))
+        with sperre_:
+            R.append(r)
+            print(f"SAMMEL {name}: {'RAUS' if raus else 'BLEIBT (TEILWEISE UNGEPRUEFT)' if ungeprueft else 'BLEIBT'} - BAUWEISE {r['bauweise']}; Zonen: {geaendert or 'alle gleich/kein Urteil'}"
+                  + ("".join(f"\n    {x}" for x in g + ungeprueft)), flush=True)
+
+    def messen_und_abschliessen(a_, ctx):
+        try: E1 = mess_fn(ctx)
+        except Exception as x: E1 = dict(rot=[f"Messung abgestuerzt: {x}"], bauweise={}, aus=None)
+        abschluss(*a_, E1)
+
+    band = fliessband and lauf_fn is None; ex = CF.ThreadPoolExecutor(max_workers=1) if band else None; fut = []
     for name, refs in zweige:
         wt = os.path.join(sd, f"wt_{name}"); t1 = time.time()
+        if band and len(fut) >= 2: fut[-2].result()        # hoechstens ein Bau + eine Messung gleichzeitig, eine wartet (Platz: je Zweig eine Ueberlagerung)
         ok, txt = zweig_anlegen(basis, wt, refs, C["head"])
         if not ok:
-            R.append(dict(name=name, refs=refs, raus=True, gruende=[f"nicht anwendbar: {txt}"])); zweig_entfernen(basis, wt)
-            print(f"SAMMEL {name}: RAUS - nicht anwendbar: {txt[:200]}", flush=True); continue
+            with sperre_: R.append(dict(name=name, refs=refs, raus=True, gruende=[f"nicht anwendbar: {txt}"]))
+            zweig_entfernen(basis, wt); print(f"SAMMEL {name}: RAUS - nicht anwendbar: {txt[:200]}", flush=True); continue
         gf = {os.path.basename(f) for f in _git(wt, "diff", "--name-only", f"{C['head']}..HEAD").stdout.split() if f.startswith("tools/") and f.endswith(".py")}
         try: st_ja, st_nein = zweig_stufen(stand, os.path.join(basis, "tools"), os.path.join(wt, "tools"), gf) if stufen_pruefen else ([], [])
         except Exception as x: st_ja, st_nein = [], [("?", f"Stufenkarte: {x}")]
         if st_ja: print(f"SAMMEL {name}: Zweig aendert teilbare Stufen {st_ja} - laufen mit (Basis lief sie NICHT nach: Vergleich enthaelt deren Drift seit dem Stand)", flush=True)
-        try: E1 = lauf_fn(ziel, stand, wt, fotos, tuple(st_ja), wurzel, ziel_min)
+        a_ = (name, refs, txt, wt, st_ja, st_nein, t1)
+        try:
+            if band:
+                ctx = bau_fn(ziel, stand, wt, fotos, tuple(st_ja), wurzel, ziel_min)
+                print(f"SAMMEL {name}: gebaut ({round(time.time() - t1)} s) - Messung im Fliessband, naechster Zweig baut", flush=True)
+                fut.append(ex.submit(messen_und_abschliessen, a_, ctx)); continue
+            E1 = lauf_fn(ziel, stand, wt, fotos, tuple(st_ja), wurzel, ziel_min)
         except BS.Verweigert as e: E1 = dict(rot=[f"verweigert: {e}"], bauweise={}, aus=None)
-        V = zonen_vergleich(Z0, _zonen(E1)) if E1.get("aus") else {}
-        raus, g = zweig_urteil(E0, E1, V)
-        ungeprueft = [f"Stufe {n} (Gruppe {gr}) nicht teilbar - Aenderung von der Kurzkette NICHT geprueft" for n, gr in st_nein]
-        R.append(dict(name=name, refs=refs, commit=txt, raus=raus, gruende=g, ungeprueft=ungeprueft, stufen_mit=st_ja, bauweise=f"{(E0.get('bauweise') or {}).get('neu')} -> {(E1.get('bauweise') or {}).get('neu')}",
-                      zonen={z: dict(urteil=u, d=d) for z, (u, d) in V.items()}, aus=E1.get("aus"), minuten=round((time.time() - t1) / 60, 1)))
-        zweig_entfernen(basis, wt)
-        geaendert = ", ".join(f"{z} {u} {d:+.3f}" for z, (u, d) in V.items() if u in ("besser", "schlechter"))
-        print(f"SAMMEL {name}: {'RAUS' if raus else 'BLEIBT (TEILWEISE UNGEPRUEFT)' if ungeprueft else 'BLEIBT'} - BAUWEISE {R[-1]['bauweise']}; Zonen: {geaendert or 'alle gleich/kein Urteil'}"
-              + ("".join(f"\n    {x}" for x in g + ungeprueft)), flush=True)
+        abschluss(*a_, E1)
+    for f_ in fut: f_.result()
+    if ex: ex.shutdown()
+    R.sort(key=lambda r: [n for n, _ in zweige].index(r["name"]))
     S = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), basis=C["head"], stand=stand, fotos_je_zone=fotos, basis_aus=E0.get("aus"), minuten=round((time.time() - t0) / 60, 1),
-             bleiben=[r["name"] for r in R if not r["raus"]], ungeprueft={r["name"]: r["ungeprueft"] for r in R if r.get("ungeprueft")}, raus=[r["name"] for r in R if r["raus"]], zweige=R)
+             fliessband=bool(band_), bleiben=[r["name"] for r in R if not r["raus"]], ungeprueft={r["name"]: r["ungeprueft"] for r in R if r.get("ungeprueft")}, raus=[r["name"] for r in R if r["raus"]], zweige=R)
     json.dump(S, open(sd + ".json", "w"), indent=1, ensure_ascii=False)
     print(f"SAMMEL-ERGEBNIS ({S['minuten']} min): bleiben {S['bleiben']}, raus {S['raus']} -> {sd}.json", flush=True)
     return S
@@ -291,6 +350,7 @@ def main(argv=None):
     ap.add_argument("--ziel", default="schwabentor-1122"); ap.add_argument("--stand"); ap.add_argument("--repo", default=ROOT)
     ap.add_argument("--fotos", type=int, default=3); ap.add_argument("--stufen", default=""); ap.add_argument("--wurzel", default=WURZEL)
     ap.add_argument("--ziel_min", type=float, default=10.0)
+    ap.add_argument("--nacheinander", action="store_true", help="sammel: ohne Fliessband (Bau und Messung je Zweig nacheinander, Vergleichsmessung)")
     ap.add_argument("--basis_commit", help="sammel: Zweige auf diesen Commit legen; dessen Kurzketten-Ergebnis (gleicher Stand/Fotos) ist der Basislauf")
     ap.add_argument("--zweig", action="append", default=[], help="sammel: name=ref[+ref...], ref = Commit oder Commit@pfad|pfad")
     a = ap.parse_args(argv); repo = os.path.abspath(a.repo_pos or a.repo)
@@ -300,7 +360,7 @@ def main(argv=None):
     if a.modus == "sammel":
         zw = [(z.split("=", 1)[0], z.split("=", 1)[1].split("+")) for z in a.zweig if "=" in z]
         if not zw: print("sammel braucht --zweig name=ref[+ref]"); return 2
-        try: S = sammel(a.ziel, zw, a.stand, repo, a.fotos, a.wurzel, a.ziel_min, basis_commit=a.basis_commit)
+        try: S = sammel(a.ziel, zw, a.stand, repo, a.fotos, a.wurzel, a.ziel_min, basis_commit=a.basis_commit, fliessband=not a.nacheinander)
         except BS.Verweigert as e: print(f"KURZKETTE VERWEIGERT: {e}", flush=True); return RC_VERWEIGERT
         return 0
     try: E = lauf(a.ziel, a.stand, repo, a.fotos, [s for s in a.stufen.split(",") if s], a.wurzel, a.ziel_min)
