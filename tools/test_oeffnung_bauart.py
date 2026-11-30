@@ -31,9 +31,12 @@ def bild(seed, dx=0, dz=0):
     return np.clip(im, 0, 255).astype(np.uint8)
 
 
+ORDNER = []
+
+
 def ordner(n):
     import cv2
-    d = tempfile.mkdtemp(prefix="oeb_"); os.makedirs(os.path.join(d, "ortho_f09_einzeln"))
+    d = tempfile.mkdtemp(prefix="oeb_"); ORDNER.append(d); os.makedirs(os.path.join(d, "ortho_f09_einzeln"))
     H_, W_ = int((Z1 - Z0) / C), int((U1 - U0) / C)
     json.dump(dict(fassaden=[dict(id="f09", o=[0, 0], d=[1, 0], n=[0, -1], raster=dict(u0=U0, z1=Z1, nu=W_, nz=H_, zelle=C))]), open(os.path.join(d, "fassaden.json"), "w"))
     for k in range(n):
@@ -71,4 +74,9 @@ def main():
     print("FEHLER:", len(FEHLER)); return 1 if FEHLER else 0
 
 
-if __name__ == "__main__": sys.exit(main())
+if __name__ == "__main__":
+    try: rc = main()
+    finally:
+        import shutil
+        for d_ in ORDNER: shutil.rmtree(d_, ignore_errors=True)   # Schnelltest: keine Temp-Reste
+    sys.exit(rc)

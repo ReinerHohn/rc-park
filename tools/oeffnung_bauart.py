@@ -2,6 +2,7 @@
 """oeffnung_bauart.py - BAUART-BAUSTEIN "Oeffnung im Steingewaende" nach dem V3-Rezept (30.11.2026, Wandzonen-Runde; Skill v3-rezept, Kettenstufe 'bauplan'
 nach loch_gewaende/schlitze_wandbild). QUELLE DER GESTALT = Fotokanten/Fotofarbe der EINZELFOTO-ORTHOS (fassade_fein ortho_<id>_einzeln, 1 cm), Mehrheit >= 3 Fotos.
 Wolke/LoD2/DOM1/V3-Werte werden NICHT gelesen.
+Verwandt: tools/loch_gewaende.py (loch_messen/wandfarbe je Einzelfoto wiederverwendet), tools/schlitze_wandbild.py (liefert die Eintraege), tools/bauteile.py fenster_aus_json (baut die Steine).
 
 Warum (dreiervergleich 30.11., /media/oem/rcdaten/tmp/turm_vektor_1130/dv3): V3 gewinnt fenster_f01 (+0,37), fenster_f03/_2 (+0,14/+0,27) klar. Handmodell:
 Rundbogen-Prisma als Loch + STEINGEWAENDE aus dem Fassadenbild (Quader mit Fugen, steine_aus_foto). Kette: f01 = Rechteck aus schlitze_wandbild (Form nie
