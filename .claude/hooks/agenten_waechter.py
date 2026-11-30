@@ -6,7 +6,7 @@ Bauauftrag an Agenten (Memory feedback-beobachtung-nur-als-abnahme), Fortschritt
 
 Modi (erstes Argument):
   pre    PreToolUse auf "Agent": verweigert den Start, wenn
-         - schon MAX_AGENTEN Bau-Agenten laufen (Nutzer 30.11.: max. 2 Agenten + 1 Kette),
+         - schon MAX_AGENTEN Bau-Agenten laufen (Nutzer 30.11.: max. 3 Agenten + 1 Kette, vorher 2),
          - der Auftrag keine Zeile "Quelle: <maschinell>" hat oder die Quelle der Nutzer ist,
          - die Zeile "BAUWEISE vorher:" fehlt (Wert oder "n/a (Werkzeug)"),
          - "Skill geladen" nicht verlangt wird (CLAUDE.md),
@@ -18,7 +18,7 @@ Zaehlstand ansehen/korrigieren: python3 .claude/hooks/agenten_waechter.py liste 
 """
 import glob, json, os, re, sys, time
 
-MAX_AGENTEN = 2
+MAX_AGENTEN = 3   # Nutzer 30.11. 16:45: nach CPU-Fix (85 statt 31 W) 3 Agenten + 1 Kette
 VERFALL_S = 8 * 3600
 AUSGENOMMEN = {"explore", "plan", "web-fetch", "claude-code-guide", "statusline-setup"}
 QUELLEN_OK = ("maschine", "blindpruefer", "blindprüfer", "abweichungsfinder", "tor", "bauweise", "kette", "test",
