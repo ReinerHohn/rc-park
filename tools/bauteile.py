@@ -1019,7 +1019,7 @@ def _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_
             r = p[6] if len(p) > 6 else p[1]; return [[A[0] + r * math.cos(w), A[1] + r * math.sin(w), z] for w in np.linspace(0, 2 * math.pi, 24, endpoint=False)]
         teile.append(M.hull_points(list(oben) + ring(FP[0], FP[0][0])))                 # Anschluss Dach (Wolke bzw. Fotoflaeche) -> erste Fotohoehe des Aufsatzes
         teile += [M.hull_points(ring(a_, a_[0]) + ring(b_, b_[0])) for a_, b_ in zip(FP[:-1], FP[1:])]
-        teile.append(M.hull_points(ring(FP[-1], FP[-1][0]) + [[A[0], A[1], float(SF["spitze_z"])]]))    # letzte Hoehe -> Spitze (Knauf/Nadel als Kegel, Durchmesser unter der Druckgrenze faellt beim Druck weg)
+        teile.append(M.hull_points(ring(FP[-1], FP[-1][0]) + spitze_stumpf(A, FP[-1], float(SF["spitze_z"]))))    # letzte Hoehe -> Spitze; 30.11.2026 (Blindpruefer Befund 17): Kegel endet als Stumpf mit Druckradius statt Nadelspitze
         nr_ = sum(1 for p in FP if len(p) > 6 and p[4] == "eckig")
         bel_sp = [dict(seite="dach", element=f"Laterne/Spitze aus Foto-Silhouetten ab z {ab:.2f} bis Spitze z {SF['spitze_z']:.2f} m" + (f", Krempe z {SF['krempe_z']:.2f} (Hals z {SF['hals_z']:.2f})" if SF.get("krempe_z") else ""),
                        quelle=f"tools/spitze_aus_umriss.py: Himmelskante in {SF.get('fotos')} kalibrierten Fotos aus Sektoren {SF.get('sektoren')}, Spitze Median (Streuung {SF.get('spitze_streuung')} m)",
@@ -1206,6 +1206,17 @@ def traufe_einbauen(P, D, einbinden=0.3):
     return P, kaesten, bel
 
 
+def spitze_stumpf(A, p_letzt, z_spitze, n=16):
+    """Spitze eines Aufsatzes DRUCKBAR (30.11.2026, Blindpruefer Befund 17: Zwiebelspitze 0,4 mm): statt Kegel auf einen Punkt ein Stumpf mit Kopfradius
+    MINMM/2 x SCALE (0,4 mm Radius = 0,8 mm Durchmesser im Druck) auf der Mantellinie letzter Ring -> Spitze; Hoehe der Spitze bleibt (Fotomass).
+    p_letzt = letzter Profilpunkt (z, r, ... [6] = Halbbreite bei eckig). -> Punktliste fuer hull_points."""
+    r_top = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0 / 2.0
+    z0 = float(p_letzt[0]); r0 = float(p_letzt[6] if len(p_letzt) > 6 else p_letzt[1])
+    z_t = z_spitze - (z_spitze - z0) * min(r_top / max(r0, 1e-9), 1.0)
+    return [[A[0] + r_top * math.cos(w), A[1] + r_top * math.sin(w), z_t if r0 > r_top else z_spitze] for w in np.linspace(0, 2 * math.pi, n, endpoint=False)] + \
+           ([[A[0] + r_top * math.cos(w), A[1] + r_top * math.sin(w), z_spitze] for w in np.linspace(0, 2 * math.pi, n, endpoint=False)] if r0 <= r_top else [])
+
+
 def spitze_ab(SF):
     """Ab welcher Hoehe die Foto-Silhouette (dach_profil.json 'spitze_foto', tools/spitze_aus_umriss.py) das Wolkendach ersetzt: Beginn des Laternenhalses (erste Fotohoehe,
     deren Halbbreite hoechstens 10 % ueber dem Hals liegt - darunter misst die Wolke die Dachflaeche gut und der Querschnitt ist ein Rechteck), ohne Hals das Wolkenende.
@@ -1274,7 +1285,7 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
         zn, rn = float(nadel[0]), float(nadel[1])
         if rn < d_min / 2: hin.append(f"ANNAHME: Nadel r {rn:.3f} m auf {d_min / 2:.3f} m verdickt (druckbar)")
         rn = max(rn, d_min / 2)
-        if zn > z_ob: teile.append(M.cylinder(zn - z_ob + 0.02, rn, rn * 0.6, 16).translate((A[0], A[1], z_ob - 0.02)))
+        if zn > z_ob: teile.append(M.cylinder(zn - z_ob + 0.02, rn, max(rn * 0.6, d_min / 2), 16).translate((A[0], A[1], z_ob - 0.02)))   # 30.11.2026 Blindpruefer Befund 17: Verjuengung 0,6 lag mit 0,4 mm unter dem Druckmass -> Kopf nie unter d_min/2
     return M.batch_boolean(teile, OpType.Add), hin
 
 
@@ -2289,6 +2300,7 @@ def baldachin(W, u, w_wand, z_spitze, stufen, fialen, einbindung=0.1, kegel_h=0.
     return M.batch_boolean(teile, OpType.Add)
 
 
+HOHL = {}    # 30.11.2026: von aushoehlen() gemerkter Hohlraum (raum, schnitte, d, schaechte) fuer mindestwand() in stl_schreiben
 DURCH = []   # von Wand.fenster gesammelte Oeffnungen (Wand, u0, u1, z0, z1, w der Nischenrueckwand)
 
 
@@ -2318,6 +2330,7 @@ def aushoehlen(koerper, d=0.3, schnitte=(), fenster=None, min_m3=0.5, decke=None
         if t.volume() >= min_m3 and (t ^ alle).volume() > 1e-4: raum = t if raum is None else raum + t; vol += t.volume()
     offen = sum(1 for c in cuts if raum is not None and (c ^ raum).volume() > 1e-5)
     erg = (koerper - raum if raum is not None else koerper) - alle
+    HOHL.clear(); HOHL.update(raum=raum, schnitte=alle, d=d, schaechte=[])  # 30.11.2026 fuer mindestwand(): spaetere Schnitte (Fugen, Relief) duerfen die Schale nicht unter das Druckmass duennen
     teile = erg.decompose()                                               # Spaene zwischen Hohlraum und Boegen/Nischen schweben frei (5 Extrakoerper am Nachbarhaus) -> weg
     if len(teile) > 1:
         gross = [t for t in teile if t.volume() >= 0.05]; erg = gross[0]
@@ -2411,7 +2424,8 @@ def entlueften(koerper, breite=0.3, schritt=0.3):
             if zf - zb < 0.05: continue
             saeule = M.cube((breite, breite, zf - zb - 0.03)).translate((x - breite / 2, y - breite / 2, zb))
             if (saeule ^ koerper).volume() < 0.98 * saeule.volume(): continue  # darunter Luft (Durchfahrt, Oeffnung) - nicht hier
-            koerper = koerper - M.cube((breite, breite, zf - zb + 0.15)).translate((x - breite / 2, y - breite / 2, zb - 0.1))
+            sch_ = M.cube((breite, breite, zf - zb + 0.15)).translate((x - breite / 2, y - breite / 2, zb - 0.1)); koerper = koerper - sch_
+            if HOHL.get("raum") is not None: HOHL.setdefault("schaechte", []).append(sch_)          # mindestwand() haelt den Schacht offen
             belege.append(dict(seite="dach", element="Entlueftung: Hohlraum (Boden z %.2f) per Schacht %.2f x %.2f m zur Standflaeche geoeffnet" % (zf, breite, breite), quelle="bauteile.entlueften (geschlossener Hohlraum nach rueckwaende)",
                                hinweis="Druckhilfe, keine Bauwerksgeometrie; Loch nur in der Standflaeche bei x %.2f y %.2f, Schacht durch vollen Koerper" % (x, y))); break
         else: belege.append(dict(seite="dach", element="Hohlraum (Boden z %.2f) bleibt geschlossen - keine Schachtstelle mit vollem Koerper darunter" % zf, quelle="bauteile.entlueften", hinweis="Luftinsel im Druck: von Hand entlueften"))
@@ -2688,11 +2702,36 @@ def _fahnen_seriell(V, F, l_min=None, q=None, tol=0.002, runden=16):
     return V2, F2, info
 
 
+def mindestwand(model, k=None, min_mm=None):
+    """DRUCKBARKEIT HOHLWAND (30.11.2026, Blindpruefer Befund 6: Turm hohl mit 1,2 mm Schale, wo NACH aushoehlen Fugen/Relief/Ruecksprunge einschneiden
+    ueber 1800 Querschnitte < 0,8 mm). Generisch, am FERTIGEN Modell (Druck-mm): Schale = Hohlraum minus (Modell + Hohlraum, um min_mm erodiert); dieses Band
+    (nur dort nicht leer, wo die Wand duenner als min_mm ist) wird dem Modell zugeschlagen - der Hohlraum weicht nach innen zurueck, die Aussenseite (Gestalt aus
+    Fotokanten) bleibt unberuehrt. Fensterdurchbrueche und Entlueftungsschaechte von aushoehlen/entlueften bleiben offen.
+    k = Modell-mm je Meter (Standard 1000/SCALE), min_mm Standard MINMM (0,8). Ohne Hohlraum (kein aushoehlen) unveraendert.
+    -> (model, info dict(band_mm3, min_mm)) | (model, None)."""
+    raum = HOHL.get("raum")
+    if raum is None or os.environ.get("OHNE_MINDESTWAND") == "1": return model, None
+    k = 1000.0 / float(os.environ.get("SCALE", "87")) if k is None else k; mm = float(os.environ.get("MINMM", "0.8")) if min_mm is None else min_mm
+    R = raum.scale((k, k, k)); bm, br = np.asarray(model.bounding_box()), np.asarray(R.bounding_box())
+    if (br[:3] < bm[:3] - 1e-3).any() or (br[3:] > bm[3:] + 1e-3).any(): return model, None      # anderes Teil (Druckstueck, Nachbar) im selben Prozess: nicht anfassen
+    SCH = [s_.scale((k, k, k)) for s_ in HOHL.get("schaechte", [])]
+    e = 1.5 * mm; dk = float(HOHL.get("d") or 0.0) * k  # 8-Richtungs-Erosion (Achteck): an Kanten von Durchbruechen misst sie schraeg nur cos 45 -> Zuschlag 1,5 (Finne >= 1,06 x mm)
+    if abs(e - dk) < 0.03: e = dk - 0.03 if (dk - 0.03) * 0.7071 >= mm else dk + 0.03   # e == Schalenstaerke: Flaechen deckungsgleich -> Null-Dicke-Splitter/Kneifkanten
+    band = R - hohlraum(model + R, e)
+    if HOHL.get("schnitte") is not None: band = band - HOHL["schnitte"].scale((k, k, k))   # Fensterdurchbrueche offen
+    for S_ in SCH: band = band - S_ - S_.translate((0.0, 0.0, e))                      # Entlueftungsschacht + Kappe darueber offen
+    v = band.volume()
+    if v <= 1e-9: return model, dict(band_mm3=0.0, min_mm=mm)
+    return model + band, dict(band_mm3=round(float(v), 3), min_mm=mm)
+
+
 def stl_schreiben(model, pfad, kopf=b"rcpark"):
     """Binaeres STL; Ecken auf 1 Mikrometer verschweisst, entartete Dreiecke entfernt (sonst fallen Splitter als Einzelkoerper heraus)."""
     import os
     if model.num_tri() == 0 or model.status() != model.status().__class__.NoError:   # 24.11.2026 (1122u): leeres Modell nie als STL schreiben - Generator bricht ab statt still Erfolg zu melden
         raise SystemExit("stl_schreiben: Modell LEER oder ungueltig (%s, %d Dreiecke) - kein STL geschrieben: %s" % (model.status(), model.num_tri(), pfad))
+    model, mw_ = mindestwand(model)                                                     # 30.11.2026: Hohlschale nie unter MINMM (Fugen/Relief nach aushoehlen)
+    if mw_: print("mindestwand: %.1f mm3 Schale innen ergaenzt (Wand >= %.1f mm)" % (mw_["band_mm3"], mw_["min_mm"]))
     model = kneifkanten_schliessen(model, r=0.25, stellen=3, ohne_neue_teile=os.environ.get("OHNE_KNEIF_WAECHTER") != "1")   # im Druckmassstab (mm); Teile-Waechter 29.11.2026: Beruehrkanten, die erst nach dem Skalieren zusammenfallen (16.11.2026 Blendmasswerk)
     mesh = model.to_mesh(); V = np.array(mesh.vert_properties)[:, :3]; F = np.asarray(mesh.tri_verts)
     vq, inv = unique_zeilen(np.round(V.astype(np.float64), 3), inverse=True, stellen=3); F = inv[F]; V = vq.astype(np.float32)
