@@ -10,6 +10,7 @@ Prueft:
   Gegenprobe (nur Bericht, sperrt nicht): Wandkopf x k gegen die LoD2-Traufe (audit/massstab_hoehe.json traufe.waende z_lod2), Wolke x k (Veto-Befund).
 k-Datei: --normteil, sonst RCPARK_NORMTEIL_JSON, sonst audit/normteil_massstab.json. Schreibt audit/massstab_schild_tor.json.
 rc 0 = traegt k, 3 = ROT (Modell ohne k / Quelle fehlt), 2 = Eingabe fehlt.
+Verwandt: tools/normteil_massstab.py (misst k), tools/turm_vektor.py (massstab_probe)
 """
 import os, sys, json, argparse
 import numpy as np
