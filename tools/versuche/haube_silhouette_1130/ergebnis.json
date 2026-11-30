@@ -1,0 +1,16 @@
+{
+ "frage": "Bauart-Invariante Haube (tools/bauart_invarianten.py): schwingt die Flanke der Tuermchenhaube gegen die Sehne Traufspitze -> Dachspitze nach AUSSEN aus? (Coordinator Runde 5: unabhaengig aus Fotos belegen)",
+ "methode": "match.py: Ausschnitt des Messbildes (dv_einzel/bilder/v3_a/rund_rund0_dach_<foto>.jpg) per maskiertem Template-Matching im 1600-px-Foto (/media/oem/rcdaten/tmp/nachtrag_nord/images) wiederfinden; silh.py: Himmel per Farbabstand (LAB < 18, Leitungen per Schliessen), Achse = Knaufstange, Flanke = erster Himmelspixel rechts der Achse je Zeile (Median 31 Zeilen), Sehne Traufspitze -> oberste Zeile mit halber Breite >= 0,15 der Traufe, Ausbauchung = Median der Abweichung in 20-80 % der Dachhoehe, positiv = nach aussen.",
+ "fotos": {
+  "commons_orig2__050": {"ausbauchung_rel": -0.041, "hoehenwinkel_grad": 19, "blick": [0.781, -0.533, -0.325]},
+  "commons_orig2__051": {"ausbauchung_rel": -0.034, "hoehenwinkel_grad": 19, "blick": [0.778, -0.532, -0.334]},
+  "eigen__eigen__IMG_20261123_152810_usb0": {"ausbauchung_rel": -0.051, "hoehenwinkel_grad": 15, "blick": [0.801, -0.536, -0.267]}
+ },
+ "verworfen": {
+  "commons_orig2__049": "Flanke vor rotem Nachbarhaus, kein Himmel - Achse falsch gefunden",
+  "eigen__eigen__IMG_20261123_153212/153226/153510": "steil von unten (39-44 Grad): Umriss ist die Traufellipse, nicht das Profil; 153510 Template-Treffer 0,50"
+ },
+ "urteil": "Fotos zeigen die Flanke EINGEZOGEN (-0,03..-0,05 der halben Traufbreite), nicht ausgeschwungen -> Regel 'Ausschwung nach aussen' WIDERLEGT, bleibt ANNAHME und zaehlt nicht (bauart_invarianten.ANNAHME, nur Hinweis).",
+ "modell_gleiche_definition": {"v3_a": -0.115, "k1129a": -0.035, "k1129d": 0.005, "z1122zf": -0.05},
+ "grenzen": "alle 3 Fotos aus EINER Richtung (Nordost, blick ~[0.79,-0.53]); Aufloesung ~45 px/m; Ausschnitt 4x hochgerechnet. Andere Richtungen: Fotoauftrag modelle/schwabentor-1122/audit/fotoauftrag_1130.json Auftrag 1-3."
+}

@@ -146,14 +146,47 @@ def bauteile(teile, fotos=None, null="auto", teile_dir=None):
     return U
 
 
-def bauart_pruefen(U, teile_dir):
-    """BAUART-INVARIANTEN (ohne Fotos, aus dem Bauwissen des V3-Rezepts) je Gruppen-Zone mit bekannter Bauart: Verstoss = Befund 'bauart unvollstaendig'."""
+def bauart_ergebnisse(zonen, teile_dir):
+    """BAUART-INVARIANTEN (tools/bauart_invarianten.py, ohne Fotos, Bauwissen des V3-Rezepts) je Gruppen-Zone mit bekannter Bauart -> {zone: ergebnis}.
+    Getrennt von bauart_anwenden, weil endmodell_tor die Zonen-STL nur waehrend der Messung im Arbeitsordner hat."""
     import bauart_invarianten as BI
-    for z, e in U.items():
+    out = {}
+    for z in zonen:
         r = BI.pruefen(os.path.join(teile_dir, z + ".stl"), z)
-        if r is None: continue
-        e["bauart"] = r
-        if not r["ok"] and "bauart unvollstaendig" not in e["befunde"]: e["befunde"].append("bauart unvollstaendig")
+        if r is not None: out[z] = r
+    return out
+
+
+def bauart_anwenden(U, BA):
+    """Ergebnisse in die Zonenurteile: Feld 'bauart', Verstoss = Befund 'bauart unvollstaendig' (Richtung fehlt). -> Liste der Verstoesse."""
+    v = []
+    for z, r in BA.items():
+        e = U.get(z)
+        if e is None: continue
+        e["bauart"] = r; e.setdefault("befunde", [])
+        if not r["ok"]:
+            if "bauart unvollstaendig" not in e["befunde"]: e["befunde"].append("bauart unvollstaendig")
+            v.append(f"{z} BAUART UNVOLLSTAENDIG ({r['bauart']}): " + "; ".join(r["verstoss"][:3]))
+    return v
+
+
+def bauart_pruefen(U, teile_dir):
+    return bauart_anwenden(U, bauart_ergebnisse(list(U), teile_dir))
+
+
+NR_BAUART = "bauart_invarianten"   # Kennung der Eintraege in audit/naechste_runde.json, die endmodell_tor schreibt (abdeckung_bauteile laesst sie stehen)
+
+
+def naechste_runde_bauart(pfad, U, quelle):
+    """Eintraege 'bauart unvollstaendig' in audit/naechste_runde.json einfuegen (alte Bauart-Eintraege ersetzt, andere Eintraege bleiben). -> Anzahl."""
+    import json, time
+    J = json.load(open(pfad)) if os.path.exists(pfad) else dict(quelle=quelle, auftrag=[])
+    L = [e for e in J.get("auftrag") or [] if e.get("herkunft") != NR_BAUART]
+    neu = [dict(zone=z, befunde=["bauart unvollstaendig"], bauart=e["bauart"]["bauart"], verstoss=e["bauart"]["verstoss"], herkunft=NR_BAUART, quelle=quelle)
+           for z, e in sorted(U.items()) if (e.get("bauart") or {}).get("ok") is False]
+    J["auftrag"] = neu + L; J["zeit_bauart"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True); json.dump(J, open(pfad, "w"), indent=1, ensure_ascii=False)
+    return len(neu)
 
 
 def bauteil(je, fotos=None, null=None, m=1):
@@ -272,6 +305,6 @@ def naechste_runde(zonen, quelle):
     """zonen {zone: dict(befunde [...], ...)} -> Auftragsliste fuer tools/bauteil_schleife.py (audit/naechste_runde.json): nur Zonen mit Befund."""
     L = [dict(zone=z, befunde=list(e.get("befunde") or []), **{q: e[q] for q in ("fehlt", "erfunden", "f1", "bauteil") if e.get(q) is not None})
          for z, e in sorted(zonen.items()) if e.get("befunde")]
-    rang = {"verschlechtert": 0, "nicht gemessen": 1, "fehlt": 2, "erfunden": 3, "zu klein": 4, "zu gross": 5}
+    rang = {"verschlechtert": 0, "nicht gemessen": 1, "bauart unvollstaendig": 2, "fehlt": 2, "erfunden": 3, "zu klein": 4, "zu gross": 5}
     L.sort(key=lambda e: (min(rang.get(b, 9) for b in e["befunde"]), e["zone"]))
     return dict(quelle=quelle, auftrag=L)

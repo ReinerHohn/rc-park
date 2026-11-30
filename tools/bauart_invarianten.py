@@ -37,6 +37,15 @@ BAUART_ZONEN = {
     "dach_z370-532": ("zeltdach_laterne", "Zeltdach + Knick + Ueberstand, Laterne mit Krempe (PLAN Zeile 'Zeltdach + Knick')"),
 }
 
+# Regeln, die NICHT am Foto belegt sind: nur Hinweis (Feld 'hinweis'), Befund erst mit RCPARK_BAUART_ANNAHME=1 (Versuche).
+# haube: Gegenprobe 30.11. Runde 5 (tools/versuche/haube_silhouette_1130): Fotosilhouette der Tuermchenhaube in 3 Fotos (commons_orig2__050/051,
+#   eigen IMG_20261123_152810; Hoehenwinkel 16-20 Grad, alle aus Richtung Nordost) zeigt die Flanke EINGEZOGEN gegen die Sehne (-0,03..-0,05 der halben
+#   Traufbreite), nicht ausgeschwungen -> 'Ausschwung nach aussen' WIDERLEGT als Merkmal; V3 +8,2 mm kommt von der Sehne bis in den Hals unter dem Knauf.
+#   Was Haube und Kegel trennt (Aufschwung an der Traufe, Hals, Knauf), ist noch nicht als Regel am Foto belegt.
+# zeltdach_laterne: FLACH_GRAD 15 Grad nicht am Foto belegt (alle Modelle gruen, trennt nichts).
+ANNAHME = {"haube": "Fotosilhouette 30.11.: Flanke eingezogen -0,03..-0,05, nicht ausgeschwungen (Regel widerlegt)",
+           "zeltdach_laterne": "Plateau-Schwelle ohne Fotobeleg"}
+
 
 def bauart_der_zone(zone):
     g = zone.split("~", 1)[0]
@@ -171,6 +180,8 @@ def pruefen(stl, zone, mesh=None):
         import trimesh; mesh = trimesh.load(stl, force="mesh")
     if len(mesh.faces) == 0: return dict(bauart=b, beleg=beleg, ok=False, verstoss=["Bauteil leer"], werte={})
     w, v = PRUEF[b](mesh)
+    if b in ANNAHME and os.environ.get("RCPARK_BAUART_ANNAHME") != "1":   # Regel nicht am Foto belegt -> nur Hinweis, kein Befund
+        return dict(bauart=b, beleg=beleg, ok=True, verstoss=[], hinweis=v, annahme=ANNAHME[b], werte=w)
     return dict(bauart=b, beleg=beleg, ok=not v, verstoss=v, werte=w)
 
 

@@ -46,12 +46,18 @@ pruef(r3["ok"], f"Traufkasten mit verdrehten Normalen weiter geschlossen: {r3['o
 t = np.linspace(0, 1, 30)
 kegel = [(0, 0)] + [(20 * (1 - s), 5 + 20 * s) for s in t]
 haube = [(0, 0)] + [(20 * (1 - s) + 4.0 * np.sin(np.pi * s), 5 + 20 * s) for s in t]   # Flanke 4 mm nach aussen geschweift
+os.environ["RCPARK_BAUART_ANNAHME"] = "1"   # Messung selbst pruefen (Regel ist ANNAHME, siehe 2b)
 rk, rh = BI.pruefen(None, "rund_rund0_dach", mesh=dreh(kegel)), BI.pruefen(None, "rund_rund0_dach", mesh=dreh(haube))
 pruef(not rk["ok"] and rh["ok"], f"Haube: Kegel {rk['ok']} {rk['werte'].get('ausschwung_mm')} mm, geschweift {rh['ok']} {rh['werte'].get('ausschwung_mm')} mm")
+os.environ.pop("RCPARK_BAUART_ANNAHME")
+rk2 = BI.pruefen(None, "rund_rund0_dach", mesh=dreh(kegel))
+pruef(rk2["ok"] and rk2["hinweis"] and rk2.get("annahme"), f"2b. Haube-Regel am Foto widerlegt -> ohne Schalter nur Hinweis, kein Befund ({rk2['ok']}, {rk2.get('hinweis')})")
 
 spitz = [(0, 0), (30, 0), (30, 10), (0, 40)]
 plateau = [(0, 0), (30, 0), (30, 10), (6, 34), (6, 34.01), (0, 34.02)]
+os.environ["RCPARK_BAUART_ANNAHME"] = "1"
 zs, zp = BI.pruefen(None, "dach_z370-532", mesh=dreh(spitz, 4)), BI.pruefen(None, "dach_z370-532", mesh=dreh(plateau, 4))
+os.environ.pop("RCPARK_BAUART_ANNAHME")
 pruef(not zs["ok"] and zp["ok"], f"Zeltdach: spitz {zs['ok']} {zs['werte']}, mit Plateau {zp['ok']} {zp['werte']}")
 
 pruef(BI.pruefen(None, "fenster_f01", mesh=kastenring()) is None and BI.pruefen(None, "traufkasten_z376-382~u1w2z3", mesh=kastenring()) is None,

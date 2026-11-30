@@ -221,7 +221,11 @@ def main(argv=None):
     NR = RP.naechste_runde({e["name"]: dict(befunde=e["befunde"], f1=e.get("f1"), bauteil=e["name"], zone=e.get("zone")) for e in U["bauteile"]}, quelle=aus)
     BB = {x["name"]: x for x in U["bauteile"]}
     for e in NR["auftrag"]: e["zone"], e["zonen"] = BB[e["bauteil"]].get("zone"), BB[e["bauteil"]].get("zonen")
-    np_ = os.path.join(os.path.dirname(aus), "naechste_runde.json"); json.dump(dict(NR, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), objekt=objekt), open(np_, "w"), indent=1, ensure_ascii=False)
+    np_ = os.path.join(os.path.dirname(aus), "naechste_runde.json")
+    try: alt_ba = [e for e in (json.load(open(np_)).get("auftrag") or []) if e.get("herkunft") == RP.NR_BAUART] if os.path.exists(np_) else []   # 30.11.: Bauart-Eintraege von endmodell_tor bleiben
+    except Exception: alt_ba = []
+    NR["auftrag"] = alt_ba + NR["auftrag"]
+    json.dump(dict(NR, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), objekt=objekt), open(np_, "w"), indent=1, ensure_ascii=False)
     print(f"NAECHSTE RUNDE: {len(NR['auftrag'])} Bauteile mit Befund -> {np_}")
     return RC_ROT if U["rot"] and a.modus == "streng" else 0
 

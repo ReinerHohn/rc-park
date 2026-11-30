@@ -259,7 +259,7 @@ def modell_rahmen(stl, obj):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--stl"); ap.add_argument("--daten"); ap.add_argument("--aus"); ap.add_argument("--bestand")
-    ap.add_argument("--messung", help="teil_fotoform-Bericht statt GPU-Messung (Tests)"); ap.add_argument("--nur_zonen", action="store_true", help="nur Zonen + Fotos ableiten und ausgeben")
+    ap.add_argument("--messung", help="teil_fotoform-Bericht statt GPU-Messung (Tests)"); ap.add_argument("--teile_dir", help="Zonen-STL zur --messung (Bauart-Invarianten; sonst aus dem Zuschnitt)"); ap.add_argument("--nur_zonen", action="store_true", help="nur Zonen + Fotos ableiten und ausgeben")
     ap.add_argument("--modus", choices=["melden", "streng"], default=os.environ.get("RCPARK_ENDTOR_MODUS", "melden"))
     ap.add_argument("--praez_min", type=float, default=0.5); ap.add_argument("--min_fotos", type=int, default=3); ap.add_argument("--fotos", type=int, default=8)
     ap.add_argument("--bbox", help="xmin,ymin,xmax,ymax,ztop statt aus dem STL (Tests)")
@@ -277,7 +277,11 @@ def main(argv=None):
     print(f"Zonen aus dem Modell: {len(Z_)} (" + ", ".join(sorted(Z_)) + ")")
     if a.nur_zonen:
         json.dump(dict(zonen={z: dict(e, fotos=fotos_z.get(z)) for z, e in Z_.items()}), sys.stdout, indent=1, ensure_ascii=False); return 0
-    if a.messung: M = json.load(open(a.messung))
+    import rueckprojektion as RP
+    BA = {}   # 30.11. Runde 5: Bauart-Invarianten je Zone aus den Zonen-STL DES LAUFS (tools/bauart_invarianten.py), Befund 'bauart unvollstaendig'
+    if a.messung:
+        M = json.load(open(a.messung))
+        if a.teile_dir: BA = RP.bauart_ergebnisse(list(M.get("teile") or {}), a.teile_dir)
     else:
         import teil_fotoform as TF
         with __import__("pfade").arbeitsordner("endmodell_zonen_") as td:   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp, 2,45 GB je Abbruch liegengeblieben)
@@ -290,7 +294,13 @@ def main(argv=None):
                 M["teile"].update((TF.main([op, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl]) or {}).get("teile") or {})
             for z in Z_:
                 if z not in M["teile"]: M["teile"][z] = {}                            # Zone ohne Dreiecke/Fotos = kein Urteil, aber sichtbar im Bericht
+            BA = RP.bauart_ergebnisse(list(M["teile"]), td)
     U = urteilen(M, B, a.praez_min, a.min_fotos)
+    U["bauart"] = RP.bauart_anwenden(U["zonen"], BA)   # nicht in 'rot' (kein Bestand-/Merge-Eingriff), aber Auftrag fuer bauteil_schleife
+    for r in U["bauart"]: print("ENDMODELL BAUART: " + r, flush=True)
+    if BA:
+        nb = RP.naechste_runde_bauart(os.path.join(os.path.dirname(aus), "naechste_runde.json"), U["zonen"], quelle=aus)
+        print(f"NAECHSTE RUNDE (Bauart): {nb} Zonen 'bauart unvollstaendig' -> {os.path.join(os.path.dirname(aus), 'naechste_runde.json')}")
     for z, e in U["zonen"].items(): e["herkunft"] = (Z_.get(z) or {}).get("herkunft")
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U)
     for z, e in sorted(U["zonen"].items()):
