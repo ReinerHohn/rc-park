@@ -288,6 +288,7 @@ else
 fi
 # 30.11.2026 Selbstverbesserung (Nutzer "Ja, ... einbauen"): Agenten-/Bericht-Waechter + Befund-Statusdatei (offen/in_arbeit > 24 h = ROT).
 k=$($P -I tests/test_selbst_waechter.py 2>&1); [ $? = 0 ] && ok "Selbst-Waechter (Agentenstart, Bericht, Befund-Status): $(echo "$k" | grep -c '^    ok') Tests" || { rot "Selbst-Waechter"; echo "$k" | grep FEHLER; }
+k=$($P -I tests/test_cpu_deckel_waechter.py 2>&1); [ $? = 0 ] && ok "CPU-Deckel-Waechter (31-W-Fall 28.-30.11. gibt Alarm): $(echo "$k" | grep -c '^    ok') Tests" || { rot "CPU-Deckel-Waechter"; echo "$k" | grep FEHLER; }
 k=$($P -I tools/befund_status.py --pruefen 2>&1); [ $? = 0 ] && ok "$k" || { rot "Befund-Status: maschinelle Befunde ohne Entscheidung"; echo "$k" | head -12; }
 k=$($P -I tools/test_kette_stabil.py 2>&1); [ $? = 0 ] && ok "Kette gegen stille Fehler: $(echo "$k" | grep -c '^    ok') Tests (veraltete Ausgaben, leere Ergebnisse, Platte/Verknuepfung, Abbruch-Bericht)" || { rot "Kette gegen stille Fehler"; echo "$k" | grep FEHLER; }
 k=$($P -I tools/test_kette_tempo.py 2>&1); [ $? = 0 ] && ok "Kette Tempo: $(echo "$k" | grep -c '^    ok') Tests (Waende parallel in Wandreihenfolge, GPU-Plaetze, Zwischenbau ohne Abnahme + Abnahme auf dem Endstand)" || { rot "Kette Tempo"; echo "$k" | grep FEHLER; }

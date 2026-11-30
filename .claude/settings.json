@@ -83,6 +83,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/cpu_warnung_hinweis.py\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }
