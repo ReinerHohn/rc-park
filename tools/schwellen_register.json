@@ -1363,6 +1363,22 @@
    "beleg": "gemessen 29.11. an allen kappa-gewaehlten Kanten Schwabentor 1129a/1129b (Skript /media/oem/rcdaten/tmp/agent_nordfenster_1129/kappa_merkmale.py): echte Kanten kappa/Sweep-IQR 0,5 / 0,7 / 1,1 / 1,8, Fehlkante Nord z 5,755 (Foto: glatte Quader, kein Balken) 4,7; Mitte (geometrisch ~2,9) gerundet. Nur 1 Fehlfall - ANNAHME bis weitere Faelle",
    "wirkung": "kappa-Ausladung gegen Sweep derselben Kante -> unbestimmt (nicht bauen); Gestalt nur kleiner/weg, nie groesser"
   },
+  "tools/linien_bauteile.py:DURCHGANG_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "gemessen 30.11. Schwabentor (Einzelfoto-Orthos fassade_fein, Median ueber die Fotos, Skript /tmp/.../durchgang_probe.py -> linien_bauteile.durchgang_im_foto): gemalte Inschrift/Heiligenschein Sued f01 z 18,02 0,38 (9 Fotos), Bild z 17,60 0,43; echte Kanten Kupferleiste 18,73 0,91 / 19,20 0,93, Gesims f01 0,72/0,80, f00 0,85/0,83, Verdachung f00 0,57, f01 22,57 0,70, Band f03 0,59, Gesims f03 0,53; Mitte zwischen 0,43 und 0,53. Bild /media/oem/rcdaten/tmp/zonen_vb_1130/linien_f01.jpg",
+   "wirkung": "nur kappa-Ausladung (ohne Sweep-Beleg) an unterbrochener Kante -> 'unterbrochen' (nicht bauen, nicht uebertragen); Gestalt nur kleiner/weg"
+  },
+  "tools/linien_bauteile.py:DURCHGANG_BLOCK": 0.05,
+  "tools/bogen_gewaende.py:STEIN_TOL": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "30.11. Nordtor f00: Ring je Einzelfoto 13/13 Fotos innerhalb +- 0,06 m des Wandbild-Rings (Ausrichtung ~1-3 cm + Kantenlage); wie Test BAND +- 0,06 in tests/test_bogen_gewaende.py",
+   "wirkung": "Foto zaehlt nur bei Lage innen/aussen +- STEIN_TOL fuer die Mehrheit; uneinig -> Steinring nicht gebaut"
+  },
+  "tools/bogen_gewaende.py:STEIN_MEHRHEIT": 5,
+  "tools/bogen_gewaende.py:STEIN_RING_MIN": 0.15,
+  "tools/bogen_gewaende.py:STEIN_DMAX": 1.4,
   "tools/stand_huelle.py:AUSSEN_MAX_ANTEIL": {
    "klasse": "B",
    "wert": 1.0,

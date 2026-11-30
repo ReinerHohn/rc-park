@@ -23,6 +23,9 @@ VERFAHREN je Wand (art 'wand' aus <ebenen>/ebenen.json, tools/ebenen_bauplan.py)
         Gilt, wenn Streuung <= 50 % |d| oder |d| < Druckmindestmass bei kleiner Streuung (= gemessen flach).
     (b) SWEEP: Median w_rel der Kantenpunkte (Dreieckspunkte aus >= 3 Fotos). Waagerechte Kanten sind bei waagerechter Basis tiefenschwach -> nur Ersatz.
     Ausladung = (a), sonst (b) wenn deutlich (q25 > 0 und Median >= Druckmindestmass). Gemessen flach (Farbkante: Putz/Stein, Bildrand) -> KEIN Bauteil.
+    30.11.2026 DURCHGANG (Sued f01: gemalte Inschrift z 18,02 bekam kappa 0,16 m und wurde Partner der echten Kupferleiste 18,73 -> 1,2-m-Platte): je Foto der
+    Anteil der 5-cm-Spaltenbloecke mit durchgehendem Sprung an z_obs (durchgang_im_foto); Median < DURCHGANG_MIN -> eine allein per kappa belegte Kante ist
+    'unterbrochen' (Schrift/Bild/Steinkoepfe): kein Bauteil, kein Profilpartner, keine Uebertragung.
  4. BAUTEIL: vorstehende Kanten, die <= PAAR_MAX_M uebereinander liegen und sich in u ueberlappen, bilden EIN Profil (z, Ausladung je Kante); die naechste flache
     Kante darunter/darueber innerhalb 2 x Ausladung ist der Wandanschluss (Ausladung 0). Ohne Partnerkante: Hoehe = gemessene Ausladung (ANNAHME 45-Grad-Schraege,
     Herleitung im JSON). Typ: 'gesims' (Lauf >= GESIMS_ANTEIL der Wandbreite), 'verdachung' (kuerzer, Erkennerelement darunter), sonst 'band'.
@@ -238,6 +241,29 @@ def kante_im_foto(g, rast, u0, u1, z, such=0.3):
     return float(np.interp(i + np.clip(di, -0.5, 0.5), np.arange(len(zz)), zz)), float(gr[i]), s_
 
 
+DURCHGANG_MIN = 0.5      # Anteil der 5-cm-Bloecke mit durchgehendem Sprung (Median ueber die Fotos); 30.11. gemessen: Schrift/Bild f01 0,38/0,43, echte Kanten 0,53-0,93
+DURCHGANG_BLOCK = 0.05   # Blockbreite (m) fuer die Spaltenmittel des Sprungs
+
+
+def durchgang_im_foto(g, rast, u0, u1, z_obs, dz=0.06):
+    """30.11.2026 (Sued f01 'Verdachung' 1,2-m-Platte: kappa 0,16 m an der gemalten Inschrift 'Friburgi'/Heiligenschein z 18,02 - Zeilenmedian sieht einen
+    Sprung, die Kante besteht aber nur aus Buchstaben/Bildteilen): Anteil der Spaltenbloecke (DURCHGANG_BLOCK) zwischen u0..u1 (Raender 10 %% weg), deren
+    Helligkeit oberhalb/unterhalb z_obs (+- dz) mit dem Vorzeichen des Medians springt und mindestens 1/3 seines Betrags (>= 4 Grauwerte) erreicht.
+    Gesims/Leiste/Schattenkante = durchgehend (~0,55-0,95), Schrift, Bild, Steinkoepfe = unterbrochen. -> float 0..1 oder None (zu wenig belegt)."""
+    from scipy import ndimage as ndi
+    ur, zr, c = rast; i = int((zr - z_obs) / c); k_ = max(2, int(round(dz / c)))
+    j0, j1 = int((u0 - ur) / c), int((u1 - ur) / c); b = j1 - j0; j0, j1 = max(0, j0 + b // 10), min(g.shape[1], j1 - b // 10)
+    if i - k_ < 0 or i + k_ + 1 > g.shape[0] or j1 - j0 < 5: return None
+    A = g[i - k_:i + k_ + 1, j0:j1].astype(np.float32); D = (A > 0).all(0)
+    if D.mean() < 0.4: return None
+    A = ndi.gaussian_filter(A, 1.0)[:, D]; h = max(1, k_ // 2)
+    gz = A[:h].mean(0) - A[-h:].mean(0)                                 # oben minus unten je Spalte
+    nb = max(1, int(round(DURCHGANG_BLOCK / c))); n = len(gz) // nb
+    if n < 3: return None
+    B = gz[:n * nb].reshape(n, nb).mean(1); ref = abs(float(np.median(B)))
+    return float(np.mean((np.sign(B) == np.sign(np.median(B))) & (np.abs(B) >= max(4.0, ref / 3.0))))
+
+
 def flaeche_s(rel, rast, u0, u1, z, ersatz):
     """Lage der Ortho-Flaeche (relief_<fid>.png: (s + 10 m) in mm, 0 = keine) an der Kante - die Einzelfoto-Orthos liegen auf ihr (wie sohlbank_aus_fotos)."""
     if rel is None: return ersatz
@@ -253,13 +279,16 @@ def ausladung_kappa(fotos, rast, kanten, F, versatz, rel=None):
     from sohlbank_aus_fotos import gerade
     o, d, n = (np.asarray(F[k], float) for k in ("o", "d", "n"))
     for K in kanten:
-        X, Y = [], []; s_ = flaeche_s(rel, rast, K["u0"], K["u1"], K["z"], versatz); K["ortho_s"] = round(s_, 3)
+        X, Y, DG = [], [], []; s_ = flaeche_s(rel, rast, K["u0"], K["u1"], K["z"], versatz); K["ortho_s"] = round(s_, 3)
         for nm, g, C in fotos:
             Cu, Cw, Cz = float((C[:2] - o) @ d), float((C[:2] - o) @ n) - s_, float(C[2])
             if Cw < 2.0: continue
             r = kante_im_foto(g, rast, K["u0"], K["u1"], K["z"])
             if r is None: continue
             ka = (r[0] - Cz) / Cw; X.append(ka); Y.append(Cz + ka * Cw)
+            dg = durchgang_im_foto(g, rast, K["u0"], K["u1"], r[0])
+            if dg is not None: DG.append(dg)
+        if len(DG) >= MIN_FOTOS: K["durchgang"] = round(float(np.median(DG)), 3); K["durchgang_fotos"] = len(DG)
         sp = float(np.ptp(X)) if X else 0.0
         if len(X) < MIN_FOTOS or sp < K_SPANNE:
             K["kappa"] = dict(fehler=f"{len(X)} Fotos mit Kante, Blickspanne {sp:.2f} (noetig >= {MIN_FOTOS} / {K_SPANNE})"); continue
@@ -397,7 +426,7 @@ def ausladung_belegt(B):
 
 
 def ausladung_entscheiden(K, dmin):
-    """Schritt 3: setzt K['ausladung'] (m, 0 = flach), K['ausladung_aus'] und K['zustand'] ('vor', 'flach', 'unbestimmt').
+    """Schritt 3: setzt K['ausladung'] (m, 0 = flach), K['ausladung_aus'] und K['zustand'] ('vor', 'flach', 'unbestimmt', 'unterbrochen' = kappa an Schrift/Bild).
     Reihenfolge (Lauf 1122 an der Kopie 24.11.: kappa-d flacher Farbkanten streute -0,32..+0,05 m - Registrierfehler der Einzelorthos wie in sohlbank_aus_fotos
     beschrieben): (1) Sweep eindeutig (Median >= Druckmindestmass, q25 >= 0; flach: |Median| < Druckmindestmass und IQR < 2x), (2) kappa nur als Beleg FUER eine Ausladung (Streuung <= 50 %), (3) sonst unbestimmt."""
     if K["fotos"] >= MIN_FOTOS and K["w_q25"] >= 0 and K["w_med"] >= dmin:
@@ -408,6 +437,11 @@ def ausladung_entscheiden(K, dmin):
     if "d" in kp:
         d_, s_ = kp.get("d_wand", kp["d"]), kp["streuung"]
         iqr_ = max(K["w_q75"] - K["w_q25"], 1e-3)
+        dg_ = K.get("durchgang")
+        if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_ and dg_ is not None and dg_ < DURCHGANG_MIN:
+            # 30.11.2026 Sued f01 z 18,02 (Kette 1130): kappa 0,125 +- 0,021 (11 Fotos) an der gemalten Inschrift/Heiligenschein - der Zeilenmedian sieht einen Sprung,
+            # je Spalte springt es nur an Buchstaben (Durchgang 0,38). Ohne durchgehende Kante kein Linien-Bauteil (sonst Partner der echten Leiste -> 1,2-m-Platte).
+            K.update(ausladung=None, ausladung_aus=f"kappa {d_:+.3f} an unterbrochener Kante (Durchgang {dg_:.2f} < {DURCHGANG_MIN} in {K.get('durchgang_fotos')} Fotos: Schrift/Bild/Steinkoepfe, keine Leiste)", zustand="unterbrochen"); return
         if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_ and d_ / iqr_ > KAPPA_GEGEN_SWEEP:
             # 29.11.2026 Nord f00 z 5,755 (Kette 1129b): kappa 0,752 +- 0,148 (28 Fotos), Sweep Median +0,058 IQR 0,159 (24 Fotos), Foto: glatte Quader am Bogenansatz,
             # kein Balken; dieselbe Kante 1129a: kappa -0,049 (28 Fotos) - kappa folgt je Foto einer anderen Lagerfuge. Eine Ausladung von mehr als KAPPA_GEGEN_SWEEP

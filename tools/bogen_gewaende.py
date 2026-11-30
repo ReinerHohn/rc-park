@@ -21,6 +21,9 @@ Methode (WANDBILD = BAUPLAN, keine Musterteile, keine generierten Bogensteine): 
      beide Seiten anders als die Mitte - keine Stufenkante, >= 60 % der Bandzeilen). Fuge gilt nur mit Mehrfoto-Beleg (>= 3 Fotos und >= 40 % der sehenden, +- 3 cm),
      Kopien desselben Bilds (Download + Original, Serienbild, Streifen-Korrelation >= 0,85) zaehlen einmal. Keine Teilung, kein Mittelwert: jede Fuge an ihrer
      gemessenen Stelle, unbelegte Abschnitte bleiben glatt. 1122 Schwabentor: f00 21, f01 22 Fugen aus 20/29 Fotos; Sichtzaehlung am Foto je ~19-20 Steine.
+  6. BOGENSTEINE + RAHMENSTUFE (30.11.2026, V3-Rezept oeffnung_bogen_f00): zweiter radialer Kohaerenz-Ring ausserhalb des Bands (steinring_messen), je
+     Einzelfoto-Ortho gemessen, Mehrheit >= STEIN_MEHRHEIT Fotos (+- STEIN_TOL), Fugen im Ring gemessen; Rahmenstufe aus der Tiefe je Zelle sonst ANNAHME
+     Druckmindestmass -> 'bogensteine' {innen, aussen, stufe, vorsprung, fugen, gestalt_quelle}; Bau bauteile.bogensteine_bauen (Rahmen zurueck, Steine je Prisma).
 Ausgabe: oeffnungen_auto.json bekommt je gebauter Oeffnung 'gewaende_band' {aussen (m vom lichten Umriss), innen, vorsprung, *_quelle, kontrast, ...} und, wenn
   belegt, 'gewaende_fugen' {fugen: [{s, winkel_grad, q, n, fotos, sehen, breite_foto}], quelle, fotos_benutzt, doppel}; Bericht bogen_gewaende.json und Bild
   bogen_gewaende_<fid>.jpg (rot = lichter Umriss, gelb = Aussenkante des Bands, gruen = gemessene Fuge mit Fotozahl; ANSEHEN). Bau: bauteile.bogen_gewaende_spaet
@@ -354,6 +357,81 @@ def fugen_messen(ref, einzeln, raster, x, G, dmax=1.0, schritt=SCHRITT, ncc_min=
     return aus, ber
 
 
+# ---- BOGENSTEIN-RING + RAHMENSTUFE (30.11.2026, V3-Rezept Zone oeffnung_bogen_f00: "Bei uns fehlen die Rahmenstufe und die Bogensteine") -----------------------
+# Wandbild Nord f00 (/media/oem/rcdaten/tmp/zonen_vb_1130/ringe_f00.jpg): um den lichten Umriss liegt ein GLATTER Werkstein-Rahmen (0..~0,46 m, Kantenzug
+# aussenmass), dahinter der Ring der rauen BOGENSTEINE mit radialen Fugen (~0,5..0,9 m), dann das Mauerwerk. Das Rahmenband oben (Kohaerenz, 0,22 m) sieht nur
+# den inneren Teil des Rahmens. Hier: ZWEITER Kohaerenz-Ring ausserhalb des Rahmenbands = Bogensteine (die Fugen laufen radial ueber den ganzen Ring), je
+# Einzelfoto-Ortho gemessen, Mehrheit >= STEIN_MEHRHEIT Fotos (+- STEIN_TOL), Fugen im Ring wie oben (fugen_messen, nur gemessene). Rahmenstufe = Tiefe je Zelle
+# (Foto-Plane-Sweep fassade_tiefe) Rahmen gegen Mauerwerk ausserhalb des Steinrings. Keine Teilung, kein Musterteil, kein Objektwert.
+STEIN_DMAX = 1.4          # m Suchbereich vom lichten Umriss (Bogensteine reichen ~0,9 m, Kontrastring 0,2 m dahinter)
+STEIN_RING_MIN = 0.15     # m Mindestbreite des Steinrings (kuerzere Ringe = Lagerfuge/Rahmenkante)
+STEIN_TOL = 0.06          # m Lagetoleranz innen/aussen je Foto gegen das Wandbild (Ausrichtung ~1-3 cm + Kantenlage)
+STEIN_MEHRHEIT = 5        # echte Mehrheit (oeffnung_bauart.MEHRHEIT_MIN_FOTOS = 2 x 3 - 1)
+
+
+def steinring_streifen(L, innen_ab, schritt=SCHRITT, dmax=STEIN_DMAX, schwelle=0.45, kontrast_min=0.25):
+    """Zweiter Kohaerenz-Ring (Kern ausserhalb innen_ab m) im abgerollten Helligkeitsstreifen L [D, n]. -> dict(innen, aussen, ...) oder dict(fehler)."""
+    return band_radial(L, schritt, schwelle, kontrast_min, min_band=STEIN_RING_MIN, rand_aussen=0.2, kern=(float(innen_ab), dmax - 0.3))
+
+
+def rahmenstufe_messen(npz, x, innen, ring_aussen, ring=(0.1, 0.4)):
+    """Rahmen (0,4..1,0 x innen vom lichten Umriss; der Rand am Durchblick mischt Torweg-Tiefen) gegen Mauerwerk ring_aussen+ring: Stufe > 0 = Rahmen zurueck.
+    None, wenn zu wenig sichere Zellen oder unplausibel (< 0,02 oder > 0,30 m)."""
+    import cv2
+    from bauteile import bogen_querschnitt
+    if npz is None: return None
+    w, gut = np.asarray(npz["w"], float), np.asarray(npz["gut"]).astype(bool); c = float(npz["zelle"]); u0, z1 = float(npz["u0"]), float(npz["z1"])
+    P = np.array(bogen_querschnitt(x["form"], float(x["breite"]), float(x["kaempfer"]), float(x["scheitel"]), float(x.get("unten", 0.0))).to_polygons()[0], float)
+    pts = np.stack([(float(x["u"]) + P[:, 0] - u0) / c, (z1 - P[:, 1]) / c], 1).round().astype(np.int32)
+    m = np.zeros(w.shape, np.uint8); cv2.fillPoly(m, [pts], 1)
+    d = cv2.distanceTransform((1 - m).astype(np.uint8), cv2.DIST_L2, 5) * c
+    z = z1 - np.arange(w.shape[0])[:, None] * c + 0 * d; ok = (z > float(x["kaempfer"]) + 0.3) & gut & np.isfinite(w)
+    rahmen = ok & (d > 0.4 * innen) & (d <= innen); wand = ok & (d >= ring_aussen + ring[0]) & (d <= ring_aussen + ring[1])
+    if rahmen.sum() < 10 or wand.sum() < 10: return None
+    v = float(np.median(w[wand]) - np.median(w[rahmen]))
+    return round(v, 3) if 0.02 <= v <= 0.30 else None
+
+
+def steinring_messen(ref, einzeln, raster, x, G, npz=None, schritt=SCHRITT, ncc_min=0.1):
+    """Bogensteinring ausserhalb des Rahmenbands G (Teil 'oben'): Wandbild-Vorschlag, dann Mehrheit der Einzelfoto-Orthos. -> (eintrag | None, bericht)."""
+    import cv2
+    un = float(x.get("unten", 0.0)); c = float(raster["zelle"]); innen_ab = float(G["aussen"]) + 0.1
+    S0, bel0, Q, N, teil, D = abrollen(ref, raster, x, STEIN_DMAX, schritt)
+    sp0 = (teil == "oben") & (Q[:, 1] > un + 0.3) & (bel0.mean(0) >= 0.9)
+    if sp0.sum() < 50: return None, dict(fehler="Bogen im Wandbild nicht belegt")
+    v0 = steinring_streifen(cv2.cvtColor(S0, cv2.COLOR_BGR2GRAY)[:, sp0], innen_ab, schritt)
+    ber = dict(wandbild=v0)
+    if "fehler" in v0: return None, ber
+    je = []
+    for name, im in einzeln:
+        if isinstance(im, str): im = cv2.imread(im, cv2.IMREAD_COLOR)
+        if im is None or im.shape[:2] != ref.shape[:2]: continue
+        v = ausrichten(ref, im, raster, x, G["aussen"])
+        if v is None or v[2] < ncc_min: continue
+        rs = dict(raster, u0=float(raster["u0"]) + v[1] * c, z1=float(raster["z1"]) - v[0] * c)
+        S, bel, _, _, _, _ = abrollen(im, rs, x, STEIN_DMAX, schritt)
+        sp = (teil == "oben") & (Q[:, 1] > un + 0.3) & (bel.mean(0) >= 0.9)
+        if sp.sum() < 50: continue
+        r = steinring_streifen(cv2.cvtColor(S, cv2.COLOR_BGR2GRAY)[:, sp], innen_ab, schritt)
+        if "fehler" not in r: je.append((name, r["innen"], r["aussen"]))
+    ja = [t for t in je if abs(t[1] - v0["innen"]) <= STEIN_TOL and abs(t[2] - v0["aussen"]) <= STEIN_TOL]
+    ber.update(fotos_mit_ring=len(je), fotos_einig=len(ja), je_foto=[[n_, a_, b_] for n_, a_, b_ in je])
+    if len(ja) < STEIN_MEHRHEIT or len(ja) < 0.5 * len(je):
+        ber["fehler"] = f"Steinring nur in {len(ja)} von {len(je)} Einzelfotos einig (noetig >= {STEIN_MEHRHEIT} und Mehrheit) - nicht gebaut, Fotoauftrag"; return None, ber
+    ri, ra = float(np.median([t[1] for t in ja])), float(np.median([t[2] for t in ja]))
+    mad = lambda v: round(float(np.median(np.abs(np.asarray(v) - np.median(v)))), 3)
+    st = rahmenstufe_messen(npz, x, ri, ra)
+    import gestalt_quelle as GQ
+    E = dict(innen=round(ri, 3), aussen=round(ra, 3), mad_innen=mad([t[1] for t in ja]), mad_aussen=mad([t[2] for t in ja]), fotos=len(ja), fotos_gesehen=len(je),
+             quelle=f"bogen_gewaende.steinring_messen: zweiter radialer Fugen-Kohaerenz-Ring ausserhalb des Rahmenbands, Mehrheit {len(ja)} von {len(je)} Einzelfoto-Orthos (+- {STEIN_TOL} m)",
+             vorsprung=round(druck_min(), 3), vorsprung_quelle="ANNAHME Druckmindestmass (MINMM x SCALE): Steinkoepfe vor dem Mauerwerk, Tiefe je Zelle loest < 5 cm nicht auf",
+             stufe=st if st is not None else round(druck_min(), 3),
+             stufe_quelle="Tiefe je Zelle (fassade/tiefe_<fid>.npz, Foto-Plane-Sweep): Mauerwerk ausserhalb des Steinrings gegen Rahmen" if st is not None else
+             "ANNAHME Druckmindestmass (MINMM x SCALE) - Tiefe je Zelle misst die Rahmenstufe nicht (0,02-0,30 m)",
+             gestalt_quelle=GQ.messung("bogen_gewaende", fotos=[t[0] for t in ja], innen=round(ri, 3), aussen=round(ra, 3)))
+    return E, ber
+
+
 def kontrollbild(bgr, raster, eintraege, pfad, rand=1.2):
     """rot = lichter Umriss, gelb = Aussenkante des Bands (gemessen), grau = kein Band, gruen = gemessene Fuge (Zahl = belegende Fotos)."""
     import cv2
@@ -404,6 +482,7 @@ def main(argv=None):
         for x in geb:
             if x.pop("gewaende_band", None) is not None: alt_weg += 1     # zweiter Lauf: nur die neue Messung gilt
             if x.pop("gewaende_fugen", None) is not None: alt_weg += 1   # alte Fugen gelten nie weiter (auch wenn jetzt kein Band gemessen wird)
+            if x.pop("bogensteine", None) is not None: alt_weg += 1      # 30.11.2026: alter Steinring gilt nie weiter
             G, ber, _ = oeffnung_messen(bgr, rs, x, npz, a.dmax, a.schwelle, a.kontrast)
             if G: x["gewaende_band"] = G; n_ok += 1
             if G and not a.ohne_fugen:                                      # 24.11.2026: Fugen nur GEMESSEN (Mehrfoto-Beleg), sonst bleibt das Band glatt
@@ -416,6 +495,14 @@ def main(argv=None):
                                                winkel="winkel_grad = Richtung der Aussennormale des lichten Umrisses an der Fuge (0 = waagerecht nach rechts, 90 = senkrecht nach oben)",
                                                fotos_benutzt=fb.get("fotos_benutzt", []), doppel=fb.get("doppel", []))
                 print(f"   Fugen: {len(fu)} gemessen aus {len(fb.get('fotos_benutzt', []))} Einzelfotos" + (f" ({fb['fehler']})" if fb.get("fehler") else ""))
+                doppel = {d_["foto"] for d_ in fb.get("doppel", [])}            # Kopien desselben Bilds zaehlen nicht doppelt fuer die Mehrheit
+                SR, sb = steinring_messen(bgr, [(n_, p_) for n_, p_ in einz if n_ not in doppel], rs, x, G, npz)
+                ber["bogensteine"] = {k: v for k, v in sb.items() if k != "je_foto"}
+                if SR:
+                    fs, fsb = fugen_messen(bgr, einz, rs, x, dict(innen=SR["innen"], aussen=SR["aussen"]), STEIN_DMAX)
+                    SR["fugen"] = fs; SR["fugen_fotos"] = len(fsb.get("fotos_benutzt", [])); x["bogensteine"] = SR
+                print(f"   Bogensteine: " + (f"Ring {SR['innen']:.2f}..{SR['aussen']:.2f} m ({SR['fotos']}/{SR['fotos_gesehen']} Fotos einig), {len(SR['fugen'])} Fugen, Rahmenstufe {SR['stufe']:.3f} m"
+                                         if SR else sb.get("fehler", "")))
             br.append(ber); bild.append((x, dict(G, fugen=(x.get("gewaende_fugen") or {}).get("fugen", [])) if G else G))
             print(f"{fid} Oeffnung u {x['u']:.2f} ({x['form']}, {x['breite']:.2f} m): " + (f"Band {G['aussen']:.2f} m (innen {G['innen']:.2f}, Kontrast {G['kontrast']:.2f}), "
                   f"Vorsprung {G['vorsprung']:.3f} m" + (" ANNAHME" if "ANNAHME" in G["vorsprung_quelle"] else " gemessen") if G else "kein Band: " + ber["fehler"]))
