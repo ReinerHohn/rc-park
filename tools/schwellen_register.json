@@ -2128,6 +2128,18 @@
    "wert": 1.0,
    "beleg": "ANNAHME 30.11.: Kuppe ueber den ganzen Stein, Hoehe so skaliert, dass Mitte-Rand = gemessene Woelbung",
    "wirkung": "Form des Bossenkissens"
+  },
+  "tools/schlitze_wandbild.py:eintrag.fenster_tiefe": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME (kein Fotomass): Laibungstiefe kleiner Oeffnungen, wenn der Sweep im Loch nichts misst oder nur eine Sweep-Stufe (0,05 m) sieht (30.11. Blindpruefung Befund 11, Fenster f01 u -0,63..0,27: Sweep 0,05 = 1 Stufe; laibung_aus_fotos 7 Fotos T 0,03 +- 2,1 unplausibel). Sollte aus feinerem Zonen-Sweep oder Schraegfoto-Laibung kommen",
+   "wirkung": "Lochtiefe (Schnitttiefe) kleiner Fenster/Schlitze in bauteile.fenster_aus_json; laibung_aus_fotos ueberschreibt, sobald messbar"
+  },
+  "tools/linien_bauteile.py:SUCH_KLEIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 30.11. (Befund 12): Parallaxe-Versatz eines 0,15-m-Kopfes bei Spanne ~1 ist ~0,15 m < 0,25 m; zweiter Versuch nur, wenn das grosse Fenster (0,45) < MIN_FOTOS Fotos deckt",
+   "wirkung": "Parallaxe-Messung einzelner Koepfe am Bildrand/neben Verdeckung; Einzelkopf wird nur mit belegter Parallaxe gebaut"
   }
  },
  "weitere": [

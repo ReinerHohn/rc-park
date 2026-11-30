@@ -305,7 +305,9 @@ def ausladung_parallaxe(fotos, rast, F, s_, box, rand=0.1, such=0.45, min_ncc=No
         T = g[ti0:ti1, tj0:tj1]
         if T.size == 0 or (T > 0).mean() < 0.95 or (g[si0:si1, sj0:sj1] > 0).mean() < s_belegt: continue
         a = np.array([(pu - float((C[:2] - o) @ dd)) / Cw, (pz - float(C[2])) / Cw]); kand.append((nm, g, a))
-    if len(kand) < MIN_FOTOS: return None
+    if len(kand) < MIN_FOTOS:
+        if such > SUCH_KLEIN: return ausladung_parallaxe(fotos, rast, F, s_, box, rand=rand, such=SUCH_KLEIN, min_ncc=min_ncc, s_belegt=s_belegt)   # 30.11. Befund 12
+        return None
     k0 = min(range(len(kand)), key=lambda k: float(np.hypot(*kand[k][2]))); T = kand[k0][1][ti0:ti1, tj0:tj1].astype(np.float32)
     if float(T.std()) < 3.0: return None                                 # keine Struktur in der Vorlage
     if min_ncc is None and os.environ.get("NCC_FEST") != "1":                # Schwelle aus der Nullkontrolle (versetztes Fenster derselben Fotos)
@@ -388,6 +390,7 @@ KAPPA_GEGEN_SWEEP = 3.0  # kappa-Ausladung hoechstens so viele Sweep-IQR derselb
 STUFE_UNTER = (0.2, 0.6) # Streifen unter der Unterseite eines Einzelkanten-Bandes (m): dort muss die Wand zurueckspringen (30.11.: echte Baender 0,0-0,05 m, Phantom Sued z 2,34 0,18-0,22 m)
 STUFE_ANTEIL = 1.0       # Sweep-Median im Streifen >= so viel x Ausladung -> Wandstufe (Sockel/Bossenfeld), kein Band (30.11., Blindpruefung Befund 10)
 KOPF_VETO_SIGMA = 2.0    # Kopf aus dem Sweep, dessen Parallaxe (>= MIN_FOTOS Fotos) mit d + 2 Streuung unter dem Druckmindestmass liegt = steht nicht vor (30.11., Befund 12: d -0,049 +- 0,003, 33 Fotos)
+SUCH_KLEIN = 0.25       # Parallaxe: zweiter Versuch mit kleinerem Suchfenster, wenn am Bildrand/neben Verdeckung < MIN_FOTOS Fotos das grosse Fenster decken (30.11. Befund 12: Kopf f03 u -1,7 neben dem Treppenturm)
 
 
 def stufe_statt_band(B, u, z, w, ref, unter=STUFE_UNTER, anteil=STUFE_ANTEIL):
@@ -506,6 +509,12 @@ def _haufen(u, z, w, ref, m, zone, R, linien_z, g=0.2, kern=False):
     return H
 
 
+def einzel_belegt(h, dmin):
+    """Einzelner Kopf (ohne Reihenpartner) ist nur gebaut, wenn die Parallaxe aus >= MIN_FOTOS Fotos ihn sicher vor dem Druckmass sieht (d - KOPF_VETO_SIGMA * Streuung >= dmin)."""
+    p = h.get("parallaxe") or {}
+    return p.get("fotos", 0) >= MIN_FOTOS and p.get("d") is not None and p["d"] - KOPF_VETO_SIGMA * p.get("streuung", 0.0) >= dmin
+
+
 def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None):
     """Kompakte vorstehende Haufen -> Reihen (Liste dict(z0, z1, b, u [...], teilung, ausladung, fotos, aus)).
     messen(h) -> dict(d, streuung, fotos) oder None: Ausladung je Haufen aus der PARALLAXE der Einzelfotos (ausladung_parallaxe). 25.11.2026 (Kette 1122zd,
@@ -558,7 +567,9 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
                 x["annahme"] = f"ANNAHME Ausladung {wert:.2f} von {herk} der Reihe ({eig})"; x["w_med"] = wert
             elif x.get("aus") == "Parallaxe unsicher": x["annahme"] = f"ANNAHME Ausladung {x['w_med']:.2f} = eigene Parallaxe +- {x['parallaxe']['streuung']:.2f} aus {x['parallaxe']['fotos']} Fotos (unsicher)"
         r = [x for x in r if x.get("aus") != "nur Form" or wert is not None]
-        if len(r) >= 2:
+        if len(r) == 1 and einzel_belegt(r[0], dmin):                # 30.11.2026 Befund 12 (West z 4,3: ein echter Stein): EINZELNER Kopf nur mit Mehrfoto-Parallaxe
+            x = r[0]; x["w_med"] = x["parallaxe"]["d"]; x["aus"] = "Parallaxe"   # (Lage aus dem Haufen, Ausladung = Parallaxe, nicht der Sweep-Median)
+        if len(r) >= 2 or (len(r) == 1 and r[0].get("aus") == "Parallaxe" and einzel_belegt(r[0], dmin)):
             r.sort(key=lambda x: x["u"]); us = [round(x["u"], 2) for x in r]
             reihen.append(dict(typ="balkenkopf_reihe", n=len(r), u=us, teilung=[round(b - a, 2) for a, b in zip(us, us[1:])],
                                b=round(float(np.median([x["u1"] - x["u0"] for x in r])), 2), z0=round(float(np.median([x["z0"] for x in r])), 2),

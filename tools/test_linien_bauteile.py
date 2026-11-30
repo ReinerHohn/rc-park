@@ -138,6 +138,14 @@ def test_30_11():
     wenig = lambda h: dict(d=-0.049, streuung=0.003, fotos=2) if h["u"] > 3.6 else None
     rk3, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, wenig)
     pruef(len(rk3) == 1, f"ROT (k) Parallaxe aus nur 2 Fotos entscheidet nicht: {[(r['n'], r['u']) for r in rk3]}")
+    # (l) der verbleibende echte Stein: EINZELKOPF wird gebaut, wenn seine Parallaxe ihn aus >= 3 Fotos sicher vorstehend sieht (Ausladung = Parallaxe)
+    echt = lambda h: dict(d=-0.049, streuung=0.003, fotos=33) if h["u"] > 3.6 else dict(d=0.12, streuung=0.01, fotos=9)
+    rl, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, echt)
+    pruef(len(rl) == 1 and rl[0]["n"] == 1 and abs(rl[0]["u"][0] - 3.0) < 0.1 and abs(rl[0]["ausladung"] - 0.12) < 0.005,
+          f"(l) Einzelstein aus seiner Parallaxe gebaut (u 3,0, Ausladung 0,12 aus 9 Fotos): {[(r['n'], r['u'], r['ausladung']) for r in rl]}")
+    unsicher = lambda h: dict(d=-0.049, streuung=0.003, fotos=33) if h["u"] > 3.6 else dict(d=0.08, streuung=0.03, fotos=9)
+    rl2, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, unsicher)
+    pruef(len(rl2) == 0, f"ROT (l) Einzelkopf mit unsicherer Parallaxe (0,08 +- 0,03) oder nur Sweep wird nicht gebaut: {[(r['n'], r['u']) for r in rl2]}")
 
 
 def test_29_11(d):
