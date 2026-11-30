@@ -18,6 +18,8 @@ braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blocki
   kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'.
                                    Notausstieg RCPARK_KURZKETTE_NOTAUS=<Grund> -> rc 0, laute Zeile + <wurzel>/notaus.log
   kurzkette.py codestand <repo> -> HEAD und ob tools/ sauber ist
+  kurzkette.py sammel --repo R --zweig a=2d6a91399 --zweig c=9a2e41820@tools/linien_bauteile.py ...  -> mehrere Zweige nacheinander, je Zone gepaart gegen
+                                   den Basislauf (HEAD; ein gruenes Ergebnis zum HEAD mit gleichem Stand/Fotos wird wiederverwendet), Zweig mit Rueckschritt faellt raus
 rc lauf: 0 GRUEN, 5 ROT (Liste), 2 verweigert (Stand/Platz/Kette laeuft), 1 Absturz.
 """
 import os, re, sys, json, time, shutil, argparse, subprocess
@@ -151,15 +153,128 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     return E
 
 
+# ---------------------------------------------------------------- SAMMEL-KURZKETTE (30.11.2026, Hauptlauf/Nutzer: "Wir muessen deutlich schneller werden")
+# Mehrere wartende Zweige nacheinander auf DENSELBEN eingefrorenen Stand legen, je ZONE gepaart gegen den Basislauf (HEAD dieses Repos) vergleichen.
+# Zweig-Angabe: name=ref[+ref...]; ref = Commit (cherry-pick) oder Commit@pfad|pfad (nur diese Dateien aus dem Commit, git apply --3way; z. B. Verdachung ohne Bogensteine).
+# Je Zweig: temporaerer Worktree (detached, unter <wurzel>/sammel_*/wt_<name>) auf HEAD + refs, commit, lauf(); danach Worktree sauber entfernen.
+# Urteil je Zone: d = F1(Zweig) - F1(Basis) auf demselben Fotosatz; schlechter, wenn d < -2 x max(se), besser, wenn d > +2 x max(se) (wie bestand_tor), sonst gleich;
+# n < 3 = kein Urteil. Zweig FAELLT RAUS bei: Zone schlechter, Bauweise x sinkt gegen Basis, neue ROT-Zeile gegenueber Basis, nicht anwendbar.
+
+def _zonen(E):
+    """Zonenmass eines Laufs aus seinem Ausgabeordner: {zone: dict(neu, se, n)}."""
+    BT = _lade(os.path.join(E["aus"], "repo", "modelle", E["ziel"], "audit", "bestand_tor.json")) or {}
+    return {z: dict(neu=e.get("neu"), se=e.get("se") or e.get("streuung") or 0.0, n=e.get("n") or 0) for z, e in (BT.get("zonen") or {}).items()}
+
+
+def zonen_vergleich(Z0, Z1):
+    """-> {zone: (urteil, d)} mit urteil in besser/gleich/schlechter/kein Urteil."""
+    out = {}
+    for z in sorted(set(Z0) | set(Z1)):
+        a, b = Z0.get(z) or {}, Z1.get(z) or {}
+        if a.get("neu") is None or b.get("neu") is None or min(a.get("n") or 0, b.get("n") or 0) < 3: out[z] = ("kein Urteil", None); continue
+        d = round(b["neu"] - a["neu"], 4); g = 2 * max(a.get("se") or 0.0, b.get("se") or 0.0)
+        out[z] = ("schlechter" if d < -g else "besser" if d > g else "gleich", d)
+    return out
+
+
+def _rot_kern(r):
+    return re.sub(r"[0-9.]+ ?min|Commit [0-9a-f]+|[0-9a-f]{12}", "", r)[:80]
+
+
+def zweig_urteil(E0, E1, V):
+    """-> (faellt_raus, gruende)."""
+    g = [f"Zone {z} schlechter (d {d:+.3f})" for z, (u, d) in V.items() if u == "schlechter"]
+    x0, x1 = (E0.get("bauweise") or {}).get("neu"), (E1.get("bauweise") or {}).get("neu")
+    if x0 is not None and (x1 is None or x1 < x0): g.append(f"BAUWEISE {x0} -> {x1}")
+    k0 = {_rot_kern(r) for r in E0.get("rot") or []}
+    g += [f"neu ROT: {r[:200]}" for r in E1.get("rot") or [] if _rot_kern(r) not in k0 and not r.startswith("BAUWEISE")]
+    return bool(g), g
+
+
+def _git(repo, *a, **k):
+    return subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, timeout=300, **k)
+
+
+def zweig_anlegen(basis, wt, refs, start="HEAD"):
+    """Worktree wt (detached HEAD von basis) + refs anwenden und committen. -> (ok, text)."""
+    r = _git(basis, "worktree", "add", "--detach", wt, start)
+    if r.returncode: return False, "worktree add: " + r.stderr[-300:]
+    for ref in refs:
+        c, _, pf = ref.partition("@")
+        if pf:
+            d = _git(wt, "show", "--format=", c, "--", *pf.split("|")).stdout
+            if not d.strip(): return False, f"{ref}: leerer Diff"
+            r = subprocess.run(["git", "-C", wt, "apply", "--3way", "--index"], input=d, capture_output=True, text=True, timeout=300)
+            if r.returncode: return False, f"{ref}: apply: " + (r.stderr or r.stdout)[-300:]
+            r = _git(wt, "commit", "-q", "-m", f"Sammel-Kurzkette: {ref}")
+        else:
+            r = _git(wt, "cherry-pick", "-x", c)
+            if r.returncode: _git(wt, "cherry-pick", "--abort"); return False, f"{c}: cherry-pick: " + (r.stderr or r.stdout)[-300:]
+        if r.returncode: return False, f"{ref}: commit: " + (r.stderr or r.stdout)[-300:]
+    return True, _git(wt, "rev-parse", "HEAD").stdout.strip()
+
+
+def zweig_entfernen(basis, wt):
+    r = _git(basis, "worktree", "remove", wt)          # ohne --force: der Worktree ist committet; Rest bleibt stehen und wird gemeldet
+    return r.returncode == 0 or print(f"  Worktree {wt} NICHT entfernt: {r.stderr.strip()[-200:]}", flush=True)
+
+
+def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_min=10.0, lauf_fn=None, basis_commit=None):
+    """zweige = [(name, [refs])]. -> Ergebnis-dict (auch <wurzel>/<ziel>/sammel_<zeit>.json)."""
+    lauf_fn = lauf_fn or lauf; t0 = time.time()
+    stand = os.path.abspath(stand or BS.neuester_stand(ziel, BS.WURZEL)); C = codestand(basis)
+    if basis_commit: C = dict(head=_git(basis, "rev-parse", basis_commit).stdout.strip(), sauber=True)   # Zweige auf diesen Commit (z. B. letzter Basislauf)
+    E0 = _lade(ergebnis_pfad(C["head"], wurzel)) if C["sauber"] else None
+    if not (E0 and E0.get("stand") == stand and E0.get("fotos_je_zone") == fotos and os.path.isdir(E0.get("aus") or "-")):
+        print(f"SAMMEL: Basislauf {C['head'][:12]}", flush=True)
+        if basis_commit:
+            wt0 = os.path.join(wurzel, ziel, f"wt_basis_{C['head'][:12]}"); ok0, t0_ = zweig_anlegen(basis, wt0, [], C["head"])
+            if not ok0: raise BS.Verweigert(f"Basis-Worktree: {t0_}")
+            try: E0 = lauf_fn(ziel, stand, wt0, fotos, (), wurzel, ziel_min)
+            finally: zweig_entfernen(basis, wt0)
+        else: E0 = lauf_fn(ziel, stand, basis, fotos, (), wurzel, ziel_min)
+    else: print(f"SAMMEL: Basislauf wiederverwendet ({E0['aus']})", flush=True)
+    Z0 = _zonen(E0); sd = os.path.join(wurzel, ziel, f"sammel_{time.strftime('%Y%m%d_%H%M%S')}"); os.makedirs(sd, exist_ok=True); R = []
+    for name, refs in zweige:
+        wt = os.path.join(sd, f"wt_{name}"); t1 = time.time()
+        ok, txt = zweig_anlegen(basis, wt, refs, C["head"])
+        if not ok:
+            R.append(dict(name=name, refs=refs, raus=True, gruende=[f"nicht anwendbar: {txt}"])); zweig_entfernen(basis, wt)
+            print(f"SAMMEL {name}: RAUS - nicht anwendbar: {txt[:200]}", flush=True); continue
+        try: E1 = lauf_fn(ziel, stand, wt, fotos, (), wurzel, ziel_min)
+        except BS.Verweigert as e: E1 = dict(rot=[f"verweigert: {e}"], bauweise={}, aus=None)
+        V = zonen_vergleich(Z0, _zonen(E1)) if E1.get("aus") else {}
+        raus, g = zweig_urteil(E0, E1, V)
+        R.append(dict(name=name, refs=refs, commit=txt, raus=raus, gruende=g, bauweise=f"{(E0.get('bauweise') or {}).get('neu')} -> {(E1.get('bauweise') or {}).get('neu')}",
+                      zonen={z: dict(urteil=u, d=d) for z, (u, d) in V.items()}, aus=E1.get("aus"), minuten=round((time.time() - t1) / 60, 1)))
+        zweig_entfernen(basis, wt)
+        geaendert = ", ".join(f"{z} {u} {d:+.3f}" for z, (u, d) in V.items() if u in ("besser", "schlechter"))
+        print(f"SAMMEL {name}: {'RAUS' if raus else 'BLEIBT'} - BAUWEISE {R[-1]['bauweise']}; Zonen: {geaendert or 'alle gleich/kein Urteil'}"
+              + ("".join(f"\n    {x}" for x in g)), flush=True)
+    S = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), basis=C["head"], stand=stand, fotos_je_zone=fotos, basis_aus=E0.get("aus"), minuten=round((time.time() - t0) / 60, 1),
+             bleiben=[r["name"] for r in R if not r["raus"]], raus=[r["name"] for r in R if r["raus"]], zweige=R)
+    json.dump(S, open(sd + ".json", "w"), indent=1, ensure_ascii=False)
+    print(f"SAMMEL-ERGEBNIS ({S['minuten']} min): bleiben {S['bleiben']}, raus {S['raus']} -> {sd}.json", flush=True)
+    return S
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "sperre", "codestand"]); ap.add_argument("repo_pos", nargs="?")
+    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "sperre", "codestand", "sammel"]); ap.add_argument("repo_pos", nargs="?")
     ap.add_argument("--ziel", default="schwabentor-1122"); ap.add_argument("--stand"); ap.add_argument("--repo", default=ROOT)
     ap.add_argument("--fotos", type=int, default=3); ap.add_argument("--stufen", default=""); ap.add_argument("--wurzel", default=WURZEL)
     ap.add_argument("--ziel_min", type=float, default=10.0)
+    ap.add_argument("--basis_commit", help="sammel: Zweige auf diesen Commit legen; dessen Kurzketten-Ergebnis (gleicher Stand/Fotos) ist der Basislauf")
+    ap.add_argument("--zweig", action="append", default=[], help="sammel: name=ref[+ref...], ref = Commit oder Commit@pfad|pfad")
     a = ap.parse_args(argv); repo = os.path.abspath(a.repo_pos or a.repo)
     if a.modus == "codestand": print(json.dumps(codestand(repo))); return 0
     if a.modus == "sperre":
         rc, t = sperre(repo, a.wurzel); print(t, flush=True); return rc
+    if a.modus == "sammel":
+        zw = [(z.split("=", 1)[0], z.split("=", 1)[1].split("+")) for z in a.zweig if "=" in z]
+        if not zw: print("sammel braucht --zweig name=ref[+ref]"); return 2
+        try: S = sammel(a.ziel, zw, a.stand, repo, a.fotos, a.wurzel, a.ziel_min, basis_commit=a.basis_commit)
+        except BS.Verweigert as e: print(f"KURZKETTE VERWEIGERT: {e}", flush=True); return RC_VERWEIGERT
+        return 0
     try: E = lauf(a.ziel, a.stand, repo, a.fotos, [s for s in a.stufen.split(",") if s], a.wurzel, a.ziel_min)
     except BS.Verweigert as e: print(f"KURZKETTE VERWEIGERT: {e}", flush=True); return RC_VERWEIGERT
     return 0 if E["gruen"] else RC_ROT

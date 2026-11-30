@@ -64,6 +64,27 @@ def main():
     pruef(len(nr) == 2 and len(nr2) == 1, f"E ROT-Probe: neuer Rueckschritt / tieferer F1 als im Stand -> rot ({len(nr)}, {len(nr2)})")
     bt = open(os.path.join(T, "bestand_tor.py")).read(); gk = open(os.path.join(T, "gesamtkette.py")).read()
     pruef("if a.max_fotos and TB_:" in bt and 'if tb and env.get("RCPARK_BESTAND_MAX_FOTOS")' in gk, "D wenige Fotos nur im Teilbau (bestand_tor --max_fotos, gesamtkette)")
+    # F SAMMEL: Zweige auf dem Mini-Repo, gespielter Lauf (Zonenmass aus dem Code-Stand) - schlechter Zweig faellt raus, guter bleibt, nicht anwendbarer faellt raus,
+    #   Commit@pfad nimmt nur diese Datei (b.txt ohne die schlechte f1.json)
+    open(os.path.join(repo, "tools", "f1.json"), "w").write('{"z1": 0.60, "z2": 0.50}'); git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "basis")
+    git(repo, "checkout", "-q", "-b", "zweige")
+    open(os.path.join(repo, "tools", "f1.json"), "w").write('{"z1": 0.75, "z2": 0.50}'); git(repo, "commit", "-qam", "gut"); gut = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(repo, "checkout", "-q", "HEAD~1"); git(repo, "checkout", "-q", "-b", "zweige2")
+    open(os.path.join(repo, "tools", "f1.json"), "w").write('{"z1": 0.60, "z2": 0.20}'); open(os.path.join(repo, "tools", "b.txt"), "w").write("x\n")
+    git(repo, "add", "-A"); git(repo, "commit", "-qm", "schlecht"); schlecht = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(repo, "checkout", "-q", "HEAD~1")
+    n_ = [0]
+
+    def lauf_fn(ziel, stand, r, fotos, stufen, wurzel, ziel_min):
+        n_[0] += 1; aus = os.path.join(d, f"aus{n_[0]}"); A = os.path.join(aus, "repo", "modelle", ziel, "audit"); os.makedirs(A)
+        f = json.load(open(os.path.join(r, "tools", "f1.json")))
+        json.dump(dict(zonen={z: dict(neu=v, se=0.02, n=3) for z, v in f.items()}), open(os.path.join(A, "bestand_tor.json"), "w"))
+        return dict(aus=aus, ziel=ziel, rot=[], bauweise=dict(neu=10), stand=stand, fotos_je_zone=fotos)
+    S = KK.sammel("obj", [("gut", [gut]), ("schlecht", [schlecht]), ("kaputt", ["0" * 40]), ("nur_b", [schlecht + "@tools/b.txt"])], stand=d, basis=repo, wurzel=W, lauf_fn=lauf_fn)
+    Rz = {r["name"]: r for r in S["zweige"]}
+    pruef(S["bleiben"] == ["gut", "nur_b"] and sorted(S["raus"]) == ["kaputt", "schlecht"] and Rz["gut"]["zonen"]["z1"]["urteil"] == "besser"
+          and Rz["schlecht"]["zonen"]["z2"]["urteil"] == "schlechter", f"F SAMMEL ROT-Probe: bleiben {S['bleiben']}, raus {S['raus']} {[r['gruende'][:1] for r in S['zweige']]}")
+    pruef("wt_" not in git(repo, "worktree", "list").stdout, "F temporaere Worktrees entfernt")
     print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0
 
 
