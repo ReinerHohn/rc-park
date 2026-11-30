@@ -29,13 +29,31 @@ STOPP = set("aber alles auch beim beide damit dann diese dieser durch eine einem
             "keine nicht noch ohne oder sein seite sind statt ueber unter vorne wird wurde zwischen".split())
 
 
-def stand_lesen():
+def worktree_prozesse(agent_id):
+    """Zahl laufender Prozesse, deren Befehlszeile den Worktree des Agenten nennt (agent-<id>)."""
+    marke = ("agent-" + agent_id).encode()
+    n = 0
+    for p in glob.glob("/proc/[0-9]*/cmdline"):
+        try:
+            if marke in open(p, "rb").read():
+                n += 1
+        except Exception:
+            pass
+    return n
+
+
+def stand_lesen(alle=False):
+    """Laufende Bau-Agenten. 30.11.: SubagentStop kommt auch, wenn ein Agent nur auf eigene Hintergrundjobs wartet
+    (Abweichungsfinder rechnete weiter) -> gestoppte Agenten zaehlen, solange Prozesse in ihrem Worktree laufen."""
     try:
         d = json.load(open(STAND))
     except Exception:
         d = {}
     t = time.time()
-    return {k: v for k, v in d.items() if t - v.get("start", 0) < VERFALL_S}
+    d = {k: v for k, v in d.items() if t - v.get("start", 0) < VERFALL_S}
+    if alle:
+        return d
+    return {k: v for k, v in d.items() if not v.get("gestoppt") or worktree_prozesse(k) > 0}
 
 
 def stand_schreiben(d):
@@ -98,13 +116,14 @@ def pruefe_auftrag(ti, laufend, muster=VERDECKT):
 def main():
     modus = sys.argv[1] if len(sys.argv) > 1 else "pre"
     if modus == "liste":
-        for k, v in stand_lesen().items():
-            print(k, v.get("typ"), time.strftime("%H:%M", time.localtime(v.get("start", 0))))
+        for k, v in stand_lesen(alle=True).items():
+            print(k, v.get("typ"), time.strftime("%H:%M", time.localtime(v.get("start", 0))),
+                  "gestoppt" if v.get("gestoppt") else "laeuft", f"{worktree_prozesse(k)} Prozesse im Worktree")
         return 0
     if modus == "leeren":
         stand_schreiben({}); return 0
     if modus == "eintragen":
-        d = stand_lesen(); d[sys.argv[2]] = {"typ": sys.argv[3] if len(sys.argv) > 3 else "?", "start": time.time()}
+        d = stand_lesen(alle=True); d[sys.argv[2]] = {"typ": sys.argv[3] if len(sys.argv) > 3 else "?", "start": time.time()}
         stand_schreiben(d); return 0
     try:
         e = json.load(sys.stdin)
@@ -117,8 +136,10 @@ def main():
                 d = stand_lesen(); d[e["agent_id"]] = {"typ": typ, "start": time.time()}; stand_schreiben(d)
             return 0
         if modus == "stop":
-            d = stand_lesen()
-            if d.pop(e.get("agent_id") or "", None) is not None:
+            d = stand_lesen(alle=True)
+            i = e.get("agent_id") or ""
+            if i in d:
+                d[i]["gestoppt"] = time.time()
                 stand_schreiben(d)
             return 0
         if e.get("tool_name") != "Agent":
