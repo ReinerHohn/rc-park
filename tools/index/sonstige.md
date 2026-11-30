@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (168)
+# Werkzeuge: sonstige (169)
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
@@ -8,6 +8,7 @@
 - `tools/bau_wirkung.py` [-] bau_wirkung.py - BAU-WIRKUNG nach JEDER Bau-Stufe der Gesamtkette (bauen_abnehmen.sh ohne --nur-pruefen): hat der Bau wirklich ein neues, plausibles STL geschrieben? Verwandt/Vorla
 - `tools/bauart_invarianten.py` [gen] bauart_invarianten.py - BAUART-INVARIANTEN als Feld der Rueckprojektion (30.11.2026, Coordinator Runde 4; V3-Rezept B2 "Bauart-Baustein"). Warum: Pruefsatz Runde 2+3 blieb bei 9/11
 - `tools/bauplan_sheet.py` [seg] bauplan_sheet.py — UNGEFÄHRER BAUPLAN aus vorhandenen Daten: GRUNDRISS (LOD2-Footprint, amtlich) + AUFRISS (LOD2-Höhen Traufe/First + foto-gemessene Fensterachsen + Fassadenbänder)
+- `tools/befund_status.py` [-] befund_status.py - BEFUND-STATUSDATEI: jeder maschinelle Befund braucht binnen 24 h eine Entscheidung (30.11.2026, Selbstverbesserung). WARUM: Nutzer 30.11. "Wenn der blinde Pruefe
 - `tools/befundliste.py` [seg] befundliste.py <objekt.json> [--daten DIR] [--bericht B.json --ab-schritt N] [--log L --ab-zeile N] [--neben BILD ...] [--aus audit/befunde.json] [--kachel 30] BEFUNDLISTE (22.11.2
 - `tools/bestand_zone_neu.py` [-] bestand_zone_neu.py - EINE eingefrorene Bestand-Zone neu einfrieren (Kasten aus der Erkennung), NUR mit Nutzerfreigabe (26.11.2026). Anlass: Bestand-Tor schwabentor-1122 Lauf 1122z
 - `tools/betrachter_note.py` [-] betrachter_note.py - Betrachter-Note (SPEC_BETRACHTER_NOTE, Nutzer 11.11.): Prozent der fuer das Auge SICHTBAREN Merkmale, die stimmen. Zwei Stufen: Besucher (Sichtschwelle 0,25 m 

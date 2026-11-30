@@ -286,6 +286,9 @@ else
   if grep -q "Zellrechnung: GPU (.*halbiert" $S/oo.txt && [[ "$v" == *"-> GLEICH" ]]; then ok "Fassadenbild GPU-Speichermangel: Block halbiert, weiter auf der GPU, bitgleich (${v#VERGLEICH })"; elif grep -q "Zellrechnung: CPU" $S/og.txt; then ueb "GPU-Speichermangel-Probe: keine Karte (normaler Lauf schon CPU)"; else rot "GPU-Speichermangel: $(grep -o 'Zellrechnung: [^;]*' $S/oo.txt | head -1 | cut -c1-120) / $v"; fi
   fi
 fi
+# 30.11.2026 Selbstverbesserung (Nutzer "Ja, ... einbauen"): Agenten-/Bericht-Waechter + Befund-Statusdatei (offen/in_arbeit > 24 h = ROT).
+k=$($P -I tests/test_selbst_waechter.py 2>&1); [ $? = 0 ] && ok "Selbst-Waechter (Agentenstart, Bericht, Befund-Status): $(echo "$k" | grep -c '^    ok') Tests" || { rot "Selbst-Waechter"; echo "$k" | grep FEHLER; }
+k=$($P -I tools/befund_status.py --pruefen 2>&1); [ $? = 0 ] && ok "$k" || { rot "Befund-Status: maschinelle Befunde ohne Entscheidung"; echo "$k" | head -12; }
 k=$($P -I tools/test_kette_stabil.py 2>&1); [ $? = 0 ] && ok "Kette gegen stille Fehler: $(echo "$k" | grep -c '^    ok') Tests (veraltete Ausgaben, leere Ergebnisse, Platte/Verknuepfung, Abbruch-Bericht)" || { rot "Kette gegen stille Fehler"; echo "$k" | grep FEHLER; }
 k=$($P -I tools/test_kette_tempo.py 2>&1); [ $? = 0 ] && ok "Kette Tempo: $(echo "$k" | grep -c '^    ok') Tests (Waende parallel in Wandreihenfolge, GPU-Plaetze, Zwischenbau ohne Abnahme + Abnahme auf dem Endstand)" || { rot "Kette Tempo"; echo "$k" | grep FEHLER; }
 k=$($P -W ignore -I tests/test_fassaden_parallel.py 2>&1); [ $? = 0 ] && ok "Fassaden-Waende parallel bitgleich: $(echo "$k" | grep -c '^    ok') Tests (RAM-Plan Feinplatz 5300 + Wand 2600 MiB, VRAM-Konto = GPU-Buchung, steine_aus_foto neben tiefe_lokal, sha1 seriell = parallel)" || rot "fassaden_parallel: $(echo "$k" | grep FEHLER | head -2 | cut -c1-300)"

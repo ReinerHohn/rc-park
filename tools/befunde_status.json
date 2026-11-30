@@ -1,0 +1,215 @@
+{
+ "frist_h": 24,
+ "hinweis": "Nur maschinelle Befunde. Entscheidung = gebaut (Messung vorher->nachher) oder widerlegt (Foto). tools/befund_status.py",
+ "befunde": [
+  {
+   "id": "BL1",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Nordgalerie (Laube mit Gemälde) als geschlossener Kasten statt offener Laube (Nord, falsche Form, sicher, 3 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig turm-tuer-galerie-1130 3c1dc7592 Galerie 0,536->0,660, Stand mit Ruecknahme 92fa45f64 ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL2",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Konsolen unter der Nordgalerie fehlen (Nord, fehlt, sicher, 3 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL3",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Ostwand völlig glatt (Ost, fehlt, sicher, 1 Foto plus Übersicht)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL4",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Mauerwerk im Sockel (Buckelquader) als flaches, regelmäßiges Ziegelraster (West, Süd und Nord unten, falsche Form, sicher, 4 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL5",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Eckquaderung im Putzbereich kaum als Relief ausgebildet (alle Seiten, zu flach, sicher, 4 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL6",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Druckbarkeit: Turm ist ein Hohlkörper mit etwa 1,2 mm Wand, stellenweise unter 0,8 mm (Nord-Ost-Ecke und Süd, nicht druckbar bzw. bruchgefährdet, sicher, aus Geometrie gemessen)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig worktree-agent-a836d550fec5362ac mindestwand/druck_duenn NICHT abgenommen (Test 10/11)",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL7",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Treppentürmchen ohne Schlitzfenster (West, fehlt, sicher, 3 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig turm-tuer-galerie-1130 598de29a8 Schlitzfenster oben ok, unten zu kurz",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL8",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Treppentürmchen mit falschem Absatz bzw. Sichelfuge unter der Haube (West, zu viel, sicher, 2 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL9",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Waagerechte Platte links neben der Nordgalerie (Nord, zu viel, sicher, 1 Foto mit guter Kamera)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL10",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Zwei schwebend wirkende Platten an der Südwand, etwa 3–4 m hoch, an der Westecke (Süd, zu viel, sicher, 1 Foto)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL11",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Fenster im mittleren Geschoss der Südseite (über dem Georgsbild) fehlt praktisch (Süd, fehlt bzw. zu flach, sicher, 1 Foto)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL12",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Zwei Würfelklötze an der Westwand neben dem Treppentürmchen (West, falsche Lage bzw. verdoppelt, mittel, 1 Foto)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL13",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Splitter und Zackenfacetten am Anschluss des Galeriedachs an die Wand (Nord, unsaubere Geometrie, mittel, aus der Nahansicht)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL14",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Westfenster: Sandsteinrahmen als formlose Reliefkleckse, dazu senkrechte Kritzelstriche in der Putzfläche (West, falsche Form, mittel, 2 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL15",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Durchfahrt mit Tonnengewölbe; im Foto ist die Decke flach mit dunklen Holzbalken (Tor/Durchfahrt, falsche Form, mittel bis unsicher, 2 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig zonen-verdachung-bogen-1130 6934cb1ec Durchfahrt-Innenform ohne Teilbau",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL16",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Laterne: unter der Zwiebel eine eckige dunkle Platte, im Foto eine runde, ausgestellte Krempe (Dach, falsche Form, mittel, 2 Fotos)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "widerlegt",
+   "beleg": "Zweig worktree-agent-aaf26ea08fd64abed: mit Foto widerlegt (Agentenbericht 30.11.)",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL17",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Spitze auf der Turmzwiebel unter 0,8 mm (etwa 0,4 mm) (Dach, nicht druckbar, sicher, gemessen)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "in_arbeit",
+   "beleg": "Zweig worktree-agent-aaf26ea08fd64abed drehprofil_koerper Nadel 0,80 mm, kein Teilbau gemessen",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL18",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Turmdach steht an der Traufe etwas zu weit über (ANNAHME: etwa 0,3–0,5 m je Seite) (Dach, falsche Größe, unsicher, 1 Fernfoto)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "widerlegt",
+   "beleg": "Zweig worktree-agent-aaf26ea08fd64abed: mit Foto widerlegt (Agentenbericht 30.11.)",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  },
+  {
+   "id": "BL19",
+   "quelle": "blindpruefer",
+   "objekt": "schwabentor-1122",
+   "text": "Gesims unter dem Uhrgeschoss (Nord) als schräger, kräftiger Keil (Nord, zu groß, unsicher)",
+   "erstellt": "2026-11-30T13:30+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+  }
+ ]
+}
