@@ -291,7 +291,9 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                                     gestalt_quelle=GQ.messung("sohlbank_aus_fotos", n_fotos=min(_n_fotos(S_.get("fotos")) for S_ in sb_), fassade=fid, n=n_sb)))   # 30.11.2026 BAUWEISE: kleinste Fotozahl der Sohlbaenke
         for g_ in gm_:                                                         # 30.11.2026 BAUWEISE (Irrfahrt-Bericht 2 A): OWLv2 = nur Zone; Form gemessen -> eigener Beleg mit gestalt_quelle
             belege.append(dict(seite="wand", element=f"Fenster Fassade {fid} u {g_['u0']:.2f}..{g_['u1']:.2f} z {g_['z0']:.2f}..{g_['z1']:.2f}: Form aus Einzelfoto-Mehrheit",
-                               quelle=str(g_.get("form_quelle") or "tools/oeffnung_bauart.py")[:200], gestalt_quelle=g_["gestalt_quelle"], bauweise="vektor"))
+                               quelle=str(g_.get("form_quelle") or "tools/oeffnung_bauart.py")[:200], gestalt_quelle=g_["gestalt_quelle"], bauweise="vektor",
+                               formen={k: v for k, v in (("Gewaende-Steine", len((g_.get("gewaende") or {}).get("steine") or [])),
+                                                         ((g_.get("art") + " " if g_.get("art") else "") + (g_.get("bogen") or {}).get("form", "gerade"), 1)) if v}))
         n_ -= len(gm_)
         if n_: belege.append(dict(seite="wand", element=f"{n_} Fenster Fassade {fid} (automatisch erkannt)", formen=formen, **({"annahmen": "ANNAHME: " + "; ".join(ann)} if ann else {}), quelle="OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                   hinweis="ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME"))
