@@ -2137,6 +2137,90 @@
    "wert": 0.5,
    "beleg": "ANNAHME 30.11.2026 (Befund LZ1): mehr als die Haelfte der Stufen-Minuten ohne GPU = Werkzeuge pruefen; 1130b 72 %",
    "wirkung": "nur Bericht (Hinweis GPU-ANTEIL ROT), kein Tor, keine Gestalt"
+  },
+  "tools/oeffnung_bauart.py:BELEG_MIN": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 30.11.: Einzelfoto-Ortho zaehlt fuer eine Oeffnung nur, wenn >= 80 % des Messfensters belegt sind (sonst angeschnitten/verdeckt); sollte aus der Belegungsverteilung der Fotos je Zone folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): welche Einzelfotos in die Mehrheit eingehen; zu wenige -> Guard (Eintrag unveraendert + Fotoauftrag), baut nichts selbst"
+  },
+  "tools/oeffnung_bauart.py:SCHAERFE_REL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME 30.11.: Laplace-Varianz >= 30 % des schaerfsten Fotos der Zone (unscharfe Fernfotos zaehlen nicht); sollte aus der Schaerfeverteilung/Aufloesung je Foto folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): welche Einzelfotos in die Mehrheit eingehen; Gestalt entscheidet die Mehrheit >= MIN_FOTOS"
+  },
+  "tools/oeffnung_bauart.py:FUGE_MEDIAN_M": {
+   "klasse": "B",
+   "wert": 0.09,
+   "beleg": "ANNAHME 30.11.: Fenster des oertlichen Medians fuer die Fugenlinien 9 cm - breiter als eine Fuge (1-3 cm), schmaler als ein Gewaendestein; sollte aus der gemessenen Fugenbreite folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Fugenerkennung je Foto (Steinteilung); Fugen gelten nur bei Foto-Mehrheit"
+  },
+  "tools/oeffnung_bauart.py:FUGE_MIN_L": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 30.11.: Untergrenze der Fugen-Abweichung 4 L* (Rauschboden); die eigentliche Schwelle ist daten-relativ (FUGE_PZT-Perzentil im Gewaende), diese greift nur bei sehr glatten Steinen; sollte aus dem Kamerarauschen folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Fugenerkennung je Foto (Steinteilung); Fugen gelten nur bei Foto-Mehrheit"
+  },
+  "tools/oeffnung_bauart.py:STEIN_MIN_M2": {
+   "klasse": "A",
+   "wert": 0.012,
+   "beleg": "Druckinsel-Definition (Nutzer 29.11., wie uhren_wandbild UHR_INSEL_MM2): 1 mm2 bei 1:87 = 0,0076 m2 real; Faktor 1,5 = ANNAHME 30.11. (Sicherheitsabstand)",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Steinstuecke unter der Druckinsel werden nicht einzeln gebaut (Druckbarkeit)"
+  },
+  "tools/oeffnung_bauart.py:POLY_EPS_M": {
+   "klasse": "B",
+   "wert": 0.015,
+   "beleg": "ANNAHME 30.11.: Vektor-Vereinfachung des Steinumrisses 1,5 cm = 1,5 Zellen des 1-cm-Einzelfoto-Orthos (unter der Ausrichtungstoleranz 1-2 cm, weit unter Druckmass 7 cm); sollte aus der Ortho-Aufloesung/Kantenstreuung folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Eckenzahl der Steinpolygone; Lage der Kanten bleibt innerhalb der Fototoleranz"
+  },
+  "tools/oeffnung_bauart.py:ZONE_WEIT": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 30.11.: Lochsuche reicht 25 % der Kastengroesse (mind. 0,2 m) ueber den Erkenner-/Schlitzkasten hinaus, damit der Bogen ueber dem Kasten erfasst wird; sollte aus der Streuung der Kasten gegen gemessene Loecher folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Suchfenster fuer Loch/Gewaende; zu eng -> Bogen abgeschnitten"
+  },
+  "tools/oeffnung_bauart.py:FUGE_MIN_LANG_M": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME 30.11.: Fugenstuecke < 12 cm je Foto = Flecken/Rauschen (laenger als Druckmass 7 cm); Grenzfall zu C (beeinflusst die Steinzahl), aber die Gestalt entscheidet die Fugen-Mehrheit ueber >= 5 Fotos; sollte aus der Laengenverteilung der Fugenstuecke folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Fugen-Rauschfilter je Foto vor der Mehrheit (Steinteilung)"
+  },
+  "tools/oeffnung_bauart.py:FUGE_PZT": {
+   "klasse": "B",
+   "wert": 80,
+   "beleg": "ANNAHME 30.11.: Fuge = |L - Median| ueber dem 80-%-Perzentil im Gewaende (daten-relativ, Fugenanteil ~20 %); Ganzzahl, vom Tor nicht gescannt - der Vollstaendigkeit halber eingetragen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Fugenerkennung je Foto (Steinteilung); Fugen gelten nur bei Foto-Mehrheit"
+  },
+  "tools/oeffnung_bauart.py:FUGE_TOL_PX": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 30.11.: Lagetoleranz der Fugen zwischen Einzelfotos 2 Zellen = Ausrichtung ~1-2 cm; Ganzzahl, vom Tor nicht gescannt - der Vollstaendigkeit halber eingetragen; sollte aus der gemessenen Ortho-Ausrichtung folgen",
+   "wirkung": "Steingewaende-Baustein tools/oeffnung_bauart.py (Kettenstufe bauplan): Fugen-Mehrheit ueber die Fotos"
+  },
+  "tools/warteschlange.py:MAX_KETTEN": {
+   "klasse": "B",
+   "wert": 1,
+   "beleg": "Nutzer 30.11.: 'Dem Bericht folgen' (Irrfahrt-Bericht 2 G: max. 2 Agenten + 1 Kette); Wert in tools/entscheidungen.json warteschlange.max_ketten",
+   "wirkung": "job_start.sh wartet/lehnt ab, wenn schon so viele Ketten laufen"
+  },
+  "tools/warteschlange.py:MAX_SCHWERE_JOBS": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "Nutzer 30.11.: 'Dem Bericht folgen' (Irrfahrt-Bericht 2 G, Rechner ueberlastet 29.11.); Wert in tools/entscheidungen.json warteschlange.max_schwere_jobs",
+   "wirkung": "job_start.sh wartet/lehnt ab, wenn schon so viele schwere Jobs neben der Kette laufen"
+  },
+  "tools/warteschlange.py:SCHWER_AB_RAM_MB": {
+   "klasse": "B",
+   "wert": 4000,
+   "beleg": "Nutzer 30.11. (Warteschlange); Grenzwert ANNAHME 30.11.: Haelfte der Kettenbuchung 7000-11000 MiB - sollte aus gemessener RAM-Spitze je Job folgen; Wert in tools/entscheidungen.json",
+   "wirkung": "welcher Job als 'schwer' zaehlt (RAM-Buchung), keine Wirkung auf die Gestalt"
+  },
+  "tools/kurzkette.py:F1_TOL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 30.11.: Kurzkette misst 3 statt 8 Fotos je Zone; Lauf 1130b vs Kurzkette fenster_tuer_f04 0.282 vs 0.269 (Streuung 0.013). Sollte aus der Streuung der Fotohaelften je Zone folgen",
+   "wirkung": "Kurzketten-Sperre: geerbter F1-Rueckschritt gilt als neu, wenn tiefer als Stand - F1_TOL; keine Wirkung auf die Gestalt"
   }
  },
  "weitere": [
