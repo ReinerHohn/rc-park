@@ -160,6 +160,10 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
   fenster_f03 0,189 -> 0,353 (>= V3 0,327), fenster_f03_2 0,188 -> 0,391 (V3 0,446), fenster_f01 + f03_5 gleich (nur 3 Fotos -> unveraendert + Fotoauftrag; mit 3 Fotos war f01 0,50 -> 0,38).
   Offen: tuer_f04 (Tuer nie erkannt, ebene Orthos zeigen den runden Treppenturm nicht), linien_verdachung_f01 (Profil 1,2-m-Platte statt Kupferleiste), linien_band_f00_4 (Phantomband,
   Buckelquader), vorbau_f00 (Streben: 19/39 Fotos 5, 11 sagen 6 -> keine Mehrheit), oeffnung_bogen_f00 (Rahmenstufe + Bogensteine fehlen).
+- Zonen Verdachung/Bogen/Durchfahrt (30.11. Agent zonen-verdachung-bogen-1130, Zweig NICHT gemergt): linien_verdachung_f01 Rezept 1-3 ja (Durchgang je Foto, Leiste 18,73-18,83 a 0,10
+  statt 1,2-m-Platte, Teilbau vb1); oeffnung_bogen_f00 Rezept 1-3 ja (Steinring 0,54-0,91, 13/13 Fotos, Stufe/Vorsprung ANNAHME 0,07, Teilbau vb2); linien_band_f00_4 kein Detektorfehler
+  (Steinraster). Durchfahrt-Innenform (Blindpruefung Nr. 15) Code + Test ja, f00 Decke 7,23 aus Fotos, f01 nicht messbar. OFFEN: Rezept 4 (Foto-F1 vb_dv2b lief bei Pause noch),
+  Teilbau vb3 mit Innenform, Schnelltest + Regression auf dem Zweig.
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
 - Grundkoerper Westwand-Drehung (Agent R3/R4, Zweig worktree-agent-a8a6143ac0aa2ecd0, NICHT gemergt): 2 Runden ohne Gewinn (Gesims f03 0,424->0,377, NW-Ecke 0,708->0,681) -> eingestellt 17:55. Offen: Tauschtest parallel-alt auf Fotokanten-Flucht (Drehung vs Lage); Hypothese Sweep misst Steinrelief statt Bauflucht.
 
