@@ -39,9 +39,12 @@ def main():
     rc, t = KK.sperre(repo, W); pruef(rc == 0 and "gruen" in t, f"B gruenes Ergebnis zum HEAD: rc {rc}")
     open(os.path.join(repo, "tools", "x.py"), "a").write("B = 2\n")
     rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "uncommittete" in t, f"A ROT-Probe uncommittete Aenderung unter tools/: rc {rc}")
+    pruef(KK.codestand(repo)["geaendert"] == ["tools/x.py"], f"A Dateiname vollstaendig (Porcelain nicht gestrippt): {KK.codestand(repo)['geaendert']}")
     os.environ["RCPARK_KURZKETTE_NOTAUS"] = "Test"; rc, t = KK.sperre(repo, W); os.environ.pop("RCPARK_KURZKETTE_NOTAUS")
     pruef(rc == 0 and "NOTAUSSTIEG" in t and "Test" in open(os.path.join(W, "notaus.log")).read(), "B Notausstieg nur mit Variable, Zeile in notaus.log")
     git(repo, "checkout", "-q", "--", "tools")
+    open(os.path.join(repo, "tools", "INDEX.md"), "w").write("erzeugt\n")
+    pruef(KK.codestand(repo)["sauber"], "B erzeugte Doku (*.md) unter tools/ macht den Codestand nicht schmutzig")
     env = dict(os.environ, JOB_OHNE_GPU_SPERRE="1", RCPARK_DATEN_MIN_GB="0", JOB_RAM_MB="9000", JOB_WARTESCHLANGE="ablehnen", RCPARK_WS_AKTIV="a=schwer,b=schwer,k=kette")
     os.remove(KK.ergebnis_pfad(head, W))
     r = subprocess.run(["bash", os.path.join(T, "job_start.sh"), "_test_kk", "/dev/null", "python3", os.path.join(repo, "tools", "gesamtkette.py"), "q"], cwd=d,

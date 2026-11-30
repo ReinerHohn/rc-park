@@ -12,7 +12,8 @@ eingefrorener Stand (bauteil_schleife.neuester_stand), geschlossen, referenz_han
 (4) Teilbau-Kopie nach --wurzel, gesamtkette --teilbau mit NUR den Stufen --stufen (Standard keine: nur Generator) + Bau + Detailbilder + Bestand-Tor je Zone auf
 --fotos Fotos + Handvergleich + Bauweise-Bilanz. Veraltete Messstufen werden NICHT nachgezogen, sondern als 'veraltet' gemeldet (die prueft der volle Lauf).
 (5) Pruefungen: Kette rc 0/4/6 ohne Absturz, STL neuer als der Start, Codestand am Ende unveraendert, Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT,
-Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst ROT 'zu langsam'). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
+Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst WARNUNG 'zu langsam' - Ziel, kein Sperrgrund: Generator allein
+braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blockiert). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
   kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'.
                                    Notausstieg RCPARK_KURZKETTE_NOTAUS=<Grund> -> rc 0, laute Zeile + <wurzel>/notaus.log
@@ -33,8 +34,9 @@ GUT_RC_KETTE = (0, 4, 6)          # gesamtkette: 0 alles ok, 4 rote Stufe(n), 6 
 
 def codestand(repo):
     """-> dict(head, sauber, geaendert[]): HEAD und uncommittete Aenderungen unter tools/ und modelle/*_gen.py."""
-    g = lambda *a: subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, timeout=60).stdout.strip()
-    head = g("rev-parse", "HEAD"); st = [z[3:] for z in g("status", "--porcelain", "--", "tools", "modelle/*_gen.py").splitlines() if z.strip()]
+    g = lambda *a: subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, timeout=60).stdout
+    head = g("rev-parse", "HEAD").strip()   # 30.11.: Porcelain nicht strippen (fuehrendes Leerzeichen der 1. Zeile = Statusspalte); erzeugte Doku (*.md, tools/INDEX) ist kein Code
+    st = [z[3:] for z in g("status", "--porcelain", "--", "tools", "modelle/*_gen.py").splitlines() if z.strip() and not z.rstrip().endswith(".md")]
     return dict(head=head, sauber=not st, geaendert=st[:20])
 
 
@@ -134,8 +136,8 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     C1 = codestand(repo)
     if C1["head"] != C0["head"] or C1["geaendert"] != C0["geaendert"]: rot.append(f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, uncommittet: {', '.join(C1['geaendert'][:5]) or '-'})")
     dauer = round((time.time() - t0) / 60, 1)
-    if dauer > ziel_min: rot.append(f"zu langsam: {dauer} min > {ziel_min} min")
-    E = dict(gruen=not rot, rot=rot, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
+    warn = [f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []
+    E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
@@ -144,7 +146,7 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)
     print(("KURZKETTE GRUEN" if not rot else "KURZKETTE ROT") + f": Commit {C0['head'][:12]}, {dauer} min (Kopie {t_kopie} s, Kette {t_k} s), Bauweise "
-          f"{BZ.get('x')}/{BZ.get('N')} -> {(BW or {}).get('x')}/{(BW or {}).get('N')}" + ("".join(f"\n  ROT: {r}" for r in rot)), flush=True)
+          f"{BZ.get('x')}/{BZ.get('N')} -> {(BW or {}).get('x')}/{(BW or {}).get('N')}" + ("".join(f"\n  ROT: {r}" for r in rot)) + ("".join(f"\n  WARNUNG: {r}" for r in warn)), flush=True)
     print(f"  Ergebnis {aus}/kurzkette_ergebnis.json; veraltete Messstufen (nicht nachgezogen, prueft der volle Lauf): {len(P['veraltet'])}", flush=True)
     return E
 
