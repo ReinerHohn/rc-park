@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (130)
+# Werkzeuge: foto_mass (131)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
@@ -89,6 +89,7 @@
 - `tools/masspruefung_vergleich.py` [seg] Vergleich Laser (DOM) gegen Modell auf gleichem 1-m-Raster: Flaeche + Mindestrechteck der Turmkomponente je Hoehenschwelle. Nutzung: python3 tools/masspruefung_vergleich.py [stl] (
 - `tools/massstab_hoehe_tor.py` [-] massstab_hoehe_tor.py <objekt.json> --wolke <punkte_modell.npy> [--ausrichtung SFM-AUSRICHTUNG.json] [--aus audit/massstab_hoehe.json] MASSSTAB-TOR HOEHE: der Massstab der Ausricht
 - `tools/massstab_quelle_normobjekte.py` [seg] massstab_quelle_normobjekte.py - Massstabsquelle "Normobjekte in Fotos": Personen als Laengennormal (ANNAHME Erwachsene Median 1,70 m).
+- `tools/massstab_schild_tor.py` [-] massstab_schild_tor.py <objekt.json> [--normteil JSON] [--tol 0.3] - TOR: traegt das GEBAUTE Modell den Schild-Massstab? (30.11.2026, R2 entschieden)
 - `tools/massstab_schwarm.py` [-] massstab_schwarm.py - Massstab aus MEHREREN unabhaengigen Quellen sammeln, auf Verträglichkeit pruefen, offen ausweisen (Register BP).
 - `tools/massstab_teile.py` [col] massstab_teile.py --teil <name> <sparse> <dicht.ply> [--teil ...] --bilder <fotos> --ursprung <lat> <lon> [--objekt <objekt.json>] [--aus <bericht.json>]
 - `tools/masstabelle_io.py` [-] masstabelle_io.py - Masstabelle nebenlaeufig sicher aendern (Dateisperre). Mehrere Werkzeuge (foto_breitenprofil, fehlteile_finden, ...) laufen in tools/bauen_abnehmen.sh parallel 

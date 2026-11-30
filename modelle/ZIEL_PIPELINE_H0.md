@@ -148,3 +148,6 @@ Stand: Gestalt-nur-aus-Fotokanten (Spec `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md`
 
 ## UEBERGABE 28.11.2026 19:20
 Stand: main enthaelt merge-1128 + Fotokanten-Korrekturen (9591f6362), Kette 1128g laeuft, 93 Zweige als sicherung-zweige/* gesichert, Praeventionszweig (kette_codestand, zweige_inventur) wartet auf Merge; Details: `.claude/UEBERGABE.md`.
+
+## UEBERGABE 30.11.2026 16:05
+Stand: Testzweig integ-1130n (turm_vektor + oeffnung_bauart + Register), Bauweise-Zaehler 20/57 im Teilbau, 5 Agent-Zweige gesichert ungemergt, Abweichungsfinder Lauf 1 (verdeckte Liste klar 3/10). Max 2 Agenten + 1 Kette (Nutzer). Details: `.claude/UEBERGABE.md`.

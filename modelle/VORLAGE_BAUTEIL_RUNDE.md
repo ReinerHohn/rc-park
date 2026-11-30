@@ -21,6 +21,8 @@ Platzhalter: `<OBJEKT>` (z. B. kaufhaus_grob3), `<BAUTEIL>` (z. B. erker:0, erke
 ## Auftragstext (kopieren, Platzhalter füllen)
 
 Repo /home/oem/git/rc-park, Objekt `<OBJEKT>`. Sprache Deutsch. Auftrag: Bauteil(e) `<BAUTEIL>` nach Foto belegen und im Generator richtig bauen. Befund: „`<BEFUND>`“.
+Quelle: `<maschinell: Befund-ID aus tools/befunde_status.json | Tor | Abweichungsfinder | Bauweise-Bilanz | Werkzeug>` (nie Nutzer; Hook `.claude/hooks/agenten_waechter.py` verweigert sonst den Start)
+BAUWEISE vorher: `<x/N aus tools/bauweise_bilanz.py>` – im Bericht Pflichtzeile „BAUWEISE nachher: x/N“; danach `tools/befund_status.py setzen <ID> --status gebaut|widerlegt --beleg ...`.
 
 SKILL ZUERST LADEN (Skill-Werkzeug): `3d-teilbau-runde` bei Arbeit auf dem eingefrorenen Stand, `3d-foto-eingang` bei neuen Fotos; im Bericht die Zeile "Skill geladen: <name>" (fehlt sie, gilt der Ablauf als nicht befolgt).
 

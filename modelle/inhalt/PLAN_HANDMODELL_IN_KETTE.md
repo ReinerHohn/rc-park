@@ -13,5 +13,6 @@
 - Z.100: ## Stand (fortschreiben, neueste oben)
 - Z.107: ## BEWEIS 29.11.2026 16:45 – warum V3 gut ist und die Kette nicht (Nutzer: "beweise es endlich")
 - Z.128: ## UMSETZUNG ab 29.11.2026 17:30 – V3-Rezept fuer JEDES Bauteil (Nutzer: "nutzen wir das jetzt endlich auch mal?")
-- Z.155: ## KORREKTUR 29.11.2026 18:05 zum BEWEIS 16:45 (Dach-Agent a364c777, Bild modelle/schwabentor-1122/bestand/dach_punkte_schnitt_1129.png im Z
-- Z.168: ## METHODENUMBAU 29.11.2026 21:50 (Nutzer: "Nicht fixen, du musst die Methode verbessern, nicht die Einzelfixes" -> "mach weiter")
+- Z.161: ## KORREKTUR 29.11.2026 18:05 zum BEWEIS 16:45 (Dach-Agent a364c777, Bild modelle/schwabentor-1122/bestand/dach_punkte_schnitt_1129.png im Z
+- Z.174: ## METHODENUMBAU 29.11.2026 21:50 (Nutzer: "Nicht fixen, du musst die Methode verbessern, nicht die Einzelfixes" -> "mach weiter")
+- Z.180: ## TURMKOERPER ALS VEKTOR (30.11.2026 10:15, Nutzer: "ich dachte das machen wir seit gestern" / "Beweise, dass es diesmal besser laeuft")
