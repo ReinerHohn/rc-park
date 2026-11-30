@@ -31,3 +31,8 @@ Ergebnis muss bitgleich zum linearen Lauf sein (`tools/lauf_bitgleich.py`).
 
 ## Verlauf
 - 30.11. · Spezifikation nach Nutzerwunsch; Bausteine vorhanden (kette_grenze Simulation, jobplan Ausfuehrung, stufen_parallel Gruppen, Datei-Spur) → ⏳ Agent nach Spur-Lauf
+- 30.11. · Phase 1 Simulation `tools/ablaufplaner.py` (Pakete aus Bericht/laufzeit.json + Auslastung + stufen_bedarf.json; Abhaengigkeit Spur > Code-Gruppe stufen_parallel.GRAPH > ANNAHME Kandidat stufen_graph.json > ANNAHME linear; Listenplanung kritischer Restpfad, 28 Kerne / 6500 MiB / 13000 MiB, Zwischendatei-Sperre; Schranke aus kette_grenze; Test `tools/test_ablaufplaner.py` mit roten Proben + 4 Mutanten rot) → ✓ gebaut, ⏳ Phase 2 · Lauf 1130b (ohne Spur): `PLANER: linear 188.8 min, Plan 183.9 min, Schranke 45.4 min, Gewinn 4.9 min (davon sicher belegt: 0.0 min, ANNAHME: 4.9 min)` - sicher 0, weil mono 2 x 3500 > 6500 MiB und tor (bestand_tor/konvergenz) in 1130b nicht direkt aufeinander folgt; 96 von 123 Stufen ANNAHME linear · Lehre: ohne Datei-Spur bringt der Planer nichts Belegtes; Schranke 45 min (RAM-Flaeche bindend) zeigt den Rahmen erst mit Spur.
+
+## Offen (Phase 2)
+- Spur-Lauf (`RCPARK_STUFEN_SPUR=1`) -> `ablaufplaner.py --spur <daten>/stufen_spur.jsonl` = belegter Graph; dann gesamtkette Stufen als Pakete (Zwischencode in die Pakete), Ausfuehrung ueber jobplan/stufen_parallel, Bitgleich-Lauf (`tools/lauf_bitgleich.py`) gegen linear.
+- steuert_bau/wichtig_fuer_ergebnis je Paket noch leer (None); RAM/Kerne von 32 Paketen ANNAHME (zu kurz fuer Proben); Kerne = maschinenweite Spitze (konservativ).

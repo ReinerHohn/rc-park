@@ -1,4 +1,5 @@
-# Werkzeuge: geometrie_flaechen (40)
+# Werkzeuge: geometrie_flaechen (41)
+- `tools/ablaufplaner.py` [-] ablaufplaner.py - ABLAUFPLANER der Kette, Phase 1 = SIMULATION (30.11.2026, Spec Doku/projekt/pipeline/planer.md; Befund LZ1: GPU in 72 % der Kettenzeit leer). Synonyme: Planer, Li
 - `tools/arkaden_fit.py` [seg] arkaden_fit.py - Arkadenboegen als FORMFAMILIE statt freier Kettenbildung (Koordinator 9.11., Runde 3). Eingabe: Gitter mit "saeulen" [{cx,cy,R,z_fuss,z_kopf}], ein oder mehrere Sw
 - `tools/auto_fit_alle.py` [-] auto_fit_alle.py <objekt> --wolke w.npy --fotos kam.json --bilder dir [--typen a,b,..] [--iter 40] Automatische Annaeherung ALLER parametrischen Bauteile an die Wolke (Nutzerwunsch
 - `tools/autofit.py` [seg] autofit.py — ARCHETYP-AGNOSTISCHER Autofit-Kern.
