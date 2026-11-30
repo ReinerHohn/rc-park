@@ -242,6 +242,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "AW1",
+   "quelle": "test",
+   "objekt": "",
+   "text": "agenten_waechter zaehlt falsch: per SendMessage wieder aufgenommene Agenten loesen kein SubagentStart aus, wartende Agenten ohne Worktree-Prozess gelten als frei (30.11. 17:15: Liste zeigte 1 statt 3 aktive)",
+   "erstellt": "2026-11-30T17:15+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
