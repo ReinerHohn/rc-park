@@ -107,6 +107,7 @@ def bauteile(od, bbox, ztop, FA=None, max_anteil=0.5):
             geo = dict(art="fassade", o=list(map(float, F["o"][:2])), d=list(map(float, F["d"][:2])), n=list(map(float, F["n"][:2])), u0=u0, u1=u1, w0=-0.5, w1=1.0, z0=zb[0], z1=zb[1])
         else: geo = ET.scheibe(bbox, zb[0], zb[1])
         out.append(dict(name=nm, geo=geo, herkunft=f"elemente.json#{i}: {t[:90]}"))
+    for t_ in ET.fenster_teile(od): out.append(dict(name=t_["name"], geo=t_["geo"], herkunft=t_["herkunft"]))   # 30.11.2026: jedes gebaute Fenster ist ein Bauteil
     return out
 
 

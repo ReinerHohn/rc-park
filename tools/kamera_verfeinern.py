@@ -118,7 +118,7 @@ def main(argv=None):
             k = json.load(open(p)).get("kamera"); KT[p] = (sig, json.dumps(k) if isinstance(k, dict) and "rvec" in k and not KR.veraltet(k, mp, p, ST) else None)
         return KT[p][1]
     def kam(n):                                                           # 23.11.2026: Kameras im alten Rahmen (kamera_rahmen.py) weder als Start noch als Referenz
-        t_ = kam_text(n); return None if t_ is None else json.loads(t_)   # frische Kopie je Aufruf (wie json.load der Datei)
+        t_ = kam_text(n); return None if t_ is None else KR.modellrahmen(json.loads(t_))   # frische Kopie je Aufruf; 30.11.2026: im MODELLRAHMEN (mm), egal welcher Kameratyp
     FX = foto_index(fd)
     def pfad(n): return FX.pfad(n)
     dev = GERAET; ex = ALIKED(max_num_keypoints=4096).eval().to(dev); mt = LightGlue(features="aliked").eval().to(dev)
@@ -196,7 +196,7 @@ def main(argv=None):
         if tragend < 2: print("nur eine Wand mit >= 15 Inliern - Kamera bleibt unsicher, nicht geschrieben"); return 3
         if not np.isfinite(C).all() or dist > 600 or p[6] > 10 * max(W, H) or p[6] < 0.4 * max(W, H): print(f"{a.foto}: Loesung unplausibel (Abstand {dist:.0f} m, f {p[6]:.0f} px bei {max(W, H)} px Bildbreite) - entartete Tele-Loesung, nicht geschrieben"); return 3      # 16.11.2026: PnP mit freier Brennweite lief bei fast ebenen Punkten ins Unendliche (Kamera 350 000 km entfernt, trotzdem 2 Flaechen >= 15 Inlier)
         if a.schreiben:
-            k_schreiben(dict(rahmen=(ST or {}).get("id"), rvec=p[:3].tolist(), t=p[3:6].tolist(), f_px=float(p[6]), cx=cx, cy=cy, k1=0.0, standort=C.tolist(), standort_xyz=[round(float(x), 3) for x in C], quelle=f"kamera_verfeinern.py: {len(inl)} Inlier auf {tragend} Waenden gegen {sorted(set(RF))[:6]}, Rest {np.median(err):.1f} px", tiefenspanne=round(tiefe_rel, 3), vertrauen=True, rest_px_median=float(np.median(err)), inlier_je_wand=je_wand))
+            k_schreiben(dict(rahmen=(ST or {}).get("id"), rahmen_verschiebung=[0.0, 0.0, 0.0], rvec=p[:3].tolist(), t=p[3:6].tolist(), f_px=float(p[6]), cx=cx, cy=cy, k1=0.0, standort=C.tolist(), standort_xyz=[round(float(x), 3) for x in C], quelle=f"kamera_verfeinern.py: {len(inl)} Inlier auf {tragend} Waenden gegen {sorted(set(RF))[:6]}, Rest {np.median(err):.1f} px", tiefenspanne=round(tiefe_rel, 3), vertrauen=True, rest_px_median=float(np.median(err)), inlier_je_wand=je_wand))
         return 0
     geschrieben = []
     def k_schreiben(kamera):

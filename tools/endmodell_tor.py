@@ -73,6 +73,32 @@ def element_bereich(e, ztop):
     return None
 
 
+FENSTER_RAND = 0.1     # m um den Fensterkasten (Gewaende-/Laibungskante im Bild, Kamerafehler ~1 dm wie abdeckung_bauteile RAND_R/3)
+FENSTER_W = (-0.15, 0.3)  # m: Laibung bis Tiefe + 0,15 m hinter der Wandebene, Sohlbank/Gewaende bis 0,3 m davor
+
+
+def fenster_teile(od, rand=FENSTER_RAND):
+    """SEHEN FUER JEDES FEATURE (30.11.2026, Befund 1130a: Fenster/Schlitze hatten keine Messzone, der Bestandsschutz in schlitze_wandbild landete bei 'kein Urteil'):
+    jedes GEBAUTE Fenster der Kette (audit/fenster_bau.json, <fid>.fenster[] mit u0/u1/z0/z1 im Wandrahmen o/d/n) -> Wandkasten-Zone.
+    -> [dict(name, geo, fassade, kasten {u0,u1,z0,z1} = Fensterkasten ohne Rand, herkunft)]. Gleiche Liste fuer endmodell_tor (Zone) und abdeckung_bauteile (Bauteil)."""
+    p = os.path.join(od, "audit", "fenster_bau.json")
+    try: J = json.load(open(p))
+    except Exception: return []
+    out = []
+    for fid, F in sorted((J or {}).items()):
+        if not isinstance(F, dict) or not all(k in F for k in ("o", "d", "n")): continue
+        for i, e in enumerate(F.get("fenster") or []):
+            try: u0, u1, z0, z1 = (float(e[k]) for k in ("u0", "u1", "z0", "z1"))
+            except (KeyError, TypeError, ValueError): continue
+            if u1 <= u0 or z1 <= z0: continue
+            t = float(e.get("tiefe") or 0.12) if isinstance(e.get("tiefe"), (int, float)) else 0.12
+            geo = dict(art="fassade", o=list(map(float, F["o"][:2])), d=list(map(float, F["d"][:2])), n=list(map(float, F["n"][:2])), u0=u0 - rand, u1=u1 + rand,
+                       w0=FENSTER_W[0] - t, w1=FENSTER_W[1], z0=z0 - rand, z1=z1 + rand)
+            out.append(dict(name=f"fenster_{fid}_u{_dm((u0 + u1) / 2)}_z{_dm(z0)}-{_dm(z1)}", geo=geo, fassade=fid, kasten=dict(u0=u0, u1=u1, z0=z0, z1=z1),
+                            herkunft=f"fenster_bau.json {fid}#{i}: {str(e.get('quelle') or '')[:60]}"))
+    return out
+
+
 def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5):
     """-> {zone: dict(geo, fassade, herkunft)} aus koerper_auto.json + elemente.json (siehe Kopf). bbox/ztop = Grundriss/Oberkante des fertigen Modells.
     Nicht als Zone: Bereiche hoeher als max_anteil x Modellhoehe (ganze Wand/ganzes Gebaeude = Stufe fototor) und Elemente, die einen schon gezonten
@@ -83,10 +109,10 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5):
     if daten and os.path.exists(fj):
         for F in json.load(open(fj)).get("fassaden") or []:
             if F.get("id") and all(k in F for k in ("o", "d", "n")): FA[F["id"]] = F
-    def dazu(nm, geo, fas, herkunft):
+    def dazu(nm, geo, fas, herkunft, kasten=None):
         if geo["z1"] - geo["z0"] < min_hoehe or geo["z1"] - geo["z0"] > max_anteil * max(ztop, 1e-6): return
         nm = re.sub(r"[^a-z0-9_-]+", "_", nm.lower())
-        if nm not in out: out[nm] = dict(geo=geo, fassade=fas, herkunft=herkunft)
+        if nm not in out: out[nm] = dict(geo=geo, fassade=fas, herkunft=herkunft, **({"kasten": kasten} if kasten else {}))
     kp = os.path.join(od, "audit", "koerper_auto.json")
     if os.path.exists(kp):
         for h in json.load(open(kp)).get("haufen") or []:
@@ -120,6 +146,7 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5):
                 dazu(f"{art}_{F['id']}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}")
             else:
                 dazu(f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}", scheibe(bbox, zb[0], zb[1]), None, f"elemente.json#{i}")
+    for t_ in fenster_teile(od): dazu(t_["name"], t_["geo"], t_["fassade"], t_["herkunft"], t_["kasten"])   # 30.11.2026: je gebautem Fenster eine Zone
     return out
 
 
@@ -301,7 +328,10 @@ def main(argv=None):
     if BA:
         nb = RP.naechste_runde_bauart(os.path.join(os.path.dirname(aus), "naechste_runde.json"), U["zonen"], quelle=aus)
         print(f"NAECHSTE RUNDE (Bauart): {nb} Zonen 'bauart unvollstaendig' -> {os.path.join(os.path.dirname(aus), 'naechste_runde.json')}")
-    for z, e in U["zonen"].items(): e["herkunft"] = (Z_.get(z) or {}).get("herkunft")
+    for z, e in U["zonen"].items():
+        e["herkunft"] = (Z_.get(z) or {}).get("herkunft")
+        for q_ in ("fassade", "kasten"):                                          # 30.11.2026: Wandkasten im Bericht - schlitze_wandbild (Bestandsschutz) ordnet Fenster zu
+            if (Z_.get(z) or {}).get(q_): e[q_] = Z_[z][q_]
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U)
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  Praez {e['praez']:.3f} F1 {e['f1']:.3f} ({e['n']} Fotos)" if "praez" in e else f"  {e.get('grund', '')}") + (f"  Bestand {e['bestand']}" if e.get("bestand") else ""))

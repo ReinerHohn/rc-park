@@ -96,6 +96,34 @@ def setzen(mp, st):
     d["aktuell"] = st; os.makedirs(mp, exist_ok=True); __import__("json_sicher").schreiben(os.path.join(mp, RAHMEN_DATEI), d); return d
 
 
+def _rodrigues(rv):
+    """Drehvektor -> Drehmatrix (wie cv2.Rodrigues, ohne cv2)."""
+    r = np.asarray(rv, float).ravel(); th = float(np.linalg.norm(r))
+    if th < 1e-12: return np.eye(3)
+    k = r / th; Kx = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sin(th) * Kx + (1 - np.cos(th)) * Kx @ Kx
+
+
+def modellrahmen(k):
+    """Kamera k (K-Datei 'kamera') -> Kopie im MODELLRAHMEN (STL x Massstab, ohne Verschiebung): t_m = t + R T_, rahmen_verschiebung = [0, 0, 0] (30.11.2026).
+    Benutzt von kamera_verfeinern (Referenzen, Start) und kameras_nachtragen (Anker). Konvention aller Werkzeuge: Pixel = proj(R (X_modell + T_) + t), T_ = rahmen_verschiebung (fassade_ortho, foto_diff, fassaden_kette ...) = proj(R X_modell + t_m).
+    VORHER rechneten kamera_verfeinern und kameras_nachtragen mit t der Referenz direkt gegen das Modell (Tiefenbild aus mm, Strahl ab -R^T t) und schrieb das Ergebnis OHNE
+    rahmen_verschiebung: bei T_ != 0 lag jede abgeleitete Kamera um T_ neben ihren Buendel-Schwestern (Schwabentor 1129a: Rahmen 015c3015c572, T_ z 0,039 ->
+    Standort abgeleitet 3,9 cm zu hoch, Einzelbilder ov_0035/0044/0037 eine 5-cm-Zelle versetzt) und die Werkzeuge lasen den fehlenden Schluessel verschieden
+    (fassade_ortho 0, foto_diff Unterkante des STL). JETZT: Referenzen/Start im Modellrahmen, Ergebnis mit rahmen_verschiebung [0,0,0] - der Messrahmen haengt nicht
+    mehr am Kameratyp. Ohne Schluessel (alte abgeleitete Kamera): unveraendert (ihr Rahmen ist unbekannt; im gueltigen Rahmen sind das nur Kameras dieses Werkzeugs)."""
+    if not isinstance(k, dict) or "rvec" not in k or "t" not in k: return k
+    T = k.get("rahmen_verschiebung")
+    if T is None: return k
+    T = np.asarray(T, float)
+    out = dict(k)
+    if np.any(T != 0):
+        R = _rodrigues(k["rvec"]); out["t"] = (np.asarray(k["t"], float) + R @ T).tolist()
+        if k.get("standort") is not None: out["standort"] = (np.asarray(k["standort"], float) - T).tolist()
+    out["rahmen_verschiebung"] = [0.0, 0.0, 0.0]
+    return out
+
+
 def abgeleitet(k):
     """Kamera aus Nachholen/Nachziehen (nicht Buendel, nicht Handkalibrierung)."""
     if not isinstance(k, dict): return False
