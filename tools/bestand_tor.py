@@ -28,7 +28,7 @@ des Bestands 'eingang_masse', Sprung > Toleranz = rot), Bestwert ohne Messung = 
 --nur_eingang = nur dieser Diff (CPU, Kettenstufe 'bestand_diff'); --gegen <objekt.json> = zusaetzlich gegen einen anderen Lauf (z. B. 1120), nur Bericht.
 rc: 0 = kein Rueckschritt (ggf. fortgeschrieben), 2 = kein Urteil (kein Bestand -> angelegt, oder < min_fotos), 5 = BESTAND RUECKSCHRITT, 1 = Absturz.
 """
-import sys, os, json, argparse, hashlib, shutil, tempfile, time
+import sys, os, json, argparse, hashlib, shutil, tempfile, time, collections
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER); sys.path.insert(0, HIER)
@@ -507,7 +507,9 @@ def _main(argv=None):
         nt = teile_ausschneiden(stl, obj, Z_, td)
         print(f"Zonen aus der Erkennung: {len(Z_)}, im Modell ausgeschnitten {nt}")
         fotos_z = {z: e["fotos"] for z, e in Z_.items()}; geos = {z: e["geo"] for z, e in Z_.items()}
-        if a.max_fotos and TB_: fotos_z = {z: list(ff)[:a.max_fotos] for z, ff in fotos_z.items()}   # 30.11.2026 KURZKETTE (tools/kurzkette.py): wenige Fotos je Zone, nur im Teilbau
+        if a.max_fotos and TB_:   # 30.11.2026 KURZKETTE (tools/kurzkette.py), nur im Teilbau: je Zone die N Fotos ihres Satzes, die in den meisten Zonen vorkommen (Vereinigung 23 -> 15 Fotos = weniger Renderings)
+            h_ = collections.Counter(f for ff in fotos_z.values() for f in ff)
+            fotos_z = {z: sorted(ff, key=lambda f: (-h_[f], f))[:a.max_fotos] for z, ff in fotos_z.items()}
         neu = messen(op, td, stl, fotos_z)
     if a.messung: neu = {z: v for z, v in neu.items() if wahl_(z)}; fotos_z = {z: v for z, v in fotos_z.items() if wahl_(z)}
     if TB_ and (a.anlegen or not B):

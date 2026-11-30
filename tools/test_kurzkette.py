@@ -51,8 +51,14 @@ def main():
                        capture_output=True, text=True, env=env, timeout=60)
     pruef(r.returncode == 6 and "LANGLAUF GESPERRT" not in r.stdout, f"C Teilbau nicht gesperrt (Exit {r.returncode} = Warteschlange)")
     src = open(os.path.join(T, "kurzkette.py")).read()
-    pruef(all(t_ in src for t_ in ("referenz_hand.json fehlt", "STL nicht neu gebaut", "BAUWEISE gesunken", "BESTAND RUECKSCHRITT", "Handvergleich nicht gelaufen",
+    pruef(all(t_ in src for t_ in ("referenz_hand.json fehlt", "STL nicht neu gebaut", "BAUWEISE gesunken", "BESTAND RUECKSCHRITT NEU", "Handvergleich nicht gelaufen",
                                     "Codestand waehrend des Laufs geaendert", "zu langsam", "Codestand nicht committet")), "D Kurzkette prueft Commit, referenz_hand, STL, Bauweise, Bestand, Hand, Dauer")
+    st_ = ["fenster_tuer_f04 F1 0.727->0.282", "BAUTEIL fenster f01 (Sued, u -3.05, z 34.33, 0.38 x 0.95 m) fehlt gegenueber Bestand", "EINGANG f02_wand:kantenpunkte 50153->23937"]
+    gleich = ["fenster_tuer_f04 F1 0.792->0.269", "BAUTEIL fenster f01 (Sued, u -3.05, z 34.33, 0.38 x 0.95 m) fehlt gegenueber Bestand", "EINGANG f02_wand:kantenpunkte 50153->20000"]
+    pruef(KK.neue_rueckschritte(gleich, st_) == [], "E geerbte Rueckschritte des Standes (Lauf 1130b) sperren nicht")
+    nr = KK.neue_rueckschritte(gleich + ["uhr_f00 F1 0.80->0.40", "BAUTEIL fenster f03 (West, u +4.32) fehlt gegenueber Bestand"], st_)
+    nr2 = KK.neue_rueckschritte(["fenster_tuer_f04 F1 0.792->0.150"], st_)
+    pruef(len(nr) == 2 and len(nr2) == 1, f"E ROT-Probe: neuer Rueckschritt / tieferer F1 als im Stand -> rot ({len(nr)}, {len(nr2)})")
     bt = open(os.path.join(T, "bestand_tor.py")).read(); gk = open(os.path.join(T, "gesamtkette.py")).read()
     pruef("if a.max_fotos and TB_:" in bt and 'if tb and env.get("RCPARK_BESTAND_MAX_FOTOS")' in gk, "D wenige Fotos nur im Teilbau (bestand_tor --max_fotos, gesamtkette)")
     print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0

@@ -2065,6 +2065,12 @@
    "wert": 4000,
    "beleg": "Nutzer 30.11. (Warteschlange); Grenzwert ANNAHME 30.11.: Haelfte der Kettenbuchung 7000-11000 MiB - sollte aus gemessener RAM-Spitze je Job folgen; Wert in tools/entscheidungen.json",
    "wirkung": "welcher Job als 'schwer' zaehlt (RAM-Buchung), keine Wirkung auf die Gestalt"
+  },
+  "tools/kurzkette.py:F1_TOL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 30.11.: Kurzkette misst 3 statt 8 Fotos je Zone; Lauf 1130b vs Kurzkette fenster_tuer_f04 0.282 vs 0.269 (Streuung 0.013). Sollte aus der Streuung der Fotohaelften je Zone folgen",
+   "wirkung": "Kurzketten-Sperre: geerbter F1-Rueckschritt gilt als neu, wenn tiefer als Stand - F1_TOL; keine Wirkung auf die Gestalt"
   }
  },
  "weitere": [

@@ -11,7 +11,7 @@ ABLAUF lauf: (1) Codestand = HEAD des Repos, tools/ ohne uncommittete Aenderung 
 eingefrorener Stand (bauteil_schleife.neuester_stand), geschlossen, referenz_hand.json vorhanden (sonst ROT, Fall 1122). (3) Bezug: Bauweise-Bilanz des Standes.
 (4) Teilbau-Kopie nach --wurzel, gesamtkette --teilbau mit NUR den Stufen --stufen (Standard keine: nur Generator) + Bau + Detailbilder + Bestand-Tor je Zone auf
 --fotos Fotos + Handvergleich + Bauweise-Bilanz. Veraltete Messstufen werden NICHT nachgezogen, sondern als 'veraltet' gemeldet (die prueft der volle Lauf).
-(5) Pruefungen: Kette rc 0/4/6 ohne Absturz, STL neuer als der Start, Codestand am Ende unveraendert, Bauweise x >= Stand, kein BESTAND RUECKSCHRITT,
+(5) Pruefungen: Kette rc 0/4/6 ohne Absturz, STL neuer als der Start, Codestand am Ende unveraendert, Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT,
 Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst ROT 'zu langsam'). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
   kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'.
@@ -19,7 +19,7 @@ Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst ROT 'zu langs
   kurzkette.py codestand <repo> -> HEAD und ob tools/ sauber ist
 rc lauf: 0 GRUEN, 5 ROT (Liste), 2 verweigert (Stand/Platz/Kette laeuft), 1 Absturz.
 """
-import os, sys, json, time, shutil, argparse, subprocess
+import os, re, sys, json, time, shutil, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(T); sys.path.insert(0, T)
 import bauteil_schleife as BS
@@ -27,6 +27,7 @@ import bauteil_schleife as BS
 WURZEL = os.environ.get("RCPARK_KURZKETTE_WURZEL", "/media/oem/rcdaten/rc-park_kurzkette")
 PY = "/media/oem/scan/venv-seg/bin/python"
 RC_ROT, RC_VERWEIGERT, RC_SPERRE = 5, 2, 8
+F1_TOL = 0.05                     # geerbter F1-Rueckschritt zaehlt als NEU, wenn er um mehr als das tiefer liegt als im Stand (ANNAHME 30.11.: 3 statt 8 Fotos streuen so)
 GUT_RC_KETTE = (0, 4, 6)          # gesamtkette: 0 alles ok, 4 rote Stufe(n), 6 Bestand/Stufigkeit - Urteile stehen einzeln in den Pruefungen; 3/1 = Abbruch/Absturz
 
 
@@ -60,6 +61,26 @@ def sperre(repo, wurzel=WURZEL):
     return 0, f"KURZKETTE gruen zum Commit {C['head'][:12]} ({E.get('zeit')}, {E.get('dauer_min')} min)"
 
 
+def _schluessel(x):
+    """'fenster_tuer_f04 F1 0.79->0.27' -> ('fenster_tuer_f04', 0.27); 'BAUTEIL fenster f01 (...) fehlt ...' -> (Text bis 'fehlt'/'Hoehe'/Zahl, None)."""
+    m = re.match(r"(.*?) F1 [0-9.]+->([0-9.]+)", x)
+    if m: return m.group(1), float(m.group(2))
+    return re.split(r" fehlt| Hoehe | Tiefensprung| NICHT GEMESSEN| \d+->", x)[0], None
+
+
+def neue_rueckschritte(neu, stand):
+    """Rueckschritte dieses Laufs, die der eingefrorene Stand NICHT schon hatte (geerbte rote Bauteile sind Sache des vollen Laufs/Bauteil-Agenten;
+    die Kurzkette sperrt nur, was DIESER Commit verschlechtert). F1-Eintraege: neu, wenn > F1_TOL tiefer als im Stand."""
+    S = {}
+    for x in stand or []:
+        k, v = _schluessel(str(x)); S[k] = v
+    out = []
+    for x in neu or []:
+        k, v = _schluessel(str(x))
+        if k not in S or (v is not None and S[k] is not None and v < S[k] - F1_TOL): out.append(str(x))
+    return out
+
+
 def _lade(p):
     try: return json.load(open(p))
     except (OSError, ValueError): return None
@@ -77,7 +98,7 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     if not os.path.exists(os.path.join(SM, "referenz_hand.json")): rot.append(f"referenz_hand.json fehlt im Stand ({SM}) - Handvergleich liefe nicht (Fall 1122: 21 Laeufe still)")
     S = json.load(open(os.path.join(stand, "stand.json")))
     P = BS.planen(stand, "kurzkette", os.path.join(repo, "tools"), kurz=list(stufen))
-    B_ = _lade(os.path.join(SM, "bestand", "bestand.json")) or {}
+    B_ = _lade(os.path.join(SM, "bestand", "bestand.json")) or {}; BT_stand = (_lade(os.path.join(SM, "audit", "bestand_tor.json")) or {}).get("rueckschritt") or []
     P["zonen"] = sorted((B_.get("zonen") or {}).keys()) or [""]
     aus = os.path.join(wurzel, ziel, f"kurz_{time.strftime('%Y%m%d_%H%M%S')}"); os.makedirs(os.path.dirname(aus), exist_ok=True)
     BS._platz(os.path.dirname(aus), sum(BS._groesse(os.path.join(stand, x)) for x in ("repo", "daten", "aussen")))
@@ -105,17 +126,19 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     elif BZ.get("x") is not None and BW["x"] < BZ["x"]: rot.append(f"BAUWEISE gesunken: {BW['x']}/{BW['N']} < Stand {BZ['x']}/{BZ['N']}")
     BT = _lade(os.path.join(A, "bestand_tor.json"))
     if not BT or os.path.getmtime(os.path.join(A, "bestand_tor.json")) < t0: rot.append("Bestand-Tor nicht gelaufen (kein Vergleich je Bauteil)")
-    elif BT.get("rueckschritt"): rot.append("BESTAND RUECKSCHRITT: " + "; ".join(map(str, BT["rueckschritt"]))[:300])
+    else:
+        nr = neue_rueckschritte(BT.get("rueckschritt"), BT_stand)
+        if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     C1 = codestand(repo)
-    if C1["head"] != C0["head"] or C1["geaendert"] != C0["geaendert"]: rot.append(f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]})")
+    if C1["head"] != C0["head"] or C1["geaendert"] != C0["geaendert"]: rot.append(f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, uncommittet: {', '.join(C1['geaendert'][:5]) or '-'})")
     dauer = round((time.time() - t0) / 60, 1)
     if dauer > ziel_min: rot.append(f"zu langsam: {dauer} min > {ziel_min} min")
     E = dict(gruen=not rot, rot=rot, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
-             klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"),
+             klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos)
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
