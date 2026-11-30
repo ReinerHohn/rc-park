@@ -200,7 +200,7 @@ def rueckprojektion_laden(pfad):
     out = []
     for nm, e in (Zs.items() if isinstance(Zs, dict) else []):
         if not isinstance(e, dict): continue
-        g = e.get("geo") or e.get("kasten") or {}
+        g = e["kasten"] if isinstance(e.get("kasten"), dict) and "u0" in e["kasten"] else (e.get("geo") or {})   # Fensterzone: Kasten ohne Rand (endmodell_tor.fenster_teile)
         fas = e.get("fassade") or g.get("fassade")
         if isinstance(g, dict) and fas and all(x in g for x in ("u0", "u1", "z0", "z1")):
             out.append(dict(fassade=fas, u0=float(g["u0"]), u1=float(g["u1"]), z0=float(g["z0"]), z1=float(g["z1"]), urteil=e.get("urteil"), befunde=list(e.get("befunde") or []), zone=nm))

@@ -61,7 +61,7 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kamera_rahmen as KR; ST = KR.aktuell(mp)
     def kam(n):                                                           # 23.11.2026: Anker nur im gueltigen Rahmen (kamera_rahmen.py; 1122q-Kameras im alten Rahmen verzogen die Abbildung)
         if not os.path.exists(kdatei(n)): return None
-        k = json.load(open(kdatei(n))).get("kamera"); return k if isinstance(k, dict) and "rvec" in k and not KR.veraltet(k, mp, kdatei(n), ST) else None
+        k = json.load(open(kdatei(n))).get("kamera"); return KR.modellrahmen(k) if isinstance(k, dict) and "rvec" in k and not KR.veraltet(k, mp, kdatei(n), ST) else None   # 30.11.2026: Anker im MODELLRAHMEN (kamera_rahmen.modellrahmen)
     alt_s, alt_m, neu = [], [], []
     for im in rec.images.values():
         if not im.has_pose: continue
@@ -91,7 +91,7 @@ def main():
         if not orig[0].startswith(fd): ziel = os.path.join(fd, os.path.basename(orig[0])); os.path.lexists(ziel) or os.symlink(os.path.realpath(orig[0]), ziel); orig = [ziel]
         b = cv2.imread(orig[0])
         if b is None: continue
-        f = b.shape[1] / cam.width; p = list(cam.params); K = dict(rvec=cv2.Rodrigues(Rm)[0].ravel().tolist(), t=(-Rm @ Cm).tolist(), f_px=p[0] * f, cx=p[1] * f, cy=p[2] * f, k1=float(p[3]) if len(p) > 3 else 0.0,
+        f = b.shape[1] / cam.width; p = list(cam.params); K = dict(rvec=cv2.Rodrigues(Rm)[0].ravel().tolist(), t=(-Rm @ Cm).tolist(), rahmen_verschiebung=[0.0, 0.0, 0.0], f_px=p[0] * f, cx=p[1] * f, cy=p[2] * f, k1=float(p[3]) if len(p) > 3 else 0.0,
                                                                  standort=Cm.tolist(), standort_xyz=[round(float(x), 3) for x in Cm], quelle=f"nachregistriert ({os.path.basename(os.path.dirname(os.path.abspath(a.sparse)))}), Abbildung aus {int(gut.sum())} gemeinsamen Kameras, Rest {np.median(rest[gut]):.2f} m", punkte3d=int(im.num_points3D), rahmen=(ST or {}).get("id"))
         d = json.load(open(kdatei(im.name))) if os.path.exists(kdatei(im.name)) else dict(foto=stem, seite="unbekannt", punkte={}, linien={})
         if isinstance(d.get("kamera"), dict) and "rvec" in d["kamera"] and not KR.veraltet(d["kamera"], mp, kdatei(im.name), ST): d["kamera_vorher"] = d["kamera"]
