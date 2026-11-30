@@ -32,6 +32,8 @@ METRIK_V3 = "v3_sigma_fest_wolkenverdeckung_festbereich"
 
 
 _RAHMEN = {}
+_FD_MAIN_ECHT = FD.main
+_RASTER_ECHT = RK.dreiecke_rastern   # durchlauf1_gpu: nur der echte Rasterer liefert Tensoren direkt (Tests ersetzen ihn)
 
 
 def rahmen(stl, obj, kk):
@@ -124,15 +126,21 @@ def pos_nahe(pos):
     _POS_NAHE.clear(); _POS_NAHE[k] = (pos, out); return out
 
 
+_FEIN_C = {}
+
+
 def feinkanten_foto(gray, roi):
     """Fotokanten in VOLLER Aufloesung ohne 0,18-m-Glaettung: Canny auf leicht geglaettetem Grau (sigma 1), Schwellen adaptiv im ROI
     (hoch = 80. Perzentil des Gradientenbetrags im ROI, tief = 0,5 x hoch). roi = bool-Karte."""
-    g = cv2.GaussianBlur(gray, (0, 0), 1.0); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
-    mag = np.hypot(gx, gy)[roi]
+    k = id(gray)   # 30.11.2026: Glaettung/Sobel/Betrag je Foto einmal (vorher je Teil auf dem ganzen Ausschnitt neu; gleiche Rechnung)
+    if _FEIN_C.get("k") != k or _FEIN_C.get("ref") is not gray:
+        g = cv2.GaussianBlur(gray, (0, 0), 1.0); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+        _FEIN_C.clear(); _FEIN_C.update(k=k, ref=gray, mag=np.hypot(gx, gy), g8=cv2.convertScaleAbs(g)); del gx, gy
+    mag = _FEIN_C["mag"][roi]
     if mag.size < 100: return np.zeros(gray.shape, bool)
     hi = float(np.percentile(mag, 80)); hi = max(hi, 8.0)
     # Schwellen in Sobel-3x3-Einheiten (L2), dieselbe Skala wie mag
-    return cv2.Canny(cv2.convertScaleAbs(g), 0.5 * hi, hi, L2gradient=True) > 0
+    return cv2.Canny(_FEIN_C["g8"], 0.5 * hi, hi, L2gradient=True) > 0
 
 
 def flecken(maske, pos, n=3, min_px=40):
@@ -142,9 +150,10 @@ def flecken(maske, pos, n=3, min_px=40):
     k, lab, st, _ = cv2.connectedComponentsWithStats(mm, 8)
     out = []
     for i in np.argsort(-st[1:, cv2.CC_STAT_AREA])[:n] + 1:
-        sel = (lab == i) & maske
+        x_, y_, w_, h_ = (int(v) for v in st[i, :4]); B = (slice(y_, y_ + h_), slice(x_, x_ + w_))   # 30.11.2026: nur im Fleck-Kasten (ausserhalb ist lab != i) -> gleiche Pixel, gleiche Reihenfolge
+        sel = (lab[B] == i) & maske[B]
         if sel.sum() < min_px: continue
-        p = pos[sel]; p = p[np.isfinite(p).all(1)]
+        p = pos[B][sel]; p = p[np.isfinite(p).all(1)]
         out.append({"px": int(sel.sum()), "xyz": np.round(np.median(p, 0), 2).tolist() if len(p) else None,
                     "bbox_px": [int(st[i, 0]), int(st[i, 1]), int(st[i, 2]), int(st[i, 3])]})
     return out
@@ -164,6 +173,144 @@ def teil_kern(vis, SMC, mkp, fkp, dF, dM, schwelle, min_px, festbereich, sicht_m
     if fk_t.sum() < min_px or (mk_t.sum() < min_px and not festbereich): return None
     return dict(ms=ms, mk_t=mk_t, fk_t=fk_t, ok_m=dF[mk_t] < schwelle, ok_f=dM[fk_t] < schwelle, **({"sicht_maske": round(frei, 3)} if frei is not None else {}))
 
+
+
+def durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL, VERD, C_kam, FEIN, GROESSE, sichtbar):
+    """Durchlauf 1 (sichtbare Pixel je Teil) wie die alte Schleife in main, aber die Vollbildmasken (Teiltiefe, fin, vis, Wolkenverdeckung, Vorher-Teil)
+    bleiben auf der GPU; zur CPU gehen nur die Ausschnitte (Rasterausschnitt des Teils, +2 px fuer Groesse). Gleiche float32-Rechnung -> bitgleich
+    (30.11.2026: vorher je Teil und Foto 2-3 Vollbild-Downloads 12-24 MP + numpy-Vollbildmasken auf einem Kern = Hauptlaufzeit)."""
+    import torch
+    dev = "cuda" if torch.cuda.is_available() else "cpu"; echt = RK.dreiecke_rastern is _RASTER_ECHT and dev == "cuda"   # Tests ersetzen den Rasterer (numpy) -> torch-CPU
+    def tiefe(mm):
+        if echt: return RK.dreiecke_rastern(mm, R, t, f, cx, cy, W, H, nur_tiefe=True, tiefe_torch=True)[0]
+        return torch.as_tensor(np.asarray(RK.dreiecke_rastern(mm, R, t, f, cx, cy, W, H, nur_tiefe=True)[0]), device=dev)
+    def tiefe_fid(mm):
+        if echt: return RK.dreiecke_rastern(mm, R, t, f, cx, cy, W, H, als_torch=True, tiefe_torch=True, ohne_pos=True)[:2]
+        r = RK.dreiecke_rastern(mm, R, t, f, cx, cy, W, H); return torch.as_tensor(np.asarray(r[0]), device=dev), torch.as_tensor(np.asarray(r[1]), device=dev)
+    dvt = torch.as_tensor(np.asarray(dv), device=dev); ymin = xmin = 1 << 30; ymax = xmax = -1
+    sk = obj.get("stl_massstab", 87) / 1000.0
+    for tp in teile:
+        name = os.path.basename(tp)[:-4]
+        if name not in TM:
+            m = trimesh.load(tp, force="mesh")
+            if not isinstance(m, trimesh.Trimesh) or len(m.faces) == 0: TM[name] = None; continue
+            m.apply_scale(sk); TM[name] = m
+        if TM[name] is None: continue
+        m = TM[name].copy(); m.apply_translation(tr)
+        dp = tiefe(m)
+        fin = torch.isfinite(dp); vis = fin & (dp <= dvt * 1.003 + 0.03); vis_eigen = None
+        vw = 0; vd = None
+        if zc is not None:
+            vd = VERD.verdeckt(zc, dp, ZL, a.wolke_abs, a.wolke_rel, a.wolke_schliess) & vis; vw = int(vd.sum()); vis &= ~vd
+        finu = fin
+        if GROESSE: vis_eigen = vis.clone()
+        if a.bereich_von:
+            if name not in TV:
+                pv = os.path.join(a.bereich_von, name + ".stl"); mv_ = trimesh.load(pv, force="mesh") if os.path.exists(pv) else None
+                if isinstance(mv_, trimesh.Trimesh) and len(mv_.faces): mv_.apply_scale(sk)
+                else: mv_ = None
+                TV[name] = mv_
+            if TV[name] is not None:
+                mv2 = TV[name].copy(); mv2.apply_translation(tr); dpv = tiefe(mv2)
+                finv = torch.isfinite(dpv); visv = finv & (dpv <= dvt * 1.003 + 0.03)
+                if zc is not None: visv &= ~VERD.verdeckt(zc, dpv, ZL, a.wolke_abs, a.wolke_rel, a.wolke_schliess)
+                vis = vis | visv; finu = fin | finv; del dpv, finv, visv
+        if int(vis.sum()) < 200: continue
+        ry, rx = torch.nonzero(finu.any(1)).flatten(), torch.nonzero(finu.any(0)).flatten()
+        by0, by1, bx0, bx1 = int(ry[0]), int(ry[-1]) + 1, int(rx[0]), int(rx[-1]) + 1
+        B = (slice(by0, by1), slice(bx0, bx1)); vis_c = vis[B].cpu().numpy()
+        mf = None
+        if FEIN:
+            d2, fid2 = tiefe_fid(m)
+            fn = np.asarray(TM[name].face_normals, np.float32)
+            mf = feinkanten_modell(d2[B].cpu().numpy(), fid2[B].cpu().numpy(), fn); del d2, fid2
+            zt = float(np.median(dp[B].cpu().numpy()[vis_c])); mf = (mf, FEIN_TOL_M * f / max(zt, 1e-3))
+        gr = None
+        if GROESSE and vis_eigen is not None and int(vis_eigen.sum()) >= 200:
+            gy0, gy1, gx0, gx1 = max(0, by0 - 2), min(H, by1 + 2), max(0, bx0 - 2), min(W, bx1 + 2); G = (slice(gy0, gy1), slice(gx0, gx1))
+            gr = dict(box=(gy0, gy1, gx0, gx1), fin=fin[G].cpu().numpy(), vis=vis_eigen[G].cpu().numpy(),
+                      dp=dp[G].cpu().numpy().astype(np.float32), dv=np.asarray(dv[gy0:gy1, gx0:gx1], np.float32))
+        _bl = C_kam - m.centroid; _bl = (_bl / (np.linalg.norm(_bl) + 1e-12)).round(3).tolist()
+        sichtbar[name] = dict(blick=_bl, gr=gr, mf=mf, vis=vis_c, vd=vd[B].cpu().numpy() if (a.bilder and zc is not None) else None, vw=vw, box=(by0, by1, bx0, bx1))
+        ymin, ymax, xmin, xmax = min(ymin, by0), max(ymax, by1), min(xmin, bx0), max(xmax, bx1)
+        del dp, fin, vis, vd, finu, vis_eigen
+    del dvt
+    return ymin, ymax, xmin, xmax
+
+
+ARB_RAM_MB = 2500    # gemessen 30.11.2026 (Kindprozess 24-MP-Fotos, Schwabentor 27 Zonen): RSS-Spitze je Kind, siehe Bericht
+ARB_VRAM_MB = 1500   # VRAM-Spitze je Kind (Vollbild-Raster float64 + Paarpuffer; Block passt sich dem freien VRAM an, Ergebnis bitgleich)
+
+
+def arbeiter_zahl(wunsch):
+    """Zahl der Kindprozesse: Zahl oder 'auto' = min(4, P-Kerne/4, freier RAM / ARB_RAM_MB, (freier VRAM - Reserve) / ARB_VRAM_MB), mind. 1."""
+    if str(wunsch) != "auto": return max(1, int(wunsch))
+    if RK.dreiecke_rastern is not _RASTER_ECHT or FD.main is not _FD_MAIN_ECHT: return 1   # Ersetzungen im Prozess (Tests) sehen Kinder nicht -> ein Prozess
+    try:
+        ram = int(next(l for l in open("/proc/meminfo") if l.startswith("MemAvailable")).split()[1]) // 1024
+        import subprocess as _sp
+        vr = float(_sp.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout.split()[0])
+        gmb = os.environ.get("RCPARK_GPU_MB")   # Kettenbuchung (stufen_parallel): Deckel fuer diesen Prozess
+        if gmb: vr = min(vr, float(gmb))
+        kerne = len(os.sched_getaffinity(0))
+        return max(1, min(4, kerne // 4, (ram - 1500) // ARB_RAM_MB, int((vr - 500) // ARB_VRAM_MB)))
+    except Exception: return 1
+
+
+def _kind_starten(args, env):
+    """Kindprozess starten (Test ersetzt das durch einen Aufruf im selben Prozess)."""
+    import subprocess as _sp
+    return _sp.Popen([sys.executable, "-W", "ignore", "-I", os.path.abspath(__file__)] + args, env=env, cwd=R0)
+
+
+def kinder_messen(argv_liste, a, offen, n, erg, teil_namen, TEIL):
+    """Fotos 'offen' reihum auf n Kindprozesse (teil_fotoform --arbeiter 1, eigene --aus mit Wiederaufnahme) verteilen und die Ergebnisse in
+    FOTOREIHENFOLGE einsortieren: erg["fotos"], erg["teile"][teil][foto] (je Foto in Teilreihenfolge wie die Schleife), Stoermasken-Listen -> gleicher Bericht
+    wie der Einzelprozess (gleiche Schluesselreihenfolge, gleiche Zahlen)."""
+    import tempfile as _tf
+    basis = (a.aus + ".kind") if a.aus else os.path.join(_tf.mkdtemp(prefix="tff_kind_", dir="/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan/rc-park_tmp") else None), "k")
+    kerne = sorted(os.sched_getaffinity(0)); p_kerne = [c for c in kerne if c < 16] or kerne   # P-Kerne 0-15 (Rechner-Regel: CPU-Jobs nicht auf E-Kerne)
+    faeden = max(1, len(p_kerne) // n)
+    env = dict(os.environ, RCPARK_GPU_SLOT=os.environ.get("RCPARK_GPU_SLOT") or "kind", TFF_KIND_FAEDEN=str(faeden), OMP_NUM_THREADS=str(faeden),
+               PYTORCH_CUDA_ALLOC_CONF=os.environ.get("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True"))
+    if os.environ.get("RCPARK_GPU_MB"): env["RCPARK_GPU_MB"] = str(int(float(os.environ["RCPARK_GPU_MB"]) // n))
+    procs = []
+    print(f"teil_fotoform: {len(offen)} Fotos auf {n} Kindprozesse ({faeden} Faeden je Kind, Kerne {p_kerne[0]}-{p_kerne[-1]})", flush=True)
+    for i in range(n):
+        fs = offen[i::n]
+        if not fs: continue
+        aus_i = f"{basis}{i}.json"
+        pr = _kind_starten(argv_liste + ["--fotos", ",".join(fs), "--aus", aus_i, "--arbeiter", "1"], env)
+        try:
+            if pr.pid: os.sched_setaffinity(pr.pid, p_kerne)
+        except OSError: pass
+        procs.append((pr, aus_i, fs))
+    fehler = []
+    for pr, aus_i, fs in procs:
+        if pr.wait() != 0: fehler.append(f"Kind {aus_i}: rc {pr.returncode}")
+    if fehler: raise RuntimeError("teil_fotoform Kindprozesse fehlgeschlagen: " + "; ".join(fehler))
+    K = {}
+    for pr, aus_i, fs in procs:
+        e_ = json.load(open(aus_i))
+        if e_.get("stl_sha") != erg["stl_sha"]: raise RuntimeError(f"Kind {aus_i}: anderes STL")
+        for nr in fs: K[nr] = e_
+    reihe = list(teil_namen) + [n_ for n_ in (erg.get("phantom") or []) if n_ not in teil_namen]
+    for nr in offen:
+        e_ = K[nr]
+        if nr in e_["fotos"]: erg["fotos"][nr] = e_["fotos"][nr]
+        for k_ in ("stoermaske_fehlt", "stoermaske_genutzt"):
+            if k_ in erg and nr in (e_.get(k_) or []): erg[k_].append(nr)
+        for name in reihe:
+            if "stoermaske_ausgeschlossen" in erg and nr in ((e_.get("stoermaske_ausgeschlossen") or {}).get(name) or {}):
+                erg["stoermaske_ausgeschlossen"].setdefault(name, {})[nr] = e_["stoermaske_ausgeschlossen"][name][nr]
+            v = (e_["teile"].get(name) or {}).get(nr)
+            if isinstance(v, dict): erg["teile"].setdefault(name, {})[nr] = v
+    if TEIL:
+        with open(TEIL + ".neu", "w") as f_: json.dump(erg, f_, ensure_ascii=False)
+        os.replace(TEIL + ".neu", TEIL)
+    for pr, aus_i, fs in procs:
+        for q in (aus_i, aus_i + ".teil"):
+            if os.path.exists(q): os.remove(q)
 
 def stoermaske_standard():
     """Standard des Schalters --stoermaske: seit 29.11.2026 'an' (tools/stoer_sicht.modus, RCPARK_STOERMASKE=aus = alter Weg fuer A/B).
@@ -208,7 +355,13 @@ def main(argv=None):
     ap.add_argument("--wolke_schliess", type=int, default=int(os.environ.get("RCPARK_WOLKE_SCHLIESS", "10")), help="Schliessradius in Zellen (Luecken zwischen verdeckenden Wolkenpunkten fuellen)")
     ap.add_argument("--bereich_von", help="Teile-Verzeichnis VORHER (STLs gleichen Namens): Teilbereich (ROI) = Vereinigung aus vorher- und nachher-Teil, Recall zaehlt Fotokanten in der Vereinigung "
                     "(Schrumpf-Falle: gekuerztes Teil -> weniger Fotokanten im Bereich -> F1 steigt trivial). Verdeckung des Vorher-Teils gegen das NACHHER-Modell (ANNAHME: Verdecker unveraendert)")
+    ap.add_argument("--arbeiter", default=os.environ.get("RCPARK_TFF_ARBEITER", "auto"),
+                    help="30.11.2026 Laufzeit: Fotos parallel in N Kindprozessen (je Foto unabhaengig, Bericht bitgleich, tools/test_teil_fotoform_gpu.py); "
+                         "auto = nach freiem RAM/VRAM und Kernen (max 4), 1 = alter Weg in einem Prozess")
+    argv_liste = list(sys.argv[1:] if argv is None else argv)
     a = ap.parse_args(argv)
+    if os.environ.get("TFF_KIND_FAEDEN"):   # Kindprozess: Fadenzahl begrenzen (sonst N x alle Kerne fuer OpenCV/torch)
+        cv2.setNumThreads(int(os.environ["TFF_KIND_FAEDEN"]))
     a.objekt = objekt_name(a.objekt)
     objp = os.path.join(R0, "modelle", a.objekt, "objekt.json"); obj = json.load(open(objp))
     stl = a.stl or os.path.join(R0, obj["stl"])
@@ -312,7 +465,9 @@ def main(argv=None):
             erg["fotos"][nr] = {"mk_px": int(mkp.sum()), "fk_px": int(fkp.sum()), **({k: round(v, 9) for k, v in rueck["dmed_info"].items()} if (rueck and rueck.get("dmed_info")) else {})}
             # ---- Durchlauf 1: sichtbare Pixel je Teil (nur im Rasterausschnitt des Teils gespeichert) ----
             sichtbar = {}; ymin = xmin = 1 << 30; ymax = xmax = -1
-            for tp in teile:
+            if os.environ.get("TFF_ALT_SCHLEIFE") != "1":   # 30.11.2026 Laufzeit: Teilmasken auf der GPU, nur Ausschnitte zur CPU (bitgleich, tools/test_teil_fotoform_gpu.py)
+                ymin, ymax, xmin, xmax = durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL if zc is not None else None, VERD, C_kam, FEIN, GROESSE, sichtbar)
+            for tp in (teile if os.environ.get("TFF_ALT_SCHLEIFE") == "1" else []):
                 name = os.path.basename(tp)[:-4]
                 if name not in TM:
                     m = trimesh.load(tp, force="mesh")
@@ -450,7 +605,12 @@ def main(argv=None):
                     if k_ in erg and k_ in alt: erg[k_] = alt[k_]
         except Exception: pass
     import torch
-    for nr in fotos:
+    offen = [nr for nr in fotos if not isinstance(erg["fotos"].get(nr), dict)]
+    n_arb = min(arbeiter_zahl(a.arbeiter), len(offen))
+    if n_arb > 1:   # 30.11.2026 Laufzeit: Fotos auf Kindprozesse verteilt (je Foto unabhaengig), Ergebnis in Fotoreihenfolge zusammengefuehrt = gleicher Bericht
+        VERD = None; torch.cuda.empty_cache()   # Wolke im Elternprozess nicht mehr noetig (Kinder laden sie selbst)
+        kinder_messen(argv_liste, a, offen, n_arb, erg, [os.path.basename(p_)[:-4] for p_ in teile], TEIL)
+    for nr in (fotos if n_arb <= 1 else []):
         if isinstance(erg["fotos"].get(nr), dict): continue
         for versuch in range(12):   # 10.11.: GPU-Speicher voll durch 8 Kreis-Spuren -> Abbruch nach 38 min; jetzt warten und Foto wiederholen
             try: foto_bewerten(nr); break
