@@ -1466,6 +1466,37 @@
    "beleg": "Projektregel: Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md KERNMETHODE)",
    "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
   },
+  "tools/zylinder_oeffnung_mass.py:SEKTOR_GRAD": {
+   "klasse": "B",
+   "wert": 60.0,
+   "beleg": "Herleitung 30.11.: COS_MIN 0,55 laesst je Foto ~ +-56 Grad Mantel zu; 60-Grad-Sektoren = je Sektor eigene frontale Fotos",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:SCHLITZ_B": {
+   "klasse": "B",
+   "wert": [0.06, 0.45],
+   "beleg": "Messung V3/Westwand (foto_mass M-114039): Schlitzbreiten 0,12-0,25 m; Grenzen halbe/doppelte Werte",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:SCHLITZ_H": {
+   "klasse": "B",
+   "wert": [0.25, 2.6],
+   "beleg": "Messung V3 (zyl_treppenturm.json, M-od_15-001): Schlitzhoehen 0,5-2,42 m; Grenzen halbe Mindesthoehe / +7 %",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:ORT_TOL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Herleitung 30.11.: Lageversatz eines Schlitzes je Foto dr*tan bei Laibung <= 0,3 m und tan <= 1 -> <= 0,3 m; Schlitzabstand am Turm > 1 m",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/bauteile.py:SCHLITZ_TIEFE": {
+   "klasse": "C",
+   "wert": 0.3,
+   "beleg": "ANNAHME 30.11.: Laibung der Schlitze im Foto nicht messbar (nur dunkel); 0,3 m = 3,4 mm bei 1:87 sichtbar dunkel und druckbar",
+   "wirkung": "nur Einschnitt-Tiefe hinter dem Mantel; Lage/Breite/Hoehe aus Fotos (zylinder_schlitze.json)",
+   "herleitung": "tools/bauteile.py:zylinder_schlitze_spaet"
+  },
   "tools/galerie_punkte.py:BLICK_MIN": {
    "klasse": "B",
    "wert": 0.8,

@@ -151,6 +151,13 @@ def test_25_11(d):
     pruef(L.in_zone(3.8, 4.2, 17.9, R) is None and L.in_zone(5.8, 6.2, 17.9, R) is not None,
           f"(f) Uhr-Ausschluss als Kreis: Kopf u 4 z 17,9 frei ({L.in_zone(3.8, 4.2, 17.9, R)}), Ring u 6 z 17,9 aus ({L.in_zone(5.8, 6.2, 17.9, R)})")
     pruef(3.8 >= R[0][0] and 17.9 <= R[0][3], "ROT (f) das alte Quadrat haette den Kopf ausgeschlossen")
+    # (f2) 30.11.2026 (Teilbau f00, Foto 144 frontal): 'Verdachung f00' u -6,02..-3,52 z 11,98 = Holm der Galerie (Vorbau u -3,82..4,58),
+    # im Ebenen-Sweep ueber Mauerfuge/Schlagschatten nach links weitergelaufen -> Platte neben der Galerie, im Foto nur Quader. Kante, die AUS dem Vorbau herauslaeuft
+    # (ein Ende drin, eines draussen), gehoert zum Vorbau; Kante, die den Vorbau ganz quert, oder frei daneben endet, bleibt.
+    Rv, _, _ = L.ausschluss("f00", dict(vorbauten=dict(fassaden=[dict(id="f00", gruppen=[dict(u0=-3.82, u1=4.58, z0=9.78, z1=20.46)])])), [-6.2, 6.2, 0, 37])
+    pruef(L.in_zone(-6.02, -3.52, 11.98, Rv) is not None, f"(f2) Kante laeuft aus dem Vorbau heraus -> Vorbau ({L.in_zone(-6.02, -3.52, 11.98, Rv)})")
+    pruef(L.in_zone(-6.0, 6.0, 11.98, Rv) is not None and L.in_zone(-6.0, -4.2, 11.98, Rv) is None and L.in_zone(-6.0, -3.5, 25.0, Rv) is None,
+          "(f2) Gegenproben: ganz quer = Vorbau (>= 50 %), frei daneben endend bleibt, ausserhalb der Vorbau-Hoehe bleibt")
     # (g) Parallaxe: Block 0,30 m vor der Wand, Wand-Textur fest; 5 Kameras -> d 0,30; Wand allein -> d 0
     tex = rng.integers(80, 200, (1200, 1200)).astype(np.uint8); import cv2; tex = cv2.GaussianBlur(tex, (0, 0), 2)
     Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, -1.0]); box = (5.8, 6.2, 5.8, 6.4)

@@ -15,6 +15,8 @@ Messung je Foto (Bild = Abwicklung, Spalte = Bogenlaenge s = r * (az - az_mitte)
 Mehrheit: je Mass Median der Fotos mit |x - Median| <= 3 MAD (mind. 3 Fotos und mind. 60 % einig), sonst Mass = None (nicht bauen, Ursache melden).
 Ausgabe: <aus>/zylinder_oeffnungen.json (achse, radius, je Oeffnung az0/az1 (Grad), z0/z1, Gewaende az0/az1/z1, n_fotos, Streuung, gestalt_quelle), Bilder je Foto + Uebersicht.
 Bau: bauteile.zylinder_tuer_spaet (Vektor-Loch radial in die Zylinderwand + Gewaende-Rahmen, Bauart wie Handmodell V3).
+--art schlitz (30.11., Blindpruefung Nr. 7): ganzer Mantel in SEKTOR_GRAD-Sektoren, je Foto alle Schlitzfenster, Ort gilt ab 3 Fotos und EINIG der Fotos, die ihn sahen
+-> <aus>/zylinder_schlitze.json -> bauteile.zylinder_schlitze_spaet.
 """
 import sys, os, json, glob, argparse, hashlib, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +29,10 @@ MIN_FOTOS = 3
 EINIG = 0.6
 TOL_M = 0.04         # m Bogenlaenge: Restfehler einer Kante, bis zu dem ein Foto zur Geraden passt (2-4 Pixel bei 1 cm/Zelle)
 SPREIZ_MIN = 0.4     # Spreizung tan(Blickwinkel) ueber die Fotos (~22 Grad), ab der die Tiefe aus der Steigung bestimmbar ist
+SEKTOR_GRAD = 60.0   # --art schlitz: Mantel in Sektoren zerlegt, je Sektor eigene beste Fotos (ein Foto sieht frontal nur ~ +-56 Grad, COS_MIN)
+SCHLITZ_B = (0.06, 0.45)   # m Breite eines Schlitzfensters (V3/Westwand: 0,12-0,25)
+SCHLITZ_H = (0.25, 2.6)    # m Hoehe (V3: 0,5-2,4)
+ORT_TOL = 0.30       # m Bogenlaenge/Hoehe: Schlitz-Mitten verschiedener Fotos am selben Ort (Lage-Streuung je Foto ~ dr*tan, Schlitzabstand > 1 m)
 
 
 def kreis_aus_koerper(datei, kid):
@@ -114,6 +120,49 @@ def messen(bild, gesehen, zelle, zz, art="tuer"):
     return dict(il=None if il is None else int(il) + 1, ir=None if ir is None else int(ir) - 1, io=int(io), iu=int(y + h - 1), gl=gl, gr=gr, go=go, wand=float(wand)), None
 
 
+def schlitze(bild, gesehen, zelle, zz):
+    """30.11.2026 (Blindpruefung Nr. 7: Treppentuermchen ohne Schlitzfenster, V3 hat sie): ALLE schmalen hohen dunklen Rechtecke einer Abwicklung (g < DUNKEL x Wand,
+    Breite SCHLITZ_B, Hoehe SCHLITZ_H, hoch/breit >= 1,8, Fuellung >= 0,5, ringsum gesehen). Liefert Liste dict(sc Spalte Mitte, b m, z0, z1)."""
+    g = cv2.cvtColor(bild, cv2.COLOR_BGR2GRAY).astype(np.float32); g[~gesehen] = np.nan
+    if np.isfinite(g).mean() < 0.15: return []
+    wand = np.nanpercentile(g, 80)
+    if not wand > 40: return []
+    dunkel = (np.nan_to_num(g, nan=255) < DUNKEL * wand).astype(np.uint8)
+    dunkel = cv2.morphologyEx(dunkel, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    nl, lab, st, _ = cv2.connectedComponentsWithStats(dunkel); nz, nu = g.shape; out = []
+    rand = cv2.dilate((~gesehen).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0       # Rand zum Ungesehenen (Verdeckungskante, Bildrand) = kein Schlitz
+    for i in range(1, nl):
+        x, y, w, h, a = st[i]; b_m, h_m = w * zelle, h * zelle
+        if not (SCHLITZ_B[0] <= b_m <= SCHLITZ_B[1] and SCHLITZ_H[0] <= h_m <= SCHLITZ_H[1] and h_m >= 1.8 * b_m and a / float(w * h) >= 0.5): continue
+        if rand[lab == i].any(): continue
+        out.append(dict(sc=x + 0.5 * w, b=b_m, z1=float(zz[y]), z0=float(zz[min(y + h - 1, nz - 1)])))
+    return out
+
+
+def schlitze_buendeln(funde, gesehen_bei, r):
+    """funde = [(foto, az Mitte Grad, tan, b, z0, z1)], gesehen_bei(foto, az, z) -> bool. Orte nach Dichte (Bogenlaenge/Hoehe, ORT_TOL, ueber die Naht +-180), je Ort
+    Mehrheit: mind. MIN_FOTOS Fotos UND mind. EINIG der Fotos, die die Stelle gesehen haben. Lage frontal aus der Blickwinkel-Geraden (frontal), Masse Median."""
+    P = np.array([[f[1], 0.5 * (f[4] + f[5])] for f in funde]) if funde else np.zeros((0, 2)); frei = list(range(len(funde))); orte = []
+    dw = lambda a_, b_: (a_ - b_ + 180.0) % 360.0 - 180.0                       # Winkelabstand ueber die Naht +-180 (Sektor -180..-120 und 120..180 sind Nachbarn)
+    nah = lambda i, j: abs(np.radians(dw(P[j, 0], P[i, 0])) * r) <= ORT_TOL and abs(P[j, 1] - P[i, 1]) <= ORT_TOL
+    while frei:
+        dd = [sum(1 for j in frei if nah(i, j)) for i in frei]
+        k = frei[int(np.argmax(dd))]; grp = [j for j in frei if nah(k, j)]
+        frei = [j for j in frei if j not in grp]; je = {}
+        for j in grp: je.setdefault(funde[j][0], j)                                # je Foto ein Fund
+        grp = list(je.values()); azs = {j: P[k, 0] + dw(funde[j][1], P[k, 0]) for j in grp}   # an der Naht entfaltet
+        az_m = float(np.median(list(azs.values()))); zm = float(np.median(P[grp, 1]))
+        ges = [n for n in gesehen_bei.fotos if gesehen_bei(n, (az_m + 180.0) % 360.0 - 180.0, zm)]; n_d = len(grp); n_s = max(len(set(ges) | set(je)), 1)
+        ok = n_d >= MIN_FOTOS and n_d >= EINIG * n_s
+        az_f, st = frontal([(azs[j], funde[j][2]) for j in grp], r, tol_m=ORT_TOL / 2) if ok else (None, dict(grund="zu wenig Fotos"))
+        if ok and az_f is None: az_f = az_m                                       # Blickgerade uneinig -> Median der Mitten (Lage), Fotos einig ueber den Ort
+        if az_f is not None: az_f = (az_f + 180.0) % 360.0 - 180.0
+        orte.append(dict(art="schlitz", azimut=None if az_f is None else round(az_f, 2), breite=round(float(np.median([funde[j][3] for j in grp])), 3),
+                         z0=round(float(np.median([funde[j][4] for j in grp])), 3), z1=round(float(np.median([funde[j][5] for j in grp])), 3),
+                         n_fotos=n_d, gesehen_von=n_s, fotos=sorted(je), gueltig=bool(ok), statistik=st))
+    return sorted(orte, key=lambda o: (-o["gueltig"], -o["n_fotos"]))
+
+
 def mehrheit(werte):
     w = np.array([v for v in werte if v is not None], float)
     if len(w) < MIN_FOTOS: return None, dict(n=len(w), grund=f"nur {len(w)} Fotos (< {MIN_FOTOS})")
@@ -178,6 +227,8 @@ def main():
     print(f"Stoermaske: {sum(m_ is not None for m_ in masken.values())} von {len(namen)} Fotos ({md})")
     print(f"Rundkoerper {a.id}: Achse {ax.round(3).tolist()} r {r:.3f} ({(h.get('gestalt_quelle') or {}).get('werkzeug')}); Sektor az {a.az}, {len(namen)} Fotos")
 
+    if a.art == "schlitz": return schlitze_main(a, od, fd, ax, r, h, mm, rk, obj)
+
     def messe_alle(r_e, bilder=False):
         n_s = int(round(np.radians(a.az[1] - a.az[0]) * r_e / c)); az = a.az[0] + (np.arange(n_s) + 0.5) * c / r_e * 180 / np.pi; je = []; kacheln = []
         for n, (K, im) in fotos.items():
@@ -241,6 +292,53 @@ def main():
     json.dump(out, open(os.path.join(a.aus, "zylinder_oeffnungen.json"), "w"), indent=1)
     print(("GUELTIG" if ok else "UNGUELTIG") + f": {json.dumps({k: oe[k] for k in ('az0', 'az1', 'z0', 'z1', 'g_az0', 'g_az1', 'g_z1')})} aus {len(gut)} Fotos")
     return 0
+
+
+def schlitze_main(a, od, fd, ax, r, h, mm, rk, obj):
+    """--art schlitz: den ganzen Sektor a.az in SEKTOR_GRAD-Stuecke, je Stueck die besten Fotos (kandidaten), je Foto alle Schlitze, Buendelung je Ort ueber die Fotos."""
+    c = a.zelle; zz = a.z[1] - (np.arange(int(round((a.z[1] - a.z[0]) / c))) + 0.5) * c; funde = []; sicht = {}
+    try:
+        import foto_stoermaske as FS; md = os.path.join(FS.CACHE, os.path.basename(od), FS.ROH)
+    except Exception: md = None
+    n_sek = max(1, int(np.ceil((a.az[1] - a.az[0]) / SEKTOR_GRAD)))
+    for k in range(n_sek):
+        s0 = a.az[0] + k * (a.az[1] - a.az[0]) / n_sek; s1 = a.az[0] + (k + 1) * (a.az[1] - a.az[0]) / n_sek; sm = 0.5 * (s0 + s1)
+        n_s = int(round(np.radians(s1 - s0) * r / c)); az = s0 + (np.arange(n_s) + 0.5) * c / r * 180 / np.pi
+        namen = kandidaten(od, fd, ax, r, sm, 0.5 * (a.z[0] + a.z[1]), a.max_fotos, cos_min=COS_MIN) if a.fotos == "auto" else a.fotos.split(",")
+        for n in namen:
+            K = FE.kamera(os.path.join(od, "messprotokoll", "K-" + n + ".json")); im = cv2.imread(glob.glob(os.path.join(fd, n + ".*"))[0])
+            mk = cv2.imread(os.path.join(md, n + ".png"), 0) if md and os.path.exists(os.path.join(md, n + ".png")) else None
+            bild, ges, cw = abwicklung(K, im, ax, r, az, zz, mm, rk, maske=mk)
+            if ges.mean() < 0.05: continue
+            sicht[(n, k)] = (ges, az); R_ = cv2.Rodrigues(np.array(K["rvec"]))[0]; C = -R_.T @ np.array(K["t"])
+            gef = schlitze(bild, ges, c, zz)
+            for f in gef:
+                azc = float(np.interp(f["sc"], np.arange(len(az)), az)); A = np.radians(azc)
+                v = C - np.array([ax[0] + r * np.cos(A), ax[1] + r * np.sin(A), 0.5 * (f["z0"] + f["z1"])]); v /= np.linalg.norm(v)
+                tn = float(v @ np.array([-np.sin(A), np.cos(A), 0.0]) / max(v @ np.array([np.cos(A), np.sin(A), 0.0]), 0.05))
+                funde.append((n, azc, tn, f["b"], f["z0"], f["z1"]))
+            mal = bild.copy()
+            for f in gef:
+                cv2.rectangle(mal, (int(f["sc"] - 0.5 * f["b"] / c), int((a.z[1] - f["z1"]) / c)), (int(f["sc"] + 0.5 * f["b"] / c), int((a.z[1] - f["z0"]) / c)), (0, 0, 255), 2)
+            cv2.imwrite(os.path.join(a.aus, f"schlitz_s{k}_{n}.jpg"), cv2.resize(mal, None, fx=0.5, fy=0.5))
+            print(f"  Sektor {s0:.0f}..{s1:.0f} {n[-30:]:30s} gesehen {ges.mean():.2f}: {len(gef)} Schlitze " + " ".join(f"az {np.interp(f['sc'], np.arange(len(az)), az):.0f} z {f['z0']:.1f}-{f['z1']:.1f}" for f in gef))
+
+    def gesehen_bei(n, azg, z):
+        for (n_, k), (ges, az) in sicht.items():
+            if n_ != n or not az[0] <= azg <= az[-1]: continue
+            i = int(round((a.z[1] - z) / c - 0.5)); j = int(np.argmin(np.abs(az - azg)))
+            if 0 <= i < ges.shape[0] and ges[i, j]: return True
+        return False
+    gesehen_bei.fotos = sorted({n for n, _ in sicht})
+    orte = schlitze_buendeln(funde, gesehen_bei, r)
+    for o in orte:
+        if o["gueltig"]: o["gestalt_quelle"] = dict(id="fm:zylinder_oeffnung_mass:" + hashlib.sha1(json.dumps([a.id, o["azimut"], o["z0"], o["fotos"]]).encode()).hexdigest()[:10],
+                                                    werkzeug="zylinder_oeffnung_mass", art="foto", n_fotos=o["n_fotos"], fotos=o["fotos"][:12])
+        print(("SCHLITZ " if o["gueltig"] else "  verworfen ") + f"az {o['azimut']} z {o['z0']}..{o['z1']} b {o['breite']} aus {o['n_fotos']}/{o['gesehen_von']} Fotos")
+    out = dict(quelle="tools/zylinder_oeffnung_mass.py --art schlitz (je Foto Zylinder-Abwicklung, Schlitze je Ort, Mehrheit >= 3 Fotos)", achse=ax.round(4).tolist(), radius=round(r, 4),
+               koerper=os.path.abspath(a.koerper), rund_id=a.id, zelle=c, sektoren=n_sek, n_funde=len(funde), oeffnungen=orte)
+    json.dump(out, open(os.path.join(a.aus, "zylinder_schlitze.json"), "w"), indent=1)
+    print(f"{sum(o['gueltig'] for o in orte)} Schlitze gueltig von {len(orte)} Orten ({len(funde)} Funde)"); return 0
 
 
 if __name__ == "__main__":

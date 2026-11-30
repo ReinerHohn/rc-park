@@ -461,6 +461,17 @@ def flaechen_probe(bilder, x, y, r_von_z, z_lo, z_hi, verdeckt=None, sektoren=No
     return aus
 
 
+def kappung_offen_oben(K, probe, tol):
+    """30.11.2026 (Treppenturm: Stufe an der Probengrenze, Foto glatter Schaft): endet eine Kappung nur, weil der PROBENBEREICH
+    endet (kein gueltiges rundes Band darueber - Probe stoppt 0,2 m unter Kranz/Traufe in 1,5-m-Baendern, hier bei z 10,0 statt 12,07), ist oben nichts Rundes gemessen.
+    Dann gilt die gemessene Abflachung bis zum Schaftende weiter (wie der erste Lauf ab dem Boden) - eine Stufe dort waere ungemessen erfunden.
+    -> True, wenn ueber K kein gueltiges Band desselben Sektors mit d >= -tol/2 liegt. Daten vor diesem Fix: aus fenster_liste nachrechnen."""
+    if "offen_oben" in K: return bool(K["offen_oben"])
+    if not probe: return False
+    th = {int(K["theta"])} | set(int(t) for t in (K.get("thetas") or []))
+    return not any(p.get("gueltig") and int(p["theta"]) in th and p["z0"] >= float(K["z1"]) - 1e-6 and p["d"] >= -tol / 2 for p in probe)
+
+
 def querschnitt_tor(probe, x, y, tol=PROBE_TOL, z_boden=0.0):
     """Querschnitts-Tor aus flaechen_probe (25.11.2026): gueltige Fenster mit |d| > tol = Abweichung (Kreis passt dort nicht zur Fototextur) -> WARNUNG mit Ursache.
     Nach INNEN (d < -tol): 'kappung' je Sektor = Halbraum n.X <= abstand (abstand = n.Achse + Kreis + Median d der abweichenden Baender), Hoehe vom untersten bis zum
@@ -485,7 +496,7 @@ def querschnitt_tor(probe, x, y, tol=PROBE_TOL, z_boden=0.0):
             zu = g0 if g0 is not None else z_boden                                                  # erster Lauf beginnt am Boden (darunter kein gueltiges Band)
             nach = [p for p in gu_ if p["z0"] >= L_[-1]["z1"] - 1e-6 and p["d"] >= -tol / 2]; zo = nach[0]["z0"] if nach else B_[-1]["z1"]   # bis zum trennenden Band, sonst bis zum Ende des Probenbereichs
             kap.append(dict(theta=int(th), nx=round(float(n2[0]), 6), ny=round(float(n2[1]), 6), abstand=round(float(n2 @ [x, y]) + rk + dm, 3), d=round(dm, 3), r_kreis=round(rk, 3),
-                            z0=round(float(zu), 2), z1=round(float(zo), 2), baender=len(L_), d_baender=[p["d"] for p in L_]))
+                            z0=round(float(zu), 2), z1=round(float(zo), 2), baender=len(L_), d_baender=[p["d"] for p in L_], offen_oben=not nach))
     return dict(status="warnung" if abw else "gruen", toleranz=tol, abweichungen=len(abw), gemessen=sum(1 for p in probe if p.get("gueltig")), fenster=len(probe),
                 warnungen=warn, kappung=kap)
 

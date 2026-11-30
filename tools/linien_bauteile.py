@@ -147,7 +147,7 @@ def ausschluss(fid, F_aud, zone, uhr_marge=0.3):
     for Fv in (F_aud.get("vorbauten") or {}).get("fassaden", []):
         if Fv.get("id") != fid: continue
         for g in Fv.get("gruppen", []):
-            if not g.get("verworfen"): R.append((g["u0"], g["u1"], g["z0"] - VORBAU_UNTEN_M, g["z1"] + 0.5, "Vorbau mit Konsolen darunter (vorbauten_auto)"))
+            if not g.get("verworfen"): R.append((g["u0"], g["u1"], g["z0"] - VORBAU_UNTEN_M, g["z1"] + 0.5, "Vorbau mit Konsolen darunter (vorbauten_auto)", dict(vorbau=True)))
     for q in ((F_aud.get("fenster") or {}).get(fid) or {}).get("fenster", []):
         R.append((q["u0"] - 0.3, q["u1"] + 0.3, q["z0"] - FENSTER_DZ, q["z1"] + FENSTER_DZ, "Fenster mit Sohlbank/Sturz (fenster_auto, sohlbank_aus_fotos)"))
     for Fo in (F_aud.get("ortsteine") or {}).get("fassaden", []):
@@ -177,6 +177,10 @@ def in_zone(u0, u1, z, R):
         elif not c <= z <= d_: continue
         ov = max(0.0, min(u1, b) - max(u0, a))
         if ov >= 0.5 * max(u1 - u0, 1e-6): return g
+        # 30.11.2026 (Teilbau f00: Platte links neben der Galerie, Foto 144 frontal nur Quader): Kante, die AUS einem Vorbau herauslaeuft (ein Ende im Vorbau,
+        # eines draussen), ist dessen Holm/Kastenkante, im Sweep ueber Mauerfuge/Schlagschatten fortgesetzt -> gehoert dem Vorbau (der baut sie selbst)
+        if ov > 0 and (r_[5] if len(r_) > 5 and isinstance(r_[5], dict) else {}).get("vorbau") and ((a < u0 < b) != (a < u1 < b)):
+            return g + " - Kante laeuft aus dem Vorbau heraus"
     return None
 
 
@@ -602,7 +606,10 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         elif K["u1"] - K["u0"] < RUN_MIN_M: K["aus"] = "zu kurz nach Zuschnitt"
         elif K["u1"] - K["u0"] < 2 * RUN_MIN_M and (K["u0"] <= zone[0] + RAND_M or K["u1"] >= zone[1] - RAND_M): K["aus"] = "kurz am Wandrand (Eckquader/Ortsteine, Lagerfuge)"
         else: K["aus"] = in_zone(K["u0"], K["u1"], K["z"], R)
-    kand = sorted([K for K in roh if not K.get("aus")], key=lambda k: -k["punkte"])[:MAX_KANTEN]
+    # 30.11.2026: Vorbau-Kanten (aus dem Vorbau herauslaufend) sind echte starke Fotokanten des Vorbaus - sie behalten ihren Rang unter den staerksten, sonst ruecken
+    # schwache Kanten nach (Teilbau 1130: Fuge z 7,13 mit 130 Punkten wurde zur 'Verdachung' u 1,7..4,0, im Foto 113130 nur Quader)
+    vb_ = [K for K in roh if K.get("aus") and str(K["aus"]).endswith("Kante laeuft aus dem Vorbau heraus")]
+    kand = sorted([K for K in roh if not K.get("aus")] + vb_, key=lambda k: -k["punkte"])[:MAX_KANTEN]; kand = [K for K in kand if not K.get("aus")]
     for K in roh:
         if not K.get("aus") and K not in kand: K["aus"] = f"nicht unter den {MAX_KANTEN} staerksten"
     # (a) Einzelfoto-Orthos dieser Wand
