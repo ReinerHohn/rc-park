@@ -25,6 +25,11 @@ METHODE (je Fassade):
                     der sehenden Fotos), stimmen mit; verwaschene Videobilder verschmelzen Schatten zwischen Steinen zu einem 'Loch' (--schaerfe 0 = aus).
                     NUR BEI SCHWACHEM KONTRAST (Loch-L > KONTRAST_STARK x Ring-L, 24.11.2026 abends): Unschaerfe senkt Kontrast, ein Schlitz in hellem Putz (L/Ring 0,2-0,3)
                     entsteht nicht aus Schattenfugen; dort zaehlen auch unscharfe (entfernte) Fotos - sonst fielen die f00-Schlitze z 34 (8 von 14 scharfen) weg.
+  BESTANDSSCHUTZ (30.11.2026, Kette 1130a: f00 z 34,5 '50 % Steinfarbe', f01 z 34,3 '3 von 6 < 60 %' still verworfen, Bestand 1129a hatte sie; Tauschtest: gleicher
+                    Code, nur das Wandbild geaendert): WEICHE_REGELN (steinfarbe, ring_stein, mehrheit = Farbe/Mehrheit ohne Formmessung) verwerfen kein Fenster des
+                    besten Stands (<objekt>/bestand/bauteile.json, Zuordnung IoU >= BESTAND_IOU). Verwurf dann nur, wenn die EINE Rueckprojektion am Bestandsmodell
+                    (endmodell_tor.json im Bestands-Audit, Zone mit Wandkasten) 'erfunden' meldet; sonst gebaut aus den Mehrfoto-Kanten DIESES Laufs, Formfamilie
+                    >= min_fotos bleibt hart; Grund im Eintrag ('bestand_schutz') und im Bericht ('bestand_geschuetzt'). Test tests/test_schlitze_bestandsschutz.py.
   Tiefe: Ebenen-Sweep im Loch gegen den Wandring (loch_gewaende.sweep_werte, Plausibilitaet dort), sonst ANNAHME wie nischen_fenster (0,12 m; Bau >= Druckmindestmass).
 Ausgabe: Eintraege in der Fensterliste (fenster_auto.json; Eingang als fenster_auto_vor_schlitze.json daneben) mit 'loch' (loch_gewaende misst sie nicht nochmal),
   bogen gerade, form_quelle 'n von m Einzelfotos', quelle, aufloesung_m; Bericht schlitze_wandbild.json, Bild schlitze_<fid>.jpg (ANSEHEN: gruen = gebaut, rot = verworfen
@@ -53,6 +58,10 @@ KONTRAST_STARK = 0.35   # Unschaerfe-Tor nur bei SCHWACHEM Kontrast (Loch-L > so
                         # ANNAHME 0,35 = Mitte zwischen Schlitz in Putz (1122zb f00 z 34: 0,22/0,26) und DUNKEL-Grenze 0,6. 24.11.2026 abends (Regression merge-probe-30)
 SCHAERFE_Q = 80        # Bezug = 80-%-Wert der sehenden Fotos (robust gegen ein einzelnes ueberscharfes/verrauschtes Foto)
 RING_STEIN_MAX = 0.4   # Ring 0,1-0,3 m um den Kandidaten hoechstens so viel Steinfarbe: im Quader-/Eckquaderwerk sind dunkle Steine und Schattenfugen nicht vom Loch zu trennen
+STEIN_MAX = 0.5        # Kandidat hoechstens so viel Steinfarbe (ortsteine.stein_putz_karte). ANNAHME ohne Messbeleg (Mehrheitsdefinition 'ueberwiegend Stein'); 1130a f00 z 34,5
+                       # lag GENAU auf 0,50 (1129a: gebaut) - deshalb nur WEICHE Regel: ein Bestandsbauteil ueberstimmt sie (bestand_schutz), Verwurf dann nur per Rueckprojektion
+WEICHE_REGELN = ("steinfarbe", "ring_stein", "mehrheit")   # Farb-/Mehrheitsregeln ohne Formmessung: kippen an Licht/Fotosatz (Tauschtest 30.11.2026), Bestandsschutz darf sie uebergehen
+BESTAND_IOU = 0.39     # Zuordnung Kandidat <-> Bestandsbauteil und Bestandsbauteil <-> Rueckprojektionszone: IOU_MIN aus tools/bauteil_bestand_waechter.py (Herleitung dort)
 
 
 def _L(rgb):
@@ -150,18 +159,67 @@ def kandidaten(rgb, bel, aufl, R, bekannt, druck=None, dunkel=DUNKEL, max_flaech
         L_ring = float(np.median(L[i0_:i1_, j0_:j1_][rg])) if rg.sum() >= 10 else float("nan"); k["ring_L"] = round(L_ring, 1)
         st_ant = float(stein[s][m].mean()); k["stein_anteil"] = round(st_ant, 2)
         st_ring = float(stein[i0_:i1_, j0_:j1_][rg].mean()) if rg.sum() >= 10 else 1.0; k["ring_stein"] = round(st_ring, 2)
-        grund = None
-        if min(b, h) < min_s: grund = f"zu schmal ({min(b, h):.2f} m < {min_s:.2f} m = max(Druckmass, 2 Zellen bei {au * 100:.0f} cm))"
-        elif b * h > max_flaeche: grund = f"zu gross ({b * h:.2f} m2 > {max_flaeche} m2: Fall des Erkenners)"
-        elif fuell < fuell_min: grund = f"fuellt den Kasten nur zu {fuell * 100:.0f} % (Schatten/Fuge, kein Loch)"
-        elif st_ant >= 0.5: grund = f"fuellt zu {st_ant * 100:.0f} % Steinfarbe (dunkler Sandstein/Fuge, kein Loch)"
-        elif st_ring >= ring_stein_max: grund = f"liegt im Mauerwerk (Ring zu {st_ring * 100:.0f} % Stein): dunkler Stein/Schatten dort nicht vom Loch zu trennen - Fall des Erkenners (Gewaende)"
-        elif not (k["L"] <= dunkel * L_ring): grund = f"gegen den Ring 0,1-0,3 m nicht dunkel (L {k['L']:.0f} gegen {L_ring:.0f})"
-        elif (leer[s] & m).any(): grund = "beruehrt Zellen ohne Foto (angeschnitten)"
-        elif not _im_polygon(R["F"], (u0 + u1) / 2, (z0 + z1) / 2): grund = "ausserhalb des Fassadenpolygons"
-        elif any(min(u1, x[1]) > max(u0, x[0]) and min(z1, x[3]) > max(z0, x[2]) for x in bekannt): grund = "in bekannter Oeffnung (Fensterliste/Erkennerkasten)"
-        (weg if grund else out).append(dict(k, grund=grund) if grund else k)
+        # 30.11.2026 (Kette 1130a, Bestand-Tor rc 5): ALLE Gruende je Regel sammeln (nicht nur den ersten) - der Bestandsschutz (bestand_schutz) darf nur eine
+        # WEICHE Regel (Farbe/Mehrheit, WEICHE_REGELN) uebergehen; die harten danach (angeschnitten, Polygon, bekannte Oeffnung, Ring nicht dunkel) muessen ausgewertet sein.
+        gr = []
+        if min(b, h) < min_s: gr.append(("zu_schmal", f"zu schmal ({min(b, h):.2f} m < {min_s:.2f} m = max(Druckmass, 2 Zellen bei {au * 100:.0f} cm))"))
+        if b * h > max_flaeche: gr.append(("zu_gross", f"zu gross ({b * h:.2f} m2 > {max_flaeche} m2: Fall des Erkenners)"))
+        if fuell < fuell_min: gr.append(("fuellung", f"fuellt den Kasten nur zu {fuell * 100:.0f} % (Schatten/Fuge, kein Loch)"))
+        if st_ant >= STEIN_MAX: gr.append(("steinfarbe", f"fuellt zu {st_ant * 100:.0f} % Steinfarbe (dunkler Sandstein/Fuge, kein Loch)"))
+        if st_ring >= ring_stein_max: gr.append(("ring_stein", f"liegt im Mauerwerk (Ring zu {st_ring * 100:.0f} % Stein): dunkler Stein/Schatten dort nicht vom Loch zu trennen - Fall des Erkenners (Gewaende)"))
+        if not (k["L"] <= dunkel * L_ring): gr.append(("ring_hell", f"gegen den Ring 0,1-0,3 m nicht dunkel (L {k['L']:.0f} gegen {L_ring:.0f})"))
+        if (leer[s] & m).any(): gr.append(("angeschnitten", "beruehrt Zellen ohne Foto (angeschnitten)"))
+        if not _im_polygon(R["F"], (u0 + u1) / 2, (z0 + z1) / 2): gr.append(("polygon", "ausserhalb des Fassadenpolygons"))
+        if any(min(u1, x[1]) > max(u0, x[0]) and min(z1, x[3]) > max(z0, x[2]) for x in bekannt): gr.append(("bekannt", "in bekannter Oeffnung (Fensterliste/Erkennerkasten)"))
+        if gr: weg.append(dict(k, grund=gr[0][1], regeln=[g[0] for g in gr]))
+        else: out.append(k)
     return out, weg
+
+
+def _iou(a, b):
+    """IoU zweier Kaesten (u0, u1, z0, z1) - wie bauteil_bestand_waechter.iou."""
+    i = max(0.0, min(a["u1"], b["u1"]) - max(a["u0"], b["u0"])) * max(0.0, min(a["z1"], b["z1"]) - max(a["z0"], b["z0"]))
+    fa = (a["u1"] - a["u0"]) * (a["z1"] - a["z0"]); fb = (b["u1"] - b["u0"]) * (b["z1"] - b["z0"])
+    return i / max(fa + fb - i, 1e-9)
+
+
+def bestand_laden(pfad):
+    """Bestandsbauteile (modelle/<objekt>/bestand/bauteile.json, tools/bauteil_bestand_waechter.py) der Familie fenster -> (liste, audit-ordner des Bestands)."""
+    if not pfad or not os.path.exists(pfad): return [], None
+    try: B = json.load(open(pfad))
+    except Exception: return [], None
+    return [b for b in (B.get("bauteile") or []) if b.get("familie") == "fenster" and all(x in b for x in ("fassade", "u0", "u1", "z0", "z1"))], B.get("audit")
+
+
+def rueckprojektion_laden(pfad):
+    """Urteile der EINEN Rueckprojektion (tools/rueckprojektion.bauteil, Datei endmodell_tor.json-Form: zonen {name: dict(urteil, befunde, geo|kasten, fassade)})
+    am BESTANDSMODELL -> Liste dict(fassade, u0, u1, z0, z1, urteil, befunde, zone). Zonen ohne Wandkasten (u/z) koennen kein Fenster decken und fallen weg."""
+    if not pfad or not os.path.exists(pfad): return []
+    try: Zs = (json.load(open(pfad)).get("zonen") or {})
+    except Exception: return []
+    out = []
+    for nm, e in (Zs.items() if isinstance(Zs, dict) else []):
+        if not isinstance(e, dict): continue
+        g = e.get("geo") or e.get("kasten") or {}
+        fas = e.get("fassade") or g.get("fassade")
+        if isinstance(g, dict) and fas and all(x in g for x in ("u0", "u1", "z0", "z1")):
+            out.append(dict(fassade=fas, u0=float(g["u0"]), u1=float(g["u1"]), z0=float(g["z0"]), z1=float(g["z1"]), urteil=e.get("urteil"), befunde=list(e.get("befunde") or []), zone=nm))
+    return out
+
+
+def bestand_schutz(k, fid, bestand, rp, iou_min=BESTAND_IOU):
+    """BESTANDSSCHUTZ (30.11.2026, Spec Invariante 7 'eine Rueckprojektion entscheidet'): ein Kandidat, den nur eine WEICHE Regel (WEICHE_REGELN: Farbe/Mehrheit)
+    verwirft und der ein Fenster des besten Stands deckt (gleiche Fassade, IoU >= iou_min), wird NICHT still verworfen. Verwurf nur, wenn die Rueckprojektion
+    des Bestandsmodells fuer dieses Bauteil 'erfunden' meldet (Befund 'erfunden' oder Urteil ERFUNDEN/NICHT BELEGT). Liefert None (kein Bestandsbauteil) oder
+    dict(bestand=kasten, iou, rueckprojektion=Text, erfunden=bool)."""
+    best = max(((_iou(k, b), b) for b in bestand if b.get("fassade") == fid), default=(0.0, None), key=lambda x: x[0])
+    if best[1] is None or best[0] < iou_min: return None
+    b = best[1]; kb = {x: b[x] for x in ("u0", "u1", "z0", "z1")}
+    tr = max(((_iou(kb, z), z) for z in rp if z["fassade"] == fid), default=(0.0, None), key=lambda x: x[0])
+    if tr[1] is None or tr[0] < iou_min:
+        return dict(bestand=kb, iou=round(best[0], 3), erfunden=False, rueckprojektion="kein Urteil (keine Zone der Rueckprojektion deckt das Bestandsbauteil - nicht gemessen)")
+    z = tr[1]; erf = ("erfunden" in z["befunde"]) or str(z.get("urteil") or "").upper() in ("ERFUNDEN", "NICHT BELEGT")
+    return dict(bestand=kb, iou=round(best[0], 3), erfunden=bool(erf), rueckprojektion=f"Zone {z['zone']}: {z.get('urteil')} {z['befunde']}")
 
 
 def kanten_im_foto(rgb, i0, i1, j0, j1, R, k, dunkel=DUNKEL, ring=(0.15, 0.45)):
@@ -326,8 +384,17 @@ def main(argv=None):
     ap.add_argument("--schaerfe", type=float, default=SCHAERFE_MIN, help="Unschaerfe-Tor: Foto stimmt nur ab so viel x Bezugsschaerfe mit (0 = aus)")
     ap.add_argument("--kontrast_stark", type=float, default=KONTRAST_STARK, help="Unschaerfe-Tor nur, wenn Loch-L > so viel x Ring-L (schwacher Kontrast); 0 = Tor immer (Stand merge-probe-30)")
     ap.add_argument("--ohne_kastenpruefung", action="store_true", help="Erkennerkaesten ungeprueft als bekannt nehmen (Stand vor 24.11.2026, nur Vergleich)")
+    ap.add_argument("--bestand", default=None, help="Bestandsbauteile (bauteile.json) fuer den Bestandsschutz; Standard: <objekt>/bestand/bauteile.json, wenn die Fensterliste in <objekt>/audit liegt; '' = aus")
+    ap.add_argument("--rueckprojektion", default=None, help="Urteile der Rueckprojektion AM BESTANDSMODELL (endmodell_tor.json-Form); Standard: endmodell_tor.json im 'audit'-Ordner des Bestands")
     a = ap.parse_args(argv)
     aus = a.aus or os.path.dirname(os.path.abspath(a.fenster)); os.makedirs(aus, exist_ok=True)
+    bp = a.bestand
+    if bp is None:
+        d_ = os.path.dirname(os.path.abspath(a.fenster)); bp = os.path.join(os.path.dirname(d_), "bestand", "bauteile.json") if os.path.basename(d_) == "audit" else ""
+    bestand, b_audit = bestand_laden(bp)
+    rpp = a.rueckprojektion if a.rueckprojektion is not None else (os.path.join(b_audit, "endmodell_tor.json") if b_audit else "")
+    rp = rueckprojektion_laden(rpp)
+    print(f"BESTANDSSCHUTZ: {len(bestand)} Bestandsfenster aus {bp or '-'}; Rueckprojektion am Bestand: {len(rp)} Zonen mit Wandkasten aus {rpp or '-'}")
     J = json.load(open(a.fenster)) if os.path.exists(a.fenster) else {}
     try: E = json.load(open(os.path.join(a.ordner, "elemente.json")))["fassaden"]
     except Exception: E = {}
@@ -345,28 +412,53 @@ def main(argv=None):
         bek = bekannte_kaesten(J.get(fid), E, fid, pruef, ek_weg)
         for x in ek_weg: print(f"{fid} Erkennerkasten {x['klasse']} u {x['kasten'][0]:.2f}-{x['kasten'][1]:.2f} z {x['kasten'][2]:.2f}-{x['kasten'][3]:.2f} VERWORFEN (gibt Flaeche frei): {x['grund'][:160]}")
         kand, weg = kandidaten(rgb, bel, aufl, R, bek)
-        neu = []
-        if kand:
+        # BESTANDSSCHUTZ: Kandidaten, die NUR weiche Regeln verwerfen und ein Bestandsfenster decken, laufen trotzdem durch die Mehrfoto-Kanten (Formfamilie bleibt hart)
+        schutz = []
+        for k in list(weg):
+            if k.get("regeln") and all(r in WEICHE_REGELN for r in k["regeln"]):
+                bs = bestand_schutz(k, fid, bestand, rp)
+                if bs: weg.remove(k); k["bestand_schutz"] = bs; schutz.append(k)
+        neu = []; geschuetzt = []
+        if kand or schutz:
             fotos = fotos_laden(a.fein, a.ordner, fid, R)
-            for k in kand:
+            for k in kand + schutz:
                 tor, k["unschaerfe_tor"] = tor_schaerfe(k, a.schaerfe, a.kontrast_stark)   # Unschaerfe-Tor nur fuer schwachen Kontrast (siehe KONTRAST_STARK)
                 n, ges, kanten, st, je = bestaetigen(k, fotos, R, a.min_fotos, schaerfe_min=tor)
                 k.update(fotos_bestaetigt=n, fotos_gesehen=ges, je_foto=je, fotos_unscharf=sum(1 for v in je.values() if v.startswith("unscharf")))
-                if n < a.min_fotos: k["grund"] = f"Formfamilie nur in {n} von {ges} Einzelfotos bestaetigt (< {a.min_fotos})"; weg.append(k); continue
-                if n < a.mehrheit * ges: k["grund"] = f"nur {n} von {ges} sehenden Fotos zeigen das Loch (< {a.mehrheit * 100:.0f} %: lichtabhaengig dunkel = Stein/Schatten)"; weg.append(k); continue
-                e = eintrag(k, n, ges, kanten, st, npz, a.fenster_tiefe); neu.append(e)
+                if n < a.min_fotos:
+                    k["grund"] = f"Formfamilie nur in {n} von {ges} Einzelfotos bestaetigt (< {a.min_fotos})" + (" [Bestandsschutz greift nicht: Formfamilie ist hart]" if k.get("bestand_schutz") else "")
+                    weg.append(k); continue
+                if n < a.mehrheit * ges:
+                    k.setdefault("regeln", []).append("mehrheit"); g_m = f"nur {n} von {ges} sehenden Fotos zeigen das Loch (< {a.mehrheit * 100:.0f} %: lichtabhaengig dunkel = Stein/Schatten)"
+                    if not k.get("bestand_schutz") and all(r in WEICHE_REGELN for r in k["regeln"]): k["bestand_schutz"] = bestand_schutz(k, fid, bestand, rp)
+                    if not k.get("bestand_schutz"): k["grund"] = g_m; weg.append(k); continue
+                    k["grund_detektor"] = (k.get("grund") + "; " if k.get("grund") else "") + g_m
+                bs = k.get("bestand_schutz")
+                if bs:
+                    k.setdefault("grund_detektor", k.get("grund"))
+                    if bs["erfunden"]:
+                        k["grund"] = f"{k['grund_detektor']} - Bestandsbauteil, aber die Rueckprojektion meldet ERFUNDEN ({bs['rueckprojektion']})"; weg.append(k); continue
+                e = eintrag(k, n, ges, kanten, st, npz, a.fenster_tiefe)
+                if bs:
+                    e["bestand_schutz"] = dict(bs, uebergangen=k["grund_detektor"], regeln=k.get("regeln"))
+                    e["form_quelle"] += f"; BESTANDSSCHUTZ: Detektor verwarf ({k['grund_detektor']}), Bestand hat das Bauteil, Rueckprojektion {bs['rueckprojektion']}"
+                    geschuetzt.append(dict(u0=e["u0"], u1=e["u1"], z0=e["z0"], z1=e["z1"], grund_detektor=k["grund_detektor"], regeln=k.get("regeln"), **{x: bs[x] for x in ("bestand", "iou", "rueckprojektion")}))
+                neu.append(e)
             if neu:
                 if fid not in J: J[fid] = dict(o=Fd["o"], d=Fd["d"], n=Fd["n"], fenster=[])
                 J[fid].setdefault("fenster", []).extend(neu); n_neu += len(neu)
         bericht[fid] = dict(arbeitsbild=R["info"], neu=[{x: e[x] for x in ("u0", "u1", "z0", "z1", "stimmen_min", "form_quelle", "tiefe", "tiefe_quelle", "aufloesung_m")} for e in neu],
-                            verworfen=[x for x in weg if not x.get("grund", "").startswith(("zu schmal", "zu gross", "fuellt"))],
-                            verworfen_masse=len([x for x in weg if x.get("grund", "").startswith(("zu schmal", "zu gross", "fuellt"))]), erkennerkaesten_verworfen=ek_weg,
+                            bestand_geschuetzt=geschuetzt,
+                            # Bestandsbauteile (bestand_schutz geprueft) nie als Massenfund verstecken - sie stehen immer mit Grund in 'verworfen'
+                            verworfen=[x for x in weg if x.get("bestand_schutz") or not x.get("grund", "").startswith(("zu schmal", "zu gross", "fuellt"))],
+                            verworfen_masse=len([x for x in weg if not x.get("bestand_schutz") and x.get("grund", "").startswith(("zu schmal", "zu gross", "fuellt"))]), erkennerkaesten_verworfen=ek_weg,
                             # 29.11.2026 (Kette 1129b: Schlitz f00 u -2,88..-2,54 z 34,26 'fuellt zu 50 % Steinfarbe' bei Schwelle >= 0,5 - nur mitgezaehlt, still weg):
                             # Massenfunde ab Druckmass knapp gelistet (Kasten + Grund + Werte), damit der Bauteil-Waechter den Verwurf eines Bestandsbauteils nennen kann
                             verworfen_masse_liste=[{x_: k_[x_] for x_ in ("u0", "u1", "z0", "z1", "grund", "fuellung", "stein_anteil") if x_ in k_}
-                                                   for k_ in weg if k_.get("grund", "").startswith(("fuellt", "zu gross"))])
+                                                   for k_ in weg if not k_.get("bestand_schutz") and k_.get("grund", "").startswith(("fuellt", "zu gross"))])
         if neu or kand: kontrollbild(rgb, R, neu, weg, bek, os.path.join(aus, f"schlitze_{fid}.jpg"), kasten_weg=ek_weg)
         for e in neu: print(f"{fid} NEU {e['u1'] - e['u0']:.2f} x {e['z1'] - e['z0']:.2f} m bei u {e['u0']:.2f} z {e['z0']:.2f}-{e['z1']:.2f}: {e['form_quelle']}; Tiefe {e['tiefe']} ({e['tiefe_quelle'][:30]})")
+        for x in geschuetzt: print(f"{fid} BESTANDSSCHUTZ u {x['u0']:.2f}-{x['u1']:.2f} z {x['z0']:.2f}-{x['z1']:.2f}: Detektor verwarf ({x['grund_detektor']}), Bestand hat es (IoU {x['iou']}), Rueckprojektion {x['rueckprojektion']} -> gebaut aus Mehrfoto-Kanten")
         for x in bericht[fid]["verworfen"]: print(f"{fid} verworfen u {x['u0']:.2f}-{x['u1']:.2f} z {x['z0']:.2f}-{x['z1']:.2f}: {x['grund']}")
     json.dump(bericht, open(os.path.join(aus, "schlitze_wandbild.json"), "w"), indent=1, ensure_ascii=False)
     if not n_neu: print("keine kleine Oeffnung ohne Erkennerkasten gefunden - Fensterliste unveraendert"); return 3

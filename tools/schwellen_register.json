@@ -1308,6 +1308,19 @@
    "beleg": "ANNAHME 29.11.: Verdeckungsraster = Bandbreite der Kantenstufe hinter der Flaeche (--band 0,5); Wolke nur Verdeckungs-VETO (Lage), nie Gestalt; sollte aus der Wolkendichte folgen",
    "wirkung": "nur Kamerawahl der Kantenstufe (Bedarfskameras KOMMEN ZUR globalen Wahl HINZU, keine faellt heraus); kein Bau-/Nicht-Bau-Entscheid; bestimmt, ob eine Kamera eine Zone als frei sichtbar zaehlt"
   },
+  "tools/schlitze_wandbild.py:STEIN_MAX": {
+   "klasse": "C",
+   "wert": 0.5,
+   "beleg": "30.11. benannt (vorher Zahl im Code seit 35d2aa116, 24.11., vom Schwellen-Tor nicht gesehen): ANNAHME 'ueberwiegend Steinfarbe' (Mehrheitsdefinition), KEIN Messbeleg; 1130a f00 Nord z 34,5 lag genau auf 0,50 (1129a: 15 von 21 Fotos, gebaut). Deshalb WEICHE Regel: Bestandsbauteile ueberstimmen sie (bestand_schutz), Verwurf dann nur per Rueckprojektion 'erfunden'",
+   "wirkung": "Kandidat ohne Bestandspartner wird nicht gebaut; Bestandsbauteil nur noch bei Rueckprojektion 'erfunden'",
+   "geduldet": "Bestand 24.11. (vor dem Schwellen-Tor, als Zahl im Code), Herleitung offen (Tauschtest Licht/Fotosatz 30.11.: kippt mit dem Fotosatz)"
+  },
+  "tools/schlitze_wandbild.py:BESTAND_IOU": {
+   "klasse": "B",
+   "wert": 0.39,
+   "beleg": "30.11. = tools/bauteil_bestand_waechter.py:IOU_MIN (Herleitung dort: zwei gleich grosse Kaesten, beide Achsen 25 % verschoben); 1130a gegen Bestand 1129a: f01 z 34,35 Kandidat 2,45..2,79 x 33,75..34,57 gegen 2,50..2,87 x 33,92..34,79 = IoU 0,46",
+   "wirkung": "nur Zuordnung Kandidat <-> Bestandsbauteil bzw. Rueckprojektionszone fuer den Bestandsschutz; Gestalt bleibt aus den Mehrfoto-Kanten"
+  },
   "tools/bauteil_bestand_waechter.py:IOU_MIN": {
    "klasse": "B",
    "wert": 0.39,
