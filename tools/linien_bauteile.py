@@ -184,6 +184,26 @@ def in_zone(u0, u1, z, R):
     return None
 
 
+def aus_vorbau_zuschneiden(K, R, u, w, ref):
+    """30.11.2026 (Abnahme dv2: Kante z 11,98 u -6,02..-3,52 lief 0,3 m in die Galerie; ganz verworfen fiel die Zone von F1 0,83 auf 0,63, 24 Fotos zeigen dort
+    eine Kante): Kante, die aus einem Vorbau herauslaeuft, wird auf den Teil AUSSERHALB des Vorbaus zugeschnitten und dort NEU gemessen (Punkte, Fotos,
+    Sweep-Tiefe nur ausserhalb) - der Vorbau baut seinen Teil selbst, ob draussen etwas vorsteht, entscheidet die Messung des Restes, nicht die Zuordnung.
+    Gibt True, wenn ein Rest >= RUN_MIN_M mit >= MIN_PUNKTE Punkten aus >= MIN_FOTOS Fotos bleibt (K angepasst, K['zuschnitt'] = Herleitung)."""
+    for r_ in R:
+        a, b, c, d_ = r_[:4]
+        if not ((r_[5] if len(r_) > 5 and isinstance(r_[5], dict) else {}).get("vorbau") and c <= K["z"] <= d_): continue
+        if not (a < K["u0"] < b) != (a < K["u1"] < b): continue
+        lo, hi = (K["u0"], a) if K["u0"] < a else (b, K["u1"])
+        idx = K["idx"][(u[K["idx"]] >= lo) & (u[K["idx"]] <= hi)]
+        if hi - lo < RUN_MIN_M or len(idx) < MIN_PUNKTE or fotos_belegt(ref[idx]) < MIN_FOTOS: return False
+        ww = w[idx]; alt = (K["u0"], K["u1"])
+        K.update(u0=round(float(lo), 2), u1=round(float(hi), 2), punkte=int(len(idx)), fotos=fotos_belegt(ref[idx]), w_med=round(float(np.median(ww)), 3),
+                 w_q25=round(float(np.percentile(ww, 25)), 3), w_q75=round(float(np.percentile(ww, 75)), 3), idx=idx,
+                 zuschnitt=f"u {alt[0]:.2f}..{alt[1]:.2f} lief in Vorbau u {a:.2f}..{b:.2f} -> Rest ausserhalb neu gemessen")
+        return True
+    return False
+
+
 # ------------------------------------------------------------------ 3a. Ausladung gegen die Blickschraege (Einzelfoto-Orthos)
 def stoer_im_ortho(objekt, nm, F, rast, shape, i0, i1, versatz=0.0, ordner=None):
     """29.11.2026 (Nord f00 z 5,755: Weihnachtsbaum/Fahrleitung in den neuen 1129-Fotos machten kappa 0,75 m): Stoermaske (tools/stoer_sicht, Rohmaske im Rahmen
@@ -606,6 +626,8 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         elif K["u1"] - K["u0"] < RUN_MIN_M: K["aus"] = "zu kurz nach Zuschnitt"
         elif K["u1"] - K["u0"] < 2 * RUN_MIN_M and (K["u0"] <= zone[0] + RAND_M or K["u1"] >= zone[1] - RAND_M): K["aus"] = "kurz am Wandrand (Eckquader/Ortsteine, Lagerfuge)"
         else: K["aus"] = in_zone(K["u0"], K["u1"], K["z"], R)
+        if str(K.get("aus") or "").endswith("Kante laeuft aus dem Vorbau heraus") and os.environ.get("VORBAU_KANTE_GANZ_WEG") != "1" and aus_vorbau_zuschneiden(K, R, u, w, ref):
+            K["aus"] = in_zone(K["u0"], K["u1"], K["z"], R)               # Rest ausserhalb: normale Kante (rote Probe VORBAU_KANTE_GANZ_WEG=1 = alter Weg)
     # 30.11.2026: Vorbau-Kanten (aus dem Vorbau herauslaufend) sind echte starke Fotokanten des Vorbaus - sie behalten ihren Rang unter den staerksten, sonst ruecken
     # schwache Kanten nach (Teilbau 1130: Fuge z 7,13 mit 130 Punkten wurde zur 'Verdachung' u 1,7..4,0, im Foto 113130 nur Quader)
     vb_ = [K for K in roh if K.get("aus") and str(K["aus"]).endswith("Kante laeuft aus dem Vorbau heraus")]
