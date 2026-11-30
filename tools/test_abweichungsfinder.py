@@ -57,6 +57,8 @@ def main():
         obj = dict(name="t", stl="modelle/stl/t.stl", stl_massstab=1000, zentrierung="achse", masstabelle="modelle/t/m.json", fotos_dir="daten/t/fotos",
                    seiten_konvention={"+x": "Nord", "-x": "Sued", "+y": "West", "-y": "Ost"}, rahmen_wand=dict(u0=-4, u1=4, v0=-4, v1=4))
         op = os.path.join(od, "objekt.json"); json.dump(obj, open(op, "w"))
+        # Abdeckungskarte (T7): Band ist gebaut und sichtbar, 'Spitze' z 26-28 steht in elemente.json, das Modell hat dort nichts -> UNGEPRUEFT ROT
+        json.dump([dict(element="Band z 9.7-10.3", z0=9.7, z1=10.3), dict(element="Spitze z 26-28", z0=26.0, z1=28.0)], open(os.path.join(od, "elemente.json"), "w"))
         wahr = turm()
         for i in range(8):
             az = 2 * math.pi * i / 8 + 0.3; C = [40 * math.cos(az), 40 * math.sin(az), 3.0 + 20 * (i % 2)]
@@ -68,10 +70,20 @@ def main():
             rc = AF.main([op, "--stl", p, "--root", tmp, "--aus", os.path.join(tmp, "aus"), "--name", name, "--kameras", "8", "--breite", "800", "--ohne_seg", "--bilder", "2"])
             e = json.load(open(os.path.join(tmp, "aus", name, "abweichungen.json")))
             return rc, e["befunde"]
+        # T6 (Befund 30.11.: aus dem Cache gelesene Klassennamen hatten Text-Schluessel -> Stoerer-/Gebaeudemaske leer, fehlt_umriss nie moeglich)
+        sd = os.path.join(tmp, "seg"); os.makedirs(sd); json.dump({"1": "building", "4": "tree"}, open(os.path.join(sd, "namen.json"), "w"))
+        cv2.imwrite(os.path.join(sd, "k0.png"), np.zeros((4, 4), np.uint8))
+        nm = AF.seg_rechnen([{"nr": "k0"}], sd, 800)
+        pruef(nm.get(4) == "tree" and all(isinstance(k_, int) for k_ in nm), f"T6 SegFormer-Cache: Klassenschluessel int ({list(nm)[:3]})")
         rc, B = lauf(wahr, "null")
         schwer = [b for b in B if b["schwere"] > 0.5]
         pruef(rc == 0 and not schwer, f"T1 Nullkontrolle: rc {rc}, {len(B)} Befunde, davon Schwere > 0,5: {[(b['art'], b['mitte'], b['schwere']) for b in schwer][:3]}")
-        rc, B = lauf(turm(haube=False), "ohne_haube")
+        A = {z["element"].split("_")[0]: z for z in json.load(open(os.path.join(tmp, "aus", "null", "abweichungen.json")))["abdeckung"]}
+        ba, sp = A.get("band"), A.get("spitze")
+        pruef(bool(ba) and ba["fotos_messen"] >= 3 and ba["urteil"] != "UNGEPRUEFT ROT" and bool(sp) and sp["urteil"] == "UNGEPRUEFT ROT"
+              and any(b["art"] == "ungeprueft" and b["element"] == sp["element"] for b in B),
+              f"T7 Abdeckung: Band {ba and (ba['urteil'], ba['fotos_messen'])}, Spitze {sp and (sp['urteil'], sp['grund'])}")
+        rc, B = lauf(turm(haube=False), "ohne_haube"); B = [b for b in B if b["art"] != "ungeprueft"]
         oben = [i for i, b in enumerate(B) if b["art"] == "fehlt_umriss" and b["mitte"][2] >= 19.5 and b["n_fotos"] >= 3]
         pruef(bool(oben), f"T2 Haube fehlt -> fehlt_umriss oben: {[(b['art'], b['mitte'][2], b['n_fotos']) for b in B][:4]}")
         pruef(bool(oben) and oben[0] < 3, f"T5 Hauben-Befund unter den ersten 3 (Rang {oben[0] + 1 if oben else None})")

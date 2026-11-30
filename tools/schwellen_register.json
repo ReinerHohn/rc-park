@@ -2059,6 +2059,72 @@
    "wert": 400,
    "beleg": "Rechenzeit: hoechstens 400 Flecken je Foto und Art",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WEICH_GRAD": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "ANNAHME 30.11.: Facettenknick > 8 Grad (Kegel mit 24 Segmenten = 15 Grad) kann im Foto als Schattierungslinie erscheinen -> deckt Fotolinien ab (Test T1: sonst Scheinbefund am Kegel)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KAM_MAX_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 30.11.: Kamera-Tor - Median Modellkante->Fotokante bzw. Umriss->Himmelsrand > 0,5 m = Foto falsch registriert (Probe: 2 von 64 Fotos verworfen, beide im Bild sichtbar verdreht)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KAM_FREMD_MAX": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME 30.11.: Kamera-Tor 2 - mehr als 12 % der Modellpixel auf Himmel/Boden (SegFormer) = Kamera falsch (Foto 153836: Modell ~20 Grad gekippt, bestand Tor 1)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:REL_FLECK": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 30.11. (Coordinator: kleine Teile fallen durch Mindestflaeche): Mindestfleck = min(0,04 m2, (0,2 x Teilgroesse)^2), Spitze 1,4 m -> 0,08 m Kantenfleck zaehlt",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:TEIL_GEWICHT": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 30.11.: Schwere-Zusatz 1 m x Wurzel(Fleck)/Teilgroesse - relativer Fehler am kleinen Teil wiegt wie 1 m Fleck an der Wand",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:MIN_FOTOS_DUENN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 30.11. (Coordinator: Durchgaenge/Innenraeume nur aus wenigen Standpunkten): sehen hoechstens 3 Fotos die Stelle, genuegen 2 bei Quote 1, Schwere halbiert, Feld duenn=true",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FLACH_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "ANNAHME 30.11.: Wolken-Gegenprobe - Median |Modelltiefe - Wolkentiefe| < 0,15 m = flach (Malerei/Farbgrenze), nur Etikett + Daempfung, nie Gestalt",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FLACH_DAEMPFUNG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 30.11.: flache fehlt_kante (Wandgemaelde Sued/Nord in der Stichprobe 6 von 24 Fehlalarmen) halb gewichtet",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KABEL_HIMMEL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 30.11.: LSD-Linie >= 50 % im (7 px erodierten) Himmelsinneren und flacher als ~60 Grad = Leitung; Verlaengerung 2 Laengen je Seite = Stoerer (Stichprobe: Oberleitung Nord z 24,8)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:ABD_SCHRITT": {
+   "klasse": "A",
+   "wert": 4,
+   "beleg": "Rechenzeit/Speicher: Abdeckungskarte je 4 px ein Modellpunkt (~77 000 Punkte je Foto)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:ABD_MIN_M2": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 30.11.: ein Foto 'misst' ein Element ab 0,05 m2 gemessener Modellflaeche und >= 3 Kantenpunkten",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   }
  },
  "weitere": [
