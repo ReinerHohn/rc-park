@@ -1399,6 +1399,11 @@ def main():
                 pk_rc_ = lauf(B, "bauplan_dach_punkte", [PY, "-u", "-W", "ignore", "-I", "tools/dach_punkte.py", ZR, "--schreiben", "--bild", os.path.join(Z, "audit", "dach_punkte.jpg")], log, ok=(0, 2, 3))[0] if os.path.exists(dp_) else 2
                 erg_["dach_punkte_rc"] = pk_rc_
                 if pk_rc_ == 0: fl_rc_ = 0
+                # 30.11.2026 (Nutzer "ich dachte das machen wir seit gestern"): TURMKOERPER NACH DEM V3-REZEPT (tools/turm_vektor.py): Massliste aus den Messungen dieser Stufen
+                # (Wandebenen wandlage_fotokanten, Umgang z1, Traufecken/Ringe dach_punkte) -> audit/turm_massliste.json. Gueltig = der Generator baut Wand + Traufkasten + Zeltdach
+                # als Vektor (dach_bauen.gebaeude_aus_lod2 / bauteile.dach_aus_profil delegieren), LoD2-Grundkoerper wird nicht aufgerufen. rc 3 = Mass fehlt (Fotoauftrag in der
+                # Datei, alter Weg bleibt und ist im Quellen-Waechter rot). Vergleich: RCPARK_TURM_ALT=1. Laser/Wolke nur Veto (rot), formen nicht.
+                erg_["turm_massliste_rc"] = lauf(B, "bauplan_turm_massliste", [PY, "-u", "-I", "tools/turm_vektor.py", "massliste", ZR, "--ebenen", os.path.join(eb_, "ebenen.json")], log, ok=(0, 2, 3))[0]
                 # 28.11.2026 (Nutzer "Das Dach soll so aussehen wie in echt"): DACH ALS WANDBILD je Dachseite (tools/dach_wandbild.py: Abwicklung ueber das gemessene
                 # Profil, Median vieler Fotos, Tiefe je Zelle per Sweep -> audit/dach_wandbild/dach_wandbild.json = Bauplan Relief/Ziegelreihen). Nur Messung, baut noch nichts.
                 erg_["dach_wandbild_rc"] = lauf(B, "bauplan_dach_wandbild", [PY, "-u", "-W", "ignore", "-I", "tools/dach_wandbild.py", ZR], log, ok=(0, 3))[0] if fl_rc_ in (0, 4) else 3

@@ -38,6 +38,8 @@ FOTO_WERKZEUGE = {
     "fenster": "Fenster aus Wandbild-Kanten + Laibung (Einzelfotos)",
     "oeffnungen_bogen": "Bogenoeffnung aus Kanten des Wandbilds",
     "putz_wandbild": "Feinrelief aus triangulierten Fotokanten der Wandebene (relief_kanten_beleg)",
+    "wandlage_fotokanten": "Wandebene = lotrechter Median der Fotokanten-Sweep-Punkte (Turmkoerper turm_vektor)",
+    "umgang_aus_fotos": "Umgang-Zone (Schwelle/Raehm) aus Zeilenkanten entzerrter Einzelfotos",
 }
 ROLLEN_OHNE_GESTALT = {"vorgang", "bericht", "nicht_gebaut", "veto", "basis"}   # vorgang = Drucktechnik (hohl, entlueften, Splitter), bericht = keine Geometrie,
 # basis = Grundkoerper (LoD2-Grundriss + Wand bis Traufe): wird gebaut (sonst gaebe es kein Modell), ist aber im Quellen-Waechter ROT, bis ein Fotokanten-Grundriss existiert
