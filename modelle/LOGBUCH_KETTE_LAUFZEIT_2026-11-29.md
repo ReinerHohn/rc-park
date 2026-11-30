@@ -55,7 +55,7 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
   entschied 1129d/1130a/1130b auf der Messung vom 29.11. 21:25 (F1 vektor 0.1736 / raster 0.1938 identisch).
 - Baustein: stufen_cache.frische_schluessel/ist_frisch/frisch_oder_weg/merken (Inhalt der Eingaben, nicht mtime - copy2 behaelt sie; + code_stand + Parameter;
   Marke *.frische.json; ohne Marke = neu). Test tools/test_mess_frische.py (rot 5 -> gruen).
-- Klassenstellen (Explore-Durchsicht, 24 Stellen) behoben: dreiervergleich (mess inkl. K-Kameras, ref, teile, vereinigt, zonen.json), teil_fotoform .teil-Wiederaufnahme,
+- Klassenstellen (Explore-Durchsicht, 8 behobene Stellen (Liste im Agentenbericht; Zahl 24 unbelegt, korrigiert 30.11.)) behoben: dreiervergleich (mess inkl. K-Kameras, ref, teile, vereinigt, zonen.json), teil_fotoform .teil-Wiederaufnahme,
   konvergenz formsitz/hoehensitz/konvergenz_wolke derselben Lauf-ID. OFFEN (Absicht/Design, Koordinator): foto_tor_bezug (kamera_sha nicht im Urteil), bestand_tor/endmodell_tor
   (eingefrorene Bestand-F1 ohne Metrik/Kamera/Code-Abgleich), foto_stoermaske (Masken nur nach Existenz, kameraabhaengig), teil_fotoform Standard-sigma ref.stl
   ("nie wieder aendern"), foto_pick.himmel_cached (mtime > 0 statt Foto-mtime), himmel_cache umriss_*.png, Kreis-Werkzeuge (kreis_rauschtor, teil_varianten_tor, bauteil_kreis).
