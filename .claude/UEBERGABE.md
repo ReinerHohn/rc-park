@@ -36,7 +36,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Vorher Skill `sitzungsbegin
 - ✓ Max. 2 Agenten + 1 Kette; Methoden-Agent pausiert bis Zähler+Kurzkette stehen.
 - ✓ Maßstab = Verkehrsschild k 0,9697 (+ Laser 0,9692); NIE Zollstock verlangen (Stop-Hook).
 - ✓ Nutzerhinweise nur als verdeckte Abnahme; Blindprüfer-/Finder-Befunde werden abgearbeitet.
-- ? Selbstverbesserungs-Paket (siehe Auftrag).
+- ✓ Selbstverbesserungs-Paket eingebaut (Commits 81957c173, 1981fb084, 211279264): agenten_waechter, bericht_waechter, tools/befund_status.py (24 h), Memory 82→17. OFFEN: Punkt „Detailbilder vor Übernahme durch Abweichungsfinder“ erst nach Merge des Finders (Skill 3d-agent-abnahme ergänzen).
 - ? Gemergte saubere Worktrees entfernen (44 Agent-Worktrees, Root knapp) – braucht ausdrückliches „Ja".
 - ? Zweites Gebäude (Martinstor) als Test nach erfolgreichem Kettenlauf.
 
