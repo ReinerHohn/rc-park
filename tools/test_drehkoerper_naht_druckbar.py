@@ -13,6 +13,7 @@ Pruefungen (synthetisch, < 5 s):
  B) Nadel: jeder waagrechte Schnitt von Knaufoberkante bis 2 cm unter der Spitze ist in JEDER Richtung >= d_min breit (0,8 mm bei 1:87).
  C) Profil bleibt erhalten: Bauchbreite des Baus = Profil-Bauch (+-2 %), Halsbreite >= d_min.
 ROT-Probe: der alte Bau (Ringpaar-Huellen, Kegelnadel) faellt in A und B durch - die Pruefung misst also den Fehler.
+D) Tor tools/drehkoerper_profil_tor.py: neu gruen, alt rot (Stufen + Druck), falsches Fotoprofil rot.
 Aufruf: python3 tools/test_drehkoerper_naht_druckbar.py  (rc 0 = alles gruen)."""
 import sys, os, math
 import numpy as np
@@ -91,6 +92,26 @@ wa = waagrecht_haube(ta, 48.6, 51.25); zs = np.arange(LP["knauf"][0] + LP["knauf
 na = min(b for b in (min_breite(ta, z) for z in zs) if b is not None)
 pruef(wa > 0, f"ROT-Probe: alter Bau hat Stufen ({wa})")
 pruef(na < D_MIN - 1e-3, f"ROT-Probe: alte Nadel unter d_min ({na * 1000 / 87:.2f} mm)")
+
+print("TOR drehkoerper_profil_tor (Formklasse/Profil, Stufen, Druck) - neu GRUEN, alt ROT, falsches Profil ROT:")
+import drehkoerper_profil_tor as DT
+prof = [(z, r) for z, r in HAUBE]
+tn = tri(BT.laterne(**dict(LP, n_haube=48, phase_haube=0.0))[0])
+gn = DT.pruefe_koerper(tn, "neu", A, prof, LP["nadel"][0], D_MIN); ga = DT.pruefe_koerper(ta, "alt", A, prof, LP["nadel"][0], D_MIN)
+gf = DT.pruefe_koerper(tn, "falsch", A, [(z, 1.3 * r) for z, r in prof], LP["nadel"][0], D_MIN)
+pruef(gn["gruen"], f"Tor: neuer Bau gruen ({gn['rot']})")
+pruef(any(r.startswith("STUFEN") for r in ga["rot"]) and any(r.startswith("DRUCK") for r in ga["rot"]), f"Tor: alter Bau ROT mit Stufen + Druck ({ga['rot']})")
+pruef(any(r.startswith("PROFIL") for r in gf["rot"]), f"Tor: 30 % zu breites Fotoprofil -> PROFIL rot ({gf['rot'][:1]})")
+
+print("E) Tuermchen-Haube (bauteile.kegeldach_teile): Traufbrett + Profil als EIN Drehkoerper, keine Stufen, Spitze >= d_min")
+PR = [(11.9, 1.93), (12.05, 1.79), (12.2, 1.65), (12.35, 1.49), (12.5, 1.34), (12.8, 1.07), (13.1, 0.79), (13.4, 0.52), (13.7, 0.27), (14.0, 0.12)]
+KD = dict(gueltig=True, z_traufe=11.9, r_traufe=1.93, z_spitze=14.0, profil=[list(p) for p in PR], aufsatz=[])
+kd, bel = BT.kegeldach_teile(KD, A[0], A[1], [(10.0, 1.68), (11.0, 1.68), (11.8, 1.68)])
+tk = tri(M.batch_boolean(kd[1], OpType.Add)) if kd else None
+gk = DT.pruefe_koerper(tk, "haube", A, PR, None, D_MIN) if tk is not None else dict(gruen=False, rot=["nicht gebaut"], stufen_m2=None)
+pruef(kd is not None and gk["gruen"], f"Tuermchen-Haube nahtlos + Profil im Fotomass ({gk['rot']}, Stufen {gk['stufen_m2']} m2)")
+zt = max(tk.vertices[:, 2]) if tk is not None else 0; p_ = DT.schnitt(tk, A, zt - 0.02) if tk is not None else None
+pruef(p_ is not None and DT.breite_min(p_) >= 0.98 * D_MIN, f"Haubenspitze 2 cm unter dem Ende >= d_min ({None if p_ is None else round(DT.breite_min(p_) * 1000 / 87, 2)} mm)")
 
 print(f"\n{len(fehler)} Fehler")
 sys.exit(1 if fehler else 0)

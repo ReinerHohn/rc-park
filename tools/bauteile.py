@@ -899,19 +899,19 @@ def kegeldach_teile(KD, x, y, P, nseg=48):
     unter = [p for p in P if p[0] < z_t - 1e-6]
     if z_s < z_t + 0.2 or not 0.5 * r_s <= r_e <= 2.0 * r_s or len(unter) < 2:
         return None, [dict(seite="dach", rolle="bericht", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut (Guard)", quelle="bauteile.kegeldach_teile", hinweis=f"Traufe z {z_t} r {r_e}, Spitze z {z_s}, Schaft r {r_s:.2f}, Profilhoehen unter der Traufe {len(unter)}")]
-    r_top = max(0.5 * dmin, 0.01); brett = dmin
+    nseg_d = int(KD.get("n_ecken") or 0) if int(KD.get("n_ecken") or 0) >= 3 else nseg
+    r_top = max(r_druck(dmin, nseg_d), 0.01); brett = dmin                                   # Spitze: schmalste Breite des gebauten n-Ecks >= dmin (30.11.2026)
     # 29.11.2026 Haube aus Profilpunkten (rund_aus_huelle.dach_block_punkte): Querschnitt n-Eck nur, wenn der t-Test es belegt (n_ecken), Lage phase (Ecke 0, Grad)
     n_e = int(KD.get("n_ecken") or 0); ph = float(KD.get("phase") or 0.0)
-    nseg_d = n_e if n_e >= 3 else nseg
-    def _dreh(m): return m.rotate((0, 0, ph)) if n_e >= 3 else m
     # 23.11.2026 geschweiftes/gebauchtes Dach: Profil (Traufe -> Knick -> Spitze) aus rund_aus_umriss.kegeldach, je Stueck ein Kegelstumpf; gerade = ein Stumpf
     PR = [[float(z), float(r)] for z, r in (KD.get("profil") or [[z_t, r_e], [z_s, 0.0]])]
     if any(z1 <= z0 + 1e-3 or r1 > r0 + 1e-6 for (z0, r0), (z1, r1) in zip(PR[:-1], PR[1:])) or abs(PR[0][0] - z_t) > 1e-3 or abs(PR[-1][0] - z_s) > 1e-3:
         return None, [dict(seite="dach", rolle="bericht", element=f"Kegeldach Rundkoerper bei x {x:.2f} y {y:.2f} NICHT gebaut (Guard Profil)", quelle="bauteile.kegeldach_teile", hinweis=f"Profil {PR} nicht steigend/verjuengend")]
     z_o, r_o = PR[-2]; PR[-1] = [z_s - (z_s - z_o) * r_top / max(r_o, 1e-9), r_top]                 # Spitze als Stumpf mit Druckradius (auf der Mantellinie des obersten Stuecks)
-    teile = [_dreh(M.cylinder(brett + 0.005, r_e, r_e, nseg_d)).translate((x, y, z_t - brett))]                 # Traufbrett (sonst Messerkante am Ueberstand)
-    for (z0, r0), (z1, r1) in zip(PR[:-1], PR[1:]):
-        teile.append(_dreh(M.cylinder(z1 - z0 + (0.005 if (z1, r1) != tuple(PR[-1]) else 0.0), r0, max(r1, r_top), nseg_d)).translate((x, y, z0)))
+    # 30.11.2026 (Blindpruefung, Klasse Ringpaar-Stuecke): Traufbrett + Haube als EIN Drehkoerper (drehprofil_koerper) statt gestapelter Kegelstuempfe mit 5 mm
+    # Ueberlappung - die liessen an jeder Profilhoehe eine waagrechte Mikrostufe stehen (wand1: 0,02-0,04 m2 je Hoehe). Gestalt unveraendert (gleiche Profilpunkte).
+    pr_ = [(z_t - brett, r_e), (z_t, r_e)] + ([(z_t + 1e-3, PR[0][1])] if abs(PR[0][1] - r_e) > 1e-6 else []) + [(z_, max(r_, r_top)) for z_, r_ in PR[1:]]   # Traufbrett (sonst Messerkante am Ueberstand)
+    teile = [drehprofil_koerper((x, y), pr_, nseg_d, ph if n_e >= 3 else 0.0)]
     # Aufsatz (rund_aus_huelle.dach_block_punkte): Stange Hals -> Kugel (Radius = Druckmindestmass, im Foto unter der Kantenaufloesung) und Kugel aus den Fotos
     auf_txt = []
     for q in KD.get("aufsatz") or []:
