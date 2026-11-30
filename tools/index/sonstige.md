@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (170)
+# Werkzeuge: sonstige (175)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -9,6 +9,7 @@
 - `tools/bau_wirkung.py` [-] bau_wirkung.py - BAU-WIRKUNG nach JEDER Bau-Stufe der Gesamtkette (bauen_abnehmen.sh ohne --nur-pruefen): hat der Bau wirklich ein neues, plausibles STL geschrieben? Verwandt/Vorla
 - `tools/bauart_invarianten.py` [gen] bauart_invarianten.py - BAUART-INVARIANTEN als Feld der Rueckprojektion (30.11.2026, Coordinator Runde 4; V3-Rezept B2 "Bauart-Baustein"). Warum: Pruefsatz Runde 2+3 blieb bei 9/11
 - `tools/bauplan_sheet.py` [seg] bauplan_sheet.py — UNGEFÄHRER BAUPLAN aus vorhandenen Daten: GRUNDRISS (LOD2-Footprint, amtlich) + AUFRISS (LOD2-Höhen Traufe/First + foto-gemessene Fensterachsen + Fassadenbänder)
+- `tools/bauweise_bilanz.py` [-] bauweise_bilanz.py - BAUWEISE JE ELEMENT als Fortschrittszaehler der Kette (30.11.2026, Irrfahrt-Bericht Abschnitt 2 A, Nutzerentscheidung 30.11.). WARUM: fast jede Irrfahrt kam da
 - `tools/befund_status.py` [-] befund_status.py - BEFUND-STATUSDATEI: jeder maschinelle Befund braucht binnen 24 h eine Entscheidung (30.11.2026, Selbstverbesserung). WARUM: Nutzer 30.11. "Wenn der blinde Pruefe
 - `tools/befundliste.py` [seg] befundliste.py <objekt.json> [--daten DIR] [--bericht B.json --ab-schritt N] [--log L --ab-zeile N] [--neben BILD ...] [--aus audit/befunde.json] [--kachel 30] BEFUNDLISTE (22.11.2
 - `tools/bestand_zone_neu.py` [-] bestand_zone_neu.py - EINE eingefrorene Bestand-Zone neu einfrieren (Kasten aus der Erkennung), NUR mit Nutzerfreigabe (26.11.2026). Anlass: Bestand-Tor schwabentor-1122 Lauf 1122z
@@ -52,6 +53,7 @@
 - `tools/kachel_vereinen.py` [seg] kachel_vereinen.py <alt.ply> <neu.ply> <aus.ply> --ausrichtung SFM-AUSRICHTUNG.json [--kachel 12] [--radius 60] [--faktor 1.3]
 - `tools/kaufhaus_bauplan.py` [-] kaufhaus_bauplan.py — bemaßter Bauplan Historisches Kaufhaus Freiburg, aus dem Frontalfoto vermessen (Referenz Traufe 9,7 / First 21,4 m = LOD2 amtlich). Front-Ansicht + Querschnit
 - `tools/kaufhaus_measured.py` [gen] kaufhaus_measured.py — Historisches Kaufhaus Freiburg, FEIN vermessen aus den hochauflösenden Frontalen/Detailfotos (kh_front2025b, kh_fenster, kh_erker) gegen Referenz Traufe 9,7 
+- `tools/kein_durchlass.py` [-] kein_durchlass.py - KEIN DURCHLASS: ein Status 'konflikt' / 'nicht geprueft' / 'uebersprungen' / 'ohne Referenz' / 'nicht gemessen' / 'kein Urteil' / 'ohne Urteil' in einer Stufe d
 - `tools/kette_grenze.py` [-] kette_grenze.py - BEWEIS "MAXIMAL BESCHLEUNIGT?" fuer einen Kettenlauf (29.11.2026, Nutzer: "Beweise, dass wir die Kette maximal beschleunigt haben."). Synonyme: kritischer Pfad, u
 - `tools/kette_preflight.py` [-] kette_preflight.py <ziel> [<quelle>] [--stufen bauen,kanten,...] - PREFLIGHT der Gesamtkette VOR der ersten Stufe (< 1 min, nur CPU, schreibt nichts). Verwandt/Vorlaeufer: GENERATO
 - `tools/ketten_match.py` [seg] ketten_match.py - Linienzuege (Rippen) per Mehrfoto-Zuordnung triangulieren: Ketten werden in JEDEM Foto aus der Stabilitaetskarte extrahiert (Skelett, Lueckenschluss, Kreuzungen g
@@ -59,6 +61,7 @@
 - `tools/ketten_probelauf.sh` [sh] ketten_probelauf.sh [--plan] [--grundstand] [--rev REV] [--bis1 STUFE] [--bis2 STUFE] [--n FOTOS] [--erneuern] [--ohne-job] KETTEN-PROBELAUF vor jedem Merge in main (Skill kette-sc
 - `tools/knoten_abstimmung.py` [seg] knoten_abstimmung.py - 3D-Knoten (Rippenkreuzungen) per Mehrfoto-Eckenabstimmung statt Handzuordnung (13.11.2026). Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/kn
 - `tools/konsolen_zelle.py` [seg] konsolen_zelle.py - Konsolenform aus der GEFALTETEN Musterzelle (wie baluster_fit: Profil aus der Faltung), danach Phase je Quelle, Entscheidregel.
+- `tools/kurzkette.py` [-] kurzkette.py - 5-MINUTEN-KURZKETTE vor jedem Langlauf (30.11.2026, Irrfahrt-Bericht 2 B, Nutzerentscheidung 30.11.). WARUM: Rueckschritte wurden erst nach Stunden bemerkt - 1120 ->
 - `tools/lauf_bitgleich.py` [-] lauf_bitgleich.py - Sind zwei Kettenlaeufe BITGLEICH? (28.11.2026, Laufzeit der Kette: Parallelgruppen / Bau-Cache duerfen das Ergebnis nicht aendern) Vergleicht (1) je Ordnerpaar 
 - `tools/laufzeit_bericht.py` [-] laufzeit_bericht.py <kettenlog> [--vorlauf <kettenlog>] [--aus <json>] [--ab-zeile N]
 - `tools/lg_match.py` [seg] lg_match.py - Merkmale + Zuordnungen mit ALIKED + LightGlue (gelernter Matcher) fuer grosse Blickwinkel (Luftbild gegen Strasse).
@@ -79,6 +82,7 @@
 - `tools/nachhol_zwischenspeicher.py` [-] nachhol_zwischenspeicher.py - Ergebnis-Zwischenspeicher nach EINGABE-HASH fuer das Nachholen (tools/seiten_luecken.py), 24.11.2026.
 - `tools/neben_details.py` [seg] neben_details.py <objekt.json> [--daten DIR] [--stl a.stl] [--aus DIR] [--max 24] [--kandidaten 6] [--ohne-verdecker] [--nur praefix,...] - je erkanntem Bauteil eine DETAILANSICHT 
 - `tools/objekt_daten.py` [-] objekt_daten.py - GENERISCH: amtliche Grunddaten eines neuen Objekts holen und daraus Modellrahmen + 3D-Anker bauen (Nullstart-Stufe 0).
+- `tools/oeffnung_bauart.py` [seg] oeffnung_bauart.py - BAUART-BAUSTEIN "Oeffnung im Steingewaende" nach dem V3-Rezept (30.11.2026, Wandzonen-Runde; Skill v3-rezept, Kettenstufe 'bauplan' nach loch_gewaende/schlitze
 - `tools/openbuildings_fallback.py` [gen] openbuildings_fallback.py — HEBEL 5: Weltklasse-Fallback-Geometrie, wenn weder Google 3D Tiles (Hebel 1) noch lokales LOD2 (Hebel 3) ein Mesh liefern.
 - `tools/openverse_holen.py` [-] openverse_holen.py --aus DIR --suche "Schwabentor Freiburg" ["Freiburg Luftbild" ...] [--max 150] [--min-breite 900] [--bekannt herkunft.json ...]
 - `tools/paarvorwahl.py` [-] paarvorwahl.py - GPS-Vorwahl fuer Bildpaare (2026-11-06). Reine Funktionen, nur numpy/PIL, kein torch/pycolmap.
@@ -160,6 +164,7 @@
 - `tools/viadukt_gelaende.py` [gen] viadukt_gelaende.py — Viadukt, der der ECHTEN Trasse + dem GELÄNDE folgt.
 - `tools/vorbauten_bauplan.py` [seg] vorbauten_bauplan.py - Vorbauten (Erker, Galerie, Vordach, Balkon) aus dem Ebenen-Sweep in eine BAULISTE uebersetzen (20.11.2026).
 - `tools/vorwissen_empfindlichkeit.py` [-] vorwissen_empfindlichkeit.py - Wie viel Vorwissen steckt im Nullstart? (Register BI)
+- `tools/warteschlange.py` [-] warteschlange.py - WARTESCHLANGE fuer tools/job_start.sh: hoechstens 1 Kette + 2 andere schwere Jobs gleichzeitig (30.11.2026, Irrfahrt-Bericht 2 G, Nutzerentscheidung 30.11. "Dem 
 - `tools/werkzeug_aehnlich.py` [-] werkzeug_aehnlich.py - Doppelgaenger-Warnung: welche tools/*.py tun schon (fast) dasselbe wie ein neuer Auftrag / ein neues Werkzeug?
 - `tools/wiederholstreuung.py` [-] wiederholstreuung.py - WIEDERHOLSTREUUNG je Mass und Urteil "besser / GLEICH (im Rauschen) / schlechter" nur ueber dem Rauschen (25.11.2026). Synonyme: Messrauschen, Wiederholbarke
 - `tools/wissen_bedeutung.py` [seg] wissen_bedeutung.py - Bedeutungssuche (Satz-Embedding) fuer tools/wissen_suchen.py: findet Zeilen auch OHNE gemeinsames Wort.

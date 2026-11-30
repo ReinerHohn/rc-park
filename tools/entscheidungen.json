@@ -1,0 +1,41 @@
+{
+ "stand": "2026-11-30",
+ "hinweis": "ENTSCHEIDUNGS-REGISTER (Irrfahrt-Bericht 2 C, Nutzer 30.11.2026): einmal entschiedene Fragen mit Quelle + Datum. Code liest die Werte ueber tools/entscheidungen.py; wer einen abweichenden Wert setzt, bricht ab (tools/test_entscheidungen.py). Aendern nur mit neuer Nutzerentscheidung + neuem Beleg, alter Eintrag nach 'historie'.",
+ "entscheidungen": {
+  "massstab": {
+   "k": 0.9697,
+   "k_unsicherheit": 0.0093,
+   "laser_k": 0.9692,
+   "lesart": "k = Norm / gemessen; k < 1: Modellrahmen zu gross. Die Geometrie bleibt im Kamerarahmen (Foto-Messungen); k ist der Rahmenmassstab fuer Hoehe/Druck.",
+   "quelle": "tools/normteil_massstab.py Lauf 5 (Verkehrsschild, Ronde 600 mm, 17 Kameras, 2 Serien 261106/261123 0,03 % auseinander): /media/oem/rcdaten/tmp/schild_massstab_1129/normteil_massstab_v4.json + lauf5.log; unabhaengig Laser-Faktor Hoehen-Tor 0,9692",
+   "beleg": "modelle/PROOF_H0_TEIL_FUER_TEIL.md 'R2 ENTSCHIEDEN 30.11.2026 (Nutzer)'; CLAUDE.md MASSSTAB; Stop-Hook .claude/hooks/massstab_waechter.py",
+   "datum": "2026-11-30",
+   "entschieden_von": "Nutzer",
+   "nie": "Zollstock/Vor-Ort-Mass verlangen; k aus einer anderen Datei (z. B. alte audit/normteil_massstab.json k 0,9871 vom 29.11. Lauf 1) uebernehmen",
+   "historie": ["29.11. Lauf 1 k 0,9871 (vereinbar) - ueberholt durch Lauf 5 (Suchstufe verlor geteilte Scheiben)", "15.11. Laser 0,933 / 26.11. DOM1-k 0,97 als Dachmass widerlegt (ERKENNTNISSE 26.11.)"]
+  },
+  "rahmen": {
+   "regel": "Gestalt wird im SfM-Kamerarahmen gemessen und gebaut; Massstab k nur aus dem Register (massstab). Zwei Staende (z. B. V3 roh, Kettenlauf) erst nach Rahmen-Abgleich (rahmen.json) vergleichen; ICP ist nur Vorschlag, das Foto entscheidet (roh gegen ausgerichtet).",
+   "quelle": "modelle/SPEC_H0_TEIL_FUER_TEIL.md E6 (Rahmen zweier Staende verschieden); tools/massstab_schild_tor.py / tools/turm_vektor.massstab_probe ('Geometrie bleibt im Kamerarahmen')",
+   "beleg": "Irrfahrt-Bericht 1 C: 29.11. falsches Beweisbild (Rahmen ohne Abgleich, Dach '+1,25 m')",
+   "datum": "2026-11-30",
+   "entschieden_von": "Nutzer/Koordinator"
+  },
+  "hoehenbezug": {
+   "regel": "Hoehen-Null = Strassenboden gegen DGM1 (tools/boden_dgm1.py, Paar in gemeinsamen Zellen); Laser/DOM1 nur Hoehen-Gegenprobe, nie Gestalt.",
+   "quelle": "modelle/PLAN_HANDMODELL_IN_KETTE.md P2 BELEGT 25.11. (Agent hoehenbezug): Kette 1122 -0,14 m gegen DGM1",
+   "datum": "2026-11-25",
+   "entschieden_von": "Nutzer (P2 im Plan), Kernmethode CLAUDE.md"
+  },
+  "warteschlange": {
+   "max_ketten": 1,
+   "max_schwere_jobs": 2,
+   "schwer_ab_ram_mb": 4000,
+   "klasse": "B",
+   "regel": "job_start.sh: hoechstens 1 Kette (gesamtkette.py) + 2 andere schwere Jobs (JOB_RAM_MB >= schwer_ab_ram_mb oder GPU-Buchung) gleichzeitig; weitere warten in der Schlange (JOB_WARTESCHLANGE=ablehnen lehnt ab).",
+   "beleg": "Nutzer 30.11.: 'Dem Bericht folgen' - Irrfahrt-Bericht 2 G (max. 2 Agenten + 1 Kette, Rechner ueberlastet); schwer_ab_ram_mb ANNAHME 30.11. (Haelfte der Kettenbuchung 7000-11000)",
+   "datum": "2026-11-30",
+   "entschieden_von": "Nutzer"
+  }
+ }
+}

@@ -59,7 +59,7 @@ GUARD_GRUPPEN = ("kanten", "fototor", "fassaden", "fenster", "bauplan")         
 TEIL_GRUPPEN = ("kanten", "fototor", "fenster", "bauplan")                              # im Teilbau ausfuehrbar (fassaden nicht teilbar, siehe Kopf)
 NICHT_TEILBAR = {"fassaden": "fassaden_netz schreibt den Netzausschnitt ins SfM-Netz pipe/openmvs (im Teilbau nur verknuepft, gehoert dem vollen Lauf), "
                              "mono_* loeschen die Mono-Reliefs vor dem Neurechnen, fassaden_kette braucht ~50 min GPU (Lauf 1122zi2: 3066 s)"}
-IMMER = ("hand_vergleich", "neben_details", "bestand_tor", "bauen_teilbau")            # laufen in jedem Teilbau
+IMMER = ("hand_vergleich", "neben_details", "bestand_tor", "bauen_teilbau", "bauweise_bilanz")   # laufen in jedem Teilbau (30.11.: + Bauweise-Bilanz)
 IMMER_PRAEFIX = ("generator_erneuern",)
 DATEN_KOPIE = ("fassade", "fassade_fein", "kanten", "ebenen", "bauplan", "messkoerper.stl", "gesamtkette_bericht.json")
 DATEN_VERKNUEPFT = ("pipe", "fotos", "video_frames")                                    # nur gelesen
@@ -310,10 +310,13 @@ def neuester_stand(ziel, wurzel=WURZEL):
 
 
 # ------------------------------------------------------------------ Plan + Guard
-def planen(stand_dir, bauteil, code_tools=T):
-    """Plan des Teilbaus: laufen (Familie + nachgezogene veraltete Stufen), ab-Gruppe, rc der eingefrorenen Stufen, Zonen, Dauer-Schaetzung. Verweigert bei Guard."""
-    if bauteil not in FAMILIEN: raise Verweigert(f"Bauteil '{bauteil}' unbekannt - bekannt: {', '.join(sorted(FAMILIEN))}")
-    S = json.load(open(os.path.join(stand_dir, "stand.json"))); F = dict(FAMILIEN[bauteil]); F["stufen"] = F["stufen"] + FOLGE_STUFEN; ziel = S["ziel"]
+def planen(stand_dir, bauteil, code_tools=T, kurz=None):
+    """Plan des Teilbaus: laufen (Familie + nachgezogene veraltete Stufen), ab-Gruppe, rc der eingefrorenen Stufen, Zonen, Dauer-Schaetzung. Verweigert bei Guard.
+    kurz = Liste von Stufenmustern (30.11.2026 KURZKETTE, tools/kurzkette.py): NUR diese Stufen + Bau; veraltete eingefrorene Stufen werden NICHT nachgezogen und
+    nicht verweigert, sondern in 'veraltet' gemeldet (die Kurzkette prueft den Generator, der volle Lauf die Messstufen)."""
+    if kurz is None and bauteil not in FAMILIEN: raise Verweigert(f"Bauteil '{bauteil}' unbekannt - bekannt: {', '.join(sorted(FAMILIEN))}")
+    S = json.load(open(os.path.join(stand_dir, "stand.json"))); ziel = S["ziel"]
+    F = dict(stufen=list(kurz) + (FOLGE_STUFEN if kurz else []), zonen=[]) if kurz is not None else dict(FAMILIEN[bauteil], stufen=FAMILIEN[bauteil]["stufen"] + FOLGE_STUFEN)
     karte = stufen_karte(open(os.path.join(code_tools, "gesamtkette.py")).read())
     fehlt = [p for p in (os.path.join(stand_dir, "repo", "modelle", ziel, "objekt.json"), os.path.join(stand_dir, "repo", S["stl"]),
                          os.path.join(stand_dir, "repo", "modelle", f"{ziel}_gen.py"), os.path.join(stand_dir, "daten", "fassade", "fassaden.json"),
@@ -326,7 +329,7 @@ def planen(stand_dir, bauteil, code_tools=T):
         k = karte.get(m) or karte_eintrag(karte, m.rstrip("*"))
         if not k: raise Verweigert(f"Familie {bauteil}: Stufe {m} gibt es in tools/gesamtkette.py nicht (umbenannt?) - FAMILIEN anpassen")
         if k["gruppe"] not in TEIL_GRUPPEN: raise Verweigert(f"Familie {bauteil}: Stufe {m} liegt in Gruppe {k['gruppe']} (nicht teilbar)")
-    laufen = set(); nachgezogen = {}; verweigert = []
+    laufen = set(); nachgezogen = {}; verweigert = []; veraltet = {}
     for n, e in S["stufen"].items():
         if passt(n, F["stufen"]): laufen.add(n); continue
         if e.get("gruppe") not in GUARD_GRUPPEN or not e.get("werkzeuge") or n.startswith(("bauen", "abnahme_nach")) or n in IMMER or n.startswith(IMMER_PRAEFIX): continue   # Bauten laufen ohnehin neu
@@ -336,12 +339,13 @@ def planen(stand_dir, bauteil, code_tools=T):
         dif = teile_unterschied(e["code_stand_teile"], jt) if e.get("code_stand_teile") else []
         grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)}" + (f"; geaendert: {', '.join(dif[:8])}" if dif else
                                    "; Stand ohne code_stand_teile = vor dem Format 'fein2' (26.11.2026) eingefroren - nach dem naechsten vollen Lauf neu einfrieren" if e.get("code_stand") and not e.get("code_stand_teile") else "") + ")"
-        if e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
+        if kurz is not None: veraltet[n] = grund
+        elif e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
         else: verweigert.append(f"{n} [{e['gruppe']}]: {grund}")
     if verweigert: raise Verweigert("eingefrorene Ausgaben VERALTET gegen den Code dieses Arbeitsbaums, Gruppe nicht teilbar - voller Lauf noetig: " + "; ".join(verweigert[:8])
                                     + "".join(f" | WARUM {g} nicht teilbar: {NICHT_TEILBAR[g]}" for g in sorted({v.split("[")[1].split("]")[0] for v in verweigert}) if g in NICHT_TEILBAR))
     gruppen = {(karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") for n in laufen} | {(karte.get(m) or karte_eintrag(karte, m.rstrip("*")))["gruppe"] for m in F["stufen"]}
-    ab = min((g for g in gruppen if g in TEIL_GRUPPEN), key=STUFEN_GRUPPEN.index)
+    ab = min((g for g in gruppen if g in TEIL_GRUPPEN), key=STUFEN_GRUPPEN.index, default="bauplan")
     sek = lambda n: (S["stufen"].get(n) or {}).get("sekunden") or 0
     bz = sorted(sek(n) for n in S["stufen"] if n.startswith("bauen_mit")); bau = bz[len(bz) // 2] if bz else 150      # Median der Bauten des vollen Laufs
     nd_alle = sek("neben_details"); bt_alle = sek("bestand_tor")
@@ -357,7 +361,7 @@ def planen(stand_dir, bauteil, code_tools=T):
                  kopie_s=round(sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten")) / 2 ** 20 / 150))
     dauer["summe_min"] = round(sum(dauer.values()) / 60, 1)
     return dict(ziel=ziel, quelle=S.get("quelle"), bauteil=bauteil, stand=os.path.abspath(stand_dir), lauf_start=S["lauf_start"], ab=ab,
-                laufen=sorted(laufen), muster=F["stufen"], nachgezogen=nachgezogen, zonen=F["zonen"], zonen_gefunden=zn,
+                laufen=sorted(laufen), muster=F["stufen"], nachgezogen=nachgezogen, veraltet=veraltet, zonen=F["zonen"], zonen_gefunden=zn,
                 rc={n: e["rc"] for n, e in S["stufen"].items()}, dauer=dauer, hinweis=HINWEIS)
 
 

@@ -14,7 +14,7 @@ Neue Bauteile nur hier als generische Funktion (Katalog in modelle/PIPELINE_FASS
 """
 import json, math, os, random, sys
 import numpy as np
-from manifold3d import Manifold as M, CrossSection, OpType, JoinType
+from manifold3d import Manifold as M, CrossSection, OpType, JoinType, FillRule
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gestalt_quelle as GQ   # 29.11.2026 QUELLE ALS FELD: jeder Bau-Baustein (Liste GESTALT_SCHRITTE am Dateiende) baut nur Elemente mit Foto-Messung
 
@@ -218,6 +218,14 @@ def wand_gesetzt(korrekturen_json, F, z=None):
     return o + wv * np.array(F["n"], float)[:len(o)], wv
 
 
+def _n_fotos(v):
+    """Fotozahl aus einem Messfeld (Zahl oder Liste der Fotos); unbekannt = 0 (dann ist die Foto-Messung ungueltig, gestalt_quelle.gueltig)."""
+    if isinstance(v, bool) or v is None: return 0
+    if isinstance(v, (int, float)): return int(v)
+    try: return len(v)
+    except TypeError: return 0
+
+
 def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     """Automatisch erkannte Fenster (tools/fenster_aus_parsing.py: je Fassade o, d, n und Rechtecke mit Pfosten/Kaempfer) in den Koerper schneiden.
     Fenster, vor denen im Modell schon etwas steht (Sonde 3-8 cm vor der Flaeche zu > 20 % gefuellt), werden ausgelassen. Liefert (koerper, belege).
@@ -229,20 +237,28 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json")
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); wv_ = wandversatz_fassade(kp_, o, F["n"]); o = o + wv_ * np.array(F["n"], float)[:len(o)]
-        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}
+        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []
         if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)"))
         for f in F["fenster"]:
             if f.get("stimmen_min", 0) < min(min_stimmen, 2): continue          # Stimmen prueft schon fenster_aus_parsing.py (anteilig); hier nur noch Einzelstimmen aussieben
             N = f.get("nische"); A_ = N or f
             sonde = W.kasten(A_["u0"], A_["u1"], A_["z0"], A_["z1"], 0.03, 0.08)
             if (koerper ^ sonde).volume() > 0.2 * sonde.volume(): continue
+            if GQ.gueltig(f.get("gestalt_quelle"))[0]: gm_.append(f)            # 30.11.2026 BAUWEISE: Form aus Einzelfoto-Mehrheit (oeffnung_bauart) = Vektor aus Fotomass, eigener Beleg
             # 23.11.2026 tools/loch_gewaende.py (1122o: Fenster/Tuer = Erkennerkasten um Loch UND Gewaende): Gewaende als Relief aus dem Wandbild-Umriss VOR dem Lochschnitt,
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
             G = f.get("gewaende") or {}; w_vor = 0.05
             if len(G.get("umriss") or []) >= 3:
-                h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in G["umriss"]]
-                if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
-                rel = M.extrude(CrossSection([P]), h_ + 0.2).translate((0, 0, -0.2)).transform(W.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
+                h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W.spiegel else 1.0
+                def _flaeche(um_):
+                    P = [[s_ * u, z] for u, z in um_]
+                    return P[::-1] if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0 else P
+                # 30.11.2026 (oeffnung_bauart, V3-Rezept Steingewaende): gemessene STEINE je als Vektor-Prisma, Fugen bleiben auf Wandniveau (Fugenkanten wie im Foto);
+                # ohne Steine wie bisher EIN Umriss-Prisma
+                ST_ = [s for s in (G.get("steine") or []) if len(s) >= 3] if os.environ.get("RCPARK_GEWAENDE_STEINE", "1") != "0" else []
+                CS_ = CrossSection([_flaeche(s) for s in ST_], FillRule.NonZero) if ST_ else CrossSection([_flaeche(G["umriss"])])
+                rel = M.extrude(CS_, h_ + 0.2).translate((0, 0, -0.2)).transform(W.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
+                if ST_: formen["Gewaende-Steine"] = formen.get("Gewaende-Steine", 0) + len(ST_)
                 if rel.volume() > 1e-6:
                     koerper = koerper + rel; w_vor = h_ + 0.03; formen["Gewaende-Relief"] = formen.get("Gewaende-Relief", 0) + 1
                     if "ANNAHME" in str(G.get("hoehe_quelle", "")): ann.append(f"Gewaende {fid} u {f['u0']:.2f}: Relief {h_:.3f} m (Druckmindestmass, nicht gemessen)")
@@ -271,7 +287,14 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             if "ANNAHME" in str(S_.get("auskragung_quelle", "")): ann.append(f"Sohlbank {fid} u {S_['u0']:.2f}: {str(S_['auskragung_quelle'])[:110]}")     # 24.11.2026
             if k_neu is not koerper: koerper = k_neu; n_sb += 1
         if n_sb: belege.append(dict(seite="wand", element=f"{n_sb} Sohlbank/Sohlbaenke Fassade {fid} (aus Fotos gemessen)", quelle="tools/sohlbank_aus_fotos.py: " + "; ".join(str(S_.get("quelle", "")) for S_ in sb_[:2]),
-                                    masse=[{k: S_.get(k) for k in ("u0", "u1", "z0", "z1", "auskragung", "auskragung_streuung", "fotos")} for S_ in sb_], hinweis="Rueckseite in der gemessenen Koerperflaeche (bauteile.sohlbank)"))
+                                    masse=[{k: S_.get(k) for k in ("u0", "u1", "z0", "z1", "auskragung", "auskragung_streuung", "fotos")} for S_ in sb_], hinweis="Rueckseite in der gemessenen Koerperflaeche (bauteile.sohlbank)",
+                                    gestalt_quelle=GQ.messung("sohlbank_aus_fotos", n_fotos=min(_n_fotos(S_.get("fotos")) for S_ in sb_), fassade=fid, n=n_sb)))   # 30.11.2026 BAUWEISE: kleinste Fotozahl der Sohlbaenke
+        for g_ in gm_:                                                         # 30.11.2026 BAUWEISE (Irrfahrt-Bericht 2 A): OWLv2 = nur Zone; Form gemessen -> eigener Beleg mit gestalt_quelle
+            belege.append(dict(seite="wand", element=f"Fenster Fassade {fid} u {g_['u0']:.2f}..{g_['u1']:.2f} z {g_['z0']:.2f}..{g_['z1']:.2f}: Form aus Einzelfoto-Mehrheit",
+                               quelle=str(g_.get("form_quelle") or "tools/oeffnung_bauart.py")[:200], gestalt_quelle=g_["gestalt_quelle"], bauweise="vektor",
+                               formen={k: v for k, v in (("Gewaende-Steine", len((g_.get("gewaende") or {}).get("steine") or [])),
+                                                         ((g_.get("art") + " " if g_.get("art") else "") + (g_.get("bogen") or {}).get("form", "gerade"), 1)) if v}))
+        n_ -= len(gm_)
         if n_: belege.append(dict(seite="wand", element=f"{n_} Fenster Fassade {fid} (automatisch erkannt)", formen=formen, **({"annahmen": "ANNAHME: " + "; ".join(ann)} if ann else {}), quelle="OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                   hinweis="ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME"))
     return koerper, belege
@@ -620,6 +643,8 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
             if verl > 0: ann = ann + [f"KONTAKT: Rueckseite um {verl:.2f} m bis an die gebaute Wand in Bauteilhoehe verlaengert (Sonde ausserhalb traf w {wf:.2f}), Front gemessen"]
             belege.append(dict(seite="wand", rueckseite_verlaengert_m=round(verl, 3), element=f"{B['typ'].capitalize()} {fid} z {B['z0']:.2f}-{B['z1']:.2f} m, u {u0:.2f}..{u1:.2f}, Ausladung {B['ausladung']:.2f} m",
                                quelle="tools/linien_bauteile.py: waagerechte Fotokanten (Ebenen-Sweep, " + str(B.get("fotos")) + " Fotos)" + (f", Profil von Wand {B['uebertragen']}" if B.get("uebertragen") else ""),
+                               # 30.11.2026 BAUWEISE: Foto-Messung nur, wenn das Profil an DIESER Wand gemessen ist (uebertragen = nicht gemessen -> ungemessen)
+                               **({} if B.get("uebertragen") else {"gestalt_quelle": GQ.messung("linien_bauteile", n_fotos=_n_fotos(B.get("fotos")), fassade=fid, typ=B["typ"], z0=B["z0"], z1=B["z1"])}),
                                z0=B["z0"], z1=B["z1"], u0=u0, u1=u1, ausladung=B["ausladung"], profil=B["profil"], wand_w=round(wf, 3), fehlende_kanten_haufen=len(B.get("haufen") or []),
                                hinweis="; ".join((B.get("annahmen") or []) + ann + [f"Ausladung aus {', '.join(sorted(set(str(k.get('aus') or '?') for k in B.get('kanten', []))))}"])))
         for R in F.get("balkenkoepfe", []):
@@ -632,6 +657,7 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
                 if t_ is not None: teile.append(t_); n_ok += 1
             belege.append(dict(seite="wand", element=f"Balkenkopf-Reihe {fid}: {n_ok} von {R['n']} gebaut, z {z0:.2f}-{z1:.2f}, Breite {b:.2f}, Ausladung {a:.2f} m",
                                quelle="tools/linien_bauteile.py: kompakte vorstehende Kantenhaufen (Ebenen-Sweep, >= 3 Fotos je Kopf)", u=R["u"], teilung=R.get("teilung"),
+                               gestalt_quelle=GQ.messung("linien_bauteile", n_fotos=_n_fotos(R.get("fotos")), fassade=fid, typ="balkenkopf_reihe", z0=z0, z1=z1),   # 30.11.2026 BAUWEISE
                                hinweis=R.get("ausladung_aus", "") + "; Groesse = Ausdehnung der Kantenhaufen"))
     if teile: koerper = koerper + M.batch_boolean(teile, OpType.Add) if len(teile) > 1 else koerper + teile[0]
     return koerper, belege
@@ -1763,7 +1789,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                 belege.append(dict(seite="wand", element=f"Vorbau {F.get('id', '')} aus {'Fotokanten' if not KM_.get('ersatz') else 'Ersatzmessung ' + KM_['ersatz']}: Kasten z {Kb['z_unten']:.2f}-{Kb['z_oben']:.2f}, Breite {Kb['breite']:.2f}, Ausladung {KM_['ausladung']:.2f} m"
                                    + (f", {Ko['anzahl']} Konsolen" if Ko else "") + (f", {len(Pf)} Pfosten" if Pf and z_d else "") + (", Vordach" if V_ and z_d else "")
                                    + (f", Baustein Wand.galerie mit {GP_['streben']['anzahl']} Streben (galerie_punkte)" if GP_ else ""),
-                                   quelle=KM_.get("quelle", "tools/ebenen_masse.py"), kasten=Kb, konsolen=(Ko or {}).get("anzahl"), konsolen_abstand=(Ko or {}).get("abstand"), strebenfuss=(St or {}).get("z_fuss"),
+                                   quelle=KM_.get("quelle", "tools/ebenen_masse.py"), kasten=Kb, **({"gestalt_quelle": KM_["gestalt_quelle"]} if KM_.get("gestalt_quelle") and not KM_.get("ersatz") else {}), konsolen=(Ko or {}).get("anzahl"), konsolen_abstand=(Ko or {}).get("abstand"), strebenfuss=(St or {}).get("z_fuss"),
                                    pfosten_u=[p_["u"] for p_ in Pf], traufe=(V_ or {}).get("z_traufe"), anschluss=(V_ or {}).get("z_anschluss"), hinweis="ANNAHME: " + "; ".join(ann) if ann else ""))
                 continue
             # 25.11.2026: Katalog-Galerie (Wand.galerie mit festen Querschnitten 0,22 m / Bodenplatte 0,35 m, Schalter MIT_KATALOG_GALERIE) ENTFERNT - Nutzerentscheid 24.11.
@@ -1957,7 +1983,8 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
     koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri)
     if any(wvs): J.setdefault("annahmen", []).append("Ecken auf gesetzte Wandlage verschoben (Kanten %s m, bauteile.ecken_gesetzt)" % ", ".join("%+.2f" % w_ for w_ in wvs))
     wz = "; ".join("%s: %s Pfosten, innen u %s (%d Fotos)" % (w["id"], w["pfosten"], w.get("pfosten_u_konsens"), w.get("pfosten_fotos", 0)) for w in J.get("waende", []) if w.get("pfosten"))
-    return koerper, [dict(seite="wand", element="Umgang unter der Traufe (offener Laufgang, Pfosten je Seite %s)" % (pk if isinstance(pk, list) else p), quelle="Kettenstufe bauplan: tools/umgang_aus_fotos.py (%d Fotos, Zone aus Bildkanten, Pfosten gezaehlt) -> bauteile.umgang" % J.get("fotos_gut", 0),
+    return koerper, [dict(seite="wand", gestalt_quelle=GQ.messung("umgang_aus_fotos", n_fotos=_n_fotos(J.get("fotos_gut")), z0=z0, z1=z1, pfosten=p),   # 30.11.2026 BAUWEISE: Zone/Pfosten aus Fotos
+                          element="Umgang unter der Traufe (offener Laufgang, Pfosten je Seite %s)" % (pk if isinstance(pk, list) else p), quelle="Kettenstufe bauplan: tools/umgang_aus_fotos.py (%d Fotos, Zone aus Bildkanten, Pfosten gezaehlt) -> bauteile.umgang" % J.get("fotos_gut", 0),
                           umgang_z0=z0, umgang_z1=z1, pfosten_je_seite=p, hinweis="ANNAHME: Ruecksprung %.2f m, Schwelle/Raehm %.2f m, Pfosten 0,24 m; %s; " % (tiefe, ri, wz) + "; ".join(J.get("annahmen", [])))]
 
 

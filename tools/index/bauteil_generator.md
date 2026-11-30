@@ -1,4 +1,4 @@
-# Werkzeuge: bauteil_generator (71)
+# Werkzeuge: bauteil_generator (72)
 - `tools/_test_baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/abdeckung_bauteile.py` [-] abdeckung_bauteile.py - ABDECKUNGS-TOR: ist JEDES gebaute Bauteil am Foto gemessen? (29.11.2026)
 - `tools/baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
@@ -22,6 +22,7 @@
 - `tools/dach_vermessen.py` [seg] dach_vermessen.py <objekt.json> [--wolke npy] - Dachform je LoD2-Grundflaeche aus Laser DOM1 (allgemein, je Objekt; Nullstart-Schritt 'dach').
 - `tools/dachflaeche_aus_umriss.py` [seg] dachflaeche_aus_umriss.py - FORM DER HAUPTDACHFLAECHE (gerade / geschweift / gewoelbt) und FUSSPUNKT DES AUFSATZES aus den Foto-Silhouetten, 21.11.2026.
 - `tools/ebenen_form.py` [seg] ebenen_form.py - GESTALT eines Vorbaus aus dem feinen Wandbild AUF SEINER EIGENEN EBENE (21.11.2026, Kettenstufe 'bauplan').
+- `tools/entscheidungen.py` [-] entscheidungen.py - ENTSCHEIDUNGS-REGISTER lesen und durchsetzen (30.11.2026, Irrfahrt-Bericht 2 C, Nutzerentscheidung 30.11.). WARUM: die Massstabsfrage war 5-mal offen (15.11. La
 - `tools/erker_finden.py` [seg] erker_finden.py — ERKER robust lokalisieren über die HELMSPITZEN (ragen über den First).
 - `tools/formen_zusammen.py` [-] Formsegmente (helm_fit/gauben_fit/baluster_fit-Ausgaben) an ein Kantengitter anhaengen: formen_zusammen.py GITTER.json OUT.json FORM1.json [FORM2.json ...] Jede Formdatei traegt 's
 - `tools/formfamilie_pruefen.py` [seg] formfamilie_pruefen.py - FORMFAMILIEN-SICHTPRUEFUNG JE BAUTEIL (Spec modelle/archiv/SPEC_FORMFAMILIE_SICHTPRUEFUNG.md, Nutzerauftrag 11.11.).

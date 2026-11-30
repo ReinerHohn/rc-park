@@ -387,7 +387,8 @@ def main():
             vorn = (w > vs_) & vb_
             if vorn.sum() < 500: continue
             aus, wp, fr = front_ausladung(w, vb_, vs_)
-            km = dict(ausladung=round(aus, 2), ausladung_p10_p90=[round(float(x), 2) for x in np.percentile(w[fr], [10, 90])], punkte_front=int(fr.sum()), quelle=f"dichte triangulierte Fotokanten {e['id']} ({len(u)} Punkte)")
+            km = dict(ausladung=round(aus, 2), ausladung_p10_p90=[round(float(x), 2) for x in np.percentile(w[fr], [10, 90])], punkte_front=int(fr.sum()), quelle=f"dichte triangulierte Fotokanten {e['id']} ({len(u)} Punkte)",
+                      gestalt_quelle=__import__("gestalt_quelle").messung("ebenen_masse", n_fotos=int(e.get("kameras_zone") or 0), ebene=e["id"], punkte=len(u)))   # 30.11.2026 BAUWEISE
             ref_ = None
             try:
                 Z_ = np.load(e["sweep"]); ref_ = Z_["ref"].astype(int) if "ref" in Z_.files else None

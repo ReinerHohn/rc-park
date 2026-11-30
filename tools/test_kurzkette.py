@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Test tools/kurzkette.py (Sperre) + Einbau in tools/job_start.sh (30.11.2026, Irrfahrt-Bericht 2 B; < 10 s, startet keinen Dienst, rechnet nichts).
+  A ROT-Probe: kein Kurzketten-Ergebnis zum HEAD -> Sperre rc 8; ROTES Ergebnis -> 8; Ergebnis zu einem ANDEREN Commit -> 8; uncommittete Aenderung unter tools/ -> 8.
+  B gruenes Ergebnis zum HEAD -> rc 0; Notausstieg RCPARK_KURZKETTE_NOTAUS -> rc 0 + Zeile in notaus.log.
+  C job_start.sh: volle Kette (gesamtkette.py) ohne Ergebnis -> Exit 7 'LANGLAUF GESPERRT' vor jeder Buchung; Teilbau (--teilbau) wird nicht gesperrt
+    (endet hier an der Warteschlange, Exit 6).
+  D Kurzkette prueft im Lauf: Commit sauber, referenz_hand, STL neuer als Start, Bauweise >= Stand, Bestand-Tor, Handvergleich, Dauer (Quelltext-Pruefung);
+    bestand_tor --max_fotos nur mit --teilbau; gesamtkette reicht RCPARK_BESTAND_MAX_FOTOS nur im Teilbau weiter."""
+import os, sys, json, subprocess
+T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+from pfade import temp_ordner
+
+F = 0
+
+
+def pruef(ok, t):
+    global F
+    print(("OK   " if ok else "FEHLER ") + t); F += 0 if ok else 1
+
+
+def git(r, *a):
+    return subprocess.run(["git", "-C", r, *a], capture_output=True, text=True, env=dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                                                                                      GIT_COMMITTER_EMAIL="t@t"))
+
+
+def main():
+    d = temp_ordner("test_kurzkette_"); repo = os.path.join(d, "repo"); W = os.path.join(d, "wurzel"); os.makedirs(os.path.join(repo, "tools"))
+    open(os.path.join(repo, "tools", "x.py"), "w").write("A = 1\n"); git(repo, "init", "-q"); git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "a")
+    os.environ["RCPARK_KURZKETTE_WURZEL"] = W; os.environ.pop("RCPARK_KURZKETTE_NOTAUS", None)
+    import kurzkette as KK
+    head = KK.codestand(repo)["head"]
+    rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "kein Kurzketten-Ergebnis" in t, f"A ROT-Probe ohne Ergebnis: rc {rc}")
+    os.makedirs(os.path.join(W, "ergebnisse"))
+    json.dump(dict(gruen=False, rot=["BESTAND RUECKSCHRITT: uhr_f00"]), open(KK.ergebnis_pfad(head, W), "w"))
+    rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "ROT" in t, f"A ROT-Probe rotes Ergebnis: rc {rc}")
+    json.dump(dict(gruen=True, rot=[]), open(KK.ergebnis_pfad("0" * 40, W), "w"))
+    os.remove(KK.ergebnis_pfad(head, W)); rc, _ = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE, f"A ROT-Probe Ergebnis nur zu anderem Commit: rc {rc}")
+    json.dump(dict(gruen=True, rot=[], zeit="x", dauer_min=6.1), open(KK.ergebnis_pfad(head, W), "w"))
+    rc, t = KK.sperre(repo, W); pruef(rc == 0 and "gruen" in t, f"B gruenes Ergebnis zum HEAD: rc {rc}")
+    open(os.path.join(repo, "tools", "x.py"), "a").write("B = 2\n")
+    rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "uncommittete" in t, f"A ROT-Probe uncommittete Aenderung unter tools/: rc {rc}")
+    pruef(KK.codestand(repo)["geaendert"] == ["tools/x.py"], f"A Dateiname vollstaendig (Porcelain nicht gestrippt): {KK.codestand(repo)['geaendert']}")
+    os.environ["RCPARK_KURZKETTE_NOTAUS"] = "Test"; rc, t = KK.sperre(repo, W); os.environ.pop("RCPARK_KURZKETTE_NOTAUS")
+    pruef(rc == 0 and "NOTAUSSTIEG" in t and "Test" in open(os.path.join(W, "notaus.log")).read(), "B Notausstieg nur mit Variable, Zeile in notaus.log")
+    git(repo, "checkout", "-q", "--", "tools")
+    open(os.path.join(repo, "tools", "INDEX.md"), "w").write("erzeugt\n")
+    pruef(KK.codestand(repo)["sauber"], "B erzeugte Doku (*.md) unter tools/ macht den Codestand nicht schmutzig")
+    env = dict(os.environ, JOB_OHNE_GPU_SPERRE="1", RCPARK_DATEN_MIN_GB="0", JOB_RAM_MB="9000", JOB_WARTESCHLANGE="ablehnen", RCPARK_WS_AKTIV="a=schwer,b=schwer,k=kette")
+    os.remove(KK.ergebnis_pfad(head, W))
+    r = subprocess.run(["bash", os.path.join(T, "job_start.sh"), "_test_kk", "/dev/null", "python3", os.path.join(repo, "tools", "gesamtkette.py"), "q"], cwd=d,
+                       capture_output=True, text=True, env=env, timeout=60)
+    pruef(r.returncode == 7 and "LANGLAUF GESPERRT" in r.stdout, f"C job_start.sh volle Kette ohne Ergebnis: Exit {r.returncode} {r.stdout.strip()[-100:]}")
+    r = subprocess.run(["bash", os.path.join(T, "job_start.sh"), "_test_kk", "/dev/null", "python3", os.path.join(repo, "tools", "gesamtkette.py"), "q", "--teilbau", "p.json"], cwd=d,
+                       capture_output=True, text=True, env=env, timeout=60)
+    pruef(r.returncode == 6 and "LANGLAUF GESPERRT" not in r.stdout, f"C Teilbau nicht gesperrt (Exit {r.returncode} = Warteschlange)")
+    src = open(os.path.join(T, "kurzkette.py")).read()
+    pruef(all(t_ in src for t_ in ("referenz_hand.json fehlt", "STL nicht neu gebaut", "BAUWEISE gesunken", "BESTAND RUECKSCHRITT NEU", "Handvergleich nicht gelaufen",
+                                    "Codestand waehrend des Laufs geaendert", "zu langsam", "Codestand nicht committet")), "D Kurzkette prueft Commit, referenz_hand, STL, Bauweise, Bestand, Hand, Dauer")
+    st_ = ["fenster_tuer_f04 F1 0.727->0.282", "BAUTEIL fenster f01 (Sued, u -3.05, z 34.33, 0.38 x 0.95 m) fehlt gegenueber Bestand", "EINGANG f02_wand:kantenpunkte 50153->23937"]
+    gleich = ["fenster_tuer_f04 F1 0.792->0.269", "BAUTEIL fenster f01 (Sued, u -3.05, z 34.33, 0.38 x 0.95 m) fehlt gegenueber Bestand", "EINGANG f02_wand:kantenpunkte 50153->20000"]
+    pruef(KK.neue_rueckschritte(gleich, st_) == [], "E geerbte Rueckschritte des Standes (Lauf 1130b) sperren nicht")
+    nr = KK.neue_rueckschritte(gleich + ["uhr_f00 F1 0.80->0.40", "BAUTEIL fenster f03 (West, u +4.32) fehlt gegenueber Bestand"], st_)
+    nr2 = KK.neue_rueckschritte(["fenster_tuer_f04 F1 0.792->0.150"], st_)
+    pruef(len(nr) == 2 and len(nr2) == 1, f"E ROT-Probe: neuer Rueckschritt / tieferer F1 als im Stand -> rot ({len(nr)}, {len(nr2)})")
+    bt = open(os.path.join(T, "bestand_tor.py")).read(); gk = open(os.path.join(T, "gesamtkette.py")).read()
+    pruef("if a.max_fotos and TB_:" in bt and 'if tb and env.get("RCPARK_BESTAND_MAX_FOTOS")' in gk, "D wenige Fotos nur im Teilbau (bestand_tor --max_fotos, gesamtkette)")
+    # F SAMMEL: Zweige auf dem Mini-Repo, gespielter Lauf (Zonenmass aus dem Code-Stand) - schlechter Zweig faellt raus, guter bleibt, nicht anwendbarer faellt raus,
+    #   Commit@pfad nimmt nur diese Datei (b.txt ohne die schlechte f1.json)
+    open(os.path.join(repo, "tools", "f1.json"), "w").write('{"z1": 0.60, "z2": 0.50}'); git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "basis")
+    git(repo, "checkout", "-q", "-b", "zweige")
+    open(os.path.join(repo, "tools", "f1.json"), "w").write('{"z1": 0.75, "z2": 0.50}'); git(repo, "commit", "-qam", "gut"); gut = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(repo, "checkout", "-q", "HEAD~1"); git(repo, "checkout", "-q", "-b", "zweige2")
+    open(os.path.join(repo, "tools", "f1.json"), "w").write('{"z1": 0.60, "z2": 0.20}'); open(os.path.join(repo, "tools", "b.txt"), "w").write("x\n")
+    git(repo, "add", "-A"); git(repo, "commit", "-qm", "schlecht"); schlecht = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(repo, "checkout", "-q", "HEAD~1")
+    n_ = [0]
+
+    def lauf_fn(ziel, stand, r, fotos, stufen, wurzel, ziel_min):
+        n_[0] += 1; aus = os.path.join(d, f"aus{n_[0]}"); A = os.path.join(aus, "repo", "modelle", ziel, "audit"); os.makedirs(A)
+        f = json.load(open(os.path.join(r, "tools", "f1.json")))
+        json.dump(dict(zonen={z: dict(neu=v, se=0.02, n=3) for z, v in f.items()}), open(os.path.join(A, "bestand_tor.json"), "w"))
+        return dict(aus=aus, ziel=ziel, rot=[], bauweise=dict(neu=10), stand=stand, fotos_je_zone=fotos)
+    S = KK.sammel(stufen_pruefen=False, ziel="obj", zweige=[("gut", [gut]), ("schlecht", [schlecht]), ("kaputt", ["0" * 40]), ("nur_b", [schlecht + "@tools/b.txt"])], stand=d, basis=repo, wurzel=W, lauf_fn=lauf_fn)
+    Rz = {r["name"]: r for r in S["zweige"]}
+    pruef(S["bleiben"] == ["gut", "nur_b"] and sorted(S["raus"]) == ["kaputt", "schlecht"] and Rz["gut"]["zonen"]["z1"]["urteil"] == "besser"
+          and Rz["schlecht"]["zonen"]["z2"]["urteil"] == "schlechter", f"F SAMMEL ROT-Probe: bleiben {S['bleiben']}, raus {S['raus']} {[r['gruende'][:1] for r in S['zweige']]}")
+    pruef("wt_" not in git(repo, "worktree", "list").stdout, "F temporaere Worktrees entfernt")
+    # G FLIESSBAND: Messung von Zweig N laeuft, waehrend Zweig N+1 baut (gespielter Bau 0,4 s / Messung 0,4 s); gleiche Urteile wie nacheinander, schneller
+    import time as _t
+    spur = []
+
+    def bau_fn(ziel, stand, r, fotos, stufen, wurzel, ziel_min):
+        a = _t.time(); _t.sleep(0.4); E_ = lauf_fn(ziel, stand, r, fotos, stufen, wurzel, ziel_min); spur.append(("bau", a, _t.time())); return E_
+
+    def mess_fn(ctx):
+        a = _t.time(); _t.sleep(0.4); spur.append(("mess", a, _t.time())); return ctx
+    zw_ = [("gut", [gut]), ("schlecht", [schlecht]), ("gut2", [gut])]
+    t_ = _t.time(); S2 = KK.sammel(stufen_pruefen=False, ziel="obj", zweige=zw_, stand=d, basis=repo, wurzel=W, bau_fn=bau_fn, mess_fn=mess_fn, basis_commit="HEAD"); dt_band = _t.time() - t_
+    spur_b = list(spur); spur.clear()
+    t_ = _t.time(); S3 = KK.sammel(stufen_pruefen=False, ziel="obj", zweige=zw_, stand=d, basis=repo, wurzel=W, bau_fn=bau_fn, mess_fn=mess_fn, basis_commit="HEAD", fliessband=False,
+                                   lauf_fn=lambda *a: mess_fn(bau_fn(*a))); dt_seq = _t.time() - t_
+    ueber = any(m[0] == "mess" and b[0] == "bau" and m[1] < b[2] and b[1] < m[2] for m in spur_b for b in spur_b)
+    pruef(ueber and S2["bleiben"] == S3["bleiben"] == ["gut", "gut2"] and S2["raus"] == S3["raus"] == ["schlecht"] and dt_band < dt_seq - 0.5 and S2["fliessband"],
+          f"G FLIESSBAND: Messung ueberlappt den naechsten Bau ({ueber}), Urteile gleich ({S2['bleiben']} / {S3['bleiben']}), {dt_band:.1f} s statt {dt_seq:.1f} s")
+    ks = open(os.path.join(T, "kurzkette.py")).read()
+    pruef('"OHNE_BESTAND_TOR": "1"} if getrennt' in ks and 'env.get("OHNE_BESTAND_TOR") != "1"' in gk and "--max_fotos" in ks,
+          "G getrennt: Kette baut ohne Bestand-Tor (gesamtkette kennt OHNE_BESTAND_TOR), auswerten() misst mit denselben Argumenten")
+    print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
