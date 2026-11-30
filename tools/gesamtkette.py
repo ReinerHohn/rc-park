@@ -1349,13 +1349,15 @@ def main():
                                          + (["--kanten", os.path.join(KD, "kanten_bericht.json")] if os.path.exists(os.path.join(KD, "kanten_bericht.json")) else [])
                                          + ["--bild", os.path.join(Z, "audit", "linien_auto.jpg")], log, ok=(0, 3))[0]
                 beleg(B, "bauplan_linien", [li_j], t_li, altstand_beiseite=True, folge="Altstand beiseite - Generator baut KEINE Gesimse/Baender/Balkenkoepfe eines frueheren Laufs")
-            if os.path.exists(gp_): bauen(B, "bauen_mit_bauplan", a.ziel, log)
+            bb_ = bauen(B, "bauen_mit_bauplan", a.ziel, log) if os.path.exists(gp_) else None
+            # 30.11.2026 (Befund LZ1): frischer Bau direkt vor der Uhr-Stufe (nicht eingefroren, rc 0/1) -> uhr_variante nimmt ihn als Raster-Messbau (1 Generatorlauf weniger)
+            sr_ = bool(bb_ and bb_[0] in (0, 1) and B["schritte"] and B["schritte"][-1].get("stufe") == "bauen_mit_bauplan" and not B["schritte"][-1].get("eingefroren"))
             # 29.11.2026 (Nutzerentscheid 17:10: Baukasten erlaubt, wenn die Rueckprojektion ins Kantenmodell gut passt): Uhr RASTER (Zeichenmaske) gegen VEKTOR-Baukasten
             # (bauteile.zifferblatt_vektor_flaeche, Masse uhren_wandbild.vektor_mass) - Messbauten beider Varianten, Foto-F1 der Uhr-Zonen (dreiervergleich, gleicher
             # Fotosatz) + Druckbar-Pruefung; Vektor nur bei F1 >= Raster - 0,01 UND druckbar, sonst Raster (tools/uhr_variante.py, 'variante' in audit/uhren_auto.json).
             uj_ = os.path.join(Z, "audit", "uhren_auto.json")
             if os.path.exists(gp_) and os.path.exists(uj_) and os.environ.get("OHNE_UHR_VARIANTE") != "1":
-                erg_["uhr_variante_rc"] = lauf(B, "bauplan_uhren_variante", [PY, "-W", "ignore", "-I", "tools/uhr_variante.py", uj_, "--messen", ZJ, "--daten", D], log, ok=(0, 3, 4, 5), timeout=5400)[0]
+                erg_["uhr_variante_rc"] = lauf(B, "bauplan_uhren_variante", [PY, "-W", "ignore", "-I", "tools/uhr_variante.py", uj_, "--messen", ZJ, "--daten", D] + (["--stand_ist_raster"] if sr_ else []), log, ok=(0, 3, 4, 5), timeout=5400)[0]
             # 22.11.2026 (1122n: Bilderker fehlte ohne Meldung): Foto-F1 je gebautem Vorbau (teil_fotoform) - rc 2 = NICHT BELEGT (Praezision < 0,5), rc 3 = nichts zu pruefen
             vba_ = os.path.join(Z, "audit", "vorbauten_auto.json")
             if os.path.exists(gp_) and os.path.exists(vba_) and json.load(open(vba_)).get("fassaden"):
