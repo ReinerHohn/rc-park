@@ -42,10 +42,13 @@ def knoten_fehler(maske, proj, A, C, eave, fuss, z_f, unterbau, hz, kn, zz=None)
 
 def veto_foto_tor(kn_foto, kn_veto, fotos, A, eave, fuss, z_f, unterbau):
     """fotos: Liste (name, maske, proj, C, hz, gewinn_m | None). -> dict(abgelehnt, fotos, schlechter, besser, gleich, median_delta_m, je_foto, grund)."""
-    je = []
+    je = []; auf = []
     for nm, mk, pj, C, hz, g in fotos:
         zz = np.array([z for z in hz if kn_foto[0][1] + 0.3 <= z <= z_f + 0.8])
-        f0 = knoten_fehler(mk, pj, A, C, eave, fuss, z_f, unterbau, hz, kn_foto, zz); f1 = knoten_fehler(mk, pj, A, C, eave, fuss, z_f, unterbau, hz, kn_veto, zz)
+        auf += [(mk, pj, A, C, eave, fuss, z_f, unterbau, hz, kn, zz) for kn in (kn_foto, kn_veto)]
+    ff = DU.je_foto_parallel(knoten_fehler, auf)        # 30.11.2026 (Befund LZ1): je Foto und Zug parallel, bitgleich
+    for i, (nm, mk, pj, C, hz, g) in enumerate(fotos):
+        f0, f1 = ff[2 * i], ff[2 * i + 1]
         if not (np.isfinite(f0) and np.isfinite(f1)): continue
         je.append((nm, f1 - f0, DU.SEG_GEWINN_M if g is None else float(g), f0, f1))
     s = sum(1 for q in je if q[1] > q[2]); b = sum(1 for q in je if q[1] < -q[2]); n = len(je)

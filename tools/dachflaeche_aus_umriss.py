@@ -57,7 +57,31 @@ def familie(c): return "gerade" if abs(c) < FAMILIE_SCHWELLE else ("geschweift" 
 
 
 def breite_messen(maske, proj, A, zs, C):
-    """Sichtbare Halbbreite je Hoehe (dict z -> h) an der Achse A; maske True = Himmel. Beide Seiten muessen Himmel erreichen."""
+    """Sichtbare Halbbreite je Hoehe (dict z -> h) an der Achse A; maske True = Himmel. Beide Seiten muessen Himmel erreichen.
+    30.11.2026 (Befund LZ1, Profil: 35 % der Dachstufe in der Python-Schleife je Hoehe): alle Hoehen und beide Seiten auf einmal (numpy, gleiche Gleitkomma-
+    Rechnung je Element wie _breite_messen_schleife -> bitgleich, tools/test_dach_laufzeit.py)."""
+    H, W = maske.shape; X = np.c_[np.tile(A, (len(zs), 1)), zs]; p, zc = proj(X)
+    if (zc <= 0.5).any(): return {}
+    b = np.array([A[0] - C[0], A[1] - C[1], 0.0]); b /= max(np.linalg.norm(b), 1e-9); q = np.array([-b[1], b[0], 0.0])
+    p1, _ = proj(X + q); ppm = np.linalg.norm(p1 - p, axis=1); e = (p1 - p) / np.maximum(ppm[:, None], 1e-9); out = {}
+    ii = [i for i in range(len(zs)) if 2 <= p[i, 0] < W - 2 and 2 <= p[i, 1] < H - 2 and not maske[int(p[i, 1]), int(p[i, 0])]]
+    if not ii: return out
+    ii = np.array(ii); nm = np.array([int(MAX_HALB_M * ppm[i]) for i in ii]); K = np.arange(int(nm.max()) + 1); gilt = K[None, :] <= nm[:, None]
+    erst = []
+    for sg in (-1, 1):
+        sk = sg * K
+        x = np.round(p[ii, 0][:, None] + sk[None, :] * e[ii, 0][:, None]).astype(int); y = np.round(p[ii, 1][:, None] + sk[None, :] * e[ii, 1][:, None]).astype(int)
+        ok = ((x >= 0) & (x < W) & (y >= 0) & (y < H)) | ~gilt
+        hi = maske[np.clip(y, 0, H - 1), np.clip(x, 0, W - 1)] & gilt
+        erst.append((ok.all(axis=1), hi.any(axis=1), hi.argmax(axis=1)))
+    (ok0, an0, k0), (ok1, an1, k1) = erst
+    for j, i in enumerate(ii):
+        if ok0[j] and ok1[j] and an0[j] and an1[j]: out[round(float(zs[i]), 2)] = (int(k0[j]) + int(k1[j])) / 2 / ppm[i]
+    return out
+
+
+def _breite_messen_schleife(maske, proj, A, zs, C):
+    """Bisheriger Weg (Schleife je Hoehe) - nur Referenz fuer den Gleichheitstest tools/test_dach_laufzeit.py."""
     H, W = maske.shape; X = np.c_[np.tile(A, (len(zs), 1)), zs]; p, zc = proj(X)
     if (zc <= 0.5).any(): return {}
     b = np.array([A[0] - C[0], A[1] - C[1], 0.0]); b /= max(np.linalg.norm(b), 1e-9); q = np.array([-b[1], b[0], 0.0])
@@ -331,31 +355,47 @@ def fuss_segmente_foto(maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz):
 
 
 _FS_AUFG = None
+_FS_FN = None
 
 
 def _fs_eine(i):
     try:        # 29.11.2026: je Kind ein BLAS-Faden, sonst ueberbucht jobs x BLAS-Faeden die Kerne (Ergebnis unabhaengig davon)
         import threadpoolctl; threadpoolctl.threadpool_limits(1)
     except Exception: pass
-    return fuss_segmente_foto(*_FS_AUFG[i])
+    a = _FS_AUFG[i]
+    return _FS_FN(*a[0], **a[1]) if isinstance(a, _MitKw) else _FS_FN(*a)
 
 
-def fuss_segmente_alle(aufg, jobs=None):
-    """29.11.2026 (Laufzeit Dachstufe 13 -> 24 min durch die Fusssuche): fuss_segmente_foto fuer jede Aufgabe (maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz).
-    Fotos sind unabhaengig -> Prozesse per fork (proj sind Lambdas, nicht picklebar; die Kinder erben aufg). Reihenfolge = Eingabe, Ergebnis bitgleich zum
-    seriellen Weg (tools/test_dach_fuss_knick.py T6). jobs: None = Umgebung DACHFLAECHE_JOBS, sonst die erlaubten Kerne (sched_getaffinity, keine eigene
-    Kernbindung - die Buchung von tools/job_start.sh entscheidet ueber P-/E-Kerne); 1 = seriell."""
-    global _FS_AUFG
+class _MitKw(tuple):
+    """Aufgabe (args, kwargs) fuer je_foto_parallel."""
+
+
+def mit_kw(*args, **kw): return _MitKw((args, kw))
+
+
+def je_foto_parallel(fn, aufg, jobs=None):
+    """fn(*a) fuer jede Aufgabe a (Tupel, oder mit_kw(...) fuer Schluesselwoerter) - Fotos sind unabhaengig -> Prozesse per fork (proj sind Lambdas, nicht
+    picklebar; die Kinder erben fn und aufg). Reihenfolge = Eingabe, Ergebnis bitgleich zum seriellen Weg (tools/test_dach_fuss_knick.py T6,
+    tools/test_dach_laufzeit.py). jobs: None = Umgebung DACHFLAECHE_JOBS, sonst die erlaubten Kerne (sched_getaffinity, keine eigene Kernbindung - die
+    Buchung von tools/job_start.sh entscheidet ueber P-/E-Kerne); 1 = seriell. 30.11.2026 (Befund LZ1) verallgemeinert aus fuss_segmente_alle."""
+    global _FS_AUFG, _FS_FN
+    aufg = list(aufg)
     if jobs is None:
         try: jobs = int(os.environ.get("DACHFLAECHE_JOBS") or 0) or len(os.sched_getaffinity(0))
         except Exception: jobs = os.cpu_count() or 1
     jobs = max(1, min(int(jobs), len(aufg)))
-    if jobs == 1: return [fuss_segmente_foto(*a) for a in aufg]
+    if jobs == 1 or _FS_FN is not None: return [fn(*a[0], **a[1]) if isinstance(a, _MitKw) else fn(*a) for a in aufg]     # verschachtelt: seriell
     import multiprocessing as mp
-    _FS_AUFG = aufg
+    _FS_AUFG, _FS_FN = aufg, fn
     try:
         with mp.get_context("fork").Pool(jobs) as pool: return pool.map(_fs_eine, range(len(aufg)), chunksize=1)
-    finally: _FS_AUFG = None
+    finally: _FS_AUFG, _FS_FN = None, None
+
+
+def fuss_segmente_alle(aufg, jobs=None):
+    """29.11.2026 (Laufzeit Dachstufe 13 -> 24 min durch die Fusssuche): fuss_segmente_foto fuer jede Aufgabe (maske, proj, A, C, eave, fuss, z_t, z_fs, unterbau, hz)
+    parallel ueber die Fotos (je_foto_parallel)."""
+    return je_foto_parallel(fuss_segmente_foto, aufg, jobs)
 
 
 def fuss_konsens(je, z_alt):
@@ -676,11 +716,11 @@ def wolke_fuer_dach(D, eave, z_t, z_f):
 def segmente_block(je, sicht, A, eave, fuss, z_t, z_f, unterbau, n_max, k_max=K_MAX):
     """Polygonzug je Foto (foto_segmente + segmente_waehlen) fuer alle Fotos mit genug Hoehen, gut = Deckung >= GUT_DECKUNG und Restfehler <= GUT_FEHLER;
     Konsens segmente_auswerten. -> Block 'segmente' (mit je_foto: k, Knoten, Restfehler je k)."""
-    sj = []
-    for j in je:
-        if j["foto"] not in sicht or j["hoehen"] < GUT_DECKUNG * n_max: continue
+    sj = []; jj = [j for j in je if j["foto"] in sicht and j["hoehen"] >= GUT_DECKUNG * n_max]
+    # 30.11.2026 (Befund LZ1: 55 % der Dachstufe, ein Kern): foto_segmente je Foto parallel (je_foto_parallel, bitgleich)
+    ergs = je_foto_parallel(foto_segmente, [mit_kw(sicht[j["foto"]][0], sicht[j["foto"]][1], A, sicht[j["foto"]][2], eave, fuss, z_t, z_f, unterbau, sicht[j["foto"]][3], k_max=k_max) for j in jj])
+    for j, erg in zip(jj, ergs):
         mk_, pj_, C0_, hz = sicht[j["foto"]]
-        erg = foto_segmente(mk_, pj_, A, C0_, eave, fuss, z_t, z_f, unterbau, hz, k_max=k_max)
         if erg is None: continue
         gm, gq = gewinn_aus_foto(hz, pj_, A, C0_, 0.5 * (z_t + z_f)) if os.environ.get("SEG_GEWINN_FEST") != "1" else (None, "SEG_GEWINN_FEST=1 (Vergleichslauf)")
         k = segmente_waehlen(erg, eave, fuss, gm); sj.append(dict(foto=j["foto"], k=k, fits=erg, gut=bool(erg[k][1] <= GUT_FEHLER), gewinn_m=gm, gewinn_quelle=gq))
@@ -866,11 +906,14 @@ def main(argv=None):
         Rk = lambda ul, uh, vl, vh, z0_, z1_: np.array([[*(o_ + u * d_ + v * n_), z] for u in (ul, uh) for v in (vl, vh) for z in (z0_, z1_)])
         unterbau = [Rk(rg[1], rg[2], rg[3], rg[4], zu, z_t), Rk(-wh[0], wh[0], -wh[1], wh[1], 0.0, zu)]
         E.update(fuss=dict(halb=round(fuss[1], 3), theta=fuss[2], quelle=fq), traufring=[round(float(x), 3) for x in rg[:5]])
-        je = []; sicht = {}
+        je = []; sicht = {}; ff_ = []
         for nm, pf, c, s, hz in bilder:
             mk_ = DA.himmel_laden(dict(name=nm, W0=int(c["bild"][0]) if c.get("bild") else int(round(c["cx"] * 2)), H0=int(c["bild"][1]) if c.get("bild") else int(round(c["cy"] * 2)), foto=pf), cache, nur_cache=True)[0]
             pj_ = lambda X, c=c, s=s: (FO.projektion(np.atleast_2d(X), c)[0] * s, FO.projektion(np.atleast_2d(X), c)[1]); C0_ = FO.projektion(np.array([[A[0], A[1], 0.0]]), c)[2]
-            r_ = foto_form(mk_, pj_, A, zs, C0_, eave, fuss, z_t, z_fs, unterbau, cs=C_GROB, hz=hz)
+            ff_.append((nm, mk_, pj_, C0_, hz))
+        # 30.11.2026 (Befund LZ1): foto_form je Foto parallel (je_foto_parallel, bitgleich), Masken oben seriell geladen
+        rr_ = je_foto_parallel(foto_form, [mit_kw(mk_, pj_, A, zs, C0_, eave, fuss, z_t, z_fs, unterbau, cs=C_GROB, hz=hz) for nm, mk_, pj_, C0_, hz in ff_])
+        for (nm, mk_, pj_, C0_, hz), r_ in zip(ff_, rr_):
             if r_ is None: continue
             cb, zb, fe, nz = r_; je.append(dict(foto=nm, c=cb, z_fuss=zb, fehler=round(fe[(zb, cb)], 3), fehler_gerade=round(min([v for (z_, c_), v in fe.items() if c_ == 0.0] or [float("nan")]), 3), hoehen=nz))
             sicht[nm] = (mk_, pj_, C0_, hz)
