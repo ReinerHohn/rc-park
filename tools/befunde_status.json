@@ -217,9 +217,11 @@
    "objekt": "schwabentor-1122",
    "text": "Laufzeit 1130b: 135 von 188 Stufen-min mit GPU < 5 % (uhr_variante 20 min 0 %, dachflaeche_foto 8 min 0 %, bauen_* je 6 min 0 %, konvergenz 13 min 3 %); Kette nutzt im Mittel nur 5,2 von 28 Kernen und 6,8 % GPU (audit/laufzeit.json)",
    "erstellt": "2026-11-30T16:28+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "GPU-Agent gestartet 30.11. (Worktree), Profil+Port uhr_variante/dachflaeche/bauen, Gleichheitsbeleg verlangt",
+   "verlauf": [
+    "2026-11-30T16:41+01:00 offen->in_arbeit GPU-Agent gestartet 30.11. (Worktree), Profil+Port uhr_variante/dachflaeche/bauen, Gleichheitsbeleg verlangt"
+   ]
   }
  ]
 }
