@@ -53,6 +53,11 @@ while true; do
   temp=$(( tsum / T )); gpu=$(gtemp); gpu=${gpu:-0}
   ist=$(( $(cat $RAPL/constraint_0_power_limit_uw) / 1000000 ))
   if [ "$ist" -ne "$pl1" ]; then korr=$((korr+1)); echo $(( pl1 * 1000000 )) > $RAPL/constraint_0_power_limit_uw; fi   # 20.11.2026: NUR den MSR-Wert zurueckschreiben - setzen() rief hier alle 10 s auch den WMI-Befehl (441 Aufrufe in 100 min), und der WMI-Befehl selbst stellt den MSR-Wert um (Schleife)            # fremde Aenderung (thermald/Firmware) zurueckschreiben
+  # 30.11.2026 (Nutzer: "Alle Kerne rechnen mit 100 % und der Luefter laeuft nur ab und zu"): Firmware setzte am 28.11. 23:38 den MSR-PL2
+  # (constraint_1, short_term, Fenster 2,4 ms) auf 31 W; der Regler stellte nur PL1 zurueck -> 2 Tage Deckel 31,0 W bei 63 C, Luefter 0 U/min.
+  # Jetzt auch PL2 pruefen und zuruecksetzen.
+  ist2=$(( $(cat $RAPL/constraint_1_power_limit_uw) / 1000000 ))
+  if [ "$ist2" -ne "${PL2:-130}" ]; then korr=$((korr+1)); echo "$(date +%H:%M:%S) PL2 von Fremdhand $ist2 W -> ${PL2:-130} W"; echo $(( ${PL2:-130} * 1000000 )) > $RAPL/constraint_1_power_limit_uw; fi
   neu=$(entscheiden $pl1 $temp $watt $gpu)
   if [ "$neu" -ne "$pl1" ]; then echo "$(date +%H:%M:%S) CPU ${temp}C GPU ${gpu}C Paket ${watt}W: PL1 $pl1 -> $neu W (Korrekturen durch Fremdaenderung: $korr)"; pl1=$neu; setzen $pl1; fi
   echo "pl1=$pl1 temp=$temp gpu=$gpu watt=$watt korrekturen=$korr" > "$STATE"
