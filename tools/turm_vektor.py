@@ -159,8 +159,38 @@ def massliste(objekt_json, ebenen_json):
         if out.get("ecken"):
             innen = [e["P"] for e in ec if _punkt_in(out["ecken"], e["P"][:2])]
             if innen: fehlt.append(f"Traufecken innerhalb des Wandumrisses (kein Ueberstand): {innen}")
+    out["massstab"] = massstab_probe(od, out)
     out["gueltig"] = not fehlt; out["grund"] = "; ".join(fehlt) if fehlt else None
     return out
+
+
+def massstab_probe(od, T):
+    """Massstab des Kettenrahmens aus dem Normteil-Schild (tools/normteil_massstab.py; Datei RCPARK_NORMTEIL_JSON oder audit/normteil_massstab.json),
+    Gegenprobe im SELBEN Rahmen (30.11.2026, Vorgabe R2): Dach-Laser-Abstand der Fotopunkte UND der Wolke (audit/hoehe_gegen_dom1.json) mit und ohne k.
+    Ein Rahmenmassstab skaliert Fotodach und Wolke gleich (z um den Boden). Bringt k das Fotodach an den Laser, ohne die Wolke ueber tol vom Laser zu
+    schieben -> urteil 'schild' (k gilt). Sonst 'widerspruch': die Dach-Abweichung ist kein Rahmenmassstab (Foto-Wolke-Versatz im selben Rahmen).
+    Die Geometrie bleibt im Kamerarahmen (Foto-Messungen); k gehoert in den Druckmassstab. Keine Zahl im Code - alles aus den JSON."""
+    p = os.environ.get("RCPARK_NORMTEIL_JSON") or os.path.join(od, "audit", "normteil_massstab.json")
+    if not os.path.exists(p): return dict(urteil="kein Schild", quelle=p)
+    N = json.load(open(p))
+    if not (N.get("gueltig") and N.get("klasse_eindeutig") and N.get("k")): return dict(urteil="Schild ungueltig", quelle=p)
+    k = float(N["k"]); M = dict(k=k, k_unsicherheit=N.get("k_unsicherheit"), kameras=N.get("kameras"), massstab_quelle="Normteil-Schild (" + (N.get("quelle") or "tools/normteil_massstab.py") + ")", datei=p)
+    H = os.path.join(od, "audit", "hoehe_gegen_dom1.json")
+    if not os.path.exists(H): M["urteil"] = "keine Gegenprobe (hoehe_gegen_dom1.json fehlt)"; return M
+    D = json.load(open(H)); zl = float(np.median(D.get("hoehen_laser") or [0.0])); tol = float(D.get("tol_m") or 0.5)
+    import re
+    t = (D.get("trennung") or {}).get("text", ""); mw = re.search(r"Wolke ([+-][0-9.]+) m am Laser", t); mf = re.search(r"dz ([+-][0-9.]+) m", t)
+    foto = float(mf.group(1)) if mf else float(D.get("median_modell_minus_laser_m") or 0.0); wolke = float(mw.group(1)) if mw else None
+    dzk = (k - 1.0) * zl
+    M.update(z_laser_m=zl, tol_m=tol, foto_minus_laser_m=foto, foto_minus_laser_mit_k_m=round(foto + dzk, 3), wolke_minus_laser_m=wolke,
+             wolke_minus_laser_mit_k_m=None if wolke is None else round(wolke + dzk, 3), gegenprobe_quelle=H)
+    if wolke is None: M["urteil"] = "keine Wolken-Gegenprobe im Text"; return M
+    ok_f, ok_w = abs(foto + dzk) <= tol, abs(wolke + dzk) <= tol
+    M["urteil"] = "schild" if ok_f and ok_w else "widerspruch"
+    M["text"] = (f"k {k} (Schild): Fotodach-Laser {foto:+.2f} -> {foto + dzk:+.2f} m, Wolke-Laser {wolke:+.2f} -> {wolke + dzk:+.2f} m (tol {tol}); "
+                 + ("k gilt" if M["urteil"] == "schild" else "k loest den Dachversatz nicht als Rahmenmassstab: Foto und Wolke liegen im selben Rahmen "
+                    f"{foto - wolke:+.2f} m auseinander - Ursache Foto-Wolke-Versatz, nicht Massstab"))
+    return M
 
 
 def _punkt_in(poly, p):

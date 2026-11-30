@@ -89,6 +89,14 @@ def main():
             V = np.asarray(m.to_mesh().vert_properties)[:, :3]; return float((-V[:, 1]).max())
         alt = tiefe_vor(RE.koerper(p, tiefe=0.2, rand_auslauf=False, kontur=False)); neu = tiefe_vor(RE.koerper(p, tiefe=0.2, rand_auslauf=False, kontur=False, stein_max=TV.stein_max()))
         pruef(alt > 0.45 and neu <= TV.stein_max() + 0.006, f"F Relief: Vorstand ohne Grenze {alt:.3f} m (ROT-Probe), mit stein_max {neu:.3f} m (<= {TV.stein_max():.3f} + Sockel)")
+    # G Massstab-Probe (Schild k) mit Wolken-Gegenprobe im selben Rahmen
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "audit"))
+        json.dump(dict(gueltig=True, klasse_eindeutig=True, k=0.97, k_unsicherheit=0.01, quelle="test"), open(os.path.join(d, "audit", "normteil_massstab.json"), "w"))
+        def hg(foto, wolke): json.dump(dict(hoehen_laser=[40.0], tol_m=0.5, trennung=dict(text=f"Massstabprobe: Wolke {wolke:+.2f} m am Laser (belegt); reiner Hoehenversatz dz {foto:+.2f} m (Rest rms 0.1 m)")), open(os.path.join(d, "audit", "hoehe_gegen_dom1.json"), "w"))
+        hg(1.2, 1.1); a = TV.massstab_probe(d, {})
+        hg(1.2, 0.1); b = TV.massstab_probe(d, {})
+        pruef(a["urteil"] == "schild" and b["urteil"] == "widerspruch" and "Normteil-Schild" in a["massstab_quelle"], f"G Massstab: Foto+Wolke beide hoch -> {a['urteil']}; nur Foto hoch (ROT-Probe) -> {b['urteil']}")
     print("ERGEBNIS:", "alle bestanden" if F == 0 else f"{F} FEHLER"); return 1 if F else 0
 
 
