@@ -135,6 +135,17 @@ def main():
     u_ = RP.bauteil(teile["z0"], null=N); pruef("zu klein" in u_["befunde"], f"12b. echte Abweichung -9 px (-0,27 m) bleibt 'zu klein' nach Nullniveau ({u_['befunde']}, d {u_.get('groesse', {}).get('d_m')})")
     tk = {f"f{i}": dict(praez=0.8, recall=0.6, blick=blick(60 * i), sicht_px=1000, groesse=gq(-4.0 + 0.1 * (i % 3), 0.01)) for i in range(6)}
     u_ = RP.bauteil(tk); pruef(not u_["befunde"] and u_.get("unter_druckmass") == "zu klein", f"12c. -0,04 m < Druck-Mindestmass 0,07 m: kein Auftrag, Feld unter_druckmass ({u_['befunde']}, {u_.get('unter_druckmass')})")
+    # 13 EINZELTEILE (Pruefsatz Runde 2, 30.11.: 51 Falschmeldungen an V3)
+    j13 = je(0.8, 0.6, n=6)
+    for i in range(3): j13[f"f{i}"].update(praez=0.0, recall=0.0, mk_px=0)          # Modell zeichnet hier keine Kante: 0/0, nicht 'erfunden'
+    u_ = RP.bauteil(j13); pruef(u_.get("n") == 3 and "erfunden" not in u_["befunde"], f"13a. Fotos mit mk_px 0 zaehlen nicht ({u_.get('n')} Fotos, {u_['befunde']})")
+    k1, k16, k16n3 = RP.k_familie(1), RP.k_familie(16), RP.k_familie(16, n=3)
+    pruef(abs(k1 - RP.K) < 1e-6 and 2.8 < k16 < 3.1 and k16n3 > 10, f"13b. k_familie: 1 Test {k1:.2f}, 16 Teile {k16:.2f}, 16 Teile aus 3 Fotos (Student-t) {k16n3:.2f}")
+    fam = RP.familie(["a", "b~1", "b~2", "b"]); pruef(fam == {"a": 1, "b~1": 2, "b~2": 2, "b": 1}, f"13c. familie je Gruppe ({fam})")
+    t13 = {f"g~{k}": je(0.47, 0.6, n=6, streu=0.03) for k in range(16)}; t13["g"] = je(0.47, 0.6, n=6, streu=0.03)
+    U13 = RP.bauteile(t13, null=None)
+    pruef("erfunden" in U13["g"]["befunde"] and not any("erfunden" in U13[f"g~{k}"]["befunde"] for k in range(16)),
+          f"13d. knapp unter Soll: Gruppe meldet, 16 Einzelteile nicht (Familienkorrektur) ({U13['g']['befunde']}, {U13['g~0']['befunde']})")
     # 10
     src =open(os.path.join(T, "versuche", "dreiervergleich_1128", "dreiervergleich.py")).read()
     pruef('__import__("rueckprojektion").bauteil(' in src and '__import__("rueckprojektion").gepaart(' in src, "10. dreiervergleich rechnet mit rueckprojektion.bauteil + gepaart")

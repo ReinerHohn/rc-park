@@ -226,14 +226,15 @@ def urteilen(neu_m, bestand, praez_min=0.5, min_fotos=3, k=2.0):
     import rueckprojektion as RP
     erg = {}; rot = []
     NULL = RP.nullniveau(neu_m.get("teile") or {})   # Nullkontrolle der Richtung je Foto (Mess-/Rahmenversatz ueber alle Zonen)
+    FAM = RP.familie(list(neu_m.get("teile") or {}))   # 30.11.: Einzelteil-Zonen 'gruppe~teil' = m gleichzeitige Tests (rueckprojektion.k_familie)
     for z, je in (neu_m.get("teile") or {}).items():
-        R = RP.bauteil(je, null=NULL)
+        R = RP.bauteil(je, null=NULL, m=FAM[z])
         if R["urteil"] == "kein Urteil": erg[z] = dict(urteil="kein Urteil", n=R["n"], n_gut=R["n_gut"], richtungen=R["richtungen"], grund=R["grund"], befunde=[]); continue
         pm = R["praez"]; erg[z] = dict(R, urteil="BELEGT" if pm >= praez_min and "erfunden" not in R["befunde"] else "NICHT BELEGT")
         erg[z].pop("je_foto", None); erg[z].pop("konstanten", None)
         if erg[z]["urteil"] == "NICHT BELEGT":
             rot.append(f"{z} NICHT BELEGT: Praezision {pm:.3f} < {praez_min} ({R['n_gut']} gute Fotos, Toleranz {R['toleranz']['erfunden']:.3f}) - gebaute Kanten liegen nicht auf Fotokanten")
-    schw = RP.ausreisser({z: e for z, e in erg.items() if e.get("fehlt") is not None})
+    schw = RP.ausreisser({z: e for z, e in erg.items() if e.get("fehlt") is not None and "~" not in z})   # Ausreisser nur unter Gruppen-Zonen
     alle = True; vs = []
     if bestand:
         U = BT.urteil(bestand, BT.zonen_f1(neu_m), k=k, min_fotos=min_fotos); alle = U["alle_mindestens"]

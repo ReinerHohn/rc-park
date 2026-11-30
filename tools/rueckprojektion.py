@@ -32,7 +32,10 @@ MIN_ZONEN_NULL = 5      # ANNAHME: Nullniveau eines Fotos erst aus >= 5 Zonen (M
 K_AUSREISSER = 2.0      # Ausreisser unter den Bauteilen desselben Modells: Median + 2 x 1,4826 x MAD (wie abdeckung_bauteile K_GELB, Schwelle aus den Daten)
 
 
-def _ist_foto(f, v): return not str(f).startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v
+def _ist_foto(f, v):
+    # 30.11.2026 (Pruefsatz Runde 2, 45 Falschmeldungen an V3): zeichnet das Modell in diesem Foto KEINE Kante (mk_px 0, z. B. flache Ziffer unter der
+    # Kantenschwelle), ist praez 0/0 und wurde als 0 = 'erfunden' gezaehlt - das Foto sagt ueber das Teil nichts aus und zaehlt nicht
+    return (not str(f).startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v and not (v.get("mk_px") == 0))
 
 
 def werte(v):
@@ -105,7 +108,40 @@ def _ohne_null(je, null):
     return out
 
 
-def bauteil(je, fotos=None, null=None):
+def k_familie(m, k=K, n=None):
+    """m gleichzeitige Tests (Einzelteile einer Bauteilgruppe) -> Signifikanzfaktor mit gleicher Fehlerrate je GRUPPE wie k fuer einen Test
+    (Bonferroni: alpha_m = alpha_1 / m, alpha_1 = 2 (1 - Phi(k))). 30.11.2026 Pruefsatz Runde 2: 16 Einzelteile je Zone, je Teil ~5 % Zufallstreffer ->
+    51 Falschmeldungen an V3; die Gruppe ist der Nutzerbefund, ihre Fehlerrate muss die eines Einzeltests bleiben.
+    n = Zahl der Fotos, aus deren Streuung der Standardfehler stammt: dann Student-t mit n-1 Freiheitsgraden statt Normalverteilung
+    (30.11.: 3 Fotos, zwei davon gleich -> MAD winzig, 'zu klein' an V3 mit 2,9 Sigma; mit t(2) braucht derselbe Befund 18 Sigma)."""
+    from statistics import NormalDist
+    m = max(1, int(m)); a1 = 2.0 * (1.0 - NormalDist().cdf(k)); q = 1.0 - a1 / (2.0 * m)
+    if n is not None and n >= 2:
+        try:
+            from scipy.stats import t as _t
+            return float(_t.ppf(q, int(n) - 1))
+        except ImportError: pass
+    return float(NormalDist().inv_cdf(q))
+
+
+def familie(zonen):
+    """Zonennamen -> {zone: m}: Einzelteil-Zonen 'gruppe~teil' zaehlen je Gruppe (m = Anzahl Teile), alles andere m = 1."""
+    from collections import Counter
+    c = Counter(z.split("~", 1)[0] for z in zonen if "~" in z)
+    return {z: (c[z.split("~", 1)[0]] if "~" in z else 1) for z in zonen}
+
+
+def bauteile(teile, fotos=None, null="auto"):
+    """Alle Zonen eines Modells {zone: je} -> {zone: bauteil()} mit Nullniveau je Foto, Familienkorrektur fuer Einzelteile (k_familie) und
+    Ausreissern nur unter den GRUPPEN-Zonen (Einzelteile sind keine vergleichbare Grundgesamtheit). Die eine Auswertung fuer Tore und Pruefsatz."""
+    N = nullniveau(teile) if null == "auto" else null
+    M = familie(list(teile))
+    U = {z: bauteil(je, fotos=fotos, null=N, m=M[z]) for z, je in teile.items()}
+    ausreisser({z: e for z, e in U.items() if e.get("fehlt") is not None and "~" not in z})
+    return U
+
+
+def bauteil(je, fotos=None, null=None, m=1):
     """je {foto: teil_fotoform-Eintrag} (fotos = erlaubter Fotosatz, z. B. gemeinsam mit einem Vergleichsmodell) ->
     dict(urteil 'BELEGT'|'ERFUNDEN'|'kein Urteil', befunde [...], fehlt, erfunden, f1, praez, toleranz, n, n_gut, richtungen, fotos_gut, je_foto, groesse)."""
     je = {f: v for f, v in je.items() if _ist_foto(f, v) and (fotos is None or f in fotos)}
@@ -123,16 +159,23 @@ def bauteil(je, fotos=None, null=None):
     if ri is None: out["hinweis"] = "Blickrichtungen unbekannt (Bericht ohne Feld 'blick') - nicht gezaehlt"
     # 29.11.2026 (Pruefsatz umriss_auto_2: ortsteine_f03 Praezision gute Fotos 0,422 < 0,5, mit abgezogener Toleranz 0,15 aber 'belegt' - das alte Tor fand ihn):
     # Befund nach der PUNKTSCHAETZUNG gegen den Sollwert; 'sicher' nur, wenn auch die Toleranz jenseits liegt (Feld erfunden_sicher)
-    if er > 1 - PRAEZ_SOLL: out["befunde"].append("erfunden"); out["erfunden_sicher"] = bool(er - te > 1 - PRAEZ_SOLL)
+    # 30.11.2026: Einzelteil einer Gruppe (m > 1) = m gleichzeitige Tests -> Befund nur, wenn er mit k_familie(m) gesichert ist (Fehlerrate je Gruppe)
+    km = k_familie(m, n=len(gut)) if m > 1 else None; out["m"] = m
+    if km: out["k_familie"] = round(km, 3)
+    if er > 1 - PRAEZ_SOLL:
+        out["erfunden_sicher"] = bool(er - te > 1 - PRAEZ_SOLL)
+        if km is None or er - km * te / K > 1 - PRAEZ_SOLL: out["befunde"].append("erfunden")
     import kante_signiert as KS
-    G = KS.urteil_aus_bericht(_ohne_null(je, null), fotos=set(gut))
+    G = KS.urteil_aus_bericht(_ohne_null(je, null), fotos=set(gut), k_se=(lambda n_, _m=m: k_familie(_m, n=n_)) if m > 1 else None)
     if G and null: G["nullniveau"] = "je Foto abgezogen (rueckprojektion.nullniveau)"
     if G:
         out["groesse"] = G
         if G.get("urteil") in ("zu klein", "zu gross") and abs(G.get("d_m") or 0.0) >= DRUCK_MIN_M: out["befunde"].append(G["urteil"])
         elif G.get("urteil") in ("zu klein", "zu gross"): out["unter_druckmass"] = G["urteil"]   # messbar, aber kleiner als das druckbare Mindestmass: kein Auftrag
-        if G.get("form_urteil") == "form falsch":   # Formfamilie (Kruemmungsverlauf der Aussenkante, kante_signiert.formprofil) - zaehlt auch unter dem Druckmass
-            out["befunde"].append("form falsch")
+        if G.get("form_urteil") == "form falsch":   # Formfamilie (Kruemmungsverlauf der Aussenkante, kante_signiert.formprofil)
+            # 30.11.2026 Pruefsatz Runde 2: absolut NICHT trennscharf - V3 rund_rund0_dach c 0,127 m 'form falsch', Kette 1129a (Kegel, Nutzerbefund) -0,008 m;
+            # 9 der 13 Falschmeldungen an V3, kein einziger zusaetzlicher Treffer. Daher nur Hinweis (Feld form), kein Befund, bis die Messung trennt.
+            out["form_hinweis"] = "form falsch"
             out["form"] = dict(c_px=G["form_c_px"], c_m=G["form_c_m"], seite="Foto bauchiger als Modell" if G["form_c_px"] > 0 else "Modell bauchiger als Foto")
     out["urteil"] = "ERFUNDEN" if "erfunden" in out["befunde"] else "BELEGT"
     return out

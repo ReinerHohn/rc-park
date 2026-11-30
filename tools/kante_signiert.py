@@ -188,9 +188,11 @@ def gute_fotos(je):
     return sorted(best[:max(MIN_FOTOS, (len(ff) + 1) // 2)])
 
 
-def urteil(je, praez_recall=None):
+def urteil(je, praez_recall=None, k_se=None):
     """je {foto: groesse-dict aus messen()} (+ optional {foto: (praez, recall)}) -> dict(urteil 'zu klein'|'zu gross'|'passt'|'kein Urteil', d_m, d_px, schwelle_m,
     mehrheit, n_gut, fotos_gut, je_foto {foto: d_m}, r_durch_p). Vorzeichen: - = Modell kleiner als Foto."""
+    # 30.11.: k_se = Zahl oder Funktion k(n) (rueckprojektion.k_familie: m gleichzeitige Tests + kleine Fotozahl n, Student-t)
+    kf = k_se if callable(k_se) else (lambda n, _k=(K_SE if k_se is None else float(k_se)): _k)
     gut = gute_fotos(je); out = dict(n_fotos=sum(1 for g in je.values() if g and g.get("d_m") is not None), n_gut=len(gut), fotos_gut=gut,
                                      je_foto={f: g.get("d_m") for f, g in sorted(je.items()) if g and g.get("d_m") is not None})
     if praez_recall:
@@ -200,23 +202,23 @@ def urteil(je, praez_recall=None):
     if len(gut) < MIN_FOTOS: return dict(out, urteil="kein Urteil", grund=f"{len(gut)} Fotos mit Aussenkante < {MIN_FOTOS}")
     d = np.array([je[f]["d_m"] for f in gut]); dp = np.array([je[f]["d_px"] for f in gut]); mpx = float(np.median([je[f]["m_je_px"] for f in gut]))
     D = float(np.median(d)); mad = float(np.median(np.abs(d - D))); se = 1.4826 * mad / np.sqrt(len(d))
-    S = max(KANTE_PX * mpx, K_SE * se); sg = np.sign(D) if D else 0.0
+    k_d = float(kf(len(d))); S = max(KANTE_PX * mpx, k_d * se); sg = np.sign(D) if D else 0.0
     mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
     u = "passt"
     if abs(D) > S and mh >= MEHRHEIT: u = "zu klein" if D < 0 else "zu gross"
     # 29.11.2026 FORMFAMILIE: Kruemmungsanteil c des Abstandsverlaufs (formprofil) ueber dieselben guten Fotos - zaehlt auch unter dem Druckmass
     cc = np.array([je[f]["form_c_px"] for f in gut if je[f].get("form_c_px") is not None])
     if len(cc) >= MIN_FOTOS:
-        C = float(np.median(cc)); sc = max(KANTE_PX, K_SE * 1.4826 * float(np.median(np.abs(cc - C))) / np.sqrt(len(cc))); mc = float(np.mean(np.sign(cc) == np.sign(C))) if C else 0.0
+        C = float(np.median(cc)); sc = max(KANTE_PX, float(kf(len(cc))) * 1.4826 * float(np.median(np.abs(cc - C))) / np.sqrt(len(cc))); mc = float(np.mean(np.sign(cc) == np.sign(C))) if C else 0.0
         out.update(form_c_px=round(C, 3), form_c_m=round(C * mpx, 4), form_schwelle_px=round(sc, 3), form_mehrheit=round(mc, 3),
                    form_urteil=("form falsch" if abs(C) > sc and mc >= MEHRHEIT else "form passt"))
     return dict(out, urteil=u, d_m=round(D, 4), d_px=round(float(np.median(dp)), 2), mad_m=round(mad, 4), schwelle_m=round(S, 4), m_je_px=round(mpx, 5),
-                mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
+                mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, k_se=round(k_d, 3), MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
 
 
-def urteil_aus_bericht(je_teil, fotos=None):
+def urteil_aus_bericht(je_teil, fotos=None, k_se=None):
     """teil_fotoform-Bericht eines Teils {foto: e} -> urteil() (liest e['groesse'], e['praez'], e['recall']); fotos = nur diese (gemeinsamer Satz); None ohne Groessenfelder."""
     E = {f: e for f, e in je_teil.items() if not f.startswith("_") and isinstance(e, dict) and (fotos is None or f in fotos)}
     G = {f: e.get("groesse") for f, e in E.items() if e.get("groesse")}
     if not G: return None
-    return urteil(G, {f: (e.get("praez"), e.get("recall")) for f, e in E.items() if "praez" in e})
+    return urteil(G, {f: (e.get("praez"), e.get("recall")) for f, e in E.items() if "praez" in e}, k_se=k_se)

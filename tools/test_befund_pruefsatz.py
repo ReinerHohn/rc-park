@@ -40,9 +40,7 @@ def _richtung_gepaart(g):
 
 def neu_urteil(teile, zone, ref, bestand):
     """Die eine Rueckprojektion je Zone: Befunde (absolut, Ausreisser ueber alle Zonen desselben Modells) + gepaart gegen Referenz (V3) und Bestand."""
-    N = RP.nullniveau(teile) if os.environ.get("PRUEFSATZ_OHNE_NULL") != "1" else None
-    U = {z: RP.bauteil(je, null=N) for z, je in teile.items()}
-    RP.ausreisser({z: e for z, e in U.items() if e.get("fehlt") is not None})
+    U = RP.bauteile(teile, null=None if os.environ.get("PRUEFSATZ_OHNE_NULL") == "1" else "auto")   # 30.11.: Familienkorrektur Einzelteile
     e = U.get(zone) or dict(befunde=[], urteil="nicht gemessen")
     gv = RP.gepaart(ref.get(zone) or {}, teile.get(zone) or {}) if ref else dict(urteil="kein Urteil")
     B = ((bestand.get("zonen") or {}).get(zone) or {}).get("f1")
