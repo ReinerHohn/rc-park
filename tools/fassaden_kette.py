@@ -607,7 +607,10 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
     od = os.path.dirname(os.path.abspath(objekt_json)); B = os.path.join(od, "audit", "fassaden_kette.json")
     if not os.path.exists(B): return koerper, []
     frei = freiraeume(fenster, tiefe)
-    belege = []; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
+    import turm_vektor as TV_                                            # 30.11.2026: Turmkoerper als Vektor -> Relief nur Steinoberflaeche (+- STEIN_MAX_M um den Putz)
+    sm_ = TV_.stein_max() if TV_.aktiv(od) is not None else None
+    from relief_einsatz import koerper as _rk; relief_koerper = (lambda *a_, **k_: _rk(*a_, stein_max=sm_, **k_)) if sm_ is not None else _rk
+    belege = [] if sm_ is None else [dict(seite="wand", rolle="bericht", element=f"Relief nur Steinoberflaeche: Hoehenbild auf Putzniveau +- {sm_:.3f} m begrenzt (Turmkoerper = Vektor aus Fotoebenen)", quelle="tools/turm_vektor.stein_max + relief_einsatz.koerper(stein_max)")]; basis = koerper      # 16.11.2026: Huelle je Wand aus dem GRUNDKOERPER, nicht aus dem wachsenden Koerper (sonst wird jede weitere Wand gegen alle frueheren Reliefs geschnitten: schwab_auto, 8 Waende, 13,6 GB -> vom System beendet)
     WL = [w for w in json.load(open(B))["waende"] if os.path.exists(os.path.join(od, "relief", w["name"] + "_voll.npz")) and not w.get("aus")]
     # 24.11.2026 (Profil Schwabentor-1122: 2/3 der Bauzeit = Relief-Dateien je Wand, einfaedig): Dateiteil je Wand in eigenen Prozessen (tools/bau_parallel.py),
     # Koerperteil (Sonde, Platten, Vereinigung) danach hier in Wandreihenfolge wie bisher. RCPARK_BAU_SERIELL=1 = alter Weg (nacheinander, im Prozess).

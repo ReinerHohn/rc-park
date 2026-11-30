@@ -315,6 +315,7 @@
 - `tools/test_wand_neigung_vorbau.py` [gen] test_wand_neigung_vorbau.py - synthetisch, CPU, < 5 s (22.11.2026, Befund 1122n: Bilderker der Stadtseite fehlte).
 - `tools/test_wandbezug_bauteile.py` [gen] test_wandbezug_bauteile.py - fester synthetischer Test (24.11.2026, Risiken a/b aus tools/wandlage_fotokanten.py): alle Bauteile, die an einer Fassade haengen oder in sie schneiden
 - `tools/test_wandbild_einigkeit.py` [seg] test_wandbild_einigkeit.py - Befund 23.11.2026 (Lauf 1122t): Sued-Wand f01 Abdeckung 0,037 -> 0,998 per Nachholen = 'GEWINN', Wandbild aber verschmiert (Kameras ungenau). Prueft mi
+- `tools/test_turm_vektor.py` [gen] test_turm_vektor.py - synthetischer Test fuer tools/turm_vektor.py (Ecken = Ebenenschnitt, ROT-Probe nicht belastbare Wand -> Fotoauftrag, Laser-Veto, LoD2 nicht aufgerufen, 1 Koerper, Relief stein_max)
 - `tools/test_wandlage_fotokanten.py` [-] test_wandlage_fotokanten.py - fester synthetischer Test (24.11.2026, Befund 1122x f00: Koerperwand 0,32 m VOR der Fotokanten-Ebene) fuer tools/wandlage_fotokanten.py und die Verbra
 - `tools/test_wandlage_sweep_ebene.py` [-] test_wandlage_sweep_ebene.py - fester synthetischer Test (26.11.2026, Befund Freiraum-Tor Schwabentor-1122: Flanke f02 ~0,36 m zu weit aussen) fuer tools/ebenen_bauplan.py wand_mit
 - `tools/test_wandlage_veto.py` [-] test_wandlage_veto.py - fester synthetischer Test (28.11.2026, Audit Schwabentor: "Wand f03: belastbare Fotokanten +0,094 m werden blockiert, weil die Wolke nicht bestaetigt = Veto

@@ -57,4 +57,5 @@
 - `tools/video_ausrichten.py` [col] video_ausrichten.py - Drohnen-/Video-SfM (video_sfm.py) per 3D-3D-Punktkorrespondenzen am Nordnetz ausrichten (Aehnlichkeitstransformation, RANSAC) (Register BQ).
 - `tools/wand_feinausrichtung.py` [seg] wand_feinausrichtung.py - Feinausrichtung mehrerer entzerrter Wandbilder (gleiches Wandraster) gegeneinander, NACH Homographie/Kameraprojektion.
 - `tools/wandlage_fotokanten.py` [-] wandlage_fotokanten.py - KOERPERWAND AUF DIE FOTOKANTEN-EBENE (24.11.2026, Kettenstufe 'bauplan', nach bauplan_ebenen, vor bauen_mit_bauplan).
+- `tools/turm_vektor.py` [-] turm_vektor.py massliste <objekt.json> --ebenen <ebenen.json> - TURMKOERPER NACH V3-REZEPT (30.11.2026, Kettenstufe bauplan_turm_massliste): Waende = Fotokanten-Ebenen, Ecken = Ebenenschnitt, Wandkopf = Umgang, Zeltdach aus dach_punkte; ersetzt gebaeude_aus_lod2 (RCPARK_TURM_ALT=1 = alt); fehlt ein Mass -> nicht bauen + Fotoauftrag
 - `tools/wissen_ablage_pruefen.py` [-] wissen_ablage_pruefen.py - Ablage-Tor fuer Projektwissen: liegt das Wissen so, dass die Baumsuche (wissen_suchen.py) es findet?

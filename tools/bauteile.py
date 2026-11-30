@@ -935,8 +935,16 @@ def dach_aus_profil(koerper, datei):
     o = np.array(D["o"], float); d = np.array(D["d"], float); n = np.array(D["n"], float); dz = float(D.get("schritt", 0.5)); z0 = float(D["z0"])
     R = lambda p, z: [[o[0] + u * d[0] + v * n[0], o[1] + u * d[1] + v * n[1], z] for u in (p[1], p[2]) for v in (p[3], p[4])]
     koerper0 = koerper                                                             # 29.11.2026: ohne Foto-Dach bleibt der Koerper wie er ist (nichts abgetragen, nichts aus der Wolke)
+    import turm_vektor as TV                                                       # 30.11.2026: Turm-Massliste gueltig -> Traufkasten + Zeltdach-Ringe aus tools/turm_vektor.py (Rezept V3)
+    TVM = TV.aktiv(os.path.dirname(os.path.dirname(os.path.abspath(datei))))
+    if TVM is not None and TVM.get("dach"): z0 = float(TVM["wandkopf"]["z"])     # ueber dem Wandkopf gilt nur das Dach (Reliefreste/alte Dachteile weg)
     lo, hi = koerper.bounding_box()[:3], koerper.bounding_box()[3:]; koerper = koerper - M.cube((hi[0] - lo[0] + 20, hi[1] - lo[1] + 20, hi[2] - z0 + 40)).translate((lo[0] - 10, lo[1] - 10, z0))
     SF = D.get("spitze_foto") or {}; ab = spitze_ab(SF); bel_sp = []
+    if TVM is not None and TVM.get("dach"):
+        with GQ.im_schritt("turm_vektor_dach", os.path.dirname(os.path.dirname(os.path.abspath(datei)))):
+            teile, rings_, z_ob, bel_fl = TV.dach_teile(TVM)
+        fl_ = (0, rings_, z_ob); oben = [list(map(float, q)) for q in rings_[-1]]; z_r0 = float(min(q[2] for q in rings_[0])); bel_tr, kaesten_tr = [], []
+        return _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_tr, bel_fl, kaesten_tr, ab, quelle_dach="tools/turm_vektor.py (Rezept V3: Traufkasten + Zeltdach-Ringe aus triangulierten Traufecken)")
     if ab is not None: P = [p for p in P if p[0] + dz <= ab + 1e-6] or P[:1]       # 21.11.2026: ueber 'ab' kommt die Laterne/Spitze aus den Foto-Silhouetten (tools/spitze_aus_umriss.py), die Wolke ist dort duenn
     # 21.11.2026 (Nutzer "noch nicht gut", neben_eigen__IMG_20261106_113231.jpg: dicke dunkle Traufe im Foto, duenne 2-cm-Scheibe im Modell): Traufe der Seiten mit
     # Fotomessung (tools/traufe_aus_fotos.py, Block 'traufe_foto') als Traufkasten mit Untersicht + Stirn; Scheiben dort auf die Aussenkante begrenzt, Traufring eingefuegt.
@@ -964,7 +972,12 @@ def dach_aus_profil(koerper, datei):
     cs_ = koerper.slice(z0 - 0.05)
     teile = [M.extrude(cs_, max(z_r0 - z0 + 0.1, 0.05)).translate((0.0, 0.0, z0 - 0.05))] if not cs_.is_empty() else []   # Wand des Grundkoerpers bis zum Traufring
     teile += [M.hull_points(np.vstack([a_, b_]).tolist()) for a_, b_ in zip(rings_[:-1], rings_[1:])]
-    fl_ = (fl_[0], rings_, fl_[2])
+    return _dach_aufsatz(koerper, teile, (fl_[0], rings_, fl_[2]), oben, SF, D, R, P, z0, z_r0, bel_sp, bel_tr, bel_fl, kaesten_tr, ab)
+
+
+def _dach_aufsatz(koerper, teile, fl_, oben, SF, D, R, P, z0, z_r0, bel_sp, bel_tr, bel_fl, kaesten_tr, ab, quelle_dach="bauteile.dach_aus_profil (29.11.2026 Quelle als Feld: Wolkenscheiben nur Rahmen, nie Gestalt)"):
+    """Zweiter Teil von dach_aus_profil (30.11.2026 herausgezogen, damit tools/turm_vektor.py denselben Laterne-/Spitzen-Aufsatz nutzt): Dachkopf, Laterne bzw. Spitze aus Fotos
+    auf die obersten Ringe, Traufkaesten anfuegen. -> (koerper, belege)."""
     ab = float(fl_[2]) if SF.get("gueltig") and SF.get("profil") and SF.get("angenommen") is not False else None
     LB = laterne_aus_block(D.get("laterne_foto"), SF) if ab is not None else None
     if LB is not None:
@@ -1007,8 +1020,8 @@ def dach_aus_profil(koerper, datei):
                        hinweis=f"ANNAHME: Querschnitt {nr_} von {len(FP)} Hoehen eckig, Rest rund (Blickrichtungs-Abhaengigkeit der Halbbreite); Laterne voll gebaut (offene Pfosten nicht aufgeloest); Spitze auf der Dachachse")]
     teile += kaesten_tr
     koerper = koerper + M.batch_boolean(teile, OpType.Add)
-    return koerper, [dict(seite="dach", element=f"Dach ab z {z0:.1f} m neu: Wand des Grundkoerpers senkrecht bis zum Traufring z {z_r0:.2f}, darueber Dachflaeche/Traufe/Aufsatz aus Fotos",
-                          quelle="bauteile.dach_aus_profil (29.11.2026 Quelle als Feld: Wolkenscheiben nur Rahmen, nie Gestalt)", rolle="basis",
+    return koerper, [dict(seite="dach", element=(f"Dach ab Wandkopf z {z0:.2f} m neu: Traufkasten + Zeltdach-Ringe (Traufe z {z_r0:.2f}) + Aufsatz aus Fotos" if quelle_dach.startswith("tools/turm_vektor") else f"Dach ab z {z0:.1f} m neu: Wand des Grundkoerpers senkrecht bis zum Traufring z {z_r0:.2f}, darueber Dachflaeche/Traufe/Aufsatz aus Fotos"),
+                          quelle=quelle_dach, rolle="vorgang" if quelle_dach.startswith("tools/turm_vektor") else "basis",
                           hinweis="Wandverlaengerung = Querschnitt des Grundkoerpers bei z0 (Gestalt der Wand wie der Grundkoerper); " + ("Laterne/Spitze aus Fotos" if bel_sp else "Spitze/Knauf FEHLT (keine Foto-Messung)"))] + bel_sp + bel_tr + bel_fl
 
 
@@ -2681,6 +2694,9 @@ def stl_schreiben(model, pfad, kopf=b"rcpark"):
     try:                                                                 # 16.11.2026: Kruemel (<= 8 Dreiecke, z. B. 2-cm-Tetraeder nach dem Aushoehlen) fallen sonst als Einzelkoerper heraus
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
         e_ = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); fi_ = np.tile(np.arange(len(F)), 3); o_ = np.lexsort((e_[:, 1], e_[:, 0])); e_, fi_ = e_[o_], fi_[o_]; g_ = np.flatnonzero((e_[1:] == e_[:-1]).all(1))      # Nachbarschaft ueber gemeinsame KANTEN (wie trimesh.split)
+        # 30.11.2026 (Teilbau turm_vektor: 4-Flaechen-Tetraeder an einer Kneifkante blieb als 2. Koerper): nur Kanten mit GENAU 2 Flaechen verbinden - eine Kneifkante
+        # (>= 3 Flaechen) haengt einen Kruemel nicht an den Hauptkoerper; _fahnen_vor_dem_schreiben trennt sie danach ohnehin (dann waere er ein Einzelkoerper).
+        st_ = np.r_[0, np.flatnonzero((e_[1:] != e_[:-1]).any(1)) + 1]; ln_ = np.diff(np.r_[st_, len(e_)]); gl_ = np.repeat(ln_, ln_); g_ = g_[gl_[g_] == 2]
         nk_, fl_ = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(F), len(F))), directed=False); F = F[np.bincount(fl_, minlength=nk_)[fl_] > 8]
     except ImportError: pass
     V, F = _fahnen_vor_dem_schreiben(V, F)

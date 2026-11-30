@@ -146,7 +146,15 @@ def nebenteile_durch_rund(polys, fl, haupt, rund, deckung_min=0.8, rand=0.1, lid
 
 
 def gebaeude_aus_lod2(objekt_json, dach_json=None, zielhoehe=None):
-    """Grundkoerper (Wand bis Traufe) je LoD2-Teil -> (Manifold, belege, Hauptgrundriss). Nicht gebaute Dachteile: audit/nicht_gebaut.json (Schritt gebaeude_aus_lod2)."""
+    """Grundkoerper (Wand bis Traufe) je LoD2-Teil -> (Manifold, belege, Hauptgrundriss). Nicht gebaute Dachteile: audit/nicht_gebaut.json (Schritt gebaeude_aus_lod2).
+    30.11.2026 (Nutzer "ich dachte das machen wir seit gestern"): liegt eine gueltige Turm-Massliste vor (audit/turm_massliste.json, tools/turm_vektor.py: Wandebenen
+    aus Fotokanten, Ecken = Ebenenschnitt, Rezept V3), baut tools/turm_vektor.grundkoerper den Koerper und der LoD2-Weg wird NICHT aufgerufen. RCPARK_TURM_ALT=1 = alter Weg (Vergleich)."""
+    import turm_vektor as TV
+    od_ = os.path.dirname(os.path.abspath(objekt_json)); T_ = TV.aktiv(od_)
+    if T_ is not None:
+        with GQ.im_schritt("gebaeude_aus_lod2", od_): pass              # Eintraege eines frueheren LoD2-Laufs in nicht_gebaut/quellen_veto leeren (Schritt lief nicht)
+        with GQ.im_schritt("turm_vektor", od_):
+            return TV.grundkoerper(objekt_json, T_)
     with GQ.im_schritt("gebaeude_aus_lod2", os.path.dirname(os.path.abspath(objekt_json))):
         return _gebaeude_aus_lod2(objekt_json, dach_json, zielhoehe)
 

@@ -145,6 +145,10 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
   Baustein vordach_walm As_r; Vektor; Tor vordach_f00 0,699 -> 0,713 klar, 39 Fotos, V3 0,629) und Balkenkoepfe (konsole_mass 14 Fotos, Wand.galerie konsolen;
   vorbau_f00 0,777 -> 0,782 knapp). Pfostenzahl am oberen Holm NICHT zaehlbar (Pfeiler dunkel wie Holz) -> bleibt Kanten+Sweep. Tor-Zonen der Saat schnitten
   das auskragende Dach ab (w <= 0,3) - Nachmessung mit w bis 1,9 m; Dachumriss im Tor bei allen Modellen gelb = Messfrage, Projektionsbild trifft.
+- Turmkoerper + Zeltdach (30.11., Agent turm_vektor, Zweig worktree-agent-a3806fb5dac06a60e): Rezept 1-4 erledigt. Waende = Fotokanten-Ebenen (wandlage_fotokanten, belastbar),
+  Ecken = Ebenenschnitt, Wandkopf = Umgang z1_foto, Dach = dach_punkte (Traufecken 13-24 Fotos + Knick) als Ringe -> `tools/turm_vektor.py` (Massliste audit/turm_massliste.json,
+  Kettenstufe bauplan_turm_massliste). gebaeude_aus_lod2 wird bei gueltiger Massliste NICHT aufgerufen (Schalter RCPARK_TURM_ALT=1 nur Vergleich). Relief nur Steinoberflaeche
+  (Putz +- 0,07 m, turm_vektor.stein_max). Offen: Ost f02 Wolken-Veto/Fotoauftrag, Laser +1,25 m (R2), Silhouetten-Wandecken 0,38-0,68 m innen (Befund).
 - Treppenturm-Haube: geschweifte 12-eckige Kupferhaube -> Kegeldach -> mit Laterne (Drehprofil-Baustein).
   Stand 29.11. abends: NICHT gebaut - im Messsatz keine eigene Zone (nur Teilbau treppenturm), Silhouette meist einseitig vor der Turmwand; naechster Schritt: Zone im dreiervergleich + drehprofil_punkte mit einseitiger Breite.
   Stand 29.11. 19:40 (Agent af0357893, Zweig nicht gemergt): Rezept 1 ja (Profilpunkte aus 4-5 freien Fotos, drehprofil_punkte.punkte_haube; Kugel aus 4 Fotos), 2 ja (kegeldach_teile: n-Eck/Stange/Kugel), 3 ja (Vektor), 4 knapp (Foto-F1 Zone rund_rund0_dach 0,781 neu / 0,776 alt / 0,752 V3, 58 Fotos, +1 SE; Schweben gleich alt; Stange 1,0 mm H0). Offen: 12-Eck nicht belegt (t -1,2), Gesimsprofil, Anschlussdach zur Turmwand. ABDECKUNGS-TOR (tools/abdeckung_bauteile.py) als Kettenstufe: Stand 032940 meldet die Haube ROT.

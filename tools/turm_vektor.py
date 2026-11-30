@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""turm_vektor.py - TURMKOERPER ALS VEKTOR NACH DEM REZEPT DES HANDMODELLS V3 (30.11.2026, Nutzer: "ich dachte das machen wir seit gestern").
+
+Anlass: Kette 1130b baute den Turmkoerper noch als LoD2-Grundriss-Prisma (dach_bauen.gebaeude_aus_lod2, rolle 'basis' -> quellen_waechter 118 rot
+"Grundkoerper ohne Fotomass - Fotokanten-Grundriss fehlt") plus Dach aus Foto-Huellenflaeche/Traufring-Flickwerk (zerfranste Traufe). V3 (modelle/schwab_v3_gen.py)
+baut jede Wand als senkrechte EBENE aus Fotopunkten (Ecken = Schnitt der Nachbarebenen), das Zeltdach als RINGE aus 4 triangulierten Traufecken + Gratknick
+(hull_points zwischen Ringen), den Traufkasten als unterste Ringscheibe. Dieses Modul ist dieses Rezept automatisch, ohne Handwert, generisch fuer jeden
+Turm/Baukoerper mit n ebenen Aussenwaenden und Zelt-/Walmdach:
+
+  MASSLISTE (Kettenstufe bauplan_turm_massliste, nach bauplan_wandlage/bauplan_umgang/bauplan_dach_punkte):
+    turm_vektor.py massliste <objekt.json> --ebenen <daten>/ebenen/ebenen.json [--trocken]  -> audit/turm_massliste.json
+    Je Wand: Ebene n.p = c aus tools/wandlage_fotokanten.py (lotrechter Fotokanten-Median w der Sweep-Punkte; Belastbarkeit = dessen Guard (a)),
+      gestalt_quelle = Messung 'wandlage_fotokanten' mit den Kameras des Ebenen-Sweeps (ebenen.json kameras_aus_wahl). Wolke nur Lage-VETO (rot, formt nie um).
+    Ecken = Schnitt benachbarter Wandebenen (V3-Weg). Gegenprobe: Silhouetten-Wandecken aus dach_punkte (nur Bericht, Abstand je Ecke).
+    Wandoberkante = Raehm-Oberkante des Umgangs aus Fotos (umgang_aus_fotos z1_foto), sonst Traufe - Stirn.
+    Traufe/Dach = tools/dach_punkte.py (4 triangulierte Traufecken, Gratprofil mit Knick, Ringe). Die Laser-Hoehe ist nur VETO (Invariante 2): rot, gebaut wird trotzdem
+      (dach_punkte.gewaehlt=false allein wegen Laser zaehlt hier nicht; Rueckprojektion Punktedach gegen bisher entscheidet).
+    Fehlt ein Mass (Wand nicht belastbar, < 3 Fotos, keine Traufecken): gueltig=false + Fotoauftrag - KEIN Rueckfall auf LoD2/Wolke (dann baut die Kette wie bisher
+      und der Quellen-Waechter bleibt rot).
+  BAU (Generator, ohne Aenderung am Generator-Rumpf):
+    dach_bauen.gebaeude_aus_lod2 -> grundkoerper(): Wandprisma aus den Foto-Ecken bis zur Wandoberkante (LoD2-Weg wird nicht aufgerufen);
+    bauteile.dach_aus_profil -> dach_teile(): Traufkasten (Huelle Traufecken / Stirn / Wandkopf) + Zeltdach-Ringe; Laterne/Spitze baut dach_aus_profil darauf wie bisher.
+    Schalter nur fuer Vergleich: RCPARK_TURM_ALT=1 (alter LoD2-Grundkoerper + alte Dachwege).
+Verwandt: tools/dach_punkte.py, tools/wandlage_fotokanten.py, tools/umgang_aus_fotos.py, bauteile.zeltdach_aus_punkten (Vorlaeufer Dach), dach_bauen.gebaeude_aus_lod2 (Vorlaeufer Wand).
+Test: tools/test_turm_vektor.py. Spec: modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md (Invarianten 1, 2).
+rc massliste: 0 gueltig, 3 nicht gueltig (Fotoauftrag in der Datei), 2 Eingabe fehlt.
+"""
+import os, sys, json, math, time, inspect, argparse
+import numpy as np
+
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+import gestalt_quelle as GQ
+
+DATEI = "turm_massliste.json"
+WAND_ARTEN = ("wand",)
+
+
+def _lade(p):
+    try: return json.load(open(p))
+    except Exception: return None
+
+
+def stein_max():
+    """Hoechste Tiefe/Hoehe der Steinoberflaeche (Raster) um das Putzniveau, wenn der Turmkoerper ein Vektor ist: ein Druckmindestmass (0,8 mm bei 1:87 = 0,07 m).
+    Herleitung: was kleiner ist, ist im Druck nur Struktur (Malhilfe); was groesser ist, ist ein Bauteil und muss als Vektor gemessen sein (Rezept V3: Raster nur
+    Steinoberflaeche). RCPARK_STEIN_MAX_M ueberschreibt (Versuche)."""
+    return float(os.environ.get("RCPARK_STEIN_MAX_M") or _druck_min())
+
+
+def _druck_min():
+    return float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0      # 0,8 mm bei 1:87 = 0,07 m (wie bauteile.DRUCK_MIN)
+
+
+def _belastbar(beleg):
+    """Guard (a) von wandlage_fotokanten.entscheiden mit DEREN Standardwerten (keine zweite Schwelle): Punkte, Anteil auf der Ebene, Streuung."""
+    import wandlage_fotokanten as WL
+    sg = inspect.signature(WL.entscheiden).parameters
+    mp, ma, tol = sg["min_punkte"].default, sg["min_anteil"].default, sg["tol"].default
+    gr = []
+    if (beleg.get("punkte") or 0) < mp: gr.append(f"nur {beleg.get('punkte')} Fotokantenpunkte (< {mp})")
+    if (beleg.get("auf_ebene_anteil") or 0) < ma: gr.append(f"Anteil auf der Ebene {beleg.get('auf_ebene_anteil')} (< {ma})")
+    if beleg.get("streuung") is None or beleg["streuung"] > tol: gr.append(f"Streuung {beleg.get('streuung')} (> {tol})")
+    return (not gr), "; ".join(gr), tol
+
+
+def _schnitt(a, b):
+    A = np.array([a["n"], b["n"]], float)
+    if abs(np.linalg.det(A)) < 1e-6: return None
+    return np.linalg.solve(A, [a["c"], b["c"]])
+
+
+def massliste(objekt_json, ebenen_json):
+    """-> dict (Inhalt von audit/turm_massliste.json). Liest nur Messergebnisse der Kette; rechnet nichts an Fotos neu."""
+    od = os.path.dirname(os.path.abspath(objekt_json)); A = os.path.join(od, "audit")
+    WLJ = _lade(os.path.join(A, "wandlage_fotokanten.json")) or {}; EB = _lade(ebenen_json) or {}
+    DP = (_lade(os.path.join(A, "dach_profil.json")) or {}); PF = DP.get("punkte_foto") or _lade(os.path.join(A, "dach_punkte.json")) or {}
+    UG = _lade(os.path.join(A, "umgang_auto.json")) or {}
+    E = {e["id"]: e for e in EB.get("ebenen", []) if e.get("art") in WAND_ARTEN}
+    out = dict(werkzeug="turm_vektor.py", zeit=time.strftime("%Y-%m-%d %H:%M"), rezept="V3: Wandebenen aus Fotokanten -> Ecken = Ebenenschnitt -> Prisma bis Wandkopf; "
+               "Traufkasten + Zeltdach-Ringe aus triangulierten Traufecken (dach_punkte)", gueltig=False, grund=None, waende=[], fotoauftrag=[], veto=[], gegenprobe={})
+    fehlt = []
+    # ---- Waende
+    for w in WLJ.get("waende", []):
+        e = E.get(w.get("id")); b = w.get("beleg") or {}
+        if e is None: continue
+        n = np.asarray(e["n"], float); o = np.asarray(e["o"], float); wf = b.get("w_fotokanten")
+        ok, gr, tol = _belastbar(b) if wf is not None else (False, "keine Fotokanten-Ebene", 0.15)
+        kam = e.get("kameras_aus_wahl") or 0
+        gq = GQ.messung("wandlage_fotokanten", n_fotos=int(kam), fassade=w.get("fassade"), w=wf, punkte=b.get("punkte")) if ok else None
+        g_ok, g_gr = GQ.gueltig(gq) if gq else (False, gr)
+        eintrag = dict(fassade=w.get("fassade"), id=w.get("id"), n=[float(x) for x in n], o=[float(x) for x in o], w=wf,
+                       c=None if wf is None else float(n @ o + wf), z_oben=float(e["zone"][3]) if e.get("zone") else None,
+                       belastbar=bool(ok and g_ok), grund=None if (ok and g_ok) else (gr or g_gr), gestalt_quelle=gq if (ok and g_ok) else None,
+                       beleg=dict(punkte=b.get("punkte"), anteil=b.get("auf_ebene_anteil"), streuung=b.get("streuung"), kameras=kam, w_quelle=b.get("w_quelle", "ransac")))
+        ww = b.get("w_wolke")
+        if wf is not None and ww is not None and abs(ww - wf) > tol:
+            eintrag["veto"] = dict(art="lage", quelle="dichte Wolke", wert_m=round(abs(ww - wf), 3), grenze_m=tol,
+                                   text=f"Wolke w {ww:+.3f} gegen Fotokanten {wf:+.3f} - rot, Ursache klaeren (formt nicht um)")
+            out["veto"].append(dict(element=f"Wand {w.get('fassade')}", **eintrag["veto"]))
+            out["fotoauftrag"].append(GQ.fotoauftrag(f"Wand {w.get('fassade')} (Ebene: Fotokanten gegen Wolke {abs(ww - wf):.2f} m)", seite=w.get("fassade")))
+        if not eintrag["belastbar"]:
+            fehlt.append(f"Wand {w.get('fassade')}: {eintrag['grund']}"); out["fotoauftrag"].append(GQ.fotoauftrag(f"Wand {w.get('fassade')}", seite=w.get("fassade")))
+        out["waende"].append(eintrag)
+    W = [w for w in out["waende"] if w["c"] is not None]
+    if len(W) < 3: fehlt.append(f"nur {len(W)} Wandebenen (wandlage_fotokanten.json / ebenen.json)")
+    else:
+        W.sort(key=lambda w: math.atan2(w["n"][1], w["n"][0]))                    # Umlauf nach Normalenrichtung = Umlauf der Wandflaechen (konvexer Turm)
+        ecken = []
+        for a, b in zip(W, W[1:] + W[:1]):
+            p = _schnitt(a, b)
+            if p is None: fehlt.append(f"Waende {a['fassade']}/{b['fassade']} parallel - keine Ecke"); break
+            ecken.append([round(float(p[0]), 4), round(float(p[1]), 4)])
+        out["umlauf"] = [w["fassade"] for w in W]; out["ecken"] = ecken            # Ecke k = Schnitt Wand k / Wand k+1
+        if len(ecken) == len(W):
+            P = np.array(ecken); fl = 0.5 * float(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
+            if fl <= 0: fehlt.append(f"Ecken nicht gegen den Uhrzeigersinn (Flaeche {fl:.1f})")
+            # Guard: jede Wand muss mit positiver Laenge im Umriss stehen (Ebenen-Schnitt eines konvexen Turms)
+            for k, w in enumerate(W):
+                L = float(np.linalg.norm(P[k] - P[k - 1]))
+                if L < 1.0: fehlt.append(f"Wand {w['fassade']}: Laenge {L:.2f} m im Ebenenschnitt (< 1 m)")
+            out["grundflaeche_m2"] = round(fl, 2)
+            # Gegenprobe (nur Bericht): Silhouetten-Wandecken aus dach_punkte (senkrechte Turmkanten im Band unter der Traufe)
+            gp = []
+            for q in PF.get("wandecken") or []:
+                if not q.get("P"): continue
+                d_ = np.linalg.norm(P - np.asarray(q["P"], float), axis=1); k = int(np.argmin(d_))
+                gp.append(dict(silhouette=q["P"], ebenenschnitt=ecken[k], abstand_m=round(float(d_[k]), 3), fotos=len(q.get("fotos") or [])))
+            out["gegenprobe"]["silhouetten_wandecken"] = gp
+    # ---- Wandkopf / Traufe / Dach
+    ec = [e for e in (PF.get("ecken") or []) if e.get("gueltig") and e.get("P")]
+    if not PF.get("gueltig") or len(ec) < 4 or not PF.get("ringe"):
+        fehlt.append("Traufecken/Dachringe nicht trianguliert (dach_punkte: " + str(PF.get("grund") or ("ungueltig" if PF else "fehlt")) + ")")
+        out["fotoauftrag"].append(GQ.fotoauftrag("Traufecken und Grate des Dachs", wo="alle vier Traufecken, Grate bis zum Aufsatz"))
+    else:
+        nf = min(len(e.get("fotos") or []) for e in ec); fot = sorted({f for e in ec for f in (e.get("fotos") or [])})
+        gq_d = GQ.messung("dach_punkte", fotos=fot, n_fotos=nf, ecken=[e["P"] for e in ec])
+        RG = [np.asarray(r, float) for r in PF["ringe"]]; zs = [float(r[:, 2].mean()) for r in RG]; Ac = RG[0][:, :2].mean(0)
+        rad = [float(np.linalg.norm(r[:, :2] - Ac, axis=1).mean()) for r in RG]
+        if any(b <= a for a, b in zip(zs, zs[1:])) or any(b >= a for a, b in zip(rad, rad[1:])): fehlt.append(f"Dachringe nicht steigend/schrumpfend (z {zs}, r {rad})")
+        rp = PF.get("rueckprojektion") or {}; la = PF.get("laser") or {}
+        out["dach"] = dict(ringe=PF["ringe"], traufecken=[e["P"] for e in ec], profil=(PF.get("profil") or {}).get("knoten"), modell=(PF.get("profil") or {}).get("modell"),
+                           gestalt_quelle=gq_d, fotos_je_ecke=[len(e.get("fotos") or []) for e in ec], rest_px=[e.get("rest_px") for e in ec],
+                           rueckprojektion=rp, ueberstand_m=PF.get("ueberstand_m"),
+                           wahl=("Rueckprojektion Punktedach %.3f m <= bisher %.3f m" % (rp["punktedach_m"], rp["bisher_m"])) if rp.get("punktedach_m") is not None and rp.get("bisher_m") is not None and rp["punktedach_m"] <= rp["bisher_m"]
+                           else "Rueckprojektion nicht besser oder nicht gemessen")
+        if rp.get("punktedach_m") is not None and rp.get("bisher_m") is not None and rp["punktedach_m"] > rp["bisher_m"]: fehlt.append(f"Punktedach am Foto schlechter als bisher ({rp})")
+        if la.get("rot"):
+            out["veto"].append(dict(element="Zeltdach (Traufecken/Ringe)", art="hoehe", quelle="DOM1 (Laser)", wert_m=la.get("median_m"), grenze_m=la.get("tol_m"),
+                                    text="Punktedach ueber dem Laser (Median %s m, MAD %s) - rot, Ursache klaeren (offener Rahmen-/Massstabsbefund R2); formt nicht um" % (la.get("median_m"), la.get("mad_m"))))
+        zt = min(float(e["P"][2]) for e in ec)
+        z1 = UG.get("z1_foto") if UG.get("gefunden") else None
+        if z1 is not None and z1 < zt:
+            fu = sum(1 for w in UG.get("waende", []) for _ in (w.get("fotos") or [])) or int(UG.get("fotos_gut") or 0)
+            out["wandkopf"] = dict(z=float(z1), quelle="umgang_aus_fotos z1_foto (Raehm-Oberkante des Umgangs)", gestalt_quelle=GQ.messung("umgang_aus_fotos", n_fotos=int(UG.get("fotos_gut") or fu), z1=z1))
+        else:
+            out["wandkopf"] = dict(z=round(zt - _druck_min(), 3), quelle="Traufecken (dach_punkte) minus Stirn = Druckmindestmass (ANNAHME, keine Stirn gemessen)", gestalt_quelle=gq_d)
+        out["stirn_m"] = dict(wert=round(_druck_min(), 3), quelle="ANNAHME: Stirnhoehe nicht aus Kanten aufgeloest -> Druckmindestmass MINMM x SCALE (wie traufe_aus_fotos)")
+        # Guard: jede Traufecke ausserhalb des Wandumrisses (Ueberstand > 0)
+        if out.get("ecken"):
+            innen = [e["P"] for e in ec if _punkt_in(out["ecken"], e["P"][:2])]
+            if innen: fehlt.append(f"Traufecken innerhalb des Wandumrisses (kein Ueberstand): {innen}")
+    out["gueltig"] = not fehlt; out["grund"] = "; ".join(fehlt) if fehlt else None
+    return out
+
+
+def _punkt_in(poly, p):
+    x, y = p; ins = False; n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]; x2, y2 = poly[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1): ins = not ins
+    return ins
+
+
+# ---------------------------------------------------------------- Bau
+def aktiv(od):
+    """Massliste des Objektordners od, wenn gueltig und nicht abgeschaltet (RCPARK_TURM_ALT=1 = alter Weg, nur Vergleich), sonst None."""
+    if os.environ.get("RCPARK_TURM_ALT") == "1": return None
+    T = _lade(os.path.join(od, "audit", DATEI))
+    return T if T and T.get("gueltig") else None
+
+
+def wand_teil(T):
+    """Wandprisma (Manifold) aus den Foto-Ecken von z 0 bis Wandkopf."""
+    from manifold3d import Manifold as M, CrossSection
+    return M.extrude(CrossSection([T["ecken"]]), float(T["wandkopf"]["z"]))
+
+
+def grundkoerper(objekt_json, T):
+    """Ersatz fuer dach_bauen.gebaeude_aus_lod2: (koerper, belege, haupt). Turm = Wandprisma aus Fotoebenen (ohne LoD2)."""
+    k = wand_teil(T); belege = []
+    for w in T["waende"]:
+        el = f"Wand {w['fassade']} (Ebene aus Fotokanten, w {w['w']:+.3f} m zur Fassadenebene)"
+        if w.get("veto"): GQ.veto(el, w["veto"]["art"], w["veto"]["wert_m"], w["veto"]["grenze_m"], w["veto"]["quelle"], seite=w["fassade"], text=w["veto"]["text"])
+        belege.append(dict(seite="wand", element=("ROT " if w.get("veto") else "") + el, gestalt_quelle=w["gestalt_quelle"],
+                           quelle=f"tools/wandlage_fotokanten.py: lotrechter Median der Fotokanten-Sweep-Punkte ({w['beleg']['punkte']} Punkte, Anteil {w['beleg']['anteil']}, "
+                                  f"Streuung {w['beleg']['streuung']} m, {w['beleg']['kameras']} Kameras) -> tools/turm_vektor.py",
+                           hinweis="Wand senkrecht ueber die ganze Hoehe (V3-Weg; Anzug nicht gemessen)" + ("; VETO: " + w["veto"]["text"] if w.get("veto") else "")))
+    gp = T.get("gegenprobe", {}).get("silhouetten_wandecken") or []
+    belege.append(dict(seite="wand", element=f"Turmkoerper als Vektor: {len(T['ecken'])} Ecken = Schnitt der Foto-Wandebenen, Grundflaeche {T.get('grundflaeche_m2')} m2, Wand bis z {T['wandkopf']['z']:.2f} m",
+                       gestalt_quelle=T["waende"][0]["gestalt_quelle"], quelle="tools/turm_vektor.py (Rezept V3: Ecken = Ebenenschnitt); Wandkopf: " + T["wandkopf"]["quelle"],
+                       ecken=T["ecken"], gegenprobe_silhouetten_m=[q["abstand_m"] for q in gp],
+                       hinweis="Gegenprobe Silhouetten-Wandecken (dach_punkte, Band unter der Traufe): Abstand je Ecke " + ", ".join(f"{q['abstand_m']:.2f}" for q in gp) + " m (nur Bericht)"))
+    haupt = np.asarray(T["ecken"], float)
+    # K1 (30.11.): der LoD2-Weg wird NICHT mehr aufgerufen. Nebenteile ausserhalb des Turms kommen aus ihren eigenen Foto-Bausteinen (Schwabentor: Rundkoerper rund0);
+    # ein LoD2-Nebenteil ohne Foto-Baustein fehlt dann (Bericht), statt als LoD2-Prisma zu stehen.
+    belege.append(dict(seite="wand", rolle="bericht", element="LoD2-Grundkoerper (dach_bauen.gebaeude_aus_lod2) nicht aufgerufen - Turmkoerper aus Fotoebenen", quelle="tools/turm_vektor.py"))
+    return k, belege, haupt
+
+
+def dach_teile(T):
+    """Traufkasten + Zeltdach-Ringe (Liste Manifold), Ringe (fuer Laterne/Dachkopf), z oben, Belege. Traufkasten = Huelle aus Traufecken (oben), Traufecken - Stirn
+    und Wandkopf-Umriss (Untersicht schraeg vom Wandkopf zur Stirn, wie traufe_aus_fotos ohne gemessene Untersicht)."""
+    from manifold3d import Manifold as M
+    D = T["dach"]; RG = [np.asarray(r, float) for r in D["ringe"]]; s = float(T["stirn_m"]["wert"]); zw = float(T["wandkopf"]["z"])
+    kopf = [[x, y, zw] for x, y in T["ecken"]]
+    unten = [[p[0], p[1], p[2] - s] for p in RG[0]]
+    teile = [M.hull_points(RG[0].tolist() + unten + kopf)]
+    teile += [M.hull_points(np.vstack([a, b]).tolist()) for a, b in zip(RG[:-1], RG[1:])]
+    if any(v.get("art") == "hoehe" for v in T.get("veto", [])):
+        v = [v for v in T["veto"] if v.get("art") == "hoehe"][0]; GQ.veto(v["element"], "hoehe", v.get("wert_m"), v.get("grenze_m"), v["quelle"], seite="dach", text=v["text"])
+    rot = [v for v in T.get("veto", []) if v.get("art") == "hoehe"]
+    bel = [dict(seite="dach", element=("ROT " if rot else "") + f"Traufkasten + Zeltdach (Vektor, V3-Rezept): 4 Traufecken z {', '.join(f'{r[2]:.2f}' for r in RG[0])}, "
+                f"Gratprofil {D.get('modell')} Knoten {D.get('profil')}, Wandkopf z {zw:.2f}, Stirn {s:.2f} m", gestalt_quelle=D["gestalt_quelle"],
+                quelle=f"tools/dach_punkte.py: Traufecken je aus {D.get('fotos_je_ecke')} Fotos (Rest px {D.get('rest_px')}); Wahl: {D.get('wahl')} -> tools/turm_vektor.py",
+                ueberstand_m=D.get("ueberstand_m"), **(dict(klasse="ROT", rot_grund=rot[0]["text"]) if rot else {}),
+                hinweis="Laser nur Hoehen-Veto (formt nicht um); Untersicht Wandkopf -> Stirn ANNAHME (nicht gemessen); " + T["stirn_m"]["quelle"])]
+    return teile, [r.tolist() for r in RG], float(RG[-1][:, 2].mean()), bel
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("befehl", choices=["massliste"]); ap.add_argument("objekt"); ap.add_argument("--ebenen", required=True)
+    ap.add_argument("--trocken", action="store_true"); a = ap.parse_args()
+    if not os.path.exists(a.objekt) or not os.path.exists(a.ebenen): print(f"FEHLT: {a.objekt if not os.path.exists(a.objekt) else a.ebenen}"); return 2
+    T = massliste(a.objekt, a.ebenen)
+    for w in T["waende"]: print(f"TURM WAND {w['fassade']}: w {w['w']} belastbar {w['belastbar']} ({w['grund'] or w['gestalt_quelle']['n_fotos']} Fotos)" + (" VETO " + w["veto"]["text"] if w.get("veto") else ""))
+    print(f"TURM ECKEN {T.get('ecken')} Wandkopf {T.get('wandkopf', {}).get('z')} Dach {'ja' if T.get('dach') else 'nein'}")
+    for q in T.get("gegenprobe", {}).get("silhouetten_wandecken", []): print(f"  Gegenprobe Silhouette {q['silhouette']} <-> Ebenenschnitt {q['ebenenschnitt']}: {q['abstand_m']} m")
+    for v in T["veto"]: print("  VETO (rot, formt nicht um):", v["element"], v["text"])
+    print(f"TURM MASSLISTE gueltig={T['gueltig']}" + (f" grund: {T['grund']}" if T["grund"] else ""))
+    if not a.trocken:
+        p = os.path.join(os.path.dirname(os.path.abspath(a.objekt)), "audit", DATEI); json.dump(T, open(p, "w"), indent=1, ensure_ascii=False); print("->", p)
+    return 0 if T["gueltig"] else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

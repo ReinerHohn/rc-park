@@ -162,8 +162,9 @@ def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=No
     info["dreiecke"] = int(m.num_tri()); return m, info
 
 
-def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None):
-    """flaeche (21.11.2026): gemessener Abstand der Koerperflaeche zur Wandebene (m, + = aussen) - das Relief sitzt dann auf DIESER Flaeche statt auf der
+def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None):
+    """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper).
+    flaeche (21.11.2026): gemessener Abstand der Koerperflaeche zur Wandebene (m, + = aussen) - das Relief sitzt dann auf DIESER Flaeche statt auf der
     Ausgleichsebene des Netzes (trend). Grund: Schwabentor-Fotosteine lagen mit trend 0,24-0,5 m HINTER der korrigierten Wand (Netzebene -0,39/-0,51 m, Wand
     nach Abweichungsschleife -0,15 m) - Eckquader im Beleg, im Modell unsichtbar.
     kontur (26.11.2026): None = Hoehenschichten aus Vektorkonturen mit Guard + Fallback (Modulkopf), ausser OHNE_RELIEF_KONTUR=1; False = Zellraster (alter Stand)."""
@@ -171,6 +172,10 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=Fal
     from manifold3d import Manifold, Mesh
     Z = np.load(npz); rel = Z["rel"].astype(np.float64) * faktor; H, W = rel.shape; a = Z["a"]; t = Z["t"]; n = Z["n"]; u0, z0, px = float(Z["u0"]), float(Z["z0"]), float(Z["px"])
     ii, jj = np.mgrid[0:H, 0:W]; niv = float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else 0.0      # Putzniveau (tools/relief_putz.py): Bauteilfelder im Putz liegen auf DIESER Hoehe, sonst zeichnet sich das Feld als Rechteck ab
+    if stein_max is not None:                                            # 30.11.2026 (turm_vektor, Rezept V3 "Raster nur Steinoberflaeche"): Hoehenbild nur als flache Struktur
+        mz_ = np.isfinite(rel) & (rel != 0.0)                                # um das Putz-/Wandniveau +- stein_max; tiefer/hoeher = Bauteil (Vektor) oder fehlt - nie Kontur/Flaechensprung aus dem Raster
+        c_ = float(Z["putz_niveau_m"]) if "putz_niveau_m" in Z.files else (float(np.median(rel[mz_])) if mz_.any() else 0.0)
+        rel = np.where(mz_, np.clip(rel, c_ - float(stein_max), c_ + float(stein_max)), rel)
     for f0, f1, g0, g1 in null_felder:                                   # Felder (u0, u1, z0, z1), in denen der Generator selbst ein scharfes Bauteil baut: Relief dort 0
         rel[(u0 + (jj + 0.5) * px >= f0) & (u0 + (jj + 0.5) * px <= f1) & (z0 + (H - 1 - ii + 0.5) * px >= g0) & (z0 + (H - 1 - ii + 0.5) * px <= g1)] = niv
     tief = np.zeros((H, W), bool)
