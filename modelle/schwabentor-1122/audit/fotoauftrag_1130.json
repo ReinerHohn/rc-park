@@ -1,0 +1,196 @@
+{
+ "objekt": "Schwabentor",
+ "quelle": {
+  "werkzeug": "tools/foto_auftrag_bauart.py",
+  "mess": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv_einzel/mess_v3_a.json",
+  "teile": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv/teile/v3_a",
+  "soll_mpp": 0.013919999999999998
+ },
+ "auftraege": [
+  {
+   "nr": 1,
+   "titel": "Profil rund_rund0_dach (1/3)",
+   "warum": "Bauart verlangt Drehprofil mit Ausschwung (Haube) bzw. Knick; die vorhandenen Fotos trennen Haube und Kegel nicht (Pruefsatz 30.11.). Ein Schattenriss aus mehreren Richtungen zeigt das Profil direkt.",
+   "soll_mpp": 0.0139,
+   "fotos_bisher": 36,
+   "auto": true,
+   "ist_mpp": 0.0099,
+   "bestes_foto": "eigen__IMG_20261106_114112",
+   "standort": [
+    10.6,
+    42.5,
+    1.6
+   ],
+   "abstand_m": 27.8,
+   "zoom": null,
+   "rat": "Umriss der rund_rund0_dach gegen den Himmel: fast waagrecht hinschauen (Hoehenwinkel 20 Grad), Bauteil formatfuellend heranzoomen, 3-5 Fotos und dazwischen je 1-2 m zur Seite. Standort liegt 18 m weiter zurueck als das Vorbild (dort zu steil) - falls verbaut: so weit zurueck wie moeglich, Richtung halten.",
+   "peilung": 97,
+   "richtung": "Osten",
+   "ziel_geo": [
+    47.992936,
+    7.854073
+   ],
+   "lat": 47.992962,
+   "lon": 7.853726,
+   "ziel_xy": [
+    1.1,
+    18.2
+   ],
+   "bauart": "profil",
+   "zone": "rund_rund0_dach",
+   "hoehenwinkel_grad": 20.0
+  },
+  {
+   "nr": 2,
+   "titel": "Profil rund_rund0_dach (2/3)",
+   "warum": "Bauart verlangt Drehprofil mit Ausschwung (Haube) bzw. Knick; die vorhandenen Fotos trennen Haube und Kegel nicht (Pruefsatz 30.11.). Ein Schattenriss aus mehreren Richtungen zeigt das Profil direkt.",
+   "soll_mpp": 0.0139,
+   "fotos_bisher": 36,
+   "auto": true,
+   "ist_mpp": 0.01,
+   "bestes_foto": "eigen__IMG_20261106_114009",
+   "standort": [
+    -22.2,
+    30.0,
+    1.6
+   ],
+   "abstand_m": 27.8,
+   "zoom": null,
+   "rat": "Umriss der rund_rund0_dach gegen den Himmel: fast waagrecht hinschauen (Hoehenwinkel 20 Grad), Bauteil formatfuellend heranzoomen, 3-5 Fotos und dazwischen je 1-2 m zur Seite. Standort liegt 17 m weiter zurueck als das Vorbild (dort zu steil) - falls verbaut: so weit zurueck wie moeglich, Richtung halten.",
+   "peilung": 13,
+   "richtung": "Norden",
+   "ziel_geo": [
+    47.992936,
+    7.854073
+   ],
+   "lat": 47.992706,
+   "lon": 7.854001,
+   "ziel_xy": [
+    1.1,
+    18.2
+   ],
+   "bauart": "profil",
+   "zone": "rund_rund0_dach",
+   "hoehenwinkel_grad": 20.0
+  },
+  {
+   "nr": 3,
+   "titel": "Profil rund_rund0_dach (3/3)",
+   "warum": "Bauart verlangt Drehprofil mit Ausschwung (Haube) bzw. Knick; die vorhandenen Fotos trennen Haube und Kegel nicht (Pruefsatz 30.11.). Ein Schattenriss aus mehreren Richtungen zeigt das Profil direkt.",
+   "soll_mpp": 0.0139,
+   "fotos_bisher": 36,
+   "auto": true,
+   "ist_mpp": 0.0111,
+   "bestes_foto": "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg",
+   "standort": [
+    22.9,
+    3.9,
+    1.6
+   ],
+   "abstand_m": 27.8,
+   "zoom": null,
+   "rat": "Umriss der rund_rund0_dach gegen den Himmel: fast waagrecht hinschauen (Hoehenwinkel 20 Grad), Bauteil formatfuellend heranzoomen, 3-5 Fotos und dazwischen je 1-2 m zur Seite. Standort liegt 1 m weiter zurueck als das Vorbild (dort zu steil) - falls verbaut: so weit zurueck wie moeglich, Richtung halten.",
+   "peilung": 199,
+   "richtung": "Süden",
+   "ziel_geo": [
+    47.992936,
+    7.854073
+   ],
+   "lat": 47.993159,
+   "lon": 7.854184,
+   "ziel_xy": [
+    1.1,
+    18.2
+   ],
+   "bauart": "profil",
+   "zone": "rund_rund0_dach",
+   "hoehenwinkel_grad": 20.0
+  },
+  {
+   "nr": 4,
+   "titel": "Traufuntersicht Seite u+",
+   "warum": "Bauart Traufkasten = geschlossener Kasten (Stirn + Untersicht); kein vorhandenes Foto sieht diese Seite steiler als 55 Grad von unten mit 0.014 m/px - offen oder geschlossen ist am Foto nicht zu entscheiden.",
+   "soll_mpp": 0.0139,
+   "fotos_bisher": 7,
+   "auto": true,
+   "ist_mpp": 0.0182,
+   "bestes_foto": "commons_orig2__051",
+   "standort": [
+    -1.3,
+    -16.7,
+    1.6
+   ],
+   "abstand_m": 43.8,
+   "zoom": 1.3,
+   "rat": "Unter der Traufe dieser Seite: 25 m vor der Wand stehen (vor der Seite nach Osten), steil nach oben schauen (Hoehenwinkel 55 Grad), Traufe quer im Bild, 3 Fotos: links, Mitte, rechts der Seite. Falls verbaut: so nah wie moeglich und steiler.",
+   "peilung": 254,
+   "richtung": "Westen",
+   "ziel_geo": [
+    47.992932,
+    7.854211
+   ],
+   "lat": 47.992996,
+   "lon": 7.854534,
+   "ziel_xy": [
+    -2.0,
+    8.4
+   ],
+   "bauart": "untersicht",
+   "zone": "traufkasten_z376-382",
+   "seite_rahmen": "u+",
+   "hoehenwinkel_grad": 55.0,
+   "seite_laenge_m": 12.8
+  },
+  {
+   "nr": 5,
+   "titel": "Traufuntersicht Seite v+",
+   "warum": "Bauart Traufkasten = geschlossener Kasten (Stirn + Untersicht); kein vorhandenes Foto sieht diese Seite steiler als 55 Grad von unten mit 0.014 m/px - offen oder geschlossen ist am Foto nicht zu entscheiden.",
+   "soll_mpp": 0.0139,
+   "fotos_bisher": 12,
+   "auto": true,
+   "ist_mpp": 0.0225,
+   "bestes_foto": "IMG_20261126_164134_1",
+   "standort": [
+    29.3,
+    16.2,
+    1.6
+   ],
+   "abstand_m": 43.8,
+   "zoom": 1.6,
+   "rat": "Unter der Traufe dieser Seite: 25 m vor der Wand stehen (vor der Seite nach Norden), steil nach oben schauen (Hoehenwinkel 55 Grad), Traufe quer im Bild, 3 Fotos: links, Mitte, rechts der Seite. Falls verbaut: so nah wie moeglich und steiler.",
+   "peilung": 164,
+   "richtung": "Süden",
+   "ziel_geo": [
+    47.992969,
+    7.854098
+   ],
+   "lat": 47.993186,
+   "lon": 7.854003,
+   "ziel_xy": [
+    4.2,
+    15.5
+   ],
+   "bauart": "untersicht",
+   "zone": "traufkasten_z376-382",
+   "seite_rahmen": "v+",
+   "hoehenwinkel_grad": 55.0,
+   "seite_laenge_m": 13.9
+  }
+ ],
+ "schon_belegt": [
+  {
+   "nr": null,
+   "zone": "traufkasten_z376-382",
+   "seite_rahmen": "u-",
+   "belegt": true,
+   "bestes_foto": "dl_openverse__ov_0038"
+  },
+  {
+   "nr": null,
+   "zone": "traufkasten_z376-382",
+   "seite_rahmen": "v-",
+   "belegt": true,
+   "bestes_foto": "dl_openverse__ov_0038"
+  }
+ ]
+}

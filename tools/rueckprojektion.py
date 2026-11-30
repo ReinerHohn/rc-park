@@ -19,7 +19,7 @@ GEPAART (gepaart()): zwei Modelle/Varianten/Bestand auf GLEICHEM Fotosatz (Schni
   Nullkontrolle = Streuung des alten Werts / sqrt(n) x K (wie bisher bestand_tor). 'schlechter' nur, wenn d_F1 < -max(K x SE, Nullrauschen).
   -> EINZIGE Grundlage fuer Variantenwahl (wahl()) und Merge-Sperre.
 """
-import math
+import math, os
 import numpy as np
 
 MIN_FOTOS = 3           # wie bestand_tor/endmodell_tor min_fotos: unter 3 Fotos keine Streuung, kein Urteil
@@ -134,14 +134,26 @@ def familie(zonen):
     return {z: (c[z.split("~", 1)[0]] if "~" in z else 1) for z in zonen}
 
 
-def bauteile(teile, fotos=None, null="auto"):
+def bauteile(teile, fotos=None, null="auto", teile_dir=None):
     """Alle Zonen eines Modells {zone: je} -> {zone: bauteil()} mit Nullniveau je Foto, Familienkorrektur fuer Einzelteile (k_familie) und
-    Ausreissern nur unter den GRUPPEN-Zonen (Einzelteile sind keine vergleichbare Grundgesamtheit). Die eine Auswertung fuer Tore und Pruefsatz."""
+    Ausreissern nur unter den GRUPPEN-Zonen (Einzelteile sind keine vergleichbare Grundgesamtheit). Die eine Auswertung fuer Tore und Pruefsatz.
+    teile_dir (30.11. Runde 4): Ordner mit <zone>.stl -> Feld 'bauart' (tools/bauart_invarianten.py) + Befund 'bauart unvollstaendig' (Richtung fehlt)."""
     N = nullniveau(teile) if null == "auto" else null
     M = familie(list(teile))
     U = {z: bauteil(je, fotos=fotos, null=N, m=M[z]) for z, je in teile.items()}
     ausreisser({z: e for z, e in U.items() if e.get("fehlt") is not None and "~" not in z})
+    if teile_dir: bauart_pruefen(U, teile_dir)
     return U
+
+
+def bauart_pruefen(U, teile_dir):
+    """BAUART-INVARIANTEN (ohne Fotos, aus dem Bauwissen des V3-Rezepts) je Gruppen-Zone mit bekannter Bauart: Verstoss = Befund 'bauart unvollstaendig'."""
+    import bauart_invarianten as BI
+    for z, e in U.items():
+        r = BI.pruefen(os.path.join(teile_dir, z + ".stl"), z)
+        if r is None: continue
+        e["bauart"] = r
+        if not r["ok"] and "bauart unvollstaendig" not in e["befunde"]: e["befunde"].append("bauart unvollstaendig")
 
 
 def bauteil(je, fotos=None, null=None, m=1):
