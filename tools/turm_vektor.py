@@ -166,10 +166,9 @@ def massliste(objekt_json, ebenen_json):
 
 def massstab_probe(od, T):
     """Massstab des Kettenrahmens aus dem Normteil-Schild (tools/normteil_massstab.py; Datei RCPARK_NORMTEIL_JSON oder audit/normteil_massstab.json),
-    Gegenprobe im SELBEN Rahmen (30.11.2026, Vorgabe R2): Dach-Laser-Abstand der Fotopunkte UND der Wolke (audit/hoehe_gegen_dom1.json) mit und ohne k.
-    Ein Rahmenmassstab skaliert Fotodach und Wolke gleich (z um den Boden). Bringt k das Fotodach an den Laser, ohne die Wolke ueber tol vom Laser zu
-    schieben -> urteil 'schild' (k gilt). Sonst 'widerspruch': die Dach-Abweichung ist kein Rahmenmassstab (Foto-Wolke-Versatz im selben Rahmen).
-    Die Geometrie bleibt im Kamerarahmen (Foto-Messungen); k gehoert in den Druckmassstab. Keine Zahl im Code - alles aus den JSON."""
+    Gegenprobe (30.11.2026, Entscheidung R2 Nutzer/Koordinator): Fotodach x k gegen den Laser (audit/hoehe_gegen_dom1.json) -> urteil 'schild', wenn innerhalb tol.
+    Die Wolke ist nur Veto und nicht unabhaengig (Rahmen an LoD2/DOM1 ausgerichtet): Wolke x k gegen Laser wird als Befund gemeldet, sperrt k nicht.
+    Die Geometrie bleibt im Kamerarahmen (Foto-Messungen); k ist der Massstab des Rahmens fuer Druck/Hoehenurteil. Keine Zahl im Code - alles aus den JSON."""
     p = os.environ.get("RCPARK_NORMTEIL_JSON") or os.path.join(od, "audit", "normteil_massstab.json")
     if not os.path.exists(p): return dict(urteil="kein Schild", quelle=p)
     N = json.load(open(p))
@@ -184,12 +183,11 @@ def massstab_probe(od, T):
     dzk = (k - 1.0) * zl
     M.update(z_laser_m=zl, tol_m=tol, foto_minus_laser_m=foto, foto_minus_laser_mit_k_m=round(foto + dzk, 3), wolke_minus_laser_m=wolke,
              wolke_minus_laser_mit_k_m=None if wolke is None else round(wolke + dzk, 3), gegenprobe_quelle=H)
-    if wolke is None: M["urteil"] = "keine Wolken-Gegenprobe im Text"; return M
-    ok_f, ok_w = abs(foto + dzk) <= tol, abs(wolke + dzk) <= tol
-    M["urteil"] = "schild" if ok_f and ok_w else "widerspruch"
-    M["text"] = (f"k {k} (Schild): Fotodach-Laser {foto:+.2f} -> {foto + dzk:+.2f} m, Wolke-Laser {wolke:+.2f} -> {wolke + dzk:+.2f} m (tol {tol}); "
-                 + ("k gilt" if M["urteil"] == "schild" else "k loest den Dachversatz nicht als Rahmenmassstab: Foto und Wolke liegen im selben Rahmen "
-                    f"{foto - wolke:+.2f} m auseinander - Ursache Foto-Wolke-Versatz, nicht Massstab"))
+    ok_f = abs(foto + dzk) <= tol
+    M["urteil"] = "schild" if ok_f else "foto_mal_k_nicht_am_laser"
+    M["befund_wolke"] = None if wolke is None or abs(wolke + dzk) <= tol else (f"Wolkendach x k {wolke + dzk:+.2f} m am Laser: Wolkendach zu tief bzw. glatt, Ursache klaeren "
+                                                                                f"(Foto-Wolke {foto - wolke:+.2f} m im selben Rahmen) - Veto-Befund, sperrt k nicht")
+    M["text"] = f"k {k} (Schild): Fotodach-Laser {foto:+.2f} -> {foto + dzk:+.2f} m (tol {tol}) -> {M['urteil']}" + (f"; {M['befund_wolke']}" if M["befund_wolke"] else "")
     return M
 
 
