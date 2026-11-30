@@ -39,6 +39,11 @@ leck = GUT + "\nAn der Nordseite fehlen die Wasserspeier unterhalb der Dachtrauf
 pruef(any("verdeckten" in x for x in aw.pruefe_auftrag({"prompt": leck}, {}, verd)), "Leck der verdeckten Liste verweigert")
 pruef(aw.pruefe_auftrag({"prompt": GUT + "\nDachtraufe Nordseite pruefen."}, {}, verd) == [], "einzelne Woerter sind kein Leck")
 
+aw.STAND = os.path.join(T, "stand.json")
+import time
+aw.stand_schreiben({"zzkeinprozess1": {"typ": "g", "start": time.time(), "gestoppt": time.time()},
+                    "zzlaeuft2": {"typ": "g", "start": time.time()}})
+pruef(list(aw.stand_lesen()) == ["zzlaeuft2"], "gestoppter Agent ohne Worktree-Prozess zaehlt nicht mehr, laufender schon")
 pruef(bw.verstoss("Die Galerie ist jetzt deutlich besser.") is not None, "Fortschritt ohne BAUWEISE blockiert")
 pruef(bw.verstoss("Galerie deutlich besser, BAUWEISE 19/125 -> 23/125.") is None, "mit BAUWEISE ok")
 pruef(bw.verstoss("Die Zweige sind noch nicht übernommen.") is None, "verneinter Satz ok")
