@@ -91,7 +91,9 @@ def main(argv=None):
     ap.add_argument("--alle", action="store_true")
     ap.add_argument("--quelle"); ap.add_argument("--objekt"); ap.add_argument("--text")
     ap.add_argument("--status"); ap.add_argument("--beleg", default="")
+    ap.add_argument("--id", dest="id_opt", help="ID fuer 'neu' (sonst automatisch)")
     a = ap.parse_args(argv)
+    a.id = a.id or a.id_opt
     d = laden()
     if a.pruefen:
         f = fehler_der_datei(d)
