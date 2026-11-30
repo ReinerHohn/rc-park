@@ -14,7 +14,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/VORLAGE_BAUTEIL_RUNDE.md` (10 kB) Vorlage: Bauteil-Runde (ein Bauteil neu oder richtig bauen)
 
 ## Ziel, Stand, Aufgaben
-- `modelle/ZIEL_PIPELINE_H0.md` (24 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (12 Abschnitte)
+- `modelle/ZIEL_PIPELINE_H0.md` (24 kB) ZIEL: Pipeline von null -> H0-druckbares Modell fuer beliebiges Ziel (Nutzer-/goal 18.11.2026) -> Inhalt `modelle/inhalt/ZIEL_PIPELINE_H0.md` (13 Abschnitte)
 
 ## SfM, Mapper, Lage
 - `modelle/GLOBALER_MAPPER_STABIL.md` (35 kB) Globaler Mapper stabil machen - Versuchsprotokoll und Rezept (ab 19.11.2026) -> Inhalt `modelle/inhalt/GLOBALER_MAPPER_STABIL.md` (18 Abschnitte)
