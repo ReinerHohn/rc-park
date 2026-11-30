@@ -38,6 +38,7 @@
 - `tools/test_dach_fuss_knick.py` [seg] test_dach_fuss_knick.py - FUSSHOEHE DER DACHFLAECHE GEMEINSAM MIT DEM KNICK (tools/dachflaeche_aus_umriss.py fuss_segmente_foto / fuss_konsens), 29.11.2026.
 - `tools/test_dach_knick_mehrheit.py` [gen] test_dach_knick_mehrheit.py - KNICKDACH + LASER-VETO NUR MIT WOLKENMEHRHEIT + DACHPROFIL OHNE VORMODELL (28.11.2026).
 - `tools/test_dach_knoten_veto.py` [-] test_dach_knoten_veto.py - DOM1-VETO DES DACH-POLYGONZUGS (tools/dachflaeche_aus_umriss.knoten_dom1_veto, bauteile.flaeche_aus_foto), 25.11.2026.
+- `tools/test_dach_laufzeit.py` [-] test_dach_laufzeit.py - Gleichheitstest der Beschleunigung der Kettenstufe bauplan_dachflaeche_foto (Befund LZ1, 30.11.2026).
 - `tools/test_dach_profil_duenn.py` [gen] test_dach_profil_duenn.py - Wolken-Dachprofil bei leerer/duenner Dachseite (tools/dach_profil_wolke.py, 22.11.2026). Anlass Lauf schwabentor-1122n (20:16, Stufe bauplan_dachprofil)
 - `tools/test_dach_punkte.py` [seg] test_dach_punkte.py - synthetischer Test fuer tools/dach_punkte.py + bauteile.zeltdach_aus_punkten (< 5 s, ohne Daten). Zeltdach mit konkavem Knick (Aufschiebling) + Turm darunter,
 - `tools/test_dach_sichtschatten.py` [seg] test_dach_sichtschatten.py - Fotodach (tools/dach_aus_fotos.py) bei Fotos nur von einer/zwei Seiten (Befund Kette 1122o, 23.11.2026).

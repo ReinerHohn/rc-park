@@ -130,6 +130,24 @@ def main():
               f"{f} Pfeilspitze Vektor {W8 and W8['zeiger']['minute_r']} m vs Fotomass {sp_.get('wert')} ({sp_.get('grund', '') or str(sp_.get('n')) + ' Fotos'}), ri {W8 and W8['ri']}")
         M8, _ = maske_von(W8, 0.01); D8 = UW.druck_pruefung(M8, 0.01, D_MIN, ri=W8["ri"]); pruef(D8["ok"], f"{f} Vektor neu druckbar: Inseln {D8['inseln']}, Stege {D8['steg_anteil']}, Zeigerteile {D8['zeiger_teile']}")
     import shutil; shutil.rmtree(d, True)
+    print("9 Laufzeit (Befund LZ1 30.11.): Raster-Messbau aus dem frischen Stand statt dritter Generatorlauf")
+    pruef(UV.alle_raster({"f0": {"uhren": [{}, {"variante": "raster"}]}}) and not UV.alle_raster({"f0": {"uhren": [{"variante": "vektor"}]}}),
+          "alle_raster: fehlend/raster -> ja, eine Vektor-Uhr -> nein (Stand ist dann nicht der Raster-Bau)")
+    import json; t9 = temp_ordner("uhr_lz1_")
+    if True:
+        od = os.path.join(t9, "modelle", "obj"); os.makedirs(od); stl = os.path.join(t9, "modelle", "stl", "obj.stl"); os.makedirs(os.path.dirname(stl))
+        open(stl, "wb").write(b"STAND-RASTER")
+        gen = f"echo x >> {t9}/aufrufe; printf \"BAU-$UHR_VARIANTE\" > {stl}"
+        json.dump(dict(stl=stl, generator=gen), open(os.path.join(od, "objekt.json"), "w"))
+        UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(t9, "aus"), py="/bin/false", direkt=True, stand_ist_raster=True)
+        n9 = len(open(os.path.join(t9, "aufrufe")).read().split()) if os.path.exists(os.path.join(t9, "aufrufe")) else 0
+        r9 = open(os.path.join(t9, "aus", "raster.stl"), "rb").read() if os.path.exists(os.path.join(t9, "aus", "raster.stl")) else b""
+        v9 = open(os.path.join(t9, "aus", "vektor.stl"), "rb").read() if os.path.exists(os.path.join(t9, "aus", "vektor.stl")) else b""
+        pruef(n9 == 1 and r9 == b"STAND-RASTER" and v9 == b"BAU-vektor", f"stand_ist_raster: 1 Generatorlauf (war 2: {n9}), raster.stl = Stand ({r9!r}), vektor.stl gebaut ({v9!r})")
+        os.remove(os.path.join(t9, "aufrufe")); open(stl, "wb").write(b"STAND-RASTER")
+        UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(t9, "aus2"), py="/bin/false", direkt=True)
+        n9b = len(open(os.path.join(t9, "aufrufe")).read().split())
+        pruef(n9b == 2 and open(os.path.join(t9, "aus2", "raster.stl"), "rb").read() == b"BAU-raster", f"ohne Schalter wie bisher: 2 Generatorlaeufe ({n9b}), Raster neu gebaut")
     print("ERGEBNIS: " + ("alles gruen" if F == 0 else f"{F} FEHLER")); return 1 if F else 0
 
 

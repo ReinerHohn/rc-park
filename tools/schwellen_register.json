@@ -2125,6 +2125,18 @@
    "wert": 0.05,
    "beleg": "ANNAHME 30.11.: ein Foto 'misst' ein Element ab 0,05 m2 gemessener Modellflaeche und >= 3 Kantenpunkten",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/laufzeit_bericht.py:GPU_ARM_PROZENT": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "Befund LZ1 30.11.2026: Stufe gilt als 'ohne GPU' unter 5 % mittlerer GPU-Last (Lauf 1130b: Stufen ohne GPU-Werkzeug 0-3 %, mit GPU-Werkzeug 7-45 %)",
+   "wirkung": "nur Bericht (Hinweis GPU-ANTEIL ROT in audit/laufzeit.json / laufzeit_ergebnis), kein Tor, keine Gestalt"
+  },
+  "tools/laufzeit_bericht.py:GPU_ARM_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 30.11.2026 (Befund LZ1): mehr als die Haelfte der Stufen-Minuten ohne GPU = Werkzeuge pruefen; 1130b 72 %",
+   "wirkung": "nur Bericht (Hinweis GPU-ANTEIL ROT), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

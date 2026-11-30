@@ -36,3 +36,26 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 - FEHLER B "Messrahmen haengt am Messergebnis": tools/kameras_aus_buendel.py:45 T_ = -Unterkante des gerade vorhandenen STL (Bau des Vorlaufs, Stufe fototor_kameras liegt nach 'bauen'), Stempel tools/kamera_rahmen.py:stempel hasht T_ -> e705380bde46/015c3015c572. Zusaetzlich fassaden_kette.fotos_fuer_wand:23 Wandpunkte im Modellrahmen gegen Kameras im Werkzeugrahmen (ANNAHME des Laufzeit-Agenten bestaetigt im Code).
 - Fix B: kamera_rahmen.verschiebung (zentrierung achse -> T_ = 0), fotos_fuer_wand rechnet K.rahmen_verschiebung zurueck, gesamtkette.rahmen_waechter (Notiz rahmen_stempel, Wechsel gegen Vorlauf = rot). Test tools/test_rahmen_fest.py (rot alt: "FEHLER 1. ROTE PROBE gleicher Rahmen-Stempel trotz 1 cm anderer STL-Unterkante: 2023f32d95e0 / 6d07ab49ccd8", gruen 10 ok). Folge: naechster Lauf wechselt EINMAL den Stempel (Waechter rot, gewollt), abgeleitete Kameras werden einmal umgerechnet.
 - Vorlauf-Abhaengigkeiten quer durch die Kette: /media/oem/rcdaten/tmp/agent_reproduzierbar_1129/vorlauf_abhaengigkeiten.txt (Stoermaske, fassade_ortho-Verdecker, neben_fotos_waehlen, Messkoerper-Wandversatz, steine_aus_foto).
+
+
+## 30.11. 16:45-17:10 Befund LZ1 GPU-/Kernanteil (Agent Zweig worktree-agent-a45104f3f74e5e8d6, nur Code + Mikro-Benchmarks, Kurzkette lief)
+- Messung 1130b (audit/laufzeit.json): 135 von 187 Stufen-min mit GPU < 5 %, Mittel 5,2/28 Kerne. Neue Regel laufzeit_bericht.gpu_anteil -> Hinweis "GPU-ANTEIL ROT" (vorn, landet in laufzeit_ergebnis).
+- bauplan_dachflaeche_foto (8,1 min, GPU 0): cProfile 20 Fotos -> 55 % foto_segmente, 24 % foto_form, beide seriell je Foto; darin 35 % breite_messen (Python-Schleife je Hoehe).
+  Hebel Prozess-Pool (kein GPU-Hebel: Rendern = cv2.fillConvexPoly kleiner Masken + Strahlsuche, je Foto unabhaengig): je_foto_parallel (fork, verallgemeinert aus fuss_segmente_alle), breite_messen vektorisiert.
+  Beleg alt (HEAD) gegen neu, Ausgabe dach_profil.json BYTEGLEICH: 20 Fotos 32,1 -> 8,4 s (6 Prozesse), 30 Fotos 56,0 -> 16,5 s (4 Prozesse). Test tools/test_dach_laufzeit.py. Voller Lauf (286 Fotos) nicht gemessen (Kette lief).
+- bauplan_uhren_variante (20,9 min = 3 Generatorlaeufe a ~7 min, GPU 0): Raster-Messbau = Wiederholung von bauen_mit_bauplan (gleicher Befehl, alle Uhren raster; 1130b beide 736596 Dreiecke).
+  --stand_ist_raster (gesamtkette setzt es nur nach frischem bauen_mit_bauplan) kopiert den Stand statt neu zu bauen; Endstand danach immer neu gebaut -> 3 -> 2 Laeufe, wenn Vektor gewinnt; sonst gleich.
+  OFFEN: Generator-Determinismus (raster.stl == bauen_mit_bauplan-STL) im naechsten Volllauf byte-pruefen.
+- BEFUND (nicht behoben, Gestalt-Entscheidung): dreiervergleich cached mess_<name>.json und sigma/ref.stl in audit/uhr_variante/dv - seit 29.11. 21:26 misst die Uhr-Stufe die NEUEN STL nicht mehr
+  ("raster: Messung vorhanden"), die Entscheidung vektor/raster in 1130b stammt aus der Messung vom 29.11. Fix-Vorschlag: messbauten() loescht dv/mess_*.json + dv/sigma/ref.stl vor dem Aufruf.
+- Nicht angefasst: konvergenz (13 min, GPU 3 %), bauen_* (Generator ~6-7 min x 7 = 40 min, CPU-Geometrie: Relief-Vorbereitung 83 s in 6 Prozessen, kneifkanten-Runden) - Profil braucht einen vollen Bau, erst ohne laufende Kette.
+
+## 30.11. 17:00 Befund UH1 (Klasse "Mess-Zwischenstand nach Existenz wiederverwendet")
+- Ursache: dreiervergleich.messen_alle nahm mess_*.json, sigma/ref.stl, teile/<nm>, teile/_vereinigt und zonen.json, sobald die Datei existierte -> uhr_variante
+  entschied 1129d/1130a/1130b auf der Messung vom 29.11. 21:25 (F1 vektor 0.1736 / raster 0.1938 identisch).
+- Baustein: stufen_cache.frische_schluessel/ist_frisch/frisch_oder_weg/merken (Inhalt der Eingaben, nicht mtime - copy2 behaelt sie; + code_stand + Parameter;
+  Marke *.frische.json; ohne Marke = neu). Test tools/test_mess_frische.py (rot 5 -> gruen).
+- Klassenstellen (Explore-Durchsicht, 24 Stellen) behoben: dreiervergleich (mess inkl. K-Kameras, ref, teile, vereinigt, zonen.json), teil_fotoform .teil-Wiederaufnahme,
+  konvergenz formsitz/hoehensitz/konvergenz_wolke derselben Lauf-ID. OFFEN (Absicht/Design, Koordinator): foto_tor_bezug (kamera_sha nicht im Urteil), bestand_tor/endmodell_tor
+  (eingefrorene Bestand-F1 ohne Metrik/Kamera/Code-Abgleich), foto_stoermaske (Masken nur nach Existenz, kameraabhaengig), teil_fotoform Standard-sigma ref.stl
+  ("nie wieder aendern"), foto_pick.himmel_cached (mtime > 0 statt Foto-mtime), himmel_cache umriss_*.png, Kreis-Werkzeuge (kreis_rauschtor, teil_varianten_tor, bauteil_kreis).

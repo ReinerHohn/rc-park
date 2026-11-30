@@ -204,6 +204,22 @@ def auswerten(stufen, proben, parallel_notizen=(), ncpu=None):
                 kosten=dict(wand_stunden=round(wand / 3600, 2), kern_stunden=G.get("kern_stunden"), gpu_stunden=G.get("gpu_stunden")))
 
 
+GPU_ARM_PROZENT = 5.0       # Stufe "ohne GPU": mittlere GPU-Last < 5 % (Befund LZ1 30.11.2026: gpu_wache.sh meldete nichts, weil die Kette kurz GPU nutzt)
+GPU_ARM_ANTEIL = 0.5        # ANNAHME: mehr als die Haelfte der Stufen-Minuten ohne GPU = Werkzeuge pruefen (1130b: 135/188 min = 72 %)
+
+
+def gpu_anteil(stufen):
+    """Anteil der Stufen-Minuten mit gemessener GPU-Last < GPU_ARM_PROZENT (nur Stufen mit Auslastungsproben). -> (dict, hinweis | None)."""
+    ms = [s for s in stufen if s.get("gpu") is not None and s.get("sekunden")]
+    ges = sum(s["sekunden"] for s in ms); arm = sum(s["sekunden"] for s in ms if s["gpu"] < GPU_ARM_PROZENT)
+    if not ges: return dict(gemessen_min=0.0), None
+    an = arm / ges; gr = sorted((s for s in ms if s["gpu"] < GPU_ARM_PROZENT), key=lambda s: -s["sekunden"])[:4]
+    d = dict(gemessen_min=round(ges / 60, 1), ohne_gpu_min=round(arm / 60, 1), anteil=round(an, 3), grenze=GPU_ARM_ANTEIL, rot=bool(an > GPU_ARM_ANTEIL))
+    h = (f"GPU-ANTEIL ROT: {arm / 60:.0f} von {ges / 60:.0f} Stufen-min ({100 * an:.0f} % > {100 * GPU_ARM_ANTEIL:.0f} %) mit GPU < {GPU_ARM_PROZENT:.0f} % - groesste: "
+         + ", ".join(f"{s['stufe']} {s['sekunden'] / 60:.1f} min" for s in gr) + " (Profil je Stufe, Hebel GPU/Prozess-Pool/Wiederverwendung)") if d["rot"] else None
+    return d, h
+
+
 def regression(neu, alt):
     """Wandzeit gegen den letzten Lauf (vorige audit/laufzeit.json): Hinweis, kein Abbruch."""
     try: a_, n_ = float(alt.get("wand_min") or alt.get("summe_min")), float(neu.get("wand_min") or neu.get("summe_min"))
@@ -229,6 +245,8 @@ def main(argv=None):
     if st: r["summe_min"] = round(sum(s["sekunden"] for s in st) / 60, 1)    # Summe der Stufen aus dem Bericht (gesamtkette.log-Abstaende stimmen mit Parallelgruppen nicht)
     else: st = [dict(stufe=n, start=None, sekunden=s, parallel=None) for n, _, s in lesen(a.log, a.ab_zeile)[0]]
     r.update(auswerten(st, auslastung_lesen(a.auslastung) if a.auslastung else [], pa))
+    r["gpu_anteil"], gh_ = gpu_anteil(r.get("stufen") or [])
+    if gh_: r["hinweise"] = [gh_] + r["hinweise"]          # vorn: laufzeit_ergebnis (gesamtkette) uebernimmt nur die ersten 8 Hinweise
     r["zeit"] = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
     if alt: r["hinweise"] = r["hinweise"] + regression(r, alt); r["vorher"] = dict(zeit=alt.get("zeit"), wand_min=alt.get("wand_min"), summe_min=alt.get("summe_min"))
     G = r.get("auslastung") or {}
