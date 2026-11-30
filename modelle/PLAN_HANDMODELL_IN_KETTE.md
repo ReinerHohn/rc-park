@@ -155,6 +155,11 @@ Stand je Bauteil (V3-Bauart -> Kette heute -> Arbeit):
   Stand 29.11. abends: NICHT gebaut - im Messsatz keine eigene Zone (nur Teilbau treppenturm), Silhouette meist einseitig vor der Turmwand; naechster Schritt: Zone im dreiervergleich + drehprofil_punkte mit einseitiger Breite.
   Stand 29.11. 19:40 (Agent af0357893, Zweig nicht gemergt): Rezept 1 ja (Profilpunkte aus 4-5 freien Fotos, drehprofil_punkte.punkte_haube; Kugel aus 4 Fotos), 2 ja (kegeldach_teile: n-Eck/Stange/Kugel), 3 ja (Vektor), 4 knapp (Foto-F1 Zone rund_rund0_dach 0,781 neu / 0,776 alt / 0,752 V3, 58 Fotos, +1 SE; Schweben gleich alt; Stange 1,0 mm H0). Offen: 12-Eck nicht belegt (t -1,2), Gesimsprofil, Anschlussdach zur Turmwand. ABDECKUNGS-TOR (tools/abdeckung_bauteile.py) als Kettenstufe: Stand 032940 meldet die Haube ROT.
 - Gesims/Baender/Sohlbaenke/Traufkasten/Ortsteine: schon Vektor, gleichauf -> nichts.
+- Wandzonen Fenster im Steingewaende (30.11. Agent wand-zonen-1130, Zweig NICHT gemergt): Baustein tools/oeffnung_bauart.py (Loch + Bogenfamilie + Steine/Fugen je Zelle als Mehrheit der Einzelfoto-Orthos,
+  echte Mehrheit erst ab 5 Fotos) + bauteile.fenster_aus_json baut Steine je Vektor-Prisma (Fugen = Wandniveau). Rezept 1 ja (>= 5 Fotos, Mehrheit), 2 ja, 3 ja, 4 Foto-F1 gepaart gegen turm_vektor:
+  fenster_f03 0,189 -> 0,353 (>= V3 0,327), fenster_f03_2 0,188 -> 0,391 (V3 0,446), fenster_f01 + f03_5 gleich (nur 3 Fotos -> unveraendert + Fotoauftrag; mit 3 Fotos war f01 0,50 -> 0,38).
+  Offen: tuer_f04 (Tuer nie erkannt, ebene Orthos zeigen den runden Treppenturm nicht), linien_verdachung_f01 (Profil 1,2-m-Platte statt Kupferleiste), linien_band_f00_4 (Phantomband,
+  Buckelquader), vorbau_f00 (Streben: 19/39 Fotos 5, 11 sagen 6 -> keine Mehrheit), oeffnung_bogen_f00 (Rahmenstufe + Bogensteine fehlen).
 - Steinoberflaeche: Raster (auch V3) -> bleibt.
 - Grundkoerper Westwand-Drehung (Agent R3/R4, Zweig worktree-agent-a8a6143ac0aa2ecd0, NICHT gemergt): 2 Runden ohne Gewinn (Gesims f03 0,424->0,377, NW-Ecke 0,708->0,681) -> eingestellt 17:55. Offen: Tauschtest parallel-alt auf Fotokanten-Flucht (Drehung vs Lage); Hypothese Sweep misst Steinrelief statt Bauflucht.
 
