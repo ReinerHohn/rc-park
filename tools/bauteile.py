@@ -1259,23 +1259,44 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
     zk, rk, dk = float(krempe["z_kante"]), float(krempe["r_kante"]), float(krempe.get("dicke") or d_min)
     hz0, hr0 = haube[0]
     teile.append(M.hull_points(_ring_n(A, n, phase_grad, r_aussen, zr1 - 0.01) + _ring_n(A, n, phase_grad, rk, zk) + _ring_n(A, n, phase_grad, rk, zk + dk)
-                               + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk))))
-    hb = [(float(z), max(float(r), d_min / 2)) for z, r in haube]
-    if any(r < d_min / 2 for _, r in haube): hin.append(f"ANNAHME: Haubenhals unter {d_min / 2:.3f} m Radius auf das Druckmindestmass verdickt")
-    for (za, ra), (zb_, rb) in zip(hb[:-1], hb[1:]):
-        teile.append(M.hull_points(_ring_n(A, nh, ph_h, ra, za) + _ring_n(A, nh, ph_h, rb, zb_ + 1e-4)))
-    z_ob = hb[-1][0]
+                               + _ring_n(A, nh, ph_h, max(hr0, d_min / 2), max(hz0, zk + dk) - 0.005)))   # 5 mm unter dem Haubenfuss: Haube (drehprofil_koerper) greift hinein, keine gemeinsamen Ecken
+    # 30.11.2026 (Blindpruefung Befund 17, Kerben im Zwiebelbauch): Haube als EIN Drehkoerper (drehprofil_koerper) statt Huellen je Ringpaar - die Ringpaar-Huellen
+    # ueberlappten 1e-4 m und liessen an jeder Profilhoehe waagrechte Mikro-Stufen stehen (im Endmodell Kerben). Mindestmass am gebauten n-Eck (r_druck).
+    rh_min = r_druck(d_min, nh)
+    hb = [(float(z), max(float(r), rh_min)) for z, r in haube]
+    if any(r < rh_min for _, r in haube): hin.append(f"ANNAHME: Haubenhals unter {rh_min:.3f} m Radius auf das Druckmindestmass verdickt")
+    pr = [(hb[0][0] - 0.01, 0.98 * hb[0][1])] + hb                                                    # 1 cm in die Krempe eingebunden (keine beruehrenden Ringe)
+    z_ob = hb[-1][0]; kn_ = None
     if knauf:
-        zk_, rk_ = float(knauf[0]), max(float(knauf[1]), d_min / 2)
-        teile.append(M.sphere(rk_, 32).translate((A[0], A[1], zk_)))
-        teile.append(M.cylinder(max(zk_ - z_ob, 0.01) + 0.02, max(hb[-1][1], d_min / 2), max(hb[-1][1], d_min / 2), 24).translate((A[0], A[1], z_ob - 0.01)))   # Hals bis zur Knaufmitte
-        z_ob = zk_ + rk_ * 0.8
+        zk_, rk_ = float(knauf[0]), max(float(knauf[1]), r_druck(d_min, 32))
+        if zk_ > z_ob + 1e-3: pr.append((zk_, hb[-1][1]))                                       # Hals bis zur Knaufmitte im selben Profil (sonst Zylinder tangential an der Haube)
+        kn_ = M.sphere(rk_, 32).translate((A[0], A[1], zk_)); z_ob = max(z_ob, zk_ + rk_ * 0.8)
+    teile.append(drehprofil_koerper(A, pr, nh, ph_h))
+    if kn_ is not None: teile.append(kn_)
     if nadel:
-        zn, rn = float(nadel[0]), float(nadel[1])
-        if rn < d_min / 2: hin.append(f"ANNAHME: Nadel r {rn:.3f} m auf {d_min / 2:.3f} m verdickt (druckbar)")
-        rn = max(rn, d_min / 2)
-        if zn > z_ob: teile.append(M.cylinder(zn - z_ob + 0.02, rn, rn * 0.6, 16).translate((A[0], A[1], z_ob - 0.02)))
+        # 30.11.2026 (Befund 17: Spitze 0,4-0,5 mm): Nadel war Kegelstumpf r -> 0,6 r mit r = d_min/2 -> oben 0,48 mm. Jetzt ist der GEBAUTE Querschnitt
+        # (16-Eck, schmalste Richtung) an jeder Hoehe >= d_min; dicker gemessene Nadeln verjuengen sich hoechstens bis auf dieses Mass.
+        zn, rn = float(nadel[0]), float(nadel[1]); rn_min = r_druck(d_min, 16)
+        if rn < rn_min: hin.append(f"ANNAHME: Nadel r {rn:.3f} m auf {rn_min:.3f} m verdickt (druckbar, {min_mm:g} mm am 16-Eck)")
+        if zn > z_ob: teile.append(M.cylinder(zn - z_ob + 0.02, max(rn, rn_min), max(0.6 * rn, rn_min), 16).translate((A[0], A[1], z_ob - 0.02)))
     return M.batch_boolean(teile, OpType.Add), hin
+
+
+def r_druck(d_min, n):
+    """Umkreisradius eines regelmaessigen n-Ecks, dessen SCHMALSTE Breite (2 r cos(pi/n), Flachseite zu Flachseite bzw. Flachseite zu Ecke) d_min ist."""
+    n = int(n); return d_min / 2.0 / (math.cos(math.pi / n) if n % 2 == 0 else (1 + math.cos(math.pi / n)) / 2)
+
+
+def drehprofil_koerper(achse, profil, n, phase_grad=0.0):
+    """EIN DREHKOERPER aus dem Profil [(z, r_umkreis), ...] (z aufsteigend) als regelmaessiges n-Eck (Ecke 0 bei phase_grad) um achse (x, y), unten/oben
+    mit waagrechtem Deckel geschlossen (30.11.2026; ersetzt Huellen je Ringpaar - die liessen an jeder Profilhoehe Mikro-Stufen stehen).
+    Generisch fuer Haube, Zwiebel, Knauf, Tuermchenkopf: Profil aus Fotosilhouetten (drehprofil_punkte), Querschnitt rund (n 48) oder n-Eck aus dem Fotobeleg."""
+    pr = [(float(z), max(float(r), 0.0)) for z, r in profil]
+    pr = [p for i, p in enumerate(pr) if i == 0 or p[0] > pr[i - 1][0] + 1e-6]           # z streng steigend
+    if len(pr) < 2: raise ValueError("drehprofil_koerper: Profil braucht >= 2 Hoehen")
+    poly = [(0.0, pr[0][0])] + [(r, z) for z, r in pr] + [(0.0, pr[-1][0])]
+    k = M.revolve(CrossSection([poly]), int(n))                                            # manifold3d: Ecke 0 bei 180 Grad
+    return k.rotate((0.0, 0.0, float(phase_grad) - 180.0)).translate((float(achse[0]), float(achse[1]), 0.0))
 
 
 N_RUND = 48             # Haube 'rund': 48-Eck (Sehne 3 mm bei r 1,1 m in H0 << Druckaufloesung)
