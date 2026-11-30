@@ -1,6 +1,7 @@
 # RC-Park Freiburg – Arbeitsregeln
 ## ⛔ OBERSTE REGEL (Nutzer 28.11.2026, ging bisher unter): GESTALT NUR AUS FOTOKANTEN
 Masse/Konturen/Dach/Kaesten/Baender kommen aus Fotokanten (Sweep, Wandbild). Dichte Wolke/LoD2/DOM1 NUR Lage-Veto, Hoehe, Gegenprobe - NIE als Quelle der Gestalt, auch nicht als Rueckfall. Fotos uneinig -> Ursache klaeren oder Teil nicht bauen. Spec + Pruefungen: `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md` (pfadabhaengige Regel `.claude/rules/gestalt-aus-fotokanten.md`). Jeder Agentenauftrag nennt diese Regel.
+## ⛔ MASSSTAB ENTSCHIEDEN (Nutzer 30.11.2026: "ich vertraue dir nicht mehr, du hast den Massstab vergessen"): Verkehrsschild `tools/normteil_massstab.py` (k 0,9697 +- 0,0093, 2 Serien) + Laser 0,9692 unabhaengig gleich. Kette wendet k aus dem JSON an (massstab_quelle). NIE Zollstock/Vor-Ort-Mass verlangen (Stop-Hook `.claude/hooks/massstab_waechter.py`).
 ## 🔥💥 ZUERST LESEN: `0_DURCHBRUCH_AGENTEN_SCHLEIFE.md` – GIGANTISCHE, BOMBENGEILE HARDCORE-ERFAHRUNG (Nutzer 22.11.2026) 💥🔥
 Skill `kette-schleife`. Kettenlauf -> Nebeneinander-Bild ansehen -> je Befund ein Agent (Vorlage, Worktree, opus, Kettenstufe+Test, nicht rechnen waehrend Kette) -> Merge nur bei Schnelltest 0 -> naechster Lauf. Bild schlaegt Zahl.
 Gesamtprojekt: Miniatur-Wunderland zum Selbersteuern (Konzept/Businessplan) + 3D-Pipeline Fotos -> SfM (COLMAP) -> druckbares H0-Modell (1:87), wird verkauft.

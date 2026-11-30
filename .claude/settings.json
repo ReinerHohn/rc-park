@@ -35,6 +35,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/massstab_waechter.py\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
