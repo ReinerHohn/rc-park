@@ -49,3 +49,13 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 - BEFUND (nicht behoben, Gestalt-Entscheidung): dreiervergleich cached mess_<name>.json und sigma/ref.stl in audit/uhr_variante/dv - seit 29.11. 21:26 misst die Uhr-Stufe die NEUEN STL nicht mehr
   ("raster: Messung vorhanden"), die Entscheidung vektor/raster in 1130b stammt aus der Messung vom 29.11. Fix-Vorschlag: messbauten() loescht dv/mess_*.json + dv/sigma/ref.stl vor dem Aufruf.
 - Nicht angefasst: konvergenz (13 min, GPU 3 %), bauen_* (Generator ~6-7 min x 7 = 40 min, CPU-Geometrie: Relief-Vorbereitung 83 s in 6 Prozessen, kneifkanten-Runden) - Profil braucht einen vollen Bau, erst ohne laufende Kette.
+
+## 30.11. 17:00 Befund UH1 (Klasse "Mess-Zwischenstand nach Existenz wiederverwendet")
+- Ursache: dreiervergleich.messen_alle nahm mess_*.json, sigma/ref.stl, teile/<nm>, teile/_vereinigt und zonen.json, sobald die Datei existierte -> uhr_variante
+  entschied 1129d/1130a/1130b auf der Messung vom 29.11. 21:25 (F1 vektor 0.1736 / raster 0.1938 identisch).
+- Baustein: stufen_cache.frische_schluessel/ist_frisch/frisch_oder_weg/merken (Inhalt der Eingaben, nicht mtime - copy2 behaelt sie; + code_stand + Parameter;
+  Marke *.frische.json; ohne Marke = neu). Test tools/test_mess_frische.py (rot 5 -> gruen).
+- Klassenstellen (Explore-Durchsicht, 24 Stellen) behoben: dreiervergleich (mess inkl. K-Kameras, ref, teile, vereinigt, zonen.json), teil_fotoform .teil-Wiederaufnahme,
+  konvergenz formsitz/hoehensitz/konvergenz_wolke derselben Lauf-ID. OFFEN (Absicht/Design, Koordinator): foto_tor_bezug (kamera_sha nicht im Urteil), bestand_tor/endmodell_tor
+  (eingefrorene Bestand-F1 ohne Metrik/Kamera/Code-Abgleich), foto_stoermaske (Masken nur nach Existenz, kameraabhaengig), teil_fotoform Standard-sigma ref.stl
+  ("nie wieder aendern"), foto_pick.himmel_cached (mtime > 0 statt Foto-mtime), himmel_cache umriss_*.png, Kreis-Werkzeuge (kreis_rauschtor, teil_varianten_tor, bauteil_kreis).
