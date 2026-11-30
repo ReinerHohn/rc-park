@@ -20,7 +20,7 @@ GENERISCH (WANDBILD = BAUPLAN, keine Musterteile, keine Handwerte):
   eckquader_bloecke(lab, ...)    Steine am Wandende = Eckquader mit GEMESSENER Hoehe/Laenge (lang/kurz aus dem Median der Laengen, Zahnung = Wechselanteil).
   quader_auf_relief(npz, ffn)    alles zusammen fuer ein Relief der Fassaden-Kette (Einzelbilder fassade_fein/ortho_<fid>_einzeln, Steinflaeche = glatt_karte 'quader');
                                  schreibt <relief>_q.npz/.jpg. fassaden_kette.anbauen nutzt es fuer jedes gebaute Relief (OHNE_QUADER_RASTER=1 = alter Stand).
-ANNAHMEN: Rillenbreite/-tiefe sind DRUCKMASS (echte Fugen 1-3 cm), Stirnflaeche eben (Bossen nicht gemessen). Nur numpy/scipy/PIL (Generator-Umgebung, kein cv2).
+ANNAHMEN: Rillenbreite/-tiefe sind DRUCKMASS (echte Fugen 1-3 cm). Bossen (30.11.2026): Woelbung je Stein gemessen (bossen_kissen, Formfamilie des Feldes), sonst eben. Nur numpy/scipy/PIL (Generator-Umgebung, kein cv2).
 Probe: quader_raster.py <relief.npz> <fassade_fein-ordner> [--aus x_q.npz]
 """
 import sys, os, json, glob, argparse, numpy as np
@@ -115,7 +115,48 @@ def _felder_mit_raster(stein, fuge, o_):
     return np.r_[False, hat][komp]
 
 
-def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2):
+BOSSEN_MEHRHEIT = 0.75   # Anteil der Steine eines Feldes mit Mitte hoeher als Rand, ab dem das Feld Bossen (Kissen) traegt (30.11.: Sockel w00 0,93, w03 0,88; Rauschen ~0,5)
+BOSSEN_MIN_STEINE = 10   # so viele messbare Steine braucht die Mehrheit (Formfamilie)
+BOSSEN_MIN_M = 0.01      # Feld-Median der Woelbung mindestens 1 cm (unter 1 cm = Rauschen der Feinrechnung, 1-cm-Raster)
+BOSSEN_RAND = 1.0        # Kissen steigt ueber diesen Anteil des Steinradius (1,0 = Kuppe ueber den ganzen Stein); Hoehe so, dass Mitte-Rand wie gemessen
+
+
+def bossen_kissen(t, lab, px, gueltig=None):
+    """30.11.2026 (Blindpruefung wand1 Befund 4: Sockel-Buckelquader im Modell 'duenne gleichfoermige Rechteckplatten, wie Ziegel'; quader_relief setzte jeden
+    Stein auf den MEDIAN seiner Tiefe = flach). Gemessen im ungeglaetteten Feinrelief je Stein: Mitte (innere Haelfte des Steinradius) minus Rand -> Woelbung.
+    Sockelfelder Schwabentor: Median +2,2..+3,4 cm, 88-93 % der Steine gewoelbt; glatte Fotorelief-Felder 0,0 cm, 41-50 %.
+    Gate (Formfamilie): >= BOSSEN_MIN_STEINE Steine, >= BOSSEN_MEHRHEIT gewoelbt, Feld-Median >= BOSSEN_MIN_M -> Kissen je Stein mit SEINER gemessenen Woelbung
+    (geklemmt auf 0..p90 des Feldes; ungemessene/negative Steine: Feld-Median). Form: Kuppe x(2-x) ueber BOSSEN_RAND des Radius, so skaliert, dass Mitte minus Rand (gleiche Zonen wie die Messung) = gemessene Woelbung.
+    Liefert (kissen-Hoehenbild oder None, info)."""
+    lab = np.asarray(lab, np.int32); n = int(lab.max()); g = np.ones(t.shape, bool) if gueltig is None else np.asarray(gueltig, bool)
+    if n == 0: return None, dict(grund="keine Steine")
+    dts = np.zeros(t.shape); rmax = np.zeros(n + 1); wb = np.full(n + 1, np.nan)
+    sl = ndi.find_objects(lab)
+    for k, s_ in enumerate(sl, start=1):
+        if s_ is None: continue
+        m = lab[s_] == k; dt = ndi.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] * px; dts[s_][m] = dt[m]; rmax[k] = dt.max()
+        if m.sum() < 30: continue
+        gg = g[s_] & m; kern = gg & (dt >= 0.5 * rmax[k]); rand = gg & (dt <= max(1.5 * px, 0.25 * rmax[k]))
+        if kern.sum() >= 5 and rand.sum() >= 5: wb[k] = float(np.median(t[s_][kern]) - np.median(t[s_][rand]))
+    w_ = wb[np.isfinite(wb)]
+    info = dict(steine_gemessen=int(len(w_)), quelle="quader_raster.bossen_kissen: Woelbung Mitte-Rand je Stein im Feinrelief")
+    if len(w_) < BOSSEN_MIN_STEINE: info["grund"] = f"nur {len(w_)} Steine messbar (< {BOSSEN_MIN_STEINE})"; return None, info
+    med = float(np.median(w_)); ant = float(np.mean(w_ > 0)); p90 = float(np.percentile(w_, 90))
+    info.update(woelbung_median_m=round(med, 3), anteil_gewoelbt=round(ant, 2), woelbung_p90_m=round(p90, 3))
+    if ant < BOSSEN_MEHRHEIT or med < BOSSEN_MIN_M:
+        info["grund"] = f"keine Bossen-Familie (gewoelbt {ant:.2f} < {BOSSEN_MEHRHEIT} oder Median {med:+.3f} < {BOSSEN_MIN_M} m) - Steine bleiben eben"; return None, info
+    a = np.where(np.isfinite(wb) & (wb > 0), np.clip(wb, 0.0, p90), med); a[0] = 0.0
+    rr = np.maximum(rmax[lab], px); rampe = np.clip(dts / (BOSSEN_RAND * rr), 0.0, 1.0); form = np.where(lab > 0, rampe * (2 - rampe), 0.0)   # weiche Rampe (Kissen)
+    idx = np.arange(1, n + 1); x_ = np.where(lab > 0, dts / rr, 0.0)
+    fk = np.r_[0.0, np.nan_to_num(np.asarray(ndi.mean(form, np.where(x_ >= 0.5, lab, 0), idx), float))]; fr = np.r_[0.0, np.nan_to_num(np.asarray(ndi.mean(form, np.where(x_ <= 0.25, lab, 0), idx), float))]
+    a = a / np.maximum(fk - fr, 0.2)                                     # Kuppenhoehe, die die gemessene Differenz Mitte - Rand wiedergibt
+    fm = np.r_[0.0, np.asarray(ndi.mean(form, lab, idx), float)]
+    kis = np.where(lab > 0, a[lab] * (form - fm[lab]), 0.0)              # mittelwerttreu: Stein-Median bleibt die Lage, Rand tiefer, Mitte hoeher (gemessene Woelbung)
+    info.update(gebaut=True, kissen_m_p50_p90=[round(float(np.median(a[1:])), 3), round(float(np.percentile(a[1:], 90)), 3)])
+    return kis, info
+
+
+def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_mess=0.2, bossen=True):
     """Hoehenbild mit ebenen Steinen und druckbaren Rillen. tiefe: Relief (m, + = vor der Wand), lab: Steinnummern im selben Raster (0 = kein Stein),
     gueltig: Zellen mit gemessener Tiefe (sonst alle). Zellen ausserhalb der Steinflaeche bleiben unveraendert.
     Stirnflaeche = Median der gueltigen Tiefe im Stein (>= min_mess Anteil und >= 3 Zellen gemessen), sonst naechster gemessener Stein.
@@ -151,7 +192,11 @@ def quader_relief(tiefe, lab, px, gueltig=None, massstab=None, min_mm=None, min_
     if okF.any():
         _, (ii, jj) = ndi.distance_transform_edt(~okF, return_indices=True); Ffill = Ffill[ii, jj]
     k_ = max(3, int(np.ceil(breite / px)) + 2) | 1; boden = ndi.minimum_filter(Ffill, size=k_) - tief
-    h = t.copy(); h[stein] = F[stein]; h[rille] = boden[rille]
+    h = t.copy(); h[stein] = F[stein]
+    if bossen:                                                           # 30.11.2026 Befund 4: Buckelquader als gemessene Kissen statt ebener 'Ziegel'
+        kis, binfo = bossen_kissen(t, lab, px, g); info["bossen"] = binfo
+        if kis is not None: h[stein] = h[stein] + kis[stein]
+    h[rille] = boden[rille]
     info.update(gemessen=int(gem.sum()), front_p5_p95_m=[round(float(x), 3) for x in np.percentile(fr, [5, 95])], rille_breite_m=round(breite, 3), rille_tiefe_m=round(tief, 3),
                 rille_tiefe_gemessen_m=round(tief_gem, 3), rille_mm=[round(breite * 1000 / float(massstab or SCALE), 2), round(tief * 1000 / float(massstab or SCALE), 2)],
                 rillen_anteil=round(float(rille.mean()), 3), fuge_tiefe_median_m=round(float(np.median(tg)), 3) if len(tg) else None)

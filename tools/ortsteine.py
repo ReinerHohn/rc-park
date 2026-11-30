@@ -39,6 +39,7 @@ import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 SCALE = float(os.environ.get("SCALE", "87")); MINMM = float(os.environ.get("MINMM", "0.8"))
+FAMILIE_MIN = 3   # ungemessene Kante erbt den Median-Vorsprung, wenn >= 3 Kanten desselben Baus gemessen sind (Formfamilie aus >= 3, 30.11.2026 Befund 5)
 
 
 def druck_m(faktor=1.0):
@@ -52,13 +53,29 @@ def _otsu(x, lo, hi, bins=64):
     return float(m[int(np.argmax(w0 * w1 * (mu0 - mu1) ** 2))])
 
 
+BLAU_MIN = 0.03     # Blauanteil (B-R)/(R+G+B) ueber dem Farbstich des Bildes = Himmel/blaue Flaeche (alter fester Wert, jetzt gegen den Stich gemessen)
+STICH_MAX = 0.10    # hoechstens so viel Blaustich ausgleichen (Himmel hat (B-R)/S 0,2-0,4 und bleibt blau)
+STICH_HELL_Q = 50   # Farbstich = Median des Rot-Blau-Anteils der helleren Haelfte der Datenzellen (Putz dominiert die hellen Zellen einer Putzwand)
+
+
+def farbstich(rb, v, daten, q=STICH_HELL_Q):
+    """30.11.2026 (Blindpruefung Befund 3, Ostwand f02 im Schatten: weisser Putz im Himmelslicht hat (B-R)/S 0,03-0,10 -> als 'Himmel' verworfen ->
+    Ortsteinzeilen 0,06 / 0,22 m, keine Kante, Ostwand glatt). Blaustich des ganzen Bildes = Median des Rot-Blau-Anteils der hellen Haelfte; nur ein
+    BLAUSTICH (negativ) wird ausgeglichen - warme Bilder (Sonne, Sandstein) bleiben wie bisher (Stich 0)."""
+    m = daten & (v >= np.percentile(v[daten], q)) if daten.any() else daten
+    if m.sum() < 100: return 0.0
+    return max(-STICH_MAX, min(0.0, float(np.median(rb[m]))))
+
+
 def stein_putz_karte(rgb, min_daten=30.0):
     """rgb (H, W, 3) eines entzerrten Fotos -> (stein, putz) bool. Schwellen aus dem Bild selbst (Otsu auf dem Rot-Blau-Anteil, Hellwert des unbunten Anteils):
     Sandstein rot/braun = Rot-Blau-Anteil hoch; Putz = unbunt und hell (Schatten auf Putz bleiben unbunt, aber dunkel -> nicht Putz, nicht Stein: unbekannt)."""
     a = np.asarray(rgb, np.float32); s = a.sum(2); daten = s > min_daten
     if daten.sum() < 100: z = np.zeros(a.shape[:2], bool); return z, z
     rb = (a[..., 0] - a[..., 2]) / (s + 1.0); v = a.max(2) / 255.0
-    blau = (a[..., 2] - a[..., 0]) / (s + 1.0) > 0.03                    # Himmel/blaue Flaechen: weder Stein noch Putz
+    stich = farbstich(rb, v, daten)                                        # 30.11.2026 (Befund 3 Ostwand): Schattenwand im Himmelslicht ist als Ganzes blaustichig
+    rb = rb - stich
+    blau = -rb > BLAU_MIN                                                  # Himmel/blaue Flaechen: weder Stein noch Putz (gegen den Farbstich des Bildes)
     t_rb = min(max(_otsu(rb[daten & ~blau], -0.05, 0.35), 0.03), 0.12)  # Guard: Schwelle zwischen unbunt und rot
     unbunt = daten & ~blau & (rb < t_rb)
     if unbunt.sum() < 50: return daten & ~blau, np.zeros_like(daten)
@@ -355,6 +372,13 @@ def vorsprung_messen(T, F, kl, c_kl, R, zeilen_stein, vmin=0.01, vmax=0.30):
     gut = gut & plausibel(w, gut, pu)
     if (st & gut).sum() < 20 or (pu & gut).sum() < 20: return None, f"zu wenig gute Sweep-Zellen (Stein {int((st & gut).sum())}, Putz {int((pu & gut).sum())})"
     d = float(np.median(w[st & gut]) - np.median(w[pu & gut]))
+    import sweep_aufloesung as SA                                        # 30.11.2026 (Blindpruefung Befund 5): Median-Differenz springt um ganze Sweep-Stufen (0 / 0,05 m)
+    s_ = SA.stufe(w, gut)
+    if not SA.aufgeloest(d, s_):                                          # unter der Aufloesung: Teilstufen-Mittel (Dither) statt Scheinwert 0 oder 1 Stufe
+        dt, se, gr = SA.teilstufen_differenz(w[st & gut], w[pu & gut], s_)
+        if dt is None: return None, f"Sweep-Differenz {d:+.3f} m unter der Aufloesung (Stufe {s_} m); {gr}"
+        if not vmin <= dt <= vmax: return None, f"Sweep-Differenz {d:+.3f} m unter der Aufloesung (Stufe {s_} m); {gr} - ausserhalb {vmin}-{vmax} m"
+        return round(dt, 3), f"Ebenen-Sweep Stein {int((st & gut).sum())} gegen Putz {int((pu & gut).sum())} Zellen, {gr}"
     if not vmin <= d <= vmax: return None, f"Sweep-Differenz {d:+.3f} m ausserhalb {vmin}-{vmax} m"
     return round(d, 3), f"Ebenen-Sweep: Median Stein {int((st & gut).sum())} gegen Putz {int((pu & gut).sum())} Zellen"
 
@@ -550,6 +574,8 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
     sys.path.insert(0, HIER)
     from bauteile import Wand, _oberflaeche_w
     belege = []; v_min = druck_m(0.5); fuge = druck_m(1.0)
+    fam = [K["vorsprung_m"] for Fa in J.get("fassaden", []) for K in (Fa.get("kanten") or []) if K.get("vorsprung_m") is not None and (K.get("tor") or {}).get("bestanden", True)]
+    v_fam = float(np.median(fam)) if len(fam) >= FAMILIE_MIN else None   # 30.11.2026 (Befund 5): ungemessene Kante = Formfamilie der gemessenen Kanten desselben Baus statt Druckmass
     for Fa in J.get("fassaden", []):
         if not Fa.get("kanten"): continue
         o = np.asarray(Fa["o"], float); d = np.asarray(Fa["d"], float); n = np.asarray(Fa["n"], float); W = Wand(o, o + d, o + n)
@@ -563,7 +589,7 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
             if K.get("tor") and not K["tor"].get("bestanden", True):
                 belege.append(dict(seite="wand", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut (Tor)", quelle="tools/ortsteine.py tor_kante", hinweis=K["tor"].get("grund", ""))); continue
             gemessen = K.get("vorsprung_m") is not None
-            vor = max(K["vorsprung_m"], v_min) if gemessen else v_min
+            vor = max(K["vorsprung_m"], v_min) if gemessen else max(v_fam if v_fam is not None else v_min, v_min)
             pk = [(u_s + r_ * (s["b"] + probe_ab), 0.5 * (s["z0"] + s["z1"])) for s in st]
             ws = _oberflaeche_w(koerper, W, pk)
             gebaut = []; teile = None; n_teil = 0
@@ -592,7 +618,8 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                                ecke=(dict(u=round(u_k, 3), nachbar=nb_id, wandversatz_nachbar=round(wv_nb, 3), quelle="gebaute Koerperecke: Nachbarwand auf gesetzter Wandlage (schleife_korrekturen 'wandversatz')")
                                      if u_e is not None else dict(u=round(u_k, 3), quelle="keine Nachbarwand gefunden: LoD2-Kante/Fotokante (alt)")),
                                hinweis=(f"Vorsprung gemessen {K['vorsprung_m']} m ({K['vorsprung_quelle']})" + (f", auf Druckmass {v_min:.3f} m angehoben" if K['vorsprung_m'] < v_min else "") if gemessen else
-                                        f"ANNAHME: Vorsprung = Druckmass {v_min:.3f} m ({K['vorsprung_quelle']})") + f"; Einbindung {einbinden} m (ANNAHME), Lager-/Stossfuge {fuge:.3f} m (Druckmass)"))
+                                        (f"ANNAHME: Vorsprung = Formfamilie {vor:.3f} m (Median der {len(fam)} gemessenen Kanten dieses Baus; hier {K['vorsprung_quelle']})" if v_fam is not None else
+                                         f"ANNAHME: Vorsprung = Druckmass {v_min:.3f} m ({K['vorsprung_quelle']})")) + f"; Einbindung {einbinden} m (ANNAHME), Lager-/Stossfuge {fuge:.3f} m (Druckmass)"))
     from bauteile import _oberflaeche_w_leeren
     _oberflaeche_w_leeren()                                               # Netz-Zwischenspeicher der Strahlsonde freigeben (24.11.2026)
     return koerper, belege

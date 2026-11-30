@@ -1383,7 +1383,10 @@
   },
   "tools/endmodell_tor.py:FENSTER_W": {
    "klasse": "B",
-   "wert": [-0.15, 0.3],
+   "wert": [
+    -0.15,
+    0.3
+   ],
    "beleg": "30.11. ANNAHME: Laibung bis Tiefe + 0,15 m hinter der Wandebene (Tiefe aus fenster_bau.json, Sweep oder ANNAHME 0,12), Sohlbank/Gewaende bis 0,3 m davor (sohlbank_aus_fotos Ausladung < 0,3 m)",
    "wirkung": "nur Messzone (Zuschnitt), keine Gestalt"
   },
@@ -2044,6 +2047,87 @@
    "wert": 1.6,
    "beleg": "Augenhoehe Fotograf",
    "wirkung": "Standort/Zoom im Fotoauftrag (tools/foto_auftrag_bauart.py), kein Einfluss auf die Gestalt"
+  },
+  "tools/linien_bauteile.py:STUFE_UNTER": {
+   "klasse": "B",
+   "wert": [
+    0.2,
+    0.6
+   ],
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 10): Streifen 0,2-0,6 m unter einem Einzelkanten-Band; echte Baender haben dort Wand (Sweep ~0), das Platten-Band f01 z 2,34 stand 0,18-0,22 m vor",
+   "wirkung": "Band wird verworfen (Wandstufe statt Band), baut nichts Neues"
+  },
+  "tools/linien_bauteile.py:STUFE_ANTEIL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 10): Sweep-Median darunter >= 1,0 x Ausladung = die Wand selbst steht vor",
+   "wirkung": "Veto gegen Einzelkanten-Baender"
+  },
+  "tools/linien_bauteile.py:KOPF_VETO_SIGMA": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 Sigma der Parallaxe-Streuung (Blindpruefung wand1 30.11.2026 Befund 12: Kopf f03 u -0,4 Parallaxe -0,049 +- 0,003 aus 33 Fotos)",
+   "wirkung": "Balkenkopf aus dem Sweep wird verworfen, wenn die Mehrfoto-Parallaxe ihn sicher hinter dem Druckmass sieht"
+  },
+  "tools/sweep_aufloesung.py:AUFLOESUNG_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 11/5): Differenz von genau einer Sweep-Stufe (0,05 m) ist Quantisierung, kein Mass",
+   "wirkung": "Fenstertiefe/Ortstein-Vorsprung: darunter Teilstufen-Mittel bzw. ANNAHME-Rueckfall"
+  },
+  "tools/sweep_aufloesung.py:TRIMM": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "getrimmtes Mittel 10 %/10 % (Standard robuste Statistik)",
+   "wirkung": "Teilstufen-Differenz der Sweep-Tiefe"
+  },
+  "tools/ortsteine.py:FAMILIE_MIN": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Formfamilie aus >= 3 (CLAUDE.md Kernmethode)",
+   "wirkung": "ungemessene Ortsteinkante erbt den Median-Vorsprung gemessener Kanten"
+  },
+  "tools/ortsteine.py:BLAU_MIN": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "alter fester Wert, jetzt gegen den Farbstich des Bildes gemessen (Blindpruefung wand1 30.11.2026 Befund 3)",
+   "wirkung": "Himmel/blaue Flaeche in der Stein-Putz-Karte"
+  },
+  "tools/ortsteine.py:STICH_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 3): Himmel hat (B-R)/S 0,2-0,4 und bleibt blau, Schattenputz unter Blauhimmel ~0,05",
+   "wirkung": "hoechster ausgeglichener Blaustich"
+  },
+  "tools/ortsteine.py:STICH_HELL_Q": {
+   "klasse": "B",
+   "wert": 50,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 3): hellere Haelfte der Datenzellen = Putz",
+   "wirkung": "Farbstich-Schaetzung je Wandbild"
+  },
+  "tools/quader_raster.py:BOSSEN_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 4): gemessen 71-93 % gewoelbte Steine auf den Mono-Waenden",
+   "wirkung": "Feld traegt Bossenkissen"
+  },
+  "tools/quader_raster.py:BOSSEN_MIN_STEINE": {
+   "klasse": "B",
+   "wert": 10,
+   "beleg": "ANNAHME 30.11.: Mehrheit nur ueber >= 10 messbare Steine",
+   "wirkung": "Formfamilie Bossen"
+  },
+  "tools/quader_raster.py:BOSSEN_MIN_M": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "1-cm-Raster der Feinrechnung: darunter Rauschen",
+   "wirkung": "Feld-Median der Woelbung fuer Bossen"
+  },
+  "tools/quader_raster.py:BOSSEN_RAND": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 30.11.: Kuppe ueber den ganzen Stein, Hoehe so skaliert, dass Mitte-Rand = gemessene Woelbung",
+   "wirkung": "Form des Bossenkissens"
   }
  },
  "weitere": [
