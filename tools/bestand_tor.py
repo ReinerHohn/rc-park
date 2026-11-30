@@ -472,6 +472,7 @@ def _main(argv=None):
     ap.add_argument("--diff_aus", help="Standard audit/bestand_diff.json"); ap.add_argument("--gegen", help="objekt.json eines anderen (guten) Laufs: zusaetzlicher Gut-gegen-Schlecht-Vergleich (nur Bericht)")
     ap.add_argument("--gegen_daten", help="Datenordner des --gegen-Laufs (Standard /media/oem/scan/rc-park_daten/<name>)")
     ap.add_argument("--nur_zonen", help="Komma-Liste von Zonen-Praefixen (TEILBAU, tools/bauteil_schleife.py): nur diese Zonen messen und urteilen")
+    ap.add_argument("--max_fotos", type=int, default=0, help="nur mit --teilbau (Kurzkette): die ersten N Fotos des eingefrorenen Fotosatzes je Zone messen (0 = alle)")
     ap.add_argument("--teilbau", help="TEILBAU-Marke (Bauteil): Bestand/Bestwerte werden NIE fortgeschrieben, Berichte tragen 'teilbau' (merge_sperre wertet sie nie als vollen Lauf)")
     a = ap.parse_args(argv)
     wahl_ = (lambda z: any(z.startswith(p_) for p_ in a.nur_zonen.split(",") if p_)) if a.nur_zonen is not None else (lambda z: True)
@@ -506,6 +507,7 @@ def _main(argv=None):
         nt = teile_ausschneiden(stl, obj, Z_, td)
         print(f"Zonen aus der Erkennung: {len(Z_)}, im Modell ausgeschnitten {nt}")
         fotos_z = {z: e["fotos"] for z, e in Z_.items()}; geos = {z: e["geo"] for z, e in Z_.items()}
+        if a.max_fotos and TB_: fotos_z = {z: list(ff)[:a.max_fotos] for z, ff in fotos_z.items()}   # 30.11.2026 KURZKETTE (tools/kurzkette.py): wenige Fotos je Zone, nur im Teilbau
         neu = messen(op, td, stl, fotos_z)
     if a.messung: neu = {z: v for z, v in neu.items() if wahl_(z)}; fotos_z = {z: v for z, v in fotos_z.items() if wahl_(z)}
     if TB_ and (a.anlegen or not B):

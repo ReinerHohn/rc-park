@@ -377,7 +377,8 @@ def ende_auftraege(Z, D, ZJ, ZR, ziel, gp_, mp_ein, lid, teillauf=False, env=Non
     if mp_ein and not tb: out.append(dict(name="malplan", cmd=[PY, "-W", "ignore", "-I", "tools/malplan.py", mp_ein, "--aus", AU, "--objekt", ziel], ok=(0, 3),
                                           liest=[mp_ein, ZJ], schreibt=[os.path.join(AU, "malplan.json"), os.path.join(AU, "malplan.md"), os.path.join(AU, "malplan_*.jpg")]))
     if os.path.exists(gp_) and env.get("OHNE_BESTAND_TOR") != "1" and not (tb and not tb["zonen"]):
-        out.append(dict(name="bestand_tor", cmd=[PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D] + (["--nur_zonen", ",".join(tb["zonen"]), "--teilbau", tb["bauteil"]] if tb else []),
+        out.append(dict(name="bestand_tor", cmd=[PY, "-W", "ignore", "-I", "tools/bestand_tor.py", ZR, "--daten", D] + (["--nur_zonen", ",".join(tb["zonen"]), "--teilbau", tb["bauteil"]] if tb else [])
+                        + (["--max_fotos", str(env["RCPARK_BESTAND_MAX_FOTOS"])] if tb and env.get("RCPARK_BESTAND_MAX_FOTOS") else []),      # 30.11.2026 Kurzkette: wenige Fotos je Zone
                         ok=(0, 2, 5), timeout=3600, liest=gemeinsam + [os.path.join(Z, "bestand")], schreibt=[os.path.join(Z, "bestand"), os.path.join(AU, "bestand_tor.json")]))
     if not tb:
         out.append(dict(name="konvergenz", cmd=[PY, "-W", "ignore", "-I", "tools/konvergenz.py", ZR, "--lauf", lid, "--daten", D, "--grob", env.get("KONVERGENZ_GROB") or "auto"], ok=(0, 3), timeout=3600,

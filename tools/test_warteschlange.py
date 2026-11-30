@@ -7,6 +7,7 @@
 import os, sys, json, subprocess
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 import warteschlange as WS, entscheidungen as EN
+from pfade import temp_ordner
 
 F = 0
 
@@ -25,7 +26,7 @@ def main():
     pruef(WS.pruefen("neu", "schwer", {"a": "schwer", "l1": "leicht", "l2": "leicht", "k": "kette"})[0], "B zweiter schwerer neben Kette + leichten -> frei")
     pruef(WS.pruefen("neu", "kette", {"a": "schwer", "b": "schwer"})[0] and WS.pruefen("neu", "leicht", {"k": "kette", "a": "schwer", "b": "schwer"})[0], "B Kette neben 2 schweren frei; leichter Job immer frei")
     env = dict(os.environ, RCPARK_WS_AKTIV="k1=kette", JOB_WARTESCHLANGE="ablehnen", JOB_RAM_MB="9000", JOB_OHNE_GPU_SPERRE="1", RCPARK_DATEN_MIN_GB="0",
-               RCPARK_KURZKETTE_NOTAUS="test: Warteschlangen-Test, Sperre nicht Gegenstand")
+               RCPARK_KURZKETTE_NOTAUS="test: Warteschlangen-Test, Sperre nicht Gegenstand", RCPARK_KURZKETTE_WURZEL=temp_ordner("test_ws_kk_"))
     r = subprocess.run(["bash", os.path.join(T, "job_start.sh"), "_test_ws_kette", "/dev/null", "python3", "tools/gesamtkette.py", "x"], capture_output=True, text=True, env=env, timeout=60)
     pruef(r.returncode == 6 and "WARTESCHLANGE voll" in r.stdout, f"C job_start.sh lehnt zweite Kette ab: rc {r.returncode} {r.stdout.strip()[-120:]} {r.stderr.strip()[-120:]}")
     W = EN.laden()["warteschlange"]; SR = json.load(open(os.path.join(T, "schwellen_register.json")))["eintraege"]

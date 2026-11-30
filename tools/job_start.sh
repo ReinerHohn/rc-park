@@ -31,6 +31,16 @@ if [ -z "${JOB_GPU_MB:-}" ] && [ "${BUDGET:-0}" = "0" ] && [ "$GPUJOB" = "0" ]; 
   case "$*" in *venv-seg*|*venv-colmap*|*colmap*|*flexglue*|*cuda*) echo "WARNUNG job_start: Befehl sieht nach GPU aus, aber ohne JOB_GPU_MB und ohne Eintrag in tools/gpu_budget.txt - laeuft UNGEBUCHT neben anderen GPU-Jobs (OOM-Gefahr). JOB_GPU_MB=<MiB> setzen oder JOB_GPU_MB=0 fuer reine CPU." >&2;; esac
 fi
 [ -z "${JOB_RAM_MB:-}" ] && echo "HINWEIS job_start: ohne JOB_RAM_MB (Standard 2000 MiB Buchung); grosse Jobs mit JOB_RAM_MB=11000." >&2
+# 30.11.2026 KURZKETTEN-SPERRE (Irrfahrt-Bericht 2 B, Nutzer 30.11.): eine volle Kette (gesamtkette.py ohne --teilbau) startet nur mit GRUENEM Ergebnis von
+# tools/kurzkette.py zum SELBEN Commit (tools/ sauber). Repo = Ordner einer absolut genannten tools/gesamtkette.py, sonst das Arbeitsverzeichnis.
+# Notausstieg nur RCPARK_KURZKETTE_NOTAUS=<Grund> (Zeile im Log + <wurzel>/notaus.log).
+case "$*" in *gesamtkette.py*) case "$*" in *--teilbau*) ;; *)
+  KK_REPO=$(pwd); for a_ in "$@"; do case "$a_" in /*/tools/gesamtkette.py) KK_REPO=$(dirname "$(dirname "$a_")");; esac; done
+  KK_RC=0; KK_T=$(python3 -I "$(dirname "$0")/kurzkette.py" sperre "$KK_REPO") || KK_RC=$?; echo "$KK_T"
+  [ "$KK_RC" = 0 ] || { echo "LANGLAUF GESPERRT (Exit 7): $NAME startet nicht - erst Kurzkette: JOB_RAM_MB=6000 JOB_GPU_MB=2500 bash tools/job_start.sh kurzkette-<x> <log> python3 -I tools/kurzkette.py lauf --repo $KK_REPO"; exit 7; }
+  case "$KK_T" in *NOTAUSSTIEG*) { echo "$KK_T" >> "$LOG.notaus"; } 2>/dev/null || true;; esac;;
+  esac;;
+esac
 # 30.11.2026 WARTESCHLANGE (Irrfahrt-Bericht 2 G, Nutzer 30.11.): hoechstens 1 Kette + 2 andere schwere Jobs (tools/entscheidungen.json warteschlange,
 # tools/warteschlange.py). Voll -> warten (60 s Takt, Hinweis alle 10 min); JOB_WARTESCHLANGE=ablehnen -> sofort Exit 6. Notausstieg JOB_OHNE_WARTESCHLANGE=1 (laute Zeile).
 WS_KL=$(python3 -I "$(dirname "$0")/warteschlange.py" klasse "${JOB_RAM_MB:-2000}" "${BUDGET:-0}" "$*" 2>/dev/null || echo leicht)

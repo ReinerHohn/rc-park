@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Test tools/kurzkette.py (Sperre) + Einbau in tools/job_start.sh (30.11.2026, Irrfahrt-Bericht 2 B; < 10 s, startet keinen Dienst, rechnet nichts).
+  A ROT-Probe: kein Kurzketten-Ergebnis zum HEAD -> Sperre rc 8; ROTES Ergebnis -> 8; Ergebnis zu einem ANDEREN Commit -> 8; uncommittete Aenderung unter tools/ -> 8.
+  B gruenes Ergebnis zum HEAD -> rc 0; Notausstieg RCPARK_KURZKETTE_NOTAUS -> rc 0 + Zeile in notaus.log.
+  C job_start.sh: volle Kette (gesamtkette.py) ohne Ergebnis -> Exit 7 'LANGLAUF GESPERRT' vor jeder Buchung; Teilbau (--teilbau) wird nicht gesperrt
+    (endet hier an der Warteschlange, Exit 6).
+  D Kurzkette prueft im Lauf: Commit sauber, referenz_hand, STL neuer als Start, Bauweise >= Stand, Bestand-Tor, Handvergleich, Dauer (Quelltext-Pruefung);
+    bestand_tor --max_fotos nur mit --teilbau; gesamtkette reicht RCPARK_BESTAND_MAX_FOTOS nur im Teilbau weiter."""
+import os, sys, json, subprocess
+T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+from pfade import temp_ordner
+
+F = 0
+
+
+def pruef(ok, t):
+    global F
+    print(("OK   " if ok else "FEHLER ") + t); F += 0 if ok else 1
+
+
+def git(r, *a):
+    return subprocess.run(["git", "-C", r, *a], capture_output=True, text=True, env=dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                                                                                      GIT_COMMITTER_EMAIL="t@t"))
+
+
+def main():
+    d = temp_ordner("test_kurzkette_"); repo = os.path.join(d, "repo"); W = os.path.join(d, "wurzel"); os.makedirs(os.path.join(repo, "tools"))
+    open(os.path.join(repo, "tools", "x.py"), "w").write("A = 1\n"); git(repo, "init", "-q"); git(repo, "add", "-A"); git(repo, "commit", "-q", "-m", "a")
+    os.environ["RCPARK_KURZKETTE_WURZEL"] = W; os.environ.pop("RCPARK_KURZKETTE_NOTAUS", None)
+    import kurzkette as KK
+    head = KK.codestand(repo)["head"]
+    rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "kein Kurzketten-Ergebnis" in t, f"A ROT-Probe ohne Ergebnis: rc {rc}")
+    os.makedirs(os.path.join(W, "ergebnisse"))
+    json.dump(dict(gruen=False, rot=["BESTAND RUECKSCHRITT: uhr_f00"]), open(KK.ergebnis_pfad(head, W), "w"))
+    rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "ROT" in t, f"A ROT-Probe rotes Ergebnis: rc {rc}")
+    json.dump(dict(gruen=True, rot=[]), open(KK.ergebnis_pfad("0" * 40, W), "w"))
+    os.remove(KK.ergebnis_pfad(head, W)); rc, _ = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE, f"A ROT-Probe Ergebnis nur zu anderem Commit: rc {rc}")
+    json.dump(dict(gruen=True, rot=[], zeit="x", dauer_min=6.1), open(KK.ergebnis_pfad(head, W), "w"))
+    rc, t = KK.sperre(repo, W); pruef(rc == 0 and "gruen" in t, f"B gruenes Ergebnis zum HEAD: rc {rc}")
+    open(os.path.join(repo, "tools", "x.py"), "a").write("B = 2\n")
+    rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "uncommittete" in t, f"A ROT-Probe uncommittete Aenderung unter tools/: rc {rc}")
+    os.environ["RCPARK_KURZKETTE_NOTAUS"] = "Test"; rc, t = KK.sperre(repo, W); os.environ.pop("RCPARK_KURZKETTE_NOTAUS")
+    pruef(rc == 0 and "NOTAUSSTIEG" in t and "Test" in open(os.path.join(W, "notaus.log")).read(), "B Notausstieg nur mit Variable, Zeile in notaus.log")
+    git(repo, "checkout", "-q", "--", "tools")
+    env = dict(os.environ, JOB_OHNE_GPU_SPERRE="1", RCPARK_DATEN_MIN_GB="0", JOB_RAM_MB="9000", JOB_WARTESCHLANGE="ablehnen", RCPARK_WS_AKTIV="a=schwer,b=schwer,k=kette")
+    os.remove(KK.ergebnis_pfad(head, W))
+    r = subprocess.run(["bash", os.path.join(T, "job_start.sh"), "_test_kk", "/dev/null", "python3", os.path.join(repo, "tools", "gesamtkette.py"), "q"], cwd=d,
+                       capture_output=True, text=True, env=env, timeout=60)
+    pruef(r.returncode == 7 and "LANGLAUF GESPERRT" in r.stdout, f"C job_start.sh volle Kette ohne Ergebnis: Exit {r.returncode} {r.stdout.strip()[-100:]}")
+    r = subprocess.run(["bash", os.path.join(T, "job_start.sh"), "_test_kk", "/dev/null", "python3", os.path.join(repo, "tools", "gesamtkette.py"), "q", "--teilbau", "p.json"], cwd=d,
+                       capture_output=True, text=True, env=env, timeout=60)
+    pruef(r.returncode == 6 and "LANGLAUF GESPERRT" not in r.stdout, f"C Teilbau nicht gesperrt (Exit {r.returncode} = Warteschlange)")
+    src = open(os.path.join(T, "kurzkette.py")).read()
+    pruef(all(t_ in src for t_ in ("referenz_hand.json fehlt", "STL nicht neu gebaut", "BAUWEISE gesunken", "BESTAND RUECKSCHRITT", "Handvergleich nicht gelaufen",
+                                    "Codestand waehrend des Laufs geaendert", "zu langsam", "Codestand nicht committet")), "D Kurzkette prueft Commit, referenz_hand, STL, Bauweise, Bestand, Hand, Dauer")
+    bt = open(os.path.join(T, "bestand_tor.py")).read(); gk = open(os.path.join(T, "gesamtkette.py")).read()
+    pruef("if a.max_fotos and TB_:" in bt and 'if tb and env.get("RCPARK_BESTAND_MAX_FOTOS")' in gk, "D wenige Fotos nur im Teilbau (bestand_tor --max_fotos, gesamtkette)")
+    print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
