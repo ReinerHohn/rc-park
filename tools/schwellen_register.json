@@ -1801,6 +1801,18 @@
    "beleg": "ANNAHME 29.11.: Fit d = a + b t + c t^2 braucht deutlich mehr Punkte als 3 Parameter; 40 Randpunkte = Standardfehler von c ~ 1/sqrt(40) des Punktrauschens",
    "wirkung": "Feld groesse.form_*"
   },
+  "tools/kante_signiert.py:FORM_SEKTOR_GRAD": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "ANNAHME 30.11.: Kantenstueck = gleiche Modell-Normale +-22,5 Grad (8 Sektoren); synthetisch Kegel gegen Haube c 2,15 px, Haube gegen Haube -0,03, versetzte Spitze 0,04 (test_groesse_bauteile 5)",
+   "wirkung": "Feld groesse.form_c_px (je Kantenstueck)"
+  },
+  "tools/kante_signiert.py:LOCH_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 30.11.: Loch erst, wenn die Mehrheit (> 1/2) der inneren Modell-Randpunkte ueber den Aussenrand-Anteil hinaus keine Fotokante hat; synthetisch 1,0 gegen 0,0 (test_groesse_bauteile 6)",
+   "wirkung": "Befund 'loch' (rueckprojektion.bauteil)"
+  },
   "tools/endmodell_tor.py:EINZEL_MAX": {
    "klasse": "B",
    "wert": 16,

@@ -13,7 +13,7 @@ import numpy as np
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T); sys.path.insert(0, T)
 import rueckprojektion as RP
 
-KLEIN = {"fehlt", "zu klein"}; GROSS = {"erfunden", "zu gross"}
+KLEIN = {"fehlt", "zu klein", "loch", "fein fehlt"}; GROSS = {"erfunden", "zu gross", "fein erfunden"}   # 30.11.: loch = Material fehlt (Modell-Loch, Foto Flaeche)
 MAX_FALSCH = 1     # Coordinator 29.11.: an V3/abgenommenen Teilen "keine bzw. hoechstens eine benannte Falschmeldung"
 
 
@@ -43,6 +43,11 @@ def neu_urteil(teile, zone, ref, bestand):
     U = RP.bauteile(teile, null=None if os.environ.get("PRUEFSATZ_OHNE_NULL") == "1" else "auto")   # 30.11.: Familienkorrektur Einzelteile
     e = U.get(zone) or dict(befunde=[], urteil="nicht gemessen")
     gv = RP.gepaart(ref.get(zone) or {}, teile.get(zone) or {}) if ref else dict(urteil="kein Urteil")
+    m = RP.familie(list(teile)).get(zone, 1)
+    if ref and m > 1:   # 30.11. Runde 3: Einzelteil gepaart grob UND fein (volle Aufloesung) = 2 m Tests je Gruppe -> k_familie(2 m, n)
+        kk = lambda n_, _m=2 * m: RP.k_familie(_m, n=n_)
+        gg = [RP.gepaart(ref.get(zone) or {}, teile.get(zone) or {}, k=kk, fein=fe) for fe in (False, True)]
+        gv = next((g for g in gg if g.get("urteil") == "schlechter"), gg[0])
     B = ((bestand.get("zonen") or {}).get(zone) or {}).get("f1")
     gb = RP.gepaart(B, teile.get(zone) or {}) if B else dict(urteil="kein Urteil")
     return dict(befunde=list(e.get("befunde") or []), urteil=e.get("urteil"), form=(e.get("form") or {}).get("seite"), gepaart_v3=gv.get("urteil"), richtung_v3=_richtung_gepaart(gv),

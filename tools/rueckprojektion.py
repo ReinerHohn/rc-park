@@ -149,9 +149,9 @@ def bauteil(je, fotos=None, null=None, m=1):
     out = dict(n=len(je), n_gut=len(gut), fotos_gut=gut, richtungen=ri, befunde=[],
                konstanten=dict(MIN_FOTOS=MIN_FOTOS, MIN_RICHTUNGEN=MIN_RICHTUNGEN, RICHTUNG_GRAD=RICHTUNG_GRAD, K=K, PRAEZ_SOLL=PRAEZ_SOLL))
     if len(gut) < MIN_FOTOS:
-        out.update(urteil="kein Urteil", grund=f"{len(gut)} gute Fotos < {MIN_FOTOS}"); return out
+        out.update(urteil="kein Urteil", grund=f"{len(gut)} gute Fotos < {MIN_FOTOS}", fotoauftrag="nicht messbar - Fotoauftrag (zu wenige Fotos mit Modellkante)"); return out
     if ri is not None and ri < MIN_RICHTUNGEN:
-        out.update(urteil="kein Urteil", grund=f"{ri} Blickrichtungen < {MIN_RICHTUNGEN} (gute Fotos {', '.join(gut)})"); return out
+        out.update(urteil="kein Urteil", grund=f"{ri} Blickrichtungen < {MIN_RICHTUNGEN} (gute Fotos {', '.join(gut)})", fotoauftrag="nicht messbar - Fotoauftrag (Blickrichtungen)"); return out
     W = np.array([werte(je[f]) for f in gut]); fe, er, f1 = (float(np.median(W[:, i])) for i in range(3))
     tf, te = toleranz(W[:, 0]), toleranz(W[:, 1])
     out.update(fehlt=round(fe, 4), erfunden=round(er, 4), f1=round(f1, 4), praez=round(1 - er, 4), toleranz=dict(fehlt=round(tf, 4), erfunden=round(te, 4)),
@@ -177,6 +177,13 @@ def bauteil(je, fotos=None, null=None, m=1):
             # 9 der 13 Falschmeldungen an V3, kein einziger zusaetzlicher Treffer. Daher nur Hinweis (Feld form), kein Befund, bis die Messung trennt.
             out["form_hinweis"] = "form falsch"
             out["form"] = dict(c_px=G["form_c_px"], c_m=G["form_c_m"], seite="Foto bauchiger als Modell" if G["form_c_px"] > 0 else "Modell bauchiger als Foto")
+            # 30.11. Runde 3: GEPAART je Kantenstueck (Modell- minus Foto-Kruemmung an denselben Punkten, kante_signiert.form_segmente) -> wieder Befund
+            if G.get("form_je_stueck"): out["befunde"].append("form falsch")
+        if G.get("loch_urteil") == "loch":   # 30.11.: Modell-Loch, wo das Foto Flaeche zeigt (innere Modellkanten ohne Fotokante) = Material fehlt
+            out["befunde"].append("loch"); out["loch"] = dict(anteil=G["loch_anteil"], schwelle=G["loch_schwelle"], n=G["loch_n"])
+    # 30.11. Runde 3 AUFLOESUNG: 'passt' ist nur ein Beleg, wenn eine druckbare Abweichung messbar gewesen waere (Schwelle <= Druckmass); sonst Fotoauftrag
+    if G and G.get("urteil") == "passt" and (G.get("schwelle_m") or 0) > DRUCK_MIN_M: out["fotoauftrag"] = f"Groessenschwelle {G['schwelle_m']} m > Druckmass {DRUCK_MIN_M:.3f} m"
+    if not G or G.get("urteil") == "kein Urteil": out.setdefault("fotoauftrag", "keine Aussenkante in >= 3 guten Fotos (Groesse nicht messbar)")
     out["urteil"] = "ERFUNDEN" if "erfunden" in out["befunde"] else "BELEGT"
     return out
 
@@ -194,28 +201,35 @@ def ausreisser(U, k=K_AUSREISSER):
     return sch
 
 
-def _wert(v, q):
-    if isinstance(v, (int, float)): return float(v) if q == "f1" else None          # Bestand speichert nur F1 je Foto
+def _wert(v, q, fein=False):
+    if isinstance(v, (int, float)): return float(v) if (q == "f1" and not fein) else None          # Bestand speichert nur F1 je Foto
+    if fein:   # 30.11.: volle Aufloesung (teil_fotoform Feinkanten), nur wenn Modell und Foto dort >= 50 Feinkantenpixel haben
+        if not isinstance(v, dict) or "praez_f" not in v or (v.get("mkf_px") or 0) < 50: return None
+        p, r = float(v["praez_f"]), float(v["recall_f"])
+        return dict(fehlt=1.0 - r, erfunden=1.0 - p, f1=(2 * p * r / (p + r) if p + r > 0 else 0.0))[q]
     if not _ist_foto("x", v): return None
     return dict(zip(("fehlt", "erfunden", "f1"), werte(v)))[q]
 
 
-def gepaart(alt, neu, k=K, min_fotos=MIN_FOTOS, nullrauschen=None, fotos=None):
+def gepaart(alt, neu, k=K, min_fotos=MIN_FOTOS, nullrauschen=None, fotos=None, fein=False):
     """alt/neu {foto: teil_fotoform-Eintrag | F1-Zahl} -> GEPAARTES Urteil auf dem GLEICHEN Fotosatz (Schnitt, optional auf fotos begrenzt):
     dict(urteil 'schlechter'|'besser'|'gleich'|'kein Urteil', d, se, schwelle, alt, neu, n, richtung {fehlt, erfunden} (Mittel neu-alt), fotos)."""
-    ff = sorted(f for f in set(alt) & set(neu) if (fotos is None or f in fotos) and _wert(alt[f], "f1") is not None and _wert(neu[f], "f1") is not None)
+    # 30.11.: fein=True = Feinkanten (volle Aufloesung, fuer Einzelteile); k darf eine Funktion k(n) sein (k_familie mit Student-t)
+    W_ = lambda v, q: _wert(v, q, fein)
+    ff = sorted(f for f in set(alt) & set(neu) if (fotos is None or f in fotos) and W_(alt[f], "f1") is not None and W_(neu[f], "f1") is not None)
     if len(ff) < min_fotos: return dict(urteil="kein Urteil", grund=f"{len(ff)} gemeinsame Fotos < {min_fotos}", n=len(ff), fotos=ff)
-    a = np.array([_wert(alt[f], "f1") for f in ff]); b = np.array([_wert(neu[f], "f1") for f in ff]); d = b - a
+    if callable(k): k = float(k(len(ff)))
+    a = np.array([W_(alt[f], "f1") for f in ff]); b = np.array([W_(neu[f], "f1") for f in ff]); d = b - a
     m = float(d.mean()); se = float(d.std(ddof=1) / math.sqrt(len(d))) if len(d) > 1 else 0.0
     nr = float(nullrauschen) if nullrauschen is not None else float(a.std(ddof=1) / math.sqrt(len(a))) * k   # Nullkontrolle: wie genau ist der alte Wert selbst bekannt
     schlechter = m < -k * se - 1e-9 and m < -nr
     u = "schlechter" if schlechter else ("besser" if m > k * se + 1e-9 and m > nr else "gleich")
     ri = {}
     for q in ("fehlt", "erfunden"):
-        dq = [_wert(neu[f], q) - _wert(alt[f], q) for f in ff if _wert(neu[f], q) is not None and _wert(alt[f], q) is not None]
+        dq = [W_(neu[f], q) - W_(alt[f], q) for f in ff if W_(neu[f], q) is not None and W_(alt[f], q) is not None]
         if len(dq) >= min_fotos: ri[q] = round(float(np.mean(dq)), 4)
     st = max(k * se, nr) / k
-    return dict(urteil=u, alt=round(float(a.mean()), 4), neu=round(float(b.mean()), 4), d=round(m, 4), se=round(se, 4), schwelle=round(-max(k * se, nr), 4),
+    return dict(urteil=u, metrik="fein" if fein else "grob", k=round(k, 3), alt=round(float(a.mean()), 4), neu=round(float(b.mean()), 4), d=round(m, 4), se=round(se, 4), schwelle=round(-max(k * se, nr), 4),
                 streuung=round(st, 4), abstand_streuung=round(m / st, 2) if st > 1e-9 else None, n=len(ff), richtung=ri, fotos=ff)
 
 

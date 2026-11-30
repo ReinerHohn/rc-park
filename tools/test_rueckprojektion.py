@@ -146,6 +146,25 @@ def main():
     U13 = RP.bauteile(t13, null=None)
     pruef("erfunden" in U13["g"]["befunde"] and not any("erfunden" in U13[f"g~{k}"]["befunde"] for k in range(16)),
           f"13d. knapp unter Soll: Gruppe meldet, 16 Einzelteile nicht (Familienkorrektur) ({U13['g']['befunde']}, {U13['g~0']['befunde']})")
+    # 14 RUNDE 3 (30.11.): Loch, Form nur je Kantenstueck, Feinkanten gepaart, Fotoauftrag statt 'passt'
+    def g14(**kw):
+        b = dict(d_px=0.0, d_m=0.0, m_je_px=0.01, n=200, px_je_m=100.0, schaerfe=100.0); b.update(kw); return b
+    def j14(**kw):
+        return {f"f{i}": dict(praez=0.8, recall=0.6, blick=blick(60 * i), sicht_px=1000, groesse=g14(**{k: (v(i) if callable(v) else v) for k, v in kw.items()})) for i in range(6)}
+    u_ = RP.bauteil(j14(innen_ohne_kante=lambda i: 0.85 + 0.01 * i, aussen_ohne_kante=0.1, n_innen_rand=200))
+    pruef("loch" in u_["befunde"], f"14a. innere Modellkanten ohne Fotokante (0,85 gegen Aussenrand 0,1) -> Befund loch ({u_['befunde']}, {u_.get('loch')})")
+    u_ = RP.bauteil(j14(innen_ohne_kante=0.15, aussen_ohne_kante=0.1, n_innen_rand=200))
+    pruef("loch" not in u_["befunde"], f"14b. innen wie aussen -> kein loch ({u_['befunde']})")
+    u_ = RP.bauteil(j14(form_c_px=lambda i: 4.0 + 0.1 * i)); u2 = RP.bauteil(j14(form_c_px=lambda i: 4.0 + 0.1 * i, form_n_stuecke=2))
+    pruef("form falsch" not in u_["befunde"] and u_.get("form_hinweis") and "form falsch" in u2["befunde"],
+          f"14c. Form nur je Kantenstueck als Befund (ganzer Umriss {u_['befunde']}/{u_.get('form_hinweis')}, je Stueck {u2['befunde']})")
+    al = {f"f{i}": dict(praez=0.8, recall=0.6, praez_f=0.6, recall_f=0.7 + 0.01 * (i % 2), mkf_px=300) for i in range(6)}
+    ne = {f"f{i}": dict(praez=0.8, recall=0.6, praez_f=0.6, recall_f=0.4 + 0.01 * (i % 3), mkf_px=300) for i in range(6)}
+    g1, g2 = RP.gepaart(al, ne), RP.gepaart(al, ne, fein=True, k=lambda n_: RP.k_familie(8, n=n_))
+    pruef(g1["urteil"] == "gleich" and g2["urteil"] == "schlechter" and g2["richtung"].get("fehlt", 0) > 0.2,
+          f"14d. Feinkanten gepaart sehen fehlende Ziffern (grob {g1['urteil']}, fein {g2['urteil']} {g2.get('richtung')}, k {g2.get('k')})")
+    u_ = RP.bauteil(j14(d_m=lambda i: 0.3 * (i - 2.5) / 2.5))
+    pruef(u_.get("fotoauftrag") and not u_["befunde"], f"14e. Groessenschwelle > Druckmass: kein 'passt'-Beleg, Fotoauftrag ({u_.get('fotoauftrag')})")
     # 10
     src =open(os.path.join(T, "versuche", "dreiervergleich_1128", "dreiervergleich.py")).read()
     pruef('__import__("rueckprojektion").bauteil(' in src and '__import__("rueckprojektion").gepaart(' in src, "10. dreiervergleich rechnet mit rueckprojektion.bauteil + gepaart")

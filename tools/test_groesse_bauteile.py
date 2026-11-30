@@ -59,4 +59,30 @@ R = AB.urteilen(B, Z, {"zone_a": dict(f1=0.8, n=5, groesse=G)})
 pruef(R["bauteile"][0].get("groesse", {}).get("urteil") == "zu klein" and "teil_a" in R["naechste_teilbau"] and R["groesse"],
       f"Abdeckungs-Tor: Feld groesse {R['bauteile'][0].get('groesse', {}).get('urteil')}, naechste_teilbau {R['naechste_teilbau']}")
 
+# 5. FORM GEPAART je Kantenstueck (30.11.): Turmdach als Umriss. Kegel = gerade Flanken, Haube = nach aussen gewoelbte Flanken (Bogenhoehe 4 px).
+def dach(art, spitze=0.0, S=8):
+    Y, X = np.mgrid[0:H * S, 0:W * S] / S - 0.5 + 0.5 / S
+    t = np.clip((Y - 40.0 - spitze) / (160.0 - 40.0 - spitze), 0, 1)              # 0 an der Spitze, 1 an der Traufe
+    b = 60.0 * t + (4.0 * 4 * t * (1 - t) if art == "haube" else 0.0)            # halbe Breite; Haube: Bogen 4 px in Flankenmitte
+    m = (Y >= 40.0 + spitze) & (Y <= 160.0) & (np.abs(X - CX) <= b)
+    return cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
+def form(modell, foto_):
+    fin_ = dach(modell) > 0.5; d_ = np.where(fin_, 10.0, np.inf)
+    return KS.messen(dach(foto_) * 120 + 60, fin_, fin_, d_, d_.copy(), f_px=1000.0)
+e1, e2 = form("kegel", "haube"), form("haube", "haube")
+pruef(e1 and e2 and e1.get("form_c_px", 0) > 1.5 and abs(e2.get("form_c_px", 9)) < 0.8,
+      f"Form je Kantenstueck: Kegel-Modell gegen Haube-Foto c {e1 and e1.get('form_c_px')} px (soll > 1,5), Haube gegen Haube {e2 and e2.get('form_c_px')} (soll ~0)")
+fin_ = dach("kegel") > 0.5; d_ = np.where(fin_, 10.0, np.inf)
+e3 = KS.messen(cv2.resize((dach("kegel", spitze=6.0) > 0.5).astype(np.float32), (W, H)) * 120 + 60, fin_, fin_, d_, d_.copy(), f_px=1000.0)
+pruef(e3 and abs(e3.get("form_c_px", 9)) < 0.8, f"Spitze 6 px versetzt, Flanken gerade: Stueck-c {e3 and e3.get('form_c_px')} (soll ~0; ganzer Umriss {e3 and e3.get('form_c_px_ganz')})")
+
+# 6. LOCH (30.11.): Modell hat eine Vertiefung (innerer Tiefensprung), das Foto zeigt glatte Flaeche -> innen_ohne_kante hoch; Foto mit Kante -> niedrig
+fin_ = np.hypot(yy - CY, xx - CX) <= 40; d_ = np.where(fin_, 10.0, np.inf); md_ = d_.copy(); loch = (np.abs(yy - CY) < 12) & (np.abs(xx - CX) < 20); md_[loch] = 10.5; d_l = d_.copy(); d_l[loch] = 10.5
+vis_ = fin_ & ~loch
+e4 = KS.messen(foto(40), fin_, vis_, d_l, md_, f_px=1000.0)
+im5 = foto(40).copy(); im5[loch] -= 40
+e5 = KS.messen(im5, fin_, vis_, d_l, md_, f_px=1000.0)
+pruef(e4 and e5 and e4.get("innen_ohne_kante", 0) > 0.8 and e5.get("innen_ohne_kante", 1) < 0.2,
+      f"Loch im Modell: Foto glatt innen_ohne_kante {e4 and e4.get('innen_ohne_kante')} (soll > 0,8), Foto mit Vertiefung {e5 and e5.get('innen_ohne_kante')} (soll < 0,2)")
+
 print("FEHLER:", len(FEHL)); sys.exit(1 if FEHL else 0)
