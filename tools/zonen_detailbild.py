@@ -28,7 +28,7 @@ def projizieren(K, P):
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--objekt", required=True); ap.add_argument("--zonen", required=True); ap.add_argument("--ergebnis")
     ap.add_argument("--stl", action="append", required=True); ap.add_argument("--nur", required=True); ap.add_argument("--fotos", type=int, default=2)
-    ap.add_argument("--aus", required=True); ap.add_argument("--faktor", type=float, default=0.087); ap.add_argument("--hoehe", type=int, default=360); ap.add_argument("--fotos_dir")
+    ap.add_argument("--aus", required=True); ap.add_argument("--faktor", type=float, default=0.087); ap.add_argument("--hoehe", type=int, default=360); ap.add_argument("--fotos_dir"); ap.add_argument("--nur_fotos", help="Komma-Liste: genau diese Fotos zeigen")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); obj = json.load(open(objp)); r0 = os.path.dirname(os.path.dirname(od))
     fd = a.fotos_dir or obj.get("fotos_dir"); fd = fd if os.path.isabs(fd) else os.path.join(r0, fd)
@@ -41,6 +41,7 @@ def main(argv=None):
     for z in a.nur.split(","):
         g = Z[z]["geo"]; P = kasten_ecken(g); n3 = np.r_[np.asarray(g["n"], float), 0.0]; mitte = P.mean(0)
         kand = list(((E.get(z) or {}).get("modelle") or {}).get(stls[0][0], {}).get("f1_je_foto", {}).keys()) or Z[z].get("fotos") or []
+        if a.nur_fotos: kand = [f for f in a.nur_fotos.split(",")]
         wert = []
         for f in kand:
             if f not in kams: continue
