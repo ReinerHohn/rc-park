@@ -25,5 +25,9 @@ if [ -r $PP/profile ]; then echo "Profil: $(cat $PP/profile)  (Auswahl: $(cat $P
 N=$(ls /lib/modules | grep '^[0-9]' | sort -V | tail -1); [ "$N" != "$K" ] && echo "HINWEIS: neuerer Kernel $N installiert - fuer ihn Modul bauen+signieren, bevor du dorthin neu startest (oder pruefen, ob er 8C77 selbst kennt)."
 # 5) MOK-Schluessel noch eingetragen? (Signer des Moduls)
 S=$(modinfo -F signer hp-wmi 2>/dev/null); [ -n "$S" ] && { mokutil --list-enrolled 2>/dev/null | grep -q "Subject: CN=$S" || warn "Signer-Schluessel '$S' nicht in der MOK-Liste (mokutil --import noetig)."; }
+# 6) 30.11.2026: Firmware setzte 28.11. MSR-PL2 auf 31 W, Regler pruefte nur PL1 -> 2 Tage Deckel 31 W (Nutzer: "alle Kerne 100 %, Luefter laeuft kaum").
+R=/sys/class/powercap/intel-rapl:0; p1=$(( $(cat $R/constraint_0_power_limit_uw) / 1000000 )); p2=$(( $(cat $R/constraint_1_power_limit_uw) / 1000000 ))
+echo "RAPL PL1 ${p1} W, PL2 ${p2} W"; [ "$p2" -lt 50 ] && warn "PL2 nur ${p2} W - CPU gedrosselt (Regler laeuft? systemctl status cpu_leistung_regler)"
+systemctl is-active --quiet cpu_leistung_regler || warn "cpu_leistung_regler laeuft nicht (sudo systemctl restart cpu_leistung_regler)"
 [ $F = 0 ] && echo "hp-wmi-Modul: OK" || echo "-> Details: modelle/CPU_LEISTUNG.md Abschnitt 6"
 exit $F
