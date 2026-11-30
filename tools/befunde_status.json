@@ -222,6 +222,16 @@
    "verlauf": [
     "2026-11-30T16:41+01:00 offen->in_arbeit GPU-Agent gestartet 30.11. (Worktree), Profil+Port uhr_variante/dachflaeche/bauen, Gleichheitsbeleg verlangt"
    ]
+  },
+  {
+   "id": "AF1",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "Abweichungsfinder Runde 2 selbst: Befunde ohne Bauteil-Zuordnung (nur xyz, nur 'ungeprueft' nennt Element); Verdeckung durch Vordergrundhaeuser nicht ausgeblendet -> West-Uebersicht commons_orig2__084: #43/50/51/53/67/75 liegen auf Nachbarhaeusern, Modellumriss rechts vom Turm ueber Haeusern",
+   "erstellt": "2026-11-30T16:46+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
