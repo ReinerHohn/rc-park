@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""stufen_spur_cache.py - STUFEN-CACHE fuer JEDE Kettenstufe ueber die Datei-Spur (30.11.2026, Laufzeit Phase 2; Nutzer 30.11.: "Wir muessen deutlich schneller werden").
+Schalter RCPARK_STUFEN_CACHE=1 in tools/gesamtkette.py (_lauf_einmal), Standard AUS bis ein Bitgleich-Lauf (tools/lauf_bitgleich.py) Treffer + gleiche Ausgaben belegt.
+WARUM: Stufen rechnen nach Neustart/Wiederholung mit denselben Eingaben neu (1128c/d: bauplan_oeffnungen_aussen 243+214 s, bauplan_ebenen 268+242 s doppelt,
+a/b/c je wolken_vereinen ~5 min; Doku/projekt/pipeline/stufen_graph.md 'groesster ungenutzter Hebel'). Derselbe Spur-Schluessel wie tools/bau_cache.py, je Stufe.
+WIE: Stufe ohne Treffer laeuft unter strace (tools/datei_spur.py, ohnehin bei RCPARK_STUFEN_SPUR=1). Eintrag = Befehl + Umgebung (ohne fluechtige/Schalter-Variablen)
++ JEDE gelesene Datei (Inhalt-sha1; Bibliotheken/venvs Groesse+mtime) + nur gepruefte Dateien (Datei: Groesse + Inhalt bis STAT_INHALT_MB, sonst Groesse+mtime;
+Ordner: 'd'), vergeblich gesuchte Pfade, gelistete Ordner (Namensliste) -> Ausgaben (Inhalt als blobs/<sha1>, Verknuepfungen als Ziel), geloeschte Dateien,
+rc und stdout der Stufe. Treffer: alles stimmt -> Ausgaben atomar zurueck (neue mtime, 'frisch' gilt), Geloeschtes loeschen, stdout + rc wie damals (die Kette
+liest stdout, z. B. 'ERGEBNIS:' der Bauten) - Stufe NICHT gerechnet. KEIN Eintrag (Grund in der Kettenzeile), wenn: rc nicht ok, Zeitlimit, Stufe liest und
+ueberschreibt dieselbe Datei (auch Anhaengen/O_RDWR, datei_spur 30.11.: jsonl-Verlaeufe), liest Kettenbericht/-log (befundliste, tauschtest, laufzeit),
+eine Eingabe wurde waehrend der Stufe geaendert (fremder Schreiber, z. B. Parallelgruppe), Ausgaben > MAX_EINTRAG_GB, Platz < MIN_FREI_GB.
+ANNAHME (30.11.): nur gepruefte (stat) Dateien zaehlen ueber Inhalt statt mtime - zurueckgeschriebene Ausgaben bekommen eine neue mtime, die Reihenfolge 'neuer als'
+bleibt wie bei einem echten Lauf (Treffer schreibt in Kettenreihenfolge). Hash-Merker je Pfad (Groesse, mtime_ns, inode) spart erneutes Lesen grosser Eingaben.
+Ablage: RCPARK_STUFEN_CACHE_DIR_SPUR (Standard /media/oem/rcdaten/rc-park_tmp/stufen_spur_cache)/{<stufe>/<id>.json, blobs/<sha1>}, je Stufe MAX_EINTRAEGE,
+gesamt MAX_GB (aelteste weg). Verwandt/Vorlaeufer: tools/bau_cache.py (Bau, gleicher Schluessel), tools/stufen_cache.py (draehte, Eingaben von Hand),
+tools/datei_spur.py, tools/lauf_bitgleich.py, tools/kette_probe_ns.sh (Probelauf mit echten Pfaden). Test: tools/test_stufen_spur_cache.py. Nur Standardbibliothek.
+CLI: stufen_spur_cache.py zeigen [<stufe>]   (Eintraege + ob sie jetzt treffen wuerden)"""
+import os, re, sys, json, time, shutil, hashlib, tempfile, threading
+
+T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+import bau_cache as BC
+
+SCHALTER = "RCPARK_STUFEN_CACHE"
+MAX_EINTRAEGE = 3             # je Stufe
+MAX_GB = 80                   # alle Stufen zusammen (rcdaten: 534 GB frei am 30.11.)
+MAX_EINTRAG_GB = 8            # eine Stufe (wolken_vereinen ~1,4 GB)
+MIN_FREI_GB = 15
+STAT_INHALT_MB = 256          # nur gepruefte Dateien bis zu dieser Groesse ueber Inhalt, groessere ueber Groesse+mtime
+BERICHT_NAMEN = ("gesamtkette_bericht.json", "gesamtkette.log")
+# zusaetzlich zu bau_cache.UMGEBUNG_FLUECHTIG: Schalter, die nur Reihenfolge/Cache/Spur steuern (sonst wuerde jeder Schalterwechsel alles verfehlen)
+FLUECHTIG_EXTRA = re.compile(r"^(RCPARK_STUFEN_\w+|RCPARK_BAU_CACHE\w*|RCPARK_PARALLEL_BEDARF|RCPARK_SPUR_\w+|PYTHONUNBUFFERED)$")
+_SPERRE = threading.RLock()     # Faeden einer Parallelgruppe: Merker + Blob-Aufraeumen
+_HASH = {}                    # pfad -> (groesse, mtime_ns, inode, sha1)
+
+
+def an(env=None): return (os.environ if env is None else env).get(SCHALTER) == "1"
+
+
+def ablage(env=None):
+    env = os.environ if env is None else env
+    return env.get("RCPARK_STUFEN_CACHE_DIR_SPUR") or "/media/oem/rcdaten/rc-park_tmp/stufen_spur_cache"
+
+
+def _sicher(name): return re.sub(r"[^A-Za-z0-9_.-]", "_", name)[:80]
+
+
+def umgebung(env):
+    return {k: v for k, v in BC.umgebung(env).items() if not FLUECHTIG_EXTRA.match(k)}
+
+
+def schluessel(cmd, env):
+    return hashlib.sha1(json.dumps([list(cmd), umgebung(env)], sort_keys=True).encode("utf-8", "surrogateescape")).hexdigest()
+
+
+def sha(p):
+    """Inhalt-sha1 mit Merker (Groesse, mtime_ns, inode unveraendert -> gemerkter Wert)."""
+    s = os.stat(p); m = (s.st_size, s.st_mtime_ns, s.st_ino)
+    with _SPERRE: h = _HASH.get(p)
+    if h and h[:3] == m: return h[3]
+    v = BC._sha(p)
+    with _SPERRE: _HASH[p] = m + (v,)
+    return v
+
+
+def _stat_wert(p):
+    if os.path.islink(p): return ["l", os.readlink(p)]
+    if os.path.isdir(p): return ["d"]
+    if not os.path.isfile(p): return None
+    if p.startswith(BC.STAT_STATT_HASH): s = os.stat(p); return ["m", s.st_size, s.st_mtime_ns]
+    s = os.stat(p)
+    return ["i", s.st_size, sha(p)] if s.st_size <= STAT_INHALT_MB * 2**20 else ["m", s.st_size, s.st_mtime_ns]
+
+
+def abweichung(E):
+    """None = alles wie beim Eintrag, sonst erster Grund."""
+    for p, s in E["eingaben"].items():
+        if not os.path.isfile(p): return f"Eingabe fehlt: {p}"
+        if os.path.getsize(p) != s[0]: return f"Eingabe geaendert (Groesse): {p}"
+        if sha(p) != s[1]: return f"Eingabe geaendert (Inhalt): {p}"
+    for p, s in E["nur_stat"].items():
+        try: w = _stat_wert(p)
+        except OSError: w = None
+        if w != s: return f"gepruefte Datei/Ordner geaendert: {p}"
+    for p in E["fehlend"]:
+        if os.path.lexists(p): return f"neu vorhanden (vorher gesucht, fehlte): {p}"
+    for p, h in E["gelistet"].items():
+        if BC._liste(p, E["ausgaben"]) != h: return f"Verzeichnisinhalt geaendert: {p}"
+    return None
+
+
+def _eintraege(name, env=None):
+    d = os.path.join(ablage(env), _sicher(name)); L = []
+    for n in (os.listdir(d) if os.path.isdir(d) else []):
+        if n.endswith(".json"):
+            try: L.append(json.load(open(os.path.join(d, n))))
+            except Exception: pass
+    return sorted(L, key=lambda e: -e.get("zeit", 0))
+
+
+def suchen(name, cmd, env=None):
+    """-> (Eintrag | None, Gruende je geprueftem Eintrag)."""
+    env = os.environ if env is None else env; k = schluessel(cmd, env); gr = []
+    for E in _eintraege(name, env):
+        if E.get("schluessel") != k: gr.append(f"{E['id']}: anderer Befehl/Umgebung"); continue
+        try: a = abweichung(E)
+        except OSError as x: a = f"Pruefung gescheitert: {x}"
+        if a is None: return E, gr
+        gr.append(f"{E['id']}: {a}")
+    return None, gr
+
+
+def wiederherstellen(E, env=None):
+    """Ausgaben an ihren Ort (atomar per os.replace, neue mtime), Verknuepfungen neu, Geloeschtes loeschen. -> stdout der Stufe."""
+    bl = os.path.join(ablage(env), "blobs")
+    for p, s in E["ausgaben"].items():
+        if s == "d": os.makedirs(p, exist_ok=True); continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        if isinstance(s, list) and s[0] == "l":
+            tmp = os.path.join(os.path.dirname(p), f".stufen_cache_l_{os.getpid()}_{threading.get_ident()}")
+            if os.path.lexists(tmp): os.remove(tmp)
+            os.symlink(s[1], tmp); os.replace(tmp, p); continue
+        if os.path.isdir(p) and not os.path.islink(p): raise OSError(f"Ausgabe {p} ist jetzt ein Ordner")
+        fd, tmp = tempfile.mkstemp(prefix=".stufen_cache_", dir=os.path.dirname(p)); os.close(fd)
+        shutil.copyfile(os.path.join(bl, s), tmp); os.chmod(tmp, E.get("rechte", {}).get(p, 0o644)); os.replace(tmp, p)
+    for p in E["geloescht"]:
+        if os.path.islink(p) or os.path.isfile(p): os.remove(p)
+    with open(os.path.join(bl, E["stdout"]), errors="replace") as f: return f.read()
+
+
+def _frei_gb(p):
+    try: st = os.statvfs(p); return st.f_bavail * st.f_frsize / 2**30
+    except OSError: return 0.0
+
+
+def _blob(bl, p=None, text=None):
+    if text is not None:
+        s = hashlib.sha1(text.encode("utf-8", "surrogateescape")).hexdigest(); z = os.path.join(bl, s)
+        if not os.path.exists(z): open(z + ".tmp", "w", errors="surrogateescape").write(text); os.replace(z + ".tmp", z)
+        return s
+    s = sha(p); z = os.path.join(bl, s)
+    if not os.path.exists(z): shutil.copyfile(p, z + f".{os.getpid()}.tmp"); os.replace(z + f".{os.getpid()}.tmp", z)
+    return s
+
+
+def speichern(name, cmd, env, Z, t0, rc, stdout):
+    """Zusammenfassung der Spur (datei_spur.zusammenfassen, VOLL - auch Bibliotheken) -> Eintrag. -> (id | None, Grund)."""
+    env = os.environ if env is None else env
+    if Z is None: return None, "keine Spur (strace fehlt oder aeussere Spur aktiv)"
+    if Z["lesen_vor_schreiben"]: return None, f"liest und ueberschreibt dieselbe Datei ({Z['lesen_vor_schreiben'][0]}) - Stand nicht wiederholbar"
+    b = [p for p in Z["eingaben"] + Z["nur_stat"] if os.path.basename(p) in BERICHT_NAMEN]
+    if b: return None, f"liest Kettenbericht/-log ({b[0]}) - aendert sich in jedem Lauf"
+    gb = sum(os.path.getsize(p) for p in Z["ausgaben"] if os.path.isfile(p) and not os.path.islink(p)) / 2**30
+    if gb > MAX_EINTRAG_GB: return None, f"Ausgaben {gb:.1f} GB > {MAX_EINTRAG_GB} GB"
+    ab = ablage(env); bl = os.path.join(ab, "blobs"); os.makedirs(bl, exist_ok=True); os.makedirs(os.path.join(ab, _sicher(name)), exist_ok=True)
+    if _frei_gb(ab) - gb < MIN_FREI_GB: return None, f"unter {MIN_FREI_GB} GB frei auf {ab}"
+    ein, nst = {}, {}
+    for p in Z["eingaben"]:
+        if not os.path.isfile(p): continue
+        if p.startswith(BC.STAT_STATT_HASH): nst[p] = _stat_wert(p); continue
+        if os.path.getmtime(p) >= t0: return None, f"Eingabe {p} waehrend der Stufe geaendert (fremder Schreiber?)"
+        ein[p] = [os.path.getsize(p), sha(p)]
+    for p in Z["nur_stat"]:
+        try: w = _stat_wert(p)
+        except OSError: w = None
+        if w is not None: nst[p] = w
+    aus, rechte = {}, {}
+    for p in Z["ausgaben"]:
+        if os.path.islink(p): aus[p] = ["l", os.readlink(p)]; continue
+        if os.path.isdir(p): aus[p] = "d"; continue
+        if not os.path.isfile(p): continue
+        aus[p] = _blob(bl, p); rechte[p] = os.stat(p).st_mode & 0o7777
+    E = dict(id=time.strftime("%Y%m%d_%H%M%S") + "_" + os.urandom(3).hex(), zeit=time.time(), stufe=name, cmd=list(cmd), schluessel=schluessel(cmd, env),
+             eingaben=ein, nur_stat=nst, fehlend=[p for p in Z["fehlend"] if not os.path.lexists(p)],
+             gelistet={p: BC._liste(p, aus) for p in Z["gelistet"] if BC._liste(p, aus) is not None}, ausgaben=aus, rechte=rechte,
+             geloescht=[p for p in Z["geloescht"] if not os.path.lexists(p)], rc=rc, stdout=_blob(bl, text=stdout or ""), gb=round(gb, 3), lauf_s=round(time.time() - t0, 1))
+    pj = os.path.join(ab, _sicher(name), E["id"] + ".json"); json.dump(E, open(pj + ".tmp", "w")); os.replace(pj + ".tmp", pj)
+    try: _aufraeumen(name, env)                                               # Blob-Loeschen nur > 1 h alt (laufende speichern() anderer Faeden/Prozesse)
+    except OSError: pass
+    return E["id"], f"{len(ein)} Eingaben, {len(nst)} gepruefte, {len(E['fehlend'])} fehlend, {len(E['gelistet'])} Listen, {len(aus)} Ausgaben ({gb:.2f} GB)"
+
+
+def _aufraeumen(name, env=None):
+    ab = ablage(env)
+    with _SPERRE:
+        for e in _eintraege(name, env)[MAX_EINTRAEGE:]:
+            try: os.remove(os.path.join(ab, _sicher(name), e["id"] + ".json"))
+            except OSError: pass
+        alle = []
+        for d in os.listdir(ab):
+            if d != "blobs" and os.path.isdir(os.path.join(ab, d)):
+                for n in os.listdir(os.path.join(ab, d)):
+                    if n.endswith(".json"):
+                        try: alle.append((json.load(open(os.path.join(ab, d, n))), os.path.join(ab, d, n)))
+                        except Exception: pass
+        alle.sort(key=lambda x: -x[0].get("zeit", 0)); gb = 0.0; behalten = set()
+        for e, pj in alle:
+            gb += e.get("gb", 0)
+            if gb > MAX_GB and pj != alle[0][1]:
+                try: os.remove(pj)
+                except OSError: pass
+            else: behalten |= {s for s in e["ausgaben"].values() if isinstance(s, str) and s != "d"} | {e["stdout"]}
+        bl = os.path.join(ab, "blobs")
+        for b in os.listdir(bl):
+            if b not in behalten and not b.endswith(".tmp") and time.time() - os.path.getmtime(os.path.join(bl, b)) > 3600:   # junge Blobs: Eintrag evtl. gerade im Entstehen
+                try: os.remove(os.path.join(bl, b))
+                except OSError: pass
+
+
+def main(a):
+    if a and a[0] == "zeigen":
+        ab = ablage(); namen = a[1:] or sorted(d for d in (os.listdir(ab) if os.path.isdir(ab) else []) if d != "blobs")
+        for n in namen:
+            for E in _eintraege(n):
+                print(n, E["id"], f"{len(E['eingaben'])} Eingaben, {len(E['ausgaben'])} Ausgaben, {E['gb']} GB, Lauf {E.get('lauf_s')} s:", abweichung(E) or "PASST (Treffer)")
+        return 0
+    print(__doc__); return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

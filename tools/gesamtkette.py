@@ -170,21 +170,37 @@ def _code_stand_stufe(name, cmd):
     except Exception as x: return dict(werkzeuge_lauf=w, code_stand_fehler=f"{type(x).__name__}: {x}"[:200])
 
 
-def _spur_vorher(B, name):
+def _scache_an():
+    """30.11.2026 STUFEN-CACHE (Schalter RCPARK_STUFEN_CACHE=1, Standard AUS; tools/stufen_spur_cache.py): je Stufe Treffer -> Ausgaben + stdout zurueck statt rechnen."""
+    return os.environ.get("RCPARK_STUFEN_CACHE") == "1" and not _TB and os.environ.get("RCPARK_SPUR_AKTIV") != "1"
+
+
+def _spur_vorher(B, name, erzwingen=False):
     """28.11.2026 STUFEN-SPUR (Schalter RCPARK_STUFEN_SPUR=1, Standard AUS; nur Messlaeufe): Stufe unter strace (tools/datei_spur.py) -> Pfad der rohen Spur, sonst None.
     Ergebnis je Stufe eine Zeile in RCPARK_STUFEN_SPUR_AUS (Standard <daten>/stufen_spur.jsonl) -> tools/stufen_graph.py (echte Lese-/Schreibmengen, unabhaengige Stufen)."""
-    if os.environ.get("RCPARK_STUFEN_SPUR") != "1" or _TB: return None
+    if (os.environ.get("RCPARK_STUFEN_SPUR") != "1" and not erzwingen) or _TB: return None
     if not __import__("datei_spur").verfuegbar() or os.environ.get("RCPARK_SPUR_AKTIV") == "1": return None
     import tempfile
     fd, p = tempfile.mkstemp(prefix=f"spur_{re.sub(r'[^A-Za-z0-9_]', '_', name)[:40]}_", suffix=".txt", dir="/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan/rc-park_tmp") else None); os.close(fd)
     return p
 
 
-def _spur_nachher(B, name, sp, e):
-    """Rohe Spur -> Zusammenfassung (Bibliotheken/venvs weg) -> eine jsonl-Zeile; rohe Datei loeschen. Nie ein Kettenfehler."""
+def _spur_nachher(B, name, sp, e, cache=None):
+    """Rohe Spur -> Zusammenfassung (Bibliotheken/venvs weg) -> eine jsonl-Zeile; rohe Datei loeschen. Nie ein Kettenfehler.
+    cache = (cmd, t0, stdout) bei RCPARK_STUFEN_CACHE=1: volle Zusammenfassung -> Eintrag (tools/stufen_spur_cache.speichern), nur wenn die Stufe ok war."""
     try:
         import datei_spur as DS_
-        Z_ = DS_.zusammenfassen(DS_.lesen(sp), ohne=("/tmp",)); weg_ = ("/usr/", "/lib/", "/etc/", "/opt/", os.path.expanduser("~/.venvs/"), "/media/oem/scan/venv-", os.path.expanduser("~/.cache/"))
+        Z_ = DS_.zusammenfassen(DS_.lesen(sp), ohne=("/tmp",))
+        if cache is not None:
+            if e.get("ok") and e.get("rc") != 124:
+                try:
+                    t_c = time.time(); i_, g_ = __import__("stufen_spur_cache").speichern(name, cache[0], os.environ, Z_, cache[1], e.get("rc"), cache[2])
+                    e["cache"] = ("eintrag " + i_) if i_ else ("kein Eintrag: " + g_)[:200]; e["cache_s"] = round(time.time() - t_c, 1)
+                except Exception as x: e["cache"] = f"kein Eintrag: {type(x).__name__} {x}"[:200]
+            else: e["cache"] = "kein Eintrag: Stufe nicht ok"
+            print(f"    STUFEN-CACHE {name}: {e['cache']}" + (f" ({e['cache_s']} s)" if "cache_s" in e else ""), flush=True)
+        if os.environ.get("RCPARK_STUFEN_SPUR") != "1": return
+        weg_ = ("/usr/", "/lib/", "/etc/", "/opt/", os.path.expanduser("~/.venvs/"), "/media/oem/scan/venv-", os.path.expanduser("~/.cache/"))
         Z_ = {k: [p for p in v if not p.startswith(weg_)] for k, v in Z_.items()}
         aus = os.environ.get("RCPARK_STUFEN_SPUR_AUS") or os.path.join(os.path.dirname(B["_pfad"]), "stufen_spur.jsonl")
         with open(aus, "a") as f: f.write(json.dumps(dict(stufe=name, start=e.get("start"), sekunden=e.get("sekunden"), rc=e.get("rc"), **Z_), ensure_ascii=False) + "\n")
@@ -209,8 +225,19 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
-        sp_ = _spur_vorher(B, name)                                                                   # 28.11.2026 RCPARK_STUFEN_SPUR=1: Lese-/Schreibmenge je Stufe (tools/datei_spur.py)
-        p = subprocess.Popen(cmd if not sp_ else __import__("datei_spur").befehl(cmd, sp_), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True,
+        sc_ = _scache_an(); tr_ = None
+        if sc_:                                                                                       # 30.11.2026 RCPARK_STUFEN_CACHE=1: Treffer -> nicht rechnen
+            try:
+                import stufen_spur_cache as SSC_
+                t_c = time.time(); E_, gr_ = SSC_.suchen(name, cmd)
+                if E_ is not None: tr_ = (E_, SSC_.wiederherstellen(E_), round(time.time() - t_c, 1))
+                else: print(f"    STUFEN-CACHE {name}: rechnen ({'; '.join(gr_[:2]) if gr_ else 'kein Eintrag'}; Pruefung {time.time() - t_c:.1f} s)"[:400], flush=True)
+            except Exception as x: tr_ = None; print(f"    STUFEN-CACHE {name}: rechnen (Pruefung/Zurueckschreiben gescheitert: {type(x).__name__} {x})"[:300], flush=True)
+        if tr_ is not None:
+            z_ = f"STUFEN-CACHE {name}: TREFFER {tr_[0]['id']} - Eingaben unveraendert, {len(tr_[0]['ausgaben'])} Ausgaben + stdout + rc {tr_[0]['rc']} zurueck in {tr_[2]} s (damals {tr_[0].get('lauf_s')} s gerechnet); NICHT neu gerechnet"
+            print("    " + z_, flush=True); L.write(z_ + "\n" + tr_[1]); L.flush(); teile = [tr_[1]]; sp_ = None
+        sp_ = None if tr_ is not None else _spur_vorher(B, name, erzwingen=sc_)                     # 28.11.2026 RCPARK_STUFEN_SPUR=1: Lese-/Schreibmenge je Stufe (tools/datei_spur.py)
+        p = None if tr_ is not None else subprocess.Popen(cmd if not sp_ else __import__("datei_spur").befehl(cmd, sp_), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True,
                              env=None if not sp_ else dict(os.environ, **{__import__("datei_spur").SPUR_AKTIV: "1"}))
         def _stop():
             abgelaufen.append(1)
@@ -220,16 +247,18 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
                 except subprocess.TimeoutExpired: pass
                 os.killpg(p.pid, signal.SIGKILL)
             except ProcessLookupError: pass
-        uhr = threading.Timer(timeout, _stop); uhr.daemon = True; uhr.start()
-        for z in p.stdout: teile.append(z); L.write(z); L.flush()
-        p.wait(); uhr.cancel()
+        if p is not None:
+            uhr = threading.Timer(timeout, _stop); uhr.daemon = True; uhr.start()
+            for z in p.stdout: teile.append(z); L.write(z); L.flush()
+            p.wait(); uhr.cancel()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
-    r = _Erg(p.returncode if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
+    r = _Erg((p.returncode if p is not None else tr_[0]["rc"]) if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
     e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), start=round(t0, 1), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [], **cs_)
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
-    if sp_: _spur_nachher(B, name, sp_, e)
+    if tr_ is not None: e["cache"] = "treffer " + tr_[0]["id"]; e["cache_s"] = tr_[2]
+    if sp_: _spur_nachher(B, name, sp_, e, cache=(cmd, t0, r.stdout) if sc_ else None)
     B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B)
     print(f"    rc {r.returncode} ({e['sekunden']} s) {' | '.join(e['ende'])[:300]}", flush=True); return r.returncode, r.stdout
 
