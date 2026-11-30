@@ -601,8 +601,14 @@ def _iou(a, b):
     return s / max((a["u1"] - a["u0"]) * (a["z1"] - a["z0"]) + (b["u1"] - b["u0"]) * (b["z1"] - b["z0"]) - s, 1e-9)
 
 
-def tueren(oeff, oeff_auto, fenster):
-    """Geschlossene Tueren aus oeffnungen_aussen.json: klasse 'tuer', flach (kein Durchblick), keine gebaute Oeffnung und kein Fenster an der Stelle."""
+def tueren(oeff, oeff_auto, fenster, bestand=None, rp=None, nicht=None):
+    """Geschlossene Tueren aus oeffnungen_aussen.json: klasse 'tuer', flach (kein Durchblick), keine gebaute Oeffnung und kein Fenster an der Stelle.
+    BESTANDSSCHUTZ (30.11.2026, Kette 1129c-1130b, Tuer Treppenturm Nord f04 F1 0,727 -> 0,28): 'flach' ist die WEICHE Schwelle oeffnungen_wandbild
+    --loch_stufe 0,06 m auf dem Parallaxen-Sweep (Schritt 0,02 m) - die Tuer kippte von Tiefe 0,04 (1129a) auf 0,06 (Ring -0,08 -> -0,10, gleicher Code,
+    nur das Wandbild geaendert) und fiel durch ALLE Verbraucher (oeffnungen_aus_wandbild baut nur Innenwaende/Laube). Eine nicht flache Tuer (oder ohne
+    Tiefenurteil), die ein Bauteil des besten Stands deckt (schlitze_wandbild.bestand_schutz: gleiche Fassade, IoU >= BESTAND_IOU), wird deshalb trotzdem
+    gemessen; Verwurf nur, wenn die EINE Rueckprojektion am Bestandsmodell 'erfunden' meldet. Hart bleiben: gebaute Oeffnung/Fenster an der Stelle und die
+    Erkennerkasten-Pruefung (Loch im Wandbild) in main. Nicht genommene, nicht flache Tueren -> nicht[fid] (Bericht 'NICHT GEMESSEN', kein stiller Verlust)."""
     out = {}
     ueber = lambda a, b: min(a[1], b[1]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[2], b[2])
     for fid, F in (oeff or {}).items():
@@ -610,12 +616,28 @@ def tueren(oeff, oeff_auto, fenster):
         geb = [x.get("kasten") for x in ((oeff_auto or {}).get(fid) or {}).get("oeffnungen", []) if x.get("gebaut") and x.get("kasten")]
         fe = [(q["u0"], q["u1"], q["z0"], q["z1"]) for q in ((fenster or {}).get(fid) or {}).get("fenster", [])]
         for e in F.get("oeffnungen", []):
-            if e.get("klasse") != "tuer" or not e.get("flach") or not e.get("zone"): continue
+            if e.get("klasse") != "tuer" or not e.get("zone"): continue
             z = e["zone"]
             if any(ueber(z, g) for g in geb) or any(ueber(z, q) for q in fe): continue
+            schutz = None
+            if not e.get("flach"):
+                tq = f"Tiefe {e['tiefe']:+.2f} m" if e.get("tiefe") is not None else "Tiefe nicht gemessen"
+                if bestand:
+                    import schlitze_wandbild as SW_
+                    schutz = SW_.bestand_schutz(dict(u0=z[0], u1=z[1], z0=z[2], z1=z[3]), fid, bestand, rp or [])
+                if schutz is None or schutz["erfunden"]:
+                    if nicht is not None:
+                        nicht.setdefault(fid, []).append(dict(zone=[round(float(x), 3) for x in z], art="tuer", urteil=f"NICHT GEMESSEN: Tuer nicht flach ({tq} >= loch_stufe) - "
+                            + ("kein Bestandsbauteil an der Stelle" if schutz is None else "Rueckprojektion am Bestand: ERFUNDEN (" + schutz["rueckprojektion"] + ")")
+                            + "; kein anderes Bauteil baut eine Aussentuer aus oeffnungen_aussen"))
+                    continue
             st = max([x.get("stimmen", 0) for x in ((oeff_auto or {}).get(fid) or {}).get("oeffnungen", []) if x.get("kasten") and ueber(z, x["kasten"])] + [2])
-            out.setdefault(fid, []).append(dict(u0=z[0], u1=z[1], z0=z[2], z1=z[3], teiler=[], kaempfer=None, scheiben=1, stimmen_min=int(st), sprossen=[], art="tuer",
-                                                quelle="loch_gewaende: geschlossene Tuer aus oeffnungen_aussen.json (klasse tuer, kein Durchblick) -> Loch/Gewaende aus dem Wandbild"))
+            t = dict(u0=z[0], u1=z[1], z0=z[2], z1=z[3], teiler=[], kaempfer=None, scheiben=1, stimmen_min=int(st), sprossen=[], art="tuer",
+                     quelle="loch_gewaende: geschlossene Tuer aus oeffnungen_aussen.json (klasse tuer, kein Durchblick) -> Loch/Gewaende aus dem Wandbild")
+            if schutz is not None:
+                t["bestand_schutz"] = dict(schutz, grund=f"oeffnungen_wandbild: nicht flach ({tq}, weiche Schwelle loch_stufe); Bestandsbauteil deckt die Zone, Rueckprojektion: {schutz['rueckprojektion']}")
+                t["quelle"] += " [BESTANDSSCHUTZ: weiche Tiefenschwelle ueberstimmt, Gestalt aus dem Wandbild DIESES Laufs]"
+            out.setdefault(fid, []).append(t)
     return out
 
 
@@ -656,6 +678,8 @@ def main(argv=None):
     ap.add_argument("--fenster_tiefe", type=float, default=0.12, help="ANNAHME wie nischen_fenster/bauteile.fenster_aus_json")
     ap.add_argument("--ohne_kastenpruefung", action="store_true", help="Tuerzonen (Erkennerkaesten) ungeprueft messen (Stand vor 24.11.2026, nur Vergleich)")
     ap.add_argument("--objekt", help="25.11.2026: objekt.json (Kameras messprotokoll/K-*.json) -> angeschnittene Lochseiten aus Mehrfotokanten (seite_aus_fotos)")
+    ap.add_argument("--bestand", default=None, help="30.11.2026 Bestandsschutz Tueren: bauteile.json des besten Stands; Standard <objekt>/bestand/bauteile.json, wenn die Fensterliste in <objekt>/audit liegt; '' = aus")
+    ap.add_argument("--rueckprojektion", default=None, help="Urteile der Rueckprojektion am Bestandsmodell (endmodell_tor.json-Form); Standard: endmodell_tor.json im 'audit'-Ordner des Bestands")
     a = ap.parse_args(argv)
     import cv2
     import erkennerkasten_pruefen as EK
@@ -664,14 +688,27 @@ def main(argv=None):
     try: E = json.load(open(os.path.join(a.ordner, "elemente.json")))["fassaden"]
     except Exception: E = {}
     lies = lambda p: json.load(open(p)) if p and os.path.exists(p) else None
-    T = tueren(lies(a.oeffnungen), lies(a.oeffnungen_auto), J)
+    bp = a.bestand                                                          # 30.11.2026: gleiche Quelle/Konvention wie schlitze_wandbild (Bestandsschutz)
+    if bp is None:
+        d_ = os.path.dirname(os.path.abspath(a.fenster)); bp = os.path.join(os.path.dirname(d_), "bestand", "bauteile.json") if os.path.basename(d_) == "audit" else ""
+    import schlitze_wandbild as SW
+    bestand, b_audit = SW.bestand_laden(bp)
+    rp = SW.rueckprojektion_laden(a.rueckprojektion if a.rueckprojektion is not None else (os.path.join(b_audit, "endmodell_tor.json") if b_audit else ""))
+    NT = {}
+    T = tueren(lies(a.oeffnungen), lies(a.oeffnungen_auto), J, bestand=bestand, rp=rp, nicht=NT)
+    print(f"BESTANDSSCHUTZ Tueren: {len(bestand)} Bestandsfenster aus {bp or '-'}, Rueckprojektion {len(rp)} Zonen; "
+          f"{sum(1 for v in T.values() for t in v if t.get('bestand_schutz'))} geschuetzt, {sum(len(v) for v in NT.values())} nicht flach und nicht genommen (NICHT GEMESSEN)")
     bericht = {}; n_ok = 0; kams_ = None; bild_cache = {}
     if a.objekt:                                                            # 25.11.2026: Kameras fuer seite_aus_fotos (angeschnittene Lochseiten)
         try:
             import flaeche_ortho as FO_; kams_ = FO_.kameras_laden(a.objekt)[1]
         except Exception as ex: print("Kameras nicht ladbar (Seiten bleiben aus dem Erkennerkasten):", ex)
-    for fid in sorted(set(k for k, v in J.items() if isinstance(v, dict) and "fenster" in v) | set(T)):
+    for fid in sorted(set(k for k, v in J.items() if isinstance(v, dict) and "fenster" in v) | set(T) | set(NT)):
         if a.nur and fid not in a.nur: continue
+        if fid not in T and fid not in J and NT.get(fid):                  # nur nicht genommene Tueren auf dieser Wand: Bericht, kein Eintrag
+            bericht[fid] = NT[fid]
+            for r in NT[fid]: print(f"{fid} {r['art']} {r['zone']}: {r['urteil']}")
+            continue
         if fid not in J:
             F0 = (lies(a.oeffnungen) or {}).get(fid) or {}; J[fid] = dict(o=F0.get("o"), d=F0.get("d"), n=F0.get("n"), fenster=[])
         F = J[fid]; bgr = wandbild(a.fein, fid)
@@ -679,7 +716,7 @@ def main(argv=None):
         rs = FF[fid]["raster"]; R = Raster(rs["u0"], rs["z1"], rs["zelle"], *bgr.shape[:2])
         nz = os.path.join(a.ordner, f"tiefe_{fid}.npz"); npz = dict(np.load(nz)) if os.path.exists(nz) else None
         kl = [(e["u0"], e["u1"], e["z0"], e["z1"]) for e in (E.get(fid) or {}).get("elemente", []) if e.get("klasse") in ("fenster", "tuer", "bogen")]
-        br = []; neu_tueren = []; rgb_ = None
+        br = list(NT.get(fid, [])); neu_tueren = []; rgb_ = None
         for e in list(F["fenster"]) + T.get(fid, []):
             r = dict(zone=[round(e[k], 3) for k in ("u0", "u1", "z0", "z1")], art=e.get("art", "fenster"))
             if e.get("nische"): r["urteil"] = "uebersprungen: Fenster in Nische (nischen_fenster, zwei Ebenen)"; br.append(r); continue
@@ -698,7 +735,7 @@ def main(argv=None):
                 # Doppelung: das Loch dieser Tuer ist schon ein Eintrag (Fensterliste oder fruehere Tuer) -> nicht noch einmal
                 Lq = erg["loch"]; da = next((q for q in list(F["fenster"]) + neu_tueren if _iou(Lq, q.get("loch") or q) >= 0.5), None)
                 if da is not None: r["urteil"] = f"Doppelung: Loch {Lq['u1'] - Lq['u0']:.2f} x {Lq['z1'] - Lq['z0']:.2f} m ist schon Eintrag u {da['u0']:.2f}..{da['u1']:.2f} z {da['z0']:.2f}..{da['z1']:.2f}"; br.append(r); continue
-            r["urteil"] = eintrag_anpassen(e, erg, npz, a.fenster_tiefe)
+            r["urteil"] = eintrag_anpassen(e, erg, npz, a.fenster_tiefe) + (" [BESTANDSSCHUTZ: nicht flach, Bestandsbauteil IoU %.2f]" % e["bestand_schutz"]["iou"] if e.get("bestand_schutz") else "")
             if kams_ is not None: r["urteil"] += seiten_messen(e, kams_, FF[fid], bild_cache)
             r["loch"] = e.get("loch"); r["gewaende"] = e.get("gewaende"); n_ok += 1; br.append(r)
             if e.get("art") == "tuer": neu_tueren.append(e)
