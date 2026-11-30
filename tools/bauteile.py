@@ -1886,12 +1886,30 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                                                                       + (f"von {x.get('gegen')} selbst" if hinten_eigen_ else "= dieser Bogen (ANNAHME, Gegenseite ohne eigene Durchfahrt)")])
             else:
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=vor); I_ = None
+            # 30.11.2026 (Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe, Fotos 113451/113459 zeigen flache Balkendecke): die TIEFENFORM einer Durchfahrt
+            # (Decke/Laibung hinter der Stirn) ist nur mit Foto-Messung (tools/durchfahrt_innen_fotos.py -> innen.gestalt_quelle bzw. innen_foto 'gewoelbe') belegt;
+            # sonst ist das gebaute Innere eine ANNAHME -> ROT in audit/quellen_veto.json mit Fotoauftrag (keine stille Annahme mehr).
+            if x.get("durchfahrt"):
+                IF_ = x.get("innen_foto") or {}; gq_ = (I_ or {}).get("gestalt_quelle") or (IF_.get("gestalt_quelle") if IF_.get("art") == "gewoelbe" else None)
+                if not GQ.gueltig(gq_)[0]:
+                    GQ._AKTIV.append("oeffnungen_aus_json")
+                    try: GQ.veto(f"Innenform Tordurchfahrt Fassade {fid} u {x['u']:+.2f}", "annahme_innenform", None, None, "bauteile.oeffnungen_aus_json", seite=fid,
+                                 text=("ANNAHME: " + ("Kasten bis Decke aus der dichten Wolke" if I_ else f"Querschnitt {x['form']} durch die ganze Tiefe") + " - nicht aus Fotos gemessen ("
+                                       + str(IF_.get("grund") or "durchfahrt_innen_fotos nicht gelaufen") + "); Fotoauftrag: " + str(IF_.get("fotoauftrag") or GQ.fotoauftrag("Innenform Tordurchfahrt", fid))))
+                    finally: GQ._AKTIV.pop()
+                    x = dict(x, annahmen=list(x.get("annahmen", [])) + ["ROT: Innenform nicht aus Fotos gemessen (audit/quellen_veto.json, Fotoauftrag)"])
+                elif I_ and I_.get("annahmen"):                                   # Decke gemessen, Teile (Laibung/Stirntiefe) noch ANNAHME -> auch ROT, eigener Typ
+                    GQ._AKTIV.append("oeffnungen_aus_json")
+                    try: GQ.veto(f"Innenform Tordurchfahrt Fassade {fid} u {x['u']:+.2f} (Teile)", "annahme_innenform_teil", None, None, "bauteile.oeffnungen_aus_json", seite=fid,
+                                 text="; ".join(I_["annahmen"]) + "; Fotoauftrag: " + GQ.fotoauftrag("Laibungen + Stirntiefe Tordurchfahrt", fid))
+                    finally: GQ._AKTIV.pop()
             if iw_: x = dict(x, tiefe_m=round(T_, 3), annahmen=list(x.get("annahmen", [])) + [f"Tiefe bis Innenwand {iw_} (gemessen, Stufe bauplan)"])
             if x.get("durchfahrt"): z_massiv = max(z_massiv or -1e9, max(x["scheitel"], I_["decke"] if I_ else -1e9) + gewoelbe)   # Torgeschoss massiv ueber Scheitel bzw. Decke
             belege.append(dict(seite="wand", element=("Tordurchfahrt" if x.get("durchfahrt") else "Bogenoeffnung") + f" Fassade {fid} ({x['form']}, automatisch erkannt)",
                                quelle="OWLv2-Bogenkasten als Suchfenster (fassade_parsing.py) -> Ebenen-Sweep ueber die Fotos (fassade_tiefe.py: Durchblick = Fotos in der Wandtiefe nicht deckungsgleich) -> Formfamilie eingepasst (tools/oeffnungen_bogen.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                lichte_breite=x["breite"], kaempfer=x["kaempfer"], scheitel=x["scheitel"], tiefe=x["tiefe_m"], wandlage=round(wv_, 3),
                                hinweis="ERKENNUNG, am Bild oeffnungen_<id>.jpg pruefen; " + "; ".join(x.get("annahmen", [])) + (f"; Tiefe ab gesetzter Wand {wv_:+.2f} m" if wv_ else "")))
+    A_ = os.path.dirname(os.path.abspath(datei)); GQ.schreiben(os.path.dirname(A_) if os.path.basename(A_) == "audit" else A_, "oeffnungen_aus_json")   # ROT-Eintraege (Innenform-ANNAHME) je Lauf ersetzen
     return koerper, belege, z_massiv
 
 
