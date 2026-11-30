@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (129)
+# Werkzeuge: foto_mass (130)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
@@ -17,6 +17,7 @@
 - `tools/flaechen_gegen_netz.py` [seg] flaechen_gegen_netz.py - "Geraffel"-Melder (Nutzeridee 2026-11-07): Im FOTO sind Fenster-/Wandflaechen einfarbig, im 3D-Netz sind dort Beulen. Ablauf je Foto (K-Kamera wie foto_dif
 - `tools/flaechen_mass.py` [seg] flaechen_mass.py - FLAECHENMASS (Spec modelle/archiv/SPEC_FLAECHENMASS.md, Nutzerentscheid 11.11.): Formvergleich ueber FLAECHEN statt Kanten.
 - `tools/foto_auftrag.py` [seg] foto_auftrag.py <objekt.json> <fassaden-ordner> <aus.html> [--wunsch wuensche.json] [--mpp 0.01] [--extra-umriss x0 y0 x1 y1 ...]
+- `tools/foto_auftrag_bauart.py` [gen] foto_auftrag_bauart.py - FOTOAUFTRAG fuer Bauart-Bestandteile, die die vorhandenen Fotos nicht trennscharf zeigen (30.11.2026, Runde 4). Warum: Pruefsatz Runde 2+3 - Tuermchen-Kege
 - `tools/foto_auftrag_skizze.py` [-] foto_auftrag_skizze.py - FOTOAUFTRAG FRUEH, GENAU UND ALS BILD (22.11.2026, schwabentor-1122).
 - `tools/foto_auswahl.py` [col] foto_auswahl.py - Automatische Bildauswahl: Kennzahlen je Foto VOR dem Netz + Pruefung, welche davon die Registrierung wirklich vorhersagen (Register BK).
 - `tools/foto_auto_pose.py` [seg] foto_auto_pose.py — VOLLAUTOMATISCH die Kamera-Pose eines bekannten 3D-Modells in einem Foto finden (keine Hand-Korrespondenzen, kein Klicken).
