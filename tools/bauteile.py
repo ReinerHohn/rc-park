@@ -14,7 +14,7 @@ Neue Bauteile nur hier als generische Funktion (Katalog in modelle/PIPELINE_FASS
 """
 import json, math, os, random, sys
 import numpy as np
-from manifold3d import Manifold as M, CrossSection, OpType, JoinType
+from manifold3d import Manifold as M, CrossSection, OpType, JoinType, FillRule
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gestalt_quelle as GQ   # 29.11.2026 QUELLE ALS FELD: jeder Bau-Baustein (Liste GESTALT_SCHRITTE am Dateiende) baut nur Elemente mit Foto-Messung
 
@@ -240,9 +240,16 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
             G = f.get("gewaende") or {}; w_vor = 0.05
             if len(G.get("umriss") or []) >= 3:
-                h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in G["umriss"]]
-                if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
-                rel = M.extrude(CrossSection([P]), h_ + 0.2).translate((0, 0, -0.2)).transform(W.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
+                h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W.spiegel else 1.0
+                def _flaeche(um_):
+                    P = [[s_ * u, z] for u, z in um_]
+                    return P[::-1] if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0 else P
+                # 30.11.2026 (oeffnung_bauart, V3-Rezept Steingewaende): gemessene STEINE je als Vektor-Prisma, Fugen bleiben auf Wandniveau (Fugenkanten wie im Foto);
+                # ohne Steine wie bisher EIN Umriss-Prisma
+                ST_ = [s for s in (G.get("steine") or []) if len(s) >= 3] if os.environ.get("RCPARK_GEWAENDE_STEINE", "1") != "0" else []
+                CS_ = CrossSection([_flaeche(s) for s in ST_], FillRule.NonZero) if ST_ else CrossSection([_flaeche(G["umriss"])])
+                rel = M.extrude(CS_, h_ + 0.2).translate((0, 0, -0.2)).transform(W.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
+                if ST_: formen["Gewaende-Steine"] = formen.get("Gewaende-Steine", 0) + len(ST_)
                 if rel.volume() > 1e-6:
                     koerper = koerper + rel; w_vor = h_ + 0.03; formen["Gewaende-Relief"] = formen.get("Gewaende-Relief", 0) + 1
                     if "ANNAHME" in str(G.get("hoehe_quelle", "")): ann.append(f"Gewaende {fid} u {f['u0']:.2f}: Relief {h_:.3f} m (Druckmindestmass, nicht gemessen)")
