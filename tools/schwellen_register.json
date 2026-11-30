@@ -1412,6 +1412,60 @@
    "beleg": "Messung 29.11.2026: 2 cm (Flaechenmittel) verlor die Pfeilspitze (test_uhr_variante Teil 8 rot), 1 cm = Raster der Einzelfoto-Masken",
    "wirkung": "punkte_mass: Messraster je Foto"
   },
+  "tools/zylinder_oeffnung_mass.py:DUNKEL": {
+   "klasse": "B",
+   "wert": 0.27,
+   "beleg": "Messung 30.11.2026 Tuer f04 (3 Abwicklungen 113536/114122/153337): Tuerblatt 0,10-0,20, Sandstein-Gewaende 0,35-0,45, Putz 1,0 der Wandhelligkeit -> Schwelle zwischen Blatt und Gewaende",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:GEWAENDE": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Messung 30.11.2026 Tuer f04: Gewaende 0,35-0,45, Putz 1,0 -> Band am Loch unter 0,6 = Gewaende (Mitte zwischen beiden Stufen)",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:COS_MIN": {
+   "klasse": "B",
+   "wert": 0.55,
+   "beleg": "ANNAHME 30.11.: steilster zugelassener Blick 56 Grad; bei abgeflachtem Rundkoerper (dr bis -0,3 m) verschiebt ein flacherer Blick die Kante um > 0,4 m",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:EINIG": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 30.11. wie galerie_punkte.PFOSTEN_ORT_ANTEIL: Mehrheit klar ueber Gleichstand",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "Messung 30.11.2026 Tuer f04: Restfehler der Kantengeraden der einigen Fotos 0,002-0,009 m (Gewaende, linke Lochkante); 0,04 m = 4 Zellen bei 1 cm",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:SPREIZ_MIN": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME 30.11.: tan-Spreizung 0,4 (22 Grad) -> Tiefe auf ~5 cm bei 2 cm Kantenrauschen; f04 hatte -0,79..1,2",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:ORT_TOL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Messung 30.11.2026 vorbau_f00: Streuung je Strebe ueber 39 Fotos 0,01-0,02 m (MAD), Strebenabstand 1,5 m; 0,25 m trennt Orte sicher",
+   "wirkung": "nur Erkennung in galerie_punkte.streben_je_ort (Zustand je Foto/Ort); Gestalt nur ueber die Mehrheit je Ort >= 3 Fotos, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:VERDECKT_ABW": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "Messung 30.11.2026 vorbau_f00: 0,25 machte bis 35 von 39 Fotos 'unbestimmt'; 0,4/0,5 liess die vom Nachbarhaus verdeckten Fotos (113029, od_07) als 'dunkel' zaehlen; 0,30/0,35 trennen (Kontrollbild gal_streifen.jpg)",
+   "wirkung": "nur Erkennung in galerie_punkte.streben_je_ort (Zustand je Foto/Ort); Gestalt nur ueber die Mehrheit je Ort >= 3 Fotos, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Projektregel: Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md KERNMETHODE)",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
   "tools/galerie_punkte.py:BLICK_MIN": {
    "klasse": "B",
    "wert": 0.8,

@@ -41,6 +41,27 @@ m = GP.mehrheit(je, 3)
 pruef(m["anzahl"] == 6 and m["einig"] == 3 and abs(m["u"][2] - US[2]) < 0.015 and m["fotos"] == ["a", "b", "c"], f"2. mehrheit: {m['anzahl']} aus {m['einig']} Fotos")
 m2 = GP.mehrheit(je[:2] + [("d", US[:5]), ("e", US[:2])], 3)
 pruef(m2["anzahl"] is None, f"2. nur 2 einig bei min 3 -> keine Zahl ({m2})")
+# 2b. STREBEN JE ORT (30.11.2026, Befund vorbau_f00: 19 Fotos zaehlen 5, 11 zaehlen 6 -> keine Zahl -> keine Streben gebaut)
+#     Endstrebe bei 4,5 vor einem dunklen Pfeiler (u >= 4,3): frontal verschmolzen (Lauf breiter als eine Strebe), in 4 Schraegfotos frei; 2 Fotos mit Nachbarhaus
+#     im Vordergrund ab u 2,0 (heller, Fensterkanten bei 2,9/3,6); 2 Fotos mit Draht bei 0,3; 9 frontal. Soll: 6 Orte an den richtigen u, Zahl je Foto bleibt uneinig (rote Probe).
+def foto(frei, verdeckt=False, draht=False):
+    S_ = np.full((40, len(uu)), 200.0) + rng.normal(0, 6, (40, len(uu)))
+    S_[:, uu >= (4.62 if frei else 4.3)] = 75.0                       # Pfeiler dunkel; schraeg: Strebe steht frei davor (Putz zwischen Strebe und Pfeiler)
+    for u in US: S_[:, np.abs(uu - u) <= 0.09] = 70.0
+    if verdeckt:
+        S_[:, uu >= 2.0] = 235.0
+        for u in (2.9, 3.6): S_[:, np.abs(uu - u) <= 0.06] = 60.0
+    if draht: S_[:, np.abs(uu - 0.3) <= 0.03] = 90.0
+    return S_
+fotos = [foto(False) for _ in range(9)] + [foto(True) for _ in range(4)] + [foto(False, verdeckt=True) for _ in range(2)] + [foto(False, draht=True) for _ in range(2)]
+zahlen = [("f%d" % i, [u0 + s["i"] * px for s in GP.senken(S_)]) for i, S_ in enumerate(fotos)]
+m0 = GP.mehrheit(zahlen, 3)
+orte, zj = GP.streben_je_ort(fotos)
+uo = [u0 + o["i"] * px for o in orte]
+pruef(len(uo) == 6 and max(abs(a - b) for a, b in zip(uo, US)) < 0.05, f"2b. streben_je_ort: {len(uo)} Orte {[round(v, 2) for v in uo]}, Soll 6 bei {US} (Zahlen je Foto {[len(z) for _, z in zahlen]})")
+pruef(orte and orte[-1]["unbestimmt"] >= 7 and orte[-1]["dunkel"] >= 3, f"2b. Endstrebe vor dem Pfeiler: frontal unbestimmt, schraeg dunkel ({orte[-1] if orte else None})")
+pruef(m0 is None or m0.get("anzahl") != 6, f"2b. ROTE PROBE: Mehrheit der Zahl je Foto findet die 6 nicht ({m0 and m0.get('anzahl')})")
+
 # 3. Strebenfuss
 z_oben = 10.4; zz = z_oben - (np.arange(120) + 0.5) * px                 # 2,4 m Wandstreifen
 Sw = np.full((120, len(uu)), 210.0) + rng.normal(0, 5, (120, len(uu))); kante = 8.9

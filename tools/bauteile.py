@@ -385,6 +385,8 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
         belege.append(dict(seite="wand", element=f"{len(neu)} Loch/Gewaende auf der echten Oberflaeche nachgezogen (nach allen Anbauten)", quelle="bauteile.loch_gewaende_spaet: Strahltreffer um das Gewaende; Loch/Gewaende aus tools/loch_gewaende.py",
                            masse=neu, **({"hinweis": "; ".join(aus)} if aus else {})))
     _oberflaeche_w_leeren()
+    # 30.11.2026: Oeffnungen in GEKRUEMMTEN Waenden (tools/zylinder_oeffnung_mass.py -> audit/zylinder_oeffnungen.json) im selben spaeten Schritt
+    koerper, b_zt = zylinder_tuer_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_oeffnungen.json")); belege += b_zt
     return koerper, belege
 
 
@@ -1858,6 +1860,36 @@ def zylinder_oeffnungen(datei, tiefe=0.7, innen=0.45, nur=None):
         if nur is not None and i not in nur: continue
         q = M.cube((tiefe, o["breite"], o["z1"] - o["z0"])).translate((r - innen, -o["breite"] / 2, o["z0"])).rotate((0, 0, o["azimut"])).translate((ax[0], ax[1], 0.0)); k = q if k is None else k + q
     return k
+
+
+def zylinder_tuer_spaet(koerper, datei, nseg=96):
+    """30.11.2026 (Befund Tuer f04 Schwabentor auf dem RUNDEN Treppenturm: Kette F1 0,11-0,28, V3 0,378; ebene Orthos sahen die Tuer nicht): Oeffnung + Gewaende aus
+    tools/zylinder_oeffnung_mass.py (audit/zylinder_oeffnungen.json, je Foto Zylinder-Abwicklung, Kanten trianguliert ueber den Blickwinkel) als VEKTOR in die
+    Zylinderwand - Bauart wie Handmodell V3 (Gewaende-Stueck des Zylindermantels + radial eingeschnittenes Tuerloch), Masse NUR aus den Fotos:
+      Gewaende = Zylinderschale bis r_gewaende (Stirn), seitlich g_y0..g_y1, z 0..g_z1 (auf dem Koerper; steht vor, wo der Rundkoerper abgeflacht ist);
+      Loch    = Quader y0..y1, z0..z1, von r_blatt (Tuerblatt in der Laibung) nach aussen.
+    Rahmen: x = radial entlang der Normale bei az_frontal, y seitlich. Nur Eintraege mit gueltig + gestalt_quelle (>= 3 Fotos). OHNE_ZYLINDER_TUER=1 = alter Stand (rote Probe)."""
+    import json, os
+    if os.environ.get("OHNE_ZYLINDER_TUER") == "1" or not datei or not os.path.exists(datei): return koerper, []
+    J = json.load(open(datei)); ax = J["achse"]; belege = []
+    for o in J.get("oeffnungen", []):
+        need = ("y0", "y1", "z0", "z1", "r_blatt")
+        if not o.get("gueltig") or not o.get("gestalt_quelle") or any(o.get(k) is None for k in need):
+            belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Zylinder-Oeffnung {o.get('art')} an {o.get('rund_id')} NICHT gebaut", quelle="bauteile.zylinder_tuer_spaet",
+                               hinweis="Mass fehlt/uneinig (zylinder_oeffnung_mass): " + ", ".join(k for k in need if o.get(k) is None))); continue
+        rb = float(o["r_blatt"]); rg = float(o.get("r_gewaende") or rb); hh = None
+        T = lambda m_: m_.rotate((0, 0, float(o["az_frontal"]))).translate((ax[0], ax[1], 0.0))
+        if o.get("g_y0") is not None and o.get("g_y1") is not None and o.get("g_z1") is not None and rg > rb:
+            gy0, gy1, gz = float(o["g_y0"]), float(o["g_y1"]), float(o["g_z1"])
+            gw = M.cylinder(gz, rg, rg, nseg) ^ M.cube((rg - rb + 0.3, gy1 - gy0, gz)).translate((rb - 0.3, gy0, 0.0))
+            koerper = koerper + T(gw); hh = dict(y0=gy0, y1=gy1, z1=gz, r=rg)
+        y0, y1, z0, z1 = float(o["y0"]), float(o["y1"]), float(o["z0"]), float(o["z1"])
+        koerper = koerper - T(M.cube((rg + 0.6 - rb, y1 - y0, z1 - z0)).translate((rb, y0, z0)))
+        belege.append(dict(seite="wand", element=f"{'Tuer' if o.get('art') == 'tuer' else 'Oeffnung'} im Rundkoerper {o.get('rund_id')} (Vektor): Loch {y1 - y0:.2f} x {z1 - z0:.2f} m, "
+                           f"Laibung {rg - rb:.2f} m" + (f", Gewaende {hh['y1'] - hh['y0']:.2f} m breit bis z {hh['z1']:.2f}" if hh else ", ohne Gewaende (nicht gemessen)"),
+                           quelle="tools/zylinder_oeffnung_mass.py: Zylinder-Abwicklung je Foto, Kanten ueber den Blickwinkel trianguliert (Lage frontal + Tiefe); bauteile.zylinder_tuer_spaet",
+                           gestalt_quelle=o["gestalt_quelle"], masse=dict(y0=y0, y1=y1, z0=z0, z1=z1, r_blatt=rb, r_gewaende=rg, gewaende=hh, az_frontal=o["az_frontal"])))
+    return koerper, belege
 
 
 def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08):
