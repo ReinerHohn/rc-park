@@ -65,3 +65,4 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 - V3 klar vorn: fenster_f01 (+0.149), fenster_tuer_f04 (+0.130; in 1130b und 1130d gleich 0.348 -> alter Rueckschritt, nicht von 1130d).
 - VORSICHT: V3 verliert fast alle Zonen mit niedrigem Recall - im Bild ist V3 klar besser (Mauerwerk, Rundbogen Nord, Zwiebel). Verdacht Ausrichtung/Massstab V3 gegen Kettenkameras; ungeprueft, Zahl gegen V3 nicht als Ueberholung melden.
 - Ergebnis: modelle/schwabentor-1122/audit/dreiervergleich_1130d.txt, Lauf /media/oem/rcdaten/tmp/dv_1130d
+- KORREKTUR 01.12.: V3-Zahlen des Dreiervergleichs 1130d UNGUELTIG - gemessen wurde das ROHE V3-STL (md5 c2deafd0 = modelle/stl/schwab_v3_1-87.stl) statt v3_ausgerichtet.stl (md5 2ac3a080, ICP s 1,0347 / 1,24 Grad / Rest 0,135->0,072 m; Kette s 1,004). Mein Fehler beim Zusammenstellen der STLs. Nachmessung dv_1201_v3a eingereiht. 1130d-vs-1130b-Urteil bleibt gueltig.
