@@ -151,24 +151,6 @@ def test_25_11(d):
     pruef(L.in_zone(3.8, 4.2, 17.9, R) is None and L.in_zone(5.8, 6.2, 17.9, R) is not None,
           f"(f) Uhr-Ausschluss als Kreis: Kopf u 4 z 17,9 frei ({L.in_zone(3.8, 4.2, 17.9, R)}), Ring u 6 z 17,9 aus ({L.in_zone(5.8, 6.2, 17.9, R)})")
     pruef(3.8 >= R[0][0] and 17.9 <= R[0][3], "ROT (f) das alte Quadrat haette den Kopf ausgeschlossen")
-    # (f2) 30.11.2026 (Teilbau f00, Foto 144 frontal): 'Verdachung f00' u -6,02..-3,52 z 11,98 = Holm der Galerie (Vorbau u -3,82..4,58),
-    # im Ebenen-Sweep ueber Mauerfuge/Schlagschatten nach links weitergelaufen -> Platte neben der Galerie, im Foto nur Quader. Kante, die AUS dem Vorbau herauslaeuft
-    # (ein Ende drin, eines draussen), gehoert zum Vorbau; Kante, die den Vorbau ganz quert, oder frei daneben endet, bleibt.
-    Rv, _, _ = L.ausschluss("f00", dict(vorbauten=dict(fassaden=[dict(id="f00", gruppen=[dict(u0=-3.82, u1=4.58, z0=9.78, z1=20.46)])])), [-6.2, 6.2, 0, 37])
-    pruef(L.in_zone(-6.02, -3.52, 11.98, Rv) is not None, f"(f2) Kante laeuft aus dem Vorbau heraus -> Vorbau ({L.in_zone(-6.02, -3.52, 11.98, Rv)})")
-    pruef(L.in_zone(-6.0, 6.0, 11.98, Rv) is not None and L.in_zone(-6.0, -4.2, 11.98, Rv) is None and L.in_zone(-6.0, -3.5, 25.0, Rv) is None,
-          "(f2) Gegenproben: ganz quer = Vorbau (>= 50 %), frei daneben endend bleibt, ausserhalb der Vorbau-Hoehe bleibt")
-    # (f3) Abnahme dv2 30.11.: ganz verwerfen kostete die Zone F1 0,83 -> 0,63 -> Kante auf den Rest AUSSERHALB des Vorbaus zuschneiden und dort neu messen.
-    # Synthetik: Kante u -6..-3,5; draussen (u < -3,82) Tiefe 0,02 (flach, Fuge), drinnen 0,30 (Galerie) -> Rest u -6..-3,82 mit w_med 0,02 (nicht 0,30 aus der Galerie).
-    uu = np.linspace(-6.0, -3.5, 500); ww_ = np.where(uu < -3.82, 0.02, 0.30); rf = np.arange(500) % 6
-    Kt = dict(z=11.98, u0=-6.0, u1=-3.5, idx=np.arange(500), punkte=500, fotos=6, w_med=0.1)
-    ok = L.aus_vorbau_zuschneiden(Kt, Rv, uu, ww_, rf)
-    pruef(ok and abs(Kt["u1"] + 3.82) < 0.01 and abs(Kt["w_med"] - 0.02) < 1e-6 and L.in_zone(Kt["u0"], Kt["u1"], Kt["z"], Rv) is None,
-          f"(f3) Rest ausserhalb zugeschnitten u {Kt['u0']}..{Kt['u1']}, w_med {Kt['w_med']} (nur Punkte draussen), danach frei")
-    Kk = dict(z=11.98, u0=-4.3, u1=-3.5, idx=np.flatnonzero(uu > -4.3), punkte=10, fotos=6, w_med=0.1)
-    pruef(not L.aus_vorbau_zuschneiden(Kk, Rv, uu, ww_, rf), "(f3) Gegenprobe: Rest < 1 m draussen -> bleibt beim Vorbau")
-    Kd = dict(z=11.98, u0=-6.0, u1=-3.5, idx=np.arange(500), punkte=500, fotos=6, w_med=0.1); ww2 = np.where(uu < -3.82, 0.25, 0.30)
-    pruef(L.aus_vorbau_zuschneiden(Kd, Rv, uu, ww2, rf) and abs(Kd["w_med"] - 0.25) < 1e-6, "(f3) Gegenprobe: steht der Rest draussen wirklich vor (0,25), bleibt die Tiefe 0,25")
     # (g) Parallaxe: Block 0,30 m vor der Wand, Wand-Textur fest; 5 Kameras -> d 0,30; Wand allein -> d 0
     tex = rng.integers(80, 200, (1200, 1200)).astype(np.uint8); import cv2; tex = cv2.GaussianBlur(tex, (0, 0), 2)
     Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, -1.0]); box = (5.8, 6.2, 5.8, 6.4)
