@@ -173,7 +173,8 @@ def massstab_probe(od, T):
     if not os.path.exists(p): return dict(urteil="kein Schild", quelle=p)
     N = json.load(open(p))
     if not (N.get("gueltig") and N.get("klasse_eindeutig") and N.get("k")): return dict(urteil="Schild ungueltig", quelle=p)
-    k = float(N["k"]); M = dict(k=k, k_unsicherheit=N.get("k_unsicherheit"), kameras=N.get("kameras"), massstab_quelle="Normteil-Schild (" + (N.get("quelle") or "tools/normteil_massstab.py") + ")", datei=p)
+    k = __import__("entscheidungen").massstab_pruefen(N["k"], f"turm_vektor.massstab_probe {p}")   # 30.11.2026 ENTSCHEIDUNGS-REGISTER: anderes k = Abbruch
+    M = dict(k=k, k_unsicherheit=N.get("k_unsicherheit"), kameras=N.get("kameras"), massstab_quelle="Normteil-Schild (" + (N.get("quelle") or "tools/normteil_massstab.py") + ")", datei=p)
     H = os.path.join(od, "audit", "hoehe_gegen_dom1.json")
     if not os.path.exists(H): M["urteil"] = "keine Gegenprobe (hoehe_gegen_dom1.json fehlt)"; return M
     D = json.load(open(H)); zl = float(np.median(D.get("hoehen_laser") or [0.0])); tol = float(D.get("tol_m") or 0.5)

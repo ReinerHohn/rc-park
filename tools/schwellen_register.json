@@ -1383,7 +1383,10 @@
   },
   "tools/endmodell_tor.py:FENSTER_W": {
    "klasse": "B",
-   "wert": [-0.15, 0.3],
+   "wert": [
+    -0.15,
+    0.3
+   ],
    "beleg": "30.11. ANNAHME: Laibung bis Tiefe + 0,15 m hinter der Wandebene (Tiefe aus fenster_bau.json, Sweep oder ANNAHME 0,12), Sohlbank/Gewaende bis 0,3 m davor (sohlbank_aus_fotos Ausladung < 0,3 m)",
    "wirkung": "nur Messzone (Zuschnitt), keine Gestalt"
   },
@@ -2044,6 +2047,24 @@
    "wert": 1.6,
    "beleg": "Augenhoehe Fotograf",
    "wirkung": "Standort/Zoom im Fotoauftrag (tools/foto_auftrag_bauart.py), kein Einfluss auf die Gestalt"
+  },
+  "tools/warteschlange.py:MAX_KETTEN": {
+   "klasse": "B",
+   "wert": 1,
+   "beleg": "Nutzer 30.11.: 'Dem Bericht folgen' (Irrfahrt-Bericht 2 G: max. 2 Agenten + 1 Kette); Wert in tools/entscheidungen.json warteschlange.max_ketten",
+   "wirkung": "job_start.sh wartet/lehnt ab, wenn schon so viele Ketten laufen"
+  },
+  "tools/warteschlange.py:MAX_SCHWERE_JOBS": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "Nutzer 30.11.: 'Dem Bericht folgen' (Irrfahrt-Bericht 2 G, Rechner ueberlastet 29.11.); Wert in tools/entscheidungen.json warteschlange.max_schwere_jobs",
+   "wirkung": "job_start.sh wartet/lehnt ab, wenn schon so viele schwere Jobs neben der Kette laufen"
+  },
+  "tools/warteschlange.py:SCHWER_AB_RAM_MB": {
+   "klasse": "B",
+   "wert": 4000,
+   "beleg": "Nutzer 30.11. (Warteschlange); Grenzwert ANNAHME 30.11.: Haelfte der Kettenbuchung 7000-11000 MiB - sollte aus gemessener RAM-Spitze je Job folgen; Wert in tools/entscheidungen.json",
+   "wirkung": "welcher Job als 'schwer' zaehlt (RAM-Buchung), keine Wirkung auf die Gestalt"
   }
  },
  "weitere": [

@@ -14,6 +14,7 @@ Verwandt: tools/normteil_massstab.py (misst k), tools/turm_vektor.py (massstab_p
 """
 import os, sys, json, argparse
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # tools/entscheidungen.py
 
 
 def pruefen(od, normteil=None, tol=0.3):
@@ -23,7 +24,7 @@ def pruefen(od, normteil=None, tol=0.3):
     if fehlt: return dict(rc=2, urteil="Eingabe fehlt", fehlt=fehlt)
     N = json.load(open(nj)); H = json.load(open(hj))
     if not (N.get("gueltig") and N.get("klasse_eindeutig") and N.get("k")): return dict(rc=2, urteil="Schild ungueltig", datei=nj)
-    k = float(N["k"]); zl = float(np.median(H.get("hoehen_laser") or [np.nan])); d0 = float(H["median_modell_minus_laser_m"])
+    k = __import__("entscheidungen").massstab_pruefen(N["k"], f"massstab_schild_tor {nj}"); zl = float(np.median(H.get("hoehen_laser") or [np.nan])); d0 = float(H["median_modell_minus_laser_m"])
     dk = d0 + (k - 1.0) * zl
     T = json.load(open(tj)) if os.path.exists(tj) else {}; M = T.get("massstab") or {}
     q_ok = "Normteil-Schild" in str(M.get("massstab_quelle", "")) and M.get("k") is not None and abs(float(M["k"]) - k) < 1e-9

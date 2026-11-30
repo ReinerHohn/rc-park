@@ -850,6 +850,8 @@ def main():
         if not TEILLAUF and os.path.isdir(os.path.join(Z, "audit")):
             try: bauweise_stufe(B, ZR, Z, log, voll=not _TB and not abbruch)
             except Exception as e: B["bauweise_zeile"] = f"BAUWEISE NICHT GEPRUEFT ({type(e).__name__} {e})"[:240]; notiz(B, "bauweise_ergebnis", False, fehler=B["bauweise_zeile"])
+        try: __import__("kein_durchlass").markieren(B, n_start, notiz)      # 30.11.2026 KEIN DURCHLASS (Irrfahrt-Bericht 2 E): konflikt/nicht geprueft/uebersprungen/... bei ok=True -> ROT
+        except Exception as e: B["durchlass_zeile"] = f"KEIN DURCHLASS NICHT GEPRUEFT ({type(e).__name__} {e})"[:200]; notiz(B, "kein_durchlass", False, fehler=B["durchlass_zeile"])
         ohne_u = [e["stufe"] for e in B["schritte"][n_start:] if e.get("ohne_urteil")]   # 25.11.2026: 'OHNE URTEIL' zaehlt nicht rot, steht aber in der Ergebniszeile
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
@@ -859,7 +861,7 @@ def main():
               + (" - OHNE URTEIL: " + ", ".join(ohne_u) if ohne_u else "")
               + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
               + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else "") + (f" - {B['sicht_zeile']}" if B.get("sicht_zeile") else "")
-              + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else "") + (f" - {B['bauweise_zeile']}" if B.get("bauweise_zeile") else "")
+              + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else "") + (f" - {B['bauweise_zeile']}" if B.get("bauweise_zeile") else "") + (f" - {B['durchlass_zeile']}" if B.get("durchlass_zeile") else "")
               + (f" - {B['konvergenz_zeile']['zeile']}" if (B.get("konvergenz_zeile") or {}).get("ab") == n_start else ""), flush=True)   # 25.11.2026: nur die Zeile DIESES Laufs
         if not TEILLAUF and not _TB and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
