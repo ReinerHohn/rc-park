@@ -1226,6 +1226,13 @@ def main(argv=None):
             H["kreis"] = dict(x=U["x"], y=U["y"], r=U["r"], rest=U["rest_beob"], quelle="foto_umriss"); H["profil"] = [[p[0], p[1], p[2]] for p in ok_]; H["mass_quelle"] = "foto_umriss"
             H["dach"] = U.get("dach")                                                  # bauteile.drehkoerper_aus_wolkenrest baut den Kegel nur, wenn gueltig
             H["kappung"] = (U.get("querschnitt") or {}).get("kappung") or []            # 25.11.2026: Abflachung aus der Fototextur (querschnitt_tor), absolute Halbraeume
+            # 29.11.2026 QUELLE ALS FELD: Gestalt = diese Fotomessung (Umriss-Tangenten); die Lage-Quellen (LoD2/Wolke) sind nur VETO - achse_tor rot formt nicht um,
+            # sondern steht als Veto am Haufen (bauteile meldet es nach audit/quellen_veto.json, Element ROT "Ursache klaeren").
+            H["gestalt_quelle"] = dict(id=f"fm:rund_aus_umriss:{H.get('id', 'r')}", werkzeug="rund_aus_umriss", art="foto", n_fotos=int(U["fotos"]), haufen=H.get("id"), beobachtungen=U.get("beobachtungen"))
+            T_v = U.get("achse_tor") or {}
+            H["veto"] = dict(art="lage", quelle="LoD2/Wolke/Fotokanten-Ring (achse_tor)", text=T_v.get("veto"), urteil="rot - Ursache klaeren") if T_v.get("status") == "rot" else None
+        elif not gut:
+            H.pop("gestalt_quelle", None)     # 29.11.2026: kein gueltiger Foto-Umriss -> keine Gestalt (bauteile baut den Wolkenkreis NICHT, nicht_gebaut.json)
         if gut: rc = 0
         try: bild(bilder, H, U, os.path.join(A, f"rund_umriss_{H.get('id', 'r')}.jpg"), verd)
         except Exception as e: print("  Bild fehlgeschlagen:", e)

@@ -5,7 +5,7 @@ Anlass: Nutzer-Screenshots Schwabentor-1122 (Lauf 1127b und Bestand): Laterne/Sp
 Ursache im Generator: Laternenfuss (laterne_aus_fotos z_pfosten_unten) und Dachkopf (Fuss des Aufsatzes / Wolkenende) sind zwei getrennte Messungen; gekoppelt nur ueber
 z_fuss = min(Messung, Dachkopf + 0,3) an der FLACHEN Platte - ohne Blick auf die Dachflaeche unter den Pfosten; die Dachflaeche endet als Platte, obwohl sie in den Fotos
 zwischen den Pfosten weiter bis zur Achse laeuft.
-Synthetisch (keine Werte eines echten Objekts): Pyramidendach aus Wolkenscheiben bis zur Platte z 46 (halb 0,8 m), offene 4-Pfosten-Laterne.
+Synthetisch (keine Werte eines echten Objekts): Pyramidendach bis zur Platte z 46 (halb 0,8 m) - seit 29.11.2026 als Foto-Dachflaeche + Fototraufe (_test_fotodach), offene 4-Pfosten-Laterne.
   T1 Pfosten innerhalb der Platte, Laternenmessung 0,8 m zu hoch: gebaut als EIN Koerper mit dem Dach, Dachkopf ueber der Platte, kein ROT.
   T2 ROT-PROBE: Pfosten ueber den Plattenrand hinaus (Umkreis 1,25 m) mit altem Weg (OHNE_LATERNENSITZ=1, OHNE_DACHKOPF=1) -> Laterne eigenes Teil (schwebt) + Beleg ROT;
      neuer Weg -> ein Koerper, Pfostenecken hoechstens 5 cm ueber der Dachflaeche (dachhoehe_an).
@@ -26,11 +26,12 @@ def pr(ok, txt):
 def profil(r_pf, z_pf_unten):
     sch = [[round(z, 2), -a, a, -a, a, 200, []] for z in np.arange(30.0, 45.51, 0.5) for a in [6.5 - (z - 30.0) * (5.7 / 15.5)]]
     SF = dict(gueltig=True, achse=[0.0, 0.0], hals_halb=0.3, spitze_z=52.0, profil=[[46.0, 0.32, 8, 0.05], [47.0, 0.7, 8, 0.05], [48.5, 1.2, 8, 0.05], [50.0, 1.1, 8, 0.05], [51.2, 0.15, 8, 0.05]])
-    LF = dict(gueltig=True, achse=[0.0, 0.0], familie="zwiebel", fotos=[], ausreisser=[], z_fuss=z_pf_unten,
+    LF = dict(gueltig=True, achse=[0.0, 0.0], familie="zwiebel", fotos=[f"foto{i}" for i in range(6)], ausreisser=[], z_fuss=z_pf_unten,
               pfosten=dict(n=4, phase=45.0, R=r_pf, breite=0.17, silh_faktor=1.0, abstand=0.1),
               zonen=dict(z_pfosten_unten=z_pf_unten, z_pfosten_oben=47.8, z_krempe=48.2, r_krempe=1.15, z_taille=48.3, z_hals=51.2, z_knauf=51.5, r_knauf=0.22, r_hals=0.14),
               profil=[[48.3, 1.1], [49.3, 1.2], [50.3, 1.0], [51.2, 0.15]], haube={})
     D = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], z0=30.0, schritt=0.5, wand_halb=[6.0, 6.0], scheiben=sch, spitze_foto=SF, laterne_foto=LF, modell_hoehe_vorher=40.0)
+    from _test_fotodach import fotodach; fotodach(D, 30.3, 46.0, 0.8)     # 29.11.2026 Quelle als Feld: Dach nur aus Fotos (Pyramide wie die Scheiben)
     p = os.path.join(__import__("pfade").temp_ordner(), "dach_profil.json"); json.dump(D, open(p, "w")); return p
 
 
@@ -62,8 +63,7 @@ pr(b1.get("klasse") is None and s1["koerper_mit_laterne"] == s1["koerper_dach"] 
 p2 = profil(1.25, 46.8)
 k2a, b2a = bau(p2, OHNE_LATERNENSITZ="1", OHNE_DACHKOPF="1"); k2, b2 = bau(p2)
 lp = dict(achse=[0.0, 0.0], n=4, phase_grad=45.0, r_pfosten=1.25, b_pfosten=0.17, z_fuss=float(b2["element"].split(" z ")[1].split("..")[0]))
-rg = [np.array([[-a, -a, z], [a, -a, z], [a, a, z], [-a, a, z]]) for z in np.arange(30.0, 46.01, 0.5) for a in [6.5 - (z - 30.0) * (5.7 / 15.5)]]
-rg[-1][:, :2] = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * (6.5 - 15.5 * (5.7 / 15.5) + 0.0)   # Platte z 46 (halb 0,8)
+rg = [np.array([[-a, -a, z], [a, -a, z], [a, a, z], [-a, a, z]]) for z in np.linspace(30.3, 46.0, 32) for a in [6.5 - (z - 30.3) * (5.7 / 15.7)]]   # Foto-Dachflaeche (_test_fotodach)
 rg = rg + [np.array([b2["sitz"]["dachkopf"]])] if b2["sitz"]["dachkopf"] else rg
 ecken = []
 for k in range(4):

@@ -66,7 +66,7 @@ pr(len(ein_c) == 0, f"T3 Foto-Flaeche passt zum Laser: {len(ein_c)} Eingriffe")
 rD, ein_d = DF.ringe_dom1_veto(rA, D["o"], D["d"], D["n"], {z: [None] * 4 for z in zs})
 pr(len(ein_d) == 0 and all(np.allclose(a, b) for a, b in zip(rA, rD)), "T4 Laser blind: Flaeche unveraendert")
 
-# T5 Stufe -> Block -> Generator: veto_block schreibt Isolinien, bauteile.flaeche_aus_foto setzt sie um und nennt es im Beleg; ohne Block wie bisher
+# T5 Stufe -> Block -> Generator: veto_block schreibt Isolinien, bauteile.flaeche_aus_foto formt NICHT um (29.11.2026), Beleg ROT
 import bauteile as BT
 FF = dict(gueltig=True, familie="gerade", c=0.5, z_traufe=ZT, z_fuss=ZF, achse=[0, 0], fuss=dict(halb=0.8, theta=None, quelle="t"))
 D = dict(D, wolke=wolke_aus_laser(laser))                                         # 28.11.2026: Wolke zeigt die Laserflaeche (Mehrheit Laser + Wolke)
@@ -75,11 +75,14 @@ P = [[37.0, -6.5, 6.5, -6.5, 6.5, 50, []], [ZT, -7.0, 7.0, -7.0, 7.0, 50, []], [
 D0 = dict(D, flaeche_foto=dict(FF)); D1 = dict(D, flaeche_foto=dict(FF, dom1_veto=V))
 f0, b0 = BT.flaeche_aus_foto([list(p) for p in P], D0); f1, b1 = BT.flaeche_aus_foto([list(p) for p in P], D1)
 d0 = np.median([flaeche_hoehe(f0[1], u, v) - float(laser(u, v)) for u, v in px]); d1 = np.median([flaeche_hoehe(f1[1], u, v) - float(laser(u, v)) for u, v in px])
-pr(V["aktiv"] and V["eingriffe"] > 0 and "DOM1-VETO" in b1[0]["hinweis"] and "DOM1-VETO" not in b0[0]["hinweis"].upper() and len(f0[1]) == 13 and d0 > 0.6 and abs(d1) <= 0.5,     # 28.11.: gemessenes c 0,5 gebaut (nicht gerundet) -> Fotoflaeche ohne Veto +0,86 statt > 1,0
-   f"T5 Generator: ohne Block {len(f0[1])} Ringe {d0:+.2f} m, mit Block {len(f1[1])} Ringe {d1:+.2f} m ueber dem Laser")
+# 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 4): das Veto FORMT NICHT UM. Alt (jetzt rot): mit Block |d1| <= 0,5 (Flaeche auf die Laser-Isolinie gesetzt).
+# Neu: mit Block = gleiche Fotoflaeche wie ohne (d1 ~ d0 > 0,6), Klasse ROT, Beleg 'DOM1-VETO ... formt nicht um'.
+pr(V["aktiv"] and V["eingriffe"] > 0 and "DOM1-VETO" in b1[0]["hinweis"] and "DOM1-VETO" not in b0[0]["hinweis"].upper() and len(f0[1]) == 13 and d0 > 0.6 and abs(d1 - d0) <= 0.05
+   and b1[0].get("klasse") == "ROT",
+   f"T5 Generator: ohne Block {len(f0[1])} Ringe {d0:+.2f} m, mit Block {len(f1[1])} Ringe {d1:+.2f} m ueber dem Laser (nicht umgeformt), Klasse {b1[0].get('klasse')}")
 
 # T6 ROT-PROBE (28.11.2026): dasselbe Veto OHNE Wolkenbeleg darf nicht umformen - Fotoflaeche bleibt, Beleg Klasse ROT + KEIN WOLKENBELEG
 f2, b2 = BT.flaeche_aus_foto([list(p) for p in P], dict(D1, wolke=None)); d2 = np.median([flaeche_hoehe(f2[1], u, v) - float(laser(u, v)) for u, v in px])
-pr(b2[0].get("klasse") == "ROT" and "ohne_wolke" in b2[0]["hinweis"] and "DOM1-KONFLIKT" in b2[0]["hinweis"] and d2 > 0.8, f"T6 ROT-Probe Veto ohne Wolkenbeleg: Klasse {b2[0].get('klasse')}, Flaeche {d2:+.2f} m ueber dem Laser (unveraendert Foto)")
+pr(b2[0].get("klasse") == "ROT" and "DOM1-VETO" in b2[0]["hinweis"] and abs(d2 - d0) <= 0.05, f"T6 ohne Wolke dasselbe (Wolke stimmt nicht mehr mit): Klasse {b2[0].get('klasse')}, Flaeche {d2:+.2f} m ueber dem Laser (Foto)")
 
 print("FEHLER:", F); sys.exit(1 if F else 0)

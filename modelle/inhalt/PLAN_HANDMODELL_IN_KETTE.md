@@ -11,6 +11,7 @@
 - Z.64: ## 8. TIEFENPRUEFUNG 24.11. 23:30 (Nutzer: "tief ueberpruefen, ob wir konvergieren, ob wir gelernt haben")
 - Z.78: ### Arbeitsplan (abarbeiten, Stand je Punkt fortschreiben)
 - Z.100: ## Stand (fortschreiben, neueste oben)
-- Z.106: ## BEWEIS 29.11.2026 16:45 – warum V3 gut ist und die Kette nicht (Nutzer: "beweise es endlich")
-- Z.127: ## UMSETZUNG ab 29.11.2026 17:30 – V3-Rezept fuer JEDES Bauteil (Nutzer: "nutzen wir das jetzt endlich auch mal?")
-- Z.154: ## KORREKTUR 29.11.2026 18:05 zum BEWEIS 16:45 (Dach-Agent a364c777, Bild modelle/schwabentor-1122/bestand/dach_punkte_schnitt_1129.png im Z
+- Z.107: ## BEWEIS 29.11.2026 16:45 – warum V3 gut ist und die Kette nicht (Nutzer: "beweise es endlich")
+- Z.128: ## UMSETZUNG ab 29.11.2026 17:30 – V3-Rezept fuer JEDES Bauteil (Nutzer: "nutzen wir das jetzt endlich auch mal?")
+- Z.155: ## KORREKTUR 29.11.2026 18:05 zum BEWEIS 16:45 (Dach-Agent a364c777, Bild modelle/schwabentor-1122/bestand/dach_punkte_schnitt_1129.png im Z
+- Z.168: ## METHODENUMBAU 29.11.2026 21:50 (Nutzer: "Nicht fixen, du musst die Methode verbessern, nicht die Einzelfixes" -> "mach weiter")

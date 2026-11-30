@@ -20,7 +20,8 @@ Verfahren je Seite (-d, +d, -n, +n) - Kanten-Tiefen-Sweep fuer WAAGRECHTE Kanten
     zur Aussenkante, Stirn nur Druckmindestmass (ANNAHME im Beleg).
  5. (24.11.2026) ohne Unterkante aus 4.: STIRN-UNTERKANTE aus den triangulierten 3D-Kanten der Kantenstufe (sweep.npz, Traufzone bis Dachfuss + 1 m;
     stirn_aus_kanten: Spitze in der Spalte a_aussen, waagrechte Linie ueber die Seite, >= 3 Referenzfotos). Erst wenn auch das fehlt: ANNAHME wie bisher.
- Ungesehene Seiten (zu wenige Fotos/keine bestaetigte Kante) bleiben ungueltig: dort baut dach_aus_profil weiter aus Wolke/DOM1 und vermerkt das.
+ Ungesehene Seiten (zu wenige Fotos/keine bestaetigte Kante) bleiben ungueltig: seit 29.11.2026 (Quelle als Feld) baut dach_aus_profil dann KEIN Dach
+ (audit/nicht_gebaut.json mit Fotoauftrag) - frueher Rueckfall auf Wolke/DOM1.
 Ausgabe: Block 'traufe_foto' in audit/dach_profil.json {seiten: {"+n": {gueltig, a_wand, z_wand, a_aussen, z_oben, z_unten, ueberstand, stirn_m, untersicht_grad,
 fotos, staerke, grund}}, gueltige_seiten, quelle, annahmen}; Bild audit/traufe_foto.jpg (Summenkarte je Seite + Fotoausschnitte mit den gemessenen Kanten).
 -> bauteile.traufkasten / dach_aus_profil (Traufkasten mit Stirn + Untersicht je gemessener Seite), hand_vergleich: zeltdach_ueberstand "aus Fotos".
@@ -333,7 +334,7 @@ def main(argv=None):
     B = dict(quelle="tools/traufe_aus_fotos.py: Kanten-Tiefen-Sweep waagrechter Traufkanten in den kalibrierten Fotos (Rahmen/Wandebene aus dach_profil.json)", seiten=erg, gueltige_seiten=gs,
              gueltig=bool(gs), a_bezug="a = Abstand vor der Wandebene wand_halb des Dachprofils (m); ueberstand = Aussenkante - Wandanschluss (beide aus Fotos)",
              annahmen=["Traufkanten waagrecht und parallel zur Seite (Zeltdach)", "Stirn senkrecht unter der Aussenkante", "ohne gemessene Stirn-Unterkante: Untersicht = Ebene Wandanschluss -> Aussenkante, Stirn nur Druckmindestmass "
-                       f"{STIRN_MIN_M} m", "mit offenem Umgang darunter (audit/umgang_auto.json): Kasten erst ueber dem Raehm (z1), ohne gemessene Stirn-Unterkante Untersicht waagrecht in Raehmhoehe", "Seiten ohne gueltige Fotomessung: Traufe weiter aus Wolke/DOM1 (nicht gespiegelt, nicht erfunden)"])
+                       f"{STIRN_MIN_M} m", "mit offenem Umgang darunter (audit/umgang_auto.json): Kasten erst ueber dem Raehm (z1), ohne gemessene Stirn-Unterkante Untersicht waagrecht in Raehmhoehe", "Seiten ohne gueltige Fotomessung: NICHT gebaut - das ganze Dach wartet (audit/nicht_gebaut.json mit Fotoauftrag; seit 29.11.2026 kein Rueckfall auf Wolke/DOM1, nicht gespiegelt, nicht erfunden)"])
     try: bild(a.bild or os.path.join(Au, "traufe_foto.jpg"), D, karten, erg, cams)
     except Exception as ex: print("Bild fehlgeschlagen:", ex)
     if not a.nur_messen:

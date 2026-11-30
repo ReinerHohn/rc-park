@@ -10,7 +10,7 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - lage_ausrichtung (59) -> `tools/index/lage_ausrichtung.md`
 - fassade_relief (71) -> `tools/index/fassade_relief.md`
 - kanten_linien (63) -> `tools/index/kanten_linien.md`
-- foto_mass (128) -> `tools/index/foto_mass.md`
+- foto_mass (129) -> `tools/index/foto_mass.md`
 - bauteil_generator (71) -> `tools/index/bauteil_generator.md`
 - druck_stl (42) -> `tools/index/druck_stl.md`
 - pruefung_abnahme (45) -> `tools/index/pruefung_abnahme.md`
@@ -18,4 +18,4 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - ansicht_html_render (25) -> `tools/index/ansicht_html_render.md`
 - bewertung_beweis (28) -> `tools/index/bewertung_beweis.md`
 - geometrie_flaechen (40) -> `tools/index/geometrie_flaechen.md`
-- sonstige (166) -> `tools/index/sonstige.md`
+- sonstige (167) -> `tools/index/sonstige.md`

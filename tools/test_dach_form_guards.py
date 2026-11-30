@@ -9,7 +9,7 @@ Pruefungen OHNE Vorwissen ueber das Objekt (synthetische Koerper, keine Schwaben
      Rot-Probe: ohne lod2_teil_durch_rund steht der Kasten (alter Stand).
   T2 Dachflaeche: Wolken-Scheibenprofil mit Scheibe, die ueber der Traufe wieder breiter wird (Absatz) -> nach dachflaeche_monoton waechst keine Seite nach oben;
      Traufe/Ueberstand darunter unveraendert. Rot-Probe: Eingangsprofil verletzt die Regel.
-  T3 Ende-zu-Ende dach_aus_profil (Wolkenpfad, spitze_foto gueltig): gebautes Dach zwischen Traufe und Laternenfuss je Hoehe nicht breiter als darunter."""
+  T3 Ende-zu-Ende dach_aus_profil (Wolkenpfad, spitze_foto gueltig): seit 29.11.2026 (Quelle als Feld) baut der Wolkenpfad kein Dach -> NICHT gebaut, nichts waechst."""
 import os, sys, json, numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 from manifold3d import Manifold as M, CrossSection, OpType
@@ -85,14 +85,12 @@ def zuwachs(k):
         bb = k.slice(float(z)).bounds(); prof.append([z, bb[0], bb[2], bb[1], bb[3]])
     return [round(float(prof[i][0]), 2) for i in range(1, len(prof)) if prof[i][1] < prof[i - 1][1] - 0.02 or prof[i][2] > prof[i - 1][2] + 0.02 or prof[i][3] < prof[i - 1][3] - 0.02 or prof[i][4] > prof[i - 1][4] + 0.02]
 rumpf = lambda: M.cube((12.0, 12.0, 37.0)).translate((-6.0, -6.0, 0.0))
-orig_m = B.dachflaeche_monoton
-try:
-    B.dachflaeche_monoton = lambda P_: (P_, [])                                   # Rot-Probe: alter Stand ohne Guard
-    s_alt = zuwachs(B.dach_aus_profil(rumpf(), DP)[0])
-finally:
-    B.dachflaeche_monoton = orig_m
-s_neu = zuwachs(B.dach_aus_profil(rumpf(), DP)[0])
-chk(len(s_alt) > 0, f"T3a Rot-Probe: ohne Guard waechst das gebaute Dach ueber der Traufe nach aussen (z {s_alt[:6]})")
+# 29.11.2026 QUELLE ALS FELD (Tore-Audit Formverstoss 1): der Wolkenpfad baut KEIN Dach mehr (frueher Schichtprofil der Wolke, Guard gegen Zuwachs). Ohne Foto-Dachflaeche:
+# Koerper unveraendert + 'NICHT GEBAUT'-Beleg. Rot-Probe = alter Zustand: jedes Dachvolumen ueber z0 aus den Wolkenscheiben.
+k3, b3 = B.dach_aus_profil(rumpf(), DP)
+chk(abs(k3.volume() - rumpf().volume()) < 1e-6 and any(b_.get("rolle") == "nicht_gebaut" and "Dach ab z" in b_["element"] for b_ in b3),
+    f"T3a Wolkenpfad ohne Foto-Dachflaeche: Dach NICHT gebaut (Volumen {k3.volume():.1f} = Rumpf {rumpf().volume():.1f}), Beleg {[b_['element'][:30] for b_ in b3][:3]}")
+s_neu = zuwachs(k3)
 chk(not s_neu, f"T3b gebautes Dach waechst zwischen Traufe und Laternenfuss nirgends nach aussen (Hoehen mit Zuwachs: {s_neu[:8]})")
 print("ERGEBNIS:", "alle Pruefungen bestanden" if not any(F) else f"{sum(F)} FEHLER")
 sys.exit(1 if any(F) else 0)

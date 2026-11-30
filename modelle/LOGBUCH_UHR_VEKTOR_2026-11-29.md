@@ -44,3 +44,17 @@ feedback-baukasten-erlaubt-mit-rueckprojektion). Befund Stand 1129 032940 `audit
   entlang der Gegenachse, erster Lauf breiter als 2,5 x Schaft, Minutenzeiger samt Pfeil ausgenommen.
 - Pod-Teilbau (bauteil_schleife) 3x verweigert/gescheitert: (1) fassaden-Code geaendert, (2) geteilter Stand nicht mehr eingefroren (STL dort seit 16:10 Verknuepfung nach /workspace/mess1129/stl_sha, fremder Agent), (3) Pod-Root < 15 GB Platztor; uhrvek5 lief bis bauen_mit_bauplan, dann Platztor + Bausperre /tmp/rcpark_bau_schwabentor-1122.lock (fremder Teilbau laterne) -> Messung direkt mit `--direkt` (Generator-Befehl ohne bauen_abnehmen-Tore).
 - Eigener Fehler: `pkill -f` mit Muster aus der eigenen ssh-Befehlszeile beendete die eigene Sitzung (nur eigene Prozesse betroffen) - Regel "nie pkill -f mit eigenem Muster".
+
+## 20:00 Nutzerbefund am V3-Druck: Ziffern und Zeiger zu klein
+- Befund (wörtlich): „Die Zeiger sind doch viel kleiner, die überlappen gar nicht mehr das Blatt. Auch die römischen Zahlen sind viel zu klein.“ Eingetragen in modelle/schwabentor-1122/masstabelle.json beobachtungen_offen (merkmal uhr_ziffer_groesse, uhr_zeiger_laenge). Die Datei ist in main nicht versioniert, der Eintrag liegt nur auf der Platte.
+- Ursache 1, Ziffern: Der Kreisausschluss in vektor_mass (Radien, deren voller Umfang mehr als 1,6 × Plateau gedeckt ist, plus/minus 1 Zelle) schnitt die Ziffernenden ab, wo die Ziffer den Wulst berührt. Im Foto berühren die Ziffern innen und außen den Wulst. Folge: 0,59 statt 0,80 m (f00).
+- Ursache 2, Zeiger: Die Zeigermaske des Gestaltfotos endet am Innenring (zifferblatt_aus_fotos: zg nur r < ri), die Suche lief nur bis r < 0,98 ri. Die Pfeilspitze reicht im Foto aber 0,3 m in den Ziffernring. Folge: 1,52 statt 1,91 m. Zusätzlich lag der Minutenzeiger in den Fotos um 11:30 innerhalb von ±12° der Mondachse und wurde ausgeblendet. Dann wurde die Gegenseite (Sonne) für den Pfeil gehalten.
+- Ursache 3, Sonne: Gemessen wurde der Inkreis der ausgefransten Maske, das unterschätzt die Größe.
+- Neu: Die Zeichenmaske wird je Foto ins npz geschrieben (fotos_gold, 1 cm). punkte_mass misst je gutem Foto (Deckung ≥ 0,9, Ring-IoU gegen die Mehrheit ≥ 0,5) und nimmt den Median nach MAD-Schnitt. Winkel kommen aus dem Gestaltfoto.
+- Ziffernende: bis an den Wulst, wenn das Profil der Lücken dort den Wulst zeigt.
+- Pfeilspitze: wird ab dem breitesten Querschnitt verfolgt und darf nur schmaler werden, der Innenwulst wird überbrückt. Wird sie breiter oder bleibt sie gleich breit (Ziffer), gilt sie als verdeckt und zählt nicht.
+- Ergebnis f00 (9 gute Fotos von 13): Ziffern 1,64–2,44 m, also 0,80 m hoch, alt 0,59. Pfeilspitze 1,91 m, alt 1,52. Die Spitze ist nur im Gestaltfoto frei, in 7 Fotos liegt sie über VI und gilt als verdeckt. Sonne 1,33 + Strahlen 0,40 m.
+- Ergebnis f01 (3 gute Fotos von 5): Ziffern 0,71 m, alt 0,59. Pfeilspitze 2,01 m aus 2 freien Fotos, unter der Mindestzahl 3; die Untergrenze aus dem Gestaltfoto ist 1,73. Alt 1,57.
+- Druck (1:87, Stege ≥ 0,8 mm): neuer Vektor f00 und f01 druckbar, 0 Inseln, 1 Zeigerteil, Stege 0,1 %. Die V3-Formel auf diese Uhr gelegt wäre ROT, Stege 8,5 % bzw. 7,7 % (Ziffern-Haarstriche 0,6 b).
+- Test: test_uhr_variante Teil 6, 7 und 8. Mit dem alten Code waren 8 Prüfungen ROT, jetzt ist alles grün. Testdaten: tools/testdaten/uhr_fotos_f00.npz und uhr_fotos_f01.npz (Stand 1129 032940).
+- Offen: Rückprojektions-F1 des neuen Vektors (Pod-Messbau) wurde noch nicht gemessen. Laufzeit test_uhr_variante 15 s statt 1 s, wegen punkte_mass auf 13 Fotos.

@@ -94,7 +94,9 @@ from manifold3d import Manifold as M
 o = AX; prof = [[round(z, 2), -h, h, -h, h, 500, []] for z in np.arange(Z_TRAUFE, 50.0, 0.5) for h in [querschnitt(z)[0]]]
 import json, tempfile
 with tempfile.TemporaryDirectory() as td:
-    pj = os.path.join(td, "dach_profil.json"); json.dump(dict(o=o.tolist(), d=[1, 0], n=[0, 1], z0=Z_TRAUFE, schritt=0.5, wand_halb=[3, 3], scheiben=prof, spitze_foto=dict(E, achse=AX.tolist())), open(pj, "w"))
+    from _test_fotodach import fotodach   # 29.11.2026 Quelle als Feld: Dach nur aus Fotos - synthetisches Foto-Zeltdach wie die Scheiben (Traufe 3,6 -> Hals 0,8)
+    DD = fotodach(dict(o=o.tolist(), d=[1, 0], n=[0, 1], z0=Z_TRAUFE, schritt=0.5, wand_halb=[3, 3], scheiben=prof, spitze_foto=dict(E, achse=AX.tolist())), Z_TRAUFE + 0.1, Z_HALS, 0.8, ueberstand=0.6)
+    pj = os.path.join(td, "dach_profil.json"); json.dump(DD, open(pj, "w"))
     k, bel = BT.dach_aus_profil(M.cube((6, 6, 40)).translate((AX[0] - 3, AX[1] - 3, 0)), pj)
     zt = k.bounding_box()[5]
     pruef(abs(zt - E["spitze_z"]) < 0.05 and k.num_vert() > 0 and k.genus() >= 0, f"Generator: Koerper bis z {zt:.2f} (Spitze {E['spitze_z']}), Beleg Laterne: {any('Foto-Silhouetten' in b['element'] for b in bel)}")

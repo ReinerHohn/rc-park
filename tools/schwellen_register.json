@@ -1363,6 +1363,30 @@
    "beleg": "ANNAHME 29.11.2026 aus Messung: Vektor-Baukasten 0,4-0,5 % (Rundungssaum der Rasterung 1 cm an Spitzen), Stand 1129 Raster f00 1,3 %/f01 0,7 %, Haarstrich-Probe test_uhr_variante 8,5 %; 2 % trennt Rastersaum von echten Stegen < 0,8 mm",
    "wirkung": "Druckbar-Pruefung der Uhr (Variante nur mit ok)"
   },
+  "tools/uhren_wandbild.py:UHR_PUNKTE_MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Nutzerauftrag/Rezept v3-rezept B1 29.11.2026: Masse als Punkte aus >= 3 guten Fotos (Mehrheit/MAD)",
+   "wirkung": "punkte_mass: weniger Fotos -> Gestaltfoto-Wert (Beleg grund)"
+  },
+  "tools/uhren_wandbild.py:UHR_FOTO_IOU_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 29.11.2026 aus Messung Stand 1129: gute Fotos Ziffernring-IoU gegen Mehrheit 0,57-0,89, verworfene (unscharf/ECC verrutscht) 0,00-0,28",
+   "wirkung": "punkte_mass: Foto zaehlt nur bei IoU >= Wert"
+  },
+  "tools/uhren_wandbild.py:UHR_FOTO_DECKUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "ANNAHME 29.11.2026: Randsaum der Entzerrung (5x5-Erosion) kostet ganzen Fotos ~3-8 % der Scheibe; 0,97 verwarf 7 von 9 guten f00-Fotos",
+   "wirkung": "punkte_mass: Foto zaehlt nur bei Deckung >= Wert"
+  },
+  "tools/uhren_wandbild.py:UHR_PUNKTE_PX": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "Messung 29.11.2026: 2 cm (Flaechenmittel) verlor die Pfeilspitze (test_uhr_variante Teil 8 rot), 1 cm = Raster der Einzelfoto-Masken",
+   "wirkung": "punkte_mass: Messraster je Foto"
+  },
   "tools/galerie_punkte.py:BLICK_MIN": {
    "klasse": "B",
    "wert": 0.8,
@@ -1557,90 +1581,6 @@
    "beleg": "2-Sigma-Faktor auf die robuste Streuung (1,4826 x MAD) der Zonen-F1 desselben Modells; Schwelle selbst aus den Daten (Stand 032940: Median 0,342, MAD 0,085 -> 0,091)",
    "wirkung": "nur Tor (gelb = naechste Teilbau-Runde)"
   },
-  "tools/kante_signiert.py:R_M": {
-   "klasse": "A",
-   "wert": 0.15,
-   "beleg": "Suchfenster der Fotokante +-0,15 m um die Modellkante = Foto-F1-Toleranz (teil_fotoform --schwelle 0,4 x Kappe 0,35 m = 0,14 m); groesserer Versatz ist ein Formfehler, den F1 schon meldet",
-   "wirkung": "nur Messung (Feld groesse), keine Gestalt"
-  },
-  "tools/kante_signiert.py:SCHRITT": {
-   "klasse": "A",
-   "wert": 0.25,
-   "beleg": "Abtastschritt 1/4 px im Grauwertprofil + Parabel-Unterpixel; Synthetik test_groesse_bauteile misst Versatz auf 0,15 px genau",
-   "wirkung": "nur Messung (Feld groesse)"
-  },
-  "tools/kante_signiert.py:TIEFE_ABS": {
-   "klasse": "B",
-   "wert": 0.02,
-   "beleg": "ANNAHME 29.11.: Nachbar 'dahinter' ab 2 cm Tiefensprung (Relief-Ziffern 1-2 cm vor der Wand zaehlen als Aussenkante; Zonen-Schnittkanten durch durchgehende Wand haben 0 cm und zaehlen nicht)",
-   "wirkung": "nur Messung"
-  },
-  "tools/kante_signiert.py:TIEFE_REL": {
-   "klasse": "B",
-   "wert": 0.002,
-   "beleg": "ANNAHME 29.11.: ... bzw. 0,2 % der Tiefe (Tiefenquantisierung des Rasterers bei 50 m Abstand ~1 cm)",
-   "wirkung": "nur Messung"
-  },
-  "tools/kante_signiert.py:R_PX_MIN": {
-   "klasse": "B",
-   "wert": 3,
-   "beleg": "ANNAHME 29.11.: Suchfenster mindestens +-3 px (ferne Fotos, R_M unter 3 px), sonst findet die Parabel keine Spitze",
-   "wirkung": "nur Messung"
-  },
-  "tools/kante_signiert.py:R_PX_MAX": {
-   "klasse": "B",
-   "wert": 40,
-   "beleg": "ANNAHME 29.11.: hoechstens +-40 px (nahe Fotos), sonst greift das Fenster in Nachbarteile",
-   "wirkung": "nur Messung"
-  },
-  "tools/kante_signiert.py:MAX_RAND": {
-   "klasse": "C",
-   "wert": 4000,
-   "beleg": "Rechenzeit: hoechstens 4000 Randpunkte je Teil und Foto (gleichmaessig ausgeduennt), Median aendert sich darunter nicht messbar",
-   "wirkung": "nur Laufzeit"
-  },
-  "tools/kante_signiert.py:N_MIN": {
-   "klasse": "B",
-   "wert": 30,
-   "beleg": "ANNAHME 29.11.: Foto zaehlt fuer die Groesse ab 30 gefundenen Randpunkten (Median robust)",
-   "wirkung": "nur Tor-Feld groesse"
-  },
-  "tools/kante_signiert.py:MIN_FOTOS": {
-   "klasse": "A",
-   "wert": 3,
-   "beleg": "Formfamilie aus >= 3 Fotos (CLAUDE.md), wie abdeckung_bauteile/endmodell_tor",
-   "wirkung": "nur Tor-Feld groesse"
-  },
-  "tools/kante_signiert.py:PEAK_K": {
-   "klasse": "B",
-   "wert": 2.0,
-   "beleg": "ANNAHME 29.11.: Kante nur, wenn die Gradientenspitze >= 2 x Median des Profils (flache Profile = Wand gleicher Farbe hinter dem Teil); Synthetik test_groesse_bauteile findet 100 % der Rand-Kanten",
-   "wirkung": "nur Messung"
-  },
-  "tools/kante_signiert.py:GRAD_MIN": {
-   "klasse": "B",
-   "wert": 4.0,
-   "beleg": "ANNAHME 29.11.: >= 4 Grauwerte/px (JPEG-Rauschen ~1-2)",
-   "wirkung": "nur Messung"
-  },
-  "tools/kante_signiert.py:KANTE_PX": {
-   "klasse": "B",
-   "wert": 2.0,
-   "beleg": "ANNAHME 29.11.: Kantenaufloesung + Kamera-Restfehler ~2 px (Synthetik misst auf 0,15 px genau, SfM-Rueckprojektion ~1 px, Unterpixel-Kante ~0,5 px); Untergrenze der Schwelle 'zu klein/zu gross' in m = 2 px x m/px der guten Fotos; sollte aus dem Rueckprojektionsfehler je Kamera folgen",
-   "wirkung": "nur Tor-Feld groesse (zu klein / zu gross -> naechste Teilbau-Runde)"
-  },
-  "tools/kante_signiert.py:K_SE": {
-   "klasse": "A",
-   "wert": 2.0,
-   "beleg": "2 x Standardfehler des Medians (1,4826 x MAD / sqrt(n)) ueber die guten Fotos - Schwelle aus den Daten, wie bestand_tor k=2",
-   "wirkung": "nur Tor-Feld groesse"
-  },
-  "tools/kante_signiert.py:MEHRHEIT": {
-   "klasse": "B",
-   "wert": 0.75,
-   "beleg": "ANNAHME 29.11.: >= 3/4 der guten Fotos mit gleichem Vorzeichen (bei 3 Fotos alle 3; 2 gegen 1 ist keine Formfamilie, test_groesse_bauteile 'gemischte Vorzeichen')",
-   "wirkung": "nur Tor-Feld groesse"
-  },
   "tools/abdeckung_bauteile.py:RAND_R": {
    "klasse": "B",
    "wert": 0.3,
@@ -1746,6 +1686,102 @@
    "wert": 0.02,
    "beleg": "ANNAHME 30.11.: unsymmetrisches Vordach nur, wenn der Silhouettenkontrast (je Streuung, Mittel ueber die Fotos) um > 0,02 steigt - zwei freie Werte mehr duerfen nicht von allein gewinnen",
    "wirkung": "Wahl symmetrisch/unsymmetrisch; Foto-F1-Tor vordach_f00 entscheidet den Bau"
+  },
+  "tools/hoehen_angleich.py:PAAR_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Definitionsgroesse 29.11.2026 (Quelle als Feld): Ober- und Unterkante EINES waagrechten Bauteils sehen dieselben Fotos; als Partner gilt nur eine Kante mit >= 1/4 der Punkte der staerkeren - Rauschen/Eckkanten liegen im synthetischen Test < 5 %, echte Kantenpaare > 50 %",
+   "wirkung": "Paar-Wertung kanten_spitze (Gesims bewegt sich als Ganzes)"
+  },
+  "tools/hoehen_angleich.py:PARTNER_DZ": {
+   "klasse": "A",
+   "wert": 1.0,
+   "beleg": "= MAX_DZ (gleiche Herleitung: Suchweite der Linienpaarung des Hoehensitzes) - groesster Abstand Ober-/Unterkante eines Bauteils, der als Paar gewertet wird",
+   "wirkung": "Partnerwahl in messen"
+  },
+  "tools/kante_signiert.py:R_M": {
+   "klasse": "A",
+   "wert": 0.15,
+   "beleg": "Suchfenster der Fotokante +-0,15 m um die Modellkante = Foto-F1-Toleranz (teil_fotoform --schwelle 0,4 x Kappe 0,35 m = 0,14 m); groesserer Versatz ist ein Formfehler, den F1 schon meldet",
+   "wirkung": "nur Messung (Feld groesse), keine Gestalt"
+  },
+  "tools/kante_signiert.py:SCHRITT": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Abtastschritt 1/4 px im Grauwertprofil + Parabel-Unterpixel; Synthetik test_groesse_bauteile misst Versatz auf 0,15 px genau",
+   "wirkung": "nur Messung (Feld groesse)"
+  },
+  "tools/kante_signiert.py:TIEFE_ABS": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 29.11.: Nachbar 'dahinter' ab 2 cm Tiefensprung (Relief-Ziffern 1-2 cm vor der Wand zaehlen als Aussenkante; Zonen-Schnittkanten durch durchgehende Wand haben 0 cm und zaehlen nicht)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:TIEFE_REL": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "ANNAHME 29.11.: ... bzw. 0,2 % der Tiefe (Tiefenquantisierung des Rasterers bei 50 m Abstand ~1 cm)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:R_PX_MIN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "ANNAHME 29.11.: Suchfenster mindestens +-3 px (ferne Fotos, R_M unter 3 px), sonst findet die Parabel keine Spitze",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:R_PX_MAX": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 29.11.: hoechstens +-40 px (nahe Fotos), sonst greift das Fenster in Nachbarteile",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:MAX_RAND": {
+   "klasse": "C",
+   "wert": 4000,
+   "beleg": "Rechenzeit: hoechstens 4000 Randpunkte je Teil und Foto (gleichmaessig ausgeduennt), Median aendert sich darunter nicht messbar",
+   "wirkung": "nur Laufzeit"
+  },
+  "tools/kante_signiert.py:N_MIN": {
+   "klasse": "B",
+   "wert": 30,
+   "beleg": "ANNAHME 29.11.: Foto zaehlt fuer die Groesse ab 30 gefundenen Randpunkten (Median robust)",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Formfamilie aus >= 3 Fotos (CLAUDE.md), wie abdeckung_bauteile/endmodell_tor",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:PEAK_K": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.: Kante nur, wenn die Gradientenspitze >= 2 x Median des Profils (flache Profile = Wand gleicher Farbe hinter dem Teil); Synthetik test_groesse_bauteile findet 100 % der Rand-Kanten",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:GRAD_MIN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 29.11.: >= 4 Grauwerte/px (JPEG-Rauschen ~1-2)",
+   "wirkung": "nur Messung"
+  },
+  "tools/kante_signiert.py:KANTE_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 29.11.: Kantenaufloesung + Kamera-Restfehler ~2 px (Synthetik misst auf 0,15 px genau, SfM-Rueckprojektion ~1 px, Unterpixel-Kante ~0,5 px); Untergrenze der Schwelle 'zu klein/zu gross' in m = 2 px x m/px der guten Fotos; sollte aus dem Rueckprojektionsfehler je Kamera folgen",
+   "wirkung": "nur Tor-Feld groesse (zu klein / zu gross -> naechste Teilbau-Runde)"
+  },
+  "tools/kante_signiert.py:K_SE": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 x Standardfehler des Medians (1,4826 x MAD / sqrt(n)) ueber die guten Fotos - Schwelle aus den Daten, wie bestand_tor k=2",
+   "wirkung": "nur Tor-Feld groesse"
+  },
+  "tools/kante_signiert.py:MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 29.11.: >= 3/4 der guten Fotos mit gleichem Vorzeichen (bei 3 Fotos alle 3; 2 gegen 1 ist keine Formfamilie, test_groesse_bauteile 'gemischte Vorzeichen')",
+   "wirkung": "nur Tor-Feld groesse"
   },
   "tools/rueckprojektion.py:K": {
    "klasse": "A",
