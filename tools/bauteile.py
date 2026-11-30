@@ -359,7 +359,7 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
     import json, os
     if not datei or not os.path.exists(datei): return koerper, []
     DRUCK_MIN = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
-    belege = []; neu = []; aus = []
+    belege = []; neu = []; aus = []; gq_neu = []
     for fid, F in json.load(open(datei)).items():
         if not isinstance(F, dict) or not F.get("fenster") or F.get("o") is None: continue
         o = np.array(F["o"], float); W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float))
@@ -404,9 +404,14 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
                 koerper = koerper + _umriss_prisma(W, dict(f, bogen=b_), f["z0"], -(tf + 0.05), ws)
             koerper = koerper - _umriss_prisma(W, dict(f, bogen=b_), f["z0"], ws - tf, ws + h_ + 0.03)
             neu.append(dict(fassade=fid, u0=f["u0"], u1=f["u1"], z0=f["z0"], z1=f["z1"], art=f.get("art", "fenster"), oberflaeche_w=round(ws, 3), war_zu=bool(zu), gewaende_h=round(h_, 3), tiefe=round(tf, 3)))
+            gq_neu.append(f.get("gestalt_quelle"))
     if neu or aus:
+        # 01.12.2026 BAUWEISE (Befund 1130d ungemessen): die Lochform kommt aus dem Eintrag der Fensterliste (schlitze_wandbild / oeffnung_bauart: Mehrfoto-Kanten).
+        # Feld nur, wenn JEDES nachgezogene Loch eine gueltige Foto-Messung traegt (kleinste Fotozahl gilt); sonst kein Feld = ehrlich ungemessen.
+        ok_ = [g for g in gq_neu if GQ.gueltig(g)[0]]
+        gq_ = min(ok_, key=lambda g: int(g.get("n_fotos") or 0)) if neu and len(ok_) == len(neu) else None
         belege.append(dict(seite="wand", element=f"{len(neu)} Loch/Gewaende auf der echten Oberflaeche nachgezogen (nach allen Anbauten)", quelle="bauteile.loch_gewaende_spaet: Strahltreffer um das Gewaende; Loch/Gewaende aus tools/loch_gewaende.py",
-                           masse=neu, **({"hinweis": "; ".join(aus)} if aus else {})))
+                           masse=neu, **({"gestalt_quelle": gq_} if gq_ else {}), **({"hinweis": "; ".join(aus)} if aus else {})))
     _oberflaeche_w_leeren()
     return koerper, belege
 

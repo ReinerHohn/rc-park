@@ -589,6 +589,10 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                                       + (", Luecken aus ausgerichteten Einzelfotos ergaenzt" if K.get("aus_ergaenzung") else "") + f"), Formfamilie in {fm} von {Fa.get('fotos')} Einzelfotos bestaetigt, "
                                       f"Lagen aus Breitenspruengen + Lagerfugen, Stossfugen aus dunklen Spalten; Tor IoU {(K.get('tor') or {}).get('iou')}; Lage vor der echten Koerperflaeche (Strahltreffer)",
                                ortsteine=gebaut, vorsprung_m=round(vor, 3),
+                               # 01.12.2026 BAUWEISE (Befund 1130d: 9 Ortstein-Kanten ungemessen): Lagen/Breiten/Stossfugen aus dem Wandbild, Formfamilie in fm Einzelfotos bestaetigt
+                               # (fm < min_formfotos wird oben nicht gebaut). Vorsprung (Tiefe) ist nur mit Sweep gemessen, sonst ANNAHME - im Feld vermerkt.
+                               gestalt_quelle=__import__("gestalt_quelle").messung("ortsteine", n_fotos=fm, fassade=Fa.get("id"), ende=K.get("ende"), z0=K.get("z0"), z1=K.get("z1"),
+                                                                                  mosaik_fotos=Fa.get("mosaik_fotos"), vorsprung_gemessen=bool(gemessen)),
                                ecke=(dict(u=round(u_k, 3), nachbar=nb_id, wandversatz_nachbar=round(wv_nb, 3), quelle="gebaute Koerperecke: Nachbarwand auf gesetzter Wandlage (schleife_korrekturen 'wandversatz')")
                                      if u_e is not None else dict(u=round(u_k, 3), quelle="keine Nachbarwand gefunden: LoD2-Kante/Fotokante (alt)")),
                                hinweis=(f"Vorsprung gemessen {K['vorsprung_m']} m ({K['vorsprung_quelle']})" + (f", auf Druckmass {v_min:.3f} m angehoben" if K['vorsprung_m'] < v_min else "") if gemessen else

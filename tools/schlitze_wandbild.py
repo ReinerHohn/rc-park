@@ -310,7 +310,9 @@ def eintrag(k, n, gesehen, kanten, streuung, npz, fenster_tiefe=0.12):
     e = dict(u0=u0, u1=u1, z0=z0, z1=z1, teiler=[], kaempfer=None, scheiben=1, stimmen_min=int(n), sprossen=[], bogen=dict(form="gerade", kaempfer=z1, scheitel=z1),
              klein=True, aufloesung_m=k["aufloesung_m"], form_quelle=f"{n} von {gesehen} Einzelfotos (Mehrfoto-Kanten, Streuung u0/u1/z0/z1 {streuung} m)" + (f"; {k['fotos_unscharf']} unscharfe Fotos zaehlen nicht" if k.get("fotos_unscharf") else ""),
              quelle="schlitze_wandbild: dunkle kleine Komponente im Wandbild (fein, sonst grob) ohne Erkennerkasten, Kanten = Median der Einzelfoto-Kanten",
-             loch=dict(u0=u0, u1=u1, z0=z0, z1=z1, L=k["L"], wand_L=k["hintergrund_L"], fuellung=k["fuellung"], quelle="schlitze_wandbild: Mehrfoto-Kanten der dunklen Komponente"))
+             loch=dict(u0=u0, u1=u1, z0=z0, z1=z1, L=k["L"], wand_L=k["hintergrund_L"], fuellung=k["fuellung"], quelle="schlitze_wandbild: Mehrfoto-Kanten der dunklen Komponente"),
+             # 01.12.2026 BAUWEISE (Befund 1130d: 'Loch/Gewaende nachgezogen' ungemessen): Lochkasten = Median der Kanten aus n bestaetigenden Einzelfotos -> Foto-Messung als Feld
+             gestalt_quelle=__import__("gestalt_quelle").messung("schlitze_wandbild", n_fotos=int(n), fotos_gesehen=int(gesehen), streuung_m=streuung))
     t = None
     try:
         import loch_gewaende as LG

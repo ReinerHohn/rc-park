@@ -43,6 +43,8 @@ FOTO_WERKZEUGE = {
     "sohlbank_aus_fotos": "Sohlbank aus dem dunklen Band unter der Oeffnung in Einzelfotos (Hoehe/Breite/Auskragung je Foto, 30.11.2026)",
     "ebenen_masse": "Vorbau-Masse (Kasten, Ausladung, Konsolen) aus dichten triangulierten Fotokanten der Sweep-Ebene (30.11.2026)",
     "oeffnung_bauart": "Loch/Bogenform/Steingewaende mit Fugen je Zelle als Mehrheit der Einzelfoto-Orthos (30.11.2026)",
+    "schlitze_wandbild": "Lochkasten kleiner Oeffnungen = Median der Kanten aus >= 3 bestaetigenden Einzelfotos (01.12.2026)",
+    "ortsteine": "Ortstein-Lagen/Breiten/Stossfugen aus dem Wandbild, Formfamilie in >= 3 ausgerichteten Einzelfotos bestaetigt + Tor IoU (01.12.2026)",
 }
 ROLLEN_OHNE_GESTALT = {"vorgang", "bericht", "nicht_gebaut", "veto", "basis"}   # vorgang = Drucktechnik (hohl, entlueften, Splitter), bericht = keine Geometrie,
 # basis = Grundkoerper (LoD2-Grundriss + Wand bis Traufe): wird gebaut (sonst gaebe es kein Modell), ist aber im Quellen-Waechter ROT, bis ein Fotokanten-Grundriss existiert
