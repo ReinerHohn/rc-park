@@ -24,8 +24,11 @@ def _laden(P):
         M[k] = {}
         for f in sorted(os.listdir(d)):
             if f.startswith("mess_") and f.endswith(".json"): M[k][f[5:-5]] = json.load(open(os.path.join(d, f))).get("teile") or {}
-    if os.environ.get("PRUEFSATZ_RUNDE") != "1":                     # Runde 2 (Einzelteile) ersetzt Runde 1 je Modell; PRUEFSATZ_RUNDE=1 = alte Messung (Vergleich)
-        for k, v in (P.get("vorrang") or {}).items():
+    rd = int(os.environ.get("PRUEFSATZ_RUNDE") or 99)              # spaetere Runde ersetzt fruehere je Modell; PRUEFSATZ_RUNDE=1/2 = Stand dieser Runde (Vergleich)
+    for k, vv in (P.get("vorrang") or {}).items():
+        if k.startswith("_"): continue
+        for i, v in enumerate([vv] if isinstance(vv, str) else vv):
+            if i + 2 > rd: break
             if k in M and v in M:
                 for nm, T_ in M[v].items(): M[k][nm] = T_
     return M

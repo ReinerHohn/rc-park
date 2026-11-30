@@ -29,6 +29,9 @@ K = 2.0                 # ~2 Sigma, wie bestand_tor k und kante_signiert K_SE
 PRAEZ_SOLL = 0.5        # Sollwert tools/vorbau_fototor.py praez_min 0,5: mehr als die Haelfte der gebauten Kanten liegt auf Fotokanten
 DRUCK_MIN_M = 0.0008 * 87   # Druck-Mindestmass 0,8 mm in H0 (1:87) = 0,0696 m am Bau (CLAUDE.md "druckbar, Mindestmass 0,8 mm"): kleinere Groessenabweichung ist im Modell nicht baubar
 MIN_ZONEN_NULL = 5      # ANNAHME: Nullniveau eines Fotos erst aus >= 5 Zonen (Median robust gegen 2 echte Formfehler im selben Foto)
+import os as _os
+FORM_BEFUND = _os.environ.get("RCPARK_FORM_BEFUND") == "1"   # 30.11.: Form je Kantenstueck im Pruefsatz nicht trennscharf -> nur Hinweis (Schalter fuer Versuche)
+LOCH_BEFUND = _os.environ.get("RCPARK_LOCH_BEFUND") == "1"   # 30.11.: Loch-Anteil im Pruefsatz nicht trennscharf -> nur Hinweis
 K_AUSREISSER = 2.0      # Ausreisser unter den Bauteilen desselben Modells: Median + 2 x 1,4826 x MAD (wie abdeckung_bauteile K_GELB, Schwelle aus den Daten)
 
 
@@ -177,10 +180,15 @@ def bauteil(je, fotos=None, null=None, m=1):
             # 9 der 13 Falschmeldungen an V3, kein einziger zusaetzlicher Treffer. Daher nur Hinweis (Feld form), kein Befund, bis die Messung trennt.
             out["form_hinweis"] = "form falsch"
             out["form"] = dict(c_px=G["form_c_px"], c_m=G["form_c_m"], seite="Foto bauchiger als Modell" if G["form_c_px"] > 0 else "Modell bauchiger als Foto")
-            # 30.11. Runde 3: GEPAART je Kantenstueck (Modell- minus Foto-Kruemmung an denselben Punkten, kante_signiert.form_segmente) -> wieder Befund
-            if G.get("form_je_stueck"): out["befunde"].append("form falsch")
+            # 30.11. Runde 3: auch GEPAART je Kantenstueck (Modell- minus Foto-Kruemmung an denselben Punkten, kante_signiert.form_segmente) NICHT trennscharf:
+            # Tuermchendach 1129a (Kegel, Nutzerbefund) c +0,11 px, V3 (Haube) -1,17 px; Einzelteile 18-20 px bei Schwelle 28-49 px; 2 Falschmeldungen an V3
+            # (Gesims f00), 0 Treffer -> bleibt Hinweis. Befund erst, wenn eine Messung im Pruefsatz trennt (Schalter FORM_BEFUND).
+            if FORM_BEFUND and G.get("form_je_stueck"): out["befunde"].append("form falsch")
         if G.get("loch_urteil") == "loch":   # 30.11.: Modell-Loch, wo das Foto Flaeche zeigt (innere Modellkanten ohne Fotokante) = Material fehlt
-            out["befunde"].append("loch"); out["loch"] = dict(anteil=G["loch_anteil"], schwelle=G["loch_schwelle"], n=G["loch_n"])
+            out["loch"] = dict(anteil=G["loch_anteil"], schwelle=G["loch_schwelle"], n=G["loch_n"]); out["loch_hinweis"] = "loch"
+            # Runde 3 gemessen: V3-Traufkasten hat MEHR innere Kanten ohne Fotokante (0,72-0,96) als 1129a (0,49-0,90) -> 2 Falschmeldungen an V3, Traufe 1129a
+            # nicht gefunden; Hypothese 'Spalt nur in inneren Kanten sichtbar' an diesen Fotos widerlegt -> Hinweis, Befund nur mit Schalter LOCH_BEFUND
+            if LOCH_BEFUND: out["befunde"].append("loch")
     # 30.11. Runde 3 AUFLOESUNG: 'passt' ist nur ein Beleg, wenn eine druckbare Abweichung messbar gewesen waere (Schwelle <= Druckmass); sonst Fotoauftrag
     if G and G.get("urteil") == "passt" and (G.get("schwelle_m") or 0) > DRUCK_MIN_M: out["fotoauftrag"] = f"Groessenschwelle {G['schwelle_m']} m > Druckmass {DRUCK_MIN_M:.3f} m"
     if not G or G.get("urteil") == "kein Urteil": out.setdefault("fotoauftrag", "keine Aussenkante in >= 3 guten Fotos (Groesse nicht messbar)")

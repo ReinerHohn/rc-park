@@ -3,9 +3,10 @@
  "messungen": {
   "dv_1129a": "/media/oem/rcdaten/tmp/agent_groesse_1129/dv",
   "dv_staende": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv",
-  "dv_einzel": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv_einzel/runde2"
+  "dv_einzel": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv_einzel/runde2",
+  "dv_r3": "/media/oem/rcdaten/tmp/agent_pruefsatz_1129/dv_einzel"
  },
- "vorrang": {"dv_1129a": "dv_einzel", "dv_staende": "dv_einzel", "_grund": "Runde 2 (29.11. nachts): dieselben Staende mit Zonen je Einzelteil + inneren Kanten + Formprofil; vorhandenes Modell dort ersetzt die Runde-1-Messung (gleiche Saat, gleicher Fotosatz)"},
+ "vorrang": {"dv_1129a": ["dv_einzel", "dv_r3"], "dv_staende": ["dv_einzel", "dv_r3"], "_grund": "Runde 2 (29.11. nachts): dieselben Staende mit Zonen je Einzelteil + inneren Kanten + Formprofil; Runde 3 (30.11.): zusaetzlich Form je Kantenstueck + Loch-Anteil. Spaetere Runde ersetzt fruehere je Modell (gleiche Saat, gleicher Fotosatz). PRUEFSATZ_RUNDE=1/2 = Stand der Runde"},
  "referenz": "v3_a",
  "bestand": "modelle/schwabentor-1122/bestand/bestand.json",
  "staende": {
