@@ -34,9 +34,9 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Vorher Skill `sitzungsbegin
 
 ## Entscheidungen des Nutzers
 - ✓ Selbstverbesserungs-Paket eingebaut. ✓ 3 Agenten + 1 Kette (nach CPU-Fix, 16:45). ✓ Ablaufplaner als Agent. ✓ Fließband CPU/GPU. ✓ Kein GPU-Zwang für Bildmasken (Kernverteilung ok).
-- ? ollama-Dienst crasht seit Wochen (>600 000 Neustarts, /usr/share/ollama) – abschalten oder reparieren.
+- ✓ ollama-Dienst abgeschaltet (30.11., disable --now); CUDA-12-Libs in /usr/local/lib/ollama bleiben (global_mapper_lauf.py).
 - ? Linger für cpu-deckel-waechter (`sudo loginctl enable-linger oem`) – optional.
-- ? 13 gemergte saubere Worktrees entfernen (braucht „Ja").
+- ✓ 26 gemergte saubere Worktrees + Zweige entfernt (30.11.); offen: 4 gemergte mit uncommitteten Aenderungen.
 
 ## Fehler und Lehren dieser Sitzung
 - CPU 2 Tage auf 31 W: Regler prüfte nur PL1 → Lehre: Ergebnis (Watt unter Last) messen, nicht Einstellung (CPU_LEISTUNG.md §7, Memory cpu-leistung-limit-25w).
