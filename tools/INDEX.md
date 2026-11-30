@@ -18,4 +18,4 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - ansicht_html_render (25) -> `tools/index/ansicht_html_render.md`
 - bewertung_beweis (28) -> `tools/index/bewertung_beweis.md`
 - geometrie_flaechen (40) -> `tools/index/geometrie_flaechen.md`
-- sonstige (168) -> `tools/index/sonstige.md`
+- sonstige (169) -> `tools/index/sonstige.md`
