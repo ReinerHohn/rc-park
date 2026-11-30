@@ -4,9 +4,10 @@ Wand weiss verputzt, Rundbogenloch 0,80 x 1,40 m (Kaempfer 1,00, Scheitel 1,40 u
 Prueft: (A) 5 Fotos (Rauschen, Versatz <= 1 cm) -> Loch auf +-3 cm, Formfamilie rund, Gewaende mit >= 4 Steinen, gestalt_quelle gueltig (>= 3 Fotos);
 (B) nur 2-4 Fotos (keine echte Mehrheit) -> nicht gemessen (Fotoauftrag), nie geraten; (C) bauteile.fenster_aus_json baut die Steine einzeln (Fugen = Wandniveau: weniger Volumen als der
 volle Umriss, mehr als die halbe Steinflaeche)."""
-import os, sys, json, tempfile
+import os, sys, json
 import numpy as np
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+from pfade import temp_ordner
 FEHLER = []
 
 
@@ -36,7 +37,7 @@ ORDNER = []
 
 def ordner(n):
     import cv2
-    d = tempfile.mkdtemp(prefix="oeb_"); ORDNER.append(d); os.makedirs(os.path.join(d, "ortho_f09_einzeln"))
+    d = temp_ordner("oeb_"); ORDNER.append(d); os.makedirs(os.path.join(d, "ortho_f09_einzeln"))
     H_, W_ = int((Z1 - Z0) / C), int((U1 - U0) / C)
     json.dump(dict(fassaden=[dict(id="f09", o=[0, 0], d=[1, 0], n=[0, -1], raster=dict(u0=U0, z1=Z1, nu=W_, nz=H_, zelle=C))]), open(os.path.join(d, "fassaden.json"), "w"))
     for k in range(n):
