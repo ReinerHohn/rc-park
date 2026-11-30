@@ -29,7 +29,7 @@ MIN_FREI_GB = 15
 STAT_INHALT_MB = 256          # nur gepruefte Dateien bis zu dieser Groesse ueber Inhalt, groessere ueber Groesse+mtime
 BERICHT_NAMEN = ("gesamtkette_bericht.json", "gesamtkette.log")
 # zusaetzlich zu bau_cache.UMGEBUNG_FLUECHTIG: Schalter, die nur Reihenfolge/Cache/Spur steuern (sonst wuerde jeder Schalterwechsel alles verfehlen)
-FLUECHTIG_EXTRA = re.compile(r"^(RCPARK_STUFEN_\w+|RCPARK_BAU_CACHE\w*|RCPARK_PARALLEL_BEDARF|RCPARK_SPUR_\w+|PYTHONUNBUFFERED)$")
+FLUECHTIG_EXTRA = re.compile(r"^(RCPARK_STUFEN_\w+|RCPARK_BAU_CACHE\w*|RCPARK_PARALLEL_BEDARF|RCPARK_SPUR_\w+|RCPARK_GLATT_CACHE|RCPARK_VORBEREITUNG_CACHE|PYTHONUNBUFFERED)$")   # GLATT_CACHE: Temp-Ordner je Bau (Putzkarte), Inhalt ueber gepruefte Wandbilder im Schluessel
 _SPERRE = threading.RLock()     # Faeden einer Parallelgruppe: Merker + Blob-Aufraeumen
 _HASH = {}                    # pfad -> (groesse, mtime_ns, inode, sha1)
 
