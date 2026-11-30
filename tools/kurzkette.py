@@ -195,6 +195,9 @@ def _git(repo, *a, **k):
     return subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, timeout=300, **k)
 
 
+BAU_NEUTRAL = ("tools/schnelltest.sh", "tools/schwellen_register.json")   # Konflikte hier (und in *.md) beruehren den Bau nicht
+
+
 def zweig_anlegen(basis, wt, refs, start="HEAD"):
     """Worktree wt (detached HEAD von basis) + refs anwenden und committen. -> (ok, text)."""
     r = _git(basis, "worktree", "add", "--detach", wt, start)
@@ -209,9 +212,29 @@ def zweig_anlegen(basis, wt, refs, start="HEAD"):
             r = _git(wt, "commit", "-q", "-m", f"Sammel-Kurzkette: {ref}")
         else:
             r = _git(wt, "cherry-pick", "-x", c)
-            if r.returncode: _git(wt, "cherry-pick", "--abort"); return False, f"{c}: cherry-pick: " + (r.stderr or r.stdout)[-300:]
+            if r.returncode:
+                kf = _git(wt, "diff", "--name-only", "--diff-filter=U").stdout.split()
+                code = [f for f in kf if not (f.endswith(".md") or f in BAU_NEUTRAL)]
+                if kf and not code:         # nur Doku/Register/Schnelltest im Konflikt: fuer den BAU ohne Belang -> Basisfassung behalten
+                    for f in kf: _git(wt, "checkout", "--ours", "--", f); _git(wt, "add", "--", f)
+                    r = _git(wt, "-c", "core.editor=true", "cherry-pick", "--continue")
+                if r.returncode: _git(wt, "cherry-pick", "--abort"); return False, f"{c}: cherry-pick Konflikt in {', '.join(code or kf) or '?'}"
         if r.returncode: return False, f"{ref}: commit: " + (r.stderr or r.stdout)[-300:]
     return True, _git(wt, "rev-parse", "HEAD").stdout.strip()
+
+
+def zweig_stufen(stand, basis_tools, zweig_tools, geaendert=()):
+    """Stufen des Standes, deren erreichbarer Code der Zweig aendert (code_stand-Teile Basis vs Zweig). -> (teilbar[], nicht_teilbar[(stufe, gruppe)]).
+    NUR direkte Werkzeuge der Stufe (Kopf der Stufe), nicht alles Erreichbare: sonst zieht eine Aenderung an einem Hilfsmodul (teil_fotoform, linien_bauteile)
+    alle 13 Bauplan-/Fototor-Stufen nach (= 55 min, Messung 30.11.). Hilfsmodule wirken ueber den Generator/Bestand-Tor ohnehin mit.
+    Teilbare (kanten/fototor/fenster/bauplan) laufen in der Kurzkette des Zweigs mit; nicht teilbare (fassaden) kann die Kurzkette NICHT pruefen."""
+    S = json.load(open(os.path.join(stand, "stand.json"))); karte = BS.stufen_karte(open(os.path.join(zweig_tools, "gesamtkette.py")).read()); ja, nein = [], []
+    for n, e in S["stufen"].items():
+        if e.get("gruppe") not in BS.GUARD_GRUPPEN or not e.get("werkzeuge") or n.startswith(("bauen", "abnahme_nach")) or n in BS.IMMER: continue
+        w = (BS.karte_eintrag(karte, n) or {}).get("werkzeuge") or e["werkzeuge"]
+        if e["gruppe"] == "fototor": continue      # Fototor = Pruefung des Standes, baut keine Gestalt; teil_fotoform/foto_diff wirken ueber das Bestand-Tor mit
+        if any(os.path.basename(x) in geaendert for x in w): (ja.append(n) if e["gruppe"] in BS.TEIL_GRUPPEN else nein.append((n, e["gruppe"])))
+    return ja, nein
 
 
 def zweig_entfernen(basis, wt):
@@ -219,7 +242,7 @@ def zweig_entfernen(basis, wt):
     return r.returncode == 0 or print(f"  Worktree {wt} NICHT entfernt: {r.stderr.strip()[-200:]}", flush=True)
 
 
-def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_min=10.0, lauf_fn=None, basis_commit=None):
+def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_min=10.0, lauf_fn=None, basis_commit=None, stufen_pruefen=True):
     """zweige = [(name, [refs])]. -> Ergebnis-dict (auch <wurzel>/<ziel>/sammel_<zeit>.json)."""
     lauf_fn = lauf_fn or lauf; t0 = time.time()
     stand = os.path.abspath(stand or BS.neuester_stand(ziel, BS.WURZEL)); C = codestand(basis)
@@ -241,18 +264,23 @@ def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_mi
         if not ok:
             R.append(dict(name=name, refs=refs, raus=True, gruende=[f"nicht anwendbar: {txt}"])); zweig_entfernen(basis, wt)
             print(f"SAMMEL {name}: RAUS - nicht anwendbar: {txt[:200]}", flush=True); continue
-        try: E1 = lauf_fn(ziel, stand, wt, fotos, (), wurzel, ziel_min)
+        gf = {os.path.basename(f) for f in _git(wt, "diff", "--name-only", f"{C['head']}..HEAD").stdout.split() if f.startswith("tools/") and f.endswith(".py")}
+        try: st_ja, st_nein = zweig_stufen(stand, os.path.join(basis, "tools"), os.path.join(wt, "tools"), gf) if stufen_pruefen else ([], [])
+        except Exception as x: st_ja, st_nein = [], [("?", f"Stufenkarte: {x}")]
+        if st_ja: print(f"SAMMEL {name}: Zweig aendert teilbare Stufen {st_ja} - laufen mit (Basis lief sie NICHT nach: Vergleich enthaelt deren Drift seit dem Stand)", flush=True)
+        try: E1 = lauf_fn(ziel, stand, wt, fotos, tuple(st_ja), wurzel, ziel_min)
         except BS.Verweigert as e: E1 = dict(rot=[f"verweigert: {e}"], bauweise={}, aus=None)
         V = zonen_vergleich(Z0, _zonen(E1)) if E1.get("aus") else {}
         raus, g = zweig_urteil(E0, E1, V)
-        R.append(dict(name=name, refs=refs, commit=txt, raus=raus, gruende=g, bauweise=f"{(E0.get('bauweise') or {}).get('neu')} -> {(E1.get('bauweise') or {}).get('neu')}",
+        ungeprueft = [f"Stufe {n} (Gruppe {gr}) nicht teilbar - Aenderung von der Kurzkette NICHT geprueft" for n, gr in st_nein]
+        R.append(dict(name=name, refs=refs, commit=txt, raus=raus, gruende=g, ungeprueft=ungeprueft, stufen_mit=st_ja, bauweise=f"{(E0.get('bauweise') or {}).get('neu')} -> {(E1.get('bauweise') or {}).get('neu')}",
                       zonen={z: dict(urteil=u, d=d) for z, (u, d) in V.items()}, aus=E1.get("aus"), minuten=round((time.time() - t1) / 60, 1)))
         zweig_entfernen(basis, wt)
         geaendert = ", ".join(f"{z} {u} {d:+.3f}" for z, (u, d) in V.items() if u in ("besser", "schlechter"))
-        print(f"SAMMEL {name}: {'RAUS' if raus else 'BLEIBT'} - BAUWEISE {R[-1]['bauweise']}; Zonen: {geaendert or 'alle gleich/kein Urteil'}"
-              + ("".join(f"\n    {x}" for x in g)), flush=True)
+        print(f"SAMMEL {name}: {'RAUS' if raus else 'BLEIBT (TEILWEISE UNGEPRUEFT)' if ungeprueft else 'BLEIBT'} - BAUWEISE {R[-1]['bauweise']}; Zonen: {geaendert or 'alle gleich/kein Urteil'}"
+              + ("".join(f"\n    {x}" for x in g + ungeprueft)), flush=True)
     S = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), basis=C["head"], stand=stand, fotos_je_zone=fotos, basis_aus=E0.get("aus"), minuten=round((time.time() - t0) / 60, 1),
-             bleiben=[r["name"] for r in R if not r["raus"]], raus=[r["name"] for r in R if r["raus"]], zweige=R)
+             bleiben=[r["name"] for r in R if not r["raus"]], ungeprueft={r["name"]: r["ungeprueft"] for r in R if r.get("ungeprueft")}, raus=[r["name"] for r in R if r["raus"]], zweige=R)
     json.dump(S, open(sd + ".json", "w"), indent=1, ensure_ascii=False)
     print(f"SAMMEL-ERGEBNIS ({S['minuten']} min): bleiben {S['bleiben']}, raus {S['raus']} -> {sd}.json", flush=True)
     return S

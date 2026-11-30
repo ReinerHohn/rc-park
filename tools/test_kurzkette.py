@@ -80,7 +80,7 @@ def main():
         f = json.load(open(os.path.join(r, "tools", "f1.json")))
         json.dump(dict(zonen={z: dict(neu=v, se=0.02, n=3) for z, v in f.items()}), open(os.path.join(A, "bestand_tor.json"), "w"))
         return dict(aus=aus, ziel=ziel, rot=[], bauweise=dict(neu=10), stand=stand, fotos_je_zone=fotos)
-    S = KK.sammel("obj", [("gut", [gut]), ("schlecht", [schlecht]), ("kaputt", ["0" * 40]), ("nur_b", [schlecht + "@tools/b.txt"])], stand=d, basis=repo, wurzel=W, lauf_fn=lauf_fn)
+    S = KK.sammel(stufen_pruefen=False, ziel="obj", zweige=[("gut", [gut]), ("schlecht", [schlecht]), ("kaputt", ["0" * 40]), ("nur_b", [schlecht + "@tools/b.txt"])], stand=d, basis=repo, wurzel=W, lauf_fn=lauf_fn)
     Rz = {r["name"]: r for r in S["zweige"]}
     pruef(S["bleiben"] == ["gut", "nur_b"] and sorted(S["raus"]) == ["kaputt", "schlecht"] and Rz["gut"]["zonen"]["z1"]["urteil"] == "besser"
           and Rz["schlecht"]["zonen"]["z2"]["urteil"] == "schlechter", f"F SAMMEL ROT-Probe: bleiben {S['bleiben']}, raus {S['raus']} {[r['gruende'][:1] for r in S['zweige']]}")
