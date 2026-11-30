@@ -119,6 +119,34 @@ def formprofil(ys, xs, d, n_min=FORM_N_MIN):
     return dict(form_c_px=round(float(co[2]), 3), form_c_se=round(float(np.sqrt(max(C[2, 2], 0.0))), 3))
 
 
+FORM_SEKTOR_GRAD = 45.0   # 30.11.: Kantenstueck = gleiche MODELL-Normalenrichtung (8 Sektoren) und raeumlich zusammenhaengend
+
+
+def form_segmente(ys, xs, ny, nx, d, shape, n_min=FORM_N_MIN, sektor=FORM_SEKTOR_GRAD):
+    """30.11.2026 FORM GEPAART JE KANTENSTUECK (Coordinator Runde 3; Pruefsatz Runde 2: der Fit ueber den ganzen Umriss war nicht trennscharf -
+    V3-Tuermchendach c +0,127 m, weil ein Umriss aus zwei Dachseiten ein Dach-'V' im Abstand ergibt, wenn nur die Spitze versetzt ist).
+    Je Kantenstueck (gleiche Modell-Normale +-sektor/2, zusammenhaengend) ist d = Modellkante - Fotokante an DENSELBEN Kantenpunkten; formprofil(Stueck)
+    misst also Modell-Kruemmung minus Foto-Kruemmung (gerades Modell-Stueck + gewoelbtes Foto = Kegel gegen Haube). Ergebnis: n-gewichtetes Mittel
+    der Stuecke (Vorzeichen je Stueck auf die Aussennormale bezogen, daher vergleichbar). -> dict(form_c_px, form_c_se, form_n_stuecke) oder {}."""
+    if len(d) < n_min: return {}
+    ang = np.degrees(np.arctan2(ny, nx)); sek = np.floor((ang + 180.0) / sektor).astype(int) % int(round(360.0 / sektor))
+    H, W = shape; cs, ws, ss = [], [], []
+    for s_ in np.unique(sek):
+        i_ = np.flatnonzero(sek == s_)
+        if len(i_) < n_min: continue
+        M_ = np.zeros((H, W), np.uint8); M_[ys[i_], xs[i_]] = 1
+        nlab, L = cv2.connectedComponents(cv2.dilate(M_, np.ones((5, 5), np.uint8)))
+        lab = L[ys[i_], xs[i_]]
+        for l_ in range(1, nlab):
+            j_ = i_[lab == l_]
+            if len(j_) < n_min: continue
+            fp = formprofil(ys[j_], xs[j_], d[j_], n_min=n_min)
+            if fp: cs.append(fp["form_c_px"]); ws.append(len(j_)); ss.append(fp["form_c_se"])
+    if not cs: return {}
+    w = np.array(ws, float); c = float(np.sum(w * np.array(cs)) / w.sum()); se = float(np.sqrt(np.sum((w / w.sum()) ** 2 * np.array(ss) ** 2)))
+    return dict(form_c_px=round(c, 3), form_c_se=round(se, 3), form_n_stuecke=len(cs))
+
+
 def bild(im, P, d_med=None, schritt=12, skala=4.0):
     """Pruefbild (BGR): Modellkante gruen, je schritt-tem Randpunkt ein Pfeil Modellkante -> Fotokante (x skala verlaengert, rot = Fotokante AUSSEN = Modell zu klein,
     blau = Fotokante INNEN = Modell zu gross); Ausschnitt um das Teil."""
@@ -163,7 +191,12 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     q25, q75 = np.percentile(dd, [25, 75])
     oi = ok & ii; oa = ok & ~ii
     if oi.sum() >= 20: out.update(n_innen=int(oi.sum()), d_px_innen=round(float(np.median(d[oi])), 3), d_m_innen=round(float(np.median(d[oi])) * m_px, 4))
-    out.update(formprofil(ys[oa], xs[oa], d[oa]))
+    # 30.11.2026 LOCH (Coordinator Runde 3, 'Traufe offen'): innere Tiefenkante des Modells (Nachbar des Teils liegt tiefer = Vertiefung/Spalt/offener Kasten)
+    # OHNE klare Fotokante = das Foto zeigt dort Flaeche, das Modell ein Loch. Anteil + Gegenwert am Aussenrand (Kantenqualitaet des Fotos).
+    if ii.sum() >= 20: out.update(n_innen_rand=int(ii.sum()), innen_ohne_kante=round(float(1.0 - ok[ii].mean()), 3))
+    if (~ii).sum() >= 20: out["aussen_ohne_kante"] = round(float(1.0 - ok[~ii].mean()), 3)
+    fg = formprofil(ys[oa], xs[oa], d[oa]); out.update({"form_c_px_ganz": fg["form_c_px"]} if fg else {})
+    out.update(form_segmente(ys[oa], xs[oa], ny[oa], nx[oa], d[oa], teil_fin.shape))
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
@@ -173,6 +206,7 @@ N_MIN = 30         # gefundene Randpunkte je Foto, sonst zaehlt das Foto fuer di
 MIN_FOTOS = 3      # Formfamilie aus >= 3 Fotos (CLAUDE.md), wie abdeckung_bauteile/endmodell_tor
 KANTE_PX = 2.0     # ANNAHME: Kantenaufloesung + Kamera-Restfehler ~2 px (Synthetik misst auf 0,15 px genau, SfM-Rueckprojektion ~1 px, Unterpixel-Kante ~0,5 px)
 K_SE = 2.0         # ... und mindestens 2 x Standardfehler des Medians ueber die guten Fotos (1,4826 x MAD / sqrt(n)) - Schwelle aus den Daten
+LOCH_MIN = 0.5     # 30.11.: Loch erst, wenn die MEHRHEIT der inneren Randpunkte (ueber den Aussenrand-Anteil hinaus) keine Fotokante hat
 MEHRHEIT = 0.75    # mindestens 3/4 der guten Fotos zeigen dasselbe Vorzeichen (bei 3 Fotos alle 3: 2 gegen 1 ist keine Formfamilie)
 
 
@@ -188,9 +222,11 @@ def gute_fotos(je):
     return sorted(best[:max(MIN_FOTOS, (len(ff) + 1) // 2)])
 
 
-def urteil(je, praez_recall=None):
+def urteil(je, praez_recall=None, k_se=None):
     """je {foto: groesse-dict aus messen()} (+ optional {foto: (praez, recall)}) -> dict(urteil 'zu klein'|'zu gross'|'passt'|'kein Urteil', d_m, d_px, schwelle_m,
     mehrheit, n_gut, fotos_gut, je_foto {foto: d_m}, r_durch_p). Vorzeichen: - = Modell kleiner als Foto."""
+    # 30.11.: k_se = Zahl oder Funktion k(n) (rueckprojektion.k_familie: m gleichzeitige Tests + kleine Fotozahl n, Student-t)
+    kf = k_se if callable(k_se) else (lambda n, _k=(K_SE if k_se is None else float(k_se)): _k)
     gut = gute_fotos(je); out = dict(n_fotos=sum(1 for g in je.values() if g and g.get("d_m") is not None), n_gut=len(gut), fotos_gut=gut,
                                      je_foto={f: g.get("d_m") for f, g in sorted(je.items()) if g and g.get("d_m") is not None})
     if praez_recall:
@@ -200,23 +236,32 @@ def urteil(je, praez_recall=None):
     if len(gut) < MIN_FOTOS: return dict(out, urteil="kein Urteil", grund=f"{len(gut)} Fotos mit Aussenkante < {MIN_FOTOS}")
     d = np.array([je[f]["d_m"] for f in gut]); dp = np.array([je[f]["d_px"] for f in gut]); mpx = float(np.median([je[f]["m_je_px"] for f in gut]))
     D = float(np.median(d)); mad = float(np.median(np.abs(d - D))); se = 1.4826 * mad / np.sqrt(len(d))
-    S = max(KANTE_PX * mpx, K_SE * se); sg = np.sign(D) if D else 0.0
+    k_d = float(kf(len(d))); S = max(KANTE_PX * mpx, k_d * se); sg = np.sign(D) if D else 0.0
     mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
     u = "passt"
     if abs(D) > S and mh >= MEHRHEIT: u = "zu klein" if D < 0 else "zu gross"
     # 29.11.2026 FORMFAMILIE: Kruemmungsanteil c des Abstandsverlaufs (formprofil) ueber dieselben guten Fotos - zaehlt auch unter dem Druckmass
+    # 30.11.: nur noch die Messung JE KANTENSTUECK (form_segmente, Feld form_n_stuecke) urteilt; alte Berichte (ganzer Umriss) nur Hinweis
     cc = np.array([je[f]["form_c_px"] for f in gut if je[f].get("form_c_px") is not None])
     if len(cc) >= MIN_FOTOS:
-        C = float(np.median(cc)); sc = max(KANTE_PX, K_SE * 1.4826 * float(np.median(np.abs(cc - C))) / np.sqrt(len(cc))); mc = float(np.mean(np.sign(cc) == np.sign(C))) if C else 0.0
+        C = float(np.median(cc)); sc = max(KANTE_PX, float(kf(len(cc))) * 1.4826 * float(np.median(np.abs(cc - C))) / np.sqrt(len(cc))); mc = float(np.mean(np.sign(cc) == np.sign(C))) if C else 0.0
         out.update(form_c_px=round(C, 3), form_c_m=round(C * mpx, 4), form_schwelle_px=round(sc, 3), form_mehrheit=round(mc, 3),
-                   form_urteil=("form falsch" if abs(C) > sc and mc >= MEHRHEIT else "form passt"))
+                   form_urteil=("form falsch" if abs(C) > sc and mc >= MEHRHEIT else "form passt"),
+                   form_je_stueck=all(je[f].get("form_n_stuecke") for f in gut if je[f].get("form_c_px") is not None))
+    # 30.11.2026 LOCH: innere Modellkanten ohne Fotokante, gemessen GEGEN den Aussenrand desselben Teils im selben Foto (Kontrast/Schaerfe des Fotos)
+    ll = np.array([je[f]["innen_ohne_kante"] - je[f]["aussen_ohne_kante"] for f in gut
+                   if je[f].get("innen_ohne_kante") is not None and je[f].get("aussen_ohne_kante") is not None and (je[f].get("n_innen_rand") or 0) >= N_MIN])
+    if len(ll) >= MIN_FOTOS:
+        Lm = float(np.median(ll)); sl = float(kf(len(ll))) * 1.4826 * float(np.median(np.abs(ll - Lm))) / np.sqrt(len(ll)); ml = float(np.mean(ll > 0))
+        out.update(loch_anteil=round(Lm, 3), loch_schwelle=round(sl, 3), loch_mehrheit=round(ml, 3), loch_n=len(ll),
+                   loch_urteil=("loch" if Lm > max(sl, LOCH_MIN) and ml >= MEHRHEIT else "kein loch"))
     return dict(out, urteil=u, d_m=round(D, 4), d_px=round(float(np.median(dp)), 2), mad_m=round(mad, 4), schwelle_m=round(S, 4), m_je_px=round(mpx, 5),
-                mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
+                mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, k_se=round(k_d, 3), MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
 
 
-def urteil_aus_bericht(je_teil, fotos=None):
+def urteil_aus_bericht(je_teil, fotos=None, k_se=None):
     """teil_fotoform-Bericht eines Teils {foto: e} -> urteil() (liest e['groesse'], e['praez'], e['recall']); fotos = nur diese (gemeinsamer Satz); None ohne Groessenfelder."""
     E = {f: e for f, e in je_teil.items() if not f.startswith("_") and isinstance(e, dict) and (fotos is None or f in fotos)}
     G = {f: e.get("groesse") for f, e in E.items() if e.get("groesse")}
     if not G: return None
-    return urteil(G, {f: (e.get("praez"), e.get("recall")) for f, e in E.items() if "praez" in e})
+    return urteil(G, {f: (e.get("praez"), e.get("recall")) for f, e in E.items() if "praez" in e}, k_se=k_se)

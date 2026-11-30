@@ -1837,6 +1837,18 @@
    "beleg": "ANNAHME 29.11.: Fit d = a + b t + c t^2 braucht deutlich mehr Punkte als 3 Parameter; 40 Randpunkte = Standardfehler von c ~ 1/sqrt(40) des Punktrauschens",
    "wirkung": "Feld groesse.form_*"
   },
+  "tools/kante_signiert.py:FORM_SEKTOR_GRAD": {
+   "klasse": "B",
+   "wert": 45.0,
+   "beleg": "ANNAHME 30.11.: Kantenstueck = gleiche Modell-Normale +-22,5 Grad (8 Sektoren); synthetisch Kegel gegen Haube c 2,15 px, Haube gegen Haube -0,03, versetzte Spitze 0,04 (test_groesse_bauteile 5)",
+   "wirkung": "Feld groesse.form_c_px (je Kantenstueck)"
+  },
+  "tools/kante_signiert.py:LOCH_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 30.11.: Loch erst, wenn die Mehrheit (> 1/2) der inneren Modell-Randpunkte ueber den Aussenrand-Anteil hinaus keine Fotokante hat; synthetisch 1,0 gegen 0,0 (test_groesse_bauteile 6)",
+   "wirkung": "Befund 'loch' (rueckprojektion.bauteil)"
+  },
   "tools/endmodell_tor.py:EINZEL_MAX": {
    "klasse": "B",
    "wert": 16,
@@ -1875,6 +1887,78 @@
    ],
    "beleg": "Traufkasten-Ueberstand bis 1,84 m (elemente.json) + 0,66 m Rand aussen; 1 m hinter die Wandebene (Wandstaerke-Unsicherheit)",
    "wirkung": "Einzelteil-Zonen der einen Rueckprojektion (endmodell_tor.einzelteil_zonen, dreiervergleich --einzelteile)"
+  },
+  "tools/bauart_invarianten.py:DRUCK_MM": {
+   "klasse": "A",
+   "wert": 0.8,
+   "beleg": "CLAUDE.md: Druck-Mindestmass 0,8 mm (H0) = 0,0696 m real = rueckprojektion.DRUCK_MIN_M; Haube: Ausschwung nach aussen mind. 1 Druckmass (V3 +8,2 mm, 1129a -1,2 mm)",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/bauart_invarianten.py:MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "wie kante_signiert.MEHRHEIT (3/4 der Seitenlaenge); V3 0,97-1,00 je Seite, 1129a 0,00/0,32",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/bauart_invarianten.py:BAND_MM": {
+   "klasse": "B",
+   "wert": 1.6,
+   "beleg": "2 x Druckmass: Stirn an der oertlichen Aussenkante hoechstens zwei Wandstaerken dahinter",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/bauart_invarianten.py:BIN_MM": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Abschnitt entlang der Seite in Druckmass-Groessenordnung",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/bauart_invarianten.py:TIEFE_MM": {
+   "klasse": "B",
+   "wert": 1.6,
+   "beleg": "Kastengeometrie: Untersicht reicht mind. zwei Druckwaende (Brett + Hohlraum) nach innen; Stirnbrett-Unterkante allein (1 mm) reicht nicht (test_bauart_invarianten 1)",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/bauart_invarianten.py:FENSTER_MM": {
+   "klasse": "B",
+   "wert": 4.8,
+   "beleg": "Suchstreifen ab Aussenkante; V3 Seite v- setzt die Untersicht 1,4 mm hinter der Stirn an (Schnitt y=238, 30.11.)",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/bauart_invarianten.py:UNTEN_NZ": {
+   "klasse": "B",
+   "wert": -0.3,
+   "beleg": "Untersicht auch geneigt (V3 v-: Normale 0,74/-0,67); Vorzeichen ungenutzt wegen verdrehter Normalen im Blechmodell V3",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/bauart_invarianten.py:FLACH_GRAD": {
+   "klasse": "B",
+   "wert": 15.0,
+   "beleg": "ANNAHME 30.11.: Plateau unter der Laterne mind. 15 Grad flacher als die Flanken (sichtbarer Knick); synthetisch 72 mm2 gegen 0",
+   "wirkung": "Feld 'bauart' + Befund 'bauart unvollstaendig' (rueckprojektion.bauteile mit teile_dir)"
+  },
+  "tools/foto_auftrag_bauart.py:DRUCK_M": {
+   "klasse": "A",
+   "wert": 0.0696,
+   "beleg": "Druckmass 0,8 mm H0 real = rueckprojektion.DRUCK_MIN_M",
+   "wirkung": "Standort/Zoom im Fotoauftrag (tools/foto_auftrag_bauart.py), kein Einfluss auf die Gestalt"
+  },
+  "tools/foto_auftrag_bauart.py:PROFIL_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 30.11.: Drehprofil im Schattenriss nur bei fast waagrechtem Blick; 20 Grad = Hoehe 13 m aus ~31 m",
+   "wirkung": "Standort/Zoom im Fotoauftrag (tools/foto_auftrag_bauart.py), kein Einfluss auf die Gestalt"
+  },
+  "tools/foto_auftrag_bauart.py:UNTEN_GRAD": {
+   "klasse": "B",
+   "wert": 55.0,
+   "beleg": "ANNAHME 30.11.: V3-Kasten 1,6 mm tief / 2 mm hoch -> bei >= 55 Grad ist die Untersicht im Bild breiter als die Stirn (tan 55 = 1,43)",
+   "wirkung": "Standort/Zoom im Fotoauftrag (tools/foto_auftrag_bauart.py), kein Einfluss auf die Gestalt"
+  },
+  "tools/foto_auftrag_bauart.py:AUGE_M": {
+   "klasse": "A",
+   "wert": 1.6,
+   "beleg": "Augenhoehe Fotograf",
+   "wirkung": "Standort/Zoom im Fotoauftrag (tools/foto_auftrag_bauart.py), kein Einfluss auf die Gestalt"
   }
  },
  "weitere": [

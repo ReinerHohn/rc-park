@@ -13,8 +13,13 @@ import numpy as np
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T); sys.path.insert(0, T)
 import rueckprojektion as RP
 
-KLEIN = {"fehlt", "zu klein"}; GROSS = {"erfunden", "zu gross"}
+KLEIN = {"fehlt", "zu klein", "loch", "fein fehlt", "bauart unvollstaendig"}; GROSS = {"erfunden", "zu gross", "fein erfunden"}   # 30.11.: loch = Material fehlt (Modell-Loch, Foto Flaeche)
 MAX_FALSCH = 1     # Coordinator 29.11.: an V3/abgenommenen Teilen "keine bzw. hoechstens eine benannte Falschmeldung"
+
+
+class _Teile(dict):
+    """Zonen eines Modells + Ordner der Zonen-STL (teile/<modell>) fuer die Bauart-Invarianten (30.11. Runde 4)."""
+    dir = None
 
 
 def _laden(P):
@@ -23,9 +28,16 @@ def _laden(P):
         if not os.path.isdir(d): continue
         M[k] = {}
         for f in sorted(os.listdir(d)):
-            if f.startswith("mess_") and f.endswith(".json"): M[k][f[5:-5]] = json.load(open(os.path.join(d, f))).get("teile") or {}
-    if os.environ.get("PRUEFSATZ_RUNDE") != "1":                     # Runde 2 (Einzelteile) ersetzt Runde 1 je Modell; PRUEFSATZ_RUNDE=1 = alte Messung (Vergleich)
-        for k, v in (P.get("vorrang") or {}).items():
+            if f.startswith("mess_") and f.endswith(".json"):
+                nm = f[5:-5]; t_ = _Teile(json.load(open(os.path.join(d, f))).get("teile") or {})
+                for td in (os.path.join(d, "teile", nm), os.path.join(os.path.dirname(d), "teile", nm)):   # Runde 2 liegt in <dv_einzel>/runde2, Teile eine Ebene hoeher
+                    if os.path.isdir(td): t_.dir = td; break
+                M[k][nm] = t_
+    rd = int(os.environ.get("PRUEFSATZ_RUNDE") or 99)              # spaetere Runde ersetzt fruehere je Modell; PRUEFSATZ_RUNDE=1/2 = Stand dieser Runde (Vergleich)
+    for k, vv in (P.get("vorrang") or {}).items():
+        if k.startswith("_"): continue
+        for i, v in enumerate([vv] if isinstance(vv, str) else vv):
+            if i + 2 > rd: break
             if k in M and v in M:
                 for nm, T_ in M[v].items(): M[k][nm] = T_
     return M
@@ -38,16 +50,26 @@ def _richtung_gepaart(g):
     return "klein" if fe >= er else "gross"
 
 
+_CACHE = {}
+
+
 def neu_urteil(teile, zone, ref, bestand):
     """Die eine Rueckprojektion je Zone: Befunde (absolut, Ausreisser ueber alle Zonen desselben Modells) + gepaart gegen Referenz (V3) und Bestand."""
-    N = RP.nullniveau(teile) if os.environ.get("PRUEFSATZ_OHNE_NULL") != "1" else None
-    U = {z: RP.bauteil(je, null=N) for z, je in teile.items()}
-    RP.ausreisser({z: e for z, e in U.items() if e.get("fehlt") is not None})
+    ck = (id(teile), os.environ.get("PRUEFSATZ_OHNE_NULL"))
+    if ck not in _CACHE:   # 30.11.: Familienkorrektur Einzelteile; Runde 4: Bauart-Invarianten aus den Zonen-STL (ohne Fotos), abschaltbar PRUEFSATZ_OHNE_BAUART=1
+        _CACHE[ck] = RP.bauteile(teile, null=None if os.environ.get("PRUEFSATZ_OHNE_NULL") == "1" else "auto",
+                                 teile_dir=None if os.environ.get("PRUEFSATZ_OHNE_BAUART") == "1" else getattr(teile, "dir", None))
+    U = _CACHE[ck]
     e = U.get(zone) or dict(befunde=[], urteil="nicht gemessen")
     gv = RP.gepaart(ref.get(zone) or {}, teile.get(zone) or {}) if ref else dict(urteil="kein Urteil")
+    m = RP.familie(list(teile)).get(zone, 1)
+    if ref and m > 1:   # 30.11. Runde 3: Einzelteil gepaart grob UND fein (volle Aufloesung) = 2 m Tests je Gruppe -> k_familie(2 m, n)
+        kk = lambda n_, _m=2 * m: RP.k_familie(_m, n=n_)
+        gg = [RP.gepaart(ref.get(zone) or {}, teile.get(zone) or {}, k=kk, fein=fe) for fe in (False, True)]
+        gv = next((g for g in gg if g.get("urteil") == "schlechter"), gg[0])
     B = ((bestand.get("zonen") or {}).get(zone) or {}).get("f1")
     gb = RP.gepaart(B, teile.get(zone) or {}) if B else dict(urteil="kein Urteil")
-    return dict(befunde=list(e.get("befunde") or []), urteil=e.get("urteil"), form=(e.get("form") or {}).get("seite"), gepaart_v3=gv.get("urteil"), richtung_v3=_richtung_gepaart(gv),
+    return dict(befunde=list(e.get("befunde") or []), bauart=e.get("bauart"), urteil=e.get("urteil"), form=(e.get("form") or {}).get("seite"), gepaart_v3=gv.get("urteil"), richtung_v3=_richtung_gepaart(gv),
                 gepaart_bestand=gb.get("urteil"), richtung_bestand=_richtung_gepaart(gb), groesse=(e.get("groesse") or {}).get("d_m"))
 
 

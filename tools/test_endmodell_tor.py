@@ -132,6 +132,35 @@ try:
     src = open(os.path.join(HIER, "gesamtkette.py")).read(); i_call = src.rfind("endmodell_tore(B, ZR, Z, D, log)")
     import re as _re; letzter_bau = max(m.start() for m in _re.finditer(r'bauen\(B, "bauen_', src))
     pruef(i_call > letzter_bau and i_call > src.find('"tools/bestand_tor.py"') and "def endmodell_tore" not in src[i_call - 5:i_call + 40], "5b. Aufruf nach dem letzten Bau (bauen_*) und nach bestand_tor")
+
+    # 6. (30.11. Runde 5) BAUART-INVARIANTEN im Lauf: Zonen-STL des Laufs -> Befund 'bauart unvollstaendig' -> audit/naechste_runde.json (bauteil_schleife)
+    import numpy as np, trimesh, rueckprojektion as RP, bauteil_schleife as BS
+    def ring(offen):
+        L, a_, h, z0 = 60.0, 4.0, 2.0, 434.0; tl = []
+        for k, e in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+            e = np.array(e, float); o = e * L / 2; gx = (a_ if e[0] else L + 2 * a_, L + 2 * a_ if e[0] else a_)
+            if offen and k == 2:   # nur Stirnbrett + Dachplatte oben auf der Stirn (keine Untersicht)
+                st = trimesh.creation.box((1.0 if e[0] else L + 2 * a_, L + 2 * a_ if e[0] else 1.0, h)); st.apply_translation([*(o + e * (a_ - 0.5)), z0 + h / 2])
+                da = trimesh.creation.box((*gx, 0.6)); da.apply_translation([*(o + e * a_ / 2), z0 + h + 0.3]); tl += [st, da]
+            else:
+                b = trimesh.creation.box((*gx, h)); b.apply_translation([*(o + e * a_ / 2), z0 + h / 2]); tl.append(b)
+        return trimesh.util.concatenate(tl)
+    ztk = next(z for z in sorted(ET.zonen_ableiten(od, dd, (-9, 8, 6, 25), 53.0)) if z.startswith("traufkasten"))
+    npf = os.path.join(od, "audit", "naechste_runde.json")
+    json.dump(dict(quelle="abdeckung", auftrag=[dict(zone="uhr_f00", befunde=["fehlt"], bauteil="uhr_f00")]), open(npf, "w"))   # Fremdeintrag bleibt stehen
+    for offen in (True, False):
+        tdir = os.path.join(td, f"teile_{int(offen)}"); os.makedirs(tdir, exist_ok=True); ring(offen).export(os.path.join(tdir, ztk + ".stl"))
+        mp = os.path.join(td, "m6.json"); json.dump(mess({}), open(mp, "w"))
+        with contextlib.redirect_stdout(io.StringIO()): rc = ET.main([op, "--daten", dd, "--bbox=" + BBOX, "--messung", mp, "--teile_dir", tdir, "--modus", "melden"])
+        E = json.load(open(os.path.join(od, "audit", "endmodell_tor.json"))); NR = json.load(open(npf)); ez = E["zonen"][ztk]
+        drin = [e for e in NR["auftrag"] if e.get("herkunft") == RP.NR_BAUART]; fremd = [e for e in NR["auftrag"] if e.get("zone") == "uhr_f00"]
+        if offen:
+            A = BS.naechste_runde(npf); fam = [x["bauteil"] for x in A if ztk in x["zonen"]]
+            pruef("bauart unvollstaendig" in ez["befunde"] and not ez["bauart"]["ok"] and [e["zone"] for e in drin] == [ztk] and fremd and fam == ["zeltdach_ueberstand"],
+                  f"6a. offener Traufkasten -> 'bauart unvollstaendig' + naechste_runde ({[e['zone'] for e in drin]}), Familie {fam}, Fremdeintrag bleibt {bool(fremd)}")
+        else:
+            pruef("bauart unvollstaendig" not in ez["befunde"] and ez["bauart"]["ok"] and not drin and fremd,
+                  f"6b. geschlossener Traufkasten gruen, alter Bauart-Eintrag ersetzt ({len(drin)}), Fremdeintrag bleibt {bool(fremd)}")
 finally:
     pass
 print("ERGEBNIS:", "OK" if not FEHLER else f"{len(FEHLER)} FEHLER")

@@ -19,7 +19,7 @@ GEPAART (gepaart()): zwei Modelle/Varianten/Bestand auf GLEICHEM Fotosatz (Schni
   Nullkontrolle = Streuung des alten Werts / sqrt(n) x K (wie bisher bestand_tor). 'schlechter' nur, wenn d_F1 < -max(K x SE, Nullrauschen).
   -> EINZIGE Grundlage fuer Variantenwahl (wahl()) und Merge-Sperre.
 """
-import math
+import math, os
 import numpy as np
 
 MIN_FOTOS = 3           # wie bestand_tor/endmodell_tor min_fotos: unter 3 Fotos keine Streuung, kein Urteil
@@ -29,10 +29,16 @@ K = 2.0                 # ~2 Sigma, wie bestand_tor k und kante_signiert K_SE
 PRAEZ_SOLL = 0.5        # Sollwert tools/vorbau_fototor.py praez_min 0,5: mehr als die Haelfte der gebauten Kanten liegt auf Fotokanten
 DRUCK_MIN_M = 0.0008 * 87   # Druck-Mindestmass 0,8 mm in H0 (1:87) = 0,0696 m am Bau (CLAUDE.md "druckbar, Mindestmass 0,8 mm"): kleinere Groessenabweichung ist im Modell nicht baubar
 MIN_ZONEN_NULL = 5      # ANNAHME: Nullniveau eines Fotos erst aus >= 5 Zonen (Median robust gegen 2 echte Formfehler im selben Foto)
+import os as _os
+FORM_BEFUND = _os.environ.get("RCPARK_FORM_BEFUND") == "1"   # 30.11.: Form je Kantenstueck im Pruefsatz nicht trennscharf -> nur Hinweis (Schalter fuer Versuche)
+LOCH_BEFUND = _os.environ.get("RCPARK_LOCH_BEFUND") == "1"   # 30.11.: Loch-Anteil im Pruefsatz nicht trennscharf -> nur Hinweis
 K_AUSREISSER = 2.0      # Ausreisser unter den Bauteilen desselben Modells: Median + 2 x 1,4826 x MAD (wie abdeckung_bauteile K_GELB, Schwelle aus den Daten)
 
 
-def _ist_foto(f, v): return not str(f).startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v
+def _ist_foto(f, v):
+    # 30.11.2026 (Pruefsatz Runde 2, 45 Falschmeldungen an V3): zeichnet das Modell in diesem Foto KEINE Kante (mk_px 0, z. B. flache Ziffer unter der
+    # Kantenschwelle), ist praez 0/0 und wurde als 0 = 'erfunden' gezaehlt - das Foto sagt ueber das Teil nichts aus und zaehlt nicht
+    return (not str(f).startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v and not (v.get("mk_px") == 0))
 
 
 def werte(v):
@@ -105,7 +111,85 @@ def _ohne_null(je, null):
     return out
 
 
-def bauteil(je, fotos=None, null=None):
+def k_familie(m, k=K, n=None):
+    """m gleichzeitige Tests (Einzelteile einer Bauteilgruppe) -> Signifikanzfaktor mit gleicher Fehlerrate je GRUPPE wie k fuer einen Test
+    (Bonferroni: alpha_m = alpha_1 / m, alpha_1 = 2 (1 - Phi(k))). 30.11.2026 Pruefsatz Runde 2: 16 Einzelteile je Zone, je Teil ~5 % Zufallstreffer ->
+    51 Falschmeldungen an V3; die Gruppe ist der Nutzerbefund, ihre Fehlerrate muss die eines Einzeltests bleiben.
+    n = Zahl der Fotos, aus deren Streuung der Standardfehler stammt: dann Student-t mit n-1 Freiheitsgraden statt Normalverteilung
+    (30.11.: 3 Fotos, zwei davon gleich -> MAD winzig, 'zu klein' an V3 mit 2,9 Sigma; mit t(2) braucht derselbe Befund 18 Sigma)."""
+    from statistics import NormalDist
+    m = max(1, int(m)); a1 = 2.0 * (1.0 - NormalDist().cdf(k)); q = 1.0 - a1 / (2.0 * m)
+    if n is not None and n >= 2:
+        try:
+            from scipy.stats import t as _t
+            return float(_t.ppf(q, int(n) - 1))
+        except ImportError: pass
+    return float(NormalDist().inv_cdf(q))
+
+
+def familie(zonen):
+    """Zonennamen -> {zone: m}: Einzelteil-Zonen 'gruppe~teil' zaehlen je Gruppe (m = Anzahl Teile), alles andere m = 1."""
+    from collections import Counter
+    c = Counter(z.split("~", 1)[0] for z in zonen if "~" in z)
+    return {z: (c[z.split("~", 1)[0]] if "~" in z else 1) for z in zonen}
+
+
+def bauteile(teile, fotos=None, null="auto", teile_dir=None):
+    """Alle Zonen eines Modells {zone: je} -> {zone: bauteil()} mit Nullniveau je Foto, Familienkorrektur fuer Einzelteile (k_familie) und
+    Ausreissern nur unter den GRUPPEN-Zonen (Einzelteile sind keine vergleichbare Grundgesamtheit). Die eine Auswertung fuer Tore und Pruefsatz.
+    teile_dir (30.11. Runde 4): Ordner mit <zone>.stl -> Feld 'bauart' (tools/bauart_invarianten.py) + Befund 'bauart unvollstaendig' (Richtung fehlt)."""
+    N = nullniveau(teile) if null == "auto" else null
+    M = familie(list(teile))
+    U = {z: bauteil(je, fotos=fotos, null=N, m=M[z]) for z, je in teile.items()}
+    ausreisser({z: e for z, e in U.items() if e.get("fehlt") is not None and "~" not in z})
+    if teile_dir: bauart_pruefen(U, teile_dir)
+    return U
+
+
+def bauart_ergebnisse(zonen, teile_dir):
+    """BAUART-INVARIANTEN (tools/bauart_invarianten.py, ohne Fotos, Bauwissen des V3-Rezepts) je Gruppen-Zone mit bekannter Bauart -> {zone: ergebnis}.
+    Getrennt von bauart_anwenden, weil endmodell_tor die Zonen-STL nur waehrend der Messung im Arbeitsordner hat."""
+    import bauart_invarianten as BI
+    out = {}
+    for z in zonen:
+        r = BI.pruefen(os.path.join(teile_dir, z + ".stl"), z)
+        if r is not None: out[z] = r
+    return out
+
+
+def bauart_anwenden(U, BA):
+    """Ergebnisse in die Zonenurteile: Feld 'bauart', Verstoss = Befund 'bauart unvollstaendig' (Richtung fehlt). -> Liste der Verstoesse."""
+    v = []
+    for z, r in BA.items():
+        e = U.get(z)
+        if e is None: continue
+        e["bauart"] = r; e.setdefault("befunde", [])
+        if not r["ok"]:
+            if "bauart unvollstaendig" not in e["befunde"]: e["befunde"].append("bauart unvollstaendig")
+            v.append(f"{z} BAUART UNVOLLSTAENDIG ({r['bauart']}): " + "; ".join(r["verstoss"][:3]))
+    return v
+
+
+def bauart_pruefen(U, teile_dir):
+    return bauart_anwenden(U, bauart_ergebnisse(list(U), teile_dir))
+
+
+NR_BAUART = "bauart_invarianten"   # Kennung der Eintraege in audit/naechste_runde.json, die endmodell_tor schreibt (abdeckung_bauteile laesst sie stehen)
+
+
+def naechste_runde_bauart(pfad, U, quelle):
+    """Eintraege 'bauart unvollstaendig' in audit/naechste_runde.json einfuegen (alte Bauart-Eintraege ersetzt, andere Eintraege bleiben). -> Anzahl."""
+    import json, time
+    J = json.load(open(pfad)) if os.path.exists(pfad) else dict(quelle=quelle, auftrag=[])
+    L = [e for e in J.get("auftrag") or [] if e.get("herkunft") != NR_BAUART]
+    neu = [dict(zone=z, befunde=["bauart unvollstaendig"], bauart=e["bauart"]["bauart"], verstoss=e["bauart"]["verstoss"], herkunft=NR_BAUART, quelle=quelle)
+           for z, e in sorted(U.items()) if (e.get("bauart") or {}).get("ok") is False]
+    J["auftrag"] = neu + L; J["zeit_bauart"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True); json.dump(J, open(pfad, "w"), indent=1, ensure_ascii=False)
+    return len(neu)
+
+
+def bauteil(je, fotos=None, null=None, m=1):
     """je {foto: teil_fotoform-Eintrag} (fotos = erlaubter Fotosatz, z. B. gemeinsam mit einem Vergleichsmodell) ->
     dict(urteil 'BELEGT'|'ERFUNDEN'|'kein Urteil', befunde [...], fehlt, erfunden, f1, praez, toleranz, n, n_gut, richtungen, fotos_gut, je_foto, groesse)."""
     je = {f: v for f, v in je.items() if _ist_foto(f, v) and (fotos is None or f in fotos)}
@@ -113,9 +197,9 @@ def bauteil(je, fotos=None, null=None):
     out = dict(n=len(je), n_gut=len(gut), fotos_gut=gut, richtungen=ri, befunde=[],
                konstanten=dict(MIN_FOTOS=MIN_FOTOS, MIN_RICHTUNGEN=MIN_RICHTUNGEN, RICHTUNG_GRAD=RICHTUNG_GRAD, K=K, PRAEZ_SOLL=PRAEZ_SOLL))
     if len(gut) < MIN_FOTOS:
-        out.update(urteil="kein Urteil", grund=f"{len(gut)} gute Fotos < {MIN_FOTOS}"); return out
+        out.update(urteil="kein Urteil", grund=f"{len(gut)} gute Fotos < {MIN_FOTOS}", fotoauftrag="nicht messbar - Fotoauftrag (zu wenige Fotos mit Modellkante)"); return out
     if ri is not None and ri < MIN_RICHTUNGEN:
-        out.update(urteil="kein Urteil", grund=f"{ri} Blickrichtungen < {MIN_RICHTUNGEN} (gute Fotos {', '.join(gut)})"); return out
+        out.update(urteil="kein Urteil", grund=f"{ri} Blickrichtungen < {MIN_RICHTUNGEN} (gute Fotos {', '.join(gut)})", fotoauftrag="nicht messbar - Fotoauftrag (Blickrichtungen)"); return out
     W = np.array([werte(je[f]) for f in gut]); fe, er, f1 = (float(np.median(W[:, i])) for i in range(3))
     tf, te = toleranz(W[:, 0]), toleranz(W[:, 1])
     out.update(fehlt=round(fe, 4), erfunden=round(er, 4), f1=round(f1, 4), praez=round(1 - er, 4), toleranz=dict(fehlt=round(tf, 4), erfunden=round(te, 4)),
@@ -123,17 +207,36 @@ def bauteil(je, fotos=None, null=None):
     if ri is None: out["hinweis"] = "Blickrichtungen unbekannt (Bericht ohne Feld 'blick') - nicht gezaehlt"
     # 29.11.2026 (Pruefsatz umriss_auto_2: ortsteine_f03 Praezision gute Fotos 0,422 < 0,5, mit abgezogener Toleranz 0,15 aber 'belegt' - das alte Tor fand ihn):
     # Befund nach der PUNKTSCHAETZUNG gegen den Sollwert; 'sicher' nur, wenn auch die Toleranz jenseits liegt (Feld erfunden_sicher)
-    if er > 1 - PRAEZ_SOLL: out["befunde"].append("erfunden"); out["erfunden_sicher"] = bool(er - te > 1 - PRAEZ_SOLL)
+    # 30.11.2026: Einzelteil einer Gruppe (m > 1) = m gleichzeitige Tests -> Befund nur, wenn er mit k_familie(m) gesichert ist (Fehlerrate je Gruppe)
+    km = k_familie(m, n=len(gut)) if m > 1 else None; out["m"] = m
+    if km: out["k_familie"] = round(km, 3)
+    if er > 1 - PRAEZ_SOLL:
+        out["erfunden_sicher"] = bool(er - te > 1 - PRAEZ_SOLL)
+        if km is None or er - km * te / K > 1 - PRAEZ_SOLL: out["befunde"].append("erfunden")
     import kante_signiert as KS
-    G = KS.urteil_aus_bericht(_ohne_null(je, null), fotos=set(gut))
+    G = KS.urteil_aus_bericht(_ohne_null(je, null), fotos=set(gut), k_se=(lambda n_, _m=m: k_familie(_m, n=n_)) if m > 1 else None)
     if G and null: G["nullniveau"] = "je Foto abgezogen (rueckprojektion.nullniveau)"
     if G:
         out["groesse"] = G
         if G.get("urteil") in ("zu klein", "zu gross") and abs(G.get("d_m") or 0.0) >= DRUCK_MIN_M: out["befunde"].append(G["urteil"])
         elif G.get("urteil") in ("zu klein", "zu gross"): out["unter_druckmass"] = G["urteil"]   # messbar, aber kleiner als das druckbare Mindestmass: kein Auftrag
-        if G.get("form_urteil") == "form falsch":   # Formfamilie (Kruemmungsverlauf der Aussenkante, kante_signiert.formprofil) - zaehlt auch unter dem Druckmass
-            out["befunde"].append("form falsch")
+        if G.get("form_urteil") == "form falsch":   # Formfamilie (Kruemmungsverlauf der Aussenkante, kante_signiert.formprofil)
+            # 30.11.2026 Pruefsatz Runde 2: absolut NICHT trennscharf - V3 rund_rund0_dach c 0,127 m 'form falsch', Kette 1129a (Kegel, Nutzerbefund) -0,008 m;
+            # 9 der 13 Falschmeldungen an V3, kein einziger zusaetzlicher Treffer. Daher nur Hinweis (Feld form), kein Befund, bis die Messung trennt.
+            out["form_hinweis"] = "form falsch"
             out["form"] = dict(c_px=G["form_c_px"], c_m=G["form_c_m"], seite="Foto bauchiger als Modell" if G["form_c_px"] > 0 else "Modell bauchiger als Foto")
+            # 30.11. Runde 3: auch GEPAART je Kantenstueck (Modell- minus Foto-Kruemmung an denselben Punkten, kante_signiert.form_segmente) NICHT trennscharf:
+            # Tuermchendach 1129a (Kegel, Nutzerbefund) c +0,11 px, V3 (Haube) -1,17 px; Einzelteile 18-20 px bei Schwelle 28-49 px; 2 Falschmeldungen an V3
+            # (Gesims f00), 0 Treffer -> bleibt Hinweis. Befund erst, wenn eine Messung im Pruefsatz trennt (Schalter FORM_BEFUND).
+            if FORM_BEFUND and G.get("form_je_stueck"): out["befunde"].append("form falsch")
+        if G.get("loch_urteil") == "loch":   # 30.11.: Modell-Loch, wo das Foto Flaeche zeigt (innere Modellkanten ohne Fotokante) = Material fehlt
+            out["loch"] = dict(anteil=G["loch_anteil"], schwelle=G["loch_schwelle"], n=G["loch_n"]); out["loch_hinweis"] = "loch"
+            # Runde 3 gemessen: V3-Traufkasten hat MEHR innere Kanten ohne Fotokante (0,72-0,96) als 1129a (0,49-0,90) -> 2 Falschmeldungen an V3, Traufe 1129a
+            # nicht gefunden; Hypothese 'Spalt nur in inneren Kanten sichtbar' an diesen Fotos widerlegt -> Hinweis, Befund nur mit Schalter LOCH_BEFUND
+            if LOCH_BEFUND: out["befunde"].append("loch")
+    # 30.11. Runde 3 AUFLOESUNG: 'passt' ist nur ein Beleg, wenn eine druckbare Abweichung messbar gewesen waere (Schwelle <= Druckmass); sonst Fotoauftrag
+    if G and G.get("urteil") == "passt" and (G.get("schwelle_m") or 0) > DRUCK_MIN_M: out["fotoauftrag"] = f"Groessenschwelle {G['schwelle_m']} m > Druckmass {DRUCK_MIN_M:.3f} m"
+    if not G or G.get("urteil") == "kein Urteil": out.setdefault("fotoauftrag", "keine Aussenkante in >= 3 guten Fotos (Groesse nicht messbar)")
     out["urteil"] = "ERFUNDEN" if "erfunden" in out["befunde"] else "BELEGT"
     return out
 
@@ -151,28 +254,35 @@ def ausreisser(U, k=K_AUSREISSER):
     return sch
 
 
-def _wert(v, q):
-    if isinstance(v, (int, float)): return float(v) if q == "f1" else None          # Bestand speichert nur F1 je Foto
+def _wert(v, q, fein=False):
+    if isinstance(v, (int, float)): return float(v) if (q == "f1" and not fein) else None          # Bestand speichert nur F1 je Foto
+    if fein:   # 30.11.: volle Aufloesung (teil_fotoform Feinkanten), nur wenn Modell und Foto dort >= 50 Feinkantenpixel haben
+        if not isinstance(v, dict) or "praez_f" not in v or (v.get("mkf_px") or 0) < 50: return None
+        p, r = float(v["praez_f"]), float(v["recall_f"])
+        return dict(fehlt=1.0 - r, erfunden=1.0 - p, f1=(2 * p * r / (p + r) if p + r > 0 else 0.0))[q]
     if not _ist_foto("x", v): return None
     return dict(zip(("fehlt", "erfunden", "f1"), werte(v)))[q]
 
 
-def gepaart(alt, neu, k=K, min_fotos=MIN_FOTOS, nullrauschen=None, fotos=None):
+def gepaart(alt, neu, k=K, min_fotos=MIN_FOTOS, nullrauschen=None, fotos=None, fein=False):
     """alt/neu {foto: teil_fotoform-Eintrag | F1-Zahl} -> GEPAARTES Urteil auf dem GLEICHEN Fotosatz (Schnitt, optional auf fotos begrenzt):
     dict(urteil 'schlechter'|'besser'|'gleich'|'kein Urteil', d, se, schwelle, alt, neu, n, richtung {fehlt, erfunden} (Mittel neu-alt), fotos)."""
-    ff = sorted(f for f in set(alt) & set(neu) if (fotos is None or f in fotos) and _wert(alt[f], "f1") is not None and _wert(neu[f], "f1") is not None)
+    # 30.11.: fein=True = Feinkanten (volle Aufloesung, fuer Einzelteile); k darf eine Funktion k(n) sein (k_familie mit Student-t)
+    W_ = lambda v, q: _wert(v, q, fein)
+    ff = sorted(f for f in set(alt) & set(neu) if (fotos is None or f in fotos) and W_(alt[f], "f1") is not None and W_(neu[f], "f1") is not None)
     if len(ff) < min_fotos: return dict(urteil="kein Urteil", grund=f"{len(ff)} gemeinsame Fotos < {min_fotos}", n=len(ff), fotos=ff)
-    a = np.array([_wert(alt[f], "f1") for f in ff]); b = np.array([_wert(neu[f], "f1") for f in ff]); d = b - a
+    if callable(k): k = float(k(len(ff)))
+    a = np.array([W_(alt[f], "f1") for f in ff]); b = np.array([W_(neu[f], "f1") for f in ff]); d = b - a
     m = float(d.mean()); se = float(d.std(ddof=1) / math.sqrt(len(d))) if len(d) > 1 else 0.0
     nr = float(nullrauschen) if nullrauschen is not None else float(a.std(ddof=1) / math.sqrt(len(a))) * k   # Nullkontrolle: wie genau ist der alte Wert selbst bekannt
     schlechter = m < -k * se - 1e-9 and m < -nr
     u = "schlechter" if schlechter else ("besser" if m > k * se + 1e-9 and m > nr else "gleich")
     ri = {}
     for q in ("fehlt", "erfunden"):
-        dq = [_wert(neu[f], q) - _wert(alt[f], q) for f in ff if _wert(neu[f], q) is not None and _wert(alt[f], q) is not None]
+        dq = [W_(neu[f], q) - W_(alt[f], q) for f in ff if W_(neu[f], q) is not None and W_(alt[f], q) is not None]
         if len(dq) >= min_fotos: ri[q] = round(float(np.mean(dq)), 4)
     st = max(k * se, nr) / k
-    return dict(urteil=u, alt=round(float(a.mean()), 4), neu=round(float(b.mean()), 4), d=round(m, 4), se=round(se, 4), schwelle=round(-max(k * se, nr), 4),
+    return dict(urteil=u, metrik="fein" if fein else "grob", k=round(k, 3), alt=round(float(a.mean()), 4), neu=round(float(b.mean()), 4), d=round(m, 4), se=round(se, 4), schwelle=round(-max(k * se, nr), 4),
                 streuung=round(st, 4), abstand_streuung=round(m / st, 2) if st > 1e-9 else None, n=len(ff), richtung=ri, fotos=ff)
 
 
@@ -195,6 +305,6 @@ def naechste_runde(zonen, quelle):
     """zonen {zone: dict(befunde [...], ...)} -> Auftragsliste fuer tools/bauteil_schleife.py (audit/naechste_runde.json): nur Zonen mit Befund."""
     L = [dict(zone=z, befunde=list(e.get("befunde") or []), **{q: e[q] for q in ("fehlt", "erfunden", "f1", "bauteil") if e.get(q) is not None})
          for z, e in sorted(zonen.items()) if e.get("befunde")]
-    rang = {"verschlechtert": 0, "nicht gemessen": 1, "fehlt": 2, "erfunden": 3, "zu klein": 4, "zu gross": 5}
+    rang = {"verschlechtert": 0, "nicht gemessen": 1, "bauart unvollstaendig": 2, "fehlt": 2, "erfunden": 3, "zu klein": 4, "zu gross": 5}
     L.sort(key=lambda e: (min(rang.get(b, 9) for b in e["befunde"]), e["zone"]))
     return dict(quelle=quelle, auftrag=L)
