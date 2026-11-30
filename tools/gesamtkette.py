@@ -452,6 +452,24 @@ def endmodell_tore(B, ZR, Z, D, log):
               hinweis=(f"MELDEN (nicht Kette kippend): {len(rot)} rot - Bericht audit/{bericht}; Umschalten auf streng nur nach Nutzerfreigabe" if rot and not streng else ""))
 
 
+def bauweise_stufe(B, ZR, Z, log, voll):
+    """30.11.2026 BAUWEISE-BILANZ (Irrfahrt-Bericht 2 A, Nutzerentscheidung 30.11.): letzte Stufe vor der ERGEBNIS-Zeile - je Element aus elemente.json die Bauweise
+    (Vektor aus Fotomass / Raster / Huelle / LoD2 / Katalog / nicht gebaut, tools/bauweise_bilanz.py) -> B['bauweise_zeile'] 'BAUWEISE: x/N ...'.
+    x kleiner als Bestand/Vorlauf (rc 5) oder nichts geprueft (rc 3) = rote Notiz. Bestand fortschreiben nur im vollen Lauf (voll=True); Teilbau/Kurzkette
+    vergleicht gegen RCPARK_BAUWEISE_VERGLEICH (eingefrorener Stand), sonst Vorlauf."""
+    t0 = time.time(); pf = os.path.join(Z, "audit", "bauweise_bilanz.json"); vg = os.environ.get("RCPARK_BAUWEISE_VERGLEICH")
+    rc_, _ = lauf(B, "bauweise_bilanz", ["python3", "-I", "tools/bauweise_bilanz.py", ZR] + (["--fortschreiben"] if voll else []) + (["--vergleich", vg] if vg else []),
+                  log, ok=(0, 3, 5), timeout=300)
+    try:
+        if not (os.path.exists(pf) and os.path.getmtime(pf) >= t0 - 1): raise FileNotFoundError("audit/bauweise_bilanz.json nicht in diesem Lauf geschrieben")
+        J = json.load(open(pf)); B["bauweise_zeile"] = J.get("zeile")
+        notiz(B, "bauweise_ergebnis", rc_ == 0, x=J.get("x"), N=J.get("N"), klassen=J.get("klassen"), bezug=J.get("bezug"),
+              **({"fehler": "BAUWEISE ROT: " + "; ".join(J.get("rot") or [])} if rc_ == 5 else {}))
+    except Exception as e:
+        B["bauweise_zeile"] = f"BAUWEISE NICHT GEPRUEFT (rc {rc_}: {type(e).__name__} {e})"[:240]
+        notiz(B, "bauweise_ergebnis", False, fehler=B["bauweise_zeile"])
+
+
 def stufigkeit_urteil(B, rc, pfad, t0, liste):
     """STUFIGKEITS-TOR auswerten (25.11.2026, tools/stufigkeit_tor.py; Hoehenfeld als Gestalt zum DRITTEN Mal, Uhr verpixelt): rc 7 = eine Zone stufiger als im
     Bestand oder stufiger als die Fototoleranz -> je Zone Zeile 'STUFIGKEIT ROT: <zone> ...' ins Log, rote Notiz, Zonen in 'liste' (Ergebniszeile + rc 6).
@@ -828,6 +846,10 @@ def main():
         except Exception as e: print("Verlustbilanz nicht erstellt:", type(e).__name__, e, flush=True)
         try: B["massstab_zeile"] = __import__("massstab_hoehe_tor").ergebnis_zeile(os.path.join(Z, "audit"), seit=t_lauf) or None   # 25.11.2026: Massstab- + Hoehen-Tor (mit Trennung) sichtbar
         except Exception as e: B["massstab_zeile"] = f"MASSSTAB-/HOEHEN-ZEILE NICHT GELESEN: {type(e).__name__} {e}"[:200]
+        B.pop("bauweise_zeile", None)                                          # 30.11.2026 BAUWEISE-BILANZ (tools/bauweise_bilanz.py): letzte Stufe vor der Ergebniszeile
+        if not TEILLAUF and os.path.isdir(os.path.join(Z, "audit")):
+            try: bauweise_stufe(B, ZR, Z, log, voll=not _TB and not abbruch)
+            except Exception as e: B["bauweise_zeile"] = f"BAUWEISE NICHT GEPRUEFT ({type(e).__name__} {e})"[:240]; notiz(B, "bauweise_ergebnis", False, fehler=B["bauweise_zeile"])
         ohne_u = [e["stufe"] for e in B["schritte"][n_start:] if e.get("ohne_urteil")]   # 25.11.2026: 'OHNE URTEIL' zaehlt nicht rot, steht aber in der Ergebniszeile
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
@@ -837,7 +859,7 @@ def main():
               + (" - OHNE URTEIL: " + ", ".join(ohne_u) if ohne_u else "")
               + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
               + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else "") + (f" - {B['sicht_zeile']}" if B.get("sicht_zeile") else "")
-              + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else "")
+              + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else "") + (f" - {B['bauweise_zeile']}" if B.get("bauweise_zeile") else "")
               + (f" - {B['konvergenz_zeile']['zeile']}" if (B.get("konvergenz_zeile") or {}).get("ab") == n_start else ""), flush=True)   # 25.11.2026: nur die Zeile DIESES Laufs
         if not TEILLAUF and not _TB and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)

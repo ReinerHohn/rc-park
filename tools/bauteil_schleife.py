@@ -59,7 +59,7 @@ GUARD_GRUPPEN = ("kanten", "fototor", "fassaden", "fenster", "bauplan")         
 TEIL_GRUPPEN = ("kanten", "fototor", "fenster", "bauplan")                              # im Teilbau ausfuehrbar (fassaden nicht teilbar, siehe Kopf)
 NICHT_TEILBAR = {"fassaden": "fassaden_netz schreibt den Netzausschnitt ins SfM-Netz pipe/openmvs (im Teilbau nur verknuepft, gehoert dem vollen Lauf), "
                              "mono_* loeschen die Mono-Reliefs vor dem Neurechnen, fassaden_kette braucht ~50 min GPU (Lauf 1122zi2: 3066 s)"}
-IMMER = ("hand_vergleich", "neben_details", "bestand_tor", "bauen_teilbau")            # laufen in jedem Teilbau
+IMMER = ("hand_vergleich", "neben_details", "bestand_tor", "bauen_teilbau", "bauweise_bilanz")   # laufen in jedem Teilbau (30.11.: + Bauweise-Bilanz)
 IMMER_PRAEFIX = ("generator_erneuern",)
 DATEN_KOPIE = ("fassade", "fassade_fein", "kanten", "ebenen", "bauplan", "messkoerper.stl", "gesamtkette_bericht.json")
 DATEN_VERKNUEPFT = ("pipe", "fotos", "video_frames")                                    # nur gelesen
