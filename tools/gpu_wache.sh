@@ -7,16 +7,20 @@ NAME="$1"; LOG="$2"; U="rcpark-$NAME"; WL=/media/oem/scan/rc-park_daten/gpu_warn
 sleep 20
 CG=$(systemctl --user show -p ControlGroup --value "$U" 2>/dev/null); D="/sys/fs/cgroup$CG"
 [ -n "$CG" ] && [ -f "$D/cpu.stat" ] || exit 0
-alt=$(awk '/usage_usec/ {print $2}' "$D/cpu.stat"); schlecht=0; gemeldet=0
+alt=$(awk '/usage_usec/ {print $2}' "$D/cpu.stat"); schlecht=0; gemeldet=0; stufe_alt=""
+HIER="$(cd "$(dirname "$0")" && pwd)"
 while systemctl --user is-active --quiet "$U"; do
   sleep 60
   [ -f "$D/cpu.stat" ] || break
   neu=$(awk '/usage_usec/ {print $2}' "$D/cpu.stat"); kerne=$(( (neu - alt) / 60000000 )); alt=$neu
   gpu=0
   for p in $(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null); do grep -qx "$p" "$D/cgroup.procs" 2>/dev/null && gpu=1; done
+  # Stufenwechsel setzt den Zaehler zurueck: Meldung nur, wenn BEIDE Messungen in DERSELBEN Stufe liegen (Lehre KET40 01.12.: 24-s-Stufe bekam die Last der Minuten davor)
+  stufe=$(python3 -I "$HIER/gpu_wache_stufe.py" "$LOG" 2>/dev/null | cut -d" " -f1); [ -n "$stufe" ] || stufe="-"
+  [ "$stufe" = "$stufe_alt" ] || schlecht=0; stufe_alt="$stufe"
   if [ "$kerne" -gt 4 ] && [ "$gpu" = 0 ]; then schlecht=$((schlecht + 1)); else schlecht=0; fi
   if [ "$schlecht" -ge 2 ] && [ "$gemeldet" = 0 ]; then
-    M="$(date +%FT%T) WARNUNG GPU-WACHE: $U rechnet auf ${kerne} CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nutzerregel), Job pruefen"
+    M="$(date +%FT%T) WARNUNG GPU-WACHE: $U stufe=$stufe rechnet auf ${kerne} CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nutzerregel), Job pruefen"
     echo "$M" >> "$LOG"; echo "$M" >> "$WL"; gemeldet=1
   fi
 done
