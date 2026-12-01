@@ -543,6 +543,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "SPWkurzkette1201p",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kurzkette-1201p: SPEICHER-BOMBE: Prozess python (pid 708394) belegt 15.1 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-01T18:53+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET48",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "SPEICHER Generator-Bau in Kurzkette 1201p: modelle/schwabentor-1122_gen.py 7 GB RAM + 15,5 GB Swap = 22,5 GB, friert nach ~5 min ein (Speicher-Wartezeit 77-80 %, 1 CPU-Tick/20 s, Swap voll); Kette 1201c baute dasselbe mit 9,2 GB; JOB_RAM_MB=6000 ist nur Buchung, kein Deckel",
+   "erstellt": "2026-12-01T19:31+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }

@@ -15,8 +15,8 @@
  "worktree-agent-ab7613070504d4aa9": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-a0573651e96aa634b": {
   "status": "abnahme",
-  "frist": "2026-12-01T19:00",
-  "grund": "loch_gewaende Bestandsschutz Tuer - Prio 3; main bis Ende Kette 1201c gesperrt (Kette 1201c laeuft seit 15:10 auf main-Codestand, geschaetzt 130-145 min; Merge jetzt aendert den Codestand der laufenden Kette)"
+  "frist": "2026-12-02T00:00",
+  "grund": "loch_gewaende Bestandsschutz Tuer f04 - Prio 3; Merge-Probe 01.12. 19:20: KONFLIKT in tools/loch_gewaende.py (main hat die Datei seit dem Zweig geaendert, braucht Neuaufsetzen durch Agent); ausserdem laeuft Kurzkette 1201p und danach Kette 1201d auf main-Codestand (Merge aendert den Codestand). Neu: nach Ende Kette 1201d (ca. 21:30) Konflikt aufloesen, Test tests/test_loch_tuer_bestandsschutz.py, dann mergen"
  },
  "worktree-agent-a0d533bbe3d553620": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-ac78d1d7fe92250cd": "wartet bewusst: Generator-Laufzeit-Hebel (Relief-Cache STANDARD AN, flaeche_w) darf erst nach Bitgleich-Beweis STL-sha1 A=B=C gemergt werden (RunPod-Agent a1250ec9ee648f9a4, Skript /media/oem/rcdaten/tmp/beweis_1201_laufzeit.sh, Ergebnis offen) (01.12.)"
