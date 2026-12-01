@@ -75,9 +75,9 @@ def main():
     k = subprocess.run([sys.executable, "-I", "-c", "import sys,os; sys.path.insert(0, %r); import viewer_v2_bauen as V; a = V.code_stand(); os.environ['MINMM'] = '0.5'; print(a != V.code_stand())" % HIER],
                        capture_output=True, text=True); pruef(k.stdout.strip() == "True", f"Code-Stand haengt an MINMM: {k.stdout.strip()} {k.stderr[-200:]}")
     k = subprocess.run([sys.executable, "-I", "-c", "import sys,os; sys.path.insert(0, %r); import viewer_v2_bauen as V; vor = os.sched_getaffinity(0); "
-                        "s, _ = V.kerne_einstellen(False); print(s == vor); s, _ = V.kerne_einstellen(True); print(s <= V.E_KERNE or not (vor & V.E_KERNE), os.nice(0))" % HIER],
+                        "s, _ = V.kerne_einstellen(False); print(s == vor); s, _ = V.kerne_einstellen(True); print(s == vor, os.nice(0))" % HIER],
                        capture_output=True, text=True); z = k.stdout.split()
-    pruef(z[:2] == ["True", "True"] and z[2:] == ["19"], f"kerne_einstellen: ohne Kette alle Kerne, mit Kette E-Kerne + nice 19: {z} {k.stderr[-200:]}")
+    pruef(z[:2] == ["True", "True"] and z[2:] == ["19"], f"kerne_einstellen: ohne Kette alle Kerne, mit Kette ALLE Kerne + nice 19 (nie E-Kern-Bindung): {z} {k.stderr[-200:]}")
     if F: print(f"ROT: {len(F)} Fehler"); return 1
     print("OK test_viewer_cache: Cache-Treffer, Ungueltigkeit bei geaendertem STL, Seite bitgleich (Cache/parallel = ohne Cache/seriell), Kernregel"); return 0
 

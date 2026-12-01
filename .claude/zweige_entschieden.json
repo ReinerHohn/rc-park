@@ -1,0 +1,22 @@
+{
+ "worktree-agent-a9133b26e2688eeaa": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a510ebc94704425bf": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a836d550fec5362ac": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a34c16cd2920bfc7b": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a85885589ae8d8f03": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-af77dd5f12eb06857": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a72250a11918a7a01": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "blind-wand-1130": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "turm-tuer-galerie-1130": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "zonen-verdachung-bogen-1130": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-aaf26ea08fd64abed": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a8a6143ac0aa2ecd0": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a71eb4e057be7a9fd": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-ab7613070504d4aa9": "gemergt: git cherry main = 0 offene Commits (01.12.)",
+ "worktree-agent-a0573651e96aa634b": {
+  "status": "abnahme",
+  "frist": "2026-12-01T19:00",
+  "grund": "loch_gewaende Bestandsschutz Tuer - Prio 3; main bis Ende Kette 1201c gesperrt (Kette 1201c laeuft seit 15:10 auf main-Codestand, geschaetzt 130-145 min; Merge jetzt aendert den Codestand der laufenden Kette)"
+ },
+ "worktree-agent-a0d533bbe3d553620": "gemergt: git cherry main = 0 offene Commits (01.12.)"
+}

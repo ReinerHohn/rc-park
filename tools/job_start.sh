@@ -132,9 +132,9 @@ if [ "${BUDGET:-0}" -gt 0 ] 2>/dev/null || [ "${JOB_CPU:-}" = "alle" ]; then CPU
   # Jetzt nur, wenn die GPU gerade Rechenprozesse hat (GPU-Zufuehrer behalten die schnellen Kerne, Messung 15.11.); sonst alle 28 Kerne. JOB_CPU_KERNE=<liste> erzwingt eine Bindung, JOB_CPU=alle hebt sie auf.
   CPUW=20; PIN=""
   if [ -n "${JOB_CPU_KERNE:-}" ]; then PIN="taskset -c $JOB_CPU_KERNE "
-  # 01.12.2026 (Nutzer: "wenn keine Kette laeuft, Vollgas"): E-Kerne NUR, solange eine volle Kette (rcpark-kette-*) laeuft - nicht schon bei irgendeinem GPU-Prozess.
-  elif systemctl --user list-units 'rcpark-kette-*' --no-legend --state=active 2>/dev/null | grep -v gpuwache | grep -q '[.]service'; then PIN="taskset -c 16-27 "; echo "HINWEIS job_start: Kette laeuft -> CPU-Job auf E-Kernen 16-27 (JOB_CPU=alle hebt das auf)" >&2
-  else echo "HINWEIS job_start: keine Kette -> CPU-Job ohne Kernbindung (alle 28 Kerne)" >&2; fi
+  # 01.12.2026 15:10 (Nutzer, 2. htop-Foto MIT Kette: E-Kerne 100 %, 14 P-Kerne leer, Stufe bauen nutzt nur 1 Kern): KEINE Kernbindung mehr, auch nicht bei laufender Kette.
+  # CPUWeight 20 (oben) laesst der Kette ohnehin Vorrang, wenn beide Kerne brauchen; sonst duerfen CPU-Jobs ALLE 28 Kerne nutzen. Nur JOB_CPU_KERNE=<liste> bindet (von Hand).
+  else echo "HINWEIS job_start: CPU-Job ohne Kernbindung (alle 28 Kerne; Vorrang der Kette per CPUWeight 20)" >&2; fi
 fi
 systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-2000}" -p WorkingDirectory="$(pwd)" \
   /bin/bash -c "$PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"

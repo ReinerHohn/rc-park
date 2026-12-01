@@ -7,7 +7,7 @@ import os, re, sys, glob
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); fehler = []
 js = open(os.path.join(R, "tools", "job_start.sh")).read()
 if re.search(r'\$\{JOB_CPU_KERNE:-16-27\}', js): fehler.append("job_start.sh: unbedingte Standardbindung ${JOB_CPU_KERNE:-16-27} (Rueckfall)")
-if "rcpark-kette-*" not in js: fehler.append("job_start.sh: E-Kern-Bindung nicht an 'Kette laeuft' gekoppelt (Nutzer 01.12.: ohne Kette Vollgas)")
+if re.search(r'PIN="taskset -c 16-27', js): fehler.append("job_start.sh: E-Kern-Bindung PIN=taskset -c 16-27 (Nutzer 01.12. 15:10: auch MIT Kette nie binden, CPUWeight 20 genuegt)")
 if re.search(r'query-compute-apps[^\n]*taskset -c 16-27', js): fehler.append("job_start.sh: E-Kern-Bindung haengt wieder an 'GPU belegt' statt an 'Kette laeuft'")
 for f in sorted(glob.glob(os.path.join(R, "tools", "*.sh"))):
     if os.path.basename(f) == "job_start.sh": continue

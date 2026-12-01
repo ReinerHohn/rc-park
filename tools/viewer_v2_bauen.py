@@ -172,15 +172,13 @@ def kette_laeuft():
 
 
 def kerne_einstellen(kette=None):
-    """Kerne nach Regel (01.12.): volle Kette aktiv -> nur E-Kerne 16-27 und nice 19 (P-Kerne fuer die Kette); sonst alle erlaubten Kerne.
-    Wirkt auf diesen Prozess und damit auf alle fork-Kinder. -> (Kernmenge, Text)."""
+    """Kerne nach Regel (01.12. 15:10, Nutzer 2. htop-Foto: E-Kerne 100 %, P-Kerne leer): NIE auf E-Kerne binden. Volle Kette aktiv -> nur nice 19 (die Kette behaelt Vorrang),
+    alle erlaubten Kerne bleiben frei. Wirkt auf diesen Prozess und damit auf alle fork-Kinder. -> (Kernmenge, Text)."""
     kette = kette_laeuft() if kette is None else kette; jetzt = os.sched_getaffinity(0)
     if kette:
-        e = jetzt & E_KERNE
-        if e: os.sched_setaffinity(0, e)
         try: os.nice(max(0, 19 - os.nice(0)))
         except OSError: pass
-        return os.sched_getaffinity(0), f"volle Kette laeuft -> E-Kerne {min(e or jetzt)}-{max(e or jetzt)}, nice {os.nice(0)}"
+        return jetzt, f"volle Kette laeuft -> alle {len(jetzt)} Kerne, nice {os.nice(0)} (keine E-Kern-Bindung)"
     return jetzt, f"keine Kette -> alle {len(jetzt)} Kerne, nice {os.nice(0)}"
 
 
