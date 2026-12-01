@@ -2808,6 +2808,17 @@ def unique_zeilen(A, inverse=False, counts=False, stellen=None):
     return erg[0] if len(erg) == 1 else tuple(erg)
 
 
+def _zahl_teile(k):
+    """Zahl der zusammenhaengenden Teile eines Manifold OHNE k.decompose() (01.12.2026, RAM-Bombe: decompose() auf dem 1,5-Mio.-Dreiecke-Modell in stl_schreiben brauchte > 8 GB
+    zusaetzlich; Profil tools/ram_profil.py, Marke 'kneifkanten: Start' ohne 'decompose fertig'). Zaehlung ueber das Netz (scipy, wie _fahnen_vor_dem_schreiben): Ecken-Graph der Dreiecke."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    me = k.to_mesh(); F = np.asarray(me.tri_verts); n = len(me.vert_properties)
+    if len(F) == 0: return 0
+    a = np.r_[F[:, 0], F[:, 1]]; b = np.r_[F[:, 1], F[:, 2]]
+    nk, _lab = connected_components(coo_matrix((np.ones(len(a), dtype=np.int8), (a, b)), shape=(n, n)), directed=False)
+    return int(nk - (n - len(np.unique(F))))
+
+
 def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile=False):
     """Kanten, an denen sich der Koerper nur beruehrt (4 Flaechen an einer Kante, z. B. Hohlraum tippt an eine Nische): im STL 'nicht wasserdicht'.
     Um jede solche Kante einen kleinen Klotz (r) auffuellen - schliesst die Beruehrung, oeffnet nie ein Loch.
@@ -2821,23 +2832,23 @@ def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile
     def klotz(a_, b_, rr):
         o = np.array([[sx, sy, sz] for sx in (-rr, rr) for sy in (-rr, rr) for sz in (-rr, rr)])
         return M.hull_points(np.r_[a_ + o, b_ + o].tolist())
-    n_teile = len(koerper.decompose()) if ohne_neue_teile else None
+    _marke("kneifkanten: Start %d Dreiecke" % koerper.num_tri()); n_teile = _zahl_teile(koerper) if ohne_neue_teile else None; _marke("kneifkanten: decompose fertig, %s Teile" % n_teile)
     for runde in range(runden):
-        me = koerper.to_mesh(); V = np.array(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts)
-        vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
-        e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]
+        me = koerper.to_mesh(); _marke("kneifkanten: to_mesh fertig"); V = np.array(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts)
+        _marke("kneifkanten: vor unique V=%d" % len(V)); vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); _marke("kneifkanten: unique V fertig"); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+        e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); _marke("kneifkanten: vor unique Kanten %d" % len(e)); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]; _marke("kneifkanten: %d Kneifkanten" % len(bad))
         if not len(bad): break
         r = r * (1.5 if runde else 1.0)                                  # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
         # 01.12.2026 RAM-Bombe (Generator > 13 GB in stl_schreiben, Profil tools/ram_profil.py): jeder Klotz einzeln auf das ganze Feinmodell = lazy Kette mit tausenden Vereinigungen.
         # Jetzt: die kleinen Kloetze zuerst fuer sich (batch_boolean), dann EINE Vereinigung mit dem Koerper (Vereinigung ist assoziativ; gleiche Gestalt, Netzreihenfolge anders).
         neu = koerper + M.batch_boolean([klotz(a_, b_, r) for a_, b_ in vq[bad]], OpType.Add); neu.num_tri()
-        n_neu = len(neu.decompose()) if n_teile is not None else None
+        n_neu = _zahl_teile(neu) if n_teile is not None else None
         if n_teile is not None and n_neu > n_teile:                      # Runde spaltet Teile ab -> Klotz fuer Klotz
             neu = koerper; groesser = []; weg = []
             for a_, b_ in vq[bad]:
                 for f_ in (1.0, 2.0, 4.0):
                     t_ = neu + klotz(a_, b_, r * f_)
-                    if len(t_.decompose()) <= n_teile: neu = t_; (groesser.append(f_) if f_ > 1 else None); break
+                    if _zahl_teile(t_) <= n_teile: neu = t_; (groesser.append(f_) if f_ > 1 else None); break
                 else: weg.append(0.5 * (a_ + b_))
             print(f"kneifkanten Teile-Waechter: Runde {runde + 1} spaltete Teile ab -> {len(groesser)} Kloetze vergroessert (2r/4r), {len(weg)} weggelassen"
                   + (" bei " + ", ".join("(%.3f %.3f %.3f)" % tuple(p) for p in weg[:4]) if weg else ""), flush=True)
@@ -3785,6 +3796,12 @@ GESTALT_SCHRITTE = ("dach_aus_profil", "hoehen_aus_json", "wolkenrest_koerper")
 for _n in GESTALT_SCHRITTE:
     globals()[_n] = GQ.gestalt_pflicht(_n)(globals()[_n])
 del _n
+
+def _marke(text):
+    """Messmarke fuer die RAM-Spur (tools/ram_profil.py); ohne RCPARK_RAMPROFIL=1 ohne Wirkung."""
+    if os.environ.get("RCPARK_RAMPROFIL"):
+        import ram_profil as _RP0; _RP0.marke(text)
+
 
 if os.environ.get("RCPARK_RAMPROFIL"):                                   # 01.12.2026: Speicherspitze je Funktion messen (tools/ram_profil.py, Auswertung tools/speicher_bomben.py profil); ohne Variable kein Overhead
     import ram_profil as _RP

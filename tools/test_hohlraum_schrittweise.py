@@ -50,3 +50,8 @@ kk = A + Bk; v0 = kk.volume(); kg = BT.kneifkanten_schliessen(kk, r=0.05, stelle
 assert 0 < kg.volume() - v0 < 0.01 and len(kg.decompose()) == 1, (v0, kg.volume(), len(kg.decompose()))
 assert abs(BT.kneifkanten_schliessen(kg, r=0.05, stellen=3).volume() - kg.volume()) < 1e-12, "zweiter Lauf muss ohne Kneifkante unveraendert sein"
 print("test_kneifkanten_gesammelt ok")
+
+# _zahl_teile == len(decompose()) (01.12.2026, decompose-Bombe in kneifkanten_schliessen)
+for ko in (A, A + M.Manifold.cube((1, 1, 1)).translate((3, 0, 0)), A + Bk, A + M.Manifold.cube((1, 1, 1)).translate((3, 0, 0)) + M.Manifold.cube((2, 2, 2)).translate((0, 5, 0))):
+    assert BT._zahl_teile(ko) == len(ko.decompose()), (BT._zahl_teile(ko), len(ko.decompose()))
+print("test_zahl_teile ok")

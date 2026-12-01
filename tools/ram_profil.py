@@ -5,6 +5,16 @@ Zahlen sind INKLUSIV (innere Aufrufe zaehlen mit). Ausgabe: tools/speicher_bombe
 import os, re, time, atexit, json, functools, types, threading
 
 
+SPUR = [None]
+
+
+def marke(text):
+    """Messmarke mitten in einer Funktion (nur wirksam mit RCPARK_RAMPROFIL=1): Zeile 'MARKE <GB RAM+Swap> <text>' in die Spur."""
+    if SPUR[0]:
+        try: SPUR[0].write('%.0f MARKE %5.1f GB %s\n' % (time.time() % 100000, (_kb('VmRSS') + _kb('VmSwap')) / 1048576, text))
+        except Exception: pass
+
+
 def _kb(feld, status=None):
     s = status if status is not None else open("/proc/self/status").read()
     m = re.search(r"^%s:\s*(\d+)" % feld, s, re.M)
@@ -55,5 +65,6 @@ def einhaengen(modul, schwelle_mb=100, datei=None):
             if g > wachs["max_kb"]: wachs["max_kb"] = g; wachs["stapel"] = list(stapel)
             if g - letzt >= 512 * 1024: letzt = g; wachs["verlauf"].append(dict(t=round(time.time() % 100000), gb=round(g / 1048576, 1), aktiv=list(stapel))); schreiben()
     threading.Thread(target=sampler, daemon=True).start()
+    SPUR[0] = spur
     atexit.register(schreiben); modul._ram_profil_schreiben = schreiben                  # auch von Hand/Test aufrufbar
     return daten
