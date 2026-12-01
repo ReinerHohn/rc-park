@@ -44,6 +44,41 @@ def foto_aus_k(kamera):
     return [p] if p and os.path.isfile(p) else []
 
 
+CACHE_WURZEL_STD = os.path.join(SCAN, "rc-park_tmp")
+
+
+def cache_ordner(name):
+    """01.12.2026 Fehlerklasse 'Probelauf im Namensraum schreibt in GEMEINSAME feste Cache-Ordner' (foto_stoermaske roh/bericht.json -> Fingerabdruck eines
+    eingefrorenen Teilbau-Stands geaendert, Kurzkette verweigert): fester Cache-/Arbeitsordner eines Werkzeugs = <RCPARK_CACHE_WURZEL oder
+    /media/oem/scan/rc-park_tmp>/<name>. Ein Probelauf setzt RCPARK_CACHE_WURZEL in seinen Namensraum (tools/ketten_probelauf.sh). Test: tools/test_cache_namensraum.py."""
+    return os.path.join(os.environ.get("RCPARK_CACHE_WURZEL") or CACHE_WURZEL_STD, name)
+
+
+def schreibe_wenn_anders(pfad, inhalt):
+    """Cache-/Berichtsschreiber: schreibt pfad NUR, wenn sich der Inhalt (str = UTF-8 oder bytes) aendert - sonst bleibt die Datei (mtime!) unberuehrt
+    (stand_huelle-Fingerabdruck zaehlt mtime). Atomar (Zwischendatei + replace). -> True = geschrieben, False = Inhalt war gleich."""
+    b = inhalt.encode("utf-8") if isinstance(inhalt, str) else bytes(inhalt)
+    try:
+        with open(pfad, "rb") as fh:
+            if fh.read() == b: return False
+    except OSError: pass
+    d = os.path.dirname(os.path.abspath(pfad)); os.makedirs(d, exist_ok=True)
+    tmp = os.path.join(d, f".{os.path.basename(pfad)}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "wb") as fh: fh.write(b)
+        os.replace(tmp, pfad)
+    finally:
+        if os.path.exists(tmp): os.remove(tmp)
+    return True
+
+
+def json_wenn_anders(pfad, obj, **kw):
+    """json.dump-Ersatz fuer Cache-Berichte (Standard ensure_ascii=False, indent=1) ueber schreibe_wenn_anders."""
+    import json
+    kw.setdefault("ensure_ascii", False); kw.setdefault("indent", 1)
+    return schreibe_wenn_anders(pfad, json.dumps(obj, **kw))
+
+
 TEMP_KANDIDATEN =(os.path.join(GROSS, "tmp"), os.path.join(SCAN, "rc-park_tmp"))   # 22.11.2026: Root (48 GB) lief zweimal voll, u. a. /tmp/test_vordach_* je 23 MB nach jedem Schnelltest
 
 

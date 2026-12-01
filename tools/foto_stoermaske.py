@@ -19,10 +19,11 @@ import sys, os, json, glob, argparse, time
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import handy_masken_v2 as H
+import pfade as P_
 if os.path.isdir("/media/oem/scan/hf_cache"): os.environ.setdefault("HF_HOME", "/media/oem/scan/hf_cache")   # 29.11.2026: Gewichte (SegFormer-B4, OWLv2) liegen dort, nicht in ~/.cache (Kettenstufe lief offline rc 1)
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE = "/media/oem/scan/rc-park_tmp/stoermaske"
+CACHE = __import__("pfade").cache_ordner("stoermaske")
 # Klassen (ADE20K-Namen aus id2label). Gebaeude/Himmel/Lampen/Masten/Skulpturen/Saeulen stehen bewusst NICHT hier.
 STOERER_ZUSATZ = ("signboard", "poster", "trade name", "bulletin board",                     # Schilder / Plakate / Ladenschilder
                   "table", "chair", "armchair", "swivel chair", "stool", "bench", "awning",   # Tische, Stuehle, Markise
@@ -169,11 +170,11 @@ def main(argv=None):
                 if rc["behalten"]: kl[rc["klasse"]] = kl.get(rc["klasse"], 0) + 1
             bericht["fotos"][nr] = dict(maskiert_anteil=anteil, puffer_px=pu, abstand_m=round(dist, 1), bild=[Ww, Hh], klassen=kl,
                                         komponenten=[{k: v for k, v in rc.items()} for rc in recs])
-            json.dump(bericht, open(bp, "w"), ensure_ascii=False, indent=1)
+            P_.json_wenn_anders(bp, bericht)
             print(f"  {nr}: maskiert {100 * anteil:.1f} % Puffer {pu} px Klassen {kl} ({time.time() - t0:.0f} s)", flush=True)
         if dev == "cuda": print(f"GPU-Spitze {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB", flush=True)
     bericht.update(version="v1", segformer=H.MODELL, owl=None if a.kein_owl else H.OWL, abfragen=H.OWL_ABFRAGEN, zusatzklassen=list(STOERER_ZUSATZ), puffer_m=PUFFER_M)
-    json.dump(bericht, open(bp, "w"), ensure_ascii=False, indent=1)
+    P_.json_wenn_anders(bp, bericht)   # 01.12.2026: nur bei Inhaltsaenderung (sonst mtime neu -> Fingerabdruck eingefrorener Staende offen)
     vorhanden = sum(os.path.exists(os.path.join(od, nr + ".png")) for nr in fotos)
     print(f"STOERMASKE: Masken vorhanden {vorhanden} von {len(fotos)}" + (f", OHNE Foto/Kamera {len(ohne)} (z. B. {', '.join(ohne[:3])})" if ohne else ""), flush=True)
     bericht["rc"] = 0 if vorhanden == len(fotos) else (2 if vorhanden == 0 else 3)
@@ -254,10 +255,10 @@ def roh_main(a):
             for rc in recs:
                 if rc["behalten"]: kl[rc["klasse"]] = kl.get(rc["klasse"], 0) + 1
             bericht["fotos"][f] = dict(maskiert_anteil=anteil, puffer_px=pu, abstand_m=round(d, 1), bild=[Ww, Hh], klassen=kl)
-            json.dump(bericht, open(bp, "w"), ensure_ascii=False, indent=1)
+            P_.json_wenn_anders(bp, bericht)
             print(f"  {f}: maskiert {100 * anteil:.1f} % Puffer {pu} px Klassen {kl} ({time.time() - t0:.0f} s)", flush=True)
     bericht.update(version="v1_roh", rahmen="originalfoto (nicht entzerrt)", segformer=H.MODELL, owl=None if a.kein_owl else H.OWL, zusatzklassen=list(STOERER_ZUSATZ), puffer_m=PUFFER_M)
-    json.dump(bericht, open(bp, "w"), ensure_ascii=False, indent=1)
+    P_.json_wenn_anders(bp, bericht)   # 01.12.2026: nur bei Inhaltsaenderung (sonst mtime neu -> Fingerabdruck eingefrorener Staende offen)
     fehlt = [f for f in fotos if not os.path.exists(os.path.join(od, os.path.splitext(f)[0] + ".png"))]
     print(f"STOERMASKE roh: {len(fotos) - len(fehlt)} von {len(fotos)} Fotos mit Maske, {len(fehlt)} OHNE Maske" + (f" (z. B. {', '.join(fehlt[:5])})" if fehlt else ""), flush=True)
     return 3 if fehlt else 0

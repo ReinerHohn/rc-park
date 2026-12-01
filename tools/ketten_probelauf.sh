@@ -29,6 +29,9 @@ while [ $# -gt 0 ]; do case "$1" in
   -h|--help) sed -n '2,25p' "$0"; exit 0;; *) echo "unbekannt: $1"; exit 3;; esac; shift; done
 ZIEL=kprobe_kaufhaus; QUELLE=kaufhaus_gk
 W=${RCPARK_PROBE_WURZEL:-/media/oem/scan/rc-park_tmp/ketten_probe}; CODE=$W/code; ARB=$W/arbeit; GS=$W/grundstand
+# 01.12.2026 NAMENSRAUM (Kurzkette-1201f verweigert: Probelauf schrieb roh/bericht.json in den GEMEINSAMEN Stoermasken-Cache -> Fingerabdruck eines eingefrorenen
+#   Teilbau-Stands offen): feste Cache-Ordner der Werkzeuge (pfade.cache_ordner) liegen im Probelauf unter $W/cache, nie im gemeinsamen /media/oem/scan/rc-park_tmp.
+export RCPARK_CACHE_WURZEL="$W/cache"
 D=/media/oem/scan/rc-park_daten/$ZIEL; QD=/media/oem/scan/rc-park_daten/$QUELLE
 PY=/media/oem/scan/venv-seg/bin/python; KP="python3 -I $HIER/ketten_probe.py"
 FLAGS="--ohne-video --ohne-netz --ohne-weitere-fotos --dicht-stufe grob"

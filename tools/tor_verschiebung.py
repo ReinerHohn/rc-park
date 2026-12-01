@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = "/media/oem/scan/venv-seg/bin/python"
-TMP = "/media/oem/scan/rc-park_tmp/verschiebung"
+TMP = __import__("pfade").cache_ordner("verschiebung")
 SCHWELLE = 0.03
 
 

@@ -16,7 +16,7 @@ import sys, os, json, glob, argparse
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TMP = "/media/oem/scan/rc-park_tmp/feinsuche"
+TMP = __import__("pfade").cache_ordner("feinsuche")
 BRENN = {}   # Foto -> Brennweite in Pixeln (von kameras() gefuellt)
 
 
