@@ -39,6 +39,7 @@ FOTO_WERKZEUGE = {
     "oeffnungen_bogen": "Bogenoeffnung aus Kanten des Wandbilds",
     "putz_wandbild": "Feinrelief aus triangulierten Fotokanten der Wandebene (relief_kanten_beleg)",
     "wandlage_fotokanten": "Wandebene = lotrechter Median der Fotokanten-Sweep-Punkte (Turmkoerper turm_vektor)",
+    "grundkoerper_fotokanten": "Grundriss-Hauptteil: Wandebenen (Lage/Richtung/Lot) aus dem Kanten-Sweep je Wand, Ecken = Ebenenschnitt (29.11.2026, Spec H0 R3)",
     "umgang_aus_fotos": "Umgang-Zone (Schwelle/Raehm) aus Zeilenkanten entzerrter Einzelfotos",
     "sohlbank_aus_fotos": "Sohlbank aus dem dunklen Band unter der Oeffnung in Einzelfotos (Hoehe/Breite/Auskragung je Foto, 30.11.2026)",
     "ebenen_masse": "Vorbau-Masse (Kasten, Ausladung, Konsolen) aus dichten triangulierten Fotokanten der Sweep-Ebene (30.11.2026)",

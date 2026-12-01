@@ -60,8 +60,9 @@ ELEMENTE = []
 def beleg(seite, element, quelle, **masse): ELEMENTE.append(dict(seite=seite, element=element, quelle=quelle, **masse))
 OBJ = os.path.join(HERE, "{ob}", "objekt.json"); obj = json.load(open(OBJ))
 SEITEN = seiten_aus_rahmen(obj)
-# OFFEN 28.11.2026 (SPEC_GESTALT_AUS_FOTOKANTEN Invariante 5): der Grundkoerper kommt noch aus LoD2/DOM1 (gebaeude_aus_lod2) - es gibt noch keinen Grundkoerper aus Fotokanten;
-# Wandlagen korrigiert danach die Abweichungsschleife (korrekturen_aus_json 'wandversatz'). Ersatz: Aufgabe des Hauptkoerper-Agenten (tools/dach_bauen.py).
+# 29.11.2026 (SPEC_GESTALT_AUS_FOTOKANTEN Invariante 5, Spec H0 R3): gebaeude_aus_lod2 baut den Hauptteil-Grundriss aus Fotokanten, wenn die Kettenstufe bauplan_grundkoerper
+# ihn belegt (tools/grundkoerper_fotokanten.py -> audit/grundkoerper_fotokanten.json; nicht belegte Waende LoD2-Rueckhalt 'ohne Fotomass'); sonst noch LoD2 (Waechter rot).
+# Wandlagen der uebrigen Waende korrigiert danach die Abweichungsschleife (korrekturen_aus_json 'wandversatz'); Dach weiter aus dach_bauen (Fotodach/DOM1).
 if obj.get("lod2", {{}}).get("id"):                    # Standard: LoD2-Grundriss + DOM1-Dach (dach.json, Nullstart-Schritt 'dach') - tools/dach_bauen.py
     koerper, belege, haupt = gebaeude_aus_lod2(OBJ)
     for b_ in belege: beleg(**b_)

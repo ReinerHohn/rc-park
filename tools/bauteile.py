@@ -226,6 +226,22 @@ def _n_fotos(v):
     except TypeError: return 0
 
 
+def wand_lokal(koerper, W, u0, u1, z0, z1, rand=0.3, min_versatz=0.02, max_spanne=0.05):
+    """Lage der GEBAUTEN Wand um ein Rechteck (Fenster/Nische) u0..u1, z0..z1 (29.11.2026, Grundkoerper aus Fotokanten R3: Westwand ~1 Grad gedreht -> an den
+    Wandenden bis 0,1 m vor/hinter der Fassadenebene; Fenster wurden dort parallel zur Messebene geschnitten bzw. von der Vorsatz-Sonde verworfen).
+    Stab-Sonden links/rechts neben dem Rechteck (3 Hoehen) und darunter; Median dw. Liegen die Sonden einig (Spanne <= max_spanne) und |dw| >= min_versatz,
+    wird ein um dw verschobener Rahmen geliefert. -> (W_lokal, dw, vermerk). FENSTER_PARALLEL=1 = alter Stand."""
+    if os.environ.get("FENSTER_PARALLEL") == "1": return W, 0.0, ""
+    h = z1 - z0; pr = [(u_, z0 + f * h) for u_ in (u0 - rand, u1 + rand) for f in (0.25, 0.5, 0.75)] + [(0.5 * (u0 + u1), z0 - 0.15)]
+    ws = [w for w in (flaeche_w(koerper, W, u_, z_, w_aussen=0.6, w_innen=-0.6, schritt=0.005) for u_, z_ in pr) if w is not None]
+    if len(ws) < 3: return W, 0.0, ""
+    dw = float(np.median(ws)); sp = float(max(ws) - min(ws))
+    if abs(dw) < min_versatz: return W, 0.0, ""
+    if sp > max_spanne: return W, 0.0, f"Wand um u {u0:.2f}..{u1:.2f} uneinig (Sonden-Spanne {sp:.3f} m) - Fenster auf der Fassadenebene"
+    a_ = W.a + dw * W.n
+    return Wand(a_, a_ + W.t, aussen=a_ + W.n), dw, f"Fenster u {u0:.2f}..{u1:.2f}: gebaute Wand {dw:+.3f} m gegen die Fassadenebene ({len(ws)} Sonden, Spanne {sp:.3f}) - Fenster dort geschnitten"
+
+
 def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     """Automatisch erkannte Fenster (tools/fenster_aus_parsing.py: je Fassade o, d, n und Rechtecke mit Pfosten/Kaempfer) in den Koerper schneiden.
     Fenster, vor denen im Modell schon etwas steht (Sonde 3-8 cm vor der Flaeche zu > 20 % gefuellt), werden ausgelassen. Liefert (koerper, belege).
@@ -237,19 +253,21 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json")
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); wv_ = wandversatz_fassade(kp_, o, F["n"]); o = o + wv_ * np.array(F["n"], float)[:len(o)]
-        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []
+        W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []
         if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)"))
         for f in F["fenster"]:
             if f.get("stimmen_min", 0) < min(min_stimmen, 2): continue          # Stimmen prueft schon fenster_aus_parsing.py (anteilig); hier nur noch Einzelstimmen aussieben
             N = f.get("nische"); A_ = N or f
-            sonde = W.kasten(A_["u0"], A_["u1"], A_["z0"], A_["z1"], 0.03, 0.08)
+            W_f, dw_f, vm_f = wand_lokal(koerper, W, A_["u0"], A_["u1"], A_["z0"], A_["z1"])   # 29.11.2026: Fenster an der GEBAUTEN Wand (gedrehte Fotowand)
+            if vm_f: lage_.append(vm_f)
+            sonde = W_f.kasten(A_["u0"], A_["u1"], A_["z0"], A_["z1"], 0.03, 0.08)
             if (koerper ^ sonde).volume() > 0.2 * sonde.volume(): continue
             if GQ.gueltig(f.get("gestalt_quelle"))[0]: gm_.append(f)            # 30.11.2026 BAUWEISE: Form aus Einzelfoto-Mehrheit (oeffnung_bauart) = Vektor aus Fotomass, eigener Beleg
             # 23.11.2026 tools/loch_gewaende.py (1122o: Fenster/Tuer = Erkennerkasten um Loch UND Gewaende): Gewaende als Relief aus dem Wandbild-Umriss VOR dem Lochschnitt,
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
             G = f.get("gewaende") or {}; w_vor = 0.05
             if len(G.get("umriss") or []) >= 3:
-                h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W.spiegel else 1.0
+                h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W_f.spiegel else 1.0
                 def _flaeche(um_):
                     P = [[s_ * u, z] for u, z in um_]
                     return P[::-1] if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0 else P
@@ -257,7 +275,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                 # ohne Steine wie bisher EIN Umriss-Prisma
                 ST_ = [s for s in (G.get("steine") or []) if len(s) >= 3] if os.environ.get("RCPARK_GEWAENDE_STEINE", "1") != "0" else []
                 CS_ = CrossSection([_flaeche(s) for s in ST_], FillRule.NonZero) if ST_ else CrossSection([_flaeche(G["umriss"])])
-                rel = M.extrude(CS_, h_ + 0.2).translate((0, 0, -0.2)).transform(W.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
+                rel = M.extrude(CS_, h_ + 0.2).translate((0, 0, -0.2)).transform(W_f.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
                 if ST_: formen["Gewaende-Steine"] = formen.get("Gewaende-Steine", 0) + len(ST_)
                 if rel.volume() > 1e-6:
                     koerper = koerper + rel; w_vor = h_ + 0.03; formen["Gewaende-Relief"] = formen.get("Gewaende-Relief", 0) + 1
@@ -269,16 +287,16 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                 # eine gemessene 5-cm-Nische im Druck 0,57 mm = unsichtbar. ANNAHME (Druckbarkeit, CLAUDE.md 'Mindestmass 0,8 mm'), je Fenster im Beleg vermerkt.
                 if tf < DRUCK_MIN: ann.append(f"Fenster {fid} u {f['u0']:.2f}: {tf:.2f} -> {DRUCK_MIN:.3f} m"); tf = DRUCK_MIN
                 if N:                                                         # 24.11.2026: Mindestmass + nicht tiefer als die massive Wand (nische_tiefe_guard)
-                    t0, tf, v_ = nische_tiefe_guard(koerper, W, N, t0, tf, DRUCK_MIN); ann += [f"{fid}: {x}" for x in v_]
+                    t0, tf, v_ = nische_tiefe_guard(koerper, W_f, N, t0, tf, DRUCK_MIN); ann += [f"{fid}: {x}" for x in v_]
                     if "ANNAHME" in str(N.get("tiefe_quelle", "")): ann.append(f"Nische {fid} u {N['u0']:.2f}: Tiefe {t0:.3f} m - {str(N['tiefe_quelle'])[:90]}")
                 if "ANNAHME" in str(f.get("tiefe_quelle", "")): ann.append(f"Laibung {fid} u {f['u0']:.2f}: {tf:.2f} m nicht gemessen")
-                if N: koerper = koerper - _umriss_prisma(W, N, N["z0"], -t0, 0.05)
+                if N: koerper = koerper - _umriss_prisma(W_f, N, N["z0"], -t0, 0.05)
                 z0_ = max(f["z0"], N["z0"]) if N else f["z0"]                  # Fenster unter der Nischensohle wuerde einen geschlossenen Hohlraum hinter der Wand schneiden
-                koerper = koerper - _umriss_prisma(W, f, z0_, -(t0 + tf), w_vor); n_ += 1
+                koerper = koerper - _umriss_prisma(W_f, f, z0_, -(t0 + tf), w_vor); n_ += 1
                 k_ = (f.get("art") + " " if f.get("art") else "") + (f.get("bogen") or {}).get("form", "gerade") + (" in Nische" if N else "") + (" (Loch aus Wandbild)" if f.get("loch") else ""); formen[k_] = formen.get(k_, 0) + 1
-                b_ = f.get("bogen") or {}; DURCH.append((W, f["u0"], f["u1"], z0_, b_.get("kaempfer", f["z1"]) if b_.get("form", "gerade") != "gerade" else f["z1"], -(t0 + tf), dict(tiefe=t0 + tf, **({"umfeld": (N["u0"], N["u1"], N["z0"], N["z1"])} if N else {}))))   # 7. Feld: Laibungstiefe dieses Fensters fuer rueckwaende()
+                b_ = f.get("bogen") or {}; DURCH.append((W_f, f["u0"], f["u1"], z0_, b_.get("kaempfer", f["z1"]) if b_.get("form", "gerade") != "gerade" else f["z1"], -(t0 + tf), dict(tiefe=t0 + tf, **({"umfeld": (N["u0"], N["u1"], N["z0"], N["z1"])} if N else {}))))   # 7. Feld: Laibungstiefe dieses Fensters fuer rueckwaende()
                 continue
-            ab, zu = W.fenster(f["u0"], f["u1"], f["z0"], f["z1"], 0.0, tiefe=tiefe, teiler=f.get("teiler", ()), kaempfer=f.get("kaempfer"), sprossen=f.get("sprossen", ())); koerper = koerper - ab + zu; n_ += 1
+            ab, zu = W_f.fenster(f["u0"], f["u1"], f["z0"], f["z1"], 0.0, tiefe=tiefe, teiler=f.get("teiler", ()), kaempfer=f.get("kaempfer"), sprossen=f.get("sprossen", ())); koerper = koerper - ab + zu; n_ += 1
             formen["rechteck (Form nicht gemessen)"] = formen.get("rechteck (Form nicht gemessen)", 0) + 1
         # 21.11.2026 spaet (Schwabentor f00: Leiste unter den Rundbogennischen fehlte): gemessene Sohlbaenke (tools/sohlbank_aus_fotos.py) NACH allen Schnitten anbauen
         sb_ = [f["sohlbank"] for f in F["fenster"] if f.get("sohlbank") and f.get("stimmen_min", 0) >= min(min_stimmen, 2)]; n_sb = 0
@@ -295,7 +313,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                                formen={k: v for k, v in (("Gewaende-Steine", len((g_.get("gewaende") or {}).get("steine") or [])),
                                                          ((g_.get("art") + " " if g_.get("art") else "") + (g_.get("bogen") or {}).get("form", "gerade"), 1)) if v}))
         n_ -= len(gm_)
-        if n_: belege.append(dict(seite="wand", element=f"{n_} Fenster Fassade {fid} (automatisch erkannt)", formen=formen, **({"annahmen": "ANNAHME: " + "; ".join(ann)} if ann else {}), quelle="OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
+        if n_: belege.append(dict(seite="wand", element=f"{n_} Fenster Fassade {fid} (automatisch erkannt)", formen=formen, **({"annahmen": "ANNAHME: " + "; ".join(ann)} if ann else {}), **({"wandlage": "; ".join(lage_)} if lage_ else {}), quelle="OWLv2 auf dem Mehrfoto-Ortho (fassade_ortho.py -> fassade_parsing.py -> fenster_aus_parsing.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                   hinweis="ERKENNUNG, am Bild fenster_<id>.jpg pruefen; Nischentiefe und Rahmenbreiten ANNAHME"))
     return koerper, belege
 
@@ -655,6 +673,45 @@ def linien_profil(W, u0, u1, profil, wf, einbinden=0.10, druck_min=None, w_rueck
     return W.huelle(pts), ann
 
 
+def wand_gerade_aus_sonden(P_, laenge, min_dreh=0.03, max_rest=0.015, min_sonden=4, min_anteil=0.6):
+    """EINE Stelle fuer 'steht die gebaute Wand schraeg?' (29.11.2026; Linien, Relief, Fenster): Sonden [(u, w)] der gebauten Flaeche -> robuste Gerade w = c + m u
+    (Theil-Sen: Median der Paarsteigungen, c = Median der Reste). gedreht = Gang |m| x laenge >= min_dreh UND mindestens min_anteil der Sonden liegen
+    <= max_rest auf der Geraden (einzelne Reliefsteine/Fugen unter der Sonde stoeren nicht - Pod-Vergleich 29.11.: Gesims West blieb parallel, weil 2 von 5
+    Sonden auf Steinen sassen); sonst Vermerk 'unruhig' bzw. parallel. None bei < min_sonden Sonden."""
+    if len(P_) < min_sonden: return None
+    uu = np.array([p[0] for p in P_], float); ww = np.array([p[1] for p in P_], float)
+    sl = [(ww[j] - ww[i]) / (uu[j] - uu[i]) for i in range(len(uu)) for j in range(i + 1, len(uu)) if abs(uu[j] - uu[i]) > 1e-6]
+    if not sl: return None
+    m_ = float(np.median(sl)); c_ = float(np.median(ww - m_ * uu)); r_ = np.abs(ww - (c_ + m_ * uu)); rest = float(np.max(r_)); anteil = float(np.mean(r_ <= max_rest))
+    gang = abs(m_) * float(laenge)
+    if gang < min_dreh: return dict(gedreht=False, m=m_, c=c_, gang=gang, rest=rest, vermerk="")
+    streu_k = float(np.median(np.abs(ww - np.median(ww)))); streu_g = float(np.median(r_))   # Streuung um eine Konstante (parallel) bzw. um die Gerade
+    erklaert = streu_g <= max_rest and streu_k >= 2.0 * max(streu_g, 0.002)                # Gerade erklaert die Sonden klar besser als 'parallel'
+    if anteil < min_anteil and not erklaert: return dict(gedreht=False, m=m_, c=c_, gang=gang, rest=rest,
+                                        vermerk=f"Wand unruhig (nur {anteil:.0%} der Sonden <= {max_rest} m an der Geraden, Median-Rest {streu_g:.3f} gegen {streu_k:.3f} m parallel) - Gang {gang:.3f} m nicht als Drehung genommen, Sondentiefe Median")
+    return dict(gedreht=True, m=m_, c=c_, gang=gang, rest=rest, vermerk=f"Wand gedreht {np.degrees(np.arctan(m_)):+.2f} Grad gegen die Messebene (Gang {gang:.3f} m, {len(P_)} Sonden, {anteil:.0%} an der Geraden, Median-Rest {streu_g:.3f} gegen {streu_k:.3f} m parallel)")
+
+
+def wand_rahmen_gebaut(koerper, W, u0, u1, z_unten, z_oben, min_dreh=0.03, max_rest=0.015, anteile=(0.05, 0.16, 0.27, 0.38, 0.5, 0.62, 0.73, 0.84, 0.95)):
+    """Rahmen der GEBAUTEN Wand ueber u0..u1 (29.11.2026, Grundkoerper aus Fotokanten R3): Stab-Sonden (flaeche_w) an 5 Stellen 0,15 m unter z_unten (sonst ueber z_oben),
+    Ausgleichsgerade w(u). Steht die Wand schraeg (Gang ueber die Laenge >= min_dreh) UND liegen die Sonden auf der Geraden (groesster Rest <= max_rest), wird ein
+    Wand-Rahmen entlang der gebauten Flaeche geliefert (Flaeche dort bei w = 0, u von 0 bis zur neuen Laenge). Sonst (parallel, zu wenig Sonden, unruhiges Relief)
+    der bisherige Rahmen W (Vermerk bei unruhiger Wand). Die Lage kommt aus der gebauten Wand (Grundkoerper aus Fotokanten), nicht aus LoD2.
+    -> (W_rahmen, u0_neu, u1_neu, vermerke)."""
+    us = [u0 + f * (u1 - u0) for f in anteile]
+    def sonden(z_):
+        return [(u_, w_) for u_, w_ in ((u_, flaeche_w(koerper, W, u_, z_)) for u_ in us) if w_ is not None]
+    P_ = sonden(z_unten - 0.15)
+    if len(P_) < 4: P_ = sonden(z_oben + 0.15)
+    G_ = wand_gerade_aus_sonden(P_, u1 - u0, min_dreh, max_rest)
+    if G_ is None: return W, u0, u1, []
+    if not G_["gedreht"]: return W, u0, u1, ([G_["vermerk"]] if G_["vermerk"] else [])
+    m_, c_, gang, rest = G_["m"], G_["c"], G_["gang"], G_["rest"]
+    pa = np.array(W.punkt(u0, 0.0, c_ + m_ * u0)[:2]); pb = np.array(W.punkt(u1, 0.0, c_ + m_ * u1)[:2])
+    W2 = Wand(pa, pb, aussen=pa + W.n)
+    return W2, 0.0, W2.laenge, [f"Wand gedreht {np.degrees(np.arctan(m_)):+.2f} Grad gegen die Messebene (Gang {gang:.3f} m ueber {u1 - u0:.2f} m, {len(P_)} Sonden, Rest {rest:.3f} m) - Bauteil entlang der gebauten Wand"]
+
+
 def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
     """Gesimse, Baender, Verdachungen und Balkenkopf-Reihen aus tools/linien_bauteile.py (audit/linien_auto.json, Kettenstufe 'bauplan_linien', 24.11.2026).
     Lage der Koerperflaeche je Bauteil per Stab-Sonde (flaeche_w, 3 Stellen 0,15 m unter dem Profil, sonst darueber) - das Bauteil haengt an der GEBAUTEN Wand
@@ -678,13 +735,19 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
         for B in F.get("bauteile", []):
             u0, u1 = float(B["u0"]), float(B["u1"]); wf = wand_bei([u0 + f * (u1 - u0) for f in (0.2, 0.5, 0.8)], float(B["z0"]), float(B["z1"]))
             if wf is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="keine Koerperflaeche an der Stelle getroffen")); continue
+            # 29.11.2026 (Grundkoerper aus Fotokanten R3, Westwand schwabentor-1122 ~1 Grad gedreht: Gesims mit EINER Sondentiefe parallel zum Fassadenrahmen = am einen
+            # Ende eingegraben): steht die GEBAUTE Wand schraeg zur Messebene, wird das Bauteil im Rahmen der gebauten Wand gezogen (Vorstand = Fotomass an jeder Stelle).
+            W_b, ug0, ug1, ann_dreh = wand_rahmen_gebaut(koerper, W_, u0, u1, float(B["z0"]), float(B["z1"]))
+            if W_b is not W_: wf = 0.0
+            ann_dreh = list(ann_dreh)
             zp = sorted(float(z_) for z_, _a in B["profil"]); zp0, zp1 = zp[0], max(zp[-1], zp[0] + 1e-3)
-            ws = [w for w in wand_hinter_streifen(koerper, W_.a, W_.t, W_.n, u0, u1, wf - einbinden - luecke_max, wf, [zp0 + f * (zp1 - zp0) for f in (0.1, 0.5, 0.9)]) if w is not None]
+            ws = [w for w in wand_hinter_streifen(koerper, W_b.a, W_b.t, W_b.n, ug0, ug1, wf - einbinden - luecke_max, wf, [zp0 + f * (zp1 - zp0) for f in (0.1, 0.5, 0.9)]) if w is not None]
             if not ws:
                 belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut (kein Kontakt: keine gebaute Wand in Bauteilhoehe bis {luecke_max:.2f} m hinter der Sonde)",
                                    quelle="tools/linien_bauteile.py; Kontakt-Guard bauteile.linien_aus_json (wand_hinter_streifen)", hinweis=f"Sonde w {wf:.3f} ausserhalb der Bauteilhoehe")); continue
             verl = max(0.0, wf - min(ws))
-            t_, ann = linien_profil(W_, u0, u1, B["profil"], wf, einbinden, w_rueck=min(ws) - einbinden if verl > 0 else None)
+            t_, ann = linien_profil(W_b, ug0, ug1, B["profil"], wf, einbinden, w_rueck=min(ws) - einbinden if verl > 0 else None)
+            ann = ann_dreh + ann
             if t_ is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="; ".join(ann))); continue
             teile.append(t_)
             if verl > 0: ann = ann + [f"KONTAKT: Rueckseite um {verl:.2f} m bis an die gebaute Wand in Bauteilhoehe verlaengert (Sonde ausserhalb traf w {wf:.2f}), Front gemessen"]
@@ -799,6 +862,10 @@ def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
         if K.get("art") == "wandversatz" and K.get("angenommen") is not False: wv_[K.get("fassade")] = min(wv_.get(K.get("fassade"), 0.0), float(K["w_soll"]))
     for K in KL:
         if K.get("angenommen") is False or (art and K.get("art") != art) or (ohne and K.get("art") == ohne): continue      # art='wandversatz': am GRUNDKOERPER vor dem Relief (1. Fassung trug das Relief mit ab: Modellkanten 208 000 -> 38 000)
+        if K.get("art") == "wandversatz" and K.get("im_grundkoerper") and os.environ.get("GRUNDKOERPER_LOD2") != "1":   # 29.11.2026 R3: Wand steht schon im Foto-Grundriss
+            belege.append(dict(seite="wand", element=f"Korrektur {K.get('id', '')} {K.get('fassade', '')}: im Grundkoerper aus Fotokanten (kein zweiter Abtrag)",
+                               quelle="tools/grundkoerper_fotokanten.py (audit/grundkoerper_fotokanten.json); Lage fuer Fenster/Relief bleibt w_soll %+.2f m: %s" % (K["w_soll"], K.get("grund", ""))))
+            continue
         o = np.array(K["o"], float); d = np.array(K["d"], float); n = np.array(K["n"], float)
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
         wa, wb = (min(K["w_ist"], wv_.get(K.get("fassade"), 0.0)) - 0.05, K["w_soll"]) if K["w_soll"] > K["w_ist"] else (K["w_soll"], K["w_ist"] + 0.05)

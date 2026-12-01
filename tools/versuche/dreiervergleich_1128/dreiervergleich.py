@@ -202,6 +202,7 @@ def main(argv=None):
     ap.add_argument("--nur_fotosatz", action="store_true", help="Urteil nur auf dem eingefrorenen Fotosatz der Zone (wie bestand_tor); Standard: alle gemeinsam beurteilbaren Fotos")
     ap.add_argument("--vereinigt_aus", help="Komma-Liste der Modelle, deren Zonen-Teile den gemeinsamen Bildbereich bilden (Standard: alle geschnittenen). "
                     "Nur Modelle IM RAHMEN nehmen - ein versetztes Modell blaeht den Bereich auf und verduennt den Recall aller")
+    ap.add_argument("--ecken", action="store_true", help="Ecken-Zonen (bestand_tor.ecken_zonen aus audit/grundkoerper_fotokanten.json) dazunehmen: Gebaeudeecke direkt am Foto (29.11.2026)")
     ap.add_argument("--nur_messen", help="Komma-Liste: nur diese STL messen (paralleler Teillauf im selben --aus; Auswertung nur wenn alle Messungen da sind)")
     ap.add_argument("--stoermaske", choices=["an", "aus"], default=None, help="29.11.2026: Stoermaske (tools/stoer_sicht.py) an|aus fuer A/B; Standard = RCPARK_STOERMASKE bzw. an")
     ap.add_argument("--zonen_modell", help="29.11.2026: Komma-Liste Objektordner (modelle/<obj> mit elemente.json + audit/koerper_auto.json): Zonen aus der gebauten Geometrie "
@@ -225,6 +226,11 @@ def main(argv=None):
         for z, e in neu.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = e["herkunft"]
         print(f"Zonen aus der Modellgeometrie (endmodell_tor.zonen_ableiten): {len(neu)} neu ({', '.join(sorted(neu)[:12])}{' ...' if len(neu) > 12 else ''})", flush=True)
         json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
+    if a.ecken and not any(z.startswith("ecke_") for z in Z):
+        EZ, meld = BT.ecken_zonen(od, daten, a.fotos)
+        for m_ in meld: print("  ECKEN:", m_, flush=True)
+        for z, e in EZ.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = "ecke (grundkoerper_fotokanten)"
+        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False); print(f"  ECKEN: {len(EZ)} Ecken-Zonen dazu", flush=True)
     if a.fotos_alle_zonen: a._Z_alle = dict(Z)
     if a.nur_zonen: Z = {z: e for z, e in Z.items() if any(z.startswith(p) for p in a.nur_zonen.split(","))}
     if a.einzelteile:   # 29.11.2026 Zonen je Einzelteil aus der Geometrie (endmodell_tor.einzelteil_zonen), Kaesten aus den genannten STL, fuer alle Modelle gleich

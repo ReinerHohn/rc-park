@@ -235,6 +235,62 @@ def zonen_einfrieren(od, daten, n=8):
     return out
 
 
+def _ecke_sicht(kp, p, na, nb, z0, z1):
+    """Sieht das Foto (K-Datei: rvec, t, f_px, cx, cy, bild, standort_xyz) die lotrechte Ecklinie p (z0..z1)? -> (beide Waende von vorn, Abstand) oder None.
+    Mitte der Ecklinie muss im Bild liegen und vor der Kamera; 'beide' = Kamera vor beiden Wandebenen (Schraegsicht auf die Ecke)."""
+    if not os.path.exists(kp): return None
+    try:
+        k = json.load(open(kp))["kamera"]; C = np.array(k["standort_xyz"], float); r = np.array(k["rvec"], float); t = np.array(k["t"], float)
+        th = float(np.linalg.norm(r)); kx = r / th if th > 0 else r; Kx = np.array([[0, -kx[2], kx[1]], [kx[2], 0, -kx[0]], [-kx[1], kx[0], 0]])
+        R = np.eye(3) + np.sin(th) * Kx + (1 - np.cos(th)) * Kx @ Kx
+        X = np.array([p[0], p[1], 0.5 * (z0 + z1)]); q = R @ X + t
+        if q[2] <= 0: return None
+        u = k["f_px"] * q[0] / q[2] + k.get("cx", k["bild"][0] / 2); v = k["f_px"] * q[1] / q[2] + k.get("cy", k["bild"][1] / 2)
+        if not (0 <= u < k["bild"][0] and 0 <= v < k["bild"][1]): return None
+    except Exception: return None
+    dv = C[:2] - np.asarray(p, float)[:2]; va = float(dv @ na) > 0; vb = nb is not None and float(dv @ nb) > 0
+    if not (va or vb): return None
+    return bool(va and vb), float(np.linalg.norm(dv))
+
+
+def ecken_zonen(od, daten, n=8, halb=0.6, rand=0.3, min_fotos=3, z_rand=0.5):
+    """ECKEN-ZONEN (29.11.2026, Grundkoerper aus Fotokanten R3): die Gebaeudeecke direkt am Foto beurteilen statt nur ueber Teile auf der Wand.
+    Je Ecke aus audit/grundkoerper_fotokanten.json ('ecken': Foto-Ecke + LoD2-Ecke) eine lotrechte Saeule als Zone im Format 'fassade' (Rahmen der ersten Wand
+    der Ecke): Mitte = Mittelpunkt Foto-/LoD2-Ecke, halbe Kantenlaenge = max(halb, Abstand/2 + rand) -> beide Ecklagen (alt/neu) liegen im selben Kasten.
+    Hoehe: z_rand .. kleinste Wandhoehe aus den Fotos (waende[].hoehe.z_wand_foto) - z_rand (kein Dach im Kasten). teil_fotoform vergleicht dann die Modellkanten
+    der Ecksaeule (Ecklinie, Ortsteine) mit den Fotokanten. Fotos: zuerst solche beider Waende (fassaden.json, meiste Zellen), dann die einer Wand, bis n;
+    < min_fotos -> Ecke NICHT als Zone (Meldung in der Rueckgabe). LoD2 liefert hier nur die Ausdehnung des Kastens, nie Gestalt.
+    -> ({zone: dict(geo, fotos)}, meldungen)."""
+    import neben_details as ND
+    gp = os.path.join(od, "audit", "grundkoerper_fotokanten.json")
+    if not os.path.exists(gp): return {}, ["keine audit/grundkoerper_fotokanten.json - keine Ecken-Zonen"]
+    G = json.load(open(gp)); rahmen = ND.fassaden_rahmen(os.path.join(od, "audit"), daten)
+    fj = os.path.join(daten or "", "fassade", "fassaden.json"); FA = json.load(open(fj))["fassaden"] if daten and os.path.exists(fj) else []
+    zel = {F.get("id", f"f{i:02d}"): {f: v.get("zellen", 0) for f, v in (F.get("fotos") or {}).items()} for i, F in enumerate(FA)}
+    hz = [float((w.get("hoehe") or {}).get("z_wand_foto")) for w in G.get("waende") or [] if (w.get("hoehe") or {}).get("z_wand_foto") is not None]
+    if not hz: return {}, ["keine Wandhoehe aus Fotos - keine Ecken-Zonen"]
+    z0, z1 = z_rand, min(hz) - z_rand; out = {}; meld = []
+    for e in G.get("ecken") or []:
+        wa, wb = (e.get("waende") or [None, None])[:2]; fr = rahmen.get(wa)
+        if not fr or not e.get("foto_uv"): meld.append(f"Ecke {e.get('ecke')}: kein Rahmen/keine Foto-Ecke"); continue
+        p_f = np.array(e["foto_uv"], float); p_l = np.array(e.get("lod2_uv") or e["foto_uv"], float); m_ = 0.5 * (p_f + p_l)
+        h_ = max(halb, 0.5 * float(np.linalg.norm(p_f - p_l)) + rand)
+        o = np.array(fr["o"], float); d = np.array(fr["d"], float); n_ = np.array(fr["n"], float); um, wm = float((m_ - o) @ d), float((m_ - o) @ n_)
+        frb = rahmen.get(wb); nb = np.array(frb["n"], float) if frb else None
+        beide, eine = [], []                                                # Fotos mit Messkamera, deren Bild die Ecksaeule zeigt; zuerst Schraegsicht auf BEIDE Waende
+        for f in sorted(set(f for v in zel.values() for f in v)):
+            S_ = _ecke_sicht(os.path.join(od, "messprotokoll", "K-" + f + ".json"), m_, n_, nb, z0, z1)
+            if S_ is None: continue
+            (beide if S_[0] else eine).append((S_[1], f))
+        beide = [f for _, f in sorted(beide)]; eine = [f for _, f in sorted(eine)]
+        ff = (beide + eine)[:n]
+        nm = f"ecke_{wa}_{wb}"
+        if len(ff) < min_fotos: meld.append(f"{nm}: nur {len(ff)} Fotos mit Messkamera (< {min_fotos}) - keine Zone"); continue
+        out[nm] = dict(geo=dict(art="fassade", fassade=wa, o=list(map(float, o)), d=list(map(float, d)), n=list(map(float, n_)), u0=um - h_, u1=um + h_, z0=z0, z1=z1,
+                                w0=wm - h_, w1=wm + h_), fotos=ff, ecke=dict(foto_uv=list(map(float, p_f)), lod2_uv=list(map(float, p_l)), fotos_beide_waende=len([f for f in ff if f in beide])))
+    return out, meld
+
+
 def teile_ausschneiden(stl, obj, zonen, td):
     """Zonen-STLs aus dem Modell-STL ausschneiden (gleiche eingefrorene Kaesten fuer Bestand und neuen Stand; konvergenz.teile_schreiben)."""
     import konvergenz as KV

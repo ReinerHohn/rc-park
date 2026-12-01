@@ -162,12 +162,14 @@ def _koerper_kontur(rel, unten, ebene, a, t, n, u0, z0, px, tiefe, boden, tol=No
     info["dreiecke"] = int(m.num_tri()); return m, info
 
 
-def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None):
+def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=False, versatz=0.0, tief_felder=(), rand_auslauf=True, flaeche=None, kontur=None, stein_max=None, flaeche_neigung=None):
     """stein_max (30.11.2026, tools/turm_vektor.py): Relief auf Putzniveau +- stein_max begrenzt (Raster nur Steinoberflaeche, Gestalt = Vektorkoerper).
     flaeche (21.11.2026): gemessener Abstand der Koerperflaeche zur Wandebene (m, + = aussen) - das Relief sitzt dann auf DIESER Flaeche statt auf der
     Ausgleichsebene des Netzes (trend). Grund: Schwabentor-Fotosteine lagen mit trend 0,24-0,5 m HINTER der korrigierten Wand (Netzebene -0,39/-0,51 m, Wand
     nach Abweichungsschleife -0,15 m) - Eckquader im Beleg, im Modell unsichtbar.
-    kontur (26.11.2026): None = Hoehenschichten aus Vektorkonturen mit Guard + Fallback (Modulkopf), ausser OHNE_RELIEF_KONTUR=1; False = Zellraster (alter Stand)."""
+    kontur (26.11.2026): None = Hoehenschichten aus Vektorkonturen mit Guard + Fallback (Modulkopf), ausser OHNE_RELIEF_KONTUR=1; False = Zellraster (alter Stand).
+    flaeche_neigung (29.11.2026): (m, u_ref) - die gebaute Wand steht schraeg zur Wandebene (Grundkoerper aus Fotokanten, fassaden_kette.koerper_flaeche_neigung):
+    Flaeche w = flaeche + m (u - u_ref); die Konturschichten werden wie beim Trend um diese Neigung geschert. None = parallel (bisher)."""
     if flaeche is not None: trend = False
     from manifold3d import Manifold, Mesh
     Z = np.load(npz); rel = Z["rel"].astype(np.float64) * faktor; H, W = rel.shape; a = Z["a"]; t = Z["t"]; n = Z["n"]; u0, z0, px = float(Z["u0"]), float(Z["z0"]), float(Z["px"])
@@ -187,6 +189,8 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=Fal
         tu, tz = [float(v) for v in Z["trend_je_m"]]; rel = rel + float(Z["ebene_abstand_m"]) + versatz + tu * (jj + 0.5) * px - tz * (ii + 0.5) * px   # d(u, z) der Ausgleichsebene; ii laeuft nach unten
         ebene = (float(Z["ebene_abstand_m"]) + versatz - tu * u0 - tz * (z0 + H * px), tu, tz)      # dieselbe Ebene als d = e0 + eu u + ez z (fuer die Scherung der Konturschichten)
     if flaeche is not None: rel = rel - niv + float(flaeche)                # Putz genau auf der Koerperflaeche, Steine davor
+    if flaeche is not None and flaeche_neigung:                           # 29.11.2026 (Grundkoerper aus Fotokanten R3): gebaute Wand schraeg zur Wandebene -> Relief folgt ihr
+        m_n, u_ref = (float(v) for v in flaeche_neigung); rel = rel + m_n * (u0 + (jj + 0.5) * px - u_ref); ebene = (-m_n * u_ref, m_n, 0.0)   # flaeche gilt bei u_ref (Median der Sonden)
     # sockel: Platte steht ueberall etwas vor der Wandebene - deckungsgleiche Flaechen mit der Wand ergeben Splitter (STL nicht wasserdicht, 656 Koerper)
     rel[tief] = -tiefe + 0.01; unten = tief | (rel <= -tiefe + 0.01); rel = np.maximum(rel, -tiefe + 0.01) + sockel; u = u0 + (jj + 0.5) * px; z = z0 + (H - 1 - ii + 0.5) * px
     if kontur is None: kontur = os.environ.get("OHNE_RELIEF_KONTUR") != "1"
