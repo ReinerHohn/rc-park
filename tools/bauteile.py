@@ -488,6 +488,40 @@ def hoehen_aus_json(koerper, datei):
     return neu, bel0 + bel
 
 
+def bogensteine_bauen(koerper, W, s_, x, BS, druck_min_m, einbinden=0.15, abtrag=0.3, ring=0.15, T_=0.6):
+    """30.11.2026 (V3-Rezept Zone oeffnung_bogen_f00, Nutzer/Vorgaenger: "Rahmenstufe und Bogensteine fehlen"): BOGENSTEIN-RING + RAHMENSTUFE aus
+    tools/bogen_gewaende.steinring_messen ('bogensteine' {innen, aussen, stufe, vorsprung, fugen, gestalt_quelle} der Oeffnung x, Masse m vom lichten Umriss).
+    Rahmen 0..innen (mit Pfosten bis zur Schwelle) liegt 'stufe' hinter der echten Oberflaeche w_s; Bogensteine innen..aussen nur ueber dem Kaempfer, je Stein ein
+    Vektor-Prisma bis w_s + vorsprung, getrennt an den GEMESSENEN Fugen (Rillen bis w_s, Breite >= Druckmindestmass, bogen_fugen_rillen) - keine Teilung, keine
+    erfundene Fuge. w_s = Median der Strahltreffer auf einem Ring 'ring' m ausserhalb des Steinrings. GUARD wie bogen_gewaende_spaet (< 3 Treffer / Streuung > 0,5 m)
+    -> nichts. Liefert (koerper, beleg dict) oder (koerper, Grund str)."""
+    ri, ra = float(BS["innen"]), float(BS["aussen"]); st = max(float(BS.get("stufe") or 0.0), druck_min_m); v = max(float(BS.get("vorsprung") or 0.0), druck_min_m)
+    fo, br, ka, sc, un = x["form"], float(x["breite"]), float(x["kaempfer"]), float(x["scheitel"]), float(x.get("unten", 0.0))
+    if not 0.0 < ri < ra: return koerper, f"Bogensteine: Ring {ri:.2f}..{ra:.2f} ungueltig"
+    rahmen = bogen_gewaende_band(fo, br, ka, sc, un, ri)
+    ueber = CrossSection.square((br + 2 * ra + 4.0, sc + ra + 2.0)).translate((-(br / 2 + ra + 2.0), ka))
+    steinring = (bogen_gewaende_band(fo, br, ka, sc, un, ra) - rahmen) ^ ueber
+    if rahmen.is_empty() or steinring.is_empty(): return koerper, "Bogensteine: Ring leer"
+    rp = [p for poly in bogen_querschnitt(fo, br, ka, sc, un).offset(ra + ring, JoinType.Round).to_polygons() for p in poly]
+    rp = [p for p in rp if p[1] > ka + 0.3]; rp = rp[:: max(1, len(rp) // 16)]
+    w = _oberflaeche_w(koerper, W, [(float(x["u"]) + s_ * float(p[0]), float(p[1])) for p in rp]); wr = [q for q in w if q is not None]
+    if len(wr) < 3 or float(np.percentile(wr, 90) - np.percentile(wr, 10)) > 0.5: return koerper, f"Bogensteine: Oberflaeche ausserhalb des Steinrings nicht eben/nicht getroffen ({len(wr)} Treffer)"
+    ws = float(np.median(wr)); u = float(x["u"]); w_lo = max(ws - st - einbinden, -T_ + 0.02)
+    koerper = koerper - W.prisma(rahmen, u=u, w0=ws - st, w1=ws + v + abtrag)                     # Rahmenstufe: Rahmen hinter die Oberflaeche
+    koerper = koerper + W.prisma(rahmen, u=u, w0=w_lo, w1=ws - st)
+    rl, geb, weg = bogen_fugen_rillen(BS.get("fugen") or [], ri, ra, druck_min_m)
+    rl = rl ^ steinring; steine = steinring - rl if not rl.is_empty() else steinring
+    koerper = koerper - W.prisma(steinring, u=u, w0=ws + v, w1=ws + v + abtrag)                  # Relief vor den Steinkoepfen ab, Steine als Vektor-Prismen
+    koerper = koerper + W.prisma(steine, u=u, w0=w_lo, w1=ws + v)
+    if not rl.is_empty(): koerper = koerper - W.prisma(rl, u=u, w0=ws, w1=ws + v + abtrag)
+    n_st = len(steine.decompose()) if hasattr(steine, "decompose") else None
+    return koerper, dict(seite="wand", element=f"Bogensteine + Rahmenstufe Tor/Bogen u {u:.2f}", quelle="bauteile.bogensteine_bauen: tools/bogen_gewaende.steinring_messen (" + str(BS.get("quelle", "")) + ")",
+                         masse=dict(u=u, form=fo, rahmen_aussen=round(ri, 3), steine_aussen=round(ra, 3), rahmenstufe=round(st, 3), stufe_quelle=BS.get("stufe_quelle"),
+                                    vorsprung=round(v, 3), vorsprung_quelle=BS.get("vorsprung_quelle"), fugen_gemessen=len(BS.get("fugen") or []), fugen_gebaut=len(geb),
+                                    steine=n_st, oberflaeche_w=round(ws, 3), fotos=BS.get("fotos")),
+                         gestalt_quelle=BS.get("gestalt_quelle"), **({"hinweis": "; ".join(weg)} if weg else {}))
+
+
 def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
     """24.11.2026 (1122w, Schwabentor Nord f00 / Sued f01: Torboegen nur glattes Loch, Foto zeigt Sandstein-Gewaende aus Bogensteinen): GEWAENDE-Band um gebaute
     Tor-/Bogenoeffnungen (audit/oeffnungen_auto.json, Eintrag 'gewaende_band' von tools/bogen_gewaende.py: Aussenkante 'aussen' m vom lichten Umriss, 'vorsprung')
@@ -531,6 +565,11 @@ def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
                           fugen_tiefe_quelle="ANNAHME: Rillentiefe FUGE_TIEFE_MM (0,5 mm H0) - Fugentiefe im Wandbild nicht messbar")
                 if weg: aus += [f"{fid} u {x['u']:.2f}: {t}" for t in weg]
             neu.append(e_)
+            BS = x.get("bogensteine")
+            if BS and BS.get("aussen") and BS.get("gestalt_quelle"):
+                koerper, bs_ = bogensteine_bauen(koerper, W, s_, x, BS, DRUCK_MIN, einbinden=einbinden, abtrag=abtrag, ring=ring, T_=T_)
+                if isinstance(bs_, str): aus.append(f"{fid} u {x['u']:.2f}: {bs_}")
+                else: belege.append(dict(bs_, fassade=fid))
     if neu or aus:
         belege.append(dict(seite="wand", element=f"{len(neu)} Gewaende-Band um Tor-/Bogenoeffnungen (Werkstein-Rahmen)", quelle="bauteile.bogen_gewaende_spaet: Band aus tools/bogen_gewaende.py "
                            "(radiale Fugen-Kohaerenz im feinen Wandbild), auf der echten Oberflaeche nach allen Anbauten", masse=neu, **({"hinweis": "; ".join(aus)} if aus else {})))
@@ -1892,12 +1931,30 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                                                                       + (f"von {x.get('gegen')} selbst" if hinten_eigen_ else "= dieser Bogen (ANNAHME, Gegenseite ohne eigene Durchfahrt)")])
             else:
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=vor); I_ = None
+            # 30.11.2026 (Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe, Fotos 113451/113459 zeigen flache Balkendecke): die TIEFENFORM einer Durchfahrt
+            # (Decke/Laibung hinter der Stirn) ist nur mit Foto-Messung (tools/durchfahrt_innen_fotos.py -> innen.gestalt_quelle bzw. innen_foto 'gewoelbe') belegt;
+            # sonst ist das gebaute Innere eine ANNAHME -> ROT in audit/quellen_veto.json mit Fotoauftrag (keine stille Annahme mehr).
+            if x.get("durchfahrt"):
+                IF_ = x.get("innen_foto") or {}; gq_ = (I_ or {}).get("gestalt_quelle") or (IF_.get("gestalt_quelle") if IF_.get("art") == "gewoelbe" else None)
+                if not GQ.gueltig(gq_)[0]:
+                    GQ._AKTIV.append("oeffnungen_aus_json")
+                    try: GQ.veto(f"Innenform Tordurchfahrt Fassade {fid} u {x['u']:+.2f}", "annahme_innenform", None, None, "bauteile.oeffnungen_aus_json", seite=fid,
+                                 text=("ANNAHME: " + ("Kasten bis Decke aus der dichten Wolke" if I_ else f"Querschnitt {x['form']} durch die ganze Tiefe") + " - nicht aus Fotos gemessen ("
+                                       + str(IF_.get("grund") or "durchfahrt_innen_fotos nicht gelaufen") + "); Fotoauftrag: " + str(IF_.get("fotoauftrag") or GQ.fotoauftrag("Innenform Tordurchfahrt", fid))))
+                    finally: GQ._AKTIV.pop()
+                    x = dict(x, annahmen=list(x.get("annahmen", [])) + ["ROT: Innenform nicht aus Fotos gemessen (audit/quellen_veto.json, Fotoauftrag)"])
+                elif I_ and I_.get("annahmen"):                                   # Decke gemessen, Teile (Laibung/Stirntiefe) noch ANNAHME -> auch ROT, eigener Typ
+                    GQ._AKTIV.append("oeffnungen_aus_json")
+                    try: GQ.veto(f"Innenform Tordurchfahrt Fassade {fid} u {x['u']:+.2f} (Teile)", "annahme_innenform_teil", None, None, "bauteile.oeffnungen_aus_json", seite=fid,
+                                 text="; ".join(I_["annahmen"]) + "; Fotoauftrag: " + GQ.fotoauftrag("Laibungen + Stirntiefe Tordurchfahrt", fid))
+                    finally: GQ._AKTIV.pop()
             if iw_: x = dict(x, tiefe_m=round(T_, 3), annahmen=list(x.get("annahmen", [])) + [f"Tiefe bis Innenwand {iw_} (gemessen, Stufe bauplan)"])
             if x.get("durchfahrt"): z_massiv = max(z_massiv or -1e9, max(x["scheitel"], I_["decke"] if I_ else -1e9) + gewoelbe)   # Torgeschoss massiv ueber Scheitel bzw. Decke
             belege.append(dict(seite="wand", element=("Tordurchfahrt" if x.get("durchfahrt") else "Bogenoeffnung") + f" Fassade {fid} ({x['form']}, automatisch erkannt)",
                                quelle="OWLv2-Bogenkasten als Suchfenster (fassade_parsing.py) -> Ebenen-Sweep ueber die Fotos (fassade_tiefe.py: Durchblick = Fotos in der Wandtiefe nicht deckungsgleich) -> Formfamilie eingepasst (tools/oeffnungen_bogen.py), Fotos " + ", ".join(F.get("fotos", [])[:3]),
                                lichte_breite=x["breite"], kaempfer=x["kaempfer"], scheitel=x["scheitel"], tiefe=x["tiefe_m"], wandlage=round(wv_, 3),
                                hinweis="ERKENNUNG, am Bild oeffnungen_<id>.jpg pruefen; " + "; ".join(x.get("annahmen", [])) + (f"; Tiefe ab gesetzter Wand {wv_:+.2f} m" if wv_ else "")))
+    A_ = os.path.dirname(os.path.abspath(datei)); GQ.schreiben(os.path.dirname(A_) if os.path.basename(A_) == "audit" else A_, "oeffnungen_aus_json")   # ROT-Eintraege (Innenform-ANNAHME) je Lauf ersetzen
     return koerper, belege, z_massiv
 
 
