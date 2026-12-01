@@ -237,3 +237,10 @@ Quelle: `research_notes/duenne_bruecken_methoden_2026-11-22.md` (dort Zitate und
   Die Gewichte liegen unter `/media/oem/scan/rc-park_tmp/wissen_index/modell/`.
 - Nur verglichen, nicht eingesetzt: intfloat/multilingual-e5-base (MIT, HF-API) und BAAI/bge-m3 (MIT, HF-API).
   e5-base war kaum besser, bge-m3 war auf der CPU unter Last zu langsam.
+
+## 2026-11-28 LIMAP-Test T1-T4 (Agent-Zweig, Nutzer 28.11.: "Lizenz beim Testen egal") - alles NUR TEST
+- LIMAP 2.0 (BSD-3) mit DeepLSD (MIT, Kern pytlsd AGPL-3 -> nur Test), OpenCV-LSD (BSD-artig), GlueStick (MIT, wireframe-Deskriptor),
+  JLinkage-Fluchtpunkte (in LIMAP gebaut, Lizenz ungeprueft), ALIKED (BSD-3) + LightGlue (Apache-2.0), Gewichte ungeprueft: **nur Test**.
+  Ergebnisse unter /media/oem/rcdaten/tmp/limap_t1, limap_t2; Werkzeuge tools/limap_zone.py, limap_trichter.py, limap_senkrecht.py, limap_draufsicht.py.
+- pxwplanar (MoGe-2-Ebenen, github.com/alpayozkan/PixelwisePlanarity): nicht installiert (Modul fehlt in venv-limap), nicht gelaufen.
+- LiP-Map (calmke/LiPMAP, keine LICENSE): lokal nicht eingerichtet (braucht nvcc/CUDA-Toolkit fuer diff-rect-rasterization + pytorch3d, conda py3.10/torch 2.3.1 - fehlt hier) -> nur Test, falls auf Pod.

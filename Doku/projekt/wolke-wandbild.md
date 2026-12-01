@@ -107,4 +107,5 @@ Details: `modelle/PIPELINE_FASSADEN.md` (Inhalt: `modelle/inhalt/`) · Skill `fa
 - `fassade_zylinder`: Parsing auf der Abwicklung, helle Schlitze werden nicht erkannt (16.11.)
 - `dicht_bildwahl`: Obergrenze nach Platz; PatchMatch-Zwischenweg (Fenster 9, window_step 3) und „Wand-Zellen belegt“ als Tor prüfen (18./19.11.)
 - Rückwand schwab_v3: Plattenecke 8 cm verzogen, Ursache ungeklärt (18.11.)
+- Kleine Öffnungen ohne Erkennerkasten: ✓ `schlitze_wandbild` (24.11.); offen: im Mauerwerk (Ring > 40 % Stein) und helle/verschlossene Schlitze; Ortsteinkante je Höhenabschnitt (West oben); Schlitze in großen Tür-Erkennerkästen ✓ Code 24.11. (`erkennerkasten_pruefen`: Box muss Öffnung belegen, Kopie 1122zb f04 1 → 3 Schlitze, Doppeltür weg; Kettenlauf offen) · Unschärfe: Formbelege ✓ (24.11.), Fotowahl der Feinausrichtung offen (17.11.)
 - Öffnungen/Treppenturm (Schlitze, Turmtür f04, Kegeldach, Fenstergitter): Offen-Zeilen im Unterast [oeffnungen](wolke-wandbild/oeffnungen.md)
