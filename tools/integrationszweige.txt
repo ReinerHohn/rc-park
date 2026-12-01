@@ -2,3 +2,4 @@
 # aus einem hier genannten Zweig laufen (sonst nur main). Eintrag beim Anlegen eines Integrationszweigs, entfernen nach Merge in main.
 # Format: <zweig>  # Grund (Datum)
 merge-1128   # Kamerawahl je Zone, Sicht je Bildstelle, Tuer-Gewaende; Bestwerte 1122zm/1128d stammen daraus (28.11.2026, Fall 1128e/f)
+integ-1201   # Integration aller Agentenzweige 30.11./01.12. (Grundkoerper, kantenstufe, Cache-Namensraum, Tuer f04, Viewer-Cache, Konsolenreihe), entfernen nach Merge in main (01.12.2026)
