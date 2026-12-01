@@ -88,9 +88,10 @@ def netz_z(V, F):
 # STL-Inhalt (sha1 ganz) + Massstab + Budget + Kantenwinkel + Code-Stand (dieses Werkzeug, schweben_pruefen, Bibliotheksversionen, Umgebung MINMM/SCALE/Schweben-Modus).
 # Unveraenderte Staende werden nur geladen; fehlende parallel in fork-Kindern (Kerne nach Regel: volle Kette aktiv -> nur E-Kerne 16-27 + nice 19).
 CACHE_STD = "/media/oem/rcdaten/tmp/viewer_staende/cache"
-CACHE_VERSION = 1          # hochzaehlen, wenn sich Inhalt/Berechnung der Cache-Eintraege in main() aendert (stand_bearbeiten, stufe_rechnen)
+CACHE_VERSION = 2          # hochzaehlen, wenn sich Inhalt/Berechnung der Cache-Eintraege in main() aendert (stand_bearbeiten, stufe_rechnen)
 CACHE_TAGE = 30            # Eintraege, die so lange nicht benutzt wurden, werden beim Start entfernt (Platz auf rcdaten)
 E_KERNE = set(range(16, 28))   # i7-14700HX: logische CPUs 16-27 = E-Kerne (tools/kette_grenze.py, Hook ekern_waechter)
+LEITER_Q, LEITER_MIN = 0.85, 20000   # Stufen der Seitenverkleinerung: --dreiecke x 0,85^k, nicht unter 20000 (01.12.: Cache-Treffer beim Ergaenzen eines Stands)
 BUDGET_RESERVE = 0.93     # Ziel = max_mb x 0.93: gepackte Netze werden beim Vergroebern je Dreieck etwas groesser (01.12. gemessen: Schaetzung 0,97 -> 14,6 statt 14 MB = eine Stufe mehr)
 RAM_JE_KIND_MB = 1600      # gemessen 29.11.: Stand 3,5 Mio Dreiecke 1286 MB, 2,7 Mio 1035 MB Spitze im Kind (+ Reserve fuer den Schweben-Guard)
 
@@ -183,12 +184,12 @@ def kerne_einstellen(kette=None):
     return jetzt, f"keine Kette -> alle {len(jetzt)} Kerne, nice {os.nice(0)}"
 
 
-def kinder_zahl(n_auf, kerne):
+def kinder_zahl(n_auf, kerne, ram_mb=RAM_JE_KIND_MB):
     """Gleichzeitige Kinder: <= Aufgaben, <= Kerne, <= freier RAM / RAM_JE_KIND_MB; RCPARK_VIEWER_PARALLEL setzt fest (1 = seriell wie vor 01.12.)."""
     if os.environ.get("RCPARK_VIEWER_PARALLEL"): return max(1, min(n_auf, int(os.environ["RCPARK_VIEWER_PARALLEL"])))
     try: frei = int(open("/proc/meminfo").read().split("MemAvailable:")[1].split()[0]) // 1024
     except Exception: frei = 4000
-    return max(1, min(n_auf, len(kerne), int(frei * 0.7 // RAM_JE_KIND_MB)))
+    return max(1, min(n_auf, len(kerne), int(frei * 0.7 // ram_mb)))
 
 
 def kinder_parallel(aufgaben, k):
@@ -517,7 +518,7 @@ def main():
         t1 = time.time(); mvz, mfz, nv = netz_z(V, F); mess["netz_z"] = time.time() - t1
         cache.ablegen(k, dict(V=V, F=F), dict(mvz=mvz, mfz=mfz, nv=nv))
         print(f"  {zs()} Stufe {nf} Stand {s_['name']}: gerechnet {zeit_txt(mess)}, gesamt {time.time() - t_:.1f} s", flush=True)
-        return dict(V=V, F=F, mvz=mvz, mfz=mfz, nv=nv, cache=False, sw=mess.get("a0"))
+        return dict(V=V, F=F, mvz=mvz, mfz=mfz, nv=nv, cache=False, sw=a0 if a0 is not None else mess.get("a0"))
 
     t_ = time.time(); k_ = kinder_zahl(len(st_def), kerne)
     print(f"{zs()} Modellstaende: {len(st_def)} Staende, {k_} parallel ({ktxt})", flush=True)
@@ -531,20 +532,35 @@ def main():
         if (i, nf) not in netz:
             s_ = ST[i]
             if nf >= len(s_["F"]): netz[(i, nf)] = (s_["V"], s_["F"], s_["mvz"], s_["mfz"], s_["nv"])
-            else: stufen_vorbereiten(nf, [i])
+            else: stufen_vorbereiten([nf], [i])
         return netz[(i, nf)]
 
-    def stufen_vorbereiten(nf, nur=None):
-        offen = [i for i in (nur if nur is not None else range(len(ST))) if (i, nf) not in netz and nf < len(ST[i]["F"])]
-        if not offen: return
-        t_ = time.time(); E = kinder_parallel([(stufe_rechnen, (i, nf)) for i in offen], kinder_zahl(len(offen), kerne))
-        for i, e in zip(offen, E):
-            netz[(i, nf)] = (e["V"], e["F"], e["mvz"], e["mfz"], e["nv"])
-            if e.get("sw") is not None and ST[i].get("sw") is None: ST[i]["sw"] = e["sw"]   # Schweben des Stufe-1-Netzes fuer weitere Stufen merken
-        print(f"{zs()} Stufe {nf}: {len(offen)} Staende in {time.time() - t_:.1f} s, aus Cache {sum(e['cache'] for e in E)}", flush=True)
+    def stufen_vorbereiten(nfs, nur=None):
+        """Stufe 2 fuer alle Staende und alle Budgets in nfs in EINER parallelen Runde (Cache-Treffer sofort). Das Schweben des Stufe-1-Netzes (sw) wird
+        zuerst fuer Staende ohne sw in einer eigenen Runde mit dem ersten Budget gerechnet, damit es nicht je Budget doppelt laeuft."""
+        auf = [(i, nf) for nf in nfs for i in (nur if nur is not None else range(len(ST))) if (i, nf) not in netz and nf < len(ST[i]["F"])]
+        if not auf: return
+        t_ = time.time(); n_cache = 0
+        for runde in ([x for x in auf if ST[x[0]].get("sw") is None and x[1] == nfs[0]], None):
+            runde = runde if runde is not None else [x for x in auf if x not in netz]
+            if not runde: continue
+            E = kinder_parallel([(stufe_rechnen, x) for x in runde], kinder_zahl(len(runde), kerne, RAM_JE_KIND_MB // 2))
+            for (i, nf), e in zip(runde, E):
+                netz[(i, nf)] = (e["V"], e["F"], e["mvz"], e["mfz"], e["nv"]); n_cache += e["cache"]
+                if e.get("sw") is not None and ST[i].get("sw") is None: ST[i]["sw"] = e["sw"]   # Schweben des Stufe-1-Netzes fuer weitere Stufen merken
+        print(f"{zs()} Stufen {nfs}: {len(auf)} Netze in {time.time() - t_:.1f} s, aus Cache {n_cache}", flush=True)
+
+    def leiter_unter(x):
+        """Groesste Leiterstufe a.dreiecke * LEITER_Q^k (k >= 1) <= x. Feste Stufen statt freier Budgets (01.12.): ein neuer Stand trifft so die schon
+        gecachten Stufen der alten Staende (frei geschaetzte Budgets waren bei jeder Standzahl andere Zahlen -> alles neu vereinfacht)."""
+        k = 1; boden = leiter_boden()
+        while int(a.dreiecke * LEITER_Q ** k) > x and int(a.dreiecke * LEITER_Q ** k) > boden: k += 1
+        return max(boden, int(a.dreiecke * LEITER_Q ** k))
+    leiter_boden = lambda: min(LEITER_MIN, max(1, a.dreiecke // 50))
 
     def seite(nf, n):
-        print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {nf}"); staende = []; stufen_vorbereiten(nf)
+        print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {nf}"); staende = []
+        if nf < a.dreiecke: stufen_vorbereiten([nf] + ([leiter_unter(nf - 1)] if leiter_unter(nf - 1) < nf else []))   # naechste Stufe vorsorglich mit (gleiche Runde)
         for i, s_ in enumerate(ST):
             V, F, mvz, mfz, nv = vereinfacht(i, nf)
             ab = ABN[i] if i < len(ABN) else ""
@@ -579,7 +595,9 @@ def main():
         html, Wp, Cw = seite(nf, n); mb = len(html.encode()) / 1e6; stufen.append(f"Wolke {len(Wp)}, Dreiecke je Stand <= {nf}: {mb:.1f} MB")
         if mb <= a.max_mb: break
         f_ = a.max_mb / mb * 0.97; n = int(len(Wp) * f_) if len(Wp) > 150000 else n
-        if len(Wp) <= 150000: nf = budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * BUDGET_RESERVE) or int(nf * f_)
+        if len(Wp) <= 150000:
+            if nf <= leiter_boden(): break                                           # unterste Stufe: Seite bleibt groesser (Exit 3, wie bisher)
+            nf = leiter_unter(min(nf - 1, budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * BUDGET_RESERVE) or int(nf * f_)))
         print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Wolke {n}, Dreiecke {nf}")
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); open(a.aus, "w").write(html); mb = os.path.getsize(a.aus) / 1e6
     print(f"-> {a.aus} ({mb:.2f} MB): {len(ST)} Modellstaende, Wolke {len(Wp)}, Kameras {D.get('kam', {}).get('n', 0)}, Linien {len(D.get('lin', {}).get('p', '')) and len(LT)}, DOM1 {D.get('dn', 0)} ({time.time() - t0:.0f} s)")
