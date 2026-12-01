@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (185)
+# Werkzeuge: sonstige (186)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -145,6 +145,7 @@
 - `tools/stufen_parallel.py` [-] stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander). Verwandt: tools/bau_parallel.py (Vorb
 - `tools/stufen_spur_cache.py` [-] stufen_spur_cache.py - STUFEN-CACHE fuer JEDE Kettenstufe ueber die Datei-Spur (30.11.2026, Laufzeit Phase 2; Nutzer 30.11.: "Wir muessen deutlich schneller werden"). Schalter RCPA
 - `tools/stufenversuch.py` [-] stufenversuch.py - Stufenmodell grob -> fein: gleiches Netz (Nullstart ab 'dicht'), nur die dichte Stufe variiert (Register BK).
+- `tools/sweet_spot.py` [-] sweet_spot.py - SWEET-SPOT-AUSWERTUNG einer Kette (Nutzer 01.12.2026: "messe alles, was geht ... RAM-Begrenzung, Temperaturbegrenzung und so weiter"). Aufruf: python3 -I tools/swee
 - `tools/sweetspot.py` [-] sweetspot.py - Sweet Spot der dichten Stufe (Bildauflösung für PatchMatch) für EIN Objekt MESSEN statt behaupten (Register BM).
 - `tools/tauschtest.py` [-] tauschtest.py - TAUSCHTEST-TOR gegen zirkulaere Messung (25.11.2026, modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'). Synonyme: Gegenprobe, Tauschtest, zirkulaer
 - `tools/template_match_3d.py` [seg] template_match_3d.py - GLOBALES 3D-Template-Matching auf der GPU (Nutzer 8.11.: Formen ueber die ganze Wolke suchen). Wolke -> binaeres Voxelgitter (aufgeblaeht um --dil Voxel), Vo

@@ -8,7 +8,7 @@ max_h erreicht oder SIGTERM aus abschluss()). Je Takt eine JSON-Zeile: t (Epoche
 E-Kerne 16-27 - Speicher feedback-keine-ekern-bindung), gpu (Auslastung %), vram_mb, ram_frei_mb. nvidia-smi fehlt -> gpu None. Kosten je Takt: ein /proc-Lesen
 + ein nvidia-smi-Aufruf (~50 ms). Auswertung: tools/laufzeit_bericht.py --auslastung.
 """
-import os, sys, json, time, argparse, subprocess
+import glob, os, sys, json, time, argparse, subprocess
 
 
 def cpu_zeiten():
@@ -48,6 +48,41 @@ def speicher_druck():
     return d
 
 
+def _lies(pfad, f=int):
+    try: return f(open(pfad).read().split()[0])
+    except Exception: return None
+
+
+def hardware_werte():
+    """01.12.2026 (Messlauf Sweet Spot: Kuehlung/Leistung/RAM): Paket-Temperatur, Luefter, Paket-Leistung (RAPL-Energie, kumuliert in uJ), Takt (Mittel/Max aller Threads in MHz),
+    Drosselzaehler (kumuliert: Paket und Summe Kerne), NVMe-Temperatur, GPU-Temperatur/-Leistung/-Drosselgruende, PSI cpu/io. Fehlende Quelle -> None (nie raten)."""
+    d = {}
+    hw = {}
+    for h in glob.glob("/sys/class/hwmon/hwmon*"):
+        n = _lies(h + "/name", str)
+        if n: hw[n] = h
+    t = _lies(hw["coretemp"] + "/temp1_input") if "coretemp" in hw else None; d["temp_paket_c"] = None if t is None else round(t / 1000, 1)
+    t = _lies(hw["nvme"] + "/temp1_input") if "nvme" in hw else None; d["temp_nvme_c"] = None if t is None else round(t / 1000, 1)
+    d["fan1_rpm"] = _lies(hw["hp"] + "/fan1_input") if "hp" in hw else None; d["fan2_rpm"] = _lies(hw["hp"] + "/fan2_input") if "hp" in hw else None
+    d["energie_uj"] = _lies("/sys/class/powercap/intel-rapl:0/energy_uj")
+    d["pl1_w"] = None if _lies("/sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw") is None else _lies("/sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw") // 1000000
+    f = [x for x in (_lies(c) for c in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq")) if x]
+    d["mhz_mittel"] = round(sum(f) / len(f) / 1000) if f else None; d["mhz_max"] = round(max(f) / 1000) if f else None
+    d["drossel_paket"] = _lies("/sys/devices/system/cpu/cpu0/thermal_throttle/package_throttle_count")
+    k = [x for x in (_lies(c) for c in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/thermal_throttle/core_throttle_count")) if x is not None]
+    d["drossel_kerne"] = sum(k) if k else None
+    for n in ("cpu", "io"):
+        try:
+            for z in open("/proc/pressure/" + n):
+                w = z.split(); d[f"psi_{n}_{w[0]}_us"] = int([x for x in w if x.startswith("total=")][0][6:])
+        except Exception: pass
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,power.draw,clocks_throttle_reasons.active", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10)
+        a = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]; d["gpu_temp_c"] = float(a[0]); d["gpu_w"] = float(a[1]); d["gpu_drossel"] = a[2]
+    except Exception: pass
+    return d
+
+
 def lebt(pid):
     try: os.kill(pid, 0); return True
     except ProcessLookupError: return False
@@ -74,7 +109,7 @@ def main(argv=None):
     with open(a.aus, "a") as f:
         while lebt(a.eltern) and time.time() - t0 < a.max_h * 3600:
             time.sleep(a.takt); neu = cpu_zeiten(); k, kp, ke = probe(alt, neu); alt = neu; g, v = gpu_lesen()
-            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei(), **speicher_druck())) + "\n"); f.flush()
+            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei(), **speicher_druck(), **hardware_werte())) + "\n"); f.flush()
     return 0
 
 

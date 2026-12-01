@@ -20,6 +20,7 @@ ST_TMP=$(mktemp -d -p "$TW" schnelltest_XXXXXX); export TMPDIR=$ST_TMP; trap 'ki
 TMP_VOR=$(ls -d /tmp/test_* 2>/dev/null | sort)
 # 24.11.2026 PARALLEL (Nutzer "Mach alles, damit es schneller wird": ~160 Pruefungen nacheinander = 11-14 min): der Bereich zwischen den Markern
 # "#>>> PRUEFUNGEN" und "k=$(python3 -I tools/test_ram_messlauf.py 2>&1); [ $? = 0 ] && ok "RAM-MESSLAUF (01.12.): PSI-/Swap-Felder der Auslastungsprobe, Auswertung ohne Raten, alte Probe -> Fehlermeldung" || { rot "ram_messlauf: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_sweet_spot.py 2>&1); [ $? = 0 ] && ok "SWEET-SPOT (01.12.): Sampler liefert Temperatur/Takt/Leistung/Drossel, Auswertung trennt Speicher-/Waerme-/Leistungsengpass ohne Raten" || { rot "sweet_spot: $(echo "$k" | tail -1 | cut -c1-200)"; }
 #<<< PRUEFUNGEN" wird in vollstaendige Anweisungen geteilt (eine Zeile, ein if..fi-Block oder ein Heredoc-Aufruf = eine Pruefung)
 # und auf SCHNELLTEST_JOBS Arbeiter verteilt (Vorgabe aus freiem RAM/Kernen, 2..6; SCHNELLTEST_JOBS=1 = alter serieller Lauf, Zeilen unveraendert).
 # Ausgabe in ORIGINALREIHENFOLGE, Zaehler/Zusammenfassung wie bisher. Seriell an ihrer Stelle (vorher Warten auf alle) laufen Anweisungen, die den
