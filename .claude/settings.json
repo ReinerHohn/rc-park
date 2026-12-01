@@ -20,6 +20,11 @@
             "type": "command",
             "command": "sh -c 'f=\"$HOME/.claude/hooks/no_big_binaries.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\"'",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/ekern_waechter.py\"",
+            "timeout": 10
           }
         ]
       },
