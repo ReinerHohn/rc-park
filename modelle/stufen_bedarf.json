@@ -1,907 +1,1341 @@
 {
  "quelle": "tools/stufen_parallel.py --bedarf_messen /media/oem/scan/rc-park_daten/schwabentor-1122/gesamtkette_bericht.json /media/oem/scan/rc-park_daten/schwabentor-1122/auslastung",
- "zeit": "2026-11-29 15:12",
+ "zeit": "2026-12-01 11:20",
  "hinweis": "Spitzen allein gelaufener Stufen (Proben ~10 s, kurze Spitzen koennen fehlen)",
  "stufen": {
   "bauen": {
-   "ram_mb": 5616,
-   "vram_mb": 15,
-   "laeufe": 2,
+   "ram_mb": 5677,
+   "vram_mb": 3655,
+   "laeufe": 12,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:18 VRAM 15 RAM 5616 (31 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:30 VRAM 15 RAM 5295 (24 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:16 VRAM 397 RAM 2999 (13 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:04 VRAM 15 RAM 2881 (18 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 17:55 VRAM 551 RAM 5677 (23 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:48 VRAM 1369 RAM 5218 (22 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:46 VRAM 1429 RAM 5209 (35 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:22 VRAM 523 RAM 4521 (23 Proben)"
+   ]
+  },
+  "kanten_zusatz": {
+   "ram_mb": 1637,
+   "vram_mb": 15,
+   "laeufe": 4,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:18 VRAM 15 RAM 999 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:07 VRAM 15 RAM 930 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:26 VRAM 15 RAM 720 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:04 VRAM 15 RAM 1637 (1 Proben)"
    ]
   },
   "kanten": {
-   "ram_mb": 1751,
-   "vram_mb": 803,
-   "laeufe": 2,
+   "ram_mb": 2038,
+   "vram_mb": 837,
+   "laeufe": 10,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:23 VRAM 385 RAM 1238 (3 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:34 VRAM 803 RAM 1751 (2 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:18 VRAM 15 RAM 851 (3 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:07 VRAM 15 RAM 1163 (4 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 17:59 VRAM 151 RAM 1150 (3 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:52 VRAM 821 RAM 1405 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:52 VRAM 15 RAM 1500 (4 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:26 VRAM 151 RAM 1502 (4 Proben)"
    ]
   },
   "fototor_kameras": {
-   "ram_mb": 462,
+   "ram_mb": 1628,
    "vram_mb": 15,
-   "laeufe": 1,
+   "laeufe": 7,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 15 RAM 462 (1 Proben)"
-   ]
-  },
-  "k_zusatz": {
-   "ram_mb": 1345,
-   "vram_mb": 15,
-   "laeufe": 2,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 15 RAM 415 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:34 VRAM 15 RAM 1345 (1 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:19 VRAM 15 RAM 926 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:08 VRAM 15 RAM 1230 (1 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:52 VRAM 15 RAM 349 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:53 VRAM 15 RAM 1070 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:27 VRAM 15 RAM 842 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:05 VRAM 15 RAM 1628 (1 Proben)"
    ]
   },
   "fototor_eigen__eigen__IMG_20261123_153100_usb0": {
-   "ram_mb": 2422,
-   "vram_mb": 3407,
-   "laeufe": 2,
+   "ram_mb": 3178,
+   "vram_mb": 3527,
+   "laeufe": 10,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 18 RAM 686 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:34 VRAM 3407 RAM 2422 (1 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:19 VRAM 15 RAM 754 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:08 VRAM 2505 RAM 1332 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:00 VRAM 3523 RAM 1624 (1 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:52 VRAM 3527 RAM 1546 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:53 VRAM 15 RAM 619 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:27 VRAM 3367 RAM 1761 (1 Proben)"
    ]
   },
   "fototor_IMG_20261126_160852_1": {
-   "ram_mb": 2208,
+   "ram_mb": 2316,
    "vram_mb": 2309,
-   "laeufe": 2,
+   "laeufe": 6,
    "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:19 VRAM 18 RAM 1261 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:08 VRAM 2103 RAM 1374 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:54 VRAM 15 RAM 320 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:27 VRAM 2289 RAM 2316 (1 Proben)",
     "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 15 RAM 244 (1 Proben)",
     "kette-schwabentor-main-1129a.jsonl 11-29 03:34 VRAM 2309 RAM 2208 (1 Proben)"
    ]
   },
-  "fototor_commons_orig2__192": {
-   "ram_mb": 507,
-   "vram_mb": 33,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 33 RAM 507 (1 Proben)"
-   ]
-  },
   "fototor_netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": {
-   "ram_mb": 1555,
-   "vram_mb": 2547,
-   "laeufe": 2,
+   "ram_mb": 1897,
+   "vram_mb": 2947,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 2547 RAM 1555 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:35 VRAM 18 RAM 1249 (1 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:19 VRAM 18 RAM 1517 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:08 VRAM 15 RAM 281 (1 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:53 VRAM 2947 RAM 1633 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:54 VRAM 2927 RAM 1762 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:28 VRAM 18 RAM 1305 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:05 VRAM 321 RAM 1897 (1 Proben)"
    ]
   },
   "fototor_eigen__IMG_20261106_113852": {
-   "ram_mb": 1974,
-   "vram_mb": 3167,
-   "laeufe": 2,
+   "ram_mb": 2852,
+   "vram_mb": 3187,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 3167 RAM 1974 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:35 VRAM 3125 RAM 1766 (1 Proben)"
-   ]
-  },
-  "fototor_eigen__eigen__IMG_20261123_153445_97089c76": {
-   "ram_mb": 1899,
-   "vram_mb": 3027,
-   "laeufe": 2,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:25 VRAM 3027 RAM 1899 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:35 VRAM 2643 RAM 1591 (1 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:20 VRAM 3149 RAM 2852 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:08 VRAM 2821 RAM 1199 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:00 VRAM 18 RAM 712 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:54 VRAM 3187 RAM 2082 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:28 VRAM 3143 RAM 2032 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:06 VRAM 3169 RAM 2666 (1 Proben)"
    ]
   },
   "fototor_bezug": {
-   "ram_mb": 3503,
+   "ram_mb": 4768,
    "vram_mb": 3649,
-   "laeufe": 2,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:25 VRAM 3649 RAM 3204 (15 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:35 VRAM 3247 RAM 3503 (14 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:20 VRAM 3049 RAM 3644 (9 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:09 VRAM 3205 RAM 4143 (10 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:00 VRAM 3627 RAM 3520 (12 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:54 VRAM 3229 RAM 2884 (10 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:28 VRAM 3367 RAM 3542 (9 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:06 VRAM 3269 RAM 4209 (10 Proben)"
    ]
   },
   "dachfoto": {
-   "ram_mb": 2295,
+   "ram_mb": 3946,
    "vram_mb": 575,
-   "laeufe": 2,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:27 VRAM 575 RAM 1768 (9 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:37 VRAM 575 RAM 2295 (10 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:21 VRAM 575 RAM 2813 (11 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:10 VRAM 575 RAM 3946 (13 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:02 VRAM 575 RAM 1874 (8 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:56 VRAM 575 RAM 2038 (12 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:30 VRAM 575 RAM 2330 (11 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:08 VRAM 575 RAM 3140 (14 Proben)"
    ]
   },
   "bauen_mit_fotodach": {
    "ram_mb": 6056,
-   "vram_mb": 1241,
-   "laeufe": 2,
+   "vram_mb": 1273,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:29 VRAM 15 RAM 6056 (27 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:39 VRAM 1241 RAM 5329 (25 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:23 VRAM 1273 RAM 3679 (13 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:13 VRAM 281 RAM 5601 (18 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:04 VRAM 15 RAM 4886 (22 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:58 VRAM 573 RAM 5116 (34 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:32 VRAM 685 RAM 4935 (27 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:10 VRAM 15 RAM 4405 (21 Proben)"
    ]
   },
   "fassaden_kette": {
-   "ram_mb": 6252,
-   "vram_mb": 2965,
-   "laeufe": 2,
+   "ram_mb": 6397,
+   "vram_mb": 4126,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 12:34 VRAM 2965 RAM 6252 (163 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 03:43 VRAM 2303 RAM 4734 (116 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:25 VRAM 2563 RAM 5342 (61 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:16 VRAM 2801 RAM 3372 (56 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:08 VRAM 2945 RAM 2603 (66 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:04 VRAM 4046 RAM 3741 (45 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:36 VRAM 4126 RAM 3948 (43 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:14 VRAM 2848 RAM 6397 (71 Proben)"
    ]
   },
   "bauen_mit_fassaden": {
-   "ram_mb": 5602,
-   "vram_mb": 15,
-   "laeufe": 2,
+   "ram_mb": 6840,
+   "vram_mb": 161,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:01 VRAM 15 RAM 4767 (16 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:03 VRAM 15 RAM 5602 (22 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:36 VRAM 15 RAM 6597 (12 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:25 VRAM 15 RAM 6840 (12 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:19 VRAM 15 RAM 5179 (19 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:12 VRAM 15 RAM 5209 (33 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:43 VRAM 15 RAM 6265 (28 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:26 VRAM 161 RAM 6641 (36 Proben)"
+   ]
+  },
+  "mono_messkoerper": {
+   "ram_mb": 4650,
+   "vram_mb": 15,
+   "laeufe": 1,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:38 VRAM 15 RAM 4650 (1 Proben)"
    ]
   },
   "mono_w00": {
-   "ram_mb": 2561,
-   "vram_mb": 739,
-   "laeufe": 2,
+   "ram_mb": 7440,
+   "vram_mb": 1987,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:04 VRAM 739 RAM 2476 (11 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:07 VRAM 725 RAM 2561 (10 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:38 VRAM 715 RAM 7440 (11 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:27 VRAM 715 RAM 4650 (10 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:22 VRAM 1575 RAM 2800 (9 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:17 VRAM 1725 RAM 2826 (12 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:48 VRAM 1311 RAM 3427 (13 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:32 VRAM 1987 RAM 3533 (13 Proben)"
    ]
   },
   "mono_w01": {
-   "ram_mb": 2166,
-   "vram_mb": 1267,
-   "laeufe": 2,
+   "ram_mb": 6031,
+   "vram_mb": 1329,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:06 VRAM 1267 RAM 2075 (4 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:08 VRAM 493 RAM 2166 (3 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:40 VRAM 519 RAM 6031 (4 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:29 VRAM 1329 RAM 4095 (4 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:23 VRAM 473 RAM 2398 (3 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:19 VRAM 509 RAM 2390 (4 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:50 VRAM 509 RAM 3066 (5 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:34 VRAM 509 RAM 3363 (4 Proben)"
    ]
   },
   "mono_w02": {
-   "ram_mb": 2123,
-   "vram_mb": 567,
-   "laeufe": 2,
+   "ram_mb": 3761,
+   "vram_mb": 1139,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:06 VRAM 567 RAM 2123 (5 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:09 VRAM 455 RAM 2060 (4 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:41 VRAM 567 RAM 3761 (5 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:30 VRAM 567 RAM 3720 (5 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:24 VRAM 633 RAM 2427 (5 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:20 VRAM 1139 RAM 2343 (6 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:51 VRAM 975 RAM 2912 (7 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:35 VRAM 567 RAM 3445 (6 Proben)"
    ]
   },
   "mono_w03": {
-   "ram_mb": 2281,
-   "vram_mb": 515,
-   "laeufe": 2,
+   "ram_mb": 3872,
+   "vram_mb": 571,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:07 VRAM 515 RAM 2059 (4 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:10 VRAM 515 RAM 2281 (5 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:42 VRAM 563 RAM 3681 (6 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:31 VRAM 563 RAM 3872 (5 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:25 VRAM 533 RAM 2350 (4 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:21 VRAM 571 RAM 2360 (6 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:52 VRAM 571 RAM 2853 (6 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:36 VRAM 517 RAM 3507 (5 Proben)"
    ]
   },
   "mono_w05": {
-   "ram_mb": 2134,
-   "vram_mb": 1545,
-   "laeufe": 2,
+   "ram_mb": 3963,
+   "vram_mb": 1801,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:08 VRAM 1545 RAM 1324 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:10 VRAM 199 RAM 2134 (1 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:43 VRAM 199 RAM 3963 (2 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:31 VRAM 1435 RAM 2753 (2 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:25 VRAM 199 RAM 2513 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:22 VRAM 343 RAM 2211 (2 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:53 VRAM 1801 RAM 2600 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:37 VRAM 343 RAM 3045 (2 Proben)"
    ]
   },
   "mono_w06": {
-   "ram_mb": 2236,
-   "vram_mb": 597,
-   "laeufe": 2,
+   "ram_mb": 6991,
+   "vram_mb": 1749,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:08 VRAM 597 RAM 2101 (4 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:11 VRAM 591 RAM 2236 (3 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:43 VRAM 473 RAM 6991 (3 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:32 VRAM 471 RAM 3149 (3 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:25 VRAM 543 RAM 2482 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:23 VRAM 487 RAM 2329 (4 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:54 VRAM 1749 RAM 2794 (4 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:38 VRAM 1635 RAM 3423 (4 Proben)"
    ]
   },
   "mono_w07": {
-   "ram_mb": 2617,
-   "vram_mb": 531,
-   "laeufe": 2,
+   "ram_mb": 5926,
+   "vram_mb": 1335,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:09 VRAM 531 RAM 2617 (6 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:11 VRAM 531 RAM 2230 (5 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:43 VRAM 531 RAM 5926 (5 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:32 VRAM 531 RAM 3005 (6 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:26 VRAM 581 RAM 2671 (5 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:23 VRAM 531 RAM 2522 (6 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:54 VRAM 531 RAM 2997 (7 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:38 VRAM 531 RAM 3773 (5 Proben)"
    ]
   },
   "fenster_ortho": {
-   "ram_mb": 4429,
-   "vram_mb": 851,
-   "laeufe": 2,
+   "ram_mb": 7322,
+   "vram_mb": 873,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:10 VRAM 851 RAM 4429 (4 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:12 VRAM 771 RAM 3145 (3 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:44 VRAM 789 RAM 7322 (4 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:33 VRAM 749 RAM 2669 (4 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:27 VRAM 773 RAM 3192 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:24 VRAM 693 RAM 3312 (5 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:55 VRAM 773 RAM 3369 (5 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:39 VRAM 751 RAM 5838 (4 Proben)"
    ]
   },
   "fenster_parsing": {
-   "ram_mb": 2466,
+   "ram_mb": 4873,
    "vram_mb": 1639,
-   "laeufe": 2,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:10 VRAM 1639 RAM 2466 (4 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:12 VRAM 1639 RAM 1830 (3 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:45 VRAM 1639 RAM 4873 (3 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:34 VRAM 1639 RAM 2318 (4 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:27 VRAM 1639 RAM 2498 (3 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:25 VRAM 1639 RAM 2360 (3 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:56 VRAM 1639 RAM 2530 (3 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:40 VRAM 1639 RAM 3549 (3 Proben)"
    ]
   },
   "fenster_ortho_fein": {
-   "ram_mb": 8040,
-   "vram_mb": 2703,
-   "laeufe": 2,
+   "ram_mb": 9898,
+   "vram_mb": 2743,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:11 VRAM 2703 RAM 8040 (20 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:13 VRAM 2663 RAM 6699 (22 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:46 VRAM 2663 RAM 9898 (23 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:35 VRAM 2603 RAM 7702 (16 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:27 VRAM 2583 RAM 8551 (16 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:25 VRAM 2563 RAM 8645 (25 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:57 VRAM 2663 RAM 8225 (25 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:40 VRAM 2563 RAM 9580 (24 Proben)"
    ]
   },
   "fenster_fein": {
-   "ram_mb": 3278,
+   "ram_mb": 4708,
    "vram_mb": 15,
-   "laeufe": 2,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:14 VRAM 15 RAM 3278 (13 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:17 VRAM 15 RAM 3112 (12 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:49 VRAM 15 RAM 4708 (15 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:37 VRAM 15 RAM 2533 (9 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:30 VRAM 15 RAM 3625 (13 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:30 VRAM 15 RAM 3191 (12 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:01 VRAM 15 RAM 3159 (15 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:44 VRAM 15 RAM 4485 (12 Proben)"
    ]
   },
   "oeffnungen_bogen": {
-   "ram_mb": 1182,
+   "ram_mb": 3516,
    "vram_mb": 619,
-   "laeufe": 2,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:17 VRAM 619 RAM 1182 (10 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:19 VRAM 15 RAM 398 (8 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:52 VRAM 15 RAM 3171 (10 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:39 VRAM 449 RAM 687 (7 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:32 VRAM 15 RAM 910 (7 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:32 VRAM 15 RAM 382 (11 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:04 VRAM 15 RAM 273 (12 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:46 VRAM 357 RAM 2130 (11 Proben)"
    ]
   },
   "bauen_mit_fenstern": {
-   "ram_mb": 6999,
+   "ram_mb": 8781,
    "vram_mb": 15,
-   "laeufe": 2,
+   "laeufe": 9,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:18 VRAM 15 RAM 5439 (25 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:20 VRAM 15 RAM 6999 (25 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:54 VRAM 15 RAM 6466 (18 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:40 VRAM 15 RAM 4760 (14 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:34 VRAM 15 RAM 6952 (19 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:34 VRAM 15 RAM 5524 (38 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:06 VRAM 15 RAM 5234 (30 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:48 VRAM 15 RAM 5792 (20 Proben)"
    ]
   },
   "umriss_tor": {
-   "ram_mb": 833,
-   "vram_mb": 15,
-   "laeufe": 2,
+   "ram_mb": 3418,
+   "vram_mb": 2493,
+   "laeufe": 8,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:23 VRAM 15 RAM 715 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:25 VRAM 15 RAM 833 (1 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:57 VRAM 15 RAM 2787 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:43 VRAM 33 RAM 856 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:40 VRAM 15 RAM 616 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:11 VRAM 15 RAM 363 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:52 VRAM 15 RAM 1468 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:24 VRAM 2493 RAM 3418 (1 Proben)"
    ]
   },
   "bauplan_innenwaende": {
-   "ram_mb": 1198,
-   "vram_mb": 253,
-   "laeufe": 4,
+   "ram_mb": 4135,
+   "vram_mb": 593,
+   "laeufe": 10,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:23 VRAM 15 RAM 764 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:25 VRAM 253 RAM 1198 (1 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:34 VRAM 15 RAM 619 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:42 VRAM 15 RAM 739 (1 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:57 VRAM 593 RAM 4135 (2 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:37 VRAM 15 RAM 990 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:41 VRAM 571 RAM 1144 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:11 VRAM 15 RAM 194 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:52 VRAM 593 RAM 1896 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:24 VRAM 593 RAM 3884 (2 Proben)"
    ]
   },
   "bauplan_oeffnungen_aussen": {
-   "ram_mb": 2550,
+   "ram_mb": 8912,
    "vram_mb": 763,
-   "laeufe": 4,
+   "laeufe": 11,
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:23 VRAM 15 RAM 1808 (23 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:25 VRAM 15 RAM 1938 (22 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:34 VRAM 763 RAM 2525 (23 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:42 VRAM 15 RAM 2550 (18 Proben)"
+    "kette-schwabentor-main-1201b.jsonl 12-01 09:57 VRAM 15 RAM 4663 (27 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:43 VRAM 15 RAM 1835 (18 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:37 VRAM 15 RAM 1958 (18 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:41 VRAM 15 RAM 1924 (32 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:11 VRAM 15 RAM 1590 (34 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:52 VRAM 15 RAM 3030 (27 Proben)"
    ]
   },
   "bauplan_sweep_f00": {
-   "ram_mb": 1879,
+   "ram_mb": 4273,
    "vram_mb": 599,
-   "laeufe": 2,
+   "laeufe": 6,
    "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:02 VRAM 15 RAM 3036 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:17 VRAM 595 RAM 951 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:56 VRAM 567 RAM 1082 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:34 VRAM 185 RAM 4273 (1 Proben)",
     "kette-schwabentor-main-1129b.jsonl 11-29 13:27 VRAM 201 RAM 866 (1 Proben)",
     "kette-schwabentor-main-1128g.jsonl 11-28 18:45 VRAM 599 RAM 1879 (1 Proben)"
    ]
   },
-  "bauplan_sweep_f02": {
-   "ram_mb": 1067,
-   "vram_mb": 415,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:27 VRAM 415 RAM 1067 (1 Proben)"
-   ]
-  },
-  "bauplan_sweep_f05": {
-   "ram_mb": 1046,
-   "vram_mb": 367,
-   "laeufe": 2,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:27 VRAM 367 RAM 1046 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:29 VRAM 15 RAM 744 (1 Proben)"
-   ]
-  },
-  "bauplan_ebenen": {
-   "ram_mb": 4252,
-   "vram_mb": 861,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:27 VRAM 829 RAM 2665 (45 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:29 VRAM 861 RAM 3426 (61 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:39 VRAM 805 RAM 4252 (35 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:45 VRAM 791 RAM 3511 (54 Proben)"
-   ]
-  },
-  "bauplan_ebenen_masse": {
-   "ram_mb": 3969,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:35 VRAM 15 RAM 3837 (3 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:39 VRAM 15 RAM 3621 (3 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:44 VRAM 15 RAM 3969 (3 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:54 VRAM 15 RAM 3412 (2 Proben)"
-   ]
-  },
-  "bauplan_vordach_profil": {
-   "ram_mb": 3556,
-   "vram_mb": 137,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:35 VRAM 15 RAM 333 (21 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:40 VRAM 15 RAM 688 (16 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:45 VRAM 137 RAM 3556 (22 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:55 VRAM 15 RAM 1436 (13 Proben)"
-   ]
-  },
-  "bauplan_fenster_tiefe": {
-   "ram_mb": 27,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:39 VRAM 15 RAM 27 (1 Proben)"
-   ]
-  },
-  "bauplan_nischen_fenster": {
-   "ram_mb": 2438,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:39 VRAM 15 RAM 342 (8 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:42 VRAM 15 RAM 781 (11 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:49 VRAM 15 RAM 2438 (10 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:57 VRAM 15 RAM 1432 (8 Proben)"
-   ]
-  },
-  "bauplan_schlitze": {
-   "ram_mb": 2116,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:40 VRAM 15 RAM 1038 (5 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:44 VRAM 15 RAM 1423 (4 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:50 VRAM 15 RAM 1213 (4 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:58 VRAM 15 RAM 2116 (4 Proben)"
-   ]
-  },
-  "bauplan_laibung": {
-   "ram_mb": 1434,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:41 VRAM 15 RAM 128 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:45 VRAM 15 RAM 820 (1 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:51 VRAM 15 RAM 692 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:59 VRAM 15 RAM 1434 (1 Proben)"
-   ]
-  },
-  "bauplan_sohlbank": {
-   "ram_mb": 81,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:41 VRAM 15 RAM 81 (1 Proben)"
-   ]
-  },
-  "bauplan_fenster_form_tor": {
-   "ram_mb": 1508,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:41 VRAM 15 RAM 373 (7 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:45 VRAM 15 RAM 794 (11 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:51 VRAM 15 RAM 587 (10 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 18:59 VRAM 15 RAM 1508 (10 Proben)"
-   ]
-  },
-  "bauplan_umgang": {
-   "ram_mb": 1333,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:42 VRAM 15 RAM 117 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:47 VRAM 15 RAM 720 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:01 VRAM 15 RAM 1333 (1 Proben)"
-   ]
-  },
-  "bauplan_uhren": {
-   "ram_mb": 1261,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:43 VRAM 15 RAM 328 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:47 VRAM 15 RAM 772 (1 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:53 VRAM 15 RAM 383 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:01 VRAM 15 RAM 1261 (1 Proben)"
-   ]
-  },
-  "bauplan_ortsteine": {
-   "ram_mb": 1963,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:43 VRAM 15 RAM 908 (5 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:47 VRAM 15 RAM 1273 (4 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:53 VRAM 15 RAM 981 (4 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:01 VRAM 15 RAM 1963 (4 Proben)"
-   ]
-  },
-  "bauplan_oeffnungen_wandbild": {
-   "ram_mb": 2823,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:44 VRAM 15 RAM 2024 (13 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:48 VRAM 15 RAM 2143 (12 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:54 VRAM 15 RAM 1808 (9 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:02 VRAM 15 RAM 2823 (10 Proben)"
-   ]
-  },
-  "bauplan_oeffnungen_durchfahrt": {
-   "ram_mb": 1366,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:46 VRAM 15 RAM 366 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:50 VRAM 15 RAM 835 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:03 VRAM 15 RAM 1366 (1 Proben)"
-   ]
-  },
-  "bauplan_bogen_gewaende": {
-   "ram_mb": 607,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:46 VRAM 15 RAM 271 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:50 VRAM 15 RAM 607 (1 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:55 VRAM 15 RAM 169 (1 Proben)"
-   ]
-  },
-  "bauplan_linien": {
-   "ram_mb": 1361,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:46 VRAM 15 RAM 438 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:50 VRAM 15 RAM 810 (1 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:55 VRAM 15 RAM 549 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:03 VRAM 15 RAM 1361 (2 Proben)"
-   ]
-  },
-  "bauen_mit_bauplan": {
-   "ram_mb": 4715,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:47 VRAM 15 RAM 4035 (15 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:51 VRAM 15 RAM 4715 (22 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:56 VRAM 15 RAM 3649 (11 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:04 VRAM 15 RAM 4355 (11 Proben)"
-   ]
-  },
-  "bauplan_vorbau_fototor": {
-   "ram_mb": 3132,
-   "vram_mb": 3335,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:49 VRAM 3031 RAM 2083 (3 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:55 VRAM 3027 RAM 2666 (3 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:58 VRAM 709 RAM 2539 (3 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:06 VRAM 3335 RAM 3132 (4 Proben)"
-   ]
-  },
-  "bauplan_spitze_umriss": {
-   "ram_mb": 351,
-   "vram_mb": 15,
-   "laeufe": 2,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:50 VRAM 15 RAM 225 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:55 VRAM 15 RAM 351 (1 Proben)"
-   ]
-  },
-  "bauplan_laterne_foto": {
-   "ram_mb": 1018,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:50 VRAM 15 RAM 525 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:55 VRAM 15 RAM 787 (4 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:58 VRAM 15 RAM 1018 (2 Proben)"
-   ]
-  },
-  "bauplan_traufe_foto": {
-   "ram_mb": 1011,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:50 VRAM 15 RAM 408 (12 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:56 VRAM 15 RAM 656 (10 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:58 VRAM 15 RAM 753 (8 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:06 VRAM 15 RAM 1011 (8 Proben)"
-   ]
-  },
-  "bauplan_dachflaeche_foto": {
-   "ram_mb": 1760,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:52 VRAM 15 RAM 1528 (38 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:58 VRAM 15 RAM 1323 (29 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:00 VRAM 15 RAM 1418 (24 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:08 VRAM 15 RAM 1760 (29 Proben)"
-   ]
-  },
-  "bauplan_dach_wandbild": {
-   "ram_mb": 965,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:59 VRAM 15 RAM 354 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:02 VRAM 15 RAM 353 (1 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:04 VRAM 15 RAM 560 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:13 VRAM 15 RAM 965 (1 Proben)"
-   ]
-  },
-  "bauplan_koerper_schleife": {
-   "ram_mb": 4401,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:59 VRAM 15 RAM 573 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:03 VRAM 15 RAM 801 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:13 VRAM 15 RAM 4401 (13 Proben)"
-   ]
-  },
-  "bauplan_rund_umriss": {
-   "ram_mb": 2021,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 13:59 VRAM 15 RAM 1445 (11 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:03 VRAM 15 RAM 1664 (10 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:04 VRAM 15 RAM 1546 (9 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:15 VRAM 15 RAM 2021 (9 Proben)"
-   ]
-  },
-  "bauplan_rund_huelle": {
-   "ram_mb": 1171,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:01 VRAM 15 RAM 584 (9 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:05 VRAM 15 RAM 785 (8 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:06 VRAM 15 RAM 847 (6 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:16 VRAM 15 RAM 1171 (6 Proben)"
-   ]
-  },
-  "bauen_mit_wolkenkoerpern": {
-   "ram_mb": 5238,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:03 VRAM 15 RAM 4626 (15 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:06 VRAM 15 RAM 5238 (22 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:07 VRAM 15 RAM 3899 (11 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:18 VRAM 15 RAM 4002 (11 Proben)"
-   ]
-  },
-  "bauplan_abweichung": {
-   "ram_mb": 2048,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:05 VRAM 15 RAM 1652 (7 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:10 VRAM 15 RAM 2048 (8 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:09 VRAM 15 RAM 1792 (6 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:19 VRAM 15 RAM 1647 (6 Proben)"
-   ]
-  },
-  "bauplan_hoehen": {
-   "ram_mb": 950,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:06 VRAM 15 RAM 911 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:11 VRAM 15 RAM 866 (2 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:09 VRAM 15 RAM 933 (2 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:20 VRAM 15 RAM 950 (3 Proben)"
-   ]
-  },
-  "bauen_mit_hoehen": {
-   "ram_mb": 5037,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:07 VRAM 15 RAM 3424 (15 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:10 VRAM 15 RAM 5037 (11 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:21 VRAM 15 RAM 3759 (11 Proben)"
-   ]
-  },
-  "abnahme_nach_bauen_mit_hoehen": {
-   "ram_mb": 1890,
-   "vram_mb": 829,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:09 VRAM 15 RAM 309 (3 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:12 VRAM 15 RAM 1220 (2 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:23 VRAM 829 RAM 1890 (3 Proben)"
-   ]
-  },
-  "kanten_fertig": {
-   "ram_mb": 606,
-   "vram_mb": 16,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 16 RAM 606 (1 Proben)"
-   ]
-  },
-  "vorbauten_f01": {
-   "ram_mb": 862,
-   "vram_mb": 619,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 619 RAM 862 (1 Proben)"
-   ]
-  },
-  "vorbauten_f04": {
-   "ram_mb": 596,
-   "vram_mb": 43,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 43 RAM 596 (1 Proben)"
-   ]
-  },
-  "foto_auftrag": {
-   "ram_mb": 104,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 15 RAM 104 (1 Proben)"
-   ]
-  },
-  "abdeckung_meldung": {
-   "ram_mb": 1229,
-   "vram_mb": 15,
-   "laeufe": 7,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 15 RAM 788 (1 Proben)",
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:11 VRAM 15 RAM 557 (1 Proben)",
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:11 VRAM 15 RAM 624 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:12 VRAM 15 RAM 1229 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:13 VRAM 15 RAM 1113 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:24 VRAM 15 RAM 976 (1 Proben)"
-   ]
-  },
-  "foto_auftrag_lage": {
-   "ram_mb": 810,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:11 VRAM 15 RAM 140 (1 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:13 VRAM 15 RAM 810 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:24 VRAM 15 RAM 691 (1 Proben)"
-   ]
-  },
-  "tor_boden_dgm1": {
-   "ram_mb": 2113,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:11 VRAM 15 RAM 1417 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:13 VRAM 15 RAM 1836 (1 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:12 VRAM 15 RAM 2113 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:25 VRAM 15 RAM 1304 (2 Proben)"
-   ]
-  },
-  "draehte": {
-   "ram_mb": 2349,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:12 VRAM 15 RAM 1909 (36 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:13 VRAM 15 RAM 2134 (37 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:25 VRAM 15 RAM 2349 (41 Proben)"
-   ]
-  },
-  "html": {
-   "ram_mb": 358,
-   "vram_mb": 15,
-   "laeufe": 2,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:18 VRAM 15 RAM 163 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:32 VRAM 15 RAM 358 (1 Proben)"
-   ]
-  },
-  "neben_details": {
-   "ram_mb": 1472,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:18 VRAM 15 RAM 471 (15 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:20 VRAM 15 RAM 655 (19 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:13 VRAM 15 RAM 1472 (15 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:32 VRAM 15 RAM 440 (12 Proben)"
-   ]
-  },
-  "malplan": {
-   "ram_mb": 1060,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:20 VRAM 15 RAM 1060 (7 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:23 VRAM 15 RAM 359 (6 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:15 VRAM 15 RAM 696 (5 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:34 VRAM 15 RAM 400 (7 Proben)"
-   ]
-  },
-  "stufigkeit_tor": {
-   "ram_mb": 5108,
-   "vram_mb": 15,
-   "laeufe": 4,
-   "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:21 VRAM 15 RAM 966 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:24 VRAM 15 RAM 862 (3 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:16 VRAM 15 RAM 4157 (14 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:35 VRAM 15 RAM 5108 (24 Proben)"
-   ]
-  },
-  "fenster_bauen_liste": {
-   "ram_mb": 279,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:19 VRAM 15 RAM 279 (1 Proben)"
-   ]
-  },
-  "bauplan_loch_gewaende": {
-   "ram_mb": 426,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 04:45 VRAM 15 RAM 426 (1 Proben)"
-   ]
-  },
-  "abnahme_nach_bauen_mit_wolkenkoerpern": {
-   "ram_mb": 1632,
-   "vram_mb": 673,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:11 VRAM 673 RAM 1632 (3 Proben)"
-   ]
-  },
-  "vorbauten_f00": {
-   "ram_mb": 1232,
-   "vram_mb": 299,
-   "laeufe": 2,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:12 VRAM 299 RAM 941 (1 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:24 VRAM 235 RAM 1232 (1 Proben)"
-   ]
-  },
-  "vorbauten_f06": {
-   "ram_mb": 997,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:12 VRAM 15 RAM 997 (1 Proben)"
-   ]
-  },
-  "bestand_tor": {
-   "ram_mb": 5337,
-   "vram_mb": 5055,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:24 VRAM 4633 RAM 4533 (57 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:18 VRAM 5055 RAM 5337 (73 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:39 VRAM 4453 RAM 5193 (97 Proben)"
-   ]
-  },
-  "freiraum_tor": {
-   "ram_mb": 2916,
-   "vram_mb": 15,
-   "laeufe": 3,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:34 VRAM 15 RAM 2607 (13 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:30 VRAM 15 RAM 2510 (10 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:56 VRAM 15 RAM 2916 (11 Proben)"
-   ]
-  },
-  "endmodell_tor": {
-   "ram_mb": 5036,
-   "vram_mb": 3617,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:36 VRAM 3617 RAM 5036 (41 Proben)"
-   ]
-  },
-  "konvergenz": {
-   "ram_mb": 3407,
-   "vram_mb": 4439,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:43 VRAM 4439 RAM 3407 (83 Proben)"
-   ]
-  },
-  "foto_auftrag_skizze_ende": {
-   "ram_mb": 292,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:57 VRAM 15 RAM 292 (1 Proben)"
-   ]
-  },
   "bauplan_sweep_f01": {
-   "ram_mb": 2780,
+   "ram_mb": 3781,
    "vram_mb": 619,
-   "laeufe": 1,
+   "laeufe": 5,
    "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:02 VRAM 375 RAM 3164 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:46 VRAM 15 RAM 648 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:46 VRAM 15 RAM 395 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:35 VRAM 22 RAM 3781 (1 Proben)",
     "kette-schwabentor-main-1128h.jsonl 11-28 20:38 VRAM 619 RAM 2780 (1 Proben)"
    ]
   },
   "bauplan_sweep_f03": {
    "ram_mb": 4294,
    "vram_mb": 555,
-   "laeufe": 2,
+   "laeufe": 6,
    "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:02 VRAM 203 RAM 3434 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:46 VRAM 15 RAM 595 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:57 VRAM 445 RAM 726 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:35 VRAM 15 RAM 3738 (1 Proben)",
     "kette-schwabentor-main-1128h.jsonl 11-28 20:38 VRAM 555 RAM 4294 (1 Proben)",
     "kette-schwabentor-main-1128g.jsonl 11-28 18:45 VRAM 555 RAM 1827 (1 Proben)"
+   ]
+  },
+  "bauplan_sweep_f05": {
+   "ram_mb": 3258,
+   "vram_mb": 367,
+   "laeufe": 5,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:02 VRAM 15 RAM 3258 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:46 VRAM 225 RAM 844 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:17 VRAM 15 RAM 305 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 13:27 VRAM 367 RAM 1046 (1 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 04:29 VRAM 15 RAM 744 (1 Proben)"
    ]
   },
   "bauplan_sweep_f06": {
    "ram_mb": 3275,
    "vram_mb": 15,
-   "laeufe": 1,
+   "laeufe": 4,
    "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:02 VRAM 15 RAM 3258 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:40 VRAM 15 RAM 646 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:35 VRAM 15 RAM 3121 (1 Proben)",
     "kette-schwabentor-main-1128h.jsonl 11-28 20:39 VRAM 15 RAM 3275 (1 Proben)"
    ]
   },
-  "bauplan_wandlage": {
-   "ram_mb": 1366,
-   "vram_mb": 15,
-   "laeufe": 1,
-   "belege": [
-    "kette-schwabentor-main-1128h.jsonl 11-28 20:49 VRAM 15 RAM 1366 (1 Proben)"
-   ]
-  },
   "bauplan_vorbauten": {
-   "ram_mb": 1106,
+   "ram_mb": 3472,
    "vram_mb": 15,
-   "laeufe": 1,
+   "laeufe": 4,
    "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:03 VRAM 15 RAM 3472 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:47 VRAM 15 RAM 554 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:36 VRAM 15 RAM 3308 (1 Proben)",
     "kette-schwabentor-main-1128g.jsonl 11-28 18:45 VRAM 15 RAM 1106 (1 Proben)"
    ]
   },
-  "vorbauten_f03": {
-   "ram_mb": 1021,
+  "bauplan_ebenen": {
+   "ram_mb": 7021,
+   "vram_mb": 1602,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:03 VRAM 1598 RAM 5755 (28 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:46 VRAM 1602 RAM 3703 (20 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:41 VRAM 803 RAM 3843 (26 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:47 VRAM 1580 RAM 3574 (28 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:18 VRAM 1600 RAM 3471 (28 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:57 VRAM 1598 RAM 3373 (29 Proben)"
+   ]
+  },
+  "bauplan_ebenen_masse": {
+   "ram_mb": 6879,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:07 VRAM 15 RAM 5159 (3 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:50 VRAM 15 RAM 3389 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:45 VRAM 15 RAM 4071 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:51 VRAM 15 RAM 4028 (3 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:22 VRAM 15 RAM 3468 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:02 VRAM 15 RAM 3538 (2 Proben)"
+   ]
+  },
+  "bauplan_vordach_profil": {
+   "ram_mb": 4905,
+   "vram_mb": 274,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:08 VRAM 15 RAM 2722 (32 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:50 VRAM 15 RAM 677 (23 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:45 VRAM 15 RAM 2540 (31 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:52 VRAM 15 RAM 1363 (38 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:23 VRAM 15 RAM 866 (38 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:02 VRAM 15 RAM 497 (26 Proben)"
+   ]
+  },
+  "bauplan_galerie_punkte": {
+   "ram_mb": 1623,
+   "vram_mb": 15,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:13 VRAM 15 RAM 1623 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:54 VRAM 15 RAM 528 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:29 VRAM 15 RAM 797 (1 Proben)"
+   ]
+  },
+  "bauplan_nischen_fenster": {
+   "ram_mb": 2954,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:13 VRAM 15 RAM 2954 (14 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:54 VRAM 15 RAM 736 (12 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:50 VRAM 15 RAM 1438 (16 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:58 VRAM 15 RAM 1494 (17 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:29 VRAM 15 RAM 1142 (19 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:07 VRAM 15 RAM 571 (12 Proben)"
+   ]
+  },
+  "bauplan_schlitze": {
+   "ram_mb": 2503,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:16 VRAM 15 RAM 2503 (5 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:56 VRAM 15 RAM 1462 (4 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:53 VRAM 15 RAM 1446 (5 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:01 VRAM 15 RAM 2156 (6 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:33 VRAM 15 RAM 1783 (6 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:09 VRAM 15 RAM 1311 (4 Proben)"
+   ]
+  },
+  "bauplan_oeffnung_bauart": {
+   "ram_mb": 2449,
    "vram_mb": 15,
    "laeufe": 1,
    "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:17 VRAM 15 RAM 2449 (3 Proben)"
+   ]
+  },
+  "bauplan_laibung": {
+   "ram_mb": 2506,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:17 VRAM 15 RAM 2506 (2 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:57 VRAM 15 RAM 781 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:54 VRAM 15 RAM 556 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:02 VRAM 15 RAM 1398 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:34 VRAM 15 RAM 1054 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:09 VRAM 15 RAM 539 (1 Proben)"
+   ]
+  },
+  "bauplan_sohlbank": {
+   "ram_mb": 2839,
+   "vram_mb": 15,
+   "laeufe": 5,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:17 VRAM 15 RAM 2839 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:54 VRAM 15 RAM 820 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:03 VRAM 15 RAM 1358 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:34 VRAM 15 RAM 1060 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 13:41 VRAM 15 RAM 81 (1 Proben)"
+   ]
+  },
+  "bauplan_fenster_form_tor": {
+   "ram_mb": 3678,
+   "vram_mb": 151,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:18 VRAM 15 RAM 3678 (12 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:57 VRAM 15 RAM 770 (9 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:54 VRAM 151 RAM 1146 (11 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:03 VRAM 15 RAM 1447 (15 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:34 VRAM 15 RAM 1150 (15 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:10 VRAM 15 RAM 572 (9 Proben)"
+   ]
+  },
+  "bauplan_umgang": {
+   "ram_mb": 1889,
+   "vram_mb": 15,
+   "laeufe": 10,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:20 VRAM 15 RAM 1889 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:58 VRAM 15 RAM 614 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:56 VRAM 15 RAM 437 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:05 VRAM 15 RAM 1240 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:37 VRAM 15 RAM 1022 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:11 VRAM 15 RAM 501 (1 Proben)"
+   ]
+  },
+  "bauplan_uhren": {
+   "ram_mb": 2015,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:20 VRAM 15 RAM 2015 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:58 VRAM 15 RAM 691 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:56 VRAM 15 RAM 822 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:06 VRAM 15 RAM 1402 (2 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:37 VRAM 15 RAM 1058 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:11 VRAM 15 RAM 524 (2 Proben)"
+   ]
+  },
+  "bauplan_ortsteine": {
+   "ram_mb": 3396,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:20 VRAM 15 RAM 3396 (5 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:59 VRAM 15 RAM 1438 (4 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:57 VRAM 15 RAM 1094 (6 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:06 VRAM 15 RAM 2002 (6 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:37 VRAM 15 RAM 1699 (6 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:12 VRAM 15 RAM 1097 (4 Proben)"
+   ]
+  },
+  "bauplan_oeffnungen_wandbild": {
+   "ram_mb": 5427,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:21 VRAM 15 RAM 5427 (11 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:59 VRAM 15 RAM 2293 (8 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:58 VRAM 15 RAM 2613 (11 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:07 VRAM 15 RAM 2857 (12 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:38 VRAM 15 RAM 2609 (12 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:12 VRAM 15 RAM 2113 (13 Proben)"
+   ]
+  },
+  "bauplan_oeffnungen_durchfahrt": {
+   "ram_mb": 1532,
+   "vram_mb": 15,
+   "laeufe": 9,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:23 VRAM 15 RAM 371 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:59 VRAM 15 RAM 760 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:09 VRAM 15 RAM 1532 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:40 VRAM 15 RAM 1206 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:14 VRAM 15 RAM 720 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:03 VRAM 15 RAM 935 (1 Proben)"
+   ]
+  },
+  "bauplan_linien": {
+   "ram_mb": 3190,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:23 VRAM 15 RAM 3190 (17 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:01 VRAM 15 RAM 1240 (8 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:00 VRAM 15 RAM 1355 (11 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:09 VRAM 15 RAM 1771 (11 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:40 VRAM 15 RAM 1529 (10 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:15 VRAM 15 RAM 962 (16 Proben)"
+   ]
+  },
+  "bauen_mit_bauplan": {
+   "ram_mb": 6328,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:26 VRAM 15 RAM 6328 (12 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:02 VRAM 15 RAM 3180 (7 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:02 VRAM 15 RAM 5009 (11 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:11 VRAM 15 RAM 6221 (41 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:42 VRAM 15 RAM 5176 (21 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:18 VRAM 15 RAM 3722 (11 Proben)"
+   ]
+  },
+  "bauplan_uhren_variante": {
+   "ram_mb": 6262,
+   "vram_mb": 3333,
+   "laeufe": 6,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:28 VRAM 3151 RAM 6262 (36 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:04 VRAM 2931 RAM 3901 (26 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:04 VRAM 3313 RAM 4437 (37 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:18 VRAM 15 RAM 5515 (125 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:46 VRAM 15 RAM 5301 (65 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:19 VRAM 3333 RAM 4669 (53 Proben)"
+   ]
+  },
+  "bauplan_vorbau_fototor": {
+   "ram_mb": 5437,
+   "vram_mb": 3335,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:34 VRAM 2929 RAM 5437 (4 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:08 VRAM 2873 RAM 2034 (2 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:10 VRAM 3089 RAM 2173 (3 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:39 VRAM 3149 RAM 1955 (3 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:57 VRAM 3309 RAM 2345 (3 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:28 VRAM 2929 RAM 2988 (4 Proben)"
+   ]
+  },
+  "bauplan_laterne_foto": {
+   "ram_mb": 3741,
+   "vram_mb": 15,
+   "laeufe": 10,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:35 VRAM 15 RAM 3741 (3 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:09 VRAM 15 RAM 468 (2 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:11 VRAM 15 RAM 950 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:40 VRAM 15 RAM 664 (4 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:58 VRAM 15 RAM 1008 (4 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:29 VRAM 15 RAM 1652 (3 Proben)"
+   ]
+  },
+  "bauplan_traufe_foto": {
+   "ram_mb": 4857,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:35 VRAM 15 RAM 4857 (15 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:09 VRAM 15 RAM 399 (9 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:11 VRAM 15 RAM 873 (11 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:40 VRAM 15 RAM 351 (14 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:58 VRAM 15 RAM 755 (13 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:30 VRAM 15 RAM 380 (13 Proben)"
+   ]
+  },
+  "bauplan_dachflaeche_foto": {
+   "ram_mb": 4443,
+   "vram_mb": 333,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:38 VRAM 15 RAM 3139 (4 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:10 VRAM 15 RAM 1073 (3 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:13 VRAM 15 RAM 1331 (3 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:43 VRAM 15 RAM 1122 (48 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:00 VRAM 15 RAM 1561 (48 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:32 VRAM 15 RAM 2400 (39 Proben)"
+   ]
+  },
+  "bauplan_dach_punkte": {
+   "ram_mb": 3618,
+   "vram_mb": 15,
+   "laeufe": 5,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:38 VRAM 15 RAM 3618 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:11 VRAM 15 RAM 1263 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:13 VRAM 15 RAM 858 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:51 VRAM 15 RAM 387 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:09 VRAM 15 RAM 1924 (1 Proben)"
+   ]
+  },
+  "bauplan_dach_wandbild": {
+   "ram_mb": 2593,
+   "vram_mb": 15,
+   "laeufe": 10,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:38 VRAM 15 RAM 2593 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:14 VRAM 15 RAM 564 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:51 VRAM 15 RAM 569 (2 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:09 VRAM 15 RAM 792 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:38 VRAM 15 RAM 329 (2 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:24 VRAM 15 RAM 581 (1 Proben)"
+   ]
+  },
+  "bauplan_koerper_schleife": {
+   "ram_mb": 4401,
+   "vram_mb": 16,
+   "laeufe": 10,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:39 VRAM 15 RAM 2927 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:11 VRAM 15 RAM 94 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:14 VRAM 16 RAM 1209 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:51 VRAM 15 RAM 1002 (2 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:09 VRAM 15 RAM 1317 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:38 VRAM 15 RAM 621 (1 Proben)"
+   ]
+  },
+  "bauplan_rund_umriss": {
+   "ram_mb": 3203,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:39 VRAM 15 RAM 3203 (13 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:11 VRAM 15 RAM 1199 (9 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:14 VRAM 15 RAM 2276 (12 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:52 VRAM 15 RAM 1675 (15 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:09 VRAM 15 RAM 1926 (16 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:39 VRAM 15 RAM 1182 (11 Proben)"
+   ]
+  },
+  "bauplan_rund_huelle": {
+   "ram_mb": 2598,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:41 VRAM 15 RAM 2598 (9 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:13 VRAM 15 RAM 495 (7 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:16 VRAM 15 RAM 1750 (9 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:54 VRAM 15 RAM 747 (11 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:12 VRAM 15 RAM 1090 (11 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:41 VRAM 15 RAM 276 (9 Proben)"
+   ]
+  },
+  "bauen_mit_wolkenkoerpern": {
+   "ram_mb": 5238,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:43 VRAM 15 RAM 3610 (11 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:14 VRAM 15 RAM 3070 (8 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:18 VRAM 15 RAM 3655 (9 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:56 VRAM 15 RAM 5213 (30 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:14 VRAM 15 RAM 5009 (28 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:42 VRAM 15 RAM 3501 (11 Proben)"
+   ]
+  },
+  "bauplan_abweichung": {
+   "ram_mb": 4397,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:45 VRAM 15 RAM 4397 (14 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:15 VRAM 15 RAM 1280 (5 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:19 VRAM 15 RAM 1871 (8 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:01 VRAM 15 RAM 2508 (8 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:19 VRAM 15 RAM 1909 (9 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:44 VRAM 15 RAM 1222 (8 Proben)"
+   ]
+  },
+  "bauplan_hoehen": {
+   "ram_mb": 3663,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:47 VRAM 15 RAM 3663 (10 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:16 VRAM 15 RAM 1021 (3 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:21 VRAM 15 RAM 1127 (3 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:03 VRAM 15 RAM 1652 (4 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:20 VRAM 15 RAM 1136 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:46 VRAM 15 RAM 692 (3 Proben)"
+   ]
+  },
+  "bauen_mit_hoehen": {
+   "ram_mb": 8891,
+   "vram_mb": 15,
+   "laeufe": 9,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:49 VRAM 15 RAM 8891 (22 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:17 VRAM 15 RAM 2601 (7 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:21 VRAM 15 RAM 3523 (9 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:04 VRAM 15 RAM 5231 (29 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:21 VRAM 15 RAM 4820 (26 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:37 VRAM 15 RAM 5225 (26 Proben)"
+   ]
+  },
+  "abnahme_nach_bauen_mit_hoehen": {
+   "ram_mb": 5680,
+   "vram_mb": 1195,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:53 VRAM 1195 RAM 4020 (11 Proben)",
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:55 VRAM 15 RAM 5680 (10 Proben)",
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:56 VRAM 119 RAM 2272 (9 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:18 VRAM 15 RAM 879 (4 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:23 VRAM 151 RAM 1206 (6 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:09 VRAM 15 RAM 1462 (8 Proben)"
+   ]
+  },
+  "kanten_fertig": {
+   "ram_mb": 1040,
+   "vram_mb": 165,
+   "laeufe": 4,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:58 VRAM 15 RAM 2 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:47 VRAM 165 RAM 982 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:42 VRAM 15 RAM 1040 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 16 RAM 606 (1 Proben)"
+   ]
+  },
+  "vorbauten_f01": {
+   "ram_mb": 926,
+   "vram_mb": 619,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:58 VRAM 305 RAM 522 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:42 VRAM 15 RAM 926 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 619 RAM 862 (1 Proben)"
+   ]
+  },
+  "seiten_luecken": {
+   "ram_mb": 1241,
+   "vram_mb": 151,
+   "laeufe": 5,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:58 VRAM 15 RAM 153 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:11 VRAM 15 RAM 1241 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:48 VRAM 15 RAM 442 (2 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:43 VRAM 151 RAM 1078 (3 Proben)",
+    "kette-schwabentor-main-1128g.jsonl 11-28 19:24 VRAM 15 RAM 725 (1 Proben)"
+   ]
+  },
+  "abdeckung_meldung": {
+   "ram_mb": 1828,
+   "vram_mb": 15,
+   "laeufe": 28,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:59 VRAM 15 RAM 1556 (2 Proben)",
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:59 VRAM 15 RAM 1568 (1 Proben)",
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:59 VRAM 15 RAM 1701 (2 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:19 VRAM 15 RAM 1429 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:20 VRAM 15 RAM 974 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:20 VRAM 15 RAM 669 (1 Proben)"
+   ]
+  },
+  "foto_auftrag_lage": {
+   "ram_mb": 1454,
+   "vram_mb": 15,
+   "laeufe": 13,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 10:59 VRAM 15 RAM 1454 (1 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:19 VRAM 15 RAM 730 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:25 VRAM 15 RAM 906 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:25 VRAM 15 RAM 1063 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:12 VRAM 15 RAM 1268 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:12 VRAM 15 RAM 1094 (1 Proben)"
+   ]
+  },
+  "tor_boden_dgm1": {
+   "ram_mb": 2546,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 11:00 VRAM 15 RAM 2546 (2 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:20 VRAM 15 RAM 1575 (2 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:26 VRAM 15 RAM 2496 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:12 VRAM 15 RAM 2378 (2 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:29 VRAM 15 RAM 1873 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:49 VRAM 15 RAM 1707 (1 Proben)"
+   ]
+  },
+  "draehte_sicht": {
+   "ram_mb": 1022,
+   "vram_mb": 15,
+   "laeufe": 1,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 11:00 VRAM 15 RAM 1022 (1 Proben)"
+   ]
+  },
+  "neben_details": {
+   "ram_mb": 2066,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 11:00 VRAM 15 RAM 2066 (15 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:20 VRAM 15 RAM 450 (8 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:26 VRAM 15 RAM 1080 (10 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:12 VRAM 15 RAM 1624 (17 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:29 VRAM 15 RAM 1075 (19 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:49 VRAM 15 RAM 617 (15 Proben)"
+   ]
+  },
+  "malplan": {
+   "ram_mb": 2531,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 11:03 VRAM 15 RAM 2531 (7 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:22 VRAM 15 RAM 646 (5 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:28 VRAM 15 RAM 1298 (6 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:15 VRAM 15 RAM 1707 (7 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:32 VRAM 15 RAM 923 (7 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:52 VRAM 15 RAM 519 (7 Proben)"
+   ]
+  },
+  "stufigkeit_tor": {
+   "ram_mb": 5108,
+   "vram_mb": 15,
+   "laeufe": 11,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 11:04 VRAM 15 RAM 3421 (2 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:22 VRAM 15 RAM 333 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:29 VRAM 15 RAM 1768 (2 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:17 VRAM 15 RAM 2403 (3 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:33 VRAM 15 RAM 1794 (3 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:53 VRAM 15 RAM 1028 (2 Proben)"
+   ]
+  },
+  "bestand_tor": {
+   "ram_mb": 7218,
+   "vram_mb": 5055,
+   "laeufe": 10,
+   "belege": [
+    "kette-schwabentor-main-1201b.jsonl 12-01 11:04 VRAM 4481 RAM 6372 (83 Proben)",
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:23 VRAM 4327 RAM 4351 (49 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:29 VRAM 4419 RAM 3801 (58 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:17 VRAM 4349 RAM 4796 (79 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:34 VRAM 4583 RAM 4520 (65 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:53 VRAM 4357 RAM 5833 (99 Proben)"
+   ]
+  },
+  "k_zusatz": {
+   "ram_mb": 1731,
+   "vram_mb": 15,
+   "laeufe": 9,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:08 VRAM 15 RAM 1438 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 17:59 VRAM 15 RAM 1152 (1 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:52 VRAM 15 RAM 926 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:53 VRAM 15 RAM 875 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:27 VRAM 15 RAM 1193 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:05 VRAM 15 RAM 1731 (1 Proben)"
+   ]
+  },
+  "fototor_eigen__eigen__IMG_20261123_153445_97089c76": {
+   "ram_mb": 3084,
+   "vram_mb": 3167,
+   "laeufe": 9,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:09 VRAM 2989 RAM 2215 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:00 VRAM 2983 RAM 1389 (1 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:53 VRAM 15 RAM 0 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:54 VRAM 3107 RAM 2188 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 01:28 VRAM 3067 RAM 2265 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:06 VRAM 3167 RAM 2636 (1 Proben)"
+   ]
+  },
+  "bauplan_sweep_f04": {
+   "ram_mb": 3983,
+   "vram_mb": 187,
+   "laeufe": 2,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 05:46 VRAM 15 RAM 711 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:35 VRAM 187 RAM 3983 (1 Proben)"
+   ]
+  },
+  "bauplan_bogen_gewaende": {
+   "ram_mb": 1213,
+   "vram_mb": 15,
+   "laeufe": 7,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:01 VRAM 15 RAM 705 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:00 VRAM 15 RAM 901 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:09 VRAM 15 RAM 1213 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:40 VRAM 15 RAM 955 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 13:46 VRAM 15 RAM 271 (1 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 04:50 VRAM 15 RAM 607 (1 Proben)"
+   ]
+  },
+  "bauplan_spitze_umriss": {
+   "ram_mb": 2384,
+   "vram_mb": 15,
+   "laeufe": 7,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:08 VRAM 15 RAM 27 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:10 VRAM 15 RAM 128 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:40 VRAM 15 RAM 81 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:57 VRAM 15 RAM 253 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:07 VRAM 15 RAM 2384 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 13:50 VRAM 15 RAM 225 (1 Proben)"
+   ]
+  },
+  "vorbauten_f00": {
+   "ram_mb": 1259,
+   "vram_mb": 567,
+   "laeufe": 7,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:19 VRAM 567 RAM 1259 (1 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:24 VRAM 15 RAM 901 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:10 VRAM 15 RAM 976 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:27 VRAM 15 RAM 1173 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:42 VRAM 15 RAM 1076 (1 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 05:12 VRAM 299 RAM 941 (1 Proben)"
+   ]
+  },
+  "vorbauten_f03": {
+   "ram_mb": 1330,
+   "vram_mb": 555,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:19 VRAM 555 RAM 1330 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:42 VRAM 555 RAM 1133 (1 Proben)",
     "kette-schwabentor-main-1128g.jsonl 11-28 19:24 VRAM 15 RAM 1021 (1 Proben)"
+   ]
+  },
+  "freiraum_tor": {
+   "ram_mb": 4505,
+   "vram_mb": 15,
+   "laeufe": 10,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:31 VRAM 15 RAM 2094 (11 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:39 VRAM 15 RAM 2411 (11 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:30 VRAM 15 RAM 2712 (17 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:45 VRAM 15 RAM 3981 (25 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 22:10 VRAM 15 RAM 2500 (22 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 19:14 VRAM 15 RAM 4505 (17 Proben)"
+   ]
+  },
+  "schwellen_beleg": {
+   "ram_mb": 1395,
+   "vram_mb": 15,
+   "laeufe": 2,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:33 VRAM 15 RAM 0 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:49 VRAM 15 RAM 1395 (1 Proben)"
+   ]
+  },
+  "endmodell_tor": {
+   "ram_mb": 6459,
+   "vram_mb": 3837,
+   "laeufe": 8,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:33 VRAM 3055 RAM 4610 (53 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:41 VRAM 3549 RAM 5726 (58 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:33 VRAM 3229 RAM 5639 (67 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:49 VRAM 3719 RAM 6459 (102 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 22:14 VRAM 3639 RAM 6037 (81 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 19:17 VRAM 3837 RAM 6010 (84 Proben)"
+   ]
+  },
+  "konvergenz": {
+   "ram_mb": 5780,
+   "vram_mb": 4439,
+   "laeufe": 7,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:42 VRAM 3575 RAM 3834 (58 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:50 VRAM 4275 RAM 4229 (82 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:44 VRAM 3287 RAM 3995 (78 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 04:06 VRAM 4436 RAM 4420 (101 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 22:27 VRAM 3513 RAM 4075 (122 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 19:31 VRAM 4235 RAM 5780 (120 Proben)"
+   ]
+  },
+  "abweichungsfinder": {
+   "ram_mb": 4682,
+   "vram_mb": 1319,
+   "laeufe": 2,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:52 VRAM 813 RAM 3565 (6 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 20:04 VRAM 1319 RAM 4682 (8 Proben)"
+   ]
+  },
+  "foto_auftrag_skizze_ende": {
+   "ram_mb": 5987,
+   "vram_mb": 15,
+   "laeufe": 8,
+   "belege": [
+    "kette-schwabentor-main-1201a.jsonl 12-01 06:53 VRAM 15 RAM 801 (2 Proben)",
+    "kette-schwabentor-main-1130d.jsonl 11-30 20:06 VRAM 15 RAM 1286 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:58 VRAM 15 RAM 1048 (2 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 04:23 VRAM 15 RAM 542 (2 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 22:48 VRAM 15 RAM 3006 (4 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 19:51 VRAM 15 RAM 1708 (2 Proben)"
+   ]
+  },
+  "stoermaske": {
+   "ram_mb": 5109,
+   "vram_mb": 5408,
+   "laeufe": 5,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 17:59 VRAM 15 RAM 518 (1 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:52 VRAM 15 RAM 663 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:52 VRAM 15 RAM 789 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:04 VRAM 15 RAM 1388 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 16:04 VRAM 5408 RAM 5109 (220 Proben)"
+   ]
+  },
+  "fototor_commons_orig2__192": {
+   "ram_mb": 1520,
+   "vram_mb": 33,
+   "laeufe": 6,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:00 VRAM 18 RAM 733 (1 Proben)",
+    "kette-schwabentor-main-1130c.jsonl 11-30 17:53 VRAM 15 RAM 418 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 05:54 VRAM 18 RAM 918 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:05 VRAM 15 RAM 1520 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 16:42 VRAM 15 RAM 876 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 12:24 VRAM 33 RAM 507 (1 Proben)"
+   ]
+  },
+  "bauplan_sweep_f02": {
+   "ram_mb": 3633,
+   "vram_mb": 515,
+   "laeufe": 4,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:40 VRAM 33 RAM 957 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:17 VRAM 515 RAM 968 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:35 VRAM 15 RAM 3633 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 13:27 VRAM 415 RAM 1067 (1 Proben)"
+   ]
+  },
+  "bauplan_fenster_tiefe": {
+   "ram_mb": 582,
+   "vram_mb": 15,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 18:50 VRAM 15 RAM 582 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:54 VRAM 15 RAM 374 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 13:39 VRAM 15 RAM 27 (1 Proben)"
+   ]
+  },
+  "vorbauten_f02": {
+   "ram_mb": 1340,
+   "vram_mb": 231,
+   "laeufe": 5,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:24 VRAM 231 RAM 1340 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:10 VRAM 15 RAM 1152 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:27 VRAM 15 RAM 1117 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:47 VRAM 15 RAM 673 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:42 VRAM 151 RAM 1094 (1 Proben)"
+   ]
+  },
+  "vorbauten_f05": {
+   "ram_mb": 1218,
+   "vram_mb": 35,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:24 VRAM 15 RAM 1150 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:47 VRAM 15 RAM 652 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:43 VRAM 35 RAM 1218 (1 Proben)"
+   ]
+  },
+  "foto_auftrag": {
+   "ram_mb": 1300,
+   "vram_mb": 15,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:25 VRAM 15 RAM 1300 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:44 VRAM 15 RAM 157 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 15 RAM 104 (1 Proben)"
+   ]
+  },
+  "html": {
+   "ram_mb": 1283,
+   "vram_mb": 15,
+   "laeufe": 4,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 19:26 VRAM 15 RAM 1107 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:12 VRAM 15 RAM 1283 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 14:18 VRAM 15 RAM 163 (1 Proben)",
+    "kette-schwabentor-main-1128g.jsonl 11-28 19:32 VRAM 15 RAM 358 (1 Proben)"
+   ]
+  },
+  "laufzeit": {
+   "ram_mb": 2185,
+   "vram_mb": 15,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1130d.jsonl 11-30 20:04 VRAM 15 RAM 845 (1 Proben)",
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:57 VRAM 15 RAM 482 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 22:48 VRAM 15 RAM 2185 (1 Proben)"
+   ]
+  },
+  "fenster_bauen_liste": {
+   "ram_mb": 279,
+   "vram_mb": 15,
+   "laeufe": 2,
+   "belege": [
+    "kette-schwabentor-main-1130b.jsonl 11-30 06:32 VRAM 15 RAM 2 (1 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 04:19 VRAM 15 RAM 279 (1 Proben)"
+   ]
+  },
+  "bauplan_loch_gewaende": {
+   "ram_mb": 1162,
+   "vram_mb": 15,
+   "laeufe": 4,
+   "belege": [
+    "kette-schwabentor-main-1130b.jsonl 11-30 07:02 VRAM 15 RAM 1162 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:34 VRAM 15 RAM 948 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:09 VRAM 15 RAM 350 (1 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 04:45 VRAM 15 RAM 426 (1 Proben)"
+   ]
+  },
+  "vorbauten_f04": {
+   "ram_mb": 1329,
+   "vram_mb": 43,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:10 VRAM 15 RAM 1329 (1 Proben)",
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:27 VRAM 15 RAM 1236 (1 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 14:10 VRAM 43 RAM 596 (1 Proben)"
    ]
   },
   "vorbauten_f07": {
    "ram_mb": 1223,
    "vram_mb": 15,
-   "laeufe": 1,
+   "laeufe": 2,
    "belege": [
+    "kette-schwabentor-main-1130b.jsonl 11-30 08:10 VRAM 15 RAM 1167 (1 Proben)",
     "kette-schwabentor-main-1128g.jsonl 11-28 19:24 VRAM 15 RAM 1223 (1 Proben)"
    ]
   },
-  "seiten_luecken": {
-   "ram_mb": 725,
-   "vram_mb": 15,
-   "laeufe": 1,
+  "bauplan_sweep_f07": {
+   "ram_mb": 3754,
+   "vram_mb": 295,
+   "laeufe": 3,
    "belege": [
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:24 VRAM 15 RAM 725 (1 Proben)"
+    "kette-schwabentor-main-1130a.jsonl 11-30 02:18 VRAM 295 RAM 694 (1 Proben)",
+    "kette-schwabentor-main-1129d.jsonl 11-29 20:57 VRAM 15 RAM 575 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 17:35 VRAM 15 RAM 3754 (1 Proben)"
+   ]
+  },
+  "vorbauten_f06": {
+   "ram_mb": 1778,
+   "vram_mb": 345,
+   "laeufe": 3,
+   "belege": [
+    "kette-schwabentor-main-1130a.jsonl 11-30 03:27 VRAM 345 RAM 1778 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:43 VRAM 345 RAM 1132 (1 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 05:12 VRAM 15 RAM 997 (1 Proben)"
+   ]
+  },
+  "bauplan_wandlage": {
+   "ram_mb": 1366,
+   "vram_mb": 15,
+   "laeufe": 2,
+   "belege": [
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:06 VRAM 15 RAM 218 (1 Proben)",
+    "kette-schwabentor-main-1128h.jsonl 11-28 20:49 VRAM 15 RAM 1366 (1 Proben)"
+   ]
+  },
+  "abnahme_nach_bauen_mit_wolkenkoerpern": {
+   "ram_mb": 1632,
+   "vram_mb": 673,
+   "laeufe": 2,
+   "belege": [
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:46 VRAM 607 RAM 1379 (6 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 05:11 VRAM 673 RAM 1632 (3 Proben)"
+   ]
+  },
+  "draehte": {
+   "ram_mb": 2946,
+   "vram_mb": 15,
+   "laeufe": 5,
+   "belege": [
+    "kette-schwabentor-main-1129d.jsonl 11-29 21:49 VRAM 15 RAM 474 (1 Proben)",
+    "kette-schwabentor-main-1129c.jsonl 11-29 18:45 VRAM 15 RAM 2946 (43 Proben)",
+    "kette-schwabentor-main-1129b.jsonl 11-29 14:12 VRAM 15 RAM 1909 (36 Proben)",
+    "kette-schwabentor-main-1129a.jsonl 11-29 05:13 VRAM 15 RAM 2134 (37 Proben)",
+    "kette-schwabentor-main-1128g.jsonl 11-28 19:25 VRAM 15 RAM 2349 (41 Proben)"
    ]
   }
  }
