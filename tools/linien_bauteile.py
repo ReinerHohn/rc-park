@@ -40,6 +40,10 @@ VERFAHREN je Wand (art 'wand' aus <ebenen>/ebenen.json, tools/ebenen_bauplan.py)
  eine WEICHE Regel verwirft (Rangfolge, Ausschlusszone -> Teil ausserhalb als eigene Kante) und auf einem Linien-Bauteil von <objekt>/bestand/bauteile.json liegt,
  weiter durch Ausladung/Profil DIESES Laufs; Verwurf nur bei Rueckprojektion 'erfunden' am Bestand (tools/bestandsschutz.py, wie schlitze_wandbild).
  Test tests/test_linien_bestandsschutz.py.
+ 01.12.2026 PROFILPARTNER (Kette 1201b, Bestand-Tor: Band f01 z 16,1 Hoehe 0,61 -> 0,17 m): die Rangfolge MAX_KANTEN schnitt die Unterkante z 15,79 (22 Fotos,
+ Sweep +0,17) ab, die Oberkante allein bekam die 45-Grad-ANNAHME (bzw. stufe_statt_band verwarf sie). partner_nachwahl: vor jeder Hoehen-ANNAHME eines
+ Einzelkanten-Profils kommen nur-per-Rangfolge verworfene Kanten <= PAAR_MAX_M DARUNTER (u-Ueberlappung, >= MIN_FOTOS) zurueck, gemessen wie alle (kappa/Sweep),
+ und zaehlen nur 'vor'. Test tests/test_linien_profilpartner.py.
  25.11.2026 (Kette 1122zd): ENDEN wandlanger Kanten (>= VERL_ANTEIL der Wand) aus den Einzelfoto-Orthos bis zur Wandkante verfolgt (linie_verlaengern); Uhr-Ausschluss
  als KREIS; Kopf-Ausladung = Median ALLER Haufenpunkte (nicht zirkulaer); kompakte freistehende Haufen ohne Tiefenschwelle -> Ausladung aus der PARALLAXE der
  Einzelfotos (ausladung_parallaxe; unsicher/ohne Abdeckung nur als Reihenpartner mit ANNAHME Nachbarmass); Wand mit < SWEEP_ANTEIL Kantenpunkten -> 'nicht_messbar'.
@@ -734,6 +738,42 @@ def kanten_auswahl(roh, R, fid, bestand=(), rp=(), u=None, z=None, w=None, ref=N
     return kand, geschuetzt
 
 
+def partner_nachwahl(kand, roh, fid, dmin, messen=None):
+    """01.12.2026 (Kette 1201b, Bestand-Tor: Band Sued f01 z 16,1 Hoehe 0,61 -> 0,17 m): die Rangfolge MAX_KANTEN (nur Rechenzeit, keine Formmessung) schnitt
+    die Unterkante z 15,79 (22 Fotos, Sweep +0,17) eines Kantenpaars ab; die Oberkante allein bekam die Hoehe als 45-Grad-ANNAHME bzw. fiel in stufe_statt_band.
+    Bevor die Hoehe eines EINZELKANTEN-Profils (eine vorstehende Kante, kein Wandanschluss) angenommen wird: Kanten, die NUR die Rangfolge verwarf (WEICH_KAPPE),
+    >= MIN_FOTOS, <= PAAR_MAX_M UNTER der Kante (dort liegt die angenommene Unterseite) und in u ueberlappend, werden wie alle Kanten gemessen (messen = kappa,
+    dann ausladung_entscheiden) und zaehlen nur, wenn sie selbst 'vor' sind. Bestand ist nie Quelle: eine Kante, die schon per Bestandsschutz Kandidat ist,
+    zaehlt hier als normale Kante (sonst haelt bestand_nachwahl das Einzelkanten-Band fuer 'schon gebaut' und wirft den Partner wieder hinaus - Probe 1201b,
+    danach verwarf stufe_statt_band das Band ganz). -> (kand + Partner, Partner)."""
+    normal = [K for K in kand if not K.get("bestand_schutz")]
+    einzel = [P["vor"][0] for P in profile_bilden(normal, dmin) if len(P["vor"]) == 1 and not P["anschluss"]]
+    if not einzel: return kand, []
+    weich = lambda K: str(K.get("aus") or (K.get("bestand_schutz") or {}).get("uebergangen") or "").startswith(WEICH_KAPPE)
+    probe = []
+    for E in einzel:
+        for K in roh:
+            if K in normal or K in probe or not weich(K) or K["fotos"] < MIN_FOTOS: continue
+            if E["z"] - PAAR_MAX_M <= K["z"] < E["z"] and ueberlapp(K, E): K["_partner_von"] = E["z"]; probe.append(K)
+    if not probe: return kand, []
+    if messen: messen([K for K in probe if K not in kand])                # Bestandsschutz-Kanten sind schon gemessen
+    dazu = []; partner = []
+    for K in probe:
+        zv = K.pop("_partner_von"); bs = K.get("bestand_schutz")
+        if bs and K.get("zustand") != "vor": continue                        # bleibt Bestandsschutz-Kandidat wie bisher
+        if not bs: ausladung_entscheiden(K, dmin)
+        g = bs["uebergangen"] if bs else K["aus"]
+        if K["zustand"] == "vor":
+            if bs: K.pop("bestand_schutz")
+            K["aus"] = None; K["partner_nachwahl"] = dict(uebergangen=g, partner_von_z=zv, **({"auch_bestandsschutz": True} if bs else {}))
+            partner.append(K)
+            if K not in kand: dazu.append(K)
+            print(f"{fid} PROFILPARTNER Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f} ({K['fotos']} Fotos, {K['ausladung_aus']}) unter Einzelkante z {zv:.2f}: "
+                  f"Rangfolge verwarf ({g}) - zaehlt als Unterkante statt 45-Grad-ANNAHME", flush=True)
+        else: K["aus"] = g + f" [Profilpartner von z {zv:.2f} geprueft: {K['zustand']}]"
+    return kand + dazu, partner
+
+
 def bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin):
     """Zweiter Schritt des Bestandsschutzes (nach ausladung_entscheiden): geschuetzte Kanten zaehlen NUR fuer ein Bestandsbauteil, das ohne sie VERLOREN waere
     (kein Bauteil dieses Laufs, gleich welcher Art, liegt darauf - bauteil_bestand_waechter._linie_wert). Ist es schon gebaut, bleibt die geschuetzte Kante
@@ -776,7 +816,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         import cv2
         rs = FF[fid]["raster"]; rast = (rs["u0"], rs["z1"], rs["zelle"]); versatz = float((FF[fid].get("messflaeche") or {}).get("versatz", 0.0))
         namen = [os.path.basename(p)[:-4] for p in sorted(glob.glob(os.path.join(ed, "*.png")))]; C = kamera_zentren(objekt, namen)
-        zlo = min(K["z"] for K in kand) - 0.5; zhi = max(K["z"] for K in kand) + 0.5
+        zlo = min(K["z"] for K in kand) - 0.5 - PAAR_MAX_M; zhi = max(K["z"] for K in kand) + 0.5   # - PAAR_MAX_M: Profilpartner unter der tiefsten Kante (partner_nachwahl)
         i0, i1 = max(0, int((rast[1] - zhi) / rast[2])), int((rast[1] - zlo) / rast[2]); n_maske = 0
         for nm in namen:
             if nm not in C: continue
@@ -797,6 +837,12 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         for K in kand:                                                     # Enden aus den Einzelfotos (Sweep duenn, wo die Kante zwischen gleich dunklen Steinen liegt);
             if K["u1"] - K["u0"] >= VERL_ANTEIL * breite: linie_verlaengern(K, fotos, rast, u_lo, u_hi)   # nur wandlange Linien (Probe 25.11.: ein 3-m-'Band' im Bruchstein West lief sonst Lagerfugen entlang)
     for K in kand: ausladung_entscheiden(K, dmin)
+    def _kappa_messen(L_):                                                 # dieselbe kappa-Messung wie oben fuer nachgewaehlte Profilpartner
+        if not fotos: return
+        ausladung_kappa(fotos, rast, L_, F, versatz, rel)
+        for K in L_:
+            if "d" in (K.get("kappa") or {}): K["kappa"]["d_wand"] = round(K["kappa"]["d"] + K["ortho_s"] - ebene_w(e, 0.5 * (K["u0"] + K["u1"]), K["z"]), 3)
+    kand, _ = partner_nachwahl(kand, roh, fid, dmin, _kappa_messen)
     kand = bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin)
     PR = profile_bilden(kand, dmin)
     bauteile = []; verworfen = []
