@@ -2720,6 +2720,18 @@
    "wert": 0.85,
    "beleg": "GEMESSEN/ENTSCHIEDEN 01.12.2026 (Viewer-Agent, perf(viewer)): feste Budget-Leiter 900k x 0,85^k je Stand statt gemeinsamer Schaetzung; Stufen sind frei waehlbar, 0,85 = je Stufe ~15 % weniger Dreiecke, damit gecachte Stufen beim Ergaenzen eines Standes getroffen werden (Cache-Treffer 84 s statt 6:52 min fuer 5 Staende)",
    "wirkung": "nur Dreieckszahl/Dateigroesse der 3D-Ansichtsseite (Viewer), keine Gestalt, kein Tor"
+  },
+  "tools/pod_dreiervergleich.sh:MAXUSD": {
+   "klasse": "A",
+   "wert": 1.5,
+   "beleg": "Nutzer-Kostenregel 01.12.2026 (Auftrag Runpod-Auslagerung): je einzelner Pod-Lauf hoechstens 1,50 USD; Lebenszeit = MAXUSD / Preis je h aus der Katalog-Lesung",
+   "wirkung": "nur Betrieb (Kostenbremse loescht den Pod), keine Messzahl, keine Gestalt"
+  },
+  "tools/pod_dreiervergleich.sh:POD_SSH_VERSUCHE": {
+   "klasse": "A",
+   "wert": 90,
+   "beleg": "Wartegrenze 90 x 10 s = 15 min bis SSH; gemessen 01.12.: SSH nach 93 s (RTX PRO 4000) bzw. 43 s (L4) - Grenze nur gegen haengende Pods",
+   "wirkung": "nur Betrieb (Abbruch + Pod loeschen), keine Messzahl"
   }
  },
  "weitere": [
