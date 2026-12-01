@@ -20,7 +20,8 @@ fi
 git -C "$CODE" ls-files tools | rsync -a --files-from=- "$CODE/" "$P/gen_repo/"                  # aktueller Code, Daten/Stand bleiben
 GEN=$(python3 -c "import json;print(json.load(open('$P/gen_repo/modelle/$ZIEL/objekt.json'))['generator'])")
 STL=$(python3 -c "import json;print(json.load(open('$P/gen_repo/modelle/$ZIEL/objekt.json'))['stl'])")
-ZZ="$CODE/tools/zeilenzeit.py"; PYG=$(echo "$GEN" | grep -o '[^ ]*python[^ ]*' | head -1); GEND=$(echo "$GEN" | grep -o 'modelle/[^ ]*_gen.py')
+ZZ="$REPO/tools/zeilenzeit.py";   # 01.12.2026: Pfad IM Namensraum (Kopie in gen_repo) - aus einem Worktree war $CODE dort verdeckt (rc 2)
+ PYG=$(echo "$GEN" | grep -o '[^ ]*python[^ ]*' | head -1); GEND=$(echo "$GEN" | grep -o 'modelle/[^ ]*_gen.py')
 VARS=$(echo "$GEN" | grep -o '^\([A-Z_]*=[^ ]* \)*')
 echo "[$(date +%H:%M:%S)] BAU $NAME: $VARS $* $PYG zeilenzeit $GEND"
 unshare -rm bash -c "set -e
