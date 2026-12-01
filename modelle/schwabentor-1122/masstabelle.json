@@ -50,27 +50,6 @@
    "naechster_schritt": "Konsolenzahl am Foto zaehlen (foto_zaehlung), Detektor Konsolen-Lage auf Doppeltreffer pruefen; Nutzerbild nur als Abnahme"
   },
   {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-0",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.56 m ueber 1.14 m bei [-1.98, 14.49, 50.41] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-1",
-   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +1.74 m ueber 0.63 m bei [3.2, 21.45, 22.89] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
-   "datum": "auto",
-   "wer": "umriss_tor",
-   "auto_id": "umriss-eigen__IMG_20261106_113231-2",
-   "text": "Modell hoeher (zu hoch / erfunden): -0.86 m ueber 1.18 m bei [3.3, 21.37, 27.62] (Foto eigen__IMG_20261106_113231)",
-   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
-  },
-  {
    "datum": "2026-11-29",
    "wer": "Nutzer (Bildschirmfoto der 3D-Seite, Stand 1129a, 18:27, rot umkreist)",
    "teil": "Rundkoerper-Dach (Treppentuermchen Westseite, koerper_auto rund*, Block 'dach')",
@@ -86,6 +65,50 @@
      "zone_gemessen"
     ]
    }
+  },
+  {
+   "datum": "2026-11-29",
+   "wer": "Nutzer (V3-Druck gegen bild2d_f00.jpg)",
+   "merkmal": "uhr_ziffer_groesse",
+   "text": "Uhr-Vektor: roemische Ziffern viel zu klein gegen Druck V3/Foto (Foto: Ziffern fuellen den Ziffernring fast ganz)",
+   "naechster_schritt": "ABNAHME: Zifferhoehe als Punkte je Foto (uhren_wandbild.punkte_mass) >= 90 % Fotomass, test_uhr_variante Teil 6/8; Nutzerbild nur als Abnahme",
+   "stand": "29.11. abends: gemessen f00 0,59 -> 0,80 m (9 Fotos), f01 0,59 -> 0,71 m (3 Fotos); Zweig worktree-agent-aec0a25949886721a"
+  },
+  {
+   "datum": "2026-11-29",
+   "wer": "Nutzer (V3-Druck gegen bild2d_f00.jpg)",
+   "merkmal": "uhr_zeiger_laenge",
+   "text": "Uhr-Vektor: Zeiger viel kleiner, ueberlappen das Blatt nicht mehr (Foto: Sonne bis an den Innenring, Pfeil in den Ziffernring)",
+   "naechster_schritt": "ABNAHME: Pfeilspitze ueber den Innenring verfolgen, Laenge als Punkte je Foto; test_uhr_variante Teil 6/7/8",
+   "stand": "29.11. abends: Pfeilspitze f00 1,52 -> 1,91 m (Gestaltfoto, uebrige Fotos Spitze ueber VI verdeckt), f01 1,57 -> 2,01 m (2 freie Fotos); ri 1,61/1,65"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-0",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.75 m ueber 2.4 m bei [-0.46, 8.62, 37.87] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-1",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +0.51 m ueber 0.85 m bei [-1.66, 14.22, 49.64] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-2",
+   "text": "Foto hoeher (Modell fehlt etwas / Verdecker): +1.72 m ueber 0.66 m bei [3.21, 21.46, 22.81] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "auto",
+   "wer": "umriss_tor",
+   "auto_id": "umriss-eigen__IMG_20261106_113231-3",
+   "text": "Modell hoeher (zu hoch / erfunden): -1.04 m ueber 1.18 m bei [3.21, 21.46, 27.75] (Foto eigen__IMG_20261106_113231)",
+   "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
   }
  ]
 }
