@@ -2738,6 +2738,19 @@
    "wert": 0.5,
    "beleg": "01.12.2026 TOR42 (Kette 1201c Schlitz f01 Sued u -3,05 z 34,3 fehlt): Homographie-Mosaik ortho_f01_fein.png lag oben 0,24-0,31 m (Schlitze, Zifferblatt) neben den Einzelfotos (fein.json Eckversatz 0,73-0,98 m). Suchumkreis 0,5 m = gemessener Versatz + Rand; ANNAHME Obergrenze (groesser faengt Nachbarloecher gleicher Form ein; zusaetzlich nur eindeutiger Umkreis = genau eine dunkle Komponente je Foto). Test tests/test_schlitze_lokal_versatz.py",
    "wirkung": "Gestalt: Lage/Bau kleiner Oeffnungen (Kasten nachausgerichtet, Urteil Formfamilie/Mehrheit unveraendert); Quelle Einzelfoto-Kanten"
+  },
+  "tools/oeffnung_bauart.py:WERKSTEIN_FORM_MAX": {
+   "klasse": "A",
+   "wert": 1.08,
+   "beleg": "Definition Werkstein (01.12.2026, TOR44): Umfang/konvexe Huelle eines Quaders/Keilsteins 1,00, Bogensteins (Viertelring r 0,40/0,65) 1,03, Haken-/Ohrensteins (L mit Ohr bis zur halben Steinbreite) 1,068 - nachgerechnet in tools/test_steinteilung_werkstein.py Teil A",
+   "wirkung": "Werkstein-Pruefung der Steinteilung (Formanteil der Grenze)"
+  },
+  "tools/oeffnung_bauart.py:WERKSTEIN_UMFANG_MAX": {
+   "klasse": "C",
+   "wert": 1.12,
+   "beleg": "nur Rueckfall ohne Lochmaske (Bau aus aelteren Fensterlisten): FORM_MAX 1,08 + Digitalisierung 0,04 (synthetische Steine 1-cm-Raster/approxPolyDP 1,5 cm <= 1,05); Kettensteine 1201c mit Fransen 1,16-1,64 (fenster_f03_2 STUFIGER ALS BESTAND, Ecken/m 1,0 -> 6,3)",
+   "wirkung": "Steinteilung verworfen -> Gewaende als ein Umriss-Prisma (keine Steine); nie mehr Gestalt",
+   "herleitung": "tools/oeffnung_bauart.py:werkstein_grenze"
   }
  },
  "weitere": [

@@ -305,6 +305,27 @@ def ausladung_kappa(fotos, rast, kanten, F, versatz, rel=None):
             # Scheinsteigung d 0,742. Stoermaske aendert nichts (0 % Stoerer im Band). Kantenhoehen je Foto uneinig = keine Kante, kein kappa.
             K["kappa"] = dict(fehler=f"Kantenhoehe je Foto uneinig (Residuen-MAD {mad_:.3f} m > {KAPPA_RESID_MAX}, z_beob {min(Y):.2f}..{max(Y):.2f}) - Kante springt zwischen Fugen", fotos=len(X), d_verworfen=round(f["d"], 3)); continue
         K["kappa"] = dict(d=round(f["d"], 3), streuung=round(f["streuung_d"], 3), z=round(f["a"], 3), fotos=int(f["n"]), spanne=round(sp, 3), resid_mad=round(mad_, 3))
+    kappa_nachbar_pruefen(kanten)
+
+
+def kappa_nachbar_pruefen(kanten, toleranz=Z_BIN):
+    """01.12.2026 (TOR45, Kette 1201c Nord f00): kante_im_foto sucht +-0,3 m um die Kante und nimmt den naechsten STARKEN Sprung - ist die eigene Kante schwach
+    (Phantom im Sweep: Eckquaderkoepfe ueber dem Gesims, glatter Putz), findet sie die starke NACHBARKANTE. Die kappa-Gerade liefert deren Hoehe (Achsenabschnitt
+    a = Kantenhoehe auf der Wand): Kante z 27,907 -> kappa z 27,683 = Gesimskante z 27,695 (deren eigenes kappa 27,684). Ihr d (0,141) wurde als Ausladung
+    der Phantomkante gebaut -> Gesims 27,695..27,977 im Putz statt am Band 27,5..27,7. Regel (ohne neue Schwelle): liegt der kappa-Achsenabschnitt weiter als
+    eine Sweep-Hoehenzeile (Z_BIN) von der eigenen Kante und NAEHER an einer anderen Kante derselben Wand (u-Ueberlappung), gehoert der Beleg der Nachbarkante ->
+    kappa dieser Kante = fehler (kein Beleg), die Kante bleibt beim Sweep-Urteil (ausladung_entscheiden)."""
+    for K in kanten:
+        kp = K.get("kappa") or {}
+        if "z" not in kp or "d" not in kp: continue
+        a, eigen = float(kp["z"]), abs(float(kp["z"]) - float(K["z"]))
+        if eigen <= toleranz: continue
+        nb = [x for x in kanten if x is not K and ueberlapp(K, x)]
+        if not nb: continue
+        n_ = min(nb, key=lambda x: abs(float(x["z"]) - a))
+        if abs(float(n_["z"]) - a) < eigen:
+            K["kappa"] = dict(fehler=f"kappa misst die Nachbarkante z {float(n_['z']):.3f} (Parallaxe-Hoehe {a:.3f}, eigene Kante {float(K['z']):.3f}) - kein Beleg dieser Kante",
+                              fotos=kp.get("fotos"), z_fremd=round(a, 3), d_verworfen=kp.get("d"))
 
 
 NCC_LOG = []             # (schwelle, annahme) je Parallaxe-Messung dieses Laufs
@@ -460,6 +481,10 @@ def ausladung_entscheiden(K, dmin):
     if abs(K["w_med"]) < dmin and K["w_q75"] - K["w_q25"] < 2 * dmin:
         K.update(ausladung=0.0, ausladung_aus=f"Sweep flach (Median {K['w_med']:+.3f}, IQR {K['w_q75'] - K['w_q25']:.3f})", zustand="flach"); return
     kp = K.get("kappa") or {}
+    if "z_fremd" in kp:
+        # 01.12.2026 TOR45 (kappa_nachbar_pruefen): die Einzelfotos sehen an dieser Hoehe keine eigene Kante, sondern die Nachbarkante -> nicht 'unbestimmt'
+        # (sonst baut ausladung_uebertragen das Profil einer anderen Wand auf das Sweep-Phantom: Nord z 27,91 bekam von f03 ein 1,13-m-Gesims), sondern 'nachbar'.
+        K.update(ausladung=None, ausladung_aus=str(kp.get("fehler", "kappa misst die Nachbarkante")), zustand="nachbar"); return
     if "d" in kp:
         d_, s_ = kp.get("d_wand", kp["d"]), kp["streuung"]
         iqr_ = max(K["w_q75"] - K["w_q25"], 1e-3)
