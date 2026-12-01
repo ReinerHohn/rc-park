@@ -1,4 +1,4 @@
-# Werkzeuge: sfm_mapper (65)
+# Werkzeuge: sfm_mapper (66)
 - `tools/ansichten_foto_paare.py` [seg] ansichten_foto_paare.py - FUER JEDES MODELL: Kantenbild des Modells aus den kalibrierten Kameras NEBEN dem Foto, ueber alle Blickrichtungen UND Hoehenwinkel (von oben, eben, von un
 - `tools/bedarf_kamerawahl.py` [-] bedarf_kamerawahl.py - KAMERAWAHL NACH BEDARF JE WAND/ZONE (29.11.2026, Befund Kette 1129b schwabentor-1122). Synonyme: Fotoauswahl, Bildwahl, Kamerawahl, Bedarfsdeckung, Deckel, m
 - `tools/bildsuche_paare.py` [seg] bildsuche_paare.py <bilder-ordner> --aus <paare.txt> [--k 40] [--liste namen.txt] [--pruefen-db <db>]

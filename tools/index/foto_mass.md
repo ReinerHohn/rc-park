@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (132)
+# Werkzeuge: foto_mass (134)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
@@ -13,6 +13,7 @@
 - `tools/dach_aus_luftbild.py` [seg] dach_aus_luftbild.py — HARTES MODUL: Dachstruktur direkt aus dem DOP-LUFTBILD ableiten (generell). Idee: die Dachfläche (DOP) in den Modell-Frame warpen → DISTANZTRANSFORMATION zum
 - `tools/dach_veto_fototor.py` [-] dach_veto_fototor.py - FOTO-TOR DES DOM1-VETO-ZUGS der Foto-Dachflaeche + RAHMENBEFUND (Hoehenversatz bei gleicher Gestalt), 25.11.2026 nachts. Verwandt/Vorlaeufer: tools/dachflaec
 - `tools/drehkoerper_aus_fotos.py` [seg] drehkoerper_aus_fotos.py - DREHKOERPER (Haube, Kegeldach, Rundturm-Schaft) aus FOTO-SILHOUETTEN mit den SfM-Kameras: gemeinsame Bausteine (23.11.2026).
+- `tools/durchfahrt_innen_fotos.py` [seg] durchfahrt_innen_fotos.py - INNENFORM einer Tordurchfahrt aus FOTOS, die hineinsehen (30.11.2026, Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe gebaut, Fotos 113451/113459
 - `tools/ebenen_masse.py` [-] ebenen_masse.py - MASSE eines Vorbaus aus den dichten triangulierten Fotokanten seiner Ebene (21.11.2026, Kettenstufe 'bauplan', Schritt 2 der Schleife).
 - `tools/flaechen_gegen_netz.py` [seg] flaechen_gegen_netz.py - "Geraffel"-Melder (Nutzeridee 2026-11-07): Im FOTO sind Fenster-/Wandflaechen einfarbig, im 3D-Netz sind dort Beulen. Ablauf je Foto (K-Kamera wie foto_dif
 - `tools/flaechen_mass.py` [seg] flaechen_mass.py - FLAECHENMASS (Spec modelle/archiv/SPEC_FLAECHENMASS.md, Nutzerentscheid 11.11.): Formvergleich ueber FLAECHEN statt Kanten.
@@ -131,3 +132,4 @@
 - `tools/zonen_detailbild.py` [seg] zonen_detailbild.py - DETAILBILD je Messzone: Foto | Modell A | Modell B | ... aus denselben SfM-Kameras (30.11.2026, Wandzonen-Runde V3-Rezept). Verwandt: tools/neben_details.py (
 - `tools/zusatzfotos_lightglue.py` [col] zusatzfotos_lightglue.py - Zusatzfotos, die mit SIFT nicht registrierten, mit ALIKED+LightGlue nachmatchen und neu registrieren (2026-11-06, Register CY).
 - `tools/zylinder_mass.py` [seg] zylinder_mass.py <objekt.json> --achse x y --radius r --mess FOTO u v [--mess FOTO u v ...] [--tri FOTO u v FOTO u v] - Punkte auf einem RUNDEN Bauteil messen.
+- `tools/zylinder_oeffnung_mass.py` [seg] zylinder_oeffnung_mass.py <objekt.json> --koerper <koerper_auto.json> --id rund0 --az a0 a1 --z z0 z1 --stl modell.stl --aus <dir> [--fotos auto|a,b] - OEFFNUNG (Tuer/Fenster) in e

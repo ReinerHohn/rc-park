@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (179)
+# Werkzeuge: sonstige (183)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -13,6 +13,7 @@
 - `tools/befund_status.py` [-] befund_status.py - BEFUND-STATUSDATEI: jeder maschinelle Befund braucht binnen 24 h eine Entscheidung (30.11.2026, Selbstverbesserung). WARUM: Nutzer 30.11. "Wenn der blinde Pruefe
 - `tools/befundliste.py` [seg] befundliste.py <objekt.json> [--daten DIR] [--bericht B.json --ab-schritt N] [--log L --ab-zeile N] [--neben BILD ...] [--aus audit/befunde.json] [--kachel 30] BEFUNDLISTE (22.11.2
 - `tools/bestand_zone_neu.py` [-] bestand_zone_neu.py - EINE eingefrorene Bestand-Zone neu einfrieren (Kasten aus der Erkennung), NUR mit Nutzerfreigabe (26.11.2026). Anlass: Bestand-Tor schwabentor-1122 Lauf 1122z
+- `tools/bestandsschutz.py` [-] bestandsschutz.py - BESTANDSSCHUTZ generisch: eine WEICHE Regel (Farbe, Mehrheit, Rangfolge/Anzahl-Kappe, Teilueberlappung mit einer Ausschlusszone) darf ein Bauteil des besten Sta
 - `tools/betrachter_note.py` [-] betrachter_note.py - Betrachter-Note (SPEC_BETRACHTER_NOTE, Nutzer 11.11.): Prozent der fuer das Auge SICHTBAREN Merkmale, die stimmen. Zwei Stufen: Besucher (Sichtschwelle 0,25 m 
 - `tools/brennweite_schaerfe.py` [col] brennweite_schaerfe.py <sparse-modell> [--aus bericht.json] [--liste datei.txt] [--sperrliste datei.txt --vereinen liste.txt ...] [--weich 4] [--unbestimmt 10]
 - `tools/brennweite_waehlen.py` [-] brennweite_waehlen.py - Pixel-Brennweite eines Einzelfotos aus EXIF herleiten und durch das Foto-GPS absichern (18.11.2026). Anlass Martinstor K-061: EXIF 9,855 mm, Bild 3601x2757 
@@ -55,6 +56,7 @@
 - `tools/kaufhaus_bauplan.py` [-] kaufhaus_bauplan.py — bemaßter Bauplan Historisches Kaufhaus Freiburg, aus dem Frontalfoto vermessen (Referenz Traufe 9,7 / First 21,4 m = LOD2 amtlich). Front-Ansicht + Querschnit
 - `tools/kaufhaus_measured.py` [gen] kaufhaus_measured.py — Historisches Kaufhaus Freiburg, FEIN vermessen aus den hochauflösenden Frontalen/Detailfotos (kh_front2025b, kh_fenster, kh_erker) gegen Referenz Traufe 9,7 
 - `tools/kein_durchlass.py` [-] kein_durchlass.py - KEIN DURCHLASS: ein Status 'konflikt' / 'nicht geprueft' / 'uebersprungen' / 'ohne Referenz' / 'nicht gemessen' / 'kein Urteil' / 'ohne Urteil' in einer Stufe d
+- `tools/kette_codestand.py` [-] kette_codestand.py [--wurzel DIR] [--ziel NAME] [--json] - CODESTAND-PREFLIGHT der Kette: Git-Stempel + Zweig-Sperre (28.11.2026). Anlass: Kette 1128e/1128f liefen aus `main` OHNE 
 - `tools/kette_grenze.py` [-] kette_grenze.py - BEWEIS "MAXIMAL BESCHLEUNIGT?" fuer einen Kettenlauf (29.11.2026, Nutzer: "Beweise, dass wir die Kette maximal beschleunigt haben."). Synonyme: kritischer Pfad, u
 - `tools/kette_preflight.py` [-] kette_preflight.py <ziel> [<quelle>] [--stufen bauen,kanten,...] - PREFLIGHT der Gesamtkette VOR der ersten Stufe (< 1 min, nur CPU, schreibt nichts). Verwandt/Vorlaeufer: GENERATO
 - `tools/kette_probe_ns.sh` [sh] kette_probe_ns.sh grund | LAUF [gesamtkette-Argumente ...] VOLLER KETTENLAUF AUF EINER KOPIE, mit den ECHTEN Pfaden (30.11.2026, Laufzeit Phase 2: Spur-Lauf + Bitgleich-Laeufe Schw
@@ -178,3 +180,5 @@
 - `tools/zier_3d.py` [-] zier_3d.py - Bild-zu-3D fuer Zierteile (Figuren ...) aus zier_ausschnitt.py (2026-11-05).
 - `tools/zier_ausschnitt.py` [seg] zier_ausschnitt.py - Ausschnitte erkannter Zierteile (Figuren, Wappen ...) in VOLLER Fotoaufloesung aus den Originalfotos (2026-11-05).
 - `tools/zswap_an.sh` [sh] zswap_an.sh [an|aus|stand] - komprimierte Auslagerung im Arbeitsspeicher (zswap) vor der Auslagerungsdatei auf der SSD. Grund (Nutzer 20.11.2026, modelle/HARDWARE_STAND_2026-11-20.
+- `tools/zweige_inventur.py` [-] zweige_inventur.py [--wurzel DIR] [--basis origin/main] [--aus PREFIX] [--tage 14] [--allowlist DATEI] - ZWEIG-INVENTUR: was ist NICHT in main? (28.11.2026) Anlass (Nutzer 28.11.: 
+- `tools/zweige_sichern.sh` [sh] zweige_sichern.sh [--plan] [--seit YYYY-MM-DD] [--alle] - ZWEIG-SICHERUNG (28.11.2026, Nutzer: "Ich will nichts verlieren"): pusht jeden lokalen Zweig mit eigenen Commits, die nich

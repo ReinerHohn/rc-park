@@ -4,7 +4,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 
 ## Regeln, Methode, Vorlagen
 - `modelle/KI_AUFRAEUMEN_2026-11-20.md` (3 kB) KI-konformes Aufraeumen (20.11.2026)
-- `modelle/LIZENZ_WERKZEUGE.md` (38 kB) Lizenz-Register: Werkzeuge und Daten (für späteren Verkauf der Bausätze) -> Inhalt `modelle/inhalt/LIZENZ_WERKZEUGE.md` (19 Abschnitte)
+- `modelle/LIZENZ_WERKZEUGE.md` (39 kB) Lizenz-Register: Werkzeuge und Daten (für späteren Verkauf der Bausätze) -> Inhalt `modelle/inhalt/LIZENZ_WERKZEUGE.md` (20 Abschnitte)
 - `modelle/METHODE_EBENEN_BAUPLAN.md` (9 kB) Methode: Bauplan je Ebene und Abweichungsschleife (ab 21.11.2026)
 - `modelle/METHODE_MASSTABELLE.md` (13 kB) METHODE: Masstabelle + generischer Pruefstand (das Rueckgrat jeder Modellerzeugung aus Daten)
 - `modelle/METHODE_MESSEN_DANN_BAUEN.md` (26 kB) Methode: Detail messen, Kurve anpassen, dann bauen (Ergaenzung zu VORLAGE_BAUTEIL_RUNDE.md) -> Inhalt `modelle/inhalt/METHODE_MESSEN_DANN_BAUEN.md` (10 Abschnitte)
@@ -32,7 +32,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md` (3 kB) SPEC: Gestalt nur aus Fotokanten (Nutzer 28.11.2026: "das ging unter, obwohl es in der CLAUDE.md stand")
 
 ## Versuche, Sackgassen
-- `modelle/NICHTS_GEBRACHT.md` (167 kB) Sackgassen (nicht doppelt versuchen) - Kaufhaus, Wolke -> Netz, Stand 7.11.2026 -> Inhalt `modelle/inhalt/NICHTS_GEBRACHT.md` (297 Abschnitte)
+- `modelle/NICHTS_GEBRACHT.md` (168 kB) Sackgassen (nicht doppelt versuchen) - Kaufhaus, Wolke -> Netz, Stand 7.11.2026 -> Inhalt `modelle/inhalt/NICHTS_GEBRACHT.md` (298 Abschnitte)
 - `modelle/VERSUCHSREGISTER_MARTINSTOR.md` (340 kB) Versuchsregister Martinstor – was schon probiert wurde (nicht wiederholen) -> Inhalt `modelle/inhalt/VERSUCHSREGISTER_MARTINSTOR.md` (143 Abschnitte)
 
 ## Recherchen
@@ -45,7 +45,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 ## Logbuecher
 - `modelle/LOGBUCH_GIEBEL_OST_KREIS1_2026-11-10.md` (1 kB) Logbuch Kreis1 Fehlteil fk_+16_+0_+26 (Ost-Staffelgiebel), 2026-11-10
 - `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (74 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (37 Abschnitte)
-- `modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md` (12 kB) Logbuch Kette Laufzeit 29.11.2026 (Nutzer: "Zeit ist das Allerwichtigste", "Beweise, dass wir die Kette maximal beschleunigt haben")
+- `modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md` (13 kB) Logbuch Kette Laufzeit 29.11.2026 (Nutzer: "Zeit ist das Allerwichtigste", "Beweise, dass wir die Kette maximal beschleunigt haben")
 - `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (225 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (66 Abschnitte)
 - `modelle/LOGBUCH_STOERMASKE_2026-11-29.md` (5 kB) Logbuch Störmaske in Messung und Formstufe, 29.11.2026 (Agent im Worktree, nur Code + synthetische Tests)
 - `modelle/LOGBUCH_UHR_VEKTOR_2026-11-29.md` (8 kB) Logbuch Turmuhr als Vektor-Baukasten mit Rueckprojektions-Tor, 29.11.2026 (Agent im Worktree)
@@ -78,7 +78,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/PIPELINE_H0.md` (19 kB) Pipeline: beliebiges Objekt → druckfertiges H0-Modell (1:87) -> Inhalt `modelle/inhalt/PIPELINE_H0.md` (18 Abschnitte)
 - `modelle/PIPELINE_KOMPLETT_2026-11-07.md` (23 kB) RC-Park – Kaufhaus Freiburg: Pipeline-Review und Arbeitsplan -> Inhalt `modelle/inhalt/PIPELINE_KOMPLETT_2026-11-07.md` (30 Abschnitte)
 - `modelle/PIPELINE_LERNREGISTER.md` (7 kB) Pipeline-Lernregister (objektübergreifend)
-- `modelle/PLAN_HANDMODELL_IN_KETTE.md` (25 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab") -> Inhalt `modelle/inhalt/PLAN_HANDMODELL_IN_KETTE.md` (17 Abschnitte)
+- `modelle/PLAN_HANDMODELL_IN_KETTE.md` (26 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab") -> Inhalt `modelle/inhalt/PLAN_HANDMODELL_IN_KETTE.md` (17 Abschnitte)
 - `modelle/PLAN_NACHT_2026-11-21.md` (7 kB) Nachtplan 21./22.11.2026 – Schwabentor fertig aus der Kette (für einfache Agenten)
 - `modelle/PROOF_H0_TEIL_FUER_TEIL.md` (20 kB) PROOF: Beleg-Buch zu `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (Skill `spec build`, ab 29.11.2026) -> Inhalt `modelle/inhalt/PROOF_H0_TEIL_FUER_TEIL.md` (9 Abschnitte)
 - `modelle/PROTOKOLL_VALIDATOR.md` (18 kB) Protokoll: Einheitlicher vollautomatischer Modell-Validator
@@ -95,4 +95,4 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/WIDERSPRUECHE.md` (2 kB) Widerspruchsliste: gleiche Groesse, verschiedene Werte (mit Status)
 
 ## Objekte (modelle/<objekt>/: objekt.json, masstabelle.json, MASSNACHWEIS.md, audit/)
-`_dv_schwabentor-1122_1002854`, `_dv_schwabentor-1122_700333`, `_dv_schwabentor-1122_701679`, `_dv_schwabentor-1122_702795`, `_dv_schwabentor-1122_997141`, `_dv_schwabentor-1122_999438`, `hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_grob3`, `martinstor`, `martinstor_gk`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`, `schwabentor-1122`
+`hg_tv9o`, `hg_tv9p`, `hg_tv9v`, `hg_tv9y`, `hg_tvac`, `kaufhaus`, `kaufhaus_gk`, `kaufhaus_grob3`, `martinstor`, `martinstor_gk`, `martinstor_torbau`, `ober_tvdr`, `schwab_auto`, `schwab_nachbar`, `schwab_v3`, `schwabentor`, `schwabentor-1120`, `schwabentor-1122`
