@@ -972,6 +972,10 @@ def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
 def flaeche_w(koerper, W, u, z, w_aussen=1.0, w_innen=-1.0, schritt=0.002, halb=0.05):
     """Lage der Koerperflaeche vor der Wandebene W an (u, z): aeusserste Tiefe w, bei der ein Stab (2*halb breit/hoch) von w bis w_aussen den Koerper trifft
     (Halbierung, wie fassaden_kette.koerper_flaeche). None, wenn bis w_innen nichts getroffen wird (Loch, Oeffnung)."""
+    # 01.12.2026 LAUFZEIT (Profil 30.11.: linien_aus_json 15-22 s, 1258 x 'koerper ^ Stab' gegen den ganzen 700k-Dreieck-Koerper): erst EINMAL den Stab
+    # w_innen..w_aussen ausschneiden, die Halbierung schneidet nur noch dieses Stueck (alle Staebe liegen darin -> gleiche Schnittmenge, gleiche Entscheidungen).
+    # FLAECHE_W_GANZ=1 = alter Weg (Bitgleich-Gegenprobe).
+    if os.environ.get("FLAECHE_W_GANZ") != "1": koerper = koerper ^ W.kasten(u - halb, u + halb, z - halb, z + halb, w_innen, w_aussen)
     def trifft(w): return (koerper ^ W.kasten(u - halb, u + halb, z - halb, z + halb, w, w_aussen)).volume() > 1e-7
     if trifft(w_aussen - schritt) or not trifft(w_innen): return None
     lo, hi = w_innen, w_aussen
