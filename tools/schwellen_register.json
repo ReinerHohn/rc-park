@@ -215,6 +215,12 @@
    "wirkung": "Konsolen-Konflikt und Beleg-Schwelle",
    "herleitung": "tools/ebenen_masse.py:konsolen_konsistenz"
   },
+  "tools/ebenen_masse.py:KONSOLE_B": {
+   "klasse": "B",
+   "wert": [0.15, 0.9],
+   "beleg": "ANNAHME (seit 24.11. als Literal im Konsolenfilter, 01.12. benannt): Breite eines Konsolen-Stuecks auf der Konsolenlinie. Laufwerte 1122/1201a: Rohstuecke 0,40-0,75 m, Kerne 0,13-0,33 m; Obergrenze 0,9 < 0,6 x Konsolenabstand 1,56; sollte aus dem Konsolenabstand hergeleitet werden. Wirkt auch in konsolenreihe (Linie mehrheitlich aus Stuecken dieser Breite = Konsolenreihe, keine Kastenkante) und stuecke_teilen",
+   "wirkung": "Konsolen-Stuecke, Kastenunterkante (Konsolenreihe), Teilung breiter Stuecke"
+  },
   "tools/hoehen_angleich.py:TT_VERSATZ": {
    "klasse": "A",
    "wert": 0.3,

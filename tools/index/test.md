@@ -1,4 +1,4 @@
-# Werkzeuge: test (380)
+# Werkzeuge: test (381)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -104,6 +104,7 @@
 - `tools/test_fusion_vorab.py` [-] Test tools/fusion_vorab.py (24.11.2026, Laufzeit 1122z: dichte Wolke je Lauf ZWEIMAL fusioniert, 470 s + 445 s). Ersatzwerkzeuge zaehlen die Fusionsaufrufe (keine echte Fusion, kei
 - `tools/test_galerie_dichte_kanten.py` [-] test_galerie_dichte_kanten.py [--alt] - synthetischer Test (25.11.2026, Nutzerbefund nach Kamerawahl je Zone: "Neu ist schlechter" - dicke Klotz-Pfosten unter der Galerie und eine 
 - `tools/test_galerie_knaggen_pfosten.py` [-] test_galerie_knaggen_pfosten.py - fester Test (26.11.2026) fuer ebenen_masse.knaggen_pfosten (Galerie-Pfosten aus Kanten + Knaggen). Verwandt/Vorlaeufer: tools/test_vorbau_pfosten.
+- `tools/test_galerie_konsolenreihe.py` [-] test_galerie_konsolenreihe.py - fester Test (01.12.2026) fuer ebenen_masse: Kastenkante vs. Konsolenreihe, geteilte Konsolenstuecke, flache Schein-Knagge. Anlass Bestand-Tor Lauf 1
 - `tools/test_galerie_punkte.py` [gen] test_galerie_punkte.py - synthetisch, CPU, Sekunden (29.11.2026, V3-Rezept Holzgalerie Nord Schwabentor in der Kette). Befund Stand 032940 (audit/neben_detail_vorbau_f00.jpg): Kett
 - `tools/test_galerie_querschnitt.py` [gen] Test (25.11.2026, Befund Kette 1122zd Schwabentor; Verwandt: test_vorbau_keine_treppe.py, test_vorbau_pfosten.py, test_vordach_ohne_kasten.py, test_koerper_schleife.py). Bild audit
 - `tools/test_generator_elemente_schleife.py` [gen] test_generator_elemente_schleife.py - BEWEIS (bekannte Wahrheit) fuer generator_elemente_schleife.py. Synthetisch, ohne Fotos (Foto-Tor = eigener Lauf auf Kaufhaus). A Wahrheit = H

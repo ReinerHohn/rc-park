@@ -1,0 +1,32 @@
+{
+ "id": "M-eigen__IMG_20261106_113015-001",
+ "foto": "eigen__IMG_20261106_113015",
+ "kamera": "K-eigen__IMG_20261106_113015",
+ "ebene": "0.99956,0.029656,0=3.654",
+ "name": "Gesims Nord f00 Hoehe (Band unter der Uhr, Ober- bis Unterkante)",
+ "mess_px": [
+  1300.0,
+  1653.0,
+  1300.0,
+  1674.0
+ ],
+ "P1": [
+  3.304,
+  11.849,
+  27.74
+ ],
+ "P2": [
+  3.304,
+  11.852,
+  27.502
+ ],
+ "dz": -0.238,
+ "dy": 0.003,
+ "dx": -0.0,
+ "abstand": 0.238,
+ "z1": 27.74,
+ "z2": 27.502,
+ "unsicherheit_rel": 0.0037,
+ "unsicherheit_m": 0.046,
+ "massstab_von": "Kamera K-eigen__IMG_20261106_113015 aus amtlichen Ankern (LoD2/DOM1/Dokument), Ebene 0.99956,0.029656,0=3.654 (+-0.3 m)"
+}
