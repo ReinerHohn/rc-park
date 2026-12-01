@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import foto_diff as FD, fehlteile_finden as FF, render_kern as RK, teil_fotoform as TF
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ARBEIT_STD = "/media/oem/scan/rc-park_tmp/formfamilie"
+ARBEIT_STD = __import__("pfade").cache_ordner("formfamilie")
 PANEL = 880           # lange Seite je Bildhaelfte (Paar <= ~1800 px breit)
 RAND = 0.30           # Rand um die projizierte Teilbox
 MIN_WINKEL = 25.0     # Grad Unterschied der Blickrichtungen

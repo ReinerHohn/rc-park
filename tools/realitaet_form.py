@@ -20,7 +20,7 @@ import formfund_pruefen as FFP
 import foto_lokal as FL
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE_STD = "/media/oem/scan/rc-park_tmp/formnote"
+CACHE_STD = __import__("pfade").cache_ordner("formnote")
 PROMPT_VERSION = "v2"
 PANEL = 620
 MIN_SICHT = FP.MIN_SICHT

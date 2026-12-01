@@ -241,7 +241,7 @@ def main(argv=None):
     SIG = None
     if a.sigma_fest == "an":
         if os.environ.get("TFF_LANGSAM") == "1": raise SystemExit("TFF_LANGSAM=1 geht nur mit --sigma_fest aus")
-        sd = a.sigma_dir or os.path.join("/media/oem/scan/rc-park_tmp/fotoform_cache" if os.path.isdir("/media/oem/scan") else tempfile.gettempdir(), "sigma_" + a.objekt); os.makedirs(sd, exist_ok=True)
+        sd = a.sigma_dir or os.path.join(__import__("pfade").cache_ordner("fotoform_cache") if os.path.isdir("/media/oem/scan") else tempfile.gettempdir(), "sigma_" + a.objekt); os.makedirs(sd, exist_ok=True)
         rp = os.path.join(sd, "ref.stl")
         if not os.path.exists(rp):   # erster Lauf friert das aktuelle Haupt-STL ein (atomar; wer zuerst kommt, gewinnt - danach nie wieder aendern)
             tp_ = rp + f".{os.getpid()}.tmp"; _sh0 = __import__("shutil"); _sh0.copyfile(stl, tp_)

@@ -15,13 +15,14 @@ SCHALTER: RCPARK_STOERMASKE=an|aus (Standard an; aus = alter Weg, A/B). Ohne Mas
 Rohmasken (Rahmen = Originalfoto, nicht entzerrt) fuer die Formstufe: RCPARK_STOERMASKE_ROH=<ordner> mit <foto ohne Endung>.png
 (Kettenstufe 'stoermaske' in gesamtkette.py, tools/foto_stoermaske.py --roh). Test: tools/test_stoer_sicht.py.
 """
-import os, json
+import os, sys, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, cv2
 
 # Mehrheitsdefinition (wie ebene_sicht POSE_MEHRHEIT, rund_aus_umriss PROBE_OEFFNUNG_ANTEIL): ein Foto urteilt ueber eine Zone nur, wenn es die
 # Mehrheit ihres sichtbaren Bereichs nach der Maske noch sieht - sonst bestimmt die Maske mehr als das Foto. Register tools/schwellen_register.json.
 SICHT_MIN = 0.5
-CACHE = "/media/oem/scan/rc-park_tmp/stoermaske"   # wie tools/foto_stoermaske.CACHE (dort ohne torch-Import nicht ladbar ist hier nichts noetig)
+CACHE = __import__("pfade").cache_ordner("stoermaske")   # wie tools/foto_stoermaske.CACHE (dort ohne torch-Import nicht ladbar ist hier nichts noetig)
 
 
 def modus():
@@ -80,7 +81,7 @@ def maske_entzerren(stoer_roh, kk):
 
 
 def bericht_schreiben(pfad, B):
-    try: json.dump(B, open(pfad, "w"), ensure_ascii=False, indent=1)
+    try: __import__("pfade").json_wenn_anders(pfad, B)   # 01.12.2026: nur bei Inhaltsaenderung
     except OSError as e: print(f"WARNUNG: Stoermasken-Bericht {pfad} nicht geschrieben ({e})", flush=True)
 
 
