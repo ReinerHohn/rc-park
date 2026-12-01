@@ -19,6 +19,9 @@ ARTEN je Aussenverweis (aussenverweise()):
   verknuepft  - liegt unter einer erklaerten Nur-Lese-Verknuepfung des Standes (bauteil_schleife.DATEN_VERKNUEPFT: daten/pipe, fotos, video_frames) -> erlaubt, gezaehlt
   tot         - Ziel existiert nicht -> auf <stand>/aussen/... umgeschrieben (kann nie wieder still live werden)
   ordner      - Ordner ausserhalb ohne Fingerabdruck -> offen
+  veraltet    - (01.12.2026) Alt-Stand hielt ein Bild in einem Werkzeug-Ausgabeordner (ist_erzeugt: audit*/abweichungen*) als 'fest'; es wurde seitdem
+                ueberschrieben -> offen; schliessen biegt den Verweis laut ins Leere unter aussen/ (wie 'nach dem Laufende geaendert'). Unveraendert -> kopieren.
+                Neue Staende: Ausgabebilder sind nie 'fest', sondern werden kopiert (Fingerabdruck haelt nur, was kein Lauf an Ort neu schreibt).
 GESCHLOSSEN = keine offenen Verweise (abgebildet/kopieren/tot/ordner) und jeder Fingerabdruck stimmt.
 NACH DEM LAUFENDE geaenderte Aussendatei (schliessen nur_bis): wird NICHT kopiert (kaeme aus heutiger Lage, nicht vom Laufzeitpunkt), Verweis zeigt unter aussen/ ins
 Leere, Liste laut im Bericht + aussen.json 'nach_laufende_nicht_uebernommen' (ein Teilbau, der sie braucht, scheitert sichtbar statt still heute zu lesen).
@@ -37,9 +40,22 @@ AUSSEN_MAX_ANTEIL = 1.0
 MAX_RUNDEN = 12
 
 
+# 01.12.2026 (Kurzkette 1201j/k VERWEIGERT, stand_20261201_050348: 69 'fest' mit geaendertem Fingerabdruck): Werkzeug-AUSGABEORDNER. Ein Bild darunter ist
+# kein Foto, sondern ein Anzeige-/Auditbild, das JEDER spaetere Lauf an Ort neu schreibt (merge_probe34/.../audit/foto_auftrag.png, kette_integ/.../audit/
+# freiraum_fehl_*.jpg, <daten>/abweichungen/kette/bilder/b001.jpg). Als 'fest' (Fingerabdruck) wurde der Stand beim naechsten Lauf irgendwo still OFFEN.
+# Klasse: Ordner-Bestandteil beginnt mit einem dieser Praefixe (gesamtkette/abweichung_*: --aus <...>/abweichungen, alle Pruefwerkzeuge: modelle/<obj>/audit*).
+ERZEUGT_ORDNER_PRAEFIX = ("audit", "abweichungen")
+
+
+def ist_erzeugt(p):
+    """Liegt p in einem Werkzeug-Ausgabeordner (ERZEUGT_ORDNER_PRAEFIX)? Dann wird es von spaeteren Laeufen ueberschrieben -> kopieren, nie Fingerabdruck."""
+    return any(t.lower().startswith(ERZEUGT_ORDNER_PRAEFIX) for t in os.path.normpath(p).split(os.sep)[:-1])
+
+
 def ist_foto(p):
-    """Standard-Praedikat 'unveraenderlich': Fotodatei (Originale/Videobilder/Bilder werden nicht an Ort ueberschrieben - der Fingerabdruck prueft es)."""
-    return p.lower().endswith(FOTO_ENDUNG)
+    """Standard-Praedikat 'unveraenderlich': Fotodatei (Originale/Videobilder/Bilder werden nicht an Ort ueberschrieben - der Fingerabdruck prueft es).
+    Bilder in Werkzeug-Ausgabeordnern (ist_erzeugt) sind KEINE Fotos: sie werden kopiert (01.12.2026)."""
+    return p.lower().endswith(FOTO_ENDUNG) and not ist_erzeugt(p)
 
 
 def _unter(p, wurzel):
@@ -146,8 +162,8 @@ def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto):
     V, unpruefbar = verweise(stand)
     vk_stand = [os.path.join(stand, r) for r in verknuepft if os.path.islink(os.path.join(stand, r))]
     vk_ziele = [os.path.realpath(x) for x in vk_stand]
-    FA = {}
-    try: FA = json.load(open(os.path.join(stand, "aussen.json"))).get("fest") or {}
+    FA = {}; GR = set()
+    try: AJ = json.load(open(os.path.join(stand, "aussen.json"))); FA = AJ.get("fest") or {}; GR = set(AJ.get("zu_gross_nicht_kopiert") or [])
     except (OSError, ValueError): pass
     A = []
     for v in V:
@@ -160,6 +176,12 @@ def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto):
         z = _abbilden(p, abbildung)
         if z is not None: A.append(dict(v, art="abgebildet", ziel=z, groesse=0)); continue
         da = os.path.exists(p)
+        if p in FA and p not in GR and not (FA[p] or {}).get("ordner") and p.lower().endswith(FOTO_ENDUNG) and ist_erzeugt(p):
+            # Alt-Stand (vor 01.12.2026): Ausgabebild als 'fest' festgehalten. Unveraendert -> jetzt kopieren; geaendert -> Inhalt vom Laufzeitpunkt ist weg
+            # ('veraltet', offen; schliessen biegt den Verweis laut ins Leere unter aussen/ wie eine nach dem Laufende geaenderte Datei).
+            if da and FA[p] == fingerabdruck(p): A.append(dict(v, art="kopieren", groesse=_groesse(p), ziel=aussen_ziel(stand, p), war_fest=True))
+            else: A.append(dict(v, art="veraltet", groesse=_groesse(p), ziel=aussen_ziel(stand, p)))
+            continue
         if p in FA or (da and os.path.isfile(p) and fest(p)):
             fa = FA.get(p); A.append(dict(v, art="fest", groesse=_groesse(p), fingerabdruck_ok=(da and fa == fingerabdruck(p)) if fa else None)); continue
         if not da: A.append(dict(v, art="tot", groesse=0, ziel=aussen_ziel(stand, p)))
@@ -170,7 +192,7 @@ def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto):
 
 def offen(A, unpruefbar=()):
     """Verweise, die den Stand NICHT geschlossen sein lassen + unpruefbare Dateien."""
-    o = [a for a in A if a["art"] in ("abgebildet", "kopieren", "tot", "ordner") or (a["art"] == "fest" and a.get("fingerabdruck_ok") is not True)]
+    o = [a for a in A if a["art"] in ("abgebildet", "kopieren", "tot", "ordner", "veraltet") or (a["art"] == "fest" and a.get("fingerabdruck_ok") is not True)]
     return o + [dict(datei=u, quelle="?", pfad="", art="unpruefbar", groesse=0) for u in unpruefbar]
 
 
@@ -190,10 +212,10 @@ def zeilen(A, unpruefbar=(), max_n=8):
     n_vk = sum(a["art"] == "verknuepft" for a in A); n_f = sum(a["art"] == "fest" and a.get("fingerabdruck_ok") is True for a in A)
     if not o: return [f"Stand ist geschlossen (Verweise: {n_vk} ueber erklaerte Nur-Lese-Verknuepfungen, {n_f} ausserhalb mit stimmendem Fingerabdruck)"]
     z = [f"STAND NICHT GESCHLOSSEN: {len(o)} Aussenverweise ({n_vk} verknuepft erlaubt, {n_f} Fingerabdruck stimmt)"]
-    for art in ("abgebildet", "kopieren", "tot", "ordner", "fest", "unpruefbar"):
+    for art in ("abgebildet", "kopieren", "tot", "ordner", "veraltet", "fest", "unpruefbar"):
         g = [a for a in o if a["art"] == art]
         if not g: continue
-        z.append(f"  {art}{' (Fingerabdruck fehlt/geaendert)' if art == 'fest' else ''}: {len(g)} Verweise in {len({a['datei'] for a in g})} Dateien, "
+        z.append(f"  {art}{' (Fingerabdruck fehlt/geaendert)' if art == 'fest' else ' (Ausgabebild seit dem Einfrieren ueberschrieben)' if art == 'veraltet' else ''}: {len(g)} Verweise in {len({a['datei'] for a in g})} Dateien, "
                  f"{sum({a['pfad']: a['groesse'] for a in g}.values()) / 2 ** 20:.1f} MB ({len({a['pfad'] for a in g})} Ziele)")
         z += [f"    {a['datei']} -> {a['pfad']}" + (f" ({a['groesse'] / 2 ** 20:.1f} MB)" if a["groesse"] else "") for a in sorted(g, key=lambda a: -a["groesse"])[:max_n]]
     return z
@@ -257,7 +279,8 @@ def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=
         for a in A:
             if a["art"] == "kopieren" and os.path.normpath(a["pfad"]) not in gross: kand[os.path.normpath(a["pfad"])] = a
         spaet = sorted(p for p in kand if nur_bis is not None and os.path.getmtime(p) > nur_bis)
-        for p in spaet: kand.pop(p)                      # kaeme aus heutiger Lage, nicht vom Laufzeitpunkt -> NICHT uebernommen (Verweis wird tot, laut gemeldet)
+        spaet += sorted({os.path.normpath(a["pfad"]) for a in A if a["art"] == "veraltet"})     # Alt-Stand: Ausgabebild ueberschrieben -> nicht aus heutiger Lage
+        for p in spaet: kand.pop(p, None)                      # kaeme aus heutiger Lage, nicht vom Laufzeitpunkt -> NICHT uebernommen (Verweis wird tot, laut gemeldet)
         kop, gross_neu = {}, []
         for p, a in sorted(kand.items(), key=lambda t: t[1]["groesse"]):
             if summe + a["groesse"] <= g: kop[p] = a; summe += a["groesse"]
@@ -271,6 +294,8 @@ def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=
         for a in A:
             p = os.path.normpath(a["pfad"])
             if p not in FA and os.path.exists(p) and (a["art"] == "fest" or a["art"] == "ordner" or p in gross): FA[p] = fingerabdruck(p); fa_neu += 1
+        for p in list(kop) + spaet:
+            if p in FA and ist_erzeugt(p): FA.pop(p)        # Ausgabebild nicht mehr 'fest' (kopiert bzw. ins Leere umgebogen)
         kop_alle.update(kop); spaet_alle += spaet; geaendert_alle += geaendert
         if not (kop or geaendert or fa_neu or gross_neu): break
     json.dump(dict(hinweis="Aussenverweise des Standes (tools/stand_huelle.py): kopiert = Kopie unter aussen/, fest = nicht kopiert, Fingerabdruck",
