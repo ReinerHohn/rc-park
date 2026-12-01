@@ -111,7 +111,7 @@ def fein_paar(P, FV):
     dd = os.path.join(P, "dicht")
     if os.path.exists(os.path.join(dd, "sparse", "images.bin")) and os.path.isdir(os.path.join(dd, "images")): return ["--fein", os.path.join(dd, "sparse"), os.path.join(dd, "images")]
     return []
-import fliessband as _FB                         # 01.12.2026 FLIESSBAND (Schalter RCPARK_FLIESSBAND=1, Standard AUS): Tore nebenher auf Schnappschuss
+import fliessband as _FB                         # 01.12.2026 FLIESSBAND (Standard AN seit 01.12. mittags; RCPARK_PLANER=0 oder RCPARK_FLIESSBAND=0 aus): Tore nebenher auf Schnappschuss
 from speicher_muster import SPEICHER_MUSTER      # 23.11.2026: gemeinsames Muster mit der Fehlschlag-Marke von seiten_luecken (Speichermangel sperrt dort nicht mehr)
 
 
@@ -468,7 +468,7 @@ def endmodell_befehl(ZR, D):
 
 
 def fliessband_start(B, name, ZR, Z, D, log, cmd, ok=(0,), timeout=None):
-    """01.12.2026 FLIESSBAND (tools/fliessband.py, Schalter RCPARK_FLIESSBAND=1, Standard AUS bis Bitgleich-Lauf): Tor `name` (endmodell_tor | konvergenz) als
+    """01.12.2026 FLIESSBAND (tools/fliessband.py, Standard AN [RCPARK_PLANER=0 aus], Beleg tools/test_planer_schalter.py): Tor `name` (endmodell_tor | konvergenz) als
     Nebenprozess auf einem Schnappschuss starten - STL kopiert, Ausgaben in den Schnappschuss (--aus/--bestand/--stl der Werkzeuge), eingesammelt an der ALTEN
     Stelle (endmodell_tore / _st). Beleg steuert_bau NEIN: Spur spurA 01.12. (tools/ablaufplaner.py steuert_bau): keine spaetere Bau-Stufe liest ihre Ausgaben;
     Leser nur abdeckung_bauteile/laufzeit/befundliste NACH der alten Stelle. -> True = laeuft nebenher."""
@@ -952,6 +952,8 @@ def main():
     import stufen_parallel as SP_b                                            # 29.11.2026 (1129b: Schalter an, ohne JOB_GPU_MB gestartet -> Gruppen still sequentiell): Buchung beim Start pruefen
     _gb = SP_b.start_pruefung()
     if _gb: SP_b.nicht_gelaufen(B, "buchung", _gb, log, notiz)
+    if not TEILLAUF and not _TB:                                              # 01.12.2026 PLANER (Standard AN, RCPARK_PLANER=0 aus): Stand + Grund sichtbar in Log und Bericht
+        _pz = _FB.planer_zeile(); print(_pz, flush=True); notiz(B, "parallel_planer", True, hinweis=_pz[:300])
     if os.path.islink(P) and not os.path.exists(P) and any(dran(s_) for s_ in ("sfm", "tore", "fassaden", "seiten")):      # 17.11.2026: kaufhaus_gk/pipe zeigt auf eine externe Platte; ist sie nicht eingehaengt, sind alle `exists(pipe/...)` falsch und die Stufen fielen still aus
         notiz(B, "pipe", False, fehler=f"{P} ist eine Verknuepfung auf {os.path.realpath(P)} - Ziel fehlt (Platte nicht eingehaengt?). Stufen sfm/tore/fassaden/seiten finden ihr SfM-Netz, die dichte Wolke und das Netz nicht")
 
