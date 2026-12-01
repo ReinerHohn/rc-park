@@ -4,6 +4,7 @@ Synthetisch (< 5 s): Live-Ordner (Daten, Bestand, Cache, Repo mit .git) in einem
 Live-Pfad und schreibt b.txt + Repo-Datei + loescht c.txt. Erwartet: Live-Ordner unveraendert, laeufe/<lauf>/ hat b.txt + Repo-Datei, c.txt in fehlt_im_lauf,
 zweiter Lauf startet wieder vom Grund (b.txt nicht schon da). Ohne unshare (kein Benutzer-Namensraum) -> uebersprungen (rc 0, Meldung)."""
 import os, sys, subprocess, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 T = os.path.dirname(os.path.abspath(__file__))
 SKRIPT = os.path.join(T, "kette_probe_ns.sh")
@@ -12,7 +13,7 @@ SKRIPT = os.path.join(T, "kette_probe_ns.sh")
 def main():
     if subprocess.run(["unshare", "-rm", "true"], capture_output=True).returncode != 0:
         print("UEBERSPRUNGEN: unshare -rm nicht moeglich"); return 0
-    w = tempfile.mkdtemp(prefix="test_kette_probe_ns_")
+    w = __import__("pfade").temp_ordner("test_kette_probe_ns_")        # Datenplatte, raeumt sich selbst auf (Schnelltest temp_ordner)
     live = {k: os.path.join(w, "live", k) for k in ("daten", "bestand", "cache", "repo")}
     for d in live.values(): os.makedirs(d)
     os.makedirs(os.path.join(live["daten"], "pipe")); os.makedirs(os.path.join(live["repo"], ".git")); os.makedirs(os.path.join(live["repo"], "tools"))

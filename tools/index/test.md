@@ -1,4 +1,4 @@
-# Werkzeuge: test (350)
+# Werkzeuge: test (355)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -78,6 +78,7 @@
 - `tools/test_flaeche_ortho.py` [seg] test_flaeche_ortho.py - synthetische Pruefung von flaeche_ortho.py (18.11.2026): Zylinder, Kegel und n-Eck-Erker mit BEKANNTER Textur werden von Kameras ringsum analytisch gerender
 - `tools/test_flaechen_gegen_netz.py` [seg] test_flaechen_gegen_netz.py - synthetischer BEWEIS (bekannte Wahrheit) fuer flaechen_gegen_netz.py. Gate vor dem Kaufhaus (Nutzerregel Beweis zuerst). Szene (Meter): Wand 16 x 9 m,
 - `tools/test_flat_plates.py` [gen] test_flat_plates.py — Regression: die FLÄCHEN-Platten sind WIRKLICH EBEN (plan-gefittet) und damit laser-cutbar + in die Rippen integrierbar, und ihre Kontur folgt der Bruchkante (
+- `tools/test_fliessband.py` [-] test_fliessband.py - tools/fliessband.py (01.12.2026): Tor nebenher auf Schnappschuss, eingesammelt an der alten Stelle. Synthetisch (Dummy-Tor, strace), < 10 s. ROTE PROBEN: Tor-U
 - `tools/test_form_band.py` [seg] test_form_band.py - FORMFAMILIE SCHMALER OEFFNUNGEN: Rechteck bleibt Rechteck (nischen_fenster.waehle/bogen_belegt, 26.11.2026).
 - `tools/test_formfamilie_nutzerfunde.py` [-] test_formfamilie_nutzerfunde.py - Beweistest fuer tools/formfamilie_pruefen.py (Regel 3e, Spec modelle/archiv/SPEC_FORMFAMILIE_SICHTPRUEFUNG.md).
 - `tools/test_formfund_tor.py` [gen] test_formfund_tor.py - BEWEIS des Formfund-Pruefers (Spec modelle/archiv/SPEC_FORMFUND_TOR.md): positive Faelle muessen bestehen, negative durchfallen.
@@ -147,6 +148,7 @@
 - `tools/test_kette_grenze.py` [-] test_kette_grenze.py - Beweis-Werkzeug tools/kette_grenze.py (kritischer Pfad, Schranken, Urteil "maximal"). Synthetisch (Bericht + Spur + Auslastung), CPU, < 2 s: R ROTE PROBE: zw
 - `tools/test_kette_kreis_orthos.py` [seg] test_kette_kreis_orthos.py - fester Test (CPU, < 20 s, ohne Daten) fuer den KREISFALL der Kette (22.11.2026, Kettenlauf schwabentor 1121v).
 - `tools/test_kette_preflight.py` [-] test_kette_preflight.py - PREFLIGHT der Gesamtkette (tools/kette_preflight.py, 25.11.2026: 23 % Kettenzeit 1122* durch Infrastruktur). Verwandt/Vorlaeufer: tools/test_kette_generat
+- `tools/test_kette_probe_ns.py` [-] test_kette_probe_ns.py - Test von tools/kette_probe_ns.sh (30.11.2026): Lauf im eigenen Mount-Namensraum schreibt NUR in die Kopie, sieht aber die echten Pfade. Synthetisch (< 5 s)
 - `tools/test_kette_stabil.py` [seg] test_kette_stabil.py - feste, schnelle Tests gegen STILLE Fehler der Gesamtkette (17.11.2026; Aufruf aus tools/schnelltest.sh, ~15 s, nur Kleinstdateien). Zweite Durchsicht 17.11.2
 - `tools/test_kette_tempo.py` [gen] test_kette_tempo.py - Tempo-Umbau der Kette (21.11.2026) ohne Rechenlast pruefen: 1. fassaden_kette._waende_parallel: Ausgabe in Wandreihenfolge (wie seriell), GPU-Teil (_gpu_run) 
 - `tools/test_kette_vordach_laterne.py` [gen] test_kette_vordach_laterne.py - KETTENFALL Vordach + Laterne mit den echten JSON-Staenden des Kettenlaufs 1122c (22.11.2026). Sekunden, < 300 MB.
@@ -274,11 +276,13 @@
 - `tools/test_stoer_sicht.py` [seg] test_stoer_sicht.py - WAECHTER Fehlerklasse "Verdeckung durch Dinge, die das Modell nie hat, wird in Messung UND Formstufe nicht ausgeschlossen" (29.11.2026, Nutzerbefund fenster_f
 - `tools/test_stoermaske.py` [seg] test_stoermaske.py - SYNTHETISCHER BEWEIS fuer teil_fotoform --stoermaske (SPEC_STOERMASKE). Foto t1 = echtes Foto, t2 = dasselbe mit eingesetztem 'Stoerer' (Schachbrett-Rechteck m
 - `tools/test_stufen_cache.py` [-] test_stufen_cache.py - Stufe ueberspringen nur bei gleichen Eingaben + Code-Stand (tools/stufen_cache.py; Kette: draehte, Schalter RCPARK_DRAEHTE_CACHE). Synthetisch (kleines Pytho
+- `tools/test_stufen_graph.py` [-] test_stufen_graph.py - Test von tools/stufen_graph.py (Abhaengigkeiten aus der Datei-Spur; 30.11.2026 nachgetragen, stufen_graph.md nannte ihn schon). Synthetische Spur: a schreibt
 - `tools/test_stufen_ort.py` [-] test_stufen_ort.py - Merker tools/stufen_ort.py (welche Stufe wo, Faktor Pod/lokal, Kosten, Urteil). Synthetisch, CPU, < 1 s: E einlesen: laufzeit.json + Messplatz-Ordner (LIESMICH
 - `tools/test_stufen_parallel.py` [-] Test tools/stufen_parallel.py + gesamtkette.lauf (28.11.2026, Parallelgruppen der Kette), < 30 s, ohne GPU, Dummy-Stufen (sleep + Dateien): A Schalter aus -> {} (alter sequentielle
 - `tools/test_stufen_parallel_bedarf.py` [-] test_stufen_parallel_bedarf.py - Befund 29.11.2026 Kette 1129b: Gruppe tor lief mit ANNAHME-Bedarf (4200 MiB VRAM) bei RCPARK_GPU_MB=0 gegen 6985 MiB "frei" -> konvergenz CUDA OutO
 - `tools/test_stufen_parallel_mono.py` [-] Mini-Test (< 30 s, ohne GPU, Dummy-Stufen) 28.11.2026 Laufzeit der Kette: stufen_parallel BREITE (Gruppe 'mono'), gesamtkette.mono_waende (gleiches Ergebnis mit/ohne RCPARK_STUFEN_
 - `tools/test_stufen_parallel_warnung.py` [-] test_stufen_parallel_warnung.py - Rueckfall der Parallelgruppen bei GESETZTEM Schalter ist laut (29.11.2026, Lauf 1129b: RCPARK_STUFEN_PARALLEL=1, aber ohne JOB_GPU_MB gestartet ->
+- `tools/test_stufen_spur_cache.py` [-] test_stufen_spur_cache.py - Test des Stufen-Caches ueber die Datei-Spur (tools/stufen_spur_cache.py + gesamtkette._lauf_einmal, RCPARK_STUFEN_CACHE=1; 30.11.2026). Dummy-Stufen (Py
 - `tools/test_sweep_synth.py` [-] test_sweep_synth.py <objekt> --wolke w.npy: Beweistest der GPU-Sweep-Methode fuer ALLE aktiven Bauteile (modelle/archiv/METHODE_GPU_SWEEP.md). Wolke = Modellflaeche um bekannten Ve
 - `tools/test_tauschtest.py` [-] Test TAUSCHTEST-TOR (tools/tauschtest.py) + Ausladungs-Tauschtest (tools/ebenen_masse.py) + GUT-GEGEN-SCHLECHT-DIFF (tools/bestand_tor.py bestand_diff), 25.11.2026. Anlass: modelle
 - `tools/test_teil_fotoform.sh` [sh] Beweis (L-KR25): Varianten per Generator; bestanden 10.11. 11:20: OG-Fenster F1 0,891 -> 0,860 (u+0,3 m) / 0,826 (1 statt 3 Lichter), rumpf_og 0,750 -> 0,711 / 0,715. Gegenprobe te
@@ -316,6 +320,7 @@
 - `tools/test_vorbau_beleg.py` [-] test_vorbau_beleg.py - synthetisch, CPU, < 5 s (23.11.2026, Befund Kette 1122t: 'Vorbau f03' West war ein Phantom).
 - `tools/test_vorbau_keine_treppe.py` [gen] Test (24.11.2026, RUECKFALL Treppenkloetze Kette 1122z/zb/zc Schwabentor; Verwandt: test_vorbau_pfosten.py, test_vorbau_beleg.py; Vorlaeufer: Sackgasse 21.11. "Hoehenfeld als Gesta
 - `tools/test_vorbau_pfosten.py` [gen] Test (24.11.2026, Kette 1122u Schwabentor): Abnahme "Anzahl getrennte Koerper 2 (Soll 1)" - zweiter Koerper = Galerie-Pfosten f00 bei u 4,25, Kasten aus den Fotokanten nur bis u 4,
+- `tools/test_vorbereitung_cache.py` [-] test_vorbereitung_cache.py - Aufgaben-Cache der Relief-Vorbereitung ueber die Datei-Spur (tools/bau_parallel.py, RCPARK_VORBEREITUNG_CACHE=1; 30.11.2026). Zwei Dummy-Aufgaben (lese
 - `tools/test_vordach_ohne_kasten.py` [gen] test_vordach_ohne_kasten.py - Vordach-Profil und Galerie-Pfosten auch OHNE Kanten-Kasten (24.11.2026). Sekunden, < 400 MB. Verwandt: tools/test_kette_vordach_laterne.py (Kettenfall
 - `tools/test_vordach_relief_doppelt.py` [-] test_vordach_relief_doppelt.py - fester synthetischer Test (25.11.2026, Befund Kette 1122zf Schwabentor audit/neben_detail_vorbau_f00.jpg: Vordach gemessen geschweift und so gebaut
 - `tools/test_vordach_traufe.py` [seg] test_vordach_traufe.py - fester synthetischer Test (22.11.2026, Befund Lauf 1122a schwabentor-1120 Stadtseite, Bild audit/neben_eigen__IMG_20261106_113231.jpg): Vordach im Foto wei

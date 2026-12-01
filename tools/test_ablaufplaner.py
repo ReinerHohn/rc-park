@@ -96,6 +96,35 @@ def main():
           f"S  {Rs['zeile']}")
     pruef(Rs["schranke_s"] <= Rs["plan_annahme_s"] <= Rs["plan_sicher_s"] <= Rs["linear_s"], f"S  Schranke {Rs['schranke_s']} <= Plan <= linear")
 
+    # B steuert_bau aus der Spur (01.12.2026): RAW transitiv bis zu einer Stufe, die das Modell-STL schreibt
+    SPb = [dict(stufe="m1", eingaben=[], ausgaben=["/r/audit/m1.json"]), dict(stufe="m2", eingaben=["/r/audit/m1.json"], ausgaben=["/r/audit/m2.json"]),
+           dict(stufe="bau", eingaben=["/r/audit/m2.json"], ausgaben=["/r/modelle/stl/x_1-87.stl"]), dict(stufe="tor", eingaben=["/r/modelle/stl/x_1-87.stl"], ausgaben=["/r/audit/tor.json"]),
+           dict(stufe="leser", eingaben=["/r/audit/tor.json"], ausgaben=["/r/audit/l.json"]), None]
+    SB = AP.steuert_bau(SPb)
+    pruef([x[0] for x in SB] == [True, True, False, False, False, None], f"B  steuert_bau m1 (transitiv) JA, m2 JA, bau/tor/leser NEIN, ohne Spur None ({[x[0] for x in SB]})")
+    pruef(SB[0][1] and "m2 <- m1" in SB[0][1][0] and "bau <- m2" in SB[0][1][1], f"B  Beleg-Kette ({SB[0][1]})")
+    SPw = [dict(stufe="m1", eingaben=["/r/audit/m1.json"], ausgaben=[]), dict(stufe="bau", eingaben=[], ausgaben=["/r/audit/m1.json", "/r/modelle/stl/x.stl"])]
+    pruef(AP.steuert_bau(SPw)[0][0] is False, "B  nur WAR (Bau ueberschreibt, was m1 las) steuert den Bau nicht")
+    # C bedingte Lesezugriffe aus stufen_graph.json
+    import json as _j, tempfile as _t
+    gj = _t.NamedTemporaryFile("w", suffix=".json", delete=False); _j.dump(dict(bedingt_liest=dict(tor=dict(liest=["audit/m1.json"]))), gj); gj.close()
+    SPc = AP.bedingt_ergaenzen([dict(stufe="m1", eingaben=[], ausgaben=["/r/audit/m1.json"]), dict(stufe="tor", eingaben=[], ausgaben=[])], gj.name); os.remove(gj.name)
+    pruef(SPc[1]["eingaben"] == ["/r/audit/m1.json"] and KG.SG.gruende(SPc[0], SPc[1]), "C  bedingter Lesezugriff wird RAW-Kante")
+    # E sicher = nur gemessener Bedarf: ANNAHME-Paket laeuft im sicheren Plan allein
+    St = [dict(stufe=n, sekunden=100.0, kerne=1.0, gpu=0.0) for n in ("a", "b")]
+    SPe = [dict(stufe="a", eingaben=[], ausgaben=["/r/a"]), dict(stufe="b", eingaben=[], ausgaben=["/r/b"])]
+    Re = AP.simulieren(St, SPe, bedarf=lambda n: None)
+    pruef(Re["plan_sicher_s"] == 200 and Re["plan_annahme_s"] == 100, f"E  ANNAHME-Bedarf: sicher nacheinander 200 s, ANNAHME-Plan 100 s ({Re['plan_sicher_s']}, {Re['plan_annahme_s']})")
+    # F Fliessband-Simulation = Regel tools/fliessband.py
+    bd = dict(vor=(100, 15), t=(100, 3617), g=(100, 5055), k=(100, 15), n=None)
+    Pf = [pk(i, d) for i, d in enumerate((50, 100, 200, 300, 400, 20))]
+    for p_, n_ in zip(Pf, ("bau", "vor", "k", "g", "t", "n")): p_["stufe"] = n_
+    Rf = AP.fliessband_simulieren(Pf, [dict(tor="t", start_vor="vor")], bedarf=lambda n: bd.get(n), ram=9500, gpu=6500)
+    pruef(Rf["linear_s"] == 1070 and Rf["wand_s"] == 770, f"F  Tor ab 'vor' nebenher, g (5055+3617 > 6500) wartet 100 s, linear 1070 -> 770 s ({Rf['wand_s']})")
+    pruef(any(w[0] == "g" and w[3] == "VRAM" for w in Rf["wartet"]) and Rf["tore"]["t"]["ende_s"] == 450, f"F  VRAM-Wartezeile ({Rf['wartet']})")
+    Rf2 = AP.fliessband_simulieren(Pf, [dict(tor="t", start_vor="vor")], bedarf=lambda n: None if n == "t" else bd.get(n))
+    pruef(Rf2["wand_s"] == 1070 and not Rf2["tore"], "F  Tor ungemessen -> nicht nebenher (linear)")
+
     q = open(os.path.join(HIER, "ablaufplaner.py")).read(); logik = "\n".join(z.split("#")[0] for z in q.split('"""')[2].splitlines())
     pruef(not re.search(r"schwab|martinstor|kaufhaus|fassaden_kette|bauen_mit|draehte|konvergenz|bestand_tor", logik, re.I), "Q  keine Objekt-/Stufennamen in der Logik")
     print(f"{F} Fehler"); return 1 if F else 0

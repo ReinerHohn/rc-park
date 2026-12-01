@@ -111,6 +111,7 @@ def fein_paar(P, FV):
     dd = os.path.join(P, "dicht")
     if os.path.exists(os.path.join(dd, "sparse", "images.bin")) and os.path.isdir(os.path.join(dd, "images")): return ["--fein", os.path.join(dd, "sparse"), os.path.join(dd, "images")]
     return []
+import fliessband as _FB                         # 01.12.2026 FLIESSBAND (Schalter RCPARK_FLIESSBAND=1, Standard AUS): Tore nebenher auf Schnappschuss
 from speicher_muster import SPEICHER_MUSTER      # 23.11.2026: gemeinsames Muster mit der Fehlschlag-Marke von seiten_luecken (Speichermangel sperrt dort nicht mehr)
 
 
@@ -142,6 +143,7 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     if _TB:                                                                  # TEILBAU: nur die Stufen des Bauteils (+ Bau/Tore) rechnen, sonst rc des eingefrorenen Laufs
         e_ = __import__("bauteil_schleife").entscheid(_TB, name)
         if e_ is not None: B["schritte"].append(dict(stufe=name, ok=True, eingefroren=True, rc_voll=e_[0])); return e_
+    if _FB.laeuft(): _FB.vor_stufe(name)                                     # 01.12.2026 FLIESSBAND (tools/fliessband.py): Stufe passt neben das Tor nebenher? sonst warten
     n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2")); bw_ = _bau_wirkung_vorher(cmd)      # 25.11.2026 BAU-WIRKUNG (tools/bau_wirkung.py): nach der Bau-Stufe neues/plausibles STL, sonst Abbruch
     for v_ in range(n_ + 1):
         t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
@@ -218,7 +220,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
     import threading, signal
     if platz_tor_rc() != 0:      # Platztor VOR jeder Stufe (16.11.2026: Systemplatte lief mitten im Lauf unter 5 GB, die Stufe danach scheiterte halb)
         e = dict(stufe=name, rc=3, ok=False, sekunden=0, fehler="PLATZ ZU KNAPP vor Stufenstart (tools/platz_pruefen.py) - Kette haelt an"); B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B); print("    FEHLER: " + e["fehler"], flush=True)
-        if _ABSCHLUSS[0]: _ABSCHLUSS[0](3)                                                            # 17.11.2026: auch dieser Abbruch schreibt 'lauf_ergebnis' (sonst steht im Bericht das Ergebnis des VORIGEN Laufs)
+        if _ABSCHLUSS[0] and __import__("threading").current_thread() is __import__("threading").main_thread(): _ABSCHLUSS[0](3)   # 17.11.2026 (01.12.: nie aus dem Fliessband-Faden): auch dieser Abbruch schreibt 'lauf_ergebnis' (sonst steht im Bericht das Ergebnis des VORIGEN Laufs)
         raise SystemExit(3)
     pf_ = platz_fehler(platz) if platz else ""
     if pf_:                                                                                           # 17.11.2026: Stufe schreibt auf eine andere Platte (Verknuepfung) - dort pruefen; kein Abbruch der Kette, die Stufe gilt als gescheitert
@@ -459,16 +461,46 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
     return rs
 
 
+def endmodell_befehl(ZR, D):
+    return [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D]
+
+
+def fliessband_start(B, name, ZR, Z, D, log, cmd, ok=(0,), timeout=None):
+    """01.12.2026 FLIESSBAND (tools/fliessband.py, Schalter RCPARK_FLIESSBAND=1, Standard AUS bis Bitgleich-Lauf): Tor `name` (endmodell_tor | konvergenz) als
+    Nebenprozess auf einem Schnappschuss starten - STL kopiert, Ausgaben in den Schnappschuss (--aus/--bestand/--stl der Werkzeuge), eingesammelt an der ALTEN
+    Stelle (endmodell_tore / _st). Beleg steuert_bau NEIN: Spur spurA 01.12. (tools/ablaufplaner.py steuert_bau): keine spaetere Bau-Stufe liest ihre Ausgaben;
+    Leser nur abdeckung_bauteile/laufzeit/befundliste NACH der alten Stelle. -> True = laeuft nebenher."""
+    if not _FB.an(): return False
+    try:
+        stl = os.path.join(ROOT, json.load(open(os.path.join(ROOT, ZR))).get("stl") or f"modelle/stl/{os.path.basename(Z)}_1-87.stl")
+        if not os.path.exists(stl): notiz(B, f"parallel_fliessband_{name}", True, gestartet=False, grund=f"STL fehlt {stl}"); return False
+        sd = _FB.ordner(name); s_stl = os.path.join(sd, "ein", os.path.basename(stl)); s_au = os.path.join(sd, "aus"); AU = os.path.join(Z, "audit")
+        if name == "endmodell_tor":
+            s_be = os.path.join(sd, "bestand", "endmodell_tor.json")
+            c_ = list(cmd) + ["--stl", s_stl, "--aus", os.path.join(s_au, "endmodell_tor.json"), "--bestand", s_be]
+            aus = [(os.path.join(AU, f), os.path.join(s_au, f)) for f in ("endmodell_tor.json", "naechste_runde.json")] + [(os.path.join(Z, "bestand", "endmodell_tor.json"), s_be)]
+        elif name == "konvergenz":
+            c_ = list(cmd) + ["--aus", s_au, "--stl", s_stl]
+            aus = [(os.path.join(AU, f), os.path.join(s_au, f)) for f in ("konvergenz_fotosatz.json", "konvergenz.jsonl", "wiederholstreuung.json")]
+        else: raise ValueError(f"kein Fliessband-Tor: {name}")
+        return _FB.starten(B, name, c_, log, lauf, notiz, sd, ein=[(stl, s_stl)], aus=aus + [(AU, s_au)], ok=ok, timeout=timeout)
+    except Exception as e:
+        notiz(B, f"parallel_fliessband_{name}", True, gestartet=False, grund=f"{type(e).__name__}: {e}"[:300]); return False
+
+
 def endmodell_tore(B, ZR, Z, D, log):
     """28.11.2026 (Audit: Foto-Tor lief VOR dem Bauplan, Bestand-Tor ohne Zonen fuer Dach/Traufe/Kasten/Treppenturm - Wolkenscheiben-Dach blieb unentdeckt):
     am FERTIGEN Modell (nach dem letzten Bau) (a) QUELLEN-WAECHTER (tools/quellen_waechter.py: Gestalt aus Wolke/LoD2/DOM1 ohne Fotomass) und (b) ENDMODELL-TOR
     (tools/endmodell_tor.py: Foto-F1 je automatisch aus elemente.json/koerper_auto.json abgeleiteter Zone, rot unter Sollwert oder schlechter als Bestand).
     Modus je Werkzeug aus RCPARK_QUELLEN_MODUS / RCPARK_ENDTOR_MODUS (Standard 'melden': rc 0, Notiz ok=True mit 'rot'; 'streng' nach Nutzerfreigabe: Notiz rot)."""
     for name, cmd, bericht in (("quellen_waechter", ["python3", "-I", "tools/quellen_waechter.py", ZR], "quellen_waechter.json"),
-                               ("endmodell_tor", [PY, "-W", "ignore", "-I", "tools/endmodell_tor.py", ZR, "--daten", D], "endmodell_tor.json"),
+                               ("endmodell_tor", endmodell_befehl(ZR, D), "endmodell_tor.json"),
                                # 29.11.2026 ABDECKUNGS-TOR (Tuermchenhaube 1129a in keiner Zone): jedes gebaute Bauteil gemessen? rot = keine Zone/< 3 Fotos, gelb = F1 klar unter dem Rest
                                ("abdeckung_bauteile", [PY, "-W", "ignore", "-I", "tools/abdeckung_bauteile.py", ZR, "--daten", D], "abdeckung_bauteile.json")):
-        t0 = time.time(); rc_, _ = lauf(B, name, cmd, log, ok=(0, 2, 5), timeout=3600); pf = os.path.join(Z, "audit", bericht)
+        r_fb = _FB.einsammeln(B, log, name, notiz) if name == "endmodell_tor" else None      # 01.12.2026 FLIESSBAND: Ergebnis des Nebenprozesses an DIESER Stelle (None = wie bisher)
+        if r_fb: t0, (rc_, _) = r_fb
+        else: t0 = time.time(); rc_, _ = lauf(B, name, cmd, log, ok=(0, 2, 5), timeout=3600)
+        pf = os.path.join(Z, "audit", bericht)
         try:
             if not (os.path.exists(pf) and os.path.getmtime(pf) >= t0 - 1): raise FileNotFoundError(f"audit/{bericht} nicht in diesem Lauf geschrieben")
             J = json.load(open(pf))
@@ -861,6 +893,7 @@ def main():
     def abschluss(rc=0, abbruch=""):
         """Ende JEDES Laufs, auch der Abbrueche (17.11.2026: `return 3/4` mitten in der Kette liess 'lauf_ergebnis' und oft auch 'lage' des VORIGEN Laufs im Bericht stehen - der Bericht sah gut aus, der Lauf war abgebrochen)."""
         _ABSCHLUSS[0] = None
+        _FB.beenden(B, notiz, log)                                             # 01.12.2026 FLIESSBAND: nicht eingesammelte Tore verwerfen (linear waeren sie nicht gelaufen)
         if _ausl_p[0] is not None:
             try: _ausl_p[0].terminate(); _ausl_p[0].wait(timeout=10)
             except Exception: pass
@@ -1618,6 +1651,10 @@ def main():
             rc_, out_ = lauf(B, "druck", ["bash", "tools/bausatz.sh", a.ziel, ",".join(mk_)], log, ok=(0, 3))
             notiz(B, "druck_ergebnis", rc_ == 0, masken=len(mk_), hinweis="rc 3 = Luftinsel/Abbruch (Meldungen im Log); Teile: modelle/stl/<ziel>_teile, Platten: modelle/stl/<ziel>_farbteile")
     abnahme_nachholen(B, a.ziel, log)
+    # 01.12.2026 FLIESSBAND (RCPARK_FLIESSBAND=1): ENDMODELL-TOR ab hier nebenher (letzter Bau + Abnahme fertig; Spur spurA: liest nichts von neben_details ..
+    # quellen_waechter), eingesammelt an der alten Stelle in endmodell_tore. Bedingung == Bedingung von endmodell_tore unten.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and os.path.exists(gp_) and os.environ.get("OHNE_ENDMODELL_TOR") != "1":
+        fliessband_start(B, "endmodell_tor", ZR, Z, D, log, endmodell_befehl(ZR, D), ok=(0, 2, 5), timeout=3600)
     # 22.11.2026 DETAILANSICHT JE BAUTEIL (0_DURCHBRUCH_AGENTEN_SCHLEIFE.md "Ein Nebenbild reicht nicht"): am festen Nebenbild (Steilblick 113231) wirkten Vordach und
     # Laterne flach/fehlend, das STL hatte beides. Je Bauteil (audit/*_auto.json, vordach_profil, dach_profil laterne/spitze) beste SfM-Kamera -> audit/neben_detail_<bauteil>.jpg
     # + Raster audit/neben_details.jpg. Bericht, kein Tor (rc 3 = kein Bauteil/keine Kamera). CPU-Render, kein GPU-Bedarf.
@@ -1647,7 +1684,11 @@ def main():
         _gr, _tor, _uh = SP_.ende_gruppen(list(_ende.values()), ende_zwischen(Z, D, ZJ, a.ziel, TEILLAUF)); _tor_plan = [x_["name"] for x_ in _tor]
         if _uh: notiz(B, "parallel_ende_ueberholt", True, hinweis="Gruppenstufe bleibt an alter Stelle (wuerde eine Zwischenstufe ueberholen) bzw. wartet auf Gruppe 'tor'", gruende=_uh[:8])
         _vorab = SP_.ausfuehren(B, "ende", _gr, log, lauf, notiz, _ABSCHLUSS)
+    _fb_kv = {}                                                           # 01.12.2026 FLIESSBAND: Auftrag der nebenher laufenden konvergenz
     def _st(name):                                                        # -> (Start, (rc, Ausgabe), Auftrag) aus der Parallelgruppe, (alter Weg) jetzt nacheinander, oder None
+        if name in _fb_kv:
+            r_ = _FB.einsammeln(B, log, name, notiz)
+            if r_: return r_[0], r_[1], _fb_kv[name]
         if name in _vorab:
             if len(_vorab[name]) > 3: SP_.nachreichen(B, log, _vorab[name][3])     # Gruppe 'tor': Ausgabe an der alten Stelle
             return _vorab[name][2], _vorab[name][:2], _ende[name]
@@ -1696,6 +1737,11 @@ def main():
     if _r:
         t_bt, (rc_bt, _), _ = _r
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
+    # 01.12.2026 FLIESSBAND (RCPARK_FLIESSBAND=1): KONVERGENZ ab hier nebenher (nach neben_details [bedingt gelesen, konvergenz.py:673] und nach bestand_tor
+    # [VRAM 5055 + 4439 > 6500]); Ausgaben in den Schnappschuss, eingesammelt an der alten Stelle (_st). Bedingung == Bedingung der konvergenz unten.
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and not _vorab and _FB.an():
+        A_fb = {x_["name"]: x_ for x_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF)}.get("konvergenz")
+        if A_fb and fliessband_start(B, "konvergenz", ZR, Z, D, log, A_fb["cmd"], ok=A_fb["ok"], timeout=A_fb.get("timeout")): _fb_kv["konvergenz"] = A_fb
     # 25.11.2026 FREIRAUM-TOR je Bauteil (Befund 1122zd: Fremdquader am Vorbau, glatt = kaum Kanten, kein F1-Tor sieht ihn; tools/freiraum_tor.py, CPU): Flaechenproben je
     # Bauteilzone gegen die Tiefenkarten (dicht/stereo/depth_maps) - durchschauen >= 3 unabhaengige Kameragruppen das Bauteil (Marge aus der Kartenstreuung), Zeile
     # "FREIRAUM ROT: <bauteil> ..." + Bild audit/freiraum_<bauteil>.jpg, merge_sperre sperrt; fehlendes Volumen nur Meldung. KEIN URTEIL (rc 2) = rote Notiz, nie still.
