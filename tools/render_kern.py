@@ -162,16 +162,20 @@ def dreiecke_rastern_alt(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False)
     del Tw, X, Nc, fid, pos; torch.cuda.empty_cache(); return out
 
 
-def dreiecke_rastern(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tiefe=False):
+def dreiecke_rastern(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tiefe=False, tiefe_torch=False, ohne_pos=False):
     """Standard seit 11.11.: schnelle Fassung (Zeilen-Spannen + Einzeldurchlauf), BITGLEICH zu dreiecke_rastern_alt (Gegenprobe 37 Fotos x 4 Netze, tools/regression).
-    RCPARK_RASTER_ALT=1 = alte Fassung. nur_tiefe=True: nur Tiefenbild (fid/pos = None), fuer Aufrufer, die nur depth brauchen."""
+    RCPARK_RASTER_ALT=1 = alte Fassung. nur_tiefe=True: nur Tiefenbild (fid/pos = None), fuer Aufrufer, die nur depth brauchen.
+    30.11.2026 (Laufzeit teil_fotoform): tiefe_torch=True -> depth als torch-GPU-Tensor (float32, gleiche Werte; kein Vollbild-Download, Aufrufer schneidet
+    auf der GPU zu); ohne_pos=True (nur mit als_torch) -> pos = None (spart H x W x 3 float32 VRAM, depth/fid unveraendert)."""
     if os.environ.get("RCPARK_RASTER_ALT") == "1":
         r = dreiecke_rastern_alt(mm, R, t, f, cx, cy, W, H, block, als_torch)
+        if tiefe_torch:
+            import torch; r = (torch.as_tensor(r[0], device="cuda"),) + tuple(r[1:])
         return (r[0], None, None) if nur_tiefe else r
-    return _raster_schnell(mm, R, t, f, cx, cy, W, H, block, als_torch, nur_tiefe)
+    return _raster_schnell(mm, R, t, f, cx, cy, W, H, block, als_torch, nur_tiefe, tiefe_torch, ohne_pos)
 
 
-def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tiefe=False):
+def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tiefe=False, tiefe_torch=False, ohne_pos=False):
     """Siehe dreiecke_rastern_alt (gleiche Rechnung, gleiches Ergebnis bitgleich). Beschleunigung (11.11., Nutzerauftrag teil_fotoform halbe Laufzeit):
     (1) Zeilen-Spannen statt Bounding-Box: je Dreieck und Bildzeile wird das x-Intervall, in dem alle drei Randfunktionen >= 0 sein koennen, analytisch (float64)
         bestimmt und um 1,5 px erweitert (konservativ: Obermenge der Pixel mit drin=True); der EXAKTE Innentest bleibt derselbe -> Ergebnis gleich, nur 5-6x weniger Paare.
@@ -249,17 +253,19 @@ def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_
             bw_fl, bw_t, bw_k = filt(bw_fl, bw_t, bw_k); held = len(bw_fl[0]); limit = max(1 << 24, 2 * held)
         del c, k, off, lok, f_, px, py, U, V, A, w1, w2, w0, drin, Z, tief, Xp, ab, fl, w
     if nur_tiefe:
-        dn = d.float().reshape(H, W).cpu().numpy(); del d, Tw, X, Nc; return dn, None, None
+        dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d, Tw, X, Nc; return dn, None, None
     fw = torch.full((H * W,), 2 * GROSS, dtype=it, device="cuda")
     if bw_fl:
         fl_, t_, k_ = torch.cat(bw_fl), torch.cat(bw_t), torch.cat(bw_k); w = t_ <= d[fl_] * (1 + EPS_REL) + 1e-9
         fw.scatter_reduce_(0, fl_[w], k_[w], reduce="amin")
     fid = torch.where(fw >= 2 * GROSS, torch.full_like(fw, -1), fw % GROSS).long(); del fw
+    if ohne_pos and als_torch:
+        dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d, Tw, X, Nc; return dn, fid.reshape(H, W), None
     pos = torch.zeros((H * W, 3), dtype=torch.float32, device="cuda")
     for s in range(0, H * W, 1 << 22):
         pi = torch.arange(s, min(s + (1 << 22), H * W), device="cuda"); dd = d[s:s + len(pi)]; dd = torch.where(torch.isfinite(dd), dd, torch.zeros_like(dd))
         Xp = torch.stack([((pi % W) - cx) / f * dd, ((pi // W) - cy) / f * dd, dd], 1); pos[s:s + len(pi)] = ((Xp - tg) @ Rg).float()
-    pos[fid < 0] = 0; dn = d.float().reshape(H, W).cpu().numpy(); del d
+    pos[fid < 0] = 0; dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d
     if als_torch: return dn, fid.reshape(H, W), pos.reshape(H, W, 3)
     out = (dn, fid.reshape(H, W).cpu().numpy(), pos.reshape(H, W, 3).cpu().numpy())
     del Tw, X, Nc, fid, pos; torch.cuda.empty_cache(); return out
