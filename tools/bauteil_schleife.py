@@ -267,8 +267,10 @@ def einfrieren(ziel, repo=None, wurzel=WURZEL, daten=None):
     json.dump(dict(ziel=ziel, quelle=B.get("quelle"), lauf_start=start, lauf_ende=E.get("zeit"), lauf_rc=E.get("rc"), repo=repo, daten=D,
                    stl=os.path.relpath(stl, repo), stufen=stufen, eingefroren=time.strftime("%Y-%m-%d %H:%M:%S"), hinweis=HINWEIS + " (Eingabe-Stand)"),
               open(os.path.join(tmp, "stand.json"), "w"), indent=1, ensure_ascii=False)
-    try: zh, _ = huelle_schliessen(tmp, ziel, D, Z, stl, gen, repo, nur_bis=time.mktime(time.strptime(E["zeit"], "%Y-%m-%d %H:%M:%S")) if E.get("zeit") else None)
+    try: zh, of_ = huelle_schliessen(tmp, ziel, D, Z, stl, gen, repo, nur_bis=time.mktime(time.strptime(E["zeit"], "%Y-%m-%d %H:%M:%S")) if E.get("zeit") else None)
     except ValueError as e: raise Verweigert(f"Stand nicht schliessbar ({tmp} bleibt zum Ansehen): {e}")
+    # 01.12.2026: frueher wurde 'offen' verworfen -> 'EINGEFROREN' rc 0 fuer einen Stand, den pruefen/Kurzkette sofort ablehnten (stand_20261130_175459)
+    if of_: raise Verweigert(f"Stand nach schliessen NICHT GESCHLOSSEN ({tmp} bleibt zum Ansehen): " + " | ".join(zh[:14]))
     os.rename(tmp, sd); SH.umschreiben_in(sd, {tmp: sd})
     aj = os.path.join(sd, "aussen.json")
     if os.path.exists(aj):
