@@ -217,7 +217,10 @@
   },
   "tools/ebenen_masse.py:KONSOLE_B": {
    "klasse": "B",
-   "wert": [0.15, 0.9],
+   "wert": [
+    0.15,
+    0.9
+   ],
    "beleg": "ANNAHME (seit 24.11. als Literal im Konsolenfilter, 01.12. benannt): Breite eines Konsolen-Stuecks auf der Konsolenlinie. Laufwerte 1122/1201a: Rohstuecke 0,40-0,75 m, Kerne 0,13-0,33 m; Obergrenze 0,9 < 0,6 x Konsolenabstand 1,56; sollte aus dem Konsolenabstand hergeleitet werden. Wirkt auch in konsolenreihe (Linie mehrheitlich aus Stuecken dieser Breite = Konsolenreihe, keine Kastenkante) und stuecke_teilen",
    "wirkung": "Konsolen-Stuecke, Kastenunterkante (Konsolenreihe), Teilung breiter Stuecke"
   },
@@ -2705,6 +2708,18 @@
    "wert": 0.01,
    "beleg": "Rechenraster des Tiefen-Sweeps, kleiner als SEITE_TOL 0,03. Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
    "wirkung": "Aufloesung des Sweeps"
+  },
+  "tools/viewer_v2_bauen.py:BUDGET_RESERVE": {
+   "klasse": "B",
+   "wert": 0.93,
+   "beleg": "GEMESSEN 01.12.2026 (Viewer-Agent): gepackte Netze werden beim Vergroebern je Dreieck etwas groesser; Schaetzung 0,97 lieferte 14,6 statt 14 MB = eine Stufe mehr, 0,93 trifft das Seitenbudget in einer Stufe",
+   "wirkung": "nur Dreieckszahl/Dateigroesse der 3D-Ansichtsseite (Viewer), keine Gestalt, kein Tor"
+  },
+  "tools/viewer_v2_bauen.py:LEITER_Q": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "GEMESSEN/ENTSCHIEDEN 01.12.2026 (Viewer-Agent, perf(viewer)): feste Budget-Leiter 900k x 0,85^k je Stand statt gemeinsamer Schaetzung; Stufen sind frei waehlbar, 0,85 = je Stufe ~15 % weniger Dreiecke, damit gecachte Stufen beim Ergaenzen eines Standes getroffen werden (Cache-Treffer 84 s statt 6:52 min fuer 5 Staende)",
+   "wirkung": "nur Dreieckszahl/Dateigroesse der 3D-Ansichtsseite (Viewer), keine Gestalt, kein Tor"
   }
  },
  "weitere": [
