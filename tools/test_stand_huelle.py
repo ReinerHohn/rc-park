@@ -12,6 +12,8 @@ ANLASS: stand_20261129_032940/daten/ebenen/ebenen.json -> /media/oem/scan/rc-par
      VERWEISE ZWEITER ORDNUNG: eine nach aussen/ KOPIERTE Datei verweist selbst nach aussen (Live-video_frames, Foto, Ordner, weitere kleine Datei) -> einfrieren
      muss bis zum Fixpunkt schliessen, der frische Stand besteht die eigene Pruefung (Teil von 2.); ROTE PROBE: Foto zweiter Ordnung geaendert -> rc 5;
      einfrieren eines Standes, der nach schliessen offen bleibt -> VERWEIGERT (nicht 'EINGEFROREN' mit rc 0).
+  7. (01.12.2026, Kurzkette 1201j/k: stand_20261201_050348 69 'fest' geaendert) AUSGABEBILDER (audit*/abweichungen*) sind keine Fotos -> kopieren; Alt-Stand:
+     ueberschriebenes Ausgabebild 'veraltet' -> schliessen biegt laut ins Leere, unveraendertes wird kopiert; Foto bleibt fest (ROTE PROBE: Foto geaendert -> offen).
 Rote Probe gegen den alten Code: RCPARK_TEST_BS=<alte bauteil_schleife.py> (z. B. git show HEAD~1:tools/bauteil_schleife.py > /x/bs_alt.py).
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_stand_huelle.py
 """
@@ -142,6 +144,33 @@ json.dump(dict(quelle="q", schritte=[dict(stufe="LAUF_START", ok=True, zeit=t_s2
 try: still(BS.einfrieren, ZIEL, R, W, daten=D); pruef(False, "6. ROTE PROBE einfrieren mit offenem Stand NICHT verweigert (meldet EINGEFROREN)")
 except Exception as e: pruef(isinstance(e, BS.Verweigert) and "NICHT GESCHLOSSEN" in str(e), f"6. einfrieren mit offenem Stand VERWEIGERT ({type(e).__name__}: {str(e)[:80]})")
 finally: BS.huelle_schliessen = alt_hs
+
+# 7. (01.12.2026, Kurzkette 1201j/k VERWEIGERT stand_20261201_050348: 69 'fest' mit geaendertem Fingerabdruck auf merge_probe34/.../audit/*.png,
+#    <daten>/abweichungen/kette/bilder/*.jpg) AUSGABEBILDER sind keine Fotos: ein spaeterer Lauf schreibt sie an Ort neu.
+S7 = os.path.join(td, "stand7"); os.makedirs(os.path.join(S7, "daten"))
+AP = os.path.join(td, "merge_probe9", "modelle", ZIEL, "audit"); os.makedirs(AP); AB = os.path.join(td, "live7", "abweichungen", "kette", "bilder"); os.makedirs(AB)
+b_alt = os.path.join(AP, "foto_auftrag.png"); open(b_alt, "wb").write(b"png1"); b_gleich = os.path.join(AB, "b001.jpg"); open(b_gleich, "wb").write(b"\xff\xd8b1")
+f7 = os.path.join(FOTOS, "p7.jpg"); open(f7, "wb").write(b"\xff\xd8" + b"z" * 30)
+json.dump(dict(bilder=[b_alt, b_gleich], foto=f7), open(os.path.join(S7, "daten", "bericht.json"), "w"))
+pruef(not SH.ist_foto(b_alt) and not SH.ist_foto(b_gleich) and SH.ist_foto(f7), "7. Ausgabebild (audit*/abweichungen*) ist kein Foto, Foto bleibt Foto")
+A7, _ = SH.aussenverweise(S7); art7 = {os.path.basename(a["pfad"]): a["art"] for a in A7}
+pruef(art7.get("foto_auftrag.png") == "kopieren" and art7.get("b001.jpg") == "kopieren" and art7.get("p7.jpg") == "fest", f"7. neuer Stand: Ausgabebilder kopieren, Foto fest ({art7})")
+# Alt-Stand wie vor dem Fix: alle drei als 'fest' festgehalten, danach ueberschreibt ein Lauf foto_auftrag.png
+json.dump(dict(fest={p: SH.fingerabdruck(p) for p in (b_alt, b_gleich, f7)}), open(os.path.join(S7, "aussen.json"), "w"))
+time.sleep(0.01); open(b_alt, "wb").write(b"png2-spaeterer-lauf")
+A7, u7 = SH.aussenverweise(S7); art7 = {os.path.basename(a["pfad"]): a["art"] for a in A7}
+pruef(art7.get("foto_auftrag.png") == "veraltet" and art7.get("b001.jpg") == "kopieren" and art7.get("p7.jpg") == "fest" and bool(SH.offen(A7, u7)),
+      f"7. Alt-Stand: ueberschriebenes Ausgabebild 'veraltet' (offen), unveraendertes 'kopieren', Foto fest ({art7})")
+z7, of7 = SH.schliessen(S7)
+b7 = json.load(open(os.path.join(S7, "daten", "bericht.json"))); aj7 = json.load(open(os.path.join(S7, "aussen.json")))
+pruef(not of7 and b7["bilder"][0] == SH.aussen_ziel(S7, b_alt) and not os.path.exists(b7["bilder"][0]), f"7. schliessen: veraltetes Ausgabebild NICHT aus heutiger Lage, Verweis ins Leere unter aussen/ (offen {len(of7)})")
+pruef(b7["bilder"][1] == SH.aussen_ziel(S7, b_gleich) and open(b7["bilder"][1], "rb").read() == b"\xff\xd8b1", "7. schliessen: unveraendertes Ausgabebild kopiert")
+pruef(b7["foto"] == f7 and f7 in aj7["fest"] and b_alt not in aj7["fest"] and b_gleich not in aj7["fest"] and b_alt in aj7["nach_laufende_nicht_uebernommen"],
+      "7. Foto bleibt fest (Fingerabdruck), Ausgabebilder raus aus 'fest', veraltetes laut in aussen.json")
+open(b_alt, "wb").write(b"png3"); open(b_gleich, "wb").write(b"neu")
+A7, u7 = SH.aussenverweise(S7); pruef(not SH.offen(A7, u7), "7. weitere Laeufe ueberschreiben die Ausgabebilder -> Stand bleibt geschlossen")
+open(f7, "ab").write(b"neu"); A7, u7 = SH.aussenverweise(S7)
+pruef(bool(SH.offen(A7, u7)), "7. ROTE PROBE Pruefung nicht gelockert: Foto geaendert -> offen")
 
 print(f"test_stand_huelle: {'ALLES OK' if not FEHLER else str(len(FEHLER)) + ' FEHLER'}")
 shutil.rmtree(td, ignore_errors=True)
