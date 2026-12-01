@@ -80,3 +80,10 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
   Der Probelauf schreibt in den gemeinsamen Cache ausserhalb seines Namensraums (auch spurA um 23:28).
 - Abhilfe: mtime zuruecksetzen vom Classifier abgelehnt (nicht umgangen). Alter Stand nach stand_20261130_175459.offen_0112 verschoben, neu eingefroren -> geschlossen.
   Kurzkette 1201g + volle Kette 1201a neu gestartet. Klassenfix (Namensraum-Leck + idempotente Cache-Schreiber) als Agent im Worktree.
+
+## 01.12. 09:00 · Lauf 1201a (Commit 30af5d08d) + Dreiervergleich V3/1130d/1201a
+- Lauf rc 6, BAUWEISE 26/61 -> 55/65 (ungemessen 3). Bestand-Tor ROT: Tuer f04 0,727->0,275 (Tuer fehlt im STL), f01 Sued "fehlt" (laut Fenster-Agent Eckquader, Bestand-Phantom), Stufigkeit Laterne/Spitze.
+- Dreiervergleich (gleiche Fotos, `audit/dreiervergleich_1201a_v3a.txt`): 1201a gegen 1130d besser Dach 0,619->0,676 (= V3 0,675), Traufe 0,617->0,663, Uhr f00, Gesims f01/f03;
+  SCHLECHTER Fenster f01 0,538->0,297 (Loch nur ueber falscher Nischensohle). V3 weiter klar vorn: f01, f03_2, f03_3, Tuer f04.
+- Agenten: Tuer f04 (Zweig af0de6c, nicht flache Tuer ging verloren; Teilbau 0,584, 8-Foto-Messung neu 0,611 / k1201a 0,429 / Bestand 0,722 / V3 0,677) - rot, nicht gemergt.
+  Fenster f01/f03 (Zweig ad3d74a: Nische nur bei >= 90 % Enthaltensein + >= 3 Fotos; oeffnung_bauart als Kettenstufe) - Teilbau gelaufen, Messung laeuft.

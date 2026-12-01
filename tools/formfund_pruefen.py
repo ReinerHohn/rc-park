@@ -22,7 +22,7 @@ import formfamilie_pruefen as FP
 import foto_lokal as FL
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ARBEIT_STD = "/media/oem/scan/rc-park_tmp/formfund"
+ARBEIT_STD = __import__("pfade").cache_ordner("formfund")
 PANEL = 620            # lange Seite je Bildteil (Dreierbild <= ~1900 px breit)
 MIN_SICHT = FP.MIN_SICHT
 

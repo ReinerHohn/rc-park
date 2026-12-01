@@ -15,7 +15,7 @@ import foto_diff as FD, fehlteile_finden as FF, render_kern as RK
 from teil_fotoform import rahmen, METRIK   # nur lesend
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TMP = "/media/oem/scan/rc-park_tmp/foto_lokal"
+TMP = __import__("pfade").cache_ordner("foto_lokal")
 MIN_LOKAL_PX = 150; MIN_LOKAL_FOTOS = 3
 
 _SYN = r'''

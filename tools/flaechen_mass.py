@@ -23,7 +23,7 @@ import fehlteile_finden as FF, render_kern as RK, foto_diff as FD
 
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METRIK = "f1_sam_large_roi"
-CACHE = "/media/oem/scan/rc-park_tmp/flaechen_cache"
+CACHE = __import__("pfade").cache_ordner("flaechen_cache")
 SAMP = {}
 SAM_PAR = dict(points_per_batch=32, pred_iou_thresh=0.88, stability_score_thresh=0.92)   # wie editor_modell.sam_flaechen
 ARBEIT = 1024   # Langseite des SAM-Eingangs (SAM skaliert intern ohnehin auf 1024)
@@ -224,7 +224,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     objp = os.path.join(R0, "modelle", a.objekt, "objekt.json"); obj = json.load(open(objp)); a.obj = obj
     stl = os.path.join(R0, obj["stl"])
-    bd = a.bilder_dir or "/media/oem/scan/rc-park_tmp/flaechen_bilder"
+    bd = a.bilder_dir or __import__("pfade").cache_ordner("flaechen_bilder")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import teil_fotoform as TF
     ziel, rest = lade_teile(a.teile_dir, a.nur, obj)

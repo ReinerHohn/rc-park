@@ -283,7 +283,7 @@ def haube_huelle(fotos, A, zs, P, Z):
 
 # ---- 29.11.2026 V3-Rezept: gute Fotos + Eingabe fuer tools/drehprofil_punkte.py ------------------------------------------------------------------------
 KANTE_REL = 2.0          # unscharf: Kantenbreite (px) > 2 x Median der Fotos (Bewegungs-/Fokusunschaerfe verschiebt die Silhouette um die halbe Breite)
-STOER_CACHE = "/media/oem/scan/rc-park_tmp/stoermaske"   # wie stoer_sicht.CACHE / foto_stoermaske.CACHE
+STOER_CACHE = __import__("pfade").cache_ordner("stoermaske")   # wie stoer_sicht.CACHE / foto_stoermaske.CACHE
 STOER_MAX = 0.05         # Stoermaske: > 5 % des Laternen-Ausschnitts Stoerer (Baum, Leitung, Kran) -> Foto nicht fuer Profilpunkte (stoer_sicht SICHT_MIN gilt fuer Zonen)
 
 

@@ -21,10 +21,11 @@ Keine Tor-Wirkung: reine Anzeige/Planung.
   python3 tools/betrachter_note.py <objekt> [--trocken] [--feinsuche datei] [--top N]
 """
 import sys, os, json, re, glob, subprocess, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KD = "/media/oem/scan/rc-park_kreis"
-FEIN = "/media/oem/scan/rc-park_tmp/feinsuche"
+FEIN = __import__("pfade").cache_ordner("feinsuche")
 SCHWELLE = {"besucher": 0.25, "experte": 0.08}   # ANNAHME: Sehschaerfe ~1 Bogenminute bei 1 m (H0 1:87 -> 87 m) bzw. 0,3 m (26 m); Parameter, nicht gemessen
 FUND_FAKTOR = 0.3          # ANNAHME: ein Detail-Fund wiegt 30 % der Pixelwurzel seines Teils (kein Messwert; Pixel des Fundes sind nicht getrennt messbar)
 GROESSE_UNBEKANNT_ZAEHLT = True   # ANNAHME: Merkmal ohne groesse_m zaehlt in BEIDEN Stufen (konservativ; Handfeld groesse_m setzt es)
