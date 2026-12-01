@@ -1,7 +1,7 @@
 {
  "quelle": "daten / kette-schwabentor-main-1201b.log",
  "ziel": "schwabentor-1122",
- "zeit": "2026-12-01 11:23",
+ "zeit": "2026-12-01 11:29",
  "hinweis": "erzeugt mit tools/vorziehen.py --plan; Abhaengigkeiten aus Datei-Spur (ablaufplaner haengt_an); Befehle aus dem Kettenlog des Vorlaufs",
  "pakete": [
   {
