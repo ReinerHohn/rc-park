@@ -46,8 +46,23 @@ def ergebnis_pfad(head, wurzel=WURZEL):
     return os.path.join(wurzel, "ergebnisse", f"{head}.json")
 
 
+def rueckschritte_offen(repo):
+    """Tor-Befunde (Quelle 'tor', z. B. Bestand-Rueckschritte, eingetragen per .claude/hooks/rueckschritt_waechter.py) ohne Entscheidung -> Liste
+    'ID: Text [status]' VOLLSTAENDIG. Datei: $RCPARK_BEFUNDE oder <repo>/tools/befunde_status.json. Fehlt/kaputt -> leer (Schnelltest prueft die Datei)."""
+    p = os.environ.get("RCPARK_BEFUNDE") or os.path.join(repo, "tools", "befunde_status.json")
+    try: b = json.load(open(p)).get("befunde") or {}
+    except (OSError, ValueError, AttributeError): return []
+    it = b.items() if isinstance(b, dict) else ((x.get("id", "?"), x) for x in b)
+    return [f"{k}: {v.get('text', '')} [{v.get('status')}]" for k, v in it
+            if v.get("quelle") == "tor" and v.get("status") not in ("gebaut", "widerlegt")]
+
+
 def sperre(repo, wurzel=WURZEL):
     """-> (rc, text). 0 = Langlauf darf starten."""
+    # Nutzer 01.12.2026: "Alle Rueckschritte muessen bearbeitet werden. Erst dann darf ein neuer Loop laufen." - gilt auch beim Notausstieg.
+    offen = rueckschritte_offen(repo)
+    if offen: return RC_SPERRE, (f"RUECKSCHRITT-SPERRE: {len(offen)} Tor-Befund(e) ohne Entscheidung (gebaut/widerlegt mit Beleg, "
+                                 f"tools/befund_status.py setzen) - erst bearbeiten, dann neuer Lauf:\n- " + "\n- ".join(offen))
     na = os.environ.get("RCPARK_KURZKETTE_NOTAUS")
     if na:
         t = f"KURZKETTE NOTAUSSTIEG: RCPARK_KURZKETTE_NOTAUS='{na}' - Langlauf startet OHNE Kurzkette ({repo}, {time.strftime('%Y-%m-%d %H:%M:%S')})"
