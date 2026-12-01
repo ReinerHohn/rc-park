@@ -99,7 +99,7 @@ def main(argv=None):
         for dx in (-t, 0, t):
             for dy in (-t, 0, t):
                 for dz in (-t, 0, t):
-                    if dx or dy or dz: I = I ^ Ke.translate((dx, dy, dz))
+                    if dx or dy or dz: I = I ^ Ke.translate((dx, dy, dz)); I.num_tri()   # 01.12.2026: 26 Kopien sofort auswerten (lazy Kette = RAM-Bombe wie bauteile.hohlraum, tools/speicher_bomben.py)
         naht = []
         for s in schnitte:
             lo = np.array(s["lo"]); hi = np.array(s["hi"]); lo[s["achse"]] = s["lage"] - a.naht; hi[s["achse"]] = s["lage"] + a.naht; naht.append(box(lo, hi))

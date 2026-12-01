@@ -141,4 +141,5 @@ systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_H
 if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache (Lehre 14.11.: CPU-Werkzeug lief unbemerkt auf 18 Kernen, GPU 0 %)
   systemd-run --user --unit "rcpark-$NAME-gpuwache" --collect -p WorkingDirectory="$(pwd)" /bin/bash "$(cd "$(dirname "$0")" && pwd)/gpu_wache.sh" "$NAME" "$LOG" >/dev/null 2>&1 || true
 fi
+[ "${RCPARK_OHNE_SPEICHERWACHE:-0}" = 1 ] || systemd-run --user --unit "rcpark-$NAME-speicherwache" --collect -p WorkingDirectory="$(pwd)" python3 -I "$(cd "$(dirname "$0")" && pwd)/speicher_wache.py" "$NAME" "$LOG" >/dev/null 2>&1 || true   # 01.12.2026: RAM+Swap je Prozess, Bombe -> Befund
 echo "gestartet: rcpark-$NAME -> $LOG"

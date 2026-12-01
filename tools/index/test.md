@@ -1,4 +1,4 @@
-# Werkzeuge: test (386)
+# Werkzeuge: test (388)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -137,6 +137,7 @@
 - `tools/test_hoehen_angleich.py` [gen] test_hoehen_angleich.py - synthetische Pruefung von tools/hoehen_angleich.py (Hoehen-Angleich waagerechter Bauteile, 24.11.2026) und bauteile.hoehen_aus_json.
 - `tools/test_hoehen_regression.py` [-] test_hoehen_regression.py - Nullpunkt oder Massstab? (tools/hand_vergleich.py hoehen_regression, 25.11.2026, Befund 1122zf: Kette +0,40 m Median gegen schwab_v3). Synthetisch, ohne
 - `tools/test_hoehensitz.py` [seg] test_hoehensitz.py - synthetische Pruefung von tools/hoehensitz.py (hoehensensitives Formmass, 24.11.2026) und seines Einbaus in tools/konvergenz.py.
+- `tools/test_hohlraum_schrittweise.py` [gen] Test (01.12.2026): bauteile.hohlraum wertet jeden Schnitt sofort aus (RAM-Spitze Generator) und liefert dieselbe Gestalt wie die alte lazy Kette. Gleiches Volumen (<1e-6 relativ), 
 - `tools/test_holz_tiefe.py` [seg] test_holz_tiefe.py [--alt] - synthetischer Test (25.11.2026, Befund Galerie-Kamera-Agent: Pfosten-/Raehmtiefe nur ANNAHME min(Breite, Konsolen-Quantil), nie gemessen). Verwandt: to
 - `tools/test_html_zielgroesse.py` [-] test_html_zielgroesse.py - fester Test (23.11.2026, Kettenlauf 1122p: html-Stufe schrieb 20 MB, Artifact-Grenze 16 MB) fuer modell_3d_html.zielgroesse: (1) Seite ueber der Zielgroe
 - `tools/test_kamera_ausgleich.py` [seg] test_kamera_ausgleich.py - BS3d synthetischer Beweis: Kameras absichtlich verschieben (Kamerazentrum 3/5/10 cm, Rotation 0,3/0,5/1 Grad), pruefen ob der Ausgleich (kamera_ausgleich
@@ -285,6 +286,7 @@
 - `tools/test_sift_einstellung.py` [col] test_sift_einstellung.py - zentrale SIFT-Einstellung + Pflicht-Tor (tools/sift_einstellung.py, 24.11.2026). Keine grossen Rechnungen: winzige Bilder, CPU. Prueft: (1) Standard = vo
 - `tools/test_sim3_robust.py` [-] Test sim3_robust.sim3_meter (22.11.2026): eine Kamera "am Mond" darf die Lage nicht verschieben; zu viele Ausreisser -> None; wand_dicke_tor nutzt die robuste Sim3.
 - `tools/test_sohlbank.py` [seg] test_sohlbank.py - fester synthetischer Test fuer tools/sohlbank_aus_fotos.py + bauteile.sohlbank (21.11.2026 spaet), < 20 s, nur CPU.
+- `tools/test_speicher_bomben.py` [-] Test speicher_bomben.py (01.12.2026): (1) OOM-Parser erkennt die Bombe von 1201q (ein Prozess 8,2 GB RAM + 14,9 GB Swap bei 15,3 GB RAM) und nicht einen Fall mit vielen kleinen Ver
 - `tools/test_speicher_wiederholung.py` [-] Stufe, die am Speicher scheitert, wird im Lauf wiederholt (Nutzer 21.11.2026; Lauf 1121p: w03 Signal 6 nach Kernel-OOM blieb weg).
 - `tools/test_spitze_durchfahrt.py` [seg] test_spitze_durchfahrt.py - feste synthetische Tests fuer tools/spitze_aus_umriss.py und tools/durchfahrt_pruefen.py (21.11.2026). Ohne Dateien, < 30 s.
 - `tools/test_spitze_hoehe.py` [-] test_spitze_hoehe.py - synthetischer Beweis der Spitzen-Triangulation (2026-11-05): 12 Kameras im Kreis sehen eine Spitze bei (1, 2, 16); 5 davon liefern Fehlspuren (Giebelstufe/Ka

@@ -3763,3 +3763,7 @@ GESTALT_SCHRITTE = ("dach_aus_profil", "hoehen_aus_json", "wolkenrest_koerper")
 for _n in GESTALT_SCHRITTE:
     globals()[_n] = GQ.gestalt_pflicht(_n)(globals()[_n])
 del _n
+
+if os.environ.get("RCPARK_RAMPROFIL"):                                   # 01.12.2026: Speicherspitze je Funktion messen (tools/ram_profil.py, Auswertung tools/speicher_bomben.py profil); ohne Variable kein Overhead
+    import ram_profil as _RP
+    _RP.einhaengen(sys.modules[__name__], schwelle_mb=int(os.environ.get("RCPARK_RAMPROFIL_MB", "100")))

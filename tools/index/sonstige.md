@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (186)
+# Werkzeuge: sonstige (188)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -99,6 +99,7 @@
 - `tools/quellen_waechter.py` [-] quellen_waechter.py - QUELLEN-WAECHTER: Gestalt (Masse/Konturen) darf nicht aus dichter Wolke / LoD2 / DOM1 kommen, wenn kein Fotomass vorliegt (28.11.2026). Anlass (Audit 28.11.):
 - `tools/quellfilter.py` [col] quellfilter.py <workspace> [--ply <workspace>/fused.ply] [--stichprobe N] [--nur_messen] [--threads 4] FREIRAUM-NACHFILTER DER DICHTEN WOLKE (24.11.2026, Kette schwabentor 1122z: b
 - `tools/ram_messlauf.py` [-] ram_messlauf.py - wie viel brachte/braechte mehr RAM (16 -> 32 GB)? Wertet die Auslastungsprobe einer Kette aus (tools/auslastung_messen.py, Felder psi_*_us, swap_mb, pswpin/pswpou
+- `tools/ram_profil.py` [-] ram_profil.py - Speicherspitze je Funktion MESSEN (Nutzer 01.12.2026: Speicher-Bomben automatisch finden; hohlraum war erst nach 5 OOM-Kills bekannt). Einschalten: RCPARK_RAMPROFIL
 - `tools/real_vs_modell.py` [seg] real_vs_modell.py — scharfe Bewertung REALITÄT gegen MODELL.
 - `tools/register_ids_eindeutig.py` [-] register_ids_eindeutig.py - doppelt vergebene Register-IDs (REZEPT, NICHTS_GEBRACHT, VERSUCHSREGISTER) umbenennen: n-tes Vorkommen bekommt Buchstaben-Suffix (L-KR28#2 -> L-KR28b), 
 - `tools/rueckprojektion.py` [-] rueckprojektion.py - DIE EINE FOTO-RUECKPROJEKTION je Bauteil: reine Urteilslogik (ohne GPU) ueber den teil_fotoform-Bericht (29.11.2026). Anlass: Tore-Audit Doku/projekt/pipeline/
@@ -131,6 +132,7 @@
 - `tools/sp_led_dome_bores.py` [gen] sp_led_dome_bores.py — Petersdom-KUPPEL mit ECHTEN Ø3,5-DURCHBOHRUNGEN statt flacher Mini-Schlitze. Jedes Loch bricht komplett in den Hohlraum durch → im Druck klar sichtbares rund
 - `tools/sp_led_facade.py` [gen] sp_led_facade.py — rüstet die Petersdom-FASSADE (sp-facade.stl) für 0402-LEDs auf.
 - `tools/sparse_modell_schreiben.py` [col] sparse_modell_schreiben.py - COLMAP-Modell ins Modellsystem (Meter) bringen, aus einer geschriebenen Ausrichtung (messprotokoll/SFM-AUSRICHTUNG-<name>.json).
+- `tools/speicher_bomben.py` [-] speicher_bomben.py - Speicher-Bomben AUTOMATISCH finden (Nutzer 01.12.2026: "solche Fehler musst du in Zukunft automatisch finden und suche weitere").
 - `tools/speicher_muster.py` [-] speicher_muster.py - EIN Muster fuer "Stufe scheiterte am Speicher (RAM oder GPU-VRAM)" fuer Kette (gesamtkette.lauf) und Stufen mit Fehlschlag-Marke (seiten_luecken).
 - `tools/spitze_aus_umriss.py` [seg] spitze_aus_umriss.py - TURMSPITZE / LATERNE / DACHREITER aus den FOTO-SILHOUETTEN gegen den Himmel (21.11.2026).
 - `tools/spitze_hoehe.py` [seg] spitze_hoehe.py - Hoehe von Helm-/Nadelspitzen AUTOMATISCH aus der Himmelssilhouette aller kalibrierten Fotos (2026-11-05).
