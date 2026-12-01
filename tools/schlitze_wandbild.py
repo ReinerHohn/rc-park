@@ -30,6 +30,10 @@ METHODE (je Fassade):
                     besten Stands (<objekt>/bestand/bauteile.json, Zuordnung IoU >= BESTAND_IOU). Verwurf dann nur, wenn die EINE Rueckprojektion am Bestandsmodell
                     (endmodell_tor.json im Bestands-Audit, Zone mit Wandkasten) 'erfunden' meldet; sonst gebaut aus den Mehrfoto-Kanten DIESES Laufs, Formfamilie
                     >= min_fotos bleibt hart; Grund im Eintrag ('bestand_schutz') und im Bericht ('bestand_geschuetzt'). Test tests/test_schlitze_bestandsschutz.py.
+  LOKALE NACHAUSRICHTUNG (01.12.2026, TOR42 Kette 1201c: Schlitz f01 Sued z 34,3 verworfen, 'Formfamilie 1 von 5'): das Mosaik (Homographie aufs Bezugsfoto,
+                    grobes Mosaik nur global ausgerichtet) liegt oertlich bis ~0,3 m neben den Einzelfotos; scheitert bestaetigen() am Mosaikkasten, sucht
+                    lokaler_versatz() je Foto die formgleiche dunkle Komponente im Umkreis LOKAL_SUCHE_M (nur bei EINDEUTIGEM Umkreis: genau eine dunkle Komponente),
+                    Konsens >= 2 Fotos -> bestaetigen() am verschobenen Kasten (Formfamilie/Mehrheit unveraendert). Test tests/test_schlitze_lokal_versatz.py.
   Tiefe: Ebenen-Sweep im Loch gegen den Wandring (loch_gewaende.sweep_werte, Plausibilitaet dort), sonst ANNAHME wie nischen_fenster (0,12 m; Bau >= Druckmindestmass).
 Ausgabe: Eintraege in der Fensterliste (fenster_auto.json; Eingang als fenster_auto_vor_schlitze.json daneben) mit 'loch' (loch_gewaende misst sie nicht nochmal),
   bogen gerade, form_quelle 'n von m Einzelfotos', quelle, aufloesung_m; Bericht schlitze_wandbild.json, Bild schlitze_<fid>.jpg (ANSEHEN: gruen = gebaut, rot = verworfen
@@ -62,6 +66,9 @@ RING_STEIN_MAX = 0.4   # Ring 0,1-0,3 m um den Kandidaten hoechstens so viel Ste
 STEIN_MAX = 0.5        # Kandidat hoechstens so viel Steinfarbe (ortsteine.stein_putz_karte). ANNAHME ohne Messbeleg (Mehrheitsdefinition 'ueberwiegend Stein'); 1130a f00 z 34,5
                        # lag GENAU auf 0,50 (1129a: gebaut) - deshalb nur WEICHE Regel: ein Bestandsbauteil ueberstimmt sie (bestand_schutz), Verwurf dann nur per Rueckprojektion
 WEICHE_REGELN = ("steinfarbe", "ring_stein", "mehrheit")   # Farb-/Mehrheitsregeln ohne Formmessung: kippen an Licht/Fotosatz (Tauschtest 30.11.2026), Bestandsschutz darf sie uebergehen
+LOKAL_SUCHE_M = 0.5    # lokale Nachausrichtung (lokaler_versatz): Mosaikkasten bis 0,5 m gegen die Einzelfotos versetzt. Beleg 01.12.2026 Kette 1201c f01 Sued z 34:
+                       # Mosaik 0,3-0,4 m ueber den Einzelfotos (Schlitze u -3,1/+2,7 und Zifferblatt gleich verschoben; fein.json Eckversatz 0,73-0,98 m); ANNAHME Obergrenze
+                       # (groesser faengt Nachbarloecher gleicher Form ein); dazu nur EINDEUTIGER Umkreis (genau eine dunkle Komponente je Foto)
 BESTAND_IOU = 0.39     # Zuordnung Kandidat <-> Bestandsbauteil und Bestandsbauteil <-> Rueckprojektionszone: IOU_MIN aus tools/bauteil_bestand_waechter.py (Herleitung dort)
 
 
@@ -283,10 +290,61 @@ def bestaetigen(k, fotos, R, min_fotos=3, tol=TOL_FORM, schaerfe_min=SCHAERFE_MI
     return len(ja), gesehen, [round(float(x), 3) for x in med], [round(float(x), 3) for x in st], je
 
 
+def lokaler_versatz(k, fotos, R, such_m=LOKAL_SUCHE_M, tol=TOL_FORM, dunkel=DUNKEL, min_fotos=2):
+    """LOKALE NACHAUSRICHTUNG des Mosaikkastens an den Einzelfotos (01.12.2026, Befund TOR42 Kette 1201c: Schlitz f01 Sued u -3,05 z 34,3 'fehlt gegenueber
+    Bestand'). Das feine Mosaik ortho_<fid>_fein.png ist eine Homographie aufs Bezugsfoto (fein.json f01: Eckversatz 0,73-0,98 m); die Einzelfotos werden nur
+    GLOBAL darauf verschoben (ortsteine.ausrichten). Oben am Turm lag das Mosaik 0,3-0,4 m hoeher als alle Einzelfotos - der Kandidatenkasten verfehlte das
+    Loch, bestaetigen() fand den Schwerpunkt nicht im Kasten ('kein dunkles Loch', 1 von 5) und die Formfamilie verwarf ein echtes Fenster.
+    Hier: je Foto dunkle Komponenten GLEICHER FORM (Breite/Hoehe wie bestaetigen, +-tol) im Umkreis such_m des Kastens -> Versatz; Konsens = der Versatz, den die
+    meisten Fotos (>= min_fotos) innerhalb r_t teilen. Liefert dict(du, dz, fotos) oder None (kein Konsens / Versatz unter 2 Zellen). Das Urteil faellt danach
+    unveraendert in bestaetigen() am verschobenen Kasten (Formfamilie >= 3, Mehrheit) - ein Stein/Schatten, den nur das Licht dunkel macht, bleibt verworfen."""
+    from scipy import ndimage as ndi  # noqa: F401  (Komponenten ueber _komponenten)
+    c = R["c"]; H, W = R["form"]; b, h = k["u1"] - k["u0"], k["z1"] - k["z0"]; mu, mz = (k["u0"] + k["u1"]) / 2, (k["z0"] + k["z1"]) / 2
+    rand = such_m + 0.45
+    i0 = max(0, int((R["z1"] - k["z1"] - rand) / c)); i1 = min(H, int((R["z1"] - k["z0"] + rand) / c) + 1)
+    j0 = max(0, int((k["u0"] - rand - R["u0"]) / c)); j1 = min(W, int((k["u1"] + rand - R["u0"]) / c) + 1)
+    if i1 - i0 < 3 or j1 - j0 < 3: return None
+    je = []
+    for e in fotos:
+        a = e["rgb"] if not (e.get("dy") or e.get("dx")) else O.verschieben(e["rgb"], e["dy"], e["dx"])
+        A = a[i0:i1, j0:j1]; bel = A.astype(np.int32).sum(2) > 30
+        if bel.mean() < 0.5: continue                                                                  # sieht den Umkreis nicht
+        fm = e.get("fein_maske"); ci, cj = (i0 + i1) // 2, (j0 + j1) // 2
+        au = c if (fm is not None and fm[ci, cj]) else max(c, R.get("grob_zelle") or c)
+        L = _L(A); Lr = float(np.median(L[bel]))
+        lab, n, sl = _komponenten(bel & (L <= dunkel * Lr), c); cand = []; dunkle = 0
+        for q, s in enumerate(sl, 1):
+            if s is None: continue
+            m = lab == q
+            if m.sum() < 4: continue
+            u0_, u1_, z0_, z1_ = _kasten(m, i0, j0, R["u0"], R["z1"], c)
+            du, dz = (u0_ + u1_) / 2 - mu, (z0_ + z1_) / 2 - mz
+            if np.hypot(du, dz) > such_m: continue
+            dunkle += 1
+            if abs((u1_ - u0_) - b) > max(tol * b, 2 * au) or abs((z1_ - z0_) - h) > max(tol * h, 2 * au): continue
+            cand.append((du, dz))
+        # EINDEUTIG: nur ein Foto mit GENAU EINER dunklen Komponente im Suchumkreis zaehlt - im Mauerwerk (dunkle Steine, Schattenfugen; 1201c f01 Ecke z 28:
+        # 2-4 Komponenten je Foto) ist der Versatz nicht bestimmbar und die Suche wuerde einen Nachbarschatten gleicher Form einfangen
+        if dunkle == 1 and cand: je.append(cand)
+    if len(je) < min_fotos: return None
+    r_t = max(2 * c, 0.25 * min(b, h)); best = None
+    for cand in je:
+        for o in cand:
+            sup = [min(cs, key=lambda p: np.hypot(p[0] - o[0], p[1] - o[1])) for cs in je]
+            sup = [p for p in sup if np.hypot(p[0] - o[0], p[1] - o[1]) <= r_t]
+            sc = (len(sup), -float(np.hypot(*o)))
+            if best is None or sc > best[0]: best = (sc, sup)
+    if best is None or best[0][0] < min_fotos: return None
+    du, dz = float(np.median([p[0] for p in best[1]])), float(np.median([p[1] for p in best[1]]))
+    if np.hypot(du, dz) < 2 * c: return None
+    return dict(du=round(du, 3), dz=round(dz, 3), fotos=len(best[1]))
+
+
 def eintrag(k, n, gesehen, kanten, streuung, npz, fenster_tiefe=0.12):
     u0, u1, z0, z1 = kanten
     e = dict(u0=u0, u1=u1, z0=z0, z1=z1, teiler=[], kaempfer=None, scheiben=1, stimmen_min=int(n), sprossen=[], bogen=dict(form="gerade", kaempfer=z1, scheitel=z1),
-             klein=True, aufloesung_m=k["aufloesung_m"], form_quelle=f"{n} von {gesehen} Einzelfotos (Mehrfoto-Kanten, Streuung u0/u1/z0/z1 {streuung} m)" + (f"; {k['fotos_unscharf']} unscharfe Fotos zaehlen nicht" if k.get("fotos_unscharf") else ""),
+             klein=True, aufloesung_m=k["aufloesung_m"], form_quelle=f"{n} von {gesehen} Einzelfotos (Mehrfoto-Kanten, Streuung u0/u1/z0/z1 {streuung} m)" + (f"; {k['fotos_unscharf']} unscharfe Fotos zaehlen nicht" if k.get("fotos_unscharf") else "")
+             + (f"; Mosaikkasten lokal an den Einzelfotos nachausgerichtet (du {k['lokal_versatz']['du']:+.2f} dz {k['lokal_versatz']['dz']:+.2f} m, Konsens {k['lokal_versatz']['fotos']} Fotos)" if k.get("mosaik_kasten") else ""),
              quelle="schlitze_wandbild: dunkle kleine Komponente im Wandbild (fein, sonst grob) ohne Erkennerkasten, Kanten = Median der Einzelfoto-Kanten",
              loch=dict(u0=u0, u1=u1, z0=z0, z1=z1, L=k["L"], wand_L=k["hintergrund_L"], fuellung=k["fuellung"], quelle="schlitze_wandbild: Mehrfoto-Kanten der dunklen Komponente"),
              # 01.12.2026 BAUWEISE (Befund 1130d: 'Loch/Gewaende nachgezogen' ungemessen): Lochkasten = Median der Kanten aus n bestaetigenden Einzelfotos -> Foto-Messung als Feld
@@ -412,6 +470,16 @@ def main(argv=None):
             for k in kand + schutz:
                 tor, k["unschaerfe_tor"] = tor_schaerfe(k, a.schaerfe, a.kontrast_stark)   # Unschaerfe-Tor nur fuer schwachen Kontrast (siehe KONTRAST_STARK)
                 n, ges, kanten, st, je = bestaetigen(k, fotos, R, a.min_fotos, schaerfe_min=tor)
+                if n < a.min_fotos or n < a.mehrheit * ges:
+                    # 01.12.2026 TOR42: Mosaik oertlich gegen die Einzelfotos versetzt -> Kasten an den Einzelfotos nachausrichten, Urteil dann unveraendert
+                    lv = lokaler_versatz(k, fotos, R)
+                    if lv:
+                        k2 = dict(k, u0=round(k["u0"] + lv["du"], 3), u1=round(k["u1"] + lv["du"], 3), z0=round(k["z0"] + lv["dz"], 3), z1=round(k["z1"] + lv["dz"], 3))
+                        r2 = bestaetigen(k2, fotos, R, a.min_fotos, schaerfe_min=tor)
+                        k["lokal_versatz"] = dict(lv, fotos_bestaetigt_vorher=n, fotos_bestaetigt_nachher=r2[0])
+                        if r2[0] > n:
+                            k["mosaik_kasten"] = [k["u0"], k["u1"], k["z0"], k["z1"]]
+                            k.update({x: k2[x] for x in ("u0", "u1", "z0", "z1")}); n, ges, kanten, st, je = r2
                 k.update(fotos_bestaetigt=n, fotos_gesehen=ges, je_foto=je, fotos_unscharf=sum(1 for v in je.values() if v.startswith("unscharf")))
                 if n < a.min_fotos:
                     k["grund"] = f"Formfamilie nur in {n} von {ges} Einzelfotos bestaetigt (< {a.min_fotos})" + (" [Bestandsschutz greift nicht: Formfamilie ist hart]" if k.get("bestand_schutz") else "")

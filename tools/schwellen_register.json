@@ -2726,6 +2726,18 @@
    "wert": 0.9,
    "beleg": "ANNAHME 01.12. (hergeleitet aus Vorfall): ein EINZELNER Prozess mit RAM+Swap > 90 % des physischen RAMs passt nicht mehr in den Speicher und wird ausgelagert/beendet. Beleg: Kurzkette 1201q, Generator-Prozess 8,2 GB RAM + 14,9 GB Swap = 23,1 GB bei 15,3 GB RAM (150 %); viele kleine Verbraucher (je < 5 GB) gelten nicht als Bombe",
    "wirkung": "nur Meldung (Befund + Warntext in speicher_bomben.py/speicher_wache.py), kein Tor, keine Gestalt"
+  },
+  "tools/oeffnungen_aus_kanten.py:GEWAENDE_ABSCHLUSS_MAD": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "01.12.2026 TOR41 (Kette 1201c Tor f01 Sued lichte Weite 3,84 statt 4,77): Gewaende/Fase umlaeuft die Oeffnung, zweite Kante muss auch am Abschluss ueber dem Zufallsuntergrund liegen - Untergrund = Median, Streuung = MAD der Versatzkurve (eine robuste Streuung ueber dem Median). Echte Zahlen 1201c: f01 Durchfahrt Abschluss 0,11 < 0,108 + 0,041 (verworfen, Wandbild ohne Gewaende); f00 echte Fase (Hand 4,49) 0,16 >= 0,110 + 0,036 (bleibt); Fixture 1122c f00 0,26 >= 0,097. Test tools/test_tor_gewaende_abschluss.py",
+   "wirkung": "Gestalt: lichte Weite eines Tors/Fensters (Gewaende ja/nein); Quelle bleibt Fotokante (Bildkanten des Wandbilds)"
+  },
+  "tools/schlitze_wandbild.py:LOKAL_SUCHE_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "01.12.2026 TOR42 (Kette 1201c Schlitz f01 Sued u -3,05 z 34,3 fehlt): Homographie-Mosaik ortho_f01_fein.png lag oben 0,24-0,31 m (Schlitze, Zifferblatt) neben den Einzelfotos (fein.json Eckversatz 0,73-0,98 m). Suchumkreis 0,5 m = gemessener Versatz + Rand; ANNAHME Obergrenze (groesser faengt Nachbarloecher gleicher Form ein; zusaetzlich nur eindeutiger Umkreis = genau eine dunkle Komponente je Foto). Test tests/test_schlitze_lokal_versatz.py",
+   "wirkung": "Gestalt: Lage/Bau kleiner Oeffnungen (Kasten nachausgerichtet, Urteil Formfamilie/Mehrheit unveraendert); Quelle Einzelfoto-Kanten"
   }
  },
  "weitere": [
