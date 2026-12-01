@@ -19,6 +19,9 @@ if [ "$2" != "--nur-pruefen" ]; then
   GEN=$($PY -c "import json;print(json.load(open('$OBJ'))['generator'])")
   # 28.11.2026 RCPARK_BAU_CACHE=1 (Standard AUS, tools/bau_cache.py): gleiche gelesene Eingaben wie ein frueherer Bau (strace-Spur) -> dessen Ausgaben zurueck statt neu rechnen;
   # alles danach (kette_beleg, Pruefstand, Tore) unveraendert. Ohne Schalter der alte Weg (eval).
+  # 01.12.2026 KET48: glibc-Arenen ab Prozessstart begrenzen (manifold/TBB-Threads zersplittern sonst den Speicher; Generator 1201p nach mindestwand 5,4 -> 3,6 GB, bitgleich).
+  # bauteile.py setzt dasselbe per mallopt erst beim Import (Booleans in dach_bauen laufen davor); RCPARK_MALLOC_ARENEN=0 = glibc-Standard.
+  [ "${RCPARK_MALLOC_ARENEN:-2}" != "0" ] && export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-${RCPARK_MALLOC_ARENEN:-2}}"
   T_BAU=$(date +%s); echo "+ $GEN"; if [ "${RCPARK_BAU_CACHE:-0}" = "1" ]; then python3 -I tools/bau_cache.py bauen "$1" "$GEN"; else eval "$GEN"; fi
   # 24.11.2026 (Kettenlauf 1122u): Generator schrieb ein LEERES STL (84 Byte), im Modus RCPARK_NUR_BAUEN=1 kam trotzdem rc 0 + ERGEBNIS-Zeile -> alle Folgestufen
   # stuerzten mit KeyError 'world'. Bau gilt nur, wenn das STL aus objekt.json existiert, seit Baubeginn geschrieben wurde und > 0 Dreiecke hat (tools/kette_beleg.py).
