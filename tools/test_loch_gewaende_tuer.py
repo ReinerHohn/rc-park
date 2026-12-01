@@ -232,8 +232,61 @@ def teil_f():
     pruef(abs(g0.get("wert", 1.4) - 1.4) > 0.03, f"ROT-Probe alter Weg (staerkste Kante): Aussenkante {g0.get('wert')} {g0.get('grund', '')} statt 1,40")
 
 
+def teil_h():
+    """H (01.12.2026, Bestand-Tor 1201a f04 0,727 -> 0,275; 10 von 12 Laeufen rot): oeffnungen_wandbild setzt flach = Parallaxentiefe < loch_stufe 0,06 m.
+    Die Turmtuer mit 0,25-m-Laibung lag mit 0,02/0,04/0,06 m genau an der Schwelle; bei 0,06 'nicht flach' nahm tueren() sie nicht, und keine andere Stufe baut eine
+    nicht flache Tuer an einer Aussenwand ohne Innenwand (laube_aus_wandbild nur vor innenwaende) -> Tuer fehlte ganz. Regel: Tuer ohne gebaute Oeffnung und ohne
+    Laube-Innenwand auf der Fassade -> loch_gewaende, egal ob flach. ROT-Probe: alte Regel (nur flach) verliert sie; Gegenproben: gebaute Oeffnung / Innenwand."""
+    print("H) Tuer mit Laibung knapp ueber der Flach-Schwelle")
+    F = lambda tiefe, flach: {"f04": {"oeffnungen": [{"klasse": "tuer", "zone": [-0.16, 0.79, 0.32, 2.78], "tiefe": tiefe, "flach": flach}]}}
+    for t_, fl in ((0.02, True), (0.06, False)):
+        T = LG.tueren(F(t_, fl), None, {})
+        pruef(len(T.get("f04", [])) == 1, f"Tiefe {t_} flach {fl}: Tuer genommen ({len(T.get('f04', []))})")
+    T = LG.tueren(F(0.06, False), {"f04": {"oeffnungen": [{"gebaut": True, "kasten": [-0.2, 0.8, 0.3, 2.8]}]}}, {})
+    pruef(not T.get("f04"), "Gegenprobe: gebaute Oeffnung an der Stelle -> keine Tuer")
+    T = LG.tueren(F(0.06, False), None, {}, innenwand_fassaden={"f04"})
+    pruef(not T.get("f04"), "Gegenprobe: Fassade mit Innenwand (Laube baut nicht flache Oeffnungen) -> keine Tuer")
+    T = LG.tueren(F(0.06, True), None, {}, innenwand_fassaden={"f04"})
+    pruef(len(T.get("f04", [])) == 1, "flache Tuer auf Innenwand-Fassade bleibt (wie bisher)")
+    LG.NICHT_FLACHE_TUEREN = False
+    try: T0 = LG.tueren(F(0.06, False), None, {})
+    finally: LG.NICHT_FLACHE_TUEREN = True
+    pruef(not T0.get("f04"), "ROT-Probe alte Regel (nur flach): Tuer an der Schwelle fehlt")
+
+
+def teil_i():
+    """I (01.12.2026, Teilbau f04 Turmtuer rechts: Einzelkanten 1,07..1,22 liefen mit dem Blickwinkel, 4 von 12 einig): die Wand mit der Tuerkante liegt 0,20 m HINTER
+    der Messebene (Rundturm jenseits der Facetten-Sehne). seite_aus_fotos in der Ebene -> uneinig; Tiefen-Sweep der Einzelstrahlen -> Kante 1,20 +-0,02, Tiefe -0,20.
+    ROT-Probe: Sweep aus (SEITE_TIEFE_MAX 0) -> 'Fotos uneinig'. Gegenprobe: Wand IN der Ebene -> Tiefe 0 (kein Sweep, wie bisher)."""
+    import cv2
+    print("I) Tuerkante hinter der Messebene (Tiefen-Sweep)")
+    d_ = temp_ordner("test_loch_tuer_tief_"); Wd, Hd, Fp = 480, 600, 700.0
+    def farbe(u, z):
+        f = np.zeros(u.shape + (3,)) + np.array(WAND, float); f[(u >= 0.3) & (u <= 1.2) & (z >= 0.3) & (z <= 2.45)] = TUER; f[z < 0.3] = BODEN; return f
+    def fotos(wp, tag):
+        kams = {}; rng = np.random.default_rng(11)
+        for i, (cu, cz, ab) in enumerate([(-1.5, 1.5, 4.0), (-0.5, 1.6, 5.0), (0.8, 1.4, 6.0), (2.0, 1.7, 4.5), (3.0, 1.5, 4.0), (3.6, 2.0, 5.0), (1.2, 1.5, 3.0)]):
+            C = np.array([cu, ab, cz]); zv = np.array([0.8, wp, 1.4]) - C; zv /= np.linalg.norm(zv); xv = np.cross(zv, [0, 0, 1.0]); xv /= np.linalg.norm(xv); yv = np.cross(zv, xv)
+            Rm = np.stack([xv, yv, zv]); c = dict(rvec=cv2.Rodrigues(Rm)[0].ravel().tolist(), t=(-Rm @ C).tolist(), f_px=Fp, cx=Wd / 2, cy=Hd / 2)
+            u, v = np.meshgrid(np.arange(Wd) + 0.5, np.arange(Hd) + 0.5); dw = np.stack([(u - Wd / 2) / Fp, (v - Hd / 2) / Fp, np.ones_like(u)], -1) @ Rm
+            s = (wp - C[1]) / np.where(np.abs(dw[..., 1]) < 1e-9, -1e-9, dw[..., 1]); X = C + s[..., None] * dw
+            img = farbe(X[..., 0], X[..., 2]); img[s <= 0] = 0
+            img = np.clip(img + rng.normal(0, 4, img.shape), 0, 255).astype(np.uint8); p = os.path.join(d_, f"foto{tag}_{i}.png"); cv2.imwrite(p, img); kams[f"foto{tag}_{i}"] = (c, p)
+        return kams
+    Fw = dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0]); loch = dict(u0=0.3, u1=1.0, z0=0.3, z1=2.45)
+    k_t = fotos(-0.20, "t")
+    q = LG.seite_aus_fotos(k_t, Fw, loch, "rechts")
+    pruef("wert" in q and abs(q["wert"] - 1.2) <= 0.02 and abs(q.get("tiefe_kante", 0) + 0.20) <= 0.03, f"Kante 0,20 m hinter der Ebene: Seite {q.get('wert')} Tiefe {q.get('tiefe_kante')} aus {q.get('einig')}/{q.get('fotos')} ({q.get('grund')})")
+    alt = LG.SEITE_TIEFE_MAX; LG.SEITE_TIEFE_MAX = 0.0
+    try: q0 = LG.seite_aus_fotos(k_t, Fw, loch, "rechts")
+    finally: LG.SEITE_TIEFE_MAX = alt
+    pruef("wert" not in q0 or abs(q0["wert"] - 1.2) > 0.02, f"ROT-Probe ohne Tiefen-Sweep: {q0.get('wert', q0.get('grund'))}")
+    q2 = LG.seite_aus_fotos(fotos(0.0, "e"), Fw, loch, "rechts")
+    pruef("wert" in q2 and abs(q2["wert"] - 1.2) <= 0.02 and "tiefe_kante" not in q2, f"Gegenprobe Wand in der Ebene: Seite {q2.get('wert')}, kein Sweep ({q2.get('tiefe_kante')})")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h(); teil_i()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 
