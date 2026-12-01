@@ -36,7 +36,8 @@ def verfuegbar():
 
 def befehl(cmd, spur):
     """strace-Huelle um cmd (Liste). -f Kinder/Faeden, -qq ohne Anhaenge-Meldungen, -s 4096 volle Pfade, -y Deskriptoren als Pfade, nur Dateiaufrufe."""
-    return ["strace", "-f", "-qq", "-s", "4096", "-y", "-o", spur, "-e", "trace=%file"] + list(cmd)
+    # 01.12.2026 --seccomp-bpf: der Kern haelt nur noch bei Dateiaufrufen an (ohne: JEDER Aufruf, auch futex/mmap der TBB-Faeden von manifold, stoppt kurz im strace)
+    return ["strace", "-f", "--seccomp-bpf", "-qq", "-s", "4096", "-y", "-o", spur, "-e", "trace=%file"] + list(cmd)
 
 
 def _dek(s):

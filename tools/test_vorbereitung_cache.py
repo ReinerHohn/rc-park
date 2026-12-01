@@ -29,7 +29,7 @@ def main():
 
     def bau(cache):
         if cache: os.environ["RCPARK_VORBEREITUNG_CACHE"] = "1"
-        else: os.environ.pop("RCPARK_VORBEREITUNG_CACHE", None)
+        else: os.environ["RCPARK_VORBEREITUNG_CACHE"] = "0"          # 01.12.2026: Standard AN, aus nur per =0
         b = io.StringIO()
         with contextlib.redirect_stdout(b): R = BP.prozess_map("test_vorbereitung_cache", "aufgabe", auf, name="Test")
         return R, b.getvalue()
@@ -54,6 +54,8 @@ def main():
             if v is None: os.environ.pop(k, None)
             else: os.environ[k] = v
         shutil.rmtree(w, ignore_errors=True)
+    ok(BP.cache_an({}) and not BP.cache_an({"RCPARK_VORBEREITUNG_CACHE": "0"}), "F Standard AN ohne Variable (01.12.2026), =0 schaltet ab")
+    ok("--seccomp-bpf" in DS.befehl(["true"], "/dev/null"), "G Datei-Spur mit --seccomp-bpf (Kern stoppt nur bei Dateiaufrufen, nicht bei jedem futex der TBB-Faeden)")
     print(f"{len(F)} Fehler"); return 1 if F else 0
 
 

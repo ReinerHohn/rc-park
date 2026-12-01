@@ -11,7 +11,7 @@ Ausgabe des Kindes gepuffert und in Aufgabenreihenfolge gedruckt (Log wie seriel
   RCPARK_BAU_SERIELL=1  alter Weg: alles nacheinander im eigenen Prozess (gleiche Funktion, gleiche Reihenfolge)
   RCPARK_BAU_PROZESSE=N Obergrenze gleichzeitiger Kinder (Standard: min(Aufgaben, freie Kerne der Affinitaet, 6, MemAvailable / 1,5 GB))
 Fehler im Kind werden im Elternprozess mit demselben Ausnahmetyp neu ausgeloest (Meldung + Kind-Traceback).
-  RCPARK_VORBEREITUNG_CACHE=1 (30.11.2026, Standard AUS bis Bitgleich-Beleg): AUFGABEN-CACHE ueber die Datei-Spur - das Kind laeuft unter strace (tools/datei_spur.py),
+  RCPARK_VORBEREITUNG_CACHE (30.11.2026; seit 01.12.2026 STANDARD AN, =0 schaltet ab): AUFGABEN-CACHE ueber die Datei-Spur - das Kind laeuft unter strace (tools/datei_spur.py),
   Eintrag (tools/stufen_spur_cache.py) = Aufgabe (pickle von Modul/Funktion/Argumenten) + Umgebung + JEDE gelesene/gepruefte/gesuchte/gelistete Datei samt Code;
   Treffer -> geschriebene Dateien + Ergebnis + Ausgabe zurueck, Kind laeuft nicht. Grund: Profil 30.11. Relief-Vorbereitung je Wand 58-88 s in JEDEM der ~10 Bauten
   einer Kette, meist gleiche Eingaben. Frische = Inhalt jeder Eingabe (Lehre UH1 30.11.: Cache ohne Frische-Pruefung entschied 2 Tage auf alter Messung).
@@ -115,7 +115,8 @@ def prozess_map(modul, funktion, aufgaben, name="bau_parallel", n=None, gewichte
 
 
 def cache_an(env=None):
-    return (os.environ if env is None else env).get("RCPARK_VORBEREITUNG_CACHE") == "1"
+    # 01.12.2026 STANDARD AN (Nutzer: Beschleunigungen muessen in der Kette drin sein; Bitgleich-Beleg Logbuch/Doku betrieb.md). Abschalten: RCPARK_VORBEREITUNG_CACHE=0.
+    return (os.environ if env is None else env).get("RCPARK_VORBEREITUNG_CACHE", "1") != "0"
 
 
 def _cache_eins(modul, funktion, a, k, cmd, pa, td):
