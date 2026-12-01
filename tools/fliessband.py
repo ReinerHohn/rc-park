@@ -38,6 +38,23 @@ TEXT_ENDUNGEN = (".json", ".jsonl", ".md", ".txt", ".csv", ".html")
 _LAUFEND = {}                  # name -> Paket (gestartet, noch nicht eingesammelt)
 
 
+
+def ordner_weg(pfad):
+    """01.12.2026 Overlay-Arbeitsordner (vorziehen.py, unshare -rm + overlayfs) haben das Unterverzeichnis `work` mit Rechten d--------- ;
+    shutil.rmtree(ignore_errors=True) liess sie als Temp-Reste stehen (Schnelltest 'Temp-Reste', 11:40). Erst Rechte setzen, dann loeschen."""
+    import stat as _st
+    try:
+        for w, ds, fs in os.walk(pfad):
+            for d in ds:
+                q = os.path.join(w, d)
+                try:
+                    if not os.path.islink(q): os.chmod(q, (os.stat(q).st_mode | _st.S_IRWXU))
+                except OSError: pass
+            try: os.chmod(w, os.stat(w).st_mode | _st.S_IRWXU)
+            except OSError: pass
+    except OSError: pass
+    shutil.rmtree(pfad, ignore_errors=True)
+
 def _fluechtig():
     """Pfad-Anfaenge, deren Aenderung nicht als 'Eingabe veraltet' zaehlt (Temp, GPU-Warteschlange, Code, git)."""
     w = [tempfile.gettempdir(), "/proc/", "/sys/", "/dev/", "/run/", "/media/oem/scan/rc-park_tmp", "/media/oem/rcdaten/tmp", "/usr/", "/lib/", "/etc/",
@@ -223,7 +240,7 @@ def _verwerfen(P, B, notiz, grund, log=None):
             with open(log, "a") as L, open(P.teil, errors="replace") as T_: L.write(f"\n=== FLIESSBAND {P.name} VERWORFEN: {grund[:300]}\n" + T_.read())
         os.remove(P.teil)
     if os.path.exists(P.Bt["_pfad"]): os.remove(P.Bt["_pfad"])
-    shutil.rmtree(P.sd, ignore_errors=True)
+    ordner_weg(P.sd)
     notiz(B, f"parallel_fliessband_{P.name}", True, verworfen=True, grund=grund[:400], gewartet=P.gewartet[:8],
           hinweis="Tor wird an der alten Stelle im Hauptfaden gerechnet (Urteil geht nicht verloren)")
     print(f"    FLIESSBAND {P.name} VERWORFEN: {grund[:300]}", flush=True)
@@ -261,7 +278,7 @@ def einsammeln(B, log, name, notiz):
         with open(P.teil, "w") as T_: T_.write(t_)
     SPa.nachreichen(B, log, dict(stdout=_abbilden(P, P.buf.getvalue()), teil=P.teil, schritte=S))
     if os.path.exists(P.Bt["_pfad"]): os.remove(P.Bt["_pfad"])
-    _LAUFEND.pop(name, None); shutil.rmtree(P.sd, ignore_errors=True)
+    _LAUFEND.pop(name, None); ordner_weg(P.sd)
     dauer = round((P.ende_t or time.time()) - P.t0)
     notiz(B, f"parallel_fliessband_{name}", True, rc=rc, dauer_s=dauer, gewartet_an_der_stelle_s=gewartet_s, nebenher_s=max(0, dauer - gewartet_s),
           gewartet=P.gewartet[:8], kopiert=[os.path.basename(k) for k in kopiert][:40], lesemenge=getattr(P, "lesemenge", None))

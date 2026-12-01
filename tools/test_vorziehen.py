@@ -95,7 +95,7 @@ def main():
             pruef(vw and wort in vw[0].get("grund", ""), f"{nm.upper()} verworfen ({(vw[0].get('grund') if vw else nz)!s:.140})")
             pruef(not (V["nur_a"] or V["nur_b"] or V["anders"]) and Bv["folge_gleich"], f"{nm.upper()} trotzdem bitgleich zum linearen Lauf: {V} {Bv['erste_abweichung']}")
     finally:
-        shutil.rmtree(basis, ignore_errors=True)
+        FB.ordner_weg(basis)
     print(f"test_vorziehen: {len(FEHLER)} Fehler")
     return 1 if FEHLER else 0
 

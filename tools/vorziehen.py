@@ -230,7 +230,7 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
         if e.get("stufe") == P.stufe: e["ok"] = rc in ok and e.get("ok", True) if "fehler" in e else rc in ok
     SPa.nachreichen(B, log, dict(stdout=P.buf.getvalue(), teil=P.teil, schritte=S))
     if os.path.exists(P.Bt["_pfad"]): os.remove(P.Bt["_pfad"])
-    FB._LAUFEND.pop(P.name, None); shutil.rmtree(P.sd, ignore_errors=True)
+    FB._LAUFEND.pop(P.name, None); FB.ordner_weg(P.sd)
     dauer = round((P.ende_t or time.time()) - P.t0)
     notiz(B, f"parallel_vorziehen_{P.stufe}", True, rc=rc, dauer_s=dauer, gewartet_an_der_stelle_s=gew, gespart_s=max(0, dauer - gew), uebernommen=n,
           gewartet=P.gewartet[:8], lesemenge=getattr(P, "lesemenge", None))
