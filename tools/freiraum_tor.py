@@ -152,6 +152,41 @@ def projizieren(Xc, kam, dm):
     return idx, z, ui, vi
 
 
+# 01.12.2026 Befund LZ1 (GPU 0 % in Kette 1201b; Profil Schwabentor-1122: 361 s, davon projizieren 145 s in 1184 Aufrufen, min_karte 32 s): je Kamera
+# Projektion (ab der Kamerarahmen-Drehung) + 3x3-Minimumkarte auf der GPU. BITGLEICH zur CPU: die Drehung Xc @ R.T + t bleibt numpy (BLAS-Matmul; elementweise
+# oder cuBLAS weicht um 1 ulp ab, gemessen), danach nur elementweise IEEE-Operationen in float64 (*, /, +, Vergleiche, round half-even, Minimum) in derselben
+# Reihenfolge wie numpy. Abschalten: RCPARK_FREIRAUM_GPU=0; ohne torch/CUDA oder bei Fehler -> CPU (Logzeile). Test tools/test_freiraum_gpu.py.
+def _gpu_geraet():
+    if os.environ.get("RCPARK_FREIRAUM_GPU", "1") == "0": return None
+    try:
+        import torch
+        return torch.device("cuda") if torch.cuda.is_available() else None
+    except Exception:
+        return None
+
+
+def projizieren_gpu(Xc, kam, dm, dev):
+    """Wie projizieren(), Rest nach der Drehung auf der GPU (dev). -> numpy (idx, z, ui, vi), bitgleich zu projizieren()."""
+    import torch
+    Q = torch.from_numpy(np.ascontiguousarray(Xc @ kam["R"].T + kam["t"])).to(dev); z = Q[:, 2]; idx = torch.nonzero(z > 1e-6).squeeze(1); z = z[idx]
+    fx, fy, cx, cy = (float(v) for v in kam["K"]); u = fx * Q[idx, 0] / z + cx; v = fy * Q[idx, 1] / z + cy
+    im = (u >= 0) & (u < kam["W"] - 1) & (v >= 0) & (v < kam["H"] - 1); idx, z, u, v = idx[im], z[im], u[im], v[im]
+    sx = dm.shape[1] / kam["W"]; sy = dm.shape[0] / kam["H"]
+    ui = torch.clamp(torch.round(u * sx).to(torch.int64), 0, dm.shape[1] - 1); vi = torch.clamp(torch.round(v * sy).to(torch.int64), 0, dm.shape[0] - 1)
+    return idx.cpu().numpy(), z.cpu().numpy(), ui.cpu().numpy(), vi.cpu().numpy()
+
+
+def min_karte_gpu(tiefe, r, dev):
+    """Wie quellfilter.min_karte (kleinste gueltige Tiefe im (2r+1)^2-Fenster) auf der GPU; Minimum ist exakt -> bitgleich."""
+    import torch
+    if r <= 0: return tiefe
+    t = torch.from_numpy(np.ascontiguousarray(tiefe, np.float32)).to(dev); inf = torch.tensor(float("inf"), device=dev, dtype=torch.float32)
+    t = torch.where(t > 0, t, inf); h, w = t.shape; p = torch.nn.functional.pad(t[None, None], (r, r, r, r), value=float("inf"))[0, 0]; m = t.clone()
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1): torch.minimum(m, p[r + dy:r + dy + h, r + dx:r + dx + w], out=m)
+    m[~torch.isfinite(m)] = 0; return m.cpu().numpy()
+
+
 def kamera_guete(d, z, rng):
     """Kartentiefe d und Modelltiefe z der gueltigen Proben einer Kamera -> dict(n, a, b, kappa, sig, versatz, marge) (Marge aus den Daten).
     a = Anteil |d/z - 1| < BAND, b = derselbe Anteil mit ZUFAELLIG vertauschten Kartentiefen (Zufallsniveau dieser Szene/Tiefenverteilung)."""
@@ -201,12 +236,20 @@ def messen(T, zonen, kameras, ausr=None, abstand=None, seed=1, faktoren=(1.0, 2.
     X, tri, N = flaechen_proben(T, abstand, rng); Xc = zu_c(X); zid = zonen_der_dreiecke(T, zonen)[tri] if zonen else np.full(len(X), -1, np.int32)
     log(f"freiraum_tor: {len(T)} Dreiecke, {len(X)} Proben (Abstand {abstand:.3f} m), {len(zonen)} Zonen, {len(kameras)} Kameras mit Tiefenkarte")
     grp = kameras_gruppieren(C_m, math.tan(math.radians(BASIS_GRAD)) * d_med) if len(C_m) else np.zeros(0, np.int64)
+    dev = _gpu_geraet()
+    if dev is not None and len(Xc):
+        try:
+            import torch; torch.zeros(1, device=dev)
+        except Exception as e: log(f"freiraum_tor: GPU nicht nutzbar ({str(e)[:80]}) -> CPU"); dev = None
+    log(f"freiraum_tor: Projektion/Minimumkarte auf {'GPU ' + str(dev) if dev is not None else 'CPU'}")
+    proj = (lambda k_, dm_: projizieren_gpu(Xc, k_, dm_, dev)) if dev is not None else (lambda k_, dm_: projizieren(Xc, k_, dm_))
+    mink = (lambda dm_: min_karte_gpu(dm_, 1, dev)) if dev is not None else (lambda dm_: QF.min_karte(dm_, 1))
     # Durchgang 1: Kameraguete (Marge, Uebereinstimmung gegen Zufall)
     G = []
     for k in kameras:
         dm = k["laden"]()
         if dm is None: G.append(dict(n=0)); continue
-        idx, z, ui, vi = projizieren(Xc, k, dm); d = dm[vi, ui]; ok = d > 0
+        idx, z, ui, vi = proj(k, dm); d = dm[vi, ui]; ok = d > 0
         if len(idx) >= N_MIN_PROBEN:                                             # nur die VORDERSTE Modellflaeche vergleichen (Rueckseiten/verdeckte Proben raus)
             _s, zb, zel, _z3 = zpuffer(ui, vi, z, dm.shape); ok &= z <= zb.ravel()[zel] * (1 + BAND)
         cosw = np.abs(np.einsum("ij,ij->i", N[idx], (C_m[len(G)] - X[idx]) / np.maximum(np.linalg.norm(C_m[len(G)] - X[idx], axis=1), 1e-9)[:, None]))
@@ -237,7 +280,7 @@ def messen(T, zonen, kameras, ausr=None, abstand=None, seed=1, faktoren=(1.0, 2.
         if g_alt is not None and grp[i] != g_alt: gruppe_fertig()
         g_alt = grp[i]; dm = k["laden"]()
         if dm is None: continue
-        tmin = QF.min_karte(dm, 1); idx, z, ui, vi = projizieren(Xc, k, dm); d = dm[vi, ui]; dn = tmin[vi, ui]
+        tmin = mink(dm); idx, z, ui, vi = proj(k, dm); d = dm[vi, ui]; dn = tmin[vi, ui]
         vorne = vorderste(ui, vi, z, dm.shape)
         for v, f in V.items():
             m = G[i]["marge"] * f if f is not None else MARGE_MIN
