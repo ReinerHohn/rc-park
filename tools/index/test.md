@@ -1,4 +1,4 @@
-# Werkzeuge: test (379)
+# Werkzeuge: test (380)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -336,6 +336,7 @@
 - `tools/test_verlustbilanz.py` [-] test_verlustbilanz.py - Verlustbilanz (tools/verlustbilanz.py) an synthetischen Kettenordnern (Sekunden, keine echten Daten). Faelle: (1) Nulllauf schwabentor-1122: gewaehlter Clip
 - `tools/test_versuch_log.py` [-] Test versuch_log: Eintrag, Identitaetswarnung (BS7-Fall), Fehlschlag, Liste. Exit 0 = ALLE BESTANDEN.
 - `tools/test_viewer_anzeige.py` [gen] test_viewer_anzeige.py - synthetischer Test (CPU, < 20 s, venv-seg) fuer die Anzeige-Fehlerklasse vom 29.11.2026 "Anzeige verfaelscht das Urteil: Details gehen in Vereinfachung/Bel
+- `tools/test_viewer_cache.py` [gen] test_viewer_cache.py - synthetischer Test (CPU, venv-seg, ~30 s) fuer Netz-Cache + parallele Staende in tools/viewer_v2_bauen.py (01.12.2026). Anlass (Laufzeitmessung 01.12. 09:13)
 - `tools/test_viewer_staende.py` [-] test_viewer_staende.py - fester Mini-Test (< 1 s, ohne trimesh) fuer tools/viewer_staende.py (28.11.2026): (1) --stand traegt ein, gleicher Name ersetzt, --weg entfernt, --liste ba
 - `tools/test_viewer_v2.py` [gen] test_viewer_v2.py - fester Test (28.11.2026) fuer tools/viewer_v2_bauen.py ohne echte Daten: (1) COLMAP-Binaerleser: selbst geschriebenes cameras.bin/images.bin (mit Bildpunkten, d
 - `tools/test_vis_mapping.py` [-] test_vis_mapping.py - Beweis und Dauerwaechter fuer die Zuordnung vis-Index -> Bild (Register CV/CW).

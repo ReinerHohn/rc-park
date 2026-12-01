@@ -62,7 +62,7 @@ def main():
     stl = []
     for i, (kerbe, h) in enumerate(((False, 10), (True, 12), (True, 11))):
         p = os.path.join(d, f"s{i}.stl"); kasten_stl(p, [0, 0, h / 2], [6, 4, h], kerbe); stl.append(p)
-    aus = os.path.join(d, "seite.html"); o = ["--objekt", os.path.join(ob, "objekt.json"), "--aus", aus, "--archiv", os.path.join(d, "archiv"), "--ohne_dom1"]
+    aus = os.path.join(d, "seite.html"); o = ["--objekt", os.path.join(ob, "objekt.json"), "--aus", aus, "--archiv", os.path.join(d, "archiv"), "--ohne_dom1", "--cache", os.path.join(d, "cache")]
     r = subprocess.run([sys.executable, "-I", os.path.join(HIER, "viewer_staende.py"), *o, "--stand", f"Ziel={stl[0]}", "--stand", f"Gut={stl[1]}", "--stand", f"Neu={stl[2]}",
                         "--abnahme", "Ziel=Vergleich/Ziel", "--abnahme", "Gut=bester Kettenstand", "--abnahme", "Neu=nicht abgenommen: Probe"], capture_output=True, text=True, timeout=300)
     pruef(r.returncode == 0 and "SEITENPRUEFUNG gruen" in r.stdout, f"Bau + Seitenpruefung gruen (rc {r.returncode}): {(r.stdout + r.stderr).strip().splitlines()[-1:]}")
