@@ -93,9 +93,10 @@ def schweben(V, F, dz=None, a_min=None):
     return dict(dz=round(dz, 4), a_min=round(a_min, 5), komponenten=len(gruppen), schwebend=sorted(sw, key=lambda s: -s["flaeche_max"]))
 
 
-def vergleichen(V0, F0, V1, F1, **kw):
-    """Schweben, das erst im zweiten Netz entsteht (Vereinfachung/Umbau): Liste der neuen schwebenden Teile (z-Bereich nicht schon im ersten schwebend)."""
-    a = schweben(V0, F0, **kw); b = schweben(V1, F1, **kw)
+def vergleichen(V0, F0, V1, F1, a=None, **kw):
+    """Schweben, das erst im zweiten Netz entsteht (Vereinfachung/Umbau): Liste der neuen schwebenden Teile (z-Bereich nicht schon im ersten schwebend).
+    a = schon berechnetes schweben(V0, F0) (01.12.: Viewer rechnete es je Verdopplung/Stufe neu, ~Minuten je 2,7-Mio-Netz); None = hier rechnen."""
+    a = a if a is not None else schweben(V0, F0, **kw); b = schweben(V1, F1, **kw)
     alt = [(s["z0"], s["z1"]) for s in a["schwebend"]]
     return [s for s in b["schwebend"] if not any(z0 - 0.2 <= s["z0"] <= z1 + 0.2 for z0, z1 in alt)]
 

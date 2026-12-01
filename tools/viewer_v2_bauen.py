@@ -18,6 +18,10 @@ Speicher: je Stand Probe + Vereinfachung in einem Kindprozess (sonst 2,7 GB Rest
 Rahmenprobe (immer): Kamerahoehe ueber DGM1 (Median), Abstand der LIMAP-Linienpunkte (Zone turm/treppenturm) zur Modelloberflaeche (exakt, volles STL),
 Abstand Wolke -> Modell (Stichprobe in der Modellbox). --bilder: Kontrollbilder (matplotlib, orthografisch) Nord + Draufsicht aus denselben Daten.
 Exit 0 = geschrieben und Seite <= max_mb; 3 = groesser (Warnung).
+Tempo (01.12.2026, 5 Staende > 15 min auf 1 Kern): je Stand und Dreiecksbudget Netz-Cache (--cache, Standard /media/oem/rcdaten/tmp/viewer_staende/cache;
+Schluessel = STL-sha1 + Massstab + Budget + Kantenwinkel + Code-Stand; --ohne_cache = Vergleichslauf, Seite bitgleich, Test tools/test_viewer_cache.py),
+Staende parallel in fork-Kindern (volle Kette aktiv -> nur E-Kerne 16-27 + nice 19, sonst alle Kerne; RCPARK_VIEWER_PARALLEL=N fest), Schweben des
+Ausgangsnetzes nur einmal je Stand, Seitenbudget aus den Netzbytes je Stand geschaetzt (eine statt drei Verkleinerungsstufen).
 """
 import sys, os, json, base64, argparse, struct, time
 import numpy as np
@@ -35,16 +39,21 @@ def ram(was):
     except Exception: pass
 
 
-def vereinfachen(V, F, n):
+def vereinfachen(V, F, n, a0=None, mess=None):
     """29.11.2026 (Nutzer 16:25, Viewer 1129b: Laterne schwebt, Dach gekappt): Quadrik-Vereinfachung auf <= n Dreiecke OHNE neues Schweben. fast_simplification
     loescht duenne Traeger (Laternenpfosten 0,18 m) und kappt Spitzen -> Aufsatz schwebt nur in der Anzeige. Guard: schweben_pruefen.vergleichen(voll, vereinfacht);
-    neues Schweben -> Dreieckszahl verdoppeln bis zum vollen Netz. Liefert (V, F, info)."""
+    neues Schweben -> Dreieckszahl verdoppeln bis zum vollen Netz. Liefert (V, F, info).
+    01.12.: a0 = schon bekanntes schweben(V, F) (Cache je Stand); das Schweben des Ausgangsnetzes wird nur noch EINMAL gerechnet (frueher je Verdopplung).
+    mess (dict) sammelt Sekunden je Stufe ('fast_simplification', 'schweben_aus', 'schweben_ziel') und mess['a0']."""
     import fast_simplification, schweben_pruefen as SP_
-    V = np.asarray(V, np.float32); F = np.asarray(F, np.int32); nf = int(n); info = ""
+    V = np.asarray(V, np.float32); F = np.asarray(F, np.int32); nf = int(n); info = ""; mess = {} if mess is None else mess
+    plus = lambda k, t: mess.__setitem__(k, mess.get(k, 0.0) + time.time() - t)
     while nf < len(F):
-        Vs, Fs = fast_simplification.simplify(V, F, target_reduction=max(0.0, 1 - nf / len(F)))
+        t = time.time(); Vs, Fs = fast_simplification.simplify(V, F, target_reduction=max(0.0, 1 - nf / len(F)))
         benutzt = np.unique(Fs); neu = np.full(len(Vs), -1, np.int64); neu[benutzt] = np.arange(len(benutzt)); Vs, Fs = Vs[benutzt], neu[Fs].astype(np.int32)
-        sw = SP_.vergleichen(V, F, Vs, Fs)
+        plus("fast_simplification", t)
+        if a0 is None: t = time.time(); a0 = SP_.schweben(V, F); plus("schweben_aus", t)
+        mess["a0"] = a0; t = time.time(); sw = SP_.vergleichen(V, F, Vs, Fs, a=a0); plus("schweben_ziel", t)
         if not sw: return Vs, Fs, info + f"vereinfacht auf {len(Fs)} Dreiecke, kein neues Schweben"
         if os.environ.get("RCPARK_VIEWER_SCHWEBEN") == "warnen":   # 29.11. 20:50 Nutzer wartet 2 h auf Seite: Guard-Verdopplung + Groessen-Schrumpfung liefen im Kreis
             print(f"  WARNUNG Schweben nur in der Anzeige ({nf} Dreiecke): {sw[:2]}", flush=True)
@@ -71,6 +80,134 @@ def netz_z(V, F):
     df = np.diff(neu[fl], prepend=0).astype(np.int32)
     z = lambda a: base64.b64encode(zlib.compress(np.ascontiguousarray(a).tobytes(), 9)).decode()
     return z(dq), z(df), len(folge)
+
+
+# ------------------------------------------------------------------ Netz-Cache + parallele Staende (01.12.2026, Nutzer: "ich will es jetzt halt schnell haben")
+# Anlass: 5 Staende (V3 2,7 Mio, 1129a, Laterne, 1201a, Teilbau) > 15 min auf 1 Kern; beim Ergaenzen EINES Stands wurde jeder Stand neu vereinfacht/gepackt.
+# Jetzt: je Stand und Dreiecksbudget ein Cache-Eintrag (vereinfachtes Netz V/F, gepackt mvz/mfz/nv, Box, Schweben des Ausgangsnetzes) unter einem Schluessel aus
+# STL-Inhalt (sha1 ganz) + Massstab + Budget + Kantenwinkel + Code-Stand (dieses Werkzeug, schweben_pruefen, Bibliotheksversionen, Umgebung MINMM/SCALE/Schweben-Modus).
+# Unveraenderte Staende werden nur geladen; fehlende parallel in fork-Kindern (Kerne nach Regel: volle Kette aktiv -> nur E-Kerne 16-27 + nice 19).
+CACHE_STD = "/media/oem/rcdaten/tmp/viewer_staende/cache"
+CACHE_TAGE = 30            # Eintraege, die so lange nicht benutzt wurden, werden beim Start entfernt (Platz auf rcdaten)
+E_KERNE = set(range(16, 28))   # i7-14700HX: logische CPUs 16-27 = E-Kerne (tools/kette_grenze.py, Hook ekern_waechter)
+RAM_JE_KIND_MB = 1600      # gemessen 29.11.: Stand 3,5 Mio Dreiecke 1286 MB, 2,7 Mio 1035 MB Spitze im Kind (+ Reserve fuer den Schweben-Guard)
+
+
+def stl_laden(p, sk):
+    """-> (V float32, F int32) in m; Binaer-STL direkt gelesen (trimesh.load braucht 2 GB je 3,5-Mio-Netz, 28.11.), gleiche Ecken exakt verschmolzen."""
+    n_ = (os.path.getsize(p) - 84) // 50
+    if os.path.getsize(p) == 84 + 50 * n_ and n_ == np.fromfile(p, np.uint32, 1, offset=80)[0]:
+        T_ = np.fromfile(p, np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), offset=84)["v"].reshape(-1, 3)
+        uq, inv = np.unique(np.ascontiguousarray(T_).view(np.dtype((np.void, 12))).ravel(), return_inverse=True); del T_
+        return (uq.view(np.float32).reshape(-1, 3) * np.float32(sk)), inv.reshape(-1, 3).astype(np.int32)
+    import trimesh
+    m_ = trimesh.load(p, process=False); m_.merge_vertices(); m_.apply_scale(sk); V_, F_ = np.asarray(m_.vertices, np.float32), np.asarray(m_.faces, np.int32); del m_; return V_, F_     # STL: je Dreieck eigene Ecken -> ohne Verschmelzen zerfaellt die Vereinfachung in Einzeldreiecke (28.11.)
+
+
+def datei_hash(p):
+    """sha1 ueber den GANZEN Inhalt (Cache-Schluessel; 134 MB V3 ~0,3 s). kurz_hash in viewer_staende reicht dafuer nicht (Mitte unbeachtet)."""
+    import hashlib
+    h = hashlib.sha1()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 24), b""): h.update(b)
+    return h.hexdigest()
+
+
+def code_stand():
+    """Kennung des rechnenden Codes: Quelltext dieses Werkzeugs + schweben_pruefen + Versionen der Bibliotheken + Umgebung, die das Ergebnis aendert."""
+    import hashlib, importlib.metadata as md
+    h = hashlib.sha1()
+    for f in (os.path.abspath(__file__), os.path.join(T, "schweben_pruefen.py")): h.update(open(f, "rb").read())
+    for b in ("numpy", "fast_simplification", "trimesh", "shapely"):
+        try: h.update(f"{b}={md.version(b)};".encode())
+        except Exception: h.update(f"{b}=?;".encode())
+    for k in ("MINMM", "SCALE", "RCPARK_VIEWER_SCHWEBEN"): h.update(f"{k}={os.environ.get(k, '')};".encode())
+    return h.hexdigest()[:16]
+
+
+class NetzCache:
+    """Ein Eintrag = <ordner>/<schluessel>.npz (Arrays) + Metadaten als JSON im Feld 'meta'. ordner None = aus (Lauf ohne Cache)."""
+    def __init__(self, ordner):
+        self.ordner = ordner; self.treffer = self.neu = 0
+        if ordner:
+            os.makedirs(ordner, exist_ok=True); grenze = time.time() - CACHE_TAGE * 86400
+            for f in os.listdir(ordner):
+                p = os.path.join(ordner, f)
+                if (f.endswith(".npz") or f.endswith(".teil")) and os.path.getmtime(p) < grenze: os.remove(p)
+
+    @staticmethod
+    def schluessel(*teile):
+        import hashlib
+        return hashlib.sha1(json.dumps(teile, sort_keys=True).encode()).hexdigest()[:24]
+
+    def holen(self, k):
+        if not self.ordner: return None
+        p = os.path.join(self.ordner, k + ".npz")
+        if not os.path.exists(p): return None
+        try:
+            with np.load(p, allow_pickle=False) as z: d = {n: z[n] for n in z.files}
+        except Exception as e: print(f"  Cache {k} unlesbar ({e}) -> neu rechnen", flush=True); return None
+        os.utime(p); self.treffer += 1
+        m = json.loads(str(d.pop("meta"))); m.update(d); return m
+
+    def ablegen(self, k, arrays, meta):
+        if not self.ordner: return
+        p = os.path.join(self.ordner, k + ".npz"); tmp = p[:-4] + f".{os.getpid()}.teil"
+        with open(tmp, "wb") as f: np.savez(f, meta=np.array(json.dumps(meta)), **arrays)
+        os.replace(tmp, p); self.neu += 1
+
+
+def kette_laeuft():
+    """Laeuft eine volle Kette (rcpark-kette-*.service, ohne gpuwache)? Gleiche Pruefung wie Hook .claude/hooks/ekern_waechter.py."""
+    import subprocess
+    try: out = subprocess.run(["systemctl", "--user", "list-units", "rcpark-kette-*", "--no-legend", "--state=active"], capture_output=True, text=True, timeout=5).stdout
+    except Exception: return False
+    return any(z.split()[0].endswith(".service") and "gpuwache" not in z for z in out.splitlines() if z.strip())
+
+
+def kerne_einstellen(kette=None):
+    """Kerne nach Regel (01.12.): volle Kette aktiv -> nur E-Kerne 16-27 und nice 19 (P-Kerne fuer die Kette); sonst alle erlaubten Kerne.
+    Wirkt auf diesen Prozess und damit auf alle fork-Kinder. -> (Kernmenge, Text)."""
+    kette = kette_laeuft() if kette is None else kette; jetzt = os.sched_getaffinity(0)
+    if kette:
+        e = jetzt & E_KERNE
+        if e: os.sched_setaffinity(0, e)
+        try: os.nice(max(0, 19 - os.nice(0)))
+        except OSError: pass
+        return os.sched_getaffinity(0), f"volle Kette laeuft -> E-Kerne {min(e or jetzt)}-{max(e or jetzt)}, nice {os.nice(0)}"
+    return jetzt, f"keine Kette -> alle {len(jetzt)} Kerne, nice {os.nice(0)}"
+
+
+def kinder_zahl(n_auf, kerne):
+    """Gleichzeitige Kinder: <= Aufgaben, <= Kerne, <= freier RAM / RAM_JE_KIND_MB; RCPARK_VIEWER_PARALLEL setzt fest (1 = seriell wie vor 01.12.)."""
+    if os.environ.get("RCPARK_VIEWER_PARALLEL"): return max(1, min(n_auf, int(os.environ["RCPARK_VIEWER_PARALLEL"])))
+    try: frei = int(open("/proc/meminfo").read().split("MemAvailable:")[1].split()[0]) // 1024
+    except Exception: frei = 4000
+    return max(1, min(n_auf, len(kerne), int(frei * 0.7 // RAM_JE_KIND_MB)))
+
+
+def kinder_parallel(aufgaben, k):
+    """aufgaben = [(fn, args), ...] -> Ergebnisse in derselben Reihenfolge. Je Aufgabe ein fork-Kind (Speicher geht beim Ende zurueck, 28.11.), hoechstens k zugleich."""
+    import multiprocessing as mp, queue
+    ctx = mp.get_context("fork"); offen = list(enumerate(aufgaben)); lauf = {}; erg = [None] * len(aufgaben); fertig = [False] * len(aufgaben)
+    while offen or lauf:
+        while offen and len(lauf) < k:
+            i, (fn, args) = offen.pop(0); q = ctx.Queue()
+            pr = ctx.Process(target=lambda fn=fn, args=args, q=q: q.put(fn(*args))); pr.start(); lauf[i] = (pr, q)
+        for i, (pr, q) in list(lauf.items()):
+            try: erg[i] = q.get(timeout=0.2); fertig[i] = True
+            except queue.Empty:
+                if not pr.is_alive():
+                    try: erg[i] = q.get(timeout=1); fertig[i] = True
+                    except queue.Empty:
+                        for p_, _ in lauf.values(): p_.terminate()
+                        raise RuntimeError(f"Kindprozess ohne Ergebnis beendet (Exit {pr.exitcode}, Speicher?)")
+                else: continue
+            pr.join(); del lauf[i]
+            if pr.exitcode:
+                for p_, _ in lauf.values(): p_.terminate()
+                raise RuntimeError(f"Kindprozess Exit {pr.exitcode}")
+    return erg
 
 
 # ------------------------------------------------------------------ COLMAP binaer (cameras.bin / images.bin), ohne pycolmap
@@ -193,26 +330,27 @@ def main():
     ap.add_argument("--radius", type=float, default=70.0); ap.add_argument("--bilder", default=""); ap.add_argument("--ohne_dom1", action="store_true")
     ap.add_argument("--stand_abnahme", default="[]", help="JSON-Liste: Abnahme-Etikett je Stand (z. B. 'bester Kettenstand', 'nicht abgenommen: ...')")
     ap.add_argument("--kanten_winkel", type=int, default=40, help="Feature-Kanten ab diesem Knickwinkel (Grad), in der Seite per Regler aenderbar")
+    ap.add_argument("--cache", default=os.environ.get("RCPARK_VIEWER_CACHE", CACHE_STD), help="Ordner des Netz-Caches je Stand (01.12.)")
+    ap.add_argument("--ohne_cache", action="store_true", help="nichts lesen/schreiben (Vergleichslauf; Seite muss bitgleich sein)")
     a = ap.parse_args(); t0 = time.time(); rng = np.random.default_rng(0); ABN = json.loads(a.stand_abnahme)
+    zs = lambda: time.strftime("%H:%M:%S")
+    kerne, ktxt = kerne_einstellen(); cache = NetzCache(None if a.ohne_cache else a.cache); CS = code_stand()
+    print(f"{zs()} Kerne: {ktxt}; Cache {'aus' if a.ohne_cache else a.cache} (Code-Stand {CS})", flush=True)
     obj = json.load(open(a.objekt)); od = os.path.dirname(os.path.abspath(a.objekt)); r = obj["rahmen"]; root = os.path.dirname(os.path.dirname(od))
     m0, xh, yh, g0 = np.array(r["mitte_utm"], float), np.array(r["xhat_utm"], float), np.array(r["yhat_utm"], float), float(r["gelaende"])
     nord = np.array([xh[1], yh[1]]); ost = np.array([xh[0], yh[0]])                 # Einheitsvektor Nord/Ost in (u, v): N_utm=(0,1) . xhat, . yhat
     import trimesh, fast_simplification
     sk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
 
-    def stl_laden(p):
-        """-> (V float32, F int32) in m; das trimesh-Objekt wird sofort freigegeben (RAM <= 3 GB bei mehreren 3,5-Mio-Netzen, 28.11.)"""
-        n_ = (os.path.getsize(p) - 84) // 50
-        if os.path.getsize(p) == 84 + 50 * n_ and n_ == np.fromfile(p, np.uint32, 1, offset=80)[0]:         # Binaer-STL direkt lesen: trimesh.load braucht 2 GB je 3,5-Mio-Netz
-            T_ = np.fromfile(p, np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), offset=84)["v"].reshape(-1, 3)
-            uq, inv = np.unique(np.ascontiguousarray(T_).view(np.dtype((np.void, 12))).ravel(), return_inverse=True); del T_   # gleiche Ecken verschmelzen (exakt)
-            return (uq.view(np.float32).reshape(-1, 3) * np.float32(sk)), inv.reshape(-1, 3).astype(np.int32)
-        m_ = trimesh.load(p, process=False); m_.merge_vertices(); m_.apply_scale(sk); V_, F_ = np.asarray(m_.vertices, np.float32), np.asarray(m_.faces, np.int32); del m_; return V_, F_     # STL: je Dreieck eigene Ecken -> ohne Verschmelzen zerfaellt die Vereinfachung in Einzeldreiecke (28.11.)
     # Modellstaende (28.11.: Nutzer wusste nicht, welcher Stand gezeigt wird) - je Stand NAME|STL|HERKUNFT; der erste gibt Rahmenmitte und Sichten vor
     stl = a.stl or os.path.join(root, obj["stl"])
     st_def = [s.split("|", 2) + [""] * (3 - len(s.split("|", 2))) for s in a.stand] or [[os.path.basename(stl), stl, "objekt.json 'stl'"]]
-    VF0 = stl_laden(st_def[0][1]); stl = st_def[0][1]; ms_bounds = np.array([VF0[0].min(0), VF0[0].max(0)], float)
-    print(f"STL {os.path.basename(stl)}: {len(VF0[1])} Dreiecke, Box {ms_bounds.round(2).tolist()} m ({time.time() - t0:.0f} s)")
+    t_ = time.time(); HS = [datei_hash(s[1]) for s in st_def]; print(f"{zs()} STL-Hashes ({len(HS)}): {time.time() - t_:.1f} s", flush=True)
+    nkey = lambda i, nf: NetzCache.schluessel("netz", HS[i], sk, a.dreiecke, int(nf), a.kanten_winkel, CS)     # Cache-Schluessel je Stand und Budget
+    e0 = cache.holen(nkey(0, a.dreiecke)); stl = st_def[0][1]
+    if e0 is None: VF0 = stl_laden(stl, sk); ms_bounds = np.array([VF0[0].min(0), VF0[0].max(0)], float); n00 = len(VF0[1])
+    else: VF0 = None; ms_bounds = np.array([e0["lo"], e0["hi"]], float); n00 = int(e0["n0"])               # Box des vollen STL aus dem Cache (gleiche float32-Werte)
+    print(f"STL {os.path.basename(stl)}: {n00} Dreiecke, Box {ms_bounds.round(2).tolist()} m ({time.time() - t0:.0f} s)")
     probe, quellen = [], []
     D = dict(name=obj.get("name", os.path.basename(od)), seiten=seiten(r), nord=nord.round(5).tolist(), ost=ost.round(5).tolist())
     ACHSE = {"+x": [1, 0], "-x": [-1, 0], "+y": [0, 1], "-y": [0, -1]}                # Sichten Nord/Ost/... senkrecht auf die Seite, Seitenname aus der Konvention (seiten_aus_rahmen)
@@ -337,45 +475,74 @@ def main():
     ram("vor Modellstaenden"); D["stand_start"] = a.stand_start; D["stand_hinweis"] = a.stand_hinweis; D["kanten_an"] = True; D["kanten_winkel"] = a.kanten_winkel
     # Modellstaende nacheinander laden (RAM: immer nur ein volles Netz), proben, Vollnetz als float32/int32 fuer die Vereinfachung behalten
     ST = []; import gc
-    def stand_bearbeiten(i, nm, pfad, herk, VF):
-        V_, F_ = VF if VF is not None else stl_laden(pfad); lo_, hi_ = V_.min(0).astype(float), V_.max(0).astype(float)
-        if i: print(f"STL {os.path.basename(pfad)}: {len(F_)} Dreiecke, Box {np.array([lo_, hi_]).round(2).tolist()} m", flush=True)
-        r_ = dict(name=nm, pfad=pfad, herkunft=herk, n0=len(F_), hoehe=float(hi_[2]), box=np.array([lo_, hi_]).round(2).tolist(),
-                  boxdiff=float(max(np.abs(lo_ - ms_bounds[0]).max(), np.abs(hi_ - ms_bounds[1]).max())), probe=stand_probe((V_, F_), nm))
-        Vs, Fs, info_ = vereinfachen(V_, F_, a.dreiecke); ram(f"Stand {i} vereinfacht"); print(f"  Stand {nm}: {info_}", flush=True)
-        r_.update(V=Vs, F=Fs, vereinfachung=info_); return r_
+    probe_noetig = bool(LQ) or bool(a.wolke)                                     # ohne Linien/Wolke ist die Probe leer -> vollen STL bei Cache-Treffer gar nicht laden
+    zeit_txt = lambda m: ", ".join(f"{k} {v:.1f} s" for k, v in m.items() if k != "a0")
 
-    def im_kind(fn, *args):
-        """28.11.: Probe (rtree) + Vereinfachung geben ihren Speicher im selben Prozess nicht zurueck (2,7 GB nach zwei Staenden) -> je Stand ein Kindprozess (fork)."""
-        import multiprocessing as mp
-        ctx = mp.get_context("fork"); q = ctx.Queue(); pr = ctx.Process(target=lambda: q.put(fn(*args))); pr.start(); r_ = None
-        import queue
-        while r_ is None:
-            try: r_ = q.get(timeout=5)
-            except queue.Empty:
-                if not pr.is_alive(): raise RuntimeError(f"Kindprozess ohne Ergebnis beendet (Exit {pr.exitcode}, Speicher?)")
-        pr.join()
-        if pr.exitcode: raise RuntimeError(f"Kindprozess Exit {pr.exitcode}")
+    def stand_bearbeiten(i, nm, pfad, herk, VF):
+        """Stufe 1 je Stand (im Kind): Laden, Probe, Vereinfachen auf --dreiecke (Schweben-Guard), Packen (netz_z) - Netz aus dem Cache, wenn Schluessel gleich."""
+        t_ = time.time(); mess = {}; k1 = nkey(i, a.dreiecke); e = cache.holen(k1); voll = None
+        if e is None or probe_noetig:
+            if VF is None: t1 = time.time(); VF = stl_laden(pfad, sk); mess["laden"] = time.time() - t1
+            voll = VF
+        if e is None:
+            V_, F_ = voll; lo_, hi_ = V_.min(0), V_.max(0)
+            Vs, Fs, info_ = vereinfachen(V_, F_, a.dreiecke, mess=mess); ram(f"Stand {i} vereinfacht")
+            t1 = time.time(); mvz, mfz, nv = netz_z(Vs, Fs); mess["netz_z"] = time.time() - t1
+            e = dict(V=Vs, F=Fs, lo=lo_, hi=hi_, mvz=mvz, mfz=mfz, nv=nv, n0=len(F_), info=info_)
+            cache.ablegen(k1, dict(V=Vs, F=Fs, lo=lo_, hi=hi_), dict(mvz=mvz, mfz=mfz, nv=nv, n0=len(F_), info=info_)); aus_cache = False
+        else: aus_cache = True
+        lo_, hi_ = np.asarray(e["lo"]).astype(float), np.asarray(e["hi"]).astype(float); n0 = int(e["n0"]); info_ = str(e["info"])
+        if i: print(f"STL {os.path.basename(pfad)}: {n0} Dreiecke, Box {np.array([lo_, hi_]).round(2).tolist()} m", flush=True)
+        t1 = time.time(); pr_ = stand_probe(voll, nm) if probe_noetig else []
+        if probe_noetig: mess["probe"] = time.time() - t1
+        r_ = dict(name=nm, pfad=pfad, herkunft=herk, n0=n0, hoehe=float(hi_[2]), box=np.array([lo_, hi_]).round(2).tolist(),
+                  boxdiff=float(max(np.abs(lo_ - ms_bounds[0]).max(), np.abs(hi_ - ms_bounds[1]).max())), probe=pr_)
+        r_.update(V=np.asarray(e["V"]), F=np.asarray(e["F"]), vereinfachung=info_, mvz=str(e["mvz"]), mfz=str(e["mfz"]), nv=int(e["nv"]), cache=aus_cache)
+        print(f"  {zs()} Stand {nm}: {info_} | {'CACHE' if aus_cache else 'gerechnet'}: {zeit_txt(mess) or '-'}, gesamt {time.time() - t_:.1f} s", flush=True)
         return r_
 
-    for i, (nm, pfad, herk) in enumerate(st_def):
-        ST.append(im_kind(stand_bearbeiten, i, nm, pfad, herk, VF0 if i == 0 else None)); VF0 = None; gc.collect(); ram(f"nach Stand {i}")
+    def stufe_rechnen(i, nf):
+        """Stufe 2 (Seite zu gross): Stand i von seinem Stufe-1-Netz auf nf vereinfachen (Guard gegen Stufe 1) + packen; Cache je (Stand, nf)."""
+        t_ = time.time(); k = nkey(i, nf); e = cache.holen(k)
+        if e is not None: return dict(V=np.asarray(e["V"]), F=np.asarray(e["F"]), mvz=str(e["mvz"]), mfz=str(e["mfz"]), nv=int(e["nv"]), cache=True, sw=None)
+        s_ = ST[i]; ksw = NetzCache.schluessel("sw", nkey(i, a.dreiecke)); a0 = s_.get("sw")
+        if a0 is None: esw = cache.holen(ksw); a0 = json.loads(str(esw["sw"])) if esw is not None else None
+        mess = {}; V, F, _ = vereinfachen(s_["V"], s_["F"], nf, a0=a0, mess=mess)        # 29.11.: auch die Nachverkleinerung ohne neues Schweben
+        if a0 is None and "a0" in mess: cache.ablegen(ksw, {}, dict(sw=json.dumps(mess["a0"])))
+        t1 = time.time(); mvz, mfz, nv = netz_z(V, F); mess["netz_z"] = time.time() - t1
+        cache.ablegen(k, dict(V=V, F=F), dict(mvz=mvz, mfz=mfz, nv=nv))
+        print(f"  {zs()} Stufe {nf} Stand {s_['name']}: gerechnet {zeit_txt(mess)}, gesamt {time.time() - t_:.1f} s", flush=True)
+        return dict(V=V, F=F, mvz=mvz, mfz=mfz, nv=nv, cache=False, sw=mess.get("a0"))
+
+    t_ = time.time(); k_ = kinder_zahl(len(st_def), kerne)
+    print(f"{zs()} Modellstaende: {len(st_def)} Staende, {k_} parallel ({ktxt})", flush=True)
+    ST = kinder_parallel([(stand_bearbeiten, (i, nm, pfad, herk, VF0 if i == 0 else None)) for i, (nm, pfad, herk) in enumerate(st_def)], k_)
+    VF0 = None; gc.collect(); ram("nach Staenden")
+    print(f"{zs()} Stufe 1 fertig: {time.time() - t_:.1f} s, aus Cache {sum(s_['cache'] for s_ in ST)} von {len(ST)}", flush=True)
     netz = {}
 
     def vereinfacht(i, nf):
-        """Anzeige-Netz: einmal auf --dreiecke vereinfacht (oben); nur wenn die Seite trotz Wolke 150k zu gross ist, weiter von dort aus."""
+        """Anzeige-Netz (V, F, mvz, mfz, nv): Stufe 1 (--dreiecke); nur wenn die Seite zu gross ist, Stufe 2 von dort aus (vorher parallel in stufen_vorbereiten)."""
         if (i, nf) not in netz:
             s_ = ST[i]
-            if nf >= len(s_["F"]): netz[(i, nf)] = (s_["V"], s_["F"])
-            else:
-                V, F, _ = vereinfachen(s_["V"], s_["F"], nf); netz[(i, nf)] = (V, F)     # 29.11.: auch die Nachverkleinerung ohne neues Schweben
+            if nf >= len(s_["F"]): netz[(i, nf)] = (s_["V"], s_["F"], s_["mvz"], s_["mfz"], s_["nv"])
+            else: stufen_vorbereiten(nf, [i])
         return netz[(i, nf)]
 
+    def stufen_vorbereiten(nf, nur=None):
+        offen = [i for i in (nur if nur is not None else range(len(ST))) if (i, nf) not in netz and nf < len(ST[i]["F"])]
+        if not offen: return
+        t_ = time.time(); E = kinder_parallel([(stufe_rechnen, (i, nf)) for i in offen], kinder_zahl(len(offen), kerne))
+        for i, e in zip(offen, E):
+            netz[(i, nf)] = (e["V"], e["F"], e["mvz"], e["mfz"], e["nv"])
+            if e.get("sw") is not None and ST[i].get("sw") is None: ST[i]["sw"] = e["sw"]   # Schweben des Stufe-1-Netzes fuer weitere Stufen merken
+        print(f"{zs()} Stufe {nf}: {len(offen)} Staende in {time.time() - t_:.1f} s, aus Cache {sum(e['cache'] for e in E)}", flush=True)
+
     def seite(nf, n):
-        print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {nf}"); staende = []
+        print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {nf}"); staende = []; stufen_vorbereiten(nf)
         for i, s_ in enumerate(ST):
-            V, F = vereinfacht(i, nf)
-            mvz, mfz, nv = netz_z(V, F); ab = ABN[i] if i < len(ABN) else ""
+            V, F, mvz, mfz, nv = vereinfacht(i, nf)
+            ab = ABN[i] if i < len(ABN) else ""
             staende.append(dict(name=s_["name"], herkunft=s_["herkunft"], datei=os.path.basename(s_["pfad"]), pfad=s_["pfad"], n0=s_["n0"], n=len(F), nv=nv, hoehe=round(s_["hoehe"], 2),
                                 abnahme=ab, abnahme_klasse=abnahme_klasse(ab),
                                 probe=[{k: v for k, v in p.items() if k != "wert_cm"} for p in s_["probe"]], mvz=mvz, mfz=mfz))
@@ -389,10 +556,24 @@ def main():
         return html, Wp, Cw
 
     nf, n = a.dreiecke, a.n; stufen = []
+    def budget_schaetzen(nf, groesse, ziel):
+        """01.12.: naechstes Dreiecksbudget aus den gepackten Byte je Stand (Seite = Rest + Summe Netzbytes, je Stand ~linear in min(nf, Dreiecke)) statt
+        pauschal nf * max_mb/mb - Staende unter dem Budget schrumpfen nicht, die Pauschale brauchte darum mehrere Stufen (je Stufe alle Staende neu vereinfachen)."""
+        B = [(len(vereinfacht(i, nf)[2]) + len(vereinfacht(i, nf)[3]), len(vereinfacht(i, nf)[1])) for i in range(len(ST))]
+        rest = groesse - sum(b for b, _ in B); p = lambda x: rest + sum(b * min(x, t) / max(t, 1) for b, t in B)
+        if rest >= ziel or p(1) > ziel: return None
+        lo, hi = 1, max(1, int(nf * 0.99))
+        while lo < hi:
+            m = (lo + hi + 1) // 2
+            if p(m) <= ziel: lo = m
+            else: hi = m - 1
+        return lo
+
     for _ in range(12):
         html, Wp, Cw = seite(nf, n); mb = len(html.encode()) / 1e6; stufen.append(f"Wolke {len(Wp)}, Dreiecke je Stand <= {nf}: {mb:.1f} MB")
         if mb <= a.max_mb: break
-        f_ = a.max_mb / mb * 0.97; n = int(len(Wp) * f_) if len(Wp) > 150000 else n; nf = int(nf * (f_ if len(Wp) <= 150000 else 1.0))
+        f_ = a.max_mb / mb * 0.97; n = int(len(Wp) * f_) if len(Wp) > 150000 else n
+        if len(Wp) <= 150000: nf = budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * 0.97) or int(nf * f_)
         print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Wolke {n}, Dreiecke {nf}")
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); open(a.aus, "w").write(html); mb = os.path.getsize(a.aus) / 1e6
     print(f"-> {a.aus} ({mb:.2f} MB): {len(ST)} Modellstaende, Wolke {len(Wp)}, Kameras {D.get('kam', {}).get('n', 0)}, Linien {len(D.get('lin', {}).get('p', '')) and len(LT)}, DOM1 {D.get('dn', 0)} ({time.time() - t0:.0f} s)")
@@ -403,7 +584,7 @@ def main():
               + "; ".join(f"{p['was']} {p['wert']}" for p in s_["probe"]))
     if a.bilder:
         for i, s_ in enumerate(ST):
-            V, F = vereinfacht(i, nf)
+            V, F = vereinfacht(i, nf)[:2]
             print("Kontrollbilder:", kontrollbilder(a.bilder, V, F, Wp, Cw, KP if a.sparse else np.zeros((0, 3)), KT if a.sparse else np.zeros(0, int),
                                                     LP if a.linien else np.zeros((0, 3)), LT if a.linien else np.zeros(0, int), np.array(D["bruecke"]["ecken"]) if "bruecke" in D else np.zeros((8, 3)), nord, ost,
                                                     f"{D['name']} - Stand {s_['name']}", np.array(D["sichten"].get("nord", nord), float), tag=f"_stand{i}" if len(ST) > 1 else ""))

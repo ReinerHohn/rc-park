@@ -7,7 +7,8 @@ Die Standliste liegt neben der Seite (<aus>.staende.json); jeder Aufruf mit --st
 Laufende Ausgaben (modelle/stl/..., Kettenkopien) werden beim Eintragen nach /media/oem/rcdaten/tmp/stl_staende/<obj>_<name>_<mtime>.stl kopiert
 (28.11.: kette_integ/modelle/stl ist ein Symlink auf modelle/stl - der STL von 1128d war beim Ansehen schon von 1128e ueberschrieben).
 
-Aufruf (beliebiges python3; gebaut wird mit venv-seg, 1 Kern, nice):
+Aufruf (beliebiges python3; gebaut wird mit venv-seg, nice; 01.12.: Staende parallel (volle Kette aktiv -> nur E-Kerne 16-27, nice 19) und je Stand
+aus dem Netz-Cache /media/oem/rcdaten/tmp/viewer_staende/cache - ein neuer Stand rechnet nur sich selbst + ggf. die kleinere Seitenstufe; --ohne_cache = Vergleich):
   python3 tools/viewer_staende.py --stand "Bestand 24.11.=/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/2026-11-25_0227/schwabentor-1122_1-87.stl=Bestbild 24.11."
   python3 tools/viewer_staende.py --stand "Kette 1129a=modelle/stl/schwabentor-1122_1-87.stl"       # spaeter: einen Stand ergaenzen, Seite neu
   python3 tools/viewer_staende.py --weg "Kette 1127b"      |  --liste (nur zeigen)  |  --neu (Liste leeren)  |  --start NAME (beim Oeffnen gezeigt)
@@ -113,6 +114,8 @@ def main():
     ap.add_argument("--abnahme", action="append", default=[], help="NAME=TEXT (mehrfach): Abnahme-Etikett, z. B. 'bester Kettenstand', 'nicht abgenommen: ...', 'Vergleich/Ziel'")
     ap.add_argument("--kanten_winkel", type=int, default=40); ap.add_argument("--archiv", default=ARCHIV); ap.add_argument("--liste_von", default="", help="Standliste aus dieser .staende.json uebernehmen")
     ap.add_argument("--dreiecke", type=int, default=900000); ap.add_argument("--max_mb", type=float, default=14.0); ap.add_argument("--ohne_dom1", action="store_true")
+    ap.add_argument("--cache", default="", help="Netz-Cache-Ordner fuer viewer_v2_bauen (leer = dessen Standard /media/oem/rcdaten/tmp/viewer_staende/cache)")
+    ap.add_argument("--ohne_cache", action="store_true", help="Vergleichslauf ohne Netz-Cache (Seite muss bitgleich sein)")
     a = ap.parse_args(); globals()["ARCHIV"] = a.archiv
     objekt = a.objekt if os.path.isabs(a.objekt) else os.path.join(ROOT, a.objekt)
     if not os.path.exists(objekt) and not os.path.isabs(a.objekt):         # Worktree ohne objekt.json (nicht eingecheckt): Hauptarbeitskopie lesen
@@ -148,6 +151,7 @@ def main():
     cmd = ["nice", "-n", "15", PY_SEG, "-I", os.path.join(T, "viewer_v2_bauen.py"), objekt, a.aus, "--dreiecke", str(a.dreiecke), "--max_mb", str(a.max_mb),
            "--stand_start", str(start), "--kanten_winkel", str(a.kanten_winkel), "--stand_abnahme", json.dumps([s.get("abnahme", "") for s in L], ensure_ascii=False), "--stand_hinweis", a.hinweis or f"{len(L)} Modellstände, Liste {lj}; Ergänzen: python3 tools/viewer_staende.py --stand NAME=PFAD.stl"]
     cmd += ["--ohne_dom1"] if a.ohne_dom1 else []
+    cmd += (["--cache", a.cache] if a.cache else []) + (["--ohne_cache"] if a.ohne_cache else [])
     for s in L: cmd += ["--stand", f"{s['name']}|{s['pfad']}|{s['herkunft']} (hash {s['hash']})"]
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", NUMBA_NUM_THREADS="1")
     rc = subprocess.call(cmd, cwd=repo, env=env)            # cwd = Arbeitskopie des Objekts (relative Pfade in objekt.json, z. B. LoD2)
