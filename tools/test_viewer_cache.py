@@ -52,7 +52,7 @@ def main():
     mb = round(len(h0) / 1e6 * 0.985, 4)
     # 1 Bezug: ohne Cache, seriell
     rc, logA, hA = bauen(d, stl, os.path.join(d, "a.html"), mb, env=dict(RCPARK_VIEWER_PARALLEL="1"))
-    pruef(rc == 0 and hA, f"Bezug ohne Cache, seriell: rc {rc}"); pruef("Stufe " in logA and "gerechnet" in logA and "Seite bauen: Wolke 900000, Dreiecke je Stand <= 3000" in logA and logA.count("Seite bauen") >= 2,
+    pruef(rc == 0 and hA, f"Bezug ohne Cache, seriell: rc {rc}"); pruef("Stufe " in logA and "gerechnet" in logA and "Stufe 2:" in logA and logA.count("Seite bauen") >= 2,
                                                                        "Bezug braucht eine zweite Stufe (Seite zu gross)")
     cache = os.path.join(d, "cache")
     # 2 leerer Cache, parallel

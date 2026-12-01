@@ -540,37 +540,36 @@ def main():
         if (i, nf) not in netz:
             s_ = ST[i]
             if nf >= len(s_["F"]): netz[(i, nf)] = (s_["V"], s_["F"], s_["mvz"], s_["mfz"], s_["nv"])
-            else: stufen_vorbereiten([nf], [i])
+            else: stufen_vorbereiten([(i, nf)])
         return netz[(i, nf)]
 
-    def stufen_vorbereiten(nfs, nur=None):
-        """Stufe 2 fuer alle Staende und alle Budgets in nfs in EINER parallelen Runde (Cache-Treffer sofort). Das Schweben des Stufe-1-Netzes (sw) wird
-        zuerst fuer Staende ohne sw in einer eigenen Runde mit dem ersten Budget gerechnet, damit es nicht je Budget doppelt laeuft."""
-        auf = [(i, nf) for nf in nfs for i in (nur if nur is not None else range(len(ST))) if (i, nf) not in netz and nf < len(ST[i]["F"])]
+    def stufen_vorbereiten(paare):
+        """Stufe 2 fuer alle (Stand, Budget)-Paare in EINER parallelen Runde (Cache-Treffer sofort, Stufe-1-Budgets entfallen)."""
+        auf = [(i, nf) for i, nf in dict.fromkeys(paare) if (i, nf) not in netz and nf < len(ST[i]["F"])]
         if not auf: return
-        t_ = time.time(); n_cache = 0
-        for runde in ([x for x in auf if ST[x[0]].get("sw") is None and x[1] == nfs[0]], None):
-            runde = runde if runde is not None else [x for x in auf if x not in netz]
-            if not runde: continue
-            E = kinder_parallel([(stufe_rechnen, x) for x in runde], kinder_zahl(len(runde), kerne, RAM_JE_KIND_MB // 2))
-            for (i, nf), e in zip(runde, E):
-                netz[(i, nf)] = (e["V"], e["F"], e["mvz"], e["mfz"], e["nv"]); n_cache += e["cache"]
-                if e.get("sw") is not None and ST[i].get("sw") is None: ST[i]["sw"] = e["sw"]   # Schweben des Stufe-1-Netzes fuer weitere Stufen merken
-        print(f"{zs()} Stufen {nfs}: {len(auf)} Netze in {time.time() - t_:.1f} s, aus Cache {n_cache}", flush=True)
+        t_ = time.time()
+        E = kinder_parallel([(stufe_rechnen, x) for x in auf], kinder_zahl(len(auf), kerne, RAM_JE_KIND_MB // 2))
+        for (i, nf), e in zip(auf, E):
+            netz[(i, nf)] = (e["V"], e["F"], e["mvz"], e["mfz"], e["nv"])
+            if e.get("sw") is not None and ST[i].get("sw") is None: ST[i]["sw"] = e["sw"]   # Schweben des Stufe-1-Netzes fuer weitere Stufen merken
+        print(f"{zs()} Stufe 2: {len(auf)} Netze {[(ST[i]['name'][:12], nf) for i, nf in auf]} in {time.time() - t_:.1f} s, aus Cache {sum(e['cache'] for e in E)}", flush=True)
 
-    def leiter_unter(x):
-        """Groesste Leiterstufe a.dreiecke * LEITER_Q^k (k >= 1) <= x. Feste Stufen statt freier Budgets (01.12.): ein neuer Stand trifft so die schon
-        gecachten Stufen der alten Staende (frei geschaetzte Budgets waren bei jeder Standzahl andere Zahlen -> alles neu vereinfacht)."""
-        k = 1; boden = leiter_boden()
-        while int(a.dreiecke * LEITER_Q ** k) > x and int(a.dreiecke * LEITER_Q ** k) > boden: k += 1
-        return max(boden, int(a.dreiecke * LEITER_Q ** k))
     leiter_boden = lambda: min(LEITER_MIN, max(1, a.dreiecke // 50))
 
-    def seite(nf, n):
-        print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {nf}"); staende = []
-        if nf < a.dreiecke: stufen_vorbereiten([nf] + ([leiter_unter(nf - 1)] if leiter_unter(nf - 1) < nf else []))   # naechste Stufe vorsorglich mit (gleiche Runde)
+    def leiter(k):
+        """Budget der Leiterstufe k je Stand: 0 = --dreiecke (Stufe 1), sonst --dreiecke x LEITER_Q^k, nicht unter dem Boden. Feste Stufen (01.12.):
+        ein neuer Stand trifft so die schon gecachten Stufen der alten Staende (frei geschaetzte Budgets waren je Standzahl andere Zahlen -> alles neu)."""
+        return a.dreiecke if k == 0 else max(leiter_boden(), int(a.dreiecke * LEITER_Q ** k))
+
+    def netz_k(i, k): return vereinfacht(i, leiter(k))
+    nbytes = lambda i, k: len(netz_k(i, k)[2]) + len(netz_k(i, k)[3])
+    kann_tiefer = lambda i, k: leiter(k + 1) < leiter(k) and leiter(k + 1) < len(ST[i]["F"])
+
+    def seite(r, n):
+        print(f"Seite bauen: Wolke {n}, Dreiecke je Stand <= {[leiter(k) for k in r]}"); staende = []
+        stufen_vorbereiten([(i, leiter(k)) for i, k in enumerate(r)])
         for i, s_ in enumerate(ST):
-            V, F, mvz, mfz, nv = vereinfacht(i, nf)
+            V, F, mvz, mfz, nv = netz_k(i, r[i])
             ab = ABN[i] if i < len(ABN) else ""
             staende.append(dict(name=s_["name"], herkunft=s_["herkunft"], datei=os.path.basename(s_["pfad"]), pfad=s_["pfad"], n0=s_["n0"], n=len(F), nv=nv, hoehe=round(s_["hoehe"], 2),
                                 abnahme=ab, abnahme_klasse=abnahme_klasse(ab),
@@ -584,40 +583,50 @@ def main():
         html = tpl.replace("/*__DATA__*/null", json.dumps(D_, ensure_ascii=False)).replace("__NAME__", D["name"])
         return html, Wp, Cw
 
-    nf, n = a.dreiecke, a.n; stufen = []
-    def budget_schaetzen(nf, groesse, ziel):
-        """01.12.: naechstes Dreiecksbudget aus den gepackten Byte je Stand (Seite = Rest + Summe Netzbytes, je Stand ~linear in min(nf, Dreiecke)) statt
-        pauschal nf * max_mb/mb - Staende unter dem Budget schrumpfen nicht, die Pauschale brauchte darum mehrere Stufen (je Stufe alle Staende neu vereinfachen)."""
-        B = [(len(vereinfacht(i, nf)[2]) + len(vereinfacht(i, nf)[3]), len(vereinfacht(i, nf)[1])) for i in range(len(ST))]
-        rest = groesse - sum(b for b, _ in B)                                    # Stand ueber dem Budget = Schweben-Guard hat verdoppelt -> schrumpft nicht mit (fest)
-        p = lambda x: rest + sum(b if t > nf else b * min(x, t) / max(t, 1) for b, t in B)
-        if rest >= ziel or p(1) > ziel: return None
-        lo, hi = 1, max(1, int(nf * 0.99))
-        while lo < hi:
-            m = (lo + hi + 1) // 2
-            if p(m) <= ziel: lo = m
-            else: hi = m - 1
-        return lo
+    def start_stufe(groesse, ziel):
+        """Erster Sprung: gemeinsame Leiterstufe aus den Stufe-1-Netzbytes (Seite = Rest + Summe, je Stand ~linear in min(Budget, Dreiecke))."""
+        B = [(nbytes(i, 0), len(netz_k(i, 0)[1])) for i in range(len(ST))]; rest = groesse - sum(b for b, _ in B)
+        p = lambda x: rest + sum(b * min(x, t) / max(t, 1) for b, t in B)
+        k = 0
+        while p(leiter(k)) > ziel and leiter(k + 1) < leiter(k): k += 1
+        return k
 
-    for _ in range(12):
-        html, Wp, Cw = seite(nf, n); mb = len(html.encode()) / 1e6; stufen.append(f"Wolke {len(Wp)}, Dreiecke je Stand <= {nf}: {mb:.1f} MB")
+    # Seitengroesse (01.12.): je Stand eine eigene Leiterstufe r[i]. Ist die Seite zu gross, gehen die Staende mit den meisten Netzbytes eine Stufe tiefer
+    # (je Runde bis zu so viele, wie Kinder parallel laufen; Cache-Treffer kosten nichts) - der Schweben-Guard kann eine Stufe vergroessern (Verdopplung),
+    # darum wird je Stand gemessen statt fuer alle ein gemeinsames Budget zu schaetzen (vorher bis 5 Runden ueber alle Staende, > 15 min).
+    r, n = [0] * len(ST), a.n; stufen = []
+    for _ in range(60):
+        html, Wp, Cw = seite(r, n); groesse = len(html.encode()); mb = groesse / 1e6
+        stufen.append(f"Wolke {len(Wp)}, Stufen {r}: {mb:.1f} MB")
         if mb <= a.max_mb: break
-        f_ = a.max_mb / mb * 0.97; n = int(len(Wp) * f_) if len(Wp) > 150000 else n
-        if len(Wp) <= 150000:
-            if nf <= leiter_boden(): break                                           # unterste Stufe: Seite bleibt groesser (Exit 3, wie bisher)
-            vorrat = [k for k in sorted({k for (_, k) in netz}, reverse=True) if k < nf]
-            nf = vorrat[0] if vorrat else leiter_unter(min(nf - 1, budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * BUDGET_RESERVE) or int(nf * f_)))   # vorsorglich gerechnete Stufe zuerst (kostet nur den Seitenbau)
-        print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Wolke {n}, Dreiecke {nf}")
+        f_ = a.max_mb / mb * 0.97
+        if len(Wp) > 150000: n = int(len(Wp) * f_); print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Wolke {n}"); continue
+        ziel = a.max_mb * 1e6 * BUDGET_RESERVE
+        if not any(r):
+            k0 = start_stufe(groesse, ziel)
+            if k0:
+                r = [k0 if kann_tiefer(i, k0 - 1) else 0 for i in range(len(ST))]
+                stufen_vorbereiten([(i, leiter(k)) for i in range(len(ST)) for k in (r[i], r[i] + 1) if r[i] and leiter(k) < len(ST[i]["F"])])   # Stufe + naechste (vorsorglich)
+                print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> gemeinsame Startstufe {k0} ({leiter(k0)} Dreiecke)"); continue
+        kand = sorted([i for i in range(len(ST)) if kann_tiefer(i, r[i])], key=lambda i: (-nbytes(i, r[i]), i))
+        if not kand: print(f"Seite {mb:.1f} MB > {a.max_mb} MB, kein Stand kann tiefer (Boden {leiter_boden()})"); break
+        wahl = kand[:max(1, kinder_zahl(len(kand), kerne, RAM_JE_KIND_MB // 2))]
+        stufen_vorbereiten([(i, leiter(r[i] + 1)) for i in wahl])
+        zuviel = groesse - ziel
+        for i in wahl:                                                          # groesste zuerst, nur so viele wie noetig
+            if zuviel <= 0: break
+            zuviel -= nbytes(i, r[i]) - nbytes(i, r[i] + 1); r[i] += 1
+        print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Stufen {r}")
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); open(a.aus, "w").write(html); mb = os.path.getsize(a.aus) / 1e6
     print(f"-> {a.aus} ({mb:.2f} MB): {len(ST)} Modellstaende, Wolke {len(Wp)}, Kameras {D.get('kam', {}).get('n', 0)}, Linien {len(D.get('lin', {}).get('p', '')) and len(LT)}, DOM1 {D.get('dn', 0)} ({time.time() - t0:.0f} s)")
     print("  STUFEN", " | ".join(stufen))
     for p in probe: print("  PROBE", p["was"], "|", p["wert"], "|", p.get("urteil", ""))
     for i, s_ in enumerate(ST):
-        print(f"  STAND {i} {s_['name']}: {s_['n0']} -> {len(vereinfacht(i, nf)[1])} Dreiecke, Hoehe {s_['hoehe']:.2f} m, Box-Abweichung zum Bezug {s_['boxdiff']:.2f} m; "
+        print(f"  STAND {i} {s_['name']}: {s_['n0']} -> {len(netz_k(i, r[i])[1])} Dreiecke (Stufe {r[i]}), Hoehe {s_['hoehe']:.2f} m, Box-Abweichung zum Bezug {s_['boxdiff']:.2f} m; "
               + "; ".join(f"{p['was']} {p['wert']}" for p in s_["probe"]))
     if a.bilder:
         for i, s_ in enumerate(ST):
-            V, F = vereinfacht(i, nf)[:2]
+            V, F = netz_k(i, r[i])[:2]
             print("Kontrollbilder:", kontrollbilder(a.bilder, V, F, Wp, Cw, KP if a.sparse else np.zeros((0, 3)), KT if a.sparse else np.zeros(0, int),
                                                     LP if a.linien else np.zeros((0, 3)), LT if a.linien else np.zeros(0, int), np.array(D["bruecke"]["ecken"]) if "bruecke" in D else np.zeros((8, 3)), nord, ost,
                                                     f"{D['name']} - Stand {s_['name']}", np.array(D["sichten"].get("nord", nord), float), tag=f"_stand{i}" if len(ST) > 1 else ""))
