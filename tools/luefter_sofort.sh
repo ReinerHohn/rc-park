@@ -25,6 +25,7 @@ while :; do
   if [ "$(voll_noetig "$c_last" "$g_last" "$c_c" "$g_c")" = 1 ]; then kuehl_seit=0; neu=0
   else [ "$kuehl_seit" -eq 0 ] && kuehl_seit=$(date +%s); neu=$zustand; [ "$neu" = -1 ] && neu=2
     [ $(( $(date +%s) - kuehl_seit )) -ge "$NACH" ] && neu=2; fi
-  [ "$neu" != "$zustand" ] && { echo "$neu" > "$PWM"; zustand=$neu; }
+  # voll jede Sekunde neu schreiben: die Firmware setzt pwm1_enable von selbst auf Automatik (2) zurueck (01.12.: 89 C bei pwm1_enable 2); Automatik nur bei Aenderung
+  if [ "$neu" = 0 ] || [ "$neu" != "$zustand" ]; then echo "$neu" > "$PWM"; fi; zustand=$neu
   sleep "$T"
 done
