@@ -14,7 +14,7 @@ hoch_mb / (lokal/FAKTOR_MIN - pod_rechnen - runter). Kandidaten-Liste fuer Kette
 Stufen (gpu-Mittel >= laufzeit_bericht.LEER_GPU), 'sicher nicht' unter den kleinsten gemessenen Pod-Nebenkosten (Hochladen + Vorstufe + Runterladen).
 CLI:
   stufen_ort.py einlesen [--laufzeit modelle/<obj>/audit/laufzeit.json] [--pod_mess DIR] [--pod_fotos DIR] [--lokal_mess DIR]   (Quellen -> Register, Dubletten je beleg+stufe ersetzt)
-  stufen_ort.py pod_lauf <aus-Ordner von pod_messen.sh> --stufe dreiervergleich [--preis_h 0.89] [--gpu rtx4090]   (eine Zeile je Lauf; fuer pod_messen.sh nach JOB_ENDE)
+  stufen_ort.py pod_lauf <aus-Ordner von pod_messen.sh> --stufe dreiervergleich [--preis_h 0.89] [--gpu rtx4090] [--start_s N]   (eine Zeile je Lauf; fuer pod_messen.sh nach JOB_ENDE)
   stufen_ort.py eintragen --stufe S --ort O --rechen_s N [--anzahl --par --hoch_s --runter_s --hoch_mb --runter_mb --preis_h --beleg --notiz]
   stufen_ort.py bericht [--spur stufen_spur.jsonl]      (sortiert nach moeglicher Ersparnis)
   ort_waehlen(stufe) -> 'lokal' | 'pod:<gpu>' (Schnittstelle fuer Kette/pod_messen, NICHT eingeschaltet)
@@ -74,7 +74,7 @@ def zeiten_lesen(p):
     return vor, L
 
 
-def pod_lauf(aus, stufe, gpu, preis, upload, nr=0):
+def pod_lauf(aus, stufe, gpu, preis, upload, nr=0, start_s=None):
     """Ein Lauf von pod_messen.sh (Ordner <aus> mit _pod/zeiten.txt, optional pod_messen.log) -> Register-Zeile."""
     zp = os.path.join(aus, "_pod", "zeiten.txt") if os.path.isdir(os.path.join(aus, "_pod")) else os.path.join(aus, "zeiten.txt")
     vor, L = zeiten_lesen(zp)
@@ -89,7 +89,7 @@ def pod_lauf(aus, stufe, gpu, preis, upload, nr=0):
     if hmb is not None: sch.append("hoch_mb")
     st = os.stat(zp); return dict(stufe=stufe, ort=f"pod:{gpu}", rechen_s=wand, anzahl=len(L), par=max(p for _, _, p in L), hoch_s=hoch, runter_s=runter, hoch_mb=hmb,
                                   runter_mb=None, preis_h=preis, datum=time.strftime("%Y-%m-%d", time.localtime(st.st_mtime)), beleg=zp, schaetzung=sch, nr=nr,
-                                  je_einheit=[round(s) for _, s, _ in L])
+                                  je_einheit=[round(s) for _, s, _ in L], start_s=start_s)
 
 
 def einlesen(laufzeit=None, pod_mess=None, pod_fotos=None, lokal_mess=None, pfad=None):
@@ -140,7 +140,7 @@ def pod_streuung(R):
 
 
 def _je(e, mit=False):
-    t = e["rechen_s"] + ((e.get("hoch_s") or 0) + (e.get("runter_s") or 0) if mit else 0)
+    t = e["rechen_s"] + ((e.get("hoch_s") or 0) + (e.get("runter_s") or 0) + (e.get("start_s") or 0) if mit else 0)   # start_s: Pod je Lauf neu (01.12.)
     return t / max(1, e.get("anzahl") or 1)
 
 
@@ -160,8 +160,8 @@ def stufe_urteil(R, stufe):
     if not pm:
         out.update(urteil="ungemessen", grund="Uebertragung am Pod ungemessen (hoch_s/runter_s fehlen)"); return out
     e = sorted(pm, key=lambda x: _je(x, True))[len(pm) // 2]; tpm = _je(e, True); fm = tl / tpm
-    kost = (e["rechen_s"] + e["hoch_s"] + e["runter_s"]) / 3600.0 * (e.get("preis_h") or 0.0)
-    rest = tl * (e.get("anzahl") or 1) / fmin - e["rechen_s"] - e["runter_s"]
+    kost = (e["rechen_s"] + e["hoch_s"] + e["runter_s"] + (e.get("start_s") or 0)) / 3600.0 * (e.get("preis_h") or 0.0)
+    rest = tl * (e.get("anzahl") or 1) / fmin - e["rechen_s"] - e["runter_s"] - (e.get("start_s") or 0)
     umin = (round(e["hoch_mb"] / rest, 2) if rest > 0 else None) if e.get("hoch_mb") else None
     out.update(pod_mit_s=round(tpm), faktor_mit=round(fm, 2), kosten_usd_lauf=round(kost, 3), anzahl_lauf=e.get("anzahl"), hoch_mb=e.get("hoch_mb"), schaetzung=e.get("schaetzung") or [],
                upload_min_mb_s=umin, kippt=("nie (Pod schon ohne Upload nicht schneller)" if rest <= 0 else None),
@@ -239,8 +239,8 @@ def main(argv=None):
         R = einlesen(a.laufzeit, a.pod_mess, a.pod_fotos, a.lokal_mess, a.register); speichern(R, a.register); print(f"{len(R['laeufe'])} Laeufe im Register {a.register or REGISTER}"); return 0
     if cmd == "pod_lauf":
         ap.add_argument("aus"); ap.add_argument("--stufe", required=True); ap.add_argument("--preis_h", type=float); ap.add_argument("--gpu"); ap.add_argument("--upload_mb_s", type=float)
-        a = ap.parse_args(rest); g0, p0, u0 = pod_kopf(liesmich_suchen(a.aus))
-        e = pod_lauf(a.aus, a.stufe, a.gpu or g0, a.preis_h if a.preis_h is not None else p0, a.upload_mb_s or u0)
+        ap.add_argument("--start_s", type=float, help="01.12.: Pod je Lauf neu angelegt - Start bis SSH + Loeschen (zaehlt zu Zeit und Kosten)"); a = ap.parse_args(rest); g0, p0, u0 = pod_kopf(liesmich_suchen(a.aus))
+        e = pod_lauf(a.aus, a.stufe, a.gpu or g0, a.preis_h if a.preis_h is not None else p0, a.upload_mb_s or u0, start_s=a.start_s)
         if not e: print(f"keine zeiten.txt unter {a.aus}"); return 3
         R = dazu(laden(a.register), [e]); speichern(R, a.register); print(f"eingetragen: {e['stufe']} {e['ort']} {e['rechen_s']:.0f} s fuer {e['anzahl']}"); return 0
     if cmd == "eintragen":
