@@ -232,8 +232,30 @@ def teil_f():
     pruef(abs(g0.get("wert", 1.4) - 1.4) > 0.03, f"ROT-Probe alter Weg (staerkste Kante): Aussenkante {g0.get('wert')} {g0.get('grund', '')} statt 1,40")
 
 
+def teil_h():
+    """H (01.12.2026, Bestand-Tor 1201a f04 0,727 -> 0,275; 10 von 12 Laeufen rot): oeffnungen_wandbild setzt flach = Parallaxentiefe < loch_stufe 0,06 m.
+    Die Turmtuer mit 0,25-m-Laibung lag mit 0,02/0,04/0,06 m genau an der Schwelle; bei 0,06 'nicht flach' nahm tueren() sie nicht, und keine andere Stufe baut eine
+    nicht flache Tuer an einer Aussenwand ohne Innenwand (laube_aus_wandbild nur vor innenwaende) -> Tuer fehlte ganz. Regel: Tuer ohne gebaute Oeffnung und ohne
+    Laube-Innenwand auf der Fassade -> loch_gewaende, egal ob flach. ROT-Probe: alte Regel (nur flach) verliert sie; Gegenproben: gebaute Oeffnung / Innenwand."""
+    print("H) Tuer mit Laibung knapp ueber der Flach-Schwelle")
+    F = lambda tiefe, flach: {"f04": {"oeffnungen": [{"klasse": "tuer", "zone": [-0.16, 0.79, 0.32, 2.78], "tiefe": tiefe, "flach": flach}]}}
+    for t_, fl in ((0.02, True), (0.06, False)):
+        T = LG.tueren(F(t_, fl), None, {})
+        pruef(len(T.get("f04", [])) == 1, f"Tiefe {t_} flach {fl}: Tuer genommen ({len(T.get('f04', []))})")
+    T = LG.tueren(F(0.06, False), {"f04": {"oeffnungen": [{"gebaut": True, "kasten": [-0.2, 0.8, 0.3, 2.8]}]}}, {})
+    pruef(not T.get("f04"), "Gegenprobe: gebaute Oeffnung an der Stelle -> keine Tuer")
+    T = LG.tueren(F(0.06, False), None, {}, innenwand_fassaden={"f04"})
+    pruef(not T.get("f04"), "Gegenprobe: Fassade mit Innenwand (Laube baut nicht flache Oeffnungen) -> keine Tuer")
+    T = LG.tueren(F(0.06, True), None, {}, innenwand_fassaden={"f04"})
+    pruef(len(T.get("f04", [])) == 1, "flache Tuer auf Innenwand-Fassade bleibt (wie bisher)")
+    LG.NICHT_FLACHE_TUEREN = False
+    try: T0 = LG.tueren(F(0.06, False), None, {})
+    finally: LG.NICHT_FLACHE_TUEREN = True
+    pruef(not T0.get("f04"), "ROT-Probe alte Regel (nur flach): Tuer an der Schwelle fehlt")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_f()
+    teil_a(); teil_b(); teil_c(); teil_f(); teil_h()
     print(f"test_loch_gewaende_tuer: {F} Fehler"); return 1 if F else 0
 
 
