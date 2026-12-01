@@ -252,6 +252,189 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR24",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: fenster_tuer_f04 F1 0.727->0.275",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+   "verlauf": [
+    "2026-12-01T09:42+01:00 offen->in_arbeit",
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)"
+   ]
+  },
+  {
+   "id": "TOR25",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: fenster_tuer_f04_3 F1 0.727->0.275",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+   "verlauf": [
+    "2026-12-01T09:42+01:00 offen->in_arbeit",
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)"
+   ]
+  },
+  {
+   "id": "TOR26",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL fenster f01 (Sued, u -3.81, z 19.25, 0.56 x 0.48 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: Formfamilie nur in 2 von 10 Einzelfotos bestaetigt (< 3) [Bestandsschutz greift nicht: Formfamilie ist hart]]",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "in_arbeit",
+   "beleg": "Fenster-Agent ad3d74a: Eckquader statt Fenster? Pruefung Hauptsitzung offen",
+   "verlauf": [
+    "2026-12-01T09:42+01:00 offen->in_arbeit",
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Fenster-Agent ad3d74a: Eckquader statt Fenster? Pruefung Hauptsitzung offen"
+   ]
+  },
+  {
+   "id": "TOR27",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL fenster f03 (West, u +4.32, z 19.66, 0.32 x 0.18 m) fehlt gegenueber Bestand",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR28",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL fenster f04 (Nord, u +0.49, z 1.37, 0.68 x 2.17 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: zu gross (2.10 m2 > 1.0 m2: Fall des Erkenners)]",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+   "verlauf": [
+    "2026-12-01T09:42+01:00 offen->in_arbeit",
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)"
+   ]
+  },
+  {
+   "id": "TOR29",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL linie_band f00 (Nord, u +3.98, z 2.73, 1.00 x 0.75 m) fehlt gegenueber Bestand",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR30",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL linie_band f00 (Nord, u +4.94, z 9.26, 2.42 x 0.17 m) fehlt gegenueber Bestand",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR31",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL linie_band f01 (Sued, u -3.11, z 16.12, 2.38 x 0.62 m) fehlt gegenueber Bestand",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR32",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL linie_gesims f00 (Nord, u +0.94, z 28.00, 10.42 x 0.14 m) fehlt gegenueber Bestand",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR33",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL linie_verdachung f01 (Sued, u +1.58, z 17.98, 4.25 x 0.22 m) fehlt gegenueber Bestand",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR34",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: BAUTEIL linie_gesims f00 (Nord, u +0.07, z 27.35, 12.17 x 0.92 m) Hoehe 0.92 -> 0.28 m (unter die Haelfte) gegenueber Bestand [Bestand: ANNAHME Ausladung uebertragen von f01]",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Vorbau 01.12. 09:40",
+   "verlauf": [
+    "2026-12-01T09:42+01:00 offen->in_arbeit",
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40"
+   ]
+  },
+  {
+   "id": "TOR35",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: RELIEF w01 'Relief w01_foto.npz hinter Vorbau' Tiefensprung belegt 0.98 -> 0.00 m2 (unter die Haelfte) gegenueber Bestand",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Vorbau 01.12. 09:40",
+   "verlauf": [
+    "2026-12-01T09:42+01:00 offen->in_arbeit",
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40"
+   ]
+  },
+  {
+   "id": "TOR36",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT 1201a: EINGANG f00_vb0:punkte_zwischen NICHT GEMESSEN (Bestwert 38517)",
+   "erstellt": "2026-12-01T09:41+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Vorbau 01.12. 09:40",
+   "verlauf": [
+    "2026-12-01T09:42+01:00 offen->in_arbeit",
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40"
+   ]
+  },
+  {
+   "id": "KET37",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "GPU bauen_mit_fenstern: Stufe rechnet laut GPU-Wache auf >4 CPU-Kernen, GPU leer (Lauf 1201a/1201b) - auf GPU umbauen oder mit Fliessband ueberlappen",
+   "erstellt": "2026-12-01T10:22+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET38",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "GPU bauplan_ebenen: Stufe rechnet laut GPU-Wache auf >4 CPU-Kernen, GPU leer (Lauf 1201a/1201b) - auf GPU umbauen oder mit Fliessband ueberlappen",
+   "erstellt": "2026-12-01T10:22+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR39",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT BAUTEIL linie_band f01 (Sued, u -3.11, z 16.12, 2.38 x 0.62 m) Hoehe 0.61 -> 0.17 m (unter die Haelfte) gegenueber Bestand (Lauf 1201b)",
+   "erstellt": "2026-12-01T11:54+01:00",
+   "status": "widerlegt",
+   "beleg": "Band f01 Sued im Bestand ist Phantom: im Wandbild ortho_f01.png kein Band bei z 15,8-16,4; Beweisbild modelle/schwabentor-1122/bestand/beweis_band_f01_z16_phantom_1201.jpg (Agent TOR39, 01.12.). Fix gebaut und zurueckgenommen (haette 2 Phantome gestaerkt). Bestand-Streichung braucht Nutzerfreigabe.",
+   "verlauf": [
+    "2026-12-01T12:20+01:00 offen->widerlegt Band f01 Sued im Bestand ist Phantom: im Wandbild ortho_f01.png kein Band bei z 15,8-16,4; Beweisbild modelle/schwabentor-1122/bestand/beweis_band_f01_z16_phantom_1201.jpg (Agent TOR39, 01.12.). Fix gebaut und zurueckgenommen (haette 2 Phantome gestaerkt). Bestand-Streichung braucht Nutzerfreigabe."
+   ]
   }
  ]
 }
