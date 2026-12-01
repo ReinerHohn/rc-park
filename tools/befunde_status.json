@@ -341,9 +341,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL linie_band f01 (Sued, u -3.11, z 16.12, 2.38 x 0.62 m) fehlt gegenueber Bestand",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Bestandsbauteil linie_band f01 Sued z 15,81-16,43 ist Phantom (Wandbild ortho_f01.png ohne Band; modelle/schwabentor-1122/bestand/beweis_band_f01_z16_phantom_1201.jpg), am 01.12. mit Nutzerfreigabe aus bauteile.json gestrichen",
+   "verlauf": [
+    "2026-12-01T13:08+01:00 offen->widerlegt Bestandsbauteil linie_band f01 Sued z 15,81-16,43 ist Phantom (Wandbild ortho_f01.png ohne Band; modelle/schwabentor-1122/bestand/beweis_band_f01_z16_phantom_1201.jpg), am 01.12. mit Nutzerfreigabe aus bauteile.json gestrichen"
+   ]
   },
   {
    "id": "TOR32",
