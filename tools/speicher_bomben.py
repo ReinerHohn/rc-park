@@ -146,6 +146,9 @@ def cmd_statisch(argv):
 
 def cmd_profil(argv):
     d = json.load(open(argv[0]))
+    h = d.get("hoechster_stand") or {}
+    if h: print("HOECHSTER STAND %.1f GB (RAM+Swap) in: %s" % (h.get("gb", 0), " > ".join(h.get("aktiv", [])) or "(ausserhalb gemessener Funktionen)"))
+    for v in (d.get("verlauf") or [])[-8:]: print("  verlauf %5.1f GB  %s" % (v["gb"], " > ".join(v["aktiv"])))
     for z in sorted(d.get("aufrufe", []), key=lambda x: -x["delta_mb"])[:15]:
         print("%7d MB Zuwachs, Spitze %7d MB  %-28s x%d  (%.1f s)" % (z["delta_mb"], z["spitze_mb"], z["name"], z["n"], z["sek"]))
     return 0

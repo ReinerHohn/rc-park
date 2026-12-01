@@ -37,3 +37,9 @@ assert all(abs(a - b) < 1e-6 for a, b in zip(va.bounding_box(), vn.bounding_box(
 echt = lambda v: sorted(round(t.volume(), 6) for t in v.decompose() if t.volume() > 1e-3)   # Nullvolumen-Splitter (4 Dreiecke) filtert aushoehlen ueber min_m3 ohnehin
 assert echt(va) == echt(vn), ("Hohlraumteile weichen ab", echt(va), echt(vn))
 print("test_hohlraum_schrittweise ok: Volumen %.4f m3 gleich, %d Dreiecke alt / %d neu" % (vn.volume(), va.num_tri(), vn.num_tri()))
+
+# mindestwand scheibenweise == in einem Stueck (Volumen des Schalenbands), 01.12.2026
+R = k.translate((0.0, 0.0, 0.0)); R = M.Manifold.cube((5.4, 4.4, 11.4)).translate((0.3, 0.3, 0.3)); solid = k + R; solid.num_tri()
+b1 = BT._schalenband(solid, R, 0.12, scheiben=1); b6 = BT._schalenband(solid, R, 0.12, scheiben=6)
+assert abs(b1.volume() - b6.volume()) < 1e-6 * max(b1.volume(), 1.0) and b1.volume() > 1e-6, (b1.volume(), b6.volume())
+print("test_mindestwand_scheiben ok: Band %.5f m3 gleich bei 1 und 6 Scheiben" % b6.volume())

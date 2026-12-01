@@ -3047,6 +3047,27 @@ def _fahnen_seriell(V, F, l_min=None, q=None, tol=0.002, runden=16):
     return V2, F2, info
 
 
+def _schalenband(solid, R, e, scheiben=None):
+    """band = R - hohlraum(solid, e), SCHEIBENWEISE in z (01.12.2026, RAM-Bombe: mindestwand erodierte das ganze Feinmodell (~1 Mio. Dreiecke) auf einmal, Generator > 13 GB).
+    Die Erosion wirkt nur auf Abstand e: eine z-Scheibe [a, b] braucht den Koerper nur in [a - m, b + m] mit m > e (Rand der Scheibe liegt dann ausserhalb des Kerns).
+    Je Scheibe: Koerper auf [a-m, b+m] beschneiden, erodieren, Kern [a, b] von R minus Erosion = Teilband; Vereinigung der Teilbaender = band. Gleiche Gestalt, Netzreihenfolge anders.
+    scheiben: Standard RCPARK_MINDESTWAND_SCHEIBEN (8); 1 = alte Rechnung in einem Stueck."""
+    n = int(os.environ.get("RCPARK_MINDESTWAND_SCHEIBEN", "8")) if scheiben is None else scheiben
+    if n <= 1: return R - hohlraum(solid, e)
+    b = np.asarray(solid.bounding_box()); z0, z1 = float(b[2]), float(b[5]); m = 1.25 * e + 0.05; G = 1e4
+    box = lambda a, c: M.cube((2 * G, 2 * G, c - a)).translate((-G, -G, a))
+    band = None
+    for i in range(n):
+        a = z0 + (z1 - z0) * i / n; c = z0 + (z1 - z0) * (i + 1) / n if i < n - 1 else z1 + 1.0
+        a_ = a if i else z0 - 1.0
+        teil = (solid ^ box(a_ - m, c + m)); teil.num_tri()
+        er = hohlraum(teil, e); er.num_tri(); del teil
+        kern = box(a_, c); bi = (R ^ kern) - er; bi.num_tri()
+        band = bi if band is None else band + bi
+        band.num_tri()
+    return band
+
+
 def mindestwand(model, k=None, min_mm=None):
     """DRUCKBARKEIT HOHLWAND (30.11.2026, Blindpruefer Befund 6: Turm hohl mit 1,2 mm Schale, wo NACH aushoehlen Fugen/Relief/Ruecksprunge einschneiden
     ueber 1800 Querschnitte < 0,8 mm). Generisch, am FERTIGEN Modell (Druck-mm): Schale = Hohlraum minus (Modell + Hohlraum, um min_mm erodiert); dieses Band
@@ -3062,7 +3083,7 @@ def mindestwand(model, k=None, min_mm=None):
     SCH = [s_.scale((k, k, k)) for s_ in HOHL.get("schaechte", [])]
     e = 1.5 * mm; dk = float(HOHL.get("d") or 0.0) * k  # 8-Richtungs-Erosion (Achteck): an Kanten von Durchbruechen misst sie schraeg nur cos 45 -> Zuschlag 1,5 (Finne >= 1,06 x mm)
     if abs(e - dk) < 0.03: e = dk - 0.03 if (dk - 0.03) * 0.7071 >= mm else dk + 0.03   # e == Schalenstaerke: Flaechen deckungsgleich -> Null-Dicke-Splitter/Kneifkanten
-    band = R - hohlraum(model + R, e)
+    band = _schalenband(model + R, R, e)
     if HOHL.get("schnitte") is not None: band = band - HOHL["schnitte"].scale((k, k, k))   # Fensterdurchbrueche offen
     for S_ in SCH: band = band - S_ - S_.translate((0.0, 0.0, e))                      # Entlueftungsschacht + Kappe darueber offen
     v = band.volume()
