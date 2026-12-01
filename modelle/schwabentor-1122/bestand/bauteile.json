@@ -264,18 +264,6 @@
    "hoehe": 0.172
   },
   {
-   "familie": "linie_verdachung",
-   "fassade": "f00",
-   "seite": "Nord",
-   "u0": -5.02,
-   "u1": -3.52,
-   "z0": 11.747,
-   "z1": 12.045,
-   "quelle": "linien_auto.json",
-   "ausladung": 0.228,
-   "hoehe": 0.298
-  },
-  {
    "familie": "linie_gesims",
    "fassade": "f00",
    "seite": "Nord",
@@ -299,18 +287,6 @@
    "ausladung": 0.271,
    "hoehe": 0.917,
    "annahme": "Ausladung uebertragen von f01"
-  },
-  {
-   "familie": "linie_band",
-   "fassade": "f01",
-   "seite": "Sued",
-   "u0": -4.3,
-   "u1": -1.925,
-   "z0": 15.812,
-   "z1": 16.427,
-   "quelle": "linien_auto.json",
-   "ausladung": 0.144,
-   "hoehe": 0.615
   },
   {
    "familie": "linie_verdachung",
@@ -377,5 +353,41 @@
   "w07": {
    "Feinrelief mono w07_mono_q.npz": 1.64
   }
- }
+ },
+ "gestrichen": [
+  {
+   "bauteil": {
+    "familie": "linie_verdachung",
+    "fassade": "f00",
+    "seite": "Nord",
+    "u0": -5.02,
+    "u1": -3.52,
+    "z0": 11.747,
+    "z1": 12.045,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.228,
+    "hoehe": 0.298
+   },
+   "grund": "Phantom: im Wandbild ohne Band/Verdachung",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_verdachung_f00_z12_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "linie_band",
+    "fassade": "f01",
+    "seite": "Sued",
+    "u0": -4.3,
+    "u1": -1.925,
+    "z0": 15.812,
+    "z1": 16.427,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.144,
+    "hoehe": 0.615
+   },
+   "grund": "Phantom: im Wandbild ohne Band/Verdachung",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_band_f01_z16_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  }
+ ]
 }
