@@ -1,7 +1,13 @@
 #!/bin/bash
-# rechner_einrichten.sh - EINMAL je Rechner (idempotent): Git-Hooks (Geheimnisse, Dateien > 1 MB ohne LFS) und Leistungsprofil dauerhaft "performance".
+# rechner_einrichten.sh - EINMAL je Rechner (idempotent): Git-Hooks (Geheimnisse, Dateien > 1 MB ohne LFS) Leistungsprofil dauerhaft "performance" und (nur OMEN/hp-wmi) Luefterdienst luefter_sofort.
 # Das Leistungsprofil richtet zusaetzlich der SessionStart-Hook in .claude/settings.json bei jedem Sitzungsstart selbst ein (Nutzer 01.12.2026: "in diesem Repo muss beim
 # ersten Start der PC auf Power gesetzt werden"). Verwandt: tools/git_hooks/installieren.sh, tools/leistungsprofil_installieren.sh; Vorlaeufer: keiner.
 cd "$(dirname "$0")/.." || exit 1
 bash tools/git_hooks/installieren.sh 2>&1 | tail -2
 bash tools/leistungsprofil_installieren.sh
+# Luefter (nur Rechner mit hp-wmi-Luefterschnittstelle; Nutzer 01.12.2026): voll sofort bei Last statt erst bei Hitze. Braucht Root: ohne Passwort-sudo nur Hinweis.
+if ls /sys/devices/platform/hp-wmi/hwmon/hwmon*/pwm1_enable >/dev/null 2>&1; then
+  if systemctl is-active --quiet luefter_sofort.service 2>/dev/null; then echo "Luefter: luefter_sofort aktiv"
+  elif sudo -n true 2>/dev/null; then sudo bash tools/luefter_sofort_installieren.sh
+  else echo "Luefter: NICHT eingerichtet - bitte einmal in einem Terminal: sudo bash $(pwd)/tools/luefter_sofort_installieren.sh"; fi
+else echo "Luefter: keine hp-wmi-Schnittstelle (anderer Rechner) - uebersprungen"; fi
