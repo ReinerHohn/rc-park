@@ -12,17 +12,20 @@ def _kb(feld, status=None):
 
 
 def einhaengen(modul, schwelle_mb=100, datei=None):
-    daten = {}
+    daten = {}; tiefe = [0]; maxt = int(os.environ.get("RCPARK_RAMPROFIL_TIEFE", "2"))     # nur die aeusseren Aufrufebenen messen: clear_refs kostet je Aufruf ~ms bei GB-Prozessen
     datei = datei or os.environ.get("RCPARK_RAMPROFIL_DATEI") or "/media/oem/scan/rc-park_daten/ram_profil_%d.json" % os.getpid()
 
     def umhuellen(name, f):
         @functools.wraps(f)
         def g(*a, **k):
+            if tiefe[0] >= maxt: return f(*a, **k)
+            tiefe[0] += 1
             try: st = open("/proc/self/status").read(); davor = _kb("VmRSS", st) + _kb("VmSwap", st); open("/proc/self/clear_refs", "w").write("5")
-            except OSError: return f(*a, **k)
+            except OSError: tiefe[0] -= 1; return f(*a, **k)
             t0 = time.time()
             try: return f(*a, **k)
             finally:
+                tiefe[0] -= 1
                 try:
                     spitze = _kb("VmHWM") + _kb("VmSwap"); delta = (spitze - davor) // 1024
                     if delta >= schwelle_mb:
