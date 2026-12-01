@@ -2720,6 +2720,12 @@
    "wert": 0.85,
    "beleg": "GEMESSEN/ENTSCHIEDEN 01.12.2026 (Viewer-Agent, perf(viewer)): feste Budget-Leiter 900k x 0,85^k je Stand statt gemeinsamer Schaetzung; Stufen sind frei waehlbar, 0,85 = je Stufe ~15 % weniger Dreiecke, damit gecachte Stufen beim Ergaenzen eines Standes getroffen werden (Cache-Treffer 84 s statt 6:52 min fuer 5 Staende)",
    "wirkung": "nur Dreieckszahl/Dateigroesse der 3D-Ansichtsseite (Viewer), keine Gestalt, kein Tor"
+  },
+  "tools/speicher_bomben.py:SCHWELLE_BOMBE": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "ANNAHME 01.12. (hergeleitet aus Vorfall): ein EINZELNER Prozess mit RAM+Swap > 90 % des physischen RAMs passt nicht mehr in den Speicher und wird ausgelagert/beendet. Beleg: Kurzkette 1201q, Generator-Prozess 8,2 GB RAM + 14,9 GB Swap = 23,1 GB bei 15,3 GB RAM (150 %); viele kleine Verbraucher (je < 5 GB) gelten nicht als Bombe",
+   "wirkung": "nur Meldung (Befund + Warntext in speicher_bomben.py/speicher_wache.py), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """speicher_bomben.py - Speicher-Bomben AUTOMATISCH finden (Nutzer 01.12.2026: "solche Fehler musst du in Zukunft automatisch finden und suche weitere").
+Verwandt: tools/speicher_wache.py (Wache je Job), tools/ram_profil.py (Profil je Funktion), tools/ram_messlauf.py (RAM-Messlauf Swap), tools/auslastung_messen.py (PSI/Swap-Proben); Vorlaeufer: keiner.
 
 Lehre: Kurzketten 1201m-q starben am OOM-Killer, weil EIN Generator-Prozess ~24 GB brauchte (8,4 GB RAM + 15,2 GB Swap bei 15 GB RAM): bauteile.hohlraum
 schnitt 15 Kopien lazy (manifold3d wertet erst am Ende alle gleichzeitig aus). Das Systemprotokoll zeigte es (Tasktabelle der OOM-Meldung), es las nur niemand.

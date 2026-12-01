@@ -1,4 +1,5 @@
 """ram_profil.py - Speicherspitze je Funktion MESSEN (Nutzer 01.12.2026: Speicher-Bomben automatisch finden; hohlraum war erst nach 5 OOM-Kills bekannt).
+Verwandt: tools/speicher_bomben.py (Auswertung: profil <json>), tools/gpu_messen.py (VRAM-Spitze je Befehl), tools/speicher_wache.py; Vorlaeufer: keiner.
 Einschalten: RCPARK_RAMPROFIL=1 (Datei: RCPARK_RAMPROFIL_DATEI, Standard /media/oem/scan/rc-park_daten/ram_profil_<pid>.json). bauteile.py haengt sich beim Import selbst ein.
 Messung je Aufruf: VmHWM (Spitze des Prozesses) wird vor dem Aufruf per /proc/self/clear_refs zurueckgesetzt; danach Spitze - (VmRSS+VmSwap davor) = Zuwachs.
 Zahlen sind INKLUSIV (innere Aufrufe zaehlen mit). Ausgabe: tools/speicher_bomben.py profil <json>. Ohne die Variable: null Overhead."""

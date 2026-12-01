@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """speicher_wache.py NAME LOG - waehrend Job rcpark-NAME laeuft alle 10 s RAM+Swap je Prozess der Job-Gruppe messen (Nutzer 01.12.2026: Speicher-Bomben automatisch finden).
+Verwandt: tools/speicher_bomben.py (OOM-Parser, statischer Scan), tools/gpu_wache.sh (gleiche Bauart: Wache je Job), tools/auslastung_messen.py; Vorlaeufer: tools/gpu_wache.sh.
 Lehre: Kurzketten 1201m-q starben, weil EIN Prozess 8,4 GB RAM + 15,2 GB Swap brauchte (Rechner 15 GB); niemand sah es vor dem OOM-Kill.
   - Ein Prozess > 90 % des physischen RAMs (RAM+Swap) ODER freier Swap < 10 %: WARNUNG ins Job-Log + speicher_warnungen.log + Befund (befund_status.py, 1x je Job).
   - Am Ende: eine Zeile je Job nach speicher_spitzen.jsonl (Spitze je Prozessname) - so wird jeder Lauf zur Messung. Gestartet von tools/job_start.sh (RCPARK_OHNE_SPEICHERWACHE=1 aus).
