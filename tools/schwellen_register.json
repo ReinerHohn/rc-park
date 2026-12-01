@@ -1259,6 +1259,24 @@
    "wirkung": "nur Bericht/Urteil kette_grenze (rc 0/4), kein Kettentor, keine Gestalt",
    "herleitung": "tools/kette_grenze.py:toleranz_aus_daten"
   },
+  "tools/ablaufplaner.py:EPS": {
+   "klasse": "A",
+   "wert": 1e-06,
+   "beleg": "Rechengenauigkeit beim Vergleich von Zeitpunkten (Sekunden als float-Summen); Definitionsgroesse, weit unter jeder Stufendauer (>= 0 s, ganze Sekunden)",
+   "wirkung": "nur Simulation/Pruefung des Ablaufplans, kein Kettentor, keine Gestalt"
+  },
+  "tools/ablaufplaner.py:RAM_MB": {
+   "klasse": "B",
+   "wert": 13000,
+   "beleg": "Spec Doku/projekt/pipeline/planer.md 'RAM ~13 GB buchbar' (15 GB Rechner minus Kette/System; kette_grenze RAM_MB 15360, stufen_parallel KETTE_SELBST_MB 1500)",
+   "wirkung": "nur Simulation des Ablaufplans (RAM-Budget), kein Kettentor, keine Gestalt"
+  },
+  "tools/ablaufplaner.py:ANNAHME_RAM_MB": {
+   "klasse": "B",
+   "wert": 1000,
+   "beleg": "ANNAHME 30.11.: RAM-Bedarf von Stufen ohne Messung (kuerzer als Probenabstand ~10 s, nicht in stufen_bedarf.json); im Paket als 'ANNAHME' gekennzeichnet",
+   "wirkung": "nur Simulation des Ablaufplans, kein Kettentor, keine Gestalt"
+  },
   "tools/stufen_ort.py:POD_STREUUNG": {
    "klasse": "B",
    "wert": 0.05,
