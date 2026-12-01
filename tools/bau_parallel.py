@@ -10,7 +10,12 @@ Ausgabe des Kindes gepuffert und in Aufgabenreihenfolge gedruckt (Log wie seriel
   prozess_map(modul, funktion, [(args, kwargs), ...], name="...")  -> [ergebnis, ...] in Reihenfolge
   RCPARK_BAU_SERIELL=1  alter Weg: alles nacheinander im eigenen Prozess (gleiche Funktion, gleiche Reihenfolge)
   RCPARK_BAU_PROZESSE=N Obergrenze gleichzeitiger Kinder (Standard: min(Aufgaben, freie Kerne der Affinitaet, 6, MemAvailable / 1,5 GB))
-Fehler im Kind werden im Elternprozess mit demselben Ausnahmetyp neu ausgeloest (Meldung + Kind-Traceback)."""
+Fehler im Kind werden im Elternprozess mit demselben Ausnahmetyp neu ausgeloest (Meldung + Kind-Traceback).
+  RCPARK_VORBEREITUNG_CACHE=1 (30.11.2026, Standard AUS bis Bitgleich-Beleg): AUFGABEN-CACHE ueber die Datei-Spur - das Kind laeuft unter strace (tools/datei_spur.py),
+  Eintrag (tools/stufen_spur_cache.py) = Aufgabe (pickle von Modul/Funktion/Argumenten) + Umgebung + JEDE gelesene/gepruefte/gesuchte/gelistete Datei samt Code;
+  Treffer -> geschriebene Dateien + Ergebnis + Ausgabe zurueck, Kind laeuft nicht. Grund: Profil 30.11. Relief-Vorbereitung je Wand 58-88 s in JEDEM der ~10 Bauten
+  einer Kette, meist gleiche Eingaben. Frische = Inhalt jeder Eingabe (Lehre UH1 30.11.: Cache ohne Frische-Pruefung entschied 2 Tage auf alter Messung).
+  Eigener Arbeitsordner der Aufgabe (Pickles) und /tmp zaehlen nicht; unter einer aeusseren Spur (RCPARK_SPUR_AKTIV) nur Treffer, keine neuen Eintraege."""
 import os, sys, io, pickle, subprocess, tempfile, time, traceback
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -78,11 +83,19 @@ def prozess_map(modul, funktion, aufgaben, name="bau_parallel", n=None, gewichte
     t0 = time.time(); dauer = [0.0] * len(aufgaben); _ao = __import__("pfade").arbeitsordner("bau_parallel_"); td = _ao.__enter__();   # 29.11.2026: Datenplatte statt /tmp (Pickles der Bauaufgaben)
     pfade = [p for p in sys.path if p and os.path.isdir(p)]
 
+    cache_ = cache_an(); treffer = []
+
     def eins(i):
         pe, pa = os.path.join(td, f"{i}.ein"), os.path.join(td, f"{i}.aus")
         a, k = aufgaben[i]
         with open(pe, "wb") as f: pickle.dump((modul, funktion, a, k, pfade), f)
-        t_ = time.time(); r = subprocess.run([sys.executable, "-W", "ignore", "-I", os.path.join(HIER, "bau_parallel.py"), "--kind", pe, pa], capture_output=True, text=True); dauer[i] = time.time() - t_
+        t_ = time.time(); cmd = [sys.executable, "-W", "ignore", "-I", os.path.join(HIER, "bau_parallel.py"), "--kind", pe, pa]
+        if cache_:
+            R_ = _cache_eins(modul, funktion, a, k, cmd, pa, td)
+            if R_ is not None: dauer[i] = time.time() - t_; treffer.append(i); return R_[0]      # Treffer: Kind lief nicht
+            r = _cache_eins.letztes.pop(pa)
+        else: r = subprocess.run(cmd, capture_output=True, text=True)
+        dauer[i] = time.time() - t_
         if r.returncode != 0 or not os.path.exists(pa):
             return None, r.stdout, ("RuntimeError", f"Kindprozess rc {r.returncode}", (r.stderr or "")[-3000:])
         return pickle.load(open(pa, "rb"))
@@ -96,8 +109,44 @@ def prozess_map(modul, funktion, aufgaben, name="bau_parallel", n=None, gewichte
         if ausgabe: sys.stdout.write(ausgabe)
         if fehler: sys.stdout.flush(); _neu_ausloesen(fehler, name)
         erg.append(e)
-    print(f"    {name}: {len(aufgaben)} Aufgaben in {n} Prozessen, {time.time() - t0:.1f} s (je Aufgabe " + " ".join(f"{d:.0f}" for d in dauer) + " s)", flush=True)
+    print(f"    {name}: {len(aufgaben)} Aufgaben in {n} Prozessen, {time.time() - t0:.1f} s (je Aufgabe " + " ".join(f"{d:.0f}" for d in dauer) + " s)"
+          + (f"; VORBEREITUNG-CACHE {len(treffer)}/{len(aufgaben)} Treffer" if cache_ else ""), flush=True)
     return erg
+
+
+def cache_an(env=None):
+    return (os.environ if env is None else env).get("RCPARK_VORBEREITUNG_CACHE") == "1"
+
+
+def _cache_eins(modul, funktion, a, k, cmd, pa, td):
+    """Eine Aufgabe ueber den Spur-Cache. -> ((erg, ausgabe, fehler), treffer: bool) oder None = Kind lief, Ergebnis wie ohne Cache in pa
+    (subprocess-Ergebnis in _cache_eins.letztes[pa]). Nur Standardbibliothek + tools/datei_spur.py, tools/stufen_spur_cache.py."""
+    import hashlib, base64
+    import datei_spur as DS, stufen_spur_cache as SSC
+    ah = hashlib.sha1(pickle.dumps((modul, funktion, a, k), protocol=4)).hexdigest()
+    name = f"fn_{modul}.{funktion}_{ah[:16]}"; schl = ["bau_parallel", modul, funktion, ah]
+    try:
+        E, _ = SSC.suchen(name, schl)
+        if E is not None:
+            R = pickle.loads(base64.b64decode(SSC.wiederherstellen(E))); return R, True
+    except Exception as x: print(f"    VORBEREITUNG-CACHE {funktion}: Pruefung gescheitert ({type(x).__name__} {x}) - rechne", flush=True)
+    env = dict(os.environ); t0 = time.time()
+    if not DS.verfuegbar() or env.get(DS.SPUR_AKTIV) == "1":
+        _cache_eins.letztes[pa] = subprocess.run(cmd, capture_output=True, text=True); return None
+    sp = os.path.join(td, os.path.basename(pa) + ".spur"); env[DS.SPUR_AKTIV] = "1"
+    r = subprocess.run(DS.befehl(cmd, sp), capture_output=True, text=True, env=env); _cache_eins.letztes[pa] = r
+    if r.returncode == 0 and os.path.exists(pa):
+        try:
+            R = pickle.load(open(pa, "rb"))
+            if R[2] is None:                                                 # nur fehlerfreie Aufgaben
+                Z = DS.zusammenfassen(DS.lesen(sp), ohne=(td, "/tmp", __import__("tempfile").gettempdir()))
+                i_, g_ = SSC.speichern(name, schl, os.environ, Z, t0, 0, base64.b64encode(pickle.dumps(R, protocol=4)).decode())
+                if not i_: print(f"    VORBEREITUNG-CACHE {funktion}: kein Eintrag ({g_})"[:300], flush=True)
+        except Exception as x: print(f"    VORBEREITUNG-CACHE {funktion}: kein Eintrag ({type(x).__name__} {x})"[:300], flush=True)
+    return None
+
+
+_cache_eins.letztes = {}
 
 
 def stl_lesen(pfad):
