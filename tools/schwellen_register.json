@@ -365,6 +365,24 @@
    "beleg": "3-Sigma-Definition",
    "wirkung": "-"
   },
+  "tools/bauteile.py:RISS_UEBERLAPP_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.0125,
+   "beleg": "KET49 01.12.2026: Hohlraum waechst fuer das Fuellvolumen von mindestwand um 0,0125 * MINMM = 0,01 mm in die Schale; Risse der Vereinigung model + Hohlraum sind Gleitkomma-Spalte (~1e-12 mm); 1e-4/1e-3/1e-2 mm gemessen, 1e-2 am saubersten (synthetisch 17 Grad gedreht: 129 statt 255 Bandteile vor dem Filter); weit unter Druckaufloesung",
+   "wirkung": "nur Rechenhilfe (Fuellvolumen) in mindestwand; Aussenseite unveraendert (tools/test_mindestwand_splitter.py 3b: vom Modell entfernt 0 mm3), Ueberstand in Durchbruechen wird wieder ausgeschnitten"
+  },
+  "tools/bauteile.py:SPLITTER_DICKE_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "KET49 01.12.2026: Band-/Restteile mit mittlerer Dicke 2V/A < 0,1 * MINMM = 0,08 mm verworfen. Gemessen: Splitter der nicht-monotonen Erosion (konkave Kanten) 2V/A <= 0,06 mm synthetisch, Kurzkette 1201p Median 0,013 mm; echte Bandteile sind an der duennsten Wandstelle e - MINMM = 0,5 * MINMM dick, gemessen 2V/A 0,20-0,41 mm",
+   "wirkung": "Splitter (nicht druckbar) kommen nicht ans Modell; kein Teil >= MINMM verworfen (Nachweis KET49, Teile vorher/nachher; Test tools/test_mindestwand_splitter.py)"
+  },
+  "tools/bauteile.py:BAND_KNEIF_FLUT_MAX": {
+   "klasse": "B",
+   "wert": 20000,
+   "beleg": "KET49 01.12.2026: Kneifkanten im mindestwand-Band allein (Erosionsflaeche beruehrt sich selbst) gemessen 362 (Kurzkette 1201p) und 5 977 (Hauptstand 01.12.); Schliessen am Band ohne Teile-Waechter 34 s / 2,2 GB Spitze bei 5 977. Grenze ~3x ueber dem gemessenen Hoechstwert; darueber laut Abbruch wie KNEIF_FLUT_MAX",
+   "wirkung": "nur kneifkanten_schliessen(band) in mindestwand; Grenze fuer das Vollmodell bleibt KNEIF_FLUT_MAX 1000"
+  },
   "tools/bauteile.py:KAPPUNG_MIN": {
    "klasse": "C",
    "wert": 0.5,

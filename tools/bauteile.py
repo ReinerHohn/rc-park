@@ -23,6 +23,13 @@ KNEIF_FLUT_MAX = 1000
 # 01.12.2026 KET48: glibc legt je manifold/TBB-Thread eine eigene Speicher-Arena an und gibt Freigegebenes dort kaum zurueck (Zersplitterung). Gemessen am
 # Generator der Kurzkette 1201p: nach mindestwand 5,4 GB (Standard) -> 3,6 GB (2 Arenen), Rechnung bitgleich (tools/test_kneif_flut.py). RCPARK_MALLOC_ARENEN=0 = glibc-Standard.
 MALLOC_ARENEN = int(os.environ.get("RCPARK_MALLOC_ARENEN", "2"))
+# 01.12.2026 KET49 (mindestwand, Splitter-Klasse; Beleg tools/test_mindestwand_splitter.py + schwellen_register):
+# Hohlraum fuer das Fuellvolumen um RISS_UEBERLAPP_ANTEIL * MINMM in die Schale wachsen lassen (sonst Null-Volumen-Risse an der gemeinsamen Grenzflaeche),
+# Bandteile mit mittlerer Dicke 2V/A < SPLITTER_DICKE_ANTEIL * MINMM verwerfen (Splitter der nicht-monotonen Erosion an konkaven Kanten, gemessen <= 0,05 mm;
+# echtes Band ist >= e - MINMM = 0,5 * MINMM dick). RCPARK_MINDESTWAND_ALT=1 = Rechnung vor KET49.
+RISS_UEBERLAPP_ANTEIL = 0.0125
+SPLITTER_DICKE_ANTEIL = 0.1
+BAND_KNEIF_FLUT_MAX = 20000     # KET49 (d): Flut-Grenze nur fuer das kleine mindestwand-Band (Beleg schwellen_register)
 if MALLOC_ARENEN > 0 and sys.platform.startswith("linux"):
     try:
         import ctypes; ctypes.CDLL("libc.so.6").mallopt(-8, MALLOC_ARENEN)   # -8 = M_ARENA_MAX; gilt fuer Threads, die danach starten (TBB startet erst beim ersten Boolean)
@@ -2833,7 +2840,7 @@ def _zahl_teile(k):
     return int(nk - (n - len(np.unique(F))))
 
 
-def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile=False):
+def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile=False, flut=None):
     """Kanten, an denen sich der Koerper nur beruehrt (4 Flaechen an einer Kante, z. B. Hohlraum tippt an eine Nische): im STL 'nicht wasserdicht'.
     Um jede solche Kante einen kleinen Klotz (r) auffuellen - schliesst die Beruehrung, oeffnet nie ein Loch.
     29.11.2026 TEILE-WAECHTER (Abnahme schwabentor-1122, Kette 1128i/1129a: 2 Splitter < 0,2 mm, Volumen ~0): der Rohkoerper war EIN Teil, erst die Kloetze dieser
@@ -2852,7 +2859,7 @@ def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile
         _marke("kneifkanten: vor unique V=%d" % len(V)); vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); _marke("kneifkanten: unique V fertig"); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); _marke("kneifkanten: vor unique Kanten %d" % len(e)); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]; _marke("kneifkanten: %d Kneifkanten" % len(bad))
         if not len(bad): break
-        _flut = int(os.environ.get("RCPARK_KNEIF_FLUT_MAX", KNEIF_FLUT_MAX))
+        _flut = int(flut) if flut is not None else int(os.environ.get("RCPARK_KNEIF_FLUT_MAX", KNEIF_FLUT_MAX))   # flut: nur mindestwand am kleinen Band (KET49)
         if len(bad) > _flut:                                              # 01.12.2026 KET48: Flut = Fehler weiter vorn (Splitter), nicht hier reparierbar
             raise SystemExit("KNEIFKANTEN-FLUT: %d Kneifkanten > %d (RCPARK_KNEIF_FLUT_MAX) bei %d Dreiecken, %s Teilen - Abbruch statt Einfrieren "
                              "(KET48: Vereinigung aller Kloetze + Teile-Waechter Klotz fuer Klotz am Vollmodell = > 22 GB / Stunden). Ursache weiter vorn suchen "
@@ -3114,12 +3121,142 @@ def mindestwand(model, k=None, min_mm=None):
     SCH = [s_.scale((k, k, k)) for s_ in HOHL.get("schaechte", [])]
     e = 1.5 * mm; dk = float(HOHL.get("d") or 0.0) * k  # 8-Richtungs-Erosion (Achteck): an Kanten von Durchbruechen misst sie schraeg nur cos 45 -> Zuschlag 1,5 (Finne >= 1,06 x mm)
     if abs(e - dk) < 0.03: e = dk - 0.03 if (dk - 0.03) * 0.7071 >= mm else dk + 0.03   # e == Schalenstaerke: Flaechen deckungsgleich -> Null-Dicke-Splitter/Kneifkanten
-    band = _schalenband(model + R, R, e)
-    if HOHL.get("schnitte") is not None: band = band - HOHL["schnitte"].scale((k, k, k))   # Fensterdurchbrueche offen
+    alt = os.environ.get("RCPARK_MINDESTWAND_ALT") == "1"
+    W_ = HOHL["schnitte"].scale((k, k, k)) if HOHL.get("schnitte") is not None else None
+    Rg = R if alt else _raum_ueberlappend(R, RISS_UEBERLAPP_ANTEIL * mm)               # KET49 (a): Hohlraum ueberlappt die Schale um eps
+    fuell = model + Rg                                                                  # Fuellvolumen ohne Risse
+    band = _schalenband(fuell, Rg, e)                                                   # Band reicht eps in die Schale -> model + band ohne deckungsgleiche Flaechen
+    if W_ is not None: band = band - W_                                                # Fensterdurchbrueche offen
     for S_ in SCH: band = band - S_ - S_.translate((0.0, 0.0, e))                      # Entlueftungsschacht + Kappe darueber offen
+    sp = dict(splitter_verworfen=0, splitter_mm3=0.0)
+    roh = band
+    if not alt: band, sp = _band_splitter_verwerfen(roh, SPLITTER_DICKE_ANTEIL * mm)    # KET49 (b): Splitter der nicht-monotonen Erosion
     v = band.volume()
-    if v <= 1e-9: return model, dict(band_mm3=0.0, min_mm=mm)
-    return model + band, dict(band_mm3=round(float(v), 3), min_mm=mm)
+    if v <= 1e-9: return model, dict(band_mm3=0.0, min_mm=mm, **sp)
+    # Nur ZUSCHLAGEN (nie abziehen): Bauteile im Hohlraum (Rueckwaende, Kragen) bleiben; "Fuellvolumen minus Resthohlraum" nahm am 1201p-Modell 4 706 mm3 davon weg.
+    erg = model + band
+    if not alt:   # KET49 (c): Bandteile, die das Modell nicht beruehren, verstaerken keine Wand (1201p: 479 lose Teile frei im Hohlraum) -> nicht zuschlagen
+        lose = _lose_teile_kaesten(erg, model)
+        if lose:
+            band, sp2 = _band_splitter_verwerfen(roh, SPLITTER_DICKE_ANTEIL * mm, ohne_kaesten=lose)
+            sp = dict(sp2, lose_verworfen=sp2.get("kasten_verworfen", 0)); v = band.volume(); erg = model + band
+        # KET49 (d): die Erosionsflaeche beruehrt sich selbst (Kneifkanten IM Band; Hauptstand 01.12.: 5 977, model + band 6 077 > Flut-Grenze). Am kleinen Band
+        # schliessen (keine Teile-Waechter-Kosten), dann auf Rg beschneiden (Kloetze wachsen je Runde x1,5 - nie ueber die Aussenhaut) und Fenster/Schaechte wieder offen.
+        nb = _zahl_kneif(band)
+        if nb:
+            band = kneifkanten_schliessen(band, r=0.25, stellen=3, flut=BAND_KNEIF_FLUT_MAX) ^ Rg
+            if W_ is not None: band = band - W_
+            for S_ in SCH: band = band - S_ - S_.translate((0.0, 0.0, e))
+            sp["kneif_zuschlag_mm3"] = round(float(band.volume() - v), 3); v = band.volume(); erg = model + band; sp["band_kneif_geschlossen"] = nb
+    if sp["splitter_verworfen"]: print("mindestwand: %d Splitter verworfen (%.3f mm3, Dicke < %.2f mm), %d lose Bandteile verworfen, %d Bandteile bleiben"
+                                       % (sp["splitter_verworfen"], sp["splitter_mm3"], SPLITTER_DICKE_ANTEIL * mm, sp.get("lose_verworfen", 0), sp["band_teile"]))
+    return erg, dict(band_mm3=round(float(v), 3), min_mm=mm, **sp)
+
+
+def _zahl_kneif(m, stellen=3):
+    """Kneifkanten wie kneifkanten_schliessen/STL zaehlen (Ecken auf 10^-stellen verschweisst, Kante mit > 2 Flaechen)."""
+    me = m.to_mesh64(); V = np.asarray(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts).astype(np.int64)
+    if not len(F): return 0
+    _vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    _u, c_ = unique_zeilen(np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1), counts=True)
+    return int((c_ > 2).sum())
+
+
+def _lose_teile_kaesten(erg, model):
+    """KET49 (c): Teile von erg (Netz, Zusammenhang ueber Kanten mit genau 2 Flaechen), die KEINE Ecke des Modells enthalten (manifold behaelt Eingangsecken
+    bitgenau) = reine Bandteile ohne Modellkontakt. -> Liste der Huellkaesten (lo, hi)."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    me = erg.to_mesh64(); V = np.asarray(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts).astype(np.int64)
+    e_ = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); fi_ = np.tile(np.arange(len(F)), 3); o_ = np.lexsort((e_[:, 1], e_[:, 0])); e_, fi_ = e_[o_], fi_[o_]
+    st_ = np.r_[0, np.flatnonzero((e_[1:] != e_[:-1]).any(1)) + 1]; ln_ = np.diff(np.r_[st_, len(e_)]); g_ = st_[ln_ == 2]
+    nk, tl = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(F), len(F))), directed=False)
+    Vm = np.asarray(model.to_mesh64().vert_properties)[:, :3].astype(np.float64)
+    ist_m = np.isin(V.view(np.dtype((np.void, 24))).ravel(), np.ascontiguousarray(Vm).view(np.dtype((np.void, 24))).ravel())   # Ecke bitgleich eine Modellecke
+    hat_m = np.zeros(nk, bool); np.logical_or.at(hat_m, np.repeat(tl, 3), ist_m[F.ravel()])
+    lo = np.full((nk, 3), np.inf); hi = np.full((nk, 3), -np.inf)
+    for j in range(3): np.minimum.at(lo, tl, V[F[:, j]]); np.maximum.at(hi, tl, V[F[:, j]])
+    return [(lo[c], hi[c]) for c in np.flatnonzero(~hat_m)]
+
+
+def _raum_ueberlappend(R, eps):
+    """KET49 (a): Hohlraum um eps (mm) gewachsen = Vereinigung mit 6 achsparallel verschobenen Kopien (jede Flaeche waechst um >= eps/sqrt(3)).
+    model + R vereinigt zwei Koerper mit gemeinsamer Grenzflaeche, die in beiden verschieden trianguliert ist (Fensterschnitte teilen sie nur im Modell);
+    an schraegen Flaechen bleiben dabei Null-Volumen-Risse im Inneren, die die Erosion in _schalenband zu Blechen vervielfacht. Mit Ueberlappung entsteht
+    keine deckungsgleiche Flaeche; der Hohlraum ragt nur dort um <= eps vor, wo die Schale schon durchbrochen ist (Fenster, Schaechte - danach ohnehin offen)."""
+    if os.environ.get("RCPARK_MW_WACHS", "normale") == "normale":
+        # Ecken entlang der winkelgewichteten Eckennormale um eps verschieben: gleiche Topologie und Dreieckszahl, glatte Versatzflaeche (die Vereinigung
+        # verschobener Kopien legte an freiliegenden Stellen Mikrotreppen an -> Erosion 94k -> 2,65 Mio. Dreiecke, Hauptstand > 10 GB).
+        from manifold3d import Mesh64
+        me = R.to_mesh64(); V = np.array(me.vert_properties, np.float64); F = np.asarray(me.tri_verts).astype(np.int64)
+        P = V[:, :3].copy(); _u, pos = np.unique(P, axis=0, return_inverse=True); pos = pos.ravel()
+        nrm = np.zeros((len(_u), 3))
+        for j in range(3):
+            a_, b_, c_ = P[F[:, j]], P[F[:, (j + 1) % 3]], P[F[:, (j + 2) % 3]]
+            u_, w_ = b_ - a_, c_ - a_; fn = np.cross(u_, w_); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-300)
+            cw = np.einsum("ij,ij->i", u_, w_) / np.maximum(np.linalg.norm(u_, axis=1) * np.linalg.norm(w_, axis=1), 1e-300)
+            np.add.at(nrm, pos[F[:, j]], fn * np.arccos(np.clip(cw, -1.0, 1.0))[:, None])
+        nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-300)
+        V[:, :3] = P + eps * nrm[pos]
+        g = M(Mesh64(vert_properties=V, tri_verts=np.array(F, np.uint64), merge_from_vert=np.array(me.merge_from_vert, np.uint64), merge_to_vert=np.array(me.merge_to_vert, np.uint64)))
+        if g.status() == g.status().__class__.NoError and g.volume() > R.volume(): return g
+        print("mindestwand: Eckennormalen-Versatz ungueltig (%s) - Rueckfall verschobene Kopien" % g.status())
+    g = R
+    for u in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+        g = g + R.translate((eps * u[0], eps * u[1], eps * u[2])); g.num_tri()       # sofort auswerten (RAM, wie hohlraum)
+    return g
+
+
+def _band_splitter_verwerfen(band, dicke_min, ohne_kaesten=()):
+    """KET49 (b): Bandteile mit mittlerer Dicke 2*Volumen/Oberflaeche < dicke_min verwerfen. hohlraum() erodiert durch Schnitt verschobener Kopien; an
+    konkaven Kanten ist das fuer e < d nicht monoton (Erosion(e) nicht in Erosion(d) enthalten) -> entlang jeder konkaven Kante ein Splitter (Dicke ~|d - e|).
+    Ein echtes Bandteil (Wand duenner als MINMM) ist an der duennsten Stelle e - MINMM dick. -> (band, dict(splitter_verworfen, splitter_mm3, band_teile)).
+    Am Netz (numpy) statt decompose(): ~15 000 Teile einzeln = Minuten und Speicher; Teile = Zusammenhang ueber gemeinsame Ecken (manifold teilt keine Ecken
+    zwischen Teilen)."""
+    from manifold3d import Mesh64
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    me = band.to_mesh64(); V = np.asarray(me.vert_properties)[:, :3].astype(np.float64); F = np.asarray(me.tri_verts).astype(np.int64)
+    if not len(F): return band, dict(splitter_verworfen=0, splitter_mm3=0.0, band_teile=0)
+    a_, b_, c_ = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    G = F.copy(); mf, mt = np.asarray(me.merge_from_vert, np.int64), np.asarray(me.merge_to_vert, np.int64)
+    if len(mf): z_ = np.arange(len(V)); z_[mf] = mt; G = z_[F]                      # Naht-Ecken (merge-Vektoren von manifold) zusammenfuehren, Beruehrpunkte bleiben getrennt
+    e_ =np.sort(np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], axis=1); fi_ = np.tile(np.arange(len(G)), 3); o_ = np.lexsort((e_[:, 1], e_[:, 0])); e_, fi_ = e_[o_], fi_[o_]
+    st_ = np.r_[0, np.flatnonzero((e_[1:] != e_[:-1]).any(1)) + 1]; ln_ = np.diff(np.r_[st_, len(e_)]); g_ = st_[ln_ == 2]   # nur Kanten mit GENAU 2 Flaechen verbinden (wie decompose; Beruehrpunkte/Kneifkanten trennen)
+    nk, tl = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(G), len(G))), directed=False)
+    teile_ = np.unique(tl)
+    vol = np.abs(np.bincount(tl, np.einsum("ij,ij->i", a_, np.cross(b_, c_)) / 6.0, minlength=nk))
+    fl = np.bincount(tl, 0.5 * np.linalg.norm(np.cross(b_ - a_, c_ - a_), axis=1), minlength=nk)
+    weg = np.zeros(nk, bool); weg[teile_] = 2.0 * vol[teile_] < dicke_min * fl[teile_]
+    info = dict(splitter_verworfen=int(weg.sum()), splitter_mm3=round(float(vol[weg].sum()), 4))
+    if len(ohne_kaesten):                                                              # (c) lose Teile: gleicher Huellkasten wie ein loses Teil von model + band
+        lo = np.full((nk, 3), np.inf); hi = np.full((nk, 3), -np.inf)
+        for j in range(3): np.minimum.at(lo, tl, V[F[:, j]]); np.maximum.at(hi, tl, V[F[:, j]])
+        K_ = np.array([np.r_[a, b] for a, b in ohne_kaesten]); kb = np.c_[lo, hi]; n0 = weg.sum()
+        for c in teile_:
+            if not weg[c] and (np.abs(K_ - kb[c]).max(1) <= 1e-6).any(): weg[c] = True
+        info["kasten_verworfen"] = int(weg.sum() - n0)
+    info["band_teile"] = int(len(teile_) - weg.sum())
+    if not weg.any(): return band, info
+    # Behaltene Teile EINZELN aus ihren Flaechen aufbauen und zusammensetzen (compose): ein gemeinsamer Aufbau scheitert an Beruehrpunkten zwischen Teilen
+    # (NotManifold) bzw. veraendert sie; decompose() waere exakt, aber 1201p 537k Dr. = > 3 min / 3,7 GB. Jedes Teil: Status + Volumen gegen das Netz geprueft.
+    sv = np.einsum("ij,ij->i", a_, np.cross(b_, c_)) / 6.0; o_ = np.argsort(tl, kind="stable"); gr_ = np.r_[0, np.flatnonzero(np.diff(tl[o_])) + 1, len(o_)]
+    teile = []; fehler = []
+    for s0, s1 in zip(gr_[:-1], gr_[1:]):
+        fi = o_[s0:s1]; c = tl[fi[0]]
+        if weg[c]: continue
+        u_, inv = np.unique(G[fi], return_inverse=True)
+        t = M(Mesh64(vert_properties=np.ascontiguousarray(V[u_]), tri_verts=np.ascontiguousarray(inv.reshape(-1, 3).astype(np.uint64))))
+        soll = float(sv[fi].sum())
+        if t.status() == t.status().__class__.NoError and abs(t.volume() - soll) <= 1e-3 * max(abs(soll), 1e-3): teile.append(t); continue
+        # Teil beruehrt sich selbst (zwei Ecken gleicher Lage) -> Netzaufbau veraendert es: exakt aus dem Band schneiden (Kasten um das Teil, dort decompose)
+        P = V[u_]; lo, hi = P.min(0) - 1e-4, P.max(0) + 1e-4; sch = (band ^ M.cube(tuple(hi - lo)).translate(tuple(lo)))
+        z0 = P.mean(0); kand = [x for x in sch.decompose() if abs(x.volume() - soll) <= 1e-3 * max(abs(soll), 1e-3)
+                                and np.allclose(np.asarray(x.bounding_box())[:3], P.min(0), atol=1e-6) and np.allclose(np.asarray(x.bounding_box())[3:], P.max(0), atol=1e-6)]
+        if len(kand) == 1: teile.append(kand[0])
+        else: fehler.append("%s Vol %.4g statt %.4g, Kasten %d Kandidaten" % (t.status(), t.volume(), soll, len(kand)))
+    if fehler:   # nie still Material verlieren: unveraendert zurueck, laut gemeldet (dann greift spaeter die KNEIFKANTEN-FLUT-Grenze sichtbar)
+        print("mindestwand WARNUNG: Splitterfilter nicht anwendbar, %d Teile nicht aufbaubar (%s) - %d Splitter bleiben" % (len(fehler), "; ".join(fehler[:3]), info["splitter_verworfen"]))
+        return band, dict(info, nicht_gefiltert=fehler[:5])
+    return (M.compose(teile) if teile else M()), info
 
 
 def stl_schreiben(model, pfad, kopf=b"rcpark"):
@@ -3140,7 +3277,14 @@ def stl_schreiben(model, pfad, kopf=b"rcpark"):
         # 30.11.2026 (Teilbau turm_vektor: 4-Flaechen-Tetraeder an einer Kneifkante blieb als 2. Koerper): nur Kanten mit GENAU 2 Flaechen verbinden - eine Kneifkante
         # (>= 3 Flaechen) haengt einen Kruemel nicht an den Hauptkoerper; _fahnen_vor_dem_schreiben trennt sie danach ohnehin (dann waere er ein Einzelkoerper).
         st_ = np.r_[0, np.flatnonzero((e_[1:] != e_[:-1]).any(1)) + 1]; ln_ = np.diff(np.r_[st_, len(e_)]); gl_ = np.repeat(ln_, ln_); g_ = g_[gl_[g_] == 2]
-        nk_, fl_ = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(F), len(F))), directed=False); F = F[np.bincount(fl_, minlength=nk_)[fl_] > 8]
+        nk_, fl_ = connected_components(coo_matrix((np.ones(len(g_)), (fi_[g_], fi_[g_ + 1])), shape=(len(F), len(F))), directed=False); behalt_ = np.bincount(fl_, minlength=nk_) > 8
+        if mw_ and os.environ.get("RCPARK_MINDESTWAND_ALT") != "1":                  # KET49: Restsplitter der Hohlraum-Schnitte in mindestwand (Volumen 0, 4-20 Dreiecke)
+            P_ = V.astype(np.float64); a_, b_, c_ = P_[F[:, 0]], P_[F[:, 1]], P_[F[:, 2]]
+            vk_ = np.abs(np.bincount(fl_, np.einsum("ij,ij->i", a_, np.cross(b_, c_)) / 6.0, minlength=nk_)); ak_ = np.bincount(fl_, 0.5 * np.linalg.norm(np.cross(b_ - a_, c_ - a_), axis=1), minlength=nk_)
+            duenn_ = 2.0 * vk_ < SPLITTER_DICKE_ANTEIL * mw_["min_mm"] * ak_; duenn_[np.argmax(vk_)] = False
+            if (duenn_ & behalt_).any(): print("stl_schreiben: %d Restsplitter (Dicke < %.2f mm, %d Dreiecke) verworfen" % ((duenn_ & behalt_).sum(), SPLITTER_DICKE_ANTEIL * mw_["min_mm"], np.isin(fl_, np.flatnonzero(duenn_ & behalt_)).sum()))
+            behalt_ &= ~duenn_
+        F = F[behalt_[fl_]]
     except ImportError: pass
     V, F = _fahnen_vor_dem_schreiben(V, F)
     return _stl_binaer(V, F, pfad, kopf)
