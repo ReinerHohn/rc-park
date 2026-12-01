@@ -191,6 +191,7 @@
 - `tools/test_neben_details.py` [seg] test_neben_details.py - synthetische Pruefung von tools/neben_details.py (Detailansicht je Bauteil, 22.11.2026). Kein echtes Objekt, Sekunden. 1. Kamerawahl front: von vier Kameras
 - `tools/test_netz_fotos_holen.py` [-] Test netz_fotos_holen (19.11.2026): Suchbegriffe aus objekt.json, Zwischenspeicher je Quelle (frisch = uebersprungen), Trockenlauf ohne Netz.
 - `tools/test_nische_annahme.py` [seg] test_nische_annahme.py - fester synthetischer Test (24.11.2026, WEG_HAND_ZU_KETTE Punkt 2: Blendnischen der Nordfenster fehlten), < 60 s (unter Last mehr), nur CPU. Verwandt: tools
+- `tools/test_nische_enthalten.py` [-] test_nische_enthalten.py - nischen_fenster._eintrag: eine Nische wird nur gebaut, wenn das GEMESSENE Fenster in ihr liegt und ihre Form (bei geprueften Einzelfotos) aus >= MIN_FOTO
 - `tools/test_nische_geschwister_zone.py` [seg] test_nische_geschwister_zone.py - Geschwister-Regel in tools/nischen_fenster.py vergleicht ZONE gegen ZONE (29.11.2026), < 15 s, nur CPU.
 - `tools/test_nische_wandbezug.py` [seg] test_nische_wandbezug.py - ROTE PROBE Rundbogenfenster in Blendnische (25.11.2026, Kette 1122zd f00 'eckig mit L-/Kreuzformen'), < 30 s, nur CPU. Verwandt: test_laibung_aus_fotos.p
 - `tools/test_nischen_fenster.py` [seg] test_nischen_fenster.py - fester synthetischer Test fuer tools/nischen_fenster.py (+ Bau in bauteile.fenster_aus_json), < 10 s, nur CPU.

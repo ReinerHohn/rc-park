@@ -392,6 +392,15 @@ def _eintrag(f, n, t, stimmen, a, quelle, r):
     tx = f"FENSTER {f['u1'] - f['u0']:.2f} m ({f['bogen']['form']}, {f.get('form_quelle') or f.get('form_unsicher') or 'Wandbild'})"
     if n is None: r["urteil"] = tx if r.get("urteil") is None else r["urteil"] + "; " + tx; return e
     if "fehler" in n: r["urteil"] = "Fenster ohne Nische: " + n["fehler"] + "; " + tx
+    # 01.12.2026 (dreiervergleich 1130d fenster_f01 V3 0,83 / Kette 0,56; Tiefenbild: Fensterloch nur OBERHALB der Nischensohle geschnitten, untere 0,54 m
+    # Wand): die Nische war das Sandsteingewaende (Erkennerkasten 3 Stimmen), Umriss aus den Kanten aus EINEM Einzelfoto, Sohle 0,54 m UEBER der Fenstersohle;
+    # der Sweep sah 5 cm (= --nische_min) Stein gegen Putz. bauteile baut das Fenster nur ab der Nischensohle -> Fenster verstuemmelt. Zwei Pflichten des
+    # Paars gelten jetzt auch fuer die GEMESSENEN Umrisse: (a) das Fenster liegt zu >= ENTHALTEN in der Nische (wie paare() fuer die Zonen),
+    # (b) wurden Einzelfotos geprueft, traegt die Nischenform >= MIN_FOTOS davon (CLAUDE.md Formfamilie aus >= 3 Fotos; uneinig -> Teil nicht bauen).
+    elif enthalten_anteil(f, n) < ENTHALTEN:
+        r["urteil"] = f"Fenster ohne Nische: Fenster nur zu {enthalten_anteil(f, n):.0%} im gemessenen Nischenumriss (< {ENTHALTEN:.0%}, Nische ist kein Rahmen um das Fenster); " + tx
+    elif n.get("form_unsicher"):
+        r["urteil"] = f"Fenster ohne Nische: Nischenform nicht belegt ({n['form_unsicher']}); " + tx
     elif t.get("nische") is None and not form_belegt(n):
         r["urteil"] = "Fenster ohne Nische: Nischentiefe nicht messbar (zu wenig sichere Sweep-Zellen) und Form nicht aus >= %d Fotos belegt; " % MIN_FOTOS + tx
     elif t.get("nische") is not None and t["nische"] > -a.nische_min: r["urteil"] = f"Fenster ohne Nische: Nischenflaeche nur {t['nische']:+.2f} m gegen die Wand (flach, < {a.nische_min} m); " + tx
@@ -414,6 +423,16 @@ ANNAHME_PLATZHALTER = "ANNAHME Platzhalter Druckmindestmass (Sweep nicht messbar
 def druck_min():
     """Druckmindestmass in m (MINMM bei SCALE, wie bauteile.fenster_aus_json): 0,8 mm bei 1:87 = 0,0696 m."""
     return round(float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0, 4)
+
+
+ENTHALTEN = 0.9      # Anteil der Fensterflaeche, der in der Nische liegen muss (gleicher Vertrag wie paare(enthalten) fuer die Erkennerzonen)
+
+
+def enthalten_anteil(f, n):
+    """Anteil der Fensterkasten-Flaeche (u0..u1 x z0..z1) innerhalb des Nischenkastens."""
+    fl = (f["u1"] - f["u0"]) * (f["z1"] - f["z0"])
+    ue = max(0.0, min(f["u1"], n["u1"]) - max(f["u0"], n["u0"])) * max(0.0, min(f["z1"], n["z1"]) - max(f["z0"], n["z0"]))
+    return ue / fl if fl > 0 else 0.0
 
 
 def form_belegt(n):

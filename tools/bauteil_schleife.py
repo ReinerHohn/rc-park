@@ -80,7 +80,7 @@ FAMILIEN = {
     "uhr": dict(stufen=["bauplan_uhren", "bauplan_uhren_variante"], zonen=["uhr_"]),      # 29.11.: + Rueckprojektions-Tor Raster/Vektor (tools/uhr_variante.py)
     "tor": dict(stufen=_TOR, zonen=["oeffnung_"]),
     "tor_durchfahrt": dict(stufen=_TOR, zonen=["oeffnung_"]),
-    "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende",
+    "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende", "bauplan_oeffnung_bauart",
                                      "bauplan_laibung", "bauplan_sohlbank", "bauplan_fenster_form_tor"], zonen=["fenster_"]),
     "laterne": dict(stufen=["bauplan_spitze_umriss", "bauplan_laterne_foto"], zonen=["laterne", "spitze"]),
     "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_dach_punkte"], zonen=["dachflaeche", "traufe", "traufkasten"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)

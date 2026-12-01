@@ -2138,6 +2138,12 @@
    "beleg": "ANNAHME 30.11.2026 (Befund LZ1): mehr als die Haelfte der Stufen-Minuten ohne GPU = Werkzeuge pruefen; 1130b 72 %",
    "wirkung": "nur Bericht (Hinweis GPU-ANTEIL ROT), kein Tor, keine Gestalt"
   },
+  "tools/nischen_fenster.py:ENTHALTEN": {
+   "klasse": "B",
+   "wert": 0.9,
+   "beleg": "01.12. gleicher Vertrag wie paare(enthalten=0.9) fuer die Erkennerzonen, jetzt auch fuer die GEMESSENEN Umrisse; Schwabentor f01 (falsche Nische = Sandsteingewaende) 65 %, echte Blendnischen f00 97 %",
+   "wirkung": "Nische ja/nein (Fenster in Nische wird erst ab der Nischensohle geschnitten); Gestalt bleibt aus den Mehrfoto-Kanten"
+  },
   "tools/oeffnung_bauart.py:BELEG_MIN": {
    "klasse": "B",
    "wert": 0.8,
