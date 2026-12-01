@@ -74,7 +74,7 @@ ok("ausserhalb als eigene Kante" in roh[0]["aus"], "urspruengliche Kante: Grund 
 # 3. Gegenproben
 roh = starke() + [k1()]; L.kanten_auswahl(roh, [], "f01", [dict(BEST[0], z0=20.0, z1=20.6)], [])
 ok(roh[-1]["aus"].startswith("nicht unter den"), "Kante ohne passendes Bestandsbauteil (anderer Ort) bleibt verworfen - keine erfundene Linie")
-d = tempfile.mkdtemp()
+from pfade import temp_ordner; d = temp_ordner("bestandsschutz_")
 for name, zonen in (("neu", {"band_f01_u-31_z158-164": dict(urteil="BELEGT", befunde=["erfunden"], fassade="f01", geo=dict(u0=-4.3, u1=-1.9, z0=15.8, z1=16.4))}),
                     ("alt", {"band_f01_z158-164": dict(urteil="NICHT BELEGT", n=8)})):
     p = os.path.join(d, name + ".json"); json.dump(dict(zonen=zonen), open(p, "w")); rp = BS.rueckprojektion_laden(p)
