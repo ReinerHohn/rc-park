@@ -413,6 +413,9 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
         belege.append(dict(seite="wand", element=f"{len(neu)} Loch/Gewaende auf der echten Oberflaeche nachgezogen (nach allen Anbauten)", quelle="bauteile.loch_gewaende_spaet: Strahltreffer um das Gewaende; Loch/Gewaende aus tools/loch_gewaende.py",
                            masse=neu, **({"gestalt_quelle": gq_} if gq_ else {}), **({"hinweis": "; ".join(aus)} if aus else {})))
     _oberflaeche_w_leeren()
+    # 30.11.2026: Oeffnungen in GEKRUEMMTEN Waenden (tools/zylinder_oeffnung_mass.py -> audit/zylinder_oeffnungen.json) im selben spaeten Schritt
+    koerper, b_zt = zylinder_tuer_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_oeffnungen.json")); belege += b_zt
+    koerper, b_zs = zylinder_schlitze_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_schlitze.json")); belege += b_zs
     return koerper, belege
 
 
@@ -804,7 +807,9 @@ def drehkoerper_aus_wolkenrest(koerper, datei, nseg=48):
         koerper, bel_l = lod2_teil_durch_rund(koerper, lod2_teile_aus_objekt(datei), x, y, r_d_, z_d_,
                                               foto_umriss=H.get("id") if H.get("mass_quelle") == "foto_umriss" else None)
         ans_, bel_a = rund_anschluss(koerper, x, y, P, kd[0] if kd else P[-1][0] + dz / 2, nseg)
-        rk_, bel_kap = rund_kappen(M.batch_boolean(teile + ans_, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])))   # 25.11.2026 Abflachung aus Fototextur
+        Q_q = (H.get("umriss") or {}).get("querschnitt") or {}
+        rk_, bel_kap = rund_kappen(M.batch_boolean(teile + ans_, OpType.Add), H.get("kappung"), x, y, float(np.median([p[1] for p in P])),   # 25.11.2026 Abflachung aus Fototextur
+                                   z_schaft=kd[0] if kd else P[-1][0] + dz / 2, probe=Q_q.get("fenster_liste"), tol=float(Q_q.get("toleranz") or 0.08))
         koerper = koerper + rk_; gq_r = GQ.gestalt_aus_rund(H)
         if H.get("veto"): GQ.veto(f"Rundkoerper {H.get('id', '')}", H["veto"].get("art", "lage"), None, None, H["veto"].get("quelle"), seite="wand", text=H["veto"].get("text"))   # 29.11.: Lage-Veto nur rot
         belege += GQ.uebernehmen(bel_l + bel_a + bel_k + bel_kap, gq_r)                 # Teile desselben Foto-Rundkoerpers (Kegeldach, Anschluss, Kappung, LoD2-Ersatz)
@@ -889,7 +894,7 @@ def lod2_teil_durch_rund(koerper, teile, x, y, r, z_oben, deckung_min=0.8, rand=
 KAPPUNG_MIN = 0.5    # x Schaftradius: Kappebene mindestens einen halben Radius vor der Achse (sonst ist es kein abgeflachter Rundkoerper - Messung ungueltig)
 
 
-def rund_kappen(koerper_r, kappung, x, y, r_s):
+def rund_kappen(koerper_r, kappung, x, y, r_s, z_schaft=None, probe=None, tol=0.08):
     """25.11.2026 (Treppenturm Tuer Nord f04: Kreis 0,12-0,15 m vor der Fototextur-Flaeche, tools/rund_aus_umriss.querschnitt_tor): Rundkoerper an gemessenen Halbraeumen
     n.X <= abstand im Hoehenbereich z0..z1 abflachen (Kappung = Ebenen-Sweep der Fototextur, kein Musterteil). Guard: Ebene >= KAPPUNG_MIN x Schaft vor der Achse, z1 > z0.
     -> (Koerper, Belege)."""
@@ -897,13 +902,18 @@ def rund_kappen(koerper_r, kappung, x, y, r_s):
     bel = []; L = float(math.hypot(x, y)) + 4.0 * r_s + 20.0
     for K in kappung:
         try:
-            nx, ny, c, z0, z1 = float(K["nx"]), float(K["ny"]), float(K["abstand"]), float(K["z0"]), float(K["z1"]); vor = c - (nx * x + ny * y)
+            nx, ny, c, z0, z1 = float(K["nx"]), float(K["ny"]), float(K["abstand"]), float(K["z0"]), float(K["z1"]); vor = c - (nx * x + ny * y); z1_m = z1
+            # 30.11.2026 (Teilbau-Pruefung Treppenturm: Stufe am Probenende): Kappung endete am Ende des Probenbereichs -> bis zum Schaftende (Kranz/Dach), keine ungemessene Stufe
+            if z_schaft is not None and z_schaft > z1 and os.environ.get("KAPPUNG_PROBENENDE") != "1":
+                from rund_aus_umriss import kappung_offen_oben
+                if kappung_offen_oben(K, probe, tol): z1 = float(z_schaft)
             if vor < KAPPUNG_MIN * r_s or z1 <= z0 + 0.05:
                 bel.append(dict(seite="wand", element=f"Rundkoerper-Kappung Sektor {K.get('theta')} verworfen", quelle="bauteile.rund_kappen",
                                 hinweis=f"Guard: Ebene {vor:.2f} m vor der Achse (min {KAPPUNG_MIN * r_s:.2f}) / z {z0}-{z1}")); continue
             box = M.cube((L, 2 * L, z1 - z0)).translate((0.0, -L, z0)).rotate((0.0, 0.0, math.degrees(math.atan2(ny, nx)))).translate((c * nx, c * ny, 0.0))
             koerper_r = koerper_r - box
-            bel.append(dict(seite="wand", element=f"Rundkoerper abgeflacht: Sektor {K.get('theta')} Grad, Flaeche {vor:.2f} m vor der Achse (Kreis {K.get('r_kreis')}, d {K.get('d')}), z {z0}-{z1}",
+            bel.append(dict(seite="wand", element=f"Rundkoerper abgeflacht: Sektor {K.get('theta')} Grad, Flaeche {vor:.2f} m vor der Achse (Kreis {K.get('r_kreis')}, d {K.get('d')}), z {z0}-{z1:.2f}"
+                            + (f" (Probe bis {z1_m}, darueber nichts Rundes gemessen -> bis Schaftende)" if z1 > z1_m else ""),
                             quelle="FOTO-TEXTUR (tools/rund_aus_umriss.flaechen_probe/querschnitt_tor: Ebenen-Sweep frontal, beide Fotohaelften einig)", hinweis="Querschnitt an dieser Seite nicht kreisrund"))
         except Exception as e:
             bel.append(dict(seite="wand", element="FEHLER Rundkoerper-Kappung", quelle="bauteile.rund_kappen", hinweis=str(e)))
@@ -1900,6 +1910,64 @@ def zylinder_oeffnungen(datei, tiefe=0.7, innen=0.45, nur=None):
         if nur is not None and i not in nur: continue
         q = M.cube((tiefe, o["breite"], o["z1"] - o["z0"])).translate((r - innen, -o["breite"] / 2, o["z0"])).rotate((0, 0, o["azimut"])).translate((ax[0], ax[1], 0.0)); k = q if k is None else k + q
     return k
+
+
+def zylinder_tuer_spaet(koerper, datei, nseg=96):
+    """30.11.2026 (Befund Tuer f04 Schwabentor auf dem RUNDEN Treppenturm: Kette F1 0,11-0,28, V3 0,378; ebene Orthos sahen die Tuer nicht): Oeffnung + Gewaende aus
+    tools/zylinder_oeffnung_mass.py (audit/zylinder_oeffnungen.json, je Foto Zylinder-Abwicklung, Kanten trianguliert ueber den Blickwinkel) als VEKTOR in die
+    Zylinderwand - Bauart wie Handmodell V3 (Gewaende-Stueck des Zylindermantels + radial eingeschnittenes Tuerloch), Masse NUR aus den Fotos:
+      Gewaende = Zylinderschale bis r_gewaende (Stirn), seitlich g_y0..g_y1, z 0..g_z1 (auf dem Koerper; steht vor, wo der Rundkoerper abgeflacht ist);
+      Loch    = Quader y0..y1, z0..z1, von r_blatt (Tuerblatt in der Laibung) nach aussen.
+    Rahmen: x = radial entlang der Normale bei az_frontal, y seitlich. Nur Eintraege mit gueltig + gestalt_quelle (>= 3 Fotos). OHNE_ZYLINDER_TUER=1 = alter Stand (rote Probe)."""
+    import json, os
+    if os.environ.get("OHNE_ZYLINDER_TUER") == "1" or not datei or not os.path.exists(datei): return koerper, []
+    J = json.load(open(datei)); ax = J["achse"]; belege = []
+    for o in J.get("oeffnungen", []):
+        need = ("y0", "y1", "z0", "z1", "r_blatt")
+        if not o.get("gueltig") or not o.get("gestalt_quelle") or any(o.get(k) is None for k in need):
+            belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Zylinder-Oeffnung {o.get('art')} an {o.get('rund_id')} NICHT gebaut", quelle="bauteile.zylinder_tuer_spaet",
+                               hinweis="Mass fehlt/uneinig (zylinder_oeffnung_mass): " + ", ".join(k for k in need if o.get(k) is None))); continue
+        rb = float(o["r_blatt"]); rg = float(o.get("r_gewaende") or rb); hh = None
+        T = lambda m_: m_.rotate((0, 0, float(o["az_frontal"]))).translate((ax[0], ax[1], 0.0))
+        if o.get("g_y0") is not None and o.get("g_y1") is not None and o.get("g_z1") is not None and rg > rb:
+            gy0, gy1, gz = float(o["g_y0"]), float(o["g_y1"]), float(o["g_z1"])
+            gw = M.cylinder(gz, rg, rg, nseg) ^ M.cube((rg - rb + 0.3, gy1 - gy0, gz)).translate((rb - 0.3, gy0, 0.0))
+            koerper = koerper + T(gw); hh = dict(y0=gy0, y1=gy1, z1=gz, r=rg)
+        y0, y1, z0, z1 = float(o["y0"]), float(o["y1"]), float(o["z0"]), float(o["z1"])
+        koerper = koerper - T(M.cube((rg + 0.6 - rb, y1 - y0, z1 - z0)).translate((rb, y0, z0)))
+        belege.append(dict(seite="wand", element=f"{'Tuer' if o.get('art') == 'tuer' else 'Oeffnung'} im Rundkoerper {o.get('rund_id')} (Vektor): Loch {y1 - y0:.2f} x {z1 - z0:.2f} m, "
+                           f"Laibung {rg - rb:.2f} m" + (f", Gewaende {hh['y1'] - hh['y0']:.2f} m breit bis z {hh['z1']:.2f}" if hh else ", ohne Gewaende (nicht gemessen)"),
+                           quelle="tools/zylinder_oeffnung_mass.py: Zylinder-Abwicklung je Foto, Kanten ueber den Blickwinkel trianguliert (Lage frontal + Tiefe); bauteile.zylinder_tuer_spaet",
+                           gestalt_quelle=o["gestalt_quelle"], masse=dict(y0=y0, y1=y1, z0=z0, z1=z1, r_blatt=rb, r_gewaende=rg, gewaende=hh, az_frontal=o["az_frontal"])))
+    return koerper, belege
+
+
+SCHLITZ_TIEFE = 0.30    # m Einschnitt hinter den Zylindermantel - nur Fallback; hergeleitet = gemessene Tuerlaibung desselben Rundkoerpers (zylinder_schlitze_spaet)
+
+
+def zylinder_schlitze_spaet(koerper, datei):
+    """30.11.2026 (Blindpruefung Nr. 7: Treppentuermchen ohne Schlitzfenster, V3 hat 6 aus der Mosaik-Abwicklung, Indizes von Hand gewaehlt): Schlitzfenster aus
+    tools/zylinder_oeffnung_mass.py --art schlitz (audit/zylinder_schlitze.json: je Foto Abwicklung, Schlitze je Ort, Mehrheit >= 3 Fotos) als VEKTOR-Loch radial
+    in den Mantel (Quader von radius - Tiefe nach aussen, Breite/Hoehe/Azimut aus den Fotos). Nur gueltig + gestalt_quelle. OHNE_ZYLINDER_SCHLITZE=1 = rote Probe."""
+    import json, os
+    if os.environ.get("OHNE_ZYLINDER_SCHLITZE") == "1" or not datei or not os.path.exists(datei): return koerper, []
+    J = json.load(open(datei)); ax = J["achse"]; r = float(J["radius"]); belege = []
+    # HERLEITUNG Tiefe: gemessene Laibung der Tuer im selben Rundkoerper (zylinder_oeffnungen.json, Blatt gegen Gewaende-Stirn trianguliert) = Mauerlaibung; sonst ANNAHME
+    tiefe, t_quelle = SCHLITZ_TIEFE, f"ANNAHME {SCHLITZ_TIEFE} m (keine gemessene Laibung)"
+    try:
+        for o_ in json.load(open(os.path.join(os.path.dirname(datei), "zylinder_oeffnungen.json"))).get("oeffnungen", []):
+            if o_.get("gueltig") and o_.get("rund_id") == J.get("rund_id") and o_.get("laibung_tiefe") and 0.05 <= float(o_["laibung_tiefe"]) <= 1.0:
+                tiefe, t_quelle = float(o_["laibung_tiefe"]), f"Laibung {float(o_['laibung_tiefe']):.2f} m der Tuer im selben Rundkoerper (zylinder_oeffnung_mass)"
+    except Exception: pass
+    for o in J.get("oeffnungen", []):
+        if not o.get("gueltig") or not o.get("gestalt_quelle") or o.get("azimut") is None: continue
+        b_, z0, z1 = float(o["breite"]), float(o["z0"]), float(o["z1"])
+        koerper = koerper - M.cube((tiefe + 0.6, b_, z1 - z0)).translate((r - tiefe, -b_ / 2, z0)).rotate((0, 0, float(o["azimut"]))).translate((ax[0], ax[1], 0.0))
+        belege.append(dict(seite="wand", element=f"Schlitzfenster im Rundkoerper {J.get('rund_id')} (Vektor): az {o['azimut']:.1f}, {b_:.2f} x {z1 - z0:.2f} m, z {z0:.2f}",
+                           quelle="tools/zylinder_oeffnung_mass.py --art schlitz: Zylinder-Abwicklung je Foto, Schlitze je Ort ueber >= 3 Fotos; bauteile.zylinder_schlitze_spaet",
+                           gestalt_quelle=o["gestalt_quelle"], hinweis=f"Einschnitt-Tiefe {t_quelle}; {o['n_fotos']}/{o['gesehen_von']} Fotos einig",
+                           schwellen_herleitung=[dict(name="SCHLITZ_TIEFE", wert=tiefe, quelle=t_quelle, annahme=tiefe == SCHLITZ_TIEFE)]))
+    return koerper, belege
 
 
 def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08):
