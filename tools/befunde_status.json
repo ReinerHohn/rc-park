@@ -259,11 +259,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: fenster_tuer_f04 F1 0.727->0.275",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+   "status": "gebaut",
+   "beleg": "ECHT (modelle/schwabentor-1122/bestand/beweis_tuer_f04_echt_1201.jpg: Turmtuer f04 in Wandbild + 11 Einzelfotos). Ursache-Klasse 'nicht flache Tuer faellt zwischen tueren() (nur flach) und laube_aus_wandbild (nur vor Innenwand) durch' - Fix 8251fda35 + 9d6f589eb (loch_gewaende, Test test_loch_gewaende_tuer gruen 01.12. 13:15), seit 10:24 in main; Lauf 1201a/b lief loch_gewaende 10:17 OHNE Fix -> Bestaetigung im naechsten Kettenlauf",
    "verlauf": [
     "2026-12-01T09:42+01:00 offen->in_arbeit",
-    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)"
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+    "2026-12-01T13:14+01:00 in_arbeit->gebaut ECHT (modelle/schwabentor-1122/bestand/beweis_tuer_f04_echt_1201.jpg: Turmtuer f04 in Wandbild + 11 Einzelfotos). Ursache-Klasse 'nicht flache Tuer faellt zwischen tueren() (nur flach) und laube_aus_wandbild (nur vor Innenwand) durch' - Fix 8251fda35 + 9d6f589eb (loch_gewaende, Test test_loch_gewaende_tuer gruen 01.12. 13:15), seit 10:24 in main; Lauf 1201a/b lief loch_gewaende 10:17 OHNE Fix -> Bestaetigung im naechsten Kettenlauf"
    ]
   },
   {
@@ -272,11 +273,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: fenster_tuer_f04_3 F1 0.727->0.275",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+   "status": "gebaut",
+   "beleg": "ECHT (modelle/schwabentor-1122/bestand/beweis_tuer_f04_echt_1201.jpg: Turmtuer f04 in Wandbild + 11 Einzelfotos). Ursache-Klasse 'nicht flache Tuer faellt zwischen tueren() (nur flach) und laube_aus_wandbild (nur vor Innenwand) durch' - Fix 8251fda35 + 9d6f589eb (loch_gewaende, Test test_loch_gewaende_tuer gruen 01.12. 13:15), seit 10:24 in main; Lauf 1201a/b lief loch_gewaende 10:17 OHNE Fix -> Bestaetigung im naechsten Kettenlauf",
    "verlauf": [
     "2026-12-01T09:42+01:00 offen->in_arbeit",
-    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)"
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+    "2026-12-01T13:14+01:00 in_arbeit->gebaut ECHT (modelle/schwabentor-1122/bestand/beweis_tuer_f04_echt_1201.jpg: Turmtuer f04 in Wandbild + 11 Einzelfotos). Ursache-Klasse 'nicht flache Tuer faellt zwischen tueren() (nur flach) und laube_aus_wandbild (nur vor Innenwand) durch' - Fix 8251fda35 + 9d6f589eb (loch_gewaende, Test test_loch_gewaende_tuer gruen 01.12. 13:15), seit 10:24 in main; Lauf 1201a/b lief loch_gewaende 10:17 OHNE Fix -> Bestaetigung im naechsten Kettenlauf"
    ]
   },
   {
@@ -285,11 +287,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL fenster f01 (Sued, u -3.81, z 19.25, 0.56 x 0.48 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: Formfamilie nur in 2 von 10 Einzelfotos bestaetigt (< 3) [Bestandsschutz greift nicht: Formfamilie ist hart]]",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Fenster-Agent ad3d74a: Eckquader statt Fenster? Pruefung Hauptsitzung offen",
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_fenster_f01_z19_eckquader_phantom_1201.jpg: Bestands-'Fenster' f01 u -4,09..-3,53 z 19,0..19,5 ist ein dunkler Eckquader (Ortstein) im Wandbild + 11 Einzelfotos, kein Loch; Kette verwirft es zu Recht (Formfamilie 2 von 10)",
    "verlauf": [
     "2026-12-01T09:42+01:00 offen->in_arbeit",
-    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Fenster-Agent ad3d74a: Eckquader statt Fenster? Pruefung Hauptsitzung offen"
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Fenster-Agent ad3d74a: Eckquader statt Fenster? Pruefung Hauptsitzung offen",
+    "2026-12-01T13:14+01:00 in_arbeit->widerlegt modelle/schwabentor-1122/bestand/beweis_fenster_f01_z19_eckquader_phantom_1201.jpg: Bestands-'Fenster' f01 u -4,09..-3,53 z 19,0..19,5 ist ein dunkler Eckquader (Ortstein) im Wandbild + 11 Einzelfotos, kein Loch; Kette verwirft es zu Recht (Formfamilie 2 von 10)"
    ]
   },
   {
@@ -298,9 +301,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL fenster f03 (West, u +4.32, z 19.66, 0.32 x 0.18 m) fehlt gegenueber Bestand",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_fenster_f03_z19_stein_im_putz_phantom_1201.jpg: Bestands-'Fenster' f03 u 4,17..4,48 z 19,6..19,8 (0,32 x 0,18 m) ist ein einzelner Sandstein im Putz neben dem Eckquaderwerk (Farbfoto ov_0035: belichtete Steinflaeche), kein Fenster/Loch",
+   "verlauf": [
+    "2026-12-01T13:14+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_fenster_f03_z19_stein_im_putz_phantom_1201.jpg: Bestands-'Fenster' f03 u 4,17..4,48 z 19,6..19,8 (0,32 x 0,18 m) ist ein einzelner Sandstein im Putz neben dem Eckquaderwerk (Farbfoto ov_0035: belichtete Steinflaeche), kein Fenster/Loch"
+   ]
   },
   {
    "id": "TOR28",
@@ -308,11 +313,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL fenster f04 (Nord, u +0.49, z 1.37, 0.68 x 2.17 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: zu gross (2.10 m2 > 1.0 m2: Fall des Erkenners)]",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+   "status": "gebaut",
+   "beleg": "ECHT (modelle/schwabentor-1122/bestand/beweis_tuer_f04_echt_1201.jpg: Turmtuer f04 in Wandbild + 11 Einzelfotos). Ursache-Klasse 'nicht flache Tuer faellt zwischen tueren() (nur flach) und laube_aus_wandbild (nur vor Innenwand) durch' - Fix 8251fda35 + 9d6f589eb (loch_gewaende, Test test_loch_gewaende_tuer gruen 01.12. 13:15), seit 10:24 in main; Lauf 1201a/b lief loch_gewaende 10:17 OHNE Fix -> Bestaetigung im naechsten Kettenlauf",
    "verlauf": [
     "2026-12-01T09:42+01:00 offen->in_arbeit",
-    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)"
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Tuer f04 Zweig worktree-agent-af0de6c6d36de6925 (8251fda35, 9d6f589eb)",
+    "2026-12-01T13:14+01:00 in_arbeit->gebaut ECHT (modelle/schwabentor-1122/bestand/beweis_tuer_f04_echt_1201.jpg: Turmtuer f04 in Wandbild + 11 Einzelfotos). Ursache-Klasse 'nicht flache Tuer faellt zwischen tueren() (nur flach) und laube_aus_wandbild (nur vor Innenwand) durch' - Fix 8251fda35 + 9d6f589eb (loch_gewaende, Test test_loch_gewaende_tuer gruen 01.12. 13:15), seit 10:24 in main; Lauf 1201a/b lief loch_gewaende 10:17 OHNE Fix -> Bestaetigung im naechsten Kettenlauf"
    ]
   },
   {
