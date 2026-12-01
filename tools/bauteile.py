@@ -2828,8 +2828,9 @@ def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile
         e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]
         if not len(bad): break
         r = r * (1.5 if runde else 1.0)                                  # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
-        neu = koerper
-        for a_, b_ in vq[bad]: neu = neu + klotz(a_, b_, r)
+        # 01.12.2026 RAM-Bombe (Generator > 13 GB in stl_schreiben, Profil tools/ram_profil.py): jeder Klotz einzeln auf das ganze Feinmodell = lazy Kette mit tausenden Vereinigungen.
+        # Jetzt: die kleinen Kloetze zuerst fuer sich (batch_boolean), dann EINE Vereinigung mit dem Koerper (Vereinigung ist assoziativ; gleiche Gestalt, Netzreihenfolge anders).
+        neu = koerper + M.batch_boolean([klotz(a_, b_, r) for a_, b_ in vq[bad]], OpType.Add); neu.num_tri()
         n_neu = len(neu.decompose()) if n_teile is not None else None
         if n_teile is not None and n_neu > n_teile:                      # Runde spaltet Teile ab -> Klotz fuer Klotz
             neu = koerper; groesser = []; weg = []

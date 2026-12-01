@@ -43,3 +43,10 @@ R = k.translate((0.0, 0.0, 0.0)); R = M.Manifold.cube((5.4, 4.4, 11.4)).translat
 b1 = BT._schalenband(solid, R, 0.12, scheiben=1); b6 = BT._schalenband(solid, R, 0.12, scheiben=6)
 assert abs(b1.volume() - b6.volume()) < 1e-6 * max(b1.volume(), 1.0) and b1.volume() > 1e-6, (b1.volume(), b6.volume())
 print("test_mindestwand_scheiben ok: Band %.5f m3 gleich bei 1 und 6 Scheiben" % b6.volume())
+
+# kneifkanten_schliessen: Klotz-Vereinigung gesammelt (01.12.2026) - Beruehrkante wird geschlossen, Volumen waechst nur um die Kloetze, kein neues Teil
+A = M.Manifold.cube((1.0, 1.0, 1.0)); Bk = M.Manifold.cube((1.0, 1.0, 1.0)).translate((1.0, 1.0, 0.0))     # Beruehrung nur an einer Kante
+kk = A + Bk; v0 = kk.volume(); kg = BT.kneifkanten_schliessen(kk, r=0.05, stellen=3, ohne_neue_teile=True)
+assert 0 < kg.volume() - v0 < 0.01 and len(kg.decompose()) == 1, (v0, kg.volume(), len(kg.decompose()))
+assert abs(BT.kneifkanten_schliessen(kg, r=0.05, stellen=3).volume() - kg.volume()) < 1e-12, "zweiter Lauf muss ohne Kneifkante unveraendert sein"
+print("test_kneifkanten_gesammelt ok")

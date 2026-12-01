@@ -12,7 +12,7 @@ def _kb(feld, status=None):
 
 
 def einhaengen(modul, schwelle_mb=100, datei=None):
-    daten = {}; stapel = []; tiefe = [0]; wachs = {"max_kb": 0, "stapel": [], "verlauf": []}; maxt = int(os.environ.get("RCPARK_RAMPROFIL_TIEFE", "2"))     # nur die aeusseren Aufrufebenen messen: clear_refs kostet je Aufruf ~ms bei GB-Prozessen
+    daten = {}; stapel = []; spur = open(datei_ + '.spur', 'a', buffering=1) if (datei_ := (datei or os.environ.get('RCPARK_RAMPROFIL_DATEI') or '/media/oem/scan/rc-park_daten/ram_profil_%d.json' % os.getpid())) else None; tiefe = [0]; wachs = {"max_kb": 0, "stapel": [], "verlauf": []}; maxt = int(os.environ.get("RCPARK_RAMPROFIL_TIEFE", "2"))     # nur die aeusseren Aufrufebenen messen: clear_refs kostet je Aufruf ~ms bei GB-Prozessen
     datei = datei or os.environ.get("RCPARK_RAMPROFIL_DATEI") or "/media/oem/scan/rc-park_daten/ram_profil_%d.json" % os.getpid()
 
     def umhuellen(name, f):
@@ -20,11 +20,15 @@ def einhaengen(modul, schwelle_mb=100, datei=None):
         def g(*a, **k):
             if tiefe[0] >= maxt: return f(*a, **k)
             tiefe[0] += 1; stapel.append(name)
+            try: spur.write('%.0f EIN  %5.1f GB %s\n' % (time.time() % 100000, (_kb('VmRSS') + _kb('VmSwap')) / 1048576, '>'.join(stapel)))
+            except Exception: pass
             try: st = open("/proc/self/status").read(); davor = _kb("VmRSS", st) + _kb("VmSwap", st); open("/proc/self/clear_refs", "w").write("5")
             except OSError: tiefe[0] -= 1; stapel.pop(); return f(*a, **k)
             t0 = time.time()
             try: return f(*a, **k)
             finally:
+                try: spur.write('%.0f AUS  %5.1f GB %s\n' % (time.time() % 100000, (_kb('VmRSS') + _kb('VmSwap')) / 1048576, '>'.join(stapel)))
+                except Exception: pass
                 tiefe[0] -= 1; stapel.pop()
                 try:
                     spitze = _kb("VmHWM") + _kb("VmSwap"); delta = (spitze - davor) // 1024
