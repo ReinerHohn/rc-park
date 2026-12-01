@@ -296,7 +296,15 @@ def eintrag(k, n, gesehen, kanten, streuung, npz, fenster_tiefe=0.12):
         import loch_gewaende as LG
         _, t = LG.sweep_werte(npz, None, e)
     except Exception: t = None
+    s_ = None
+    if t is not None:                                                   # 30.11.2026 (Blindpruefung Befund 11, Fenster Sued z 23,6: 0,050 m = EINE Sweep-Stufe -> Strich statt Fenster)
+        import sweep_aufloesung as SA
+        s_ = SA.stufe(npz["w"], npz["gut"])
+        if not SA.aufgeloest(t, s_): e["tiefe_unaufgeloest"] = dict(wert=t, stufe=s_, faktor=SA.AUFLOESUNG_FAKTOR); t = None
     if t is not None: e["tiefe"] = t; e["tiefe_quelle"] = "Ebenen-Sweep: Loch gegen den Wandring (loch_gewaende.sweep_werte)"
+    elif e.get("tiefe_unaufgeloest"):
+        e["tiefe"] = fenster_tiefe; e["tiefe_quelle"] = (f"ANNAHME {fenster_tiefe} m: Sweep-Lochtiefe {e['tiefe_unaufgeloest']['wert']} m liegt unter der Aufloesung "
+                                                          f"({SA.AUFLOESUNG_FAKTOR} x Stufe {s_} m, tools/sweep_aufloesung.py); Bau mindestens Druckmindestmass")
     else: e["tiefe"] = fenster_tiefe; e["tiefe_quelle"] = f"ANNAHME {fenster_tiefe} m (Sweep im Loch nicht messbar); Bau mindestens Druckmindestmass"
     return e
 

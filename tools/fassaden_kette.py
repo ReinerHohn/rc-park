@@ -191,6 +191,20 @@ def relief_bereinigen(f_in, f_out, ersetzt=(), band=0.05, lang=1.5, dick=0.45, e
     return dict(brei_weg=round(float((weg & ~ers).sum() / max(m.sum(), 1)), 3), ersetzt=round(float((ers & m).sum() / max(m.sum(), 1)), 3), linienhaft_behalten=n_lin)
 
 
+def putz_glatt_anwenden(w, Z):
+    """30.11.2026 (Blindpruefung wand1 Befund 14, Westwand w00: 'Kritzel'/Wasserflecken im Putz ueber dem Quadersockel): Putz glaetten nicht nur auf reinen
+    Putzwaenden (quader False), sondern auch auf GEMISCHTEN Waenden (Quaderzone + Putz, relief_roh-Maske 'putz' = Wand ausserhalb der Steinzone). Das Netz-/Rasterrelief
+    darf im Putz keine Gestalt erzeugen - nur Stein darf das (OBERSTE REGEL: Gestalt aus Fotokanten, nicht aus der Wolke). OHNE_PUTZ_GEMISCHT=1 = alter Stand."""
+    if w.get("quader") is False: return True
+    return w.get("quader") is True and os.environ.get("OHNE_PUTZ_GEMISCHT") != "1" and "putz" in getattr(Z, "files", Z) and bool(np.asarray(Z["putz"]).any())
+
+
+def putz_maske_glatt(M_, Z, w):
+    """Putzmaske fuer relief_putz_glatt: auf gemischten Waenden nur Zellen, die das Wandbild als Putz sieht UND die ausserhalb der Steinzone liegen (Stein bleibt Gestalt)."""
+    if M_ is None or w.get("quader") is not True: return M_
+    return np.asarray(M_, bool) & np.asarray(Z["putz"], bool)
+
+
 def relief_roh(r0, r2, px, putz_band=0.05, steinzone=None):
     """Wand OHNE Quaderwerk: Netz-Relief unveraendert als <wand>_voll.npz. Kleine Loecher glatt, Oeffnungen (Loch mit Netz dahinter: Arkade, Tor) auf das tiefste Niveau (Ruecksprung statt Wandflaeche),
     'vorstand' = das ganze Relief so weit vor die Wandebene, dass sein tiefster Ruecksprung 1 cm davor liegt (hoechstens Klemme + 1 cm = 11 cm = 1,3 mm bei 1:87), OHNE den Ebenentrend des Netzes.
@@ -501,7 +515,7 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
             f = f2; bel_a.append(dict(seite="wand", element=f"Relief Fassade {w['name']}: Restbrei auf Wandniveau, Bauteilflaechen ersetzt", quelle="fassaden_kette.relief_bereinigen (Netz-Relief, linienhafte Formen bleiben)",
                                       hinweis=f"ANNAHME: Klumpen ohne Bauteil = Netzrauschen; Brei weg {info['brei_weg'] * 100:.0f} %, durch Fotobauteile ersetzt {info['ersetzt'] * 100:.0f} %, {info['linienhaft_behalten']} linienhafte Stuecke behalten; Bild relief/{w['name']}_rein.jpg"))
     f_fl = None
-    if w.get("quader") is False and not w.get("nur_foto") and os.environ.get("OHNE_PUTZ_WANDBILD") != "1":
+    if putz_glatt_anwenden(w, Z) and not w.get("nur_foto") and os.environ.get("OHNE_PUTZ_WANDBILD") != "1":
         # 21.11.2026 (Nutzerbild umgang_bau_ansicht, w02 Stadtseite): Putzwand ohne Quaderwerk. (a) 'Kruemel' auf dem glatten Putz = Netzrauschen auf texturarmem Putz
         # (39 % Netzloecher, Einzelzellen 5-15 cm daneben; putz_eben liess > 5 cm stehen). Putz jetzt aus dem WANDBILD (tools/putz_wandbild.py: mehrere entzerrte Einzelfotos
         # einig glatt) -> dort ein Niveau; die Uhrscheiben (audit/uhren_auto.json) baut bauteile.uhren_aus_json, dort ebenfalls Niveau.
@@ -510,7 +524,7 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
         ffn = fein_ordner(objekt_json)
         if ffn:
             from putz_wandbild import putz_auf_relief, relief_putz_glatt
-            M_ = putz_auf_relief(np.load(f), ffn)
+            M_ = putz_maske_glatt(putz_auf_relief(np.load(f), ffn), Z, w)
             if M_ is not None:
                 f3 = os.path.join(od, "relief", w["name"] + "_glatt.npz"); info = relief_putz_glatt(f, f3, M_, frei=uhren_frei(od, Z))
                 if not info.get("unveraendert"):

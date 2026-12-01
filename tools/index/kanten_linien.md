@@ -1,4 +1,4 @@
-# Werkzeuge: kanten_linien (63)
+# Werkzeuge: kanten_linien (64)
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
 - `tools/epilinie.py` [seg] epilinie.py - Epipolarlinie eines Pixelpicks in weiteren Kameras (Hilfe fuer foto_mass.py --tri).
@@ -59,6 +59,7 @@
 - `tools/rippenbreite_pruefen.py` [seg] rippenbreite_pruefen.py - Misst die SICHTBARE Breite jeder Modell-Rippe im Render quer zur Rippe und meldet zu dicke ('Platten').
 - `tools/rundum_kanten.py` [seg] rundum_kanten.py - Modell als KANTENBILD aus mehreren Blickrichtungen um ein Objekt (Kontaktbogen), damit Koerper (Erker, Tuerme) nie nur von vorn bewertet werden. Anlass 12./13.11
 - `tools/sweep_alle.py` [-] sweep_alle.py <objekt> --wolke w.npy [--bereich 2.5] [--typen a,b,..] Fuehrt tools/teil_sweep_gpu.py (GPU-Pyramide grob->fein) fuer ALLE Bauteile des Objekts aus (Nutzer 8.11.: "ic
+- `tools/sweep_aufloesung.py` [-] sweep_aufloesung.py - AUFLOESUNG des Ebenen-Sweeps bei Tiefen-DIFFERENZEN (30.11.2026, Blindpruefung wand1 Schwabentor, Befunde 5 und 11).
 - `tools/teil_sweep_gpu.py` [seg] teil_sweep_gpu.py <objekt> <typ> --wolke w.npy [--mit satteldach:haupt] [--bereich 1.5] [--schritt 0.04] [--raum_aus raum.json] GPU-Peaksuche (Nutzer 8.11.: "beim Durchsweepen den 
 - `tools/viewer_kanten_bauen.py` [seg] 3D-Viewer: Wolke (Fotofarben) + Kantenpunkte + Drahtgitter, Ebenen schaltbar, eigener Canvas-Renderer (kein WebGL noetig). Aufruf: viewer_kanten_bauen.py OUT.html [--seg SEGMENTE.j
 - `tools/warum_kanten_versagt.py` [seg] warum_kanten_versagt.py — BEWEIS, warum reine Kantendetektion ein Gebäude im Landschaftsfoto NICHT sauber vermisst, und welcher Hebel es löst (ML-Szenen-Segmentierung).

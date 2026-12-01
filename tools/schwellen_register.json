@@ -1495,13 +1495,19 @@
   },
   "tools/zylinder_oeffnung_mass.py:SCHLITZ_B": {
    "klasse": "B",
-   "wert": [0.06, 0.45],
+   "wert": [
+    0.06,
+    0.45
+   ],
    "beleg": "Messung V3/Westwand (foto_mass M-114039): Schlitzbreiten 0,12-0,25 m; Grenzen halbe/doppelte Werte",
    "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
   },
   "tools/zylinder_oeffnung_mass.py:SCHLITZ_H": {
    "klasse": "B",
-   "wert": [0.25, 2.6],
+   "wert": [
+    0.25,
+    2.6
+   ],
    "beleg": "Messung V3 (zyl_treppenturm.json, M-od_15-001): Schlitzhoehen 0,5-2,42 m; Grenzen halbe Mindesthoehe / +7 %",
    "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
   },
@@ -2330,6 +2336,99 @@
    "wert": 0.05,
    "beleg": "ANNAHME 30.11.: Kurzkette misst 3 statt 8 Fotos je Zone; Lauf 1130b vs Kurzkette fenster_tuer_f04 0.282 vs 0.269 (Streuung 0.013). Sollte aus der Streuung der Fotohaelften je Zone folgen",
    "wirkung": "Kurzketten-Sperre: geerbter F1-Rueckschritt gilt als neu, wenn tiefer als Stand - F1_TOL; keine Wirkung auf die Gestalt"
+  },
+  "tools/linien_bauteile.py:STUFE_UNTER": {
+   "klasse": "B",
+   "wert": [
+    0.2,
+    0.6
+   ],
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 10): Streifen 0,2-0,6 m unter einem Einzelkanten-Band; echte Baender haben dort Wand (Sweep ~0), das Platten-Band f01 z 2,34 stand 0,18-0,22 m vor",
+   "wirkung": "Band wird verworfen (Wandstufe statt Band), baut nichts Neues"
+  },
+  "tools/linien_bauteile.py:STUFE_ANTEIL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 10): Sweep-Median darunter >= 1,0 x Ausladung = die Wand selbst steht vor",
+   "wirkung": "Veto gegen Einzelkanten-Baender"
+  },
+  "tools/linien_bauteile.py:KOPF_VETO_SIGMA": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 Sigma der Parallaxe-Streuung (Blindpruefung wand1 30.11.2026 Befund 12: Kopf f03 u -0,4 Parallaxe -0,049 +- 0,003 aus 33 Fotos)",
+   "wirkung": "Balkenkopf aus dem Sweep wird verworfen, wenn die Mehrfoto-Parallaxe ihn sicher hinter dem Druckmass sieht"
+  },
+  "tools/sweep_aufloesung.py:AUFLOESUNG_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 11/5): Differenz von genau einer Sweep-Stufe (0,05 m) ist Quantisierung, kein Mass",
+   "wirkung": "Fenstertiefe/Ortstein-Vorsprung: darunter Teilstufen-Mittel bzw. ANNAHME-Rueckfall"
+  },
+  "tools/sweep_aufloesung.py:TRIMM": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "getrimmtes Mittel 10 %/10 % (Standard robuste Statistik)",
+   "wirkung": "Teilstufen-Differenz der Sweep-Tiefe"
+  },
+  "tools/ortsteine.py:FAMILIE_MIN": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Formfamilie aus >= 3 (CLAUDE.md Kernmethode)",
+   "wirkung": "ungemessene Ortsteinkante erbt den Median-Vorsprung gemessener Kanten"
+  },
+  "tools/ortsteine.py:BLAU_MIN": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "alter fester Wert, jetzt gegen den Farbstich des Bildes gemessen (Blindpruefung wand1 30.11.2026 Befund 3)",
+   "wirkung": "Himmel/blaue Flaeche in der Stein-Putz-Karte"
+  },
+  "tools/ortsteine.py:STICH_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 3): Himmel hat (B-R)/S 0,2-0,4 und bleibt blau, Schattenputz unter Blauhimmel ~0,05",
+   "wirkung": "hoechster ausgeglichener Blaustich"
+  },
+  "tools/ortsteine.py:STICH_HELL_Q": {
+   "klasse": "B",
+   "wert": 50,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 3): hellere Haelfte der Datenzellen = Putz",
+   "wirkung": "Farbstich-Schaetzung je Wandbild"
+  },
+  "tools/quader_raster.py:BOSSEN_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 4): gemessen 71-93 % gewoelbte Steine auf den Mono-Waenden",
+   "wirkung": "Feld traegt Bossenkissen"
+  },
+  "tools/quader_raster.py:BOSSEN_MIN_STEINE": {
+   "klasse": "B",
+   "wert": 10,
+   "beleg": "ANNAHME 30.11.: Mehrheit nur ueber >= 10 messbare Steine",
+   "wirkung": "Formfamilie Bossen"
+  },
+  "tools/quader_raster.py:BOSSEN_MIN_M": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "1-cm-Raster der Feinrechnung: darunter Rauschen",
+   "wirkung": "Feld-Median der Woelbung fuer Bossen"
+  },
+  "tools/quader_raster.py:BOSSEN_RAND": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 30.11.: Kuppe ueber den ganzen Stein, Hoehe so skaliert, dass Mitte-Rand = gemessene Woelbung",
+   "wirkung": "Form des Bossenkissens"
+  },
+  "tools/schlitze_wandbild.py:eintrag.fenster_tiefe": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME (kein Fotomass): Laibungstiefe kleiner Oeffnungen, wenn der Sweep im Loch nichts misst oder nur eine Sweep-Stufe (0,05 m) sieht (30.11. Blindpruefung Befund 11, Fenster f01 u -0,63..0,27: Sweep 0,05 = 1 Stufe; laibung_aus_fotos 7 Fotos T 0,03 +- 2,1 unplausibel). Sollte aus feinerem Zonen-Sweep oder Schraegfoto-Laibung kommen",
+   "wirkung": "Lochtiefe (Schnitttiefe) kleiner Fenster/Schlitze in bauteile.fenster_aus_json; laibung_aus_fotos ueberschreibt, sobald messbar"
+  },
+  "tools/linien_bauteile.py:SUCH_KLEIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 30.11. (Befund 12): Parallaxe-Versatz eines 0,15-m-Kopfes bei Spanne ~1 ist ~0,15 m < 0,25 m; zweiter Versuch nur, wenn das grosse Fenster (0,45) < MIN_FOTOS Fotos deckt",
+   "wirkung": "Parallaxe-Messung einzelner Koepfe am Bildrand/neben Verdeckung; Einzelkopf wird nur mit belegter Parallaxe gebaut"
   }
  },
  "weitere": [

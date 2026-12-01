@@ -105,7 +105,47 @@ def main():
     pruef(t_ is not None and any("Druckmindestmass" in x for x in ann) and len(ann) == 2, f"ROT (d) Profil unter Druckmindestmass angehoben: {ann}")
     test_25_11(d)
     test_29_11(d)
+    test_30_11()
     print(f"test_linien_bauteile: {F} Fehler"); return 1 if F else 0
+
+
+def test_30_11():
+    """Blindpruefung wand1 (30.11.2026): Befund 10 (Sued: zwei Platten z 2,34 vor Buckelquadern, im Foto nichts) und Befund 12 (West z 4,3: zwei Wuerfel, Foto ein Stein)."""
+    import linien_bauteile as L
+    rng = np.random.default_rng(11); dmin = L.druck_min()
+    # (j) Einzelkanten-Band: unter der Unterseite steht die Wand weiter vor (Sockel/Bossenfeld) -> Wandstufe, verworfen; echtes Band (Ruecksprung) bleibt
+    def feld(w_unter):
+        n = 400; u = rng.uniform(1.7, 3.95, n); z = rng.uniform(1.6, 2.3, n); w = rng.normal(w_unter, 0.02, n); r = rng.integers(0, 12, n); return u, z, w, r
+    B = dict(typ="band", u0=1.7, u1=3.95, z0=2.343, z1=2.523, ausladung=0.11, kanten=[dict(z=2.453)],
+             annahmen=["Hoehe nicht als Kantenpaar gemessen: Unterseite als 45-Grad-Schraege = gemessene Ausladung 0.11 m"])
+    g1 = L.stufe_statt_band(B, *feld(0.20)); g0 = L.stufe_statt_band(B, *feld(0.0))
+    pruef(g1 is not None and "Wandstufe" in g1, f"(j) Einzelkante ueber vorstehendem Feld (Sweep darunter +0,20 >= 0,11) = Wandstufe, verworfen: {str(g1)[:110]}")
+    pruef(g0 is None, f"ROT (j) echtes Band (Wand darunter zurueck, Sweep 0) bleibt: {g0}")
+    B2 = dict(B, kanten=[dict(z=2.343), dict(z=2.523)], annahmen=[])
+    pruef(L.stufe_statt_band(B2, *feld(0.20)) is None, "ROT (j) Kantenpaar (Hoehe gemessen) wird von der Regel nicht beruehrt")
+    # (k) Kopf aus wenigen Sweep-Fotos, Parallaxe aus vielen Fotos flach -> verworfen; ohne Parallaxe-Widerspruch bleibt die Reihe
+    P = []; Rf = []
+    for uc in (3.0, 4.3):
+        for k in range(3):
+            n = 40; P.append(np.c_[rng.uniform(uc - 0.15, uc + 0.15, n), rng.uniform(4.3, 4.5, n), rng.normal(0.22, 0.02, n)]); Rf.append(rng.integers(0, 4, n))
+    P = np.vstack(P); Rf = np.concatenate(Rf)
+    flach2 = lambda h: dict(d=-0.049, streuung=0.003, fotos=33) if h["u"] > 3.6 else None
+    rk, Hk = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, flach2)
+    pruef(len(rk) == 0 and sum(1 for h in Hk if h.get("verworfen")) == 1, f"(k) Kopf mit flacher Parallaxe (33 Fotos) verworfen, keine 2er-Reihe: Reihen {[(r['n'], r['u']) for r in rk]}, "
+          f"verworfen {[round(h['u'], 2) for h in Hk if h.get('verworfen')]}")
+    rk2, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, lambda h: None)
+    pruef(len(rk2) == 1 and rk2[0]["n"] == 2, f"ROT (k) ohne Parallaxe-Widerspruch bleibt die Reihe aus 2 Sweep-Koepfen: {[(r['n'], r['u']) for r in rk2]}")
+    wenig = lambda h: dict(d=-0.049, streuung=0.003, fotos=2) if h["u"] > 3.6 else None
+    rk3, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, wenig)
+    pruef(len(rk3) == 1, f"ROT (k) Parallaxe aus nur 2 Fotos entscheidet nicht: {[(r['n'], r['u']) for r in rk3]}")
+    # (l) der verbleibende echte Stein: EINZELKOPF wird gebaut, wenn seine Parallaxe ihn aus >= 3 Fotos sicher vorstehend sieht (Ausladung = Parallaxe)
+    echt = lambda h: dict(d=-0.049, streuung=0.003, fotos=33) if h["u"] > 3.6 else dict(d=0.12, streuung=0.01, fotos=9)
+    rl, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, echt)
+    pruef(len(rl) == 1 and rl[0]["n"] == 1 and abs(rl[0]["u"][0] - 3.0) < 0.1 and abs(rl[0]["ausladung"] - 0.12) < 0.005,
+          f"(l) Einzelstein aus seiner Parallaxe gebaut (u 3,0, Ausladung 0,12 aus 9 Fotos): {[(r['n'], r['u'], r['ausladung']) for r in rl]}")
+    unsicher = lambda h: dict(d=-0.049, streuung=0.003, fotos=33) if h["u"] > 3.6 else dict(d=0.08, streuung=0.03, fotos=9)
+    rl2, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, unsicher)
+    pruef(len(rl2) == 0, f"ROT (l) Einzelkopf mit unsicherer Parallaxe (0,08 +- 0,03) oder nur Sweep wird nicht gebaut: {[(r['n'], r['u']) for r in rl2]}")
 
 
 def test_29_11(d):

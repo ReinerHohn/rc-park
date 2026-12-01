@@ -310,7 +310,9 @@ def ausladung_parallaxe(fotos, rast, F, s_, box, rand=0.1, such=0.45, min_ncc=No
         T = g[ti0:ti1, tj0:tj1]
         if T.size == 0 or (T > 0).mean() < 0.95 or (g[si0:si1, sj0:sj1] > 0).mean() < s_belegt: continue
         a = np.array([(pu - float((C[:2] - o) @ dd)) / Cw, (pz - float(C[2])) / Cw]); kand.append((nm, g, a))
-    if len(kand) < MIN_FOTOS: return None
+    if len(kand) < MIN_FOTOS:
+        if such > SUCH_KLEIN: return ausladung_parallaxe(fotos, rast, F, s_, box, rand=rand, such=SUCH_KLEIN, min_ncc=min_ncc, s_belegt=s_belegt)   # 30.11. Befund 12
+        return None
     k0 = min(range(len(kand)), key=lambda k: float(np.hypot(*kand[k][2]))); T = kand[k0][1][ti0:ti1, tj0:tj1].astype(np.float32)
     if float(T.std()) < 3.0: return None                                 # keine Struktur in der Vorlage
     if min_ncc is None and os.environ.get("NCC_FEST") != "1":                # Schwelle aus der Nullkontrolle (versetztes Fenster derselben Fotos)
@@ -390,6 +392,25 @@ def linie_verlaengern(K, fotos, rast, u_min, u_max, fenster=0.5, schritt=0.25, r
 
 KAPPA_RESID_MAX = 0.1    # Residuen-MAD der kappa-Geraden (m): gemessen 29.11. Fehlkante Nord z 5,755 0,191 (zwei Lagerfugen 0,48 m auseinander), echte kappa-Kanten 0,019 / 0,054
 KAPPA_GEGEN_SWEEP = 3.0  # kappa-Ausladung hoechstens so viele Sweep-IQR derselben Kante (gemessen 29.11.: 4 echte kappa-Kanten 1129a/b 0,5-1,8, Fehlkante Nord z 5,755 4,7)
+STUFE_UNTER = (0.2, 0.6) # Streifen unter der Unterseite eines Einzelkanten-Bandes (m): dort muss die Wand zurueckspringen (30.11.: echte Baender 0,0-0,05 m, Phantom Sued z 2,34 0,18-0,22 m)
+STUFE_ANTEIL = 1.0       # Sweep-Median im Streifen >= so viel x Ausladung -> Wandstufe (Sockel/Bossenfeld), kein Band (30.11., Blindpruefung Befund 10)
+KOPF_VETO_SIGMA = 2.0    # Kopf aus dem Sweep, dessen Parallaxe (>= MIN_FOTOS Fotos) mit d + 2 Streuung unter dem Druckmindestmass liegt = steht nicht vor (30.11., Befund 12: d -0,049 +- 0,003, 33 Fotos)
+SUCH_KLEIN = 0.25       # Parallaxe: zweiter Versuch mit kleinerem Suchfenster, wenn am Bildrand/neben Verdeckung < MIN_FOTOS Fotos das grosse Fenster decken (30.11. Befund 12: Kopf f03 u -1,7 neben dem Treppenturm)
+
+
+def stufe_statt_band(B, u, z, w, ref, unter=STUFE_UNTER, anteil=STUFE_ANTEIL):
+    """30.11.2026 (Blindpruefung wand1 Befund 10, Sued u 1,7..3,95 z 2,34: zwei Platten vor rauem Buckelquadermauerwerk): ein Band aus EINER vorstehenden Kante
+    (kein Kantenpaar, Unterseite nur angenommen) ist nur dann ein Band, wenn die Wand UNTER ihm zurueckspringt. Steht der Sweep im Streifen unter der Unterseite
+    genauso weit vor (Median >= anteil x Ausladung), ist die Kante die Oberkante einer vorstehenden FLAECHE (Sockel, Bossenfeld) - deren Gestalt gehoert dem
+    Wandrelief, nicht einer Leiste. Liefert den Verwerfungsgrund oder None (auch, wenn der Streifen zu duenn belegt ist: dann entscheidet die alte Regel)."""
+    if len(B.get("kanten", [])) != 1 or not B.get("annahmen") or not str(B["annahmen"][0]).startswith("Hoehe nicht als Kantenpaar"): return None
+    z_u = float(B["z0"]); m = (u >= B["u0"]) & (u <= B["u1"]) & (z >= z_u - unter[1]) & (z <= z_u - unter[0])
+    if m.sum() < MIN_PUNKTE or len(np.unique(ref[m])) < MIN_FOTOS: return None
+    med = float(np.median(w[m])); a_ = float(B["ausladung"])
+    if med >= anteil * a_:
+        return (f"Wandstufe statt Band: Sweep {unter[0]:.1f}-{unter[1]:.1f} m unter der Unterseite steht {med:+.3f} m vor (>= {anteil:.1f} x Ausladung {a_:.3f}; "
+                f"{int(m.sum())} Punkte, {len(np.unique(ref[m]))} Fotos) - kein Ruecksprung, Oberkante einer vorstehenden Flaeche")
+    return None
 
 
 def ausladung_belegt(B):
@@ -493,6 +514,12 @@ def _haufen(u, z, w, ref, m, zone, R, linien_z, g=0.2, kern=False):
     return H
 
 
+def einzel_belegt(h, dmin):
+    """Einzelner Kopf (ohne Reihenpartner) ist nur gebaut, wenn die Parallaxe aus >= MIN_FOTOS Fotos ihn sicher vor dem Druckmass sieht (d - KOPF_VETO_SIGMA * Streuung >= dmin)."""
+    p = h.get("parallaxe") or {}
+    return p.get("fotos", 0) >= MIN_FOTOS and p.get("d") is not None and p["d"] - KOPF_VETO_SIGMA * p.get("streuung", 0.0) >= dmin
+
+
 def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None):
     """Kompakte vorstehende Haufen -> Reihen (Liste dict(z0, z1, b, u [...], teilung, ausladung, fotos, aus)).
     messen(h) -> dict(d, streuung, fotos) oder None: Ausladung je Haufen aus der PARALLAXE der Einzelfotos (ausladung_parallaxe). 25.11.2026 (Kette 1122zd,
@@ -508,6 +535,10 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
         for h in H:
             p = messen(h)
             if p: h["parallaxe"] = p
+            if p and p.get("fotos", 0) >= MIN_FOTOS and p["d"] + KOPF_VETO_SIGMA * p["streuung"] < dmin:      # 30.11.2026 Befund 12 (West z 4,3: zwei Wuerfel, Foto ein Stein):
+                h["verworfen"] = (f"Parallaxe widerspricht dem Sweep: d {p['d']:+.3f} +- {p['streuung']:.3f} aus {p['fotos']} Fotos (+ {KOPF_VETO_SIGMA:.0f} Streuung < Druckmass {dmin:.3f}) "
+                                  f"gegen Sweep {h['w_med']:+.3f} aus {h['fotos']} Fotos - steht in den Einzelfotos nicht vor")   # Sweep-Haufen aus wenigen Fotos, Parallaxe aus vielen: erfunden
+
         for h in kand + _haufen(u, z, w, ref, alle, zone, R, linien_z, kern=True):
             if any(h["u0"] < x["u1"] and x["u0"] < h["u1"] and h["z0"] < x["z1"] and x["z0"] < h["z1"] for x in H): continue
             ring = basis & (u >= h["u0"] - 0.4) & (u < h["u1"] + 0.4) & (z >= h["z0"] - 0.4) & (z < h["z1"] + 0.4) & ~((u >= h["u0"]) & (u < h["u1"]) & (z >= h["z0"]) & (z < h["z1"]))
@@ -516,8 +547,8 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             if p and p["d"] >= thr and p["streuung"] <= 0.5 * p["d"]: H.append(dict(h, w_med=p["d"], aus="Parallaxe", parallaxe=p))
             elif p and p["d"] - p["streuung"] >= dmin: H.append(dict(h, w_med=p["d"], aus="Parallaxe unsicher", parallaxe=p))   # steht belegt vor (1 sigma), Mass unsicher
             elif p is None: H.append(dict(h, aus="nur Form"))           # Form aus >= 3 Fotos, Tiefe nicht messbar (Einzelfotos decken die Stelle nicht) - nur als Reihenpartner
-    if not H: return [], []
-    reihen = []; frei = sorted(H, key=lambda h: h["z"])
+    if not [h for h in H if not h.get("verworfen")]: return [], H
+    reihen = []; frei = sorted([h for h in H if not h.get("verworfen")], key=lambda h: h["z"])
     while frei:
         h = frei.pop(0); r = [h]
         for x in list(frei):
@@ -541,7 +572,9 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
                 x["annahme"] = f"ANNAHME Ausladung {wert:.2f} von {herk} der Reihe ({eig})"; x["w_med"] = wert
             elif x.get("aus") == "Parallaxe unsicher": x["annahme"] = f"ANNAHME Ausladung {x['w_med']:.2f} = eigene Parallaxe +- {x['parallaxe']['streuung']:.2f} aus {x['parallaxe']['fotos']} Fotos (unsicher)"
         r = [x for x in r if x.get("aus") != "nur Form" or wert is not None]
-        if len(r) >= 2:
+        if len(r) == 1 and einzel_belegt(r[0], dmin):                # 30.11.2026 Befund 12 (West z 4,3: ein echter Stein): EINZELNER Kopf nur mit Mehrfoto-Parallaxe
+            x = r[0]; x["w_med"] = x["parallaxe"]["d"]; x["aus"] = "Parallaxe"   # (Lage aus dem Haufen, Ausladung = Parallaxe, nicht der Sweep-Median)
+        if len(r) >= 2 or (len(r) == 1 and r[0].get("aus") == "Parallaxe" and einzel_belegt(r[0], dmin)):
             r.sort(key=lambda x: x["u"]); us = [round(x["u"], 2) for x in r]
             reihen.append(dict(typ="balkenkopf_reihe", n=len(r), u=us, teilung=[round(b - a, 2) for a, b in zip(us, us[1:])],
                                b=round(float(np.median([x["u1"] - x["u0"] for x in r])), 2), z0=round(float(np.median([x["z0"] for x in r])), 2),
@@ -732,9 +765,11 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
     for K in kand: ausladung_entscheiden(K, dmin)
     kand = bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin)
     PR = profile_bilden(kand, dmin)
-    bauteile = []
+    bauteile = []; verworfen = []
     for Pp in PR:
         B = bauteil_aus_profil(Pp, breite, elemente, dmin)
+        g_ = stufe_statt_band(B, u, z, w, ref)                             # 30.11.2026 Befund 10: Einzelkante ohne Ruecksprung darunter = Wandstufe, kein Band
+        if g_: verworfen.append(dict(typ=B["typ"], u0=B["u0"], u1=B["u1"], z0=B["z0"], z1=B["z1"], ausladung=B["ausladung"], grund=g_)); print(f"{fid}: {B['typ']} z {B['z0']:.2f} u {B['u0']:.2f}..{B['u1']:.2f} VERWORFEN - {g_}", flush=True); continue
         B["haufen"] = haufen_zuordnen(haufen, F, B["u0"], B["u1"], B["z0"], B["z1"])
         B["wand_w"] = round(ebene_w(e, 0.5 * (B["u0"] + B["u1"]), B["z0"]), 3)
         bs_ = [x["bestand_schutz"] for x in Pp["vor"] + Pp["anschluss"] if x.get("bestand_schutz")]
@@ -770,7 +805,8 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         if gb is not None and fid in FG: rr = FG[fid]["raster"]; tafel.update(bild=gb, rast=(rr["u0"], rr["z1"], rr["zelle"]))
     ohne = lambda K: {k: v for k, v in K.items() if k != "idx"}
     erg = dict(o=F["o"], d=F["d"], n=F["n"], zone=zone, ebene=e["id"], sweep_punkte=int(len(P)), einzelfotos=len(fotos), bauteile=bauteile, balkenkoepfe=koepfe,
-               kanten=[ohne(K) for K in roh], unbestimmt=[ohne(K) for K in unbest], ausschluss=[list(r) for r in R], z_grenzen=[zmin, zmax])
+               kanten=[ohne(K) for K in roh], unbestimmt=[ohne(K) for K in unbest], ausschluss=[list(r) for r in R], z_grenzen=[zmin, zmax],
+               verworfen=verworfen + [dict(typ="balkenkopf", u=round(h["u"], 2), z=round(h["z"], 2), grund=h["verworfen"]) for h in H if h.get("verworfen")])
     return erg, tafel
 
 
