@@ -8,6 +8,11 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/claude-mds-sync.sh\"",
             "timeout": 90
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/leistungsprofil_installieren.sh\" --still",
+            "timeout": 30
           }
         ]
       }
