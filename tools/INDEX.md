@@ -14,7 +14,7 @@ Suche: Thema waehlen und nur diese Datei lesen, oder `grep -ih <stichwort> tools
 - bauteil_generator (73) -> `tools/index/bauteil_generator.md`
 - druck_stl (43) -> `tools/index/druck_stl.md`
 - pruefung_abnahme (48) -> `tools/index/pruefung_abnahme.md`
-- betrieb_job_gpu (53) -> `tools/index/betrieb_job_gpu.md`
+- betrieb_job_gpu (55) -> `tools/index/betrieb_job_gpu.md`
 - ansicht_html_render (25) -> `tools/index/ansicht_html_render.md`
 - bewertung_beweis (28) -> `tools/index/bewertung_beweis.md`
 - geometrie_flaechen (41) -> `tools/index/geometrie_flaechen.md`

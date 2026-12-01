@@ -1,4 +1,4 @@
-# Werkzeuge: betrieb_job_gpu (53)
+# Werkzeuge: betrieb_job_gpu (55)
 - `tools/aufraeumen_2026-11-10.sh` [sh] Aufraeumen Root-Platte 10.11.2026 (vom Koordinator geprueft, Ausfuehren durch den Nutzer: Loeschen nur per Nutzer-Skript). Aufruf im eigenen Terminal:  sudo bash tools/aufraeumen_2
 - `tools/aufraeumen_datenplatte.sh` [sh] aufraeumen_datenplatte.sh - gibt Platz auf /media/oem/scan frei, OHNE Ergebnisse zu loeschen (Stand 2026-11-03, Platte 99 % voll). Loescht NUR regenerierbare Zwischenprodukte der d
 - `tools/backup_rcdaten.sh` [sh] backup_rcdaten.sh ZIEL [--los] [--pruefen] [--spiegeln] [--nur rcdaten|daten|repo]       (18.11.2026, Nutzerauftrag "Backup vorbereiten") Sichert ALLES, was nach dem Umzug nur noch
@@ -33,6 +33,8 @@
 - `tools/leistung_diagnose.sh` [sh] leistung_diagnose.sh - WAS bremst die CPU unter Last? (Temperatur, Strom, Firmware). Braucht Root + Pakete (siehe modelle/CPU_LEISTUNG.md): sudo apt install linux-tools-$(uname -r)
 - `tools/leistung_messen.py` [-] leistung_messen.py - Leistungsmessung einer Kettenstufe/eines Werkzeugs + Thread-/Parameter-Sweep + Bericht mit Engpassvermutung (22.11.2026).
 - `tools/leistung_testen.sh` [sh] leistung_testen.sh - CPU-(und optional GPU-)Leistungslimits stufenweise erhoehen und je Stufe Durchsatz/Takt/Temperatur/Leistung messen. ! sudo bash tools/leistung_testen.sh       
+- `tools/leistungsprofil_halten.sh` [sh] leistungsprofil_halten.sh - haelt das Leistungsprofil dauerhaft auf "performance" (Nutzer 01.12.2026: "Es muss immer auf Performance stehen", nach Reboot stand es wieder auf balanc
+- `tools/leistungsprofil_installieren.sh` [sh] leistungsprofil_installieren.sh - richtet den Benutzerdienst rcpark-leistungsprofil ein (startet bei jedem Login, haelt das Profil "performance"). Kein sudo. Verwandt: tools/leistu
 - `tools/links_auf_platte.sh` [sh] links_auf_platte.sh MOUNTPUNKT [SUCHWURZELN...]   (18.11.2026) - zaehlt/listet ALLE Verknuepfungen, die auf eine Platte zeigen, auch ueber Alias-Pfade. Anlass: umzug_auslagerung.sh
 - `tools/luefter_adaptiv.sh` [sh] luefter_adaptiv.sh - zweistufige, temperaturgefuehrte Luefterregelung fuer Laptops mit hp-wmi (OMEN): der Treiber kennt nur pwm1_enable 2 (BIOS-Automatik, zurueckhaltend) und 0 (vo
 - `tools/luefter_installieren.sh` [sh] luefter_installieren.sh - Luefterregler dauerhaft (systemd) einrichten. Einmal: sudo tools/luefter_installieren.sh
@@ -50,5 +52,5 @@
 - `tools/platz_waechter.sh` [sh] platz_waechter.sh - Nutzerauftrag 8.11. ("wenn zu wenig Platz auf der SSD, dann auslagern und nicht deswegen stoppen") und 11.11. 21:0x ("Abbruch ist Kacke. Du musst dafuer sorgen,
 - `tools/prim_fit_gpu.py` [seg] prim_fit_gpu.py - Satteldach (und weitere ebene Primitive) per Gradientenabstieg auf der GPU in die Punktwolke einpassen: alle Parameter zugleich, Millisekunden je Schritt. Modell:
 - `tools/quellfilter_gpu.py` [seg] quellfilter_gpu.py <eingabe.npz> <aus.npz> - GPU-Zaehlung fuer tools/quellfilter.py (Nutzerregel: GPU immer nutzen; Messung 26.11.2026: CPU 286 s fuer 21,5 Mio Punkte x 645 Kameras
-- `tools/speicher_wache.py` [-] speicher_wache.py NAME LOG - waehrend Job rcpark-NAME laeuft alle 10 s RAM+Swap je Prozess der Job-Gruppe messen (Nutzer 01.12.2026: Speicher-Bomben automatisch finden). Lehre: Kur
+- `tools/speicher_wache.py` [-] speicher_wache.py NAME LOG - waehrend Job rcpark-NAME laeuft alle 10 s RAM+Swap je Prozess der Job-Gruppe messen (Nutzer 01.12.2026: Speicher-Bomben automatisch finden). Verwandt: 
 - `tools/wissensbaum_luecken.py` [-] Wissensbaum-Lueckenpruefung: steht jeder Register-/Archiv-/Logbuch-/Memory-Eintrag als Zeile im lebenden Wissensbaum?
