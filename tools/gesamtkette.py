@@ -452,9 +452,11 @@ def bestand_rueckschritt(B, rc, pfad, t0, liste):
         notiz(B, "bestand_tor_urteil", rc != 1, hinweis=f"kein Bericht ({type(e).__name__} {e})"[:240], **({"fehler": f"Bestand-Tor abgestuerzt (rc {rc})"} if rc == 1 else {})); return []
     rs = list(J.get("rueckschritt") or [])
     if rc == 5 and not rs: rs = ["(Zone unbekannt - Bericht ohne Liste)"]
+    ch = J.get("code_hinweis") or ""                                         # 28.11.2026 (1128e/f liefen ohne merge-1128): Codestand-Unterschied Bestand/Lauf = erste Ursache
+    if rs and ch: print("CODESTAND-HINWEIS (erste Ursache pruefen): " + ch, flush=True)
     for r_ in rs: print("BESTAND RUECKSCHRITT: " + r_, flush=True)
     if rs:
-        liste.extend(rs); notiz(B, "bestand_rueckschritt", False, zonen=rs, fehler="BESTAND RUECKSCHRITT: " + "; ".join(rs)[:400] + " - Bilder modelle/<objekt>/bestand/ gegen audit/neben_*.jpg ansehen; Merge gesperrt (tools/merge_sperre.sh)")
+        liste.extend(rs); notiz(B, "bestand_rueckschritt", False, zonen=rs, code_hinweis=ch, fehler=(f"CODESTAND: {ch[:200]} | " if ch else "") + "BESTAND RUECKSCHRITT: " + "; ".join(rs)[:400] + " - Bilder modelle/<objekt>/bestand/ gegen audit/neben_*.jpg ansehen; Merge gesperrt (tools/merge_sperre.sh)")
     else:
         notiz(B, "bestand_tor_urteil", True, urteil=J.get("urteil") or ("fortgeschrieben" if J.get("fortgeschrieben") else "kein Rueckschritt"),
               zonen={z: e.get("urteil") for z, e in (J.get("zonen") or {}).items()}, hinweis="rc 2 = kein Urteil (Bestand angelegt oder zu wenig Fotos)" if rc == 2 else "")
@@ -930,8 +932,14 @@ def main():
               + (f" - {B['konvergenz_zeile']['zeile']}" if (B.get("konvergenz_zeile") or {}).get("ab") == n_start else ""), flush=True)   # 25.11.2026: nur die Zeile DIESES Laufs
         if not TEILLAUF and not _TB and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
         for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
+        cs_ = B.get("code_stand") or {}; print(f"CODESTAND DES LAUFS: {cs_.get('zweig') or ('DETACHED' if cs_.get('detached') else '?')} @{str(cs_.get('head') or 'kein git')[:9]} in {cs_.get('wurzel', ROOT)}" + (" - UEBERSTIMMT: " + "; ".join(cs_.get("sperre") or [])[:200] if cs_.get("ueberstimmt") else ""), flush=True)
         print("GESAMTKETTE_TEILBAU_ENDE" if _TB else "GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
     _ABSCHLUSS[0] = abschluss
+    try:                                                                       # 28.11.2026 CODESTAND (tools/kette_codestand.py): 1128e/f liefen aus main ohne Integrationszweig merge-1128
+        import kette_codestand as KC; _CS, _CS_G, _CS_SPERRE = KC.preflight(ROOT, a.ziel); B["code_stand"] = _CS; B["schritte"][n_start - 1]["code"] = _CS.get("head", "kein git")
+    except Exception as e: _CS, _CS_G, _CS_SPERRE = {}, [], False; print("CODESTAND nicht bestimmt:", type(e).__name__, e, flush=True)
+    if _CS_SPERRE: return abschluss(3, "CODESTAND GESPERRT: " + "; ".join(_CS_G)[:600] + " (ueberstimmen nur bewusst: RCPARK_PREFLIGHT_ZWEIG=0)")
+    if _CS_G: notiz(B, "code_stand", True, hinweis="UEBERSTIMMT: " + "; ".join(_CS_G)[:400])
     pf_aus = KPF_TEST_AUS(a.ziel)                                            # nur Testobjekte '_schnelltest*' (tools/test_kette_stabil.py prueft Abbruchwege HINTER dem Preflight)
     if pf_aus: print(f"ACHTUNG: PREFLIGHT AUS (RCPARK_PREFLIGHT=test_aus, nur Testobjekt {a.ziel})", flush=True)
     if not TEILLAUF and not pf_aus:                                           # 25.11.2026 PREFLIGHT (tools/kette_preflight.py, < 1 min): 23 % der Kettenzeit 1122* waren Infrastruktur (Generator/daten fehlten

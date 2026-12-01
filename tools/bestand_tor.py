@@ -28,7 +28,7 @@ des Bestands 'eingang_masse', Sprung > Toleranz = rot), Bestwert ohne Messung = 
 --nur_eingang = nur dieser Diff (CPU, Kettenstufe 'bestand_diff'); --gegen <objekt.json> = zusaetzlich gegen einen anderen Lauf (z. B. 1120), nur Bericht.
 rc: 0 = kein Rueckschritt (ggf. fortgeschrieben), 2 = kein Urteil (kein Bestand -> angelegt, oder < min_fotos), 5 = BESTAND RUECKSCHRITT, 1 = Absturz.
 """
-import sys, os, json, argparse, hashlib, shutil, tempfile, time, collections
+import sys, os, json, argparse, hashlib, shutil, subprocess, tempfile, time, collections
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER); sys.path.insert(0, HIER)
@@ -273,7 +273,7 @@ def bestand_lesen(p):
     except Exception: return None
 
 
-def bestand_schreiben(p, alt, neu, fotos_z, stl, td, objekt, quelle, geos=None):
+def bestand_schreiben(p, alt, neu, fotos_z, stl, td, objekt, quelle, geos=None, stand=None):
     """Bestand fortschreiben: Zonenwerte, Fotosatz, STL + Zonen-STLs auf die Datenplatte (Zeitstempel-Ordner, alte bleiben)."""
     z_ = time.strftime("%Y-%m-%d_%H%M"); dd = os.path.join(DATEN_WURZEL, objekt, z_)
     try:
@@ -286,7 +286,8 @@ def bestand_schreiben(p, alt, neu, fotos_z, stl, td, objekt, quelle, geos=None):
         e = dict(B["zonen"].get(z) or {}); e.update(f1=v, fotos=fotos_z.get(z) or sorted(v), seit=z_)
         if (geos or {}).get(z): e["geo"] = geos[z]
         B["zonen"][z] = e
-    B.update(objekt=objekt, stl_sha=sha(stl), stl_ablage=ablage, zeit=z_, quelle=quelle); B["verlauf"].append(dict(zeit=z_, stl_sha=B["stl_sha"], quelle=quelle))
+    B.update(objekt=objekt, stl_sha=sha(stl), stl_ablage=ablage, zeit=z_, quelle=quelle); B["verlauf"].append(dict(zeit=z_, stl_sha=B["stl_sha"], quelle=quelle, **({"code": stand} if stand else {})))
+    if stand: B["code"] = stand                                                    # 28.11.2026: Codestand der Bestwerte (Zonen-F1) - siehe code_hinweis()
     os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(B, open(p, "w"), indent=1, ensure_ascii=False)
     return B
 
@@ -384,14 +385,20 @@ def mass_toleranz(k, tol_neu, tol_best):
     return max(t + [0.05]) if k.endswith(":ausladung") and t else MASS_TOL_MIN
 
 
-def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER):
+def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER, stand=None):
     """GUT-GEGEN-SCHLECHT je Zone/Ebene gegen den Bestand. B = bestand.json ('eingang' Maxima, 'eingang_min' Minima, 'eingang_masse' {werte, tol} des besten Stands),
-    EV = eingang_voll(). -> dict(diff {groesse: dict(best, neu, d, urteil, regel)}, schlechter [Worte], rot [Zeilen 'EINGANG ...'])."""
+    EV = eingang_voll(). -> dict(diff {groesse: dict(best, neu, d, urteil, regel)}, schlechter [Worte], rot [Zeilen 'EINGANG ...']).
+    stand = code_stand() des Laufs: rote Zeilen, deren Bestwert (B['eingang_herkunft']) aus einem Code stammt, der nicht in diesem Stand ist, bekommen den Zusatz
+    '[Bestwert aus Code ... - nicht in diesem Code-Stand ...]' (28.11.2026, Kette 1127b; gleiche Worte wie eingang_urteil)."""
     B = B or {}; bz, bh = B.get("eingang") or {}, B.get("eingang_min") or {}; BM = B.get("eingang_masse") or {}; bm, bt = BM.get("werte") or {}, BM.get("tol") or {}
-    D, schl, rot = {}, [], []
+    D, schl, rot = {}, [], []; her = B.get("eingang_herkunft") or {}
     def setze(k, best, neu, urteil, regel, wort=None):
         D[k] = dict(best=best, neu=neu, d=(round(float(neu) - float(best), 4) if isinstance(neu, (int, float)) and isinstance(best, (int, float)) else None), urteil=urteil, regel=regel)
-        if urteil in ("schlechter", "NICHT GEMESSEN"): schl.append(wort or f"{k} {best} -> {neu}"); rot.append(f"EINGANG {k} {best}->{neu}" if urteil == "schlechter" else f"EINGANG {k} NICHT GEMESSEN (Bestwert {best})")
+        if urteil in ("schlechter", "NICHT GEMESSEN"):
+            z = f"EINGANG {k} {best}->{neu}" if urteil == "schlechter" else f"EINGANG {k} NICHT GEMESSEN (Bestwert {best})"; h = her.get(k)
+            if stand is not None and h and not code_enthalten(h, stand):
+                z += f" [Bestwert aus Code {h.get('wurzel')} @{str(h.get('commit'))[:9]} ({h.get('zeit')}) - nicht in diesem Code-Stand {stand.get('wurzel')} @{str(stand.get('commit'))[:9]}]"
+            schl.append(wort or f"{k} {best} -> {neu}"); rot.append(z)
     for k, best in sorted(bz.items()):
         neu = EV["zaehl"].get(k)
         if neu is None: setze(k, best, None, "NICHT GEMESSEN", "Bestwert vorhanden, Groesse fehlt in diesem Lauf", f"{k} nicht gemessen (Bestand {best})"); continue
@@ -419,8 +426,10 @@ def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER):
     return dict(diff=D, schlechter=schl, rot=rot)
 
 
-def bestwerte_fortschreiben(B, EV, masse_auch=False):
-    """Bestwerte: Zaehlwerte = Maximum, Kameras hinter = Minimum (ein Rueckfall verdeckt den Bestwert nie); Masse nur, wenn der Stand als Bestand angelegt/fortgeschrieben wird."""
+def bestwerte_fortschreiben(B, EV, masse_auch=False, stand=None):
+    """Bestwerte: Zaehlwerte = Maximum, Kameras hinter = Minimum (ein Rueckfall verdeckt den Bestwert nie); Masse nur, wenn der Stand als Bestand angelegt/fortgeschrieben wird.
+    stand (code_stand()): je neu erreichtem Zaehl-Maximum die Herkunft (Code-Stand, Zeit) in B['eingang_herkunft'] (eingang_fortschreiben)."""
+    if stand is not None: eingang_fortschreiben(B, EV["zaehl"], stand)
     B["eingang"] = {k: max(int(v), int((B.get("eingang") or {}).get(k) or 0)) for k, v in {**(B.get("eingang") or {}), **EV["zaehl"]}.items()}
     B["eingang_min"] = {k: min(float(v), float((B.get("eingang_min") or {}).get(k, v))) for k, v in {**(B.get("eingang_min") or {}), **EV["hinter"]}.items()}
     if masse_auch and EV["masse"]: B["eingang_masse"] = dict(werte=dict(EV["masse"]), tol=dict(EV.get("tol") or {}), zeit=time.strftime("%Y-%m-%d_%H%M"))
@@ -444,9 +453,55 @@ def gegen_lauf(od_ref, daten_ref, EV):
     Dd = bestand_diff(Bp, EV); return dict(lauf=os.path.basename(od_ref), schlechter=Dd["schlechter"], diff=Dd["diff"])
 
 
-def eingang_urteil(best, neu, anteil=0.5):
-    """Abfall unter 'anteil' x Bestwert (Nutzervorgabe 'Abfall > Haelfte') = rot. -> Liste 'EINGANG <zone>:<groesse> alt->neu'."""
-    return [f"EINGANG {k} {int(best[k])}->{int(v)}" for k, v in sorted(neu.items()) if best.get(k) and v < anteil * float(best[k])]
+def code_stand(wurzel=R0):
+    """Code, mit dem dieser Lauf rechnet: Repo-Wurzel der Werkzeuge + HEAD (None ohne git)."""
+    try: c = subprocess.run(["git", "-C", wurzel, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20).stdout.strip() or None
+    except Exception: c = None
+    return dict(wurzel=os.path.realpath(wurzel), commit=c)
+
+
+def code_enthalten(alt, stand, wurzel=R0):
+    """Ist der Code-Stand 'alt' (Herkunft eines Bestwerts) im laufenden Stand enthalten? Gleiche Wurzel+Commit oder Commit ist Vorfahr von HEAD."""
+    if not alt or not alt.get("commit"): return True                                   # Herkunft unbekannt (Altbestand) -> kein Hinweis
+    if alt.get("commit") == stand.get("commit") and alt.get("wurzel") == stand.get("wurzel"): return True
+    if not stand.get("commit"): return False
+    try: return subprocess.run(["git", "-C", wurzel, "merge-base", "--is-ancestor", alt["commit"], stand["commit"]], capture_output=True, timeout=20).returncode == 0
+    except Exception: return False
+
+
+def eingang_urteil(best, neu, anteil=0.5, herkunft=None, stand=None):
+    """Abfall unter 'anteil' x Bestwert (Nutzervorgabe 'Abfall > Haelfte') = rot. -> Liste 'EINGANG <zone>:<groesse> alt->neu'.
+    28.11.2026 (Kette 1127b, Exit 6): die Bestwerte f01/f02/f03_wand stammten aus Laeufen mit Code merge_probe34 (Kamerawahl je Zone 36f69b8e7, nie auf main);
+    der Lauf von main rechnete die Ebenen nach altem Weg -> Zusatz '[Bestwert aus Code ... - nicht in diesem Code-Stand]' nennt die Ursache gleich mit."""
+    out = []
+    for k, v in sorted(neu.items()):
+        if not (best.get(k) and v < anteil * float(best[k])): continue
+        z = f"EINGANG {k} {int(best[k])}->{int(v)}"; h = (herkunft or {}).get(k)
+        if stand is not None and h and not code_enthalten(h, stand):
+            z += f" [Bestwert aus Code {h.get('wurzel')} @{str(h.get('commit'))[:9]} ({h.get('zeit')}) - nicht in diesem Code-Stand {stand.get('wurzel')} @{str(stand.get('commit'))[:9]}]"
+        out.append(z)
+    return out
+
+
+def eingang_fortschreiben(B_, EIN, stand):
+    """Bestwerte = Maximum; je neu erreichtem Maximum die Herkunft (Code-Stand, Zeit) mitschreiben."""
+    alt = B_.get("eingang") or {}; her = B_.setdefault("eingang_herkunft", {})
+    for k, v in EIN.items():
+        if int(v) > int(alt.get(k) or 0) or (k not in her and int(v) == int(alt.get(k) or -1)): her[k] = dict(wert=int(v), zeit=time.strftime("%Y-%m-%d %H:%M"), **stand)
+    B_["eingang"] = {k: max(int(v), int(alt.get(k) or 0)) for k, v in {**alt, **EIN}.items()}
+    return B_
+
+
+def code_hinweis(B, stand, herkunft_rs=()):
+    """28.11.2026 (Kette 1128e/f aus main ohne Integrationszweig merge-1128, ~2 h verloren): Codestand des Bestands gegen den des Laufs.
+    -> Hinweistext (leer = Bestand-Code im Lauf enthalten). Ein Codestand-Unterschied ist die ERSTE Ursache, die eine Rueckschrittmeldung nennen muss."""
+    bc = (B or {}).get("code")
+    if bc and bc.get("commit") and not code_enthalten(bc, stand):
+        return (f"Lauf ohne Commit {bc['commit'][:9]} des Bestands ({bc.get('wurzel')}) - Lauf rechnet mit {stand.get('wurzel')} @{str(stand.get('commit'))[:9]}; "
+                f"zuerst Codestand angleichen (git merge-base --is-ancestor {bc['commit'][:9]} HEAD, tools/zweige_inventur.py), dann erst Bauteil-Ursache suchen")
+    if herkunft_rs: return "Eingangs-Bestwerte aus fremdem Codestand (siehe [Bestwert aus Code ...]) - zuerst Codestand angleichen"
+    if B and not bc: return "Bestand ohne Codestand (vor 28.11.2026 angelegt) - Herkunft der Zonen-F1 unbekannt; beim naechsten Fortschreiben wird sie mitgeschrieben"
+    return ""
 
 
 def main(argv=None):
@@ -483,7 +538,8 @@ def _main(argv=None):
     a.daten = a.daten or os.path.join("/media/oem/scan/rc-park_daten", objekt)
     B = bestand_lesen(bp)
     EV = eingang_voll(od, a.ebenen or os.path.join(a.daten, "ebenen", "ebenen.json"), a.daten); EIN = EV["zaehl"]
-    DD = bestand_diff(B, EV); ein_rs = list(DD["rot"])                                  # 25.11.2026: Eingangs-Tor + Gut-gegen-Schlecht-Diff (Kameras hinter der Ebene, Masse, NICHT GEMESSEN)
+    STAND = code_stand()                                                             # 28.11.2026: Codestand des Laufs (Herkunft der Bestwerte, code_hinweis)
+    DD = bestand_diff(B, EV, stand=STAND); ein_rs = list(DD["rot"])                                  # 25.11.2026: Eingangs-Tor + Gut-gegen-Schlecht-Diff (Kameras hinter der Ebene, Masse, NICHT GEMESSEN)
     GL = None
     if a.gegen:
         try: GL = gegen_lauf(os.path.dirname(os.path.abspath(a.gegen)), a.gegen_daten or os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(os.path.dirname(os.path.abspath(a.gegen)))), EV)
@@ -491,7 +547,7 @@ def _main(argv=None):
     dp_ = a.diff_aus or os.path.join(od, "audit", "bestand_diff.json"); diff_schreiben(dp_, DD, GL)
     if TB_: J_ = json.load(open(dp_)); J_["teilbau"] = TB_; json.dump(J_, open(dp_, "w"), indent=1, ensure_ascii=False)
     if a.nur_eingang:
-        if B is not None and not TB_: bestwerte_fortschreiben(B, EV); json.dump(B, open(bp, "w"), indent=1, ensure_ascii=False)
+        if B is not None and not TB_: bestwerte_fortschreiben(B, EV, stand=STAND); json.dump(B, open(bp, "w"), indent=1, ensure_ascii=False)
         for r in ein_rs: print("BESTAND RUECKSCHRITT: " + r, flush=True)
         return RC_RUECKSCHRITT if ein_rs else (0 if B is not None else 2)
     td = a.teile_dir
@@ -516,10 +572,10 @@ def _main(argv=None):
         json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, urteil="kein Bestand", rueckschritt=[], teilbau=TB_), open(aus, "w"), indent=1, ensure_ascii=False)
         print("TEILBAU: kein Bestand - KEIN Urteil, nichts angelegt"); return 2
     if a.anlegen or not B:
-        B2 = bestand_schreiben(bp, None if a.anlegen else B, neu, fotos_z, stl, td, objekt, "angelegt" + (f" aus {a.stl}" if a.stl else ""), geos)
+        B2 = bestand_schreiben(bp, None if a.anlegen else B, neu, fotos_z, stl, td, objekt, "angelegt" + (f" aus {a.stl}" if a.stl else ""), geos, stand=STAND)
         bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), urteil="angelegt", rueckschritt=[], zonen={z: dict(urteil="neu", n=len(v)) for z, v in neu.items()})
-        if a.anlegen: B2.pop("eingang", None); B2.pop("eingang_min", None)               # --anlegen: Bestwerte = dieser Stand
-        bestwerte_fortschreiben(B2, EV, masse_auch=True); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False)
+        if a.anlegen: B2.pop("eingang", None); B2.pop("eingang_min", None); B2.pop("eingang_herkunft", None)               # --anlegen: Bestwerte = dieser Stand
+        bestwerte_fortschreiben(B2, EV, masse_auch=True, stand=STAND); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False)
         bauteile_bestand_schreiben(bp, op, B2.get("quelle") or "angelegt")
         json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False)
         print(f"BESTAND angelegt: {len(neu)} Zonen -> {bp}" + ("" if a.anlegen else " (kein Bestand vorhanden - KEIN Urteil in diesem Lauf)")); return 0 if a.anlegen else 2
@@ -549,16 +605,18 @@ def _main(argv=None):
     else: U["bauteil_waechter"] = dict(bestand=V_["bestand"], bestand_zeit=V_.get("bestand_zeit"), passt=len(V_["passt"]), fehlt=len(V_["fehlt"]), neu=len(V_["neu"])); bauteil_luecken(U, B.get("zonen") or {}, V_)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
+    bericht["code"] = STAND; bericht["bestand_code"] = B.get("code"); bericht["code_hinweis"] = code_hinweis(B, STAND, [r for r in ein_rs if "[Bestwert aus Code" in r])
+    if bericht["code_hinweis"] and U["rueckschritt"]: print("CODESTAND-HINWEIS (erste Ursache pruefen): " + bericht["code_hinweis"], flush=True)
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  F1 {e['alt']:.3f} -> {e['neu']:.3f} (d {e['d']:+.3f}, Schwelle {e['schwelle']:+.3f}, Abstand/Streuung {e.get('abstand_streuung')}, {e['n']} Fotos)" if "d" in e else f"  {e.get('grund', '')}"))
     for r in U["rueckschritt"]: print("BESTAND RUECKSCHRITT: " + r, flush=True)
     beurteilt = [e for e in U["zonen"].values() if "d" in e]
     if not U["rueckschritt"] and U["alle_mindestens"] and beurteilt and not TB_:
-        bestand_schreiben(bp, B, neu, fotos_z, stl, td, objekt, "fortgeschrieben (alle Zonen >= Bestand)", geos); bericht["fortgeschrieben"] = True
+        bestand_schreiben(bp, B, neu, fotos_z, stl, td, objekt, "fortgeschrieben (alle Zonen >= Bestand)", geos, stand=STAND); bericht["fortgeschrieben"] = True
         bauteile_bestand_schreiben(bp, op, "fortgeschrieben (alle Zonen >= Bestand)")
         print("BESTAND fortgeschrieben (alle Zonen mindestens so gut)")
     if not TB_:                                                                      # Teilbau: Bestand nie fortschreiben
-        B_ = bestand_lesen(bp) or {}; bestwerte_fortschreiben(B_, EV, masse_auch=bool(bericht.get("fortgeschrieben")))
+        B_ = bestand_lesen(bp) or {}; bestwerte_fortschreiben(B_, EV, masse_auch=bool(bericht.get("fortgeschrieben")), stand=STAND)
         json.dump(B_, open(bp, "w"), indent=1, ensure_ascii=False)                       # Eingangs-Bestwerte = Maximum (kann einen Rueckfall nie verdecken)
     json.dump(bericht, open(aus, "w"), indent=1, ensure_ascii=False); print("->", aus)
     if U["rueckschritt"]: return RC_RUECKSCHRITT

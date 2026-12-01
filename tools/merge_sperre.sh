@@ -16,7 +16,7 @@ else mapfile -t L < <(ls "$WURZEL"/*/audit/bestand_tor.json "$WURZEL"/*/audit/st
 GESPERRT=0
 for f in "${L[@]}"; do
   [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Bestand-Tor nie gelaufen) - kein Urteil, nicht gesperrt"; continue; }
-  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rueckschritt') or d.get('rot') or []; r=(['TEILBAU-Ergebnis (kein voller Lauf, zaehlt nie als gruen)'] if d.get('teilbau') else [])+list(r); print(('%s|' % d.get('zeit','?')) + '; '.join(r))" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
+  R=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); r=d.get('rueckschritt') or d.get('rot') or []; r=(['TEILBAU-Ergebnis (kein voller Lauf, zaehlt nie als gruen)'] if d.get('teilbau') else [])+list(r); print(('%s|' % d.get('zeit','?')) + '; '.join(r) + ((' || CODESTAND: ' + d['code_hinweis']) if r and d.get('code_hinweis') else ''))" "$f") || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
   Z="${R%%|*}"; RS="${R#*|}"; case "$f" in *stufigkeit_tor.json) ART="STUFIGKEIT ROT";; *) ART="BESTAND RUECKSCHRITT";; esac
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) $ART: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rueckschritt"; fi
