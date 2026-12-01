@@ -475,10 +475,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT oeffnung_bogen_f01 F1 0.516->0.318 (Kette 1201c gegen Bestand 24.11.; Bild audit/neben_details.jpg)",
    "erstellt": "2026-12-01T16:55+01:00",
-   "status": "in_arbeit",
-   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "status": "gebaut",
+   "beleg": "Commit 44199114a (Merge cd842d2f6): lichte Weite f01 Sued 3,836 -> 4,772 m (Bestand 4,72) auf echten 1201c-Daten, tools/test_tor_gewaende_abschluss.py rot->gruen; Bild-Abnahme im naechsten Kettenlauf offen",
    "verlauf": [
-    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+    "2026-12-01T18:48+01:00 in_arbeit->gebaut Commit 44199114a (Merge cd842d2f6): lichte Weite f01 Sued 3,836 -> 4,772 m (Bestand 4,72) auf echten 1201c-Daten, tools/test_tor_gewaende_abschluss.py rot->gruen; Bild-Abnahme im naechsten Kettenlauf offen"
    ]
   },
   {
@@ -487,10 +488,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT fenster_f01_z114-118 F1 0.233->0.131 (1201c); Bauteil fenster f01 Sued u -3.05 z 34.33 fehlt gegenueber Bestand",
    "erstellt": "2026-12-01T16:55+01:00",
-   "status": "in_arbeit",
-   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "status": "gebaut",
+   "beleg": "Commit 0a2de4e8d (Merge cd842d2f6): Schlitz f01 Sued u -3,27..-2,87 z 33,79-34,83 gebaut (IoU 0,879 zum Bestand), tests/test_schlitze_lokal_versatz.py rot->gruen; Zone z114-118 = Phantom im Bestand (Beweisbild beweis_f01_z10_fenster_verdachung_phantom.jpg), Streichung wartet auf Nutzer",
    "verlauf": [
-    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+    "2026-12-01T18:48+01:00 in_arbeit->gebaut Commit 0a2de4e8d (Merge cd842d2f6): Schlitz f01 Sued u -3,27..-2,87 z 33,79-34,83 gebaut (IoU 0,879 zum Bestand), tests/test_schlitze_lokal_versatz.py rot->gruen; Zone z114-118 = Phantom im Bestand (Beweisbild beweis_f01_z10_fenster_verdachung_phantom.jpg), Streichung wartet auf Nutzer"
    ]
   },
   {
@@ -499,10 +501,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT verdachung_f01_z96-98 F1 0.683->0.313 (1201c)",
    "erstellt": "2026-12-01T16:55+01:00",
-   "status": "in_arbeit",
-   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "status": "widerlegt",
+   "beleg": "Foto-Beleg des Agenten (beweis_f01_z10_fenster_verdachung_phantom.jpg): am Foto nur Drachengemaelde + Steine, kein Gesims bei z 9,59-9,82 -> Bestand-Phantom, Streichung wartet auf Nutzer",
    "verlauf": [
-    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+    "2026-12-01T18:48+01:00 in_arbeit->widerlegt Foto-Beleg des Agenten (beweis_f01_z10_fenster_verdachung_phantom.jpg): am Foto nur Drachengemaelde + Steine, kein Gesims bei z 9,59-9,82 -> Bestand-Phantom, Streichung wartet auf Nutzer"
    ]
   },
   {
@@ -511,10 +514,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT fenster_f03_2 STUFIGER ALS BESTAND Ecken/m 1.0->6.3 (1201c); Bild: ausgefranste Polygone um Fenster f01/f03",
    "erstellt": "2026-12-01T16:55+01:00",
-   "status": "in_arbeit",
-   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "status": "gebaut",
+   "beleg": "Commit cea4d4a72 (Merge c6c8ad2ae): fenster_f03_2 Ecken/m 7,6 -> 1,87 im Testaufbau mit Stufigkeits-Tor-Mass (Bestand 1,0), tools/test_steinteilung_werkstein.py 5 Fehler -> 0; Bild-Abnahme im naechsten Kettenlauf offen",
    "verlauf": [
-    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+    "2026-12-01T18:48+01:00 in_arbeit->gebaut Commit cea4d4a72 (Merge c6c8ad2ae): fenster_f03_2 Ecken/m 7,6 -> 1,87 im Testaufbau mit Stufigkeits-Tor-Mass (Bestand 1,0), tools/test_steinteilung_werkstein.py 5 Fehler -> 0; Bild-Abnahme im naechsten Kettenlauf offen"
    ]
   },
   {
@@ -523,11 +527,22 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT linie_gesims f00 Nord u +0.07 z 27.57 fehlt gegenueber Bestand (1201c); Bauweise 62/76 < Bezug 63/76",
    "erstellt": "2026-12-01T16:55+01:00",
-   "status": "in_arbeit",
-   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "status": "gebaut",
+   "beleg": "Commit cea4d4a72 (Merge c6c8ad2ae): Gesims f00 27,695-27,977 -> 27,61-27,77, Bauteil-Waechter 'passt' im Probelauf auf 1201c-Daten, tools/test_linien_kappa_nachbar.py 4 Fehler -> 0; Bild-Abnahme im naechsten Kettenlauf offen",
    "verlauf": [
-    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+    "2026-12-01T18:48+01:00 in_arbeit->gebaut Commit cea4d4a72 (Merge c6c8ad2ae): Gesims f00 27,695-27,977 -> 27,61-27,77, Bauteil-Waechter 'passt' im Probelauf auf 1201c-Daten, tools/test_linien_kappa_nachbar.py 4 Fehler -> 0; Bild-Abnahme im naechsten Kettenlauf offen"
    ]
+  },
+  {
+   "id": "KET46",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "PHANTOM linie_verdachung e139 (z 9,62-10,53) in Kette 1201c aus linien_bauteile: Kruemmungskante (kappa) reagiert auf Drachengemaelde + Eckquader, Tiefen-Sweep flach (Agent TOR43)",
+   "erstellt": "2026-12-01T18:48+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
