@@ -18,6 +18,16 @@ from manifold3d import Manifold as M, CrossSection, OpType, JoinType, FillRule
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gestalt_quelle as GQ   # 29.11.2026 QUELLE ALS FELD: jeder Bau-Baustein (Liste GESTALT_SCHRITTE am Dateiende) baut nur Elemente mit Foto-Messung
 
+# 01.12.2026 KET48 (Speicher, keine Gestalt): kneifkanten_schliessen bricht bei mehr Kneifkanten laut ab (Normalfall 9-28, Flut 1201p 19 203; Beleg schwellen_register).
+KNEIF_FLUT_MAX = 1000
+# 01.12.2026 KET48: glibc legt je manifold/TBB-Thread eine eigene Speicher-Arena an und gibt Freigegebenes dort kaum zurueck (Zersplitterung). Gemessen am
+# Generator der Kurzkette 1201p: nach mindestwand 5,4 GB (Standard) -> 3,6 GB (2 Arenen), Rechnung bitgleich (tools/test_kneif_flut.py). RCPARK_MALLOC_ARENEN=0 = glibc-Standard.
+MALLOC_ARENEN = int(os.environ.get("RCPARK_MALLOC_ARENEN", "2"))
+if MALLOC_ARENEN > 0 and sys.platform.startswith("linux"):
+    try:
+        import ctypes; ctypes.CDLL("libc.so.6").mallopt(-8, MALLOC_ARENEN)   # -8 = M_ARENA_MAX; gilt fuer Threads, die danach starten (TBB startet erst beim ersten Boolean)
+    except Exception as _e: print("bauteile: Arenen-Grenze nicht gesetzt (%s)" % _e, file=sys.stderr); MALLOC_ARENEN = 0
+
 # Seitenkonvention des Modellrahmens (+x Sued, +y Ost, z oben): je Fassadenseite die Tiefenachse, ihr Vorzeichen nach aussen und die Querachse.
 # (18.11.2026 wieder eingefuegt: bei der Umstellung auf die Bibliothek 497af805 verloren gegangen -> regression.py martinstor, foto_silhouette_profil, masse_aus_profilen, wolke_baender brachen)
 SEITEN = {"nord": ("x", -1.0, "y"), "sued": ("x", 1.0, "y"), "ost": ("y", 1.0, "x"), "west": ("y", -1.0, "x")}
@@ -2842,7 +2852,12 @@ def kneifkanten_schliessen(koerper, r=0.02, runden=6, stellen=4, ohne_neue_teile
         _marke("kneifkanten: vor unique V=%d" % len(V)); vq, inv = unique_zeilen(np.round(V, stellen), inverse=True, stellen=stellen); _marke("kneifkanten: unique V fertig"); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         e = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=1); _marke("kneifkanten: vor unique Kanten %d" % len(e)); u, cnt = unique_zeilen(e, counts=True); bad = u[cnt > 2]; _marke("kneifkanten: %d Kneifkanten" % len(bad))
         if not len(bad): break
-        r = r * (1.5 if runde else 1.0)                                  # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
+        _flut = int(os.environ.get("RCPARK_KNEIF_FLUT_MAX", KNEIF_FLUT_MAX))
+        if len(bad) > _flut:                                              # 01.12.2026 KET48: Flut = Fehler weiter vorn (Splitter), nicht hier reparierbar
+            raise SystemExit("KNEIFKANTEN-FLUT: %d Kneifkanten > %d (RCPARK_KNEIF_FLUT_MAX) bei %d Dreiecken, %s Teilen - Abbruch statt Einfrieren "
+                             "(KET48: Vereinigung aller Kloetze + Teile-Waechter Klotz fuer Klotz am Vollmodell = > 22 GB / Stunden). Ursache weiter vorn suchen "
+                             "(z. B. mindestwand-Splitter: viele Teile mit ~0 Volumen); nicht die Grenze erhoehen" % (len(bad), _flut, koerper.num_tri(), n_teile))
+        r = r * (1.5 if runde else 1.0)                                 # an gekruemmten Flaechen (Bogenlaibung) wandert die Beruehrung sonst nur weiter
         # 01.12.2026 RAM-Bombe (Generator > 13 GB in stl_schreiben, Profil tools/ram_profil.py): jeder Klotz einzeln auf das ganze Feinmodell = lazy Kette mit tausenden Vereinigungen.
         # Jetzt: die kleinen Kloetze zuerst fuer sich (batch_boolean), dann EINE Vereinigung mit dem Koerper (Vereinigung ist assoziativ; gleiche Gestalt, Netzreihenfolge anders).
         neu = koerper + M.batch_boolean([klotz(a_, b_, r) for a_, b_ in vq[bad]], OpType.Add); neu.num_tri()
