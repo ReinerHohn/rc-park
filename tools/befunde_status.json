@@ -64,8 +64,10 @@
    "text": "Druckbarkeit: Turm ist ein Hohlkörper mit etwa 1,2 mm Wand, stellenweise unter 0,8 mm (Nord-Ost-Ecke und Süd, nicht druckbar bzw. bruchgefährdet, sicher, aus Geometrie gemessen)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig worktree-agent-a836d550fec5362ac mindestwand/druck_duenn NICHT abgenommen (Test 10/11)",
-   "verlauf": [],
+   "beleg": "Zweig worktree-agent-a375273d971b6bb8f ebd0c2060: Fix synthetisch belegt (Hohlkasten 190->1 Teil, Probeturm 12->1 Koerper); echter Schwabentor-Nachweis steht aus",
+   "verlauf": [
+    "2026-12-01T16:16+01:00 in_arbeit->in_arbeit Zweig worktree-agent-a375273d971b6bb8f ebd0c2060: Fix synthetisch belegt (Hohlkasten 190->1 Teil, Probeturm 12->1 Koerper); echter Schwabentor-Nachweis steht aus"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -465,6 +467,66 @@
    "beleg": "Stufendauer 24-25 s = 0,27 % der Kette (Zeitstempel 1201b 10:07:55->10:08:20, 1201c 15:46:56->15:47:20; Agent-Zweig worktree-agent-a67011150eab54454 13176ad7b); GPU-Port lohnt nicht",
    "verlauf": [
     "2026-12-01T15:56+01:00 offen->widerlegt Stufendauer 24-25 s = 0,27 % der Kette (Zeitstempel 1201b 10:07:55->10:08:20, 1201c 15:46:56->15:47:20; Agent-Zweig worktree-agent-a67011150eab54454 13176ad7b); GPU-Port lohnt nicht"
+   ]
+  },
+  {
+   "id": "TOR41",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT oeffnung_bogen_f01 F1 0.516->0.318 (Kette 1201c gegen Bestand 24.11.; Bild audit/neben_details.jpg)",
+   "erstellt": "2026-12-01T16:55+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "verlauf": [
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+   ]
+  },
+  {
+   "id": "TOR42",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT fenster_f01_z114-118 F1 0.233->0.131 (1201c); Bauteil fenster f01 Sued u -3.05 z 34.33 fehlt gegenueber Bestand",
+   "erstellt": "2026-12-01T16:55+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "verlauf": [
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+   ]
+  },
+  {
+   "id": "TOR43",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT verdachung_f01_z96-98 F1 0.683->0.313 (1201c)",
+   "erstellt": "2026-12-01T16:55+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "verlauf": [
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+   ]
+  },
+  {
+   "id": "TOR44",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT fenster_f03_2 STUFIGER ALS BESTAND Ecken/m 1.0->6.3 (1201c); Bild: ausgefranste Polygone um Fenster f01/f03",
+   "erstellt": "2026-12-01T16:55+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "verlauf": [
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
+   ]
+  },
+  {
+   "id": "TOR45",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT linie_gesims f00 Nord u +0.07 z 27.57 fehlt gegenueber Bestand (1201c); Bauweise 62/76 < Bezug 63/76",
+   "erstellt": "2026-12-01T16:55+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg",
+   "verlauf": [
+    "2026-12-01T16:55+01:00 offen->in_arbeit Ursache-Agent nach Kettenende 1201c (PC wird zuerst entstaubt); Bild audit/neben_details.jpg vs bestand/neben_details__2026-11-24_0750.jpg"
    ]
   }
  ]
