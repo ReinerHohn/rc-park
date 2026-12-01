@@ -3,7 +3,7 @@
 Allgemein fuer jedes Objekt (keine Kaufhaus-Pfade). Die dichte Wolke wird NICHT benutzt.
 
   /media/oem/scan/venv-seg/bin/python -I tools/kantenstufe.py modelle/<obj>/objekt.json --ausrichtung <SFM-AUSRICHTUNG.json> --bilder <ORDNER> --aus <DIR>
-        [--max_fotos 80] [--refs 30] [--band 0.5] [--vorn 2.0] [--tol 0.15] [--nur_bewerten] [--suchraum messkoerper|modell] [--messkoerper STL] [--wolke W.npy] [--geraet cuda]
+        [--max_fotos 80] [--zusatz_anteil 0] [--refs 30] [--band 0.5] [--vorn 2.0] [--tol 0.15] [--nur_bewerten] [--suchraum messkoerper|modell] [--messkoerper STL] [--wolke W.npy] [--geraet cuda]
 Schritte:
   1. Kameras aus der Ausrichtung (X_sfm = ..., je Kamera R, t im Modellrahmen = STL-Meter) -> DIR/kam.json (kam_lot2-Format: Rn, tn, C, f, cx, cy, W, H, modell, params).
      Auswahl: Kameras, die den Messkoerper sehen (Anteil projizierter Modellpunkte im Bild, Abstand < 80 m), gleichmaessig ueber 12 Blickrichtungen -> DIR/kam_wahl.json.
@@ -26,11 +26,19 @@ Grenze: Teile weiter als --vorn vor der Messflaeche fehlen weiterhin (dafuer Fot
 Messkoerper erst auf dem Dach dahinter -> Fenster verfehlt die Traufe). Jetzt zweiter Sweep um eine senkrechte Traufschuerze je Wandoberkante (traufzone():
 Hoehe = Wolken-Dachfuss bzw. LoD2-Traufe + --traufzone_rand, kein Objektwert), Punkte nur in der Zone an sweep.npz angehaengt; --traufzone_rand 0 = alter Weg.
 Waechter: tools/test_kantenstufe_traufzone.py (Traufkasten 1 m vor der Wand ueber der Oberkante: alt nicht gefunden, neu gefunden).
+28.11.2026 ZUSATZANTEIL (Messung Schwabentor: 72 Handyfotos 28.11. -> 0 gewaehlt, weiter weg, Nahaufnahmen ohne Rang): --zusatz_anteil A (oder KANTEN_ZUSATZ_ANTEIL)
+reserviert round(A x max_fotos) Plaetze fuer Kameras mit quelle 'zusatz:*' (waehlen_zusatz: je Sektor, Rang f/Abstand x Wurzel(Sicht)); 0 = alter Weg bitgleich.
+kanten_bericht: kameras_je_quelle, gewaehlt_je_quelle. Waechter: tools/test_kantenstufe_zusatzanteil.py.
 29.11.2026 BEDARFSWAHL JE WAND/ZONE (Kette 1129b: 1338 Kameras, 80 gewaehlt, 36 eigens fuer die Ostwand-Luecke aufgenommene Fotos -> 1, 72 vom 28.11. -> 0):
 die globale Wahl (waehlen, Deckel --max_fotos) bleibt unveraendert; DAZU kommen je Wand und je Luecken-Zone (audit/seiten_luecken.json) die besten
 --bedarf_je_zone (3) frei sehenden Kameras (tools/bedarf_kamerawahl.py, Wolke nur Verdeckungs-Veto) -> DIR/kam_bedarf.json (Sicht je Kamera/Zone, Grund der
 globalen Wahl; Leser: foto_nutzung_bilanz LUECKEN-TOR). Sweep-Referenzen: die alten bitgleich (alte_refs) + Bedarfskameras (--ref_namen); ferne Bedarfskameras
 (> 90 m) heben --dmax und setzen --nb_rel 1,3. --bedarf_je_zone 0 = alter Weg. Test: tools/test_bedarf_kamerawahl.py.
+29.11.2026 RANG WAND (--rang wand / KANTEN_RANG): Sichtanteil zaehlte Rueckwaende mit; neu Wandabdeckung (Flaechenstichprobe mit Normalen, zugewandt cos > 0,15,
+grober Tiefenpuffer gegen Verdeckung) x px/m, kombinierbar mit --zusatz_anteil. Waechter: tools/test_kantenstufe_rang_wand.py.
+Offener Messkoerper: normalen_aussen (Strahlen je Dreieck, Seite mit mehr freier Sicht = aussen, Guard 90 % Flaeche sonst zweiseitig); Waechter test_kantenstufe_normalen.py.
+Verwandt: tools/ausrichtung_zusatz.py (setzt quelle), tools/kameras_zusatz.py (K-Dateien der Zusatzfotos), tools/teile_sichtpruefung.py (eigene Fotowahl je Teil).
+Vorlaeufer: kanten_tiefe_sweep_flaeche.py-Aufrufe von Hand (kam_lot2-Kameras, Kaufhaus).
 """
 import sys, os, json, glob, argparse, subprocess, time, numpy as np
 
@@ -53,21 +61,176 @@ def bild_finden(bd, name):
     return g[0] if g else None
 
 
-def kameras(A, bd):
+def kameras(A, bd, Q=None):
+    """-> {bild: Kamera}. Q (dict, optional) bekommt je Bild die Quelle aus der Ausrichtung (`quelle`, z. B. 'zusatz:<ordner>' aus
+    tools/ausrichtung_zusatz.py; ohne Eintrag 'sfm'). Die Quelle steht bewusst NICHT in K, damit kam.json/kam_wahl.json unveraendert bleiben."""
     K = {}
     for nm, k in A["kameras"].items():
         f = bild_finden(bd, nm)
         if not f or "R" not in k: continue
+        if Q is not None: Q[f] = str(k.get("quelle") or "sfm")
         R = np.array(k["R"], float); t = np.array(k["t"], float); fp = float(k["f_px_original"]); k1 = float((k.get("k") or [0.0])[0])
         K[f] = dict(Rn=R.tolist(), tn=t.tolist(), C=(-R.T @ t).tolist(), f=fp, cx=float(k["cx"]), cy=float(k["cy"]), W=int(float(k.get("bild_b", 2 * float(k["cx"])))),
                     H=int(float(k.get("bild_h", 2 * float(k["cy"])))), modell="SIMPLE_RADIAL", params=[fp, float(k["cx"]), float(k["cy"]), k1])
     return K
 
 
+ZUSATZ_PRAEFIX = "zusatz"          # Quelle registrierter Zusatzfotos (tools/ausrichtung_zusatz.py: quelle='zusatz:<ordner>')
+
+
+def ist_zusatz(q):
+    return str(q or "").startswith(ZUSATZ_PRAEFIX)
+
+
+def sicht_abstand(k, V, mid):
+    """-> (Sichtanteil der Messkoerper-Punkte im Bild, Abstand Kamera-Modellmitte m, Sektor 0..11 (30 Grad))."""
+    R = np.array(k["Rn"]); t = np.array(k["tn"]); X = V @ R.T + t; z = X[:, 2]; ok = z > 0.5
+    u = k["f"] * X[ok, 0] / z[ok] + k["cx"]; v = k["f"] * X[ok, 1] / z[ok] + k["cy"]
+    sicht = float(((u >= 0) & (u < k["W"]) & (v >= 0) & (v < k["H"])).sum()) / len(V); d = float(np.linalg.norm(np.array(k["C"]) - mid))
+    az = int((np.degrees(np.arctan2(*(np.array(k["C"])[:2] - mid[:2])[::-1])) % 360) // 30)
+    return sicht, d, az
+
+
+def rundlauf(sek, n, out=None, schon=()):
+    """Je Sektor der Reihe nach den naechstbesten (Liste sortiert nach Rang), bis n Plaetze voll; `schon` wird uebersprungen."""
+    out = [] if out is None else out; i = {a: 0 for a in sek}; schon = set(schon)
+    while len(out) < n:
+        neu = False
+        for a, s in sek.items():
+            while i[a] < len(s) and s[i[a]][1] in schon: i[a] += 1
+            if i[a] < len(s) and len(out) < n: out.append(s[i[a]][1]); schon.add(s[i[a]][1]); i[a] += 1; neu = True
+        if not neu: break
+    return out
+
+
+def waehlen_zusatz(K, V, n, Q, anteil, sicht_min=0.05, d_max=80.0):
+    """28.11.2026 (Messung Schwabentor: 57 zugelassene Handyfotos vom 28.11., 0 gewaehlt - weiter weg, Nahaufnahmen sehen nur einen Teil des Messkoerpers).
+    round(anteil * n) Plaetze fuer Kameras mit Quelle 'zusatz*' reserviert, gleichmaessig ueber die 30-Grad-Sektoren (Rundlauf). Rang im Zusatzanteil =
+    Aufloesung am Objekt (f / Abstand, px je m) x Wurzel(Sichtanteil): eine Nahaufnahme/Zoom (kleiner Sichtanteil, hohe px/m) wird nicht bestraft;
+    Mindest-Sichtanteil sicht_min statt 0,2. Restplaetze (und fehlende Zusatzplaetze) wie bisher (Sichtanteil/Wurzel(Abstand)) ueber ALLE Kameras.
+    -> (wahl, sektoren_alle, info{sektoren_zusatz, zusatz_plaetze, zusatz_kandidaten})."""
+    mid = V.mean(0); sek, sekz = {}, {}
+    for f, k in K.items():
+        sicht, d, az = sicht_abstand(k, V, mid)
+        if ist_zusatz(Q.get(f)) and sicht >= sicht_min and d <= d_max:
+            sekz.setdefault(az, []).append((-(k["f"] / max(d, 1.0)) * sicht ** 0.5, f))
+        if sicht < 0.2 or d > 80: continue
+        sek.setdefault(az, []).append((-sicht / max(d, 3) ** 0.5, f))
+    return quote_wahl(sek, sekz, n, anteil)
+
+
+def quote_wahl(sek, sekz, n, anteil):
+    """Gemeinsamer Teil: sek/sekz = {sektor: [(-rang, bild)]} (alle / nur Zusatz) -> (wahl, sektoren_alle, info)."""
+    for s in list(sek.values()) + list(sekz.values()): s.sort()
+    sek = dict(sorted(sek.items())); sekz = dict(sorted(sekz.items(), key=lambda x: x[1][0][0]))   # Zusatz: Sektor mit dem besten Foto zuerst (Quote < 12 Sektoren)
+    nz = int(round(max(0.0, min(1.0, anteil)) * n))
+    wz = rundlauf(sekz, nz)
+    out = rundlauf(sek, n, out=list(wz), schon=wz)
+    zs = {}
+    for f in wz:
+        a = [a for a, s in sekz.items() if any(x[1] == f for x in s)][0]; zs[str(a * 30)] = zs.get(str(a * 30), 0) + 1
+    return out, {str(a * 30): len(s) for a, s in sek.items()}, dict(zusatz_plaetze=nz, zusatz_reserviert_gewaehlt=len(wz),
+                                                                   zusatz_kandidaten=sum(len(s) for s in sekz.values()), sektoren_zusatz_gewaehlt=zs)
+
+
+def wand_kennwerte(k, V, N, cos_min=0.15, raster=(48, 36), ztol=0.03, zabs=0.3, zweiseitig=False, maske=False):
+    """29.11.2026 (Variante F, Befund: Sichtanteil zaehlt alle Punkte im Bildausschnitt, auch Rueckwaende -> Uebersichtsfotos ~1, Nahaufnahmen hinten).
+    V/N = flaechengleiche Stichprobe des Messkoerpers mit Normalen. Gezaehlt wird ein Punkt nur, wenn (a) im Bild, (b) der Kamera zugewandt
+    (cos(Normale, Richtung zur Kamera) > cos_min, Gewicht cos), (c) nicht verdeckt: grober Tiefenpuffer aus den zugewandten Punkten selbst
+    (raster Zellen ueber das Bild, Punkt sichtbar wenn Tiefe <= Zellminimum x (1 + ztol) + zabs; rein numpy).
+    -> (Wandabdeckung = Summe cos / Anzahl Stichprobe, Pixel je Meter = f / Median-Tiefe der sichtbaren Punkte, Anzahl sichtbar)."""
+    R = np.array(k["Rn"]); t = np.array(k["tn"]); C = np.array(k["C"]); X = V @ R.T + t; z = X[:, 2]; vorn = z > 0.5
+    zs = np.where(vorn, z, 1.0); u = k["f"] * X[:, 0] / zs + k["cx"]; v = k["f"] * X[:, 1] / zs + k["cy"]
+    w = C - V; cos = (N * w).sum(1) / np.maximum(np.linalg.norm(w, axis=1), 1e-9)
+    if np.ndim(zweiseitig): cos = np.where(zweiseitig, np.abs(cos), cos)        # je Punkt: Aussenrichtung nicht eindeutig (normalen_aussen) -> |cos|
+    elif zweiseitig: cos = np.abs(cos)                                        # Normalenrichtung unbekannt (Koerper nicht geschlossen): Verdeckung macht dann nur der Tiefenpuffer
+    m = vorn & (u >= 0) & (u < k["W"]) & (v >= 0) & (v < k["H"]) & (cos > cos_min)
+    if not m.any(): return (0.0, 0.0, 0, np.zeros(len(V), bool)) if maske else (0.0, 0.0, 0)
+    gx, gy = raster; zel = (np.clip((v[m] / k["H"] * gy).astype(int), 0, gy - 1) * gx + np.clip((u[m] / k["W"] * gx).astype(int), 0, gx - 1))
+    zmin = np.full(gx * gy, np.inf); np.minimum.at(zmin, zel, z[m]); sicht = z[m] <= zmin[zel] * (1 + ztol) + zabs
+    if not sicht.any(): return (0.0, 0.0, 0, np.zeros(len(V), bool)) if maske else (0.0, 0.0, 0)
+    erg = (float(cos[m][sicht].sum()) / len(V), float(k["f"] / max(np.median(z[m][sicht]), 1.0)), int(sicht.sum()))
+    if maske: M = np.zeros(len(V), bool); M[np.flatnonzero(m)[sicht]] = True; return erg + (M,)      # maske: welche Stichprobenpunkte gezaehlt wurden (Test)
+    return erg
+
+
+def messkoerper_stichprobe(S, anzahl=4000, seed=0):
+    """Flaechengleiche Stichprobe + Normalen (nach aussen; nicht geschlossener Koerper -> zweiseitig, |cos|)."""
+    import trimesh
+    P, fi = trimesh.sample.sample_surface(S, anzahl, seed=seed); N = np.asarray(S.face_normals[fi], float)
+    geschlossen = bool(S.is_watertight)
+    if geschlossen and S.volume < 0: N = -N
+    return np.asarray(P, float), N, geschlossen
+
+
+def fibonacci_richtungen(n):
+    i = np.arange(n) + 0.5; phi = np.arccos(1 - 2 * i / n); th = np.pi * (1 + 5 ** 0.5) * i
+    return np.c_[np.cos(th) * np.sin(phi), np.sin(th) * np.sin(phi), np.cos(phi)]
+
+
+def normalen_aussen(S, strahlen=64, min_diff=0.15, boden_m=0.5, min_anteil=0.9):
+    """29.11.2026: Aussenrichtung je Dreieck eines OFFENEN Messkoerpers (LoD2 flach: Teilstuecke, Boden fehlt, Windung uneinheitlich).
+    Je Seite s = +-Normale: Strahlen aus der Dreiecksmitte in die Halbkugel um s*n (Fibonacci-Richtungen); ein Strahl ENTKOMMT, wenn er kein Dreieck trifft
+    und nicht nach unten geht (Boden schliesst den Koerper; abwaerts = blockiert). Aussen = Seite mit mehr entkommenen Strahlen; eindeutig, wenn die
+    Differenz der Anteile >= min_diff. Waagrechte Flaechen in Bodennaehe (< boden_m ueber min z) = Boden, aussen nach unten (Regel).
+    Guard: eindeutiger Flaechenanteil < min_anteil -> alles zweiseitig (Meldung). -> (N_aussen je Dreieck, eindeutig je Dreieck, info)."""
+    Vt = np.asarray(S.vertices, float); Fc = np.asarray(S.faces); N = np.asarray(S.face_normals, float).copy(); A = np.asarray(S.area_faces, float)
+    M = Vt[Fc].mean(1); z0 = float(Vt[:, 2].min()); D = fibonacci_richtungen(strahlen); eps = 1e-3 * max(float(np.ptp(Vt, axis=0).max()), 1.0)
+    ein = np.zeros(len(Fc), bool); boden = (np.abs(N[:, 2]) > 0.9) & (M[:, 2] < z0 + boden_m)
+    N[boden] = [0.0, 0.0, -1.0]; ein[boden] = True
+    for f in np.flatnonzero(~boden):
+        anteil = []
+        for s in (1.0, -1.0):
+            d = D[(D @ (s * N[f])) > 0.05]; ab = d[:, 2] < -0.05; o = np.repeat((M[f] + s * eps * N[f])[None], len(d), 0)
+            try: tr = S.ray.intersects_any(o, d)
+            except Exception: tr = np.zeros(len(d), bool)
+            anteil.append(float((~tr & ~ab).mean()) if len(d) else 0.0)
+        if anteil[1] > anteil[0]: N[f] = -N[f]
+        ein[f] = abs(anteil[0] - anteil[1]) >= min_diff
+    fl = float(A[ein].sum() / max(A.sum(), 1e-12)); ok = fl >= min_anteil
+    info = dict(normalen_eindeutig_flaeche=round(fl, 3), normalen_dreiecke=int(len(Fc)), normalen_einseitig=bool(ok),
+                normalen_text=f"Aussenrichtung eindeutig fuer {fl:.0%} der Flaeche" + ("" if ok else f" < {min_anteil:.0%} -> zweiseitig (|cos|)"))
+    return N, (ein if ok else np.zeros(len(Fc), bool)), info
+
+
+def stichprobe_ausgerichtet(S, anzahl=4000, seed=0):
+    """Wie messkoerper_stichprobe; Normalen eines geschlossenen Koerpers ueber das Volumen, eines offenen ueber normalen_aussen.
+    -> (P, N, zweiseitig je Punkt (bool-Array), info)."""
+    import trimesh
+    P, fi = trimesh.sample.sample_surface(S, anzahl, seed=seed)
+    if S.is_watertight and S.is_winding_consistent:
+        N = np.asarray(S.face_normals[fi], float) * (-1.0 if S.volume < 0 else 1.0)
+        return np.asarray(P, float), N, np.zeros(len(fi), bool), dict(normalen_eindeutig_flaeche=1.0, normalen_einseitig=True, normalen_text="geschlossener Koerper")
+    Nf, ein, info = normalen_aussen(S)
+    return np.asarray(P, float), Nf[fi], ~ein[fi], info
+
+
+def waehlen_wand(K, V, N, n, Q=None, anteil=0.0, zweiseitig=False, abdeckung_min=0.01, d_max=80.0, cos_min=0.15):
+    """Variante F (--rang wand): Rang = Wandabdeckung x Pixel je Meter (wand_kennwerte), Sektor-Rundlauf wie bisher; mit anteil > 0 dieselbe Quote fuer
+    Zusatzfotos wie waehlen_zusatz (gleicher Rang, Nahaufnahmen hier ohnehin nicht bestraft). zweiseitig: Normalen unbekannter Richtung -> |cos|."""
+    Q = Q or {}; mid = V.mean(0); sek, sekz = {}, {}; kenn = {}
+    for f, k in K.items():
+        a_ = wand_kennwerte(k, V, N, cos_min, zweiseitig=zweiseitig)
+        d = float(np.linalg.norm(np.array(k["C"]) - mid)); az = int((np.degrees(np.arctan2(*(np.array(k["C"])[:2] - mid[:2])[::-1])) % 360) // 30)
+        kenn[f] = dict(abdeckung=round(a_[0], 4), px_m=round(a_[1], 1), sichtbar=a_[2])
+        if a_[0] < abdeckung_min or d > d_max: continue
+        e = (-a_[0] * a_[1], f); sek.setdefault(az, []).append(e)
+        if ist_zusatz(Q.get(f)): sekz.setdefault(az, []).append(e)
+    out, sk, info = quote_wahl(sek, sekz, n, anteil)
+    return out, sk, dict(info, rang="wand", zweiseitig=zweiseitig), kenn
+
+
+def je_quelle(namen, Q):
+    z = {}
+    for f in namen: q = Q.get(f, "sfm"); z[q] = z.get(q, 0) + 1
+    return dict(sorted(z.items()))
+
+
 def waehlen(K, V, n, info=None):
     """Kameras, die das Modell sehen; je 30-Grad-Sektor (Blick um die Modellmitte) die besten zuerst (Rundlauf).
     info (dict, optional): je Kamera der Ausschlussgrund der GLOBALEN Wahl ('sicht < 0.2', 'abstand > 80 m', 'Sektor-Rang r von m (Deckel n)') -
-    29.11.2026 fuer tools/foto_nutzung_bilanz.py (Grund je nicht gewaehltem Zusatzfoto)."""
+    29.11.2026 fuer tools/foto_nutzung_bilanz.py (Grund je nicht gewaehltem Zusatzfoto).
+    Standard (bitgleich bis 28.11.2026). Zusatzfoto-Anteil: waehlen_zusatz(); Rang nach Wandabdeckung: waehlen_wand() (beide ohne info-Gruende)."""
     mid = V.mean(0); sek = {}
     for f, k in K.items():
         R = np.array(k["Rn"]); t = np.array(k["tn"]); X = V @ R.T + t; z = X[:, 2]; ok = z > 0.5
@@ -304,6 +467,11 @@ def main():
     ap.add_argument("--wolke", default="", help="dichte Wolke (npy N x 3, Modellrahmen) nur als LAGE-VETO und fuer die Hoehe der Traufzone"); ap.add_argument("--veto_m", type=float, default=1.5)
     ap.add_argument("--bedarf_je_zone", type=int, default=3, help="29.11.2026: je Wand/Luecken-Zone die besten N frei sehenden Kameras ZUSAETZLICH zur globalen Wahl (tools/bedarf_kamerawahl.py); 0 = alter Weg (nur global, Deckel --max_fotos)")
     ap.add_argument("--geraet", default="cuda", help="cpu nur fuer den Waechter-Test"); ap.add_argument("--stabil_vorhanden", action="store_true", help="Stabilkarten liegen schon in DIR/stabil (Test)")
+    ap.add_argument("--zusatz_anteil", type=float, default=float(os.environ.get("KANTEN_ZUSATZ_ANTEIL", "0") or 0),
+                    help="28.11.2026: Anteil der --max_fotos Plaetze fuer Zusatzfotos (Quelle 'zusatz:<ordner>' in der Ausrichtung), je Sektor, Rang ohne Nahaufnahme-Strafe; 0 = alter Weg bitgleich (Standard; Umgebung KANTEN_ZUSATZ_ANTEIL)")
+    ap.add_argument("--rang", choices=("sicht", "wand"), default=os.environ.get("KANTEN_RANG", "sicht") or "sicht",
+                    help="sicht = bisheriger Rang Sichtanteil/Wurzel(Abstand) (Standard, bitgleich); wand = Wandabdeckung (zugewandt, unverdeckt, cos-gewichtet) x px/m (29.11.2026)")
+    ap.add_argument("--zusatz_sicht_min", type=float, default=0.05, help="Mindest-Sichtanteil des Messkoerpers fuer Zusatzfotos im reservierten Anteil (Standardweg: 0,2)")
     ap.add_argument("--band", type=float, default=0.5); ap.add_argument("--tol", type=float, default=0.15); ap.add_argument("--nur_bewerten", action="store_true"); ap.add_argument("--name", default="", help="Zusatz fuer Bericht/Bild (z.B. _fertig: Bewertung des fertigen Modells nach Fassaden/Bauplan mit dem Sweep der Kantenstufe)")
     a = ap.parse_args(); import trimesh
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); os.makedirs(a.aus, exist_ok=True)
@@ -318,8 +486,15 @@ def main():
         print(f"Suchraum: {squelle}", flush=True)
         if S is None: return ende(f"KEIN modellfreier Suchraum ({squelle}) - LoD2/rahmen im Objekt pruefen; --suchraum modell waere der zirkulaere alte Weg")
         vorn = a.vorn if a.suchraum == "messkoerper" else 0.0; slo, shi = S.bounds; box = ",".join(f"{x:.2f}" for x in np.r_[slo - vorn - 1.0, shi + vorn + 1.0])
-        K = kameras(A, a.bilder); json.dump(K, open(KJ, "w"))
-        V = S.sample(4000, seed=0) if len(S.faces) else S.vertices; grund = {}; wahl, sek = waehlen(K, np.asarray(V), a.max_fotos, grund)      # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
+        Q = {}; K = kameras(A, a.bilder, Q); json.dump(K, open(KJ, "w"))
+        V = S.sample(4000, seed=0) if len(S.faces) else S.vertices; grund = {}  # Kameraauswahl gegen den Messkoerper (nicht das Vormodell)
+        if a.rang == "wand":                                                    # Variante F: Wandabdeckung (zugewandt, unverdeckt) x px/m
+            Vw, Nw, zw, ninfo = stichprobe_ausgerichtet(S); t0_ = time.time(); bericht.update(**ninfo); print("Normalen:", ninfo["normalen_text"], flush=True)
+            wahl, sek, zinfo, _ = waehlen_wand(K, Vw, Nw, a.max_fotos, Q, a.zusatz_anteil, zweiseitig=zw); zinfo["zweiseitig"] = round(float(np.mean(zw)), 3)
+            bericht.update(zusatz_anteil=a.zusatz_anteil, wahl_s=round(time.time() - t0_, 1), **zinfo)
+        elif a.zusatz_anteil > 0:
+            wahl, sek, zinfo = waehlen_zusatz(K, np.asarray(V), a.max_fotos, Q, a.zusatz_anteil, a.zusatz_sicht_min); bericht.update(zusatz_anteil=a.zusatz_anteil, **zinfo)
+        else: wahl, sek = waehlen(K, np.asarray(V), a.max_fotos, grund)      # Standard: bitgleich wie bisher (Gruende fuer foto_nutzung_bilanz)
         wahl_global = list(wahl); bed = None; sweep_extra = []
         if a.bedarf_je_zone > 0:                                                 # 29.11.2026 BEDARF JE WAND/ZONE (Befund 1129b: 36 Ost-Fotos -> 1 gewaehlt; tools/bedarf_kamerawahl.py)
             import bedarf_kamerawahl as BK
@@ -336,6 +511,8 @@ def main():
             print(f"Bedarfswahl je Zone: +{len(bed['neu'])} Kameras (global {len(wahl_global)} -> {len(wahl)}; {bed['verdeckung']}; Luecken {bed['luecken_quelle']}): "
                   + "; ".join(f"{z_['zone']} {z_['kandidaten']} frei sehend, global {z_['global_gewaehlt_sehend']}, +{len(z_['neu'])}" for z_ in bed["zonen"]), flush=True)
         json.dump({f: K[f] for f in wahl}, open(KW, "w")); bericht.update(kameras=len(K), gewaehlt=len(wahl), gewaehlt_global=len(wahl_global), sektoren=sek, vorn_m=vorn)
+        bericht.update(kameras_je_quelle=je_quelle(K, Q), gewaehlt_je_quelle=je_quelle(wahl, Q))   # 28.11.2026: Meldung, wie viele je Quelle (sfm / zusatz:<ordner>) gewaehlt
+        print(f"gewaehlt je Quelle {bericht['gewaehlt_je_quelle']} (von {bericht['kameras_je_quelle']})", flush=True)
         print(f"Kameras {len(K)}, gewaehlt {len(wahl)} (Sektoren {sek})", flush=True)
         if len(wahl) < 6: return ende("weniger als 6 Kameras sehen den Messkoerper")
         if not a.stabil_vorhanden: subprocess.run([PY, "-I", os.path.join(ROOT, "tools/stabil_alle.py"), KW, a.bilder, SD], check=True)

@@ -107,14 +107,76 @@ def laufen():
     iass.vp_geometric_verification = False; iass.plane_geometric_verification = False
     lt = o._structure_triangulation.line_triangulation; lt.use_point_assisted_triangulation = False; lt.use_vp_assisted_triangulation = False
     o.weight_path = Path(opt("--gewichte", "/media/oem/rcdaten/tmp/limap_agent/gewichte"))
+    # 28.11.2026 TEST T1 (Nutzer: Lizenz beim Testen egal): Zusatzwege einzeln zuschaltbar. Ohne Schalter = Messplan 25.11. (streng, punktfrei).
+    #  --gluestick : Linienzuordnung GlueStick (wireframe-Deskriptor) statt exhaustive Paare
+    #  --vp        : Fluchtpunkte (JLinkage) je Bild + VP-gestuetzte Triangulation + VP-Pruefung (nur Bildlinien, keine Punkte)
+    #  --ebenen    : Ebenen pxwplanar (Gruppen) + Ebenenpruefung (nur mit --vp sinnvoll)
+    #  --punkte    : ALIKED + LightGlue Punkte, punktgestuetzte Triangulation (Punkte aus FOTO-Zuordnung, keine Wolke)
+    #  --ba        : LIMAP-Ausgleich der Linien (Posen bleiben)
+    #  --setze PFAD=WERT (mehrfach): z. B. line_triangulation.IoU_threshold=0 (Pfad unter o._structure_triangulation bzw. o.)
+    modus = []
+    if "--gluestick" in sys.argv:
+        o.use_exhaustive_line_matching = False; idesc.line_detection.extractor_method = "wireframe"; idesc.line_detection.compute_descinfo = True
+        o._image_association.line_matcher.method = "gluestick"
+        if "--topk" in sys.argv: o._image_association.line_matcher._matching_options.base_options.topk = opt("--topk", 0, int)   # 0 = 1:1, k = k Kandidaten je Linie
+        modus.append("topk%d" % o._image_association.line_matcher._matching_options.base_options.topk)
+        modus.append("gluestick")
+    if "--vp" in sys.argv:
+        o.use_groups = True; idesc.skip_group_description = False; idesc.group_description.detect_vp = True; idesc.group_description.detect_plane = "--ebenen" in sys.argv
+        iass.skip_group_matching = False; iass.skip_group_voting = False; iass.vp_geometric_verification = True; iass.plane_geometric_verification = "--ebenen" in sys.argv
+        lt.use_vp_assisted_triangulation = True; modus.append("vp" + ("+ebenen" if "--ebenen" in sys.argv else ""))
+        # pylimap 2.0 Bindungsfehler (28.11.): convert_vpresults_to_groups2d nimmt kein Python-dict -> je Bild einzeln umwandeln
+        import limap.image.groups.group_ops as GO
+        from limap.image.groups import vplib as VPL
+        GO.convert_vpresults_to_groups2d = lambda vr: {k_: VPL.convert_vpresult_to_groups2d(v_) for k_, v_ in vr.items()}
+    if "--punkte" in sys.argv:
+        idesc.skip_point_detection = False; iass.skip_point_matching = False; lt.use_point_assisted_triangulation = True; modus.append("punkte")
+    if "--ba" in sys.argv:
+        o.run_bundle_adjustment = True; modus.append("ba")
+    gesetzt = {}
+    for i, a_ in enumerate(sys.argv):
+        if a_ == "--setze":
+            pfad, wert = sys.argv[i + 1].split("=", 1); teile = pfad.split(".")
+            ziel = o._structure_triangulation if teile[0] in ("line_triangulation", "group_triangulation") else o
+            for t_ in teile[:-1]: ziel = getattr(ziel, t_)
+            alt_ = getattr(ziel, teile[-1]); typ = type(alt_); w_ = (wert.lower() in ("1", "true", "ja")) if typ is bool else typ(wert)
+            setattr(ziel, teile[-1], w_)
+            if "linker" in pfad and len(teile) == 3:          # pybind-Unterstruktur: Kopie zurueckschreiben
+                setattr(lt, teile[1], ziel)
+            nach = o._structure_triangulation if teile[0] in ("line_triangulation", "group_triangulation") else o
+            for t_ in teile: nach = getattr(nach, t_)
+            gesetzt[pfad] = [alt_, nach]
+            if nach != w_: print("SETZEN WIRKUNGSLOS", pfad, w_, nach); sys.exit(3)
+    # --det_aus LAUF: 2D-Linien eines frueheren Laufs (gleiche Bilder/Teil) wiederverwenden -> kein DeepLSD/GPU noetig; --merge = 2D-Stuecke
+    # vorher mit LIMAP merge_lines verbinden (lange Gesimskanten zerfallen sonst in Stuecke ohne Epipolar-Ueberlappung)
+    if "--det_aus" in sys.argv:
+        q = Path(opt("--det_aus", "")) / "limap" / "frontend" / "line_detections"; z_ = out / "limap" / "frontend" / "line_detections"
+        if not z_.exists():                                                   # nach Bildname umnummern (Teil A1/A2 hat andere image_id)
+            import pycolmap
+            qid = {im.name: i for i, im in pycolmap.Reconstruction(str(Path(opt("--det_aus", "")) / "modell")).images.items()}
+            for d_ in [p_ for p_ in q.iterdir() if p_.is_dir()]:
+                sd_ = d_ / "segments"; zd_ = z_ / d_.name / "segments"; zd_.mkdir(parents=True, exist_ok=True)
+                for i, n in enumerate(namen):
+                    if n in qid and (sd_ / f"segments_{qid[n]}.txt").exists(): shutil.copy(sd_ / f"segments_{qid[n]}.txt", zd_ / f"segments_{i + 1}.txt")
+        if "--merge" in sys.argv:
+            from limap.image.line.line_utils import merge_lines
+            import limap.util.io as limapio
+            sd = z_ / det / "segments"; n0 = n1 = 0
+            for f in sorted(sd.glob("segments_*.txt")):
+                iid = int(f.stem.split("_")[1]); s_ = limapio.read_txt_segments(str(sd), iid); n0 += len(s_)
+                m_ = merge_lines(np.asarray(s_)[:, :4].reshape(-1, 2, 2)).reshape(-1, 4); n1 += len(m_)
+                limapio.save_txt_segments(str(sd), iid, m_)
+            print("MERGE 2D", n0, "->", n1); modus.append("merge2d")
+        o.skip_exists = True; modus.append("det_aus")
     final = AST(o, img_dir, out / "modell", out / "limap", neighbors=neighbors, ranges=ranges)
     W = waechter(out / "limap", o)
-    if not W["gueltig"]: print("WAECHTER UNGUELTIG", W)
+    if not W["gueltig"]: print("WAECHTER UNGUELTIG" if not modus else "WAECHTER (Testmodus %s, Abweichung erwartet)" % modus, W)
     L, spur = linien_lesen(final, out / "limap")
     np.save(out / "linien.npy", L); np.save(out / "linien_spur.npy", spur)
     json.dump(dict(detektor=det, teil=teil, kontrolle=kontrolle, seed=seed, fotos=len(namen), linien=int(len(L)), spur_ge4=int((spur >= 4).sum()),
                    sekunden=round(time.time() - t0, 1), stoer=[opt("--stoer_m", 0.3, float), opt("--stoer_grad", 1.0, float)], ram_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024), kasten=[kf, kv],
-                   ranges=[r.tolist() for r in ranges], waechter=W), open(out / "lauf.json", "w"), indent=1)
+                   ranges=[r.tolist() for r in ranges], waechter=W, modus=modus, gesetzt=gesetzt,
+                   nachbarn=opt("--nb", 12, int)), open(out / "lauf.json", "w"), indent=1)
     print("FERTIG", len(L), "Linien", "%.0fs" % (time.time() - t0))
 
 

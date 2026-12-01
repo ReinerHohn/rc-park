@@ -13,6 +13,7 @@ Sandstein -> Sandstein = 'Wand', Gewaende leer; zusaetzlich nur 10 cm um die Zon
     das Loch bleibt offen, die Wand daneben unveraendert, ein Koerper.
 """
 import os, sys, json, copy
+os.environ["RCPARK_GEWAENDE_BAUART"] = "erhaben"   # der Test prueft Gewaende-Geometrie, nicht die Bauart (auto = Messung entscheidet, siehe test_gewaende_bauart)
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(HIER), "tools"))
 from pfade import temp_ordner

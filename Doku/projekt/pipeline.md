@@ -1,5 +1,6 @@
 # 🏛️ 3D-Pipeline & Validierung  ← [PROJEKT.md](../../PROJEKT.md)
 Methoden: `modelle/archiv/METHODE_WAHRZEICHEN_AUS_FOTOS.md` · `METHODE_3D_AUS_ALLEN_DATEN.md` · `METHODE_GEBAEUDEGENERATOR.md` · `PROTOKOLL_VALIDATOR.md` · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [methodik](pipeline/methodik.md) · [validierung](pipeline/validierung.md) · [stufen_graph](pipeline/stufen_graph.md) · [planer](pipeline/planer.md) (Ablaufplaner: Arbeitspakete, Abhaengigkeiten, kritischer Pfad) (Laufzeit: Parallelgruppen, Bau-Cache, Datei-Spur)
+Methoden: `modelle/archiv/METHODE_WAHRZEICHEN_AUS_FOTOS.md` · `METHODE_3D_AUS_ALLEN_DATEN.md` · `METHODE_GEBAEUDEGENERATOR.md` · `PROTOKOLL_VALIDATOR.md` · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [methodik](pipeline/methodik.md) · [validierung](pipeline/validierung.md) · [zweige_bewusst](pipeline/zweige_bewusst.md) (Zweig-Inventur, Integrationszweige)
 
 ## Gilt
 - **Kein Hardcoding:** jedes Detail aus dem Foto erkennen → JSON → Generator liest; bei Fehlern den Detektor bauen, nicht den Wert ändern.
@@ -11,6 +12,7 @@ Methoden: `modelle/archiv/METHODE_WAHRZEICHEN_AUS_FOTOS.md` · `METHODE_3D_AUS_A
 
 ## Versucht
 **Validierung**
+- 28.11. · Zweige nie in main (merge-1128 171 Commits neben main, Kette 1128e/f aus main ohne ihn, 2 h; schon 27.11. Kette 1127b gleich; ~100 ungemergte Zweige, ~93 nur lokal) → ✓ Sperre gebaut · `tools/kette_codestand.py` (Git-Stempel + Abbruch ohne Integrationszweig), `tools/zweige_inventur.py` (rc 3), `tools/zweige_sichern.sh`, bestand_tor `code_hinweis` · Lehre: "Merge offen (Hauptagent)" ist kein Zustand - Integrationszweig in `tools/integrationszweige.txt`, Inventur nach jeder Agentenrunde [Unterast pipeline/zweige_bewusst.md]
 - 28.10. · programmatische Metriken (Kante/FFT/Blob) für Anzahl/Form → ✗ versagen · Anzahl per Vision-Juror-Ensemble; programmatisch nur Orientierungs-Gate
 - 27.10. · Ensemble-Mehrheit als Wahrheit → ⚠ 2/3 wollten rotes Dach, Foto zeigt grün · Foto schlägt Mehrheit
 - 29.10. · Validator v1 unkalibriert → ✗ bewertete gute Modelle schlechter als kaputte · an bekannt-guten kalibrieren

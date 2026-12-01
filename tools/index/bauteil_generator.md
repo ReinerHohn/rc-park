@@ -1,4 +1,4 @@
-# Werkzeuge: bauteil_generator (72)
+# Werkzeuge: bauteil_generator (73)
 - `tools/_test_baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
 - `tools/abdeckung_bauteile.py` [-] abdeckung_bauteile.py - ABDECKUNGS-TOR: ist JEDES gebaute Bauteil am Foto gemessen? (29.11.2026)
 - `tools/baukasten_gen.py` [gen] baukasten_gen.py - GENERISCHER Baukasten-Generator (Plan NULLSTART_GENERALITAET B1): ein Objekt = objekt.json['bauteile'], kein Objektcode.
@@ -34,6 +34,7 @@
 - `tools/gauben_fit.py` [seg] Dachgauben als Formfamilie (Giebelgaube: waagerechter First vom Giebelscheitel bis in die Hauptdachebene, zwei Ortgaenge, Traufe, zwei senkrechte Frontkanten, zwei Kehlen) aus Tief
 - `tools/gauben_tri.py` [seg] Gauben Runde 4 (9.11.): Form aus den Fotos an bekannten Lagen. Eingabe = gauben_r3.json (5 Lagen t0/s0 in Dachebenen-Koordinaten + Dachebene aus gauben_ortho.py). Je Gaube und Foto
 - `tools/gauben_unterscheidung.py` [seg] gauben_unterscheidung.py - Foto entscheidet die Gaubenform (Wolke trennt Schlepp/Satteldach nicht). Unterscheidungskanten: Satteldach hat FIRSTLINIE und GIEBELDREIECK (zwei Schraeg
+- `tools/gen_probe_ns.sh` [sh] gen_probe_ns.sh NAME [env-Zuweisungen ...] EIN Generatorbau (wie bauen_abnehmen.sh, ohne Abnahme) auf einer KOPIE des Repos mit echten Pfaden, Zeit je Generatorzeile (zeilenzeit) +
 - `tools/genauigkeit_ampel.py` [gen] genauigkeit_ampel.py - 10-cm-Ampel je Flaeche (Nutzerziel 2026-11-05: <= 0,10 m gruen, <= 0,20 m gelb, sonst rot).
 - `tools/generator_dach_variante.py` [gen] Dach-Massing-Variante: z-Skalierung der Dachteile um die Traufhoehe (Beleg: Wolke-RANSAC Dachneigung 55 statt 59 Grad, BS57). Aufruf: generator_dach_variante.py AUS_PREFIX s1,s2,..
 - `tools/generator_elemente_schleife.py` [seg] generator_elemente_schleife.py - AUTOMATISCHE ELEMENTSCHLEIFE fuer den Generator (Nutzerwunsch 6.11.: immer Diff bilden, Diff verkleinern, Elemente automatisch hinzufuegen; keine H

@@ -1,0 +1,32 @@
+{
+ "id": "M-eigen__IMG_20261106_113015-002",
+ "foto": "eigen__IMG_20261106_113015",
+ "kamera": "K-eigen__IMG_20261106_113015",
+ "ebene": "0.99956,0.029656,0=3.654",
+ "name": "Kontrolle Ausschnitt 200 px",
+ "mess_px": [
+  1300.0,
+  1560.0,
+  1300.0,
+  1760.0
+ ],
+ "P1": [
+  3.304,
+  11.835,
+  28.797
+ ],
+ "P2": [
+  3.304,
+  11.865,
+  26.532
+ ],
+ "dz": -2.265,
+ "dy": 0.03,
+ "dx": -0.001,
+ "abstand": 2.265,
+ "z1": 28.797,
+ "z2": 26.532,
+ "unsicherheit_rel": 0.0037,
+ "unsicherheit_m": 0.054,
+ "massstab_von": "Kamera K-eigen__IMG_20261106_113015 aus amtlichen Ankern (LoD2/DOM1/Dokument), Ebene 0.99956,0.029656,0=3.654 (+-0.3 m)"
+}

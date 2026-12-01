@@ -37,6 +37,8 @@ PX = 0.02               # m je Streifenpixel
 PFOSTEN_ORT_ANTEIL = 0.6     # Anteil der guten Fotos, in denen ein Pfosten-Ort dunkel sein muss (Mehrheit je Ort; 0,5 = Gleichstand zaehlt nicht)
 HOLM_BAND_M = 0.6       # m, Band unter dem oberen Holm (Raehm) fuer die Pfostenzaehlung je Ort (Kopfbaender darin; Bestaetigung im Pfostenband darunter)
 KONSOLE_MAD_MAX = 0.08  # m, Streuung (MAD) von Hoehe/Breite der Balkenkoepfe ueber die Fotos, ab der sie als 'nicht gemessen' gelten (nicht gebaut)
+ORT_TOL = 0.25          # m, Senkenmitten verschiedener Fotos bis zu diesem Abstand = derselbe Strebenort (gemessen 30.11.: Streuung je Strebe 0,02-0,07 m)
+VERDECKT_ABW = 0.35     # mittlere Abweichung (0,6-m-Fenster) des normierten Spaltenprofils vom Median aller Fotos, ab der ein Foto dort als verdeckt gilt
 DRUCK_MIN_M_GP = 0.8 * 87 / 1000.0   # m, kleinstes druckbares Mass bei 1:87 (0,8 mm); flachere Koepfe werden nicht gebaut
 FUSS_MAD_MAX = 0.15     # m, Streuung (MAD) des Strebenfusses ueber die einigen Fotos, ab der der Fuss als 'nicht gemessen' gilt
 
@@ -113,6 +115,58 @@ def pfosten_am_holm(oben, mitte, px=PX, toleranz=0.25):
         if min(a["i"], n_ - 1 - a["i"]) * px < 0.3: continue      # Streifenende: Kante des Steinpfeilers (Schwabentor-Lauf 30.11.: u -3,92 = Pfeilerkante, kein Pfosten)
         if b is not None and abs(b["i"] - a["i"]) * px <= toleranz: L.append(dict(i=0.5 * (a["i"] + b["i"]), anteil_oben=a["anteil"], anteil_mitte=b["anteil"]))
     return L
+
+
+def streben_je_ort(streifen_je_foto, px=PX, b_min=0.05, b_max=0.5, senke=SENKE_MIN, fenster=1.6, tol=ORT_TOL, abweichung=VERDECKT_ABW, min_fotos=3, anteil=None):
+    """STREBEN JE ORT MIT URSACHE (30.11.2026, Befund vorbau_f00: 19 von 39 guten Fotos zaehlen 5, 11 zaehlen 6 -> galerie_punkte baute KEINE Streben).
+    Ursachen am Foto (Kontrollbild /media/oem/rcdaten/tmp/turm_tuer_1130/gal_streifen*.jpg): (1) die Endstrebe steht vor dem DUNKLEN Steinpfeiler/Kragstein -
+    frontal verschmilzt sie mit ihm zu einem Lauf breiter als eine Strebe (zaehlt 5), schraeg steht sie vor hellem Putz (zaehlt 6); (2) Fotos von weit weg: ein
+    NACHBARHAUS im Vordergrund verdeckt einen Teil der Galerie (Fensterkanten/Fallrohr als 'Streben'), die Stoermaske kennt keine Gebaeude; (3) Draehte/Masten
+    = einzelne Senken in wenigen Fotos. Die ZAHL je Foto ist darum kein Mass. Hier je Foto und Spalte drei Zustaende:
+      dunkel   = Senke der Strebenbreite (b_min..b_max) gegen den hellen Hintergrund (wie senken),
+      hell     = Hintergrund sichtbar, keine Senke,
+      unbestimmt = in einem dunklen Lauf BREITER als eine Strebe (Strebe vor dunklem Grund, nicht entscheidbar) ODER Profil weicht ueber 'abweichung' vom Median
+                   aller Fotos ab (Vordergrund verdeckt; Fenster 0,6 m).
+    Ort = Haeufung der Senkenmitten aller Fotos (dichteste zuerst, Abstand <= tol); gilt, wenn >= min_fotos Fotos ihn dunkel sehen UND dunkel >= anteil
+    (PFOSTEN_ORT_ANTEIL 0,6) der Fotos, die ihn ENTSCHEIDEN (hell oder dunkel). Lage = Median der Senkenmitten. -> (orte: Liste dict(i, dunkel, hell, unbestimmt, mad), je_foto: Liste dict(dunkel, hell, unbestimmt Anteile))."""
+    anteil = PFOSTEN_ORT_ANTEIL if anteil is None else anteil; P = []; Z = []
+    for S in streifen_je_foto:
+        S = np.asarray(S, np.float32); col = np.median(S, 0); n = len(col); h = max(3, int(fenster / px / 2))
+        bg = np.array([np.quantile(col[max(0, i - h):i + h + 1], 0.85) for i in range(n)]); r = 1.0 - col / np.maximum(bg, 1.0)
+        zst = np.zeros(n, np.int8); mitten = []; an = r > senke; i = 0          # 0 hell, 1 dunkel (Strebe), 2 unbestimmt
+        while i < n:
+            if not an[i]: i += 1; continue
+            e = i
+            while e + 1 < n and an[e + 1]: e += 1
+            b = (e - i + 1) * px
+            if b_min <= b <= b_max: zst[i:e + 1] = 1; w_ = r[i:e + 1]; mitten.append(float((np.arange(i, e + 1) * w_).sum() / w_.sum()))
+            elif b > b_max: zst[i:e + 1] = 2
+            i = e + 1
+        P.append(col / max(float(np.percentile(col, 85)), 1.0)); Z.append((zst, mitten))
+    if not P: return [], []
+    nmin = min(len(p) for p in P); P = np.array([p[:nmin] for p in P]); med = np.median(P, 0); k_ = max(3, int(0.6 / px))
+    for j, (zst, _) in enumerate(Z):
+        d = np.convolve(np.abs(P[j] - med), np.ones(k_) / k_, mode="same"); zst[:nmin][d > abweichung] = 2
+    rest = np.array(sorted(m for _, ms in Z for m in ms if m < nmin)); haufen = []
+    while len(rest):                                                           # dichteste Stelle zuerst (keine Kette: Draehte dazwischen verbinden sonst alle Orte)
+        dicht = np.array([(np.abs(rest - m) * px <= tol).sum() for m in rest]); m0 = rest[int(np.argmax(dicht))]
+        sel = np.abs(rest - m0) * px <= tol; haufen.append(list(rest[sel])); rest = rest[~sel]
+    orte = []
+    for hf in haufen:
+        c = int(round(float(np.median(hf)))); t = max(1, int(tol / px)); nd = nh = nu = 0; ms = []; wer = []
+        for j, (zst, mitten) in enumerate(Z):
+            nah = [m for m in mitten if abs(m - c) <= t]
+            if nah and zst[min(int(round(nah[0])), len(zst) - 1)] == 1: nd += 1; ms.append(min(nah, key=lambda m: abs(m - c))); wer.append(j)
+            elif (zst[max(0, c - t):c + t + 1] == 2).any(): nu += 1
+            else: nh += 1
+        if os.environ.get("GALERIE_DEBUG"): print(f"    Ort {c * px:.2f}: Senken {len(hf)}, dunkel {nd} hell {nh} unbestimmt {nu} dunkel in {wer}")
+        if nd >= min_fotos and nd >= anteil * (nd + nh):
+            mm = float(np.median(ms)); orte.append(dict(i=mm, dunkel=nd, hell=nh, unbestimmt=nu, mad=round(float(np.median(np.abs(np.array(ms) - mm))) * px, 3)))
+    orte.sort(key=lambda o: o["i"]); gew = []
+    for o in sorted(orte, key=lambda o: -o["dunkel"]):                       # Doppelkanten derselben Strebe: der staerker belegte Ort gewinnt
+        if all(abs(o["i"] - g["i"]) * px >= ABSTAND_MIN for g in gew): gew.append(o)
+    je = [dict(dunkel=round(float((z == 1).mean()), 3), unbestimmt=round(float((z == 2).mean()), 3)) for z, _ in Z]
+    return sorted(gew, key=lambda o: o["i"]), je
 
 
 def mehrheit(je, min_fotos=3):
@@ -241,6 +295,17 @@ def messen(F, g, KA, fdir, maskdir=None, min_fotos=3, log=print, bilder=None):
         je.append(dict(foto=k["foto"], blick=k["blick"], gsd=k["gsd"], schaerfe=round(k["schaerfe"], 1), frei=None if k["frei"] is None else round(k["frei"], 3),
                        streben=len(us), streben_u=[round(v, 2) for v in us], pfosten=len(up), pfosten_u=[round(v, 2) for v in up]))
     st = mehrheit(je_s, min_fotos); pf = mehrheit(je_p, min_fotos)
+    if gut and not (st and st.get("anzahl")):
+        # 30.11.2026 (Auftrag "uneinig -> Ursache klaeren, nicht raten"): Zahl je Foto uneinig -> Mehrheit JE ORT mit Zustand hell/dunkel/unbestimmt (streben_je_ort)
+        orte, zj = streben_je_ort([k["S"] for k in gut], min_fotos=min_fotos)
+        for e_, z_ in zip(je, zj): e_["streifen_dunkel"] = z_["dunkel"]; e_["streifen_unbestimmt"] = z_["unbestimmt"]
+        zahl = dict(zahlen=(st or {}).get("zahlen"), einig_zahl=(st or {}).get("einig"))
+        if orte:
+            st = dict(anzahl=len(orte), u=[round(u0 + o["i"] * PX, 3) for o in orte], mad=[o["mad"] for o in orte], einig=min(o["dunkel"] for o in orte),
+                      fotos_gut=len(gut), fotos=[k["foto"] for k in gut], methode="je_ort", orte=[{k_: v for k_, v in o.items() if k_ != "i"} for o in orte], **zahl,
+                      ursache="Zahl je Foto uneinig: Endstrebe vor dunklem Steinpfeiler (frontal verschmolzen = unbestimmt), Vordergrund-Verdeckung (Profil weicht vom Median ab = unbestimmt), "
+                              "Draht/Mast (Ort nur in wenigen Fotos dunkel) - je Ort gezaehlt nur in Fotos, die ihn hell oder dunkel ENTSCHEIDEN")
+        else: st = dict(anzahl=None, methode="je_ort", fotos_gut=len(gut), **zahl)
     ph = None
     if not (pf and pf.get("anzahl")) and len(pr_o) >= min_fotos:
         # 30.11.2026 (Koordinator): keine Mehrheit der Zahl im Pfostenband -> Pfosten am OBEREN HOLM zaehlen (unter dem Raehm kein Wandbild dahinter), je Ort Mehrheit

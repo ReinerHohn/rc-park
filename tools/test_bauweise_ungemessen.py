@@ -77,8 +77,11 @@ def main():
     # E ehrliche Rest-Befunde (kein Schoenfaerben): Quelltext setzt dort KEIN Feld
     bt = open(os.path.join(HIER, "bauteile.py")).read()
     i_r = bt.find("def rueckwaende("); i_b = bt.find("def bogen_gewaende_spaet(")
-    pruef("gestalt_quelle" not in bt[i_r:bt.find("\ndef ", i_r + 10)] and "gestalt_quelle" not in bt[i_b:bt.find("\ndef ", i_b + 10)],
-          "E Rueckwand (uebertragene Tiefe) und Gewaende-Band (ein Mosaik) setzen kein Feld - bleiben als Befund rot")
+    seg_b = bt[i_b:bt.find("\ndef ", i_b + 10)]
+    pruef("gestalt_quelle" not in bt[i_r:bt.find("\ndef ", i_r + 10)],
+          "E Rueckwand (uebertragene Tiefe) setzt kein Feld - bleibt als Befund rot")
+    pruef('BS.get("gestalt_quelle")' in seg_b and seg_b.count("gestalt_quelle") <= 3,
+          "E Gewaende-Band setzt das Feld NUR durchgereicht aus der Foto-Steinringmessung (Bedingung BS.get), nie erfunden")
     print(f"test_bauweise_ungemessen: {F} Fehler"); return 1 if F else 0
 
 

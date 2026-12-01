@@ -88,7 +88,9 @@ def ereignisse(zeilen):
             p = _abs(strs[0], basis); fl = args
             if _ok(ret):
                 d = _DECO.search(ret); pz = _dek(d.group(1)) if d else p
-                if name == "creat" or any(f in fl for f in _SCHREIB_FLAGS): out.append((pz, "W"))
+                if name != "creat" and "O_EXCL" not in fl and ("O_APPEND" in fl or ("O_RDWR" in fl and "O_TRUNC" not in fl)):   # O_EXCL = neue Datei (mkstemp)
+                    out += [(pz, "R"), (pz, "W")]      # 30.11.2026: Anhaengen/Aendern an Ort = alter Inhalt bleibt Teil des Ergebnisses -> Lesen vor Schreiben (Cache: kein Eintrag)
+                elif name == "creat" or any(f in fl for f in _SCHREIB_FLAGS): out.append((pz, "W"))
                 elif "O_DIRECTORY" in fl: out.append((pz, "L"))
                 elif "O_PATH" in fl: out.append((pz, "S"))
                 else: out.append((pz, "R"))

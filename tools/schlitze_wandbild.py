@@ -44,6 +44,7 @@ import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import ortsteine as O
 import erkennerkasten_pruefen as EK
+import bestandsschutz as BS
 
 DUNKEL = 0.6          # Loch-Helligkeit hoechstens so viel x Hintergrund (wie loch_gewaende --dunkel)
 HINTERGRUND_M = 1.0   # Fenster fuer die oertliche Hintergrundhelligkeit (m)
@@ -177,49 +178,26 @@ def kandidaten(rgb, bel, aufl, R, bekannt, druck=None, dunkel=DUNKEL, max_flaech
 
 
 def _iou(a, b):
-    """IoU zweier Kaesten (u0, u1, z0, z1) - wie bauteil_bestand_waechter.iou."""
-    i = max(0.0, min(a["u1"], b["u1"]) - max(a["u0"], b["u0"])) * max(0.0, min(a["z1"], b["z1"]) - max(a["z0"], b["z0"]))
-    fa = (a["u1"] - a["u0"]) * (a["z1"] - a["z0"]); fb = (b["u1"] - b["u0"]) * (b["z1"] - b["z0"])
-    return i / max(fa + fb - i, 1e-9)
+    """IoU zweier Kaesten (u0, u1, z0, z1) - tools/bestandsschutz.iou (wie bauteil_bestand_waechter.iou)."""
+    return BS.iou(a, b)
 
 
 def bestand_laden(pfad):
-    """Bestandsbauteile (modelle/<objekt>/bestand/bauteile.json, tools/bauteil_bestand_waechter.py) der Familie fenster -> (liste, audit-ordner des Bestands)."""
-    if not pfad or not os.path.exists(pfad): return [], None
-    try: B = json.load(open(pfad))
-    except Exception: return [], None
-    return [b for b in (B.get("bauteile") or []) if b.get("familie") == "fenster" and all(x in b for x in ("fassade", "u0", "u1", "z0", "z1"))], B.get("audit")
+    """Bestandsbauteile (modelle/<objekt>/bestand/bauteile.json) der Familie fenster -> (liste, audit-ordner des Bestands); generisch tools/bestandsschutz.py."""
+    return BS.bestand_laden(pfad, "fenster")
 
 
 def rueckprojektion_laden(pfad):
-    """Urteile der EINEN Rueckprojektion (tools/rueckprojektion.bauteil, Datei endmodell_tor.json-Form: zonen {name: dict(urteil, befunde, geo|kasten, fassade)})
-    am BESTANDSMODELL -> Liste dict(fassade, u0, u1, z0, z1, urteil, befunde, zone). Zonen ohne Wandkasten (u/z) koennen kein Fenster decken und fallen weg."""
-    if not pfad or not os.path.exists(pfad): return []
-    try: Zs = (json.load(open(pfad)).get("zonen") or {})
-    except Exception: return []
-    out = []
-    for nm, e in (Zs.items() if isinstance(Zs, dict) else []):
-        if not isinstance(e, dict): continue
-        g = e["kasten"] if isinstance(e.get("kasten"), dict) and "u0" in e["kasten"] else (e.get("geo") or {})   # Fensterzone: Kasten ohne Rand (endmodell_tor.fenster_teile)
-        fas = e.get("fassade") or g.get("fassade")
-        if isinstance(g, dict) and fas and all(x in g for x in ("u0", "u1", "z0", "z1")):
-            out.append(dict(fassade=fas, u0=float(g["u0"]), u1=float(g["u1"]), z0=float(g["z0"]), z1=float(g["z1"]), urteil=e.get("urteil"), befunde=list(e.get("befunde") or []), zone=nm))
-    return out
+    """Urteile der EINEN Rueckprojektion am BESTANDSMODELL -> Zonen mit Wandkasten (tools/bestandsschutz.rueckprojektion_laden). Fenster brauchen den Kasten:
+    Zonen nur mit Namen (ohne u) fallen hier weg."""
+    return [z for z in BS.rueckprojektion_laden(pfad) if z["u0"] is not None]
 
 
 def bestand_schutz(k, fid, bestand, rp, iou_min=BESTAND_IOU):
     """BESTANDSSCHUTZ (30.11.2026, Spec Invariante 7 'eine Rueckprojektion entscheidet'): ein Kandidat, den nur eine WEICHE Regel (WEICHE_REGELN: Farbe/Mehrheit)
     verwirft und der ein Fenster des besten Stands deckt (gleiche Fassade, IoU >= iou_min), wird NICHT still verworfen. Verwurf nur, wenn die Rueckprojektion
-    des Bestandsmodells fuer dieses Bauteil 'erfunden' meldet (Befund 'erfunden' oder Urteil ERFUNDEN/NICHT BELEGT). Liefert None (kein Bestandsbauteil) oder
-    dict(bestand=kasten, iou, rueckprojektion=Text, erfunden=bool)."""
-    best = max(((_iou(k, b), b) for b in bestand if b.get("fassade") == fid), default=(0.0, None), key=lambda x: x[0])
-    if best[1] is None or best[0] < iou_min: return None
-    b = best[1]; kb = {x: b[x] for x in ("u0", "u1", "z0", "z1")}
-    tr = max(((_iou(kb, z), z) for z in rp if z["fassade"] == fid), default=(0.0, None), key=lambda x: x[0])
-    if tr[1] is None or tr[0] < iou_min:
-        return dict(bestand=kb, iou=round(best[0], 3), erfunden=False, rueckprojektion="kein Urteil (keine Zone der Rueckprojektion deckt das Bestandsbauteil - nicht gemessen)")
-    z = tr[1]; erf = ("erfunden" in z["befunde"]) or str(z.get("urteil") or "").upper() in ("ERFUNDEN", "NICHT BELEGT")
-    return dict(bestand=kb, iou=round(best[0], 3), erfunden=bool(erf), rueckprojektion=f"Zone {z['zone']}: {z.get('urteil')} {z['befunde']}")
+    des Bestandsmodells fuer dieses Bauteil 'erfunden' meldet. Mechanik generisch in tools/bestandsschutz.schutz (auch linien_bauteile)."""
+    return BS.schutz(k, fid, bestand, rp, iou_min, rp_min=iou_min)
 
 
 def kanten_im_foto(rgb, i0, i1, j0, j1, R, k, dunkel=DUNKEL, ring=(0.15, 0.45)):
@@ -318,7 +296,15 @@ def eintrag(k, n, gesehen, kanten, streuung, npz, fenster_tiefe=0.12):
         import loch_gewaende as LG
         _, t = LG.sweep_werte(npz, None, e)
     except Exception: t = None
+    s_ = None
+    if t is not None:                                                   # 30.11.2026 (Blindpruefung Befund 11, Fenster Sued z 23,6: 0,050 m = EINE Sweep-Stufe -> Strich statt Fenster)
+        import sweep_aufloesung as SA
+        s_ = SA.stufe(npz["w"], npz["gut"])
+        if not SA.aufgeloest(t, s_): e["tiefe_unaufgeloest"] = dict(wert=t, stufe=s_, faktor=SA.AUFLOESUNG_FAKTOR); t = None
     if t is not None: e["tiefe"] = t; e["tiefe_quelle"] = "Ebenen-Sweep: Loch gegen den Wandring (loch_gewaende.sweep_werte)"
+    elif e.get("tiefe_unaufgeloest"):
+        e["tiefe"] = fenster_tiefe; e["tiefe_quelle"] = (f"ANNAHME {fenster_tiefe} m: Sweep-Lochtiefe {e['tiefe_unaufgeloest']['wert']} m liegt unter der Aufloesung "
+                                                          f"({SA.AUFLOESUNG_FAKTOR} x Stufe {s_} m, tools/sweep_aufloesung.py); Bau mindestens Druckmindestmass")
     else: e["tiefe"] = fenster_tiefe; e["tiefe_quelle"] = f"ANNAHME {fenster_tiefe} m (Sweep im Loch nicht messbar); Bau mindestens Druckmindestmass"
     return e
 

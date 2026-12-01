@@ -251,6 +251,7 @@ def _nanmedian(x, f64=False):
 
 
 _NETZ_R = {}
+_NETZ_R0 = {}   # geladenes + skaliertes Netz je Datei (ohne Rahmen), siehe _netz_raster
 def _sonne_dreh(s, grad):
     """Gegenprobe: Sonnenvektor um die Hochachse drehen (falsche Sonne muss schlechter abschneiden als die richtige)."""
     c, s_ = np.cos(np.radians(grad)), np.sin(np.radians(grad)); return np.array([c * s[0] - s_ * s[1], s_ * s[0] + c * s[1], s[2]])
@@ -266,7 +267,10 @@ def _netz_raster(pfad, obj, kk):
     """Netz fuer --raster: laden, skalieren, in den Kamerarahmen schieben (wie _netz), KEINE Abtastung. Einmal je Prozess und Netzstand."""
     s = os.stat(pfad); key = (os.path.abspath(pfad), s.st_mtime_ns, s.st_size, obj.get("stl_massstab", 87), obj.get("zentrierung", "huelle"), json.dumps(kk.get("rahmen_verschiebung")))
     if key not in _NETZ_R:
-        m = trimesh.load(pfad); m.apply_scale(obj.get("stl_massstab", 87) / 1000.0)
+        k0 = key[:5]   # 30.11.2026 Laufzeit: geladenes+skaliertes Netz je Datei behalten, nur die Verschiebung je Kamerarahmen neu (vorher je Foto neu geladen, 2,4 s; gleiche Rechnung)
+        if _NETZ_R0.get("k") != k0:
+            m0 = trimesh.load(pfad); m0.apply_scale(obj.get("stl_massstab", 87) / 1000.0); _NETZ_R0.clear(); _NETZ_R0.update(k=k0, m=m0)
+        m = _NETZ_R0["m"].copy()
         c = m.bounds.mean(0) if obj.get("zentrierung", "huelle") == "huelle" else np.zeros(3)
         m.apply_translation(np.asarray(kk["rahmen_verschiebung"] if "rahmen_verschiebung" in kk else [-c[0], -c[1], -m.bounds[0, 2]], float)); _NETZ_R.clear(); _NETZ_R[key] = m
     return _NETZ_R[key]

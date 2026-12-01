@@ -85,6 +85,21 @@ pruef(abs(xu - XF) <= 0.05 and abs(xo - R) <= 0.01, f"gekappt: x max unten {xu:.
 _, bel2 = BT.rund_kappen(zyl, [dict(theta=0, nx=1.0, ny=0.0, abstand=0.4, z0=0.0, z1=3.0, d=-0.9, r_kreis=R)], 0.0, 0.0, R)
 pruef(bel2 and "verworfen" in bel2[0]["element"], f"Guard: Ebene 0,4 m vor der Achse (< 0,5 r) verworfen ({bel2[0]['element'] if bel2 else None})")
 
+# B2 30.11.2026 (Stufe am Probenende): Kappung endet nur am Ende des Probenbereichs (kein rundes Band darueber) -> bis zum Schaftende
+pruef(all(k.get("offen_oben") is False for k in KAP), f"B2 Kappung mit rundem Band darueber: offen_oben False ({[k.get('offen_oben') for k in KAP]})")
+KO = dict(theta=0, nx=1.0, ny=0.0, abstand=XF, z0=0.0, z1=ZF, d=XF - R, r_kreis=R)
+probe_o = [dict(theta=0, z0=z, z1=z + 1.5, gueltig=True, d=XF - R) for z in np.arange(0.0, ZF - 0.1, 1.5)]
+neu3, bel3 = BT.rund_kappen(zyl, [KO], 0.0, 0.0, R, z_schaft=ZT, probe=probe_o)
+m3 = trimesh.Trimesh(*[np.asarray(a) for a in (neu3.to_mesh().vert_properties[:, :3], neu3.to_mesh().tri_verts)])
+xo3 = m3.vertices[m3.vertices[:, 2] > ZF + 0.6][:, 0].max()
+pruef(abs(xo3 - XF) <= 0.05 and "Schaftende" in bel3[0]["element"], f"B2 Probe endet ohne rundes Band -> Abflachung bis Schaftende: x max oben {xo3:.3f} (Soll {XF}); {bel3[0]['element'][-70:]}")
+neu4, _ = BT.rund_kappen(zyl, [KO], 0.0, 0.0, R, z_schaft=ZT, probe=probe_o + [dict(theta=0, z0=ZF, z1=ZF + 1.5, gueltig=True, d=0.0)])
+m4 = trimesh.Trimesh(*[np.asarray(a) for a in (neu4.to_mesh().vert_properties[:, :3], neu4.to_mesh().tri_verts)])
+pruef(abs(m4.vertices[m4.vertices[:, 2] > ZF + 0.6][:, 0].max() - R) <= 0.01, "B2 Gegenprobe: rundes Band darueber gemessen -> Stufe bleibt (echt)")
+os.environ["KAPPUNG_PROBENENDE"] = "1"; neu5, _ = BT.rund_kappen(zyl, [KO], 0.0, 0.0, R, z_schaft=ZT, probe=probe_o); del os.environ["KAPPUNG_PROBENENDE"]
+m5 = trimesh.Trimesh(*[np.asarray(a) for a in (neu5.to_mesh().vert_properties[:, :3], neu5.to_mesh().tri_verts)])
+pruef(abs(m5.vertices[m5.vertices[:, 2] > ZF + 0.6][:, 0].max() - R) <= 0.01, "B2 ROTE PROBE KAPPUNG_PROBENENDE=1: alte Stufe am Probenende")
+
 # ---- C) Huelle nur als Obergrenze ----
 print("C) rund_aus_huelle.schaft_begrenzen")
 P = [[z, 1.60, 50] for z in np.arange(1.25, 11.3, 0.5)] + [[11.48, 1.60, 50], [11.5, 1.889, 50], [11.899, 1.889, 50], [11.919, 1.60, 50]]

@@ -21,7 +21,7 @@ Ausgaben in --aus: zonen.json, teile/<stl>/, teile/_vereinigt/, mess_<stl>.json 
 Das Objektverzeichnis wird NUR gelesen; teil_fotoform braucht <R0>/modelle/<name>/objekt.json -> Spiegel-Objekt _dv_<obj> (nur objekt.json mit
 absoluten Pfaden, Kameras ueber masstabelle-Ordner des Originals), wird am Ende entfernt.
 """
-import sys, os, json, argparse, shutil, atexit, glob
+import sys, os, re, json, argparse, shutil, atexit, glob
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); TOOLS = os.path.dirname(os.path.dirname(HIER)); R0 = os.path.dirname(TOOLS)
@@ -31,10 +31,12 @@ import bestand_tor as BT
 
 def zonen_bestimmen(od, daten, n, bestand_p):
     """Zonen der Erkennung (audit/neben_details.json) + eingefrorene Bestand-Zonen (Vorrang, gleicher Kasten + Fotosatz wie das Tor)."""
-    Z = BT.zonen_einfrieren(od, daten, n); quelle = {z: "erkennung" for z in Z}
-    B = BT.bestand_lesen(bestand_p) or {}
-    for z, e in (B.get("zonen") or {}).items():
-        if e.get("geo") and e.get("fotos"): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = "bestand (eingefroren)"
+    import zonen_namen_pruefen as ZN
+    Z = BT.zonen_einfrieren(od, daten, n)
+    B = BT.bestand_lesen(bestand_p) or {}; BZ = {z: e for z, e in (B.get("zonen") or {}).items() if e.get("geo") and e.get("fotos")}
+    Z, umb = ZN.zonen_zuordnen(Z, BZ)                                             # 29.11.2026: Zuordnung ueber den Kasten, nicht den Namen
+    quelle = {z: ("bestand (eingefroren)" if z in BZ else "erkennung") for z in Z}
+    for a_, b_ in umb.items(): quelle[b_] = quelle[b_] + f" (erkannt als {a_})"
     return Z, quelle
 
 
@@ -90,7 +92,9 @@ def messen_alle(a, nm_obj, Z, stls):
     zj = json.loads(json.dumps(Z, sort_keys=True, default=str)); code = ("teil_fotoform.py", "foto_diff.py", "bestand_tor.py")
     k_teil = {}
     for nm, p in stls.items():
-        td = os.path.join(td0, nm); k_teil[nm] = SC.frische_schluessel(ein=[p], code=code, werte=dict(stufe="teile", zonen=zj))
+        td = os.path.join(td0, nm)
+        if a.nur_messen and nm not in a.nur_messen.split(","): continue          # 29.11.2026: nur die zu messenden STL schneiden (Bestand-STL 178 MB nicht neu laden)
+        k_teil[nm] = SC.frische_schluessel(ein=[p], code=code, werte=dict(stufe="teile", zonen=zj))
         if not (SC.frisch_oder_weg(td, k_teil[nm], f"{nm}: Zonen-Teile") and glob.glob(os.path.join(td, "*.stl"))):
             n = BT.teile_ausschneiden(p, obj_lok, Z, td); print(f"{nm}: {n} Zonen-Teile ausgeschnitten", flush=True); SC.merken(td, k_teil[nm], dict(stl=p))
     alle_m = a.vereinigt_aus.split(",") if a.vereinigt_aus else sorted(d for d in os.listdir(td0) if d != "_vereinigt" and os.path.isdir(os.path.join(td0, d)))   # alle je geschnittenen Modelle (auch aus parallelen Teillaeufen)
@@ -126,6 +130,51 @@ def messen_alle(a, nm_obj, Z, stls):
             if os.path.exists(q): os.remove(q)
 
 
+def praezision_zone(je, gem):
+    """PRAEZISION EINER ZONE nur ueber die Fotos, in denen das Modell dort ueberhaupt Kanten hat (29.11.2026).
+    Vorher: Mittel der Foto-Praezisionen ueber ALLE Fotos - ein Foto ohne Modellkante (mk_px 0: Schlitz 0,12 m, 7-cm-Gewaende unter der Knickschwelle) zaehlte als
+    Praezision 0 = 'erfundene Form', obwohl dort GAR NICHTS gebaut sichtbar ist (Praezision undefiniert; der F1 0 straft es als fehlende Form ueber den Recall).
+    Befund Kette 1128i fenster_f03/_2: 'P 0,31/0,23' = 15 bzw. 14 Fotos mit mk_px 0; ueber die Fotos MIT Modellkante 0,69/0,58, pixelgewichtet 0,75/0,54 (V3 0,71/0,63).
+    je = teil_fotoform-Eintraege {foto: {praez, mk_px, ...}}, gem = beurteilbare Fotos. Liefert dict(praez, praez_alle, praez_pixel, praez_se, n_mit_kante)."""
+    E = [je[f] for f in gem if isinstance(je.get(f), dict) and "praez" in je[f]]
+    alle = [float(x["praez"]) for x in E]
+    mk = [(float(x["praez"]), float(x.get("mk_px", 1))) for x in E if float(x.get("mk_px", 1)) > 0]   # ohne mk_px (alter Bericht): wie bisher mitzaehlen
+    p = np.array([v for v, _ in mk]); w = np.array([m for _, m in mk])
+    return dict(praez=round(float(p.mean()), 3) if len(p) else None, praez_alle=round(float(np.mean(alle)), 3) if alle else None,
+                praez_pixel=round(float((p * w).sum() / w.sum()), 3) if len(p) and w.sum() > 0 else None,
+                praez_se=round(float(p.std(ddof=1) / np.sqrt(len(p))), 3) if len(p) > 1 else None, n_mit_kante=len(p))
+
+
+def familie_von(zone):
+    """Formfamilie einer Zone = Name ohne Fassaden-/Laufnummer ('fenster_f03_2' -> 'fenster', 'fenster_tuer_f04' -> 'fenster_tuer', 'uhr_f00' -> 'uhr')."""
+    return re.sub(r"_f\d+(_\d+)?$", "", zone)
+
+
+def familien_ausreisser(zonen, modell, k=2.0, min_fotos=3, min_zonen=3):
+    """FAMILIEN-AUSREISSER-TOR (Methode vergleich-am-foto.md Punkt 3, 29.11.2026): gleichartige Zonen am selben Haus vergleichen, ohne Handmodell.
+    Je Zone die Praezision ueber die Fotos MIT Modellkante (praezision_zone). Eine Zone ist AUSREISSER (= Form am Foto nicht belegt, als ANNAHME melden / nicht
+    bauen), wenn ihre Praezision um mehr als k x ihren Standardfehler UND um mehr als 3 x die robuste Streuung der Familie (1,4826 x MAD der anderen Zonen)
+    unter dem Median der ANDEREN Zonen ihrer Familie liegt (>= min_zonen-1 andere Zonen mit Urteil). Zonen mit Modellkanten in < min_fotos Fotos:
+    'nicht belegt' (Form am Foto kaum sichtbar - Praezision nicht beurteilbar, kein Ausreisser-Urteil). Liefert {zone: dict(urteil, praez, familie_median, ...)}."""
+    fam = {}
+    for z, e in zonen.items():
+        m = (e.get("modelle") or {}).get(modell) or {}
+        if m: fam.setdefault(familie_von(z), {})[z] = m
+    out = {}
+    for f, Zs in fam.items():
+        gueltig = {z: m for z, m in Zs.items() if m.get("praez") is not None and (m.get("n_mit_kante") or 0) >= min_fotos}
+        for z, m in Zs.items():
+            if z not in gueltig:
+                out[z] = dict(familie=f, urteil="nicht belegt", grund=f"Modellkanten nur in {m.get('n_mit_kante') or 0} Fotos (< {min_fotos})", praez=m.get("praez")); continue
+            andere = [v["praez"] for y, v in gueltig.items() if y != z]
+            if len(andere) < min_zonen - 1: out[z] = dict(familie=f, urteil="kein Urteil", grund=f"Familie '{f}' hat nur {len(andere)} andere Zonen"); continue
+            med = float(np.median(andere)); mad = 1.4826 * float(np.median(np.abs(np.array(andere) - med))); d = med - m["praez"]; se = m.get("praez_se") or 0.0
+            aus = d > k * se and d > 3.0 * mad
+            out[z] = dict(familie=f, urteil="AUSREISSER" if aus else "passt", praez=m["praez"], praez_alle=m.get("praez_alle"), familie_median=round(med, 3),
+                          abstand=round(d, 3), se=se, mad=round(mad, 3), n_mit_kante=m["n_mit_kante"])
+    return out
+
+
 def auswerten(a, Z, quelle, stls):
     M = {nm: json.load(open(os.path.join(a.aus, f"mess_{nm}.json"))) for nm in stls}
     F = {nm: BT.zonen_f1(m) for nm, m in M.items()}
@@ -150,8 +199,10 @@ def auswerten(a, Z, quelle, stls):
         gem = sorted(set(gem) - set(ausg)); e["maske_ausgeschlossen"] = ausg
         for nm in stls:
             je = (M[nm].get("teile") or {}).get(z) or {}
-            pr = [je[f]["praez"] for f in gem]; rc = [je[f]["recall"] for f in gem]; f1 = [F[nm][z][f] for f in gem]
-            e["modelle"][nm] = dict(f1=round(float(np.mean(f1)), 3) if f1 else None, praez=round(float(np.mean(pr)), 3) if pr else None,
+            rc = [je[f]["recall"] for f in gem]; f1 = [F[nm][z][f] for f in gem]
+            P = praezision_zone(je, gem)
+            e["modelle"][nm] = dict(f1=round(float(np.mean(f1)), 3) if f1 else None, praez=P["praez"], praez_alle=P["praez_alle"], praez_pixel=P["praez_pixel"],
+                                    praez_se=P["praez_se"], n_mit_kante=P["n_mit_kante"],
                                     recall=round(float(np.mean(rc)), 3) if rc else None, f1_je_foto={f: F[nm][z][f] for f in gem},
                                     phantom=z in (M[nm].get("phantom") or []))
             # 29.11.2026 DIE EINE RUECKPROJEKTION (tools/rueckprojektion.bauteil): gute Fotos aus dem gemeinsamen Satz, fehlt/erfunden, Toleranz aus Fotostreuung,
@@ -176,15 +227,21 @@ def auswerten(a, Z, quelle, stls):
                             for nm in list(stls)[1:]}
             e["spanne"] = round(e["modelle"][rang[0]]["f1"] - e["modelle"][rang[-1]]["f1"], 3)
         out["zonen"][z] = e
+    out["familien_ausreisser"] = {nm: familien_ausreisser(out["zonen"], nm, k=a.k, min_fotos=a.min_fotos) for nm in stls}
     json.dump(out, open(os.path.join(a.aus, a.ergebnis_name + ".json"), "w"), indent=1, ensure_ascii=False)
     sm_ = out["stoermaske"]
     zeilen = [f"Stoermaske: {sm_['etikett']}" + (f" - Masken vorhanden {sm_['vorhanden']} von {sm_['von']}{'' if sm_['vollstaendig'] else ' (UNVOLLSTAENDIG: Fotos ohne Maske unmaskiert gemessen)'}" if "von" in sm_ else "")]
     for z, e in sorted(out["zonen"].items(), key=lambda kv: -(kv[1].get("spanne") or 0)):
         mz = f" | Fotos gewertet {e['n_fotos']} / wegen Maske ausgeschlossen {len(e.get('maske_ausgeschlossen') or [])}"
         if "rang" not in e: zeilen.append(f"{z}: kein Urteil ({e['n_fotos']} gemeinsame Fotos, < {a.min_fotos} nach Maske = kein Fotomass){mz}"); continue
+        pz = lambda m: ("-" if m["praez"] is None else f"{m['praez']:.2f}") + f" in {m['n_mit_kante']}/{e['n_fotos']}"     # P nur ueber Fotos mit Modellkante
         gz = lambda m: (lambda G: f", Groesse {G['urteil']} {G['d_m']:+.3f} m" if G and G.get("d_m") is not None else "")(m.get("groesse"))
-        mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {e['modelle'][nm]['praez']:.2f}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''}{gz(e['modelle'][nm])})" for nm in e["rang"])
+        mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {pz(e['modelle'][nm])}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''}{gz(e['modelle'][nm])})" for nm in e["rang"])
         zeilen.append(f"{z}: Sieger {e['sieger']} {'klar' if e['klar'] else 'knapp'} (+{e['abstand_f1']:.3f}, SE {e['se']:.3f}, {e['n_fotos']} Fotos) - {mm}{mz}")
+    zeilen.append("FAMILIEN-AUSREISSER (Praezision nur ueber Fotos mit Modellkante; AUSREISSER = Form am Foto nicht belegt):")
+    for nm, A in out["familien_ausreisser"].items():
+        for z, r in sorted(A.items()):
+            if r["urteil"] in ("AUSREISSER", "nicht belegt"): zeilen.append(f"  {nm} {z}: {r['urteil']} - " + (r.get("grund") or f"P {r['praez']:.2f} gegen Familie '{r['familie']}' {r['familie_median']:.2f} (Abstand {r['abstand']:.2f}, SE {r['se']:.2f}, MAD {r['mad']:.2f})"))
     open(os.path.join(a.aus, a.ergebnis_name + ".txt"), "w").write("\n".join(zeilen) + "\n"); print("\n".join(zeilen))
     return out
 
@@ -202,6 +259,7 @@ def main(argv=None):
     ap.add_argument("--nur_fotosatz", action="store_true", help="Urteil nur auf dem eingefrorenen Fotosatz der Zone (wie bestand_tor); Standard: alle gemeinsam beurteilbaren Fotos")
     ap.add_argument("--vereinigt_aus", help="Komma-Liste der Modelle, deren Zonen-Teile den gemeinsamen Bildbereich bilden (Standard: alle geschnittenen). "
                     "Nur Modelle IM RAHMEN nehmen - ein versetztes Modell blaeht den Bereich auf und verduennt den Recall aller")
+    ap.add_argument("--ecken", action="store_true", help="Ecken-Zonen (bestand_tor.ecken_zonen aus audit/grundkoerper_fotokanten.json) dazunehmen: Gebaeudeecke direkt am Foto (29.11.2026)")
     ap.add_argument("--nur_messen", help="Komma-Liste: nur diese STL messen (paralleler Teillauf im selben --aus; Auswertung nur wenn alle Messungen da sind)")
     ap.add_argument("--stoermaske", choices=["an", "aus"], default=None, help="29.11.2026: Stoermaske (tools/stoer_sicht.py) an|aus fuer A/B; Standard = RCPARK_STOERMASKE bzw. an")
     ap.add_argument("--zonen_modell", help="29.11.2026: Komma-Liste Objektordner (modelle/<obj> mit elemente.json + audit/koerper_auto.json): Zonen aus der gebauten Geometrie "
@@ -225,6 +283,11 @@ def main(argv=None):
         for z, e in neu.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = e["herkunft"]
         print(f"Zonen aus der Modellgeometrie (endmodell_tor.zonen_ableiten): {len(neu)} neu ({', '.join(sorted(neu)[:12])}{' ...' if len(neu) > 12 else ''})", flush=True)
         json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False)
+    if a.ecken and not any(z.startswith("ecke_") for z in Z):
+        EZ, meld = BT.ecken_zonen(od, daten, a.fotos)
+        for m_ in meld: print("  ECKEN:", m_, flush=True)
+        for z, e in EZ.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = "ecke (grundkoerper_fotokanten)"
+        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False); print(f"  ECKEN: {len(EZ)} Ecken-Zonen dazu", flush=True)
     if a.fotos_alle_zonen: a._Z_alle = dict(Z)
     if a.nur_zonen: Z = {z: e for z, e in Z.items() if any(z.startswith(p) for p in a.nur_zonen.split(","))}
     if a.einzelteile:   # 29.11.2026 Zonen je Einzelteil aus der Geometrie (endmodell_tor.einzelteil_zonen), Kaesten aus den genannten STL, fuer alle Modelle gleich

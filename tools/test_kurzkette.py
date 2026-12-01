@@ -37,6 +37,18 @@ def main():
     os.remove(KK.ergebnis_pfad(head, W)); rc, _ = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE, f"A ROT-Probe Ergebnis nur zu anderem Commit: rc {rc}")
     json.dump(dict(gruen=True, rot=[], zeit="x", dauer_min=6.1), open(KK.ergebnis_pfad(head, W), "w"))
     rc, t = KK.sperre(repo, W); pruef(rc == 0 and "gruen" in t, f"B gruenes Ergebnis zum HEAD: rc {rc}")
+    # Rueckschritt-Sperre (Nutzer 01.12.: "Alle Rueckschritte muessen bearbeitet werden. Erst dann darf ein neuer Loop laufen.")
+    bf = os.path.join(d, "befunde.json"); lang = "RUECKSCHRITT 1201a: BAUTEIL linie_band f00 (Nord, u +3.98, z 2.73) fehlt gegenueber Bestand " + "x" * 300
+    def befunde(st): json.dump(dict(befunde=[dict(id="TOR1", quelle="tor", status=st, text=lang), dict(id="B1", quelle="blindpruefer", status="offen", text="y")]), open(bf, "w"))
+    os.environ["RCPARK_BEFUNDE"] = bf
+    for st in ("offen", "in_arbeit"):
+        befunde(st); rc, t = KK.sperre(repo, W)
+        pruef(rc == KK.RC_SPERRE and "RUECKSCHRITT-SPERRE" in t and lang in t, f"A ROT-Probe Tor-Befund '{st}' sperrt, Zeile ungekuerzt: rc {rc}")
+    os.environ["RCPARK_KURZKETTE_NOTAUS"] = "Test"; rc, t = KK.sperre(repo, W); os.environ.pop("RCPARK_KURZKETTE_NOTAUS")
+    pruef(rc == KK.RC_SPERRE and "RUECKSCHRITT-SPERRE" in t, f"A ROT-Probe Notausstieg umgeht Rueckschritt-Sperre nicht: rc {rc}")
+    for st in ("gebaut", "widerlegt"):
+        befunde(st); rc, t = KK.sperre(repo, W); pruef(rc == 0, f"B Tor-Befund '{st}' (Nicht-Tor-Befund offen) gibt frei: rc {rc}")
+    os.environ.pop("RCPARK_BEFUNDE")
     open(os.path.join(repo, "tools", "x.py"), "a").write("B = 2\n")
     rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "uncommittete" in t, f"A ROT-Probe uncommittete Aenderung unter tools/: rc {rc}")
     pruef(KK.codestand(repo)["geaendert"] == ["tools/x.py"], f"A Dateiname vollstaendig (Porcelain nicht gestrippt): {KK.codestand(repo)['geaendert']}")

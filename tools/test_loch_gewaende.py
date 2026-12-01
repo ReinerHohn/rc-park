@@ -15,6 +15,9 @@ Je Fall des Befunds ein Teil (audit/neben_detail_*.jpg des Laufs 1122o):
 """
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# 29.11.2026: Standard ist jetzt RCPARK_GEWAENDE_BAUART=auto (Messung entscheidet, tools/test_gewaende_bauart.py). Diese Faelle pruefen die Mechanik des ERHABENEN
+# Gewaendes (Rundkoerper-Anhebung, Abtrag vor dem Gewaende) an Eintraegen ohne Bauart-Messung -> erhaben fest (A/B-Wert).
+os.environ["RCPARK_GEWAENDE_BAUART"] = "erhaben"
 from pfade import temp_ordner
 import loch_gewaende as LG
 

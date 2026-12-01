@@ -59,7 +59,7 @@ def main():
             for i, h in enumerate((100.0, 200.0)):                       # mm im Druck -> 8,7 m / 17,4 m
                 b = trimesh.creation.box(extents=[50, 50, h]); b.apply_translation([0, 0, h / 2]); pf.append(os.path.join(d, f"s{i}.stl")); b.export(pf[-1])
             aus = os.path.join(d, "v.html"); alt = sys.argv
-            sys.argv = ["x", os.path.join(od, "objekt.json"), aus, "--ohne_dom1", "--stand", f"Bestand A|{pf[0]}|Bestandsordner", "--stand", f"Lauf B|{pf[1]}|Kettenlauf", "--stand_start", "1", "--stand_hinweis", "kommt"]
+            sys.argv = ["x", os.path.join(od, "objekt.json"), aus, "--ohne_dom1", "--ohne_cache", "--stand", f"Bestand A|{pf[0]}|Bestandsordner", "--stand", f"Lauf B|{pf[1]}|Kettenlauf", "--stand_start", "1", "--stand_hinweis", "kommt"]
             try:
                 import io, contextlib
                 with contextlib.redirect_stdout(io.StringIO()): rc = V.main()

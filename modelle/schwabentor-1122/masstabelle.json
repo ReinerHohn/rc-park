@@ -109,6 +109,24 @@
    "auto_id": "umriss-eigen__IMG_20261106_113231-3",
    "text": "Modell hoeher (zu hoch / erfunden): -1.04 m ueber 1.18 m bei [3.21, 21.46, 27.75] (Foto eigen__IMG_20261106_113231)",
    "naechster_schritt": "am Bild audit/umriss_<foto>.jpg pruefen; echt = messen und bauen, Verdecker = verwerfen"
+  },
+  {
+   "datum": "2026-12-01",
+   "wer": "maschinell (Bestand-Tor 1201a)",
+   "text": "Galerie Nord f00_vb0: 'keine Konsolen', punkte_zwischen nicht gemessen (seit Stand 26.11.). Ursache ebenen_masse: Konsolenlinie z 10,49 (7 Stuecke, 4,30 m) galt als Kastenkante -> Kasten ab 10,49. Fix konsolenreihe + stuecke_teilen + flache Schein-Knagge: Kasten 10,73, 6 Konsolen, 3 Pfosten, Bruestung offen, punkte_zwischen 49370 (Foto 113130: 6 Konsolen, 3 Pfosten)",
+   "naechster_schritt": "voller Lauf --ab bauplan_ebenen_masse als Bestaetigung; Bild neben_detail_vorbau_f00 gegen Bestand"
+  },
+  {
+   "datum": "2026-12-01",
+   "wer": "maschinell (Bestand-Tor 1201a)",
+   "text": "Relief w01 'w01_foto hinter Vorbau' belegt 0,98 -> 0,0 m2: Bestand-Koerper lag bei f00 u 2,55..3,35, z 14,4..15,9 = Wandgemaelde hinter der Galerie (Foto 113130: flach gemalt, Mann mit Hut). Bestandswert = Scheinrelief, kein Gestaltverlust. Nebenbefund: Vordach seit 30.11. rechts 1,33 m kuerzer als die Galerie (vordach_profil traufenden.rechts -1,325, u1 3,105 statt ~4,9; Foto: Dach ueberragt die Galerie beidseits)",
+   "naechster_schritt": "Bestandseintrag Relief w01 nur mit Nutzerfreigabe neu anlegen (nicht lockern); Vordach rechts: Ursache in vordach_profil (unsymmetrisch 30.11.) -> eigener Agent"
+  },
+  {
+   "datum": "2026-12-01",
+   "wer": "maschinell (Bestand-Tor 1201a)",
+   "text": "Gesims Nord f00 Hoehe 0,92 -> 0,28 m: Bestand-Gesims z 26,89..27,81 war von f01 (Sued) uebertragen (ANNAHME, linien_auto 'uebertragen': 'f01'). Foto 113015 (frontal): EIN schmales Band unter der Uhr, foto_mass M-eigen__IMG_20261106_113015-001 Hoehe 0,24 +-0,05 m; darunter glatter Putz bis z 26,5 (M-...-002). Kette 1201a 0,28 m aus 43 Fotos = richtig",
+   "naechster_schritt": "Bestandseintrag Gesims f00 z 26,89 (0,92 m) mit Nutzerfreigabe durch gemessenes Band ersetzen; kein Lockern"
   }
  ]
 }

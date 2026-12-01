@@ -215,6 +215,15 @@
    "wirkung": "Konsolen-Konflikt und Beleg-Schwelle",
    "herleitung": "tools/ebenen_masse.py:konsolen_konsistenz"
   },
+  "tools/ebenen_masse.py:KONSOLE_B": {
+   "klasse": "B",
+   "wert": [
+    0.15,
+    0.9
+   ],
+   "beleg": "ANNAHME (seit 24.11. als Literal im Konsolenfilter, 01.12. benannt): Breite eines Konsolen-Stuecks auf der Konsolenlinie. Laufwerte 1122/1201a: Rohstuecke 0,40-0,75 m, Kerne 0,13-0,33 m; Obergrenze 0,9 < 0,6 x Konsolenabstand 1,56; sollte aus dem Konsolenabstand hergeleitet werden. Wirkt auch in konsolenreihe (Linie mehrheitlich aus Stuecken dieser Breite = Konsolenreihe, keine Kastenkante) und stuecke_teilen",
+   "wirkung": "Konsolen-Stuecke, Kastenunterkante (Konsolenreihe), Teilung breiter Stuecke"
+  },
   "tools/hoehen_angleich.py:TT_VERSATZ": {
    "klasse": "A",
    "wert": 0.3,
@@ -1259,6 +1268,24 @@
    "wirkung": "nur Bericht/Urteil kette_grenze (rc 0/4), kein Kettentor, keine Gestalt",
    "herleitung": "tools/kette_grenze.py:toleranz_aus_daten"
   },
+  "tools/ablaufplaner.py:EPS": {
+   "klasse": "A",
+   "wert": 1e-06,
+   "beleg": "Rechengenauigkeit beim Vergleich von Zeitpunkten (Sekunden als float-Summen); Definitionsgroesse, weit unter jeder Stufendauer (>= 0 s, ganze Sekunden)",
+   "wirkung": "nur Simulation/Pruefung des Ablaufplans, kein Kettentor, keine Gestalt"
+  },
+  "tools/ablaufplaner.py:RAM_MB": {
+   "klasse": "B",
+   "wert": 13000,
+   "beleg": "Spec Doku/projekt/pipeline/planer.md 'RAM ~13 GB buchbar' (15 GB Rechner minus Kette/System; kette_grenze RAM_MB 15360, stufen_parallel KETTE_SELBST_MB 1500)",
+   "wirkung": "nur Simulation des Ablaufplans (RAM-Budget), kein Kettentor, keine Gestalt"
+  },
+  "tools/ablaufplaner.py:ANNAHME_RAM_MB": {
+   "klasse": "B",
+   "wert": 1000,
+   "beleg": "ANNAHME 30.11.: RAM-Bedarf von Stufen ohne Messung (kuerzer als Probenabstand ~10 s, nicht in stufen_bedarf.json); im Paket als 'ANNAHME' gekennzeichnet",
+   "wirkung": "nur Simulation des Ablaufplans, kein Kettentor, keine Gestalt"
+  },
   "tools/stufen_ort.py:POD_STREUUNG": {
    "klasse": "B",
    "wert": 0.05,
@@ -1414,6 +1441,97 @@
    "wert": 0.01,
    "beleg": "Messung 29.11.2026: 2 cm (Flaechenmittel) verlor die Pfeilspitze (test_uhr_variante Teil 8 rot), 1 cm = Raster der Einzelfoto-Masken",
    "wirkung": "punkte_mass: Messraster je Foto"
+  },
+  "tools/zylinder_oeffnung_mass.py:DUNKEL": {
+   "klasse": "B",
+   "wert": 0.27,
+   "beleg": "Messung 30.11.2026 Tuer f04 (3 Abwicklungen 113536/114122/153337): Tuerblatt 0,10-0,20, Sandstein-Gewaende 0,35-0,45, Putz 1,0 der Wandhelligkeit -> Schwelle zwischen Blatt und Gewaende",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:GEWAENDE": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Messung 30.11.2026 Tuer f04: Gewaende 0,35-0,45, Putz 1,0 -> Band am Loch unter 0,6 = Gewaende (Mitte zwischen beiden Stufen)",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:COS_MIN": {
+   "klasse": "B",
+   "wert": 0.55,
+   "beleg": "ANNAHME 30.11.: steilster zugelassener Blick 56 Grad; bei abgeflachtem Rundkoerper (dr bis -0,3 m) verschiebt ein flacherer Blick die Kante um > 0,4 m",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:EINIG": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 30.11. wie galerie_punkte.PFOSTEN_ORT_ANTEIL: Mehrheit klar ueber Gleichstand",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "Messung 30.11.2026 Tuer f04: Restfehler der Kantengeraden der einigen Fotos 0,002-0,009 m (Gewaende, linke Lochkante); 0,04 m = 4 Zellen bei 1 cm",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:SPREIZ_MIN": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME 30.11.: tan-Spreizung 0,4 (22 Grad) -> Tiefe auf ~5 cm bei 2 cm Kantenrauschen; f04 hatte -0,79..1,2",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:ORT_TOL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Messung 30.11.2026 vorbau_f00: Streuung je Strebe ueber 39 Fotos 0,01-0,02 m (MAD), Strebenabstand 1,5 m; 0,25 m trennt Orte sicher",
+   "wirkung": "nur Erkennung in galerie_punkte.streben_je_ort (Zustand je Foto/Ort); Gestalt nur ueber die Mehrheit je Ort >= 3 Fotos, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/galerie_punkte.py:VERDECKT_ABW": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "Messung 30.11.2026 vorbau_f00: 0,25 machte bis 35 von 39 Fotos 'unbestimmt'; 0,4/0,5 liess die vom Nachbarhaus verdeckten Fotos (113029, od_07) als 'dunkel' zaehlen; 0,30/0,35 trennen (Kontrollbild gal_streifen.jpg)",
+   "wirkung": "nur Erkennung in galerie_punkte.streben_je_ort (Zustand je Foto/Ort); Gestalt nur ueber die Mehrheit je Ort >= 3 Fotos, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Projektregel: Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md KERNMETHODE)",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass (Kanten je Foto, Mehrheit >= 3 Fotos); Gestalt nur ueber die triangulierten Kanten, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:SEKTOR_GRAD": {
+   "klasse": "B",
+   "wert": 60.0,
+   "beleg": "Herleitung 30.11.: COS_MIN 0,55 laesst je Foto ~ +-56 Grad Mantel zu; 60-Grad-Sektoren = je Sektor eigene frontale Fotos",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:SCHLITZ_B": {
+   "klasse": "B",
+   "wert": [
+    0.06,
+    0.45
+   ],
+   "beleg": "Messung V3/Westwand (foto_mass M-114039): Schlitzbreiten 0,12-0,25 m; Grenzen halbe/doppelte Werte",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:SCHLITZ_H": {
+   "klasse": "B",
+   "wert": [
+    0.25,
+    2.6
+   ],
+   "beleg": "Messung V3 (zyl_treppenturm.json, M-od_15-001): Schlitzhoehen 0,5-2,42 m; Grenzen halbe Mindesthoehe / +7 %",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/zylinder_oeffnung_mass.py:ORT_TOL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Herleitung 30.11.: Lageversatz eines Schlitzes je Foto dr*tan bei Laibung <= 0,3 m und tan <= 1 -> <= 0,3 m; Schlitzabstand am Turm > 1 m",
+   "wirkung": "nur Auswahl/Erkennung in zylinder_oeffnung_mass --art schlitz (Schlitze je Foto, Ort aus >= 3 Fotos); Gestalt nur ueber die Fotomehrheit je Ort, Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/bauteile.py:SCHLITZ_TIEFE": {
+   "klasse": "C",
+   "wert": 0.3,
+   "beleg": "ANNAHME 30.11.: Laibung der Schlitze im Foto nicht messbar (nur dunkel); 0,3 m = 3,4 mm bei 1:87 sichtbar dunkel und druckbar",
+   "wirkung": "nur Einschnitt-Tiefe hinter dem Mantel; Lage/Breite/Hoehe aus Fotos (zylinder_schlitze.json)",
+   "herleitung": "tools/bauteile.py:zylinder_schlitze_spaet"
   },
   "tools/galerie_punkte.py:BLICK_MIN": {
    "klasse": "B",
@@ -2227,6 +2345,381 @@
    "wert": 0.05,
    "beleg": "ANNAHME 30.11.: Kurzkette misst 3 statt 8 Fotos je Zone; Lauf 1130b vs Kurzkette fenster_tuer_f04 0.282 vs 0.269 (Streuung 0.013). Sollte aus der Streuung der Fotohaelften je Zone folgen",
    "wirkung": "Kurzketten-Sperre: geerbter F1-Rueckschritt gilt als neu, wenn tiefer als Stand - F1_TOL; keine Wirkung auf die Gestalt"
+  },
+  "tools/linien_bauteile.py:STUFE_UNTER": {
+   "klasse": "B",
+   "wert": [
+    0.2,
+    0.6
+   ],
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 10): Streifen 0,2-0,6 m unter einem Einzelkanten-Band; echte Baender haben dort Wand (Sweep ~0), das Platten-Band f01 z 2,34 stand 0,18-0,22 m vor",
+   "wirkung": "Band wird verworfen (Wandstufe statt Band), baut nichts Neues"
+  },
+  "tools/linien_bauteile.py:STUFE_ANTEIL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 10): Sweep-Median darunter >= 1,0 x Ausladung = die Wand selbst steht vor",
+   "wirkung": "Veto gegen Einzelkanten-Baender"
+  },
+  "tools/linien_bauteile.py:KOPF_VETO_SIGMA": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2 Sigma der Parallaxe-Streuung (Blindpruefung wand1 30.11.2026 Befund 12: Kopf f03 u -0,4 Parallaxe -0,049 +- 0,003 aus 33 Fotos)",
+   "wirkung": "Balkenkopf aus dem Sweep wird verworfen, wenn die Mehrfoto-Parallaxe ihn sicher hinter dem Druckmass sieht"
+  },
+  "tools/sweep_aufloesung.py:AUFLOESUNG_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 11/5): Differenz von genau einer Sweep-Stufe (0,05 m) ist Quantisierung, kein Mass",
+   "wirkung": "Fenstertiefe/Ortstein-Vorsprung: darunter Teilstufen-Mittel bzw. ANNAHME-Rueckfall"
+  },
+  "tools/sweep_aufloesung.py:TRIMM": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "getrimmtes Mittel 10 %/10 % (Standard robuste Statistik)",
+   "wirkung": "Teilstufen-Differenz der Sweep-Tiefe"
+  },
+  "tools/ortsteine.py:FAMILIE_MIN": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Formfamilie aus >= 3 (CLAUDE.md Kernmethode)",
+   "wirkung": "ungemessene Ortsteinkante erbt den Median-Vorsprung gemessener Kanten"
+  },
+  "tools/ortsteine.py:BLAU_MIN": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "alter fester Wert, jetzt gegen den Farbstich des Bildes gemessen (Blindpruefung wand1 30.11.2026 Befund 3)",
+   "wirkung": "Himmel/blaue Flaeche in der Stein-Putz-Karte"
+  },
+  "tools/ortsteine.py:STICH_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 3): Himmel hat (B-R)/S 0,2-0,4 und bleibt blau, Schattenputz unter Blauhimmel ~0,05",
+   "wirkung": "hoechster ausgeglichener Blaustich"
+  },
+  "tools/ortsteine.py:STICH_HELL_Q": {
+   "klasse": "B",
+   "wert": 50,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 3): hellere Haelfte der Datenzellen = Putz",
+   "wirkung": "Farbstich-Schaetzung je Wandbild"
+  },
+  "tools/quader_raster.py:BOSSEN_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 30.11. (Blindpruefung wand1 30.11.2026 Befund 4): gemessen 71-93 % gewoelbte Steine auf den Mono-Waenden",
+   "wirkung": "Feld traegt Bossenkissen"
+  },
+  "tools/quader_raster.py:BOSSEN_MIN_STEINE": {
+   "klasse": "B",
+   "wert": 10,
+   "beleg": "ANNAHME 30.11.: Mehrheit nur ueber >= 10 messbare Steine",
+   "wirkung": "Formfamilie Bossen"
+  },
+  "tools/quader_raster.py:BOSSEN_MIN_M": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "1-cm-Raster der Feinrechnung: darunter Rauschen",
+   "wirkung": "Feld-Median der Woelbung fuer Bossen"
+  },
+  "tools/quader_raster.py:BOSSEN_RAND": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 30.11.: Kuppe ueber den ganzen Stein, Hoehe so skaliert, dass Mitte-Rand = gemessene Woelbung",
+   "wirkung": "Form des Bossenkissens"
+  },
+  "tools/schlitze_wandbild.py:eintrag.fenster_tiefe": {
+   "klasse": "B",
+   "wert": 0.12,
+   "beleg": "ANNAHME (kein Fotomass): Laibungstiefe kleiner Oeffnungen, wenn der Sweep im Loch nichts misst oder nur eine Sweep-Stufe (0,05 m) sieht (30.11. Blindpruefung Befund 11, Fenster f01 u -0,63..0,27: Sweep 0,05 = 1 Stufe; laibung_aus_fotos 7 Fotos T 0,03 +- 2,1 unplausibel). Sollte aus feinerem Zonen-Sweep oder Schraegfoto-Laibung kommen",
+   "wirkung": "Lochtiefe (Schnitttiefe) kleiner Fenster/Schlitze in bauteile.fenster_aus_json; laibung_aus_fotos ueberschreibt, sobald messbar"
+  },
+  "tools/linien_bauteile.py:SUCH_KLEIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 30.11. (Befund 12): Parallaxe-Versatz eines 0,15-m-Kopfes bei Spanne ~1 ist ~0,15 m < 0,25 m; zweiter Versuch nur, wenn das grosse Fenster (0,45) < MIN_FOTOS Fotos deckt",
+   "wirkung": "Parallaxe-Messung einzelner Koepfe am Bildrand/neben Verdeckung; Einzelkopf wird nur mit belegter Parallaxe gebaut"
+  },
+  "tools/linien_bauteile.py:DURCHGANG_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "gemessen 30.11. Schwabentor (Einzelfoto-Orthos fassade_fein, Median ueber die Fotos, Skript /tmp/.../durchgang_probe.py -> linien_bauteile.durchgang_im_foto): gemalte Inschrift/Heiligenschein Sued f01 z 18,02 0,38 (9 Fotos), Bild z 17,60 0,43; echte Kanten Kupferleiste 18,73 0,91 / 19,20 0,93, Gesims f01 0,72/0,80, f00 0,85/0,83, Verdachung f00 0,57, f01 22,57 0,70, Band f03 0,59, Gesims f03 0,53; Mitte zwischen 0,43 und 0,53. Bild /media/oem/rcdaten/tmp/zonen_vb_1130/linien_f01.jpg",
+   "wirkung": "nur kappa-Ausladung (ohne Sweep-Beleg) an unterbrochener Kante -> 'unterbrochen' (nicht bauen, nicht uebertragen); Gestalt nur kleiner/weg"
+  },
+  "tools/linien_bauteile.py:DURCHGANG_BLOCK": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Rechenraster: 5-cm-Bloecke fuer die Spaltenmittel des Sprungs (DURCHGANG_MIN zaehlt den Anteil dieser Bloecke). Eintrag als blanke Zahl aus Zweig zonen-verdachung-bogen-1130 (WIP 9a2e41820) liess schwellen_beleg.py abstuerzen (AttributeError) -> merge_sperre immer gesperrt; bei Integration 01.12. aus dem Code-Kommentar nachgetragen",
+   "wirkung": "Aufloesung der Durchgangs-Messung, keine Gestalt"
+  },
+  "tools/bogen_gewaende.py:STEIN_TOL": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "30.11. Nordtor f00: Ring je Einzelfoto 13/13 Fotos innerhalb +- 0,06 m des Wandbild-Rings (Ausrichtung ~1-3 cm + Kantenlage); wie Test BAND +- 0,06 in tests/test_bogen_gewaende.py",
+   "wirkung": "Foto zaehlt nur bei Lage innen/aussen +- STEIN_TOL fuer die Mehrheit; uneinig -> Steinring nicht gebaut"
+  },
+  "tools/bogen_gewaende.py:STEIN_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "echte Mehrheit = oeffnung_bauart.MEHRHEIT_MIN_FOTOS (2 x 3 - 1). Eintrag als blanke Zahl aus Zweig zonen-verdachung-bogen-1130 (WIP 9a2e41820) liess schwellen_beleg.py abstuerzen (AttributeError) -> merge_sperre immer gesperrt; bei Integration 01.12. aus dem Code-Kommentar nachgetragen",
+   "wirkung": "Steinring nur gebaut, wenn >= 5 Einzelfotos innerhalb STEIN_TOL uebereinstimmen"
+  },
+  "tools/bogen_gewaende.py:STEIN_RING_MIN": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "30.11. f00: kuerzere Ringe sind Lagerfuge/Rahmenkante (Code-Kommentar). Eintrag als blanke Zahl aus Zweig zonen-verdachung-bogen-1130 (WIP 9a2e41820) liess schwellen_beleg.py abstuerzen (AttributeError) -> merge_sperre immer gesperrt; bei Integration 01.12. aus dem Code-Kommentar nachgetragen",
+   "wirkung": "Mindestbreite des Steinrings; darunter kein Steinring gebaut"
+  },
+  "tools/bogen_gewaende.py:STEIN_DMAX": {
+   "klasse": "B",
+   "wert": 1.4,
+   "beleg": "30.11. Wandbild Nord f00 (ringe_f00.jpg): Bogensteine reichen ~0,9 m vom lichten Umriss, Kontrastring 0,2 m dahinter -> Suchbereich 1,4 m. Eintrag als blanke Zahl aus Zweig zonen-verdachung-bogen-1130 (WIP 9a2e41820) liess schwellen_beleg.py abstuerzen (AttributeError) -> merge_sperre immer gesperrt; bei Integration 01.12. aus dem Code-Kommentar nachgetragen",
+   "wirkung": "Suchbereich des Steinrings vom lichten Umriss; zu klein = Ring nicht gefunden (nicht gebaut)"
+  },
+  "tools/durchfahrt_innen_fotos.py:KAMERA_NCC_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "30.11. Schwabentor f00: alle 17 Kameras hinein NCC 0,37-0,49 (Median an z*); Grenze unter der Streuung, faengt nur deutlich verschobene Kameras",
+   "wirkung": "Kamera mit NCC darunter faellt aus dem Sweep (Beleg ausgeschlossen)"
+  },
+  "tools/durchfahrt_innen_fotos.py:SICHER": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 30.11.: Minimum deutlich unter dem Median der Kostenkurve; synthetisch (Test A/B) gruen, real f00 618 sichere Zellen",
+   "wirkung": "Referenzpixel zaehlt nur bei klarem Minimum"
+  },
+  "tools/durchfahrt_innen_fotos.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 30.11.: Bogenlinie +- 0,2 m (Zellraster 0,1 m, Hoehenschritt 0,05 m, Kantenlage)",
+   "wirkung": "bogenhaft vs. ueber dem Bogen"
+  },
+  "tools/durchfahrt_innen_fotos.py:MIN_ZELLEN": {
+   "klasse": "B",
+   "wert": 40,
+   "beleg": "ANNAHME 30.11.: Urteil erst ab 40 sicheren Zellen (0,4 m2); f01 real 17 -> keine Messung",
+   "wirkung": "darunter keine Messung, Fotoauftrag"
+  },
+  "tools/durchfahrt_innen_fotos.py:TEX_MIN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "30.11.: ohne CLAHE + TEX_MIN fand f00 keine Decke (dunkle Balken textur-los); mit CLAHE 618 sichere Zellen",
+   "wirkung": "Referenzfleck ohne Textur traegt keine Tiefe"
+  },
+  "tools/drehkoerper_profil_tor.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 30.11.2026 Dach-Agent (Blindpruefung): Profilabweichung Modell gegen Fotoprofil mind. 8 cm = Silhouettenraster 5 cm + Kameralage (drehprofil_punkte TOL_Z 0,10, Bauch-MAD 0,05); sollte aus MAD der Profilpunkte je Hoehe folgen",
+   "wirkung": "nur Tor (ROT/GRUEN), keine Gestalt"
+  },
+  "tools/drehkoerper_profil_tor.py:TOL_REL": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 30.11.2026: 8 % des Fotoradius (Breitenstreuung guter Fotos 2-5 %; Median-Radius n-Eck/rund bis cos(pi/8) = 0,92)",
+   "wirkung": "nur Tor (ROT/GRUEN)"
+  },
+  "tools/drehkoerper_profil_tor.py:STUFE_M2": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "ANNAHME 30.11.2026: waagrechte Flaeche im Profilband eines Drehkoerpers ist eine Naht (gemessen: alter Laternenbau 0,005 m2, wand1 0,12 m2, neuer Bau 0)",
+   "wirkung": "nur Tor (ROT/GRUEN)"
+  },
+  "tools/loch_gewaende.py:LOCH_TIEFE_MIN": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "Streifen einer Lochvergroesserung gilt als Loch, wenn der Ebenen-Sweep ihn >= 0,04 m hinter dem Wandring zeigt: ueber WAND_TOL (0,03) + Sweep-Streuung; 29.11. Teilbau 085535: f03-Fugenstreifen +0,00 (Malkante), f01 links 0,10, f01 rechts 0,05 = Loch f01 selbst (sweep_werte 0,05); sollte aus der Sweep-Streuung im Wandring folgen",
+   "wirkung": "Vorderkanten-Vergroesserung des Lochs ja/nein (TIEFENBELEG)"
+  },
+  "tools/loch_gewaende.py:WAND_TOL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "Streifen innerhalb +-0,03 m der Wand = Wandebene -> MALKANTE (Farb-/Fugenkante); = SEITE_TOL, Sweep auf glattem Sandstein streut < 0,01 (f03 085535: Streifen +0,00, gut 99 %); sollte aus der Sweep-Streuung im Wandring folgen",
+   "wirkung": "Urteil Malkante statt 'Tiefe nicht belegt'"
+  },
+  "tools/loch_gewaende.py:LAIBUNG_SCHAERFE": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "laibung_aus_fotos: Abweichung Hinterkante-Vorderkante bei T* +- 0,10 m mindestens 2 x der Abweichung bei T* (deutliches Minimum); synthetisch Laibung 0,30: 0,32/0,28 klar, buendiges Fenster: Minimum am Gitterrand; sollte aus der Fotowinkel-Verteilung (k x 0,10 gegen SEITE_TOL) folgen",
+   "wirkung": "Laibungstiefe aus Fotokanten ja/nein ('kein Fotomass')"
+  },
+  "tools/loch_gewaende.py:SCHRAEG_K_MIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "laibung_aus_schraegfotos: Foto zaehlt erst ab tan(Blickwinkel) 0,25 quer zur Kante - Laibung 0,10 m erscheint dann >= 2,5 cm breit (5 Abtastschritte zu 5 mm), darunter verschwindet das Band in der Kantenbreite; synthetisch 0,30 m: 0,28/0,283/0,28; sollte aus Abtastweite/SEITE_TOL folgen",
+   "wirkung": "Foto fuer die Laibungsbreite ja/nein"
+  },
+  "tools/loch_gewaende.py:SCHRAEG_K_MAX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ueber tan 2 (63 Grad) Streifblick: Band k x T laeuft ueber 60 % der Lochbreite hinaus, Gitter/Gegenlaibung werden Innenkante; f01 29.11. mit k 4-11: Einzeltiefen 0,04-0,12 statt 0,2-0,3; sollte aus Lochbreite/T_max folgen",
+   "wirkung": "Foto fuer die Laibungsbreite ja/nein"
+  },
+  "tools/loch_gewaende.py:LAIBUNG_TOL": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "Einzeltiefen der Schraegfotos einig auf +-0,04 m: Kantenlage +-SEITE_TOL (0,03) geteilt durch k ~ 1 plus Ausrichtung; f01 links 4/5 Streuung 0,022, oben 6/10 0,032; sollte aus SEITE_TOL/k je Foto folgen",
+   "wirkung": "Laibungstiefe aus Schraegfotos gilt / uneinig"
+  },
+  "tools/loch_gewaende.py:LAIBUNG_T_MAX": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "tiefste gesuchte Laibung 0,8 m (Mauerstaerke Stadttor-Obergeschoss; nischen_fenster plausibel bis 1,0); nur Suchbereich, kein Urteil",
+   "wirkung": "Suchbereich der Innenkante"
+  },
+  "tools/loch_gewaende.py:GEWAENDE_VOR_MIN": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Rahmung gilt als vorstehend ab 2 cm Sweep-Abstand (wie sweep_werte: Gewaendehoehe erst ab 0,02 plausibel); wirksam ist max(0,02, halber Sweep-Schritt) - Schwabentor-Sweep in 0,05-m-Schritten -> 0,025; 29.11. Teilbau 085535: f01, f03 unten/Mitte +0,00 (buendig), f03 oben/f04 -0,05 (nicht belegt); sollte aus der Sweep-Streuung im Wandring folgen",
+   "wirkung": "Bauart der Rahmung erhaben/buendig (RCPARK_GEWAENDE_BAUART=auto)"
+  },
+  "tools/loch_gewaende.py:GEWAENDE_STREU_MAX": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "Interquartil der Sweep-Tiefe im Gewaende hoechstens 0,08 m (1,5 Sweep-Schritte), sonst uneinig; 085535: IQR 0,00-0,05 an allen 5 Oeffnungen, synthetisch Streuung 0,15 -> IQR 0,20 = uneinig; sollte aus dem Sweep-Schritt folgen",
+   "wirkung": "Bauart der Rahmung belegt / nicht belegt"
+  },
+  "tools/loch_gewaende.py:LAIBUNG_EINIG_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.667,
+   "beleg": "Koordinator 29.11. nach Regel 'Fotos uneinig -> Ursache klaeren oder nicht bauen': eine Laibungsseite gilt nur mit >= 2/3 einigen Fotos (Mehrheit deutlich ueber Zufallspaarung); 085535: f01 links 4/5 gilt, oben 6/10 und f00 0,44 (4/8) / 0,27 (5/10) fallen weg - die knappen Haelften widersprachen sich zwischen den Seiten um 0,17 m; gleiche Schwelle fuer den Fugenbeleg; sollte aus der Einzelstreuung je Foto folgen",
+   "wirkung": "Laibungstiefe/Fuge gilt ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_MIN_LAENGE": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "kuerzeste Fuge 0,15 m: Stossfuge eines Quaders ab ~0,25 m Hoehe abzueglich zweier Rillenbreiten Rand; kuerzere Hough-Segmente sind Steinstruktur; synthetisch Test K: Stossfuge 0,8 m lang gefunden, 085535: 14-62 Kandidaten je Oeffnung; sollte aus der Quaderhoehe im Wandbild folgen",
+   "wirkung": "Fugen-Kandidat ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_WINKEL": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "Quaderverband: Lager- und Stossfugen waagrecht/senkrecht; +-10 Grad deckt Wandbild-Schraege (Raster 1 cm, Segment 0,15 m -> 1 Zelle = 4 Grad) zweifach; sollte aus der Rasterweite folgen",
+   "wirkung": "Fugen-Kandidat ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGEN_JE_FOTO": {
+   "klasse": "A",
+   "wert": true,
+   "beleg": "Schalter, kein Schwellwert: True = Quaderfugen je Einzelfoto (fugen_aus_fotos), False = Wandbild-Kandidaten (fugen_messen, Stand Runde 5) fuer A/B; Test L ROT-Probe",
+   "wirkung": "Weg der Fugensuche"
+  },
+  "tools/loch_gewaende.py:FUGE_STOER_MAX": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ein Foto sieht den Fugenbereich nicht frei, wenn > 20 % seiner Punkte unter der Stoermaske liegen (Median-Profil quer zur Fuge kippt erst ab ~50 %, Marge zweifach); Test L: 3 von 5 Fotos maskiert -> weder Beleg noch Nenner; sollte aus dem Profil-Median folgen",
+   "wirkung": "Foto zaehlt fuer den Fugenbeleg ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_LINK_PX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Verkettungsabstand der Einzelfoto-Fugenlagen = 1 Fotopixel x Median m/px der Fotos: gemessene Reprojektionsstreuung f01 (085535, 36 Fotos ohne Bewuchs) sigma 2,3-3,2 cm bei 2-3 cm/px = ~1 px; Spanne 9 cm wird durch Verkettung erreicht, Nachbarfugen liegen >= 20 cm auseinander; Test L (1-2 px Lagefehler) findet alle 5 Fugen",
+   "wirkung": "Gruppierung der Fugenlagen"
+  },
+  "tools/loch_gewaende.py:FUGEN_RADIAL": {
+   "klasse": "A",
+   "wert": true,
+   "beleg": "Schalter, kein Schwellwert: True = Keilsteinfugen als Strahlen um den Bogenmittelpunkt (rund/stich), False = Sturzband waagrecht/senkrecht (Stand Runde 6) fuer A/B; Test M ROT-Probe",
+   "wirkung": "Weg der Fugensuche ueber Boegen"
+  },
+  "tools/loch_gewaende.py:FUGE_SATT_MAX": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "Foto sieht die Fugenstelle nicht, wenn > 20 % ihrer Punkte ueberbelichtet (>= 250) sind - gleiche Marge wie FUGE_STOER_MAX; f01 links (085535): 114720/721/729 Median 249-251, Profil 0,15-0,64 x Schwelle; Test M: 3 weisse Fotos -> weder Beleg noch Nenner; sollte aus dem Profil-Median folgen",
+   "wirkung": "Foto zaehlt fuer den Fugenbeleg ja/nein"
+  },
+  "tools/laibung_aus_fotos.py:HOEHE_RAHMEN_RAND": {
+   "klasse": "B",
+   "wert": 0.07,
+   "beleg": "Lochscheitel aus der Blickschraege gilt nur mindestens ein Druckmindestmass (0,8 mm x 87 = 0,07 m) unter der Oberkante des Gewaende-Umrisses (Rahmen hat oben einen Stein); f03 oben (r7): Scheitel 19,26 ueber Umriss 19,12 = Plattenoberkante statt Lochscheitel; test_gewaende_vorstand D; sollte aus der gemessenen Sturzhoehe folgen",
+   "wirkung": "Scheitel aus hoehe_messen uebernommen ja/nein"
+  },
+  "tools/loch_gewaende.py:FUGE_GUT_MPP": {
+   "klasse": "B",
+   "wert": 0.015,
+   "beleg": "Runde 9 diag_fugen.json: Fugen 1-2 cm breit; gute (nahe) Fotos 0,4-1,2 cm/px, ferne 2-6 cm/px (Fuge unter einem Pixel, keine Spitze); sollte aus Fugenbreite / 1,5 px folgen",
+   "wirkung": "nur Fotos <= 1,5 cm/px bestaetigen Umriss-Stufen-Fugen und Verbund-Kanten (Beleg und Nenner)"
+  },
+  "tools/loch_gewaende.py:FUGE_TOL_PX": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "Reprojektionsstreuung der SfM-Kameras sigma 2,5 cm bei f01 (Runde 6, 1,1 cm/px guter Fotos) = 2,3 px; Fenster +- 2,5 px des Median-m/px",
+   "wirkung": "Zustimmungsfenster je Foto um eine Fugen-/Kantenlage"
+  },
+  "tools/loch_gewaende.py:FUGE_MEHRHEIT": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Koordinator 29.11. Runde 9: 'mindestens 3 Fotos, Mehrheit/MAD' - Mehrheit = mehr als die Haelfte der guten Fotos, die die Stelle frei sehen",
+   "wirkung": "Bestaetigung Umriss-Stufen-Fuge / Verbund-Kante"
+  },
+  "tools/loch_gewaende.py:STUFE_LAGE_TOL": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Umriss aus dem 1-cm-Wandbild (geglaettete Kontur, 1-2 Zellen); f03 unten Stufe 11,511 gegen Fotofuge 11,476-11,49",
+   "wirkung": "Fuge darf so weit neben der Umriss-Stufe liegen"
+  },
+  "tools/loch_gewaende.py:VERBUND_RAND": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Suchband = Laibungsbreite in Schraegsicht (f00 Laibung 0,56 m, Blick bis 30 Grad -> Kante bis 0,25 m neben der Vorderkante, diag_f00: Kantenpaare 0,06-0,12 m); nur Beleg, Seiten werden nicht uebernommen (VERBUND_SEITEN False); sollte aus Laibungstiefe x tan(Blickwinkel) folgen",
+   "wirkung": "Breite des Suchbands fuer Oeffnungsseiten im Verbund"
+  },
+  "tools/loch_gewaende.py:SEITE_EINIG_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.667,
+   "beleg": "Koordinator 29.11. 'Fotos uneinig -> nicht bauen', wie LAIBUNG_EINIG_ANTEIL (2/3); Tuer f04 rechts 4/7 bzw. 6/10 einig = Minderheit/knapp -> Erkennerkasten 0,83 bleibt",
+   "wirkung": "Lochseite aus Fotokanten nur mit >= 2/3 einigen Fotos"
+  },
+  "tools/durchfahrt_innen_fotos.py:ZELLE_M": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "Rechenraster quer/tief des Durchfahrt-Sweeps (Groessenordnung durchfahrt_pruefen.ZELLE_M; Balkenabstand ~0,5-1 m wird aufgeloest). Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
+   "wirkung": "Aufloesung der Innenform, keine Schwelle"
+  },
+  "tools/durchfahrt_innen_fotos.py:DZ_M": {
+   "klasse": "A",
+   "wert": 0.05,
+   "beleg": "Hoehenschritt des waagrechten Ebenen-Sweeps (Rechenraster). Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
+   "wirkung": "Aufloesung der Deckenhoehe"
+  },
+  "tools/durchfahrt_innen_fotos.py:UEBER_M": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "ANNAHME: Suchbereich bis Scheitel + 2,5 m (flache Balkendecke liegt ueber dem Bogenscheitel, Befund 15 Schwabentor). Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
+   "wirkung": "zu klein = Decke nicht gefunden (nicht gebaut)"
+  },
+  "tools/durchfahrt_innen_fotos.py:RAND": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME: Kamera-u bis 0,3 m ausserhalb der lichten Breite zulassen / Zellabstand zur Laibung. Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
+   "wirkung": "Auswahl der hineinsehenden Kameras und Randzellen"
+  },
+  "tools/durchfahrt_innen_fotos.py:BLICK_MIN": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME: Blick . n < -0,4 (~66 Grad) = Kamera schaut in die Wand statt in die Durchfahrt. Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
+   "wirkung": "Kamera faellt aus dem Sweep"
+  },
+  "tools/loch_gewaende.py:SEITE_TIEFE_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "01.12.2026 f04 Turmtuer rechts: Kante -0,13..-0,20 m hinter der Facette (Rundturm jenseits der Sehne); Suchbereich +-0,5 m deckt Rundturm/Vorsprung. Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
+   "wirkung": "Tiefen-Sweep der Einzelkanten in seite_aus_fotos; gilt nur mit >= SEITE_EINIG_ANTEIL einigen Fotos"
+  },
+  "tools/loch_gewaende.py:SEITE_TIEFE_SCHRITT": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "Rechenraster des Tiefen-Sweeps, kleiner als SEITE_TOL 0,03. Registereintrag fehlte (Konstante bei einer frueheren Integration ins integ-1201 gekommen, Schwellen-Tor rot) - bei Integration 01.12. aus dem Code-Kommentar nachgetragen.",
+   "wirkung": "Aufloesung des Sweeps"
+  },
+  "tools/viewer_v2_bauen.py:BUDGET_RESERVE": {
+   "klasse": "B",
+   "wert": 0.93,
+   "beleg": "GEMESSEN 01.12.2026 (Viewer-Agent): gepackte Netze werden beim Vergroebern je Dreieck etwas groesser; Schaetzung 0,97 lieferte 14,6 statt 14 MB = eine Stufe mehr, 0,93 trifft das Seitenbudget in einer Stufe",
+   "wirkung": "nur Dreieckszahl/Dateigroesse der 3D-Ansichtsseite (Viewer), keine Gestalt, kein Tor"
+  },
+  "tools/viewer_v2_bauen.py:LEITER_Q": {
+   "klasse": "B",
+   "wert": 0.85,
+   "beleg": "GEMESSEN/ENTSCHIEDEN 01.12.2026 (Viewer-Agent, perf(viewer)): feste Budget-Leiter 900k x 0,85^k je Stand statt gemeinsamer Schaetzung; Stufen sind frei waehlbar, 0,85 = je Stufe ~15 % weniger Dreiecke, damit gecachte Stufen beim Ergaenzen eines Standes getroffen werden (Cache-Treffer 84 s statt 6:52 min fuer 5 Staende)",
+   "wirkung": "nur Dreieckszahl/Dateigroesse der 3D-Ansichtsseite (Viewer), keine Gestalt, kein Tor"
   }
  },
  "weitere": [

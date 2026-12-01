@@ -1,7 +1,8 @@
-# Werkzeuge: druck_stl (42)
+# Werkzeuge: druck_stl (43)
 - `tools/abgeschaltete_teile.py` [-] abgeschaltete_teile.py - listet Schluessel in objekt.json, die ein Teil abgeschaltet/verworfen haben (Muster *_verworfen, deaktiv*, abgeschaltet). Anlass 12.11.: 'stirn_verworfen' 
 - `tools/bambu_slice.py` [-] bambu_slice.py - STL -> .gcode.3mf fuer den Bambu P1S ueber die Kommandozeile von Bambu Studio (Register CB, Lehre 2026-11-03). Loest die Vererbung ('inherits') der System-Profile 
 - `tools/bausatz.sh` [sh] bausatz.sh <objekt> <masken (relief/a_putz.npz,relief/b_putz.npz)> [WAND_MM=2.4] [SPIEL_MM=0.3] [BAUART=tasche|einsatz] [INNEN_MM=1.0] - Bausatz fuer ZWEI Drucker in einem Lauf (17
+- `tools/druck_duenn.py` [gen] druck_duenn.py - DRUCKBARKEIT: Stellen duenner als die Mindeststaerke (Standard 0,8 mm im Druck) per Querschnitten (generisch, jedes STL).
 - `tools/druck_farben.py` [seg] druck_farben.py <objekt> [--eintragen] - je Druckteil (tools/druck_teilung.py) die Druckfarbe vorschlagen: EIN Teil = EINE Farbe, der Rest wird gemalt.
 - `tools/druck_farbteile.py` [seg] druck_farbteile.py <objekt> --masken relief/nord_putz.npz,relief/sued_putz.npz[,...] [--stl PFAD] [--einsatz --wand_mm 1.0 --innen_mm 1.0 --falz_mm 3] [--tief_mm 0.4] [--spiel_mm 0
 - `tools/druck_hohl.py` [seg] druck_hohl.py <ein.stl> <aus.stl> [--wand_mm 1.0] [--schritt_mm 0.5] [--min_mm 3] [--schliess_mm 7] [--dach_grad 45] [--boden zu] [--bild PFAD.png] MASSIVE Bereiche eines Druckmode

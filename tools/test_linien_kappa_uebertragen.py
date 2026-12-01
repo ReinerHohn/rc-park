@@ -52,5 +52,30 @@ for name, B_, soll in (("springende Kante", beob, False), ("echte Kante 0,15 m",
     hat = "d" in K["kappa"]
     if hat != soll: fehler.append(f"kappa {name}: {'gemessen' if hat else 'verworfen'} ({K['kappa']}) - erwartet {'gemessen' if soll else 'verworfen'}")
     elif hat and abs(K["kappa"]["d"] - 0.15) > 0.03: fehler.append(f"kappa echte Kante d {K['kappa']['d']} statt 0,15")
+# 30.11.2026 Sued f01 'Verdachung' als 1,2-m-Platte (Kette 1130, audit/linien_auto.json): Kanten 17,604 flach (Bild), 18,016 kappa 0,125 (gemalte Inschrift
+# 'Friburgi' + Heiligenschein, Durchgang 0,38 in 9 Fotos), 18,732 kappa 0,096 (Unterkante Kupferleiste, Durchgang 0,91), 18,831 flach (Leiste am Wandanschluss).
+# Foto mit eingezeichneten Hoehen: /media/oem/rcdaten/tmp/zonen_vb_1130/linien_f01.jpg. Soll: keine Platte 17,6-18,8, nur die Leiste um 18,7-18,9.
+def k2(z, u0, u1, n, med, q25, q75, d=None, s=None, nk=None, dg=None):
+    K = dict(z=z, u0=u0, u1=u1, fotos=n, punkte=100, w_med=med, w_q25=q25, w_q75=q75, kappa=(dict(d=d, d_wand=d, streuung=s, fotos=nk) if d is not None else {}))
+    if dg is not None: K["durchgang"] = dg; K["durchgang_fotos"] = nk
+    return K
+KK = [k2(17.604, -0.55, 3.45, 36, 0.014, -0.014, 0.11, -0.054, 0.018, 22, 0.43), k2(18.016, -0.55, 3.7, 57, -0.044, -0.139, 0.063, 0.162, 0.021, 11, 0.38),
+      k2(18.732, -2.55, 3.45, 31, 0.151, -0.012, 0.252, 0.096, 0.024, 22, 0.91), k2(18.831, -2.55, 3.7, 62, 0.046, 0.008, 0.078, -0.032, 0.023, 21, 0.93)]
+for K in KK: L.ausladung_entscheiden(K, DMIN)
+if KK[1]["zustand"] == "vor": fehler.append(f"f01 z 18,016 (gemalte Inschrift, Durchgang 0,38) wird als vorstehend gebaut ({KK[1]['ausladung_aus']})")
+if KK[2]["zustand"] != "vor": fehler.append(f"f01 z 18,732 (Kupferleiste, Durchgang 0,91) verloren ({KK[2]['ausladung_aus']})")
+BB = [L.bauteil_aus_profil(P_, 12.0, [], DMIN) for P_ in L.profile_bilden(KK, DMIN)]
+for B_ in BB:
+    if B_["z1"] - B_["z0"] > 0.4: fehler.append(f"f01: Linien-Bauteil z {B_['z0']}-{B_['z1']} ({B_['z1'] - B_['z0']:.2f} m hoch) statt duenner Leiste")
+if not any(18.6 <= B_["z0"] <= 18.8 and B_["z1"] <= 19.0 for B_ in BB): fehler.append(f"f01: Leiste um z 18,73 nicht gebaut ({[(B_['z0'], B_['z1']) for B_ in BB]})")
+# Durchgang am Bild: durchgehender Sprung (Leiste) gegen Buchstabenreihe (gleicher Zeilenmedian-Sprung, nur an Buchstaben)
+if not hasattr(L, "durchgang_im_foto"): fehler.append("durchgang_im_foto fehlt (Durchgaengigkeit der Kante je Foto wird nicht gemessen)")
+else:
+    rast = (0.0, 2.0, 0.01); g1 = np.full((200, 400), 200, np.uint8); g1[100:] = 90                     # Leiste: Kante bei z 1,0 ueber die ganze Breite
+    g2 = np.full((200, 400), 200, np.uint8)
+    for j in range(0, 400, 40): g2[100:115, j:j + 14] = 60                                          # Schriftzeile: Buchstaben 14 cm, Luecken 26 cm
+    d1 = L.durchgang_im_foto(g1, rast, 0.0, 4.0, 1.0); d2 = L.durchgang_im_foto(g2, rast, 0.0, 4.0, 1.0)
+    if d1 is None or d1 < 0.9: fehler.append(f"durchgehende Kante Durchgang {d1} (erwartet >= 0,9)")
+    if d2 is None or d2 >= L.DURCHGANG_MIN: fehler.append(f"Buchstabenreihe Durchgang {d2} (erwartet < {L.DURCHGANG_MIN})")
 for f in fehler: print("FEHLER", f)
 print(f"{len(fehler)} Fehler"); sys.exit(1 if fehler else 0)

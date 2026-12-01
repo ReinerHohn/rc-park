@@ -23,6 +23,9 @@ VERFAHREN je Wand (art 'wand' aus <ebenen>/ebenen.json, tools/ebenen_bauplan.py)
         Gilt, wenn Streuung <= 50 % |d| oder |d| < Druckmindestmass bei kleiner Streuung (= gemessen flach).
     (b) SWEEP: Median w_rel der Kantenpunkte (Dreieckspunkte aus >= 3 Fotos). Waagerechte Kanten sind bei waagerechter Basis tiefenschwach -> nur Ersatz.
     Ausladung = (a), sonst (b) wenn deutlich (q25 > 0 und Median >= Druckmindestmass). Gemessen flach (Farbkante: Putz/Stein, Bildrand) -> KEIN Bauteil.
+    30.11.2026 DURCHGANG (Sued f01: gemalte Inschrift z 18,02 bekam kappa 0,16 m und wurde Partner der echten Kupferleiste 18,73 -> 1,2-m-Platte): je Foto der
+    Anteil der 5-cm-Spaltenbloecke mit durchgehendem Sprung an z_obs (durchgang_im_foto); Median < DURCHGANG_MIN -> eine allein per kappa belegte Kante ist
+    'unterbrochen' (Schrift/Bild/Steinkoepfe): kein Bauteil, kein Profilpartner, keine Uebertragung.
  4. BAUTEIL: vorstehende Kanten, die <= PAAR_MAX_M uebereinander liegen und sich in u ueberlappen, bilden EIN Profil (z, Ausladung je Kante); die naechste flache
     Kante darunter/darueber innerhalb 2 x Ausladung ist der Wandanschluss (Ausladung 0). Ohne Partnerkante: Hoehe = gemessene Ausladung (ANNAHME 45-Grad-Schraege,
     Herleitung im JSON). Typ: 'gesims' (Lauf >= GESIMS_ANTEIL der Wandbreite), 'verdachung' (kuerzer, Erkennerelement darunter), sonst 'band'.
@@ -32,12 +35,17 @@ VERFAHREN je Wand (art 'wand' aus <ebenen>/ebenen.json, tools/ebenen_bauplan.py)
     Ausschlusszonen; REIHE = >= 2 gleich hohe, aehnlich grosse Haufen. Stueckzahl = Haufen, Teilung = Abstaende der u-Mitten, Groesse = Haufenausdehnung,
     Ausladung = (a) an Ober-/Unterkante, sonst (b).
  6. FEHLENDE_KANTEN_HAUFEN (kantenstufe.py, kanten_bericht.json): je Bauteil die Haufen in seiner Zone -> 'haufen' (Beleg, dass das Modell die Kante nicht hat).
+ 30.11.2026 BESTANDSSCHUTZ (Kette 1130b: Baender f00 z 2,7 / 9,3 und f01 z 16,1 des besten Stands 1129a fehlten; Tauschtest: gleicher Code, nur der Kanten-Sweep
+ mit Stoermaske ~9 % duenner -> Kanten fielen aus der Rangfolge MAX_KANTEN bzw. lagen zu >= 50 % in der Vorbau-Zone): kanten_auswahl laesst eine Kante, die nur
+ eine WEICHE Regel verwirft (Rangfolge, Ausschlusszone -> Teil ausserhalb als eigene Kante) und auf einem Linien-Bauteil von <objekt>/bestand/bauteile.json liegt,
+ weiter durch Ausladung/Profil DIESES Laufs; Verwurf nur bei Rueckprojektion 'erfunden' am Bestand (tools/bestandsschutz.py, wie schlitze_wandbild).
+ Test tests/test_linien_bestandsschutz.py.
  25.11.2026 (Kette 1122zd): ENDEN wandlanger Kanten (>= VERL_ANTEIL der Wand) aus den Einzelfoto-Orthos bis zur Wandkante verfolgt (linie_verlaengern); Uhr-Ausschluss
  als KREIS; Kopf-Ausladung = Median ALLER Haufenpunkte (nicht zirkulaer); kompakte freistehende Haufen ohne Tiefenschwelle -> Ausladung aus der PARALLAXE der
  Einzelfotos (ausladung_parallaxe; unsicher/ohne Abdeckung nur als Reihenpartner mit ANNAHME Nachbarmass); Wand mit < SWEEP_ANTEIL Kantenpunkten -> 'nicht_messbar'.
 Ausgabe: audit/linien_auto.json {fassaden: {fid: {o, d, n, bauteile: [...], balkenkoepfe: [...], verworfen: [...]}}} -> bauteile.linien_aus_json (Generator);
  Bild audit/linien_auto.jpg (Wandbild mit Kanten: gruen gebaut, orange flach/Farbkante, grau ausgeschlossen, rot Balkenkoepfe; rechts w_rel ueber z).
-Aufruf: linien_bauteile.py <objekt.json> <ebenen-ordner> <fassade-ordner> [--fein <fassade_fein>] [--kanten <kanten_bericht.json>] [--aus J] [--bild B] [--nur f01]
+Aufruf: linien_bauteile.py <objekt.json> <ebenen-ordner> <fassade-ordner> [--fein <fassade_fein>] [--kanten <kanten_bericht.json>] [--aus J] [--bild B] [--nur f01] [--bestand bauteile.json|''] [--rueckprojektion endmodell_tor.json]
 rc 0 = mindestens ein Bauteil, 3 = nichts zu bauen (Bericht geschrieben), 1 = Eingaben fehlen.
 Umgebung: /media/oem/scan/venv-seg/bin/python -I (numpy, scipy, cv2, matplotlib), CPU, < 1 GB RAM.
 """
@@ -238,6 +246,29 @@ def kante_im_foto(g, rast, u0, u1, z, such=0.3):
     return float(np.interp(i + np.clip(di, -0.5, 0.5), np.arange(len(zz)), zz)), float(gr[i]), s_
 
 
+DURCHGANG_MIN = 0.5      # Anteil der 5-cm-Bloecke mit durchgehendem Sprung (Median ueber die Fotos); 30.11. gemessen: Schrift/Bild f01 0,38/0,43, echte Kanten 0,53-0,93
+DURCHGANG_BLOCK = 0.05   # Blockbreite (m) fuer die Spaltenmittel des Sprungs
+
+
+def durchgang_im_foto(g, rast, u0, u1, z_obs, dz=0.06):
+    """30.11.2026 (Sued f01 'Verdachung' 1,2-m-Platte: kappa 0,16 m an der gemalten Inschrift 'Friburgi'/Heiligenschein z 18,02 - Zeilenmedian sieht einen
+    Sprung, die Kante besteht aber nur aus Buchstaben/Bildteilen): Anteil der Spaltenbloecke (DURCHGANG_BLOCK) zwischen u0..u1 (Raender 10 %% weg), deren
+    Helligkeit oberhalb/unterhalb z_obs (+- dz) mit dem Vorzeichen des Medians springt und mindestens 1/3 seines Betrags (>= 4 Grauwerte) erreicht.
+    Gesims/Leiste/Schattenkante = durchgehend (~0,55-0,95), Schrift, Bild, Steinkoepfe = unterbrochen. -> float 0..1 oder None (zu wenig belegt)."""
+    from scipy import ndimage as ndi
+    ur, zr, c = rast; i = int((zr - z_obs) / c); k_ = max(2, int(round(dz / c)))
+    j0, j1 = int((u0 - ur) / c), int((u1 - ur) / c); b = j1 - j0; j0, j1 = max(0, j0 + b // 10), min(g.shape[1], j1 - b // 10)
+    if i - k_ < 0 or i + k_ + 1 > g.shape[0] or j1 - j0 < 5: return None
+    A = g[i - k_:i + k_ + 1, j0:j1].astype(np.float32); D = (A > 0).all(0)
+    if D.mean() < 0.4: return None
+    A = ndi.gaussian_filter(A, 1.0)[:, D]; h = max(1, k_ // 2)
+    gz = A[:h].mean(0) - A[-h:].mean(0)                                 # oben minus unten je Spalte
+    nb = max(1, int(round(DURCHGANG_BLOCK / c))); n = len(gz) // nb
+    if n < 3: return None
+    B = gz[:n * nb].reshape(n, nb).mean(1); ref = abs(float(np.median(B)))
+    return float(np.mean((np.sign(B) == np.sign(np.median(B))) & (np.abs(B) >= max(4.0, ref / 3.0))))
+
+
 def flaeche_s(rel, rast, u0, u1, z, ersatz):
     """Lage der Ortho-Flaeche (relief_<fid>.png: (s + 10 m) in mm, 0 = keine) an der Kante - die Einzelfoto-Orthos liegen auf ihr (wie sohlbank_aus_fotos)."""
     if rel is None: return ersatz
@@ -253,13 +284,16 @@ def ausladung_kappa(fotos, rast, kanten, F, versatz, rel=None):
     from sohlbank_aus_fotos import gerade
     o, d, n = (np.asarray(F[k], float) for k in ("o", "d", "n"))
     for K in kanten:
-        X, Y = [], []; s_ = flaeche_s(rel, rast, K["u0"], K["u1"], K["z"], versatz); K["ortho_s"] = round(s_, 3)
+        X, Y, DG = [], [], []; s_ = flaeche_s(rel, rast, K["u0"], K["u1"], K["z"], versatz); K["ortho_s"] = round(s_, 3)
         for nm, g, C in fotos:
             Cu, Cw, Cz = float((C[:2] - o) @ d), float((C[:2] - o) @ n) - s_, float(C[2])
             if Cw < 2.0: continue
             r = kante_im_foto(g, rast, K["u0"], K["u1"], K["z"])
             if r is None: continue
             ka = (r[0] - Cz) / Cw; X.append(ka); Y.append(Cz + ka * Cw)
+            dg = durchgang_im_foto(g, rast, K["u0"], K["u1"], r[0])
+            if dg is not None: DG.append(dg)
+        if len(DG) >= MIN_FOTOS: K["durchgang"] = round(float(np.median(DG)), 3); K["durchgang_fotos"] = len(DG)
         sp = float(np.ptp(X)) if X else 0.0
         if len(X) < MIN_FOTOS or sp < K_SPANNE:
             K["kappa"] = dict(fehler=f"{len(X)} Fotos mit Kante, Blickspanne {sp:.2f} (noetig >= {MIN_FOTOS} / {K_SPANNE})"); continue
@@ -305,7 +339,9 @@ def ausladung_parallaxe(fotos, rast, F, s_, box, rand=0.1, such=0.45, min_ncc=No
         T = g[ti0:ti1, tj0:tj1]
         if T.size == 0 or (T > 0).mean() < 0.95 or (g[si0:si1, sj0:sj1] > 0).mean() < s_belegt: continue
         a = np.array([(pu - float((C[:2] - o) @ dd)) / Cw, (pz - float(C[2])) / Cw]); kand.append((nm, g, a))
-    if len(kand) < MIN_FOTOS: return None
+    if len(kand) < MIN_FOTOS:
+        if such > SUCH_KLEIN: return ausladung_parallaxe(fotos, rast, F, s_, box, rand=rand, such=SUCH_KLEIN, min_ncc=min_ncc, s_belegt=s_belegt)   # 30.11. Befund 12
+        return None
     k0 = min(range(len(kand)), key=lambda k: float(np.hypot(*kand[k][2]))); T = kand[k0][1][ti0:ti1, tj0:tj1].astype(np.float32)
     if float(T.std()) < 3.0: return None                                 # keine Struktur in der Vorlage
     if min_ncc is None and os.environ.get("NCC_FEST") != "1":                # Schwelle aus der Nullkontrolle (versetztes Fenster derselben Fotos)
@@ -385,6 +421,25 @@ def linie_verlaengern(K, fotos, rast, u_min, u_max, fenster=0.5, schritt=0.25, r
 
 KAPPA_RESID_MAX = 0.1    # Residuen-MAD der kappa-Geraden (m): gemessen 29.11. Fehlkante Nord z 5,755 0,191 (zwei Lagerfugen 0,48 m auseinander), echte kappa-Kanten 0,019 / 0,054
 KAPPA_GEGEN_SWEEP = 3.0  # kappa-Ausladung hoechstens so viele Sweep-IQR derselben Kante (gemessen 29.11.: 4 echte kappa-Kanten 1129a/b 0,5-1,8, Fehlkante Nord z 5,755 4,7)
+STUFE_UNTER = (0.2, 0.6) # Streifen unter der Unterseite eines Einzelkanten-Bandes (m): dort muss die Wand zurueckspringen (30.11.: echte Baender 0,0-0,05 m, Phantom Sued z 2,34 0,18-0,22 m)
+STUFE_ANTEIL = 1.0       # Sweep-Median im Streifen >= so viel x Ausladung -> Wandstufe (Sockel/Bossenfeld), kein Band (30.11., Blindpruefung Befund 10)
+KOPF_VETO_SIGMA = 2.0    # Kopf aus dem Sweep, dessen Parallaxe (>= MIN_FOTOS Fotos) mit d + 2 Streuung unter dem Druckmindestmass liegt = steht nicht vor (30.11., Befund 12: d -0,049 +- 0,003, 33 Fotos)
+SUCH_KLEIN = 0.25       # Parallaxe: zweiter Versuch mit kleinerem Suchfenster, wenn am Bildrand/neben Verdeckung < MIN_FOTOS Fotos das grosse Fenster decken (30.11. Befund 12: Kopf f03 u -1,7 neben dem Treppenturm)
+
+
+def stufe_statt_band(B, u, z, w, ref, unter=STUFE_UNTER, anteil=STUFE_ANTEIL):
+    """30.11.2026 (Blindpruefung wand1 Befund 10, Sued u 1,7..3,95 z 2,34: zwei Platten vor rauem Buckelquadermauerwerk): ein Band aus EINER vorstehenden Kante
+    (kein Kantenpaar, Unterseite nur angenommen) ist nur dann ein Band, wenn die Wand UNTER ihm zurueckspringt. Steht der Sweep im Streifen unter der Unterseite
+    genauso weit vor (Median >= anteil x Ausladung), ist die Kante die Oberkante einer vorstehenden FLAECHE (Sockel, Bossenfeld) - deren Gestalt gehoert dem
+    Wandrelief, nicht einer Leiste. Liefert den Verwerfungsgrund oder None (auch, wenn der Streifen zu duenn belegt ist: dann entscheidet die alte Regel)."""
+    if len(B.get("kanten", [])) != 1 or not B.get("annahmen") or not str(B["annahmen"][0]).startswith("Hoehe nicht als Kantenpaar"): return None
+    z_u = float(B["z0"]); m = (u >= B["u0"]) & (u <= B["u1"]) & (z >= z_u - unter[1]) & (z <= z_u - unter[0])
+    if m.sum() < MIN_PUNKTE or len(np.unique(ref[m])) < MIN_FOTOS: return None
+    med = float(np.median(w[m])); a_ = float(B["ausladung"])
+    if med >= anteil * a_:
+        return (f"Wandstufe statt Band: Sweep {unter[0]:.1f}-{unter[1]:.1f} m unter der Unterseite steht {med:+.3f} m vor (>= {anteil:.1f} x Ausladung {a_:.3f}; "
+                f"{int(m.sum())} Punkte, {len(np.unique(ref[m]))} Fotos) - kein Ruecksprung, Oberkante einer vorstehenden Flaeche")
+    return None
 
 
 def ausladung_belegt(B):
@@ -397,7 +452,7 @@ def ausladung_belegt(B):
 
 
 def ausladung_entscheiden(K, dmin):
-    """Schritt 3: setzt K['ausladung'] (m, 0 = flach), K['ausladung_aus'] und K['zustand'] ('vor', 'flach', 'unbestimmt').
+    """Schritt 3: setzt K['ausladung'] (m, 0 = flach), K['ausladung_aus'] und K['zustand'] ('vor', 'flach', 'unbestimmt', 'unterbrochen' = kappa an Schrift/Bild).
     Reihenfolge (Lauf 1122 an der Kopie 24.11.: kappa-d flacher Farbkanten streute -0,32..+0,05 m - Registrierfehler der Einzelorthos wie in sohlbank_aus_fotos
     beschrieben): (1) Sweep eindeutig (Median >= Druckmindestmass, q25 >= 0; flach: |Median| < Druckmindestmass und IQR < 2x), (2) kappa nur als Beleg FUER eine Ausladung (Streuung <= 50 %), (3) sonst unbestimmt."""
     if K["fotos"] >= MIN_FOTOS and K["w_q25"] >= 0 and K["w_med"] >= dmin:
@@ -408,6 +463,11 @@ def ausladung_entscheiden(K, dmin):
     if "d" in kp:
         d_, s_ = kp.get("d_wand", kp["d"]), kp["streuung"]
         iqr_ = max(K["w_q75"] - K["w_q25"], 1e-3)
+        dg_ = K.get("durchgang")
+        if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_ and dg_ is not None and dg_ < DURCHGANG_MIN:
+            # 30.11.2026 Sued f01 z 18,02 (Kette 1130): kappa 0,125 +- 0,021 (11 Fotos) an der gemalten Inschrift/Heiligenschein - der Zeilenmedian sieht einen Sprung,
+            # je Spalte springt es nur an Buchstaben (Durchgang 0,38). Ohne durchgehende Kante kein Linien-Bauteil (sonst Partner der echten Leiste -> 1,2-m-Platte).
+            K.update(ausladung=None, ausladung_aus=f"kappa {d_:+.3f} an unterbrochener Kante (Durchgang {dg_:.2f} < {DURCHGANG_MIN} in {K.get('durchgang_fotos')} Fotos: Schrift/Bild/Steinkoepfe, keine Leiste)", zustand="unterbrochen"); return
         if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_ and d_ / iqr_ > KAPPA_GEGEN_SWEEP:
             # 29.11.2026 Nord f00 z 5,755 (Kette 1129b): kappa 0,752 +- 0,148 (28 Fotos), Sweep Median +0,058 IQR 0,159 (24 Fotos), Foto: glatte Quader am Bogenansatz,
             # kein Balken; dieselbe Kante 1129a: kappa -0,049 (28 Fotos) - kappa folgt je Foto einer anderen Lagerfuge. Eine Ausladung von mehr als KAPPA_GEGEN_SWEEP
@@ -488,6 +548,12 @@ def _haufen(u, z, w, ref, m, zone, R, linien_z, g=0.2, kern=False):
     return H
 
 
+def einzel_belegt(h, dmin):
+    """Einzelner Kopf (ohne Reihenpartner) ist nur gebaut, wenn die Parallaxe aus >= MIN_FOTOS Fotos ihn sicher vor dem Druckmass sieht (d - KOPF_VETO_SIGMA * Streuung >= dmin)."""
+    p = h.get("parallaxe") or {}
+    return p.get("fotos", 0) >= MIN_FOTOS and p.get("d") is not None and p["d"] - KOPF_VETO_SIGMA * p.get("streuung", 0.0) >= dmin
+
+
 def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None):
     """Kompakte vorstehende Haufen -> Reihen (Liste dict(z0, z1, b, u [...], teilung, ausladung, fotos, aus)).
     messen(h) -> dict(d, streuung, fotos) oder None: Ausladung je Haufen aus der PARALLAXE der Einzelfotos (ausladung_parallaxe). 25.11.2026 (Kette 1122zd,
@@ -503,6 +569,10 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
         for h in H:
             p = messen(h)
             if p: h["parallaxe"] = p
+            if p and p.get("fotos", 0) >= MIN_FOTOS and p["d"] + KOPF_VETO_SIGMA * p["streuung"] < dmin:      # 30.11.2026 Befund 12 (West z 4,3: zwei Wuerfel, Foto ein Stein):
+                h["verworfen"] = (f"Parallaxe widerspricht dem Sweep: d {p['d']:+.3f} +- {p['streuung']:.3f} aus {p['fotos']} Fotos (+ {KOPF_VETO_SIGMA:.0f} Streuung < Druckmass {dmin:.3f}) "
+                                  f"gegen Sweep {h['w_med']:+.3f} aus {h['fotos']} Fotos - steht in den Einzelfotos nicht vor")   # Sweep-Haufen aus wenigen Fotos, Parallaxe aus vielen: erfunden
+
         for h in kand + _haufen(u, z, w, ref, alle, zone, R, linien_z, kern=True):
             if any(h["u0"] < x["u1"] and x["u0"] < h["u1"] and h["z0"] < x["z1"] and x["z0"] < h["z1"] for x in H): continue
             ring = basis & (u >= h["u0"] - 0.4) & (u < h["u1"] + 0.4) & (z >= h["z0"] - 0.4) & (z < h["z1"] + 0.4) & ~((u >= h["u0"]) & (u < h["u1"]) & (z >= h["z0"]) & (z < h["z1"]))
@@ -511,8 +581,8 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             if p and p["d"] >= thr and p["streuung"] <= 0.5 * p["d"]: H.append(dict(h, w_med=p["d"], aus="Parallaxe", parallaxe=p))
             elif p and p["d"] - p["streuung"] >= dmin: H.append(dict(h, w_med=p["d"], aus="Parallaxe unsicher", parallaxe=p))   # steht belegt vor (1 sigma), Mass unsicher
             elif p is None: H.append(dict(h, aus="nur Form"))           # Form aus >= 3 Fotos, Tiefe nicht messbar (Einzelfotos decken die Stelle nicht) - nur als Reihenpartner
-    if not H: return [], []
-    reihen = []; frei = sorted(H, key=lambda h: h["z"])
+    if not [h for h in H if not h.get("verworfen")]: return [], H
+    reihen = []; frei = sorted([h for h in H if not h.get("verworfen")], key=lambda h: h["z"])
     while frei:
         h = frei.pop(0); r = [h]
         for x in list(frei):
@@ -536,7 +606,9 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
                 x["annahme"] = f"ANNAHME Ausladung {wert:.2f} von {herk} der Reihe ({eig})"; x["w_med"] = wert
             elif x.get("aus") == "Parallaxe unsicher": x["annahme"] = f"ANNAHME Ausladung {x['w_med']:.2f} = eigene Parallaxe +- {x['parallaxe']['streuung']:.2f} aus {x['parallaxe']['fotos']} Fotos (unsicher)"
         r = [x for x in r if x.get("aus") != "nur Form" or wert is not None]
-        if len(r) >= 2:
+        if len(r) == 1 and einzel_belegt(r[0], dmin):                # 30.11.2026 Befund 12 (West z 4,3: ein echter Stein): EINZELNER Kopf nur mit Mehrfoto-Parallaxe
+            x = r[0]; x["w_med"] = x["parallaxe"]["d"]; x["aus"] = "Parallaxe"   # (Lage aus dem Haufen, Ausladung = Parallaxe, nicht der Sweep-Median)
+        if len(r) >= 2 or (len(r) == 1 and r[0].get("aus") == "Parallaxe" and einzel_belegt(r[0], dmin)):
             r.sort(key=lambda x: x["u"]); us = [round(x["u"], 2) for x in r]
             reihen.append(dict(typ="balkenkopf_reihe", n=len(r), u=us, teilung=[round(b - a, 2) for a, b in zip(us, us[1:])],
                                b=round(float(np.median([x["u1"] - x["u0"] for x in r])), 2), z0=round(float(np.median([x["z0"] for x in r])), 2),
@@ -588,7 +660,99 @@ def lade(p):
     except Exception: return None
 
 
-def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kappa=False):
+# ------------------------------------------------------------------ Bestandsschutz (30.11.2026, Kette 1130b: 3 Baender des besten Stands 1129a still verworfen)
+BESTAND_DZ = Z_BIN      # Kante (eine Hoehe) als Kasten z +- eine Hoehenzeile fuer die Zuordnung zum Bestandsbauteil (bauteil_bestand_waechter._linie_wert)
+WEICH_KAPPE = "nicht unter den"   # Rangfolge MAX_KANTEN (nur Rechenzeit, keine Formmessung) - weich
+
+
+def _zone_bei(r_, z):
+    """Ausschlussrechteck/-kreis r_ auf Hoehe z -> (u_a, u_b) oder None (wie in_zone)."""
+    a, b, c, d_ = r_[:4]
+    kr = (r_[5] if len(r_) > 5 and isinstance(r_[5], dict) else {}).get("kreis")
+    if kr:
+        dz = z - kr[1]
+        if abs(dz) >= kr[2]: return None
+        h = float(np.sqrt(kr[2] ** 2 - dz * dz)); return kr[0] - h, kr[0] + h
+    return (a, b) if c <= z <= d_ else None
+
+
+def kante_ausserhalb(K, u, z, w, ref, R, zone):
+    """Teil der Kante K ausserhalb ALLER Ausschlusszonen (Punkte K['idx']) als eigene Kante, laengster Lauf wie kanten_finden (U_ZELLE, LUECKE_M,
+    >= RUN_MIN_M, >= MIN_PUNKTE) - oder None. Gestalt = dieselben Fotokanten-Punkte, nur beschnitten."""
+    idx = np.asarray(K.get("idx", []), int)
+    if len(idx) < MIN_PUNKTE: return None
+    uu = u[idx]; frei = np.ones(len(idx), bool)
+    for r_ in R:
+        ab = _zone_bei(r_, K["z"])
+        if ab: frei &= ~((uu >= ab[0]) & (uu <= ab[1]))
+    if frei.sum() < MIN_PUNKTE: return None
+    iu = np.floor((uu - zone[0] + RAND_M) / U_ZELLE).astype(int); zc, cnt = np.unique(iu[frei], return_counts=True); zc = zc[cnt >= MIN_PKT_ZELLE]
+    best = max(laeufe(list(zc), int(round(LUECKE_M / U_ZELLE))), key=lambda ab: ab[1] - ab[0], default=None)
+    if best is None or (best[1] - best[0] + 1) * U_ZELLE < RUN_MIN_M: return None
+    ua, ub = zone[0] - RAND_M + best[0] * U_ZELLE, zone[0] - RAND_M + (best[1] + 1) * U_ZELLE
+    j = idx[frei & (uu >= ua) & (uu <= ub)]
+    if len(j) < MIN_PUNKTE: return None
+    ww = w[j]
+    ua, ub = max(ua, float(u[j].min())), min(ub, float(u[j].max()))   # Schnittkante = letzte Fotokante vor der Zone, nicht die Zellgrenze
+    return dict(z=round(float(np.mean(z[j])), 3), u0=round(float(max(ua, zone[0])), 2), u1=round(float(min(ub, zone[1])), 2), punkte=int(len(j)), fotos=fotos_belegt(ref[j]),
+                w_med=round(float(np.median(ww)), 3), w_q25=round(float(np.percentile(ww, 25)), 3), w_q75=round(float(np.percentile(ww, 75)), 3), idx=j)
+
+
+def kanten_auswahl(roh, R, fid, bestand=(), rp=(), u=None, z=None, w=None, ref=None, zone=None):
+    """Kandidaten fuer Ausladung/Profil: die MAX_KANTEN staerksten nicht ausgeschlossenen Kanten. BESTANDSSCHUTZ (tools/bestandsschutz.py, gleiche Mechanik
+    wie schlitze_wandbild): eine Kante, die nur eine WEICHE Regel verwirft - Rangfolge (WEICH_KAPPE) oder >= 50 % in einer Ausschlusszone (Teil ausserhalb
+    bleibt Fotokante) - und auf einem Linien-Bauteil des besten Stands liegt (Zuordnung bauteil_bestand_waechter._linie_wert), wird nicht still verworfen:
+    sie laeuft durch Ausladung/Profil DIESES Laufs (Bestand ist nie Mass oder Form; 'unbestimmt' bleibt unbestimmt). Verwurf nur, wenn die Rueckprojektion
+    am Bestandsmodell das Bestandsbauteil 'erfunden' misst. Bestandsbauteile mit 'annahme' (uebertragen) schuetzen nicht. Harte Regeln (Fotos < MIN_FOTOS, z-Grenzen, zu kurz, Wandrand) bleiben hart.
+    -> (kand, geschuetzt). Setzt K['aus'] (Grund) bzw. K['bestand_schutz'] (uebergangen, bestand, rueckprojektion)."""
+    import bestandsschutz as BS, bauteil_bestand_waechter as BW
+    kand = sorted([K for K in roh if not K.get("aus")], key=lambda k: -k["punkte"])[:MAX_KANTEN]
+    for K in roh:
+        if not K.get("aus") and K not in kand: K["aus"] = f"{WEICH_KAPPE} {MAX_KANTEN} staerksten"
+    bestand = [b for b in bestand if not b.get("annahme")]             # nur GEMESSENE Bestandsbauteile: eine uebertragene Ausladung (ANNAHME) war hier nie Fotokante
+    if not bestand: return kand, []                                       # (Nullkontrolle 1129a: f00 Gesims 'uebertragen von f01' zog sonst eine Zusatzkante ins Profil)
+    gr_R = {r_[4] for r_ in R}; geschuetzt = []; neu = []
+    for K in roh:
+        g = K.get("aus") or ""
+        kappe = g.startswith(WEICH_KAPPE); zone_ = g in gr_R
+        if not (kappe or zone_): continue
+        bs = BS.schutz(dict(u0=K["u0"], u1=K["u1"], z0=K["z"] - BESTAND_DZ, z1=K["z"] + BESTAND_DZ), fid, bestand, rp, 1e-9, passt=BW._linie_wert,
+                       art=lambda b: str(b.get("familie", "")).split("_", 1)[-1])
+        if not bs: continue
+        if bs["erfunden"]: K["aus"] = g + f" [Bestandsschutz greift nicht: Rueckprojektion am Bestand {bs['rueckprojektion']}]"; continue
+        bs = dict(bs, uebergangen=g)
+        if kappe: K["aus"] = None; K["bestand_schutz"] = bs; kand.append(K); geschuetzt.append(K); continue
+        K2 = kante_ausserhalb(K, u, z, w, ref, R, zone) if u is not None else None
+        if K2 is None or K2["fotos"] < MIN_FOTOS or in_zone(K2["u0"], K2["u1"], K2["z"], R):
+            K["aus"] = g + " [Bestandsschutz: Teil ausserhalb der Zone zu kurz/zu wenig Fotos]"; continue
+        K["aus"] = g + f" [Bestandsschutz: Teil u {K2['u0']:.2f}..{K2['u1']:.2f} ausserhalb als eigene Kante]"
+        K2["bestand_schutz"] = bs; neu.append(K2); kand.append(K2); geschuetzt.append(K2)
+    roh.extend(neu)
+    for K in geschuetzt:
+        print(f"{fid} BESTANDSSCHUTZ Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Detektor verwarf ({K['bestand_schutz']['uebergangen']}), Bestand hat "
+              f"z {K['bestand_schutz']['bestand']['z0']:.2f}-{K['bestand_schutz']['bestand']['z1']:.2f}; Rueckprojektion {K['bestand_schutz']['rueckprojektion']}", flush=True)
+    return kand, geschuetzt
+
+
+def bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin):
+    """Zweiter Schritt des Bestandsschutzes (nach ausladung_entscheiden): geschuetzte Kanten zaehlen NUR fuer ein Bestandsbauteil, das ohne sie VERLOREN waere
+    (kein Bauteil dieses Laufs, gleich welcher Art, liegt darauf - bauteil_bestand_waechter._linie_wert). Ist es schon gebaut, bleibt die geschuetzte Kante
+    draussen (Nullkontrolle 1129a: sonst formten zusaetzliche Kanten vorhandene Profile um - Bestand ist nie Form). -> Kandidatenliste fuer Profile/Uebertragung."""
+    gs = [K for K in kand if K.get("bestand_schutz")]
+    if not gs: return kand
+    import bauteil_bestand_waechter as BW
+    normal = [K for K in kand if not K.get("bestand_schutz")]
+    B0 = [bauteil_aus_profil(P, breite, elemente, dmin) for P in profile_bilden(normal, dmin)]
+    schl = lambda d: tuple(round(float(d[x]), 3) for x in ("u0", "u1", "z0", "z1"))
+    verloren = {schl(K["bestand_schutz"]["bestand"]) for K in gs if not any(BW._linie_wert(K["bestand_schutz"]["bestand"], B) > 0 for B in B0)}
+    dazu = []
+    for K in gs:
+        if schl(K["bestand_schutz"]["bestand"]) in verloren: K["bestand_schutz"]["verloren_ohne"] = True; dazu.append(K)
+        else: K["aus"] = K["bestand_schutz"]["uebergangen"] + " [Bestandsschutz nicht noetig: Bestandsbauteil ist aus anderen Kanten gebaut]"
+    return normal + dazu
+
+
+def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kappa=False, bestand=(), rp=()):
     """Eine Wand: Kanten, Ausladung, Bauteile, Balkenkoepfe. Liefert (ergebnis-dict, tafel)."""
     Z = np.load(e["sweep"]); P = Z["P"].astype(float); ref = Z["ref"]; u, z, w = wand_rel(P, e)
     im = in_wand(u, z, F.get("polys_uz"))                                # nur Punkte auf DIESER Wand (Treppenturm/Anbau davor = andere Flaeche)
@@ -602,9 +766,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         elif K["u1"] - K["u0"] < RUN_MIN_M: K["aus"] = "zu kurz nach Zuschnitt"
         elif K["u1"] - K["u0"] < 2 * RUN_MIN_M and (K["u0"] <= zone[0] + RAND_M or K["u1"] >= zone[1] - RAND_M): K["aus"] = "kurz am Wandrand (Eckquader/Ortsteine, Lagerfuge)"
         else: K["aus"] = in_zone(K["u0"], K["u1"], K["z"], R)
-    kand = sorted([K for K in roh if not K.get("aus")], key=lambda k: -k["punkte"])[:MAX_KANTEN]
-    for K in roh:
-        if not K.get("aus") and K not in kand: K["aus"] = f"nicht unter den {MAX_KANTEN} staerksten"
+    kand, _ = kanten_auswahl(roh, R, fid, bestand, rp, u, z, w, ref, zone)
     # (a) Einzelfoto-Orthos dieser Wand
     rast = None; fotos = []; versatz = 0.0
     FFj = lade(os.path.join(fein, "fassaden.json")) if fein else None
@@ -635,12 +797,17 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         for K in kand:                                                     # Enden aus den Einzelfotos (Sweep duenn, wo die Kante zwischen gleich dunklen Steinen liegt);
             if K["u1"] - K["u0"] >= VERL_ANTEIL * breite: linie_verlaengern(K, fotos, rast, u_lo, u_hi)   # nur wandlange Linien (Probe 25.11.: ein 3-m-'Band' im Bruchstein West lief sonst Lagerfugen entlang)
     for K in kand: ausladung_entscheiden(K, dmin)
+    kand = bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin)
     PR = profile_bilden(kand, dmin)
-    bauteile = []
+    bauteile = []; verworfen = []
     for Pp in PR:
         B = bauteil_aus_profil(Pp, breite, elemente, dmin)
+        g_ = stufe_statt_band(B, u, z, w, ref)                             # 30.11.2026 Befund 10: Einzelkante ohne Ruecksprung darunter = Wandstufe, kein Band
+        if g_: verworfen.append(dict(typ=B["typ"], u0=B["u0"], u1=B["u1"], z0=B["z0"], z1=B["z1"], ausladung=B["ausladung"], grund=g_)); print(f"{fid}: {B['typ']} z {B['z0']:.2f} u {B['u0']:.2f}..{B['u1']:.2f} VERWORFEN - {g_}", flush=True); continue
         B["haufen"] = haufen_zuordnen(haufen, F, B["u0"], B["u1"], B["z0"], B["z1"])
         B["wand_w"] = round(ebene_w(e, 0.5 * (B["u0"] + B["u1"]), B["z0"]), 3)
+        bs_ = [x["bestand_schutz"] for x in Pp["vor"] + Pp["anschluss"] if x.get("bestand_schutz")]
+        if bs_: B["bestand_schutz"] = bs_                                 # Audit: Kante nur dank Bestandsschutz Kandidat (Form/Mass trotzdem aus diesem Lauf)
         bauteile.append(B)
     unbest = [K for K in kand if K["zustand"] == "unbestimmt"]
     linien_z = [K["z"] for K in roh if not K.get("aus") and K.get("zustand") == "vor" and K["u1"] - K["u0"] >= 2 * RUN_MIN_M]   # nur lange Linien sperren Koepfe
@@ -672,7 +839,8 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         if gb is not None and fid in FG: rr = FG[fid]["raster"]; tafel.update(bild=gb, rast=(rr["u0"], rr["z1"], rr["zelle"]))
     ohne = lambda K: {k: v for k, v in K.items() if k != "idx"}
     erg = dict(o=F["o"], d=F["d"], n=F["n"], zone=zone, ebene=e["id"], sweep_punkte=int(len(P)), einzelfotos=len(fotos), bauteile=bauteile, balkenkoepfe=koepfe,
-               kanten=[ohne(K) for K in roh], unbestimmt=[ohne(K) for K in unbest], ausschluss=[list(r) for r in R], z_grenzen=[zmin, zmax])
+               kanten=[ohne(K) for K in roh], unbestimmt=[ohne(K) for K in unbest], ausschluss=[list(r) for r in R], z_grenzen=[zmin, zmax],
+               verworfen=verworfen + [dict(typ="balkenkopf", u=round(h["u"], 2), z=round(h["z"], 2), grund=h["verworfen"]) for h in H if h.get("verworfen")])
     return erg, tafel
 
 
@@ -701,8 +869,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("ebenen"); ap.add_argument("fassade")
     ap.add_argument("--fein", default=""); ap.add_argument("--kanten", default=""); ap.add_argument("--aus", default=""); ap.add_argument("--bild", default="")
     ap.add_argument("--nur", nargs="*"); ap.add_argument("--ohne_kappa", action="store_true", help="nur Sweep-Ausladung (Test)")
+    ap.add_argument("--bestand", default=None, help="Bestandsbauteile (bauteile.json) fuer den Bestandsschutz; Standard <objekt>/bestand/bauteile.json; '' = aus")
+    ap.add_argument("--rueckprojektion", default=None, help="Rueckprojektion AM BESTANDSMODELL (endmodell_tor.json-Form); Standard endmodell_tor.json im Bestands-Audit")
     a = ap.parse_args(argv)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); au = os.path.join(od, "audit")
+    import bestandsschutz as BS
+    bp = os.path.join(od, "bestand", "bauteile.json") if a.bestand is None else a.bestand
+    bestand, b_audit = BS.bestand_laden(bp, "linie_*")
+    rpp = a.rueckprojektion if a.rueckprojektion is not None else (os.path.join(b_audit, "endmodell_tor.json") if b_audit else "")
+    rp = BS.rueckprojektion_laden(rpp)
+    print(f"BESTANDSSCHUTZ: {len(bestand)} Bestands-Linienbauteile aus {bp or '-'}; Rueckprojektion am Bestand: {len(rp)} Zonen aus {rpp or '-'}", flush=True)
     EJ = lade(os.path.join(a.ebenen, "ebenen.json")); FJ = lade(os.path.join(a.fassade, "fassaden.json"))
     if not EJ or not FJ: print("ebenen.json oder fassaden.json fehlt"); return 1
     FF = {x["id"]: x for x in FJ["fassaden"]}
@@ -715,7 +891,7 @@ def main(argv=None):
         fid = e.get("fassade")
         if e.get("art") != "wand" or fid not in FF or (a.nur and fid not in a.nur) or not os.path.exists(e.get("sweep", "")): continue
         elem = list((EL.get(fid) or {}).get("elemente", [])) + list(((F_aud.get("fenster") or {}).get(fid) or {}).get("fenster", []))
-        erg, taf = wand_messen(e, FF[fid], fid, F_aud, a.fein, objp, haufen, elem, dmin, a.ohne_kappa)
+        erg, taf = wand_messen(e, FF[fid], fid, F_aud, a.fein, objp, haufen, elem, dmin, a.ohne_kappa, bestand, rp)
         waende[fid] = erg; tafeln.append(taf)
         print(f"{fid}: {len(erg['kanten'])} Kanten, {sum(1 for k in erg['kanten'] if k.get('zustand') == 'vor')} vorstehend, "
               f"{sum(1 for k in erg['kanten'] if k.get('zustand') == 'flach')} flach, {len(erg['unbestimmt'])} unbestimmt; Bauteile "
@@ -733,7 +909,8 @@ def main(argv=None):
     J = dict(quelle="tools/linien_bauteile.py: waagerechte Fotokanten der Wandebenen (ebenen_bauplan sweep.npz) + Ausladung gegen die Blickschraege (Einzelfoto-Orthos) bzw. Sweep-Tiefe",
              zeit=time.strftime("%Y-%m-%d %H:%M"), druck_min_m=round(dmin, 4), kanten_bericht=a.kanten or None, fehlende_kanten_haufen=len(haufen),
              schwellen=dict(Z_BIN=Z_BIN, U_ZELLE=U_ZELLE, RUN_MIN_M=RUN_MIN_M, MIN_FOTOS=MIN_FOTOS, K_SPANNE=K_SPANNE, PAAR_MAX_M=PAAR_MAX_M, GESIMS_ANTEIL=GESIMS_ANTEIL),
-             fassaden=waende, n_bauteile=n_b)
+             fassaden=waende, n_bauteile=n_b, bestand=dict(datei=bp or None, bauteile=len(bestand), rueckprojektion=rpp or None, zonen=len(rp),
+                                                       geschuetzt=sum(1 for W in waende.values() for K in W["kanten"] if (K.get("bestand_schutz") or {}).get("verloren_ohne"))))
     if NCC_LOG:                                                          # 25.11.2026 Schwellen-Beleg: Normkorrelation je Kopf aus der Nullkontrolle (ncc_nullschwelle)
         import schwellen_beleg as SB
         hv = [t for t, an in NCC_LOG if not an]; fb = [an for t, an in NCC_LOG if an]

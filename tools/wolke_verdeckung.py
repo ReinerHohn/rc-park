@@ -49,8 +49,8 @@ class Verdecker:
     @classmethod
     def verdeckt(cls, zk, dp, zelle=12, abs_m=0.5, rel=0.05, schliess=10, beweis=2):
         """Pixelmaske (numpy bool, H x W): Teilpixel hinter gestuetzter Wolke. zk = zkarte (Zellraster), dp = Teiltiefe je Pixel (numpy, nan ausserhalb)."""
-        dev = zk.device; H, W = dp.shape; ch, cw = zk.shape
-        dpc = torch.as_tensor(dp, device=dev)[zelle // 2::zelle, zelle // 2::zelle][:ch, :cw]       # Teiltiefe in Zellmitte
+        dev = zk.device; H, W = dp.shape; ch, cw = zk.shape; tt = torch.is_tensor(dp)                 # 30.11.2026: dp darf GPU-Tensor sein -> Rueckgabe GPU-Tensor (gleiche Werte)
+        dpc = (dp if tt else torch.as_tensor(dp, device=dev))[zelle // 2::zelle, zelle // 2::zelle][:ch, :cw]       # Teiltiefe in Zellmitte
         dpc = torch.nn.functional.pad(dpc, (0, cw - dpc.shape[1], 0, ch - dpc.shape[0]), value=float("nan"))
         tol = torch.clamp(rel * dpc, min=abs_m); fin = torch.isfinite(zk) & torch.isfinite(dpc)
         front = fin & (zk < dpc - tol)
@@ -58,5 +58,6 @@ class Verdecker:
         if schliess > 0 and front.any():
             closed = ~cls._dil(~cls._dil(front, schliess), schliess)                                 # Schliessen = Dilatation, dann Erosion
             front = front | (closed & ~cls._dil(pos, beweis))                                          # Luecken zwischen Frontzellen fuellen, ausser bei Positivbeweis
-        full = front.repeat_interleave(zelle, 0).repeat_interleave(zelle, 1)[:H, :W].cpu().numpy()
-        return full & np.isfinite(dp)
+        full = front.repeat_interleave(zelle, 0).repeat_interleave(zelle, 1)[:H, :W]
+        if tt: return full & torch.isfinite(dp)
+        return full.cpu().numpy() & np.isfinite(dp)

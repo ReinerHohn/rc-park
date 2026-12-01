@@ -91,6 +91,7 @@ VORARBEIT (vom Auftraggeber eingefuellt, Pflicht seit 24.11.2026): Ergebnis von 
   Bei Jobs über `job_start.sh` wartest du im selben Zug mit `until grep -q JOB_ENDE <log>; do sleep 20; done` im Vordergrund. Endet das nach 10 min nicht, rufst du dieselbe Warteschleife erneut auf.
   Keine `run_in_background`-Befehle und kein Monitor. Der Kreis selbst läuft schon unter systemd.
 - NICHT anfassen: `<TABU>`.
+- **Merge-Pflicht (28.11.2026, merge-1128 lag 3 Tage neben main):** nenne im Bericht deinen Zweig (`git branch --show-current`) und die Spitze (Hash). Der Hauptagent merged ihn in den Integrationszweig (oder traegt ihn mit Grund in `Doku/projekt/pipeline/zweige_bewusst.md` ein) und fuehrt nach jeder Agentenrunde `python3 -I tools/zweige_inventur.py --kurz` aus (rc 3 -> `bash tools/zweige_sichern.sh`). Details: `Doku/projekt/pipeline/zweige_bewusst.md`.
 - Ehrlich bleiben: Nur selbst am Bild Geprüftes heißt „trifft“, sonst „ungeprüft“.
 
 ### Bericht (Pflichtform)
