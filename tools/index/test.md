@@ -1,4 +1,4 @@
-# Werkzeuge: test (381)
+# Werkzeuge: test (382)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -225,6 +225,7 @@
 - `tools/test_ortsteine_farbstich.py` [-] test_ortsteine_farbstich.py - synthetisch, < 2 s (30.11.2026, Blindpruefung wand1 Befund 3: Ostwand glatt, im Foto Eckquader an beiden Kanten).
 - `tools/test_paarvorwahl.py` [-] Test paarvorwahl.py (synthetisch): (1) Abstand stimmt (0,001 Grad Breite = 111,2 m), (2) ohne GPS bleibt jedes Paar, (3) Radius 0 = unveraendert, (4) Wahrheitspaare (Abstand < Radi
 - `tools/test_param_suche.py` [seg] test_param_suche.py - BEWEIS (bekannte Wahrheit) fuer param_suche.py (2026-11-04). Je Wahrheit w*: Generator mit <param> = w* -> Pruefbilder (Render mit der echten Kamera inkl. k1,
+- `tools/test_planer_schalter.py` [-] test_planer_schalter.py - Ablaufplaner/Fliessband STANDARD AN (01.12.2026, Nutzer: "Planer + Fliessband muessen in Kette 1201c standardmaessig laufen, abschalten nur per Variable")
 - `tools/test_platz_tor_ersetzt.py` [-] Test des Platztors der Kette (gesamtkette.platz_tor_rc, 24.11.2026): Tests ersetzen es per RCPARK_PLATZ_TOR=test_ersetzt, damit sie nicht am echten Plattenplatz haengen. Dieser Tes
 - `tools/test_pose_vertrauen.py` [-] Synthetischer Test fuer pose_vertrauen.py: /media/oem/scan/venv-colmap/bin/python -I tools/test_pose_vertrauen.py
 - `tools/test_profil_diff.py` [-] Beweis profil_diff: synthetische Wand + 2 Erker; Modell = Wahrheit -> 0 Abweichungen; rechter Erker um 0,8 m verschoben -> Abweichung erkannt (Exit-Logik, nicht Zufall).
