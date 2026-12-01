@@ -97,6 +97,11 @@ def main():
     finally:
         FB.ordner_weg(basis)
     print(f"test_vorziehen: {len(FEHLER)} Fehler")
+    # R6 (01.12.2026, Kette 1201d starb mit TypeError): unterschiedliche RCPARK_-Umgebung muss als Text gemeldet werden, nicht abstuerzen
+    import vorziehen as _V
+    try: t = _V.env_unterschied({"RCPARK_A": "1", "RCPARK_B": "2"}, {"RCPARK_A": "1", "RCPARK_B": "3"})
+    except Exception as e: t = f"AUSNAHME {e!r}"
+    pruef(isinstance(t, str) and "RCPARK_B=2" in t and "RCPARK_B=3" in t and "RCPARK_A" not in t, "R6 env_unterschied liefert Text: " + str(t))
     return 1 if FEHLER else 0
 
 

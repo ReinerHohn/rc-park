@@ -204,6 +204,11 @@ def _uebernehmen(P):
     return n
 
 
+def env_unterschied(a, b):
+    """01.12.2026 (Kette 1201d starb hier mit TypeError: join ueber Tupel): Unterschied zweier RCPARK_-Signaturen als Text 'K=V, ...' (immer str)."""
+    return ", ".join(sorted(f"{k}={v}" for k, v in set(a.items()) ^ set(b.items())))[:200]
+
+
 def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
     """An der ALTEN Stelle (gesamtkette.lauf, Hauptfaden). -> (rc, ausgabe) wie linear, oder None (nichts vorgezogen / verworfen -> Aufrufer rechnet)."""
     P = FB._LAUFEND.get("vz:" + key)
@@ -211,7 +216,7 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
     t_w = time.time(); P.faden.join(); gew = round(time.time() - t_w)
     G = []
     if list(cmd) != P.argv: G.append("Befehl an der Stelle anders als vorgezogen: " + " ".join(cmd)[:200])
-    if _env_sig(env) != P.env: G.append("RCPARK_-Umgebung anders: " + ", ".join(sorted(set(_env_sig(env).items()) ^ set(P.env.items())))[:200])
+    if _env_sig(env) != P.env: G.append("RCPARK_-Umgebung anders: " + env_unterschied(_env_sig(env), P.env))
     if P.fehler or P.res is None: G.append(f"Nebenprozess abgebrochen: {P.fehler}")
     else:
         oom = SPa.oom_in([P.buf.getvalue(), P.res[1]] + ([open(P.teil, errors="replace").read()] if os.path.exists(P.teil) else []))
