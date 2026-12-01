@@ -66,3 +66,9 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 - VORSICHT: V3 verliert fast alle Zonen mit niedrigem Recall - im Bild ist V3 klar besser (Mauerwerk, Rundbogen Nord, Zwiebel). Verdacht Ausrichtung/Massstab V3 gegen Kettenkameras; ungeprueft, Zahl gegen V3 nicht als Ueberholung melden.
 - Ergebnis: modelle/schwabentor-1122/audit/dreiervergleich_1130d.txt, Lauf /media/oem/rcdaten/tmp/dv_1130d
 - KORREKTUR 01.12.: V3-Zahlen des Dreiervergleichs 1130d UNGUELTIG - gemessen wurde das ROHE V3-STL (md5 c2deafd0 = modelle/stl/schwab_v3_1-87.stl) statt v3_ausgerichtet.stl (md5 2ac3a080, ICP s 1,0347 / 1,24 Grad / Rest 0,135->0,072 m; Kette s 1,004). Mein Fehler beim Zusammenstellen der STLs. Nachmessung dv_1201_v3a eingereiht. 1130d-vs-1130b-Urteil bleibt gueltig.
+
+## 01.12. 02:50 Dreiervergleich 1130d / 1130b / V3 AUSGERICHTET (gleiche Fotos, 28 Zonen)
+- V3 klar vorn (= Abstand der Kette zu V3): fenster_f01 0.834 gegen 1130d 0.557, fenster_tuer_f04 0.471/0.248, fenster_f03_2 0.493/0.226, fenster_f03_3 0.328/0.190, dachflaeche 0.647/0.580, traufe 0.668/0.602.
+- 1130d klar vor V3: linien_gesims_f01, uhr_f01_3, fenster_f03, laterne, spitze (klein). Rest knapp.
+- 1130d gegen 1130b wie zuvor: kein Rueckschritt. Ergebnis modelle/schwabentor-1122/audit/dreiervergleich_1130d_v3a.txt, Lauf /media/oem/rcdaten/tmp/dv_1201_v3a
+- Naechste Bauteile nach Abstand: Fenster/Rundbogen f01, Tuer f04, Nebenfenster f03, dann Dach/Traufe.
