@@ -62,6 +62,9 @@ FOTOS_MIN_ANTEIL = 0.25              # ... und in >= 1/4 der Fotos, die die Stel
 RU_SPANNE_MIN = 0.3                  # Kantentiefe aus der Parallaxe nur bei Blickrichtungsspanne >= 0,3 (wie oeffnungen_wandbild.tiefe_sweep); 3 cm Lagefehler -> Tiefe auf ~0,1 m
 GEWAENDE_MAX_ANTEIL = 0.25           # ANNAHME: Gewaende/Fase je Seite schmaler als 1/4 der Wolkenbreite - weiter innen liegt Durchblick (hintere Portale), nicht das Gewaende
 L_BEREICH = (-0.3, 1.5)              # gesuchte Kantentiefe: bis 0,3 m vor der Wand (Profil steht vor) bis 1,5 m dahinter (tiefer ist Durchblick, kein Gewaende)
+GEWAENDE_ABSCHLUSS_MAD = 1.0         # 01.12.2026 (TOR41, Kette 1201c Tor f01 lichte Weite 3,84 statt 4,77): ein Gewaende/eine Fase UMLAEUFT die Oeffnung - die zweite Kante muss
+                                     # auch am ABSCHLUSS (Bogen/Sturz) ueber dem Zufallsuntergrund liegen: Beleg_Abschluss >= Untergrund + 1,0 x MAD der Versatzkurve
+                                     # (MAD = Streuung der Zufallstreffer). Tunnelwand/Durchblick-Kanten einer Durchfahrt stehen nur an den Laibungen (f01: 0,11 bei 0,108 + 0,041).
 
 
 def ebenen_koord(P, e):
@@ -526,17 +529,27 @@ def ruecksprung_belegt(quellen, u_in, u_aus):
     return False
 
 
-def gewaende_waehlen(s, kand, untergrund, quellen):
-    """Zweite Kante (Gewaende/Fase) aus den Kandidaten kand = [(g, beleg_versatz, zweite_kante(...) oder None)] in Reihenfolge waehlen: eigener Beleg >= 2 x Untergrund
-    und Ruecksprung an mindestens einer Laibung (ruecksprung_belegt mit quellen{'links'|'rechts': [Kantenlisten je Bildquelle]}).
+def kurve_streuung(kurve):
+    """Streuung der Zufallstreffer der Versatzkurve [(versatz, beleg), ...] = MAD um den Median (robust; 0 ohne Kurve)."""
+    if not kurve: return 0.0
+    b = np.array([float(k_[1]) for k_ in kurve]); return float(np.median(np.abs(b - np.median(b))))
+
+
+def gewaende_waehlen(s, kand, untergrund, quellen, streuung=0.0):
+    """Zweite Kante (Gewaende/Fase) aus den Kandidaten kand = [(g, beleg_versatz, zweite_kante(...) oder None)] in Reihenfolge waehlen: eigener Beleg >= 2 x Untergrund,
+    Beleg am ABSCHLUSS >= Untergrund + GEWAENDE_ABSCHLUSS_MAD x streuung (streuung = MAD der Versatzkurve; ein Gewaende umlaeuft die Oeffnung, Tunnelwand- und
+    Durchblickkanten einer Durchfahrt stehen nur an den Laibungen - 01.12.2026 TOR41) und Ruecksprung an mindestens einer Laibung (ruecksprung_belegt mit
+    quellen{'links'|'rechts': [Kantenlisten je Bildquelle]}).
     Rueckgabe (zweit oder None, Versatz g (0 ohne zweite Kante; < 0 = nach innen), Pruefliste)."""
-    geprueft = []
+    geprueft = []; ab_min = untergrund + GEWAENDE_ABSCHLUSS_MAD * max(0.0, float(streuung or 0.0))
     for g_, b_, zk_ in kand:
         if zk_ is None: continue
         i_, a_ = (zk_[0], s) if g_ < 0 else (s, zk_[0])
         bestaetigt = [n_ for n_, ui_, ua_ in (("links", i_["uL"], a_["uL"]), ("rechts", i_["uR"], a_["uR"])) if ruecksprung_belegt(quellen[n_], ui_, ua_)]
-        geprueft.append(dict(g=g_, beleg_versatz=b_, beleg_eigen=round(zk_[1], 2), beleg_abschluss=round(zk_[2], 2), laibungskante=bestaetigt))
-        if zk_[1] >= 2 * untergrund and bestaetigt:
+        abschluss_ok = zk_[2] >= ab_min
+        geprueft.append(dict(g=g_, beleg_versatz=b_, beleg_eigen=round(zk_[1], 2), beleg_abschluss=round(zk_[2], 2), abschluss_min=round(ab_min, 3), abschluss_ok=bool(abschluss_ok),
+                             laibungskante=bestaetigt))
+        if zk_[1] >= 2 * untergrund and abschluss_ok and bestaetigt:
             return zk_, 0.5 * ((zk_[0]["uR"] - zk_[0]["uL"]) - (s["uR"] - s["uL"])), geprueft
     return None, 0.0, geprueft
 
@@ -735,9 +748,10 @@ def wandbild_vermessen(o, W, zelle_wolke, schwelle):
     # Innenkante, und sie ist per Parallaxe TIEFER als die Kante an der Aussenkante (Ruecksprung) - eine Fuge oder ein Rahmenband in der Wandebene ist kein Gewaende.
     # Die Innenkante einer tiefen Fase liegt in jedem Foto anders (Parallaxe) - ein fester Anteil am Beleg der Aussenkante waere deshalb zu streng (Schwabentor: 0,30 gegen 0,65).
     untergrund = float(np.median([k_[1] for k_ in kurve])) if kurve else 1.0; info["versatz"]["untergrund"] = round(untergrund, 3)
+    streuung = kurve_streuung(kurve); info["versatz"]["streuung"] = round(streuung, 3)
     quellen = {n_: [info[f"laibung_{n_}"]["kanten"]] + ([info[f"laibung_{n_}"]["kanten_foto"]] if "kanten_foto" in info[f"laibung_{n_}"] else []) for n_ in ("links", "rechts")}
     kand = [(g_, b_, zweite_kante(s, form, g_, Q, G, T, zs)) for g_, b_ in spitzen[:3]]
-    zweit, g, geprueft = gewaende_waehlen(s, kand, untergrund, quellen)
+    zweit, g, geprueft = gewaende_waehlen(s, kand, untergrund, quellen, streuung)
     if geprueft: info["versatz"]["geprueft"] = geprueft
     if zweit is None:
         si = sa = s; info["hinweis_gewaende"] = "ANNAHME: nur eine Kante belegt - Innen- und Aussenmass gleich, Gewaende unbestimmt" + ("" if W["einzeln"] else " (keine Einzelfotos: zweite Kante nicht bestaetigbar)")
