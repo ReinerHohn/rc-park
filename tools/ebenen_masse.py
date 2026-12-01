@@ -25,6 +25,15 @@ import tauschtest as TT
 VORN_SCHWELLE = 0.4      # m vor der Wand: Punkte dahinter gehoeren nicht zur Front (24.11.2026: Wandpunkte am Bandrand w ~ 0,45 nur aus der Wandebene) - nur FALLBACK (ANNAHME): vorn_schwelle() aus Sweep-Band + Wandschicht (25.11.)
 KONSOLE_MIN_FOTOS = 3    # Konsole im Abstands-Konflikt bleibt nur mit Kanten aus >= 3 verschiedenen Fotos (CLAUDE.md 'Formfamilie aus >= 3 Fotos'; Klasse A)
 KONSOLE_SIGMA = 3.0      # Ausreisser = ausserhalb Median -/+ 3 x robuste Streuung (1,4826 x MAD) - Definitionsgroesse (Klasse A)
+KONSOLE_B = (0.15, 0.9)  # m: Breite eines Konsolen-Stuecks auf der Konsolenlinie (bisher fest im Konsolenfilter; jetzt auch Kriterium 'Konsolenreihe statt Kastenlinie')
+
+
+def konsolenreihe(st, b=KONSOLE_B):
+    """01.12.2026 (Lauf 1201a: 'keine Konsolen', punkte_zwischen nicht gemessen): die Konsolenlinie z 10,49 war 4,30 m belegt (7 Stuecke 0,4..1,35 m) und
+    zaehlte mit 4,30 >= 0,5 x 8,40 als 'durchgehende' Kastenlinie -> Kastenunterkante 10,49 statt 10,73, Konsolensuche darunter leer. Eine Linie, deren Belegung
+    mehrheitlich aus Stuecken in Konsolenbreite besteht (>= 2 Stuecke), ist eine Reihe von Einzelteilen, keine Kastenkante. st = [[u0, u1], ...]."""
+    L = [s_[1] - s_[0] for s_ in st]; k = [x for x in L if b[0] <= x <= b[1]]
+    return len(k) >= 2 and sum(k) > 0.5 * sum(L)
 from scipy import ndimage as ndi
 from scipy.signal import find_peaks
 
@@ -99,6 +108,23 @@ def stuecke_schmal(u, lo, hi, zelle=0.025, rel=0.35, min_p=3):
         s_ = sl[0]; t = max(min_p, rel * float(hs[s_].max())); K_, _ = ndi.label(hs[s_] >= t)
         for sk in ndi.find_objects(K_):
             a_, b_ = s_.start + sk[0].start, s_.start + sk[0].stop; out.append((float(e[a_]), float(e[b_]), int(h[a_:b_].sum())))
+    return out
+
+
+def stuecke_teilen(st, u, b=KONSOLE_B):
+    """01.12.2026 (1201a: Konsolenlinie z 10,49 Stueck u -0,62..0,73 = 1,35 m - Konsole u ~-0,45 und Pfostenfuss/Kopfband verschmolzen, Foto 113130 zeigt 6 Konsolen,
+    Kette 5): ein Stueck breiter als die Konsolenbreite wird an den Taelern seiner Kerne geteilt (stuecke_schmal, dichteunabhaengig); schmale Stuecke bleiben.
+    Platz im Stueck: hoechstens 1 + Breite / Abstand der schmalen Stuecke (Median der Mittenabstaende) Konsolen - davon die punktstaerksten Kerne
+    (1201a: Kerne -0,58..-0,31 / 0,06..0,21 / 0,41..0,73 aus 32 / 2 / 4 Fotos, Abstand 1,56 -> 1 Konsole: die mittlere Konsole u -0,45, der Rest = Pfostenfuss/Kopfband)."""
+    sm = sorted(0.5 * (float(s_[0]) + float(s_[1])) for s_ in st if float(s_[1]) - float(s_[0]) <= b[1]); ab = float(np.median(np.diff(sm))) if len(sm) >= 3 else None
+    out = []
+    for s_ in st:
+        a_, b_ = float(s_[0]), float(s_[1])
+        if b_ - a_ <= b[1]: out.append([a_, b_]); continue
+        t_ = stuecke_schmal(u[(u >= a_) & (u <= b_)], a_, b_)
+        if len(t_) < 2: out.append([a_, b_]); continue
+        if ab: t_ = sorted(t_, key=lambda x_: -x_[2])[:1 + int((b_ - a_) / ab)]
+        out.extend([x_, y_] for x_, y_, _ in sorted(t_))
     return out
 
 
@@ -218,8 +244,13 @@ def bruestung(u, z, w, aus, K, zelle=0.02, d_min=0.08, rel_feld=0.25, pfosten_u=
     for a_, b_ in laeufe(cu, t_ if alt_ else max(3, t_ // 2), luecke=3, min_lauf=1):
         n_ = int(cu[a_:b_ + 1].sum()); breite = ub_[b_ + 1] - ub_[a_]
         am_pf = (not alt_) and any(ub_[a_] - 0.1 <= p_ <= ub_[b_ + 1] + 0.1 for p_ in pfosten_u)      # Kopfband-Paar beidseits eines Kanten-Pfostens (Foto 1122: Mitte 2,3 m breit), bis 30 % der Kastenbreite
-        if n_ >= tk_ and breite <= 1.2: kn.append(dict(u0=round(float(ub_[a_]), 2), u1=round(float(ub_[b_ + 1]), 2), punkte=n_))
-        elif n_ >= tk_ and am_pf and breite <= 0.3 * (ub - ua):
+        # 01.12.2026 (1201a + Kastenfix: Schein-Knagge u -0,92..-0,52, 210 Punkte aus 5 Fotos, alle bei z 10,90-10,94 = Oberkante der Schwelle -> Schein-Pfosten u -0,72;
+        # Foto 113130: 3 Pfosten, Knaggen nur an den Pfosten): eine Knagge steht schraeg zwischen Schwelle und Holm - ein Haufen, dessen Punkte hoechstens d_min hoch
+        # streuen (z p10..p90), ist eine waagrechte Kante, keine Knagge. Echte Knaggen 1201: 0,16-0,47 m.
+        zk_ = z[fm & (u >= ub_[a_]) & (u < ub_[b_ + 1])]
+        flach_ = (not alt_) and os.environ.get("OHNE_KNAGGE_HOEHE") != "1" and len(zk_) and float(np.subtract(*np.percentile(zk_, [90, 10]))) < d_min
+        if n_ >= tk_ and breite <= 1.2 and not flach_: kn.append(dict(u0=round(float(ub_[a_]), 2), u1=round(float(ub_[b_ + 1]), 2), punkte=n_))
+        elif n_ >= tk_ and am_pf and not flach_ and breite <= 0.3 * (ub - ua):
             # breiter Haufen um einen Kanten-Pfosten = Kopfband-PAAR (Foto: A-Form, zwei schraege Hoelzer vom Pfosten am Holm zur Schwelle) - zwei Kopfbaender,
             # keine volle Trapezplatte (die waere bei 2,3 m Breite eine Wand im Feld)
             pm_ = min(pfosten_u, key=lambda p_: abs(p_ - 0.5 * (ub_[a_] + ub_[b_ + 1])))
@@ -404,7 +435,7 @@ def main():
                 zl = float(zb[p] + 0.01); st = stuecke(u[fr & (np.abs(z - zl) < 0.05)], u0, u1); bel = sum(b_ - a_ for a_, b_, _ in st)
                 lin.append(dict(z=round(zl, 2), belegt_m=round(bel, 2), stuecke=[[round(a_, 2), round(b_, 2)] for a_, b_, _ in st], punkte=int(s[p])))
             km["linien"] = [dict(z=l_["z"], belegt_m=l_["belegt_m"], punkte=l_["punkte"]) for l_ in lin]
-            gz0, gz1 = g["koerper"]["z0"] - 0.5, g["koerper"]["z1"] + 0.5; imb = [l_ for l_ in lin if gz0 <= l_["z"] <= gz1]; bmax = max([l_["belegt_m"] for l_ in imb] or [0.0]); voll = [l_ for l_ in imb if l_["belegt_m"] >= 0.5 * bmax and bmax >= 0.4 * breite_zone]      # 'durchgehend' = mindestens halb so lang belegt wie die laengste Linie im Grobband (Holm Schwabentor: 4,85 von 7,6 m - Draehte/Schatten unterbrechen)
+            gz0, gz1 = g["koerper"]["z0"] - 0.5, g["koerper"]["z1"] + 0.5; imb = [l_ for l_ in lin if gz0 <= l_["z"] <= gz1]; bmax = max([l_["belegt_m"] for l_ in imb] or [0.0]); voll = [l_ for l_ in imb if l_["belegt_m"] >= 0.5 * bmax and bmax >= 0.4 * breite_zone and (os.environ.get("OHNE_KONSOLENREIHE") == "1" or not konsolenreihe(l_["stuecke"]))]      #'durchgehend' = mindestens halb so lang belegt wie die laengste Linie im Grobband (Holm Schwabentor: 4,85 von 7,6 m - Draehte/Schatten unterbrechen)
             if len(voll) < 2 and os.environ.get("OHNE_DUENNE_KANTEN") != "1":
                 voll = duenne_linien(imb, bmax, breite_zone, g.get("galerie"))
                 if len(voll) >= 2: km["kasten_stufe"] = "duenn (Kanten duenn, Galerie-Band bestaetigt)"
@@ -416,7 +447,9 @@ def main():
                     if kl:
                         # 24.11.2026 (1122w: 5 statt 6 Konsolen, Foto 113130 zeigt 6): die letzte Konsole (u 4,09..4,39) ragte 0,05 m ueber 'Kastenende + 0,2' hinaus - das
                         # Kastenende ist die belegte Unterkante und endet an der Wand frueher. Entscheidend ist die MITTE des Stuecks im Kastenbereich (+-0,2 m).
-                        kb = max(kl, key=lambda l_: l_["punkte"]); ks = [s_ for s_ in kb["stuecke"] if 0.15 <= s_[1] - s_[0] <= 0.9 and km["kasten"]["u0"] - 0.2 <= 0.5 * (s_[0] + s_[1]) <= km["kasten"]["u1"] + 0.2]
+                        kb = max(kl, key=lambda l_: l_["punkte"]); st_kb = kb["stuecke"]
+                        if os.environ.get("OHNE_KONSOLE_TEILEN") != "1": st_kb = stuecke_teilen(st_kb, u[fr & (np.abs(z - kb["z"]) < 0.05)])
+                        ks = [s_ for s_ in st_kb if KONSOLE_B[0] <= s_[1] - s_[0] <= KONSOLE_B[1] and km["kasten"]["u0"] - 0.2 <= 0.5 * (s_[0] + s_[1]) <= km["kasten"]["u1"] + 0.2]
                         if os.environ.get("OHNE_KONSOLE_SCHMAL") != "1":       # 25.11.2026: Konsolenbreite dichteunabhaengig - Zahl/Lage aus 'stuecke', Breite = Kern je Stueck (kern_breite)
                             uk_ = u[fr & (np.abs(z - kb["z"]) < 0.05)]; ks_roh = [tuple(s_) for s_ in ks]; ks = [list(kern_breite(uk_, a_, b_)) for a_, b_ in ks]
                         else: ks_roh = [tuple(s_) for s_ in ks]
