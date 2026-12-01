@@ -6,6 +6,8 @@ einen Waechter, der merkt, wenn die CPU-Grenze wieder runterrutscht."
 Unabhaengig vom Regler (prueft das ERGEBNIS, nicht die Einstellung) - laeuft als systemd-User-Dienst cpu-deckel-waechter (ohne root):
   alle INTERVALL s: Paketleistung aus energy_uj, Kernauslastung aus /proc/stat, Temperatur, PL1/PL2, Regler-Dienst.
   ALARM sofort:   PL1 oder PL2 < MIN_W, oder cpu_leistung_regler nicht aktiv.
+  ALARM sofort (01.12.2026, Nutzer: "warum wird es immer wieder runtergesetzt ohne Warnung"): TAKT-DECKEL scaling_max_freq < 90 % von cpuinfo_max_freq
+                   (Stresstest 01.12.: nach Hitzespitze 96 C hing der Deckel bei 2,0 GHz auf allen Kernen, kein Alarm - PL1/PL2 sahen normal aus).
   ALARM gedrosselt: >= LAST_KERNE Kerne beschaeftigt UND Paket < DECKEL_W UND Temperatur < KUEHL_C, N_MAL Messungen hintereinander
                    (= voll beschaeftigt, aber kuehl und wenig Watt -> Deckel, nicht Hitze).
   Alarm -> Zeile in WARNLOG (+ notify-send). Der UserPromptSubmit-Hook .claude/hooks/cpu_warnung_hinweis.py zeigt neue Zeilen in der naechsten
@@ -21,6 +23,7 @@ RAPL = os.environ.get("RCPARK_RAPL", "/sys/class/powercap/intel-rapl:0")
 WARNLOG = os.environ.get("RCPARK_CPU_WARNLOG", "/media/oem/scan/rc-park_daten/cpu_warnungen.log")
 INTERVALL, MESS_S = 60, 10
 MIN_W, DECKEL_W, KUEHL_C, LAST_KERNE, N_MAL = 50, 45, 75, 16, 3
+TAKT_MIN_PROZENT = 90
 
 
 def lies(p, d=0):
@@ -54,6 +57,19 @@ def regler_aktiv():
         return True
 
 
+def takt_deckel_prozent(wurzel="/sys/devices/system/cpu"):
+    """-> (kleinster Anteil scaling_max/cpuinfo_max in %, zugehoeriger Deckel in MHz) ueber alle Kerne; (100, 0) wenn nicht lesbar."""
+    best = (100, 0)
+    try:
+        for d in os.listdir(wurzel):
+            if not (d.startswith("cpu") and d[3:].isdigit()): continue
+            mx, hw = lies(f"{wurzel}/{d}/cpufreq/scaling_max_freq", 0), lies(f"{wurzel}/{d}/cpufreq/cpuinfo_max_freq", 0)
+            if mx and hw and 100 * mx // hw < best[0]: best = (100 * mx // hw, mx // 1000)
+    except Exception:
+        pass
+    return best
+
+
 def messen(sek=MESS_S):
     e1, (g1, i1), t1 = lies(RAPL + "/energy_uj"), cpu_jiffies(), time.time()
     time.sleep(sek)
@@ -62,13 +78,15 @@ def messen(sek=MESS_S):
     kerne = n * (1 - (i2 - i1) / max(1, g2 - g1))
     return dict(watt=max(0, e2 - e1) / 1e6 / (t2 - t1), kerne=kerne, temp=temperatur(),
                 pl1=lies(RAPL + "/constraint_0_power_limit_uw") // 10**6, pl2=lies(RAPL + "/constraint_1_power_limit_uw") // 10**6,
-                regler=regler_aktiv())
+                regler=regler_aktiv(), takt=takt_deckel_prozent())
 
 
 def urteil(m, schlecht_vorher=0):
     """-> (sofort_alarm_text oder None, ist_gedrosselt_bool)"""
     if m["pl1"] < MIN_W or m["pl2"] < MIN_W:
         return f"GRENZE GESUNKEN: PL1 {m['pl1']} W, PL2 {m['pl2']} W (< {MIN_W} W)", False
+    if m.get("takt", (100, 0))[0] < TAKT_MIN_PROZENT:
+        return f"TAKT-DECKEL: Kerne auf {m['takt'][1]} MHz begrenzt ({m['takt'][0]} % des Maximums) - Ursache Hitzespitze/Firmware, scaling_max_freq zuruecksetzen", False
     if not m["regler"]:
         return "cpu_leistung_regler laeuft nicht (sudo systemctl restart cpu_leistung_regler)", False
     gedr = m["kerne"] >= LAST_KERNE and m["watt"] < DECKEL_W and m["temp"] < KUEHL_C
