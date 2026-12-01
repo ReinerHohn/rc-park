@@ -242,6 +242,83 @@ def wand_lokal(koerper, W, u0, u1, z0, z1, rand=0.3, min_versatz=0.02, max_spann
     return Wand(a_, a_ + W.t, aussen=a_ + W.n), dw, f"Fenster u {u0:.2f}..{u1:.2f}: gebaute Wand {dw:+.3f} m gegen die Fassadenebene ({len(ws)} Sonden, Spanne {sp:.3f}) - Fenster dort geschnitten"
 
 
+def gewaende_bauart():
+    """29.11.2026 (Abnahme Fenster Runde 2, OFFENE Nutzerfrage: steht die Sandstein-Rahmung vor der Wand oder ist sie buendig?): Schalter RCPARK_GEWAENDE_BAUART
+    'erhaben' (Standard = bisheriges Verhalten: Relief mit gemessener bzw. Mindest-Staerke) oder 'buendig' (kein Relief; Umriss als gravierte MALKANTE, Rille
+    Druckmindestmass breit/tief entlang der Quaderstufen). Unbekannter Wert -> 'erhaben' (kein stilles Umbauen)."""
+    import os
+    b = os.environ.get("RCPARK_GEWAENDE_BAUART", "auto").strip().lower()
+    return b if b in ("erhaben", "buendig", "auto") else "auto"
+
+
+def gewaende_bauart_fuer(G):
+    """29.11.2026 (Nutzer: 'das, was Sweet-Spot-maessig den Realismus erhoeht' -> die MESSUNG entscheidet): Standard 'auto' = je Oeffnung die gemessene Bauart
+    (loch_gewaende.gewaende_bauart_messen: Ebenen-Sweep Rahmung gegen Putz) - 'erhaben' nur mit gemessenem Vorstand, sonst (buendig ODER Tiefe nicht belegt)
+    'buendig' mit Malkante. 'erhaben'/'buendig' als feste Werte fuer A/B."""
+    b = gewaende_bauart()
+    if b != "auto": return b
+    G = G or {}
+    # Integration 01.12.2026: Eintraege aus tools/oeffnung_bauart.py (30.11., V3-Rezept Steingewaende) tragen gemessene STEINE mit gueltiger Foto-Messung, aber
+    # keine Bauart-Messung (bauart_mess schreibt nur loch_gewaende). Dort bleibt es beim Stand 30.11.: Gewaende/Steine erhaben (Hoehe ANNAHME Druckmindestmass, im Beleg vermerkt).
+    if not G.get("bauart_mess") and str((G.get("gestalt_quelle") or {}).get("werkzeug") or "") == "oeffnung_bauart": return "erhaben"
+    return "erhaben" if (G.get("bauart_mess") or {}).get("bauart") == "erhaben" else "buendig"
+
+
+def gewaende_mindest():
+    """29.11.2026 Runde 8 (Abnahme r7: buendige Rahmung im Rohmodell praktisch unsichtbar, Nutzerfrage offen): MODELLBAU-REGEL, keine Messung.
+    RCPARK_GEWAENDE_MINDEST_MM = Druckmass im Modell (mm, Standard 0 = rein gemessen). > 0: eine als buendig gemessene Rahmung tritt um GENAU dieses Mass vor die
+    Wand (Form des Rands weiter aus den Fotos). -> m in echt (mm x SCALE / 1000)."""
+    import os
+    try: mm = float(os.environ.get("RCPARK_GEWAENDE_MINDEST_MM", "0") or 0.0)
+    except ValueError: mm = 0.0
+    return max(mm, 0.0) * float(os.environ.get("SCALE", "87")) / 1000.0
+
+
+def gewaende_form(G, druck_min):
+    """Bauart + Vorstand je Oeffnung -> (art 'erhaben'|'buendig', hoehe m, vermerk). Gemessen erhaben: max(Messhoehe, Druckmindestmass) wie bisher. Gemessen buendig
+    (oder nicht belegt) mit gewaende_mindest() > 0: erhaben um genau den Modellbau-Vorstand, Vermerk 'ANNAHME Modellbau-Regel'. Sonst buendig (0)."""
+    b = gewaende_bauart_fuer(G)
+    if b == "erhaben": return "erhaben", max(float((G or {}).get("hoehe") or 0.0), druck_min), ""
+    m = gewaende_mindest()
+    if m > 0: return "erhaben", m, f"gemessen buendig, Modellbau-Vorstand {m / float(__import__('os').environ.get('SCALE', '87')) * 1000:.2f} mm (ANNAHME Modellbau-Regel)"
+    return "buendig", 0.0, ""
+
+
+def wand_versetzt(W, w):
+    """Gleiche Wand um w (m) entlang der Aussennormalen verschoben (Rillen auf der echten Oberflaeche / Plattenvorderseite statt auf der Fassadenebene)."""
+    return Wand(np.array(W.punkt(0, 0, w))[:2], np.array(W.punkt(1, 0, w))[:2], aussen=np.array(W.punkt(0, 0, w + 1.0))[:2])
+
+
+def gewaende_malkante(W, umriss, rille):
+    """BUENDIGES GEWAENDE: Rille (Breite = Tiefe = rille) innen entlang des Gewaende-Umrisses (Quelle der Gestalt: Wandbild-Umriss aus den Fotokanten, loch_gewaende).
+    -> Manifold zum Abziehen (w -rille .. +0,05) oder None (Umriss < 3 Punkte / entartet)."""
+    if len(umriss or []) < 3: return None
+    s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in umriss]
+    if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
+    cs = CrossSection([P]); ring = cs - cs.offset(-float(rille), JoinType.Miter)
+    if ring.area() <= 1e-6: return None
+    return M.extrude(ring, rille + 0.05).translate((0, 0, -rille)).transform(W.matrix(0))
+
+
+def fugen_malkanten(W, malkanten, rille):
+    """QUADERFUGEN ALS MALKANTEN (29.11.2026; Quelle der Gestalt: loch_gewaende.fugen_messen - Fuge im Wandbild, >= 3 Fotos deckungsgleich auf der Wandebene):
+    je Fuge eine Rille (Breite = Tiefe = rille = Druckmindestmass) entlang p0..p1. -> Manifold zum Abziehen oder None."""
+    r = float(rille); teile = []
+    for m in malkanten or []:
+        (ua, za), (ub, zb) = m["p0"], m["p1"]
+        if min(abs(ub - ua), abs(zb - za)) > 1e-3:                            # schraege Fuge (Keilsteinfuge, Strahl um den Bogenmittelpunkt): gedrehter Quader
+            lg = math.hypot(ub - ua, zb - za); nu, nz = -(zb - za) / lg * r / 2, (ub - ua) / lg * r / 2
+            teile.append(M.hull_points([W.punkt(u, z, w) for u, z in ((ua + nu, za + nz), (ua - nu, za - nz), (ub + nu, zb + nz), (ub - nu, zb - nz)) for w in (-r, 0.05)]))
+            continue
+        u0, u1 = min(ua, ub) - (r / 2 if abs(zb - za) > abs(ub - ua) else 0.0), max(ua, ub) + (r / 2 if abs(zb - za) > abs(ub - ua) else 0.0)
+        z0, z1 = min(za, zb) - (r / 2 if abs(ub - ua) >= abs(zb - za) else 0.0), max(za, zb) + (r / 2 if abs(ub - ua) >= abs(zb - za) else 0.0)
+        if u1 - u0 > 1e-3 and z1 - z0 > 1e-3: teile.append(W.kasten(u0, u1, z0, z1, -r, 0.05))
+    if not teile: return None
+    out = teile[0]
+    for t in teile[1:]: out = out + t
+    return out
+
+
 def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     """Automatisch erkannte Fenster (tools/fenster_aus_parsing.py: je Fassade o, d, n und Rechtecke mit Pfosten/Kaempfer) in den Koerper schneiden.
     Fenster, vor denen im Modell schon etwas steht (Sonde 3-8 cm vor der Flaeche zu > 20 % gefuellt), werden ausgelassen. Liefert (koerper, belege).
@@ -266,8 +343,15 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             # 23.11.2026 tools/loch_gewaende.py (1122o: Fenster/Tuer = Erkennerkasten um Loch UND Gewaende): Gewaende als Relief aus dem Wandbild-Umriss VOR dem Lochschnitt,
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
             G = f.get("gewaende") or {}; w_vor = 0.05
-            if len(G.get("umriss") or []) >= 3:
-                h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN); s_ = -1.0 if W_f.spiegel else 1.0
+            art_, hg_, vm_ = gewaende_form(G, DRUCK_MIN) if len(G.get("umriss") or []) >= 3 else ("buendig", 0.0, "")
+            if vm_: ann.append(f"Gewaende {fid} u {f['u0']:.2f}: {vm_}")
+            if len(G.get("umriss") or []) >= 3 and art_ == "buendig":
+                gmk_ = gewaende_malkante(W_f, G["umriss"], DRUCK_MIN)
+                if gmk_ is not None: koerper = koerper - gmk_; formen["Gewaende buendig (Malkante)"] = formen.get("Gewaende buendig (Malkante)", 0) + 1
+                fm_ = fugen_malkanten(W_f, G.get("malkanten"), DRUCK_MIN)
+                if fm_ is not None: koerper = koerper - fm_; formen["Quaderfugen (Malkante)"] = formen.get("Quaderfugen (Malkante)", 0) + len(G.get("malkanten") or [])
+            elif len(G.get("umriss") or []) >= 3:
+                h_ = hg_; s_ = -1.0 if W_f.spiegel else 1.0                  # Hoehe aus gewaende_form (gemessen erhaben bzw. Modellbau-Vorstand)
                 def _flaeche(um_):
                     P = [[s_ * u, z] for u, z in um_]
                     return P[::-1] if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0 else P
@@ -279,6 +363,8 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                 if ST_: formen["Gewaende-Steine"] = formen.get("Gewaende-Steine", 0) + len(ST_)
                 if rel.volume() > 1e-6:
                     koerper = koerper + rel; w_vor = h_ + 0.03; formen["Gewaende-Relief"] = formen.get("Gewaende-Relief", 0) + 1
+                    fm_ = fugen_malkanten(wand_versetzt(W_f, h_), G.get("malkanten"), DRUCK_MIN)      # Runde 8: Quaderfugen als Rillen IN der Platte
+                    if fm_ is not None: koerper = koerper - fm_; formen["Quaderfugen (Malkante)"] = formen.get("Quaderfugen (Malkante)", 0) + len(G.get("malkanten") or [])
                     if "ANNAHME" in str(G.get("hoehe_quelle", "")): ann.append(f"Gewaende {fid} u {f['u0']:.2f}: Relief {h_:.3f} m (Druckmindestmass, nicht gemessen)")
             if f.get("loch") and not f.get("bogen"): f = dict(f, bogen=dict(form="gerade", kaempfer=f["z1"], scheitel=f["z1"]))     # Loch: immer Umriss-Schnitt mit gemessener Laibungstiefe
             if N or f.get("bogen"):                                           # 21.11.2026 tools/nischen_fenster.py: Nische und Fensteroeffnung als ZWEI Ebenen, Umriss je Ebene aus den Bildkanten
@@ -391,7 +477,8 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
             if len(wr) < 3 or float(np.max(wr) - np.min(wr)) > 0.5: aus.append(f"{fid} u {f['u0']:.2f}: Oberflaeche um das Loch nicht eben/nicht getroffen ({len(wr)} Treffer)"); continue
             ws = float(np.median(wr)); wl = w[-1]
             zu = wl is not None and wl > ws - 0.5 * tf
-            h_ = max(float(G.get("hoehe") or 0.0), DRUCK_MIN) if G.get("umriss") else 0.0
+            art_, h_, vm_ = gewaende_form(G, DRUCK_MIN) if G.get("umriss") else ("buendig", 0.0, "")     # buendig: kein Relief (Rille, s. u.)
+            if vm_: aus.append(f"{fid} u {f['u0']:.2f}: {vm_}")
             # 26.11.2026 (Bestand-Tor 1122zj, Tuer f04 im RUNDEN Treppenturm, F1 0,616 -> 0,676 nur durch die Gewaendehoehe): der Ring-Median ws liegt auf der Facette, der
             # Turmzylinder steht in der Tuermitte 0,15 m DAVOR - die 0,07-m-Gewaendeplatte (ANNAHME Druckmindestmass) lag in einer Mulde, oben/unten eine Stufe des
             # Zylinders vor dem Sturz, die Fotos zeigen ein ebenes Werksteinportal VOR dem gekruemmten Putz. Regel: steht die echte Oberflaeche IM Gewaende-Umriss
@@ -399,13 +486,18 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
             # Rundkoerper). GUARD: < 5 Treffer, nichts davor oder weniger als 2 Ringtreffer ebenfalls davor (dann ist es Netzrelief/Beulen IM Umriss, 1122w f01 - das wird
             # wie bisher abgetragen) -> wie bisher. Gemessene Gewaendehoehen (Sweep) bleiben Untergrenze.
             rund = False
-            if h_ > 0:
+            # Runde 8 (Abnahme r7, Tuer f04 0,647 -> 0,173): die Rundkoerper-Regel gilt AUCH buendig - sonst endet der Lochschnitt bei ws + 0,03, der Turmzylinder steht in
+            # der Tuermitte 0,15 m davor und deckt Tuerblatt/Laibung zu (Tuer verschwunden). Buendig = Portal tangential am Zylinderscheitel (Vorstand nur RUND_VOR).
+            hp_ = h_ if h_ > 0 else DRUCK_MIN
+            if G.get("umriss"):
                 pin = _punkte_im_gewaende(um, f)
                 wi = [x for x in (_oberflaeche_w(koerper, W, pin) if pin else []) if x is not None and ws - 0.05 <= x <= ws + 0.5]
                 if len(wi) >= 5:
                     wv = float(np.max(wi))                                            # Scheitel des Rundkoerpers im Umriss (P90 0,11 statt 0,15: F1 0,634 statt 0,677)
-                    vorn_ring = sum(1 for x in wr if x > ws + h_ - 0.005)                # der Koerper steht auch AUSSERHALB des Umrisses vor (Rundkoerper), nicht nur Relief/Beulen darin
-                    if wv > ws + h_ - 0.005 and vorn_ring >= 2:
+                    vorn_ring = sum(1 for x in wr if x > ws + hp_ - 0.005)               # der Koerper steht auch AUSSERHALB des Umrisses vor (Rundkoerper), nicht nur Relief/Beulen darin
+                    if wv > ws + hp_ - 0.005 and vorn_ring >= 2:
+                        # Runde 9: KEIN Modellbau-Vorstand vor dem Rundkoerper - Bestand-Tor tuer_f04 faellt monoton mit ihm (Stand 0: 0,810, r8b 0,35 mm: 0,748,
+                        # r9 0,8 mm: 0,612); das Portal steht ohnehin tangential vor dem Zylinder (sichtbar ohne Zuschlag)
                         h_alt = h_; h_ = round(wv - ws + RUND_VOR, 3); rund = True
                         aus.append(f"{fid} u {f['u0']:.2f}: Oberflaeche im Gewaende bis {wv - ws:+.2f} m vor dem Ring (Rundkoerper) -> Gewaende {h_alt:.2f} -> {h_:.2f} m (RUND_VOR {RUND_VOR})")
             if h_ > 0:
@@ -414,13 +506,25 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
                 # 24.11.2026 (1122w Sued f01: Beulen am Fenster): Netzrelief/Kruemel VOR dem Gewaende abtragen - das Gewaende ist die gemessene Gestalt dort (wie bogen_gewaende_spaet)
                 # nie unter max(w_s, 0) + h: das Gewaende von fenster_aus_json (Ebene 0 .. h) bleibt, auch wenn der Ring auf einer zurueckspringenden Nachbarflaeche liegt
                 koerper = koerper - M.extrude(CrossSection([P]), abtrag).translate((0, 0, (ws if rund else max(ws, 0.0)) + h_)).transform(W.matrix(0))
-            if ws <= min_vor and not zu and not rund: continue                 # schon richtig gebaut (fenster_aus_json auf der Ebene)
+            # Runde 8: Rillen (Umriss bei buendig, Quaderfugen immer) auf der ECHTEN Vorderflaeche nachziehen - in fenster_aus_json lagen sie auf der Fassadenebene
+            # und waren hinter einer vorstehenden Oberflaeche / unter spaeteren Anbauten nur Haarlinien (Abnahme r7)
+            wf_ = (ws if rund or ws > min_vor else max(ws, 0.0)) + h_
+            if G.get("umriss"):
+                Wf = wand_versetzt(W, wf_)
+                gm_ = gewaende_malkante(Wf, G["umriss"], DRUCK_MIN) if art_ == "buendig" else None
+                fm_ = fugen_malkanten(Wf, G.get("malkanten"), DRUCK_MIN)
+                rillen_ = [r_ for r_ in (gm_, fm_) if r_ is not None]
+            else: rillen_ = []
+            if ws <= min_vor and not zu and not rund:
+                for r_ in rillen_: koerper = koerper - r_
+                continue                                                      # schon richtig gebaut (fenster_aus_json auf der Ebene)
             if h_ > 0:
                 koerper = koerper + M.extrude(CrossSection([P]), h_ + einbinden).translate((0, 0, ws - einbinden)).transform(W.matrix(0))
             b_ = f.get("bogen") or dict(form="gerade", kaempfer=f["z1"], scheitel=f["z1"])
             if ws > min_vor:                                                  # den frueheren Schnitt in der Ebene (jetzt eingeschlossener Hohlraum hinter dem Anbau) erst fuellen
                 koerper = koerper + _umriss_prisma(W, dict(f, bogen=b_), f["z0"], -(tf + 0.05), ws)
             koerper = koerper - _umriss_prisma(W, dict(f, bogen=b_), f["z0"], ws - tf, ws + h_ + 0.03)
+            for r_ in rillen_: koerper = koerper - r_
             neu.append(dict(fassade=fid, u0=f["u0"], u1=f["u1"], z0=f["z0"], z1=f["z1"], art=f.get("art", "fenster"), oberflaeche_w=round(ws, 3), war_zu=bool(zu), gewaende_h=round(h_, 3), tiefe=round(tf, 3)))
             gq_neu.append(f.get("gestalt_quelle"))
     if neu or aus:

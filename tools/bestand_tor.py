@@ -612,8 +612,10 @@ def _main(argv=None):
         neu = zonen_f1(json.load(open(a.messung))); fotos_z = {z: sorted(v) for z, v in neu.items()}
     else:
         Z_ = zonen_einfrieren(od, a.daten, a.fotos)                                   # Erkennung dieses Laufs
-        for z, e in ((B or {}).get("zonen") or {}).items():                           # eingefrorene Zonen des Bestands haben Vorrang (gleicher Kasten, gleicher Fotosatz)
-            if not a.anlegen and e.get("geo") and e.get("fotos"): Z_[z] = dict(geo=e["geo"], fotos=e["fotos"])
+        if not a.anlegen:                                                             # eingefrorene Zonen des Bestands haben Vorrang (gleicher Kasten, gleicher Fotosatz)
+            import zonen_namen_pruefen as ZN                                          # 29.11.2026: Zuordnung ueber den KASTEN, nicht den Namen (fenster_f03 = zwei Fenster)
+            Z_, umb_ = ZN.zonen_zuordnen(Z_, (B or {}).get("zonen") or {})
+            for z0_, z1_ in umb_.items(): print(f"Zone {z0_} -> {z1_} (Zuordnung ueber den Kasten)")
         Z_ = {z: e for z, e in Z_.items() if wahl_(z)}                               # --nur_zonen (Teilbau)
         if not td: td = _ARBEIT.enter_context(__import__("pfade").arbeitsordner("bestand_zonen_"))   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp, liegengeblieben)
         nt = teile_ausschneiden(stl, obj, Z_, td)
