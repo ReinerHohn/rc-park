@@ -40,6 +40,7 @@
 - `tools/mapper_bewerten.py` [col] mapper_bewerten.py <sparse-ordner> --fotos <fotoordner> [--label NAME] [--sek N] [--befehl "..."] [--protokoll datei.jsonl] Einheitliche Kennzahlen fuer SfM-Varianten (globaler/sch
 - `tools/mapper_gps_vergleich.py` [col] mapper_gps_vergleich.py FOTOORDNER SPARSE_A SPARSE_B ... - SfM-Modelle ohne LoD2 gegen Foto-GPS vergleichen (15.11.): gemeinsame eigene Fotos, robuste 2D-Aehnlichkeit je Modell, GP
 - `tools/masse_konsens.py` [-] masse_konsens.py - Median-Konsens der automatisch abgeleiteten Masse ueber UNABHAENGIGE Nullstart-Laeufe (Register BR/BS).
+- `tools/messplan_kamerawahl_zusatz.sh` [sh] messplan_kamerawahl_zusatz.sh - Messplan Kamerawahl der Kantenstufe (28.11.2026): Zusatzfoto-Anteil und Platzzahl im A/B-Vergleich. NUR STARTEN, WENN DIE MASCHINE FREI IST (kein Ke
 - `tools/modell_zerlegen.py` [col] modell_zerlegen.py <sparse-modell> [--aus <ordner>] [--min-punkte 15] [--min-bilder 3]
 - `tools/online_dach_registrieren.py` [-] online_dach_registrieren.py - Webfotos (verschiedene Kameras, EXIF-Brennweite je Bild) ueber den vorhandenen Weg zusatzfotos_registrieren.py registrieren (2026-11-09, Auftrag Dachl
 - `tools/opensfm_run.py` [-] opensfm_run.py — HEBEL 1-ERSATZ (Google-frei): aus geotaggten Fotos (z.B. aus mapillary_rip.py --raw) via OpenSfM eine dichte, GPS-georeferenzierte 3D-Punktwolke rekonstruieren. Op
