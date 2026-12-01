@@ -504,6 +504,14 @@ def main():
         r_ = dict(name=nm, pfad=pfad, herkunft=herk, n0=n0, hoehe=float(hi_[2]), box=np.array([lo_, hi_]).round(2).tolist(),
                   boxdiff=float(max(np.abs(lo_ - ms_bounds[0]).max(), np.abs(hi_ - ms_bounds[1]).max())), probe=pr_)
         r_.update(V=np.asarray(e["V"]), F=np.asarray(e["F"]), vereinfachung=info_, mvz=str(e["mvz"]), mfz=str(e["mfz"]), nv=int(e["nv"]), cache=aus_cache)
+        if len(st_def) > 1:            # mehrere Staende -> Seite braucht fast immer Stufe 2: Schweben des Stufe-1-Netzes gleich hier (parallel, Cache), nicht als eigene Runde
+            ksw = NetzCache.schluessel("sw", k1); esw = cache.holen(ksw)
+            if esw is not None: r_["sw"] = json.loads(str(esw["sw"]))
+            else:
+                import schweben_pruefen as SP_
+                t1 = time.time(); voll_gleich = "a0" in mess and len(r_["F"]) == n0         # Guard lieferte das volle Netz: dessen Schweben ist schon gerechnet
+                r_["sw"] = mess["a0"] if voll_gleich else SP_.schweben(r_["V"], r_["F"]); mess["schweben_stufe1"] = time.time() - t1
+                cache.ablegen(ksw, {}, dict(sw=json.dumps(r_["sw"])))
         print(f"  {zs()} Stand {nm}: {info_} | {'CACHE' if aus_cache else 'gerechnet'}: {zeit_txt(mess) or '-'}, gesamt {time.time() - t_:.1f} s", flush=True)
         return r_
 
@@ -597,7 +605,8 @@ def main():
         f_ = a.max_mb / mb * 0.97; n = int(len(Wp) * f_) if len(Wp) > 150000 else n
         if len(Wp) <= 150000:
             if nf <= leiter_boden(): break                                           # unterste Stufe: Seite bleibt groesser (Exit 3, wie bisher)
-            nf = leiter_unter(min(nf - 1, budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * BUDGET_RESERVE) or int(nf * f_)))
+            vorrat = [k for k in sorted({k for (_, k) in netz}, reverse=True) if k < nf]
+            nf = vorrat[0] if vorrat else leiter_unter(min(nf - 1, budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * BUDGET_RESERVE) or int(nf * f_)))   # vorsorglich gerechnete Stufe zuerst (kostet nur den Seitenbau)
         print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Wolke {n}, Dreiecke {nf}")
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); open(a.aus, "w").write(html); mb = os.path.getsize(a.aus) / 1e6
     print(f"-> {a.aus} ({mb:.2f} MB): {len(ST)} Modellstaende, Wolke {len(Wp)}, Kameras {D.get('kam', {}).get('n', 0)}, Linien {len(D.get('lin', {}).get('p', '')) and len(LT)}, DOM1 {D.get('dn', 0)} ({time.time() - t0:.0f} s)")
