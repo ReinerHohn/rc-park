@@ -9,7 +9,7 @@ import os, re, sys, json, fnmatch, hashlib, argparse
 
 # Zeit-/Log-/Mess-Dateien (Inhalt haengt von Uhrzeit oder Parallelitaet ab, nicht vom Modell) - per --ohne erweiterbar
 AUSNAHMEN = ["*.log", "*.teil", "*.lock", "*/__pycache__/*", "*gesamtkette_bericht.json", "*laufzeit.json", "*auslastung/*", "*stufen_spur.jsonl", "*bau_wirkung.json",
-             "*job_logs/*", "*.alt_*", "*.veraltet_*"]
+             "*job_logs/*", "*.alt_*", "*.veraltet_*", "*stufen_befehle.jsonl"]
 ZEITFELDER = {"sekunden", "start", "ende", "zeit", "parallel", "spur", "spur_fehler", "speicher_wiederholung", "code_stand_fein", "code_stand_teile", "werkzeuge_lauf"}
 
 
