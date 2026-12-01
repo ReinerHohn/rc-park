@@ -9,6 +9,10 @@ ERG=$(cat $P/ergebnis_name)
 PY="/workspace/venv_mess/bin/python -W ignore -I"; DV=$TOOLS/versuche/dreiervergleich_1128/dreiervergleich.py
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True TMPDIR=/root/tmp_mess RCPARK_GPU_SLOT_DIR=/root/gpu_slots RCPARK_GPU_SLOTS=$PAR
 mkdir -p /root/tmp_mess /root/gpu_slots
+# 01.12.2026 (Lauf echt_1201b, L4 23 GB, PAR 4): teil_fotoform startet seit 30.11. je Messung bis zu 4 Kindprozesse nach FREIEM VRAM ('auto');
+# 4 Messungen sahen je 23 GB frei -> 16 Kinder -> CUDA out of memory (v3_a rc 6). Deckel je Messung = (VRAM gesamt - 2000) / PAR (RCPARK_GPU_MB, wie die Kettenbuchung).
+VRG=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')
+[ -n "$VRG" ] && export RCPARK_GPU_MB=${RCPARK_GPU_MB:-$(( (VRG - 2000) / PAR ))} && echo "RCPARK_GPU_MB=$RCPARK_GPU_MB je Messung (VRAM $VRG MiB, PAR $PAR)"
 if [ -n "$(tr -d '[:space:]' < $P/stoermaske 2>/dev/null)" ]; then export RCPARK_STOERMASKE=an RCPARK_STOERMASKE_DIR=$(cat $P/stoermaske); echo "Stoermaske an: $RCPARK_STOERMASKE_DIR"
   if grep -q -- '"--stoermaske"' $DV; then DVA=$DV; GEM+=(--stoermaske an); echo "Schalter --stoermaske im Code vorhanden"; else DVA="$P/dv_stm.py $TOOLS"; echo "Code ohne Schalter: Huelle dv_stm.py"; fi
 else DVA=$DV; if grep -q -- '"--stoermaske"' $DV; then GEM+=(--stoermaske aus); fi; fi
