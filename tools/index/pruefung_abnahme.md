@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (48)
+# Werkzeuge: pruefung_abnahme (49)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
 - `tools/diff_parallel.py` [-] diff_parallel.py - Foto-Diff-Auswertung (modell_wettbewerb.py) PARALLEL statt nacheinander (7.11., 'Zeit ist Geld'): je (Glaettung, Modus) ein eigener Job ueber tools/job_start.sh 
@@ -31,6 +31,7 @@
 - `tools/overlay_diff.py` [gen] overlay_diff.py — AUTOMATISCH jede Abweichung Modell↔Foto finden, MÜLL-ROBUST + mit SCORE (zum Ratschen).
 - `tools/overlay_diff_proof.py` [-] overlay_diff_proof.py — BEWEIS, dass overlay_diff den Diff Modell↔Foto sauber misst.
 - `tools/platz_pruefen.py` [-] Platzpruefung vor Laeufen: freie GB auf Root- und Datenplatte. Exit 0 = beide ueber Grenze, Exit 3 sonst.
+- `tools/pod_dreiervergleich.sh` [sh] pod_dreiervergleich.sh - EIN Befehl: Dreiervergleich (Foto-F1 je Zone, tools/versuche/dreiervergleich_1128/dreiervergleich.py) auf einem Runpod-Pod statt lokal (01.12.2026, Nutzer:
 - `tools/profil_diff.py` [gen] profil_diff.py - Lage-/Breitenvergleich Modell gegen Punktwolke ENTLANG einer Fassade (Erker, Pfeiler, Oeffnungen), je Hoehenband. Automatische Fassung der Handmessung 6.11. (Nutze
 - `tools/pruefstand.py` [seg] pruefstand.py - GENERISCHER Abnahme-Pruefstand: misst ein STL gegen die Masstabelle eines Objekts.
 - `tools/realitaet_prozent.py` [-] realitaet_prozent.py - EINE Prozentzahl "wie nah ist das Modell an der Realitaet" fuer den aktuellen main-Stand (Nutzerwunsch 10.11.: "nach jedem neuen Ergebnis eine Prozentzahl").
