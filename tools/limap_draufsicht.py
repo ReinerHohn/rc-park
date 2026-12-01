@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """limap_draufsicht.py - Bild (28.11.2026, LIMAP-Test): 3D-Linien eines limap_zone-Laufs im Wandrahmen der Zone, links ANSICHT (u-z),
 rechts DRAUFSICHT (u-w, w = vor der Wand), dazu A-Sweep-Punkte grau und Referenzkanten rot. Gruen = am Holdout belegt (bewertung/limap_senkrecht),
-hellgruen = unbelegt. Nur Bild. Aufruf (venv-limap): limap_draufsicht.py ZONE.json LAUF SWEEP_A.npz BILD.jpg [--titel T] [--belegt LB.npy]"""
+hellgruen = unbelegt. Nur Bild. Aufruf (venv-limap): limap_draufsicht.py ZONE.json LAUF SWEEP_A.npz BILD.jpg [--titel T] [--belegt LB.npy]
+Verwandt: tools/limap_senkrecht.py (gleiche LIMAP-Testreihe T2, Zahlen statt Bild), tools/limap_proto.py - dieses Werkzeug nur Bild
+"""
 import sys, os, json
 from pathlib import Path
 import numpy as np

@@ -18,6 +18,7 @@ rc 0 = bestanden.
 import sys, os, json, re
 import numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
+from pfade import temp_ordner
 import kantenstufe as KS
 F_ = 0
 
@@ -72,7 +73,7 @@ def szene():
 
 def main():
     import tempfile
-    A, V = szene(); bd = tempfile.mkdtemp(prefix="zusatzanteil_")
+    A, V = szene(); bd = temp_ordner("zusatzanteil_")
     try:
         for nm in A["kameras"]: open(os.path.join(bd, nm + ".jpg"), "wb").close()
         K0 = KS.kameras(A, bd); Q = {}; K = KS.kameras(A, bd, Q)

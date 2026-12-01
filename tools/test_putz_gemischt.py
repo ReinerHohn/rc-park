@@ -8,6 +8,7 @@ Proben: (a) gemischte Wand: Putzteil glatt (Streuung < 5 mm), Steinteil behaelt 
 """
 import os, sys, tempfile, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
+from pfade import temp_ordner
 import fassaden_kette as FK
 from putz_wandbild import relief_putz_glatt
 F = 0
@@ -25,7 +26,7 @@ def main():
         for j in range(0, b, 10): rel[i + 1:i + 7, j + 1:j + 9] = 0.15     # Buckel 5 cm
     putz = ~stein; Z = dict(rel=rel, px=np.array(px), u0=np.array(0.0), z0=np.array(0.0), wand=np.ones_like(stein), oeffnung=np.zeros_like(stein),
                             putz=putz, n=np.array([0.0, 1.0]))
-    d = tempfile.mkdtemp(); fi = os.path.join(d, "w_voll.npz"); fo = os.path.join(d, "w_glatt.npz"); np.savez(fi, **Z)
+    d = temp_ordner(); fi = os.path.join(d, "w_voll.npz"); fo = os.path.join(d, "w_glatt.npz"); np.savez(fi, **Z)
     w = dict(quader=True)
     pruef(FK.putz_glatt_anwenden(w, Z), "(a) gemischte Wand (quader True + Putzmaske) wird geglaettet")
     M_ = FK.putz_maske_glatt(np.ones_like(stein), Z, w)

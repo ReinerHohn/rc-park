@@ -6,7 +6,9 @@ Trichter je Referenzkante aus einem fertigen limap_zone.py-Lauf (frontend-Detekt
  (6) Sensitivitaet (nicht beide > Schwelle); (7) 3D-Vorschlag mit beiden Endpunkten <= 5 cm / 20 cm von der Referenzgeraden;
  dazu: 3D-Linien im Endmodell nahe der Referenz. Synonyme: LIMAP-Verlust, Vorschlagsstufe, Epipolar-Entartung, Gesims fehlt.
 Nur Messung, schreibt nur AUS.json. Venv /media/oem/rcdaten/venv-limap.
-Aufruf: limap_trichter.py ZONE.json LAUF_DIR AUS.json [--iou 0.1] [--sens 70] [--detektor deeplsd] [--nb 12]"""
+Aufruf: limap_trichter.py ZONE.json LAUF_DIR AUS.json [--iou 0.1] [--sens 70] [--detektor deeplsd] [--nb 12]
+Verwandt: tools/limap_zone.py (Messversuch je Zone), tools/limap_senkrecht.py (T2) - hier nur Diagnose T1 wo LIMAP eine Referenzkante verliert
+"""
 import sys, os, json
 from pathlib import Path
 import numpy as np

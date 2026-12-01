@@ -10,6 +10,7 @@ import os, sys, json, tempfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 if len(sys.argv) > 1: sys.path.insert(0, sys.argv[1])
+from pfade import temp_ordner
 import bauteile as BT
 from manifold3d import Manifold as M
 
@@ -27,7 +28,7 @@ def eintrag(u0, u1, z0, z1, um, malk=None, tiefe=0.3):
 
 
 def datei(e):
-    d = tempfile.mkdtemp(prefix="test_gew_vor_"); p = os.path.join(d, "fenster_auto.json")
+    d = temp_ordner("test_gew_vor_"); p = os.path.join(d, "fenster_auto.json")
     json.dump({"f9": dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], fenster=[e])}, open(p, "w")); return p
 
 

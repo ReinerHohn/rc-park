@@ -7,7 +7,9 @@ Gesims-Referenz (linien_auto) kennt nur Waagerechte; hier entstehen die senkrech
  K_L_v / K_S_v = belegte Laenge (Zellen 10 cm in z je u/w-Saeule 5 cm, keine Doppelzaehlung). Gemeinsam = belegte LIMAP-Linie mit beiden
  Endpunkten <= 5 cm (in u,w) von einer belegten Sweep-Linie, die in z ueberlappt.
  --vergleich LAUF2: N3-Lagevergleich (belegte Senkrechte aus LAUF gegen LAUF2: Anteil wiedergefunden, Median-Versatz u/w).
-Nur Messung. Aufruf (venv-limap): limap_senkrecht.py ZONE.json LAUF SWEEP_A.npz AUS.json [--vergleich LAUF2] [--bild BILD.jpg]"""
+Nur Messung. Aufruf (venv-limap): limap_senkrecht.py ZONE.json LAUF SWEEP_A.npz AUS.json [--vergleich LAUF2] [--bild BILD.jpg]
+Verwandt: tools/limap_draufsicht.py (Bild dazu), tools/limap_trichter.py (Diagnose T1), tools/limap_zone.py (Messversuch je Zone) - hier T2 senkrechte Kanten
+"""
 import sys, os, json
 from pathlib import Path
 import numpy as np

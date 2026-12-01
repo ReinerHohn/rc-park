@@ -10,6 +10,7 @@ Reihenfolge der Erkennung (fenster_auto.json) - erkennt ein Lauf ein Fenster meh
 Liest beide Formate: neben_details.json ('bauteile': [{name, fassade, u, z}]) und Zonen-JSON von bestand_tor/dreiervergleich ({name: {geo: {fassade, u0, u1, z0, z1}}}).
 Je gemeinsamem Namen (nur Fassadenzonen): gleiche Fassade und Ueberlappung u x z (Schnitt / kleinere Flaeche) >= --min_ueberlapp, sonst KOLLISION.
 rc 0 = alle gemeinsamen Namen gleich, rc 1 = Kollision (Liste), rc 2 = Datei unlesbar / keine gemeinsamen Namen.
+Verwandt: tools/zonen_detailbild.py, tools/bauteil_bestand_waechter.py (Zonen-/Bestandsnamen) - hier nur Pruefung der Zonennamen, kein Bild, kein Bau
 """
 import sys, json
 

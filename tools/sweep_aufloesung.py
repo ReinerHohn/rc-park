@@ -13,6 +13,7 @@ REGEL: (1) stufe(w) = Ebenenabstand aus den Werten selbst (haeufigster Abstand b
        (3) teilstufen_differenz(a, b): Differenz der getrimmten Mittel (Rauschen verteilt die Werte ueber mehrere Stufen = Dither) mit Standardfehler; gilt nur,
            wenn beide Seiten ueber >= 2 Stufen streuen (sonst kein Dither, Mittel = Stufe) und die Differenz > 2 Standardfehler ist.
 Nur numpy. Konstanten in tools/schwellen_register.json.
+Verwandt: tools/schlitze_wandbild.py, tools/ortsteine.py (andere Sweep-Nutzer) - hier nur Aufloesungs-Messung des Kanten-Tiefen-Sweeps, kein Bau
 """
 import numpy as np
 

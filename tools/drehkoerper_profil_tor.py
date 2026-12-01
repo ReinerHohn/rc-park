@@ -10,6 +10,7 @@ fielen keinem Tor auf - Foto-F1 sieht weder Mikrostufen noch Mindestmasse. Diese
 V3 ist NICHT die Wahrheit: das Tor darf auch V3 rot melden (gleicher Massstab ueber --skala).
 Aufruf: tools/py drehkoerper_profil_tor.py --stl X.stl --objekt_dir modelle/<obj> [--skala 87 | --skala 1] [--aus tor.json]
   objekt_dir/audit/dach_profil.json (laterne_foto.profil_punkte) und audit/koerper_auto.json (haufen[].dach.profil, Tuermchen). rc 0 = alle gruen, 3 = ROT.
+Verwandt: tools/drehprofil_punkte.py (Drehprofil aus Fotos, V3-Rezept), tools/drehkoerper_aus_fotos.py (Silhouetten-Drehkoerper) - dieses Tor misst nur das gebaute Profil gegen das Foto, baut nichts
 """
 import os, sys, json, math, argparse
 import numpy as np
