@@ -560,7 +560,8 @@ def main():
         """01.12.: naechstes Dreiecksbudget aus den gepackten Byte je Stand (Seite = Rest + Summe Netzbytes, je Stand ~linear in min(nf, Dreiecke)) statt
         pauschal nf * max_mb/mb - Staende unter dem Budget schrumpfen nicht, die Pauschale brauchte darum mehrere Stufen (je Stufe alle Staende neu vereinfachen)."""
         B = [(len(vereinfacht(i, nf)[2]) + len(vereinfacht(i, nf)[3]), len(vereinfacht(i, nf)[1])) for i in range(len(ST))]
-        rest = groesse - sum(b for b, _ in B); p = lambda x: rest + sum(b * min(x, t) / max(t, 1) for b, t in B)
+        rest = groesse - sum(b for b, _ in B)                                    # Stand ueber dem Budget = Schweben-Guard hat verdoppelt -> schrumpft nicht mit (fest)
+        p = lambda x: rest + sum(b if t > nf else b * min(x, t) / max(t, 1) for b, t in B)
         if rest >= ziel or p(1) > ziel: return None
         lo, hi = 1, max(1, int(nf * 0.99))
         while lo < hi:
