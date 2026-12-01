@@ -1,0 +1,190 @@
+{
+ "quelle": "daten / kette-schwabentor-main-1201b.log",
+ "ziel": "schwabentor-1122",
+ "zeit": "2026-12-01 11:29",
+ "hinweis": "erzeugt mit tools/vorziehen.py --plan; Abhaengigkeiten aus Datei-Spur (ablaufplaner haengt_an); Befehle aus dem Kettenlog des Vorlaufs",
+ "pakete": [
+  {
+   "stufe": "dachfoto",
+   "k": 0,
+   "start_vor": "fototor_eigen__eigen__IMG_20261123_153100_usb0#0",
+   "vorgezogen_um": 7,
+   "dauer_s": 119.0,
+   "argv": [
+    "/media/oem/scan/venv-seg/bin/python",
+    "-W",
+    "ignore",
+    "-I",
+    "tools/dach_aus_fotos.py",
+    "modelle/schwabentor-1122/objekt.json",
+    "--schreiben"
+   ],
+   "wurzeln": [
+    "/home/oem/git/rc-park"
+   ],
+   "haengt_an": [
+    "000_bauen",
+    "005_fototor_kameras",
+    "006_k_zusatz",
+    "007_kamera_plausibel"
+   ]
+  },
+  {
+   "stufe": "fenster_ortho",
+   "k": 0,
+   "start_vor": "bauen_mit_fassaden#0",
+   "vorgezogen_um": 9,
+   "dauer_s": 97.0,
+   "argv": [
+    "/media/oem/scan/venv-seg/bin/python",
+    "-W",
+    "ignore",
+    "-I",
+    "tools/fassade_ortho.py",
+    "modelle/schwabentor-1122/objekt.json",
+    "--messflaeche",
+    "eben",
+    "--aus",
+    "/media/oem/scan/rc-park_daten/schwabentor-1122/fassade",
+    "--einzeln",
+    "--min-flaeche",
+    "6"
+   ],
+   "wurzeln": [
+    "/home/oem/git/rc-park",
+    "/media/oem/rcdaten/rc-park_daten/schwabentor-1122"
+   ],
+   "haengt_an": [
+    "003_kanten",
+    "005_fototor_kameras",
+    "006_k_zusatz",
+    "007_kamera_plausibel",
+    "018_fassaden_kette"
+   ]
+  },
+  {
+   "stufe": "malplan",
+   "k": 0,
+   "start_vor": "bauplan_sweep_f00#0",
+   "vorgezogen_um": 69,
+   "dauer_s": 54.0,
+   "argv": [
+    "/media/oem/scan/venv-seg/bin/python",
+    "-W",
+    "ignore",
+    "-I",
+    "tools/malplan.py",
+    "/media/oem/scan/rc-park_daten/schwabentor-1122/fassade_fein",
+    "--aus",
+    "/home/oem/git/rc-park/modelle/schwabentor-1122/audit",
+    "--objekt",
+    "schwabentor-1122"
+   ],
+   "wurzeln": [
+    "/home/oem/git/rc-park"
+   ],
+   "haengt_an": [
+    "030_fenster_ortho_fein",
+    "031_fenster_fein",
+    "037_bauplan_innenwaende",
+    "039_bauplan_rueckwand"
+   ]
+  }
+ ],
+ "nicht": {
+  "keine Vorziehung moeglich": [
+   "abnahme_nach_bauen_mit_hoehen",
+   "bauen",
+   "bauen_mit_bauplan",
+   "bauen_mit_fassaden",
+   "bauen_mit_fenstern",
+   "bauen_mit_fotodach",
+   "bauen_mit_hoehen",
+   "bauen_mit_wolkenkoerpern",
+   "bauplan_abweichung",
+   "bauplan_dachflaeche_foto",
+   "bauplan_ebenen",
+   "bauplan_ebenen_masse",
+   "bauplan_fenster_form_tor",
+   "bauplan_laterne_foto",
+   "bauplan_linien",
+   "bauplan_nischen_fenster",
+   "bauplan_oeffnungen_aussen",
+   "bauplan_rund_huelle",
+   "bauplan_rund_umriss",
+   "bauplan_schlitze",
+   "bauplan_traufe_foto",
+   "bauplan_uhren_variante",
+   "bauplan_vorbau_fototor",
+   "bauplan_vordach_profil",
+   "bestand_tor",
+   "fenster_fein",
+   "fenster_parsing",
+   "fototor_bezug",
+   "freiraum_tor",
+   "mono_w00",
+   "neben_details"
+  ],
+  "kuerzer 20 s": [
+   "abdeckung_bauteile",
+   "abdeckung_meldung",
+   "bauplan_bogen_gewaende",
+   "bauplan_dach_punkte",
+   "bauplan_dach_wandbild",
+   "bauplan_fenster_tiefe",
+   "bauplan_galerie_punkte",
+   "bauplan_innenwaende",
+   "bauplan_koerper_schleife",
+   "bauplan_laibung",
+   "bauplan_loch_gewaende",
+   "bauplan_oeffnungen_durchfahrt",
+   "bauplan_rueckwand",
+   "bauplan_sohlbank",
+   "bauplan_spitze_umriss",
+   "bauplan_sweep_f00",
+   "bauplan_sweep_f01",
+   "bauplan_sweep_f02",
+   "bauplan_sweep_f03",
+   "bauplan_sweep_f04",
+   "bauplan_sweep_f05",
+   "bauplan_sweep_f06",
+   "bauplan_sweep_f07",
+   "bauplan_turm_massliste",
+   "bauplan_uhren",
+   "bauplan_umgang",
+   "bauplan_vorbau_beleg",
+   "bauplan_vorbauten",
+   "bauplan_wandlage",
+   "befundliste",
+   "bestand_diff",
+   "draehte",
+   "draehte_sicht",
+   "fassaden_netz",
+   "fenster_bauen_liste",
+   "foto_auftrag",
+   "foto_auftrag_lage",
+   "foto_auftrag_skizze_ende",
+   "foto_nutzung",
+   "fototor_IMG_20261126_160852_1"
+  ],
+  "Befehl unbekannt/gekuerzt": [
+   "abweichungsfinder",
+   "bauplan_hoehen",
+   "bauplan_oeffnungen_wandbild",
+   "bauplan_ortsteine",
+   "fassaden_kette",
+   "fenster_ortho_fein",
+   "kanten",
+   "mono_w01",
+   "mono_w02",
+   "mono_w03",
+   "mono_w06",
+   "mono_w07",
+   "oeffnungen_bogen"
+  ],
+  "Fliessband-Tor": [
+   "endmodell_tor",
+   "konvergenz"
+  ]
+ }
+}

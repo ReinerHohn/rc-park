@@ -6,7 +6,8 @@ Verwandt/Vorlaeufer: tools/stufen_parallel.py (Gruppen nebeneinander, BLOCKIEREN
 tools/ablaufplaner.py (steuert_bau aus der Datei-Spur, Simulation fliessband_simulieren = dieselbe Regel), tools/datei_spur.py (Lesemenge des Nebenprozesses),
 tools/stufen_cache.py frische_schluessel (Inhalt der Schnappschuss-Quellen), tools/lauf_bitgleich.py (Beleg: gleiche Ausgaben wie linear).
 
-Schalter RCPARK_FLIESSBAND=1 (Standard AUS, bis ein Bitgleich-Lauf belegt, dass die Ausgaben gleich sind). Aus, wenn RCPARK_STUFEN_SPUR=1 (Messlauf, strace kann
+Schalter (01.12.2026 STANDARD AN, Nutzer: "in Kette 1201c drin"): RCPARK_PLANER=0 oder RCPARK_FLIESSBAND=0 schaltet ab; RCPARK_FLIESSBAND=1 erzwingt an.
+Beleg Bitgleich: tools/test_planer_schalter.py (Dummy-Kurzkette linear vs Fliessband, lauf_bitgleich rc 0); voller Bitgleich-Lauf Schwabentor (kette_probe_ns fbB gegen fbA) OFFEN. Aus, wenn RCPARK_STUFEN_SPUR=1 (Messlauf, strace kann
 nicht verschachteln), RCPARK_STUFEN_PARALLEL=1 (Gruppen 'ende'/'tor' fassen dieselben Tore an) oder strace fehlt (ohne Lesemenge keine Frische-Pruefung).
 ABLAUF je Tor:
   starten()   an einer Stelle NACH der letzten Stufe, deren Ausgaben das Tor liest (Beleg Spur spurA, ablaufplaner steuert_bau). Schnappschuss-Ordner
@@ -31,6 +32,7 @@ T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 import stufen_parallel as SPa
 
 SCHALTER = "RCPARK_FLIESSBAND"
+PLANER = "RCPARK_PLANER"       # 01.12.2026 Hauptschalter Ablaufplaner (Standard AN, 0 = aus); RCPARK_FLIESSBAND explizit gesetzt gewinnt
 VRAM_GRENZE_MB = 6500          # Spec planer.md / CLAUDE.md: VRAM-Summe <= 6500 MiB je Kettenbuchung (7000 Rechnergrenze - 500 Reserve)
 TEXT_ENDUNGEN = (".json", ".jsonl", ".md", ".txt", ".csv", ".html")
 _LAUFEND = {}                  # name -> Paket (gestartet, noch nicht eingesammelt)
@@ -54,8 +56,23 @@ def _ist_fluechtig(p, F):
 
 
 def an(env=None):
+    """01.12.2026 (Nutzer: Planer + Fliessband in Kette 1201c STANDARDMAESSIG AN): RCPARK_FLIESSBAND gesetzt -> "1" = an, sonst aus (expliziter Schalter
+    gewinnt); ungesetzt -> Hauptschalter RCPARK_PLANER (Standard "1" = an; RCPARK_PLANER=0 schaltet Planer und Fliessband ab)."""
     env = os.environ if env is None else env
-    return env.get(SCHALTER) == "1"
+    v = env.get(SCHALTER)
+    if v not in (None, ""): return v == "1"
+    return env.get(PLANER, "1") != "0"
+
+
+def planer_zeile(env=None):
+    """Startzeile der Kette: Planer-Stand mit Grund, falls das Fliessband nicht laufen kann (ohne Buchung, Spur-Lauf, Parallelgruppen, strace fehlt)."""
+    env = os.environ if env is None else env
+    if not an(env): return f"PLANER: AUS ({SCHALTER}={env.get(SCHALTER)!r}, {PLANER}={env.get(PLANER)!r}) - Tore linear an ihrer Stelle"
+    g = grund_aus(env)
+    if g: return f"PLANER: an, FLIESSBAND NICHT MOEGLICH ({g}) - Tore linear an ihrer Stelle"
+    ram, gpu = budget(env)
+    return (f"PLANER: an (Standard; abschalten {PLANER}=0) - FLIESSBAND endmodell_tor/konvergenz nebenher auf Schnappschuss, Budget RAM {ram} / VRAM {gpu} MiB, "
+            "verworfen -> linear nachgerechnet")
 
 
 def grund_aus(env=None):

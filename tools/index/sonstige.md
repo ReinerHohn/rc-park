@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (183)
+# Werkzeuge: sonstige (184)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -169,6 +169,7 @@
 - `tools/viadukt_gelaende.py` [gen] viadukt_gelaende.py — Viadukt, der der ECHTEN Trasse + dem GELÄNDE folgt.
 - `tools/vorbauten_bauplan.py` [seg] vorbauten_bauplan.py - Vorbauten (Erker, Galerie, Vordach, Balkon) aus dem Ebenen-Sweep in eine BAULISTE uebersetzen (20.11.2026).
 - `tools/vorwissen_empfindlichkeit.py` [-] vorwissen_empfindlichkeit.py - Wie viel Vorwissen steckt im Nullstart? (Register BI)
+- `tools/vorziehen.py` [-] vorziehen.py - ABLAUFPLANER, Ausfuehrung AUSSER DER REIHE (01.12.2026, Spec Doku/projekt/pipeline/planer.md; Nutzer: "Listenplanung echt laufen lassen"). Synonyme: Vorziehen, speku
 - `tools/warteschlange.py` [-] warteschlange.py - WARTESCHLANGE fuer tools/job_start.sh: hoechstens 1 Kette + 2 andere schwere Jobs gleichzeitig (30.11.2026, Irrfahrt-Bericht 2 G, Nutzerentscheidung 30.11. "Dem 
 - `tools/werkzeug_aehnlich.py` [-] werkzeug_aehnlich.py - Doppelgaenger-Warnung: welche tools/*.py tun schon (fast) dasselbe wie ein neuer Auftrag / ein neues Werkzeug?
 - `tools/wiederholstreuung.py` [-] wiederholstreuung.py - WIEDERHOLSTREUUNG je Mass und Urteil "besser / GLEICH (im Rauschen) / schlechter" nur ueber dem Rauschen (25.11.2026). Synonyme: Messrauschen, Wiederholbarke
