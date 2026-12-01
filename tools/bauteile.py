@@ -2646,16 +2646,30 @@ HOHL = {}    # 30.11.2026: von aushoehlen() gemerkter Hohlraum (raum, schnitte, 
 DURCH = []   # von Wand.fenster gesammelte Oeffnungen (Wand, u0, u1, z0, z1, w der Nischenrueckwand)
 
 
-def hohlraum(koerper, d, decke=None, boden=None):
+def _raster(m, g):
+    """Ecken eines Manifold auf das Zweier-Raster 1/g (g Zweierpotenz) legen (01.12.2026, BL6). Raster-Koordinaten plus Raster-Verschiebungen sind in double EXAKT -
+    verschobene Kopien (Erosion) haben dann wirklich koplanare Flaechen, die manifold3d symbolisch sauber schneidet; ungerastert (Massstab 1000/87, Versatz 0,7071 d)
+    liegen sie um Rundungsreste (1e-13) daneben -> Haar-Splitter: Hohlkasten-Probe 251 Teile / 71 718 Dreiecke statt 2 / 448. Ungueltig nach dem Rastern -> Original."""
+    if not g: return m
+    from manifold3d import Mesh64
+    me = m.to_mesh64(); V = np.round(np.asarray(me.vert_properties)[:, :3] * g) / g
+    r = M(Mesh64(vert_properties=np.ascontiguousarray(V, dtype=np.float64), tri_verts=np.asarray(me.tri_verts).astype(np.uint64)))
+    if r.status() == r.status().__class__.NoError and not r.is_empty(): return r
+    print("_raster: Netz nach Rastern 1/%g ungueltig (%s) - ungerastert weiter (Splitter moeglich)" % (g, r.status()), flush=True); return m
+
+
+def hohlraum(koerper, d, decke=None, boden=None, raster=None):
     """Innenraum = Koerper, um die Wandstaerke d nach innen geschrumpft (Schnitt von 8 waagerecht und 2 senkrecht verschobenen Kopien = Erosion).
     01.12.2026 (Nutzer: "Hohlraum schrittweise"): jeder Schnitt wird SOFORT ausgewertet (num_tri). manifold3d wertet sonst alle 15 Kopien LAZY und
     gleichzeitig aus: bei ~1 Mio. Dreiecken > 20 GB (Kurzketten 1201m-q OOM, Rechner 15 GB). Spitze ~5x kleiner; Netzreihenfolge anders -> nicht bitgleich zu vor 01.12."""
     v = koerper; r = d * 0.7071
+    q = (lambda x: round(x * raster) / raster) if raster else (lambda x: x)   # raster (BL6): Verschiebungen auf das Zweier-Raster des gerasterten Koerpers (_raster)
+    T = lambda x, y, z: koerper.translate((q(x), q(y), q(z)))
     def schnitt(a, b): c = a ^ b; c.num_tri(); return c               # num_tri() erzwingt die Auswertung, die lazy Kette waechst nicht
-    for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d), (r, r), (r, -r), (-r, r), (-r, -r)): v = schnitt(v, koerper.translate((dx, dy, 0.0)))
-    v = schnitt(schnitt(v, koerper.translate((0.0, 0.0, -(decke or d)))), koerper.translate((0.0, 0.0, boden or d)))
+    for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d), (r, r), (r, -r), (-r, r), (-r, -r)): v = schnitt(v, T(dx, dy, 0.0))
+    v = schnitt(schnitt(v, T(0.0, 0.0, -(decke or d))), T(0.0, 0.0, boden or d))
     for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d)):                    # schraeg nach oben/unten: sonst beruehrt der Raum waagerechte Aussenflaechen (Auskragungen) entlang einer Kante (4 Flaechen an einer Kan
-        for dz in (-0.5 * d, 0.5 * d): v = schnitt(v, koerper.translate((0.7 * dx, 0.7 * dy, dz)))
+        for dz in (-0.5 * d, 0.5 * d): v = schnitt(v, T(0.7 * dx, 0.7 * dy, dz))
     return v
 
 
@@ -3059,25 +3073,37 @@ def _fahnen_seriell(V, F, l_min=None, q=None, tol=0.002, runden=16):
     return V2, F2, info
 
 
-def _schalenband(solid, R, e, scheiben=None):
-    """band = R - hohlraum(solid, e), SCHEIBENWEISE in z (01.12.2026, RAM-Bombe: mindestwand erodierte das ganze Feinmodell (~1 Mio. Dreiecke) auf einmal, Generator > 13 GB).
-    Die Erosion wirkt nur auf Abstand e: eine z-Scheibe [a, b] braucht den Koerper nur in [a - m, b + m] mit m > e (Rand der Scheibe liegt dann ausserhalb des Kerns).
-    Je Scheibe: Koerper auf [a-m, b+m] beschneiden, erodieren, Kern [a, b] von R minus Erosion = Teilband; Vereinigung der Teilbaender = band. Gleiche Gestalt, Netzreihenfolge anders.
-    scheiben: Standard RCPARK_MINDESTWAND_SCHEIBEN (8); 1 = alte Rechnung in einem Stueck."""
+def _restraum(solid, R, e, scheiben=None, nur_band=False, raster=None):
+    """Neuer Hohlraum R' = R ^ hohlraum(solid, e) (was vom alten Hohlraum R bei Mindestwand e frei bleibt), SCHEIBENWEISE in z (01.12.2026, RAM-Bombe: mindestwand
+    erodierte das ganze Feinmodell (~1 Mio. Dreiecke) auf einmal, Generator > 13 GB). Die Erosion wirkt nur auf Abstand e: eine z-Scheibe [a, b] braucht den Koerper nur in
+    [a - m, b + m] mit m > e (Rand der Scheibe liegt dann ausserhalb des Kerns). Je Scheibe: Koerper beschneiden, erodieren, mit R ^ Kern[a, b] schneiden; Vereinigung = R'.
+    nur_band=True: stattdessen das Schalenband R - R' (alte Rechnung, nur noch fuer Test/Vergleich). scheiben: Standard RCPARK_MINDESTWAND_SCHEIBEN (8); 1 = in einem Stueck."""
     n = int(os.environ.get("RCPARK_MINDESTWAND_SCHEIBEN", "8")) if scheiben is None else scheiben
-    if n <= 1: return R - hohlraum(solid, e)
-    b = np.asarray(solid.bounding_box()); z0, z1 = float(b[2]), float(b[5]); m = 1.25 * e + 0.05; G = 1e4
-    box = lambda a, c: M.cube((2 * G, 2 * G, c - a)).translate((-G, -G, a))
-    band = None
+    if n <= 1: er = hohlraum(solid, e, raster=raster); return R - er if nur_band else R ^ er
+    b = np.asarray(solid.bounding_box()); z0, z1 = float(b[2]), float(b[5]); m = 1.25 * e + 0.05; G = 8192.0
+    q = (lambda x: round(x * raster) / raster) if raster else (lambda x: x)     # Scheibengrenzen auf dem Raster (raster: solid/R schon gerastert, _raster)
+    box = lambda a, c: M.cube((2 * G, 2 * G, q(c) - q(a))).translate((-G, -G, q(a)))
+    # Scheibengrenze nie auf einer Ecken-Hoehe des Koerpers (01.12.2026 BL6-Probe: Fuge genau auf z = 2/8 Hoehe -> 13 Kneifkanten an der Naht der Scheiben):
+    # je Grenze die Mitte der groessten Luecke zwischen Ecken-z im Fenster +-5 % der Scheibenhoehe (+ e, die Erosion verschiebt Kanten um bis zu e).
+    zs = np.unique(np.r_[np.asarray(solid.to_mesh().vert_properties)[:, 2], np.asarray(R.to_mesh().vert_properties)[:, 2]]); h = (z1 - z0) / n; Z = [z0 + h * i for i in range(n + 1)]
+    for i in range(1, n):
+        lo, hi = Z[i] - 0.05 * h, Z[i] + 0.05 * h; zl = np.r_[lo, zs[(zs > lo) & (zs < hi)], hi]; lu = np.diff(zl)
+        Z[i] = float(0.5 * (zl[np.argmax(lu)] + zl[np.argmax(lu) + 1]))
+    erg = None
     for i in range(n):
-        a = z0 + (z1 - z0) * i / n; c = z0 + (z1 - z0) * (i + 1) / n if i < n - 1 else z1 + 1.0
+        a = Z[i]; c = Z[i + 1] if i < n - 1 else z1 + 1.0
         a_ = a if i else z0 - 1.0
         teil = (solid ^ box(a_ - m, c + m)); teil.num_tri()
-        er = hohlraum(teil, e); er.num_tri(); del teil
-        kern = box(a_, c); bi = (R ^ kern) - er; bi.num_tri()
-        band = bi if band is None else band + bi
-        band.num_tri()
-    return band
+        er = hohlraum(teil, e, raster=raster); er.num_tri(); del teil
+        kern = box(a_, c); bi = ((R ^ kern) - er) if nur_band else ((R ^ kern) ^ er); bi.num_tri()
+        erg = bi if erg is None else erg + bi
+        erg.num_tri()
+    return erg
+
+
+def _schalenband(solid, R, e, scheiben=None):
+    """band = R - hohlraum(solid, e) (Vergleich/Test; mindestwand nutzt seit 01.12.2026 _restraum, BL6)."""
+    return _restraum(solid, R, e, scheiben, nur_band=True)
 
 
 def mindestwand(model, k=None, min_mm=None):
@@ -3086,6 +3112,7 @@ def mindestwand(model, k=None, min_mm=None):
     (nur dort nicht leer, wo die Wand duenner als min_mm ist) wird dem Modell zugeschlagen - der Hohlraum weicht nach innen zurueck, die Aussenseite (Gestalt aus
     Fotokanten) bleibt unberuehrt. Fensterdurchbrueche und Entlueftungsschaechte von aushoehlen/entlueften bleiben offen.
     k = Modell-mm je Meter (Standard 1000/SCALE), min_mm Standard MINMM (0,8). Ohne Hohlraum (kein aushoehlen) unveraendert.
+    Seit 01.12.2026 (BL6): Ergebnis = (model + R) - R' auf Raster 1/1024 mm (kein Band-Ankleben mehr; RCPARK_MINDESTWAND_ALT=1 = alter Weg, Test tools/test_mindestwand_schale.py).
     -> (model, info dict(band_mm3, min_mm)) | (model, None)."""
     raum = HOHL.get("raum")
     if raum is None or os.environ.get("OHNE_MINDESTWAND") == "1": return model, None
@@ -3094,13 +3121,31 @@ def mindestwand(model, k=None, min_mm=None):
     if (br[:3] < bm[:3] - 1e-3).any() or (br[3:] > bm[3:] + 1e-3).any(): return model, None      # anderes Teil (Druckstueck, Nachbar) im selben Prozess: nicht anfassen
     SCH = [s_.scale((k, k, k)) for s_ in HOHL.get("schaechte", [])]
     e = 1.5 * mm; dk = float(HOHL.get("d") or 0.0) * k  # 8-Richtungs-Erosion (Achteck): an Kanten von Durchbruechen misst sie schraeg nur cos 45 -> Zuschlag 1,5 (Finne >= 1,06 x mm)
-    if abs(e - dk) < 0.03: e = dk - 0.03 if (dk - 0.03) * 0.7071 >= mm else dk + 0.03   # e == Schalenstaerke: Flaechen deckungsgleich -> Null-Dicke-Splitter/Kneifkanten
-    band = _schalenband(model + R, R, e)
-    if HOHL.get("schnitte") is not None: band = band - HOHL["schnitte"].scale((k, k, k))   # Fensterdurchbrueche offen
-    for S_ in SCH: band = band - S_ - S_.translate((0.0, 0.0, e))                      # Entlueftungsschacht + Kappe darueber offen
-    v = band.volume()
+    if abs(e - dk) < 0.03: e = dk - 0.03 if (dk - 0.03) * 0.7071 >= mm else dk + 0.03   # e == Schalenstaerke: Flaechen deckungsgleich -> Null-Dicke-Splitter/Kneifkanten    solid = model + R; solid.num_tri()
+    solid = model + R; solid.num_tri()
+    if os.environ.get("RCPARK_MINDESTWAND_ALT") == "1":                               # Weg bis 01.12.2026 (Vergleich): Band einzeln bilden und ankleben
+        band = _schalenband(solid, R, e)
+        if HOHL.get("schnitte") is not None: band = band - HOHL["schnitte"].scale((k, k, k))   # Fensterdurchbrueche offen
+        for S_ in SCH: band = band - S_ - S_.translate((0.0, 0.0, e))                      # Entlueftungsschacht + Kappe darueber offen
+        v = band.volume()
+        if v <= 1e-9: return model, dict(band_mm3=0.0, min_mm=mm)
+        return model + band, dict(band_mm3=round(float(v), 3), min_mm=mm)
+    # 01.12.2026 BL6 (Kette 1201c: 12 203 Teile, 19 203 Kneifkanten, Klotz-Vereinigung > 8 GB): das Band R - Kern ist ein Netz duenner Streifen hinter jeder
+    # spaeten Fuge, die nur FLAECHENGLEICH an der Innenhaut von model anliegen; model + band musste tausende deckungsgleiche Flaechen verschmelzen -> Splitter und
+    # Kneifkanten an jedem Streifenrand. Jetzt mengengleich (model ^ R = leer): ergebnis = (model + R) - R', R' = R ^ Kern (+ offen zu haltende Durchbrueche).
+    # Die neue Innenhaut entsteht in EINEM Schnitt aus dem vollen Koerper, es wird nichts angeklebt.
+    # Zweite Ursache (Hohlkasten-Probe test_druck_duenn: Erosion des SAUBEREN Vollkoerpers allein 251 Teile, 71 718 Dreiecke): Gleitkomma-Fast-Koplanaritaet der
+    # verschobenen Kopien -> alles auf das Zweier-Raster 1/g mm (g = RCPARK_MINDESTWAND_RASTER, Standard 1024 = 0,98 um < STL-Rundung 1 um in stl_schreiben).
+    g = float(os.environ.get("RCPARK_MINDESTWAND_RASTER", "1024")) or None
+    solid = _raster(solid, g); R = _raster(R, g); q = (lambda x: round(x * g) / g) if g else (lambda x: x)
+    Rn = _restraum(solid, R, e, raster=g)
+    O = [_raster(HOHL["schnitte"].scale((k, k, k)), g)] if HOHL.get("schnitte") is not None else []
+    O += [_raster(x, g) for S_ in SCH for x in (S_, S_.translate((0.0, 0.0, q(e))))]
+    if O: Rn = Rn + (R ^ M.batch_boolean(O, OpType.Add)); Rn.num_tri()          # Fenster/Schacht bleiben offen (wie band - schnitte)
+    v = float(R.volume() - Rn.volume())
     if v <= 1e-9: return model, dict(band_mm3=0.0, min_mm=mm)
-    return model + band, dict(band_mm3=round(float(v), 3), min_mm=mm)
+    erg = solid - Rn; erg.num_tri()
+    return erg, dict(band_mm3=round(v, 3), min_mm=mm)
 
 
 def stl_schreiben(model, pfad, kopf=b"rcpark"):
