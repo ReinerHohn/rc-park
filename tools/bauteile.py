@@ -358,6 +358,10 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
                 # 30.11.2026 (oeffnung_bauart, V3-Rezept Steingewaende): gemessene STEINE je als Vektor-Prisma, Fugen bleiben auf Wandniveau (Fugenkanten wie im Foto);
                 # ohne Steine wie bisher EIN Umriss-Prisma
                 ST_ = [s for s in (G.get("steine") or []) if len(s) >= 3] if os.environ.get("RCPARK_GEWAENDE_STEINE", "1") != "0" else []
+                if ST_:                                                       # 01.12.2026 TOR44: Werkstein-Pruefung auch beim Bau (aeltere Fensterlisten mit Fransen-Steinen)
+                    from oeffnung_bauart import steinteilung_pruefen
+                    ok_st, gr_st = steinteilung_pruefen(ST_, G.get("steine_grenze"))      # Grenze der Messung (aus dem Loch hergeleitet), sonst Rueckfall
+                    if not ok_st: ann.append(f"Gewaende {fid} u {f['u0']:.2f}: {gr_st}"); ST_ = []
                 CS_ = CrossSection([_flaeche(s) for s in ST_], FillRule.NonZero) if ST_ else CrossSection([_flaeche(G["umriss"])])
                 rel = M.extrude(CS_, h_ + 0.2).translate((0, 0, -0.2)).transform(W_f.matrix(0))     # 0,2 m eingebunden (gekruemmte Wand hinter der Fassadenebene)
                 if ST_: formen["Gewaende-Steine"] = formen.get("Gewaende-Steine", 0) + len(ST_)

@@ -2726,6 +2726,19 @@
    "wert": 0.9,
    "beleg": "ANNAHME 01.12. (hergeleitet aus Vorfall): ein EINZELNER Prozess mit RAM+Swap > 90 % des physischen RAMs passt nicht mehr in den Speicher und wird ausgelagert/beendet. Beleg: Kurzkette 1201q, Generator-Prozess 8,2 GB RAM + 14,9 GB Swap = 23,1 GB bei 15,3 GB RAM (150 %); viele kleine Verbraucher (je < 5 GB) gelten nicht als Bombe",
    "wirkung": "nur Meldung (Befund + Warntext in speicher_bomben.py/speicher_wache.py), kein Tor, keine Gestalt"
+  },
+  "tools/oeffnung_bauart.py:WERKSTEIN_FORM_MAX": {
+   "klasse": "A",
+   "wert": 1.08,
+   "beleg": "Definition Werkstein (01.12.2026, TOR44): Umfang/konvexe Huelle eines Quaders/Keilsteins 1,00, Bogensteins (Viertelring r 0,40/0,65) 1,03, Haken-/Ohrensteins (L mit Ohr bis zur halben Steinbreite) 1,068 - nachgerechnet in tools/test_steinteilung_werkstein.py Teil A",
+   "wirkung": "Werkstein-Pruefung der Steinteilung (Formanteil der Grenze)"
+  },
+  "tools/oeffnung_bauart.py:WERKSTEIN_UMFANG_MAX": {
+   "klasse": "C",
+   "wert": 1.12,
+   "beleg": "nur Rueckfall ohne Lochmaske (Bau aus aelteren Fensterlisten): FORM_MAX 1,08 + Digitalisierung 0,04 (synthetische Steine 1-cm-Raster/approxPolyDP 1,5 cm <= 1,05); Kettensteine 1201c mit Fransen 1,16-1,64 (fenster_f03_2 STUFIGER ALS BESTAND, Ecken/m 1,0 -> 6,3)",
+   "wirkung": "Steinteilung verworfen -> Gewaende als ein Umriss-Prisma (keine Steine); nie mehr Gestalt",
+   "herleitung": "tools/oeffnung_bauart.py:werkstein_grenze"
   }
  },
  "weitere": [

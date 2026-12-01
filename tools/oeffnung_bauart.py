@@ -44,6 +44,59 @@ POLY_EPS_M = 0.015     # m: Vereinfachung des Steinumrisses
 ZONE_WEIT = 0.25       # Anteil der Kastengroesse, um den die Lochsuche ueber den Eintrag hinaus reicht (mind. 0,2 m)
 FUGE_MIN_LANG_M = 0.12  # m: kuerzere Fugenstuecke zaehlen nicht
 FUGE_TOL_PX = 2        # Zellen: Lagetoleranz der Fugen zwischen den Einzelfotos (Ausrichtung ~1-2 cm)
+# 01.12.2026 (TOR44, Kette 1201c fenster_f03_2 "ausgefranst", Stufigkeits-Tor Ecken/m 1,0 -> 6,3): WERKSTEIN-PRUEFUNG der Steinteilung. Ein Gewaendestein ist ein
+# Werkstein - Quader/Keilstein (Umfang = Umfang der konvexen Huelle, 1,00), Bogenstein mit gekruemmter Leibung (Viertelring r 0,40/0,65: 1,03), Haken-/Ohrenstein
+# (L mit Ohr bis zur halben Steinbreite: 1,068 -> WERKSTEIN_FORM_MAX 1,08, Definition). Dazu die Digitalisierung DIESER Messung: HERGELEITET je Oeffnung aus dem
+# Umfangsverhaeltnis des gemessenen LOCHS (Rechteck, gleiche Masken-Mehrheit, gleiches Raster/approxPolyDP) -> Grenze = FORM_MAX x Loch-Verhaeltnis (werkstein_grenze).
+# WERKSTEIN_UMFANG_MAX = Rueckfall ohne Lochmaske (Bau aus aelteren Listen): 1,08 + 0,04 (synthetische Steine <= 1,05).
+# Die Kettensteine 1201c (Fugen = Rauschen ueber dem 80-%-Perzentil, Fugenanteil 34-44 %) lagen bei 1,16-1,64 (33-73 Ecken). Faellt EIN Stein durch, ist die
+# Fugenmessung der ganzen Oeffnung unzuverlaessig -> keine Steine, Gewaende als EIN Umriss-Prisma (bisheriger Weg), Grund im Eintrag.
+WERKSTEIN_FORM_MAX = 1.08
+WERKSTEIN_UMFANG_MAX = 1.12
+
+
+def _huelle_umfang(P):
+    """Umfang der konvexen Huelle einer Punktliste (monotone Kette, nur numpy - laeuft auch in der Generator-Umgebung ohne cv2)."""
+    P = sorted(set(map(tuple, np.asarray(P, float).tolist())))
+    if len(P) < 3: return 0.0
+    def kreuz(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    unten, oben = [], []
+    for p in P:
+        while len(unten) >= 2 and kreuz(unten[-2], unten[-1], p) <= 0: unten.pop()
+        unten.append(p)
+    for p in reversed(P):
+        while len(oben) >= 2 and kreuz(oben[-2], oben[-1], p) <= 0: oben.pop()
+        oben.append(p)
+    H = np.array(unten[:-1] + oben[:-1], float)
+    return float(np.linalg.norm(H - np.roll(H, -1, 0), axis=1).sum())
+
+
+def werkstein_umfang(stein):
+    """Umfang des Steinumrisses / Umfang seiner konvexen Huelle (1,0 = konvex; Zacken und Fransen treiben den Wert hoch)."""
+    S = np.asarray(stein, float); hu = _huelle_umfang(S)
+    return float(np.linalg.norm(S - np.roll(S, -1, 0), axis=1).sum()) / hu if hu > 0 else float("inf")
+
+
+def steinteilung_pruefen(steine, grenze=None):
+    """WERKSTEIN-PRUEFUNG (siehe WERKSTEIN_UMFANG_MAX) -> (ok, grund). Leere Liste ist ok (nichts zu bauen)."""
+    g = WERKSTEIN_UMFANG_MAX if grenze is None else float(grenze)
+    w = [round(werkstein_umfang(s), 2) for s in steine or [] if len(s) >= 3]
+    schlecht = [x for x in w if x > g]
+    if not schlecht: return True, ""
+    return False, (f"Steinteilung verworfen: {len(schlecht)} von {len(w)} Steinen kein Werkstein (Umfang/Huelle {max(schlecht):.2f} > {g:.2f}; "
+                   f"Fugen nicht verlaesslich) -> Gewaende als ein Umriss")
+
+
+def werkstein_grenze(loch, i0, j0, R):
+    """HERLEITUNG der Werkstein-Grenze je Oeffnung: das gemessene Loch ist ein Rechteck aus derselben Masken-Mehrheit und demselben Raster/approxPolyDP wie die
+    Steine -> sein Umfang/Huelle-Verhaeltnis ist die Digitalisierung DIESER Messung. Grenze = WERKSTEIN_FORM_MAX x max(1, Loch-Verhaeltnis).
+    -> (grenze, schwellen_herleitung-Eintrag); ohne messbares Loch Rueckfall WERKSTEIN_UMFANG_MAX (ANNAHME im Eintrag)."""
+    import schwellen_beleg as SB
+    P = sorted(_poly(np.asarray(loch, bool), i0, j0, R, POLY_EPS_M / R.c), key=len, reverse=True) if loch is not None and np.asarray(loch).any() else []
+    if not P: return WERKSTEIN_UMFANG_MAX, SB.herleitung_eintrag("WERKSTEIN_UMFANG_MAX", WERKSTEIN_UMFANG_MAX, "", WERKSTEIN_UMFANG_MAX, "kein Loch-Umriss")
+    r = werkstein_umfang(P[0]); g = WERKSTEIN_FORM_MAX * max(1.0, r)
+    return g, SB.herleitung_eintrag("WERKSTEIN_UMFANG_MAX", g, f"WERKSTEIN_FORM_MAX {WERKSTEIN_FORM_MAX} x Umfang/Huelle des gemessenen Lochs {r:.3f} (Digitalisierung dieser Messung)",
+                                    WERKSTEIN_UMFANG_MAX)
 
 
 def _cv2():
@@ -183,8 +236,12 @@ def messen(fein, fid, R, zone, art=None):
     for q in range(1, ns):
         if ss[q, cv2.CC_STAT_AREA] < amin: continue
         steine += _poly(ls == q, i0, j0, R, POLY_EPS_M / c)
-    out["gewaende"] = dict(umriss=um[0] if um else None, flaeche_m2=round(float(gew.sum()) * c * c, 3), steine=steine,
-                           fugen_anteil=round(float(fu.sum()) / max(1, gew.sum()), 3))
+    grenze, gr_her = werkstein_grenze(loch, i0, j0, R)
+    st_ok, st_grund = steinteilung_pruefen(steine, grenze)                              # TOR44: gezackte Restflecken sind keine Steine
+    out["gewaende"] = dict(umriss=um[0] if um else None, flaeche_m2=round(float(gew.sum()) * c * c, 3), steine=steine if st_ok else [],
+                           fugen_anteil=round(float(fu.sum()) / max(1, gew.sum()), 3), steine_grenze=round(grenze, 3),
+                           **({} if st_ok else {"steine_verworfen": len(steine), "steine_grund": st_grund}))
+    out["schwellen_herleitung"] = [gr_her]
     out["_masken"] = (i0, j0, loch, gew, fu)
     return out
 
@@ -213,7 +270,9 @@ def eintrag_setzen(e, erg, druck_min):
         e["gewaende"] = dict(umriss=G["umriss"], steine=G["steine"], flaeche_m2=G["flaeche_m2"], fugen_anteil=G["fugen_anteil"], hoehe=round(druck_min, 3),
                              hoehe_quelle="ANNAHME Druckmindestmass (MINMM x SCALE) - Ausladung der Steine aus Fotos nicht gemessen",
                              quelle=f"oeffnung_bauart: Gewaende = Nicht-Wand-Farbe, Fugen = duenne Linien, je Zelle Mehrheit von {erg['n_fotos']} Einzelfotos",
-                             gestalt_quelle=GQ.messung("oeffnung_bauart", fotos=erg["fotos"], steine=len(G["steine"]), flaeche_m2=G["flaeche_m2"]))
+                             gestalt_quelle=GQ.messung("oeffnung_bauart", fotos=erg["fotos"], steine=len(G["steine"]), flaeche_m2=G["flaeche_m2"]),
+                             **({"steine_grenze": G["steine_grenze"]} if G.get("steine_grenze") else {}),
+                             **({"steine_grund": G["steine_grund"]} if G.get("steine_grund") else {}))
     return e
 
 
@@ -244,7 +303,9 @@ def main(argv=None):
             if a.bilder and erg.get("gewaende"): kontrollbild(a.fein, fid, R, erg, os.path.join(aus, f"oeffnung_bauart_{fid}_{ix}.jpg"))
             erg.pop("_masken", None); eintrag_setzen(e, erg, dmin); n_ok += 1
             r.update(urteil="gemessen", loch=erg["loch"], bogen=erg["bogen"], fotos=erg["fotos"], formen=erg["formen"],
-                     steine=len((erg.get("gewaende") or {}).get("steine") or []), gewaende_m2=(erg.get("gewaende") or {}).get("flaeche_m2"))
+                     steine=len((erg.get("gewaende") or {}).get("steine") or []), gewaende_m2=(erg.get("gewaende") or {}).get("flaeche_m2"),
+                     **({"steine_grund": erg["gewaende"]["steine_grund"]} if (erg.get("gewaende") or {}).get("steine_grund") else {}),
+                     **({"schwellen_herleitung": erg["schwellen_herleitung"]} if erg.get("schwellen_herleitung") else {}))
             br.append(r); print(f"{fid} #{ix} {r['zone']}: Loch {erg['loch']['u1'] - erg['loch']['u0']:.2f} x {erg['loch']['z1'] - erg['loch']['z0']:.2f} m, "
                                f"Bogen {erg['bogen']['form']}, {r['steine']} Steine, Gewaende {r['gewaende_m2']} m2, {erg['n_fotos']} Fotos (Mehrheit {erg['mehrheit']})")
         bericht[fid] = br
