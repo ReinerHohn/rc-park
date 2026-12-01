@@ -88,8 +88,10 @@ def netz_z(V, F):
 # STL-Inhalt (sha1 ganz) + Massstab + Budget + Kantenwinkel + Code-Stand (dieses Werkzeug, schweben_pruefen, Bibliotheksversionen, Umgebung MINMM/SCALE/Schweben-Modus).
 # Unveraenderte Staende werden nur geladen; fehlende parallel in fork-Kindern (Kerne nach Regel: volle Kette aktiv -> nur E-Kerne 16-27 + nice 19).
 CACHE_STD = "/media/oem/rcdaten/tmp/viewer_staende/cache"
+CACHE_VERSION = 1          # hochzaehlen, wenn sich Inhalt/Berechnung der Cache-Eintraege in main() aendert (stand_bearbeiten, stufe_rechnen)
 CACHE_TAGE = 30            # Eintraege, die so lange nicht benutzt wurden, werden beim Start entfernt (Platz auf rcdaten)
 E_KERNE = set(range(16, 28))   # i7-14700HX: logische CPUs 16-27 = E-Kerne (tools/kette_grenze.py, Hook ekern_waechter)
+BUDGET_RESERVE = 0.93     # Ziel = max_mb x 0.93: gepackte Netze werden beim Vergroebern je Dreieck etwas groesser (01.12. gemessen: Schaetzung 0,97 -> 14,6 statt 14 MB = eine Stufe mehr)
 RAM_JE_KIND_MB = 1600      # gemessen 29.11.: Stand 3,5 Mio Dreiecke 1286 MB, 2,7 Mio 1035 MB Spitze im Kind (+ Reserve fuer den Schweben-Guard)
 
 
@@ -114,10 +116,13 @@ def datei_hash(p):
 
 
 def code_stand():
-    """Kennung des rechnenden Codes: Quelltext dieses Werkzeugs + schweben_pruefen + Versionen der Bibliotheken + Umgebung, die das Ergebnis aendert."""
-    import hashlib, importlib.metadata as md
-    h = hashlib.sha1()
-    for f in (os.path.abspath(__file__), os.path.join(T, "schweben_pruefen.py")): h.update(open(f, "rb").read())
+    """Kennung des rechnenden Codes: Quelltext der Netz-Funktionen (stl_laden, vereinfachen, netz_z) + CACHE_VERSION + schweben_pruefen + Versionen der
+    Bibliotheken + Umgebung, die das Ergebnis aendert. Nicht die ganze Datei: Aenderungen an Seite/Doku sollen den Cache nicht verwerfen.
+    Was main() je Stand in den Cache legt (Felder, Stufenlogik), ist durch CACHE_VERSION abgedeckt - bei Aenderung dort hochzaehlen."""
+    import hashlib, inspect, importlib.metadata as md
+    h = hashlib.sha1(f"v{CACHE_VERSION};".encode())
+    for fn in (stl_laden, vereinfachen, netz_z): h.update(inspect.getsource(fn).encode())
+    h.update(open(os.path.join(T, "schweben_pruefen.py"), "rb").read())
     for b in ("numpy", "fast_simplification", "trimesh", "shapely"):
         try: h.update(f"{b}={md.version(b)};".encode())
         except Exception: h.update(f"{b}=?;".encode())
@@ -574,7 +579,7 @@ def main():
         html, Wp, Cw = seite(nf, n); mb = len(html.encode()) / 1e6; stufen.append(f"Wolke {len(Wp)}, Dreiecke je Stand <= {nf}: {mb:.1f} MB")
         if mb <= a.max_mb: break
         f_ = a.max_mb / mb * 0.97; n = int(len(Wp) * f_) if len(Wp) > 150000 else n
-        if len(Wp) <= 150000: nf = budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * 0.97) or int(nf * f_)
+        if len(Wp) <= 150000: nf = budget_schaetzen(nf, len(html.encode()), a.max_mb * 1e6 * BUDGET_RESERVE) or int(nf * f_)
         print(f"Seite {mb:.1f} MB > {a.max_mb} MB -> Wolke {n}, Dreiecke {nf}")
     os.makedirs(os.path.dirname(os.path.abspath(a.aus)), exist_ok=True); open(a.aus, "w").write(html); mb = os.path.getsize(a.aus) / 1e6
     print(f"-> {a.aus} ({mb:.2f} MB): {len(ST)} Modellstaende, Wolke {len(Wp)}, Kameras {D.get('kam', {}).get('n', 0)}, Linien {len(D.get('lin', {}).get('p', '')) and len(LT)}, DOM1 {D.get('dn', 0)} ({time.time() - t0:.0f} s)")
