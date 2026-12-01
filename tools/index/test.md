@@ -1,4 +1,4 @@
-# Werkzeuge: test (384)
+# Werkzeuge: test (385)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -239,6 +239,7 @@
 - `tools/test_quellfilter_gpu.py` [-] test_quellfilter_gpu.py [workspace] - GPU-Zaehlung des Quellfilters gleich der CPU-Zaehlung (26.11.2026). Ohne Workspace: synthetischer Test (eine Ebene + Hintergrund). Mit Workspa
 - `tools/test_rahmen_fest.py` [-] test_rahmen_fest.py - MESSRAHMEN HAENGT NICHT AM MESSERGEBNIS: Rahmen-Stempel der K-Dateien und Fotowahl unabhaengig vom gerade gebauten STL (29.11.2026, synthetisch, CPU, < 10 s).
 - `tools/test_rahmen_kameratyp.py` [seg] test_rahmen_kameratyp.py - Messrahmen haengt nicht am Kameratyp (30.11.2026, Befund Kette 1130a/1129a, Tauschtest schlitze_wandbild). Befund: kamera_verfeinern (und kameras_nachtra
+- `tools/test_ram_messlauf.py` [-] test_ram_messlauf.py - Auswertung tools/ram_messlauf.py rechnet PSI-Differenzen richtig und meldet fehlende Felder (kein Raten). Verwandt: tools/ram_messlauf.py, tools/auslastung_m
 - `tools/test_raster_block.py` [gen] (kein Docstring)
 - `tools/test_realitaet_form.py` [-] test_realitaet_form.py - Beweis zu tools/realitaet_form.py (Spec modelle/archiv/SPEC_FORMNOTE.md). 1. Fallen fallen alle durch (form < 0,5). 2. Bekannte Paare: besseres Teil hat ho
 - `tools/test_regeln_cb.py` [-] test_regeln_cb.py - Gegenbeweis zu Register CB (2026-11-03): der Fehler 'zwei Boegen + Zwischenpfeiler je Flaeche' darf sich nicht wiederholen.

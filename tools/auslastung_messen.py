@@ -33,6 +33,21 @@ def ram_frei():
     except Exception: return None
 
 
+def speicher_druck():
+    """01.12.2026 (Messlauf RAM 16 -> 32 GB): kumulierte Speicher-Wartezeit (PSI some/full, Mikrosekunden), Swap belegt (MB), Seiten ein/aus (vmstat).
+    Fehlt PSI (Kernel ohne), kommen None-Werte - die Auswertung tools/ram_messlauf.py meldet das, statt zu raten."""
+    d = dict(psi_some_us=None, psi_full_us=None, swap_mb=None, pswpin=None, pswpout=None)
+    try:
+        for z in open("/proc/pressure/memory"):
+            w = z.split(); d["psi_" + w[0] + "_us"] = int([x for x in w if x.startswith("total=")][0][6:])
+    except Exception: pass
+    try:
+        m = {z.split()[0]: int(z.split()[1]) for z in open("/proc/meminfo")}; d["swap_mb"] = (m["SwapTotal:"] - m["SwapFree:"]) // 1024
+        v = {z.split()[0]: int(z.split()[1]) for z in open("/proc/vmstat") if z.startswith(("pswpin", "pswpout"))}; d["pswpin"] = v.get("pswpin"); d["pswpout"] = v.get("pswpout")
+    except Exception: pass
+    return d
+
+
 def lebt(pid):
     try: os.kill(pid, 0); return True
     except ProcessLookupError: return False
@@ -59,7 +74,7 @@ def main(argv=None):
     with open(a.aus, "a") as f:
         while lebt(a.eltern) and time.time() - t0 < a.max_h * 3600:
             time.sleep(a.takt); neu = cpu_zeiten(); k, kp, ke = probe(alt, neu); alt = neu; g, v = gpu_lesen()
-            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei())) + "\n"); f.flush()
+            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei(), **speicher_druck())) + "\n"); f.flush()
     return 0
 
 

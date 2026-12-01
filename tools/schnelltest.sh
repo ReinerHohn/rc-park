@@ -19,7 +19,8 @@ for TW in "${TMPDIR:-}" /media/oem/rcdaten/tmp /media/oem/scan/rc-park_tmp /tmp;
 ST_TMP=$(mktemp -d -p "$TW" schnelltest_XXXXXX); export TMPDIR=$ST_TMP; trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$ST_TMP"' EXIT
 TMP_VOR=$(ls -d /tmp/test_* 2>/dev/null | sort)
 # 24.11.2026 PARALLEL (Nutzer "Mach alles, damit es schneller wird": ~160 Pruefungen nacheinander = 11-14 min): der Bereich zwischen den Markern
-# "#>>> PRUEFUNGEN" und "#<<< PRUEFUNGEN" wird in vollstaendige Anweisungen geteilt (eine Zeile, ein if..fi-Block oder ein Heredoc-Aufruf = eine Pruefung)
+# "#>>> PRUEFUNGEN" und "k=$(python3 -I tools/test_ram_messlauf.py 2>&1); [ $? = 0 ] && ok "RAM-MESSLAUF (01.12.): PSI-/Swap-Felder der Auslastungsprobe, Auswertung ohne Raten, alte Probe -> Fehlermeldung" || { rot "ram_messlauf: $(echo "$k" | tail -1 | cut -c1-200)"; }
+#<<< PRUEFUNGEN" wird in vollstaendige Anweisungen geteilt (eine Zeile, ein if..fi-Block oder ein Heredoc-Aufruf = eine Pruefung)
 # und auf SCHNELLTEST_JOBS Arbeiter verteilt (Vorgabe aus freiem RAM/Kernen, 2..6; SCHNELLTEST_JOBS=1 = alter serieller Lauf, Zeilen unveraendert).
 # Ausgabe in ORIGINALREIHENFOLGE, Zaehler/Zusammenfassung wie bisher. Seriell an ihrer Stelle (vorher Warten auf alle) laufen Anweisungen, die den
 # Shell-Zustand aendern (cd/export/exit/trap/read/eval ...); reine Variablen-Zuweisungen fuer spaetere Zeilen (S=...; O=...) laufen sofort in der Hauptshell.
