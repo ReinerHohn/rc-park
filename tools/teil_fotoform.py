@@ -658,6 +658,10 @@ def main(argv=None):
         n_aus = sum(len(v) for v in erg["stoermaske_ausgeschlossen"].values())
         print(f"STOERMASKE: {len(erg['stoermaske_genutzt'])} Fotos maskiert, {len(erg['stoermaske_fehlt'])} OHNE Maske (unmaskiert gemessen), {n_aus} Teil-Foto-Paare wegen Maske ausgeschlossen "
               f"(frei < {SS.SICHT_MIN:.0%} des Teilbereichs)", flush=True)
+    # 01.12.2026 (Schnelltest integ-1201, test_teil_fotoform_gpu Teil 4: Bericht mit --arbeiter != Einzelprozess, Schluessel 'frische' nur mit --aus): der
+    # Frische-Schluessel ist Buchfuehrung des Zwischenstands (.teil, Wiederaufnahme) und gehoert nicht in den Bericht - sonst haengt der Berichtsinhalt davon ab,
+    # ob --aus gesetzt ist (Klasse: Zwischenstand-Feld leckt in die Ausgabe). Niemand liest 'frische' aus dem Bericht (grep tools/).
+    erg.pop("frische", None)
     if a.aus: json.dump(erg, open(a.aus, "w"), ensure_ascii=False, indent=1)
     print(f"{'Teil':30s} {'Fotos':>5s} {'Praez':>6s} {'Recall':>6s} {'F1':>6s}")
     for name, je in sorted(((k, v) for k, v in erg["teile"].items() if "_gesamt" in v), key=lambda kv: kv[1]["_gesamt"]["f1"]):
