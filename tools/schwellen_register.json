@@ -2475,6 +2475,24 @@
    "wert": 4.0,
    "beleg": "30.11.: ohne CLAHE + TEX_MIN fand f00 keine Decke (dunkle Balken textur-los); mit CLAHE 618 sichere Zellen",
    "wirkung": "Referenzfleck ohne Textur traegt keine Tiefe"
+  },
+  "tools/drehkoerper_profil_tor.py:TOL_M": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 30.11.2026 Dach-Agent (Blindpruefung): Profilabweichung Modell gegen Fotoprofil mind. 8 cm = Silhouettenraster 5 cm + Kameralage (drehprofil_punkte TOL_Z 0,10, Bauch-MAD 0,05); sollte aus MAD der Profilpunkte je Hoehe folgen",
+   "wirkung": "nur Tor (ROT/GRUEN), keine Gestalt"
+  },
+  "tools/drehkoerper_profil_tor.py:TOL_REL": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 30.11.2026: 8 % des Fotoradius (Breitenstreuung guter Fotos 2-5 %; Median-Radius n-Eck/rund bis cos(pi/8) = 0,92)",
+   "wirkung": "nur Tor (ROT/GRUEN)"
+  },
+  "tools/drehkoerper_profil_tor.py:STUFE_M2": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "ANNAHME 30.11.2026: waagrechte Flaeche im Profilband eines Drehkoerpers ist eine Naht (gemessen: alter Laternenbau 0,005 m2, wand1 0,12 m2, neuer Bau 0)",
+   "wirkung": "nur Tor (ROT/GRUEN)"
   }
  },
  "weitere": [
