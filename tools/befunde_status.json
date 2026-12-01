@@ -321,9 +321,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL linie_band f00 (Nord, u +3.98, z 2.73, 1.00 x 0.75 m) fehlt gegenueber Bestand",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_band_f00_z3_schild_1201.jpg (Verkehrsschild, 9 Fotos) Commit 0e66275ec",
+   "verlauf": [
+    "2026-12-01T13:14+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_band_f00_z3_schild_1201.jpg (Verkehrsschild, 9 Fotos) Commit 0e66275ec"
+   ]
   },
   {
    "id": "TOR30",
@@ -331,9 +333,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL linie_band f00 (Nord, u +4.94, z 9.26, 2.42 x 0.17 m) fehlt gegenueber Bestand",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_band_f00_z9_phantom_1201.jpg (Lagerfuge, 13 Fotos) Commit 0e66275ec",
+   "verlauf": [
+    "2026-12-01T13:14+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_band_f00_z9_phantom_1201.jpg (Lagerfuge, 13 Fotos) Commit 0e66275ec"
+   ]
   },
   {
    "id": "TOR31",
@@ -353,9 +357,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL linie_gesims f00 (Nord, u +0.94, z 28.00, 10.42 x 0.14 m) fehlt gegenueber Bestand",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f00_z28_phantom_1201.jpg (Putz, Gesims bei z 27,57 in 15 Fotos) Commit 0e66275ec",
+   "verlauf": [
+    "2026-12-01T13:14+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_gesims_f00_z28_phantom_1201.jpg (Putz, Gesims bei z 27,57 in 15 Fotos) Commit 0e66275ec"
+   ]
   },
   {
    "id": "TOR33",
@@ -363,9 +369,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL linie_verdachung f01 (Sued, u +1.58, z 17.98, 4.25 x 0.22 m) fehlt gegenueber Bestand",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_verdachung_f01_z18_phantom_1201.jpg (gemalte Inschrift, 11 Fotos) Commit 0e66275ec",
+   "verlauf": [
+    "2026-12-01T13:14+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_verdachung_f01_z18_phantom_1201.jpg (gemalte Inschrift, 11 Fotos) Commit 0e66275ec"
+   ]
   },
   {
    "id": "TOR34",
@@ -373,11 +381,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: BAUTEIL linie_gesims f00 (Nord, u +0.07, z 27.35, 12.17 x 0.92 m) Hoehe 0.92 -> 0.28 m (unter die Haelfte) gegenueber Bestand [Bestand: ANNAHME Ausladung uebertragen von f01]",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent Vorbau 01.12. 09:40",
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f00_hoehe_1201.jpg: Band 0,18 m (15 Fotos, MAD 0,02) + foto_mass M-eigen__IMG_20261106_113015-001 0,24+-0,05; Bestand 0,92 = Uebertrag von f01; Kette 0,28 richtig. Commit 0e66275ec",
    "verlauf": [
     "2026-12-01T09:42+01:00 offen->in_arbeit",
-    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40"
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40",
+    "2026-12-01T13:14+01:00 in_arbeit->widerlegt modelle/schwabentor-1122/bestand/beweis_gesims_f00_hoehe_1201.jpg: Band 0,18 m (15 Fotos, MAD 0,02) + foto_mass M-eigen__IMG_20261106_113015-001 0,24+-0,05; Bestand 0,92 = Uebertrag von f01; Kette 0,28 richtig. Commit 0e66275ec"
    ]
   },
   {
@@ -386,11 +395,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: RELIEF w01 'Relief w01_foto.npz hinter Vorbau' Tiefensprung belegt 0.98 -> 0.00 m2 (unter die Haelfte) gegenueber Bestand",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent Vorbau 01.12. 09:40",
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_relief_w01_gemaelde_1201.jpg (Wandgemaelde, 11 Fotos) + masstabelle beobachtungen 01.12. Commit 0e66275ec",
    "verlauf": [
     "2026-12-01T09:42+01:00 offen->in_arbeit",
-    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40"
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40",
+    "2026-12-01T13:14+01:00 in_arbeit->widerlegt modelle/schwabentor-1122/bestand/beweis_relief_w01_gemaelde_1201.jpg (Wandgemaelde, 11 Fotos) + masstabelle beobachtungen 01.12. Commit 0e66275ec"
    ]
   },
   {
@@ -399,11 +409,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT 1201a: EINGANG f00_vb0:punkte_zwischen NICHT GEMESSEN (Bestwert 38517)",
    "erstellt": "2026-12-01T09:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Agent Vorbau 01.12. 09:40",
+   "status": "gebaut",
+   "beleg": "Fix d37bcad75 (ebenen_masse.konsolenreihe, tools/test_galerie_konsolenreihe.py 0 Fehler); nachgerechnet auf Daten 1201: NICHT GEMESSEN -> punkte_zwischen 49370 (Bestand 38517), Kasten 10,73, 6 Konsolen. Bestaetigung im naechsten Kettenlauf offen",
    "verlauf": [
     "2026-12-01T09:42+01:00 offen->in_arbeit",
-    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40"
+    "2026-12-01T09:42+01:00 in_arbeit->in_arbeit Agent Vorbau 01.12. 09:40",
+    "2026-12-01T13:14+01:00 in_arbeit->gebaut Fix d37bcad75 (ebenen_masse.konsolenreihe, tools/test_galerie_konsolenreihe.py 0 Fehler); nachgerechnet auf Daten 1201: NICHT GEMESSEN -> punkte_zwischen 49370 (Bestand 38517), Kasten 10,73, 6 Konsolen. Bestaetigung im naechsten Kettenlauf offen"
    ]
   },
   {
