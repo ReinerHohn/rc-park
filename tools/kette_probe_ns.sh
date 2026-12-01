@@ -45,8 +45,10 @@ rsync -a --delete --exclude='/.git' "$P/grund_repo/" "$A/repo/"; mkdir -p "$A/re
 git -C "$CODE" ls-files tools | rsync -a --files-from=- "$CODE/" "$A/repo/"          # Code: tools/ dieses Arbeitsbaums (auch uncommittete Aenderungen)
 rsync -a --delete "$P/grund_bestand/" "$A/bestand/"; rsync -a --delete "$P/grund_cache/" "$A/cache/"
 echo "CODE $CODE $(git -C "$CODE" rev-parse --short HEAD) $(git -C "$CODE" status --porcelain tools | wc -l) uncommittet" | tee "$A/code.txt"
+# 01.12.: feste Cache-Ordner (pfade.cache_ordner) in den Namensraum - fbA/spurA schrieben stoermaske/roh/bericht.json im GEMEINSAMEN Cache -> Teilbau-Stand offen
+mkdir -p "$A/rctmp"; for c in stoermaske fotoform_cache; do [ -d "/media/oem/scan/rc-park_tmp/$c" ] && rsync -a --delete "/media/oem/scan/rc-park_tmp/$c/" "$A/rctmp/$c/"; done
 sleep 1; touch "$A/START"; sleep 1
-UMG="PYTHONUNBUFFERED=1 RCPARK_BESTAND_EINZELN=${RCPARK_BESTAND_EINZELN:-1} RCPARK_DRAEHTE_CACHE=${RCPARK_DRAEHTE_CACHE:-1} RCPARK_EBENEN_BREITE=${RCPARK_EBENEN_BREITE:-2}"
+UMG="RCPARK_CACHE_WURZEL=$A/rctmp PYTHONUNBUFFERED=1RCPARK_BESTAND_EINZELN=${RCPARK_BESTAND_EINZELN:-1} RCPARK_DRAEHTE_CACHE=${RCPARK_DRAEHTE_CACHE:-1} RCPARK_EBENEN_BREITE=${RCPARK_EBENEN_BREITE:-2}"
 ARGS="${*:-$QUELLE --ziel $ZIEL --ab bauen --dicht-stufe schnell}"
 echo "[$(date +%H:%M:%S)] KETTE im Namensraum: $UMG $ARGS (RCPARK_STUFEN_SPUR=${RCPARK_STUFEN_SPUR:-} RCPARK_STUFEN_PARALLEL=${RCPARK_STUFEN_PARALLEL:-} RCPARK_STUFEN_CACHE=${RCPARK_STUFEN_CACHE:-} RCPARK_BAU_CACHE=${RCPARK_BAU_CACHE:-})"
 unshare -rm bash -c "set -e

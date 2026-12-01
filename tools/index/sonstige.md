@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (175)
+# Werkzeuge: sonstige (179)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -33,6 +33,7 @@
 - `tools/fehlstellen_3d.py` [seg] fehlstellen_3d.py - FEHLENDE Elemente eines Modells aus dem Foto-Diff als 3D-Kandidatenregionen (2026-11-08).
 - `tools/fertigung_split.py` [gen] fertigung_split.py - beliebiges Modell (STL, mm) in LASERCUT-Platten + 3D-DRUCK-Teile aufteilen.
 - `tools/filigran.py` [gen] filigran.py - zu filigrane Strukturen eines H0-Modells finden und als Einsteck-Teile (Stab/Nadel/Kugel) vorschlagen (Register BU, Phase 1: Erkennung + Bericht).
+- `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
 - `tools/gestalt_quelle.py` [gen] gestalt_quelle.py - QUELLE ALS FELD (29.11.2026, Nutzerentscheid 21:45 "Methode verbessern, nicht Einzelfixes"; Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md Vorschlag 
 - `tools/grenze.py` [-] grenze.py - GRENZABSTAND eines Tor-Urteils (25.11.2026, Befund "Schwelle an der Grenze": Konsole Breite 0,1499999 gegen 0,15, Torbogen 33 % gegen 40 %, Verwandt/Vorlaeufer: tools/m
@@ -56,6 +57,7 @@
 - `tools/kein_durchlass.py` [-] kein_durchlass.py - KEIN DURCHLASS: ein Status 'konflikt' / 'nicht geprueft' / 'uebersprungen' / 'ohne Referenz' / 'nicht gemessen' / 'kein Urteil' / 'ohne Urteil' in einer Stufe d
 - `tools/kette_grenze.py` [-] kette_grenze.py - BEWEIS "MAXIMAL BESCHLEUNIGT?" fuer einen Kettenlauf (29.11.2026, Nutzer: "Beweise, dass wir die Kette maximal beschleunigt haben."). Synonyme: kritischer Pfad, u
 - `tools/kette_preflight.py` [-] kette_preflight.py <ziel> [<quelle>] [--stufen bauen,kanten,...] - PREFLIGHT der Gesamtkette VOR der ersten Stufe (< 1 min, nur CPU, schreibt nichts). Verwandt/Vorlaeufer: GENERATO
+- `tools/kette_probe_ns.sh` [sh] kette_probe_ns.sh grund | LAUF [gesamtkette-Argumente ...] VOLLER KETTENLAUF AUF EINER KOPIE, mit den ECHTEN Pfaden (30.11.2026, Laufzeit Phase 2: Spur-Lauf + Bitgleich-Laeufe Schw
 - `tools/ketten_match.py` [seg] ketten_match.py - Linienzuege (Rippen) per Mehrfoto-Zuordnung triangulieren: Ketten werden in JEDEM Foto aus der Stabilitaetskarte extrahiert (Skelett, Lueckenschluss, Kreuzungen g
 - `tools/ketten_probe.py` [-] ketten_probe.py - Helfer des Ketten-Probelaufs (tools/ketten_probelauf.sh): Fotowahl, Marken verstellen, Sichern der Kettenausgaben im Code-Ordner, Auswertung.
 - `tools/ketten_probelauf.sh` [sh] ketten_probelauf.sh [--plan] [--grundstand] [--rev REV] [--bis1 STUFE] [--bis2 STUFE] [--n FOTOS] [--erneuern] [--ohne-job] KETTEN-PROBELAUF vor jedem Merge in main (Skill kette-sc
@@ -138,6 +140,7 @@
 - `tools/stufen_graph.py` [-] stufen_graph.py - ABHAENGIGKEITSGRAPH der Gesamtkette aus der ECHTEN Datei-Spur je Stufe (28.11.2026, Laufzeit: 98 % CPU meist einfaedig, GPU ~2 %). Eingabe: <daten>/stufen_spur.js
 - `tools/stufen_ort.py` [-] stufen_ort.py - MERKER "welche Stufe wo, wie lange, was kostet es": Laeufe je Stufe/Messung mit Ort (lokal | pod:<gpu>), Rechenzeit, Uebertragung, Preis (29.11.2026, Nutzer 13:15: 
 - `tools/stufen_parallel.py` [-] stufen_parallel.py - PARALLELGRUPPEN der Gesamtkette (28.11.2026, Nutzer: Kette ~2,6 h, 28 Kerne + GPU fast leer, Stufen strikt nacheinander). Verwandt: tools/bau_parallel.py (Vorb
+- `tools/stufen_spur_cache.py` [-] stufen_spur_cache.py - STUFEN-CACHE fuer JEDE Kettenstufe ueber die Datei-Spur (30.11.2026, Laufzeit Phase 2; Nutzer 30.11.: "Wir muessen deutlich schneller werden"). Schalter RCPA
 - `tools/stufenversuch.py` [-] stufenversuch.py - Stufenmodell grob -> fein: gleiches Netz (Nullstart ab 'dicht'), nur die dichte Stufe variiert (Register BK).
 - `tools/sweetspot.py` [-] sweetspot.py - Sweet Spot der dichten Stufe (Bildauflösung für PatchMatch) für EIN Objekt MESSEN statt behaupten (Register BM).
 - `tools/tauschtest.py` [-] tauschtest.py - TAUSCHTEST-TOR gegen zirkulaere Messung (25.11.2026, modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'). Synonyme: Gegenprobe, Tauschtest, zirkulaer
@@ -170,6 +173,7 @@
 - `tools/wissen_bedeutung.py` [seg] wissen_bedeutung.py - Bedeutungssuche (Satz-Embedding) fuer tools/wissen_suchen.py: findet Zeilen auch OHNE gemeinsames Wort.
 - `tools/wissen_suchen.py` [-] Wissen suchen: EIN Aufruf durchsucht Wissensbaum, Register, Archiv, Logbuecher, Memory, Werkzeug-Kopfkommentare und git log.
 - `tools/wissen_wiederfinden.py` [-] wissen_wiederfinden.py - NACHWEIS: findet die Baumsuche verlorenes Wissen wieder? Recall@5 auf echten Verlustfaellen.
+- `tools/zeilenzeit.py` [-] zeilenzeit.py GENERATOR.py - Wandzeit je Zeile der obersten Ebene eines Generators (Hauptsitzung 30.11.2026, Profil schwabentor-1122; Quelle /media/oem/rcdaten/tmp/genprofil_1130).
 - `tools/zeit_je_modell.py` [-] zeit_je_modell.py - Wanduhr je Nullstart-Stufe und je Schritt aus ALLEN vorhandenen nullstart_bericht.json (Sweetspot 'viele Modelle in kurzer Zeit'). Zeigt, wo die Zeit eines Mode
 - `tools/zier_3d.py` [-] zier_3d.py - Bild-zu-3D fuer Zierteile (Figuren ...) aus zier_ausschnitt.py (2026-11-05).
 - `tools/zier_ausschnitt.py` [seg] zier_ausschnitt.py - Ausschnitte erkannter Zierteile (Figuren, Wappen ...) in VOLLER Fotoaufloesung aus den Originalfotos (2026-11-05).

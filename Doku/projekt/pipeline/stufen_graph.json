@@ -34,5 +34,8 @@
   "wiederholt_gleicher_stand_annahme": ["b bauen", "b bauen_mit_fotodach", "c bauen", "c bauen_mit_fotodach"],
   "wiederholt_s_annahme": 652,
   "grund": "a/b/c brachen ab (a/b mitten in fassaden_kette, c PLATZ ZU KNAPP) und begannen von vorn; d setzte ab bauplan fort. Innerhalb eines Laufs hat jeder Bau neue Eingaben (Dreieckszahlen verschieden)."
- }
+ },
+ "bedingt_liest": {"konvergenz": {"liest": ["audit/neben_details.json"], "beleg": "tools/konvergenz.py:672-674: liest audit/neben_details.json nur, solange konvergenz_fotosatz.json noch keine 'bauteile' hat - die Spur spurA (Fotosatz schon eingefroren) zeigt den Zugriff nicht"}},
+ "fliessband": [{"tor": "endmodell_tor", "start_vor": "neben_details", "stelle": "tools/gesamtkette.py nach abnahme_nachholen (fliessband_start)"}, {"tor": "konvergenz", "start_vor": "freiraum_tor", "stelle": "tools/gesamtkette.py nach bestand_rueckschritt (fliessband_start)"}],
+ "fliessband_hinweis": "01.12.2026: Startstellen der Tore im Fliessband (RCPARK_FLIESSBAND=1); tools/ablaufplaner.py fliessband_simulieren liest sie - bei Aenderung in gesamtkette.py hier mitziehen"
 }
