@@ -454,6 +454,18 @@
    "verlauf": [
     "2026-12-01T12:20+01:00 offen->widerlegt Band f01 Sued im Bestand ist Phantom: im Wandbild ortho_f01.png kein Band bei z 15,8-16,4; Beweisbild modelle/schwabentor-1122/bestand/beweis_band_f01_z16_phantom_1201.jpg (Agent TOR39, 01.12.). Fix gebaut und zurueckgenommen (haette 2 Phantome gestaerkt). Bestand-Streichung braucht Nutzerfreigabe."
    ]
+  },
+  {
+   "id": "KET40",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "GPU bauplan_ebenen_masse: Stufe (tools/ebenen_masse.py, nur numpy/scipy, kein torch/cuda im Code) laeuft in Lauf 1201c auf CPU, GPU 0 % (15:46); Kandidat fuer GPU-Port in 1201d, Dauer aus 1201c-Log nach Lauf ablesen",
+   "erstellt": "2026-12-01T15:48+01:00",
+   "status": "widerlegt",
+   "beleg": "Stufendauer 24-25 s = 0,27 % der Kette (Zeitstempel 1201b 10:07:55->10:08:20, 1201c 15:46:56->15:47:20; Agent-Zweig worktree-agent-a67011150eab54454 13176ad7b); GPU-Port lohnt nicht",
+   "verlauf": [
+    "2026-12-01T15:56+01:00 offen->widerlegt Stufendauer 24-25 s = 0,27 % der Kette (Zeitstempel 1201b 10:07:55->10:08:20, 1201c 15:46:56->15:47:20; Agent-Zweig worktree-agent-a67011150eab54454 13176ad7b); GPU-Port lohnt nicht"
+   ]
   }
  ]
 }
