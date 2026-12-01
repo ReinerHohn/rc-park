@@ -2647,12 +2647,15 @@ DURCH = []   # von Wand.fenster gesammelte Oeffnungen (Wand, u0, u1, z0, z1, w d
 
 
 def hohlraum(koerper, d, decke=None, boden=None):
-    """Innenraum = Koerper, um die Wandstaerke d nach innen geschrumpft (Schnitt von 8 waagerecht und 2 senkrecht verschobenen Kopien = Erosion)."""
+    """Innenraum = Koerper, um die Wandstaerke d nach innen geschrumpft (Schnitt von 8 waagerecht und 2 senkrecht verschobenen Kopien = Erosion).
+    01.12.2026 (Nutzer: "Hohlraum schrittweise"): jeder Schnitt wird SOFORT ausgewertet (num_tri). manifold3d wertet sonst alle 15 Kopien LAZY und
+    gleichzeitig aus: bei ~1 Mio. Dreiecken > 20 GB (Kurzketten 1201m-q OOM, Rechner 15 GB). Spitze ~5x kleiner; Netzreihenfolge anders -> nicht bitgleich zu vor 01.12."""
     v = koerper; r = d * 0.7071
-    for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d), (r, r), (r, -r), (-r, r), (-r, -r)): v = v ^ koerper.translate((dx, dy, 0.0))
-    v = v ^ koerper.translate((0.0, 0.0, -(decke or d))) ^ koerper.translate((0.0, 0.0, boden or d))
-    for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d)):                    # schraeg nach oben/unten: sonst beruehrt der Raum waagerechte Aussenflaechen (Auskragungen) entlang einer Kante (4 Flaechen an einer Kante = nicht wasserdicht)
-        for dz in (-0.5 * d, 0.5 * d): v = v ^ koerper.translate((0.7 * dx, 0.7 * dy, dz))
+    def schnitt(a, b): c = a ^ b; c.num_tri(); return c               # num_tri() erzwingt die Auswertung, die lazy Kette waechst nicht
+    for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d), (r, r), (r, -r), (-r, r), (-r, -r)): v = schnitt(v, koerper.translate((dx, dy, 0.0)))
+    v = schnitt(schnitt(v, koerper.translate((0.0, 0.0, -(decke or d)))), koerper.translate((0.0, 0.0, boden or d)))
+    for dx, dy in ((d, 0), (-d, 0), (0, d), (0, -d)):                    # schraeg nach oben/unten: sonst beruehrt der Raum waagerechte Aussenflaechen (Auskragungen) entlang einer Kante (4 Flaechen an einer Kan
+        for dz in (-0.5 * d, 0.5 * d): v = schnitt(v, koerper.translate((0.7 * dx, 0.7 * dy, dz)))
     return v
 
 
