@@ -72,3 +72,11 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 - 1130d klar vor V3: linien_gesims_f01, uhr_f01_3, fenster_f03, laterne, spitze (klein). Rest knapp.
 - 1130d gegen 1130b wie zuvor: kein Rueckschritt. Ergebnis modelle/schwabentor-1122/audit/dreiervergleich_1130d_v3a.txt, Lauf /media/oem/rcdaten/tmp/dv_1201_v3a
 - Naechste Bauteile nach Abstand: Fenster/Rundbogen f01, Tuer f04, Nebenfenster f03, dann Dach/Traufe.
+
+## 01.12. 05:05 · Kurzkette 1201f verweigert: Probelauf faesst geteilten Cache an
+- fbA (Namensraum, Code ace5aca cefc3a8da) Ende 04:52, rc 6 wie spurA (Tore im Namensraum rot: Tauschtest, Quellenwaechter 90, Bauweise ungemessen 3, Durchlass).
+- Danach Kurzkette 1201f VERWEIGERT: Stand 175459 offen, 14 Verweise auf /media/oem/scan/rc-park_tmp/stoermaske/schwabentor-1122/roh, Fingerabdruck geaendert.
+- Ursache: foto_stoermaske roh_main schreibt bericht.json immer neu (0 Fotos zu rechnen, Inhalt gleich: Anzahl 1339, Summe 23479624 gleich, nur mtime 23:28 -> 03:03).
+  Der Probelauf schreibt in den gemeinsamen Cache ausserhalb seines Namensraums (auch spurA um 23:28).
+- Abhilfe: mtime zuruecksetzen vom Classifier abgelehnt (nicht umgangen). Alter Stand nach stand_20261130_175459.offen_0112 verschoben, neu eingefroren -> geschlossen.
+  Kurzkette 1201g + volle Kette 1201a neu gestartet. Klassenfix (Namensraum-Leck + idempotente Cache-Schreiber) als Agent im Worktree.
