@@ -11,3 +11,9 @@ if ls /sys/devices/platform/hp-wmi/hwmon/hwmon*/pwm1_enable >/dev/null 2>&1; the
   elif sudo -n true 2>/dev/null; then sudo bash tools/luefter_sofort_installieren.sh
   else echo "Luefter: NICHT eingerichtet - bitte einmal in einem Terminal: sudo bash $(pwd)/tools/luefter_sofort_installieren.sh"; fi
 else echo "Luefter: keine hp-wmi-Schnittstelle (anderer Rechner) - uebersprungen"; fi
+# Takt-Deckel (scaling_max_freq 2,0 GHz unter Last, Nutzer 01.12.2026): Dienst loest ihn sofort. Braucht Root, sonst Hinweis.
+if [ -w /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq ] || [ -e /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq ]; then
+  if systemctl is-active --quiet takt_deckel_loesen.service 2>/dev/null; then echo "Takt-Deckel: takt_deckel_loesen aktiv"
+  elif sudo -n true 2>/dev/null; then sudo bash tools/takt_deckel_loesen_installieren.sh
+  else echo "Takt-Deckel: NICHT eingerichtet - bitte einmal: sudo bash $(pwd)/tools/takt_deckel_loesen_installieren.sh"; fi
+fi
