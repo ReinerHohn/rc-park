@@ -63,6 +63,8 @@ SEITE_COS = 0.5            # Blick hoechstens 60 Grad schraeg auf die Wandebene
 #  gewaende_seite_ergaenzen() setzt dort einen Gewaendestreifen an (Lochkante .. Aussenkante, Hoehe = Gewaende-Umriss). Kein Gewaende gemessen -> kein Streifen.
 NICHT_FLACHE_TUEREN = True  # 01.12.2026 (Bestand-Tor 1201a f04 0,727 -> 0,275): auch Tueren mit 'flach' False (Parallaxentiefe >= loch_stufe, z. B. Laibung) messen,
                             # wenn keine gebaute Oeffnung dort liegt und die Fassade keine Laube-Innenwand hat (laube_aus_wandbild baut nur dort nicht flache Oeffnungen)
+SEITE_TIEFE_MAX = 0.5      # m: Tiefen-Sweep der Einzelkanten (Rundturm/Vorsprung: Kante bis 0,5 m vor/hinter der Facette; f04 rechts -0,13)
+SEITE_TIEFE_SCHRITT = 0.01 # m: Schritt des Tiefen-Sweeps (unter SEITE_TOL)
 GEW_MIN = 0.05             # m: Aussenkante mindestens so weit jenseits der Lochkante (sonst dieselbe Kante)
 GEW_MAX = RING[1]          # m: Gewaende hoechstens so breit wie der Wandring der Lochmessung
 # 26.11.2026 (Bestand-Tor 1122zj, Tuer f04 Treppenturm: F1 0,727 -> 0,499, Praezision 0,88 -> 0,52; Bild: Band paralleler Modellkanten in der linken Laibung,
@@ -378,17 +380,48 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
         einzel.append(dict(foto=nr, wert=round(float(ts[j]), 3), staerke=round(float(prof[j]), 1), laibung_sichtbar=bool(sieht), guete=round(float(gue), 1)))
     werte = np.array([e["wert"] for e in einzel if "wert" in e])
     if len(werte) < SEITE_MIN_FOTOS: return dict(grund=f"nur {len(werte)} Fotos mit Kante (>= {SEITE_MIN_FOTOS})", einzel=einzel, kandidaten=len(kand))
-    m0 = float(np.median(werte)); ein = werte[np.abs(werte - m0) <= SEITE_TOL]
+    m0 = float(np.median(werte)); ein = werte[np.abs(werte - m0) <= SEITE_TOL]; dw = 0.0
     if len(ein) < SEITE_MIN_FOTOS or len(ein) < 0.5 * len(werte):
-        return dict(grund=f"Fotos uneinig: {len(ein)} von {len(werte)} auf +-{SEITE_TOL} m", einzel=einzel)
+        # 01.12.2026 (f04 Turmtuer rechts, Bestand-Tor 0,584): die Einzelkanten 1,07..1,22 liefen MIT DEM BLICKWINKEL (frontal 1,07-1,10, von rechts 1,19-1,22) -
+        # die Kante liegt nicht in der Facettenebene (Rundturm: jenseits der Sehnenkante u 0,80 biegt die Wand 0,13 m zurueck). Tiefen-Sweep = Triangulation der
+        # Einzelkanten: jede Fotokante ist ein Strahl (Kamera -> Abtastebene); je Tiefe dw die Schnittlage aller Strahlen, gewaehlt die Tiefe mit den meisten einigen Fotos.
+        sw = _seite_tiefe_sweep(einzel, kams, o, d, n, vs, t_, senkrecht)
+        if sw is None:
+            return dict(grund=f"Fotos uneinig: {len(ein)} von {len(werte)} auf +-{SEITE_TOL} m (auch im Tiefen-Sweep +-{SEITE_TIEFE_MAX} m)", einzel=einzel)
+        dw, werte, ein = sw
     wert = float(np.median(ein))
     if s * (wert - kante) < -SEITE_TOL: return dict(grund=f"Fotokante {wert:.3f} innerhalb der Schnittkante {kante:.3f} (Wandbild zeigt dort Loch)", einzel=einzel)
     out = dict(wert=round(wert, 3), fotos=len(werte), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - wert), 90)), 3), einzel=einzel)
+    if dw: out["tiefe_kante"] = round(dw, 3)
     # 26.11.2026 (f04 rechts: Lochkanten der Einzelfotos 1,10-1,19, gemeinsam 1,135): Aussenkante je Foto erst jenseits SEINER eigenen Lochkante suchen - sonst ist
     # in einem Foto mit Lochkante 1,19 die Lochkante selbst die 'Aussenkante' (5 von 9 Fotos 1,19-1,195)
-    basis = {e_["foto"]: e_["wert"] for e_ in einzel if "wert" in e_}
-    out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=basis)
+    basis = {e_["foto"]: e_.get("wert_tief", e_["wert"]) for e_ in einzel if "wert" in e_}
+    out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs + dw, wert, s, senkrecht, a0, a1, du, dz, basis=basis)
     return out
+
+
+def _seite_tiefe_sweep(einzel, kams, o, d, n, vs, t_, senkrecht):
+    """Tiefen-Sweep der Einzelfoto-Kanten (01.12.2026): Fotokante 'wert' wurde in der Ebene w_i (vs, bzw. vs - t_ fuer Fotos, die die Laibung sehen) gemessen. Der Strahl
+    Kamera -> (wert, w_i) schneidet die Ebene vs + dw bei cq + (wert - cq) * (cw - vs - dw) / (cw - w_i) (cq = Kamera-u bzw. -z, cw = Kamera-w; Laibungsfotos mit dw - t_).
+    Gewaehlt wird dw in +-SEITE_TIEFE_MAX mit den meisten Fotos auf +-SEITE_TOL um die dichteste Lage (Gleichstand: kleinere Streuung, dann kleineres |dw|).
+    Gilt nur mit >= SEITE_MIN_FOTOS und >= Haelfte -> (dw, werte, einige) und je Foto 'wert_tief' im Eintrag, sonst None."""
+    import flaeche_ortho as FO
+    E = [e for e in einzel if "wert" in e]; Q = []
+    for e in E:
+        c = kams[e["foto"]][0]; Cc = FO.projektion(np.array([[o[0], o[1], 0.0]]), c)[2]
+        cq = float((Cc[:2] - o) @ d) if senkrecht else float(Cc[2]); cw = float((Cc[:2] - o) @ n)
+        Q.append((float(e["wert"]), cq, cw, vs - (t_ if e.get("laibung_sichtbar") else 0.0), t_ if e.get("laibung_sichtbar") else 0.0))
+    best = None
+    for dw in np.arange(-SEITE_TIEFE_MAX, SEITE_TIEFE_MAX + 1e-9, SEITE_TIEFE_SCHRITT):
+        v = np.array([cq + (w0 - cq) * (cw - (vs + dw - tl)) / max(cw - wi, 1e-6) for w0, cq, cw, wi, tl in Q])
+        nb = np.array([int((np.abs(v - x) <= SEITE_TOL).sum()) for x in v]); m0 = float(v[int(np.argmax(nb))]); ein = v[np.abs(v - m0) <= SEITE_TOL]
+        sc = (len(ein), -float(np.std(ein)), -abs(float(dw)))
+        if best is None or sc > best[0]: best = (sc, float(dw), v, ein)
+    if best is None: return None
+    (ne, _, _), dw, v, ein = best
+    if ne < SEITE_MIN_FOTOS or ne < 0.5 * len(v): return None
+    for e, x in zip(E, v): e["wert_tief"] = round(float(x), 3)
+    return dw, v, ein
 
 
 def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=None):
