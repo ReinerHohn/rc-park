@@ -33,6 +33,8 @@ FOTO_ENDUNG = (".jpg", ".jpeg", ".png", ".heic", ".tif", ".tiff")
 OHNE = ("stand.json", "aussen.json")                 # Herkunfts-/Huellenbuchfuehrung, keine Eingaben
 # Schwelle (Register tools/schwellen_register.json, Herleitung kopiergrenze()): Anteil der zusaetzlich kopierten Aussendateien an der Groesse des Standes selbst.
 AUSSEN_MAX_ANTEIL = 1.0
+# Hoechstzahl Schliess-Runden (Verweise n-ter Ordnung in Aussenkopien); kein Schwellwert der Messung, nur Schutz vor Endlosschleife - nicht erreicht = offen + laut.
+MAX_RUNDEN = 12
 
 
 def ist_foto(p):
@@ -235,43 +237,51 @@ def umschreiben_in(wurzel, abbildung):
     return geaendert
 
 
-def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=None, nur_bis=None):
+def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=None, nur_bis=None, max_runden=MAX_RUNDEN):
     """Schliesst den Stand: abgebildete Verweise umschreiben; Aussendateien kleinste zuerst bis grenze_bytes kopieren + umschreiben, der Rest (zu gross)
-    und Ordner ausserhalb mit Fingerabdruck; tote umschreiben. nur_bis (Epoche, Laufende): eine zu kopierende Aussendatei mit mtime > nur_bis -> ValueError
-    (kaeme aus heutiger Lage). -> (zeilen, offen_danach)."""
-    stand = os.path.abspath(stand); A, unp = aussenverweise(stand, abbildung, verknuepft, fest)
-    if unp: raise ValueError("nicht pruefbar: " + "; ".join(unp[:6]))
-    kand = {}
-    for a in A:
-        if a["art"] == "kopieren": kand[os.path.normpath(a["pfad"])] = a
-    spaet = sorted(p for p in kand if nur_bis is not None and os.path.getmtime(p) > nur_bis)
-    for p in spaet: kand.pop(p)                          # kaeme aus heutiger Lage, nicht vom Laufzeitpunkt -> NICHT uebernommen (Verweis wird tot, laut gemeldet)
+    und Ordner ausserhalb mit Fingerabdruck; tote umschreiben. nur_bis (Epoche, Laufende): eine zu kopierende Aussendatei mit mtime > nur_bis wird NICHT
+    uebernommen (kaeme aus heutiger Lage), Verweis zeigt ins Leere unter aussen/. -> (zeilen, offen_danach).
+    BIS ZUM FIXPUNKT (01.12.2026): eine nach aussen/ KOPIERTE Datei bringt ihre eigenen Aussenverweise in den Stand (zweite Ordnung: vorpruefung.json ->
+    video_frames/Fotos/Ordner, quarantaene/sammlung.json -> Fotos). Frueher genau EINE Runde -> der frisch eingefrorene stand_20261130_175459 war sofort
+    'NICHT GESCHLOSSEN' (2470). Jetzt Runden, bis keine Runde mehr etwas kopiert/umschreibt/festhaelt (Grenze gilt fuer die Summe aller Runden)."""
+    stand = os.path.abspath(stand)
     g = kopiergrenze(eigengroesse(stand)) if grenze_bytes is None else grenze_bytes
-    kop, gross, summe = {}, [], 0
-    for p, a in sorted(kand.items(), key=lambda t: t[1]["groesse"]):
-        if summe + a["groesse"] <= g: kop[p] = a; summe += a["groesse"]
-        else: gross.append(p)
-    for p, a in kop.items():
-        os.makedirs(os.path.dirname(a["ziel"]), exist_ok=True); shutil.copy2(p, a["ziel"])
-    karte = {os.path.normpath(a["pfad"]): a["ziel"] for a in A if a["art"] in ("abgebildet", "tot") or (a["art"] == "kopieren" and os.path.normpath(a["pfad"]) in kop)}
-    karte.update({p: aussen_ziel(stand, p) for p in spaet})
-    geaendert = umschreiben_in(stand, karte)          # Karte exakter Pfade (Abbildung eines Pfades auf sich selbst = genau dieser Pfad)
     alt = {}
     try: alt = json.load(open(os.path.join(stand, "aussen.json")))
     except (OSError, ValueError): pass
-    FA = dict(alt.get("fest") or {})
-    for a in A:
-        p = os.path.normpath(a["pfad"])
-        if p not in FA and os.path.exists(p) and (a["art"] == "fest" or a["art"] == "ordner" or p in gross): FA[p] = fingerabdruck(p)
+    FA = dict(alt.get("fest") or {}); kop_alle, gross, spaet_alle, geaendert_alle, summe, runden = {}, [], [], [], 0, 0
+    for runden in range(1, max_runden + 1):
+        A, unp = aussenverweise(stand, abbildung, verknuepft, fest)
+        if unp: raise ValueError("nicht pruefbar: " + "; ".join(unp[:6]))
+        kand = {}
+        for a in A:
+            if a["art"] == "kopieren" and os.path.normpath(a["pfad"]) not in gross: kand[os.path.normpath(a["pfad"])] = a
+        spaet = sorted(p for p in kand if nur_bis is not None and os.path.getmtime(p) > nur_bis)
+        for p in spaet: kand.pop(p)                      # kaeme aus heutiger Lage, nicht vom Laufzeitpunkt -> NICHT uebernommen (Verweis wird tot, laut gemeldet)
+        kop, gross_neu = {}, []
+        for p, a in sorted(kand.items(), key=lambda t: t[1]["groesse"]):
+            if summe + a["groesse"] <= g: kop[p] = a; summe += a["groesse"]
+            else: gross_neu.append(p)
+        for p, a in kop.items():
+            os.makedirs(os.path.dirname(a["ziel"]), exist_ok=True); shutil.copy2(p, a["ziel"])
+        karte = {os.path.normpath(a["pfad"]): a["ziel"] for a in A if a["art"] in ("abgebildet", "tot") or (a["art"] == "kopieren" and os.path.normpath(a["pfad"]) in kop)}
+        karte.update({p: aussen_ziel(stand, p) for p in spaet})
+        geaendert = umschreiben_in(stand, karte)      # Karte exakter Pfade (Abbildung eines Pfades auf sich selbst = genau dieser Pfad)
+        gross += gross_neu; fa_neu = 0
+        for a in A:
+            p = os.path.normpath(a["pfad"])
+            if p not in FA and os.path.exists(p) and (a["art"] == "fest" or a["art"] == "ordner" or p in gross): FA[p] = fingerabdruck(p); fa_neu += 1
+        kop_alle.update(kop); spaet_alle += spaet; geaendert_alle += geaendert
+        if not (kop or geaendert or fa_neu or gross_neu): break
     json.dump(dict(hinweis="Aussenverweise des Standes (tools/stand_huelle.py): kopiert = Kopie unter aussen/, fest = nicht kopiert, Fingerabdruck",
-                   fest=FA, kopiert={**(alt.get("kopiert") or {}), **{p: a["ziel"] for p, a in kop.items()}}, zu_gross_nicht_kopiert=sorted(gross),
-                   nach_laufende_nicht_uebernommen=sorted(set((alt.get("nach_laufende_nicht_uebernommen") or []) + spaet)),
-                   umgeschrieben=sorted(set((alt.get("umgeschrieben") or []) + geaendert)), grenze_bytes=g),
+                   fest=FA, kopiert={**(alt.get("kopiert") or {}), **{p: a["ziel"] for p, a in kop_alle.items()}}, zu_gross_nicht_kopiert=sorted(set(gross)),
+                   nach_laufende_nicht_uebernommen=sorted(set((alt.get("nach_laufende_nicht_uebernommen") or []) + spaet_alle)),
+                   umgeschrieben=sorted(set((alt.get("umgeschrieben") or []) + geaendert_alle)), grenze_bytes=g, runden=runden),
               open(os.path.join(stand, "aussen.json"), "w"), indent=1, ensure_ascii=False)
     A2, u2 = aussenverweise(stand, abbildung, verknuepft, fest)
-    z = [f"Huelle: {len(geaendert)} Dateien umgeschrieben, {len(kop)} Aussendateien kopiert ({summe / 2 ** 20:.1f} MB, Grenze {g / 2 ** 20:.0f} MB), "
-         f"{len(gross)} zu gross (Fingerabdruck), {len(FA)} Fingerabdruecke"]
-    if spaet: z += [f"  ACHTUNG {len(spaet)} Aussendateien NACH dem Laufende geaendert - NICHT uebernommen (Verweis zeigt ins Leere unter aussen/, kaeme sonst aus heutiger Lage):"] + [f"    {p}" for p in spaet[:12]]
+    z = [f"Huelle: {len(set(geaendert_alle))} Dateien umgeschrieben, {len(kop_alle)} Aussendateien kopiert ({summe / 2 ** 20:.1f} MB, Grenze {g / 2 ** 20:.0f} MB), "
+         f"{len(set(gross))} zu gross (Fingerabdruck), {len(FA)} Fingerabdruecke, {runden} Runden (Verweise zweiter Ordnung in Aussenkopien)"]
+    if spaet_alle: z += [f"  ACHTUNG {len(spaet_alle)} Aussendateien NACH dem Laufende geaendert - NICHT uebernommen (Verweis zeigt ins Leere unter aussen/, kaeme sonst aus heutiger Lage):"] + [f"    {p}" for p in spaet_alle[:12]]
     return z + zeilen(A2, u2), offen(A2, u2)
 
 

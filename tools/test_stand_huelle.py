@@ -8,6 +8,10 @@ ANLASS: stand_20261129_032940/daten/ebenen/ebenen.json -> /media/oem/scan/rc-par
   3. Live-sweep danach ueberschrieben (Lauf 1129b): bestand_tor.kameras_je_ebene liest am Stand die EINGEFRORENEN 3 Fotos, nicht die 5 der Live-Datei.
   4. Teilbau-Kopie (ueberlagerung): ebenen.json zeigt in die Kopie <aus>/daten, nicht in den Stand; Leser liest die Kopie (Kopie geaendert -> Leser sieht es).
   5. Foto ausserhalb geaendert -> pruefen rc 5 (Fingerabdruck geaendert); npz-Textfeld mit Live-Pfad wird umgeschrieben.
+  6. (01.12.2026, Kurzkette verweigerte frisch eingefrorenen stand_20261130_175459: 2470 Aussenverweise in aussen/.../vorpruefung.json, quarantaene/sammlung.json)
+     VERWEISE ZWEITER ORDNUNG: eine nach aussen/ KOPIERTE Datei verweist selbst nach aussen (Live-video_frames, Foto, Ordner, weitere kleine Datei) -> einfrieren
+     muss bis zum Fixpunkt schliessen, der frische Stand besteht die eigene Pruefung (Teil von 2.); ROTE PROBE: Foto zweiter Ordnung geaendert -> rc 5;
+     einfrieren eines Standes, der nach schliessen offen bleibt -> VERWEIGERT (nicht 'EINGEFROREN' mit rc 0).
 Rote Probe gegen den alten Code: RCPARK_TEST_BS=<alte bauteil_schleife.py> (z. B. git show HEAD~1:tools/bauteil_schleife.py > /x/bs_alt.py).
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_stand_huelle.py
 """
@@ -50,15 +54,21 @@ klein = os.path.join(AUSSEN, "bezug.npz"); np.savez(klein, x=np.arange(10))
 gross = os.path.join(AUSSEN, "wolke.npy"); np.save(gross, np.zeros(400000))          # 3,2 MB > Kopiergrenze (Stand ~ wenige kB)
 spaet = os.path.join(AUSSEN, "spaet.json"); json.dump({}, open(spaet, "w"))
 FOTOS = os.path.join(td, "fotoarchiv"); os.makedirs(FOTOS); foto = os.path.join(FOTOS, "p1.jpg"); open(foto, "wb").write(b"\xff\xd8" + b"x" * 100)
+# 6. zweite Ordnung: kleine Aussendatei (wie vorpruefung.json) verweist auf Live-video_frames, Foto, Ordner und eine weitere kleine Aussendatei
+os.makedirs(os.path.join(D, "video_frames", "v1")); vf = os.path.join(D, "video_frames", "v1", "vf_000.jpg"); open(vf, "wb").write(b"\xff\xd8vf")
+foto2 = os.path.join(FOTOS, "p2.jpg"); open(foto2, "wb").write(b"\xff\xd8" + b"y" * 50)
+ORD2 = os.path.join(td, "fremdordner"); os.makedirs(ORD2); open(os.path.join(ORD2, "m.txt"), "w").write("m")
+tief = os.path.join(AUSSEN, "tief.json"); json.dump(dict(foto=foto2), open(tief, "w"))
+vorp = os.path.join(AUSSEN, "vorpruefung.json"); json.dump(dict(bilder=[vf, foto2], ordner=ORD2, weiter=tief), open(vorp, "w"))
 json.dump(dict(name=ZIEL, stl=f"modelle/stl/{ZIEL}_1-87.stl", generator="true"), open(os.path.join(Z, "objekt.json"), "w"))
-json.dump(dict(bezug=klein, wolke=gross, spaet=spaet, bild=os.path.join(Z, "audit", "b.png"), log="Zeile mit /pfad/drin nicht gelesen"), open(os.path.join(Z, "audit", "tor.json"), "w"))
+json.dump(dict(vorpruefung=vorp, bezug=klein, wolke=gross, spaet=spaet, bild=os.path.join(Z, "audit", "b.png"), log="Zeile mit /pfad/drin nicht gelesen"), open(os.path.join(Z, "audit", "tor.json"), "w"))
 open(os.path.join(R, "modelle", "stl", f"{ZIEL}_1-87.stl"), "wb").write(b"solid x\nendsolid x\n"); open(os.path.join(R, "modelle", f"{ZIEL}_gen.py"), "w").write("# gen\n")
 open(os.path.join(R, "tools", "gesamtkette.py"), "w").write("def main():\n    if dran('bauplan'):\n        bauen(B, 'bauen_mit_bauplan', z, log)\n")
 os.makedirs(os.path.join(D, "kanten", "bilder")); os.symlink(foto, os.path.join(D, "kanten", "bilder", "p1.jpg"))
 t_s = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 120)); t_e = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 60))
 json.dump(dict(quelle="q", schritte=[dict(stufe="LAUF_START", ok=True, zeit=t_s, ab="bauen", bis="vergleich"), dict(stufe="bauen_mit_bauplan", ok=True, rc=0, sekunden=150)],
                lauf_ergebnis=dict(zeit=t_e, rc=0, abbruch="")), open(os.path.join(D, "gesamtkette_bericht.json"), "w"))
-for p_ in (klein, gross, foto, os.path.join(D, "ebenen", "w0", "sweep.npz")): os.utime(p_, (time.time() - 300, time.time() - 300))   # vor dem Laufende
+for p_ in (klein, gross, foto, vorp, tief, foto2, vf, os.path.join(D, "ebenen", "w0", "sweep.npz")): os.utime(p_, (time.time() - 300, time.time() - 300))   # vor dem Laufende
 W = os.path.join(td, "w")
 
 # 1. ROTE PROBE: alter Stand (so fror einfrieren bis 29.11. ein: Ordner kopiert, Verweise unveraendert)
@@ -90,6 +100,11 @@ with np.load(os.path.join(sd, "daten", "fassade", "wand.npz")) as z_: q_ = str(z
 pruef(q_ == os.path.join(sd, "daten", "ebenen", "w0", "sweep.npz"), f"2. npz-Textfeld umgeschrieben ({q_})")
 pruef(not any(".tmp" in v for v in AJ["kopiert"].values()), "2. keine .tmp-Pfade im Stand")
 
+vj = json.load(open(os.path.join(sd, "aussen", vorp.lstrip("/"))))
+pruef(vj["bilder"][0] in (os.path.join(sd, "daten", "video_frames", "v1", "vf_000.jpg"), vf) and vj["weiter"] == SH.aussen_ziel(sd, tief) and os.path.exists(vj["weiter"]),
+      f"6. Aussenkopie zweiter Ordnung umgeschrieben (video_frames -> Stand-Verknuepfung, weitere Aussendatei kopiert): {vj['bilder'][0][len(td):]}, {vj['weiter'][len(td):]}")
+pruef(foto2 in AJ["fest"] and ORD2 in AJ["fest"], "6. Foto + Ordner zweiter Ordnung mit Fingerabdruck in aussen.json")
+
 # 3. Lauf 1129b ueberschreibt die Live-sweep -> Stand liest weiter die eingefrorene
 np.savez(os.path.join(D, "ebenen", "w0", "sweep.npz"), fotos=np.array(["a", "b", "c", "d", "e"]), ref=np.array([0, 1, 2, 3, 4]))
 _, _, info = BT.kameras_je_ebene(os.path.join(sd, "daten", "ebenen", "ebenen.json"), None)
@@ -111,6 +126,22 @@ pruef(tj2["bezug"] == SH.aussen_ziel(AUS, klein) and os.path.exists(tj2["bezug"]
 open(foto, "ab").write(b"neu")
 rc, out = pruefen_rc(sd)
 pruef(rc == 5 and "fest" in out and "p1.jpg" in out, f"5. Foto ausserhalb geaendert -> pruefen rc {rc} (Fingerabdruck)")
+
+# 6. ROTE PROBE: Foto zweiter Ordnung geaendert -> nicht geschlossen (Pruefung NICHT gelockert)
+open(foto, "wb").write(b"\xff\xd8" + b"x" * 100)   # 5. zuruecknehmen ist nicht noetig - nur p2 aendern und p2 im Text suchen
+open(foto2, "ab").write(b"neu")
+rc, out = pruefen_rc(sd)
+pruef(rc == 5 and "p2.jpg" in out, f"6. ROTE PROBE Foto zweiter Ordnung geaendert -> pruefen rc {rc}")
+# 6. einfrieren, das nach schliessen offen bleibt -> VERWEIGERT
+alt_hs = BS.huelle_schliessen
+BS.huelle_schliessen = lambda *a, **k: (["STAND NICHT GESCHLOSSEN: 1 Aussenverweise"], [dict(datei="x.json", quelle="json", pfad="/x", art="ordner", groesse=0)])
+os.remove(os.path.join(D, "gesamtkette_bericht.json"))
+t_s2 = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 50)); t_e2 = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 40))
+json.dump(dict(quelle="q", schritte=[dict(stufe="LAUF_START", ok=True, zeit=t_s2, ab="bauen", bis="vergleich"), dict(stufe="bauen_mit_bauplan", ok=True, rc=0, sekunden=10)],
+               lauf_ergebnis=dict(zeit=t_e2, rc=0, abbruch="")), open(os.path.join(D, "gesamtkette_bericht.json"), "w"))
+try: still(BS.einfrieren, ZIEL, R, W, daten=D); pruef(False, "6. ROTE PROBE einfrieren mit offenem Stand NICHT verweigert (meldet EINGEFROREN)")
+except Exception as e: pruef(isinstance(e, BS.Verweigert) and "NICHT GESCHLOSSEN" in str(e), f"6. einfrieren mit offenem Stand VERWEIGERT ({type(e).__name__}: {str(e)[:80]})")
+finally: BS.huelle_schliessen = alt_hs
 
 print(f"test_stand_huelle: {'ALLES OK' if not FEHLER else str(len(FEHLER)) + ' FEHLER'}")
 shutil.rmtree(td, ignore_errors=True)
