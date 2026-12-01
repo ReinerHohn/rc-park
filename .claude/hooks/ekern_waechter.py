@@ -5,12 +5,15 @@ Anlass (Nutzer 01.12.2026, htop-Fotos): "Warum werden nur die Effizienzkerne ben
 ohne laufende Kette auf die E-Kerne 16-27 gebunden -> P-Kerne 0-15 leer. E-Kern-Bindung ist nur noetig, solange eine Kette (rcpark-kette-*)
 die P-Kerne braucht. Fehler im Hook blockieren nie (exit 0).
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 
-MUSTER = re.compile(r"taskset\s+(-a\s+)?-c\s*p?\s*16-27")
+# nur taskset an Befehlsposition (Zeilenanfang oder nach ; & | ( ), nicht als Text in Code/Strings (01.12.: Hook sperrte ein Python-Aenderungsskript)
+MUSTER = re.compile(r"(^|[;&|(]|\n)\s*(\w+=\S*\s+)*taskset\s+(-a\s+)?-c\s*p?\s*16-27")
 
 
 def kette_laeuft():
+    t = os.environ.get("RCPARK_TEST_KETTE_LAEUFT")          # nur tools/test_ekern_waechter.py
+    if t in ("0", "1"): return t == "1"
     out = subprocess.run(["systemctl", "--user", "list-units", "rcpark-kette-*", "--no-legend", "--state=active"],
                          capture_output=True, text=True, timeout=5).stdout
     return any(z.split()[0].endswith(".service") and "gpuwache" not in z for z in out.splitlines() if z.strip())
