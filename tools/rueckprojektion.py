@@ -83,6 +83,11 @@ def toleranz(x, k=K):
     return float(k * 1.4826 * np.median(np.abs(x - np.median(x))) / math.sqrt(len(x)))
 
 
+class _Null(dict):
+    """Nullniveau je Foto (skalar, wie bisher) + Attribut richtung {foto: {richtung: px}} (02.12.2026)."""
+    richtung = None
+
+
 def nullniveau(teile, min_zonen=MIN_ZONEN_NULL):
     """NULLKONTROLLE der Richtung je Foto (29.11.2026, Befund-Pruefsatz: V3 = Ziel meldete 15 Zonen 'zu gross'; gemessen 1129a/V3: beide Modelle +1..3 px in
     Nah-/Mittelfotos, ~0 in Fernfotos = Mess-/Rahmenversatz des Fotos, nicht Gestalt): teile {zone: {foto: Eintrag}} desselben Modells ->
@@ -96,6 +101,28 @@ def nullniveau(teile, min_zonen=MIN_ZONEN_NULL):
     return {f: float(np.median(x)) for f, x in d.items() if len(x) >= min_zonen}
 
 
+NULL_JE_RICHTUNG = _os.environ.get("RCPARK_NULL_RICHTUNG") == "1"   # 02.12.2026 Runde 3: Pruefsatz echt 3 statt 2 Falschmeldungen -> Standard AUS (Schalter fuer A/B)
+
+
+def nullniveau_richtung(teile, min_zonen=MIN_ZONEN_NULL):
+    """02.12.2026 NULLNIVEAU JE FOTO UND KANTENRICHTUNG (Schleife Synthetik<->Realitaet, Runde 3): ein Lagefehler der Kamera (SfM-Reprojektion,
+    Modellausrichtung) VERSCHIEBT das Bild - der vorzeichenbehaftete Versatz entlang der Aussennormale ist dann links +s und rechts -s,
+    der skalare Median ueber alle Kanten (nullniveau) sieht ihn nicht. Geeichte Synthetik (Mauerwerk + Lage 0,25 Grad = Stoerkennzahlen wie V3):
+    richtige Modelle 'zu klein'/'zu gross'. -> {foto: {richtung: Median d_px ueber alle Zonen}} (je Richtung >= min_zonen Zonen)."""
+    d = {}
+    for je in teile.values():
+        for f, v in je.items():
+            g = v.get("groesse") if isinstance(v, dict) else None
+            if not g or not g.get("m_je_px") or not isinstance(g.get("je_richtung"), dict): continue
+            for r, x in g["je_richtung"].items():
+                if isinstance(x, dict) and x.get("d_m") is not None: d.setdefault(f, {}).setdefault(r, []).append(float(x["d_m"]) / float(g["m_je_px"]))
+    out = {}
+    for f, rr in d.items():
+        z = {r: float(np.median(x)) for r, x in rr.items() if len(x) >= min_zonen}
+        if z: out[f] = z
+    return out
+
+
 def _ohne_null(je, null):
     """Kopie von je mit groesse.d_px/d_m um das Nullniveau des Fotos verschoben (q25/q75 ebenso)."""
     if not null: return je
@@ -107,7 +134,8 @@ def _ohne_null(je, null):
             for q in ("d_m", "q25_m", "q75_m"):
                 if g.get(q) is not None: g2[q] = g[q] - null[f] * mp
             if isinstance(g.get("je_richtung"), dict):   # 02.12.2026: Richtungsurteil ist maszgeblich (kante_signiert.urteil) -> Nullniveau auch dort abziehen
-                g2["je_richtung"] = {k: (dict(r, d_m=r["d_m"] - null[f] * mp) if isinstance(r, dict) and r.get("d_m") is not None else r)
+                nr = (getattr(null, "richtung", None) or {}).get(f) or {}   # Runde 3: je Richtung eigenes Nullniveau (Lagefehler), sonst das skalare
+                g2["je_richtung"] = {k: (dict(r, d_m=r["d_m"] - nr.get(k, null[f]) * mp) if isinstance(r, dict) and r.get("d_m") is not None else r)
                                      for k, r in g["je_richtung"].items()}
             v = dict(v, groesse=g2)
         out[f] = v
@@ -142,6 +170,8 @@ def bauteile(teile, fotos=None, null="auto", teile_dir=None):
     Ausreissern nur unter den GRUPPEN-Zonen (Einzelteile sind keine vergleichbare Grundgesamtheit). Die eine Auswertung fuer Tore und Pruefsatz.
     teile_dir (30.11. Runde 4): Ordner mit <zone>.stl -> Feld 'bauart' (tools/bauart_invarianten.py) + Befund 'bauart unvollstaendig' (Richtung fehlt)."""
     N = nullniveau(teile) if null == "auto" else null
+    if null == "auto" and NULL_JE_RICHTUNG and N:
+        N = _Null(N); N.richtung = nullniveau_richtung(teile)
     M = familie(list(teile))
     U = {z: bauteil(je, fotos=fotos, null=N, m=M[z]) for z, je in teile.items()}
     ausreisser({z: e for z, e in U.items() if e.get("fehlt") is not None and "~" not in z})

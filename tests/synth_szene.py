@@ -139,6 +139,23 @@ def poly(P, grau, teil, textur=None, seed=None):
     return d
 
 
+def bautoleranz(polys, sigma_m, seed, nur=None):
+    """02.12.2026 Realismus Runde 4: das echte Bauteil weicht vom (richtigen) Modell um Bautoleranz/Kantenrundung ab - je TEIL eigene kleine
+    Verschiebung in der Flaechenebene (x, y je N(0, sigma_m)) und Groessenaenderung (Kantenversatz N(0, sigma_m) um den Schwerpunkt).
+    Gemessen an V3: nach Abzug des Fotoanteils bleiben ~1,2 px je Zone -> Synthetik ohne Toleranz 0,04-0,27 px."""
+    rng = np.random.default_rng(seed + 4242); teile = sorted({p["teil"] for p in polys}); out = []
+    T = {t: (rng.normal(0, sigma_m, 2), rng.normal(0, sigma_m)) for t in teile}
+    for t in teile:
+        P = np.concatenate([p["P"] for p in polys if p["teil"] == t]); c = P.mean(0); halb = max(float(np.ptp(P[:, 0])), float(np.ptp(P[:, 1])), 0.2) / 2
+        T[t] = (T[t][0], 1.0 + T[t][1] / halb, c)
+    for p in polys:
+        q = dict(p)
+        if nur is None or p["teil"] in nur:
+            v, sk, c = T[p["teil"]]; P = c + (p["P"] - c) * np.array([sk, sk, 1.0]); P[:, :2] += v; q["P"] = P
+        out.append(q)
+    return out
+
+
 def mit_textur(polys, textur=True, nur=None):
     """Kopie der Szene, Polygone (alle oder Teile in `nur`) mit Mauerwerk; Seed je Teilname, damit Nachbarflaechen eines Teils zusammenpassen."""
     out = []

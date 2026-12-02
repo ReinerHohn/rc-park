@@ -21,13 +21,18 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import synth_szene as S
 import synth_3d_befund as B
 import kante_signiert as KS
+import rueckprojektion as RP
 
 ECHT_STANDARD = "/media/oem/rcdaten/tmp/synth_echt_0212/dv_r3k/mess_v3_a.json"
 LUECKE_FAKTOR = 0.5
-KENN = ("richtung_px", "stueck_px", "form_c_px")
+KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px")
 # Welten der Synthetik (Schleife: jede gefundene Luecke = ein Phaenomen mehr): (Name, Textur, Kamera-Lagefehler Std [Grad])
 # Runde 1 (02.12.): Mauerwerk erklaert stueck_px + form_c_px; Runde 2: richtung_px 1 px gegen echt 7 px -> Kamera-Lagefehler
-WELTEN = [("synth glatt", None, 0.0), ("synth Mauerwerk", True, 0.0), ("synth Mauerwerk+Lage 0,1", True, 0.1), ("synth Mauerwerk+Lage 0,25", True, 0.25)]
+# Runde 3: richtung_rest_px (nach Abzug des Medians je Foto+Richtung ueber die Zonen) echt 1,17 px, Lage 0,25 nur 0,27 -> Streuung echt nur zur Haelfte
+#   Kamera-artig; Runde 4: Bautoleranz je Teil (synth_szene.bautoleranz) + kleinerer Lagefehler. Welt = (Name, Textur, Lage Grad, Toleranz m)
+WELTEN = [("synth glatt", None, 0.0, 0.0), ("synth Mauerwerk", True, 0.0, 0.0), ("synth Mauerwerk+Lage 0,25", True, 0.25, 0.0),
+          ("synth Mauerwerk+Lage 0,1+Tol 0,02", True, 0.1, 0.02), ("synth Mauerwerk+Lage 0,1+Tol 0,04", True, 0.1, 0.04),
+          ("synth Mauerwerk+Lage 0,15+Tol 0,03", True, 0.15, 0.03)]
 
 
 def kennzahlen(g):
@@ -43,44 +48,82 @@ def kennzahlen(g):
     return out
 
 
-def sammeln(liste):
-    out = {k: [] for k in KENN}
-    for g in liste:
+def rest(gruppen):
+    """gruppen {(foto, richtung): [d_px je Zone]} -> |d - Median der Gruppe| (nur Gruppen mit >= 2 Zonen): Streuung, die NICHT je Foto gemeinsam ist."""
+    return [abs(x - float(np.median(v))) for v in gruppen.values() if len(v) >= 2 for x in v]
+
+
+def sammeln(liste, foto_von=None):
+    """liste [messen-Ergebnis], foto_von [Foto-Schluessel je Eintrag] (fuer richtung_rest_px)."""
+    out = {k: [] for k in KENN}; gr = {}
+    for i, g in enumerate(liste):
         for k, v in kennzahlen(g).items(): out[k] += v
+        if foto_von is not None and isinstance(g, dict) and g.get("m_je_px"):
+            for r, x in (g.get("je_richtung") or {}).items():
+                if isinstance(x, dict) and x.get("d_m") is not None: gr.setdefault((foto_von[i], r), []).append(x["d_m"] / g["m_je_px"])
+    out["richtung_rest_px"] = rest(gr)
     return out
 
 
 def echt(pfad):
     T = json.load(open(pfad))["teile"]
-    return sammeln([v.get("groesse") for e in T.values() for v in e.values() if isinstance(v, dict)])
+    E = [(f, v.get("groesse")) for e in T.values() for f, v in e.items() if isinstance(v, dict)]
+    return sammeln([g for _, g in E], [f for f, _ in E])
 
 
 def szenen():
-    """Richtige Modelle (Foto-Szene == Modell-Szene): Kuppel mit Fremdkante, Fenster mit Laibung, Rahmen, Rundbogen; 5 Standpunkte."""
+    """Richtige Modelle (Foto-Szene == Modell-Szene bis auf die Stoerungen der Welt): (Name, Polygone, gemessene Teile, Blickziel); 5 Standpunkte.
+    Mehrere Teile je Szene, damit je Foto mehrere Zonen da sind (richtung_rest_px, Nullniveau wie rueckprojektion)."""
     ring = B.kuppel_poly(1.3, 160, 160, "ring", z=B.Z0 + 3.0, x0=0.2, x1=2.8)
-    yield "kuppel", B.kuppel_poly(1.0, 160, 220, "kuppel") + ring, "kuppel", (1.5, 2.0, B.Z0)
-    yield "fenster_wand", B.fenster(0.35), "wand", (0.0, 0.0, B.Z0)
-    yield "fenster_laibung", B.fenster(0.35), "laibung", (0.0, 0.0, B.Z0)
-    yield "gewaende", B.fenster(0.35, gewaende=0.10), "gewaende", (0.0, 0.0, B.Z0)
-    yield "bogen_wand", B.fenster(0.35, bogen=40), "wand", (0.0, 0.3, B.Z0)
+    yield "kuppel", B.kuppel_poly(1.0, 160, 220, "kuppel") + ring, ("kuppel", "ring"), (1.5, 2.0, B.Z0)
+    yield "fenster", B.fenster(0.35), ("wand", "laibung", "glas"), (0.0, 0.0, B.Z0)
+    yield "gewaende", B.fenster(0.35, gewaende=0.10), ("gewaende", "wand", "laibung", "glas"), (0.0, 0.0, B.Z0)
+    yield "bogen", B.fenster(0.35, bogen=40), ("wand", "laibung", "glas"), (0.0, 0.3, B.Z0)
 
 
-def synth(textur, staende=B.STAND5, pose_grad=0.0):
-    gs, urt = [], {}
-    for name, P, teil, ziel in szenen():
-        fp = S.mit_textur(P, nur=None if textur is True else textur) if textur else P
-        je = {}
-        for i, X in enumerate(staende):
-            kam = S.Kamera(C=(X, 0.0, 0.0), ziel=ziel)
-            g = S.messen(fp, P, kam, teil, seed=i, pose_grad=pose_grad); je[f"f{i}"] = g; gs.append(g)
-        alt = KS.STUECK_BEFUND
-        try:
-            KS.STUECK_BEFUND = False; u0 = KS.urteil({f: g for f, g in je.items() if g})
-            KS.STUECK_BEFUND = True; u1 = KS.urteil({f: g for f, g in je.items() if g})
-        finally:
-            KS.STUECK_BEFUND = alt
-        urt[name] = dict(standard=u0.get("urteil"), stueck_befund=u1.get("urteil"))
-    return sammeln(gs), urt
+def befund(u):
+    """Wie rueckprojektion.bauteil: 'zu klein'/'zu gross' nur ab dem Druck-Mindestmass (DRUCK_MIN_M = 0,8 mm H0 = 7 cm), sonst 'unter Druckmass'."""
+    v = u.get("urteil")
+    if v in ("zu klein", "zu gross") and abs(u.get("d_m") or 0.0) < RP.DRUCK_MIN_M: return "unter Druckmass (" + v + ")"
+    return v
+
+
+def wahr_m(P, Q, teil):
+    """Wahre Abweichung eines Teils durch die Bautoleranz: groesster Kantenversatz der Huellbox (+ = Foto groesser = Modell zu klein)."""
+    a = np.concatenate([p["P"] for p in P if p["teil"] == teil]); b = np.concatenate([p["P"] for p in Q if p["teil"] == teil])
+    d = [a[:, 1].min() - b[:, 1].min(), b[:, 1].max() - a[:, 1].max(), a[:, 0].min() - b[:, 0].min(), b[:, 0].max() - a[:, 0].max()]
+    return float(max(d, key=abs))
+
+
+def einordnen(v, d_m, w):
+    """Meldung gegen die Wahrheit: 'richtig' (wahre Abweichung >= Druckmass, gleiches Vorzeichen), 'Grenzfall' (wahr >= halbes Druckmass), sonst 'FALSCH'."""
+    if v not in ("zu klein", "zu gross"): return None
+    if abs(w) >= RP.DRUCK_MIN_M and (w > 0) == (v == "zu klein"): return "richtig"
+    if abs(w) >= 0.5 * RP.DRUCK_MIN_M: return "Grenzfall"
+    return "FALSCH"
+
+
+def synth(textur, staende=B.STAND5, pose_grad=0.0, tol_m=0.0):
+    gs, fv, urt = [], [], {}
+    for name, P, teile, ziel in szenen():
+        fp = S.bautoleranz(P, tol_m, seed=sum(map(ord, name))) if tol_m else P
+        fp = S.mit_textur(fp, nur=None if textur is True else textur) if textur else fp
+        for teil in teile:
+            if teil == "glas": continue                                  # Glas ist Hintergrund (Fensterloch), keine Bauteilkante
+            je = {}
+            for i, X in enumerate(staende):
+                kam = S.Kamera(C=(X, 0.0, 0.0), ziel=ziel)
+                g = S.messen(fp, P, kam, teil, seed=i, pose_grad=pose_grad); je[f"f{i}"] = g; gs.append(g); fv.append(f"{name}_f{i}")
+            alt = KS.STUECK_BEFUND
+            try:
+                KS.STUECK_BEFUND = False; u0 = KS.urteil({f: g for f, g in je.items() if g})
+                KS.STUECK_BEFUND = True; u1 = KS.urteil({f: g for f, g in je.items() if g})
+            finally:
+                KS.STUECK_BEFUND = alt
+            w = wahr_m(P, fp, teil) if tol_m else 0.0; b0, b1 = befund(u0), befund(u1)
+            urt[f"{name}:{teil}"] = dict(standard=b0, stueck_befund=b1, d_m=u0.get("d_m"), wahr_m=round(w, 4),
+                                         einordnung=einordnen(b0, u0.get("d_m"), w), einordnung_stueck=einordnen(b1, u1.get("d_m"), w))
+    return sammeln(gs, fv), urt
 
 
 def q(v, p):
@@ -93,8 +136,8 @@ def main(argv):
     E = echt(pfad)
     welten = {"echt (V3)": E}
     urteile = {}
-    for lab, tx, pg in WELTEN:
-        welten[lab], urteile[lab] = synth(tx, pose_grad=pg)
+    for lab, tx, pg, tol in WELTEN:
+        welten[lab], urteile[lab] = synth(tx, pose_grad=pg, tol_m=tol)
     bericht = dict(echt_quelle=pfad, kennzahlen={}, luecken=[], urteile_richtige_modelle=urteile)
     print(f"REALISMUS-EICHUNG (echt: {pfad})")
     for k in KENN:
@@ -102,12 +145,16 @@ def main(argv):
         bericht["kennzahlen"][k] = z
         print(f"  {k}: " + " | ".join(f"{w} n={d['n']} p50={d['p50']} p90={d['p90']}" for w, d in z.items()))
         pe = z["echt (V3)"]["p90"]
-        for w in [w for w, _, _ in WELTEN]:
+        for w in [w[0] for w in WELTEN]:
             ps = z[w]["p90"]
             if pe and ps is not None and ps < LUECKE_FAKTOR * pe:
                 bericht["luecken"].append(dict(kennzahl=k, welt=w, p90_synth=ps, p90_echt=pe))
-    print("  Urteile an RICHTIGEN synthetischen Modellen (soll 'passt'/'kein Urteil'/'kante fehlt', nie zu klein/zu gross):")
-    for w, u in urteile.items(): print(f"    {w}: {u}")
+    print("  Meldungen gegen die Wahrheit (Modell bis auf Bautoleranz richtig; FALSCH = wahr < halbes Druckmass; Standard | Stueckurteil als Befund):")
+    for w, u in urteile.items():
+        f0 = {k: (v["einordnung"], v["d_m"], v["wahr_m"]) for k, v in u.items() if v["einordnung"]}
+        f1 = sum(1 for v in u.values() if v["einordnung_stueck"] == "FALSCH")
+        print(f"    {w}: FALSCH {sum(1 for x in f0.values() if x[0] == 'FALSCH')}/{len(u)} {f0} | Stueck FALSCH {f1}/{len(u)}")
+    bericht["fehlalarme"] = {w: {k: v for k, v in u.items()} for w, u in urteile.items()}
     print("SYNTHETIK-LUECKEN (p90 synth < %.1f x p90 echt):" % LUECKE_FAKTOR)
     for l in bericht["luecken"]: print(f"    {l['welt']}: {l['kennzahl']} synth {l['p90_synth']} px gegen echt {l['p90_echt']} px")
     if not bericht["luecken"]: print("    keine")
