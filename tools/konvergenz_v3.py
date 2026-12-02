@@ -376,10 +376,10 @@ class KettenWelt:
     """Die Kette als Welt der Schleife: Bau-Eingaben (JSON unter modelle/<obj>/, die der Generator liest) + Generator + Foto-F1 je Zone (dreiervergleich).
     R = Repo-Wurzel mit modelle/<obj>/objekt.json (Kette: das Repo selbst; Probe: eine Arbeitskopie des Standes)."""
 
-    def __init__(self, objp, daten, aus, bezug_stl=None, bestand=None, fotos=8, nur_zonen=None, log=print, bevorzugt=(), zonen_modell=True):
+    def __init__(self, objp, daten, aus, bezug_stl=None, bestand=None, fotos=8, nur_zonen=None, log=print, bevorzugt=(), zonen_modell=True, nur_fotosatz=True):
         self.objp = os.path.abspath(objp); self.od = os.path.dirname(self.objp); self.R = os.path.dirname(os.path.dirname(self.od)); self.obj = json.load(open(self.objp))
         self.daten, self.aus, self.bezug_stl, self.fotos, self.log = daten, os.path.abspath(aus), bezug_stl, fotos, log
-        self.bestand = bestand or os.path.join(self.od, "bestand", "bestand.json"); self.nur_zonen = nur_zonen; self.zonen_modell = zonen_modell
+        self.bestand = bestand or os.path.join(self.od, "bestand", "bestand.json"); self.nur_zonen = nur_zonen; self.zonen_modell = zonen_modell; self.nur_fotosatz = nur_fotosatz
         for d in ("stl", "dv", "teile_h", "gelesen"): os.makedirs(os.path.join(self.aus, d), exist_ok=True)
         self.E = {}; self.eingaben = []; self.gelesen = []; self.versucht = {}; self.bevorzugt = set(bevorzugt)
         self.mess = {}; self.H = {}; self.stl_von = {}; self.zonen = {}; self.bezug_je = {}; self.k0 = None; self.disk_fp = None; self.baus = 0; self.messungen = 0
@@ -451,7 +451,8 @@ class KettenWelt:
     # ---- Messung (dreiervergleich, GPU)
     def _dv(self, stls, extra, name):
         cmd = ["nice", "-n", "15", SEG_PY, "-W", "ignore", "-I", DV, "--objekt", self.objp, "--aus", os.path.join(self.aus, "dv"), "--daten", self.daten,
-               "--bestand", self.bestand, "--fotos", str(self.fotos), "--sigma_ref", "k0", "--stoermaske", "an", "--ergebnis_name", name]
+               "--bestand", self.bestand, "--fotos", str(self.fotos), "--sigma_ref", "k0", "--stoermaske", "an", "--ergebnis_name", name] + (["--nur_fotosatz"] if self.nur_fotosatz else [])
+        # nur_fotosatz (02.12.2026 Laufzeit, gemessen 1201h): Zone nur in ihren --fotos Fotos messen statt in allen 79 Fotos des Vereinigungssatzes (48 s je Foto)
         for nm, p in stls.items(): cmd += ["--stl", f"{nm}={p}"]
         t0 = time.time(); r = subprocess.run(cmd + extra, capture_output=True, text=True, env=dict(os.environ, PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"))
         open(os.path.join(self.aus, "dv", name + ".log"), "w").write(r.stdout[-20000:] + "\n--- stderr\n" + r.stderr[-8000:])
@@ -577,7 +578,7 @@ def kette(a):
     bev = set()
     try: bev = {x["sig"] for x in json.load(open(ep)).get("angenommen", [])}
     except Exception: pass
-    W = KettenWelt(objp, a.daten, a.aus, bezug_stl=bezug, bestand=a.bestand, fotos=a.fotos, nur_zonen=a.nur_zonen, bevorzugt=bev, zonen_modell=not a.ohne_zonen_modell)
+    W = KettenWelt(objp, a.daten, a.aus, bezug_stl=bezug, bestand=a.bestand, fotos=a.fotos, nur_zonen=a.nur_zonen, bevorzugt=bev, zonen_modell=not a.ohne_zonen_modell, nur_fotosatz=not a.alle_fotos)
     print(f"KONVERGENZ-V3 {os.path.basename(od)}: Bezug {'bezugsfrei (kein Bezug)' if not bezug else bezug}, Generator {os.path.basename(W.gen_skript)}", flush=True)
     try:
         M0 = W.messen()
@@ -661,6 +662,7 @@ def main(argv=None):
     k.add_argument("--bezug", default="auto", help="STL des Bezugs (im Kettenrahmen) | auto (referenz_hand.json 'bezug_stl') | aus (bezugsfrei)")
     k.add_argument("--bestand"); k.add_argument("--fotos", type=int, default=8); k.add_argument("--nur_zonen")
     k.add_argument("--runden", type=int, default=RUNDEN_MAX); k.add_argument("--batch", type=int, default=BATCH_MAX); k.add_argument("--minuten", type=float, default=ZEIT_MAX_MIN)
+    k.add_argument("--alle_fotos", action="store_true", help="jede Zone in ALLEN Fotos des Vereinigungssatzes messen (alt, ~10x langsamer); Standard: Fotosatz der Zone")
     k.add_argument("--ohne_zonen_modell", action="store_true", help="nur eingefrorene/erkannte Zonen (ohne Zonen aus der gebauten Geometrie)")
     b = sp.add_parser("bild"); b.add_argument("audit")
     a = ap.parse_args(argv)
