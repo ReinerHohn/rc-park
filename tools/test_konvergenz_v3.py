@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""test_konvergenz_v3.py - KET52: konvergierende Schleife gegen den Bezug (tools/konvergenz_v3.py) an einer SYNTHETISCHEN Welt mit bekannter Wahrheit.
+
+Die Welt hat drei Teile (neutrale Namen t1..t3) mit Bau-Eingaben als JSON-Eintraegen (Kasten u0..z1 + Messwerte), wie sie Mess-Bausteine schreiben.
+Foto-F1 je Foto = 1 - Abweichung der Parameter von der (versteckten) Wahrheit + festes Foto-Rauschen (gepaart ueber Zustaende).
+Prueft:
+ (A) Varianten NUR aus den Daten (generisch, kein Bauteilname): '<x>_vorher' tauschen, Messwert gleichen Namens im Untereintrag, Bauart ohne Unterteil.
+ (B) Schleife findet die Wahrheit wieder (Parameter = Wahrheit), F1 steigt monoton, Konvergenz mit Abbruchregel, jsonl-Zeile je Runde und Teil
+     (runde, teil, f1_vorher, f1_nachher, bezug, behalten, ursache).
+ (C) Annahmeregel: ein Umbau, der sein Teil hebt, aber ein ANDERES Teil senkt, wird verworfen (Ursache nennt das andere Teil).
+ (D) Bezug (V3) ist NUR Massstab: anderer Bezug -> gleiche Endparameter (Annahme haengt nur an den Fotos).
+ (E) Nicht-Konvergenz (Kennzahl steigt in jeder Runde weiter bis zum Rundenlimit) und Zyklus -> laut: Status nicht_konvergiert / zyklus, rc 4, Meldung.
+ (F) Rauschen allein (Gewinn < k x SE) wird nie angenommen.
+ (G) Zonen <-> Eintraege nur ueber Lage (Fassaden-Id + Kastenueberlappung), keine Namen; Werkzeug enthaelt keinen Bauteilnamen.
+"""
+import os, sys, json, copy, io, contextlib, re
+import numpy as np
+T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+from pfade import temp_ordner
+FEHLER = []
+
+
+def pruef(ok, txt):
+    print(("ok    " if ok else "FEHLER ") + txt)
+    if not ok: FEHLER.append(txt)
+
+
+import konvergenz_v3 as KV3
+
+FOTOS = [f"foto{i:02d}" for i in range(12)]
+RAUSCH = {f: float(x) for f, x in zip(FOTOS, np.random.default_rng(7).normal(0, 0.01, len(FOTOS)))}
+
+
+def eingabe_start():
+    """Bau-Eingaben wie ein Mess-Baustein sie schreibt: je Fassade eine Liste Eintraege mit Kasten und Messwerten."""
+    return {"bausteine.json": {
+        "f01": {"eintraege": [
+            # t1: Tiefe 0,12 ist ANNAHME, die Laibung hat aus Fotos 0,45 gemessen (Wahrheit 0,45)
+            dict(u0=0.0, u1=1.0, z0=0.0, z1=2.0, tiefe=0.12, laibung=dict(tiefe_ab_wand=0.45, fotos=9), rahmen=dict(u0=-0.2, u1=1.2, z0=-0.1, z1=2.2)),
+            # t2: Form aktuell 'b', frueher aus Fotos 'a' gemessen (Wahrheit 'a'); Unterteil 'kranz' ist erfunden (Wahrheit: ohne)
+            dict(u0=3.0, u1=4.0, z0=0.0, z1=2.0, form="b", form_vorher="a", kranz=dict(u0=2.8, u1=4.2, z0=2.0, z1=2.3)),
+        ]},
+        "f02": {"eintraege": [
+            # t3: schon richtig; einzige Variante (ohne rahmen) ist schlecht
+            dict(u0=0.0, u1=1.0, z0=0.0, z1=1.0, tiefe=0.30, rahmen=dict(u0=-0.1, u1=1.1, z0=-0.1, z1=1.1)),
+        ]},
+    }}
+
+
+ZONEN = {"t1": dict(art="fassade", fassade="f01", u0=-0.1, u1=1.1, z0=0.0, z1=2.1),
+         "t2": dict(art="fassade", fassade="f01", u0=2.9, u1=4.1, z0=0.0, z1=2.4),
+         "t3": dict(art="fassade", fassade="f02", u0=0.0, u1=1.0, z0=0.0, z1=1.0)}
+
+
+class SynthWelt:
+    """Welt fuer die Schleife: Eingaben (dict), Kandidaten aus KV3.varianten, Messung = Abstand zur versteckten Wahrheit."""
+    def __init__(self, kopplung=True):
+        self.E = eingabe_start(); self.kopplung = kopplung; self.versucht = {}; self.messungen = 0
+
+    def _eintraege(self):
+        return KV3.eintraege_finden(self.E)
+
+    def teile(self): return list(ZONEN)
+
+    def fingerabdruck(self): return KV3.hash_json(self.E)
+
+    def _par(self):
+        L = {z: [e for e in self._eintraege() if KV3.eintrag_in_zone(e, ZONEN[z])] for z in ZONEN}
+        return {z: (L[z][0]["eintrag"] if L[z] else None) for z in ZONEN}
+
+    def messen(self):
+        self.messungen += 1; P = self._par(); out = {}
+        for z in ZONEN:
+            e = P[z]; ab = 0.0
+            if z == "t1": ab = abs(e["tiefe"] - 0.45) * 0.8 + (0.0 if "rahmen" in e else 0.15)
+            if z == "t2": ab = (0.0 if e.get("form") == "a" else 0.2) + (0.1 if "kranz" in e else 0.0)
+            if z == "t3": ab = abs(e["tiefe"] - 0.30) + (0.0 if "rahmen" in e else 0.25)
+            if z == "t1" and self.kopplung and "kranz" not in P["t2"]: ab += 0.0     # kranz weg schadet t1 nicht
+            if z == "t1" and self.kopplung and P["t2"].get("form") == "a" and P["t2"].get("kranz") is None: ab += 0.0
+            out[z] = {f: round(max(0.0, 0.9 - ab + RAUSCH[f]), 4) for f in FOTOS}
+        if self.kopplung and "rahmen" not in P["t3"]:                                   # Kopplung: t3 ohne rahmen hebt t3 NICHT, senkt aber t1 (Verdeckung)
+            out["t1"] = {f: round(v - 0.08, 4) for f, v in out["t1"].items()}
+        return out
+
+    def naechster_kandidat(self, teil):
+        return KV3.kandidat_waehlen(teil, [e for e in self._eintraege() if KV3.eintrag_in_zone(e, ZONEN[teil])], self.versucht)
+
+    def anwenden(self, K):
+        for k in K: KV3.patch_anwenden(self.E, k)
+
+    def zuruecknehmen(self, K):
+        for k in reversed(K): KV3.patch_anwenden(self.E, KV3.patch_umkehr(k))
+
+    def zurueckstellen(self, k):
+        self.versucht.pop(k["sig"], None)
+
+
+def lauf(welt, bezug, aus, **cfg):
+    p = os.path.join(aus, "konvergenz_v3.jsonl")
+    if os.path.exists(p): os.remove(p)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf): erg = KV3.schleife(welt, bezug, protokoll=p, cfg=cfg)
+    Z = [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+    return erg, Z, buf.getvalue()
+
+
+def main():
+    aus = temp_ordner("kv3_")
+    # (A) Varianten nur aus Daten
+    E = eingabe_start(); L = KV3.eintraege_finden(E)
+    pruef(len(L) == 3, f"(A) 3 Eintraege mit Kasten gefunden (Untereintraege 'rahmen'/'kranz' NICHT als eigene Eintraege): {len(L)}")
+    V1 = KV3.varianten(L[0], L); V2 = KV3.varianten(L[1], L)
+    pruef(any(v["op"] == "setze" and v["schluessel"] == "tiefe" and abs(v["wert"] - 0.45) < 1e-9 for v in V1), "(A) Messwert gleichen Namens (laibung.tiefe_ab_wand 0,45) als Variante fuer 'tiefe'")
+    pruef(any(v["op"] == "tausche" and v["schluessel"] == "form" for v in V2), "(A) '<x>_vorher' -> Tausch-Variante")
+    pruef(any(v["op"] == "loesche" and v["schluessel"] == "kranz" for v in V2), "(A) Bauart ohne Unterteil 'kranz' (Geschwister ohne)")
+    pruef(not any(v["schluessel"] in ("u0", "u1", "z0", "z1") for v in V1 + V2), "(A) Lage (Kasten) wird nie geraten")
+    k = V1[0]; E2 = copy.deepcopy(E); KV3.patch_anwenden(E2, k); KV3.patch_anwenden(E2, KV3.patch_umkehr(k))
+    pruef(KV3.hash_json(E2) == KV3.hash_json(E), "(A) Patch + Umkehr = Ausgangsstand (bitgleich)")
+
+    # (B) Wiederfinden + Konvergenz
+    bezug = {"t1": 0.88, "t2": 0.89, "t3": 0.90}
+    w = SynthWelt(); erg, Z, txt = lauf(w, bezug, aus)
+    P = w._par()
+    pruef(abs(P["t1"]["tiefe"] - 0.45) < 1e-9, f"(B) t1 tiefe wiedergefunden: {P['t1']['tiefe']}")
+    pruef(P["t2"].get("form") == "a" and "kranz" not in P["t2"], f"(B) t2 form 'a' und ohne kranz: {P['t2'].get('form')} kranz={'kranz' in P['t2']}")
+    pruef("rahmen" in P["t3"] and "rahmen" in P["t1"], "(B) t3/t1 behalten 'rahmen' (Variante verworfen)")
+    pruef(erg["status"] in ("konvergiert", "erschoepft", "erreicht"), f"(B) Status {erg['status']} (rc {erg['rc']})")
+    pruef(erg["rc"] == 0, "(B) rc 0")
+    med = [v["median"] for v in erg["verlauf"]]; worst = [v["schlechtestes"] for v in erg["verlauf"]]
+    pruef(all(b >= a - 1e-9 for a, b in zip(med, med[1:])) and med[-1] > med[0] + 0.1, f"(B) Median F1 steigt monoton: {med}")
+    pruef(all(b >= a - 1e-9 for a, b in zip(worst, worst[1:])), f"(B) schlechtestes Teil steigt monoton: {worst}")
+    T_ = [z for z in Z if z.get("art") == "teil"]
+    pflicht = ("runde", "teil", "f1_vorher", "f1_nachher", "bezug", "behalten", "ursache")
+    pruef(T_ and all(all(q in z for q in pflicht) for z in T_), f"(B) jsonl: {len(T_)} Teil-Zeilen mit {pflicht}")
+    pruef(any(z.get("art") == "runde" for z in Z) and any(z.get("art") == "ende" for z in Z), "(B) jsonl: Runden- und Endzeile")
+
+    # (C) Annahmeregel: t3 'ohne rahmen' senkt t1 -> verworfen mit Ursache
+    v3_ = [z for z in T_ if z["teil"] == "t3" and z.get("kandidat", {}).get("schluessel") == "rahmen"]
+    pruef(bool(v3_) and all(not z["behalten"] for z in v3_), "(C) t3 'ohne rahmen' verworfen")
+    pruef(any("t1" in z["ursache"] for z in v3_) or any("t3" in z["ursache"] and "steigt nicht" in z["ursache"] for z in v3_),
+          f"(C) Ursache nennt das gesunkene Teil bzw. fehlenden Gewinn: {[z['ursache'][:90] for z in v3_]}")
+    w2 = SynthWelt(); w2.E["bausteine.json"]["f02"]["eintraege"][0]["tiefe"] = 0.10           # t3 hat jetzt einen echten Gewinn (tiefe), rahmen-Variante senkt t1
+    w2.E["bausteine.json"]["f02"]["eintraege"][0]["messung"] = dict(tiefe=0.30)
+    erg2, Z2, _ = lauf(w2, bezug, aus)
+    r_ = [z for z in Z2 if z.get("art") == "teil" and z["teil"] == "t3" and z.get("kandidat", {}).get("schluessel") == "rahmen"]
+    pruef(abs(w2._par()["t3"]["tiefe"] - 0.30) < 1e-9 and "rahmen" in w2._par()["t3"], "(C) t3 tiefe angenommen, 'ohne rahmen' nicht")
+    pruef(any("sinkt" in z["ursache"] and "t1" in z["ursache"] for z in r_) or any("Sammelprobe" in z["ursache"] for z in r_),
+          f"(C) Ursache 'anderes Teil sinkt' nennt t1: {[z['ursache'][:100] for z in r_]}")
+
+    # (D) Bezug nur Massstab
+    w3 = SynthWelt(); erg3, _, _ = lauf(w3, {"t1": 0.99, "t2": 0.5, "t3": 0.99}, aus)
+    w4 = SynthWelt(); erg4, _, _ = lauf(w4, None, aus)
+    pruef(KV3.hash_json(w3.E) == KV3.hash_json(w.E) == KV3.hash_json(w4.E), "(D) anderer Bezug / ohne Bezug (bezugsfrei) -> gleiche Endparameter")
+
+    # (E1) Nicht-Konvergenz: jede Runde ein weiterer Gewinn bis zum Limit
+    class Drift(SynthWelt):
+        def __init__(s): super().__init__(); s.n = 0
+        def naechster_kandidat(s, teil):
+            if teil != "t1": return None
+            s.n += 1; return dict(datei="bausteine.json", pfad=["f01", "eintraege", 0], op="setze", schluessel="tiefe", wert=0.12 + 0.01 * s.n, sig=f"d{s.n}", teil="t1", ursache="Drift")
+        def anwenden(s, K):
+            for k in K: k["alt"] = s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"]; s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"] = k["wert"]
+        def zuruecknehmen(s, K):
+            for k in K: s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"] = k["alt"]
+        def messen(s):
+            t = s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"]
+            return {"t1": {f: round(0.2 + 3.0 * t + RAUSCH[f] * 0.1, 4) for f in FOTOS}, "t2": {f: 0.5 for f in FOTOS}, "t3": {f: 0.5 for f in FOTOS}}
+    w5 = Drift(); erg5, Z5, txt5 = lauf(w5, {"t1": 5.0, "t2": 0.5, "t3": 0.5}, aus, RUNDEN_MAX=4)
+    pruef(erg5["status"] == "nicht_konvergiert" and erg5["rc"] == 4, f"(E) Nicht-Konvergenz laut: status {erg5['status']} rc {erg5['rc']}")
+    pruef("NICHT KONVERGIERT" in txt5, "(E) Meldung 'NICHT KONVERGIERT' ausgegeben")
+    # (E2) Zyklus: Variante A->B->A wird erkannt
+    class Zyklus(SynthWelt):
+        def __init__(s): super().__init__(); s.i = 0
+        def naechster_kandidat(s, teil):
+            if teil != "t1": return None
+            s.i += 1; return dict(datei="bausteine.json", pfad=["f01", "eintraege", 0], op="setze", schluessel="tiefe", wert=(0.45 if s.i % 2 else 0.12), sig=f"z{s.i}", teil="t1", ursache="Zyklus")
+        def anwenden(s, K):
+            for k in K: k["alt"] = s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"]; s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"] = k["wert"]
+        def zuruecknehmen(s, K):
+            for k in K: s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"] = k["alt"]
+        def messen(s):
+            s.messungen += 1; t = s.E["bausteine.json"]["f01"]["eintraege"][0]["tiefe"]
+            return {"t1": {f: round(0.3 + 0.2 * s.messungen + RAUSCH[f] * 0.1, 4) for f in FOTOS}, "t2": {f: 0.5 for f in FOTOS}, "t3": {f: 0.5 for f in FOTOS}}
+    w6 = Zyklus(); erg6, _, txt6 = lauf(w6, {"t1": 9.0, "t2": 0.5, "t3": 0.5}, aus, RUNDEN_MAX=8)
+    pruef(erg6["status"] == "zyklus" and erg6["rc"] == 4 and "ZYKLUS" in txt6, f"(E) Zyklus laut: status {erg6['status']} rc {erg6['rc']}")
+
+    # (F) Rauschen allein nie angenommen
+    a = {f: 0.5 for f in FOTOS}; b = {f: 0.5 + RAUSCH[f] for f in FOTOS}
+    ok_, d_, se_, n_, _ = KV3.gewinn_pruefen(a, b)
+    pruef(not ok_, f"(F) reines Foto-Rauschen nicht angenommen (d {d_:+.4f}, SE {se_:.4f}, n {n_})")
+    ok2, *_ = KV3.gewinn_pruefen(a, {f: v + 0.05 for f, v in b.items()})
+    pruef(ok2, "(F) echter Gewinn +0,05 ueber dem Rauschen angenommen")
+    ok3, *_ = KV3.gewinn_pruefen({f: 0.5 for f in FOTOS[:2]}, {f: 0.9 for f in FOTOS[:2]})
+    pruef(not ok3, "(F) < 3 gemeinsame Fotos -> kein Urteil (nie angenommen)")
+
+    # (G) Zone <-> Eintrag nur ueber Lage; keine Bauteilnamen im Werkzeug
+    pruef(KV3.eintrag_in_zone(L[0], ZONEN["t1"]) and not KV3.eintrag_in_zone(L[0], ZONEN["t2"]) and not KV3.eintrag_in_zone(L[0], ZONEN["t3"]),
+          "(G) Eintrag gehoert nur zur Zone mit gleicher Fassade und Kastenueberlappung")
+    src = open(os.path.join(T, "konvergenz_v3.py"), encoding="utf-8").read()
+    code_ohne_doku = re.sub(r'"""[\s\S]*?"""', "", src); code_ohne_doku = "\n".join(l.split("#")[0] for l in code_ohne_doku.splitlines())
+    namen = ("fenster", "tuer", "uhr", "galerie", "laterne", "gesims", "vordach", "zeltdach", "gewaende", "sohlbank", "nische", "bogen", "laibung", "schwab", "martin", "kaufhaus")
+    treffer = [n for n in namen if re.search(r"[\"'][^\"'\n]*" + n + r"[^\"'\n]*[\"']", code_ohne_doku, re.I)]
+    pruef(not treffer, f"(G) keine Bauteil-/Objektnamen als Zeichenkette im Code von konvergenz_v3.py: {treffer}")
+
+    print(f"\n{len(FEHLER)} FEHLER" if FEHLER else "\nalle Pruefungen bestanden")
+    return 1 if FEHLER else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
