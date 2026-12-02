@@ -10,6 +10,26 @@ import numpy as np, cv2
 
 LICHT = np.array([-0.45, 0.6, -0.66]); LICHT = LICHT / np.linalg.norm(LICHT)
 
+# 02.12.2026 REALISMUS (Schleife Synthetik <-> Realitaet, Nutzer: "in der Realitaet merken, was in der Synthetik noch fehlt, zurueckspielen"):
+# Gegenprobe Pruefsatz R3 zeigte an echtem Stein 5 Fehlalarme des Stueckurteils, die glatte Synthetik nicht -> Mauerwerk als Flaechentextur.
+STEIN = dict(reihe_m=0.35, laenge_m=(0.4, 0.9), fuge_m=0.02, fuge_dunkel=35.0, stein_streu=12.0, korn_m=0.02, korn_amp=6.0)
+
+
+def _hash(a, b, seed):
+    return np.modf(np.abs(np.sin(a * 12.9898 + b * 78.233 + seed * 37.719) * 43758.5453))[0]
+
+
+def mauerwerk(u, v, t, seed):
+    """Quadermauerwerk in Flaechenkoordinaten u (waagerecht), v (senkrecht) [m] -> Helligkeitsversatz [Grauwerte].
+    Reihen t['reihe_m'] hoch, Steine je Reihe zufaellig t['laenge_m'] lang (Versatz je Reihe), Fugen dunkler, Stein-Grundton streut, Korn."""
+    r = np.floor(v / t["reihe_m"]); lo, hi = t["laenge_m"]; L = lo + (hi - lo) * _hash(r, 1.0, seed)
+    uu = u + L * _hash(r, 2.0, seed); k = np.floor(uu / L)
+    fv = np.minimum(v - r * t["reihe_m"], (r + 1) * t["reihe_m"] - v); fu = np.minimum(uu - k * L, (k + 1) * L - uu)
+    fuge = (np.minimum(fv, fu) < t["fuge_m"] / 2)
+    ton = (_hash(r, k, seed + 3) - 0.5) * 2 * t["stein_streu"]
+    korn = (_hash(np.floor(u / t["korn_m"]), np.floor(v / t["korn_m"]), seed + 7) - 0.5) * 2 * t["korn_amp"]
+    return ton + korn - fuge * t["fuge_dunkel"]
+
 
 class Kamera:
     def __init__(self, C=(0.0, 0.0, 0.0), ziel=(0.0, 0.0, 10.0), f=1500.0, W=1600, H=1200, k1=0.0, k2=0.0):
@@ -18,6 +38,13 @@ class Kamera:
         self.C = np.asarray(C, float); z = np.asarray(ziel, float) - self.C; z /= np.linalg.norm(z)
         x = np.cross([0.0, 1.0, 0.0], z); x /= np.linalg.norm(x); y = np.cross(x, z); y /= np.linalg.norm(y)
         self.R = np.stack([x, y, z])                                  # Zeilen: Kamera-x rechts, -y unten, z vorwaerts
+
+    def gestoert(self, grad, seed):
+        """02.12.2026 Realismus: Foto-Kamera mit kleinem Lagefehler (zufaellige Drehung, Std `grad` Grad je Achse) gegen die Modell-Kamera
+        (echte SfM-Kameras: Reprojektion ~1-2 px, Modell-Ausrichtung) - Modell wird mit der UNGESTOERTEN Kamera gerendert."""
+        import copy, cv2 as _cv2
+        k = copy.copy(self); w = np.radians(np.random.default_rng(seed + 991).normal(0.0, grad, 3))
+        k.R = _cv2.Rodrigues(w)[0] @ self.R; return k
 
     def K(self, s=1.0):
         return np.array([[self.f * s, 0, self.cx * s], [0, self.f * s, self.cy * s], [0, 0, 1.0]])
@@ -55,7 +82,13 @@ def _render(polys, kam, s, mit_grau):
         D[Y[vor], X[vor]] = z[vor]; I[Y[vor], X[vor]] = i
         if mit_grau:
             nw = newell(p["P"])
-            G[Y[vor], X[vor]] = p["grau"] * (0.45 + 0.55 * abs(float(nw @ LICHT)))
+            g_ = np.full(int(vor.sum()), p["grau"], np.float32)
+            if p.get("textur"):                                        # Flaechenkoordinaten: Weltpunkt je Pixel, Basis waagerecht/entlang der Flaeche
+                Pc = np.stack([xn[vor] * z[vor], yn[vor] * z[vor], z[vor]], 1); Pw = Pc @ kam.R + kam.C
+                e1 = np.cross([0.0, 1.0, 0.0], nw); e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-6 else np.array([1.0, 0.0, 0.0])
+                e2 = np.cross(nw, e1); q = Pw                       # Weltursprung als Bezug: angrenzende Flaechen derselben Ebene nahtlos
+                g_ = g_ + mauerwerk(q @ e1, q @ e2, p["textur"], p.get("seed", i)).astype(np.float32)
+            G[Y[vor], X[vor]] = g_ * (0.45 + 0.55 * abs(float(nw @ LICHT)))
     return D, I, G
 
 
@@ -90,17 +123,31 @@ def teilkarten(polys, kam, teil):
     return fin, vis, np.where(fin, Dt, np.inf).astype(np.float32), np.where(np.isfinite(D), D, np.inf).astype(np.float32)
 
 
-def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, knick=False, **kw):
+def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, knick=False, pose_grad=0.0, **kw):
     import kante_signiert as KS
-    g = foto(foto_polys, kam, seed=seed, **kw)
+    g = foto(foto_polys, kam.gestoert(pose_grad, seed) if pose_grad else kam, seed=seed, **kw)
     g = entzerren(g, kam, kam.k1 if k1_est is None else k1_est, kam.k2 if k1_est is None else k2_est)
     fin, vis, td, md = teilkarten(modell_polys, kam, teil)
     return KS.messen(g, fin, vis, td, md, kam.f, punkte=False, knick=knick)
 
 
 # ---- Bausteine ----
-def poly(P, grau, teil):
-    return {"P": np.asarray(P, float), "grau": float(grau), "teil": teil}
+def poly(P, grau, teil, textur=None, seed=None):
+    d = {"P": np.asarray(P, float), "grau": float(grau), "teil": teil}
+    if textur: d["textur"] = STEIN if textur is True else textur
+    if seed is not None: d["seed"] = seed
+    return d
+
+
+def mit_textur(polys, textur=True, nur=None):
+    """Kopie der Szene, Polygone (alle oder Teile in `nur`) mit Mauerwerk; Seed je Teilname, damit Nachbarflaechen eines Teils zusammenpassen."""
+    out = []
+    for p in polys:
+        q = dict(p)
+        if nur is None or p["teil"] in nur:
+            q["textur"] = STEIN if textur is True else textur; q["seed"] = (sum(map(ord, p["teil"])) % 97) + 0.5
+        out.append(q)
+    return out
 
 
 def quader_offen(x0, x1, y0, y1, z0, z1, grau, teil, ohne=()):
