@@ -244,6 +244,18 @@ def main():
     pruef(KV3.fotomass_varianten({"datei": "x", "pfad": [0], "eintrag": dict(u0=0, u1=1, z0=0, z1=1)}, {f: 0.3 for f in FOTOS[:2]}) == [],
           "(I) < 3 Fotos -> kein Kandidat")
 
+    # (J) R2 nur physikalisch moegliche Werte (02.12.2026, Befund Lauf h2: alle 6 R2-Kandidaten waren <= 0 oder ein Versatz statt Absolutmass):
+    #     Ersatzwert > 0 UND im Bereich der Geschwisterwerte desselben Feldes im selben Baustein; sonst kein Kandidat (= keine Messung)
+    gesch = [dict(u0=5.0 + i, u1=5.5 + i, z0=0, z1=1, tiefe=t) for i, t in enumerate((0.20, 0.30, 0.40))]
+    def r2(e):
+        alle = [{"datei": "b.json", "pfad": [i], "eintrag": x, "fassade": "f09"} for i, x in enumerate(gesch + [e])]
+        return [k for k in KV3.varianten(alle[-1], alle) if k["op"] == "setze"]
+    pruef(r2(dict(u0=0, u1=1, z0=0, z1=1, tiefe=0.25, a=dict(tiefe=-0.05))) == [], "(J) negativer Messwert -> kein R2-Kandidat")
+    pruef(r2(dict(u0=0, u1=1, z0=0, z1=1, tiefe=0.25, a=dict(tiefe=0.0))) == [], "(J) Null -> kein R2-Kandidat")
+    pruef(r2(dict(u0=0, u1=1, z0=0, z1=1, tiefe=0.25, a=dict(tiefe=0.9))) == [], "(J) ausserhalb der Geschwisterwerte 0,20..0,40 -> kein R2-Kandidat")
+    k_ = r2(dict(u0=0, u1=1, z0=0, z1=1, tiefe=0.25, a=dict(tiefe=0.35)))
+    pruef(len(k_) == 1 and abs(k_[0]["wert"] - 0.35) < 1e-9, "(J) 0,35 im Geschwisterbereich -> Kandidat")
+
     print(f"\n{len(FEHLER)} FEHLER" if FEHLER else "\nalle Pruefungen bestanden")
     return 1 if FEHLER else 0
 
