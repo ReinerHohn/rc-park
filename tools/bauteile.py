@@ -2324,14 +2324,30 @@ def zylinder_tuer_spaet(koerper, datei, nseg=96):
                                hinweis="Mass fehlt/uneinig (zylinder_oeffnung_mass): " + ", ".join(k for k in need if o.get(k) is None))); continue
         rb = float(o["r_blatt"]); rg = float(o.get("r_gewaende") or rb); hh = None; ax_ = o.get("achse") or ax      # KET51 --auto: Achse je Oeffnung (mehrere Rundkoerper)
         T = lambda m_: m_.rotate((0, 0, float(o["az_frontal"]))).translate((ax_[0], ax_[1], 0.0))
+        bauart_ = "zylinderschale"
         if o.get("g_y0") is not None and o.get("g_y1") is not None and o.get("g_z1") is not None and rg > rb:
             gy0, gy1, gz = float(o["g_y0"]), float(o["g_y1"]), float(o["g_z1"])
-            gw = M.cylinder(gz, rg, rg, nseg) ^ M.cube((rg - rb + 0.3, gy1 - gy0, gz)).translate((rb - 0.3, gy0, 0.0))
-            koerper = koerper + T(gw); hh = dict(y0=gy0, y1=gy1, z1=gz, r=rg)
+            # KET51 R2 (02.12.2026, Teilbau: Portal unsichtbar, Bestand-Tor 0,727 -> 0,625): die Stirn r_gewaende (1,629) lag HINTER dem Mantel des Rundkoerpers
+            # (Scheitel 1,665) - die Zylinderschale ging in der Vereinigung unter. Die Fotos zeigen ein EBENES Werksteinportal, das seitlich vor dem gekruemmten Putz
+            # steht (wie loch_gewaende_spaet RUND_VOR, Bestand 26.11.). Bauart dann EBEN: Vorderseite = Scheitel der echten Koerperflaeche im Portal-Umriss
+            # (Strahltreffer) + RUND_VOR, hinten bis in den Mantel an den Portalraendern (- Druckmindestmass). Umriss y/z bleibt das Fotomass.
+            az_ = math.radians(float(o["az_frontal"])); nn_ = np.array([math.cos(az_), math.sin(az_)]); tt_ = np.array([-math.sin(az_), math.cos(az_)])
+            W_ = Wand(np.array(ax_, float), np.array(ax_, float) + tt_, aussen=np.array(ax_, float) + nn_)
+            pr_ = [(y_, z_) for y_ in np.linspace(gy0, gy1, 7) for z_ in np.linspace(0.2, gz - 0.05, 5)]
+            ws_ = [w_ for w_ in _oberflaeche_w(koerper, W_, pr_, w_von=rg + 3.0) if w_ is not None]
+            if len(ws_) >= 5 and max(ws_) >= rg:
+                dmin_ = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
+                xf_ = max(ws_) + RUND_VOR; xb_ = min(ws_) - dmin_
+                koerper = koerper + T(M.cube((xf_ - xb_, gy1 - gy0, gz)).translate((xb_, gy0, 0.0))); bauart_ = "eben"
+                hh = dict(y0=gy0, y1=gy1, z1=gz, r=round(xf_, 3), bauart="eben", vorstand_seite=round(xf_ - min(ws_), 3))
+            else:
+                gw = M.cylinder(gz, rg, rg, nseg) ^ M.cube((rg - rb + 0.3, gy1 - gy0, gz)).translate((rb - 0.3, gy0, 0.0))
+                koerper = koerper + T(gw); hh = dict(y0=gy0, y1=gy1, z1=gz, r=rg, bauart="zylinderschale")
+            rg = max(rg, hh["r"])
         y0, y1, z0, z1 = float(o["y0"]), float(o["y1"]), float(o["z0"]), float(o["z1"])
         koerper = koerper - T(M.cube((rg + 0.6 - rb, y1 - y0, z1 - z0)).translate((rb, y0, z0)))
         belege.append(dict(seite="wand", element=f"{'Tuer' if o.get('art') == 'tuer' else 'Oeffnung'} im Rundkoerper {o.get('rund_id')} (Vektor): Loch {y1 - y0:.2f} x {z1 - z0:.2f} m, "
-                           f"Laibung {rg - rb:.2f} m" + (f", Gewaende {hh['y1'] - hh['y0']:.2f} m breit bis z {hh['z1']:.2f}" if hh else ", ohne Gewaende (nicht gemessen)"),
+                           f"Laibung {rg - rb:.2f} m" + (f", Gewaende {hh['y1'] - hh['y0']:.2f} m breit bis z {hh['z1']:.2f} ({hh.get('bauart')}" + (f", steht seitlich {hh['vorstand_seite']:.2f} m vor" if hh.get('vorstand_seite') else "") + ")" if hh else ", ohne Gewaende (nicht gemessen)"),
                            quelle="tools/zylinder_oeffnung_mass.py: Zylinder-Abwicklung je Foto, Kanten ueber den Blickwinkel trianguliert (Lage frontal + Tiefe); bauteile.zylinder_tuer_spaet",
                            gestalt_quelle=o["gestalt_quelle"], masse=dict(y0=y0, y1=y1, z0=z0, z1=z1, r_blatt=rb, r_gewaende=rg, gewaende=hh, az_frontal=o["az_frontal"])))
     return koerper, belege

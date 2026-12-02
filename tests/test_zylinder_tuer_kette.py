@@ -76,6 +76,19 @@ def main():
     import gestalt_quelle as GQ
     ok_, gr_ = GQ.gueltig(oe["gestalt_quelle"])
     pruef(ok_, f"gestalt_quelle zylinder_oeffnung_mass gueltig ({gr_})")
+    print("6. Portal sichtbar (Teilbau KET51: Stirn r_gewaende 1,629 hinter dem Mantel 1,665 -> Zylinderschale ging unter, Bestand-Tor 0,727 -> 0,625)")
+    zp6 = os.path.join(d, "zylinder_oeffnungen6.json"); A6 = (0.0, 0.0); R6 = 1.665
+    o6 = dict(gueltig=True, art="tuer", rund_id="rund0", gestalt_quelle=oe["gestalt_quelle"], az_frontal=0.0, achse=list(A6), y0=-0.393, y1=0.425, z0=0.335, z1=2.365,
+              g_y0=-0.614, g_y1=0.734, g_z1=2.735, r_blatt=1.463, r_gewaende=1.629)
+    json.dump(dict(achse=list(A6), radius=1.5645, oeffnungen=[o6]), open(zp6, "w"))
+    zyl = M.cylinder(4.0, R6, R6, 96)
+    BT._oberflaeche_w_leeren(); k6, b6 = BT.zylinder_tuer_spaet(zyl, zp6)
+    me = k6.to_mesh(); import trimesh
+    tm = trimesh.Trimesh(np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts), process=False)
+    seite = [[math.sqrt(R6 ** 2 - y ** 2) + 0.05, y, 1.0] for y in (-0.55, 0.65)] + [[math.sqrt(R6 ** 2 - y ** 2) + 0.05, y, 2.6] for y in (-0.55, 0.65)]
+    pruef(bool(tm.contains(np.array(seite)).all()), f"Portal steht seitlich vor dem gekruemmten Mantel (Punkte 5 cm vor dem Mantel bei y -0,55/+0,65 im Koerper): {b6[0]['element'] if b6 else b6}")
+    pruef(not tm.contains(np.array([[1.55, 0.0, 1.2], [1.60, 0.0, 2.0]])).any(), "Tuerloch offen bis zum Blatt (r 1,463)")
+    pruef(bool(tm.contains(np.array([[1.40, 0.0, 1.2]])).all()), "Tuerblatt in der Laibung (hinter r_blatt Material)")
     print(f"test_zylinder_tuer_kette: {'FEHLER ' + str(len(FEHLER)) if FEHLER else 'alle ok'}")
     return 1 if FEHLER else 0
 
