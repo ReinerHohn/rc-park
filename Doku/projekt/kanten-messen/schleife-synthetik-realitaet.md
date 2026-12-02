@@ -42,6 +42,12 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
   neuen Kameras: offen.
 - **Neue Synthetik-Luecke (02.12.):** Streifenverdacht (Fugenfilter `streifen_verdacht`) haelt echt an V3 42 % der Kantenrichtungen zurueck (p50 0,23),
   synthetisch mit Mauerwerk an der Mehrteil-Fassade 70-99 % (Fugenreihen liegen an den Bauteilkanten) -> Kennzahl in die Realismus-Eichung.
+- **Pruefsatz voll neu gemessen (03.12., alle 4 Modelle, Code Runde 3 + kante_signiert main):** Recall 10/11 in ALLEN Varianten (Tuermchen-Kegel
+  verfehlt). Falschmeldungen an V3 (233 Null-Zonen): Standard 2, Formbefund 2, Null je Richtung 3, ohne Nullniveau 3, Stueckurteil 7, Stueck + Null je
+  Richtung 8. = echte Rangfolge der Varianten fuer die Vorhersagekraft.
+- **Erster Vorhersage-Lauf Synthetik (03.12., `schleife_vorhersage.py`, Mehrteil-Fassade, 6 Einpflanz-Faelle):** Treffer nur 2/12 (echt 10/11) ->
+  Synthetik zu streng; Rangfolge falsch (Formbefund synthetisch 6 Falsche, echt gleich Standard; Stueckurteil synthetisch 0, echt +5). Ursache:
+  Streifenverdacht synthetisch 70-99 % statt 42 % (s. o.) -> Fugen-Eichung laeuft.
 - **Offen:** p50 der geeichten Welt etwas zu hoch (richtung 3,6 gegen 2,0) -> Lage/Toleranz feiner eichen; Ueberschaetzung der Wand-Groesse; Formklasse (Kegel/Kuppel) in der geeichten Welt mit Mehrheit ueber mehr Fotos pruefen; Kennzahlen nur aus Schwabentor/V3.
 
 ## Recherche 02.12. (wie andere es machen; Quellen gelesen bzw. Abstract/Suchauszug)
