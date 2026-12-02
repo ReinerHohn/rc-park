@@ -113,7 +113,10 @@ def messen_alle(a, nm_obj, Z, stls):
         p = stls[nm]; mp = os.path.join(a.aus, f"mess_{nm}.json")
         tv_k = [SC.frische_schluessel(ein=[os.path.join(tv, z + ".stl")]) for z in zz]
         kd_ = os.path.join(os.path.dirname(obj_lok.get("masstabelle") or ""), "messprotokoll")      # Kameras je Foto (K-<foto>.json) gehoeren zur Eingabe
-        km = SC.frische_schluessel(ein=[p] + [os.path.join(kd_, f"K-{f}.json") for f in alle], code=code, werte=dict(stufe="mess", zonen=zz, fotos=alle, ref=kr, teile=k_teil.get(nm), vereinigt=tv_k, stoermaske=a.stoermaske, objekt=a._objekt))
+        tf_arg = []
+        if a.nur_fotosatz:   # 02.12.2026 KET52: Urteil nur im Fotosatz -> auch nur dort messen (teil_fotoform --teil_fotos), gleiche Zahlen fuer den Fotosatz
+            tfp = os.path.join(a.aus, f"teil_fotos_{nm}.json"); json.dump({z: Z[z]["fotos"] for z in zz}, open(tfp, "w")); tf_arg = ["--teil_fotos", tfp]
+        km = SC.frische_schluessel(ein=[p] + [os.path.join(kd_, f"K-{f}.json") for f in alle], code=code, werte=dict(stufe="mess", zonen=zz, fotos=alle, ref=kr, teile=k_teil.get(nm), vereinigt=tv_k, stoermaske=a.stoermaske, objekt=a._objekt, **({"nur_fotosatz": True} if a.nur_fotosatz else {})))
         if SC.frisch_oder_weg(mp, km, f"{nm}: Messung"): continue
         tm_ = mp + ".tmp.teil"                                              # Fortsetzungsstand von teil_fotoform: nur zum selben Schluessel
         if os.path.exists(tm_) and not SC.ist_frisch(tm_, km)[0]:
@@ -123,7 +126,7 @@ def messen_alle(a, nm_obj, Z, stls):
         if not os.path.exists(tm_): SC.merken(tm_, km)                     # Marke vor dem Lauf: ein abgebrochener Lauf setzt nur mit gleichem Schluessel fort
         arg = [nm_obj, "--teile_dir", os.path.join(td0, nm), "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", p, "--sigma_fest", "an", "--sigma_dir", sd,
                "--bereich_von", tv, "--aus", mp + ".tmp", "--bilder", "--bilder_dir", os.path.join(a.aus, "bilder", nm),
-               "--stoermaske", a.stoermaske, "--stoermaske_objekt", a._objekt]   # 29.11.2026: Masken des ORIGINALS (Spiegel-Objekt heisst _dv_<obj>_<pid>)
+               "--stoermaske", a.stoermaske, "--stoermaske_objekt", a._objekt] + tf_arg   # 29.11.2026: Masken des ORIGINALS (Spiegel-Objekt heisst _dv_<obj>_<pid>)
         print(f"== {nm}: teil_fotoform {len(zz)} Zonen x {len(alle)} Fotos", flush=True)
         erg = TF.main(arg); json.dump(erg, open(mp, "w"), ensure_ascii=False); SC.merken(mp, km, dict(stl=p, fotos=len(alle), zonen=len(zz)))
         for q in (mp + ".tmp", tm_, SC.marke(tm_)):
