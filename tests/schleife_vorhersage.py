@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""schleife_vorhersage.py - VORHERSAGEKRAFT der Synthetik (Interview 02.12.2026: Ziel der Schleife Synthetik <-> Realitaet =
+"Synthetik sagt fuer jede Methodenaenderung richtig voraus, ob sie echt besser oder schlechter wird", Rangkorrelation >= 0,8 ueber >= 5 Varianten;
+Vorbild SRCC, Kadian et al. 2019, https://arxiv.org/abs/1912.06321).
+
+Beide Welten werden GLEICH bewertet (Einpflanz-Test, tests/schleife_einpflanzen.py):
+  Referenzmodell (echt: V3 bzw. Bestand; synthetisch: richtiges Modell) und eingepflanztes Modell (bekannte Kantenverschiebungen in einzelnen Zonen)
+  werden an denselben Fotos gemessen und mit rueckprojektion.bauteile beurteilt (die eine Auswertung von Toren und Pruefsatz).
+  Treffer   = eingepflanzte Zone meldet die erwartete Richtung ('zu klein'/'zu gross'), die die Referenz dort NICHT meldet.
+  Falsch    = unveraenderte Zone (Zonen-Teil gleich) meldet einen Befund, den die Referenz nicht hat.
+  Punktzahl = Trefferquote - Falschquote.
+Varianten = Urteilsschalter (keine Neumessung noetig): VARIANTEN unten. Synthetik = geeichte Welt (Mauerwerk + Lage 0,1 Grad + Bautoleranz 0,02 m,
+tests/synth_realismus.py Runde 4) mit Mehrteil-Fassade (>= 5 Zonen je Foto, damit das Nullniveau wie echt wirkt).
+ANNAHME: Gute-Foto-Wahl synthetisch ueber px_je_m (naechste 3 von 5 Standpunkten -9..9 m, 0/+-24 Grad = 3 Blickrichtungen wie MIN_RICHTUNGEN).
+Aufruf: tools/py tests/schleife_vorhersage.py [--echt <ein.json>...] [--aus J]
+  ein.json = {"ref": mess_V3.json, "ein": mess_EIN.json, "wahrheit": EIN.stl.json, "teile_ref": dir, "teile_ein": dir}  (Teile-Ordner fuer 'unveraendert')
+Ohne --echt: nur Synthetik (Punktzahl je Variante)."""
+import sys, os, json, hashlib, contextlib
+import numpy as np
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); sys.path.insert(0, os.path.join(H, "..", "tools"))
+import synth_szene as S
+import kante_signiert as KS
+import rueckprojektion as RP
+
+KLEIN, GROSS = "zu klein", "zu gross"
+BEFUNDE = {"zu klein", "zu gross", "erfunden", "fehlt", "form falsch", "loch", "bauart unvollstaendig"}
+
+
+# ---- Varianten (Urteilsschalter) ----
+def _setzen(**kw):
+    alt = {}
+    for k, v in kw.items():
+        mod, name = k.split(".")
+        M = {"RP": RP, "KS": KS}[mod]; alt[k] = getattr(M, name); setattr(M, name, v)
+    return alt
+
+
+VARIANTEN = {
+    "standard": {},
+    "stueck_befund": {"KS.STUECK_BEFUND": True},
+    "null_je_richtung": {"RP.NULL_JE_RICHTUNG": True},
+    "form_befund": {"RP.FORM_BEFUND": True},
+    "ohne_nullniveau": {"_null": None},
+    "druckmass_halb": {"RP.DRUCK_MIN_M": RP.DRUCK_MIN_M / 2},
+    "druckmass_doppelt": {"RP.DRUCK_MIN_M": RP.DRUCK_MIN_M * 2},
+    "stueck+null_richtung": {"KS.STUECK_BEFUND": True, "RP.NULL_JE_RICHTUNG": True},
+}
+
+
+@contextlib.contextmanager
+def variante(name):
+    kw = {k: v for k, v in VARIANTEN[name].items() if not k.startswith("_")}; alt = _setzen(**kw)
+    try:
+        yield VARIANTEN[name].get("_null", "auto")
+    finally:
+        _setzen(**alt)
+
+
+def urteile(teile, null):
+    U = RP.bauteile(teile, null=null)
+    return {z: set(e.get("befunde") or []) & BEFUNDE for z, e in U.items()}
+
+
+def bewerten(ref, ein, wahr, unveraendert):
+    """ref/ein {zone: befunde}, wahr {zone: 'zu klein'|'zu gross'}, unveraendert [zonen] -> dict."""
+    tr = [z for z, w in wahr.items() if w in ein.get(z, set()) and w not in ref.get(z, set())]
+    nw = [z for z, w in wahr.items() if w in ref.get(z, set())]                     # Referenz meldet es schon -> nicht wertbar
+    fa = [z for z in unveraendert if ein.get(z, set()) - ref.get(z, set())]
+    n_e = max(1, len(wahr) - len(nw)); n_k = max(1, len(unveraendert))
+    return dict(treffer=len(tr), n_ein=len(wahr) - len(nw), nicht_wertbar=nw, falsch=len(fa), falsch_zonen=fa, n_kontrolle=len(unveraendert),
+                punkte=round(len(tr) / n_e - len(fa) / n_k, 4), treffer_zonen=tr)
+
+
+# ---- Synthetik: Mehrteil-Fassade ----
+Z0 = 10.0
+STAND = (0.0, -4.5, 4.5, -9.0, 9.0)
+
+
+def fassade():
+    P = [S.poly([(-3.2, -2.6, Z0), (3.2, -2.6, Z0), (3.2, 3.4, Z0), (-3.2, 3.4, Z0)], 170, "wand")]
+    P += S.quader_offen(-2.6, 2.6, 1.8, 2.15, Z0 - 0.15, Z0, 205, "band", ohne=("hinten",))
+    P += S.quader_offen(-2.2, -0.9, -2.2, -0.9, Z0 - 0.4, Z0, 140, "vorbau", ohne=("hinten",))
+    P += S.quader_offen(0.5, 1.6, 0.1, 1.2, Z0 - 0.06, Z0, 95, "uhr", ohne=("hinten",))
+    P += S.quader_offen(-2.95, -2.65, -2.6, 1.8, Z0 - 0.12, Z0, 190, "pfeiler_l", ohne=("hinten",))
+    P += S.quader_offen(2.65, 2.95, -2.6, 1.8, Z0 - 0.12, Z0, 190, "pfeiler_r", ohne=("hinten",))
+    P += S.quader_offen(-0.5, 0.3, -1.6, -0.4, Z0 - 0.2, Z0, 120, "kasten", ohne=("hinten",))
+    P += S.quader_offen(-1.0, 1.0, 2.5, 3.1, Z0 - 0.25, Z0, 215, "aufsatz", ohne=("hinten",))
+    return P
+
+
+def einpflanzen(polys, teil, d):
+    """Kanten des Teils in der Flaechenebene um d nach aussen (+ = Modell groesser), je Achse."""
+    A = np.concatenate([p["P"] for p in polys if p["teil"] == teil]); c = A.mean(0); h = np.ptp(A, 0) / 2
+    s = np.array([(h[0] + d) / h[0], (h[1] + d) / h[1], 1.0]); out = []
+    for p in polys:
+        q = dict(p)
+        if p["teil"] == teil: q["P"] = c + (p["P"] - c) * s
+        out.append(q)
+    return out
+
+
+def _messen(foto_p, modell_p, teile, pose_grad, seed0):
+    T = {t: {} for t in teile}
+    for i, X in enumerate(STAND):
+        kam = S.Kamera(C=(X, 0.0, 0.0), ziel=(0.0, 0.4, Z0)); b = np.array([0.0, 0.4, Z0]) - kam.C; b /= np.linalg.norm(b)
+        for t in teile:
+            g = S.messen(foto_p, modell_p, kam, t, seed=seed0 + i, pose_grad=pose_grad)
+            if g: g = dict(g, schaerfe=1.0)                    # alle gleich scharf -> Gute-Foto-Wahl nach Naehe (px_je_m), Gleichstand nach Reihenfolge STAND
+            if g: T[t][f"f{i}"] = dict(praez=1.0, recall=1.0, mk_px=100, groesse=g, blick=[float(b[2]), float(b[0]), float(b[1])])
+    return T
+
+
+def synth_teile(einpflanz, welt_seed=0, pose_grad=0.1, tol_m=0.02):
+    """-> (teile_ref, teile_ein, wahr, unveraendert) in der geeichten Welt. einpflanz {teil: d_m}."""
+    M = fassade(); teile = sorted({p["teil"] for p in M})
+    F = S.mit_textur(S.bautoleranz(M, tol_m, seed=welt_seed) if tol_m else M)
+    E = M
+    for t, d in einpflanz.items(): E = einpflanzen(E, t, d)
+    ref = _messen(F, M, teile, pose_grad, 100 * welt_seed); ein = _messen(F, E, teile, pose_grad, 100 * welt_seed)
+    wahr = {t: (GROSS if d > 0 else KLEIN) for t, d in einpflanz.items()}
+    return ref, ein, wahr, [t for t in teile if t not in einpflanz]
+
+
+SYNTH_FAELLE = [{"band": +0.10, "vorbau": -0.10}, {"uhr": +0.10, "aufsatz": -0.10}, {"kasten": -0.10, "pfeiler_l": +0.10}]
+
+
+def synth_punkte(seeds=(0, 1)):
+    daten = [synth_teile(e, welt_seed=s) for s in seeds for e in SYNTH_FAELLE]
+    out = {}
+    for v in VARIANTEN:
+        tr = ne = fa = nk = 0
+        with variante(v) as null:
+            for ref, ein, wahr, unv in daten:
+                b = bewerten(urteile(ref, null), urteile(ein, null), wahr, unv); tr += b["treffer"]; ne += b["n_ein"]; fa += b["falsch"]; nk += b["n_kontrolle"]
+        out[v] = dict(treffer=tr, n_ein=ne, falsch=fa, n_kontrolle=nk, punkte=round(tr / max(ne, 1) - fa / max(nk, 1), 4))
+    return out
+
+
+# ---- Realitaet ----
+def _sha(p):
+    return hashlib.sha1(open(p, "rb").read()).hexdigest() if os.path.exists(p) else None
+
+
+def echt_punkte(cfg):
+    ref = json.load(open(cfg["ref"]))["teile"]; ein = json.load(open(cfg["ein"]))["teile"]
+    W = json.load(open(cfg["wahrheit"]))["wahrheit"]; wahr = {z: w["erwartet"] for z, w in W.items() if z in ein}
+    unv = [z for z in ein if z not in W and "~" not in z and z in ref
+           and _sha(os.path.join(cfg["teile_ref"], z + ".stl")) == _sha(os.path.join(cfg["teile_ein"], z + ".stl")) is not None]
+    out = {}
+    for v in VARIANTEN:
+        with variante(v) as null:
+            out[v] = bewerten(urteile(ref, null), urteile(ein, null), wahr, unv)
+    return out, unv
+
+
+def spearman(a, b):
+    from scipy.stats import spearmanr
+    r = spearmanr(a, b); return None if r.correlation != r.correlation else round(float(r.correlation), 3)
+
+
+def main(argv):
+    aus = argv[argv.index("--aus") + 1] if "--aus" in argv else None
+    echt = [argv[i + 1] for i, a in enumerate(argv) if a == "--echt"]
+    sy = synth_punkte(); bericht = dict(synthetik=sy, echt={})
+    print("VORHERSAGEKRAFT (Einpflanz-Test, Punkte = Trefferquote - Falschquote)")
+    for v, d in sy.items(): print(f"  synth {v:22s}: Treffer {d['treffer']}/{d['n_ein']} Falsch {d['falsch']}/{d['n_kontrolle']} -> {d['punkte']}")
+    E = {}
+    for p in echt:
+        cfg = json.load(open(p)); r, unv = echt_punkte(cfg); bericht["echt"][p] = dict(ergebnis=r, kontrollzonen=unv)
+        print(f"  echt {os.path.basename(p)}: Kontrollzonen {unv}")
+        for v, d in r.items():
+            E.setdefault(v, []).append(d["punkte"])
+            print(f"    {v:22s}: Treffer {d['treffer']}/{d['n_ein']} {d['treffer_zonen']} Falsch {d['falsch']}/{d['n_kontrolle']} {d['falsch_zonen']} nicht wertbar {d['nicht_wertbar']} -> {d['punkte']}")
+    if E:
+        vs = list(VARIANTEN); a = [sy[v]["punkte"] for v in vs]; b = [float(np.mean(E[v])) for v in vs]
+        rho = spearman(a, b); bericht["rangkorrelation"] = rho
+        print(f"RANGKORRELATION Synthetik/Realitaet ueber {len(vs)} Varianten: {rho} (Ziel >= 0,8)")
+    if aus: json.dump(bericht, open(aus, "w"), indent=1, default=lambda o: sorted(o) if isinstance(o, set) else str(o))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

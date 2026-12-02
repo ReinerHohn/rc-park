@@ -3,6 +3,14 @@
 Nutzer 02.12.2026: "Synthetiktests an der Realitaet testen. Dann kannst du in der Realitaet merken, was in der Synthetik noch fehlt, so
 zurueckspielen und so eine richtige Verbesserungsloop bauen."
 
+## Ziel (Interview Nutzer 02.12.2026)
+- **Vorhersagekraft:** die Synthetik sagt fuer jede Methodenaenderung richtig voraus, ob sie echt besser oder schlechter wird -
+  Rangkorrelation (Spearman) der Punktzahlen synthetisch/echt >= 0,8 ueber >= 5 Varianten (`tests/schleife_vorhersage.py`).
+- Realitaet an **Schwabentor, Martinstor, Kaufhaus**. Ohne Nutzerbefunde: **Einpflanz-Test** (`tests/schleife_einpflanzen.py`): echtes Modell
+  bekommt in einzelnen Zonen bekannte Kantenverschiebungen (z. B. +-0,10 m), Messung an echten Fotos; Wahrheit bekannt, unveraenderte Zonen = Gegenprobe.
+  Synthetisch dasselbe an einer Mehrteil-Fassade (>= 5 Zonen je Foto) in der geeichten Welt. Punktzahl = Trefferquote - Falschquote.
+- Kamera-Kalibrierung (gemeinsame Kamera je Format/Zoomstufe) in die Kette, wenn nicht schlechter. Autonom bis Ziel; nach 2 Runden ohne Fortschritt Bild + Frage.
+
 ## Ablauf je Runde
 1. **Synthetik:** Faelle mit bekannter Wahrheit (`tests/synth_3d_befund.py`, `tests/synth_form_befund.py`, `tests/test_kante_richtung.py`).
 2. **Realitaet:** derselbe Code am Pruefsatz (11 Nutzerbefunde + V3 als Nullkontrolle, `tools/test_befund_pruefsatz.py`).
@@ -24,6 +32,16 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
   richtung 2,95/6,11 (echt 2,04/7,10), stueck 3,87/12,87 (4,45/13,13), form 9,21 p90 (9,13). = **geeichte Welt** "Mauerwerk+Lage 0,25".
 - **Runde 3 (02.12.):** Methodenidee aus der geeichten Welt: Nullniveau je Foto UND Kantenrichtung (`rueckprojektion.nullniveau_richtung`, Lagefehler verschiebt links +s / rechts -s, der skalare Median sieht das nicht). Realitaet (Pruefsatz): 3 statt 2 Falschmeldungen, Trefferquote gleich -> NICHT uebernommen (Schalter `RCPARK_NULL_RICHTUNG=1`, Standard aus). Ursache gemessen (neue Kennzahl richtung_rest_px = Streuung nach Abzug des Medians je Foto+Richtung): echt 2,04 -> 1,17 px (nur ~die Haelfte kamera-artig), Synthetik Lage 0,25 4,5 -> 0,27 px (fast rein kamera-artig) = Welt aus Runde 2 'richtig aus falschem Grund'.
 - **Runde 4 (02.12.):** Phaenomen **Bautoleranz** je Teil (`synth_szene.bautoleranz`: Verschiebung + Groesse je Teil, Std sigma) + kleinerer Lagefehler. Welt **Mauerwerk + Lage 0,1 Grad + Toleranz 0,02 m** trifft alle 4 Kennzahlen (p50/p90): richtung 3,61/7,95 (echt 2,04/7,10), stueck 4,00/12,38 (4,45/13,13), form 2,25/9,00 (1,45/9,13), rest 2,34/5,67 (1,17/5,74) = **geeichte Welt** (Stand). Meldungen gegen die WAHRHEIT gezaehlt (wahre Abweichung der Toleranz bekannt, Befund wie rueckprojektion erst ab Druckmass 7 cm): Standardmessung 0 FALSCH in allen Welten (nur 'richtig' oder Grenzfall wahr 5,8 cm / gemessen 9,1 cm); Stueckurteil als Befund 1 FALSCH (Mauerwerk) -> Entscheidung Hinweis bestaetigt. Beobachtung: Wand-Groesse wird um 0,4-3,4 cm UEBERschaetzt (4 Faelle) - naechste Runde.
+- **Runde 5 (02.12.) Kamera:** Realitaet: Schwabentor `sparse_dicht` hatte fuer 374 eigene Fotos (EIN Handy) 325 Einzelkameras. Gemeinsame Kamera je
+  Format + Zoomstufe (Hochformat 1x, Zoom 2,68x/2,86x/2,93x, Video) + Buendelausgleich: Rueckprojektion eigene Fotos 1,205 -> 1,194 px (alle 1,018 -> 0,975)
+  mit 5 statt ~325 Kameras; Handy f 2790 px, k1 0,021; Zoom k1 0,19 = 0,021 x Zoom^2 (Ausschnitt desselben Sensors). Zoom ist im EXIF NICHT erkennbar
+  (immer 5,25 mm) -> Bildinhalt: Hochfrequenzanteil Zoom 0,001-0,005 gegen 1x >= 0,027 (Nutzerhinweis Hoch-/Querformat/Zoom). Erstversuch ohne
+  Zoomtrennung 1,2 -> 5,3 px. `--kamera-gruppen` in sfm_netz gab es seit 03.11., nie eingeschaltet (Martinstor ohne EXIF). Synthetik (`synth_realismus.py
+  --kamera`, Brennweitenfehler je Foto 1,2 % / gemeinsam 0,3 % / 1 %, SfM-artig durch Kamerarueckung ausgeglichen): Kennzahlen fast unveraendert, 0 FALSCH
+  -> Vorhersage 'wenig Gewinn fuer Kanten' (ANNAHME: Szenen nur ~1 m tief, Turm 30 m - tiefe Szene fehlt der Synthetik). Echte Kantenmessung mit den
+  neuen Kameras: offen.
+- **Neue Synthetik-Luecke (02.12.):** Streifenverdacht (Fugenfilter `streifen_verdacht`) haelt echt an V3 42 % der Kantenrichtungen zurueck (p50 0,23),
+  synthetisch mit Mauerwerk an der Mehrteil-Fassade 70-99 % (Fugenreihen liegen an den Bauteilkanten) -> Kennzahl in die Realismus-Eichung.
 - **Offen:** p50 der geeichten Welt etwas zu hoch (richtung 3,6 gegen 2,0) -> Lage/Toleranz feiner eichen; Ueberschaetzung der Wand-Groesse; Formklasse (Kegel/Kuppel) in der geeichten Welt mit Mehrheit ueber mehr Fotos pruefen; Kennzahlen nur aus Schwabentor/V3.
 
 ## Recherche 02.12. (wie andere es machen; Quellen gelesen bzw. Abstract/Suchauszug)

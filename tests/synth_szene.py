@@ -46,6 +46,15 @@ class Kamera:
         k = copy.copy(self); w = np.radians(np.random.default_rng(seed + 991).normal(0.0, grad, 3))
         k.R = _cv2.Rodrigues(w)[0] @ self.R; return k
 
+    def f_fehler(self, rel, seed, ziel_abstand=None):
+        """02.12.2026 Runde 5 (Kalibrierung): MODELL-Kamera mit falscher Brennweite f(1+e), e ~ N(0, rel) je Foto (seed) bzw. fest (rel als Liste [e]).
+        Wie im SfM ausgeglichen: Kamera rueckt entlang der Blickachse um d*e zurueck, damit das Blickziel gleich gross bleibt - Fehler bleibt nur
+        in der Tiefe (Teile vor/hinter der Zielebene, Laibungen, Kuppel). Echte Einzelkameras Schwabentor: f p10..p90 = 3 % (Std ~1,2 %)."""
+        import copy
+        e = float(rel[0]) if isinstance(rel, (list, tuple)) else float(np.random.default_rng(seed + 557).normal(0.0, rel))
+        k = copy.copy(self); d = float(ziel_abstand or 10.0)
+        k.f = self.f * (1.0 + e); k.C = self.C - self.R[2] * d * e; return k
+
     def K(self, s=1.0):
         return np.array([[self.f * s, 0, self.cx * s], [0, self.f * s, self.cy * s], [0, 0, 1.0]])
 
@@ -123,12 +132,14 @@ def teilkarten(polys, kam, teil):
     return fin, vis, np.where(fin, Dt, np.inf).astype(np.float32), np.where(np.isfinite(D), D, np.inf).astype(np.float32)
 
 
-def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, knick=False, pose_grad=0.0, **kw):
+def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, knick=False, pose_grad=0.0, f_rel=0.0, ziel_abstand=None, **kw):
+    """f_rel (Runde 5): Modell-Kamera mit Brennweitenfehler (Kamera.f_fehler); Foto immer mit der wahren Brennweite."""
     import kante_signiert as KS
     g = foto(foto_polys, kam.gestoert(pose_grad, seed) if pose_grad else kam, seed=seed, **kw)
     g = entzerren(g, kam, kam.k1 if k1_est is None else k1_est, kam.k2 if k1_est is None else k2_est)
-    fin, vis, td, md = teilkarten(modell_polys, kam, teil)
-    return KS.messen(g, fin, vis, td, md, kam.f, punkte=False, knick=knick)
+    km = kam.f_fehler(f_rel, seed, ziel_abstand) if (f_rel if not isinstance(f_rel, (list, tuple)) else f_rel[0]) else kam
+    fin, vis, td, md = teilkarten(modell_polys, km, teil)
+    return KS.messen(g, fin, vis, td, md, km.f, punkte=False, knick=knick)
 
 
 # ---- Bausteine ----

@@ -33,6 +33,10 @@ KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px")
 WELTEN = [("synth glatt", None, 0.0, 0.0), ("synth Mauerwerk", True, 0.0, 0.0), ("synth Mauerwerk+Lage 0,25", True, 0.25, 0.0),
           ("synth Mauerwerk+Lage 0,1+Tol 0,02", True, 0.1, 0.02), ("synth Mauerwerk+Lage 0,1+Tol 0,04", True, 0.1, 0.04),
           ("synth Mauerwerk+Lage 0,15+Tol 0,03", True, 0.15, 0.03)]
+# Runde 5 (Kalibrierung): Brennweitenfehler der Modellkamera. Einzelkameras (jedes Foto eigene f, Std 1,2 % wie Schwabentor-SfM) gegen
+# gemeinsame kalibrierte Kamera (EIN Fehler fuer alle Fotos, 0,3 %). Welt = (Name, Textur, Lage, Toleranz, f_rel)
+WELTEN_KAMERA = [("geeicht (f exakt)", True, 0.1, 0.02, 0.0), ("geeicht + f je Foto 1,2 %", True, 0.1, 0.02, 0.012),
+                 ("geeicht + f gemeinsam 0,3 %", True, 0.1, 0.02, [0.003]), ("geeicht + f gemeinsam 1 %", True, 0.1, 0.02, [0.01])]
 
 
 def kennzahlen(g):
@@ -103,7 +107,7 @@ def einordnen(v, d_m, w):
     return "FALSCH"
 
 
-def synth(textur, staende=B.STAND5, pose_grad=0.0, tol_m=0.0):
+def synth(textur, staende=B.STAND5, pose_grad=0.0, tol_m=0.0, f_rel=0.0):
     gs, fv, urt = [], [], {}
     for name, P, teile, ziel in szenen():
         fp = S.bautoleranz(P, tol_m, seed=sum(map(ord, name))) if tol_m else P
@@ -113,7 +117,7 @@ def synth(textur, staende=B.STAND5, pose_grad=0.0, tol_m=0.0):
             je = {}
             for i, X in enumerate(staende):
                 kam = S.Kamera(C=(X, 0.0, 0.0), ziel=ziel)
-                g = S.messen(fp, P, kam, teil, seed=i, pose_grad=pose_grad); je[f"f{i}"] = g; gs.append(g); fv.append(f"{name}_f{i}")
+                g = S.messen(fp, P, kam, teil, seed=i, pose_grad=pose_grad, f_rel=f_rel, ziel_abstand=float(np.linalg.norm(np.subtract(ziel, (X, 0.0, 0.0))))); je[f"f{i}"] = g; gs.append(g); fv.append(f"{name}_f{i}")
             alt = KS.STUECK_BEFUND
             try:
                 KS.STUECK_BEFUND = False; u0 = KS.urteil({f: g for f, g in je.items() if g})
@@ -136,8 +140,8 @@ def main(argv):
     E = echt(pfad)
     welten = {"echt (V3)": E}
     urteile = {}
-    for lab, tx, pg, tol in WELTEN:
-        welten[lab], urteile[lab] = synth(tx, pose_grad=pg, tol_m=tol)
+    for lab, tx, pg, tol, *fr in (WELTEN_KAMERA if "--kamera" in argv else WELTEN):
+        welten[lab], urteile[lab] = synth(tx, pose_grad=pg, tol_m=tol, f_rel=fr[0] if fr else 0.0)
     bericht = dict(echt_quelle=pfad, kennzahlen={}, luecken=[], urteile_richtige_modelle=urteile)
     print(f"REALISMUS-EICHUNG (echt: {pfad})")
     for k in KENN:
@@ -145,7 +149,7 @@ def main(argv):
         bericht["kennzahlen"][k] = z
         print(f"  {k}: " + " | ".join(f"{w} n={d['n']} p50={d['p50']} p90={d['p90']}" for w, d in z.items()))
         pe = z["echt (V3)"]["p90"]
-        for w in [w[0] for w in WELTEN]:
+        for w in [w[0] for w in (WELTEN_KAMERA if "--kamera" in argv else WELTEN)]:
             ps = z[w]["p90"]
             if pe and ps is not None and ps < LUECKE_FAKTOR * pe:
                 bericht["luecken"].append(dict(kennzahl=k, welt=w, p90_synth=ps, p90_echt=pe))
