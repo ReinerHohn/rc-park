@@ -239,7 +239,7 @@ def durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL,
 
 
 ARB_RAM_MB = 2500    # gemessen 30.11.2026 (Kindprozess 24-MP-Fotos, Schwabentor 27 Zonen): RSS-Spitze je Kind, siehe Bericht
-ARB_VRAM_MB = 1500   # VRAM-Spitze je Kind (Vollbild-Raster float64 + Paarpuffer; Block passt sich dem freien VRAM an, Ergebnis bitgleich)
+ARB_VRAM_MB = 2300   # 02.12.2026 GEMESSEN (Kette 1201g, 4 Kinder: 1378-2158 MiB, Summe 7,7 GB von 8,19 -> 236 OOM-Warteschleifen, 0 Teile beurteilt); vorher 1500 = Kette blockierte sich selbst
 
 
 def arbeiter_zahl(wunsch):
