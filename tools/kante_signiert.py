@@ -25,6 +25,7 @@ tools/kanten_richtung.py (03.11.: Kantenversatz dx/dy je Bauteil aus Kostenkarte
 Fotokanten; Befund damals ~-0,5 px Pixelkonventions-Offset - hier durch Schritt 1 korrigiert).
 Test: tools/test_groesse_bauteile.py (synthetisch: Scheibe r gegen Foto r+2 px -> d = -2 px, Steinfugen innen verschieben nichts).
 """
+import os
 import numpy as np
 import cv2
 
@@ -457,6 +458,9 @@ def gute_fotos(je):
     return sorted(best[:max(MIN_FOTOS, (len(ff) + 1) // 2)])
 
 
+STUECK_BEFUND = os.environ.get("RCPARK_STUECK_BEFUND") == "1"   # 02.12.2026 abends: Stueckurteil an echten Fotos NICHT trennscharf -> nur Hinweis (Schalter fuer Versuche)
+
+
 def _richtungs_urteil(je, gut, kf):
     """02.12.2026 UMSTELLUNG (Synthetik A1/D2): Urteil je Kantenrichtung statt aus dem Gesamtmedian (der mittelt gegenlaeufige Kanten weg).
     Je Richtung wie urteil() (Median ueber gute Fotos, Schwelle aus KANTE_PX/SE, Mehrheit); Zone: 'zu klein'/'zu gross' wenn eine Richtung
@@ -485,8 +489,14 @@ def _richtungs_urteil(je, gut, kf):
             S = max(KANTE_PX * mpx, float(kf(len(d))) * se); sg = np.sign(D) if D else 0.0
             mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
             if abs(D) > S and mh >= MEHRHEIT and (res.get(name) is None or res[name]["urteil"] == "passt" or abs(D) > abs(res[name]["d_m"])):
-                res[name] = dict(urteil="zu klein" if D < 0 else "zu gross", d_m=round(D, 4), schwelle_m=round(S, 4), n_fotos=len(d), stueck=True, **hinweis)
-                continue
+                # 02.12.2026 abends GEGENPROBE ECHTE FOTOS (Pruefsatz R3, Code b9b778e4a + dieses Modul, /media/oem/rcdaten/tmp/synth_echt_0212): an V3 (Nullkontrolle)
+                # 5 Falschmeldungen allein aus dem Stueckurteil (Laterne/Spitze links -0,11..-0,13, Traufkasten unten +0,13, Ortsteine oben -0,13, Uhr +0,14;
+                # Richtungsurteil ueberall 'passt'). Ursache: schlechtestes von vielen KURZEN Stuecken (oft 20-30 Punkte ~ 0,4 m) - echte Steinstruktur/Fugen
+                # liefern fast immer eines weit daneben; Synthetik (glatte Flaechen) zeigte das nicht. -> wie Form (30.11.) nur Hinweis, Befund nur mit Schalter.
+                stk = dict(urteil="zu klein" if D < 0 else "zu gross", d_m=round(D, 4), schwelle_m=round(S, 4), n_fotos=len(d), stueck=True, **hinweis)
+                if STUECK_BEFUND:
+                    res[name] = stk; continue
+                res[name] = dict(res.get(name) or dict(urteil="kein Urteil", d_m=None, n_fotos=0), stueck_hinweis=stk, **hinweis); continue
         if hinweis:
             res[name] = dict(res.get(name) or dict(urteil="kein Urteil", d_m=None, n_fotos=0), **hinweis)
     ausschlag = [(abs(v["d_m"]), n, v) for n, v in res.items() if v and v["urteil"] in ("zu klein", "zu gross")]
