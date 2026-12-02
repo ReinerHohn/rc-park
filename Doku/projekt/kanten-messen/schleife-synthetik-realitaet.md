@@ -26,6 +26,26 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
 - **Runde 4 (02.12.):** Phaenomen **Bautoleranz** je Teil (`synth_szene.bautoleranz`: Verschiebung + Groesse je Teil, Std sigma) + kleinerer Lagefehler. Welt **Mauerwerk + Lage 0,1 Grad + Toleranz 0,02 m** trifft alle 4 Kennzahlen (p50/p90): richtung 3,61/7,95 (echt 2,04/7,10), stueck 4,00/12,38 (4,45/13,13), form 2,25/9,00 (1,45/9,13), rest 2,34/5,67 (1,17/5,74) = **geeichte Welt** (Stand). Meldungen gegen die WAHRHEIT gezaehlt (wahre Abweichung der Toleranz bekannt, Befund wie rueckprojektion erst ab Druckmass 7 cm): Standardmessung 0 FALSCH in allen Welten (nur 'richtig' oder Grenzfall wahr 5,8 cm / gemessen 9,1 cm); Stueckurteil als Befund 1 FALSCH (Mauerwerk) -> Entscheidung Hinweis bestaetigt. Beobachtung: Wand-Groesse wird um 0,4-3,4 cm UEBERschaetzt (4 Faelle) - naechste Runde.
 - **Offen:** p50 der geeichten Welt etwas zu hoch (richtung 3,6 gegen 2,0) -> Lage/Toleranz feiner eichen; Ueberschaetzung der Wand-Groesse; Formklasse (Kegel/Kuppel) in der geeichten Welt mit Mehrheit ueber mehr Fotos pruefen; Kennzahlen nur aus Schwabentor/V3.
 
+## Recherche 02.12. (wie andere es machen; Quellen gelesen bzw. Abstract/Suchauszug)
+- **Vorhersagekraft statt nur Aehnlichkeit:** SRCC (Rangkorrelation Erfolg Sim gegen Erfolg Real ueber Methodenvarianten), Habitat 0,18 -> 0,844 nach
+  Simulator-Eichung (https://arxiv.org/abs/1912.06321). Fuer uns: je Variante Falschmeldungen synthetisch UND echt notieren, Rang korrelieren.
+- **Eichung = ABC mit Kennzahlen;** besser ganze Verteilungen vergleichen (Energie-/Wasserstein-/MMD-Abstand) statt nur p50/p90
+  (https://ar5iv.labs.arxiv.org/html/2103.02407). Simulation-Based Calibration fuer Urteilsschwellen (https://arxiv.org/abs/1804.06788).
+- **Echte Textur auf bekannte Geometrie (BlendedMVS, CC BY 4.0):** Render (Hochpass) + echtes Foto (Tiefpass) -> V3 mit SfM-Kameras rendern,
+  echte Lichtstimmung einblenden (https://ar5iv.labs.arxiv.org/html/1911.10127). ETH3D nur NC, Tanks and Temples Lizenz widerspruechlich -> nur Test.
+- **Domain Randomization:** zusaetzlich Welt mit doppelter Stoerbreite; Urteil gilt nur, wenn in beiden stabil (https://arxiv.org/abs/1703.06907).
+- **Kanten in Textur (RAPiD-Bestand, Lepetit/Fua Survey 4.1):** mehrere Kandidaten je Punkt, Gewicht ~ 1/Zahl der Maxima (Fugen = viele Maxima),
+  Polaritaet aus dem Render, Kantenstueck als Primitiv mit robustem Rest (Tukey/IRLS) + Mindeststuetzung; Stufe-gegen-Linie-Profil trennt
+  Bauteilkante von Fuge (ANNAHME). Regionenstatistik innen/aussen (Tjaden 2018) -> kontrastloser Rand = 'unentscheidbar' statt Phantom.
+  Formklasse als Modellwahl ueber alle Fotos (Kegel- und Kuppel-Fit, robuster Rest + Komplexitaetsstrafe, GRIC-artig) statt Kruemmung je Stueck.
+- **Handy-Kalibrierung:** je GERAET kalibrieren (Streuung > 50 px f, Zambra ISPRS 2025); Fokus nah != unendlich (Ricolfe-Viala 2024) ->
+  Tafel nur als Pruefung/Prior, Brennweite per Selbstkalibrierung; COLMAP-FAQ: mit genug Bildern ist Selbstkalibrierung besser als Muster,
+  eine Kamera je Geraet/Objektiv/Aufloesung, OpenCV-Hauptpunkt +0,5 px; Handy-JPEGs meist schon entzerrt (ANNAHME aus iOS/Android-Doku);
+  OIS veraendert K je Bild (DIME-Net); IMU-Schwerkraft ~0,26 Grad (arxiv 2410.12763) - groeber als unser Lagefehler 0,1 Grad.
+- **Naechste Runden daraus:** (1) SRCC ueber Runde 1-4 + Energie-Abstand; (2) Kantenmessung nach RAPiD (Kandidaten, Polaritaet, Stufe/Linie,
+  Stueck mit Mindeststuetzung, 'unentscheidbar'); (3) BlendedMVS-Realismus (V3-Render + echte Lichtstimmung), OIS-Hauptpunktzittern, Lagestreuung aus BA-Kovarianz,
+  Formklasse als Modellwahl.
+
 ## Grenzen
 - ANNAHME: V3 ist nicht fehlerfrei; die echten Kennzahlen sind eine Obergrenze der Stoerung (echte V3-Abweichungen stecken mit drin).
 - Eichung bisher nur an Schwabentor/V3 und 5 synthetischen Szenen; Kennzahlen nur p50/p90.
