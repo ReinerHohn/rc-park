@@ -5,7 +5,7 @@ Auftrag KET52 (Plan modelle/PLAN_HANDMODELL_IN_KETTE.md, Methode modelle/METHODE
 OHNE Agenten je Teil gegen den V3-Vergleich konvergieren und Details weiter verfeinern. OBERSTE REGEL: Gestalt nur aus Fotokanten - V3 ist hier NUR Massstab
 (Rangliste, 'erreicht'), nie Quelle: die ANNAHME eines Umbaus haengt allein an der Foto-F1 (gleiche Fotos, gleiche Kameras); Varianten kommen nur aus den
 Messwerten der Bausteine selbst (Fotos). Wolke/LoD2/DOM1 werden nicht gelesen.
-Verwandt/Vorlaeufer (wiederverwendet, nichts dupliziert): tools/versuche/dreiervergleich_1128/dreiervergleich.py (Foto-F1 je Zone, N Modelle, gleicher
+Verwandt: (wiederverwendet, nichts dupliziert) tools/versuche/dreiervergleich_1128/dreiervergleich.py (Foto-F1 je Zone, N Modelle, gleicher
 Fotosatz, Stoermaske, eingefrorene Zonen + Zonen aus der gebauten Geometrie), tools/konvergenz.py teile_schreiben (Zonen-Teile ausschneiden),
 tools/ebenen_schleife.py (Annahmeregel/Abbruchregel 21.11., Kennzahl Ebene statt Foto-F1, Kandidat nur Wandversatz/Rechteck, Standard AUS seit K7),
 tools/generator_elemente_schleife.py (Wolke als Wahrheit - verletzt die OBERSTE REGEL, nie in der Kette), tools/bauteil_schleife.py (Teilbau, Agent je Teil),

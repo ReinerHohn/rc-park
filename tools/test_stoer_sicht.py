@@ -219,7 +219,7 @@ def spiegel():
         for d in ("teile/a", "teile/_vereinigt"): os.makedirs(os.path.join(tmp, d))
         for d in ("teile/a/z1.stl", "teile/_vereinigt/z1.stl", "a.stl"): open(os.path.join(tmp, d), "wb").write(b"\0" * 84)
         class A_: pass
-        a = A_(); a.aus = tmp; a.sigma_ref = "a"; a.vereinigt_aus = None; a.nur_messen = None; a.stoermaske = "an"; a._objekt = "schwabentor-orig"
+        a = A_(); a.aus = tmp; a.sigma_ref = "a"; a.vereinigt_aus = None; a.nur_messen = None; a.stoermaske = "an"; a._objekt = "schwabentor-orig"; a.nur_fotosatz = False
         gefangen = []; alt = TF.main; TF.main = lambda arg: (gefangen.append(arg), {"teile": {}})[1]
         sd = os.path.join(ROOT, "modelle", "_dv_schwabentor-orig_4711"); os.makedirs(sd, exist_ok=True); json.dump({}, open(os.path.join(sd, "objekt.json"), "w"))   # Spiegel wie spiegel_objekt
         # 30.11.2026 (UH1): vorgefertigte Teile ohne Frische-Marke werden neu geschnitten -> Schnitt-Attrappe (Zone ohne geo)
