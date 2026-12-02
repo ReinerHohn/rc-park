@@ -8,11 +8,15 @@ Wozu: eigene Handyfotos (feste 1x-Hauptlinse) als Zusatzquelle der Pipeline; mit
             messen (fuer Brennweite/Verzeichnung genuegt jede Groesse, Massstab der Tafel geht nicht ein).
 Profil: fx, fy, cx, cy, k1, k2, p1, p2, k3, Bildgroesse, Reprojektionsfehler (px), Kameramodell (EXIF Make/Model), Anzahl Fotos.
 Tor: Reprojektionsfehler <= 1,0 px und >= 12 Fotos mit >= 20 Ecken, sonst Exit 1 (Profil nicht geschrieben).
+Ecken (02.12.): Tafel in allen 4 Bildecken (je >= ECKE_MIN erkannte Ecken), sonst WARNUNG + Feld ecken_ok false (Verzeichnung am Rand 1,3 statt < 0,5 px).
+Synthetik-Selbsttest: tests/synth_kamera_profil.py.
 """
 import sys, os, json, glob, argparse
 import numpy as np, cv2
 
 SPALTEN, ZEILEN, WOERTERBUCH = 11, 8, cv2.aruco.DICT_5X5_100
+ECKE_ANTEIL = 0.12   # 02.12.2026: Bildecke = 12 % der Breite/Hoehe vom Eck (Synthetik: Tafel bis 0,45 der Halbbreite aus der Mitte deckt das ab)
+ECKE_MIN = 20        # erkannte Tafelecken je Bildecke ueber alle Fotos
 
 
 def tafel(feld=1.0):
@@ -46,9 +50,19 @@ def main(argv=None):
         op, ip = b.matchImagePoints(cc, ci); obj_p.append(op); img_p.append(ip); genutzt.append(os.path.basename(p))
     if len(obj_p) < 12: raise SystemExit(f"nur {len(obj_p)} brauchbare Fotos (>= 12 noetig)")
     rms, K, dist, _, _ = cv2.calibrateCamera(obj_p, img_p, groesse, None, None)
+    # 02.12.2026 ECKEN (Synthetik tests/synth_kamera_profil.py: Tafel nie in den Bildecken -> Verzeichnung dort 1,3 px daneben = ~1 cm Scheinfehler
+    # in der Kantenmessung; mit Ecken < 0,5 px): je Bildecke (ECKE_ANTEIL der Breite/Hoehe) mindestens ECKE_MIN erkannte Tafelecken
+    alle = np.concatenate([np.asarray(p_).reshape(-1, 2) for p_ in img_p]); Wb, Hb = groesse
+    ecken = {n_: int(np.sum((np.abs(alle[:, 0] - ex) < ECKE_ANTEIL * Wb) & (np.abs(alle[:, 1] - ey) < ECKE_ANTEIL * Hb)))
+             for n_, ex, ey in (("oben_links", 0, 0), ("oben_rechts", Wb, 0), ("unten_links", 0, Hb), ("unten_rechts", Wb, Hb))}
+    ecken_ok = all(v >= ECKE_MIN for v in ecken.values())
+    if not ecken_ok:
+        print(f"WARNUNG ECKEN: Tafel zu selten in den Bildecken {ecken} (je >= {ECKE_MIN} Ecken noetig) - Verzeichnung am Bildrand ungenau; "
+              "weitere Fotos mit der Tafel in jeder Bildecke aufnehmen", file=sys.stderr)
     dist = dist.ravel().tolist() + [0.0] * 5
     prof = dict(kamera=exif_kamera(os.path.join(a.ordner, genutzt[0])), bild=list(groesse), fx=K[0, 0], fy=K[1, 1], cx=K[0, 2], cy=K[1, 2],
-                k1=dist[0], k2=dist[1], p1=dist[2], p2=dist[3], k3=dist[4], reprojektion_px=round(float(rms), 3), fotos=len(genutzt), quelle="kamera_profil.py ChArUco (OpenCV calibrateCamera)")
+                k1=dist[0], k2=dist[1], p1=dist[2], p2=dist[3], k3=dist[4], reprojektion_px=round(float(rms), 3), fotos=len(genutzt), quelle="kamera_profil.py ChArUco (OpenCV calibrateCamera)",
+                ecken=ecken, ecken_ok=bool(ecken_ok))
     print(json.dumps(prof, indent=1))
     if rms > 1.0: raise SystemExit(f"Reprojektionsfehler {rms:.2f} px > 1,0 - Profil NICHT geschrieben (unscharfe Fotos? Tafel gewoelbt?)")
     json.dump(prof, open(a.profil, "w"), indent=1); print(f"Profil -> {a.profil}")

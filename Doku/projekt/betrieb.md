@@ -12,6 +12,8 @@ Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/
 - Nach tools-Änderung: `schnelltest.sh` (30 s) + `regression.py --pruefen`; Schnappschuss nur bewusst erneuern mit Registereintrag [CLAUDE.md, Register AW]
 - Kein wiederkehrender Wach-/GPU-Check-Zeitplan (stört den Nutzer) [Memory project-nachtwache-und-ssd, 15.11.]
 - Sitzungsbeginn `hpwmi_pruefen.sh` (ohne Modul CPU ~38 statt 55 W) [Memory hpwmi-modul-pruefen]
+- Nie still scheitern (02.12.): Waechter `.claude/hooks/job_fehler_waechter.py` (Job ohne JOB_ENDE, Traceback, GPU-KONFLIKT neben der Kette); 'laeuft' erst nach 2-min-Pruefung; Agenten-GPU nur gebucht; waehrend Kurzkette nichts im Hauptordner committen [Memory feedback-stille-fehler-gpu-konflikt-0212]
+- Kuehlung (01.12.): Regler-Schwelle 93 C per Drop-in, Pad +4 % Takt; messen nur mit Netzteil und ohne Hintergrundlast [Memory project-kuehlung-regler-schwelle]
 
 ## Versucht
 **Rechner, GPU, Jobs, Platten**

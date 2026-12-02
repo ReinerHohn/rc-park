@@ -102,7 +102,10 @@ def main():
         u = _KS.urteil(zone(sh)).get("urteil")
         if u != soll: fehler.append(f"Zonenurteil Band {sh:+.2f}: erwartet {soll}, bekam {u}")
     uf = _KS.urteil({f"f{i}": szene(rechteck(2.0, 4.0, 1.0, 2.0), rechteck(2.0, 4.0, 1.0, 2.0), kontrast=0, streifen=rechteck(2.0, 4.0, 2.10, 2.16), seed=s) for i, s in enumerate((1, 2, 3, 4, 5))})
-    if uf.get("urteil") != "kein Urteil": fehler.append(f"Zonenurteil Farbfuge: erwartet kein Urteil, bekam {uf.get('urteil')} ({uf.get('d_m')})")
+    # 02.12. nachmittags: Band ohne jeden Kontrast = Modellkante ohne Fotokante -> 'kante fehlt' (Hinweis ohne Zahl) ist ebenso richtig wie 'kein Urteil';
+    # verboten ist nur eine ZAHL (vorher 'zu klein' -0,099 m durch die Farbfuge)
+    if uf.get("urteil") not in ("kein Urteil", "kante fehlt") or uf.get("d_m") is not None:
+        fehler.append(f"Zonenurteil Farbfuge: erwartet kein Urteil/kante fehlt ohne Zahl, bekam {uf.get('urteil')} ({uf.get('d_m')})")
     # Fenster-Laibung links (Loch in Wand): Richtung 'rechts' misst die verschobene Laibung, Vorzeichen Modell minus Foto
     for dx in (-0.05, +0.05, +0.10):
         rw = fenster_szene((2.0, 3.0, 1.0, 2.0), (2.0 + dx, 3.0, 1.0, 2.0))

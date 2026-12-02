@@ -2811,6 +2811,30 @@
    "wert": 3.0,
    "beleg": "02.12.2026 Synthetik FK1 (tests/synth_form_befund.py): Kegel gegen Kuppel-Foto weicht bis 0,29 m ab (> Suchfenster 0,15 m); weites Fenster 3 x = 0,45 m findet die Kante, Form c 13,3 px statt -0,2 (vorher 'form passt'); nur fuer den Formfit, nicht fuer d_m/je_richtung",
    "wirkung": "nur Messung (form_c_px, aussen_weit_anteil)"
+  },
+  "tools/kante_signiert.py:KNICK_REL": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "02.12.2026 Synthetik G1 (tests/synth_3d_befund.py, Gewaende Front/Seitenflaeche): Knick im Modell = Tiefensteigung aendert sich um > 0,3 x m_px je px (Flaechen > ~17 Grad gegeneinander; ebene Flaeche schraeg gesehen ~1e-5 m/px2, Gewaendeknick 0,05-0,1 m/px2); bestimmt nur, welche Fotospruenge das Modell erklaert und wo die Suche zur naechsten Modellkante endet",
+   "wirkung": "nur Messung (Streifenpruefung, Suchgrenze), keine Gestalt"
+  },
+  "tools/kante_signiert.py:ERKL_PX": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "02.12.2026: Fotosprung gilt als vom Modell erklaert, wenn die Modell-Unstetigkeit naeher als 2 px liegt (= KANTE_PX, Kantenaufloesung + Kamera-Restfehler)",
+   "wirkung": "nur Messung (Streifenpruefung)"
+  },
+  "tools/kante_signiert.py:FEHLT_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "02.12.2026 Synthetik B1 (tests/synth_3d_befund.py, Rundbogen im Foto, gerader Sturz im Modell): Kantenstueck mit mehr als der Haelfte Punkte ohne Fotokante (eng und weit) = Hinweis 'kante fehlt' (keine Zahl, Nutzer: unsicher -> kein Urteil); MEHRHEIT der Punkte",
+   "wirkung": "nur Messung (Zonenurteil 'kante fehlt' statt 'passt'), keine Gestalt"
+  },
+  "tools/kamera_profil.py:ECKE_ANTEIL": {
+   "klasse": "A",
+   "wert": 0.12,
+   "beleg": "02.12.2026 Synthetik tests/synth_kamera_profil.py: Bildecke = 12 % der Breite/Hoehe vom Eck; Tafel bis 0,45 der Halbbreite (deckt die Ecken) -> Verzeichnung am Rand max 0,49 px, bis 0,35 (Ecken leer) -> 1,26 px",
+   "wirkung": "nur Warnung/Feld ecken_ok im Kameraprofil"
   }
  },
  "weitere": [

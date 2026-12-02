@@ -59,11 +59,17 @@ def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe
     vis = teil_vis.astype(bool); fin = teil_fin.astype(bool)
     md = np.where(np.isfinite(modell_d), modell_d, np.inf).astype(np.float64); td = np.where(np.isfinite(teil_d), teil_d, np.inf).astype(np.float64)
     rand = np.zeros((H, W), bool); rin = np.zeros((H, W), bool); VY = np.zeros((H, W), np.float32); VX = np.zeros((H, W), np.float32)
+    tdp = np.pad(td, 1, constant_values=np.inf)
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         ys0, ys1 = max(0, -dy), H - max(0, dy); xs0, xs1 = max(0, -dx), W - max(0, dx)
         p = (slice(ys0, ys1), slice(xs0, xs1)); q = (slice(ys0 + dy, ys1 + dy), slice(xs0 + dx, xs1 + dx))
         dp = td[p]; dq = md[q]
-        hinten = ~np.isfinite(dq) | (dq > dp + np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(dp), dp, 0)))
+        # 02.12.2026 STEILE FLAECHE (Synthetik L1/G1: Laibung/Gewaendeseite fast von der Seite gesehen = 5-12 cm Tiefe je Pixel -> jede Nachbarflaeche galt als
+        # 'dahinter', Scheinkante, falsches 'zu klein' -1,4/-3,4 cm am RICHTIGEN Modell): Bezug = eigene Flaeche einen Pixel weiter fortgesetzt (Steigung aus dem
+        # Gegennachbarn im Teil), nur wenn die Flaeche nach hinten laeuft (Bezug nie kleiner als bisher -> keine neuen Kanten, nur Scheinkanten weg)
+        do = tdp[1 - dy + ys0: 1 - dy + ys1, 1 - dx + xs0: 1 - dx + xs1]
+        bezug = dp + np.maximum(np.where(np.isfinite(do) & np.isfinite(dp), dp - do, 0.0), 0.0)
+        hinten = ~np.isfinite(dq) | (dq > bezug + np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(dp), dp, 0)))
         rand[p] |= vis[p] & ~fin[q] & hinten
         if innen:
             st = vis[p] & fin[q] & np.isfinite(dq) & hinten; rin[p] |= st; VY[p] += st * dy; VX[p] += st * dx
@@ -83,8 +89,16 @@ def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe
     return ys[ok], xs[ok], ny[ok] / nn[ok], nx[ok] / nn[ok], ist_i[ok]
 
 
-def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT):
-    """-> (d_px, ok): d = Modellkante - Fotokante entlang der Aussennormalen [px] je Randpunkt (siehe Kopf), ok = klare Kante gefunden."""
+def _gueltig(t, grenze):
+    """grenze = (lim_innen, lim_aussen) [px] je Punkt oder None -> Maske (n, len(t)) der erlaubten Profilstellen."""
+    if grenze is None: return None
+    gi, ga = (np.asarray(g, np.float32)[:, None] for g in grenze)
+    return (t[None, :] >= -gi) & (t[None, :] <= ga)
+
+
+def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None):
+    """-> (d_px, ok): d = Modellkante - Fotokante entlang der Aussennormalen [px] je Randpunkt (siehe Kopf), ok = klare Kante gefunden.
+    grenze (02.12.2026, modell_grenzen): Suche nur bis zur Haelfte des Abstands zur naechsten ANDEREN Modellkante (Fotokante gehoert zur naechsten Modellkante)."""
     n = len(ys)
     if not n: return np.zeros(0), np.zeros(0, bool)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
@@ -95,8 +109,14 @@ def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN,
     P = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
     D = np.abs(np.gradient(P, schritt, axis=1))
     D[~np.isfinite(D)] = 0.0
-    k = np.argmax(D, axis=1); pk = D[np.arange(n), k]; med = np.median(D, axis=1)
-    ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & np.isfinite(P).all(1)
+    V = _gueltig(t, grenze)
+    if V is None:
+        k = np.argmax(D, axis=1); pk = D[np.arange(n), k]; med = np.median(D, axis=1); rand_ok = np.ones(n, bool)
+    else:
+        med = np.nanmedian(np.where(V, D, np.nan), axis=1); D = np.where(V, D, 0.0)
+        k = np.argmax(D, axis=1); pk = D[np.arange(n), k]
+        rand_ok = V[np.arange(n), np.clip(k - 1, 0, len(t) - 1)] & V[np.arange(n), np.clip(k + 1, 0, len(t) - 1)]
+    ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & np.isfinite(P).all(1) & rand_ok
     kk = np.clip(k, 1, len(t) - 2); a, b, c = D[np.arange(n), kk - 1], D[np.arange(n), kk], D[np.arange(n), kk + 1]
     den = a - 2 * b + c; sub = np.divide(0.5 * (a - c), den, out=np.zeros_like(den), where=np.abs(den) > 1e-9); sub = np.clip(sub, -0.5, 0.5)
     t_foto = t[kk] + sub * schritt                                               # Fotokante relativ zur Modellkante (+ = aussen)
@@ -177,10 +197,63 @@ STREIFEN_ANTEIL_MAX = 0.3   # Anteil Randpunkte je Richtung mit zweiter, gegenla
 STREIFEN_MIN_ABST_PX = 3.0  # Mindestabstand beider Sprungstellen [px] (kuerzer = dieselbe Kante, Unschaerfe)
 
 
-def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT):
+KNICK_REL = 0.3   # 02.12.2026: Knick im Modell = Tiefensteigung aendert sich um > 0,3 x Meter je Pixel je Pixel (Flaechen > ~17 Grad gegeneinander)
+ERKL_PX = 2.0     # Fotosprung gilt als vom Modell erklaert, wenn eine Modell-Unstetigkeit naeher als 2 px liegt
+
+
+def modell_sprung(modell_d, teil_fin, ys, xs, ny, nx, tt, m_px, schritt=SCHRITT, tiefe_abs=TIEFE_ABS, breit=True):
+    """02.12.2026 (Synthetik G1, Gewaende: Front + Seitenflaeche verschieden hell = zweiter gegenlaeufiger Sprung): je Profilstelle True, wenn das MODELL
+    dort (+-ERKL_PX) eine Unstetigkeit hat - Tiefensprung, Knick (Steigungswechsel > KNICK_REL x m_px) oder Teilgrenze. Solche Fotospruenge erklaert
+    das Modell selbst; nur unerklaerte zweite Spruenge sind Streifen-/Farbfugenverdacht."""
+    mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
+    md = np.where(np.isfinite(modell_d), modell_d, 1e4).astype(np.float32)
+    Z = cv2.remap(md, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    F = cv2.remap(teil_fin.astype(np.float32), mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0)
+    k = max(1, int(round(1.0 / schritt)))                                       # 1 px Abstand
+    n, L = Z.shape; S = np.zeros((n, L), bool)
+    if L > 2 * k:
+        d1 = Z[:, k:] - Z[:, :-k]                                                # Steigung je px
+        # Sprung UND Knick = Steigungswechsel (zweite Differenz); eine steile, aber ebene Flaeche (Fensterbank schraeg von oben, 5 cm je px) ist KEIN Sprung
+        # (Synthetik B1: sonst verschmolz die ganze Bank mit der eigenen Kante, die Suche nahm die staerkere Kante Bank->Glas, -3 cm am richtigen Modell)
+        d2 = np.abs(d1[:, k:] - d1[:, :-k])
+        S[:, k: k + d2.shape[1]] |= d2 > KNICK_REL * m_px
+    S[:, 1:] |= F[:, 1:] != F[:, :-1]
+    w = int(round(ERKL_PX / schritt))
+    if w and breit:
+        S = cv2.dilate(S.astype(np.uint8), np.ones((1, 2 * w + 1), np.uint8)) > 0
+    return S
+
+
+def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRITT, eigen_px=1.5):
+    """02.12.2026 NAECHSTE MODELLKANTE (Synthetik G1: Gewaende 0,15 m breit, Innenkante Rahmen->Glas ist staerker als die Aussenkante Rahmen->Wand und lag im
+    Suchfenster -> 'staerkster Gradient' nahm die falsche Kante, bis 10 cm Fehler am RICHTIGEN Modell). Wie bei modellbasierter Kantenverfolgung gehoert eine
+    Fotokante zur naechstgelegenen Modellkante: Suche nach innen/aussen nur bis zur Haelfte des Abstands zur naechsten ANDEREN Modell-Unstetigkeit
+    (Tiefensprung, Knick, Teilgrenze; modell_sprung). -> (lim_innen, lim_aussen) [px], mindestens eigen_px; ohne Nachbarkante = r_px."""
+    n = len(ys)
+    if not n: return np.zeros(0), np.zeros(0)
+    t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
+    S = modell_sprung(modell_d, teil_fin, ys, xs, ny, nx, t[None, :] + off[:, None], m_px, schritt, breit=False)
+    k1 = max(1, int(round(1.0 / schritt)))
+    S = cv2.dilate(S.astype(np.uint8), np.ones((1, 2 * k1 + 1), np.uint8)) > 0     # Treppenflackern schraeger Rasterkanten zu einem Uebergang
+    c = int(np.argmin(np.abs(t))); e = int(round(eigen_px / schritt)); L = len(t)
+
+    def naechste(R, tt_):                                                          # R: Profil von der Mitte weg; eigener Uebergang = erster Lauf ab der Mitte
+        R = R.copy(); R[:, :e + 1] = True
+        f = np.argmax(~R, axis=1); f = np.where((~R).any(1), f, R.shape[1])
+        andere = R & (np.arange(R.shape[1])[None, :] >= f[:, None])
+        hat = andere.any(1); j = np.argmax(andere, axis=1)
+        return np.where(hat, np.maximum(np.abs(tt_[np.minimum(j, len(tt_) - 1)]) / 2.0, eigen_px), r_px)
+
+    gi = naechste(S[:, c::-1], t[c::-1]); ga = naechste(S[:, c:], t[c:])
+    return gi.astype(np.float64), ga.astype(np.float64)
+
+
+def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, modell=None):
     """02.12.2026 STREIFENPRUEFUNG (Synthetik Stufe A, Farbfuge): eine echte Stufenkante hat EINEN Helligkeitssprung am Rand; eine gemalte Fuge/Schlitz
     hat ZWEI gegenlaeufige Spruenge im Fenster. -> je Randpunkt True, wenn innerhalb +-r_px ein zweiter gegenlaeufiger Sprung liegt (>= STREIFEN_MIN_ABST_PX).
-    Konservativ: echte Doppelkanten (Gesims-Profil) gelten auch als Verdacht -> dann kein Urteil statt einer Zahl."""
+    02.12. nachmittags: Spruenge an Stellen, an denen das MODELL selbst eine Unstetigkeit hat (modell_sprung), zaehlen nicht (Gewaende, Gesims-Profil
+    MIT Modellprofil); unerklaerte Doppelspruenge bleiben Verdacht -> kein Urteil statt einer Zahl."""
     n = len(ys)
     if not n: return np.zeros(0, bool)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
@@ -194,9 +267,15 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
     thr = np.maximum(grad_min, peak_k * np.maximum(med, 1e-6))
     lok = (A >= np.roll(A, 1, 1)) & (A >= np.roll(A, -1, 1)) & (A > thr[:, None])
     lok[:, 0] = False; lok[:, -1] = False
+    erkl = None
+    if modell is not None:                                                       # 02.12.: vom Modell erklaerte Spruenge (eigene Gegenkante, Knick) zaehlen nicht
+        modell_d, teil_fin, m_px = modell
+        erkl = modell_sprung(modell_d, teil_fin, ys, xs, ny, nx, tt, m_px, schritt)
+    haupt = np.argmax(np.where(lok, A, -1.0), axis=1)
     verdacht = np.zeros(n, bool)
     for i in range(n):
         idx = np.nonzero(lok[i])[0]
+        if erkl is not None: idx = idx[(idx == haupt[i]) | ~erkl[i, idx]]
         if len(idx) < 2: continue
         vorz = np.sign(G[i, idx]); tp = t[idx]
         gegen = vorz[:, None] != vorz[None, :]
@@ -223,7 +302,7 @@ WEIT_FAKTOR = 3.0   # 02.12.2026 GROB-FEIN: zweite Suche +- 3 x Suchfenster (0,4
 WEIT_SEKTOR_MIN = 5 # gefundene Punkte im Normalen-Sektor, sonst Kantenrichtung (hell->dunkel) aus allen gefundenen Aussenpunkten
 
 
-def profil_signiert(gray, ys, xs, ny, nx, r_px, vorz=None, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT):
+def profil_signiert(gray, ys, xs, ny, nx, r_px, vorz=None, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None):
     """Wie profil_versatz, zusaetzlich Vorzeichen des Gradienten an der Fotokante (+1 = nach aussen heller). vorz (je Punkt +-1 oder 0 = egal):
     nur Spitzen dieses Vorzeichens zaehlen (Grob-Fein: die gesuchte Fotokante hat dieselbe Hell/Dunkel-Richtung wie die gefundenen Nachbarn).
     -> (d_px, ok, vz)."""
@@ -236,17 +315,20 @@ def profil_signiert(gray, ys, xs, ny, nx, r_px, vorz=None, peak_k=PEAK_K, grad_m
     g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 0.8)
     P = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
     G = np.gradient(P, schritt, axis=1); fin = np.isfinite(G).all(1); G[~np.isfinite(G)] = 0.0
-    A = np.abs(G); med = np.median(A, axis=1)
+    A = np.abs(G); V = _gueltig(t, grenze)
+    med = np.median(A, axis=1) if V is None else np.nanmedian(np.where(V, A, np.nan), axis=1)
+    if V is not None: A = np.where(V, A, 0.0)
     if vorz is not None:
         v = np.asarray(vorz, float)[:, None]; A = np.where((v == 0) | (np.sign(G) == v), A, 0.0)
     k = np.argmax(A, axis=1); pk = A[np.arange(n), k]
-    ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & fin
+    rand_ok = np.ones(n, bool) if V is None else (V[np.arange(n), np.clip(k - 1, 0, len(t) - 1)] & V[np.arange(n), np.clip(k + 1, 0, len(t) - 1)])
+    ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & fin & rand_ok
     kk = np.clip(k, 1, len(t) - 2); a, b, c = A[np.arange(n), kk - 1], A[np.arange(n), kk], A[np.arange(n), kk + 1]
     den = a - 2 * b + c; sub = np.divide(0.5 * (a - c), den, out=np.zeros_like(den), where=np.abs(den) > 1e-9); sub = np.clip(sub, -0.5, 0.5)
     return (-(t[kk] + sub * schritt)).astype(np.float64), ok, np.sign(G[np.arange(n), k])
 
 
-def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR, sektor=FORM_SEKTOR_GRAD):
+def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR, sektor=FORM_SEKTOR_GRAD, grenze=None):
     """02.12.2026 GROB-FEIN (Synthetik FK1: Kegel-Modell gegen Kuppel-Foto, Hoehe 1 m: Fotokante bis 0,29 m ausserhalb des Fensters +-0,15 m ->
     24 % der Aussenkante 'ohne Kante', Formfit sah nur die Enden -> 'form passt'). Aussenpunkte ohne Kante im engen Fenster werden im weiten Fenster
     (+- weit_faktor x r_px) erneut gesucht, nur Spitzen mit derselben Hell/Dunkel-Richtung wie die gefundenen Punkte desselben Normalen-Sektors.
@@ -254,7 +336,8 @@ def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR
     d2, ok2, weit = d.copy(), ok.copy(), np.zeros(len(d), bool)
     such = aussen & ~ok; gef = aussen & ok
     if not such.any() or gef.sum() < 20: return d2, ok2, weit
-    _, _, vz = profil_signiert(gray, ys[gef], xs[gef], ny[gef], nx[gef], r_px)
+    ge = None if grenze is None else (np.minimum(grenze[0], r_px)[gef], np.minimum(grenze[1], r_px)[gef])
+    _, _, vz = profil_signiert(gray, ys[gef], xs[gef], ny[gef], nx[gef], r_px, grenze=ge)
     ang = np.degrees(np.arctan2(ny, nx)); sek = np.floor((ang + 180.0) / sektor).astype(int) % int(round(360.0 / sektor))
     v_alle = np.sign(np.sum(vz)) or 1.0
     soll = np.full(len(d), v_alle)
@@ -262,9 +345,46 @@ def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR
         m_ = sek[gef] == s_
         if m_.sum() >= WEIT_SEKTOR_MIN: soll[sek == s_] = np.sign(np.sum(vz[m_])) or v_alle
     i_ = np.flatnonzero(such)
-    dw, okw, _ = profil_signiert(gray, ys[i_], xs[i_], ny[i_], nx[i_], weit_faktor * r_px, vorz=soll[i_])
+    gr = None if grenze is None else (grenze[0][i_], grenze[1][i_])
+    dw, okw, _ = profil_signiert(gray, ys[i_], xs[i_], ny[i_], nx[i_], weit_faktor * r_px, vorz=soll[i_], grenze=gr)
     d2[i_[okw]] = dw[okw]; ok2[i_[okw]] = True; weit[i_[okw]] = True
     return d2, ok2, weit
+
+
+FEHLT_MAX = 0.5   # 02.12.2026: Kantenstueck, dessen Punkte zu mehr als der Haelfte weder eng noch weit eine Fotokante haben = Hinweis 'kante fehlt'
+
+
+def _richtung_von(ny, nx):
+    senk = np.abs(ny) >= np.abs(nx)
+    return np.where(senk, np.where(ny < 0, 0, 1), np.where(nx < 0, 2, 3))      # 0 oben, 1 unten, 2 links, 3 rechts
+
+
+def stuecke_je_richtung(ys, xs, ny, nx, d, gef, shape, m_px, n_min=JE_RICHTUNG_MIN, sektor=FORM_SEKTOR_GRAD, streifen=None):
+    """02.12.2026 KANTENSTUECK (Synthetik B1: Rundbogen im Foto, gerader Sturz im Modell - der Median je Richtung ueber die ganze Wand (7 m Kante) ueberdeckt
+    den 1,2 m langen Sturz, Urteil 'passt'). Stueck = gleiche Modell-Normalenrichtung (8 Sektoren) + raeumlich zusammenhaengend (wie form_segmente).
+    d/gef = eng UND weit gefundene Kanten (grob_fein). Je Richtung das Stueck mit dem groessten |Median|; Stuecke mit mehr als FEHLT_MAX ohne Kante
+    werden gezaehlt (fehlt_max = groesster Fehlanteil), aber nicht als Zahl gewertet. -> {richtung: {d_m, n, fehlt, fehlt_max}}"""
+    namen = ("oben", "unten", "links", "rechts"); out = {}
+    if len(ys) < n_min: return out
+    ang = np.degrees(np.arctan2(ny, nx)); sek = np.floor((ang + 180.0) / sektor).astype(int) % int(round(360.0 / sektor))
+    H, W = shape
+    for s_ in np.unique(sek):
+        i_ = np.flatnonzero(sek == s_)
+        if len(i_) < n_min: continue
+        M_ = np.zeros((H, W), np.uint8); M_[ys[i_], xs[i_]] = 1
+        nlab, L = cv2.connectedComponents(cv2.dilate(M_, np.ones((5, 5), np.uint8)))
+        lab = L[ys[i_], xs[i_]]
+        for l_ in range(1, nlab):
+            j_ = i_[lab == l_]
+            if len(j_) < n_min: continue
+            r = namen[int(np.bincount(_richtung_von(ny[j_], nx[j_]), minlength=4).argmax())]
+            g_ = gef[j_]; fehlt = float(1.0 - g_.mean()); e = out.setdefault(r, {"d_m": None, "n": 0, "fehlt": None, "fehlt_max": 0.0})
+            e["fehlt_max"] = round(max(e["fehlt_max"], fehlt), 3)
+            if fehlt > FEHLT_MAX or g_.sum() < n_min: continue
+            if streifen is not None and float(streifen[j_][g_].mean()) > STREIFEN_ANTEIL_MAX: continue   # Farbfuge: auch im Stueck keine Zahl
+            dm = float(np.median(d[j_][g_])) * m_px
+            if e["d_m"] is None or abs(dm) > abs(e["d_m"]): e.update(d_m=round(dm, 4), n=int(g_.sum()), fehlt=round(fehlt, 3))
+    return out
 
 
 def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False):
@@ -278,7 +398,8 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
         sel = np.linspace(0, len(ys) - 1, max_rand).astype(int); ys, xs, ny, nx, ii = ys[sel], xs[sel], ny[sel], nx[sel], ii[sel]
     z = float(np.median(teil_d[ys, xs])); m_px = z / float(f_px)
     r_px = float(np.clip(r_m / max(m_px, 1e-9), R_PX_MIN, R_PX_MAX))
-    d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px)
+    gi, ga = modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, WEIT_FAKTOR * r_px, m_px)   # 02.12.: Fotokante gehoert zur naechsten Modellkante
+    d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px, grenze=(np.minimum(gi, r_px), np.minimum(ga, r_px)))
     P = dict(ys=ys, xs=xs, ny=ny, nx=nx, d=d, ok=ok) if punkte else None
     out = dict(n_rand=int(len(ys)), n=int(ok.sum()), anteil=round(float(ok.mean()), 3), tiefe_m=round(z, 3), m_je_px=round(m_px, 5), px_je_m=round(1.0 / max(m_px, 1e-9), 2),
                r_px=round(r_px, 2), schaerfe=(lambda s: None if s is None else round(s, 2))(schaerfe(gray, teil_vis.astype(bool))))
@@ -293,11 +414,13 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if ii.sum() >= 20: out.update(n_innen_rand=int(ii.sum()), innen_ohne_kante=round(float(1.0 - ok[ii].mean()), 3))
     if (~ii).sum() >= 20: out["aussen_ohne_kante"] = round(float(1.0 - ok[~ii].mean()), 3)
     fg = formprofil(ys[oa], xs[oa], d[oa]); out.update({"form_c_px_ganz": fg["form_c_px"]} if fg else {})
-    d2, ok2, weit = grob_fein(gray, ys, xs, ny, nx, d, ok, ~ii, r_px)          # 02.12.: Form auch, wenn die Fotokante ausserhalb des engen Fensters liegt
+    d2, ok2, weit = grob_fein(gray, ys, xs, ny, nx, d, ok, ~ii, r_px, grenze=(gi, ga))          # 02.12.: Form auch, wenn die Fotokante ausserhalb des engen Fensters liegt
     oa2 = ok2 & ~ii
     if (~ii).sum() >= 20: out["aussen_weit_anteil"] = round(float(weit[~ii].mean()), 3)
     out.update(form_segmente(ys[oa2], xs[oa2], ny[oa2], nx[oa2], d2[oa2], teil_fin.shape))
-    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, streifen_verdacht(gray, ys, xs, ny, nx, r_px))
+    stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px))
+    out["je_richtung_stueck"] = stuecke_je_richtung(ys, xs, ny, nx, d2, ok2, teil_fin.shape, m_px, streifen=stf)   # 02.12.: lokales Stueck statt nur Richtungsmedian
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf)
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
@@ -339,9 +462,26 @@ def _richtungs_urteil(je, gut, kf):
         u = "passt"
         if abs(D) > S and mh >= MEHRHEIT: u = "zu klein" if D < 0 else "zu gross"
         res[name] = dict(urteil=u, d_m=round(D, 4), schwelle_m=round(S, 4), n_fotos=len(d))
-    ausschlag = [(abs(v["d_m"]), n, v) for n, v in res.items() if v and v["urteil"] != "passt"]
+    for name in ("oben", "unten", "links", "rechts"):                       # 02.12.: schlechtestes Kantenstueck je Richtung (Synthetik B1)
+        st = [(je[f].get("je_richtung_stueck") or {}).get(name) for f in gut]; st = [x for x in st if x]
+        if not st: continue
+        fehlt = [x for x in st if (x.get("fehlt_max") or 0) > FEHLT_MAX]
+        vals = [(x["d_m"], je[f]["m_je_px"]) for f in gut for x in [(je[f].get("je_richtung_stueck") or {}).get(name)] if x and x.get("d_m") is not None]
+        hinweis = dict(stueck_fehlt_fotos=len(fehlt)) if len(fehlt) >= MIN_FOTOS and len(fehlt) >= MEHRHEIT * len(st) else {}
+        if len(vals) >= MIN_FOTOS:
+            d = np.array([v for v, _ in vals]); mpx = float(np.median([m for _, m in vals]))
+            D = float(np.median(d)); se = 1.4826 * float(np.median(np.abs(d - D))) / np.sqrt(len(d))
+            S = max(KANTE_PX * mpx, float(kf(len(d))) * se); sg = np.sign(D) if D else 0.0
+            mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
+            if abs(D) > S and mh >= MEHRHEIT and (res.get(name) is None or res[name]["urteil"] == "passt" or abs(D) > abs(res[name]["d_m"])):
+                res[name] = dict(urteil="zu klein" if D < 0 else "zu gross", d_m=round(D, 4), schwelle_m=round(S, 4), n_fotos=len(d), stueck=True, **hinweis)
+                continue
+        if hinweis:
+            res[name] = dict(res.get(name) or dict(urteil="kein Urteil", d_m=None, n_fotos=0), **hinweis)
+    ausschlag = [(abs(v["d_m"]), n, v) for n, v in res.items() if v and v["urteil"] in ("zu klein", "zu gross")]
     if ausschlag:
         _, n, v = max(ausschlag, key=lambda t: t[0]); return v["urteil"], v["d_m"], res
+    if any(v and v.get("stueck_fehlt_fotos") for v in res.values()): return "kante fehlt", None, res   # Modellkante ohne Fotokante (Hinweis, keine Zahl)
     if any(v and v["urteil"] == "passt" for v in res.values()): return "passt", None, res
     return "kein Urteil", None, res
 
@@ -385,7 +525,7 @@ def urteil(je, praez_recall=None, k_se=None):
         out["urteil_gesamtmedian"] = u                                      # alter Wert bleibt sichtbar (nicht maszgeblich)
         u = u_r
         D = d_r if d_r is not None else D
-        if u_r == "kein Urteil": D = float("nan")                           # kein alter Gesamtwert als Ersatz (Farbfuge wuerde sonst durchrutschen)
+        if u_r in ("kein Urteil", "kante fehlt"): D = float("nan")                           # kein alter Gesamtwert als Ersatz (Farbfuge wuerde sonst durchrutschen)
     return dict(out, urteil=u, d_m=(round(D, 4) if D == D else None), d_px=round(float(np.median(dp)), 2), mad_m=round(mad, 4), schwelle_m=round(S, 4), m_je_px=round(mpx, 5),
                 mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, k_se=round(k_d, 3), MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
 
