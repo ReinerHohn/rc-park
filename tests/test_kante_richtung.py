@@ -50,6 +50,18 @@ def pruef(name, ist, soll, fehler):
     if ist is None or abs(ist - soll) > TOL:
         fehler.append(f"{name}: erwartet {soll:+.3f} m, gemessen {ist}")
 
+
+def fenster_szene(oeff_wahr, oeff_modell, seed=9):
+    rng = np.random.default_rng(seed)
+    loch_w = maske_poly(proj(rechteck(*oeff_wahr)))
+    g = np.full((H, W), 120.0); g[loch_w] = 40.0
+    g = np.clip(cv2.GaussianBlur(g, (0, 0), 1.0) + rng.normal(0, 3.0, (H, W)), 0, 255).astype(np.uint8)
+    wand = maske_poly(proj(rechteck(-4.0, 4.0, 0.5, 3.0)))
+    loch_m = maske_poly(proj(rechteck(*oeff_modell)))
+    teil = wand & ~loch_m
+    td = np.where(teil, Z0, 0.0).astype(np.float32); md = np.where(teil, Z0, 12.0).astype(np.float32)
+    return KS.messen(g, teil, teil, td, md, F, punkte=False)
+
 def main():
     fehler = []
     band = (2.0, 4.0, 1.0, 2.0)
@@ -82,6 +94,20 @@ def main():
     rf = szene(rechteck(*band), rechteck(*band), kontrast=0, streifen=rechteck(2.0, 4.0, 2.10, 2.16))
     if rf["je_richtung"]["oben"]["d_m"] is not None: fehler.append(f"Farbfuge: Zahl {rf['je_richtung']['oben']['d_m']} statt kein Urteil")
     if rf["je_richtung"]["oben"]["streifen_anteil"] < 0.5: fehler.append("Farbfuge: Streifenpruefung schlaegt nicht an")
+    # Zonenurteil ueber mehrere Fotos (Umstellung urteil(): Richtungsurteil maszgeblich)
+    import kante_signiert as _KS
+    def zone(sh):
+        return {f"f{i}": szene(rechteck(2.0, 4.0, 1.0, 2.0 + sh), rechteck(*band), seed=sd) for i, sd in enumerate((1, 2, 3, 4, 5))}
+    for sh, soll in ((-0.10, "zu gross"), (0.0, "passt"), (+0.10, "zu klein")):
+        u = _KS.urteil(zone(sh)).get("urteil")
+        if u != soll: fehler.append(f"Zonenurteil Band {sh:+.2f}: erwartet {soll}, bekam {u}")
+    uf = _KS.urteil({f"f{i}": szene(rechteck(2.0, 4.0, 1.0, 2.0), rechteck(2.0, 4.0, 1.0, 2.0), kontrast=0, streifen=rechteck(2.0, 4.0, 2.10, 2.16), seed=s) for i, s in enumerate((1, 2, 3, 4, 5))})
+    if uf.get("urteil") != "kein Urteil": fehler.append(f"Zonenurteil Farbfuge: erwartet kein Urteil, bekam {uf.get('urteil')} ({uf.get('d_m')})")
+    # Fenster-Laibung links (Loch in Wand): Richtung 'rechts' misst die verschobene Laibung, Vorzeichen Modell minus Foto
+    for dx in (-0.05, +0.05, +0.10):
+        rw = fenster_szene((2.0, 3.0, 1.0, 2.0), (2.0 + dx, 3.0, 1.0, 2.0))
+        v = rw["je_richtung"]["rechts"]["d_m"]
+        if v is None or abs(v - dx) > TOL: fehler.append(f"Fenster-Laibung links dx={dx:+.2f}: erwartet {dx:+.3f}, gemessen {v}")
     print("\n".join(fehler) if fehler else "OK je Kantenrichtung (Band, Kreis, Giebel, kein Urteil bei Unsicherheit)")
     return 1 if fehler else 0
 

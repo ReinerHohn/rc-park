@@ -272,6 +272,29 @@ def gute_fotos(je):
     return sorted(best[:max(MIN_FOTOS, (len(ff) + 1) // 2)])
 
 
+def _richtungs_urteil(je, gut, kf):
+    """02.12.2026 UMSTELLUNG (Synthetik A1/D2): Urteil je Kantenrichtung statt aus dem Gesamtmedian (der mittelt gegenlaeufige Kanten weg).
+    Je Richtung wie urteil() (Median ueber gute Fotos, Schwelle aus KANTE_PX/SE, Mehrheit); Zone: 'zu klein'/'zu gross' wenn eine Richtung
+    so urteilt (groesste |d| gewinnt), sonst 'passt' wenn mindestens eine Richtung passt, sonst 'kein Urteil'. -> (urteil, d_m_richtung, je_richtung_urteil)."""
+    res = {}
+    for name in ("oben", "unten", "links", "rechts"):
+        vals = [(je[f]["je_richtung"][name]["d_m"], je[f]["m_je_px"]) for f in gut
+                if (je[f].get("je_richtung") or {}).get(name, {}).get("d_m") is not None]
+        if len(vals) < MIN_FOTOS: res[name] = None; continue
+        d = np.array([v for v, _ in vals]); mpx = float(np.median([m for _, m in vals]))
+        D = float(np.median(d)); mad = float(np.median(np.abs(d - D))); se = 1.4826 * mad / np.sqrt(len(d))
+        S = max(KANTE_PX * mpx, float(kf(len(d))) * se); sg = np.sign(D) if D else 0.0
+        mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
+        u = "passt"
+        if abs(D) > S and mh >= MEHRHEIT: u = "zu klein" if D < 0 else "zu gross"
+        res[name] = dict(urteil=u, d_m=round(D, 4), schwelle_m=round(S, 4), n_fotos=len(d))
+    ausschlag = [(abs(v["d_m"]), n, v) for n, v in res.items() if v and v["urteil"] != "passt"]
+    if ausschlag:
+        _, n, v = max(ausschlag, key=lambda t: t[0]); return v["urteil"], v["d_m"], res
+    if any(v and v["urteil"] == "passt" for v in res.values()): return "passt", None, res
+    return "kein Urteil", None, res
+
+
 def urteil(je, praez_recall=None, k_se=None):
     """je {foto: groesse-dict aus messen()} (+ optional {foto: (praez, recall)}) -> dict(urteil 'zu klein'|'zu gross'|'passt'|'kein Urteil', d_m, d_px, schwelle_m,
     mehrheit, n_gut, fotos_gut, je_foto {foto: d_m}, r_durch_p). Vorzeichen: - = Modell kleiner als Foto."""
@@ -305,7 +328,14 @@ def urteil(je, praez_recall=None, k_se=None):
         Lm = float(np.median(ll)); sl = float(kf(len(ll))) * 1.4826 * float(np.median(np.abs(ll - Lm))) / np.sqrt(len(ll)); ml = float(np.mean(ll > 0))
         out.update(loch_anteil=round(Lm, 3), loch_schwelle=round(sl, 3), loch_mehrheit=round(ml, 3), loch_n=len(ll),
                    loch_urteil=("loch" if Lm > max(sl, LOCH_MIN) and ml >= MEHRHEIT else "kein loch"))
-    return dict(out, urteil=u, d_m=round(D, 4), d_px=round(float(np.median(dp)), 2), mad_m=round(mad, 4), schwelle_m=round(S, 4), m_je_px=round(mpx, 5),
+    u_r, d_r, je_r = _richtungs_urteil(je, gut, kf)                       # 02.12.: Urteil je Richtung (Gesamtmedian ist blind bei gegenlaeufigen Kanten)
+    out["je_richtung_urteil"] = je_r
+    if all(je[f].get("je_richtung") for f in gut):                          # neue Fotos: Richtungsurteil ist MASSGEBLICH
+        out["urteil_gesamtmedian"] = u                                      # alter Wert bleibt sichtbar (nicht maszgeblich)
+        u = u_r
+        D = d_r if d_r is not None else D
+        if u_r == "kein Urteil": D = float("nan")                           # kein alter Gesamtwert als Ersatz (Farbfuge wuerde sonst durchrutschen)
+    return dict(out, urteil=u, d_m=(round(D, 4) if D == D else None), d_px=round(float(np.median(dp)), 2), mad_m=round(mad, 4), schwelle_m=round(S, 4), m_je_px=round(mpx, 5),
                 mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, k_se=round(k_d, 3), MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
 
 

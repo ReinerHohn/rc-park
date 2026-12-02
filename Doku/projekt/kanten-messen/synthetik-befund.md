@@ -27,12 +27,15 @@ Alle Werte sind Versatz in Metern, Wahrheit = bekannte Verschiebung bzw. 0.
 | C7 | Kontrast | Band 8 Grauwerte mit Textur | Zahlen bis 1,9 cm daneben, ohne Warnung | gefaehrlichster Befund, offen |
 | D1 | Kreis | Radius +-5/+10 cm | -0,050 / +0,050 / +0,101 m (richtig) | Gesamtmedian funktioniert nur bei gleichsinniger Verschiebung |
 | D2 | Giebel | Spitze +10 cm | Gesamtmedian 0,0075 m, Schenkel 0,033 m (Erwartung 0,033) | Richtungsmedian noetig |
+| F1 | Fenster | Laibung links -0,05 / +0,05 / +0,10 m | je Richtung rechts: -0,046 / +0,054 / +0,101 m (richtig); Gesamtmedian blind | je Richtung behebt es auch am Loch |
+| U1 | Zone | 5 Fotos, Band -0,10 / 0 / +0,10 m | Zonenurteil zu gross / passt / zu klein (richtig); Gesamtmedian 'passt' | Urteil in urteil() auf Richtungsurteil umgestellt |
+| U2 | Zone | 5 Fotos, Farbfuge ohne Geometrie | kein Urteil (vorher 'zu klein' -0,099 m) | Streifenpruefung wirkt auch im Zonenurteil |
 | K1 | Kalibrierung | Selbsttest 8 synthetische Fotos | f 1500,05 / 1499,96 px, k1 0,0996, RMS 0,05 px | Kalibrierprogramm rechnet richtig |
 
 ## Lücken (nicht getestet)
 - **Formklassen** (Kegel, Kugel, Schirm, Gesims-Profil): nicht getestet, vom Nutzer als Testobjekt in Frage gestellt.
-- **Fenster und Gewaende** (Innenkanten, Laibungstiefe): nicht getestet, nicht im Objektsatz.
-- **Umstellung der Verbraucher** auf `je_richtung`: nicht umgestellt, Zahlen in Tor und Urteil unveraendert.
+- **Fenster und Gewaende:** Laibungslage (links) getestet (F1). Laibungstiefe, Gewaende-Profil und Fensterbogen nicht getestet.
+- **Umstellung der Verbraucher:** urteil() (alle Werkzeuge, die urteil() aus kante_signiert nutzen) urteilt jetzt je Richtung. Direkte Lesereien von `d_m` in anderen Werkzeugen sind nicht einzeln geprueft.
 - **Handykalibrierung mit echten Fotos:** Gitter noch nicht gedruckt/gemessen; Kalibrierprogramm steht bereit.
 - **Textur am echten Gebaeude:** Synthetische Wand ist glatt bis auf den getesteten Rauschanteil.
 - **Mehrere Sichtwinkel und Doppelkanten:** Streifenpruefung ist konservativ (echtes Gesims-Profil = kein Urteil).
@@ -43,6 +46,6 @@ Alle Werte sind Versatz in Metern, Wahrheit = bekannte Verschiebung bzw. 0.
 - Linse: Brennweite aus EXIF, Verzeichnung durch Gitternetz-Kalibrierung.
 
 ## Reproduzieren
-- Band, Verzeichnung, Pose, Rauschen, Schatten, Textur: `tools/`-unabhaengig im Scratchpad der Sitzung (`stufe_b.py`, `stufe_c.py`, `stufe_c2.py`, `stufe_d.py`), Messfunktion aus `tools/kante_signiert.py`.
-- Regression: `tests/test_kante_richtung.py` (Band, Kreis, Giebel, Farbfuge, unsicherer Kontrast).
+- Band, Verzeichnung, Pose, Rauschen, Schatten, Textur: `tools/`-unabhaengig im Scratchpad der Sitzung (`stufe_b.py`, `stufe_c.py`, `stufe_c2.py`, `stufe_d.py`, `fenster_test.py`, `zone_urteil.py`), Messfunktion aus `tools/kante_signiert.py`.
+- Regression: `tests/test_kante_richtung.py` (Band, Kreis, Giebel, Farbfuge, unsicherer Kontrast, Zonenurteil, Fenster-Laibung).
 - Kalibrierung: `kalibrieren.py` + `synth_schach.py` (Selbsttest).
