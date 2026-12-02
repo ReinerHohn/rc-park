@@ -2835,6 +2835,12 @@
    "wert": 0.12,
    "beleg": "02.12.2026 Synthetik tests/synth_kamera_profil.py: Bildecke = 12 % der Breite/Hoehe vom Eck; Tafel bis 0,45 der Halbbreite (deckt die Ecken) -> Verzeichnung am Rand max 0,49 px, bis 0,35 (Ecken leer) -> 1,26 px",
    "wirkung": "nur Warnung/Feld ecken_ok im Kameraprofil"
+  },
+  "tools/kante_signiert.py:WIRK_MIN_PX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "02.12.2026 Synthetik W1 (tests/synth_3d_befund.py): Richtung zaehlt fuer die Wirkprobe nur, wenn die Probe >= 0,5 px Versatz bewirkt (Unterpixel-Kante ~0,15 px genau, test_groesse_bauteile); Gewaende konvergiert 0,04->0,095 und 0,16->0,104 (wahr 0,10), Laibungstiefe 'unmessbar'",
+   "wirkung": "nur Schaetzung (wirkprobe_schaetzung), keine Gestalt"
   }
  },
  "weitere": [

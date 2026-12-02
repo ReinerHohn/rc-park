@@ -5,7 +5,8 @@ Faelle (Aufruf: python synth_3d_befund.py [M1 V1 L1 G1 B1]):
   V1 Verzeichnung: Kuppel/Kegel am Bildrand, k1 -0,10: entzerrt richtig / gar nicht / k1 um 0,01 falsch
   L1 Laibungstiefe: Fenster 1,2 x 1,6 m, Laibung wahr 0,35 m, Modell 0,25/0,35/0,45 m, 5 Standpunkte
   G1 Gewaende: Rahmen 0,15 m breit, wahr 0,10 m vor der Wand, Modell 0,05/0,10/0,15 m, 5 Standpunkte
-  B1 Fensterbogen: Foto Rundbogen, Modell Rundbogen (richtig) / gerader Sturz in Kaempferhoehe bzw. Scheitelhoehe (falsch)"""
+  B1 Fensterbogen: Foto Rundbogen, Modell Rundbogen (richtig) / gerader Sturz in Kaempferhoehe bzw. Scheitelhoehe (falsch)
+  W1 Wirkprobe-Eichung: Gewaende-Ausladung und Laibungstiefe aus Modell und Modell+delta (kante_signiert.wirkprobe_schaetzung)"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
@@ -109,6 +110,40 @@ def fall_B1():
         print(f"  {lab:20s}: {kurz(u)}")
 
 
+
+
+# ---- W1: Wirkprobe (Eichung) fuer Tiefen: Gewaende-Ausladung und Laibungstiefe ----
+def wirk(foto_p, modell_fn, p0, delta, teil, staende, ziel=(0.0, 0.0, Z0)):
+    paare = {}
+    for i, X in enumerate(staende):
+        kam = S.Kamera(C=(X, 0.0, 0.0), ziel=ziel)
+        paare[f"f{i}"] = (S.messen(foto_p, modell_fn(p0), kam, teil, seed=i), S.messen(foto_p, modell_fn(p0 + delta), kam, teil, seed=i))
+    return KS.wirkprobe_schaetzung(paare, delta)
+
+
+def fall_W1():
+    print("W1 Wirkprobe-Eichung (Modell + delta rendern, Empfindlichkeit je Foto/Richtung, kleinste Quadrate)")
+    st = (-4.0, -2.0, 0.0, 2.0, 4.0)
+    fp = fenster(0.35, gewaende=0.10)
+    for p0 in (0.05, 0.10, 0.15):
+        w = wirk(fp, lambda g: fenster(0.35, gewaende=g), p0, 0.03, "gewaende", st)
+        print(f"  Gewaende wahr 0,10, Modell {p0:.2f}: {w} -> geschaetzt {None if w['korrektur_m'] is None else round(p0 + w['korrektur_m'], 3)}")
+    print("  Konvergenz (Schleife: Modell <- Modell + Korrektur, Abbruch |Korrektur| < 2 SE):")
+    for p0 in (0.04, 0.16):
+        p_, weg = p0, [p0]
+        for _ in range(5):
+            w = wirk(fp, lambda g: fenster(0.35, gewaende=g), p_, 0.03, "gewaende", st)
+            if w["korrektur_m"] is None: break
+            p_ = round(p_ + w["korrektur_m"], 4); weg.append(p_)
+            if abs(w["korrektur_m"]) < 2 * (w["se_m"] or 0): break
+        print(f"    Start {p0:.2f}: {weg} (wahr 0,10)")
+    fp = fenster(0.35)
+    for t0 in (0.25, 0.45):
+        for teil in ("laibung", "wand"):
+            w = wirk(fp, lambda t: fenster(t), t0, 0.05, teil, st)
+            print(f"  Laibung wahr 0,35, Modell {t0:.2f}, Teil {teil}: {w}")
+
+
 if __name__ == "__main__":
-    faelle = sys.argv[1:] or ["M1", "V1", "L1", "G1", "B1"]
+    faelle = sys.argv[1:] or ["M1", "V1", "L1", "G1", "B1", "W1"]
     for f in faelle: globals()["fall_" + f]()

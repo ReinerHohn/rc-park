@@ -530,6 +530,32 @@ def urteil(je, praez_recall=None, k_se=None):
                 mehrheit=round(mh, 3), konstanten=dict(KANTE_PX=KANTE_PX, K_SE=K_SE, k_se=round(k_d, 3), MEHRHEIT=round(MEHRHEIT, 3), N_MIN=N_MIN))
 
 
+WIRK_MIN_PX = 0.5   # 02.12.2026: Richtung zaehlt fuer die Wirkprobe nur, wenn die Probe-Verschiebung dort >= 0,5 px Kantenversatz bewirkt
+
+
+def wirkprobe_schaetzung(paare, delta):
+    """02.12.2026 EICHUNG PER WIRKPROBE (Nutzer: "pro Foto den gemessenen Kantenversatz vor und nach dem Update gegen die Verschiebung des Modells",
+    Synthetik G1/L1: Tiefe zeigt sich nur in Schraegsicht, je Foto und Kante mit anderem Vorzeichen/Betrag). Generisch fuer JEDEN Bauparameter:
+    paare = {foto: (messen(Modell mit Parameter p), messen(Modell mit p + delta))}. Je Foto und Richtung (je_richtung, sonst je_richtung_stueck):
+    Empfindlichkeit s = (d_probe - d_basis) / delta [m Versatz je m Parameter]; Schaetzung Delta = -sum(s d) / sum(s^2) ueber alle (Foto, Richtung) mit
+    |s delta| >= WIRK_MIN_PX px. -> dict(korrektur_m, se_m, n, urteil 'messbar'/'unmessbar') ; Parameter_neu = p + korrektur_m."""
+    S, D = [], []
+    for f, (b, pr) in paare.items():
+        if not b or not pr: continue
+        mpx = b.get("m_je_px") or pr.get("m_je_px")
+        for feld in ("je_richtung", "je_richtung_stueck"):
+            for r in ("oben", "unten", "links", "rechts"):
+                vb = ((b.get(feld) or {}).get(r) or {}).get("d_m"); vp = ((pr.get(feld) or {}).get(r) or {}).get("d_m")
+                if vb is None or vp is None or not mpx: continue
+                s_ = (vp - vb) / delta
+                if abs(s_ * delta) >= WIRK_MIN_PX * mpx: S.append(s_); D.append(vb)
+            if S and feld == "je_richtung": break
+    if len(S) < MIN_FOTOS: return dict(urteil="unmessbar", n=len(S), korrektur_m=None, se_m=None)
+    S, D = np.array(S), np.array(D); k = -float(S @ D) / float(S @ S)
+    r = D + S * k; se = float(np.sqrt(max(float(r @ r) / max(1, len(S) - 1), 0.0) / float(S @ S)))
+    return dict(urteil="messbar", n=int(len(S)), korrektur_m=round(k, 4), se_m=round(se, 4))
+
+
 def urteil_aus_bericht(je_teil, fotos=None, k_se=None):
     """teil_fotoform-Bericht eines Teils {foto: e} -> urteil() (liest e['groesse'], e['praez'], e['recall']); fotos = nur diese (gemeinsamer Satz); None ohne Groessenfelder."""
     E = {f: e for f, e in je_teil.items() if not f.startswith("_") and isinstance(e, dict) and (fotos is None or f in fotos)}
