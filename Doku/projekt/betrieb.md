@@ -8,6 +8,7 @@ Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/
 - Immer maximal parallel (CPU 28 Kerne + GPU), aber nur verlustfreie Beschleunigung; genauere Methode als Standard [Memory immer-maximal-parallel, quality-over-speed]
 - Große Daten nur auf der Datenplatte, Symlinks im Repo; Laufwerke per UUID benennen [REGELN Technik, Memory reference-laufwerke-uuid]
 - Runpod-Zugang (27.11.): Schluessel in ~/.runpod (nie einchecken), Volume EU-RO-1, rclone braucht sign_accept_encoding=false [Memory reference-runpod-zugang]
+- Dreiervergleich auf Runpod (01.12.): EIN Befehl `tools/pod_dreiervergleich.sh` (Pod je Lauf neu, Volume ghhv7k1089, nach dem Lauf geloescht + per `pod list` geprueft, Kostenbremse `--max_usd`, Register `stufen_ort.py`); Preis vorher per `get-gpu-type`, Guthaben per `get-balance` (CLI kann es nicht) [rechner-jobs 01.12., tools/test_pod_dreiervergleich.sh]
 - Nach tools-Änderung: `schnelltest.sh` (30 s) + `regression.py --pruefen`; Schnappschuss nur bewusst erneuern mit Registereintrag [CLAUDE.md, Register AW]
 - Kein wiederkehrender Wach-/GPU-Check-Zeitplan (stört den Nutzer) [Memory project-nachtwache-und-ssd, 15.11.]
 - Sitzungsbeginn `hpwmi_pruefen.sh` (ohne Modul CPU ~38 statt 55 W) [Memory hpwmi-modul-pruefen]
@@ -87,6 +88,7 @@ Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/
 - 24.11. · tor_kamera_gelaende 1122 seit 23.11. dauernd rc 3 (nur Bericht) → Ursache benannt: zaehlte SfM-Kameras statt Fusionsbilder; 1122z 28 tief, 25 davon NIE in der dichten Wolke (Commons/Archiv bis 40 km tief), 3 eigene (Teil 1, -1,5..-1,6 m) nahm das Neufusionieren heraus → danach 0, Tor trotzdem rot. Ost-Versatz NICHT Ursache (Gruppen commons_orig2 12 + netz_commons_geo 7 in Teil 0) → ✔ `--fusion`: rc 3 nur solange eine tiefe Kamera in fusion.cfg steht (Grenzen unveraendert) [tools/test_kamera_gelaende.py]
 
 ## Offen
+- (01.12.) Kettenstufen auf dem Pod (fassaden_kette ~1160 s, bauplan_ebenen ~613 s lokal) UNGEMESSEN: brauchen einen vollstaendigen Stand (Repo + Datenordner-Auszug, Zeiten erhalten: rsync `--no-owner --no-group`, sonst Code 23 + Hochladezeit als mtime) - Muster `/media/oem/rcdaten/tmp/pod_beweis_1201/` (Generatorbau auf dem Pod); Dreiervergleich-Pod: VRAM-Deckel je Messung am echten Lauf noch belegen [rechner-jobs 01.12.]
 - (20.11.) Versteckte Bremsen gesucht: COLMAP/Ceres ohne AVX2/FMA gebaut (Testbau `colmap_opt_bau` läuft), 91 % der Abgleich-Paare vergeblich, Mapper-Kaskade bis 5 Läufe bei Datenmangel, LightGlue fp16 in 2 Werkzeugen aus (−34 % gemessen) – Rangliste und Messwerte [modelle/PERFORMANCE_BREMSEN_2026-11-20.md]
 - (20.11.) Hardware-Stand gemessen: RAM 2 × 8 GB DDR5-5600, Firmware erlaubt 64 GB → Kauf 2 × 32 GB empfohlen; CPU 55 W Dauergrenze greift schon bei Teillast, Hitzedrosselung nur ~1 %; Windows-Test der Dauerleistung offen [modelle/HARDWARE_STAND_2026-11-20.md]
 - COLMAP-Versionen vereinheitlichen: pycolmap aus Bau-Quellstand (venv-colmap43) + A/B, umstellen nur wenn nicht schlechter (Stand 20.11., venv-colmap43 fehlt noch) [Memory project-colmap-versionen]

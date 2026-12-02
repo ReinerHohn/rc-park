@@ -785,6 +785,30 @@
    "schaetzung": []
   },
   {
+   "stufe": "dreiervergleich_voll_26zonen",
+   "ort": "pod:NVIDIA_L4",
+   "rechen_s": 1144.0,
+   "anzahl": 4,
+   "par": 4,
+   "hoch_s": 38.0,
+   "runter_s": 236.0,
+   "hoch_mb": null,
+   "runter_mb": null,
+   "preis_h": 0.69,
+   "datum": "2026-12-01",
+   "beleg": "/media/oem/rcdaten/tmp/pod_dv_1201/echt_1201b/_pod/zeiten.txt",
+   "schaetzung": [],
+   "nr": 0,
+   "je_einheit": [
+    631,
+    634,
+    1112,
+    352
+   ],
+   "start_s": 47.0,
+   "notiz": "01.12. echt 1201b: v3_a/bestand/k1201a/k1201b, Pod L4 (RTX PRO 4000 ohne Bestand), PAR 4 -> v3_a CUDA OOM (teil_fotoform-Kinder), v3_a 352 s nachgemessen; Wand 11:05:04-11:24:08; Pod-Lebenszeit 1445 s = 0,277 USD; bestand-STL 3,5 Mio Dreiecke (1112 s)"
+  },
+  {
    "stufe": "dreiervergleich",
    "ort": "pod:rtx4090",
    "rechen_s": 321.0,
@@ -955,6 +979,44 @@
    ]
   },
   {
+   "stufe": "dreiervergleich_klein_f04",
+   "ort": "lokal",
+   "rechen_s": 101.0,
+   "anzahl": 2,
+   "par": 1,
+   "hoch_s": null,
+   "runter_s": null,
+   "hoch_mb": null,
+   "runter_mb": null,
+   "preis_h": 0.0,
+   "beleg": "/media/oem/rcdaten/tmp/pod_dv_1201/klein_lokal/lauf.log",
+   "notiz": "lokal nice 19, Kette 1201b lief; Vorstufe + 2 Messungen nacheinander",
+   "schaetzung": [],
+   "datum": "2026-12-01"
+  },
+  {
+   "stufe": "dreiervergleich_klein_f04",
+   "ort": "pod:NVIDIA_RTX_PRO_4000_Blackwell",
+   "rechen_s": 158.0,
+   "anzahl": 2,
+   "par": 4,
+   "hoch_s": 88.0,
+   "runter_s": 35.0,
+   "hoch_mb": null,
+   "runter_mb": null,
+   "preis_h": 0.57,
+   "datum": "2026-12-01",
+   "beleg": "/media/oem/rcdaten/tmp/pod_dv_1201/klein_pod/_pod/zeiten.txt",
+   "schaetzung": [],
+   "nr": 0,
+   "je_einheit": [
+    128,
+    148
+   ],
+   "start_s": 97.0,
+   "notiz": "Gegenprobe 01.12.: Zone fenster_f04, 8 Fotos, v3_a+k1201a; Ergebnis bitgleich zu lokal (821 Messzahlen, Abweichung 0)"
+  },
+  {
    "stufe": "dreiervergleich_stm_dv_mit",
    "ort": "pod:rtx4090",
    "rechen_s": 635.0,
@@ -1019,6 +1081,22 @@
     505,
     505
    ]
+  },
+  {
+   "stufe": "dreiervergleich_voll_26zonen",
+   "ort": "lokal",
+   "rechen_s": 4459.0,
+   "anzahl": 3,
+   "par": 1,
+   "hoch_s": null,
+   "runter_s": null,
+   "hoch_mb": null,
+   "runter_mb": null,
+   "preis_h": 0.0,
+   "beleg": "/media/oem/rcdaten/tmp/dv_1201a/lauf.log",
+   "notiz": "dv_1201a 06:55:23-08:09:42 (zonen.json bis ergebnis.txt), v3_a/k1130d/k1201a nacheinander, 26 Zonen x 73 Fotos",
+   "schaetzung": [],
+   "datum": "2026-12-01"
   },
   {
    "stufe": "endmodell_tor",

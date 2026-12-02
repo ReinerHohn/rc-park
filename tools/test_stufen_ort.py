@@ -67,6 +67,11 @@ def main():
         pruef(u3["urteil"] == "lohnt nicht", f"Upload 5000 s -> {u3['urteil']} (x{u3['faktor_mit']})")
         e2["rechen_s"] = 4000; e2["hoch_s"] = 1; u4 = SO.stufe_urteil(R2, e["stufe"])
         pruef(u4["urteil"] == "lohnt nicht" and str(u4.get("kippt", "")).startswith("nie"), f"Pod schon ohne Upload langsamer -> kippt '{u4.get('kippt')}'")
+        print("P Pod-Start (01.12.: Pod je Lauf neu -> Start bis SSH + Loeschen zaehlt zur Zeit und zu den Kosten)")
+        R6 = json.loads(json.dumps(R)); e6 = [x for x in R6["laeufe"] if x["stufe"] == e["stufe"] and x["ort"] != "lokal"][0]
+        e6["start_s"] = 400; u6 = SO.stufe_urteil(R6, e["stufe"])
+        pruef(abs(u6["faktor_mit"] - 500 / (1030 / 4)) < 0.01 and abs(u6["kosten_usd_lauf"] - 1030 / 3600 * 0.89) < 1e-3,
+              f"start_s 400 -> mit Uebertragung+Start x{u6['faktor_mit']} (soll {500 / (1030 / 4):.2f}), {u6['kosten_usd_lauf']} USD")
         u5 = SO.stufe_urteil(R, "dreiervergleich_x")
         pruef(u5["urteil"] == "ungemessen" and "Probe" in u5["grund"], f"nur Pod gemessen -> {u5['urteil']}: {u5['grund']}")
         print("W ort_waehlen")

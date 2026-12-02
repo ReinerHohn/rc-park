@@ -2751,6 +2751,18 @@
    "beleg": "nur Rueckfall ohne Lochmaske (Bau aus aelteren Fensterlisten): FORM_MAX 1,08 + Digitalisierung 0,04 (synthetische Steine 1-cm-Raster/approxPolyDP 1,5 cm <= 1,05); Kettensteine 1201c mit Fransen 1,16-1,64 (fenster_f03_2 STUFIGER ALS BESTAND, Ecken/m 1,0 -> 6,3)",
    "wirkung": "Steinteilung verworfen -> Gewaende als ein Umriss-Prisma (keine Steine); nie mehr Gestalt",
    "herleitung": "tools/oeffnung_bauart.py:werkstein_grenze"
+  },
+  "tools/pod_dreiervergleich.sh:MAXUSD": {
+   "klasse": "A",
+   "wert": 1.5,
+   "beleg": "Nutzer-Kostenregel 01.12.2026 (Auftrag Runpod-Auslagerung): je einzelner Pod-Lauf hoechstens 1,50 USD; Lebenszeit = MAXUSD / Preis je h aus der Katalog-Lesung",
+   "wirkung": "nur Betrieb (Kostenbremse loescht den Pod), keine Messzahl, keine Gestalt"
+  },
+  "tools/pod_dreiervergleich.sh:POD_SSH_VERSUCHE": {
+   "klasse": "A",
+   "wert": 90,
+   "beleg": "Wartegrenze 90 x 10 s = 15 min bis SSH; gemessen 01.12.: SSH nach 93 s (RTX PRO 4000) bzw. 43 s (L4) - Grenze nur gegen haengende Pods",
+   "wirkung": "nur Betrieb (Abbruch + Pod loeschen), keine Messzahl"
   }
  },
  "weitere": [
