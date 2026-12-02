@@ -350,6 +350,8 @@ def main(argv=None):
                     help="29.11.2026 (Nutzer: Uhr-Ziffern zu klein, 'gilt fuer alle Formen'): zusaetzlich zur Passung die RICHTUNG - vorzeichenbehafteter Abstand Modellsilhouette -> "
                          "Fotokante (tools/kante_signiert.py; + = Modell zu gross, - = zu klein) als Feld 'groesse' je Teil und Foto. Hauptzahlen unberuehrt; RCPARK_GROESSE=aus = ohne")
     ap.add_argument("--aus"); ap.add_argument("--bilder", action="store_true", help="je Teil+Foto Ausschnitt mit gruen/rot/gelb nach audit/teil_fotoform/")
+    ap.add_argument("--teil_fotos", help="02.12.2026 (KET52 Laufzeit): JSON-Datei {teil: [fotos]} - ein Teil wird NUR in seinen Fotos gerastert/gemessen "
+                    "(Teile ohne Eintrag: alle Fotos). Spart die Raster aller Zonen in fremden Fotos (gemessen 48 s je Foto bei 89 Zonen, GPU 100 %%)")
     ap.add_argument("--nur", help="nur diese Teile (Komma), z. B. das Kreis-Ziel"); ap.add_argument("--etikett", default="", help="Zusatz im Bildnamen (vorher/nachher)")
     ap.add_argument("--bilder_dir", help="Bilder hierhin statt modelle/<objekt>/audit/teil_fotoform (Kreis: Datenplatte, nicht ins Repo)")
     ap.add_argument("--wolke_verdeckung", choices=["an", "aus"], default=os.environ.get("RCPARK_WOLKE_VERDECKUNG", "an"),
@@ -423,6 +425,10 @@ def main(argv=None):
     tmp = tempfile.mkdtemp(prefix="tff_k_", dir=_td)
     import atexit, shutil as _sh; atexit.register(_sh.rmtree, tmp, True)   # auch bei Abbruch per Ausnahme aufraeumen
     TM = {}; TV = {}
+    TFO = {k: set(v) for k, v in json.load(open(a.teil_fotos)).items()} if a.teil_fotos else None
+    def teile_von(nr):   # --teil_fotos: nur die Teile, zu deren Fotosatz dieses Foto gehoert
+        if TFO is None: return teile
+        return [tp for tp in teile if os.path.basename(tp)[:-4] not in TFO or nr in TFO[os.path.basename(tp)[:-4]]]
     def foto_bewerten(nr):
             kp = FF.k_datei(objp, obj, R0, nr)
             if not kp: return
@@ -470,8 +476,8 @@ def main(argv=None):
             # ---- Durchlauf 1: sichtbare Pixel je Teil (nur im Rasterausschnitt des Teils gespeichert) ----
             sichtbar = {}; ymin = xmin = 1 << 30; ymax = xmax = -1
             if os.environ.get("TFF_ALT_SCHLEIFE") != "1":   # 30.11.2026 Laufzeit: Teilmasken auf der GPU, nur Ausschnitte zur CPU (bitgleich, tools/test_teil_fotoform_gpu.py)
-                ymin, ymax, xmin, xmax = durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL if zc is not None else None, VERD, C_kam, FEIN, GROESSE, sichtbar)
-            for tp in (teile if os.environ.get("TFF_ALT_SCHLEIFE") == "1" else []):
+                ymin, ymax, xmin, xmax = durchlauf1_gpu(teile_von(nr), TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL if zc is not None else None, VERD, C_kam, FEIN, GROESSE, sichtbar)
+            for tp in (teile_von(nr) if os.environ.get("TFF_ALT_SCHLEIFE") == "1" else []):
                 name = os.path.basename(tp)[:-4]
                 if name not in TM:
                     m = trimesh.load(tp, force="mesh")

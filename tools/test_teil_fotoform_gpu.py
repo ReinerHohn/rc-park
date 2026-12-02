@@ -84,6 +84,16 @@ try:
     finally: os.environ.pop("TFF_ALT_DURCHLAUF2", None)
     pruef(d2_alt == neu, "1b. Durchlauf 2 im Fenster == ganzer Ausschnitt (JSON gleich, alle Felder)" + ("" if d2_alt == neu else f": Unterschied in {[k for k in neu if neu.get(k) != d2_alt.get(k)]}"))
     pruef(b2_alt == b_neu, f"1b. Bilder Fenster == ganzer Ausschnitt ({len(b2_alt)} Ausschnitte)")
+    # 1c. --teil_fotos (02.12.2026 KET52): jede Zone nur in ihrem Fotosatz gemessen == voller Lauf eingeschraenkt auf diesen Fotosatz; fremde Fotos fehlen
+    zonen_ = sorted(neu["teile"]); fs_ = {z: FOTOS[i % 2::2] for i, z in enumerate(zonen_)}
+    tfp_ = os.path.join(td, "teil_fotos.json"); json.dump(fs_, open(tfp_, "w"))
+    _main0 = TF.main; TF.main = lambda argv, _m=_main0: _m(argv + ["--teil_fotos", tfp_])
+    try: sub_, _ = lauf(False, "teilfotos")
+    finally: TF.main = _main0
+    soll_ = {z: {f: v for f, v in neu["teile"][z].items() if f in fs_[z]} for z in zonen_}
+    ist_ = {z: {f: v for f, v in (sub_["teile"].get(z) or {}).items() if not f.startswith("_")} for z in zonen_}   # _gesamt = Zusammenfassung ueber die gemessenen Fotos
+    pruef(ist_ == soll_ and sum(len(v) for v in ist_.values()) > 0, f"1c. --teil_fotos: je Zone nur ihr Fotosatz, Werte == voller Lauf ({sum(len(v) for v in ist_.values())} Paare)"
+          + ("" if ist_ == soll_ else f": abweichend {[z for z in zonen_ if ist_[z] != soll_[z]]}"))
     rand0 = TF.FENSTER_RAND_PX; TF.FENSTER_RAND_PX = 1
     try: d2_rot, b2_rot = lauf(False, "d2rot")
     finally: TF.FENSTER_RAND_PX = rand0
