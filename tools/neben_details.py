@@ -272,7 +272,12 @@ def auswahl(T, b, L=None, fremd=False):
     if b["art"] == "rund":
         r, z = L; m = (r <= b["r"] + 0.2) & (z >= b["z0"] - 0.1) & (z <= b["z1"] + 0.1)
     else:
-        u, w, z = L; m = (u >= b["u0"] - 0.1) & (u <= b["u1"] + 0.1) & (w >= b["w0"]) & (w <= b["w1"]) & (z >= b["z0"] - 0.1) & (z <= b["z1"] + 0.1)
+        # 02.12.2026 KET51 R2 (Kamm an Ober-/Unterkante der Tuer f04, tests/test_neben_kamm.py): in u und z zaehlt die UEBERLAPPUNG des Dreiecks mit dem Kasten,
+        # nicht seine Mitte - eine Zickzack-Zeile (Zylindermantel) ueber der Kastenkante hat Mitten abwechselnd bei 1/3 und 2/3 -> jedes zweite Dreieck = Kamm.
+        # Tiefe w weiter ueber die Mitte; der Guard ecken_im_kasten (Faecher, 1122q) bleibt unveraendert.
+        u, w, _ = L; rel_ = T[..., :2] - np.asarray(b["o"], float); uv_ = rel_ @ np.asarray(b["d"], float); zv_ = T[..., 2]
+        m = ((uv_.max(1) >= b["u0"] - 0.1) & (uv_.min(1) <= b["u1"] + 0.1) & (w >= b["w0"]) & (w <= b["w1"])
+             & (zv_.max(1) >= b["z0"] - 0.1) & (zv_.min(1) <= b["z1"] + 0.1))
     s = m.copy()
     if m.any(): s[m] = ecken_im_kasten(T[m], b)
     return (s, int(m.sum() - s.sum())) if fremd else s
