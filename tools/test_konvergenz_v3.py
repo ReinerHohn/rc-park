@@ -54,8 +54,8 @@ ZONEN = {"t1": dict(art="fassade", fassade="f01", u0=-0.1, u1=1.1, z0=0.0, z1=2.
 
 class SynthWelt:
     """Welt fuer die Schleife: Eingaben (dict), Kandidaten aus KV3.varianten, Messung = Abstand zur versteckten Wahrheit."""
-    def __init__(self, kopplung=True):
-        self.E = eingabe_start(); self.kopplung = kopplung; self.versucht = {}; self.messungen = 0
+    def __init__(self, kopplung=True, t3_ohne_rahmen_gut=False):
+        self.E = eingabe_start(); self.kopplung = kopplung; self.versucht = {}; self.messungen = 0; self.t3_gut = t3_ohne_rahmen_gut
 
     def _eintraege(self):
         return KV3.eintraege_finden(self.E)
@@ -74,16 +74,15 @@ class SynthWelt:
             e = P[z]; ab = 0.0
             if z == "t1": ab = abs(e["tiefe"] - 0.45) * 0.8 + (0.0 if "rahmen" in e else 0.15)
             if z == "t2": ab = (0.0 if e.get("form") == "a" else 0.2) + (0.1 if "kranz" in e else 0.0)
-            if z == "t3": ab = abs(e["tiefe"] - 0.30) + (0.0 if "rahmen" in e else 0.25)
-            if z == "t1" and self.kopplung and "kranz" not in P["t2"]: ab += 0.0     # kranz weg schadet t1 nicht
-            if z == "t1" and self.kopplung and P["t2"].get("form") == "a" and P["t2"].get("kranz") is None: ab += 0.0
+            if z == "t3": ab = abs(e["tiefe"] - 0.30) + (0.0 if "rahmen" in e else (-0.05 if self.t3_gut else 0.25))
             out[z] = {f: round(max(0.0, 0.9 - ab + RAUSCH[f]), 4) for f in FOTOS}
-        if self.kopplung and "rahmen" not in P["t3"]:                                   # Kopplung: t3 ohne rahmen hebt t3 NICHT, senkt aber t1 (Verdeckung)
+        if self.kopplung and "rahmen" not in P["t3"]:                                   # Kopplung: t3 ohne rahmen senkt t1 (Verdeckung)
             out["t1"] = {f: round(v - 0.08, 4) for f, v in out["t1"].items()}
         return out
 
     def naechster_kandidat(self, teil):
-        return KV3.kandidat_waehlen(teil, [e for e in self._eintraege() if KV3.eintrag_in_zone(e, ZONEN[teil])], self.versucht)
+        A = self._eintraege()
+        return KV3.kandidat_waehlen(teil, [e for e in A if KV3.eintrag_in_zone(e, ZONEN[teil])], self.versucht, alle=A)
 
     def anwenden(self, K):
         for k in K: KV3.patch_anwenden(self.E, k)
@@ -139,11 +138,11 @@ def main():
     pruef(bool(v3_) and all(not z["behalten"] for z in v3_), "(C) t3 'ohne rahmen' verworfen")
     pruef(any("t1" in z["ursache"] for z in v3_) or any("t3" in z["ursache"] and "steigt nicht" in z["ursache"] for z in v3_),
           f"(C) Ursache nennt das gesunkene Teil bzw. fehlenden Gewinn: {[z['ursache'][:90] for z in v3_]}")
-    w2 = SynthWelt(); w2.E["bausteine.json"]["f02"]["eintraege"][0]["tiefe"] = 0.10           # t3 hat jetzt einen echten Gewinn (tiefe), rahmen-Variante senkt t1
+    w2 = SynthWelt(t3_ohne_rahmen_gut=True); w2.E["bausteine.json"]["f02"]["eintraege"][0]["tiefe"] = 0.10           # t3 hat jetzt einen echten Gewinn (tiefe), rahmen-Variante senkt t1
     w2.E["bausteine.json"]["f02"]["eintraege"][0]["messung"] = dict(tiefe=0.30)
     erg2, Z2, _ = lauf(w2, bezug, aus)
     r_ = [z for z in Z2 if z.get("art") == "teil" and z["teil"] == "t3" and z.get("kandidat", {}).get("schluessel") == "rahmen"]
-    pruef(abs(w2._par()["t3"]["tiefe"] - 0.30) < 1e-9 and "rahmen" in w2._par()["t3"], "(C) t3 tiefe angenommen, 'ohne rahmen' nicht")
+    pruef(abs(w2._par()["t3"]["tiefe"] - 0.30) < 1e-9 and "rahmen" in w2._par()["t3"], "(C) t3 tiefe angenommen, 'ohne rahmen' (hebt t3 um 0,05, senkt t1 um 0,08) nicht")
     pruef(any("sinkt" in z["ursache"] and "t1" in z["ursache"] for z in r_) or any("Sammelprobe" in z["ursache"] for z in r_),
           f"(C) Ursache 'anderes Teil sinkt' nennt t1: {[z['ursache'][:100] for z in r_]}")
 

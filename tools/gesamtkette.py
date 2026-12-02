@@ -1649,6 +1649,22 @@ def main():
         if any(json.load(open(f_)).get("kandidaten") for f_ in fv_) and not os.path.exists(os.path.join(Z, "audit", "vorbauten_auto.json")): sg_.append("fassade/vorbauten_fNN.json mit Kandidaten, aber keine Bauliste (tools/vorbauten_bauplan.py lief nicht)")
         if os.path.exists(W):     # 25.11.2026 Z-NULL-TOR (tools/boden_dgm1.py): Strassenboden der Wolke gegen DGM1; rc 3 = z-Null daneben (1120 lag -0,56 m, Handrahmen v3 -0,32 m, kein Tor sah es)
             lauf(B, "tor_boden_dgm1", [PY, "-I", "tools/boden_dgm1.py", ZR, "--wolke", W], log)     # Bericht audit/boden_dgm1.json -> hand_vergleich (belegter Hoehenbezug)
+        # 02.12.2026 KET52 KONVERGENZ GEGEN V3 (tools/konvergenz_v3.py, Standard AN, RCPARK_KONVERGENZ_V3=0 = aus): je Zone Foto-F1 Kette vs Bezug (gleiche Fotos),
+        # Rangliste, Varianten NUR aus den Messwerten der Bau-Eingaben, Umbau behalten nur bei steigender Foto-F1 ohne Verlust anderer Zonen, bis Konvergenz;
+        # V3 ist nur Massstab (referenz_hand.json 'bezug_stl', ohne: bezugsfrei). Vor hand_vergleich, damit Handvergleich/Endtore den Endstand messen.
+        if dran("bauplan") and not _TB and os.environ.get("RCPARK_KONVERGENZ_V3", "1") != "0":
+            t_kv = time.time(); kvj_ = os.path.join(Z, "audit", "konvergenz_v3.json")
+            rc_kv = lauf(B, "bauplan_konvergenz_v3", [PY, "-u", "-W", "ignore", "-I", "tools/konvergenz_v3.py", "kette", ZJ, "--daten", D, "--aus", os.path.join(D, "konvergenz_v3")],
+                         log, ok=(0, 2, 3, 4, 5), timeout=int(60 * (float(os.environ.get("RCPARK_KONVERGENZ_V3_MIN", "180")) + 60)))[0]
+            try:
+                kv_ = json.load(open(kvj_)) if os.path.exists(kvj_) and os.path.getmtime(kvj_) >= t_kv - 1 else {}
+                if kv_.get("angenommen") and rc_kv in (0, 4): bauen(B, "bauen_mit_konvergenz_v3", a.ziel, log)
+                v_ = kv_.get("verlauf") or [{}]
+                notiz(B, "konvergenz_v3_ergebnis", rc_kv in (0, 3), status=kv_.get("status"), runden=kv_.get("runden"), angenommen=len(kv_.get("angenommen") or []),
+                      median=[v_[0].get("median"), v_[-1].get("median")], schlechtestes=[v_[0].get("schlechtestes"), v_[-1].get("schlechtestes")],
+                      vorlauf_rueckschritt=(kv_.get("vorlauf_rueckschritt") or [])[:8], kein_fotomass=(kv_.get("kein_fotomass") or [])[:12],
+                      **({"fehler": f"KONVERGENZ-V3 rc {rc_kv}: {kv_.get('status') or kv_.get('fehler') or 'kein Ergebnis'}"} if rc_kv not in (0, 3) else {}))
+            except Exception as e: notiz(B, "konvergenz_v3_ergebnis", False, fehler=f"KONVERGENZ-V3 NICHT AUSGEWERTET: {type(e).__name__} {e}"[:300])
         ref_hv, fehlt_hv = handstand_referenz(ROOT, a.ziel, ZJ)
         if fehlt_hv: notiz(B, "handstand", False, fehler="HANDSTAND NICHT GEMESSEN: " + fehlt_hv)      # 24.11.2026: 21 Laeufe 1122 ohne Handvergleich, still uebersprungen
         if ref_hv:

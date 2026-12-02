@@ -2793,6 +2793,78 @@
    "wert": 0.15,
    "beleg": "KET51 02.12.2026: Werkstein-Umriss (Quaderlagen) gegen Farbmasken-Umriss der Kette 1201e: f03 5,89->5,95, f03_2 1,94->1,99, f01 4,20->4,24, Tuer 3,26->3,29 m2 (+1..+2,6 %); Guard faengt nur Entartung (Phantom-T-Umriss f01#3 zerfaellt in 2 Stuecke), 15 % = gut 5 x die gemessene Abweichung",
    "wirkung": "Guard: Werkstein-Umriss nur, wenn die Flaeche innerhalb 15 % bleibt und ein Stueck ueberwiegt, sonst Rohumriss + Bericht"
+  },
+  "tools/konvergenz_v3.py:GEWINN_MIN": {
+   "klasse": "C",
+   "wert": 0.02,
+   "beleg": "Kreis-Tor 10.11.2026 (Doku/projekt/bauteile-kreis/kreis.md): Gewinn Foto-F1 >= 0,02 fuer eine angenommene Runde; dazu gepaart > K_SE x SE",
+   "wirkung": "Annahmeregel/Abbruch der Konvergenzschleife gegen V3 (welcher Umbau aus Foto-Messwerten behalten wird); Gestalt bleibt aus Fotos"
+  },
+  "tools/konvergenz_v3.py:VERLUST_MAX": {
+   "klasse": "C",
+   "wert": 0.005,
+   "beleg": "Formfund-Tor 11.11.2026 (kreis.md): Foto-Note je geaendertem Teil faellt <= 0,005; Wiederholstreuung F1 0,0002-0,0005 (audit/wiederholstreuung.json 1201e) liegt weit darunter",
+   "wirkung": "Annahmeregel/Abbruch der Konvergenzschleife gegen V3 (welcher Umbau aus Foto-Messwerten behalten wird); Gestalt bleibt aus Fotos"
+  },
+  "tools/konvergenz_v3.py:K_SE": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "wie bestand_tor/dreiervergleich k = 2 (gepaarter Standardfehler ueber die gemeinsamen Fotos)",
+   "wirkung": "Annahmeregel/Abbruch der Konvergenzschleife gegen V3 (welcher Umbau aus Foto-Messwerten behalten wird); Gestalt bleibt aus Fotos"
+  },
+  "tools/konvergenz_v3.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "CLAUDE.md: Formfamilie/Mass aus >= 3 Fotos (gestalt_quelle.MIN_FOTOS)",
+   "wirkung": "Zone ohne 3 gemeinsame Fotos = kein Urteil (ROT-Liste)"
+  },
+  "tools/konvergenz_v3.py:KONV_SCHWELLE": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Plateau-Regel 24.11.2026 (Doku/projekt/kanten-messen/foto-tore.md): 2 Laeufe < 2 Punkte = Methode erschoepft",
+   "wirkung": "nur Abbruch der Schleife, keine Gestalt"
+  },
+  "tools/konvergenz_v3.py:FLACH_RUNDEN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "Plateau-Regel 24.11. und ebenen_schleife 21.11.: zweimal ohne Gewinn = Ende",
+   "wirkung": "nur Abbruch der Schleife"
+  },
+  "tools/konvergenz_v3.py:RUNDEN_MAX": {
+   "klasse": "B",
+   "wert": 6,
+   "beleg": "ANNAHME Rechenbudget KET52: je Runde 1 Generatorlauf ~2,5-3 min (ket50_mess 139-194 s) + Messung nur der geaenderten Zonen (~1,5 min je 8 Fotos, pod_dv_1201 klein_lokal 101 s)",
+   "wirkung": "nur Abbruch (Rundenlimit; mit weiter steigender Kennzahl laut NICHT KONVERGIERT)"
+  },
+  "tools/konvergenz_v3.py:BATCH_MAX": {
+   "klasse": "B",
+   "wert": 4,
+   "beleg": "ANNAHME KET52: bis 4 getrennte Zonen je Generatorlauf; Kopplung faengt die Nachkontrolle (Sammelprobe zurueck, einzeln wiederholen; test_konvergenz_v3 (C))",
+   "wirkung": "nur Rechenzeit, Urteil je Zone unveraendert"
+  },
+  "tools/konvergenz_v3.py:ALT_MIN_ABS": {
+   "klasse": "C",
+   "wert": 0.02,
+   "beleg": "Foto-Lagetoleranz 1-2 cm (oeffnung_bauart FUGE_TOL_PX, 1-cm-Orthos): kleinere Unterschiede zweier Messwerte sind Messstreuung",
+   "wirkung": "welche Messwert-Varianten probiert werden (nicht, welche behalten)"
+  },
+  "tools/konvergenz_v3.py:ALT_MIN_REL": {
+   "klasse": "C",
+   "wert": 0.1,
+   "beleg": "ANNAHME KET52: unter 10 % Unterschied ist eine Mass-Variante innerhalb der Streuung der Mehrfoto-Messung (MAD-Streuungen fenster_auto 5-10 %)",
+   "wirkung": "welche Messwert-Varianten probiert werden"
+  },
+  "tools/konvergenz_v3.py:UEBERLAPP_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "ANNAHME KET52: Zonenkasten = Erkennerkasten + Rand; ein Eintrag mit >= 30 % seiner (oder der Zonen-) Flaeche im Kasten gehoert zur Zone",
+   "wirkung": "nur Zuordnung Zone -> Eintrag (welche Kandidaten), Annahme per Foto-F1"
+  },
+  "tools/konvergenz_v3.py:ZEIT_MAX_MIN": {
+   "klasse": "B",
+   "wert": 180,
+   "beleg": "ANNAHME KET52: Kette ~2,5 h; Schleife hoechstens so lang (Status zeitbudget)",
+   "wirkung": "nur Abbruch"
   }
  },
  "weitere": [
