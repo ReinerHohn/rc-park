@@ -90,12 +90,12 @@ def teilkarten(polys, kam, teil):
     return fin, vis, np.where(fin, Dt, np.inf).astype(np.float32), np.where(np.isfinite(D), D, np.inf).astype(np.float32)
 
 
-def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, **kw):
+def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, knick=False, **kw):
     import kante_signiert as KS
     g = foto(foto_polys, kam, seed=seed, **kw)
     g = entzerren(g, kam, kam.k1 if k1_est is None else k1_est, kam.k2 if k1_est is None else k2_est)
     fin, vis, td, md = teilkarten(modell_polys, kam, teil)
-    return KS.messen(g, fin, vis, td, md, kam.f, punkte=False)
+    return KS.messen(g, fin, vis, td, md, kam.f, punkte=False, knick=knick)
 
 
 # ---- Bausteine ----

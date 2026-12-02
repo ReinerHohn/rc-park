@@ -48,7 +48,7 @@ def silhouette_rand(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, t
     return ys, xs, ny, nx
 
 
-def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, innen=True):
+def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, innen=True, knick=False):
     """29.11.2026 (Coordinator: RICHTUNG AUCH FUER INNERE KANTEN): wie silhouette_rand, zusaetzlich INNERE Tiefenkanten des Teils - Nachbar gehoert zum Teil,
     liegt aber um mehr als die Tiefenschwelle weiter hinten (Ziffer/Zeiger vor dem Zifferblatt, Konsole vor der Wand, Kasten vor dem Dach). Normale dort =
     geglaettete Richtung zum tieferen Nachbarn (die naehere Flaeche ist 'das Teil', + = Modell ragt weiter als das Foto). Knickkanten ohne Tiefensprung
@@ -59,7 +59,7 @@ def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe
     vis = teil_vis.astype(bool); fin = teil_fin.astype(bool)
     md = np.where(np.isfinite(modell_d), modell_d, np.inf).astype(np.float64); td = np.where(np.isfinite(teil_d), teil_d, np.inf).astype(np.float64)
     rand = np.zeros((H, W), bool); rin = np.zeros((H, W), bool); VY = np.zeros((H, W), np.float32); VX = np.zeros((H, W), np.float32)
-    tdp = np.pad(td, 1, constant_values=np.inf)
+    tdp = np.pad(td, 1, constant_values=np.inf); rk = np.zeros((H, W), bool)
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         ys0, ys1 = max(0, -dy), H - max(0, dy); xs0, xs1 = max(0, -dx), W - max(0, dx)
         p = (slice(ys0, ys1), slice(xs0, xs1)); q = (slice(ys0 + dy, ys1 + dy), slice(xs0 + dx, xs1 + dx))
@@ -71,14 +71,25 @@ def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe
         bezug = dp + np.maximum(np.where(np.isfinite(do) & np.isfinite(dp), dp - do, 0.0), 0.0)
         hinten = ~np.isfinite(dq) | (dq > bezug + np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(dp), dp, 0)))
         rand[p] |= vis[p] & ~fin[q] & hinten
+        if knick:   # 02.12.2026 KNICKKANTE (nur auf Wunsch, Synthetik L1 Laibungstiefe): Grenze zu einem ANDEREN Teil ohne Tiefensprung (Glas->Laibung);
+                    # Verdecker davor zaehlt weiterhin nicht. Fotokante = Helligkeitswechsel durch Schattierung/Farbe; ohne Kontrast kein Urteil.
+            tol = np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(dp), dp, 0))
+            mdp = np.pad(md, 2, constant_values=np.inf); q2 = mdp[2 + 2 * dy + ys0: 2 + 2 * dy + ys1, 2 + 2 * dx + xs0: 2 + 2 * dx + xs1]
+            steig_q = np.where(np.isfinite(q2) & np.isfinite(dq), np.abs(q2 - dq), 0.0)        # steile Nachbarflaeche (Laibung schraeg): Kontakt liegt zwischen den Pixelmitten
+            rk[p] |= vis[p] & ~vis[q] & np.isfinite(dq) & ~hinten & (dq >= dp - tol - steig_q)   # Nachbar = anderes Teil in gleicher Tiefe (Kontaktkante)
         if innen:
             st = vis[p] & fin[q] & np.isfinite(dq) & hinten; rin[p] |= st; VY[p] += st * dy; VX[p] += st * dx
     rin &= ~rand
     for R_ in (rand, rin): R_[0, :] = R_[-1, :] = False; R_[:, 0] = R_[:, -1] = False   # Bildrand: Kante ausserhalb unbekannt
+    rk &= ~rand; rk[0, :] = rk[-1, :] = False; rk[:, 0] = rk[:, -1] = False
     ys, xs = np.nonzero(rand)
     g = cv2.GaussianBlur(fin.astype(np.float32), (0, 0), 1.5)
     gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
     ny, nx = -gy[ys, xs], -gx[ys, xs]
+    if rk.any():                                                                  # Knickkanten: Normale aus der SICHTBAREN Teilflaeche (fin laeuft hinter dem Nachbarn weiter)
+        yk, xk = np.nonzero(rk); gv = cv2.GaussianBlur(vis.astype(np.float32), (0, 0), 1.5)
+        gyv = cv2.Sobel(gv, cv2.CV_32F, 0, 1, ksize=3); gxv = cv2.Sobel(gv, cv2.CV_32F, 1, 0, ksize=3)
+        ys = np.concatenate([ys, yk]); xs = np.concatenate([xs, xk]); ny = np.concatenate([ny, -gyv[yk, xk]]); nx = np.concatenate([nx, -gxv[yk, xk]])
     yi, xi = np.nonzero(rin)
     if len(yi):
         vy = cv2.GaussianBlur(VY, (0, 0), 1.5); vx = cv2.GaussianBlur(VX, (0, 0), 1.5)
@@ -387,10 +398,10 @@ def stuecke_je_richtung(ys, xs, ny, nx, d, gef, shape, m_px, n_min=JE_RICHTUNG_M
     return out
 
 
-def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False):
+def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False, knick=False):
     """Je Teil und Foto -> dict(n_rand, n, anteil, d_px, d_m, q25_m, q75_m, mad_px, tiefe_m, m_je_px, px_je_m, r_px, schaerfe) oder None (kein Aussenrand).
     gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht."""
-    ys, xs, ny, nx, ii = rand_punkte(teil_fin, teil_vis, teil_d, modell_d, innen=INNEN)
+    ys, xs, ny, nx, ii = rand_punkte(teil_fin, teil_vis, teil_d, modell_d, innen=INNEN, knick=knick)   # knick: 02.12., nur auf Wunsch (Wirkprobe Tiefe)
     if stoer is not None and len(ys):
         st = cv2.dilate(stoer.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; keep = ~st[ys, xs]; ys, xs, ny, nx, ii = ys[keep], xs[keep], ny[keep], nx[keep], ii[keep]
     if len(ys) < 20: return None

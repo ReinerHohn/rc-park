@@ -113,11 +113,11 @@ def fall_B1():
 
 
 # ---- W1: Wirkprobe (Eichung) fuer Tiefen: Gewaende-Ausladung und Laibungstiefe ----
-def wirk(foto_p, modell_fn, p0, delta, teil, staende, ziel=(0.0, 0.0, Z0)):
+def wirk(foto_p, modell_fn, p0, delta, teil, staende, ziel=(0.0, 0.0, Z0), knick=False):
     paare = {}
     for i, X in enumerate(staende):
         kam = S.Kamera(C=(X, 0.0, 0.0), ziel=ziel)
-        paare[f"f{i}"] = (S.messen(foto_p, modell_fn(p0), kam, teil, seed=i), S.messen(foto_p, modell_fn(p0 + delta), kam, teil, seed=i))
+        paare[f"f{i}"] = (S.messen(foto_p, modell_fn(p0), kam, teil, seed=i, knick=knick), S.messen(foto_p, modell_fn(p0 + delta), kam, teil, seed=i, knick=knick))
     return KS.wirkprobe_schaetzung(paare, delta)
 
 
@@ -142,6 +142,15 @@ def fall_W1():
         for teil in ("laibung", "wand"):
             w = wirk(fp, lambda t: fenster(t), t0, 0.05, teil, st)
             print(f"  Laibung wahr 0,35, Modell {t0:.2f}, Teil {teil}: {w}")
+    print("  Laibungstiefe mit Knickkanten (Glas->Laibung, knick=True), Schleife:")
+    for t0 in (0.20, 0.50):
+        t_, weg = t0, [t0]
+        for _ in range(5):
+            w = wirk(fp, lambda t: fenster(t), t_, 0.05, "glas", st, knick=True)
+            if w["korrektur_m"] is None: weg.append(w["urteil"]); break
+            t_ = round(t_ + w["korrektur_m"], 4); weg.append(t_)
+            if abs(w["korrektur_m"]) < 2 * (w["se_m"] or 0): break
+        print(f"    Start {t0:.2f}: {weg} (wahr 0,35)")
 
 
 if __name__ == "__main__":
