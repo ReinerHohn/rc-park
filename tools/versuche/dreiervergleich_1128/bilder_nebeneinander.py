@@ -22,6 +22,11 @@ def kasten_punkte(geo):
     return np.asarray(P)
 
 
+def _kamera(od, nr):
+    try: return json.load(open(os.path.join(od, "messprotokoll", f"K-{nr}.json")))["kamera"]
+    except (OSError, KeyError, ValueError): return {}
+
+
 def foto_ausschnitt(od, obj_root, obj, nr, geo, rand=0.25):
     import pfade
     K = json.load(open(os.path.join(od, "messprotokoll", f"K-{nr}.json")))["kamera"]
@@ -55,7 +60,9 @@ def main(argv=None):
     ziel = a.ziel or os.path.join(a.aus, "nebeneinander"); os.makedirs(ziel, exist_ok=True); out = []
     for z in zz:
         e = E["zonen"][z]; gem = list(e["modelle"][mod[0]]["f1_je_foto"])
-        if not gem: continue
+        # 02.12.2026 (KET52 Fotosatz-Modus: 86 K-Dateien der Downloadfotos ohne 'bild' = kalibrierte Bildgroesse -> KeyError): als Anzeigefoto nur Fotos mit Bildgroesse
+        gem = [f for f in gem if "bild" in _kamera(od, f)]
+        if not gem: print(f"  {z}: kein Foto mit kalibrierter Bildgroesse - kein Bild"); continue
         # typisches Foto: obere Haelfte nach Fotokantenpixeln, darunter das mit F1-Vektor am naechsten am Zonenmittel (kein Ausreisser, kein Leerbild)
         fk = {f: min(((M[m]["teile"].get(z) or {}).get(f) or {}).get("fk_px", 0) for m in mod) for f in gem}
         gem = [f for f in gem if all(e["modelle"][m]["f1_je_foto"][f] > 0 for m in mod)] or gem   # Foto, an dem ein Modell 0 hat, zeigt nichts (Fall fenster_f03_2)
