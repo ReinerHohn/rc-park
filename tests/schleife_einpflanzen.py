@@ -35,13 +35,31 @@ def hoehe(V, g, b):
 ARTEN = dict(radius=radius, hoehe=hoehe)
 
 
+def auto_wahl(Z, n, b):
+    """Generische Zonenwahl: Gruppen-Zonen (kein '~'), rund -> radius, fassade (z-Hoehe >= 0,3 m) -> hoehe; Zonen, deren z-Bereich (+-0,5 m) eine schon
+    gewaehlte Zone derselben Art/Fassade schneidet, fallen weg (sonst veraendert eine Einpflanzung die Nachbarzone). Vorzeichen abwechselnd."""
+    out, belegt = [], []
+    for z in sorted(Z):
+        g = (Z[z] or {}).get("geo") or {}
+        if "~" in z or g.get("art") not in ("rund", "fassade") or g["z1"] - g["z0"] < 0.3: continue
+        if any(not (g["z1"] + 0.5 < z0 or g["z0"] - 0.5 > z1) for z0, z1 in belegt): continue
+        art = "radius" if g["art"] == "rund" else "hoehe"; s = b if len(out) % 2 == 0 else -b
+        out.append(f"{z}:{art}:{s:+.3f}"); belegt.append((g["z0"], g["z1"]))
+        if len(out) >= n: break
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--stl", required=True); ap.add_argument("--zonen", required=True); ap.add_argument("--aus", required=True)
-    ap.add_argument("--ein", action="append", required=True, help="zone:art:betrag_m (+ = Modell groesser)")
+    ap.add_argument("--ein", action="append", default=[], help="zone:art:betrag_m (+ = Modell groesser)")
+    ap.add_argument("--auto", type=int, default=0, help="N Zonen selbst waehlen (rund -> radius, fassade -> hoehe; z-Bereiche getrennt, Vorzeichen abwechselnd)")
+    ap.add_argument("--betrag", type=float, default=0.10, help="Kantenverschiebung fuer --auto (m, > Druckmass 0,07)")
     ap.add_argument("--mm_je_m", type=float, default=1000.0 / 87, help="STL-Einheit je Meter Wirklichkeit (objekt.json stl_massstab 87, stl_einheit_mm -> 1000/87)")
     a = ap.parse_args(argv)
     Z = json.load(open(a.zonen)); Z = Z.get("zonen", Z); m = trimesh.load(a.stl, force="mesh"); V = np.asarray(m.vertices, float) / a.mm_je_m      # Zonen in m Wirklichkeit
     wahr = {}
+    if a.auto: a.ein = a.ein + auto_wahl(Z, a.auto, a.betrag)
+    if not a.ein: sys.exit("FEHLER: keine Zone (--ein oder --auto)")
     for e in a.ein:
         z, art, b = e.split(":"); b = float(b); g = Z[z]["geo"]
         V, n = ARTEN[art](V, g, b)
