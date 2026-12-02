@@ -2795,16 +2795,16 @@
    "wirkung": "Guard: Werkstein-Umriss nur, wenn die Flaeche innerhalb 15 % bleibt und ein Stueck ueberwiegt, sonst Rohumriss + Bericht"
   },
   "tools/konvergenz_v3.py:GEWINN_MIN": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.02,
    "beleg": "Kreis-Tor 10.11.2026 (Doku/projekt/bauteile-kreis/kreis.md): Gewinn Foto-F1 >= 0,02 fuer eine angenommene Runde; dazu gepaart > K_SE x SE",
-   "wirkung": "Annahmeregel/Abbruch der Konvergenzschleife gegen V3 (welcher Umbau aus Foto-Messwerten behalten wird); Gestalt bleibt aus Fotos"
+   "wirkung": "Tor der Konvergenzschleife (Annahme bzw. Kandidatenwahl wie bestand_tor/Kreis-Tor); die Gestaltwerte selbst kommen aus Foto-Messwerten der Bausteine, die Schwelle setzt keinen Wert"
   },
   "tools/konvergenz_v3.py:VERLUST_MAX": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.005,
    "beleg": "Formfund-Tor 11.11.2026 (kreis.md): Foto-Note je geaendertem Teil faellt <= 0,005; Wiederholstreuung F1 0,0002-0,0005 (audit/wiederholstreuung.json 1201e) liegt weit darunter",
-   "wirkung": "Annahmeregel/Abbruch der Konvergenzschleife gegen V3 (welcher Umbau aus Foto-Messwerten behalten wird); Gestalt bleibt aus Fotos"
+   "wirkung": "Tor der Konvergenzschleife (Annahme bzw. Kandidatenwahl wie bestand_tor/Kreis-Tor); die Gestaltwerte selbst kommen aus Foto-Messwerten der Bausteine, die Schwelle setzt keinen Wert"
   },
   "tools/konvergenz_v3.py:K_SE": {
    "klasse": "B",
@@ -2843,16 +2843,16 @@
    "wirkung": "nur Rechenzeit, Urteil je Zone unveraendert"
   },
   "tools/konvergenz_v3.py:ALT_MIN_ABS": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.02,
    "beleg": "Foto-Lagetoleranz 1-2 cm (oeffnung_bauart FUGE_TOL_PX, 1-cm-Orthos): kleinere Unterschiede zweier Messwerte sind Messstreuung",
-   "wirkung": "welche Messwert-Varianten probiert werden (nicht, welche behalten)"
+   "wirkung": "Tor der Konvergenzschleife (Annahme bzw. Kandidatenwahl wie bestand_tor/Kreis-Tor); die Gestaltwerte selbst kommen aus Foto-Messwerten der Bausteine, die Schwelle setzt keinen Wert"
   },
   "tools/konvergenz_v3.py:ALT_MIN_REL": {
-   "klasse": "C",
+   "klasse": "B",
    "wert": 0.1,
    "beleg": "ANNAHME KET52: unter 10 % Unterschied ist eine Mass-Variante innerhalb der Streuung der Mehrfoto-Messung (MAD-Streuungen fenster_auto 5-10 %)",
-   "wirkung": "welche Messwert-Varianten probiert werden"
+   "wirkung": "Tor der Konvergenzschleife (Annahme bzw. Kandidatenwahl wie bestand_tor/Kreis-Tor); die Gestaltwerte selbst kommen aus Foto-Messwerten der Bausteine, die Schwelle setzt keinen Wert"
   },
   "tools/konvergenz_v3.py:UEBERLAPP_MIN": {
    "klasse": "B",
