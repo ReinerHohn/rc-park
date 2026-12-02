@@ -113,7 +113,7 @@ def _messen(foto_p, modell_p, teile, pose_grad, seed0):
 def synth_teile(einpflanz, welt_seed=0, pose_grad=0.1, tol_m=0.02):
     """-> (teile_ref, teile_ein, wahr, unveraendert) in der geeichten Welt. einpflanz {teil: d_m}."""
     M = fassade(); teile = sorted({p["teil"] for p in M})
-    F = S.mit_textur(S.bautoleranz(M, tol_m, seed=welt_seed) if tol_m else M)
+    F = S.mit_textur(S.bautoleranz(M, tol_m, seed=welt_seed) if tol_m else M, textur=TEXTUR)
     E = M
     for t, d in einpflanz.items(): E = einpflanzen(E, t, d)
     ref = _messen(F, M, teile, pose_grad, 100 * welt_seed); ein = _messen(F, E, teile, pose_grad, 100 * welt_seed)
@@ -121,6 +121,7 @@ def synth_teile(einpflanz, welt_seed=0, pose_grad=0.1, tol_m=0.02):
     return ref, ein, wahr, [t for t in teile if t not in einpflanz]
 
 
+TEXTUR = dict(S.STEIN, fuge_dunkel=20.0)   # 03.12.: Fugen-Eichung (Streifenanteil echt V3 p50 0,23 / 42 % > 0,3; Fuge 35 -> 0,40 / 58 %, Fuge 20 -> 0,23 / 39 %)
 SYNTH_FAELLE = [{"band": +0.10, "vorbau": -0.10}, {"uhr": +0.10, "aufsatz": -0.10}, {"kasten": -0.10, "pfeiler_l": +0.10}]
 
 

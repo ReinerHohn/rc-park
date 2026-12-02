@@ -48,6 +48,10 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
 - **Erster Vorhersage-Lauf Synthetik (03.12., `schleife_vorhersage.py`, Mehrteil-Fassade, 6 Einpflanz-Faelle):** Treffer nur 2/12 (echt 10/11) ->
   Synthetik zu streng; Rangfolge falsch (Formbefund synthetisch 6 Falsche, echt gleich Standard; Stueckurteil synthetisch 0, echt +5). Ursache:
   Streifenverdacht synthetisch 70-99 % statt 42 % (s. o.) -> Fugen-Eichung laeuft.
+- **Runde 6 (03.12.) Fugen-Eichung:** neue Kennzahl `streifen_anteil` (synth_realismus). Mauerwerk Fuge 35 -> 20 Grauwerte: Mehrteil-Fassade 39 % > 0,3
+  (echt 42 %), p50 0,23 (0,23). Realismus-Welten (`--fuge`): **Fuge 20 + Lage 0,1 + Tol 0,02** = Streifen 0,28/0,86 (echt 0,23/0,82), Stueck 4,9/13,9
+  (4,5/13,1), Richtung 4,0/9,1 (2,0/7,1), Form 3,7/8,7 (1,5/9,1), Rest 3,5/5,3 (1,2/5,7); Stueckurteil als Befund jetzt 1 FALSCH (echt +5) = gleiche
+  Richtung wie echt. Offen: p50 Richtung/Form/Rest synthetisch zu hoch (Toleranz 0,02 zu gross?).
 - **Offen:** p50 der geeichten Welt etwas zu hoch (richtung 3,6 gegen 2,0) -> Lage/Toleranz feiner eichen; Ueberschaetzung der Wand-Groesse; Formklasse (Kegel/Kuppel) in der geeichten Welt mit Mehrheit ueber mehr Fotos pruefen; Kennzahlen nur aus Schwabentor/V3.
 
 ## Recherche 02.12. (wie andere es machen; Quellen gelesen bzw. Abstract/Suchauszug)

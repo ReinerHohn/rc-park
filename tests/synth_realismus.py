@@ -25,7 +25,10 @@ import rueckprojektion as RP
 
 ECHT_STANDARD = "/media/oem/rcdaten/tmp/synth_echt_0212/dv_r3k/mess_v3_a.json"
 LUECKE_FAKTOR = 0.5
-KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px")
+KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px", "streifen_anteil")
+# 03.12.2026 streifen_anteil (Anteil Randpunkte je Kantenrichtung mit Fugen-/Streifenverdacht, n >= 20): echt V3 p50 0,23, 42 % > 0,3; Mauerwerk
+# Fuge 35 an der Mehrteil-Fassade 0,40 / 58 %, Fuge 20 0,23 / 39 % -> Synthetik-Luecke 'zu viele Fugen an Bauteilkanten' (Vorhersage-Lauf 2/12 Treffer)
+STEIN_GEEICHT = dict(S.STEIN, fuge_dunkel=20.0)
 # Welten der Synthetik (Schleife: jede gefundene Luecke = ein Phaenomen mehr): (Name, Textur, Kamera-Lagefehler Std [Grad])
 # Runde 1 (02.12.): Mauerwerk erklaert stueck_px + form_c_px; Runde 2: richtung_px 1 px gegen echt 7 px -> Kamera-Lagefehler
 # Runde 3: richtung_rest_px (nach Abzug des Medians je Foto+Richtung ueber die Zonen) echt 1,17 px, Lage 0,25 nur 0,27 -> Streuung echt nur zur Haelfte
@@ -35,6 +38,8 @@ WELTEN = [("synth glatt", None, 0.0, 0.0), ("synth Mauerwerk", True, 0.0, 0.0), 
           ("synth Mauerwerk+Lage 0,15+Tol 0,03", True, 0.15, 0.03)]
 # Runde 5 (Kalibrierung): Brennweitenfehler der Modellkamera. Einzelkameras (jedes Foto eigene f, Std 1,2 % wie Schwabentor-SfM) gegen
 # gemeinsame kalibrierte Kamera (EIN Fehler fuer alle Fotos, 0,3 %). Welt = (Name, Textur, Lage, Toleranz, f_rel)
+WELTEN_FUGE = [("geeicht Fuge 35 (Runde 4)", True, 0.1, 0.02), ("Fuge 20 + Lage 0,1 + Tol 0,02", STEIN_GEEICHT, 0.1, 0.02),
+               ("Fuge 20 + Lage 0,15 + Tol 0,02", STEIN_GEEICHT, 0.15, 0.02), ("Fuge 20 + Lage 0,1 + Tol 0,03", STEIN_GEEICHT, 0.1, 0.03)]
 WELTEN_KAMERA = [("geeicht (f exakt)", True, 0.1, 0.02, 0.0), ("geeicht + f je Foto 1,2 %", True, 0.1, 0.02, 0.012),
                  ("geeicht + f gemeinsam 0,3 %", True, 0.1, 0.02, [0.003]), ("geeicht + f gemeinsam 1 %", True, 0.1, 0.02, [0.01])]
 
@@ -49,6 +54,8 @@ def kennzahlen(g):
     for r in (g.get("je_richtung_stueck") or {}).values():
         if isinstance(r, dict) and r.get("d_m") is not None: out["stueck_px"].append(abs(r["d_m"]) / m)
     if g.get("form_c_px") is not None: out["form_c_px"].append(abs(float(g["form_c_px"])))
+    for r in (g.get("je_richtung") or {}).values():
+        if isinstance(r, dict) and (r.get("n") or 0) >= 20 and r.get("streifen_anteil") is not None: out["streifen_anteil"].append(float(r["streifen_anteil"]))
     return out
 
 
@@ -111,7 +118,7 @@ def synth(textur, staende=B.STAND5, pose_grad=0.0, tol_m=0.0, f_rel=0.0):
     gs, fv, urt = [], [], {}
     for name, P, teile, ziel in szenen():
         fp = S.bautoleranz(P, tol_m, seed=sum(map(ord, name))) if tol_m else P
-        fp = S.mit_textur(fp, nur=None if textur is True else textur) if textur else fp
+        fp = (S.mit_textur(fp, textur=textur) if isinstance(textur, dict) else S.mit_textur(fp, nur=None if textur is True else textur)) if textur else fp
         for teil in teile:
             if teil == "glas": continue                                  # Glas ist Hintergrund (Fensterloch), keine Bauteilkante
             je = {}
@@ -140,7 +147,7 @@ def main(argv):
     E = echt(pfad)
     welten = {"echt (V3)": E}
     urteile = {}
-    for lab, tx, pg, tol, *fr in (WELTEN_KAMERA if "--kamera" in argv else WELTEN):
+    for lab, tx, pg, tol, *fr in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN):
         welten[lab], urteile[lab] = synth(tx, pose_grad=pg, tol_m=tol, f_rel=fr[0] if fr else 0.0)
     bericht = dict(echt_quelle=pfad, kennzahlen={}, luecken=[], urteile_richtige_modelle=urteile)
     print(f"REALISMUS-EICHUNG (echt: {pfad})")
@@ -149,7 +156,7 @@ def main(argv):
         bericht["kennzahlen"][k] = z
         print(f"  {k}: " + " | ".join(f"{w} n={d['n']} p50={d['p50']} p90={d['p90']}" for w, d in z.items()))
         pe = z["echt (V3)"]["p90"]
-        for w in [w[0] for w in (WELTEN_KAMERA if "--kamera" in argv else WELTEN)]:
+        for w in [w[0] for w in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN)]:
             ps = z[w]["p90"]
             if pe and ps is not None and ps < LUECKE_FAKTOR * pe:
                 bericht["luecken"].append(dict(kennzahl=k, welt=w, p90_synth=ps, p90_echt=pe))
