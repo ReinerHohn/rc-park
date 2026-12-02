@@ -212,6 +212,38 @@ def main():
     v3 = KV3.vorlauf_pruefen(alt, {"t1": gleich}, ["/s/a.json"], {"t1": ["e1"]})
     pruef(v3 == [], "(H) nur Foto-Rauschen -> kein Rueckschritt gemeldet (kein Falschalarm)")
 
+    # (I) VARIANTENGENERATOR R4 (02.12.2026): Zone OHNE Kandidat in den Eingaben (kein _vorher, kein Messwert, kein Unterteil); Kasten 0,25 m je Seite zu gross
+    #     (Wahrheit bekannt). Der einzige Weg ist das Mass aus den FOTOKANTEN (vorzeichenbehafteter Kantenversatz d_m je Foto, teil_fotoform 'groesse').
+    class WeltR4(SynthWelt):
+        WAHR = dict(u0=0.25, u1=0.75, z0=0.25, z1=1.75)
+        def __init__(self, fotomass=True):
+            super().__init__(kopplung=False); self.fm = fotomass
+            self.E = {"bausteine.json": {"f05": {"eintraege": [dict(u0=0.0, u1=1.0, z0=0.0, z1=2.0, tiefe=0.2)]}}}
+        def teile(self): return ["t4"]
+        def _e(self): return KV3.eintraege_finden(self.E)[0]["eintrag"]
+        def messen(self):
+            self.messungen += 1; e = self._e(); ab = sum(abs(e[k] - v) for k, v in self.WAHR.items())
+            return {"t4": {f: round(max(0.0, 0.9 - ab + RAUSCH[f]), 4) for f in FOTOS}}
+        def fotomass(self, teil):   # Modellkante minus Fotokante (m, > 0 = zu gross), je Foto mit Messrauschen
+            if not self.fm: return {}
+            e = self._e(); d = ((self.WAHR["u0"] - e["u0"]) + (e["u1"] - self.WAHR["u1"]) + (self.WAHR["z0"] - e["z0"]) + (e["z1"] - self.WAHR["z1"])) / 4
+            return {f: d + 0.5 * RAUSCH[f] for f in FOTOS}
+        def naechster_kandidat(self, teil):
+            A = self._eintraege(); z = dict(art="fassade", fassade="f05", u0=0.0, u1=1.0, z0=0.0, z1=2.0)
+            return KV3.kandidat_waehlen(teil, [e for e in A if KV3.eintrag_in_zone(e, z)], self.versucht, alle=A, fotomass=self.fotomass(teil))
+    w0 = WeltR4(fotomass=False)
+    e0, Z0, _ = lauf(w0, {"t4": {f: 0.9 for f in FOTOS}}, aus)
+    pruef(e0["status"] == "erschoepft" and not e0["angenommen"], f"(I) ohne Fotomass: keine Variante in den Eingaben -> erschoepft ({e0['status']})")
+    w4 = WeltR4()
+    e4, Z4, _ = lauf(w4, {"t4": {f: 0.9 for f in FOTOS}}, aus)
+    k4 = w4._e(); fehl = max(abs(k4[k] - v) for k, v in WeltR4.WAHR.items())
+    pruef(e4["angenommen"] and all(a["op"] == "kasten" for a in e4["angenommen"]), f"(I) R4 Mass aus Fotokanten angenommen: {[a['ursache'][:60] for a in e4['angenommen']]}")
+    pruef(fehl < 0.03, f"(I) Kasten auf die Wahrheit gefittet (Restfehler {fehl:.3f} m)")
+    pruef(KV3.fotomass_varianten({"datei": "x", "pfad": [0], "eintrag": dict(u0=0, u1=1, z0=0, z1=1)}, {f: (0.2 if i % 2 else -0.2) for i, f in enumerate(FOTOS)}) == [],
+          "(I) Fotos uneins (Vorzeichen wechselt) -> kein Kandidat")
+    pruef(KV3.fotomass_varianten({"datei": "x", "pfad": [0], "eintrag": dict(u0=0, u1=1, z0=0, z1=1)}, {f: 0.3 for f in FOTOS[:2]}) == [],
+          "(I) < 3 Fotos -> kein Kandidat")
+
     print(f"\n{len(FEHLER)} FEHLER" if FEHLER else "\nalle Pruefungen bestanden")
     return 1 if FEHLER else 0
 
