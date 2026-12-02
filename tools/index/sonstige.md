@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (190)
+# Werkzeuge: sonstige (191)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -102,7 +102,7 @@
 - `tools/ram_messlauf.py` [-] ram_messlauf.py - wie viel brachte/braechte mehr RAM (16 -> 32 GB)? Wertet die Auslastungsprobe einer Kette aus (tools/auslastung_messen.py, Felder psi_*_us, swap_mb, pswpin/pswpou
 - `tools/ram_profil.py` [-] ram_profil.py - Speicherspitze je Funktion MESSEN (Nutzer 01.12.2026: Speicher-Bomben automatisch finden; hohlraum war erst nach 5 OOM-Kills bekannt). Verwandt: tools/speicher_bomb
 - `tools/real_vs_modell.py` [seg] real_vs_modell.py — scharfe Bewertung REALITÄT gegen MODELL.
-- `tools/rechner_einrichten.sh` [sh] rechner_einrichten.sh - EINMAL je Rechner (idempotent): Git-Hooks (Geheimnisse, Dateien > 1 MB ohne LFS) und Leistungsprofil dauerhaft "performance". Das Leistungsprofil richtet zu
+- `tools/rechner_einrichten.sh` [sh] rechner_einrichten.sh - EINMAL je Rechner (idempotent): Git-Hooks (Geheimnisse, Dateien > 1 MB ohne LFS) Leistungsprofil dauerhaft "performance" und (nur OMEN/hp-wmi) Luefterdienst
 - `tools/register_ids_eindeutig.py` [-] register_ids_eindeutig.py - doppelt vergebene Register-IDs (REZEPT, NICHTS_GEBRACHT, VERSUCHSREGISTER) umbenennen: n-tes Vorkommen bekommt Buchstaben-Suffix (L-KR28#2 -> L-KR28b), 
 - `tools/rueckprojektion.py` [-] rueckprojektion.py - DIE EINE FOTO-RUECKPROJEKTION je Bauteil: reine Urteilslogik (ohne GPU) ueber den teil_fotoform-Bericht (29.11.2026). Anlass: Tore-Audit Doku/projekt/pipeline/
 - `tools/rund_aus_umriss.py` [seg] rund_aus_umriss.py - RUNDE KOERPER (Treppenturm, Rundturm, Saeule, Erkertuermchen) aus den FOTO-UMRISSEN vermessen (21.11.2026).
@@ -151,6 +151,7 @@
 - `tools/stufenversuch.py` [-] stufenversuch.py - Stufenmodell grob -> fein: gleiches Netz (Nullstart ab 'dicht'), nur die dichte Stufe variiert (Register BK).
 - `tools/sweet_spot.py` [-] sweet_spot.py - SWEET-SPOT-AUSWERTUNG einer Kette (Nutzer 01.12.2026: "messe alles, was geht ... RAM-Begrenzung, Temperaturbegrenzung und so weiter"). Aufruf: python3 -I tools/swee
 - `tools/sweetspot.py` [-] sweetspot.py - Sweet Spot der dichten Stufe (Bildauflösung für PatchMatch) für EIN Objekt MESSEN statt behaupten (Register BM).
+- `tools/takt_deckel_loesen.sh` [sh] takt_deckel_loesen.sh - setzt scaling_max_freq sofort auf cpuinfo_max_freq zurueck, sobald ein Kern gedeckelt wird (Nutzer 01.12.2026 "2 GHz ist zu wenig"). BEFUND (4 Stresstests 1
 - `tools/tauschtest.py` [-] tauschtest.py - TAUSCHTEST-TOR gegen zirkulaere Messung (25.11.2026, modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'). Synonyme: Gegenprobe, Tauschtest, zirkulaer
 - `tools/template_match_3d.py` [seg] template_match_3d.py - GLOBALES 3D-Template-Matching auf der GPU (Nutzer 8.11.: Formen ueber die ganze Wolke suchen). Wolke -> binaeres Voxelgitter (aufgeblaeht um --dil Voxel), Vo
 - `tools/terrain_skin_panels.py` [gen] terrain_skin_panels.py — Höhenfeld -> 3D-DRUCK-OBERFLÄCHENPLATTEN (Haut) fürs Gerüst.

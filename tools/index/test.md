@@ -1,5 +1,4 @@
-# Werkzeuge: test (389)
-# Werkzeuge: test (385)
+# Werkzeuge: test (398)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -39,6 +38,7 @@
 - `tools/test_cache_namensraum.py` [seg] test_cache_namensraum.py - WAECHTER Fehlerklasse "Cache-Schreiber ausserhalb des Namensraums veraendern geteilte Ordner ohne Inhaltsaenderung" (01.12.2026, Kurzkette-1201f VERWEIGE
 - `tools/test_code_stand.py` [-] Fester Test (Sekunden, nur Standardbibliothek) fuer tools/code_stand.py (22.11.2026, Nulllauf kette-schwabentor-null-1122c: Zwischenstaende ohne Code-Stand -> Fix lief nie). 1 Hilf
 - `tools/test_colmap_rig_abgleich.py` [seg] test_colmap_rig_abgleich.py - synthetischer Nachbau des Absturzes der Kettenstufe seiten_luecken (22.11.2026, schwabentor-1120, Laeufe 1122c/1122d): "ValueError: [reconstruction.cc
+- `tools/test_cpu_deckel_waechter.py` [-] test_cpu_deckel_waechter.py - Takt-Deckel-Alarm (01.12.2026): synthetischer sysfs-Baum, scaling_max 2,0 von 5,5 GHz -> ALARM; voll -> kein Alarm.
 - `tools/test_dach_dom1_veto.py` [-] test_dach_dom1_veto.py - DOM1-Veto des Wolken-Dachprofils (tools/dach_profil_wolke.dom1_veto, 21.11.2026). Anlass Schwabentor-1120: Hoehen-Tor meldete Dach +1,62 m ueber DOM1 (k 0,
 - `tools/test_dach_form_guards.py` [gen] test_dach_form_guards.py - zwei Dachfehler der Kette schwabentor 1128e (Nutzer 28.11.2026 "Dach Schrott", Bild 3D-Viewer Zwischenbau 1128e). Verwandt: tools/bauteile.py (drehkoerpe
 - `tools/test_dach_fuss_knick.py` [seg] test_dach_fuss_knick.py - FUSSHOEHE DER DACHFLAECHE GEMEINSAM MIT DEM KNICK (tools/dachflaeche_aus_umriss.py fuss_segmente_foto / fuss_konsens), 29.11.2026.
@@ -174,12 +174,14 @@
 - `tools/test_kette_vordach_laterne.py` [gen] test_kette_vordach_laterne.py - KETTENFALL Vordach + Laterne mit den echten JSON-Staenden des Kettenlaufs 1122c (22.11.2026). Sekunden, < 300 MB.
 - `tools/test_ketten_probelauf.py` [-] Test des Ketten-Probelaufs (tools/ketten_probe.py + tools/ketten_probelauf.sh, 24.11.2026; Anlass Kettenlauf 1122za: Abbruch nach 2 min, weil die dichte Wolke "aelter als das SfM-N
 - `tools/test_ketten_probelauf_sperre.py` [-] test_ketten_probelauf_sperre.py - PROBELAUF ENTKOPPELT von der MERGE-SPERRE (25.11.2026: ketten_probelauf.sh brach bei aktiver Sperre mit Exit 4 ab -> die Probelaeufe fuer Probe 33
+- `tools/test_kneif_flut.py` [gen] Test (01.12.2026, Befund KET48): KNEIFKANTEN-FLUT bricht LAUT und SOFORT ab, statt den Rechner einzufrieren; kleine Faelle bleiben bitgleich. Anlass: Kurzkette 1201p, mindestwand (
 - `tools/test_koerper_schleife.py` [gen] test_koerper_schleife.py - fester Test ohne GPU fuer tools/wolke_rest.py (Grobformen, Nachbar-Abtrennung), bauteile.wolkenrest_koerper und tools/koerper_schleife.py (21.11.2026).
 - `tools/test_konsens_urteil.py` [-] Test der Konsens-Annahme (global_mapper_konsens.urteil, 19.11.2026): gutes Modell traegt; duennes Rueckgrat / wenig Bilder / kein Clip -> Gruende + Ursache + Abhilfe.
 - `tools/test_konsolen_konsistenz.py` [-] test_konsolen_konsistenz.py [--alt] - synthetischer Test (25.11.2026, Kettenlauf 1122zf: Galerie mit 7 statt 6 Konsolen, zwei nur 0,48 m auseinander bei u -0,90 / -0,42; die Fotos 
 - `tools/test_kontur_mittel.py` [-] Beweistest (synthetisch): Mittelform aus verrauschten Kopien, Kreisbogen-RANSAC. Aufruf: python tools/test_kontur_mittel.py --synth
 - `tools/test_konvergenz.py` [seg] test_konvergenz.py - synthetische Pruefung von tools/konvergenz.py (24.11.2026, Nutzer: "Augenmass ist doof").
 - `tools/test_konvergenz_logik.py` [-] test_konvergenz_logik.py - Trockenlauf der Konvergenzschleife OHNE GPU und OHNE Generatorbau (S3 Phase A, 2026-11-05). Prueft die STEUERUNG von qualitaetsstufen.v_konvergenz mit vo
+- `tools/test_konvergenz_v3.py` [-] test_konvergenz_v3.py - KET52: konvergierende Schleife gegen den Bezug (tools/konvergenz_v3.py) an einer SYNTHETISCHEN Welt mit bekannter Wahrheit.
 - `tools/test_konvergenz_wolke.py` [seg] test_konvergenz_wolke.py - synthetische Pruefung von tools/konvergenz_wolke.py (Verlust "dichte Wolke -> Modell" je Seite, 24.11.2026).
 - `tools/test_kranz_radius.py` [-] test_kranz_radius.py - fester synthetischer Test (25.11.2026): KRANZ-RADIUS eines Rundkoerpers (rund_aus_umriss.kranz_radius in kranz_messen). Anlass: Nutzerbefund Kette 1122zd ("s
 - `tools/test_kurzkette.py` [-] Test tools/kurzkette.py (Sperre) + Einbau in tools/job_start.sh (30.11.2026, Irrfahrt-Bericht 2 B; < 10 s, startet keinen Dienst, rechnet nichts). A ROT-Probe: kein Kurzketten-Erge
@@ -197,6 +199,7 @@
 - `tools/test_leistung_messen.py` [-] test_leistung_messen.py - Kurztest fuer tools/leistung_messen.py (22.11.2026): synthetische numpy-Schleife (~1 s, ~120 MB, 1-2 Threads), Sweep mit Platzhalter, Auswertung 'kleinste
 - `tools/test_linien_bauteile.py` [gen] test_linien_bauteile.py - fester synthetischer Test fuer tools/linien_bauteile.py + bauteile.linien_aus_json (24.11.2026), < 30 s, nur CPU. Verwandt: tools/test_sohlbank.py (gleich
 - `tools/test_linien_gedrehte_wand.py` [gen] test_linien_gedrehte_wand.py - Linien-Bauteile (Gesims/Band) auf einer GEDREHTEN gebauten Wand (29.11.2026, Grundkoerper aus Fotokanten R3, Runde 3).
+- `tools/test_linien_kappa_nachbar.py` [-] test_linien_kappa_nachbar.py - TOR45 (Kette 1201c gegen Bestand: "linie_gesims f00 Nord u +0.07 z 27.57 fehlt gegenueber Bestand"). Verwandt/Vorlaeufer: tools/test_linien_kappa_ueb
 - `tools/test_linien_kappa_uebertragen.py` [-] test_linien_kappa_uebertragen.py - kappa gegen Sweep + Uebertragung nie groesser als an der Quelle belegt (29.11.2026, Schwabentor Nord-"Balken" 0,75 m).
 - `tools/test_loch_gewaende.py` [seg] test_loch_gewaende.py - fester synthetischer Test fuer den Befund 'Oeffnungen und Fenster' aus Kettenlauf 1122o (23.11.2026), < 20 s, nur CPU.
 - `tools/test_loch_gewaende_tuer.py` [seg] test_loch_gewaende_tuer.py - Tuer/Loch am Wandbildrand: Gewaende-Streifen, Fransen unter der Schwelle/neben dem Gewaende, angeschnittene Seite aus Mehrfotokanten (25.11.2026), < 20
@@ -204,6 +207,7 @@
 - `tools/test_lokales_fototor.py` [gen] Synthetischer Beweis des lokalen Foto-Tors (modelle/archiv/SPEC_LOKALES_FOTOTOR.md, Punkte 1-3), am echten Modell (Teile-Ordner eines Kreislaufs): 1. erfundenes Detail (Kasten 0,4 
 - `tools/test_lose_teile.py` [gen] test_lose_teile.py - feste synthetische Tests (Sekunden, ohne Dateien) fuer den Kontakt-Guard in bauteile.kastenkoerper_aus_wolkenrest und tools/lose_teile.py.
 - `tools/test_lot_wandneigung.py` [-] Test Lot-Runde 22.11.2026: lot_wandneigung (Kippung vs. Anzug, Urteile), kipp_rotvec (echte Kippung im Kasten), lage_bestanden mit Lot, Pruefstand-Vergleich mit Mondkamera.
+- `tools/test_luefter_sofort.sh` [sh] Test der Entscheidung von luefter_sofort.sh (rein, ohne Root/Hardware): Last oder Hitze -> voll, sonst nicht.
 - `tools/test_massstab_hoehe_tor.py` [-] test_massstab_hoehe_tor.py - fester synthetischer Test fuer tools/massstab_hoehe_tor.py (MASSSTAB-TOR HOEHE + TRENNREGEL, 25.11.2026). Synthetischer Turm 12 x 12 m, Traufe 36,9 m, 
 - `tools/test_massstab_schild_tor.py` [-] Test tools/massstab_schild_tor.py (30.11.2026, < 1 s, synthetisch): Schild k 0,97, Laser 39 m. A Modell traegt k (Dach 39/0,97 im Rahmen, Bericht mit massstab_quelle Normteil-Schil
 - `tools/test_mess_frische.py` [-] test_mess_frische.py - MESS-ZWISCHENSTAENDE NUR WIEDERVERWENDEN, WENN IHRE EINGABEN GLEICH SIND (Befund UH1, 30.11.2026).
@@ -300,6 +304,7 @@
 - `tools/test_steine_materialzone.py` [-] test_steine_materialzone.py - Materialzone (Stein/Putz) darf nicht an EINEM Fotopaar haengen (29.11.2026, Schwabentor Nord w02/w00, Kette 1129a -> 1129b).
 - `tools/test_steine_paar.py` [seg] Test steine_aus_foto.py Paar-Probe (21.11.2026, Schwabentor West w00): synthetische Quaderwand (3 x 3 m, Schichten 35 cm, Fugen 2 cm) und vier Fotos. A1 = naechstes Foto, aber verw
 - `tools/test_steine_standort.py` [seg] Test steine_aus_foto.py Fotowahl je STANDORT (23.11.2026, Schwabentor Sued w05/w07 "STRENG: kein Ergebnis (kein Gegenfoto)"). Befund: die Rangliste nahm die 12 Fotos mit der feinst
+- `tools/test_steinteilung_werkstein.py` [seg] test_steinteilung_werkstein.py - TOR44 (Kette 1201c gegen Bestand 24.11.: fenster_f03_2 STUFIGER ALS BESTAND, Ecken/m 1,0 -> 6,3, Bild "ausgefranste Polygone um Fenster f01/f03"). 
 - `tools/test_steinzone_je_zone.py` [-] Test (24.11.2026, Kette 1122u Schwabentor Sued w06/w07, Nord w02): Quader-Entscheidung JE ZONE statt je Wand. Befund: unten Buckelquader bis zur Putzkante (~8 m), darueber Putz mit
 - `tools/test_stille_erfolge_24.py` [-] test_stille_erfolge_24.py - offene Befunde des Audits 'stille Erfolge' (modelle/AUDIT_STILLE_ERFOLGE_2026-11-23.md, Nachtrag 24.11.2026). Attrappen, Sekunden. Jeder Fall waere am a
 - `tools/test_stoer_sicht.py` [seg] test_stoer_sicht.py - WAECHTER Fehlerklasse "Verdeckung durch Dinge, die das Modell nie hat, wird in Messung UND Formstufe nicht ausgeschlossen" (29.11.2026, Nutzerbefund fenster_f
@@ -315,6 +320,7 @@
 - `tools/test_sweep_aufloesung.py` [-] test_sweep_aufloesung.py - synthetisch, < 2 s, nur numpy (30.11.2026, Blindpruefung wand1 Befunde 5 und 11).
 - `tools/test_sweep_synth.py` [-] test_sweep_synth.py <objekt> --wolke w.npy: Beweistest der GPU-Sweep-Methode fuer ALLE aktiven Bauteile (modelle/archiv/METHODE_GPU_SWEEP.md). Wolke = Modellflaeche um bekannten Ve
 - `tools/test_sweet_spot.py` [-] test_sweet_spot.py - Auswertung tools/sweet_spot.py: Temperatur-/Takt-/Leistungsrechnung an synthetischer Probe, alte Probe -> Fehlermeldung, Sampler liefert Felder. Verwandt: tool
+- `tools/test_takt_deckel_loesen.sh` [sh] Test: synthetischer sysfs-Baum, 4 Kerne, 2 gedeckelt -> loesen() setzt sie auf cpuinfo_max und meldet 2; zweiter Durchgang 0.
 - `tools/test_tauschtest.py` [-] Test TAUSCHTEST-TOR (tools/tauschtest.py) + Ausladungs-Tauschtest (tools/ebenen_masse.py) + GUT-GEGEN-SCHLECHT-DIFF (tools/bestand_tor.py bestand_diff), 25.11.2026. Anlass: modelle
 - `tools/test_teil_fotoform.sh` [sh] Beweis (L-KR25): Varianten per Generator; bestanden 10.11. 11:20: OG-Fenster F1 0,891 -> 0,860 (u+0,3 m) / 0,826 (1 statt 3 Lichter), rumpf_og 0,750 -> 0,711 / 0,715. Gegenprobe te
 - `tools/test_teil_fotoform_gpu.py` [seg] test_teil_fotoform_gpu.py - ERGEBNISGLEICHHEIT teil_fotoform Durchlauf 1 auf der GPU (durchlauf1_gpu, 30.11.2026 Laufzeit) gegen die alte numpy-Schleife (TFF_ALT_SCHLEIFE=1). Der E
@@ -332,6 +338,7 @@
 - `tools/test_tiefe_lokal_paar.py` [-] test_tiefe_lokal_paar.py - Feinrechnung der Tiefe (tools/tiefe_lokal.py) bekommt ein passendes Buendel/Bild-Paar (21.11.2026). Anlass: Kettenlauf schwabentor 1121o/p - tiefe_lokal 
 - `tools/test_tor_elementbuch.py` [-] test_tor_elementbuch.py - Beweise fuer Uebernahmetor + Elementbuch (SPEC_S1b_TOR_ELEMENTBUCH Abschnitt 4, 2026-11-06).
 - `tools/test_tor_gemeinsame_fotos.py` [-] Test Torluecke 3 (11.11.): Foto-Gewinn nur auf GEMEINSAMEN Fotos (bauteil_kreis.angleichen). 1) synthetisch: Nachher verliert ein schlechtes Foto -> scheinbarer Gewinn muss verschw
+- `tools/test_tor_gewaende_abschluss.py` [-] test_tor_gewaende_abschluss.py - Befund TOR41 (Kette 1201c gegen Bestand, 01.12.2026): oeffnung_bogen_f01 F1 0,516 -> 0,318. Verwandt/Vorlaeufer: tools/test_kette_1122c.py (Teil B:
 - `tools/test_tor_verschiebung.py` [seg] test_tor_verschiebung.py - BEWEIS fuer tools/tor_verschiebung.py (Nullkontrolle des Foto-Tors) auf synthetischer Wahrheit.
 - `tools/test_tor_wirkung.py` [gen] test_tor_wirkung.py [--liste] - WAECHTER 'Wirkung still abgeschaltet' (25.11.2026). Synthetisch, CPU, ~10-30 s.
 - `tools/test_traufe_aus_fotos.py` [seg] test_traufe_aus_fotos.py - Traufe des Hauptdachs aus Fotokanten (tools/traufe_aus_fotos.py, bauteile.traufkasten/traufe_einbauen, hand_vergleich), 21.11.2026. Anlass Schwabentor-11
