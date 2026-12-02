@@ -30,5 +30,6 @@
   "status": "abnahme",
   "frist": "2026-12-09T00:00",
   "grund": "KET49 mindestwand-Splitter: 1201p-Daten bauen durch (92 Kneifkanten, 4,8 GB), Hauptstand-Daten fluten weiter (1296 > 1000, 8,5 GB, 9 min) -> nur Teilloesung; betrifft nur Druckpruefung (Kette laeuft mit OHNE_MINDESTWAND=1); Kette 1201e laeuft auf main-Codestand. Nach 1201e mit BL6-Zweig a375273d vergleichen (Merge-Probe), Hauptstand-Band (Rillen/Fugen schneiden Schale) offen | 02.12. Nutzer: Methode vor Druck - Druckpruefung (mindestwand) ist separat/parkt; Kette laeuft ohne mindestwand"
- }
+ },
+ "worktree-agent-a77a85617692b1d70": "IN ABNAHME (03.12. 00:40): Abnahme-Agent nach Skill 3d-agent-abnahme laeuft; er ersetzt diesen Eintrag durch 'gemergt' oder die Ursache"
 }
