@@ -2877,6 +2877,12 @@
    "wert": 400,
    "beleg": "KET52 02.12.2026: CUDA-Kontext/cuDNN je Prozess liegt ausserhalb von torch.cuda.memory_reserved (nvidia-smi minus reserved, 300-500 MiB); Deckel = Buchung RCPARK_GPU_MB minus Kontext",
    "wirkung": "- (nur Speicherdeckel, Zahlen gleich)"
+  },
+  "tools/konvergenz_v3.py:FOTO_EINIG": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "KET52 02.12.2026: R4-Kandidat nur, wenn 3/4 der Fotos dasselbe Vorzeichen des Kantenversatzes zeigen (Regel 'Fotos uneinig -> Ursache klaeren, nicht bauen'); test_konvergenz_v3 (I) rote Probe Vorzeichenwechsel",
+   "wirkung": "Tor der Kandidatenwahl; der Wert des Umbaus ist der gemessene Median-Kantenversatz"
   }
  },
  "weitere": [

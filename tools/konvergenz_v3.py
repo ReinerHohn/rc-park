@@ -60,6 +60,7 @@ UEBERLAPP_MIN = 0.30     # Anteil der Kastenflaeche (Eintrag oder Zone), ab dem 
 ZEIT_MAX_MIN = 180       # Zeitbudget der Schleife in min (ANNAHME: Kette ~2,5 h, Schleife hoechstens ebenso lang)
 
 BOX = ("u0", "u1", "z0", "z1")
+FOTO_EINIG = 0.75      # R4: Anteil Fotos mit gleichem Vorzeichen des Kantenversatzes (Fotos einig, sonst Ursache klaeren statt bauen; Klasse B)
 _FEHLT = "__fehlt__"
 
 
@@ -173,19 +174,42 @@ def patch_anwenden(E, k):
         o[s] = copy.deepcopy(k["wert"])
     elif k["op"] == "loesche":
         o.pop(s, None)
+    elif k["op"] == "kasten":
+        for a, b in k["wert"].items(): o[a] = b
     else: raise ValueError(f"unbekannte Operation {k['op']}")
 
 
 def patch_umkehr(k):
     if k["op"] == "tausche": return dict(k)
+    if k["op"] == "kasten": return dict(k, wert=copy.deepcopy(k["alt"]), alt=copy.deepcopy(k["wert"]))
     alt = k.get("alt", _FEHLT)
     if alt == _FEHLT: return dict(k, op="loesche", wert=None)
     return dict(k, op="setze", wert=copy.deepcopy(alt))
 
 
-def kandidat_waehlen(teil, zone_e, versucht, alle=None, bevorzugt=()):
-    """Naechster nicht versuchter Kandidat der Zone (bevorzugt = im vorigen Lauf angenommene Signaturen zuerst). Markiert ihn als versucht."""
-    K = [v for r in zone_e for v in varianten(r, alle if alle is not None else zone_e)]
+def fotomass_varianten(rec, dm_je_foto):
+    """R4 VARIANTENGENERATOR (02.12.2026): Mass aus den FOTOKANTEN statt aus dem Eintrag. dm_je_foto = vorzeichenbehafteter Kantenversatz
+    Modellkante minus Fotokante je Foto (m, > 0 = Modell zu gross; teil_fotoform 'groesse', tools/kante_signiert.py). Kandidat nur, wenn
+    >= MIN_FOTOS Fotos, Mehrheit FOTO_EINIG gleichen Vorzeichens und |Median| >= ALT_MIN_ABS: Kasten des Eintrags um den Median nach innen
+    (zu gross) bzw. aussen (zu klein) verschieben. Gestalt = Foto, Annahme wie immer allein per gepaarter Foto-F1."""
+    v = [float(x) for x in (dm_je_foto or {}).values() if _ist_zahl(x)]
+    e = rec["eintrag"]
+    if len(v) < MIN_FOTOS or not _hat_kasten(e): return []
+    med = float(np.median(v)); gleich = np.mean([np.sign(x) == np.sign(med) for x in v])
+    if abs(med) < ALT_MIN_ABS or gleich < FOTO_EINIG: return []
+    neu_ = dict(u0=e["u0"] + med, u1=e["u1"] - med, z0=e["z0"] + med, z1=e["z1"] - med)
+    if neu_["u1"] - neu_["u0"] <= ALT_MIN_ABS or neu_["z1"] - neu_["z0"] <= ALT_MIN_ABS: return []
+    k = dict(datei=rec["datei"], pfad=list(rec["pfad"]), op="kasten", schluessel="kasten", wert={a: round(b, 4) for a, b in neu_.items()},
+             alt={a: e[a] for a in BOX}, ursache=f"R4 Mass aus Fotokanten: Kasten {'-' if med > 0 else '+'}{abs(med):.3f} m je Seite "
+                                              f"(Median Kantenversatz {med:+.3f} m aus {len(v)} Fotos, {100 * gleich:.0f} % gleiches Vorzeichen)")
+    k["sig"] = _sig(k); return [k]
+
+
+def kandidat_waehlen(teil, zone_e, versucht, alle=None, bevorzugt=(), fotomass=None):
+    """Naechster nicht versuchter Kandidat der Zone (bevorzugt = im vorigen Lauf angenommene Signaturen zuerst). Markiert ihn als versucht.
+    fotomass = {foto: d_m} der Zone im aktuellen Stand -> R4-Kandidaten (Mass aus Fotokanten) vor R1-R3."""
+    K = [v for r in zone_e for v in fotomass_varianten(r, fotomass)] if fotomass else []
+    K += [v for r in zone_e for v in varianten(r, alle if alle is not None else zone_e)]
     K = sorted(K, key=lambda k: (k["sig"] not in bevorzugt,))
     for k in K:
         if k["sig"] in versucht: continue
@@ -382,7 +406,7 @@ class KettenWelt:
         self.bestand = bestand or os.path.join(self.od, "bestand", "bestand.json"); self.nur_zonen = nur_zonen; self.zonen_modell = zonen_modell; self.nur_fotosatz = nur_fotosatz
         for d in ("stl", "dv", "teile_h", "gelesen"): os.makedirs(os.path.join(self.aus, d), exist_ok=True)
         self.E = {}; self.eingaben = []; self.gelesen = []; self.versucht = {}; self.bevorzugt = set(bevorzugt)
-        self.mess = {}; self.H = {}; self.stl_von = {}; self.zonen = {}; self.bezug_je = {}; self.k0 = None; self.disk_fp = None; self.baus = 0; self.messungen = 0
+        self.mess = {}; self.dm = {}; self.H_akt = {}; self.H = {}; self.stl_von = {}; self.zonen = {}; self.bezug_je = {}; self.k0 = None; self.disk_fp = None; self.baus = 0; self.messungen = 0
         g = self.obj.get("generator") or ""; tok = shlex.split(g)
         self.gen_env = {}; i = 0
         while i < len(tok) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", tok[i]): k_, v_ = tok[i].split("=", 1); self.gen_env[k_] = v_; i += 1
@@ -471,6 +495,7 @@ class KettenWelt:
             self.zonen = {z: ZJ[z] for z, e in J["zonen"].items() if z in ZJ and e.get("n_fotos", 0) >= MIN_FOTOS}
             self.kein_fotomass = sorted(z for z, e in J["zonen"].items() if e.get("n_fotos", 0) < MIN_FOTOS)
             H = self._hashes(fp, stl)
+            self._dm_lesen("k0", self.zonen, H)
             for z in self.zonen:
                 self.mess[(z, H[z])] = J["zonen"][z]["modelle"]["k0"]["f1_je_foto"]
                 if self.bezug_stl: self.bezug_je[z] = J["zonen"][z]["modelle"]["v3_a"]["f1_je_foto"]
@@ -480,11 +505,21 @@ class KettenWelt:
         if fehl:
             nm = f"k_{fp[:10]}"; stls = ({"v3_a": self.bezug_stl} if self.bezug_stl else {}); stls.update(k0=self.k0); stls[nm] = stl
             J = self._dv(stls, ["--nur_messen", nm, "--vereinigt_aus", ",".join(n for n in stls if n != nm), "--nur_zonen", ",".join(fehl)], "e_" + nm)
+            self._dm_lesen(nm, fehl, H)
             for z, e in J["zonen"].items():
                 if z in self.zonen and nm in e.get("modelle", {}): self.mess[(z, H[z])] = e["modelle"][nm]["f1_je_foto"]
             fehl2 = [z for z in fehl if (z, H[z]) not in self.mess]
             if fehl2: raise RuntimeError(f"Zonen nicht gemessen: {fehl2}")
+        self.H_akt = H
         return {z: self.mess[(z, H[z])] for z in self.zonen}
+
+    def _dm_lesen(self, nm, zonen, H):
+        """Kantenversatz d_m je Zone und Foto (teil_fotoform 'groesse', Modell minus Foto) aus der Messung dieses Standes -> R4-Kandidaten."""
+        try: T = json.load(open(os.path.join(self.aus, "dv", f"mess_{nm}.json"))).get("teile") or {}
+        except Exception: return
+        for z in zonen:
+            je = {f: (v.get("groesse") or {}).get("d_m") for f, v in (T.get(z) or {}).items() if isinstance(v, dict) and not f.startswith("_")}
+            self.dm[(z, H[z])] = {f: x for f, x in je.items() if _ist_zahl(x)}
 
     def endkontrolle(self):
         """Endstand in ALLEN Zonen neu messen (Verdeckung wirkt zonenuebergreifend) -> {zone: {foto: f1}}."""
@@ -497,7 +532,8 @@ class KettenWelt:
     # ---- Kandidaten
     def naechster_kandidat(self, teil):
         A = eintraege_finden(self.E)
-        return kandidat_waehlen(teil, [r for r in A if eintrag_in_zone(r, self.zonen[teil]["geo"])], self.versucht, alle=A, bevorzugt=self.bevorzugt)
+        return kandidat_waehlen(teil, [r for r in A if eintrag_in_zone(r, self.zonen[teil]["geo"])], self.versucht, alle=A, bevorzugt=self.bevorzugt,
+                                fotomass=self.dm.get((teil, self.H_akt.get(teil))))
 
     def anwenden(self, K):
         for k in K: patch_anwenden(self.E, k)
