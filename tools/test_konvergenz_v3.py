@@ -201,6 +201,17 @@ def main():
     treffer = [n for n in namen if re.search(r"[\"'][^\"'\n]*" + n + r"[^\"'\n]*[\"']", code_ohne_doku, re.I)]
     pruef(not treffer, f"(G) keine Bauteil-/Objektnamen als Zeichenkette im Code von konvergenz_v3.py: {treffer}")
 
+    # (H) KET51-Fall (Kurzkette 1201y: Zone f04 F1 0,756 -> 0,587 auf altem Stand, Generator gleich): Vorlauf-Vergleich nennt die Ursache selbst,
+    #     Rauschen allein ist KEIN Rueckschritt (kein Falschalarm)
+    alt = dict(gelesen=["/s/a.json", "/s/zyl.json"], zonen={"t1": dict(f1_je_foto={f: 0.756 for f in FOTOS}, eintraege=["e1"])})
+    tief = {f: 0.587 + RAUSCH[f] for f in FOTOS}; gleich = {f: 0.756 + RAUSCH[f] for f in FOTOS}
+    v1 = KV3.vorlauf_pruefen(alt, {"t1": tief}, ["/s/a.json"], {"t1": ["e1"]})
+    pruef(len(v1) == 1 and "Eingabe fehlt" in v1[0]["ursache"] and "zyl.json" in v1[0]["ursache"], f"(H) Rueckschritt + fehlende Eingabe benannt: {v1}")
+    v2 = KV3.vorlauf_pruefen(alt, {"t1": tief}, ["/s/a.json", "/s/zyl.json"], {"t1": ["e1"]})
+    pruef(len(v2) == 1 and "Code" in v2[0]["ursache"], f"(H) gleiche Eingaben -> Code als Ursache: {v2[:1]}")
+    v3 = KV3.vorlauf_pruefen(alt, {"t1": gleich}, ["/s/a.json"], {"t1": ["e1"]})
+    pruef(v3 == [], "(H) nur Foto-Rauschen -> kein Rueckschritt gemeldet (kein Falschalarm)")
+
     print(f"\n{len(FEHLER)} FEHLER" if FEHLER else "\nalle Pruefungen bestanden")
     return 1 if FEHLER else 0
 
