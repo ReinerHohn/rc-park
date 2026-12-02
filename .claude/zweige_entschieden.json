@@ -15,14 +15,20 @@
  "worktree-agent-ab7613070504d4aa9": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-a0573651e96aa634b": {
   "status": "abnahme",
-  "frist": "2026-12-02T00:00",
-  "grund": "loch_gewaende Bestandsschutz Tuer f04 - Prio 3; Merge-Probe 01.12. 19:20: KONFLIKT in tools/loch_gewaende.py (main hat die Datei seit dem Zweig geaendert, braucht Neuaufsetzen durch Agent); ausserdem laeuft Kurzkette 1201p und danach Kette 1201d auf main-Codestand (Merge aendert den Codestand). Neu: nach Ende Kette 1201d (ca. 21:30) Konflikt aufloesen, Test tests/test_loch_tuer_bestandsschutz.py, dann mergen"
+  "frist": "2026-12-04T00:00",
+  "grund": "loch_gewaende Bestandsschutz Tuer f04: Konflikt in tools/loch_gewaende.py, braucht Neuaufsetzen; gehoert zum Oeffnungs-Agenten (zackige Fenster/Tuer in 1201e) - dieser Agent setzt ihn neu auf main auf, dann Test tests/test_loch_tuer_bestandsschutz.py"
  },
  "worktree-agent-a0d533bbe3d553620": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-ac78d1d7fe92250cd": "wartet bewusst: Generator-Laufzeit-Hebel (Relief-Cache STANDARD AN, flaeche_w) darf erst nach Bitgleich-Beweis STL-sha1 A=B=C gemergt werden (RunPod-Agent a1250ec9ee648f9a4, Skript /media/oem/rcdaten/tmp/beweis_1201_laufzeit.sh, Ergebnis offen) (01.12.)",
- "worktree-agent-a1250ec9ee648f9a4": {
+ "worktree-agent-a1250ec9ee648f9a4": "gemergt 02.12. (Merge-Konflikte Doku/Index/Schwellenregister geloest, test_pod_dreiervergleich OK; rsync-Flags --no-owner --no-group im Zweig)",
+ "worktree-agent-a375273d971b6bb8f": {
   "status": "abnahme",
-  "frist": "2026-12-02T00:00",
-  "grund": "RunPod-Dreiervergleich (pod_dreiervergleich.sh, Test, stufen_ort): Merge-Probe 01.12. 19:35 nur Konflikt in Doku/projekt/betrieb/rechner-jobs.md (trivial). Beweis-Lauf auf Pod ezy0or3nramcm1 NICHT fertig: Upload rsync rc=1 (chown not permitted, 950 s), seit 13:12 keine Aktivitaet; Pod laeuft idle (0,57 USD/h) und wartet auf Nutzerentscheid (stoppen/loeschen). Merge der tools erst nach Ende Kette 1201d (Codestand-Sperre), dann Doku-Konflikt loesen und mergen"
+  "frist": "2026-12-09T00:00",
+  "grund": "BL6 mindestwand Innenhaut in einem Schnitt (ebd0c2060, tools/bauteile.py, Test test_mindestwand_schale.py): betrifft dieselbe Splitter-Flut wie KET49 (Agent ab87160908c47b242 laeuft) - nicht parallel mergen; ausserdem laeuft Kette 1201e auf main-Codestand (Merge aendert ihn). Nach Ende 1201e: Ergebnis KET49 abwarten, dann Merge-Probe/Vergleich beider Loesungen (Splitterzahl, Kneifkanten, Volumen), nur eine behalten | 02.12. Nutzer: Methode vor Druck - Druckpruefung (mindestwand) ist separat/parkt; Kette laeuft ohne mindestwand"
+ },
+ "worktree-agent-ab87160908c47b242": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "KET49 mindestwand-Splitter: 1201p-Daten bauen durch (92 Kneifkanten, 4,8 GB), Hauptstand-Daten fluten weiter (1296 > 1000, 8,5 GB, 9 min) -> nur Teilloesung; betrifft nur Druckpruefung (Kette laeuft mit OHNE_MINDESTWAND=1); Kette 1201e laeuft auf main-Codestand. Nach 1201e mit BL6-Zweig a375273d vergleichen (Merge-Probe), Hauptstand-Band (Rillen/Fugen schneiden Schale) offen | 02.12. Nutzer: Methode vor Druck - Druckpruefung (mindestwand) ist separat/parkt; Kette laeuft ohne mindestwand"
  }
 }
