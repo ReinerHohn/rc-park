@@ -30,6 +30,7 @@ Alle Werte sind Versatz in Metern, Wahrheit = bekannte Verschiebung bzw. 0.
 | F1 | Fenster | Laibung links -0,05 / +0,05 / +0,10 m | je Richtung rechts: -0,046 / +0,054 / +0,101 m (richtig); Gesamtmedian blind | je Richtung behebt es auch am Loch |
 | U1 | Zone | 5 Fotos, Band -0,10 / 0 / +0,10 m | Zonenurteil zu gross / passt / zu klein (richtig); Gesamtmedian 'passt' | Urteil in urteil() auf Richtungsurteil umgestellt |
 | U2 | Zone | 5 Fotos, Farbfuge ohne Geometrie | kein Urteil (vorher 'zu klein' -0,099 m) | Streifenpruefung wirkt auch im Zonenurteil |
+| FK1 | Formklasse | Kuppel (richtig) gegen Kegel (falsch), 5 Fotos | Kuppel 'form passt' (c 0,78), Kegel 'form passt' (c 1,22 < Schwelle 2,0) | SCHWACHSTELLE: Kegel/Kuppel nicht unterschieden |
 | K1 | Kalibrierung | Selbsttest 8 synthetische Fotos | f 1500,05 / 1499,96 px, k1 0,0996, RMS 0,05 px | Kalibrierprogramm rechnet richtig |
 
 ## Lücken (nicht getestet)
