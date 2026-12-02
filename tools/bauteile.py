@@ -329,6 +329,135 @@ def fugen_malkanten(W, malkanten, rille):
     return out
 
 
+GEWAENDE_ZEILE = 0.01           # m: Abtastzeile des Gewaende-Umrisses (Rechenraster = Zelle des feinen Wandbilds, 1 cm)
+WERKSTEIN_FLAECHE_TOL = 0.15    # Anteil: Werkstein-Umriss weicht in der Flaeche hoechstens so weit vom Wandbild-Umriss ab, sonst Rohumriss (Guard, Bericht)
+
+
+def _lagen_pass(cs, d_min, zeile):
+    """Ein Durchgang von werkstein_umriss: Zeilen (z) -> Lagen -> Vereinigung der Lagen-Rechtecke (CrossSection) oder None."""
+    bz = cs.bounds(); umin, zmin, umax, zmax = bz[0], bz[1], bz[2], bz[3]
+    zeilen = []                                                               # je Zeile Liste von (links, rechts)
+    for k in range(int(math.ceil((zmax - zmin) / zeile))):
+        z0 = zmin + k * zeile; z1 = min(z0 + zeile, zmax)
+        st = cs ^ CrossSection.square((umax - umin + 2.0, z1 - z0)).translate((umin - 1.0, z0))
+        iv = sorted((float(np.min(np.asarray(q)[:, 0])), float(np.max(np.asarray(q)[:, 0]))) for q in st.to_polygons() if len(q) >= 3)
+        mg = []
+        for a, b in iv:                                                       # ueberlappende Stuecke vereinen
+            if mg and a <= mg[-1][1] + 1e-9: mg[-1] = (mg[-1][0], max(mg[-1][1], b))
+            else: mg.append((a, b))
+        zeilen.append((z0, z1, mg))
+    lagen = []                                                                # dict(z0, z1, L[], R[]) je Stueck
+    offen = []
+    for z0, z1, mg in zeilen:
+        neu_offen = []
+        for a, b in mg:
+            pas = None
+            for lg in offen:
+                if abs(a - float(np.median(lg["L"]))) <= d_min and abs(b - float(np.median(lg["R"]))) <= d_min: pas = lg; break
+            if pas is not None and pas not in neu_offen: pas["L"].append(a); pas["R"].append(b); pas["z1"] = z1; neu_offen.append(pas)
+            else:
+                lg = dict(z0=z0, z1=z1, L=[a], R=[b]); lagen.append(lg); neu_offen.append(lg)
+        offen = neu_offen
+    # zu niedrige Lagen (< d_min, nicht druckbar) in die passendste Nachbarlage (gleiche Hoehe angrenzend, kleinste Kantenabweichung)
+    for _ in range(len(lagen)):
+        kurz = [lg for lg in lagen if lg["z1"] - lg["z0"] < d_min - 1e-9]
+        if not kurz or len(lagen) <= 1: break
+        lg = min(kurz, key=lambda x: x["z1"] - x["z0"])
+        nb = [x for x in lagen if x is not lg and (abs(x["z1"] - lg["z0"]) < 1e-6 or abs(x["z0"] - lg["z1"]) < 1e-6)
+              and min(max(x["R"]), max(lg["R"])) > max(min(x["L"]), min(lg["L"]))]
+        if not nb: lagen.remove(lg); continue
+        ziel = min(nb, key=lambda x: abs(np.median(x["L"]) - np.median(lg["L"])) + abs(np.median(x["R"]) - np.median(lg["R"])))
+        ziel["z0"], ziel["z1"] = min(ziel["z0"], lg["z0"]), max(ziel["z1"], lg["z1"]); ziel["L"] += lg["L"]; ziel["R"] += lg["R"]; lagen.remove(lg)
+    for lg in lagen: lg["l"], lg["r"] = float(np.median(lg["L"])), float(np.median(lg["R"]))
+    # Stufe <= d_min an EINER Kante (die andere Kante machte die neue Lage) ist keine Ohrenstufe: Kante der hoeheren Nachbarlage uebernehmen
+    for _ in range(3):
+        for lg in sorted(lagen, key=lambda x: x["z1"] - x["z0"]):
+            nb = [x for x in lagen if x is not lg and (abs(x["z1"] - lg["z0"]) < 1e-6 or abs(x["z0"] - lg["z1"]) < 1e-6) and min(x["r"], lg["r"]) > max(x["l"], lg["l"])]
+            for k_ in ("l", "r"):
+                c_ = [x for x in nb if abs(x[k_] - lg[k_]) <= d_min and (x["z1"] - x["z0"]) >= (lg["z1"] - lg["z0"])]
+                if c_: lg[k_] = max(c_, key=lambda x: x["z1"] - x["z0"])[k_]
+    rechtecke = [CrossSection.square((lg["r"] - lg["l"], lg["z1"] - lg["z0"])).translate((lg["l"], lg["z0"])) for lg in lagen if lg["r"] - lg["l"] > 1e-3]
+    if not rechtecke: return None
+    return CrossSection.batch_boolean(rechtecke, OpType.Add) if len(rechtecke) > 1 else rechtecke[0]
+
+
+def werkstein_umriss(umriss, d_min, zeile=None):
+    """KET51 (02.12.2026, Kette 1201e fenster_f03/f03_2/f01 "zackig/ausgefranst"; Nutzer: "nur das machen, was wir in V3 gemacht haben"): Gewaende-Umriss
+    als WERKSTEIN-VEKTOR statt Farbmasken-Kontur. Die Kontur (loch_gewaende/oeffnung_bauart: Nicht-Wand-Farbe am Loch, approxPolyDP) hat schraege Zacken und
+    Kerben je Pixelgruppe; Malkante/Relief folgten ihr (Rille 0,07 m entlang jeder Kerbe = Ring aus Zacken). Ein Steingewaende besteht aus QUADERLAGEN mit
+    lotrechten Stossflaechen und waagrechten Lagerfugen (Ohrensteine = Stufen) - Bauart wie V3 (Vektor je Bauteil, Baukasten Werkstein).
+    Verfahren (nur der gemessene Umriss, keine neue Quelle): je Zeile (zeile, 1 cm) die u-Ausdehnung des Umrisses; Zeilen zu LAGEN zusammenfassen, solange
+    linke und rechte Kante sich um hoechstens d_min (Druckmindestmass) gegen den Median der Lage aendern; eine Lage kuerzer als d_min geht in der Nachbarlage auf
+    (nicht druckbar); je Lage ein Rechteck [Median links, Median rechts] -> Vereinigung. Mehrere getrennte Stuecke je Zeile bleiben getrennt (je Stueck eine Lage).
+    -> (Punktliste [[u, z], ...] oder None, Bericht dict). None = Guard (Flaeche weicht > WERKSTEIN_FLAECHE_TOL ab / entartet) -> Aufrufer behaelt den Rohumriss."""
+    zeile = GEWAENDE_ZEILE if zeile is None else zeile
+    if len(umriss or []) < 3: return None, dict(grund="Umriss < 3 Punkte")
+    P = [[float(u), float(z)] for u, z in umriss]
+    if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
+    cs = CrossSection([P], FillRule.NonZero); a0 = cs.area()
+    if a0 <= 1e-6: return None, dict(grund="Umriss ohne Flaeche (entartet/selbstschneidend)")
+    J_ = JoinType.Miter                                                       # Kerben/Spitzen schmaler als d_min (nicht druckbar) weg: schliessen, dann oeffnen
+    cs = cs.offset(d_min / 2, J_).offset(-d_min, J_).offset(d_min / 2, J_)
+    cs = cs.offset(-d_min / 2, J_).offset(d_min, J_).offset(-d_min / 2, J_)
+    if cs.area() <= 1e-6: return None, dict(grund="Umriss schmaler als das Druckmindestmass")
+    ws = _lagen_pass(cs, d_min, zeile)                                        # Lagen waagrecht (Lagerfugen) ...
+    if ws is None: return None, dict(grund="keine Lage")
+    tr_ = lambda c_: CrossSection([[[q[1], q[0]] for q in poly][::-1] for poly in c_.to_polygons()], FillRule.NonZero)
+    ws2 = _lagen_pass(tr_(ws), d_min, zeile)                                  # ... dann lotrecht (Stossfugen): Stufen < d_min in z verschwinden ebenso
+    if ws2 is not None: ws = tr_(ws2)
+    polys = [q for q in ws.to_polygons() if len(q) >= 3]
+    if not polys: return None, dict(grund="Vereinigung leer")
+    Q = max(polys, key=lambda q: abs(CrossSection([q]).area()))
+    a1 = ws.area(); ber = dict(punkte_roh=len(P), punkte=len(Q), flaeche_roh=round(a0, 3), flaeche=round(a1, 3), stuecke=len(polys))
+    if abs(a1 - a0) > WERKSTEIN_FLAECHE_TOL * a0 or len(polys) > 1 and abs(CrossSection([Q]).area()) < (1 - WERKSTEIN_FLAECHE_TOL) * a1:
+        return None, dict(ber, grund=f"Flaeche {a0:.3f} -> {a1:.3f} m2 / {len(polys)} Stuecke (Guard {WERKSTEIN_FLAECHE_TOL:.0%})")
+    # gleiche Punkte entlang einer Geraden entfernen (Lagen mit gleicher Kante)
+    Q = [list(map(float, q)) for q in Q]; R_ = []
+    for i, q in enumerate(Q):
+        a, c = Q[i - 1], Q[(i + 1) % len(Q)]
+        if abs((q[0] - a[0]) * (c[1] - a[1]) - (q[1] - a[1]) * (c[0] - a[0])) > 1e-9: R_.append([round(q[0], 4), round(q[1], 4)])
+    ber["punkte"] = len(R_)
+    return R_, ber
+
+
+def gewaende_vektor(G, d_min):
+    """Kopie des Gewaende-Eintrags mit Werkstein-Umriss (werkstein_umriss); Rohumriss bleibt in 'umriss_roh', Bericht in 'werkstein'. Guard -> unveraendert
+    mit Bericht. RCPARK_GEWAENDE_WERKSTEIN=0 -> Rohumriss wie bisher (Vergleich/rote Probe)."""
+    import os
+    if not G or len(G.get("umriss") or []) < 3 or os.environ.get("RCPARK_GEWAENDE_WERKSTEIN", "1") == "0": return G
+    Q, ber = werkstein_umriss(G["umriss"], d_min)
+    if Q is None: return dict(G, werkstein=dict(ber, gebaut=False))
+    return dict(G, umriss=Q, umriss_roh=G["umriss"], werkstein=dict(ber, gebaut=True))
+
+
+ZYL_TUER_NOETIG =("y0", "y1", "z0", "z1", "r_blatt")      # Masse, ohne die zylinder_tuer_spaet eine Zylinder-Oeffnung nicht baut
+
+
+def zylinder_ersetzt(datei_fenster):
+    """KET51 (02.12.2026): Eintraege der Fensterliste, die eine GUELTIGE Zylinder-Oeffnung (tools/zylinder_oeffnung_mass.py --auto -> audit/zylinder_oeffnungen.json,
+    Feld 'ersetzt') als Vektor-Bauteil im Rundkoerper ersetzt -> {fassade: [(u0, u1, z0, z1), ...]}. Die ebene Wandbild-Variante (Gewaende-Umriss der Farbmaske auf der
+    Facette) wird dann nicht zusaetzlich gebaut (Tuer f04 1201e: zackiges Portal auf dem Rundturm). OHNE_ZYLINDER_TUER=1 -> {} (alter Stand)."""
+    import json, os
+    p = os.path.join(os.path.dirname(os.path.abspath(datei_fenster)), "zylinder_oeffnungen.json")
+    if os.environ.get("OHNE_ZYLINDER_TUER") == "1" or not os.path.exists(p): return {}
+    out = {}
+    try: J = json.load(open(p))
+    except Exception: return {}
+    for o in J.get("oeffnungen", []):
+        e = o.get("ersetzt") or {}
+        baubar = all(o.get(k) is not None for k in ZYL_TUER_NOETIG)               # nur ersetzen, was zylinder_tuer_spaet auch wirklich baut
+        if o.get("gueltig") and o.get("gestalt_quelle") and baubar and e.get("fassade") and len(e.get("zone") or []) == 4: out.setdefault(e["fassade"], []).append(tuple(map(float, e["zone"])))
+    return out
+
+
+def _ist_ersetzt(ers, fid, f):
+    """Eintrag f der Fassade fid deckt sich (Ueberlappung >= 50 % des kleineren Kastens) mit einer ersetzten Zone."""
+    for (u0, u1, z0, z1) in ers.get(fid, []):
+        s = max(0.0, min(u1, f["u1"]) - max(u0, f["u0"])) * max(0.0, min(z1, f["z1"]) - max(z0, f["z0"]))
+        if s >= 0.5 * min((u1 - u0) * (z1 - z0), (f["u1"] - f["u0"]) * (f["z1"] - f["z0"])): return True
+    return False
+
+
 def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     """Automatisch erkannte Fenster (tools/fenster_aus_parsing.py: je Fassade o, d, n und Rechtecke mit Pfosten/Kaempfer) in den Koerper schneiden.
     Fenster, vor denen im Modell schon etwas steht (Sonde 3-8 cm vor der Flaeche zu > 20 % gefuellt), werden ausgelassen. Liefert (koerper, belege).
@@ -337,13 +466,15 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     import json, os
     if not os.path.exists(datei): return koerper, []
     belege = []; DRUCK_MIN = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0     # 0,8 mm bei 1:87 = 0,07 m
-    kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json")
+    kp_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"); ers_ = zylinder_ersetzt(datei)
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); wv_ = wandversatz_fassade(kp_, o, F["n"]); o = o + wv_ * np.array(F["n"], float)[:len(o)]
         W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []
         if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)"))
         for f in F["fenster"]:
             if f.get("stimmen_min", 0) < min(min_stimmen, 2): continue          # Stimmen prueft schon fenster_aus_parsing.py (anteilig); hier nur noch Einzelstimmen aussieben
+            if _ist_ersetzt(ers_, fid, f):                                     # KET51: Vektor-Oeffnung im Rundkoerper (zylinder_tuer_spaet) statt ebenem Wandbild-Umriss
+                ann.append(f"{fid} u {f['u0']:.2f}: ersetzt durch Zylinder-Oeffnung (zylinder_oeffnung_mass, Vektor im Rundkoerper)"); continue
             N = f.get("nische"); A_ = N or f
             W_f, dw_f, vm_f = wand_lokal(koerper, W, A_["u0"], A_["u1"], A_["z0"], A_["z1"])   # 29.11.2026: Fenster an der GEBAUTEN Wand (gedrehte Fotowand)
             if vm_f: lage_.append(vm_f)
@@ -352,7 +483,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
             if GQ.gueltig(f.get("gestalt_quelle"))[0]: gm_.append(f)            # 30.11.2026 BAUWEISE: Form aus Einzelfoto-Mehrheit (oeffnung_bauart) = Vektor aus Fotomass, eigener Beleg
             # 23.11.2026 tools/loch_gewaende.py (1122o: Fenster/Tuer = Erkennerkasten um Loch UND Gewaende): Gewaende als Relief aus dem Wandbild-Umriss VOR dem Lochschnitt,
             # Loch = dunkle Komponente (u0..z1 des Eintrags) mit Laibungstiefe 'tiefe'. Hoehe mindestens Druckmindestmass (sonst im Druck unsichtbar).
-            G = f.get("gewaende") or {}; w_vor = 0.05
+            G = gewaende_vektor(f.get("gewaende") or {}, DRUCK_MIN); w_vor = 0.05         # KET51: Werkstein-Umriss (Quaderlagen) statt Farbmasken-Kontur
             art_, hg_, vm_ = gewaende_form(G, DRUCK_MIN) if len(G.get("umriss") or []) >= 3 else ("buendig", 0.0, "")
             if vm_: ann.append(f"Gewaende {fid} u {f['u0']:.2f}: {vm_}")
             if len(G.get("umriss") or []) >= 3 and art_ == "buendig":
@@ -477,13 +608,14 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
     import json, os
     if not datei or not os.path.exists(datei): return koerper, []
     DRUCK_MIN = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
-    belege = []; neu = []; aus = []; gq_neu = []
+    belege = []; neu = []; aus = []; gq_neu = []; ers_ = zylinder_ersetzt(datei)
     for fid, F in json.load(open(datei)).items():
         if not isinstance(F, dict) or not F.get("fenster") or F.get("o") is None: continue
         o = np.array(F["o"], float); W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float))
         for f in F["fenster"]:
             if not f.get("loch") or f.get("nische"): continue
-            G = f.get("gewaende") or {}; um = G.get("umriss") if len(G.get("umriss") or []) >= 3 else [[f["u0"], f["z0"]], [f["u1"], f["z0"]], [f["u1"], f["z1"]], [f["u0"], f["z1"]]]
+            if _ist_ersetzt(ers_, fid, f): aus.append(f"{fid} u {f['u0']:.2f}: ersetzt durch Zylinder-Oeffnung (Vektor im Rundkoerper)"); continue
+            G = gewaende_vektor(f.get("gewaende") or {}, DRUCK_MIN); um = G.get("umriss") if len(G.get("umriss") or []) >= 3 else [[f["u0"], f["z0"]], [f["u1"], f["z0"]], [f["u1"], f["z1"]], [f["u0"], f["z1"]]]
             uu = [p[0] for p in um]; zz = [p[1] for p in um]; a0, a1, b0, b1 = min(uu) - 0.1, max(uu) + 0.1, min(zz) - 0.1, max(zz) + 0.1
             ring = [(a0, b0), (a1, b0), (a0, b1), (a1, b1), ((a0 + a1) / 2, b0), ((a0 + a1) / 2, b1), (a0, (b0 + b1) / 2), (a1, (b0 + b1) / 2)]
             mitte = ((f["u0"] + f["u1"]) / 2, (f["z0"] + f["z1"]) / 2)
@@ -2186,12 +2318,12 @@ def zylinder_tuer_spaet(koerper, datei, nseg=96):
     if os.environ.get("OHNE_ZYLINDER_TUER") == "1" or not datei or not os.path.exists(datei): return koerper, []
     J = json.load(open(datei)); ax = J["achse"]; belege = []
     for o in J.get("oeffnungen", []):
-        need = ("y0", "y1", "z0", "z1", "r_blatt")
+        need = ZYL_TUER_NOETIG
         if not o.get("gueltig") or not o.get("gestalt_quelle") or any(o.get(k) is None for k in need):
             belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Zylinder-Oeffnung {o.get('art')} an {o.get('rund_id')} NICHT gebaut", quelle="bauteile.zylinder_tuer_spaet",
                                hinweis="Mass fehlt/uneinig (zylinder_oeffnung_mass): " + ", ".join(k for k in need if o.get(k) is None))); continue
-        rb = float(o["r_blatt"]); rg = float(o.get("r_gewaende") or rb); hh = None
-        T = lambda m_: m_.rotate((0, 0, float(o["az_frontal"]))).translate((ax[0], ax[1], 0.0))
+        rb = float(o["r_blatt"]); rg = float(o.get("r_gewaende") or rb); hh = None; ax_ = o.get("achse") or ax      # KET51 --auto: Achse je Oeffnung (mehrere Rundkoerper)
+        T = lambda m_: m_.rotate((0, 0, float(o["az_frontal"]))).translate((ax_[0], ax_[1], 0.0))
         if o.get("g_y0") is not None and o.get("g_y1") is not None and o.get("g_z1") is not None and rg > rb:
             gy0, gy1, gz = float(o["g_y0"]), float(o["g_y1"]), float(o["g_z1"])
             gw = M.cylinder(gz, rg, rg, nseg) ^ M.cube((rg - rb + 0.3, gy1 - gy0, gz)).translate((rb - 0.3, gy0, 0.0))

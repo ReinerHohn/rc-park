@@ -18,7 +18,7 @@ Bau: bauteile.zylinder_tuer_spaet (Vektor-Loch radial in die Zylinderwand + Gewa
 --art schlitz (30.11., Blindpruefung Nr. 7): ganzer Mantel in SEKTOR_GRAD-Sektoren, je Foto alle Schlitzfenster, Ort gilt ab 3 Fotos und EINIG der Fotos, die ihn sahen
 -> <aus>/zylinder_schlitze.json -> bauteile.zylinder_schlitze_spaet.
 """
-import sys, os, json, glob, argparse, hashlib, numpy as np, cv2
+import sys, os, json, glob, math, argparse, hashlib, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fassade_ein_foto as FE
 
@@ -207,12 +207,78 @@ def kandidaten(od, fd, ax, r, az_m, z_m, maxn=14, cos_min=0.6):
     out.sort(); return [n for _, n in out[:maxn]]
 
 
-def main():
+SEKTOR_RAND_BREITEN = 1.0   # Sektor je Seite um so viele TUERBREITEN (Bogenlaenge) erweitert: Gewaende (<= 0,5 m) + Putzband fuer die Wandhelligkeit (80.-Perzentil)
+Z_UNTEN, Z_OBEN = 0.5, 1.2  # m unter der Zone / ueber ihrer Oberkante: Sockel/Stufen bzw. Gewaende-Oberkante (Suche bis 0,8 m ueber dem Sturz, messen()) + 12-Zellen-Putzband
+
+
+def tueren_auf_rundkoerpern(fenster, koerper, rand_breiten=None, z_unten=None, z_oben=None):
+    """KET51 (02.12.2026, Tuer f04 1201e zackig: das ebene Wandbild-Gewaende auf dem Rundturm): Tueren der Fensterliste (art 'tuer', Eintraege von loch_gewaende auf
+    einer EBENEN Facette), die auf einem Rundkoerper mit FOTO-Kreis (koerper_auto.json, rund_aus_umriss) liegen -> Messauftraege fuer die Zylinder-Abwicklung.
+    Ort statt Handangabe (vorher --az -55 60 --z -0,2 3,6 von Hand, Teilbau 30.11.): Zonenmitte auf der Facette naeher an der Achse als r + halbe Tuerbreite;
+    Sektor = Azimut der Zonenraender um die Achse, je Seite um rand_breiten x Tuerbreite (Bogenlaenge) erweitert; z = Zone - z_unten .. Oberkante + z_oben.
+    -> Liste dict(rund_id, az [a0, a1], z [z0, z1], fassade, zone [u0, u1, z0, z1], abstand)."""
+    rb = SEKTOR_RAND_BREITEN if rand_breiten is None else rand_breiten; zu = Z_UNTEN if z_unten is None else z_unten; zo = Z_OBEN if z_oben is None else z_oben
+    hs = koerper.get("haufen") or {}; hs = list(hs.values()) if isinstance(hs, dict) else list(hs); out = []
+    kreise = [(h["id"], np.array([h["kreis"]["x"], h["kreis"]["y"]], float), float(h["kreis"]["r"])) for h in hs
+              if h.get("kreis") and h.get("id") and (h.get("mass_quelle") == "foto_umriss" or (h.get("gestalt_quelle") or {}).get("art") == "foto")]
+    for fid, F in (fenster or {}).items():
+        if not isinstance(F, dict) or F.get("o") is None: continue
+        o, d = np.array(F["o"], float)[:2], np.array(F["d"], float)[:2]
+        for f in F.get("fenster", []):
+            if f.get("art") != "tuer": continue
+            b = float(f["u1"] - f["u0"]); pm = o + 0.5 * (f["u0"] + f["u1"]) * d
+            for rid, ax, r in kreise:
+                ab = float(np.linalg.norm(pm - ax))
+                if ab > r + 0.5 * b: continue                                  # Tuer liegt nicht auf diesem Rundkoerper
+                az_ = [math.degrees(math.atan2(*(o + u * d - ax)[::-1])) for u in (f["u0"], f["u1"])]
+                a0, a1 = min(az_), max(az_)
+                if a1 - a0 > 180: a0, a1 = a1 - 360.0, a0                      # ueber die Naht +-180
+                rand = math.degrees(rb * b / r)
+                out.append(dict(rund_id=rid, az=[round(a0 - rand, 1), round(a1 + rand, 1)], z=[round(float(f["z0"]) - zu, 2), round(float(f["z1"]) + zo, 2)],
+                                fassade=fid, zone=[round(float(f[k]), 3) for k in ("u0", "u1", "z0", "z1")], abstand=round(ab, 3), radius=round(r, 3)))
+    return out
+
+
+def auto_main(a):
+    """--auto: je Tuer auf einem Rundkoerper (tueren_auf_rundkoerpern) die Zylinder-Abwicklung messen; alle Oeffnungen in <aus>/zylinder_oeffnungen.json
+    (je Oeffnung achse/radius + 'ersetzt' = Eintrag der Fensterliste, den das Vektor-Bauteil ersetzt; bauteile.fenster_aus_json/loch_gewaende_spaet bauen ihn dann nicht).
+    rc 0 = mind. eine gueltig, 3 = keine Tuer auf einem Rundkoerper / keine gueltig (Bericht, kein Fehler)."""
+    import shutil, tempfile
+    os.makedirs(a.aus, exist_ok=True); ziel = os.path.join(a.aus, "zylinder_oeffnungen.json")
+    auftraege = tueren_auf_rundkoerpern(json.load(open(a.auto)), json.load(open(a.koerper)))
+    if os.path.exists(ziel): os.remove(ziel)                                    # kein Altstand eines frueheren Laufs
+    if not auftraege: print("keine Tuer auf einem Rundkoerper mit Foto-Kreis - nichts zu messen"); return 3
+    alle = []; erster = None
+    for k, t in enumerate(auftraege):
+        print(f"AUFTRAG {k}: Tuer {t['fassade']} zone {t['zone']} auf {t['rund_id']} (Abstand Achse {t['abstand']} m, r {t['radius']}) -> Sektor az {t['az']}, z {t['z']}")
+        tmp = tempfile.mkdtemp(prefix="zyl_", dir=a.aus)
+        rc = main([a.objekt, "--koerper", a.koerper, "--id", t["rund_id"], "--az", str(t["az"][0]), str(t["az"][1]), "--z", str(t["z"][0]), str(t["z"][1]),
+                   "--stl", a.stl, "--aus", tmp, "--fotos", a.fotos, "--zelle", str(a.zelle), "--max_fotos", str(a.max_fotos)])
+        p = os.path.join(tmp, "zylinder_oeffnungen.json")
+        if rc == 0 and os.path.exists(p):
+            J = json.load(open(p)); erster = erster or J
+            for oe in J.get("oeffnungen", []):
+                oe.update(achse=J["achse"], radius=J["radius"], ersetzt=dict(fassade=t["fassade"], zone=t["zone"]), sektor=dict(az=t["az"], z=t["z"]))
+                alle.append(oe)
+            for f_ in glob.glob(os.path.join(tmp, "*.jpg")): shutil.move(f_, os.path.join(a.aus, f"zyl{k}_" + os.path.basename(f_)))
+        shutil.rmtree(tmp, ignore_errors=True)
+    if not erster: print("keine Messung"); return 3
+    out = dict(erster, oeffnungen=alle, auftraege=auftraege, quelle=erster["quelle"] + " | --auto: Sektor je Tuer aus Fensterliste + Foto-Kreis (KET51)")
+    json.dump(out, open(ziel, "w"), indent=1)
+    n_ok = sum(1 for o in alle if o.get("gueltig")); print(f"{n_ok} von {len(alle)} Zylinder-Oeffnungen gueltig -> {ziel}")
+    return 0 if n_ok else 3
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--koerper", required=True); ap.add_argument("--id", default="rund0")
-    ap.add_argument("--az", nargs=2, type=float, required=True, help="Sektor (Grad, +x = 0, mathematisch positiv)"); ap.add_argument("--z", nargs=2, type=float, default=[0.0, 3.5])
+    ap.add_argument("--az", nargs=2, type=float, help="Sektor (Grad, +x = 0, mathematisch positiv)"); ap.add_argument("--z", nargs=2, type=float, default=[0.0, 3.5])
     ap.add_argument("--stl", required=True); ap.add_argument("--aus", required=True); ap.add_argument("--fotos", default="auto"); ap.add_argument("--zelle", type=float, default=0.01)
     ap.add_argument("--art", default="tuer"); ap.add_argument("--max_fotos", type=int, default=14)
-    a = ap.parse_args(); os.makedirs(a.aus, exist_ok=True)
+    ap.add_argument("--auto", default=None, help="KET51: Fensterliste (fenster_auto.json) - Sektoren je Tuer auf einem Rundkoerper selbst bestimmen (statt --az/--z)")
+    a = ap.parse_args(argv)
+    if a.auto: return auto_main(a)
+    if a.az is None: ap.error("--az fehlt (oder --auto)")
+    os.makedirs(a.aus, exist_ok=True)
     od = os.path.dirname(os.path.abspath(a.objekt)); root = os.path.dirname(os.path.dirname(od)); obj = json.load(open(a.objekt)); fd = os.path.join(root, obj["fotos_dir"])
     ax, r, h = kreis_aus_koerper(a.koerper, a.id)
     import trimesh, render_kern as rk

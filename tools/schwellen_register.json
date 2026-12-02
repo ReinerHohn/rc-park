@@ -2763,6 +2763,36 @@
    "wert": 90,
    "beleg": "Wartegrenze 90 x 10 s = 15 min bis SSH; gemessen 01.12.: SSH nach 93 s (RTX PRO 4000) bzw. 43 s (L4) - Grenze nur gegen haengende Pods",
    "wirkung": "nur Betrieb (Abbruch + Pod loeschen), keine Messzahl"
+  },
+  "tools/zylinder_oeffnung_mass.py:SEKTOR_RAND_BREITEN": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "KET51 02.12.2026: Abwicklungssektor je Seite um eine Tuerbreite (Bogenlaenge) erweitert, damit Gewaende (Turmtuer f04: 0,3-0,5 m je Seite) und ein Putzband fuer die Wandhelligkeit (80.-Perzentil, messen()) im Sektor liegen; Handsektor 30.11. -55..60 Grad = Tuer -17..18 Grad + 38/42 Grad, hergeleitet 1,0 x 0,92 m / r 1,67 = 32 Grad",
+   "wirkung": "nur Ausschnitt der Messung (welche Spalten je Foto abgewickelt werden); Masse kommen aus den Kanten je Foto, Mehrheit >= 3 Fotos"
+  },
+  "tools/zylinder_oeffnung_mass.py:Z_UNTEN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "KET51: Abwicklung beginnt so weit unter der Tuerzone (Stufen/Sockelband, Tuer reicht bis Boden; Handwert 30.11. -0,2 bei Zone 0,29)",
+   "wirkung": "nur Ausschnitt der Messung"
+  },
+  "tools/zylinder_oeffnung_mass.py:Z_OBEN": {
+   "klasse": "B",
+   "wert": 1.2,
+   "beleg": "KET51: Gewaende-Oberkante wird bis 0,8 m ueber dem Sturz gesucht (messen(): int(0.8/zelle)) + 12 Zellen Putzband + Reserve; Handwert 30.11. 3,6 bei Zonen-Oberkante 2,40 = +1,2",
+   "wirkung": "nur Ausschnitt der Messung"
+  },
+  "tools/bauteile.py:GEWAENDE_ZEILE": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "Rechenraster = Zelle des feinen Wandbilds (fassade_fein 1 cm), aus dem der Gewaende-Umriss stammt; feiner bringt nichts, groeber verliert Lagenkanten",
+   "wirkung": "Abtastung des Umrisses in werkstein_umriss (KET51)"
+  },
+  "tools/bauteile.py:WERKSTEIN_FLAECHE_TOL": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "KET51 02.12.2026: Werkstein-Umriss (Quaderlagen) gegen Farbmasken-Umriss der Kette 1201e: f03 5,89->5,95, f03_2 1,94->1,99, f01 4,20->4,24, Tuer 3,26->3,29 m2 (+1..+2,6 %); Guard faengt nur Entartung (Phantom-T-Umriss f01#3 zerfaellt in 2 Stuecke), 15 % = gut 5 x die gemessene Abweichung",
+   "wirkung": "Guard: Werkstein-Umriss nur, wenn die Flaeche innerhalb 15 % bleibt und ein Stueck ueberwiegt, sonst Rohumriss + Bericht"
   }
  },
  "weitere": [

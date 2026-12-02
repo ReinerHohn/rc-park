@@ -1547,7 +1547,15 @@ def main():
                 # als Drehkoerper aus EINSEITIGEN Silhouetten gegen Himmel (tools/rund_aus_huelle.py, Bausteine tools/drehkoerper_aus_fotos.py wie die Laternenhaube)
                 rh_ = lauf(B, "bauplan_rund_huelle", [PY, "-u", "-W", "ignore", "-I", "tools/rund_aus_huelle.py", ZR, "--uebernehmen", "--bild", os.path.join(Z, "audit", "rund_huelle.jpg")], log, ok=(0, 3, 4))[0] if rr_ in (0, 4) else 3
                 erg_["rund_huelle_rc"] = rh_
-                if k_.get("baulaeufe") or rr_ == 0 or rh_ == 0 or sp_rc_ == 0 or tr_rc_ == 0 or fl_rc_ == 0: bauen(B, "bauen_mit_wolkenkoerpern", a.ziel, log)
+                # 02.12.2026 KET51 (Tuer f04 1201e zackig: ebener Wandbild-Umriss als Portal auf dem RUNDEN Treppenturm; V3 baut sie als Vektor im Zylinder): TUEREN AUF
+                # RUNDKOERPERN nach dem V3-Rezept (tools/zylinder_oeffnung_mass.py --auto: je Foto Zylinder-Abwicklung, Kanten trianguliert, Mehrheit >= 3 Fotos; Sektor aus
+                # Fensterliste + Foto-Kreis, nicht von Hand) -> audit/zylinder_oeffnungen.json; bauteile.zylinder_tuer_spaet baut sie, der ebene Eintrag ('ersetzt') entfaellt.
+                # War seit 30.11. Baustein (Teilbau F1 0,25 -> 0,46, V3 0,47), aber KEINE Kettenstufe. rc 3 = keine Tuer auf einem Rundkoerper / keine gueltig (Bericht).
+                kz_, fz_ = os.path.join(Z, "audit", "koerper_auto.json"), os.path.join(Z, "audit", "fenster_auto.json"); stl_z_ = os.path.join(ROOT, (json.load(open(ZJ)).get("stl") or "")) if os.path.exists(ZJ) else ""
+                zy_ = lauf(B, "bauplan_zylinder_oeffnungen", [PY, "-u", "-W", "ignore", "-I", "tools/zylinder_oeffnung_mass.py", ZJ, "--koerper", kz_, "--auto", fz_, "--stl", stl_z_,
+                           "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0] if os.path.exists(kz_) and os.path.exists(fz_) and os.path.isfile(stl_z_) else 3
+                erg_["zylinder_oeffnungen_rc"] = zy_
+                if k_.get("baulaeufe") or rr_ == 0 or rh_ == 0 or sp_rc_ == 0 or tr_rc_ == 0 or fl_rc_ == 0 or zy_ == 0: bauen(B, "bauen_mit_wolkenkoerpern", a.ziel, log)
                 if isinstance(erg_.get("wolke_am_modell_vorher"), int) and isinstance(erg_.get("wolke_am_modell_nachher"), int) and erg_["wolke_am_modell_nachher"] < erg_["wolke_am_modell_vorher"]:
                     notiz(B, "bauplan_wolkenkoerper", False, fehler=f"Wolkenkoerper/Dachprofil verschlechtern den Abgleich ({erg_['wolke_am_modell_vorher']} -> {erg_['wolke_am_modell_nachher']} Wolkenpunkte am Modell) - audit/koerper_auto.json / dach_profil.json pruefen ('angenommen': false setzt sie ausser Kraft)")
             # 27.11.2026 K7 hinter RCPARK_EBENEN_SCHLEIFE=1 (Standard aus): Schichtstapel als Ebenenfinder + Abweichungsschleife, VOR der Schluss-Abweichung (misst dann den Endstand)
