@@ -1286,11 +1286,13 @@ def _iou(a, b):
     return s / max((a["u1"] - a["u0"]) * (a["z1"] - a["z0"]) + (b["u1"] - b["u0"]) * (b["z1"] - b["z0"]) - s, 1e-9)
 
 
-def tueren(oeff, oeff_auto, fenster, innenwand_fassaden=()):
+def tueren(oeff, oeff_auto, fenster, innenwand_fassaden=(), nicht=None):
     """Geschlossene Tueren aus oeffnungen_aussen.json: klasse 'tuer', keine gebaute Oeffnung und kein Fenster an der Stelle.
     01.12.2026: 'flach' (oeffnungen_wandbild: Parallaxentiefe < loch_stufe 0,06 m) entscheidet nicht mehr allein. Die Turmtuer f04 (Laibung 0,25 m) lag mit
     0,02/0,04/0,06 m genau an der Schwelle; bei 'nicht flach' baute KEINE Stufe sie (laube_aus_wandbild nur vor innenwaende) -> Tuer fehlte in 10 von 12 Laeufen.
-    Nicht flache Tueren bleiben nur dort aussen vor, wo eine Innenwand-Laube sie freilegt (innenwand_fassaden = Fassaden-ids aus objekt.json innenwaende)."""
+    Nicht flache Tueren bleiben nur dort aussen vor, wo eine Innenwand-Laube sie freilegt (innenwand_fassaden = Fassaden-ids aus objekt.json innenwaende).
+    02.12.2026 (KET51, Zweig worktree-agent-a0573651 neu aufgesetzt - dessen Bestandsschutz ist durch NICHT_FLACHE_TUEREN ersetzt): KEIN STILLER VERLUST -
+    jede uebergangene Tuer steht mit Grund in nicht[fid] (Bericht loch_gewaende.json 'NICHT GEMESSEN'), statt nur zu fehlen."""
     out = {}
     ueber = lambda a, b: min(a[1], b[1]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[2], b[2])
     for fid, F in (oeff or {}).items():
@@ -1299,9 +1301,15 @@ def tueren(oeff, oeff_auto, fenster, innenwand_fassaden=()):
         fe = [(q["u0"], q["u1"], q["z0"], q["z1"]) for q in ((fenster or {}).get(fid) or {}).get("fenster", [])]
         for e in F.get("oeffnungen", []):
             if e.get("klasse") != "tuer" or not e.get("zone"): continue
-            if not e.get("flach") and (not NICHT_FLACHE_TUEREN or fid in set(innenwand_fassaden or ())): continue
-            z = e["zone"]
-            if any(ueber(z, g) for g in geb) or any(ueber(z, q) for q in fe): continue
+            z = e["zone"]; tq_ = f"Tiefe {e['tiefe']:+.2f} m" if e.get("tiefe") is not None else "Tiefe nicht gemessen"
+            weg_ = None
+            if not e.get("flach") and (not NICHT_FLACHE_TUEREN or fid in set(innenwand_fassaden or ())):
+                weg_ = f"nicht flach ({tq_} >= loch_stufe) " + ("auf einer Innenwand-Fassade - baut nur laube_aus_wandbild (Laube)" if NICHT_FLACHE_TUEREN else "(NICHT_FLACHE_TUEREN aus)")
+            elif any(ueber(z, g) for g in geb): weg_ = "gebaute Oeffnung an der Stelle (oeffnungen_auto)"
+            elif any(ueber(z, q) for q in fe): weg_ = "Fenster/Eintrag der Fensterliste an der Stelle"
+            if weg_:
+                if nicht is not None: nicht.setdefault(fid, []).append(dict(zone=[round(float(x), 3) for x in z], art="tuer", urteil="NICHT GEMESSEN: " + weg_))
+                continue
             st = max([x.get("stimmen", 0) for x in ((oeff_auto or {}).get(fid) or {}).get("oeffnungen", []) if x.get("kasten") and ueber(z, x["kasten"])] + [2])
             out.setdefault(fid, []).append(dict(u0=z[0], u1=z[1], z0=z[2], z1=z[3], teiler=[], kaempfer=None, scheiben=1, stimmen_min=int(st), sprossen=[], art="tuer",
                                                 quelle="loch_gewaende: geschlossene Tuer aus oeffnungen_aussen.json (klasse tuer, kein Durchblick) -> Loch/Gewaende aus dem Wandbild"))
@@ -1356,7 +1364,10 @@ def main(argv=None):
     iw_ = []
     try: iw_ = [w.get("fassade") for w in (json.load(open(a.objekt)).get("innenwaende") or [])] if a.objekt else []
     except Exception as ex: print("innenwaende nicht lesbar (nicht flache Tueren ohne Innenwand-Pruefung):", ex)
-    T = tueren(lies(a.oeffnungen), lies(a.oeffnungen_auto), J, innenwand_fassaden=iw_)
+    NT = {}
+    T = tueren(lies(a.oeffnungen), lies(a.oeffnungen_auto), J, innenwand_fassaden=iw_, nicht=NT)
+    for fid_, L_ in NT.items():
+        for r_ in L_: print(f"{fid_} tuer {r_['zone']}: {r_['urteil']}")
     bericht = {}; n_ok = 0; kams_ = None; bild_cache = {}; malk_geaendert = False
     if a.objekt:                                                            # 25.11.2026: Kameras fuer seite_aus_fotos (angeschnittene Lochseiten)
         try:
@@ -1408,7 +1419,7 @@ def main(argv=None):
             r["loch"] = e.get("loch"); r["gewaende"] = e.get("gewaende"); n_ok += 1; br.append(r)
             if e.get("art") == "tuer": neu_tueren.append(e)
         F["fenster"] = F["fenster"] + neu_tueren
-        bericht[fid] = br; kontrollbild(bgr, R, br, os.path.join(aus, f"loch_gewaende_{fid}.jpg"))
+        bericht[fid] = br + NT.get(fid, []); kontrollbild(bgr, R, br, os.path.join(aus, f"loch_gewaende_{fid}.jpg"))
         if kams_ is not None and isinstance(E, dict) and fid in E:                    # 29.11.2026: Malkanten mit Fotobeleg in elemente.json (eigener Schluessel, 'elemente' unberuehrt)
             E[fid]["malkanten"] = mk_; malk_geaendert = True
         for r in br: print(f"{fid} {r['art']} {r['zone']}: {r['urteil']}")

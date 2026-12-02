@@ -19,6 +19,7 @@ ARTEN je Aussenverweis (aussenverweise()):
   verknuepft  - liegt unter einer erklaerten Nur-Lese-Verknuepfung des Standes (bauteil_schleife.DATEN_VERKNUEPFT: daten/pipe, fotos, video_frames) -> erlaubt, gezaehlt
   tot         - Ziel existiert nicht -> auf <stand>/aussen/... umgeschrieben (kann nie wieder still live werden)
   ordner      - Ordner ausserhalb ohne Fingerabdruck -> offen
+  repo_wurzel - (02.12.2026) genau die Wurzel eines git-Arbeitsbaums ("wurzel": ...) = Buchfuehrung, keine Eingabe -> erlaubt, gezaehlt
   veraltet    - (01.12.2026) Alt-Stand hielt ein Bild in einem Werkzeug-Ausgabeordner (ist_erzeugt: audit*/abweichungen*) als 'fest'; es wurde seitdem
                 ueberschrieben -> offen; schliessen biegt den Verweis laut ins Leere unter aussen/ (wie 'nach dem Laufende geaendert'). Unveraendert -> kopieren.
                 Neue Staende: Ausgabebilder sind nie 'fest', sondern werden kopiert (Fingerabdruck haelt nur, was kein Lauf an Ort neu schreibt).
@@ -143,6 +144,15 @@ def aussen_ziel(stand, p):
     return os.path.join(stand, "aussen", os.path.normpath(p).lstrip("/"))
 
 
+def ist_repo_wurzel(p):
+    """02.12.2026 (KET51, stand_20261201_221443 'nicht geschlossen' nur wegen "wurzel": "/home/oem/git/rc-park" in bestand.json/bestand_tor.json/
+    gesamtkette_bericht.json): der Verweis auf die WURZEL eines git-Arbeitsbaums (Ordner mit .git) ist Buchfuehrung (wo lief es), keine Eingabe - der Stand
+    traegt sein eigenes repo/. Als 'fest'-Ordner fingerabgedrueckt wurde jeder Stand mit dem naechsten Commit im Hauptordner ROT. Nur genau die Wurzel,
+    nie Dateien/Ordner darunter (die bleiben abgebildet/kopieren/fest)."""
+    p = os.path.normpath(p)
+    return os.path.isdir(p) and os.path.exists(os.path.join(p, ".git"))
+
+
 def fingerabdruck(p):
     """Datei: Groesse + mtime_ns; Ordner (rekursiv, ohne Verknuepfungen zu verfolgen): Anzahl, Summe, neueste mtime_ns."""
     if os.path.isdir(p):
@@ -173,6 +183,7 @@ def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto):
             if any(_unter(p, s) for s in vk_stand): A.append(dict(v, art="verknuepft", groesse=0))
             continue
         if any(_unter(p, w) for w in vk_ziele): A.append(dict(v, art="verknuepft", groesse=0)); continue
+        if ist_repo_wurzel(p): A.append(dict(v, art="repo_wurzel", groesse=0)); continue
         z = _abbilden(p, abbildung)
         if z is not None: A.append(dict(v, art="abgebildet", ziel=z, groesse=0)); continue
         da = os.path.exists(p)

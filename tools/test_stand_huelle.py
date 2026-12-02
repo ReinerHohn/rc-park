@@ -172,6 +172,19 @@ A7, u7 = SH.aussenverweise(S7); pruef(not SH.offen(A7, u7), "7. weitere Laeufe u
 open(f7, "ab").write(b"neu"); A7, u7 = SH.aussenverweise(S7)
 pruef(bool(SH.offen(A7, u7)), "7. ROTE PROBE Pruefung nicht gelockert: Foto geaendert -> offen")
 
+# 8. (02.12.2026, KET51) Verweis auf die WURZEL eines git-Arbeitsbaums ("wurzel": ...) ist Buchfuehrung, keine Eingabe: Stand bleibt nach einem Commit geschlossen
+R8 = os.path.join(td, "repo8"); os.makedirs(os.path.join(R8, ".git")); os.makedirs(os.path.join(R8, "modelle")); d8 = os.path.join(R8, "modelle", "a.json"); open(d8, "w").write("{}")
+S8 = os.path.join(td, "stand8"); os.makedirs(os.path.join(S8, "daten"))
+json.dump(dict(wurzel=R8, eingabe=d8), open(os.path.join(S8, "daten", "bestand.json"), "w"))
+json.dump(dict(fest={R8: SH.fingerabdruck(R8), d8: SH.fingerabdruck(d8)}), open(os.path.join(S8, "aussen.json"), "w"))     # wie stand_20261201_221443
+time.sleep(0.01); open(os.path.join(R8, "neu.txt"), "w").write("commit im Hauptordner")
+A8, u8 = SH.aussenverweise(S8); art8 = {a["pfad"]: a["art"] for a in A8}
+pruef(art8.get(R8) == "repo_wurzel" and not SH.offen(A8, u8), f"8. Repo-Wurzel geaendert (neuer Commit) -> Stand bleibt geschlossen ({art8})")
+time.sleep(0.01); open(d8, "w").write('{"x": 1}'); A8, u8 = SH.aussenverweise(S8)
+pruef(bool(SH.offen(A8, u8)), "8. ROTE PROBE: Datei UNTER der Wurzel geaendert -> offen (nur genau die Wurzel ist ausgenommen)")
+shutil.rmtree(os.path.join(R8, ".git")); A8, u8 = SH.aussenverweise(S8)
+pruef({a["pfad"]: a["art"] for a in A8}.get(R8) != "repo_wurzel", "8. Ordner ohne .git ist keine Repo-Wurzel")
+
 print(f"test_stand_huelle: {'ALLES OK' if not FEHLER else str(len(FEHLER)) + ' FEHLER'}")
 shutil.rmtree(td, ignore_errors=True)
 sys.exit(1 if FEHLER else 0)
