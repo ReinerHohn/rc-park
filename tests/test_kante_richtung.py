@@ -1,7 +1,7 @@
 """Synthetischer Eichtest je Kantenrichtung (02.12.2026, Nutzer: Synthetik als Eichung, Fix 'je Richtung').
 Szene: Wand Z=10 m, Lochkamera f=1500 px, Kalibrierung 0, Foto = Wahrheit, Modell = bekannt verschoben.
 Prueft tools/kante_signiert.messen(..)['je_richtung'] gegen die bekannte Verschiebung (Toleranz 1 cm).
-Bekannte Schwaeche (xfail): gemalter Streifen ohne Geometrie wird als Kante gewertet (Stufe A, -0,10 m)."""
+Farbfuge (gemalter Streifen ohne Geometrie): kein Urteil durch die Streifenpruefung (seit 02.12. abgefangen)."""
 import os, sys
 import numpy as np, cv2
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
@@ -78,6 +78,10 @@ def main():
     for k, v in r["je_richtung"].items():
         if v["d_m"] is not None and v["n"] < KS.JE_RICHTUNG_MIN: fehler.append(f"{k}: Zahl bei n={v['n']} < Mindestpunkte")
         if v["d_m"] is None and v["n"] >= KS.JE_RICHTUNG_MIN: fehler.append(f"{k}: kein Urteil trotz n={v['n']}")
+    # Farbfuge ohne Geometrie: KEINE Zahl in der Richtung oben (Streifenpruefung), Stufenkante bleibt messbar
+    rf = szene(rechteck(*band), rechteck(*band), kontrast=0, streifen=rechteck(2.0, 4.0, 2.10, 2.16))
+    if rf["je_richtung"]["oben"]["d_m"] is not None: fehler.append(f"Farbfuge: Zahl {rf['je_richtung']['oben']['d_m']} statt kein Urteil")
+    if rf["je_richtung"]["oben"]["streifen_anteil"] < 0.5: fehler.append("Farbfuge: Streifenpruefung schlaegt nicht an")
     print("\n".join(fehler) if fehler else "OK je Kantenrichtung (Band, Kreis, Giebel, kein Urteil bei Unsicherheit)")
     return 1 if fehler else 0
 

@@ -173,7 +173,39 @@ def schaerfe(gray, maske):
 JE_RICHTUNG_MIN = 20   # Randpunkte je Kantenrichtung, sonst kein Urteil (keine Zahl ohne Beleg)
 
 
-def je_richtung(d, ok, ny, nx, m_px):
+STREIFEN_ANTEIL_MAX = 0.3   # Anteil Randpunkte je Richtung mit zweiter, gegenlaeufiger Sprungstelle im Fenster -> kein Urteil (gemalte Fuge/Schlitz)
+STREIFEN_MIN_ABST_PX = 3.0  # Mindestabstand beider Sprungstellen [px] (kuerzer = dieselbe Kante, Unschaerfe)
+
+
+def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT):
+    """02.12.2026 STREIFENPRUEFUNG (Synthetik Stufe A, Farbfuge): eine echte Stufenkante hat EINEN Helligkeitssprung am Rand; eine gemalte Fuge/Schlitz
+    hat ZWEI gegenlaeufige Spruenge im Fenster. -> je Randpunkt True, wenn innerhalb +-r_px ein zweiter gegenlaeufiger Sprung liegt (>= STREIFEN_MIN_ABST_PX).
+    Konservativ: echte Doppelkanten (Gesims-Profil) gelten auch als Verdacht -> dann kein Urteil statt einer Zahl."""
+    n = len(ys)
+    if not n: return np.zeros(0, bool)
+    t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
+    tt = t[None, :] + off[:, None]
+    mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
+    g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 0.8)
+    P = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
+    G = np.gradient(P, schritt, axis=1); G[~np.isfinite(G)] = 0.0
+    A = np.abs(G); med = np.median(A, axis=1)
+    thr = np.maximum(grad_min, peak_k * np.maximum(med, 1e-6))
+    lok = (A >= np.roll(A, 1, 1)) & (A >= np.roll(A, -1, 1)) & (A > thr[:, None])
+    lok[:, 0] = False; lok[:, -1] = False
+    verdacht = np.zeros(n, bool)
+    for i in range(n):
+        idx = np.nonzero(lok[i])[0]
+        if len(idx) < 2: continue
+        vorz = np.sign(G[i, idx]); tp = t[idx]
+        gegen = vorz[:, None] != vorz[None, :]
+        abst = np.abs(tp[:, None] - tp[None, :])
+        verdacht[i] = bool(np.any(gegen & (abst >= STREIFEN_MIN_ABST_PX)))
+    return verdacht
+
+
+def je_richtung(d, ok, ny, nx, m_px, streifen=None):
     """02.12.2026 (Synthetik Stufe D): Median je Kantenrichtung statt nur ein Gesamtmedian. Der Gesamtmedian mittelt gegenlaeufige Kanten weg
     (Giebelspitze +10 cm -> Gesamtmedian 0,005 m, Schenkel 0,033 m). Richtung = dominante Komponente der Aussennormalen.
     Zu wenige Punkte je Richtung -> d_m None (kein Urteil). Die Zahl d_m des Gesamtmedians bleibt unveraendert (Verbraucher unveraendert)."""
@@ -181,7 +213,9 @@ def je_richtung(d, ok, ny, nx, m_px):
     senk, waag = np.abs(ny) >= np.abs(nx), np.abs(nx) > np.abs(ny)
     for name, sel in [("oben", (ny < 0) & senk), ("unten", (ny > 0) & senk), ("links", (nx < 0) & waag), ("rechts", (nx > 0) & waag)]:
         s = ok & sel; n = int(s.sum())
-        out[name] = {"d_m": round(float(np.median(d[s])) * m_px, 4) if n >= JE_RICHTUNG_MIN else None, "n": n}
+        sa = float(streifen[s].mean()) if (streifen is not None and n) else 0.0
+        zahl = n >= JE_RICHTUNG_MIN and sa <= STREIFEN_ANTEIL_MAX
+        out[name] = {"d_m": round(float(np.median(d[s])) * m_px, 4) if zahl else None, "n": n, "streifen_anteil": round(sa, 3)}
     return out
 
 
@@ -212,7 +246,7 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if (~ii).sum() >= 20: out["aussen_ohne_kante"] = round(float(1.0 - ok[~ii].mean()), 3)
     fg = formprofil(ys[oa], xs[oa], d[oa]); out.update({"form_c_px_ganz": fg["form_c_px"]} if fg else {})
     out.update(form_segmente(ys[oa], xs[oa], ny[oa], nx[oa], d[oa], teil_fin.shape))
-    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px)
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, streifen_verdacht(gray, ys, xs, ny, nx, r_px))
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
