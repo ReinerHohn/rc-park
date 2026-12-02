@@ -563,6 +563,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "SPWket52",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-ket52: SPEICHERDRUCK: freier Swap 0.0 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-02T10:58+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
