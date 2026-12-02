@@ -139,5 +139,8 @@
    "quelle": "ERKENNTNISSE 25.11. (ANNAHME WIDERLEGT, Handstand-Hoehen), 9 Merkmale an dichter Wolke, Massstab belegt (massstab_hoehe_tor.py, Kette-Wolke +0,18 +-0,29 %)",
    "freigabe": "Nutzer 25.11.2026: 'Ja klar, mach die 4 berechtigten Hoehenwerte'"
   }
- ]
+ ],
+ "bezug_stl": "/media/oem/rcdaten/rc-park_bezug/schwabentor-1122/v3_ausgerichtet.stl",
+ "bezug_rahmen": "/media/oem/rcdaten/rc-park_bezug/schwabentor-1122/rahmen.json (Aehnlichkeits-ICP gegen die dichte Wolke, dv_rahmen_1201; nur Rahmen, keine Gestalt)",
+ "bezug_hinweis": "KET52 tools/konvergenz_v3.py: Bezug NUR Massstab (Rangliste/erreicht), Annahme eines Umbaus allein per Foto-F1"
 }
