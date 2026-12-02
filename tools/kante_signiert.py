@@ -170,6 +170,21 @@ def schaerfe(gray, maske):
     return float(L[maske].var())
 
 
+JE_RICHTUNG_MIN = 20   # Randpunkte je Kantenrichtung, sonst kein Urteil (keine Zahl ohne Beleg)
+
+
+def je_richtung(d, ok, ny, nx, m_px):
+    """02.12.2026 (Synthetik Stufe D): Median je Kantenrichtung statt nur ein Gesamtmedian. Der Gesamtmedian mittelt gegenlaeufige Kanten weg
+    (Giebelspitze +10 cm -> Gesamtmedian 0,005 m, Schenkel 0,033 m). Richtung = dominante Komponente der Aussennormalen.
+    Zu wenige Punkte je Richtung -> d_m None (kein Urteil). Die Zahl d_m des Gesamtmedians bleibt unveraendert (Verbraucher unveraendert)."""
+    out = {}
+    senk, waag = np.abs(ny) >= np.abs(nx), np.abs(nx) > np.abs(ny)
+    for name, sel in [("oben", (ny < 0) & senk), ("unten", (ny > 0) & senk), ("links", (nx < 0) & waag), ("rechts", (nx > 0) & waag)]:
+        s = ok & sel; n = int(s.sum())
+        out[name] = {"d_m": round(float(np.median(d[s])) * m_px, 4) if n >= JE_RICHTUNG_MIN else None, "n": n}
+    return out
+
+
 def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False):
     """Je Teil und Foto -> dict(n_rand, n, anteil, d_px, d_m, q25_m, q75_m, mad_px, tiefe_m, m_je_px, px_je_m, r_px, schaerfe) oder None (kein Aussenrand).
     gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht."""
@@ -197,6 +212,7 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if (~ii).sum() >= 20: out["aussen_ohne_kante"] = round(float(1.0 - ok[~ii].mean()), 3)
     fg = formprofil(ys[oa], xs[oa], d[oa]); out.update({"form_c_px_ganz": fg["form_c_px"]} if fg else {})
     out.update(form_segmente(ys[oa], xs[oa], ny[oa], nx[oa], d[oa], teil_fin.shape))
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px)
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
