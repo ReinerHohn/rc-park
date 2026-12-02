@@ -102,6 +102,13 @@ def main():
     try: t = _V.env_unterschied({"RCPARK_A": "1", "RCPARK_B": "2"}, {"RCPARK_A": "1", "RCPARK_B": "3"})
     except Exception as e: t = f"AUSNAHME {e!r}"
     pruef(isinstance(t, str) and "RCPARK_B=2" in t and "RCPARK_B=3" in t and "RCPARK_A" not in t, "R6 env_unterschied liefert Text: " + str(t))
+    # R7 (02.12.2026): reine Ausgabestufe malplan wird im Standard NICHT vorgezogen, mit RCPARK_MIT_AUSGABE=1 schon
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as _d:
+        _p = os.path.join(_d, "plan.json"); json.dump(dict(quelle="t", pakete=[dict(stufe="malplan", k=0, start_vor="bauen#0"), dict(stufe="bestand_tor", k=0, start_vor="bauen#0")]), open(_p, "w"))
+        _V.laden("t", [_d], env={"RCPARK_VORZIEHEN": "1"}, pfad=_p); _aus = sorted(_V._PLAN)
+        _V.laden("t", [_d], env={"RCPARK_VORZIEHEN": "1", "RCPARK_MIT_AUSGABE": "1"}, pfad=_p); _mit = sorted(_V._PLAN)
+    pruef("malplan#0" not in _aus and "bestand_tor#0" in _aus and "malplan#0" in _mit, f"R7 malplan nur mit RCPARK_MIT_AUSGABE=1 im Plan: aus {_aus} mit {_mit}")
     return 1 if FEHLER else 0
 
 

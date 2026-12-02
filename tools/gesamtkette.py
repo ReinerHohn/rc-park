@@ -1714,6 +1714,7 @@ def main():
     # 24.11.2026 MALPLAN (Nutzer 23.11.: "das Malen ist fuer mich das Kritischste", Doku/projekt/bahn-anlage.md Gestaltung/Malen): Farbzonen je Wand aus dem
     # 1-cm-Wandbild (fassade_fein, sonst fassade) -> audit/malplan.json + malplan_<wand>.jpg + malplan.md. NUR Ausgabe/Bericht, kein Tor, aendert nichts am Modell. CPU, Sekunden.
     _mp_ein = next((q_ for q_ in (os.path.join(D, "fassade_fein"), os.path.join(D, "fassade")) if glob.glob(os.path.join(q_, "ortho_f*.png"))), None)
+    if os.environ.get("RCPARK_MIT_AUSGABE") != "1": _mp_ein = None   # 02.12.2026 Nutzer "nur das Noetige, ich will schnelle Loops": malplan (Farbplan/Mischrezepte) ist reine Ausgabe fuer Bemalen/Druck, kein Tor, nichts am Modell -> nur mit RCPARK_MIT_AUSGABE=1
     # 28.11.2026 PARALLELGRUPPE 'ende' (tools/stufen_parallel.py, Schalter RCPARK_STUFEN_PARALLEL=1, Standard AUS): malplan + bestand_tor + konvergenz lesen nur
     # (neben_details.json, STL, objekt.json, Fotos) und schreiben disjunkte Dateien (Graph mit Zeilenbelegen in stufen_parallel.GRAPH) -> nebeneinander. Die Gruppe
     # startet HIER (Stelle von malplan); eine Gruppenstufe, die eine Zwischenstufe des alten Wegs (ende_zwischen: stufigkeit_tor, bestand_diff, freiraum_tor, tauschtest,

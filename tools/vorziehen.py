@@ -28,6 +28,7 @@ import stufen_parallel as SPa
 SCHALTER = "RCPARK_VORZIEHEN"
 MIN_S = 20                      # kuerzere Stufen lohnen den Namensraum/strace nicht
 PLAN_DIR = os.path.join(os.path.dirname(T), "Doku", "projekt", "pipeline")
+AUSGABE_STUFEN = ("malplan",)     # reine Ausgabe (Bemalen/Druck), kein Tor, nichts am Modell: nur mit RCPARK_MIT_AUSGABE=1 (Nutzer 02.12.: 'nur das Noetige, schnelle Loops')
 _PLAN = {}                      # 'name#k' -> Eintrag
 _START = {}                     # 'name#k' (start_vor) -> [Eintraege]
 _ZAEHLER = {}                   # name -> Vorkommen in diesem Lauf (Hauptfaden)
@@ -57,6 +58,7 @@ def laden(ziel, wurzeln, env=None, pfad=None):
     try: P = json.load(open(p))
     except (OSError, ValueError): return f"VORZIEHEN: kein Plan fuer {ziel} ({os.path.relpath(p, os.path.dirname(T))})"
     for E in P.get("pakete") or []:
+        if E.get("stufe") in AUSGABE_STUFEN and (env if env is not None else os.environ).get("RCPARK_MIT_AUSGABE") != "1": continue   # 02.12.2026 reine Ausgabestufen laufen nicht mehr im Standard (auch nicht vorgezogen)
         k = f"{E['stufe']}#{E['k']}"; _PLAN[k] = E; _START.setdefault(E["start_vor"], []).append(E)
     return f"VORZIEHEN: an, {len(_PLAN)} Stufen im Plan ({os.path.basename(p)}, Vorlauf {P.get('quelle', '?')})"
 
