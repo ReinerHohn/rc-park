@@ -215,7 +215,7 @@ def auswerten(a, Z, quelle, stls):
             if RB.get("groesse"): e["modelle"][nm]["groesse"] = RB["groesse"]
         e["n_fotos"] = len(gem)
         if len(gem) >= a.min_fotos and len(stls) == 1:   # 02.12.2026 KET52: ein Modell (bezugsfreie Konvergenzschleife) -> nur Messung, kein Vergleich
-            e["rang"] = list(stls); e["sieger"] = list(stls)[0]
+            e["rang"] = list(stls); e["sieger"] = list(stls)[0]; e.update(abstand_f1=0.0, se=0.0, klar=False, paare={}, gepaart={}, spanne=0.0)
         elif len(gem) >= a.min_fotos:
             rang = sorted(stls, key=lambda nm: -e["modelle"][nm]["f1"]); e["rang"] = rang
             s1, s2 = rang[0], rang[1]; d = np.array([F[s1][z][f] - F[s2][z][f] for f in gem]); se = float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else 0.0
