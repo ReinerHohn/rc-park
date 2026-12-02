@@ -145,11 +145,17 @@ def varianten(rec, alle):
         if isinstance(k, str) and k.endswith("_vorher"):
             b = k[:-len("_vorher")]
             if b in e and e[b] != e[k] and b not in BOX: neu("tausche", b, None, f"R1 '{b}' -> frueher aus Fotos gemessene Variante '{k}'")
+    geschw0 = [r["eintrag"] for r in alle if r["datei"] == rec["datei"] and r["eintrag"] is not e]
     for k in sorted(e):                                                          # R2
         v = e[k]
         if k in BOX or not isinstance(v, float): continue
         gesehen = set()
+        # 02.12.2026 (Lauf h2: alle 6 R2-Kandidaten <= 0 bzw. Versatz statt Absolutmass, z. B. gewaende.bauart_mess.tiefe = Vorstand Gewaende-Wand,
+        # loch.seite_fotos.*.tiefe_kante = Kantentiefe zur Messebene): nur Werte > 0 und - bei >= 2 Geschwisterwerten - im Bereich der Geschwister
+        gw = [float(g[k]) for g in geschw0 if _ist_zahl(g.get(k))]
+        lo, hi = (min(gw), max(gw)) if len(gw) >= 2 else (0.0, float("inf"))
         for pf, w in _zahlen_unter(e, k):
+            if w <= 0 or not (lo - 1e-9 <= w <= hi + 1e-9): continue
             if abs(w - v) >= max(ALT_MIN_ABS, ALT_MIN_REL * abs(v)) and round(w, 4) not in gesehen:
                 gesehen.add(round(w, 4)); neu("setze", k, w, f"R2 '{k}' {v:.3f} -> {w:.3f} (Messwert '{pf}' desselben Eintrags)")
     geschw = [r["eintrag"] for r in alle if r["datei"] == rec["datei"] and r["eintrag"] is not e]
