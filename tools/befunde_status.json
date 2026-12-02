@@ -565,10 +565,22 @@
    "verlauf": []
   },
   {
+   "id": "KET49",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "GPU freiraum_tor: Stufe lief ohne GPU (CUDA out of memory 10:16/10:22 in Kette 1201f), Ursache Agent KET52 mit 3x teil_fotoform.py 7,6 GB VRAM neben Kette, kein Stufenfehler",
+   "erstellt": "2026-12-02T10:29+01:00",
+   "status": "widerlegt",
+   "beleg": "Ursache belegt: nvidia-smi 10:25 zeigte 3 teil_fotoform.py-Prozesse (7,6 GB) aus Agent KET52 neben Kette 1201f; GPU danach frei (15 MiB). Kein Fehler der Stufe freiraum_tor. Sicherung: job_fehler_waechter Ereignis GPU-KONFLIKT + Agentenregel (Memory feedback-stille-fehler-gpu-konflikt-0212). Betroffene Stufen (abnahme_nach_bauen_mit_fassaden, freiraum_tor) werden nach Ende 1201f nachgeholt.",
+   "verlauf": [
+    "2026-12-02T10:30+01:00 offen->widerlegt Ursache belegt: nvidia-smi 10:25 zeigte 3 teil_fotoform.py-Prozesse (7,6 GB) aus Agent KET52 neben Kette 1201f; GPU danach frei (15 MiB). Kein Fehler der Stufe freiraum_tor. Sicherung: job_fehler_waechter Ereignis GPU-KONFLIKT + Agentenregel (Memory feedback-stille-fehler-gpu-konflikt-0212). Betroffene Stufen (abnahme_nach_bauen_mit_fassaden, freiraum_tor) werden nach Ende 1201f nachgeholt."
+   ]
+  },
+  {
    "id": "SPWket52",
    "quelle": "kette",
    "objekt": "system",
-   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-ket52: SPEICHERDRUCK: freier Swap 0.0 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-ket52: SPEICHERDRUCK: freier Swap 0.0 von 16.0 GB (KET52 Startmessung dreiervergleich 89 Zonen x 79 Fotos, 2 Arbeiter, 13,6 GB)",
    "erstellt": "2026-12-02T10:58+01:00",
    "status": "offen",
    "beleg": "",
