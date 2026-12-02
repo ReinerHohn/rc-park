@@ -250,7 +250,9 @@ def vram_deckel_setzen():
     """02.12.2026 (KET52, gemessen: ein Prozess mit RCPARK_GPU_MB=6000 belegte 7456 MiB > Buchung 6500): die Job-Buchung RCPARK_GPU_MB (Kinder: Anteil)
     als harter Deckel des torch-Speichers dieses Prozesses (Allokator gibt Cache frei statt zu wachsen). Ohne Buchung/ohne GPU: nichts. Rueckgabe Deckel MiB."""
     gmb = os.environ.get("RCPARK_GPU_MB")
-    if not gmb: return None
+    # Kindprozesse NICHT deckeln (02.12.2026 gemessen: Kind mit Anteil 3000 -> Deckel 2600 MiB, Bedarf ~2700 -> 12 x 60 s OOM-Warteschleife je Foto,
+    # Deckel ist fest, Warten hilft nie). Kinder sind ueber arbeiter_zahl (ARB_VRAM_MB) eingeplant; gedeckelt wird der Einzelprozess.
+    if not gmb or os.environ.get("TFF_KIND_FAEDEN"): return None
     try:
         import torch
         if not torch.cuda.is_available(): return None
