@@ -585,6 +585,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "SPWket52",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-ket52: SPEICHER-BOMBE: Prozess python (pid 1998318) belegt 13.9 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-02T13:54+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }

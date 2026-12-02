@@ -78,6 +78,17 @@ try:
     pruef(alt == neu, "1. Bericht alt == neu (JSON gleich, alle Felder)" + ("" if alt == neu else f": Unterschied in {[k for k in alt if alt.get(k) != neu.get(k)]}"))
     pruef(b_alt == b_neu and len(b_alt) > 0, f"1. Bilder gleich ({len(b_alt)} Ausschnitte)")
 
+    # 1b. Durchlauf 2 im Fenster je Zone (02.12.2026 KET52 Laufzeit) == alter Weg auf dem ganzen Ausschnitt; ROTE PROBE: zu kleiner Rand faellt auf
+    os.environ["TFF_ALT_DURCHLAUF2"] = "1"
+    try: d2_alt, b2_alt = lauf(False, "d2alt")
+    finally: os.environ.pop("TFF_ALT_DURCHLAUF2", None)
+    pruef(d2_alt == neu, "1b. Durchlauf 2 im Fenster == ganzer Ausschnitt (JSON gleich, alle Felder)" + ("" if d2_alt == neu else f": Unterschied in {[k for k in neu if neu.get(k) != d2_alt.get(k)]}"))
+    pruef(b2_alt == b_neu, f"1b. Bilder Fenster == ganzer Ausschnitt ({len(b2_alt)} Ausschnitte)")
+    rand0 = TF.FENSTER_RAND_PX; TF.FENSTER_RAND_PX = 1
+    try: d2_rot, b2_rot = lauf(False, "d2rot")
+    finally: TF.FENSTER_RAND_PX = rand0
+    pruef(d2_rot != neu or b2_rot != b_neu, "1b. ROTE PROBE: Rand 1 px (Fenster schneidet Masken/Bilder ab) -> Unterschied gefunden")
+
     # 2. echter Rasterer auf der GPU
     import torch
     if torch.cuda.is_available() and os.environ.get("TFF_TEST_OHNE_GPU") != "1":
