@@ -357,15 +357,16 @@ SEG_PY = "/media/oem/scan/venv-seg/bin/python"
 DV = os.path.join(T, "versuche", "dreiervergleich_1128", "dreiervergleich.py")
 HOOK = r"""
 import sys, os, json, runpy, atexit
-_L = set(); _W = os.O_WRONLY | os.O_RDWR
+_L = set(); _S = set(); _W = os.O_WRONLY | os.O_RDWR
 def _h(ev, a):
     if ev == 'open' and a and isinstance(a[0], (str, bytes)):
         m = a[1] if len(a) > 1 else 'r'; fl = a[2] if len(a) > 2 else 0
-        if isinstance(m, str) and any(c in m for c in 'wax+'): return
-        if m is None and isinstance(fl, int) and fl & _W: return
-        p = a[0] if isinstance(a[0], str) else a[0].decode(errors='replace'); _L.add(os.path.abspath(p))
+        p = os.path.abspath(a[0] if isinstance(a[0], str) else a[0].decode(errors='replace'))
+        if (isinstance(m, str) and any(c in m for c in 'wax+')) or (m is None and isinstance(fl, int) and fl & _W): _S.add(p); return
+        _L.add(p)
+    elif ev in ('os.rename', 'os.replace') and len(a) > 1 and isinstance(a[1], str): _S.add(os.path.abspath(a[1]))
 sys.addaudithook(_h)
-atexit.register(lambda: json.dump(sorted(_L), open(os.environ['KV3_GELESEN'], 'w')))
+atexit.register(lambda: json.dump(sorted(_L - _S), open(os.environ['KV3_GELESEN'], 'w')))
 S = sys.argv[1]; sys.argv = [S]; sys.path.insert(0, os.path.dirname(os.path.abspath(S)))
 runpy.run_path(S, run_name='__main__')
 """
