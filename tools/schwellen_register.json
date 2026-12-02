@@ -2841,6 +2841,12 @@
    "wert": 0.5,
    "beleg": "02.12.2026 Synthetik W1 (tests/synth_3d_befund.py): Richtung zaehlt fuer die Wirkprobe nur, wenn die Probe >= 0,5 px Versatz bewirkt (Unterpixel-Kante ~0,15 px genau, test_groesse_bauteile); Gewaende konvergiert 0,04->0,095 und 0,16->0,104 (wahr 0,10), Laibungstiefe 'unmessbar'",
    "wirkung": "nur Schaetzung (wirkprobe_schaetzung), keine Gestalt"
+  },
+  "tools/teil_fotoform.py:FENSTER_RAND_PX": {
+   "klasse": "A",
+   "wert": 64,
+   "beleg": "KET52 02.12.2026: Masken je Zone reichen ms +3, Flecken +2, Bilder +40 px; Rand 64 + Feinrand + Toleranz -> Ergebnis gleich dem ganzen Ausschnitt (tools/test_teil_fotoform_gpu.py 1b, rote Probe Rand 1 px)",
+   "wirkung": "- (nur Laufzeit, Zahlen gleich)"
   }
  },
  "weitere": [

@@ -82,6 +82,7 @@ def richtungen(maske, winkel=30.0):
 # FEINMASS (11.11., modelle/archiv/SPEC_ORNAMENT_FEINMASS.md): Nebenzahl f1_fein, Hauptzahl F1 unveraendert (eigenes Etikett METRIK_FEIN, METRIK bleibt -> Kreis-Caches bleiben gueltig).
 # Grund: die Hauptzahl glaettet Kanten auf 0,18 m und ist blind fuer Rippen/Sprossen/Masswerk (Erker-Varianten: F1 0,574/0,570/0,574 bei klar verschiedenen Renderbildern).
 METRIK_FEIN = "fein_v1"
+FENSTER_RAND_PX = 64   # Durchlauf 2 je Zone im Fenster Zonenkasten + Rand (ms +3, Flecken +2, Bilder +40/+20 px liegen darin; Klasse A, Laufzeit)
 FEIN_TOL_M = 0.03      # Toleranz in Metern (Kamera -> Pixel ueber die Teiltiefe)
 FEIN_TIEFE_M = 0.025   # Modellkante: Tiefensprung zwischen Nachbarpixeln > max(FEIN_TIEFE_M, 1 % der Tiefe)
 FEIN_NORMAL_GRAD = 25.0  # Modellkante: Normalensprung > 25 Grad (Rippe/Sprosse auf einer Flaeche)
@@ -129,18 +130,21 @@ def pos_nahe(pos):
 _FEIN_C = {}
 
 
-def feinkanten_foto(gray, roi):
+def feinkanten_foto(gray, roi, fenster=None):
     """Fotokanten in VOLLER Aufloesung ohne 0,18-m-Glaettung: Canny auf leicht geglaettetem Grau (sigma 1), Schwellen adaptiv im ROI
     (hoch = 80. Perzentil des Gradientenbetrags im ROI, tief = 0,5 x hoch). roi = bool-Karte."""
     k = id(gray)   # 30.11.2026: Glaettung/Sobel/Betrag je Foto einmal (vorher je Teil auf dem ganzen Ausschnitt neu; gleiche Rechnung)
     if _FEIN_C.get("k") != k or _FEIN_C.get("ref") is not gray:
         g = cv2.GaussianBlur(gray, (0, 0), 1.0); gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
         _FEIN_C.clear(); _FEIN_C.update(k=k, ref=gray, mag=np.hypot(gx, gy), g8=cv2.convertScaleAbs(g)); del gx, gy
-    mag = _FEIN_C["mag"][roi]
-    if mag.size < 100: return np.zeros(gray.shape, bool)
+    # fenster (02.12.2026): roi ist auf das Fenster (Ausschnitt von gray) bezogen; Glaettung/Betrag bleiben je Foto einmal auf dem ganzen gray
+    mag = (_FEIN_C["mag"][fenster] if fenster is not None else _FEIN_C["mag"])[roi]
+    shp = roi.shape if fenster is not None else gray.shape
+    if mag.size < 100: return np.zeros(shp, bool)
     hi = float(np.percentile(mag, 80)); hi = max(hi, 8.0)
     # Schwellen in Sobel-3x3-Einheiten (L2), dieselbe Skala wie mag
-    return cv2.Canny(_FEIN_C["g8"], 0.5 * hi, hi, L2gradient=True) > 0
+    g8 = np.ascontiguousarray(_FEIN_C["g8"][fenster]) if fenster is not None else _FEIN_C["g8"]
+    return cv2.Canny(g8, 0.5 * hi, hi, L2gradient=True) > 0
 
 
 def flecken(maske, pos, n=3, min_px=40):
@@ -529,9 +533,29 @@ def main(argv=None):
                 dMh = np.minimum(cv2.distanceTransform((~mkh).astype(np.uint8), cv2.DIST_L2, 5), kap) / kap
                 dFv = np.minimum(cv2.distanceTransform((~fkv).astype(np.uint8), cv2.DIST_L2, 5), kap) / kap
                 dMv = np.minimum(cv2.distanceTransform((~mkv).astype(np.uint8), cv2.DIST_L2, 5), kap) / kap
-            Hc, Wc = mkp.shape
+            HC, WC = mkp.shape
+            # 02.12.2026 LAUFZEIT (KET52, gemessen scratch bench_zone.py, Foto 4000x3000): Durchlauf 2 rechnete JE ZONE auf dem ganzen gemeinsamen
+            # Ausschnitt C (Canny, 3-4 Abstandstransformationen, Dilatation, Bildkopien) = 480 ms je Zone, 89 Zonen = 43 s je Foto; im Fenster
+            # Zonenkasten + Rand 8 ms. Rand FENSTER_RAND_PX + Feinrand + Toleranz: alle Masken (ms, ms2, Bilder +-40 px) liegen ganz im Fenster ->
+            # gleiche Zahlen (Abstandstransformation nur gegen > tolpx geprueft, Canny im Fenster aus dem je Foto einmal geglaetteten Bild: 0 von
+            # 308 260 Kantenpixeln verschieden). TFF_ALT_DURCHLAUF2=1 = alter Weg (tools/test_teil_fotoform_gpu.py vergleicht beide).
+            fenster_an = os.environ.get("TFF_ALT_DURCHLAUF2") != "1"
+            mkp_C, fkp_C, dF_C, dM_C, im0_C, pos_C, SMC_C, gray_C, ent_C = mkp, fkp, dF, dM, im0, pos, SMC, gray_c, ent_c
+            if kap: mkh_C, mkv_C, fkh_C, fkv_C, dFh_C, dMh_C, dFv_C, dMv_C = mkh, mkv, fkh, fkv, dFh, dMh, dFv, dMv
+            posn_C = None
             for name, sv in sichtbar.items():
-                by0, by1, bx0, bx1 = sv["box"]; vis = np.zeros((Hc, Wc), bool); vis[by0 - cy0:by1 - cy0, bx0 - cx0:bx1 - cx0] = sv["vis"]; vw = sv["vw"]
+                by0, by1, bx0, bx1 = sv["box"]
+                if fenster_an:
+                    rnd = FENSTER_RAND_PX + ((max(3, int(round(a.fein_rand_m * sv["mf"][1] / FEIN_TOL_M))) if a.fein_rand_m > 0 else 0) + int(np.ceil(sv["mf"][1])) if (FEIN and sv["mf"] is not None) else 0)
+                    wy0, wy1, wx0, wx1 = max(0, by0 - cy0 - rnd), min(HC, by1 - cy0 + rnd), max(0, bx0 - cx0 - rnd), min(WC, bx1 - cx0 + rnd)
+                else: wy0, wy1, wx0, wx1 = 0, HC, 0, WC
+                Wn = (slice(wy0, wy1), slice(wx0, wx1)); oy, ox = cy0 + wy0, cx0 + wx0   # Fensterursprung in Bildkoordinaten
+                mkp, fkp, dF, dM, im0, pos = mkp_C[Wn], fkp_C[Wn], dF_C[Wn], dM_C[Wn], im0_C[Wn], pos_C[Wn]
+                SMC = SMC_C[Wn] if SMC_C is not None else None
+                gray_c = np.ascontiguousarray(gray_C[Wn]) if gray_C is not None else None; ent_c = ent_C[Wn] if ent_C is not None else None
+                if kap: mkh, mkv, fkh, fkv, dFh, dMh, dFv, dMv = (x_[Wn] for x_ in (mkh_C, mkv_C, fkh_C, fkv_C, dFh_C, dMh_C, dFv_C, dMv_C))
+                Hc, Wc = wy1 - wy0, wx1 - wx0
+                vis = np.zeros((Hc, Wc), bool); vis[by0 - oy:by1 - oy, bx0 - ox:bx1 - ox] = sv["vis"]; vw = sv["vw"]
                 K_ = teil_kern(vis, SMC, mkp, fkp, dF, dM, a.schwelle, a.min_px, bool(a.bereich_von))
                 if K_ is None: continue
                 if K_.get("ausgeschlossen"):   # 29.11.2026: Zone hinter Laub/Menschen/... - Foto zaehlt fuer dieses Teil nicht (nie Bestfoto)
@@ -548,37 +572,38 @@ def main(argv=None):
                                    "mkv_px": int(mv_t.sum()), "fkv_px": int(fv_t.sum())})
                 else: hw = {}
                 fl_r, fl_g = flecken(rot, pos), flecken(gelb, pos)
-                for fl_ in fl_r + fl_g: fl_["bbox_px"][0] += cx0; fl_["bbox_px"][1] += cy0   # zurueck in Bildkoordinaten des ganzen Fotos
+                for fl_ in fl_r + fl_g: fl_["bbox_px"][0] += ox; fl_["bbox_px"][1] += oy   # zurueck in Bildkoordinaten des ganzen Fotos
                 e = {**hw, "praez": round(float(ok_m.mean()), 3) if ok_m.size else 0.0, "recall": round(float(ok_f.mean()), 3), "mk_px": int(mk_t.sum()), "fk_px": int(fk_t.sum()), "sicht_px": int(vis.sum()), "wolke_verd_px": vw, "blick": sv.get("blick"),
                      "rot": fl_r, "gelb": fl_g, **({"sicht_maske": K_["sicht_maske"]} if "sicht_maske" in K_ else {})}
                 if FEIN and sv["mf"] is not None:
-                    mfb, tolpx = sv["mf"]; mfm = np.zeros((Hc, Wc), bool); mfm[by0 - cy0:by1 - cy0, bx0 - cx0:bx1 - cx0] = mfb
-                    mfm &= ms; ff = feinkanten_foto(gray_c, ms) & ms
+                    mfb, tolpx = sv["mf"]; mfm = np.zeros((Hc, Wc), bool); mfm[by0 - oy:by1 - oy, bx0 - ox:bx1 - ox] = mfb
+                    mfm &= ms; ff = feinkanten_foto(gray_C, ms, fenster=Wn) & ms
                     if SMC is not None: mfm &= ~SMC; ff &= ~SMC
                     if mfm.sum() >= 50 and ff.sum() >= 50:
                         pf, rf = fein_bewerten(mfm, ff, tolpx)
                         e.update({"praez_f": round(pf, 3), "recall_f": round(rf, 3), "f1_f": round(2 * pf * rf / (pf + rf), 3) if pf + rf else 0.0,
                                   "mkf_px": int(mfm.sum()), "fkf_px": int(ff.sum()), "tol_px": round(tolpx, 2)})
                         fl_fg = flecken(fein_gelb(mfm, ff, tolpx), pos, n=a.fein_n, min_px=a.fein_min_px)   # groesste Feinkanten-Fehlstellen mit Weltpunkt auf der Modellflaeche
-                        for fl_ in fl_fg: fl_["bbox_px"][0] += cx0; fl_["bbox_px"][1] += cy0
+                        for fl_ in fl_fg: fl_["bbox_px"][0] += ox; fl_["bbox_px"][1] += oy
                         e["flecken_fein"] = fl_fg
                         if a.fein_rand_m > 0:   # Randfleck: Feinkanten auch ausserhalb der 3-px-Silhouettenzone (Metergroesse aus Kamera: Rand = fein_rand_m * f / Teiltiefe)
                             rpx = max(3, int(round(a.fein_rand_m * tolpx / FEIN_TOL_M))); ms2 = cv2.dilate(vis.astype(np.uint8), np.ones((2 * rpx + 1, 2 * rpx + 1), np.uint8)) > 0
                             if SMC is not None: ms2 &= ~SMC
-                            ff2 = feinkanten_foto(gray_c, ms2) & ms2
+                            ff2 = feinkanten_foto(gray_C, ms2, fenster=Wn) & ms2
                             if SMC is not None: ff2 &= ~SMC
                             g2 = fein_gelb(mfm, ff2, tolpx) & ~ms   # nur der NEUE Randstreifen ausserhalb von ms (innen gilt flecken_fein)
-                            fl2 = flecken(g2, pos_nahe(pos), n=max(8, a.fein_n // 2), min_px=a.fein_min_px)
-                            for fl_ in fl2: fl_["bbox_px"][0] += cx0; fl_["bbox_px"][1] += cy0
+                            if posn_C is None: posn_C = pos_nahe(pos_C)   # Luecken je Foto einmal auf dem ganzen Ausschnitt fuellen (naechster Treffer kann ausserhalb des Fensters liegen)
+                            fl2 = flecken(g2, posn_C[Wn], n=max(8, a.fein_n // 2), min_px=a.fein_min_px)
+                            for fl_ in fl2: fl_["bbox_px"][0] += ox; fl_["bbox_px"][1] += oy
                             e["flecken_fein_rand"] = fl2
                         if a.bilder:
                             fo = (im0 // 2).copy(); fo[ff] = (255, 160, 0); fo[mfm] = (0, 220, 0); fo[mfm & ff] = (255, 255, 255)
                             ys, xs = np.where(ms); fy0, fy1, fx0, fx1 = max(0, ys.min() - 20), min(Hc, ys.max() + 20), max(0, xs.min() - 20), min(Wc, xs.max() + 20)
                             cv2.imwrite(os.path.join(bd, f"{name}_{nr}{('_' + a.etikett) if a.etikett else ''}_fein.jpg"), fo[fy0:fy1, fx0:fx1], [cv2.IMWRITE_JPEG_QUALITY, 85])
                 if GROESSE and sv.get("gr") is not None:   # RICHTUNG der Abweichung (Groesse): nur gewertete Teil-Foto-Paare, gleiche Stoermaske
-                    g_ = sv["gr"]; gy0, gy1, gx0, gx1 = g_["box"]; sy0, sy1, sx0, sx1 = max(gy0, cy0), min(gy1, cy1), max(gx0, cx0), min(gx1, cx1)
+                    g_ = sv["gr"]; gy0, gy1, gx0, gx1 = g_["box"]; sy0, sy1, sx0, sx1 = max(gy0, oy), min(gy1, oy + Hc), max(gx0, ox), min(gx1, ox + Wc)
                     if sy1 > sy0 + 4 and sx1 > sx0 + 4:
-                        bs = (slice(sy0 - gy0, sy1 - gy0), slice(sx0 - gx0, sx1 - gx0)); cs = (slice(sy0 - cy0, sy1 - cy0), slice(sx0 - cx0, sx1 - cx0))
+                        bs = (slice(sy0 - gy0, sy1 - gy0), slice(sx0 - gx0, sx1 - gx0)); cs = (slice(sy0 - oy, sy1 - oy), slice(sx0 - ox, sx1 - ox))
                         gm = KS.messen(gray_c[cs], g_["fin"][bs], g_["vis"][bs], g_["dp"][bs], g_["dv"][bs], f, stoer=None if SMC is None else SMC[cs], punkte=a.bilder)
                         if gm is not None:
                             P_ = gm.pop("_punkte", None); e["groesse"] = gm
@@ -591,7 +616,7 @@ def main(argv=None):
                     ov = (im0 // 2).copy(); ov[ms & ~(mk_t | fk_t)] = (ov[ms & ~(mk_t | fk_t)] * 1.6).clip(0, 255).astype(np.uint8)
                     ov[mk_t & ~rot] = (0, 200, 0); ov[fk_t & ~gelb & ~mk_t] = (200, 120, 0); ov[rot] = (0, 0, 255); ov[gelb] = (0, 255, 255)
                     if zc is not None:
-                        vd2 = np.zeros((Hc, Wc), bool); vd2[by0 - cy0:by1 - cy0, bx0 - cx0:bx1 - cx0] = sv["vd"]   # violett = durch Fotowolke verdeckt (nicht bewertet); = vd aus Durchlauf 1 (gleiche Formel wie vorher vd2)
+                        vd2 = np.zeros((Hc, Wc), bool); vd2[by0 - oy:by1 - oy, bx0 - ox:bx1 - ox] = sv["vd"]   # violett = durch Fotowolke verdeckt (nicht bewertet); = vd aus Durchlauf 1 (gleiche Formel wie vorher vd2)
                         ov[vd2] = (0.5 * ov[vd2] + 0.5 * np.array((255, 0, 160))).astype(np.uint8)
                         ys, xs = np.where(ms | vd2); y0, y1, x0, x1 = max(0, ys.min() - 40), min(Hc, ys.max() + 40), max(0, xs.min() - 40), min(Wc, xs.max() + 40)
                     cv2.imwrite(os.path.join(bd, f"{name}_{nr}{('_' + a.etikett) if a.etikett else ''}.jpg"), ov[y0:y1, x0:x1], [cv2.IMWRITE_JPEG_QUALITY, 85])
