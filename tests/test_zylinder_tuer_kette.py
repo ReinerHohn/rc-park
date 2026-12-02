@@ -72,6 +72,10 @@ def main():
     pruef('"bauplan_zylinder_oeffnungen"' in gk and "zylinder_oeffnung_mass.py" in gk and '"--auto"' in gk, "gesamtkette: Stufe bauplan_zylinder_oeffnungen (zylinder_oeffnung_mass --auto)")
     import bauteil_schleife as BS
     pruef("bauplan_zylinder_oeffnungen" in BS.FAMILIEN["rundbogenfenster"]["stufen"], "Teilbau-Familie rundbogenfenster rechnet die Stufe")
+    print("5. BAUWEISE: gestalt_quelle der Zylinder-Tuer ist gueltig (Teilbau KET51: 'ungemessen', Werkzeug nicht in FOTO_WERKZEUGE)")
+    import gestalt_quelle as GQ
+    ok_, gr_ = GQ.gueltig(oe["gestalt_quelle"])
+    pruef(ok_, f"gestalt_quelle zylinder_oeffnung_mass gueltig ({gr_})")
     print(f"test_zylinder_tuer_kette: {'FEHLER ' + str(len(FEHLER)) if FEHLER else 'alle ok'}")
     return 1 if FEHLER else 0
 
