@@ -246,6 +246,22 @@ ARB_RAM_MB = 2500    # gemessen 30.11.2026 (Kindprozess 24-MP-Fotos, Schwabentor
 ARB_VRAM_MB = 2300   # 02.12.2026 GEMESSEN (Kette 1201g, 4 Kinder: 1378-2158 MiB, Summe 7,7 GB von 8,19 -> 236 OOM-Warteschleifen, 0 Teile beurteilt); vorher 1500 = Kette blockierte sich selbst
 
 
+def vram_deckel_setzen():
+    """02.12.2026 (KET52, gemessen: ein Prozess mit RCPARK_GPU_MB=6000 belegte 7456 MiB > Buchung 6500): die Job-Buchung RCPARK_GPU_MB (Kinder: Anteil)
+    als harter Deckel des torch-Speichers dieses Prozesses (Allokator gibt Cache frei statt zu wachsen). Ohne Buchung/ohne GPU: nichts. Rueckgabe Deckel MiB."""
+    gmb = os.environ.get("RCPARK_GPU_MB")
+    if not gmb: return None
+    try:
+        import torch
+        if not torch.cuda.is_available(): return None
+        ges = torch.cuda.get_device_properties(0).total_memory / 2 ** 20; mb = max(256.0, float(gmb) - VRAM_KONTEXT_MB)   # CUDA-Kontext liegt ausserhalb des Allokators
+        torch.cuda.set_per_process_memory_fraction(min(1.0, mb / ges)); return mb
+    except Exception: return None
+
+
+VRAM_KONTEXT_MB = 400   # CUDA-Kontext + cuDNN je Prozess ausserhalb des torch-Allokators (Klasse A; nvidia-smi minus memory_reserved, Groessenordnung 300-500 MiB)
+
+
 def arbeiter_zahl(wunsch):
     """Zahl der Kindprozesse: Zahl oder 'auto' = min(4, P-Kerne/4, freier RAM / ARB_RAM_MB, (freier VRAM - Reserve) / ARB_VRAM_MB), mind. 1."""
     if str(wunsch) != "auto": return max(1, int(wunsch))
@@ -366,6 +382,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if os.environ.get("TFF_KIND_FAEDEN"):   # Kindprozess: Fadenzahl begrenzen (sonst N x alle Kerne fuer OpenCV/torch)
         cv2.setNumThreads(int(os.environ["TFF_KIND_FAEDEN"]))
+    vram_deckel_setzen()
     a.objekt = objekt_name(a.objekt)
     objp = os.path.join(R0, "modelle", a.objekt, "objekt.json"); obj = json.load(open(objp))
     stl = a.stl or os.path.join(R0, obj["stl"])
