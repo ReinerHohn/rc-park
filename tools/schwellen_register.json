@@ -2793,6 +2793,24 @@
    "wert": 0.15,
    "beleg": "KET51 02.12.2026: Werkstein-Umriss (Quaderlagen) gegen Farbmasken-Umriss der Kette 1201e: f03 5,89->5,95, f03_2 1,94->1,99, f01 4,20->4,24, Tuer 3,26->3,29 m2 (+1..+2,6 %); Guard faengt nur Entartung (Phantom-T-Umriss f01#3 zerfaellt in 2 Stuecke), 15 % = gut 5 x die gemessene Abweichung",
    "wirkung": "Guard: Werkstein-Umriss nur, wenn die Flaeche innerhalb 15 % bleibt und ein Stueck ueberwiegt, sonst Rohumriss + Bericht"
+  },
+  "tools/kante_signiert.py:STREIFEN_ANTEIL_MAX": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "02.12.2026 Synthetik (tests/test_kante_richtung.py, Farbfuge): gemalte Fuge ohne Geometrie hat >= 0,5 der Randpunkte mit zweiter gegenlaeufiger Sprungstelle, echte Stufenkante 0,0; ueber 0,3 je Richtung = kein Urteil (Nutzer: unsichere Kante -> kein Urteil)",
+   "wirkung": "nur Messung (je_richtung d_m None), keine Gestalt"
+  },
+  "tools/kante_signiert.py:STREIFEN_MIN_ABST_PX": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "02.12.2026: zwei Sprungstellen naeher als 3 px = dieselbe unscharfe Kante (Unschaerfe sigma 0,8-1 px x 3); Definitionsgroesse der Streifenpruefung",
+   "wirkung": "nur Messung (Streifenverdacht)"
+  },
+  "tools/kante_signiert.py:WEIT_FAKTOR": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "02.12.2026 Synthetik FK1 (tests/synth_form_befund.py): Kegel gegen Kuppel-Foto weicht bis 0,29 m ab (> Suchfenster 0,15 m); weites Fenster 3 x = 0,45 m findet die Kante, Form c 13,3 px statt -0,2 (vorher 'form passt'); nur fuer den Formfit, nicht fuer d_m/je_richtung",
+   "wirkung": "nur Messung (form_c_px, aussen_weit_anteil)"
   }
  },
  "weitere": [

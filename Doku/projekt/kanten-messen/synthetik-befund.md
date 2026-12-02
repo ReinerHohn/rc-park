@@ -30,11 +30,12 @@ Alle Werte sind Versatz in Metern, Wahrheit = bekannte Verschiebung bzw. 0.
 | F1 | Fenster | Laibung links -0,05 / +0,05 / +0,10 m | je Richtung rechts: -0,046 / +0,054 / +0,101 m (richtig); Gesamtmedian blind | je Richtung behebt es auch am Loch |
 | U1 | Zone | 5 Fotos, Band -0,10 / 0 / +0,10 m | Zonenurteil zu gross / passt / zu klein (richtig); Gesamtmedian 'passt' | Urteil in urteil() auf Richtungsurteil umgestellt |
 | U2 | Zone | 5 Fotos, Farbfuge ohne Geometrie | kein Urteil (vorher 'zu klein' -0,099 m) | Streifenpruefung wirkt auch im Zonenurteil |
-| FK1 | Formklasse | Kuppel (richtig) gegen Kegel (falsch), 5 Fotos | Kuppel 'form passt' (c 0,78), Kegel 'form passt' (c 1,22 < Schwelle 2,0) | SCHWACHSTELLE: Kegel/Kuppel nicht unterschieden |
+| FK1 | Formklasse | Kuppel (richtig) gegen Kegel (falsch), Dachhoehe 1,0/0,5/0,3/0,15 m, 5 Fotos | vorher: Kegel 'form passt' bei 1,0 und 0,5 m (c -0,22/0,47), weil die Fotokante bis 0,29 m ausserhalb des Suchfensters 0,15 m liegt (24 % der Aussenkante ohne Kante); nach Grob-Fein: Kegel 'form falsch' bei allen 4 Hoehen (c 13,3/7,9/4,4/2,2 px), Kuppel 'form passt' (c -0,03..0,02) | BEHOBEN (`grob_fein`, nur fuer den Formfit). Hinweis: die erste Fassung vom Vormittag (Commit 0d9eeec1c) hatte falsch geordnete Umrisspunkte (Pruefbild: Kuppel halb leer, Kegel Zickzack) - ihre Zahlen waren ungueltig |
+| FK2 | Formklasse Gegenprobe | Kuppel RICHTIG, Fremdkante (Ring) 0,2-0,4 m dahinter, Teil des Randes ohne Eigenkontrast (gleiche Farbe wie der Ring), 5 Fotos vom SELBEN Standpunkt | falscher Formalarm in 9 von 36 Faellen schon mit enger Suche, 14 von 36 mit Grob-Fein | SCHWACHSTELLE nur bei Einzelstandpunkt: das Bild ist dort auch fuer das Auge mehrdeutig; Abwehr = Parallaxe ueber mehrere Standpunkte (Test M1) |
 | K1 | Kalibrierung | Selbsttest 8 synthetische Fotos | f 1500,05 / 1499,96 px, k1 0,0996, RMS 0,05 px | Kalibrierprogramm rechnet richtig |
 
 ## Lücken (nicht getestet)
-- **Formklassen** (Kegel, Kugel, Schirm, Gesims-Profil): nicht getestet, vom Nutzer als Testobjekt in Frage gestellt.
+- **Formklassen:** Kegel gegen Kuppel getestet (FK1, FK2). Schirm, Kugel und Gesims-Profil nicht getestet.
 - **Fenster und Gewaende:** Laibungslage (links) getestet (F1). Laibungstiefe, Gewaende-Profil und Fensterbogen nicht getestet.
 - **Umstellung der Verbraucher:** urteil() (alle Werkzeuge, die urteil() aus kante_signiert nutzen) urteilt jetzt je Richtung. Direkte Lesereien von `d_m` in anderen Werkzeugen sind nicht einzeln geprueft.
 - **Handykalibrierung mit echten Fotos:** Gitter noch nicht gedruckt/gemessen; Kalibrierprogramm steht bereit.

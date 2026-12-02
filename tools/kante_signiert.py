@@ -98,7 +98,7 @@ def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN,
     k = np.argmax(D, axis=1); pk = D[np.arange(n), k]; med = np.median(D, axis=1)
     ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & np.isfinite(P).all(1)
     kk = np.clip(k, 1, len(t) - 2); a, b, c = D[np.arange(n), kk - 1], D[np.arange(n), kk], D[np.arange(n), kk + 1]
-    den = a - 2 * b + c; sub = np.where(np.abs(den) > 1e-9, 0.5 * (a - c) / den, 0.0); sub = np.clip(sub, -0.5, 0.5)
+    den = a - 2 * b + c; sub = np.divide(0.5 * (a - c), den, out=np.zeros_like(den), where=np.abs(den) > 1e-9); sub = np.clip(sub, -0.5, 0.5)
     t_foto = t[kk] + sub * schritt                                               # Fotokante relativ zur Modellkante (+ = aussen)
     return (-t_foto).astype(np.float64), ok                                      # d = Modell - Foto
 
@@ -219,6 +219,54 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None):
     return out
 
 
+WEIT_FAKTOR = 3.0   # 02.12.2026 GROB-FEIN: zweite Suche +- 3 x Suchfenster (0,45 m) nur fuer Aussenpunkte OHNE Kante im engen Fenster
+WEIT_SEKTOR_MIN = 5 # gefundene Punkte im Normalen-Sektor, sonst Kantenrichtung (hell->dunkel) aus allen gefundenen Aussenpunkten
+
+
+def profil_signiert(gray, ys, xs, ny, nx, r_px, vorz=None, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT):
+    """Wie profil_versatz, zusaetzlich Vorzeichen des Gradienten an der Fotokante (+1 = nach aussen heller). vorz (je Punkt +-1 oder 0 = egal):
+    nur Spitzen dieses Vorzeichens zaehlen (Grob-Fein: die gesuchte Fotokante hat dieselbe Hell/Dunkel-Richtung wie die gefundenen Nachbarn).
+    -> (d_px, ok, vz)."""
+    n = len(ys)
+    if not n: return np.zeros(0), np.zeros(0, bool), np.zeros(0)
+    t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
+    tt = t[None, :] + off[:, None]
+    mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
+    g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 0.8)
+    P = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
+    G = np.gradient(P, schritt, axis=1); fin = np.isfinite(G).all(1); G[~np.isfinite(G)] = 0.0
+    A = np.abs(G); med = np.median(A, axis=1)
+    if vorz is not None:
+        v = np.asarray(vorz, float)[:, None]; A = np.where((v == 0) | (np.sign(G) == v), A, 0.0)
+    k = np.argmax(A, axis=1); pk = A[np.arange(n), k]
+    ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & fin
+    kk = np.clip(k, 1, len(t) - 2); a, b, c = A[np.arange(n), kk - 1], A[np.arange(n), kk], A[np.arange(n), kk + 1]
+    den = a - 2 * b + c; sub = np.divide(0.5 * (a - c), den, out=np.zeros_like(den), where=np.abs(den) > 1e-9); sub = np.clip(sub, -0.5, 0.5)
+    return (-(t[kk] + sub * schritt)).astype(np.float64), ok, np.sign(G[np.arange(n), k])
+
+
+def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR, sektor=FORM_SEKTOR_GRAD):
+    """02.12.2026 GROB-FEIN (Synthetik FK1: Kegel-Modell gegen Kuppel-Foto, Hoehe 1 m: Fotokante bis 0,29 m ausserhalb des Fensters +-0,15 m ->
+    24 % der Aussenkante 'ohne Kante', Formfit sah nur die Enden -> 'form passt'). Aussenpunkte ohne Kante im engen Fenster werden im weiten Fenster
+    (+- weit_faktor x r_px) erneut gesucht, nur Spitzen mit derselben Hell/Dunkel-Richtung wie die gefundenen Punkte desselben Normalen-Sektors.
+    -> (d2, ok2, weit): d/ok ergaenzt um die weit gefundenen Punkte, weit = Punkt nur im weiten Fenster gefunden. Nur fuer die FORM verwendet."""
+    d2, ok2, weit = d.copy(), ok.copy(), np.zeros(len(d), bool)
+    such = aussen & ~ok; gef = aussen & ok
+    if not such.any() or gef.sum() < 20: return d2, ok2, weit
+    _, _, vz = profil_signiert(gray, ys[gef], xs[gef], ny[gef], nx[gef], r_px)
+    ang = np.degrees(np.arctan2(ny, nx)); sek = np.floor((ang + 180.0) / sektor).astype(int) % int(round(360.0 / sektor))
+    v_alle = np.sign(np.sum(vz)) or 1.0
+    soll = np.full(len(d), v_alle)
+    for s_ in np.unique(sek[such]):
+        m_ = sek[gef] == s_
+        if m_.sum() >= WEIT_SEKTOR_MIN: soll[sek == s_] = np.sign(np.sum(vz[m_])) or v_alle
+    i_ = np.flatnonzero(such)
+    dw, okw, _ = profil_signiert(gray, ys[i_], xs[i_], ny[i_], nx[i_], weit_faktor * r_px, vorz=soll[i_])
+    d2[i_[okw]] = dw[okw]; ok2[i_[okw]] = True; weit[i_[okw]] = True
+    return d2, ok2, weit
+
+
 def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False):
     """Je Teil und Foto -> dict(n_rand, n, anteil, d_px, d_m, q25_m, q75_m, mad_px, tiefe_m, m_je_px, px_je_m, r_px, schaerfe) oder None (kein Aussenrand).
     gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht."""
@@ -245,7 +293,10 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if ii.sum() >= 20: out.update(n_innen_rand=int(ii.sum()), innen_ohne_kante=round(float(1.0 - ok[ii].mean()), 3))
     if (~ii).sum() >= 20: out["aussen_ohne_kante"] = round(float(1.0 - ok[~ii].mean()), 3)
     fg = formprofil(ys[oa], xs[oa], d[oa]); out.update({"form_c_px_ganz": fg["form_c_px"]} if fg else {})
-    out.update(form_segmente(ys[oa], xs[oa], ny[oa], nx[oa], d[oa], teil_fin.shape))
+    d2, ok2, weit = grob_fein(gray, ys, xs, ny, nx, d, ok, ~ii, r_px)          # 02.12.: Form auch, wenn die Fotokante ausserhalb des engen Fensters liegt
+    oa2 = ok2 & ~ii
+    if (~ii).sum() >= 20: out["aussen_weit_anteil"] = round(float(weit[~ii].mean()), 3)
+    out.update(form_segmente(ys[oa2], xs[oa2], ny[oa2], nx[oa2], d2[oa2], teil_fin.shape))
     out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, streifen_verdacht(gray, ys, xs, ny, nx, r_px))
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
