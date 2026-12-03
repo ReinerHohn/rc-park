@@ -425,7 +425,7 @@ Im Messweg teil_fotoform -> rueckprojektion/dreiervergleich prueft KEINES davon 
     - `pod_lauf.sh` bricht ab, wenn die Vorstufe zonen.json nicht wiederverwendet hat. Der Pod bestimmt Zonen und Fotos nie neu.
     - teil_fotoform nennt den Grund bei 0 Teilen.
   - Test `tools/test_pod_dateiliste.py`: rot 3/3, gruen 3/3.
-- Nebenbefund (NICHT gefixt, Entscheidung noetig): Die Standard-Verdeckungswolke ist eine KAUFHAUS-Wolke.
+- Nebenbefund (gefixt 03.12. abends, Abschnitt "Verdeckungswolke nur objekteigen" unten): Die Standard-Verdeckungswolke ist eine KAUFHAUS-Wolke.
   - Datei: `/media/oem/scan/rc-park_null/wolke_gemeinsam/lot2/j_voll_lot2.npy` (08.11., lot2-Rahmen).
   - teil_fotoform nimmt sie fuer jedes Objekt ohne kreis.wolke, sobald die K-Datei 'rahmen_verschiebung' traegt.
   - kaufhaus_gk2: Die Wolke liegt ~1 m versetzt (Bild `kaufhaus_orig/wolke_lot2_IMG_6261.jpg`).
@@ -437,3 +437,42 @@ Im Messweg teil_fotoform -> rueckprojektion/dreiervergleich prueft KEINES davon 
   - Die Versatzmessung per foto_diff auf der GPU lief NICHT. job_start.sh verweigert den Start (Root 1,3 GB < Notgrenze 2 GB).
   - Die Zahlen oben sind CPU-Proben: Silhouette per fillConvexPoly, Punkt-z-Puffer bei 1/4-Aufloesung.
   - Volle Nachmessung als Pod-Skript vorbereitet (nicht gestartet): `/media/oem/rcdaten/tmp/lage_fremd_0312/pod_lage_fremd.sh`.
+
+## Verdeckungswolke nur objekteigen (03.12. abends, Agent, Zweig worktree-agent-a59a0b1c5d5f2d380)
+- Befund (Agent lage_fremd): teil_fotoform, flaechen_mass, foto_lokal, wolke_verdeckung_karte und die Pod-Dateiliste nahmen ohne kreis.wolke still die
+  Kaufhaus-Wolke lot2. Ursache-Klasse: VERDECKUNGS-VETO AUS EINER WOLKE OHNE PRUEFUNG, OB SIE ZUM OBJEKT GEHOERT UND DORT SITZT.
+- Nutzerentscheid (Interview 03.12.): nur objekteigene Wolke, sonst Verdeckung aus mit Hinweis. Nur Lage-Veto, nie Gestalt.
+- Fix `tools/wolke_wahl.py` (eine Stelle, alle Verbraucher):
+  - Herkunft: --wolke, objekt.json kreis.wolke, wolken.json-Quelle mit rahmen "modell" (.npy). Kein globaler Standard mehr.
+  - Spiegel-Objekte (dreiervergleich `_dv_<obj>_<pid>`) suchen K-Dateien und wolken.json im Ordner der Masstabelle (wie k_datei).
+  - Lage gegen das gemessene STL im Kamerarahmen: Median-Abstand <= 0,3 m UND Abdeckung (0,3 m) >= 0,2 UND >= 1000 Punkte am Modell.
+    Schwellen in tools/schwellen_register.json, Beleg = Messung unten. Ergebnis je Wolke/STL/Rahmen im Cache `wolke_lage`.
+  - Sonst AUS, Zeile "HINWEIS Wolken-Verdeckung AUS: <Grund>" im Log und `wolke_wahl` in der Ausgabe-JSON.
+  - Fotos mit anderer rahmen_verschiebung als der gepruefte Rahmen: ohne Wolke, mit Hinweis.
+  - Wolke ueber 8 Mio. Punkte wird ausgeduennt (GPU-Speicher je Kindprozess, wie abweichungsfinder).
+  - bauteil_kreis mischt Formlisten ohne `wolke_wahl` (alt, lot2) nie mit neuen Messungen.
+- Lage gemessen (Median / Abdeckung):
+  - eigene Wolke schwabentor-1122 'kette': 0,099 m / 0,742 (gegen v3_a 0,094 / 0,685) -> AN.
+  - lot2 gegen schwabentor 2,31 / 0,031, schwab_v3 0,99 / 0,031, schwabentor-1122 1,15 / 0,037, kaufhaus_gk 0,84 / 0,062, kaufhaus_gk2 0,80 / 0,054 -> AUS.
+- Wirkung je Objekt (vorher -> nachher):
+  - schwabentor-1122 (Pruefsatz, Kette): lot2 -> eigene Wolke (wolken.json 'kette').
+  - schwabentor, schwab_v3, kaufhaus_gk2: lot2 -> AUS (keine eigene Wolke angemeldet; Grund im Log).
+  - martinstor: unveraendert ohne Wolke (K-Dateien ohne rahmen_verschiebung).
+- Probe lokal (v3_a, 4 Fotos mit den meisten verdeckten Pixeln im Dreiervergleich 01.12., gleicher Code ausser der Wolke, ohne Stoermaske):
+  - Paare "wolke-verdeckt": 37/41 -> 30/41. Verdeckte Pixel 49,8 % -> 23,0 %.
+  - Bild `/media/oem/rcdaten/tmp/wolke_eigen_0312/neben_traufe_eigen__IMG_20261106_113648.jpg`: lot2 verdeckt die frei sichtbare
+    rechte Traufe; die eigene Wolke verdeckt nur den Teil hinter dem Fachwerk-Nachbarhaus links.
+  - Bild `neben_uhr_f01_eigen__eigen__IMG_20261123_153100_usb0.jpg`: die eigene Wolke verdeckt die Uhr f01 hinter einer dunklen
+    Traufe im Vordergrund (vorher 0 %, jetzt 72 %). ANNAHME nach Bild: echt verdeckt (Uhr im Ausschnitt nicht zu sehen).
+  - Ganzer Pruefsatz: 210/723 Paare (4,7 % Pixel) mit lot2 vorher; nachher steht aus (Pod).
+- Test `tools/test_wolke_wahl.py` (Schnelltest): rot 6 Fehler (5 Verbraucher mit festem lot2, keine Wahlstelle in teil_fotoform), gruen.
+- Kettenwirkung: Messungen mit teil_fotoform aendern sich (bestand_tor, vorbau_fototor, dreiervergleich, rueckprojektion/kante_signiert ueber Messung).
+  Frische-Schluessel aendern sich (Code), Zwischenstaende werden neu gerechnet. konvergenz misst schon immer mit `--wolke_verdeckung aus`, also unveraendert.
+- Gegenprobe vorbereitet, nicht gestartet: `/media/oem/rcdaten/tmp/wolke_eigen_0312/pod_pruef_wolke.sh` (`--trocken` ok, 214 Upload-Eintraege,
+  eigene Wolke 390 MB statt lot2). Auswertung wie Runde 12 mit `pruefsatz_varianten_wt.py`.
+- Grenzen:
+  - Kettenlaeufe im Namensraum (rc-park_teilbau/.../repo) finden die eigene Wolke nur, wenn `modelle/<obj>/sfm/...npy` dort liegt; sonst AUS mit Hinweis.
+  - Objekte ohne angemeldete Wolke messen ohne Wolken-Verdeckung: Nachbarhaeuser/Baeume verdecken dann nur ueber die Stoermaske.
+    Eigene Wolke anmelden = Eintrag in wolken.json (rahmen "modell") oder objekt.json kreis.wolke; die Lagepruefung entscheidet.
+  - Die lokale Probe lief ohne Stoermasken (eigener Cache-Ordner); alt und neu sind gleich aufgebaut.
+  - Nebenfund: `tools/schnelltest.sh` rief in 10 Pruefungen `bad` auf, das nie definiert war (Fehlschlag = "command not found", still gruen). Jetzt `bad` = `rot`.
