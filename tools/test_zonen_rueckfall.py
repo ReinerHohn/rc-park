@@ -161,5 +161,24 @@ try:
 except Exception as x: ok7 = False; g7 = f"{type(x).__name__}: {x}"
 pr(ok7, f"Z7 Auswertung mit einem Modell laeuft (kein Sieger, ergebnis.txt) {g7}")
 
+# Z8: Null-Bezug (schleife_einpflanzen --null_aus): gleicher Aufbau des Gesamt-STL mit Betrag 0, gleiche Zonen, Teile unveraendert
+d8 = os.path.join(T, "dv8"); os.makedirs(os.path.join(d8, "teile", "orig"), exist_ok=True)
+zg8 = "eck_x40y40_z200-260"; g8 = dict(art="rund", achse=[4.0, 4.0], r=1.2, z0=20.0, z1=26.0)
+json.dump({"zonen": {zg8: {"geo": g8, "fotos": ["a"]}}}, open(os.path.join(d8, "zonen.json"), "w"))
+zyl = trimesh.creation.cylinder(radius=1.2, height=6.0, sections=48, transform=trimesh.transformations.translation_matrix((4, 4, 23.0))); zyl.apply_scale(MM)
+zyl.export(os.path.join(d8, "teile", "orig", zg8 + ".stl"))
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        SE.main(["--stl", stl, "--zonen", os.path.join(d8, "zonen.json"), "--aus", os.path.join(d8, "ein.stl"), "--teile_ref", os.path.join(d8, "teile", "orig"),
+                 "--teile_aus", os.path.join(d8, "teile", "ein"), "--umriss_min", "0", "--ein", f"{zg8}:radius:+0.30",
+                 "--null_aus", os.path.join(d8, "null.stl"), "--null_teile", os.path.join(d8, "teile", "null")])
+    W8 = json.load(open(os.path.join(d8, "ein.stl.json")))["wahrheit"]; N8 = json.load(open(os.path.join(d8, "null.stl.json")))["wahrheit"]
+    te, tn, to = (len(trimesh.load(os.path.join(d8, p), force="mesh").faces) for p in ("ein.stl", "null.stl", os.path.join("teile", "orig", zg8 + ".stl")))
+    pn = trimesh.load(os.path.join(d8, "teile", "null", zg8 + ".stl"), force="mesh"); po = trimesh.load(os.path.join(d8, "teile", "orig", zg8 + ".stl"), force="mesh")
+    ok8 = (sorted(W8) == sorted(N8) == [zg8] and N8[zg8]["betrag_m"] == 0.0 and N8[zg8]["erwartet"] == "unveraendert" and te == tn
+           and np.allclose(pn.bounds, po.bounds, atol=1e-4) and os.path.exists(os.path.join(d8, "teile", "null", "einpflanzung.json"))); g8_ = f"Dreiecke ein {te} / null {tn}"
+except SystemExit as x: ok8 = False; g8_ = f"SystemExit {x}"
+pr(ok8, f"Z8 Null-Bezug: gleiche Zonen, Betrag 0, gleicher Aufbau ({g8_}), Teil unveraendert, Vermerk einpflanzung.json")
+
 print(f"\n{'ALLE OK' if F_ == 0 else f'{F_} FEHLER'}")
 sys.exit(1 if F_ else 0)
