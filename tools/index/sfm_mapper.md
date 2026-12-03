@@ -1,4 +1,4 @@
-# Werkzeuge: sfm_mapper (66)
+# Werkzeuge: sfm_mapper (67)
 - `tools/ansichten_foto_paare.py` [seg] ansichten_foto_paare.py - FUER JEDES MODELL: Kantenbild des Modells aus den kalibrierten Kameras NEBEN dem Foto, ueber alle Blickrichtungen UND Hoehenwinkel (von oben, eben, von un
 - `tools/bedarf_kamerawahl.py` [-] bedarf_kamerawahl.py - KAMERAWAHL NACH BEDARF JE WAND/ZONE (29.11.2026, Befund Kette 1129b schwabentor-1122). Synonyme: Fotoauswahl, Bildwahl, Kamerawahl, Bedarfsdeckung, Deckel, m
 - `tools/bildsuche_paare.py` [seg] bildsuche_paare.py <bilder-ordner> --aus <paare.txt> [--k 40] [--liste namen.txt] [--pruefen-db <db>]
@@ -33,6 +33,7 @@
 - `tools/kamerahoehe_dgm.py` [col] kamerahoehe_dgm.py --modell <sparse> --bilder <fotos> --ursprung <lat> <lon> (--m_je_einheit X | --vereinen <vereinen.json> --rahmen rahmen_a) [--lot_modell <sparse>] [--matrix <js
 - `tools/kameras_am_ziel.py` [seg] kameras_am_ziel.py - ALLE kalibrierten Kameras eines Objekts nach Aufloesung am Ziel sortieren (VOR jeder Aufnahmebitte laufen lassen). Aufruf: /media/oem/scan/venv-seg/bin/python 
 - `tools/kameras_aus_buendel.py` [-] kameras_aus_buendel.py - PIPELINE-BRUECKE (2026-11-04): Kameras des Buendelausgleichs (sfm_lod2_buendel.py, an LoD2/DGM1 verankert, ohne Handpicks) als K-<foto>.json 'kamera' schre
+- `tools/kameras_gemeinsam.py` [col] kameras_gemeinsam.py - GEMEINSAME KAMERA (Intrinsik) je Geraet + Format + Zoomstufe statt je Bild eine eigene (02.12.2026, Nutzer: "In Kette, wenn nicht schlechter"). Synonyme: Kam
 - `tools/kameras_nachtragen.py` [col] kameras_nachtragen.py <objekt.json> <sparse-neu> [--bilder ORDNER] [--ueberschreiben] - nachregistrierte Fotos als Messkameras K-<foto>.json in den MODELLRAHMEN bringen.
 - `tools/kameras_nachtragen_tor.py` [seg] kameras_nachtragen_tor.py <objekt.json> [--fassaden <fassaden.json>] [--min-sicht 0.1] - GUELTIGKEITS-TOR fuer nachgetragene Kameras (Stufe seiten).
 - `tools/kameras_zusatz.py` [-] kameras_zusatz.py - registrierte Zusatzfotos (Handy; <ordner>/sparse_handy/0 aus tools/zusatzfotos_registrieren.py) als Messkameras messprotokoll/K-<foto>.json schreiben, damit Fot
