@@ -22,3 +22,4 @@
 - 16.11. · `zylinder_mass` (Sehstrahl × Zylinder) für Rundtürme → ✓ Methode [PIPELINE_FASSADEN Z.272]
 - 31.10. · Silhouetten-IoU an 400-px-Fotos für dünne Teile → ✗ · Nadel nur 2-5 px; Vollbilder nehmen [LERNJOURNAL_MARTINSTOR 24]
 - 1.11. · Bänder/Öffnungen aus farbiger Wolke (HSV, `wolke_baender`) → ↺ Mehrfoto-Sweep · Linien-Features nie aus Farbe/Wolke [VERSUCHSREGISTER AU, AX; CLAUDE.md]
+- 27.11. · K2 LIMAP (BSD-3, DeepLSD/GlueStick MIT) auf 295 Handykameras, Schwabentor (Pod) → ✓ fuer Turm/Anbau, ✗ fuer Steg · 2734 3D-Linien (>=3 Bilder), Reproj Median 0,31 px, Turm 1584 Linien lot-/waagrecht, im Foto auf Quaderfugen/Fenstern (angesehen); Steg nur 5 Linien/5,9 m (Ursache nicht belegt: Handy-Posen am Steg ~0,9 m Drift?); Foto-F1 gegen Bestand NICHT gerechnet [BERICHT_K2_K8_2026-11-27]

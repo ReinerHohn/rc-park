@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """rueckrechnung.py - RUECKRECHNUNG BAUT MASS (03.12.2026, Interview 03.12. abends: "Rueckrechnung baut Mass"; Hauptziel PLAN_HANDMODELL_IN_KETTE).
 Synonyme: Mass-Schleife, Konvergenzschleife je Mass, Wirkprobe-Schleife, Eichung, Newton-Schritt am Foto, Massrueckrechnung, Selbstkorrektur.
+Verwandt: tools/rueckrechnung_kette.py (Kettenseite), tools/bauteil_korrektur.py (Probe-Bau, Parameter, Fotowahl), tools/kante_signiert.py (Messung, wirkprobe_schaetzung), tools/rueckprojektion.py (Nullniveau, Kamera-Lage-Tor). Vorlaeufer: tools/konvergenz_v3.py (KET52, verworfen 03.12.: aenderte Teilezahl, Schritt ohne SE).
 
 WARUM: die signierte Kantenmessung (tools/kante_signiert.py) urteilt nur ('zu gross / zu klein / passt'); die Kette korrigiert ein Bauteilmass nie selbst.
 Die Wirkprobe (kante_signiert.wirkprobe_schaetzung, Synthetik W1/W2: Gewaende 0,04 -> 0,095, Laibung 0,20 -> 0,352) rechnet aus Modell p und p + delta je Foto

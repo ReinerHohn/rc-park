@@ -2,6 +2,7 @@
 """rueckrechnung_kette.py - Kettenseite von tools/rueckrechnung.py (03.12.2026, "Rueckrechnung baut Mass"): Massliste-Parameter am ECHTEN Objekt
 messen -> Korrektur -> Massliste anpassen -> neu bauen -> erneut messen, bis |Korrektur| < 2 SE. Aufruf ueber `tools/rueckrechnung.py kette ...`.
 
+Verwandt: tools/rueckrechnung.py (Schleife), tools/bauteil_korrektur.py (FotoDiffKosten Probe-Bau), tools/versuche/dreiervergleich_1128/dreiervergleich.py (--zonen_datei), tools/pod_dreiervergleich.sh (--messer pod). Vorlaeufer: tools/bauteil_korrektur.py (F1-Suche statt signierter Wirkprobe).
 Bausteine (wiederverwendet, nichts dupliziert):
 - Parameter + Zone: tools/bauteil_korrektur.parameter_kandidaten (Masslisten audit/*_auto.json, Familie, Fassadenrahmen o/d/n + Kasten u0..z1).
 - Fotos: bauteil_korrektur.fotos_fuer_zone OHNE die Fotos der Tore (bestand.json, neben_details, konvergenz_fotosatz, neben_fotos) - das Bestand-Tor bleibt
@@ -23,7 +24,8 @@ import numpy as np
 import rueckrechnung as RR
 
 NULL_MIN = 2          # Nullniveau je Foto/Richtung erst ab 2 Zonen (eine Zone allein = deren eigener Fehler; wie nullniveau_richtung, kleiner wegen Zonenzahl)
-NULL_ABSTAND_M = 0.5  # Nullniveau-Zone mindestens 0,5 m neben dem Parameter-Kasten (u oder z), damit die Probe sie nicht beruehrt
+NULL_ABSTAND_M = 0.5   # Nullniveau-Zone mindestens 0,5 m neben dem Parameter-Kasten (u oder z), damit die Probe sie nicht beruehrt
+NULL_MIN_FOTOS = 3     # wie MIN_FOTOS der Wirkprobe: eine Nullniveau-Zone zaehlt nur, wenn sie in >= 3 Fotos des Parameters im Bild liegt
 DV = os.path.join(HIER, "versuche", "dreiervergleich_1128", "dreiervergleich.py")
 PY = "/media/oem/scan/venv-seg/bin/python"
 
@@ -32,9 +34,30 @@ def _pid(p):
     return "rr_" + hashlib.md5((p["datei"] + ":" + p["pfad"]).encode()).hexdigest()[:8]
 
 
-def null_zonen(p, saat_zonen, n=4):
-    """Zonen der Saat derselben Fassade (gleiches o/d), deren Kasten den Parameter-Kasten (+ NULL_ABSTAND_M) nicht schneidet. -> {name: geo}"""
+def _sicht_anteil(k, g, n=60):
+    """Anteil der Proben einer Fassadenzone (Ebene w = 0), die Kamera k VOR der Wand im Bild hat (ohne Verdeckung; ANNAHME: Nachbarzone derselben Wand
+    ist in den Fotos des Parameters nicht staerker verdeckt als er selbst - die Messung verwirft unbelegte Fotos ohnehin)."""
+    o, d = np.array(g["o"][:2], float), np.array(g["d"][:2], float); nn = np.array(g.get("n") or [d[1], -d[0]], float)[:2]
+    rg = np.random.default_rng(0); uu = rg.uniform(g["u0"], g["u1"], n); zz = rg.uniform(max(g["z0"], 0.0), g["z1"], n)
+    VF = np.c_[o[0] + uu * d[0], o[1] + uu * d[1], zz]; C = np.array(k["C"], float); v = C[None] - VF
+    vorn = (v[:, :2] @ nn) > 0; X = VF @ np.array(k["Rn"], float).T + np.array(k["tn"], float); zc = X[:, 2]; ok = vorn & (zc > 0.5)
+    uc = k["f"] * X[:, 0] / np.maximum(zc, 0.5) + k["cx"]; vc = k["f"] * X[:, 1] / np.maximum(zc, 0.5) + k["cy"]
+    return float((ok & (uc >= 0) & (uc < k["W"]) & (vc >= 0) & (vc < k["H"])).mean())
+
+
+def _nr(f):
+    import bauteil_korrektur as BK_; return BK_._nr(f)
+
+
+def null_zonen(p, saat_zonen, n=8, fotos=None, K=None):
+    """Zonen der Saat derselben Fassade (gleiches o/d), deren Kasten den Parameter-Kasten (+ NULL_ABSTAND_M) nicht schneidet. -> {name: geo}
+    Mit fotos + K (Fotosatz des Parameters, Kameras): nur Zonen, die in >= NULL_MIN_FOTOS dieser Fotos zu >= 80 % im Bild liegen, meiste Fotos zuerst, dann Abstand -
+    03.12.2026 echter Lauf: nur nach Abstand gewaehlt lagen fenster_f00_2 / linien_verdachung_f00 in 0-1 der 8 Fotos -> Nullniveau 0 Fotos (Lagefehler unkorrigiert)."""
     z = p["zone"]; o, d = np.array(z["o"], float), np.array(z["d"], float); u0, u1, z0, z1 = z["zone"]; out = []
+    kf = {}
+    if fotos is not None and K:
+        for f, k in K.items():
+            if "C" in k and "Rn" in k: kf.setdefault(_nr(f), k)
     for nm, e in (saat_zonen or {}).items():
         g = e.get("geo") or {}
         if g.get("art") != "fassade" or not g.get("o") or not g.get("d"): continue
@@ -42,8 +65,11 @@ def null_zonen(p, saat_zonen, n=4):
         if not all(isinstance(g.get(k), (int, float)) for k in ("u0", "u1", "z0", "z1")): continue
         if g["u1"] - g["u0"] > 8.0 or g["z1"] - g["z0"] > 8.0: continue                       # ganze Fassade/Turmhoehe = enthaelt den Parameter
         frei = g["u0"] > u1 + NULL_ABSTAND_M or g["u1"] < u0 - NULL_ABSTAND_M or g["z0"] > z1 + NULL_ABSTAND_M or g["z1"] < z0 - NULL_ABSTAND_M
-        if frei: out.append((abs((g["z0"] + g["z1"]) / 2 - (z0 + z1) / 2), nm, g))
-    return {nm: g for _, nm, g in sorted(out)[:n]}
+        if not frei: continue
+        gem = sum(1 for f in fotos if f in kf and _sicht_anteil(kf[f], g) >= 0.8) if kf else 0
+        if kf and gem < NULL_MIN_FOTOS: continue
+        out.append((-gem, abs((g["z0"] + g["z1"]) / 2 - (z0 + z1) / 2), nm, g))
+    return {nm: g for _, _, nm, g in sorted(out, key=lambda t: t[:3])[:n]}
 
 
 def nullniveau(mess, zonen, fotos):
@@ -81,7 +107,7 @@ def kette(a):
     plan = []
     for p in P:
         s, h, info = BK.fotos_fuer_zone(K, p["zone"], gesperrt, a.fotos, hat_k); fotos = [f for pair in zip(s, h) for f in pair] + s[len(h):] + h[len(s):]
-        nz = null_zonen(p, saat)
+        nz = null_zonen(p, saat, fotos=fotos, K=K)
         Z = {_pid(p): dict(geo=RR.zone_von_parameter(p), fotos=fotos)}
         for nm, g in nz.items(): Z[nm] = dict(geo=g, fotos=fotos)
         plan.append(dict(p=p, fotos=fotos, zonen=Z, null=list(nz), info=info))
