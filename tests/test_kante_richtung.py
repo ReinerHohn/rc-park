@@ -62,8 +62,43 @@ def fenster_szene(oeff_wahr, oeff_modell, seed=9):
     td = np.where(teil, Z0, 0.0).astype(np.float32); md = np.where(teil, Z0, 12.0).astype(np.float32)
     return KS.messen(g, teil, teil, td, md, F, punkte=False)
 
+def profil_szene(s, textur=True, seed=4):
+    """03.12.2026 PROFILIERTES TEIL (echter Einpflanz-Test Schwabentor: V3 dicht profiliert, modell_grenzen kappte das Suchfenster an 82 % der
+    Laterne-Aussenpunkte auf p50 6,5 statt 19,8 px; eingepflanzte 0,10 m blieben unsichtbar, die Messung nahm Steintextur nahe der Modellkante).
+    Band 2 x 1 m mit Leiste (0,06 m hoch, 5 cm vor der Wand) an der Oberkante; Foto: Band 2,00 m hoch; Modell: Oberkante samt Leiste um s verschoben
+    (s > 0 = Modell zu gross). Textur = Steinkoernung (Gradienten 4-10 Grauwerte/px) auf Band und Leiste, Himmel glatt."""
+    rng = np.random.default_rng(seed)
+    def masken(top):
+        band = maske_poly(proj(rechteck(2.0, 4.0, 1.0, top))); leiste = maske_poly(proj(rechteck(2.0, 4.0, top - 0.06, top)))
+        return band, leiste
+    bw, lw = masken(2.0)
+    g = np.full((H, W), 200.0); g[bw] = 110.0; g[lw] = 150.0
+    g = cv2.GaussianBlur(g, (0, 0), 1.0)
+    if textur:
+        t_ = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 1.5); t_ *= 14.0 / max(float(t_.std()), 1e-6)
+        g = np.where(cv2.dilate(bw.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, g + t_, g)
+    g = np.clip(g + rng.normal(0, 2.0, (H, W)), 0, 255).astype(np.uint8)
+    bm, lm = masken(2.0 + s)
+    td = np.where(bm, np.where(lm, Z0 - 0.05, Z0), 0.0).astype(np.float32); md = np.where(bm, td, 12.0).astype(np.float32)
+    return KS.messen(g, bm, bm, td, md, F, punkte=False)
+
+
 def main():
     fehler = []
+    # 03.12.2026 PROFIL (Einpflanz-Test echt): naechste Modellkante 0,06 m innen -> modell_grenzen kappt das Suchfenster nach innen auf 0,03 m.
+    # Richtig und zu klein: harte Pruefung. Modell 0,10 m zu GROSS: BEKANNTE SCHWAECHE (Fotokante liegt hinter der halben Kantenteilung -> n 0,
+    # kein Urteil); Kantenmuster-Versuch (Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md, 'Ursache Mitwandern') verworfen.
+    # Mit Textur zaehlt d_m_roh (die Streifenpruefung verwirft Steinkoernung ohnehin, bekannte Schwachstelle S2 - hier geht es nur um die Kantenlage).
+    for s in (+0.10, 0.0, -0.10):
+        for tx in (True, False):
+            ob = (profil_szene(s, textur=tx) or {}).get("je_richtung", {}).get("oben", {})
+            v = ob.get("d_m_roh" if tx else "d_m")
+            gut = v is not None and abs(v - s) <= TOL
+            if s > 0:
+                if v is not None and not gut: fehler.append(f"Profil Modell {s:+.2f} Textur {tx}: FALSCHE ZAHL {v} statt {s:+.3f} oder kein Urteil")
+                print(f"{'SCHWAECHE BEHOBEN' if gut else 'BEKANNTE SCHWAECHE'}: Profil (Leiste 0,06 m innen) Modell {s:+.2f} zu gross, Textur {tx}: oben {v} (n {ob.get('n')})")
+            elif not gut:
+                fehler.append(f"Profil (Leiste 0,06 m) Modell {s:+.2f} Textur {tx}: oben erwartet {s:+.3f} m, gemessen {v} (n {ob.get('n')})")
     band = (2.0, 4.0, 1.0, 2.0)
     for s in (-0.10, +0.05, +0.10):            # obere Kante verschoben (Foto), Modell fest
         r = szene(rechteck(band[0], band[1], band[2], band[3] + s), rechteck(*band), kontrast=80)
