@@ -11,6 +11,7 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True TMPDIR=/root/tmp_mess RC
 mkdir -p /root/tmp_mess /root/gpu_slots
 # 01.12.2026 (Lauf echt_1201b, L4 23 GB, PAR 4): teil_fotoform startet seit 30.11. je Messung bis zu 4 Kindprozesse nach FREIEM VRAM ('auto');
 # 4 Messungen sahen je 23 GB frei -> 16 Kinder -> CUDA out of memory (v3_a rc 6). Deckel je Messung = (VRAM gesamt - 2000) / PAR (RCPARK_GPU_MB, wie die Kettenbuchung).
+WV=$(tr -d '[:space:]' < $P/wolke_verdeckung 2>/dev/null); [ -n "$WV" ] && export RCPARK_WOLKE_VERDECKUNG=$WV && echo "Wolken-Verdeckung: $WV (RCPARK_WOLKE_VERDECKUNG aus dem lokalen Aufruf)"
 VRG=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')
 [ -n "$VRG" ] && export RCPARK_GPU_MB=${RCPARK_GPU_MB:-$(( (VRG - 2000) / PAR ))} && echo "RCPARK_GPU_MB=$RCPARK_GPU_MB je Messung (VRAM $VRG MiB, PAR $PAR)"
 if [ -n "$(tr -d '[:space:]' < $P/stoermaske 2>/dev/null)" ]; then export RCPARK_STOERMASKE=an RCPARK_STOERMASKE_DIR=$(cat $P/stoermaske); echo "Stoermaske an: $RCPARK_STOERMASKE_DIR"
@@ -26,6 +27,9 @@ $PY -c "import torch,cv2,trimesh,numpy,sys; print('torch',torch.__version__,'cud
 t0=$(date +%s)
 $PY $DVA --objekt "$OBJ" --aus "$AUS" "${STL[@]}" "${GEM[@]}" --nur_messen __vorstufe__ > $P/vorstufe.log 2>&1
 grep -q "KeyError: '__vorstufe__'" $P/vorstufe.log || { echo "FEHLER Vorstufe:"; tail -5 $P/vorstufe.log; ende 5; }
+# 03.12.2026 (Kaufhaus zonen_fremd_0312: Pod rechnete zonen.json neu, waehlte 12 nie hochgeladene Fotos, 0 Teile still): Zonen + Fotosatz stehen VOR dem Pod fest
+# (pod_dreiervergleich.sh verlangt zonen.json). Bestimmt die Vorstufe sie neu, fehlt eine Frische-Eingabe auf dem Pod -> abbrechen statt falsch messen.
+grep -q "zonen.json: wiederverwendet" $P/vorstufe.log || { echo "FEHLER: Vorstufe hat zonen.json NICHT wiederverwendet (Pod wuerde Zonen/Fotosatz neu bestimmen - Eingabe fehlt auf dem Pod?):"; grep -E "zonen.json|RUECKFALL|HINWEIS fotos_waehlen" $P/vorstufe.log | head -5 | cut -c1-300; ende 5; }
 grep -E "Zonen|ausgeschnitten" $P/vorstufe.log; echo "vorstufe $(( $(date +%s) - t0 )) s" >> $P/zeiten.txt
 messen() { local nm=$1 t=$(date +%s)
   $PY $DVA --objekt "$OBJ" --aus "$AUS" "${STL[@]}" "${GEM[@]}" --nur_messen $nm > $P/mess_$nm.log 2>&1; local rc=$?

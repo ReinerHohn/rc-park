@@ -24,6 +24,11 @@ for nr in alle:
     if not b and kk.get("bild_datei") and os.path.isfile(kk["bild_datei"]): b = [kk["bild_datei"]]
     if not b: fehl.append("Foto " + nr); continue
     L.append(b[0])
+# 03.12.2026 (Kaufhaus-Pod zonen_fremd_0312: 12 von 12 Fotos 'kein Foto in fotos_dir', still '0 Teile beurteilt'): <daten>/fassade/fassaden.json steht im
+# Frische-Schluessel von zonen.json (dreiervergleich, daten = /media/oem/scan/rc-park_daten/<objekt>) - fehlt sie auf dem Pod, bestimmt er Zonen + Fotosatz NEU
+# (Rueckfall 'gleich verteilt') und misst Fotos, die nie hochgeladen wurden. Darum mit hoch (klein); pod_lauf.sh verlangt zusaetzlich 'zonen.json: wiederverwendet'.
+fa = os.path.join(os.environ.get("RCPARK_DATEN_WURZEL", "/media/oem/scan/rc-park_daten"), os.path.basename(od), "fassade", "fassaden.json")
+if os.path.isfile(fa): L.append(fa)
 wp = (obj.get("kreis") or {}).get("wolke") or "/media/oem/scan/rc-park_null/wolke_gemeinsam/lot2/j_voll_lot2.npy"   # nur Verdeckung (Lage-Veto), nie Gestalt
 if os.path.exists(wp): L.append(wp)
 else: fehl.append("Wolke " + wp)
