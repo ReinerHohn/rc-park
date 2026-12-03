@@ -8,6 +8,7 @@ je_richtung d_m_3d; Urteil daraus bei RCPARK_VERKUERZUNG=an.
 
 Faelle (eine Datei, schnell):
   1 ROT/GRUEN: T1-Band 36 m, Modell +0,30 und -0,30 -> Urteil |d_m| >= 0,8 x 0,30 mit richtigem Vorzeichen (alter Code: 0,13)
+  1b ROT/GRUEN: T1-Band 20 m, Modell +0,30: Fotokante ausserhalb des engen Fensters (grob-dann-fein, d_m_grob_3d) -> 0,24..0,375 (vorher 0,19)
   2 Gegenprobe richtiges Modell 36 m -> 'passt', |d| klein
   3 frontal (Band 10 m vor der Kamera, Blick senkrecht): Faktor ~1, d_m_3d = d_m (Standard bleibt praktisch gleich)
   4 streifender Blick (Platte 80 Grad gedreht): Punkte unter VERKUERZUNG_MIN zaehlen nicht -> d_m_3d None statt Riesenwert
@@ -57,6 +58,12 @@ def main():
             if u["urteil"] != "passt": fehler.append(f"T1 36 m richtiges Modell: erwartet passt, bekam {u['urteil']} {u.get('d_m')}")
             d3 = [x for _, x, _ in ob if x is not None]
             if len(d3) < 3 or abs(float(np.median(d3))) > 0.03: fehler.append(f"T1 36 m richtiges Modell: Median d_m_3d {d3} > 0,03 m")
+    # 1b grob-dann-fein (03.12. Nachtrag): Band 20 m, wahr +0,30 liegt in der Bildebene (0,19) AUSSERHALB des engen Fensters -> Urteil aus d_m_grob;
+    # auch das muss in der Modellflaeche gelten (vorher 0,19 = 63 %)
+    je = turm_je(0.30, h=20.0); u = urteil(je, "an"); ua = urteil(je, "aus")
+    print(f"T1 20 m Modell +0.30 (grob): an {u['urteil']} {u.get('d_m')} | aus {ua['urteil']} {ua.get('d_m')}")
+    if u["urteil"] != "zu gross" or not (0.8 * 0.30 <= (u.get("d_m") or 0) <= 1.25 * 0.30):
+        fehler.append(f"T1 20 m Modell +0,30 (grob): erwartet zu gross 0,24..0,375, bekam {u['urteil']} {u.get('d_m')}")
     # 3 frontal: Faktor ~1, d_m_3d = d_m
     fp = [S.poly([(-4, -3, 10), (4, -3, 10), (4, 3, 10), (-4, 3, 10)], 150, "wand")] + S.quader_offen(-1.5, 1.5, -0.3, 0.3, 9.8, 10.0, 210, "band", ohne=("hinten",))
     mod = [fp[0]] + S.quader_offen(-1.5, 1.5, -0.3, 0.4, 9.8, 10.0, 210, "band", ohne=("hinten",))

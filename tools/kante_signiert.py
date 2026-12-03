@@ -333,7 +333,7 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
 GROB_ANTEIL = 0.5   # 03.12.2026 GROB-DANN-FEIN GROESSE: Mehrheit der Randpunkte einer Richtung hat die staerkste Fotokante nur AUSSERHALB des engen Fensters
 
 
-def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_ANTEIL):
+def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_ANTEIL, m3=None, fak=None):
     """03.12.2026 GROB-DANN-FEIN FUER DIE GROESSE (Schleife grob-Modus SCHLEIFE_D 0,2/0,3: Standard 0/12, die Fotokante liegt 0,2-0,3 m neben der
     Modellkante = ausserhalb R_M -> je_richtung d_m None oder am Fensterrand gesaettigt -> 'kein Urteil'). dw/okw = profil_versatz im WEITEN Fenster
     (WEIT_FAKTOR x r, gleiche Kappung wie eng), sel = Punkte der Richtung. Liegt bei der MEHRHEIT (>= anteil) aller Punkte der Richtung die staerkste
@@ -343,6 +343,13 @@ def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_A
     aw = sel & okw & (np.abs(dw) > r_px); na = int(aw.sum())
     out = {"grob_anteil": round(na / n, 3)}
     if na >= n_min and na >= anteil * n: out["d_m_grob"] = round(float(np.median(dw[aw])) * m_px, 4)
+    if m3 is not None:
+        # 03.12.2026 VERKUERZUNG auch grob (Synthetik T1: Baender 12/20 m, wahr 0,30 -> Bildebene 0,25/0,19 liegt AUSSERHALB R_M, das Urteil kam aus
+        # d_m_grob = Bildebene, die Verkuerzung des engen Felds d_m_3d wirkte dort nicht). Gleiche Punkte aw, nur mit Faktor >= VERKUERZUNG_MIN;
+        # Mehrheit der Grob-Punkte ohne Faktor -> d_m_grob_3d None (kein Wert). m_je_px_grob_3d = Median m3 (Fensterradius/Schwelle im Urteil).
+        v3 = aw & np.isfinite(fak) & (fak >= VERKUERZUNG_MIN); n3 = int(v3.sum()); out["d_m_grob_3d"] = None
+        if n3: out["m_je_px_grob_3d"] = round(float(np.median(m3[v3])), 5)
+        if "d_m_grob" in out and n3 >= n_min and n3 >= 0.5 * na: out["d_m_grob_3d"] = round(float(np.median(dw[v3] * m3[v3])), 4)
     return out
 
 
@@ -426,7 +433,7 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None, grob=None, m3=N
                 st_a = float(streifen[sa_].mean()) if streifen is not None else 0.0
                 if st_a <= STREIFEN_ANTEIL_MAX: out[name]["d_m_aussen"] = out[name]["d_m_aussen_roh"]
         if grob is not None:   # 03.12.2026 grob-dann-fein (grob = (dw, okw, r_px)): Fotokante ausserhalb des engen Fensters in der Mehrheit der Punkte
-            out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px))
+            out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px, m3=m3, fak=fak))
         if m3 is not None:
             # 03.12.2026 VERKUERZUNG (Synthetik T1): Versatz IN DER MODELLFLAECHE je Punkt (d_px x m3, verkuerzung()); gleiche Punkte und Streifenregel wie
             # d_m; Punkte mit Faktor < VERKUERZUNG_MIN (streifender Blick) oder ohne Faktor zaehlen nicht. Sind das mehr als die Haelfte -> d_m_3d None
@@ -610,7 +617,7 @@ def _grob_urteil(je, gut, kf, name):
     zustaendig). -> dict(urteil, d_m, schwelle_m, n_fotos, grob=True) oder None."""
     jr = [((je[f].get("je_richtung") or {}).get(name) or {}, je[f]) for f in gut]
     gem = [(x, g) for x, g in jr if "grob_anteil" in x]                       # Fotos, in denen die Richtung gemessen wurde
-    vals = [(x["d_m_grob"], g["m_je_px"], g.get("r_px")) for x, g in gem if x.get("d_m_grob") is not None]
+    vals = [w for w in (_grob_wert(x, g) for x, g in gem) if w is not None]
     if len(vals) < MIN_FOTOS or len(vals) < MEHRHEIT * len(gem): return None
     d = np.array([v for v, _, _ in vals]); mpx = float(np.median([m for _, m, _ in vals]))
     r_m = float(np.median([(r or R_PX_MIN) * m for _, m, r in vals]))
@@ -619,6 +626,15 @@ def _grob_urteil(je, gut, kf, name):
     mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
     if not (abs(D) > max(S, r_m) and mh >= MEHRHEIT): return None
     return dict(urteil="zu klein" if D < 0 else "zu gross", d_m=round(D, 4), schwelle_m=round(max(S, r_m), 4), n_fotos=len(d), grob=True)
+
+
+def _grob_wert(x, g):
+    """(d_m_grob, m_je_px, r_px) eines Fotos oder None. 03.12.2026 VERKUERZUNG an: d_m_grob_3d mit m_je_px_grob_3d (auch der Fensterradius r_m
+    in Flaechen-Metern); Feld vorhanden aber None = kein Wert; Bericht ohne 3D-Feld = bisheriger Wert d_m_grob."""
+    if VERKUERZUNG == "an" and "d_m_grob_3d" in x:
+        if x["d_m_grob_3d"] is None: return None
+        return x["d_m_grob_3d"], x.get("m_je_px_grob_3d") or g["m_je_px"], g.get("r_px")
+    return None if x.get("d_m_grob") is None else (x["d_m_grob"], g["m_je_px"], g.get("r_px"))
 
 
 def _richtungs_wert(g, name):

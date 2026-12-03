@@ -123,6 +123,9 @@ def nullniveau_richtung(teile, min_zonen=MIN_ZONEN_NULL):
     return out
 
 
+_M3 = {"d_m_3d": "m_je_px_3d", "d_m_grob_3d": "m_je_px_grob_3d"}   # 03.12.2026 Verkuerzung: 3D-Felder tragen ihr eigenes m je px (Nullniveau in px)
+
+
 def _ohne_null(je, null):
     """Kopie von je mit groesse.d_px/d_m um das Nullniveau des Fotos verschoben (q25/q75 ebenso)."""
     if not null: return je
@@ -135,9 +138,9 @@ def _ohne_null(je, null):
                 if g.get(q) is not None: g2[q] = g[q] - null[f] * mp
             if isinstance(g.get("je_richtung"), dict):   # 02.12.2026: Richtungsurteil ist maszgeblich (kante_signiert.urteil) -> Nullniveau auch dort abziehen
                 nr = (getattr(null, "richtung", None) or {}).get(f) or {}   # Runde 3: je Richtung eigenes Nullniveau (Lagefehler), sonst das skalare
-                # 03.12.: Zusatzfelder (RICHTUNG_FELD) ebenso; d_m_3d (Verkuerzung, Versatz in der Modellflaeche) mit SEINEM m_je_px_3d (Null in px)
-                g2["je_richtung"] = {k: (dict(r, **{q: r[q] - nr.get(k, null[f]) * (r.get("m_je_px_3d") or mp if q == "d_m_3d" else mp)
-                                                    for q in ("d_m", "d_m_frei", "d_m_roh", "d_m_grob", "d_m_3d") if r.get(q) is not None})
+                # 03.12.: Zusatzfelder (RICHTUNG_FELD) ebenso; d_m_3d/d_m_grob_3d (Verkuerzung, Versatz in der Modellflaeche) mit SEINEM m je px (_M3, Null in px)
+                g2["je_richtung"] = {k: (dict(r, **{q: r[q] - nr.get(k, null[f]) * ((r.get(_M3.get(q)) or mp) if q in _M3 else mp)
+                                                    for q in ("d_m", "d_m_frei", "d_m_roh", "d_m_grob", "d_m_3d", "d_m_grob_3d") if r.get(q) is not None})
                                          if isinstance(r, dict) else r) for k, r in g["je_richtung"].items()}
             v = dict(v, groesse=g2)
         out[f] = v
