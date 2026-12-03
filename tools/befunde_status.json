@@ -9,8 +9,10 @@
    "text": "Nordgalerie (Laube mit Gemälde) als geschlossener Kasten statt offener Laube (Nord, falsche Form, sicher, 3 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig turm-tuer-galerie-1130 3c1dc7592 Galerie 0,536->0,660, Stand mit Ruecknahme 92fa45f64 ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -19,9 +21,11 @@
    "objekt": "schwabentor-1122",
    "text": "Konsolen unter der Nordgalerie fehlen (Nord, fehlt, sicher, 3 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": [],
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -31,8 +35,10 @@
    "text": "Ostwand völlig glatt (Ost, fehlt, sicher, 1 Foto plus Übersicht)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -42,8 +48,10 @@
    "text": "Mauerwerk im Sockel (Buckelquader) als flaches, regelmäßiges Ziegelraster (West, Süd und Nord unten, falsche Form, sicher, 4 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -53,8 +61,10 @@
    "text": "Eckquaderung im Putzbereich kaum als Relief ausgebildet (alle Seiten, zu flach, sicher, 4 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -64,9 +74,10 @@
    "text": "Druckbarkeit: Turm ist ein Hohlkörper mit etwa 1,2 mm Wand, stellenweise unter 0,8 mm (Nord-Ost-Ecke und Süd, nicht druckbar bzw. bruchgefährdet, sicher, aus Geometrie gemessen)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig worktree-agent-a375273d971b6bb8f ebd0c2060: Fix synthetisch belegt (Hohlkasten 190->1 Teil, Probeturm 12->1 Koerper); echter Schwabentor-Nachweis steht aus",
+   "beleg": "Nutzer 03.12.: jetzt als Agent (Mindestmass-Tor Druckbarkeit), wartet auf freien Agentenplatz",
    "verlauf": [
-    "2026-12-01T16:16+01:00 in_arbeit->in_arbeit Zweig worktree-agent-a375273d971b6bb8f ebd0c2060: Fix synthetisch belegt (Hohlkasten 190->1 Teil, Probeturm 12->1 Koerper); echter Schwabentor-Nachweis steht aus"
+    "2026-12-01T16:16+01:00 in_arbeit->in_arbeit Zweig worktree-agent-a375273d971b6bb8f ebd0c2060: Fix synthetisch belegt (Hohlkasten 190->1 Teil, Probeturm 12->1 Koerper); echter Schwabentor-Nachweis steht aus",
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
@@ -77,8 +88,10 @@
    "text": "Treppentürmchen ohne Schlitzfenster (West, fehlt, sicher, 3 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig turm-tuer-galerie-1130 598de29a8 Schlitzfenster oben ok, unten zu kurz",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -87,9 +100,11 @@
    "objekt": "schwabentor-1122",
    "text": "Treppentürmchen mit falschem Absatz bzw. Sichelfuge unter der Haube (West, zu viel, sicher, 2 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": [],
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -98,9 +113,11 @@
    "objekt": "schwabentor-1122",
    "text": "Waagerechte Platte links neben der Nordgalerie (Nord, zu viel, sicher, 1 Foto mit guter Kamera)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": [],
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -110,8 +127,10 @@
    "text": "Zwei schwebend wirkende Platten an der Südwand, etwa 3–4 m hoch, an der Westecke (Süd, zu viel, sicher, 1 Foto)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -121,8 +140,10 @@
    "text": "Fenster im mittleren Geschoss der Südseite (über dem Georgsbild) fehlt praktisch (Süd, fehlt bzw. zu flach, sicher, 1 Foto)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -132,8 +153,10 @@
    "text": "Zwei Würfelklötze an der Westwand neben dem Treppentürmchen (West, falsche Lage bzw. verdoppelt, mittel, 1 Foto)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -142,9 +165,11 @@
    "objekt": "schwabentor-1122",
    "text": "Splitter und Zackenfacetten am Anschluss des Galeriedachs an die Wand (Nord, unsaubere Geometrie, mittel, aus der Nahansicht)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": [],
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -154,8 +179,10 @@
    "text": "Westfenster: Sandsteinrahmen als formlose Reliefkleckse, dazu senkrechte Kritzelstriche in der Putzfläche (West, falsche Form, mittel, 2 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig blind-wand-1130 (05d5fd018,a8be7ad01,db858d051) nur Code+Tests, kein Teilbau, ungemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -165,8 +192,10 @@
    "text": "Durchfahrt mit Tonnengewölbe; im Foto ist die Decke flach mit dunklen Holzbalken (Tor/Durchfahrt, falsche Form, mittel bis unsicher, 2 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig zonen-verdachung-bogen-1130 6934cb1ec Durchfahrt-Innenform ohne Teilbau",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -187,8 +216,10 @@
    "text": "Spitze auf der Turmzwiebel unter 0,8 mm (etwa 0,4 mm) (Dach, nicht druckbar, sicher, gemessen)",
    "erstellt": "2026-11-30T13:30+01:00",
    "status": "in_arbeit",
-   "beleg": "Zweig worktree-agent-aaf26ea08fd64abed drehprofil_koerper Nadel 0,80 mm, kein Teilbau gemessen",
-   "verlauf": [],
+   "beleg": "Nutzer 03.12.: jetzt als Agent (Mindestmass-Tor Druckbarkeit), wartet auf freien Agentenplatz",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -208,9 +239,11 @@
    "objekt": "schwabentor-1122",
    "text": "Gesims unter dem Uhrgeschoss (Nord) als schräger, kräftiger Keil (Nord, zu groß, unsicher)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": [],
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
   {
@@ -220,9 +253,10 @@
    "text": "Laufzeit 1130b: 135 von 188 Stufen-min mit GPU < 5 % (uhr_variante 20 min 0 %, dachflaeche_foto 8 min 0 %, bauen_* je 6 min 0 %, konvergenz 13 min 3 %); Kette nutzt im Mittel nur 5,2 von 28 Kernen und 6,8 % GPU (audit/laufzeit.json)",
    "erstellt": "2026-11-30T16:28+01:00",
    "status": "in_arbeit",
-   "beleg": "GPU-Agent gestartet 30.11. (Worktree), Profil+Port uhr_variante/dachflaeche/bauen, Gleichheitsbeleg verlangt",
+   "beleg": "Nutzer 03.12.: GPU-Port als zweite Runde des GPU-Agenten (Regel alles auf die GPU)",
    "verlauf": [
-    "2026-11-30T16:41+01:00 offen->in_arbeit GPU-Agent gestartet 30.11. (Worktree), Profil+Port uhr_variante/dachflaeche/bauen, Gleichheitsbeleg verlangt"
+    "2026-11-30T16:41+01:00 offen->in_arbeit GPU-Agent gestartet 30.11. (Worktree), Profil+Port uhr_variante/dachflaeche/bauen, Gleichheitsbeleg verlangt",
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
    ]
   },
   {
@@ -231,9 +265,11 @@
    "objekt": "schwabentor-1122",
    "text": "Abweichungsfinder Runde 2 selbst: Befunde ohne Bauteil-Zuordnung (nur xyz, nur 'ungeprueft' nennt Element); Verdeckung durch Vordergrundhaeuser nicht ausgeblendet -> West-Uebersicht commons_orig2__084: #43/50/51/53/67/75 liegen auf Nachbarhaeusern, Modellumriss rechts vom Turm ueber Haeusern",
    "erstellt": "2026-11-30T16:46+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: Agent sobald Platz frei (nach GPU-Agent)",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "UH1",
@@ -241,9 +277,11 @@
    "objekt": "schwabentor-1122",
    "text": "Uhr-Variante entscheidet auf veralteter Messung: dv/mess_*.json + sigma/ref.stl vom 29.11. 21:25 werden wiederverwendet, F1 vektor 0.1736 / raster 0.1938 identisch in 1129d, 1130a, 1130b; Messbauten laufen leer (Klasse: Mess-Zwischenstand ohne Frische-Pruefung)",
    "erstellt": "2026-11-30T16:55+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Frische-Schluessel je Stufe in dreiervergleich (Kommentar Befund UH1) + teil_fotoform 771250be8/3de169f0a: Zwischenstaende nur bei gleichem Schluessel wiederverwendet",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->gebaut (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "AW1",
@@ -251,9 +289,11 @@
    "objekt": "",
    "text": "agenten_waechter zaehlt falsch: per SendMessage wieder aufgenommene Agenten loesen kein SubagentStart aus, wartende Agenten ohne Worktree-Prozess gelten als frei (30.11. 17:15: Liste zeigte 1 statt 3 aktive)",
    "erstellt": "2026-11-30T17:15+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: Agent sobald Platz frei (nach GPU-Agent)",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "TOR24",
@@ -431,9 +471,11 @@
    "objekt": "schwabentor-1122",
    "text": "GPU bauen_mit_fenstern: Stufe rechnet laut GPU-Wache auf >4 CPU-Kernen, GPU leer (Lauf 1201a/1201b) - auf GPU umbauen oder mit Fliessband ueberlappen",
    "erstellt": "2026-12-01T10:22+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: GPU-Port als zweite Runde des GPU-Agenten (Regel alles auf die GPU)",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "KET38",
@@ -441,9 +483,11 @@
    "objekt": "schwabentor-1122",
    "text": "GPU bauplan_ebenen: Stufe rechnet laut GPU-Wache auf >4 CPU-Kernen, GPU leer (Lauf 1201a/1201b) - auf GPU umbauen oder mit Fliessband ueberlappen",
    "erstellt": "2026-12-01T10:22+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: GPU-Port als zweite Runde des GPU-Agenten (Regel alles auf die GPU)",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "TOR39",
@@ -540,9 +584,11 @@
    "objekt": "schwabentor-1122",
    "text": "PHANTOM linie_verdachung e139 (z 9,62-10,53) in Kette 1201c aus linien_bauteile: Kruemmungskante (kappa) reagiert auf Drachengemaelde + Eckquader, Tiefen-Sweep flach (Agent TOR43)",
    "erstellt": "2026-12-01T18:48+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Nutzer 03.12.: Agent sobald Platz frei (nach GPU-Agent)",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "SPWkurzkette1201p",
@@ -550,9 +596,11 @@
    "objekt": "system",
    "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kurzkette-1201p: SPEICHER-BOMBE: Prozess python (pid 708394) belegt 15.1 GB (RAM+Swap) bei 15.3 GB physischem RAM - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
    "erstellt": "2026-12-01T18:53+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "gleiche Ursache wie KET48 (Generator-Bau 22,5 GB in Kurzkette 1201p), Fix 888e7e641",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->gebaut (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "KET48",
@@ -560,9 +608,11 @@
    "objekt": "schwabentor-1122",
    "text": "SPEICHER Generator-Bau in Kurzkette 1201p: modelle/schwabentor-1122_gen.py 7 GB RAM + 15,5 GB Swap = 22,5 GB, friert nach ~5 min ein (Speicher-Wartezeit 77-80 %, 1 CPU-Tick/20 s, Swap voll); Kette 1201c baute dasselbe mit 9,2 GB; JOB_RAM_MB=6000 ist nur Buchung, kein Deckel",
    "erstellt": "2026-12-01T19:31+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Merge 888e7e641 (a4e9c88dc): Kneifkanten-Flut bricht laut ab statt einzufrieren, glibc-Arenen begrenzt, bitgleich",
+   "verlauf": [
+    "2026-12-03T19:20+01:00 offen->gebaut (Nutzer 03.12. abends)"
+   ]
   },
   {
    "id": "KET49",
