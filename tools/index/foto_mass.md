@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (134)
+# Werkzeuge: foto_mass (135)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
@@ -130,6 +130,7 @@
 - `tools/videos_zu_bildern.py` [seg] videos_zu_bildern.py <videoordner> <ausordner> [fps=2] [min_schaerfe=60] Alle Videos eines Ordners -> scharfe Einzelbilder vid_<clip>_<nn>.jpg (ffmpeg dreht nach Metadaten selbst).
 - `tools/vorbau_fototor.py` [gen] vorbau_fototor.py - FOTO-TOR fuer gebaute Vorbauten (Erker, Galerie, Vordach) je Gruppe aus audit/vorbauten_auto.json (22.11.2026, Kettenstufe 'bauplan').
 - `tools/zonen_detailbild.py` [seg] zonen_detailbild.py - DETAILBILD je Messzone: Foto | Modell A | Modell B | ... aus denselben SfM-Kameras (30.11.2026, Wandzonen-Runde V3-Rezept). Verwandt: tools/neben_details.py (
+- `tools/zonen_frontbild.py` [-] zonen_frontbild.py - FRONTANSICHT + Ecken/m je Bauteilzone aus einem Modell-STL (02.12.2026, KET51 Oeffnungen zackig). WARUM: Das Detailbild (neben_details) zeigt das Bauteil aus e
 - `tools/zusatzfotos_lightglue.py` [col] zusatzfotos_lightglue.py - Zusatzfotos, die mit SIFT nicht registrierten, mit ALIKED+LightGlue nachmatchen und neu registrieren (2026-11-06, Register CY).
 - `tools/zylinder_mass.py` [seg] zylinder_mass.py <objekt.json> --achse x y --radius r --mess FOTO u v [--mess FOTO u v ...] [--tri FOTO u v FOTO u v] - Punkte auf einem RUNDEN Bauteil messen.
 - `tools/zylinder_oeffnung_mass.py` [seg] zylinder_oeffnung_mass.py <objekt.json> --koerper <koerper_auto.json> --id rund0 --az a0 a1 --z z0 z1 --stl modell.stl --aus <dir> [--fotos auto|a,b] - OEFFNUNG (Tuer/Fenster) in e

@@ -2841,6 +2841,72 @@
    "wert": 0.5,
    "beleg": "02.12.2026 Synthetik W1 (tests/synth_3d_befund.py): Richtung zaehlt fuer die Wirkprobe nur, wenn die Probe >= 0,5 px Versatz bewirkt (Unterpixel-Kante ~0,15 px genau, test_groesse_bauteile); Gewaende konvergiert 0,04->0,095 und 0,16->0,104 (wahr 0,10), Laibungstiefe 'unmessbar'",
    "wirkung": "nur Schaetzung (wirkprobe_schaetzung), keine Gestalt"
+  },
+  "tools/kameras_gemeinsam.py:HF_BAND": {
+   "klasse": "A",
+   "wert": [
+    0.2,
+    0.5
+   ],
+   "beleg": "Physik: hochskalierter Ausschnitt (Digitalzoom z) hat oberhalb 0,5/z cyc/px keine Bildenergie; 0,2 = 0,5/2,5 (Zoom ab 2,5x), 0,5 = Nyquist",
+   "wirkung": "nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt"
+  },
+  "tools/kameras_gemeinsam.py:HF_BASIS": {
+   "klasse": "A",
+   "wert": [
+    0.02,
+    0.5
+   ],
+   "beleg": "Definitionsgroesse: Bezugsenergie ohne Gleichanteil/Beleuchtungsverlauf (Perioden > 50 px ausgeschlossen) bis Nyquist",
+   "wirkung": "nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt"
+  },
+  "tools/kameras_gemeinsam.py:ZOOM_HF_SCHWELLE": {
+   "klasse": "B",
+   "wert": 0.012,
+   "beleg": "aus Daten 02.12.2026: 444 eigene Fotos Schwabentor (/media/oem/rcdaten/tmp/kalib_0212/zoom_hf.json): Zoomfotos 0,0011..0,0051, 1x 0,029..0,25; Schwelle = geometrisches Mittel 0,0051 / 0,027 (saubere Trennung, Faktor 2,3 Abstand je Seite)",
+   "wirkung": "Foto gilt als Digitalzoom -> nicht in die 1x-Kamera (nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt)"
+  },
+  "tools/kameras_gemeinsam.py:ENTARTET_REL": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "wie sfm_netz PRIOR_TOL 0,15; 1x-Einzelbrennweiten Schwabentor p10..p90 nur 3 %, robuste MAD 0,45 % -> 15 % = > 30 Sigma daneben = entartete Einzelkamera; Versuch 02.12.: entartete in der Gruppe -> Rueckprojektion 1,2 -> 5,3 px",
+   "wirkung": "Kamera bleibt einzeln (nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt)"
+  },
+  "tools/kameras_gemeinsam.py:LUECKE_FAKTOR": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "3-Sigma-Faktor auf die robuste Streuung der Einzelbrennweiten (skaliert mit f/f_1x)",
+   "wirkung": "nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt"
+  },
+  "tools/kameras_gemeinsam.py:LUECKE_MIN": {
+   "klasse": "B",
+   "wert": 0.022,
+   "beleg": "2 x Kalibrierstreuung 1,1 % (f 2790 +- 30 px, Doku/projekt/foto-sfm/kameras.md 06.11.)",
+   "wirkung": "Trennung zweier Zoomstufen (nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt)"
+  },
+  "tools/kameras_gemeinsam.py:TOR_MEDIAN_PX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "Auftrag 02.12.2026 (Nutzerentscheidung 'in Kette, wenn nicht schlechter'): Median der zusammengelegten Bilder hoechstens +0,1 px",
+   "wirkung": "Tor nicht schlechter: zusammengelegtes Modell angenommen/verworfen (nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt)"
+  },
+  "tools/kameras_gemeinsam.py:TOR_SCHLECHTER_PX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Auftrag 02.12.2026: ein Bild gilt ab +0,5 px Median-Residuum als schlechter",
+   "wirkung": "Tor nicht schlechter (nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt)"
+  },
+  "tools/kameras_gemeinsam.py:TOR_SCHLECHTER_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Auftrag 02.12.2026: hoechstens 5 % der zusammengelegten Bilder schlechter",
+   "wirkung": "Tor nicht schlechter (nur SfM-Kameras (Intrinsik-Gruppierung bzw. Hinweis-Tor), keine Gestalt)"
+  },
+  "tools/kameras_gemeinsam.py:TOR_EINZEL_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "entartete Einzelkameras nach dem Zusammenlegen Schwabentor 0..6 % der Bilder (Versuch 02.12.), 10 % Puffer; 320 Kameras bei 3 Stufen weit darueber",
+   "wirkung": "nur Hinweis-Tor GELB tor_kameras_je_geraet, kein Abbruch, keine Gestalt"
   }
  },
  "weitere": [

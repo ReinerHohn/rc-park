@@ -13,7 +13,8 @@ Warum ein eigenes Werkzeug statt 'COLMAP ueber alles':
   /media/oem/scan/venv-colmap/bin/python -I tools/sfm_netz.py modelle/<objekt>/objekt.json <seite> [--fotos 001 002 ...]
         [--reparieren] [--maxpx 2000] [--fern-faktor 3.0]
 Danach: tools/sfm_ausrichten.py ... --sparse modelle/<objekt>/sfm/sparse_<seite>/0
-Weitere Optionen: --matcher sift|lightglue|hybrid, --kamera-modell, --kamera-gruppen, --cpu, --ba-gpu, --nur-merkmale, --db-von, --tag <suffix>.
+Kameragruppen (Standard AN seit 02.12.2026, --keine-kamera-gruppen = je Bild eine Kamera): 1x-Fotos je Geraet+Format teilen eine Kamera, Digitalzoom (Bildinhalt) einzeln.
+Weitere Optionen: --matcher sift|lightglue|hybrid, --kamera-modell, --cpu, --ba-gpu, --nur-merkmale, --db-von, --tag <suffix>.
 Ausgaben unter modelle/<objekt>/sfm/: db_<seite>.db, sparse_<seite>/<n>/, netz_<seite>.json (mit --tag je Versuch eigener Suffix).
 Umgebung: pycolmap -> venv-colmap (s.o.; `tools/py tools/sfm_netz.py ...` waehlt sie ebenfalls). Ohne Fotoliste Abbruch mit Text.
 """
@@ -47,20 +48,23 @@ def manifest_laden(root, obj):
     except Exception: return {}
 
 def kamera_gruppen(root, obj, nrs, fallback=True):
-    """Automatische Kameragruppen (Plan 2.1, Nutzerregel 'alles vollautomatisch'): Fotos mit gleicher Kamera UND Brennweite UND Bildgroesse bekommen EINE gemeinsame
-    Kamera (Intrinsik) statt je Bild eine eigene. Schluessel aus der EXIF-Datei IM FOTO (Make, Model, FocalLength, FocalLengthIn35mm, Bildgroesse), nicht aus dem Manifest.
-    Verschiedene Zoomstufen haben verschiedene FocalLength und landen deshalb in verschiedenen Gruppen. Ausschnitt-Fotos (sfm_ausschnitt) und Fotos ohne Modell/Brennweite
-    bleiben einzeln; Gruppen mit nur 1 Foto entfallen. GRENZE: gleiche EXIF-Brennweite heisst nicht gleiche Verzeichnung bei Smartphone-Computational-Fotografie (ANNAHME)."""
-    import collections; from PIL import Image
+    """Automatische Kameragruppen (Plan 2.1, Nutzerregel 'alles vollautomatisch'): Fotos desselben Geraets, Formats UND derselben Zoomstufe bekommen EINE gemeinsame
+    Kamera (Intrinsik) statt je Bild eine eigene. Geraet/Format aus der EXIF-Datei IM FOTO (tools/kameras_gemeinsam.geraet_schluessel: Make, Model, FocalLength,
+    Seriennr/Objektiv, gespeicherte Bildgroesse), nicht aus dem Manifest. 02.12.2026: ZOOM AUS DEM BILDINHALT (kameras_gemeinsam.hf_anteil, Hochfrequenzanteil
+    der Originaldatei) - Handys schreiben beim Digitalzoom dieselbe FocalLength (nubia Z2462N immer 5,25 mm; Schwabentor 27 Zoomfotos 2,7-3x in der 1x-Gruppe
+    -> Rueckprojektion 1,2 -> 5,3 px). Vor der SfM ist der Zoomfaktor unbekannt -> Zoomfotos bleiben EINZELN (sicher); Stufen nach einer SfM:
+    tools/kameras_gemeinsam.py <sparse> --aus <neu>. Ausschnitt-Fotos (sfm_ausschnitt) und Fotos ohne Modell bleiben einzeln; Gruppen mit nur 1 Foto entfallen.
+    GRENZE: gleiche EXIF-Brennweite heisst nicht gleiche Verzeichnung bei Smartphone-Computational-Fotografie (ANNAHME; Gegenprobe: Tor in kameras_gemeinsam)."""
+    import collections, kameras_gemeinsam as KG
     key = {}
     for nr in nrs:
         if obj.get("fotos", {}).get(nr, {}).get("sfm_ausschnitt"): continue
         try:
-            im = Image.open(glob.glob(os.path.join(root, obj["fotos_dir"], nr + "_*"))[0]); ex = im.getexif(); sub = ex.get_ifd(0x8769)
-            make, model, fl, f35 = ex.get(0x010F), ex.get(0x0110), sub.get(0x920A), sub.get(0xA405)
+            p = glob.glob(os.path.join(root, obj["fotos_dir"], nr + "_*"))[0]; k = KG.geraet_schluessel(p, p)
         except Exception: continue
-        if not model or not (fl or f35): continue
-        key[nr] = (str(make or "").strip(), str(model).strip(), round(float(fl), 2) if fl else None, int(f35) if f35 else None, im.size)
+        if k is None or k[0] != "foto": continue
+        if KG.ist_zoom(KG.hf_anteil(p)): continue                         # Digitalzoom (Bildinhalt) -> einzeln
+        key[nr] = k + ("1x",)
     if fallback:      # M7 FALLBACK (ANNAHME): EXIF-Datei leer (Commons-Downsizes) -> Manifest (exif_model, exif_f_mm, exif_f35, w x h) + Dateiname-SERIE (Datum + Titelanfang = gleiche Aufnahmesitzung)
         import re; MF = manifest_laden(root, obj)
         for nr in nrs:
@@ -176,7 +180,7 @@ NUR_CPU = False
 MATCH_THREADS = 1      # 1 = reproduzierbar (Register CA); 0 = alle Kerne
 PRIOR_TOL = 0.15       # Brennweiten-Prior nur festhalten, wenn der Mapper ihn auf +-15 % bestaetigt (wie EXIF-Pruefdurchgang sfm_lod2_buendel.py)
 KAMERA_MODELL = "SIMPLE_RADIAL"
-GRUPPEN = {}      # {nr: schluessel} aus kamera_gruppen (--kamera-gruppen); leer = je Bild eine Kamera (Standard, bisheriges Verhalten)
+GRUPPEN = {}      # {nr: schluessel} aus kamera_gruppen (Standard seit 02.12.2026); leer = je Bild eine Kamera (--keine-kamera-gruppen)
 def _merkmale_und_matches(db, tmp, nrs, prior, matcher, lg):
     _ro = pycolmap.ImageReaderOptions(); _ro.camera_model = KAMERA_MODELL                 # SIMPLE_RADIAL (Standard) | RADIAL | OPENCV (--kamera-modell)
     # 24.11.2026: SIFT zentral (tools/sift_einstellung.py: volle Aufloesung + first_octave 0; RCPARK_SIFT_ALT=1 = alt: pycolmap-Standard 3200/-1).
@@ -290,8 +294,11 @@ def main():
     ap.add_argument("--matcher", default="sift", choices=["sift", "lightglue", "hybrid"], help="lightglue = ALIKED+LightGlue fuer alles; hybrid = SIFT fuer alles + LightGlue nur fuer Paare mit --lg-fotos (Register AK)")
     ap.add_argument("--lg-fotos", nargs="*", default=[], help="hybrid: Fotos, deren Paare per LightGlue gematcht werden (z. B. Luftbilder)")
     ap.add_argument("--lg-max-kp", type=int, default=4096); ap.add_argument("--lg-resize", type=int, default=2048)
-    ap.add_argument("--kein-gruppen-fallback", action="store_true", help="mit --kamera-gruppen: NUR EXIF-Datei, kein Fallback ueber Manifest/Dateiname (ANNAHME gleicher Zoom)")
-    ap.add_argument("--kamera-gruppen", action="store_true", help="gemeinsame Kamera je (Modell, Brennweite, Bildgroesse) aus der EXIF-Datei statt je Bild eine eigene (Plan 2.1)")
+    ap.add_argument("--gruppen-fallback", dest="kein_gruppen_fallback", action="store_false", default=True,
+                    help="Kameragruppen AUCH ueber Manifest/Dateiname (Fotos ohne EXIF, ANNAHME gleicher Zoom, kein Zoomtest moeglich) - seit 02.12.2026 nur auf Wunsch, weil die Gruppen jetzt Standard sind")
+    ap.add_argument("--kein-gruppen-fallback", dest="kein_gruppen_fallback", action="store_true", help="(Standard seit 02.12.2026) nur EXIF-Datei, kein Fallback ueber Manifest/Dateiname")
+    ap.add_argument("--kamera-gruppen", action="store_true", default=True, help="(Standard seit 02.12.2026) gemeinsame Kamera je Geraet + Format + 1x-Zoomstufe (Zoom aus dem Bildinhalt) statt je Bild eine eigene (Plan 2.1, tools/kameras_gemeinsam.py)")
+    ap.add_argument("--keine-kamera-gruppen", dest="kamera_gruppen", action="store_false", help="Abschaltschalter: je Bild eine eigene Kamera (Stand vor dem 02.12.2026)")
     ap.add_argument("--cpu", action="store_true", help="Merkmale und Matching auf der CPU (laesst die GPU frei)"); ap.add_argument("--mapper", default="incremental", choices=["incremental", "global"], help="incremental (Standard) | global = GLOMAP")
     ap.add_argument("--ba-gpu", action="store_true", help="Buendelausgleich (Ceres) auf der GPU - GPU rechnet erst ab 50 registrierten Bildern und nur im globalen BA. Messung 2026-11-04 Kaufhaus ~100 Bilder: KEIN Gewinn (Mapper 207-212 s GPU vs 195 s CPU ungestoert, Guete gleich); CASPAR ist im inkrementellen Mapper von COLMAP gesperrt. Nur fuer grosse Netze erneut messen")
     ap.add_argument("--nur-merkmale", action="store_true", help="nur Merkmale + Matches in db_<seite>.db rechnen (GPU), keine Rekonstruktion")

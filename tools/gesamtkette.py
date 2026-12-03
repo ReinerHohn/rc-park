@@ -1141,6 +1141,9 @@ def main():
                 except Exception: kons_ = False
                 lauf(B, "brennweite_schaerfe", [PYC, "-I", "tools/brennweite_schaerfe.py", sp, "--aus", os.path.join(P, "sfm", "brennweite_schaerfe.json"), "--liste", os.path.join(P, "sfm", "unbestimmt.txt"),
                                                 "--sperrliste", os.path.join(P, "sfm", "sperrliste_messen.txt")] + (["--vereinen", uns_] if kons_ else []), log)
+                # 02.12.2026 HINWEIS-TOR KAMERAS JE GERAET (tools/kameras_gemeinsam.py --pruefen): je Geraet+Format Kameras gegen Brennweitenstufen; rc 3 = GELB
+                # 'Einzelkameras statt gemeinsamer Kamera' (Schwabentor sparse_dicht: 320 Kameras bei 3 Stufen) -> sfm/kameras_je_geraet.json, kein Abbruch.
+                lauf(B, "tor_kameras_je_geraet", [PYC, "-I", "tools/kameras_gemeinsam.py", sp, "--bilder", FV, "--pruefen", "--json", os.path.join(P, "sfm", "kameras_je_geraet.json")], log, ok=(0, 3))
             erg["seiten_blick"] = _sb[0]
         if os.path.isdir(sp): erg["insel"] = lauf(B, f"tor_insel{tag}", [PYC, "-I", "tools/kette_insel_pruefen.py", ZR, sp], log, ok=(0, 3))[0]   # 15.11. (Schwabentor): Bildketten ohne Fremdstuetze (Videoclip) = Faecher/Geisterwolke; schreibt audit/kette_insel.json
         erg["grundriss"] = lauf(B, f"tor_grundriss{tag}", [PY, "-I", "tools/wolke_grundriss_pruefen.py", ZR, "--wolke", W], log)[0] if os.path.exists(W) else None
