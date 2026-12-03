@@ -1,4 +1,4 @@
-# Werkzeuge: test (408)
+# Werkzeuge: test (409)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -10,6 +10,7 @@
 - `tools/test_bau_cache.py` [-] Mini-Test (< 20 s, ohne GPU) fuer tools/bau_cache.py + tools/datei_spur.py (28.11.2026, Laufzeit der Kette: Wiederholbauten mit gleichen Eingaben). Spiel-Generator in einem Ordner 
 - `tools/test_bau_wirkung.py` [-] test_bau_wirkung.py - BAU-WIRKUNG nach jeder Bau-Stufe (tools/bau_wirkung.py; 1122ze 4,5 h am alten STL, STL-Hash zd = ze; 1122u leeres STL rc 0). Verwandt/Vorlaeufer: tools/test_k
 - `tools/test_bauart_invarianten.py` [gen] test_bauart_invarianten.py - Bauart-Invarianten (tools/bauart_invarianten.py) synthetisch, ohne GPU, < 10 s (30.11.2026). 1. Traufkasten: geschlossener Kastenring (Stirn + Untersic
+- `tools/test_bauart_kanten.py` [seg] test_bauart_kanten.py - erwartete Kanten je Baustein (tools/bauart_kanten.py) + Messung je erwarteter Kante (kante_signiert.messen erwartet=). Methodenwechsel 03.12.2026 Schritt 2 
 - `tools/test_bauteil_bestand_waechter.py` [-] test_bauteil_bestand_waechter.py - BESTANDS-WAECHTER Bauteilzahl (tools/bauteil_bestand_waechter.py) + Einbau ins Bestand-Tor, < 5 s, nur CPU (29.11.2026).
 - `tools/test_bauteil_erkennen.py` [-] Beweis bauteil_erkennen: kuenstliche Fassade mit 4 Segmentbogen-Arkaden (Kreissegment wie baukasten_gen.segmentbogen), 3 cm Rauschen, Luecken, Ausreisser. Kriterium (vorher): u0, u
 - `tools/test_bauteil_korrektur.py` [seg] test_bauteil_korrektur.py - synthetischer Test FOTO-KORREKTOR JE BAUTEIL (tools/bauteil_korrektur.py, 25.11.2026). CPU, ohne GPU, ohne Objektdaten. Verwandt/Vorlaeufer: tools/test_

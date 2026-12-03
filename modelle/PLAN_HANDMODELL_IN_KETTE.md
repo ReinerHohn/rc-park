@@ -98,6 +98,11 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
 - P8 Offen (kein Agent, Plattenplatz): Tor-Scheitel/-Breite; Dachknick; Gegenprobe zweites Objekt.
 
 ## Stand (fortschreiben, neueste oben)
+- 03.12. 23:30 · SCHRITT (2) KANTENWAHL AUS DER BAUART gebaut (Zweig worktree-agent-a18c8dace0821ba4a, nicht gemergt): `tools/bauart_kanten.py`
+  (Baustein -> erwartete Kanten, Doppelkanten mit Abstand) + `kante_signiert.messen(erwartet=)` (je erwarteter Kante, Nachbar-/Streifenregel), in
+  teil_fotoform/rueckrechnung eingeschaltet. Synthetik rot->gruen; echt Nische u0 jetzt messbar (SE noch zu gross), Uhr-Umriss absolut gemessen (passt),
+  Uhr d_aussen unmessbar wegen Generator (liest d_aussen nicht). BAUWEISE unveraendert 63/75 (Messung, kein Bau). Offen: Pruefsatz-Neumessung mit
+  RCPARK_BAUART_KANTEN=an; Kandidat Uhr = vektor/ra. Details Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md § Kantenwahl aus der Bauart.
 - 03.12. 22:00 · METHODENWECHSEL (Nutzer: "dein Plan klingt sehr gut", "setz das so um"): Rueckrechnung echt 0/5 (Ursachen je Parameter in
   Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md) zeigt: die Kette scheitert an den drei Entscheidungen, die bei V3 der Agent beim
   Punktepicken mit Bildansicht traf. Allgemeine Loesung = diese drei als Kettenregeln: (1) FOTOWAHL je Bauteil (Schaerfe, Blickwinkel, px/cm;
