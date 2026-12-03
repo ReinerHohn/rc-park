@@ -24,3 +24,4 @@
 - 1.11. · Bänder/Öffnungen aus farbiger Wolke (HSV, `wolke_baender`) → ↺ Mehrfoto-Sweep · Linien-Features nie aus Farbe/Wolke [VERSUCHSREGISTER AU, AX; CLAUDE.md]
 - 1.11. · Mittel über uneinige Fotos als Befund → ↺ `messung_pruefen` · derselbe Fehler sechsmal trotz aufgeschriebener Lehre [VERSUCHSREGISTER AC, AD]
 - 27.11. · K2 LIMAP (BSD-3, DeepLSD/GlueStick MIT) auf 295 Handykameras, Schwabentor (Pod) → ✓ fuer Turm/Anbau, ✗ fuer Steg · 2734 3D-Linien (>=3 Bilder), Reproj Median 0,31 px, Turm 1584 Linien lot-/waagrecht, im Foto auf Quaderfugen/Fenstern (angesehen); Steg nur 5 Linien/5,9 m (Ursache nicht belegt: Handy-Posen am Steg ~0,9 m Drift?); Foto-F1 gegen Bestand NICHT gerechnet [BERICHT_K2_K8_2026-11-27]
+- 1.11. · Augenvergleich zweier Bilder aus verschiedenen Blickwinkeln → ✗ · misst nichts [LERNJOURNAL_MARTINSTOR 13]

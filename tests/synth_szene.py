@@ -100,9 +100,121 @@ def schatten_polys(polys, i, licht=None, eps=1e-6):
     return out
 
 
+# 03.12.2026 GPU (Hausregel "alles, was auf die GPU kann"; Profil Schleife: _render + mauerwerk 33 %, T1 50 % der Zeit): Rasterung bleibt cv2.fillPoly
+# auf der CPU (exakte Pixelmenge), Tiefe/z-Puffer/Textur/Licht je Pixel in float64 auf der GPU, Divisionen durch Zahlen als Geraete-Tensor (_div).
+# Foto/Tiefe/Index bitgleich (Faelle M1 V1 L1 G1 B1 W1 T1 + Schleife, tools/test_kante_gpu.py Teil 3); sin auf CUDA darf 1 ulp abweichen (bisher
+# nie sichtbar). Foto-Nachbearbeitung (resize, Blur, Verzeichnung, Rauschen, JPEG) bleibt CPU. SYNTH_GPU=aus = CPU wie bisher; ohne CUDA/torch CPU.
+GPU = os.environ.get("SYNTH_GPU", "an")
+GPU_BLOCK = 1 << 20          # Pixel je Rechenblock (VRAM-Spitze begrenzen; elementweise -> Ergebnis unabhaengig von der Blockgroesse)
+_DEV = []
+
+
+def _gpu_dev():
+    """torch-Geraet oder None (SYNTH_GPU=aus, kein torch, keine CUDA)."""
+    if GPU == "aus": return None
+    if GPU not in ("an",): raise ValueError(f"SYNTH_GPU={GPU!r} - erlaubt: an, aus")
+    if not _DEV:
+        import sys
+        _tools = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools")
+        if _tools not in sys.path: sys.path.insert(0, _tools)              # kante_gpu.skalar
+        import kante_gpu
+        _DEV.append(kante_gpu.geraet())
+    return _DEV[0]
+
+
+def _div(a, b):
+    """a / b wie numpy (korrekt gerundete Division). torch rechnet Tensor / Python-Zahl als a * (1/b) (CUDA-Optimierung, 1 ulp daneben) ->
+    Zahl als 0-dim-Tensor auf dem Geraet."""
+    import torch
+    from kante_gpu import skalar
+    if not torch.is_tensor(a): a = skalar(a, b.dtype, b.device)
+    if not torch.is_tensor(b): b = skalar(b, a.dtype, a.device)
+    return a / b
+
+
+def _hash_t(a, b, seed):
+    import torch
+    x = a * 12.9898 + b * 78.233 + seed * 37.719
+    return torch.frac(torch.abs(torch.sin(x) * 43758.5453))
+
+
+def _mauerwerk_t(u, v, t, seed):
+    """mauerwerk() auf torch (gleiche Formel, gleiche Reihenfolge der Operationen)."""
+    import torch
+    r = torch.floor(_div(v, t["reihe_m"])); lo, hi = t["laenge_m"]; L = lo + (hi - lo) * _hash_t(r, 1.0, seed)
+    uu = u + L * _hash_t(r, 2.0, seed); k = torch.floor(_div(uu, L))
+    fv = torch.minimum(v - r * t["reihe_m"], (r + 1) * t["reihe_m"] - v); fu = torch.minimum(uu - k * L, (k + 1) * L - uu)
+    fuge = (torch.minimum(fv, fu) < t["fuge_m"] / 2)
+    ton = (_hash_t(r, k, seed + 3) - 0.5) * 2 * t["stein_streu"]
+    korn = (_hash_t(torch.floor(_div(u, t["korn_m"])), torch.floor(_div(v, t["korn_m"])), seed + 7) - 0.5) * 2 * t["korn_amp"]
+    return ton + korn - fuge.double() * t["fuge_dunkel"]
+
+
+def _render_gpu(polys, kam, s, mit_grau, schatten, dev):
+    """wie _render, Pixelarbeit auf der GPU -> (D, I, G) als torch-Tensoren auf dev."""
+    import torch
+    from kante_gpu import skalar
+    H, W = kam.H * s, kam.W * s; K = kam.K(s)
+    D = torch.full((H, W), float("inf"), dtype=torch.float64, device=dev); I = torch.full((H, W), -1, dtype=torch.int32, device=dev)
+    G = torch.zeros((H, W), dtype=torch.float32, device=dev) if mit_grau else None
+    for i, p in enumerate(polys):
+        V = kam.cam(p["P"])
+        if (V[:, 2] < 0.05).any(): continue
+        uv = np.stack([K[0, 0] * V[:, 0] / V[:, 2] + K[0, 2], K[1, 1] * V[:, 1] / V[:, 2] + K[1, 2]], 1)
+        x0, y0 = np.floor(uv.min(0)).astype(int) - 1; x1, y1 = np.ceil(uv.max(0)).astype(int) + 2
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
+        if x0 >= x1 or y0 >= y1: continue
+        m = np.zeros((y1 - y0, x1 - x0), np.uint8)
+        cv2.fillPoly(m, [np.round((uv - [x0, y0] - 0.5) * 256).astype(np.int32)], 1, lineType=cv2.LINE_8, shift=8)
+        sm = None
+        if mit_grau and schatten:
+            sm = np.zeros_like(m)
+            for Q in schatten_polys(polys, i):
+                Vq = kam.cam(Q)
+                if (Vq[:, 2] < 0.05).any(): continue
+                uq = np.stack([K[0, 0] * Vq[:, 0] / Vq[:, 2] + K[0, 2], K[1, 1] * Vq[:, 1] / Vq[:, 2] + K[1, 2]], 1)
+                if np.abs(uq).max() > 4e6: continue
+                cv2.fillPoly(sm, [np.round((uq - [x0, y0] - 0.5) * 256).astype(np.int32)], 1, lineType=cv2.LINE_8, shift=8)
+            sm = torch.from_numpy(sm).to(dev)
+        nz = torch.nonzero(torch.from_numpy(m).to(dev))
+        if not len(nz): continue
+        n = newell(V); c = float(n @ V.mean(0))
+        if mit_grau:
+            nw = newell(p["P"]); licht0 = 0.45 + 0.55 * abs(float(nw @ LICHT))
+            if p.get("textur"):
+                e1 = np.cross([0.0, 1.0, 0.0], nw); e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-6 else np.array([1.0, 0.0, 0.0])
+                e2 = np.cross(nw, e1); R = kam.R; C = kam.C      # Pw = Pc @ R + C, q = Pw @ e - als Summen ausgeschrieben
+        for b0 in range(0, len(nz), GPU_BLOCK):
+            yy, xx = nz[b0:b0 + GPU_BLOCK, 0], nz[b0:b0 + GPU_BLOCK, 1]
+            xn = _div((xx + x0).double() + 0.5 - K[0, 2], K[0, 0]); yn = _div((yy + y0).double() + 0.5 - K[1, 2], K[1, 1])   # wie numpy: int64 -> float64
+            den = float(n[0]) * xn + float(n[1]) * yn + float(n[2]); gd = torch.abs(den) > 1e-9
+            z = torch.where(gd, _div(c, torch.where(gd, den, torch.ones_like(den))), torch.full_like(den, float("inf")))
+            Y, X = yy + y0, xx + x0; vor = (z > 0) & (z < D[Y, X])
+            Yv, Xv, zv = Y[vor], X[vor], z[vor]
+            D[Yv, Xv] = zv; I[Yv, Xv] = i
+            if mit_grau:
+                g_ = torch.full((len(zv),), p["grau"], dtype=torch.float32, device=dev)
+                if p.get("textur"):
+                    P0, P1 = xn[vor] * zv, yn[vor] * zv
+                    Pw = [P0 * float(R[0, j]) + P1 * float(R[1, j]) + zv * float(R[2, j]) + float(C[j]) for j in range(3)]
+                    q1 = Pw[0] * float(e1[0]) + Pw[1] * float(e1[1]) + Pw[2] * float(e1[2]); q2 = Pw[0] * float(e2[0]) + Pw[1] * float(e2[1]) + Pw[2] * float(e2[2])
+                    g_ = g_ + _mauerwerk_t(q1, q2, p["textur"], p.get("seed", i)).float()
+                if sm is not None:
+                    im_schatten = sm[yy[vor], xx[vor]].bool()
+                    licht = torch.where(im_schatten, skalar(SCHATTEN_RESTLICHT, torch.float32, dev), skalar(licht0, torch.float32, dev))
+                    G[Yv, Xv] = g_ * licht
+                else:
+                    G[Yv, Xv] = g_ * licht0
+    return D, I, G
+
+
 def _render(polys, kam, s, mit_grau, schatten=False):
     """-> depth (inf leer), idx (-1 leer), grau. Tiefe exakt je Pixelmitte (Strahl-Ebene), z-Puffer.
     schatten (03.12. Runde 11): Pixel im Schlagschatten eines anderen Polygons (schatten_polys, ins Bild projiziert) bekommen nur SCHATTEN_RESTLICHT."""
+    dev = _gpu_dev()
+    if dev is not None:
+        D, I, G = _render_gpu(polys, kam, s, mit_grau, schatten, dev)
+        return D.cpu().numpy(), I.cpu().numpy(), (None if G is None else G.cpu().numpy())
     H, W = kam.H * s, kam.W * s; K = kam.K(s)
     D = np.full((H, W), np.inf, np.float64); I = np.full((H, W), -1, np.int32); G = np.zeros((H, W), np.float32) if mit_grau else None
     for i, p in enumerate(polys):
@@ -147,8 +259,12 @@ def _render(polys, kam, s, mit_grau, schatten=False):
 
 def foto(polys, kam, hinter=120.0, unschaerfe=0.8, rauschen=3.0, seed=0, s=3, jpg=None, schatten=None):
     """Synthetisches Foto (uint8) MIT Verzeichnung der Kamera. schatten None = Schalter SCHATTEN (SCHLEIFE_SCHATTEN=1)."""
-    D, I, G = _render(polys, kam, s, True, schatten=SCHATTEN if schatten is None else bool(schatten))
-    G[I < 0] = hinter
+    sch = SCHATTEN if schatten is None else bool(schatten); dev = _gpu_dev()
+    if dev is not None:                                               # GPU: nur das Graubild zurueck (Tiefe/Index der 3-fach-Abtastung bleiben dort)
+        _, I, G = _render_gpu(polys, kam, s, True, sch, dev); G[I < 0] = hinter; G = G.cpu().numpy(); del I
+    else:
+        D, I, G = _render(polys, kam, s, True, schatten=sch)
+        G[I < 0] = hinter
     g = cv2.resize(G, (kam.W, kam.H), interpolation=cv2.INTER_AREA)
     if unschaerfe: g = cv2.GaussianBlur(g, (0, 0), unschaerfe)
     if kam.k1 or kam.k2:                                              # verzeichnetes Bild: Pixel (u_d) zeigt den idealen Ort undistort(u_d)
@@ -167,10 +283,28 @@ def entzerren(g, kam, k1_est, k2_est=0.0):
     return cv2.undistort(g, kam.K(), np.array([k1_est, k2_est, 0, 0], float))
 
 
+_MODELL_CACHE = {}
+
+
+def _modell_render(polys, kam):
+    """03.12.2026 LAUFZEIT: Render des GANZEN Modells (Tiefe, Index) je Kamera einmal statt je Teil (Schleife: 8 Teile je Foto = 8 x dieselbe Arbeit).
+    Schluessel = Inhalt (Eckpunkte, Teilnamen, Kamera), kein id() -> nie veraltet; Ergebnis nur gelesen. Letzte 4 Eintraege."""
+    import hashlib
+    h = hashlib.sha1()
+    for p in polys: h.update(np.ascontiguousarray(p["P"], np.float64).tobytes()); h.update(p["teil"].encode())
+    for a in (kam.R, kam.C, kam.K(), np.array([kam.W, kam.H], float)): h.update(np.ascontiguousarray(a, np.float64).tobytes())
+    k = h.hexdigest()
+    if k not in _MODELL_CACHE:
+        D, I, _ = _render(polys, kam, 1, False)
+        while len(_MODELL_CACHE) >= 4: _MODELL_CACHE.pop(next(iter(_MODELL_CACHE)))
+        _MODELL_CACHE[k] = (D, I)
+    return _MODELL_CACHE[k]
+
+
 def teilkarten(polys, kam, teil):
     """Modellrender ohne Verzeichnung -> (teil_fin, teil_vis, teil_d, modell_d) fuer kante_signiert.messen."""
-    D, I, _ = _render(polys, kam, 1, False)
-    ids = [i for i, p in enumerate(polys) if p["teil"] == teil]
+    D, I = _modell_render(polys, kam)
+    ids =[i for i, p in enumerate(polys) if p["teil"] == teil]
     Dt, It, _ = _render([polys[i] for i in ids], kam, 1, False)
     fin = np.isfinite(Dt); vis = np.isin(I, ids)
     return fin, vis, np.where(fin, Dt, np.inf).astype(np.float32), np.where(np.isfinite(D), D, np.inf).astype(np.float32)

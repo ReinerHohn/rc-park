@@ -37,3 +37,6 @@ gauben_fit.py
 baluster_fit.py
 seiten_erkennen.py
 doppelgaenger_paare.py
+schleife_vorhersage.py
+synth_3d_befund.py
+beweis_verkuerzung_t1.py
