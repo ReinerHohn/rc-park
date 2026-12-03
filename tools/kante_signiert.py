@@ -49,7 +49,29 @@ def silhouette_rand(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, t
     return ys, xs, ny, nx
 
 
+RAND_RAHMEN = 8   # 03.12.2026 Ausschnitt um das Teil: Gauss sigma 1,5 liest +-6 px, Knick 2 px -> 8 px reichen (Ergebnis bitgleich, test_kante_gpu)
+RAND_AUSSCHNITT = os.environ.get("RCPARK_RAND_AUSSCHNITT", "an")   # aus = ganze Karte wie bis 03.12. (Vergleich)
+
+
 def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, innen=True, knick=False):
+    """03.12.2026 LAUFZEIT (Profil Synthetik-Schleife: 36 % der Zeit, 117 ms je Aufruf auf der ganzen 1600 x 1200-Karte, das Teil bedeckt oft < 5 %):
+    rechnet nur im Rechteck um teil_fin|teil_vis + RAND_RAHMEN px. Alle Schritte sind lokal (4-Nachbarn, Knick 2 px, Gauss +-6 px), ausserhalb des
+    Rechtecks ist fin/vis/VY/VX null -> dieselben Punkte in derselben Reihenfolge; Bildrandregel bleibt am echten Bildrand. Ein Ausschnitt-Rand, der
+    kein Bildrand ist, liegt >= RAND_RAHMEN px vom Teil entfernt. RCPARK_RAND_AUSSCHNITT=aus = ganze Karte."""
+    H, W = teil_fin.shape
+    if RAND_AUSSCHNITT != "aus":
+        m = teil_fin.astype(bool) | teil_vis.astype(bool)
+        zr, sr = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))
+        if len(zr):
+            y0, y1 = max(0, zr[0] - RAND_RAHMEN), min(H, zr[-1] + 1 + RAND_RAHMEN); x0, x1 = max(0, sr[0] - RAND_RAHMEN), min(W, sr[-1] + 1 + RAND_RAHMEN)
+            if (y1 - y0) * (x1 - x0) < 0.8 * H * W:
+                b = (slice(y0, y1), slice(x0, x1))
+                ys, xs, ny, nx, ii = _rand_punkte_karte(teil_fin[b], teil_vis[b], teil_d[b], modell_d[b], tiefe_abs, tiefe_rel, innen, knick)
+                return ys + y0, xs + x0, ny, nx, ii
+    return _rand_punkte_karte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen, knick)
+
+
+def _rand_punkte_karte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, innen=True, knick=False):
     """29.11.2026 (Coordinator: RICHTUNG AUCH FUER INNERE KANTEN): wie silhouette_rand, zusaetzlich INNERE Tiefenkanten des Teils - Nachbar gehoert zum Teil,
     liegt aber um mehr als die Tiefenschwelle weiter hinten (Ziffer/Zeiger vor dem Zifferblatt, Konsole vor der Wand, Kasten vor dem Dach). Normale dort =
     geglaettete Richtung zum tieferen Nachbarn (die naehere Flaeche ist 'das Teil', + = Modell ragt weiter als das Foto). Knickkanten ohne Tiefensprung
@@ -108,13 +130,40 @@ def _gueltig(t, grenze):
     return (t[None, :] >= -gi) & (t[None, :] <= ga)
 
 
-def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None, eindeutig=None):
+GPU_MESSUNG = os.environ.get("RCPARK_GPU_MESSUNG", "an")   # 03.12.2026: Profile (Randpunkte x Profilstellen) auf der GPU (tools/kante_gpu.py, bitgleich)
+
+
+def _gpu_kontext(gray, modell_d, teil_fin):
+    """kante_gpu.Kontext oder None (RCPARK_GPU_MESSUNG=aus, kein torch/CUDA)."""
+    if GPU_MESSUNG == "aus": return None
+    if GPU_MESSUNG != "an": raise ValueError(f"RCPARK_GPU_MESSUNG={GPU_MESSUNG!r} - erlaubt: an, aus")
+    import kante_gpu as KG
+    dev = KG.geraet()
+    return None if dev is None else KG.Kontext(gray, modell_d, teil_fin, dev)
+
+
+def _profil_auswertung(r, t, schritt, peak_k, grad_min, mit_grenze):
+    """Auswertung je Punkt aus dem GPU-Kern (kante_gpu.profil_kern) - dieselben Formeln wie der CPU-Weg in profil_versatz/profil_signiert."""
+    n = len(r["k"]); k, pk, med = r["k"], r["pk"], r["med"]
+    rand_ok = np.ones(n, bool) if not mit_grenze else (r["V_km1"] & r["V_kp1"])
+    ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & r["fin"] & rand_ok
+    kk = np.clip(k, 1, len(t) - 2); a, b, c = r["a"], r["b"], r["c"]
+    den = a - 2 * b + c; sub = np.divide(0.5 * (a - c), den, out=np.zeros_like(den), where=np.abs(den) > 1e-9); sub = np.clip(sub, -0.5, 0.5)
+    return (-(t[kk] + sub * schritt)).astype(np.float64), ok
+
+
+def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None, eindeutig=None, kx=None):
     """-> (d_px, ok): d = Modellkante - Fotokante entlang der Aussennormalen [px] je Randpunkt (siehe Kopf), ok = klare Kante gefunden.
     grenze (02.12.2026, modell_grenzen): Suche nur bis zur Haelfte des Abstands zur naechsten ANDEREN Modellkante (Fotokante gehoert zur naechsten Modellkante).
-    eindeutig (03.12.2026, grob-dann-fein): Linienbreite [px] - Spruenge mit gegenlaeufigem Partner naeher als das zaehlen nicht (Fuge/Linie, keine Teilkante)."""
+    eindeutig (03.12.2026, grob-dann-fein): Linienbreite [px] - Spruenge mit gegenlaeufigem Partner naeher als das zaehlen nicht (Fuge/Linie, keine Teilkante).
+    kx (03.12.2026): kante_gpu.Kontext -> Profil-Kern auf der GPU (bitgleich), sonst CPU."""
     n = len(ys)
     if not n: return np.zeros(0), np.zeros(0, bool)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    if kx is not None:
+        import kante_gpu as KG
+        r = KG.profil_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grenze=grenze, eindeutig=eindeutig)
+        return _profil_auswertung(r, t, schritt, peak_k, grad_min, grenze is not None)
     off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)            # Pixelmitte -> Modellkante (Pixel deckt [i-0,5, i+0,5])
     tt = t[None, :] + off[:, None]                                               # Profil um die MODELLkante
     mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
@@ -257,7 +306,7 @@ KAPPUNG = os.environ.get("RCPARK_KAPPUNG", "an")   # 03.12.2026 Messvariante (Sc
 KAPPUNG_WEICH = 0.75                                # Variante 'weich': Suchgrenze 0,75 x Abstand zur naechsten anderen Modellkante (Standard 0,5)
 
 
-def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRITT, eigen_px=1.5, anteil=0.5):
+def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRITT, eigen_px=1.5, anteil=0.5, kx=None):
     """02.12.2026 NAECHSTE MODELLKANTE (Synthetik G1: Gewaende 0,15 m breit, Innenkante Rahmen->Glas ist staerker als die Aussenkante Rahmen->Wand und lag im
     Suchfenster -> 'staerkster Gradient' nahm die falsche Kante, bis 10 cm Fehler am RICHTIGEN Modell). Wie bei modellbasierter Kantenverfolgung gehoert eine
     Fotokante zur naechstgelegenen Modellkante: Suche nach innen/aussen nur bis zur Haelfte des Abstands zur naechsten ANDEREN Modell-Unstetigkeit
@@ -265,6 +314,11 @@ def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRI
     n = len(ys)
     if not n: return np.zeros(0), np.zeros(0)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    wert = lambda j, hat, tt_: np.where(hat, np.maximum(np.abs(tt_[np.minimum(j, len(tt_) - 1)]) * anteil, eigen_px), r_px)   # anteil 0,5 = halbe Distanz
+    if kx is not None:                                                             # 03.12.2026: Indexteil auf der GPU (kante_gpu.grenzen_kern, bitgleich)
+        import kante_gpu as KG
+        c = int(np.argmin(np.abs(t))); ji, hi, ja, ha = KG.grenzen_kern(kx, ys, xs, ny, nx, t, m_px, schritt, KNICK_REL, int(round(eigen_px / schritt)))
+        return wert(ji, hi, t[c::-1]).astype(np.float64), wert(ja, ha, t[c:]).astype(np.float64)
     off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
     S = modell_sprung(modell_d, teil_fin, ys, xs, ny, nx, t[None, :] + off[:, None], m_px, schritt, breit=False)
     k1 = max(1, int(round(1.0 / schritt)))
@@ -282,14 +336,19 @@ def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRI
     return gi.astype(np.float64), ga.astype(np.float64)
 
 
-def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, modell=None):
+def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, modell=None, kx=None):
     """02.12.2026 STREIFENPRUEFUNG (Synthetik Stufe A, Farbfuge): eine echte Stufenkante hat EINEN Helligkeitssprung am Rand; eine gemalte Fuge/Schlitz
     hat ZWEI gegenlaeufige Spruenge im Fenster. -> je Randpunkt True, wenn innerhalb +-r_px ein zweiter gegenlaeufiger Sprung liegt (>= STREIFEN_MIN_ABST_PX).
     02.12. nachmittags: Spruenge an Stellen, an denen das MODELL selbst eine Unstetigkeit hat (modell_sprung), zaehlen nicht (Gewaende, Gesims-Profil
-    MIT Modellprofil); unerklaerte Doppelspruenge bleiben Verdacht -> kein Urteil statt einer Zahl."""
+    MIT Modellprofil); unerklaerte Doppelspruenge bleiben Verdacht -> kein Urteil statt einer Zahl.
+    kx (03.12.2026): kante_gpu.Kontext mit DENSELBEN Karten wie modell -> vektorisierter Weg auf der GPU (bitgleich)."""
     n = len(ys)
     if not n: return np.zeros(0, bool)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    if kx is not None and os.environ.get("RCPARK_STREIFEN_SCHLEIFE") != "1":
+        import kante_gpu as KG
+        sp = None if modell is None else (modell[2], KNICK_REL, int(round(ERKL_PX / schritt)))
+        return KG.streifen_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grad_min, STREIFEN_MIN_ABST_PX, sprung=sp)
     off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
     tt = t[None, :] + off[:, None]
     mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
@@ -449,13 +508,18 @@ WEIT_FAKTOR = 3.0   # 02.12.2026 GROB-FEIN: zweite Suche +- 3 x Suchfenster (0,4
 WEIT_SEKTOR_MIN = 5 # gefundene Punkte im Normalen-Sektor, sonst Kantenrichtung (hell->dunkel) aus allen gefundenen Aussenpunkten
 
 
-def profil_signiert(gray, ys, xs, ny, nx, r_px, vorz=None, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None):
+def profil_signiert(gray, ys, xs, ny, nx, r_px, vorz=None, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None, kx=None):
     """Wie profil_versatz, zusaetzlich Vorzeichen des Gradienten an der Fotokante (+1 = nach aussen heller). vorz (je Punkt +-1 oder 0 = egal):
     nur Spitzen dieses Vorzeichens zaehlen (Grob-Fein: die gesuchte Fotokante hat dieselbe Hell/Dunkel-Richtung wie die gefundenen Nachbarn).
-    -> (d_px, ok, vz)."""
+    kx (03.12.2026): kante_gpu.Kontext -> Kern auf der GPU (bitgleich). -> (d_px, ok, vz)."""
     n = len(ys)
     if not n: return np.zeros(0), np.zeros(0, bool), np.zeros(0)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    if kx is not None:
+        import kante_gpu as KG
+        r = KG.profil_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grenze=grenze, vorz=vorz, signiert=True)
+        d, ok = _profil_auswertung(r, t, schritt, peak_k, grad_min, grenze is not None)
+        return d, ok, r["vz"]
     off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
     tt = t[None, :] + off[:, None]
     mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
@@ -475,7 +539,7 @@ def profil_signiert(gray, ys, xs, ny, nx, r_px, vorz=None, peak_k=PEAK_K, grad_m
     return (-(t[kk] + sub * schritt)).astype(np.float64), ok, np.sign(G[np.arange(n), k])
 
 
-def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR, sektor=FORM_SEKTOR_GRAD, grenze=None):
+def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR, sektor=FORM_SEKTOR_GRAD, grenze=None, kx=None):
     """02.12.2026 GROB-FEIN (Synthetik FK1: Kegel-Modell gegen Kuppel-Foto, Hoehe 1 m: Fotokante bis 0,29 m ausserhalb des Fensters +-0,15 m ->
     24 % der Aussenkante 'ohne Kante', Formfit sah nur die Enden -> 'form passt'). Aussenpunkte ohne Kante im engen Fenster werden im weiten Fenster
     (+- weit_faktor x r_px) erneut gesucht, nur Spitzen mit derselben Hell/Dunkel-Richtung wie die gefundenen Punkte desselben Normalen-Sektors.
@@ -484,7 +548,7 @@ def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR
     such = aussen & ~ok; gef = aussen & ok
     if not such.any() or gef.sum() < 20: return d2, ok2, weit
     ge = None if grenze is None else (np.minimum(grenze[0], r_px)[gef], np.minimum(grenze[1], r_px)[gef])
-    _, _, vz = profil_signiert(gray, ys[gef], xs[gef], ny[gef], nx[gef], r_px, grenze=ge)
+    _, _, vz = profil_signiert(gray, ys[gef], xs[gef], ny[gef], nx[gef], r_px, grenze=ge, kx=kx)
     ang = np.degrees(np.arctan2(ny, nx)); sek = np.floor((ang + 180.0) / sektor).astype(int) % int(round(360.0 / sektor))
     v_alle = np.sign(np.sum(vz)) or 1.0
     soll = np.full(len(d), v_alle)
@@ -493,7 +557,7 @@ def grob_fein(gray, ys, xs, ny, nx, d, ok, aussen, r_px, weit_faktor=WEIT_FAKTOR
         if m_.sum() >= WEIT_SEKTOR_MIN: soll[sek == s_] = np.sign(np.sum(vz[m_])) or v_alle
     i_ = np.flatnonzero(such)
     gr = None if grenze is None else (grenze[0][i_], grenze[1][i_])
-    dw, okw, _ = profil_signiert(gray, ys[i_], xs[i_], ny[i_], nx[i_], weit_faktor * r_px, vorz=soll[i_], grenze=gr)
+    dw, okw, _ = profil_signiert(gray, ys[i_], xs[i_], ny[i_], nx[i_], weit_faktor * r_px, vorz=soll[i_], grenze=gr, kx=kx)
     d2[i_[okw]] = dw[okw]; ok2[i_[okw]] = True; weit[i_[okw]] = True
     return d2, ok2, weit
 
@@ -546,20 +610,21 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if len(ys) > max_rand:
         sel = np.linspace(0, len(ys) - 1, max_rand).astype(int); ys, xs, ny, nx, ii = ys[sel], xs[sel], ny[sel], nx[sel], ii[sel]
     z = float(np.median(teil_d[ys, xs])); m_px = z / float(f_px)
+    kx = _gpu_kontext(gray, modell_d, teil_fin)                                            # 03.12.2026: Profile auf der GPU (None = CPU)
     r_px = float(np.clip(r_m / max(m_px, 1e-9), R_PX_MIN, R_PX_MAX))
     if KAPPUNG == "aus":                                                                   # 03.12.: Messvariante ohne Kappung (Einpflanz-Test echt: 82 % gekappt)
         gi = ga = np.full(len(ys), WEIT_FAKTOR * r_px)
     else:
         if KAPPUNG not in ("an", "weich"): raise ValueError(f"RCPARK_KAPPUNG={KAPPUNG!r} - erlaubt: an, weich, aus")
         gi, ga = modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, WEIT_FAKTOR * r_px, m_px,
-                                anteil=KAPPUNG_WEICH if KAPPUNG == "weich" else 0.5)   # 02.12.: Fotokante gehoert zur naechsten Modellkante
-    d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px, grenze=(np.minimum(gi, r_px), np.minimum(ga, r_px)))
+                                anteil=KAPPUNG_WEICH if KAPPUNG == "weich" else 0.5, kx=kx)   # 02.12.: Fotokante gehoert zur naechsten Modellkante
+    d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px, grenze=(np.minimum(gi, r_px), np.minimum(ga, r_px)), kx=kx)
     P = dict(ys=ys, xs=xs, ny=ny, nx=nx, d=d, ok=ok) if punkte else None
     out = dict(n_rand=int(len(ys)), n=int(ok.sum()), anteil=round(float(ok.mean()), 3), tiefe_m=round(z, 3), m_je_px=round(m_px, 5), px_je_m=round(1.0 / max(m_px, 1e-9), 2),
                r_px=round(r_px, 2), schaerfe=(lambda s: None if s is None else round(s, 2))(schaerfe(gray, teil_vis.astype(bool))))
     if punkte: out["_punkte"] = P
     from rueckprojektion import DRUCK_MIN_M                                                # Linie schmaler als das Druck-Mindestmass = kein Teilrand
-    dw, okw = profil_versatz(gray, ys, xs, ny, nx, WEIT_FAKTOR * r_px, grenze=(gi, ga), eindeutig=DRUCK_MIN_M / m_px)   # 03.12.: grob-dann-fein (grob_richtung)
+    dw, okw = profil_versatz(gray, ys, xs, ny, nx, WEIT_FAKTOR * r_px, grenze=(gi, ga), eindeutig=DRUCK_MIN_M / m_px, kx=kx)   # 03.12.: grob-dann-fein (grob_richtung)
     if ok.sum() < 20:   # 03.12.: eng keine Kante - liegt sie ganz ausserhalb des Fensters (grobe Verschiebung rundum), misst nur grob_richtung
         return dict(out, d_px=None, d_m=None, je_richtung=je_richtung(d, ok, ny, nx, m_px, None, aussen=~ii, grob=(dw, okw, r_px)))
     dd = d[ok]; med = float(np.median(dd)); mad = float(np.median(np.abs(dd - med)))
@@ -571,11 +636,11 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if ii.sum() >= 20: out.update(n_innen_rand=int(ii.sum()), innen_ohne_kante=round(float(1.0 - ok[ii].mean()), 3))
     if (~ii).sum() >= 20: out["aussen_ohne_kante"] = round(float(1.0 - ok[~ii].mean()), 3)
     fg = formprofil(ys[oa], xs[oa], d[oa]); out.update({"form_c_px_ganz": fg["form_c_px"]} if fg else {})
-    d2, ok2, weit = grob_fein(gray, ys, xs, ny, nx, d, ok, ~ii, r_px, grenze=(gi, ga))          # 02.12.: Form auch, wenn die Fotokante ausserhalb des engen Fensters liegt
+    d2, ok2, weit = grob_fein(gray, ys, xs, ny, nx, d, ok, ~ii, r_px, grenze=(gi, ga), kx=kx)          # 02.12.: Form auch, wenn die Fotokante ausserhalb des engen Fensters liegt
     oa2 = ok2 & ~ii
     if (~ii).sum() >= 20: out["aussen_weit_anteil"] = round(float(weit[~ii].mean()), 3)
     out.update(form_segmente(ys[oa2], xs[oa2], ny[oa2], nx[oa2], d2[oa2], teil_fin.shape))
-    stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px))
+    stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px), kx=kx)
     m3, fak = verkuerzung(teil_fin, teil_d, ys, xs, ny, nx, f_px, pp) if pp is not None else (None, None)
     out["je_richtung_stueck"] = stuecke_je_richtung(ys, xs, ny, nx, d2, ok2, teil_fin.shape, m_px, streifen=stf)   # 02.12.: lokales Stueck statt nur Richtungsmedian
     out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px), m3=m3, fak=fak)
