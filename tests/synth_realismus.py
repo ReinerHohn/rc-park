@@ -25,7 +25,10 @@ import rueckprojektion as RP
 
 ECHT_STANDARD = "/media/oem/rcdaten/tmp/synth_echt_0212/dv_r3k/mess_v3_a.json"
 LUECKE_FAKTOR = 0.5
-KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px", "streifen_anteil", "aussen_ohne_kante")
+KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px", "streifen_anteil", "aussen_ohne_kante", "unten_px", "oben_px")
+# 03.12.2026 Runde 11 unten_px / oben_px (VORZEICHEN je Richtung, d_m_roh sonst d_m, + = Fotokante INNEN): echt V3 (dv_r3f_pod) unten p50 +0,7 px
+# (34 % > +2 px), oben -1,9 px (50 % < -2 px). Ursache der echten 'zu gross'-Falschmeldungen (ortsteine_f00 rechts, 1123_153335): beschattete
+# Unterseite + beschatteter Grund gleich dunkel -> Kante hell/dunkel INNEN gewinnt. Synthetik ohne Schatten (|n.L|) hat dafuer keinen Grund.
 # 03.12.2026 aussen_ohne_kante (Anteil Aussenrandpunkte ohne Fotokante im Fenster, n_rand >= 100): echt V3 p50 0,47 / p90 0,84 (46 % > 0,5) - Laterne
 # ov_0035: Modellumriss > 0,15 m neben der Kuppel, Aussenkanten im Himmel ohne Gegenstueck -> Einpflanzung 0,10 m unsichtbar (Einpflanz-Test echt 0/4).
 # 03.12.2026 streifen_anteil (Anteil Randpunkte je Kantenrichtung mit Fugen-/Streifenverdacht, n >= 20): echt V3 p50 0,23, 42 % > 0,3; Mauerwerk
@@ -49,6 +52,11 @@ WELTEN_MATERIAL = [("Fuge 20 + Lage 0,1 + Tol 0,02 (Teilfarben)", STEIN_GEEICHT,
                    ("EIN Material +-15", STEIN_EINHEIT15, 0.1, 0.02), ("EIN Material +-6 + Tol 0,05", STEIN_EINHEIT, 0.1, 0.05)]
 WELTEN_AUSSEN = [("Fuge 20 + Lage 0,1 + Tol 0,05", STEIN_GEEICHT, 0.1, 0.05), ("Fuge 20 + Lage 0,1 + Tol 0,10", STEIN_GEEICHT, 0.1, 0.10),
                  ("Fuge 20 + Lage 0,4 + Tol 0,02", STEIN_GEEICHT, 0.4, 0.02), ("Fuge 20 + Lage 0,3 + Tol 0,05", STEIN_GEEICHT, 0.3, 0.05)]
+# 03.12. Runde 11: Schlagschatten (synth_szene SCHATTEN, Licht links oben vorn) und Standpunkte UNTER dem Teil (echte Fotos von der Strasse, Zonen 18-38 m
+# hoch). Textur-Schluessel 'schatten' (bool) und 'hoehe' (m unter dem Blickziel) wie 'einheit'.
+WELTEN_SCHATTEN = [("EIN Material +-6", STEIN_EINHEIT, 0.1, 0.02), ("EIN Material +-6 + Schatten", dict(STEIN_EINHEIT, schatten=True), 0.1, 0.02),
+                   ("EIN Material +-6 + von unten 5 m", dict(STEIN_EINHEIT, hoehe=5.0), 0.1, 0.02),
+                   ("EIN Material +-6 + Schatten + von unten 5 m", dict(STEIN_EINHEIT, schatten=True, hoehe=5.0), 0.1, 0.02)]
 WELTEN_KAMERA = [("geeicht (f exakt)", True, 0.1, 0.02, 0.0), ("geeicht + f je Foto 1,2 %", True, 0.1, 0.02, 0.012),
                  ("geeicht + f gemeinsam 0,3 %", True, 0.1, 0.02, [0.003]), ("geeicht + f gemeinsam 1 %", True, 0.1, 0.02, [0.01])]
 
@@ -66,6 +74,10 @@ def kennzahlen(g):
     for r in (g.get("je_richtung") or {}).values():
         if isinstance(r, dict) and (r.get("n") or 0) >= 20 and r.get("streifen_anteil") is not None: out["streifen_anteil"].append(float(r["streifen_anteil"]))
     if g.get("aussen_ohne_kante") is not None and (g.get("n_rand") or 0) >= 100: out["aussen_ohne_kante"].append(float(g["aussen_ohne_kante"]))
+    for r in ("unten", "oben"):
+        x = (g.get("je_richtung") or {}).get(r)
+        v = None if not isinstance(x, dict) else (x.get("d_m_roh") if x.get("d_m_roh") is not None else x.get("d_m"))
+        if v is not None: out[r + "_px"].append(float(v) / m)
     return out
 
 
@@ -133,9 +145,10 @@ def synth(textur, staende=B.STAND5, pose_grad=0.0, tol_m=0.0, f_rel=0.0):
         for teil in teile:
             if teil == "glas": continue                                  # Glas ist Hintergrund (Fensterloch), keine Bauteilkante
             je = {}
+            sch = isinstance(textur, dict) and bool(textur.get("schatten")); hy = -float(textur.get("hoehe") or 0.0) if isinstance(textur, dict) else 0.0
             for i, X in enumerate(staende):
-                kam = S.Kamera(C=(X, 0.0, 0.0), ziel=ziel)
-                g = S.messen(fp, P, kam, teil, seed=i, pose_grad=pose_grad, f_rel=f_rel, ziel_abstand=float(np.linalg.norm(np.subtract(ziel, (X, 0.0, 0.0))))); je[f"f{i}"] = g; gs.append(g); fv.append(f"{name}_f{i}")
+                kam = S.Kamera(C=(X, hy, 0.0), ziel=ziel); kw = dict(schatten=True) if sch else {}
+                g = S.messen(fp, P, kam, teil, seed=i, pose_grad=pose_grad, f_rel=f_rel, ziel_abstand=float(np.linalg.norm(np.subtract(ziel, (X, hy, 0.0)))), **kw); je[f"f{i}"] = g; gs.append(g); fv.append(f"{name}_f{i}")
             alt = KS.STUECK_BEFUND
             try:
                 KS.STUECK_BEFUND = False; u0 = KS.urteil({f: g for f, g in je.items() if g})
@@ -158,7 +171,7 @@ def main(argv):
     E = echt(pfad)
     welten = {"echt (V3)": E}
     urteile = {}
-    for lab, tx, pg, tol, *fr in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN_AUSSEN if "--aussen" in argv else WELTEN_MATERIAL if "--material" in argv else WELTEN):
+    for lab, tx, pg, tol, *fr in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_SCHATTEN if "--schatten" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN_AUSSEN if "--aussen" in argv else WELTEN_MATERIAL if "--material" in argv else WELTEN):
         welten[lab], urteile[lab] = synth(tx, pose_grad=pg, tol_m=tol, f_rel=fr[0] if fr else 0.0)
     bericht = dict(echt_quelle=pfad, kennzahlen={}, luecken=[], urteile_richtige_modelle=urteile)
     print(f"REALISMUS-EICHUNG (echt: {pfad})")
@@ -167,7 +180,7 @@ def main(argv):
         bericht["kennzahlen"][k] = z
         print(f"  {k}: " + " | ".join(f"{w} n={d['n']} p50={d['p50']} p90={d['p90']}" for w, d in z.items()))
         pe = z["echt (V3)"]["p90"]
-        for w in [w[0] for w in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN_AUSSEN if "--aussen" in argv else WELTEN_MATERIAL if "--material" in argv else WELTEN)]:
+        for w in [w[0] for w in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_SCHATTEN if "--schatten" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN_AUSSEN if "--aussen" in argv else WELTEN_MATERIAL if "--material" in argv else WELTEN)]:
             ps = z[w]["p90"]
             if pe and ps is not None and ps < LUECKE_FAKTOR * pe:
                 bericht["luecken"].append(dict(kennzahl=k, welt=w, p90_synth=ps, p90_echt=pe))

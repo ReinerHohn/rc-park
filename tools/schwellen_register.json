@@ -2919,6 +2919,12 @@
    "wert": 64,
    "beleg": "KET52 02.12.2026: Masken je Zone reichen ms +3, Flecken +2, Bilder +40 px; Rand 64 + Feinrand + Toleranz -> Ergebnis gleich dem ganzen Ausschnitt (tools/test_teil_fotoform_gpu.py 1b, rote Probe Rand 1 px)",
    "wirkung": "- (nur Laufzeit, Zahlen gleich)"
+  },
+  "tests/synth_szene.py:SCHATTEN_RESTLICHT": {
+   "klasse": "B",
+   "wert": 0.45,
+   "beleg": "03.12.2026 Runde 11 Synthetik (nur Testwelt, Schalter SCHLEIFE_SCHATTEN=1): Restlicht im Schlagschatten = Grundlicht 0,45 der bisherigen Lambert-Schattierung (0,45 + 0,55 |n.L|), damit beschattete Flaeche = unbeleuchtete Flaeche; echte Fotos 1123_153335/153336 ortsteine_f00: Unterseite und Grund im Schatten gleich dunkel (Grau 31 zu 31, beleuchtete Kante 75). Herleitung aus echten Fotos (Verhaeltnis Schatten/Licht je Zone) offen",
+   "wirkung": "nur synthetische Fotos der Schleife, keine Messung an echten Fotos, keine Gestalt"
   }
  },
  "weitere": [

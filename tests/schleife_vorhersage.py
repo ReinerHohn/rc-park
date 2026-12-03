@@ -119,16 +119,24 @@ def einpflanzen(polys, teil, d):
 
 
 def _standorte():
-    if os.environ.get("SCHLEIFE_STAND") == "linie": return [(X, 0.0, 0.0) for X in STAND]
-    return [(d * np.sin(np.radians(w)), 0.0, Z0 - d * np.cos(np.radians(w))) for w, d in BOGEN]
+    # 03.12. Runde 11: SCHLEIFE_HOEHE=<m> Standpunkte so weit UNTER der Fassadenmitte (echt: Zonen 18-38 m hoch, Fotos von der Strasse -> Unterseiten
+    # und Ueberstaende im Blick; die echten 'zu gross'-Falschmeldungen sitzen an beschatteten Unterseiten). Standard 0 = wie bisher.
+    y = -float(os.environ.get("SCHLEIFE_HOEHE", "0") or 0)
+    if os.environ.get("SCHLEIFE_STAND") == "linie": return [(X, y, 0.0) for X in STAND]
+    return [(d * np.sin(np.radians(w)), y, Z0 - d * np.cos(np.radians(w))) for w, d in BOGEN]
 
 
-def _messen(foto_p, modell_p, teile, pose_grad, seed0):
+def _fotos(foto_p, pose_grad, seed0):
+    """03.12. Runde 11: Foto je Standpunkt EINMAL (vorher je Teil und fuer ref/ein neu gerendert, bitgleich)."""
+    return [S.foto_entzerrt(foto_p, S.Kamera(C=C, ziel=(0.0, 0.4, Z0)), seed=seed0 + i, pose_grad=pose_grad) for i, C in enumerate(_standorte())]
+
+
+def _messen(foto_p, modell_p, teile, pose_grad, seed0, fotos=None):
     T = {t: {} for t in teile}
     for i, C in enumerate(_standorte()):
         kam = S.Kamera(C=C, ziel=(0.0, 0.4, Z0)); b = np.array([0.0, 0.4, Z0]) - kam.C; b /= np.linalg.norm(b)
         for t in teile:
-            g = S.messen(foto_p, modell_p, kam, t, seed=seed0 + i, pose_grad=pose_grad)
+            g = S.messen(foto_p, modell_p, kam, t, seed=seed0 + i, pose_grad=pose_grad, g=None if fotos is None else fotos[i])
             if g: g = dict(g, schaerfe=1.0)                    # alle gleich scharf -> Gute-Foto-Wahl nach Naehe (px_je_m), Gleichstand nach Reihenfolge STAND
             if g: T[t][f"f{i}"] = dict(praez=1.0, recall=1.0, mk_px=100, groesse=g, blick=[float(b[2]), float(b[0]), float(b[1])])
     return T
@@ -144,7 +152,8 @@ def synth_teile(einpflanz, welt_seed=0, pose_grad=0.1, tol_m=0.02):
     F = S.mit_textur(W, textur=TEXTUR)
     E = M
     for t, d in einpflanz.items(): E = einpflanzen(E, t, d)
-    ref = _messen(F, M, teile, pose_grad, 100 * welt_seed); ein = _messen(F, E, teile, pose_grad, 100 * welt_seed)
+    fotos = _fotos(F, pose_grad, 100 * welt_seed)
+    ref = _messen(F, M, teile, pose_grad, 100 * welt_seed, fotos); ein = _messen(F, E, teile, pose_grad, 100 * welt_seed, fotos)
     wahr = {t: (GROSS if d > 0 else KLEIN) for t, d in einpflanz.items()}
     return ref, ein, wahr, [t for t in teile if t not in einpflanz]
 
@@ -153,15 +162,27 @@ TEXTUR = dict(S.STEIN, fuge_dunkel=20.0)   # 03.12.: Fugen-Eichung (Streifenante
 SYNTH_FAELLE = [{"band": +0.10, "vorbau": -0.10}, {"uhr": +0.10, "aufsatz": -0.10}, {"kasten": -0.10, "pfeiler_l": +0.10}]
 
 
-def synth_punkte(seeds=(0, 1), kappungen=None):
+def _fall(a):
+    """(einpflanz, welt_seed, kappung) -> synth_teile mit dieser Kappung (auch im Unterprozess)."""
+    e, s, k = a; k0 = KS.KAPPUNG; KS.KAPPUNG = k
+    try: return synth_teile(e, welt_seed=s)
+    finally: KS.KAPPUNG = k0
+
+
+def synth_punkte(seeds=None, kappungen=None):
     # 03.12.: SCHLEIFE_D=<m> = Einpflanzgroesse statt 0,10 (grob-Modus wie Pruefsatz: echte Nutzerbefunde sind grob, alle Varianten 10/11 ->
     # Synthetik mit 10 cm misst etwas anderes, Rangkorrelation 0,19)
     f = float(os.environ.get("SCHLEIFE_D", "0.10")) / 0.10
-    out = {}
+    # 03.12. Runde 11: SCHLEIFE_SEEDS=<n> Welten 0..n-1 (Standard 2 = 36 Kontrollzonen; echte Falschquote 1-3 % braucht >= 150 -> n 9 = 162)
+    if seeds is None: seeds = tuple(range(int(os.environ.get("SCHLEIFE_SEEDS", "2"))))
+    out = {}; npr = int(os.environ.get("SCHLEIFE_PROZESSE", "1") or 1)
     for k in (kappungen or os.environ.get("SCHLEIFE_KAPPUNG", "an").split(",")):
-        k0 = KS.KAPPUNG; KS.KAPPUNG = k
-        try: daten = [synth_teile({t: d * f for t, d in e.items()}, welt_seed=s) for s in seeds for e in SYNTH_FAELLE]
-        finally: KS.KAPPUNG = k0
+        auftraege = [({t: d * f for t, d in e.items()}, s, k) for s in seeds for e in SYNTH_FAELLE]
+        if npr > 1:                                       # 03.12. Runde 11: Faelle parallel (SCHLEIFE_PROZESSE=n), Reihenfolge wie seriell
+            from concurrent.futures import ProcessPoolExecutor
+            with ProcessPoolExecutor(npr) as ex: daten = list(ex.map(_fall, auftraege))
+        else:
+            daten = [_fall(a) for a in auftraege]
         for v in VARIANTEN:
             tr = ne = fa = nk = 0
             with variante(v) as null:
