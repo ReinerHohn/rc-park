@@ -575,6 +575,16 @@
    "verlauf": [
     "2026-12-02T10:30+01:00 offen->widerlegt Ursache belegt: nvidia-smi 10:25 zeigte 3 teil_fotoform.py-Prozesse (7,6 GB) aus Agent KET52 neben Kette 1201f; GPU danach frei (15 MiB). Kein Fehler der Stufe freiraum_tor. Sicherung: job_fehler_waechter Ereignis GPU-KONFLIKT + Agentenregel (Memory feedback-stille-fehler-gpu-konflikt-0212). Betroffene Stufen (abnahme_nach_bauen_mit_fassaden, freiraum_tor) werden nach Ende 1201f nachgeholt."
    ]
+  },
+  {
+   "id": "TOR50",
+   "quelle": "tor",
+   "objekt": "schnelltest",
+   "text": "FLAKY tools/test_ebene_sicht.py S2: freie Referenzen am Pfosten nichtdeterministisch (main 03.12.: 2 von 3 Laeufen gruen, Werte 36/50, 46/30, 26/52) - Test oder Sweep nicht reproduzierbar",
+   "erstellt": "2026-12-03T01:24+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
