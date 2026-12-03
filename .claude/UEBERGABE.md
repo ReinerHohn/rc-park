@@ -1,4 +1,4 @@
-# Übergabe 03.12.2026 22:45
+# Übergabe 03.12.2026 23:50
 Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl.
 
 ## Auftrag
@@ -17,10 +17,12 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - 36d670a54 grob_faehigkeit: „fehlt“ nur wo Modell Grobkanten erzeugen kann (flaches Relief → Feinmessung). Selbst nachgerechnet: r12 10/11 falsch 3→2/245, Kombi 9/11 falsch 4→1 (verkürzung_an 0/242).
 - 6a523b664 synthetischer Prüfsatz „gleiche Arten“: synth 50 % vs echt 91 % (−41 Punkte), Lücken benannt (Ziffernrelief, Dachform, Ortsteindicke, Schatten).
 - Rückrechnung echt 0/5 Ursachen je Parameter (Bilder angesehen) in schleife-synthetik-realitaet.md.
+- e34c2f034 Fotowahl + Suche vom Foto aus (Stufe foto_suche, MIT_FOTO_SUCHE=1): synth alt 0/15 → neu 15/15; echt 3/5 Maße (Nische u0/u1, Uhr 5,104 m, Bilder angesehen), Durchfahrt FALSCH (Fuge), Ausladung ohne Maß.
+- Wächter test_eine_fotowahl (neue Fotowahl außerhalb tools/fotowahl.py = ROT); Rückrechnung nutzt die eine Fotowahl (test_rr_fotowahl; Trockenlauf: 113431/113432 raus, 8 Fotos bleiben).
 - Platz: Root 1,3 → 9,6 GB (Nutzer „Ja“: 12 gemergte/saubere Worktrees + 6 verwaiste Ordner gelöscht).
 
 ## Läuft gerade
-- Agent Methode (1)+(3) Fotowahl + Suche vom Foto aus (Auftrag-Kopie scratchpad auftrag_methode_fotowahl_suche.md), ab 22:15.
+- Agent GPU-Generator KET37 (bitgleich, correlate1d/binary_dilation), ab 23:05.
 - Agent Methode (2) Kantenwahl aus der Bauart (Doppelkante Rahmen/Laibung, Uhr-Ringe, Nachbarkante; nutzt Zweig ae7607cc), ab 22:40.
 - Nach /clear nicht ansprechbar → Zweige mit /3d-agent-abnahme prüfen (zweige_inventur zeigt sie).
 
@@ -29,6 +31,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - worktree-agent-ae7607cc9db43139a – Ortsteine-Nachbarkante (Agent gestoppt, ungeprüft, gesichert) → geht in Agent (2) ein.
 
 ## Nächste Schritte
+0. Nächster freier Agentenplatz: Fotowahl-Altbestand umstellen (endmodell_tor, vordach_profil, oeffnung_bauart, dach_wandbild) – Auftrag liegt in scratchpad auftrag_fotowahl_altbestand.md (bei /clear neu schreiben nach test_eine_fotowahl ALT-Liste).
 1. Berichte der zwei Methoden-Agenten abnehmen (Prüfsatz beide Ordner nachrechnen, Bilder ansehen), mergen nur ohne Rückschritt.
 2. Danach: Rückrechnung/neue Stufe echt am Schwabentor (Ziel 5/5 statt 0/5), dann Kettenlauf mit neuen Stufen → BAUWEISE + neben_*.jpg vs Bestand.
 3. RCPARK_VERKUERZUNG Standard „an“ (in beiden Messungen nicht schlechter) – mit Schnelltest.
