@@ -1,53 +1,63 @@
-# Übergabe 01.12.2026 13:10
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Vorher Skill `sitzungsbeginn`. Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl. Nutzer ist sehr genervt von Wartezeit („Zeit ist alles").
+# Übergabe 03.12.2026 19:56
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl.
 
 ## Auftrag
-- Hauptziel unverändert: Kette baut Schwabentor automatisch mind. so gut wie V3 (`modelle/PLAN_HANDMODELL_IN_KETTE.md`), Gestalt nur aus Fotokanten.
-- Nutzer 01.12.: „alles reinmergen", „Planer + Fließband + Vektorisierung + GPU in die Kette", „Gib Vollgas", „Run-Pod immer, wo es Zeit spart", „Ja, messe bitte alles, was geht, damit ich den Sweet Spot haben kann. Also RAM-Begrenzung, Temperaturbegrenzung und so weiter.", „Dann startet 1.2.0.1c. Endlich!"
-- Heute entschieden: Phantombauteile aus dem Bestand streichen („Ja, bitte Phantombauteile streichen"); Kurzkette-Stand reparieren statt Notausstieg.
+- /goal (Nutzer): „…synthetische Tests mit … Objekten, deren Kanten wir alle kennen … synthetischen Kameras … Brennweiten … Linseneffekte … unsere Methode damit prüfst, auf Lücken prüfst und am Ende haben wir perfekt bewiesen …, dass unsere Methode funktioniert oder wo die Schwachstellen sind."
+- Interview 03.12. abends: Schwachstellen reparieren (Verkürzung, fremde Wolke, Kameralage), Messgröße = Synthetik sagt ECHTE Trefferquote voraus (≤ 10 Punkte), nur objekteigene Verdeckungswolke, RunPod bis 10 USD. Memory `project-ziel-synthetik-vorhersagekraft`.
+- Danach (Reihenfolge Nutzer): „Rückrechnung baut Mass" → „Messbarkeitskarte + Fotoauftrag" → „Synthetisches Schwabentor".
+- HART 03.12.: „Ja, Mann, die Regel gilt, alles was auf die GPU kann, soll auf die GPU." + „das ist doch das Allerwichtigste" (Memory `feedback-alles-auf-gpu`).
+- „ja, Mindestwand-Stufe raus aus der Kette" · „stop druckbarkeit muss weg" · „Ja, bau den Wächter ein" (GPU-Wache → Befund).
+- Nutzer will sichtbaren Fortschritt („kommen wir jetzt langsam mal voran").
 
 ## Erledigt und geprüft
-- `integ-1201` in `main` gemergt und gepusht (Merge fc531c5aa; danach Commits bis c7f4427c0 + Merge des Stand-Fix c8d67e452). Schnelltest-Lauf 4: 1 Fehler (Temp-Reste) -> Ursache `tests/test_linien_bestandsschutz.py` (mkdtemp ohne Aufräumen), auf `temp_ordner` umgestellt, Test 18/18 grün. VOLLER Schnelltest danach NICHT wiederholt (ungeprüft).
-- Bestand Schwabentor: `linie_band` f01 Süd (z 15,81–16,43) und `linie_verdachung` f00 Nord (z 11,75–12,05) gestrichen (Phantome, Beweisbilder `modelle/schwabentor-1122/bestand/beweis_*_phantom_1201.jpg`; Vorher-Stand `/media/oem/rcdaten/tmp/bauteile_vor_streichung_0112.json`, Eintrag `gestrichen` in bauteile.json). TOR39 in `befunde_status.json` als widerlegt. Tests Herkunft/linien_bauteile/Bestandsschutz grün.
-- Stand-Schliessung: `tools/stand_huelle.py` (`ist_erzeugt`: Bilder in `audit*`/`abweichungen*` sind keine Fotos) -> Stand `stand_20261201_050348` gilt als geschlossen (`bauteil_schleife.py pruefen`). 68 Anzeigebilder des alten Laufs verloren (keine Bau-Eingaben).
-- RAM-Messlauf: `tools/auslastung_messen.py` schreibt PSI/Swap; `tools/ram_messlauf.py` + `tools/test_ram_messlauf.py` (im Schnelltest) – Commit c7f4427c0.
-- Doku `Doku/projekt/betrieb/hardware-ram.md` (RAM 2×8 GB DDR5-5600, Max 64 GB lt. Firmware, Preise, Kernel/BIOS-Stand).
-- Zweige gesichert (`tools/zweige_sichern.sh`, 3 Zweige nach origin/sicherung-zweige/…).
+- Verkürzung von unten (Synthetik T1) in main (ff76165f9), Schalter RCPARK_VERKUERZUNG Standard aus: gemessen/wahr 0,36–0,84 → 0,88–1,07, T1 Treffer 27,8 → 33,3 %, Schleife Gleichstand. Echt NOCH NICHT belegt.
+- Rückrechnung baut Mass in main (7e850b22f), Stufe MIT_RUECKRECHNUNG=1 Standard aus: Synthetik R1 konvergiert ≤ 1 cm; echt Schwabentor 0/5 Urteil (Mauerfugen verwerfen bis 97 % der Randpunkte, Nische/Uhr ohne Empfindlichkeit, kein Nullniveau).
+- dreiervergleich `--zonen_fest` (2d94ae015): Prüfsatz-Zonen unverändert (sonst Frische-Regel → 25/0 statt 70 Zonen); `--zonen_datei` (Rückrechnung).
+- pod_dreiervergleich lehnt zu alten --werkzeug-Stand vor dem Pod ab (914a17485), Test (2b)/(2c) in tools/test_pod_dateiliste.py.
+- Mindestwand aus der Kette (0f23ac4ec, nur MIT_MINDESTWAND=1): Bau Schwabentor läuft wieder durch (vorher KNEIFKANTEN-FLUT 23 982). Abnahme rc 1 NUR „Wasserdicht 0" = 1 Kneifkante z 113 mm → Befund KET60. Sichtblatt angesehen: ganzer Turm, keine Brüche.
+- Wächter GPU-Wache → Befund (edfd2f495): tools/gpu_wache_befund.py, 2. Meldung derselben Stufe/Werkzeug = Befund GPU-<x> PRIORITÄT 1; Test grün im Schnelltest; neu GPU-bauplan_ebenen, GPU-freiraum_tor.
+- Befunde entschieden (1033d2533): KET48/SPWkurzkette1201p/UH1 gebaut; BL6/BL17 widerlegt (Nutzer: Druckbarkeit weg).
+- Power-Cap: Regler MAX=115 aktiv (Nutzer per sudo); Temperatur bindet bei ~105 W (94–96 °C), Gewinn ≤ 5 %; Doku rechner-jobs.
+- Echt Runde 12 (Pod r12, alter Code): 10/11 erkannt, falsch 3/245 (vorher 2/245) – welche Zone neu falsch: UNGEPRÜFT.
 
 ## Läuft gerade
-- Kurzkette `rcpark-kurzkette-1201o` (gestartet 12:50, Log `/media/oem/rcdaten/rc-park_tmp/logs/kurzkette-1201o.log`, Arbeitsordner `/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261201_125012`). Prüfbefehl: `grep -a "KURZKETTE \(GRUEN\|ROT\|VERWEIGERT\)\|JOB_ENDE" <Log>`. Bei GRUEN sofort Kette 1201c starten (siehe Nächste Schritte). Zwei frühere Kurzketten (1201m, 1201n) wurden vom OOM-Killer beendet (Generator-Bau 6,9–9,3 GB).
-- Agent RunPod `a1250ec9ee648f9a4`: Dreiervergleich mit echten 1201b-Daten + Bitgleich-Beweis Generator (`/media/oem/rcdaten/tmp/beweis_1201_laufzeit.sh`, Zweig `worktree-agent-ac78d1d7fe92250cd` Commits 0f529a5d2/6c720ec78); Preis/Guthaben vorher melden, Pod danach löschen (`list-pods`). Ergebnis noch offen.
-- Dauerdienste (nicht melden): editordraht, platz_waechter, gpuwache.
-- Zustand System: zswap AUS (Nutzer 12:51 per sudo, nur bis Neustart), Swap 16/16 GB voll, RAM knapp (Generator 9,3 GB), 0 OOM seit 12:50.
+- Kombi-Pod (Verkürzung + eigene Wolke, feste Zonen, L4 vb6teq3j65tvjc ab 19:12, Bremse 3,5 USD): Job rcpark-podkombi3 · Log /media/oem/scan/rc-park_daten/job_logs/podkombi3.log · Ende `NACHSTART_ENDE rc=` · Auswertung automatisch (Shell-Warter) – sonst selbst: `/media/oem/scan/venv-seg/bin/python -W ignore -I /media/oem/rcdaten/tmp/verkuerzung_0312/pruefsatz_varianten_wt.py /media/oem/rcdaten/tmp/kombi_0312/dv_kombi_pod` + `python3 -I /media/oem/rcdaten/tmp/wolke_eigen_0312/verd_anteil.py <dv>/mess_v3_a.json`. Danach: list-pods prüfen (Pod weg), Vergleich mit 10/11, 3/245; nicht schlechter ⇒ Wolken-Zweig mergen + RCPARK_VERKUERZUNG Standard „an".
+- GPU-Agent 1 (Synthetik-Simulator + kante_signiert), Zweig worktree-agent-a64fc605e340666d6 (2 Commits, gesichert auf origin/sicherung-zweige/…). Job rcpark-gpuport-schnelltest.
+- GPU-Agent 2 (Kettenstufen: fassaden_kette, uhr_variante, vordach, ebenen_bauplan KET38, bauen_mit_fenstern KET37, dachflaeche, oeffnungen; + LZ1, GPU-bauplan_ebenen, GPU-freiraum_tor), Zweig worktree-agent-a23d6158d7e57c540 (gesichert). Job rcpark-gpustufen-p1.
+- Agenten nach /clear nicht mehr ansprechbar: Zweige mit `3d-agent-abnahme` prüfen, Bericht fehlt dann → Commits + Logs unter /media/oem/rcdaten/tmp/gpu_port_0312/ bzw. gpu_stufen_0312/ lesen.
+
+## Offene Zweige
+- worktree-agent-a59a0b1c5d5f2d380 – objekteigene Verdeckungswolke (tools/wolke_wahl.py), geprüft, Merge wartet NUR auf Kombi-Pod; Merge-Konflikt nur Doku/projekt/kanten-messen.md.
+- worktree-agent-a64fc605e340666d6 – GPU Synthetik/Kantenmessung (läuft).
+- worktree-agent-a23d6158d7e57c540 – GPU Kettenstufen (läuft).
 
 ## Nächste Schritte
-1. Kurzkette prüfen. GRUEN -> Kette 1201c starten: `JOB_RAM_MB=11000 JOB_CPU=alle RCPARK_GPU_MB=6500 RCPARK_PLANER=0 bash tools/job_start.sh kette-schwabentor-main-1201c <Log> /media/oem/scan/venv-seg/bin/python -u -I tools/gesamtkette.py schwab_auto --ziel schwabentor-1122 --ab bauen --dicht-stufe schnell` (Umgebung wie 1130b/1201b: `RCPARK_BESTAND_EINZELN=1 RCPARK_DRAEHTE_CACHE=1 RCPARK_EBENEN_BREITE=2`; Skill `langer-job`; Befehl von 1201b NICHT im Log – aus `tools/kette_probe_ns.sh` Z. 50–52 abgeleitet, vor Start gegen Schwabentor-Arbeitsordner prüfen). ROT -> Ursache beheben, Notausstieg `RCPARK_KURZKETTE_NOTAUS` nur mit Wort des Nutzers.
-2. Sampler-Erweiterung einspielen (liegt im Scratchpad, NICHT im Repo, weil Kurzkette „Codestand unverändert" verlangt): `.../scratchpad/sampler_patch.py` (hardware_werte: Temp, Takt, Drosselzähler, RAPL-Watt, Lüfter, NVMe/GPU, PSI cpu/io), `sweet_spot.py` -> `tools/sweet_spot.py`, `test_sweet_spot.py` -> `tools/test_sweet_spot.py` + Schnelltest-Eintrag. Scratchpad: `/tmp/claude-29999/-home-oem-git-rc-park/e6c33634-590b-4375-8aab-1298106fde66/scratchpad/` (flüchtig; sonst neu schreiben). Idealerweise VOR dem Start von 1201c (neuer Commit -> neue Kurzkette nötig!) – sonst erst für 1201d; Nutzer will „alles messen".
-3. Nach 1201c: ZUERST `audit/neben_*.jpg` neben `bestand/neben_details__2026-11-24_0750.jpg`, dem Nutzer beide zeigen, dann Zahlen. `python3 -I tools/ram_messlauf.py <auslastung/kette-schwabentor-main-1201c.jsonl>` -> Gewinn 32 GB zwischen full- und some-Minuten. Bestand-Tor rot = Rückschritt nicht mergen.
-4. zswap-Fallback dauerhaft machen (nach Beleg durch 1201o/1201c): `tools/system_einstellungen.sh` (Soll zswap aus, Swappiness), Warnung im Sitzungsbeginn, Doku in `hardware-ram.md`; dauerhaft per `/etc/tmpfiles.d` oder Kernel-Option nur mit sudo des Nutzers.
-5. Generator-Zweig `worktree-agent-ac78d1d7fe92250cd` erst mergen, wenn Bitgleich-Beweis (RunPod-Agent) STL-sha1 A=B=C zeigt.
-6. Verdachung f00 z 9,24–9,46 (Phantomverdacht, ungeprüft); BL1–BL19 Entscheidungen; Vordach rechts 1,33 m zu kurz; Gesims f00 Bestand 0,92 vs 0,24 (Neu-Baseline braucht Nutzerfreigabe); Quellenwächter 95 rot, Tür f04.
+1. Kombi-Pod-Ergebnis lesen (s. oben), Bild + Zahlen an Nutzer, ggf. Wolke mergen + Verkürzung „an" (tools/kante_signiert.py VERKUERZUNG-Standard), Schnelltest, push.
+2. GPU-Agenten abnehmen (Gleichheitsbeleg + Laufzeit vorher/nachher), mergen, Befunde KET37/KET38/LZ1/GPU-* setzen.
+3. Prüfsatz angleichen: gleiche Fehlergrößen (10/20/30 cm, gleiche Bauteilarten) synthetisch und echt – sonst ist die Vorhersagezahl sinnlos (Synthetik 29–57 % vs echt 91 %).
+4. Mauerfugen vs Bauteilkante unterscheiden (Synthetik-Fall „Wand mit Fugen neben dem Bauteil" → Fix → Echtbeleg) – Hebel für die echte Rückrechnung.
+5. Falsche Zone in Runde 12 (3/245 statt 2/245) bestimmen.
+6. Agentenplatz frei → Gestaltbefunde BL1–BL5, BL7–BL15, BL19 am heutigen Stand neu prüfen; KET60 (1 Kneifkante); AF1/AW1/KET46; Messbarkeitskarte + Fotoauftrag; synthetisches Schwabentor.
 
 ## Entscheidungen des Nutzers
-- ✓ Phantombauteile streichen; ✓ Stand reparieren; ✓ „messe alles" (RAM, Temperatur, Leistung).
-- ? RAM kaufen: Nutzer neigt dazu („Da muss ich doch einen RAM kaufen"), wartet evtl. auf `ram_messlauf`. Empfehlung: 2×16 GB ca. 550–600 € (Marktpreis hoch), 64 GB sicherer; alte 2×8 GB bringen vermutlich 30–40 € (Schätzung, unsicher; Modulnummer per `sudo dmidecode -t memory`).
-- ? Notausstieg Kurzkette: Nutzer hat nicht ausdrücklich zugestimmt.
+- ✓ GPU zuerst (2 Agenten), Wächter gebaut, Mindestwand raus, Druckbarkeit weg, Power-Cap 115 bleibt (Rückweg: ` MAX=115` aus /etc/systemd/system/cpu_leistung_regler.service.d/temp.conf + daemon-reload + restart, sudo durch Nutzer).
+- ✓ Gestaltbefunde am heutigen Stand neu prüfen; GPU-Befunde zum GPU-Agenten; AF1/AW1/KET46 als Agent danach.
+- ? 6 verwaiste Ordner in .claude/worktrees (~3,9 GB) + 22 aufräumbare Worktrees – Nutzer noch nicht gefragt (Löschen nur nach „Ja").
+- ? zwei alte gestoppte Pods rcpark-beweis-1201/1201b (nicht aus dieser Sitzung) – Nutzer kann sie in der Konsole beenden.
 
 ## Fehler und Lehren dieser Sitzung
-- Zeit-Versprechen 100 min war falsch; 1201c realistisch 130–145 min (Schätzung, ungemessen).
-- Kurzkette brauchte mehrere Anläufe: Stand unvollständig (Aussenverweise), dann 2× OOM durch zswap-writeback-Fehler (`kswapd0 page allocation failure`, `zswap_writeback_entry`) trotz freiem Swap -> zswap aus. Ob das hilft: ungemessen.
-- `git add -u modelle tools Doku` stagte >1-MB-Binärdateien (Hook blockierte) – immer nur benannte Dateien adden.
-- Einmal falsch gedeutet, dass Kurzkette „läuft" – sie war ohne Prozess gestorben (nie nur Log lesen, Prozess prüfen).
-- Lehre zum Messen: PSI zeigt Wartezeit, nicht den möglichen Parallelitätsgewinn -> Bereich statt Zahl.
-- Wissensbaum: Versucht-Zeilen in `Doku/projekt/kanten-messen/foto-tore.md`, `pipeline/validierung.md`, `betrieb.md`; Memory: keine neue Nutzerregel dazugekommen.
+- Pod „verkuerzung_an = aus" als echten Beleg gemeldet, obwohl der Pod nichts gemessen hatte (alter Werkzeug-Schnappschuss) – korrigiert; jetzt Guard im pod_dreiervergleich (Doku kanten-messen).
+- Kombi-Pod 1x mit 25 statt 70 Zonen gestartet und sofort gestoppt (Frische-Regel bildete Prüfsatz-Zonen neu) → --zonen_fest.
+- GPU-Umbau 2 Tage liegen gelassen (KET37/38 offen) → Wächter + Memory feedback-alles-auf-gpu.
+- Hintergrund-Push nach Schnelltest ohne Ergebnisprüfung gestartet – nur gutgegangen, weil die Fehler bekannt waren.
+- `git stash` im Hauptbaum stashte alle 177 fremden Änderungen mit (sauber zurückgeholt) – nie wieder stash im Hauptbaum.
 
 ## Wichtige Pfade und Befehle
-- Logs: `/media/oem/rcdaten/rc-park_tmp/logs/` (kurzkette-*, kette-schwabentor-main-*); Auslastung `/media/oem/scan/rc-park_daten/schwabentor-1122/auslastung/*.jsonl`.
-- Stand: `/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261201_050348` (geschlossen); älterer `stand_20261130_175459` offen.
-- Befunde: `python3 -I tools/befund_status.py liste`. RunPod-Guthaben vorher 14,29 USD, Volume ghhv7k1089 (EU-RO-1).
+- Kombi: /media/oem/rcdaten/tmp/kombi_0312/ (pod_pruef_kombi.sh, nachstart.sh, kode/ = merge-tree main+Wolke, vorstufe_lokal.sh).
+- Verkürzung: /media/oem/rcdaten/tmp/verkuerzung_0312/ (t1_beweis.txt, Bild scratchpad verkuerzung_vorher_nachher.png); Wolke: /media/oem/rcdaten/tmp/wolke_eigen_0312/; Rückrechnung: /media/oem/rcdaten/tmp/rueckrechnung_0312/.
+- Stand Synthetik↔Realität: Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md, synthetik-befund.md.
 
 ## Vorsicht
-- NICHT `tools/` ändern/committen, solange eine Kurzkette läuft (rot wegen Codestand).
-- Nie `pkill/pgrep -f` mit eigenem Muster; max 3 Agenten + 1 Kette; kein taskset auf E-Kerne ohne Kette (Hook).
-- Hauptverzeichnis `/home/oem/git/rc-park` hat ~4000 uncommittete Kettenausgaben (nicht anfassen, nie `git add -A`); `.claude/settings.json` und `Doku/projekt/pipeline/methodik.md` sind schon vor der Sitzung geändert (nicht von mir).
-- zswap-Zustand verliert sich beim Neustart.
+- Max 2 Agenten + 1 Kette; RAM 15 GB (Buchung ≤ 6000–9000 MB); VRAM-Summe ≤ 7000 MiB.
+- RunPod: Guthaben ~24 USD, Etappe bisher ~3 USD von 10; nur eigene Pods anfassen.
+- Hauptbaum hat ~177 fremde uncommittete Änderungen (kaufhaus_grob3 u. a.) – nie mitcommitten, nie stashen.

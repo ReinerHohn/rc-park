@@ -425,3 +425,6 @@ REIHENFOLGE (Vorschlag): erst 38-41 + 43 (stille Fehler, je < 1 h), dann 47 + 45
 - Stand und naechste Schritte: `.claude/UEBERGABE.md`. Nachmittag: Kette 1120 um 13:27 am 3-h-Limit gescheitert (nur langsame Kerne) -> 1120b seit 14:50 mit allen Kernen/6 h;
   Zeiten bisher: Konsens-Laeufe 77 -> 49 min, Gesamtausgleich je Runde 6,5 -> 2,5 min, globaler Mapper 16:01 gestartet, 16:13 Ausgleich fertig, 16:28 noch im Nachtriangulieren.
   Hardware: CPU 110 W moeglich (Regler MAX=100), interne SSD freigeraeumt, zswap an - `modelle/HARDWARE_STAND_2026-11-20.md`. Schwabentor-Kette startet automatisch danach.
+
+## UEBERGABE 03.12.2026 19:56
+Stand Synthetik<->Realitaet, GPU-Umbau (2 Agenten), Kombi-Pod, Mindestwand aus, Waechter GPU-Wache -> Befund: siehe `.claude/UEBERGABE.md`.
