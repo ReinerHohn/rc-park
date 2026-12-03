@@ -262,3 +262,8 @@ Frage: Woher kommen die echten "zu gross"-Falschmeldungen an V3 (Traufkasten, Uh
 - Offen: (1) Traufkasten an V3 pruefen (Himmelsumriss in 10 Fotos 0,06-0,13 m innen) - ist V3 falsch, gehoert die Zone aus der Nullkontrolle, und die
   echte Rangfolge der Streifen-Varianten aendert sich. (2) Vorzeichen-Luecke unten_px/oben_px (synthetisch rundum innen). (3) Rangkorrelation mit
   grob-Modus SCHLEIFE_D und 9 Welten, damit die Treffer wie echt gesaettigt sind. (4) Duenne Linien (Zeiger, Kabel, Feuerwerk) als Phaenomen.
+
+## Runde 11b (03.12. nachmittags): Fenster ist nicht der Hebel fuer grobe Fehler -> Nutzerentscheid "Schwachstelle reparieren"
+- grob 30 cm, Standard: R_M 0,15 0/12; R_M 0,40 0/12; R_M 0,60 0/12; R_M 0,60 + Kappung aus 1/11 (`vorhersage_grob0.30_rm*.txt`, `..._kappaus.txt`).
+  Groesseres Fenster und Kappung aus helfen kaum -> die Regeln nach der Suche (Streifenverdacht/Mindestpunkte/Saettigung) machen aus groben Fehlern "kein Urteil".
+- Bilanz-Bild Runden 10-11 an Nutzer; Nutzer 03.12.: "Schwachstelle reparieren" (grob-dann-fein, synthetisch beweisen; SRCC Nebenziel). Agent Runde 12.
