@@ -17,7 +17,7 @@ Ohne --teile_dir werden die Teile mit dem Generator (BAUTEILE_AUS) in einen Zeit
 Oder `tools/py tools/teil_fotoform.py ...` (torch/cv2/trimesh -> venv-seg). Weitere Optionen: --nur <teile>, --stl, --schwelle 0.4, --bilder_dir, --wolke.
 Ausgaben: --aus <bericht.json> (Praezision/Recall/F1 je Teil und Foto), mit --bilder Ausschnitte nach modelle/<objekt>/audit/teil_fotoform/.
 Belegt die gemeinsame GPU-Schlange (gpu_slot). Exit 0 = gelaufen (Bericht, kein Urteil; das Tor ist der Vergleich vorher/nachher).
-GPU-BUDGET (gemessen 03.12.2026, Schwabentor v3, 124 Zonen, Fotos bis 4000 x 3000, ein Prozess): torch-Spitze 2,9 GB, nvidia-smi ~3,3 GB je Prozess
+GPU-BUDGET (gemessen 03.12.2026, Schwabentor v3, 124 Zonen, Fotos bis 4000 x 3000, ein Prozess): torch-Spitze 2,9 GB, nvidia-smi 3286 MiB je Prozess (vor und nach dem Umbau gleich)
 -> Buchung JOB_GPU_MB >= 3300 je Arbeiter (Kinder: ARB_VRAM_MB). Laufzeitschalter (alle bitgleich, Abnahme im Logbuch): TFF_ALT_DURCHLAUF2=1,
 RCPARK_TEILRASTER_GPU=aus (Teilraster mit trimesh-Kopie statt Dreiecken auf der GPU), RCPARK_STREIFEN_SCHLEIFE=1 (kante_signiert alte Schleife).
 """
