@@ -135,6 +135,13 @@ def main():
     pruef(any("pfosten" in x["pfad"] and "Liste" in x["grund"] for x in nicht), "1. Pfostenliste (Lage je Eintrag) als Stueckzahl NICHT korrigierbar gemeldet")
     pruef(D[zu]["zone"]["zone"] == [-3.5, 3.5, 9.5, 14.5] and not any(p["pfad"].endswith("gruppen/0/u0") for p in P), "1. Zone aus u0/u1/z0/z1 der Gruppe, Zonenkasten selbst kein Parameter")
     pruef(not any("tauschtest" in p["pfad"] or "punkte_front" in p["pfad"] for p in P), "1. Statistik-/Tauschtestfelder keine Parameter")
+    # 1b. Uhr als Vektor-Koerper (04.12.: Generator baut aus vektor.ra/ri, d_aussen schneidet nur die Scheibe -> Rueckrechnung d_aussen "unmessbar"):
+    #     Radien ra/ri sind Querschnitt-Parameter (Schwabentor uhren_auto f00/uhren/0/vektor/ra)
+    U = {"f00": {"o": [0, 0], "d": [1, 0], "n": [0, 1], "uhren": [{"u0": -2.6, "u1": 2.6, "z0": 29.7, "z1": 34.8, "u": 0.1, "z": 32.3, "d_aussen": 5.05,
+                                                                    "vektor": {"ra": 2.52, "ri": 1.59}}]}}
+    PU = {p["pfad"]: p for p in BK.parameter_kandidaten(U, "audit/uhren_auto.json")[0]}
+    pruef(PU.get("f00/uhren/0/vektor/ra", {}).get("familie") == "querschnitt" and PU.get("f00/uhren/0/vektor/ri", {}).get("familie") == "querschnitt",
+          f"1b. Uhr vektor/ra + vektor/ri = Querschnitt-Parameter ({sorted(PU)})")
     # 2. verstellt
     e = lauf(J, zu, "wahr")
     pruef(e["angenommen"] and abs(e["wert_nachher"] - WAHR["z_unten"]) <= 0.05 and e["tauschtest"]["status"] == "gruen",

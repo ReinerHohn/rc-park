@@ -52,7 +52,7 @@ STUFE = "bauteil_korrektur"
 FAMILIEN = (("hoehenlage", re.compile(r"^(z|z_.+|.+_z|z[0-9]|holm_unten|schwelle_oben|z_kopf|z_fuss)$")),
             ("breite", re.compile(r"^(breite|u0|u1|b)$")),
             ("ausladung", re.compile(r"^(ausladung|w|tiefe|holm_front|holm_hinten|w_kopf|w_fuss)$")),
-            ("querschnitt", re.compile(r"^(t|dicke|r|radius|staerke|d_aussen|d_innen|durchmesser)$")),
+            ("querschnitt", re.compile(r"^(t|dicke|r|radius|ra|ri|staerke|d_aussen|d_innen|durchmesser)$")),   # ra/ri: Uhr-Vektorkoerper (Generator baut daraus, 04.12.)
             ("lage", re.compile(r"^(u|uc|u_mitte)$")),
             ("stueckzahl", re.compile(r"^(anzahl|anzahl_.+)$")))
 OHNE = {"tauschtest", "schwellen_herleitung", "beleg", "haelften", "tiefenprofil", "linien", "fotos", "koerper", "dach", "foto_korrektur", "wand_ebene", "fotoauftrag"}

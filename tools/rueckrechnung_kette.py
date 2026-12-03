@@ -192,7 +192,7 @@ def kette(a):
                 protokoll.append(dict(runde=i, wert=pw, probe=round(pw + d, 4), fotos=len(paare), null_fotos=len(nl or {}), ohne_null=w_ohne, mit_null=w_mit))
                 print(f"      Fotos {len(paare)}, Nullniveau {len(nl or {})}: ohne {w_ohne} | mit {w_mit}", flush=True)
                 return (w_mit if (a.null == "an" and w_mit) else w_ohne)
-            fam = p["familie"]; m = float(p["wert"]); groesse = fam in ("ausladung", "querschnitt") or re.search(r"(^|/)(breite|b|r|radius|d_aussen|d_innen)$", p["pfad"])
+            fam = p["familie"]; m = float(p["wert"]); groesse = fam in ("ausladung", "querschnitt") or re.search(r"(^|/)(breite|b|r|radius|ra|ri|d_aussen|d_innen)$", p["pfad"])
             r = RR.schleife(mess, m, a.delta, unten=(0.005 if (groesse and m > 0) else None), schritte=a.schritte)
             e = dict(id=pid, datei=p["datei"], pfad=p["pfad"], familie=fam, wert_vorher=m, wert_nachher=r["p_end"], status=r["status"], grund=r["grund"],
                      angenommen=r["status"] == "konvergiert", weg=r["weg"], messungen=protokoll, fotos=x["fotos"], null_zonen=x["null"], quelle="rueckrechnung",
