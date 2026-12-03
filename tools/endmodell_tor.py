@@ -267,9 +267,10 @@ def einzelteil_zonen(stls, obj, Z, td, n_max=EINZEL_MAX, min_m=None, deckung=EIN
     return out
 
 
-def fotos_waehlen(od, daten, zonen, n=8):
-    """Fotos je Zone mit Messkamera (messprotokoll/K-<foto>.json): Wandzone -> Fotos dieser Fassade (meiste Zellen zuerst); Kasten/Rund/Scheibe -> Fassade,
-    vor der der Zonenmittelpunkt liegt, sonst reihum die besten Fotos aller Fassaden (Rundum-Sicht fuer Dach/Traufe/Turm)."""
+def fotos_vorrat(od, daten, zonen, n=8):
+    """GEOMETRISCHER VORRAT je Zone (bis 03.12.2026 die Fotowahl selbst, 'fotos_waehlen'): Fotos mit Messkamera (messprotokoll/K-<foto>.json): Wandzone ->
+    Fotos dieser Fassade (meiste Zellen zuerst); Kasten/Rund/Scheibe -> Fassade, vor der der Zonenmittelpunkt liegt, sonst reihum die besten Fotos aller
+    Fassaden (Rundum-Sicht fuer Dach/Traufe/Turm). Die Entscheidung je Zone trifft tools/fotowahl.py (fotos_je_zone)."""
     fj = os.path.join(daten or "", "fassade", "fassaden.json"); FA = json.load(open(fj)).get("fassaden") or [] if daten and os.path.exists(fj) else []
     hat_k = lambda f: os.path.exists(os.path.join(od, "messprotokoll", "K-" + f + ".json"))
     FF = {F.get("id"): [f for f, _ in sorted((F.get("fotos") or {}).items(), key=lambda kv: -kv[1].get("zellen", 0)) if hat_k(f)] for F in FA}
@@ -289,7 +290,7 @@ def fotos_waehlen(od, daten, zonen, n=8):
             if ok_: kk.append(f[2:-5])
         if kk:
             reihum = [kk[i] for i in sorted(set(np.linspace(0, len(kk) - 1, min(n, len(kk))).round().astype(int).tolist()))]
-            print(f"  HINWEIS fotos_waehlen: keine fassade/fassaden.json in {daten} -> Rueckfall {len(reihum)} von {len(kk)} Fotos mit Messkamera (gleich verteilt)", file=sys.stderr, flush=True)
+            print(f"  HINWEIS fotos_vorrat: keine fassade/fassaden.json in {daten} -> Rueckfall {len(reihum)} von {len(kk)} Fotos mit Messkamera (gleich verteilt)", file=sys.stderr, flush=True)
     def vor_fassade(geo):
         # 29.11.2026: Rundzone (Tuermchen/Haube) -> Fassade, vor der ihre ACHSE liegt (Abstand bis 3 m + Radius); vorher reihum alle Fassaden (Fotos von der
         # Gegenseite sehen ein Tuermchen an der Westwand nicht -> < 3 gewertete Fotos). Turmdach/Laterne um die Hauptachse liegen vor keiner Fassade -> reihum wie bisher.
@@ -308,6 +309,48 @@ def fotos_waehlen(od, daten, zonen, n=8):
         fas = e.get("fassade") or (vor_fassade(e["geo"]) if e["geo"]["art"] == "rund" or e["geo"]["u1"] - e["geo"]["u0"] < 8 else None)
         ff = (FF.get(fas) or [])[:n] if fas else []
         out[z] = ff if len(ff) >= 3 else reihum[:n]
+    return out
+
+
+# 03.12.2026 EINE FOTOWAHL (tools/fotowahl.py, Waechter tools/test_eine_fotowahl.py): bis dahin bekam JEDE Zone einer Fassade dieselben 8 Fotos (meiste
+# Zellen der ganzen Wand) - ob die Zone darin lag, scharf und nah genug war, entschied niemand (Schwabentor: Fenster z 34 m und Band z 5 m mit denselben Fotos).
+# Jetzt: Vorrat VORRAT_FAKTOR x n aus fotos_vorrat, fotowahl.vorrat_waehlen entscheidet je Zone (Grund je Foto im Bericht), Fehler laut -> alter Weg.
+VORRAT_FAKTOR = 3
+FOTOWAHL_AN = os.environ.get("RCPARK_ENDTOR_FOTOWAHL", "1") != "0"
+
+
+def zone_fotowahl(e):
+    """Zone der Kette -> Zone der Fotowahl. Wandzone (Fassaden-Id, Rahmen o/d/n, n nach aussen) -> Flaechenzone auf der Wandebene (w 0, sonst Mitte);
+    alles ohne Wand (Koerperkasten, Grundriss-Scheibe, Rundkoerper) -> Volumenzone aus den Kastenecken."""
+    import fotowahl as FW
+    g = e["geo"]
+    if g.get("art") == "rund":
+        (x, y), r = g["achse"], float(g["r"])
+        return FW.zone_volumen([[x + sx * r, y + sy * r, zz] for sx in (-1, 1) for sy in (-1, 1) for zz in (g["z0"], g["z1"])])
+    o, d, nn = (np.asarray(g[k][:2], float) for k in ("o", "d", "n"))
+    if e.get("fassade"):
+        w_ref = 0.0 if g["w0"] <= 0.0 <= g["w1"] else 0.5 * (g["w0"] + g["w1"])
+        return FW.zone_fassade(o, d, nn, g["u0"], g["u1"], g["z0"], g["z1"], g["w0"], g["w1"], w_ref)
+    return FW.zone_volumen([[*(o + u * d + w * nn), zz] for u in (g["u0"], g["u1"]) for w in (g["w0"], g["w1"]) for zz in (g["z0"], g["z1"])])
+
+
+def fotos_je_zone(op, od, daten, zonen, n=8, info=None):
+    """Fotos je Zone: Vorrat (fotos_vorrat, VORRAT_FAKTOR x n) -> tools/fotowahl.py entscheidet (n beste). info {zone: {foto: Grund}} sammelt die Gruende.
+    Ohne Kameras (kein kam.json) oder Schalter RCPARK_ENDTOR_FOTOWAHL=0: laut, alter Weg (fotos_vorrat mit n)."""
+    import fotowahl as FW, rueckprojektion as RP
+    if not FOTOWAHL_AN: return fotos_vorrat(od, daten, zonen, n)
+    try: kams, bl, ml = FW.kameras_kdateien(op)                               # Messkameras der K-Dateien = die Kameras, mit denen teil_fotoform misst
+    except Exception as ex: kams, ex_ = {}, ex
+    else: ex_ = "keine K-Datei mit Messkamera (rvec)"
+    if not kams:
+        print(f"  WARNUNG Fotowahl endmodell_tor: keine Kameras ({ex_}) - alter Weg (Fotos der Fassade, ohne Pruefung je Zone)", file=sys.stderr, flush=True)
+        return fotos_vorrat(od, daten, zonen, n)
+    V = fotos_vorrat(od, daten, zonen, VORRAT_FAKTOR * n); out = {}
+    for z, e in zonen.items():
+        r = FW.vorrat_waehlen(V.get(z) or [], kams, zone_fotowahl(e), bl, ml, n=n, quelle=f"endmodell_tor {z}", richtungen_min=RP.MIN_RICHTUNGEN)
+        out[z] = r["fotos"]
+        if info is not None: info[z] = dict(aus=r["aus"], fehler=r["fehler"], vorrat=len(V.get(z) or []))
+        print(f"  Fotowahl {z}: {len(r['fotos'])} von {len(V.get(z) or [])} (" + "; ".join(f"{f}: {g}" for f, g in list(r["aus"].items())[:3]) + (" ..." if len(r["aus"]) > 3 else "") + ")", file=sys.stderr, flush=True)
     return out
 
 
@@ -363,13 +406,14 @@ def main(argv=None):
     bp = a.bestand or os.path.join(od, "bestand", "endmodell_tor.json"); aus = a.aus or os.path.join(od, "audit", "endmodell_tor.json")
     if a.bbox: v = [float(x) for x in a.bbox.split(",")]; bbox, ztop = tuple(v[:4]), v[4]
     else: bbox, ztop = modell_rahmen(stl, obj)
-    Z_ = zonen_ableiten(od, daten, bbox, ztop); fotos_z = fotos_waehlen(od, daten, Z_, a.fotos)
-    B = BT.bestand_lesen(bp)
+    Z_ = zonen_ableiten(od, daten, bbox, ztop); B = BT.bestand_lesen(bp); FWI = {}
+    eingefroren = {z for z, e in ((B or {}).get("zonen") or {}).items() if e.get("geo") and e.get("fotos")}
+    fotos_z = fotos_je_zone(op, od, daten, {z: e for z, e in Z_.items() if z not in eingefroren}, a.fotos, FWI)
     for z, e in ((B or {}).get("zonen") or {}).items():                          # eingefrorene Zonen/Fotos des Bestands haben Vorrang
         if e.get("geo") and e.get("fotos"): Z_[z] = dict(Z_.get(z) or {}, geo=e["geo"]); fotos_z[z] = e["fotos"]
     print(f"Zonen aus dem Modell: {len(Z_)} (" + ", ".join(sorted(Z_)) + ")")
     if a.nur_zonen:
-        json.dump(dict(zonen={z: dict(e, fotos=fotos_z.get(z)) for z, e in Z_.items()}), sys.stdout, indent=1, ensure_ascii=False); return 0
+        json.dump(dict(zonen={z: dict(e, fotos=fotos_z.get(z), fotowahl=FWI.get(z)) for z, e in Z_.items()}), sys.stdout, indent=1, ensure_ascii=False); return 0
     import rueckprojektion as RP
     BA = {}   # 30.11. Runde 5: Bauart-Invarianten je Zone aus den Zonen-STL DES LAUFS (tools/bauart_invarianten.py), Befund 'bauart unvollstaendig'
     if a.messung:
@@ -398,7 +442,8 @@ def main(argv=None):
         e["herkunft"] = (Z_.get(z) or {}).get("herkunft")
         for q_ in ("fassade", "kasten"):                                          # 30.11.2026: Wandkasten im Bericht - schlitze_wandbild (Bestandsschutz) ordnet Fenster zu
             if (Z_.get(z) or {}).get(q_): e[q_] = Z_[z][q_]
-    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U)
+    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U,
+                   fotowahl=dict(quelle="tools/fotowahl.py (vorrat_waehlen je Zone, eingefrorene Bestandszonen behalten ihre Fotos)", zonen=FWI))
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  Praez {e['praez']:.3f} F1 {e['f1']:.3f} ({e['n']} Fotos)" if "praez" in e else f"  {e.get('grund', '')}") + (f"  Bestand {e['bestand']}" if e.get("bestand") else ""))
     for r in U["rot"]: print("ENDMODELL ROT: " + r, flush=True)

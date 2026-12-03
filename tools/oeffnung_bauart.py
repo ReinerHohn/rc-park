@@ -9,7 +9,7 @@ Rundbogen-Prisma als Loch + STEINGEWAENDE aus dem Fassadenbild (Quader mit Fugen
 gemessen, loch_gewaende uebersprang den Eintrag), f03 = EIN Gewaende-Polygon aus dem fusionierten Wandbild (keine Fugen, Umriss aus einem Bild).
 Baustein (generisch, keine Objektwerte):
   1. LOCH + GEWAENDE JE FOTO: loch_gewaende.loch_messen (wiederverwendet, nichts dupliziert) auf JEDEM Einzelfoto-Ortho der Fassade, das die Zone deckt
-     (Belegung >= BELEG_MIN) und scharf ist (Laplace-Varianz >= SCHAERFE_REL x bestes Foto). -> je Foto Loch-Maske, Gewaende-Maske, Bogenform.
+     (Belegung >= BELEG_MIN) und von tools/fotowahl.py gewaehlt ist (seit 03.12.2026; vorher Laplace-Varianz >= SCHAERFE_REL x bestes Foto). -> je Foto Loch-Maske, Gewaende-Maske, Bogenform.
   2. MEHRHEIT: Zelle ist Loch/Gewaende, wenn >= max(MIN_FOTOS, Haelfte) der Fotos zustimmen (Mehrheit statt Median ueber alle; CLAUDE.md >= 3 Fotos).
      Bogenform = Mehrheit der Formfamilien je Foto (rund/stich/gerade); Masse = Median der Fotos dieser Familie, Streuung = MAD (im Eintrag).
   3. FUGEN (Steine): je Foto duenne Linien im Gewaende = |L - Median 9 cm| ueber dem 80-%-Wert im Gewaende (helle Moertel- UND dunkle Schattenfugen, keine
@@ -108,21 +108,52 @@ def einzelfotos(fein, fid):
     return sorted(glob.glob(os.path.join(fein, f"ortho_{fid}_einzeln", "*.png")))
 
 
-def fotos_waehlen(fein, fid, R, zone, rand=0.6):
-    """Einzelfoto-Orthos, die das Messfenster (Zone + rand) belegen und scharf sind -> [(name, bgr)]."""
+def orthos_vorrat(fein, fid, R, zone, rand=0.6):
+    """VORRAT (bis 03.12.2026 Teil von 'fotos_waehlen'): Einzelfoto-Orthos, die das Messfenster (Zone + rand) belegen (>= BELEG_MIN, Kern >= 98 %) - ohne
+    Pixel im Fenster kann nichts gemessen werden. -> [(name, bgr)]. Die WAHL (scharf, nah, frontal, frei) trifft tools/fotowahl.py (fotos_fuer_oeffnung)."""
     cv2 = _cv2(); u0, u1, z0, z1 = zone
-    i0, i1, j0, j1 = R.fenster(u0 - rand, u1 + rand, z0 - rand, z1 + rand); kand = []
+    i0, i1, j0, j1 = R.fenster(u0 - rand, u1 + rand, z0 - rand, z1 + rand); out = []
     ki0, ki1, kj0, kj1 = R.fenster(u0, u1, z0, z1)
     for p in einzelfotos(fein, fid):
         im = cv2.imread(p, cv2.IMREAD_COLOR)
         if im is None or im.shape[0] != R.H or im.shape[1] != R.W: continue
         A = im[i0:i1, j0:j1]; bel = A.sum(2) > 0
         if bel.mean() < BELEG_MIN or (im[ki0:ki1, kj0:kj1].sum(2) > 0).mean() < 0.98: continue
-        g = cv2.cvtColor(im[ki0:ki1, kj0:kj1], cv2.COLOR_BGR2GRAY)
-        kand.append((float(cv2.Laplacian(g, cv2.CV_64F).var()), os.path.basename(p)[:-4], im))
-    if not kand: return []
-    best = max(k[0] for k in kand)
-    return [(nm, im) for s, nm, im in kand if s >= SCHAERFE_REL * best]
+        out.append((os.path.basename(p)[:-4], im))
+    return out
+
+
+def _schaerfe_alt(vor, R, zone):
+    """ALTER WEG (nur Schalter RCPARK_OEFFNUNG_FOTOWAHL=0 bzw. ohne Kameras, laut): Laplace-Varianz im Kern >= SCHAERFE_REL x bestes Ortho."""
+    cv2 = _cv2(); ki0, ki1, kj0, kj1 = R.fenster(*zone)
+    s = [float(cv2.Laplacian(cv2.cvtColor(im[ki0:ki1, kj0:kj1], cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()) for _, im in vor]
+    return [(nm, im) for (nm, im), v in zip(vor, s) if v >= SCHAERFE_REL * max(s)] if s else []
+
+
+FOTOWAHL_AN = os.environ.get("RCPARK_OEFFNUNG_FOTOWAHL", "1") != "0"
+_KAMS = {}
+
+
+def fotos_fuer_oeffnung(fein, fid, R, zone, F=None, objp=None, rand=0.6):
+    """03.12.2026 EINE FOTOWAHL (tools/fotowahl.py, Waechter tools/test_eine_fotowahl.py): Vorrat (orthos_vorrat) -> fotowahl.vorrat_waehlen auf dem Messfenster
+    in der Wandebene der Fassade F (fassaden.json o/d/n, Messflaeche-Versatz) mit den Messkameras der K-Dateien (objp). Vorher: Laplace-Varianz im ORTHO
+    relativ zum besten (misst Aufloesung + Bildinhalt gemischt, keine Verdeckung/Blick/Kamera-Lage). -> ([(name, bgr)], aus {name: Grund})."""
+    import fotowahl as FW
+    vor = orthos_vorrat(fein, fid, R, zone, rand)
+    if not FOTOWAHL_AN: return _schaerfe_alt(vor, R, zone), {}
+    try:
+        if not (F and all(k in F for k in ("o", "d", "n")) and objp and os.path.exists(objp)): raise ValueError(f"ohne Fassadenrahmen/objekt.json ({objp})")
+        if objp not in _KAMS: _KAMS[objp] = FW.kameras_kdateien(objp)
+        kams, bl, ml = _KAMS[objp]
+        if not kams: raise ValueError(f"keine Messkamera in den K-Dateien von {objp}")
+    except Exception as e:
+        print(f"  WARNUNG Fotowahl oeffnung_bauart {fid}: {type(e).__name__}: {e} - alter Weg (Laplace-Schaerfe im Ortho)"); return _schaerfe_alt(vor, R, zone), {}
+    u0, u1, z0, z1 = zone; v = float((F.get("messflaeche") or {}).get("versatz") or 0.0)
+    zf = FW.zone_fassade(F["o"], F["d"], F["n"], u0 - rand, u1 + rand, z0 - rand, z1 + rand, v - 0.5, v + 1.0, v)
+    r = FW.vorrat_waehlen([nm for nm, _ in vor], kams, zf, bl, ml, quelle=f"oeffnung_bauart {fid}", schaerfe_m_rel=FW.SCHAERFE_REL)   # Mehrheit je Zelle im 1-cm-Raster
+    if r["fehler"]: return _schaerfe_alt(vor, R, zone), {}
+    im_ = dict(vor)
+    return [(nm, im_[nm]) for nm in r["fotos"]], r["aus"]
 
 
 def _poly(mask, i0, j0, R, eps_px):
@@ -163,13 +194,13 @@ def gewaende_maske(lab, U, Z, bel, loch, m, c):
     return np.isin(lb, list(ids)) if ids else np.zeros_like(m)
 
 
-def messen(fein, fid, R, zone, art=None):
+def messen(fein, fid, R, zone, art=None, F_=None, objp=None):
     """Mehrfoto-Messung einer Oeffnung. -> dict(ok=True, loch, bogen, gewaende, fotos, ...) oder dict(ok=False, grund, fotos)."""
     import loch_gewaende as LG
     cv2 = _cv2(); u0, u1, z0, z1 = zone
     gu, gz = max(0.2, ZONE_WEIT * (u1 - u0)), max(0.2, ZONE_WEIT * (z1 - z0))     # Zone = Erkenner-/Schlitzkasten -> fuer das Loch etwas weiter (Bogen ueber dem Kasten)
     zx = [u0 - gu, u1 + gu, z0 - gz, z1 + gz]
-    F = fotos_waehlen(fein, fid, R, zone); J = []
+    F, fw_aus = fotos_fuer_oeffnung(fein, fid, R, zone, F_, objp); J = []
     for nm, im in F:
         erg = LG.loch_messen(im, R, zx, art=art)
         if "fehler" in erg: J.append(dict(foto=nm, fehler=erg["fehler"])); continue
@@ -181,7 +212,7 @@ def messen(fein, fid, R, zone, art=None):
     ok = [x for x in J if "erg" in x and x["m"].shape == next(y for y in J if "erg" in y)["m"].shape] if any("erg" in x for x in J) else []
     fotos = [x["foto"] for x in ok]
     if len(ok) < MEHRHEIT_MIN_FOTOS:
-        return dict(ok=False, grund=f"nur {len(ok)} Einzelfotos mit Loch+Gewaende (< {MEHRHEIT_MIN_FOTOS} fuer eine echte Mehrheit von {MIN_FOTOS}) von {len(F)} scharfen/deckenden", fotos=fotos,
+        return dict(ok=False, grund=f"nur {len(ok)} Einzelfotos mit Loch+Gewaende (< {MEHRHEIT_MIN_FOTOS} fuer eine echte Mehrheit von {MIN_FOTOS}) von {len(F)} scharfen/deckenden", fotos=fotos, fotowahl_aus=fw_aus,
                     fehler_je_foto={x["foto"]: x["fehler"] for x in J if "fehler" in x})
     n = len(ok); k = max(MIN_FOTOS, int(np.ceil(0.5 * n))); i0, j0 = ok[0]["i0"], ok[0]["j0"]; c = R.c
     M = sum(x["m"].astype(np.int32) for x in ok); G = sum(x["g"].astype(np.int32) for x in ok)
@@ -219,7 +250,7 @@ def messen(fein, fid, R, zone, art=None):
     nb, lb, sb, _ = cv2.connectedComponentsWithStats(gew.astype(np.uint8), 8)
     ring = cv2.dilate(loch.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)          # nur Teile, die das Loch beruehren (Gewaende), keine Nachbarbauteile
     gew = np.isin(lb, [q for q in range(1, nb) if (ring & (lb == q)).any()])
-    out = dict(ok=True, fotos=fotos, n_fotos=n, mehrheit=k, formen=formen, n_familie=n_fam,
+    out = dict(ok=True, fotos=fotos, fotowahl_aus=fw_aus, n_fotos=n, mehrheit=k, formen=formen, n_familie=n_fam,
                loch=dict(u0=round(lu0, 3), u1=round(lu1, 3), z0=round(lz0, 3), z1=round(lz1, 3), streuung=streu), bogen=bogen)
     if gew.sum() * c * c < 0.05: out["gewaende"] = None; out["gewaende_grund"] = f"Gewaende-Mehrheit {gew.sum() * c * c:.3f} m2 (< 0,05)"; return out
     voll = gew | cv2.dilate(loch.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
@@ -279,6 +310,7 @@ def eintrag_setzen(e, erg, druck_min):
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("fenster"); ap.add_argument("fein"); ap.add_argument("--nur"); ap.add_argument("--aus"); ap.add_argument("--bilder", action="store_true")
     ap.add_argument("--min_flaeche", type=float, default=0.05, help="m2: kleinere Loecher (Schlitze ohne Gewaende) bleiben, wie sie sind")
+    ap.add_argument("--objekt", help="objekt.json (Messkameras fuer die Fotowahl); Standard: neben dem Ordner der Fensterliste (<obj>/audit/fenster_auto.json)")
     a = ap.parse_args(argv)
     import loch_gewaende as LG
     aus = a.aus or os.path.dirname(os.path.abspath(a.fenster)); os.makedirs(aus, exist_ok=True)
@@ -288,6 +320,7 @@ def main(argv=None):
     schon = any(str((e.get("loch") or {}).get("quelle", "")).startswith("oeffnung_bauart") for F in J.values() if isinstance(F, dict) for e in (F.get("fenster") or []))
     if schon and os.path.exists(vor): print(f"Eingabe enthaelt schon oeffnung_bauart-Eintraege -> Vorlage {vor}", flush=True); J = json.load(open(vor))
     FF = {F["id"]: F for F in json.load(open(os.path.join(a.fein, "fassaden.json")))["fassaden"]}
+    objp = a.objekt or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.fenster))), "objekt.json")
     dmin = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
     bericht = {}; n_ok = 0
     for fid, F in J.items():
@@ -297,12 +330,12 @@ def main(argv=None):
             r = dict(zone=[round(e[q], 3) for q in ("u0", "u1", "z0", "z1")])
             if e.get("nische"): r["urteil"] = "uebersprungen: Fenster in Nische (nischen_fenster)"; br.append(r); continue
             if (e["u1"] - e["u0"]) * (e["z1"] - e["z0"]) < a.min_flaeche: r["urteil"] = "uebersprungen: kleiner als --min_flaeche"; br.append(r); continue
-            erg = messen(a.fein, fid, R, r["zone"], art=e.get("art"))
+            erg = messen(a.fein, fid, R, r["zone"], art=e.get("art"), F_=FF[fid], objp=objp)
             if not erg["ok"]:
-                r["urteil"] = "unveraendert: " + erg["grund"]; r["fotoauftrag"] = __import__("gestalt_quelle").fotoauftrag(f"Oeffnung {fid} u {e['u0']:.2f} z {e['z0']:.2f}", seite=fid); br.append(r); continue
+                r["urteil"] = "unveraendert: " + erg["grund"]; r["fotowahl_aus"] = erg.get("fotowahl_aus"); r["fotoauftrag"] = __import__("gestalt_quelle").fotoauftrag(f"Oeffnung {fid} u {e['u0']:.2f} z {e['z0']:.2f}", seite=fid); br.append(r); continue
             if a.bilder and erg.get("gewaende"): kontrollbild(a.fein, fid, R, erg, os.path.join(aus, f"oeffnung_bauart_{fid}_{ix}.jpg"))
             erg.pop("_masken", None); eintrag_setzen(e, erg, dmin); n_ok += 1
-            r.update(urteil="gemessen", loch=erg["loch"], bogen=erg["bogen"], fotos=erg["fotos"], formen=erg["formen"],
+            r.update(urteil="gemessen", loch=erg["loch"], bogen=erg["bogen"], fotos=erg["fotos"], fotowahl_aus=erg.get("fotowahl_aus"), formen=erg["formen"],
                      steine=len((erg.get("gewaende") or {}).get("steine") or []), gewaende_m2=(erg.get("gewaende") or {}).get("flaeche_m2"),
                      **({"steine_grund": erg["gewaende"]["steine_grund"]} if (erg.get("gewaende") or {}).get("steine_grund") else {}),
                      **({"schwellen_herleitung": erg["schwellen_herleitung"]} if erg.get("schwellen_herleitung") else {}))

@@ -65,7 +65,7 @@ for i, (cx_, cz_) in enumerate(((-6, 4), (6, 4), (0, 2), (-3, 8))):
     yy, xx = np.mgrid[0:H, 0:W].astype(float); d_ = np.stack([(xx - W / 2) / 1800, (yy - H / 2) / 1800, np.ones_like(xx)], -1) @ R
     P0_ = G["M"][0]; n_ = np.cross(G["e"][0], G["M"][-1] - G["M"][0]); lam = ((P0_ - C) @ n_) / (d_ @ n_); Pp = C + lam[..., None] * d_
     im = np.where(lam > 0, textur(Pp), 128).astype(np.uint8); pf = os.path.join(td, f"k{i}.png"); cv2.imwrite(pf, im); cams[f"k{i}"] = (c, pf)
-wahl = WB.fotos_waehlen(X, N, innen, cams, FOs, A_)
+wahl, _aus = WB.fotos_fuer_seite(G, X, N, innen, cams, FOs, A_); print("    Fotowahl raus:", _aus)
 pruef(len(wahl) == 4, f"alle 4 synthetischen Kameras sehen die Seite ({len(wahl)})")
 e = WB.seite_rechnen(G, cams, FOs, A_, td)
 img = cv2.imread(os.path.join(td, "wandbild_mn.png"), 0)[::-1].astype(float); soll = textur(X)

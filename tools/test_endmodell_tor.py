@@ -70,7 +70,7 @@ try:
     pruef(not any(z.startswith("korrektur") for z in nm) and not any("band_x5" in z for z in nm), "1f. ganze Wand (> halbe Hoehe) und nicht angenommener Haufen: keine Zone")
     pruef(Zn.get("band_f01_z172-176", {}).get("fassade") == "f01", "1g. Band mit Fassaden-Id -> Wandzone f01")
     pruef(all("." not in z for z in nm), "1h. Zonennamen ohne Punkt (Name = STL-Datei)")
-    F_ = ET.fotos_waehlen(od, dd, Zn); pruef(all(len(v) >= 3 for v in F_.values()) and F_["band_f01_z172-176"][0] == "foto5", "1i. Fotos je Zone (Wandzone: Fotos der Fassade, Rest reihum)")
+    F_ = ET.fotos_vorrat(od, dd, Zn); pruef(all(len(v) >= 3 for v in F_.values()) and F_["band_f01_z172-176"][0] == "foto5", "1i. Fotos je Zone (Wandzone: Fotos der Fassade, Rest reihum)")
 
     # 2. Gegenprobe Wolkenscheiben-Dach
     bp = os.path.join(od, "bestand", "endmodell_tor.json")

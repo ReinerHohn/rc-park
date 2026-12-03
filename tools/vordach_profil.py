@@ -24,6 +24,7 @@ import os as _os
 if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
 #   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import sys, os, json, argparse, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # 03.12.2026: tools/fotowahl.py (mit -I fehlt der Werkzeugordner im Pfad)
 
 C_GITTER = np.round(np.arange(-3.0, 6.01, 0.5), 2)          # Krummheit c (0 = gerade)
 ASYM_MIN = 0.2          # m: Traufenden links/rechts (traufenden) weichen um >= 0,2 m ab -> unsymmetrisch pruefen (darunter ~ 4 Schritte, Rauschen der Traufkante)
@@ -154,8 +155,10 @@ def traufenden(FO, hyp, q, Kb, weit=1.2, schritt=0.05, h=0.15, anteil=0.5):
     erg.update(links=links, rechts=rechts, s=round(float(np.clip(0.5 * (links + rechts), 0.0, weit)), 3)); return erg
 
 
-def fotos_waehlen(KA, welt, box_uzw, aussen, w_min, max_fotos, fdir, mindestabstand=1.5):
-    """Kameras vor der Fassade (w_C >= w_min), Vordach ganz im Bild, Blick nicht steiler als 55 Grad von unten; je Standort (mindestabstand m) nur ein Foto, groesste Abbildung zuerst."""
+def kameras_vorrat(KA, welt, box_uzw, aussen, w_min, fdir):
+    """GEOMETRISCHER VORRAT (bis 03.12.2026 Teil von 'fotos_waehlen'): Messvoraussetzungen der Silhouette - Foto vorhanden, Kamera vor der Fassade (w_C >= w_min),
+    Vordach-Kasten GANZ im Bild (Foto() schneidet ihn aus), Blick nicht steiler als BLICK_UNTEN_MAX von unten (sonst Untersicht statt Umriss), Kasten mindestens
+    BREITE_MIN_PX breit (Ausschnitt wird auf 700 px gebracht). -> Namen, groesste Abbildung zuerst. Die WAHL trifft tools/fotowahl.py (fotos_fuer_vordach)."""
     kand = []
     for nm, K in KA.items():
         if not os.path.exists(os.path.join(fdir, nm)): continue
@@ -166,15 +169,43 @@ def fotos_waehlen(KA, welt, box_uzw, aussen, w_min, max_fotos, fdir, mindestabst
         x = K["f"] * Xc[:, 0] / Xc[:, 2] + K["cx"]; y = K["f"] * Xc[:, 1] / Xc[:, 2] + K["cy"]
         if x.min() < 0 or y.min() < 0 or x.max() > K["W"] or y.max() > K["H"]: continue
         hoch = np.degrees(np.arctan2(X[:, 2].mean() - C[2], max(wC, 0.1)))
-        if hoch > 55: continue
-        kand.append((float(x.max() - x.min()), nm, C))
-    kand.sort(key=lambda k: -k[0]); gew = []
-    for b, nm, C in kand:
-        if b < 250: break
-        if any(np.linalg.norm(C - C2) < mindestabstand for _, _, C2 in gew): continue
-        gew.append((b, nm, C))
-        if len(gew) >= max_fotos: break
-    return [nm for _, nm, _ in gew]
+        if hoch > BLICK_UNTEN_MAX: continue
+        b = float(x.max() - x.min())
+        if b >= BREITE_MIN_PX: kand.append((b, nm))
+    return [nm for _, nm in sorted(kand, key=lambda k: (-k[0], k[1]))]
+
+
+BLICK_UNTEN_MAX = 55.0   # Grad: Blick von unten (bis 03.12. in fotos_waehlen)
+BREITE_MIN_PX = 250      # px: Vordach-Kasten im Foto mindestens so breit (bis 03.12. in fotos_waehlen)
+STANDORT_MIN_M = 1.5     # m: je Standort ein Foto (bis 03.12. 'mindestabstand' in fotos_waehlen, jetzt fotowahl standort_min_m)
+FOTOWAHL_AN = os.environ.get("RCPARK_VORDACH_FOTOWAHL", "1") != "0"
+
+
+def fotos_fuer_vordach(KA, welt, box_uzw, aussen, w_min, max_fotos, fdir, o, d, n, uzw_kasten, objektname=None, log=print):
+    """03.12.2026 EINE FOTOWAHL (tools/fotowahl.py, Waechter tools/test_eine_fotowahl.py): Vorrat (kameras_vorrat) -> fotowahl.vorrat_waehlen auf der
+    Vordach-Front (Zone u/z des Kastens, Ebene w = Galeriefront) mit Schaerfe relativ zum Satz, m/px (Raster der Stufe: Kastenbreite / BREITE_MIN_PX), Blick,
+    Stoermaske, je Standort ein Foto (STANDORT_MIN_M).
+    Vorher: groesste Abbildung zuerst, KEINE Schaerfe/Verdeckung. -> (namen, aus {name: Grund}). Schalter RCPARK_VORDACH_FOTOWAHL=0 = alter Weg (Vergleich)."""
+    import fotowahl as FW
+    vor = kameras_vorrat(KA, welt, box_uzw, aussen, w_min, fdir)
+    if not FOTOWAHL_AN:                                                    # alter Weg: groesste Abbildung zuerst, je Standort eins
+        gew = []
+        for nm in vor:
+            C = np.array(KA[nm]["C"], float)
+            if any(np.linalg.norm(C - np.array(KA[m]["C"], float)) < STANDORT_MIN_M for m in gew): continue
+            gew.append(nm)
+            if len(gew) >= max_fotos: break
+        return gew, {}
+    kams = {nm: FW.Kam.aus_kamjson(nm, KA[nm]) for nm in vor}
+    (u0, u1), (z0, z1), (w0, w1), w_ref = uzw_kasten
+    zone = FW.zone_fassade(o, d, n, u0, u1, z0, z1, w0, w1, w_ref)
+    r = FW.vorrat_waehlen(vor, kams, zone, FW.bild_lader(kams, lambda nm: os.path.join(fdir, nm)),
+                          FW.masken_lader(kams, objektname) if objektname else None, n=max_fotos, quelle="vordach_profil", standort_min_m=STANDORT_MIN_M,
+                          aufl_max_m=(u1 - u0) / BREITE_MIN_PX)
+    # 04.12.2026 (test_vordach_traufe rot: Kameras 22-48 m bei f 1600 = 1,7-3,0 cm/px, Kantenmass AUFLOESUNG_MAX_M 1,7 cm strich 3 von 4): die Stufe misst den
+    # Umriss im auf 700 px gebrachten Ausschnitt mit Toleranz ~0,15 m - ihr Rechenraster ist Kastenbreite / BREITE_MIN_PX (dieselbe Grenze wie im Vorrat).
+    if r["aus"]: log(f"  Fotowahl: {len(r['fotos'])} von {len(vor)} im Vorrat; raus: " + "; ".join(f"{k[-24:]} ({g})" for k, g in list(r["aus"].items())[:8]) + (" ..." if len(r["aus"]) > 8 else ""))
+    return r["fotos"], r["aus"]
 
 
 def kasten_oder_ersatz(g):
@@ -192,7 +223,7 @@ def kasten_oder_ersatz(g):
     return dict(u0=u0, u1=u1, breite=round(u1 - u0, 3), quelle="Ersatz: Galerie-Band des Ebenen-Sweeps (kein Kanten-Kasten)")
 
 
-def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print):
+def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=None):
     """Ein Vordach (Gruppe g der Fassade F aus vorbauten_auto.json mit kanten_mass.kasten und galerie.vordach) messen. dict oder None."""
     KM = g.get("kanten_mass") or {}; G = g.get("galerie") or {}; V = G.get("vordach"); Kb = kasten_oder_ersatz(g)
     if not (V and Kb): return None
@@ -205,10 +236,11 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print):
     aussen = lambda C: float((C[:2] - o) @ n)
     wf = ww + float(KM.get("ausladung", g["koerper"]["w_median"])); z_t, z_a = float(V["z_traufe"]), float(V["z_anschluss"])
     box = np.array([[u, z, w] for u in (Kb["u0"] - 1.0, Kb["u1"] + 1.0) for z in (z_t - 0.6, z_a + 0.8) for w in (ww, wf + 1.0)])
-    nm_ = fotos_waehlen(KA, welt, box, aussen, wf + 3.0, max_fotos, fdir)
+    nm_, fw_aus = fotos_fuer_vordach(KA, welt, box, aussen, wf + 3.0, max_fotos, fdir, o, d, n,
+                                        ((Kb["u0"] - 1.0, Kb["u1"] + 1.0), (z_t - 0.6, z_a + 0.8), (ww, wf + 1.0), wf), objektname, log)
     FO = [f_ for f_ in (Foto(nm, KA[nm], os.path.join(fdir, nm), welt, box) for nm in nm_) if f_.ok]
     log(f"  Fotos gewaehlt {len(nm_)}, mit Kanten {len(FO)}: {', '.join(f_.name[-20:] for f_ in FO)}")
-    if len(FO) < min_fotos: return dict(belegt=False, grund=f"nur {len(FO)} Fotos", fotos=[f_.name for f_ in FO])
+    if len(FO) < min_fotos: return dict(belegt=False, grund=f"nur {len(FO)} Fotos", fotos=[f_.name for f_ in FO], fotowahl_aus=fw_aus)
     # Koordinatenabstieg ueber alle Groessen (Startwerte = Sweep/Kanten: Traufe, Anschluss, Front); Guete = Summe Silhouettenkontrast ueber alle Fotos
     # 22.11.2026: Traufe bis 1,5 m vor die Galeriefront / 1,2 m seitlich (vorher 0,8 m: Schranke knapp ueber dem Befund), Traufhoehe +-0,6 m um das Sweep-Band
     B = dict(w_t=np.round(np.arange(wf, wf + 1.51, 0.05), 3), z_t=np.round(np.arange(z_t - 0.6, z_t + 0.61, 0.05), 3), s=np.round(np.arange(0.0, 1.21, 0.05), 3),
@@ -308,7 +340,7 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print):
     t = np.linspace(0, 1, 13); prof = [[round(float(w_t - x * A), 3), round(float(z_t + (z_a - z_t) * g_profil(x, c_b)), 3)] for x in t]
     return dict(id=F.get("id"), u0=round(u0, 3), u1=round(u1, 3), w_wand=ww, w_t=round(float(w_t), 3), z_t=round(z_t, 3), z_a=round(z_a, 3), c=c_b, As=As_b, As_r=As_r_b, unsymmetrisch=bool(asym), guete_symmetrisch=(None if g_sym is None else round(g_sym, 3)), familie=fam if belegt else "gerade",
                 familie_gemessen=fam, fotos_familie=n_fam, fotos=[f_.name for f_ in FO], guete=round(g_b, 3), guete_gerade=round(gerade, 3),
-                je_foto=je, profil=prof, belegt=belegt, ueberstand_seitlich=s_, kasten_quelle=Kb.get("quelle"), front=round(wf, 3), ueberstand_front=round(float(w_t - wf), 3), guete_traufe=round(g_tr, 3), am_suchrand=am_rand,
+                je_foto=je, fotowahl_aus=fw_aus, profil=prof, belegt=belegt, ueberstand_seitlich=s_, kasten_quelle=Kb.get("quelle"), front=round(wf, 3), ueberstand_front=round(float(w_t - wf), 3), guete_traufe=round(g_tr, 3), am_suchrand=am_rand,
                 traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), quelle="Traufkante je 0,1 m, Median ueber die Fotos; " + ("links/rechts getrennt gebaut (unsymmetrisch, 30.11.)" if asym else "s = Mittel links/rechts (Vordach symmetrisch gebaut)")), sweep=dict(z_traufe=float(V["z_traufe"]), z_anschluss=float(V["z_anschluss"])),
                 annahme=("" if belegt else f"Familie nicht von >= {min_fotos} Fotos belegt -> gerade; ") + "Seitenflaechen mit demselben Profil wie die Front (auf As skaliert); Ziegel glatt (Reihen < 0,8 mm im Druck); Eckzier (Spitzen) nicht gebaut"), FO
 
@@ -334,7 +366,7 @@ def main():
     aus = a.aus or os.path.join(od, "audit", "vordach_profil.json"); E = []
     for F in json.load(open(vj)).get("fassaden", []):
         for gi, g in enumerate(F.get("gruppen", [])):
-            print(f"Fassade {F.get('id')} Gruppe {gi}:"); r = messen(F, g, KA, fdir, a.max_fotos, a.min_fotos)
+            print(f"Fassade {F.get('id')} Gruppe {gi}:"); r = messen(F, g, KA, fdir, a.max_fotos, a.min_fotos, objektname=os.path.basename(od))
             if r is None: print("  kein Vordach (galerie.vordach oder Kasten/Galerie-Breite fehlen)"); continue
             if isinstance(r, dict): E.append(dict(id=F.get("id"), gruppe=gi, **r)); continue
             erg, FO = r; erg["gruppe"] = gi; E.append(erg); kontrollbild(aus[:-5] + ".jpg", erg, FO)

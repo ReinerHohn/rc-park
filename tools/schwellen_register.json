@@ -1821,6 +1821,18 @@
    "beleg": "Druckgrenze 0,8 mm bei 1:87 (CLAUDE.md Feindetail-Mindestmass)",
    "wirkung": "flachere Balkenkoepfe werden nicht gebaut"
   },
+  "tools/vordach_profil.py:BLICK_UNTEN_MAX": {
+   "klasse": "B",
+   "wert": 55.0,
+   "beleg": "Bestand: bis 03.12.2026 derselbe Wert als Zahl in vordach_profil.fotos_waehlen (Blick von unten > 55 Grad -> Vordach-Silhouette verdeckt sich selbst); 04.12. nur in den Modulkopf gezogen (Umstellung auf tools/fotowahl.py), Wert unveraendert",
+   "wirkung": "nur geometrischer Vorrat; die Wahl trifft fotowahl.vorrat_waehlen"
+  },
+  "tools/vordach_profil.py:STANDORT_MIN_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "Bestand: bis 03.12.2026 'mindestabstand' 1,5 m in vordach_profil.fotos_waehlen (Serienbilder vom selben Standort = eine Stimme); 04.12. an fotowahl standort_min_m uebergeben, Wert unveraendert",
+   "wirkung": "je Standort nur das bestgerangte Foto in der Silhouetten-Mehrheit"
+  },
   "tools/vordach_profil.py:ASYM_MIN": {
    "klasse": "B",
    "wert": 0.2,

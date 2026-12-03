@@ -15,9 +15,18 @@ nahm die Fotos aus bauteil_korrektur.fotos_fuer_zone (nur Geometrie): das stark 
   schaerfe Unschaerfe in Fotopixeln (Gradient vor/nach Probe-Glaettung im entzerrten Zonenbild, schlechteste Richtung, schaerfe()), RELATIV zum
           Fotosatz: Median / unschaerfe_px >= SCHAERFE_REL (verwackelt/unscharf raus, auch wenn nah); Rang nach unschaerfe_m (Meter)
 Reihenfolge der guten Fotos: Rangsumme (fein aufgeloest, scharf, frontal), Name als Gleichstand. Ergebnis: geordnete Liste + Grund je ausgeschlossenem Foto.
+03.12.2026 (Umstellung endmodell_tor/vordach_profil/oeffnung_bauart/dach_wandbild, Waechter test_eine_fotowahl): generisch ergaenzt, was die alten Wahlen hatten
+und hier fehlte - (a) aufl_max_m: Rechenraster der Stufe (Dachwandbild 4 cm statt Kantenmass 1,7 cm), (b) standort_min_m: je Standort nur das bestgerangte Foto
+(Serienbilder sind keine unabhaengigen Stimmen; vordach_profil 1,5 m), (b2) richtungen_min: beim Schnitt auf n_max die Blickrichtungen behalten, die
+rueckprojektion fuer ein Urteil verlangt (MIN_RICHTUNGEN), (b3) schaerfe_m_rel: Schaerfe in Metern relativ zum Satz (aus oeffnung_bauart: Laplace im
+Ortho = Meter; fuer Stufen, die Fotos in ein Raster verschmelzen), (c) Volumenzone zone_volumen (Kasten/Scheibe/Rundkoerper ohne Wandnormale: je Kamera die
+Ansicht von der Kamera, Blick = Hoehenwinkel), (d) Kam.aus_kdatei (Messkamera der K-Datei, flaeche_ortho-Rahmen), (e) vorrat_waehlen = Bruecke fuer Stufen mit
+geometrischem Vorrat (Fehler laut, dann alter Weg - Vorbild rueckrechnung_kette.fotowahl_filter).
 Aufruf (Bibliothek): fotowahl(kameras, zone, bild_laden, maske_laden=None) -> dict(gewaehlt, je_foto, ausgeschlossen, konstanten)
-Kamera: Kam (Lochkamera + k1 SIMPLE_RADIAL, Welt -> Originalpixel), Kam.aus_kamjson(name, eintrag kanten/kam.json, rms_px). Zone: zone_fassade(...).
-Test: tools/test_foto_suche.py (synthetisch). rc der Bibliothek: keiner (Ausnahmen nur bei kaputter Eingabe)."""
+  vorrat_waehlen(vorrat, kameras, zone, bild_laden, maske_laden, n, quelle) -> dict(fotos, aus {name: Grund}, fehler, je_foto)
+Kamera: Kam (Lochkamera + k1 SIMPLE_RADIAL, Welt -> Originalpixel), Kam.aus_kamjson(name, eintrag kanten/kam.json, rms_px), Kam.aus_kdatei(name, K-Datei 'kamera').
+Zone: zone_fassade(...), zone_achsen(...), zone_volumen(ecken).
+Test: tools/test_foto_suche.py, tools/test_fotowahl_stufen.py (synthetisch). rc der Bibliothek: keiner (Ausnahmen nur bei kaputter Eingabe)."""
 import os, sys, math
 import numpy as np
 
@@ -30,6 +39,7 @@ FREI_MIN = 0.5            # Mehrheit der Zonenproben frei laut Stoermaske (Regis
 SCHAERFE_REL = 0.5        # Unschaerfe unteres Quartil des Satzes / eigene Unschaerfe (px) >= 0,5 (Register: Klasse B, wie galerie_punkte.SCHAERFE_REL; echt 113432 s. Register)
 AUFLOESUNG_MAX_M = 0.017  # Meter je Pixel an der Zone (Register: Klasse B = 2 x rueckrechnung.SE_MAX_M)
 PROBEN = 9                # Zonenproben je Achse fuer sicht/frei
+SCHAERFE_MIN_PX = 48      # Schaerfe-Messfenster mindestens 48 Fotopixel je Richtung (Glaettung +-3 sigma = +-9 px Rand, >= 16 px Kern) (Register: Klasse A, Rechengroesse)
 
 
 # ------------------------------------------------------------------------------------------------ Zone + Kamera
@@ -44,6 +54,22 @@ def zone_achsen(O, eu, ez, en, u0, u1, z0, z1, w0=-0.5, w1=1.5, w_ref=0.0):
     """Zone mit beliebigen Welt-Achsen (Synthetik: z.B. eu = X, ez = Y, en = -Z zur Kamera)."""
     f = lambda v: np.asarray(v, float) / np.linalg.norm(v)
     return dict(O=np.asarray(O, float), eu=f(eu), ez=f(ez), en=f(en), u0=float(u0), u1=float(u1), z0=float(z0), z1=float(z1), w0=float(w0), w1=float(w1), w_ref=float(w_ref))
+
+
+def zone_volumen(ecken):
+    """VOLUMENZONE (Kasten, Grundriss-Scheibe, Rundkoerper - keine Wandnormale): ecken (k, 3) Welt. Je Kamera wird daraus die Ansicht VON DER KAMERA
+    (_zone_fuer): Ebene durch die Mitte, Normale waagrecht zur Kamera, u/z-Bereich = Ausdehnung der Ecken in dieser Ansicht. Blick = Hoehenwinkel."""
+    E = np.asarray(ecken, float).reshape(-1, 3)
+    return dict(volumen=True, ecken=E, mitte=E.mean(0))
+
+
+def _zone_fuer(k, zone):
+    """Zone, wie Kamera k sie sieht: Flaechenzone unveraendert, Volumenzone -> Ansichtsebene zur Kamera (siehe zone_volumen)."""
+    if not zone.get("volumen"): return zone
+    M = zone["mitte"]; h = k.C[:2] - M[:2]; nh = float(np.linalg.norm(h))
+    en = np.array([h[0] / nh, h[1] / nh, 0.0]) if nh > 1e-6 else np.array([1.0, 0.0, 0.0]); ez = np.array([0.0, 0.0, 1.0]); eu = np.cross(ez, en)
+    D = zone["ecken"] - M; u = D @ eu; z = D @ ez; w = D @ en
+    return dict(O=M, eu=eu, ez=ez, en=en, u0=float(u.min()), u1=float(u.max()), z0=float(z.min()), z1=float(z.max()), w0=float(w.min()), w1=float(w.max()), w_ref=0.0)
 
 
 def zone_punkte(zone, U, Z, W):
@@ -63,6 +89,16 @@ class Kam:
     def aus_kamjson(cls, name, k, rms_px=None, guete=None):
         p = k.get("params") or []
         return cls(name, k["Rn"], k["tn"], k["f"], k["cx"], k["cy"], k["W"], k["H"], k1=(p[3] if len(p) > 3 else 0.0), rms_px=rms_px, guete=guete)
+
+    @classmethod
+    def aus_kdatei(cls, name, c, rms_px=None, guete=None):
+        """Messkamera einer K-Datei (messprotokoll/K-<foto>.json 'kamera': rvec, t, f_px, cx, cy, k1, rahmen_verschiebung, bild) - derselbe Rahmen wie
+        flaeche_ortho.projektion: Xc = R (X + tr) + t = R X + (R tr + t). Bildgroesse aus 'bild' [W, H], sonst 2 cx x 2 cy."""
+        import cv2
+        R = cv2.Rodrigues(np.asarray(c["rvec"], float))[0]; tr = np.asarray(c.get("rahmen_verschiebung", [0, 0, 0]), float)
+        W, H = (c["bild"][0], c["bild"][1]) if c.get("bild") else (2 * c["cx"], 2 * c["cy"])
+        return cls(name, R, R @ tr + np.asarray(c["t"], float), c["f_px"], c["cx"], c["cy"], W, H, k1=float(c.get("k1") or 0.0),
+                   rms_px=c.get("rms_px") if rms_px is None else rms_px, guete=guete)
 
     def proj(self, X):
         """X (..., 3) -> (x, y, tiefe) im Originalfoto."""
@@ -128,6 +164,12 @@ def schaerfe(k, zone, bild, sigma_m):
     G1/G3), lagen fuer 113431/113432 bei 0,5-1,1 x Median = nicht trennbar; hier 4,9 / 5,7 px gegen Median 1,4 px."""
     import cv2
     g = float(geometrie(k, zone)["m_je_px"])
+    # 03.12.2026 (endmodell_tor Schwabentor: Gesims-Zonen 0,2 m hoch = 10-13 Fotopixel -> 'kein Bild/Ausschnitt', Zone fast ohne Fotos): Schaerfe ist eine
+    # Eigenschaft des Fotos an dieser Stelle -> schmale Zonen fuer die Messung symmetrisch auf mindestens SCHAERFE_MIN_PX Fotopixel erweitern.
+    zone = dict(zone)
+    for a0, a1 in (("u0", "u1"), ("z0", "z1")):
+        fehlt = SCHAERFE_MIN_PX * g - (zone[a1] - zone[a0])
+        if fehlt > 0: zone[a0] -= fehlt / 2; zone[a1] += fehlt / 2
     R, ok = entzerrt(k, zone, bild, g)
     if ok.mean() < SICHT_MIN * 0.5 or R.shape[0] < 16 or R.shape[1] < 16: return None
     R = np.where(ok, R, float(np.median(R[ok]))).astype(np.float32)
@@ -162,19 +204,25 @@ def frei_anteil(k, zone, maske):
 
 
 # ------------------------------------------------------------------------------------------------ Wahl
-def fotowahl(kameras, zone, bild_laden=None, maske_laden=None, n_max=None, schaerfe_rel=SCHAERFE_REL):
+def fotowahl(kameras, zone, bild_laden=None, maske_laden=None, n_max=None, schaerfe_rel=SCHAERFE_REL, aufl_max_m=None, standort_min_m=None, richtungen_min=None, schaerfe_m_rel=None):
     """kameras {name: Kam}; bild_laden(name) -> Graubild (Originalrahmen) oder None; maske_laden(name) -> bool Stoerer oder None.
+    aufl_max_m: Rechenraster der Stufe in m/px (Standard AUFLOESUNG_MAX_M = Kantenmass); standort_min_m: je Standort (Kamerazentren naeher als das) nur das
+    bestgerangte Foto (Standard aus); schaerfe_m_rel: zusaetzlich Unschaerfe in METERN relativ zum scharfen Quartil (Stufen, die Fotos in ein Raster
+    verschmelzen; Standard aus); richtungen_min: beim Schnitt auf n_max mindestens so viele Blickrichtungen behalten, wenn vorhanden (Standard aus).
+    zone: Flaechenzone (zone_fassade/zone_achsen) oder Volumenzone (zone_volumen).
     -> dict(gewaehlt [geordnet], je_foto {name: Kennzahlen}, ausgeschlossen {name: Grund}, konstanten)."""
     import kante_signiert as KS, rueckprojektion as RP
-    je, aus, kand = {}, {}, []
+    amax = AUFLOESUNG_MAX_M if aufl_max_m is None else float(aufl_max_m)
+    je, aus, kand, zk_ = {}, {}, [], {}
     for nm, k in kameras.items():
-        g = geometrie(k, zone); je[nm] = g
+        zk_[nm] = zk = _zone_fuer(k, zone)
+        g = geometrie(k, zk); je[nm] = g
         if g["sicht"] < SICHT_MIN: aus[nm] = f"Zone nicht im Bild (sicht {g['sicht']:.2f} < {SICHT_MIN})"; continue
         if g["blick_cos"] < KS.VERKUERZUNG_MIN: aus[nm] = f"zu schraeg (Blick {math.degrees(math.acos(max(-1, min(1, g['blick_cos'])))):.0f} Grad, cos < {KS.VERKUERZUNG_MIN})"; continue
-        if g["m_je_px"] > AUFLOESUNG_MAX_M: aus[nm] = f"zu fern ({100 * g['m_je_px']:.2f} cm/px > {100 * AUFLOESUNG_MAX_M:.1f})"; continue
+        if g["m_je_px"] > amax: aus[nm] = f"zu fern ({100 * g['m_je_px']:.2f} cm/px > {100 * amax:.1f})"; continue
         if g["kamera_m"] is not None and g["kamera_m"] > RP.KAMERA_MAX_M: aus[nm] = f"Kamera-Lage ungenau ({g['kamera_m']:.3f} m > {RP.KAMERA_MAX_M:.3f})"; continue
         if maske_laden is not None:
-            fr = frei_anteil(k, zone, maske_laden(nm)); g["frei"] = fr
+            fr = frei_anteil(k, zk, maske_laden(nm)); g["frei"] = fr
             if fr is not None and fr < FREI_MIN: aus[nm] = f"verdeckt laut Stoermaske (frei {fr:.2f} < {FREI_MIN})"; continue
             if fr is None: g["frei_beleg"] = "ohne Maske"
         kand.append(nm)
@@ -182,8 +230,8 @@ def fotowahl(kameras, zone, bild_laden=None, maske_laden=None, n_max=None, schae
         sig = 3.0 * float(max(je[n]["m_je_px"] for n in kand))        # Probe-Glaettung: 3 Pixel des groebsten Fotos im Satz (aus den Daten; Rechengroesse)
         for nm in list(kand):
             b = bild_laden(nm)
-            s = schaerfe(kameras[nm], zone, b, sig) if b is not None else None
-            if s is None: aus[nm] = "kein Bild/Ausschnitt"; kand.remove(nm); continue
+            s = schaerfe(kameras[nm], zk_[nm], b, sig) if b is not None else None
+            if s is None: aus[nm] = "kein Bild" if b is None else "Schaerfe nicht messbar (Ausschnitt zu klein oder ohne Kanten)"; kand.remove(nm); continue
             je[nm].update(s)
         if kand:
             # Bezug = scharfe Haelfte des Satzes (unteres Quartil der Unschaerfe), nicht Median: echt 03.12. Durchfahrt f00 - mit 30 Kandidaten (viele
@@ -192,12 +240,104 @@ def fotowahl(kameras, zone, bild_laden=None, maske_laden=None, n_max=None, schae
             for nm in list(kand):
                 r = med / max(je[nm]["unschaerfe_px"], 1e-6); je[nm]["schaerfe_rel"] = round(r, 3)
                 if r < schaerfe_rel: aus[nm] = f"unscharf/verwackelt (Unschaerfe {je[nm]['unschaerfe_px']:.1f} px = {1 / r:.1f} x scharfes Quartil {med:.1f} px)"; kand.remove(nm)
+        if kand and schaerfe_m_rel:
+            # 03.12.2026 (aus oeffnung_bauart: Laplace-Schaerfe im ORTHO relativ zum besten = Schaerfe in METERN; Schwabentor fenster f01#3: scharfe, aber
+            # grob aufgeloeste Fotos mit 1,2-1,6 cm Unschaerfe gegen 0,4-0,6 cm der Nahfotos): Stufen, die Fotos in EIN Raster verschmelzen (Mehrheit je
+            # Zelle, Median-Wandbild), verlieren mit doppelt so weichen Fotos die Kante. Bezug wieder das scharfe Quartil, jetzt in Metern.
+            mm = float(np.percentile([je[n]["unschaerfe_m"] for n in kand], 25))
+            for nm in list(kand):
+                r = mm / max(je[nm]["unschaerfe_m"], 1e-9); je[nm]["schaerfe_m_rel"] = round(r, 3)
+                if r < schaerfe_m_rel: aus[nm] = f"zu weich in Metern (Unschaerfe {100 * je[nm]['unschaerfe_m']:.2f} cm = {1 / r:.1f} x scharfes Quartil {100 * mm:.2f} cm; grob aufgeloest/fern)"; kand.remove(nm)
     rang = lambda key, rev: {n: i for i, n in enumerate(sorted(kand, key=lambda n: ((-1 if rev else 1) * (je[n].get(key) or 0.0), n)))}
     ra, rs, rb = rang("m_je_px", False), rang("unschaerfe_m", False), rang("blick_cos", True)
     gew = sorted(kand, key=lambda n: (ra[n] + rs[n] + rb[n], n))
+    if standort_min_m:
+        # 03.12.2026 (aus vordach_profil.fotos_waehlen, generisch): Serienbilder vom selben Standort sehen dieselben Kanten mit demselben Fehler -> eine Stimme
+        bleibt = []
+        for n in gew:
+            nah = next((m for m in bleibt if float(np.linalg.norm(kameras[n].C - kameras[m].C)) < standort_min_m), None)
+            if nah is not None: aus[n] = f"gleicher Standort wie {nah} ({float(np.linalg.norm(kameras[n].C - kameras[nah].C)):.1f} m < {standort_min_m})"
+            else: bleibt.append(n)
+        gew = bleibt
+    if richtungen_min and n_max and len(gew) > n_max:
+        # 03.12.2026 (endmodell_tor Schwabentor fenster_f04_z98-105: die 8 bestgerangten Fotos aus 2 Blickrichtungen -> rueckprojektion 'kein Urteil'
+        # (< MIN_RICHTUNGEN), obwohl der Vorrat mehr Richtungen hatte): vor dem Schnitt auf n_max das beste Foto jeder neuen Richtung nach vorn,
+        # bis richtungen_min Richtungen (Azimut der Kamera von der Zonenmitte, Gruppen >= rueckprojektion.RICHTUNG_GRAD wie rueckprojektion.richtungen).
+        def _az(n):
+            zk = zk_[n]; M = zk["O"] + 0.5 * (zk["u0"] + zk["u1"]) * zk["eu"] + 0.5 * (zk["z0"] + zk["z1"]) * zk["ez"]; v = kameras[n].C - M
+            return math.degrees(math.atan2(float(v[1]), float(v[0]))) % 360.0
+        gr, vorne = [], []
+        for n in gew:
+            if len(gr) >= richtungen_min: break
+            a_ = _az(n)
+            if all(min(abs(a_ - g_), 360 - abs(a_ - g_)) >= RP.RICHTUNG_GRAD for g_ in gr): gr.append(a_); vorne.append(n)
+        gew = vorne + [n for n in gew if n not in vorne]
     if n_max:
         for n in gew[n_max:]: aus[n] = f"Rang {gew.index(n) + 1} > n_max {n_max}"
         gew = gew[:n_max]
     return dict(gewaehlt=gew, je_foto=je, ausgeschlossen=aus, genug=len(gew) >= MIN_FOTOS,
-                konstanten=dict(SICHT_MIN=SICHT_MIN, FREI_MIN=FREI_MIN, SCHAERFE_REL=schaerfe_rel, AUFLOESUNG_MAX_M=AUFLOESUNG_MAX_M,
-                                VERKUERZUNG_MIN=KS.VERKUERZUNG_MIN, KAMERA_MAX_M=RP.KAMERA_MAX_M, MIN_FOTOS=MIN_FOTOS))
+                konstanten=dict(SICHT_MIN=SICHT_MIN, FREI_MIN=FREI_MIN, SCHAERFE_REL=schaerfe_rel, AUFLOESUNG_MAX_M=amax,
+                                VERKUERZUNG_MIN=KS.VERKUERZUNG_MIN, KAMERA_MAX_M=RP.KAMERA_MAX_M, MIN_FOTOS=MIN_FOTOS, STANDORT_MIN_M=standort_min_m, RICHTUNGEN_MIN=richtungen_min, SCHAERFE_M_REL=schaerfe_m_rel))
+
+
+# ------------------------------------------------------------------------------------------------ Bruecke fuer Stufen mit geometrischem Vorrat
+def kameras_kdateien(objp, namen=None):
+    """({name: Kam}, bild_laden, maske_laden) aus den MESSKAMERAS der K-Dateien (messprotokoll/K-<foto>.json 'kamera' mit rvec) - dieselbe Kamera, mit der
+    teil_fotoform/flaeche_ortho messen. 03.12.2026: endmodell_tor misst mit K-Dateien; 96 von 408 Vorratsfotos (Schwabentor) fehlten in kanten/kam.json
+    (z. B. dl_openverse__ov_0035) und waeren sonst als 'keine Kamera' gestrichen worden. Bild: fotos_dir/<foto>.* oder kamera.bild_datei (pfade.foto_aus_k)."""
+    import json, glob, pfade as PF
+    od = os.path.dirname(os.path.abspath(objp)); obj = json.load(open(objp)); root = os.path.dirname(os.path.dirname(od))
+    fd = os.path.join(root, obj.get("fotos_dir", "")); kams, pfad = {}, {}
+    for p in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
+        n = os.path.basename(p)[2:-5]
+        if namen is not None and n not in namen: continue
+        try: c = json.load(open(p)).get("kamera")
+        except (OSError, ValueError): continue
+        if not (isinstance(c, dict) and "rvec" in c and "f_px" in c): continue
+        kams[n] = Kam.aus_kdatei(n, c, guete=(c.get("sfm_guete") or {}).get("klasse") if isinstance(c.get("sfm_guete"), dict) else None)
+        pfad[n] = (glob.glob(os.path.join(fd, n + ".*")) or PF.foto_aus_k(c) or [None])[0]
+    return kams, bild_lader(kams, lambda n: pfad.get(n)), masken_lader(kams, os.path.basename(od))
+
+
+def bild_lader(kameras, pfad_von, cache_max=24):
+    """bild_laden(name) fuer fotowahl: Graubild aus pfad_von(name) (None = kein Bild), auf die Kamera-Bildgroesse W x H gebracht, kleiner Zwischenspeicher."""
+    import cv2
+    cache = {}
+    def laden(n):
+        if n in cache: return cache[n]
+        p = pfad_von(n); b = cv2.imread(p, cv2.IMREAD_GRAYSCALE) if p and os.path.exists(p) else None
+        k = kameras.get(n)
+        if b is not None and k is not None and (b.shape[1], b.shape[0]) != (k.W, k.H): b = cv2.resize(b, (k.W, k.H), interpolation=cv2.INTER_AREA)
+        if len(cache) >= cache_max: cache.pop(next(iter(cache)))
+        cache[n] = b; return b
+    return laden
+
+
+def masken_lader(kameras, objektname, schluessel=lambda n: os.path.splitext(n)[0]):
+    """maske_laden(name) fuer fotowahl: Stoermaske aus dem Cache von tools/foto_stoermaske.py (<cache>/stoermaske/<objekt>/roh/<foto>.png, 0 = Stoerer)
+    -> bool True = Stoerer im Kamerarahmen, None ohne Maske. Gleiche Quelle wie foto_suche.kameras_objekt."""
+    import cv2, pfade as PF
+    sm = os.path.join(PF.cache_ordner("stoermaske"), objektname, "roh")
+    def laden(n):
+        p = os.path.join(sm, schluessel(n) + ".png"); k = kameras.get(n)
+        m = cv2.imread(p, cv2.IMREAD_GRAYSCALE) if os.path.exists(p) else None
+        if m is None or k is None: return None
+        if (m.shape[1], m.shape[0]) != (k.W, k.H): m = cv2.resize(m, (k.W, k.H), interpolation=cv2.INTER_NEAREST)
+        return m == 0
+    return laden
+
+
+def vorrat_waehlen(vorrat, kameras, zone, bild_laden=None, maske_laden=None, n=None, quelle="", **kw):
+    """BRUECKE fuer Stufen, die einen geometrischen VORRAT haben (Fotos dieser Fassade, Kameras vor der Wand, Einzelfoto-Orthos): die Entscheidung
+    (sicht, Blick, m/px, Kamera-Lage, Stoermaske, Schaerfe relativ zum Satz, Standort) faellt HIER. Fotos ohne Kamera kann die Fotowahl nicht beurteilen
+    -> ausgeschlossen mit Grund. Fehler in der Fotowahl -> laute WARNUNG und alter Weg (vorrat[:n]), nie still (Vorbild rueckrechnung_kette.fotowahl_filter).
+    -> dict(fotos [Rang der Fotowahl], aus {name: Grund}, fehler None|str, je_foto, genug)."""
+    vorrat = list(vorrat)
+    try:
+        r = fotowahl({f: kameras[f] for f in vorrat if f in kameras}, zone, bild_laden, maske_laden, n_max=n, **kw)
+    except Exception as e:
+        print(f"  WARNUNG Fotowahl {quelle} fehlgeschlagen ({type(e).__name__}: {e}) - alter Weg (Vorrat der Stufe, {len(vorrat[:n] if n else vorrat)} Fotos)", flush=True)
+        return dict(fotos=vorrat[:n] if n else vorrat, aus={}, fehler=f"{type(e).__name__}: {e}", je_foto={}, genug=None)
+    aus = {f: g for f, g in r["ausgeschlossen"].items()}
+    aus.update({f: "keine Kamera (kam.json/K-Datei) - Fotowahl kann das Foto nicht beurteilen" for f in vorrat if f not in kameras})
+    return dict(fotos=r["gewaehlt"], aus=aus, fehler=None, je_foto=r["je_foto"], genug=r["genug"])
