@@ -14,6 +14,7 @@ GUTE FOTOS: Stoermaske (teil_fotoform schliesst verdeckte Teil-Foto-Paare schon 
 TOLERANZ aus der Foto-Streuung: K x 1,4826 x MAD / sqrt(n) der Werte ueber die guten Fotos (kein fester Wert).
 URTEIL je Bauteil (bauteil()):  'erfunden' = Median erfunden - Toleranz > 1 - PRAEZ_SOLL (Sollwert vorbau_fototor praez_min 0,5);
   'fehlt' / 'erfunden' auch, wenn der Wert unter allen Bauteilen DESSELBEN Modells ein Ausreisser ist (Median + K_AUSREISSER x 1,4826 x MAD, ausreisser());
+  grobes 'fehlt' nur, wo das Modell Grobkanten erzeugen kann (grob_faehigkeit, GROB_FEIN_MIN), an flachem Relief urteilt die Feinmessung (03.12.2026);
   'zu klein' / 'zu gross' aus kante_signiert (gleiche Fotos). 'kein Urteil' bei < MIN_FOTOS guten Fotos oder < MIN_RICHTUNGEN Richtungen.
 GEPAART (gepaart()): zwei Modelle/Varianten/Bestand auf GLEICHEM Fotosatz (Schnitt), je Foto d = neu - alt (F1, fehlt, erfunden), Mittel + SE;
   Nullkontrolle = Streuung des alten Werts / sqrt(n) x K (wie bisher bestand_tor). 'schlechter' nur, wenn d_F1 < -max(K x SE, Nullrauschen).
@@ -36,6 +37,13 @@ K_AUSREISSER = 2.0      # Ausreisser unter den Bauteilen desselben Modells: Medi
 
 
 KAMERA_MAX_M = DRUCK_MIN_M   # 03.12.2026: Lagefehler der Kamera am Teil (teil_fotoform 'kamera_m' = Anker-/Reprojektions-RMS x Meter je Pixel) darueber -> Foto zaehlt nicht
+# 03.12.2026 GROBKANTEN-FAEHIGKEIT (Kombi-Pod: V3-Uhr 'fehlt', Doku kanten-messen/schleife-synthetik-realitaet.md "Uhr fehlt am richtigen Modell"):
+# Die grobe Modellkantenkarte (foto_diff.normalenkanten: Knick > 25 Grad ueber 2 Arbeitspixel oder Tiefensprung > 0,25 m) zeichnet flaches Relief
+# (Ziffern, Zeiger, Ortsteine, Gesimsprofil wenige cm) NICHT - auch am richtigen Modell ist dort recall grob ~0 ('fehlt' 0,75-0,94 an V3).
+# Grobes 'fehlt' ist nur ein Urteil, wo das Modell eine messbare Grobkante erzeugen kann: Median ueber die guten Fotos von mk_px / mkf_px
+# (Grob- zu Feinkantenpixel des MODELLS in derselben Zone) >= GROB_FEIN_MIN. Sonst urteilt die Feinmessung (1 - recall_f, Ausreisser unter den
+# Feinwerten aller Zonen) oder 'kein Urteil' mit Grund. Gemessen (r12/Kombi, V3 + 1129a): 3D-Zonen 1,9-9,7, flaches Relief 0,08-0,95.
+GROB_FEIN_MIN = 1.0
 
 
 def kamera_zu_ungenau(v):
@@ -258,6 +266,7 @@ def bauteil(je, fotos=None, null=None, m=1):
     out.update(fehlt=round(fe, 4), erfunden=round(er, 4), f1=round(f1, 4), praez=round(1 - er, 4), toleranz=dict(fehlt=round(tf, 4), erfunden=round(te, 4)),
                je_foto={f: dict(fehlt=round(float(a), 4), erfunden=round(float(b), 4)) for f, (a, b, _) in zip(gut, W)})
     if ri is None: out["hinweis"] = "Blickrichtungen unbekannt (Bericht ohne Feld 'blick') - nicht gezaehlt"
+    grob_faehigkeit(out, je, gut)
     # 29.11.2026 (Pruefsatz umriss_auto_2: ortsteine_f03 Praezision gute Fotos 0,422 < 0,5, mit abgezogener Toleranz 0,15 aber 'belegt' - das alte Tor fand ihn):
     # Befund nach der PUNKTSCHAETZUNG gegen den Sollwert; 'sicher' nur, wenn auch die Toleranz jenseits liegt (Feld erfunden_sicher)
     # 30.11.2026: Einzelteil einer Gruppe (m > 1) = m gleichzeitige Tests -> Befund nur, wenn er mit k_familie(m) gesichert ist (Fehlerrate je Gruppe)
@@ -294,16 +303,43 @@ def bauteil(je, fotos=None, null=None, m=1):
     return out
 
 
+def grob_faehigkeit(out, je, gut):
+    """In place: Felder grob_fein (Median mk_px/mkf_px ueber die guten Fotos), grob_faehig (>= GROB_FEIN_MIN; None = Bericht ohne Feinkanten,
+    dann wie bisher), fehlt_fein (Median 1 - recall_f, mind. MIN_FOTOS gute Fotos mit Feinmessung) + toleranz.fehlt_fein, und den Grund, wenn das grobe
+    'fehlt' hier kein Urteil ist (GROB_FEIN_MIN oben)."""
+    q = [float(je[f]["mk_px"]) / float(je[f]["mkf_px"]) for f in gut if je[f].get("mkf_px") and je[f].get("mk_px") is not None]
+    ff = [1.0 - float(je[f]["recall_f"]) for f in gut if je[f].get("recall_f") is not None]
+    if len(ff) >= MIN_FOTOS:
+        out["fehlt_fein"] = round(float(np.median(ff)), 4); out.setdefault("toleranz", {})["fehlt_fein"] = round(toleranz(ff), 4)
+    if not q: out["grob_faehig"] = None; return out
+    r = float(np.median(q)); out["grob_fein"] = round(r, 3); out["grob_faehig"] = bool(r >= GROB_FEIN_MIN)
+    if not out["grob_faehig"]:
+        out["fehlt_grob_kein_urteil"] = (f"Modell zeichnet hier kaum Grobkanten (Median mk_px/mkf_px {r:.2f} < {GROB_FEIN_MIN}: flaches Relief unter der "
+                                         f"Grobkarte) - grobes 'fehlt' ist kein Urteil; " +
+                                         ("Feinmessung urteilt (fehlt_fein)" if "fehlt_fein" in out else f"keine Feinmessung in >= {MIN_FOTOS} guten Fotos -> kein Urteil 'fehlt'"))
+    return out
+
+
 def ausreisser(U, k=K_AUSREISSER):
     """U {zone: bauteil()-Ergebnis} desselben Modells -> in place: Befund 'fehlt'/'erfunden', wenn der Wert - Toleranz ueber Median + k x 1,4826 x MAD aller
-    beurteilten Bauteile liegt. Liefert die Schwellen."""
+    beurteilten Bauteile liegt. Liefert die Schwellen.
+    03.12.2026 'fehlt' je Massstab: grob nur unter den grob-faehigen Zonen (grob_faehig nicht False); Zonen mit grob_faehig False urteilt die
+    Feinmessung (fehlt_fein gegen Median + k x 1,4826 x MAD der Feinwerte ALLER Zonen mit Feinmessung) - nie ein grobes 'fehlt' an flachem Relief."""
     sch = {}
     for q in ("fehlt", "erfunden"):
-        x = np.array([e[q] for e in U.values() if e.get(q) is not None])
+        ok = (lambda e: e.get("grob_faehig") is not False) if q == "fehlt" else (lambda e: True)
+        x = np.array([e[q] for e in U.values() if e.get(q) is not None and ok(e)])
         if len(x) < 3: sch[q] = None; continue
         med = float(np.median(x)); s = med + k * 1.4826 * float(np.median(np.abs(x - med))); sch[q] = round(s, 4)
         for e in U.values():
-            if e.get(q) is not None and e[q] - e["toleranz"][q] > s and q not in e["befunde"]: e["befunde"].append(q)
+            if e.get(q) is not None and ok(e) and e[q] - e["toleranz"][q] > s and q not in e["befunde"]: e["befunde"].append(q)
+    x = np.array([e["fehlt_fein"] for e in U.values() if e.get("fehlt_fein") is not None])
+    if len(x) < 3: sch["fehlt_fein"] = None; return sch
+    med = float(np.median(x)); s = med + k * 1.4826 * float(np.median(np.abs(x - med))); sch["fehlt_fein"] = round(s, 4)
+    for e in U.values():
+        if e.get("grob_faehig") is False and e.get("fehlt_fein") is not None:
+            e["fehlt_fein_schwelle"] = round(s, 4)
+            if e["fehlt_fein"] - e["toleranz"]["fehlt_fein"] > s and "fehlt" not in e["befunde"]: e["befunde"].append("fehlt")
     return sch
 
 

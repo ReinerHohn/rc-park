@@ -469,3 +469,66 @@ Frage: Warum sagt die Synthetik 29-57 % Treffer voraus, echt sind es 91 % (10/11
   Die eigene Wolke verdeckt weniger Flaeche, aber in doppelt so vielen Teil-Foto-Paaren.
 - Urteil: Rueckschritt (10 -> 9/11). Wolken-Zweig worktree-agent-a59a0b1c5d5f2d380 NICHT mergen; Ursache-Agent (umriss_auto_1 + Uhr 'fehlt').
   Verkuerzung allein: in r12 an = aus, im Kombi an besser (3 statt 4 falsch) -> Standard "an" moeglich, aber erst mit eigenem Schnelltest.
+
+## Ursache Kombi-Rueckschritt: Uhr 'fehlt' an V3 + umriss_auto_1 verfehlt (03.12. nachts, Agent, Zweig worktree-agent-a74c7c0f9728b0d89)
+Daten, Skripte, Bilder: `/media/oem/rcdaten/tmp/kombi_0312/ursache_0312/` (tausch.py = Tauschtest ohne Neumessung, diag_verd*.py = Verdeckungsdiagnose
+mit dem Kombi-Code, lauf.sh = Pruefsatz alt/neu, alle 14 Varianten in alle_alt.txt / alle_neu.txt, Kontrollbild kontrolle_uhr_ortstein.jpg).
+- Tauschtest (nur Urteil, gespeicherte Messungen):
+  - Nur gemeinsame Zonen (163 statt 245/242): Kombi bleibt 9/11, Uhr-Falschmeldungen bleiben. Die Zonenzahl ist NICHT die Ursache.
+    (Die Einzelteil-Zonen unterscheiden sich trotz `--zonen_fest`: 240 gegen 237, andere Kaesten. zonen.json ist byte-gleich.)
+  - r12 nur mit den Teil-Foto-Paaren, die Kombi auch hat: kein neues Uhr-'fehlt'. Die Fotomenge allein ist es auch nicht.
+    Entscheidend sind die PIXEL innerhalb der verbliebenen Fotos (Wolke verdeckt Teile des Teils).
+- Uhr 'fehlt' an V3 - Ursache-Klasse GROBES 'fehlt' AN FLACHEM RELIEF:
+  - Das 'fehlt' kommt aus `rueckprojektion.ausreisser` (1 - recall grob, Median + 2 x 1,4826 x MAD ueber die Gruppenzonen).
+  - Die grobe Modellkarte (`foto_diff.normalenkanten`: Knick > 25 Grad, Sprung > 0,25 m, Glaettung wie die Fotokanten) zeichnet
+    Ziffern/Zeiger/Ortsteine nicht. Beispiel uhr_f01_3, Foto commons_orig2__190: mk_px 59, fk_px 6628, die Feinkarte des Modells hat 6050 px
+    und deckt die Ziffern (recall_f 0,52). Bild: Kontrollbild links/Mitte.
+  - Warum erst im Kombi: In r12 trugen die streifend gesehenen Nahfotos eigen__eigen__IMG_20261123_15343x die Uhr f01 mit recall 1,0
+    (fk 1000-1600 px, fast nichts zu finden). Die eigene Wolke verdeckt diese Splitter (Diagnose = Pod-Zahl: Foto 153433 460 von 687 px verdeckt).
+    Im Bild liegt die Uhr dort hinter der Traufkante. Die Verdeckung ist hier richtig, sie nimmt nur falsche Belege weg.
+  - Dazu sinkt die Vergleichsverteilung: Kombi hat an V3 12 statt 14 Gruppenzonen mit Urteil (fenster_tuer_f04/_3 ohne Urteil),
+    Median grob-fehlt 0,198 -> 0,127, Schwelle 0,601 -> 0,429.
+  - Dieselbe Klasse stand schon in r12: uhr_f00 'fehlt' und ortsteine_f03_z274-319 'fehlt' an V3 (2 der 3 r12-Falschmeldungen).
+- Fix (generisch, `tools/rueckprojektion.py`):
+  - `grob_faehigkeit`: Median mk_px/mkf_px ueber die guten Fotos.
+    - >= GROB_FEIN_MIN 1,0 (Register): grobes 'fehlt' wie bisher.
+    - Darunter (flaches Relief): Feld `fehlt_grob_kein_urteil` mit Grund. Es urteilt die Feinmessung: `fehlt_fein` = Median 1 - recall_f,
+      Ausreisser unter den Feinwerten ALLER Zonen. Ohne Feinmessung: kein 'fehlt'.
+    - Alter Bericht ohne Feinfelder: grob_faehig None = wie bisher.
+  - `ausreisser` urteilt je Massstab. Grob nur unter den grob-faehigen Zonen, sonst fein. Gilt auch fuer endmodell_tor (ruft dieselbe Funktion).
+  - Gemessen echt: 3D-Zonen 1,9-9,7, flaches Relief 0,08-0,95.
+- Test `tools/test_grob_fehlt_relief.py` (CPU, < 2 s, echte Kantenfunktionen normalenkanten/feinkanten_modell):
+  - Wand 20 m, 7 Kaesten 0,6 m + Uhr mit 4-cm-Ziffern.
+  - Rot mit altem Code: "A richtiges Modell, flaches Relief: kein 'fehlt' an der Uhr (['fehlt'], grob fehlt 0.741, fein None)".
+  - Gruen: Uhr mk/mkf 0,311 < 1,0 <= Kaesten 2,98. Modell ohne Ziffern bleibt 'fehlt' (fein 0,64 bei Schwelle 0,12).
+- Echt nachher (alle 14 Varianten, ohne Pod):
+  - Ueberall weniger Falschmeldungen, erkannt gleich.
+  - r12 standard 10/11, falsch 3 -> 2. Rest: ortsteine_f03~u-33w-1z299 'zu klein' und uhr_f00 'fehlt'.
+    uhr_f00 sagt jetzt die FEINMESSUNG: fehlt_fein 0,978. Die V3-Uhr f00 hat in der Feinkarte nur Zeiger, keine Ziffern.
+    ANNAHME: echter Unterschied von V3 f00 gegen das Foto; pruefen am Bild `dv_r12g_pod/bilder/v3_a/uhr_f00_eigen__IMG_20261106_113148_fein.jpg`.
+  - Kombi standard 9/11, falsch 4 -> 1 (uhr_f00~u1w-3z322 'zu gross'). verkuerzung_an 9/11, falsch 3 -> 0.
+  - Synthetik bitgleich: schleife_vorhersage JSON cmp gleich, synth_3d_befund gleich. Die Synthetik-Berichte haben keine Feinfelder.
+  - Echte Einpflanz-Tests (Martinstor/Kaufhaus/Schwabentor, 7 Konfigurationen) gleich.
+- umriss_auto_1 verfehlt (Kombi) - Ursache belegt, NICHT gefixt:
+  - Der r12-Treffer war ein Grenzfall. Einzelteil ortsteine_f00_z179-281~u-56w-4z230, gepaart fein: d -0,1297 bei Schwelle -0,1281.
+  - Das ganze Signal kommt aus 10 Nahfotos (eigen__eigen__IMG_20261123_15333x, eigen__IMG_20261106_11411x, ...). Ohne sie sagt r12 'gleich'
+    (d -0,068, Schwelle -0,201).
+  - Im Kombi verdeckt die eigene Wolke in genau diesen Fotos 10-43 % des Teils (wolke_verd_px 389-1204, r12 0).
+    Das ist der Streifen am Nachbardach. Die Wolke kennt das Dach, das Modell nicht.
+  - F1 fein 1129a und V3 gleichen sich dort an (Foto 114122: 0,039/0,321 -> 0,164/0,166). Kombi gepaart d -0,022 'gleich'.
+  - Diagnose (Kombi-Code, Pixel bitgleich zur Pod-Messung):
+    - Wolkenpunkte AUF der Modellflaeche zu streichen aendert nichts. Die Verdecker liegen 0,5-1 m VOR dem Modell (Nachbardach).
+    - Ohne Schliessen: 8-30 % weniger verdeckt.
+    - Zellen mit Wolkenpunkten in Teiltiefe nicht verdecken: Ortstein 389 -> 280 px. ABER die streifenden Uhr-Fotos bekaemen dann ihre
+      falschen Belege zurueck (460 -> 0 px).
+    - Kein Verdeckungs-Fix trennt beide Faelle ohne Neumessung. Darum nicht gebaut.
+  - Kontrollbild rechts: rot/violett liegt am Rand des Nachbardachs. Darunter (Unterseite des Dachs) ist es teils Wandflaeche (violett).
+    ANNAHME: Die Randzellen sind 1-8 Zellen zu gross verdeckt (Zellminimum 12 px + Schliessen 10 Zellen).
+  - In den Varianten ohne_streifenpruefung/streifen_punktweise findet Kombi den Befund ueber ein Nachbar-Einzelteil (~u-41w-5z231 'zu klein').
+    Das Signal ist also da, wird aber vom Streifenverdacht gesperrt. Kein Standardwechsel ohne eigenen Beleg.
+  - Der Auto-Befund selbst ist "Foto hoeher (Modell fehlt etwas / Verdecker)" am rechten Turmrand. Dort kreuzt die Oberleitung
+    (Bild `modelle/schwabentor-1122/audit/umriss_eigen__IMG_20261106_113231.jpg`). Ob er echt ist, ist offen.
+- Folge fuer den Wolken-Zweig: Die eigene Wolke ist fuer die Uhr nicht der Fehler. Sie entfernt falsche Belege; der Fehler war das Urteil.
+  Fuer umriss_auto_1 bleibt offen, ob die Randverdeckung am Nachbardach zu gross ist. Weg: Neumessung mit Randzellen-Variante
+  (Schliessen aus / Positivbeweis in Teiltiefe mit enger Toleranz) nur an den Zonen uhr_f01, uhr_f01_3, ortsteine_f00_z179-281,
+  dann Pruefsatz mit allen 14 Varianten.
