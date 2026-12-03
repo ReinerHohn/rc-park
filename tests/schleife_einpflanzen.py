@@ -41,6 +41,7 @@ def hoehe(V, g, b):
 
 
 ARTEN = dict(radius=radius, hoehe=hoehe)
+FLAECHE_TOL = 0.01           # 03.12.2026: Flaechenbilanz des Gesamt-STL-Umbaus (Rest + Originalteile = Original); Rand-Stuecke der Teile-Zerlegung < 1 %
 
 
 AUTO_ABSTAND = 0.5          # m Mindestabstand zwischen eingepflanzten Zonen (Kasten + Rand), sonst veraendert eine Einpflanzung die Nachbarzone
@@ -209,16 +210,31 @@ def _gesamt_bauen(a, Z, G, ein, umriss, aus, teile_aus):
     if fehlt: sys.exit(f"FEHLER: kein Teil fuer {sorted(fehlt)} in {a.teile_ref}")
     # Gesamt-STL wie konvergenz.teile_schreiben zerlegt: Flaechen der Zone (auswahl) und grosse, den Kasten querende Dreiecke (zerteilt) raus,
     # deren Stuecke AUSSERHALB der Zone wieder rein, eingepflanzte Teile dazu (sonst verdeckt das alte grosse Dreieck das geschrumpfte Teil).
-    rest = np.ones(len(G), bool); dazu = []
-    lo_, hi_ = G.min(1), G.max(1); kante_ = np.linalg.norm(G - np.roll(G, 1, axis=1), axis=2).max(1)
+    # 03.12.2026 FLAECHENVERLUST (Pod-Messung Martinstor/Kaufhaus, tests/test_einpflanz_null_flaeche.py): zerteilen() warf die Stuecke AUSSERHALB des
+    # Kastens weg -> Null-Bezug 9,6 % (Martinstor) / 2,4 % (Kaufhaus) weniger Flaeche als das Original, Loecher im Dach, Kontrollzonen kippten.
+    # Jetzt: Arbeitsmenge W der Reihe nach je Zone zerlegen (aussen_behalten), Stuecke im Zonen-Auswahlbereich raus - auch Stuecke, die eine fruehere
+    # Zone erzeugt hat (sonst bliebe die alte Wand im Kasten einer spaeteren Zone doppelt stehen).
+    def _fl(T): return float(0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1).sum()) if len(T) else 0.0
+    W = G; raus = 0; a_raus = 0.0
     for z in wahr:
-        g = dict(Z[z]["geo"]); g.setdefault("name", z); sel = ND.auswahl(G, g); kmin, kmax = KV.bauteil_kasten(g, rand=0.3)
-        gross = rest & ~sel & (kante_ > 0.1) & (lo_ <= kmax).all(1) & (hi_ >= kmin).all(1)
+        g = dict(Z[z]["geo"]); g.setdefault("name", z); sel = ND.auswahl(W, g); kmin, kmax = KV.bauteil_kasten(g, rand=0.3)
+        kante_ = np.linalg.norm(W - np.roll(W, 1, axis=1), axis=2).max(1)
+        gross = ~sel & (kante_ > 0.1) & (W.min(1) <= kmax).all(1) & (W.max(1) >= kmin).all(1)
+        raus += int(sel.sum() + gross.sum()); stuecke = [W[~sel & ~gross]]; a_raus += _fl(W[sel])
         if gross.any():
-            Tz = KV.zerteilen(G[gross], kmin, kmax, kante=0.25); dazu.append(Tz[~ND.auswahl(Tz, g)])
-        rest &= ~sel & ~gross
-    _schreiben(np.concatenate([G[rest]] + dazu + neu) * a.mm_je_m, aus)
-    print(f"Gesamt-STL: {int((~rest).sum())} Dreiecke raus, {sum(len(t) for t in dazu)} Stuecke ausserhalb + {sum(len(t) for t in neu)} eingepflanzte -> {aus}", flush=True)
+            Tz = KV.zerteilen(W[gross], kmin, kmax, kante=0.25, aussen_behalten=True); dz = ND.auswahl(Tz, g); stuecke.append(Tz[~dz]); a_raus += _fl(Tz[dz])
+        W = np.concatenate(stuecke)
+    # FLAECHENBILANZ (Fehlerpfad, nie still): Rest + im Zonenbereich Herausgenommenes = Original (Erhaltung beim Zerlegen). Abweichung > FLAECHE_TOL -> Abbruch.
+    # Originalteile (teile_ref, separat geschnitten) nur als Hinweiszeile - sie koennen aus einem anderen Schnitt stammen (Test Z8: Hand-Zylinder).
+    a_g, a_w = _fl(G), _fl(W); a_t = sum(_fl(_stl_dreiecke(os.path.join(a.teile_ref, z + ".stl")) / a.mm_je_m) for z in wahr)
+    bil = (a_w + a_raus) / max(a_g, 1e-9)
+    print(f"Flaechenbilanz: Rest {a_w:.2f} + herausgenommen {a_raus:.2f} = {a_w + a_raus:.2f} m2, Original {a_g:.2f} m2 ({bil:.4f}); "
+          f"Originalteile teile_ref {a_t:.2f} m2", flush=True)
+    if abs(bil - 1) > FLAECHE_TOL:
+        sys.exit(f"FEHLER: Gesamt-STL-Umbau verliert/verdoppelt Modellflaeche ({100 * (bil - 1):+.2f} % > {100 * FLAECHE_TOL:.1f} %) - Verdeckung/Modellkanten "
+                 f"waeren nicht die des Originals; {aus} nicht geschrieben")
+    _schreiben(np.concatenate([W] + neu) * a.mm_je_m, aus)
+    print(f"Gesamt-STL: {raus} Dreiecke raus/zerlegt, Rest {len(W)} + {sum(len(t) for t in neu)} eingepflanzte -> {aus}", flush=True)
     # 03.12.2026: Vermerk fuer dreiervergleich (vorbelegt_): ohne ihn loescht dessen Frische-Pruefung den Teile-Ordner und schneidet aus dem Gesamt-STL neu (Lauf-1-Fehler)
     import hashlib
     json.dump(dict(gesamt_stl=os.path.abspath(aus), gesamt_sha1=hashlib.sha1(open(aus, "rb").read()).hexdigest(), teile_ref=os.path.abspath(a.teile_ref),
