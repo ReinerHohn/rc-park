@@ -38,6 +38,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - worktree-agent-ae7607cc9db43139a – Ortsteine-Nachbarkante (gestoppt, ungeprüft) → in Agent Kantenwahl eingeflossen.
 
 ## Nächste Schritte
+0. Uhr: Probe ra +5 cm verschiebt gemessene Kante nur 0–2 cm (Doku schleife-synthetik-realitaet „Uhr-Radius“) – klären, welcher Generator-Körper den Uhr-Außenrand bildet (Agent, Skill bauteil-runde).
 1. Kantenwahl GEMERGT (81176f3f3); Agent „Fotowahl-Altbestand“ läuft (Auftrag .claude/auftraege/fotowahl_altbestand.md). Nächster freier Platz: Agent „foto_suche nutzt bauart_kanten“
    (Durchfahrt, Ausladung) – Auftrag fertig in `.claude/auftraege/foto_suche_bauart.md`. Job rcpark-rr-uhr_ra (Uhr vektor/ra, Log …/rueckrechnung_0312/logs/kette_uhr_ra.log) auswerten.
 2. Nach Merge Kantenwahl: echter Messlauf Rückrechnung/foto_suche am Schwabentor (5 Parameter, Ziel 5/5; Skript /media/oem/rcdaten/tmp/rueckrechnung_0312/kette_start.sh mit WT=/home/oem/git/rc-park).
