@@ -53,8 +53,9 @@ def schleife(mess, p0, delta, unten=None, oben=None, schritte=SCHRITTE_MAX, k_se
         k, se = w.get("korrektur_m"), w.get("se_m")
         weg.append(dict(p=round(p, 4), delta=d, urteil=w.get("urteil"), korrektur_m=k, se_m=se, n=w.get("n")))
         if w.get("urteil") != "messbar" or k is None or se is None:
-            return ende("kein Urteil", p0, "unmessbar am Start (keine Empfindlichkeit/zu wenige Fotos) - Start bleibt") if i == 0 else \
-                ende("abgebrochen: unmessbar", p0, f"nach {i} Schritten unmessbar - Start bleibt (kein ungemessener Endwert)")
+            u_ = f" [{w.get('urteil')}]" if w.get("urteil") else ""          # Grund der Messung (bau/messung fehlgeschlagen, wirkungslos ...) sichtbar, nie still
+            return ende("kein Urteil", p0, f"unmessbar am Start (keine Empfindlichkeit/zu wenige Fotos){u_} - Start bleibt") if i == 0 else \
+                ende("abgebrochen: unmessbar", p0, f"nach {i} Schritten unmessbar{u_} - Start bleibt (kein ungemessener Endwert)")
         if abs(k) < max(k_se * se, KLEIN_M):
             if se > se_max:
                 return ende("kein Urteil", p0, f"|Korrektur| {abs(k):.4f} < {k_se:g} SE, aber SE {se:.4f} m > {se_max} m (Messung zu unscharf fuer ein Mass) - Start bleibt") if i == 0 else \
