@@ -184,6 +184,15 @@ def unmodelliert(polys, seed, n_je_teil=4, tiefe=(0.02, 0.06), groesse=(0.06, 0.
     return out
 
 
+def einheitlich(polys, streu=6.0, seed=0):
+    """03.12.2026 Realismus Runde 9: ECHTES Mauerwerk ist EIN Material - Teile unterscheiden sich vom Hintergrund nur durch Schattierung und kleine
+    Farbstreuung, nicht durch eigene Grauwerte (Synthetik bisher 95..215 je Teil -> jede Aussenkante kontrastreich; echt aussen_ohne_kante p50 0,54
+    gegen synth 0,14). Alle Teile auf den Median-Grauwert der Szene, je Teil +- streu (Seed fest)."""
+    g0 = float(np.median([p["grau"] for p in polys])); rng = np.random.default_rng(seed + 99)
+    d = {t: rng.uniform(-streu, streu) for t in sorted({p["teil"] for p in polys})}
+    return [dict(p, grau=g0 + d[p["teil"]]) for p in polys]
+
+
 def mit_textur(polys, textur=True, nur=None):
     """Kopie der Szene, Polygone (alle oder Teile in `nur`) mit Mauerwerk; Seed je Teilname, damit Nachbarflaechen eines Teils zusammenpassen."""
     out = []

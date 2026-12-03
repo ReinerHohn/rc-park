@@ -42,6 +42,13 @@ WELTEN = [("synth glatt", None, 0.0, 0.0), ("synth Mauerwerk", True, 0.0, 0.0), 
 # gemeinsame kalibrierte Kamera (EIN Fehler fuer alle Fotos, 0,3 %). Welt = (Name, Textur, Lage, Toleranz, f_rel)
 WELTEN_FUGE = [("geeicht Fuge 35 (Runde 4)", True, 0.1, 0.02), ("Fuge 20 + Lage 0,1 + Tol 0,02", STEIN_GEEICHT, 0.1, 0.02),
                ("Fuge 20 + Lage 0,15 + Tol 0,02", STEIN_GEEICHT, 0.15, 0.02), ("Fuge 20 + Lage 0,1 + Tol 0,03", STEIN_GEEICHT, 0.1, 0.03)]
+# 03.12. Runde 9: aussen_ohne_kante echt p50 0,54 / p90 0,91, alle bisherigen Welten 0,14 / 0,22 -> Modell-Wahrheit-Abweichung zu klein (Laterne ov_0035
+# > 0,15 m daneben). Welten mit groesserer Bautoleranz (Form) bzw. Lage (Pose) suchen den Abstand, ohne die anderen Kennzahlen zu verlieren.
+STEIN_EINHEIT = dict(STEIN_GEEICHT, einheit=6.0); STEIN_EINHEIT15 = dict(STEIN_GEEICHT, einheit=15.0)
+WELTEN_MATERIAL = [("Fuge 20 + Lage 0,1 + Tol 0,02 (Teilfarben)", STEIN_GEEICHT, 0.1, 0.02), ("EIN Material +-6", STEIN_EINHEIT, 0.1, 0.02),
+                   ("EIN Material +-15", STEIN_EINHEIT15, 0.1, 0.02), ("EIN Material +-6 + Tol 0,05", STEIN_EINHEIT, 0.1, 0.05)]
+WELTEN_AUSSEN = [("Fuge 20 + Lage 0,1 + Tol 0,05", STEIN_GEEICHT, 0.1, 0.05), ("Fuge 20 + Lage 0,1 + Tol 0,10", STEIN_GEEICHT, 0.1, 0.10),
+                 ("Fuge 20 + Lage 0,4 + Tol 0,02", STEIN_GEEICHT, 0.4, 0.02), ("Fuge 20 + Lage 0,3 + Tol 0,05", STEIN_GEEICHT, 0.3, 0.05)]
 WELTEN_KAMERA = [("geeicht (f exakt)", True, 0.1, 0.02, 0.0), ("geeicht + f je Foto 1,2 %", True, 0.1, 0.02, 0.012),
                  ("geeicht + f gemeinsam 0,3 %", True, 0.1, 0.02, [0.003]), ("geeicht + f gemeinsam 1 %", True, 0.1, 0.02, [0.01])]
 
@@ -121,6 +128,7 @@ def synth(textur, staende=B.STAND5, pose_grad=0.0, tol_m=0.0, f_rel=0.0):
     gs, fv, urt = [], [], {}
     for name, P, teile, ziel in szenen():
         fp = S.bautoleranz(P, tol_m, seed=sum(map(ord, name))) if tol_m else P
+        if isinstance(textur, dict) and textur.get("einheit") is not None: fp = S.einheitlich(fp, streu=textur["einheit"], seed=sum(map(ord, name)))   # Runde 9
         fp = (S.mit_textur(fp, textur=textur) if isinstance(textur, dict) else S.mit_textur(fp, nur=None if textur is True else textur)) if textur else fp
         for teil in teile:
             if teil == "glas": continue                                  # Glas ist Hintergrund (Fensterloch), keine Bauteilkante
@@ -150,7 +158,7 @@ def main(argv):
     E = echt(pfad)
     welten = {"echt (V3)": E}
     urteile = {}
-    for lab, tx, pg, tol, *fr in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN):
+    for lab, tx, pg, tol, *fr in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN_AUSSEN if "--aussen" in argv else WELTEN_MATERIAL if "--material" in argv else WELTEN):
         welten[lab], urteile[lab] = synth(tx, pose_grad=pg, tol_m=tol, f_rel=fr[0] if fr else 0.0)
     bericht = dict(echt_quelle=pfad, kennzahlen={}, luecken=[], urteile_richtige_modelle=urteile)
     print(f"REALISMUS-EICHUNG (echt: {pfad})")
@@ -159,7 +167,7 @@ def main(argv):
         bericht["kennzahlen"][k] = z
         print(f"  {k}: " + " | ".join(f"{w} n={d['n']} p50={d['p50']} p90={d['p90']}" for w, d in z.items()))
         pe = z["echt (V3)"]["p90"]
-        for w in [w[0] for w in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN)]:
+        for w in [w[0] for w in (WELTEN_KAMERA if "--kamera" in argv else WELTEN_FUGE if "--fuge" in argv else WELTEN_AUSSEN if "--aussen" in argv else WELTEN_MATERIAL if "--material" in argv else WELTEN)]:
             ps = z[w]["p90"]
             if pe and ps is not None and ps < LUECKE_FAKTOR * pe:
                 bericht["luecken"].append(dict(kennzahl=k, welt=w, p90_synth=ps, p90_echt=pe))

@@ -108,3 +108,14 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
 - Ursache, am Bild gesehen (Laterne, ov_0035): Der Modellumriss liegt deutlich mehr als 0,15 m neben der echten Kuppel. Die Aussenkanten liegen im Himmel und finden keine Fotokante; gemessen werden nur innere Texturkanten, die mit dem Modell mitwandern. Eine Verschiebung um 0,10 m bleibt so unsichtbar. Das Urteil fuer die Zone lautet "kante fehlt".
 - Realismusluecke: `aussen_ohne_kante` (Anteil Aussenrandpunkte ohne Fotokante im Fenster) liegt echt bei V3 bei p50 0,47 und p90 0,84; 46 % der Teil-Foto-Paare liegen ueber 0,5. Die Synthetik hat Modell und Wahrheit fast deckungsgleich. Die neue Kennzahl steht in `tests/synth_realismus.py`.
 - Schwachstelle der Methode: Liegt die Abweichung von Modell und Foto (Pose oder Modellform) ueber dem Suchfenster R_M 0,15 m, misst die Groessenstufe nur Innenkanten und sieht Fehler dieser Groesse nicht. Die Synthetik sagte 33 % Treffer voraus, echt sind es 0 %.
+
+## Runde 9 (03.12. frueh): Realismus aussen_ohne_kante
+Kennzahl aussen_ohne_kante = Anteil der Aussenkanten ohne Fotokante (p50/p90). Echt bei V3: 0,54/0,91.
+- Bisherige Welten (Teilfarben, Lage 0,1, Tol 0,02-0,03): 0,14/0,22.
+- Mehr Form- bzw. Lagefehler (`--aussen`, Tol 0,05/0,10, Lage 0,3/0,4): nur 0,15-0,27. Dafuer steigt richtung_px auf p50 5-8 px (echt 2,0) und stueck_px auf 8-17 px (echt 4,5). Das ist also nicht die Ursache.
+- Echt ist die Zahl je Foto stetig verteilt, nicht in zwei Gruppen. Auch eigene Fotos liegen bei 0,5-0,7, Online-Fotos sind also nicht die Ursache.
+- Je Zone: Ortsteine 0,78, Fenster 0,67-0,71, Laterne 0,55, rundes Dach 0,18. Der Anteil "weit gefunden" (±0,45 m) liegt meist bei 0-0,15. Die Kante fehlt also wirklich (wenig Kontrast) und ist nicht nur verschoben.
+- Welt EIN MATERIAL (`--material`, `synth_szene.einheitlich`: alle Teile auf einen Grauwert, je Teil ±6/±15): aussen_ohne_kante 0,26/0,67 bzw. 0,32/0,53. Die Luecke schliesst sich halb.
+- Preis der Welt EIN MATERIAL: stueck_px p50 steigt auf 11-12 px (echt 4,5).
+- Offen: Welt mit echter Kontrastverteilung der Teilraender, z. B. Kontrast aus V3-Fotos je Zone messen statt raten.
+- Feldnachmessung: Lauf 1 lief in den alten Ordner (sed-Muster passte nicht). Die Messungen wurden uebersprungen, nichts ueberschrieben. Neu gestartet als rcpark-felder2.
