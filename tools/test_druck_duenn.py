@@ -34,7 +34,7 @@ def kasten(fenster_zu=False):
 
 
 def schreiben(k, name, ohne):
-    os.environ["OHNE_MINDESTWAND"] = "1" if ohne else "0"
+    os.environ["MIT_MINDESTWAND"] = "0" if ohne else "1"   # 03.12.: mindestwand nur noch auf Wunsch (Standard aus)
     p = os.path.join(T, name); BT.stl_schreiben(k.scale((K, K, K)), p); return p
 
 

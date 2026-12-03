@@ -3255,7 +3255,9 @@ def mindestwand(model, k=None, min_mm=None):
     k = Modell-mm je Meter (Standard 1000/SCALE), min_mm Standard MINMM (0,8). Ohne Hohlraum (kein aushoehlen) unveraendert.
     -> (model, info dict(band_mm3, min_mm)) | (model, None)."""
     raum = HOHL.get("raum")
-    if raum is None or os.environ.get("OHNE_MINDESTWAND") == "1": return model, None
+    # 03.12.2026 Nutzer: "Mindestwand-Stufe raus aus der Kette" (Rueckrechnung-Agent: 23 982 Kneifkanten nach mindestwand -> KNEIFKANTEN-FLUT, Bau bricht ab;
+    # Druckbarkeit zurueckgestellt). Nur noch mit MIT_MINDESTWAND=1 (OHNE_MINDESTWAND=1 bleibt aus).
+    if raum is None or os.environ.get("MIT_MINDESTWAND", "0") != "1" or os.environ.get("OHNE_MINDESTWAND") == "1": return model, None
     k = 1000.0 / float(os.environ.get("SCALE", "87")) if k is None else k; mm = float(os.environ.get("MINMM", "0.8")) if min_mm is None else min_mm
     R = raum.scale((k, k, k)); bm, br = np.asarray(model.bounding_box()), np.asarray(R.bounding_box())
     if (br[:3] < bm[:3] - 1e-3).any() or (br[3:] > bm[3:] + 1e-3).any(): return model, None      # anderes Teil (Druckstueck, Nachbar) im selben Prozess: nicht anfassen
