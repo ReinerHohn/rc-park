@@ -53,6 +53,85 @@ def kameras(objekt_json):
     return K
 
 
+_BILDER = {}                                                             # Einzelortho-Cache (Pfad -> (grau, maske)) je Ordner: jede Zone las alle Fotos neu (510 imread, 18 s)
+
+
+def _einzelbild(p):
+    """(grau float32, maske float32) eines Einzelorthos; Cache nur fuer den zuletzt benutzten Ordner (eine Fassade, ~40 Bilder)."""
+    if p not in _BILDER:
+        if _BILDER and os.path.dirname(next(iter(_BILDER))) != os.path.dirname(p): _BILDER.clear()
+        im = cv2.imread(p)
+        _BILDER[p] = None if im is None else (cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32), (im.sum(2) > 0).astype(np.float32))
+    return _BILDER[p]
+
+
+# 03.12.2026 GPU-PORT (Befund LZ1, Nutzer "alles, was auf die GPU kann"): kurve() = 146 von 187 s der Stufe (Profil, cProfile), CPU-Bool-Indexing je Fotopaar.
+# GPU: cv2.remap EXAKT nachgebildet (OpenCV 5: Linear = lerp mit FMA in float32 und Null-Rand, Nearest = Runden half-to-even; bitgleich geprueft in
+# tools/test_oeffnungen_gpu.py), NCC je Paar ueber Summen in float64 (Matrixprodukt statt Bool-Index); die CPU rechnet die Summen in float32 -> Kurven
+# weichen um ~1e-6 ab (float32-Rundung der CPU), Urteile (bestes L) gleich. Abschalten: RCPARK_OEFFNUNGEN_GPU=0; ohne torch/CUDA -> CPU.
+KURVE_GPU_MB = 600       # Arbeitsspeicher der Pixelbloecke (MiB); Gesamtspitze inkl. Fotos + CUDA-Kontext siehe tools/gpu_budget.txt
+
+
+def _gpu_geraet():
+    if os.environ.get("RCPARK_OEFFNUNGEN_GPU", "1") == "0": return None
+    try:
+        import torch
+        return torch.device("cuda") if torch.cuda.is_available() else None
+    except Exception:
+        return None
+
+
+def _fma(a, b, c):
+    """float32 a*b + c mit EINER Rundung wie FMA (cv2.remap lerp): Produkt zweier float32 ist in float64 exakt. torch.addcmul auf CUDA rundet je nach
+    Kernel zweimal (synthetisch 10-14 % der Pixel ungleich)."""
+    return (a.double() * b.double() + c.double()).float()
+
+
+def kurve_gpu(B, U, Z, r, zl, masken, Ls, dev):
+    """NCC-Kurven fuer mehrere Masken (wie kurve() in tiefe_sweep) auf der GPU. B = [(nr, grau, maske, ru, rz)]. -> [np.array(len(Ls))] je Maske."""
+    import torch
+    P = len(B); H0, W0 = B[0][1].shape
+    sx = [(((U + L * ru) - r["u0"]) / zl - 0.5) for L in (Ls[0], Ls[-1]) for _, _, _, ru, _ in B]      # Abtastbereich (linear in L -> Enden genuegen)
+    sy = [((r["z1"] - (Z + L * rz)) / zl - 0.5) for L in (Ls[0], Ls[-1]) for _, _, _, _, rz in B]
+    xlo, xhi = int(np.floor(min(float(np.min(s)) for s in sx))), int(np.floor(max(float(np.max(s)) for s in sx)))
+    ylo, yhi = int(np.floor(min(float(np.min(s)) for s in sy))), int(np.floor(max(float(np.max(s)) for s in sy)))
+    xlo, ylo = xlo - 1, ylo - 1; hc, wc = yhi - ylo + 3, xhi - xlo + 3                # Leinwand deckt [lo-1, hi+1] je Achse, ausserhalb des Bilds Null (= BORDER_CONSTANT 0)
+    G = np.zeros((P, hc, wc), np.float32); M = np.zeros((P, hc, wc), np.float32)
+    ya, yb, xa, xb = max(ylo, 0), min(ylo + hc, H0), max(xlo, 0), min(xlo + wc, W0)
+    if ya < yb and xa < xb:
+        for p, (_, g, m, _, _) in enumerate(B): G[p, ya - ylo:yb - ylo, xa - xlo:xb - xlo] = g[ya:yb, xa:xb]; M[p, ya - ylo:yb - ylo, xa - xlo:xb - xlo] = m[ya:yb, xa:xb]
+    G = torch.from_numpy(G).to(dev).reshape(P, -1); M = torch.from_numpy(M).to(dev).reshape(P, -1)
+    ru_ = [b[3] for b in B]; rz_ = [b[4] for b in B]; aus = [[] for _ in masken]; ar = torch.arange(P, device=dev)[:, None]
+    oben = torch.triu(torch.ones(P, P, dtype=torch.bool, device=dev), 1)
+    ch = max(4096, int(KURVE_GPU_MB * 2 ** 20 / (P * 8 * 14)))                 # Pixel je Block: ~14 Felder (P x Block) a 8 B im Speicher
+    teile = []                                                                   # je Maske nur ihre Pixel (innen/Ring ueberlappen nicht) -> Bloecke (U, Z) auf der GPU
+    for mk in masken:
+        ix = np.flatnonzero(np.asarray(mk).ravel())
+        teile.append([(torch.from_numpy(np.ascontiguousarray(U.ravel()[ix[s:s + ch]], np.float64)).to(dev), torch.from_numpy(np.ascontiguousarray(Z.ravel()[ix[s:s + ch]], np.float64)).to(dev))
+                      for s in range(0, len(ix), ch)])
+    for L in Ls:
+        for k_, bl in enumerate(teile):
+            N = Sa = Sab = Saa = 0
+            for Ut, Zt in bl:
+                X = torch.stack([(((Ut + float(L * ru_[p])) - r["u0"]) / zl - 0.5).float() for p in range(P)])     # Karte wie numpy (float64) -> float32 wie .astype
+                Y = torch.stack([((r["z1"] - (Zt + float(L * rz_[p]))) / zl - 0.5).float() for p in range(P)])
+                x0 = torch.floor(X); y0 = torch.floor(Y); ax = X - x0; ay = Y - y0; xl, yl = x0.long() - xlo, y0.long() - ylo; del x0, y0
+                xi, yi, xi1, yi1 = xl.clamp(0, wc - 1), yl.clamp(0, hc - 1), (xl + 1).clamp(0, wc - 1), (yl + 1).clamp(0, hc - 1); del xl, yl
+                p00, p01, p10, p11 = G[ar, yi * wc + xi], G[ar, yi * wc + xi1], G[ar, yi1 * wc + xi], G[ar, yi1 * wc + xi1]; del xi, yi, xi1, yi1
+                a_ = _fma(ax, p01 - p00, p00); b_ = _fma(ax, p11 - p10, p10); del p00, p01, p10, p11
+                gd = _fma(ay, b_ - a_, a_).double(); del a_, b_, ax, ay          # = cv2.remap INTER_LINEAR (bitgleich)
+                xn = (torch.round(X).long() - xlo).clamp(0, wc - 1); yn = (torch.round(Y).long() - ylo).clamp(0, hc - 1); del X, Y
+                mb = (M[ar, yn * wc + xn] > 0).double(); del xn, yn            # = cv2.remap INTER_NEAREST > 0
+                gm = gd * mb                                                     # Summen ueber k = Maske & m_a & m_b (Maske = Pixelauswahl):
+                N = N + mb @ mb.T; Sa = Sa + gm @ mb.T; Sab = Sab + gm @ gm.T; Saa = Saa + (gm * gd) @ mb.T; del gd, mb, gm
+            if not bl: aus[k_].append(np.nan); continue
+            Sb, Sbb = Sa.T, Saa.T; Nn = N.clamp(min=1)                         # Zeile a, Spalte b: Sa = Sum g_a, Sb = Sum g_b ueber die gemeinsamen Pixel
+            sxy = Sab - Sa * Sb / Nn; sxx = Saa - Sa * Sa / Nn; syy = Sbb - Sb * Sb / Nn
+            nc = sxy / (torch.sqrt((sxx * syy).clamp(min=0)) + 1e-6); ok = oben & (N >= 200)
+            aus[k_].append(float(nc[ok].mean()) if bool(ok.any()) else np.nan)
+    return [np.array(a) for a in aus]
+
+
 def tiefe_sweep(F, edir, C, zone, Ls, rand=0.25, min_fotos=2):
     """Parallaxen-Sweep (siehe Kopf). Liefert (L_innen, L_ring, ncc_innen_kurve, ncc_ring_kurve, n_fotos) oder None."""
     r = F["raster"]; zl = r["zelle"]; o, d, n = np.array(F["o"]), np.array(F["d"]), np.array(F["n"])
@@ -65,9 +144,9 @@ def tiefe_sweep(F, edir, C, zone, Ls, rand=0.25, min_fotos=2):
     for p in sorted(glob.glob(os.path.join(edir, "*.png"))):
         nr = os.path.basename(p)[:-4]
         if nr not in C: continue
-        im = cv2.imread(p)
-        if im is None: continue
-        g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); m = (im.sum(2) > 0).astype(np.float32)
+        gm_ = _einzelbild(p)
+        if gm_ is None: continue
+        g, m = gm_
         if m[i0:i1, j0:j1][innen].mean() < 0.8: continue
         v = C[nr] - Pm; vn = v[:2] @ n
         if vn <= 0.5: continue
@@ -90,7 +169,11 @@ def tiefe_sweep(F, edir, C, zone, Ls, rand=0.25, min_fotos=2):
                     x = S[a][0][k] - S[a][0][k].mean(); y = S[b][0][k] - S[b][0][k].mean(); nc.append(float((x * y).sum() / (np.sqrt((x * x).sum() * (y * y).sum()) + 1e-6)))
             out.append(np.mean(nc) if nc else np.nan)
         return np.array(out)
-    ki, kr = kurve(innen), kurve(ring)
+    dev = _gpu_geraet(); ki = kr = None
+    if dev is not None:
+        try: ki, kr = kurve_gpu(B, U, Z, r, zl, [innen, ring], Ls, dev)
+        except Exception as ex_: print(f"  GPU-Sweep gescheitert ({type(ex_).__name__}: {str(ex_)[:120]}) - CPU"); ki = kr = None
+    if ki is None: ki, kr = kurve(innen), kurve(ring)
     if np.isnan(ki).all() or np.isnan(kr).all(): return None
     return float(Ls[np.nanargmax(ki)]), float(Ls[np.nanargmax(kr)]), ki, kr, len(B)
 
