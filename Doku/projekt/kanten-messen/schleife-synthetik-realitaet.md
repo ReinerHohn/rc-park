@@ -356,3 +356,84 @@ einpflanzen danach "FEHLER: keine Zone". Der Einpflanz-Test lief damit nur am Sc
   - Keine Stoermasken fuer beide Objekte.
   - Kaufhaus-Fensterzonen hatten im Original mk_px 0. Ob das Original-Modell dort keine Kante zeigt (verdeckt) oder der Teilschnitt etwas aendert,
     ist offen. Der Null-Bezug umgeht es, klaert es aber nicht.
+    -> GEKLAERT im naechsten Abschnitt: Der Umbau riss Loecher (Flaechenverlust 2,4 %).
+
+## Lage Kamera <-> Modell und Null-Bezug bei fremden Objekten (03.12. abends, Agent, Zweig worktree-agent-a32e3b6445047bafd)
+Quelle: Pod-Messung des echten Einpflanz-Tests (`/media/oem/rcdaten/tmp/zonen_fremd_0312/dv_*`). Bilder und Daten: `/media/oem/rcdaten/tmp/lage_fremd_0312/`.
+Wissenssuche vorher: `tools/wissen_suchen.py "Lage Kamera Modell Versatz"`. Gefunden:
+- foto_diff-Versatzsuche (+-1 m, "DEUTLICH: Kamera oder Modell global versetzt")
+- `kamera_gueterating.py` (gut/grob/unbrauchbar nach RMS % der Bildhoehe)
+- konvergenz "wirksame Aufloesung 2 x rms x m/px <= 5 cm"
+
+Im Messweg teil_fotoform -> rueckprojektion/dreiervergleich prueft KEINES davon die Kamera-Lage. Die schnelle teil_fotoform-Fassung stoppt vor der Versatzsuche.
+- Befund 2 (Null-Bezug kippt Kontrollzonen 2 -> 10 von 18) - Ursache-Klasse FLAECHENVERLUST BEIM GESAMT-STL-UMBAU:
+  `schleife_einpflanzen._gesamt_bauen` nahm grosse Dreiecke, die einen Zonenkasten queren, ganz heraus und setzte nur die Stuecke IM Kasten wieder ein.
+  Grund: `konvergenz.zerteilen` wirft Stuecke ausserhalb weg - fuers Teile-Schneiden richtig, fuer den Gesamt-STL falsch.
+  - Flaeche Original -> Null-Bezug: Martinstor 2921 -> 2642 m2 (-9,6 %), Kaufhaus 4869 -> 4752 m2 (-2,4 %).
+  - Folge: Loecher im Hauptdach (Bild `loch_030_null30_alt.jpg`, rot). Das NW-Ecktuermchen hinter dem Dach wird in Foto 030 sichtbar
+    (sichtbare Pixel bei 1/4-Aufloesung: orig 80, null30 alt 126; Foto 040 1268 -> 1806).
+  - Daher kommen die Modellkante "im Himmel" aus Befund 1 und die gekippten Kontrollzonen.
+  - Auch die Kaufhaus-Probe "Original mk_px 0, Null-Bezug 3,7-19 Tsd. px" (Abschnitt oben) ist dieses Loch.
+  - Fix:
+    - `zerteilen(..., aussen_behalten=True)`. Standard aus, damit das Teile-Schneiden bitgleich bleibt.
+    - Zerlegung der Reihe nach auf einer Arbeitsmenge. Stuecke einer frueheren Zone, die im Kasten einer spaeteren liegen, fliegen dort raus.
+    - Flaechenbilanz-Tor: Rest + im Zonenbereich herausgenommen = Original, sonst Abbruch (FLAECHE_TOL 1 %). Mit dem alten zerteilen: -80,9 % -> Abbruch.
+      Die Originalteile (teile_ref) stehen nur als Hinweis in der Zeile; sie koennen aus einem anderen Schnitt stammen (test_zonen_rueckfall Z8).
+  - Nachher:
+    - Martinstor 2921,17 = 2921,17 m2, Kaufhaus 4868,68 / 4868,71 m2.
+    - Sichtbar (orig / neu): Foto 030 80 / 79, Foto 040 1268 / 1266.
+  - Test `tests/test_einpflanz_null_flaeche.py`: rot 169,09 -> 36,77 m2 (-78 %), gruen 169,09 = 169,09.
+- Befund 1 (Martinstor: Modellkante neben dem Turm, Treffer 0/8) - Ursache-Klasse KAMERA-LAGE NICHT GEPRUEFT:
+  Die 6 Martinstor-Kameras sind Hand-Anker-Loesungen (K-*.json 'kamera', f "geloest" bzw. EXIF) mit Anker-RMS 4-146 px.
+  - Am Turm (rms_px x Abstand / f) je Foto:
+    - 030: 0,98-1,15 m
+    - 031: 1,7-1,8 m
+    - 040: 0,8-1,0 m
+    - 041: 0,8 m
+    - 060: 2,4 m
+    - 061: 0,38 m
+  - Bild `orig/lage_<foto>.jpg` (Modellumriss rot ueber dem Foto, unverschoben): Das Modell ragt in den Himmel.
+    - p90 je Foto: 030 1,08 m, 031 1,21 m, 040 0,52 m, 041 1,09 m.
+    - ANNAHME: Himmel per Farbschwelle bestimmt. Das Kupferdach zaehlt teils mit.
+    - 031: Das Ecktuermchen liegt 155 px = ~2 m zu hoch.
+  - Die Zonenlage (rund_achsen) stimmt: In 040 deckt die Zone das echte NW-Tuermchen.
+  - Der Massstab k 0,9697 (Schwabentor-SfM-Rahmen) gilt hier NICHT. Martinstor-Kameras und STL liegen im amtlichen Ankerrahmen.
+  - Das STL allein ist nicht die Ursache: Die Kameras treffen schon ihre eigenen Anker um 25-93 px nicht (K-030 Spitze 93 px).
+  - Fix (generisch, alle Objekte):
+    - teil_fotoform schreibt je Teil-Foto `kamera_m` = rms_px x tiefe_m / f.
+    - `rueckprojektion.kamera_zu_ungenau`: Das Foto zaehlt nicht, wenn kamera_m > KAMERA_MAX_M (= Druckmass 0,0696 m).
+    - Das gilt auch fuer die Richtung (`kante_signiert.urteil_aus_bericht`).
+    - Reichen die uebrigen Fotos nicht: 'kein Urteil' MIT Grund und Fotoauftrag "Kameras zu ungenau".
+  - Wirkung, aus den K-Dateien geschaetzt (Fotos raus):
+    - Martinstor 6 von 6
+    - Schwabentor 2 von 187 (Muensterturm, 336 m)
+    - schwab_v3 5 von 538
+    - kaufhaus_gk2 0 von 979
+    - Alte Berichte ohne das Feld bleiben unveraendert.
+  - Test `tests/test_kamera_lage_tor.py`: rot mit dem alten rueckprojektion.py (Urteil ERFUNDEN bei 0,9 m), gruen ("kein Urteil", Grund nennt Kamera).
+  - Weg zu Martinstor-Messungen: neue Kameras aus SfM (Buendel wie Schwabentor/Kaufhaus, RMS ~1 px).
+- Befund 3 (Kaufhaus "0 Teile beurteilt" in 12/12 Fotos) - Ursache-Klasse POD BESTIMMT ZONEN NEU:
+  `<daten>/fassade/fassaden.json` steht im Frische-Schluessel von zonen.json, wurde aber nicht hochgeladen (`pod_mess/dateiliste.py`).
+  - Ablauf auf dem Pod:
+    - Die Vorstufe meldet "zonen.json: VERALTET -> neu".
+    - Die Rueckfall-Fotowahl nimmt "12 von 1067 gleich verteilt". Hochgeladen waren aber die 24 Fotos der lokalen zonen.json.
+    - Alle 12 Fotos stehen auf "kein Foto in fotos_dir". Das Log zeigt nur "0 Teile beurteilt".
+    - Das Spiegeln ueberschreibt danach die lokale zonen.json.
+  - Datenverlust in teile/ein30: keiner. Heute liegen 6 STL da: 4 eingepflanzte weichen vom Original ab, 2 sind gleich (wie in einpflanzung.json).
+  - Fix:
+    - dateiliste laedt fassaden.json hoch.
+    - `pod_lauf.sh` bricht ab, wenn die Vorstufe zonen.json nicht wiederverwendet hat. Der Pod bestimmt Zonen und Fotos nie neu.
+    - teil_fotoform nennt den Grund bei 0 Teilen.
+  - Test `tools/test_pod_dateiliste.py`: rot 3/3, gruen 3/3.
+- Nebenbefund (NICHT gefixt, Entscheidung noetig): Die Standard-Verdeckungswolke ist eine KAUFHAUS-Wolke.
+  - Datei: `/media/oem/scan/rc-park_null/wolke_gemeinsam/lot2/j_voll_lot2.npy` (08.11., lot2-Rahmen).
+  - teil_fotoform nimmt sie fuer jedes Objekt ohne kreis.wolke, sobald die K-Datei 'rahmen_verschiebung' traegt.
+  - kaufhaus_gk2: Die Wolke liegt ~1 m versetzt (Bild `kaufhaus_orig/wolke_lot2_IMG_6261.jpg`).
+  - Schwabentor: Sie steht als fremder Klotz vor dem Tor (Bild `wolke_lot2_schwabentor_110749.jpg`).
+    Im Dreiervergleich v3_a (01.12.) galten 210 von 723 Teil-Foto-Paaren als "wolke-verdeckt", 4,7 % der sichtbaren Pixel.
+  - Martinstor ist nicht betroffen (K-Dateien ohne rahmen_verschiebung).
+  - Vorschlag: Verdeckungswolke nur aus objekt.json plus Lage-Veto (Wolke gegen Modell). Bis dahin fuer fremde Objekte `--wolke_verdeckung aus`.
+- Grenzen:
+  - Die Versatzmessung per foto_diff auf der GPU lief NICHT. job_start.sh verweigert den Start (Root 1,3 GB < Notgrenze 2 GB).
+  - Die Zahlen oben sind CPU-Proben: Silhouette per fillConvexPoly, Punkt-z-Puffer bei 1/4-Aufloesung.
+  - Volle Nachmessung als Pod-Skript vorbereitet (nicht gestartet): `/media/oem/rcdaten/tmp/lage_fremd_0312/pod_lage_fremd.sh`.
