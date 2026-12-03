@@ -127,3 +127,8 @@ Kennzahl aussen_ohne_kante = Anteil der Aussenkanten ohne Fotokante (p50/p90). E
   - Standard (d_m): 2 Befunde, beide "fehlt" (ortsteine_f03, uhr_f00).
   - d_m_roh (ohne Streifenpruefung): dieselben 2 Befunde, keine neue Falschmeldung.
   - d_m_frei (punktweise): 5 Befunde. Neu "zu gross": ortsteine_f00 +0,090, traufkasten +0,074, uhr_f01 +0,075 m. Dieselben Zonen hatte schon das Stueckurteil gemeldet (Pruefsatz); ob V3 dort echt zu gross ist, bleibt offen (V3 ist keine Wahrheit).
+- **Feldnachmessung eingepflanzt (06:35):** Treffer 0/4 in ALLEN 10 Varianten, auch ohne Streifenpruefung und mit punktweiser Auswertung. Die Synthetik hatte 5/8 vorhergesagt; diese Vorhersage ist widerlegt.
+  - Mit d_m_frei/d_m_roh haben deutlich mehr Fotos einen Richtungswert, beim runden Dach 30-35 statt 3-10.
+  - Die gemessene Verschiebung ein minus ref bleibt trotzdem bei 0-0,03 m statt ±0,10 m.
+- Neue Hauptfrage: Warum folgen die gefundenen Kantenpunkte an echten Fotos dem Modell statt dem Foto? Hypothesen: `modell_grenzen` am dicht vermaschten V3, Gipfelwahl in der Steintextur, Masken-/Silhouettenkante. Ursachen-Agent laeuft (03.12. morgens).
+- Die Rangkorrelation ist weiter nicht berechenbar, weil echt alle Varianten 0 haben. Vorher muss die Ursache des Mitwanderns behoben sein.
