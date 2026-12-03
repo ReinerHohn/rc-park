@@ -55,6 +55,9 @@ VARIANTEN = {
     # gegenlaeufig +0,07..+0,09 gegen aussen -0,09 m) - eine Radius-/Hoehenaenderung ist an der Silhouette definiert. Braucht Messung mit d_m_aussen.
     "aussen": {"KS.RICHTUNG_FELD": "d_m_aussen"},
     "aussen_roh": {"KS.RICHTUNG_FELD": "d_m_aussen_roh"},
+    # 03.12. VERKUERZUNG (Synthetik T1, kante_signiert.verkuerzung): Richtungsurteil aus d_m_3d (Versatz in der Modellflaeche) bzw. wie bis 03.12. aus d_m
+    "verkuerzung_an": {"KS.VERKUERZUNG": "an"},
+    "verkuerzung_aus": {"KS.VERKUERZUNG": "aus"},
 }
 # 03.12. MESSVARIANTEN (wirken nur bei Neumessung): RCPARK_KAPPUNG an/weich/aus (kante_signiert.modell_grenzen). SCHLEIFE_KAPPUNG=an,aus misst die Synthetik
 # je Kappung neu; Variantenname 'kappung_<k>|<urteil>' (an = alter Name). Echt: Feld "kappung" in der --echt-Konfiguration (Messung mit dieser Kappung).

@@ -191,7 +191,8 @@ def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0,
     km = kam.f_fehler(f_rel, seed, ziel_abstand) if (f_rel if not isinstance(f_rel, (list, tuple)) else f_rel[0]) else kam
     fin, vis, td, md = teilkarten(modell_polys, km, teil)
     r_m = float(os.environ.get("SYNTH_R_M", KS.R_M))   # 03.12. Schwachstelle S1: Suchfenster als Messvariante (nur Synthetik-Schalter)
-    return KS.messen(g, fin, vis, td, md, km.f, punkte=False, knick=knick, r_m=r_m)
+    # 03.12.2026 Hauptpunkt fuer die Verkuerzung (KS.verkuerzung): Pixel i hat hier die Mitte i + 0,5 (_render) -> in Indexkoordinaten cx - 0,5
+    return KS.messen(g, fin, vis, td, md, km.f, punkte=False, knick=knick, r_m=r_m, pp=(km.cx - 0.5, km.cy - 0.5))
 
 
 # ---- Bausteine ----
