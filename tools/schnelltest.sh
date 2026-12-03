@@ -753,6 +753,7 @@ k=$($P -W ignore -I tools/test_entscheidungen.py 2>&1); [ $? = 0 ] && ok "ENTSCH
 k=$(python3 -I tools/test_kein_durchlass.py 2>&1); [ $? = 0 ] && ok "KEIN DURCHLASS (30.11. Irrfahrt 2 E): konflikt/nicht geprueft/uebersprungen/ohne Referenz/rot bei ok=True kommt als ROT in die ERGEBNIS-Zeile (ROT-Probe Lauf 1130b)" || { rot "kein_durchlass: $(echo "$k" | grep -m3 FEHLER)"; }
 k=$(python3 -I tools/test_warteschlange.py 2>&1); [ $? = 0 ] && ok "WARTESCHLANGE job_start.sh (30.11. Irrfahrt 2 G): hoechstens 1 Kette + 2 schwere Jobs, ablehnen Exit 6, Zahlen aus dem Register" || { rot "warteschlange: $(echo "$k" | grep -m3 FEHLER)"; }
 k=$(python3 -I tools/test_kurzkette.py 2>&1); [ $? = 0 ] && ok "KURZKETTEN-SPERRE (30.11. Irrfahrt 2 B): volle Kette nur mit gruenem Kurzketten-Ergebnis zum selben Commit, Notausstieg nur per Variable, Teilbau frei" || { rot "kurzkette: $(echo "$k" | grep -m3 FEHLER)"; }
+k=$($P -W ignore -I tools/test_synth_pruefsatz.py 2>&1); [ $? = 0 ] && ok "SYNTHETISCHER PRUEFSATZ 'gleiche Arten' (03.12.): Staende weichen genau in den geplanten Gruppen ab, Arten-Verteilung = echt, Bauart Traufkasten offen = Verstoss, Urteil ueber test_befund_pruefsatz (Rote Probe), Messweg Kostenkarte/Zone" || bad "synth_pruefsatz: $(echo "$k" | grep FEHLER | head -3)"
 #<<< PRUEFUNGEN
 fi
 rm -rf $S
