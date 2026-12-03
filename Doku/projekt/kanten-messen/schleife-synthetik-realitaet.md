@@ -469,3 +469,17 @@ Frage: Warum sagt die Synthetik 29-57 % Treffer voraus, echt sind es 91 % (10/11
   Die eigene Wolke verdeckt weniger Flaeche, aber in doppelt so vielen Teil-Foto-Paaren.
 - Urteil: Rueckschritt (10 -> 9/11). Wolken-Zweig worktree-agent-a59a0b1c5d5f2d380 NICHT mergen; Ursache-Agent (umriss_auto_1 + Uhr 'fehlt').
   Verkuerzung allein: in r12 an = aus, im Kombi an besser (3 statt 4 falsch) -> Standard "an" moeglich, aber erst mit eigenem Schnelltest.
+
+## Rueckrechnung echt 0/5 - Ursachen je Parameter (03.12. 21:40, Hauptsitzung, Bilder angesehen)
+Lauf `/media/oem/rcdaten/tmp/rueckrechnung_0312/kette_echt6/rueckrechnung.json` (8 Fotos je Parameter), Bilder `<rr_id>/bilder/r0a/*_groesse.jpg`.
+Die Uebergabe-Lesart "Mauerfugen verwerfen bis 97 %" trifft es nur zum Teil. Je Parameter:
+- rr_ce519816/rr_9975f2fa Nische f00 Fenster 0 (u0/u1, n 2 bzw. 0 von 8): nur "oben"/"rechts" haben Randpunkte; dort Streifenanteil 0,51-0,93 -> d_m None.
+  Bild 113145: rechts liegen ZWEI parallele echte Kanten (Rahmen + Laibung des Rundbogenfensters) -> Streifenverdacht verwirft eine echte Doppelkante.
+  Links liegt die Modellkante auf glattem Putz, die Fotokante weit rechts -> Start ausserhalb des engen Fensters (grob-Fall, Runde 12).
+- rr_98489846 Durchfahrt f00 Breite (n 1): Foto 113432 stark verwackelt; die Modellkanten (gruen) liegen im Mauerwerk links/oben, nicht am Bogen.
+  Zwei Klassen: unscharfes Foto zaehlt mit (kein Schaerfe-Tor in der Rueckrechnung) und Start/Lage weit neben der Kante.
+- rr_0b967a3a Uhr f00 Aussendurchmesser (n 0): Bild 113031 zeigt die Modellkreislinie praktisch AUF dem Uhrrand (d -0,1 px), trotzdem
+  "unmessbar am Start (keine Empfindlichkeit)". Ursache offen (Wirkprobe 5 cm aendert die Messung nicht? konzentrische Ringkanten = Streifen?).
+- rr_d10ef23e Fassadengruppe Ausladung (n 7): |Korrektur| 2 cm < 2 SE, aber SE 2,0 cm > 0,85 cm -> zu unscharf fuer ein Mass.
+Folge (Reihenfolge der naechsten Agenten): (1) Streifenpruefung trennt echte Doppelkanten (Rahmen/Laibung, Ring) von Fugenmustern,
+(2) grob-dann-fein (Runde 12) auch in der Rueckrechnung + Schaerfe-Tor je Foto, (3) Uhr-Empfindlichkeit klaeren, (4) Ausladung braucht Schraegsichten.
