@@ -36,6 +36,8 @@ while [ $i -lt ${#GEM[@]} ]; do
   printf '%s\n' "${GEM[$i]}" >> "$AUS/_pod/gem.args"; i=$((i + 1)); done
 echo "$WERK" > "$AUS/_pod/tools"; echo "$OBJ" > "$AUS/_pod/objekt"; echo "$PAR" > "$AUS/_pod/par"; echo "$ERG" > "$AUS/_pod/ergebnis_name"
 cp "$HIER/pod_lauf.sh" "$AUS/_pod/pod_lauf.sh"; cp "$HIER/dv_stm.py" "$AUS/_pod/"; printf "%s" "$STM" > "$AUS/_pod/stoermaske"; rm -f "$AUS/_pod/lauf.log"
+# 03.12.2026: Wolken-Verdeckung (teil_fotoform liest RCPARK_WOLKE_VERDECKUNG) lokal gesetzt -> auch auf dem Pod (Standard-Wolke lot2 ist eine Kaufhaus-Wolke, fremde Objekte: aus)
+printf "%s" "${RCPARK_WOLKE_VERDECKUNG:-}" > "$AUS/_pod/wolke_verdeckung"
 python3 -I "$HIER/dateiliste.py" "$OBJ" "$AUS" "$WERK" "${STLP[@]}" > "$AUS/_pod/hoch.txt" || { echo "FEHLER Dateiliste (siehe FEHLT oben)"; ende 3; }
 [ -z "$STM" ] || echo "$STM" >> "$AUS/_pod/hoch.txt"
 # Pod einrichten (jedes Mal, billig): Pfad-Spiegel auf dem Volume, Temp auf der Pod-Platte, Umgebung vorhanden?

@@ -285,20 +285,26 @@ def bauteil_kasten(geo, rand=0.5):
     return [P[:, 0].min() - rand, P[:, 1].min() - rand, geo["z0"] - rand], [P[:, 0].max() + rand, P[:, 1].max() + rand, geo["z1"] + rand]
 
 
-def zerteilen(T, kmin, kmax, kante=0.1, stufen=12):
+def zerteilen(T, kmin, kmax, kante=0.1, stufen=12, aussen_behalten=False):
     """Dreiecke (n,3,3), die den Kasten [kmin, kmax] (Achsenbox) beruehren, durch Kantenmitten-Viertelung bis Kante <= `kante` zerteilen; Stuecke ausserhalb
     fallen weg. Zweck (24.11.2026, Rueckrechnung 1120/Handmodell): neben_details.auswahl nimmt nur Dreiecke mit ALLEN Ecken im Kasten (Guard gegen Faecher) -
     grob triangulierte Modelle (ebene Wand aus wenigen grossen Dreiecken) ergaben dann ein LEERES Bauteil (Uhr Sued, Tor Sued, Fenster West: 0 Dreiecke)
-    und kein feines F1, obwohl das Modell dort eine glatte Wand hat (= fehlendes Relief, das das F1 bestrafen soll). Rechnung je Ebene unveraendert."""
+    und kein feines F1, obwohl das Modell dort eine glatte Wand hat (= fehlendes Relief, das das F1 bestrafen soll). Rechnung je Ebene unveraendert.
+    aussen_behalten=True (03.12.2026, Befund Null-Bezug Martinstor/Kaufhaus: Gesamt-STL-Umbau in tests/schleife_einpflanzen.py verlor 279 m2 = 9,6 % bzw.
+    117 m2 = 2,4 % der Modellflaeche, weil die Stuecke grosser Wand-/Dachdreiecke AUSSERHALB des Kastens hier wegfielen -> Loecher, Turm hinter dem Dach
+    sichtbar, Kontrollzonen 'kante fehlt' 2 -> 10 von 18): Stuecke ausserhalb des Kastens bleiben (unzerteilt) erhalten - Ergebnis = luecklose Zerlegung von T.
+    Standard False = bisheriges Verhalten (Teile ausschneiden braucht nur den Kasteninhalt)."""
     kmin, kmax = np.asarray(kmin, float), np.asarray(kmax, float)
     def drin(X): return (X.min(1) <= kmax).all(1) & (X.max(1) >= kmin).all(1)
-    X = T[drin(T)]; fertig = []
+    d0 = drin(T); X = T[d0]; fertig = [T[~d0]] if aussen_behalten else []
     for _ in range(stufen):
         if not len(X): break
         L = np.linalg.norm(X - np.roll(X, 1, axis=1), axis=2).max(1); fertig.append(X[L <= kante]); X = X[L > kante]
         if not len(X): break
         a, b, c = X[:, 0], X[:, 1], X[:, 2]; ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
-        X = np.concatenate([np.stack(q, 1) for q in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))]); X = X[drin(X)]
+        X = np.concatenate([np.stack(q, 1) for q in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))]); d = drin(X)
+        if aussen_behalten: fertig.append(X[~d])
+        X = X[d]
     fertig.append(X)
     return np.concatenate(fertig) if fertig else T[:0]
 
