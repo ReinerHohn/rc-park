@@ -127,3 +127,44 @@ Kennzahl aussen_ohne_kante = Anteil der Aussenkanten ohne Fotokante (p50/p90). E
   - Standard (d_m): 2 Befunde, beide "fehlt" (ortsteine_f03, uhr_f00).
   - d_m_roh (ohne Streifenpruefung): dieselben 2 Befunde, keine neue Falschmeldung.
   - d_m_frei (punktweise): 5 Befunde. Neu "zu gross": ortsteine_f00 +0,090, traufkasten +0,074, uhr_f01 +0,075 m. Dieselben Zonen hatte schon das Stueckurteil gemeldet (Pruefsatz); ob V3 dort echt zu gross ist, bleibt offen (V3 ist keine Wahrheit).
+
+## Ursache "Messung wandert mit dem Modell" (03.12., Agent, Zweig worktree-agent-afa07c734ae0f1138)
+Frage: Warum misst die Groessenstufe an echten Fotos ein minus ref ~0 statt ±0,10 m? Synthetisch sieht sie die 0,10 m.
+- Nachgestellt an 13 Teil-Foto-Paaren (4 Zonen, 6 Fotos), gleicher Code r3f, Eingaben von `messen` je Paar mitgeschnitten. Die Werte sind bitgleich zu mess_v3_a.json, die Rechnung lief auf der CPU.
+- Daten, Skripte und Bilder: `/media/oem/rcdaten/tmp/ursache_mitwandern_0312/` (erfassen.py, folgen.py, varianten.py, zerlegen.py, soll_innen.py, messen_eval.py, bilder/).
+- Am einzelnen Punkt folgt die Messung dem FOTO. Wo ref und ein dieselbe Fotokante finden, wandert der Fund nicht mit (Folgeanteil 0,00). Diese Punkte zeigen +0,088 m bei Soll 0,084 m.
+- Das Mitwandern entsteht erst in der Summe, aus vier Ursachen:
+  1. Testerwartung: je_richtung mischt Innenkanten (40-60 % der Punkte) mit den Aussenkanten.
+     - Rundes Dach, links: aussen -0,09 m, innen +0,07..+0,09 m (gegenlaeufig).
+     - Laterne: innen nur +0,03..+0,07 m.
+     - Das geschrumpfte Dach liegt unter dem Mauerradius. Von unten verdeckt die Mauerkrone dann den Dachrand, und der linke Umriss faellt weg (Bild `bilder/rund_rund0_dach__eigen__IMG_20261106_114009.jpg`: magenta ohne linken Bogen).
+     - "±0,10 je Richtung" ist also nicht die Soll-Zahl. Das Soll muss aus der Geometrie der Randpunkte kommen.
+  2. `modell_grenzen` kappt das Fenster bei dicht profiliertem V3 (Laterne, eigen 113205):
+     - 82 % der Aussenpunkte sind gekappt, innen p50 6,5 px statt r 19,8 px. Der Fundanteil faellt von 0,69 auf 0,41.
+     - An bewegten Kanten nehmen 53 % der ein-Funde eine ANDERE Fotokante als ref (Textur/Nachbarkante). Diese Punkte zeigen nur die halbe Verschiebung, weitere 11 % die Gegenrichtung.
+     - Ohne Kappung: 43 % andere Kante, Verschiebung +0,080 m.
+  3. Die Grundabweichung zwischen V3 und Foto liegt schon nahe am Fenster R_M (ref d bis -0,10 m, Bild `bilder/laterne__eigen__IMG_20261106_113205.jpg`: Glockenumriss und Pfosten 0,15-0,3 m daneben).
+     - Die Einpflanzung schiebt die Kante aus ±0,15 m heraus, und der Fundanteil bricht ein (Laterne links 0,80 -> 0,29). Die Kennlinie saettigt.
+  4. Was uebrig bleibt, ist eine andere Punktmenge mit einem anderen Median.
+- Bilanz je Richtung, Aussenpunkte, bewegte Kanten (20 Faelle):
+
+| Fassung | Treffer | Gegenrichtung | Ist/Soll |
+|---|---|---|---|
+| Standard | 4 | 4 | 0,08 |
+| ohne Kappung | 7 | 1 | 0,44 |
+
+- Klasse: Die Zuordnung zur naechsten Modellkante (halbe Kantenteilung) zusammen mit dem festen Fenster R_M begrenzt den messbaren Versatz. Bei dichten Modellen mit Grundabweichung nahe R_M saettigt die Kennlinie, und der Median ueber die verbleibenden Funde liegt nahe der Modellkante.
+- Versucht: KANTENMUSTER statt Kappung (eigene Kante + 2 naechste Modellkanten je Seite gemeinsam verschoben, nur an gekappten Punkten). Ergebnis: verworfen, Patch `kantenmuster_versuch.patch`.
+  - Echte Paare (Pipeline-Zahl d_m_roh, Soll aus allen Randpunkten, 22 Richtungen):
+
+| Kantenmuster | Treffer | Gegenrichtung | Ist/Soll |
+|---|---|---|---|
+| aus | 5 | 1 | 0,14 |
+| an | 7 | 2 | 0,42 |
+
+  - Synthetik `tests/synth_3d_befund.py`:
+    - G1 Gewaende richtig: passt -> kein Urteil.
+    - B1 Sturz Scheitelhoehe (falsch): kante fehlt -> passt.
+    - Wirkprobe Gewaende 0,10: geschaetzt 0,092 -> 0,136.
+  - Ursache G1: Im Schraegblick verliert das Muster 20 % der Punkte (n 1420 -> 1130). Der Streifenanteil steigt dadurch ueber 0,3, und d_m faellt weg. d_m_roh bleibt richtig (0,0008).
+- Test: `tests/test_kante_richtung.py` profil_szene (Leiste 0,06 m innen). Modell richtig und zu klein = harte Pruefung. Modell 0,10 zu gross = BEKANNTE SCHWAECHE (n 0, kein Urteil, keine falsche Zahl). Die Ausgabe meldet "SCHWAECHE BEHOBEN", sobald sie geloest ist.
