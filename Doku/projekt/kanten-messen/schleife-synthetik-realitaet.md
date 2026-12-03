@@ -203,3 +203,53 @@ Frage: Warum misst die Groessenstufe an echten Fotos ein minus ref ~0 statt ±0,
   - Kappung aus ist schlechter: G1 0,05 Form-Fehlalarm (c -4,5, 'form falsch'), B1 Sturz Scheitelhoehe 'kante fehlt' -> 'passt' (falsches Modell gilt als richtig), M1 Kegel falsch 'form falsch' -> 'form passt', Wirkprobe Gewaende 0,05/0,10/0,15 -> geschaetzt ~0,046/0,132/0,104 (vorher 0,077/0,092/0,115), Konvergenz Start 0,04 -> 0,056 (vorher 0,095).
 - Echte Gegenprobe vorbereitet, NICHT gestartet: `/media/oem/rcdaten/tmp/einpflanz_fair_0312/lauf_kappung.sh` (r3f-Code + eingefrorene kante_signiert.py mit sha1, v3_a + v3_ein2, erst Kappung aus, dann an mit Aussen-Feldern; ~64 min je Messung, RSS bis 13,7 GB). Auswertung mit `echt_kappung_an.json` / `echt_kappung_aus.json`.
 - Alte echte Messung (dv_r3f) mit fairer Wahrheit: 0/3 in allen Varianten (Aussen-Felder fehlen dort, deshalb ist die Neumessung noetig).
+
+## Runde 11 (03.12. mittags): Ursache der echten V3-Falschmeldungen, Schlagschatten in der Synthetik
+Frage: Woher kommen die echten "zu gross"-Falschmeldungen an V3 (Traufkasten, Uhr, Ortsteine), die die Synthetik nicht hat? ANNAHME vorher: Schlagschatten.
+- Nachgemessen an den Teil-Foto-Paaren der treibenden Richtungen (Eingaben von `messen` mitgeschnitten, r3f-Code, Werte bitgleich zu dv_r3f_pod).
+  Daten, Skripte, Bilder: `/media/oem/rcdaten/tmp/schatten_ursache_0312/` (kante_bild.py, tiefe_rand.py, bilder/, Belegblatt `beleg_ursachen.jpg`).
+- Je Zone eine andere Ursache, Schatten erklaert nur eine:
+  1. **ortsteine_f00 rechts** (1123_153335 +0,127 m, 153336 +0,059 m, 1106_113205 +0,073 m): Blick von unten. Die Modellkante liegt in der
+     beschatteten Unterseite, der Grund dahinter (1,3 m tiefer, Unterseite der Galerie) ist genauso dunkel (Grau 31 zu 31). Gefunden wird die Kante
+     beleuchtet/beschattet 8-14 px INNEN (Grau 75 -> 32). Das ist Verschattung (bedeckter Himmel, Ueberstand), kein Sonnen-Schlagschatten.
+     Bild `bilder/ortsteine_f00_z179-281__eigen__eigen__IMG_20261123_153335_1f18c1ee__rechts.jpg`. 113205: Schattenlinie am Rand der Nische (Rundung).
+  2. **traufkasten unten/rechts**: Die Fotokante ist der UMRISS GEGEN DEN HIMMEL (dunkel 8-37 gegen hell 88-248), 6-10 px innen, bei Sonne (od_08)
+     und bei bedecktem Himmel (1123_153435) gleich. d_m_roh rechts ist in 10 Fotos aus 4 Quellen +0,06..+0,13 m. Kein Schatten: V3 ist dort sehr
+     wahrscheinlich 0,1 m zu gross (oder gemeinsame Lage), die "Falschmeldung" ist dann ein Treffer. Bilder
+     `bilder/traufkasten_z376-382__eigen__eigen__IMG_20261123_153435_8af14eb5__unten.jpg`, `..._online_orig__od_08__rechts.jpg`.
+  3. **uhr_f01 links**: Keine Fotokante an der Modellkante (Grauprofil flach 186). Gefunden werden duenne Linien: Zeiger (1123_153501) und Feuerwerk
+     (online2_od_13, Nachtfoto). Die punktweise Streifenpruefung wirft die zweiseitigen Punkte weg, der Rest liegt zufaellig innen (+0,06..+0,09).
+     Bild `bilder/uhr_f01__online2_orig__od_13__links.jpg`.
+- Folge fuer die Vorhersagekraft: Der Pruefsatz zaehlt den Traufkasten als Falschmeldung, obwohl V3 dort wahrscheinlich falsch ist (V3 ist keine
+  Wahrheit). Die echte Rangfolge der Streifen-Varianten haengt an genau diesen 1-2 Zonen.
+- Neu in `tests/synth_szene.py`: Schlagschatten, Schalter `SCHLEIFE_SCHATTEN=1` (Standard aus, Render bitgleich, Pruefsumme im Test).
+  `schatten_polys` projiziert jedes Polygon auf der Lichtseite entlang LICHT auf die Ebene des Empfaengers (= Strahltest), an der Ebene abgeschnitten.
+  Im Schatten nur Restlicht `SCHATTEN_RESTLICHT` 0,45. Geschlossene Kaesten beschatten so auch ihre eigene Unter- und Seitenflaeche.
+- Neu in `tests/schleife_vorhersage.py`: `SCHLEIFE_HOEHE=<m>` (Standpunkte unter der Fassade), `SCHLEIFE_SEEDS=<n>` (n Welten, 9 = 162
+  Kontrollzonen), `SCHLEIFE_PROZESSE=<n>`. Das Foto je Standpunkt wird einmal gerechnet (vorher je Teil und fuer ref/ein neu), bitgleich, 472 -> 122 s je Fall.
+- Neu in `tests/synth_realismus.py`: Kennzahlen `unten_px`/`oben_px` (Vorzeichen, + = Fotokante innen) und Welten `--schatten`.
+  Echt V3 (dv_r3f_pod): unten p10/p50/p90 -4,5/+0,1/+9,3 px, oben -8,0/-1,4/+2,9 px.
+- Test `tests/test_synth_schatten.py` (Schnelltest): aus bitgleich, Vorsprung 0,4 m: ohne Schatten Stufe 0 Grauwerte neben dem Modell, mit Schatten
+  48 Grauwerte am Schattenrand (Soll x 1,073, Ist 1,070), Seitenflaeche/Front 0,86 -> 0,55, vorgerechnetes Foto bitgleich.
+- Vorhersage (Welt EIN MATERIAL + Detail 4, 9 Welten = 162 Kontrollzonen, 54 Einpflanzungen; Job `vorhersage_schatten.sh`, Daten
+  `/media/oem/rcdaten/tmp/schatten_ursache_0312/vorhersage_{ohne,schatten,schatten_unten6}.json`). Falschmeldungen je Variante:
+  - echt (Pruefsatz, 245 Zonen): standard 2, stueck 7, null_je_richtung 3, form 2, ohne_null 3, druck_halb 3, druck_doppelt 2, stueck+null 8, punktweise 7, ohne_streifen 4, aussen 2, aussen_roh 2.
+  - vorher (2 Welten, 36 Zonen): alle 0-1.
+  - 9 Welten ohne Schatten: 1, 2, 1, 3, 0, 1, 0, 2, 8, 9, 0, 2.
+  - 9 Welten mit Schatten: 0, 1, 0, 3, 0, 2, 0, 1, 1, 6, 0, 0.
+  - 9 Welten mit Schatten, Standpunkte 6 m tiefer: 1, 1, 1, 7, 0, 9, 0, 1, 3, 7, 0, 0.
+- Die Falschmeldungs-Luecke war vor allem zu wenig Kontrollzonen: schon ohne Schatten melden punktweise 8 und ohne_streifen 9 von 162 (echt 7 und 4).
+  Schatten senkt punktweise auf 1-3 (weg von echt 7) und hebt die Treffer (ohne_streifen 19/39 -> 34/41).
+- Rangkorrelation (`srcc_falsch.py`):
+  - Punkte (Treffer - Falsch): ohne -0,66, Schatten -0,58, Schatten+unten -0,55 (vorher -0,77). Bleibt negativ: echt sind alle Varianten 10/11
+    (Treffer gesaettigt), synthetisch ordnen die Treffer (standard 9/54, ohne_streifen 19-34/39-46). Das ist Runde 10 (grob gegen 10 cm), nicht Schatten.
+  - Nur Falschquote: ohne +0,46, Schatten +0,47, Schatten+unten +0,37 (vorher -0,05).
+  - Nur Falschquote OHNE Traufkasten (vermutlich echter V3-Fehler, `srcc_ohne_zone.py`): ohne +0,18, Schatten +0,04, Schatten+unten -0,02.
+    Die Uebereinstimmung haengt also an der Traufkasten-Zone. Ziel 0,8 NICHT erreicht.
+- Realismus (`synth_realismus.py --schatten`, `realismus_schatten.json`): unten_px p50/p90 echt +0,1/+9,3, synthetisch +6,0..+7,0/+10..+12;
+  oben_px echt -1,4/+2,9, synthetisch +4,1..+5,0/+12,8..+15,0. Die Synthetik findet die Kante in BEIDEN Richtungen 4-7 px innen, Schatten aendert
+  das kaum (unten 7,0 -> 6,0). Neue Luecke: Vorzeichen. Echt ist die Lage oben aussen, unten innen (wie eine Verschiebung nach oben), synthetisch rundum innen.
+- Entscheidung: Schatten bleibt Schalter (aus), Standard unveraendert. Gewinn der Runde: 162 statt 36 Kontrollzonen in einem Viertel der Zeit.
+- Offen: (1) Traufkasten an V3 pruefen (Himmelsumriss in 10 Fotos 0,06-0,13 m innen) - ist V3 falsch, gehoert die Zone aus der Nullkontrolle, und die
+  echte Rangfolge der Streifen-Varianten aendert sich. (2) Vorzeichen-Luecke unten_px/oben_px (synthetisch rundum innen). (3) Rangkorrelation mit
+  grob-Modus SCHLEIFE_D und 9 Welten, damit die Treffer wie echt gesaettigt sind. (4) Duenne Linien (Zeiger, Kabel, Feuerwerk) als Phaenomen.
