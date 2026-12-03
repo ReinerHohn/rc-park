@@ -13,11 +13,7 @@
  "worktree-agent-a8a6143ac0aa2ecd0": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-a71eb4e057be7a9fd": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-ab7613070504d4aa9": "gemergt: git cherry main = 0 offene Commits (01.12.)",
- "worktree-agent-a0573651e96aa634b": {
-  "status": "abnahme",
-  "frist": "2026-12-04T00:00",
-  "grund": "loch_gewaende Bestandsschutz Tuer f04: Konflikt in tools/loch_gewaende.py, braucht Neuaufsetzen; gehoert zum Oeffnungs-Agenten (zackige Fenster/Tuer in 1201e) - dieser Agent setzt ihn neu auf main auf, dann Test tests/test_loch_tuer_bestandsschutz.py"
- },
+ "worktree-agent-a0573651e96aa634b": "ersetzt: neu auf main aufgesetzt in b927222e0 (KET51, NICHT_FLACHE_TUEREN statt Bestandsschutz-Schwelle; tests/test_loch_tuer_bestandsschutz.py auf main) - nicht mergen (Konflikt, Inhalt schon drin). Entschieden 04.12.",
  "worktree-agent-a0d533bbe3d553620": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-ac78d1d7fe92250cd": "wartet bewusst: Generator-Laufzeit-Hebel (Relief-Cache STANDARD AN, flaeche_w) darf erst nach Bitgleich-Beweis STL-sha1 A=B=C gemergt werden (RunPod-Agent a1250ec9ee648f9a4, Skript /media/oem/rcdaten/tmp/beweis_1201_laufzeit.sh, Ergebnis offen) (01.12.)",
  "worktree-agent-a1250ec9ee648f9a4": "gemergt 02.12. (Merge-Konflikte Doku/Index/Schwellenregister geloest, test_pod_dreiervergleich OK; rsync-Flags --no-owner --no-group im Zweig)",
