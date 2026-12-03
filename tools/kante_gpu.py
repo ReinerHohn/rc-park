@@ -214,8 +214,9 @@ def max_zeilen(S, w):
     return torch.nn.functional.max_pool1d(x, 2 * w + 1, stride=1, padding=w)[:, 0, :] > 0
 
 
-def streifen_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grad_min, min_abst, sprung=None):
-    """Vektorisierter Weg von kante_signiert.streifen_verdacht -> bool je Punkt (numpy). sprung = (m_px, knick_rel, w_dil) oder None (ohne Modell)."""
+def streifen_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grad_min, min_abst, sprung=None, erw=None):
+    """Vektorisierter Weg von kante_signiert.streifen_verdacht -> bool je Punkt (numpy). sprung = (m_px, knick_rel, w_dil) oder None (ohne Modell).
+    erw = (Ep bool (n, L) numpy, w_dil) erwartete Kanten im Profil (kante_signiert.erw_erklaert, 03.12.2026 Bauart-Kanten) oder None."""
     import torch
     dev = kx.dev; P, tt = abtasten(kx, ys, xs, ny, nx, t); L = P.shape[1]
     G = gradient_zeilen(P, schritt); G = torch.where(torch.isfinite(G), G, torch.zeros_like(G)); A = torch.abs(G); med = median_zeilen(A)
@@ -226,15 +227,56 @@ def streifen_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grad_min, min_abst, sp
     if sprung is not None:
         m_px, knick_rel, w_dil = sprung
         erkl = modell_sprung_kern(dev, None, None, ys, xs, ny, nx, tt, m_px, schritt, knick_rel, w_dil, karten=kx.karten())
-        sel = lok & (~erkl | (torch.arange(L, device=dev)[None, :] == haupt[:, None]))
     else:
-        sel = lok
+        erkl = None
+    if erw is not None:
+        ee = erw_erklaert_t(_t(np.asarray(erw[0], bool), dev), haupt, erw[1])
+        erkl = ee if erkl is None else (erkl | ee)
+    sel = lok if erkl is None else lok & (~erkl | (torch.arange(L, device=dev)[None, :] == haupt[:, None]))
     pos, neg = sel & (G > 0), sel & (G < 0); tz = _t(t, dev)[None, :].expand_as(G)
     ninf, pinf = torch.full_like(G, float("-inf")), torch.full_like(G, float("inf"))
     maxp, minp = torch.where(pos, tz, ninf).max(1).values, torch.where(pos, tz, pinf).min(1).values
     maxn, minn = torch.where(neg, tz, ninf).max(1).values, torch.where(neg, tz, pinf).min(1).values
     beide = pos.any(1) & neg.any(1)
     return (beide & (((maxp - minn) >= min_abst) | ((maxn - minp) >= min_abst))).cpu().numpy()
+
+
+def erw_erklaert_t(Ep, haupt, w_dil):
+    """kante_signiert.erw_erklaert auf der GPU (Ganzzahl/bool, bitgleich): erwartetes Kantenmuster absolut und an der Hauptkante verankert, Max-Filter w_dil."""
+    import torch
+    n, L = Ep.shape; dev = Ep.device; idx = torch.arange(L, device=dev)
+    if not n: return torch.zeros((0, L), dtype=torch.bool, device=dev)
+    dist = torch.where(Ep, (idx[None, :] - haupt[:, None]).abs(), torch.full_like(Ep, L + 1, dtype=torch.long))
+    e = torch.argmin(dist, dim=1); has = Ep.any(1)
+    src = idx[None, :] - (haupt - e)[:, None]; ok = (src >= 0) & (src < L) & has[:, None]
+    Es = ok & Ep.gather(1, src.clamp(0, L - 1))
+    E = Ep | Es
+    return max_zeilen(E, w_dil) if w_dil else E
+
+
+def erw_kern(kx, karte, ys, xs, ny, nx, tt):
+    """kante_signiert.erw_abtasten auf der GPU: id-Karte + 1 (float32, exakt bis 2^24) INTER_NEAREST, Rand 0 -> int32 (n, L) numpy (-1 = keine).
+    Karte je Kontext einmal hochgeladen."""
+    import torch
+    dev = kx.dev
+    if getattr(kx, "_erw", None) is None or kx._erw[0] is not karte: kx._erw = (karte, _t((np.asarray(karte) + 1).astype(np.float32), dev))
+    mx, my = koordinaten(dev, ys, xs, ny, nx, _t(np.ascontiguousarray(tt, np.float32), dev))
+    return (remap_nah(kx._erw[1], mx, my).cpu().numpy().astype(np.int32) - 1)
+
+
+def saum_kern(kx, teil_vis, ys, xs, ny, nx, tt):
+    """Abtastung von kante_signiert.saum auf der GPU (03.12.2026): Teilsicht (INTER_NEAREST, Rand 0) und Modelltiefe (INTER_NEAREST, inf -> 1e4,
+    Rand nan) an xs + nx tt / ys + ny tt (tt float32, nach innen negativ). Sichtkarte je Kontext einmal hochgeladen. -> (V bool, Z float32) numpy."""
+    import torch
+    dev = kx.dev
+    if getattr(kx, "_vis", None) is None or kx._vis[0] is not teil_vis: kx._vis = (teil_vis, _t(np.asarray(teil_vis, np.float32), dev))
+    md_t, _ = kx.karten(); tt_t = _t(np.asarray(tt, np.float32), dev)[None, :].expand(len(ys), -1)
+    mx, my = koordinaten(dev, ys, xs, ny, nx, tt_t)
+    V = remap_nah(kx._vis[1], mx, my) > 0
+    H, W = md_t.shape; sx, sy = torch.round(mx).long(), torch.round(my).long()
+    drin = (sx >= 0) & (sx < W) & (sy >= 0) & (sy < H)
+    Z = torch.where(drin, remap_nah(md_t, mx, my), torch.full_like(mx, float("nan")))
+    return V.cpu().numpy(), Z.cpu().numpy()
 
 
 def grenzen_kern(kx, ys, xs, ny, nx, t, m_px, schritt, knick_rel, e):

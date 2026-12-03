@@ -1,4 +1,5 @@
-# Werkzeuge: kanten_linien (69)
+# Werkzeuge: kanten_linien (70)
+- `tools/bauart_kanten.py` [seg] bauart_kanten.py - ERWARTETE KANTEN JE BAUSTEIN ("Kantenwahl aus der Bauart", Methodenwechsel Nutzer 03.12.2026 22:00, Schritt 2). Synonyme: Bauart-Kantenliste, Kantenwahl, erwarte
 - `tools/belichtung_sweep.py` [col] BS2: Belichtungs-/Kontrast-Sweep. Stufen: auswahl | varianten | merkmale | tri. Arbeitsordner (gross) nur unter /media/oem/scan/rc-park_null/belichtung_kh. Buendel nur gelesen, Kam
 - `tools/druck_rippen.py` [seg] druck_rippen.py <ein.stl> <aus.stl> [--abstand_mm 60] [--dicke_mm 0.9] [--tiefe_mm 6] [--schritt_mm 0.8] [--ecke_mm 0 (aus)] [--dick_mm 2.4] [--bild PFAD.png] Duenne Gebaeudewaende
 - `tools/epilinie.py` [seg] epilinie.py - Epipolarlinie eines Pixelpicks in weiteren Kameras (Hilfe fuer foto_mass.py --tri).

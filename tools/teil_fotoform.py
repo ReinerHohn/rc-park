@@ -35,6 +35,37 @@ METRIK_V3 = "v3_sigma_fest_wolkenverdeckung_festbereich"
 
 
 _RAHMEN = {}
+# 03.12.2026 BAUART-KANTEN (Methodenwechsel Schritt 2, tools/bauart_kanten.py): RCPARK_BAUART_KANTEN = audit-Ordner mit den Masslisten (fenster_auto.json ...)
+# -> erwartete Kanten je Teil und Foto an kante_signiert.messen (Nachbarregel, Streifenregel, Feld je_kante). Leer = wie bisher.
+BAUART_KANTEN = os.environ.get("RCPARK_BAUART_KANTEN", "")
+_BK = {}
+
+
+def bauart_ordner(stl, objekt, obj=None):
+    """Masslisten-Ordner fuer die erwarteten Kanten: RCPARK_BAUART_KANTEN = Ordner (fest) | 'an' (je STL <stl>.audit/ des Probe-Baus, sonst audit/ des
+    Objekts; Spiegel-Objekt des dreiervergleich: Ordner seiner Masstabelle = Original) | leer/'aus' (None)."""
+    v = BAUART_KANTEN
+    if not v or v == "aus": return None
+    if v != "an": return v
+    q = str(stl) + ".audit"
+    if os.path.isdir(q): return q
+    mt = (obj or {}).get("masstabelle")
+    od = os.path.dirname(mt) if isinstance(mt, str) and os.path.isabs(mt) else os.path.dirname(os.path.abspath(objekt))
+    return os.path.join(od, "audit")
+
+
+def bauart_erwartet(ordner, name, teil, kam, md, versatz):
+    """Kantenkarte der erwarteten Kanten (bauart_kanten.kantenkarte) fuer Teil name im Ausschnitt (md = Modelltiefe dort, versatz = (y0, x0)) oder None
+    (Schalter aus, keine Masslisten, kein Teilnetz). teil = Teilnetz in Weltmetern OHNE Rahmenverschiebung (TM[name]); kam = dict(R, t, f, cx, cy, tr)."""
+    if not ordner or teil is None: return None
+    import bauart_kanten as BK
+    if ordner not in _BK: _BK[ordner] = (BK.kanten_objekt(ordner), {})
+    K, eig = _BK[ordner]
+    if not K: return None
+    if name not in eig: eig[name] = BK.kanten_zone(K, np.asarray(teil.vertices))[0]
+    return BK.kantenkarte(K, kam, md.shape, versatz, eigen=eig[name], md=md)
+
+
 _FD_MAIN_ECHT = FD.main
 _RASTER_ECHT = RK.dreiecke_rastern   # durchlauf1_gpu: nur der echte Rasterer liefert Tensoren direkt (Tests ersetzen ihn)
 
@@ -625,8 +656,9 @@ def main(argv=None):
                     if sy1 > sy0 + 4 and sx1 > sx0 + 4:
                         bs = (slice(sy0 - gy0, sy1 - gy0), slice(sx0 - gx0, sx1 - gx0)); cs = (slice(sy0 - oy, sy1 - oy), slice(sx0 - ox, sx1 - ox))
                         # 03.12.2026 pp = Hauptpunkt im Ausschnitt (Ursprung sy0/sx0, Pixelmitte i wie render_kern) -> je_richtung d_m_3d (Verkuerzung, T1)
+                        erw_ = bauart_erwartet(bauart_ordner(stl, objp, obj), name, TM.get(name), dict(R=R, t=t, f=f, cx=cx, cy=cy, tr=tr), g_["dv"][bs], (sy0, sx0))   # 03.12.: Bauart-Kanten
                         gm = KS.messen(gray_c[cs], g_["fin"][bs], g_["vis"][bs], g_["dp"][bs], g_["dv"][bs], f, stoer=None if SMC is None else SMC[cs], punkte=a.bilder,
-                                       pp=(cx - sx0, cy - sy0))
+                                       pp=(cx - sx0, cy - sy0), erwartet=erw_)
                         if gm is not None:
                             P_ = gm.pop("_punkte", None); e["groesse"] = gm
                             if a.bilder and P_ is not None and len(P_["ys"]):

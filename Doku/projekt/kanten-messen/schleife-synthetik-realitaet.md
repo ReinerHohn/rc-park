@@ -589,3 +589,32 @@ Offen (Reihenfolge): Lauf 3 Schatten an (Falschquote), Ortsteine-Relief aus V3-S
 - Trockenlauf Schwabentor (Logs `/media/oem/rcdaten/tmp/rueckrechnung_0312/logs/kette_fw0.log` alt, `kette_fw2.log` neu): Durchfahrt 113431/113432 "unscharf/verwackelt" (3,1-3,5 x scharfes Quartil) raus; alle 5 Parameter wieder 8 Fotos, Nullniveau-Zonen vollstaendig (ohne Auffuellen: 6-7 Fotos, Ausladung 0 Nullniveau-Zonen).
 - Test `tools/test_rr_fotowahl.py` (alter Code rot rc 1, neu gruen), Schnelltest-Zeile. Offen: echter Messlauf (Pod) - erst nach Kantenwahl aus der Bauart.
 
+## Kantenwahl aus der Bauart (03.12. nachts, Agent, Zweig worktree-agent-a18c8dace0821ba4a) - Methodenwechsel Schritt 2
+Quelle: Rueckrechnung kette_echt6 0/5 (Nische u0 'unmessbar' n 2, Uhr d_aussen n 0) + V3-Nullkontrolle Ortsteine (grob 'zu klein' = Nachbarkante).
+Werkzeug `tools/bauart_kanten.py`: jeder Baustein nennt seine ERWARTETEN Kanten aus denselben Masslisten wie der Generator (Fenster: Nischenumriss,
+Rahmen + Laibung als Doppelkante mit Abstand Laibungstiefe, Sohlbank; Tor: Rahmen + Gewaende; Uhr: Umriss + Ringkanten (Doppelkanten mit Radiendifferenz),
+Ziffernband als 'fuge'; Band/Gesims: Ober-/Unterkante; Ortsteine: je Lage ein Teil). Ins Foto mit Wandbezug aus der Modelltiefe (die gebaute Wand liegt
+an f00 -0,386 m hinter der Masslisten-Ebene - ohne Bezug lagen die Kanten um die Parallaxe daneben), Sichtpruefung (vorher wurden die f01-Uhrringe durch den
+Bau gezeichnet) und zwei Ebenen je Stufenkante. Bilder (selbst angesehen): `/media/oem/rcdaten/tmp/bauart_kanten_0312/erw_nische_113145.jpg`
+(Nischenumriss gelb, Rahmen gruen vorn/hinten, Laibung cyan auf den Foto- und Modellkanten), `erw_uhr_113031.jpg` (Umriss gelb + Ringe orange auf dem Ring).
+Messung `kante_signiert.messen(erwartet=)` (GPU bitgleich, `tools/test_kante_gpu.py --streng`), ohne `erwartet` unveraendert:
+(1) Suchfenster bis zur halben Distanz zur naechsten erwarteten Kante (`erw_grenzen`, wie modell_grenzen, auch ohne Tiefenstufe), (2) Nachbarregel
+(`erw_fremd`: Fotokante an der erwarteten Kante eines anderen Teils zaehlt nicht), (3) Streifenregel: erwartete Doppelkante absolut und an der Hauptkante
+verankert (Abstand bleibt, auch wenn das Modell daneben liegt) ist kein Streifen; Fugen = Spruenge ohne erwartete Kante bleiben Verdacht, (4) Feld
+`je_kante` (Median je erwarteter eigener Kante, Zuordnung <= 3 px). Wirkprobe nimmt je_kante vor je_richtung. Schalter `RCPARK_BAUART_KANTEN`
+(an = Masslisten des Probe-Baus `<stl>.audit/`, von `bauteil_korrektur` abgelegt; sonst audit/ des Originals); `rueckrechnung kette --bauart_kanten an` Standard.
+Saum vor Nachbarteil aus 35f04e55d uebernommen.
+Synthetik (`tools/test_bauart_kanten.py`, Schnelltest): Fenster in Mauerwerk mit besonnter Laibung (Modell 3 cm zu schmal) ALT kein Urteil (Streifen) ->
+NEU +0,026; Uhr auf Putz (heller Ring vor dunklem Blatt, Radius 3 cm zu klein) ALT alle Richtungen kein Urteil, am RICHTIGEN Modell ALT +0,08 (falscher
+Befund: nahm die Ringkante) -> NEU -0,028..-0,029 bzw. 0,000; Ortstein unter buendigem Band ALT -0,11 'zu klein' (Bandkante) -> NEU 0,007 (kein Befund);
+gemalte Fuge bleibt kein Urteil.
+Echt, Mitschnitt der messen-Eingaben (12 Fotos Nische, 8 Uhr, ohne Neu-Rendern): Nischenumriss vorher in keinem Foto eine Zahl (Richtung 'rechts' mischte
+Nische und Oeffnungsrand, Streifenanteil 0,78-0,93), jetzt je_kante in 5/12 Fotos (-0,02..-0,04 m); Oeffnungsrahmen bleibt Streifen (0,83-0,97: heller
+Rundstab an der Kante = Doppelsprung, den kein Baustein erwartet - ehrlich kein Urteil). Uhr: Umriss-Kante in 6/8 Fotos absolut gemessen (+0,008, +0,007,
+-0,001, 0,000, +0,010, -0,011 m -> passt).
+Rueckrechnung lokal (Job rcpark-rr-bauart1, 601 s, `/media/oem/rcdaten/tmp/rueckrechnung_0312/kette_bauart1`): Nische u0 vorher 'unmessbar' (n 2) ->
+jetzt MESSBAR (n 4, Korrektur +0,042, SE 0,023 m) - Endwert nicht uebernommen (SE > 8,5 mm, Regel), Start bleibt. Uhr d_aussen weiter 'unmessbar' (n 0):
+Ursache NICHT die Messung - der Generator liest d_aussen fuer den Vektor-Koerper nicht (Uhr aus vektor.ra, d_aussen beschneidet nur die Scheibe), Probe
+und Basis messen gleich (Umriss je Foto identisch). Folge: Parameter-Kandidat muss vektor/ra sein (bauteil_korrektur.parameter_kandidaten), nicht d_aussen.
+Pruefsatz neu beurteilt (pruefsatz_varianten_wt.py, PRUEFSATZ_REPO = Zweig): r12 10/11, 2/245 falsch; Kombi 9/11, 1/242 falsch = unveraendert - die
+Pod-Messungen enthalten noch kein je_kante; Wirkung auf den Pruefsatz erst mit einer Neumessung RCPARK_BAUART_KANTEN=an (offen).

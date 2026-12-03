@@ -337,21 +337,26 @@ def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRI
     return gi.astype(np.float64), ga.astype(np.float64)
 
 
-def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, modell=None, kx=None):
+def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, modell=None, kx=None, erwartet=None):
     """02.12.2026 STREIFENPRUEFUNG (Synthetik Stufe A, Farbfuge): eine echte Stufenkante hat EINEN Helligkeitssprung am Rand; eine gemalte Fuge/Schlitz
     hat ZWEI gegenlaeufige Spruenge im Fenster. -> je Randpunkt True, wenn innerhalb +-r_px ein zweiter gegenlaeufiger Sprung liegt (>= STREIFEN_MIN_ABST_PX).
     02.12. nachmittags: Spruenge an Stellen, an denen das MODELL selbst eine Unstetigkeit hat (modell_sprung), zaehlen nicht (Gewaende, Gesims-Profil
     MIT Modellprofil); unerklaerte Doppelspruenge bleiben Verdacht -> kein Urteil statt einer Zahl.
-    kx (03.12.2026): kante_gpu.Kontext mit DENSELBEN Karten wie modell -> vektorisierter Weg auf der GPU (bitgleich)."""
+    kx (03.12.2026): kante_gpu.Kontext mit DENSELBEN Karten wie modell -> vektorisierter Weg auf der GPU (bitgleich).
+    erwartet (03.12.2026 BAUART-KANTEN, tools/bauart_kanten.kantenkarte): eine Doppelkante, die der Baustein ERWARTET (Rahmen + Laibung, Ringkanten,
+    obere/untere Ebene einer Stufe, Nachbarteil), ist kein Streifen - Spruenge an erwarteten Kanten zaehlen nicht (erw_erklaert: absolut und relativ zur
+    Hauptkante, Abstand der Doppelkante). Fugen = Spruenge, die zu keiner erwarteten Kante passen, bleiben Verdacht."""
     n = len(ys)
     if not n: return np.zeros(0, bool)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
+    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
+    tt = t[None, :] + off[:, None]
+    Ep = None if erwartet is None else (erw_abtasten(erwartet["karte"], ys, xs, ny, nx, tt, kx=kx) >= 0)
     if kx is not None and os.environ.get("RCPARK_STREIFEN_SCHLEIFE") != "1":
         import kante_gpu as KG
         sp = None if modell is None else (modell[2], KNICK_REL, int(round(ERKL_PX / schritt)))
-        return KG.streifen_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grad_min, STREIFEN_MIN_ABST_PX, sprung=sp)
-    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
-    tt = t[None, :] + off[:, None]
+        return KG.streifen_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grad_min, STREIFEN_MIN_ABST_PX, sprung=sp,
+                                erw=None if Ep is None else (Ep, int(round(ERKL_PX / schritt))))
     mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
     g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 0.8)
     P = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
@@ -365,6 +370,9 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
         modell_d, teil_fin, m_px = modell
         erkl = modell_sprung(modell_d, teil_fin, ys, xs, ny, nx, tt, m_px, schritt)
     haupt = np.argmax(np.where(lok, A, -1.0), axis=1)
+    if Ep is not None:
+        ee = erw_erklaert(Ep, haupt, int(round(ERKL_PX / schritt)))
+        erkl = ee if erkl is None else (erkl | ee)
     if os.environ.get("RCPARK_STREIFEN_SCHLEIFE") != "1":
         # 03.12.2026 LAUFZEIT (gemessen Schwabentor: 10 ms je Teil und Foto in der Python-Schleife je Randpunkt, ~24 s je Modell): gleiche Entscheidung
         # ohne Schleife. Es gibt ein gegenlaeufiges Paar mit Abstand >= MIN genau dann, wenn max(P) - min(N) oder max(N) - min(P) >= MIN (P/N = Lagen
@@ -390,18 +398,142 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
     return verdacht
 
 
+KANTE_ZUORD_PX = 3.0   # 03.12.2026 BAUART-KANTEN: Randpunkt gehoert zur naechsten EIGENEN erwarteten Kante, die entlang seiner Normalen naeher als 3 px liegt
+JE_KANTE_MIN = 20      # Randpunkte je erwarteter Kante, sonst keine Zahl (wie JE_RICHTUNG_MIN)
+
+
+def erw_abtasten(karte, ys, xs, ny, nx, tt, kx=None):
+    """03.12.2026 BAUART-KANTEN: Kanten-id-Karte (bauart_kanten.kantenkarte, int32, -1 = keine) an xs + nx tt / ys + ny tt (tt (n, L) oder (L,),
+    float32) INTER_NEAREST, ausserhalb -1. kx = kante_gpu.Kontext -> Abtastung auf der GPU (bitgleich). -> int32 (n, L)."""
+    n = len(ys); tt = np.asarray(tt, np.float32)
+    if tt.ndim == 1: tt = np.broadcast_to(tt[None, :], (n, len(tt)))
+    if not n: return np.zeros((0, tt.shape[1]), np.int32)
+    if kx is not None:
+        import kante_gpu as KG
+        return KG.erw_kern(kx, karte, ys, xs, ny, nx, tt)
+    mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
+    v = cv2.remap((np.asarray(karte) + 1).astype(np.float32), mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0)
+    return v.astype(np.int32) - 1
+
+
+def erw_erklaert(Ep, haupt, w_dil):
+    """03.12.2026 BAUART-KANTEN, Streifenregel: Ep (n, L) bool = erwartete Kante an der Profilstelle. Erklaert ist ein Sprung, der (a) naeher als w_dil
+    Stellen an einer erwarteten Kante liegt (Modell richtig) oder (b) im erwarteten MUSTER liegt, das an der Hauptkante verankert ist: das Muster wird so
+    verschoben, dass seine naechste Kante auf der Hauptkante (haupt) liegt - die Doppelkante behaelt ihren Abstand, auch wenn das Modell daneben liegt.
+    Reine Ganzzahl-/bool-Rechnung (GPU-Spiegel kante_gpu.erw_erklaert_t, bitgleich). -> bool (n, L)."""
+    n, L = Ep.shape; idx = np.arange(L)
+    if not n: return np.zeros((0, L), bool)
+    dist = np.where(Ep, np.abs(idx[None, :] - haupt[:, None]), L + 1); e = np.argmin(dist, axis=1); has = Ep.any(1)
+    src = idx[None, :] - (haupt - e)[:, None]; ok = (src >= 0) & (src < L) & has[:, None]
+    Es = ok & Ep[np.arange(n)[:, None], np.clip(src, 0, L - 1)]
+    E = (Ep | Es).astype(np.uint8)
+    if w_dil: E = cv2.dilate(E, np.ones((1, 2 * w_dil + 1), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0)
+    return E > 0
+
+
+def erw_zuordnung(erwartet, ys, xs, ny, nx, zuord_px=KANTE_ZUORD_PX, kx=None):
+    """03.12.2026 BAUART-KANTEN: je Randpunkt die naechste EIGENE erwartete Kante entlang der Normalen (+-zuord_px, halbe Pixel) -> kid (int, -1 = keine)."""
+    n = len(ys)
+    if not n: return np.zeros(0, int)
+    o = np.arange(0.0, zuord_px + 1e-9, 0.5, dtype=np.float32); tt = np.concatenate([[0.0], np.stack([-o[1:], o[1:]], 1).ravel()]).astype(np.float32)
+    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
+    I = erw_abtasten(erwartet["karte"], ys, xs, ny, nx, tt[None, :] + off[:, None], kx=kx)
+    eg = np.asarray(erwartet["eigen"], bool); own = (I >= 0) & eg[np.clip(I, 0, len(eg) - 1)]
+    j = np.argmax(own, axis=1); hat = own.any(1)
+    return np.where(hat, I[np.arange(n), j], -1).astype(int)
+
+
+def erw_fremd(erwartet, ys, xs, ny, nx, d, ok, fen_px=ERKL_PX, kx=None):
+    """03.12.2026 BAUART-KANTEN, NACHBARREGEL: die gefundene Fotokante (bei -d entlang der Normalen) liegt an einer erwarteten Kante eines ANDEREN Teils
+    (naeher als fen_px) und an keiner eigenen -> sie gehoert dem Nachbarn und zaehlt fuer dieses Teil nicht. -> bool je Punkt (True = fremd)."""
+    n = len(ys)
+    if not n: return np.zeros(0, bool)
+    o = np.arange(-fen_px, fen_px + 1e-9, 0.5, dtype=np.float32)
+    off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
+    tf = np.where(ok, -np.asarray(d, np.float64), 0.0).astype(np.float32)
+    I = erw_abtasten(erwartet["karte"], ys, xs, ny, nx, (tf + off)[:, None] + o[None, :], kx=kx)
+    eg = np.asarray(erwartet["eigen"], bool); own = (I >= 0) & eg[np.clip(I, 0, len(eg) - 1)]
+    return ok & ((I >= 0) & ~own).any(1) & ~own.any(1)
+
+
+def erw_grenzen(erwartet, ys, xs, ny, nx, r_px, eigen_px=ERKL_PX, kx=None):
+    """03.12.2026 BAUART-KANTEN, KANTENWAHL: Suchfenster je Randpunkt bis zur halben Distanz zur naechsten ANDEREN erwarteten Kante (innen/aussen) - wie
+    modell_grenzen, aber auch fuer Kanten ohne Tiefenstufe im Modell (Ringe einer flachen Uhrscheibe, gemalte Gewaende, buendige Nachbarteile). Kanten
+    naeher als eigen_px gelten als die eigene. -> (gi, ga) [px], ohne Nachbarkante r_px."""
+    n = len(ys)
+    if not n: return np.zeros(0), np.zeros(0)
+    t = np.arange(-r_px, r_px + 1e-9, 0.5, dtype=np.float32); off = 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)
+    I = erw_abtasten(erwartet["karte"], ys, xs, ny, nx, t[None, :] + off[:, None], kx=kx) >= 0
+    ti = np.where(I & (t[None, :] < -eigen_px), -t[None, :], np.inf).min(1); ta = np.where(I & (t[None, :] > eigen_px), t[None, :], np.inf).min(1)
+    return np.minimum(0.5 * ti, r_px).astype(np.float64), np.minimum(0.5 * ta, r_px).astype(np.float64)
+
+
+def je_kante(kid, d, ok, ny, nx, m_px, erwartet, streifen=None, grob=None):
+    """03.12.2026 BAUART-KANTEN: Messung JE ERWARTETER EIGENER KANTE (statt alle Punkte einer Bildrichtung zusammen: Nischen-Umriss und Oeffnungsrand
+    zeigen beide 'rechts', die Doppelkante der Oeffnung machte die Richtung zum Streifen). Je Kante wie je_richtung (Median, Streifenregel, d_m_frei,
+    grob) -> {str(kid): dict(teil, art, richtung, n_rand, n, d_m, streifen_anteil, ...)}."""
+    out = {}
+    for k in sorted(set(int(x) for x in kid[kid >= 0])):
+        sel = kid == k; s = ok & sel; n = int(s.sum())
+        sa = float(streifen[s].mean()) if (streifen is not None and n) else 0.0
+        zahl = n >= JE_KANTE_MIN and sa <= STREIFEN_ANTEIL_MAX
+        my_, mx_ = float(np.mean(ny[sel])), float(np.mean(nx[sel]))
+        ri = ("unten" if my_ > 0 else "oben") if abs(my_) >= abs(mx_) else ("rechts" if mx_ > 0 else "links")
+        e = dict(teil=erwartet["teil"][k], art=erwartet["art"][k], richtung=ri, n_rand=int(sel.sum()), n=n, streifen_anteil=round(sa, 3),
+                 d_m=round(float(np.median(d[s])) * m_px, 4) if zahl else None)
+        if n >= JE_KANTE_MIN: e["d_m_roh"] = round(float(np.median(d[s])) * m_px, 4)
+        if streifen is not None:
+            fr = s & ~np.asarray(streifen, bool); nf = int(fr.sum()); e["n_frei"] = nf
+            if nf >= JE_KANTE_MIN: e["d_m_frei"] = round(float(np.median(d[fr])) * m_px, 4)
+        if grob is not None: e.update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px, n_min=JE_KANTE_MIN, saum_m=grob[3] if len(grob) > 3 else None))
+        out[str(k)] = e
+    return out
+
+
 GROB_ANTEIL = 0.5   # 03.12.2026 GROB-DANN-FEIN GROESSE: Mehrheit der Randpunkte einer Richtung hat die staerkste Fotokante nur AUSSERHALB des engen Fensters
+SAUM_FAKTOR = 1.0   # 03.12.2026 SAUM VOR NACHBARTEIL: eigene sichtbare Flaeche nach innen schmaler als SAUM_FAKTOR x Druckmass (DRUCK_MIN_M) -> Kante des Verbunds
 
 
-def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_ANTEIL, m3=None, fak=None):
+def saum(teil_vis, teil_d, modell_d, ys, xs, ny, nx, s_px, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, kx=None):
+    """03.12.2026 SAUM VOR NACHBARTEIL (echte V3-Nullkontrolle dv_r12g_pod, ortsteine_f03~u-33w-1z299: grob 'zu klein' -0,21..-0,24 m in 10 Fotos).
+    Das Zonenteil zeigt am Randpunkt nach innen (-n) nur einen Streifen schmaler als s_px (Druckmass in px); dort endet seine Sicht, und das Modell
+    liegt an dieser Stelle GLEICH NAH ODER NAEHER (anderes Teil davor oder direkt daneben, Gurtgesims vor dem Ortstein-Kasten). Die Modellkante ist dann
+    die Kante des Verbunds aus Nachbarteil + Saum, nicht eine eigene Teilkante mit druckbarer Flaeche - eine grobe Fotokante daneben (Sandsteinband
+    0,24 m hoeher) belegt keinen Fehler DIESES Teils. Endet die Sicht, weil das eigene Teil aufhoert und dahinter tiefer liegt (duennes freies Teil),
+    ist das KEIN Saum. Gestalt kommt nicht daraus (nur Messung). Abtastung INTER_NEAREST in 1-px-Schritten; ausserhalb des Ausschnitts kein Saum.
+    -> bool je Randpunkt. kx = kante_gpu.Kontext -> Abtastung auf der GPU (bitgleich, tools/test_kante_gpu.py)."""
+    n = len(ys); K = int(np.floor(s_px))
+    if not n or K < 1: return np.zeros(n, bool)
+    tt = -np.arange(1, K + 1, dtype=np.float32)
+    if kx is not None:
+        import kante_gpu as KG
+        V, Z = KG.saum_kern(kx, teil_vis, ys, xs, ny, nx, tt)
+    else:
+        mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
+        V = cv2.remap(teil_vis.astype(np.float32), mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) > 0
+        md = np.where(np.isfinite(modell_d), modell_d, 1e4).astype(np.float32)
+        Z = cv2.remap(md, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
+    aus = ~V; hat = aus.any(1); k = np.argmax(aus, axis=1); zk = Z[np.arange(n), k].astype(np.float64)
+    t0 = np.asarray(teil_d, np.float64)[ys, xs]; tol = np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(t0), t0, 0.0))
+    with np.errstate(invalid="ignore"):
+        return hat & np.isfinite(zk) & (zk < 1e3) & np.isfinite(t0) & (zk <= t0 + tol)
+
+
+def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_ANTEIL, m3=None, fak=None, saum_m=None):
     """03.12.2026 GROB-DANN-FEIN FUER DIE GROESSE (Schleife grob-Modus SCHLEIFE_D 0,2/0,3: Standard 0/12, die Fotokante liegt 0,2-0,3 m neben der
     Modellkante = ausserhalb R_M -> je_richtung d_m None oder am Fensterrand gesaettigt -> 'kein Urteil'). dw/okw = profil_versatz im WEITEN Fenster
     (WEIT_FAKTOR x r, gleiche Kappung wie eng), sel = Punkte der Richtung. Liegt bei der MEHRHEIT (>= anteil) aller Punkte der Richtung die staerkste
-    Fotokante ausserhalb +-r, ist das die Kante des Teils (grobe Verschiebung) -> d_m_grob = Median dieser Punkte [m]. Sonst {} (eng ist zustaendig)."""
+    Fotokante ausserhalb +-r, ist das die Kante des Teils (grobe Verschiebung) -> d_m_grob = Median dieser Punkte [m]. Sonst {} (eng ist zustaendig).
+    saum_m (03.12.2026, saum()): Saum-Punkte stimmen nicht mit (bleiben im Nenner n, koennen also nur Stimmen wegnehmen); n_saum = ihre Zahl."""
     n = int(sel.sum())
     if n < n_min: return {}
-    aw = sel & okw & (np.abs(dw) > r_px); na = int(aw.sum())
+    aw = sel & okw & (np.abs(dw) > r_px)
+    ns = 0
+    if saum_m is not None:
+        ns = int((aw & saum_m).sum()); aw = aw & ~saum_m
+    na = int(aw.sum())
     out = {"grob_anteil": round(na / n, 3)}
+    if ns: out["n_saum"] = ns
     if na >= n_min and na >= anteil * n: out["d_m_grob"] = round(float(np.median(dw[aw])) * m_px, 4)
     if m3 is not None:
         # 03.12.2026 VERKUERZUNG auch grob (Synthetik T1: Baender 12/20 m, wahr 0,30 -> Bildebene 0,25/0,19 liegt AUSSERHALB R_M, das Urteil kam aus
@@ -492,8 +624,8 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None, grob=None, m3=N
                 out[name]["d_m_aussen_roh"] = round(float(np.median(d[sa_])) * m_px, 4)
                 st_a = float(streifen[sa_].mean()) if streifen is not None else 0.0
                 if st_a <= STREIFEN_ANTEIL_MAX: out[name]["d_m_aussen"] = out[name]["d_m_aussen_roh"]
-        if grob is not None:   # 03.12.2026 grob-dann-fein (grob = (dw, okw, r_px)): Fotokante ausserhalb des engen Fensters in der Mehrheit der Punkte
-            out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px, m3=m3, fak=fak))
+        if grob is not None:   # 03.12.2026 grob-dann-fein (grob = (dw, okw, r_px[, saum])): Fotokante ausserhalb des engen Fensters in der Mehrheit der Punkte
+            out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px, m3=m3, fak=fak, saum_m=grob[3] if len(grob) > 3 else None))
         if m3 is not None:
             # 03.12.2026 VERKUERZUNG (Synthetik T1): Versatz IN DER MODELLFLAECHE je Punkt (d_px x m3, verkuerzung()); gleiche Punkte und Streifenregel wie
             # d_m; Punkte mit Faktor < VERKUERZUNG_MIN (streifender Blick) oder ohne Faktor zaehlen nicht. Sind das mehr als die Haelfte -> d_m_3d None
@@ -599,11 +731,14 @@ def stuecke_je_richtung(ys, xs, ny, nx, d, gef, shape, m_px, n_min=JE_RICHTUNG_M
     return out
 
 
-def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False, knick=False, pp=None):
+def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False, knick=False, pp=None, erwartet=None):
     """Je Teil und Foto -> dict(n_rand, n, anteil, d_px, d_m, q25_m, q75_m, mad_px, tiefe_m, m_je_px, px_je_m, r_px, schaerfe) oder None (kein Aussenrand).
     gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht.
     pp (03.12.2026): Hauptpunkt (cx, cy) in Ausschnittkoordinaten -> je_richtung zusaetzlich d_m_3d (Versatz in der Modellflaeche, verkuerzung());
-    ohne pp keine 3D-Felder (Verbraucher fallen auf d_m zurueck)."""
+    ohne pp keine 3D-Felder (Verbraucher fallen auf d_m zurueck).
+    erwartet (03.12.2026 BAUART-KANTEN, tools/bauart_kanten.kantenkarte im selben Ausschnitt; None = wie bisher): NACHBARREGEL (erw_fremd: Fotokante an
+    der erwarteten Kante eines anderen Teils zaehlt nicht, eng und weit), STREIFENREGEL (erwartete Doppelkante ist kein Streifen) und Feld je_kante
+    (Messung je erwarteter eigener Kante, erw_zuordnung)."""
     ys, xs, ny, nx, ii = rand_punkte(teil_fin, teil_vis, teil_d, modell_d, innen=INNEN, knick=knick)   # knick: 02.12., nur auf Wunsch (Wirkprobe Tiefe)
     if stoer is not None and len(ys):
         st = cv2.dilate(stoer.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; keep = ~st[ys, xs]; ys, xs, ny, nx, ii = ys[keep], xs[keep], ny[keep], nx[keep], ii[keep]
@@ -619,15 +754,25 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
         if KAPPUNG not in ("an", "weich"): raise ValueError(f"RCPARK_KAPPUNG={KAPPUNG!r} - erlaubt: an, weich, aus")
         gi, ga = modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, WEIT_FAKTOR * r_px, m_px,
                                 anteil=KAPPUNG_WEICH if KAPPUNG == "weich" else 0.5, kx=kx)   # 02.12.: Fotokante gehoert zur naechsten Modellkante
+    if erwartet is not None:                                                               # 03.12.: ... bzw. zur naechsten ERWARTETEN Kante (Bauart)
+        ge_i, ge_a = erw_grenzen(erwartet, ys, xs, ny, nx, WEIT_FAKTOR * r_px, kx=kx); gi, ga = np.minimum(gi, ge_i), np.minimum(ga, ge_a)
     d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px, grenze=(np.minimum(gi, r_px), np.minimum(ga, r_px)), kx=kx)
+    if erwartet is not None:
+        fr_ = erw_fremd(erwartet, ys, xs, ny, nx, d, ok, kx=kx); ok = ok & ~fr_
     P = dict(ys=ys, xs=xs, ny=ny, nx=nx, d=d, ok=ok) if punkte else None
     out = dict(n_rand=int(len(ys)), n=int(ok.sum()), anteil=round(float(ok.mean()), 3), tiefe_m=round(z, 3), m_je_px=round(m_px, 5), px_je_m=round(1.0 / max(m_px, 1e-9), 2),
                r_px=round(r_px, 2), schaerfe=(lambda s: None if s is None else round(s, 2))(schaerfe(gray, teil_vis.astype(bool))))
     if punkte: out["_punkte"] = P
+    if erwartet is not None: out["n_fremd"] = int(fr_.sum())
     from rueckprojektion import DRUCK_MIN_M                                                # Linie schmaler als das Druck-Mindestmass = kein Teilrand
     dw, okw = profil_versatz(gray, ys, xs, ny, nx, WEIT_FAKTOR * r_px, grenze=(gi, ga), eindeutig=DRUCK_MIN_M / m_px, kx=kx)   # 03.12.: grob-dann-fein (grob_richtung)
+    sm = saum(teil_vis, teil_d, modell_d, ys, xs, ny, nx, SAUM_FAKTOR * DRUCK_MIN_M / m_px, kx=kx)   # 03.12.: Saum vor Nachbarteil stimmt grob nicht mit
+    kid = None
+    if erwartet is not None:
+        okw = okw & ~erw_fremd(erwartet, ys, xs, ny, nx, dw, okw, kx=kx); kid = erw_zuordnung(erwartet, ys, xs, ny, nx, kx=kx)
     if ok.sum() < 20:   # 03.12.: eng keine Kante - liegt sie ganz ausserhalb des Fensters (grobe Verschiebung rundum), misst nur grob_richtung
-        return dict(out, d_px=None, d_m=None, je_richtung=je_richtung(d, ok, ny, nx, m_px, None, aussen=~ii, grob=(dw, okw, r_px)))
+        if kid is not None: out["je_kante"] = je_kante(kid, d, ok, ny, nx, m_px, erwartet, None, grob=(dw, okw, r_px, sm))
+        return dict(out, d_px=None, d_m=None, je_richtung=je_richtung(d, ok, ny, nx, m_px, None, aussen=~ii, grob=(dw, okw, r_px, sm)))
     dd = d[ok]; med = float(np.median(dd)); mad = float(np.median(np.abs(dd - med)))
     q25, q75 = np.percentile(dd, [25, 75])
     oi = ok & ii; oa = ok & ~ii
@@ -641,10 +786,11 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     oa2 = ok2 & ~ii
     if (~ii).sum() >= 20: out["aussen_weit_anteil"] = round(float(weit[~ii].mean()), 3)
     out.update(form_segmente(ys[oa2], xs[oa2], ny[oa2], nx[oa2], d2[oa2], teil_fin.shape))
-    stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px), kx=kx)
+    stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px), kx=kx, erwartet=erwartet)
+    if kid is not None: out["je_kante"] = je_kante(kid, d, ok, ny, nx, m_px, erwartet, stf, grob=(dw, okw, r_px, sm))
     m3, fak = verkuerzung(teil_fin, teil_d, ys, xs, ny, nx, f_px, pp) if pp is not None else (None, None)
     out["je_richtung_stueck"] = stuecke_je_richtung(ys, xs, ny, nx, d2, ok2, teil_fin.shape, m_px, streifen=stf)   # 02.12.: lokales Stueck statt nur Richtungsmedian
-    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px), m3=m3, fak=fak)
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px, sm), m3=m3, fak=fak)
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
@@ -826,19 +972,24 @@ WIRK_MIN_PX = 0.5   # 02.12.2026: Richtung zaehlt fuer die Wirkprobe nur, wenn d
 def wirkprobe_schaetzung(paare, delta):
     """02.12.2026 EICHUNG PER WIRKPROBE (Nutzer: "pro Foto den gemessenen Kantenversatz vor und nach dem Update gegen die Verschiebung des Modells",
     Synthetik G1/L1: Tiefe zeigt sich nur in Schraegsicht, je Foto und Kante mit anderem Vorzeichen/Betrag). Generisch fuer JEDEN Bauparameter:
-    paare = {foto: (messen(Modell mit Parameter p), messen(Modell mit p + delta))}. Je Foto und Richtung (je_richtung, sonst je_richtung_stueck):
+    paare = {foto: (messen(Modell mit Parameter p), messen(Modell mit p + delta))}. Je Foto und erwarteter Kante (je_kante, 03.12.), sonst Richtung
+    (je_richtung), sonst Stueck (je_richtung_stueck):
     Empfindlichkeit s = (d_probe - d_basis) / delta [m Versatz je m Parameter]; Schaetzung Delta = -sum(s d) / sum(s^2) ueber alle (Foto, Richtung) mit
     |s delta| >= WIRK_MIN_PX px. -> dict(korrektur_m, se_m, n, urteil 'messbar'/'unmessbar') ; Parameter_neu = p + korrektur_m."""
     S, D = [], []
     for f, (b, pr) in paare.items():
         if not b or not pr: continue
         mpx = b.get("m_je_px") or pr.get("m_je_px")
-        for feld in ("je_richtung", "je_richtung_stueck"):
-            for r in ("oben", "unten", "links", "rechts"):
-                vb = ((b.get(feld) or {}).get(r) or {}).get("d_m"); vp = ((pr.get(feld) or {}).get(r) or {}).get("d_m")
+        # 03.12.2026 BAUART-KANTEN: je erwarteter Kante (je_kante, gleiche Kanten-id in Basis und Probe) vor je Richtung vor je Stueck - je Foto die
+        # feinste vorhandene Gliederung mit Beitrag
+        for feld in ("je_kante", "je_richtung", "je_richtung_stueck"):
+            n0 = len(S); xb, xp = b.get(feld) or {}, pr.get(feld) or {}
+            for r in (sorted(set(xb) & set(xp)) if feld == "je_kante" else ("oben", "unten", "links", "rechts")):
+                vb = (xb.get(r) or {}).get("d_m"); vp = (xp.get(r) or {}).get("d_m")
                 if vb is None or vp is None or not mpx: continue
                 s_ = (vp - vb) / delta
                 if abs(s_ * delta) >= WIRK_MIN_PX * mpx: S.append(s_); D.append(vb)
+            if feld == "je_kante" and len(S) > n0: break
             if S and feld == "je_richtung": break
     if len(S) < MIN_FOTOS: return dict(urteil="unmessbar", n=len(S), korrektur_m=None, se_m=None)
     S, D = np.array(S), np.array(D); k = -float(S @ D) / float(S @ S)

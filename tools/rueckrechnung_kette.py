@@ -178,7 +178,8 @@ def kette(a):
                 else:
                     cmd = [PY, "-u", "-W", "ignore", "-I", DV, "--objekt", objp, "--aus", pa, "--zonen_datei", zp, "--stoermaske", a.stoermaske] + stla + dv_arg
                 print(f"    Runde {i}: {p['pfad']} = {pw:+.4f} / {pw + d:+.4f} -> dreiervergleich {a.messer} [{time.time() - t0:.0f} s]", flush=True)
-                r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+                env = dict(os.environ, RCPARK_BAUART_KANTEN="an") if getattr(a, "bauart_kanten", "an") == "an" else dict(os.environ, RCPARK_BAUART_KANTEN="")
+                r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, env=env)   # 03.12.: Bauart-Kanten je Probe-STL (<stl>.audit)
                 open(os.path.join(pa, f"dv_r{i}.log"), "w").write(r.stdout + r.stderr)
                 ma, mb = (os.path.join(md, f"mess_{n_}.json") for n_ in (na, nb))
                 if r.returncode != 0 or not (os.path.exists(ma) and os.path.exists(mb)):
