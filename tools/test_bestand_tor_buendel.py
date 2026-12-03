@@ -83,14 +83,16 @@ try:
     pruef(n_alt == 3 and n_neu == 1, f"2. teil_fotoform-Aufrufe: alt {n_alt} (je Fotosatz), neu {n_neu}")
     pruef(LADEN[0] == 1, f"2. Gesamt-STL in teil_fotoform.rahmen {LADEN[0]}x geladen (nicht je Foto)")
     # 3. ROTE PROBE: Messung haengt von den Mitgemessenen ab (z. B. Schwelle aus dem gemeinsamen Ausschnitt) -> Vergleich muss es finden
-    _dil = cv2.dilate
-    def dil_kaputt(src, k, *a, **kw):                     # Dilatation der Sichtmaske haengt von der Ausschnittgroesse ab (Fehler, den der Weg nie haben darf)
-        r = _dil(src, k, *a, **kw)
-        if k.shape == (7, 7) and src.dtype == np.uint8 and src.shape[1] > 300: r = _dil(src, np.ones((15, 15), np.uint8))
-        return r
-    TF.cv2.dilate = dil_kaputt
+    # 03.12.2026: seit Durchlauf 2 je Zone im Fenster rechnet (KET52-Laufzeit) ist der Ausschnitt je Zone gleich gross, egal wie viele Teile mitgemessen
+    # werden - die alte Probe (Dilatation abhaengig von der Ausschnittbreite > 300 px) loeste nicht mehr aus. Neuer eingebauter Fehler: die Schwelle eines
+    # Teils haengt davon ab, als wievieltes Teil es im selben Aufruf bewertet wird (= von den Mitgemessenen).
+    _kern = TF.teil_kern; zaehl = [0]
+    def kern_kaputt(vis, SMC, mkp, fkp, dF, dM, schwelle, *a, **kw):
+        zaehl[0] += 1
+        return _kern(vis, SMC, mkp, fkp, dF, dM, schwelle * (0.3 if zaehl[0] % 2 == 0 else 1.0), *a, **kw)
+    TF.teil_kern = kern_kaputt
     try: alt3, neu3, _, _ = beide()
-    finally: TF.cv2.dilate = _dil
+    finally: TF.teil_kern = _kern
     pruef(alt3 != neu3, "3. ROTE PROBE: von den Mitgemessenen abhaengige Messung -> Vergleich findet den Unterschied")
 finally:
     shutil.rmtree(td, ignore_errors=True)

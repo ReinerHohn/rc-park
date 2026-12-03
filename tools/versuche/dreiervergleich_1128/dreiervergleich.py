@@ -113,10 +113,10 @@ def messen_alle(a, nm_obj, Z, stls):
         p = stls[nm]; mp = os.path.join(a.aus, f"mess_{nm}.json")
         tv_k = [SC.frische_schluessel(ein=[os.path.join(tv, z + ".stl")]) for z in zz]
         kd_ = os.path.join(os.path.dirname(obj_lok.get("masstabelle") or ""), "messprotokoll")      # Kameras je Foto (K-<foto>.json) gehoeren zur Eingabe
-        tf_arg = []
-        if a.nur_fotosatz:   # 02.12.2026 KET52: Urteil nur im Fotosatz -> auch nur dort messen (teil_fotoform --teil_fotos), gleiche Zahlen fuer den Fotosatz
+        tf_arg = []; nfs = bool(getattr(a, "nur_fotosatz", False))   # 03.12.: Aufrufer mit eigenem Namespace (test_mess_frische) kennen das Feld nicht
+        if nfs:   # 02.12.2026 KET52: Urteil nur im Fotosatz -> auch nur dort messen (teil_fotoform --teil_fotos), gleiche Zahlen fuer den Fotosatz
             tfp = os.path.join(a.aus, f"teil_fotos_{nm}.json"); json.dump({z: Z[z]["fotos"] for z in zz}, open(tfp, "w")); tf_arg = ["--teil_fotos", tfp]
-        km = SC.frische_schluessel(ein=[p] + [os.path.join(kd_, f"K-{f}.json") for f in alle], code=code, werte=dict(stufe="mess", zonen=zz, fotos=alle, ref=kr, teile=k_teil.get(nm), vereinigt=tv_k, stoermaske=a.stoermaske, objekt=a._objekt, **({"nur_fotosatz": True} if a.nur_fotosatz else {})))
+        km = SC.frische_schluessel(ein=[p] + [os.path.join(kd_, f"K-{f}.json") for f in alle], code=code, werte=dict(stufe="mess", zonen=zz, fotos=alle, ref=kr, teile=k_teil.get(nm), vereinigt=tv_k, stoermaske=a.stoermaske, objekt=a._objekt, **({"nur_fotosatz": True} if nfs else {})))
         if SC.frisch_oder_weg(mp, km, f"{nm}: Messung"): continue
         tm_ = mp + ".tmp.teil"                                              # Fortsetzungsstand von teil_fotoform: nur zum selben Schluessel
         if os.path.exists(tm_) and not SC.ist_frisch(tm_, km)[0]:
