@@ -22,6 +22,9 @@ REGEL (Laser nur Veto, Gestalt aus Fotokanten): ein Veto-Zug gilt nur, wenn die 
 rahmen_versatz (Hinweis an Hoehen-/Massstab-Tor: ein Rahmenfehler wird dort behoben, nicht durch Umformen eines Bauteils).
 Test: tools/test_dach_veto_fototor.py.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
+#   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import os, sys, numpy as np
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
 import dachflaeche_aus_umriss as DU

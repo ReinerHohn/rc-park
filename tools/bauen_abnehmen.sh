@@ -22,6 +22,9 @@ if [ "$2" != "--nur-pruefen" ]; then
   # 01.12.2026 KET48: glibc-Arenen ab Prozessstart begrenzen (manifold/TBB-Threads zersplittern sonst den Speicher; Generator 1201p nach mindestwand 5,4 -> 3,6 GB, bitgleich).
   # bauteile.py setzt dasselbe per mallopt erst beim Import (Booleans in dach_bauen laufen davor); RCPARK_MALLOC_ARENEN=0 = glibc-Standard.
   [ "${RCPARK_MALLOC_ARENEN:-2}" != "0" ] && export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-${RCPARK_MALLOC_ARENEN:-2}}"
+  # 03.12.2026 (Befund KET37/LZ1, GPU-Wache 'viele Kerne ohne GPU'): OpenBLAS startet je Prozess 28 Faeden, die nach jedem kleinen BLAS-Aufruf spinnen; der Generator
+  # rechnet seine Masse mit manifold/TBB und scipy (nicht BLAS). Ein Faden: Messung siehe Doku/projekt/betrieb/rechner-jobs.md 03.12. (STL bitgleich). Von aussen setzbar.
+  export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
   T_BAU=$(date +%s); echo "+ $GEN"; if [ "${RCPARK_BAU_CACHE:-0}" = "1" ]; then python3 -I tools/bau_cache.py bauen "$1" "$GEN"; else eval "$GEN"; fi
   # 24.11.2026 (Kettenlauf 1122u): Generator schrieb ein LEERES STL (84 Byte), im Modus RCPARK_NUR_BAUEN=1 kam trotzdem rc 0 + ERGEBNIS-Zeile -> alle Folgestufen
   # stuerzten mit KeyError 'world'. Bau gilt nur, wenn das STL aus objekt.json existiert, seit Baubeginn geschrieben wurde und > 0 Dreiecke hat (tools/kette_beleg.py).

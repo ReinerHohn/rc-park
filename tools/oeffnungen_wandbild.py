@@ -19,6 +19,9 @@ Generator: bauteile.oeffnungen_aus_wandbild(koerper, json, ...) (Niche bis zur g
 Grenzen: Tiefe braucht >= 2 Fotos mit verschiedenen Blickwinkeln auf die Zone (sonst 'tiefe': null -> Zone wird nicht gebaut); Umriss nur, wo sich die Oeffnung farblich
 von der Wand abhebt (Glas, Torblatt); Profile der Gewaende (Stufen, Kehlen) macht dieses Werkzeug nicht (tools/form_aus_wandbild.py).
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
+#   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import os, sys, json, glob, argparse, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oeffnungen_bogen import wand_anteil, WAND_ANTEIL_MIN

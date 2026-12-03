@@ -20,6 +20,9 @@ Ausgabe: audit/vordach_profil.json {fassaden: [{id, gruppe, u0, u1, w_wand, w_t,
 Aufruf: vordach_profil.py <objekt.json> <kanten-ordner> [--fotos <ordner>] [--aus audit/vordach_profil.json] [--max_fotos 16] [--min_fotos 3]
 rc 0 = mindestens ein Vordach gemessen, rc 3 = kein Vordach in vorbauten_auto.json / keine Fotos.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
+#   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import sys, os, json, argparse, numpy as np
 
 C_GITTER = np.round(np.arange(-3.0, 6.01, 0.5), 2)          # Krummheit c (0 = gerade)

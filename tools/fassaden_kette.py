@@ -16,6 +16,9 @@ Im Generator: `from fassaden_kette import anbauen; koerper = anbauen(koerper, OB
   (c) QUADER-TOR (steine_aus_foto.py --tor, rc 5) vor Putzglaetten/Steine-Generieren: zeigt das beste Foto kein Fugenraster, bleibt das Netz-Relief roh (kleine Loecher glatt gefuellt), nichts wird generiert.
 Grenzen: Auskragungen/Erker (Band 0,6 m) und regelmaessige Bauteile (Fenster, Boegen, Uhr) bleiben Sache von bauteile.py; generierte Steine sind ANNAHME.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
+#   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import sys, os, json, glob, argparse, subprocess, numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); PY = "/media/oem/scan/venv-seg/bin/python"
 

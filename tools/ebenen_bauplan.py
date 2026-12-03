@@ -17,6 +17,9 @@ Ausgabe: <daten>/ebenen/ebenen.json (je Ebene id, fassade, o, d, n, w, zone, ban
 Aufruf: ebenen_bauplan.py <objekt.json> <fassade-ordner> <kanten-ordner> <aus-ordner> [--nur f00_wand,f00_vb0] [--maxpx 150000]
 rc 0 = mindestens eine Ebene mit Punkten, rc 3 = keine.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
+#   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import sys, os, json, argparse, subprocess, time, numpy as np
 EBENEN_VRAM_MB = 1000          # je Zone gleichzeitig: VRAM-Spitze bauplan_ebenen 1129a 861 MiB (Auslastungsproben) aufgerundet
 EBENEN_RAM_MB = 3500           # je Zone: RAM-Spitze bauplan_ebenen 1129a 3426 MiB ueber Leerlauf (Auslastungsproben)
