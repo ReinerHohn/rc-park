@@ -582,3 +582,9 @@ Falsch 10/140 = 7,1 % (Lauf 1: 12/140). Uhr weiter 0/4: Platte zeichnet jetzt gr
 'schlechter' (uhr~z02 d -0,25 vs -0,15), mit k_familie(2 x 14) 'gleich' -> Ursache feinteil = Familienkorrektur ueber 14 Ziffern frisst das Feinsignal,
 echt traf die Uhr ueber grobe Einzelteilkanten (V3 zeichnet die Ziffern grob, synthetisch nicht). Offen: Ziffer-Relief aus V3-Einzelteil-STL messen.
 Offen (Reihenfolge): Lauf 3 Schatten an (Falschquote), Ortsteine-Relief aus V3-STL, Dach-Fehlerform wie z1122zf (Fehler im Inneren), dann 4 Welten neu.
+
+## Rueckrechnung auf die EINE Fotowahl umgestellt (03.12. 23:40)
+- `tools/rueckrechnung_kette.py` nimmt Fotos jetzt: geometrischer Vorrat 2 x --fotos (fotos_fuer_zone) -> `tools/fotowahl.py` (Grund je Foto) -> auf --fotos auffuellen. Schalter RCPARK_RR_FOTOWAHL=0 = alter Weg.
+- Trockenlauf Schwabentor (Logs `/media/oem/rcdaten/tmp/rueckrechnung_0312/logs/kette_fw0.log` alt, `kette_fw2.log` neu): Durchfahrt 113431/113432 "unscharf/verwackelt" (3,1-3,5 x scharfes Quartil) raus; alle 5 Parameter wieder 8 Fotos, Nullniveau-Zonen vollstaendig (ohne Auffuellen: 6-7 Fotos, Ausladung 0 Nullniveau-Zonen).
+- Test `tools/test_rr_fotowahl.py` (alter Code rot rc 1, neu gruen), Schnelltest-Zeile. Offen: echter Messlauf (Pod) - erst nach Kantenwahl aus der Bauart.
+

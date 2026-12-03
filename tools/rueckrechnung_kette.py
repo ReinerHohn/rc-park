@@ -85,6 +85,32 @@ def nullniveau(mess, zonen, fotos):
     return out
 
 
+
+# EINE Fotowahl (03.12.2026, tools/fotowahl.py; Waechter tools/test_eine_fotowahl.py): echt 03.12. zaehlte das verwackelte 113432 in der Durchfahrt mit,
+# weil fotos_fuer_zone nur nach Geometrie waehlt. Die geometrische Vorauswahl bleibt, die zentrale Fotowahl (Schaerfe relativ zum Satz, Blick,
+# Aufloesung, Kamera-Lage, Stoermaske) streicht danach - Grund je Foto im info. Schalter RCPARK_RR_FOTOWAHL=0 = alter Weg (Vergleich).
+FOTOWAHL_AN = os.environ.get("RCPARK_RR_FOTOWAHL", "1") != "0"
+_KAMS = {}
+
+
+def fotowahl_filter(fotos, geo, objp, daten, info=None):
+    """fotos [name] (geordnet) + dreiervergleich-Zone geo -> (fotos ohne die von tools/fotowahl.py ausgeschlossenen, info + fotowahl_aus {name: Grund}).
+    Reihenfolge bleibt. Fehler werden laut gemeldet (nie still), dann alter Weg."""
+    import fotowahl as FW, foto_suche as FS
+    info = dict(info or {})
+    try:
+        if objp not in _KAMS: _KAMS[objp] = FS.kameras_objekt(objp, daten)
+        kams, bl, ml = _KAMS[objp]
+        zone = FW.zone_fassade(geo["o"], geo["d"], geo["n"], geo["u0"], geo["u1"], geo["z0"], geo["z1"], geo["w0"], geo["w1"], 0.0)
+        r = FW.fotowahl({n: kams[n] for n in fotos if n in kams}, zone, bl, ml)
+    except Exception as e:
+        print(f"  WARNUNG Fotowahl fehlgeschlagen ({type(e).__name__}: {e}) - alter Weg (nur Geometrie)", flush=True)
+        info["fotowahl_fehler"] = f"{type(e).__name__}: {e}"; return fotos, info
+    aus = {n: g for n, g in r["ausgeschlossen"].items() if n in fotos}
+    info["fotowahl_aus"] = aus
+    if aus: print(f"  Fotowahl: {len(aus)} von {len(fotos)} Fotos raus: " + "; ".join(f"{n} ({g})" for n, g in list(aus.items())[:6]), flush=True)
+    return [f for f in fotos if f not in aus], info
+
 def kette(a):
     import bauteil_korrektur as BK
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); obj = json.load(open(objp)); nm_obj = os.path.basename(od); t0 = time.time()
@@ -106,7 +132,10 @@ def kette(a):
     if not P: return 3
     plan = []
     for p in P:
-        s, h, info = BK.fotos_fuer_zone(K, p["zone"], gesperrt, a.fotos, hat_k); fotos = [f for pair in zip(s, h) for f in pair] + s[len(h):] + h[len(s):]
+        # Fotowahl an: doppelter geometrischer Vorrat, zentrale Fotowahl streicht, dann auf a.fotos auffuellen (sonst schrumpft der Satz 8 -> 6 und
+        # die Nullniveau-Zonen fallen weg - Trockenlauf 03.12. Ausladung: 0 Nullniveau-Zonen bei 7 Fotos).
+        s, h, info = BK.fotos_fuer_zone(K, p["zone"], gesperrt, (2 if FOTOWAHL_AN else 1) * a.fotos, hat_k); fotos = [f for pair in zip(s, h) for f in pair] + s[len(h):] + h[len(s):]
+        if FOTOWAHL_AN: fotos, info = fotowahl_filter(fotos, RR.zone_von_parameter(p), objp, daten, info); fotos = fotos[:a.fotos]
         nz = null_zonen(p, saat, fotos=fotos, K=K)
         Z = {_pid(p): dict(geo=RR.zone_von_parameter(p), fotos=fotos)}
         for nm, g in nz.items(): Z[nm] = dict(geo=g, fotos=fotos)
