@@ -40,3 +40,4 @@ doppelgaenger_paare.py
 schleife_vorhersage.py
 synth_3d_befund.py
 beweis_verkuerzung_t1.py
+bauen_abnehmen.sh

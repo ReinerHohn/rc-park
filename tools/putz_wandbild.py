@@ -28,12 +28,19 @@ VORBAU_TIEFE_TOL = 0.15          # Kantentiefe hoechstens Koerperhoehe + tol (wi
 VORBAU_EBENE_TOL = 0.15          # Guard: Wandniveau weicht im Vorbauraum (p90) mehr ab als tol von der Ebene -> keine Ebene, alter Weg (Wandniveau je Kachel)
 
 
+def _dil(*a, **k):
+    """binary_dilation: Kasten-Struktur bitgleich auf der GPU (tools/gpu_morph.py, 03.12.2026 Befund KET37: 53 von 251 s Generator in relief_kanten_beleg), sonst scipy."""
+    try: from gpu_morph import binary_dilation
+    except ImportError: from scipy.ndimage import binary_dilation
+    return binary_dilation(*a, **k)
+
+
 def glatt_karte(ffn, fid, zelle=0.05, schwelle=0.8, min_fotos=3, anteil=0.6, hochpass=0.02, ort=0.15, rau_schwelle=3.0, rau_fenster=0.55):
     """Putzkarte einer Fassade aus ihren entzerrten Einzelfotos (Raster aus fassade_fein/fassaden.json). Ohne Einzelbilder None.
     Zusaetzlich 'quader' (21.11.2026, Schwabentor w01): Zelle in >= anteil der sehenden Fotos mit Feinstruktur >= rau_schwelle (Quaderwerk > 2, Putz 0,25-0,30,
     Uhrring 6 - gemessen f00) UND Mehrheit im Fenster rau_fenster (Einzelkanten von Fenstern, Schildern, Kabeln zaehlen nicht als Flaeche)."""
     from PIL import Image                                                 # ohne cv2: laeuft auch in der Generator-Umgebung (fassaden_kette.anbauen)
-    try: from gpu_gauss import gaussian_filter                            # 03.12.2026: scipy bitgleich auf der GPU (77 von 79 s in relief_putz); ohne torch (Generator-Umgebung) scipy
+    try: from gpu_gauss import gaussian_filter                            # 03.12.2026: scipy bitgleich auf der GPU (77 von 79 s in relief_putz; Generator-Umgebung hat seit 03.12. torch); ohne torch scipy
     except ImportError: from scipy.ndimage import gaussian_filter
     key = (os.path.abspath(ffn), fid, zelle, schwelle, min_fotos, anteil, rau_schwelle, rau_fenster)
     if key in _CACHE: return _CACHE[key]
@@ -306,7 +313,7 @@ def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_p
     if dach is not None and os.environ.get("OHNE_VORDACH_ABDECKUNG") == "1": dach = None
     dr = np.zeros((H, W), bool)
     if dach is not None and np.asarray(dach).shape == (H, W) and np.asarray(dach).any():
-        r0_ = max(1, int(round(radius / px))); dr = ndi.binary_dilation(np.asarray(dach, bool), np.ones((2 * r0_ + 1, 2 * r0_ + 1), bool)); zo |= dr   # Seitenueberstand ausserhalb u0..u1
+        r0_ = max(1, int(round(radius / px))); dr = _dil(np.asarray(dach, bool), np.ones((2 * r0_ + 1, 2 * r0_ + 1), bool)); zo |= dr   # Seitenueberstand ausserhalb u0..u1
     zo &= m; dr &= zo
     if not zo.any(): return dict(unveraendert=True, zone_m2=0.0)
     L = wandniveau(rel, m, px, kachel=kachel)
@@ -336,8 +343,8 @@ def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_p
         lab, nk = ndi.label(ab & (sg * dv > 0))
         for k_, sl in enumerate(ndi.find_objects(lab), 1):
             if sl is None: continue
-            s2 = tuple(slice(max(0, s.start - ru), s.stop + ru) for s in sl); cc = lab[s2] == k_; um = ndi.binary_dilation(cc, st)
-            ring = ndi.binary_dilation(cc, stu) & ~um
+            s2 = tuple(slice(max(0, s.start - ru), s.stop + ru) for s in sl); cc = lab[s2] == k_; um = _dil(cc, st)
+            ring = _dil(cc, stu) & ~um
             off = (s2[0].start, s2[1].start); li = ci - off[0]; lj = cj - off[1]; inn = (li >= 0) & (li < cc.shape[0]) & (lj >= 0) & (lj < cc.shape[1])
             sel = np.zeros(len(K), bool); sel[inn] = um[li[inn], lj[inn]]; rg = np.zeros(len(K), bool); rg[inn] = ring[li[inn], lj[inn]]
             n_ = int(sel.sum())
@@ -360,7 +367,7 @@ def relief_vorbau_flach(f_in, f_out, zonen, kanten, band=0.05, radius=0.3, min_p
                                     kanten=n_, belegend=n_gl, je_m=round(n_gl / umfang, 1), fotos=int(n_refs) if hat_ref else None, vorbaukanten=n_vb, belegt=bool(ok_)))
     flach = ab & ~beleg; info_eb = dict(ebene=False)
     if ebene:
-        frei_ = zo & ~ndi.binary_dilation(beleg, st)
+        frei_ = zo & ~_dil(beleg, st)
         Eb = _ebene_zone(rel, frei_, uu, zz, band) if frei_.sum() >= 20 else None
         if Eb is not None:
             p90 = float(np.percentile(np.abs(L[zo] - Eb[zo]), 90)); info_eb = dict(ebene=p90 <= VORBAU_EBENE_TOL, ebene_p90_cm=round(p90 * 100, 1))
@@ -413,7 +420,7 @@ def _rand_mit(flach, dv, m, px, rand=0.3, band=0.05, eps=0.005):
     for sg in (1.0, -1.0):
         f_ = flach & (sg * dv > 0)
         if not f_.any(): continue
-        zone = ndi.binary_dilation(f_, st) & m & (sg * dv > eps) & ((np.abs(dv) < band) | f_)
+        zone = _dil(f_, st) & m & (sg * dv > eps) & ((np.abs(dv) < band) | f_)
         lab, n = ndi.label(zone)
         if n: out |= np.isin(lab, np.unique(lab[f_ & zone])) & (lab > 0) & (np.abs(dv) < band)
     return out
@@ -456,9 +463,9 @@ def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4
         return np.concatenate([ordn[a:b] for a, b in zip(lo, hi) if b > a])
     r_ = max(1, int(round(radius / px))); ru = max(r_, int(round(umfeld / px)))
     aus = np.zeros((H, W), bool) if aus_maske is None else np.asarray(aus_maske, bool)
-    if aus.any(): aus = ndi.binary_dilation(aus, np.ones((2 * max(1, int(round(rille / px))) + 1,) * 2, bool))      # Steine + ihre Rillen (Quaderraster) nicht werten
+    if aus.any(): aus = _dil(aus, np.ones((2 * max(1, int(round(rille / px))) + 1,) * 2, bool))      # Steine + ihre Rillen (Quaderraster) nicht werten
     oe = np.asarray(Z["oeffnung"], bool) if "oeffnung" in Z else np.zeros((H, W), bool)
-    oe_d = ndi.binary_dilation(oe, np.ones((5, 5), bool)) if oe.any() else oe          # Gewaende/Bogen am Oeffnungsrand: Kante = der Oeffnungsrand selbst (Laibung baut eigene Stufe)
+    oe_d = _dil(oe, np.ones((5, 5), bool)) if oe.any() else oe          # Gewaende/Bogen am Oeffnungsrand: Kante = der Oeffnungsrand selbst (Laibung baut eigene Stufe)
     flach = np.zeros((H, W), bool); bel_m = np.zeros((H, W), bool); lin_m = np.zeros((H, W), bool); n_k = dict(belegt=0, linienhaft=0, oeffnung=0, flach=0, schmal=0)
     for sg in (1.0, -1.0):
         lab, nk = ndi.label(m & ~aus & (sg * dv >= band))
@@ -470,7 +477,7 @@ def relief_kanten_beleg(f_in, f_out, kanten, band=0.05, radius=0.3, min_punkte=4
             if min(h_, b_) < druck_min - 1e-9: setz(flach); n_k["schmal"] += 1; continue
             if ((b_ >= lang and h_ <= dick) or (h_ >= lang and b_ <= dick)) and cc.mean() >= fuell: setz(lin_m); n_k["linienhaft"] += 1; continue
             s2 = tuple(slice(max(0, s.start - ru), s.stop + ru) for s in sl); ganz = np.zeros((H, W), bool); ganz[sl] = cc
-            nah = ndi.binary_dilation(ganz[s2], np.ones((2 * r_ + 1, 2 * r_ + 1), bool)); weit = ndi.binary_dilation(ganz[s2], np.ones((2 * ru + 1, 2 * ru + 1), bool))
+            nah = _dil(ganz[s2], np.ones((2 * r_ + 1, 2 * r_ + 1), bool)); weit = _dil(ganz[s2], np.ones((2 * ru + 1, 2 * ru + 1), bool))
             N_ = np.zeros((H, W), bool); N_[s2] = nah; Wm = np.zeros((H, W), bool); Wm[s2] = weit & ~nah
             iw = kanten_in(Wm); inah = kanten_in(N_); hmax = float((sg * dv[sl])[cc].max())
             wref = float(np.median(K[iw, 2])) if len(iw) >= min_punkte else (float(np.median(K[inah, 2])) if len(inah) else 0.0)

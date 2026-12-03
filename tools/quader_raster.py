@@ -25,6 +25,8 @@ Probe: quader_raster.py <relief.npz> <fassade_fein-ordner> [--aus x_q.npz]
 """
 import sys, os, json, glob, argparse, numpy as np
 from scipy import ndimage as ndi
+try: from gpu_gauss import gaussian_filter as _gauss          # 03.12.2026 (Befund KET37): scipy gaussian_filter bitgleich auf der GPU (_nf 38 s + fugen_antwort 7 s von 251 s Generator)
+except ImportError: _gauss = ndi.gaussian_filter
 
 SCALE = float(os.environ.get("SCALE", "87")); MINMM = float(os.environ.get("MINMM", "0.8"))
 
@@ -36,7 +38,7 @@ def druckmass(massstab=None, min_mm=None):
 
 def _nf(x, w, s):
     """normierte Gauss-Faltung nur ueber gueltige Pixel (w = 0/1-Gewicht): schwarze Verdeckungsflecken der Einzelbilder zaehlen nicht."""
-    return ndi.gaussian_filter(x * w, s, truncate=3.0) / np.maximum(ndi.gaussian_filter(w, s, truncate=3.0), 1e-3)
+    return _gauss(x * w, s, truncate=3.0) / np.maximum(_gauss(w, s, truncate=3.0), 1e-3)
 
 
 def fugen_antwort(bilder, c, ort=0.10, streu=0.15, kappe=3.0, min_fotos=2):
@@ -47,7 +49,7 @@ def fugen_antwort(bilder, c, ort=0.10, streu=0.15, kappe=3.0, min_fotos=2):
         g = np.asarray(g, np.float32); da = (g > 0).astype(np.float32)
         if da.sum() < 100: continue
         gs = _nf(g, da, 1.0); m = _nf(g, da, ort / c); sd = np.sqrt(np.maximum(_nf((g - m) ** 2, da, streu / c), 0.0))
-        ok = (da > 0) & (ndi.gaussian_filter(da, ort / c, truncate=3.0) > 0.5)
+        ok = (da > 0) & (_gauss(da, ort / c, truncate=3.0) > 0.5)
         # Streuung nach unten begrenzt (halber Median des Fotos): sonst blaest die oertliche Normierung das Bildrauschen auf glatten Flaechen (Putz, Wandgemaelde)
         # auf volle Fugenstaerke auf und das Stein-Tor (Randstuetze) sieht dort 'Fugen' (synthetischer Test, Gemaelde zu 96 % Steine).
         boden = max(2.0, 0.5 * float(np.median(sd[ok]))) if ok.any() else 2.0
