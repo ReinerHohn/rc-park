@@ -71,12 +71,15 @@ def takt_deckel_prozent(wurzel="/sys/devices/system/cpu"):
 
 
 def messen(sek=MESS_S):
-    e1, (g1, i1), t1 = lies(RAPL + "/energy_uj"), cpu_jiffies(), time.time()
+    # 03.12.2026: energy_uj ist seit Linux 5.10 nur fuer root lesbar; laeuft der Waechter als Nutzer, lieferte lies() 0 -> 'Paket 0 W' und
+    # Fehlalarm 'voll beschaeftigt aber nur 0 W', sobald die Temperatur unter KUEHL_C fiel (02:28 bei 68 C). Unlesbar = watt None (unbekannt),
+    # dann urteilt nur PL1/PL2/Takt/Regler (der 31-W-Fall 28.-30.11. war ein gesunkenes PL1 - das bleibt lesbar).
+    e1, (g1, i1), t1 = lies(RAPL + "/energy_uj", None), cpu_jiffies(), time.time()
     time.sleep(sek)
-    e2, (g2, i2), t2 = lies(RAPL + "/energy_uj"), cpu_jiffies(), time.time()
+    e2, (g2, i2), t2 = lies(RAPL + "/energy_uj", None), cpu_jiffies(), time.time()
     n = os.cpu_count() or 1
     kerne = n * (1 - (i2 - i1) / max(1, g2 - g1))
-    return dict(watt=max(0, e2 - e1) / 1e6 / (t2 - t1), kerne=kerne, temp=temperatur(),
+    return dict(watt=None if e1 is None or e2 is None else max(0, e2 - e1) / 1e6 / (t2 - t1), kerne=kerne, temp=temperatur(),
                 pl1=lies(RAPL + "/constraint_0_power_limit_uw") // 10**6, pl2=lies(RAPL + "/constraint_1_power_limit_uw") // 10**6,
                 regler=regler_aktiv(), takt=takt_deckel_prozent())
 
@@ -89,12 +92,16 @@ def urteil(m, schlecht_vorher=0):
         return f"TAKT-DECKEL: Kerne auf {m['takt'][1]} MHz begrenzt ({m['takt'][0]} % des Maximums) - Ursache Hitzespitze/Firmware, scaling_max_freq zuruecksetzen", False
     if not m["regler"]:
         return "cpu_leistung_regler laeuft nicht (sudo systemctl restart cpu_leistung_regler)", False
-    gedr = m["kerne"] >= LAST_KERNE and m["watt"] < DECKEL_W and m["temp"] < KUEHL_C
+    gedr = m["watt"] is not None and m["kerne"] >= LAST_KERNE and m["watt"] < DECKEL_W and m["temp"] < KUEHL_C
     return None, gedr
 
 
+def _w(m):
+    return "? W (energy_uj nur root)" if m.get("watt") is None else f"{m['watt']:.0f} W"
+
+
 def melden(text, m):
-    z = (f"{time.strftime('%FT%T')} WARNUNG CPU-DECKEL: {text} | Paket {m['watt']:.0f} W, {m['kerne']:.0f} Kerne beschaeftigt, "
+    z = (f"{time.strftime('%FT%T')} WARNUNG CPU-DECKEL: {text} | Paket {_w(m)}, {m['kerne']:.0f} Kerne beschaeftigt, "
          f"{m['temp']} C, PL1 {m['pl1']} W, PL2 {m['pl2']} W")
     print(z, flush=True)
     try:
@@ -124,7 +131,7 @@ def main():
         return installieren()
     if "--einmal" in sys.argv:
         m = messen(); a, g = urteil(m)
-        print(f"Paket {m['watt']:.0f} W, {m['kerne']:.0f} Kerne, {m['temp']} C, PL1 {m['pl1']} W, PL2 {m['pl2']} W, Regler "
+        print(f"Paket {_w(m)}, {m['kerne']:.0f} Kerne, {m['temp']} C, PL1 {m['pl1']} W, PL2 {m['pl2']} W, Regler "
               f"{'aktiv' if m['regler'] else 'AUS'} -> {a or ('GEDROSSELT (einmalig)' if g else 'ok')}")
         return 1 if (a or g) else 0
     schlecht, gemeldet = 0, None
