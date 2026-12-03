@@ -281,7 +281,12 @@ def fotos_waehlen(od, daten, zonen, n=8):
     if not reihum:
         # 03.12.2026 (Befund Nachtlauf Martinstor: keine fassade/fassaden.json -> JEDE Zone ohne Fotos, still): Rueckfall auf alle Fotos mit Messkamera,
         # gleichmaessig ueber die sortierte Liste verteilt (Namen tragen Quelle/Standpunkt). Mit fassaden.json unveraendert.
-        md = os.path.join(od, "messprotokoll"); kk = sorted(f[2:-5] for f in (os.listdir(md) if os.path.isdir(md) else []) if f.startswith("K-") and f.endswith(".json"))
+        md = os.path.join(od, "messprotokoll"); kk = []
+        for f in sorted(os.listdir(md) if os.path.isdir(md) else []):
+            if not (f.startswith("K-") and f.endswith(".json")): continue
+            try: ok_ = "kamera" in json.load(open(os.path.join(md, f)))          # Martinstor: 10 von 16 K-Dateien sind nur Pick-Protokolle ohne Kamera (teil_fotoform KeyError)
+            except (OSError, ValueError): ok_ = False
+            if ok_: kk.append(f[2:-5])
         if kk:
             reihum = [kk[i] for i in sorted(set(np.linspace(0, len(kk) - 1, min(n, len(kk))).round().astype(int).tolist()))]
             print(f"  HINWEIS fotos_waehlen: keine fassade/fassaden.json in {daten} -> Rueckfall {len(reihum)} von {len(kk)} Fotos mit Messkamera (gleich verteilt)", file=sys.stderr, flush=True)

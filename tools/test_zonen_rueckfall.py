@@ -48,7 +48,8 @@ def turm_stl(p):
 
 def objekt(nm, elemente):
     od = os.path.join(T, "modelle", nm); os.makedirs(os.path.join(od, "messprotokoll"), exist_ok=True)
-    for f in ("a", "b", "c", "d", "e"): open(os.path.join(od, "messprotokoll", f"K-{f}.json"), "w").write("{}")
+    for f in ("a", "b", "c", "d", "e"): open(os.path.join(od, "messprotokoll", f"K-{f}.json"), "w").write('{"kamera": {}}')
+    open(os.path.join(od, "messprotokoll", "K-p.json"), "w").write('{"punkte": {}}')     # Pick-Protokoll ohne Kamera (Martinstor 10 von 16) -> nie im Fotosatz
     stl = os.path.join(T, f"{nm}.stl"); turm_stl(stl)
     json.dump({"stl": stl, "stl_massstab": 87, "stl_einheit_mm": True, "masstabelle": os.path.join(od, "masstabelle.json"), "generator": "false"},
               open(os.path.join(od, "objekt.json"), "w"))
@@ -71,7 +72,7 @@ def fake_schneiden(p, obj, Z, td):
 
 sys.modules["teil_fotoform"] = types.SimpleNamespace(main=fake_tf_main); DV.BT.teile_ausschneiden = fake_schneiden
 DV.stl_zusammen = lambda pp, ziel: open(ziel, "wb").write(b"|".join(open(q, "rb").read() for q in pp))
-DV.auswerten = lambda *a, **k: {}
+AUSWERTEN = DV.auswerten; DV.auswerten = lambda *a, **k: {}
 DATEN = os.path.join(T, "daten"); os.makedirs(DATEN, exist_ok=True)         # ohne fassade/fassaden.json (wie Martinstor)
 
 
@@ -96,7 +97,8 @@ st_ = [e for e in rund.values() if abs(e["geo"]["z0"] - 20.0) < 1e-6]
 pr(len(st_) == 4 and all(min(np.hypot(e["geo"]["achse"][0] - x, e["geo"]["achse"][1] - y) for x, y in ecken) < 0.15 for e in st_),
    f"Z1b Achsen aus dem STL: {len(st_)} Rundzonen Band stein an " + ", ".join(f"({e['geo']['achse'][0]:.2f}, {e['geo']['achse'][1]:.2f})" for e in st_) + " (Soll 4 an +-4/+-4)")
 ohne = [z for z, e in Z.items() if not e.get("fotos")]
-pr(Z and not ohne, f"Z1c jede Zone hat Fotos (ohne fassaden.json: Rueckfall alle Fotos mit Messkamera) - ohne Fotos: {ohne[:4]}")
+pr(Z and not ohne and not any("p" in e["fotos"] for e in Z.values()), f"Z1c jede Zone hat Fotos (ohne fassaden.json: Rueckfall alle Fotos mit Messkamera, "
+   f"K-Datei ohne 'kamera' nie) - ohne Fotos: {ohne[:4]}, Satz {sorted(set(f for e in Z.values() for f in e['fotos']))}")
 
 od2, stl2 = objekt("leer", None)
 rc2, out2, Z2 = lauf(od2, stl2, os.path.join(T, "dv2"))
@@ -147,6 +149,17 @@ inh, o6 = z6(hashlib.sha1(b"GESAMT-EIN").hexdigest())
 pr(inh == b"EINGEPFLANZT" and SCHNITT == [] and "VORBELEGT" in o6, f"Z6 vorbelegte Teile (einpflanzung.json passt) bleiben: Teil {inh[:14]}, geschnitten {SCHNITT}")
 inh, o6 = z6("falsch")
 pr(SCHNITT == ["e6.stl"] and "WARNUNG" in o6, f"Z6b einpflanzung.json passt nicht -> laut WARNUNG + neu geschnitten ({SCHNITT})")
+
+# Z7: Auswertung mit EINEM Modell (Original allein gemessen, erster Schritt des Einpflanz-Tests) - vorher IndexError rang[1]
+aus7 = os.path.join(T, "dv7"); os.makedirs(aus7, exist_ok=True)
+je7 = {f: dict(praez=0.6, recall=0.5, mk_px=100, fk_px=100) for f in ("a", "b", "c", "d")}
+json.dump({"teile": {"z1": je7}}, open(os.path.join(aus7, "mess_orig.json"), "w"))
+A7 = argparse.Namespace(aus=aus7, sigma_ref="orig", k=2.0, nur_fotosatz=False, fotos_praefix=None, min_fotos=3, ergebnis_name="ergebnis")
+try:
+    with contextlib.redirect_stdout(io.StringIO()): E7 = AUSWERTEN(A7, {"z1": {"fotos": ["a", "b", "c", "d"]}}, {"z1": "rueckfall"}, {"orig": "x.stl"})
+    ok7 = "z1" in E7["zonen"] and "sieger" not in E7["zonen"]["z1"] and os.path.exists(os.path.join(aus7, "ergebnis.txt")); g7 = ""
+except Exception as x: ok7 = False; g7 = f"{type(x).__name__}: {x}"
+pr(ok7, f"Z7 Auswertung mit einem Modell laeuft (kein Sieger, ergebnis.txt) {g7}")
 
 print(f"\n{'ALLE OK' if F_ == 0 else f'{F_} FEHLER'}")
 sys.exit(1 if F_ else 0)

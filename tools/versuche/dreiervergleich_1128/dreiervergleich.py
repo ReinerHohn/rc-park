@@ -125,13 +125,14 @@ def messen_alle(a, nm_obj, Z, stls):
         zv = os.path.join(tv, z + ".stl"); kv = SC.frische_schluessel(ein=pp, werte=dict(stufe="vereinigt"))
         if pp and not SC.frisch_oder_weg(zv, kv, f"vereinigt {z}"): stl_zusammen(pp, zv); SC.merken(zv, kv)   # gleiche Teile -> nie waehrend eines parallelen Teillaufs ueberschreiben
     zz = [z for z in Z if os.path.exists(os.path.join(tv, z + ".stl"))]
-    if not zz: return 0                                                       # 03.12.2026: Aufrufer meldet FEHLER (vorher still 'teil_fotoform 0 Zonen x 0 Fotos')
+    if not zz and k_teil: return 0                                            # 03.12.2026: Aufrufer meldet FEHLER (vorher still 'teil_fotoform 0 Zonen x 0 Fotos'); Pod-Vorstufe (nichts geschnitten) wie bisher
     alle = []
     for z in (getattr(a, "_Z_alle", None) or zz): alle += [f for f in (getattr(a, "_Z_alle", None) or Z)[z]["fotos"] if f not in alle]   # --fotos_alle_zonen: Fotosatz wie der Volllauf
     sd = os.path.join(a.aus, "sigma"); os.makedirs(sd, exist_ok=True)
     rp = os.path.join(sd, "ref.stl"); kr = SC.frische_schluessel(ein=[stls[a.sigma_ref]], werte=dict(stufe="sigma_ref"))
     if not SC.frisch_oder_weg(rp, kr, "sigma/ref.stl"): shutil.copyfile(stls[a.sigma_ref], rp); SC.merken(rp, kr, dict(quelle=a.sigma_ref))   # dmed_* sind je ref-sha geschluesselt (foto_diff._dmed_fest)
     print(f"{len(zz)} Zonen, {len(alle)} Fotos, Fotokanten fest aus {a.sigma_ref}", flush=True)
+    if getattr(a, "nur_schneiden", False): print("NUR SCHNEIDEN: Zonen-Teile/Bildbereich/Fotokanten-Referenz stehen, keine Messung", flush=True); return len(zz)
     for nm in (a.nur_messen.split(",") if a.nur_messen else list(stls)):
         p = stls[nm]; mp = os.path.join(a.aus, f"mess_{nm}.json")
         tv_k = [SC.frische_schluessel(ein=[os.path.join(tv, z + ".stl")]) for z in zz]
@@ -240,6 +241,7 @@ def auswerten(a, Z, quelle, stls):
         e["n_fotos"] = len(gem)
         if len(gem) >= a.min_fotos:
             rang = sorted(stls, key=lambda nm: -e["modelle"][nm]["f1"]); e["rang"] = rang
+        if len(gem) >= a.min_fotos and len(stls) >= 2:                         # 03.12.2026: EIN Modell (Original allein gemessen, Einpflanz-Test) -> kein Sieger statt IndexError
             s1, s2 = rang[0], rang[1]; d = np.array([F[s1][z][f] - F[s2][z][f] for f in gem]); se = float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else 0.0
             e["sieger"] = s1; e["abstand_f1"] = round(float(d.mean()), 3); e["se"] = round(se, 3); e["klar"] = bool(d.mean() > a.k * se)
             paare = {}
@@ -264,6 +266,7 @@ def auswerten(a, Z, quelle, stls):
         pz = lambda m: ("-" if m["praez"] is None else f"{m['praez']:.2f}") + f" in {m['n_mit_kante']}/{e['n_fotos']}"     # P nur ueber Fotos mit Modellkante
         gz = lambda m: (lambda G: f", Groesse {G['urteil']} {G['d_m']:+.3f} m" if G and G.get("d_m") is not None else "")(m.get("groesse"))
         mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {pz(e['modelle'][nm])}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''}{gz(e['modelle'][nm])})" for nm in e["rang"])
+        if "sieger" not in e: zeilen.append(f"{z}: {e['n_fotos']} Fotos - {mm}{mz}"); continue
         zeilen.append(f"{z}: Sieger {e['sieger']} {'klar' if e['klar'] else 'knapp'} (+{e['abstand_f1']:.3f}, SE {e['se']:.3f}, {e['n_fotos']} Fotos) - {mm}{mz}")
     zeilen.append("FAMILIEN-AUSREISSER (Praezision nur ueber Fotos mit Modellkante; AUSREISSER = Form am Foto nicht belegt):")
     for nm, A in out["familien_ausreisser"].items():
@@ -291,6 +294,8 @@ def main(argv=None):
     ap.add_argument("--stoermaske", choices=["an", "aus"], default=None, help="29.11.2026: Stoermaske (tools/stoer_sicht.py) an|aus fuer A/B; Standard = RCPARK_STOERMASKE bzw. an")
     ap.add_argument("--zonen_modell", help="29.11.2026: Komma-Liste Objektordner (modelle/<obj> mit elemente.json + audit/koerper_auto.json): Zonen aus der gebauten Geometrie "
                     "(endmodell_tor.zonen_ableiten) zusaetzlich zu Erkennung/Bestand - jedes gebaute Bauteil bekommt eine Zone (Abdeckungs-Tor tools/abdeckung_bauteile.py)")
+    ap.add_argument("--nur_schneiden", action="store_true", help="03.12.2026: nur Zonen + Zonen-Teile (--nur_messen bzw. alle STL) + Bildbereich + sigma/ref.stl, keine Messung "
+                    "(Vorbereitung Einpflanz-Test am Teil: tests/schleife_einpflanzen.py --teile_ref <aus>/teile/<ref>, ohne GPU)")
     ap.add_argument("--zonen_daten", help="Datenordner mit fassade/fassaden.json fuer die Fotowahl der Modellzonen (Standard --daten; Stand-Kopie: <stand>/daten)")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od); a._objekt = objekt
@@ -362,6 +367,7 @@ def main(argv=None):
         nm_obj, _ = spiegel_objekt(objp)
         if messen_alle(a, nm_obj, Z, stls) == 0:
             print("FEHLER: 0 Zonen-Teile im STL (kein Dreieck in den Zonenkaesten) - nichts gemessen.", flush=True); return 2
+        if a.nur_schneiden: return 0
     if all(os.path.exists(os.path.join(a.aus, f"mess_{nm}.json")) for nm in stls): auswerten(a, Z, quelle, stls)
     else: print("Auswertung spaeter (nicht alle Messungen vorhanden)")
     return 0
