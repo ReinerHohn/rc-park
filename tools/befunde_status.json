@@ -255,10 +255,11 @@
    "text": "Laufzeit 1130b: 135 von 188 Stufen-min mit GPU < 5 % (uhr_variante 20 min 0 %, dachflaeche_foto 8 min 0 %, bauen_* je 6 min 0 %, konvergenz 13 min 3 %); Kette nutzt im Mittel nur 5,2 von 28 Kernen und 6,8 % GPU (audit/laufzeit.json)",
    "erstellt": "2026-11-30T16:28+01:00",
    "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: GPU-Port als zweite Runde des GPU-Agenten (Regel alles auf die GPU)",
+   "beleg": "d40a0e01b: oeffnungen 182->36 s, fassaden 770->542 s, bitgleich; offen: Generator (KET37), vordach_profil, uhr_variante",
    "verlauf": [
     "2026-11-30T16:41+01:00 offen->in_arbeit GPU-Agent gestartet 30.11. (Worktree), Profil+Port uhr_variante/dachflaeche/bauen, Gleichheitsbeleg verlangt",
-    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-03T21:14+01:00 in_arbeit->in_arbeit d40a0e01b: oeffnungen 182->36 s, fassaden 770->542 s, bitgleich; offen: Generator (KET37), vordach_profil, uhr_variante"
    ]
   },
   {
@@ -474,9 +475,10 @@
    "text": "GPU bauen_mit_fenstern: Stufe rechnet laut GPU-Wache auf >4 CPU-Kernen, GPU leer (Lauf 1201a/1201b) - auf GPU umbauen oder mit Fliessband ueberlappen",
    "erstellt": "2026-12-01T10:22+01:00",
    "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: GPU-Port als zweite Runde des GPU-Agenten (Regel alles auf die GPU)",
+   "beleg": "Nutzer 03.12. 20:50: torch in ~/.venvs/rcpark (geteilt, /media/oem/scan/torch_geteilt); gpu_gauss greift dort jetzt; binary_dilation/quader_raster-Port offen (Profil 251 s seriell)",
    "verlauf": [
-    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-03T21:14+01:00 in_arbeit->in_arbeit Nutzer 03.12. 20:50: torch in ~/.venvs/rcpark (geteilt, /media/oem/scan/torch_geteilt); gpu_gauss greift dort jetzt; binary_dilation/quader_raster-Port offen (Profil 251 s seriell)"
    ]
   },
   {
@@ -485,10 +487,11 @@
    "objekt": "schwabentor-1122",
    "text": "GPU bauplan_ebenen: Stufe rechnet laut GPU-Wache auf >4 CPU-Kernen, GPU leer (Lauf 1201a/1201b) - auf GPU umbauen oder mit Fliessband ueberlappen",
    "erstellt": "2026-12-01T10:22+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: GPU-Port als zweite Runde des GPU-Agenten (Regel alles auf die GPU)",
+   "status": "gebaut",
+   "beleg": "d40a0e01b: ebene_sicht GPU, ebenen 183->115 s, CPU 1313->165 s, 48 Dateien gleich bis Zeitfelder (gpustufen-m1)",
    "verlauf": [
-    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-03T21:14+01:00 in_arbeit->gebaut d40a0e01b: ebene_sicht GPU, ebenen 183->115 s, CPU 1313->165 s, 48 Dateien gleich bis Zeitfelder (gpustufen-m1)"
    ]
   },
   {
@@ -656,9 +659,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'bauplan_ebenen' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-02T11:29:43 WARNUNG GPU-WACHE: rcpark-kette-schwabentor-main-1201g stufe=bauplan_ebenen rechnet auf 10 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen ) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-03T19:51+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "d40a0e01b wie KET38",
+   "verlauf": [
+    "2026-12-03T21:14+01:00 offen->gebaut d40a0e01b wie KET38"
+   ]
   },
   {
    "id": "GPU-freiraum_tor",
@@ -666,9 +671,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'freiraum_tor' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-02T13:06:26 WARNUNG GPU-WACHE: rcpark-kette-schwabentor-main-1201h stufe=freiraum_tor rechnet auf 13 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (N) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-03T19:51+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "d40a0e01b: OPENBLAS 1 Faden, CPU 800->73 s, GPU-Mittel 6->63 %, Wand 85->82 s (Rest I/O, cv2.circle), JSON gleich",
+   "verlauf": [
+    "2026-12-03T21:14+01:00 offen->gebaut d40a0e01b: OPENBLAS 1 Faden, CPU 800->73 s, GPU-Mittel 6->63 %, Wand 85->82 s (Rest I/O, cv2.circle), JSON gleich"
+   ]
   }
  ]
 }
