@@ -428,3 +428,6 @@ REIHENFOLGE (Vorschlag): erst 38-41 + 43 (stille Fehler, je < 1 h), dann 47 + 45
 
 ## UEBERGABE 03.12.2026 19:56
 Stand Synthetik<->Realitaet, GPU-Umbau (2 Agenten), Kombi-Pod, Mindestwand aus, Waechter GPU-Wache -> Befund: siehe `.claude/UEBERGABE.md`.
+
+## UEBERGABE 04.12.2026 00:05
+Methodenwechsel: Fotowahl + Suche vom Foto aus gemergt (e34c2f034), Waechter eine Fotowahl, Rueckrechnung auf Fotowahl; Agenten Kantenwahl + GPU-Generator laufen: siehe `.claude/UEBERGABE.md`.

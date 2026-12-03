@@ -1,52 +1,67 @@
-# Übergabe 03.12.2026 23:50
+# Übergabe 04.12.2026 00:05
 Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl.
 
 ## Auftrag
-- HAUPTZIEL (Nordstern): Kette baut Schwabentor automatisch mind. so gut wie V3 – BAUWEISE heute 63/75 (84 %), seit 01.12. unverändert.
-- METHODENWECHSEL 03.12. 22:00 (Nutzer: „dein Plan klingt sehr gut“, „setz das so um“; „es geht um die Methode, nicht ums konkrete Bauteil“):
-  die drei Entscheidungen, die bei V3 der AGENT beim Punktepicken traf (Nutzer: „nicht per Hand, das hat schon der Agent gemacht“), als Kettenregeln:
-  (1) Fotowahl je Bauteil, (2) Kantenwahl aus der Bauart, (3) Suche vom Foto aus (Zone → Triangulation ≥ 3 gute Fotos). Rückrechnung nur Feinschliff.
+- Nutzer zuletzt: „Unbedingt weiterarbeiten.“ – vorher: „Warum haben wir es nicht schon lange drin? Ich dachte, das ist die Methode, nach der wir arbeiten.“ (Fotowahl/Kantenwahl)
+- HAUPTZIEL (Nordstern): Kette baut Schwabentor automatisch mind. so gut wie V3 – BAUWEISE 63/75 (84 %), seit 01.12. unverändert.
+- METHODENWECHSEL 03.12. 22:00 (Nutzer: „dein Plan klingt sehr gut“, „das kannst du gerne so umsetzen“; „es geht um die Methode, nicht ums konkrete Bauteil“):
+  die drei Entscheidungen des V3-Agenten (Nutzer: „nicht per Hand … das hat schon der Agent gemacht“) als Kettenregeln:
+  (1) Fotowahl je Bauteil ✓ gebaut, (3) Suche vom Foto aus ✓ gebaut (hinter Schalter), (2) Kantenwahl aus der Bauart – Agent läuft.
   Plan: modelle/PLAN_HANDMODELL_IN_KETTE.md „Stand 03.12. 22:00“; Memory project-methode-drei-entscheidungen.
-- Etappe Synthetik-Vorhersagekraft (≤ 10 Punkte) läuft nachrangig weiter. Nutzer: „alles beschleunigen, was geht“ + „Generatorumgebung soll auch Torch bekommen“.
+- Nachrangig: Synthetik sagt Trefferquote auf ≤ 10 Punkte voraus (RunPod-Budget 10 USD, verbraucht ~4,2). „Alles beschleunigen, was geht“ (GPU).
 
-## Erledigt und geprüft (heute Abend, alles auf main + gepusht)
-- 19efe588f GPU-Port Synthetik/Kantenmessung: bitgleich, befund 552→98 s, T1 100→17 s, Schleife 403→63 s.
-- d40a0e01b GPU-Kettenstufen: oeffnungen 182→36 s, fassaden 770→542 s, ebenen 183→115 s, freiraum CPU 800→73 s; OPENBLAS 1 Faden. Befunde KET38/GPU-* gebaut, LZ1/KET37 in Arbeit.
-- torch in ~/.venvs/rcpark per Symlink-Ordner /media/oem/scan/torch_geteilt/site (+ zz_torch_geteilt.pth, LIESMICH); Generator-Tests vorher=nachher (12/12, hybrid 6/8 schon vorher rot).
-- Kombi-Pod (eigene Wolke + Verkürzung): Rückschritt 10→9/11 → Wolken-Zweig a59a0b1c NICHT gemergt (Ursache: Wolke verdeckt Nahfotos am Nachbardach, umriss_auto_1).
-- 36d670a54 grob_faehigkeit: „fehlt“ nur wo Modell Grobkanten erzeugen kann (flaches Relief → Feinmessung). Selbst nachgerechnet: r12 10/11 falsch 3→2/245, Kombi 9/11 falsch 4→1 (verkürzung_an 0/242).
-- 6a523b664 synthetischer Prüfsatz „gleiche Arten“: synth 50 % vs echt 91 % (−41 Punkte), Lücken benannt (Ziffernrelief, Dachform, Ortsteindicke, Schatten).
-- Rückrechnung echt 0/5 Ursachen je Parameter (Bilder angesehen) in schleife-synthetik-realitaet.md.
-- e34c2f034 Fotowahl + Suche vom Foto aus (Stufe foto_suche, MIT_FOTO_SUCHE=1): synth alt 0/15 → neu 15/15; echt 3/5 Maße (Nische u0/u1, Uhr 5,104 m, Bilder angesehen), Durchfahrt FALSCH (Fuge), Ausladung ohne Maß.
-- Wächter test_eine_fotowahl (neue Fotowahl außerhalb tools/fotowahl.py = ROT); Rückrechnung nutzt die eine Fotowahl (test_rr_fotowahl; Trockenlauf: 113431/113432 raus, 8 Fotos bleiben).
-- Platz: Root 1,3 → 9,6 GB (Nutzer „Ja“: 12 gemergte/saubere Worktrees + 6 verwaiste Ordner gelöscht).
+## Erledigt und geprüft (alles auf main, gepusht)
+- e34c2f034 Fotowahl + Suche vom Foto aus (tools/fotowahl.py, tools/foto_suche.py, Stufe foto_suche, MIT_FOTO_SUCHE=1, Standard aus):
+  synth.log wörtlich „ALT 0/15 GRUEN, NEU 15/15 GRUEN“; echt (Bilder /media/oem/rcdaten/tmp/foto_suche_0312/echt2/fs_*.jpg selbst angesehen):
+  Nische u0/u1 auf der Nischenkante (SE 2–3 mm, 9 Fotos), Uhr d_aussen 5,104 m auf dem Außenring (8 Fotos; V3 4,96 – V3 nicht Wahrheit),
+  Durchfahrt FALSCH 4,870 (Kante in Steinfuge links außerhalb der Laibung), Ausladung ohne Maß (Schrägsichten fehlen).
+- b72b40f81 Wächter tools/test_eine_fotowahl.py im Schnelltest: neue Fotowahl-Funktion außerhalb tools/fotowahl.py = ROT (rote Probe belegt); ALT-Liste 10 Werkzeuge darf nur schrumpfen.
+- 5e5714489 Rückrechnung nutzt die eine Fotowahl (Vorrat 2×, fotowahl streicht mit Grund, auffüllen; RCPARK_RR_FOTOWAHL=0 = alt). Test tools/test_rr_fotowahl.py alt rot rc 1 / neu grün.
+  Trockenlauf Schwabentor: logs kette_fw0.log (alt) / kette_fw2.log (neu) in /media/oem/rcdaten/tmp/rueckrechnung_0312/logs – 113431/113432 „unscharf/verwackelt“ raus, 5×8 Fotos, Nullniveau-Zonen vollständig. Echter Messlauf NOCH NICHT.
+- Früher am Abend: GPU-Port Synthetik (19efe588f), GPU-Kettenstufen (d40a0e01b), torch in ~/.venvs/rcpark (Symlink /media/oem/scan/torch_geteilt/site),
+  grob_faehigkeit (36d670a54: r12 10/11 falsch 2/245, Kombi 9/11 falsch 1/242), synth. Prüfsatz (6a523b664: synth 50 % vs echt 91 %), Platz Root 9,6 GB.
+- Kombi-Pod (eigene Wolke + Verkürzung) = Rückschritt 10→9/11 → Wolken-Zweig nicht gemergt.
 
 ## Läuft gerade
-- Agent GPU-Generator KET37 (bitgleich, correlate1d/binary_dilation), ab 23:05.
-- Agent Methode (2) Kantenwahl aus der Bauart (Doppelkante Rahmen/Laibung, Uhr-Ringe, Nachbarkante; nutzt Zweig ae7607cc), ab 22:40.
-- Nach /clear nicht ansprechbar → Zweige mit /3d-agent-abnahme prüfen (zweige_inventur zeigt sie).
+- Agent „Kantenwahl aus der Bauart“ (Methode 2) · Zweig worktree-agent-a18c8dace0821ba4a (3+ Commits, gesichert auf origin/sicherung-zweige/…) · Ziel: Bauart liefert erwartete Kanten
+  (Doppelkante Rahmen/Laibung, Uhr-Ringe, Nachbarkante, Durchfahrt-Fuge), Schnittstelle foto_suche.ERWARTET_JE_BAUART · nach Meldung: /3d-agent-abnahme,
+  Prüfsatz beide Ordner nachrechnen (`/media/oem/scan/venv-seg/bin/python -W ignore -I /media/oem/rcdaten/tmp/verkuerzung_0312/pruefsatz_varianten_wt.py <dir>`,
+  dirs …/grob_groesse_0312/dv_r12g_pod (heute 10/11, falsch 2/245) und …/kombi_0312/dv_kombi_pod (9/11, 1/242)), Bilder ansehen, mergen nur ohne Rückschritt.
+- Agent „GPU-Generator KET37“ · Zweig worktree-agent-a71e68588cddf9e17 · Jobs rcpark-gpugen-m2* (Logs /media/oem/scan/rc-park_daten/job_logs/) · Ziel bitgleich
+  (STL sha + JSON), correlate1d/binary_dilation auf GPU; Abnahme mit Skill abnahme (bauen_abnehmen.sh schwabentor-1122).
+- Nach /clear sind die Agenten nicht mehr ansprechbar: Zweige per `python3 -I tools/zweige_inventur.py --kurz` finden, Worktree-Stand selbst prüfen.
 
-## Offene Zweige
-- worktree-agent-a59a0b1c5d5f2d380 – objekteigene Verdeckungswolke, NICHT mergen (Rückschritt); Vorschlag Randzellen-Variante + Teilneumessung.
-- worktree-agent-ae7607cc9db43139a – Ortsteine-Nachbarkante (Agent gestoppt, ungeprüft, gesichert) → geht in Agent (2) ein.
+## Offene Zweige (nicht gemergt, mit Zweck)
+- worktree-agent-a18c8dace0821ba4a – Kantenwahl aus der Bauart (läuft, s. o.).
+- worktree-agent-a71e68588cddf9e17 – GPU-Generator (läuft, s. o.).
+- worktree-agent-a59a0b1c5d5f2d380 – objekteigene Verdeckungswolke: NICHT mergen (Rückschritt umriss_auto_1); Idee Randzellen-Variante.
+- worktree-agent-ae7607cc9db43139a – Ortsteine-Nachbarkante (gestoppt, ungeprüft) → in Agent Kantenwahl eingeflossen.
 
 ## Nächste Schritte
-0. Nächster freier Agentenplatz: Fotowahl-Altbestand umstellen (endmodell_tor, vordach_profil, oeffnung_bauart, dach_wandbild) – Auftrag liegt in scratchpad auftrag_fotowahl_altbestand.md (bei /clear neu schreiben nach test_eine_fotowahl ALT-Liste).
-1. Berichte der zwei Methoden-Agenten abnehmen (Prüfsatz beide Ordner nachrechnen, Bilder ansehen), mergen nur ohne Rückschritt.
-2. Danach: Rückrechnung/neue Stufe echt am Schwabentor (Ziel 5/5 statt 0/5), dann Kettenlauf mit neuen Stufen → BAUWEISE + neben_*.jpg vs Bestand.
-3. RCPARK_VERKUERZUNG Standard „an“ (in beiden Messungen nicht schlechter) – mit Schnelltest.
-4. GPU-Hebel: Generator binary_dilation/quader_raster (~250→110 s), Synthetik-Kopien bündeln, Teilkarten auf GPU, vordach_profil.
-5. Synthetik-Lücken (Ziffernrelief, Dachform, Ortsteindicke, Schatten) in synth_pruefsatz.
+1. Agentenberichte abnehmen (siehe „Läuft gerade“). Bei freiem Platz: Agent „Fotowahl-Altbestand umstellen“ starten – Auftrag fertig in `.claude/auftraege/fotowahl_altbestand.md`
+   (endmodell_tor, vordach_profil, oeffnung_bauart, dach_wandbild auf tools/fotowahl.py; kante_signiert/rueckprojektion erst nach Merge Kantenwahl).
+2. Nach Merge Kantenwahl: echter Messlauf Rückrechnung/foto_suche am Schwabentor (5 Parameter, Ziel 5/5; Skript /media/oem/rcdaten/tmp/rueckrechnung_0312/kette_start.sh mit WT=/home/oem/git/rc-park).
+3. Stufe foto_suche baut Maße in die Massliste (nicht nur audit) → Kettenlauf → BAUWEISE + neben_*.jpg vs bestand/ (Bild zuerst, Nutzer schicken).
+4. Ausladung: Fotowahl braucht Schrägsichten (beide Kanten trianguliert); ggf. Fotoauftrag an den Nutzer (Skill foto-vor-ort).
+5. RCPARK_VERKUERZUNG Standard „an“ (in beiden Messungen nicht schlechter) – mit Schnelltest; GPU-Hebel weiter; Synthetik-Lücken (Ziffernrelief, Dachform, Ortsteindicke, Schatten).
 
 ## Entscheidungen des Nutzers
-- ✓ Methodenwechsel; ✓ torch im Generator; ✓ Worktrees gelöscht; ✓ GPU zuerst; Mindestwand raus; Druckbarkeit weg; Power-Cap 115.
-- ? Ortsteine-Agent wurde (vom Nutzer/App) gestoppt – nicht ohne Nachfrage neu starten (sein Fix fließt in Agent (2)).
+- ✓ Methodenwechsel (3 Regeln); ✓ torch im Generator; ✓ alles auf GPU; ✓ Worktrees gelöscht (12 + 6 Ordner); ✓ Mindestwand raus; Power-Cap 115.
+- ? Ortsteine-Agent wurde gestoppt – nicht ohne Nachfrage neu starten.
 
 ## Fehler und Lehren dieser Sitzung
-- Rückrechnung-Ursache vorschnell „Mauerfugen“ genannt; Bilder zeigten Doppelkante/Startlage/Unschärfe → erst Bilder, dann Ursache.
-- Zeitersparnis Kette nur ~5 % (Stufen), groß nur bei Synthetik (5–6x) – nicht als „gigantisch“ verkaufen.
-- Merge im Hauptbaum scheitert an erzeugten Indexdateien (modelle/INDEX.md, modelle/inhalt/*) → Kopie, checkout, merge, baum_erzeugen.
+- Fotowahl war 3 Wochen „die Methode“, aber als 10 Einzelfunktionen verstreut, Rückrechnung ohne – Ursache: je Befund ein Agent, Speziallösung an seiner Stelle.
+  Lehre „Eine Entscheidung = eine Funktion“ → Doku/projekt/pipeline.md Gilt + Wächter test_eine_fotowahl.
+- Rückrechnung-Ursache vorschnell „Mauerfugen“ genannt; Bilder zeigten Doppelkante/Startlage/Unschärfe → erst Bilder (schleife-synthetik-realitaet.md).
+- Zeitersparnis Kette nur ~5 %, groß nur bei Synthetik (5–6×) – nicht als „gigantisch“ verkaufen.
+- Fotowahl schrumpfte Fotosätze (8→6, Nullniveau-Zonen weg) → Vorrat 2× + auffüllen.
+
+## Wichtige Pfade und Befehle
+- Prüfsatz-Auswertung: siehe „Läuft gerade“. Foto-Suche echt: /media/oem/rcdaten/tmp/foto_suche_0312/echt2/foto_suche.json + fs_*.jpg; synth: …/foto_suche_0312/synth.log.
+- Merge im Hauptbaum: erzeugte Indexdateien (modelle/INDEX.md, modelle/inhalt/*) vorher nach scratchpad kopieren + `git checkout --`, nach Merge `python3 tools/baum_erzeugen.py`.
+- Doku-Ast Doku/projekt/kanten-messen.md ist am Budget 110 Zeilen → älteste Versucht-Zeile nach kanten-messen/versucht_aelter.md.
 
 ## Vorsicht
-- Max 2 Agenten + 1 Kette; RAM 15 GB; VRAM-Summe ≤ 7000 MiB. RunPod Etappe ~4,2 von 10 USD.
-- Hauptbaum hat ~177 fremde uncommittete Änderungen – nie mitcommitten, nie stashen.
+- Max 2 Agenten + 1 Kette (beide Plätze belegt); RAM 15 GB; VRAM-Summe ≤ 7000 MiB. Nur eigene RunPod-Pods (keiner läuft).
+- Hauptbaum hat ~177 fremde uncommittete Änderungen – nie mitcommitten, nie stashen, nie git add -A.
+- Nicht anfassen, solange Agenten laufen: tools/kante_signiert.py, kante_gpu.py, foto_suche.py, bauteile.py (Kantenwahl); putz_wandbild/quader_raster/gpu_gauss (GPU-Generator).
