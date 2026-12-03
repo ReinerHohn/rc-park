@@ -123,3 +123,7 @@ Kennzahl aussen_ohne_kante = Anteil der Aussenkanten ohne Fotokante (p50/p90). E
   - Treffer standard 1/12 (0,083), stueck/ohne_null/druck_halb 2/12, form 1/12 mit 1 Falschmeldung, druck_doppelt 0.
   - Damit liegt die Synthetik nahe am echten Wert 0/4; vorher sagte sie 33 % voraus.
   - Streifen-Varianten: punktweise 5/8 (0,597), ohne Pruefung 5/8 (0,625); 4 Einpflanzungen waren nicht wertbar. Echte Gegenprobe laeuft in rcpark-felder2.
+- Feldnachmessung V3 (dv_r3f, 05:30), Nullkontrolle an 15 Gruppen-Zonen; Befunde je Feld:
+  - Standard (d_m): 2 Befunde, beide "fehlt" (ortsteine_f03, uhr_f00).
+  - d_m_roh (ohne Streifenpruefung): dieselben 2 Befunde, keine neue Falschmeldung.
+  - d_m_frei (punktweise): 5 Befunde. Neu "zu gross": ortsteine_f00 +0,090, traufkasten +0,074, uhr_f01 +0,075 m. Dieselben Zonen hatte schon das Stueckurteil gemeldet (Pruefsatz); ob V3 dort echt zu gross ist, bleibt offen (V3 ist keine Wahrheit).
