@@ -444,3 +444,4 @@ Im Messweg teil_fotoform -> rueckprojektion/dreiervergleich prueft KEINES davon 
   - Die Versatzmessung per foto_diff auf der GPU lief NICHT. job_start.sh verweigert den Start (Root 1,3 GB < Notgrenze 2 GB).
   - Die Zahlen oben sind CPU-Proben: Silhouette per fillConvexPoly, Punkt-z-Puffer bei 1/4-Aufloesung.
   - Volle Nachmessung als Pod-Skript vorbereitet (nicht gestartet): `/media/oem/rcdaten/tmp/lage_fremd_0312/pod_lage_fremd.sh`.
+- 03.12. 19:56 Sitzungsuebergabe (Stand dieser Etappe, Kombi-Pod, GPU-Umbau) -> `.claude/UEBERGABE.md` [LOGBUCH_KETTENTEST §UEBERGABE 03.12.2026 19:56]
