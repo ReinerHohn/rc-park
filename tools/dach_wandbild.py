@@ -18,7 +18,8 @@ Fuer ebene Seiten exakt laengentreu; bei gekruemmtem Profil laengentreu, solange
 VERZERRUNGS-GUARD: Scherung = Winkel zwischen dM/ds und der Normalen von e (Traufring nicht mittig zum Fuss), Kantenrichtungsdrehung ueber die Hoehe;
 > MAX_SCHER_GRAD -> Seite 'verzerrt' gemeldet (Wandbild bleibt, Masse in u nur bis dahin). GRENZE: doppelt gekruemmte Flaechen (Helm mit gewoelbten Graten,
 Zwiebel) sind NICHT abwickelbar - dafuer flaeche_ortho typ 'rotation'.
-FOTOS je Seite: Blickwinkel zur Normalen < --max-winkel, im Bild, m/px < --max-mpp; die --n-fotos besten (cos/mpp ueber die Zellen). Wandbild = Median.
+FOTOS je Seite: Vorrat = Blickwinkel zur Normalen < --max-winkel, im Bild, m/px < --max-mpp; seit 03.12.2026 waehlt tools/fotowahl.py daraus die --n-fotos
+besten (scharf relativ zum Satz, frei laut Stoermaske, m/px <= --zelle; vorher Rang cos/mpp ohne Schaerfe). Wandbild = Median.
 TIEFE je Zelle: Versatz w entlang der Aussennormalen in --sweep (m); je w Hochpass-Grauwerte der Fotos an X + w N; Kosten = mittlere absolute Abweichung vom Median
 ueber die Fotos (MAD); Tiefe = argmin, Guete = 1 - Kosten_min / Median(Kosten). Nur Zellen mit >= MIN_FOTOS Fotos.
 RELIEF (Bauplan): Tiefe geglaettet; zusammenhaengende Gebiete mit Tiefe > max(RELIEF_MIN, 3 x Rauschen) und Flaeche >= RELIEF_FLAECHE -> Kandidat (u, s, Hoehe),
@@ -83,7 +84,9 @@ def raster(G, zelle):
     return X, N, innen, us, ss
 
 
-def fotos_waehlen(X, N, innen, cams, FO, a):
+def kameras_vorrat(X, N, innen, cams, FO, a):
+    """GEOMETRISCHER VORRAT (bis 03.12.2026 'fotos_waehlen', damals schon die Wahl): Kameras, die >= 25 % der Seitenzellen im Bild, vor der Flaeche
+    (Blick < --max-winkel) und feiner als --max-mpp sehen; Rang cos/mpp x Anteil. -> [(rang, name, blick_grad, m_px)], bester zuerst."""
     Xi, Ni = X[innen][::37], N[innen][::37]; wahl = []
     for nr, (c, pf) in cams.items():
         px, z, C = FO.projektion(Xi, c); v = C[None] - Xi; dist = np.linalg.norm(v, axis=1); cw = (v * Ni).sum(1) / np.maximum(dist, 1e-9)
@@ -92,6 +95,36 @@ def fotos_waehlen(X, N, innen, cams, FO, a):
         if ok.mean() < 0.25: continue
         wahl.append((float(np.median(cw[ok] / mpp[ok])) * ok.mean(), nr, float(np.degrees(np.arccos(np.median(cw[ok])))), float(np.median(mpp[ok]))))
     wahl.sort(reverse=True); return wahl
+
+
+FOTOWAHL_AN = os.environ.get("RCPARK_DACHWB_FOTOWAHL", "1") != "0"
+
+
+def seite_zone(G):
+    """Dachseite -> Flaechenzone der Fotowahl (mittlere Ebene): Ursprung Traufmitte, eu = Kantenrichtung, ez = Traufe -> Fuss (Sehne), en = Aussennormale."""
+    import fotowahl as FW
+    M0, M1 = G["M"][0], G["M"][-1]; ez = (M1 - M0) / max(float(np.linalg.norm(M1 - M0)), 1e-9); eu = G["e"].mean(0)
+    eu = eu - (eu @ ez) * ez; en = np.cross(eu, ez)
+    if en @ np.cross(G["e"][0], M1 - M0) < 0: en = -en
+    L = float(G["L"].max()); return FW.zone_achsen(M0, eu, ez, en, -L / 2, L / 2, 0.0, float(np.linalg.norm(M1 - M0)), -0.5, 0.5, 0.0)
+
+
+def fotos_fuer_seite(G, X, N, innen, cams, FO, a, objektname=None):
+    """03.12.2026 EINE FOTOWAHL (tools/fotowahl.py, Waechter tools/test_eine_fotowahl.py): Vorrat (kameras_vorrat) -> fotowahl.vorrat_waehlen auf der Seite
+    (seite_zone) mit Schaerfe relativ zum Satz, Stoermaske, Kamera-Lage; Aufloesung bis zum Rechenraster der Stufe (--zelle). Vorher: nur Geometrie, Rang cos/mpp.
+    -> (wahl [(rang, name, blick_grad, m_px)] in der Reihenfolge der Fotowahl, aus {name: Grund})."""
+    import fotowahl as FW
+    vor = kameras_vorrat(X, N, innen, cams, FO, a)
+    if not FOTOWAHL_AN: return vor, {}
+    try: kams = {nr: FW.Kam.aus_kdatei(nr, cams[nr][0]) for _, nr, _, _ in vor}
+    except Exception as e:
+        print(f"  WARNUNG Fotowahl dach_wandbild {G['name']}: Kameras ({type(e).__name__}: {e}) - alter Weg (nur Geometrie)", flush=True); return vor, {}
+    r = FW.vorrat_waehlen([w[1] for w in vor], kams, seite_zone(G), FW.bild_lader(kams, lambda nr: cams[nr][1]),
+                          FW.masken_lader(kams, objektname) if objektname else None, n=a.n_fotos, quelle=f"dach_wandbild {G['name']}", aufl_max_m=a.zelle,
+                          schaerfe_m_rel=FW.SCHAERFE_REL)   # Median-Wandbild im Raster --zelle
+    if r["fehler"]: return vor, {}
+    V = {w[1]: w for w in vor}
+    return [V[nr] for nr in r["fotos"]], r["aus"]
 
 
 def bild_laden(pf, c, maxseite=2400):
@@ -137,9 +170,10 @@ def relief(tiefe, guete, n_f, us, ss, zelle):
     return out, dict(rauschen_m=round(rausch, 3), schwelle_m=round(schw, 3))
 
 
-def seite_rechnen(G, cams, FO, a, aus):
-    X, N, innen, us, ss = raster(G, a.zelle); V = verzerrung(G); wahl = fotos_waehlen(X, N, innen, cams, FO, a)
-    erg = dict(verzerrung=V, kameras_sehen=len(wahl), raster=[len(ss), len(us)], zelle=a.zelle)
+def seite_rechnen(G, cams, FO, a, aus, objektname=None):
+    X, N, innen, us, ss = raster(G, a.zelle); V = verzerrung(G); wahl, fw_aus = fotos_fuer_seite(G, X, N, innen, cams, FO, a, objektname)
+    erg = dict(verzerrung=V, kameras_sehen=len(wahl) + len(fw_aus), kameras_gewaehlt=len(wahl), raster=[len(ss), len(us)], zelle=a.zelle,
+               fotowahl_aus=fw_aus)
     if len(wahl) < MIN_FOTOS: erg.update(gueltig=False, grund=f"nur {len(wahl)} Fotos sehen die Seite"); return erg
     wahl = wahl[:a.n_fotos]; erg.update(fotos=[w[1] for w in wahl], blickwinkel_median=round(float(np.median([w[2] for w in wahl])), 1), m_px_median=round(float(np.median([w[3] for w in wahl])), 4))
     Xi, Ni = X[innen], N[innen]; sweep = np.arange(a.sweep[0], a.sweep[1] + 1e-9, a.sweep[2]); K = len(wahl); n = len(Xi)
@@ -214,7 +248,7 @@ def main(argv=None):
              flaeche_gueltig=bool((D.get("flaeche_foto") or {}).get("gueltig")), seiten={})
     for G in GS:
         if a.seiten and G["name"] not in a.seiten.split(","): continue
-        e = seite_rechnen(G, cams, FO, a, aus); B["seiten"][G["name"]] = e
+        e = seite_rechnen(G, cams, FO, a, aus, os.path.basename(od)); B["seiten"][G["name"]] = e
         print(f"  Seite {G['name']}: {e.get('kameras_sehen')} Kameras sehen sie, genutzt {len(e.get('fotos', []))}, Blick {e.get('blickwinkel_median')} Grad, {e.get('m_px_median')} m/px, "
               f"Verzerrung {e['verzerrung']}, >=3 Fotos {e.get('abgedeckt_mind3')}, Tiefe {e.get('tiefe')}, Relief {len(e.get('relief') or [])}, Ziegel {e.get('ziegelreihen')} {e.get('grund') or ''}", flush=True)
     json.dump(B, open(os.path.join(aus, "dach_wandbild.json"), "w"), indent=1, ensure_ascii=False); print("->", os.path.join(aus, "dach_wandbild.json"))

@@ -12,8 +12,8 @@ T = os.path.dirname(os.path.abspath(__file__))
 MUSTER = re.compile(r"^\s*def (gute_fotos|fotos_waehlen|foto_wahl|waehle_fotos|beste_fotos|fotos_auswaehlen)\b", re.M)
 ZENTRAL = "fotowahl.py"
 # Bestand 03.12.2026 (vor der zentralen Fotowahl). Nur entfernen, nie ergaenzen.
-ALT = {"dach_wandbild.py", "endmodell_tor.py", "editor_modell.py", "hintergrundhaus.py", "kante_signiert.py", "kanten_tor.py",
-       "oeffnung_bauart.py", "param_suche.py", "rueckprojektion.py", "vordach_profil.py"}
+# 03.12.2026 umgestellt und gestrichen: endmodell_tor.py, vordach_profil.py, oeffnung_bauart.py, dach_wandbild.py (tools/test_fotowahl_stufen.py)
+ALT = {"editor_modell.py", "hintergrundhaus.py", "kante_signiert.py", "kanten_tor.py", "param_suche.py", "rueckprojektion.py"}
 
 
 def funde(ordner=None):
