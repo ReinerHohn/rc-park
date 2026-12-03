@@ -99,10 +99,59 @@ def fenster_teile(od, rand=FENSTER_RAND):
     return out
 
 
-def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5):
+RUND_ZELLE = 0.1        # m Raster der Achsen-Stimmen (Achse auf 1 dm, wie die Zonennamen)
+RUND_TOL = 0.08         # Anteil von r: Schnittpunkt gilt als Kreispunkt, wenn |Abstand zur Achse - r| < max(RUND_TOL_MIN, RUND_TOL x r)
+RUND_TOL_MIN = 0.05     # m (Facetten eines 8-Ecks r 1,2: Sehnenmitte 0,09 r innen -> mit 0,08 r + Stimmenraster noch Kreis)
+RUND_BOGEN_MIN = 0.5    # Anteil der 36 Winkelsektoren mit Kreispunkten: freistehend 1,0, Ecktuermchen an der Wand 0,58-0,94 (Martinstor), ebene Wand < 0,2
+RUND_HOEHEN = (0.25, 0.5, 0.75)   # Schnitthoehen im Band (Anteil von z0..z1); eine Hoehe mit Kreis reicht (Gesims/Arkade nur in einem Teil des Bands)
+
+
+def rund_achsen(T, z0, z1, r, zelle=RUND_ZELLE, bogen_min=RUND_BOGEN_MIN):
+    """03.12.2026 (Befund Nachtlauf: Martinstor/Kaufhaus 0 Zonen, Rueckfall auf elemente.json): ACHSEN eines Rundbauteils mit bekanntem Radius r im
+    Hoehenbereich z0..z1 aus dem GEBAUTEN STL (T = Dreiecke in m, (n,3,3)) - elemente.json nennt Radius und Hoehe ('Ecktuermchen Band gesims r 1,17'),
+    aber keine Lage. Waagrechte Schnitte (RUND_HOEHEN), jeder Schnittpunkt stimmt mit seiner Flaechennormale fuer eine Achse r nach innen
+    (Hough mit festem Radius); Kandidaten = staerkste Rasterzellen, Kreis nur, wenn die Kreispunkte >= bogen_min der Winkelsektoren belegen (ebene Wand
+    stimmt fuer eine Gerade von Achsen, belegt aber nur wenige Sektoren). Nur Messzonen, keine Gestalt. -> [(x, y, bogen)], Abstand untereinander > r."""
+    T = np.asarray(T, float); out = {}
+    if not len(T) or r <= 0: return []
+    N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); N2 = N[:, :2]; nn = np.linalg.norm(N2, axis=1); L_ = np.linalg.norm(N, axis=1) + 1e-12
+    steil = nn / L_ > 0.3                                                       # Flaeche mit waagrechter Normale (Mantel), keine Deckel
+    for f in RUND_HOEHEN:
+        z = z0 + f * (z1 - z0); zt = T[:, :, 2]
+        s = steil & (zt.min(1) < z) & (zt.max(1) > z)
+        if not s.any(): continue
+        P_ = []; Nn = []
+        for t, n2 in zip(T[s], N2[s] / nn[s, None]):                                # Schnittstrecke Dreieck/Ebene z -> Punkte alle 5 cm
+            q = []
+            for i in range(3):
+                a, b = t[i], t[(i + 1) % 3]
+                if (a[2] - z) * (b[2] - z) < 0: q.append(a[:2] + (b[:2] - a[:2]) * (z - a[2]) / (b[2] - a[2]))
+            if len(q) < 2: continue
+            k = max(1, int(np.ceil(np.linalg.norm(q[1] - q[0]) / 0.05)))
+            for u in (np.arange(k) + 0.5) / k: P_.append(q[0] + u * (q[1] - q[0])); Nn.append(n2)
+        if len(P_) < 10: continue
+        P = np.array(P_); Nn = np.array(Nn)
+        ij = np.round((P - Nn * r) / zelle).astype(int); keys, cnt = np.unique(ij, axis=0, return_counts=True)
+        tol = max(RUND_TOL_MIN, RUND_TOL * r)
+        for c in keys[np.argsort(-cnt)[:60]] * zelle:
+            d = np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]); m = np.abs(d - r) < tol
+            if m.sum() < 10: continue
+            w = np.arctan2(P[m, 1] - c[1], P[m, 0] - c[0]); bogen = len(np.unique(np.floor((w + np.pi) / (2 * np.pi) * 36).astype(int) % 36)) / 36.0
+            if bogen >= bogen_min:
+                k_ = (round(float(c[0]), 1), round(float(c[1]), 1)); out[k_] = max(out.get(k_, 0.0), bogen)
+    acc = []
+    for c, b in sorted(out.items(), key=lambda kv: (-kv[1], kv[0])):                 # staerkster Bogen zuerst, Nachbarn innerhalb r = derselbe Kreis
+        if all(np.hypot(c[0] - x, c[1] - y) > r for x, y, _ in acc): acc.append((c[0], c[1], round(b, 2)))
+    return acc
+
+
+def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dreiecke=None):
     """-> {zone: dict(geo, fassade, herkunft)} aus koerper_auto.json + elemente.json (siehe Kopf). bbox/ztop = Grundriss/Oberkante des fertigen Modells.
     Nicht als Zone: Bereiche hoeher als max_anteil x Modellhoehe (ganze Wand/ganzes Gebaeude = Stufe fototor) und Elemente, die einen schon gezonten
-    Koerper (band0, kasten0, rund0 ...) nur beschreiben (der Koerperkasten ist genauer)."""
+    Koerper (band0, kasten0, rund0 ...) nur beschreiben (der Koerperkasten ist genauer).
+    03.12.2026 stl_dreiecke (Dreiecke des gebauten STL in m; Standard None = Verhalten wie bisher): Element ohne Fassade mit Radius (r bzw. durchmesser/2)
+    -> je im STL gefundener Achse (rund_achsen) eine Rundzone statt der Grundriss-Scheibe (Ecktuermchen-Band: Kante am Bauteil statt Schnitt durch den Turm);
+    keine Achse gefunden -> Scheibe wie bisher."""
     out = {}; koerper_ids = set()
     FA = {}
     fj = os.path.join(daten or "", "fassade", "fassaden.json")
@@ -145,7 +194,12 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5):
                            w0=w - 0.5, w1=w + max(1.0, aus + 0.5), z0=zb[0], z1=zb[1])
                 dazu(f"{art}_{F['id']}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}")
             else:
-                dazu(f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}", scheibe(bbox, zb[0], zb[1]), None, f"elemente.json#{i}")
+                r_ = e.get("r") if isinstance(e.get("r"), (int, float)) else (e["durchmesser"] / 2.0 if isinstance(e.get("durchmesser"), (int, float)) else None)
+                A_ = rund_achsen(stl_dreiecke, zb[0], zb[1], float(r_)) if stl_dreiecke is not None and r_ else []
+                for x_, y_, b_ in A_:
+                    dazu(f"{art}_x{_dm(x_)}y{_dm(y_)}_z{_dm(zb[0])}-{_dm(zb[1])}", dict(art="rund", achse=[float(x_), float(y_)], r=float(r_), z0=zb[0], z1=zb[1]),
+                         None, f"elemente.json#{i} Achse aus dem gebauten STL (Bogen {b_:.2f})")
+                if not A_: dazu(f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}", scheibe(bbox, zb[0], zb[1]), None, f"elemente.json#{i}")
     for t_ in fenster_teile(od): dazu(t_["name"], t_["geo"], t_["fassade"], t_["herkunft"], t_["kasten"])   # 30.11.2026: je gebautem Fenster eine Zone
     return out
 
@@ -224,6 +278,18 @@ def fotos_waehlen(od, daten, zonen, n=8):
         for F in FA:
             l_ = FF.get(F.get("id")) or []
             if r < len(l_) and l_[r] not in reihum: reihum.append(l_[r])
+    if not reihum:
+        # 03.12.2026 (Befund Nachtlauf Martinstor: keine fassade/fassaden.json -> JEDE Zone ohne Fotos, still): Rueckfall auf alle Fotos mit Messkamera,
+        # gleichmaessig ueber die sortierte Liste verteilt (Namen tragen Quelle/Standpunkt). Mit fassaden.json unveraendert.
+        md = os.path.join(od, "messprotokoll"); kk = []
+        for f in sorted(os.listdir(md) if os.path.isdir(md) else []):
+            if not (f.startswith("K-") and f.endswith(".json")): continue
+            try: ok_ = "kamera" in json.load(open(os.path.join(md, f)))          # Martinstor: 10 von 16 K-Dateien sind nur Pick-Protokolle ohne Kamera (teil_fotoform KeyError)
+            except (OSError, ValueError): ok_ = False
+            if ok_: kk.append(f[2:-5])
+        if kk:
+            reihum = [kk[i] for i in sorted(set(np.linspace(0, len(kk) - 1, min(n, len(kk))).round().astype(int).tolist()))]
+            print(f"  HINWEIS fotos_waehlen: keine fassade/fassaden.json in {daten} -> Rueckfall {len(reihum)} von {len(kk)} Fotos mit Messkamera (gleich verteilt)", file=sys.stderr, flush=True)
     def vor_fassade(geo):
         # 29.11.2026: Rundzone (Tuermchen/Haube) -> Fassade, vor der ihre ACHSE liegt (Abstand bis 3 m + Radius); vorher reihum alle Fassaden (Fotos von der
         # Gegenseite sehen ein Tuermchen an der Westwand nicht -> < 3 gewertete Fotos). Turmdach/Laterne um die Hauptachse liegen vor keiner Fassade -> reihum wie bisher.

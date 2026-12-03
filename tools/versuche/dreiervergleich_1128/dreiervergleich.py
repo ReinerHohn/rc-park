@@ -40,14 +40,20 @@ def zonen_bestimmen(od, daten, n, bestand_p):
     return Z, quelle
 
 
-def zonen_aus_modell(ods, ref_stl, daten, n, schon):
+def zonen_aus_modell(ods, ref_stl, daten, n, schon, achsen_aus_stl=False):
     """29.11.2026 (Abdeckungs-Tor, Tuermchenhaube ohne Zone): Zonen aus der GEBAUTEN Geometrie (tools/endmodell_tor.zonen_ableiten: koerper_auto-Teile inkl. Dach/Haube
     der Rundkoerper, elemente.json) fuer einen oder mehrere Objektordner (alt/neu); gleicher Name in mehreren Ordnern -> Vereinigung (rund: groesster Radius,
-    weitester Hoehenbereich), damit alle Modelle im SELBEN Bereich gemessen werden. Schon vorhandene Zonen (Saat/Bestand) bleiben. -> {zone: dict(geo, fotos, herkunft)}."""
+    weitester Hoehenbereich), damit alle Modelle im SELBEN Bereich gemessen werden. Schon vorhandene Zonen (Saat/Bestand) bleiben. -> {zone: dict(geo, fotos, herkunft)}.
+    03.12.2026 achsen_aus_stl (nur Rueckfall ohne Erkennung/Bestand): Rundbauteile aus elemente.json (r + Hoehe, ohne Lage) bekommen ihre Achsen aus dem
+    Referenz-STL (endmodell_tor.rund_achsen) statt einer Grundriss-Scheibe. Standard aus = bisherige Zonen (--zonen_modell bitgleich)."""
     import endmodell_tor as ET
     obj = json.load(open(os.path.join(ods[0], "objekt.json"))); bbox, ztop = ET.modell_rahmen(ref_stl, obj); out = {}
+    T_ = None
+    if achsen_aus_stl:
+        import neben_details as ND
+        fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0; T_ = ND.stl_laden(ref_stl, fk).reshape(-1, 3, 3)
     for od in ods:
-        for z, e in ET.zonen_ableiten(od, daten, bbox, ztop).items():
+        for z, e in ET.zonen_ableiten(od, daten, bbox, ztop, stl_dreiecke=T_).items():
             if z in schon: continue
             if e["geo"]["art"] == "rund" and z not in out:                # gleiches Koerperteil mit leicht verschobener Achse (Name aus gerundeter Lage) -> gleiche Zone
                 gl = [k for k, v in out.items() if v["geo"]["art"] == "rund" and k.rsplit("_", 1)[-1] == z.rsplit("_", 1)[-1]
@@ -83,6 +89,21 @@ def stl_zusammen(pfade, ziel):
     with open(ziel, "wb") as fh: fh.write(b"\0" * 80 + np.uint32(len(A)).tobytes() + A.tobytes())
 
 
+def vorbelegt_(td, p, Z, k, nm):
+    """03.12.2026 EINPFLANZUNG AM TEIL (tests/schleife_einpflanzen.py --teile_aus, Lauf-1-Lehre Schwabentor): der Teile-Ordner ist vorbelegt (einpflanzung.json mit
+    sha1 des Gesamt-STL). Die Frische-Pruefung (30.11.) haette ihn ohne Marke geloescht und aus dem Gesamt-STL NEU geschnitten -> Einpflanzung weg (Lauf 1: 0/4,
+    still). Passt der Inhalt des STL zum Vermerk und liegt je Zone ein Teil da: Marke setzen = Teile gelten als frisch. Sonst laute WARNUNG (dann neu geschnitten)."""
+    import stufen_cache as SC, hashlib
+    vb = os.path.join(td, "einpflanzung.json")
+    if not os.path.exists(vb) or SC.ist_frisch(td, k)[0]: return False
+    V = json.load(open(vb)); sha = hashlib.sha1(open(p, "rb").read()).hexdigest()
+    fehlt = [z for z in Z if not os.path.exists(os.path.join(td, z + ".stl")) and z in (V.get("teile") or [])]
+    if V.get("gesamt_sha1") == sha and not fehlt:
+        SC.merken(td, k, dict(stl=p, vorbelegt=vb)); print(f"{nm}: Zonen-Teile VORBELEGT (Einpflanzung am Teil, {len(V.get('teile') or [])} Teile) - nicht neu geschnitten", flush=True); return True
+    print(f"WARNUNG {nm}: einpflanzung.json passt nicht ({'STL-Inhalt anders' if V.get('gesamt_sha1') != sha else 'Teile fehlen: ' + ', '.join(fehlt[:5])}) -> Teile werden "
+          f"NEU geschnitten, die Einpflanzung am Teil geht verloren", flush=True); return False
+
+
 def messen_alle(a, nm_obj, Z, stls):
     import teil_fotoform as TF, stufen_cache as SC
     obj_lok = json.load(open(os.path.join(R0, "modelle", nm_obj, "objekt.json")))
@@ -95,6 +116,7 @@ def messen_alle(a, nm_obj, Z, stls):
         td = os.path.join(td0, nm)
         if a.nur_messen and nm not in a.nur_messen.split(","): continue          # 29.11.2026: nur die zu messenden STL schneiden (Bestand-STL 178 MB nicht neu laden)
         k_teil[nm] = SC.frische_schluessel(ein=[p], code=code, werte=dict(stufe="teile", zonen=zj))
+        vorbelegt_(td, p, Z, k_teil[nm], nm)
         if not (SC.frisch_oder_weg(td, k_teil[nm], f"{nm}: Zonen-Teile") and glob.glob(os.path.join(td, "*.stl"))):
             n = BT.teile_ausschneiden(p, obj_lok, Z, td); print(f"{nm}: {n} Zonen-Teile ausgeschnitten", flush=True); SC.merken(td, k_teil[nm], dict(stl=p))
     alle_m = a.vereinigt_aus.split(",") if a.vereinigt_aus else sorted(d for d in os.listdir(td0) if d != "_vereinigt" and os.path.isdir(os.path.join(td0, d)))   # alle je geschnittenen Modelle (auch aus parallelen Teillaeufen)
@@ -103,12 +125,14 @@ def messen_alle(a, nm_obj, Z, stls):
         zv = os.path.join(tv, z + ".stl"); kv = SC.frische_schluessel(ein=pp, werte=dict(stufe="vereinigt"))
         if pp and not SC.frisch_oder_weg(zv, kv, f"vereinigt {z}"): stl_zusammen(pp, zv); SC.merken(zv, kv)   # gleiche Teile -> nie waehrend eines parallelen Teillaufs ueberschreiben
     zz = [z for z in Z if os.path.exists(os.path.join(tv, z + ".stl"))]
+    if not zz and k_teil: return 0                                            # 03.12.2026: Aufrufer meldet FEHLER (vorher still 'teil_fotoform 0 Zonen x 0 Fotos'); Pod-Vorstufe (nichts geschnitten) wie bisher
     alle = []
     for z in (getattr(a, "_Z_alle", None) or zz): alle += [f for f in (getattr(a, "_Z_alle", None) or Z)[z]["fotos"] if f not in alle]   # --fotos_alle_zonen: Fotosatz wie der Volllauf
     sd = os.path.join(a.aus, "sigma"); os.makedirs(sd, exist_ok=True)
     rp = os.path.join(sd, "ref.stl"); kr = SC.frische_schluessel(ein=[stls[a.sigma_ref]], werte=dict(stufe="sigma_ref"))
     if not SC.frisch_oder_weg(rp, kr, "sigma/ref.stl"): shutil.copyfile(stls[a.sigma_ref], rp); SC.merken(rp, kr, dict(quelle=a.sigma_ref))   # dmed_* sind je ref-sha geschluesselt (foto_diff._dmed_fest)
     print(f"{len(zz)} Zonen, {len(alle)} Fotos, Fotokanten fest aus {a.sigma_ref}", flush=True)
+    if getattr(a, "nur_schneiden", False): print("NUR SCHNEIDEN: Zonen-Teile/Bildbereich/Fotokanten-Referenz stehen, keine Messung", flush=True); return len(zz)
     for nm in (a.nur_messen.split(",") if a.nur_messen else list(stls)):
         p = stls[nm]; mp = os.path.join(a.aus, f"mess_{nm}.json")
         tv_k = [SC.frische_schluessel(ein=[os.path.join(tv, z + ".stl")]) for z in zz]
@@ -131,6 +155,7 @@ def messen_alle(a, nm_obj, Z, stls):
         erg = TF.main(arg); json.dump(erg, open(mp, "w"), ensure_ascii=False); SC.merken(mp, km, dict(stl=p, fotos=len(alle), zonen=len(zz)))
         for q in (mp + ".tmp", tm_, SC.marke(tm_)):
             if os.path.exists(q): os.remove(q)
+    return len(zz)
 
 
 def praezision_zone(je, gem):
@@ -216,6 +241,7 @@ def auswerten(a, Z, quelle, stls):
         e["n_fotos"] = len(gem)
         if len(gem) >= a.min_fotos:
             rang = sorted(stls, key=lambda nm: -e["modelle"][nm]["f1"]); e["rang"] = rang
+        if len(gem) >= a.min_fotos and len(stls) >= 2:                         # 03.12.2026: EIN Modell (Original allein gemessen, Einpflanz-Test) -> kein Sieger statt IndexError
             s1, s2 = rang[0], rang[1]; d = np.array([F[s1][z][f] - F[s2][z][f] for f in gem]); se = float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else 0.0
             e["sieger"] = s1; e["abstand_f1"] = round(float(d.mean()), 3); e["se"] = round(se, 3); e["klar"] = bool(d.mean() > a.k * se)
             paare = {}
@@ -240,6 +266,7 @@ def auswerten(a, Z, quelle, stls):
         pz = lambda m: ("-" if m["praez"] is None else f"{m['praez']:.2f}") + f" in {m['n_mit_kante']}/{e['n_fotos']}"     # P nur ueber Fotos mit Modellkante
         gz = lambda m: (lambda G: f", Groesse {G['urteil']} {G['d_m']:+.3f} m" if G and G.get("d_m") is not None else "")(m.get("groesse"))
         mm = ", ".join(f"{nm} {e['modelle'][nm]['f1']:.3f} (P {pz(e['modelle'][nm])}/R {e['modelle'][nm]['recall']:.2f}{', Phantom' if e['modelle'][nm]['phantom'] else ''}{gz(e['modelle'][nm])})" for nm in e["rang"])
+        if "sieger" not in e: zeilen.append(f"{z}: {e['n_fotos']} Fotos - {mm}{mz}"); continue
         zeilen.append(f"{z}: Sieger {e['sieger']} {'klar' if e['klar'] else 'knapp'} (+{e['abstand_f1']:.3f}, SE {e['se']:.3f}, {e['n_fotos']} Fotos) - {mm}{mz}")
     zeilen.append("FAMILIEN-AUSREISSER (Praezision nur ueber Fotos mit Modellkante; AUSREISSER = Form am Foto nicht belegt):")
     for nm, A in out["familien_ausreisser"].items():
@@ -267,6 +294,8 @@ def main(argv=None):
     ap.add_argument("--stoermaske", choices=["an", "aus"], default=None, help="29.11.2026: Stoermaske (tools/stoer_sicht.py) an|aus fuer A/B; Standard = RCPARK_STOERMASKE bzw. an")
     ap.add_argument("--zonen_modell", help="29.11.2026: Komma-Liste Objektordner (modelle/<obj> mit elemente.json + audit/koerper_auto.json): Zonen aus der gebauten Geometrie "
                     "(endmodell_tor.zonen_ableiten) zusaetzlich zu Erkennung/Bestand - jedes gebaute Bauteil bekommt eine Zone (Abdeckungs-Tor tools/abdeckung_bauteile.py)")
+    ap.add_argument("--nur_schneiden", action="store_true", help="03.12.2026: nur Zonen + Zonen-Teile (--nur_messen bzw. alle STL) + Bildbereich + sigma/ref.stl, keine Messung "
+                    "(Vorbereitung Einpflanz-Test am Teil: tests/schleife_einpflanzen.py --teile_ref <aus>/teile/<ref>, ohne GPU)")
     ap.add_argument("--zonen_daten", help="Datenordner mit fassade/fassaden.json fuer die Fotowahl der Modellzonen (Standard --daten; Stand-Kopie: <stand>/daten)")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od); a._objekt = objekt
@@ -276,10 +305,30 @@ def main(argv=None):
     zp = os.path.join(a.aus, "zonen.json"); import stufen_cache as SC
     bp_ = a.bestand or os.path.join(od, "bestand", "bestand.json")      # 30.11.2026 (Befund UH1): Zonen nur wiederverwenden, wenn Bestand/Objekt/Fassaden gleich sind
     kz_ = SC.frische_schluessel(ein=[bp_, objp, os.path.join(daten, "fassade", "fassaden.json"), os.path.join(od, "audit", "neben_details.json")], code=("bestand_tor.py",), werte=dict(daten=daten, fotos=a.fotos))
-    if SC.frisch_oder_weg(zp, kz_, "zonen.json"): J = json.load(open(zp)); Z, quelle = J["zonen"], J["quelle"]
+    # 03.12.2026 RUECKFALL (Befund Nachtlauf Martinstor/Kaufhaus: "Zonen: 0", rc 0): Erkennung (audit/neben_details.json) und Bestand sind Kettenausgaben -
+    # fehlen beide, kommen die Zonen aus dem GEBAUTEN Modell (elemente.json, audit/koerper_auto.json + fenster_bau.json falls da, Rundachsen aus dem Referenz-STL),
+    # mit eigenem Frische-Schluessel (Eingaben des Rueckfalls). Liefert die Erkennung Zonen, bleibt alles wie bisher (Schluessel kz_, Zonen bitgleich).
+    rp0_ = os.path.join(a.aus, "sigma", "ref.stl"); ref_rf = rp0_ if os.path.exists(rp0_) else stls.get(a.sigma_ref)   # wie --zonen_modell: Saat-Referenz vor dem genannten STL
+    rf_ein = [os.path.join(od, "elemente.json"), os.path.join(od, "audit", "koerper_auto.json"), os.path.join(od, "audit", "fenster_bau.json")] + ([ref_rf] if ref_rf else [])
+    kz_rf = SC.frische_schluessel(ein=[bp_, objp, os.path.join(daten, "fassade", "fassaden.json"), os.path.join(od, "audit", "neben_details.json")] + rf_ein,
+                                  code=("bestand_tor.py", "endmodell_tor.py"), werte=dict(daten=daten, fotos=a.fotos, rueckfall="modell"))
+    J = None
+    if SC.ist_frisch(zp, kz_rf)[0]: J = json.load(open(zp))
+    elif SC.ist_frisch(zp, kz_)[0]:
+        J = json.load(open(zp))
+        if not J.get("zonen") and not a.zonen_modell: J = None; print("zonen.json: 0 Zonen im Stand -> neu (Rueckfall pruefen)", flush=True)
+    if J is not None: Z, quelle = J["zonen"], J["quelle"]; print(f"zonen.json: wiederverwendet ({len(Z)} Zonen)", flush=True)
     else:
-        Z, quelle = zonen_bestimmen(od, daten, a.fotos, bp_)
-        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False); SC.merken(zp, kz_)
+        SC.frisch_oder_weg(zp, kz_, "zonen.json")                                  # veraltet -> entfernen (Grund im Log)
+        Z, quelle = zonen_bestimmen(od, daten, a.fotos, bp_); k_ = kz_
+        if not Z and not a.zonen_modell and ref_rf:
+            fehlt_ = [os.path.relpath(p, od) for p in (os.path.join(od, "audit", "neben_details.json"), bp_) if not os.path.exists(p)]
+            print(f"RUECKFALL Zonen: Erkennung/Bestand liefern 0 Zonen (fehlt: {', '.join(fehlt_) or '-'}) -> Zonen aus dem gebauten Modell "
+                  f"(elemente.json, koerper_auto/fenster_bau falls da, Rundachsen aus STL {a.sigma_ref})", flush=True)
+            for z, e in zonen_aus_modell([od], ref_rf, daten, a.fotos, set(), achsen_aus_stl=True).items():
+                Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = f"rueckfall modell: {e.get('herkunft')}"
+            print(f"RUECKFALL Zonen: {len(Z)} aus dem Modell ({', '.join(sorted(Z)[:12])}{' ...' if len(Z) > 12 else ''})", flush=True); k_ = kz_rf
+        json.dump(dict(zonen=Z, quelle=quelle), open(zp, "w"), indent=1, ensure_ascii=False); SC.merken(zp, k_)
     if a.zonen_modell:
         rp_ = os.path.join(a.aus, "sigma", "ref.stl")                  # Referenz-STL der festen Fotokanten (Saat), sonst das genannte STL
         neu = zonen_aus_modell(a.zonen_modell.split(","), rp_ if os.path.exists(rp_) else stls[a.sigma_ref], a.zonen_daten or daten, a.fotos, set(Z))
@@ -304,9 +353,21 @@ def main(argv=None):
             json.dump(ZE, open(ep, "w"), indent=1, ensure_ascii=False)
         for z, e in ZE.items(): Z[z] = dict(geo=e["geo"], fotos=e["fotos"]); quelle[z] = e["herkunft"]
         print(f"Einzelteil-Zonen: {len(ZE)} aus {a.einzelteile}", flush=True)
-    print(f"Zonen: {len(Z)} ({sum(1 for q in quelle.values() if q.startswith('bestand'))} aus dem Bestand eingefroren)", flush=True)
+    print(f"Zonen: {len(Z)} ({sum(1 for q in quelle.values() if q.startswith('bestand'))} aus dem Bestand eingefroren"
+          f"{', %d Rueckfall aus dem Modell' % sum(1 for z in Z if str(quelle.get(z, '')).startswith('rueckfall')) if any(str(q).startswith('rueckfall') for q in quelle.values()) else ''})", flush=True)
+    # 03.12.2026 NIE STILL 0 (Befund Nachtlauf: 0 Zonen x 0 Fotos, rc 0 -> Einpflanz-Test lief ins Leere): ohne Zone bzw. ohne Foto ist nichts gemessen -> rc 2
+    if not Z:
+        print(f"FEHLER: 0 Zonen fuer {objekt} - keine Erkennung (audit/neben_details.json), kein Bestand, nichts aus elemente.json/koerper_auto/fenster_bau "
+              f"(oder --nur_zonen filtert alles weg). Nichts gemessen.", flush=True); return 2
+    ohne_f = sorted(z for z, e in Z.items() if not e.get("fotos"))
+    if ohne_f: print(f"WARNUNG: {len(ohne_f)} Zonen ohne Fotos (ungemessen = ROT): {', '.join(ohne_f[:12])}", flush=True)
+    if len(ohne_f) == len(Z):
+        print(f"FEHLER: keine Zone hat Fotos (fassade/fassaden.json bzw. messprotokoll/K-*.json fehlen?) - nichts messbar.", flush=True); return 2
     if not a.nur_auswerten:
-        nm_obj, _ = spiegel_objekt(objp); messen_alle(a, nm_obj, Z, stls)
+        nm_obj, _ = spiegel_objekt(objp)
+        if messen_alle(a, nm_obj, Z, stls) == 0:
+            print("FEHLER: 0 Zonen-Teile im STL (kein Dreieck in den Zonenkaesten) - nichts gemessen.", flush=True); return 2
+        if a.nur_schneiden: return 0
     if all(os.path.exists(os.path.join(a.aus, f"mess_{nm}.json")) for nm in stls): auswerten(a, Z, quelle, stls)
     else: print("Auswertung spaeter (nicht alle Messungen vorhanden)")
     return 0

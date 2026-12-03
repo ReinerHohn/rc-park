@@ -307,3 +307,52 @@ Eingaben von `messen` je Fall mit, wiedergabe.py rechnet sie mit anderem Code na
     richtige Modell ist "kein Urteil". ANNAHME: Echte Fotos liegen naeher an der Kontrastwelt (echt V3 10/11 erkannt).
   - Fotos ohne enge Kante haben kein eigenes Nullniveau. Klein gegen die grob-Schwelle (> R_M).
   - Die Linienregel sperrt auch echte Teile schmaler als DRUCK_MIN_M; die sind ohnehin nicht druckbar.
+
+## Zonen fuer fremde Objekte + echter Einpflanz-Test Martinstor/Kaufhaus (03.12. abends, Agent, Zweig worktree-agent-ad03a5b4cc663ff6c)
+Befund Nachtlauf `/media/oem/rcdaten/tmp/schleife_ein_0212/nacht.sh`: dreiervergleich lieferte fuer Martinstor und Kaufhaus "Zonen: 0" mit rc 0,
+einpflanzen danach "FEHLER: keine Zone". Der Einpflanz-Test lief damit nur am Schwabentor.
+- Ursache-Klasse: Die Zonenableitung hing still an Kettenausgaben (`audit/neben_details.json`, `audit/koerper_auto.json`). Die gibt es nur bei
+  Objekten, die durch die Gesamtkette liefen. 0 Zonen war kein Fehler.
+- Fix (generisch, keine Objekt-Sonderfaelle):
+  - `dreiervergleich.py`: Findet die Erkennung keine Zone, kommt ein RUECKFALL aus dem gebauten Modell mit Hinweiszeile: `endmodell_tor.zonen_ableiten`
+    ueber elemente.json + fenster_bau.json. Die Zonenform kommt aus dem gebauten STL, nie aus Wolke/LoD2.
+  - Rundteile (Ecktuermchen) bekommen ihre Achsen aus dem STL: Hough mit festem Radius auf horizontalen Schnitten in 3 Hoehen, Bogen >= 0,5 von 36 Sektoren
+    (`endmodell_tor.rund_achsen`, Konstanten RUND_* im Schwellen-Register). Ohne Kreis bleibt es die Scheibe wie bisher.
+  - 0 Zonen = rc 2 mit FEHLER-Zeile. Zonen ohne Fotos: WARNUNG; alle ohne Fotos: rc 2.
+  - `fotos_waehlen` ohne fassaden.json: Rueckfall auf K-Dateien MIT Messkamera. Martinstor: 6 von 16, die anderen 10 sind Pick-Protokolle
+    (KeyError 'kamera' in der ersten Probe).
+- Zonen vorher -> nachher:
+  - Martinstor 0 -> 26 (24 Rundzonen an den 4 Ecken (+-4,0/+-4,3..4,5), 2 Steinbaender als Scheiben).
+  - Kaufhaus 0 -> 6 (Fenster f01/f02 aus fenster_bau).
+  - Schwabentor bitgleich: zonen.json 25 und 92 Zonen byte-gleich, `endmodell_tor --nur_zonen` 85 gleich.
+- Drei Folgefehler auf dem Weg, alle mit rotem Test in `tools/test_zonen_rueckfall.py` (Z1-Z8):
+  - (1) Die Frische-Pruefung von dreiervergleich loeschte vorbelegte, am Teil eingepflanzte Zonen-Teile und schnitt sie still aus dem Gesamt-STL neu
+    (Klasse Lauf-1-Fehler). Jetzt schreibt schleife_einpflanzen `teile/<name>/einpflanzung.json` (sha1 des Gesamt-STL).
+    dreiervergleich meldet "Zonen-Teile VORBELEGT" oder warnt laut.
+  - (2) `auswerten` stuerzte mit nur einem Modell (rang[1]).
+  - (3) NULL-BEZUG: Probe Kaufhaus, 2 Fensterzonen x 4 Fotos. Das Original zeigt in allen Fotos mk_px 0 (keine sichtbare Modellkante).
+    Derselbe umgebaute Gesamt-STL OHNE Verschiebung (`ein00`: Zonenflaechen raus, grosse Dreiecke zerteilt, Teile rein) zeigt 3,7-19 Tsd. px,
+    d_m dabei fast gleich. ein-minus-Original misst also den Umbau mit. `schleife_einpflanzen --null_aus/--null_teile` baut darum je Staerke denselben
+    Aufbau mit Betrag 0 fuer genau die eingepflanzten Zonen. Der ist der Bezug `ref` der Auswertung.
+    ANNAHME: Am Schwabentor (Laeufe 1/2 mit Original als ref) wirkte das genauso. Dort nicht nachgemessen.
+- Lokale Probe (job zfprobe3, `/media/oem/rcdaten/tmp/zonen_fremd_0312/probe.sh`, je Objekt 2 Zonen, +-0,30 m am Teil):
+  - Zonen, Fotos und Messfelder kommen an.
+  - Martinstor: 6 Fotos je Zone, 4-5 gewertet.
+  - Kaufhaus: 4 Fotos je Zone.
+  - je_richtung hat d_m, d_m_roh, d_m_frei, d_m_aussen(_roh), grob_anteil, n, n_aussen, streifen_anteil. d_m_grob nur, wenn die Grobregel greift
+    (Martinstor ein30, Foto 060 rechts: 0,31 bei grob_anteil 0,56).
+  - Die Probe-Auswertung (`echt_punkte`) laeuft. 0/2 Treffer, das ist mit 2 Zonen und wenigen Fotos KEIN Ergebnis.
+- Vorbereitung (job zfvorb/zfvorb2, `vorbereiten.sh`): Am geschnittenen Teil eingepflanzt mit Umriss-Probe 0,5, je Staerke mit Null-Bezug.
+  - Martinstor +-0,30: 8 Zonen.
+  - Martinstor +-0,10: 5 Zonen. Bei --auto 6 blieben nur 3; die Umriss-Probe streicht bei -0,10 alle schrumpfenden Ecktuermchen. Darum alle 5 mit +0,10 (Grenze: nur "zu gross").
+  - Kaufhaus +-0,30 und +-0,10: je 4 Zonen, Vorzeichen abwechselnd.
+  - Wahrheit: `dv_<obj>/ein<s>.stl.json`.
+- Pod-Messung (NICHT gestartet, Start nur Koordinator): `/media/oem/rcdaten/tmp/zonen_fremd_0312/pod_zonen_fremd.sh`.
+  - Misst orig, ein30, null30, ein10, null10 mit eingefrorenem Code `kode/` (Commit in kode/COMMIT), --ohne_stoermaske, max 2 USD je Objekt.
+  - Trockenlauf rc 0: Martinstor 6 Fotos/105 Upload-Eintraege, Kaufhaus 24 Fotos/65.
+  - Auswertung: `tests/schleife_vorhersage.py --echt echt_<obj>_<30|10>.json`. ref = mess_null<s>.json.
+- Grenzen:
+  - Martinstor hat nur 6 Fotos mit Messkamera.
+  - Keine Stoermasken fuer beide Objekte.
+  - Kaufhaus-Fensterzonen hatten im Original mk_px 0. Ob das Original-Modell dort keine Kante zeigt (verdeckt) oder der Teilschnitt etwas aendert,
+    ist offen. Der Null-Bezug umgeht es, klaert es aber nicht.

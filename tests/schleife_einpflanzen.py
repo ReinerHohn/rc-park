@@ -43,16 +43,30 @@ def hoehe(V, g, b):
 ARTEN = dict(radius=radius, hoehe=hoehe)
 
 
+AUTO_ABSTAND = 0.5          # m Mindestabstand zwischen eingepflanzten Zonen (Kasten + Rand), sonst veraendert eine Einpflanzung die Nachbarzone
+
+
+def zonen_kasten(g):
+    """Achsenparalleler Kasten (x0, y0, z0, x1, y1, z1) einer Zonen-Geometrie in m (rund: Achse +- r; fassade: Ecken u0..u1 x w0..w1 im Rahmen o/d/n)."""
+    if g.get("art") == "rund":
+        x, y = map(float, g["achse"][:2]); r = float(g["r"]); return (x - r, y - r, g["z0"], x + r, y + r, g["z1"])
+    o, d, n = (np.asarray(g[k][:2], float) for k in ("o", "d", "n"))
+    E = np.array([o + d * u + n * w for u in (g["u0"], g["u1"]) for w in (g.get("w0", 0.0), g.get("w1", 0.0))])
+    return (*E.min(0), g["z0"], *E.max(0), g["z1"])
+
+
 def auto_wahl(Z, n, b):
-    """Generische Zonenwahl: Gruppen-Zonen (kein '~'), rund -> radius, fassade (z-Hoehe >= 0,3 m) -> hoehe; Zonen, deren z-Bereich (+-0,5 m) eine schon
-    gewaehlte Zone derselben Art/Fassade schneidet, fallen weg (sonst veraendert eine Einpflanzung die Nachbarzone). Vorzeichen abwechselnd."""
+    """Generische Zonenwahl: Gruppen-Zonen (kein '~'), rund -> radius, fassade (z-Hoehe >= 0,3 m) -> hoehe; Zonen, deren Kasten (+ AUTO_ABSTAND) den Kasten
+    einer schon gewaehlten Zone schneidet, fallen weg (sonst veraendert eine Einpflanzung die Nachbarzone). Vorzeichen abwechselnd.
+    03.12.2026 (Kaufhaus: 5 Fenster f02 nebeneinander in gleicher Hoehe -> nur 1 waehlbar): Abstand raeumlich statt nur in z."""
     out, belegt = [], []
     for z in sorted(Z):
         g = (Z[z] or {}).get("geo") or {}
         if "~" in z or g.get("art") not in ("rund", "fassade") or g["z1"] - g["z0"] < 0.3: continue
-        if any(not (g["z1"] + 0.5 < z0 or g["z0"] - 0.5 > z1) for z0, z1 in belegt): continue
+        k = zonen_kasten(g)
+        if any(all(k[i] - AUTO_ABSTAND <= q[i + 3] and k[i + 3] + AUTO_ABSTAND >= q[i] for i in range(3)) for q in belegt): continue
         art = "radius" if g["art"] == "rund" else "hoehe"; s = b if len(out) % 2 == 0 else -b
-        out.append(f"{z}:{art}:{s:+.3f}"); belegt.append((g["z0"], g["z1"]))
+        out.append(f"{z}:{art}:{s:+.3f}"); belegt.append(k)
         if len(out) >= n: break
     return out
 
@@ -142,8 +156,7 @@ def umriss_anteil(T0, T1, R, zelle=UMRISS_ZELLE):
 
 
 def teile_einpflanzen(a, Z):
-    import shutil
-    os.makedirs(a.teile_aus, exist_ok=True); wahr = {}; ein = {}
+    ein = {}
     for e in a.ein:
         z, art, b = e.split(":"); ein[z] = (art, float(b))
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
@@ -163,16 +176,33 @@ def teile_einpflanzen(a, Z):
                 print(f"  UEBERSPRUNGEN {zg}: Umriss wechselt den Besitzer (Anteil {q:.2f} < {a.umriss_min}) - Zone bleibt unveraendert", flush=True)
                 del ein[zg]
     if not ein: sys.exit("FEHLER: alle Einpflanzungen uebersprungen (Umriss-Besitzer)")
+    wahr = _gesamt_bauen(a, Z, G, ein, umriss, a.aus, a.teile_aus)
+    if getattr(a, "null_aus", None):
+        # 03.12.2026 NULL-BEZUG (Probe Kaufhaus: Original mk_px 0 in den Fensterzonen, gleich aufgebautes Gesamt-STL ohne Verschiebung 3,7-19 Tsd. px):
+        # der Umbau des Gesamt-STL (Zonenflaechen raus, grosse Dreiecke zerteilt) aendert Verdeckung/Modellkanten selbst. Bezug fuer ein-minus-ref ist darum
+        # derselbe Aufbau mit Betrag 0 fuer GENAU die eingepflanzten Zonen, nicht das Original.
+        n_ = _gesamt_bauen(a, Z, G, {z: (art, 0.0) for z, (art, _b) in ein.items()}, umriss, a.null_aus, a.null_teile)
+        json.dump(dict(quelle=a.stl, zonen=a.zonen, teile_ref=a.teile_ref, null_bezug_fuer=os.path.abspath(a.aus), wahrheit=n_), open(a.null_aus + ".json", "w"), indent=1)
+        print(f"NULL-BEZUG (gleicher Aufbau, Betrag 0): {len(n_)} Zonen -> {a.null_aus}", flush=True)
+    return wahr
+
+
+def _gesamt_bauen(a, Z, G, ein, umriss, aus, teile_aus):
+    """Teile (ein: {zone: (art, betrag)}) nach teile_aus + Gesamt-STL aus (Original ohne die Zonenflaechen + zerteilte Stuecke ausserhalb + Teile)."""
+    import shutil
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+    import neben_details as ND, konvergenz as KV
+    os.makedirs(teile_aus, exist_ok=True); wahr = {}
     neu = []
     for f in sorted(os.listdir(a.teile_ref)):
         if not f.endswith(".stl"): continue
         z = f[:-4]; zg = z.split("~")[0]; src = os.path.join(a.teile_ref, f)
-        if zg not in ein: shutil.copyfile(src, os.path.join(a.teile_aus, f)); continue
+        if zg not in ein: shutil.copyfile(src, os.path.join(teile_aus, f)); continue
         art, b = ein[zg]; T = _stl_dreiecke(src) / a.mm_je_m
-        T2 = TEIL_ARTEN[art](T, Z[zg]["geo"], b); _schreiben(T2 * a.mm_je_m, os.path.join(a.teile_aus, f))
+        T2 = TEIL_ARTEN[art](T, Z[zg]["geo"], b); _schreiben(T2 * a.mm_je_m, os.path.join(teile_aus, f))
         if z == zg:
             neu.append(T2); ext0, ext1 = np.ptp(T.reshape(-1, 3), 0), np.ptp(T2.reshape(-1, 3), 0)
-            wahr[z] = dict(art=art, betrag_m=b, erwartet="zu gross" if b > 0 else "zu klein", ecken=int(T.size // 3), umriss=umriss.get(z),
+            wahr[z] = dict(art=art, betrag_m=b, erwartet="zu gross" if b > 0 else ("zu klein" if b < 0 else "unveraendert"), ecken=int(T.size // 3), umriss=umriss.get(z),
                            ausdehnung_m_vorher=np.round(ext0, 3).tolist(), ausdehnung_m_nachher=np.round(ext1, 3).tolist())
             print(f"  {z}: {art} {b:+.3f} m, Ausdehnung {np.round(ext0, 3)} -> {np.round(ext1, 3)} m", flush=True)
     fehlt = set(ein) - set(wahr)
@@ -187,8 +217,13 @@ def teile_einpflanzen(a, Z):
         if gross.any():
             Tz = KV.zerteilen(G[gross], kmin, kmax, kante=0.25); dazu.append(Tz[~ND.auswahl(Tz, g)])
         rest &= ~sel & ~gross
-    _schreiben(np.concatenate([G[rest]] + dazu + neu) * a.mm_je_m, a.aus)
-    print(f"Gesamt-STL: {int((~rest).sum())} Dreiecke raus, {sum(len(t) for t in dazu)} Stuecke ausserhalb + {sum(len(t) for t in neu)} eingepflanzte -> {a.aus}", flush=True)
+    _schreiben(np.concatenate([G[rest]] + dazu + neu) * a.mm_je_m, aus)
+    print(f"Gesamt-STL: {int((~rest).sum())} Dreiecke raus, {sum(len(t) for t in dazu)} Stuecke ausserhalb + {sum(len(t) for t in neu)} eingepflanzte -> {aus}", flush=True)
+    # 03.12.2026: Vermerk fuer dreiervergleich (vorbelegt_): ohne ihn loescht dessen Frische-Pruefung den Teile-Ordner und schneidet aus dem Gesamt-STL neu (Lauf-1-Fehler)
+    import hashlib
+    json.dump(dict(gesamt_stl=os.path.abspath(aus), gesamt_sha1=hashlib.sha1(open(aus, "rb").read()).hexdigest(), teile_ref=os.path.abspath(a.teile_ref),
+                   teile=sorted(f[:-4] for f in os.listdir(teile_aus) if f.endswith(".stl")), eingepflanzt=sorted(wahr)),
+              open(os.path.join(teile_aus, "einpflanzung.json"), "w"), indent=1)
     return wahr
 
 
@@ -201,12 +236,16 @@ def main(argv=None):
     ap.add_argument("--teile_aus", help="Ausgabe-Teileordner (= <dreiervergleich --aus>/teile/<neuer stl-name>)")
     ap.add_argument("--umriss_min", type=float, default=UMRISS_MIN, help="03.12.: Zone ueberspringen, wenn das Teil weniger als diesen Anteil seiner "
                     "Aussenrand-Zellen behaelt (Umriss wechselt den Besitzer); 0 = aus. Nur mit --teile_ref")
+    ap.add_argument("--null_aus", help="03.12.: zusaetzlich NULL-BEZUG = gleicher Aufbau des Gesamt-STL mit Betrag 0 fuer genau die eingepflanzten Zonen "
+                    "(Bezug ref fuer ein-minus-ref; das Original verdeckt anders). Nur mit --teile_ref und --null_teile")
+    ap.add_argument("--null_teile", help="Teileordner des Null-Bezugs (= <dreiervergleich --aus>/teile/<name>)")
     ap.add_argument("--mm_je_m", type=float, default=1000.0 / 87, help="STL-Einheit je Meter Wirklichkeit (objekt.json stl_massstab 87, stl_einheit_mm -> 1000/87)")
     a = ap.parse_args(argv)
     Z = json.load(open(a.zonen)); Z = Z.get("zonen", Z); m = trimesh.load(a.stl, force="mesh"); V = np.asarray(m.vertices, float) / a.mm_je_m      # Zonen in m Wirklichkeit
     wahr = {}
     if a.auto: a.ein = a.ein + auto_wahl(Z, a.auto, a.betrag)
     if not a.ein: sys.exit("FEHLER: keine Zone (--ein oder --auto)")
+    if a.null_aus and not (a.teile_ref and a.null_teile): sys.exit("FEHLER: --null_aus braucht --teile_ref und --null_teile")
     if a.teile_ref:
         wahr = teile_einpflanzen(a, Z); json.dump(dict(quelle=a.stl, zonen=a.zonen, teile_ref=a.teile_ref, wahrheit=wahr), open(a.aus + ".json", "w"), indent=1)
         print(f"EINGEPFLANZT (am Teil): {len(wahr)} Zonen -> {a.teile_aus}"); return
