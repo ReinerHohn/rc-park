@@ -320,6 +320,13 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None):
         sa = float(streifen[s].mean()) if (streifen is not None and n) else 0.0
         zahl = n >= JE_RICHTUNG_MIN and sa <= STREIFEN_ANTEIL_MAX
         out[name] = {"d_m": round(float(np.median(d[s])) * m_px, 4) if zahl else None, "n": n, "streifen_anteil": round(sa, 3)}
+        # 03.12.2026 Schleife Synthetik<->Realitaet: an echten NAHEN Fotos (200-240 px/m, Fugen aufgeloest) liegt streifen_anteil bei 0,6-0,98 -> die
+        # besten Fotos fallen fuer das Richtungsurteil ganz aus. Zusatzfelder (Verbraucher unveraendert, d_m bleibt): d_m_roh = Median aller Punkte,
+        # d_m_frei = Median nur der Punkte OHNE Streifenverdacht (n_frei >= JE_RICHTUNG_MIN) - fuer Varianten im Urteil (RICHTUNG_FELD) ohne Neumessung.
+        if n >= JE_RICHTUNG_MIN: out[name]["d_m_roh"] = round(float(np.median(d[s])) * m_px, 4)
+        if streifen is not None:
+            fr = s & ~np.asarray(streifen, bool); nf = int(fr.sum()); out[name]["n_frei"] = nf
+            if nf >= JE_RICHTUNG_MIN: out[name]["d_m_frei"] = round(float(np.median(d[fr])) * m_px, 4)
     return out
 
 
@@ -474,14 +481,17 @@ def gute_fotos(je):
 STUECK_BEFUND = os.environ.get("RCPARK_STUECK_BEFUND") == "1"   # 02.12.2026 abends: Stueckurteil an echten Fotos NICHT trennscharf -> nur Hinweis (Schalter fuer Versuche)
 
 
+RICHTUNG_FELD = os.environ.get("RCPARK_RICHTUNG_FELD", "d_m")   # 03.12.2026: Variante 'd_m_frei' (Punkte ohne Streifenverdacht) / 'd_m_roh' (alle) - Schleife Vorhersagekraft
+
+
 def _richtungs_urteil(je, gut, kf):
     """02.12.2026 UMSTELLUNG (Synthetik A1/D2): Urteil je Kantenrichtung statt aus dem Gesamtmedian (der mittelt gegenlaeufige Kanten weg).
     Je Richtung wie urteil() (Median ueber gute Fotos, Schwelle aus KANTE_PX/SE, Mehrheit); Zone: 'zu klein'/'zu gross' wenn eine Richtung
     so urteilt (groesste |d| gewinnt), sonst 'passt' wenn mindestens eine Richtung passt, sonst 'kein Urteil'. -> (urteil, d_m_richtung, je_richtung_urteil)."""
     res = {}
     for name in ("oben", "unten", "links", "rechts"):
-        vals = [(je[f]["je_richtung"][name]["d_m"], je[f]["m_je_px"]) for f in gut
-                if (je[f].get("je_richtung") or {}).get(name, {}).get("d_m") is not None]
+        vals = [(je[f]["je_richtung"][name][RICHTUNG_FELD], je[f]["m_je_px"]) for f in gut
+                if (je[f].get("je_richtung") or {}).get(name, {}).get(RICHTUNG_FELD) is not None]
         if len(vals) < MIN_FOTOS: res[name] = None; continue
         d = np.array([v for v, _ in vals]); mpx = float(np.median([m for _, m in vals]))
         D = float(np.median(d)); mad = float(np.median(np.abs(d - D))); se = 1.4826 * mad / np.sqrt(len(d))

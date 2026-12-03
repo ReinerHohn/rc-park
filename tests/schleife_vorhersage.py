@@ -44,6 +44,9 @@ VARIANTEN = {
     "druckmass_halb": {"RP.DRUCK_MIN_M": RP.DRUCK_MIN_M / 2},
     "druckmass_doppelt": {"RP.DRUCK_MIN_M": RP.DRUCK_MIN_M * 2},
     "stueck+null_richtung": {"KS.STUECK_BEFUND": True, "RP.NULL_JE_RICHTUNG": True},
+    # 03.12.: Streifenverdacht punktweise statt ganze Richtung verwerfen (echte nahe Fotos 0,6-0,98 Anteil) - braucht Messung mit d_m_frei/d_m_roh
+    "streifen_punktweise": {"KS.RICHTUNG_FELD": "d_m_frei"},
+    "ohne_streifenpruefung": {"KS.RICHTUNG_FELD": "d_m_roh"},
 }
 
 

@@ -138,7 +138,12 @@ def main():
                     if np.array_equal(rot_v, b_): fehler.append("streifen_verdacht ROTE PROBE: Mindestabstand 2 px aendert nichts (Vergleich stumpf)")
     if n_v == 0 or n_v == n_p: fehler.append(f"streifen_verdacht Vergleich ohne Trennschaerfe ({n_v} Verdacht von {n_p})")
     print(f"streifen_verdacht: ohne Schleife == Schleife an {n_p} Randpunkten ({n_v} Verdacht)")
-    print("\n".join(fehler) if fehler else "OK je Kantenrichtung (Band, Kreis, Giebel, kein Urteil bei Unsicherheit)")
+    # 03.12.2026: d_m_frei = Median nur der Punkte ohne Streifenverdacht (nahe echte Fotos: Anteil 0,6-0,98 -> ganze Richtung fiel aus); d_m bleibt None
+    rng_ = np.random.default_rng(0); dd = rng_.normal(2.0, 0.3, 100); dd[:50] = -5.0; st_ = np.zeros(100, bool); st_[:50] = True
+    rr = KS.je_richtung(dd, np.ones(100, bool), np.full(100, -1.0), np.zeros(100), 0.01, st_)["oben"]
+    if not (rr["d_m"] is None and rr.get("n_frei") == 50 and abs((rr.get("d_m_frei") or 9) - 0.02) < 0.005 and rr.get("d_m_roh") is not None):
+        fehler.append(f"FEHLER d_m_frei/d_m_roh: {rr}")
+    print("\n".join(fehler) if fehler else "OK je Kantenrichtung (Band, Kreis, Giebel, kein Urteil bei Unsicherheit, d_m_frei)")
     return 1 if fehler else 0
 
 if __name__ == "__main__":
