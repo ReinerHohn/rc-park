@@ -1593,7 +1593,14 @@ def main():
                                           "--aus", os.path.join(D, "rueckrechnung"), "--daten", D, "--uebernehmen", "--max-param", os.environ.get("RCPARK_RUECKRECHNUNG_MAX", "5")],
                      log, ok=(0, 2, 3), timeout=6 * 3600)[0]
         if rc_rr == 0: bauen(B, "bauen_mit_rueckrechnung", a.ziel, log)
-    abnahme_nachholen(B, a.ziel, log)                                    # 21.11.2026: volle Abnahme auf dem Endstand der Zwischenbauten (bauen)
+    # 03.12.2026 Methodenwechsel (PLAN_HANDMODELL_IN_KETTE 'Stand 03.12. 22:00'): FOTOWAHL je Bauteil + SUCHE VOM FOTO AUS (tools/foto_suche.py) - Zone grob,
+    # Bauteilkanten in der ganzen Zone in guten Fotos, Triangulation >= 3 Fotos. NUR MESSEN (audit foto_suche/foto_suche.json + Bilder), Massliste unveraendert.
+    # Default AUS (MIT_FOTO_SUCHE=1), bis Uebernahme/Tor ueber Rueckrechnung bzw. Bild neben Bestand belegt ist.
+    if os.environ.get("MIT_FOTO_SUCHE") == "1" and dran("bauplan") and os.path.exists(os.path.join(KD, "kam.json")) and not TEILLAUF:
+        lauf(B, "foto_suche", [PY, "-u", "-W", "ignore", "-I", "tools/foto_suche.py", "kette", ZR, "--nur", os.environ.get("RCPARK_FOTO_SUCHE_NUR", r"/(nische/u[01]|breite|d_aussen|ausladung)$"),
+                                "--aus", os.path.join(D, "foto_suche"), "--daten", D, "--bilder", "--max-param", os.environ.get("RCPARK_FOTO_SUCHE_MAX", "8")],
+             log, ok=(0, 2, 3), timeout=2 * 3600)
+    abnahme_nachholen(B, a.ziel, log)                                   # 21.11.2026: volle Abnahme auf dem Endstand der Zwischenbauten (bauen)
     # 18.11.2026: die Kantenstufe bewertet den LoD2-Klotz VOR den Fassaden (Kaufhaus gk2 F1 0,01 - Fotokanten im Fensterband, der Klotz hat dort keine). Zweite Bewertung am
     # FERTIGEN Modell mit demselben Sweep -> kanten_bericht_fertig.json, audit/kanten3d_fertig.png (Kernmethode: misst, ob Fassaden/Bauplan die Fotokanten treffen).
     if (dran("bauplan") or dran("fassaden")) and os.path.exists(os.path.join(KD, "sweep.npz")) and os.path.exists(AU):
