@@ -188,6 +188,37 @@ def main():
         return out
     uf2 = _KS.urteil(fugen_zone())
     if uf2.get("urteil") in ("zu gross", "zu klein"): fehler.append(f"GROB Fuge 0,25 m innen bei unsichtbarer Kante: Befund {uf2.get('urteil')} {uf2.get('d_m')} statt kein Urteil")
+    # 03.12.2026 SAUM VOR NACHBARTEIL (echte V3-Nullkontrolle dv_r12g_pod, ortsteine_f03~u-33w-1z299 'zu klein' -0,22 in 10 Fotos): das Zonenteil zeigt am
+    # Rand nur einen 2-3 px schmalen Streifen, direkt dahinter (nach innen) liegt ein ANDERES Modellteil gleich nah oder davor (Gurtgesims); die gemessene
+    # Kante ist die Kante dieses Verbunds. 0,24 m darueber endet im Foto das dunkle Sandsteinband (Material, ohne Stufe im richtigen Modell) = staerkste
+    # Kante im weiten Fenster -> grob 'zu klein'. Richtiges Modell inkl. Nachbarteil -> KEIN Befund. Gegenprobe: dasselbe Band als EIGENES breites Teil
+    # (sichtbare Flaeche >> Druckmass) mit Fotoband 0,24 m hoeher bleibt ein grober Befund 'zu klein'.
+    def saum_zone(art):
+        out = {}
+        for i, sd in enumerate((1, 2, 3, 4, 5)):
+            rng = np.random.default_rng(sd)
+            g = np.full((H, W), 170.0); g[maske_poly(proj(rechteck(2.0, 4.0, 1.0, 1.48)))] = 60.0      # Foto: Sandsteinband bis 1,48 (Kante nur Material)
+            g = np.clip(cv2.GaussianBlur(g, (0, 0), 1.0) + rng.normal(0, 3.0, (H, W)), 0, 255).astype(np.uint8)
+            nb = maske_poly(proj(rechteck(2.0, 4.0, 1.0, 1.22))); st = maske_poly(proj(rechteck(2.0, 4.0, 1.22, 1.24))) & ~nb
+            wand = maske_poly(proj(rechteck(-4.0, 8.0, -2.0, 5.0)))
+            if art == "daneben":      # Nachbarteil (Gesims) direkt unter dem 2-cm-Streifen des Zonenteils, gleiche Tiefe 9,8; Wand 10 dahinter
+                fin = vis = st; td = np.where(st, 9.8, np.inf).astype(np.float32)
+                md = np.where(nb | st, 9.8, np.where(wand, 10.0, np.inf)).astype(np.float32)
+            elif art == "dahinter":   # Zonenteil 10,0 reicht hinter das Gesims (9,8) hinunter, sichtbar nur der Streifen; Wand 10,2
+                fin = nb | st; vis = st; td = np.where(fin, 10.0, np.inf).astype(np.float32)
+                md = np.where(nb, 9.8, np.where(st, 10.0, np.where(wand, 10.2, np.inf))).astype(np.float32)
+            else:                     # 'eigen': Band 1,0..1,24 ist das Zonenteil selbst (breit sichtbar) -> echter grober Fehler
+                fin = vis = nb | st; td = np.where(fin, 9.8, np.inf).astype(np.float32)
+                md = np.where(fin, 9.8, np.where(wand, 10.0, np.inf)).astype(np.float32)
+            out[f"f{i}"] = KS.messen(g, fin, vis, td, md, F, punkte=False)
+        return out
+    for art in ("daneben", "dahinter"):
+        us = _KS.urteil(saum_zone(art))
+        if us.get("urteil") in ("zu gross", "zu klein"):
+            fehler.append(f"SAUM vor Nachbarteil ({art}): Befund {us.get('urteil')} {us.get('d_m')} am richtigen Modell statt kein Befund")
+    ue = _KS.urteil(saum_zone("eigen"))
+    if ue.get("urteil") != "zu klein" or abs(abs(ue.get("d_m") or 0) - 0.24) > 0.02:
+        fehler.append(f"SAUM Gegenprobe eigenes Band 0,24 m zu niedrig: erwartet zu klein -0,24, bekam {ue.get('urteil')} {ue.get('d_m')}")
     # Fenster-Laibung links (Loch in Wand): Richtung 'rechts' misst die verschobene Laibung, Vorzeichen Modell minus Foto
     for dx in (-0.05, +0.05, +0.10):
         rw = fenster_szene((2.0, 3.0, 1.0, 2.0), (2.0 + dx, 3.0, 1.0, 2.0))

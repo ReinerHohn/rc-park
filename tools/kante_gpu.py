@@ -237,6 +237,21 @@ def streifen_kern(kx, ys, xs, ny, nx, t, schritt, peak_k, grad_min, min_abst, sp
     return (beide & (((maxp - minn) >= min_abst) | ((maxn - minp) >= min_abst))).cpu().numpy()
 
 
+def saum_kern(kx, teil_vis, ys, xs, ny, nx, tt):
+    """Abtastung von kante_signiert.saum auf der GPU (03.12.2026): Teilsicht (INTER_NEAREST, Rand 0) und Modelltiefe (INTER_NEAREST, inf -> 1e4,
+    Rand nan) an xs + nx tt / ys + ny tt (tt float32, nach innen negativ). Sichtkarte je Kontext einmal hochgeladen. -> (V bool, Z float32) numpy."""
+    import torch
+    dev = kx.dev
+    if getattr(kx, "_vis", None) is None or kx._vis[0] is not teil_vis: kx._vis = (teil_vis, _t(np.asarray(teil_vis, np.float32), dev))
+    md_t, _ = kx.karten(); tt_t = _t(np.asarray(tt, np.float32), dev)[None, :].expand(len(ys), -1)
+    mx, my = koordinaten(dev, ys, xs, ny, nx, tt_t)
+    V = remap_nah(kx._vis[1], mx, my) > 0
+    H, W = md_t.shape; sx, sy = torch.round(mx).long(), torch.round(my).long()
+    drin = (sx >= 0) & (sx < W) & (sy >= 0) & (sy < H)
+    Z = torch.where(drin, remap_nah(md_t, mx, my), torch.full_like(mx, float("nan")))
+    return V.cpu().numpy(), Z.cpu().numpy()
+
+
 def grenzen_kern(kx, ys, xs, ny, nx, t, m_px, schritt, knick_rel, e):
     """Indexteil von kante_signiert.modell_grenzen -> (j_innen, hat_innen, j_aussen, hat_aussen) numpy (Auswertung in kante_signiert)."""
     import torch

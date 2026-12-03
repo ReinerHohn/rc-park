@@ -2854,6 +2854,12 @@
    "beleg": "03.12.2026 grob-dann-fein Groesse (grob_richtung): d_m_grob nur, wenn die MEHRHEIT (> Haelfte) der Randpunkte einer Richtung die staerkste eindeutige Fotokante ausserhalb des engen Fensters R_M hat (wie FEHLT_MAX 0,5: Mehrheit der Punkte). Synthetik Kontrastwelt (Runde 12, Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md): richtige Modelle grob_anteil <= 0,24, eingepflanzte 0,3 m 0,5-1,0",
    "wirkung": "nur Messung (Feld groesse, Richtungsurteil zu klein/zu gross ausserhalb R_M), keine Gestalt"
   },
+  "tools/kante_signiert.py:SAUM_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "03.12.2026 Saum vor Nachbarteil (saum, grob_richtung): echte V3-Nullkontrolle dv_r12g_pod ortsteine_f03_z274-319~u-33w-1z299 - die eigene sichtbare Flaeche am Rand ist 2-4 px (0,02-0,05 m) breit, dahinter liegt ein anderes Modellteil gleich nah/davor (Gurtgesims); Schwelle = 1 x Druck-Mindestmass DRUCK_MIN_M (0,0696 m, wie die Linienregel: schmaler ist kein baubarer Teilrand), dort 5,8-8,6 px. Saum-Anteil der oben-Punkte 0,67-1,0 in allen 10 Fotos mit grob-Wert. Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md Abschnitt Saum",
+   "wirkung": "nur Messung (Feld groesse, grob-Stimmen je Richtung; n_saum), keine Gestalt"
+  },
   "tools/kante_signiert.py:VERKUERZUNG_MIN": {
    "klasse": "B",
    "wert": 0.3,

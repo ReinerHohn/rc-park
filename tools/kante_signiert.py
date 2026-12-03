@@ -391,17 +391,49 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
 
 
 GROB_ANTEIL = 0.5   # 03.12.2026 GROB-DANN-FEIN GROESSE: Mehrheit der Randpunkte einer Richtung hat die staerkste Fotokante nur AUSSERHALB des engen Fensters
+SAUM_FAKTOR = 1.0   # 03.12.2026 SAUM VOR NACHBARTEIL: eigene sichtbare Flaeche nach innen schmaler als SAUM_FAKTOR x Druckmass (DRUCK_MIN_M) -> Kante des Verbunds
 
 
-def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_ANTEIL, m3=None, fak=None):
+def saum(teil_vis, teil_d, modell_d, ys, xs, ny, nx, s_px, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, kx=None):
+    """03.12.2026 SAUM VOR NACHBARTEIL (echte V3-Nullkontrolle dv_r12g_pod, ortsteine_f03~u-33w-1z299: grob 'zu klein' -0,21..-0,24 m in 10 Fotos).
+    Das Zonenteil zeigt am Randpunkt nach innen (-n) nur einen Streifen schmaler als s_px (Druckmass in px); dort endet seine Sicht, und das Modell
+    liegt an dieser Stelle GLEICH NAH ODER NAEHER (anderes Teil davor oder direkt daneben, Gurtgesims vor dem Ortstein-Kasten). Die Modellkante ist dann
+    die Kante des Verbunds aus Nachbarteil + Saum, nicht eine eigene Teilkante mit druckbarer Flaeche - eine grobe Fotokante daneben (Sandsteinband
+    0,24 m hoeher) belegt keinen Fehler DIESES Teils. Endet die Sicht, weil das eigene Teil aufhoert und dahinter tiefer liegt (duennes freies Teil),
+    ist das KEIN Saum. Gestalt kommt nicht daraus (nur Messung). Abtastung INTER_NEAREST in 1-px-Schritten; ausserhalb des Ausschnitts kein Saum.
+    -> bool je Randpunkt. kx = kante_gpu.Kontext -> Abtastung auf der GPU (bitgleich, tools/test_kante_gpu.py)."""
+    n = len(ys); K = int(np.floor(s_px))
+    if not n or K < 1: return np.zeros(n, bool)
+    tt = -np.arange(1, K + 1, dtype=np.float32)
+    if kx is not None:
+        import kante_gpu as KG
+        V, Z = KG.saum_kern(kx, teil_vis, ys, xs, ny, nx, tt)
+    else:
+        mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
+        V = cv2.remap(teil_vis.astype(np.float32), mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) > 0
+        md = np.where(np.isfinite(modell_d), modell_d, 1e4).astype(np.float32)
+        Z = cv2.remap(md, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
+    aus = ~V; hat = aus.any(1); k = np.argmax(aus, axis=1); zk = Z[np.arange(n), k].astype(np.float64)
+    t0 = np.asarray(teil_d, np.float64)[ys, xs]; tol = np.maximum(tiefe_abs, tiefe_rel * np.where(np.isfinite(t0), t0, 0.0))
+    with np.errstate(invalid="ignore"):
+        return hat & np.isfinite(zk) & (zk < 1e3) & np.isfinite(t0) & (zk <= t0 + tol)
+
+
+def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_ANTEIL, m3=None, fak=None, saum_m=None):
     """03.12.2026 GROB-DANN-FEIN FUER DIE GROESSE (Schleife grob-Modus SCHLEIFE_D 0,2/0,3: Standard 0/12, die Fotokante liegt 0,2-0,3 m neben der
     Modellkante = ausserhalb R_M -> je_richtung d_m None oder am Fensterrand gesaettigt -> 'kein Urteil'). dw/okw = profil_versatz im WEITEN Fenster
     (WEIT_FAKTOR x r, gleiche Kappung wie eng), sel = Punkte der Richtung. Liegt bei der MEHRHEIT (>= anteil) aller Punkte der Richtung die staerkste
-    Fotokante ausserhalb +-r, ist das die Kante des Teils (grobe Verschiebung) -> d_m_grob = Median dieser Punkte [m]. Sonst {} (eng ist zustaendig)."""
+    Fotokante ausserhalb +-r, ist das die Kante des Teils (grobe Verschiebung) -> d_m_grob = Median dieser Punkte [m]. Sonst {} (eng ist zustaendig).
+    saum_m (03.12.2026, saum()): Saum-Punkte stimmen nicht mit (bleiben im Nenner n, koennen also nur Stimmen wegnehmen); n_saum = ihre Zahl."""
     n = int(sel.sum())
     if n < n_min: return {}
-    aw = sel & okw & (np.abs(dw) > r_px); na = int(aw.sum())
+    aw = sel & okw & (np.abs(dw) > r_px)
+    ns = 0
+    if saum_m is not None:
+        ns = int((aw & saum_m).sum()); aw = aw & ~saum_m
+    na = int(aw.sum())
     out = {"grob_anteil": round(na / n, 3)}
+    if ns: out["n_saum"] = ns
     if na >= n_min and na >= anteil * n: out["d_m_grob"] = round(float(np.median(dw[aw])) * m_px, 4)
     if m3 is not None:
         # 03.12.2026 VERKUERZUNG auch grob (Synthetik T1: Baender 12/20 m, wahr 0,30 -> Bildebene 0,25/0,19 liegt AUSSERHALB R_M, das Urteil kam aus
@@ -492,8 +524,8 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None, grob=None, m3=N
                 out[name]["d_m_aussen_roh"] = round(float(np.median(d[sa_])) * m_px, 4)
                 st_a = float(streifen[sa_].mean()) if streifen is not None else 0.0
                 if st_a <= STREIFEN_ANTEIL_MAX: out[name]["d_m_aussen"] = out[name]["d_m_aussen_roh"]
-        if grob is not None:   # 03.12.2026 grob-dann-fein (grob = (dw, okw, r_px)): Fotokante ausserhalb des engen Fensters in der Mehrheit der Punkte
-            out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px, m3=m3, fak=fak))
+        if grob is not None:   # 03.12.2026 grob-dann-fein (grob = (dw, okw, r_px[, saum])): Fotokante ausserhalb des engen Fensters in der Mehrheit der Punkte
+            out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px, m3=m3, fak=fak, saum_m=grob[3] if len(grob) > 3 else None))
         if m3 is not None:
             # 03.12.2026 VERKUERZUNG (Synthetik T1): Versatz IN DER MODELLFLAECHE je Punkt (d_px x m3, verkuerzung()); gleiche Punkte und Streifenregel wie
             # d_m; Punkte mit Faktor < VERKUERZUNG_MIN (streifender Blick) oder ohne Faktor zaehlen nicht. Sind das mehr als die Haelfte -> d_m_3d None
@@ -626,8 +658,9 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if punkte: out["_punkte"] = P
     from rueckprojektion import DRUCK_MIN_M                                                # Linie schmaler als das Druck-Mindestmass = kein Teilrand
     dw, okw = profil_versatz(gray, ys, xs, ny, nx, WEIT_FAKTOR * r_px, grenze=(gi, ga), eindeutig=DRUCK_MIN_M / m_px, kx=kx)   # 03.12.: grob-dann-fein (grob_richtung)
+    sm = saum(teil_vis, teil_d, modell_d, ys, xs, ny, nx, SAUM_FAKTOR * DRUCK_MIN_M / m_px, kx=kx)   # 03.12.: Saum vor Nachbarteil stimmt grob nicht mit
     if ok.sum() < 20:   # 03.12.: eng keine Kante - liegt sie ganz ausserhalb des Fensters (grobe Verschiebung rundum), misst nur grob_richtung
-        return dict(out, d_px=None, d_m=None, je_richtung=je_richtung(d, ok, ny, nx, m_px, None, aussen=~ii, grob=(dw, okw, r_px)))
+        return dict(out, d_px=None, d_m=None, je_richtung=je_richtung(d, ok, ny, nx, m_px, None, aussen=~ii, grob=(dw, okw, r_px, sm)))
     dd = d[ok]; med = float(np.median(dd)); mad = float(np.median(np.abs(dd - med)))
     q25, q75 = np.percentile(dd, [25, 75])
     oi = ok & ii; oa = ok & ~ii
@@ -644,7 +677,7 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px), kx=kx)
     m3, fak = verkuerzung(teil_fin, teil_d, ys, xs, ny, nx, f_px, pp) if pp is not None else (None, None)
     out["je_richtung_stueck"] = stuecke_je_richtung(ys, xs, ny, nx, d2, ok2, teil_fin.shape, m_px, streifen=stf)   # 02.12.: lokales Stueck statt nur Richtungsmedian
-    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px), m3=m3, fak=fak)
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px, sm), m3=m3, fak=fak)
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
