@@ -31,7 +31,7 @@ fa = os.path.join(os.environ.get("RCPARK_DATEN_WURZEL", "/media/oem/scan/rc-park
 if os.path.isfile(fa): L.append(fa)
 # 03.12.2026 (Befund lage_fremd): Verdeckungswolke nur OBJEKTEIGEN (tools/wolke_wahl.py, Lagepruefung auf dem Pod in teil_fotoform) - frueher still die
 # Kaufhaus-Wolke lot2 fuer jedes Objekt. Keine eigene Wolke = nichts hochladen (teil_fotoform misst dann ohne Wolken-Verdeckung, mit HINWEIS im Log).
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path[:0] = [tools, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]   # Werkzeugstand des Laufs (dateiliste liegt als Kopie in <aus>/_platz)
 import wolke_wahl as WW
 if os.environ.get("RCPARK_WOLKE_VERDECKUNG", "an") != "aus":
     for wp, herkunft in WW.kandidaten(obj, objp, r_orig):   # nur Verdeckung (Lage-Veto), nie Gestalt

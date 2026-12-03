@@ -83,6 +83,15 @@ if WW is not None:
         tr_s = WW.rahmen_der_kameras(sp, ["a1"], so, os.path.join(td, "kode"))[0]
         w = WW.waehlen(so, sp, os.path.join(td, "kode"), stl, tr_s)
         pruef(w["pfad"] == os.path.join(td, rel), f"(2g) Spiegel-Objekt (dreiervergleich): K-Dateien + wolken.json des Originals gefunden ({WW.hinweis(w)[:90]})")
+        # (4) Pod-Dateiliste als KOPIE (pod_dreiervergleich kopiert sie nach <aus>/_platz): laedt die objekteigene Wolke hoch, nie lot2
+        import shutil, subprocess
+        pl = os.path.join(td, "aus", "_platz"); os.makedirs(pl); shutil.copy(os.path.join(HIER, "pod_mess", "dateiliste.py"), pl)
+        fd = os.path.join(td, "fotos"); os.makedirs(fd); open(os.path.join(fd, "a1.jpg"), "wb").write(b"x")
+        json.dump(dict(basis, fotos_dir=fd), open(objp, "w")); json.dump({"zonen": {"z1": {"fotos": ["a1"]}}}, open(os.path.join(td, "aus", "zonen.json"), "w"))
+        r = subprocess.run([sys.executable, "-I", os.path.join(pl, "dateiliste.py"), objp, os.path.join(td, "aus"), HIER, stl], capture_output=True, text=True,
+                           env=dict(os.environ, RCPARK_DATEN_WURZEL=os.path.join(td, "daten")))
+        L = r.stdout.split("\n")
+        pruef(r.returncode == 0 and os.path.join(td, rel) in L and LOT2 not in L, f"(4) Pod-Dateiliste (Kopie) laedt objekteigene Wolke hoch, nie lot2 (rc {r.returncode} {r.stderr.strip()[-120:]})")
 
         # (3) teil_fotoform waehlt ueber wolke_wahl (gleicher Aufbau, der echte Code)
         try:
