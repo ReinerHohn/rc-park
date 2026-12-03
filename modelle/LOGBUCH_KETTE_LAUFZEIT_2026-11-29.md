@@ -100,3 +100,22 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
   dachflaeche_foto (fork-parallel 40 s), freiraum_tor-Rest (I/O tiefe_lesen 13 s, cv2.circle 11 s, np.unique 14 s).
 - Generator (~/.venvs/rcpark, KEIN torch - Entscheidung Nutzer): Profil seriell 251 s: scipy correlate1d 94 s (putz_wandbild.nf 46, quader_raster._nf 38), binary_dilation 62 s (relief_kanten_beleg 53), PIL-Dekodieren 19 s.
   Erwarteter Gewinn mit torch dort: gaussian_filter per gpu_gauss bitgleich ~90 s seriell, binary_dilation (bitgleich per Faltung moeglich, nicht gebaut) bis ~55 s -> seriell ~250 -> ~110 s; ohne torch: glatt_karte-Ergebnis aus fassaden_kette per Datei-Cache (RCPARK_GLATT_CACHE-Mechanik) wiederverwenden (61 s in 16 Aufrufen).
+
+## 03.12. 23:40 · Befund KET37: Generator (bauen_mit_fenstern) auf die GPU, bitgleich (Zweig worktree-agent-a71e68588cddf9e17)
+- Lage: ~/.venvs/rcpark hat seit 03.12. torch (geteilt, /media/oem/scan/torch_geteilt). gpu_gauss griff damit schon in putz_wandbild.glatt_karte, aber der Tensorweg
+  (3 x r Einzeloperationen je Achse, float64) war nur ~2x scipy (Bild 1500 x 1200, sigma 30: 56 gegen 114 ms) - speichergebunden.
+- Gebaut: `tools/gpu_gauss.py` Triton-Kern (ein Durchlauf je Achse, gleiche Operationsfolge wie NI_Correlate1D, enable_fp_fusion=False; 13 ms; mit FMA 6 von 36 Faellen
+  rot = Test empfindlich), CUDA-Fehler -> scipy mit Meldung; `tools/gpu_morph.py` binary_dilation mit vollem ungeradem Kasten = trennbares max_pool2d (bitgleich, sonst scipy);
+  eingesetzt in putz_wandbild.relief_kanten_beleg/_rand_mit/relief_vorbau_flach (_dil) und quader_raster._nf/fugen_antwort (_gauss). Schalter RCPARK_GAUSS_GPU, RCPARK_GAUSS_TRITON, RCPARK_MORPH_GPU (=0 aus).
+- Profil seriell (cProfile, Overlay auf echtem Stand, Last ~110 durch fremde Schnelltests): correlate1d 94 -> 0,3 s (Rest = gaussian_filter1d-Aufrufe), binary_erosion 62 -> 1,7 s
+  (relief_kanten_beleg 53 -> 0,8 s), GPU-Warten (.cpu) 8 s. Rest: PIL-Dekodieren, bauteile.trifft (manifold), Sortieren - nicht GPU-faehig ohne Gestaltrisiko.
+- Beleg (Jobs gpugen-m1..m3 nacheinander, Overlay `/media/oem/rcdaten/tmp/gpu_gen_0312/`, alt = tools HEAD b72b40f81): STL sha256 36f75bf6... in alt/altcpu/neu/neucpu gleich,
+  75 geschriebene Dateien byteweise gleich bis auf 2 JSON (nicht_gebaut, quellen_veto: nur Feld "zeit").
+  Zeiten abwechselnd bei aehnlicher Last (m3: altcpu/neu/altcpu/neu, Last ~118/103/69/57): altcpu 209 + 195 s Wand (CPU 688 + 680 s) -> neu 105 + 91 s (CPU 405 + 414 s);
+  Relief-Vorbereitung je Wand (6 Prozesse) 124 -> 25-31 s. RUHIG (m6, Last 5-9, abwechselnd alt/neu/alt/neu, alt = main mit torch-Tensorweg nur in glatt_karte):
+  alt 118 + 118 s Wand (CPU 616 + 628 s) -> neu 59 + 61 s (CPU 437 + 443 s); Relief-Vorbereitung 75 -> 20 s.
+- Abnahme (bauen_abnehmen.sh schwabentor-1122 im Overlay, alt m5 / neu m4): beide rc 3 mit GLEICHEN Befundzeilen (SCHWEBEN-TOR 2 Teile z 9,02-9,16 m, HOEHEN-TOR DOM1 +1,27 m)
+  - vorbestehend, keine Gestaltaenderung; 84 geschriebene Dateien inkl. seiten.jpg/neben_*.jpg byteweise gleich bis auf 2 Zeitfelder-JSON.
+- Grenze: unter fremder GPU-Volllast warten die vielen kleinen GPU-Aufrufe auf Zeitscheiben (Abnahme-Lauf m4 Relief 60 s statt 20 s); CPU-Weg per Schalter.
+  m2 ruhiger Start: neu 104 s, alt (torch, Tensorweg) 192 s, altcpu 209 s, neucpu (Schalter 0) 207 s. VRAM eigene Prozesse max 1252 MiB (6 Kinder je ~200), GPU-SM Mittel ~10 %.
+- Budget: gpu_budget.txt `bauen_abnehmen.sh 1500`, gpu_werkzeuge.txt `bauen_abnehmen.sh` (job_start bucht Generatorjobs jetzt). stufen_bedarf.json (bauen_* VRAM 15) misst die Kette selbst nach.

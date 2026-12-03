@@ -1,4 +1,4 @@
-# Werkzeuge: betrieb_job_gpu (61)
+# Werkzeuge: betrieb_job_gpu (62)
 - `tools/aufraeumen_2026-11-10.sh` [sh] Aufraeumen Root-Platte 10.11.2026 (vom Koordinator geprueft, Ausfuehren durch den Nutzer: Loeschen nur per Nutzer-Skript). Aufruf im eigenen Terminal:  sudo bash tools/aufraeumen_2
 - `tools/aufraeumen_datenplatte.sh` [sh] aufraeumen_datenplatte.sh - gibt Platz auf /media/oem/scan frei, OHNE Ergebnisse zu loeschen (Stand 2026-11-03, Platte 99 % voll). Loescht NUR regenerierbare Zwischenprodukte der d
 - `tools/backup_rcdaten.sh` [sh] backup_rcdaten.sh ZIEL [--los] [--pruefen] [--spiegeln] [--nur rcdaten|daten|repo]       (18.11.2026, Nutzerauftrag "Backup vorbereiten") Sichert ALLES, was nach dem Umzug nur noch
@@ -21,6 +21,7 @@
 - `tools/gpu_gauss.py` [seg] gpu_gauss.py - scipy.ndimage.gaussian_filter (order 0, mode 'reflect') BITGLEICH auf der GPU (03.12.2026, Befund LZ1: putz_wandbild.glatt_karte = 77 von 79 s in relief_putz, davon 
 - `tools/gpu_knn.py` [seg] gpu_knn.py - naechster Abstand auf der GPU (PyTorch3D knn_points, 0,13 s fuer 750k x 40k; torch.cdist waere 24x langsamer, KD-Baum CPU ~3 s). Nutzerregel: GPU immer nutzen. from gp
 - `tools/gpu_messen.py` [-] gpu_messen.py - VRAM-Spitzenbedarf eines Befehls messen (nvidia-smi alle 0,5 s, je Prozess). python3 tools/gpu_messen.py <log.csv> -- BEFEHL... Zaehlt nur Compute-Prozesse, die bei
+- `tools/gpu_morph.py` [seg] gpu_morph.py - scipy.ndimage.binary_dilation mit KASTEN-Struktur (np.ones((k0, k1)), k ungerade) BITGLEICH auf der GPU (03.12.2026, Befund KET37: Generatorprofil Schwabentor seriel
 - `tools/gpu_sample.py` [seg] gpu_sample.py - Oberflaechenpunkte aus einem Dreiecksnetz ziehen, Rechenarbeit auf der GPU, Ergebnis wie trimesh.sample.sample_surface.
 - `tools/gpu_takt_testen.sh` [sh] gpu_takt_testen.sh - bringt Takt-Sperre der GPU (nvidia-smi -lgc) am ECHTEN Job etwas? Misst waehrend ein PatchMatch-Job laeuft (z. B. rcpark-video_dicht, Log mit Zeilen 'Iteration
 - `tools/gpu_wache.sh` [sh] gpu_wache.sh NAME LOG - waehrend Job rcpark-NAME laeuft: alle 60 s CPU-Last (cgroup cpu.stat) und GPU-Nutzung (nvidia-smi compute-apps) pruefen. > 4 Kerne im Mittel UND kein Prozes
