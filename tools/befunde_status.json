@@ -474,11 +474,12 @@
    "objekt": "schwabentor-1122",
    "text": "GPU bauen_mit_fenstern: Stufe rechnet laut GPU-Wache auf >4 CPU-Kernen, GPU leer (Lauf 1201a/1201b) - auf GPU umbauen oder mit Fliessband ueberlappen",
    "erstellt": "2026-12-01T10:22+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12. 20:50: torch in ~/.venvs/rcpark (geteilt, /media/oem/scan/torch_geteilt); gpu_gauss greift dort jetzt; binary_dilation/quader_raster-Port offen (Profil 251 s seriell)",
+   "status": "gebaut",
+   "beleg": "Merge 8a48bd6cd: Generator GPU bitgleich, Bau 118->60 s",
    "verlauf": [
     "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)",
-    "2026-12-03T21:14+01:00 in_arbeit->in_arbeit Nutzer 03.12. 20:50: torch in ~/.venvs/rcpark (geteilt, /media/oem/scan/torch_geteilt); gpu_gauss greift dort jetzt; binary_dilation/quader_raster-Port offen (Profil 251 s seriell)"
+    "2026-12-03T21:14+01:00 in_arbeit->in_arbeit Nutzer 03.12. 20:50: torch in ~/.venvs/rcpark (geteilt, /media/oem/scan/torch_geteilt); gpu_gauss greift dort jetzt; binary_dilation/quader_raster-Port offen (Profil 251 s seriell)",
+    "2026-12-04T00:06+01:00 in_arbeit->gebaut Merge 8a48bd6cd: Generator GPU bitgleich, Bau 118->60 s"
    ]
   },
   {
