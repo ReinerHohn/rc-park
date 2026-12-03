@@ -101,6 +101,7 @@ Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-
 
 - 02.12. · SYNTHETIK-EICHUNG der Kantenmessung (Nutzer /goal: bekannte Objekte, Kameras mit Verzeichnung; 2D + 3D-Simulator `tests/synth_szene.py`, Befund [synthetik-befund](kanten-messen/synthetik-befund.md)) → ✓ 8 Messfehler behoben (Richtungsurteil, Streifen modellbewusst, Grob-Fein, naechste Modellkante, steile Flaechen, Stueckurteil, Nullniveau je Richtung, Kalibrier-Ecken) · ✗ Grenzen: Laibungs-/Ausladungstiefe mit Silhouetten nicht messbar, k1 muss auf 0,005 stimmen, 'kante fehlt' trennt Phantom nicht von kontrastlos; Wirkung an der Kette ungemessen
 - 02.12. · SCHLEIFE SYNTHETIK <-> REALITAET ([schleife-synthetik-realitaet](kanten-messen/schleife-synthetik-realitaet.md), `tests/synth_realismus.py`): Stoerkennzahlen an V3 gegen richtige synthetische Modelle; Runde 1 Mauerwerk (Stueckurteil-Fehlalarme + Formwert-Streuung nachgestellt), Runde 2 Kamera-Lagefehler 0,25 Grad -> geeichte Welt (alle 3 Kennzahlen wie echt). Offen: ganze Urteilskette mit Nullniveau in der geeichten Welt.
+- 03.12. · Ziel der Schleife per Interview: VORHERSAGEKRAFT (Rangkorrelation Synthetik/Realitaet >= 0,8 ueber >= 5 Varianten, Schwabentor+Martinstor+Kaufhaus, Einpflanz-Test `tests/schleife_einpflanzen.py` + `tests/schleife_vorhersage.py`) → ⏳ · Runde 6 Fugen-Eichung (streifen_anteil) · memory/project-ziel-synthetik-vorhersagekraft
 - Aeltere Versucht-Zeilen (wegen Zeilenbudget 01.12.2026 ausgelagert, unveraendert): [versucht_aelter](kanten-messen/versucht_aelter.md)
 
 ## Offen
