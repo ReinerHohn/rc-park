@@ -49,6 +49,9 @@ mkdir -p "$AUS/_platz"; echo "$(date '+%F %T') pod_dreiervergleich START aus=$AU
 cp "$HIER/pod_mess/"{pod_messen.sh,pod_lauf.sh,dateiliste.py,dv_stm.py} "$AUS/_platz/" || ende 2
 [ -n "$SAAT" ] && [ ! -f "$AUS/zonen.json" ] && { cp "$SAAT/zonen.json" "$AUS/" && mkdir -p "$AUS/sigma" "$AUS/teile" && cp -r "$SAAT/sigma/." "$AUS/sigma/" && cp -r "$SAAT/teile/_vereinigt" "$AUS/teile/"; }
 [ -f "$AUS/zonen.json" ] || { echo "FEHLER: --aus hat kein zonen.json und --saat fehlt (Zonen/Fotosatz muessen feststehen)"; ende 2; }
+# 03.12. 18:40 (podverk: --werkzeug-Schnappschuss aelter als pod_lauf.sh -> Vorstufe meldete nie 'zonen.json: wiederverwendet', Pod 23 min/0,28 USD ohne Messung):
+# Werkzeugstand muss die Pruefung von pod_lauf.sh erfuellen koennen, VOR dem Pod-Anlegen (auch im Trockenlauf).
+grep -q 'zonen.json: wiederverwendet' "$WERK/versuche/dreiervergleich_1128/dreiervergleich.py" 2>/dev/null || { echo "FEHLER: --werkzeug $WERK zu alt (dreiervergleich meldet nie 'zonen.json: wiederverwendet', pod_lauf.sh bricht ab) - Schnappschuss aus aktuellem main (git archive HEAD tools)"; ende 2; }
 STLP=(); for ((i = 1; i < ${#STLA[@]}; i += 2)); do STLP+=("$(realpath -s "${STLA[$i]#*=}")"); done
 python3 -I "$AUS/_platz/dateiliste.py" "$OBJ" "$AUS" "$WERK" "${STLP[@]}" > "$AUS/_platz/plan_dateien.txt" || { echo "FEHLER Dateiliste"; ende 3; }
 # Preis/Lebenszeit je GPU-Versuch
