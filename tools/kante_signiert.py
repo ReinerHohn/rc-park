@@ -108,9 +108,10 @@ def _gueltig(t, grenze):
     return (t[None, :] >= -gi) & (t[None, :] <= ga)
 
 
-def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None):
+def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN, schritt=SCHRITT, grenze=None, eindeutig=None):
     """-> (d_px, ok): d = Modellkante - Fotokante entlang der Aussennormalen [px] je Randpunkt (siehe Kopf), ok = klare Kante gefunden.
-    grenze (02.12.2026, modell_grenzen): Suche nur bis zur Haelfte des Abstands zur naechsten ANDEREN Modellkante (Fotokante gehoert zur naechsten Modellkante)."""
+    grenze (02.12.2026, modell_grenzen): Suche nur bis zur Haelfte des Abstands zur naechsten ANDEREN Modellkante (Fotokante gehoert zur naechsten Modellkante).
+    eindeutig (03.12.2026, grob-dann-fein): Linienbreite [px] - Spruenge mit gegenlaeufigem Partner naeher als das zaehlen nicht (Fuge/Linie, keine Teilkante)."""
     n = len(ys)
     if not n: return np.zeros(0), np.zeros(0, bool)
     t = np.arange(-r_px, r_px + 1e-9, schritt, dtype=np.float32)
@@ -119,15 +120,31 @@ def profil_versatz(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_MIN,
     mx = (xs[:, None] + nx[:, None] * tt).astype(np.float32); my = (ys[:, None] + ny[:, None] * tt).astype(np.float32)
     g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 0.8)
     P = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=np.nan)
-    D = np.abs(np.gradient(P, schritt, axis=1))
+    Gs = np.gradient(P, schritt, axis=1); D = np.abs(Gs)
     D[~np.isfinite(D)] = 0.0
     V = _gueltig(t, grenze)
-    if V is None:
-        k = np.argmax(D, axis=1); pk = D[np.arange(n), k]; med = np.median(D, axis=1); rand_ok = np.ones(n, bool)
-    else:
+    if V is not None:
         med = np.nanmedian(np.where(V, D, np.nan), axis=1); D = np.where(V, D, 0.0)
-        k = np.argmax(D, axis=1); pk = D[np.arange(n), k]
-        rand_ok = V[np.arange(n), np.clip(k - 1, 0, len(t) - 1)] & V[np.arange(n), np.clip(k + 1, 0, len(t) - 1)]
+    else:
+        med = np.median(D, axis=1)
+    Dk = D
+    if eindeutig:
+        # 03.12.2026 GROB-DANN-FEIN (grob_richtung): im weiten Fenster liegen Fugen/Lagerfugen/duenne Linien (Synthetik EIN MATERIAL: am RICHTIGEN Modell
+        # fand die staerkste Kante 0,25-0,3 m innen eine Lagerfuge -> 'zu gross' in 4-5 von 8 Zonen). (1) LINIE = Sprung mit gegenlaeufigem Partner
+        # (>= 1/peak_k so stark) naeher als eindeutig = linie_px (Druck-Mindestmass: schmaler ist kein baubares Teil, sondern Fuge/Kabel/Zeiger) - zaehlt
+        # nicht; gesucht wird die staerkste verbleibende Spitze. (Verhaeltnistest 'Spitze >= 2 x zweitstaerkste' statt Linienregel geprueft und verworfen:
+        # in Mauerwerk-Textur ist die Teilkante selten doppelt so stark wie die Steinkanten -> Kontrastwelt 0,3 m 1/6, mit Linienregel allein 11/12.)
+        lin_px = float(eindeutig)
+        Gs = np.where(np.isfinite(Gs), Gs, 0.0); sg = np.sign(Gs)
+        lok = (D >= np.roll(D, 1, 1)) & (D >= np.roll(D, -1, 1)) & (D > 0); lok[:, 0] = lok[:, -1] = False
+        linie = np.zeros_like(lok)
+        for s in range(1, max(1, int(round(lin_px / schritt))) + 1):
+            if s >= lok.shape[1]: break
+            p = lok[:, s:] & lok[:, :-s] & (sg[:, s:] == -sg[:, :-s])
+            linie[:, :-s] |= p & (peak_k * D[:, s:] >= D[:, :-s]); linie[:, s:] |= p & (peak_k * D[:, :-s] >= D[:, s:])
+        Dk = np.where(lok & ~linie, D, 0.0)
+    k = np.argmax(Dk, axis=1); pk = Dk[np.arange(n), k]
+    rand_ok = np.ones(n, bool) if V is None else (V[np.arange(n), np.clip(k - 1, 0, len(t) - 1)] & V[np.arange(n), np.clip(k + 1, 0, len(t) - 1)])
     ok = (pk >= grad_min) & (pk >= peak_k * np.maximum(med, 1e-6)) & (k > 0) & (k < len(t) - 1) & np.isfinite(P).all(1) & rand_ok
     kk = np.clip(k, 1, len(t) - 2); a, b, c = D[np.arange(n), kk - 1], D[np.arange(n), kk], D[np.arange(n), kk + 1]
     den = a - 2 * b + c; sub = np.divide(0.5 * (a - c), den, out=np.zeros_like(den), where=np.abs(den) > 1e-9); sub = np.clip(sub, -0.5, 0.5)
@@ -313,7 +330,23 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
     return verdacht
 
 
-def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None):
+GROB_ANTEIL = 0.5   # 03.12.2026 GROB-DANN-FEIN GROESSE: Mehrheit der Randpunkte einer Richtung hat die staerkste Fotokante nur AUSSERHALB des engen Fensters
+
+
+def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_ANTEIL):
+    """03.12.2026 GROB-DANN-FEIN FUER DIE GROESSE (Schleife grob-Modus SCHLEIFE_D 0,2/0,3: Standard 0/12, die Fotokante liegt 0,2-0,3 m neben der
+    Modellkante = ausserhalb R_M -> je_richtung d_m None oder am Fensterrand gesaettigt -> 'kein Urteil'). dw/okw = profil_versatz im WEITEN Fenster
+    (WEIT_FAKTOR x r, gleiche Kappung wie eng), sel = Punkte der Richtung. Liegt bei der MEHRHEIT (>= anteil) aller Punkte der Richtung die staerkste
+    Fotokante ausserhalb +-r, ist das die Kante des Teils (grobe Verschiebung) -> d_m_grob = Median dieser Punkte [m]. Sonst {} (eng ist zustaendig)."""
+    n = int(sel.sum())
+    if n < n_min: return {}
+    aw = sel & okw & (np.abs(dw) > r_px); na = int(aw.sum())
+    out = {"grob_anteil": round(na / n, 3)}
+    if na >= n_min and na >= anteil * n: out["d_m_grob"] = round(float(np.median(dw[aw])) * m_px, 4)
+    return out
+
+
+def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None, grob=None):
     """02.12.2026 (Synthetik Stufe D): Median je Kantenrichtung statt nur ein Gesamtmedian. Der Gesamtmedian mittelt gegenlaeufige Kanten weg
     (Giebelspitze +10 cm -> Gesamtmedian 0,005 m, Schenkel 0,033 m). Richtung = dominante Komponente der Aussennormalen.
     Zu wenige Punkte je Richtung -> d_m None (kein Urteil). Die Zahl d_m des Gesamtmedians bleibt unveraendert (Verbraucher unveraendert)."""
@@ -339,6 +372,8 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None):
                 out[name]["d_m_aussen_roh"] = round(float(np.median(d[sa_])) * m_px, 4)
                 st_a = float(streifen[sa_].mean()) if streifen is not None else 0.0
                 if st_a <= STREIFEN_ANTEIL_MAX: out[name]["d_m_aussen"] = out[name]["d_m_aussen_roh"]
+        if grob is not None:   # 03.12.2026 grob-dann-fein (grob = (dw, okw, r_px)): Fotokante ausserhalb des engen Fensters in der Mehrheit der Punkte
+            out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px))
     return out
 
 
@@ -453,7 +488,10 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     out = dict(n_rand=int(len(ys)), n=int(ok.sum()), anteil=round(float(ok.mean()), 3), tiefe_m=round(z, 3), m_je_px=round(m_px, 5), px_je_m=round(1.0 / max(m_px, 1e-9), 2),
                r_px=round(r_px, 2), schaerfe=(lambda s: None if s is None else round(s, 2))(schaerfe(gray, teil_vis.astype(bool))))
     if punkte: out["_punkte"] = P
-    if ok.sum() < 20: return dict(out, d_px=None, d_m=None)
+    from rueckprojektion import DRUCK_MIN_M                                                # Linie schmaler als das Druck-Mindestmass = kein Teilrand
+    dw, okw = profil_versatz(gray, ys, xs, ny, nx, WEIT_FAKTOR * r_px, grenze=(gi, ga), eindeutig=DRUCK_MIN_M / m_px)   # 03.12.: grob-dann-fein (grob_richtung)
+    if ok.sum() < 20:   # 03.12.: eng keine Kante - liegt sie ganz ausserhalb des Fensters (grobe Verschiebung rundum), misst nur grob_richtung
+        return dict(out, d_px=None, d_m=None, je_richtung=je_richtung(d, ok, ny, nx, m_px, None, aussen=~ii, grob=(dw, okw, r_px)))
     dd = d[ok]; med = float(np.median(dd)); mad = float(np.median(np.abs(dd - med)))
     q25, q75 = np.percentile(dd, [25, 75])
     oi = ok & ii; oa = ok & ~ii
@@ -469,7 +507,7 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     out.update(form_segmente(ys[oa2], xs[oa2], ny[oa2], nx[oa2], d2[oa2], teil_fin.shape))
     stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px))
     out["je_richtung_stueck"] = stuecke_je_richtung(ys, xs, ny, nx, d2, ok2, teil_fin.shape, m_px, streifen=stf)   # 02.12.: lokales Stueck statt nur Richtungsmedian
-    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii)
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px))
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
@@ -483,10 +521,11 @@ LOCH_MIN = 0.5     # 30.11.: Loch erst, wenn die MEHRHEIT der inneren Randpunkte
 MEHRHEIT = 0.75    # mindestens 3/4 der guten Fotos zeigen dasselbe Vorzeichen (bei 3 Fotos alle 3: 2 gegen 1 ist keine Formfamilie)
 
 
-def gute_fotos(je):
+def gute_fotos(je, grob=False):
     """je {foto: groesse-dict} -> sortierte Liste guter Fotos (V3-Rezept B1: scharf + nah; frei = Stoermaske schon in teil_fotoform):
-    Rang nach px_je_m + Rang nach Schaerfe, obere Haelfte, mindestens MIN_FOTOS (sonst alle)."""
-    ff = [f for f, g in je.items() if g and g.get("d_m") is not None and (g.get("n") or 0) >= N_MIN]
+    Rang nach px_je_m + Rang nach Schaerfe, obere Haelfte, mindestens MIN_FOTOS (sonst alle).
+    grob=True (03.12.2026, grob-dann-fein): auch Fotos OHNE enge Kante, die je Richtung gemessen sind (Kante rundum ausserhalb des engen Fensters)."""
+    ff = [f for f, g in je.items() if g and ((g.get("d_m") is not None and (g.get("n") or 0) >= N_MIN) or (grob and g.get("je_richtung")))]
     if len(ff) <= MIN_FOTOS: return sorted(ff)
     def rang(key):
         v = sorted(ff, key=lambda f: -(je[f].get(key) or 0)); return {f: i for i, f in enumerate(v)}
@@ -499,6 +538,23 @@ STUECK_BEFUND = os.environ.get("RCPARK_STUECK_BEFUND") == "1"   # 02.12.2026 abe
 
 
 RICHTUNG_FELD = os.environ.get("RCPARK_RICHTUNG_FELD", "d_m")   # 03.12.2026: Variante 'd_m_frei' (Punkte ohne Streifenverdacht) / 'd_m_roh' (alle) - Schleife Vorhersagekraft
+
+
+def _grob_urteil(je, gut, kf, name):
+    """03.12.2026 GROB-DANN-FEIN je Richtung: d_m_grob (grob_richtung) ueber die guten Fotos wie das enge Urteil (Median, Schwelle KANTE_PX/SE, MEHRHEIT);
+    zaehlt nur, wenn die MEHRHEIT der guten Fotos mit dieser Richtung die Kante ausserhalb sieht und |D| ueber dem engen Fenster liegt (sonst ist eng
+    zustaendig). -> dict(urteil, d_m, schwelle_m, n_fotos, grob=True) oder None."""
+    jr = [((je[f].get("je_richtung") or {}).get(name) or {}, je[f]) for f in gut]
+    gem = [(x, g) for x, g in jr if "grob_anteil" in x]                       # Fotos, in denen die Richtung gemessen wurde
+    vals = [(x["d_m_grob"], g["m_je_px"], g.get("r_px")) for x, g in gem if x.get("d_m_grob") is not None]
+    if len(vals) < MIN_FOTOS or len(vals) < MEHRHEIT * len(gem): return None
+    d = np.array([v for v, _, _ in vals]); mpx = float(np.median([m for _, m, _ in vals]))
+    r_m = float(np.median([(r or R_PX_MIN) * m for _, m, r in vals]))
+    D = float(np.median(d)); se = 1.4826 * float(np.median(np.abs(d - D))) / np.sqrt(len(d))
+    S = max(KANTE_PX * mpx, float(kf(len(d))) * se); sg = np.sign(D) if D else 0.0
+    mh = float(np.mean(np.sign(d) == sg)) if sg else 0.0
+    if not (abs(D) > max(S, r_m) and mh >= MEHRHEIT): return None
+    return dict(urteil="zu klein" if D < 0 else "zu gross", d_m=round(D, 4), schwelle_m=round(max(S, r_m), 4), n_fotos=len(d), grob=True)
 
 
 def _richtungs_urteil(je, gut, kf):
@@ -539,6 +595,15 @@ def _richtungs_urteil(je, gut, kf):
                 res[name] = dict(res.get(name) or dict(urteil="kein Urteil", d_m=None, n_fotos=0), stueck_hinweis=stk, **hinweis); continue
         if hinweis:
             res[name] = dict(res.get(name) or dict(urteil="kein Urteil", d_m=None, n_fotos=0), **hinweis)
+    gut_g = gute_fotos(je, grob=True)
+    for name in ("oben", "unten", "links", "rechts"):                       # 03.12.: grob-dann-fein (Fotokante ausserhalb des engen Fensters)
+        g = _grob_urteil(je, gut_g, kf, name)
+        if not g: continue
+        cur = res.get(name)
+        if cur is None or cur["urteil"] == "kein Urteil" or (cur["urteil"] in ("zu klein", "zu gross") and cur["urteil"] == g["urteil"] and abs(g["d_m"]) > abs(cur["d_m"])):
+            res[name] = dict(cur or {}, **g, eng=(None if cur is None else cur["urteil"]))
+        else:
+            res[name] = dict(cur, grob_hinweis=g)                            # eng sieht die Kante (passt) oder widerspricht: eng gilt, grob nur Hinweis
     ausschlag = [(abs(v["d_m"]), n, v) for n, v in res.items() if v and v["urteil"] in ("zu klein", "zu gross")]
     if ausschlag:
         _, n, v = max(ausschlag, key=lambda t: t[0]); return v["urteil"], v["d_m"], res
@@ -558,7 +623,14 @@ def urteil(je, praez_recall=None, k_se=None):
         rp = [r / p for p, r in praez_recall.values() if p and p > 0 and r is not None]
         rpg = [praez_recall[f][1] / praez_recall[f][0] for f in gut if f in praez_recall and praez_recall[f][0]]
         out.update(r_durch_p=round(float(np.median(rp)), 3) if rp else None, r_durch_p_gut=round(float(np.median(rpg)), 3) if rpg else None)
-    if len(gut) < MIN_FOTOS: return dict(out, urteil="kein Urteil", grund=f"{len(gut)} Fotos mit Aussenkante < {MIN_FOTOS}")
+    if len(gut) < MIN_FOTOS:
+        # 03.12.2026 grob-dann-fein: eng in keinem guten Foto eine Kante - liegt sie in der Mehrheit ausserhalb des engen Fensters, ist das ein Befund mit Zahl
+        gut_g = gute_fotos(je, grob=True); gr = {n_: _grob_urteil(je, gut_g, kf, n_) for n_ in ("oben", "unten", "links", "rechts")}
+        aus = [v for v in gr.values() if v]
+        if aus:
+            v = max(aus, key=lambda x: abs(x["d_m"]))
+            return dict(out, urteil=v["urteil"], d_m=v["d_m"], schwelle_m=v["schwelle_m"], je_richtung_urteil=gr, fotos_gut_grob=gut_g, grob=True)
+        return dict(out, urteil="kein Urteil", grund=f"{len(gut)} Fotos mit Aussenkante < {MIN_FOTOS}")
     d = np.array([je[f]["d_m"] for f in gut]); dp = np.array([je[f]["d_px"] for f in gut]); mpx = float(np.median([je[f]["m_je_px"] for f in gut]))
     D = float(np.median(d)); mad = float(np.median(np.abs(d - D))); se = 1.4826 * mad / np.sqrt(len(d))
     k_d = float(kf(len(d))); S = max(KANTE_PX * mpx, k_d * se); sg = np.sign(D) if D else 0.0
