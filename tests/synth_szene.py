@@ -6,6 +6,7 @@ Kamera = Lochkamera f [px], Bildmitte, Pose (Zentrum C, Blickziel), Brown-Verzei
 Foto  = 3-fach ueberabgetastet, Lambert-Schattierung (Flaechen verschiedener Richtung = verschiedene Helligkeit), Unschaerfe, Verzeichnung, Rauschen.
 Modell = Render ohne Verzeichnung (wie das entzerrte Foto der Kette) -> Teilkarten fuer kante_signiert.messen (teil_fin, teil_vis, teil_d, modell_d).
 Entzerren: cv2.undistort mit den GESCHAETZTEN Koeffizienten (Kalibrierfehler pruefbar)."""
+import os
 import numpy as np, cv2
 
 LICHT = np.array([-0.45, 0.6, -0.66]); LICHT = LICHT / np.linalg.norm(LICHT)
@@ -139,7 +140,8 @@ def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0,
     g = entzerren(g, kam, kam.k1 if k1_est is None else k1_est, kam.k2 if k1_est is None else k2_est)
     km = kam.f_fehler(f_rel, seed, ziel_abstand) if (f_rel if not isinstance(f_rel, (list, tuple)) else f_rel[0]) else kam
     fin, vis, td, md = teilkarten(modell_polys, km, teil)
-    return KS.messen(g, fin, vis, td, md, km.f, punkte=False, knick=knick)
+    r_m = float(os.environ.get("SYNTH_R_M", KS.R_M))   # 03.12. Schwachstelle S1: Suchfenster als Messvariante (nur Synthetik-Schalter)
+    return KS.messen(g, fin, vis, td, md, km.f, punkte=False, knick=knick, r_m=r_m)
 
 
 # ---- Bausteine ----
