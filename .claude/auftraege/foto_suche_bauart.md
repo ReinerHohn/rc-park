@@ -1,6 +1,7 @@
 Du arbeitest im Repo rc-park (eigener git-Worktree). Deutsch, Anrede im Bericht "mein grosser Meister", keine breiten Tabellen.
 
 Quelle: foto_suche (Kettenstufe, echt /media/oem/rcdaten/tmp/foto_suche_0312/echt2/foto_suche.json: Durchfahrt f00 Breite FALSCH 4,870, Ausladung kein Mass)
+Wissenssuche "Gewaende Laibung Durchfahrt foto_suche Fuge": Treffer kanten-messen.md:101 (Fotowahl+Suche), PLAN_HANDMODELL Stand 03.12. nachts, archiv STAND_2026-11-14 (Tordurchfahrt Spitzbogen) - lesen.
 BAUWEISE vorher: 63/75 (tools/bauweise_bilanz.py modelle/schwabentor-1122)
 Skills laden: `v3-rezept`, `linien-features`, `tools-pruefen`, fuer Rechenlaeufe `langer-job`. Im Bericht je Zeile "Skill geladen: <name>".
 OBERSTE REGEL (CLAUDE.md): Gestalt nur aus Fotokanten; Wolke/LoD2/DOM1 nur Lage-Veto/Hoehe/Gegenprobe, nie Quelle der Gestalt.

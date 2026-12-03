@@ -27,7 +27,8 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
   (Doppelkante Rahmen/Laibung, Uhr-Ringe, Nachbarkante, Durchfahrt-Fuge), Schnittstelle foto_suche.ERWARTET_JE_BAUART · nach Meldung: /3d-agent-abnahme,
   Prüfsatz beide Ordner nachrechnen (`/media/oem/scan/venv-seg/bin/python -W ignore -I /media/oem/rcdaten/tmp/verkuerzung_0312/pruefsatz_varianten_wt.py <dir>`,
   dirs …/grob_groesse_0312/dv_r12g_pod (heute 10/11, falsch 2/245) und …/kombi_0312/dv_kombi_pod (9/11, 1/242)), Bilder ansehen, mergen nur ohne Rückschritt.
-- Agent „GPU-Generator KET37“ · Zweig worktree-agent-a71e68588cddf9e17 · Jobs rcpark-gpugen-m2* (Logs /media/oem/scan/rc-park_daten/job_logs/) · Ziel bitgleich
+- ERLEDIGT: GPU-Generator gemergt (bitgleich, Bau 118→60 s, KET37 gebaut). Agent „foto_suche nutzt bauart_kanten“ (Auftrag .claude/auftraege/foto_suche_bauart.md) läuft seit 01:20.
+- (alt) Agent „GPU-Generator KET37“ · Zweig worktree-agent-a71e68588cddf9e17 · Jobs rcpark-gpugen-m2* (Logs /media/oem/scan/rc-park_daten/job_logs/) · Ziel bitgleich
   (STL sha + JSON), correlate1d/binary_dilation auf GPU; Abnahme mit Skill abnahme (bauen_abnehmen.sh schwabentor-1122).
 - Nach /clear sind die Agenten nicht mehr ansprechbar: Zweige per `python3 -I tools/zweige_inventur.py --kurz` finden, Worktree-Stand selbst prüfen.
 
