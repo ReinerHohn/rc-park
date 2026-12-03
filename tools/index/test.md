@@ -1,4 +1,4 @@
-# Werkzeuge: test (398)
+# Werkzeuge: test (401)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -151,6 +151,7 @@
 - `tools/test_kamerahoehe_dgm.py` [-] Test kamerahoehe_dgm (24.11.2026, Kette 1122z Teil 1 = Ost-Teil: Hang-Kameras am Schlossberg ECHT 20-36 m ueber dem Turmfuss, DGM1 an der GPS-Lage). Kern ohne pycolmap/DGM-Kacheln:
 - `tools/test_kameras_gemeinsam.py` [col] test_kameras_gemeinsam.py - Test fuer tools/kameras_gemeinsam.py + sfm_netz.kamera_gruppen (02.12.2026), synthetisch, < 10 s. 1 Zoomerkennung am Bildinhalt: scharfes Bild >= ZOOM_H
 - `tools/test_kameras_zusatz.py` [-] Mini-Test (< 3 s, ohne pycolmap) tools/kameras_zusatz.py + gesamtkette.k_zusatz + Leser-Rueckfall pfade.foto_aus_k (28.11.2026: Handyfotos in der Kantenstufe, aber ohne K-Datei fue
+- `tools/test_kante_gpu.py` [seg] test_kante_gpu.py - GPU-Kern (tools/kante_gpu.py) gegen den CPU-Weg von tools/kante_signiert.py (03.12.2026, Hausregel "alles auf die GPU"). Prueft bitgleich: remap (linear nan/rep
 - `tools/test_kanten_feld3d.py` [seg] test_kanten_feld3d.py - S10 Teil B Bewertung (1): Synth-Szene mit BEKANNTEN 3D-Kanten (analytisch gerendert: Arkadenwand mit 4 Rundboegen, Gesims-Platte mit wanderndem Schatten, ro
 - `tools/test_kanten_pipelines.py` [seg] test_kanten_pipelines.py - synthetischer Beweis der vier Kantenkarten-Pipelines (S10 Teil A) mit BEKANNTEN Kanten.
 - `tools/test_kantenstufe_kreis.py` [seg] test_kantenstufe_kreis.py - WAECHTER gegen den Kreis in der KERNMETHODE (CPU, ohne Daten, ~1 min; 22.11.2026).
@@ -235,6 +236,7 @@
 - `tools/test_param_suche.py` [seg] test_param_suche.py - BEWEIS (bekannte Wahrheit) fuer param_suche.py (2026-11-04). Je Wahrheit w*: Generator mit <param> = w* -> Pruefbilder (Render mit der echten Kamera inkl. k1,
 - `tools/test_planer_schalter.py` [-] test_planer_schalter.py - Ablaufplaner/Fliessband STANDARD AN (01.12.2026, Nutzer: "Planer + Fliessband muessen in Kette 1201c standardmaessig laufen, abschalten nur per Variable")
 - `tools/test_platz_tor_ersetzt.py` [-] Test des Platztors der Kette (gesamtkette.platz_tor_rc, 24.11.2026): Tests ersetzen es per RCPARK_PLATZ_TOR=test_ersetzt, damit sie nicht am echten Plattenplatz haengen. Dieser Tes
+- `tools/test_pod_dateiliste.py` [-] test_pod_dateiliste.py - 03.12.2026 Befund Kaufhaus-Pod (zonen_fremd_0312): dateiliste.py lud <daten>/fassade/fassaden.json NICHT hoch. Die Datei steht im Frische-Schluessel von zo
 - `tools/test_pod_dreiervergleich.sh` [sh] test_pod_dreiervergleich.sh - tools/pod_dreiervergleich.sh OHNE echten Pod (falsches runpodctl per RPC=..., < 30 s, kein Netz, kein Geld): A  erste GPU ohne Bestand (create 400) ->
 - `tools/test_pose_vertrauen.py` [-] Synthetischer Test fuer pose_vertrauen.py: /media/oem/scan/venv-colmap/bin/python -I tools/test_pose_vertrauen.py
 - `tools/test_profil_diff.py` [-] Beweis profil_diff: synthetische Wand + 2 Erker; Modell = Wahrheit -> 0 Abweichungen; rechter Erker um 0,8 m verschoben -> Abweichung erkannt (Exit-Logik, nicht Zufall).
@@ -393,6 +395,7 @@
 - `tools/test_zonen_kameras.py` [seg] test_zonen_kameras.py [--alt] - synthetischer Test KAMERAWAHL JE ZONE (25.11.2026, Befund Galerie 1122zd: Pfosten kurz, Vordach schief, Vorbau-Ebene mit der Haelfte der Kantenpunkt
 - `tools/test_zonen_nachfuellen.py` [seg] test_zonen_nachfuellen.py [--alt] - synthetischer Test NACHFUELLEN der Kamerawahl je Zone (28.11.2026, Befund Kette 1128g: Bestand-Tor ROT, EINGANG f02_wand:kantenpunkte 50153 -> 2
 - `tools/test_zonen_namen.py` [-] test_zonen_namen.py - Fehlerklasse 'gleicher Zonenname, anderes Bauteil' (29.11.2026, fenster_f03 im dreiervergleich = Schlitzfenster z 10,8-12,2, neben_detail_fenster_f03 des Teil
+- `tools/test_zonen_rueckfall.py` [gen] test_zonen_rueckfall.py - ZONENABLEITUNG HAENGT STILL AN KETTENAUSGABEN (Befund Nachtlauf 02./03.12.2026, Schleife Synthetik<->Realitaet).
 - `tools/test_zonen_verworfen.py` [-] Test: verworfene Erkennungen sind keine Bauteil-Zonen (befundliste.bauteil_zonen -> neben_details, befundliste).
 - `tools/test_zusatzfotos_kameras.py` [-] Test zusatzfotos_registrieren.kamera_gruppen: Gruppen aus Format UND Zoomklasse, f/k1/cy aus Parameter-JSON (f in Bildpixeln = f_orig*skala), Hauptpunkt auf das UNGECROPPTE Origina
 - `tools/test_zusatzfotos_lightglue.py` [-] Test zusatzfotos_lightglue.py: Stufen/Argumente vorhanden, Modul ohne torch/pycolmap importierbar, GPU-Werkzeugliste enthaelt es; bei vorhandenem Ergebnis (kaufhaus_handy/lg) Plaus

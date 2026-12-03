@@ -10,7 +10,9 @@ BITGLEICH (Beleg tools/test_kante_gpu.py):
   Wert = fma(ay, a1 - a0, a0); FMA als float64-Produkt + Summe, einmal auf float32 gerundet; BORDER_CONSTANT nan = irgendein Nachbar ausserhalb -> nan;
   BORDER_REPLICATE = Nachbarindex geklemmt; INTER_NEAREST = rint (halbe gerade). np.gradient(P, 0,25) = Differenz x 2 bzw. x 4 (Zweierpotenz, exakt).
   Median wie numpy (Mittel der zwei mittleren, nan ausgelassen), argmax = erster Maximalwert.
-Schalter: RCPARK_GPU_MESSUNG=an|aus (kante_signiert.GPU_MESSUNG); ohne torch/CUDA -> CPU-Weg (None)."""
+Schalter: RCPARK_GPU_MESSUNG=an|aus (kante_signiert.GPU_MESSUNG); ohne torch/CUDA -> CPU-Weg (None).
+Verwandt: tools/kante_signiert.py (CPU-Weg, Auswertung je Punkt), tools/teil_fotoform.py (Aufrufer echt), tests/synth_szene.py (Synthetik, nutzt skalar),
+tools/render_kern.py (GPU-Raster der Kette, bitgleich-Vorbild). Test: tools/test_kante_gpu.py."""
 import numpy as np
 
 _DEV = []

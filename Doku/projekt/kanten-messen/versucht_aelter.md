@@ -23,3 +23,4 @@
 - 31.10. · Silhouetten-IoU an 400-px-Fotos für dünne Teile → ✗ · Nadel nur 2-5 px; Vollbilder nehmen [LERNJOURNAL_MARTINSTOR 24]
 - 1.11. · Bänder/Öffnungen aus farbiger Wolke (HSV, `wolke_baender`) → ↺ Mehrfoto-Sweep · Linien-Features nie aus Farbe/Wolke [VERSUCHSREGISTER AU, AX; CLAUDE.md]
 - 1.11. · Mittel über uneinige Fotos als Befund → ↺ `messung_pruefen` · derselbe Fehler sechsmal trotz aufgeschriebener Lehre [VERSUCHSREGISTER AC, AD]
+- 1.11. · Augenvergleich zweier Bilder aus verschiedenen Blickwinkeln → ✗ · misst nichts [LERNJOURNAL_MARTINSTOR 13]
