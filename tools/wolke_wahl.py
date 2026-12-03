@@ -20,6 +20,8 @@ Nur Lage-Veto, NIE Gestalt (OBERSTE REGEL): die Wolke entscheidet hier nur, ob e
 
 kandidaten() kommt ohne numpy/trimesh aus (Pod-Dateiliste laeuft mit nacktem python3); waehlen() braucht numpy + trimesh + scipy (venv-seg / rcpark).
 Ergebnis der Lagepruefung wird je (Wolke, STL, Massstab, Rahmen) zwischengespeichert (pfade.cache_ordner("wolke_lage")) - Kindprozesse rechnen nicht neu.
+Verwandt: tools/wolke_verdeckung.py (Verdecker, Z-Puffer der Wolke), tools/teil_fotoform.py (verdecker_waehlen), tools/abweichungsfinder.py (Fremdverdecker
+aus wolken.json), tools/wolke_vereinigen.py (Register wolken.json), tools/pod_mess/dateiliste.py (Upload der Wolke).
 Aufruf (Diagnose): tools/py tools/wolke_wahl.py <objekt> [--stl S] [--wolke W]   -> druckt Wahl + Lagezahlen.
 Test: tools/test_wolke_wahl.py
 """
@@ -99,9 +101,8 @@ def urteil(L):
 
 def _cache_pfad(wp, stl, sc, tr):
     try:
-        import pfade; d = pfade.cache_ordner("wolke_lage")
-    except Exception: d = None
-    if not d or not os.path.isdir(os.path.dirname(d)): import tempfile; d = os.path.join(tempfile.gettempdir(), "wolke_lage")
+        import pfade; d = pfade.cache_ordner("wolke_lage")          # RCPARK_CACHE_WURZEL (Probelauf/Test) oder /media/oem/scan/rc-park_tmp
+    except Exception: import tempfile; d = os.path.join(tempfile.gettempdir(), "wolke_lage")
     sw, ss = os.stat(wp), os.stat(stl)
     k = json.dumps([VERSION, os.path.abspath(wp), sw.st_size, sw.st_mtime_ns, os.path.abspath(stl), ss.st_size, ss.st_mtime_ns, round(float(sc), 6),
                     [round(float(x), 4) for x in tr], LAGE_RAND_M, LAGE_D_M, STICHPROBE])
