@@ -203,3 +203,13 @@ Frage: Warum misst die Groessenstufe an echten Fotos ein minus ref ~0 statt ±0,
   - Kappung aus ist schlechter: G1 0,05 Form-Fehlalarm (c -4,5, 'form falsch'), B1 Sturz Scheitelhoehe 'kante fehlt' -> 'passt' (falsches Modell gilt als richtig), M1 Kegel falsch 'form falsch' -> 'form passt', Wirkprobe Gewaende 0,05/0,10/0,15 -> geschaetzt ~0,046/0,132/0,104 (vorher 0,077/0,092/0,115), Konvergenz Start 0,04 -> 0,056 (vorher 0,095).
 - Echte Gegenprobe vorbereitet, NICHT gestartet: `/media/oem/rcdaten/tmp/einpflanz_fair_0312/lauf_kappung.sh` (r3f-Code + eingefrorene kante_signiert.py mit sha1, v3_a + v3_ein2, erst Kappung aus, dann an mit Aussen-Feldern; ~64 min je Messung, RSS bis 13,7 GB). Auswertung mit `echt_kappung_an.json` / `echt_kappung_aus.json`.
 - Alte echte Messung (dv_r3f) mit fairer Wahrheit: 0/3 in allen Varianten (Aussen-Felder fehlen dort, deshalb ist die Neumessung noetig).
+
+## Runde 10b (03.12. 10:30): Pruefsatz mit Streifenfeldern (RunPod) -> Synthetik sagt Falschmeldungen NICHT vorher
+- Messung `/media/oem/rcdaten/tmp/synth_echt_0212/dv_r3f_pod` (RTX 4090, 5 Messungen, ~1,7 h). Auswertung `pruefsatz_varianten.py`:
+  alle Varianten 10/11 erkannt (Tuermchen-Kegel verfehlt), Falschmeldungen an V3 (245 Zonen): standard 2, form_befund 2, druckmass_doppelt 2,
+  null_je_richtung 3, ohne_nullniveau 3, druckmass_halb 3, ohne_streifenpruefung 4, stueck_befund 7, streifen_punktweise 7, stueck+null_richtung 8.
+  (aussen/aussen_roh = standard, weil die Pod-Messung die Aussen-Felder noch nicht hat.)
+- Rangkorrelation Synthetik/Echt: Welt EIN MATERIAL (10 cm) -0,77; grob 20 cm -0,83; grob 30 cm +0,35. Synthetik hat 0-1 Falschmeldungen auf 36 Kontrollzonen
+  fuer jede Variante -> sie sieht nur den Recall-Gewinn der Streifenlockerung, nicht deren echten Falschmeldungs-Preis (traufkasten/uhr_f01/ortsteine "zu gross").
+- Schwachstelle grob: 20-30 cm Fehler liegen ausserhalb R_M -> je_richtung d_m None oder am Fensterrand gesaettigt (~0,14) -> "kein Urteil" (Standard 0/12).
+- Naechste Runde 11 (Agent): Ursache der echten V3-Falschmeldungen am Foto belegen (ANNAHME Schlagschatten, Renderer hat nur Lambert), in die Synthetik bringen, Kontrollzonen >= 150.
