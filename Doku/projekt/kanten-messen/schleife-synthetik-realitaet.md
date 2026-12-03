@@ -445,3 +445,16 @@ Im Messweg teil_fotoform -> rueckprojektion/dreiervergleich prueft KEINES davon 
   - Die Zahlen oben sind CPU-Proben: Silhouette per fillConvexPoly, Punkt-z-Puffer bei 1/4-Aufloesung.
   - Volle Nachmessung als Pod-Skript vorbereitet (nicht gestartet): `/media/oem/rcdaten/tmp/lage_fremd_0312/pod_lage_fremd.sh`.
 - 03.12. 19:56 Sitzungsuebergabe (Stand dieser Etappe, Kombi-Pod, GPU-Umbau) -> `.claude/UEBERGABE.md` [LOGBUCH_KETTENTEST_2026-11-19 §UEBERGABE 03.12.2026 19:56]
+
+## Pruefsatz angleichen - Bestandsaufnahme (03.12. 20:15, Hauptsitzung)
+Frage: Warum sagt die Synthetik 29-57 % Treffer voraus, echt sind es 91 % (10/11)? Antwort: Beide zaehlen verschiedene Fehlerarten.
+- Echter Pruefsatz (`tools/testdaten/befund_pruefsatz.json`, 11 messbare Nutzerbefunde) wird fast nie ueber den Groessenversatz erkannt.
+  Erkannt wird ueber ARTEN und gepaart gegen V3: "bauart unvollstaendig" (Traufkasten), "erfunden" (Ortsteine f03), "V3 schlechter/besser"
+  (Uhr, Dach, Laterne/Spitze), Bestand-Rueckschritt (Tuer f04), Teilzonen-Treffer (Galerie-Konsolen, Ortsteine f00).
+- Foto-Versatz in den Befundzonen (r12, eng d_m je Richtung, Median): fast ueberall |d| <= 0,05 m (Uhr, Traufkasten, Dach eng); grob-Kanten
+  0,16-0,43 m nur vereinzelt (n 1-19). Die echten Fehler sind also zum grossen Teil KEINE 10/20/30-cm-Verschiebungen.
+- Synthetik (`tests/schleife_vorhersage.py`, `synth_3d_befund.py`) pflanzt dagegen nur Verschiebungen 0,10/0,20/0,30 m ein.
+- Folge: Die Vorhersagezahl ist erst vergleichbar, wenn die Synthetik dieselben Arten einpflanzt (Teil fehlt, Teil erfunden, Bauart
+  unvollstaendig = Kasten offen, Hoehenfehler Dach > 1 m, Feinteil zu klein = Ziffern/Zeiger) und ueber DENSELBEN gepaarten Urteilsweg
+  (Stand gegen Referenz) urteilt. Verteilung wie im echten Satz: 4x klein/fehlt, 3x gross/erfunden, 2x verschlechtert, 2x Feinteil.
+- Naechster Schritt (Agent, sobald Platz): synthetischer Pruefsatz "gleiche Arten" + Vorhersage-Vergleich je Art.
