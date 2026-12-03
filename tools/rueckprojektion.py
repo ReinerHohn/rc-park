@@ -135,7 +135,7 @@ def _ohne_null(je, null):
                 if g.get(q) is not None: g2[q] = g[q] - null[f] * mp
             if isinstance(g.get("je_richtung"), dict):   # 02.12.2026: Richtungsurteil ist maszgeblich (kante_signiert.urteil) -> Nullniveau auch dort abziehen
                 nr = (getattr(null, "richtung", None) or {}).get(f) or {}   # Runde 3: je Richtung eigenes Nullniveau (Lagefehler), sonst das skalare
-                g2["je_richtung"] = {k: (dict(r, **{q: r[q] - nr.get(k, null[f]) * mp for q in ("d_m", "d_m_frei", "d_m_roh") if r.get(q) is not None})
+                g2["je_richtung"] = {k: (dict(r, **{q: r[q] - nr.get(k, null[f]) * mp for q in ("d_m", "d_m_frei", "d_m_roh", "d_m_grob") if r.get(q) is not None})
                                          if isinstance(r, dict) else r) for k, r in g["je_richtung"].items()}   # 03.12.: Zusatzfelder (RICHTUNG_FELD) ebenso
             v = dict(v, groesse=g2)
         out[f] = v

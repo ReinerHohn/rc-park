@@ -267,3 +267,43 @@ Frage: Woher kommen die echten "zu gross"-Falschmeldungen an V3 (Traufkasten, Uh
 - grob 30 cm, Standard: R_M 0,15 0/12; R_M 0,40 0/12; R_M 0,60 0/12; R_M 0,60 + Kappung aus 1/11 (`vorhersage_grob0.30_rm*.txt`, `..._kappaus.txt`).
   Groesseres Fenster und Kappung aus helfen kaum -> die Regeln nach der Suche (Streifenverdacht/Mindestpunkte/Saettigung) machen aus groben Fehlern "kein Urteil".
 - Bilanz-Bild Runden 10-11 an Nutzer; Nutzer 03.12.: "Schwachstelle reparieren" (grob-dann-fein, synthetisch beweisen; SRCC Nebenziel). Agent Runde 12.
+
+## Runde 12 (03.12. nachmittags): grobe Groessenfehler (>= 20 cm) -> Befund statt "kein Urteil" (Agent, Zweig worktree-agent-a769b6337274d1003)
+Befund (Runde 10, Nutzerentscheid "Schwachstelle reparieren"): grob-Modus SCHLEIFE_D 0,2/0,3 Standard 0/12, die Fotokante liegt 0,2-0,3 m neben der
+Modellkante = ausserhalb des engen Suchfensters R_M 0,15 m. Daten/Skripte `/media/oem/rcdaten/tmp/grob_groesse_0312/` (erfassen.py schneidet die
+Eingaben von `messen` je Fall mit, wiedergabe.py rechnet sie mit anderem Code nach, vgl_vorhersage.py, vorhersage/*.json, pod_pruef_r12.sh).
+- Ursache je Fall (Welt EIN MATERIAL, D 0,30, Saat 0/1):
+  - band +0,30 (zu klein): je_richtung d_m None wegen Streifenverdacht (Anteil 0,4-0,69). Eng findet "unten" Fugen/Textur mit falschem Vorzeichen (-0,1).
+  - vorbau -0,30 und uhr +0,30: eng am Fensterrand gesaettigt (-0,138), Urteil "zu klein"/"zu gross" mit |d| 0,04 < DRUCK_MIN_M 0,0696 -> befunde [].
+  - Rest: kein Urteil (zu wenige Fotos mit enger Kante, MIN_FOTOS).
+  - Kern: Auch die RICHTIGEN Modelle sind in dieser Welt fast ueberall "kein Urteil". Die eigene Teilkante (Grau +-6) ist schwaecher als Lagerfugen
+    und Steinlagen 0,25-0,35 m daneben. Im weiten Fenster ohne Sperre hatte das richtige Modell grob_anteil 0,6-0,8.
+  - Sauberer 2D-Test (vorher): Band 0,30 m zu gross -> "passt" 0,0008, Scheibe r 0,5 im Foto gegen r 0,8 im Modell -> "kein Urteil".
+- Fix (generisch, `tools/kante_signiert.py`):
+  - grob-dann-fein je Richtung: `profil_versatz` im weiten Fenster (WEIT_FAKTOR 3 x R_M, gleiche Kappung), neu mit LINIENREGEL. Ein Sprung mit
+    gegenlaeufigem Partner (>= 1/PEAK_K so stark) naeher als DRUCK_MIN_M ist eine Fuge/Linie, keine Teilkante, und zaehlt nicht.
+  - `grob_richtung`: Hat die MEHRHEIT (GROB_ANTEIL 0,5, Register) der Randpunkte einer Richtung die staerkste Kante ausserhalb +-R_M, wird
+    d_m_grob = Median dieser Punkte gesetzt.
+  - `_grob_urteil`: Ueber die guten Fotos wie das enge Urteil (Median, Schwelle KANTE_PX/SE, MEHRHEIT 0,75). Zusaetzlich muss |D| > R_M sein.
+    Ersetzt das enge Urteil nur, wenn eng "kein Urteil" sagt oder gleichsinnig kleiner ist. Sonst bleibt eng und grob ist nur `grob_hinweis`.
+  - Fotos ohne enge Kante (Kante rundum ausserhalb) zaehlen jetzt mit: `messen` liefert je_richtung auch bei < 20 engen Punkten,
+    gute_fotos(grob=True), urteil() hat einen grob-Rueckfall. `rueckprojektion._ohne_null` zieht das Nullniveau auch von d_m_grob ab.
+- Verworfen (benannte Ursache): (1) Ohne Linienregel bekamen die richtigen Modelle in EIN MATERIAL 27 absolute "zu gross"-Befunde (Lagerfuge 0,25-0,3 m
+  innen). (2) Verhaeltnistest "Spitze >= 1,25-2 x zweitstaerkste" statt Linienregel toetete alle Treffer: In Mauerwerk-Textur ist die Teilkante selten
+  doppelt so stark wie die Steinkanten (Kontrastwelt 0,30 nur 1/6).
+- Tests: `tests/test_kante_richtung.py` hat 5 neue GROB-Faelle (Band -0,30/+0,30/-0,20, Scheibe 0,5 gegen 0,8 in beide Richtungen). Mit altem Code alle
+  ROT, neu gruen. Dazu die Fugen-Sperre (unsichtbare eigene Kante + dunkle Fuge 0,25 m innen -> kein Befund): Rote Probe ohne Linienregel ergibt
+  "zu gross 0,27". `tests/synth_3d_befund.py` ist bitgleich zu alt (nur die Laufzeitzeile unterscheidet sich).
+- Synthetik, 9 Welten (54 Einpflanzungen, 162 Kontrollzonen), alt -> neu, Standard (alle 12 Varianten in `vorhersage/*.json`, Falsch nirgends hoeher):
+  - EIN MATERIAL (6, Detail 4): 0,30: 3 -> 5/54, Falsch 2 -> 2. 0,20: 1 -> 5/54, Falsch 2 -> 2. 0,10: 9 -> 9/54, Falsch 1 -> 1 (bitgleich).
+  - Kontrastwelt (Teilfarben, Detail 4): 0,30: 6 -> 51/54, Falsch 0 -> 0. 0,20: 4 -> 42/54, Falsch 1 -> 1. 0,10: 19 -> 21/54, Falsch 0 -> 0.
+  - Die n_ein (nicht wertbar, weil die Referenz schon meldet) bleiben gleich. Die richtigen Modelle bekommen also keine neuen Befunde in den Einpflanzzonen.
+- Mitgeschnittene Faelle (2 Welten, 12 Einpflanzungen, inkl. ABSOLUTER Befunde an den richtigen Modellen, die die Schleifen-Zahl ein-minus-ref verbirgt):
+  Kontrastwelt 0,30 alt 1/12 -> neu 11/12, absolute Ref-Befunde 3 -> 3 (dieselbe vorbau-Zone, eng, nicht grob). EIN MATERIAL 0,30: 0/12 -> 0/12, Ref 0 -> 0.
+- Echte Nullkontrolle: gespeicherte Messung dv_r3f_pod (ohne d_m_grob) mit neuem Urteilscode unveraendert: standard 10/11, 2/245 (alle 12 Varianten
+  wie vorher). Mit den neuen Feldern braucht es eine Neumessung: `/media/oem/rcdaten/tmp/grob_groesse_0312/pod_pruef_r12.sh` (Trockenlauf ok, NICHT gestartet).
+- Grenzen:
+  - In EIN MATERIAL bleibt der grobe Fall schwach (5/54). Dort ist die eigene Teilkante photometrisch nicht von den Steinlagen zu trennen; auch das
+    richtige Modell ist "kein Urteil". ANNAHME: Echte Fotos liegen naeher an der Kontrastwelt (echt V3 10/11 erkannt).
+  - Fotos ohne enge Kante haben kein eigenes Nullniveau. Klein gegen die grob-Schwelle (> R_M).
+  - Die Linienregel sperrt auch echte Teile schmaler als DRUCK_MIN_M; die sind ohnehin nicht druckbar.

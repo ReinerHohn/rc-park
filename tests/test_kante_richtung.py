@@ -163,6 +163,31 @@ def main():
     # verboten ist nur eine ZAHL (vorher 'zu klein' -0,099 m durch die Farbfuge)
     if uf.get("urteil") not in ("kein Urteil", "kante fehlt") or uf.get("d_m") is not None:
         fehler.append(f"Zonenurteil Farbfuge: erwartet kein Urteil/kante fehlt ohne Zahl, bekam {uf.get('urteil')} ({uf.get('d_m')})")
+    # 03.12.2026 GROB-DANN-FEIN GROESSE (Schleife grob-Modus SCHLEIFE_D 0,2/0,3: Standard 0/12, Fotokante ausserhalb R_M -> 'kein Urteil'):
+    # Band-Oberkante im Foto 0,30 m tiefer/hoeher als im Modell -> Zonenurteil 'zu gross'/'zu klein' mit d ~ +-0,30 (grob_richtung, Toleranz 2 cm).
+    # Gegenproben: richtiges Modell -> nie ein grobes Urteil; unsichtbare eigene Kante + dunkle Fuge 0,25 m innen (Linie, keine Stufe) -> kein Befund.
+    for sh, soll in ((-0.30, "zu gross"), (+0.30, "zu klein"), (-0.20, "zu gross")):
+        ug = _KS.urteil(zone(sh)); jo = (ug.get("je_richtung_urteil") or {}).get("oben") or {}
+        if ug.get("urteil") != soll or abs(abs(ug.get("d_m") or 0) - abs(sh)) > 0.02:
+            fehler.append(f"GROB Zonenurteil Band {sh:+.2f}: erwartet {soll} {-sh:+.2f}, bekam {ug.get('urteil')} {ug.get('d_m')} (oben {jo.get('urteil')} {jo.get('d_m')})")
+    # ... und rundum verschoben (eng in KEINEM Foto eine Kante, messen() gab bisher nur d_m None ohne je_richtung zurueck): Scheibe r 0,5 gegen 0,8 m
+    for rw, rm, soll in ((0.5, 0.8, "zu gross"), (0.8, 0.5, "zu klein")):
+        uk = _KS.urteil({f"f{i}": szene(kreis(2.5, 1.5, rw), kreis(2.5, 1.5, rm), seed=sd) for i, sd in enumerate((1, 2, 3, 4, 5))})
+        if uk.get("urteil") != soll or abs(abs(uk.get("d_m") or 0) - 0.30) > 0.02:
+            fehler.append(f"GROB Scheibe Foto r {rw} Modell r {rm}: erwartet {soll} {rm - rw:+.2f}, bekam {uk.get('urteil')} {uk.get('d_m')}")
+    u0 = _KS.urteil(zone(0.0))
+    if any((v or {}).get("grob") for v in (u0.get("je_richtung_urteil") or {}).values()): fehler.append(f"GROB am richtigen Modell: {u0.get('je_richtung_urteil')}")
+    def fugen_zone():
+        out = {}
+        for i, sd in enumerate((1, 2, 3, 4, 5)):
+            rng = np.random.default_rng(sd); mw = maske_poly(proj(rechteck(*band))); fu = maske_poly(proj(rechteck(2.0, 4.0, 1.73, 1.75)))
+            g = np.full((H, W), 120.0); g[mw] += 2.0; g[fu] = 70.0
+            g = np.clip(cv2.GaussianBlur(g, (0, 0), 1.0) + rng.normal(0, 3.0, (H, W)), 0, 255).astype(np.uint8)
+            mm = maske_poly(proj(rechteck(*band))); td = np.where(mm, Z0, 0.0).astype(np.float32); md = np.where(mm, Z0, 12.0).astype(np.float32)
+            out[f"f{i}"] = KS.messen(g, mm, mm, td, md, F, punkte=False)
+        return out
+    uf2 = _KS.urteil(fugen_zone())
+    if uf2.get("urteil") in ("zu gross", "zu klein"): fehler.append(f"GROB Fuge 0,25 m innen bei unsichtbarer Kante: Befund {uf2.get('urteil')} {uf2.get('d_m')} statt kein Urteil")
     # Fenster-Laibung links (Loch in Wand): Richtung 'rechts' misst die verschobene Laibung, Vorzeichen Modell minus Foto
     for dx in (-0.05, +0.05, +0.10):
         rw = fenster_szene((2.0, 3.0, 1.0, 2.0), (2.0 + dx, 3.0, 1.0, 2.0))

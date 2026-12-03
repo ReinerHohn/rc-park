@@ -2848,6 +2848,12 @@
    "beleg": "03.12.2026 nur Messvariante RCPARK_KAPPUNG=weich (Standard an = 0,5 bleibt): Mitte zwischen Zuordnung zur naechsten Modellkante (0,5, Synthetik G1) und Suche bis zur Nachbarkante (1,0); echter Einpflanz-Test Schwabentor: Kappung 0,5 sperrte 82 % der Laterne-Aussenpunkte (Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md)",
    "wirkung": "nur Messung (Feld groesse), nur wenn die Variante gesetzt ist, keine Gestalt"
   },
+  "tools/kante_signiert.py:GROB_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "03.12.2026 grob-dann-fein Groesse (grob_richtung): d_m_grob nur, wenn die MEHRHEIT (> Haelfte) der Randpunkte einer Richtung die staerkste eindeutige Fotokante ausserhalb des engen Fensters R_M hat (wie FEHLT_MAX 0,5: Mehrheit der Punkte). Synthetik Kontrastwelt (Runde 12, Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md): richtige Modelle grob_anteil <= 0,24, eingepflanzte 0,3 m 0,5-1,0",
+   "wirkung": "nur Messung (Feld groesse, Richtungsurteil zu klein/zu gross ausserhalb R_M), keine Gestalt"
+  },
   "tools/kameras_gemeinsam.py:HF_BAND": {
    "klasse": "A",
    "wert": [
