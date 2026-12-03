@@ -138,8 +138,8 @@ import trimesh
 V_ = np.array([[-3, -1, 4], [3, -1, 4], [3, -1, 8], [-3, -1, 8]], float); stl = os.path.join(t2, "ebene.stl"); trimesh.Trimesh(V_, [[0, 1, 2], [0, 2, 3]]).export(stl)
 kj = os.path.join(t2, "kam.json"); json.dump(K2, open(kj, "w")); sp = os.path.join(t2, "sicht.npz"); ES.speichern(sp, E, R2)
 box = ",".join(f"{x:.2f}" for x in np.r_[V_.min(0) - 1.5, V_.max(0) + 1.5])
-def sweep(modus):
-    sw = os.path.join(t2, f"sw_{modus}.npz")
+def sweep(modus, tag=""):
+    sw = os.path.join(t2, f"sw_{modus}{tag}.npz")
     r = subprocess.run([sys.executable, "-I", os.path.join(H_, "kanten_tiefe_sweep_flaeche.py"), kj, SD2, sw, "--flaeche", stl, "--flaeche_skala", "1.0", "--box3", box, "--band", "0.5",
                         "--ziel_auto", "--nbdist", "80", "--refs", str(len(K2)), "--nb_rel", "1.3", "--nb", "12", "--maxpx", "6000", "--geraet", "cpu", "--nb_seite", "0.26", "--nb_geo", "15"]
                        + (["--sicht", sp] if modus != "alt" else []) + (["--sicht_nachbarn"] if modus == "nachbarn" else []), capture_output=True, text=True)
@@ -154,6 +154,11 @@ print(f"S2 Sweep: Punkte am rechten Pfosten aus Referenzen, die ihn NICHT sehen 
 pruef(va >= 20, f"rote Probe S2 Sweep: alter Weg legt Scheinkanten an den Pfosten aus Referenzen, die nur die Tafel sehen ({va} >= 20)")
 pruef(vn == 0, f"S2 Sweep mit --sicht: keine Punkte aus Referenzen, die die Stelle nicht sehen ({vn} == 0)")
 pruef(fn_ >= 0.8 * fa_, f"S2 Sweep mit --sicht: freie Referenzen belegen den Pfosten wie vorher ({fn_} >= 0,8 x {fa_})")
+# 03.12.2026 Befund TOR50 (S2 rot/gruen im Wechsel, 'gesamt alt' 4828/4757/4794): Pixel-Stichprobe ueber --maxpx zog torch.randperm OHNE Seed -> jeder Lauf andere Punkte.
+# Klasse: Zufall ohne Seed im Rechenwerkzeug. Pruefung: gleicher Aufruf zweimal = bitgleiche Punkte (alt und --sicht).
+(Pa2, Ra2) = sweep("alt", "_w"); (Pn2, Rn2) = sweep("sicht", "_w")
+pruef(Pa.shape == Pa2.shape and np.array_equal(Pa, Pa2) and np.array_equal(Ra, Ra2), f"S2 Sweep reproduzierbar: zweiter Lauf alt bitgleich ({len(Pa)} / {len(Pa2)} Punkte)")
+pruef(Pn.shape == Pn2.shape and np.array_equal(Pn, Pn2) and np.array_equal(Rn, Rn2), f"S2 Sweep reproduzierbar: zweiter Lauf --sicht bitgleich ({len(Pn)} / {len(Pn2)} Punkte)")
 
 # ---- S3 nicht gesehen
 t3 = os.path.join(TMP, "s3"); K3, BD3, _ = szene(8, 2, t3)
