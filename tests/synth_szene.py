@@ -6,9 +6,16 @@ Kamera = Lochkamera f [px], Bildmitte, Pose (Zentrum C, Blickziel), Brown-Verzei
 Foto  = 3-fach ueberabgetastet, Lambert-Schattierung (Flaechen verschiedener Richtung = verschiedene Helligkeit), Unschaerfe, Verzeichnung, Rauschen.
 Modell = Render ohne Verzeichnung (wie das entzerrte Foto der Kette) -> Teilkarten fuer kante_signiert.messen (teil_fin, teil_vis, teil_d, modell_d).
 Entzerren: cv2.undistort mit den GESCHAETZTEN Koeffizienten (Kalibrierfehler pruefbar)."""
+import os
 import numpy as np, cv2
 
 LICHT = np.array([-0.45, 0.6, -0.66]); LICHT = LICHT / np.linalg.norm(LICHT)
+# 03.12.2026 Runde 11 SCHLAGSCHATTEN (Schalter SCHLEIFE_SCHATTEN=1, Standard AUS = bitgleich zum bisherigen Render): Punkt im Schatten, wenn der Strahl
+# Richtung LICHT ein anderes Polygon trifft; dort nur Restlicht SCHATTEN_RESTLICHT (= Grundlicht 0,45 der Lambert-Schattierung). Echte Falschmeldungen
+# 'zu gross' an V3 (Traufkasten unten, Uhr links, Ortsteine rechts): beschattete Unter-/Seitenflaeche verschmilzt mit dem Schlagschatten auf der
+# Wand -> die wahre Aussenkante hat keinen Kontrast, die Kante beleuchtet/beschattet INNEN gewinnt (Doku kanten-messen/schleife-synthetik-realitaet.md R11).
+SCHATTEN = os.environ.get("SCHLEIFE_SCHATTEN") == "1"
+SCHATTEN_RESTLICHT = 0.45
 
 # 02.12.2026 REALISMUS (Schleife Synthetik <-> Realitaet, Nutzer: "in der Realitaet merken, was in der Synthetik noch fehlt, zurueckspielen"):
 # Gegenprobe Pruefsatz R3 zeigte an echtem Stein 5 Fehlalarme des Stueckurteils, die glatte Synthetik nicht -> Mauerwerk als Flaechentextur.
@@ -69,8 +76,33 @@ def newell(P):
     return n / np.linalg.norm(n)
 
 
-def _render(polys, kam, s, mit_grau):
-    """-> depth (inf leer), idx (-1 leer), grau. Tiefe exakt je Pixelmitte (Strahl-Ebene), z-Puffer."""
+def schatten_polys(polys, i, licht=None, eps=1e-6):
+    """Schlagschatten auf die Ebene von Polygon i: jedes andere Polygon, soweit es auf der Lichtseite der Ebene liegt (Strahl q + t*LICHT, t > 0),
+    entlang LICHT auf die Ebene projiziert -> Liste Welt-Polygone in der Ebene i. Exakt fuer ebene Polygone (Strahltest je Punkt der Ebene =
+    Punkt-in-Projektion), Teil hinter der Ebene abgeschnitten (Sutherland-Hodgman an t = 0). Empfaenger parallel zum Licht: keine."""
+    L = LICHT if licht is None else np.asarray(licht, float)
+    n = newell(polys[i]["P"]); c = float(n @ polys[i]["P"].mean(0)); nl = float(n @ L)
+    if abs(nl) < 1e-6: return []
+    out = []
+    for j, q in enumerate(polys):
+        if j == i: continue
+        P = q["P"]; t = (P @ n - c) / nl
+        if t.max() <= eps: continue
+        if t.min() <= eps:                                           # Polygon schneidet die Ebene: nur der Teil auf der Lichtseite wirft Schatten
+            A = []
+            for k in range(len(P)):
+                a, b, ta, tb = P[k], P[(k + 1) % len(P)], t[k], t[(k + 1) % len(P)]
+                if ta > eps: A.append(a)
+                if (ta > eps) != (tb > eps): A.append(a + (b - a) * (ta - eps) / (ta - tb))
+            if len(A) < 3: continue
+            P = np.array(A); t = (P @ n - c) / nl
+        out.append(P - np.outer(np.maximum(t, 0.0), L))
+    return out
+
+
+def _render(polys, kam, s, mit_grau, schatten=False):
+    """-> depth (inf leer), idx (-1 leer), grau. Tiefe exakt je Pixelmitte (Strahl-Ebene), z-Puffer.
+    schatten (03.12. Runde 11): Pixel im Schlagschatten eines anderen Polygons (schatten_polys, ins Bild projiziert) bekommen nur SCHATTEN_RESTLICHT."""
     H, W = kam.H * s, kam.W * s; K = kam.K(s)
     D = np.full((H, W), np.inf, np.float64); I = np.full((H, W), -1, np.int32); G = np.zeros((H, W), np.float32) if mit_grau else None
     for i, p in enumerate(polys):
@@ -97,13 +129,25 @@ def _render(polys, kam, s, mit_grau):
                 e1 = np.cross([0.0, 1.0, 0.0], nw); e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-6 else np.array([1.0, 0.0, 0.0])
                 e2 = np.cross(nw, e1); q = Pw                       # Weltursprung als Bezug: angrenzende Flaechen derselben Ebene nahtlos
                 g_ = g_ + mauerwerk(q @ e1, q @ e2, p["textur"], p.get("seed", i)).astype(np.float32)
-            G[Y[vor], X[vor]] = g_ * (0.45 + 0.55 * abs(float(nw @ LICHT)))
+            licht = 0.45 + 0.55 * abs(float(nw @ LICHT))
+            if schatten:
+                sm = np.zeros_like(m)
+                for Q in schatten_polys(polys, i):
+                    Vq = kam.cam(Q)
+                    if (Vq[:, 2] < 0.05).any(): continue                  # ANNAHME: Schatten hinter/nahe der Kamera kommen in unseren Szenen nicht vor
+                    uq = np.stack([K[0, 0] * Vq[:, 0] / Vq[:, 2] + K[0, 2], K[1, 1] * Vq[:, 1] / Vq[:, 2] + K[1, 2]], 1)
+                    if np.abs(uq).max() > 4e6: continue                    # int32-Grenze von fillPoly (shift 8); nur bei Schatten fast in der Kamera
+
+                    cv2.fillPoly(sm, [np.round((uq - [x0, y0] - 0.5) * 256).astype(np.int32)], 1, lineType=cv2.LINE_8, shift=8)
+                im_schatten = sm[yy, xx][vor].astype(bool)
+                licht = np.where(im_schatten, np.float32(SCHATTEN_RESTLICHT), np.float32(licht))
+            G[Y[vor], X[vor]] = g_ * licht
     return D, I, G
 
 
-def foto(polys, kam, hinter=120.0, unschaerfe=0.8, rauschen=3.0, seed=0, s=3, jpg=None):
-    """Synthetisches Foto (uint8) MIT Verzeichnung der Kamera."""
-    D, I, G = _render(polys, kam, s, True)
+def foto(polys, kam, hinter=120.0, unschaerfe=0.8, rauschen=3.0, seed=0, s=3, jpg=None, schatten=None):
+    """Synthetisches Foto (uint8) MIT Verzeichnung der Kamera. schatten None = Schalter SCHATTEN (SCHLEIFE_SCHATTEN=1)."""
+    D, I, G = _render(polys, kam, s, True, schatten=SCHATTEN if schatten is None else bool(schatten))
     G[I < 0] = hinter
     g = cv2.resize(G, (kam.W, kam.H), interpolation=cv2.INTER_AREA)
     if unschaerfe: g = cv2.GaussianBlur(g, (0, 0), unschaerfe)
@@ -132,11 +176,18 @@ def teilkarten(polys, kam, teil):
     return fin, vis, np.where(fin, Dt, np.inf).astype(np.float32), np.where(np.isfinite(D), D, np.inf).astype(np.float32)
 
 
-def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, knick=False, pose_grad=0.0, f_rel=0.0, ziel_abstand=None, **kw):
-    """f_rel (Runde 5): Modell-Kamera mit Brennweitenfehler (Kamera.f_fehler); Foto immer mit der wahren Brennweite."""
-    import kante_signiert as KS
+def foto_entzerrt(foto_polys, kam, k1_est=None, k2_est=0.0, seed=0, pose_grad=0.0, **kw):
+    """Foto wie in messen() (Lagefehler, Verzeichnung, Entzerrung) - einmal je Standpunkt rechnen und an messen(g=...) geben (03.12. Runde 11:
+    schleife_vorhersage renderte dasselbe Foto je Teil und fuer ref/ein neu, 16 x dieselbe Arbeit)."""
     g = foto(foto_polys, kam.gestoert(pose_grad, seed) if pose_grad else kam, seed=seed, **kw)
-    g = entzerren(g, kam, kam.k1 if k1_est is None else k1_est, kam.k2 if k1_est is None else k2_est)
+    return entzerren(g, kam, kam.k1 if k1_est is None else k1_est, kam.k2 if k1_est is None else k2_est)
+
+
+def messen(foto_polys, modell_polys, kam, teil, k1_est=None, k2_est=0.0, seed=0, knick=False, pose_grad=0.0, f_rel=0.0, ziel_abstand=None, g=None, **kw):
+    """f_rel (Runde 5): Modell-Kamera mit Brennweitenfehler (Kamera.f_fehler); Foto immer mit der wahren Brennweite.
+    g: schon gerechnetes Foto aus foto_entzerrt (gleiche Argumente) - sonst hier gerechnet (bitgleich)."""
+    import kante_signiert as KS
+    if g is None: g = foto_entzerrt(foto_polys, kam, k1_est, k2_est, seed=seed, pose_grad=pose_grad, **kw)
     km = kam.f_fehler(f_rel, seed, ziel_abstand) if (f_rel if not isinstance(f_rel, (list, tuple)) else f_rel[0]) else kam
     fin, vis, td, md = teilkarten(modell_polys, km, teil)
     return KS.messen(g, fin, vis, td, md, km.f, punkte=False, knick=knick)
