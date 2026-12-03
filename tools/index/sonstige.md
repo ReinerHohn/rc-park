@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (191)
+# Werkzeuge: sonstige (193)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -105,6 +105,8 @@
 - `tools/rechner_einrichten.sh` [sh] rechner_einrichten.sh - EINMAL je Rechner (idempotent): Git-Hooks (Geheimnisse, Dateien > 1 MB ohne LFS) Leistungsprofil dauerhaft "performance" und (nur OMEN/hp-wmi) Luefterdienst
 - `tools/register_ids_eindeutig.py` [-] register_ids_eindeutig.py - doppelt vergebene Register-IDs (REZEPT, NICHTS_GEBRACHT, VERSUCHSREGISTER) umbenennen: n-tes Vorkommen bekommt Buchstaben-Suffix (L-KR28#2 -> L-KR28b), 
 - `tools/rueckprojektion.py` [-] rueckprojektion.py - DIE EINE FOTO-RUECKPROJEKTION je Bauteil: reine Urteilslogik (ohne GPU) ueber den teil_fotoform-Bericht (29.11.2026). Anlass: Tore-Audit Doku/projekt/pipeline/
+- `tools/rueckrechnung.py` [-] rueckrechnung.py - RUECKRECHNUNG BAUT MASS (03.12.2026, Interview 03.12. abends: "Rueckrechnung baut Mass"; Hauptziel PLAN_HANDMODELL_IN_KETTE). Synonyme: Mass-Schleife, Konvergenz
+- `tools/rueckrechnung_kette.py` [-] rueckrechnung_kette.py - Kettenseite von tools/rueckrechnung.py (03.12.2026, "Rueckrechnung baut Mass"): Massliste-Parameter am ECHTEN Objekt messen -> Korrektur -> Massliste anpas
 - `tools/rund_aus_umriss.py` [seg] rund_aus_umriss.py - RUNDE KOERPER (Treppenturm, Rundturm, Saeule, Erkertuermchen) aus den FOTO-UMRISSEN vermessen (21.11.2026).
 - `tools/saeulen_breite_suche.py` [-] saeulen_breite_suche.py - Breite JEDES verlaengerten Pfeilers vom Foto-Diff bestimmen lassen (statt Mittelprofil; Nutzer 7.11.: echter Unterschied darf nicht untergehen). Je Pfeile
 - `tools/saeulen_schliessen.py` [gen] saeulen_schliessen.py - GENERISCH: schwebende Saeulen/Pfeiler/Stuetzen eines Netzes bis zum Boden verlaengern (Nutzerfund 6.11.: Saeulen abgeschnitten). Regel (Statik, kein Objektw
