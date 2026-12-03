@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (135)
+# Werkzeuge: foto_mass (137)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
 - `tools/bilder_einsortieren.py` [-] bilder_einsortieren.py - PIPELINE-SCHRITT nach bilder_holen.py: geerntete Fotos (fotos_eingang) in den Fotoordner des Objekts einsortieren.
@@ -60,6 +60,7 @@
 - `tools/foto_skyline_orient.py` [seg] foto_skyline_orient.py — GENERISCH & automatisch: die wahre Kamera-Orientierung (Blickrichtung + Pitch) aus dem Abgleich der Foto-SKYLINE mit dem aus dem DEM gerenderten Horizont b
 - `tools/foto_spitze_vollbild.py` [seg] foto_spitze_vollbild.py - Spitzenlaenge ueber dem Dach aus Vollbild-Silhouetten (Himmelsmaske), ohne Kamerafit. Je Foto: Spitze (hoechster Nicht-Himmel-Punkt nahe Mitte), Dach-Ober
 - `tools/foto_stoermaske.py` [seg] foto_stoermaske.py - STOERMASKE JE KALIBRIERTEM FOTO fuer die Foto-Metrik (SPEC_STOERMASKE.md, Nutzerfreigabe 11.11.).
+- `tools/foto_suche.py` [seg] foto_suche.py - SUCHE VOM FOTO AUS (03.12.2026, Methodenwechsel Nutzer 22:00, PLAN_HANDMODELL_IN_KETTE 'Stand'): Zone grob -> in GUTEN Fotos (tools/fotowahl.py) die Bauteilkanten i
 - `tools/foto_tor_bezug.py` [seg] foto_tor_bezug.py - FOTO-TOR MIT BEZUGSSTAND: entscheidet je Foto und je Fassade "besser / schlechter / gleich als der zuletzt abgenommene Stand".
 - `tools/foto_verhaeltnis.py` [-] foto_verhaeltnis.py - massstabsfreie HOEHENVERHAELTNISSE aus einem WEIT ENTFERNTEN Foto.
 - `tools/foto_vggt_test.py` [seg] foto_vggt_test.py - NUR TEST (VGGT-1B ist CC BY-NC 4.0, siehe modelle/LIZENZ_WERKZEUGE.md). Rekonstruiert aus mehreren Martinstor-Fotos mit VGGT Kameras + Punktwolke, legt die Wolk
@@ -74,6 +75,7 @@
 - `tools/fotos_einsortieren.py` [-] fotos_einsortieren.py - PIPELINE-SCHRITT (2026-11-04): Bilder aus einem Eingangsordner (mapillary_rip.py: manifest 'views'; bilder_holen.py: manifest 'images') ins Objekt uebernehm
 - `tools/fotos_pruefen.py` [-] fotos_pruefen.py <ordner> [--quarantaene DIR] [--nur-liste] - jede Datei oeffnen; nur gueltige Bilder bleiben im Ordner.
 - `tools/fotos_sammeln.py` [seg] fotos_sammeln.py - EIN SfM-Fotoordner aus allen Quellen (eigene Fotos + vorgepruefte Fremdbilder/Videobilder), Symlinks, ohne Dubletten. Lehre Schwabentor 2026-11-14: Die dichte Wo
+- `tools/fotowahl.py` [seg] fotowahl.py - FOTOWAHL JE BAUTEIL, EINE Stelle fuer alle Stufen (03.12.2026, Methodenwechsel Nutzer 22:00, PLAN_HANDMODELL_IN_KETTE 'Stand'). Synonyme: gute Fotos, Bildwahl je Baut
 - `tools/giebel_stufen_zaehlen.py` [seg] giebel_stufen_zaehlen.py - Stufen eines Treppengiebels AUTOMATISCH am Foto zaehlen (Regel 9, Register CB), 2026-11-05.
 - `tools/haufen_am_foto.py` [seg] haufen_am_foto.py - Wolkenhaufen aus dem Grundriss-Tor AM FOTO klaeren (Regel: Haufen auf der Strasse nicht modellieren, erst am Foto ansehen).
 - `tools/helm_silhouette_foto.py` [seg] helm_silhouette_foto.py - Silhouettenabweichung eines Rotations-/Polygonhelms (Typ helm_geschweift) gegen Himmel in kalibrierten Fotos.

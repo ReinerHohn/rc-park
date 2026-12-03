@@ -44,8 +44,8 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 
 ## Logbuecher
 - `modelle/LOGBUCH_GIEBEL_OST_KREIS1_2026-11-10.md` (1 kB) Logbuch Kreis1 Fehlteil fk_+16_+0_+26 (Ost-Staffelgiebel), 2026-11-10
-- `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (74 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (37 Abschnitte)
-- `modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md` (14 kB) Logbuch Kette Laufzeit 29.11.2026 (Nutzer: "Zeit ist das Allerwichtigste", "Beweise, dass wir die Kette maximal beschleunigt haben")
+- `modelle/LOGBUCH_KETTENTEST_2026-11-19.md` (75 kB) Logbuch Kettentest 19.11.2026: Konsens-Mapper als Standard, Netzfotos in der Kette, drei Objekte -> Inhalt `modelle/inhalt/LOGBUCH_KETTENTEST_2026-11-19.md` (38 Abschnitte)
+- `modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md` (16 kB) Logbuch Kette Laufzeit 29.11.2026 (Nutzer: "Zeit ist das Allerwichtigste", "Beweise, dass wir die Kette maximal beschleunigt haben")
 - `modelle/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (225 kB) Logbuch: Schwabentor von null, Handarbeit in die Kette (20./21.11.2026) -> Inhalt `modelle/inhalt/LOGBUCH_SCHWABENTOR_KETTE_2026-11-21.md` (66 Abschnitte)
 - `modelle/LOGBUCH_STOERMASKE_2026-11-29.md` (5 kB) Logbuch Störmaske in Messung und Formstufe, 29.11.2026 (Agent im Worktree, nur Code + synthetische Tests)
 - `modelle/LOGBUCH_UHR_VEKTOR_2026-11-29.md` (8 kB) Logbuch Turmuhr als Vektor-Baukasten mit Rueckprojektions-Tor, 29.11.2026 (Agent im Worktree)
@@ -78,7 +78,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/PIPELINE_H0.md` (19 kB) Pipeline: beliebiges Objekt → druckfertiges H0-Modell (1:87) -> Inhalt `modelle/inhalt/PIPELINE_H0.md` (18 Abschnitte)
 - `modelle/PIPELINE_KOMPLETT_2026-11-07.md` (23 kB) RC-Park – Kaufhaus Freiburg: Pipeline-Review und Arbeitsplan -> Inhalt `modelle/inhalt/PIPELINE_KOMPLETT_2026-11-07.md` (30 Abschnitte)
 - `modelle/PIPELINE_LERNREGISTER.md` (7 kB) Pipeline-Lernregister (objektübergreifend)
-- `modelle/PLAN_HANDMODELL_IN_KETTE.md` (27 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab") -> Inhalt `modelle/inhalt/PLAN_HANDMODELL_IN_KETTE.md` (17 Abschnitte)
+- `modelle/PLAN_HANDMODELL_IN_KETTE.md` (28 kB) PLAN: Handmodell in die Kette (Nutzer 24.11.2026: "extrem wichtig – davon haengt mein Projekt ab") -> Inhalt `modelle/inhalt/PLAN_HANDMODELL_IN_KETTE.md` (17 Abschnitte)
 - `modelle/PLAN_NACHT_2026-11-21.md` (7 kB) Nachtplan 21./22.11.2026 – Schwabentor fertig aus der Kette (für einfache Agenten)
 - `modelle/PROOF_H0_TEIL_FUER_TEIL.md` (20 kB) PROOF: Beleg-Buch zu `modelle/SPEC_H0_TEIL_FUER_TEIL.md` (Skill `spec build`, ab 29.11.2026) -> Inhalt `modelle/inhalt/PROOF_H0_TEIL_FUER_TEIL.md` (9 Abschnitte)
 - `modelle/PROTOKOLL_VALIDATOR.md` (18 kB) Protokoll: Einheitlicher vollautomatischer Modell-Validator

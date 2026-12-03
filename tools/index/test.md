@@ -1,4 +1,4 @@
-# Werkzeuge: test (406)
+# Werkzeuge: test (407)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -99,6 +99,7 @@
 - `tools/test_foto_diff_batch.py` [-] Test foto_diff_batch.py (Register BS8): Ergebnisgleichheit zum Original-foto_diff (je Foto eigener Prozess). /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_foto_diff_b
 - `tools/test_foto_luecken.py` [gen] test_foto_luecken.py - Beweistest fuer tools/foto_luecken.py (synthetisch, GPU). Ausgabe BESTANDEN / DURCHGEFALLEN, Exit 0/1.
 - `tools/test_foto_nutzung_bilanz.py` [-] Mini-Test (< 1 s) tools/foto_nutzung_bilanz.py + Kettenschritt foto_nutzung (28.11.2026: 399 registrierte Handyfotos gingen nur in die dichte Wolke, keine Stelle zaehlte, wie viele
+- `tools/test_foto_suche.py` [-] test_foto_suche.py - Schnelltest fuer tools/fotowahl.py + tools/foto_suche.py (03.12.2026, Methodenwechsel: Fotowahl + Suche vom Foto aus). 1. Rechenteile ohne Bild: Peilstrahl-Tri
 - `tools/test_foto_tor_bezug.py` [gen] Nachweis tools/foto_tor_bezug.py an Paaren mit BEKANNTEM Ausgang (Auftrag 17.11.2026). Bezug = schwab_v3 (eingefrorene Kopie /media/oem/scan/rc-park_tmp/fototor_bezug/v3_frei.stl) 
 - `tools/test_fotokanten_tor.py` [seg] test_fotokanten_tor.py - BEWEIS (bekannte Wahrheit) fuer tools/fotokanten_tor.py, synthetisch, CPU (embreex, venv-seg), ~20 s.
 - `tools/test_fotos_sammeln_fremd.py` [seg] Test fotos_sammeln (22.11.2026): Fremdbilder in einem --eigen-Ordner (alter Sammelordner) bekommen ihre echte Quelle und laufen ueber die Vorpruefung.
