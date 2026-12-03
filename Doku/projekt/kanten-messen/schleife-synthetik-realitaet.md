@@ -183,3 +183,23 @@ Frage: Warum misst die Groessenstufe an echten Fotos ein minus ref ~0 statt ±0,
   Ursache: der Pruefsatz enthaelt GROBE Nutzerbefunde (jede Variante findet sie), die Synthetik pflanzt 10 cm ein -> misst etwas anderes.
 - Folge: `tests/schleife_vorhersage.py` grob-Modus `SCHLEIFE_D=<m>` (Einpflanzgroesse; Richtung wie Pruefsatz: fehlt/loch = klein, erfunden = gross;
   Guard Schrumpfen nie unter 1/4). Laeufe D 0,20 und 0,30 + Pruefsatz mit Streifenfeldern (Pod-Messung `dv_r3f_pod`) stehen aus.
+## Einpflanz-Test fair + Kappung als Messvariante (03.12., Agent, Zweig agent-einpflanz-fair)
+- Neu in `tools/kante_signiert.py`:
+  - `je_richtung` hat je Richtung Zusatzfelder nur aus Aussenrandpunkten: `n_aussen`, `d_m_aussen_roh` (ohne Streifenregel), `d_m_aussen` (Streifenregel wie d_m). d_m und alle Verbraucher bleiben gleich.
+  - Schalter `RCPARK_KAPPUNG` = an (Standard, halbe Distanz zur naechsten Modellkante), weich (0,75, `KAPPUNG_WEICH`), aus (Fenster 3 r ohne Kappung, auch fuer grob_fein).
+  - Test `tests/test_kante_richtung.py` aussen_szene: Band mit Kasten davor; d_m mischt die Kasten-Innenkante (bei -0,10 d_m ~0), d_m_aussen trifft +-0,10.
+- Neu in `tests/schleife_einpflanzen.py`: Umriss-Besitzer-Probe `umriss_anteil` (ohne Kameras; Parallelprojektion 8 Richtungen x Blickhoehe 0/25/50/70 Grad, Aussenrand-Zellen wie rand_punkte). Behaelt das Teil in der schlechtesten Blickhoehe < 0,5 seines Aussenrands, wird die Zone uebersprungen. Test `tests/test_einpflanz_umriss.py` (Schnelltest).
+  - Schwabentor v3_ein2: rund_rund0_dach -0,10 = 0,28 (70 Grad; 50 Grad 0,57) -> uebersprungen. Laterne 1,02, Gesims 0,91, Vorbau 0,83 -> bleiben.
+  - `tests/schleife_vorhersage.py` wertet echt Zonen mit Umriss-Anteil < 0,5 weder als Treffer noch als Kontrolle (`/media/oem/rcdaten/tmp/einpflanz_fair_0312/v3_ein2_fair.stl.json`).
+- Neu in `tests/schleife_vorhersage.py`: Urteilsvarianten `aussen`/`aussen_roh` (RICHTUNG_FELD), Messvariante `SCHLEIFE_KAPPUNG=an,weich,aus` (Namen `kappung_<k>|<urteil>`), echt Feld `kappung` in der ein.json.
+- Synthetik Welt EIN MATERIAL (SCHLEIFE_MATERIAL=6 SCHLEIFE_DETAIL=4, 2 Seeds x 3 Faelle, Treffer/wertbar, Falsch je 0-1/36; Laufzeit 2,3 h neben synthrm):
+  - Kappung an: standard 1/12, aussen 2/12, aussen_roh 4/8, ohne_streifenpruefung 5/8 (Standard bitgleich zum Lauf vorhersage_synth_6_material).
+  - Kappung weich: standard 1/12, aussen 2/12, aussen_roh 4/8, ohne_streifenpruefung 5/8 (1 Falsch).
+  - Kappung aus: standard 2/12, aussen 2/12, aussen_roh 3/8, ohne_streifenpruefung 2/5, streifen_punktweise 4/6.
+  - Synthetische Vorhersage: Kappung aus hilft dem Standardurteil wenig (+1 Treffer) und schadet dem Aussen-Soll ohne Streifenregel (4 -> 3/8). Echt war ohne Kappung 4 -> 7/20 (Aussenpunkte) - stimmt die Realitaet so, sagt die Synthetik die Richtung NICHT voraus.
+  - Aussen-Soll mit Streifenregel (`aussen`) bleibt bei 2/12: die Streifenregel verwirft auf den wenigen Aussenpunkten ganze Richtungen.
+- Synthetik 3D (`tests/synth_3d_befund.py`):
+  - Kappung an = Basis bitgleich. Weich praktisch gleich (nur Formwerte c und eine Konvergenzfolge minimal anders).
+  - Kappung aus ist schlechter: G1 0,05 Form-Fehlalarm (c -4,5, 'form falsch'), B1 Sturz Scheitelhoehe 'kante fehlt' -> 'passt' (falsches Modell gilt als richtig), M1 Kegel falsch 'form falsch' -> 'form passt', Wirkprobe Gewaende 0,05/0,10/0,15 -> geschaetzt ~0,046/0,132/0,104 (vorher 0,077/0,092/0,115), Konvergenz Start 0,04 -> 0,056 (vorher 0,095).
+- Echte Gegenprobe vorbereitet, NICHT gestartet: `/media/oem/rcdaten/tmp/einpflanz_fair_0312/lauf_kappung.sh` (r3f-Code + eingefrorene kante_signiert.py mit sha1, v3_a + v3_ein2, erst Kappung aus, dann an mit Aussen-Feldern; ~64 min je Messung, RSS bis 13,7 GB). Auswertung mit `echt_kappung_an.json` / `echt_kappung_aus.json`.
+- Alte echte Messung (dv_r3f) mit fairer Wahrheit: 0/3 in allen Varianten (Aussen-Felder fehlen dort, deshalb ist die Neumessung noetig).
