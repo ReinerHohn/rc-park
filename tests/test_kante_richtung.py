@@ -111,6 +111,33 @@ def main():
         rw = fenster_szene((2.0, 3.0, 1.0, 2.0), (2.0 + dx, 3.0, 1.0, 2.0))
         v = rw["je_richtung"]["rechts"]["d_m"]
         if v is None or abs(v - dx) > TOL: fehler.append(f"Fenster-Laibung links dx={dx:+.2f}: erwartet {dx:+.3f}, gemessen {v}")
+    # 03.12.2026 LAUFZEIT: streifen_verdacht ohne Python-Schleife == alte Schleife (RCPARK_STREIFEN_SCHLEIFE=1), Punkt fuer Punkt, mit und ohne Modell;
+    # Szenen Farbfuge (viele Verdachtspunkte), Band mit Fuge + starkes Rauschen (viele Spitzen je Profil). ROTE PROBE: Mindestabstand 3 -> 2 px aendert etwas.
+    def streifen_beide(g, mm, td, md, mit_modell):
+        ys, xs, ny, nx, _ = KS.rand_punkte(mm, mm, td, md)
+        r_px = 6.0; mo = (md, mm, Z0 / F) if mit_modell else None
+        os.environ["RCPARK_STREIFEN_SCHLEIFE"] = "1"
+        try: alt = KS.streifen_verdacht(g, ys, xs, ny, nx, r_px, modell=mo)
+        finally: os.environ.pop("RCPARK_STREIFEN_SCHLEIFE", None)
+        return alt, KS.streifen_verdacht(g, ys, xs, ny, nx, r_px, modell=mo)
+    rng_ = np.random.default_rng(5); n_v = n_p = 0; rot_v = None
+    for nm_, (wahr, mod, kon, st, rr) in {"farbfuge": (rechteck(*band), rechteck(*band), 0, rechteck(2.0, 4.0, 2.10, 2.16), (3.0,)),
+                                           "band_fuge": (rechteck(*band), rechteck(2.0, 4.0, 1.0, 2.05), 60, rechteck(2.0, 4.0, 1.93, 1.97), (3.0, 25.0))}.items():
+        mw = maske_poly(proj(wahr)); g = np.full((H, W), 120.0); g[mw] += kon
+        if st is not None: g[maske_poly(proj(st))] = 200.0
+        for rausch in rr:
+            gg = np.clip(cv2.GaussianBlur(g, (0, 0), 1.0) + rng_.normal(0, rausch, (H, W)), 0, 255).astype(np.uint8)
+            mm = maske_poly(proj(mod)); td = np.where(mm, Z0, 0.0).astype(np.float32); md = np.where(mm, Z0, 12.0).astype(np.float32)
+            for mit in (False, True):
+                a_, b_ = streifen_beide(gg, mm, td, md, mit); n_p += len(a_); n_v += int(a_.sum())
+                if not np.array_equal(a_, b_): fehler.append(f"streifen_verdacht {nm_} rausch {rausch} modell {mit}: ohne Schleife != Schleife ({int((a_ != b_).sum())} von {len(a_)})")
+                if nm_ == "band_fuge" and rausch == 25.0 and mit:
+                    m0 = KS.STREIFEN_MIN_ABST_PX; KS.STREIFEN_MIN_ABST_PX = 2.0
+                    try: rot_v = KS.streifen_verdacht(gg, *KS.rand_punkte(mm, mm, td, md)[:4], 6.0, modell=(md, mm, Z0 / F))
+                    finally: KS.STREIFEN_MIN_ABST_PX = m0
+                    if np.array_equal(rot_v, b_): fehler.append("streifen_verdacht ROTE PROBE: Mindestabstand 2 px aendert nichts (Vergleich stumpf)")
+    if n_v == 0 or n_v == n_p: fehler.append(f"streifen_verdacht Vergleich ohne Trennschaerfe ({n_v} Verdacht von {n_p})")
+    print(f"streifen_verdacht: ohne Schleife == Schleife an {n_p} Randpunkten ({n_v} Verdacht)")
     print("\n".join(fehler) if fehler else "OK je Kantenrichtung (Band, Kreis, Giebel, kein Urteil bei Unsicherheit)")
     return 1 if fehler else 0
 
