@@ -76,12 +76,93 @@ def teil_hoehe(T, g, b):
 
 TEIL_ARTEN = dict(radius=teil_radius, hoehe=teil_hoehe)
 
+# 03.12.2026 UMRISS-BESITZER (Ursache 'Messung wandert mit dem Modell'): rund_rund0_dach -0,10 rutschte unter den Mauerradius, die Mauerkrone verdeckte
+# den Dachfuss, der linke Aussenrand des Teils verschwand -> 'zu klein' war am Teil nicht mehr messbar (Soll falsch, nicht die Messung). Generische
+# Probe ohne Kameras: Parallelprojektion aus 8 Himmelsrichtungen x 2 Blickhoehen (waagrecht, 25 Grad von unten wie Bodenfotos), z-Puffer aus
+# Flaechenpunkten, Aussenrand-Zellen = sichtbare Teilzelle mit Nachbar ohne Teil, der leer ist oder > TIEFE_ABS dahinter liegt (wie kante_signiert.
+# rand_punkte). Behaelt das eingepflanzte Teil weniger als UMRISS_MIN seiner Aussenrand-Zellen, wechselt der Umriss den Besitzer -> Zone ueberspringen.
+UMRISS_ZELLE = 0.05          # m Rasterzelle (Druckmass 0,07 m: feiner als das, was der Test unterscheiden soll)
+UMRISS_MIN = 0.5             # Anteil Aussenrand nachher/vorher; darunter misst die Zone nicht mehr ihre eigene Kante
+UMRISS_TIEFE = 0.02          # = kante_signiert.TIEFE_ABS
+UMRISS_FENSTER = 2.0         # m: Rest-Geometrie nur im z-Bereich des Teils +- Fenster (Verdecker in der Naehe; Laufzeit)
+
+
+def _flaechenpunkte(T, dichte, seed=0):
+    """Gleichverteilte Punkte auf den Dreiecken, ~dichte Punkte je m2 (mindestens die Ecken)."""
+    if not len(T): return np.zeros((0, 3))
+    A = 0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); n = np.maximum(1, np.round(A * dichte)).astype(int)
+    i = np.repeat(np.arange(len(T)), n); rng = np.random.default_rng(seed); u, v = rng.random(len(i)), rng.random(len(i)); s = u + v > 1
+    u[s], v[s] = 1 - u[s], 1 - v[s]
+    P = T[i, 0] + u[:, None] * (T[i, 1] - T[i, 0]) + v[:, None] * (T[i, 2] - T[i, 0])
+    return np.concatenate([P, T.reshape(-1, 3)])
+
+
+def _aussenrand_zellen(Pt, Pr, blick, zelle=UMRISS_ZELLE):
+    from scipy import ndimage
+    v = np.asarray(blick, float); v /= np.linalg.norm(v); a = np.cross(v, [0, 0, 1.0]); a /= np.linalg.norm(a); c = np.cross(a, v)
+    lo = np.array([(Pt @ a).min(), (Pt @ c).min()]) - 3 * zelle; hi = np.array([(Pt @ a).max(), (Pt @ c).max()]) + 3 * zelle
+    sh = tuple(np.ceil((hi - lo) / zelle).astype(int) + 1)
+
+    def puffer(P):
+        D = np.full(sh, np.inf)
+        if not len(P): return D
+        ij = np.floor((np.stack([P @ a, P @ c], 1) - lo) / zelle).astype(int); m = (ij >= 0).all(1) & (ij[:, 0] < sh[0]) & (ij[:, 1] < sh[1])
+        np.minimum.at(D, (ij[m, 0], ij[m, 1]), (P @ v)[m]); return D
+    Dt, Dr = puffer(Pt), puffer(Pr)
+    fin = ndimage.binary_closing(np.isfinite(Dt), iterations=1) | np.isfinite(Dt)                # Abtastluecken im Teil schliessen
+    Dt = np.where(np.isfinite(Dt), Dt, ndimage.grey_erosion(np.where(np.isfinite(Dt), Dt, np.inf), size=3)); Dt[~fin] = np.inf
+    vis = fin & (Dt <= Dr + UMRISS_TIEFE)
+    Dm = np.minimum(Dt, Dr); rand = np.zeros(sh, bool)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        fq = np.roll(fin, (dx, dy), (0, 1)); dq = np.roll(Dm, (dx, dy), (0, 1))
+        rand |= vis & ~fq & (~np.isfinite(dq) | (dq > Dt + UMRISS_TIEFE))
+    return int(rand.sum())
+
+
+UMRISS_HOEHEN = (0, 25, 50, 70)   # Grad Blick nach oben; Bodenfotos sehen hohe Teile steil (Dachfuss-Verlust erst ab 50 Grad: 0,57 / 70 Grad 0,28)
+UMRISS_N_MIN = 50                  # Blickhoehe nur werten, wenn das Originalteil dort so viele Aussenrand-Zellen hat
+
+
+def umriss_anteil(T0, T1, R, zelle=UMRISS_ZELLE):
+    """Aussenrand-Zellen des eingepflanzten Teils T1 / des Originalteils T0 vor dem Rest R (Dreiecke in m), je Blickhoehe summiert ueber 8 Himmels-
+    richtungen; Ergebnis = schlechteste Blickhoehe (ANNAHME: jede Blickhoehe kommt in den Fotos vor). -> (anteil, n0, n1, je_hoehe)."""
+    z0, z1 = T0[..., 2].min() - UMRISS_FENSTER, T0[..., 2].max() + UMRISS_FENSTER
+    R = R[(R[..., 2].max(1) >= z0) & (R[..., 2].min(1) <= z1)]; dichte = 4.0 / zelle ** 2
+    P0, P1, Pr = _flaechenpunkte(T0, dichte), _flaechenpunkte(T1, dichte), _flaechenpunkte(R, dichte, seed=1)
+    je = {}
+    for hoch in UMRISS_HOEHEN:
+        n0 = n1 = 0
+        for w in range(0, 360, 45):
+            e = np.radians(w); h = np.radians(hoch); blick = (np.cos(e) * np.cos(h), np.sin(e) * np.cos(h), np.sin(h))   # Blick nach oben (+z)
+            n0 += _aussenrand_zellen(P0, Pr, blick, zelle); n1 += _aussenrand_zellen(P1, Pr, blick, zelle)
+        je[hoch] = (n0, n1)
+    gw = {h: n1 / n0 for h, (n0, n1) in je.items() if n0 >= UMRISS_N_MIN}
+    if not gw: return 0.0, 0, 0, je
+    h = min(gw, key=gw.get); return gw[h], je[h][0], je[h][1], je
+
 
 def teile_einpflanzen(a, Z):
     import shutil
     os.makedirs(a.teile_aus, exist_ok=True); wahr = {}; ein = {}
     for e in a.ein:
         z, art, b = e.split(":"); ein[z] = (art, float(b))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+    import neben_details as ND, konvergenz as KV
+    G = _stl_dreiecke(a.stl) / a.mm_je_m
+    umriss = {}
+    if getattr(a, "umriss_min", UMRISS_MIN) > 0:                                                    # 03.12.: Umriss-Besitzer pruefen
+        for zg in sorted(ein):
+            src = os.path.join(a.teile_ref, zg + ".stl")
+            if not os.path.exists(src): continue
+            art, b = ein[zg]; T = _stl_dreiecke(src) / a.mm_je_m; g = dict(Z[zg]["geo"]); g.setdefault("name", zg)
+            q, n0, n1, je = umriss_anteil(T, TEIL_ARTEN[art](T, Z[zg]["geo"], b), G[~ND.auswahl(G, g)])
+            umriss[zg] = dict(anteil=round(q, 3), zellen_vorher=n0, zellen_nachher=n1, je_blickhoehe={str(h): list(v) for h, v in je.items()})
+            print(f"  Umriss {zg} {art} {b:+.3f}: schlechteste Blickhoehe {n0} -> {n1} Aussenrand-Zellen ({q:.2f}); je Hoehe "
+                  + " ".join(f"{h}:{v[1] / max(v[0], 1):.2f}" for h, v in je.items()), flush=True)
+            if q < a.umriss_min:
+                print(f"  UEBERSPRUNGEN {zg}: Umriss wechselt den Besitzer (Anteil {q:.2f} < {a.umriss_min}) - Zone bleibt unveraendert", flush=True)
+                del ein[zg]
+    if not ein: sys.exit("FEHLER: alle Einpflanzungen uebersprungen (Umriss-Besitzer)")
     neu = []
     for f in sorted(os.listdir(a.teile_ref)):
         if not f.endswith(".stl"): continue
@@ -91,16 +172,14 @@ def teile_einpflanzen(a, Z):
         T2 = TEIL_ARTEN[art](T, Z[zg]["geo"], b); _schreiben(T2 * a.mm_je_m, os.path.join(a.teile_aus, f))
         if z == zg:
             neu.append(T2); ext0, ext1 = np.ptp(T.reshape(-1, 3), 0), np.ptp(T2.reshape(-1, 3), 0)
-            wahr[z] = dict(art=art, betrag_m=b, erwartet="zu gross" if b > 0 else "zu klein", ecken=int(T.size // 3),
+            wahr[z] = dict(art=art, betrag_m=b, erwartet="zu gross" if b > 0 else "zu klein", ecken=int(T.size // 3), umriss=umriss.get(z),
                            ausdehnung_m_vorher=np.round(ext0, 3).tolist(), ausdehnung_m_nachher=np.round(ext1, 3).tolist())
             print(f"  {z}: {art} {b:+.3f} m, Ausdehnung {np.round(ext0, 3)} -> {np.round(ext1, 3)} m", flush=True)
     fehlt = set(ein) - set(wahr)
     if fehlt: sys.exit(f"FEHLER: kein Teil fuer {sorted(fehlt)} in {a.teile_ref}")
     # Gesamt-STL wie konvergenz.teile_schreiben zerlegt: Flaechen der Zone (auswahl) und grosse, den Kasten querende Dreiecke (zerteilt) raus,
     # deren Stuecke AUSSERHALB der Zone wieder rein, eingepflanzte Teile dazu (sonst verdeckt das alte grosse Dreieck das geschrumpfte Teil).
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
-    import neben_details as ND, konvergenz as KV
-    G = _stl_dreiecke(a.stl) / a.mm_je_m; rest = np.ones(len(G), bool); dazu = []
+    rest = np.ones(len(G), bool); dazu = []
     lo_, hi_ = G.min(1), G.max(1); kante_ = np.linalg.norm(G - np.roll(G, 1, axis=1), axis=2).max(1)
     for z in wahr:
         g = dict(Z[z]["geo"]); g.setdefault("name", z); sel = ND.auswahl(G, g); kmin, kmax = KV.bauteil_kasten(g, rand=0.3)
@@ -120,6 +199,8 @@ def main(argv=None):
     ap.add_argument("--betrag", type=float, default=0.10, help="Kantenverschiebung fuer --auto (m, > Druckmass 0,07)")
     ap.add_argument("--teile_ref", help="03.12.: ausgeschnittene Zonen-Teile des Originals (dreiervergleich teile/<stl>) - am Teil einpflanzen")
     ap.add_argument("--teile_aus", help="Ausgabe-Teileordner (= <dreiervergleich --aus>/teile/<neuer stl-name>)")
+    ap.add_argument("--umriss_min", type=float, default=UMRISS_MIN, help="03.12.: Zone ueberspringen, wenn das Teil weniger als diesen Anteil seiner "
+                    "Aussenrand-Zellen behaelt (Umriss wechselt den Besitzer); 0 = aus. Nur mit --teile_ref")
     ap.add_argument("--mm_je_m", type=float, default=1000.0 / 87, help="STL-Einheit je Meter Wirklichkeit (objekt.json stl_massstab 87, stl_einheit_mm -> 1000/87)")
     a = ap.parse_args(argv)
     Z = json.load(open(a.zonen)); Z = Z.get("zonen", Z); m = trimesh.load(a.stl, force="mesh"); V = np.asarray(m.vertices, float) / a.mm_je_m      # Zonen in m Wirklichkeit

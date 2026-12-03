@@ -236,7 +236,11 @@ def modell_sprung(modell_d, teil_fin, ys, xs, ny, nx, tt, m_px, schritt=SCHRITT,
     return S
 
 
-def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRITT, eigen_px=1.5):
+KAPPUNG = os.environ.get("RCPARK_KAPPUNG", "an")   # 03.12.2026 Messvariante (Schleife Synthetik<->Realitaet): an = Standard (halbe Distanz), weich, aus (keine Kappung)
+KAPPUNG_WEICH = 0.75                                # Variante 'weich': Suchgrenze 0,75 x Abstand zur naechsten anderen Modellkante (Standard 0,5)
+
+
+def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRITT, eigen_px=1.5, anteil=0.5):
     """02.12.2026 NAECHSTE MODELLKANTE (Synthetik G1: Gewaende 0,15 m breit, Innenkante Rahmen->Glas ist staerker als die Aussenkante Rahmen->Wand und lag im
     Suchfenster -> 'staerkster Gradient' nahm die falsche Kante, bis 10 cm Fehler am RICHTIGEN Modell). Wie bei modellbasierter Kantenverfolgung gehoert eine
     Fotokante zur naechstgelegenen Modellkante: Suche nach innen/aussen nur bis zur Haelfte des Abstands zur naechsten ANDEREN Modell-Unstetigkeit
@@ -255,7 +259,7 @@ def modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, r_px, m_px, schritt=SCHRI
         f = np.argmax(~R, axis=1); f = np.where((~R).any(1), f, R.shape[1])
         andere = R & (np.arange(R.shape[1])[None, :] >= f[:, None])
         hat = andere.any(1); j = np.argmax(andere, axis=1)
-        return np.where(hat, np.maximum(np.abs(tt_[np.minimum(j, len(tt_) - 1)]) / 2.0, eigen_px), r_px)
+        return np.where(hat, np.maximum(np.abs(tt_[np.minimum(j, len(tt_) - 1)]) * anteil, eigen_px), r_px)   # anteil 0,5 = halbe Distanz (Standard)
 
     gi = naechste(S[:, c::-1], t[c::-1]); ga = naechste(S[:, c:], t[c:])
     return gi.astype(np.float64), ga.astype(np.float64)
@@ -309,7 +313,7 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
     return verdacht
 
 
-def je_richtung(d, ok, ny, nx, m_px, streifen=None):
+def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None):
     """02.12.2026 (Synthetik Stufe D): Median je Kantenrichtung statt nur ein Gesamtmedian. Der Gesamtmedian mittelt gegenlaeufige Kanten weg
     (Giebelspitze +10 cm -> Gesamtmedian 0,005 m, Schenkel 0,033 m). Richtung = dominante Komponente der Aussennormalen.
     Zu wenige Punkte je Richtung -> d_m None (kein Urteil). Die Zahl d_m des Gesamtmedians bleibt unveraendert (Verbraucher unveraendert)."""
@@ -327,6 +331,14 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None):
         if streifen is not None:
             fr = s & ~np.asarray(streifen, bool); nf = int(fr.sum()); out[name]["n_frei"] = nf
             if nf >= JE_RICHTUNG_MIN: out[name]["d_m_frei"] = round(float(np.median(d[fr])) * m_px, 4)
+        if aussen is not None:
+            # 03.12.2026 AUSSEN-FELDER (echter Einpflanz-Test: je_richtung mischt Innenkanten, 40-60 % der Punkte; rundes Dach innen +0,07..+0,09 gegen aussen
+            # -0,09 m - eine Radiusaenderung ist an der Silhouette definiert). Nur Aussenrandpunkte, Streifenregel wie d_m; d_m_aussen_roh ohne Streifenregel.
+            sa_ = s & np.asarray(aussen, bool); na = int(sa_.sum()); out[name]["n_aussen"] = na
+            if na >= JE_RICHTUNG_MIN:
+                out[name]["d_m_aussen_roh"] = round(float(np.median(d[sa_])) * m_px, 4)
+                st_a = float(streifen[sa_].mean()) if streifen is not None else 0.0
+                if st_a <= STREIFEN_ANTEIL_MAX: out[name]["d_m_aussen"] = out[name]["d_m_aussen_roh"]
     return out
 
 
@@ -430,7 +442,12 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
         sel = np.linspace(0, len(ys) - 1, max_rand).astype(int); ys, xs, ny, nx, ii = ys[sel], xs[sel], ny[sel], nx[sel], ii[sel]
     z = float(np.median(teil_d[ys, xs])); m_px = z / float(f_px)
     r_px = float(np.clip(r_m / max(m_px, 1e-9), R_PX_MIN, R_PX_MAX))
-    gi, ga = modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, WEIT_FAKTOR * r_px, m_px)   # 02.12.: Fotokante gehoert zur naechsten Modellkante
+    if KAPPUNG == "aus":                                                                   # 03.12.: Messvariante ohne Kappung (Einpflanz-Test echt: 82 % gekappt)
+        gi = ga = np.full(len(ys), WEIT_FAKTOR * r_px)
+    else:
+        if KAPPUNG not in ("an", "weich"): raise ValueError(f"RCPARK_KAPPUNG={KAPPUNG!r} - erlaubt: an, weich, aus")
+        gi, ga = modell_grenzen(modell_d, teil_fin, ys, xs, ny, nx, WEIT_FAKTOR * r_px, m_px,
+                                anteil=KAPPUNG_WEICH if KAPPUNG == "weich" else 0.5)   # 02.12.: Fotokante gehoert zur naechsten Modellkante
     d, ok = profil_versatz(gray, ys, xs, ny, nx, r_px, grenze=(np.minimum(gi, r_px), np.minimum(ga, r_px)))
     P = dict(ys=ys, xs=xs, ny=ny, nx=nx, d=d, ok=ok) if punkte else None
     out = dict(n_rand=int(len(ys)), n=int(ok.sum()), anteil=round(float(ok.mean()), 3), tiefe_m=round(z, 3), m_je_px=round(m_px, 5), px_je_m=round(1.0 / max(m_px, 1e-9), 2),
@@ -452,7 +469,7 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     out.update(form_segmente(ys[oa2], xs[oa2], ny[oa2], nx[oa2], d2[oa2], teil_fin.shape))
     stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px))
     out["je_richtung_stueck"] = stuecke_je_richtung(ys, xs, ny, nx, d2, ok2, teil_fin.shape, m_px, streifen=stf)   # 02.12.: lokales Stueck statt nur Richtungsmedian
-    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf)
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii)
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 

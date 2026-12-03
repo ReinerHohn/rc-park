@@ -83,8 +83,30 @@ def profil_szene(s, textur=True, seed=4):
     return KS.messen(g, bm, bm, td, md, F, punkte=False)
 
 
+def aussen_szene(s, seed=6):
+    """03.12.2026 AUSSEN-FELDER: Band 2 x 1 m (Oberkante im Modell um s verschoben) mit Kasten 5 cm davor (y 1,2-1,6, richtig im Modell). Die Kasten-
+    Oberkante ist eine INNERE Tiefenkante mit Normale 'oben' und bewegt sich nicht -> je_richtung d_m mischt beide, d_m_aussen nur die Silhouette."""
+    rng = np.random.default_rng(seed)
+    bw = maske_poly(proj(rechteck(2.0, 4.0, 1.0, 2.0))); kw = maske_poly(proj(rechteck(2.0, 4.0, 1.2, 1.6)))
+    g = np.full((H, W), 200.0); g[bw] = 110.0; g[kw] = 60.0
+    g = np.clip(cv2.GaussianBlur(g, (0, 0), 1.0) + rng.normal(0, 2.0, (H, W)), 0, 255).astype(np.uint8)
+    bm = maske_poly(proj(rechteck(2.0, 4.0, 1.0, 2.0 + s))); km = maske_poly(proj(rechteck(2.0, 4.0, 1.2, 1.6)))
+    td = np.where(bm, np.where(km, Z0 - 0.05, Z0), 0.0).astype(np.float32); md = np.where(bm, td, 12.0).astype(np.float32)
+    return KS.messen(g, bm, bm, td, md, F, punkte=False)
+
+
 def main():
     fehler = []
+    # 03.12.2026 AUSSEN-FELDER (Einpflanz-Test fair): d_m_aussen/_roh/n_aussen nur aus der Silhouette; d_m unveraendert (mischt die Innenkante)
+    stumpf = []
+    for s in (+0.10, -0.10):
+        ob = (aussen_szene(s) or {}).get("je_richtung", {}).get("oben", {})
+        va = ob.get("d_m_aussen")
+        if va is None or abs(va - s) > TOL or ob.get("d_m_aussen_roh") != va:
+            fehler.append(f"Aussen-Feld Band {s:+.2f} mit Innenkasten: d_m_aussen {va} (roh {ob.get('d_m_aussen_roh')}) statt {s:+.3f}")
+        if not (0 < (ob.get("n_aussen") or 0) < ob.get("n", 0)): fehler.append(f"Aussen-Feld: n_aussen {ob.get('n_aussen')} nicht echt kleiner als n {ob.get('n')}")
+        stumpf.append(ob.get("d_m") is not None and abs(ob["d_m"] - s) <= TOL)
+    if all(stumpf): fehler.append("Aussen-Feld ROTE PROBE: d_m (mit Innenkante) trifft in beiden Faellen - Szene stumpf")   # s=-0,10: d_m ~0 (Innenkante gewinnt)
     # 03.12.2026 PROFIL (Einpflanz-Test echt): naechste Modellkante 0,06 m innen -> modell_grenzen kappt das Suchfenster nach innen auf 0,03 m.
     # Richtig und zu klein: harte Pruefung. Modell 0,10 m zu GROSS: BEKANNTE SCHWAECHE (Fotokante liegt hinter der halben Kantenteilung -> n 0,
     # kein Urteil); Kantenmuster-Versuch (Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md, 'Ursache Mitwandern') verworfen.

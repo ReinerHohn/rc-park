@@ -14,7 +14,10 @@ tests/synth_realismus.py Runde 4) mit Mehrteil-Fassade (>= 5 Zonen je Foto, dami
 ANNAHME: Gute-Foto-Wahl synthetisch ueber px_je_m (naechste 3 von 5 Standpunkten -9..9 m, 0/+-24 Grad = 3 Blickrichtungen wie MIN_RICHTUNGEN).
 Aufruf: tools/py tests/schleife_vorhersage.py [--echt <ein.json>...] [--aus J]
   ein.json = {"ref": mess_V3.json, "ein": mess_EIN.json, "wahrheit": EIN.stl.json, "teile_ref": dir, "teile_ein": dir}  (Teile-Ordner fuer 'unveraendert')
-Ohne --echt: nur Synthetik (Punktzahl je Variante)."""
+Ohne --echt: nur Synthetik (Punktzahl je Variante).
+03.12.2026 EINPFLANZ-TEST FAIR: Urteilsvarianten 'aussen'/'aussen_roh' (Richtungsurteil nur aus Silhouettenpunkten, kante_signiert d_m_aussen);
+Messvariante Kappung: SCHLEIFE_KAPPUNG=an,weich,aus misst die Synthetik je RCPARK_KAPPUNG neu (Namen 'kappung_<k>|<urteil>'), echt Feld "kappung" in
+ein.json (Messung mit dieser Kappung); Zonen mit Umriss-Besitzerwechsel (wahrheit[z].umriss.anteil < UMRISS_MIN) zaehlen echt nicht."""
 import sys, os, json, hashlib, contextlib
 import numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); sys.path.insert(0, os.path.join(H, "..", "tools"))
@@ -47,7 +50,15 @@ VARIANTEN = {
     # 03.12.: Streifenverdacht punktweise statt ganze Richtung verwerfen (echte nahe Fotos 0,6-0,98 Anteil) - braucht Messung mit d_m_frei/d_m_roh
     "streifen_punktweise": {"KS.RICHTUNG_FELD": "d_m_frei"},
     "ohne_streifenpruefung": {"KS.RICHTUNG_FELD": "d_m_roh"},
+    # 03.12. EINPFLANZ-TEST FAIR: Richtungsurteil nur aus der Silhouette (Aussenrandpunkte); echt mischte je_richtung Innenkanten (rundes Dach innen
+    # gegenlaeufig +0,07..+0,09 gegen aussen -0,09 m) - eine Radius-/Hoehenaenderung ist an der Silhouette definiert. Braucht Messung mit d_m_aussen.
+    "aussen": {"KS.RICHTUNG_FELD": "d_m_aussen"},
+    "aussen_roh": {"KS.RICHTUNG_FELD": "d_m_aussen_roh"},
 }
+# 03.12. MESSVARIANTEN (wirken nur bei Neumessung): RCPARK_KAPPUNG an/weich/aus (kante_signiert.modell_grenzen). SCHLEIFE_KAPPUNG=an,aus misst die Synthetik
+# je Kappung neu; Variantenname 'kappung_<k>|<urteil>' (an = alter Name). Echt: Feld "kappung" in der --echt-Konfiguration (Messung mit dieser Kappung).
+def _mess_namen(k, v):
+    return v if k == "an" else f"kappung_{k}|{v}"
 
 
 @contextlib.contextmanager
@@ -140,15 +151,18 @@ TEXTUR = dict(S.STEIN, fuge_dunkel=20.0)   # 03.12.: Fugen-Eichung (Streifenante
 SYNTH_FAELLE = [{"band": +0.10, "vorbau": -0.10}, {"uhr": +0.10, "aufsatz": -0.10}, {"kasten": -0.10, "pfeiler_l": +0.10}]
 
 
-def synth_punkte(seeds=(0, 1)):
-    daten = [synth_teile(e, welt_seed=s) for s in seeds for e in SYNTH_FAELLE]
+def synth_punkte(seeds=(0, 1), kappungen=None):
     out = {}
-    for v in VARIANTEN:
-        tr = ne = fa = nk = 0
-        with variante(v) as null:
-            for ref, ein, wahr, unv in daten:
-                b = bewerten(urteile(ref, null), urteile(ein, null), wahr, unv); tr += b["treffer"]; ne += b["n_ein"]; fa += b["falsch"]; nk += b["n_kontrolle"]
-        out[v] = dict(treffer=tr, n_ein=ne, falsch=fa, n_kontrolle=nk, punkte=round(tr / max(ne, 1) - fa / max(nk, 1), 4))
+    for k in (kappungen or os.environ.get("SCHLEIFE_KAPPUNG", "an").split(",")):
+        k0 = KS.KAPPUNG; KS.KAPPUNG = k
+        try: daten = [synth_teile(e, welt_seed=s) for s in seeds for e in SYNTH_FAELLE]
+        finally: KS.KAPPUNG = k0
+        for v in VARIANTEN:
+            tr = ne = fa = nk = 0
+            with variante(v) as null:
+                for ref, ein, wahr, unv in daten:
+                    b = bewerten(urteile(ref, null), urteile(ein, null), wahr, unv); tr += b["treffer"]; ne += b["n_ein"]; fa += b["falsch"]; nk += b["n_kontrolle"]
+            out[_mess_namen(k, v)] = dict(treffer=tr, n_ein=ne, falsch=fa, n_kontrolle=nk, punkte=round(tr / max(ne, 1) - fa / max(nk, 1), 4))
     return out
 
 
@@ -159,13 +173,18 @@ def _sha(p):
 
 def echt_punkte(cfg):
     ref = json.load(open(cfg["ref"]))["teile"]; ein = json.load(open(cfg["ein"]))["teile"]
-    W = json.load(open(cfg["wahrheit"]))["wahrheit"]; wahr = {z: w["erwartet"] for z, w in W.items() if z in ein}
-    unv = [z for z in ein if z not in W and "~" not in z and z in ref
+    W = json.load(open(cfg["wahrheit"]))["wahrheit"]
+    # 03.12. Umriss-Besitzer (schleife_einpflanzen.umriss_anteil): Zone, deren eingepflanztes Teil seinen Aussenrand verliert, ist weder Treffer- noch Kontrollzone
+    import schleife_einpflanzen as SE
+    weg = [z for z, w in W.items() if (w.get("umriss") or {}).get("anteil", 1.0) < SE.UMRISS_MIN]
+    if weg: print(f"  echt: Umriss-Besitzer gewechselt, nicht gewertet: {weg}")
+    wahr = {z: w["erwartet"] for z, w in W.items() if z in ein and z not in weg}
+    unv = [z for z in ein if z not in W and z.split("~")[0] not in weg and "~" not in z and z in ref
            and _sha(os.path.join(cfg["teile_ref"], z + ".stl")) == _sha(os.path.join(cfg["teile_ein"], z + ".stl")) is not None]
     out = {}
     for v in VARIANTEN:
         with variante(v) as null:
-            out[v] = bewerten(urteile(ref, null), urteile(ein, null), wahr, unv)
+            out[_mess_namen(cfg.get("kappung", "an"), v)] = bewerten(urteile(ref, null), urteile(ein, null), wahr, unv)
     return out, unv
 
 
@@ -188,7 +207,7 @@ def main(argv):
             E.setdefault(v, []).append(d["punkte"])
             print(f"    {v:22s}: Treffer {d['treffer']}/{d['n_ein']} {d['treffer_zonen']} Falsch {d['falsch']}/{d['n_kontrolle']} {d['falsch_zonen']} nicht wertbar {d['nicht_wertbar']} -> {d['punkte']}")
     if E:
-        vs = list(VARIANTEN); a = [sy[v]["punkte"] for v in vs]; b = [float(np.mean(E[v])) for v in vs]
+        vs = [v for v in sy if v in E]; a = [sy[v]["punkte"] for v in vs]; b = [float(np.mean(E[v])) for v in vs]   # nur in beiden Welten gemessene Varianten
         rho = spearman(a, b); bericht["rangkorrelation"] = rho
         print(f"RANGKORRELATION Synthetik/Realitaet ueber {len(vs)} Varianten: {rho} (Ziel >= 0,8)")
     if aus: json.dump(bericht, open(aus, "w"), indent=1, default=lambda o: sorted(o) if isinstance(o, set) else str(o))
