@@ -618,3 +618,8 @@ Ursache NICHT die Messung - der Generator liest d_aussen fuer den Vektor-Koerper
 und Basis messen gleich (Umriss je Foto identisch). Folge: Parameter-Kandidat muss vektor/ra sein (bauteil_korrektur.parameter_kandidaten), nicht d_aussen.
 Pruefsatz neu beurteilt (pruefsatz_varianten_wt.py, PRUEFSATZ_REPO = Zweig): r12 10/11, 2/245 falsch; Kombi 9/11, 1/242 falsch = unveraendert - die
 Pod-Messungen enthalten noch kein je_kante; Wirkung auf den Pruefsatz erst mit einer Neumessung RCPARK_BAUART_KANTEN=an (offen).
+
+## Uhr-Radius in der Rueckrechnung (04.12. 01:00)
+- Ursache "Uhr d_aussen unmessbar" (Agent Kantenwahl): der Generator baut die Vektor-Uhr aus vektor.ra/ri, d_aussen schneidet nur die Scheibe -> Probe/Basis je Foto gleich. Fix: ra/ri als Querschnitt-Parameter (`tools/bauteil_korrektur.py` FAMILIEN, test_bauteil_korrektur 1b alt rot / neu gruen).
+- Echt Schwabentor lokal mit Fotowahl + Bauart-Kanten (Log `/media/oem/rcdaten/tmp/rueckrechnung_0312/logs/kette_uhr_ra.log`): ra jetzt "messbar" n 4, Korrektur +0,023 m bei SE 0,016 m -> kein Endwert (SE > 8,5 mm). Richtung passt zur Suche vom Foto aus (d 5,104 -> ra 2,552 = +0,029). Offen: nur 4 von 8 Fotos mit Paar, Nullniveau 0 - warum (naechste Messung: je Foto Grund).
+
