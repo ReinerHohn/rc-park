@@ -1953,6 +1953,12 @@
    "beleg": "ANNAHME 29.11.: zwei Blicke mit < 20 Grad Azimut-Abstand sehen dieselbe Seite der Kante (praktisch gleiche Silhouette); sollte aus der Silhouettenaenderung je Blickwinkel folgen",
    "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): Befunde je Bauteil, gepaarte Variantenwahl, Merge-Sperre nur ueber 'verschlechtert'"
   },
+  "tools/rueckprojektion.py:GROB_FEIN_MIN": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "03.12.2026 Grobkanten-Faehigkeit (Kombi-Pod: V3-Uhr 'fehlt'): Median mk_px/mkf_px ueber die guten Fotos (Grob- zu Feinkantenpixel des MODELLS in derselben Zone). Grobe Linien werden aus der Arbeitsaufloesung hochgerechnet und sind breiter als die 1-px-Feinkanten: jede grob sichtbare Struktur gibt > 1, flaches Relief < 1. Gemessen echt (r12 + Kombi, V3 + 1129a): 3D-Zonen 1,9-9,7, flaches Relief (Uhr, Ortsteine, Gesims) 0,08-0,95; Synthetik tools/test_grob_fehlt_relief.py: Kaesten 0,6 m 2,98-3,99, Uhr mit 4-cm-Ziffern 0,31",
+   "wirkung": "Urteil der einen Rueckprojektion (tools/rueckprojektion.py): grobes 'fehlt' nur in grob-faehigen Zonen, sonst Feinmessung (fehlt_fein) oder kein Urteil mit Grund"
+  },
   "tools/rueckprojektion.py:DRUCK_MIN_M": {
    "klasse": "A",
    "wert": 0.0696,
