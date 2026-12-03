@@ -73,7 +73,10 @@ def bewerten(ref, ein, wahr, unveraendert):
 
 # ---- Synthetik: Mehrteil-Fassade ----
 Z0 = 10.0
-STAND = (0.0, -4.5, 4.5, -9.0, 9.0)
+STAND = (0.0, -4.5, 4.5, -9.0, 9.0)      # Runde 5: 5 Standpunkte auf einer Linie (gute Fotos 3)
+# 03.12. Runde 7: echt hat jede Zone im Median 20 Fotos (gute 10, V3 15 Gruppen-Zonen); mit 5 Fotos fehlen nach dem Streifenverdacht die 3 guten Fotos je
+# Richtung -> Treffer 2/11 statt echt 10/11. BOGEN: (Winkel Grad, Abstand m) um die Fassadenmitte, Reihenfolge = Gleichstand-Rang der Gute-Foto-Wahl.
+BOGEN = ((0, 10), (-25, 10), (25, 10), (-12, 10), (12, 10), (-38, 10), (38, 10), (-30, 14), (-5, 14), (20, 14), (32, 14), (-18, 14))
 
 
 def fassade():
@@ -99,10 +102,15 @@ def einpflanzen(polys, teil, d):
     return out
 
 
+def _standorte():
+    if os.environ.get("SCHLEIFE_STAND") == "linie": return [(X, 0.0, 0.0) for X in STAND]
+    return [(d * np.sin(np.radians(w)), 0.0, Z0 - d * np.cos(np.radians(w))) for w, d in BOGEN]
+
+
 def _messen(foto_p, modell_p, teile, pose_grad, seed0):
     T = {t: {} for t in teile}
-    for i, X in enumerate(STAND):
-        kam = S.Kamera(C=(X, 0.0, 0.0), ziel=(0.0, 0.4, Z0)); b = np.array([0.0, 0.4, Z0]) - kam.C; b /= np.linalg.norm(b)
+    for i, C in enumerate(_standorte()):
+        kam = S.Kamera(C=C, ziel=(0.0, 0.4, Z0)); b = np.array([0.0, 0.4, Z0]) - kam.C; b /= np.linalg.norm(b)
         for t in teile:
             g = S.messen(foto_p, modell_p, kam, t, seed=seed0 + i, pose_grad=pose_grad)
             if g: g = dict(g, schaerfe=1.0)                    # alle gleich scharf -> Gute-Foto-Wahl nach Naehe (px_je_m), Gleichstand nach Reihenfolge STAND
@@ -113,7 +121,10 @@ def _messen(foto_p, modell_p, teile, pose_grad, seed0):
 def synth_teile(einpflanz, welt_seed=0, pose_grad=0.1, tol_m=0.02):
     """-> (teile_ref, teile_ein, wahr, unveraendert) in der geeichten Welt. einpflanz {teil: d_m}."""
     M = fassade(); teile = sorted({p["teil"] for p in M})
-    F = S.mit_textur(S.bautoleranz(M, tol_m, seed=welt_seed) if tol_m else M, textur=TEXTUR)
+    W = S.bautoleranz(M, tol_m, seed=welt_seed) if tol_m else M
+    n_det = int(os.environ.get("SCHLEIFE_DETAIL", "0"))     # 03.12. Runde 8: unmodellierte Kleinform in der Wahrheit (Stueck-Falschmeldungen echt 7, synth 0)
+    if n_det: W = S.unmodelliert(W, seed=welt_seed, n_je_teil=n_det)
+    F = S.mit_textur(W, textur=TEXTUR)
     E = M
     for t, d in einpflanz.items(): E = einpflanzen(E, t, d)
     ref = _messen(F, M, teile, pose_grad, 100 * welt_seed); ein = _messen(F, E, teile, pose_grad, 100 * welt_seed)

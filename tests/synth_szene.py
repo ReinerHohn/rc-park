@@ -167,6 +167,23 @@ def bautoleranz(polys, sigma_m, seed, nur=None):
     return out
 
 
+def unmodelliert(polys, seed, n_je_teil=4, tiefe=(0.02, 0.06), groesse=(0.06, 0.25), grau_d=12):
+    """03.12.2026 Realismus Runde 8: das echte Bauteil hat Kleinform, die das Modell NICHT hat (Profillippen, Bossen, Ornamentreste, 2-6 cm vor
+    der Teilflaeche, 6-25 cm gross) - an echten Fotos die Ursache der Stueck-Falschmeldungen (Pruefsatz: Laterne/Traufkasten/Ortsteine/Uhr,
+    Stueckurteil 7 falsch, Synthetik mit glatten Quadern 0). Je Teil n Kloetzchen an zufaelliger Stelle des Teilrands (halb ueber den Rand
+    hinaus), gleicher Teilname (Textur passt), Seed fest. Nur fuer die WAHRHEIT (Fotos), nie fuers Modell."""
+    rng = np.random.default_rng(seed + 777); out = list(polys)
+    for t in sorted({p["teil"] for p in polys}):
+        P = np.concatenate([p["P"] for p in polys if p["teil"] == t]); g = int(np.median([p["grau"] for p in polys if p["teil"] == t]))
+        x0, y0, zf = P[:, 0].min(), P[:, 1].min(), P[:, 2].min(); x1, y1 = P[:, 0].max(), P[:, 1].max()
+        for _ in range(n_je_teil):
+            a, b = rng.uniform(*groesse, 2) / 2; tf = rng.uniform(*tiefe); seite = rng.integers(4)
+            if seite < 2: cx = rng.uniform(x0, x1); cy = (y0, y1)[seite]
+            else: cy = rng.uniform(y0, y1); cx = (x0, x1)[seite - 2]
+            out += quader_offen(cx - a, cx + a, cy - b, cy + b, zf - tf, zf, int(np.clip(g + rng.integers(-grau_d, grau_d + 1), 0, 255)), t, ohne=("hinten",))
+    return out
+
+
 def mit_textur(polys, textur=True, nur=None):
     """Kopie der Szene, Polygone (alle oder Teile in `nur`) mit Mauerwerk; Seed je Teilname, damit Nachbarflaechen eines Teils zusammenpassen."""
     out = []

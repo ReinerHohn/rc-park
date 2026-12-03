@@ -77,3 +77,15 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
 ## Grenzen
 - ANNAHME: V3 ist nicht fehlerfrei; die echten Kennzahlen sind eine Obergrenze der Stoerung (echte V3-Abweichungen stecken mit drin).
 - Eichung bisher nur an Schwabentor/V3 und 5 synthetischen Szenen; Kennzahlen nur p50/p90.
+
+## Runde 7 (03.12. nachts): Fotozahl wie echt (12 Standpunkte im Bogen)
+- Befund Lauf 2 (Fuge 20, 5 Standpunkte auf einer Linie): Treffer nur 2/11. Ursache: kein Richtungsurteil, weil je Richtung weniger als 3 gute Fotos ohne Streifenverdacht uebrig blieben. Echt hat jede Zone im Median 20 Fotos (gute 10).
+- Umbau `tests/schleife_vorhersage.py`: `BOGEN` mit 12 Standpunkten (10 m: 0, ±12, ±25, ±38 Grad; 14 m: 5 weitere). Die alte Linie gibt es weiter mit `SCHLEIFE_STAND=linie`.
+- Ergebnis: Treffer 4/12 statt 2/11. standard/null_je_richtung/form 0,306, stueck/ohne_null/stueck+null 0,333, druck_halb 0,308, druck_doppelt 0.
+- Diagnose Fall 1: Band und Vorbau haben je Richtung bei 3 der 6 guten Fotos `streifen_anteil` 0,5-0,9. Das ist echte 3D-Doppelkante (Unterseite des Vorsprungs plus Fugen) im Fenster ±0,15 m um die um 10 cm verschobene Modellkante, also kein Synthetikfehler.
+- Achtung Vergleich: Die echten 10/11 stammen aus dem Pruefsatz (bekannte Fehler in 4 Modellen), nicht aus dem Einpflanz-Test. Die echten Einpflanz-Zahlen kommen aus dem Nachtlauf.
+- Rangvergleich mit dem Pruefsatz: Echt ist stueck_befund am schlechtesten (7 Falschmeldungen, stueck+null 8), synthetisch am besten (0 falsch). Die Rangfolge laeuft also gegenlaeufig.
+
+## Runde 8 (03.12.): unmodellierte Kleinform in der Wahrheit
+- Hypothese: Echte Stueck-Falschmeldungen (Laterne, Traufkasten, Ortsteine, Uhr) kommen von Kleinform, die das Modell nicht hat. Glatte Synthetik-Quader zeigen sie nicht.
+- `tests/synth_szene.py unmodelliert()` legt je Teil n Kloetzchen (2-6 cm vor, 6-25 cm gross) halb ueber den Teilrand, nur in die Wahrheit. Schalter `SCHLEIFE_DETAIL=n`.
