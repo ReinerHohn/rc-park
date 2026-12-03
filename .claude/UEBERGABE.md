@@ -38,8 +38,8 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - worktree-agent-ae7607cc9db43139a – Ortsteine-Nachbarkante (gestoppt, ungeprüft) → in Agent Kantenwahl eingeflossen.
 
 ## Nächste Schritte
-1. Agentenberichte abnehmen (siehe „Läuft gerade“). Bei freiem Platz: Agent „Fotowahl-Altbestand umstellen“ starten – Auftrag fertig in `.claude/auftraege/fotowahl_altbestand.md`
-   (endmodell_tor, vordach_profil, oeffnung_bauart, dach_wandbild auf tools/fotowahl.py; kante_signiert/rueckprojektion erst nach Merge Kantenwahl).
+1. Kantenwahl GEMERGT (81176f3f3); Agent „Fotowahl-Altbestand“ läuft (Auftrag .claude/auftraege/fotowahl_altbestand.md). Nächster freier Platz: Agent „foto_suche nutzt bauart_kanten“
+   (Durchfahrt, Ausladung) – Auftrag fertig in `.claude/auftraege/foto_suche_bauart.md`. Job rcpark-rr-uhr_ra (Uhr vektor/ra, Log …/rueckrechnung_0312/logs/kette_uhr_ra.log) auswerten.
 2. Nach Merge Kantenwahl: echter Messlauf Rückrechnung/foto_suche am Schwabentor (5 Parameter, Ziel 5/5; Skript /media/oem/rcdaten/tmp/rueckrechnung_0312/kette_start.sh mit WT=/home/oem/git/rc-park).
 3. Stufe foto_suche baut Maße in die Massliste (nicht nur audit) → Kettenlauf → BAUWEISE + neben_*.jpg vs bestand/ (Bild zuerst, Nutzer schicken).
 4. Ausladung: Fotowahl braucht Schrägsichten (beide Kanten trianguliert); ggf. Fotoauftrag an den Nutzer (Skill foto-vor-ort).
