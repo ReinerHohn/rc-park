@@ -1,4 +1,4 @@
-# Werkzeuge: test (398)
+# Werkzeuge: test (402)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -122,6 +122,7 @@
 - `tools/test_gpu_gleichwertig.py` [-] test_gpu_gleichwertig.py - BEWEIS: Ist die GPU-Fassung von foto_diff gleichwertig zur CPU-Fassung? (2026-11-04, Nutzerauftrag)
 - `tools/test_gpu_knn.py` [-] test_gpu_knn.py - GPU-Nachbarsuche gleich CPU-KD-Baum? (min_abstand, naechster, ball_anzahl) auf Zufallsdaten und auf der echten Kaufhaus-Wolke. Exit 1 bei Abweichung. /media/oem/s
 - `tools/test_gpu_slot.py` [-] (kein Docstring)
+- `tools/test_gpu_wache_befund.py` [-] test_gpu_wache_befund.py - GPU-WACHE -> Befund (03.12.2026, Nutzer: "Ja, bau den Waechter ein"). 1 Meldung = kein Befund; 2 Meldungen derselben Stufe = Befund GPU-<stufe> PRIORITAE
 - `tools/test_gpu_wache_stufe.py` [-] Test GPU-Wache-Stufenzuordnung (KET40, 01.12.2026): die Wache darf eine 24-s-Stufe nicht fuer die Last der Minuten davor verantwortlich machen. Verwandt: tools/gpu_wache_stufe.py, 
 - `tools/test_grauzone_tor.py` [gen] test_grauzone_tor.py - BEWEIS des Grauzonen-Tors (Spec modelle/archiv/SPEC_GRAUZONE_TOR.md).
 - `tools/test_grenze.py` [-] test_grenze.py - Test tools/grenze.py (Grenzabstand, 25.11.2026). Faelle aus dem Befund (Testwerte, keine Objektmasse): 1 Konsole 0,1499999 gegen 0,15 bei Unsicherheit 0,01 -> UNEN
@@ -235,6 +236,7 @@
 - `tools/test_param_suche.py` [seg] test_param_suche.py - BEWEIS (bekannte Wahrheit) fuer param_suche.py (2026-11-04). Je Wahrheit w*: Generator mit <param> = w* -> Pruefbilder (Render mit der echten Kamera inkl. k1,
 - `tools/test_planer_schalter.py` [-] test_planer_schalter.py - Ablaufplaner/Fliessband STANDARD AN (01.12.2026, Nutzer: "Planer + Fliessband muessen in Kette 1201c standardmaessig laufen, abschalten nur per Variable")
 - `tools/test_platz_tor_ersetzt.py` [-] Test des Platztors der Kette (gesamtkette.platz_tor_rc, 24.11.2026): Tests ersetzen es per RCPARK_PLATZ_TOR=test_ersetzt, damit sie nicht am echten Plattenplatz haengen. Dieser Tes
+- `tools/test_pod_dateiliste.py` [-] test_pod_dateiliste.py - 03.12.2026 Befund Kaufhaus-Pod (zonen_fremd_0312): dateiliste.py lud <daten>/fassade/fassaden.json NICHT hoch. Die Datei steht im Frische-Schluessel von zo
 - `tools/test_pod_dreiervergleich.sh` [sh] test_pod_dreiervergleich.sh - tools/pod_dreiervergleich.sh OHNE echten Pod (falsches runpodctl per RPC=..., < 30 s, kein Netz, kein Geld): A  erste GPU ohne Bestand (create 400) ->
 - `tools/test_pose_vertrauen.py` [-] Synthetischer Test fuer pose_vertrauen.py: /media/oem/scan/venv-colmap/bin/python -I tools/test_pose_vertrauen.py
 - `tools/test_profil_diff.py` [-] Beweis profil_diff: synthetische Wand + 2 Erker; Modell = Wahrheit -> 0 Abweichungen; rechter Erker um 0,8 m verschoben -> Abweichung erkannt (Exit-Logik, nicht Zufall).
@@ -257,6 +259,7 @@
 - `tools/test_relief_vorbau_parallaxe.py` [-] test_relief_vorbau_parallaxe.py - rote Probe fuer putz_wandbild.relief_vorbau_flach (25.11.2026, Lauf 1122zf neben_detail_vorbau_f00: Wand hinter der Holzgalerie wellig mit Brocken
 - `tools/test_repo_pfad.py` [-] test_repo_pfad.py - pfade.repo_pfad (22.11.2026): Schnelltest im git-Worktree liest fehlende unversionierte Eingaben (daten/<obj>/fotos, modelle/stl/*.stl) NUR LESEND aus dem Haupt
 - `tools/test_rueckprojektion.py` [-] Fester Test (~3 s, ohne GPU) fuer tools/rueckprojektion.py - DIE EINE Foto-Rueckprojektion je Bauteil (29.11.2026, Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md, Nutzer
+- `tools/test_rueckrechnung.py` [-] test_rueckrechnung.py - rote Proben fuer tools/rueckrechnung.py (Rueckrechnung baut Mass, 03.12.2026). Synthetisch, CPU, < 2 s, im Schnelltest.
 - `tools/test_rumpf_wolke.py` [gen] test_rumpf_wolke.py - synthetischer Beweis fuer bauteil_rumpf_wolke (bekanntes Haus: Quader + Satteldach, gedreht 15 Grad; Rauschen 3 cm, Ausreisser, Luecken, Sims; Szenario A = al
 - `tools/test_rund_achse_unabhaengig.py` [seg] test_rund_achse_unabhaengig.py - Rundkoerper-ACHSE unabhaengig vom Vormodell + Haube robust gegen kleine Achsfehler (25.11.2026).
 - `tools/test_rund_aus_umriss.py` [seg] test_rund_aus_umriss.py - fester synthetischer Test fuer tools/rund_aus_umriss.py (21.11.2026). Zylinder r 1,50 m (Mitte 0,3 / -0,2) mit Steinfugen-Textur vor gestreiftem Hintergru
@@ -393,6 +396,7 @@
 - `tools/test_zonen_kameras.py` [seg] test_zonen_kameras.py [--alt] - synthetischer Test KAMERAWAHL JE ZONE (25.11.2026, Befund Galerie 1122zd: Pfosten kurz, Vordach schief, Vorbau-Ebene mit der Haelfte der Kantenpunkt
 - `tools/test_zonen_nachfuellen.py` [seg] test_zonen_nachfuellen.py [--alt] - synthetischer Test NACHFUELLEN der Kamerawahl je Zone (28.11.2026, Befund Kette 1128g: Bestand-Tor ROT, EINGANG f02_wand:kantenpunkte 50153 -> 2
 - `tools/test_zonen_namen.py` [-] test_zonen_namen.py - Fehlerklasse 'gleicher Zonenname, anderes Bauteil' (29.11.2026, fenster_f03 im dreiervergleich = Schlitzfenster z 10,8-12,2, neben_detail_fenster_f03 des Teil
+- `tools/test_zonen_rueckfall.py` [gen] test_zonen_rueckfall.py - ZONENABLEITUNG HAENGT STILL AN KETTENAUSGABEN (Befund Nachtlauf 02./03.12.2026, Schleife Synthetik<->Realitaet).
 - `tools/test_zonen_verworfen.py` [-] Test: verworfene Erkennungen sind keine Bauteil-Zonen (befundliste.bauteil_zonen -> neben_details, befundliste).
 - `tools/test_zusatzfotos_kameras.py` [-] Test zusatzfotos_registrieren.kamera_gruppen: Gruppen aus Format UND Zoomklasse, f/k1/cy aus Parameter-JSON (f in Bildpixeln = f_orig*skala), Hauptpunkt auf das UNGECROPPTE Origina
 - `tools/test_zusatzfotos_lightglue.py` [-] Test zusatzfotos_lightglue.py: Stufen/Argumente vorhanden, Modul ohne torch/pycolmap importierbar, GPU-Werkzeugliste enthaelt es; bei vorhandenem Ergebnis (kaufhaus_handy/lg) Plaus

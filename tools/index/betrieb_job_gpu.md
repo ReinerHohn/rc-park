@@ -1,4 +1,4 @@
-# Werkzeuge: betrieb_job_gpu (59)
+# Werkzeuge: betrieb_job_gpu (60)
 - `tools/aufraeumen_2026-11-10.sh` [sh] Aufraeumen Root-Platte 10.11.2026 (vom Koordinator geprueft, Ausfuehren durch den Nutzer: Loeschen nur per Nutzer-Skript). Aufruf im eigenen Terminal:  sudo bash tools/aufraeumen_2
 - `tools/aufraeumen_datenplatte.sh` [sh] aufraeumen_datenplatte.sh - gibt Platz auf /media/oem/scan frei, OHNE Ergebnisse zu loeschen (Stand 2026-11-03, Platte 99 % voll). Loescht NUR regenerierbare Zwischenprodukte der d
 - `tools/backup_rcdaten.sh` [sh] backup_rcdaten.sh ZIEL [--los] [--pruefen] [--spiegeln] [--nur rcdaten|daten|repo]       (18.11.2026, Nutzerauftrag "Backup vorbereiten") Sichert ALLES, was nach dem Umzug nur noch
@@ -23,6 +23,7 @@
 - `tools/gpu_sample.py` [seg] gpu_sample.py - Oberflaechenpunkte aus einem Dreiecksnetz ziehen, Rechenarbeit auf der GPU, Ergebnis wie trimesh.sample.sample_surface.
 - `tools/gpu_takt_testen.sh` [sh] gpu_takt_testen.sh - bringt Takt-Sperre der GPU (nvidia-smi -lgc) am ECHTEN Job etwas? Misst waehrend ein PatchMatch-Job laeuft (z. B. rcpark-video_dicht, Log mit Zeilen 'Iteration
 - `tools/gpu_wache.sh` [sh] gpu_wache.sh NAME LOG - waehrend Job rcpark-NAME laeuft: alle 60 s CPU-Last (cgroup cpu.stat) und GPU-Nutzung (nvidia-smi compute-apps) pruefen. > 4 Kerne im Mittel UND kein Prozes
+- `tools/gpu_wache_befund.py` [-] gpu_wache_befund.py - aus wiederholten GPU-WACHE-Warnungen einen GPU-Befund mit hoechster Prioritaet machen (03.12.2026).
 - `tools/gpu_wache_stufe.py` [-] gpu_wache_stufe.py - welche Kettenstufe laeuft GERADE? (fuer tools/gpu_wache.sh) Lehre 01.12.2026 (KET40): Die GPU-Wache meldete nach 2 Minuten CPU-Last ohne GPU, und der Stop-Hook
 - `tools/hardcode_finden.py` [-] hardcode_finden.py - GENERISCH: feste Zahlen im Generator finden, die nicht aus Daten kommen (Spezialcode-Audit, automatisch und wiederholbar).
 - `tools/hp_wmi_installieren.sh` [sh] hp_wmi_installieren.sh - hp-wmi-Treiber mit Board 8C77 (OMEN 16-wf1xxx) bauen, fuer Secure Boot signieren und laden. Ziel: Linux bekommt das Plattformprofil (/sys/class/platform-pr

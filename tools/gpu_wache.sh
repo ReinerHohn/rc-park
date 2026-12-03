@@ -20,7 +20,11 @@ while systemctl --user is-active --quiet "$U"; do
   [ "$stufe" = "$stufe_alt" ] || schlecht=0; stufe_alt="$stufe"
   if [ "$kerne" -gt 4 ] && [ "$gpu" = 0 ]; then schlecht=$((schlecht + 1)); else schlecht=0; fi
   if [ "$schlecht" -ge 2 ] && [ "$gemeldet" = 0 ]; then
-    M="$(date +%FT%T) WARNUNG GPU-WACHE: $U stufe=$stufe rechnet auf ${kerne} CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nutzerregel), Job pruefen"
+    # 03.12.2026: Werkzeug = erstes .py/.sh-Skript eines Job-Prozesses (Schluessel, wenn keine Kettenstufe bekannt)
+    wz=$(for p in $(cat "$D/cgroup.procs" 2>/dev/null); do tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -o '[^/ ]*\.\(py\|sh\)' | grep -v '^gpu_wache\|^job_start\|^speicher' | head -1; done | sort | uniq -c | sort -rn | awk 'NR==1{print $2}')
+    M="$(date +%FT%T) WARNUNG GPU-WACHE: $U stufe=$stufe werkzeug=${wz:--} rechnet auf ${kerne} CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nutzerregel), Job pruefen"
     echo "$M" >> "$LOG"; echo "$M" >> "$WL"; gemeldet=1
+    # 03.12.2026 (Nutzer: "Ja, bau den Waechter ein"): zweite Meldung desselben Schluessels -> GPU-Befund PRIORITAET 1 in tools/befunde_status.json
+    python3 -I "$HIER/gpu_wache_befund.py" "$WL" >> "$LOG" 2>&1
   fi
 done
