@@ -677,6 +677,16 @@
    "verlauf": [
     "2026-12-03T21:14+01:00 offen->gebaut d40a0e01b: OPENBLAS 1 Faden, CPU 800->73 s, GPU-Mittel 6->63 %, Wand 85->82 s (Rest I/O, cv2.circle), JSON gleich"
    ]
+  },
+  {
+   "id": "KET54",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Kurzkette 1204a (Commit e679133b5, nur Generator): fenster_tuer_f04 F1 0.756->0.579 (+ fenster_tuer_f04_3); schon in Kurzkette 02.12. 09:12 (212cd2144) 0.587 - nicht von 03./04.12.; TOR24-Fix nur teilweise (0.275->0.58). Bild kurz_20261204_003649/repo/modelle/schwabentor-1122/audit/neben_detail_fenster_tuer_f04.jpg: Gewaende/Rahmen nur teilweise",
+   "erstellt": "2026-12-04T00:41+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
