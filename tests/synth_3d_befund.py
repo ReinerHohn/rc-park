@@ -6,8 +6,10 @@ Faelle (Aufruf: python synth_3d_befund.py [M1 V1 L1 G1 B1]):
   L1 Laibungstiefe: Fenster 1,2 x 1,6 m, Laibung wahr 0,35 m, Modell 0,25/0,35/0,45 m, 5 Standpunkte
   G1 Gewaende: Rahmen 0,15 m breit, wahr 0,10 m vor der Wand, Modell 0,05/0,10/0,15 m, 5 Standpunkte
   B1 Fensterbogen: Foto Rundbogen, Modell Rundbogen (richtig) / gerader Sturz in Kaempferhoehe bzw. Scheitelhoehe (falsch)
-  W1 Wirkprobe-Eichung: Gewaende-Ausladung und Laibungstiefe aus Modell und Modell+delta (kante_signiert.wirkprobe_schaetzung)"""
-import sys, os, numpy as np
+  W1 Wirkprobe-Eichung: Gewaende-Ausladung und Laibungstiefe aus Modell und Modell+delta (kante_signiert.wirkprobe_schaetzung)
+  R1 Rueckrechnung baut Mass (03.12.): Schleife tools/rueckrechnung.schleife an Gewaende-Ausladung, Laibungstiefe (Knick), Bandhoehe, Rundturm-Radius,
+     falscher/richtiger Start, Lagefehler 0,1 Grad + f-Rauschen 1,2 % je Foto; kontrastarme Welt -> 'kein Urteil' ohne Wanderung"""
+import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 import synth_szene as S
@@ -69,7 +71,7 @@ def fall_V1():
 LOCH = (-0.6, 0.6, -1.0, 0.6)
 
 
-def fenster(t, gewaende=0.0, gb=0.15, bogen=0, sturz=None):
+def fenster(t, gewaende=0.0, gb=0.15, bogen=0, sturz=None, grau_gew=200):
     lx0, lx1, ly0, ly1 = LOCH
     P = S.wand_mit_loch(-3, 3, -2.5, 3, Z0, LOCH if sturz is None else (lx0, lx1, ly0, sturz), 170, "wand", n_bogen=bogen)
     top = (ly1 + (lx1 - lx0) / 2) if bogen else (ly1 if sturz is None else sturz)
@@ -78,7 +80,7 @@ def fenster(t, gewaende=0.0, gb=0.15, bogen=0, sturz=None):
     if gewaende:   # Rahmen gb breit um das Loch, gewaende m vor der Wand: 4 Leisten als offene Quader
         z = Z0 - gewaende
         for (a, b, c, d) in ((lx0 - gb, lx0, ly0 - gb, top + gb), (lx1, lx1 + gb, ly0 - gb, top + gb), (lx0, lx1, ly0 - gb, ly0), (lx0, lx1, top, top + gb)):
-            P += S.quader_offen(a, b, c, d, z, Z0, 200, "gewaende", ohne=("hinten",))
+            P += S.quader_offen(a, b, c, d, z, Z0, grau_gew, "gewaende", ohne=("hinten",))
     return P
 
 
@@ -182,6 +184,76 @@ def fall_T1():
                         je[f"f{i}"] = S.messen(fp, mod, kam, f"band{int(h)}", seed=i, pose_grad=pg, f_rel=fr, ziel_abstand=dz)
                     u = KS.urteil(je); zeile.append(f"{int(h)}m:{u.get('urteil')}" + (f" {u.get('d_m')}" if u.get('d_m') is not None else ""))
                 print(f"  {kl} Modell {ml:7s} {fl:30s}: " + " | ".join(zeile))
+
+
+# ---- R1: Rueckrechnung baut Mass (03.12.2026) ----
+def band_szene(H, grau_band=200, grau_wand=150, aus=0.25):
+    """Wand + vorstehendes Band (aus m vor der Wand), Unterkante y 0,5, Hoehe H [m] = gesuchtes Mass."""
+    P = [S.poly([(-4, -2, Z0), (4, -2, Z0), (4, 4, Z0), (-4, 4, Z0)], grau_wand, "wand")]
+    return P + S.quader_offen(-2.0, 2.0, 0.5, 0.5 + H, Z0 - aus, Z0, grau_band, "band", ohne=("hinten",))
+
+
+def turm_szene(R, grau=200, cz=Z0 + 2.0, y0=-2.0, y1=4.0, n=96):
+    """Rundturm (Zylinder aus n senkrechten Facetten, Radius R [m] = gesuchtes Mass, Achse x 0 / z cz) vor leerem Hintergrund."""
+    a = np.linspace(0, 2 * np.pi, n + 1)
+    return [S.poly([(R * np.sin(a[i]), y0, cz - R * np.cos(a[i])), (R * np.sin(a[i + 1]), y0, cz - R * np.cos(a[i + 1])),
+                    (R * np.sin(a[i + 1]), y1, cz - R * np.cos(a[i + 1])), (R * np.sin(a[i]), y1, cz - R * np.cos(a[i]))], grau, "turm") for i in range(n)]
+
+
+R1_ST5 = (-4.0, -2.0, 0.0, 2.0, 4.0)                                   # wie W1/W2 (bis 22 Grad)
+R1_ST9 = (-7.0, -5.25, -3.5, -1.75, 0.0, 1.75, 3.5, 5.25, 7.0)           # 9 Fotos bis 35 Grad (echte Zonen: 8 Fotos je Zone, dreiervergleich --fotos 8)
+R1_FAELLE = {   # name: (foto-szene, modell(p), teil, referenzteil (Nullniveau, unveraendert durch p), wahr, starts, delta, ziel, knick, grenzen)
+    "Gewaende-Ausladung": (lambda: fenster(0.35, gewaende=0.10), lambda g: fenster(0.35, gewaende=g), "gewaende", "wand", 0.10, (0.04, 0.16, 0.10), 0.05, (0.0, 0.0, Z0), False, (0.005, None)),
+    "Laibungstiefe (Knick)": (lambda: fenster(0.35), lambda t: fenster(t), "glas", "wand", 0.35, (0.20, 0.50, 0.35), 0.05, (0.0, 0.0, Z0), True, (0.02, None)),
+    "Bandhoehe": (lambda: band_szene(0.60), lambda h: band_szene(h), "band", "wand", 0.60, (0.45, 0.75, 0.60), 0.05, (0.0, 0.8, Z0), False, (0.05, None)),
+    "Rundturm-Radius": (lambda: turm_szene(2.0), lambda r: turm_szene(r), "turm", None, 2.0, (1.85, 2.15, 2.0, 1.75), 0.05, (0.0, 1.0, Z0 + 2.0), False, (0.2, None)),
+    "kontrastarm Band 152/150": (lambda: band_szene(0.60, grau_band=152), lambda h: band_szene(h, grau_band=152), "band", "wand", 0.60, (0.45, 0.60), 0.05, (0.0, 0.8, Z0), False, (0.05, None)),
+    "kontrastarm Gewaende 172/170": (lambda: fenster(0.35, gewaende=0.10, grau_gew=172), lambda g: fenster(0.35, gewaende=g, grau_gew=172), "gewaende", "wand", 0.10, (0.04, 0.10), 0.05, (0.0, 0.0, Z0), False, (0.005, None)),
+}
+
+
+def r1_lauf(name, pose_grad=0.1, f_rel=0.012, staende=R1_ST9, null=True, schritte=None):
+    """Ein R1-Fall: Fotos einmal je Standpunkt (Lagefehler pose_grad, Seed fest), Modellkamera mit f-Fehler f_rel je Foto (wie SfM ausgeglichen);
+    null: Nullniveau je Foto/Richtung aus dem Referenzteil (rueckrechnung.paare_mit_null). -> Zeilen"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+    import rueckrechnung as RR
+    foto_fn, mod_fn, teil, ref, wahr, starts, delta, ziel, knick, (lo, hi) = R1_FAELLE[name]
+    fp = foto_fn(); kams = [S.Kamera(C=(X, 0.0, 0.0), ziel=ziel) for X in staende]; dz = float(np.linalg.norm(np.asarray(ziel)))
+    G = [S.foto_entzerrt(fp, k, seed=i, pose_grad=pose_grad) for i, k in enumerate(kams)]
+    cache = {}
+
+    def m1(p, i, t=teil, kn=knick):
+        key = (round(p, 6), i, t)
+        if key not in cache: cache[key] = S.messen(fp, mod_fn(p), kams[i], t, seed=i, g=G[i], knick=kn, f_rel=f_rel, ziel_abstand=dz)
+        return cache[key]
+
+    def mess(p, d):
+        nl = {f"f{i}": RR.null_aus_messung(m1(p, i, ref, False)) for i in range(len(kams))} if (null and ref) else None
+        return RR.wirkprobe({f"f{i}": (m1(p, i), m1(p + d, i)) for i in range(len(kams))}, d, null=nl)
+    out = []
+    for p0 in starts:
+        r = RR.schleife(mess, p0, delta, unten=lo, oben=hi, **({"schritte": schritte} if schritte else {}))
+        out.append(dict(fall=name, wahr=wahr, start=p0, status=r["status"], ende=r["p_end"], schritte=r["schritte"], weg=[w["p"] for w in r["weg"]],
+                        k=[w["korrektur_m"] for w in r["weg"]], se=[w["se_m"] for w in r["weg"]], fehler_cm=round(100 * (r["p_end"] - wahr), 2),
+                        fotos=len(kams), null=bool(null and ref), grund=r["grund"]))
+    return out
+
+
+def fall_R1():
+    """Varianten per Umgebung: R1_FOTOS=9|5 (Standard 9), R1_NULL=1|0 (Standard 1), R1_NUR=Teilname,..., R1_JSON=Datei."""
+    st = R1_ST5 if os.environ.get("R1_FOTOS") == "5" else R1_ST9; nl = os.environ.get("R1_NULL", "1") == "1"
+    print(f"R1 Rueckrechnung baut Mass (tools/rueckrechnung.schleife; Lagefehler 0,1 Grad + f-Rauschen 1,2 % je Foto, {len(st)} Standpunkte, "
+          f"Nullniveau {'an' if nl else 'aus'}, Abbruch |k| < 2 SE mit SE <= {__import__('rueckrechnung').SE_MAX_M} m)")
+    faelle = [f for f in R1_FAELLE if not os.environ.get("R1_NUR") or any(t in f for t in os.environ["R1_NUR"].split(","))]
+    alle = []
+    for name in faelle:
+        for z in r1_lauf(name, staende=st, null=nl):
+            alle.append(z)
+            print(f"  {z['fall']:30s} wahr {z['wahr']:.3f} Start {z['start']:.3f} -> {z['status']:22s} Ende {z['ende']:.4f} ({z['fehler_cm']:+.2f} cm) "
+                  f"Schritte {z['schritte']} Weg {z['weg']} k {z['k']} SE {z['se']}", flush=True)
+    if os.environ.get("R1_JSON"): json.dump(alle, open(os.environ["R1_JSON"], "w"), indent=1)
+    return alle
+
 
 
 if __name__ == "__main__":

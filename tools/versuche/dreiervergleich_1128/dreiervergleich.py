@@ -298,6 +298,8 @@ def main(argv=None):
                     "(Vorbereitung Einpflanz-Test am Teil: tests/schleife_einpflanzen.py --teile_ref <aus>/teile/<ref>, ohne GPU)")
     ap.add_argument("--zonen_daten", help="Datenordner mit fassade/fassaden.json fuer die Fotowahl der Modellzonen (Standard --daten; Stand-Kopie: <stand>/daten)")
     ap.add_argument("--zonen_fest", action="store_true", help="03.12.2026: <aus>/zonen.json unveraendert verwenden (Pruefsatz/Einpflanztest = fester Test; sonst bildet die Frische-Regel Zonen aus dem heutigen Objektstand neu und verliert Pruefsatz-Zonen, kombi_0312: 6 von 12)")
+    ap.add_argument("--zonen_datei", help="03.12.2026 (tools/rueckrechnung.py): JSON {zonen: {name: {geo, fotos}}, quelle?} vom Aufrufer - Zonen + Fotosatz fest, "
+                    "keine Erkennung/kein Bestand (Massliste-Zone eines Parameters). Ohne: bitgleich wie bisher")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od); a._objekt = objekt
     if a.stoermaske is None: a.stoermaske = __import__("stoer_sicht").modus()
@@ -316,6 +318,9 @@ def main(argv=None):
     J = None
     if a.zonen_fest:   # 03.12.2026 Pruefsatz = fester Test: Zonen vom Auftraggeber, NIE aus dem heutigen Objektstand neu (Frische hier bewusst aus)
         J = json.load(open(zp)); print(f"zonen.json: wiederverwendet (fest, --zonen_fest: Pruefsatz-Zonen unveraendert, {len(J['zonen'])} Zonen)", flush=True)
+    elif getattr(a, "zonen_datei", None):   # 03.12.2026 Rueckrechnung: Zonen vom Aufrufer (Parameter-Zone + Nullniveau-Zonen), unveraendert uebernommen
+        J = json.load(open(a.zonen_datei)); J["quelle"] = J.get("quelle") or {z: "zonen_datei" for z in J["zonen"]}
+        json.dump(J, open(zp, "w"), indent=1, ensure_ascii=False); print(f"zonen.json: aus --zonen_datei {a.zonen_datei}", flush=True)
     elif SC.ist_frisch(zp, kz_rf)[0]: J = json.load(open(zp))
     elif SC.ist_frisch(zp, kz_)[0]:
         J = json.load(open(zp))

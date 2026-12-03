@@ -2995,6 +2995,36 @@
    "wert": 0.5,
    "beleg": "03.12.2026 Einpflanz-Test: Mindestabstand zwischen eingepflanzten Zonen wie bisher der z-Abstand 0,5 m (auto_wahl), jetzt raeumlich (Kaufhaus: Fenster f02 nebeneinander 0,65-0,8 m Abstand)",
    "wirkung": "nur Testwahl der Einpflanzzonen, keine Messung, keine Gestalt"
+  },
+  "tools/rueckrechnung.py:K_SE": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "2-Sigma-Faktor wie kante_signiert.K_SE und bestand_tor k = 2 (Definitionsgroesse): Korrektur kleiner 2 SE = Messung sagt 'passt'",
+   "wirkung": "Ende der Mass-Schleife (konvergiert/bestaetigt); Endwert nur zusammen mit SE_MAX_M"
+  },
+  "tools/rueckrechnung.py:SE_MAX_M": {
+   "klasse": "A",
+   "wert": 0.0085,
+   "beleg": "2 SE <= 1,7 cm = 0,2 mm im H0-Modell: vom Nutzer im Interview bestaetigte Genauigkeit (Doku/projekt/kanten-messen/synthetik-befund.md 'Schwellen'); 0,035 (halbes Druckmass) liess Synthetik R1 falsch konvergieren",
+   "wirkung": "Endwert/Bestaetigung einer Rueckrechnung nur bei SE darunter, sonst kein Urteil (Start bleibt)"
+  },
+  "tools/rueckrechnung.py:SPRUNG_MAX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Vertrauensbereich der linearen Wirkprobe: Schritt <= 3 x delta; Synthetik W2 brauchte 2,7 delta im ersten Schritt; sollte aus der Kruemmung der Empfindlichkeit folgen",
+   "wirkung": "nur Schrittweite, Endwert braucht Messung am Wert"
+  },
+  "tools/rueckrechnung.py:KLEIN_M": {
+   "klasse": "A",
+   "wert": 0.001,
+   "beleg": "1 mm echt = 0,01 mm im H0-Modell, unter jeder Druckaufloesung (Mindestmass 0,8 mm): kleinere Korrektur = passt, auch bei SE ~ 0 (rauschfreie Synthetik)",
+   "wirkung": "Ende der Mass-Schleife bei verschwindender Korrektur"
+  },
+  "tools/rueckrechnung_kette.py:NULL_ABSTAND_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME: Nullniveau-Zone mindestens 0,5 m neben dem Parameter-Kasten (> Probe delta 0,05 + Sprung 3 delta + Zonenrand 0,3 m), damit der Probe-Bau sie nicht beruehrt",
+   "wirkung": "nur Auswahl der Nullniveau-Zonen (Lagefehler je Foto), keine Gestalt"
   }
  },
  "weitere": [

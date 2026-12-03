@@ -73,11 +73,12 @@
    "objekt": "schwabentor-1122",
    "text": "Druckbarkeit: Turm ist ein Hohlkörper mit etwa 1,2 mm Wand, stellenweise unter 0,8 mm (Nord-Ost-Ecke und Süd, nicht druckbar bzw. bruchgefährdet, sicher, aus Geometrie gemessen)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: jetzt als Agent (Mindestmass-Tor Druckbarkeit), wartet auf freien Agentenplatz",
+   "status": "widerlegt",
+   "beleg": "Nutzer 03.12. abends: 'stop, Druckbarkeit muss weg' - nicht verfolgt (kein Druck-Agent)",
    "verlauf": [
     "2026-12-01T16:16+01:00 in_arbeit->in_arbeit Zweig worktree-agent-a375273d971b6bb8f ebd0c2060: Fix synthetisch belegt (Hohlkasten 190->1 Teil, Probeturm 12->1 Koerper); echter Schwabentor-Nachweis steht aus",
-    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-03T19:13+01:00 in_arbeit->widerlegt Nutzer 03.12. abends: 'stop, Druckbarkeit muss weg' - nicht verfolgt (kein Druck-Agent)"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
@@ -215,10 +216,11 @@
    "objekt": "schwabentor-1122",
    "text": "Spitze auf der Turmzwiebel unter 0,8 mm (etwa 0,4 mm) (Dach, nicht druckbar, sicher, gemessen)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: jetzt als Agent (Mindestmass-Tor Druckbarkeit), wartet auf freien Agentenplatz",
+   "status": "widerlegt",
+   "beleg": "Nutzer 03.12. abends: 'stop, Druckbarkeit muss weg' - nicht verfolgt (kein Druck-Agent)",
    "verlauf": [
-    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-03T19:13+01:00 in_arbeit->widerlegt Nutzer 03.12. abends: 'stop, Druckbarkeit muss weg' - nicht verfolgt (kein Druck-Agent)"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
