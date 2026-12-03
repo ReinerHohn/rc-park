@@ -2854,6 +2854,30 @@
    "beleg": "03.12.2026 grob-dann-fein Groesse (grob_richtung): d_m_grob nur, wenn die MEHRHEIT (> Haelfte) der Randpunkte einer Richtung die staerkste eindeutige Fotokante ausserhalb des engen Fensters R_M hat (wie FEHLT_MAX 0,5: Mehrheit der Punkte). Synthetik Kontrastwelt (Runde 12, Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md): richtige Modelle grob_anteil <= 0,24, eingepflanzte 0,3 m 0,5-1,0",
    "wirkung": "nur Messung (Feld groesse, Richtungsurteil zu klein/zu gross ausserhalb R_M), keine Gestalt"
   },
+  "tools/kante_signiert.py:VERKUERZUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "03.12.2026 Synthetik T1 (tests/test_kante_verkuerzung.py, tests/synth_3d_befund.py T1): Bandoberkante 36 m von unten hat Faktor 0,40 (wahr 0,30 -> Bildebene 0,13, in der Flaeche 0,27-0,32); Platte 80 Grad gedreht (Faktor cos 80 = 0,17) -> Punkte ohne 3D-Wert. Unter 0,3 waere die Verstaerkung > 3,3 x (Bildrauschen 0,15 px wird 0,5 px) - streifender Blick = kein Urteil statt Riesenwert",
+   "wirkung": "nur Messung (je_richtung d_m_3d) und Richtungsurteil bei RCPARK_VERKUERZUNG=an, keine Gestalt"
+  },
+  "tools/kante_signiert.py:VERK_R_PX": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "03.12.2026 Halbkreis fuer die lokale Ebene der Modellflaeche (1/z affin in u, v): 3 px nach innen reichen fuer >= VERK_N_MIN Pixel und bleiben auf einer Flaeche (schmalste gemessene Flaeche T1-Bandunterseite ~11 px)",
+   "wirkung": "nur Messung (verkuerzung), keine Gestalt"
+  },
+  "tools/kante_signiert.py:VERK_N_MIN": {
+   "klasse": "A",
+   "wert": 6,
+   "beleg": "03.12.2026 Ebene hat 3 Parameter; 6 Pixel = doppelte Ueberbestimmung, sonst kein Faktor (nan, Punkt ohne 3D-Wert)",
+   "wirkung": "nur Messung (verkuerzung), keine Gestalt"
+  },
+  "tools/kante_signiert.py:VERK_INNEN_PX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "03.12.2026 tests/test_kante_verkuerzung.py frontal: die Randzeile selbst enthielt Saumpixel der streifend gesehenen Bandoberseite (Tiefe 9,76 statt 9,80 m aus der Ebene extrapoliert) -> Faktor 0,33 statt 1,0; ab 1 px nach innen 1,000",
+   "wirkung": "nur Messung (verkuerzung), keine Gestalt"
+  },
   "tools/kameras_gemeinsam.py:HF_BAND": {
    "klasse": "A",
    "wert": [

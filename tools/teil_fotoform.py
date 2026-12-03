@@ -624,7 +624,9 @@ def main(argv=None):
                     g_ = sv["gr"]; gy0, gy1, gx0, gx1 = g_["box"]; sy0, sy1, sx0, sx1 = max(gy0, oy), min(gy1, oy + Hc), max(gx0, ox), min(gx1, ox + Wc)
                     if sy1 > sy0 + 4 and sx1 > sx0 + 4:
                         bs = (slice(sy0 - gy0, sy1 - gy0), slice(sx0 - gx0, sx1 - gx0)); cs = (slice(sy0 - oy, sy1 - oy), slice(sx0 - ox, sx1 - ox))
-                        gm = KS.messen(gray_c[cs], g_["fin"][bs], g_["vis"][bs], g_["dp"][bs], g_["dv"][bs], f, stoer=None if SMC is None else SMC[cs], punkte=a.bilder)
+                        # 03.12.2026 pp = Hauptpunkt im Ausschnitt (Ursprung sy0/sx0, Pixelmitte i wie render_kern) -> je_richtung d_m_3d (Verkuerzung, T1)
+                        gm = KS.messen(gray_c[cs], g_["fin"][bs], g_["vis"][bs], g_["dp"][bs], g_["dv"][bs], f, stoer=None if SMC is None else SMC[cs], punkte=a.bilder,
+                                       pp=(cx - sx0, cy - sy0))
                         if gm is not None:
                             P_ = gm.pop("_punkte", None); e["groesse"] = gm
                             if a.bilder and P_ is not None and len(P_["ys"]):

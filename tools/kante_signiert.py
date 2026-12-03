@@ -346,7 +346,60 @@ def grob_richtung(dw, okw, sel, r_px, m_px, n_min=JE_RICHTUNG_MIN, anteil=GROB_A
     return out
 
 
-def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None, grob=None):
+VERKUERZUNG_MIN = 0.3   # 03.12.2026 Synthetik T1: Verkuerzungsfaktor (Bild-m/px : Flaechen-m/px) darunter = streifender Blick -> Punkt ohne 3D-Wert (kein Urteil)
+VERK_R_PX = 3           # Halbkreis nach innen (Radius px) fuer die lokale Ebene 1/z = a u + b v + c der Modellflaeche am Randpunkt
+VERK_INNEN_PX = 1.0     # erst ab 1 px nach innen (Randzeile = Saum streifender Nachbarflaechen), Ebene bis zum Randpunkt extrapoliert
+VERK_N_MIN = 6          # mindestens so viele Teilpixel im Halbkreis, sonst kein Faktor
+VERKUERZUNG = os.environ.get("RCPARK_VERKUERZUNG", "aus")   # Urteil je Richtung aus d_m_3d (an) oder aus d_m in der Bildebene (aus = bis 03.12.)
+
+
+def verkuerzung(teil_fin, teil_d, ys, xs, ny, nx, f_px, pp, r=VERK_R_PX, n_min=VERK_N_MIN):
+    """03.12.2026 VERKUERZUNG (Synthetik T1, Turm von unten: Bandoberkante 36 m, Blick 67 Grad - wahr 0,30 m, gemessen 0,30 x cos = 0,13 m, weil
+    d_m = d_px x Tiefe/f der Versatz in der BILDEBENE ist). Je Randpunkt Meter je px Bildversatz entlang der Bildnormalen n, umgerechnet IN DIE
+    MODELLFLAECHE am Rand (ANNAHME: der Teilrand verschiebt sich in seiner sichtbaren Flaeche, senkrecht zur 3D-Kante):
+    lokale Ebene der Teilflaeche aus der Tiefenkarte (1/z ist fuer eine Ebene affin in u, v; Kleinste Quadrate im Halbkreis nach innen),
+    Rueckprojektion von p + eps n und p + eps t (t = Kantentangente) -> 3D-Vektoren dXn, dXt; m3 = |dXn ohne Anteil laengs der 3D-Kante|.
+    Frontale Flaeche (Normale parallel zur Blickachse): m3 = z/f = m_je_px (Faktor 1, bisheriger Wert).
+    pp = (cx, cy) Hauptpunkt im Koordinatensystem der Karten (Ausschnitt!); None -> alles nan (ohne Hauptpunkt keine Rueckprojektion).
+    -> (m3, faktor) je Punkt; faktor = (z/f) / m3 (<= ~1 = Bildversatz unterschaetzt die Flaeche); nan = nicht bestimmbar (zu wenig Flaeche, entartet)."""
+    n = len(ys); nan = np.full(n, np.nan)
+    if not n or pp is None: return nan, nan.copy()
+    H, W = teil_d.shape; f = float(f_px); cx, cy = float(pp[0]), float(pp[1])
+    oy, ox = np.mgrid[-r:r + 1, -r:r + 1]; ring = (oy ** 2 + ox ** 2) <= r * r
+    oy, ox = oy[ring].astype(np.float64), ox[ring].astype(np.float64)                        # (m,)
+    Y = ys[:, None] + oy[None, :].astype(int); X = xs[:, None] + ox[None, :].astype(int)
+    drin = (Y >= 0) & (Y < H) & (X >= 0) & (X < W); Yc, Xc = np.clip(Y, 0, H - 1), np.clip(X, 0, W - 1)
+    z = teil_d[Yc, Xc].astype(np.float64)
+    # Halbkreis nach innen OHNE die Randzeile selbst: dort liegen oft Saumpixel einer streifend gesehenen Nachbarflaeche desselben Teils (Oberseite
+    # eines Bandes von vorn: Tiefe aus der Ebene extrapoliert, 9,76 statt 9,80 m -> Faktor 0,33 statt 1,0 an der frontalen Flaeche)
+    innen = (ox[None, :] * nx[:, None] + oy[None, :] * ny[:, None]) <= -VERK_INNEN_PX
+    v = drin & innen & teil_fin[Yc, Xc].astype(bool) & np.isfinite(z) & (z > 0)
+    w = np.where(v, 1.0 / np.where(v, z, 1.0), 0.0); vf = v.astype(np.float64)
+    a1, a2 = ox[None, :] * vf, oy[None, :] * vf                                              # Normalgleichungen fuer w = a dx + b dy + c
+    M = np.stack([np.stack([(a1 * ox).sum(1), (a1 * oy).sum(1), a1.sum(1)], -1),
+                  np.stack([(a2 * ox).sum(1), (a2 * oy).sum(1), a2.sum(1)], -1),
+                  np.stack([a1.sum(1), a2.sum(1), vf.sum(1)], -1)], 1)
+    rhs = np.stack([(a1 * w).sum(1), (a2 * w).sum(1), (vf * w).sum(1)], -1)
+    gut = (vf.sum(1) >= n_min) & (np.abs(np.linalg.det(M)) > 1e-9)
+    sol = np.full((n, 3), np.nan)
+    if gut.any(): sol[gut] = np.linalg.solve(M[gut], rhs[gut][..., None])[..., 0]
+    a, b, w0 = sol[:, 0], sol[:, 1], sol[:, 2]
+    gut &= np.isfinite(w0) & (w0 > 0)
+    z0 = np.where(gut, 1.0 / np.where(gut, w0, 1.0), np.nan)
+    xt = np.stack([(xs - cx) / f, (ys - cy) / f, np.ones(n)], 1)                             # Strahl (z = 1) der Pixelmitte
+
+    def ableitung(ux, uy):                                                                   # dX / d(px) entlang Bildrichtung (ux, uy) auf der Ebene
+        g = a * ux + b * uy
+        return np.stack([ux / f, uy / f, np.zeros(n)], 1) * z0[:, None] - xt * (g * z0 * z0)[:, None]
+    dXn = ableitung(nx, ny); dXt = ableitung(-ny, nx)
+    et = dXt / np.maximum(np.linalg.norm(dXt, axis=1), 1e-12)[:, None]
+    dXp = dXn - (dXn * et).sum(1)[:, None] * et                                              # Anteil laengs der 3D-Kante verschiebt die Kante nicht
+    m3 = np.where(gut, np.linalg.norm(dXp, axis=1), np.nan)
+    fak = np.where(gut & (m3 > 0), (z0 / f) / np.where(m3 > 0, m3, 1.0), np.nan)
+    return m3, fak
+
+
+def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None, grob=None, m3=None, fak=None):
     """02.12.2026 (Synthetik Stufe D): Median je Kantenrichtung statt nur ein Gesamtmedian. Der Gesamtmedian mittelt gegenlaeufige Kanten weg
     (Giebelspitze +10 cm -> Gesamtmedian 0,005 m, Schenkel 0,033 m). Richtung = dominante Komponente der Aussennormalen.
     Zu wenige Punkte je Richtung -> d_m None (kein Urteil). Die Zahl d_m des Gesamtmedians bleibt unveraendert (Verbraucher unveraendert)."""
@@ -374,6 +427,14 @@ def je_richtung(d, ok, ny, nx, m_px, streifen=None, aussen=None, grob=None):
                 if st_a <= STREIFEN_ANTEIL_MAX: out[name]["d_m_aussen"] = out[name]["d_m_aussen_roh"]
         if grob is not None:   # 03.12.2026 grob-dann-fein (grob = (dw, okw, r_px)): Fotokante ausserhalb des engen Fensters in der Mehrheit der Punkte
             out[name].update(grob_richtung(grob[0], grob[1], sel, grob[2], m_px))
+        if m3 is not None:
+            # 03.12.2026 VERKUERZUNG (Synthetik T1): Versatz IN DER MODELLFLAECHE je Punkt (d_px x m3, verkuerzung()); gleiche Punkte und Streifenregel wie
+            # d_m; Punkte mit Faktor < VERKUERZUNG_MIN (streifender Blick) oder ohne Faktor zaehlen nicht. Sind das mehr als die Haelfte -> d_m_3d None
+            # (kein Urteil statt Riesenwert). m_je_px_3d = Median m3 (Schwelle KANTE_PX im Urteil), verk = Median Faktor.
+            v3 = s & np.isfinite(fak) & (fak >= VERKUERZUNG_MIN); n3 = int(v3.sum())
+            out[name].update(n_3d=n3, d_m_3d=None)
+            if n3: out[name].update(verk=round(float(np.median(fak[v3])), 3), m_je_px_3d=round(float(np.median(m3[v3])), 5))
+            if zahl and n3 >= JE_RICHTUNG_MIN and n3 >= 0.5 * n: out[name]["d_m_3d"] = round(float(np.median(d[v3] * m3[v3])), 4)
     return out
 
 
@@ -466,9 +527,11 @@ def stuecke_je_richtung(ys, xs, ny, nx, d, gef, shape, m_px, n_min=JE_RICHTUNG_M
     return out
 
 
-def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False, knick=False):
+def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M, max_rand=MAX_RAND, punkte=False, knick=False, pp=None):
     """Je Teil und Foto -> dict(n_rand, n, anteil, d_px, d_m, q25_m, q75_m, mad_px, tiefe_m, m_je_px, px_je_m, r_px, schaerfe) oder None (kein Aussenrand).
-    gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht."""
+    gray: entzerrtes Foto (Ausschnitt), alle Karten im selben Ausschnitt; stoer: Stoermaske (True = Stoerer) - Randpunkte darin zaehlen nicht.
+    pp (03.12.2026): Hauptpunkt (cx, cy) in Ausschnittkoordinaten -> je_richtung zusaetzlich d_m_3d (Versatz in der Modellflaeche, verkuerzung());
+    ohne pp keine 3D-Felder (Verbraucher fallen auf d_m zurueck)."""
     ys, xs, ny, nx, ii = rand_punkte(teil_fin, teil_vis, teil_d, modell_d, innen=INNEN, knick=knick)   # knick: 02.12., nur auf Wunsch (Wirkprobe Tiefe)
     if stoer is not None and len(ys):
         st = cv2.dilate(stoer.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; keep = ~st[ys, xs]; ys, xs, ny, nx, ii = ys[keep], xs[keep], ny[keep], nx[keep], ii[keep]
@@ -506,8 +569,9 @@ def messen(gray, teil_fin, teil_vis, teil_d, modell_d, f_px, stoer=None, r_m=R_M
     if (~ii).sum() >= 20: out["aussen_weit_anteil"] = round(float(weit[~ii].mean()), 3)
     out.update(form_segmente(ys[oa2], xs[oa2], ny[oa2], nx[oa2], d2[oa2], teil_fin.shape))
     stf = streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(modell_d, teil_fin, m_px))
+    m3, fak = verkuerzung(teil_fin, teil_d, ys, xs, ny, nx, f_px, pp) if pp is not None else (None, None)
     out["je_richtung_stueck"] = stuecke_je_richtung(ys, xs, ny, nx, d2, ok2, teil_fin.shape, m_px, streifen=stf)   # 02.12.: lokales Stueck statt nur Richtungsmedian
-    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px))
+    out["je_richtung"] = je_richtung(d, ok, ny, nx, m_px, stf, aussen=~ii, grob=(dw, okw, r_px), m3=m3, fak=fak)
     return dict(out, d_px=round(med, 3), mad_px=round(mad, 3), d_m=round(med * m_px, 4), q25_m=round(float(q25) * m_px, 4), q75_m=round(float(q75) * m_px, 4),
                 aussen_anteil=round(float((dd > 0).mean()), 3))
 
@@ -557,14 +621,25 @@ def _grob_urteil(je, gut, kf, name):
     return dict(urteil="zu klein" if D < 0 else "zu gross", d_m=round(D, 4), schwelle_m=round(max(S, r_m), 4), n_fotos=len(d), grob=True)
 
 
+def _richtungs_wert(g, name):
+    """(d_m, m_je_px) eines Fotos fuer eine Richtung oder None. 03.12.2026 VERKUERZUNG an (Standard-Feld d_m): Versatz in der Modellflaeche d_m_3d mit
+    m_je_px_3d (Schwelle KANTE_PX in Flaechen-Metern); Foto mit 3D-Feldern, aber d_m_3d None (streifender Blick) = kein Wert; Bericht ohne 3D-Felder
+    (alt, ohne Hauptpunkt) = bisheriger Wert d_m."""
+    x = (g.get("je_richtung") or {}).get(name) or {}
+    if VERKUERZUNG == "an" and RICHTUNG_FELD == "d_m" and "d_m_3d" in x:
+        if x["d_m_3d"] is None or x.get(RICHTUNG_FELD) is None: return None
+        return x["d_m_3d"], x.get("m_je_px_3d") or g["m_je_px"]
+    if VERKUERZUNG not in ("an", "aus"): raise ValueError(f"RCPARK_VERKUERZUNG={VERKUERZUNG!r} - erlaubt: an, aus")
+    return None if x.get(RICHTUNG_FELD) is None else (x[RICHTUNG_FELD], g["m_je_px"])
+
+
 def _richtungs_urteil(je, gut, kf):
     """02.12.2026 UMSTELLUNG (Synthetik A1/D2): Urteil je Kantenrichtung statt aus dem Gesamtmedian (der mittelt gegenlaeufige Kanten weg).
     Je Richtung wie urteil() (Median ueber gute Fotos, Schwelle aus KANTE_PX/SE, Mehrheit); Zone: 'zu klein'/'zu gross' wenn eine Richtung
     so urteilt (groesste |d| gewinnt), sonst 'passt' wenn mindestens eine Richtung passt, sonst 'kein Urteil'. -> (urteil, d_m_richtung, je_richtung_urteil)."""
     res = {}
     for name in ("oben", "unten", "links", "rechts"):
-        vals = [(je[f]["je_richtung"][name][RICHTUNG_FELD], je[f]["m_je_px"]) for f in gut
-                if (je[f].get("je_richtung") or {}).get(name, {}).get(RICHTUNG_FELD) is not None]
+        vals = [_richtungs_wert(je[f], name) for f in gut]; vals = [v for v in vals if v is not None]
         if len(vals) < MIN_FOTOS: res[name] = None; continue
         d = np.array([v for v, _ in vals]); mpx = float(np.median([m for _, m in vals]))
         D = float(np.median(d)); mad = float(np.median(np.abs(d - D))); se = 1.4826 * mad / np.sqrt(len(d))
