@@ -692,6 +692,8 @@ def wirkprobe_schaetzung(paare, delta):
 def urteil_aus_bericht(je_teil, fotos=None, k_se=None):
     """teil_fotoform-Bericht eines Teils {foto: e} -> urteil() (liest e['groesse'], e['praez'], e['recall']); fotos = nur diese (gemeinsamer Satz); None ohne Groessenfelder."""
     E = {f: e for f, e in je_teil.items() if not f.startswith("_") and isinstance(e, dict) and (fotos is None or f in fotos)}
+    import rueckprojektion as _RP   # 03.12.2026: Kamera-Lage am Teil > Druckmass (Feld kamera_m) -> Foto zaehlt auch fuer die Richtung nicht (eine Regel)
+    E = {f: e for f, e in E.items() if not _RP.kamera_zu_ungenau(e)}
     G = {f: e.get("groesse") for f, e in E.items() if e.get("groesse")}
     if not G: return None
     return urteil(G, {f: (e.get("praez"), e.get("recall")) for f, e in E.items() if "praez" in e}, k_se=k_se)

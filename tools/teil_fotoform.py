@@ -630,6 +630,10 @@ def main(argv=None):
                             if a.bilder and P_ is not None and len(P_["ys"]):
                                 cv2.imwrite(os.path.join(bd, f"{name}_{nr}{('_' + a.etikett) if a.etikett else ''}_groesse.jpg"),
                                             KS.bild(ent_c[cs], P_, gm.get("d_px")), [cv2.IMWRITE_JPEG_QUALITY, 88])
+                # 03.12.2026 LAGE KAMERA<->MODELL (Befund Martinstor: Hand-Kameras 0,4-2,5 m daneben, Einpflanzung 0,1-0,3 m unmessbar): Lagefehler der Kamera
+                # am Teil = RMS der K-Datei (Anker bzw. Buendel, px der Originalaufloesung) x Meter je Pixel am Teil. rueckprojektion wertet Fotos ueber dem Druckmass nicht.
+                _rms, _tm = kk.get("rms_px"), (e.get("groesse") or {}).get("tiefe_m")
+                if _rms and _tm: e["kamera_m"] = round(float(_rms) * float(_tm) / (f / float(os.environ.get("RCPARK_FOTO_SKALA") or 1.0)), 4)
                 erg["teile"].setdefault(name, {})[nr] = e
                 if a.bilder:
                     ys, xs = np.where(ms); y0, y1, x0, x1 = max(0, ys.min() - 40), min(Hc, ys.max() + 40), max(0, xs.min() - 40), min(Wc, xs.max() + 40)
@@ -670,7 +674,8 @@ def main(argv=None):
                 for v in erg["teile"].values(): v.pop(nr, None)
                 erg["fotos"].pop(nr, None); torch.cuda.empty_cache(); print(f"Foto {nr}: GPU-Speicher voll, Versuch {versuch + 1}, warte 60 s", flush=True); time.sleep(60)
         else: erg["fotos"][nr] = "GPU-Speicher dauerhaft voll"
-        print(f"Foto {nr}: {sum(1 for v in erg['teile'].values() if nr in v)} Teile beurteilt", flush=True)
+        _n = sum(1 for v in erg['teile'].values() if nr in v); _g = erg["fotos"].get(nr)   # 03.12.2026: Grund nennen (Kaufhaus-Pod: 12x 'kein Foto in fotos_dir' stand nur im JSON)
+        print(f"Foto {nr}: {_n} Teile beurteilt" + (f" ({_g})" if isinstance(_g, str) else (" (kein Teil sichtbar >= 200 px)" if _n == 0 else "")), flush=True)
         if TEIL:   # Zwischenstand je Foto (11:56 brach ein 38-min-Lauf am Ende ab, alles verloren); 30.11.: atomar, Platte voll hinterliess halbes JSON
             with open(TEIL + ".neu", "w") as f_: json.dump(erg, f_, ensure_ascii=False)
             os.replace(TEIL + ".neu", TEIL)

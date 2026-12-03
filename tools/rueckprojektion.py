@@ -35,10 +35,21 @@ LOCH_BEFUND = _os.environ.get("RCPARK_LOCH_BEFUND") == "1"   # 30.11.: Loch-Ante
 K_AUSREISSER = 2.0      # Ausreisser unter den Bauteilen desselben Modells: Median + 2 x 1,4826 x MAD (wie abdeckung_bauteile K_GELB, Schwelle aus den Daten)
 
 
+KAMERA_MAX_M = DRUCK_MIN_M   # 03.12.2026: Lagefehler der Kamera am Teil (teil_fotoform 'kamera_m' = Anker-/Reprojektions-RMS x Meter je Pixel) darueber -> Foto zaehlt nicht
+
+
+def kamera_zu_ungenau(v):
+    """03.12.2026 (Befund Einpflanz-Test Martinstor, Doku kanten-messen/schleife-synthetik-realitaet.md): Hand-Kameras K-030..061 mit Anker-RMS 4-146 px =
+    0,4-2,5 m am Turm (Bild: Modell ragt 0,5-1,2 m in den Himmel) - eine Einpflanzung von 0,10/0,30 m ist so nicht messbar, gemeldet wurde 'kante fehlt'
+    (Kontrollzonen 10/18). Ein Foto, dessen Kamera am Teil ungenauer liegt als das Druckmass, kann keine druckbare Abweichung belegen -> kein Messfoto.
+    Alte Berichte ohne Feld 'kamera_m': unveraendert."""
+    return isinstance(v, dict) and (v.get("kamera_m") or 0.0) > KAMERA_MAX_M
+
+
 def _ist_foto(f, v):
     # 30.11.2026 (Pruefsatz Runde 2, 45 Falschmeldungen an V3): zeichnet das Modell in diesem Foto KEINE Kante (mk_px 0, z. B. flache Ziffer unter der
     # Kantenschwelle), ist praez 0/0 und wurde als 0 = 'erfunden' gezaehlt - das Foto sagt ueber das Teil nichts aus und zaehlt nicht
-    return (not str(f).startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v and not (v.get("mk_px") == 0))
+    return (not str(f).startswith("_") and isinstance(v, dict) and "praez" in v and "recall" in v and not (v.get("mk_px") == 0) and not kamera_zu_ungenau(v))
 
 
 def werte(v):
@@ -225,12 +236,16 @@ def naechste_runde_bauart(pfad, U, quelle):
 def bauteil(je, fotos=None, null=None, m=1):
     """je {foto: teil_fotoform-Eintrag} (fotos = erlaubter Fotosatz, z. B. gemeinsam mit einem Vergleichsmodell) ->
     dict(urteil 'BELEGT'|'ERFUNDEN'|'kein Urteil', befunde [...], fehlt, erfunden, f1, praez, toleranz, n, n_gut, richtungen, fotos_gut, je_foto, groesse)."""
+    kam = {f: round(v["kamera_m"], 3) for f, v in je.items() if kamera_zu_ungenau(v) and (fotos is None or f in fotos)}
     je = {f: v for f, v in je.items() if _ist_foto(f, v) and (fotos is None or f in fotos)}
     gut = gute_fotos(je); ri = richtungen(je, gut)
     out = dict(n=len(je), n_gut=len(gut), fotos_gut=gut, richtungen=ri, befunde=[],
                konstanten=dict(MIN_FOTOS=MIN_FOTOS, MIN_RICHTUNGEN=MIN_RICHTUNGEN, RICHTUNG_GRAD=RICHTUNG_GRAD, K=K, PRAEZ_SOLL=PRAEZ_SOLL))
+    if kam: out["kamera_zu_ungenau"] = kam    # sichtbar, nie still: Foto -> Lagefehler der Kamera am Teil in m
     if len(gut) < MIN_FOTOS:
-        out.update(urteil="kein Urteil", grund=f"{len(gut)} gute Fotos < {MIN_FOTOS}", fotoauftrag="nicht messbar - Fotoauftrag (zu wenige Fotos mit Modellkante)"); return out
+        kg = f"; {len(kam)} Fotos mit Kamera-Lagefehler am Teil > {KAMERA_MAX_M:.3f} m ausgeschlossen ({', '.join(f'{f} {m} m' for f, m in sorted(kam.items()))})" if kam else ""
+        out.update(urteil="kein Urteil", grund=f"{len(gut)} gute Fotos < {MIN_FOTOS}{kg}",
+                   fotoauftrag="nicht messbar - " + ("Kameras zu ungenau (Lage neu bestimmen: SfM-Kameras statt Handanker)" if kam else "Fotoauftrag (zu wenige Fotos mit Modellkante)")); return out
     if ri is not None and ri < MIN_RICHTUNGEN:
         out.update(urteil="kein Urteil", grund=f"{ri} Blickrichtungen < {MIN_RICHTUNGEN} (gute Fotos {', '.join(gut)})", fotoauftrag="nicht messbar - Fotoauftrag (Blickrichtungen)"); return out
     W = np.array([werte(je[f]) for f in gut]); fe, er, f1 = (float(np.median(W[:, i])) for i in range(3))
