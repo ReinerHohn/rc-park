@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""test_zonen_rueckfall.py - ZONENABLEITUNG HAENGT STILL AN KETTENAUSGABEN (Befund Nachtlauf 02./03.12.2026, Schleife Synthetik<->Realitaet).
+
+Anlass: dreiervergleich fuer Martinstor/Kaufhaus (Einpflanz-Test) -> "Zonen: 0 (0 aus dem Bestand eingefroren)", rc 0; schleife_einpflanzen danach
+"FEHLER: keine Zone". Zonen kamen nur aus audit/neben_details.json (Erkennung) bzw. dem Bestand; beide sind Kettenausgaben, die Objekte ohne aktuellen
+Kettenlauf nicht haben. elemente.json (jedes gebaute Bauteil) war da. Projektregel: SEHEN FUER JEDES FEATURE - jedes Bauteil aus elemente.json hat
+automatisch eine Messzone, ungemessen = ROT.
+KLASSE: Zonenquelle fehlt -> 0 Zonen, rc 0 (stilles Scheitern). Dazu: Objekt ohne fassade/fassaden.json -> Zonen ohne Fotos (fotos_waehlen leer).
+ Z1 Objekt nur mit elemente.json (Rundbaender mit r + Hoehenbereich, keine Kettenausgaben) -> Rueckfall Zonen aus dem gebauten Modell, sichtbarer Hinweis,
+    >= 4 Rundzonen, Achsen aus dem STL (Ecktuermchen an den 4 Ecken), jede Zone mit Fotos.                                    (vor dem Fix ROT: 0 Zonen)
+ Z2 Objekt ohne jede Zonenquelle -> FEHLER + rc != 0 (nie mehr still rc 0).                                                 (vor dem Fix ROT: rc 0)
+ Z3 Zonen aus Erkennung/Bestand vorhanden -> KEIN Rueckfall, Zonen unveraendert (Schwabentor bitgleich).
+ Z4 endmodell_tor.zonen_ableiten ohne STL = bisheriges Verhalten (Element mit r ohne Achse -> Grundriss-Scheibe).
+ Z5 schleife_einpflanzen.auto_wahl: zwei Fenster nebeneinander in gleicher Hoehe sind beide waehlbar (vorher nur z-Ueberlappung -> 1).  (vor dem Fix ROT)
+Synthetisch (teil_fotoform und Zuschnitt durch Attrappen ersetzt, Turm + 4 Zylinder aus trimesh), < 10 s.
+"""
+import sys, os, json, types, io, contextlib
+import numpy as np
+H_ = os.path.dirname(os.path.abspath(__file__)); R_ = os.path.dirname(H_)
+sys.path.insert(0, H_); sys.path.insert(0, os.path.join(H_, "versuche", "dreiervergleich_1128")); sys.path.insert(0, os.path.join(R_, "tests"))
+from pfade import temp_ordner
+import trimesh
+import dreiervergleich as DV
+import endmodell_tor as ET
+
+F_ = 0
+
+
+def pr(ok, txt):
+    global F_; F_ += (not ok); print(("OK   " if ok else "FEHL ") + txt)
+
+
+T = temp_ordner("zonen_rueckfall_"); DV.R0 = T
+MM = 1000.0 / 87
+
+
+def turm_stl(p):
+    """Turm 8 x 8 x 30 m, vier Ecktuermchen (Zylinder r 1,2, z 20..26) mit Gesimsring (r 1,5, z 22..22,6) an den Ecken (+-4, +-4)."""
+    T_ = [trimesh.creation.box(extents=(8, 8, 30), transform=trimesh.transformations.translation_matrix((0, 0, 15)))]
+    for sx in (-4, 4):
+        for sy in (-4, 4):
+            T_.append(trimesh.creation.cylinder(radius=1.2, height=6.0, sections=48, transform=trimesh.transformations.translation_matrix((sx, sy, 23.0))))
+            T_.append(trimesh.creation.cylinder(radius=1.5, height=0.6, sections=48, transform=trimesh.transformations.translation_matrix((sx, sy, 22.3))))
+    m = trimesh.util.concatenate(T_); m.apply_scale(MM); m.export(p)
+
+
+def objekt(nm, elemente):
+    od = os.path.join(T, "modelle", nm); os.makedirs(os.path.join(od, "messprotokoll"), exist_ok=True)
+    for f in ("a", "b", "c", "d", "e"): open(os.path.join(od, "messprotokoll", f"K-{f}.json"), "w").write("{}")
+    stl = os.path.join(T, f"{nm}.stl"); turm_stl(stl)
+    json.dump({"stl": stl, "stl_massstab": 87, "stl_einheit_mm": True, "masstabelle": os.path.join(od, "masstabelle.json"), "generator": "false"},
+              open(os.path.join(od, "objekt.json"), "w"))
+    if elemente is not None: json.dump(elemente, open(os.path.join(od, "elemente.json"), "w"))
+    return od, stl
+
+
+def fake_tf_main(arg):
+    return {"teile": {}}
+
+
+def fake_schneiden(p, obj, Z, td):
+    os.makedirs(td, exist_ok=True)
+    for z in Z: open(os.path.join(td, z + ".stl"), "wb").write(b"TEIL")
+    return len(Z)
+
+
+sys.modules["teil_fotoform"] = types.SimpleNamespace(main=fake_tf_main); DV.BT.teile_ausschneiden = fake_schneiden
+DV.stl_zusammen = lambda pp, ziel: open(ziel, "wb").write(b"|".join(open(q, "rb").read() for q in pp))
+DV.auswerten = lambda *a, **k: {}
+DATEN = os.path.join(T, "daten"); os.makedirs(DATEN, exist_ok=True)         # ohne fassade/fassaden.json (wie Martinstor)
+
+
+def lauf(od, stl, aus, extra=()):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        try: rc = DV.main(["--objekt", os.path.join(od, "objekt.json"), "--stl", f"orig={stl}", "--aus", aus, "--daten", DATEN, "--stoermaske", "aus"] + list(extra))
+        except SystemExit as x: rc = x.code if isinstance(x.code, int) else 1
+    zp = os.path.join(aus, "zonen.json"); Z = json.load(open(zp))["zonen"] if os.path.exists(zp) else {}
+    return rc, buf.getvalue(), Z
+
+
+EL = [{"seite": "dach", "element": "Ecktuermchen Band stein 20.0-26.0 m, r 1.2", "z0": 20.0, "z1": 26.0, "r": 1.2},
+      {"seite": "dach", "element": "Ecktuermchen Band gesims 22.0-22.6 m, r 1.5", "z0": 22.0, "z1": 22.6, "r": 1.5},
+      {"seite": "-x", "element": "Torbogen mit Keilsteinen", "breite": 4.7, "scheitel": 5.0}]
+od, stl = objekt("turm", EL)
+rc, out, Z = lauf(od, stl, os.path.join(T, "dv1"))
+rund = {z: e for z, e in Z.items() if e["geo"].get("art") == "rund"}
+pr(rc == 0 and len(Z) >= 4 and "RUECKFALL" in out, f"Z1 nur elemente.json -> {len(Z)} Zonen (Soll >= 4), rc {rc}, Hinweis RUECKFALL {'ja' if 'RUECKFALL' in out else 'NEIN'}")
+ecken = [(sx, sy) for sx in (-4, 4) for sy in (-4, 4)]
+st_ = [e for e in rund.values() if abs(e["geo"]["z0"] - 20.0) < 1e-6]
+pr(len(st_) == 4 and all(min(np.hypot(e["geo"]["achse"][0] - x, e["geo"]["achse"][1] - y) for x, y in ecken) < 0.15 for e in st_),
+   f"Z1b Achsen aus dem STL: {len(st_)} Rundzonen Band stein an " + ", ".join(f"({e['geo']['achse'][0]:.2f}, {e['geo']['achse'][1]:.2f})" for e in st_) + " (Soll 4 an +-4/+-4)")
+ohne = [z for z, e in Z.items() if not e.get("fotos")]
+pr(Z and not ohne, f"Z1c jede Zone hat Fotos (ohne fassaden.json: Rueckfall alle Fotos mit Messkamera) - ohne Fotos: {ohne[:4]}")
+
+od2, stl2 = objekt("leer", None)
+rc2, out2, Z2 = lauf(od2, stl2, os.path.join(T, "dv2"))
+pr(rc2 not in (0, None) and "FEHLER" in out2, f"Z2 keine Zonenquelle -> rc {rc2} (Soll != 0), FEHLER-Zeile {'ja' if 'FEHLER' in out2 else 'NEIN'}, {len(Z2)} Zonen")
+
+# Z3: Erkennung/Bestand liefert Zonen -> kein Rueckfall, Zonen genau die der Erkennung
+ERK = {"uhr_f00": dict(geo=dict(art="fassade", o=[0, -4], d=[1, 0], n=[0, -1], u0=-1, u1=1, w0=-0.5, w1=1, z0=10, z1=12), fotos=["a", "b", "c"])}
+alt_zb = DV.zonen_bestimmen
+DV.zonen_bestimmen = lambda od_, daten_, n_, bp_: (json.loads(json.dumps(ERK)), {"uhr_f00": "erkennung"})
+rc3, out3, Z3 = lauf(od, stl, os.path.join(T, "dv3"))
+DV.zonen_bestimmen = alt_zb
+pr(rc3 == 0 and Z3 == ERK and "RUECKFALL" not in out3, f"Z3 Erkennung vorhanden -> kein Rueckfall, Zonen unveraendert ({sorted(Z3)})")
+
+# Z4: zonen_ableiten ohne STL wie bisher
+Z4 = ET.zonen_ableiten(od, DATEN, (-6, -6, 6, 6), 30.0)
+pr(sorted(Z4) == ["ecktuermchen_z200-260", "ecktuermchen_z220-226"] and all(e["geo"]["art"] == "fassade" for e in Z4.values()),
+   f"Z4 zonen_ableiten ohne STL unveraendert (Scheiben): {sorted(Z4)}")
+
+# Z5: auto_wahl raeumlich statt nur nach Hoehe
+import schleife_einpflanzen as SE
+FZ = {f"fenster_f02_u{u}": dict(geo=dict(art="fassade", o=[0, 0], d=[1, 0], n=[0, 1], u0=u - 1.0, u1=u + 1.0, w0=-0.3, w1=0.3, z0=6.5, z1=9.0)) for u in (-6, -2, 2, 6)}
+FZ["fenster_f02_ueber"] = dict(geo=dict(art="fassade", o=[0, 0], d=[1, 0], n=[0, 1], u0=-2.5, u1=-1.5, w0=-0.3, w1=0.3, z0=9.2, z1=10.0))   # ueber fenster u-2, Abstand < 0,5
+W5 = SE.auto_wahl(FZ, 4, 0.1)
+pr(len(W5) == 4 and not any(w.startswith("fenster_f02_ueber") for w in W5), f"Z5 auto_wahl: 4 Fenster nebeneinander waehlbar, Nachbar darueber nicht: {W5}")
+
+print(f"\n{'ALLE OK' if F_ == 0 else f'{F_} FEHLER'}")
+sys.exit(1 if F_ else 0)

@@ -43,16 +43,30 @@ def hoehe(V, g, b):
 ARTEN = dict(radius=radius, hoehe=hoehe)
 
 
+AUTO_ABSTAND = 0.5          # m Mindestabstand zwischen eingepflanzten Zonen (Kasten + Rand), sonst veraendert eine Einpflanzung die Nachbarzone
+
+
+def zonen_kasten(g):
+    """Achsenparalleler Kasten (x0, y0, z0, x1, y1, z1) einer Zonen-Geometrie in m (rund: Achse +- r; fassade: Ecken u0..u1 x w0..w1 im Rahmen o/d/n)."""
+    if g.get("art") == "rund":
+        x, y = map(float, g["achse"][:2]); r = float(g["r"]); return (x - r, y - r, g["z0"], x + r, y + r, g["z1"])
+    o, d, n = (np.asarray(g[k][:2], float) for k in ("o", "d", "n"))
+    E = np.array([o + d * u + n * w for u in (g["u0"], g["u1"]) for w in (g.get("w0", 0.0), g.get("w1", 0.0))])
+    return (*E.min(0), g["z0"], *E.max(0), g["z1"])
+
+
 def auto_wahl(Z, n, b):
-    """Generische Zonenwahl: Gruppen-Zonen (kein '~'), rund -> radius, fassade (z-Hoehe >= 0,3 m) -> hoehe; Zonen, deren z-Bereich (+-0,5 m) eine schon
-    gewaehlte Zone derselben Art/Fassade schneidet, fallen weg (sonst veraendert eine Einpflanzung die Nachbarzone). Vorzeichen abwechselnd."""
+    """Generische Zonenwahl: Gruppen-Zonen (kein '~'), rund -> radius, fassade (z-Hoehe >= 0,3 m) -> hoehe; Zonen, deren Kasten (+ AUTO_ABSTAND) den Kasten
+    einer schon gewaehlten Zone schneidet, fallen weg (sonst veraendert eine Einpflanzung die Nachbarzone). Vorzeichen abwechselnd.
+    03.12.2026 (Kaufhaus: 5 Fenster f02 nebeneinander in gleicher Hoehe -> nur 1 waehlbar): Abstand raeumlich statt nur in z."""
     out, belegt = [], []
     for z in sorted(Z):
         g = (Z[z] or {}).get("geo") or {}
         if "~" in z or g.get("art") not in ("rund", "fassade") or g["z1"] - g["z0"] < 0.3: continue
-        if any(not (g["z1"] + 0.5 < z0 or g["z0"] - 0.5 > z1) for z0, z1 in belegt): continue
+        k = zonen_kasten(g)
+        if any(all(k[i] - AUTO_ABSTAND <= q[i + 3] and k[i + 3] + AUTO_ABSTAND >= q[i] for i in range(3)) for q in belegt): continue
         art = "radius" if g["art"] == "rund" else "hoehe"; s = b if len(out) % 2 == 0 else -b
-        out.append(f"{z}:{art}:{s:+.3f}"); belegt.append((g["z0"], g["z1"]))
+        out.append(f"{z}:{art}:{s:+.3f}"); belegt.append(k)
         if len(out) >= n: break
     return out
 

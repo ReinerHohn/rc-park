@@ -2931,6 +2931,46 @@
    "wert": 0.45,
    "beleg": "03.12.2026 Runde 11 Synthetik (nur Testwelt, Schalter SCHLEIFE_SCHATTEN=1): Restlicht im Schlagschatten = Grundlicht 0,45 der bisherigen Lambert-Schattierung (0,45 + 0,55 |n.L|), damit beschattete Flaeche = unbeleuchtete Flaeche; echte Fotos 1123_153335/153336 ortsteine_f00: Unterseite und Grund im Schatten gleich dunkel (Grau 31 zu 31, beleuchtete Kante 75). Herleitung aus echten Fotos (Verhaeltnis Schatten/Licht je Zone) offen",
    "wirkung": "nur synthetische Fotos der Schleife, keine Messung an echten Fotos, keine Gestalt"
+  },
+  "tools/endmodell_tor.py:RUND_ZELLE": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "03.12.2026 Zonen-Rueckfall (Befund Nachtlauf Martinstor/Kaufhaus 0 Zonen): Achsen der Rundbauteile aus elemente.json (r + Hoehe) im gebauten STL, endmodell_tor.rund_achsen; Achsenraster 1 dm = Aufloesung der Zonennamen (_dm); Martinstor: Achsen je Band +-0,1 m gleich (x +-4,0, y +-4,3..4,5)",
+   "wirkung": "nur Messzonen (Lage/Radius der Zone fuer Kantenmessung/Rueckprojektion im Rueckfall ohne Erkennung), keine Gestalt"
+  },
+  "tools/endmodell_tor.py:RUND_TOL": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "03.12.2026 Zonen-Rueckfall (Befund Nachtlauf Martinstor/Kaufhaus 0 Zonen): Achsen der Rundbauteile aus elemente.json (r + Hoehe) im gebauten STL, endmodell_tor.rund_achsen; Facettenfehler: Sehnenmitte eines 8-Ecks liegt 1-cos(22,5 Grad) = 0,076 r innen -> 0,08 r haelt achteckige Erker noch als Kreis (Martinstor Ecktuermchen achteckig)",
+   "wirkung": "nur Messzonen (Lage/Radius der Zone fuer Kantenmessung/Rueckprojektion im Rueckfall ohne Erkennung), keine Gestalt"
+  },
+  "tools/endmodell_tor.py:RUND_TOL_MIN": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "03.12.2026 Zonen-Rueckfall (Befund Nachtlauf Martinstor/Kaufhaus 0 Zonen): Achsen der Rundbauteile aus elemente.json (r + Hoehe) im gebauten STL, endmodell_tor.rund_achsen; Untergrenze = Punktabstand der Schnittabtastung 5 cm (kleine Radien < 0,6 m)",
+   "wirkung": "nur Messzonen (Lage/Radius der Zone fuer Kantenmessung/Rueckprojektion im Rueckfall ohne Erkennung), keine Gestalt"
+  },
+  "tools/endmodell_tor.py:RUND_BOGEN_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "03.12.2026 Zonen-Rueckfall (Befund Nachtlauf Martinstor/Kaufhaus 0 Zonen): Achsen der Rundbauteile aus elemente.json (r + Hoehe) im gebauten STL, endmodell_tor.rund_achsen; Martinstor v4: Ecktuermchen an der Turmecke belegen 0,58-0,94 der 36 Winkelsektoren, keine Falschachse ueber 0,5 (Waende/Zinnen < 0,5); Synthetik test_zonen_rueckfall Zylinder 1,0",
+   "wirkung": "nur Messzonen (Lage/Radius der Zone fuer Kantenmessung/Rueckprojektion im Rueckfall ohne Erkennung), keine Gestalt"
+  },
+  "tools/endmodell_tor.py:RUND_HOEHEN": {
+   "klasse": "B",
+   "wert": [
+    0.25,
+    0.5,
+    0.75
+   ],
+   "beleg": "03.12.2026 Zonen-Rueckfall (Befund Nachtlauf Martinstor/Kaufhaus 0 Zonen): Achsen der Rundbauteile aus elemente.json (r + Hoehe) im gebauten STL, endmodell_tor.rund_achsen; drei Schnitthoehen im Band (Viertel/Mitte/Dreiviertel): Gesims/Arkade nur in einem Teil des Bands; eine Hoehe mit Kreis reicht",
+   "wirkung": "nur Messzonen (Lage/Radius der Zone fuer Kantenmessung/Rueckprojektion im Rueckfall ohne Erkennung), keine Gestalt"
+  },
+  "tests/schleife_einpflanzen.py:AUTO_ABSTAND": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "03.12.2026 Einpflanz-Test: Mindestabstand zwischen eingepflanzten Zonen wie bisher der z-Abstand 0,5 m (auto_wahl), jetzt raeumlich (Kaufhaus: Fenster f02 nebeneinander 0,65-0,8 m Abstand)",
+   "wirkung": "nur Testwahl der Einpflanzzonen, keine Messung, keine Gestalt"
   }
  },
  "weitere": [
