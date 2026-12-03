@@ -91,6 +91,9 @@ def _verschoben(e, nl):
     for feld in ("je_richtung", "je_richtung_stueck"):
         if isinstance(e.get(feld), dict):
             out[feld] = {r: (dict(v, d_m=v["d_m"] - nl[r], null_m=nl[r]) if isinstance(v, dict) and v.get("d_m") is not None and r in nl else v) for r, v in e[feld].items()}
+    if isinstance(e.get("je_kante"), dict):   # 03.12.2026 Bauart-Kanten: Nullniveau der Bildrichtung der Kante (Feld richtung)
+        out["je_kante"] = {k: (dict(v, d_m=v["d_m"] - nl[v.get("richtung")], null_m=nl[v.get("richtung")])
+                               if isinstance(v, dict) and v.get("d_m") is not None and v.get("richtung") in nl else v) for k, v in e["je_kante"].items()}
     return out
 
 
@@ -151,6 +154,7 @@ def main(argv=None):
     k.add_argument("--daten", help="Datenordner (kanten/kam.json); Standard /media/oem/scan/rc-park_daten/<objekt>")
     k.add_argument("--null", choices=["an", "aus"], default="an", help="Nullniveau je Foto/Richtung aus den Saat-Zonen derselben Fassade (beides wird protokolliert)")
     k.add_argument("--stoermaske", choices=["an", "aus"], default="an")
+    k.add_argument("--bauart_kanten", choices=["an", "aus"], default="an", help="03.12.: erwartete Kanten je Baustein (tools/bauart_kanten.py) in der Messung (nur --messer lokal)")
     k.add_argument("--messer", choices=["lokal", "pod"], default="lokal", help="dreiervergleich lokal (GPU-Buchung) oder auf einem Runpod-Pod (tools/pod_dreiervergleich.sh)")
     k.add_argument("--pod_gpu", default="NVIDIA L4=0.69,NVIDIA GeForce RTX 4090=0.89,NVIDIA RTX PRO 4500 Blackwell=0.72", help="wie pod_dreiervergleich --gpu (Preise vorher lesen)")
     k.add_argument("--max_usd", type=float, default=1.0, help="Kostenbremse JE Pod-Runde"); k.add_argument("--pod_trocken", action="store_true", help="pod_dreiervergleich --trocken (kein Pod)")

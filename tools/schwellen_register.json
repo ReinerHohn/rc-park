@@ -2860,6 +2860,12 @@
    "beleg": "03.12.2026 grob-dann-fein Groesse (grob_richtung): d_m_grob nur, wenn die MEHRHEIT (> Haelfte) der Randpunkte einer Richtung die staerkste eindeutige Fotokante ausserhalb des engen Fensters R_M hat (wie FEHLT_MAX 0,5: Mehrheit der Punkte). Synthetik Kontrastwelt (Runde 12, Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md): richtige Modelle grob_anteil <= 0,24, eingepflanzte 0,3 m 0,5-1,0",
    "wirkung": "nur Messung (Feld groesse, Richtungsurteil zu klein/zu gross ausserhalb R_M), keine Gestalt"
   },
+  "tools/kante_signiert.py:SAUM_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "03.12.2026 Saum vor Nachbarteil (saum, grob_richtung): echte V3-Nullkontrolle dv_r12g_pod ortsteine_f03_z274-319~u-33w-1z299 - die eigene sichtbare Flaeche am Rand ist 2-4 px (0,02-0,05 m) breit, dahinter liegt ein anderes Modellteil gleich nah/davor (Gurtgesims); Schwelle = 1 x Druck-Mindestmass DRUCK_MIN_M (0,0696 m, wie die Linienregel: schmaler ist kein baubarer Teilrand), dort 5,8-8,6 px. Saum-Anteil der oben-Punkte 0,67-1,0 in allen 10 Fotos mit grob-Wert. Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md Abschnitt Saum",
+   "wirkung": "nur Messung (Feld groesse, grob-Stimmen je Richtung; n_saum), keine Gestalt"
+  },
   "tools/kante_signiert.py:VERKUERZUNG_MIN": {
    "klasse": "B",
    "wert": 0.3,
@@ -3043,6 +3049,78 @@
    "wert": 0.5,
    "beleg": "ANNAHME: Nullniveau-Zone mindestens 0,5 m neben dem Parameter-Kasten (> Probe delta 0,05 + Sprung 3 delta + Zonenrand 0,3 m), damit der Probe-Bau sie nicht beruehrt",
    "wirkung": "nur Auswahl der Nullniveau-Zonen (Lagefehler je Foto), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:BOGEN_SEG": {
+   "klasse": "B",
+   "wert": 24,
+   "beleg": "03.12.2026 Bauart-Kanten: Stuetzpunkte je Bogen; Sehnenfehler r (1 - cos(pi/2/24)) < 1 px bis 2 m Radius bei 200 px/m (nahe Fotos Schwabentor 200-240 px/m)",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:KANTE_RAND_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "03.12.2026: Teilkasten-Rand fuer 'eigene' Kanten = Rand von neben_details.auswahl (Dreiecke, die den Zonenkasten um 0,1 m ueberlappen, gehoeren zum Teil); auch Obergrenze Ringradius ueber ra",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:PUNKT_ABSTAND_M": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "03.12.2026: Punktdichte der Kantenzuege 5 cm = < 12 px bei 240 px/m (Polylinie, Sicht je Punkt); kleiner als das Druckmindestmass 0,07 m",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:WAND_W_MAX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "03.12.2026: gebaute Wand gegen Masslisten-Ebene gemessen -0,37..-0,40 m (Schwabentor f00, wandbezug); Gegenseite liegt eine Gebaeudetiefe (> 8 m) weg -> 2 m trennt sicher",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:KANTE_REF_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "03.12.2026: Wandbezug 0,15 m neben der Bausteinkante = ~2 x Druckmindestmass (0,07 m), ausserhalb von Sohlbank-/Gewaendeueberstaenden; Bild erw_nische_113145.jpg: Kanten liegen auf den Modellkanten",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:WAND_REF_MIN": {
+   "klasse": "B",
+   "wert": 5,
+   "beleg": "03.12.2026: Median aus mindestens 5 Referenzpunkten (Ausreisser einzelner Strahlen auf Nachbarteile)",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:WAND_SCHRITTE": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "03.12.2026: Strahl -> Flaeche konvergiert nach 2-3 Iterationen (Wandbezug f00 -0,386/-0,387 m in 12 Fotos gleich)",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:SICHT_TOL_M": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "03.12.2026: Kantenpunkt liegt AUF einer Flaechengrenze; 0,15 m = R_M (Suchfenster) - verdeckte Kanten (Gegenseite 11 m, Laibungs-Hinterkante) fallen weg (Bild erw_uhr_113031.jpg: f01-Ringe nicht mehr durch den Bau gezeichnet)",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:SICHT_REL": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "03.12.2026: wie kante_signiert.TIEFE_REL (0,2 % der Tiefe, Rasterfehler der Tiefenkarte bei 47 m)",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:EBENE_MIN_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "03.12.2026: zweite Ebene einer Stufenkante / getrennte Ringradien erst ab 2 cm = kante_signiert.TIEFE_ABS (Relief-Ziffern 1-2 cm)",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/kante_signiert.py:KANTE_ZUORD_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "03.12.2026 Bauart-Kanten: Randpunkt gehoert zur eigenen erwarteten Kante innerhalb 3 px (Wandbezug/Ebene der Zeichnung ~1-2 px, Rasterung 1 px); echte Fotos Nische rr_ce519816: 300-400 Punkte je Kante zugeordnet",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/kante_signiert.py:JE_KANTE_MIN": {
+   "klasse": "B",
+   "wert": 20,
+   "beleg": "03.12.2026: wie JE_RICHTUNG_MIN (keine Zahl ohne Beleg)",
+   "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
   }
  },
  "weitere": [

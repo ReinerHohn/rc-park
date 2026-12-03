@@ -77,6 +77,39 @@ for nm, kw in (("profil_signiert", dict(r_px=r_px, grenze=gr)), ("profil_signier
     gleich(nm + " ok", og, oc); gleich(nm + " d", dg[oc & og], dc[oc & og], tol=1e-3); gleich(nm + " vz", vg, vc)
 gleich("streifen_verdacht", KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(md, fin, m_px), kx=kx), KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(md, fin, m_px)))
 gleich("streifen_verdacht ohne Modell", KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, kx=kx), KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px))
+# 03.12.2026 saum (Saum vor Nachbarteil): Wand hinter dem Kasten = Teil, das am Kasten endet; Randpunkte + Zufallspunkte/-normalen, auch am Bildrand
+fw, vw, tw, mw = S.teilkarten(M, kam, "wand")
+yw, xw, nyw, nxw, _ = KS.rand_punkte(fw, vw, tw, mw)
+rz = np.random.default_rng(7); nz = 400; az = rz.uniform(0, 2 * np.pi, nz).astype(np.float32)
+ys_s = np.concatenate([yw, rz.integers(0, vw.shape[0], nz)]); xs_s = np.concatenate([xw, rz.integers(0, vw.shape[1], nz)])
+ny_s = np.concatenate([nyw, np.sin(az)]).astype(np.float32); nx_s = np.concatenate([nxw, np.cos(az)]).astype(np.float32)
+kxw = KG.Kontext(gray, mw, fw, dev)
+for s_px in (6.4, 25.0):
+    sc = KS.saum(vw, tw, mw, ys_s, xs_s, ny_s, nx_s, s_px); sg = KS.saum(vw, tw, mw, ys_s, xs_s, ny_s, nx_s, s_px, kx=kxw)
+    print(f"  saum s_px {s_px}: {int(sc.sum())} Saum von {len(sc)}")
+    gleich(f"saum s_px {s_px}", sg, sc)
+    if s_px == 25.0 and (sc.all() or not sc.any()): fehler.append(f"saum Vergleich ohne Trennschaerfe ({int(sc.sum())} von {len(sc)})")
+# 03.12.2026 BAUART-KANTEN (erwartete Kanten, kante_signiert erwartet=): Kantenkarte = Modellkanten des Kastens (id 0, eigen) + Wandlinien (id 1, fremd)
+# -> Abtastung, Zuordnung, Nachbarregel, Streifen mit erwarteten Kanten, ganze Messung je_kante
+KK = np.full(fin.shape, -1, np.int32); KK[np.abs(cv2.Laplacian(fin.astype(np.float32), cv2.CV_32F)) > 0] = 0; KK[::37, :] = np.where(KK[::37, :] < 0, 1, KK[::37, :])
+ERW = dict(karte=KK, eigen=np.array([True, False]), art=["umriss", "umriss"], teil=["kasten", "wand"], doppel=[[], []])
+tt_e = (np.arange(-r_px, r_px + 1e-9, 0.25, dtype=np.float32)[None, :] + 0.5 * np.maximum(np.abs(nx), np.abs(ny)).astype(np.float32)[:, None])
+gleich("erw_abtasten", KS.erw_abtasten(KK, ys, xs, ny, nx, tt_e, kx=kx), KS.erw_abtasten(KK, ys, xs, ny, nx, tt_e))
+gleich("erw_zuordnung", KS.erw_zuordnung(ERW, ys, xs, ny, nx, kx=kx), KS.erw_zuordnung(ERW, ys, xs, ny, nx))
+dc, oc = KS.profil_versatz(gray, ys, xs, ny, nx, r_px, grenze=gr)
+gleich("erw_fremd", KS.erw_fremd(ERW, ys, xs, ny, nx, dc, oc, kx=kx), KS.erw_fremd(ERW, ys, xs, ny, nx, dc, oc))
+gleich("streifen_verdacht erwartet", KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(md, fin, m_px), kx=kx, erwartet=ERW),
+       KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(md, fin, m_px), erwartet=ERW))
+Ep_ = KS.erw_abtasten(KK, ys, xs, ny, nx, tt_e) >= 0; hp_ = np.random.default_rng(5).integers(0, Ep_.shape[1], len(ys))
+gleich("erw_erklaert", KG.erw_erklaert_t(torch.as_tensor(Ep_, device=dev), torch.as_tensor(hp_, device=dev), 8).cpu().numpy(), KS.erw_erklaert(Ep_, hp_, 8))
+_ga = os.environ.get("RCPARK_GPU_MESSUNG")
+os.environ["RCPARK_GPU_MESSUNG"] = "aus"; KS.GPU_MESSUNG = "aus"; mc_ = KS.messen(gray, fin, vis, td, md, kam.f, erwartet=ERW)
+os.environ["RCPARK_GPU_MESSUNG"] = "an"; KS.GPU_MESSUNG = "an"; mg_ = KS.messen(gray, fin, vis, td, md, kam.f, erwartet=ERW)
+if _ga is None: os.environ.pop("RCPARK_GPU_MESSUNG", None)
+else: os.environ["RCPARK_GPU_MESSUNG"] = _ga
+print(f"  messen erwartet: je_kante {mc_.get('je_kante')} n_fremd {mc_.get('n_fremd')}")
+if repr(mc_) != repr(mg_): fehler.append("messen erwartet: CPU != GPU")
+if not mc_.get("je_kante"): fehler.append("messen erwartet: kein je_kante (Vergleich ohne Inhalt)")
 
 # 3. Synthetik-Render (tests/synth_szene, SYNTH_GPU): Foto mit Mauerwerk + Lagefehler, mit/ohne Schlagschatten, Verzeichnung; Teilkarten
 print("Synthetik-Render:")

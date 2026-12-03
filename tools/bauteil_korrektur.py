@@ -327,6 +327,7 @@ class FotoDiffKosten:
             if s:
                 try: os.remove(s)
                 except OSError: pass
+                shutil.rmtree(s + ".audit", ignore_errors=True)
         self.datei, self.pfad, self.stl, self.masken, self.cache = p["datei"], p["pfad"], {}, None, {}
         z = p["zone"]; o, d, n = (np.array(z[k], float) for k in ("o", "d", "n")); u0, u1, z0, z1 = z["zone"]
         J = json.load(open(os.path.join(self.od, p["datei"]))); wmax = 2.5
@@ -350,7 +351,13 @@ class FotoDiffKosten:
             if r.returncode != 0: print(f"    Bau {self.pfad}={wert}: rc {r.returncode} {(r.stderr or r.stdout)[-200:]}", flush=True); return None
             q = sorted(glob.glob(os.path.join(T, "modelle", "stl", "*.stl")), key=os.path.getmtime)
             if not q: return None
-            z = os.path.join(self.aus, f"probe_{hashlib.md5((self.datei + self.pfad).encode()).hexdigest()[:8]}_{wert:+.4f}.stl"); shutil.move(q[-1], z); return z
+            z = os.path.join(self.aus, f"probe_{hashlib.md5((self.datei + self.pfad).encode()).hexdigest()[:8]}_{wert:+.4f}.stl"); shutil.move(q[-1], z)
+            # 03.12.2026 BAUART-KANTEN: Masslisten DIESES Probe-Baus neben das STL (<stl>.audit/), damit die Messung die erwarteten Kanten des gebauten
+            # Werts nimmt (teil_fotoform RCPARK_BAUART_KANTEN=an) und nicht die des Startwerts
+            za = z + ".audit"; shutil.rmtree(za, ignore_errors=True); os.makedirs(za)
+            for q_ in glob.glob(os.path.join(self.od, "audit", "*_auto.json")): shutil.copy2(q_, za)
+            if os.path.dirname(self.datei) == "audit": json.dump(J, open(os.path.join(za, os.path.basename(self.datei)), "w"), indent=1, ensure_ascii=False)
+            return z
         finally: self.frei.put(T)
 
     def _baue(self, werte):
