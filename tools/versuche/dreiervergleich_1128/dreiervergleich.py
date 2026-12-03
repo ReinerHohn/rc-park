@@ -62,7 +62,7 @@ def zonen_aus_modell(ods, ref_stl, daten, n, schon, achsen_aus_stl=False):
             if z in out and out[z]["geo"]["art"] == e["geo"]["art"] == "rund":
                 g = out[z]["geo"]; g["r"] = max(g["r"], e["geo"]["r"]); g["z0"] = min(g["z0"], e["geo"]["z0"]); g["z1"] = max(g["z1"], e["geo"]["z1"])
             elif z not in out: out[z] = dict(e, herkunft=f"modell {os.path.basename(os.path.dirname(os.path.dirname(od)))}: {e.get('herkunft')}")
-    F = ET.fotos_waehlen(ods[0], daten, out, n)
+    F = ET.fotos_vorrat(ods[0], daten, out, n)            # 03.12.2026: endmodell_tor.fotos_waehlen -> fotos_vorrat (geometrischer Vorrat, gleiche Ausgabe)
     for z in out: out[z]["fotos"] = F.get(z) or []
     return out
 

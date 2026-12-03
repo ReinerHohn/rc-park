@@ -72,7 +72,7 @@ def tore():
         alt = {}
         def setz(mod, k, v): alt[(mod, k)] = getattr(mod, k); setattr(mod, k, v)
         if name == "endmodell_tor":
-            setz(M, "zonen_ableiten", lambda *a, **k: {"z": dict(geo=dict(art="kasten"))}); setz(M, "fotos_waehlen", lambda *a, **k: {"z": ["f1"]})
+            setz(M, "zonen_ableiten", lambda *a, **k: {"z": dict(geo=dict(art="kasten"))}); setz(M, "fotos_je_zone", lambda *a, **k: {"z": ["f1"]})
             setz(BT, "teile_ausschneiden", schneiden); argv = [op, "--bbox", "0,0,1,1,1", "--stl", os.path.join(tmp, "x.stl"), "--bestand", os.path.join(tmp, "b.json"), "--aus", os.path.join(tmp, "a.json")]
         else:
             setz(M, "bestand_lesen", lambda *a, **k: None); setz(M, "eingang_voll", lambda *a, **k: dict(zaehl={})); setz(M, "bestand_diff", lambda *a, **k: dict(rot=[]))

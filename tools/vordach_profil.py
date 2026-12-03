@@ -183,7 +183,8 @@ FOTOWAHL_AN = os.environ.get("RCPARK_VORDACH_FOTOWAHL", "1") != "0"
 
 def fotos_fuer_vordach(KA, welt, box_uzw, aussen, w_min, max_fotos, fdir, o, d, n, uzw_kasten, objektname=None, log=print):
     """03.12.2026 EINE FOTOWAHL (tools/fotowahl.py, Waechter tools/test_eine_fotowahl.py): Vorrat (kameras_vorrat) -> fotowahl.vorrat_waehlen auf der
-    Vordach-Front (Zone u/z des Kastens, Ebene w = Galeriefront) mit Schaerfe relativ zum Satz, m/px, Blick, Stoermaske, je Standort ein Foto (STANDORT_MIN_M).
+    Vordach-Front (Zone u/z des Kastens, Ebene w = Galeriefront) mit Schaerfe relativ zum Satz, m/px (Raster der Stufe: Kastenbreite / BREITE_MIN_PX), Blick,
+    Stoermaske, je Standort ein Foto (STANDORT_MIN_M).
     Vorher: groesste Abbildung zuerst, KEINE Schaerfe/Verdeckung. -> (namen, aus {name: Grund}). Schalter RCPARK_VORDACH_FOTOWAHL=0 = alter Weg (Vergleich)."""
     import fotowahl as FW
     vor = kameras_vorrat(KA, welt, box_uzw, aussen, w_min, fdir)
@@ -199,7 +200,10 @@ def fotos_fuer_vordach(KA, welt, box_uzw, aussen, w_min, max_fotos, fdir, o, d, 
     (u0, u1), (z0, z1), (w0, w1), w_ref = uzw_kasten
     zone = FW.zone_fassade(o, d, n, u0, u1, z0, z1, w0, w1, w_ref)
     r = FW.vorrat_waehlen(vor, kams, zone, FW.bild_lader(kams, lambda nm: os.path.join(fdir, nm)),
-                          FW.masken_lader(kams, objektname) if objektname else None, n=max_fotos, quelle="vordach_profil", standort_min_m=STANDORT_MIN_M)
+                          FW.masken_lader(kams, objektname) if objektname else None, n=max_fotos, quelle="vordach_profil", standort_min_m=STANDORT_MIN_M,
+                          aufl_max_m=(u1 - u0) / BREITE_MIN_PX)
+    # 04.12.2026 (test_vordach_traufe rot: Kameras 22-48 m bei f 1600 = 1,7-3,0 cm/px, Kantenmass AUFLOESUNG_MAX_M 1,7 cm strich 3 von 4): die Stufe misst den
+    # Umriss im auf 700 px gebrachten Ausschnitt mit Toleranz ~0,15 m - ihr Rechenraster ist Kastenbreite / BREITE_MIN_PX (dieselbe Grenze wie im Vorrat).
     if r["aus"]: log(f"  Fotowahl: {len(r['fotos'])} von {len(vor)} im Vorrat; raus: " + "; ".join(f"{k[-24:]} ({g})" for k, g in list(r["aus"].items())[:8]) + (" ..." if len(r["aus"]) > 8 else ""))
     return r["fotos"], r["aus"]
 
