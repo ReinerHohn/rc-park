@@ -37,6 +37,9 @@ liest 'rot'. Aufruf (CPU, numpy+cv2, venv-seg; Schaetzung 2-6 min bei ~650 Karte
   freiraum_tor.py modelle/<objekt>/objekt.json [--daten D] [--stl S] [--dicht D/pipe/dicht] [--ausrichtung messprotokoll/SFM-AUSRICHTUNG-<name>.json] [--aus A]
 rc: 0 = gruen, 7 = ROT, 2 = KEIN URTEIL, 1 = Absturz. Test: tests/test_freiraum_tor.py (synthetische Tiefenkarten, ohne GPU).
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
+#   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import os, sys, json, time, math, struct, argparse
 import numpy as np
 

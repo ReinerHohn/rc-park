@@ -25,6 +25,9 @@ Verwandt: tools/uhren_wandbild.py (vektor_mass/punkte_mass, druck_pruefung), too
           tools/versuche/dreiervergleich_1128/dreiervergleich.py (Rueckprojektions-F1), tools/bauteil_kreis.py (Foto-F1-Tor je Bauteil).
 Vorlaeufer: Hand-Generator schwab_v3 (bauteile.Wand.zifferblatt, Katalog-Ziffern ohne Tor); 21.11.-Verbot "kein Baukasten" (aufgehoben 29.11. nur mit diesem Tor).
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 03.12.2026 (Befund LZ1/KET37/KET38): OpenBLAS startet sonst 28 Faeden, die nach jedem
+#   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import sys, os, json, argparse
 import numpy as np
 

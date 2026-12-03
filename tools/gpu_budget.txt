@@ -19,3 +19,6 @@ baluster_fit.py 700 Deckel RCPARK_GPU_ANTEIL=0.08; nvidia-smi 9.11.: 130 MiB wae
 schleife_vorhersage.py 950 je Prozess (SCHLEIFE_PROZESSE=n -> JOB_GPU_MB = n x 950); 03.12.2026 GPU-Port synth_szene/kante_gpu: gpu_messen.py Schleifenfall spitze_prozess 778 MiB mit PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (kante_gpu setzt es selbst, wenn torch noch nicht geladen), ohne 1178; torch max_reserved 670
 synth_3d_befund.py 950 wie schleife_vorhersage (ein Prozess; T1-Fall gpu_messen 1284 ohne expandable_segments)
 beweis_verkuerzung_t1.py 2850 BEWEIS_PROZESSE=3 (Standard) x 950; mit BEWEIS_PROZESSE=2 -> 1900 (Lauf 03.12. gpuport-neu: Gesamtbelegung max 803 MiB, nvidia-smi alle 2 s)
+oeffnungen_wandbild.py 1450 Spitze 1196 (Schwabentor, Tiefensweep GPU, KURVE_GPU_MB 600; nvidia-smi pmon 03.12. Job gpustufen-m1, eigener Prozess); RCPARK_OEFFNUNGEN_GPU=0 = CPU, 0 MiB
+ebenen_bauplan.py 2700 Spitze 2222 (Schwabentor, Hauptprozess mit ebene_sicht wolke_veto/nanmedian GPU; Sweep-Kindprozesse nacheinander je ~820; pmon 03.12. gpustufen-m1); RCPARK_EBENE_SICHT_GPU=0 = ohne ebene_sicht-GPU
+relief_putz.py 450 Spitze 348 (gpu_gauss in putz_wandbild.glatt_karte, Schwabentor; pmon 03.12. gpustufen-m1); RCPARK_GAUSS_GPU=0 = scipy, 0 MiB

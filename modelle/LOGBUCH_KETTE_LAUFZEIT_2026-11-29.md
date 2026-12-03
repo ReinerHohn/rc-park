@@ -88,3 +88,15 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 - Agenten: Tuer f04 (Zweig af0de6c, nicht flache Tuer ging verloren; Teilbau 0,584, 8-Foto-Messung neu 0,611 / k1201a 0,429 / Bestand 0,722 / V3 0,677) - rot, nicht gemergt.
   Fenster f01/f03 (Zweig ad3d74a: Nische nur bei >= 90 % Enthaltensein + >= 3 Fotos; oeffnung_bauart als Kettenstufe) - Teilbau gelaufen, Messung laeuft.
 - 01.12. Befund LZ1 Nachgang (GPU 0 % in 1201b): Dach-Fix 30.11. war CPU-parallel, nicht GPU. Stufen 1201b nach Dauer (CPU, GPU-tauglich?): fassaden_kette 608 s, uhr_variante 364, vordach_profil 325 (1,7 Kerne, 0 % GPU), ebenen_bauplan 286, oeffnungen_wandbild 278 (cv2.remap, GPU nicht bitgleich), freiraum_tor 114 (1201a). freiraum_tor GPU (Projektion+Minimumkarte): bitgleich, Wand 137 s CPU / 148 s GPU, Profil 136 / 115 s -> kaum Gewinn, Rest I/O + numpy-Drehung.
+
+## 03.12. 20:45 · Befunde KET37/KET38/LZ1 + GPU-bauplan_ebenen/GPU-freiraum_tor: Stufen auf die GPU (Zweig worktree-agent-a23d6158d7e57c540)
+- Stufentabelle 1201e (Wand 146 min, GPU-Mittel 7,4 %): uhr_variante 269 s (5,6 Kerne, GPU 3,7 %), fassaden_kette 264 (9,2 Kerne, 55 %), vordach_profil 199 (2,8, 0 %), oeffnungen_wandbild 172 (5,5, 0 %),
+  bauplan_ebenen 139 (11,7, 22 %), bauen_mit_fenstern 135 (7,3, 0 %), freiraum_tor 86 (11,2, 24 %), dachflaeche_foto ~54.
+- Messung alt/neu (Schattenlauf, Job gpustufen-m1, je Stufe nacheinander; CPU = user+sys; Daten /media/oem/rcdaten/tmp/gpu_stufen_0312/):
+  oeffnungen_wandbild 182 -> 36 s (CPU 630 -> 38), bitgleich, SM ~64 %; ebenen 183 -> 115 s (CPU 1313 -> 165), bitgleich bis auf Zeitfelder;
+  freiraum_tor 85 -> 82 s (CPU 800 -> 73), gleich bis auf Zeitfelder; dach 40 -> 41 s, bitgleich (schon fork-parallel); fassaden_kette (gpu_gauss in putz_wandbild.glatt_karte + OpenBLAS) 770 -> 542 s (CPU 1756 -> 560), 133 Dateien bitgleich; bauen (Generator, nur OpenBLAS-Zeile) 127 -> 124 s (CPU 658 -> 617), STL bitgleich.
+- Ursache "viele Kerne ohne GPU": OpenBLAS startet je Prozess 28 Faeden und spinnt nach jedem kleinen BLAS-Aufruf -> OPENBLAS_NUM_THREADS=1 (setdefault im __main__, Kinder erben).
+- Nicht portiert (Begruendung): vordach_profil (1 Kern, 100 000 kleine cv2-Aufrufe in bewerte(); CPU-Zuschnitt moeglich), uhr_variante (Generatorbauten manifold + teil_fotoform = anderer Agent),
+  dachflaeche_foto (fork-parallel 40 s), freiraum_tor-Rest (I/O tiefe_lesen 13 s, cv2.circle 11 s, np.unique 14 s).
+- Generator (~/.venvs/rcpark, KEIN torch - Entscheidung Nutzer): Profil seriell 251 s: scipy correlate1d 94 s (putz_wandbild.nf 46, quader_raster._nf 38), binary_dilation 62 s (relief_kanten_beleg 53), PIL-Dekodieren 19 s.
+  Erwarteter Gewinn mit torch dort: gaussian_filter per gpu_gauss bitgleich ~90 s seriell, binary_dilation (bitgleich per Faltung moeglich, nicht gebaut) bis ~55 s -> seriell ~250 -> ~110 s; ohne torch: glatt_karte-Ergebnis aus fassaden_kette per Datei-Cache (RCPARK_GLATT_CACHE-Mechanik) wiederverwenden (61 s in 16 Aufrufen).

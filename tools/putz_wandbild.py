@@ -33,7 +33,8 @@ def glatt_karte(ffn, fid, zelle=0.05, schwelle=0.8, min_fotos=3, anteil=0.6, hoc
     Zusaetzlich 'quader' (21.11.2026, Schwabentor w01): Zelle in >= anteil der sehenden Fotos mit Feinstruktur >= rau_schwelle (Quaderwerk > 2, Putz 0,25-0,30,
     Uhrring 6 - gemessen f00) UND Mehrheit im Fenster rau_fenster (Einzelkanten von Fenstern, Schildern, Kabeln zaehlen nicht als Flaeche)."""
     from PIL import Image                                                 # ohne cv2: laeuft auch in der Generator-Umgebung (fassaden_kette.anbauen)
-    from scipy.ndimage import gaussian_filter
+    try: from gpu_gauss import gaussian_filter                            # 03.12.2026: scipy bitgleich auf der GPU (77 von 79 s in relief_putz); ohne torch (Generator-Umgebung) scipy
+    except ImportError: from scipy.ndimage import gaussian_filter
     key = (os.path.abspath(ffn), fid, zelle, schwelle, min_fotos, anteil, rau_schwelle, rau_fenster)
     if key in _CACHE: return _CACHE[key]
     gd = os.environ.get("RCPARK_GLATT_CACHE")
