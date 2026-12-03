@@ -110,7 +110,7 @@ def messen_alle(a, nm_obj, Z, stls):
     td0 = os.path.join(a.aus, "teile"); tv = os.path.join(td0, "_vereinigt"); os.makedirs(tv, exist_ok=True)
     # 30.11.2026 (Befund UH1: Zwischenstaende nach Existenz wiederverwendet -> Uhr-Variante 3 Laeufe auf der Messung vom 29.11.): jede Stufe hier nur wiederverwenden,
     # wenn ihre Eingaben (STL-INHALT, Zonen, Fotosatz, Code-Stand) gleich sind (stufen_cache.frische_schluessel, Marke *.frische.json); sonst entfernen + neu.
-    zj = json.loads(json.dumps(Z, sort_keys=True, default=str)); code = ("teil_fotoform.py", "foto_diff.py", "bestand_tor.py")
+    zj = json.loads(json.dumps(Z, sort_keys=True, default=str)); code = ("teil_fotoform.py", "foto_diff.py", "bestand_tor.py", "wolke_wahl.py")
     k_teil = {}
     for nm, p in stls.items():
         td = os.path.join(td0, nm)

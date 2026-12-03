@@ -98,7 +98,7 @@ def geometrie(nr, a, obj, objp, R0_, VERD, rahmen_fn, TMc):
     if fin2 is not None: vis2 = fin2 & (d2 <= dr * 1.003 + 0.03)
     vis = fin & (dz <= dr * 1.003 + 0.03)                          # Verdeckung durch das uebrige Modell (wie teil_fotoform)
     verd_w = np.zeros((H, W), bool)
-    if VERD is not None and "rahmen_verschiebung" in kk:
+    if VERD is not None and "rahmen_verschiebung" in kk and __import__("teil_fotoform").wolke_rahmen_passt(a.wolke_wahl, kk):
         ZL = max(2, int(round(12 * float(os.environ.get("RCPARK_FOTO_SKALA") or 1.0)))); zc = VERD.zkarte(R, t, f, cx, cy, W, H, zelle=ZL)
         verd_w = VERD.verdeckt(zc, np.where(fin, dz, np.nan), ZL, 0.5, 0.05, 10)
         # Rest-Pixel (Teil fehlt): Fotowolke vor der Szene dort -> Tiefe der Wolke-Lage unbekannt; Zelle gilt als verdeckt, wenn die Wolke nahe vor dem Teilrand liegt
@@ -233,11 +233,7 @@ def main(argv=None):
     if a.bereich_von:
         gl = [lade_teile(d_, a.nur, obj)[0] for d_ in a.bereich_von.split(",")]; gl = [g_ for g_ in gl if g_ is not None]
         gegen = trimesh.util.concatenate(gl) if gl else None      # mehrere Gegenvarianten (Komma): ROI/Band = Vereinigung aller Silhouetten
-    VERD = None
-    if a.wolke_verdeckung == "an":
-        import wolke_verdeckung as WV
-        wp = a.wolke or obj.get("kreis", {}).get("wolke") or "/media/oem/scan/rc-park_null/wolke_gemeinsam/lot2/j_voll_lot2.npy"
-        if os.path.exists(wp): VERD = WV.Verdecker(np.load(wp, mmap_mode="r"))
+    VERD, a.wolke_wahl = TF.verdecker_waehlen(a, obj, objp, stl, None)   # 03.12.2026: nur objekteigene Wolke mit Lagepruefung (tools/wolke_wahl.py), Grund im Log
     cache_rahmen = {}
     def rahmen_fn(kk):
         k = json.dumps(kk.get("rahmen_verschiebung"))
@@ -256,7 +252,8 @@ def main(argv=None):
             del G
         sc_.sort(reverse=True); fotos = [nr for _, nr in sc_[:n]]; print("gewaehlt:", fotos, flush=True)
     else: fotos = a.fotos.split(",")
-    erg = {"objekt": a.objekt, "teil": a.nur, "teile_dir": a.teile_dir, "bereich_von": a.bereich_von, "metrik": METRIK, "fotos": {}, "sam": "facebook/sam-vit-large"}
+    erg = {"objekt": a.objekt, "teil": a.nur, "teile_dir": a.teile_dir, "bereich_von": a.bereich_von, "metrik": METRIK, "fotos": {}, "sam": "facebook/sam-vit-large",
+           "wolke_wahl": a.wolke_wahl}
     import torch
     for nr in fotos:
         t0 = time.time()

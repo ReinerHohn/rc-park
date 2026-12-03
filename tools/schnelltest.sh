@@ -7,6 +7,7 @@ _ST_SELF=$(readlink -f "${BASH_SOURCE[0]}"); cd "$(dirname "$0")/.."; P=/media/o
 U=0; TL=${EPOCHREALTIME/,/.}; DAUER=""
 _dt(){ local t=${EPOCHREALTIME/,/.}; DAUER+="$(awk -v a="$TL" -v b="$t" 'BEGIN{printf "%.1f", b-a}') ${1:0:90}"$'\n'; TL=$t; }
 ok(){ _dt "$1"; echo "  ok    $1"; }; rot(){ _dt "$1"; echo "  FEHLER $1"; F=$((F+1)); }; ueb(){ _dt "$1"; echo "  UEBERSPRUNGEN (Eingabe fehlt): $1"; U=$((U+1)); }
+bad(){ rot "$@"; }   # 03.12.2026: 10 Pruefungen riefen 'bad' auf, das nie definiert war -> Fehlschlag = 'command not found', F blieb 0 (still gruen)
 # 22.11.2026 SCHNELLTEST IM AGENTEN-WORKTREE: unversionierte Eingaben (modelle/stl/*.stl, daten/<obj>/fotos) fehlen dort - jeder Agent verlor eine Runde an
 # 3 roten Zeilen. git-Worktree erkannt (--git-common-dir != --git-dir) -> fehlende Eingaben NUR LESEND aus dem Hauptordner (eingabe(), RCPARK_HAUPTORDNER fuer
 # tools/pfade.repo_pfad, z. B. fotos_dir in fassade_ortho). Keine Verknuepfungen ins Repo; der Pruefstand rechnet auf einer Kopie des Objektordners.
@@ -497,6 +498,7 @@ k=$($P -W ignore -I tests/test_kante_richtung.py 2>&1); [ $? = 0 ] && ok "Kanten
 k=$($P -W ignore -I tests/test_einpflanz_umriss.py 2>&1); [ $? = 0 ] && ok "Einpflanz-Test: Umriss-Besitzerwechsel (Dach unter Mauerradius) wird uebersprungen (03.12.)" || bad "Einpflanz-Umriss: $(echo "$k" | tail -3)"
 k=$($P -W ignore -I tests/test_einpflanz_null_flaeche.py 2>&1); [ $? = 0 ] && ok "Einpflanz-Test: Gesamt-STL-Umbau verliert keine Modellflaeche (Null-Bezug = Original; 03.12. Martinstor -9,6 %, Kaufhaus -2,4 %)" || bad "Einpflanz-Flaeche: $(echo "$k" | tail -3)"
 k=$($P -W ignore -I tests/test_kamera_lage_tor.py 2>&1); [ $? = 0 ] && ok "Kamera-Lage-Tor: Foto mit Kamera-Lagefehler am Teil > Druckmass zaehlt nicht, Grund im Urteil (03.12. Martinstor Hand-Kameras 0,4-2,5 m)" || bad "Kamera-Lage-Tor: $(echo "$k" | tail -3)"
+k=$($P -W ignore -I tools/test_wolke_wahl.py 2>&1); [ $? = 0 ] && ok "Verdeckungswolke nur objekteigen + Lagepruefung (03.12. lot2-Kaufhauswolke vor dem Schwabentor, 210/723 Paare 'wolke-verdeckt'): ohne eigene Wolke AUS mit Grund, versetzt/fremd AUS" || bad "Wolken-Wahl: $(echo "$k" | grep -m3 FEHLER)"
 k=$(python3 -I tools/test_pod_dateiliste.py 2>&1); [ $? = 0 ] && ok "Pod-Dateiliste: fassaden.json hoch, Pod bestimmt Zonen nie neu, Grund bei 0 Teilen (03.12. Kaufhaus 12/12 'kein Foto')" || bad "Pod-Dateiliste: $(echo "$k" | tail -3)"
 k=$($P -W ignore -I tests/test_synth_schatten.py 2>&1); [ $? = 0 ] && ok "Synthetik Schlagschatten (Runde 11, 03.12.): Schalter aus bitgleich, Vorsprung wirft Schattenkante ausserhalb des Modells, Eigenschatten der Seitenflaeche, Foto je Standpunkt einmal bitgleich" || bad "Synthetik Schlagschatten: $(echo "$k" | tail -3)"
 k=$($P -W ignore -I tests/synth_form_befund.py 2>&1); [ $? = 0 ] && ok "Formklasse Kegel gegen Kuppel erkannt, Grob-Fein (02.12.)" || bad "Formklasse: $(echo "$k" | tail -3)"

@@ -51,6 +51,30 @@ def rahmen(stl, obj, kk):
     return _RAHMEN[k].copy()
 
 
+WOLKE_MAX_PUNKTE = 8_000_000   # B Register tools/schwellen_register.json (wie abweichungsfinder: GPU-Speicher je Kindprozess; 16 Mio. = 195 MB je Kopie)
+
+
+def verdecker_waehlen(a, obj, objp, stl, fotos, root=None):
+    """03.12.2026 (Befund lage_fremd, Nutzerentscheid 'nur objekteigene Wolke'): Verdeckungswolke NUR objekteigen + Lagepruefung (tools/wolke_wahl.py),
+    vorher still die Kaufhaus-Wolke lot2 fuer jedes Objekt. -> (Verdecker|None, wahl-dict mit 'grund'); der Grund steht immer im Log (nie still)."""
+    if a.wolke_verdeckung != "an":
+        return None, dict(pfad=None, herkunft=None, grund="abgeschaltet (--wolke_verdeckung aus / RCPARK_WOLKE_VERDECKUNG=aus)", lage=None, rahmen=None)
+    import wolke_wahl as WW
+    tr, _, _ = WW.rahmen_der_kameras(objp, fotos, obj, root or R0)
+    w = WW.waehlen(obj, objp, root or R0, stl, tr, explizit=a.wolke)
+    print(WW.hinweis(w), flush=True)
+    if not w["pfad"]: return None, w
+    import wolke_verdeckung as WV
+    P = np.load(w["pfad"], mmap_mode="r")
+    if len(P) > WOLKE_MAX_PUNKTE: P = P[:: -(-len(P) // WOLKE_MAX_PUNKTE)]
+    return WV.Verdecker(P), w
+
+
+def wolke_rahmen_passt(w, kk, tol=0.05):
+    """Die Lage der Wolke ist fuer w['rahmen'] geprueft; K-Dateien mit anderer rahmen_verschiebung (> tol m) bekommen keine Wolken-Verdeckung."""
+    return w.get("rahmen") is not None and float(np.linalg.norm(np.asarray(kk["rahmen_verschiebung"], float) - np.asarray(w["rahmen"], float))) <= tol
+
+
 def waagerecht(maske, winkel=30.0):
     """Kantenpixel, deren Kantenrichtung im Bild hoechstens `winkel` Grad von waagerecht abweicht (Strukturtensor der geglaetteten Kantenmaske).
     HOEHEN-WERT (Nutzer 10.11. abends, Positivtest Helm O: 0,3 m nach oben -> Foto-F1 nur -0,010, seitlich -0,093): steile Kanten gleiten bei
@@ -370,7 +394,8 @@ def main(argv=None):
     ap.add_argument("--bilder_dir", help="Bilder hierhin statt modelle/<objekt>/audit/teil_fotoform (Kreis: Datenplatte, nicht ins Repo)")
     ap.add_argument("--wolke_verdeckung", choices=["an", "aus"], default=os.environ.get("RCPARK_WOLKE_VERDECKUNG", "an"),
                     help="Fotowolken-Verdeckung (tools/wolke_verdeckung.py, Metrik v2): Teilpixel hinter gestuetzter Wolke gelten als verdeckt. Auch RCPARK_WOLKE_VERDECKUNG=aus")
-    ap.add_argument("--wolke", help="Fotowolke (npy, Rahmen = Kamerarahmen); Standard objekt.json kreis.wolke, sonst lot2-Wolke")
+    ap.add_argument("--wolke", help="Fotowolke (npy, Rahmen = Kamerarahmen); Standard: objekteigene Wolke (objekt.json kreis.wolke / wolken.json rahmen 'modell'), "
+                                    "immer mit Lagepruefung (tools/wolke_wahl.py); keine passende -> Verdeckung aus mit HINWEIS")
     ap.add_argument("--wolke_abs", type=float, default=0.5, help="Verdeckung ab Tiefenunterschied > max(abs, rel x Teiltiefe) [m]"); ap.add_argument("--wolke_rel", type=float, default=0.05)
     ap.add_argument("--wolke_schliess", type=int, default=int(os.environ.get("RCPARK_WOLKE_SCHLIESS", "10")), help="Schliessradius in Zellen (Luecken zwischen verdeckenden Wolkenpunkten fuellen)")
     ap.add_argument("--bereich_von", help="Teile-Verzeichnis VORHER (STLs gleichen Namens): Teilbereich (ROI) = Vereinigung aus vorher- und nachher-Teil, Recall zaehlt Fotokanten in der Vereinigung "
@@ -405,12 +430,9 @@ def main(argv=None):
     import hashlib, time
     erg = {"objekt": a.objekt, "stl_sha": hashlib.sha256(open(stl, "rb").read()).hexdigest()[:16], "bilder_dir": bd, "schwelle_m": round(a.schwelle * 0.35, 3), "fotos": {}, "teile": {}}
     # METRIK-VERSION (Cache-Schluessel!): Formlisten verschiedener Metrik duerfen NIE verglichen werden (bauteil_kreis/fotoform_auffrischen pruefen 'metrik').
-    VERD = None
-    if a.wolke_verdeckung == "an":
-        import wolke_verdeckung as WV
-        wp = a.wolke or obj.get("kreis", {}).get("wolke") or "/media/oem/scan/rc-park_null/wolke_gemeinsam/lot2/j_voll_lot2.npy"
-        if os.path.exists(wp): VERD = WV.Verdecker(np.load(wp, mmap_mode="r")); erg["wolke"] = wp
-        else: print("WARNUNG: Wolke fehlt, Verdeckung aus:", wp, flush=True)
+    VERD, WAHL = verdecker_waehlen(a, obj, objp, stl, fotos)
+    erg["wolke_wahl"] = WAHL
+    if VERD is not None: erg["wolke"] = WAHL["pfad"]
     SIG = None
     if a.sigma_fest == "an":
         if os.environ.get("TFF_LANGSAM") == "1": raise SystemExit("TFF_LANGSAM=1 geht nur mit --sigma_fest aus")
@@ -477,7 +499,10 @@ def main(argv=None):
             tr = rahmen(stl, obj, kk)
             C_kam = -np.asarray(R, float).T @ np.asarray(t, float).ravel()   # Kamerazentrum (x_kam = R X + t, render_kern)
             zc = None
-            if VERD is not None and "rahmen_verschiebung" in kk:   # Wolke nur im Kamerarahmen (K-Datei traegt ihren Rahmen), sonst wie bisher
+            if VERD is not None and "rahmen_verschiebung" in kk and not wolke_rahmen_passt(WAHL, kk):   # 03.12.: Lage nur fuer EINEN Rahmen geprueft
+                erg.setdefault("wolke_anderer_rahmen", []).append(nr)
+                print(f"HINWEIS Foto {nr}: rahmen_verschiebung {kk['rahmen_verschiebung']} != geprueft {WAHL['rahmen']} -> ohne Wolken-Verdeckung", flush=True)
+            elif VERD is not None and "rahmen_verschiebung" in kk:   # Wolke nur im Kamerarahmen (K-Datei traegt ihren Rahmen), sonst wie bisher
                 ZL = max(2, int(round(12 * float(os.environ.get("RCPARK_FOTO_SKALA") or 1.0)))); zc = VERD.zkarte(R, t, f, cx, cy, W, H, zelle=ZL)
             if schnell and rueck and "depth" in rueck and os.environ.get("TFF_PRUEF") != "1":
                 dv, pos = rueck["depth"], rueck["pos"]   # Vollraster aus foto_diff (gleiches Netz, gleiche Kamera) statt zweitem Raster; pos bleibt auf der GPU, nur der Ausschnitt geht zur CPU
@@ -648,7 +673,7 @@ def main(argv=None):
     if TEIL:    # 30.11.2026 (Befund UH1, Klasse "Zwischenstand nach Existenz"): Wiederaufnahme nur bei gleichen Eingaben - Teile-STL, Kameras je Foto, Fotoliste,
         import stufen_cache as SC   # sigma-Referenz, alle Parameter, Code (vorher nur stl_sha + Metrik: andere Teile/Fotos/Kameras uebernahmen alte Fotowerte)
         kd_ = os.path.join(os.path.dirname(objp), "messprotokoll")
-        erg["frische"] = SC.frische_schluessel(ein=sorted(teile) + [os.path.join(kd_, f"K-{f}.json") for f in fotos] + ([SIG["ref"]] if SIG else []), code=("teil_fotoform.py",),
+        erg["frische"] = SC.frische_schluessel(ein=sorted(teile) + [os.path.join(kd_, f"K-{f}.json") for f in fotos] + ([SIG["ref"]] if SIG else []), code=("teil_fotoform.py", "wolke_wahl.py"),
                                               werte=dict(fotos=list(fotos), args={k: v for k, v in sorted(vars(a).items()) if k not in ("aus", "bilder", "bilder_dir")}))
     if TEIL and os.path.exists(TEIL):   # Wiederaufnahme: abgebrochener Lauf zum selben STL
         try:

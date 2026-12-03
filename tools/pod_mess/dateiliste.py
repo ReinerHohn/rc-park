@@ -29,9 +29,14 @@ for nr in alle:
 # (Rueckfall 'gleich verteilt') und misst Fotos, die nie hochgeladen wurden. Darum mit hoch (klein); pod_lauf.sh verlangt zusaetzlich 'zonen.json: wiederverwendet'.
 fa = os.path.join(os.environ.get("RCPARK_DATEN_WURZEL", "/media/oem/scan/rc-park_daten"), os.path.basename(od), "fassade", "fassaden.json")
 if os.path.isfile(fa): L.append(fa)
-wp = (obj.get("kreis") or {}).get("wolke") or "/media/oem/scan/rc-park_null/wolke_gemeinsam/lot2/j_voll_lot2.npy"   # nur Verdeckung (Lage-Veto), nie Gestalt
-if os.path.exists(wp): L.append(wp)
-else: fehl.append("Wolke " + wp)
+# 03.12.2026 (Befund lage_fremd): Verdeckungswolke nur OBJEKTEIGEN (tools/wolke_wahl.py, Lagepruefung auf dem Pod in teil_fotoform) - frueher still die
+# Kaufhaus-Wolke lot2 fuer jedes Objekt. Keine eigene Wolke = nichts hochladen (teil_fotoform misst dann ohne Wolken-Verdeckung, mit HINWEIS im Log).
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import wolke_wahl as WW
+if os.environ.get("RCPARK_WOLKE_VERDECKUNG", "an") != "aus":
+    for wp, herkunft in WW.kandidaten(obj, objp, r_orig):   # nur Verdeckung (Lage-Veto), nie Gestalt
+        if os.path.exists(wp): L.append(wp)
+        else: fehl.append(f"Wolke {wp} ({herkunft})")
 for s in stls:
     if os.path.isfile(s): L.append(s)
     else: fehl.append("STL " + s)

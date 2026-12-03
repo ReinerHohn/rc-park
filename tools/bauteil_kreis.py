@@ -379,11 +379,16 @@ TOR_VERSION = _tor_version(METRIK_SOLL, RAUSCHTOR, RAUSCH_FAKTOR, RAUSCH_MIN, RA
 if ELEMENT_REGION: TOR_VERSION = _hl.sha1(f"{TOR_VERSION}|element|{ELEMENT_ZELLE}|{ELEMENT_MAX}".encode()).hexdigest()[:8]   # anderes Tor -> Sperrzaehler faengt neu an (Regel 1); ohne Schalter unveraendert
 TOR_VERSION_ALT = _tor_version(METRIK_SOLL, 1, 0.5, 0.01, 0.05, 0.36, 1)   # Standard, unter dem die Nacht 12.11. lief
 def metrik_suffix(): return "_" + METRIK_SOLL
+def _wolke_ok(fl):
+    """03.12.2026 (Befund lage_fremd): Formlisten vor 'wolke_wahl' massen mit der still gesetzten FREMDEN Kaufhaus-Wolke lot2 -> nie mit neuen Messungen
+    mischen. Gueltig nur Listen mit wolke_wahl (objekteigene Wolke an ODER ohne eigene Wolke aus), nie ein abgeschalteter Vergleichslauf."""
+    w = fl.get("wolke_wahl")
+    return isinstance(w, dict) and not str(w.get("grund", "")).startswith("abgeschaltet")
 def formliste_halb(wt):
     import hashlib
     try:
         sha = hashlib.sha256(open(os.path.join(wt, STL), "rb").read()).hexdigest()[:16]; fl = json.load(open(os.path.join(HALBDIR, sha + metrik_suffix() + ".json")))
-        return fl if fl.get("metrik", "v1") == METRIK_SOLL and fl.get("wolke_verdeckung", "an") == "an" else None
+        return fl if fl.get("metrik", "v1") == METRIK_SOLL and _wolke_ok(fl) else None
     except Exception: return None
 def _hoehe_faellt(runde, vk="vorher"):
     v, n = HOEHE.get(f"r{runde}_{vk}"), HOEHE.get(f"r{runde}_vorpruef")
@@ -415,7 +420,7 @@ def formliste():
     fs = sorted([p for p in glob.glob(os.path.join(FORMDIR, "*.json")) if METRIK_SOLL in p], key=os.path.getmtime)
     try:
         fl = json.load(open(fs[-1])) if fs else {}
-        return fl if fl.get("metrik", "v1") == METRIK_SOLL and fl.get("wolke_verdeckung", "an") == "an" else {}
+        return fl if fl.get("metrik", "v1") == METRIK_SOLL and _wolke_ok(fl) else {}
     except Exception: return {}
 def form_g(fl, teil): return (((fl.get("teile") or {}).get(teil) or {}).get("_gesamt") or {})
 def form_fotos(fl, teil, n=10):
@@ -455,7 +460,7 @@ def form_aus_liste(fl, wt, teil, fotos, runde, nebenwirkung=True, hkey=None, jta
     try: sha = hashlib.sha256(open(os.path.join(wt, STL), "rb").read()).hexdigest()[:16]
     except OSError: return None
     je = ((fl.get("teile") or {}).get(teil) or {})
-    if fl.get("stl_sha") != sha or fl.get("metrik", "v1") != METRIK_SOLL or fl.get("wolke_verdeckung", "an") != "an" or any(f not in je for f in fotos): return None
+    if fl.get("stl_sha") != sha or fl.get("metrik", "v1") != METRIK_SOLL or not _wolke_ok(fl) or any(f not in je for f in fotos): return None
     mk = sum(je[f]["mk_px"] for f in fotos); fk = sum(je[f]["fk_px"] for f in fotos)
     if mk <= 0 or fk <= 0: return None
     p = sum(je[f]["praez"] * je[f]["mk_px"] for f in fotos) / mk; r = sum(je[f]["recall"] * je[f]["fk_px"] for f in fotos) / fk

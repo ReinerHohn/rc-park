@@ -2971,6 +2971,42 @@
    "wert": 0.5,
    "beleg": "03.12.2026 Einpflanz-Test: Mindestabstand zwischen eingepflanzten Zonen wie bisher der z-Abstand 0,5 m (auto_wahl), jetzt raeumlich (Kaufhaus: Fenster f02 nebeneinander 0,65-0,8 m Abstand)",
    "wirkung": "nur Testwahl der Einpflanzzonen, keine Messung, keine Gestalt"
+  },
+  "tools/wolke_wahl.py:LAGE_MEDIAN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Messung 03.12.2026 (tools/wolke_wahl.py): eigene Wolke schwabentor-1122 'kette' Median 0,099 m / Abdeckung(0,3 m) 0,742; FREMDE lot2-Wolke gegen schwabentor 2,31 m/0,031, schwab_v3 0,99/0,031, schwabentor-1122 1,15/0,037, kaufhaus_gk 0,84/0,062, kaufhaus_gk2 0,80/0,054. Schwelle = 3x eigener Median, unter dem kleinsten fremden (0,80) und unter wolke_abs 0,5 m (Verdecker-Toleranz: ein Versatz darunter erzeugt keine Scheinverdeckung).",
+   "wirkung": "nur Verdeckungs-Veto in der Messung (teil_fotoform/flaechen_mass/foto_lokal): Wolke an oder aus (dann HINWEIS), keine Gestalt"
+  },
+  "tools/wolke_wahl.py:LAGE_D_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "Messung 03.12.2026 (tools/wolke_wahl.py): eigene Wolke schwabentor-1122 'kette' Median 0,099 m / Abdeckung(0,3 m) 0,742; FREMDE lot2-Wolke gegen schwabentor 2,31 m/0,031, schwab_v3 0,99/0,031, schwabentor-1122 1,15/0,037, kaufhaus_gk 0,84/0,062, kaufhaus_gk2 0,80/0,054. Abstand 'Wolkenpunkt auf der Modellflaeche' fuer die Abdeckung = LAGE_MEDIAN_M.",
+   "wirkung": "nur Verdeckungs-Veto in der Messung (teil_fotoform/flaechen_mass/foto_lokal): Wolke an oder aus (dann HINWEIS), keine Gestalt"
+  },
+  "tools/wolke_wahl.py:LAGE_ABDECKUNG_MIN": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "Messung 03.12.2026 (tools/wolke_wahl.py): eigene Wolke schwabentor-1122 'kette' Median 0,099 m / Abdeckung(0,3 m) 0,742; FREMDE lot2-Wolke gegen schwabentor 2,31 m/0,031, schwab_v3 0,99/0,031, schwabentor-1122 1,15/0,037, kaufhaus_gk 0,84/0,062, kaufhaus_gk2 0,80/0,054. 0,2 = gut 3x groesste fremde Abdeckung (0,062), weit unter der eigenen (0,742); faengt eine Wolke, die nur teilweise nah liegt, das Modell aber nicht traegt.",
+   "wirkung": "nur Verdeckungs-Veto in der Messung (teil_fotoform/flaechen_mass/foto_lokal): Wolke an oder aus (dann HINWEIS), keine Gestalt"
+  },
+  "tools/wolke_wahl.py:LAGE_RAND_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 03.12.: Rand um den Modellkasten fuer 'Wolkenpunkte am Objekt' (Vordaecher/Anbauten bis 2 m ausserhalb der Huelle zaehlen mit); nicht variiert",
+   "wirkung": "nur Verdeckungs-Veto in der Messung (teil_fotoform/flaechen_mass/foto_lokal): Wolke an oder aus (dann HINWEIS), keine Gestalt"
+  },
+  "tools/wolke_wahl.py:LAGE_MIN_PUNKTE": {
+   "klasse": "B",
+   "wert": 1000,
+   "beleg": "ANNAHME 03.12.: unter 1000 Wolkenpunkten am Modell ist Median/Abdeckung keine Lageaussage (gemessen: eigene Wolke 12 Mio., fremde 0,7-1,4 Mio. Punkte im Kasten)",
+   "wirkung": "nur Verdeckungs-Veto in der Messung (teil_fotoform/flaechen_mass/foto_lokal): Wolke an oder aus (dann HINWEIS), keine Gestalt"
+  },
+  "tools/teil_fotoform.py:WOLKE_MAX_PUNKTE": {
+   "klasse": "A",
+   "wert": 8000000,
+   "beleg": "Rechenaufwand/GPU-Speicher je Kindprozess (16 Mio. Punkte = 195 MB je Kopie, bis 4 Kinder); gleicher Deckel wie abweichungsfinder (Fremdverdecker 8 Mio.)",
+   "wirkung": "nur Rechenaufwand: Wolke ueber 8 Mio. Punkte gleichmaessig ausgeduennt"
   }
  },
  "weitere": [

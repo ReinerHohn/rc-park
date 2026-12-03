@@ -57,9 +57,9 @@ def main(argv=None):
         def sh(d, n):
             p = os.path.join(d, n + ".stl"); return hashlib.md5(open(p, "rb").read()).hexdigest() if os.path.exists(p) else None
         names = [n for n in names if sh(D["v"], n) != sh(D["n"], n)]
-    import wolke_verdeckung as WV
-    wp = a.wolke or obj.get("kreis", {}).get("wolke") or "/media/oem/scan/rc-park_null/wolke_gemeinsam/lot2/j_voll_lot2.npy"
-    VERD = WV.Verdecker(np.load(wp, mmap_mode="r"))
+    import teil_fotoform as TF   # 03.12.2026: nur objekteigene Wolke mit Lagepruefung (tools/wolke_wahl.py, eine Stelle), sonst aus mit Hinweis
+    a.wolke_verdeckung = os.environ.get("RCPARK_WOLKE_VERDECKUNG", "an")
+    VERD, WAHL = TF.verdecker_waehlen(a, obj, objp, STL["v"], None)
     sc = obj.get("stl_massstab", 87) / 1000.0
     TM = {}
     def teil(s, n):
@@ -70,7 +70,7 @@ def main(argv=None):
             else: TM[k] = None
         return TM[k]
     tmp = tempfile.mkdtemp(prefix="fl_", dir=TMP); import atexit, shutil; atexit.register(shutil.rmtree, tmp, True)
-    erg = {"objekt": a.objekt, "vorher": a.vorher, "nachher": a.nachher, "teile": {n: {} for n in names}, "stl": STL, "schwelle_m": round(a.schwelle * 0.35, 3)}
+    erg = {"objekt": a.objekt, "vorher": a.vorher, "nachher": a.nachher, "teile": {n: {} for n in names}, "stl": STL, "schwelle_m": round(a.schwelle * 0.35, 3), "wolke_wahl": WAHL}
     bild = None
     def foto(nr):
         kp = FF.k_datei(objp, obj, R0, nr)
@@ -92,7 +92,8 @@ def main(argv=None):
             if not rueck or "kosten" not in rueck: S = None; break
             S[s] = dict(Z=rueck["kosten"], dv=rueck["depth"], tr=rahmen(STL[s], obj, kk))
         if not S: erg.setdefault("fotos_fehler", []).append(nr); return
-        ZL = max(2, int(round(12 * float(os.environ.get("RCPARK_FOTO_SKALA") or 1.0)))); zc = VERD.zkarte(R, t, f, cx, cy, W, H, zelle=ZL)
+        ZL = max(2, int(round(12 * float(os.environ.get("RCPARK_FOTO_SKALA") or 1.0)))); zc = None
+        if VERD is not None and "rahmen_verschiebung" in kk and TF.wolke_rahmen_passt(WAHL, kk): zc = VERD.zkarte(R, t, f, cx, cy, W, H, zelle=ZL)
         for s in "vn":
             Z = S[s]["Z"]; mkp, fkp = Z["mkp"], Z["fkp"]; dF16 = Z["dF"]
             _dtF = cv2.distanceTransform((~fkp).astype(np.uint8), cv2.DIST_L2, 5); _dF = dF16.astype(np.float32); _s = (_dF > 0.05) & (_dF < 0.95) & mkp
@@ -123,6 +124,7 @@ def main(argv=None):
                 o = "n" if s == "v" else "v"; dv = S[s]["dv"]
                 def sicht(dp):
                     fin = np.isfinite(dp); vis = fin & (dp <= dv * 1.003 + 0.03)
+                    if zc is None: return vis
                     vd = VERD.verdeckt(zc, dp, ZL, a.wolke_abs, a.wolke_rel, a.wolke_schliess) & vis
                     return vis & ~vd
                 vis = sicht(dpv if s == "v" else dpn); vis_o = sicht(dpn if s == "v" else dpv)   # Festbereich: Vereinigung, Verdeckung gegen das Modell des gemessenen Stands
