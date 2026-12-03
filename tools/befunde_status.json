@@ -582,9 +582,11 @@
    "objekt": "schnelltest",
    "text": "FLAKY tools/test_ebene_sicht.py S2: freie Referenzen am Pfosten nichtdeterministisch (main 03.12.: 2 von 3 Laeufen gruen, Werte 36/50, 46/30, 26/52) - Test oder Sweep nicht reproduzierbar",
    "erstellt": "2026-12-03T01:24+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit b1f6ff7fa (Zweig worktree-agent-a87850baa9216d31e): Ursache Zufall ohne Seed (torch.randperm Pixelstichprobe --maxpx in kanten_tiefe_sweep_flaeche/kanten_tiefe_sweep), Seed aus Fotonamen; test_ebene_sicht vorher gesamt alt 4828/4757/4794 + neuer Bitgleich-Test rot, nachher 3 Laeufe identisch 4834/3064 frei 42/42, Bitgleich gruen",
+   "verlauf": [
+    "2026-12-03T01:58+01:00 offen->gebaut Commit b1f6ff7fa (Zweig worktree-agent-a87850baa9216d31e): Ursache Zufall ohne Seed (torch.randperm Pixelstichprobe --maxpx in kanten_tiefe_sweep_flaeche/kanten_tiefe_sweep), Seed aus Fotonamen; test_ebene_sicht vorher gesamt alt 4828/4757/4794 + neuer Bitgleich-Test rot, nachher 3 Laeufe identisch 4834/3064 frei 42/42, Bitgleich gruen"
+   ]
   }
  ]
 }

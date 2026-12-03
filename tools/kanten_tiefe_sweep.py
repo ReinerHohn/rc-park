@@ -1,7 +1,7 @@
 """Kanten-Tiefen-Sweep (GPU): fuer jedes starke Kantenpixel eines Referenzfotos (Stabilitaetskarte) die Tiefe entlang des Strahls durchsweepen;
 je Tiefe zaehlen, in wie vielen Nachbarfotos an der Projektion wieder eine stabile Kante steht; Peak = 3D-Kantenpunkt. Keine Linienpaare, keine Wolke noetig.
 Aufruf: kanten_tiefe_sweep.py KAM.json STABILDIR OUT.npz [--refs 40] [--nb 12] [--vmin 0.6] [--hit 0.4] [--smin 0.7] [--dmin 4] [--dmax 90] [--maxpx 40000] [--box WOLKE.npy] [--exclude ANDERER.npz] [--ref_namen a.jpg,b.jpg --diag OUT.png] [--basis_ziel 6 --basis_max 25 --tolpx 1] [--basis_rel 0.4 | --dz 0.05  --box WOLKENKANTEN.npy]"""
-import sys, os, json, time, numpy as np, cv2, torch, torch.nn.functional as Fn
+import sys, os, json, time, zlib, numpy as np, cv2, torch, torch.nn.functional as Fn
 def opt(n, d, t=float): return t(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d
 NREF = opt("--refs", 40, int); NB = opt("--nb", 12, int); VMIN = opt("--vmin", 0.6); HIT = opt("--hit", 0.4); SMIN = opt("--smin", 0.7); DMIN = opt("--dmin", 4.0); DMAX = opt("--dmax", 90.0); BZ = opt("--basis_ziel", 6.0); BMAX = opt("--basis_max", 25.0); TOLPX = opt("--tolpx", 1, int); BREL = opt("--basis_rel", 0.0); DZ = opt("--dz", 0.0); MAXPX = opt("--maxpx", 40000, int)
 dev = "cuda"; KAM = json.load(open(sys.argv[1])); sd = sys.argv[2]; fs = [f for f in sorted(KAM) if os.path.exists(os.path.join(sd, os.path.splitext(f)[0] + ".png"))]; J = len(fs); t0 = time.time()
@@ -34,7 +34,7 @@ for a in refs:
     cand = [(abs(np.linalg.norm(Cn[b] - Cn[a]) - bz), b) for b in range(J) if b != a and 1.0 < np.linalg.norm(Cn[b] - Cn[a]) < bmax and float(Dn[a] @ Dn[b]) > 0.6]; cand.sort(); nb = [b for _, b in cand[:NB]]
     if len(nb) < 5: continue
     ys, xs = torch.nonzero(V[a] >= 255 * VMIN, as_tuple=True)
-    if len(xs) > MAXPX: p = torch.randperm(len(xs), device=dev)[:MAXPX]; ys, xs = ys[p], xs[p]
+    if len(xs) > MAXPX: p = torch.from_numpy(np.random.default_rng(zlib.crc32(fs[a].encode())).permutation(len(xs))[:MAXPX]).to(dev); ys, xs = ys[p], xs[p]   # 03.12.2026 TOR50: Stichprobe mit Seed aus dem Fotonamen (vorher torch.randperm ohne Seed = jeder Lauf andere Punkte)
     u = xs.float() + 0.5; v = ys.float() + 0.5; best = torch.zeros(len(xs), device=dev); bd = torch.zeros(len(xs), device=dev); second = torch.zeros(len(xs), device=dev)
     for c0 in range(0, len(xs), 4000):
         sl = slice(c0, c0 + 4000); r = strahl(a, u[sl], v[sl]); N = len(r); Q = (C[a][None, None] + r[:, None] * ds[None, :, None]).reshape(-1, 3); hit = torch.zeros(N * len(ds), device=dev); vis = torch.zeros(N * len(ds), device=dev)
