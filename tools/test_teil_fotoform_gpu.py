@@ -4,7 +4,8 @@
 Rasterer/Kostenkarte/Kamera (synthetisch wie tools/test_bestand_tor_buendel.py, ohne GPU: torch-CPU).
 Verwandt: tools/test_bestand_tor_buendel.py (gleicher synthetischer Aufbau), tools/render_kern.py (tiefe_torch/ohne_pos), tools/wolke_verdeckung.py (dp als Tensor).
   1. Bericht (alle Felder: praez/recall/Flecken/fein/groesse/Bilanz) alt == neu, Wert fuer Wert (JSON gleich), Bilder gleich.
-  2. Mit GPU zusaetzlich: echter Rasterer render_kern (tiefe_torch / ohne_pos) == numpy-Weg bitgleich, Wolkenverdeckung (Tensor-dp) == numpy-dp.
+  2. Mit GPU zusaetzlich: echter Rasterer render_kern (tiefe_torch / ohne_pos) == numpy-Weg bitgleich, Wolkenverdeckung (Tensor-dp) == numpy-dp;
+     2b (03.12.): RK.NetzVerschoben (Dreiecke auf der GPU, ohne Normalen) == trimesh-Verschiebung bitgleich, rote Probe 1 um.
   3. ROTE PROBE: verschiebt die neue Schleife die Sichtschwelle (+0,03 -> +3 m), findet der Vergleich den Unterschied.
   4. Fotos auf Kindprozesse verteilt (--arbeiter 2/3, Kinder hier im selben Prozess): Bericht == Einzelprozess (gleiche Schluesselreihenfolge), Wiederaufnahme-
      Datei geschrieben, Kinddateien weg; ROTE PROBE: vertauschte Fotoreihenfolge beim Einsortieren wird gefunden."""
@@ -110,6 +111,26 @@ try:
         dn, fid_n, _ = TF._RASTER_ECHT(mm, Rr, tt, 300.0, W / 2, H / 2, W, H)
         dt2, fid_t, pos_t = TF._RASTER_ECHT(mm, Rr, tt, 300.0, W / 2, H / 2, W, H, als_torch=True, tiefe_torch=True, ohne_pos=True)
         pruef(pos_t is None and np.array_equal(dn, dt2.cpu().numpy()) and np.array_equal(fid_n, fid_t.cpu().numpy()), "2. render_kern ohne_pos: Tiefe + Dreiecksnummer bitgleich")
+        pruef(np.array_equal(d_np, dn), "2. nur_tiefe ohne Normalen (03.12.) == Tiefe des Vollrasters mit Normalen (bitgleich)")
+        # 2b. 03.12.2026 NetzVerschoben: Dreiecke (V + tr)[F] auf der GPU == trimesh copy().apply_translation(tr) (Dreiecke und Tiefe bitgleich); ROTE PROBE
+        RKm = sys.modules[TF._RASTER_ECHT.__module__]
+        mb = trimesh.creation.icosphere(4, 0.7); mb.vertices = mb.vertices * np.array([1.37, 0.91, 1.13]) + np.array([123.4567891, -98.7654321, 0.3141592])
+        tr_ = np.array([-123.3456789, 98.7012345, 6.0271828]); mt = mb.copy(); mt.apply_translation(tr_)
+        tri_g = RKm.NetzVerschoben(mb, tr_).dreiecke_gpu().cpu().numpy()
+        pruef(np.array_equal(tri_g, np.asarray(mt.triangles)), f"2b. NetzVerschoben: Dreiecke (V+tr)[F] auf der GPU == trimesh-Verschiebung bitgleich ({len(mb.faces)} Flaechen)")
+        d_alt = TF._RASTER_ECHT(mt, Rr, tt, 300.0, W / 2, H / 2, W, H, nur_tiefe=True, tiefe_torch=True)[0]
+        d_neu = TF._RASTER_ECHT(RKm.NetzVerschoben(mb, tr_), Rr, tt, 300.0, W / 2, H / 2, W, H, nur_tiefe=True, tiefe_torch=True)[0]
+        pruef(int(torch.isfinite(d_alt).sum()) > 1000 and torch.equal(d_alt, d_neu), f"2b. NetzVerschoben: Tiefe bitgleich ({int(torch.isfinite(d_alt).sum())} Pixel)")
+        d_rot = TF._RASTER_ECHT(RKm.NetzVerschoben(mb, tr_ + np.array([0.0, 0.0, 1e-6])), Rr, tt, 300.0, W / 2, H / 2, W, H, nur_tiefe=True, tiefe_torch=True)[0]
+        pruef(not torch.equal(d_alt, d_rot), "2b. ROTE PROBE: Verschiebung um 1 um in z -> Tiefe verschieden (Vergleich ist scharf)")
+        mn = RKm.NetzVerschoben(mb, tr_).mit_normalen()
+        pruef(np.array_equal(mn.triangles, np.asarray(mt.triangles)) and np.array_equal(mn.face_normals, np.asarray(mt.face_normals)),
+              "2b. mit_normalen: Dreiecke + Normalen == trimesh-Kopie face_normals (bitgleich)")
+        ra = TF._RASTER_ECHT(mt, Rr, tt, 300.0, W / 2, H / 2, W, H, als_torch=True, tiefe_torch=True, ohne_pos=True)
+        rb = TF._RASTER_ECHT(mn, Rr, tt, 300.0, W / 2, H / 2, W, H, als_torch=True, tiefe_torch=True, ohne_pos=True)
+        pruef(torch.equal(ra[0], rb[0]) and torch.equal(ra[1], rb[1]), "2b. mit_normalen: Tiefe + Dreiecksnummer (Feinkanten) bitgleich")
+        try: TF._RASTER_ECHT(RKm.NetzVerschoben(mb, tr_), Rr, tt, 300.0, W / 2, H / 2, W, H); pruef(False, "2b. NetzVerschoben ohne nur_tiefe muss abbrechen (keine Normalen)")
+        except ValueError: pruef(True, "2b. NetzVerschoben ohne nur_tiefe bricht ab (keine Normalen -> kein fid)")
         import wolke_verdeckung as WV
         P = np.c_[np.random.default_rng(3).uniform(-1, 1, (4000, 2)), np.full(4000, 3.0)].astype(np.float32)
         V = WV.Verdecker(P); zc = V.zkarte(Rr, tt, 300.0, W / 2, H / 2, W, H)

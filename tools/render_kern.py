@@ -175,6 +175,36 @@ def dreiecke_rastern(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur
     return _raster_schnell(mm, R, t, f, cx, cy, W, H, block, als_torch, nur_tiefe, tiefe_torch, ohne_pos)
 
 
+class NetzVerschoben:
+    """03.12.2026 LAUFZEIT teil_fotoform Durchlauf 1 (Nutzer: "mehr auf der GPU rechnen"; gemessen Schwabentor 124 Zonen, 1 Foto: von 36 s Teilraster
+    ohne Laden ~13 s CPU in trimesh copy/apply_translation/Cache-Hash/face_normals je Teil und Foto, GPU-Raster ~9 s).
+    Netz = unverschobenes trimesh + Verschiebung tr, NUR fuer dreiecke_rastern(..., nur_tiefe=True): die Dreiecke entstehen auf der GPU als
+    (V + tr)[F] in float64. Gleich zu m.copy().apply_translation(tr).triangles: trimesh verschiebt per Matrixprodukt mit Einheitsdrehung
+    (v*1 + 0 + 0 + t -> eine Rundung = fl(v + t), wie die GPU-Addition); Gegenprobe bitgleich tools/test_teil_fotoform_gpu.py.
+    Normalen fehlen absichtlich: die Tiefe haengt nicht von ihnen ab (nur die Gewinnerzuordnung fid/'abgewandt'), daher nur_tiefe Pflicht.
+    VRAM je Aufruf wie bisher (Dreiecke 72 B je Flaeche) + Ecken/Flaechen-Upload (~36 B je Flaeche), danach frei."""
+    def __init__(self, netz, tr):
+        self.netz = netz; self.tr = np.asarray(tr, np.float64).ravel(); self.faces = netz.faces
+
+    def dreiecke_gpu(self):
+        import torch
+        V = torch.as_tensor(np.asarray(self.netz.vertices, np.float64), device="cuda") + torch.as_tensor(self.tr, device="cuda")
+        return V[torch.as_tensor(np.asarray(self.netz.faces), device="cuda").long()]
+
+    def mit_normalen(self):
+        """Fuer Raster MIT Dreiecksnummer (fid): Dreiecke + Normalen genau wie trimesh.Trimesh.face_normals der verschobenen Kopie (gleiche Funktionen
+        trimesh.triangles.cross/normals auf denselben Dreiecken, ungueltige = 0), aber ohne Netzkopie und Cache-Hash. -> Objekt mit triangles/face_normals/faces."""
+        from trimesh import triangles as TT
+        import types
+        tri = np.asarray(self.netz.vertices, np.float64) + self.tr
+        tri = tri[np.asarray(self.netz.faces)]
+        if len(tri) == 0: return types.SimpleNamespace(triangles=tri, face_normals=np.zeros((0, 3)), faces=self.faces)
+        nrm, ok = TT.normals(triangles=tri, crosses=TT.cross(tri))
+        if not ok.all():
+            p_ = np.zeros((len(tri), 3), np.float64); p_[ok] = nrm; nrm = p_
+        return types.SimpleNamespace(triangles=tri, face_normals=nrm, faces=self.faces)
+
+
 def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tiefe=False, tiefe_torch=False, ohne_pos=False):
     """Siehe dreiecke_rastern_alt (gleiche Rechnung, gleiches Ergebnis bitgleich). Beschleunigung (11.11., Nutzerauftrag teil_fotoform halbe Laufzeit):
     (1) Zeilen-Spannen statt Bounding-Box: je Dreieck und Bildzeile wird das x-Intervall, in dem alle drei Randfunktionen >= 0 sein koennen, analytisch (float64)
@@ -183,8 +213,13 @@ def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_
         am Ende gegen die endgueltige Tiefe gefiltert. Gleiche Rechnung je Paar, amin ist reihenfolgefrei."""
     import torch
     Rg = torch.as_tensor(np.asarray(R, float), dtype=torch.float64, device="cuda"); tg = torch.as_tensor(np.asarray(t, float).ravel(), dtype=torch.float64, device="cuda")
-    Tw = torch.as_tensor(np.array(mm.triangles), dtype=torch.float64, device="cuda"); X = Tw @ Rg.T + tg; z = X[..., 2]
-    Nc = torch.as_tensor(np.asarray(mm.face_normals), dtype=torch.float64, device="cuda") @ Rg.T
+    if isinstance(mm, NetzVerschoben):   # 03.12.2026: Dreiecke auf der GPU, ohne Normalen (nur Tiefe; Normalen wirken nur auf fid)
+        if not nur_tiefe: raise ValueError("NetzVerschoben nur mit nur_tiefe=True (keine Normalen)")
+        Tw = mm.dreiecke_gpu(); Nc = None
+    else:
+        Tw = torch.as_tensor(np.array(mm.triangles), dtype=torch.float64, device="cuda")
+        Nc = None if nur_tiefe else torch.as_tensor(np.asarray(mm.face_normals), dtype=torch.float64, device="cuda") @ Rg.T   # Tiefe braucht keine Normalen
+    X = Tw @ Rg.T + tg; z = X[..., 2]
     zs = z.clamp(min=1e-9); u = f * X[..., 0] / zs + cx; v = f * X[..., 1] / zs + cy
     x0 = torch.ceil(u.min(1).values - 0.5).clamp(min=0); x1 = torch.floor(u.max(1).values + 0.5).clamp(max=W - 1)
     y0 = torch.ceil(v.min(1).values - 0.5).clamp(min=0); y1 = torch.floor(v.max(1).values + 0.5).clamp(max=H - 1)
@@ -216,7 +251,7 @@ def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_
         tri_a = py_a = lo_a = len_a = torch.zeros(0, dtype=torch.int32, device="cuda")
     del tri_l, py_l, lo_l, len_l
     if os.environ.get("RCPARK_RASTER_F32") == "1":
-        u, v, z, fl2, Nc, x0, y0 = (q.float() for q in (u, v, z, fl2, Nc, x0, y0))
+        u, v, z, fl2, Nc, x0, y0 = (None if q is None else q.float() for q in (u, v, z, fl2, Nc, x0, y0))
     if block is None:
         block = int(min(1 << 24, max(1 << 20, 0.25 * torch.cuda.mem_get_info()[0] / 200)))
     cl = torch.cumsum(len_a.long(), 0); nz = len(len_a); grenzen = [0]
@@ -244,9 +279,10 @@ def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_
         drin = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
         Z = z[f_]; tief = 1.0 / (w0 / Z[:, 0] + w1 / Z[:, 1] + w2 / Z[:, 2])
         f_, px, py, tief = f_[drin], px[drin].long(), py[drin].long(), tief[drin]
-        Xp = torch.stack([(px - cx) / f * tief, (py - cy) / f * tief, tief], 1); ab = ((Nc[f_] * Xp).sum(1) > 0).long(); fl = py * W + px
+        fl = py * W + px
         d.scatter_reduce_(0, fl, tief, reduce="amin")
-        if nur_tiefe: del c, k, off, lok, f_, px, py, U, V, A, w1, w2, w0, drin, Z, tief, Xp, ab, fl; continue   # nur Tiefe (teil_fotoform Teilraster): keine Gewinnerzuordnung, kein pos
+        if nur_tiefe: del c, k, off, lok, f_, px, py, U, V, A, w1, w2, w0, drin, Z, tief, fl; continue   # nur Tiefe (teil_fotoform Teilraster): keine Gewinnerzuordnung, kein pos; 03.12.: Xp/ab (nur fuer fid) gar nicht erst rechnen
+        Xp = torch.stack([(px - cx) / f * tief, (py - cy) / f * tief, tief], 1); ab = ((Nc[f_] * Xp).sum(1) > 0).long()
         w = tief <= d[fl] * (1 + EPS_REL) + 1e-9
         bw_fl.append(fl[w]); bw_t.append(tief[w]); bw_k.append((ab[w] * GROSS + f_[w]).to(it)); held += int(w.sum())
         if held > limit:

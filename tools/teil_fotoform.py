@@ -17,6 +17,9 @@ Ohne --teile_dir werden die Teile mit dem Generator (BAUTEILE_AUS) in einen Zeit
 Oder `tools/py tools/teil_fotoform.py ...` (torch/cv2/trimesh -> venv-seg). Weitere Optionen: --nur <teile>, --stl, --schwelle 0.4, --bilder_dir, --wolke.
 Ausgaben: --aus <bericht.json> (Praezision/Recall/F1 je Teil und Foto), mit --bilder Ausschnitte nach modelle/<objekt>/audit/teil_fotoform/.
 Belegt die gemeinsame GPU-Schlange (gpu_slot). Exit 0 = gelaufen (Bericht, kein Urteil; das Tor ist der Vergleich vorher/nachher).
+GPU-BUDGET (gemessen 03.12.2026, Schwabentor v3, 124 Zonen, Fotos bis 4000 x 3000, ein Prozess): torch-Spitze 2,9 GB, nvidia-smi ~3,3 GB je Prozess
+-> Buchung JOB_GPU_MB >= 3300 je Arbeiter (Kinder: ARB_VRAM_MB). Laufzeitschalter (alle bitgleich, Abnahme im Logbuch): TFF_ALT_DURCHLAUF2=1,
+RCPARK_TEILRASTER_GPU=aus (Teilraster mit trimesh-Kopie statt Dreiecken auf der GPU), RCPARK_STREIFEN_SCHLEIFE=1 (kante_signiert alte Schleife).
 """
 import sys, os, json, glob, argparse, tempfile, subprocess, time, numpy as np, cv2, trimesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -193,6 +196,15 @@ def durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL,
         r = RK.dreiecke_rastern(mm, R, t, f, cx, cy, W, H); return torch.as_tensor(np.asarray(r[0]), device=dev), torch.as_tensor(np.asarray(r[1]), device=dev)
     dvt = torch.as_tensor(np.asarray(dv), device=dev); ymin = xmin = 1 << 30; ymax = xmax = -1
     sk = obj.get("stl_massstab", 87) / 1000.0
+    # 03.12.2026 LAUFZEIT (Nutzer: "mehr auf der GPU rechnen"; gemessen Schwabentor 124 Zonen: je Foto ~13 s CPU fuer trimesh-Kopie + Verschiebung +
+    # Cache-Hash + Normalen je Teil, GPU-Raster ~9 s): Teil- und Vorher-Tiefe aus RK.NetzVerschoben (Dreiecke (V + tr)[F] auf der GPU, ohne Normalen;
+    # bitgleich, tools/test_teil_fotoform_gpu.py Teil 2b + echter Fall im Logbuch). Feinkanten (fid braucht Normalen): Dreiecke/Normalen mit denselben
+    # trimesh-Funktionen ohne Netzkopie und Cache-Hash (mit_normalen); trimesh-Kopie nur noch fuer den Schwerpunkt ('blick'), einmal je Teil und
+    # Verschiebung. RCPARK_TEILRASTER_GPU=aus = alter Weg.
+    netz_gpu = echt and os.environ.get("RCPARK_RASTER_ALT") != "1" and os.environ.get("RCPARK_TEILRASTER_GPU", "an") != "aus"
+    trk = np.asarray(tr, np.float64).tobytes()
+    def verschoben(basis):
+        mm = basis.copy(); mm.apply_translation(tr); return mm
     for tp in teile:
         name = os.path.basename(tp)[:-4]
         if name not in TM:
@@ -200,8 +212,8 @@ def durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL,
             if not isinstance(m, trimesh.Trimesh) or len(m.faces) == 0: TM[name] = None; continue
             m.apply_scale(sk); TM[name] = m
         if TM[name] is None: continue
-        m = TM[name].copy(); m.apply_translation(tr)
-        dp = tiefe(m)
+        m = None if netz_gpu else verschoben(TM[name])
+        dp = tiefe(RK.NetzVerschoben(TM[name], tr) if netz_gpu else m)
         fin = torch.isfinite(dp); vis = fin & (dp <= dvt * 1.003 + 0.03); vis_eigen = None
         vw = 0; vd = None
         if zc is not None:
@@ -215,7 +227,7 @@ def durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL,
                 else: mv_ = None
                 TV[name] = mv_
             if TV[name] is not None:
-                mv2 = TV[name].copy(); mv2.apply_translation(tr); dpv = tiefe(mv2)
+                dpv = tiefe(RK.NetzVerschoben(TV[name], tr) if netz_gpu else verschoben(TV[name]))
                 finv = torch.isfinite(dpv); visv = finv & (dpv <= dvt * 1.003 + 0.03)
                 if zc is not None: visv &= ~VERD.verdeckt(zc, dpv, ZL, a.wolke_abs, a.wolke_rel, a.wolke_schliess)
                 vis = vis | visv; finu = fin | finv; del dpv, finv, visv
@@ -225,7 +237,7 @@ def durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL,
         B = (slice(by0, by1), slice(bx0, bx1)); vis_c = vis[B].cpu().numpy()
         mf = None
         if FEIN:
-            d2, fid2 = tiefe_fid(m)
+            d2, fid2 = tiefe_fid(RK.NetzVerschoben(TM[name], tr).mit_normalen() if netz_gpu else m)
             fn = np.asarray(TM[name].face_normals, np.float32)
             mf = feinkanten_modell(d2[B].cpu().numpy(), fid2[B].cpu().numpy(), fn); del d2, fid2
             zt = float(np.median(dp[B].cpu().numpy()[vis_c])); mf = (mf, FEIN_TOL_M * f / max(zt, 1e-3))
@@ -234,7 +246,9 @@ def durchlauf1_gpu(teile, TM, TV, obj, a, R, t, f, cx, cy, W, H, tr, dv, zc, ZL,
             gy0, gy1, gx0, gx1 = max(0, by0 - 2), min(H, by1 + 2), max(0, bx0 - 2), min(W, bx1 + 2); G = (slice(gy0, gy1), slice(gx0, gx1))
             gr = dict(box=(gy0, gy1, gx0, gx1), fin=fin[G].cpu().numpy(), vis=vis_eigen[G].cpu().numpy(),
                       dp=dp[G].cpu().numpy().astype(np.float32), dv=np.asarray(dv[gy0:gy1, gx0:gx1], np.float32))
-        _bl = C_kam - m.centroid; _bl = (_bl / (np.linalg.norm(_bl) + 1e-12)).round(3).tolist()
+        zs_ = TM[name].__dict__.setdefault("_rc_schwerpunkt", {})   # Schwerpunkt des VERSCHOBENEN Teils (wie bisher m.centroid), je Verschiebung einmal
+        if trk not in zs_: zs_[trk] = (m if m is not None else verschoben(TM[name])).centroid
+        _bl = C_kam - zs_[trk]; _bl = (_bl / (np.linalg.norm(_bl) + 1e-12)).round(3).tolist()
         sichtbar[name] = dict(blick=_bl, gr=gr, mf=mf, vis=vis_c, vd=vd[B].cpu().numpy() if (a.bilder and zc is not None) else None, vw=vw, box=(by0, by1, bx0, bx1))
         ymin, ymax, xmin, xmax = min(ymin, by0), max(ymax, by1), min(xmin, bx0), max(xmax, bx1)
         del dp, fin, vis, vd, finu, vis_eigen

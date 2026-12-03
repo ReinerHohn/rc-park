@@ -284,6 +284,19 @@ def streifen_verdacht(gray, ys, xs, ny, nx, r_px, peak_k=PEAK_K, grad_min=GRAD_M
         modell_d, teil_fin, m_px = modell
         erkl = modell_sprung(modell_d, teil_fin, ys, xs, ny, nx, tt, m_px, schritt)
     haupt = np.argmax(np.where(lok, A, -1.0), axis=1)
+    if os.environ.get("RCPARK_STREIFEN_SCHLEIFE") != "1":
+        # 03.12.2026 LAUFZEIT (gemessen Schwabentor: 10 ms je Teil und Foto in der Python-Schleife je Randpunkt, ~24 s je Modell): gleiche Entscheidung
+        # ohne Schleife. Es gibt ein gegenlaeufiges Paar mit Abstand >= MIN genau dann, wenn max(P) - min(N) oder max(N) - min(P) >= MIN (P/N = Lagen
+        # der Spruenge mit + / - Vorzeichen); float32-Subtraktion ist monoton -> dasselbe Ergebnis wie das Maximum ueber alle Paare (bitgleich,
+        # tests/test_kante_richtung.py vergleicht beide Wege). RCPARK_STREIFEN_SCHLEIFE=1 = alte Schleife.
+        sel = lok if erkl is None else lok & (~erkl | (np.arange(lok.shape[1])[None, :] == haupt[:, None]))
+        pos, neg = sel & (G > 0), sel & (G < 0); tz = t[None, :]
+        ninf, pinf = np.float32(-np.inf), np.float32(np.inf)
+        maxp, minp = np.where(pos, tz, ninf).max(1), np.where(pos, tz, pinf).min(1)
+        maxn, minn = np.where(neg, tz, ninf).max(1), np.where(neg, tz, pinf).min(1)
+        beide = pos.any(1) & neg.any(1)
+        with np.errstate(invalid="ignore"):
+            return beide & (((maxp - minn) >= STREIFEN_MIN_ABST_PX) | ((maxn - minp) >= STREIFEN_MIN_ABST_PX))
     verdacht = np.zeros(n, bool)
     for i in range(n):
         idx = np.nonzero(lok[i])[0]
