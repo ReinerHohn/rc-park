@@ -31,6 +31,9 @@ def main():
     pd = open(os.path.join(HIER, "pod_dreiervergleich.sh")).read()   # (2b) 03.12. podverk: alter --werkzeug-Schnappschuss -> Pod ohne Messung bezahlt
     if '"$WERK/versuche/dreiervergleich_1128/dreiervergleich.py"' not in pd or "zu alt" not in pd: fehler.append("pod_dreiervergleich.sh prueft den --werkzeug-Stand nicht vor dem Pod-Anlegen")
     else: print("ok (2b) pod_dreiervergleich.sh lehnt zu alten --werkzeug-Stand vor dem Pod ab")
+    dv = open(os.path.join(HIER, "versuche", "dreiervergleich_1128", "dreiervergleich.py")).read()   # (2c) 03.12. kombi_0312: Pruefsatz-Zonen aus heutigem Objektstand neu -> 6/12 weg
+    if '"--zonen_fest"' not in dv or "wiederverwendet (fest" not in dv: fehler.append("dreiervergleich ohne --zonen_fest: Pruefsatz-Zonen werden aus dem heutigen Objektstand neu gebildet")
+    else: print("ok (2c) dreiervergleich --zonen_fest nimmt Pruefsatz-Zonen unveraendert")
     tf = open(os.path.join(HIER, "teil_fotoform.py")).read()
     if "kein Teil sichtbar >= 200 px" not in tf or "isinstance(_g, str)" not in tf: fehler.append("teil_fotoform: '0 Teile beurteilt' ohne Grund (kein Foto / foto_diff fehlgeschlagen) - stiller Fehler")
     else: print("ok (3) teil_fotoform nennt den Grund bei 0 Teilen")
