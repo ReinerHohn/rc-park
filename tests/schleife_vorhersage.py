@@ -127,6 +127,7 @@ def synth_teile(einpflanz, welt_seed=0, pose_grad=0.1, tol_m=0.02):
     W = S.bautoleranz(M, tol_m, seed=welt_seed) if tol_m else M
     n_det = int(os.environ.get("SCHLEIFE_DETAIL", "0"))     # 03.12. Runde 8: unmodellierte Kleinform in der Wahrheit (Stueck-Falschmeldungen echt 7, synth 0)
     if n_det: W = S.unmodelliert(W, seed=welt_seed, n_je_teil=n_det)
+    if os.environ.get("SCHLEIFE_MATERIAL"): W = S.einheitlich(W, streu=float(os.environ["SCHLEIFE_MATERIAL"]), seed=welt_seed)   # Runde 9: EIN Material
     F = S.mit_textur(W, textur=TEXTUR)
     E = M
     for t, d in einpflanz.items(): E = einpflanzen(E, t, d)

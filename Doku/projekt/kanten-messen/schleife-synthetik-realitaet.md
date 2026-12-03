@@ -119,3 +119,7 @@ Kennzahl aussen_ohne_kante = Anteil der Aussenkanten ohne Fotokante (p50/p90). E
 - Preis der Welt EIN MATERIAL: stueck_px p50 steigt auf 11-12 px (echt 4,5).
 - Offen: Welt mit echter Kontrastverteilung der Teilraender, z. B. Kontrast aus V3-Fotos je Zone messen statt raten.
 - Feldnachmessung: Lauf 1 lief in den alten Ordner (sed-Muster passte nicht). Die Messungen wurden uebersprungen, nichts ueberschrieben. Neu gestartet als rcpark-felder2.
+- Vorhersage in der Welt EIN MATERIAL (±6, Detail 4, 12 Standpunkte; Schalter `SCHLEIFE_MATERIAL=6`):
+  - Treffer standard 1/12 (0,083), stueck/ohne_null/druck_halb 2/12, form 1/12 mit 1 Falschmeldung, druck_doppelt 0.
+  - Damit liegt die Synthetik nahe am echten Wert 0/4; vorher sagte sie 33 % voraus.
+  - Streifen-Varianten: punktweise 5/8 (0,597), ohne Pruefung 5/8 (0,625); 4 Einpflanzungen waren nicht wertbar. Echte Gegenprobe laeuft in rcpark-felder2.
