@@ -297,6 +297,8 @@ def main(argv=None):
     ap.add_argument("--nur_schneiden", action="store_true", help="03.12.2026: nur Zonen + Zonen-Teile (--nur_messen bzw. alle STL) + Bildbereich + sigma/ref.stl, keine Messung "
                     "(Vorbereitung Einpflanz-Test am Teil: tests/schleife_einpflanzen.py --teile_ref <aus>/teile/<ref>, ohne GPU)")
     ap.add_argument("--zonen_daten", help="Datenordner mit fassade/fassaden.json fuer die Fotowahl der Modellzonen (Standard --daten; Stand-Kopie: <stand>/daten)")
+    ap.add_argument("--zonen_datei", help="03.12.2026 (tools/rueckrechnung.py): JSON {zonen: {name: {geo, fotos}}, quelle?} vom Aufrufer - Zonen + Fotosatz fest, "
+                    "keine Erkennung/kein Bestand (Massliste-Zone eines Parameters). Ohne: bitgleich wie bisher")
     a = ap.parse_args(argv); os.makedirs(a.aus, exist_ok=True)
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); objekt = os.path.basename(od); a._objekt = objekt
     if a.stoermaske is None: a.stoermaske = __import__("stoer_sicht").modus()
@@ -313,7 +315,10 @@ def main(argv=None):
     kz_rf = SC.frische_schluessel(ein=[bp_, objp, os.path.join(daten, "fassade", "fassaden.json"), os.path.join(od, "audit", "neben_details.json")] + rf_ein,
                                   code=("bestand_tor.py", "endmodell_tor.py"), werte=dict(daten=daten, fotos=a.fotos, rueckfall="modell"))
     J = None
-    if SC.ist_frisch(zp, kz_rf)[0]: J = json.load(open(zp))
+    if getattr(a, "zonen_datei", None):   # 03.12.2026 Rueckrechnung: Zonen vom Aufrufer (Parameter-Zone + Nullniveau-Zonen), unveraendert uebernommen
+        J = json.load(open(a.zonen_datei)); J["quelle"] = J.get("quelle") or {z: "zonen_datei" for z in J["zonen"]}
+        json.dump(J, open(zp, "w"), indent=1, ensure_ascii=False); print(f"zonen.json: aus --zonen_datei {a.zonen_datei}", flush=True)
+    elif SC.ist_frisch(zp, kz_rf)[0]: J = json.load(open(zp))
     elif SC.ist_frisch(zp, kz_)[0]:
         J = json.load(open(zp))
         if not J.get("zonen") and not a.zonen_modell: J = None; print("zonen.json: 0 Zonen im Stand -> neu (Rueckfall pruefen)", flush=True)

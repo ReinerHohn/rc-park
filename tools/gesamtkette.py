@@ -1584,6 +1584,15 @@ def main():
         rc_bk = lauf(B, "bauteil_korrektur", [PY, "-u", "-W", "ignore", "-I", "tools/bauteil_korrektur.py", ZR, "--kam", os.path.join(KD, "kam.json"), "--uebernehmen",
                                               "--aus", os.path.join(D, "bauteil_korrektur")], log, ok=(0, 2, 3), timeout=6 * 3600)[0]
         if rc_bk == 0: bauen(B, "bauen_mit_korrektur", a.ziel, log)
+    # 03.12.2026 RUECKRECHNUNG BAUT MASS (tools/rueckrechnung.py, Interview 03.12. abends): je Massliste-Mass (Regex RCPARK_RUECKRECHNUNG_NUR) Wirkprobe p / p + delta
+    # am Foto (signierte Kantenmessung im dreiervergleich, Nullniveau je Foto aus Bestand-Zonen), Schritt, erneut messen bis |Korrektur| < 2 SE mit SE <= 8,5 mm;
+    # nur KONVERGIERTE Masse in die Massliste (Sicherung *.vor_rueckrechnung), dann Neubau. Nur Zahlen - nie Teile loeschen/hinzufuegen (KET52-Lehre).
+    # Default AUS (MIT_RUECKRECHNUNG=1), bis ein echter Lauf am Bild neben Bestand belegt ist (Synthetik R1: tests/synth_3d_befund.py R1).
+    if os.environ.get("MIT_RUECKRECHNUNG") == "1" and dran("bauplan") and os.path.exists(os.path.join(KD, "kam.json")) and not TEILLAUF:
+        rc_rr = lauf(B, "rueckrechnung", [PY, "-u", "-W", "ignore", "-I", "tools/rueckrechnung.py", "kette", ZR, "--nur", os.environ.get("RCPARK_RUECKRECHNUNG_NUR", r"/(ausladung|tiefe|d_aussen|breite)$"),
+                                          "--aus", os.path.join(D, "rueckrechnung"), "--daten", D, "--uebernehmen", "--max-param", os.environ.get("RCPARK_RUECKRECHNUNG_MAX", "5")],
+                     log, ok=(0, 2, 3), timeout=6 * 3600)[0]
+        if rc_rr == 0: bauen(B, "bauen_mit_rueckrechnung", a.ziel, log)
     abnahme_nachholen(B, a.ziel, log)                                    # 21.11.2026: volle Abnahme auf dem Endstand der Zwischenbauten (bauen)
     # 18.11.2026: die Kantenstufe bewertet den LoD2-Klotz VOR den Fassaden (Kaufhaus gk2 F1 0,01 - Fotokanten im Fensterband, der Klotz hat dort keine). Zweite Bewertung am
     # FERTIGEN Modell mit demselben Sweep -> kanten_bericht_fertig.json, audit/kanten3d_fertig.png (Kernmethode: misst, ob Fassaden/Bauplan die Fotokanten treffen).
