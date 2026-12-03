@@ -458,3 +458,14 @@ Frage: Warum sagt die Synthetik 29-57 % Treffer voraus, echt sind es 91 % (10/11
   unvollstaendig = Kasten offen, Hoehenfehler Dach > 1 m, Feinteil zu klein = Ziffern/Zeiger) und ueber DENSELBEN gepaarten Urteilsweg
   (Stand gegen Referenz) urteilt. Verteilung wie im echten Satz: 4x klein/fehlt, 3x gross/erfunden, 2x verschlechtert, 2x Feinteil.
 - Naechster Schritt (Agent, sobald Platz): synthetischer Pruefsatz "gleiche Arten" + Vorhersage-Vergleich je Art.
+
+## Kombi-Pod (03.12. 19:12-20:57): objekteigene Verdeckungswolke + Verkuerzung, feste Zonen -> RUECKSCHRITT, nicht gemergt
+- Pod L4 vb6teq3j65tvjc, 6288 s, ~1,21 USD, geloescht. Messungen `/media/oem/rcdaten/tmp/kombi_0312/dv_kombi_pod` (k1128i rc 6 = GPU-Speicher voll, fuer den Pruefsatz nicht noetig).
+- Echt (pruefsatz_varianten_wt.py), Vergleich Runde 12 (lot2-Wolke):
+  - standard: 9/11, falsch 4/242 (r12: 10/11, 3/245). verkuerzung_an: 9/11, 3/242 (r12: 10/11, 3/245). Alle 14 Varianten 9-10/11.
+  - Neu VERFEHLT: umriss_auto_1 (ortsteine_f00, k1129a). Neu falsch: uhr_f01 + uhr_f01_3 'fehlt' (und standard uhr_f00~u1w-3z322 'zu gross').
+  - Weg: ortsteine_f03~u-33w-1z299 'zu klein' (Nachbarkante, s. oben) und uhr_f00 'fehlt'.
+- Verdeckung v3_a: eigene Wolke 1197/3773 Paare (31,7 %) beruehrt, Pixel 3,94 %; lot2 613/3795 (16,2 %), Pixel 5,49 %.
+  Die eigene Wolke verdeckt weniger Flaeche, aber in doppelt so vielen Teil-Foto-Paaren.
+- Urteil: Rueckschritt (10 -> 9/11). Wolken-Zweig worktree-agent-a59a0b1c5d5f2d380 NICHT mergen; Ursache-Agent (umriss_auto_1 + Uhr 'fehlt').
+  Verkuerzung allein: in r12 an = aus, im Kombi an besser (3 statt 4 falsch) -> Standard "an" moeglich, aber erst mit eigenem Schnelltest.
