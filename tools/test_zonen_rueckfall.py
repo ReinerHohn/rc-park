@@ -12,6 +12,8 @@ KLASSE: Zonenquelle fehlt -> 0 Zonen, rc 0 (stilles Scheitern). Dazu: Objekt ohn
  Z3 Zonen aus Erkennung/Bestand vorhanden -> KEIN Rueckfall, Zonen unveraendert (Schwabentor bitgleich).
  Z4 endmodell_tor.zonen_ableiten ohne STL = bisheriges Verhalten (Element mit r ohne Achse -> Grundriss-Scheibe).
  Z5 schleife_einpflanzen.auto_wahl: zwei Fenster nebeneinander in gleicher Hoehe sind beide waehlbar (vorher nur z-Ueberlappung -> 1).  (vor dem Fix ROT)
+ Z6 Einpflanzung am Teil (schleife_einpflanzen --teile_aus schreibt einpflanzung.json): messen_alle schneidet NICHT neu; passt der Vermerk nicht ->
+    laute WARNUNG. (vor dem Fix ROT: Frische-Pruefung loeschte den Ordner ohne Marke und schnitt aus dem Gesamt-STL neu = Lauf-1-Fehler Schwabentor, still)
 Synthetisch (teil_fotoform und Zuschnitt durch Attrappen ersetzt, Turm + 4 Zylinder aus trimesh), < 10 s.
 """
 import sys, os, json, types, io, contextlib
@@ -58,8 +60,11 @@ def fake_tf_main(arg):
     return {"teile": {}}
 
 
+SCHNITT = []
+
+
 def fake_schneiden(p, obj, Z, td):
-    os.makedirs(td, exist_ok=True)
+    os.makedirs(td, exist_ok=True); SCHNITT.append(os.path.basename(p))
     for z in Z: open(os.path.join(td, z + ".stl"), "wb").write(b"TEIL")
     return len(Z)
 
@@ -116,6 +121,32 @@ FZ = {f"fenster_f02_u{u}": dict(geo=dict(art="fassade", o=[0, 0], d=[1, 0], n=[0
 FZ["fenster_f02_ueber"] = dict(geo=dict(art="fassade", o=[0, 0], d=[1, 0], n=[0, 1], u0=-2.5, u1=-1.5, w0=-0.3, w1=0.3, z0=9.2, z1=10.0))   # ueber fenster u-2, Abstand < 0,5
 W5 = SE.auto_wahl(FZ, 4, 0.1)
 pr(len(W5) == 4 and not any(w.startswith("fenster_f02_ueber") for w in W5), f"Z5 auto_wahl: 4 Fenster nebeneinander waehlbar, Nachbar darueber nicht: {W5}")
+
+# Z6: Einpflanzung am Teil (schleife_einpflanzen --teile_aus + einpflanzung.json) wird von messen_alle NICHT neu geschnitten
+import argparse, hashlib
+os.makedirs(os.path.join(T, "modelle", "_dv_z6"), exist_ok=True)
+json.dump({"stl": "x", "masstabelle": os.path.join(T, "masstabelle.json")}, open(os.path.join(T, "modelle", "_dv_z6", "objekt.json"), "w"))
+st6 = {"orig": os.path.join(T, "o6.stl"), "ein": os.path.join(T, "e6.stl")}
+open(st6["orig"], "wb").write(b"ORIG"); open(st6["ein"], "wb").write(b"GESAMT-EIN")
+aus6 = os.path.join(T, "dv6"); Z6 = {"z1": {"fotos": ["a", "b", "c"]}}
+
+
+def z6(sha):
+    import shutil
+    shutil.rmtree(aus6, ignore_errors=True)
+    for nm, inh in (("orig", b"TEIL-ORIG"), ("ein", b"EINGEPFLANZT")):
+        os.makedirs(os.path.join(aus6, "teile", nm)); open(os.path.join(aus6, "teile", nm, "z1.stl"), "wb").write(inh)
+    json.dump(dict(gesamt_sha1=sha, teile=["z1"]), open(os.path.join(aus6, "teile", "ein", "einpflanzung.json"), "w"))
+    SCHNITT.clear(); buf = io.StringIO()
+    A6 = argparse.Namespace(aus=aus6, vereinigt_aus="orig", sigma_ref="orig", nur_messen="ein", stoermaske="aus", _objekt="obj")
+    with contextlib.redirect_stdout(buf): DV.messen_alle(A6, "_dv_z6", Z6, st6)
+    return open(os.path.join(aus6, "teile", "ein", "z1.stl"), "rb").read(), buf.getvalue()
+
+
+inh, o6 = z6(hashlib.sha1(b"GESAMT-EIN").hexdigest())
+pr(inh == b"EINGEPFLANZT" and SCHNITT == [] and "VORBELEGT" in o6, f"Z6 vorbelegte Teile (einpflanzung.json passt) bleiben: Teil {inh[:14]}, geschnitten {SCHNITT}")
+inh, o6 = z6("falsch")
+pr(SCHNITT == ["e6.stl"] and "WARNUNG" in o6, f"Z6b einpflanzung.json passt nicht -> laut WARNUNG + neu geschnitten ({SCHNITT})")
 
 print(f"\n{'ALLE OK' if F_ == 0 else f'{F_} FEHLER'}")
 sys.exit(1 if F_ else 0)

@@ -89,6 +89,21 @@ def stl_zusammen(pfade, ziel):
     with open(ziel, "wb") as fh: fh.write(b"\0" * 80 + np.uint32(len(A)).tobytes() + A.tobytes())
 
 
+def vorbelegt_(td, p, Z, k, nm):
+    """03.12.2026 EINPFLANZUNG AM TEIL (tests/schleife_einpflanzen.py --teile_aus, Lauf-1-Lehre Schwabentor): der Teile-Ordner ist vorbelegt (einpflanzung.json mit
+    sha1 des Gesamt-STL). Die Frische-Pruefung (30.11.) haette ihn ohne Marke geloescht und aus dem Gesamt-STL NEU geschnitten -> Einpflanzung weg (Lauf 1: 0/4,
+    still). Passt der Inhalt des STL zum Vermerk und liegt je Zone ein Teil da: Marke setzen = Teile gelten als frisch. Sonst laute WARNUNG (dann neu geschnitten)."""
+    import stufen_cache as SC, hashlib
+    vb = os.path.join(td, "einpflanzung.json")
+    if not os.path.exists(vb) or SC.ist_frisch(td, k)[0]: return False
+    V = json.load(open(vb)); sha = hashlib.sha1(open(p, "rb").read()).hexdigest()
+    fehlt = [z for z in Z if not os.path.exists(os.path.join(td, z + ".stl")) and z in (V.get("teile") or [])]
+    if V.get("gesamt_sha1") == sha and not fehlt:
+        SC.merken(td, k, dict(stl=p, vorbelegt=vb)); print(f"{nm}: Zonen-Teile VORBELEGT (Einpflanzung am Teil, {len(V.get('teile') or [])} Teile) - nicht neu geschnitten", flush=True); return True
+    print(f"WARNUNG {nm}: einpflanzung.json passt nicht ({'STL-Inhalt anders' if V.get('gesamt_sha1') != sha else 'Teile fehlen: ' + ', '.join(fehlt[:5])}) -> Teile werden "
+          f"NEU geschnitten, die Einpflanzung am Teil geht verloren", flush=True); return False
+
+
 def messen_alle(a, nm_obj, Z, stls):
     import teil_fotoform as TF, stufen_cache as SC
     obj_lok = json.load(open(os.path.join(R0, "modelle", nm_obj, "objekt.json")))
@@ -101,6 +116,7 @@ def messen_alle(a, nm_obj, Z, stls):
         td = os.path.join(td0, nm)
         if a.nur_messen and nm not in a.nur_messen.split(","): continue          # 29.11.2026: nur die zu messenden STL schneiden (Bestand-STL 178 MB nicht neu laden)
         k_teil[nm] = SC.frische_schluessel(ein=[p], code=code, werte=dict(stufe="teile", zonen=zj))
+        vorbelegt_(td, p, Z, k_teil[nm], nm)
         if not (SC.frisch_oder_weg(td, k_teil[nm], f"{nm}: Zonen-Teile") and glob.glob(os.path.join(td, "*.stl"))):
             n = BT.teile_ausschneiden(p, obj_lok, Z, td); print(f"{nm}: {n} Zonen-Teile ausgeschnitten", flush=True); SC.merken(td, k_teil[nm], dict(stl=p))
     alle_m = a.vereinigt_aus.split(",") if a.vereinigt_aus else sorted(d for d in os.listdir(td0) if d != "_vereinigt" and os.path.isdir(os.path.join(td0, d)))   # alle je geschnittenen Modelle (auch aus parallelen Teillaeufen)

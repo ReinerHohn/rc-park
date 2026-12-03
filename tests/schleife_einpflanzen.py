@@ -203,6 +203,11 @@ def teile_einpflanzen(a, Z):
         rest &= ~sel & ~gross
     _schreiben(np.concatenate([G[rest]] + dazu + neu) * a.mm_je_m, a.aus)
     print(f"Gesamt-STL: {int((~rest).sum())} Dreiecke raus, {sum(len(t) for t in dazu)} Stuecke ausserhalb + {sum(len(t) for t in neu)} eingepflanzte -> {a.aus}", flush=True)
+    # 03.12.2026: Vermerk fuer dreiervergleich (vorbelegt_): ohne ihn loescht dessen Frische-Pruefung den Teile-Ordner und schneidet aus dem Gesamt-STL neu (Lauf-1-Fehler)
+    import hashlib
+    json.dump(dict(gesamt_stl=os.path.abspath(a.aus), gesamt_sha1=hashlib.sha1(open(a.aus, "rb").read()).hexdigest(), teile_ref=os.path.abspath(a.teile_ref),
+                   teile=sorted(f[:-4] for f in os.listdir(a.teile_aus) if f.endswith(".stl")), eingepflanzt=sorted(wahr)),
+              open(os.path.join(a.teile_aus, "einpflanzung.json"), "w"), indent=1)
     return wahr
 
 
