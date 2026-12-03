@@ -5,7 +5,7 @@
 Danach dieselbe Kette ohne Sonderweg an einem zweiten Objekt (Gegenprobe, dass es verallgemeinert).
 
 ## 1. Wie das Handmodell entstand (schwab_v3_gen.py, 15.–17.11.)
-- H1 **Punkte picken:** je Bauteil Fotopunkte auf 1–2 Fotos von Hand -> `tools/foto_mass.py --tri/--tri2d` auf der Wandebene
+- H1 **Punkte picken:** je Bauteil Fotopunkte auf 1–2 Fotos, gewaehlt vom AGENTEN mit Bildansicht (Nutzer 03.12.: "nicht per Hand, das hat schon der Agent gemacht") -> `tools/foto_mass.py --tri/--tri2d` auf der Wandebene
   -> 56 Messprotokolle `M-<foto>-<nr>` in `modelle/schwab_v3/masstabelle.json`.
 - H2 **Bauart je Bauteil:** typisierter Bau mit den Massen: Galerie (Boden, Bruestung, Holm, Knaggen, 3 Pfosten, 6 Streben),
   geschweiftes Pultdach, Rundbogenfenster (Blendnische + Oeffnung + Sohlbank), Uhr (Zifferblatt + Innenfeld), Spitzbogen-Tor,
@@ -98,6 +98,13 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
 - P8 Offen (kein Agent, Plattenplatz): Tor-Scheitel/-Breite; Dachknick; Gegenprobe zweites Objekt.
 
 ## Stand (fortschreiben, neueste oben)
+- 03.12. 22:00 · METHODENWECHSEL (Nutzer: "dein Plan klingt sehr gut", "setz das so um"): Rueckrechnung echt 0/5 (Ursachen je Parameter in
+  Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md) zeigt: die Kette scheitert an den drei Entscheidungen, die bei V3 der Agent beim
+  Punktepicken mit Bildansicht traf. Allgemeine Loesung = diese drei als Kettenregeln: (1) FOTOWAHL je Bauteil (Schaerfe, Blickwinkel, px/cm;
+  verwackelt/schraeg raus), (2) KANTENWAHL AUS DER BAUART (Baustein nennt seine Kanten, z. B. Rundbogenfenster Nische/Rahmen/Laibung, Uhr
+  Aussenring/Innenfeld; jede erwartete Kante einzeln messen statt 'staerkste Kante'; Fugen = passt zu keiner erwarteten Kante),
+  (3) SUCHE VOM FOTO AUS (Zone im Wandbild grob -> Kanten in >= 3 guten Fotos triangulieren, kein gutes Startmodell noetig).
+  Rueckrechnung nur noch Feinschliff/Pruefung. Naechste Agenten: erst (1)+(3) gemeinsam, dann (2); je synthetisch belegt, dann echt.
 - 29.11. 20:45 · Uhr (Rezept v3, Zweig worktree-agent-aec0a25949886721a, nicht gemergt): Nutzer am V3-Druck "Zeiger viel kleiner, Ziffern viel zu klein" -> Ursachen benannt (Kreisausschluss schnitt Ziffernenden am Wulst ab; Zeigersuche nur r < 0,98 ri, Zeigermaske des Gestaltfotos endet am Innenring; Minutenachse nahe Mondachse ausgeblendet), Masse jetzt als Punkte je Foto (punkte_mass, Median/MAD). Rezept 1 Punkte aus >= 3 Fotos: Ziffern ja (9 bzw. 3 Fotos), Pfeilspitze NEIN (f00 nur Gestaltfoto, f01 2 freie Fotos - Zeiger verdeckt/andere Uhrzeit) · 2 Baustein ja · 3 Vektor ja · 4 Tor: druckbar ja, Rueckprojektion fuer den NEUEN Vektor noch nicht gemessen. Bild Foto|V3|alt|neu: /media/oem/rcdaten/tmp/uhr_vektor_1129/bild4_f00.jpg, bild4_f01.jpg.
 - 25.11. 08:15 · Kette 1122zd (02:28-06:36, main 16c633f12, Probelauf rc 0): Handvergleich 5 von 11 (bezugsbereinigt 8 von 11, Hoehenbezug +0,41 m = EIN Befund, z-Null). Bild besser als Bestand: Uhr-Ring, Blendnischen mit Bogen, geschweiftes Vordach, Galerie mit Balkenkoepfen (keine Treppenkloetze). BESTAND-TOR ROT: fenster_tuer_f04 F1 0,81->0,70 / f04_3 0,81->0,69 (Tuer-Gewaende Nord fehlt im Modell, Bild belegt) -> Agent Tuergewaende; Galerie: Fremdblock unter der Galerie + feste Querschnitte -> Agent Galerie. Naechste Kette erst nach beiden. Nicht als Fortschritt gemeldet (Rueckschritt-Regel).
 - 24.11. 23:30 · Tiefenpruefung: 11/11 (1120) -> 4/11 -> 5/11 (1122); P1 Grundlinie erledigt, P2-P5 bei Agenten.
