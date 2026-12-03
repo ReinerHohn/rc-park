@@ -11,10 +11,10 @@ Faelle (je ALT = ohne erwartete Kanten, NEU = mit; ALT muss scheitern, NEU treff
   D Gemalte Fuge neben einer Bandkante (keine erwartete Kante): bleibt Streifen -> kein Urteil (Fugen = Kanten, die zu keiner erwarteten passen).
 Laufzeit < 10 s (GPU, wenn vorhanden; der CPU-Weg ist in tools/test_kante_gpu.py bitgleich geprueft). rc 0 = alles gruen, 1 = Fehler.
 Aufruf: tools/py tools/test_bauart_kanten.py"""
-import os, sys, json, tempfile
+import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, cv2
-import bauart_kanten as BK, kante_signiert as KS
+import bauart_kanten as BK, kante_signiert as KS, pfade as PF
 
 F = 1500.0; CX, CY = 800.0, 600.0; W, H = 1600, 1200; Z0 = 10.0; TOL = 0.01
 KAM = dict(R=np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]]), t=np.zeros(3), f=F, cx=CX, cy=CY, tr=None)   # Welt (u, Tiefe, Hoehe) -> Kamera
@@ -52,7 +52,7 @@ def mauerwerk(seed=3, fugen=True):
 
 
 def erwartet(masslisten, teil_ecken, md):
-    d = tempfile.mkdtemp(prefix="bk_test_")
+    d = PF.temp_ordner(prefix="bk_test_")   # Datenplatte, beim Ende entfernt
     for datei, feld, liste in masslisten: json.dump(dict(fassaden={"t": dict(FASSADE, **{feld: liste})}), open(os.path.join(d, datei), "w"))
     K = BK.kanten_objekt(d); eig, _ = BK.kanten_zone(K, teil_ecken)
     return K, BK.kantenkarte(K, KAM, (H, W), (0, 0), eigen=eig, md=md)
