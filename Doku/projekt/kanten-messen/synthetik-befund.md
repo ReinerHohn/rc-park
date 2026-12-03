@@ -1,4 +1,4 @@
-# Synthetik-Befund Kantenmessung (Stand 02.12.2026)
+# Synthetik-Befund Kantenmessung (Stand 03.12.2026, Schwachstellen-Stand unten)
 
 Ziel (Nutzer, /goal): Methode an synthetischen Objekten mit bekannten Kanten prüfen, Lücken prüfen, Schwachstellen mit Zahlen belegen.
 Stand (02.12. abends): 2D-Faelle A-FK und 3D-Simulator (`tests/synth_szene.py`: ebene Flaechen mit Schattierung, mehrere Standpunkte, Brown-Verzeichnung im Foto) mit 5 Faellen M1/V1/L1/G1/B1. Gefundene Messfehler behoben (siehe Spalte Konsequenz), Grenzen mit Zahlen benannt. Kein Beweis, dass die Methode an echten Fotos funktioniert.
@@ -56,6 +56,22 @@ Fortsetzung als Schleife mit der Realitaet: [schleife-synthetik-realitaet](schle
   - **Zwischenergebnis V3 (Nullkontrolle):** mit Stueckurteil als Befund 7 Falschmeldungen statt 1 (Laterne/Spitze links -0,11..-0,13 m, Traufkasten unten +0,13, Ortsteine oben -0,13, Uhr +0,14 - ALLE aus dem Stueckurteil, Richtungsurteil ueberall 'passt'). Ursache: schlechtestes von vielen kurzen Stuecken (20-30 Punkte ~ 0,4 m) an echter Steinstruktur. -> Stueckurteil nur noch Hinweis (`stueck_hinweis`, Befund mit `RCPARK_STUECK_BEFUND=1`), wie Form am 30.11. Danach 2 Falschmeldungen: uhr_f00 'fehlt' (schon alt) und ortsteine_f03 'fehlt' (Trefferquote identisch; Gute-Foto-Rang nach Schaerfe kippt, fast verdecktes Foto ov_0035 mit 2,6 % Kante rutscht in die obere Haelfte - Grenzfall der Fotowahl, kein Messfehler). Synthetik B1 danach: fehlender Bogen 'kante fehlt' (Hinweis) statt 'zu gross 0,36 m'.
   - **Zwischenergebnis 1129a (Trefferquote):** Tuermchen-Kegel bleibt VERFEHLT (alle Varianten: Standard, FORM_BEFUND, STUECK_BEFUND). Ursache gemessen: Formwert c je Foto am Tuermchen streut an echten Fotos von -12 bis +20 px (V3 und 1129a gleich), der Unterschied Kegel/Kuppel ist wenige px; Grob-Fein greift kaum (weiter Anteil 1-7 %, Abweichung liegt schon im engen Fenster). Gleiche Schwaeche wie Synthetik M1 (halbe Kante fehlt: c -1,9..16,5 px), an echter Steinkante in jedem Foto. Die Synthetik-Verbesserung FK1 uebertraegt sich NICHT. Uebrige 1129a-Befunde wie alt erkannt (Traufe, Uhr, Umriss 0/1/2).
 - **Textur am echten Gebaeude:** Synthetische Wand ist glatt bis auf Rauschen; C7 (schwacher Kontrast + Textur, Zahlen ohne Warnung) bleibt offen.
+
+## Schwachstellen-Stand 03.12. (Synthetik gegen Realitaet, Einpflanz-Test)
+Details und Zahlen: [schleife-synthetik-realitaet](schleife-synthetik-realitaet.md).
+- **S1 Suchfenster gegen echte Kantenlage (HAUPTSCHWAECHE):** Echt haben an V3 im Median 54 % der Aussenkanten keine Fotokante im Fenster ±0,15 m. Die Kante fehlt wirklich (wenig Kontrast, Teil und Wand aus EINEM Material); "weit gefunden" liegt meist unter 15 %.
+  - Folge: Eingepflanzte 10-cm-Fehler an Laterne, rundem Dach, Gesims und Vorbau werden echt 0/4 erkannt, in allen Varianten.
+  - Die Synthetik mit Teilfarben sagte 33 % voraus. Erst die Welt EIN MATERIAL kommt nahe an die Realitaet (1/12).
+  - Konsequenz: Kleine Fehler (≈ 10 cm) erkennt die Methode echt nur an kontrastreichen Raendern; grobe Fehler schon (Pruefsatz 10/11).
+- **S2 Streifenfilter verwirft ganze Richtungen:** An echten nahen Fotos (200-240 px/m) liegt `streifen_anteil` bei 0,6-0,98. Ausgerechnet die besten Fotos fallen dadurch aus dem Richtungsurteil.
+  - Synthetisch erkennt punktweise Auswertung (`d_m_frei`) 11/12 statt 4/12, in der Welt EIN MATERIAL 5/8 statt 1/12.
+  - Echte Gegenprobe laeuft (rcpark-felder2). Erst danach wird umgestellt.
+- **S3 Messung ist nur so gut wie Modellumriss + Pose:** Laterne ov_0035 zeigt den Umriss mehr als 0,15 m neben der Kuppel; gemessen werden nur Innenkanten, die mitwandern. Siehe C2/B4: Pose 0,5 Grad ergibt 9 cm Fehler.
+- **S4 Pruefmittel-Fehler gefunden und behoben:**
+  - Einpflanzung kam nicht im gemessenen Teil an, weil die Teile neu ausgeschnitten wurden (`schleife_einpflanzen --teile_ref`).
+  - Kanten-Sweep war nicht reproduzierbar (randperm ohne Seed, TOR50).
+  - CPU-Waechter meldete 0 W, weil energy_uj nur fuer root lesbar ist.
+- **S5 Kamera:** Gemeinsame Kamera je Format und Zoomstufe ist in der Kette (Rueckprojektion 1,198 -> 1,188 px). Synthetisch wirkt ein Brennweitenfehler kaum auf die Kanten. Eine tiefe Turmszene fehlt noch.
 
 ## Schwellen (Annahmen, vom Nutzer im Interview bestaetigt)
 - Genauigkeit: 0,2 mm im Modell (etwa 1,7 cm echt).
