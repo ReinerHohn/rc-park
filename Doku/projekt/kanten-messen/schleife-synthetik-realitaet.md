@@ -89,3 +89,14 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
 ## Runde 8 (03.12.): unmodellierte Kleinform in der Wahrheit
 - Hypothese: Echte Stueck-Falschmeldungen (Laterne, Traufkasten, Ortsteine, Uhr) kommen von Kleinform, die das Modell nicht hat. Glatte Synthetik-Quader zeigen sie nicht.
 - `tests/synth_szene.py unmodelliert()` legt je Teil n Kloetzchen (2-6 cm vor, 6-25 cm gross) halb ueber den Teilrand, nur in die Wahrheit. Schalter `SCHLEIFE_DETAIL=n`.
+
+## Echter Einpflanz-Test Schwabentor, Lauf 1 (03.12. 02:07): Einpflanzung kam nicht an
+- Ergebnis: Treffer 0/4 in ALLEN 8 Varianten, 0 Falschmeldungen an 6 Kontrollzonen. Damit ist keine Rangkorrelation moeglich: echt ist ueberall 0.
+- Gemessene Verschiebung ein minus ref je Zone, Median ueber die Fotos: Laterne +0,015, rundes Dach -0,007, Gesims 0, Vorbau 0 m. Eingepflanzt waren ±0,10 m.
+- Ursache: dreiervergleich schneidet die Zonen-Teile aus dem eingepflanzten Gesamt-STL mit demselben Kasten neu aus (`konvergenz.teile_schreiben`). Nach aussen gerueckte Ecken fallen aus der Auswahl, die Gesims-Hoehe bleibt 16,27 mm. Am Laterne-Radius kamen nur 0,06 statt 0,10 m an.
+- Die Messung war also richtig: Sie sah keine Verschiebung, weil keine im Teil ankam.
+- Fix: `tests/schleife_einpflanzen.py --teile_ref/--teile_aus` pflanzt wie die Synthetik am ausgeschnittenen Teil ein. Das Gesamt-STL fuer die Verdeckung ist das Original ohne die Zonenflaechen, plus die zerteilten Stuecke ausserhalb, plus die eingepflanzten Teile.
+- Ausdehnung nachher: Gesims Hoehe 1,415 -> 1,615 m, Laterne 2,948 -> 3,148 m, rundes Dach 3,738 -> 3,561 m, Vorbau 2,036 -> 1,836 m.
+- Lauf 2: `v3_ein2`, Job rcpark-echein2.
+- Nebenbefund (Diagnose Lauf 1): An echten Fotos toetet der Streifenfilter (`streifen_anteil` > 0,3) gerade die NAHEN, scharfen Fotos (px_je_m 200-240: Anteil 0,6-0,98, Fugen aufgeloest). Richtungsurteile kommen fast nur aus fernen Fotos (12-90 px/m).
+- Kandidat fuer eine Variante: Streifenschwelle je Aufloesung bzw. Fugenabstand.
