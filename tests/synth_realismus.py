@@ -25,7 +25,9 @@ import rueckprojektion as RP
 
 ECHT_STANDARD = "/media/oem/rcdaten/tmp/synth_echt_0212/dv_r3k/mess_v3_a.json"
 LUECKE_FAKTOR = 0.5
-KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px", "streifen_anteil")
+KENN = ("richtung_px", "stueck_px", "form_c_px", "richtung_rest_px", "streifen_anteil", "aussen_ohne_kante")
+# 03.12.2026 aussen_ohne_kante (Anteil Aussenrandpunkte ohne Fotokante im Fenster, n_rand >= 100): echt V3 p50 0,47 / p90 0,84 (46 % > 0,5) - Laterne
+# ov_0035: Modellumriss > 0,15 m neben der Kuppel, Aussenkanten im Himmel ohne Gegenstueck -> Einpflanzung 0,10 m unsichtbar (Einpflanz-Test echt 0/4).
 # 03.12.2026 streifen_anteil (Anteil Randpunkte je Kantenrichtung mit Fugen-/Streifenverdacht, n >= 20): echt V3 p50 0,23, 42 % > 0,3; Mauerwerk
 # Fuge 35 an der Mehrteil-Fassade 0,40 / 58 %, Fuge 20 0,23 / 39 % -> Synthetik-Luecke 'zu viele Fugen an Bauteilkanten' (Vorhersage-Lauf 2/12 Treffer)
 STEIN_GEEICHT = dict(S.STEIN, fuge_dunkel=20.0)
@@ -56,6 +58,7 @@ def kennzahlen(g):
     if g.get("form_c_px") is not None: out["form_c_px"].append(abs(float(g["form_c_px"])))
     for r in (g.get("je_richtung") or {}).values():
         if isinstance(r, dict) and (r.get("n") or 0) >= 20 and r.get("streifen_anteil") is not None: out["streifen_anteil"].append(float(r["streifen_anteil"]))
+    if g.get("aussen_ohne_kante") is not None and (g.get("n_rand") or 0) >= 100: out["aussen_ohne_kante"].append(float(g["aussen_ohne_kante"]))
     return out
 
 

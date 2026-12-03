@@ -100,3 +100,11 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
 - Lauf 2: `v3_ein2`, Job rcpark-echein2.
 - Nebenbefund (Diagnose Lauf 1): An echten Fotos toetet der Streifenfilter (`streifen_anteil` > 0,3) gerade die NAHEN, scharfen Fotos (px_je_m 200-240: Anteil 0,6-0,98, Fugen aufgeloest). Richtungsurteile kommen fast nur aus fernen Fotos (12-90 px/m).
 - Kandidat fuer eine Variante: Streifenschwelle je Aufloesung bzw. Fugenabstand.
+
+## Echter Einpflanz-Test, Lauf 2 (03.12. 04:03, Einpflanzung am Teil): wieder 0/4
+- Die Teile waren richtig eingepflanzt: Laterne-Durchmesser 2,95 -> 3,15 m, die Messung lief auf `teile/v3_ein2`.
+- Trotzdem gemessene Verschiebung ein minus ref nur Laterne +0,009, rundes Dach +0,017 (falsches Vorzeichen), Gesims 0, Vorbau +0,009 m. Treffer 0/4, Falsch 0/11 in allen 10 Varianten.
+- Die Streifen-Varianten sind hier nicht wertbar, weil der r3-Code noch keine Felder d_m_frei/d_m_roh hatte. Nachmessung laeuft: Job rcpark-felder, dv_r3f.
+- Ursache, am Bild gesehen (Laterne, ov_0035): Der Modellumriss liegt deutlich mehr als 0,15 m neben der echten Kuppel. Die Aussenkanten liegen im Himmel und finden keine Fotokante; gemessen werden nur innere Texturkanten, die mit dem Modell mitwandern. Eine Verschiebung um 0,10 m bleibt so unsichtbar. Das Urteil fuer die Zone lautet "kante fehlt".
+- Realismusluecke: `aussen_ohne_kante` (Anteil Aussenrandpunkte ohne Fotokante im Fenster) liegt echt bei V3 bei p50 0,47 und p90 0,84; 46 % der Teil-Foto-Paare liegen ueber 0,5. Die Synthetik hat Modell und Wahrheit fast deckungsgleich. Die neue Kennzahl steht in `tests/synth_realismus.py`.
+- Schwachstelle der Methode: Liegt die Abweichung von Modell und Foto (Pose oder Modellform) ueber dem Suchfenster R_M 0,15 m, misst die Groessenstufe nur Innenkanten und sieht Fehler dieser Groesse nicht. Die Synthetik sagte 33 % Treffer voraus, echt sind es 0 %.
