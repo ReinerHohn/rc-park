@@ -11,6 +11,13 @@ zurueckspielen und so eine richtige Verbesserungsloop bauen."
   Synthetisch dasselbe an einer Mehrteil-Fassade (>= 5 Zonen je Foto) in der geeichten Welt. Punktzahl = Trefferquote - Falschquote.
 - Kamera-Kalibrierung (gemeinsame Kamera je Format/Zoomstufe) in die Kette, wenn nicht schlechter. Autonom bis Ziel; nach 2 Runden ohne Fortschritt Bild + Frage.
 
+## Ziel neu (Interview Nutzer 03.12.2026 abends) - ersetzt die Messgroesse oben
+- Stand vorher: beste SRCC +0,46 (nur Falschmeldungen), Punkte-SRCC -0,83..+0,35; echt finden fast alle Varianten 10/11 -> Rang kaum messbar.
+  Realismus: aussen_ohne_kante Kontrastwelt ~28 % der Realitaet, EIN MATERIAL ~55-60 %, Streifen ~100 %; Treffer 30 cm Kontrastwelt 94 % vs. echt 0 %.
+- **Richtung:** zuerst Schwachstellen reparieren (Verkuerzung von unten T1, fremde Verdeckungswolke lot2, Kameralage), je Fix synthetisch + echter Pruefsatz.
+- **Messgroesse:** Synthetik sagt die ECHTE TREFFERQUOTE eingepflanzter Fehler voraus; Abweichung in Prozentpunkten, Ziel <= ~10 Punkte.
+- **Verdeckungswolke:** nur objekteigene Wolke (Lage-Pruefung), sonst aus mit Hinweis. **Budget:** RunPod bis 10 USD fuer die Etappe.
+
 ## Ablauf je Runde
 1. **Synthetik:** Faelle mit bekannter Wahrheit (`tests/synth_3d_befund.py`, `tests/synth_form_befund.py`, `tests/test_kante_richtung.py`).
 2. **Realitaet:** derselbe Code am Pruefsatz (11 Nutzerbefunde + V3 als Nullkontrolle, `tools/test_befund_pruefsatz.py`).
