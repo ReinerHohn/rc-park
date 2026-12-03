@@ -2866,6 +2866,12 @@
    "beleg": "03.12.2026 Halbkreis fuer die lokale Ebene der Modellflaeche (1/z affin in u, v): 3 px nach innen reichen fuer >= VERK_N_MIN Pixel und bleiben auf einer Flaeche (schmalste gemessene Flaeche T1-Bandunterseite ~11 px)",
    "wirkung": "nur Messung (verkuerzung), keine Gestalt"
   },
+  "tools/kante_signiert.py:RAND_RAHMEN": {
+   "klasse": "A",
+   "wert": 8,
+   "beleg": "03.12.2026 Laufzeit rand_punkte im Teilausschnitt: Gauss sigma 1,5 (cv2-Kern 13, +-6 px) und Knick-Nachbar 2 px lesen hoechstens 6 px weit; 8 px Rahmen -> bitgleich zur ganzen Karte (tools/test_kante_gpu.py, Synthetik-Vergleich 6173 Felder 0 verschieden)",
+   "wirkung": "nur Laufzeit, Ergebnis bitgleich, keine Gestalt"
+  },
   "tools/kante_signiert.py:VERK_N_MIN": {
    "klasse": "A",
    "wert": 6,
@@ -2949,6 +2955,12 @@
    "wert": 64,
    "beleg": "KET52 02.12.2026: Masken je Zone reichen ms +3, Flecken +2, Bilder +40 px; Rand 64 + Feinrand + Toleranz -> Ergebnis gleich dem ganzen Ausschnitt (tools/test_teil_fotoform_gpu.py 1b, rote Probe Rand 1 px)",
    "wirkung": "- (nur Laufzeit, Zahlen gleich)"
+  },
+  "tests/synth_szene.py:GPU_BLOCK": {
+   "klasse": "A",
+   "wert": 1048576,
+   "beleg": "03.12.2026 Pixel je GPU-Rechenblock im Synthetik-Render (2^20): elementweise Rechnung -> Ergebnis unabhaengig von der Blockgroesse; begrenzt die VRAM-Spitze (Schleifenfall 670 MiB reserviert, gpu_messen 778 MiB je Prozess mit expandable_segments)",
+   "wirkung": "nur Laufzeit/VRAM der Synthetik, keine Gestalt"
   },
   "tests/synth_szene.py:SCHATTEN_RESTLICHT": {
    "klasse": "B",

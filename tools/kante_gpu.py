@@ -19,6 +19,8 @@ _DEV = []
 def geraet():
     """torch.device('cuda') oder None (kein torch, keine CUDA)."""
     if not _DEV:
+        import os
+        os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")   # VRAM-Spitze Schleife 1178 -> 778 MiB (wirkt nur vor dem ersten torch-Import)
         try:
             import torch
             _DEV.append(torch.device("cuda") if torch.cuda.is_available() else None)

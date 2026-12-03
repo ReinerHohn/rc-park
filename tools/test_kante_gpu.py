@@ -77,5 +77,24 @@ for nm, kw in (("profil_signiert", dict(r_px=r_px, grenze=gr)), ("profil_signier
     gleich(nm + " ok", og, oc); gleich(nm + " d", dg[oc & og], dc[oc & og], tol=1e-3); gleich(nm + " vz", vg, vc)
 gleich("streifen_verdacht", KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(md, fin, m_px), kx=kx), KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, modell=(md, fin, m_px)))
 gleich("streifen_verdacht ohne Modell", KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px, kx=kx), KS.streifen_verdacht(gray, ys, xs, ny, nx, r_px))
+
+# 3. Synthetik-Render (tests/synth_szene, SYNTH_GPU): Foto mit Mauerwerk + Lagefehler, mit/ohne Schlagschatten, Verzeichnung; Teilkarten
+print("Synthetik-Render:")
+kam_v = S.Kamera(C=(-3.0, -0.5, 1.0), ziel=(0.0, 0.0, 10.0), W=640, H=480, f=700.0, k1=-0.05)
+R = {}
+for modus in ("aus", "an"):
+    S.GPU = modus; S._MODELL_CACHE.clear()
+    R[modus] = [S.foto_entzerrt(F, kam, seed=2, pose_grad=0.1), S.foto(F, kam, seed=3, schatten=True), S.foto_entzerrt(F, kam_v, seed=4),
+                *S.teilkarten(M, kam, "kasten"), *S._render(F, kam, 2, True, schatten=True)]
+S.GPU = "an"
+for nm, a_, b_ in zip(("foto", "foto Schatten", "foto Verzeichnung", "teil_fin", "teil_vis", "teil_d", "modell_d", "D s=2", "I s=2", "G s=2"), R["aus"], R["an"]):
+    if nm.startswith("foto") or nm == "G s=2":
+        # Mauerwerk-Textur: sin auf CUDA darf 1 ulp von numpy abweichen (x 43758 -> Nachkommateil ~1e-12) -> an einer Stein-/Fugengrenze kippt selten
+        # ein Abtastpixel (gemessen 0-1 von 1,2 Mio). Toleranz: hoechstens 1e-4 der Pixel, Tiefe/Index/Teilkarten bleiben streng bitgleich.
+        d = np.abs(a_.astype(np.float64) - b_.astype(np.float64)); n = int((d > 0).sum())
+        print(f"  {nm}: {n}/{d.size} Pixel verschieden (max {d.max():.3g} Grauwerte)")
+        if n > 1e-4 * d.size: fehler.append(f"{nm}: {n} Pixel verschieden")
+        continue
+    gleich(nm, b_.astype(float) if b_.dtype == bool else b_, a_.astype(float) if a_.dtype == bool else a_)
 print("FEHLER: " + "; ".join(fehler) if fehler else "test_kante_gpu: alle gleich")
 sys.exit(1 if fehler else 0)

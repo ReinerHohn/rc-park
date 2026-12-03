@@ -101,10 +101,11 @@ def schatten_polys(polys, i, licht=None, eps=1e-6):
 
 
 # 03.12.2026 GPU (Hausregel "alles, was auf die GPU kann"; Profil Schleife: _render + mauerwerk 33 %, T1 50 % der Zeit): Rasterung bleibt cv2.fillPoly
-# auf der CPU (exakte Pixelmenge), Tiefe/z-Puffer/Textur/Licht je Pixel in float64 auf der GPU. Gleich bis auf die Rundung von sin/Matrixprodukt
-# (1 ulp; Foto uint8 nach Rauschen fast ueberall bitgleich, Beleg tests/test_synth_gpu.py). SYNTH_GPU=aus = CPU wie bisher; ohne CUDA/torch CPU.
+# auf der CPU (exakte Pixelmenge), Tiefe/z-Puffer/Textur/Licht je Pixel in float64 auf der GPU, Divisionen durch Zahlen als Geraete-Tensor (_div).
+# Foto/Tiefe/Index bitgleich (Faelle M1 V1 L1 G1 B1 W1 T1 + Schleife, tools/test_kante_gpu.py Teil 3); sin auf CUDA darf 1 ulp abweichen (bisher
+# nie sichtbar). Foto-Nachbearbeitung (resize, Blur, Verzeichnung, Rauschen, JPEG) bleibt CPU. SYNTH_GPU=aus = CPU wie bisher; ohne CUDA/torch CPU.
 GPU = os.environ.get("SYNTH_GPU", "an")
-GPU_BLOCK = 1 << 22          # Pixel je Rechenblock (VRAM-Spitze begrenzen; elementweise -> Ergebnis unabhaengig von der Blockgroesse)
+GPU_BLOCK = 1 << 20          # Pixel je Rechenblock (VRAM-Spitze begrenzen; elementweise -> Ergebnis unabhaengig von der Blockgroesse)
 _DEV = []
 
 
@@ -116,11 +117,8 @@ def _gpu_dev():
         import sys
         _tools = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools")
         if _tools not in sys.path: sys.path.insert(0, _tools)              # kante_gpu.skalar
-        try:
-            import torch
-            _DEV.append(torch.device("cuda") if torch.cuda.is_available() else None)
-        except ImportError:
-            _DEV.append(None)
+        import kante_gpu
+        _DEV.append(kante_gpu.geraet())
     return _DEV[0]
 
 

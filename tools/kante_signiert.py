@@ -131,6 +131,7 @@ def _gueltig(t, grenze):
 
 
 GPU_MESSUNG = os.environ.get("RCPARK_GPU_MESSUNG", "an")   # 03.12.2026: Profile (Randpunkte x Profilstellen) auf der GPU (tools/kante_gpu.py, bitgleich)
+# (Hinweis fuer schnelltest: Aufrufer nutzen damit torch.cuda - GPU-Pruefung, laeuft nicht gleichzeitig mit anderen; CUDA_VISIBLE_DEVICES= = CPU-Weg)
 
 
 def _gpu_kontext(gray, modell_d, teil_fin):
