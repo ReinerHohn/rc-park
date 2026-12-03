@@ -546,3 +546,39 @@ mit dem Kombi-Code, lauf.sh = Pruefsatz alt/neu, alle 14 Varianten in alle_alt.t
   Fuer umriss_auto_1 bleibt offen, ob die Randverdeckung am Nachbardach zu gross ist. Weg: Neumessung mit Randzellen-Variante
   (Schliessen aus / Positivbeweis in Teiltiefe mit enger Toleranz) nur an den Zonen uhr_f01, uhr_f01_3, ortsteine_f00_z179-281,
   dann Pruefsatz mit allen 14 Varianten.
+
+## Synthetischer Pruefsatz "gleiche Arten" (03.12. abends, Agent, Zweig worktree-agent-a8f1d704d8b708895)
+Werkzeug `tests/synth_pruefsatz.py` (Kurztest `tools/test_synth_pruefsatz.py`, Schnelltest-Zeile). Geeichte Welt: Kontrastwelt + EIN MATERIAL
+(Streuung 6, Detail 4, Lage 0,1 Grad, Toleranz 0,02 m, Fuge 20), 12 Fotos im Bogen 24/32 m, 4 Welten. Turm 10 x 10 x 16 m mit Tuer, Fenstern,
+Uhr (12 Ziffern + 2 Zeiger als Einzelteile), Galerie mit 6 Konsolen, Ortsteinen, Gesims, Traufkasten-Ring, Walmdach, Laterne, Spitze, Ecktuermchen.
+Drei Fehlerstaende wie k1129a / z1122zf / k1129d, 11 Befunde je Welt in der ECHTEN Artverteilung (fehlt 2, form 1, bauart 1, feinteil 2,
+erfunden 2, dach_hoch 1, rueckschritt 2). Messung wie dreiervergleich (sigma_fest aus ref, bereich_von = Vereinigung aller Modelle, Festbereich,
+Phantom-Zonen, Fein + Groesse an); Urteil = `test_befund_pruefsatz.neu_urteil/erkannt_neu` (gepaart V3 grob+fein mit k_familie, Bestand, Bauart
+aus Zonen-STL), Nullkontrolle = Referenz gegen sich. Varianten ueber `pruefsatz_varianten.VARIANTEN`.
+Aufruf: `tools/py seg tests/synth_pruefsatz.py messen --aus DIR --welten 0,1,2,3 --prozesse 2`, dann `... auswerten DIR --echt <json> --aus J`.
+Ausgaben: `/media/oem/rcdaten/tmp/synth_pruefsatz_0312/lauf1` (Uhr-Relief 0,14 m ANNAHME), `lauf2` (Uhr-Relief 0,40 m aus V3-STL).
+Lauf 1 (12,6 min, 4 Welten, 2 Prozesse, GPU 2 x 0,9 GB): erkannt 22/44 = 50 % gegen echt r12g 90,9 % (-40,9 Punkte), kombi 81,8 % (-31,8).
+Je Art gegen r12g: fehlt 4/8 vs 2/2 (-50), form 0/4 vs 0/1 (0), bauart 4/4 vs 1/1 (0), feinteil 0/8 vs 2/2 (-100), erfunden 6/8 vs 2/2 (-25),
+dach_hoch 0/4 vs 1/1 (-100), rueckschritt 8/8 vs 2/2 (0). Falschquote 23/280 = 8,2 % vs echt 1,2 % (r12g) / 1,7 % (kombi).
+Varianten: synthetisch alle 22/44 (aussen_roh 23/44), Falsch 23-25/280; echt r12g alle 10/11 -> SRCC Punkte 0,20 / Falsch 0,30 (r12g),
+-0,09 / 0,16 (kombi). Beide Seiten fast flach -> Rang sagt nichts (Gleichstaende), kein Beleg fuer Vorhersagekraft der Varianten.
+Synthetik-Luecken mit Ursache (NICHT angeglichen, keine Faktoren):
+- feinteil (Uhr 0/8): grob zeichnet das synthetische Modell an der Uhr KEINE Kante (mk_px 0 in allen Fotos, Relief 0,14 m unter Glaettung 0,18 m),
+  `_ist_foto` verwirft solche Fotos; fein bleibt (uhr~z01 recall_f 0,92 -> 0,39), aber die Schwelle aus k_familie(2 x 14 Einzelteile) und der
+  Streuung der Referenz ist groesser (d -0,19 vs Schwelle -0,36). Echt: V3 uhr_f01 zeichnet grob 9496 px, Relief 0,40-0,48 m (Ausdehnung
+  teile/v3_a/uhr_f01_3.stl, uhr_f01.stl) -> echter Weg "Einzelteile V3:klein" grob. Korrektur der Szenengeometrie aus der Quelle: UHR_RELIEF_M 0,40 (Lauf 2).
+- dach_hoch (0/4): gepaart V3 IST "schlechter" (d -0,23 vs -0,04), aber Richtung "klein" (recall 0,93 -> 0,55, praez bleibt 0,89): nur die Plattform
+  wurde angehoben, Traufe fest -> Fotokanten der echten Plattform/Laterne ohne Modellkante. Echt z1122zf: Dachzone gleiche Ausdehnung wie V3 (+-0,3 m),
+  Fehler im Inneren -> Modellkanten ohne Fotokante = "gross". Fehlerform der Synthetik passt nicht zum echten Fall (ANNAHME zur echten Form).
+- fehlt/Ortsteine (0/4): fehlende Ortsteine stehen nur 5 cm vor; Wandecke bleibt -> Phantomzone s8/s9 misst praez/recall 1,0 in beiden Staenden.
+  Echt V3 ortsteine_f00-Einzelteil 0,44 m dick. Szenengeometrie zu flach (wie Uhr), noch nicht korrigiert.
+- form (Kegel statt Haube 0/4): echt ebenfalls verfehlt (0/1) -> stimmt, aber aus anderem Grund nicht belegt.
+- erfunden: ortsteine_hoch "erkannt" nur ueber gesims abs:erfunden - dasselbe gesims ist auch in der Nullkontrolle falsch -> Scheintreffer.
+- Falschquote 8,2 %: gesims (4), fenster_l/r (4, 'fehlt'), tuer (2), traufkasten, vorbau. Bild (Kostenkarte Foto 5): an Gesims/Traufkasten/Galerie
+  viele Modellkanten, kaum Fotokanten - ein Material, KEIN Schlagschatten -> Vorspruenge ohne Fotokante = 'erfunden' (gleiche Luecke wie Runde 11).
+  Pruefung mit SCHLEIFE_SCHATTEN=1 (Lauf 3) offen, aus Zeitgruenden abgebrochen.
+Lauf 2 (Uhr-Relief 0,40 m aus V3, nur Welten 0+1 fertig - Job zum Agentenende gestoppt, ~6,3 min je Welt): 10/22 = 45,5 % (Lauf 1 auf denselben Welten 11/22),
+Falsch 10/140 = 7,1 % (Lauf 1: 12/140). Uhr weiter 0/4: Platte zeichnet jetzt grob 5272 px, aber die Ziffern (5 cm) weiter 0 px; fein mit einfachem k
+'schlechter' (uhr~z02 d -0,25 vs -0,15), mit k_familie(2 x 14) 'gleich' -> Ursache feinteil = Familienkorrektur ueber 14 Ziffern frisst das Feinsignal,
+echt traf die Uhr ueber grobe Einzelteilkanten (V3 zeichnet die Ziffern grob, synthetisch nicht). Offen: Ziffer-Relief aus V3-Einzelteil-STL messen.
+Offen (Reihenfolge): Lauf 3 Schatten an (Falschquote), Ortsteine-Relief aus V3-STL, Dach-Fehlerform wie z1122zf (Fehler im Inneren), dann 4 Welten neu.
