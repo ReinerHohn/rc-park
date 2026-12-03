@@ -153,6 +153,37 @@ def fall_W1():
         print(f"    Start {t0:.2f}: {weg} (wahr 0,35)")
 
 
+# ---- T1: tiefe Turmszene (03.12.2026, offen seit Runde 5 'S5 Kamera: tiefe Turmszene fehlt noch') ----
+# Turmwand 15 m entfernt, Baender in 12/20/28/36 m Hoehe (Abstand 20-40 m), 0,3 m vorstehend, Fotos vom Boden schraeg nach oben.
+# Brennweitenfehler wie im SfM ausgeglichen (Kamera.f_fehler: Fehler bleibt nur in der Tiefe) -> Scheinbefund am RICHTIGEN Modell?
+T_Z, T_HOEHEN, T_ZIEL = 15.0, (12.0, 20.0, 28.0, 36.0), (0.0, 22.0, 15.0)
+
+
+def turm(d_oben=0.0, grau_band=210, grau_wand=150):
+    P = [S.poly([(-8, 0, T_Z), (8, 0, T_Z), (8, 42, T_Z), (-8, 42, T_Z)], grau_wand, "wand")]
+    for h in T_HOEHEN:
+        P += S.quader_offen(-2.0, 2.0, h, h + 0.6 + d_oben, T_Z - 0.3, T_Z, grau_band, f"band{int(h)}", ohne=("hinten",))
+    return P
+
+
+def fall_T1():
+    print("T1 tiefe Turmszene (Baender 12-36 m hoch, Abstand 20-40 m, 5 Standpunkte am Boden, Brennweite im SfM ausgeglichen)")
+    st = (-6.0, -3.0, 0.0, 3.0, 6.0); dz = float(np.hypot(T_ZIEL[1] - 1.5, T_ZIEL[2]))
+    for kl, gb in (("Kontrast 210/150", 210), ("schwach 160/150", 160)):
+        fp = turm(grau_band=gb)
+        for ml, d in (("richtig", 0.0), ("+0,10", 0.10), ("+0,30", 0.30), ("-0,30", -0.30)):
+            mod = turm(d, grau_band=gb)
+            for fl, fr, pg in (("f exakt", 0.0, 0.0), ("f je Foto 1,2 % + Lage 0,1 Grad", 0.012, 0.1), ("f fest +3 %", [0.03], 0.0)):
+                zeile = []
+                for h in T_HOEHEN:
+                    je = {}
+                    for i, X in enumerate(st):
+                        kam = S.Kamera(C=(X, 1.5, 0.0), ziel=T_ZIEL)
+                        je[f"f{i}"] = S.messen(fp, mod, kam, f"band{int(h)}", seed=i, pose_grad=pg, f_rel=fr, ziel_abstand=dz)
+                    u = KS.urteil(je); zeile.append(f"{int(h)}m:{u.get('urteil')}" + (f" {u.get('d_m')}" if u.get('d_m') is not None else ""))
+                print(f"  {kl} Modell {ml:7s} {fl:30s}: " + " | ".join(zeile))
+
+
 if __name__ == "__main__":
     faelle = sys.argv[1:] or ["M1", "V1", "L1", "G1", "B1", "W1"]
     for f in faelle: globals()["fall_" + f]()

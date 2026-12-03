@@ -42,6 +42,7 @@ Alle Werte sind Versatz in Metern, Wahrheit = bekannte Verschiebung bzw. 0.
 | N1 | Verbraucher | `rueckprojektion._ohne_null` (Nullniveau je Foto) | zog den Nullversatz nur vom Gesamtmedian ab, nicht von den Werten je Richtung, die seit 5484d0550 maszgeblich sind | BEHOBEN (je_richtung ebenfalls verschoben) |
 | W1 | 3D Wirkprobe-Eichung | je Foto Modell mit Parameter p und p + delta rendern, Kantenversatz beider messen, Empfindlichkeit je Foto/Richtung, kleinste Quadrate (`kante_signiert.wirkprobe_schaetzung`, generisch fuer jeden Bauparameter) | Gewaende-Ausladung (wahr 0,10): ein Schritt 0,05->0,077, 0,10->0,092, 0,15->0,115; Schleife 0,04->0,082->0,095 und 0,16->0,104 (Abweichung <= 5 mm = 0,06 mm H0); Laibungstiefe: 'unmessbar' (keine Empfindlichkeit) | Tiefen mit Silhouettenkante sind per Eichung messbar und konvergieren; Laibungstiefe bleibt ohne Knickkanten-/Tiefenmessung unmessbar (ehrlich gemeldet) |
 | W2 | 3D Laibungstiefe per Knickkante + Wirkprobe | `messen(..., knick=True)`: Kontaktkante zu einem anderen Teil ohne Tiefensprung (Glas->Laibung), Normale aus der sichtbaren Flaeche; Wirkprobe am Teil Glas, 5 Standpunkte bis 22 Grad | richtiges Modell 0,35: Korrektur 1,7 mm; Schleife 0,20->0,334->0,347->0,349->0,351->0,352 und 0,50->0,393->0,357->0,351 (wahr 0,35) | Laibungstiefe MESSBAR und konvergent (<= 2 mm); Knickkanten sind Option (Standard aus, Kette unveraendert) |
+| T1 | 3D tiefe Turmszene (03.12.) | Turm 40 m von unten, Baender 12/20/28/36 m (Abstand 20-40 m), 5 Standpunkte, Brennweite im SfM ausgeglichen (`tests/synth_3d_befund.py T1`) | (a) Messung = Bildebene: wahr +-0,30 m -> gemessen 0,25/0,19/0,15/0,13 = 0,30 x cos(Blickwinkel 37-67 Grad), d. h. oben am Turm wird ein Fehler um bis 60 % unterschaetzt (0,10 m oben = 0,04 < Druckmass 0,07 -> 'passt'); (b) f je Foto 1,2 % + Lage 0,1 Grad am richtigen Modell harmlos (max 0,011 m), f FEST +3 % (systematisch) -> Scheinbefund 'zu gross' 0,07/0,10 m unten und oben; (c) schwacher Kontrast 160/150: nur 'kein Urteil'/'kante fehlt', keine Phantome | OFFEN: (a) Bildebene -> 3D (Verkuerzungsfaktor je Punkt aus der Modellflaeche); (b) gemeinsame Kamera darf f nicht systematisch verschieben (Tor gegen Massstab/GPS)
 
 Fortsetzung als Schleife mit der Realitaet: [schleife-synthetik-realitaet](schleife-synthetik-realitaet.md).
 
@@ -71,7 +72,7 @@ Details und Zahlen: [schleife-synthetik-realitaet](schleife-synthetik-realitaet.
   - Einpflanzung kam nicht im gemessenen Teil an, weil die Teile neu ausgeschnitten wurden (`schleife_einpflanzen --teile_ref`).
   - Kanten-Sweep war nicht reproduzierbar (randperm ohne Seed, TOR50).
   - CPU-Waechter meldete 0 W, weil energy_uj nur fuer root lesbar ist.
-- **S5 Kamera:** Gemeinsame Kamera je Format und Zoomstufe ist in der Kette (Rueckprojektion 1,198 -> 1,188 px). Synthetisch wirkt ein Brennweitenfehler kaum auf die Kanten. Eine tiefe Turmszene fehlt noch.
+- **S5 Kamera:** Gemeinsame Kamera je Format und Zoomstufe ist in der Kette (Rueckprojektion 1,198 -> 1,188 px). Synthetisch wirkt ein Brennweitenfehler kaum auf die Kanten. Tiefe Turmszene T1 (03.12.): zufaelliger f-Fehler harmlos, systematischer +3 % gibt Scheinbefunde bis 0,10 m; Hauptbefund Verkuerzung cos(Blickwinkel).
 
 ## Schwellen (Annahmen, vom Nutzer im Interview bestaetigt)
 - Genauigkeit: 0,2 mm im Modell (etwa 1,7 cm echt).
