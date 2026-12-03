@@ -18,17 +18,19 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - Wächter GPU-Wache → Befund (edfd2f495): tools/gpu_wache_befund.py, 2. Meldung derselben Stufe/Werkzeug = Befund GPU-<x> PRIORITÄT 1; Test grün im Schnelltest; neu GPU-bauplan_ebenen, GPU-freiraum_tor.
 - Befunde entschieden (1033d2533): KET48/SPWkurzkette1201p/UH1 gebaut; BL6/BL17 widerlegt (Nutzer: Druckbarkeit weg).
 - Power-Cap: Regler MAX=115 aktiv (Nutzer per sudo); Temperatur bindet bei ~105 W (94–96 °C), Gewinn ≤ 5 %; Doku rechner-jobs.
-- Echt Runde 12 (Pod r12, alter Code): 10/11 erkannt, falsch 3/245 (vorher 2/245) – welche Zone neu falsch: UNGEPRÜFT.
+- Echt Runde 12: 10/11, falsch 3/245. Neu falsch = `ortsteine_f03_z274-319~u-33w-1z299 'zu klein'`: grob-Pfad nimmt in 10 Fotos die Kante der NÄCHSTEN Ortstein-Lage (0,21–0,24 m höher) = Nachbarteil-Kante (Bild angesehen). Fix-Agent läuft (s. unten).
+- 20:00 GPU-Port Synthetik/Kantenmessung gemergt + gepusht (19efe588f): JSON alt/neu bytegleich (selbst per cmp geprüft), befund 552→98 s, T1 100→17 s, Schleife 403→63 s; Tests auf main grün.
+- Prüfsatz angleichen: Bestandsaufnahme in schleife-synthetik-realitaet.md (echte Befunde = Arten fehlt/erfunden/bauart/gepaart, nicht 10–30-cm-Versatz) → Agent „synthetischer Prüfsatz gleiche Arten“ sobald Platz.
 
 ## Läuft gerade
 - Kombi-Pod (Verkürzung + eigene Wolke, feste Zonen, L4 vb6teq3j65tvjc ab 19:12, Bremse 3,5 USD): Job rcpark-podkombi3 · Log /media/oem/scan/rc-park_daten/job_logs/podkombi3.log · Ende `NACHSTART_ENDE rc=` · Auswertung automatisch (Shell-Warter) – sonst selbst: `/media/oem/scan/venv-seg/bin/python -W ignore -I /media/oem/rcdaten/tmp/verkuerzung_0312/pruefsatz_varianten_wt.py /media/oem/rcdaten/tmp/kombi_0312/dv_kombi_pod` + `python3 -I /media/oem/rcdaten/tmp/wolke_eigen_0312/verd_anteil.py <dv>/mess_v3_a.json`. Danach: list-pods prüfen (Pod weg), Vergleich mit 10/11, 3/245; nicht schlechter ⇒ Wolken-Zweig mergen + RCPARK_VERKUERZUNG Standard „an".
-- GPU-Agent 1 (Synthetik-Simulator + kante_signiert), Zweig worktree-agent-a64fc605e340666d6 (2 Commits, gesichert auf origin/sicherung-zweige/…). Job rcpark-gpuport-schnelltest.
+- Kombi-Pod dauert wie r12 ~3,4 h → Ende ~22:40; einmaliger Warter (Hintergrund-Bash) wertet danach aus.
+- Agent „grob-Nachbarkante“ (Ortsteine-Falschmeldung, Ziel echt 3→2/245), eigener Worktree, ab 20:05.
 - GPU-Agent 2 (Kettenstufen: fassaden_kette, uhr_variante, vordach, ebenen_bauplan KET38, bauen_mit_fenstern KET37, dachflaeche, oeffnungen; + LZ1, GPU-bauplan_ebenen, GPU-freiraum_tor), Zweig worktree-agent-a23d6158d7e57c540 (gesichert). Job rcpark-gpustufen-p1.
 - Agenten nach /clear nicht mehr ansprechbar: Zweige mit `3d-agent-abnahme` prüfen, Bericht fehlt dann → Commits + Logs unter /media/oem/rcdaten/tmp/gpu_port_0312/ bzw. gpu_stufen_0312/ lesen.
 
 ## Offene Zweige
 - worktree-agent-a59a0b1c5d5f2d380 – objekteigene Verdeckungswolke (tools/wolke_wahl.py), geprüft, Merge wartet NUR auf Kombi-Pod; Merge-Konflikt nur Doku/projekt/kanten-messen.md.
-- worktree-agent-a64fc605e340666d6 – GPU Synthetik/Kantenmessung (läuft).
 - worktree-agent-a23d6158d7e57c540 – GPU Kettenstufen (läuft).
 
 ## Nächste Schritte
@@ -36,7 +38,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 2. GPU-Agenten abnehmen (Gleichheitsbeleg + Laufzeit vorher/nachher), mergen, Befunde KET37/KET38/LZ1/GPU-* setzen.
 3. Prüfsatz angleichen: gleiche Fehlergrößen (10/20/30 cm, gleiche Bauteilarten) synthetisch und echt – sonst ist die Vorhersagezahl sinnlos (Synthetik 29–57 % vs echt 91 %).
 4. Mauerfugen vs Bauteilkante unterscheiden (Synthetik-Fall „Wand mit Fugen neben dem Bauteil" → Fix → Echtbeleg) – Hebel für die echte Rückrechnung.
-5. Falsche Zone in Runde 12 (3/245 statt 2/245) bestimmen.
+5. (erledigt: Ortsteine-Nachbarkante, Agent läuft) – Agentenbericht abnehmen.
 6. Agentenplatz frei → Gestaltbefunde BL1–BL5, BL7–BL15, BL19 am heutigen Stand neu prüfen; KET60 (1 Kneifkante); AF1/AW1/KET46; Messbarkeitskarte + Fotoauftrag; synthetisches Schwabentor.
 
 ## Entscheidungen des Nutzers
