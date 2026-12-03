@@ -173,3 +173,13 @@ Frage: Warum misst die Groessenstufe an echten Fotos ein minus ref ~0 statt ±0,
     - Wirkprobe Gewaende 0,10: geschaetzt 0,092 -> 0,136.
   - Ursache G1: Im Schraegblick verliert das Muster 20 % der Punkte (n 1420 -> 1130). Der Streifenanteil steigt dadurch ueber 0,3, und d_m faellt weg. d_m_roh bleibt richtig (0,0008).
 - Test: `tests/test_kante_richtung.py` profil_szene (Leiste 0,06 m innen). Modell richtig und zu klein = harte Pruefung. Modell 0,10 zu gross = BEKANNTE SCHWAECHE (n 0, kein Urteil, keine falsche Zahl). Die Ausgabe meldet "SCHWAECHE BEHOBEN", sobald sie geloest ist.
+
+## Runde 10 (03.12. vormittags): Suchfenster R_M und Pruefsatz als Realitaet
+- Synthetik (Welt EIN MATERIAL + Detail, `SYNTH_R_M`): Standard-Treffer bei R_M 0,08 / 0,15 / 0,25 / 0,40 = 0 / 1 / 0 / 0 von 12. Ein groesseres
+  Fenster hilft der Synthetik NICHT; Streifen-Varianten bleiben bei 0,25 und 0,40 bei 4/12 bzw. 5/10 (0,08: 1/12). Kleines Fenster 0,08 hebt
+  `stueck_befund` auf 4/12, kostet bei `druckmass_halb` 5 Falschmeldungen. Daten `/media/oem/rcdaten/tmp/schleife_ein_0212/vorhersage_rm*.txt`.
+- Pruefsatz als Realitaet (`/media/oem/rcdaten/tmp/schleife_ein_0212/pruefsatz_varianten.py`, Punkte = Erkennungsquote - Falschquote, alte Runde
+  ohne Streifenfelder): alle 10 Varianten 10/11 erkannt, 1-3 Falschmeldungen auf 233 V3-Zonen -> Rangkorrelation zur Synthetik 0,19.
+  Ursache: der Pruefsatz enthaelt GROBE Nutzerbefunde (jede Variante findet sie), die Synthetik pflanzt 10 cm ein -> misst etwas anderes.
+- Folge: `tests/schleife_vorhersage.py` grob-Modus `SCHLEIFE_D=<m>` (Einpflanzgroesse; Richtung wie Pruefsatz: fehlt/loch = klein, erfunden = gross;
+  Guard Schrumpfen nie unter 1/4). Laeufe D 0,20 und 0,30 + Pruefsatz mit Streifenfeldern (Pod-Messung `dv_r3f_pod`) stehen aus.

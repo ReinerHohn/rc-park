@@ -24,6 +24,7 @@ import rueckprojektion as RP
 
 KLEIN, GROSS = "zu klein", "zu gross"
 BEFUNDE = {"zu klein", "zu gross", "erfunden", "fehlt", "form falsch", "loch", "bauart unvollstaendig"}
+KLASSE = {KLEIN: {"zu klein", "fehlt", "loch", "bauart unvollstaendig"}, GROSS: {"zu gross", "erfunden"}}   # = tools/test_befund_pruefsatz.py KLEIN/GROSS
 
 
 # ---- Varianten (Urteilsschalter) ----
@@ -66,8 +67,9 @@ def urteile(teile, null):
 
 def bewerten(ref, ein, wahr, unveraendert):
     """ref/ein {zone: befunde}, wahr {zone: 'zu klein'|'zu gross'}, unveraendert [zonen] -> dict."""
-    tr = [z for z, w in wahr.items() if w in ein.get(z, set()) and w not in ref.get(z, set())]
-    nw = [z for z, w in wahr.items() if w in ref.get(z, set())]                     # Referenz meldet es schon -> nicht wertbar
+    K = KLASSE if os.environ.get("SCHLEIFE_D") else {KLEIN: {KLEIN}, GROSS: {GROSS}}  # grob-Modus: Richtung wie Pruefsatz (fehlt/loch = klein)
+    tr = [z for z, w in wahr.items() if K[w] & ein.get(z, set()) and not K[w] & ref.get(z, set())]
+    nw = [z for z, w in wahr.items() if K[w] & ref.get(z, set())]                   # Referenz meldet es schon -> nicht wertbar
     fa = [z for z in unveraendert if ein.get(z, set()) - ref.get(z, set())]
     n_e = max(1, len(wahr) - len(nw)); n_k = max(1, len(unveraendert))
     return dict(treffer=len(tr), n_ein=len(wahr) - len(nw), nicht_wertbar=nw, falsch=len(fa), falsch_zonen=fa, n_kontrolle=len(unveraendert),
@@ -97,7 +99,7 @@ def fassade():
 def einpflanzen(polys, teil, d):
     """Kanten des Teils in der Flaechenebene um d nach aussen (+ = Modell groesser), je Achse."""
     A = np.concatenate([p["P"] for p in polys if p["teil"] == teil]); c = A.mean(0); h = np.ptp(A, 0) / 2
-    s = np.array([(h[0] + d) / h[0], (h[1] + d) / h[1], 1.0]); out = []
+    s = np.maximum(np.array([(h[0] + d) / h[0], (h[1] + d) / h[1], 1.0]), 0.25); out = []   # Guard: grob-Modus schrumpft nie unter 1/4 (nie degeneriert)
     for p in polys:
         q = dict(p)
         if p["teil"] == teil: q["P"] = c + (p["P"] - c) * s
@@ -141,7 +143,10 @@ SYNTH_FAELLE = [{"band": +0.10, "vorbau": -0.10}, {"uhr": +0.10, "aufsatz": -0.1
 
 
 def synth_punkte(seeds=(0, 1)):
-    daten = [synth_teile(e, welt_seed=s) for s in seeds for e in SYNTH_FAELLE]
+    # 03.12.: SCHLEIFE_D=<m> = Einpflanzgroesse statt 0,10 (grob-Modus wie Pruefsatz: echte Nutzerbefunde sind grob, alle Varianten 10/11 ->
+    # Synthetik mit 10 cm misst etwas anderes, Rangkorrelation 0,19)
+    f = float(os.environ.get("SCHLEIFE_D", "0.10")) / 0.10
+    daten = [synth_teile({t: d * f for t, d in e.items()}, welt_seed=s) for s in seeds for e in SYNTH_FAELLE]
     out = {}
     for v in VARIANTEN:
         tr = ne = fa = nk = 0
