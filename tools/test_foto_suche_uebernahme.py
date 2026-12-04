@@ -89,6 +89,18 @@ def main():
     pruef(not ja(pf), f"A Zielkante senkrecht, Groesse durchmesser -> nein ({FS.uebernahme_pruefen(pf)[1][:80]})")
     pq = uhr_prot(); pq["erwartet"][0]["kantenart"] = "fuge"
     pruef(not ja(pq), "A Zielkante ist Musterkante 'fuge' -> nein")
+    # MUSTER (04.12.2026 echt seitenkante: Schlitzfenster f01/3 u1 +0,93 m auf die Schrift): Nische links -2,951, naechste Kante oeffnung links -2,25 (0,70 m)
+    # -> nach der Verschiebung +0,022 hoechstens 0,35 m daneben, zur offenen Seite (links) genauso
+    pm = nische_prot("links", lage=-2.951 + 0.022 - 0.40)
+    g = FS.uebernahme_pruefen(pm)
+    pruef(not g[0] and "Muster verlassen" in g[1] and ja(nische_prot("links", lage=-2.951 + 0.022 - 0.30)),
+          f"A Messung 0,40 m zur OFFENEN Seite daneben (> halber Abstand 0,35) -> nein ({g[1][:100]}); 0,30 m -> ja")
+    # Partnerkante (echt f01/2: Fenster 0,36 breit, Partner -0,97 statt Verschiebung -0,5): oeffnung links -2,25, Nachbarn 0,65/0,70 -> halb 0,325
+    pp, pg = nische_prot("links"), nische_prot("links")
+    pp["kanten"]["oeffnung:rahmen:links"] = dict(urteil="zugeordnet", lage=-2.25 + 0.022 + 0.40)
+    pg["kanten"]["oeffnung:rahmen:links"] = dict(urteil="zugeordnet", lage=-2.25 + 0.022 + 0.20)
+    g = FS.uebernahme_pruefen(pp)
+    pruef(not g[0] and "Partnerkante" in g[1] and ja(pg), f"A zugeordnete Partnerkante 0,40 m neben dem Muster -> nein ({g[1][:100]}); 0,20 m -> ja")
     src = open(os.path.join(HIER, "foto_suche.py")).read()
     pruef(not re.search(r"^SE_MAX_M\s*=", src, re.M) and "RR.SE_MAX_M" in src, "A keine eigene SE-Schwelle in foto_suche (rueckrechnung.SE_MAX_M)")
     # B Uebernahme

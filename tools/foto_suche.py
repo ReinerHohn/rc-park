@@ -1129,6 +1129,18 @@ def formklasse(prot):
         if nb["name"] != e["name"]:
             return False, (f"Formklasse passt nicht: gemessene Kante {x:.3f} (Verschiebung {s:+.3f}) liegt naeher an {nb['name']} ({_soll_ist(nb, {})[0]:.3f}) "
                            f"als an der Zielkante {e['name']} ({_soll_ist(e, {})[0]:.3f})")
+        # MUSTER (04.12.2026, echt seitenkante: Schlitzfenster f01/3 0,14 m breit, Partnerkante +0,93 m auf der Schrift 'St. Georg'; f01/2 Fenster 0,36 m
+        # breit gemessen 0,84 m, u1 < u0): nach der gemeinsamen Verschiebung bleibt JEDE zugeordnete Kante des Bausteins (Ziel UND Partner) in ihrer
+        # eigenen Haelfte zur naechsten erwarteten Kante anderer Lage - auf BEIDEN Seiten (die Naechste-Kante-Regel oben begrenzt nur die Seite zum
+        # Nachbarn; zur offenen Seite lief das Suchfenster bis RAND_M). Sonst ist das Muster (Breite/Hoehe des Bausteins) nicht wiedergefunden.
+        for q in ([e] if form == "kreis" else [q for q in E if q.get("art") == e.get("art")]):   # Partner derselben Zuordnungsgruppe (gleiche Verschiebung s)
+            xq = _soll_ist(q, K.get(q["name"]) or {})[1] if q is not e else x
+            if xq is None: continue
+            so = _soll_ist(q, {})[0]
+            gaps = [abs(_soll_ist(p, {})[0] - so) for p in E if p.get("art") in fam and p is not q and abs(_soll_ist(p, {})[0] - so) > 1e-3]
+            if gaps and abs(xq - s - so) > 0.5 * min(gaps):
+                return False, (f"Muster verlassen: {'Zielkante' if q is e else 'Partnerkante'} {q['name']} nach Verschiebung {s:+.3f} um "
+                               f"{xq - s - so:+.3f} m daneben > halber Abstand {0.5 * min(gaps):.3f} m zur naechsten erwarteten Kante")
     return True, f"Formklasse {form}: " + ", ".join(e["name"] for e in ziel)
 
 
