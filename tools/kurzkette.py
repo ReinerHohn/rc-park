@@ -87,17 +87,54 @@ def _schluessel(x):
     return re.split(r" fehlt| Hoehe | Tiefensprung| NICHT GEMESSEN| \d+->", x)[0], None
 
 
-def neue_rueckschritte(neu, stand):
+def neue_rueckschritte(neu, stand, gepaart=None):
     """Rueckschritte dieses Laufs, die der eingefrorene Stand NICHT schon hatte (geerbte rote Bauteile sind Sache des vollen Laufs/Bauteil-Agenten;
-    die Kurzkette sperrt nur, was DIESER Commit verschlechtert). F1-Eintraege: neu, wenn > F1_TOL tiefer als im Stand."""
+    die Kurzkette sperrt nur, was DIESER Commit verschlechtert). F1-Eintraege: neu, wenn > F1_TOL tiefer als im Stand.
+    gepaart = {zone: F1 des STAND-STLs, in DIESEM Lauf mit denselben Fotos und demselben Messcode gemessen} (stand_gegenmessung). 04.12.2026 KET54: der Stand
+    stand_20261201_221443 hatte fenster_tuer_f04 im vollen Lauf (8 Fotos) als MESSARTEFAKT (eigener Bereich 0,727 -> 0,629, vereinigt 'gleich') - also NICHT in
+    seiner Rueckschritt-Liste; die Kurzkette (3 Fotos) mass 0,756 -> 0,587/0,579 und meldete das als NEU, obwohl das Stand-STL selbst mit denselben 3 Fotos
+    0,596 hat (Bisect Kurzkette je Codestand: Stand-Code 1fce7d860 0,608 'gleich', e5e409309 Werkstein-Umriss 0,593, ea107dc63 Messzonen-Auswahl 0,579 -
+    zusammen -0,029 < F1_TOL, Urteil kippt nur, weil d = -0,16 am Stand schon auf der Schwelle lag). Liegt fuer eine Zone eine gepaarte Messung vor,
+    entscheidet sie (gleiches Protokoll schlaegt 8-Foto-Liste): neu nur, wenn F1 > F1_TOL unter dem Stand-STL liegt."""
     S = {}
     for x in stand or []:
         k, v = _schluessel(str(x)); S[k] = v
+    G = gepaart or {}
     out = []
     for x in neu or []:
         k, v = _schluessel(str(x))
+        if v is not None and G.get(k) is not None:
+            if v < G[k] - F1_TOL: out.append(str(x))
+            continue
         if k not in S or (v is not None and S[k] is not None and v < S[k] - F1_TOL): out.append(str(x))
     return out
+
+
+def stand_gegenmessung(ctx, zonen):
+    """GEPAARTER STAND-BEZUG (04.12.2026, KET54): das eingefrorene Stand-STL mit DENSELBEN Argumenten wie das Bestand-Tor dieses Laufs messen (ALLE Zonen des
+    Laufs - bestand_tor --max_fotos waehlt je Zone die Fotos, die in den meisten Zonen vorkommen; mit nur den roten Zonen kaeme ein anderer Fotosatz heraus
+    (Probe 212cd2144: 113426/114112/114122 statt 114112/114122/153335, Bestand-F1 0,777 statt 0,756) -, --max_fotos, Code dieses Commits; nur --stl anders).
+    Nur wenn nach der Stand-Liste noch F1-Rueckschritte als NEU gelten (kostet sonst nichts). Schreibt nur nach <aus>/stand_bezug/ (eigener Bericht, Diff,
+    Zonen-STLs; --teilbau: Bestand wird nie fortgeschrieben). -> ({zone: F1 Stand-STL}, Grund-Text oder None) fuer die Zonen in 'zonen', nur wenn der
+    Bestand-F1 beider Messungen gleich ist (gleiche Fotos). Fehlschlag/anderer Fotosatz -> Zone fehlt + Grund: der Aufrufer behaelt das Urteil NEU."""
+    oj = json.load(open(os.path.join(ctx["R"], "modelle", ctx["ziel"], "objekt.json")))
+    stl_s = os.path.join(ctx["stand"], "repo", oj.get("stl") or f"modelle/stl/{ctx['ziel']}_1-87.stl")
+    if not os.path.isfile(stl_s): return {}, f"Stand-STL fehlt ({stl_s})"
+    sb = os.path.join(ctx["aus"], "stand_bezug"); os.makedirs(os.path.join(sb, "teile"), exist_ok=True); aus_j = os.path.join(sb, "bestand_tor_stand.json")
+    cmd = bestand_cmd(ctx) + ["--stl", stl_s, "--aus", aus_j, "--diff_aus", os.path.join(sb, "bestand_diff_stand.json"), "--teile_dir", os.path.join(sb, "teile")]
+    with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
+        L.write(f"\n[{time.strftime('%H:%M:%S')}] stand_gegenmessung (Stand-STL, gleiche Fotos): {' '.join(cmd)}\n"); L.flush()
+        rb = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=ctx.get("env") or os.environ, timeout=3600).returncode
+    J = _lade(aus_j)
+    if rb not in (0, 2, 5) or not J: return {}, f"Stand-Gegenmessung rc {rb} ohne Bericht ({aus_j})"
+    N = (_lade(os.path.join(ctx["R"], "modelle", ctx["ziel"], "audit", "bestand_tor.json")) or {}).get("zonen") or {}
+    out, anders = {}, []
+    for z in zonen:
+        e, n = (J.get("zonen") or {}).get(z) or {}, N.get(z) or {}
+        if e.get("neu") is None or e.get("alt") is None or n.get("alt") is None: anders.append(f"{z} nicht gemessen"); continue
+        if abs(e["alt"] - n["alt"]) > 0.005: anders.append(f"{z} anderer Fotosatz (Bestand-F1 {e['alt']:.3f} gegen {n['alt']:.3f})"); continue
+        out[z] = e["neu"]
+    return out, ("; ".join(anders) or None)
 
 
 def _lade(p):
@@ -148,8 +185,9 @@ def bestand_cmd(ctx):
             "--nur_zonen", ",".join(P["zonen"]), "--teilbau", P["bauteil"], "--max_fotos", str(ctx["fotos"])]
 
 
-def auswerten(ctx, bestand_fn=None):
-    """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei."""
+def auswerten(ctx, bestand_fn=None, stand_fn=None):
+    """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
+    stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
     ziel, stand, repo, fotos, wurzel, ziel_min, t0, rot, C0, P, BT_stand, aus, bz, R, stl, rk, t_k, t_kopie = (ctx[k] for k in (
         "ziel", "stand", "repo", "fotos", "wurzel", "ziel_min", "t0", "rot", "C0", "P", "BT_stand", "aus", "bz", "R", "stl", "rk", "t_k", "t_kopie"))
     t_m = 0
@@ -171,22 +209,30 @@ def auswerten(ctx, bestand_fn=None):
     BW = _lade(os.path.join(A, "bauweise_bilanz.json")); BZ = _lade(bz) or {}
     if not BW or os.path.getmtime(os.path.join(A, "bauweise_bilanz.json")) < t0: rot.append("Bauweise-Bilanz nicht in diesem Lauf geschrieben")
     elif BZ.get("x") is not None and BW["x"] < BZ["x"]: rot.append(f"BAUWEISE gesunken: {BW['x']}/{BW['N']} < Stand {BZ['x']}/{BZ['N']}")
-    BT = _lade(os.path.join(A, "bestand_tor.json"))
+    BT = _lade(os.path.join(A, "bestand_tor.json")); geerbt_w = []; GP = {}
     if not BT or os.path.getmtime(os.path.join(A, "bestand_tor.json")) < t0: rot.append("Bestand-Tor nicht gelaufen (kein Vergleich je Bauteil)")
     else:
         nr = neue_rueckschritte(BT.get("rueckschritt"), BT_stand)
+        z_f1 = sorted({_schluessel(x)[0] for x in nr if _schluessel(x)[1] is not None})
+        if z_f1:                                                                     # 04.12.2026 KET54: gepaarter Stand-Bezug (gleiche Fotos, gleicher Messcode)
+            GP, grund_ = (stand_fn or stand_gegenmessung)(ctx, z_f1)
+            if grund_: geerbt_w.append(f"STAND-GEGENMESSUNG fehlgeschlagen ({grund_}) - F1-Rueckschritte bleiben NEU")
+            nr2 = neue_rueckschritte(nr, [], gepaart=GP)
+            for x in nr:
+                if x not in nr2: k_, v_ = _schluessel(x); geerbt_w.append(f"GEERBT (Stand-STL mit denselben {fotos} Fotos {GP[k_]:.3f}, dieser Commit {v_:.3f}): {x} - Sache des vollen Laufs/Bauteil-Agenten")
+            nr = nr2
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     C1 = codestand(repo)
     if C1["head"] != C0["head"] or C1["geaendert"] != C0["geaendert"]: rot.append(f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, uncommittet: {', '.join(C1['geaendert'][:5]) or '-'})")
     dauer = round((time.time() - t0) / 60, 1)
-    warn = [f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []
+    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
-             zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos)
+             stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos)
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)
