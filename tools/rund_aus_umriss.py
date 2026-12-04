@@ -526,7 +526,7 @@ def oeffnungen_lesen(audit):
                 # 04.12.2026 (TOR55 Tuer f04, Portal als Nische im Treppenturm): Zonen, die oeffnungen_wandbild selbst als FLACH gemessen hat (Tiefe < loch_stufe)
                 # oder als Koerper vor der Wand erkannt, liegen in der Wandflaeche - das Probe-Fenster misst dort die Wand, nicht Tuerblatt/Laibung. Zwei flache
                 # OWLv2-Grosszonen (z 2-8 / 6,6-12) schalteten alle Probe-Baender der Tuerseite ab -> Abflachung dort ungemessen. Unentschieden (flach None) zaehlt weiter.
-                if kasten == "zone" and (e.get("flach") is True or e.get("koerper_vor_wand")): continue
+                if kasten == "zone" and (e.get("flach") is True or e.get("koerper_vor_wand")) and os.environ.get("RUND_FLACHE_ZONE_AUS", "1") != "0": continue   # =0: alter Stand (rote Probe/Gegenlauf)
                 if kasten == "kasten" and not e.get("gebaut"): continue
                 k = e.get(kasten) if kasten else [e.get("u0"), e.get("u1"), e.get("z0"), e.get("z1")]
                 if not k or any(v is None for v in k[:4]): continue
