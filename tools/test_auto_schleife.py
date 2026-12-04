@@ -60,6 +60,10 @@ pruef(not _re.search(r"--status\W+geduldet|setzen.{0,80}geduldet", code) and "RU
 # STOP + Trockenlauf mit Attrappen-Log und Vorschlagsdatei
 log = os.path.join(tmp, "kette-schwabentor-1204z.log"); open(log, "w").write("...\nJOB_ENDE rc=0\n")
 pruef(A.laufname(log) == "1204z" and A.job_ende(log) == 0, f"Laufname/JOB_ENDE ({A.laufname(log)})")
+# 04.12. Lauf 1204i: claude -p brach den Workflow nach 10 min ab -> Ceiling 0 muss beim Modell-Schritt ankommen
+fake = os.path.join(tmp, "claude_attrappe.sh"); open(fake, "w").write('#!/bin/sh\necho "CEILING=$CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"\n'); os.chmod(fake, 0o755)
+alt_c = A.CLAUDE; A.CLAUDE = fake; cl = os.path.join(tmp, "ceiling.log"); A.claude("hallo", tmp, 10, cl); A.CLAUDE = alt_c
+pruef("CEILING=0" in open(cl).read(), "claude -p laeuft mit CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 (Workflow wird nicht nach 10 min abgebrochen)")
 A.subprocess = type("S", (), {})  # Trockenlauf darf nichts ausfuehren
 vj = f"/media/oem/scan/rc-park_daten/rot_inventar/schwabentor-1122/laeufe/1204z/vorschlaege_nach_dem_lauf.json"
 pruef(not os.path.exists(vj), "Testlauf 1204z hat keine echte Vorschlagsdatei (Trockenlauf endet ehrlich bei 'pruefen')")

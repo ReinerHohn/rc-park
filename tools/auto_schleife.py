@@ -111,8 +111,11 @@ def claude(prompt, cwd, deckel, log_pfad, modell="opus"):
     """Ein Modell-Schritt im VORDERGRUND (11.11.-Lehre). -> rc (None = Zeitdeckel)."""
     if VERDECKT in prompt: raise ValueError("verdeckte Abnahmeliste darf nie in einen Auftrag")
     cmd = [CLAUDE, "-p", prompt, "--model", modell, "--permission-mode", "acceptEdits", "--allowedTools", WERKZEUGE]
+    # 04.12.2026 Lauf 1204i: claude -p beendete den Workflow nach-dem-lauf nach 10 min ("Background tasks still running 10m after the last turn ...
+    # stopping them") -> keine Vorschlagsdatei -> Nacht-Schleife stand. Ceiling 0 = auf Hintergrundaufgaben warten; Zeitdeckel bleibt `deckel`.
+    env = dict(os.environ, CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="0")
     with open(log_pfad, "a") as L:
-        try: return subprocess.run(cmd, cwd=cwd, stdout=L, stderr=subprocess.STDOUT, timeout=deckel).returncode
+        try: return subprocess.run(cmd, cwd=cwd, stdout=L, stderr=subprocess.STDOUT, timeout=deckel, env=env).returncode
         except subprocess.TimeoutExpired: L.write("\nZEITDECKEL\n"); return None
 
 
@@ -180,6 +183,9 @@ def runde(log, objekt, P, trocken=False):
           f"{{\"objekt\": \"{objekt}\", \"lauf\": \"{lauf}\", \"max_klassen\": 6, \"heute\": \"{time.strftime('%Y-%m-%d')}\"}}. Warte im Vordergrund auf sein Ende. "
           f"Ergebnisdatei: {vj}. Nichts mergen, nichts dulden, keine Agenten ausser dem Workflow starten.")
     if not trocken: claude(pr, R0, DECKEL["pruefen"], os.path.join(vd, "pruefen.log"))
+    if not trocken and not os.path.isfile(vj):   # einmal wiederholen, nur der Workflow (Auswertung liegt schon vor), laut im Protokoll
+        P(f"keine Vorschlagsdatei nach 'pruefen' - EINE Wiederholung nur Workflow nach-dem-lauf")
+        claude(pr.split("Danach ", 1)[-1].replace("den gespeicherten", "Fuehre den gespeicherten", 1), R0, DECKEL["pruefen"], os.path.join(vd, "pruefen.log"))
     if not os.path.isfile(vj): P(f"keine Vorschlagsdatei {vj} - Runde endet"); E["ende"] = "pruefen"; return E
     V = json.load(open(vj)).get("vorschlaege", [])
     wahl, rest = klassen_waehlen(V)
