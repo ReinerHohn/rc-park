@@ -109,6 +109,23 @@ def bauteile_bestand_schreiben(bp, op, quelle):
     except Exception as ex: print(f"  Bauteil-Bestand nicht geschrieben ({type(ex).__name__}: {ex})")
 
 
+def gegenprobe_buendeln(messe, U, gueltig, fotos, messen_viele):
+    """04.12.2026 LAUFZEIT (Profil bestand_tor 04.12.: 122 Foto-Auswertungen, davon je roter Zone 2 eigene teil_fotoform-Aufrufe alt/neu mit je ~8 Fotos):
+    alle roten Zonen der Gegenprobe in EINEM Aufruf je Seite (alt/neu; je Zone nur ihre Fotos, teil_fotoform --teil_fotos) statt je Zone. Gleiche Werte
+    je Zone (teil_fotoform misst jede Zone im eigenen Fenster; test_bestand_tor_buendel Teil 4/5). Scheitert der Buendelaufruf, misst messe je Zone wie bisher.
+    Schalter RCPARK_TOR_TEILFOTOS=0 = alter Weg."""
+    rot = [z for z, e in (U.get("zonen") or {}).items() if e.get("urteil") == "RUECKSCHRITT" and gueltig(z)]
+    if not TEILFOTOS_AN or len(rot) < 2: return messe
+    C = {}
+    def messe_b(z, s):
+        if z not in rot: return messe(z, s)
+        if s not in C:
+            try: C[s] = messen_viele({z_: fotos(z_) for z_ in rot}, s)
+            except Exception as ex: print(f"  Gegenprobe gebuendelt ({s}) fehlgeschlagen ({type(ex).__name__}: {ex}) - je Zone"); C[s] = None
+        return messe(z, s) if C[s] is None else (C[s].get(z) or {})
+    return messe_b
+
+
 def gegenprobe_gleicher_bereich(U, messe, k=2.0, min_fotos=3):
     """GEGENPROBE IM GLEICHEN BILDBEREICH (25.11.2026, REZEPT L38 "vorher/nachher nur auf gleichem Bereich"; Befund Kette 1122zd fenster_tuer_f04 0,810 -> 0,702):
     Die Zonen-F1 misst Modell- gegen Fotokanten im SICHTBAREN TEILBEREICH des ausgeschnittenen Zonen-STLs (teil_fotoform). Der Kasten ist eingefroren, aber sein Inhalt
@@ -663,6 +680,9 @@ def _main(argv=None):
                 if not (stl_b and os.path.exists(os.path.join(zb, z + ".stl")) and os.path.exists(os.path.join(td, z + ".stl"))): return {}
                 ff = fotos_z.get(z) or (B["zonen"].get(z) or {}).get("fotos") or []
                 return (messen(op, zb, stl_b, {z: ff}, bereich_von=td) if s == "alt" else messen(op, td, stl, {z: ff}, bereich_von=zb)).get(z) or {}
+            messe = gegenprobe_buendeln(messe, U, lambda z: bool(stl_b and os.path.exists(os.path.join(zb, z + ".stl")) and os.path.exists(os.path.join(td, z + ".stl"))),
+                                        lambda z: fotos_z.get(z) or (B["zonen"].get(z) or {}).get("fotos") or [],
+                                        lambda FZ, s: messen(op, zb, stl_b, FZ, bereich_von=td) if s == "alt" else messen(op, td, stl, FZ, bereich_von=zb))
         else: messe = None
         if messe: U["gegenprobe"] = gegenprobe_gleicher_bereich(U, messe, k=a.k, min_fotos=a.min_fotos)
         if not a.messung and not a.messung_gegenprobe and U["rueckschritt"]:            # 25.11.2026: Lage-Gegenprobe gegen die Wolke (nur Bericht, Urteil bleibt)

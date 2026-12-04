@@ -96,6 +96,22 @@ try:
         finally: TF.RK.dreiecke_rastern = _r; BT.TEILFOTOS_AN = True
         pruef(erg4[True][0] == erg4[False][0] == alt, f"4. --teil_fotos: Werte == ohne (bitgleich, {n_werte} F1)")
         pruef(erg4[True][1] < erg4[False][1], f"4. --teil_fotos: Raster {erg4[False][1]} -> {erg4[True][1]}")
+    # 5. 04.12.2026 LAUFZEIT Gegenprobe gebuendelt (bestand_tor.gegenprobe_buendeln): rote Zonen mit --bereich_von in EINEM Aufruf je Seite == je Zone einzeln
+    if not hasattr(BT, "gegenprobe_buendeln"): pruef(False, "5. bestand_tor ohne gegenprobe_buendeln (Laufzeit-Port 04.12. fehlt)")
+    else:
+        vorher_d = os.path.join(td, "vorher"); os.makedirs(vorher_d)
+        for n, (c, e) in K_.items():                                             # Vorher-Stand: Kaesten leicht verschoben/groesser (anderer Bildbereich)
+            b = trimesh.creation.box(extents=np.array(e) * 1.15); b.apply_translation(np.array(c) + (0.08, -0.05, 0.0)); b.export(os.path.join(vorher_d, n + ".stl"))
+        U5 = dict(zonen={z: dict(urteil="RUECKSCHRITT") for z in ("zone_a", "zone_b", "zone_d")} | dict(zone_c=dict(urteil="gleich")))
+        AUF5 = []
+        def einzeln(z, s_): return BT.messen(op, teile_d, stl, {z: fotos_z[z]}, bereich_von=vorher_d).get(z) or {}
+        def viele(FZ, s_): AUF5.append(s_); return BT.messen(op, teile_d, stl, FZ, bereich_von=vorher_d)
+        with contextlib.redirect_stdout(io.StringIO()):
+            soll5 = {(z, s_): einzeln(z, s_) for z in U5["zonen"] for s_ in ("alt", "neu")}
+            mb = BT.gegenprobe_buendeln(einzeln, U5, lambda z: True, lambda z: fotos_z[z], viele)
+            ist5 = {(z, s_): mb(z, s_) for z in U5["zonen"] for s_ in ("alt", "neu")}
+        pruef(ist5 == soll5 and sum(len(v) for v in soll5.values()) >= 12, f"5. Gegenprobe gebuendelt == je Zone ({sum(len(v) for v in soll5.values())} F1-Werte, mit --bereich_von)")
+        pruef(AUF5 == ["alt", "neu"], f"5. Gegenprobe: {len(AUF5)} Buendelaufrufe statt 6 Einzelaufrufe (3 rote Zonen x alt/neu)")
     # 3. ROTE PROBE: Messung haengt von den Mitgemessenen ab (z. B. Schwelle aus dem gemeinsamen Ausschnitt) -> Vergleich muss es finden
     # 03.12.2026: seit Durchlauf 2 je Zone im Fenster rechnet (KET52-Laufzeit) ist der Ausschnitt je Zone gleich gross, egal wie viele Teile mitgemessen
     # werden - die alte Probe (Dilatation abhaengig von der Ausschnittbreite > 300 px) loeste nicht mehr aus. Neuer eingebauter Fehler: die Schwelle eines
