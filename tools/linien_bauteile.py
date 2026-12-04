@@ -499,7 +499,17 @@ def ausladung_entscheiden(K, dmin):
             # Sweep-IQR widerspricht der Sweep-Verteilung derselben Kante -> Fotos uneinig -> unbestimmt (nicht bauen), nicht kappa.
             K.update(ausladung=None, ausladung_aus=f"kappa {d_:+.3f} widerspricht Sweep (Median {K['w_med']:+.3f}, IQR {iqr_:.3f}: {d_ / iqr_:.1f} x > {KAPPA_GEGEN_SWEEP}) - Fotos uneinig", zustand="unbestimmt"); return
         if dmin <= d_ <= MAX_AUSLADUNG and s_ <= 0.5 * d_: K.update(ausladung=round(d_, 3), ausladung_aus=f"kappa ({kp['fotos']} Fotos, +-{s_:.3f})", zustand="vor"); return
-        # kappa 'flach' entscheidet NICHT (Bias der Einzelorthos, s. o.) - Kante bleibt unbestimmt -> Uebertragung/Fotoauftrag
+        # 04.12.2026 BAUWEISE-Luecke (Kette 1204a #133 Verdachung f00 z 9,39 = TOR30-Phantom Lagerfuge, #139 Band f01 z 6,06 = Lagerfuge zwischen Buckelquadern,
+        # Bild /media/oem/rcdaten/tmp/bw_luecken_1204/f01_band_z6.jpg): kappa SICHER flach - obere Grenze d + KOPF_VETO_SIGMA x Streuung unter dem Druckmindestmass,
+        # aus >= MIN_FOTOS Fotos mit Blickspanne >= K_SPANNE (-0,048 +- 0,008 aus 11 Fotos, -0,034 +- 0,006 aus 24) - ist eine Foto-MESSUNG an DIESER Wand, keine
+        # Luecke: Kante flach, kein Bauteil, keine Uebertragung einer fremden Ausladung (dieselbe Regel wie der Kopf-Veto: Parallaxe sicher hinter dem Druckmass).
+        # Der Bias von 24.11. (flache Farbkanten -0,32..+0,05) war Streuung, nicht Lage - grosse Streuung bleibt unbestimmt. Alle kappa-belegten echten Kanten
+        # 1204a liegen mit d + 2 Streuung >= Druckmindestmass (Gesims f00 0,117, Band f03 0,058 +- 0,012, Verdachung f01 0,122/0,165).
+        if (int(kp.get("fotos") or 0) >= MIN_FOTOS and float(kp.get("spanne", 0.0)) >= K_SPANNE and float(kp.get("resid_mad", 0.0)) <= KAPPA_RESID_MAX
+                and d_ + KOPF_VETO_SIGMA * s_ < dmin):
+            K.update(ausladung=0.0, ausladung_aus=f"kappa sicher flach ({kp['fotos']} Fotos, {d_:+.3f} +- {s_:.3f}, obere Grenze {d_ + KOPF_VETO_SIGMA * s_:+.3f} < Druckmindestmass {dmin:.3f})",
+                     zustand="flach"); return
+        # kappa 'flach' mit grosser Streuung entscheidet NICHT (Bias der Einzelorthos, s. o.) - Kante bleibt unbestimmt -> Uebertragung/Fotoauftrag
     K.update(ausladung=None, ausladung_aus="weder Sweep noch kappa eindeutig", zustand="unbestimmt")
 
 
