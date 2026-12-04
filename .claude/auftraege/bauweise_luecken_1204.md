@@ -17,6 +17,15 @@ Wissenssuche "gestalt_quelle UNGEMESSEN linien_bauteile Rueckwand Gewaende-Band 
 - Doku/projekt/wolke-wandbild/oeffnungen.md:93 (Quaderteilung/Gewaende)
 - Bogen-Messung in tools/foto_suche.py (BOGEN_* im Register, Synthetik Bogennische 5/6 <= 1 cm) fuer die spitzen Tordurchfahrten.
 
+Vorpruefung Hauptstrang 04.12. 12:50 (elemente.json, Feld quelle/hinweis):
+- #133/#139/#145 (linien_bauteile): Hoehe z0/z1 IST Foto-Sweep (35/13/3 Fotos), aber Profil + Ausladung 0,086-0,088 m sind "ANNAHME ... von Wand f0x (gleiche Hoehe)"
+  -> ehrlich ungemessen. Gemeinsamer Hebel: AUSLADUNG je eigener Wand aus Schraegsichten messen (foto_suche + Fotowahl je Zielkante, Merge b18f4f800:
+  Synthetik Vorbau 0/4 -> 3/4; vorher "Ausladung kein Mass - Fotowahl je Seitenkante fehlt"). #145 nur 3 Fotos -> evtl. zu wenig, ehrlich lassen.
+  #133 Verdachung f00 z 8,7-9,6: Phantom-Verdacht (f01 gleiche Hoehe = Drachenmalerei, bestand/beweis_verdachung_f01_z18_phantom_1201.jpg) - zuerst am Foto pruefen.
+- #151 Gewaende-Band (bauteile.bogen_gewaende_spaet <- tools/bogen_gewaende.py, radiale Fugenkanten, 11 Fotos): Mass kommt aus Fotokanten -> wahrscheinlich nur
+  gestalt_quelle nicht durchgereicht (wie D in test_bauweise_ungemessen) - schnellster Gewinn, zuerst.
+- #114 Rueckwand (rueckwand_tiefe.py, Median Parallaxentiefe): Fotomessung vorhanden, aber "ANNAHME gleiche Tiefe fuer alle" -> je Oeffnung messen oder ehrlich lassen.
+
 ## Auftrag
 1. Je Element klaeren (Werkzeug + Codezeile): wird das Mass schon aus Fotokanten gemessen und nur das Feld nicht durchgereicht (dann durchreichen, wie D in test_bauweise_ungemessen),
    oder gibt es keine Fotomessung (dann Fotomessung generisch anschliessen: linien-Sweep bzw. foto_suche/Bogen, Uebernahme-Regeln wie MIT_FOTO_SUCHE_UEBERNAHME).
