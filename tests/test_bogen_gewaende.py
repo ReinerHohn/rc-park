@@ -141,9 +141,39 @@ def teil_bauen(oa):
     pruef(abs(k4.volume() - v0) < 1e-9 and not bel4, "ohne gewaende_band unveraendert")
 
 
+def teil_einzelfotos():
+    """04.12.2026 (BAUWEISE 1204a #151 'Gewaende-Band ungemessen', Bandbreite nur aus dem Mosaik): Bandbreite je Einzelfoto-Ortho, Mehrheit -> gestalt_quelle;
+    der Bau-Beleg reicht sie durch (Klasse vektor_fotomass). Rot-Probe: Einzelfotos zeigen kein Band (anderer Inhalt) -> kein Feld, ehrlich ungemessen."""
+    print("4 Einzelfotos: Bandbreite als Mehrheit der Einzelfoto-Orthos -> gestalt_quelle (BAUWEISE #151)")
+    import cv2, bauteile as B, bauweise_bilanz as BB, gestalt_quelle as GQ
+    from manifold3d import Manifold as M
+    erg = {}
+    for name, einz_band in (("einig", True), ("ohne Band", False)):
+        d = temp_ordner("test_bogen_gew_einz_"); oa, ff, fo, au = ordner(True, d)
+        rng = np.random.default_rng(11); ed = os.path.join(ff, "ortho_f00_einzeln"); os.makedirs(ed, exist_ok=True)
+        basis = bild(einz_band).astype(np.float64)
+        for i in range(6):                                                           # gleiche Wand, je Foto eigenes Rauschen + 1-2 cm Versatz
+            im = np.roll(basis, (int(rng.integers(-2, 3)), int(rng.integers(-2, 3))), (0, 1)) + rng.normal(0, 5, basis.shape)
+            cv2.imwrite(os.path.join(ed, f"foto_{i}.png"), np.clip(im, 0, 255).astype(np.uint8))
+        rc = BG.main([oa, ff, "--fassade", fo, "--aus", au])
+        G = json.load(open(oa))["f00"]["oeffnungen"][0].get("gewaende_band") or {}
+        J = json.load(open(oa)); F0 = J["f00"]; o = np.array(F0["o"]); W = B.Wand(o, o + np.array(F0["d"]), aussen=o + np.array(F0["n"]))
+        k = W.kasten(-5, 5, 0, 9, -2.0, 0.0) + W.kasten(-5, 5, 0, 9, -0.1, 0.1); k, _, _ = B.oeffnungen_aus_json(k, oa)
+        _, bel = B.bogen_gewaende_spaet(k, oa)
+        bd = os.path.join(d, "bil"); os.makedirs(bd, exist_ok=True); json.dump([b for b in bel if "Gewaende-Band" in b["element"]], open(os.path.join(bd, "elemente.json"), "w"), default=str)
+        erg[name] = (rc, G, bel, [e["klasse"] for e in BB.bilanz(bd)["elemente"]])
+    rc, G, bel, kl = erg["einig"]
+    ok_, gr = GQ.gueltig(G.get("gestalt_quelle"))
+    pruef(rc == 0 and ok_ and G.get("fotos", 0) >= BG.STEIN_MEHRHEIT and abs(G["aussen"] - BAND) <= 0.06,
+          f"6 einige Einzelfotos: Bandbreite {G.get('aussen')} m aus {G.get('fotos')} Fotos, gestalt_quelle {gr}")
+    pruef(kl == ["vektor_fotomass"], f"Bau-Beleg reicht die Foto-Messung durch -> {kl} (soll vektor_fotomass)")
+    rc, G, bel, kl = erg["ohne Band"]
+    pruef("gestalt_quelle" not in G and kl == ["ungemessen"], f"Rot-Probe Einzelfotos ohne Band: kein Feld, Beleg {kl} (soll ungemessen)")
+
+
 def main():
     os.environ.setdefault("MINMM", "0.8"); os.environ.setdefault("SCALE", "87")
-    oa = teil_erkennen(); teil_rot(); teil_bauen(oa)
+    oa = teil_erkennen(); teil_rot(); teil_bauen(oa); teil_einzelfotos()
     print("FEHLER gesamt:", F)
     return 1 if F else 0
 

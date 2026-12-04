@@ -432,6 +432,38 @@ def steinring_messen(ref, einzeln, raster, x, G, npz=None, schritt=SCHRITT, ncc_
     return E, ber
 
 
+def band_einzeln_messen(ref, einzeln, raster, x, G, dmax=1.0, schwelle=0.45, kontrast_min=0.25, schritt=SCHRITT, ncc_min=0.1):
+    """04.12.2026 (BAUWEISE 1204a #151 'Gewaende-Band ungemessen': Bandbreite kam aus EINEM Mosaik, test_bauweise_ungemessen E): dasselbe Rahmenband (band_radial,
+    gleiche Parameter wie im Wandbild) in JEDEM Einzelfoto-Ortho messen (Ausrichtung wie Fugen/Steinring). Gilt nur bei Mehrheit: >= STEIN_MEHRHEIT Fotos und
+    >= die Haelfte der Fotos mit Band einig mit dem Wandbild (+- STEIN_TOL innen und aussen). Dann innen/aussen = Median der einigen Fotos und gestalt_quelle
+    'bogen_gewaende' (Foto-Messung); sonst bleibt das Band ehrlich ungemessen (kein Feld). Liefert (dict(innen, aussen, ..., gestalt_quelle) | None, bericht)."""
+    import cv2
+    un = float(x.get("unten", 0.0)); c = float(raster["zelle"])
+    _, _, Q, _, teil, _ = abrollen(ref, raster, x, dmax, schritt)
+    je = []
+    for name, im in einzeln:
+        if isinstance(im, str): im = cv2.imread(im, cv2.IMREAD_COLOR)
+        if im is None or im.shape[:2] != ref.shape[:2]: continue
+        v = ausrichten(ref, im, raster, x, G["aussen"])
+        if v is None or v[2] < ncc_min: continue
+        rs = dict(raster, u0=float(raster["u0"]) + v[1] * c, z1=float(raster["z1"]) - v[0] * c)
+        S, bel, _, _, _, _ = abrollen(im, rs, x, dmax, schritt)
+        sp = (teil == "oben") & (Q[:, 1] > un + 0.3) & (bel.mean(0) >= 0.9)
+        if sp.sum() < 50: continue
+        r = band_radial(cv2.cvtColor(S, cv2.COLOR_BGR2GRAY)[:, sp], schritt, schwelle, kontrast_min)
+        if "fehler" not in r: je.append((name, r["innen"], r["aussen"]))
+    ja = [t for t in je if abs(t[1] - float(G["innen"])) <= STEIN_TOL and abs(t[2] - float(G["aussen"])) <= STEIN_TOL]
+    ber = dict(fotos_mit_band=len(je), fotos_einig=len(ja), je_foto=[[n_, a_, b_] for n_, a_, b_ in je])
+    if len(ja) < STEIN_MEHRHEIT or len(ja) < 0.5 * len(je):
+        ber["fehler"] = (f"Rahmenband nur in {len(ja)} von {len(je)} Einzelfotos einig mit dem Wandbild (noetig >= {STEIN_MEHRHEIT} und Mehrheit) - "
+                         "Bandbreite nur aus dem Mosaik, ungemessen (Fotoauftrag)"); return None, ber
+    ri, ra = float(np.median([t[1] for t in ja])), float(np.median([t[2] for t in ja]))
+    mad = lambda v: round(float(np.median(np.abs(np.asarray(v) - np.median(v)))), 3)
+    import gestalt_quelle as GQ
+    return dict(innen=round(ri, 3), aussen=round(ra, 3), mad_innen=mad([t[1] for t in ja]), mad_aussen=mad([t[2] for t in ja]), fotos=len(ja), fotos_gesehen=len(je),
+                gestalt_quelle=GQ.messung("bogen_gewaende", fotos=[t[0] for t in ja], innen=round(ri, 3), aussen=round(ra, 3), teil="rahmenband")), ber
+
+
 def kontrollbild(bgr, raster, eintraege, pfad, rand=1.2):
     """rot = lichter Umriss, gelb = Aussenkante des Bands (gemessen), grau = kein Band, gruen = gemessene Fuge (Zahl = belegende Fotos)."""
     import cv2
@@ -496,6 +528,13 @@ def main(argv=None):
                                                fotos_benutzt=fb.get("fotos_benutzt", []), doppel=fb.get("doppel", []))
                 print(f"   Fugen: {len(fu)} gemessen aus {len(fb.get('fotos_benutzt', []))} Einzelfotos" + (f" ({fb['fehler']})" if fb.get("fehler") else ""))
                 doppel = {d_["foto"] for d_ in fb.get("doppel", [])}            # Kopien desselben Bilds zaehlen nicht doppelt fuer die Mehrheit
+                BE, bb = band_einzeln_messen(bgr, [(n_, p_) for n_, p_ in einz if n_ not in doppel], rs, x, G, a.dmax, a.schwelle, a.kontrast)
+                ber["band_einzeln"] = {k: v for k, v in bb.items() if k != "je_foto"}
+                if BE:                                                       # 04.12.2026: Bandbreite = Mehrheit der Einzelfotos, Foto-Messung als Feld (BAUWEISE #151)
+                    G.update(innen=BE["innen"], aussen=BE["aussen"], aussen_wandbild=G["aussen"], innen_wandbild=G["innen"], fotos=BE["fotos"], fotos_gesehen=BE["fotos_gesehen"],
+                             mad_aussen=BE["mad_aussen"], gestalt_quelle=BE["gestalt_quelle"],
+                             quelle=G["quelle"] + f"; Bandbreite = Median von {BE['fotos']} einigen Einzelfoto-Orthos (von {BE['fotos_gesehen']} mit Band, +- {STEIN_TOL} m)")
+                print(f"   Rahmenband je Einzelfoto: " + (f"{BE['innen']:.2f}..{BE['aussen']:.2f} m ({BE['fotos']}/{BE['fotos_gesehen']} Fotos einig) - gestalt_quelle" if BE else bb.get("fehler", "")))
                 SR, sb = steinring_messen(bgr, [(n_, p_) for n_, p_ in einz if n_ not in doppel], rs, x, G, npz)
                 ber["bogensteine"] = {k: v for k, v in sb.items() if k != "je_foto"}
                 if SR:
