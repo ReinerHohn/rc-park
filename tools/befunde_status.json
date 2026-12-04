@@ -890,6 +890,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET73",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "konvergenz nicht reproduzierbar: foto_diff_batch CUDA-OOM bei 6-11 von 20 Fotos (alt UND neu, wechselnde Fotos) durch Deckel set_per_process_memory_fraction (RCPARK_GPU_MB-300) bei 2500-MiB-Buchung, nicht volle Karte ('7,62 GiB, davon 5,4 frei'); Gesamturteil kippt rc 0 -> rc 4 'Messfehler grob 11/20'",
+   "erstellt": "2026-12-04T14:19+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
