@@ -294,6 +294,12 @@ def form_bestaetigen(r, bilder, zone, innen=None, kante=4.0, anteil_min=0.5):
         if zk is None: r["form_unsicher"] = f"Einzelfotos sagen {best}, im Wandbild kein Kaempfer dafuer"; return r
         r["bogen"] = dict(form=best, kaempfer=zk, scheitel=r["bogen"]["scheitel"]); r["form_wandbild"] = alt
     r["form_quelle"] = f"{st[best]} von {sum(st.values())} Einzelfotos" + (" (Gleichstand mit " + r["form_gleichstand"].split(" gegen")[0] + " -> rund)" if r.get("form_gleichstand") else "")
+    # 04.12.2026 (BAUWEISE 1204a #93 '2 Fenster f00' KATALOG/owlv2): Umriss + Formfamilie sind hier aus >= MIN_FOTOS Einzelfotos belegt (je Foto eigene Umrisssuche
+    # auf DESSEN Kanten, Stimme nur mit Kantenstuetze >= anteil_min) - das ist die Foto-Messung der Gestalt, OWLv2 war nur die Zone. Feld nur bei dieser Mehrheit.
+    import gestalt_quelle as GQ
+    je_ = [n_ for n_, f_ in (r.get("form_fotos_je") or {}).items() if f_ == best] if isinstance(r.get("form_fotos_je"), dict) else []
+    r["gestalt_quelle"] = GQ.messung("nischen_fenster", fotos=je_ or None, n_fotos=int(st[best]), form=best,
+                                     u0=r.get("u0"), u1=r.get("u1"), z0=r.get("z0"), z1=(r.get("bogen") or {}).get("scheitel"))
     return r
 
 
