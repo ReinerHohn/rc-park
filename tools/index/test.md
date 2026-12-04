@@ -1,4 +1,4 @@
-# Werkzeuge: test (425)
+# Werkzeuge: test (426)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -275,6 +275,7 @@
 - `tools/test_relief_trend.py` [-] test_relief_trend.py - Ausgleichsebene der Hoehenbilder nur aus der Wandflaeche, Angleich fein -> grob mit Neigung (21.11.2026). Anlass: Schwabentor w01 - Feinrechnung (tools/tiefe
 - `tools/test_relief_vorbau_parallaxe.py` [-] test_relief_vorbau_parallaxe.py - rote Probe fuer putz_wandbild.relief_vorbau_flach (25.11.2026, Lauf 1122zf neben_detail_vorbau_f00: Wand hinter der Holzgalerie wellig mit Brocken
 - `tools/test_repo_pfad.py` [-] test_repo_pfad.py - pfade.repo_pfad (22.11.2026): Schnelltest im git-Worktree liest fehlende unversionierte Eingaben (daten/<obj>/fotos, modelle/stl/*.stl) NUR LESEND aus dem Haupt
+- `tools/test_rot_inventar.py` [-] test_rot_inventar.py - Test fuer tools/rot_inventar.py (ROT-SAMMLER, Massnahme M1, 04.12.2026). Synthetisch < 2 s + echter Fall (falls Daten da).
 - `tools/test_rr_fotowahl.py` [-] test_rr_fotowahl.py - Rueckrechnung nutzt die EINE Fotowahl (tools/fotowahl.py) (03.12.2026). Befund: echt 03.12. Durchfahrt f00 - rueckrechnung_kette nahm Fotos nur nach Geometrie
 - `tools/test_rueckprojektion.py` [-] Fester Test (~3 s, ohne GPU) fuer tools/rueckprojektion.py - DIE EINE Foto-Rueckprojektion je Bauteil (29.11.2026, Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md, Nutzer
 - `tools/test_rueckrechnung.py` [-] test_rueckrechnung.py - rote Proben fuer tools/rueckrechnung.py (Rueckrechnung baut Mass, 03.12.2026). Synthetisch, CPU, < 2 s, im Schnelltest.
