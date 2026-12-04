@@ -12,7 +12,7 @@ ROT (-> gesamtkette bricht ab, Zeile 'FEHLER BAU_WIRKUNG <stufe>: ...'):
   R3 STL kleiner als MIN_ANTEIL x Bezugsgroesse; Bezug = Median der letzten VERLAUF_N angenommenen Groessen DIESER Bau-Stufe in frueheren Laeufen (Stand-Datei;
      ohne Verlauf kein R3 - 'bauen' (Massenmodell) ist viel kleiner als das Endmodell des Vorlaufs). Ein Bruchteil des Vorlaufs derselben Stufe ist kein Umbau, sondern
      ein zerfallener Bau (Generator-Ausnahme mit Teilmodell, leere Gruppen).
-  R4 STL-Inhalt (sha1) gleich dem letzten Lauf DIESER Bau-Stufe, obwohl der CODE-STAND des Generators (Generator-Datei + benutzter Teil seiner tools-Importe,
+  R4 STL-Inhalt (sha1) UND Begleitausgaben (elemente.json, seit 04.12.) gleich dem letzten Lauf DIESER Bau-Stufe, obwohl der CODE-STAND des Generators (Generator-Datei + benutzter Teil seiner tools-Importe,
      code_stand fein, Kommentare nicht gezaehlt) sich geaendert hat -> der neue Code wirkt nicht (Fall zd = ze).
 Stand: <daten>/bau_wirkung.json {stufe: {sha, groesse, generator_fingerabdruck, zeit, groessen[...]}} - nur angenommene Bauten werden eingetragen. Schluessel
 bewusst OHNE 'code'/'stand' und Dateiname nicht *stand.json: tools/ketten_probe.py marken verstellt Code-Staende (Szenario 2, Cache-Probe) - hier ist es kein Cache,
@@ -77,9 +77,18 @@ def stl_dreiecke(p):
     return KB.stl_dreiecke(p)
 
 
-def vorher(stl, gen, wurzel=T):
-    """Zustand vor dem Bau: dict(stl, t0, groesse_vor, code_stand)."""
-    return dict(stl=stl, t0=time.time(), groesse_vor=os.path.getsize(stl) if os.path.isfile(stl) else 0, code_stand=code_stand_generator(gen, wurzel))
+def vorher(stl, gen, wurzel=T, begleit=None):
+    """Zustand vor dem Bau: dict(stl, t0, groesse_vor, code_stand, begleit). begleit = weitere Generator-Ausgaben (z. B. modelle/<ziel>/elemente.json),
+    die R4 mitvergleicht (04.12.2026, Lauf 1204e: TOR75-Fix aendert nur die Bauteilliste, STL absichtlich bytegleich -> R4 Fehlalarm)."""
+    return dict(stl=stl, t0=time.time(), groesse_vor=os.path.getsize(stl) if os.path.isfile(stl) else 0, code_stand=code_stand_generator(gen, wurzel),
+                begleit=list(begleit or []))
+
+
+def _sha_begleit(pfade):
+    """Gemeinsamer Fingerabdruck der vorhandenen Begleitausgaben; None ohne Begleitdatei."""
+    da = [p for p in pfade if os.path.isfile(p)]
+    if not da: return None
+    return hashlib.sha1("|".join(f"{os.path.basename(p)}:{_sha(p)}" for p in sorted(da)).encode()).hexdigest()[:12]
 
 
 def nachher(v, stufe, stand_pfad, merken=True):
@@ -97,13 +106,15 @@ def nachher(v, stufe, stand_pfad, merken=True):
     gr = [x for x in (alt.get("groessen") or []) if x > 0]; bezug = statistics.median(gr) if gr else 0      # nur DIESELBE Stufe: 'bauen' (Massenmodell) ist viel kleiner als das Endmodell des Vorlaufs
     if bezug and g < MIN_ANTEIL * bezug:
         rot.append(f"R3 {os.path.basename(stl)} nur {g} Byte = {g / bezug:.0%} des Bezugs {bezug:.0f} Byte (Median der letzten {len(gr)} angenommenen Bauten dieser Stufe), Grenze {MIN_ANTEIL:.0%} - zerfallener Bau")
-    sha = _sha(stl)
+    sha = _sha(stl); sb = _sha_begleit(v.get("begleit") or [])
     fa = alt.get("generator_fingerabdruck")
-    if alt.get("sha") == sha and fa and v["code_stand"] not in ("fehlt", fa):
+    # R4 nur, wenn AUCH die Begleitausgaben (Bauteilliste) gleich sind: eine Code-Aenderung, die nur Bauteil-Bericht/Vektor-Elemente aendert, wirkt (1204e).
+    # Alter Stand ohne Begleit-Fingerabdruck + jetzt Begleitdatei vorhanden = nicht vergleichbar -> kein R4 (einmalig nach Umstellung; R1-R3 gelten weiter).
+    if alt.get("sha") == sha and fa and v["code_stand"] not in ("fehlt", fa) and alt.get("sha_begleit") == sb:
         rot.append(f"R4 STL-Inhalt {sha} gleich dem letzten Lauf dieser Stufe ({alt.get('zeit')}), aber Code-Stand des Generators {fa} -> {v['code_stand']} - "
                    f"der neue Code wirkt nicht (Fall 1122zd = 1122ze)")
     if not rot and merken:
-        S[stufe] = dict(sha=sha, groesse=g, dreiecke=n, generator_fingerabdruck=v["code_stand"], zeit=time.strftime("%Y-%m-%d %H:%M:%S"), groessen=(gr + [g])[-VERLAUF_N:])
+        S[stufe] = dict(sha=sha, sha_begleit=sb, groesse=g, dreiecke=n, generator_fingerabdruck=v["code_stand"], zeit=time.strftime("%Y-%m-%d %H:%M:%S"), groessen=(gr + [g])[-VERLAUF_N:])
         try:
             sys.path.insert(0, T); __import__("json_sicher").schreiben(stand_pfad, S)
         except Exception: json.dump(S, open(stand_pfad, "w"), indent=1)

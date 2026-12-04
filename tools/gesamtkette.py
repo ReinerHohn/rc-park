@@ -290,7 +290,8 @@ def _bau_wirkung_vorher(cmd):
         import bau_wirkung as BW
         ziel = cmd[cmd.index("tools/bauen_abnehmen.sh") + 1]; obj = json.load(open(os.path.join(ROOT, "modelle", ziel, "objekt.json")))
         stl = os.path.join(ROOT, obj.get("stl") or os.path.join("modelle", "stl", f"{ziel}_1-87.stl"))
-        return BW.vorher(stl, BW.generator_datei(ROOT, obj, ziel), wurzel=os.path.join(ROOT, "tools"))
+        return BW.vorher(stl, BW.generator_datei(ROOT, obj, ziel), wurzel=os.path.join(ROOT, "tools"),
+                         begleit=[os.path.join(ROOT, "modelle", ziel, "elemente.json")])      # 04.12. R4: Bauteilliste mitvergleichen (1204e Fehlalarm)
     except Exception as x: print(f"    HINWEIS Bau-Wirkung nicht vorbereitet: {type(x).__name__} {x}"[:200], flush=True); return None
 
 

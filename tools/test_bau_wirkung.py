@@ -40,6 +40,18 @@ pruef(r == [], f"Gegenprobe: unbenutzte Funktion des Hilfsmoduls geaendert -> ke
 open(os.path.join(W, "hilfe.py"), "w").write("def benutzt():\n    return 7\n\n\ndef unbenutzt():\n    return 3\n"); r = bau(900)
 pruef(len(r) == 1 and r[0].startswith("R4"), f"R4 gleicher STL-Inhalt trotz geaenderter BENUTZTER Funktion rot (Fall zd = ze) ({[x[:50] for x in r]})")
 r = bau(901); pruef(r == [], "Gegenprobe: neuer Code + neuer Inhalt gruen")
+# R4 mit Begleitausgabe (04.12.2026, Lauf 1204e: TOR75-Fix aendert nur elemente.json, STL bytegleich -> war Fehlalarm-Abbruch)
+el = os.path.join(W, "elemente.json"); open(el, "w").write('{"e": 1}')
+def bau_b(n, inhalt):
+    v = BW.vorher(st, gen2, wurzel=W, begleit=[el]); time.sleep(0.01); stl(st, n); open(el, "w").write(inhalt); return BW.nachher(v, "bauen_b", S)
+gen2 = os.path.join(W, "gen2.py"); open(gen2, "w").write("import hilfe\nprint(hilfe.benutzt())\n")
+r = bau_b(700, '{"e": 1}'); pruef(r == [], f"Begleit: erster Bau eingetragen ({r})")
+open(os.path.join(W, "hilfe.py"), "w").write("def benutzt():\n    return 8\n\n\ndef unbenutzt():\n    return 3\n")
+r = bau_b(700, '{"e": 2, "Portal mit Profil": 1}')
+pruef(r == [], f"R4 NICHT bei gleichem STL, wenn die Bauteilliste (Begleitausgabe) sich mit dem neuen Code aendert (1204e) ({[x[:50] for x in r]})")
+open(os.path.join(W, "hilfe.py"), "w").write("def benutzt():\n    return 9\n\n\ndef unbenutzt():\n    return 3\n")
+r = bau_b(700, '{"e": 2, "Portal mit Profil": 1}')
+pruef(len(r) == 1 and r[0].startswith("R4"), f"R4 bleibt rot: neuer Code, STL UND Bauteilliste gleich ({[x[:50] for x in r]})")
 os.remove(gen); v = BW.vorher(st, gen, wurzel=W); pruef(v["code_stand"] == "fehlt", "Generator fehlt -> Code-Stand 'fehlt' (R4 faellt weg, R2 greift)")
 s = json.load(open(S)); pruef(all("code_stand" not in e and "generator_fingerabdruck" in e for e in s.values()),
                               "Stand-Schluessel ohne 'code'/'stand' (ketten_probe marken verstellt ihn nicht)")
