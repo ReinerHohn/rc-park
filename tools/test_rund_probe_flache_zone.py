@@ -15,9 +15,10 @@ Probe-Fenster misst dort die Wand, die Begruendung der Ausnahme (Tuerblatt/Laibu
     ab Boden; das Tuerband (echte Tuer, Tuerblatt d -0,40) bleibt ungemessen und zieht die Kappung nicht tiefer.
     ROT-Probe alter Weg (flache Zone als Oeffnung): keine Kappung an der Tuerseite.
 """
-import sys, os, json, tempfile
+import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rund_aus_umriss as RU
+from pfade import temp_ordner
 
 fehler = []
 def pruef(ok, text):
@@ -31,7 +32,7 @@ WAND = dict(o=[R0 - 0.18, -1.5], d=[0.0, 1.0], n=[1.0, 0.0])
 
 
 def audit_ordner(alt=False):
-    A = tempfile.mkdtemp(prefix="test_rund_flach_")
+    A = temp_ordner("test_rund_flach_")
     oa = {"f04": dict(WAND, innen=False, oeffnungen=[
         dict(klasse="tuer", zone=[0.6, 2.4, 2.0, 8.0], tiefe=0.0, flach=True),                       # OWLv2-Grosszone, selbst als flach gemessen
         dict(klasse="tuer", zone=[0.6, 2.4, 6.5, 12.0], tiefe=-0.2, flach=True),                      # zweite, ebenfalls flach
