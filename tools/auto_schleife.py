@@ -13,11 +13,11 @@ ABLAUF je Kettenlauf (Zustandsmaschine, Protokoll <AUS>/<datum>/protokoll.md, Mo
                (maschinell), BAUWEISE vorher, OBERSTE REGEL, Skill-Namen. Parallel, mit Zeitdeckel.
   5 merge_tor  je Zweig in eigener Integrations-Arbeitskopie: main + Zweig mergen, Schnelltest (nur vorbestehende Zeile 'Befund-Status' erlaubt),
                Kurzkette GRUEN und Bauweise nicht schlechter. Nur dann Merge nach main + push. Sonst Zweig bleibt liegen (Bericht).
-  6 naechster  Kurzkette auf main, dann naechster voller Kettenlauf (gleicher Startbefehl) -> zurueck zu 1, bis MAX_LAEUFE oder STOP-Datei.
+  6 naechster  Kurzkette auf main, dann naechster voller Kettenlauf (gleicher Startbefehl) -> zurueck zu 1, UNBEGRENZT (Nutzer 04.12.: "Warum maximal 3? Noe.") bis STOP-Datei oder Sperre.
 NIE: Duldung setzen (braucht Nutzerzitat), verdeckte Abnahmeliste lesen/weitergeben, Worktree unter /home, --force, pkill, Settings/Hooks aendern.
 Rechte fuer claude -p nur per Kommandozeile (--permission-mode acceptEdits --allowedTools ...); Hooks des Projekts gelten weiter.
 
-Aufruf:  auto_schleife.py lauf --log <kettenlog> [--objekt schwabentor-1122] [--max_laeufe 3] [--trocken]
+Aufruf:  auto_schleife.py lauf --log <kettenlog> [--objekt schwabentor-1122] [--max_laeufe 0=unbegrenzt] [--trocken]
          auto_schleife.py stop          (legt STOP-Datei an; die Schleife endet nach dem laufenden Schritt)
          als Job: JOB_RAM_MB=1500 bash tools/job_start.sh auto-schleife-<x> <log> python3 -I tools/auto_schleife.py lauf --log <kettenlog>
 Test: tools/test_auto_schleife.py (claude/Kurzkette/Schnelltest als Attrappen). Python: Standardbibliothek."""
@@ -256,16 +256,19 @@ def bericht(tag, runden):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "stop"]); ap.add_argument("--log")
-    ap.add_argument("--objekt", default="schwabentor-1122"); ap.add_argument("--max_laeufe", type=int, default=3); ap.add_argument("--trocken", action="store_true")
+    ap.add_argument("--objekt", default="schwabentor-1122"); ap.add_argument("--max_laeufe", type=int, default=0, help="0 = unbegrenzt (Nutzer 04.12.: kein Nachtdeckel), Ende nur per STOP-Datei oder Sperre"); ap.add_argument("--trocken", action="store_true")
     a = ap.parse_args(argv)
     os.makedirs(AUS, exist_ok=True)
     if a.modus == "stop": open(stop_pfad(), "w").write(time.strftime("%Y-%m-%d %H:%M:%S")); print("STOP gesetzt:", stop_pfad()); return 0
     if not a.log: print("--log <kettenlog> fehlt"); return 2
     tag = time.strftime("%Y%m%d_%H%M"); P = Prot(tag); runden = []; log = a.log
-    for n in range(a.max_laeufe):
+    n = -1
+    while True:
+        n += 1
+        if a.max_laeufe and n >= a.max_laeufe: break
         if gestoppt(): P("STOP-Datei - Schleife endet"); break
         E = runde(log, a.objekt, P, trocken=a.trocken); runden.append(E); bericht(tag, runden)
-        if E.get("ende") or a.trocken or gestoppt() or n + 1 >= a.max_laeufe: break
+        if E.get("ende") or a.trocken or gestoppt() or (a.max_laeufe and n + 1 >= a.max_laeufe): break
         log = naechster_lauf(a.objekt, n, P)
         if not log: break
     print("BERICHT:", bericht(tag, runden)); return 0

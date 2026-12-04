@@ -67,4 +67,6 @@ E = A.runde(log, "schwabentor-1122", A.Prot("t"), trocken=True)
 pruef(E.get("ende") == "pruefen" and not E["gemergt"], f"Trockenlauf ohne Vorschlaege: Runde endet laut bei 'pruefen', nichts gemergt ({E.get('ende')})")
 A.main(["stop"]); pruef(A.gestoppt(), "STOP-Datei gesetzt")
 pruef(A.warten(log + ".fehlt", deckel=5, schritt=1) is None, "STOP/fehlendes Log: warten endet ohne rc")
+import argparse as _ap
+pruef("default=0" in src and "while True" in src, "kein Nachtdeckel: --max_laeufe Standard 0 = unbegrenzt (Nutzer 04.12.)")
 print(f"test_auto_schleife: {F} Fehler"); sys.exit(1 if F else 0)
