@@ -13,6 +13,7 @@ Nur CPU (foto_diff Punktmodus). Aufruf: /media/oem/scan/venv-seg/bin/python -W i
 """
 import sys, os, json, io, contextlib
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
+os.environ["RCPARK_KONV_WOLKE_ARBEITER"] = "1"   # seriell (Prozessstart kostet bei 3 Testfotos mehr als er spart); 3b vergleicht gegen 3 Arbeiter
 import numpy as np, cv2, trimesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pfade import temp_ordner
@@ -117,6 +118,14 @@ def main():
     ausA, A = lauf("A_ohne_vorbau", [])
     pruef(A.get("status") == KW.VERLIERT and (A.get("verlust") or 0) >= KW.MARGE, "A: Modell ohne Vorbau, Wolke mit -> Modellierung verliert")
     pruef(A.get("abdeckung") is not None and A["abdeckung"] > 0.8, "A: Wolke deckt den Modellbereich (Splat schliesst die Punktluecken)")
+    # 3b. 04.12.2026 LAUFZEIT: Fotos auf Arbeiterprozesse (RCPARK_KONV_WOLKE_ARBEITER) -> dieselben Zahlen je Foto und Seite wie seriell (ohne Sekunden)
+    if not hasattr(KW, "arbeiter_zahl"): pruef(False, "3b. konvergenz_wolke ohne Arbeiterprozesse (Laufzeit-Port 04.12. fehlt)")
+    else:
+        def ohne_sek(e): return {k: ({f: {k2: v2 for k2, v2 in q.items() if k2 != "sek"} for f, q in v.items()} if k == "fotos" else v) for k, v in e.items()}
+        os.environ["RCPARK_KONV_WOLKE_ARBEITER"] = "3"
+        try: _, A3 = lauf("A_arbeiter3", [])
+        finally: os.environ["RCPARK_KONV_WOLKE_ARBEITER"] = "1"
+        pruef(bool(A3) and ohne_sek(A3) == ohne_sek(A), f"3b. 3 Arbeiterprozesse == seriell (alle Werte je Foto und Seite gleich, n {A3.get('n')})")
     _, B = lauf("B_wahr", ["--stl", stl_wahr])
     pruef(B.get("status") == KW.GLEICH and abs(B.get("verlust") if B.get("verlust") is not None else 9) < KW.MARGE, "B: Modell = Wolke = Wahrheit -> gleich")
     pruef((A.get("f1_modell_gleich") or 1) < (B.get("f1_modell_gleich") or 0), "Modell ohne Vorbau schlechter als wahres Modell (Fotos tragen)")
