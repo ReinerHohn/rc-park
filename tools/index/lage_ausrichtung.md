@@ -1,4 +1,4 @@
-# Werkzeuge: lage_ausrichtung (59)
+# Werkzeuge: lage_ausrichtung (60)
 - `tools/auslagern.sh` [sh] auslagern.sh ORDNER... - kalte Daten von /media/oem/scan auf die Toshiba-Platte (NTFS, HDD, langsam) verschieben, Symlink zurueck. Nutzerfreigabe 6.11.: Toshiba "TOSHIBA EXT" darf 
 - `tools/ausrichtung_lot_korrigieren.py` [seg] ausrichtung_lot_korrigieren.py <SFM-AUSRICHTUNG.json> <lot_aus_fotos.json> --drehpunkt x y z [--aus NEU.json] - Rahmen starr so drehen, dass das Foto-Lot = z wird.
 - `tools/ausrichtung_massstab_korrigieren.py` [seg] ausrichtung_massstab_korrigieren.py <SFM-AUSRICHTUNG.json> --faktor k --drehpunkt x y z --quelle "..." [--aus NEU.json] [--punkte a.npy b.npy ...] [--netz n.npz ...]
@@ -42,6 +42,7 @@
 - `tools/modell_lage_vergleich.py` [col] modell_lage_vergleich.py <modell_A> <modell_B> [--aus bericht.json] [--liste 10]
 - `tools/nachbarn_modellrahmen.py` [gen] nachbarn_modellrahmen.py - LoD2-Nachbargebaeude (ohne das Objekt selbst) als Netz im Modell-/SfM-Rahmen (Nutzer 10.11.: "wo ein anderes Haus steht, kann ich keine Fotos machen" -> 
 - `tools/objekt_rahmen.py` [-] objekt_rahmen.py - GENERISCH: fehlende Pflichtangaben 'rahmen' und 'lod2' eines Objekts ergaenzen (Lernregister 3, 2026-11-04).
+- `tools/rahmen_absolut.py` [-] rahmen_absolut.py - KAMERARAHMEN -> ABSOLUT fuer Tore, die Kamerarahmen-Masse gegen absolute Quellen halten (DOM1-Laser, DGM1, LoD2). Befund TOR80, 04.12.2026. WARUM: die Geometrie
 - `tools/rahmen_aus_lod2.py` [-] rahmen_aus_lod2.py <objekt.json> [--name NAME] [--schreiben] - lod2 {gml,id}, koordinate_utm und rahmen fuer ein Objekt OHNE diese Angaben, ueber das GML-Namensattribut (Lehre Schw
 - `tools/rahmen_lot_foto.py` [-] rahmen_lot_foto.py <objekt> --wolke_voll w.npy --kameras k.json --up lot_fotos.json --wolke_aus w.npy --kameras_aus k.json [--rgb rgb.npy --rgb_aus rgb_crop.npy] [--crop u0,u1,n0,n
 - `tools/schleife_ausrichten.py` [-] schleife_ausrichten.py <objekt> --wolke w.npy --fotos k.json --bilder dir [--foto ip_IMG_6161.jpg] [--runden 4] [--tol 0.003] Aeussere ITERATIVE, KONVERGIERENDE Schleife (Nutzer 8.
