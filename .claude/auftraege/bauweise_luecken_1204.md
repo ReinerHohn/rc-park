@@ -1,0 +1,34 @@
+Du arbeitest im Repo rc-park (eigener git-Worktree). Deutsch, Anrede im Bericht "mein grosser Meister", keine breiten Tabellen.
+
+Quelle: bauweise_bilanz der Kette kette-schwabentor-1204a (modelle/schwabentor-1122/audit/bauweise_bilanz.json, 04.12. 11:12) - BAUWEISE ROT:
+- UNGEMESSEN 5 ("gebaut ohne gueltige gestalt_quelle (Feld fehlt - Messwerkzeug muss es beim Schreiben setzen)"):
+  #114 Rueckwand hinter 16 Oeffnungen (Leibungstiefe 0.20 m), #133 Verdachung f00 z 8.71-9.62, #139 Band f01 z 5.72-6.13, #145 Gesims f02 z 27.71-27.87, #151 Gewaende-Band um Tor-/Bogenoeffnungen
+- KATALOG 3 aus Detektor (Herkunft 'owlv2', ohne Fotomass): #93 2 Fenster f00, #110 Tordurchfahrt f00 (spitz), #111 Tordurchfahrt f01 (spitz)
+  (#130/#131 Uhren = Baukasten, NICHT Teil dieses Auftrags)
+BAUWEISE vorher: 68/78
+Skills laden: `v3-rezept`, `linien-features`, `abnahme`, `tools-pruefen`, `langer-job`. Im Bericht je Zeile "Skill geladen: <name>".
+OBERSTE REGEL (CLAUDE.md): Gestalt nur aus Fotokanten; Wolke/LoD2/DOM1 nur Lage-Veto/Hoehe/Gegenprobe, nie Quelle der Gestalt, auch nicht als Rueckfall.
+"Pruefung ist nicht Bau": ein Feld gestalt_quelle darf NUR gesetzt werden, wenn das Mass wirklich aus Fotokanten kommt (Sweep/foto_suche/foto_mass) - nie nachtraeglich etikettieren.
+
+Wissenssuche "gestalt_quelle UNGEMESSEN linien_bauteile Rueckwand Gewaende-Band owlv2 Tordurchfahrt" (lesen):
+- modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md:6 (Quelle der Gestalt je Bauteil)
+- tools/test_bauweise_ungemessen.py:9 (ehrlich ungemessen: Eintrag OHNE Messung -> kein Feld)
+- tools/portal_profil.py:22, tools/gewaende_vorderseite.py:26, tools/oeffnung_bauart.py:18 (Vorbilder: Messwerkzeug schreibt gestalt_quelle mit)
+- Doku/projekt/wolke-wandbild/oeffnungen.md:93 (Quaderteilung/Gewaende)
+- Bogen-Messung in tools/foto_suche.py (BOGEN_* im Register, Synthetik Bogennische 5/6 <= 1 cm) fuer die spitzen Tordurchfahrten.
+
+## Auftrag
+1. Je Element klaeren (Werkzeug + Codezeile): wird das Mass schon aus Fotokanten gemessen und nur das Feld nicht durchgereicht (dann durchreichen, wie D in test_bauweise_ungemessen),
+   oder gibt es keine Fotomessung (dann Fotomessung generisch anschliessen: linien-Sweep bzw. foto_suche/Bogen, Uebernahme-Regeln wie MIT_FOTO_SUCHE_UEBERNAHME).
+   Phantom-Pruefung zuerst (Foto zeigt das Bauteil wirklich? Vorbilder bestand/beweis_*_phantom_1201.jpg; z. B. Verdachung f00) - Phantom = Beleg + nicht bauen.
+2. Generisch, kein Wert je Bauteil; Test rot -> gruen (echter Fall).
+3. Beleg Kurzkette (job_start.sh, JOB_RAM_MB 5500): "BAUWEISE vorher -> nachher", KEINE neue rote Zone im Bestand-/Endmodell-Tor, Detailbilder der Elemente ansehen und neben bestand/ legen.
+4. `bash tools/schnelltest.sh`, Doku (Versucht-Zeile), baum_erzeugen, wissensbaum_luecken = 0.
+Ausgaben nach /media/oem/rcdaten/tmp/bw_luecken_1204/. VRAM-Summe <= 7000 MiB, RAM 15 GB (anderer Agent rechnet parallel).
+
+## Verbote
+Kein RunPod. Nicht nach main mergen/pushen. Keine Sollwerte lockern, bauweise_bilanz-Regeln nicht aendern. Im Hauptbaum nichts anfassen, nie git stash / git add -A.
+Nicht anfassen: render_kern/gpu_*/Stufen-Parallelisierung (anderer Agent), balkenkopf/ortsteine/fenster_f03 (anderer Agent).
+
+## Bericht
+Fehlerliste zuerst; Skill-geladen-Zeilen; je Element: vorher/nachher + Quelle der Gestalt + Codezeile; "BAUWEISE nachher: x/N" aus der Kurzkette; Bilder; Test rot->gruen woertlich; Zweig + Commits.
