@@ -1,4 +1,4 @@
-# Werkzeuge: test (416)
+# Werkzeuge: test (417)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -219,6 +219,7 @@
 - `tools/test_lose_teile.py` [gen] test_lose_teile.py - feste synthetische Tests (Sekunden, ohne Dateien) fuer den Kontakt-Guard in bauteile.kastenkoerper_aus_wolkenrest und tools/lose_teile.py.
 - `tools/test_lot_wandneigung.py` [-] Test Lot-Runde 22.11.2026: lot_wandneigung (Kippung vs. Anzug, Urteile), kipp_rotvec (echte Kippung im Kasten), lage_bestanden mit Lot, Pruefstand-Vergleich mit Mondkamera.
 - `tools/test_luefter_sofort.sh` [sh] Test der Entscheidung von luefter_sofort.sh (rein, ohne Root/Hardware): Last oder Hitze -> voll, sonst nicht.
+- `tools/test_mass_ziel_vollstaendig.py` [-] test_mass_ziel_vollstaendig.py - Waechter: MASS_ZIEL (tools/bauart_kanten.py) ist VOLLSTAENDIG (04.12.2026).
 - `tools/test_massstab_hoehe_tor.py` [-] test_massstab_hoehe_tor.py - fester synthetischer Test fuer tools/massstab_hoehe_tor.py (MASSSTAB-TOR HOEHE + TRENNREGEL, 25.11.2026). Synthetischer Turm 12 x 12 m, Traufe 36,9 m, 
 - `tools/test_massstab_schild_tor.py` [-] Test tools/massstab_schild_tor.py (30.11.2026, < 1 s, synthetisch): Schild k 0,97, Laser 39 m. A Modell traegt k (Dach 39/0,97 im Rahmen, Bericht mit massstab_quelle Normteil-Schil
 - `tools/test_mess_frische.py` [-] test_mess_frische.py - MESS-ZWISCHENSTAENDE NUR WIEDERVERWENDEN, WENN IHRE EINGABEN GLEICH SIND (Befund UH1, 30.11.2026).

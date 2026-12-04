@@ -690,3 +690,26 @@ Beleg Schwabentor in einer Schattenkopie (`/media/oem/rcdaten/tmp/uebernahme_041
   mit mehreren Fotokanten im Suchfenster. Zweite Ursache von "ra-Probe wirkt kaum" liegt jetzt in der Messung, nicht mehr im Generator (offen).
 - Bild neben Bestand (Bestand = audit/neben_detail_uhr_f00.jpg 02.12., identisch mit nd_basis; nd_fs): Uhr 3 cm kleiner, Passung 96 -> 97 %, kein
   sichtbarer Rueckschritt; Fenster f00_2 Nische rechts breiter wie im Foto.
+
+## Fotowahl je Zielkante + MASS_ZIEL vollstaendig (04.12. vormittags, Agent, Zweig worktree-agent-a0812a4868eecf14c)
+Anlass: Vorbau-Ausladung und Nischen-Bogenscheitel hatten nie ein Mass (Fotowahl je Zone sieht Tiefenkanten nur von innen; Bogen ohne Grundform in MASS_ZIEL).
+- FOTOWAHL JE ZIELKANTE (`tools/fotowahl.py` fotowahl_je_kante, EINE Fotowahl, Waechter test_eine_fotowahl): Tiefen-/Seitenkante (blick != frontal)
+  bevorzugt den Blick von AUSSEN; frontale Kanten nehmen die Zonenwahl (sonst kam ein 75-Grad-Foto in die Nischenkante, +1,01 cm).
+- MASS_ZIEL VOLLSTAENDIG (`tools/bauart_kanten.py`): Bogenscheitel = Kurvenkante, Kreis-Mitte aus dem Kreisausgleich, Vorbau-/Fenster-Kasten; sonst
+  MASS_AUSNAHMEN mit benanntem Grund. Test `tools/test_mass_ziel_vollstaendig.py` (Feldzugriffe der Kantenfunktionen je Element): neu 0, alt 46 Fehler.
+- `tools/foto_suche.py`: Zuordnungsgruppen senkrecht/waagerecht/bogen/kreis; Bogen-Scheitel je Foto per Kreisausgleich (gerade Fuge/Gesims -> Kandidat
+  unzulaessig, neu zuordnen, BOGEN_RUNDEN); Konsens-Mitteltiefe w_mittel NUR zum Messen (w ueberschreiben brach Nische +68 cm); einmal nachmessen an der
+  triangulierten Tiefe; Triangulation ungueltig bei Strahlspanne < TRI_SPANNE_MIN_GRAD oder ausserhalb des Sweeps; Verschiebung je Gruppe <= RAND_M + TOL_M
+  (echt: Sohlen-Gruppe allein f00 z0 +2,35 m); Formklasse-MUSTER: Ziel- und Partnerkante derselben Gruppe nach der Verschiebung <= halber Abstand zur
+  naechsten erwarteten Kante (echt: f01/3 u1 +0,93 m auf der Schrift 'St. Georg', f01/2 Fenster 0,36 -> 0,84 m, Durchfahrt f01 Aussenbreite -0,56 m).
+  Neue Konstanten im Schwellenregister.
+- SYNTHETIK (`tests/synth_foto_suche.py --vorbau-alt`, Log `/media/oem/rcdaten/tmp/seitenkante_0412/synth_neu5.log`, ALT mit tools 569419eb8 synth_alt.log):
+  Vorbau NEU 3/4 (ALT 0/4: +1,22/kein Mass/+2,29/kein Mass), Bogen NEU 5/6 (ALT 0/6 'Bogen ohne Grundform'), Nische 15/15, Tor 5/5 gruen.
+  Rot offen: Vorbau Start seitlich -0,4/Ausladung -0,2 +1,52 cm; Bogen Breite +0,2 +7,67 cm (Lagerfuge 6 cm ueber dem Scheitel + Flanke des breiteren Startbogens).
+- ECHT Schwabentor (Schattenkopie `/media/oem/rcdaten/tmp/seitenkante_0412/`, Bilder fs/fs_*.jpg, Hauptbaum nur gelesen; bitgleich basis = neu0):
+  99 Parameter, 61 gemessen, 46 uebernommen (vor der Muster-Regel). BAUWEISE 63/75 -> 65/75: Uhr f00 + Uhr f01 katalog -> vektor_fotomass.
+  Uhr-Umriss im Bild gut (gruener Kreis auf dem Aussenring), aber Mitte z f00 -23,7 cm / f01 -20,5 cm und d f00 5,062 gegen 4,9816 im Lauf 04.12. nachts (offen).
+  Nische f00/0 z1 (Bogen) 25,9298 Bild ok. Vorbau rechts u1 4,58 -> 4,2767 (trianguliert, 5 Fotos); Ausladung + u0 LINKS 'kein Mass': die 12 Aussenfotos
+  links sehen die Kante nur in 88-230 von 1069 Zeilen (Galerie-Holme, Dach, Fahrleitung) -> offen.
+  Bildbefund FALSCH uebernommen (vor der Muster-Regel): f01/3 u1, f01/3 u0 (Fenster 1 mm breit), f01/2 u1, Durchfahrt f01 aussenmass/breite - jetzt abgelehnt;
+  weiter falsch/zweifelhaft trotz Regel: f00/3 u0/u1 (+9 cm, gruen in der Fenstermitte), f03/4 u0 allein (Schlitz 21 -> 5,5 cm), Vorbau z0/z1 -0,6 m (Parallaxe Dachfirst?).
