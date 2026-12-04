@@ -20,7 +20,9 @@ Erkennung GENERISCH (Feldnamen/Rot-Woerter), keine Liste von Tornamen.
 KENNUNG (stabil, keine Rundung): Typ (Tor-Name ohne Endungswoerter) + Zone ('naechste Zone X', sonst Name vor '@') + Art; Meldungen mit
 Ortsangabe (x4.5y17.5z15.9, 'u -1.93, z 24.23', Dezimalzahlen) werden mit Toleranz tol_m gegen frueher gesehene Kennungen desselben
 Typ/Zone/Art abgeglichen (naechste zuerst, eins zu eins). Gedaechtnis ausserhalb von tools/: <daten>/rot_inventar/<objekt>/kennungen.json.
-KLASSE = Typ + Zone (Ziffern -> '#', wenn die Zone aus dem Meldungsnamen stammt) bzw. Typ + Grund (Dict-Meldungen) - Einheit der Entscheidung (M3).
+KLASSE = Typ + Zone (Ziffern -> '#', wenn die Zone aus dem Meldungsnamen stammt) bzw. Typ + Grund (Dict-Meldungen) bzw. Typ + oberster
+JSON-Schluessel + Urteil (verschachtelte Urteile) - Einheit der Entscheidung (M3). Grenze: Element-Nummern im Namen (ortsteine_e80,
+elemente.json#n) wandern weiter -> solche Eintraege erscheinen je Lauf als 'neue Kennung'; die Klasse (ortsteine_e#) bleibt stabil.
 ZUSTANDSWECHSEL je Kennung gegen den letzten Lauf, der denselben Typ gemessen hat: 'neue Kennung' (= erstmals rot; eine Kennung
 entsteht nur bei Rot), 'wieder rot' (frueher rot, im Vorlauf nicht), 'Klasse waechst' (Anzahl der Klasse groesser; Flaeche wird nur angezeigt - keine belegte Rauschgrenze). Dauerrot bleibt IMMER
 in der Liste, mit Alter in Laeufen (aufeinanderfolgende Laeufe dieses Typs mit Rot).
@@ -40,7 +42,7 @@ rc: 0 = alles Rot hat eine Entscheidung, 3 = Eintraege ohne Entscheidung, 2 = Ei
 Test: tools/test_rot_inventar.py (synthetisch + echter Fall 1129a/1130d/1201h/1204a). Verwandt: tools/befund_status.py, tools/kein_durchlass.py,
   tools/gpu_wache_befund.py (automatischer Befund mit fester ID).
 """
-import argparse, datetime as dt, glob, json, math, os, re, shutil, sys
+import argparse, datetime as dt, glob, json, math, os, re, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 from pfade import ROOT, DATEN, JOB_LOGS, GROSS, objekt_dir
@@ -153,7 +155,7 @@ def aus_json(audit, start_ts):
         try: d = json.load(open(p, encoding="utf-8"))
         except (OSError, ValueError) as e:
             E.append(eintrag(typ_norm(b), f"JSON UNLESBAR: {type(e).__name__} {e}", "json:" + b)); typen.add(typ_norm(b)); frisch.append(b); continue
-        frisch.append(b); typ = typ_norm(b); q = "json:" + b; erkannt = False; n0 = len(E)
+        frisch.append(b); typ = typ_norm(b); q = "json:" + b; erkannt = False
         if isinstance(d, dict):
             oben = [k for k in ROT_FELDER if k in d]
             for k in oben:
