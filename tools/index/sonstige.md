@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (193)
+# Werkzeuge: sonstige (195)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -37,6 +37,7 @@
 - `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
 - `tools/gestalt_quelle.py` [gen] gestalt_quelle.py - QUELLE ALS FELD (29.11.2026, Nutzerentscheid 21:45 "Methode verbessern, nicht Einzelfixes"; Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md Vorschlag 
+- `tools/gewaende_vorderseite.py` [-] gewaende_vorderseite.py - VORDERSEITE (Tiefe w) und Aussenkanten eines Tuer-/Fenstergewaendes aus TRIANGULIERTEN Fotokanten (04.12.2026, KET55, Kettenstufe 'bauplan_gewaende_vorder
 - `tools/grenze.py` [-] grenze.py - GRENZABSTAND eines Tor-Urteils (25.11.2026, Befund "Schwelle an der Grenze": Konsole Breite 0,1499999 gegen 0,15, Torbogen 33 % gegen 40 %, Verwandt/Vorlaeufer: tools/m
 - `tools/handy_kalibrieren.py` [col] handy_kalibrieren.py - Brennweite f (und k1) der Handykamera je Formatgruppe unabhaengig bestimmen, mit Unsicherheit (Register DB).
 - `tools/handy_masken.py` [seg] handy_masken.py - GPU-Masken fuer bewegte/nicht zum Bauwerk gehoerende Dinge in Handyfotos (Personen, Fahrzeuge, Fahrraeder, Marktstaende/Zelte, Kisten). Wie video_masken.py (nicht
@@ -94,6 +95,7 @@
 - `tools/pack_beds.py` [gen] pack_beds.py — viele kleine STL-Teile auf möglichst wenige Druckbetten packen.
 - `tools/pointcloud_overhang.py` [-] pointcloud_overhang.py — ÜBERHÄNGENDE man-made Strukturen (Tunnelausgang-Überdachung/Galerie, Brücke, Vordach) aus der rohen LiDAR-PUNKTWOLKE (LAS/LAZ) erfassen — das, was 2.5D-Ras
 - `tools/polygnn_auswahl.py` [seg] polygnn_auswahl.py - BS63: Zellauswahl durch vortrainiertes PolyGNN (MIT, Munich-Checkpoint) statt Min-Cut. Zellzerlegung wie tools/wolke_mincut.py (Voxel-Vorzeichenvektor, 0,1 m);
+- `tools/portal_profil.py` [-] portal_profil.py - PORTAL MIT PROFIL (Gewaende mit Fase/Stufe, lichte Oeffnung, Sturz) und OEFFNUNGS-VORDERKANTEN aus TRIANGULIERTEN Fotokanten (04.12.2026, Befund TOR55 Tuer f04: 
 - `tools/pose_vertrauen.py` [col] pose_vertrauen.py - Vertrauensmass je registriertem Zusatzfoto (Handyfotos) aus Daten abgeleitet.
 - `tools/pose_vertrauen_gruppen.py` [col] pose_vertrauen_gruppen.py - Posenunsicherheit der Zusatzfotos je Kameragruppe (Register DF, 2026-11-06). Nur Lesen der Eingaben.
 - `tools/quellen_inventar.py` [-] quellen_inventar.py — ERSCHÖPFENDE, ERZWUNGENE Quellen-Inventur für ein Bauwerk.
