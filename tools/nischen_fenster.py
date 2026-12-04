@@ -40,6 +40,7 @@ NACHTRAG 26.11.2026 (Kettenlauf 1122zi2, fenster_form_tor 6 x FALSCH 'gebaut ger
  dahinter (f01 z 2,0-2,7: Fenster 0,25 m; vorher nur zufaellig ueber den rund-Gleichstand verworfen). durchblick_umrisse/in_durchblick.
 """
 import sys, os, json, argparse, shutil, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))         # 04.12.2026: gestalt_quelle (Aufruf mit python -I ohne Skriptordner im Pfad)
 
 SUCH = 0.25          # Suchspanne um eine Kastenkante, Anteil der Zonengroesse (der Erkennerkasten trifft die Kante nur ungefaehr: Schwabentor 5-20 %)
 GLEICH = 0.03        # Formfamilien mit < 3 % weniger Kantenstuetze gelten als gleich gut -> die einfachere bleibt (rund vor stich/korb/spitz)
