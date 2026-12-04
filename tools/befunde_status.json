@@ -697,11 +697,22 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Bestand Tuer f04 (TOR24 nur teilweise): F1 0.58-0.63 vs Bestand 0.73-0.76; Loch 0,92 m breit (Foto ~0,75-0,83 SCHAETZUNG), Portal-Verzahnung/Ohren durch Werkstein-Umriss e5e409309 unter Druckmass geglaettet, Zylinder-Tuer nicht im Stand",
    "erstellt": "2026-12-04T01:54+01:00",
-   "status": "in_arbeit",
-   "beleg": "Bauteil-Runde-Agent 04.12. 02:00 (Messung Tuerbreite aus Fotokanten, generischer Fix, Kurzkette-Beleg)",
+   "status": "offen",
+   "beleg": "3 Agenten 04.12. (KET54 Bisect, KET55 Gewaende-Vorderseite 0,618 Bild schlechter, Rundkoerper-Kappung 0,59-0,62 ohne Bildgewinn): Ziel 0,706 nicht erreicht; Nutzerentscheidung angefragt",
    "verlauf": [
-    "2026-12-04T02:02+01:00 offen->in_arbeit Bauteil-Runde-Agent 04.12. 02:00 (Messung Tuerbreite aus Fotokanten, generischer Fix, Kurzkette-Beleg)"
+    "2026-12-04T02:02+01:00 offen->in_arbeit Bauteil-Runde-Agent 04.12. 02:00 (Messung Tuerbreite aus Fotokanten, generischer Fix, Kurzkette-Beleg)",
+    "2026-12-04T08:31+01:00 in_arbeit->offen 3 Agenten 04.12. (KET54 Bisect, KET55 Gewaende-Vorderseite 0,618 Bild schlechter, Rundkoerper-Kappung 0,59-0,62 ohne Bildgewinn): Ziel 0,706 nicht erreicht; Nutzerentscheidung angefragt"
    ]
+  },
+  {
+   "id": "KET56",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "KURZKETTE blind fuer Wolkenkoerper-Block: in Kopien zeigt modelle/<ziel>/sfm auf sich selbst (stand_huelle.umschreiben_in) -> bauplan_rund_umriss/rund_huelle/hoehen still uebersprungen; Fix F2 in Zweig worktree-agent-a5f4286adbb1326c4 (59b07095d), damit bauplan_hoehen nur 8/10 Linien -> BAUWEISE 61/75 -> 60/74 (hoehen_angleich im Teilbau nicht wiederholbar?)",
+   "erstellt": "2026-12-04T08:31+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
