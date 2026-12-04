@@ -88,10 +88,11 @@
    "objekt": "schwabentor-1122",
    "text": "Treppentürmchen ohne Schlitzfenster (West, fehlt, sicher, 3 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "status": "gebaut",
+   "beleg": "Kette 1204a audit/seiten.jpg Nord: Treppentuermchen mit 3 Schlitzfenstern + Tuer (Ausschnitt modelle/schwabentor-1122/bestand/beweis_bl7_bl19_nord_1204a.jpg; gebaut mit KET51 f836d4c66 Zylinder-Stufe/Schlitze)",
    "verlauf": [
-    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-04T11:50+01:00 in_arbeit->gebaut Kette 1204a audit/seiten.jpg Nord: Treppentuermchen mit 3 Schlitzfenstern + Tuer (Ausschnitt modelle/schwabentor-1122/bestand/beweis_bl7_bl19_nord_1204a.jpg; gebaut mit KET51 f836d4c66 Zylinder-Stufe/Schlitze)"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
@@ -241,10 +242,11 @@
    "objekt": "schwabentor-1122",
    "text": "Gesims unter dem Uhrgeschoss (Nord) als schräger, kräftiger Keil (Nord, zu groß, unsicher)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "status": "gebaut",
+   "beleg": "Kette 1204a audit/seiten.jpg Nord: Gesims unter dem Uhrgeschoss als schmales gerades Band, kein Keil mehr (modelle/schwabentor-1122/bestand/beweis_bl7_bl19_nord_1204a.jpg)",
    "verlauf": [
-    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-04T11:50+01:00 in_arbeit->gebaut Kette 1204a audit/seiten.jpg Nord: Gesims unter dem Uhrgeschoss als schmales gerades Band, kein Keil mehr (modelle/schwabentor-1122/bestand/beweis_bl7_bl19_nord_1204a.jpg)"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
