@@ -134,6 +134,15 @@ def main():
     # H Kurzkette
     kk = open(os.path.join(T, "kurzkette.py")).read()
     pruef("rot_inventar" in kk and "ROT-INVENTAR" in kk, "H kurzkette.py ruft M1 (ROT-INVENTAR im Kurzketten-Ergebnis)")
+    # H2 echter Fall 04.12. 16:54 (kurzkette-1204g ROT): t0 der Kurzkette liegt VOR dem LAUF_START des inneren Laufs (Kopie 30 s)
+    import kurzkette as KK, tempfile, time as _t
+    bp = os.path.join(tempfile.mkdtemp(), "gesamtkette_bericht.json")
+    json.dump({"schritte": [{"stufe": "LAUF_START", "zeit": "2026-12-04 14:40:43"}, {"stufe": "LAUF_START", "zeit": "2026-12-04 16:55:23"}]}, open(bp, "w"))
+    t0 = _t.mktime(_t.strptime("2026-12-04 16:54:39", "%Y-%m-%d %H:%M:%S"))
+    pruef(getattr(KK, "lauf_start_ab", None) and KK.lauf_start_ab(bp, t0) == "2026-12-04 16:55:23",
+          "H2 Kurzkette: LAUF_START des inneren Laufs (16:55:23) statt t0 der Kurzkette (16:54:39), nie ein alter Lauf")
+    try: KK.lauf_start_ab(bp, t0 + 3600); pruef(False, "H2 kein LAUF_START nach t0 -> laut ValueError")
+    except (ValueError, AttributeError): pruef(True, "H2 kein LAUF_START nach t0 -> laut ValueError")
     print(f"test_kette_rot_inventar: {F} Fehler"); return 1 if F else 0
 
 

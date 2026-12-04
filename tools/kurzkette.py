@@ -208,14 +208,25 @@ def bestand_cmd(ctx):
             "--nur_zonen", ",".join(P["zonen"]), "--teilbau", P["bauteil"], "--max_fotos", str(ctx["fotos"])]
 
 
+def lauf_start_ab(bericht, t0):
+    """04.12.2026 (Kurzkette 1204g ROT 'LAUF_START 16:54:39 nicht im Bericht'): t0 ist der Start der KURZKETTE; der innere Kettenlauf schreibt
+    seinen LAUF_START erst nach der Kopie (16:55:23). -> erster LAUF_START mit zeit >= t0 (Sekunde abgerundet). Keiner -> ValueError (laut, nie ein alter Lauf)."""
+    ab = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(t0)))
+    S = json.load(open(bericht)).get("schritte", [])
+    z = sorted(s.get("zeit", "") for s in S if s.get("stufe") == "LAUF_START" and s.get("zeit", "") >= ab)
+    if not z: raise ValueError(f"kein LAUF_START ab {ab} im Bericht {bericht} (innerer Kettenlauf hat nicht begonnen)")
+    return z[0]
+
+
 def rot_inventar_kurz(ziel, audit, daten, aus, t0):
     """04.12.2026 Plan rote Meldungen M2: ROT-SAMMLER (tools/rot_inventar.py, M1) auf den Teilbau dieses Kurzlaufs -> <aus>/rot_inventar.json + Zeile
     'ROT-INVENTAR: N rot, ohne Entscheidung M, Zustandswechsel K'. Gedaechtnis der vollen Laeufe nur lesen (Kurzlauf verstellt deren Laufreihe nicht).
     Rot ohne Entscheidung sperrt hier NICHT (Dauerrot der vollen Laeufe; Entscheidung je Klasse = M3). Fehler -> (None, 'ROT-INVENTAR FEHLER: ...')."""
     try:
         import rot_inventar as RI
-        R = RI.inventar(ziel, lauf=os.path.basename(aus), start=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t0)), audit=audit,
-                        bericht=os.path.join(daten, "gesamtkette_bericht.json"), log=os.path.join(aus, "kurzkette.log"), gedaechtnis="lesen")
+        bericht = os.path.join(daten, "gesamtkette_bericht.json")
+        R = RI.inventar(ziel, lauf=os.path.basename(aus), start=lauf_start_ab(bericht, t0), audit=audit,
+                        bericht=bericht, log=os.path.join(aus, "kurzkette.log"), gedaechtnis="lesen")
         j = os.path.join(aus, "rot_inventar.json"); RI._schreiben(j, R)
         return dict(zeile=R["zeile"], json=j, n_rot=R["n_rot"], n_ohne_entscheidung=R["n_ohne_entscheidung"], n_zustandswechsel=R["n_zustandswechsel"]), None
     except Exception as e: return None, f"ROT-INVENTAR FEHLER: {type(e).__name__}: {e} (tools/rot_inventar.py; rote Meldungen des Kurzlaufs NICHT gesammelt)"
