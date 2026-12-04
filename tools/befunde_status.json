@@ -996,6 +996,26 @@
    ],
    "bis": "2026-12-06",
    "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+  },
+  {
+   "id": "KET81",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "FLIESSBAND 1204i: endmodell_tor + konvergenz abgestuerzt (rc 1) - strace im Fliessband-Schnappschuss: ptrace(PTRACE_TRACEME) nicht zulaessig (yama ptrace_scope=1); neu seit Merge integration-1204b (Fliessband), 1204g ohne ptrace-Fehler; Laufzeit-Gewinn konvergenz/endmodell_tor dadurch nur scheinbar",
+   "erstellt": "2026-12-04T21:52+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR82",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "BESTAND RUECKSCHRITT 1204i neu: oeffnung_bogen_f01 F1 0.516->0.438 (in 1204g nicht rot); Bild audit/neben_details.jpg Zeile 5",
+   "erstellt": "2026-12-04T21:52+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
