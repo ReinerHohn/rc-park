@@ -658,4 +658,35 @@ Uhr-Generator (`tools/bauteile.py` uhren_aus_json, Variante vektor): der sichtba
 baut die Basis kr(npz d_aussen/2) und schneidet die Vektorflaeche G (Randwulst ring(ra - d_min, ra)) auf kr(npz d_aussen/2); bauteile schneidet das
 Ergebnis nochmals mit W_.scheibe(JSON d_aussen). Aussenrand = min(npz d_aussen, JSON d_aussen, 2 ra) - am Schwabentor alle 5,047. Probe ra +0,05 wird
 abgeschnitten, nur die Innenkante des Randwulstes wandert (Daten rr_57b0fa46: 0-2 cm statt 5 cm). Folge: ra-Proben bewegen den Aussenrand nur nach innen;
-EIN Mass (ra) muesste Basis und Schnittscheibe treiben - Generatoraenderung offen (Abnahme noetig).
+EIN Mass (ra) muesste Basis und Schnittscheibe treiben - Generatoraenderung offen (Abnahme noetig). -> erledigt im naechsten Abschnitt.
+
+## Uebernahme foto_suche + Uhr EIN Mass (04.12. nachts, Agent, Zweig worktree-agent-a086117838a3b6cac)
+Anlass: foto_suche mass nur (audit), BAUWEISE stand still (63/75; Uhr f00/f01 'katalog'). Quelle der Gestalt bleibt Fotokanten.
+- UEBERNAHME (`tools/foto_suche.py` uebernahme_pruefen/formklasse/standpunkte/uebernehmen, CLI `--uebernehmen`, Kette `MIT_FOTO_SUCHE_UEBERNAHME=1` +
+  Neubau `bauen_mit_foto_suche`, Standard AUS): nur Urteil 'gemessen', >= 3 Fotos aus >= 3 STANDPUNKTEN je Zielkante (STANDPUNKT_M 1 m, Register B),
+  SE <= rueckrechnung.SE_MAX_M (keine eigene Schwelle), Formklasse (Zielkante hat die Form der Groesse, ist keine Musterkante 'fuge', die Messung liegt
+  nach der Zuordnungs-Verschiebung der Zielkante naeher als jeder anderen erwarteten Kante). Wert + Sicherung `<datei>.vor_foto_suche` (Messstand) +
+  `foto_korrektur` AM ELEMENT (nicht an der Wurzel: Masslisten sind {fid: Fassade}-Dicts). Kreis: d_aussen und vektor/ra sind EIN Mass (anderes Feld
+  abgeleitet). gestalt_quelle 'foto_suche' (neu in gestalt_quelle.FOTO_WERKZEUGE) nur, wenn ALLE Kantenmasse der Bauart (bauart_kanten.MASS_ZIEL)
+  gemessen sind - ein halb gemessenes Fenster zaehlt nicht als Vektor aus Fotomass.
+- UHR EIN MASS (`tools/bauteile.py` uhren_aus_json, `tools/relief_einsatz.py` koerper_uhr/flaeche_raster `ra=`): vektor/ra (ohne Vektor-Masse d_aussen/2)
+  treibt Basis, Randwulst und Schnittscheibe (d = 2 ra); npz-Radius nur noch Rahmen der Zeichenflaeche. Abweichung d_aussen/2 <-> ra > 1 mm steht im Beleg.
+  gestalt_quelle der Massliste geht in den Uhr-Beleg (bauweise vektor).
+- NEBENFUND `bauteil_korrektur.parameter_kandidaten`: eine Fassade mit LISTE verworfener Erkennungen (uhren_auto f01 'verworfen': [Heiligenschein]) fiel
+  ganz aus -> Uhr f01 war nie Parameter fuer foto_suche/Rueckrechnung. Jetzt faellt nur ein verworfenes Element (Flag/Grund) weg.
+- Tests: `tools/test_foto_suche_uebernahme.py` (A-G), `tools/test_uhr_ein_mass.py` (A-E); am Basisstand 837c3a9c4 rot (Logs
+  `/media/oem/rcdaten/tmp/uebernahme_0412/test_*_rot*.txt`).
+Beleg Schwabentor in einer Schattenkopie (`/media/oem/rcdaten/tmp/uebernahme_0412/`, lauf.sh, Log lauf4.log; Hauptbaum nur gelesen):
+- Bitgleich: STL Basis-Code = neuer Code ohne Uebernahme (sha256 36f75bf6...), elemente.json gleich.
+- foto_suche --uebernehmen (18 Parameter): uebernommen Uhr f00 d 5,047 -> 4,9816 / ra 2,5235 -> 2,4908 (10 Fotos, SE 1 mm); Nische f00/0 u0 -2,951 -> -2,9203,
+  u1 -0,821 -> -0,7912, z0 23,522 -> 23,4165; Nische f00/1 u0 1,239 -> 1,286, u1 2,879 -> 3,4012 (Bild IMG_20261128_120709: gruen auf der rechten
+  Nischenkante, Startwert lag innen), z0 23,507 -> 23,5582. Abgelehnt: Durchfahrt f01 u +0,33 / Breite -0,30 (3 Fotos aus 2 Standpunkten, Sekunden-Serie;
+  Bild: Linien nicht auf der Laibung) - ohne Standpunkt-Regel war das im ersten Lauf (lauf3) uebernommen worden.
+  Uhr f01 jetzt Parameter, aber 'kein Mass' (Umriss-Suchfenster +2,505..+3,545 ohne Konsens) - offen.
+- BAUWEISE 63/75 -> 64/75: Uhr f00 katalog -> vektor_fotomass. Fenster f00 nicht: Kastenmasse u0/u1/z0 sind fuer parameter_kandidaten Zone (nie Parameter),
+  nische/z1 (Bogen) hat keine Grundform in MASS_ZIEL -> Element nie vollstaendig (offen, ehrlich).
+- Probe ra +5 cm (rueckrechnung kette, 1 Schritt): STL-Rand 2,5235 -> 2,5736 m (+5,0 cm; vorher am npz-/d_aussen-Schnitt geklemmt). Die Foto-Messung
+  folgt nicht: je_kante umriss -1,2..+0,2 cm, je_richtung -3,1..+1,9 cm, Korrektur +1,9 cm (SE 0,9 cm, nicht konvergiert) - der Rand ist Wulst + Schatten
+  mit mehreren Fotokanten im Suchfenster. Zweite Ursache von "ra-Probe wirkt kaum" liegt jetzt in der Messung, nicht mehr im Generator (offen).
+- Bild neben Bestand (Bestand = audit/neben_detail_uhr_f00.jpg 02.12., identisch mit nd_basis; nd_fs): Uhr 3 cm kleiner, Passung 96 -> 97 %, kein
+  sichtbarer Rueckschritt; Fenster f00_2 Nische rechts breiter wie im Foto.

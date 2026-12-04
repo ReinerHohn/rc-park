@@ -213,37 +213,41 @@ def koerper(npz, tiefe=0.06, faktor=1.0, sockel=0.005, null_felder=(), trend=Fal
     return m
 
 
-def flaeche_raster(Z, sehne=0.01):
+def flaeche_raster(Z, sehne=0.01, ra=None):
     """Erhabene Zeichenflaeche (manifold3d CrossSection, m um die Scheibenmitte, x = +u, y = +z) der RASTER-Variante: Vektorkonturen der Zeichenmaske
     (kontur_xy/kontur_n aus tools/uhren_wandbild.py) + Randwulst an den gemessenen Kreisen (Breite d_min). None ohne Konturen. (29.11.2026 aus koerper_uhr gezogen,
-    damit tools/uhr_variante.py Raster und Vektor mit derselben Druckbar-Pruefung misst.)"""
+    damit tools/uhr_variante.py Raster und Vektor mit derselben Druckbar-Pruefung misst.)
+    ra (04.12.2026, Uhr EIN Mass): Aussenradius aus der Massliste (JSON d_aussen/2) fuer den Randwulst; None = npz d_aussen/2 (alter Aufruf, uhr_variante)."""
     if "kontur_xy" not in Z.files: return None
     from manifold3d import CrossSection as CS, FillRule
     xy = Z["kontur_xy"].astype(np.float64); nn = Z["kontur_n"].astype(int); P = np.split(xy, np.cumsum(nn)[:-1])
-    ra, ri = 0.5 * float(Z["d_aussen"]), 0.5 * float(Z["d_innen"]); dm = float(Z["d_min"])
+    ra, ri = (0.5 * float(Z["d_aussen"]) if ra is None else float(ra)), 0.5 * float(Z["d_innen"]); dm = float(Z["d_min"])
     kr = lambda r: CS.circle(r, max(64, int(np.ceil(np.pi / np.arccos(max(1 - sehne / r, -1.0))))))
     G = CS([p for p in P if len(p) >= 3], FillRule.EvenOdd) + (kr(ra) - kr(ra - dm))
     if bool(Z["wulst_innen"]): G = G + (kr(ri + 0.5 * dm) - kr(max(ri - 0.5 * dm, 0.01)))
     return G
 
 
-def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None):
+def koerper_uhr(npz, tiefe=0.06, flaeche=0.0, sockel=0.005, sehne=0.01, G=None, ra=None):
     """ZIFFERBLATT AUS VEKTORKONTUREN (25.11.2026, Nutzer: Uhr der Kette "verrauscht, ein bisschen verpixelt"). Liest die Konturen aus tools/uhren_wandbild.py
     (kontur_xy/kontur_n: Polygone in m um die Scheibenmitte, Loecher gerade/ungerade) und baut dieselbe Hoehenordnung wie koerper() auf dem Hoehenfeld -
     Ring bis w_ring, Innenfeld bis w_feld, Zeichen + hoch, Randwulst an den gemessenen Kreisen (Breite d_min) - aber als senkrecht extrudierte glatte Flaechen
     statt Zellstufen. Jedes Zeichen steht auf dem Ring bzw. Feld (1 cm eingebunden): nichts schwebt. Kreise mit Sehnenfehler <= 'sehne' (m).
     G (29.11.2026): fertige Zeichenflaeche (CrossSection, m um die Scheibenmitte, x = +u) statt der Konturen - Vektor-Baukasten aus bauteile.zifferblatt_vektor_flaeche.
+    ra (04.12.2026, Uhr EIN Mass - Auftrag Uebernahme foto_suche): Aussenradius aus der Massliste (bauteile.uhren_aus_json: JSON d_aussen/2) treibt Basis UND
+    Randwulst; der npz-Radius ist dann nur noch Rahmen der Zeichenflaeche (Textur). Vorher: Basis kr(npz d/2), Wulst ring(ra - d_min, ra), Scheibe JSON d ->
+    sichtbarer Rand = min(npz d, JSON d, 2 ra), eine Masskorrektur nach oben war wirkungslos (Test tools/test_uhr_ein_mass.py). None = npz (alter Aufruf).
     Rueckgabe manifold3d.Manifold im Fassadenrahmen (a, t, n) oder None (keine Konturen im npz bzw. OHNE_KONTUR=1 -> Aufrufer nimmt koerper())."""
     Z = np.load(npz)
     if G is None and ("kontur_xy" not in Z.files or os.environ.get("OHNE_KONTUR") == "1"): return None
     from manifold3d import Manifold, CrossSection as CS
     a, t, n = Z["a"], Z["t"], Z["n"]; px = float(Z["px"]); S = 0.5 * Z["rel"].shape[0] * px; uc, zc = float(Z["u0"]) + S, float(Z["z0"]) + S
-    ra, ri = 0.5 * float(Z["d_aussen"]), 0.5 * float(Z["d_innen"]); dm = float(Z["d_min"]); ho = float(Z["hoch"])
+    ra, ri = (0.5 * float(Z["d_aussen"]) if ra is None else float(ra)), 0.5 * float(Z["d_innen"]); dm = float(Z["d_min"]); ho = float(Z["hoch"])
     hR = float(Z["w_ring"]) + flaeche + sockel; hF = float(Z["w_feld"]) + flaeche + sockel; e = 0.01
     kr = lambda r: CS.circle(r, max(64, int(np.ceil(np.pi / np.arccos(max(1 - sehne / r, -1.0))))))
     basis = kr(ra).extrude(hR + tiefe).translate((0, 0, -tiefe)) - kr(ri).extrude(hR - hF + 1.0).translate((0, 0, hF))
     # G (29.11.2026): erhabene Zeichenflaeche von aussen (Vektor-Baukasten bauteile.zifferblatt_vektor_flaeche), sonst Raster-Konturen (flaeche_raster)
-    G = flaeche_raster(Z, sehne) if G is None else G + (kr(ra) - kr(ra - dm))
+    G = flaeche_raster(Z, sehne, ra=ra) if G is None else G + (kr(ra) - kr(ra - dm))
     Gr = (G ^ kr(ra)) - kr(ri); Gf = G ^ kr(ri)
     m = basis + Gr.extrude(ho + e).translate((0, 0, hR - e)) + Gf.extrude(ho + e).translate((0, 0, hF - e))
     tl = m.decompose()                                                    # Ring- und Feldteil teilen sich den Innenkreis -> Splitter ohne Volumen (STL nicht sauber) weg

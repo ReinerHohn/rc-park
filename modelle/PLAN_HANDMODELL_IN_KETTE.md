@@ -98,6 +98,11 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
 - P8 Offen (kein Agent, Plattenplatz): Tor-Scheitel/-Breite; Dachknick; Gegenprobe zweites Objekt.
 
 ## Stand (fortschreiben, neueste oben)
+- 04.12. 02:00 · UEBERNAHME foto_suche + UHR EIN MASS (Zweig worktree-agent-a086117838a3b6cac, nicht gemergt): `foto_suche --uebernehmen` /
+  `MIT_FOTO_SUCHE_UEBERNAHME=1` (Standard aus) schreibt ein Mass nur bei 'gemessen', >= 3 Fotos aus >= 3 Standpunkten, SE <= SE_MAX_M, Formklasse; gestalt_quelle
+  nur bei allen Kantenmassen der Bauart. Uhr: vektor/ra treibt Basis+Wulst+Scheibe (bitgleich ohne Massaenderung). Kopie Schwabentor: BAUWEISE 63/75 -> 64/75
+  (Uhr f00 -> vektor_fotomass), Probe ra +5 cm bewegt den STL-Rand +5,0 cm, die Foto-Messung aber nicht (offen). Details
+  `Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md` Abschnitt "Uebernahme foto_suche + Uhr EIN Mass".
 - 04.12. · SCHRITT (2) IN DER SUCHE VOM FOTO AUS (Zweig worktree-agent-af8b79c7d980be6f6, nicht gemergt): `tools/foto_suche.py` holt die erwarteten Kanten
   nur aus `bauart_kanten` (Laibung + Gewaende, Uhr-Umriss + Ringe + Ziffernband), Suchfenster je Kante, fehlende Kante bleibt leer, Fuge/Scheinkante gesperrt.
   Synthetik Tor mit Fuge 0,2 m neben der Laibung ALT +31,9 cm -> NEU <= 0,02 cm (5/5), Nische 15/15. Echt: Durchfahrt falsch 4,870 -> kein Mass (linke

@@ -3084,67 +3084,73 @@
    "klasse": "A",
    "wert": 0.01,
    "beleg": "Rechenraster 1 cm = feines Wandbild (fassade_fein, uhren 1 cm); Ziel Mass <= 1 cm wird unterpixelgenau (Parabel) erreicht",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:DW_M": {
    "klasse": "A",
    "wert": 0.05,
    "beleg": "Tiefenschritt 5 cm: Kantenversatz zwischen Nachbartiefen <= 1 Rasterpixel bei Blickwinkel <= 11 Grad; Feintiefe kommt aus der Triangulation, Sweep nur Kandidat",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:K_SIGMA": {
    "klasse": "A",
    "wert": 3.0,
    "beleg": "3-Sigma-Regel gegen das Rauschen (1,4826 x Median|G| je Foto)",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:TOL_M": {
    "klasse": "B",
    "wert": 0.02,
    "beleg": "Lage-Toleranz einer Kante je Foto 2 cm = Kamera-Lagefehler 0,1 Grad bei 10-12 m (Synthetik R1-Annahme, echte SfM-Reprojektion 1-2 px)",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:LAENGE_MIN": {
    "klasse": "A",
    "wert": 0.5,
    "beleg": "Mehrheit der Kantenlaenge (Konsens-Median ueber die Fotos): Bauteilkante laeuft durch, Fugen/Flecken nicht (wie kante_signiert Mehrheitsregel)",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
+  },
+  "tools/foto_suche.py:STANDPUNKT_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "04.12. Uebernahme: Fotos mit Kamerazentren < 1 m auseinander = ein Standpunkt (Handy-Serie ohne Ortswechsel, SfM-Zentren derselben Serie < 0,3 m). Echt Durchfahrt f01: 3 Fotos derselben Sekunden-Serie (153556/153557/153600) 'gemessen' mit SE 0,8 mm, Linien im Bild nicht auf der Laibung -> V3-Rezept B1 'verschiedene Richtungen' verlangt >= 3 Standpunkte je Zielkante",
+   "wirkung": "nur Uebernahme tools/foto_suche.uebernahme_pruefen (Massliste nur mit --uebernehmen); weniger als 3 Standpunkte -> Mass bleibt (nie lockern)"
   },
   "tools/foto_suche.py:FUGE_MAX_M": {
    "klasse": "B",
    "wert": 0.06,
    "beleg": "04.12. ersetzt DOPPEL_M (rolle aussen/innen entfiel: alle Bausteinkanten erwartet). Fuge = gegenlaeufiger Sprung bis 6 cm neben der Kante in >= 2/3 der Fotos im gleichen Abstand (Mauerfuge 2-4 cm + 2 x TOL_M); Synthetik Tor mit Fuge 0,2 m neben der Laibung: ALT +31,9 cm, NEU <= 0,02 cm",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:VERSCHIEBUNG_GEWICHT": {
    "klasse": "B",
    "wert": 0.1,
    "beleg": "Gleichstand-Gewicht: 1 m gemeinsame Verschiebung kostet wie 10 cm Musterabweichung - bei gleichem Muster gewinnt die naehere Lage (Synthetik 03.12. Start +-0,3..1 m)",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:RAND_M": {
    "klasse": "B",
    "wert": 1.0,
    "beleg": "Zone = Teilkasten + 1 m je Seite/Tiefe: Startmodell der Kette bis 1 m daneben (Auftrag 03.12.: Synthetik 0,3-1 m; echt kette_echt6 Nische f00 0,02-0,7 m)",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:KREIS_ANTEIL_MAX": {
    "klasse": "A",
    "wert": 0.98,
    "beleg": "Rechenbereich: Radius kleiner als die halbe Zonenbreite (Kreis muss in die Zone passen)",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:KREIS_KLASSE_REL": {
    "klasse": "B",
    "wert": 0.03,
    "beleg": "Hough-Klassenbreite 3 % des Radius ~ 2 Grad Gradienten-Richtungsfehler; echt 03.12. Uhr f00 r 2,5 m: 2-px-Klassen gaben Anteil 0,03 (Stimmen verteilt), 3 % fand Ring + Innenring",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/foto_suche.py:KREIS_R_FAKTOR": {
    "klasse": "B",
    "wert": 2.0,
    "beleg": "Radius-Suchbereich r/2..2r um den erwarteten Radius (Bauart-Kreis); echt 03.12.: ohne Untergrenze gewannen 4-cm-Texturkreise",
-   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   },
   "tools/kante_signiert.py:SAUM_FAKTOR": {
    "klasse": "B",
