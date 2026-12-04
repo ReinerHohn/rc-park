@@ -15,6 +15,7 @@ Zeilen fuer das Log: 'V3-ABWEICHUNG <seite> <art>: ...' je Fleck, 'WOLKENPASSUNG
 Aufruf: tools/py tools/v3_vergleich.py --bezug modelle/stl/schwab_v3_1-87.stl --kette modelle/stl/schwabentor-1122_1-87.stl \
           [--wolke <punkte_modell_*.npy in m>] [--massstab 87] --aus <ordner>
 Test: tools/test_v3_vergleich.py
+Verwandt: tools/hand_vergleich.py (V3-Bauweise), tools/rueckprojektion.py, Skill lauf-auswerten Schritt 1b.
 """
 import argparse, json, os, sys
 import numpy as np
