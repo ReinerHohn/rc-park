@@ -5,3 +5,6 @@ modelle/LOG_*.md merge=union
 modelle/LOGBUCH_*.md merge=union
 modelle/*/konvergenz.jsonl merge=union
 modelle/*/masstabelle.json merge=jsontabelle
+# 04.12.2026: Befund-Status + Schwellen-Register (parallele Agentenzweige; Konflikte bisher je Merge von Hand)
+tools/befunde_status.json merge=jsontabelle
+tools/schwellen_register.json merge=jsontabelle
