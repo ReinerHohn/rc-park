@@ -55,6 +55,8 @@ FOTO_WERKZEUGE = {
     "durchfahrt_innen_fotos":"Innenform einer Tordurchfahrt (flache Decke/Gewoelbe, Stirntiefe) aus waagrechtem Ebenen-Sweep der Fotos, die hineinsehen (30.11.2026)",
 }
 ROLLEN_OHNE_GESTALT = {"vorgang", "bericht", "nicht_gebaut", "veto", "basis"}   # vorgang = Drucktechnik (hohl, entlueften, Splitter), bericht = keine Geometrie,
+DRUCK_VORGAENGE = ("bauteile.aushoehlen", "bauteile.entlueften", "Generator (decompose")   # TOR78 04.12.2026: Herkunftstexte der Drucktechnik - Belege damit tragen rolle 'vorgang'
+# (tools/test_gestalt_vorgang_beleg.py prueft jeden Generator); keine Bauwerksgestalt, darum keine gestalt_quelle noetig.
 # basis = Grundkoerper (LoD2-Grundriss + Wand bis Traufe): wird gebaut (sonst gaebe es kein Modell), ist aber im Quellen-Waechter ROT, bis ein Fotokanten-Grundriss existiert
 _NICHT = {}   # schritt -> [eintraege]
 _VETO = {}    # schritt -> [eintraege]

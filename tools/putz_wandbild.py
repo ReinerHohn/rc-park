@@ -256,6 +256,47 @@ def kanten_wand(ebenen_json, Z, parallel=0.95, abstand=1.0, mit_ref=False):
     return np.c_[K, R]
 
 
+def kanten_fotos(ebenen_json, Z, parallel=0.95, abstand=1.0):
+    """TOR78 (04.12.2026): Namen der Fotos, deren triangulierte Kanten (Referenzfoto sweep.npz 'ref' -> 'fotos') im Relief-Feld Z liegen - die Fotos, auf denen
+    ein Urteil von relief_kanten_beleg/relief_kantenglatt/relief_vorbau_flach beruht (fuer gestalt_quelle.messung). [] ohne Ebene/ohne 'fotos' im Sweep."""
+    try: return _kanten_fotos(ebenen_json, Z, parallel, abstand)
+    except Exception as e:                                                # nie den Bau abbrechen; ohne Fotoliste bleibt der Beleg ungemessen (rot, sichtbar)
+        print(f"    kanten_fotos: FEHLER {type(e).__name__}: {str(e)[:120]} - Beleg ohne gestalt_quelle", flush=True); return []
+
+
+def _kanten_fotos(ebenen_json, Z, parallel, abstand):
+    K = kanten_wand(ebenen_json, Z, parallel, abstand, mit_ref=True)
+    if K is None or not len(K): return []
+    try: E = json.load(open(ebenen_json))["ebenen"]
+    except Exception: return []
+    a = np.asarray(Z["a"], float)[:2]; nw = np.asarray(Z["n"], float)[:2]; best = None
+    for e in E:                                                            # dieselbe Ebenenwahl wie kanten_wand
+        if e.get("art") != "wand" or np.asarray(e["n"], float) @ nw < parallel: continue
+        ab = abs((np.asarray(e["o"], float) + float(e.get("w", 0.0)) * np.asarray(e["n"], float) - a) @ nw)
+        if ab <= abstand and (best is None or ab < best[0]): best = (ab, e)
+    sw = best[1].get("sweep") or os.path.join(os.path.dirname(ebenen_json), best[1]["id"], "sweep.npz")
+    try: FN = [str(x) for x in np.load(sw)["fotos"]]
+    except Exception: return []
+    H, W = np.asarray(Z["rel"]).shape; px = float(Z["px"]); u0, z0 = float(Z["u0"]), float(Z["z0"])
+    im = (K[:, 0] >= u0) & (K[:, 0] <= u0 + W * px) & (K[:, 1] >= z0) & (K[:, 1] <= z0 + H * px) & (K[:, 3] >= 0)
+    return sorted({FN[int(r)] for r in np.unique(K[im, 3]) if 0 <= int(r) < len(FN)})
+
+
+def wandbild_fotos(Z, ffn, parallel=0.95, abstand=1.0):
+    """TOR78: Einzelfotos (fassade_fein/ortho_<fid>_einzeln/*.png) der zu Z passenden Fassade - die Fotos der Putzkarte (glatt_karte; jede Putzzelle von >= min_fotos gesehen)."""
+    try: FF = json.load(open(os.path.join(ffn, "fassaden.json")))["fassaden"]
+    except Exception: return []
+    a = np.asarray(Z["a"], float)[:2]; t = np.asarray(Z["t"], float)[:2]; nw = np.asarray(Z["n"], float)[:2]; W = np.asarray(Z["rel"]).shape[1]; px = float(Z["px"])
+    xy = a[None, :] + (float(Z["u0"]) + (np.arange(W) + 0.5) * px)[:, None] * t[None, :]; best = None
+    for F in FF:                                                           # dieselbe Fassadenwahl wie putz_auf_relief
+        n = np.asarray(F["n"], float)
+        if n @ nw < parallel: continue
+        ab = float(np.median(np.abs((xy - np.asarray(F["o"], float)) @ n)))
+        if ab <= abstand and (best is None or ab < best[0]): best = (ab, F)
+    if best is None: return []
+    return [os.path.splitext(os.path.basename(p))[0] for p in sorted(glob.glob(os.path.join(ffn, f"ortho_{best[1]['id']}_einzeln", "*.png")))]
+
+
 def kanten_vorbau(ebenen_json, Z, parallel=0.95, abstand=1.0):
     """Triangulierte Fotokanten der VORBAU-Ebenen (ebenen.json art 'vorbau'/'seite', gleiche Fassade wie die zu Z passende Wandebene) im Relief-Raster Z: (u, z, w).
     Sie liegen an der wahren (u, z) der Galerie-/Vordachteile; ein Reliefkoerper genau dort ist das Abbild des Vorbaus (Netz/Wolke) und kein Wandrelief. None ohne Ebene."""

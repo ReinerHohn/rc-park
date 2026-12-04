@@ -61,7 +61,7 @@ if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss 
     if belege and os.environ.get("OHNE_HOHL") != "1":        # 16.11.2026 Nutzer: Fenster muessen echte Loecher sein -> Gebaeude hohl, erkannte Fenster durchgebrochen
         from bauteile import aushoehlen
         koerper, n_offen, v_hohl = aushoehlen(koerper, d=float(os.environ.get("WAND_MM", "1.2")) * float(os.environ.get("SCALE", "87")) / 1000.0)
-        beleg("wand", "Gebaeude hohl, %d Fenster durchgebrochen" % n_offen, "bauteile.aushoehlen auf den automatisch erkannten Fenstern", hinweis="Wandstaerke 1,2 mm im Druck (WAND_MM, duennste druckstabile Wand), Innenraum ohne Decken und Zwischenwaende")
+        beleg("wand", "Gebaeude hohl, %d Fenster durchgebrochen" % n_offen, "bauteile.aushoehlen auf den automatisch erkannten Fenstern", hinweis="Wandstaerke 1,2 mm im Druck (WAND_MM, duennste druckstabile Wand), Innenraum ohne Decken und Zwischenwaende", rolle="vorgang")
     if BF and os.environ.get("OHNE_BAUTEILE") != "1":   # 17.11.2026 Runde 2: Saeulen, Vorhangbogenfenster, Balkon (tools/bauteile.py saeule / vorhangbogen_fenster / balkon), alle NACH dem Aushoehlen
         from bauteile import saeule, balkon, vorhangbogen_fenster, figur, baldachin
         if SCH is not None: koerper = koerper + SCH
@@ -131,7 +131,7 @@ if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss 
     tl_ = koerper.decompose()                       # 17.11.2026 Runde 3: Null-Volumen-Splitter (10 Dreiecke an einer Konsolrippe, 0,0 m3) entfernen; echte schwebende Teile (Volumen) bleiben und fallen in der Pruefung auf
     if len(tl_) > 1:
         weg_ = [t_ for t_ in tl_ if t_.volume() < 1e-5]
-        if weg_: koerper = M.batch_boolean([t_ for t_ in tl_ if t_.volume() >= 1e-5], __import__("manifold3d").OpType.Add); beleg("wand", "%d Null-Volumen-Splitter entfernt" % len(weg_), "Generator (decompose, Volumen < 1e-5 m3)")
+        if weg_: koerper = M.batch_boolean([t_ for t_ in tl_ if t_.volume() >= 1e-5], __import__("manifold3d").OpType.Add); beleg("wand", "%d Null-Volumen-Splitter entfernt" % len(weg_), "Generator (decompose, Volumen < 1e-5 m3)", rolle="vorgang")
     cu, cv = haupt.mean(0); model = koerper.scale((K, K, K))   # 15.11.2026: NICHT zentrieren - STL bleibt im Rahmen (objekt.json rahmen); die Fotowerkzeuge (zentrierung 'achse') erwarten STL = Rahmen, sonst liegt das Modell um (cu, cv) neben Kameras/Wolke
 else:
     H = 10.0                               # Gesamthoehe (m) - Quelle in masstabelle.json
