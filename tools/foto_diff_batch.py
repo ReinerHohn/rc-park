@@ -57,7 +57,7 @@ def _mit_wiederholung(fn, argv_, modus, tor=None, deckel_mb=None, n_allein=2, pa
         with tor: return fn(argv_), None
     except BaseException as ex:
         if not _ist_oom(ex): raise
-        grund = str(ex).splitlines()[0][:100]
+        grund = (str(ex).splitlines() or [type(ex).__name__])[0][:100]
     print(f"HINWEIS foto_diff_batch: {nr} CUDA-OOM im geteilten Lauf ({grund}) -> allein wiederholt (VRAM-Deckel {deckel_mb or 0:.0f} MiB)", flush=True)
     for i in range(n_allein):
         def einmal():
@@ -65,7 +65,7 @@ def _mit_wiederholung(fn, argv_, modus, tor=None, deckel_mb=None, n_allein=2, pa
         try: return tor.exklusiv(einmal), f"allein nach OOM (Versuch {i + 1})"
         except BaseException as ex:
             if not _ist_oom(ex): raise
-            grund = str(ex).splitlines()[0][:100]
+            grund = (str(ex).splitlines() or [type(ex).__name__])[0][:100]
         _leeren()
         if i < n_allein - 1: time.sleep(pause)
     print(f"FEHLER foto_diff_batch: {nr} CUDA-OOM auch ALLEIN ({n_allein}x) unter VRAM-Deckel {deckel_mb or 0:.0f} MiB - Buchung (JOB_GPU_MB/RCPARK_GPU_MB) "
