@@ -10,7 +10,7 @@ A. Jedes Feld, das eine Kantenfunktion (bauart_kanten.QUELLEN) aus einem VOLLEN 
 B. Jeder MASS_ZIEL-Eintrag liefert in foto_suche.erwartete_kanten mindestens eine Zielkante (Grundform der Suche) - Bogenscheitel rund UND gerade.
 C. Ausnahmen/Ziele ohne Feld in einem Baustein = toter Eintrag -> rot.
 Alter Stand (569419eb8): A rot (nische/z1 ohne Grundform, uhr u/z, vorbau u0.., MASS_AUSNAHMEN fehlt)."""
-import os, sys, json, tempfile, shutil
+import os, sys, json, shutil
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 if HIER not in sys.path: sys.path.insert(0, HIER)
@@ -91,7 +91,8 @@ def main():
     pruefe("ausladung" in G["vorbau"] and "d_innen" in G["uhr"], "Varianten-Felder (vorbau ausladung ohne kanten_mass, uhr d_innen ohne vektor) aufgezeichnet")
     print("B. jeder MASS_ZIEL-Eintrag hat in foto_suche eine Zielkante (Grundform)")
     import foto_suche as FS
-    tmp = tempfile.mkdtemp(prefix="test_mass_ziel_")
+    import pfade as PF
+    tmp = PF.temp_ordner("test_mass_ziel_")
     try:
         for datei, feld, sl, _ in QUELLEN:
             if sl in getattr(BA, "BAUART_AUSNAHMEN", {}): continue
