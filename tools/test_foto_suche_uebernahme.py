@@ -41,6 +41,12 @@ def uhr_prot(pfad="f00/uhren/0/d_aussen", groesse="durchmesser", r=2.4908, wert=
                 erwartet=E, kanten=K, zuordnung=dict(kreis=dict(verschiebung=[-0.03, -0.25])), bild="/x/fs_uhr.jpg", kamera_C=dict(KC))
 
 
+def uhr_mitte_prot(achse, wert):
+    """04.12.2026: Kreismitte u/z ist ein eigenes Kantenmass der Uhr (MASS_ZIEL mitte_u/mitte_z) - ohne sie ist die Uhr nicht vollstaendig gemessen."""
+    p = uhr_prot(pfad=f"f00/uhren/0/{achse}", groesse=f"mitte_{achse}", wert=wert, se=0.002)
+    p.update(id=f"fs_uhr_{achse}", wert_vorher=0.143 if achse == "u" else 32.262); return p
+
+
 def nische_prot(seite="links", lage=-2.9203, n=12, se=0.0029):
     nm = f"nische:umriss:{seite}"; feld = "u0" if seite == "links" else "u1"
     E = [dict(name="nische:umriss:links", art="senkrecht", lage=-2.951, kantenart="umriss", ziel=seite == "links"),
@@ -88,7 +94,12 @@ def main():
     # B Uebernahme
     d = temp_ordner("test_fs_uebernahme_"); Ju0, Jf0 = masslisten(d)
     zwei = nische_prot("rechts", lage=-0.7912, n=2)
-    erg = [uhr_prot(), nische_prot("links"), copy.deepcopy(zwei)]
+    dv = temp_ordner("test_fs_uebernahme_ohne_mitte_"); masslisten(dv)
+    UBv = FS.uebernehmen(dv, [uhr_prot()], zeit="2026-12-04 11:00:00")
+    ev = [e for e in UBv["elemente"] if e["element"] == "f00/uhren/0"]
+    pruef(ev and not ev[0]["gestalt_quelle"] and "fehlt: u, z" in ev[0]["grund"],
+          f"B0 Uhr nur mit d_aussen/ra (ohne Mitte u/z, MASS_ZIEL 04.12.) -> KEINE gestalt_quelle ({ev[0]['grund'] if ev else None})")
+    erg = [uhr_prot(), uhr_mitte_prot("u", 0.1405), uhr_mitte_prot("z", 32.2475), nische_prot("links"), copy.deepcopy(zwei)]
     UB = FS.uebernehmen(d, erg, zeit="2026-12-04 12:00:00")
     Ju = json.load(open(os.path.join(d, "audit", "uhren_auto.json"))); Jf = json.load(open(os.path.join(d, "audit", "fenster_auto.json")))
     U = Ju["f00"]["uhren"][0]; Fe = Jf["f00"]["fenster"][0]
@@ -96,17 +107,19 @@ def main():
     sich = json.load(open(os.path.join(d, "audit", "uhren_auto.json.vor_foto_suche")))
     pruef(sich == Ju0, "B Sicherung uhren_auto.json.vor_foto_suche = Messstand")
     fk = U.get("foto_korrektur") or []
+    fk = [k for k in fk if k["pfad"] in ("f00/uhren/0/d_aussen", "f00/uhren/0/vektor/ra")]
+    pruef(U["u"] == 0.1405 and U["z"] == 32.2475, f"B Uhr-Mitte u {U['u']} z {U['z']} uebernommen")
     pruef(len(fk) == 2 and fk[0]["quelle"] == "foto_suche" and fk[0]["se_m"] == 0.001 and fk[0]["n_fotos"] == 10 and len(fk[0]["fotos"]) == 10 and fk[0]["zeit"]
           and fk[1].get("abgeleitet_aus") == "f00/uhren/0/d_aussen" and fk[1]["pfad"] == "f00/uhren/0/vektor/ra",
           f"B foto_korrektur am Element: {[(k['pfad'], k.get('abgeleitet_aus')) for k in fk]}")
     ok, gr = GQ.gueltig(U.get("gestalt_quelle"))
     pruef(ok and U["gestalt_quelle"]["werkzeug"] == "foto_suche" and U["gestalt_quelle"]["n_fotos"] == 10, f"B gestalt_quelle Uhr gueltig: {gr}")
-    rest = copy.deepcopy(U); [rest.pop(k) for k in ("foto_korrektur", "gestalt_quelle")]; rest["d_aussen"] = 5.047; rest["vektor"]["ra"] = 2.5235
+    rest = copy.deepcopy(U); [rest.pop(k) for k in ("foto_korrektur", "gestalt_quelle")]; rest["d_aussen"] = 5.047; rest["vektor"]["ra"] = 2.5235; rest["u"] = 0.143; rest["z"] = 32.262
     pruef(rest == Ju0["f00"]["uhren"][0], "B sonst nichts an der Uhr geaendert (nur die Zahl, KET52)")
     pruef(Fe["nische"]["u0"] == -2.9203 and Fe["nische"]["u1"] == -0.821 and "gestalt_quelle" not in Fe, f"B Fenster: nische/u0 uebernommen, u1 (2 Fotos) nicht, keine gestalt_quelle")
     ef = [e for e in UB["elemente"] if e["element"] == "f00/fenster/0"]
     pruef(ef and not ef[0]["gestalt_quelle"] and all(x in ef[0]["grund"] for x in ("u0", "z0", "nische/z1", "nische/u1")), f"B Fenster unvollstaendig: {ef[0]['grund'] if ef else None}")
-    pruef(UB["n_elemente"] == 1 and UB["n_werte"] == 3, f"B Bericht: {UB['n_werte']} Werte (d, ra abgeleitet, nische/u0), {UB['n_elemente']} Element mit gestalt_quelle")
+    pruef(UB["n_elemente"] == 1 and UB["n_werte"] == 5, f"B Bericht: {UB['n_werte']} Werte (d, ra abgeleitet, u, z, nische/u0), {UB['n_elemente']} Element mit gestalt_quelle")
     # C bauweise
     bel = dict(seite="wand", element="Uhr f00 (Durchmesser 4.98 m): Zifferblatt VEKTOR-Baukasten mit Fotomassen", quelle="tools/uhren_wandbild.py")
     pruef(BB.klasse(dict(bel, gestalt_quelle=U["gestalt_quelle"]))[0] == "vektor_fotomass" and BB.klasse(bel)[0] == "katalog", "C bauweise: mit gestalt_quelle vektor_fotomass, ohne katalog")

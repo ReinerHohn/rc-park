@@ -19,6 +19,15 @@ import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HIER)
 for p in (HIER, os.path.join(ROOT, "tools")):
     if p not in sys.path: sys.path.insert(0, p)
+
+
+def _alt_pfad():
+    """ALT-Vergleich: SYNTH_TOOLS = tools eines frueheren Stands (git archive); vor dem ersten 'import foto_suche' nach vorn (synth_szene setzt zur Laufzeit
+    die aktuellen tools nach vorn). Welt/Fotos bleiben dieselben."""
+    t = os.environ.get("SYNTH_TOOLS")
+    if t:
+        while t in sys.path: sys.path.remove(t)
+        sys.path.insert(0, t)
 import synth_szene as S
 
 Z0 = 10.0
@@ -173,9 +182,175 @@ def main_tor(a):
     return rot, zeilen
 
 
+# ================================================================================================ Vorbau mit Ausladung (04.12.2026, Fotowahl je Zielkante)
+# Echt 04.12. (foto_suche echt4, Schwabentor f00 Vorbau 8,4 m breit, Ausladung 1,3 m): Fotowahl fuer die GANZE Zone -> die rechte Ecke hatte nur Fotos
+# von innen (-20..-57 Grad), Tiefe nicht trianguliert ('Tiefe aus dem Sweep') -> Ausladung kein Mass, obwohl je Seite 32/43 Schraegsichten von aussen
+# existieren. Welt: Mauerwerkswand bei Z0, Vorbau 3,0 x 2,5 m, Ausladung 1,0 m (Putz, Flaechen je Lichtrichtung verschieden hell). 13 Fotos frontal
+# eng beieinander (X -1,2..+1,2 m, 9 m vor dem Vorbau: fuer jede Ecke nur Blicke von INNEN, wie echt) + je Seite 3 Schraegsichten von AUSSEN (45/55/65 Grad,
+# 7 m von der Ecke). n_fotos 12 (wie die Kette): die Wahl fuer die ganze Zone nimmt die 12 frontalen (beste Aufloesung, frontal), die Wahl je Kante die
+# Aussensichten der Ecke. Startmodell (Massliste vorbauten_auto): Ausladung um e falsch, Vorbau um d seitlich verschoben.
+V_U, V_Z0, V_Z1, V_AUS = 1.5, 0.5, 3.0, 1.0
+V_ZIEL = (0.0, 1.75, Z0 - 0.5)
+V_FRONTAL = tuple(np.linspace(-1.2, 1.2, 13))
+V_SCHRAEG_GRAD = (45.0, 55.0, 65.0)
+V_SCHRAEG_M = 7.0
+
+
+def szene_vorbau():
+    P = S.mit_textur([S.poly([(-8, -0.5, Z0), (8, -0.5, Z0), (8, 6, Z0), (-8, 6, Z0)], 165, "wand")])
+    P += S.quader_offen(-V_U, V_U, V_Z0, V_Z1, Z0 - V_AUS, Z0, 190, "vorbau", ohne=("hinten",))
+    return P
+
+
+def satz_vorbau(seed0=200):
+    fp = szene_vorbau(); out = []
+    for i, X in enumerate(V_FRONTAL):
+        k = S.Kamera(C=(X, 1.5, 0.0), ziel=V_ZIEL); out.append((f"v{i:02d}", k, S.foto_entzerrt(fp, k, seed=seed0 + i, pose_grad=0.1)))
+    for s, sn in ((-1, "L"), (1, "R")):
+        ecke = np.array([s * V_U, 1.75, Z0 - V_AUS])
+        for j, g in enumerate(V_SCHRAEG_GRAD):
+            a = np.radians(g); C = ecke + V_SCHRAEG_M * np.array([s * np.sin(a), 0.0, -np.cos(a)]); C[1] = 1.5
+            k = S.Kamera(C=tuple(C), ziel=tuple(ecke + np.array([0.0, 0.0, 0.5])))
+            out.append((f"aussen{sn}{int(g)}", k, S.foto_entzerrt(fp, k, seed=seed0 + 50 + 10 * (s > 0) + j, pose_grad=0.1)))
+    return fp, out
+
+
+def vorbau_massliste(d, e):
+    return {"f00": dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], gruppen=[dict(u0=-V_U + d, u1=V_U + d, z0=V_Z0, z1=V_Z1, ausladung=V_AUS + e)])}
+
+
+def zone_aus(E, kasten):
+    import fotowahl as FW, foto_suche as FS
+    R = FS.RAND_M; ws = [x for q in E for x in (q.get("w_alt") or [q.get("w")]) if x is not None]
+    return FW.zone_achsen((0.0, 0.0, Z0), (1, 0, 0), (0, 1, 0), (0, 0, -1), kasten[0] - R, kasten[1] + R, kasten[2] - R, kasten[3] + R,
+                          min([-R] + [w - R for w in ws]), max([R] + [w + R for w in ws]))
+
+
+def neu_vorbau(fotos, d, e, tmp, je_kante=True, n_fotos=12):
+    """Ausladung vom Foto aus (MASS_ZIEL vorbau/ausladung = Tiefe beider Seitenkanten). je_kante False = alter Weg (eine Fotowahl fuer die ganze Zone)."""
+    _alt_pfad()
+    import foto_suche as FS
+    J = vorbau_massliste(d, e); os.makedirs(tmp, exist_ok=True); json.dump(J, open(os.path.join(tmp, "vorbauten_auto.json"), "w"))
+    E, kasten, rechner = FS.erwartete_kanten(J, "audit/vorbauten_auto.json", "f00/gruppen/0/ausladung", "ausladung", audit_dir=tmp)
+    if E is None: return None, dict(grund="keine erwarteten Kanten (bauart_kanten)"), None
+    zone = zone_aus(E, kasten)
+    kams = {n: fw_kam(n, k) for n, k, _ in fotos}; bilder = {n: np.asarray(g, np.float32) for n, _, g in fotos}
+    import inspect
+    kw = dict(je_kante=je_kante) if "je_kante" in inspect.signature(FS.suche).parameters else {}     # alter Stand (SYNTH_TOOLS) kennt nur die Zone
+    out = FS.suche(zone, kams, bilder.get, E, n_fotos=n_fotos, **kw)
+    w = rechner(out.get("kanten") or {}) if out.get("kanten") else None
+    return (None if w is None else w["wert"]), out, w
+
+
+# ================================================================================================ Rundbogen-Nische: Scheitel (04.12.2026, MASS_ZIEL nische/z1)
+# Echt 04.12. (lauf4): fenster f00 nische/z1 'kein Mass' - der Bogenscheitel hatte keine Grundform (Boegen lieferten keine), Element nie vollstaendig.
+# Welt: Mauerwerkswand, Rundbogennische 2,0 m breit (Kaempfer 1,4, Scheitel 2,4 m), 0,07 m tief, darin ein Rundbogenfenster 0,66 m (Laibung 0,35, Glas
+# dunkel, Scheitel 1,83 m). Startmodell: Nische um (du, dz) verschoben bzw. 0,2 m zu breit (Bogenradius falsch).
+B_U0, B_BREITE, B_K, B_T = -1.0, 2.0, 1.4, 0.07
+B_SCHEITEL = B_K + 0.5 * B_BREITE
+B_F = dict(u0=-0.33, u1=0.33, z0=0.4, k=1.5)
+
+
+def _bogen_pts(x0, x1, k, z, n=24, a0=0.0, a1=np.pi):
+    r = 0.5 * (x1 - x0); c = 0.5 * (x0 + x1)
+    return [(c + r * np.cos(a), k + r * np.sin(a), z) for a in np.linspace(a0, a1, n + 1)]
+
+
+def szene_bogen():
+    x0, x1 = B_U0, B_U0 + B_BREITE; zr = Z0 + B_T
+    P = S.mit_textur(S.wand_mit_loch(-6.0, 6.0, -1.0, 5.0, Z0, (x0, x1, 0.0, B_K), 170, "wand", n_bogen=24))
+    f0, f1 = B_F["u0"], B_F["u1"]; fk = B_F["k"]
+    P += S.wand_mit_loch(x0, x1, 0.0, B_SCHEITEL, zr, (f0, f1, B_F["z0"], fk), 190, "nische", n_bogen=24)
+    P += S.quader_offen(x0, x1, 0.0, B_K, Z0, zr, 160, "nische", ohne=("vorn", "hinten", "oben"))
+    A = _bogen_pts(x0, x1, B_K, 0.0)
+    for (ua, za, _), (ub, zb, _) in zip(A[:-1], A[1:]):
+        P.append(S.poly([(ua, za, Z0), (ub, zb, Z0), (ub, zb, zr), (ua, za, zr)], 150, "nische"))
+    P += S.quader_offen(f0, f1, B_F["z0"], fk, zr, zr + 0.35, 140, "laibung", ohne=("vorn", "hinten", "oben"))
+    A = _bogen_pts(f0, f1, fk, 0.0)
+    for (ua, za, _), (ub, zb, _) in zip(A[:-1], A[1:]):
+        P.append(S.poly([(ua, za, zr), (ub, zb, zr), (ub, zb, zr + 0.35), (ua, za, zr + 0.35)], 140, "laibung"))
+    P.append(S.poly([(f0 - 0.2, B_F["z0"] - 0.2, zr + 0.42), (f1 + 0.2, B_F["z0"] - 0.2, zr + 0.42), (f1 + 0.2, fk + 0.6, zr + 0.42), (f0 - 0.2, fk + 0.6, zr + 0.42)], 50, "glas"))
+    return P
+
+
+B_HOEHE = (0.0, 1.6, 0.6, 2.4, 0.2, 1.2, 2.0, 0.8, 1.8)    # Standpunkte verschieden hoch/weit (echt: Strasse, Treppe, Fenster gegenueber)
+B_ABSTAND = (0.0, 2.0, -1.5, 1.0, -2.0, 0.5, 1.5, -1.0, 2.5)
+
+
+def satz_bogen(seed0=300):
+    fp = szene_bogen(); out = []
+    for i, X in enumerate(STAENDE):
+        k = S.Kamera(C=(X, B_HOEHE[i], B_ABSTAND[i]), ziel=(0.0, 1.6, Z0)); out.append((f"b{i}", k, S.foto_entzerrt(fp, k, seed=seed0 + i, pose_grad=0.1)))
+    return fp, out
+
+
+def bogen_massliste(du, dz, db=0.0):
+    x0, x1 = B_U0 + du - 0.5 * db, B_U0 + B_BREITE + du + 0.5 * db; f0, f1 = B_F["u0"] + du, B_F["u1"] + du; fs = B_F["k"] + 0.5 * (f1 - f0) + dz
+    N = dict(u0=x0, u1=x1, z0=0.0, z1=B_SCHEITEL + dz, tiefe=B_T, bogen=dict(form="rund", kaempfer=B_K + dz, scheitel=B_SCHEITEL + dz))
+    Fe = dict(u0=f0, u1=f1, z0=B_F["z0"], z1=fs, tiefe=0.35, bogen=dict(form="rund", kaempfer=B_F["k"] + dz, scheitel=fs), nische=N)
+    return {"f00": dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], fenster=[Fe])}
+
+
+def neu_bogen(fotos, du, dz, db, tmp, pfad="f00/fenster/0/nische/z1"):
+    _alt_pfad()
+    import foto_suche as FS
+    J = bogen_massliste(du, dz, db); os.makedirs(tmp, exist_ok=True); json.dump(J, open(os.path.join(tmp, "fenster_auto.json"), "w"))
+    E, kasten, rechner = FS.erwartete_kanten(J, "audit/fenster_auto.json", pfad, "hoehenlage", audit_dir=tmp)
+    if E is None: return None, dict(grund="keine erwarteten Kanten (bauart_kanten: Bogen ohne Grundform)"), None
+    zone = zone_aus(E, kasten)
+    kams = {n: fw_kam(n, k) for n, k, _ in fotos}; bilder = {n: np.asarray(g, np.float32) for n, _, g in fotos}
+    out = FS.suche(zone, kams, bilder.get, E)
+    w = rechner(out.get("kanten") or {}) if out.get("kanten") else None
+    return (None if w is None else w["wert"]), out, w
+
+
+def main_vorbau_bogen(a):
+    import tempfile
+    rot, zeilen = 0, []; tmp = tempfile.mkdtemp(prefix="synth_vb_")
+    if a.vorbau:
+        fp, fotos = satz_vorbau()
+        print(f"SYNTHETIK foto_suche VORBAU: Ausladung wahr {V_AUS:.3f} m, {len(V_FRONTAL)} Fotos frontal (fuer jede Ecke nur Blick von innen) + je Seite "
+              f"{len(V_SCHRAEG_GRAD)} von aussen {V_SCHRAEG_GRAD} Grad, n_fotos 12, GRUEN = |Fehler| <= {GRENZE_M * 100:.0f} cm", flush=True)
+        for d, e in [tuple(map(float, x.split(":"))) for x in a.vorbau.split(",")]:
+            for jk in ((True, False) if a.vorbau_alt else (True,)):
+                t = time.time(); v, out, w = neu_vorbau(fotos, d, e, tmp, je_kante=jk); dt = time.time() - t
+                err = None if v is None else v - V_AUS; g = err is not None and abs(err) <= GRENZE_M
+                if jk: rot += (not g)
+                K = out.get("kanten") or {}
+                info = "; ".join(f"{k}: w {m.get('w')} SE_w {m.get('se_w')} ({m.get('n_fotos')} Fotos{', ' + m.get('modus', '')[:40] if m.get('modus') else ''})"
+                                 for k, m in K.items() if m.get("urteil") == "gemessen") or str(out.get("grund") or [m.get("grund") for m in K.values()])[:160]
+                fw = {k: [n for n in r["gewaehlt"] if n.startswith("aussen")] for k, r in (out.get("fotowahl", {}).get("je_kante") or {}).items()}
+                print(f"  {'NEU je Kante' if jk else 'ALT je Zone '} Start seitlich {d:+.2f} m, Ausladung {e:+.2f} m falsch: {'GRUEN' if g else 'ROT  '} "
+                      + (f"{v:.4f} ({100 * err:+.2f} cm, SE {w['se_m'] * 100:.2f} cm)" if v is not None else "kein Mass")
+                      + f" | {info} | Aussensichten je Kante {fw} [{dt:.0f} s]", flush=True)
+                zeilen.append(dict(fall="vorbau", d=d, e=e, je_kante=jk, neu=v, neu_fehler_cm=None if err is None else round(100 * err, 2), neu_gruen=g if jk else None, alt_gruen=None if jk else g))
+    if a.bogen:
+        fp, fotos = satz_bogen()
+        print(f"SYNTHETIK foto_suche BOGEN: Nischenscheitel wahr {B_SCHEITEL:.3f} m (Rundbogen 2,0 m, Mauerwerk, Fenster mit Rundbogen darin), "
+              f"{len(fotos)} Fotos, GRUEN = |Fehler| <= {GRENZE_M * 100:.0f} cm", flush=True)
+        for du, dz, db in [tuple(map(float, x.split(":"))) for x in a.bogen.split(",")]:
+            t = time.time(); v, out, w = neu_bogen(fotos, du, dz, db, tmp); dt = time.time() - t
+            err = None if v is None else v - B_SCHEITEL; g = err is not None and abs(err) <= GRENZE_M; rot += (not g)
+            K = out.get("kanten") or {}
+            info = "; ".join(f"{k}={m.get('lage')} su {(m.get('kandidat') or {}).get('su')}" for k, m in K.items() if m.get("urteil") in ("gemessen", "zugeordnet")) \
+                or str(out.get("grund") or [m.get("grund") for m in K.values()])[:160]
+            print(f"  Start du {du:+.2f} dz {dz:+.2f} Breite {db:+.2f}: {'GRUEN' if g else 'ROT  '} "
+                  + (f"{v:.4f} ({100 * err:+.2f} cm, SE {w['se_m'] * 100:.2f} cm, {w.get('n_fotos')} Fotos)" if v is not None else "kein Mass")
+                  + f" | {info} [{dt:.0f} s]", flush=True)
+            zeilen.append(dict(fall="bogen", du=du, dz=dz, db=db, neu=v, neu_fehler_cm=None if err is None else round(100 * err, 2), neu_gruen=g))
+    import shutil; shutil.rmtree(tmp, ignore_errors=True)
+    n = [z for z in zeilen if z.get("neu_gruen") is not None]
+    print(f"ERGEBNIS VORBAU+BOGEN: NEU {sum(1 for z in n if z['neu_gruen'])}/{len(n)} GRUEN"
+          + (f"; ALT je Zone {sum(1 for z in zeilen if z.get('alt_gruen'))}/{sum(1 for z in zeilen if z.get('alt_gruen') is not None)} GRUEN" if a.vorbau_alt else ""), flush=True)
+    return rot, zeilen
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--faelle", default="a,b,c"); ap.add_argument("--d", default="-1.0,-0.6,-0.3,0.3,0.6")
     ap.add_argument("--tor", default="0:0,0.3:0,-0.3:0,0:0.4,0.2:0.4", help="Tor-Faelle 'd:e' (Mitte verschoben d, lichte Weite falsch e); leer = keine")
+    ap.add_argument("--vorbau", default="0:0,0:-0.3,0.3:0.2,-0.4:-0.2", help="Vorbau-Faelle 'd:e' (seitlich d, Ausladung falsch e); leer = keine")
+    ap.add_argument("--vorbau-alt", dest="vorbau_alt", action="store_true", help="zusaetzlich alter Weg (Fotowahl je Zone) zum Vergleich")
+    ap.add_argument("--bogen", default="0:0:0,0:0.3:0,0:-0.3:0,0.25:0.2:0,-0.3:-0.15:0,0:0:0.2", help="Bogen-Faelle 'du:dz:db' (verschoben, Breite falsch); leer = keine")
     ap.add_argument("--ohne-alt", action="store_true"); ap.add_argument("--json")
     a = ap.parse_args(argv)
     namen = dict(a="(a) Putz glatt, Start daneben", b="(b) + verwackeltes + 75-Grad-Foto", c="(c) Mauerwerk mit Fugen um die Nische")
@@ -204,8 +379,10 @@ def main(argv=None):
     n_alt = sum(1 for z in zeilen if z.get("alt_gruen")); n_n = len(zeilen)
     if a.tor:
         rt, zt = main_tor(a); rot_neu += rt; zeilen += zt
-    n_neu = sum(1 for z in zeilen if z["neu_gruen"])
-    print(f"ERGEBNIS: Nische ALT {'-' if a.ohne_alt else n_alt}/{n_n} GRUEN; NEU gesamt {n_neu}/{len(zeilen)} GRUEN (Nische + Tor) ({round(time.time() - t0)} s)", flush=True)
+    if a.vorbau or a.bogen:
+        rt, zt = main_vorbau_bogen(a); rot_neu += rt; zeilen += zt
+    zn = [z for z in zeilen if z.get("neu_gruen") is not None]; n_neu = sum(1 for z in zn if z["neu_gruen"])
+    print(f"ERGEBNIS: Nische ALT {'-' if a.ohne_alt else n_alt}/{n_n} GRUEN; NEU gesamt {n_neu}/{len(zn)} GRUEN (Nische + Tor + Vorbau + Bogen) ({round(time.time() - t0)} s)", flush=True)
     if a.json: json.dump(zeilen, open(a.json, "w"), indent=1)
     return 0 if rot_neu == 0 else 1
 

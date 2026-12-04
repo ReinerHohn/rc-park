@@ -4,6 +4,9 @@ Synonyme: gute Fotos, Bildwahl je Bauteil, Fotoauswahl fuer Messung, Messfotos, 
 Verwandt: tools/rueckprojektion.gute_fotos (Rang px_je_m + Schaerfe aus teil_fotoform-Berichten), tools/galerie_punkte.py (eigene Galerie-Fotowahl),
 tools/bauteil_korrektur.fotos_fuer_zone (nur Geometrie), tools/bildschaerfe.py (Schaerfe ganzer Eingangsfotos, sieht nur 2 px), tools/foto_stoermaske.py (Stoerer),
 tools/foto_suche.py (Suche vom Foto aus, Hauptnutzer).
+JE ZIELKANTE (04.12.2026): fotowahl_je_kante(kameras, zone, erwartet, ...) - dieselben Regeln auf zone_kante (Streifen +-KANTE_STREIFEN_M um EINE Kante,
+Zonennormale = bevorzugter Blick bauart_kanten.blick_aussen: Tiefen-/Seitenkanten von aussen); Kanten ohne Tiefenstufe bekommen die Wahl der Zone.
+Anlass: echt Schwabentor Vorbau f00 - die Wahl fuer die ganze Zone gab der rechten Ecke nur Innensichten, Ausladung 'kein Mass' (32/43 Aussensichten da).
 
 WARUM: V3 war gut, weil der Agent beim Punktepicken je Bauteil scharfe, nahe, frontale, freie Fotos waehlte. Die Rueckrechnung (kette_echt6, echt 0/5)
 nahm die Fotos aus bauteil_korrektur.fotos_fuer_zone (nur Geometrie): das stark verwackelte 113432 zaehlte fuer die Durchfahrt mit. Hier je Foto:
@@ -40,6 +43,7 @@ SCHAERFE_REL = 0.5        # Unschaerfe unteres Quartil des Satzes / eigene Unsch
 AUFLOESUNG_MAX_M = 0.017  # Meter je Pixel an der Zone (Register: Klasse B = 2 x rueckrechnung.SE_MAX_M)
 PROBEN = 9                # Zonenproben je Achse fuer sicht/frei
 SCHAERFE_MIN_PX = 48      # Schaerfe-Messfenster mindestens 48 Fotopixel je Richtung (Glaettung +-3 sigma = +-9 px Rand, >= 16 px Kern) (Register: Klasse A, Rechengroesse)
+KANTE_STREIFEN_M = 0.2    # Zone einer Zielkante: Streifen +-0,2 m um die Kante (Kante + beide Nachbarflaechen; Schaerfe-Fenster wird ohnehin auf 48 px erweitert) (Register: Klasse B)
 
 
 # ------------------------------------------------------------------------------------------------ Zone + Kamera
@@ -278,6 +282,53 @@ def fotowahl(kameras, zone, bild_laden=None, maske_laden=None, n_max=None, schae
     return dict(gewaehlt=gew, je_foto=je, ausgeschlossen=aus, genug=len(gew) >= MIN_FOTOS,
                 konstanten=dict(SICHT_MIN=SICHT_MIN, FREI_MIN=FREI_MIN, SCHAERFE_REL=schaerfe_rel, AUFLOESUNG_MAX_M=amax,
                                 VERKUERZUNG_MIN=KS.VERKUERZUNG_MIN, KAMERA_MAX_M=RP.KAMERA_MAX_M, MIN_FOTOS=MIN_FOTOS, STANDORT_MIN_M=standort_min_m, RICHTUNGEN_MIN=richtungen_min, SCHAERFE_M_REL=schaerfe_m_rel))
+
+
+# ------------------------------------------------------------------------------------------------ Wahl je ZIELKANTE (04.12.2026)
+def vorauswahl(kameras, zone, n=None):
+    """Geometrische Vorauswahl (ohne Bild, schnell) vor der Fotowahl: Zone zur Mehrheit im Bild (sicht >= SICHT_MIN), sortiert nach effektiver Aufloesung in
+    Blickrichtung der Zone (m_je_px / cos Blick, Blick mind. VERKUERZUNG_MIN) - die besten n (None = alle). Vorher (foto_suche.parameter_messen) nur nach
+    m_je_px fuer die ganze Zone: Schraegsichten von aussen auf eine Seitenkante fielen vor der Fotowahl heraus. -> {name: Kam}"""
+    import kante_signiert as KS
+    g = {nm: geometrie(k, _zone_fuer(k, zone)) for nm, k in kameras.items()}
+    ok = [nm for nm in kameras if g[nm]["sicht"] >= SICHT_MIN]
+    ok.sort(key=lambda nm: (g[nm]["m_je_px"] / max(g[nm]["blick_cos"], KS.VERKUERZUNG_MIN), nm))
+    return {nm: kameras[nm] for nm in (ok[:n] if n else ok)}
+
+
+def zone_kante(zone, e, streifen_m=None):
+    """Zone EINER erwarteten Kante (foto_suche-Schnittstelle e: art senkrecht/waagerecht/bogen, lage, bereich, w, blick (u, z, w) aus bauart_kanten.blick_aussen)
+    im Rahmen der Suchzone: Streifen +-streifen_m um die Kante auf ihrer Tiefe w (Bogen: um den Scheitelbereich); en = bevorzugte Blickrichtung (Einheitsvektor
+    Kante -> Kamera). Dieselben Kennzahlen wie fuer eine Bauteilzone (sicht, Blick, m/px, Kamera-Lage, Stoermaske, Schaerfe) - nur fuer genau diese Kante."""
+    r = KANTE_STREIFEN_M if streifen_m is None else float(streifen_m)
+    eu, ez, en = (np.asarray(zone[k], float) for k in ("eu", "ez", "en"))
+    b = np.asarray(e.get("blick") or (0.0, 0.0, 1.0), float); B = b[0] * eu + b[1] * ez + b[2] * en; B = B / np.linalg.norm(B)
+    O = np.asarray(zone["O"], float) + float(e.get("w") or 0.0) * en
+    if e["art"] == "senkrecht": u0, u1, (z0, z1) = float(e["lage"]) - r, float(e["lage"]) + r, sorted(e["bereich"])
+    else:
+        (u0, u1) = sorted(e["bereich"]); dz = min([0.0] + [float(p[1]) for p in e.get("profil") or []])
+        z0, z1 = float(e["lage"]) + dz - r, float(e["lage"]) + r
+    return dict(O=O, eu=eu, ez=ez, en=B, u0=u0, u1=u1, z0=z0, z1=z1, w0=-r, w1=r, w_ref=0.0)
+
+
+def fotowahl_je_kante(kameras, zone, erwartet, bild_laden=None, maske_laden=None, n_max=None, n_vorauswahl=None, **kw):
+    """FOTOWAHL JE ZIELKANTE (04.12.2026, Auftrag Methode (a)): je erwarteter Linie/Bogen eine eigene Wahl auf zone_kante (Streifen um die Kante, Blick von
+    aussen auf genau diese Kante) mit denselben Regeln wie fotowahl(). Tiefenkanten (Vorbau-Ausladung, Laibung) brauchen Fotos, die die Ecke mit beiden
+    Flaechen sehen - die Wahl fuer die ganze Zone gab dort nur Fotos von der Innenseite. -> {name: fotowahl-Ergebnis + blick, vorauswahl}
+    Kante OHNE Tiefenstufe (blick frontal, z. B. Nischenumriss in der Wandebene): dieselbe Wahl wie fuer die ganze Zone (einmal gerechnet) - der Streifen um
+    die Randkante sah ein 75-Grad-Foto der Zone unter ~70 Grad, es kam in den Konsens und verschob die Kandidatentiefe (Synthetik Nische (b): +0,2 -> +1,0 cm)."""
+    out = {}; zw = None
+    for e in erwartet:
+        if e.get("art") == "kreis": continue
+        b = tuple(float(x) for x in (e.get("blick") or (0.0, 0.0, 1.0)))
+        if b == (0.0, 0.0, 1.0):
+            if zw is None:
+                vz = vorauswahl(kameras, zone, n_vorauswahl); zw = (fotowahl(vz, zone, bild_laden, maske_laden, n_max=n_max, **kw), len(vz))
+            r = dict(zw[0], blick=list(b), vorauswahl=zw[1], wie_zone=True); out[e["name"]] = r; continue
+        zk = zone_kante(zone, e); vk = vorauswahl(kameras, zk, n_vorauswahl)
+        r = fotowahl(vk, zk, bild_laden, maske_laden, n_max=n_max, **kw)
+        r["blick"] = list(b); r["vorauswahl"] = len(vk); out[e["name"]] = r
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ Bruecke fuer Stufen mit geometrischem Vorrat

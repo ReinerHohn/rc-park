@@ -69,7 +69,11 @@ fp, fotos = T.satz("b")
 v, out, w = T.neu(fotos, 0.6)
 aus = out["fotowahl"]["ausgeschlossen"]
 pruef("verwackelt" in aus and "unscharf" in aus["verwackelt"], f"Fotowahl: verwackeltes Foto raus ({aus.get('verwackelt')})")
-pruef("schraeg75" in aus and "schraeg" in aus["schraeg75"], f"Fotowahl: 75-Grad-Foto raus ({aus.get('schraeg75')})")
+# 04.12.2026 Fotowahl je Zielkante: fuer die Zielkante (Nischenkante in der Wandebene, Blick frontal) ist das 75-Grad-Foto zu schraeg; fuer die rechte
+# Fensterlaibung (vertieft, Blick von links aussen) ist es eine gute Sicht - deshalb je Kante pruefen, nicht fuer die ganze Zone
+jk = out["fotowahl"].get("je_kante") or {}; zk = jk.get("nische:umriss:links") or {}
+pruef("schraeg75" not in (zk.get("gewaehlt") or ["schraeg75"]) and zk.get("aus_gruende", {}).get("zu schraeg", 0) >= 1,
+      f"Fotowahl je Zielkante: 75-Grad-Foto fuer die Nischenkante raus ({zk.get('aus_gruende')}; gewaehlt {zk.get('gewaehlt')})")
 pruef(sum(1 for n in aus if n.startswith("f")) == 0, f"Fotowahl: kein scharfes Foto f0..f8 raus ({ {n: a[:30] for n, a in aus.items() if n.startswith('f')} })")
 pruef(v is not None and abs(v - T.WAHR_U0) <= T.GRENZE_M, f"Nische u0 vom Foto aus: {v} (wahr {T.WAHR_U0}, Start {T.WAHR_U0 + 0.6}, Grenze {T.GRENZE_M} m)")
 fp, fotos = T.satz_tor()
