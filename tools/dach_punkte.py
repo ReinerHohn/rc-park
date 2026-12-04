@@ -17,7 +17,7 @@ automatisch (keine Handwerte), generisch fuer jedes Zelt-/Walmdach mit rechtecki
      tangential am Grat, ein konkaver Knick bleibt sichtbar. Je s-Fach Median aller Fotos (MAD), dann Polygonzug mit 0/1/2 Knicken (Modellwahl: Gewinn >= KNICK_GEWINN).
   6. Ringe (V3-Bauweise): Ring s=1 = die 4 Traufecken, Ringe an den Knicken und am oberen Ende (S_OBEN, darueber Aufsatz/Laterne) homothetisch zur Achse.
   7. Tore: (a) Rueckprojektion: Oberkontur je Foto gegen Punktedach UND gegen das bisherige Dach (flaeche_foto-Ringe bzw. Huellenprofil) -> mittlerer Konturfehler in m;
-     (b) Laser DOM1 nur Hoehen-Veto (Median Punktedach - Laser auf Flaechenpixeln, > tol = ROT). gewaehlt = gueltig UND Laser gruen UND Konturfehler <= bisheriges Dach.
+     (b) Laser DOM1 nur Hoehen-Veto (Median Punktedach x k - Laser auf Flaechenpixeln, > tol = ROT; k + Bodenbezug per tools/rahmen_absolut.py, TOR80). gewaehlt = gueltig UND Laser gruen UND Konturfehler <= bisheriges Dach.
 Ausgabe: audit/dach_punkte.json (+ Bild audit/dach_punkte.jpg mit --bild), --schreiben: Block 'punkte_foto' in audit/dach_profil.json (bauteile.dach_aus_profil baut
 ihn ueber bauteile.zeltdach_aus_punkten, wenn 'gewaehlt'). rc 0 gewaehlt, 3 gemessen aber nicht gewaehlt (Tor rot/schlechter), 2 nicht messbar (zu wenige Fotos/Punkte).
 Grenzen: rechteckiger Grundriss mit 4 Graten (Zelt/Walm mit kurzem First als Zelt); Gauben/Giebel nicht; Profil gemeinsam fuer alle 4 Grate (je Grat nur Bericht).
@@ -285,19 +285,41 @@ def dach_hoehe(ringe_, x, y):
     o = np.argsort(ss); return float(np.interp(best, np.array(ss)[o], np.array(zs)[o]))
 
 
-def laser_tor(ringe_, laser_pixel, tol=0.5, s_rand=(0.25, 0.9)):
-    """Hoehen-VETO (Laser nur Hoehe): laser_pixel [(x, y, z_laser)] im Objektrahmen. Nur Flaechenpixel mit s in s_rand (Traufmischzelle/Laterne weg).
-    -> dict(median_m, pixel, mad_m, rot) - rot, wenn Median(Dach - Laser) > tol."""
+def _laser_dz(ringe_, laser_pixel, s_rand, versatz=(0.0, 0.0)):
+    """Dach - Laser auf den Flaechenpixeln (s in s_rand); versatz = waagerechter Lageversatz, an dem das Dach abgetastet wird (nur Bericht)."""
     r0 = np.asarray(ringe_[0], float); A = r0[:, :2].mean(0); Lm = np.linalg.norm(r0[:, :2] - A, axis=1).mean(); dz = []
     for x, y, zl in laser_pixel:
-        zm = dach_hoehe(ringe_, x, y)
-        if zm is None: continue
         # s grob ueber den Abstand zur Achse relativ zur Eckdiagonale (Seitenmitte s ~ r / (L cos45))
         if not (s_rand[0] * 0.7 * Lm <= np.hypot(x - A[0], y - A[1]) <= s_rand[1] * Lm): continue
+        zm = dach_hoehe(ringe_, x + versatz[0], y + versatz[1])
+        if zm is None: continue
         dz.append(zm - zl)
-    if not dz: return dict(median_m=None, pixel=0, rot=False, grund="keine Laserpixel auf der Dachflaeche")
-    dz = np.array(dz); med = float(np.median(dz))
-    return dict(median_m=round(med, 3), pixel=int(len(dz)), mad_m=round(float(np.median(np.abs(dz - med))), 3), tol_m=tol, rot=bool(med > tol))
+    return np.array(dz, float)
+
+
+def laser_tor(ringe_, laser_pixel, tol=0.5, s_rand=(0.25, 0.9), bezug=None, lage_suche=1.0, lage_schritt=0.25):
+    """Hoehen-VETO (Laser nur Hoehe): ringe_ im KAMERARAHMEN, laser_pixel [(x, y, z_laser)] absolut (z ueber rahmen.gelaende). Nur Flaechenpixel mit s in s_rand.
+    TOR80 04.12.2026: vor dem Vergleich wird das Dach per rahmen_absolut in den Absolutrahmen gebracht (k aus dem Register, Bodenbezug boden_dgm1) - bezug=None
+    laedt beides (Register-k, Boden 0 als ANNAHME). -> dict(median_m (mit k), median_ohne_k_m, pixel, mad_m, k, boden_m, rot) - rot, wenn Median(Dach - Laser) > tol.
+    Lagebericht (sperrt nicht): waagerechter Versatz bis +-lage_suche m mit kleinster Streuung (wie hoehe_gegen_dom1) -> 'lage' (Rest = Form, wenn MAD dort gross bleibt)."""
+    import rahmen_absolut as RA
+    B = bezug or RA.bezug(None, "dach_punkte.laser_tor")
+    A = np.asarray(ringe_[0], float)[:, :2].mean(0); Ra = RA.punkte_absolut(ringe_, B, mitte=A).tolist()
+    dz = _laser_dz(Ra, laser_pixel, s_rand); dz0 = _laser_dz(ringe_, laser_pixel, s_rand)
+    if not len(dz): return dict(median_m=None, pixel=0, rot=False, grund="keine Laserpixel auf der Dachflaeche", k=B["k"])
+    med = float(np.median(dz)); mad = float(np.median(np.abs(dz - med)))
+    out = dict(median_m=round(med, 3), pixel=int(len(dz)), mad_m=round(mad, 3), tol_m=tol, rot=bool(med > tol), k=B["k"], k_quelle=B["k_quelle"],
+               boden_m=B["boden_m"], boden_quelle=B["boden_quelle"], median_ohne_k_m=round(float(np.median(dz0)), 3) if len(dz0) else None)
+    if lage_suche and lage_suche > 0:
+        best = None; g = np.arange(-lage_suche, lage_suche + 1e-9, lage_schritt)
+        for dx, dy in sorted(((u, v) for u in g for v in g), key=lambda q: np.hypot(*q)):     # bei gleicher Streuung gewinnt der kleinste Versatz
+            d = _laser_dz(Ra, laser_pixel, s_rand, (dx, dy))
+            if len(d) < 0.8 * len(dz): continue
+            m = float(np.median(d)); s = float(np.median(np.abs(d - m)))
+            if best is None or s < best[0] - 1e-3: best = (s, dx, dy, m)
+        if best: out["lage"] = dict(versatz_m=[round(float(best[1]), 2), round(float(best[2]), 2)], mad_m=round(best[0], 3), median_m=round(best[3], 3),
+                                    hinweis="nur Bericht: Lageversatz des Dachs gegen die Laserpixel mit kleinster Streuung; MAD dort = Formrest")
+    return out
 
 
 def laser_pixel_laden(obj, achse, radius=10.0):
@@ -444,9 +466,9 @@ def main():
     # Tor (b) Laser nur Hoehe
     lt = None
     if not a.ohne_laser:
-        lp = laser_pixel_laden(obj, m["achse"])
-        lt = laser_tor(R, lp) if lp else dict(median_m=None, pixel=0, rot=False, grund="keine DOM1-Kachel")
-        if alt and lp: erg["laser_bisher"] = laser_tor(alt, lp)
+        lp = laser_pixel_laden(obj, m["achse"]); BZ = __import__("rahmen_absolut").bezug(au, "dach_punkte " + a.objekt)   # TOR80: k + Bodenbezug, Dach im Kamerarahmen
+        lt = laser_tor(R, lp, bezug=BZ) if lp else dict(median_m=None, pixel=0, rot=False, grund="keine DOM1-Kachel")
+        if alt and lp: erg["laser_bisher"] = laser_tor(alt, lp, bezug=BZ)
     erg["laser"] = lt
     besser = fe_neu is not None and (fe_alt is None or fe_neu <= fe_alt)
     erg["gewaehlt"] = bool(besser and not (lt or {}).get("rot"))
