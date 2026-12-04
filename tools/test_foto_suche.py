@@ -39,6 +39,16 @@ pruef(wahl is not None and wahl["rahmen:links"] is None and (wahl["gewaende:link
 K_ = kand([-1.2, -1.0, 1.8]); K_["rahmen:links"][0]["zulaessig"] = {"rahmen:links": False}
 wahl, info = FS.zuordnen(E, K_)
 pruef(wahl is not None and (wahl["rahmen:links"] or {}).get("lage") != -1.2, f"als Fuge gesperrter Kandidat wird nicht genommen: {None if wahl is None else (wahl['rahmen:links'] or {}).get('lage')}")
+# 1c (04.12.2026 echt seitenkante: Sohle Nische + Oeffnung = zwei Kanten GLEICHER Lage, ein Kantenpaar 2,35 m hoeher gewann -> z0 +2,35 m):
+# Verschiebung einer Gruppe hoechstens RAND_M; nahes Paar (Nische 0,1 m tiefer) wird genommen, fernes nie
+def eh(name, w): return dict(name=name, art="waagerecht", lage=23.5, bereich=[-3, -1], w=w, w_alt=[w], kantenart="umriss", ziel=True)
+E2 = [eh("nische:unten", 0.0), eh("oeffnung:unten", -0.1)]
+K2 = [dict(lage=25.85, w=0.0, c=0.95), dict(lage=25.85, w=-0.1, c=0.95)]
+wahl, info = FS.zuordnen(E2, {e["name"]: [dict(c) for c in K2] for e in E2})
+pruef(wahl is None or all(v is None for v in wahl.values()), f"Sohlen-Paar 2,35 m daneben (> RAND_M) wird NICHT zugeordnet: {None if wahl is None else {k: (v or {}).get('lage') for k, v in wahl.items()}}")
+K2 += [dict(lage=23.42, w=0.0, c=0.8)]
+wahl, info = FS.zuordnen(E2, {e["name"]: [dict(c) for c in K2] for e in E2})
+pruef(wahl is not None and (wahl["nische:unten"] or {}).get("lage") == 23.42, f"nahe Sohle (-0,08 m) wird genommen: {None if wahl is None else {k: (v or {}).get('lage') for k, v in wahl.items()}}")
 fe = FS.suchfenster(E)
 pruef(abs(fe["rahmen:links"][0] + 0.2) < 1e-9 and abs(fe["rahmen:links"][1] - 1.0) < 1e-9, f"Suchfenster bis zur Mitte zur naechsten erwarteten Kante: {fe['rahmen:links']}")
 
