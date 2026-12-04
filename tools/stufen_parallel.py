@@ -37,6 +37,8 @@ OOM_MUSTER = ("CUDA out of memory", "OutOfMemoryError", "CUBLAS_STATUS_ALLOC_FAI
 MONO_GPU_MB = 3500            # relief_aus_fotos_mono --gpu_mb (set_per_process_memory_fraction, relief_aus_fotos_mono.py:212) = harte Obergrenze je Prozess; gemessene
                               # Spitzen 515-1545 MiB (Proben ~10 s, Stufen 48-92 s kurz) -> VRAM-Bedarf mono = max(gemessen, Obergrenze): 2 x 3500 > 6500 bleibt sequentiell
 _ABGESCHALTET = {}            # gruppe -> Grund (OOM in diesem Lauf): weitere Aufrufe derselben Gruppe sequentiell
+_ENTSCHIEDEN = set()          # 04.12.2026 Gruppen, ueber die ausfuehren() in diesem Lauf schon entschieden hat (parallel ODER Rueckfall sequentiell)
+_PARALLEL_STUFEN = set()      # 04.12.2026 Stufen, die in diesem Lauf wirklich in einer Gruppe liefen (fliessband.parallelgruppe: nur die sind 'doppelt'-gefaehrdet)
 
 # ABHAENGIGKEITSGRAPH der Endstufen (Code-Lesen 28.11.2026; Zeilennummern = Stand des Commits, der diese Datei einfuehrt). Gruppe 'ende' = malplan + bestand_tor + konvergenz, startet NACH neben_details.
 GRAPH = {
@@ -308,6 +310,26 @@ def breite_nach_budget(bedarfe, ram, gpu, breite):
 
 
 def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, env=None, zurueck=(), breite=None):
+    """Wie _ausfuehren; merkt sich zusaetzlich (04.12.2026, fliessband.parallelgruppe), dass ueber `gruppe` entschieden ist und welche Stufen parallel liefen."""
+    _ENTSCHIEDEN.add(gruppe)
+    try: r = _ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter, env, zurueck, breite)
+    except SystemExit:
+        _PARALLEL_STUFEN.update(A["name"] for A in auftraege); raise
+    _PARALLEL_STUFEN.update(r.keys()); return r
+
+
+def entschieden_ohne(name):
+    """True, wenn jede Gruppe, in der `name` laut GRAPH laufen kann, in diesem Lauf schon entschieden ist und `name` dabei NICHT parallel lief (Rueckfall/
+    nicht dabei) - dann laeuft die Stufe nur noch an ihrer alten Stelle und darf aufs Fliessband/vorgezogen werden. 'ende' und 'tor' fassen dieselben Tore an:
+    lief die Stufe in IRGENDEINER Gruppe (_PARALLEL_STUFEN), bleibt sie ausgenommen; ist ihre Graph-Gruppe noch offen -> False (konservativ ausgenommen).
+    GRENZE: eine Gruppe, die je Lauf mehrfach aufgerufen wird (mono), gilt ab dem ersten Aufruf als entschieden; ein spaeterer paralleler Aufruf verwirft dann
+    nur einen vorgezogenen Nebenlauf (beenden), das Ergebnis bleibt linear-gleich - Budget per fliessband.vor_gruppe."""
+    e = graph_eintrag(name)
+    if not e or name in _PARALLEL_STUFEN: return False
+    return e.get("gruppe") in _ENTSCHIEDEN
+
+
+def _ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, env=None, zurueck=(), breite=None):
     """auftraege: [dict(name, cmd, ok=(0,), timeout=None, liest=[...], schreibt=[...], ram_mb/gpu_mb optional)] in SEQUENTIELLER Reihenfolge.
     breite=None: alle gleichzeitig (Gruppen 'ende'/'tor'); breite=k (28.11.2026, Gruppe 'mono'): hoechstens k gleichzeitig, Start in Reihenfolge, k nach Budget verkleinert
     (breite_nach_budget; < 2 = sequentiell, alter Weg).
@@ -324,6 +346,11 @@ def ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, en
     k = konflikte(auftraege)
     if k:
         nicht_gelaufen(B, gruppe, "Datei-Kollision", log, notiz, konflikte=k[:8]); return {}
+    _fb = sys.modules.get("fliessband")                                 # 04.12.2026: Fliessband/Vorziehen laufen jetzt auch mit diesem Schalter - Nebenprozesse
+    if _fb is not None and threading.current_thread() is threading.main_thread():      # zaehlen zum Budget: erst warten, bis Gruppe (breite: die 2 groessten) daneben passt
+        _bd = sorted((bedarf(A["name"], A, env) for A in auftraege), key=lambda b: -b[1])[:(None if breite is None else 2)]
+        _w = _fb.vor_gruppe(gruppe, sum(b[0] for b in _bd), sum(b[1] for b in _bd))
+        if _w: notiz(B, f"parallel_{gruppe}_wartete_fliessband", True, gewartet=_w[:6])
     ram, gpu = budget(env); br = sum(bedarf(A["name"], A, env)[0] for A in auftraege); bg = sum(bedarf(A["name"], A, env)[1] for A in auftraege)
     if breite is not None:
         k_, r_, g_ = breite_nach_budget([bedarf(A["name"], A, env) for A in auftraege], ram, gpu, breite)
