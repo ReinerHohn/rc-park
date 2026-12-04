@@ -434,7 +434,9 @@ def main(argv=None):
                 # (Gesamtmodell je Foto einmal gerastert/geladen statt je Gruppe). Je Zone in der Fotoreihenfolge IHRER Gruppe (wie bisher) zurueckgelegt.
                 zz_ = [z for zz in gruppen.values() for z in zz]; fz_ = {z: list(ff) for ff, zz in gruppen.items() for z in zz}; alle_ = []
                 for ff in gruppen: alle_ += [f for f in ff if f not in alle_]
-                T_ = (TF.main([op, "--teile_dir", td, "--nur", ",".join(zz_), "--fotos", ",".join(alle_), "--stl", stl] + BT.teil_fotos_arg(td, fz_)) or {}).get("teile") or {}
+                arg_ = [op, "--teile_dir", td, "--nur", ",".join(zz_), "--fotos", ",".join(alle_), "--stl", stl] + BT.teil_fotos_arg(td, fz_)
+                try: T_ = (TF.main(arg_) or {}).get("teile") or {}
+                finally: BT.teil_fotos_weg(arg_)
                 for z in zz_:
                     if z in T_: M["teile"][z] = {f: T_[z][f] for f in fz_[z] if f in T_[z]}
                     if z in T_ and "_gesamt" in T_[z]: M["teile"][z]["_gesamt"] = T_[z]["_gesamt"]

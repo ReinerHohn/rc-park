@@ -322,9 +322,23 @@ TEILFOTOS_AN = os.environ.get("RCPARK_TOR_TEILFOTOS", "1") != "0"
 def teil_fotos_arg(td, fotos_z):
     """04.12.2026 LAUFZEIT (Kette 1130d: bestand_tor 9,7 + endmodell_tor 9,6 min, GPU-Raster je Foto aller Zonen): teil_fotoform --teil_fotos = jede Zone
     nur in IHREN Fotos rastern/messen (vorher jede Zone in der Vereinigung aller Fotos, danach weggefiltert). ERGEBNISGLEICH je Zone und Foto
-    (tools/test_teil_fotoform_gpu.py 1c: --teil_fotos == voller Lauf eingeschraenkt; Beleg echte Daten im Logbuch Laufzeit 04.12.). Schalter RCPARK_TOR_TEILFOTOS=0."""
+    (tools/test_teil_fotoform_gpu.py 1c: --teil_fotos == voller Lauf eingeschraenkt; Beleg echte Daten im Logbuch Laufzeit 04.12.). Schalter RCPARK_TOR_TEILFOTOS=0.
+    04.12.2026 13:40 (Befund Ursache-Agent 1204a: die Datei lag in td = Bestand-Zonenordner der Gegenprobe -> Fingerabdruck "STAND NICHT GESCHLOSSEN"):
+    die Zuordnung geht NIE in td (kann ein eingefrorener Bestand sein), sondern in eine eigene Arbeitsdatei (RCPARK_TMP / Datenplatte), die
+    teil_fotos_weg() nach dem Aufruf loescht. td bleibt Parameter (Aufrufer unveraendert), wird nicht beschrieben (test_bestand_tor_buendel Teil 6)."""
     if not TEILFOTOS_AN: return []
-    p = os.path.join(td, "_teil_fotos.json"); json.dump({z: list(ff) for z, ff in fotos_z.items()}, open(p, "w")); return ["--teil_fotos", p]
+    import tempfile
+    tdir = os.environ.get("RCPARK_TMP") or ("/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan/rc-park_tmp") else None)
+    fd, p = tempfile.mkstemp(prefix="teil_fotos_", suffix=".json", dir=tdir)
+    with os.fdopen(fd, "w") as f_: json.dump({z: list(ff) for z, ff in fotos_z.items()}, f_)
+    return ["--teil_fotos", p]
+
+
+def teil_fotos_weg(arg):
+    """Arbeitsdatei aus teil_fotos_arg nach dem teil_fotoform-Aufruf entfernen."""
+    if "--teil_fotos" in arg:
+        try: os.remove(arg[arg.index("--teil_fotos") + 1])
+        except OSError: pass
 
 
 def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
@@ -349,7 +363,9 @@ def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
     if not zz: return out
     arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
     arg += teil_fotos_arg(td, {z: fotos_z[z] for z in zz})
-    for z, v in zonen_f1(TF.main(arg), set(zz)).items():
+    try: M_ = TF.main(arg)
+    finally: teil_fotos_weg(arg)
+    for z, v in zonen_f1(M_, set(zz)).items():
         v = {f: x for f, x in v.items() if f in set(fotos_z[z])}
         if v: out[z] = v
     return out

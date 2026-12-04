@@ -112,6 +112,17 @@ try:
             ist5 = {(z, s_): mb(z, s_) for z in U5["zonen"] for s_ in ("alt", "neu")}
         pruef(ist5 == soll5 and sum(len(v) for v in soll5.values()) >= 12, f"5. Gegenprobe gebuendelt == je Zone ({sum(len(v) for v in soll5.values())} F1-Werte, mit --bereich_von)")
         pruef(AUF5 == ["alt", "neu"], f"5. Gegenprobe: {len(AUF5)} Buendelaufrufe statt 6 Einzelaufrufe (3 rote Zonen x alt/neu)")
+    # 6. 04.12.2026 13:40 (Befund: _teil_fotos.json landete im eingefrorenen Bestand-Zonenordner -> Fingerabdruck offen): messen schreibt NICHTS in td/bereich_von
+    def stempel(d): return sorted((f, os.path.getsize(os.path.join(d, f)), os.path.getmtime(os.path.join(d, f))) for f in os.listdir(d))
+    vorher_t, vorher_v = stempel(teile_d), stempel(vorher_d) if os.path.isdir(os.path.join(td, "vorher")) else None
+    os.environ["RCPARK_TMP"] = tmp6 = os.path.join(td, "tmp6"); os.makedirs(tmp6)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            BT.messen(op, teile_d, stl, fotos_z)
+            if vorher_v is not None: BT.messen(op, teile_d, stl, fotos_z, bereich_von=vorher_d)
+    finally: os.environ.pop("RCPARK_TMP", None)
+    pruef(stempel(teile_d) == vorher_t and (vorher_v is None or stempel(vorher_d) == vorher_v), "6. Zonenordner (td, bereich_von) unveraendert - keine Zwischendatei im Bestand")
+    pruef(os.listdir(tmp6) == [], f"6. Arbeitsdatei --teil_fotos nach dem Aufruf entfernt ({os.listdir(tmp6)})")
     # 3. ROTE PROBE: Messung haengt von den Mitgemessenen ab (z. B. Schwelle aus dem gemeinsamen Ausschnitt) -> Vergleich muss es finden
     # 03.12.2026: seit Durchlauf 2 je Zone im Fenster rechnet (KET52-Laufzeit) ist der Ausschnitt je Zone gleich gross, egal wie viele Teile mitgemessen
     # werden - die alte Probe (Dilatation abhaengig von der Ausschnittbreite > 300 px) loeste nicht mehr aus. Neuer eingebauter Fehler: die Schwelle eines
