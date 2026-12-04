@@ -517,7 +517,7 @@ def fenster_aus_json(koerper, datei, tiefe=0.12, min_stimmen=3):
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); wv_ = wandversatz_fassade(kp_, o, F["n"]); o = o + wv_ * np.array(F["n"], float)[:len(o)]
         W = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float)); n_ = 0; ann = []; formen = {}; gm_ = []; lage_ = []
-        if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)"))
+        if wv_: belege.append(dict(seite="wand", element=f"Fenster Fassade {fid}: Bezugsebene {wv_:+.2f} m (gesetzte Wandlage)", quelle="bauteile.wandversatz_fassade (audit/schleife_korrekturen.json)", rolle="bericht"))   # TOR78: Bezug fuer die Fenster, keine eigene Geometrie
         for f in F["fenster"]:
             if f.get("stimmen_min", 0) < min(min_stimmen, 2): continue          # Stimmen prueft schon fenster_aus_parsing.py (anteilig); hier nur noch Einzelstimmen aussieben
             if _ist_ersetzt(ers_, fid, f):                                     # KET51: Vektor-Oeffnung im Rundkoerper (zylinder_tuer_spaet) statt ebenem Wandbild-Umriss
@@ -1203,7 +1203,7 @@ def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
         if K.get("angenommen") is False or (art and K.get("art") != art) or (ohne and K.get("art") == ohne): continue      # art='wandversatz': am GRUNDKOERPER vor dem Relief (1. Fassung trug das Relief mit ab: Modellkanten 208 000 -> 38 000)
         if K.get("art") == "wandversatz" and K.get("im_grundkoerper") and os.environ.get("GRUNDKOERPER_LOD2") != "1":   # 29.11.2026 R3: Wand steht schon im Foto-Grundriss
             belege.append(dict(seite="wand", element=f"Korrektur {K.get('id', '')} {K.get('fassade', '')}: im Grundkoerper aus Fotokanten (kein zweiter Abtrag)",
-                               quelle="tools/grundkoerper_fotokanten.py (audit/grundkoerper_fotokanten.json); Lage fuer Fenster/Relief bleibt w_soll %+.2f m: %s" % (K["w_soll"], K.get("grund", ""))))
+                               quelle="tools/grundkoerper_fotokanten.py (audit/grundkoerper_fotokanten.json); Lage fuer Fenster/Relief bleibt w_soll %+.2f m: %s" % (K["w_soll"], K.get("grund", "")), rolle="bericht"))   # TOR78: kein Abtrag = keine Geometrie (Wand steht im Foto-Grundkoerper)
             continue
         o = np.array(K["o"], float); d = np.array(K["d"], float); n = np.array(K["n"], float)
         P = lambda u, z, w: [o[0] + u * d[0] + w * n[0], o[1] + u * d[1] + w * n[1], z]
