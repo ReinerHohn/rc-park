@@ -930,6 +930,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR77",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Foto-Tor (fototor_bezug/foto_diff) misst Zwischen-STL nach erstem bauen statt Endmodell; Bezug 30.11. ist selbst Zwischen-STL -> 18+12 rote Stellen Fehlalarm, echte Endmodell-Rueckschritte (TOR75 f04) unsichtbar; Kennung je Listenposition statt je Foto",
+   "erstellt": "2026-12-04T17:07+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
