@@ -28,6 +28,8 @@ des Bestands 'eingang_masse', Sprung > Toleranz = rot), Bestwert ohne Messung = 
 --nur_eingang = nur dieser Diff (CPU, Kettenstufe 'bestand_diff'); --gegen <objekt.json> = zusaetzlich gegen einen anderen Lauf (z. B. 1120), nur Bericht.
 rc: 0 = kein Rueckschritt (ggf. fortgeschrieben), 2 = kein Urteil (kein Bestand -> angelegt, oder < min_fotos), 5 = BESTAND RUECKSCHRITT, 1 = Absturz.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 04.12.2026 (Thread-Ueberbuchung, wie 03.12. LZ1/KET37): OpenBLAS startet sonst 28 spinnende Faeden je Prozess; Kinder erben. Vor numpy setzen.
 import sys, os, json, argparse, hashlib, shutil, subprocess, tempfile, time, collections
 import numpy as np
 

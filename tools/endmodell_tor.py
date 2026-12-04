@@ -26,6 +26,8 @@ Bestand fortschreiben nur, wenn keine Zone rot und alle beurteilten >= Bestand.
 Aufruf (GPU, venv-seg): endmodell_tor.py modelle/<objekt>/objekt.json [--daten D] [--stl S] [--messung M.json (Tests, statt GPU)] [--nur_zonen (Zonenliste, ohne Messung)]
 rc: 0 = gruen / melden, 2 = kein Urteil (keine Zone oder keine Messung), 5 = rot im Modus streng, 1 = Absturz.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 04.12.2026 (Thread-Ueberbuchung, wie 03.12. LZ1/KET37): OpenBLAS startet sonst 28 spinnende Faeden je Prozess; Kinder erben. Vor numpy setzen.
 import sys, os, re, json, argparse, tempfile, time
 import numpy as np
 

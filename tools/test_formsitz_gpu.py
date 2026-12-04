@@ -41,6 +41,16 @@ def main():
                 j = rng.integers(0, m - 1, m // 20); z[j + 1] = z[j] + np.float32(FS.BAND_M); pix[j + 1] = pix[j]
             g, c = beide(FS._vorn, pix, z, n, k, FS.BAND_M, runden)
             pruef(g.dtype == c.dtype and np.array_equal(g, c), f"n {n} Punkte {m} k {k} runden {runden}: gleich ({int(np.isfinite(c).sum())} belegte Pixel)")
+        print("1b. nach_tiefe: stabiles GPU-Sortieren == np.argsort(kind='stable') (Gleichstaende, NaN, -0.0)")
+        if not hasattr(FS, "_argsort_stabil"): pruef(False, "formsitz ohne _argsort_stabil (GPU-Sortierung 04.12. fehlt)")
+        else:
+            zz = rng.integers(0, 2000, 3_000_000).astype(np.float32) * np.float32(0.01)          # viele Gleichstaende
+            zz[rng.integers(0, len(zz), 500)] = np.nan; zz[rng.integers(0, len(zz), 500)] = -0.0; zz[rng.integers(0, len(zz), 500)] = 0.0
+            g, c = beide(FS._argsort_stabil, zz)
+            pruef(np.array_equal(g, c), f"_argsort_stabil 3 M Werte mit Gleichstaenden/NaN/-0.0: gleiche Permutation")
+            P3 = rng.normal(0, 10, (2_000_000, 3)).astype(np.float32); cam3 = dict(R=np.eye(3), t=np.array([0.0, 0.0, 30.0]))
+            g, c = beide(FS.nach_tiefe, P3, cam3)
+            pruef(np.array_equal(g, c), "nach_tiefe 2 M Punkte: gleich")
         print("2. tiefe_vorn / tiefe_hinten an einer Zufallswolke (2 M Punkte, k1, Durchblick-Stufen)")
         P = np.c_[rng.uniform(-8, 8, 2_000_000), rng.uniform(5, 25, 2_000_000), rng.uniform(0, 30, 2_000_000)].astype(np.float32)
         P[::3, 1] = 9.0 + rng.normal(0, 0.05, len(P[::3])).astype(np.float32)               # eine Wand + Streuung

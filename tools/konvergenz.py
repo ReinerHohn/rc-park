@@ -77,6 +77,8 @@ Wiederholung derselben Lauf-ID ersetzt deren Zeile (Kette wiederholt die Stufe n
 Verwandt/Vorlaeufer: tools/konvergenz_bericht.py (Kreis, 10.11.), tools/konvergenz_wolke.py, tools/formsitz.py, tools/hoehensitz.py.
 Umgebung: cv2/numpy (Kettenmodus ruft foto_diff_batch/teil_fotoform mit venv-seg auf): /media/oem/scan/venv-seg/bin/python -I tools/konvergenz.py ...
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 04.12.2026 (Thread-Ueberbuchung, wie 03.12. LZ1/KET37): OpenBLAS startet sonst 28 spinnende Faeden je Prozess; Kinder erben. Vor numpy setzen.
 import sys, os, json, glob, math, time, hashlib, subprocess, argparse
 import numpy as np
 

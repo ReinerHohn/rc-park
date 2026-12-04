@@ -15,7 +15,7 @@ WAHL (Kandidaten b + a, nicht c; Begruendung):
       wo der Tiefensitz (frontaler Blick) wenig sieht. Unten grenzt das Bauwerk an Nachbarhaeuser, deshalb NUR die Oberkontur, keine volle Silhouetten-IoU.
   (c) gerichtete Kantenpassung NICHT: braucht wieder Fotokanten-Detektion (dieselbe Dichte-Falle), und Traufe/Gesimse liegen in (a) und (b) schon drin.
 
-MESSUNG je Foto (CPU, kein torch): Bildgroesse so, dass ein Pixel am Modell PIX_M 8 cm misst (Mediantiefe/f; feiner als die 0,3-m-Nullprobe und tol,
+MESSUNG je Foto (Z-Puffer _vorn/tiefe_hinten seit 04.12.2026 GPU, bitgleich zur CPU; Rest numpy): Bildgroesse so, dass ein Pixel am Modell PIX_M 8 cm misst (Mediantiefe/f; feiner als die 0,3-m-Nullprobe und tol,
   grob genug fuer >= K_STUETZ Wolkenpunkte je Pixel). Modell = End-STL flaechengewichtet abgetastet (N_MODELL Punkte, Saat 0), Wolke = Zuschnitt auf
   Modellhuelle + RAND_M, ohne Bodenschicht (BODEN_M ueber Modellfuss), Unterstichprobe N_WOLKE. Beide GLEICH gerendert: Tiefe je Pixel = vorderste Tiefe d,
   hinter der innerhalb BAND_M mindestens K_STUETZ Punkte liegen (Einzelpunkte/Geisterwolke vorn zaehlen nicht; Rueckseite faellt weg), eine 3x3-Fuellung.
@@ -35,7 +35,7 @@ Ausgabe: JSON (Standard <audit>/formsitz.json) {seiten: {achse: dict(name, forms
   fotos)}, probe?, rot?}, Text, --bild: Kontrollbild je Seite (Foto | Tiefenvergleich: gruen sitzt, rot Modell davor, blau Modell dahinter,
   gelb nur Modell, grau nur Wolke; weisse Linie Fotooberkante, magenta Modelloberkante).
 Exit 0 = gerechnet, 1 = Aufruf/Daten falsch, 3 = keine Seite mit Beleg.
-Umgebung: /media/oem/scan/venv-seg/bin/python -I tools/formsitz.py ... (numpy, cv2; KEINE GPU noetig). RAM ~1 GB (6 M Wolke + 4 M Modellpunkte).
+Umgebung: /media/oem/scan/venv-seg/bin/python -I tools/formsitz.py ... (numpy, cv2; Z-Puffer seit 04.12.2026 auf der GPU, RCPARK_FORMSITZ_GPU=0 = CPU, gleiches Ergebnis). RAM ~1 GB (6 M Wolke + 4 M Modellpunkte).
 """
 import sys, os, json, glob, math, time, argparse
 import numpy as np
@@ -121,7 +121,17 @@ def projizieren(cam, P):
 def nach_tiefe(P, cam):
     """Punkte nach Kameratiefe sortiert. Eine VERSCHIEBUNG aendert alle Tiefen um denselben Betrag -> Reihenfolge bleibt; Null-/Probeverschiebungen
     brauchen dann kein neues Sortieren (tiefe_vorn(..., sortiert=True))."""
-    z = P @ cam["R"][2].astype(np.float32) + np.float32(cam["t"][2]); return P[np.argsort(z, kind="stable")]
+    z = P @ cam["R"][2].astype(np.float32) + np.float32(cam["t"][2]); return P[_argsort_stabil(z)]
+
+
+def _argsort_stabil(z):
+    """np.argsort(z, kind="stable") - mit GPU (04.12.2026 Laufzeit, Profil konvergenz: argsort 42 s von formsitz 183 s) als stabiles torch.sort:
+    gleiche Permutation (stabil = Gleichstand nach Index; NaN zuletzt wie numpy; -0.0 vorher zu +0.0, numpy sieht beide gleich). Test: test_formsitz_gpu."""
+    T = _gpu() if len(z) >= 100_000 else None
+    if T is not None:
+        try: return T.sort(T.as_tensor(z, device="cuda") + 0.0, stable=True)[1].cpu().numpy()
+        except RuntimeError as ex: _gpu_rueckfall(ex)
+    return np.argsort(z, kind="stable")
 
 
 GPU_AN = os.environ.get("RCPARK_FORMSITZ_GPU", "1") != "0"   # 04.12.2026 Laufzeit: _vorn/tiefe_hinten (Z-Puffer je Pixel) auf der GPU, bitgleich; 0 = CPU
