@@ -36,7 +36,7 @@ ERWARTETE KANTEN nur aus tools/bauart_kanten.py (Regel 'Eine Entscheidung = eine
 Aufruf: tools/py tools/foto_suche.py kette modelle/<obj>/objekt.json --nur REGEX --aus DIR [--daten D] [--fotos 12] [--bilder] [--uebernehmen]
         (Masslisten audit/*_auto.json, Parameter wie rueckrechnung; schreibt DIR/foto_suche.json + DIR/<id>.jpg; ohne --uebernehmen aendert sie KEINE Massliste)
 UEBERNAHME (04.12.2026, --uebernehmen; Kette MIT_FOTO_SUCHE_UEBERNAHME=1, Standard AUS): uebernahme_pruefen (gemessen, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M,
-  formklasse) -> uebernehmen: Wert in die Massliste, Sicherung <datei>.vor_foto_suche, foto_korrektur am Element, gestalt_quelle 'foto_suche' am Element nur wenn
+  Standpunkte >= 3 je Zielkante, formklasse) -> uebernehmen: Wert in die Massliste, Sicherung <datei>.vor_foto_suche, foto_korrektur am Element, gestalt_quelle 'foto_suche' am Element nur wenn
   ALLE Kantenmasse seiner Bauart (bauart_kanten.MASS_ZIEL) gemessen sind -> bauweise_bilanz zaehlt es als vektor_fotomass. Test: tools/test_foto_suche_uebernahme.py.
 Kettenstufe 'foto_suche' (gesamtkette.py, Schalter MIT_FOTO_SUCHE=1, Standard AUS). Test: tools/test_foto_suche.py; Synthetik: tests/synth_foto_suche.py.
 rc 0 = mindestens ein Parameter gemessen, 2 = keiner gemessen, 3 = kein Parameter, 1 = Absturz.
@@ -836,6 +836,8 @@ def parameter_messen(p, J, kams, bild_laden, maske_laden, n_fotos=12, aus=None, 
         prot.update(urteil="kein Mass", grund=gr or "erwartete Kanten nicht in >= 3 Fotos gemessen")
     else: prot.update(urteil="gemessen", wert=w_["wert"], se_m=w_["se_m"], streuung_m=w_["streuung_m"], fotos=w_["fotos"], n_fotos=w_.get("n_fotos", len(w_["fotos"])),
                       abweichung_zum_start_m=round(w_["wert"] - float(p["wert"]), 4))
+    fz = sorted({f for m in (out.get("kanten") or {}).values() for f in (m.get("fotos") or [])})   # Kamerazentren der messenden Fotos (Standpunkt-Pruefung der Uebernahme)
+    prot["kamera_C"] = {f: [round(float(x), 3) for x in kams[f].C] for f in fz if f in kams}
     if bilder and aus and out.get("_fotos"):
         prot["bild"] = bild(out, E, zone, os.path.join(aus, pid + ".jpg"))
     return prot
@@ -848,6 +850,18 @@ def parameter_messen(p, J, kams, bild_laden, maske_laden, n_fotos=12, aus=None, 
 # (bauart_kanten.MASS_ZIEL, soweit in der Massliste vorhanden) aus der Foto-Suche stammen - ein halb gemessenes Fenster zaehlt nicht als Vektor aus Fotomass.
 FORM_JE_GROESSE = {"durchmesser": "kreis", "radius": "kreis", "unten": "waagerecht", "oben": "waagerecht"}   # sonst senkrecht (wie erwartete_kanten)
 KREIS_GROESSEN = ("durchmesser", "radius")
+STANDPUNKT_M = 1.0          # Fotos mit Kamerazentren < 1 m auseinander = EIN Standpunkt (Handy-Serie ohne Ortswechsel) (Register: Klasse B)
+
+
+def standpunkte(C, d=STANDPUNKT_M):
+    """Kamerazentren [(x, y, z)] -> Zahl unabhaengiger Standpunkte (gierige Ueberdeckung: neuer Standpunkt erst > d von allen bisherigen).
+    Echt 04.12.: Durchfahrt f01 'gemessen' aus 3 Fotos derselben Sekunden-Serie (153556/153557/153600, ein Standpunkt) - Linien im Bild nicht auf der Laibung;
+    V3-Rezept B1 verlangt >= 3 Fotos aus VERSCHIEDENEN Richtungen."""
+    R = []
+    for c in C:
+        c = np.asarray(c, float)
+        if all(np.linalg.norm(c - r) > d for r in R): R.append(c)
+    return len(R)
 
 
 def _soll_ist(e, m):
@@ -881,7 +895,7 @@ def formklasse(prot):
 
 def uebernahme_pruefen(prot, se_max=None):
     """Protokoll eines Parameters -> (ok, grund). Kriterien (Auftrag 04.12.2026, nicht lockern): Urteil 'gemessen', n_fotos >= MIN_FOTOS,
-    SE <= rueckrechnung.SE_MAX_M, Element der Massliste bekannt, Formklasse passt."""
+    SE <= rueckrechnung.SE_MAX_M, Element der Massliste bekannt, je Zielkante >= MIN_FOTOS Standpunkte (STANDPUNKT_M), Formklasse passt."""
     import rueckrechnung as RR
     se_max = RR.SE_MAX_M if se_max is None else se_max
     if prot.get("urteil") != "gemessen": return False, f"Urteil '{prot.get('urteil')}' (nur 'gemessen' wird uebernommen)"
@@ -891,6 +905,11 @@ def uebernahme_pruefen(prot, se_max=None):
     if not isinstance(se, (int, float)) or not math.isfinite(se) or se > se_max: return False, f"SE {se} m > SE_MAX_M {se_max} m (rueckrechnung)"
     if not isinstance(prot.get("wert"), (int, float)): return False, "kein Wert"
     if not prot.get("element") or not prot.get("mass_schluessel"): return False, "Element der Massliste unbekannt (bauart_kanten.mass_ziel)"
+    KC = prot.get("kamera_C") or {}
+    for e in [e for e in prot.get("erwartet") or [] if e.get("ziel")]:                    # >= 3 Fotos aus >= 3 STANDPUNKTEN je Zielkante (V3-Rezept B1)
+        fo = ((prot.get("kanten") or {}).get(e["name"]) or {}).get("fotos") or []
+        ns = standpunkte([KC[f] for f in fo if f in KC])
+        if ns < MIN_FOTOS: return False, f"Zielkante {e['name']}: {len(fo)} Fotos aus nur {ns} Standpunkt(en) (> {STANDPUNKT_M} m auseinander; < {MIN_FOTOS})"
     return formklasse(prot)
 
 
@@ -913,7 +932,7 @@ def uebernehmen(od, erg, zeit=None):
     vollstaendigem Kantenmass-Satz. Nur die Zahl aendert sich (kein Teil geloescht/hinzugefuegt, KET52-Lehre). -> Bericht dict(n_werte, n_elemente, parameter, elemente)."""
     import bauteil_korrektur as BK, bauart_kanten as BA, gestalt_quelle as GQ, shutil
     zeit = zeit or time.strftime("%Y-%m-%d %H:%M:%S")
-    B = dict(n_werte=0, n_elemente=0, parameter=[], elemente=[], regel="Urteil gemessen, >= %d Fotos, SE <= rueckrechnung.SE_MAX_M, Formklasse passt; gestalt_quelle nur "
+    B = dict(n_werte=0, n_elemente=0, parameter=[], elemente=[], regel="Urteil gemessen, >= %d Fotos aus >= 3 Standpunkten, SE <= rueckrechnung.SE_MAX_M, Formklasse passt; gestalt_quelle nur "
              "bei allen Kantenmassen der Bauart (bauart_kanten.MASS_ZIEL)" % MIN_FOTOS)
     ok_ = {}
     for pr in erg:

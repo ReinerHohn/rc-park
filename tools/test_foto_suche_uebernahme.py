@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """test_foto_suche_uebernahme.py - UEBERNAHME der Suche vom Foto aus in die Massliste (04.12.2026, Auftrag "Stufe foto_suche schreibt ein Mass";
 synthetisch, CPU, < 3 s). Vorher mass die Stufe nur (audit) - BAUWEISE stand still (63/75, Uhr #132/#133 'katalog').
-  A Kriterien uebernahme_pruefen (nicht lockern): gemessen + >= 3 Fotos + SE <= rueckrechnung.SE_MAX_M + Formklasse -> ja; 2 Fotos / SE 8,6 mm /
+  A Kriterien uebernahme_pruefen (nicht lockern): gemessen + >= 3 Fotos aus >= 3 Standpunkten + SE <= rueckrechnung.SE_MAX_M + Formklasse -> ja;
+    Sekunden-Serie (ein Standpunkt, echt Durchfahrt f01) / ohne Kamerazentren / 2 Fotos / SE 8,6 mm /
     'kein Mass' / Kreis naeher an der Ziffernband-Fuge / Zielkante falscher Form / Zielkante 'fuge' -> nein. Keine eigene SE-Schwelle in foto_suche.
   B uebernehmen: Uhr d_aussen 5,047 -> 4,9816, vektor/ra abgeleitet 2,4908 (EIN Mass), Sicherung *.vor_foto_suche = Messstand, foto_korrektur am Element
     (quelle foto_suche, Fotos, SE, Zeit), gestalt_quelle 'foto_suche' gueltig (GQ.gueltig); sonst nichts geaendert. Fenster mit nur nische/u0,u1 gemessen:
@@ -25,7 +26,8 @@ def pruef(ok, t):
     print(("OK   " if ok else "FEHLER ") + t); F += 0 if ok else 1
 
 
-FOTOS = [f"IMG_{i:02d}" for i in range(10)]
+FOTOS = [f"IMG_{i:02d}" for i in range(12)]
+KC = {f: [3.0 * i, 40.0, 1.6] for i, f in enumerate(FOTOS)}          # je Foto ein eigener Standpunkt (3 m auseinander)
 
 
 def uhr_prot(pfad="f00/uhren/0/d_aussen", groesse="durchmesser", r=2.4908, wert=4.9816, se=0.001, n=10, urteil="gemessen"):
@@ -36,7 +38,7 @@ def uhr_prot(pfad="f00/uhren/0/d_aussen", groesse="durchmesser", r=2.4908, wert=
     K = {"umriss:r2.523": dict(urteil=urteil, r=r, u=0.07, z=31.97, se_m=se / 2, n_fotos=n, fotos=FOTOS[:n]), "ring:r1.636": dict(urteil="zugeordnet", r=1.62)}
     return dict(id="fs_uhr", datei="audit/uhren_auto.json", pfad=pfad, wert_vorher=5.047 if groesse == "durchmesser" else 2.5235, urteil=urteil, wert=wert, se_m=se,
                 streuung_m=0.003, fotos=FOTOS[:n], n_fotos=n, element="f00/uhren/0", mass_schluessel="uhr", groesse=groesse, ziel_art="umriss",
-                erwartet=E, kanten=K, zuordnung=dict(kreis=dict(verschiebung=[-0.03, -0.25])), bild="/x/fs_uhr.jpg")
+                erwartet=E, kanten=K, zuordnung=dict(kreis=dict(verschiebung=[-0.03, -0.25])), bild="/x/fs_uhr.jpg", kamera_C=dict(KC))
 
 
 def nische_prot(seite="links", lage=-2.9203, n=12, se=0.0029):
@@ -48,12 +50,12 @@ def nische_prot(seite="links", lage=-2.9203, n=12, se=0.0029):
     K = {nm: dict(urteil="gemessen", lage=lage, se_m=se, n_fotos=n, fotos=FOTOS[:min(n, 10)])}
     return dict(id=f"fs_n{feld}", datei="audit/fenster_auto.json", pfad=f"f00/fenster/0/nische/{feld}", wert_vorher=-2.951 if feld == "u0" else -0.821, urteil="gemessen",
                 wert=lage, se_m=se, streuung_m=0.007, fotos=FOTOS[:min(n, 10)], n_fotos=n, element="f00/fenster/0", mass_schluessel="fenster", groesse="links" if feld == "u0" else "rechts",
-                ziel_art="umriss", erwartet=E, kanten=K, zuordnung=dict(senkrecht=dict(verschiebung=[0.022])))
+                ziel_art="umriss", erwartet=E, kanten=K, zuordnung=dict(senkrecht=dict(verschiebung=[0.022])), kamera_C=dict(KC))
 
 
 def masslisten(d):
     a = os.path.join(d, "audit"); os.makedirs(a, exist_ok=True)
-    U = dict(u=0.143, z=32.262, d_aussen=5.047, d_innen=3.18, quelle="tools/uhren_wandbild.py", zifferblatt="uhr_f00_0.npz", variante="vektor",
+    U = dict(u=0.143, z=32.262, d_aussen=5.047, d_innen=3.18, kasten=[-2.43, 2.79, 29.71, 34.94], quelle="tools/uhren_wandbild.py", zifferblatt="uhr_f00_0.npz", variante="vektor",
              vektor=dict(richtung=1, ra=2.5235, ri=1.59, band=dict(rand_aussen=-0.0177, rand_innen=0.0464)))
     Ju = dict(f00=dict(o=[3.736, 15.285], d=[-0.0297, 0.9996], n=[0.9996, 0.0297], uhren=[U]))
     Fe = dict(u0=-2.25, u1=-1.60, z0=20.0, z1=22.0, stimmen_min=3, nische=dict(u0=-2.951, u1=-0.821, z0=19.8, z1=22.6))
@@ -69,6 +71,12 @@ def main():
     pruef(not ja(uhr_prot(n=2)), f"A 2 Fotos -> nein ({FS.uebernahme_pruefen(uhr_prot(n=2))[1]})")
     pruef(not ja(uhr_prot(se=RR.SE_MAX_M + 0.0001)) and ja(uhr_prot(se=RR.SE_MAX_M)), f"A SE {RR.SE_MAX_M + 0.0001:.4f} > SE_MAX_M {RR.SE_MAX_M} -> nein, = SE_MAX_M -> ja")
     pruef(not ja(uhr_prot(urteil="kein Mass")), "A Urteil 'kein Mass' -> nein")
+    ps = uhr_prot(n=4); ps["kamera_C"] = {f: [0.2 * i, 40.0, 1.6] for i, f in enumerate(FOTOS)}   # Sekunden-Serie: 4 Fotos innerhalb 0,6 m (echt 04.12. Durchfahrt f01)
+    g = FS.uebernahme_pruefen(ps)
+    pruef(not g[0] and "Standpunkt" in g[1] and FS.standpunkte([[0, 0, 0], [0.5, 0, 0], [3, 0, 0], [6, 0, 0]]) == 3,
+          f"A 4 Fotos aus EINEM Standpunkt (Serie < {FS.STANDPUNKT_M} m) -> nein ({g[1][:90]}); ohne Kamerazentren ebenfalls nein")
+    pk = uhr_prot(); pk.pop("kamera_C")
+    pruef(not ja(pk), "A Protokoll ohne Kamerazentren -> nein (nie still uebernehmen)")
     g = FS.uebernahme_pruefen(uhr_prot(r=2.445, wert=4.89))
     pruef(not g[0] and "fuge" in g[1], f"A Kreis 2,445 naeher an der Ziffernband-Fuge 2,436 als am Umriss 2,5235 -> nein ({g[1][:110]})")
     pf = uhr_prot(); pf["erwartet"][0]["art"] = "senkrecht"
@@ -115,6 +123,14 @@ def main():
     d2 = temp_ordner("test_fs_massziel_"); masslisten(d2)
     mz = BA.mass_ziel(BA.kanten_objekt(os.path.join(d2, "audit")), "audit/uhren_auto.json", "f00/uhren/0/d_aussen")
     pruef(mz and mz.get("schluessel") == "uhr" and mz["element"] == "f00/uhren/0" and mz["groesse"] == "durchmesser", f"F mass_ziel: {mz and {k: mz.get(k) for k in ('element', 'schluessel', 'groesse')}}")
+    # G Parameter einer Fassade mit Liste verworfener Erkennungen (echt uhren_auto f01: Heiligenschein) - vorher fiel die ganze Fassade aus
+    import bauteil_korrektur as BK
+    Jg = copy.deepcopy(Ju0); Jg["f01"] = copy.deepcopy(Ju0["f00"]); Jg["f01"]["verworfen"] = [dict(kasten=[0.7, 2.4, 16.3, 18.0], d_aussen=1.7, grund="kein Zifferblatt")]
+    Jg["f02"] = copy.deepcopy(Ju0["f00"]); Jg["f02"]["uhren"][0]["verworfen"] = True
+    pg = {p["pfad"] for p in BK.parameter_kandidaten(Jg, "audit/uhren_auto.json")[0]}
+    pruef("f01/uhren/0/d_aussen" in pg and "f01/uhren/0/vektor/ra" in pg and not any(p.startswith("f01/verworfen") or p.startswith("f02/uhren/0") for p in pg)
+          and not any("gestalt_quelle" in p for p in pg),
+          f"G parameter_kandidaten: Uhr f01 trotz Fassaden-Liste 'verworfen' dabei, verworfene Erkennung/verworfenes Element nicht ({sorted(p for p in pg if p.startswith('f01'))[:4]})")
     print(f"test_foto_suche_uebernahme: {F} Fehler"); return 1 if F else 0
 
 

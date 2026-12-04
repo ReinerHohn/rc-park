@@ -55,7 +55,8 @@ FAMILIEN = (("hoehenlage", re.compile(r"^(z|z_.+|.+_z|z[0-9]|holm_unten|schwelle
             ("querschnitt", re.compile(r"^(t|dicke|r|radius|ra|ri|staerke|d_aussen|d_innen|durchmesser)$")),   # ra/ri: Uhr-Vektorkoerper (Generator baut daraus, 04.12.)
             ("lage", re.compile(r"^(u|uc|u_mitte)$")),
             ("stueckzahl", re.compile(r"^(anzahl|anzahl_.+)$")))
-OHNE = {"tauschtest", "schwellen_herleitung", "beleg", "haelften", "tiefenprofil", "linien", "fotos", "koerper", "dach", "foto_korrektur", "wand_ebene", "fotoauftrag"}
+OHNE = {"tauschtest", "schwellen_herleitung", "beleg", "haelften", "tiefenprofil", "linien", "fotos", "koerper", "dach", "foto_korrektur", "wand_ebene", "fotoauftrag",
+        "gestalt_quelle", "gestalt_quelle_vor_foto_suche"}   # 04.12.: Herkunftsfelder der Uebernahme (foto_suche.uebernehmen) sind kein Baumass
 OHNE_TEIL = ("vorher",)    # Verlaufsfelder der Erkenner (zone_vorher, ...) sind kein Baumass
 POSITIV = {"breite", "ausladung", "querschnitt", "stueckzahl"}
 
@@ -96,9 +97,13 @@ def parameter_kandidaten(J, datei, nur=None):
 
     def gehe(v, pfad, kette):
         if isinstance(v, dict):
-            if v.get("verworfen"): return
+            # 04.12.2026: nur ein VERWORFENES ELEMENT (Flag/Grund) faellt weg. Eine Fassade mit einer LISTE verworfener Erkennungen ('verworfen': [...],
+            # uhren_auto f01: Heiligenschein-Kreis) ist nicht verworfen - vorher fiel die ganze Fassade f01 aus (Uhr f01 nie Parameter fuer foto_suche/Rueckrechnung);
+            # die Liste selbst ist kein Baumass (Schluessel 'verworfen' uebersprungen).
+            vw_ = v.get("verworfen")
+            if vw_ and not isinstance(vw_, (list, dict)): return
             for k, x in v.items():
-                if k in OHNE or any(t in str(k) for t in OHNE_TEIL): continue
+                if k in OHNE or k == "verworfen" or any(t in str(k) for t in OHNE_TEIL): continue
                 p = pfad + [k]
                 if isinstance(x, (dict, list)): gehe(x, p, kette + [v]); continue
                 if isinstance(x, bool) or not isinstance(x, (int, float)): continue
