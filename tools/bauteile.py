@@ -810,6 +810,16 @@ def hoehen_aus_json(koerper, datei):
     Manifold.warp_batch verschiebt nur z (Steigung >= FALT_MIN, keine Faltung -> gueltige Huelle). Liefert (koerper, belege); Beleg-Name 'Hoehenangleich'."""
     if not os.path.exists(datei): return koerper, []
     J = json.load(open(datei))
+    # 05.12.2026 (Lauf 1204j Sued z 19.644, Verdachung 0,98 m auf die gemalte Inschrift gezogen): eine Korrektur mit ROTEM Wolken-Veto wird nicht angewendet
+    # (auch aus aelteren JSON, die sie noch angenommen=True fuehren) - die Linie bleibt beim Vormodell. Das Veto bleibt ROT in quellen_veto.json, auch wenn
+    # danach keine Korrektur uebrig ist (nie stumm). Kennung je Zug aus der Fotokante (hoehen_angleich.zug_kennung), aeltere JSON: Achse + Vormodell-z.
+    VET_ = {}
+    for q in J.get("korrekturen", []):
+        if not q.get("veto"): continue
+        if q.get("angenommen"): q["angenommen"] = False; q["grund"] = str(q.get("grund", "")) + " | NICHT ANGEWENDET: Veto rot (Linie bleibt beim Vormodell)"
+        kn_ = q.get("kennung") or f"Hoehenangleich {q.get('achse')} z {q.get('z')}"
+        VET_[(q.get("achse"), q.get("z"), q.get("t0"))] = GQ.veto(kn_, "hoehe", q["veto"].get("wert_m"), q["veto"].get("grenze_m"), "dichte Wolke", seite=q.get("achse"),
+                                                             text=q["veto"].get("text", "") + " - Korrektur nicht angewendet, Linie bleibt beim Vormodell (Ursache klaeren)", kennung=kn_)
     # 29.11.2026 QUELLE ALS FELD: nur Korrekturen mit gueltiger Foto-Messung (gestalt_quelle der Stufe); aeltere JSON ohne Feld -> nicht angewendet (nicht_gebaut.json)
     for q in J.get("korrekturen", []):
         if q.get("angenommen") and not GQ.zulassen(f"Hoehenangleich Linie {q.get('achse')} z {q.get('z')}", q.get("gestalt_quelle"), seite=q.get("achse"), versucht=str(q.get("grund"))[:120]): q["angenommen"] = False
@@ -836,7 +846,7 @@ def hoehen_aus_json(koerper, datei):
         return koerper, [dict(seite="wand", element=f"{HA_.ELEMENT_BELEG} NICHT angewendet (Koerper nach Abbildung ungueltig)", quelle="bauteile.hoehen_aus_json (Guard)", rolle="bericht")]
     bel = [dict(seite=q["achse"], element=f"{HA_.ELEMENT_BELEG}: Linie z {q['z']:.2f} t {q['t0']:.1f}..{q['t1']:.1f} um {q['dz']:+.2f} m", quelle="tools/hoehen_angleich.py: " + q.get("grund", ""),
                 bauteile=q.get("bauteile", []), z_vorher=q["z"], dz=q["dz"], gestalt_quelle=q.get("gestalt_quelle"),
-                **({"veto": GQ.veto(f"Hoehenangleich {q['achse']} z {q['z']}", "hoehe", q["veto"].get("wert_m"), q["veto"].get("grenze_m"), "dichte Wolke", seite=q["achse"], text=q["veto"].get("text", ""))} if q.get("veto") else {})) for q in K_]
+                **({"veto": VET_[(q.get("achse"), q.get("z"), q.get("t0"))]} if (q.get("achse"), q.get("z"), q.get("t0")) in VET_ else {})) for q in K_]
     return neu, bel0 + bel
 
 
