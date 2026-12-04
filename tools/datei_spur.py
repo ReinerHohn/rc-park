@@ -30,12 +30,66 @@ _DECO = re.compile(r"<((?:[^<>\\]|\\.)*)>")
 _SCHREIB_FLAGS = ("O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND")
 
 
-def verfuegbar():
-    return shutil.which("strace") is not None
+def verfolgt(env=None):
+    """04.12.2026 KET81 (Lauf 1204i): Grund, warum strace hier NICHT anhaengen kann (verschachtelt), sonst None.
+    RCPARK_SPUR_AKTIV=1 (eigene aeussere Spur) oder /proc/self/status TracerPid != 0 (irgendein Tracer, z. B. strace -f eines Elternprozesses)."""
+    env = os.environ if env is None else env
+    if env.get(SPUR_AKTIV) == "1": return f"aeussere Datei-Spur aktiv ({SPUR_AKTIV}=1)"
+    try:
+        for z in open("/proc/self/status"):
+            if z.startswith("TracerPid:") and z.split()[1] != "0": return f"Prozess wird schon verfolgt (TracerPid {z.split()[1]})"
+    except OSError: pass
+    return None
+
+
+def verfuegbar(env=None):
+    """strace vorhanden UND hier keine aeussere Spur (verschachteltes strace scheitert mit PTRACE_TRACEME EPERM)."""
+    return shutil.which("strace") is not None and verfolgt(env) is None
+
+
+_STRACE_ARG = {"-o", "-s", "-e", "-p", "-u", "-E", "-P", "-a", "-b", "-I", "-X", "-O", "-S", "-U"}
+
+
+def _strace_teile(cmd):
+    """cmd enthaelt eine strace-Huelle (auch eingebettet, z. B. vorziehen: unshare ... sh -c ... strace ... cmd)? -> (spur-Datei | '', Befehl ohne diese Huelle), sonst None."""
+    cmd = list(cmd)
+    k = next((j for j, x in enumerate(cmd) if os.path.basename(str(x)) == "strace"), None)
+    if k is None: return None
+    vor, cmd = cmd[:k], cmd[k:]
+    i, spur = 1, ""
+    while i < len(cmd) and str(cmd[i]).startswith("-") and cmd[i] != "--":
+        if cmd[i] in _STRACE_ARG and i + 1 < len(cmd):
+            if cmd[i] == "-o": spur = cmd[i + 1]
+            i += 2
+        else: i += 1
+    if i < len(cmd) and cmd[i] == "--": i += 1
+    return spur, vor + cmd[i:]
+
+
+def spur_von(cmd):
+    """Spur-Datei, wenn cmd schon eine strace-Huelle ist (z. B. Fliessband-Nebenprozess), sonst None."""
+    t = _strace_teile(cmd)
+    return (t[0] or "-") if t else None
+
+
+def ohne_spur(cmd):
+    """Alle strace-Huellen entfernen -> der eigentliche Befehl (Rueckfall nach PTRACE-Fehler)."""
+    cmd = list(cmd); t = _strace_teile(cmd)
+    while t: cmd = t[1]; t = _strace_teile(cmd)
+    return cmd
+
+
+def ptrace_fehler(text):
+    """strace konnte nicht anhaengen (verschachtelt, ptrace_scope, Container)?"""
+    t = text or ""
+    return "strace:" in t and ("PTRACE_TRACEME" in t or "ptrace(" in t) and ("nicht zul" in t or "not permitted" in t or "EPERM" in t)
 
 
 def befehl(cmd, spur):
-    """strace-Huelle um cmd (Liste). -f Kinder/Faeden, -qq ohne Anhaenge-Meldungen, -s 4096 volle Pfade, -y Deskriptoren als Pfade, nur Dateiaufrufe."""
+    """strace-Huelle um cmd (Liste). -f Kinder/Faeden, -qq ohne Anhaenge-Meldungen, -s 4096 volle Pfade, -y Deskriptoren als Pfade, nur Dateiaufrufe.
+    04.12.2026 KET81: nie verschachteln - ist cmd schon eine strace-Huelle, bleibt er unveraendert (die eigene Spur-Datei bleibt dann LEER; Aufrufer pruefen
+    vorher spur_von(cmd) und melden 'keine zweite Spur', leere Spur ergibt nie einen Cache-Eintrag)."""
+    if spur_von(cmd): return list(cmd)
     return ["strace", "-f", "-qq", "-s", "4096", "-y", "-o", spur, "-e", "trace=%file"] + list(cmd)
 
 
@@ -153,12 +207,16 @@ def zusammenfassen(ev, ohne=()):
 def lauf(cmd, ohne=(), cwd=None, env=None, roh=None):
     """cmd unter strace ausfuehren -> (rc, zusammenfassung | None). Ohne strace oder unter aeusserer Spur: (rc, None) - Befehl laeuft trotzdem."""
     env = dict(os.environ if env is None else env)
-    if not verfuegbar() or env.get(SPUR_AKTIV) == "1":
+    if not verfuegbar(env) or spur_von(cmd):
         return subprocess.run(cmd, cwd=cwd, env=env).returncode, None
     fd, sp = tempfile.mkstemp(prefix="datei_spur_", suffix=".txt"); os.close(fd)
     env[SPUR_AKTIV] = "1"
     try:
         rc = subprocess.run(befehl(cmd, sp), cwd=cwd, env=env).returncode
+        if rc != 0 and os.path.getsize(sp) == 0:                         # KET81: strace startete den Befehl gar nicht (PTRACE-Fehler) - nie still rc 1:
+            print("SPUR-RUECKFALL datei_spur: strace konnte nicht anhaengen (leere Spur) - Befehl einmal OHNE Spur wiederholt (keine Lesemenge)", file=sys.stderr, flush=True)
+            env.pop(SPUR_AKTIV, None)
+            return subprocess.run(cmd, cwd=cwd, env=env).returncode, None
         ev = lesen(sp)
         if roh: shutil.copy(sp, roh)
     finally:
