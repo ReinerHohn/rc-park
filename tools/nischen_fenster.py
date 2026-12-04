@@ -396,6 +396,7 @@ def _eintrag(f, n, t, stimmen, a, quelle, r):
              form_quelle=f.get("form_quelle") or ("ANNAHME: " + f["form_unsicher"] if f.get("form_unsicher") else "nur fusioniertes Wandbild (keine Einzelfoto-Orthos)"),
              quelle=quelle)
     if f.get("form_unsicher"): e["form_unsicher"] = f["form_unsicher"]
+    elif f.get("gestalt_quelle"): e["gestalt_quelle"] = f["gestalt_quelle"]  # 04.12.2026 BAUWEISE #93: Foto-Messung (Einzelfoto-Mehrheit, form_bestaetigen) durchreichen
     tx = f"FENSTER {f['u1'] - f['u0']:.2f} m ({f['bogen']['form']}, {f.get('form_quelle') or f.get('form_unsicher') or 'Wandbild'})"
     if n is None: r["urteil"] = tx if r.get("urteil") is None else r["urteil"] + "; " + tx; return e
     if "fehler" in n: r["urteil"] = "Fenster ohne Nische: " + n["fehler"] + "; " + tx
