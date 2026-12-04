@@ -111,6 +111,8 @@ def starten(B, key, log, lauf, notiz, env=None):
         g = ("Bedarf ungemessen" if b is None else
              f"Budget: RAM {b[0]}+{sum(x[0] for x in lauf_b)} > {ram}" if b[0] + sum(x[0] for x in lauf_b) > ram else
              f"Budget: VRAM {b[1]}+{sum(x[1] for x in lauf_b)} > {gpu}" if b[1] + sum(x[1] for x in lauf_b) > gpu else None)
+        pg = FB.parallelgruppe(name, env)                               # 04.12.2026: Gruppenmitglied (RCPARK_STUFEN_PARALLEL=1) laeuft dort, nicht doppelt vorgezogen
+        if pg: g = f"laeuft in Parallelgruppe '{pg}' ({SPa.SCHALTER}=1, stufen_parallel.GRAPH) - nicht vorgezogen"
         w = [x for x in E.get("wurzeln") or [] if os.path.realpath(x) in _WURZELN]
         if g is None and len(w) != len(E.get("wurzeln") or []): g = f"Overlay-Wurzel fehlt in diesem Lauf ({E.get('wurzeln')} vs {_WURZELN})"
         if g:

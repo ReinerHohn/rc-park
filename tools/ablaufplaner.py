@@ -353,7 +353,14 @@ def main(argv=None):
         print("--laufzeit oder --bericht noetig"); return 2
     if not St: print("keine Stufen"); return 2
     SP = bedingt_ergaenzen(KG.spur_zuordnen(St, a.spur), a.stufen_graph) if a.spur else None
-    R = simulieren(St, SP, frei0, gruppen_kandidaten(a.stufen_graph), befehle_aus_log(a.log), fliessband=_graph_json(a.stufen_graph).get("fliessband"))
+    fb_ = _graph_json(a.stufen_graph).get("fliessband")
+    if SPa.an() and fb_:                                # 04.12.2026 wie fliessband.parallelgruppe: Gruppenmitglieder (RCPARK_STUFEN_PARALLEL=1) nimmt das Fliessband aus
+        seq_ = {z.split(":")[0] for z in SPa.gruppen_ueber_buchung()}     # Gruppe passt gemessen nie -> Rueckfall sequentiell -> Fliessband darf (entschieden_ohne)
+        weg_ = [r.get("tor") for r in fb_ if (SPa.graph_eintrag(r.get("tor") or "") or {}).get("gruppe") not in (None, *seq_)]
+        if seq_: print(f"PARALLELGRUPPEN gemessen ueber Buchung (laufen sequentiell, Fliessband nimmt ihre Stufen): {', '.join(sorted(seq_))}")
+        fb_ = [r for r in fb_ if r.get("tor") not in weg_]
+        if weg_: print(f"FLIESSBAND ohne Gruppenmitglieder ({SPa.SCHALTER}=1): {', '.join(weg_)}")
+    R = simulieren(St, SP, frei0, gruppen_kandidaten(a.stufen_graph), befehle_aus_log(a.log), fliessband=fb_)
     print(f"QUELLE {quelle}; {R['stufen']} Pakete, mit Spur {R['spur_stufen']}; Abhaengigkeiten: " + ", ".join(f"{k} {v}" for k, v in sorted(R["abh_arten"].items())))
     print(f"SCHRANKE bindend: {R['schranke_bindend']} (" + ", ".join(f"{k} {v / 60:.1f}" for k, v in sorted(R["schranken_s"].items(), key=lambda x: -x[1])[:4]) + " min)")
     P = R["pakete_annahme"]; ix = {p["id"]: p for p in P}
