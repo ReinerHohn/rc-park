@@ -1,4 +1,4 @@
-# Werkzeuge: test (425)
+# Werkzeuge: test (426)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -20,6 +20,7 @@
 - `tools/test_bauweise_bilanz.py` [-] Test tools/bauweise_bilanz.py (30.11.2026, Irrfahrt-Bericht 2 A; synthetisch, < 2 s). A Klassen je Element: gueltige gestalt_quelle -> vektor_fotomass; Raster-Werkzeug -> raster; r
 - `tools/test_bauweise_ungemessen.py` [gen] test_bauweise_ungemessen.py - UNGEMESSEN-Luecke der Bauweise-Bilanz (01.12.2026, Befund Kettenlauf 1130d Schwabentor: 'ungemessen 27'). Aufruf: ~/.venvs/rcpark/bin/python -I tools/
 - `tools/test_bedarf_kamerawahl.py` [gen] test_bedarf_kamerawahl.py - rote Probe fuer die BEDARFSWAHL je Wand/Zone (tools/bedarf_kamerawahl.py, kantenstufe --bedarf_je_zone) und das LUECKEN-TOR in tools/foto_nutzung_bilanz
+- `tools/test_befund_duldung.py` [-] Test M5 'Sperre ohne Fehlanreiz' (04.12.2026, Plan .claude/auftraege/rote_meldungen_plan.md U8/M5): Befundstatus 'geduldet' in tools/befund_status.py und dieselbe Entscheidung in t
 - `tools/test_befund_pruefsatz.py` [-] test_befund_pruefsatz.py - ABNAHME-BEWEIS der einen Rueckprojektion (tools/rueckprojektion.py) an ECHTEN Nutzerbefunden (29.11.2026, Coordinator: "der Nutzer will den Beweis, dass 
 - `tools/test_befundliste.py` [seg] test_befundliste.py - synthetische Pruefung von tools/befundliste.py (22.11.2026, Agenten-Schleife automatisch).
 - `tools/test_bestand_eingang_herkunft.py` [-] Test EINGANGS-TOR mit Herkunft der Bestwerte (28.11.2026, Kette 1127b Exit 6; Verwandt: tools/test_bestand_tor.py Punkt 8; Vorlaeufer: keiner). Befund: Bestwerte f01/f02/f03_wand (
