@@ -30,7 +30,11 @@ Exit 0 = nicht schlechter (gleich/besser/uneinheitlich), 3 = BELEGTE VERSCHLECHT
 Bild je Foto: audit/fototor_<foto>.jpg (Kacheln rot = schlechter, gruen = besser; magenta = Bezugs-, cyan = neue Modellkanten).
 Nachweis: tools/test_foto_tor_bezug.py (Wiederholung, Versatz 0,2/0,5/1 m, Massstab 2 %, falsches Fotopaar, schwab_v3 gegen schwab_auto).
   /media/oem/scan/venv-seg/bin/python -W ignore -I tools/foto_tor_bezug.py modelle/<objekt>/objekt.json --fotos a,b,c [--bilder_dir D] [--stl X]
-      [--bezug_setzen | --setzen_wenn_ok] [--aus bericht.json]
+      [--bezug_setzen | --setzen_wenn_ok] [--stand endmodell] [--aus bericht.json]
+  KETTE (04.12.2026, TOR77): tools/gesamtkette.py fototor_endstand() ruft dies NACH dem letzten Bau mit --stand endmodell --setzen_wenn_ok. Vorher lief es
+  gleich nach dem ersten 'bauen' (Stufe fototor) und mass ein Zwischen-STL (Bezug 30.11. ebenso). Ein Bezug ohne/mit anderem 'stand' gilt als kein Bezug
+  (-> rc 2 'nicht beurteilbar', Bezug einmalig auf dem End-STL angelegt). Bericht traegt stl/stl_sha/stand; 'rot_massgeblich': 'gesamt/urteil'.
+  Nachweis: tools/test_fototor_endstand.py (B).
 """
 import sys, os, json, glob, time, hashlib, argparse, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -198,6 +202,7 @@ def main(argv=None):
     ap.add_argument("--bilder_dir", help="Bilder <dir>/<foto>.* statt fotos_dir"); ap.add_argument("--stl", help="anderes STL als neuer Stand (Versuch)")
     ap.add_argument("--bezug_setzen", action="store_true", help="aktuellen Stand als Bezug speichern (ohne Vergleich)")
     ap.add_argument("--setzen_wenn_ok", action="store_true", help="nach Vergleich: Bezug fuer Fotos ohne Bezug anlegen; bei Gesamturteil nicht 'schlechter' alle Bezuege auf den neuen Stand")
+    ap.add_argument("--stand", help="Name des gemessenen Stands (Kette: 'endmodell'). Ein Bezug mit anderem/ohne 'stand' gilt als KEIN Bezug (nicht beurteilbar) und wird mit --setzen_wenn_ok neu angelegt (TOR77 04.12.2026: Bezug 30.11. war ein Zwischen-STL)")
     ap.add_argument("--aus"); ap.add_argument("--keine_bilder", action="store_true"); ap.add_argument("--audit", help="Versuch: Ordner fuer Bezug, Bilder, Masken statt audit/ + Datenplatte")
     for k, v in STANDARD.items(): ap.add_argument("--" + k, type=type(v), default=v)
     a = ap.parse_args(argv); p = {k: getattr(a, k) for k in STANDARD}
@@ -212,16 +217,21 @@ def main(argv=None):
             if g: return g[0]
         try: return (__import__("pfade").foto_aus_k(json.load(open(os.path.join(os.path.dirname(os.path.abspath(a.objekt)), "messprotokoll", f"K-{nr}.json"))).get("kamera")) or [None])[0]   # 28.11.2026: Zusatzfotos (kameras_zusatz.py)
         except (OSError, ValueError): return None
-    erg = dict(objekt=name, zeit=time.strftime("%Y-%m-%d %H:%M"), stl=os.path.relpath(stl, ROOT), parameter=p, fotos={}); neu_m = {}
+    erg = dict(objekt=name, zeit=time.strftime("%Y-%m-%d %H:%M"), stl=os.path.relpath(stl, ROOT), stl_sha=_sha(stl), stand=a.stand, parameter=p, fotos={},
+               rot_massgeblich="gesamt/urteil")      # 04.12.2026 TOR77: fuer rot zaehlt nur das Gesamturteil (Kopf Punkt 6); Einzelfoto/Fassade = Hinweis (tools/rot_inventar.py)
+    neu_m = {}; ohne_stand = set()                                                           # Fotos, deren Bezug ein anderer Stand ist (Zwischen-STL) -> wie ohne Bezug
     for nr in fotos:
         t0 = time.time(); bp = bildpfad(nr); eb = B["fotos"].get(nr); npz = os.path.join(mdir, nr + ".npz")
         if bp is None: erg["fotos"][nr] = dict(urteil="nicht beurteilbar", grund="Bild nicht gefunden"); continue
-        hat_bezug = bool(eb and os.path.exists(npz) and not a.bezug_setzen)
+        if eb and a.stand and eb.get("stand") != a.stand: ohne_stand.add(nr)
+        hat_bezug = bool(eb and os.path.exists(npz) and not a.bezug_setzen and nr not in ohne_stand)
         try: m = messen(a.objekt, nr, bp, stl, dmed_fix=eb["dmed"] if hat_bezug else None)
         except (Exception, SystemExit) as ex: erg["fotos"][nr] = dict(urteil="nicht beurteilbar", grund=f"Messung gescheitert: {str(ex)[:160]}"); continue
         neu_m[nr] = (m, bp)
         if not hat_bezug:
-            erg["fotos"][nr] = dict(urteil="nicht beurteilbar", grund="kein Bezugsstand" if not a.bezug_setzen else "Bezug gesetzt", sekunden=round(time.time() - t0, 1)); continue
+            gr = ("Bezug gesetzt" if a.bezug_setzen else f"Bezug ist Zwischenstand (stand {eb.get('stand')!r}, stl_sha {eb.get('stl_sha')}, {eb.get('zeit')}) - kein Bezug '{a.stand}'"
+                  if nr in ohne_stand else "kein Bezugsstand")
+            erg["fotos"][nr] = dict(urteil="nicht beurteilbar", grund=gr, sekunden=round(time.time() - t0, 1)); continue
         if abs(m["dmed"] - eb["dmed"]) > 1e-6: erg["fotos"][nr] = dict(urteil="nicht beurteilbar", grund="dmed nicht uebernommen"); continue
         bz = _laden(npz); st = eb.get("sitz") or sitz(bz, eb["ppm"])
         e = vergleichen(bz, m, p); e["sekunden"] = round(time.time() - t0, 1); e["sitz_bezug"] = st; e["sitz_neu"] = m.get("sitz")
@@ -243,11 +253,11 @@ def main(argv=None):
     setzen = a.bezug_setzen or a.setzen_wenn_ok
     if setzen:
         for nr, (m, bp) in neu_m.items():
-            if a.bezug_setzen or u in ("gleich", "besser") or nr not in B["fotos"]:
+            if a.bezug_setzen or u in ("gleich", "besser") or nr not in B["fotos"] or nr in ohne_stand:
                 if not a.bezug_setzen and u == "schlechter": continue
                 _speichern(os.path.join(mdir, nr + ".npz"), m)
                 B["fotos"][nr] = dict(bild=os.path.relpath(bp, ROOT), dmed=m["dmed"], ppm=m["ppm"], sitz=m.get("sitz"), kamera_datei=os.path.relpath(m["kamera_datei"], ROOT), kamera_sha=_sha(m["kamera_datei"]),
-                                      stl=os.path.relpath(stl, ROOT), stl_sha=_sha(stl), zeit=erg["zeit"], npz=os.path.join(mdir, nr + ".npz"))
+                                      stl=os.path.relpath(stl, ROOT), stl_sha=_sha(stl), zeit=erg["zeit"], npz=os.path.join(mdir, nr + ".npz"), **({"stand": a.stand} if a.stand else {}))
         B["parameter"] = p; tmp = bj + ".tmp"; json.dump(B, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, bj); erg["bezug_geschrieben"] = sorted(neu_m)
     json.dump(erg, open(a.aus or os.path.join(aud, "fototor_vergleich.json"), "w"), indent=1, ensure_ascii=False)
     gf = " ".join(f"{k}:{v['urteil']}" for k, v in erg["gesamt"]["fassaden"].items() if v["urteil"] != "nicht beurteilbar")

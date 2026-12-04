@@ -520,9 +520,14 @@ def tor_befunde(audit, fassaden_by_id=None):
                 B.append(dict(art="fehlt/zu flach", ort=dict(fassade=e.get("fassade"), ebene=e.get("id"), u=[f["u0"], f["u1"]], z=[f["z0"], f["z1"]]), staerke=round(float(np.clip(f["punkte"] / 1500, 0.1, 0.6)), 2),
                               beleg=dict(tor="audit/ebenen_abweichung.json (liste_form)", zahl=dict(punkte=f["punkte"], tiefe=f.get("tiefe")))))
     fv = _lade(os.path.join(audit, "fototor_vergleich.json")); quellen["fototor_vergleich"] = fv is not None
+    # 04.12.2026 TOR77: Kennung 'fototor/<foto>' (stabil; bNN = Listenposition wanderte je Lauf -> 'neue Kennung' im rot_inventar). Einzelfoto-Urteil traegt
+    # nur ~83 % (Vorzeichen je Foto, Kopf tools/foto_tor_bezug.py) - fuer rot zaehlt das Gesamturteil: Foto 'schlechter' bei Gesamt nicht 'schlechter' = HINWEIS.
+    g_fv = str(((fv or {}).get("gesamt") or {}).get("urteil", ""))
     for foto, e in ((fv or {}).get("fotos") or {}).items():
         if isinstance(e, dict) and "schlechter" in str(e.get("urteil", "")):
-            B.append(dict(art="Form falsch", ort=dict(foto=foto), staerke=0.5, beleg=dict(tor="audit/fototor_vergleich.json", zahl={k: e[k] for k in e if k != "sekunden"})))
+            B.append(dict(art="Form falsch", kennung=f"fototor/{foto}", ort=dict(foto=foto), staerke=0.5 if "schlechter" in g_fv else 0.2,
+                          beleg=dict(tor="audit/fototor_vergleich.json", gesamt_urteil=g_fv or None, zahl={k: e[k] for k in e if k != "sekunden"},
+                                     **({} if "schlechter" in g_fv else {"hinweis": f"Einzelfoto schlechter, Gesamturteil '{g_fv or '-'}' - nur Hinweis (Vorzeichen je Foto ~83 %)"}))))
     return B, quellen
 
 

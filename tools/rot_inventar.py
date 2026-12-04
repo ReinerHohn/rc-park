@@ -113,17 +113,46 @@ def _rot_wert(v):
     return isinstance(v, str) and bool(ROT_WORT.search(v))
 
 
-def _verschachtelt(d, pfad=()):
-    """(pfad, feld, wert) fuer jedes urteil/status/ampel-Feld; rot=True; Listen-Elemente heissen nach ihrem id-Feld, sonst #i."""
+NICHT_BEURTEILBAR = re.compile(r"(?i)\bnicht beurteilbar\b")
+HINWEIS_STUFEN = ("HINWEIS", "KEINE FOTOS")
+
+
+def _hinweis_knoten(v):
+    """04.12.2026 TOR77: Knoten, dessen Unterurteile nur HINWEIS sind: eigenes urteil 'nicht beurteilbar' (Kinder eines nicht beurteilbaren Fotos
+    sind kein Beleg - 1204b2: Fassaden N/S eines gesperrten Fotos zaehlten rot) oder ausdruecklich als Hinweis eingestufter Befund (stufe HINWEIS/KEINE FOTOS)."""
+    return isinstance(v, dict) and (bool(NICHT_BEURTEILBAR.search(str(v.get("urteil", "")))) or str(v.get("stufe", "")) in HINWEIS_STUFEN)
+
+
+def _verschachtelt(d, pfad=(), hinweise=None):
+    """(pfad, feld, wert) fuer jedes urteil/status/ampel-Feld; rot=True; Listen-Elemente heissen nach ihrem id-Feld, sonst #i.
+    Unterurteile eines Hinweis-Knotens (_hinweis_knoten) werden NICHT geliefert, sondern in `hinweise` (Liste) gesammelt - nie still verworfen."""
     if isinstance(d, dict):
+        stumm = _hinweis_knoten(d)
         for k, v in d.items():
             if k in URTEIL_FELDER and isinstance(v, str): yield pfad, k, v
             elif k == "rot" and v is True and pfad: yield pfad, k, "rot=True"
-            if isinstance(v, (dict, list)): yield from _verschachtelt(v, pfad + (k,))
+            if isinstance(v, (dict, list)):
+                if not stumm: yield from _verschachtelt(v, pfad + (k,), hinweise)
+                else:
+                    for x in _verschachtelt(v, pfad + (k,), hinweise):
+                        if hinweise is not None: hinweise.append(x)
     elif isinstance(d, list):
         for i, e in enumerate(d):
             n = next((str(e[k]) for k in ID_FELDER if isinstance(e, dict) and isinstance(e.get(k), (str, int))), f"#{i}")
-            yield from _verschachtelt(e, pfad + (n,))
+            yield from _verschachtelt(e, pfad + (n,), hinweise)
+
+
+def _massgeblich(d):
+    """04.12.2026 TOR77: Pfad des Urteils, das fuer ROT zaehlt -> (pfad-tupel, feld) oder None. Erklaert ueber 'rot_massgeblich': 'gesamt/urteil'
+    (tools/foto_tor_bezug.py) oder Konvention: Unter-Dict 'gesamt' mit Text-Urteil = Urteil des ganzen Tors (Vereinigung der Einzelurteile, z. B. Mittel
+    ueber Fotos). Einzelurteile darunter werden HINWEIS (1204b2: 18 Einzelfoto-/Fassadenurteile rot, obwohl je Foto nur ~83 % Vorzeichen). Tore ohne
+    gesamt-Urteil bleiben je Eintrag rot (keine Stummschaltung)."""
+    if not isinstance(d, dict): return None
+    rm = d.get("rot_massgeblich")
+    if isinstance(rm, str) and "/" in rm:
+        t = tuple(x for x in rm.split("/") if x); return (t[:-1], t[-1])
+    if isinstance(d.get("gesamt"), dict) and isinstance(d["gesamt"].get("urteil"), str): return (("gesamt",), "urteil")
+    return None
 
 
 def _pfad_subjekt(d, pf):
@@ -144,9 +173,11 @@ def ist_tor_name(datei):
     return any(t in TORWORTE for t in re.split(r"[_.\-]+", os.path.basename(datei).lower()[:-5]))
 
 
-def aus_json(audit, start_ts):
-    """Quelle 1. -> (eintraege, gemessene typen, frische dateien, veraltete dateien, tore ohne rot-feld)."""
+def aus_json(audit, start_ts, hinweise=None):
+    """Quelle 1. -> (eintraege, gemessene typen, frische dateien, veraltete dateien, tore ohne rot-feld).
+    hinweise (Liste, optional): rote Unterurteile, die nur Hinweis sind (_massgeblich / _hinweis_knoten), als Eintraege mit Feld 'hinweis_grund'."""
     E, typen, frisch, alt, ohne = [], set(), [], [], []
+    H = hinweise if hinweise is not None else []
     for p in sorted(glob.glob(os.path.join(audit, "*.json"))):
         b = os.path.basename(p)
         if b == "rot_inventar.json": continue
@@ -162,20 +193,27 @@ def aus_json(audit, start_ts):
                 v = d[k]; erkannt = True
                 if isinstance(v, list): E.extend(eintrag(typ, x, f"{q}#{k}") for x in v)
                 elif v is True or (isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0):
-                    hier = [_verschachtelt_eintrag(typ, d, pf, f, w, q) for pf, f, w in _verschachtelt(d) if _rot_wert(w)]
+                    un = []; hier = [_verschachtelt_eintrag(typ, d, pf, f, w, q) for pf, f, w in _verschachtelt(d, (), un) if _rot_wert(w)]
+                    H.extend(dict(_verschachtelt_eintrag(typ, d, pf, f, w, q), hinweis_grund="unter 'nicht beurteilbar'/Hinweis-Befund") for pf, f, w in un if _rot_wert(w))
                     E.extend(hier or [eintrag(typ, f"* {k}={v}", f"{q}#{k}")])
             for k in ("bestanden", "ok"):
                 if k in d and isinstance(d[k], bool):
                     erkannt = True
                     if d[k] is False and not oben: E.append(eintrag(typ, f"* {k}=False" + (f" urteil={d['urteil']}" if isinstance(d.get("urteil"), str) else ""), f"{q}#{k}"))
             if not oben:
-                for pf, f, w in _verschachtelt(d):
+                mg = _massgeblich(d); un = []
+                for pf, f, w in _verschachtelt(d, (), un):
                     erkannt = True
-                    if _rot_wert(w): E.append(_verschachtelt_eintrag(typ, d, pf, f, w, q))
+                    if not _rot_wert(w): continue
+                    if mg is None or (tuple(pf), f) == mg: E.append(_verschachtelt_eintrag(typ, d, pf, f, w, q))
+                    else: H.append(dict(_verschachtelt_eintrag(typ, d, pf, f, w, q), hinweis_grund=f"massgeblich ist {'/'.join(mg[0] + (mg[1],))}"))
+                H.extend(dict(_verschachtelt_eintrag(typ, d, pf, f, w, q), hinweis_grund="unter 'nicht beurteilbar'/Hinweis-Befund") for pf, f, w in un if _rot_wert(w))
         elif isinstance(d, list):
-            for pf, f, w in _verschachtelt(d):
+            un = []
+            for pf, f, w in _verschachtelt(d, (), un):
                 erkannt = True
                 if _rot_wert(w): E.append(_verschachtelt_eintrag(typ, d, pf, f, w, q))
+            H.extend(dict(_verschachtelt_eintrag(typ, d, pf, f, w, q), hinweis_grund="unter 'nicht beurteilbar'/Hinweis-Befund") for pf, f, w in un if _rot_wert(w))
         if erkannt: typen.add(typ)
         elif ist_tor_name(b):
             typen.add(typ); ohne.append(b)
@@ -440,7 +478,8 @@ def inventar(objekt, lauf=None, start=None, audit=None, bericht=None, log=None, 
     lauf = lauf or (os.environ.get("RCPARK_JOB", "").rsplit("-", 1)[-1] or None) or (os.path.basename(log)[:-4].rsplit("-", 1)[-1] if log else None) or lauf_start.replace(" ", "_")
     log = log if log is not None else log_finden(objekt, lauf)
     start_ts = dt.datetime.strptime(lauf_start[:19], "%Y-%m-%d %H:%M:%S").timestamp() if len(lauf_start) >= 19 else None
-    E1, T1, frisch, alt, ohne = aus_json(audit, start_ts) if audit and os.path.isdir(audit) else ([], set(), [], [], [])
+    HW = []
+    E1, T1, frisch, alt, ohne = aus_json(audit, start_ts, HW) if audit and os.path.isdir(audit) else ([], set(), [], [], [])
     E2, T2 = aus_bericht(abschnitt)
     E3, T3 = aus_log(open(log, errors="replace").read()) if log and os.path.exists(log) else ([], set())
     E, typen = zusammenfuehren((E1, T1), [(E2, T2), (E3, T3)])
@@ -461,7 +500,8 @@ def inventar(objekt, lauf=None, start=None, audit=None, bericht=None, log=None, 
                                        typen_rang=sorted(typen)),
              n_rot=len(E), n_ohne_entscheidung=len(ohne_e), n_zustandswechsel=sum(1 for e in E if e["zustandswechsel"]), n_klassen=len(kl),
              n_klassen_ohne_entscheidung=sum(1 for k in kl.values() if k["ohne_entscheidung"]),
-             tore_ohne_rot_feld=ohne, klassen=kl, eintraege=E, zuordnungshilfe=zuordnungshilfe(E, BF))
+             tore_ohne_rot_feld=ohne, klassen=kl, eintraege=E, zuordnungshilfe=zuordnungshilfe(E, BF),
+             n_hinweise=len(HW), hinweise=[dict(typ=h["typ"], subjekt=h["subjekt"], text=h["text"][:200], quelle=h["quelle"], grund=h["hinweis_grund"]) for h in HW])      # TOR77: nicht rot, aber sichtbar
     R["zeile"] = f"ROT-INVENTAR: {R['n_rot']} rot, ohne Entscheidung {R['n_ohne_entscheidung']}, Zustandswechsel {R['n_zustandswechsel']}"
     if gedaechtnis is True:                                                  # 'lesen' (Teilbau/Kurzkette, M2): Vorlauf/Alter aus dem Gedaechtnis, aber nichts eintragen
         _schreiben(gp, G)
