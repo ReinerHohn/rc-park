@@ -14,9 +14,10 @@ Stellen Fehlalarm (Lauf 1204b2), echte Rueckschritte am Endmodell (Tuer f04, TOR
      Kinder); ein echter Gesamt-Rueckschritt bleibt rot. Echte JSON Lauf 1204b2 (Stand 20261204_144043): 1 Stelle statt 18.
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_fototor_endstand.py   (< 10 s, keine GPU, schreibt nur in ein Temp-Verzeichnis)
 """
-import ast, json, os, re, shutil, sys, tempfile
+import ast, json, os, re, shutil, sys
 import numpy as np, cv2
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+from pfade import temp_ordner
 import foto_tor_bezug as T
 import befundliste as BL
 import rot_inventar as RI
@@ -151,11 +152,9 @@ def teil_d(tmp):
           f"D6 echte fototor_vergleich.json 1204b2: {len(E)} Stelle(n) {[e['subjekt'] for e in E]} statt 18 Einzelurteile (Gesamt {d['gesamt']['urteil']} bleibt rot)")
 
 
-tmp = tempfile.mkdtemp(prefix="fototor_endstand_", dir=os.environ.get("TMPDIR") or "/tmp")
-try:
-    for teil in (teil_a, lambda: teil_b(tmp), lambda: teil_c(tmp), lambda: teil_d(tmp)):
-        try: teil()
-        except (Exception, SystemExit) as e: pruef(False, f"Teil abgebrochen: {type(e).__name__} {e}"[:300])
-finally: shutil.rmtree(tmp, ignore_errors=True)
+tmp = temp_ordner("fototor_endstand_")                                  # Datenplatte, beim Prozessende entfernt (pfade.temp_ordner)
+for teil in (teil_a, lambda: teil_b(tmp), lambda: teil_c(tmp), lambda: teil_d(tmp)):
+    try: teil()
+    except (Exception, SystemExit) as e: pruef(False, f"Teil abgebrochen: {type(e).__name__} {e}"[:300])
 print(f"test_fototor_endstand: {F} Fehler")
 sys.exit(1 if F else 0)
