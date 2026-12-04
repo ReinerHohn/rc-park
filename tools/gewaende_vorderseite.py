@@ -11,10 +11,12 @@ Aussenkante in der Ebene der Lochkante (w -0,13 statt 0): Einzelwerte 1,15-1,26 
 Synonyme: Portal-Vorderseite, Gewaende-Stirn, Portal zu weit vorn, Rundturm-Tuer, Turmtuer, Scheitel-Regel, RUND_VOR, Aussenkante trianguliert.
 
 METHODE (KERNMETHODE, nur Fotokanten + SfM-Kameras; keine Wolke/LoD2/DOM1):
- 1. Je Lochseite links/rechts: loch_gewaende.seite_aus_fotos (dieselbe Fotowahl, Lochkante je Foto) liefert die Gewaende-AUSSENKANTE je Foto
-    (_aussenkante: aeusserste deutliche Kante jenseits der eigenen Lochkante) samt Foto und Abtastebene (aussen_einzel).
+ 1. Je Lochseite links/rechts: fotowahl() (Regeln wie loch_gewaende.seite_aus_fotos, Streifen ab der Lochkante bis GEW_MAX) + loch_gewaende._aussenkante
+    (aeusserste deutliche Kante jenseits der Lochkante) je Foto samt Abtastebene (einzel_fotos). Seite nur, wenn das Umriss-Extrem im Suchstreifen liegt
+    (sonst Quaderfeld breiter als der Streifen) und die Kante nicht am Streifenende klebt (RAND_SUCHE).
  2. TRIANGULATION in (u, w): jede Einzelkante ist ein Strahl Kamera -> (u_i, Ebene w_i). Tiefen-Sweep w (Schritt SEITE_TIEFE_SCHRITT, +-SEITE_TIEFE_MAX um die
-    Ebene): je Tiefe die Lage aller Strahlen; gewaehlt die Tiefe mit den meisten einigen Fotos (+-SEITE_TOL), Gleichstand: kleinste Streuung.
+    Ebene): je Tiefe die Lage aller Strahlen; gewaehlt die Tiefe mit den meisten einigen Fotos (+-SEITE_TOL), Gleichstand: kleinste Streuung; Lage (u, w) dann
+    als KLEINSTE QUADRATE der Strahlen dieser einigen Fotos (Sweep waehlt nur die Fotos).
     Gilt nur mit >= SEITE_MIN_FOTOS und >= SEITE_EINIG_ANTEIL einigen Fotos UND bestimmter Tiefe (Band der gleich guten Tiefen <= TIEFE_BAND_MAX; nur frontale
     Fotos = keine Tiefe = kein Mass).
  3. VORDERSEITE = Mittel der beiden Kantentiefen, nur wenn beide gemessen und auf VORDER_TOL einig (ebenes Gewaende; uneinig -> nicht gebaut, Grund im Bericht).
@@ -25,6 +27,8 @@ Ausgabe: je Eintrag gewaende.vorderseite = dict(w, links, rechts, gestalt_quelle
 abgetragen) statt am Koerperscheitel. Bericht <aus>/gewaende_vorderseite.json. Idempotent (zweiter Lauf misst neu, Umriss schon an der Fotokante = unveraendert).
 Aufruf: tools/py tools/gewaende_vorderseite.py <fenster_auto.json> <fassade_fein-ordner> <objekt.json> [--nur f04] [--aus ordner]
 rc 0 = mindestens eine Vorderseite gemessen, 3 = keine (nichts geaendert), 1 = Absturz. Test: tools/test_gewaende_vorderseite.py (synthetisch).
+Verwandt: tools/loch_gewaende.py (seite_aus_fotos/_aussenkante/_seite_tiefe_sweep: Lochseite + Aussenkante, hier um die Tiefe ergaenzt), tools/bauteile.py
+(loch_gewaende_spaet / zylinder_tuer_spaet bauen die Vorderseite), tools/zylinder_oeffnung_mass.py (Tuer im Rundkoerper, Stirn r_gewaende).
 """
 import os, sys, json, argparse
 import numpy as np
