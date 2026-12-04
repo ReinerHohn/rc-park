@@ -52,7 +52,7 @@ import gestalt_quelle as GQ   # 29.11.2026 Quelle als Feld: Korrektur traegt ges
 
 MIN_STREIFEN = 3; KETTE_DS = 2; KETTE_DZ = 0.20
 VOTE_SCHRITT = 0.05; VOTE_TOL = 0.10; STUETZ_MIN = 0.5; MEHRDEUTIG = 0.8; MEHRDEUTIG_ABST = 0.3
-MIN_DZ = 0.10; MAX_DZ = 1.0; EINIG_M = 0.15
+MIN_DZ = 0.10; MAX_DZ = 1.0
 PAAR_ANTEIL = 0.25   # 29.11.2026: Ober-/Unterkante EINES Bauteils sehen dieselben Fotos - die schwaechere Kante traegt >= 1/4 der staerkeren (synthetisch: Rauschen/Eckkanten < 5 %)
 PARTNER_DZ = 1.0   # 29.11.2026: groesster Abstand Ober-/Unterkante EINES waagrechten Bauteils (Gesims, Band) fuer die Paar-Wertung = MAX_DZ (gleiche Herleitung)
 # 25.11.2026 TAUSCHTEST-FIX (Lauf 1122ze rot +y:z8.65 'vormodell_plus' 8,947 statt 8,346; 1122zf 0 von 14 gruen): die MESSUNG (Datenhoehe einer Linie) ist von der
@@ -60,6 +60,11 @@ PARTNER_DZ = 1.0   # 29.11.2026: groesster Abstand Ober-/Unterkante EINES waagre
 # aus der Messung, sobald das Vormodell 0,3 m weiter weg liegt (Lauf 1122zf +x:z36.89 dz +0,72, 'vormodell_minus' 1,02 m > MAX_DZ). SUCH_DZ = MAX_DZ + Tauschtest-Versatz.
 # SUCH_DZ (Messweite) = MAX_DZ + TT_VERSATZ, gesetzt unter TT_VERSATZ (Abschnitt Tauschtest)
 KANT_BIN = 0.05; KANT_SCHALE = 1.0; KANT_MIN = 20; KANT_PROM = 2.0; KANT_FENSTER = 0.10      # KANT_VORRANG (1,5) 25.11.2026 entfernt: Urteil hing am Vormodell
+# 05.12.2026 (Pruefung Klasse quellen_veto, Lauf 1204j): EINIG_M HERGELEITET statt Literal 0,15 - Uneinigkeit Wolke/Fotokante ist erst dann ein Widerspruch,
+# wenn sie die gemeinsame Messaufloesung uebersteigt: Wolken-Stimme trifft auf +-VOTE_TOL, Kantenhistogramm hat KANT_BIN Klassenbreite, Kantenspitze wird im
+# Fenster +-KANT_FENSTER gesucht -> quadratisch addiert (unabhaengige Fehler). Wert bleibt 0,150 m (Beleg: tools/schwellen_register.json).
+EINIG_M = round(float(np.sqrt(VOTE_TOL ** 2 + KANT_BIN ** 2 + KANT_FENSTER ** 2)), 3)
+EINIG_HERLEITUNG = "EINIG_M = sqrt(VOTE_TOL^2 + KANT_BIN^2 + KANT_FENSTER^2) (Messaufloesung Wolken-Stimme, Kantenhistogramm, Kantenfenster)"
 RAMPE_M = 1.0; T_RAMPE = 1.0; SCHALE_M = (1.5, 3.0); FALT_MIN = 0.3; ZUORD_M = 0.3
 ELEMENT_BELEG = "Hoehenangleich"
 
@@ -171,6 +176,34 @@ def kanten_spitze(h, zc, z_alt, such=None, z_partner=None):
     if zw: return dict(beleg=False, mehrdeutig=True, grund=f"Fotokanten mehrdeutig: Spitzen bei z {zc[b]:.2f} und {zc[zw[0]]:.2f} (Ursache klaeren)", untergrund=bg)
     r = kanten_beleg(h, zc, z_alt, float(zc[b])); r["mehrdeutig"] = False; r["partner"] = None if z_partner is None else round(float(z_partner), 3)
     return r
+
+
+def entscheiden(z_alt, d, ws, z_andere=()):
+    """05.12.2026 (Lauf 1204j Sued z 19.644: Fotokantenspitze 18,66 auf der GEMALTEN Inschrift-Unterkante, Verdachung real 19,1..19,3, Wolke -0,44 richtig;
+    Veto rot, trotzdem angenommen -> Verdachung 0,98 m nach unten gebaut). Entscheidung je Linie aus Fotokanten-Verschiebung d und Wolken-Stimme ws
+    -> (ergebnis 'sitzt'|'angleichen'|'behalten', veto-dict oder None).
+    VETO nur, wenn die Wolke etwas ueber DIESE Linie sagt: Stimme eindeutig, |ws.delta| <= MAX_DZ (Paarungsweite wie die Entscheidung) und die Wolkenlinie
+    (z_alt + ws.delta) liegt keinem anderen Zug (z_andere: gleiche Seite, gleiches Vorzeichen, gemeinsame Streifen) naeher (1204j Nord z 11.119: Wolke +1,19
+    -> 12,30 = Nachbarzug 12.322, Fehlalarm). Rotes Veto (|ws.delta - d| > EINIG_M) SPERRT die Korrektur: die Linie bleibt beim Vormodell ('behalten'), sie
+    folgt dem Foto nicht blind - die Wolke formt dabei nichts (kein Wolkenwert wird gebaut), sie blockiert nur; das Veto bleibt rot (Ursache klaeren).
+    Grenze: eine gemalte Kante (Schrift, Bild) ist an den Sweep-Tiefen nicht trennbar (1204j: Ausladung -0,07 m bei ~0,1 m Tiefenrauschen) - das Veto ist
+    hier die einzige Sperre; Klaerung am Wandbild (linien_bauteile.durchgang_im_foto)."""
+    wd = ws.get("delta") if ws else None
+    vet = None
+    if wd is not None and not ws.get("mehrdeutig") and abs(wd) <= MAX_DZ and abs(wd - d) > EINIG_M:
+        zw = z_alt + wd
+        if not any(abs(za - zw) < abs(z_alt - zw) for za in z_andere):
+            vet = dict(art="hoehe", quelle="dichte Wolke", wert_m=round(wd - d, 3), grenze_m=EINIG_M, urteil="rot - Ursache klaeren",
+                       text=f"Wolke {wd:+.2f} m gegen Fotokanten {d:+.2f} m (formt nicht um, sperrt die Korrektur)")
+    if abs(d) < MIN_DZ: return "sitzt", vet
+    if abs(d) > MAX_DZ or vet is not None: return "behalten", vet
+    return "angleichen", None
+
+
+def zug_kennung(ax, vz, t0, t1, z_foto):
+    """Stabile Kennung je Linienzug fuer quellen_veto/rot_inventar: Seite, Vorzeichen, t-Bereich (1-m-Streifen) und die Hoehe der FOTOKANTE (Datenhoehe,
+    unabhaengig vom Vormodell). Frueher 'Hoehenangleich <achse> z <Vormodell-z>' - jede angenommene Korrektur verschob z, Folgelauf = neue Kennung."""
+    return f"Hoehenangleich {ax} Fotokante z {z_foto:.1f} t {t0:.0f}..{t1:.0f} vz {int(vz):+d}"
 
 
 def kanten_fotos(KP, ax, geo, t0, t1, r_aussen, zlo, zhi):
@@ -398,6 +431,7 @@ def messen(L, KP, geo, eh, rahmen):
             # Partner = naechste Kante mit anderem Vorzeichen in <= PARTNER_DZ, gemeinsame Streifen (andere Kante desselben Bauteils), sonst Einzelkante
             pk_ = [(abs(za - z_alt), za) for g_, za in zip(ZG_, ZA_) if g_ is not zg and g_["vz"] != zg["vz"] and 0.05 < abs(za - z_alt) <= PARTNER_DZ and set(g_["streifen"]) & set(zg["streifen"])]
             z_par = min(pk_)[1] if pk_ else None
+            z_and = [za for g_, za in zip(ZG_, ZA_) if g_ is not zg and g_["vz"] == zg["vz"] and set(g_["streifen"]) & set(zg["streifen"])]   # Nachbarzuege (Veto-Zuordnung)
             t0 = float(geo["t0"][j] + min(zg["streifen"]) * HS.STREIF_M); t1 = float(geo["t0"][j] + (max(zg["streifen"]) + 1) * HS.STREIF_M)
             st = sorted(zg["streifen"])
             ws = wolke_stimme(zg, Lm, Lw, DZ)
@@ -421,14 +455,20 @@ def messen(L, KP, geo, eh, rahmen):
             d = float(kb["delta"])                                       # MESSUNG nur aus den Fotokanten (nie gemittelt mit der Wolke)
             e["z_gemessen"] = round(z_alt + d - rahmen[2], 3)
             gq = GQ.messung("hoehen_angleich", n_fotos=nf if nf is not None else 0, achse=ax, z=round(z_alt + d - rahmen[2], 3), punkte=int(nk))
-            if ws["delta"] is not None and not ws["mehrdeutig"] and abs(ws["delta"] - d) > EINIG_M:
-                e["veto"] = dict(art="hoehe", quelle="dichte Wolke", wert_m=round(ws["delta"] - d, 3), grenze_m=EINIG_M, urteil="rot - Ursache klaeren",
-                                 text=f"Wolke {ws['delta']:+.2f} m gegen Fotokanten {d:+.2f} m (formt nicht um)")
-            if abs(d) < MIN_DZ: e.update(ergebnis="sitzt", grund=f"Fotokanten {d:+.2f} m < {MIN_DZ:g} m", gestalt_quelle=gq); anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="sitzt")); zl.append(e); continue
+            erg_, vet_ = entscheiden(z_alt, d, ws, z_and)
+            kenn = zug_kennung(ax, zg["vz"], e["t0"], e["t1"], z_alt + d - rahmen[2]); e["kennung"] = kenn
+            if vet_: e["veto"] = vet_
+            if erg_ == "sitzt": e.update(ergebnis="sitzt", grund=f"Fotokanten {d:+.2f} m < {MIN_DZ:g} m", gestalt_quelle=gq); anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="sitzt")); zl.append(e); continue
             if abs(d) > MAX_DZ: e.update(ergebnis="behalten", grund=f"zu weit ({d:+.2f} m > {MAX_DZ:g} m)"); zl.append(e); continue
-            e.update(ergebnis="angleichen", dz=round(d, 3), grund=f"Fotokanten {d:+.2f} m ({nf} Fotos)" + (f"; VETO Wolke {ws['delta']:+.2f} m rot" if e.get("veto") else ""), gestalt_quelle=gq)
+            if erg_ == "behalten":                                       # 05.12.2026: rotes Veto sperrt - Linie bleibt beim Vormodell, Korrektur nur als Bericht (Veto bleibt rot)
+                e.update(ergebnis="behalten", grund=f"VETO ROT: Fotokanten {d:+.2f} m ({nf} Fotos) gegen Wolke {ws['delta']:+.2f} m > {EINIG_M:g} m - nicht angeglichen, "
+                         "Linie bleibt beim Vormodell (Ursache klaeren: gemalte Kante/Nachbarkante?)")
+                korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=False, grund=e["grund"], bauteile=e["bauteile"],
+                                 gestalt_quelle=gq, veto=vet_, kennung=kenn))
+                zl.append(e); continue
+            e.update(ergebnis="angleichen", dz=round(d, 3), grund=f"Fotokanten {d:+.2f} m ({nf} Fotos)", gestalt_quelle=gq)
             korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=True, grund=e["grund"], bauteile=e["bauteile"],
-                             gestalt_quelle=gq, **({"veto": e["veto"]} if e.get("veto") else {})))
+                             gestalt_quelle=gq, kennung=kenn))
             zl.append(e)
         # 29.11.2026: eine NICHT belegte Linie ist KEIN Festpunkt mehr (sie ist Vormodell, keine Messung) - sie wird von der Abbildung mitgenommen. Frueher hielt sie
         # als Anker die gemessene Nachbarkorrektur per Faltungs-Guard fest (Audit: "VERWORFEN: Faltung" liess die Traufe ~0,7 m zu hoch). Bericht: Liste 'unbelegt'.
@@ -518,7 +558,7 @@ def main(argv=None):
     n_ang = sum(1 for q in korr if q.get("angenommen"))
     erg = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle="tools/hoehen_angleich.py (Mass aus triangulierten Fotokanten; dichte Wolke nur Hoehen-Veto, 29.11.2026)", stl=os.path.abspath(L["stl"]),
                kanten=os.path.abspath(kp) if KP is not None else None, basis=basis, rahmen=[round(float(x), 4) for x in rahmen], sek=round(time.time() - t_start, 1),
-               schwellen=dict(min_streifen=MIN_STREIFEN, vote_tol=VOTE_TOL, stuetz_min=STUETZ_MIN, min_dz=MIN_DZ, max_dz=MAX_DZ, einig_m=EINIG_M, kant_prom=KANT_PROM,
+               schwellen=dict(min_streifen=MIN_STREIFEN, vote_tol=VOTE_TOL, stuetz_min=STUETZ_MIN, min_dz=MIN_DZ, max_dz=MAX_DZ, einig_m=EINIG_M, einig_herleitung=EINIG_HERLEITUNG, kant_prom=KANT_PROM,
                               such_dz=SUCH_DZ, kant_schale=KANT_SCHALE, rampe_m=RAMPE_M, t_rampe=T_RAMPE, schale_m=list(SCHALE_M), falt_min=FALT_MIN),
                seiten=seiten, seiten_rahmen=sr, korrekturen=korr, anker=anker, n_angenommen=n_ang,
                traufe_gerade=dict(traufe=traufe, schwelle=round(traufe_schwelle(), 4), schwelle_herleitung="Druckmindestmass MINMM x SCALE (bauteile DRUCK_MIN)",

@@ -111,10 +111,11 @@ def zulassen(element, gq, seite=None, versucht=None, wo=None):
     return ok
 
 
-def veto(element, art, wert_m, grenze_m, quelle, seite=None, text=""):
+def veto(element, art, wert_m, grenze_m, quelle, seite=None, text="", kennung=None):
     """VETO (Lage/Hoehe/Freiraum) aus Wolke/LoD2/DOM1/Laser: das Element wird NICHT umgeformt, es ist ROT - Ursache klaeren. -> Eintrag (auch fuer den Beleg 'veto')."""
     e = dict(element=str(element)[:200], art=art, wert_m=None if wert_m is None else round(float(wert_m), 3), grenze_m=None if grenze_m is None else round(float(grenze_m), 3),
              quelle=quelle, seite=seite, urteil="rot - Ursache klaeren", text=str(text)[:300], schritt=_schritt())
+    if kennung: e["kennung"] = str(kennung)[:200]      # 05.12.2026: stabile Kennung fuer rot_inventar (ID_FELDER: 'kennung' vor 'element')
     _VETO.setdefault(e["schritt"], []).append(e)
     return e
 

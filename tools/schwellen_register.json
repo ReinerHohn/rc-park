@@ -1857,6 +1857,12 @@
    "beleg": "= MAX_DZ (gleiche Herleitung: Suchweite der Linienpaarung des Hoehensitzes) - groesster Abstand Ober-/Unterkante eines Bauteils, der als Paar gewertet wird",
    "wirkung": "Partnerwahl in messen"
   },
+  "tools/hoehen_angleich.py:EINIG_M": {
+   "klasse": "A",
+   "wert": 0.15,
+   "beleg": "HERGELEITET 05.12.2026 (Pruefung Klasse quellen_veto, Lauf 1204j): sqrt(VOTE_TOL^2 + KANT_BIN^2 + KANT_FENSTER^2) = sqrt(0,1^2+0,05^2+0,1^2) = 0,150 m - Messaufloesung Wolken-Stimme, Kantenhistogramm und Kantenfenster quadratisch addiert; historie: bis 05.12. Literal 0,15 ohne Beleg (gleicher Wert)",
+   "wirkung": "Veto Wolke/Fotokante; seit 05.12.2026 sperrt ein rotes Veto die Korrektur (Linie bleibt beim Vormodell)"
+  },
   "tools/kante_signiert.py:R_M": {
    "klasse": "A",
    "wert": 0.15,
