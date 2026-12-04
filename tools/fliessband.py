@@ -134,7 +134,9 @@ def grund_aus(env=None):
     if env.get("RCPARK_STUFEN_SPUR") == "1": return "RCPARK_STUFEN_SPUR=1 (Messlauf; strace kann nicht verschachteln)"
     try:
         import datei_spur
-        if not datei_spur.verfuegbar(): return "strace fehlt (ohne Lesemenge keine Frische-Pruefung)"
+        v_ = datei_spur.verfolgt(env)                                    # 04.12.2026 KET81: unter aeusserer Spur kann der Nebenprozess nicht unter strace laufen
+        if v_: return f"Kette laeuft schon unter einer Spur: {v_} (strace kann nicht verschachteln)"
+        if not datei_spur.verfuegbar(env): return "strace fehlt (ohne Lesemenge keine Frische-Pruefung)"
     except Exception as e: return f"datei_spur nicht ladbar ({type(e).__name__})"
     return None
 
@@ -245,6 +247,8 @@ def veraltet(P, jetzt=None):
     import stufen_cache as SC, datei_spur as DS
     G = []
     if SC.frische_schluessel(ein=P.quellen) != P.schluessel: G.append("Schnappschuss-Quelle geaendert (frische_schluessel)")
+    if not os.path.exists(P.roh) or os.path.getsize(P.roh) == 0:        # 04.12.2026 KET81: strace lief nicht (Rueckfall ohne Spur) -> keine Frische-Pruefung moeglich
+        return G + ["Lesemenge leer (strace lief nicht, z. B. SPUR-RUECKFALL) - ohne Frische-Pruefung nie uebernehmen"]
     try: Z = DS.zusammenfassen(DS.lesen(P.roh))
     except Exception as e: return G + [f"Lesemenge nicht lesbar ({type(e).__name__}: {e})"[:200]]
     F = _fluechtig() + (P.sd.rstrip("/"),); eigen = set(Z.get("ausgaben", [])) | set(Z.get("geloescht", []))

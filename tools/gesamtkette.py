@@ -209,6 +209,8 @@ def _spur_nachher(B, name, sp, e, cache=None):
     cache = (cmd, t0, stdout) bei RCPARK_STUFEN_CACHE=1: volle Zusammenfassung -> Eintrag (tools/stufen_spur_cache.speichern), nur wenn die Stufe ok war."""
     try:
         import datei_spur as DS_
+        if not os.path.exists(sp) or os.path.getsize(sp) == 0:                                   # 04.12.2026 KET81: leere Spur = strace lief nicht -> nie ein Eintrag ohne Eingaben
+            e["spur_fehler"] = "Spur leer (strace lief nicht) - kein Cache-Eintrag/Spurzeile"; print(f"    STUFEN-SPUR {name}: {e['spur_fehler']}", flush=True); return
         Z_ = DS_.zusammenfassen(DS_.lesen(sp), ohne=("/tmp",))
         if cache is not None:
             if e.get("ok") and e.get("rc") != 124:
@@ -229,7 +231,7 @@ def _spur_nachher(B, name, sp, e, cache=None):
         if os.path.exists(sp): os.remove(sp)
 
 
-def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
+def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueckfall=None):
     """Eine Stufe starten. 16.11.2026 (Stabilisierung): Ausgabe laeuft ZEILENWEISE ins Log (vorher erst am Stufenende - eine 30-Minuten-Stufe war blind, ein Haenger nicht zu erkennen);
     Zeitlimit je Stufe (Standard RCPARK_STUFE_MAX_S = 3 h, die Prozessgruppe wird beendet) - ein Haenger auf einem Kern hielt am 16.11. die Kette stundenlang an."""
     import threading, signal
@@ -255,7 +257,11 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         if tr_ is not None:
             z_ = f"STUFEN-CACHE {name}: TREFFER {tr_[0]['id']} - Eingaben unveraendert, {len(tr_[0]['ausgaben'])} Ausgaben + stdout + rc {tr_[0]['rc']} zurueck in {tr_[2]} s (damals {tr_[0].get('lauf_s')} s gerechnet); NICHT neu gerechnet"
             print("    " + z_, flush=True); L.write(z_ + "\n" + tr_[1]); L.flush(); teile = [tr_[1]]; sp_ = None
-        sp_ = None if tr_ is not None else _spur_vorher(B, name, erzwingen=sc_)                     # 28.11.2026 RCPARK_STUFEN_SPUR=1: Lese-/Schreibmenge je Stufe (tools/datei_spur.py)
+        eigen_ = __import__("datei_spur").spur_von(cmd) if tr_ is None else None                     # 04.12.2026 KET81: Befehl hat schon eine eigene Spur (Fliessband) -> keine zweite Huelle
+        if eigen_ and (sc_ or os.environ.get("RCPARK_STUFEN_SPUR") == "1"):                        # (strace in strace: PTRACE_TRACEME EPERM, 1204i endmodell_tor/konvergenz rc 1)
+            z_ = f"STUFEN-SPUR {name}: keine zweite Spur (Befehl laeuft schon unter eigener strace-Spur {eigen_}, z. B. Fliessband) - kein Stufen-Cache-Eintrag/Spurzeile"
+            print("    " + z_, flush=True); L.write(z_ + "\n"); L.flush()
+        sp_ = None if (tr_ is not None or eigen_ or _spur_rueckfall) else _spur_vorher(B, name, erzwingen=sc_)   # 28.11.2026 RCPARK_STUFEN_SPUR=1: Lese-/Schreibmenge je Stufe (tools/datei_spur.py)
         p = None if tr_ is not None else subprocess.Popen(cmd if not sp_ else __import__("datei_spur").befehl(cmd, sp_), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True,
                              env=None if not sp_ else dict(os.environ, **{__import__("datei_spur").SPUR_AKTIV: "1"}))
         def _stop():
@@ -272,7 +278,15 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
             p.wait(); uhr.cancel()
         if abgelaufen: L.write(f"ZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet\n")
     r = _Erg((p.returncode if p is not None else tr_[0]["rc"]) if not abgelaufen else 124, "".join(teile) + (f"\nZEITLIMIT {timeout:.0f} s ueberschritten - Stufe beendet" if abgelaufen else ""))
+    DS_ = __import__("datei_spur")
+    if (sp_ or DS_.spur_von(cmd)) and r.returncode not in ok and not abgelaufen and DS_.ptrace_fehler(r.stdout):   # 04.12.2026 KET81: nie still rc 1 -
+        if sp_ and os.path.exists(sp_): os.remove(sp_)                                                            # strace konnte nicht anhaengen -> einmal OHNE Spur
+        g_ = f"SPUR-RUECKFALL {name}: strace konnte nicht anhaengen (PTRACE, rc {r.returncode}) - Stufe wird einmal OHNE strace wiederholt (keine Lesemenge, kein Cache-Eintrag)"
+        print("    " + g_, flush=True)
+        with open(log, "a") as L: L.write(g_ + "\n")
+        return _lauf_einmal(B, name, DS_.ohne_spur(cmd), log, ok, timeout, platz, _spur_rueckfall=g_)
     e = dict(stufe=name, rc=r.returncode, ok=r.returncode in ok, sekunden=round(time.time() - t0), start=round(t0, 1), ende=r.stdout.strip().splitlines()[-3:] if r.stdout.strip() else [], **cs_)
+    if _spur_rueckfall: e["spur_rueckfall"] = _spur_rueckfall
     if r.returncode != 0 and "Traceback (most recent call last)" in r.stdout: e["ok"] = False; e["fehler"] = "Python-Absturz: " + ([z_ for z_ in r.stdout.strip().splitlines() if re.match(r"^[\w.]*(Error|Exception|Exit|Interrupt)\b", z_)] or r.stdout.strip().splitlines())[-1][:200]; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: mehrere Stufen lassen rc 1/3/4 als Hinweis gelten - ein Absturz ist nie ein Hinweis
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1

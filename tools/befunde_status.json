@@ -1001,9 +1001,11 @@
    "objekt": "schwabentor-1122",
    "text": "FLIESSBAND 1204i: endmodell_tor + konvergenz abgestuerzt (rc 1) - strace im Fliessband-Schnappschuss: ptrace(PTRACE_TRACEME) nicht zulaessig (yama ptrace_scope=1); neu seit Merge integration-1204b (Fliessband), 1204g ohne ptrace-Fehler; Laufzeit-Gewinn konvergenz/endmodell_tor dadurch nur scheinbar",
    "erstellt": "2026-12-04T21:52+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Commit 9c7278cd1 (Zweig ket81-spur-verschachtelt), Test tools/test_spur_verschachtelt.py rot (rc 1 PTRACE wie 1204i) -> gruen",
+   "verlauf": [
+    "2026-12-04T22:21+01:00 offen->gebaut Commit 9c7278cd1 (Zweig ket81-spur-verschachtelt), Test tools/test_spur_verschachtelt.py rot (rc 1 PTRACE wie 1204i) -> gruen"
+   ]
   },
   {
    "id": "TOR82",
