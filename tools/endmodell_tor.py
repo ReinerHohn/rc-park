@@ -378,11 +378,12 @@ def urteilen(neu_m, bestand, praez_min=0.5, min_fotos=3, k=2.0):
             if z in erg:
                 erg[z]["bestand"] = u.get("urteil"); erg[z].update({f"bestand_{q}": u[q] for q in ("alt", "d", "schwelle") if q in u})
                 if u.get("urteil") == "RUECKSCHRITT": erg[z].setdefault("befunde", []).append("verschlechtert")
+                if u.get("urteil") == "NICHT GEMESSEN": erg[z].setdefault("befunde", []).append("nicht gemessen")   # 04.12.2026 Klasse NaN
                 pr = ((bestand.get("zonen") or {}).get(z) or {}).get("pr")   # Bestand mit praez/recall je Foto (seit 29.11.): RICHTUNG der Aenderung
                 if pr:
                     G = RP.gepaart({f: dict(praez=v[0], recall=v[1]) for f, v in pr.items()}, (neu_m.get("teile") or {}).get(z) or {}, k=k, min_fotos=min_fotos)
                     if G.get("richtung"): erg[z]["bestand_richtung"] = G["richtung"]   # + = mehr fehlt / mehr erfunden als im Bestand
-        vs = [f"{r} RUECKSCHRITT gegen Bestand" for r in U["rueckschritt"]]; rot += vs
+        vs = [r if " NICHT GEMESSEN (" in r else f"{r} RUECKSCHRITT gegen Bestand" for r in U["rueckschritt"]]; rot += vs
     return dict(zonen=erg, rot=rot, verschlechtert=vs, alle_mindestens=alle and not rot, schwellen_ausreisser=schw, metrik="rueckprojektion_v1")
 
 

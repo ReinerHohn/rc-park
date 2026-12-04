@@ -22,6 +22,7 @@ GEPAART (gepaart()): zwei Modelle/Varianten/Bestand auf GLEICHEM Fotosatz (Schni
 """
 import math, os
 import numpy as np
+import messwert as MW   # 04.12.2026: EINE Endlich-Pruefung (None/NaN/inf = NICHT GEMESSEN), Klasse NaN
 
 MIN_FOTOS = 3           # wie bestand_tor/endmodell_tor min_fotos: unter 3 Fotos keine Streuung, kein Urteil
 MIN_RICHTUNGEN = 3      # Nutzer 21:45 "mind. 3 Richtungen": Formfamilie aus >= 3 Fotos verschiedener Richtung (CLAUDE.md Kernmethode)
@@ -344,12 +345,15 @@ def ausreisser(U, k=K_AUSREISSER):
 
 
 def _wert(v, q, fein=False):
+    """None = Foto sagt ueber das Teil nichts (bewusst ausgelassen); NaN = gemessen, aber nicht endlich (gepaart -> NICHT GEMESSEN, nie 'gleich')."""
     if isinstance(v, (int, float)): return float(v) if (q == "f1" and not fein) else None          # Bestand speichert nur F1 je Foto
     if fein:   # 30.11.: volle Aufloesung (teil_fotoform Feinkanten), nur wenn Modell und Foto dort >= 50 Feinkantenpixel haben
         if not isinstance(v, dict) or "praez_f" not in v or (v.get("mkf_px") or 0) < 50: return None
         p, r = float(v["praez_f"]), float(v["recall_f"])
+        if MW.endlich(p) is None or MW.endlich(r) is None: return math.nan                   # 04.12.: sonst NaN-p -> 'p + r > 0' False -> F1 0
         return dict(fehlt=1.0 - r, erfunden=1.0 - p, f1=(2 * p * r / (p + r) if p + r > 0 else 0.0))[q]
     if not _ist_foto("x", v): return None
+    if MW.endlich(v["praez"]) is None or MW.endlich(v["recall"]) is None: return math.nan
     return dict(zip(("fehlt", "erfunden", "f1"), werte(v)))[q]
 
 
@@ -359,6 +363,13 @@ def gepaart(alt, neu, k=K, min_fotos=MIN_FOTOS, nullrauschen=None, fotos=None, f
     # 30.11.: fein=True = Feinkanten (volle Aufloesung, fuer Einzelteile); k darf eine Funktion k(n) sein (k_familie mit Student-t)
     W_ = lambda v, q: _wert(v, q, fein)
     ff = sorted(f for f in set(alt) & set(neu) if (fotos is None or f in fotos) and W_(alt[f], "f1") is not None and W_(neu[f], "f1") is not None)
+    # 04.12.2026 (Klasse NaN, tools/messwert.py): ein nicht-endlicher Wert macht jeden Vergleich False -> frueher still 'gleich'. Jetzt laut NICHT GEMESSEN (= rot).
+    nan = [(f, s_, x) for f in ff for s_, x in (("alt", W_(alt[f], "f1")), ("neu", W_(neu[f], "f1"))) if MW.endlich(x) is None]
+    if nan or (nullrauschen is not None and MW.endlich(nullrauschen) is None):
+        fw = f"f1 {MW.art(nan[0][2])}" if nan else f"nullrauschen {MW.art(nullrauschen)}"
+        return dict(urteil="NICHT GEMESSEN", fehlwert=fw, n=len(ff), fotos=ff, nan_fotos=[f"{f} ({s_})" for f, s_, _ in nan],
+                    grund=(f"F1 nicht endlich in {len(nan)} von {len(ff)} gemeinsamen Fotos: " + ", ".join(f"{f} {s_} {MW.art(x)}" for f, s_, x in nan[:6])) if nan
+                    else f"Nullrauschen {MW.art(nullrauschen)}")
     if len(ff) < min_fotos: return dict(urteil="kein Urteil", grund=f"{len(ff)} gemeinsame Fotos < {min_fotos}", n=len(ff), fotos=ff)
     if callable(k): k = float(k(len(ff)))
     a = np.array([W_(alt[f], "f1") for f in ff]); b = np.array([W_(neu[f], "f1") for f in ff]); d = b - a
@@ -378,12 +389,12 @@ def gepaart(alt, neu, k=K, min_fotos=MIN_FOTOS, nullrauschen=None, fotos=None, f
 def wahl(varianten, standard, fotos_je=None):
     """VARIANTENWAHL gepaart: varianten {name: {zone: {foto: Eintrag}}}, standard = Name der Standardvariante.
     Je Variante gegen den Standard auf gleichem Fotosatz je Zone; gewaehlt wird eine Variante nur, wenn sie in KEINER Zone 'schlechter' und in mindestens einer
-    'besser' ist (bei mehreren: meiste 'besser', dann groesste Summe d). Sonst der Standard. -> dict(gewaehlt, grund, vergleich {name: {zone: gepaart()}})."""
+    'besser' ist (bei mehreren: meiste 'besser', dann groesste Summe d); 'NICHT GEMESSEN' (NaN, 04.12.) blockiert wie 'schlechter'. Sonst der Standard. -> dict(gewaehlt, grund, vergleich {name: {zone: gepaart()}})."""
     S = varianten[standard]; vg = {}; kand = []
     for nm, V in varianten.items():
         if nm == standard: continue
         vg[nm] = {z: gepaart(S.get(z) or {}, V.get(z) or {}, fotos=(fotos_je or {}).get(z)) for z in sorted(set(S) | set(V))}
-        sch = [z for z, g in vg[nm].items() if g["urteil"] == "schlechter"]; bes = [z for z, g in vg[nm].items() if g["urteil"] == "besser"]
+        sch = [z for z, g in vg[nm].items() if g["urteil"] in ("schlechter", "NICHT GEMESSEN")]; bes = [z for z, g in vg[nm].items() if g["urteil"] == "besser"]
         if not sch and bes: kand.append((len(bes), sum(g.get("d") or 0 for g in vg[nm].values()), nm, bes))
     if not kand: return dict(gewaehlt=standard, grund="keine Variante gepaart besser ohne Verschlechterung", vergleich=vg)
     kand.sort(reverse=True); _, _, nm, bes = kand[0]
