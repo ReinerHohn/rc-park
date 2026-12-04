@@ -39,6 +39,16 @@ pruef(wahl is not None and wahl["rahmen:links"] is None and (wahl["gewaende:link
 K_ = kand([-1.2, -1.0, 1.8]); K_["rahmen:links"][0]["zulaessig"] = {"rahmen:links": False}
 wahl, info = FS.zuordnen(E, K_)
 pruef(wahl is not None and (wahl["rahmen:links"] or {}).get("lage") != -1.2, f"als Fuge gesperrter Kandidat wird nicht genommen: {None if wahl is None else (wahl['rahmen:links'] or {}).get('lage')}")
+# 1c (04.12.2026 echt seitenkante: Sohle Nische + Oeffnung = zwei Kanten GLEICHER Lage, ein Kantenpaar 2,35 m hoeher gewann -> z0 +2,35 m):
+# Verschiebung einer Gruppe hoechstens RAND_M; nahes Paar (Nische 0,1 m tiefer) wird genommen, fernes nie
+def eh(name, w): return dict(name=name, art="waagerecht", lage=23.5, bereich=[-3, -1], w=w, w_alt=[w], kantenart="umriss", ziel=True)
+E2 = [eh("nische:unten", 0.0), eh("oeffnung:unten", -0.1)]
+K2 = [dict(lage=25.85, w=0.0, c=0.95), dict(lage=25.85, w=-0.1, c=0.95)]
+wahl, info = FS.zuordnen(E2, {e["name"]: [dict(c) for c in K2] for e in E2})
+pruef(wahl is None or all(v is None for v in wahl.values()), f"Sohlen-Paar 2,35 m daneben (> RAND_M) wird NICHT zugeordnet: {None if wahl is None else {k: (v or {}).get('lage') for k, v in wahl.items()}}")
+K2 += [dict(lage=23.42, w=0.0, c=0.8)]
+wahl, info = FS.zuordnen(E2, {e["name"]: [dict(c) for c in K2] for e in E2})
+pruef(wahl is not None and (wahl["nische:unten"] or {}).get("lage") == 23.42, f"nahe Sohle (-0,08 m) wird genommen: {None if wahl is None else {k: (v or {}).get('lage') for k, v in wahl.items()}}")
 fe = FS.suchfenster(E)
 pruef(abs(fe["rahmen:links"][0] + 0.2) < 1e-9 and abs(fe["rahmen:links"][1] - 1.0) < 1e-9, f"Suchfenster bis zur Mitte zur naechsten erwarteten Kante: {fe['rahmen:links']}")
 
@@ -69,7 +79,11 @@ fp, fotos = T.satz("b")
 v, out, w = T.neu(fotos, 0.6)
 aus = out["fotowahl"]["ausgeschlossen"]
 pruef("verwackelt" in aus and "unscharf" in aus["verwackelt"], f"Fotowahl: verwackeltes Foto raus ({aus.get('verwackelt')})")
-pruef("schraeg75" in aus and "schraeg" in aus["schraeg75"], f"Fotowahl: 75-Grad-Foto raus ({aus.get('schraeg75')})")
+# 04.12.2026 Fotowahl je Zielkante: fuer die Zielkante (Nischenkante in der Wandebene, Blick frontal) ist das 75-Grad-Foto zu schraeg; fuer die rechte
+# Fensterlaibung (vertieft, Blick von links aussen) ist es eine gute Sicht - deshalb je Kante pruefen, nicht fuer die ganze Zone
+jk = out["fotowahl"].get("je_kante") or {}; zk = jk.get("nische:umriss:links") or {}
+pruef("schraeg75" not in (zk.get("gewaehlt") or ["schraeg75"]) and zk.get("aus_gruende", {}).get("zu schraeg", 0) >= 1,
+      f"Fotowahl je Zielkante: 75-Grad-Foto fuer die Nischenkante raus ({zk.get('aus_gruende')}; gewaehlt {zk.get('gewaehlt')})")
 pruef(sum(1 for n in aus if n.startswith("f")) == 0, f"Fotowahl: kein scharfes Foto f0..f8 raus ({ {n: a[:30] for n, a in aus.items() if n.startswith('f')} })")
 pruef(v is not None and abs(v - T.WAHR_U0) <= T.GRENZE_M, f"Nische u0 vom Foto aus: {v} (wahr {T.WAHR_U0}, Start {T.WAHR_U0 + 0.6}, Grenze {T.GRENZE_M} m)")
 fp, fotos = T.satz_tor()

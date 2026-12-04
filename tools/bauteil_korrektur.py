@@ -49,7 +49,7 @@ FENSTER_MIN_M = 0.04       # kleinstes halbes Fenster (unter ~1 Pixel bei 25 m A
 N_HALTE_MIN = 4            # mindestens 4 Halte-Fotos, sonst kein Urteil
 STUFE = "bauteil_korrektur"
 
-FAMILIEN = (("hoehenlage", re.compile(r"^(z|z_.+|.+_z|z[0-9]|holm_unten|schwelle_oben|z_kopf|z_fuss)$")),
+FAMILIEN = (("hoehenlage", re.compile(r"^(z|z_.+|.+_z|z[0-9]|holm_unten|schwelle_oben|z_kopf|z_fuss|scheitel)$")),   # scheitel: Bogenscheitel (04.12., MASS_ZIEL)
             ("breite", re.compile(r"^(breite|u0|u1|b)$")),
             ("ausladung", re.compile(r"^(ausladung|w|tiefe|holm_front|holm_hinten|w_kopf|w_fuss)$")),
             ("querschnitt", re.compile(r"^(t|dicke|r|radius|ra|ri|staerke|d_aussen|d_innen|durchmesser)$")),   # ra/ri: Uhr-Vektorkoerper (Generator baut daraus, 04.12.)
@@ -62,6 +62,14 @@ POSITIV = {"breite", "ausladung", "querschnitt", "stueckzahl"}
 
 
 # ---------------------------------------------------------------- Parameter aus der Massliste (generisch, kein Objektname)
+def _kantenmass(datei, pfad):
+    try:
+        import bauart_kanten as BA
+        return BA.ist_kantenmass(datei, pfad)
+    except Exception as e:                                                   # nie still: ohne bauart_kanten gilt die alte Regel (Kasten = Zone)
+        print(f"bauteil_korrektur: bauart_kanten.ist_kantenmass nicht verfuegbar ({type(e).__name__}: {e}) - Kastenfelder bleiben Zone", file=sys.stderr); return False
+
+
 def _zone(kette):
     """Zone eines Bauteils aus den Vorfahren: letzter dict mit o/d/n (Fassadenrahmen) und darunter der ERSTE dict mit u0/u1/z0/z1 (Bauteilkasten)."""
     rahmen = None; kasten = None
@@ -113,7 +121,9 @@ def parameter_kandidaten(J, datei, nur=None):
                 if nur and not re.search(nur, ps): continue
                 ze, kasten = _zone(kette + [v])
                 if ze is None: nicht.append(dict(datei=datei, pfad=ps, grund="keine Zone im Pfad (kein o/d/n + u0/u1/z0/z1) - keine Kamerawahl je Zone")); continue
-                if v is kasten and k in ("u0", "u1", "z0", "z1"): continue   # u0/u1/z0/z1 des Bauteilkastens = Zone selbst (Erkennung), kein Bauteilmass
+                # u0/u1/z0/z1 des Bauteilkastens = Zone selbst (Erkennung), kein Bauteilmass - AUSSER der Baustein misst sie als Kante (bauart_kanten.MASS_ZIEL,
+                # 04.12.2026: Fenster u0/u1/z0/z1 = Oeffnungskanten, Vorbau u0..z1 = Vorderkanten; sonst wurde das Element nie vollstaendig gemessen)
+                if v is kasten and k in ("u0", "u1", "z0", "z1") and not _kantenmass(datei, ps): continue
                 if fam == "stueckzahl" and not isinstance(x, int): continue
                 s, sq = _unsicherheit(v, k, kette)
                 out.append(dict(datei=datei, pfad=ps, wert=x, familie=fam, sigma=s, sigma_quelle=sq, zone=ze,

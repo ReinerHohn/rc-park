@@ -98,6 +98,9 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
 - P8 Offen (kein Agent, Plattenplatz): Tor-Scheitel/-Breite; Dachknick; Gegenprobe zweites Objekt.
 
 ## Stand (fortschreiben, neueste oben)
+- 04.12. 10:00 · FOTOWAHL JE ZIELKANTE + MASS_ZIEL VOLLSTAENDIG (Zweig worktree-agent-a0812a4868eecf14c, nicht gemergt): Kopie Schwabentor mit Uebernahme
+  BAUWEISE 63/75 -> 65/75 (Uhr f00 + f01 katalog -> vektor_fotomass). Synthetik Vorbau ALT 0/4 -> 3/4, Bogen 0/6 -> 5/6. Offen: Ausladung links kein Mass,
+  Uhr-Mitte z -20 cm ungeklaert, f00/3 + f03/4 zweifelhaft uebernommen. Details `Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md` (letzter Abschnitt).
 - 04.12. 02:00 · UEBERNAHME foto_suche + UHR EIN MASS (Zweig worktree-agent-a086117838a3b6cac, nicht gemergt): `foto_suche --uebernehmen` /
   `MIT_FOTO_SUCHE_UEBERNAHME=1` (Standard aus) schreibt ein Mass nur bei 'gemessen', >= 3 Fotos aus >= 3 Standpunkten, SE <= SE_MAX_M, Formklasse; gestalt_quelle
   nur bei allen Kantenmassen der Bauart. Uhr: vektor/ra treibt Basis+Wulst+Scheibe (bitgleich ohne Massaenderung). Kopie Schwabentor: BAUWEISE 63/75 -> 64/75

@@ -196,33 +196,96 @@ def vorbau_kanten(L, G, i):
 
 
 # Masslisten-Feld (relativ zum Element 'fid/feld/i') -> welche erwartete Kante es misst: (Teil-Endung, Kantenart, Groesse). Groesse: links/rechts/unten/oben
-# (Lage einer Kante), abstand (links-rechts), mitte, durchmesser/radius (Kreis), tiefe (w der Kante gegen die Masslisten-Ebene). Eine Entscheidung = eine
-# Funktion (Doku/projekt/pipeline.md Gilt): foto_suche und jede andere Stufe holen "welche Kante misst dieses Mass" nur hier.
+# (Lage einer Kante; 'oben' eines Bogens = Bogenscheitel, Grundform 'bogen'), abstand (links-rechts), mitte, durchmesser/radius (Kreis), mitte_u/mitte_z
+# (Kreismitte), tiefe (w der Kante gegen die Masslisten-Ebene). Eine Entscheidung = eine Funktion (Doku/projekt/pipeline.md Gilt): foto_suche und jede
+# andere Stufe holen "welche Kante misst dieses Mass" nur hier. Felder mit GLEICHEM Ziel (Teil, Art, Groesse; Kreis: Radius/Durchmesser) sind EIN Mass
+# (z. B. Fenster z1 und bogen/scheitel = Bogenscheitel; Uhr d_aussen = 2 x vektor/ra): foto_suche.uebernehmen schreibt das andere Feld abgeleitet mit.
+# VOLLSTAENDIG (04.12.2026, Auftrag "MASS_ZIEL vollstaendig"): jedes Feld, das ein Kantenbaustein unten liest, steht hier oder in MASS_AUSNAHMEN mit Grund
+# (Waechter tools/test_mass_ziel_vollstaendig.py liest die Felder per Aufzeichnung aus den Kantenfunktionen).
 MASS_ZIEL = {
     ("fenster", "u0"): ("/oeffnung", "rahmen", "links"), ("fenster", "u1"): ("/oeffnung", "rahmen", "rechts"), ("fenster", "z0"): ("/oeffnung", "rahmen", "unten"),
+    ("fenster", "z1"): ("/oeffnung", "rahmen", "oben"), ("fenster", "bogen/scheitel"): ("/oeffnung", "rahmen", "oben"),
     ("fenster", "nische/u0"): ("/nische", "umriss", "links"), ("fenster", "nische/u1"): ("/nische", "umriss", "rechts"),
     ("fenster", "nische/z0"): ("/nische", "umriss", "unten"), ("fenster", "nische/z1"): ("/nische", "umriss", "oben"),
-    ("oeffnung", "breite"): ("", "rahmen", "abstand"), ("oeffnung", "u"): ("", "rahmen", "mitte"),
-    ("oeffnung", "aussenmass/breite"): ("/gewaende", "umriss", "abstand"),
+    ("fenster", "nische/bogen/scheitel"): ("/nische", "umriss", "oben"),
+    ("oeffnung", "breite"): ("", "rahmen", "abstand"), ("oeffnung", "u"): ("", "rahmen", "mitte"), ("oeffnung", "scheitel"): ("", "rahmen", "oben"),
+    ("oeffnung", "aussenmass/breite"): ("/gewaende", "umriss", "abstand"), ("oeffnung", "aussenmass/scheitel"): ("/gewaende", "umriss", "oben"),
     ("uhr", "d_aussen"): ("", "umriss", "durchmesser"), ("uhr", "vektor/ra"): ("", "umriss", "radius"),
-    ("band", "z0"): ("", "umriss", "unten"), ("band", "z1"): ("", "umriss", "oben"),
+    ("uhr", "u"): ("", "umriss", "mitte_u"), ("uhr", "z"): ("", "umriss", "mitte_z"),
+    ("band", "z0"): ("", "umriss", "unten"), ("band", "z1"): ("", "umriss", "oben"), ("band", "ausladung"): ("", "umriss", "tiefe"),
     ("vorbau", "kanten_mass/ausladung"): ("", "umriss", "tiefe"), ("vorbau", "ausladung"): ("", "umriss", "tiefe"),
+    ("vorbau", "u0"): ("", "umriss", "links"), ("vorbau", "u1"): ("", "umriss", "rechts"), ("vorbau", "z0"): ("", "umriss", "unten"), ("vorbau", "z1"): ("", "umriss", "oben"),
+}
+# Felder, die ein Kantenbaustein liest, die aber KEIN Kantenmass der Suche vom Foto aus sind - je mit Grund (nie still fehlen).
+_KAEMPFER = "Kaempfer: tangentialer Uebergang Pfosten -> Bogen, keine Kante im Foto; bestimmt nur die Bogenhoehe (Form) zwischen gemessenem Scheitel und Seiten"
+_FORM = "Formklasse (rund/stich/spitz/gerade), kein Mass - Formfamilie am Foto (oeffnung_bauart / loch_gewaende)"
+_LAIBUNG = ("Tiefe hinter der Vorderkante (Laibung/Nischengrund): Hinterkante im Frontalfoto verdeckt oder so dunkel wie das Loch - eigenes Werkzeug "
+            "Laibung aus Schraegfotos (tools/laibung_aus_fotos.py, Doku/projekt/wolke-wandbild/oeffnungen.md 29.11.)")
+_RING = ("konzentrische 'ring'-Kante der Uhr: mehrere Ringe gleicher Art im Baustein, (Teil, Art, Groesse) unterscheidet sie nicht - Ziel waere nur ueber den "
+         "Radiuswert eindeutig; Masse aus tools/uhren_wandbild.vektor_mass (Ringbaender je Foto); offen")
+MASS_AUSNAHMEN = {
+    ("fenster", "bogen/kaempfer"): _KAEMPFER, ("fenster", "nische/bogen/kaempfer"): _KAEMPFER,
+    ("fenster", "bogen/form"): _FORM, ("fenster", "nische/bogen/form"): _FORM,
+    ("fenster", "tiefe"): _LAIBUNG, ("fenster", "nische/tiefe"): _LAIBUNG,
+    ("fenster", "sohlbank/u0"): "Sohlbank: eigener Baustein mit eigener Fotomessung (tools/sohlbank_aus_fotos.py, eigener Beleg + gestalt_quelle im Generator)",
+    ("fenster", "sohlbank/u1"): "Sohlbank: eigener Baustein (sohlbank_aus_fotos)", ("fenster", "sohlbank/z0"): "Sohlbank: eigener Baustein (sohlbank_aus_fotos)",
+    ("fenster", "sohlbank/z1"): "Sohlbank: eigener Baustein (sohlbank_aus_fotos)", ("fenster", "sohlbank/auskragung"): "Sohlbank: eigener Baustein (sohlbank_aus_fotos, Auskragung)",
+    ("oeffnung", "kaempfer"): _KAEMPFER, ("oeffnung", "aussenmass/kaempfer"): _KAEMPFER, ("oeffnung", "form"): _FORM,
+    ("oeffnung", "unten"): "Durchfahrt/Tor: Unterkante = Strasse/Boden, der Umriss hat keine Sohle (umriss_oeffnung unten=False) - keine Kante",
+    ("uhr", "vektor/ri"): _RING, ("uhr", "d_innen"): _RING, ("uhr", "vektor/band/r_g0"): _RING, ("uhr", "vektor/band/r_g1"): _RING,
+    ("uhr", "vektor/ziffer/r0"): "Ziffernband: Ziffernkanten sind erwartet ('fuge' des Bausteins), aber keine Teilkante - nie Ziel (formklasse)",
+    ("uhr", "vektor/ziffer/r1"): "Ziffernband: Ziffernkanten sind erwartet ('fuge' des Bausteins), aber keine Teilkante - nie Ziel (formklasse)",
+    ("band", "u0"): "Bandende: das Band laeuft bis an Ecke/Nachbarteil, der Baustein zeichnet nur Ober-/Unterkante (keine Endkante)",
+    ("band", "u1"): "Bandende: das Band laeuft bis an Ecke/Nachbarteil, der Baustein zeichnet nur Ober-/Unterkante (keine Endkante)",
+    ("band", "profil"): "Profilknicke: Musterkanten ('fuge'), Lage aus dem Profilschnitt (Kanten-Tiefen-Sweep der Flaeche), kein Einzelkantenmass",
+    ("band", "art"): "Bauart-Name (band/gesims), kein Mass",
+}
+# Bauarten, die die Suche vom Foto aus nicht misst (ganz, mit Grund)
+BAUART_AUSNAHMEN = {
+    "ortstein": "Ortsteine: Lagenteilung (lagen, lang/kurz, richtung) ist Stueckzahl + Muster - zaehlt tools/ortsteine (Foto), jede Lage ist ein eigenes Teil "
+                "ohne eigenes Massfeld; foto_suche misst keine Ortsteine",
 }
 GRUNDFORM_MIN_M = 0.3    # gerade Teilstuecke einer Kante erst ab 0,3 m als eigene Grundform (Konsens ueber >= 30 Zeilen bei 1 cm Raster; Sohlbank-Seiten 0,1 m nicht)
+BOGEN_NEIGUNG_GRAD = 30.0  # Bogenscheitel: Teil des Bogens mit Steigung <= 30 Grad (nahe waagerecht; Kantenpixel quer zur Steigung, Radiusfehler 20 % -> < 3 cm am Rand)
+
+
+def _bogen_scheitel(uz, min_m=GRUNDFORM_MIN_M, neigung=BOGEN_NEIGUNG_GRAD):
+    """Bogenstueck (Punkte (N, 2), weder senkrecht noch waagerecht) -> Grundform 'bogen' um den SCHEITEL (hoechster Punkt, waagerechte Tangente) oder None.
+    Bereich = zusammenhaengender Teil um den Scheitel mit Steigung <= neigung (Kurvenkante, nicht die Pfosten); profil = [(du, dz)] relativ zum Scheitel
+    (dz <= 0), lage = Scheitelhoehe. Spitzbogen mit steilem Scheitel (Ecke) -> None (Scheitel ist dort eine Ecke, keine Kurvenkante)."""
+    P = _dicht(uz, 0.5 * PUNKT_ABSTAND_M)
+    if len(P) < 5: return None
+    i0 = int(np.argmax(P[:, 1])); t = math.tan(math.radians(neigung))
+    if i0 in (0, len(P) - 1): return None
+    def steil(i, j):
+        d = P[j] - P[i]; return abs(d[0]) < 1e-9 or abs(d[1]) > t * abs(d[0]) + 1e-9
+    a = i0
+    while a > 0 and not steil(a - 1, a): a -= 1
+    b = i0
+    while b < len(P) - 1 and not steil(b, b + 1): b += 1
+    Q = P[a:b + 1]
+    if Q[:, 0].max() - Q[:, 0].min() < min_m or steil(i0 - 1, i0) or steil(i0, i0 + 1): return None
+    us = float(P[i0, 0]); zs = float(P[i0, 1])
+    return dict(form="bogen", lage=zs, bereich=[float(Q[:, 0].min()), float(Q[:, 0].max())], scheitel_u=us,
+                profil=[[round(float(u - us), 4), round(float(z - zs), 4)] for u, z in Q])
 
 
 def grundformen(k, min_m=GRUNDFORM_MIN_M):
     """Kantenzug (uzw) -> Grundformen fuer die Suche vom Foto aus: dict(form 'senkrecht' (lage u, bereich [z0, z1]) | 'waagerecht' (lage z, bereich [u0, u1])
-    | 'kreis' (lage [u, z, r]), w). Kreis = geschlossener Zug mit gleichem Abstand zum Schwerpunkt; sonst gerade senkrechte/waagerechte Laeufe >= min_m
-    (Boegen liefern keine Grundform)."""
+    | 'kreis' (lage [u, z, r]) | 'bogen' (lage z des Scheitels, bereich [u0, u1], scheitel_u, profil [(du, dz)]), w). Kreis = geschlossener Zug mit gleichem
+    Abstand zum Schwerpunkt; sonst gerade senkrechte/waagerechte Laeufe >= min_m und je Bogenstueck sein Scheitelbereich (_bogen_scheitel, 04.12.2026:
+    vorher lieferten Boegen keine Grundform -> nische/z1 'kein Mass')."""
     P = k["uzw"]; w = float(np.median(P[:, 2])); uz = P[:, :2]
     if len(uz) > 8 and np.linalg.norm(uz[0] - uz[-1]) < 1e-6:
         c = uz[:-1].mean(0); r = np.linalg.norm(uz[:-1] - c, axis=1)
         if r.mean() > 0 and r.std() / r.mean() < 1e-3: return [dict(form="kreis", lage=[float(c[0]), float(c[1]), float(r.mean())], w=w)]
-    out, lauf = [], None
+    out, lauf, krumm = [], None, []
     for a, b in zip(uz[:-1], uz[1:]):
         d = b - a
         t = "senkrecht" if abs(d[0]) < 1e-6 and abs(d[1]) > 0 else ("waagerecht" if abs(d[1]) < 1e-6 and abs(d[0]) > 0 else None)
+        if t is None and np.linalg.norm(d) > 0:                                  # Bogenstueck sammeln (zusammenhaengend)
+            if krumm and np.linalg.norm(krumm[-1][-1] - a) < 1e-9: krumm[-1].append(b)
+            else: krumm.append([a, b])
         if lauf and t == lauf[0] and abs((a[0] if t == "senkrecht" else a[1]) - lauf[1]) < 1e-6: lauf[3] = b; continue
         if lauf: out.append(lauf)
         lauf = [t, (a[0] if t == "senkrecht" else a[1]), a, b] if t else None
@@ -231,7 +294,28 @@ def grundformen(k, min_m=GRUNDFORM_MIN_M):
     for t, x, a, b in out:
         i = 1 if t == "senkrecht" else 0; lo, hi = sorted((float(a[i]), float(b[i])))
         if hi - lo >= min_m: g.append(dict(form=t, lage=float(x), bereich=[lo, hi], w=w))
+    for K in krumm:
+        s = _bogen_scheitel(np.asarray(K, float), min_m)
+        if s: g.append(dict(s, w=w))
     return g
+
+
+SEITE_UZ = {"links": (-1.0, 0.0), "rechts": (1.0, 0.0), "unten": (0.0, -1.0), "oben": (0.0, 1.0)}
+
+
+def blick_aussen(kantenart, w, seite):
+    """Bevorzugte Blickrichtung auf eine Zielkante (04.12.2026, Fotowahl je Zielkante) in Fassadenkoordinaten (u, z, w), Einheitsvektor von der Kante zur
+    Kamera. Eine Kante mit TIEFENSTUFE ist die Ecke zwischen Vorderflaeche (Normale +w) und Seitenflaeche; die Seitenflaeche schaut bei einem
+    VORSTEHENDEN Teil (w > EBENE_MIN_M: Vorbau, Band) von der Mitte weg, bei einem VERTIEFTEN (Rahmen/Laibung einer Oeffnung, w < -EBENE_MIN_M) zur Mitte.
+    Blick = Winkelhalbierende aus Vorder- und Seitennormale ("von aussen auf genau diese Kante": die Ecke und beide Flaechen sichtbar, Tiefe trianguliert).
+    Ohne Tiefenstufe/Seite (Kreis, Kante in der Wandebene): frontal (0, 0, 1)."""
+    s = SEITE_UZ.get(seite)
+    if s is None: return (0.0, 0.0, 1.0)
+    if kantenart in ("rahmen", "laibung") or w < -EBENE_MIN_M: v = -1.0
+    elif w > EBENE_MIN_M: v = 1.0
+    else: return (0.0, 0.0, 1.0)
+    b = np.array([v * s[0], v * s[1], 1.0]); b /= np.linalg.norm(b)
+    return tuple(round(float(x), 6) for x in b)
 
 
 def mass_ziel(kanten, datei, pfad):
@@ -258,12 +342,30 @@ def _fassaden(d, mit_pfad=False):
     return r if mit_pfad else {k: v[0] for k, v in r.items()}
 
 
+# Masslisten-Datei -> (Elementliste je Fassade, MASS_ZIEL-Schluessel der Bauart, Kantenfunktion). Eine Stelle fuer kanten_objekt, ist_kantenmass und den
+# Waechter test_mass_ziel_vollstaendig.
+QUELLEN = (("fenster_auto.json", "fenster", "fenster", fenster_kanten), ("oeffnungen_auto.json", "oeffnungen", "oeffnung", oeffnung_kanten),
+           ("uhren_auto.json", "uhren", "uhr", uhr_kanten), ("linien_auto.json", "bauteile", "band", linien_kanten),
+           ("ortsteine_auto.json", "kanten", "ortstein", ortstein_kanten), ("vorbauten_auto.json", "gruppen", "vorbau", vorbau_kanten))
+
+
+def ist_kantenmass(datei, pfad):
+    """Massliste-Parameter (datei 'audit/fenster_auto.json', pfad 'f00/fenster/0/u0') misst eine Kante seines Bausteins (MASS_ZIEL)? (04.12.2026:
+    bauteil_korrektur.parameter_kandidaten liess die Kastenfelder u0/u1/z0/z1 eines Elements als 'Zone' weg - beim Fenster SIND sie die Oeffnungskanten,
+    das Element wurde nie vollstaendig gemessen.)"""
+    import re
+    b = os.path.basename(datei)
+    for d, feld, sl, _ in QUELLEN:
+        if d != b: continue
+        m = re.search(r"(?:^|/)" + re.escape(feld) + r"/\d+/(.+)$", pfad)
+        return bool(m) and (sl, m.group(1)) in MASS_ZIEL
+    return False
+
+
 def kanten_objekt(audit_dir):
     """Alle erwarteten Kanten der Bausteine eines Objekts (Masslisten audit/*_auto.json, dieselben wie der Generator) -> Liste KANTE (id = Index)."""
     out = []
-    quellen = (("fenster_auto.json", "fenster", fenster_kanten), ("oeffnungen_auto.json", "oeffnungen", oeffnung_kanten), ("uhren_auto.json", "uhren", uhr_kanten),
-               ("linien_auto.json", "bauteile", linien_kanten), ("ortsteine_auto.json", "kanten", ortstein_kanten), ("vorbauten_auto.json", "gruppen", vorbau_kanten))
-    for datei, feld, fn in quellen:
+    for datei, feld, _, fn in QUELLEN:
         p = os.path.join(audit_dir, datei)
         if not os.path.exists(p): continue
         try: d = json.load(open(p))

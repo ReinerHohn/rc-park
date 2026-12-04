@@ -30,3 +30,4 @@
 - 1.11. · Höhe aus schräger Aufnahme → ✗ · Bogenscheitel 1,5 m zu hoch; nur Breite am Fuß stimmt [LERNJOURNAL_MARTINSTOR 17]
 - 9.11. · Canny, Phasenkongruenz, Subpixel, gleichgewichtete Fusion → ✗ verworfen · Textur, keine Trennung; korrelierte Stimmen verwässern [archiv/LOGBUCH_2026-11-09; LAGEBILD_KANTENGITTER]  (ausgelagert 03.12.2026, Zeilenbudget)
 - 7.11. · Foto-Diff (`kosten_lr`) als Feinoptimierungsziel → ✗ verworfen · Rauschboden ±0,005; sieht 4-10-cm-Nischen nicht [memory diff-rauschboden-2026-11-07]  (ausgelagert 04.12.2026, Zeilenbudget)
+- 9.11. · schärfstes frontales Foto liefert Geometrie, andere stimmen ab → ✓ Methode · Posenfehler bis 8 cm ändert nichts [archiv/LOGBUCH_2026-11-09]  (ausgelagert 04.12.2026, Zeilenbudget)

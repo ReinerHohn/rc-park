@@ -3235,6 +3235,48 @@
    "wert": 20,
    "beleg": "03.12.2026: wie JE_RICHTUNG_MIN (keine Zahl ohne Beleg)",
    "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/fotowahl.py:KANTE_STREIFEN_M": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "Fotowahl je Zielkante (04.12.2026): Zone EINER Kante = Streifen +-0,2 m um die Kante auf ihrer Tiefe (Kante + Nachbarflaechen sichtbar, Kantenlage +-Startfehler); Synthetik Vorbau: die Aussensichten 45-65 Grad je Ecke gewaehlt, Wahl je Zone nahm nur frontale",
+   "wirkung": "Fotowahl je Kante in tools/foto_suche.py (nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus))"
+  },
+  "tools/bauart_kanten.py:BOGEN_NEIGUNG_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "Bogenscheitel-Grundform = Teil des Bogens mit Steigung <= 30 Grad (nahe waagerecht; bei 20 % Radiusfehler < 3 cm Profilabweichung am Rand); Synthetik Bogennische 04.12. 5/6 <= 1 cm, vorher nische/z1 keine Grundform (kein Mass)",
+   "wirkung": "erwartete Kanten (foto_suche, Waechter test_mass_ziel_vollstaendig)"
+  },
+  "tools/foto_suche.py:BOGEN_SU_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "Bogen: waagerechte Verschiebung des Startbogens im 2-cm-Raster (Scheitelbereich fast waagerecht, 2 cm Restversatz kostet < 1 mm Hoehe)",
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
+  },
+  "tools/foto_suche.py:BOGEN_SU_MAX_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Bogen: Startmodell bis 0,5 m seitlich daneben (Synthetik Bogen du +-0,3 m gruen)",
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
+  },
+  "tools/foto_suche.py:BOGEN_FIT_MIN": {
+   "klasse": "B",
+   "wert": 8,
+   "beleg": "Bogenscheitel je Foto per Kreisfit erst ab 8 Kurvenpunkten (3 Parameter + Ausreisser), sonst Median der Zeilen; Synthetik Bogen Startbreite +0,2 m: Median -1,5 cm, Kreisfit -0,7 cm",
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
+  },
+  "tools/foto_suche.py:BOGEN_RUNDEN": {
+   "klasse": "B",
+   "wert": 4,
+   "beleg": "Bogengruppe: hoechstens 4 Zuordnungen, wenn der gewaehlte Kandidat im Kreisfit gerade ist (Fuge/Gesims statt Bogen)",
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
+  },
+  "tools/foto_suche.py:TRI_SPANNE_MIN_GRAD": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "Triangulation (Lage, Tiefe) nur bei >= 1 Grad Spanne der Peilstrahlen: Synthetik Bogen 04.12. mit Kameras gleicher Hoehe/Entfernung -> alle Strahlen in (z, w) aus einem Punkt, Loesung = Kamera, SE 0 als 'trianguliert' gemeldet",
+   "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
   }
  },
  "weitere": [
