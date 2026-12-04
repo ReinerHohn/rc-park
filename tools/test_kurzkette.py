@@ -5,7 +5,9 @@
   C job_start.sh: volle Kette (gesamtkette.py) ohne Ergebnis -> Exit 7 'LANGLAUF GESPERRT' vor jeder Buchung; Teilbau (--teilbau) wird nicht gesperrt
     (endet hier an der Warteschlange, Exit 6).
   D Kurzkette prueft im Lauf: Commit sauber, referenz_hand, STL neuer als Start, Bauweise >= Stand, Bestand-Tor, Handvergleich, Dauer (Quelltext-Pruefung);
-    bestand_tor --max_fotos nur mit --teilbau; gesamtkette reicht RCPARK_BESTAND_MAX_FOTOS nur im Teilbau weiter."""
+    bestand_tor --max_fotos nur mit --teilbau; gesamtkette reicht RCPARK_BESTAND_MAX_FOTOS nur im Teilbau weiter.
+  H (04.12.2026, KET54) gepaarter Stand-Bezug: F1-Rueckschritt, den das Stand-STL mit denselben Fotos schon hat, ist GEERBT (Warnung, nicht rot); echter neuer
+    bleibt rot; kaputte Gegenmessung -> rot + Warnung (kein stiller Freispruch). Rot am alten Code (auswerten ohne stand_fn)."""
 import os, sys, json, subprocess
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 from pfade import temp_ordner
@@ -117,6 +119,36 @@ def main():
     ks = open(os.path.join(T, "kurzkette.py")).read()
     pruef('"OHNE_BESTAND_TOR": "1"} if getrennt' in ks and 'env.get("OHNE_BESTAND_TOR") != "1"' in gk and "--max_fotos" in ks,
           "G getrennt: Kette baut ohne Bestand-Tor (gesamtkette kennt OHNE_BESTAND_TOR), auswerten() misst mit denselben Argumenten")
+    # H GEPAARTER STAND-BEZUG (04.12.2026, KET54): Stand stand_20261201_221443 hatte fenster_tuer_f04 im vollen Lauf (8 Fotos) als MESSARTEFAKT -> nicht in seiner
+    #   Rueckschritt-Liste; Kurzkette (3 Fotos) 0,756 -> 0,579 galt als NEU, obwohl das Stand-STL mit denselben 3 Fotos 0,608 misst (geerbt, kein Commit-Rueckschritt).
+    try:
+        ok_h = (KK.neue_rueckschritte(["fenster_tuer_f04 F1 0.756->0.579"], [], gepaart={"fenster_tuer_f04": 0.6076}) == []
+                and KK.neue_rueckschritte(["fenster_tuer_f04 F1 0.756->0.579"], [], gepaart={"fenster_tuer_f04": 0.70}) == ["fenster_tuer_f04 F1 0.756->0.579"]
+                and KK.neue_rueckschritte(["fenster_tuer_f04 F1 0.756->0.579"], ["fenster_tuer_f04 F1 0.727->0.65"], gepaart={"fenster_tuer_f04": 0.70}) != [])
+    except TypeError as ex: ok_h = False; print("  (alter Code: neue_rueckschritte ohne gepaart:", ex, ")")
+    pruef(ok_h, "H neue_rueckschritte: gepaarte Stand-Messung entscheidet (0,608 -> geerbt; 0,70 -> NEU, auch gegen eine mildere 8-Foto-Liste)")
+
+    def ctx_h(name):
+        H = os.path.join(d, name); A = os.path.join(H, "repo", "modelle", "obj", "audit"); os.makedirs(A); t0 = __import__("time").time() - 5
+        open(os.path.join(H, "kurzkette.log"), "w").write("ERGEBNIS DES TEILBAUS: test\n")
+        stl = os.path.join(H, "repo", "modelle", "stl", "obj_1-87.stl"); os.makedirs(os.path.dirname(stl)); open(stl, "wb").write(b"x")
+        json.dump(dict(x=61, N=75), open(os.path.join(A, "bauweise_bilanz.json"), "w")); json.dump(dict(x=61, N=75), open(os.path.join(H, "bz.json"), "w"))
+        json.dump(dict(rueckschritt=["fenster_tuer_f04 F1 0.756->0.579"], zonen={"fenster_tuer_f04": dict(urteil="RUECKSCHRITT", alt=0.756, neu=0.579)}),
+                  open(os.path.join(A, "bestand_tor.json"), "w"))
+        json.dump({}, open(os.path.join(A, "hand_vergleich.json"), "w"))
+        return dict(ziel="obj", stand=d, repo=repo, fotos=3, wurzel=os.path.join(d, "w_" + name), ziel_min=60, t0=t0, rot=[], C0=KK.codestand(repo),
+                    P=dict(laufen=[], veraltet=[], zonen=["fenster_tuer_f04"], daten=H, bauteil="kurzkette"), BT_stand=[], aus=H, bz=os.path.join(H, "bz.json"),
+                    R=os.path.join(H, "repo"), stl=stl, rk=6, t_k=1, t_kopie=1, getrennt=False, env=dict(os.environ))
+    erg_h = {}
+    for nm_, fn_ in (("geerbt", lambda c, z: ({"fenster_tuer_f04": 0.6076}, None)), ("neu", lambda c, z: ({"fenster_tuer_f04": 0.70}, None)),
+                     ("kaputt", lambda c, z: ({}, "Stand-Gegenmessung rc 1 ohne Bericht"))):
+        try: erg_h[nm_] = KK.auswerten(ctx_h("h_" + nm_), stand_fn=fn_)
+        except TypeError as ex: erg_h[nm_] = dict(gruen=None, rot=[f"TypeError {ex}"], warnung=[])
+    g_, n_h, k_ = erg_h["geerbt"], erg_h["neu"], erg_h["kaputt"]
+    pruef(g_["gruen"] is True and any(w.startswith("GEERBT") and "0.608" in w for w in g_["warnung"]),
+          f"H ROT-Probe Fall KET54: geerbter Tuer-Rueckschritt (Stand-STL gleiche Fotos 0,608) sperrt nicht, bleibt als WARNUNG sichtbar ({g_['rot'][:1]}, {g_['warnung'][:1]})")
+    pruef(n_h["gruen"] is False and any("RUECKSCHRITT NEU" in r for r in n_h["rot"]), f"H echter neuer Rueckschritt (Stand-STL 0,70) bleibt ROT ({n_h['rot'][:1]})")
+    pruef(k_["gruen"] is False and any("STAND-GEGENMESSUNG fehlgeschlagen" in w for w in k_["warnung"]), f"H Gegenmessung kaputt -> kein stiller Freispruch ({k_['rot'][:1]})")
     print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0
 
 
