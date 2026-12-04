@@ -684,11 +684,22 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Kurzkette 1204a (Commit e679133b5, nur Generator): fenster_tuer_f04 F1 0.756->0.579 (+ fenster_tuer_f04_3); schon in Kurzkette 02.12. 09:12 (212cd2144) 0.587 - nicht von 03./04.12.; TOR24-Fix nur teilweise (0.275->0.58). Bild kurz_20261204_003649/repo/modelle/schwabentor-1122/audit/neben_detail_fenster_tuer_f04.jpg: Gewaende/Rahmen nur teilweise",
    "erstellt": "2026-12-04T00:41+01:00",
-   "status": "in_arbeit",
-   "beleg": "Ursache-Agent 04.12. 01:00 (Bisect Kurzkette, generischer Fix, Test rot->gruen)",
+   "status": "widerlegt",
+   "beleg": "geerbt, nicht vom Commit: Bisect gepaart -0,029 < F1_TOL (Merge 2cab541d9); Tuer unter Bestand -> KET55",
    "verlauf": [
-    "2026-12-04T00:41+01:00 offen->in_arbeit Ursache-Agent 04.12. 01:00 (Bisect Kurzkette, generischer Fix, Test rot->gruen)"
+    "2026-12-04T00:41+01:00 offen->in_arbeit Ursache-Agent 04.12. 01:00 (Bisect Kurzkette, generischer Fix, Test rot->gruen)",
+    "2026-12-04T01:54+01:00 in_arbeit->widerlegt geerbt, nicht vom Commit: Bisect gepaart -0,029 < F1_TOL (Merge 2cab541d9); Tuer unter Bestand -> KET55"
    ]
+  },
+  {
+   "id": "TOR55",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Bestand Tuer f04 (TOR24 nur teilweise): F1 0.58-0.63 vs Bestand 0.73-0.76; Loch 0,92 m breit (Foto ~0,75-0,83 SCHAETZUNG), Portal-Verzahnung/Ohren durch Werkstein-Umriss e5e409309 unter Druckmass geglaettet, Zylinder-Tuer nicht im Stand",
+   "erstellt": "2026-12-04T01:54+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
