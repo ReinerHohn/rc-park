@@ -341,7 +341,8 @@ def loch_messen(bgr, R, zone, kleine_kaesten=(), dunkel=0.6, min_m=0.1, fuell_mi
     return out
 
 
-def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False, nur_laibung=False, aussen=True, w_kante=0.0):
+def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz=0.02, bilder=None, nur_vorderkante=False, nur_laibung=False, aussen=True, w_kante=0.0,
+                    aussen_einzel=None):
     """SEITE EINES ANGESCHNITTENEN LOCHS AUS MEHRFOTOKANTEN (25.11.2026, f04 Treppenturm Nord: Wandbild endet an der Polygonkante u 0,80, Tuer laut Fotos bis ~1,0;
     die Seite kam aus dem Erkennerkasten). kams: {nr: (kamera, foto)} (flaeche_ortho.kameras_laden), F: Wand (o, d, n; messflaeche.versatz), loch dict(u0,u1,z0,z1),
     seite links/rechts/oben/unten, tiefe = Laibung (m, sonst 0). Je Foto (frontal >= SEITE_COS, Streifen ganz im Bild) wird ein Streifen der Wandebene von der
@@ -415,7 +416,8 @@ def seite_aus_fotos(kams, F, loch, seite, tiefe=None, max_fotos=12, du=0.005, dz
     # 26.11.2026 (f04 rechts: Lochkanten der Einzelfotos 1,10-1,19, gemeinsam 1,135): Aussenkante je Foto erst jenseits SEINER eigenen Lochkante suchen - sonst ist
     # in einem Foto mit Lochkante 1,19 die Lochkante selbst die 'Aussenkante' (5 von 9 Fotos 1,19-1,195)
     basis = {e_["foto"]: e_.get("wert_tief", e_["wert"]) for e_ in einzel if "wert" in e_}
-    if aussen: out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs + float(w_kante) + dw, wert, s, senkrecht, a0, a1, du, dz, basis=basis)
+    if aussen: out["aussen"] = _aussenkante(kand[:max_fotos], bilder, o, d, n, vs + float(w_kante) + dw, wert, s, senkrecht, a0, a1, du, dz, basis=basis,
+                                            einzel_fotos=aussen_einzel)
     return out
 
 
@@ -533,7 +535,7 @@ def laibung_aus_schraegfotos(kams, F, loch, seite, vorn, bilder=None, max_fotos=
     return dict(tiefe=round(t_, 3), fotos=len(T), einig=len(ein), streuung=round(float(np.percentile(np.abs(ein - t_), 90)), 3), einzel=einzel)
 
 
-def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=None):
+def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, basis=None, einzel_fotos=None):
     """AUSSENKANTE DES GEWAENDES jenseits der gemessenen Lochkante 'wert' (25.11.2026, f04: Gewaende endete am Wandbildrand). Je Foto ein Streifen der VORDEREBENE
     (w = versatz; die Aussenkante liegt auf der Wandflaeche, keine Laibung) von wert + GEW_MIN bis wert + GEW_MAX; Kante = staerkster |Gradient| (Gewaende kann heller oder
     dunkler als die Wand sein), nur wo der Zeilenmedian die KANTE_PZT-Schwelle erreicht. Gilt mit >= SEITE_MIN_FOTOS einigen Fotos (+-SEITE_TOL, >= Haelfte) ->
@@ -543,7 +545,7 @@ def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, 
     ts = wert + s * np.arange(GEW_MIN - 2 * SEITE_TOL, GEW_MAX + 1e-9, du); qs = np.arange(a0, a1 + 1e-9, dz if senkrecht else du * 4)
     TT, QQ = np.meshgrid(ts, qs); uu, zz = (TT, QQ) if senkrecht else (QQ, TT)
     X = np.c_[o[0] + uu.ravel() * d[0] + vs * n[0], o[1] + uu.ravel() * d[1] + vs * n[1], zz.ravel()]
-    werte = []
+    werte = []; namen = []
     for gue, nr, c, pf, _px, _s in kand:
         im = (bilder or {}).get(pf)
         if im is None: im = cv2.imread(pf, cv2.IMREAD_GRAYSCALE)
@@ -563,11 +565,13 @@ def _aussenkante(kand, bilder, o, d, n, vs, wert, s, senkrecht, a0, a1, du, dz, 
             # Zwischenkanten (Fase/Falz 5 cm neben dem Loch), der Materialwechsel Gewaende -> Wand ist die letzte Kante nach aussen.
             ok_ = prof > 0; lok = np.zeros_like(ok_); lok[1:-1] = ok_[1:-1] & ok_[:-2] & ok_[2:] & (prof[1:-1] >= prof[:-2]) & (prof[1:-1] >= prof[2:])
             pl = np.where(lok, prof, 0.0); kk = np.nonzero(lok & (pl >= max(thr, 0.5 * float(pl.max()))))[0]
-            if len(kk): werte.append(float(ts[kk.max()]))
+            if len(kk): werte.append(float(ts[kk.max()])); namen.append(nr)
             continue
         jm = int(np.argmax(prof))
-        if prof[jm] >= thr: werte.append(float(ts[jm]))
+        if prof[jm] >= thr: werte.append(float(ts[jm])); namen.append(nr)
     werte = np.array(werte); ez = [round(float(x), 3) for x in werte]
+    # 04.12.2026 (KET55, tools/gewaende_vorderseite.py): je Einzelwert das Foto + die Abtastebene, damit die Aussenkante nachtraeglich trianguliert werden kann
+    if einzel_fotos is not None: einzel_fotos[:] = [dict(foto=nm_, wert=round(float(x_), 3), laibung_sichtbar=False, ebene_w=round(float(vs), 3)) for nm_, x_ in zip(namen, werte)]
     if len(werte) < SEITE_MIN_FOTOS: return dict(grund=f"nur {len(werte)} Fotos mit Gewaende-Aussenkante (>= {SEITE_MIN_FOTOS})", einzel=ez)
     # dichteste Gruppe statt Median: profilierte Gewaende haben Zwischenkanten (Stufen, f04 rechts 1,19 / 1,35) - der Median zweier Gruppen laege dazwischen
     nb = np.array([int((np.abs(werte - x) <= SEITE_TOL).sum()) for x in werte]); m0 = float(werte[int(np.argmax(nb))]); ein = werte[np.abs(werte - m0) <= SEITE_TOL]

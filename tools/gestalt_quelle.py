@@ -47,6 +47,7 @@ FOTO_WERKZEUGE = {
     "schlitze_wandbild": "Lochkasten kleiner Oeffnungen = Median der Kanten aus >= 3 bestaetigenden Einzelfotos (01.12.2026)",
     "ortsteine": "Ortstein-Lagen/Breiten/Stossfugen aus dem Wandbild, Formfamilie in >= 3 ausgerichteten Einzelfotos bestaetigt + Tor IoU (01.12.2026)",
     "bogen_gewaende": "Bogenstein-Ring um Tor-/Bogenoeffnungen: radialer Fugen-Kohaerenz-Ring je Einzelfoto-Ortho, Mehrheit >= 5 Fotos, Fugen mit Mehrfoto-Beleg (30.11.2026)",
+    "gewaende_vorderseite": "Gewaende-Vorderseite (Tiefe) + Aussenkanten: Aussenkante je Foto in (u, w) trianguliert, beide Seiten einig, >= 3 Fotos (KET55 04.12.2026)",
     "zylinder_oeffnung_mass": "Tuer/Oeffnung im Rundkoerper: Kanten je Foto in der Zylinder-Abwicklung, ueber den Blickwinkel trianguliert, Mehrheit >= 3 Fotos (KET51 02.12.2026)",
     "foto_suche": "Suche vom Foto aus: Bauteilkanten der Bauart (bauart_kanten) in guten Fotos (fotowahl), Tiefen-Sweep + Triangulation >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M; nur ein Element mit ALLEN Kantenmassen seiner Bauart gemessen (04.12.2026)",
     "durchfahrt_innen_fotos":"Innenform einer Tordurchfahrt (flache Decke/Gewoelbe, Stirntiefe) aus waagrechtem Ebenen-Sweep der Fotos, die hineinsehen (30.11.2026)",
