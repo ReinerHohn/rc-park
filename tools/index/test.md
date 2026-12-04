@@ -1,4 +1,4 @@
-# Werkzeuge: test (416)
+# Werkzeuge: test (419)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -119,6 +119,7 @@
 - `tools/test_generator_schleife.py` [seg] test_generator_schleife.py - BEWEIS (bekannte Wahrheit, OHNE echte Fotos) fuer generator_schleife.py (2026-11-06).
 - `tools/test_gesamtkette_abdeckung.py` [-] Mini-Test (< 2 s) Stufe 'abdeckung_zusatz' in tools/gesamtkette.py (Abdeckungsmeldung nach der Registrierung von Zusatzfotos, 26.11.2026). lauf() ist ersetzt (kein Rechnen): er pru
 - `tools/test_gewaende_bauart.py` [-] test_gewaende_bauart.py - Bauart der Rahmung (29.11.2026, Nutzer: 'was den Realismus erhoeht' -> Messung entscheidet): RCPARK_GEWAENDE_BAUART Standard 'auto' (gewaende_bauart_messe
+- `tools/test_gewaende_vorderseite.py` [gen] test_gewaende_vorderseite.py - synthetischer Test KET55 (04.12.2026, Bestand-Tor TOR55 Tuer f04 auf dem runden Treppenturm), < 10 s, nur CPU.
 - `tools/test_gewaende_vorstand.py` [gen] test_gewaende_vorstand.py - Abnahme Fenster r7 (29.11.2026, Runde 8): buendige Rahmung auf der ECHTEN Oberflaeche + Modellbau-Mindestvorstand. A Tuer im RUNDEN Turm (Zylinder 0,15 
 - `tools/test_gitter_kurven.py` [-] Beweistest gitter_kurven.py (synthetisch): Gerade, Kreisbogen (R 1,9 m, 150 Grad), kubische Bezier, Bogen in 2 Fragmenten (Luecke 33 cm) und Gerade in 2 Fragmenten (Luecke 20 cm) -
 - `tools/test_gps_anker.py` [-] Fester Test (Sekunden, ohne GPU) fuer den GPS-ANKER der LoD2-Ausrichtung (22.11.2026, Nulllauf kette-schwabentor-null-1122d: vereinte Seiten 0+1, GPS-Fit der Kameras gut, aber der 
@@ -279,6 +280,7 @@
 - `tools/test_rund_huelle.py` [gen] test_rund_huelle.py - Rundkoerper mit Dach aus EINSEITIGEN Silhouetten (tools/rund_aus_huelle.py, tools/drehkoerper_aus_fotos.py), 23.11.2026.
 - `tools/test_rund_kappung_ebene.py` [-] test_rund_kappung_ebene.py - Rundkoerper-KAPPUNG als EINE Ebene + Probe-Fenster ueber Oeffnungen (25.11.2026), < 5 s, nur CPU, synthetisch (keine Bauwerkswerte).
 - `tools/test_rund_kranz.py` [seg] test_rund_kranz.py - fester synthetischer Test: KRANZ eines Rundkoerpers (rund_aus_umriss.kranz_messen / kranz_einbauen), 24.11.2026. Verwandt: tools/test_rund_aus_umriss.py (Zylin
+- `tools/test_rund_probe_flache_zone.py` [-] test_rund_probe_flache_zone.py - Rundkoerper-QUERSCHNITT: als FLACH gemessene Erkennerzonen nehmen die Flaechenprobe nicht aus (04.12.2026, TOR55), < 3 s, nur CPU, synthetisch (kei
 - `tools/test_rund_putz_glatt.py` [gen] test_rund_putz_glatt.py - glatter Putz-Schaft am Rundkoerper (rund_aus_umriss.profil_bereinigen + bauteile.drehkoerper_aus_wolkenrest), 24.11.2026. Anlass: Kettenlauf 1122zb Schwab
 - `tools/test_rund_querschnitt.py` [seg] test_rund_querschnitt.py - Rundkoerper-QUERSCHNITT aus der Fototextur + Huelle nur als Obergrenze (25.11.2026).
 - `tools/test_s4.py` [gen] test_s4.py - Beweise S4 (SPEC_S4_FEHLENDE_BAUTEILE.md Abschnitt 4): T1 Vorbauflaechen, T2 Kacheln, T3 Neuvernetzung der Figuren-Netze. Ausgaben unter /media/oem/scan/rc-park_null/t
@@ -343,6 +345,7 @@
 - `tools/test_teil_gelaende_tor.py` [-] Test tools/teil_gelaende_tor.py + Einbindung in tools/sfm_seiten_modelle.py (24.11.2026, 1122z: Ost-Teil 6,4 m im Boden, kein Tor fand es). Synthetische Szene in Metern (Strasse 40
 - `tools/test_teil_verformung.py` [-] Synthetischer Test teil_verformung.py (Sekunden): Feldauswertung (Trend / Sprung / starr), Wandrichtung aus projizierten waagerechten 3D-Kanten, Rundgang-Koordinate.
 - `tools/test_teilbau_in_objekt.py` [-] test_teilbau_in_objekt.py - TEILBAU darf nie in die echte objekt.json schreiben, ein voller Lauf nie Teilbau-Eintraege lesen (28.11.2026, ohne GPU, Sekunden). ANLASS: modelle/schwa
+- `tools/test_teilbau_sfm_verknuepft.py` [-] test_teilbau_sfm_verknuepft.py - Teilbau-/Kurzkette-Kopie: die nur VERKNUEPFTEN Eintraege (modelle/<ziel>/sfm = dichte Wolke) zeigen auf den Stand, nie auf sich selbst (04.12.2026,
 - `tools/test_teile_sichtpruefung.py` [seg] test_teile_sichtpruefung.py - BEWEIS, dass tools/teile_sichtpruefung.py die Fehler der Runde 5 (Kaufhaus) automatisch findet.
 - `tools/test_teilfusion_verlust.py` [-] test_teilfusion_verlust.py - Verlustwarnung der Teilfusion (26.11.2026). Echte Zahlen von Schwabentor 1122 (fused.ply.teile.json): Teil 3 und 6 muessen warnen, Teil 2 nicht. Verwan
 - `tools/test_teilmodell_qualitaetstor.py` [-] Test Qualitaetstor teilmodell_ausrichten.einpassung_guete (27.11.2026, Sekunden, nur numpy). 1. ECHTE alte Einpassung 27.11. (Handy-Teilmodell 0, 324 gemeinsame Bilder; Rest 1,43 m

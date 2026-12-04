@@ -635,7 +635,19 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
             # Runde 8 (Abnahme r7, Tuer f04 0,647 -> 0,173): die Rundkoerper-Regel gilt AUCH buendig - sonst endet der Lochschnitt bei ws + 0,03, der Turmzylinder steht in
             # der Tuermitte 0,15 m davor und deckt Tuerblatt/Laibung zu (Tuer verschwunden). Buendig = Portal tangential am Zylinderscheitel (Vorstand nur RUND_VOR).
             hp_ = h_ if h_ > 0 else DRUCK_MIN
-            if G.get("umriss"):
+            # 04.12.2026 KET55 (Bestand-Tor TOR55 Tuer f04, F1 0,58-0,63 gegen 0,73-0,76): die Scheitel-Regel unten ist KEIN Fotomass - sie legte das Portal auf den
+            # Scheitel des Modell-Rundkoerpers (w +0,13..+0,20), die Fotokanten zeigen es eben bei w +0,005 (tools/gewaende_vorderseite.py, Aussenkanten in (u, w)
+            # trianguliert, beide Seiten einig). Gemessene Vorderseite gewinnt: Platte bis dorthin, Koerper davor im Umriss abgetragen (auch wenn sie HINTER dem
+            # Ring liegt - flaches Portal in gekruemmter Wand). Guard: Vorderseite vor dem Lochgrund + Druckmindestmass. GEWAENDE_VORDERSEITE=0 = alter Stand (rote Probe).
+            vsd_ = (f.get("gewaende") or {}).get("vorderseite") or {}; wfm = None
+            if os.environ.get("GEWAENDE_VORDERSEITE", "1") != "0" and G.get("umriss") and vsd_.get("w") is not None and GQ.gueltig(vsd_.get("gestalt_quelle"))[0]:
+                if float(vsd_["w"]) > ws - tf + DRUCK_MIN: wfm = float(vsd_["w"])
+                else: aus.append(f"{fid} u {f['u0']:.2f}: gemessene Gewaende-Vorderseite {float(vsd_['w']):+.2f} hinter dem Lochgrund {ws - tf:+.2f} - nicht genutzt")
+            if wfm is not None:
+                h_alt = h_; h_ = round(wfm - ws, 3); rund = True
+                aus.append(f"{fid} u {f['u0']:.2f}: Gewaende-Vorderseite w {wfm:+.3f} aus Fotokanten (gewaende_vorderseite, {vsd_['gestalt_quelle'].get('n_fotos')} Fotos) "
+                           f"statt Koerperscheitel; Ring {ws:+.2f} -> Gewaende {h_alt:.2f} -> {h_:+.2f} m")
+            elif G.get("umriss"):
                 pin = _punkte_im_gewaende(um, f)
                 wi = [x for x in (_oberflaeche_w(koerper, W, pin) if pin else []) if x is not None and ws - 0.05 <= x <= ws + 0.5]
                 if len(wi) >= 5:
@@ -646,7 +658,7 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
                         # r9 0,8 mm: 0,612); das Portal steht ohnehin tangential vor dem Zylinder (sichtbar ohne Zuschlag)
                         h_alt = h_; h_ = round(wv - ws + RUND_VOR, 3); rund = True
                         aus.append(f"{fid} u {f['u0']:.2f}: Oberflaeche im Gewaende bis {wv - ws:+.2f} m vor dem Ring (Rundkoerper) -> Gewaende {h_alt:.2f} -> {h_:.2f} m (RUND_VOR {RUND_VOR})")
-            if h_ > 0:
+            if h_ > 0 or wfm is not None:
                 s_ = -1.0 if W.spiegel else 1.0; P = [[s_ * u, z] for u, z in um]
                 if sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))) < 0: P = P[::-1]
                 # 24.11.2026 (1122w Sued f01: Beulen am Fenster): Netzrelief/Kruemel VOR dem Gewaende abtragen - das Gewaende ist die gemessene Gestalt dort (wie bogen_gewaende_spaet)
@@ -664,14 +676,18 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
             if ws <= min_vor and not zu and not rund:
                 for r_ in rillen_: koerper = koerper - r_
                 continue                                                      # schon richtig gebaut (fenster_aus_json auf der Ebene)
-            if h_ > 0:
+            if wfm is not None:                                               # KET55: Platte bis zur gemessenen Vorderseite, eingebunden ab der tieferen von Ring/Vorderseite
+                b0_ = min(ws, wfm) - einbinden
+                koerper = koerper + M.extrude(CrossSection([P]), wfm - b0_).translate((0, 0, b0_)).transform(W.matrix(0))
+            elif h_ > 0:
                 koerper = koerper + M.extrude(CrossSection([P]), h_ + einbinden).translate((0, 0, ws - einbinden)).transform(W.matrix(0))
             b_ = f.get("bogen") or dict(form="gerade", kaempfer=f["z1"], scheitel=f["z1"])
             if ws > min_vor:                                                  # den frueheren Schnitt in der Ebene (jetzt eingeschlossener Hohlraum hinter dem Anbau) erst fuellen
                 koerper = koerper + _umriss_prisma(W, dict(f, bogen=b_), f["z0"], -(tf + 0.05), ws)
-            koerper = koerper - _umriss_prisma(W, dict(f, bogen=b_), f["z0"], ws - tf, ws + h_ + 0.03)
+            koerper = koerper - _umriss_prisma(W, dict(f, bogen=b_), f["z0"], ws - tf, (max(ws, wfm) if wfm is not None else ws + h_) + 0.03)   # KET55: auch die Fuellung bis ws
             for r_ in rillen_: koerper = koerper - r_
-            neu.append(dict(fassade=fid, u0=f["u0"], u1=f["u1"], z0=f["z0"], z1=f["z1"], art=f.get("art", "fenster"), oberflaeche_w=round(ws, 3), war_zu=bool(zu), gewaende_h=round(h_, 3), tiefe=round(tf, 3)))
+            neu.append(dict(fassade=fid, u0=f["u0"], u1=f["u1"], z0=f["z0"], z1=f["z1"], art=f.get("art", "fenster"), oberflaeche_w=round(ws, 3), war_zu=bool(zu), gewaende_h=round(h_, 3), tiefe=round(tf, 3),
+                            **({"vorderseite_w": round(wfm, 3), "vorderseite_quelle": "gewaende_vorderseite (Fotokanten)"} if wfm is not None else {})))
             gq_neu.append(f.get("gestalt_quelle"))
     if neu or aus:
         # 01.12.2026 BAUWEISE (Befund 1130d ungemessen): die Lochform kommt aus dem Eintrag der Fensterliste (schlitze_wandbild / oeffnung_bauart: Mehrfoto-Kanten).
@@ -2350,7 +2366,13 @@ def zylinder_tuer_spaet(koerper, datei, nseg=96):
             ws_ = [w_ for w_ in _oberflaeche_w(koerper, W_, pr_, w_von=rg + 3.0) if w_ is not None]
             if len(ws_) >= 5 and max(ws_) >= rg:
                 dmin_ = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
-                xf_ = max(ws_) + RUND_VOR; xb_ = min(ws_) - dmin_
+                # 04.12.2026 KET55 (TOR55 Tuer f04): die Stirn r_gewaende IST das Fotomass der Portal-Vorderseite (Zylinder-Abwicklung, trianguliert) - der
+                # Koerperscheitel + RUND_VOR war keins und lag 0,04-0,2 m vor dem Foto-Portal (gewaende_vorderseite: Portal eben, Putz davor). Jetzt: Vorderseite
+                # = Stirn rg, der Rundkoerper davor wird im Portalkasten abgetragen (flaches Portal in gekruemmter Wand). GEWAENDE_VORDERSEITE=0 = alter Stand.
+                if os.environ.get("GEWAENDE_VORDERSEITE", "1") != "0" and rg - (min(ws_) - dmin_) > dmin_:
+                    xf_ = rg; koerper = koerper - T(M.cube((max(ws_) + 0.3 - xf_, gy1 - gy0, gz)).translate((xf_, gy0, 0.0)))
+                else: xf_ = max(ws_) + RUND_VOR
+                xb_ = min(xf_, min(ws_)) - dmin_
                 koerper = koerper + T(M.cube((xf_ - xb_, gy1 - gy0, gz)).translate((xb_, gy0, 0.0))); bauart_ = "eben"
                 hh = dict(y0=gy0, y1=gy1, z1=gz, r=round(xf_, 3), bauart="eben", vorstand_seite=round(xf_ - min(ws_), 3))
             else:

@@ -721,6 +721,18 @@
    "beleg": "Kantenlagen der Einzelfotos (seite_aus_fotos) muessen auf +-3 cm einig sein (~2 Fotopixel bei 1,5 cm/px + Kamera-Restfehler); 1122 f04 rechts: 7/12 Fotos auf +-0,022; sollte aus Pixelgroesse und Kamera-Restfehler je Foto folgen",
    "wirkung": "Lochseite aus Fotokanten ja/nein (sonst bleibt Erkennerkasten)"
   },
+  "tools/gewaende_vorderseite.py:RAND_SUCHE": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 04.12. (KET55): Kante naeher als 5 cm am Ende des Suchstreifens (loch_gewaende.GEW_MAX 0,45) ist das Streifenende, keine Materialgrenze; 1122 f03-Schlitz: Treffer 0,437 am Rand verschob den Umriss 0,295 -> 0,437 falsch; ~2 x SEITE_TOL; sollte aus Kantenbreite des Sweeps folgen",
+   "wirkung": "Seite der Gewaende-Vorderseite ungemessen statt falscher Aussenkante (Bauteil bleibt beim alten Umriss)"
+  },
+  "tools/gewaende_vorderseite.py:TIEFE_BAND_MAX": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 04.12. (KET55): sind die Fotos fuer ein Tiefenband > 10 cm gleich einig, ist die Tiefe durch die Blickwinkel nicht bestimmt (Test: nur frontale Kameras -> Band 1,0 m); 1122 f04: Band 0,02 (links) / 0,09 (rechts) bei Kameras von beiden Seiten; sollte aus Basislinie/Kamerawinkel folgen",
+   "wirkung": "Vorderseite ungemessen (alter Stand: Koerperscheitel) statt geratener Tiefe"
+  },
   "tools/loch_gewaende.py:SEITE_COS": {
    "klasse": "B",
    "wert": 0.5,

@@ -81,7 +81,7 @@ FAMILIEN = {
     "tor": dict(stufen=_TOR, zonen=["oeffnung_"]),
     "tor_durchfahrt": dict(stufen=_TOR, zonen=["oeffnung_"]),
     "rundbogenfenster": dict(stufen=["fenster_bauen_liste", "bauplan_fenster_tiefe", "bauplan_nischen_fenster", "bauplan_schlitze", "bauplan_loch_gewaende", "bauplan_oeffnung_bauart",
-                                     "bauplan_laibung", "bauplan_sohlbank", "bauplan_fenster_form_tor", "bauplan_zylinder_oeffnungen"], zonen=["fenster_"]),   # 02.12. KET51: Tuer auf dem Rundkoerper
+                                     "bauplan_laibung", "bauplan_sohlbank", "bauplan_gewaende_vorderseite", "bauplan_fenster_form_tor", "bauplan_zylinder_oeffnungen"], zonen=["fenster_"]),   # 02.12. KET51: Tuer auf dem Rundkoerper
     "laterne": dict(stufen=["bauplan_spitze_umriss", "bauplan_laterne_foto"], zonen=["laterne", "spitze"]),
     "zeltdach_ueberstand": dict(stufen=["bauplan_traufe_foto", "bauplan_dachflaeche_foto", "bauplan_dach_punkte"], zonen=["dachflaeche", "traufe", "traufkasten"]),   # 29.11.: ohne Zonen kein Detailbild/Bestand-Urteil im Teilbau (PROOF R1 Runde 3)
     "treppenturm": dict(stufen=["bauplan_koerper_schleife", "bauplan_rund_umriss", "bauplan_rund_huelle"], zonen=["rund"]),
@@ -199,6 +199,9 @@ def _groesse(p):
     if os.path.islink(p): return 0
     if os.path.isfile(p): return os.path.getsize(p)
     return sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(p) for f in fs if not os.path.islink(os.path.join(d, f)))
+
+
+OBJ_VERKNUEPFT = ("sfm",)   # Eintraege des Stand-Objektordners, die die Teilbau-Kopie nur VERKNUEPFT (gross, nur gelesen: dichte Wolke)
 
 
 def _kopie(q, z, verknuepft=()):
@@ -440,7 +443,7 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
         if n not in eigen and n != "stl": os.symlink(os.path.join(quelle_repo, "modelle", n), os.path.join(R, "modelle", n))
     for n in os.listdir(os.path.join(quelle_repo, "modelle", "stl")) if os.path.isdir(os.path.join(quelle_repo, "modelle", "stl")) else []:
         if n not in os.listdir(os.path.join(SM, "stl")) and not n.startswith(ziel + "_"): os.symlink(os.path.join(quelle_repo, "modelle", "stl", n), os.path.join(R, "modelle", "stl", n))
-    for n in eigen: _kopie(os.path.join(SM, n), os.path.join(R, "modelle", n), verknuepft=("sfm",) if n == ziel else ())
+    for n in eigen: _kopie(os.path.join(SM, n), os.path.join(R, "modelle", n), verknuepft=OBJ_VERKNUEPFT if n == ziel else ())
     for n in os.listdir(os.path.join(SM, "stl")): _kopie(os.path.join(SM, "stl", n), os.path.join(R, "modelle", "stl", n))
     _kopie(os.path.join(stand_dir, "daten"), os.path.join(aus, "daten"), verknuepft=DATEN_VERKNUEPFT)
     oj = os.path.join(R, "modelle", ziel, "objekt.json")
@@ -452,6 +455,11 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     if os.path.isdir(os.path.join(stand_dir, "aussen")):                   # Aussendateien der Huelle (Caches wie fototor_bezug) - der Teilbau darf sie nicht im Stand aendern
         _kopie(os.path.join(stand_dir, "aussen"), os.path.join(aus, "aussen")); SM_ab[os.path.join(stand_dir, "aussen")] = os.path.join(aus, "aussen")
     SH.umschreiben_in(os.path.join(aus, "daten"), SM_ab); [SH.umschreiben_in(os.path.join(R, "modelle", n), SM_ab) for n in eigen if os.path.isdir(os.path.join(R, "modelle", n))]
+    # 04.12.2026 (TOR55): umschreiben_in bildete auch die NUR VERKNUEPFTEN Eintraege (sfm = dichte Wolke, Stand bleibt Quelle) auf die Kopie ab -> sfm zeigte auf
+    # sich selbst, W fehlte, gesamtkette ueberging still den Wolkenkoerper-Block (bauplan_rund_umriss/rund_huelle) in jeder Kurzkette. Ziel wieder = Stand.
+    for n in OBJ_VERKNUEPFT:
+        q_, z_ = os.path.join(SM, ziel, n), os.path.join(R, "modelle", ziel, n)
+        if os.path.islink(z_) and os.path.lexists(q_): os.unlink(z_); os.symlink(os.path.realpath(q_), z_)
     o = json.load(open(oj))
     o["fassade_fein"] = os.path.join(aus, "daten", "fassade_fein")          # Bau (fassaden_kette.fein_ordner) liest das feine Wandbild der Kopie, nicht des vollen Laufs
     o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)
