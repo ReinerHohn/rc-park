@@ -1,4 +1,4 @@
-# Werkzeuge: test (417)
+# Werkzeuge: test (418)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -125,6 +125,7 @@
 - `tools/test_gps_eine_quelle.py` [-] Fester Test (Sekunden, CPU): EINE Quelle der Wahrheit fuer das Foto-GPS in Ausrichtung (sfm_lod2_ausrichten) und GPS-Tor (lage_gps_pruefen) - 22.11.2026. Befund Lauf kette-schwaben
 - `tools/test_gps_seiten_pruefen.py` [-] Fester Test gps_seiten_pruefen.urteil_2d: Kameras im Halbkreis vor und hinter einem Turm (GPS mit 4 m Rauschen), Modell gedreht+skaliert. Richtig -> GPS-STIMMIG; Rueckseite durch d
 - `tools/test_gps_unsicherheit.py` [-] Fester Test (Sekunden, CPU) fuer tools/gps_unsicherheit.py und seine Verwendung im GPS-Tor (lage_gps_pruefen) und in der Ausrichtung (sfm_lod2_ausrichten). Befund 22.11.2026 (schwa
+- `tools/test_gpu_f32.py` [seg] test_gpu_f32.py - float32 statt float64 auf der GPU (04.12.2026, tools/gpu_f32.py): Ergebnis float32-Weg vs alter float64-Weg in Toleranz, Schalter wirkt. Synthetisch, < 10 s. Echt
 - `tools/test_gpu_gauss.py` [-] test_gpu_gauss.py - tools/gpu_gauss.gaussian_filter == scipy.ndimage.gaussian_filter BITGLEICH (03.12.2026, Befund LZ1), synthetisch, < 5 s. Faelle (Triton-Kern UND Tensorweg): flo
 - `tools/test_gpu_gleichwertig.py` [-] test_gpu_gleichwertig.py - BEWEIS: Ist die GPU-Fassung von foto_diff gleichwertig zur CPU-Fassung? (2026-11-04, Nutzerauftrag)
 - `tools/test_gpu_knn.py` [-] test_gpu_knn.py - GPU-Nachbarsuche gleich CPU-KD-Baum? (min_abstand, naechster, ball_anzahl) auf Zufallsdaten und auf der echten Kaufhaus-Wolke. Exit 1 bei Abweichung. /media/oem/s

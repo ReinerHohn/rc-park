@@ -119,3 +119,24 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 - Grenze: unter fremder GPU-Volllast warten die vielen kleinen GPU-Aufrufe auf Zeitscheiben (Abnahme-Lauf m4 Relief 60 s statt 20 s); CPU-Weg per Schalter.
   m2 ruhiger Start: neu 104 s, alt (torch, Tensorweg) 192 s, altcpu 209 s, neucpu (Schalter 0) 207 s. VRAM eigene Prozesse max 1252 MiB (6 Kinder je ~200), GPU-SM Mittel ~10 %.
 - Budget: gpu_budget.txt `bauen_abnehmen.sh 1500`, gpu_werkzeuge.txt `bauen_abnehmen.sh` (job_start bucht Generatorjobs jetzt). stufen_bedarf.json (bauen_* VRAM 15) misst die Kette selbst nach.
+
+## 04.12. 11:45 · float32 statt float64 auf der GPU (Zweig worktree-agent-a850d916b55eb05ac)
+- Anlass: Messung 04.12. RTX 4060 Laptop matmul float64 0,22 / float32 6,63 TFLOPS. Profil Vollraster Schwabentor: float64-Kerne 65 % der GPU-Zeit, davon
+  float64-GEMM (cutlass d884, Punkte @ R.T mit K=3) 22 %. Schalter `tools/gpu_f32.py`: RCPARK_GPU_F32=0 alles alt, RCPARK_GPU_F32_<WERKZEUG>=0|1|f64e einzeln.
+- render_kern._raster_f32 (Standard): Kamera elementweise float64, Dreiecks-Aufbau float64, Innentest float32 in dreieckslokalen Koordinaten mit Fehlerschranke
+  F32_RAND_SCHRANKE 2^-20 (Register), Paare darunter float64 nachgerechnet; Tiefe + pos float64 elementweise nur fuer Paare im Dreieck. Echt (2 Fotos 5-5,5 MP,
+  30,6 Mio. Paare, 5076 nachgerechnet): Pixelmenge/Tiefe/fid bitgleich, pos max 9e-10 m. CUDA 223 -> 164 ms, float64-Kerne 92 -> 31 ms. Wand (unter Last 7-35):
+  voll 0,63-0,74 -> 0,45-0,51 s, nur Tiefe 0,37 -> 0,26-0,29 s; 85 Teilraster 0,44-0,57 s unveraendert (Kernstarts).
+  Verworfen: Tiefe float32 (Raster 7,6 um in Toleranz, aber foto_diff kippte: dmed 1 ulp -> Glaettung -> fotokanten_px +-19, Versatz 41/42 px).
+- foto_suche: f32 (Projektion float32 um das Kamerazentrum) Endmasse +-0,1 mm (SE 2,5-8,4 mm), aber Zwischenurteile der Kandidaten kippten (Fuge ja/nein, 30/31
+  Kandidaten) -> Standard f64e = float64 elementweise ohne GEMM: 9607 Zahlen bitgleich. Zeit alt 69,2/74,4 -> neu 60,5/69,6 s (unter Last).
+- oeffnungen_wandbild.kurve_gpu: NCC-Summen float32-matmul (Grauwert -128, TF32 aus, Blocksummen float64): 562 Zahlen + Bild gleich, 35,9/34,8 -> 25,7/25,3 s.
+- foto_diff: nanmedian sortiert float32 (gleiche Ordnung, Mitte in float64 -> bitgleich), Versatz-Karten float32 + mean float64; Fototor 6 Fotos 104 Zahlen
+  gleich, 12,1/10,0 -> 9,0/9,1 s. schatten: Projektion ohne GEMM.
+- Nicht umgestellt (Begruendung): kante_gpu (_fma/gradient float64 = bitgleiche cv2/numpy-Nachbildung; float32 14 % Werte ungleich, Gewinn 0,02 ms je Aufruf),
+  gpu_gauss (scipy-bitgleich), sfm_lod2_ausrichten/fehlteile_finden (SfM-Phase, nicht im Modelllauf), hypso_gpu/kamera_linienfein/modell_fotofarbe/
+  teil_ansichten/muster_fit/foto_luecken_plan/buendel_stuetz (nicht in der Kette).
+- Beleg gesamt: Synthetik foto_suche alt/neu je 28/30 GRUEN, Ausgabe gleich; synth_3d_befund alt/neu Ausgabe gleich; Martinstor-Regression GEPAART alt/neu
+  13 Ausgabedateien byteweise gleich (gegen die alte Basis vom 04.11. weichen beide gleich in 9 Dateien ab - vorbestehend); Test tools/test_gpu_f32.py.
+- Kettengewinn (Hochrechnung, unter Last): bauplan_oeffnungen_aussen ~-10 s, foto_suche ~-7 s, fototor ~-2 s, Vollraster in konvergenz/bestand_tor/
+  endmodell_tor ~-0,1 s je Foto -> zusammen ~20-25 s je Lauf; die Kette ist CPU-gebunden. Ausgaben /media/oem/rcdaten/tmp/f32_0412/.
