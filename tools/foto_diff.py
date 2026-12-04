@@ -242,9 +242,13 @@ def _nanmedian(x, f64=False):
     try:
         import torch
         if not (_cuda() and x.dtype in (np.float32, np.float64)): return np.nanmedian(x)
-        g = torch.as_tensor(np.ascontiguousarray(x), device="cuda").reshape(-1); g = g[~torch.isnan(g)]; n = g.numel(); g = g.double() if f64 else g
+        import gpu_f32 as G32
+        g = torch.as_tensor(np.ascontiguousarray(x), device="cuda").reshape(-1); g = g[~torch.isnan(g)]; n = g.numel()
+        spaet = f64 and x.dtype == np.float32 and G32.an("foto_diff")   # 04.12.2026: float32 sortieren (Reihenfolge = die der exakt umgewandelten float64), erst die 2 Mittelwerte in float64 -> bitgleich
+        g = g.double() if (f64 and not spaet) else g
         if n == 0: return np.nanmedian(x.astype(np.float64) if f64 else x)
         g, _ = torch.sort(g); k = (n - 1) // 2                                                      # Sortieren auf der GPU ist 10x schneller als kthvalue (gemessen 14/26 ms gegen 127/226 ms)
+        if spaet: g = g[k:k + 2].double(); k = 0
         r = g[k] if n % 2 else (g[k] + g[k + 1]) / 2
         return r.cpu().numpy()[()]
     except (RuntimeError, ImportError): return np.nanmedian(x.astype(np.float64) if f64 else x)
@@ -322,10 +326,12 @@ def _versatz_gpu(mk, fk, inner, ppm, mpp_med, weite_m=1.0, schritt_m=0.05, kappe
     if len(ym) > n_max: i = rng.choice(len(ym), n_max, replace=False); ym, xm = ym[i], xm[i]
     if len(yf) > n_max: i = rng.choice(len(yf), n_max, replace=False); yf, xf = yf[i], xf[i]
     G = lambda a_, dt=torch.long: torch.as_tensor(np.asarray(a_), dtype=dt, device="cuda")
-    dF_, dM_ = G(dFp, torch.float64), G(dMp, torch.float64); ym, xm, yf, xf = G(ym), G(xm), G(yf), G(xf)
+    import gpu_f32 as G32
+    kt = torch.float32 if G32.an("foto_diff") else torch.float64   # 04.12.2026: Abstandskarten sind float32 (cv2) -> float32 sammeln, Mittel mit float64-Akkumulator (gleiche Zahlen)
+    dF_, dM_ = G(dFp, kt), G(dMp, kt); ym, xm, yf, xf = G(ym), G(xm), G(yf), G(xf)
     def kosten(dxs, dys):                                                                          # dxs, dys: (S,) Verschiebungen -> (S,) Kosten
-        a_ = dF_[(ym[None] + dys[:, None]).clamp(0, H - 1), (xm[None] + dxs[:, None]).clamp(0, W - 1)].mean(1)
-        b_ = dM_[(yf[None] - dys[:, None]).clamp(0, H - 1), (xf[None] - dxs[:, None]).clamp(0, W - 1)].mean(1)
+        a_ = dF_[(ym[None] + dys[:, None]).clamp(0, H - 1), (xm[None] + dxs[:, None]).clamp(0, W - 1)].mean(1, dtype=torch.float64)
+        b_ = dM_[(yf[None] - dys[:, None]).clamp(0, H - 1), (xf[None] - dxs[:, None]).clamp(0, W - 1)].mean(1, dtype=torch.float64)
         return a_ + b_
     r = int(np.ceil(weite_m * ppm)); st = max(1, int(round(schritt_m * ppm))); sh = torch.arange(-r, r + 1, st, device="cuda")
     dy_, dx_ = torch.meshgrid(sh, sh, indexing="ij"); dy_, dx_ = dy_.ravel(), dx_.ravel()

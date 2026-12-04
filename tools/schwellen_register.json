@@ -3277,6 +3277,12 @@
    "wert": 1.0,
    "beleg": "Triangulation (Lage, Tiefe) nur bei >= 1 Grad Spanne der Peilstrahlen: Synthetik Bogen 04.12. mit Kameras gleicher Hoehe/Entfernung -> alle Strahlen in (z, w) aus einem Punkt, Loesung = Kamera, SE 0 als 'trianguliert' gemeldet",
    "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit; Massliste nur mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1, Standard aus)"
+  },
+  "tools/render_kern.py:F32_RAND_SCHRANKE": {
+   "klasse": "A",
+   "wert": 9.5367431640625e-07,
+   "beleg": "04.12.2026 float32-Raster (Mischpraezision): Fehlerschranke der float32-Randfunktionen = 2^-20 x (Summe der Betraege der Produkte + Kantenlaengen) = 16 x Einheitsrundung 2^-24 (Herleitung: dx, dy lokal mit <= 2 Rundungen, Produkte + Differenz <= 4 Rundungen); Paare darunter rechnet der alte float64-Weg nach -> Pixelmenge gleich. Beleg: tools/test_gpu_f32.py (rote Probe Schranke aus: 306 Pixel ungleich), echt Schwabentor 2 Fotos 30,6 Mio. Paare, 5076 (0,017 %) nachgerechnet, 0 Pixel anders belegt",
+   "wirkung": "nur Laufzeit/Genauigkeit des Rasters (Pixelmenge gleich float64), keine Gestalt"
   }
  },
  "weitere": [

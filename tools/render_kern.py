@@ -172,7 +172,175 @@ def dreiecke_rastern(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur
         if tiefe_torch:
             import torch; r = (torch.as_tensor(r[0], device="cuda"),) + tuple(r[1:])
         return (r[0], None, None) if nur_tiefe else r
+    if gpu_f32() and os.environ.get("RCPARK_RASTER_F32") != "1":
+        return _raster_f32(mm, R, t, f, cx, cy, W, H, block, als_torch, nur_tiefe, tiefe_torch, ohne_pos)
     return _raster_schnell(mm, R, t, f, cx, cy, W, H, block, als_torch, nur_tiefe, tiefe_torch, ohne_pos)
+
+
+def gpu_f32(werkzeug="render_kern"):
+    """04.12.2026 Schalter RCPARK_GPU_F32 (tools/gpu_f32.py): Standard an; RCPARK_GPU_F32=0 bzw. RCPARK_GPU_F32_RENDER_KERN=0 = alter float64-Weg."""
+    import gpu_f32 as G32
+    return G32.an(werkzeug)
+
+
+# Fehlerschranke der float32-Randfunktionen (Vielfaches der Einheitsrundung 2^-24, grosszuegig: 2^-20 = 16 x); Paare darunter rechnet der float64-Weg nach
+F32_RAND_SCHRANKE = 2.0 ** -20
+_F32_STAT = {}   # letzte Rasterung: Paare, davon float64 nachgerechnet (Tests/Bericht)
+
+
+def _raster_f32(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tiefe=False, tiefe_torch=False, ohne_pos=False):
+    """04.12.2026 MISCHPRAEZISION (Nutzer: float32 "auf jeden Fall"; Messung: im float64-Raster 65 % der GPU-Zeit in double-Kernen, davon 22 % allein im
+    float64-GEMM cutlass d884 fuer Tw @ R.T, das die GeForce mit 1/32 der float32-Rate rechnet). Gleiche Rechnung wie _raster_schnell, aber:
+    (1) Je Dreieck (O(F)) bleibt float64: Kamerakoordinaten elementweise statt GEMM, u/v/Flaeche/Huelle wie bisher -> dieselben Dreiecke 'gut'.
+    (2) Zeilen-Spannen und Pixel-Paare in float32 in DREIECKS-LOKALEN Koordinaten (Anker = floor(U0), floor(V0); px - Anker exakt, Rest < 1):
+        die alte float32-Fassung (RCPARK_RASTER_F32, 10.11.) rechnete mit absoluten Pixelkoordinaten (~4000) -> 0,4 % Pixel anders, Tiefe an Kanten bis 41 %.
+    (3) Innentest = Vorzeichen der drei Randfunktionen e_i = w_i * A. Liegt ein |e_i| unter der Fehlerschranke F32_RAND_SCHRANKE x (Summe der
+        Betraege der Produkte), wird das Paar mit den ALTEN float64-Formeln nachgerechnet -> Innentest identisch zum float64-Weg (Pixelmenge gleich).
+    (4) Tiefe NUR fuer Paare im Dreieck in float64: 1/z als Ebene im Bild (Gradient je Dreieck float64), Z-Puffer float64 wie bisher, Rueckgabe float32.
+        Erste Fassung (Tiefe float32) war im Raster in Toleranz (Tiefe 7,6 um), aber foto_diff kippte: dmed (Median der Tiefe) aendert sich um 1 ulp ->
+        Glaettung der Fotokanten -> fotokanten_px +-19, Versatz +-2 px (echt Schwabentor 04.12.). Mit float64-Tiefe ist die Rueckgabe bis auf seltene
+        Rundungsgrenzen (Ebene statt Schwerpunktformel, ~1e-16 rel) gleich. Rueckfall/Backface ab wie bisher float64; pos in float32 (Welt = R^T (X - t)).
+    Abnahme: tools/test_gpu_f32.py + Messung echt im Logbuch. Rueckweg: RCPARK_GPU_F32=0 bzw. RCPARK_GPU_F32_RENDER_KERN=0."""
+    import torch
+    f64, f32 = torch.float64, torch.float32
+    Rn = np.asarray(R, float); tn = np.asarray(t, float).ravel()
+    Rg = torch.as_tensor(Rn, dtype=f64, device="cuda"); tg = torch.as_tensor(tn, dtype=f64, device="cuda")
+    if isinstance(mm, NetzVerschoben):
+        if not nur_tiefe: raise ValueError("NetzVerschoben nur mit nur_tiefe=True (keine Normalen)")
+        Tw = mm.dreiecke_gpu(); Nc = None
+    else:
+        Tw = torch.as_tensor(np.array(mm.triangles), dtype=f64, device="cuda")
+        Nw = None if nur_tiefe else torch.as_tensor(np.asarray(mm.face_normals), dtype=f64, device="cuda")
+        Nc = None if nur_tiefe else Nw[:, 0:1] * Rg[:, 0] + Nw[:, 1:2] * Rg[:, 1] + Nw[:, 2:3] * Rg[:, 2]; del Nw   # = N @ R.T ohne float64-GEMM
+    # Kamerakoordinaten elementweise (float64-GEMM mit K=3 ist auf GeForce der teuerste Einzelkern)
+    X = Tw[..., 0:1] * Rg[:, 0] + Tw[..., 1:2] * Rg[:, 1] + Tw[..., 2:3] * Rg[:, 2] + tg; z = X[..., 2]
+    zs = z.clamp(min=1e-9); u = f * X[..., 0] / zs + cx; v = f * X[..., 1] / zs + cy
+    x0 = torch.ceil(u.min(1).values - 0.5).clamp(min=0); x1 = torch.floor(u.max(1).values + 0.5).clamp(max=W - 1)
+    y0 = torch.ceil(v.min(1).values - 0.5).clamp(min=0); y1 = torch.floor(v.max(1).values + 0.5).clamp(max=H - 1)
+    fl2 = (u[:, 1] - u[:, 0]) * (v[:, 2] - v[:, 0]) - (u[:, 2] - u[:, 0]) * (v[:, 1] - v[:, 0])
+    gut = (z > 1).all(1) & (x1 >= x0) & (y1 >= y0) & (fl2.abs() > 1e-12)
+    ids = torch.nonzero(gut, as_tuple=True)[0]
+    # --- je gutem Dreieck: lokale float32-Groessen (aus float64) ---
+    ug, vg, zg, Ag = u[ids], v[ids], z[ids], fl2[ids]
+    nrow = (y1 - y0 + 1)[ids].long(); cs = torch.cumsum(nrow, 0)
+    if len(ids):   # EIN Abgleich mit der GPU fuer Summe der Zeilen und Koordinatenbetrag (jede Synchronisation kostet bei kleinen Teilen mehr als die Rechnung)
+        tot, gross = torch.stack([cs[-1].double(), torch.maximum(ug.abs().max(), vg.abs().max())]).tolist(); tot = int(tot)
+    else:
+        tot, gross = 0, 0.0
+    if gross > 2.0 ** 24:   # Anker nicht mehr exakt in int32/float32 -> alter Weg (laut)
+        print(f"WARNUNG render_kern: Bildkoordinaten {gross:.3g} > 2^24 px (Dreieck knapp vor der Kamera) - float64-Rueckfall _raster_schnell", flush=True)
+        del Tw, X, Nc, ug, vg, zg, Ag
+        return _raster_schnell(mm, R, t, f, cx, cy, W, H, block, als_torch, nur_tiefe, tiefe_torch, ohne_pos)
+    ax_ = torch.floor(ug[:, 0]); ay_ = torch.floor(vg[:, 0])
+    ex1, ey1, ex2, ey2 = ug[:, 1] - ug[:, 0], vg[:, 1] - vg[:, 0], ug[:, 2] - ug[:, 0], vg[:, 2] - vg[:, 0]
+    iz = 1.0 / zg; d1, d2 = iz[:, 1] - iz[:, 0], iz[:, 2] - iz[:, 0]
+    gx = (d1 * ey2 - d2 * ey1) / Ag; gy = (d2 * ex1 - d1 * ex2) / Ag                   # 1/z = iz0 + gx dx + gy dy (dx, dy relativ zu U0, V0)
+    S = ex1.abs() + ex2.abs() + ey1.abs() + ey2.abs()
+    # Tabelle je gutem Dreieck (float32): 0 fx 1 fy 2 ex1 3 ey1 4 ex2 5 ey2 6 A 7 iz0 8 gx 9 gy 10 S 11 S64 (Schranke der float64-Rundung absoluter Koordinaten)
+    S64 = S * (2.0 ** -40) * (ug.abs().max(1).values + vg.abs().max(1).values + W + H)
+    # Zeilenweise (12, n) statt (n, 12): Spalten-Ansichten waeren nicht zusammenhaengend -> langsamer Elementweg (Profil 04.12.)
+    TB = torch.stack([ug[:, 0] - ax_, vg[:, 0] - ay_, ex1, ey1, ex2, ey2, Ag, iz[:, 0], gx, gy, S, S64], 0).to(f32)
+    T64 = torch.stack([ug[:, 0], vg[:, 0], iz[:, 0], gx, gy], 0)                   # Tiefe in float64 (nur fuer Paare im Dreieck): U0, V0, 1/z0, Gradient
+    AI = torch.stack([ax_, ay_], 0).to(torch.int32)
+    y0g = y0[ids].to(torch.int32); x0g = x0[ids].to(torch.int32); x1g = x1[ids].to(torch.int32)
+    del ug, vg, zg, Ag, ax_, ay_, ex1, ey1, ex2, ey2, iz, d1, d2, gx, gy, S, S64
+    # --- Zeilen-Spannen (float32 lokal; nur Obermenge mit 1,5 px Rand, der exakte Innentest folgt) ---
+    RB = 1 << 22; tri_l, py_l, lo_l, len_l = [], [], [], []; s = 0
+    while s < tot:
+        if s == 0 and tot <= RB: a_, b_ = 0, len(ids)                                          # kleiner Teil: ein Block, keine Suche (spart Synchronisationen)
+        else:
+            a_ = int(torch.searchsorted(cs, s, right=True)); b_ = int(torch.searchsorted(cs, s + RB, right=True)); b_ = max(b_, a_ + 1); b_ = min(b_, len(ids))
+        c = nrow[a_:b_]; nb = tot if (a_ == 0 and b_ == len(ids)) else int(c.sum())
+        k = torch.repeat_interleave(torch.arange(b_ - a_, device="cuda"), c, output_size=nb)
+        off = torch.cumsum(c, 0) - c; lok = torch.arange(nb, device="cuda") - off[k]; g_ = k + a_
+        py = y0g[g_] + lok.to(torch.int32); T_ = TB[:, g_]
+        dy = (py - AI[1, g_]).to(f32) - T_[1]; fx = T_[0]
+        lo = x0g[g_].to(f32); hi = x1g[g_].to(f32); sg = torch.sign(T_[6])
+        # e1 = ey2*dx - ex2*dy ; e2 = -ey1*dx + ex1*dy ; e0 = A - e1 - e2 = (ey1 - ey2)*dx + (A + ex2*dy - ex1*dy)
+        for ai, ci in ((T_[5], -T_[4] * dy), (-T_[3], T_[2] * dy), (T_[3] - T_[5], T_[6] + (T_[4] - T_[2]) * dy)):
+            asg = ai * sg; fest = ai.abs() >= 1e-3; bound = (AI[0, g_].to(f32) + fx) - ci / torch.where(fest, ai, torch.ones_like(ai))
+            lo = torch.where(fest & (asg > 0), torch.maximum(lo, torch.ceil(bound - 1.5)), lo)
+            hi = torch.where(fest & (asg < 0), torch.minimum(hi, torch.floor(bound + 1.5)), hi)
+        ln = (hi - lo + 1).clamp(min=0).to(torch.int32); ok = ln > 0
+        tri_l.append(g_[ok].int()); py_l.append(py[ok]); lo_l.append(lo[ok].int()); len_l.append(ln[ok])
+        s = tot if (a_ == 0 and b_ == len(ids)) else int(cs[b_ - 1]); del c, k, off, lok, g_, py, T_, dy, fx, lo, hi, sg, ln, ok
+    if tri_l:
+        tri_a, py_a, lo_a, len_a = (torch.cat(q) for q in (tri_l, py_l, lo_l, len_l))
+    else:
+        tri_a = py_a = lo_a = len_a = torch.zeros(0, dtype=torch.int32, device="cuda")
+    del tri_l, py_l, lo_l, len_l
+    if block is None:
+        block = int(min(1 << 24, max(1 << 20, 0.25 * torch.cuda.mem_get_info()[0] / 200)))
+    cl = torch.cumsum(len_a.long(), 0); nz = len(len_a); grenzen = [0]
+    if nz:
+        tl = int(cl[-1]); g = block
+        while g < tl:
+            i = int(torch.searchsorted(cl, g, right=True))
+            if i > grenzen[-1] and i < nz: grenzen.append(i)
+            g = int(cl[min(i, nz - 1)]) + block if i < nz else tl
+        grenzen.append(nz)
+    GROSS = len(mm.faces) + 1; it = torch.int32 if 2 * GROSS < 2 ** 31 else torch.long
+    d = torch.full((H * W,), float("inf"), dtype=f64, device="cuda"); EPS_REL = 1e-6     # Z-Puffer float64 wie bisher (min vertauscht mit der Rundung)
+    if not nur_tiefe:
+        Ncg = Nc[ids]
+    bw_fl, bw_t, bw_k = [], [], []; held = 0; limit = 1 << 24; n_paare = n_nach = 0
+    def filt(lst_fl, lst_t, lst_k):
+        fl_, t_, k_ = torch.cat(lst_fl), torch.cat(lst_t), torch.cat(lst_k); w = t_ <= d[fl_] * (1 + EPS_REL) + 1e-9
+        return [fl_[w]], [t_[w]], [k_[w]]
+    for a_, b_ in zip(grenzen[:-1], grenzen[1:]):
+        if b_ <= a_: continue
+        c = len_a[a_:b_].long(); n = int(c.sum()); k = torch.repeat_interleave(torch.arange(b_ - a_, device="cuda"), c, output_size=n)
+        off = torch.cumsum(c, 0) - c; lok = torch.arange(n, device="cuda") - off[k]
+        g_ = tri_a[a_:b_][k].long(); px = lo_a[a_:b_][k] + lok.to(torch.int32); py = py_a[a_:b_][k]; del k, off, lok
+        T_ = TB[:, g_]; A_ = AI[:, g_]
+        dx = (px - A_[0]).to(f32) - T_[0]; dy = (py - A_[1]).to(f32) - T_[1]; del A_
+        p1, p2, p3, p4 = dx * T_[5], T_[4] * dy, T_[2] * dy, dx * T_[3]
+        e1 = p1 - p2; e2 = p3 - p4; e0 = T_[6] - e1 - e2
+        M = p1.abs() + p2.abs() + p3.abs() + p4.abs() + T_[6].abs(); del p1, p2, p3, p4
+        schr = F32_RAND_SCHRANKE * (M + T_[10]) + T_[11]; del M
+        sg = torch.sign(T_[6])
+        unsicher = (e0.abs() <= schr) | (e1.abs() <= schr) | (e2.abs() <= schr); del schr
+        drin = ((e0 * sg) > 0) & ((e1 * sg) > 0) & ((e2 * sg) > 0) & ~unsicher; del e0, e1, e2, sg
+        n_paare += n
+        if bool(unsicher.any()):                                                               # alte float64-Formeln (wie _raster_schnell) fuer die knappen Paare
+            iu = torch.nonzero(unsicher, as_tuple=True)[0]; n_nach += len(iu); fo = ids[g_[iu]]
+            px_ = px[iu].to(f64); py_ = py[iu].to(f64); U, V = u[fo], v[fo]; A = fl2[fo]
+            w1 = ((px_ - U[:, 0]) * (V[:, 2] - V[:, 0]) - (U[:, 2] - U[:, 0]) * (py_ - V[:, 0])) / A
+            w2 = ((U[:, 1] - U[:, 0]) * (py_ - V[:, 0]) - (px_ - U[:, 0]) * (V[:, 1] - V[:, 0])) / A; w0 = 1 - w1 - w2
+            drin[iu] = (w0 >= 0) & (w1 >= 0) & (w2 >= 0); del iu, fo, px_, py_, U, V, A, w1, w2, w0
+        del unsicher
+        del dx, dy, T_
+        g_, px, py = g_[drin], px[drin].long(), py[drin].long(); del drin
+        T_ = T64[:, g_]; tief = 1.0 / (T_[2] + T_[3] * (px.to(f64) - T_[0]) + T_[4] * (py.to(f64) - T_[1])); del T_   # 1/z linear im Bild, float64
+        fl = py * W + px
+        d.scatter_reduce_(0, fl, tief, reduce="amin")
+        if nur_tiefe: del g_, px, py, tief, fl; continue
+        Xp0 = (px.to(f64) - cx) / f * tief; Xp1 = (py.to(f64) - cy) / f * tief; Nf = Ncg[g_]            # wie _raster_schnell (float64, Reihenfolge der Summe wie (Nc * Xp).sum(1))
+        ab = (((Nf[:, 0] * Xp0 + Nf[:, 1] * Xp1) + Nf[:, 2] * tief) > 0).long(); del Xp0, Xp1, Nf
+        w = tief <= d[fl] * (1 + EPS_REL) + 1e-9
+        bw_fl.append(fl[w]); bw_t.append(tief[w]); bw_k.append((ab[w] * GROSS + ids[g_[w]]).to(it)); held += int(w.sum())
+        if held > limit:
+            bw_fl, bw_t, bw_k = filt(bw_fl, bw_t, bw_k); held = len(bw_fl[0]); limit = max(1 << 24, 2 * held)
+        del g_, px, py, tief, ab, fl, w
+    _F32_STAT.clear(); _F32_STAT.update(paare=n_paare, nachgerechnet=n_nach)
+    if nur_tiefe:
+        dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d, Tw, X, Nc; return dn, None, None
+    fw = torch.full((H * W,), 2 * GROSS, dtype=it, device="cuda")
+    if bw_fl:
+        fl_, t_, k_ = torch.cat(bw_fl), torch.cat(bw_t), torch.cat(bw_k); w = t_ <= d[fl_] * (1 + EPS_REL) + 1e-9
+        fw.scatter_reduce_(0, fl_[w], k_[w], reduce="amin")
+    fid = torch.where(fw >= 2 * GROSS, torch.full_like(fw, -1), fw % GROSS).long(); del fw
+    if ohne_pos and als_torch:
+        dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d, Tw, X, Nc; return dn, fid.reshape(H, W), None
+    pos = torch.zeros((H * W, 3), dtype=f32, device="cuda"); R32 = torch.as_tensor(Rn, dtype=f32, device="cuda"); t32 = torch.as_tensor(tn, dtype=f32, device="cuda")
+    for s in range(0, H * W, 1 << 22):
+        pi = torch.arange(s, min(s + (1 << 22), H * W), device="cuda"); dd = d[s:s + len(pi)].float(); dd = torch.where(torch.isfinite(dd), dd, torch.zeros_like(dd))
+        q0 = ((pi % W).to(f32) - float(cx)) / float(f) * dd - t32[0]; q1 = ((pi // W).to(f32) - float(cy)) / float(f) * dd - t32[1]; q2 = dd - t32[2]
+        pos[s:s + len(pi)] = q0[:, None] * R32[0] + q1[:, None] * R32[1] + q2[:, None] * R32[2]   # Welt = R^T (X - t), elementweise (kein TF32)
+    pos[fid < 0] = 0; dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d
+    if als_torch: return dn, fid.reshape(H, W), pos.reshape(H, W, 3)
+    out = (dn, fid.reshape(H, W).cpu().numpy(), pos.reshape(H, W, 3).cpu().numpy())
+    del Tw, X, Nc, fid, pos; torch.cuda.empty_cache(); return out
 
 
 class NetzVerschoben:
