@@ -199,7 +199,7 @@ def _raster_f32(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tief
     (4) Tiefe NUR fuer Paare im Dreieck in float64: 1/z als Ebene im Bild (Gradient je Dreieck float64), Z-Puffer float64 wie bisher, Rueckgabe float32.
         Erste Fassung (Tiefe float32) war im Raster in Toleranz (Tiefe 7,6 um), aber foto_diff kippte: dmed (Median der Tiefe) aendert sich um 1 ulp ->
         Glaettung der Fotokanten -> fotokanten_px +-19, Versatz +-2 px (echt Schwabentor 04.12.). Mit float64-Tiefe ist die Rueckgabe bis auf seltene
-        Rundungsgrenzen (Ebene statt Schwerpunktformel, ~1e-16 rel) gleich. Rueckfall/Backface ab wie bisher float64; pos in float32 (Welt = R^T (X - t)).
+        Rundungsgrenzen (Ebene statt Schwerpunktformel, ~1e-16 rel) gleich. Rueckfall/Backface ab und pos (Welt = R^T (X - t), elementweise) wie bisher float64.
     Abnahme: tools/test_gpu_f32.py + Messung echt im Logbuch. Rueckweg: RCPARK_GPU_F32=0 bzw. RCPARK_GPU_F32_RENDER_KERN=0."""
     import torch
     f64, f32 = torch.float64, torch.float32
@@ -332,11 +332,11 @@ def _raster_f32(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tief
     fid = torch.where(fw >= 2 * GROSS, torch.full_like(fw, -1), fw % GROSS).long(); del fw
     if ohne_pos and als_torch:
         dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d, Tw, X, Nc; return dn, fid.reshape(H, W), None
-    pos = torch.zeros((H * W, 3), dtype=f32, device="cuda"); R32 = torch.as_tensor(Rn, dtype=f32, device="cuda"); t32 = torch.as_tensor(tn, dtype=f32, device="cuda")
-    for s in range(0, H * W, 1 << 22):
-        pi = torch.arange(s, min(s + (1 << 22), H * W), device="cuda"); dd = d[s:s + len(pi)].float(); dd = torch.where(torch.isfinite(dd), dd, torch.zeros_like(dd))
-        q0 = ((pi % W).to(f32) - float(cx)) / float(f) * dd - t32[0]; q1 = ((pi // W).to(f32) - float(cy)) / float(f) * dd - t32[1]; q2 = dd - t32[2]
-        pos[s:s + len(pi)] = q0[:, None] * R32[0] + q1[:, None] * R32[1] + q2[:, None] * R32[2]   # Welt = R^T (X - t), elementweise (kein TF32)
+    pos = torch.zeros((H * W, 3), dtype=f32, device="cuda"); R64 = torch.as_tensor(Rn, dtype=f64, device="cuda"); t64 = torch.as_tensor(tn, dtype=f64, device="cuda")
+    for s in range(0, H * W, 1 << 22):                                            # pos float64 elementweise wie bisher (ohne GEMM), Rueckgabe float32
+        pi = torch.arange(s, min(s + (1 << 22), H * W), device="cuda"); dd = d[s:s + len(pi)]; dd = torch.where(torch.isfinite(dd), dd, torch.zeros_like(dd))
+        q0 = ((pi % W) - cx) / f * dd - t64[0]; q1 = ((pi // W) - cy) / f * dd - t64[1]; q2 = dd - t64[2]
+        pos[s:s + len(pi)] = (q0[:, None] * R64[0] + q1[:, None] * R64[1] + q2[:, None] * R64[2]).float()   # Welt = R^T (X - t)
     pos[fid < 0] = 0; dn = d.float().reshape(H, W); dn = dn if tiefe_torch else dn.cpu().numpy(); del d
     if als_torch: return dn, fid.reshape(H, W), pos.reshape(H, W, 3)
     out = (dn, fid.reshape(H, W).cpu().numpy(), pos.reshape(H, W, 3).cpu().numpy())

@@ -7,7 +7,10 @@ langsamer als die CPU (0,48 TFLOPS unter Last). Besonders teuer: float64-GEMM (c
 Regel: je Werkzeug Mischpraezision mit Beleg (Ergebnis float64 vs float32 auf echten Daten in Toleranz: Pixel <= 0,1 px, Masse <= 1 mm, Urteile/Zaehlungen gleich).
 
 Schalter: RCPARK_GPU_F32=0 = alter float64-Weg fuer ALLE Werkzeuge; RCPARK_GPU_F32_<WERKZEUG>=0|1 nur fuer eines (z. B. RCPARK_GPU_F32_RENDER_KERN=0,
-RCPARK_GPU_F32_FOTO_SUCHE=0). Standard an. Werte 0/aus/nein/false = aus.
+RCPARK_GPU_F32_FOTO_SUCHE=0). Werte 0/aus/nein/false = aus. Ohne Variable gilt der Standard je Werkzeug: an, ausser foto_suche = 'f64e'
+(float32 kippte dort Kandidaten-Zwischenurteile); RCPARK_GPU_F32=1 erzwingt float32 auch dort (nur zum Messen).
+Stand 04.12. (echt Schwabentor): Raster Tiefe/fid bitgleich, foto_suche/foto_diff/oeffnungen_wandbild Ergebnis-JSON gleich; kante_gpu/gpu_gauss bleiben
+float64 (bitgleiche Nachbildung von cv2/scipy, winzige Felder).
 Verwandt: tools/render_kern.py (_raster_f32), tools/foto_suche.py (Entzerrung), tools/oeffnungen_wandbild.py (NCC-Summen), tools/foto_diff.py,
 tools/schatten.py; Test tools/test_gpu_f32.py; Doku Doku/projekt/betrieb/rechner-jobs.md (Versucht-Zeile 04.12.)."""
 import os

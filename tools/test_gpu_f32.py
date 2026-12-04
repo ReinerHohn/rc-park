@@ -2,7 +2,7 @@
 """test_gpu_f32.py - float32 statt float64 auf der GPU (04.12.2026, tools/gpu_f32.py): Ergebnis float32-Weg vs alter float64-Weg in Toleranz, Schalter wirkt.
 Synthetisch, < 10 s. Echte Belege (Schwabentor) im Logbuch modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md (04.12.).
   1. render_kern._raster_f32 vs _raster_schnell (Netz mit Gitter, deckungsgleichen Doppelflaechen, Splittern, Ecken genau auf Pixelmitten, grossen
-     Bildkoordinaten): Pixelmenge GLEICH, Tiefe ungleich <= 0,01 % der Pixel (rel <= 1e-6), fid ungleich <= 0,01 %, pos <= 1 mm.
+     Bildkoordinaten): Pixelmenge GLEICH, Tiefe ungleich <= 0,01 % der Pixel (rel <= 1e-6), fid ungleich <= 0,01 %, pos <= 1 um (float64 elementweise, nur Rundung der float32-Rueckgabe).
      ROTE PROBE A: ohne float64-Nachrechnung (Schranke < 0) verliert der float32-Innentest Randpixel (Ecken auf Pixelmitten) -> Pixelmenge ungleich.
      ROTE PROBE B: die alte naive float32-Fassung (RCPARK_RASTER_F32=1, absolute Koordinaten) wird als ungleich erkannt.
   2. Schalter: RCPARK_GPU_F32=0 bzw. RCPARK_GPU_F32_RENDER_KERN=0 -> alter Weg BITGLEICH zu _raster_schnell; gpu_f32.modus f32/f64e/f64.
@@ -60,7 +60,8 @@ def raster_vergleich(RK, m, R, t, f, cx, cy, W, H, name):
     nd = int((a[0][both] != b[0][both]).sum())
     pruef(rel <= 1e-6 and nd <= 1e-4 * max(1, both.sum()), f"{name}: Tiefe (float64 je Paar im Dreieck) ungleich {nd} Pixel <= 0,01 %, rel max {rel:.2e} <= 1e-6")
     pruef(nfid <= max(1, 1e-4 * fa.sum()), f"{name}: fid ungleich {nfid} <= 0,01 %")
-    pruef(pos <= 1e-3, f"{name}: pos max {pos:.2e} m <= 1 mm")
+    npos = int((a[2] != b[2]).any(-1).sum())
+    pruef(pos <= 1e-6, f"{name}: pos (float64 elementweise statt GEMM, Rueckgabe float32) ungleich {npos} Pixel, max {pos:.2e} m <= 1 um (1 ulp float32)")
     return a, b
 
 
@@ -95,11 +96,11 @@ def main():
     for k, v in (("RCPARK_GPU_F32", "0"), ("RCPARK_GPU_F32_RENDER_KERN", "0")):
         os.environ[k] = v
         try:
-            a = RK.dreiecke_rastern(m, Rk, tk, 3100.0, 2000.3, 1500.7, 4000, 3000); b = RK._raster_schnell(m, Rk, tk, 3100.0, 2000.3, 1500.7, 4000, 3000)
-            pruef(all(np.array_equal(x, y) for x, y in zip(a, b)), f"{k}={v}: dreiecke_rastern == float64-Weg bitgleich")
+            RK._F32_STAT.clear(); a = RK.dreiecke_rastern(m, Rk, tk, 3100.0, 2000.3, 1500.7, 4000, 3000); b = RK._raster_schnell(m, Rk, tk, 3100.0, 2000.3, 1500.7, 4000, 3000)
+            pruef(all(np.array_equal(x, y) for x, y in zip(a, b)) and not RK._F32_STAT, f"{k}={v}: dreiecke_rastern == float64-Weg bitgleich, float32-Weg nicht benutzt")
         finally: os.environ.pop(k)
-    a = RK.dreiecke_rastern(m, Rk, tk, 3100.0, 2000.3, 1500.7, 4000, 3000); b = RK._raster_schnell(m, Rk, tk, 3100.0, 2000.3, 1500.7, 4000, 3000)
-    pruef(not all(np.array_equal(x, y) for x, y in zip(a, b)), "Standard: dreiecke_rastern nimmt den float32-Weg (nicht bitgleich zu float64)")
+    RK._F32_STAT.clear(); RK.dreiecke_rastern(m, Rk, tk, 3100.0, 2000.3, 1500.7, 4000, 3000)
+    pruef(RK._F32_STAT.get("paare", 0) > 0, f"Standard: dreiecke_rastern nimmt den float32-Weg ({RK._F32_STAT})")
     for v, soll in (("1", "f32"), ("0", "f64"), ("aus", "f64"), ("f64e", "f64e")):
         os.environ["RCPARK_GPU_F32_TESTWERKZEUG"] = v; pruef(G32.modus("testwerkzeug") == soll, f"gpu_f32.modus({v}) = {soll}")
     os.environ.pop("RCPARK_GPU_F32_TESTWERKZEUG")
