@@ -21,7 +21,7 @@ import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 
 SEITEN = {"nord": (1, 0, 0), "sued": (-1, 0, 0), "west": (0, 1, 0), "ost": (0, -1, 0)}
-ABSTAND = 20000.0  # mm; fast parallel
+ABSTAND = 20000  # mm (Ganzzahl, keine Schwelle): Kamera 20 m weg = fast parallel
 
 
 def kamera(blick, mitte, f_px):
