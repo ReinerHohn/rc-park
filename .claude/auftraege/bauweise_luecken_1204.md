@@ -41,3 +41,9 @@ Nicht anfassen: render_kern/gpu_*/Stufen-Parallelisierung (anderer Agent), balke
 
 ## Bericht
 Fehlerliste zuerst; Skill-geladen-Zeilen; je Element: vorher/nachher + Quelle der Gestalt + Codezeile; "BAUWEISE nachher: x/N" aus der Kurzkette; Bilder; Test rot->gruen woertlich; Zweig + Commits.
+
+## Nachtrag 04.12. 13:45 (maschinelle Befunde seit Auftragserstellung)
+- ABW67 (tools/v3_vergleich.py, Bild /media/oem/rcdaten/tmp/v3vergleich_1204/werkzeug/diff_west.jpg): Band in Uhrhoehe Nord schief, West dicke vorstehende Platte, Sued schraeger Doppelbalken -> passt zu #139 Band f01 / #145 Gesims f02 (Ausladung ANNAHME). Nach deinem Fix `tools/py tools/v3_vergleich.py ...` (Aufruf im Kopf der Datei) auf deinem STL laufen lassen: die Flecken in Bandhoehe muessen kleiner werden.
+- KET70: Kurzkette mit `--stufen bauplan_oeffnung_bauart` laesst `bauplan_sohlbank` nicht nachlaufen -> BAUWEISE faelschlich -2 (Sohlbank f00/f03). Bei deinem Vorher/Nachher beruecksichtigen bzw. bauplan_sohlbank mitnehmen.
+- Kurzkettenstand stand_20261204_091442: Fingerabdruck ist gerade gestoert (Irrlaeufer `_teil_fotos.json` im Bestand-Zonenordner, GPU-Agent behebt das). Wird die Kurzkette mit "STAND NICHT GESCHLOSSEN" abgelehnt: nichts im Bestand-Ordner anfassen, melden und warten.
+- Ab ~14:15 laeuft die volle Kette (Lauf A, danach Lauf B, bis etwa 17:30). Waehrenddessen nur Code/Tests; Kurzketten nur ueber tools/job_start.sh (lehnt bei RAM-Ueberbuchung ab, dann spaeter). Bis Lauf B fertig ist, wird nichts nach main gemergt.
