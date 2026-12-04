@@ -941,9 +941,11 @@
    "objekt": "schwabentor-1122",
    "text": "Foto-Tor (fototor_bezug/foto_diff) misst Zwischen-STL nach erstem bauen statt Endmodell; Bezug 30.11. ist selbst Zwischen-STL -> 18+12 rote Stellen Fehlalarm, echte Endmodell-Rueckschritte (TOR75 f04) unsichtbar; Kennung je Listenposition statt je Foto",
    "erstellt": "2026-12-04T17:07+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "tools/test_fototor_endstand.py 12 Fehler -> 0 (D6 echte JSON 1204b2: 1 Stelle statt 18); Zweig worktree-agent-afb045d394f90fb62 5e62c00a4+a3ddacc3b",
+   "verlauf": [
+    "2026-12-04T17:38+01:00 offen->gebaut tools/test_fototor_endstand.py 12 Fehler -> 0 (D6 echte JSON 1204b2: 1 Stelle statt 18); Zweig worktree-agent-afb045d394f90fb62 5e62c00a4+a3ddacc3b"
+   ]
   }
  ]
 }
