@@ -34,7 +34,7 @@
 - `tools/kanten_tiefe_sweep.py` [seg] Kanten-Tiefen-Sweep (GPU): fuer jedes starke Kantenpixel eines Referenzfotos (Stabilitaetskarte) die Tiefe entlang des Strahls durchsweepen; je Tiefe zaehlen, in wie vielen Nachbar
 - `tools/kanten_tiefe_sweep_flaeche.py` [seg] Kanten-Tiefen-Sweep (GPU): fuer jedes starke Kantenpixel eines Referenzfotos (Stabilitaetskarte) die Tiefe entlang des Strahls durchsweepen; je Tiefe zaehlen, in wie vielen Nachbar
 - `tools/kh_dicht_viewer.py` [gen] kh_dicht_viewer.py - dichte Wolke (tools/dicht_handy.py rechnen) als selbstenthaltene 3D-HTML (three.js Punkte, Fotofarben).
-- `tools/konvergenz_wolke.py` [-] konvergenz_wolke.py <objekt.json> --aus DIR [--fotosatz F] [--wolke PFAD] [--stl P] [--n-max 3000000] [--je-seite K] [--json J] VERLUST "dichte Wolke -> Modell" je Seite (Auftrag 2
+- `tools/konvergenz_wolke.py` [seg] konvergenz_wolke.py <objekt.json> --aus DIR [--fotosatz F] [--wolke PFAD] [--stl P] [--n-max 3000000] [--je-seite K] [--json J] VERLUST "dichte Wolke -> Modell" je Seite (Auftrag 2
 - `tools/modell_wolke_abstand.py` [gen] modell_wolke_abstand.py - Gesamtmodell (STL mm, Massstab) gegen die Wolke: Median/P90 Abstand Wolkenpunkt -> Modellflaeche (Punkte < --rand m), plus Anteil > 0,3 m und die Rueckric
 - `tools/netz_aus_dicht.py` [gen] netz_aus_dicht.py <objekt.json> <dicht-ordner> [--aus ORDNER] [--radius 60] - OpenMVS-Netz aus dem COLMAP-Dichtordner, im MODELLRAHMEN ausgeschnitten.
 - `tools/param_wolke_fit.py` [seg] param_wolke_fit.py - Parameter EINES parametrischen Bauteils (objekt.json['bauteile'][typ]) per CMA-ES gegen die Punktwolke einpassen (Nutzerweg 8.11.: Parameter drehen, immer naeh

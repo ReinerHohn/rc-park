@@ -82,6 +82,47 @@ try:
     pruef(all(set(v) <= set(fotos_z[z]) for z, v in neu.items()), "1. je Zone nur Fotos ihres Satzes")
     pruef(n_alt == 3 and n_neu == 1, f"2. teil_fotoform-Aufrufe: alt {n_alt} (je Fotosatz), neu {n_neu}")
     pruef(LADEN[0] == 1, f"2. Gesamt-STL in teil_fotoform.rahmen {LADEN[0]}x geladen (nicht je Foto)")
+    # 4. 04.12.2026 LAUFZEIT --teil_fotos (bestand_tor.teil_fotos_arg, RCPARK_TOR_TEILFOTOS): je Zone nur in IHREN Fotos gerastert -> gleiche Werte, weniger Raster
+    if not hasattr(BT, "teil_fotos_arg"): pruef(False, "4. bestand_tor ohne teil_fotos_arg (Laufzeit-Port 04.12. fehlt)")
+    else:
+        RZ = [0]; _r = TF.RK.dreiecke_rastern
+        def raster_z(*a_, **k_): RZ[0] += 1; return _r(*a_, **k_)
+        TF.RK.dreiecke_rastern = raster_z
+        erg4 = {}
+        try:
+            for an in (False, True):
+                BT.TEILFOTOS_AN = an; RZ[0] = 0; TF._RAHMEN.clear()
+                with contextlib.redirect_stdout(io.StringIO()): erg4[an] = (BT.messen(op, teile_d, stl, fotos_z), RZ[0])
+        finally: TF.RK.dreiecke_rastern = _r; BT.TEILFOTOS_AN = True
+        pruef(erg4[True][0] == erg4[False][0] == alt, f"4. --teil_fotos: Werte == ohne (bitgleich, {n_werte} F1)")
+        pruef(erg4[True][1] < erg4[False][1], f"4. --teil_fotos: Raster {erg4[False][1]} -> {erg4[True][1]}")
+    # 5. 04.12.2026 LAUFZEIT Gegenprobe gebuendelt (bestand_tor.gegenprobe_buendeln): rote Zonen mit --bereich_von in EINEM Aufruf je Seite == je Zone einzeln
+    if not hasattr(BT, "gegenprobe_buendeln"): pruef(False, "5. bestand_tor ohne gegenprobe_buendeln (Laufzeit-Port 04.12. fehlt)")
+    else:
+        vorher_d = os.path.join(td, "vorher"); os.makedirs(vorher_d)
+        for n, (c, e) in K_.items():                                             # Vorher-Stand: Kaesten leicht verschoben/groesser (anderer Bildbereich)
+            b = trimesh.creation.box(extents=np.array(e) * 1.15); b.apply_translation(np.array(c) + (0.08, -0.05, 0.0)); b.export(os.path.join(vorher_d, n + ".stl"))
+        U5 = dict(zonen={z: dict(urteil="RUECKSCHRITT") for z in ("zone_a", "zone_b", "zone_d")} | dict(zone_c=dict(urteil="gleich")))
+        AUF5 = []
+        def einzeln(z, s_): return BT.messen(op, teile_d, stl, {z: fotos_z[z]}, bereich_von=vorher_d).get(z) or {}
+        def viele(FZ, s_): AUF5.append(s_); return BT.messen(op, teile_d, stl, FZ, bereich_von=vorher_d)
+        with contextlib.redirect_stdout(io.StringIO()):
+            soll5 = {(z, s_): einzeln(z, s_) for z in U5["zonen"] for s_ in ("alt", "neu")}
+            mb = BT.gegenprobe_buendeln(einzeln, U5, lambda z: True, lambda z: fotos_z[z], viele)
+            ist5 = {(z, s_): mb(z, s_) for z in U5["zonen"] for s_ in ("alt", "neu")}
+        pruef(ist5 == soll5 and sum(len(v) for v in soll5.values()) >= 12, f"5. Gegenprobe gebuendelt == je Zone ({sum(len(v) for v in soll5.values())} F1-Werte, mit --bereich_von)")
+        pruef(AUF5 == ["alt", "neu"], f"5. Gegenprobe: {len(AUF5)} Buendelaufrufe statt 6 Einzelaufrufe (3 rote Zonen x alt/neu)")
+    # 6. 04.12.2026 13:40 (Befund: _teil_fotos.json landete im eingefrorenen Bestand-Zonenordner -> Fingerabdruck offen): messen schreibt NICHTS in td/bereich_von
+    def stempel(d): return sorted((f, os.path.getsize(os.path.join(d, f)), os.path.getmtime(os.path.join(d, f))) for f in os.listdir(d))
+    vorher_t, vorher_v = stempel(teile_d), stempel(vorher_d) if os.path.isdir(os.path.join(td, "vorher")) else None
+    os.environ["RCPARK_TMP"] = tmp6 = os.path.join(td, "tmp6"); os.makedirs(tmp6)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            BT.messen(op, teile_d, stl, fotos_z)
+            if vorher_v is not None: BT.messen(op, teile_d, stl, fotos_z, bereich_von=vorher_d)
+    finally: os.environ.pop("RCPARK_TMP", None)
+    pruef(stempel(teile_d) == vorher_t and (vorher_v is None or stempel(vorher_d) == vorher_v), "6. Zonenordner (td, bereich_von) unveraendert - keine Zwischendatei im Bestand")
+    pruef(os.listdir(tmp6) == [], f"6. Arbeitsdatei --teil_fotos nach dem Aufruf entfernt ({os.listdir(tmp6)})")
     # 3. ROTE PROBE: Messung haengt von den Mitgemessenen ab (z. B. Schwelle aus dem gemeinsamen Ausschnitt) -> Vergleich muss es finden
     # 03.12.2026: seit Durchlauf 2 je Zone im Fenster rechnet (KET52-Laufzeit) ist der Ausschnitt je Zone gleich gross, egal wie viele Teile mitgemessen
     # werden - die alte Probe (Dilatation abhaengig von der Ausschnittbreite > 300 px) loeste nicht mehr aus. Neuer eingebauter Fehler: die Schwelle eines

@@ -37,23 +37,28 @@ def funde(schritte):
         for k in STATUS_FELDER:
             if k not in e: continue
             t = next((t for t in _texte(e[k]) if MUSTER.search(t)), None)
-            if t: F.append(dict(stufe=e.get("stufe"), feld=k, text=t[:160])); break
+            if t: F.append(dict(stufe=e.get("stufe"), feld=k, text=t)); break
         else:
             r = e.get("rot")                                                      # rote Liste bei ok=True (Modus 'melden') = rotes Tor laeuft durch
-            if isinstance(r, list) and r: F.append(dict(stufe=e.get("stufe"), feld="rot", text=f"{len(r)} rot bei ok=True: " + str(r[0])[:120]))
+            if isinstance(r, list) and r:                                        # 04.12.2026 M2: 'ROT (melden)' + Anzahl + Ort der vollen Liste (bis dahin '6 rot bei ok=True: r')
+                n = e.get("n_rot") or len(r)
+                F.append(dict(stufe=e.get("stufe"), feld="rot", n=n, text=f"ROT (melden) {n} rot - volle Liste: Bericht Stufe {e.get('stufe')} Feld rot"))
     return F
 
 
 def zusatz(F):
     if not F: return ""
-    return "DURCHLASS ROT: " + ", ".join(f"{f['stufe']} ({MUSTER.search(f['text']).group(0) if MUSTER.search(f['text']) else f['text'][:20]})" for f in F)
+    def art(f):
+        if f.get("n"): return f"ROT (melden) {f['n']} rot"
+        m = MUSTER.search(f["text"]); return m.group(0) if m else f["text"]
+    return "DURCHLASS ROT: " + ", ".join(f"{f['stufe']} ({art(f)})" for f in F)
 
 
 def markieren(B, n_start, notiz):
     """In gesamtkette.abschluss VOR der Bildung der roten Liste: Durchlaesse dieses Laufs als rote Notiz, Zeile in B['durchlass_zeile']."""
     F = funde(B.get("schritte", [])[n_start:])
     B["durchlass_zeile"] = zusatz(F) or None
-    if F: notiz(B, "kein_durchlass", False, stufen=[f["stufe"] for f in F], funde=F[:30], fehler=B["durchlass_zeile"][:400])
+    if F: notiz(B, "kein_durchlass", False, stufen=[f["stufe"] for f in F], funde=F, fehler=B["durchlass_zeile"])      # 04.12.2026 M2: ungekuerzt
     return F
 
 

@@ -77,6 +77,8 @@ Wiederholung derselben Lauf-ID ersetzt deren Zeile (Kette wiederholt die Stufe n
 Verwandt/Vorlaeufer: tools/konvergenz_bericht.py (Kreis, 10.11.), tools/konvergenz_wolke.py, tools/formsitz.py, tools/hoehensitz.py.
 Umgebung: cv2/numpy (Kettenmodus ruft foto_diff_batch/teil_fotoform mit venv-seg auf): /media/oem/scan/venv-seg/bin/python -I tools/konvergenz.py ...
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 04.12.2026 (Thread-Ueberbuchung, wie 03.12. LZ1/KET37): OpenBLAS startet sonst 28 spinnende Faeden je Prozess; Kinder erben. Vor numpy setzen.
 import sys, os, json, glob, math, time, hashlib, subprocess, argparse
 import numpy as np
 
@@ -763,7 +765,8 @@ def main(argv=None):
     if not a.ohne_formsitz and not a.lesen and satz and os.path.exists(stl):
         try:
             r = subprocess.run([PY_SEG, "-W", "ignore", "-I", os.path.join(HIER, "formsitz.py"), a.objekt, "--fotosatz", sp, "--json", fj, "--bild", os.path.join(aus, "formsitz.jpg")]
-                               + (["--wolke", a.wolke] if a.wolke else []), cwd=root, capture_output=True, text=True, timeout=1200, env=dict(os.environ, CUDA_VISIBLE_DEVICES=""))
+                               + (["--wolke", a.wolke] if a.wolke else []), cwd=root, capture_output=True, text=True, timeout=1200,
+                               env=dict(os.environ) if os.environ.get("RCPARK_FORMSITZ_GPU", "1") != "0" else dict(os.environ, CUDA_VISIBLE_DEVICES=""))   # 04.12.2026: Z-Puffer GPU, bitgleich
             if r.returncode: print(f"HINWEIS: formsitz rc {r.returncode}: {(r.stdout + r.stderr)[-300:]}")
         except subprocess.TimeoutExpired: print("HINWEIS: formsitz nach 1200 s abgebrochen - Status ohne Formsitz (Rueckfall grobes F1, nicht trennscharf)")
     if not a.ohne_formsitz and os.path.exists(fj):

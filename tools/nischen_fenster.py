@@ -40,6 +40,7 @@ NACHTRAG 26.11.2026 (Kettenlauf 1122zi2, fenster_form_tor 6 x FALSCH 'gebaut ger
  dahinter (f01 z 2,0-2,7: Fenster 0,25 m; vorher nur zufaellig ueber den rund-Gleichstand verworfen). durchblick_umrisse/in_durchblick.
 """
 import sys, os, json, argparse, shutil, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))         # 04.12.2026: gestalt_quelle (Aufruf mit python -I ohne Skriptordner im Pfad)
 
 SUCH = 0.25          # Suchspanne um eine Kastenkante, Anteil der Zonengroesse (der Erkennerkasten trifft die Kante nur ungefaehr: Schwabentor 5-20 %)
 GLEICH = 0.03        # Formfamilien mit < 3 % weniger Kantenstuetze gelten als gleich gut -> die einfachere bleibt (rund vor stich/korb/spitz)
@@ -294,6 +295,12 @@ def form_bestaetigen(r, bilder, zone, innen=None, kante=4.0, anteil_min=0.5):
         if zk is None: r["form_unsicher"] = f"Einzelfotos sagen {best}, im Wandbild kein Kaempfer dafuer"; return r
         r["bogen"] = dict(form=best, kaempfer=zk, scheitel=r["bogen"]["scheitel"]); r["form_wandbild"] = alt
     r["form_quelle"] = f"{st[best]} von {sum(st.values())} Einzelfotos" + (" (Gleichstand mit " + r["form_gleichstand"].split(" gegen")[0] + " -> rund)" if r.get("form_gleichstand") else "")
+    # 04.12.2026 (BAUWEISE 1204a #93 '2 Fenster f00' KATALOG/owlv2): Umriss + Formfamilie sind hier aus >= MIN_FOTOS Einzelfotos belegt (je Foto eigene Umrisssuche
+    # auf DESSEN Kanten, Stimme nur mit Kantenstuetze >= anteil_min) - das ist die Foto-Messung der Gestalt, OWLv2 war nur die Zone. Feld nur bei dieser Mehrheit.
+    import gestalt_quelle as GQ
+    je_ = [n_ for n_, f_ in (r.get("form_fotos_je") or {}).items() if f_ == best] if isinstance(r.get("form_fotos_je"), dict) else []
+    r["gestalt_quelle"] = GQ.messung("nischen_fenster", fotos=je_ or None, n_fotos=int(st[best]), form=best,
+                                     u0=r.get("u0"), u1=r.get("u1"), z0=r.get("z0"), z1=(r.get("bogen") or {}).get("scheitel"))
     return r
 
 
@@ -389,6 +396,7 @@ def _eintrag(f, n, t, stimmen, a, quelle, r):
              form_quelle=f.get("form_quelle") or ("ANNAHME: " + f["form_unsicher"] if f.get("form_unsicher") else "nur fusioniertes Wandbild (keine Einzelfoto-Orthos)"),
              quelle=quelle)
     if f.get("form_unsicher"): e["form_unsicher"] = f["form_unsicher"]
+    elif f.get("gestalt_quelle"): e["gestalt_quelle"] = f["gestalt_quelle"]  # 04.12.2026 BAUWEISE #93: Foto-Messung (Einzelfoto-Mehrheit, form_bestaetigen) durchreichen
     tx = f"FENSTER {f['u1'] - f['u0']:.2f} m ({f['bogen']['form']}, {f.get('form_quelle') or f.get('form_unsicher') or 'Wandbild'})"
     if n is None: r["urteil"] = tx if r.get("urteil") is None else r["urteil"] + "; " + tx; return e
     if "fehler" in n: r["urteil"] = "Fenster ohne Nische: " + n["fehler"] + "; " + tx

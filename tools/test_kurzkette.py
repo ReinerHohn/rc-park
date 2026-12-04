@@ -7,7 +7,9 @@
   D Kurzkette prueft im Lauf: Commit sauber, referenz_hand, STL neuer als Start, Bauweise >= Stand, Bestand-Tor, Handvergleich, Dauer (Quelltext-Pruefung);
     bestand_tor --max_fotos nur mit --teilbau; gesamtkette reicht RCPARK_BESTAND_MAX_FOTOS nur im Teilbau weiter.
   H (04.12.2026, KET54) gepaarter Stand-Bezug: F1-Rueckschritt, den das Stand-STL mit denselben Fotos schon hat, ist GEERBT (Warnung, nicht rot); echter neuer
-    bleibt rot; kaputte Gegenmessung -> rot + Warnung (kein stiller Freispruch). Rot am alten Code (auswerten ohne stand_fn)."""
+    bleibt rot; kaputte Gegenmessung -> rot + Warnung (kein stiller Freispruch). Rot am alten Code (auswerten ohne stand_fn).
+  I (04.12.2026, M5 Sperre ohne Fehlanreiz) Befundstatus 'geduldet' bis + Zitat: ECHTER FALL TOR63/71/72 14:02 sperrt, 14:05 geduldet bis 2026-12-06 frei,
+    07.12. abgelaufen sperrt wieder; ohne Zitat / Zitat ohne Datum / ohne bis sperrt; quelle 'rot' sperrt wie 'tor'; in_arbeit sperrt weiter."""
 import os, sys, json, subprocess
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 from pfade import temp_ordner
@@ -58,6 +60,41 @@ def main():
     pruef("RUECKSCHRITT GEDULDET" in open(os.path.join(W, "notaus.log")).read(), "B Duldung steht in notaus.log")
     for st in ("gebaut", "widerlegt"):
         befunde(st); rc, t = KK.sperre(repo, W); pruef(rc == 0, f"B Tor-Befund '{st}' (Nicht-Tor-Befund offen) gibt frei: rc {rc}")
+    # I M5 (04.12.2026, Plan .claude/auftraege/rote_meldungen_plan.md U8 Fehlanreiz): Befundstatus 'geduldet' mit bis + Nutzerzitat statt Variable je Lauf;
+    #   quelle 'rot' (Rot-Sammler M1) sperrt wie 'tor'. ECHTER FALL: 14:02 sperrten TOR63/TOR71/TOR72, 14:05 Nutzer "Dulden, Lauf A starten".
+    import datetime as _dt
+    zt = lambda *a: _dt.datetime(*a).astimezone()
+    zitat = '04.12.2026 14:05 "Dulden, Lauf A starten"'
+
+    def sp(liste, zeit):
+        json.dump(dict(befunde=liste), open(bf, "w"))
+        try: return KK.sperre(repo, W, zeit=zeit)
+        except TypeError: return KK.sperre(repo, W)          # alter Code ohne zeit: Uhrzeit jetzt (rote Probe am alten Stand bleibt aussagekraeftig)
+
+    def echt(st, **kw):
+        return [dict(id=i, quelle="tor", status=st, text=f"RUECKSCHRITT {i} (Lauf 1204a)", erstellt="2026-12-04T13:33+01:00", **kw) for i in ("TOR63", "TOR71", "TOR72")]
+    rc, t = sp(echt("offen"), zt(2026, 12, 4, 14, 2))
+    pruef(rc == KK.RC_SPERRE and all(i in t for i in ("TOR63", "TOR71", "TOR72")) and "--status geduldet" in t,
+          f"I ECHTER FALL 14:02 ohne Duldung: TOR63/71/72 sperren wie heute, Zeile nennt den Duldungsbefehl: rc {rc}")
+    rc, t = sp(echt("geduldet", bis="2026-12-06", zitat=zitat), zt(2026, 12, 4, 14, 5))
+    pruef(rc == 0, f"I ECHTER FALL 14:05 TOR63/71/72 geduldet bis 2026-12-06 mit Nutzerzitat -> Langlauf frei: rc {rc} {t[:120]}")
+    rc, t = sp(echt("geduldet", bis="2026-12-06", zitat=zitat), zt(2026, 12, 6, 23, 59))
+    pruef(rc == 0, f"I geduldet gilt einschliesslich des bis-Tages (06.12. 23:59): rc {rc}")
+    rc, t = sp(echt("geduldet", bis="2026-12-06", zitat=zitat), zt(2026, 12, 7, 0, 1))
+    pruef(rc == KK.RC_SPERRE and t.count("GEDULDET ABGELAUFEN") == 3 and "bis 2026-12-06" in t, f"I ROT-Probe abgelaufene Duldung (07.12.) sperrt wieder mit klarer Zeile: rc {rc}")
+    rc, t = sp(echt("geduldet", bis="2026-12-06"), zt(2026, 12, 4, 14, 5))
+    pruef(rc == KK.RC_SPERRE, f"I ROT-Probe geduldet ohne Zitat sperrt: rc {rc}")
+    rc, t = sp(echt("geduldet", bis="2026-12-06", zitat="Dulden, Lauf A starten"), zt(2026, 12, 4, 14, 5))
+    pruef(rc == KK.RC_SPERRE, f"I ROT-Probe geduldet mit Zitat ohne Datum sperrt: rc {rc}")
+    rc, t = sp(echt("geduldet", zitat=zitat), zt(2026, 12, 4, 14, 5))
+    pruef(rc == KK.RC_SPERRE, f"I ROT-Probe geduldet ohne bis sperrt: rc {rc}")
+    rot_b = dict(id="ROT1", quelle="rot", status="offen", text="FREIRAUM vorbau_f00 dauerrot seit 1130d", erstellt="2026-12-04T13:47+01:00", kennungen=["vorbau_f00"])
+    rc, t = sp([rot_b], zt(2026, 12, 4, 14, 5))
+    pruef(rc == KK.RC_SPERRE and "ROT1" in t, f"I ROT-Probe quelle 'rot' (Rot-Sammler M1) ohne Entscheidung sperrt: rc {rc}")
+    rc, t = sp([dict(rot_b, status="geduldet", bis="2026-12-06", zitat=zitat)], zt(2026, 12, 4, 14, 5))
+    pruef(rc == 0, f"I quelle 'rot' geduldet -> frei: rc {rc}")
+    rc, t = sp([dict(rot_b, status="geduldet", bis="2026-12-06", zitat=zitat)] + echt("in_arbeit"), zt(2026, 12, 4, 14, 5))
+    pruef(rc == KK.RC_SPERRE and "ROT1" not in t and "TOR71" in t, f"I in_arbeit sperrt den Langlauf weiter (nur die Duldung ist eine Entscheidung): rc {rc}")
     os.environ.pop("RCPARK_BEFUNDE")
     open(os.path.join(repo, "tools", "x.py"), "a").write("B = 2\n")
     rc, t = KK.sperre(repo, W); pruef(rc == KK.RC_SPERRE and "uncommittete" in t, f"A ROT-Probe uncommittete Aenderung unter tools/: rc {rc}")

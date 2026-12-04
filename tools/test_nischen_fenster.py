@@ -11,6 +11,7 @@ Erwartung: genau 2 Paare; Breiten/Sohle/Scheitel je +-4 cm; Formen A rund/rund, 
 Bau: Koerper bleibt ein Stueck, Volumen sinkt um Nische + Fenster (+-15 %).
 """
 import sys, os, json, tempfile, numpy as np
+from shutil import copy as shutil_copy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pfade import temp_ordner                                         # 22.11.2026: Temp nicht auf Root, beim Ende aufgeraeumt (auch nach assert)
 import nischen_fenster as NF
@@ -86,6 +87,39 @@ def main():
     k = M.cube((8.0, 3.0, 28.0)).translate((-4.0, 0.0, 0.0)); k2, bel = fenster_aus_json(k, fa)
     dv = k.volume() - k2.volume(); erw = sum(0.15 * NF_fl(q["nische"]) + 0.20 * NF_fl(q) for q in J)
     pruef(len(k2.decompose()) == 1 and abs(dv - erw) <= 0.15 * erw and len(bel) == 1, f"Bau: Abzug {dv:.3f} m3 (erwartet {erw:.3f}), {len(k2.decompose())} Stueck")
+    # 04.12.2026 BAUWEISE 1204a #93 ('2 Fenster f00 (automatisch erkannt)' = KATALOG/owlv2, obwohl Umriss+Familie aus 17 von 25 Einzelfotos belegt):
+    # Mehrheit >= MIN_FOTOS -> gestalt_quelle 'nischen_fenster' am Eintrag -> eigener Beleg 'Form aus Einzelfoto-Mehrheit' (vektor_fotomass); < 3 Fotos -> kein Feld.
+    import gestalt_quelle as GQ, bauweise_bilanz as BB
+    alt_ff = NF.form_fotos
+    try:
+        for st, je, soll in (({"rund": 17, "korb": 8}, {f"foto{i}": ("rund" if i < 17 else "korb") for i in range(25)}, True), ({"rund": 2}, {"a": "rund", "b": "rund"}, False)):
+            NF.form_fotos = lambda *a, st=st, je=je, **k: (st, je)
+            r = dict(u0=-2.27, u1=-1.58, z0=23.47, z1=25.25, bogen=dict(form="rund", kaempfer=24.9, scheitel=25.25))
+            NF.form_bestaetigen(r, [("x", None)], (-2.3, -1.5, 23.4, 25.3))
+            ok_, gr = GQ.gueltig(r.get("gestalt_quelle"))
+            pruef(ok_ == soll and (not soll or (r["gestalt_quelle"]["werkzeug"] == "nischen_fenster" and r["gestalt_quelle"]["n_fotos"] == 17)),
+                  f"#93 Formfamilie {st}: gestalt_quelle {'gueltig' if ok_ else 'fehlt'} ({gr}) - soll {'gueltig (17 Fotos)' if soll else 'fehlt'}")
+    finally:
+        NF.form_fotos = alt_ff
+    # Ende-zu-Ende (main): Einzelfoto-Orthos derselben Wand (eigenes Rauschen) -> Eintrag in fenster_auto.json traegt gestalt_quelle (nicht nur das Zwischenergebnis)
+    d2 = temp_ordner("test_nischen_einz_"); fo2, ff2, au2 = (os.path.join(d2, x) for x in ("fassade", "fassade_fein", "audit"))
+    for x in (fo2, ff2, au2): os.makedirs(x)
+    for nm in ("ortho_f00.png",): shutil_copy(os.path.join(ff, nm), os.path.join(ff2, nm))
+    shutil_copy(os.path.join(ff, "fassaden.json"), os.path.join(ff2, "fassaden.json")); shutil_copy(os.path.join(fo, "tiefe_f00.npz"), os.path.join(fo2, "tiefe_f00.npz"))
+    shutil_copy(os.path.join(fo, "elemente.json"), os.path.join(fo2, "elemente.json"))
+    os.makedirs(os.path.join(ff2, "ortho_f00_einzeln")); rng = np.random.default_rng(3); B0 = bild().astype(np.float64)
+    for i in range(5): cv2.imwrite(os.path.join(ff2, "ortho_f00_einzeln", f"foto_{i}.png"), np.clip(B0 + rng.normal(0, 4, B0.shape), 0, 255).astype(np.uint8))
+    fa3 = os.path.join(au2, "fenster_auto.json")
+    json.dump(dict(f00=dict(o=[0, 0], d=[1, 0], n=[0, -1], fotos=[], fenster=[dict(u0=1.93, u1=2.52, z0=23.12, z1=24.81, teiler=[], kaempfer=None, scheiben=1, stimmen_min=3, sprossen=[])])), open(fa3, "w"))
+    sys.argv = ["nischen_fenster.py", fa3, fo2, ff2]; NF.main()
+    J3 = json.load(open(fa3))["f00"]["fenster"]
+    g3 = [GQ.gueltig(q.get("gestalt_quelle")) for q in J3]
+    pruef(len(J3) == 2 and all(ok_ for ok_, _ in g3), f"#93 Ende-zu-Ende: beide Fenster in fenster_auto.json mit gestalt_quelle ({[gr for _, gr in g3]}; form_quelle {[q.get('form_quelle') for q in J3]})")
+    J = json.load(open(fa)); J["f00"]["fenster"][0]["gestalt_quelle"] = GQ.messung("nischen_fenster", n_fotos=17, form="rund"); fa2 = os.path.join(au, "fenster_gq.json"); json.dump(J, open(fa2, "w"))
+    _, bel2 = fenster_aus_json(k, fa2); bd = os.path.join(d, "bil"); os.makedirs(bd, exist_ok=True)
+    json.dump([b for b in bel2 if "Fenster Fassade" in b["element"]], open(os.path.join(bd, "elemente.json"), "w"), default=str)
+    kl = sorted(e["klasse"] for e in BB.bilanz(bd)["elemente"])
+    pruef(kl == ["katalog", "vektor_fotomass"] or kl == ["ungemessen", "vektor_fotomass"], f"#93 Bau: Fenster mit Foto-Mehrheit eigener Beleg vektor_fotomass, das andere bleibt Katalog/ungemessen ({kl})")
     import shutil; shutil.rmtree(d, ignore_errors=True)
     print(f"test_nischen_fenster: {F} Fehler"); return 1 if F else 0
 
