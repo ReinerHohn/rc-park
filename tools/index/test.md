@@ -1,4 +1,4 @@
-# Werkzeuge: test (426)
+# Werkzeuge: test (428)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -185,6 +185,7 @@
 - `tools/test_kette_kreis_orthos.py` [seg] test_kette_kreis_orthos.py - fester Test (CPU, < 20 s, ohne Daten) fuer den KREISFALL der Kette (22.11.2026, Kettenlauf schwabentor 1121v).
 - `tools/test_kette_preflight.py` [-] test_kette_preflight.py - PREFLIGHT der Gesamtkette (tools/kette_preflight.py, 25.11.2026: 23 % Kettenzeit 1122* durch Infrastruktur). Verwandt/Vorlaeufer: tools/test_kette_generat
 - `tools/test_kette_probe_ns.py` [-] test_kette_probe_ns.py - Test von tools/kette_probe_ns.sh (30.11.2026): Lauf im eigenen Mount-Namensraum schreibt NUR in die Kopie, sieht aber die echten Pfade. Synthetisch (< 5 s)
+- `tools/test_kette_rot_inventar.py` [-] Test Plan rote Meldungen M2 (04.12.2026, .claude/auftraege/rote_meldungen_plan.md U5): die KETTE kuerzt keine rote Liste mehr und ruft am Ende den ROT-SAMMLER (tools/rot_inventar.p
 - `tools/test_kette_stabil.py` [seg] test_kette_stabil.py - feste, schnelle Tests gegen STILLE Fehler der Gesamtkette (17.11.2026; Aufruf aus tools/schnelltest.sh, ~15 s, nur Kleinstdateien). Zweite Durchsicht 17.11.2
 - `tools/test_kette_tempo.py` [gen] test_kette_tempo.py - Tempo-Umbau der Kette (21.11.2026) ohne Rechenlast pruefen: 1. fassaden_kette._waende_parallel: Ausgabe in Wandreihenfolge (wie seriell), GPU-Teil (_gpu_run) 
 - `tools/test_kette_vordach_laterne.py` [gen] test_kette_vordach_laterne.py - KETTENFALL Vordach + Laterne mit den echten JSON-Staenden des Kettenlaufs 1122c (22.11.2026). Sekunden, < 300 MB.

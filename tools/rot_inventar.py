@@ -56,7 +56,7 @@ ROT_WORT = re.compile(r"(?i)(?<!nicht )(?<!kein )\b(rot|falsch|schlechter|versch
 TORWORTE = ("tor", "waechter", "veto", "pruefung")              # Namensteil eines Tor-JSONs (Wort zwischen '_'), nicht Tornamen
 ENDUNGEN = ("tor", "waechter", "urteil", "ergebnis", "rot", "rueckschritt", "vergleich", "bilanz", "json")
 LOG_ROT = re.compile(r"(?:\(melden\) )?\b([A-Z][A-Z0-9_]*(?:[ -][A-Z][A-Z0-9_]*)*) (ROT|RUECKSCHRITT|FALSCH)\b:?\s*(.*)")
-LOG_ZUSAMMENFASSUNG = re.compile(r"^\s*ERGEBNIS\b")             # Schlussblock der Kette: Wiederholung, gekuerzt, Saetze mit '; ' verklebt
+LOG_ZUSAMMENFASSUNG = re.compile(r"^\s*(?:ERGEBNIS|OHNE ENTSCHEIDUNG|ROT-INVENTAR|ROT-KLASSEN|ZUORDNUNGSHILFE)\b")   # Schlussblock der Kette + eigene Ausgabe (M2: Kette druckt sie ins Log) - Wiederholung
 LOG_STUFE = re.compile(r"^\s{2,}([a-z][a-z0-9_]*): (?![{\[])(.+)$")
 ORT_GEKLEBT = re.compile(r"@x(-?\d+(?:\.\d+)?)y(-?\d+(?:\.\d+)?)z(-?\d+(?:\.\d+)?)")
 ORT_FREI = re.compile(r"(?<![A-Za-z0-9_])([xyzu]) ?([+-]?\d+\.\d+)")
@@ -427,7 +427,8 @@ def zeile_eintrag(e):
 
 
 def inventar(objekt, lauf=None, start=None, audit=None, bericht=None, log=None, befunde=None, daten=None, tol_m=0.5, gedaechtnis=True, heute=None):
-    """Kern (fuer Kette/Tests): -> ergebnis-dict. Schreibt Gedaechtnis + Laufkopie unter <daten>/rot_inventar/<objekt>/."""
+    """Kern (fuer Kette/Tests): -> ergebnis-dict. Schreibt Gedaechtnis + Laufkopie unter <daten>/rot_inventar/<objekt>/.
+    gedaechtnis=True lesen+schreiben, 'lesen' nur lesen (Teilbau/Teillauf/Kurzkette duerfen die Laufreihe der vollen Laeufe nicht verstellen), False ohne."""
     daten = daten or os.path.join(DATEN, "rot_inventar")
     audit = audit if audit is not None else os.path.join(objekt_dir(objekt), "audit")
     bericht = bericht if bericht is not None else os.path.join(DATEN, objekt, "gesamtkette_bericht.json")
@@ -462,7 +463,7 @@ def inventar(objekt, lauf=None, start=None, audit=None, bericht=None, log=None, 
              n_klassen_ohne_entscheidung=sum(1 for k in kl.values() if k["ohne_entscheidung"]),
              tore_ohne_rot_feld=ohne, klassen=kl, eintraege=E, zuordnungshilfe=zuordnungshilfe(E, BF))
     R["zeile"] = f"ROT-INVENTAR: {R['n_rot']} rot, ohne Entscheidung {R['n_ohne_entscheidung']}, Zustandswechsel {R['n_zustandswechsel']}"
-    if gedaechtnis:
+    if gedaechtnis is True:                                                  # 'lesen' (Teilbau/Kurzkette, M2): Vorlauf/Alter aus dem Gedaechtnis, aber nichts eintragen
         _schreiben(gp, G)
         ld = os.path.join(daten, objekt, "laeufe", re.sub(r"[^A-Za-z0-9_.-]", "_", lauf))
         _schreiben(os.path.join(ld, "rot_inventar.json"), R)

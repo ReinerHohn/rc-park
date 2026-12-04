@@ -208,6 +208,19 @@ def bestand_cmd(ctx):
             "--nur_zonen", ",".join(P["zonen"]), "--teilbau", P["bauteil"], "--max_fotos", str(ctx["fotos"])]
 
 
+def rot_inventar_kurz(ziel, audit, daten, aus, t0):
+    """04.12.2026 Plan rote Meldungen M2: ROT-SAMMLER (tools/rot_inventar.py, M1) auf den Teilbau dieses Kurzlaufs -> <aus>/rot_inventar.json + Zeile
+    'ROT-INVENTAR: N rot, ohne Entscheidung M, Zustandswechsel K'. Gedaechtnis der vollen Laeufe nur lesen (Kurzlauf verstellt deren Laufreihe nicht).
+    Rot ohne Entscheidung sperrt hier NICHT (Dauerrot der vollen Laeufe; Entscheidung je Klasse = M3). Fehler -> (None, 'ROT-INVENTAR FEHLER: ...')."""
+    try:
+        import rot_inventar as RI
+        R = RI.inventar(ziel, lauf=os.path.basename(aus), start=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t0)), audit=audit,
+                        bericht=os.path.join(daten, "gesamtkette_bericht.json"), log=os.path.join(aus, "kurzkette.log"), gedaechtnis="lesen")
+        j = os.path.join(aus, "rot_inventar.json"); RI._schreiben(j, R)
+        return dict(zeile=R["zeile"], json=j, n_rot=R["n_rot"], n_ohne_entscheidung=R["n_ohne_entscheidung"], n_zustandswechsel=R["n_zustandswechsel"]), None
+    except Exception as e: return None, f"ROT-INVENTAR FEHLER: {type(e).__name__}: {e} (tools/rot_inventar.py; rote Meldungen des Kurzlaufs NICHT gesammelt)"
+
+
 def auswerten(ctx, bestand_fn=None, stand_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
@@ -247,6 +260,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
+    RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
+    if ri_fehler: rot.append(ri_fehler)
     C1 = codestand(repo)
     if C1["head"] != C0["head"] or C1["geaendert"] != C0["geaendert"]: rot.append(f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, uncommittet: {', '.join(C1['geaendert'][:5]) or '-'})")
     dauer = round((time.time() - t0) / 60, 1)
@@ -255,12 +270,14 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
-             stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos)
+             stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos,
+             rot_inventar=RI_ or dict(zeile=ri_fehler))
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)
     print(("KURZKETTE GRUEN" if not rot else "KURZKETTE ROT") + f": Commit {C0['head'][:12]}, {dauer} min (Kopie {t_kopie} s, Kette {t_k} s), Bauweise "
           f"{BZ.get('x')}/{BZ.get('N')} -> {(BW or {}).get('x')}/{(BW or {}).get('N')}" + ("".join(f"\n  ROT: {r}" for r in rot)) + ("".join(f"\n  WARNUNG: {r}" for r in warn)), flush=True)
+    print(f"  {E['rot_inventar']['zeile']}" + (f" (Liste: {RI_['json']})" if RI_ else ""), flush=True)
     print(f"  Ergebnis {aus}/kurzkette_ergebnis.json; veraltete Messstufen (nicht nachgezogen, prueft der volle Lauf): {len(P['veraltet'])}", flush=True)
     return E
 
