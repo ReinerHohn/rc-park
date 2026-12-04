@@ -730,9 +730,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Kette 1204a: verdachung_f01_z96-98 F1 0.683->0.276 gegen Bestand (nicht im Lauf 1130d)",
    "erstellt": "2026-12-04T11:13+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "= TOR43 (01.12.): Bestand-Zone verdachung_f01_z96-98 ist Phantom (Foto: Drachengemaelde + Steine, kein Gesims; bestand/beweis_verdachung_f01_z18_phantom_1201.jpg); Streichung der Bestand-Zone wartet auf Nutzer",
+   "verlauf": [
+    "2026-12-04T11:47+01:00 offen->widerlegt = TOR43 (01.12.): Bestand-Zone verdachung_f01_z96-98 ist Phantom (Foto: Drachengemaelde + Steine, kein Gesims; bestand/beweis_verdachung_f01_z18_phantom_1201.jpg); Streichung der Bestand-Zone wartet auf Nutzer"
+   ]
   },
   {
    "id": "TOR59",
@@ -740,9 +742,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Kette 1204a: fenster_f01_z114-118 F1 0.233->0.142 gegen Bestand (nicht im Lauf 1130d)",
    "erstellt": "2026-12-04T11:13+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "= TOR42 (01.12.): Zone fenster_f01_z114-118 = Phantom im Bestand (dunkler Stein der Eckverzahnung, Doku oeffnungen.md:77); echter Schlitz f01 gebaut 0a2de4e8d",
+   "verlauf": [
+    "2026-12-04T11:47+01:00 offen->widerlegt = TOR42 (01.12.): Zone fenster_f01_z114-118 = Phantom im Bestand (dunkler Stein der Eckverzahnung, Doku oeffnungen.md:77); echter Schlitz f01 gebaut 0a2de4e8d"
+   ]
   },
   {
    "id": "TOR60",
