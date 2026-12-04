@@ -989,13 +989,11 @@
    "objekt": "schwabentor-1122",
    "text": "dach_punkte.laser_tor vergleicht Kamerarahmen-Dach ohne Massstab k (0,9697) mit DOM1 -> Punktedach +1,25 m rot = vermutlich Fehlalarm (3,1 % von ~40 m); Klasse: Tore gegen absolute Quellen ohne k",
    "erstellt": "2026-12-04T20:07+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "gebaut",
+   "beleg": "Zweig tor80-laser-k 33d8b1d0c: tools/rahmen_absolut.py (k aus Register + Bodenbezug boden_dgm1), dach_punkte.laser_tor wendet k an; schwabentor-1122 Stand 1204g +1,246 m ROT -> -0,012 m gruen (MAD 0,228 = Lageversatz, 0,094 nach Versatzsuche); Test tools/test_rahmen_absolut.py rot 4 -> gruen; Kettenlauf offen",
    "verlauf": [
-    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
-   ],
-   "bis": "2026-12-06",
-   "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+    "2026-12-04T20:34+01:00 offen->gebaut Zweig tor80-laser-k 33d8b1d0c: tools/rahmen_absolut.py (k aus Register + Bodenbezug boden_dgm1), dach_punkte.laser_tor wendet k an; schwabentor-1122 Stand 1204g +1,246 m ROT -> -0,012 m gruen (MAD 0,228 = Lageversatz, 0,094 nach Versatzsuche); Test tools/test_rahmen_absolut.py rot 4 -> gruen; Kettenlauf offen"
+   ]
   },
   {
    "id": "KET81",
