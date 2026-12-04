@@ -22,7 +22,8 @@ def pruef(ok, text):
 
 def main():
     if not shutil.which("strace"): print("strace fehlt - Test nicht moeglich"); return 1
-    basis = tempfile.mkdtemp(prefix="test_spur_verschachtelt_")
+    import pfade
+    basis = pfade.temp_ordner("test_spur_verschachtelt_")
     alt_env = dict(os.environ)
     try:
         import gesamtkette as GK
