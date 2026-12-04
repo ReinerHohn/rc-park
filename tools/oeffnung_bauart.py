@@ -90,11 +90,19 @@ def steinteilung_pruefen(steine, grenze=None):
 def werkstein_grenze(loch, i0, j0, R):
     """HERLEITUNG der Werkstein-Grenze je Oeffnung: das gemessene Loch ist ein Rechteck aus derselben Masken-Mehrheit und demselben Raster/approxPolyDP wie die
     Steine -> sein Umfang/Huelle-Verhaeltnis ist die Digitalisierung DIESER Messung. Grenze = WERKSTEIN_FORM_MAX x max(1, Loch-Verhaeltnis).
-    -> (grenze, schwellen_herleitung-Eintrag); ohne messbares Loch Rueckfall WERKSTEIN_UMFANG_MAX (ANNAHME im Eintrag)."""
+    -> (grenze, schwellen_herleitung-Eintrag); ohne messbares Loch ODER gegliedertes Loch (Verhaeltnis selbst > WERKSTEIN_UMFANG_MAX: Gitter/Sprossen, TOR62)
+    Rueckfall WERKSTEIN_UMFANG_MAX (ANNAHME im Eintrag) - die Grenze waechst nur mit einem Loch, das selbst die Rueckfall-Grenze einhaelt."""
     import schwellen_beleg as SB
     P = sorted(_poly(np.asarray(loch, bool), i0, j0, R, POLY_EPS_M / R.c), key=len, reverse=True) if loch is not None and np.asarray(loch).any() else []
     if not P: return WERKSTEIN_UMFANG_MAX, SB.herleitung_eintrag("WERKSTEIN_UMFANG_MAX", WERKSTEIN_UMFANG_MAX, "", WERKSTEIN_UMFANG_MAX, "kein Loch-Umriss")
-    r = werkstein_umfang(P[0]); g = WERKSTEIN_FORM_MAX * max(1.0, r)
+    r = werkstein_umfang(P[0])
+    if r > WERKSTEIN_UMFANG_MAX:
+        # 04.12.2026 TOR62 (Kette 1204a fenster_f03 "ausgefranster Klecks", Stufigkeit Ecken/m 3,4 -> 11,6): das Loch ist nur dann eine Digitalisierungsprobe, wenn es
+        # selbst als Rechteck/Bogen digitalisiert ist. Ein VERGITTERTES Fenster (f03 #0: Gitterstaebe hell im dunklen Loch) kerbt die Loch-Maske (50 Ecken, Umfang/Huelle
+        # 1,495) -> die Grenze stieg auf 1,615 und liess Fransen-Steine (1,20 / 1,46, 47/63 Ecken) durch. Gegliedertes Loch -> Rueckfall wie ohne Loch.
+        return WERKSTEIN_UMFANG_MAX, SB.herleitung_eintrag("WERKSTEIN_UMFANG_MAX", WERKSTEIN_UMFANG_MAX, "", WERKSTEIN_UMFANG_MAX,
+                                                           f"Loch-Umriss gegliedert (Umfang/Huelle {r:.3f} > {WERKSTEIN_UMFANG_MAX}: Gitter/Sprossen kerben die Lochmaske) - keine Digitalisierungsprobe")
+    g = WERKSTEIN_FORM_MAX * max(1.0, r)
     return g, SB.herleitung_eintrag("WERKSTEIN_UMFANG_MAX", g, f"WERKSTEIN_FORM_MAX {WERKSTEIN_FORM_MAX} x Umfang/Huelle des gemessenen Lochs {r:.3f} (Digitalisierung dieser Messung)",
                                     WERKSTEIN_UMFANG_MAX)
 

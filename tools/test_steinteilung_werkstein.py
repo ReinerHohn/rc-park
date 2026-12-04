@@ -9,6 +9,7 @@ Prueft:
     oder alle Werksteine) - vorher lieferte die Stufe Fransen-Steine.
  C  Bau: fenster_aus_json mit der Fransen-Steinliste aus 1201c baut das Gewaende wie ohne Steine (ein Umriss-Prisma), und das Stufigkeitsmass des Tors
     (stufigkeit_tor.messen, Ecken/m) ist nicht hoeher als beim Umriss-Prisma.
+ D  TOR62 (Kette 1204a): vergittertes Fenster f03 #0 - gekerbtes Loch (Gitterstaebe) hebt die hergeleitete Werkstein-Grenze nicht (echter Fall, tools/testdaten/tor62_f03_gitterfenster.json).
 """
 import os, sys, json
 import numpy as np
@@ -118,9 +119,30 @@ def teil_c(OB):
     pruef(erg["quader"]["vol"] < erg["umriss"]["vol"] - 1e-4, f"C: echte Quader-Steine weiter einzeln gebaut (Volumen {erg['quader']['vol']:.5f} < Umriss {erg['umriss']['vol']:.5f})")
 
 
+def teil_d(OB, LG):
+    """D  TOR62 (Kette 1204a, fenster_f03 Ecken/m 3,4 -> 11,6): VERGITTERTES Fenster - die Gitterstaebe kerben die Loch-Maske (echter Loch-Umriss f03 #0, 50 Ecken,
+    Umfang/Huelle 1,495). werkstein_grenze darf daraus keine Grenze 1,615 herleiten (liess die Fransen-Steine 1,20/1,46 durch), sondern faellt auf
+    WERKSTEIN_UMFANG_MAX zurueck (ANNAHME im Eintrag); die echten Steine dieses Laufs werden verworfen. Gegenprobe: ein glattes Rechteckloch leitet weiter her."""
+    import cv2
+    D = json.load(open(os.path.join(T, "testdaten", "tor62_f03_gitterfenster.json"))); c = D["zelle"]
+    L_ = np.asarray(D["loch"], float); u0, z1 = L_[:, 0].min() - 0.2, L_[:, 1].max() + 0.2
+    R = LG.Raster(u0, z1, c, int((z1 - L_[:, 1].min() + 0.2) / c) + 1, int((L_[:, 0].max() + 0.2 - u0) / c) + 1)
+    m = np.zeros((R.H, R.W), np.uint8)
+    cv2.fillPoly(m, [np.round([[(u - u0) / c, (z1 - z) / c] for u, z in L_]).astype(np.int32)], 1)
+    g, her = OB.werkstein_grenze(m.astype(bool), 0, 0, R)
+    pruef(g <= OB.WERKSTEIN_UMFANG_MAX + 1e-9, f"D: gegliedertes Gitterloch (Umfang/Huelle {OB.werkstein_umfang(D['loch']):.3f}) -> Grenze {g:.3f} <= Rueckfall {OB.WERKSTEIN_UMFANG_MAX} "
+          f"(vorher {D['steine_grenze_alt']})")
+    pruef(bool(her.get("annahme")) and "gegliedert" in str(her.get("quelle")), f"D: Herleitung nennt ANNAHME 'gegliedert' ({str(her.get('quelle'))[:80]})")
+    ok, gr = OB.steinteilung_pruefen(D["steine"], g)
+    pruef(not ok, f"D: echte Fransen-Steine f03 #0 1204a ({len(D['steine'])} Steine, max Umfang/Huelle {max(OB.werkstein_umfang(s) for s in D['steine']):.2f}) verworfen ({gr[:50]})")
+    r = np.zeros_like(m); r[40:140, 30:110] = 1                                   # Gegenprobe: glattes Rechteckloch
+    g2, her2 = OB.werkstein_grenze(r.astype(bool), 0, 0, R)
+    pruef(not her2.get("annahme") and abs(g2 - OB.WERKSTEIN_FORM_MAX) < 0.02, f"D: Gegenprobe Rechteckloch leitet her (Grenze {g2:.3f}, keine ANNAHME)")
+
+
 def main():
     import oeffnung_bauart as OB, loch_gewaende as LG
-    teil_a(OB); teil_b(OB, LG); teil_c(OB)
+    teil_a(OB); teil_b(OB, LG); teil_c(OB); teil_d(OB, LG)
     print("FEHLER:", len(FEHLER)); return 1 if FEHLER else 0
 
 
