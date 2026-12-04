@@ -1030,6 +1030,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR84",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "STUFIGKEIT ROT 1204j (Kette @ca5225dc8): linien_f01_7 verpixelt 1,0 % = 2442 cm2 wiederholte Zellflanken > Fototoleranz 1,8 cm (1204i noch gruen); Bild audit/stufigkeit_linien_f01_7.jpg, Flanken bei u -6..-4.5 z 27-27.8",
+   "erstellt": "2026-12-05T00:22+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET85",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "LAUFZEIT-RUECKSCHRITT 1204i -> 1204j (gleicher Codestand-Zweig main): neben_details 1,4 -> 6,1 min, freiraum_tor 1,5 -> 3,7, konvergenz 1,6 -> 3,4; Summe 88 -> 95 min (laufzeit_vergleich)",
+   "erstellt": "2026-12-05T00:22+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
