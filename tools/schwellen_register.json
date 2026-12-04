@@ -3110,10 +3110,10 @@
    "beleg": "Mehrheit der Kantenlaenge (Konsens-Median ueber die Fotos): Bauteilkante laeuft durch, Fugen/Flecken nicht (wie kante_signiert Mehrheitsregel)",
    "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
   },
-  "tools/foto_suche.py:DOPPEL_M": {
+  "tools/foto_suche.py:FUGE_MAX_M": {
    "klasse": "B",
-   "wert": 0.15,
-   "beleg": "= kante_signiert.R_M (0,15 m): bis zu diesem Abstand galten Rahmen+Laibung bisher als 'Streifen' (echt 03.12. Nische f00 rechts); rolle aussen/innen waehlt statt zu verwerfen",
+   "wert": 0.06,
+   "beleg": "04.12. ersetzt DOPPEL_M (rolle aussen/innen entfiel: alle Bausteinkanten erwartet). Fuge = gegenlaeufiger Sprung bis 6 cm neben der Kante in >= 2/3 der Fotos im gleichen Abstand (Mauerfuge 2-4 cm + 2 x TOL_M); Synthetik Tor mit Fuge 0,2 m neben der Laibung: ALT +31,9 cm, NEU <= 0,02 cm",
    "wirkung": "nur Messung tools/foto_suche.py (Stufe hinter Schalter MIT_FOTO_SUCHE, schreibt audit, aendert keine Massliste)"
   },
   "tools/foto_suche.py:VERSCHIEBUNG_GEWICHT": {
@@ -3169,6 +3169,12 @@
    "wert": 0.05,
    "beleg": "03.12.2026: Punktdichte der Kantenzuege 5 cm = < 12 px bei 240 px/m (Polylinie, Sicht je Punkt); kleiner als das Druckmindestmass 0,07 m",
    "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/bauart_kanten.py:GRUNDFORM_MIN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "04.12.: gerade Teilstuecke einer Bausteinkante erst ab 0,3 m als Grundform der Suche (Kantenkonsens ueber >= 30 Zeilen bei 1-cm-Raster, LAENGE_MIN 0,5); Sohlbank-Seiten 0,1 m erzeugen sonst Musterkanten ohne messbaren Konsens",
+   "wirkung": "nur erwartete Kanten fuer tools/foto_suche.py (Messung, aendert keine Massliste)"
   },
   "tools/bauart_kanten.py:WAND_W_MAX": {
    "klasse": "B",

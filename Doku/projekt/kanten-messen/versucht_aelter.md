@@ -29,3 +29,4 @@
 - 27.11. · K8 S23DR-2026 (Code Apache-2.0, Gewichte CC-BY-NC) Dachgitter → ✗ nicht brauchbar · noetige HoHo-Gestalt-Segmentierung nicht oeffentlich; mit leeren Masken Unsinn (Turm 7-9 Ecken kreuz und quer); NC-Lizenz [BERICHT_K2_K8_2026-11-27]
 - 1.11. · Höhe aus schräger Aufnahme → ✗ · Bogenscheitel 1,5 m zu hoch; nur Breite am Fuß stimmt [LERNJOURNAL_MARTINSTOR 17]
 - 9.11. · Canny, Phasenkongruenz, Subpixel, gleichgewichtete Fusion → ✗ verworfen · Textur, keine Trennung; korrelierte Stimmen verwässern [archiv/LOGBUCH_2026-11-09; LAGEBILD_KANTENGITTER]  (ausgelagert 03.12.2026, Zeilenbudget)
+- 7.11. · Foto-Diff (`kosten_lr`) als Feinoptimierungsziel → ✗ verworfen · Rauschboden ±0,005; sieht 4-10-cm-Nischen nicht [memory diff-rauschboden-2026-11-07]  (ausgelagert 04.12.2026, Zeilenbudget)

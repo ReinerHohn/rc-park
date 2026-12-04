@@ -98,6 +98,12 @@ Die 12-14 % Massstabsluecke wirkt im Endmodell NICHT (Massstabsterm 0,1-0,4 %); 
 - P8 Offen (kein Agent, Plattenplatz): Tor-Scheitel/-Breite; Dachknick; Gegenprobe zweites Objekt.
 
 ## Stand (fortschreiben, neueste oben)
+- 04.12. · SCHRITT (2) IN DER SUCHE VOM FOTO AUS (Zweig worktree-agent-af8b79c7d980be6f6, nicht gemergt): `tools/foto_suche.py` holt die erwarteten Kanten
+  nur aus `bauart_kanten` (Laibung + Gewaende, Uhr-Umriss + Ringe + Ziffernband), Suchfenster je Kante, fehlende Kante bleibt leer, Fuge/Scheinkante gesperrt.
+  Synthetik Tor mit Fuge 0,2 m neben der Laibung ALT +31,9 cm -> NEU <= 0,02 cm (5/5), Nische 15/15. Echt: Durchfahrt falsch 4,870 -> kein Mass (linke
+  Laibung ohne Konsens), Nische u0/u1 SE 3 mm, Uhr r 2,491 am Rand; Ausladung kein Mass - Schraegsichten vorhanden, Fotowahl je Seitenkante fehlt.
+  Uhr-Aussenrand haengt an d_aussen (npz + JSON) und ra zugleich (Clip) -> ra-Probe wirkt nur nach innen. BAUWEISE unveraendert (nur Messung).
+  Details `Doku/projekt/kanten-messen/schleife-synthetik-realitaet.md` Abschnitt 04.12.
 - 03.12. nachts · (1) FOTOWAHL + (3) SUCHE VOM FOTO AUS gebaut (Agent, Zweig worktree-agent-afd98760edb3c0c47): `tools/fotowahl.py` (eine Funktion fuer alle Stufen, Grund je ausgeschlossenem Foto), `tools/foto_suche.py` (Zone +1 m, GPU-Sweep, Triangulation >= 3 Fotos, Protokoll quelle auto), Kettenstufe `foto_suche` hinter MIT_FOTO_SUCHE=1 (Standard AUS, nur audit). Schnittstelle fuer (2): erwartete Kanten {name, art, lage, bereich, w, rolle, seite} ueber `foto_suche.ERWARTET_JE_BAUART`. Synthetik ALT 0/15 -> NEU 15/15. Echt 03.12.: Nische u0/u1 + Uhr gemessen (Bilder angesehen, Kanten sitzen), Durchfahrt FALSCHE Kante (Fuge 0,2 m aussen) und Ausladung kein Mass -> beides braucht (2) Kantenwahl aus der Bauart bzw. Schraegsichten. BAUWEISE unveraendert 63/75.
 - 03.12. 23:30 · SCHRITT (2) KANTENWAHL AUS DER BAUART gebaut (Zweig worktree-agent-a18c8dace0821ba4a, nicht gemergt): `tools/bauart_kanten.py`
   (Baustein -> erwartete Kanten, Doppelkanten mit Abstand) + `kante_signiert.messen(erwartet=)` (je erwarteter Kante, Nachbar-/Streifenregel), in
