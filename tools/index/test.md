@@ -1,4 +1,4 @@
-# Werkzeuge: test (435)
+# Werkzeuge: test (436)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -122,6 +122,7 @@
 - `tools/test_generator_elemente_schleife.py` [gen] test_generator_elemente_schleife.py - BEWEIS (bekannte Wahrheit) fuer generator_elemente_schleife.py. Synthetisch, ohne Fotos (Foto-Tor = eigener Lauf auf Kaufhaus). A Wahrheit = H
 - `tools/test_generator_schleife.py` [seg] test_generator_schleife.py - BEWEIS (bekannte Wahrheit, OHNE echte Fotos) fuer generator_schleife.py (2026-11-06).
 - `tools/test_gesamtkette_abdeckung.py` [-] Mini-Test (< 2 s) Stufe 'abdeckung_zusatz' in tools/gesamtkette.py (Abdeckungsmeldung nach der Registrierung von Zusatzfotos, 26.11.2026). lauf() ist ersetzt (kein Rechnen): er pru
+- `tools/test_gestalt_vorgang_beleg.py` [gen] Test TOR78 (04.12.2026, Kette 1204b2: 93 Elemente "keine Foto-Messung (Feld gestalt_quelle fehlt)"): Belege tragen ihre Herkunft als FELD. C Druck-Vorgaenge (Drucktechnik, keine Ba
 - `tools/test_gewaende_bauart.py` [-] test_gewaende_bauart.py - Bauart der Rahmung (29.11.2026, Nutzer: 'was den Realismus erhoeht' -> Messung entscheidet): RCPARK_GEWAENDE_BAUART Standard 'auto' (gewaende_bauart_messe
 - `tools/test_gewaende_vorderseite.py` [gen] test_gewaende_vorderseite.py - synthetischer Test KET55 (04.12.2026, Bestand-Tor TOR55 Tuer f04 auf dem runden Treppenturm), < 10 s, nur CPU.
 - `tools/test_gewaende_vorstand.py` [gen] test_gewaende_vorstand.py - Abnahme Fenster r7 (29.11.2026, Runde 8): buendige Rahmung auf der ECHTEN Oberflaeche + Modellbau-Mindestvorstand. A Tuer im RUNDEN Turm (Zylinder 0,15 
