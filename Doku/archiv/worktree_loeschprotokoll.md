@@ -5,3 +5,10 @@
 - 20.11.2026 · umschreiben2 0797cd37c2ec61ae18a974a552532b98f075009f · Zwischenstand Historien-Bereinigung
 - 20.11.2026 · umschreiben3 541128c1b422a625da38fa2954c9ab650f89f664 · Zwischenstand Historien-Bereinigung
 - 20.11.2026 · umschreiben4 4d699437a8aea0630e2c563e824213a612c2178b · Zwischenstand Historien-Bereinigung
+- 04.12.2026 doku-pflege: Worktree /media/oem/scan/rc-park_tmp/lage_tor entfernt (sauber, in main), Zweig lage-tor 6524ef427 bleibt
+- 04.12.2026 doku-pflege: Worktree /media/oem/rcdaten/rc-park_wt/integ_1129e entfernt (sauber, in main), Zweig integ-1129e 218136028 bleibt
+- 04.12.2026 doku-pflege: Worktree /media/oem/rcdaten/rc-park_wt/integ_1130m entfernt (sauber, in main), Zweig integ-1130m bb14d31b4 bleibt
+- 04.12.2026 doku-pflege: Worktree /media/oem/rcdaten/rc-park_wt/integ_1130n entfernt (sauber, in main), Zweig integ-1130n 94168b8d2 bleibt
+- 04.12.2026 doku-pflege: Worktree /media/oem/rcdaten/rc-park_wt/integ_1201 entfernt (sauber, in main), Zweig integ-1201 96b5ef58a bleibt
+- 04.12.2026 doku-pflege: Worktree /media/oem/rcdaten/tmp/wt_abnahme_a3515 entfernt (sauber, in main), Zweig HEAD c1fe739c9 bleibt
+- 04.12.2026 doku-pflege: 23 verwaiste Worktree-Eintraege (Ordner fehlte, Sperre alter Sitzungen) entsperrt + git worktree prune; Zweige bleiben
