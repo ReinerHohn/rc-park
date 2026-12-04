@@ -588,6 +588,54 @@ def kappung_zusammenfassen(kap, x, y, tol=PROBE_TOL, W=None, sektor=PROBE_SEKTOR
     return neu, ber
 
 
+# ---- 04.12.2026 LAGE AUS FOTOKANTEN (Befund TOR55 Tuer f04 am Treppenturm): der Umriss-Kreis (x 1,48 y 22,81 r 1,665) legt die Flaeche an der Tuerseite 0,15-0,2 m
+# VOR die triangulierten Fotokanten (Portal-Aussenkanten w -0,01/+0,04, Schlitz-Lochkanten w ~0 bei z 4,6-10,5; tools/portal_profil.py); die Textur-Probe fand dort
+# eine Abflachung (d -0,12), aber 6 cm vor den Kanten. Fotokanten sind die KERNMETHODE (Lage absolut, >= 3 Standpunkte je Kante) und gehen der Textur vor.
+# Generisch: Punkte rundum (Winkelumfang >= FK_BOGEN_KREIS) -> Kreis neu (Achse + Radius); Punkte einer Seite in EINER Ebene innerhalb des Kreises -> Abflachung
+# (Kappung) in dieser Ebene; Punkte auf dem Kreis -> bestaetigt. Nie gemittelt mit Wolke/LoD2.
+FK_BAND = 0.35            # m: Punkt gehoert zum Rundkoerper, wenn |Abstand zur Achse - r(z)| <= 0,35 (Suchbereich der Querschnitts-Probe -0,4..+0,25) (Register: Klasse B)
+FK_MIN_PUNKTE = 3         # Punkte je Entscheidung (Formfamilie aus >= 3, CLAUDE.md) (Register: Klasse A)
+FK_BOGEN_KREIS = 90.0     # Grad: Kreis (Achse + Radius) erst ab 90 Grad Winkelumfang der Punkte; darunter sind Mitte und Radius gekoppelt (Pfeilhoehe) (Register: Klasse B)
+FK_TOL = 0.04             # m: Punktreste einer Ebene/eines Kreises (Kantentoleranz 3 cm + Triangulations-SE ~1 cm) (Register: Klasse B)
+
+
+def lage_aus_fotokanten(punkte, x, y, r_von_z, tol=FK_TOL):
+    """punkte [dict(x, y, z, quelle, n_fotos)] = triangulierte Fotokanten AUF dem Rundkoerper (Oeffnungs-Vorderkanten) -> dict(urteil 'kreis'|'kappung'|'bestaetigt'|
+    'uneinig'|'keine', ...). kreis: x, y, r, rest (Kasa-Ausgleich, Winkelumfang >= FK_BOGEN_KREIS). kappung: Halbraum n.X <= abstand im Format von querschnitt_tor
+    (theta, nx, ny, abstand, d, r_kreis, z0, z1, quelle 'fotokanten'), wenn die Punkte in einer Ebene (Reste <= tol) INNERHALB des Kreises liegen (Median d < -tol)."""
+    P = [p for p in punkte if abs(math.hypot(float(p["x"]) - x, float(p["y"]) - y) - float(r_von_z(float(p["z"])))) <= FK_BAND]
+    if len(P) < FK_MIN_PUNKTE: return dict(urteil="keine", grund=f"{len(P)} Fotokanten-Punkte am Koerper (< {FK_MIN_PUNKTE})", punkte=len(P))
+    XY = np.array([[float(p["x"]), float(p["y"])] for p in P]); Z = np.array([float(p["z"]) for p in P])
+    d = np.hypot(XY[:, 0] - x, XY[:, 1] - y) - np.array([float(r_von_z(z)) for z in Z]); bg = bogen_grad(XY, x, y)
+    aus = dict(punkte=len(P), bogen_grad=round(bg, 1), d=[round(float(v), 3) for v in d], quellen=sorted({str(p.get("quelle")) for p in P}))
+    if bg >= FK_BOGEN_KREIS and len(P) >= FK_MIN_PUNKTE + 1:
+        k = kreis_ausgleich(XY)
+        if k and k[3] <= tol: return dict(aus, urteil="kreis", x=round(k[0], 3), y=round(k[1], 3), r=round(k[2], 3), rest=round(k[3], 3))
+    c = XY.mean(0); _, _, Vt = np.linalg.svd(XY - c); n2 = Vt[1] if len(XY) > 1 else (c - [x, y]) / max(np.linalg.norm(c - [x, y]), 1e-9)
+    if n2 @ (c - np.array([x, y])) < 0: n2 = -n2
+    rest = float(np.max(np.abs((XY - c) @ n2))); dm = float(np.median(d)); aus.update(rest_ebene=round(rest, 3), d_median=round(dm, 3))
+    if abs(dm) <= tol and float(np.max(np.abs(d))) <= tol: return dict(aus, urteil="bestaetigt")
+    if rest <= tol and dm < -tol:
+        th = math.degrees(math.atan2(n2[1], n2[0])); ab = float(n2 @ c); rk = float(np.median([r_von_z(z) for z in Z]))
+        z0 = 0.0 if Z.min() < PROBE_BAND else float(Z.min())
+        K = dict(theta=round(th, 1), nx=round(float(n2[0]), 6), ny=round(float(n2[1]), 6), abstand=round(ab, 3), d=round(ab - float(n2 @ [x, y]) - rk, 3), r_kreis=round(rk, 3),
+                 z0=round(z0, 2), z1=round(float(Z.max()), 2), baender=len(P), quelle="fotokanten", d_punkte=aus["d"])
+        return dict(aus, urteil="kappung", kappung=K)
+    return dict(aus, urteil="uneinig", grund=f"Punkte weder auf dem Kreis (Median d {dm:+.3f}) noch in einer Ebene innerhalb (Rest {rest:.3f} > {tol})")
+
+
+def fotokanten_einbauen(kap, L, sektor=PROBE_SEKTOR):
+    """Kappungsliste (querschnitt_tor) + Ergebnis lage_aus_fotokanten -> neue Liste: eine Fotokanten-Kappung ersetzt die Textur-Kappungen ihres Sektors (+-sektor
+    Grad, Fotokanten gehen der Textur vor); Hoehe = Vereinigung (die Textur-Probe deckt Baender ohne Oeffnung ab), offen_oben von dort."""
+    if L.get("urteil") != "kappung": return kap
+    K = dict(L["kappung"]); alt = [k for k in kap if abs(((k["theta"] - K["theta"] + 180) % 360) - 180) <= sektor]
+    if alt:
+        K["z0"] = min([K["z0"]] + [k["z0"] for k in alt]); K["z1"] = max([K["z1"]] + [k["z1"] for k in alt])
+        if any(k.get("offen_oben") for k in alt): K["offen_oben"] = True
+        K["ersetzt_textur"] = [dict(theta=k["theta"], d=k["d"], abstand=k["abstand"]) for k in alt]
+    return [k for k in kap if k not in alt] + [K]
+
+
 def _wolke_veto(W, x, y, g, A, sektor):
     """Wolken-Gegenprobe fuer kappung_zusammenfassen: Median |Radius der Wolke - Modellradius| je Winkelschritt (sektor/3) im Winkelbereich der Gruppe, Modell = Kreis
     gekappt von EINER Ebene (Anker) bzw. von ALLEN Ebenen der Gruppe. Wolke misst runde Teile eher zu dick - der Versatz trifft beide Modelle gleich."""
@@ -1210,6 +1258,22 @@ def main(argv=None):
             if U.get("achse_tor") and Q_["warnungen"]:
                 U["achse_tor"]["warnungen"] = U["achse_tor"]["warnungen"] + Q_["warnungen"]
                 if U["achse_tor"]["status"] == "gruen": U["achse_tor"]["status"] = "warnung"
+        # 04.12.2026 TOR55 LAGE AUS FOTOKANTEN (lage_aus_fotokanten): triangulierte Oeffnungs-Vorderkanten (tools/portal_profil.py -> audit/fotokanten_punkte.json)
+        # entscheiden Kreis neu / Abflachung / bestaetigt. RUND_FOTOKANTEN=0 = alter Stand (rote Probe).
+        fkp_ = os.path.join(A, "fotokanten_punkte.json")
+        if os.path.exists(fkp_) and os.environ.get("RUND_FOTOKANTEN", "1") != "0":
+            try: pk_ = json.load(open(fkp_)).get("punkte") or []
+            except Exception as e: pk_ = []; print("  Fotokanten-Punkte nicht lesbar:", e)
+            zf_ = np.array([p[0] for p in U["profil"]], float); rf_ = np.array([p[1] for p in U["profil"]], float)
+            LF = lage_aus_fotokanten(pk_, U["x"], U["y"], lambda z: float(np.interp(z, zf_, rf_))); U["fotokanten_lage"] = LF
+            print(f"  LAGE AUS FOTOKANTEN: {LF['urteil']} ({LF.get('punkte')} Punkte, Bogen {LF.get('bogen_grad')} Grad, d {LF.get('d')})"
+                  + (f" -> Kappung Sektor {LF['kappung']['theta']} abstand {LF['kappung']['abstand']} d {LF['kappung']['d']:+.3f} z {LF['kappung']['z0']}-{LF['kappung']['z1']}" if LF["urteil"] == "kappung" else "")
+                  + (f" -> Kreis x {LF['x']} y {LF['y']} r {LF['r']} (Rest {LF['rest']})" if LF["urteil"] == "kreis" else "") + (f" - {LF['grund']}" if LF.get("grund") else ""))
+            if LF["urteil"] == "kappung":
+                Q_ = U.setdefault("querschnitt", dict(status="warnung", kappung=[], warnungen=[])); Q_["kappung"] = fotokanten_einbauen(Q_.get("kappung") or [], LF)
+            elif LF["urteil"] == "kreis":
+                dr_ = LF["r"] - U["r"]; U["kreis_vor_fotokanten"] = dict(x=U["x"], y=U["y"], r=U["r"]); U["x"], U["y"], U["r"] = LF["x"], LF["y"], LF["r"]
+                U["profil"] = [[p[0], round(p[1] + dr_, 3), *p[2:]] for p in U["profil"]]
         U["quelle"] = "tools/rund_aus_umriss.py: Umriss-Tangenten in kalibrierten Fotos (messprotokoll/K-*.json), Abstimmung je Foto/Seite/Hoehe normiert"
         U["annahmen"] = ["ANNAHME: Traufe = groesster Radius > 108 % des Schafts in der oberen Haelfte (Dachueberstand), sonst Beginn der Verjuengung < 85 %", "Spitze ueber dem Ende der Umriss-Stuetze FEHLT (nicht gemessen, nicht erfunden)", f"ANNAHME: Oberkante = Ende der Umriss-Stuetze (< {STUETZE_ENDE:.0%} des Medians)", "ANNAHME: Querschnitt kreisrund, Achse lotrecht"]
         gut = U["fotos"] >= MIN_FOTOS and min(U["fotos_links"], U["fotos_rechts"]) >= MIN_SEITEN_FOTOS

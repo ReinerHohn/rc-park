@@ -3247,6 +3247,84 @@
    "wert": 20,
    "beleg": "03.12.2026: wie JE_RICHTUNG_MIN (keine Zahl ohne Beleg)",
    "wirkung": "nur Messung (erwartete Kanten: Zuordnung/Streifen-/Nachbarregel, Feld je_kante), keine Gestalt"
+  },
+  "tools/portal_profil.py:FRONT_TOL": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "04.12. TOR55: = gewaende_vorderseite.VORDER_TOL (2 x Kantentoleranz 0,03); Tuer f04 Fasenkanten w -0,006/-0,025/+0,015 gegen Vorderseite +0,005, Lochkanten -0,154/-0,151",
+   "wirkung": "Kante zaehlt als Vorderkante (Fase) bzw. zwei Lochkanten als gleich tief"
+  },
+  "tools/portal_profil.py:SE_W_MAX": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "04.12. TOR55: Sweep-Tiefe hat 5-cm-Raster, Fase 0,14 tief braucht triangulierte Tiefe; f04 Gewaendekanten se_w 0,003-0,012, Sturzkanten 0,021-0,046 (nicht triangulierbar)",
+   "wirkung": "nur Kanten mit triangulierter Tiefe tragen das Profil; Sturz nur mit Sweep-Tiefe (sweep_tiefe=True)"
+  },
+  "tools/portal_profil.py:MIN_STANDPUNKTE": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "V3-Rezept B1 / Auftrag: >= 3 Standpunkte je Mass (foto_suche.standpunkte, STANDPUNKT_M 1 m)",
+   "wirkung": "Kante aus weniger Standpunkten zaehlt nicht"
+  },
+  "tools/portal_profil.py:SUCH_RAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "04.12. TOR55: Wandbild-Loch f04 u0 0,143 lag 7 cm neben der Fotokante 0,214; Umriss-Aussenkante -0,048 gegen Fotokante -0,009; 2 x Abweichung",
+   "wirkung": "Suchstreifen je Gewaendeseite deckt Aussen- und Lochkante sicher ab"
+  },
+  "tools/portal_profil.py:Z_ANTEIL": {
+   "klasse": "B",
+   "wert": [
+    0.25,
+    0.85
+   ],
+   "beleg": "04.12. TOR55: Seitenkanten ohne Schwelle (Sockel/Stufe) und ohne Sturzecke; f04 Erkundung z 0,7-2,0 bei Loch 0,29-2,40",
+   "wirkung": "Hoehenband der senkrechten Gewaendekanten"
+  },
+  "tools/portal_profil.py:W_BEREICH": {
+   "klasse": "B",
+   "wert": [
+    -0.45,
+    0.3
+   ],
+   "beleg": "04.12. TOR55: Tuerblatt im Falz -0,25, Buckelquader -0,35..-0,40, Portal-/Putzvorstand bis +0,1; Erkundung f04 w -0,45..+0,30",
+   "wirkung": "Sweep-Tiefenbereich relativ zur Fassadenebene"
+  },
+  "tools/portal_profil.py:KLEIN_RAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "04.12.: Schlitze f04 (0,17 x 0,5 m), Rand = SUCH_RAND",
+   "wirkung": "Zone um kleine Oeffnungen fuer ihre Lochkanten"
+  },
+  "tools/portal_profil.py:KANTE_FANG": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "04.12.: 2 x Kantentoleranz 0,03; Schlitz-Lochkasten aus schlitze_wandbild (Median Mehrfoto-Kanten)",
+   "wirkung": "Lochkante einer kleinen Oeffnung gehoert zur gemessenen Kante"
+  },
+  "tools/rund_aus_umriss.py:FK_BAND": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "04.12. TOR55: Suchbereich der Querschnitts-Probe -0,4..+0,25 um den Kreis; f04 Fotokanten 0,15-0,2 innerhalb",
+   "wirkung": "Fotokanten-Punkt gehoert zum Rundkoerper"
+  },
+  "tools/rund_aus_umriss.py:FK_MIN_PUNKTE": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "Formfamilie aus >= 3 (CLAUDE.md KERNMETHODE)",
+   "wirkung": "Mindestzahl Punkte je Entscheidung Kreis/Kappung"
+  },
+  "tools/rund_aus_umriss.py:FK_BOGEN_KREIS": {
+   "klasse": "B",
+   "wert": 90.0,
+   "beleg": "04.12.: unter ~90 Grad Winkelumfang sind Mitte und Radius eines Kreisausgleichs gekoppelt (Pfeilhoehe); Treppenturm-Tuerseite ~30 Grad -> Ebene",
+   "wirkung": "Kreis neu erst ab diesem Winkelumfang, sonst Ebene/Kappung"
+  },
+  "tools/rund_aus_umriss.py:FK_TOL": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "04.12.: Kantentoleranz 0,03 + Triangulations-SE ~0,01 (f04 se_w 0,003-0,012)",
+   "wirkung": "Rest einer Ebene/eines Kreises durch die Fotokanten-Punkte; Median d < -FK_TOL = innerhalb des Kreises"
   }
  },
  "weitere": [

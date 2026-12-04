@@ -125,6 +125,20 @@ def fenster_kanten(L, f, i):
     S = f.get("sohlbank")
     if S and all(k in S for k in ("u0", "u1", "z0", "z1")):
         L.neu(t + "/sohlbank", "fenster", "umriss", rechteck(S["u0"], S["u1"], S["z0"], S["z1"]), float(S.get("auskragung") or 0.0))
+    portal_kanten(L, f, t, z0)
+
+
+def portal_kanten(L, f, t, z0):
+    """04.12.2026 TOR55 Baustein 'Portal mit Profil' (tools/portal_profil.py, bauteile.portal_profil_schnitt): je Profilstufe ein Rechteck (offen unten, Schwelle) in
+    ihrer gemessenen Tiefe w - Fasenkante (Vorderseite) und Lochkante (lichte Oeffnung) = Doppelkante mit Abstand Fasentiefe; Gewaende-Aussenkante (Umriss) vorn."""
+    P = ((f.get("gewaende") or {}).get("profil") or {}); S = P.get("stufen") or []
+    if len(S) != 2: return
+    G = f["gewaende"]; vs = (G.get("vorderseite") or {}).get("w")
+    if len(G.get("umriss") or []) >= 3 and vs is not None:
+        um = np.array([list(map(float, p)) for p in G["umriss"]], float); L.neu(t + "/portal/aussen", "portal_profil", "umriss", _dicht(np.vstack([um, um[:1]])), float(vs))
+    ix = [L.neu(t + f"/portal/{s['rolle']}", "portal_profil", "rahmen" if s["rolle"] == "fase" else "laibung",
+                umriss_oeffnung(s["u0"], s["u1"], z0, s["z1"], unten=False), float(s["w"])) for s in S]
+    L.paar(ix[0], ix[1], abs(float(S[0]["w"]) - float(S[1]["w"])))
 
 
 def oeffnung_kanten(L, o, i):

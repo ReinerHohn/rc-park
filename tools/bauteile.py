@@ -433,6 +433,49 @@ def gewaende_vektor(G, d_min):
 ZYL_TUER_NOETIG =("y0", "y1", "z0", "z1", "r_blatt")      # Masse, ohne die zylinder_tuer_spaet eine Zylinder-Oeffnung nicht baut
 
 
+def portal_profil_gueltig(f):
+    """04.12.2026 (TOR55 Tuer f04, Portal nur flacher Rechteckrahmen): Profil des Gewaendes aus tools/portal_profil.py (Fase + lichte Oeffnung, Kanten in (u, w)
+    trianguliert) -> (stufen [fase, loch], grund). Gueltig nur mit gueltiger Foto-Messung (gestalt_quelle) und geschachtelten Stufen: Fase umschliesst das Loch,
+    liegt nicht hinter ihm. PORTAL_PROFIL=0 = alter Stand (rote Probe)."""
+    import os
+    P = ((f or {}).get("gewaende") or {}).get("profil") or {}
+    if os.environ.get("PORTAL_PROFIL", "1") == "0": return None, "PORTAL_PROFIL=0"
+    if not P: return None, "kein Profil gemessen"
+    ok, g = GQ.gueltig(P.get("gestalt_quelle"))
+    if not ok: return None, "Profil ohne gueltige Foto-Messung: " + g
+    S = P.get("stufen") or []
+    if len(S) != 2 or [s.get("rolle") for s in S] != ["fase", "loch"]: return None, "Profil braucht Stufen [fase, loch]"
+    a, b = S
+    if not (a["u0"] < b["u0"] < b["u1"] < a["u1"] and b["z1"] <= a["z1"] and b["w"] < a["w"]): return None, f"Stufen nicht geschachtelt ({a} / {b})"
+    return S, None
+
+
+def portal_profil_schnitt(W, f, S, front, w_blatt):
+    """Schnittkoerper 'Portal mit Profil' (Bauart-Baustein, Masse nur aus dem gemessenen Profil S = portal_profil_gueltig): von der Schwelle f['z0'] an
+    (1) Fasen-Rechteck von der Vorderseite (front + 3 cm) bis zur Fasenkante w_fase, (2) FASE = Huelle Fasen-Rechteck (w_fase) -> Loch-Rechteck (w_loch),
+    (3) lichte Oeffnung (Loch-Rechteck) von w_loch bis zum Tuerblatt w_blatt. Liefert Manifold (koerper - schnitt)."""
+    a, b = S; z0 = float(f["z0"]); wf = min(float(a["w"]), front); wl = float(b["w"])
+    ecken = lambda s, w: [W.punkt(u, z, w) for u in (s["u0"], s["u1"]) for z in (z0, s["z1"])]
+    teile = [W.kasten(a["u0"], a["u1"], z0, a["z1"], wf, front + 0.03), M.hull_points(ecken(a, wf) + ecken(b, wl))]
+    if w_blatt < wl - 1e-3: teile.append(W.kasten(b["u0"], b["u1"], z0, b["z1"], w_blatt, wl + 0.01))
+    return M.batch_boolean(teile, OpType.Add)
+
+
+def portal_eben(datei_fenster):
+    """{fassade: [(u0, u1, z0, z1)]} der Eintraege mit gueltigem Portal-Profil (portal_profil_gueltig): diese baut loch_gewaende_spaet EBEN aus den triangulierten
+    Fotokanten (absolut im Fassadenrahmen) - eine Zylinder-Abwicklung derselben Tuer (Tiefen relativ zum Kreis, dessen Scheitel an der Tuer 0,15-0,2 m vor den
+    Fotokanten lag, TOR55) tritt dann zurueck."""
+    import json, os
+    out = {}
+    try: J = json.load(open(datei_fenster))
+    except Exception: return out
+    for fid, F in J.items():
+        if not isinstance(F, dict): continue
+        for f in F.get("fenster") or []:
+            if f.get("loch") and portal_profil_gueltig(f)[0]: out.setdefault(fid, []).append(tuple(float(f[k]) for k in ("u0", "u1", "z0", "z1")))
+    return out
+
+
 def zylinder_ersetzt(datei_fenster):
     """KET51 (02.12.2026): Eintraege der Fensterliste, die eine GUELTIGE Zylinder-Oeffnung (tools/zylinder_oeffnung_mass.py --auto -> audit/zylinder_oeffnungen.json,
     Feld 'ersetzt') als Vektor-Bauteil im Rundkoerper ersetzt -> {fassade: [(u0, u1, z0, z1), ...]}. Die ebene Wandbild-Variante (Gewaende-Umriss der Farbmaske auf der
@@ -443,10 +486,14 @@ def zylinder_ersetzt(datei_fenster):
     out = {}
     try: J = json.load(open(p))
     except Exception: return {}
+    eb_ = portal_eben(datei_fenster)                                              # 04.12.2026 TOR55: ebenes Portal mit trianguliertem Profil geht vor
     for o in J.get("oeffnungen", []):
         e = o.get("ersetzt") or {}
         baubar = all(o.get(k) is not None for k in ZYL_TUER_NOETIG)               # nur ersetzen, was zylinder_tuer_spaet auch wirklich baut
-        if o.get("gueltig") and o.get("gestalt_quelle") and baubar and e.get("fassade") and len(e.get("zone") or []) == 4: out.setdefault(e["fassade"], []).append(tuple(map(float, e["zone"])))
+        if o.get("gueltig") and o.get("gestalt_quelle") and baubar and e.get("fassade") and len(e.get("zone") or []) == 4:
+            z_ = tuple(map(float, e["zone"]))
+            if _ist_ersetzt({e["fassade"]: eb_.get(e["fassade"], [])}, e["fassade"], dict(u0=z_[0], u1=z_[1], z0=z_[2], z1=z_[3])): continue
+            out.setdefault(e["fassade"], []).append(z_)
     return out
 
 
@@ -673,7 +720,7 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
                 fm_ = fugen_malkanten(Wf, G.get("malkanten"), DRUCK_MIN)
                 rillen_ = [r_ for r_ in (gm_, fm_) if r_ is not None]
             else: rillen_ = []
-            if ws <= min_vor and not zu and not rund:
+            if ws <= min_vor and not zu and not rund and not portal_profil_gueltig(f)[0]:
                 for r_ in rillen_: koerper = koerper - r_
                 continue                                                      # schon richtig gebaut (fenster_aus_json auf der Ebene)
             if wfm is not None:                                               # KET55: Platte bis zur gemessenen Vorderseite, eingebunden ab der tieferen von Ring/Vorderseite
@@ -682,9 +729,19 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
             elif h_ > 0:
                 koerper = koerper + M.extrude(CrossSection([P]), h_ + einbinden).translate((0, 0, ws - einbinden)).transform(W.matrix(0))
             b_ = f.get("bogen") or dict(form="gerade", kaempfer=f["z1"], scheitel=f["z1"])
-            if ws > min_vor:                                                  # den frueheren Schnitt in der Ebene (jetzt eingeschlossener Hohlraum hinter dem Anbau) erst fuellen
-                koerper = koerper + _umriss_prisma(W, dict(f, bogen=b_), f["z0"], -(tf + 0.05), ws)
-            koerper = koerper - _umriss_prisma(W, dict(f, bogen=b_), f["z0"], ws - tf, (max(ws, wfm) if wfm is not None else ws + h_) + 0.03)   # KET55: auch die Fuellung bis ws
+            S_pp, g_pp = portal_profil_gueltig(f)
+            if ws > min_vor or S_pp:                                          # den frueheren Schnitt in der Ebene (jetzt eingeschlossener Hohlraum hinter dem Anbau) erst fuellen
+                koerper = koerper + _umriss_prisma(W, dict(f, bogen=b_), f["z0"], -(tf + 0.05), (max(ws, wfm) if (S_pp and wfm is not None) else ws))
+            if S_pp:
+                # 04.12.2026 TOR55 PORTAL MIT PROFIL (tools/portal_profil.py): Fase + lichte Oeffnung aus triangulierten Fotokanten statt Wandbild-Loch als Kasten;
+                # Tuerblatt in der gemessenen Lochtiefe (ws - tf, loch_gewaende Ebenen-Sweep), nie vor der Lochkante.
+                fr_ = (wfm if wfm is not None else ws + h_)
+                koerper = koerper - portal_profil_schnitt(W, f, S_pp, fr_, min(ws - tf, float(S_pp[1]["w"]) - DRUCK_MIN))
+                aus.append(f"{fid} u {f['u0']:.2f}: Portal mit Profil (portal_profil, {f['gewaende']['profil']['gestalt_quelle'].get('n_fotos')} Fotos): Fase u {S_pp[0]['u0']:.3f}..{S_pp[0]['u1']:.3f} "
+                           f"w {S_pp[0]['w']:+.3f} -> Loch u {S_pp[1]['u0']:.3f}..{S_pp[1]['u1']:.3f} w {S_pp[1]['w']:+.3f} bis z {S_pp[1]['z1']:.2f}")
+            else:
+                if (f.get("gewaende") or {}).get("profil"): aus.append(f"{fid} u {f['u0']:.2f}: Profil nicht gebaut ({g_pp})")
+                koerper = koerper - _umriss_prisma(W, dict(f, bogen=b_), f["z0"], ws - tf, (max(ws, wfm) if wfm is not None else ws + h_) + 0.03)   # KET55: auch die Fuellung bis ws
             for r_ in rillen_: koerper = koerper - r_
             neu.append(dict(fassade=fid, u0=f["u0"], u1=f["u1"], z0=f["z0"], z1=f["z1"], art=f.get("art", "fenster"), oberflaeche_w=round(ws, 3), war_zu=bool(zu), gewaende_h=round(h_, 3), tiefe=round(tf, 3),
                             **({"vorderseite_w": round(wfm, 3), "vorderseite_quelle": "gewaende_vorderseite (Fotokanten)"} if wfm is not None else {})))
@@ -1286,7 +1343,9 @@ def rund_kappen(koerper_r, kappung, x, y, r_s, z_schaft=None, probe=None, tol=0.
             koerper_r = koerper_r - box
             bel.append(dict(seite="wand", element=f"Rundkoerper abgeflacht: Sektor {K.get('theta')} Grad, Flaeche {vor:.2f} m vor der Achse (Kreis {K.get('r_kreis')}, d {K.get('d')}), z {z0}-{z1:.2f}"
                             + (f" (Probe bis {z1_m}, darueber nichts Rundes gemessen -> bis Schaftende)" if z1 > z1_m else ""),
-                            quelle="FOTO-TEXTUR (tools/rund_aus_umriss.flaechen_probe/querschnitt_tor: Ebenen-Sweep frontal, beide Fotohaelften einig)", hinweis="Querschnitt an dieser Seite nicht kreisrund"))
+                            quelle=("FOTOKANTEN (tools/portal_profil.py Oeffnungs-Vorderkanten trianguliert -> tools/rund_aus_umriss.lage_aus_fotokanten: Punkte in einer Ebene innerhalb des Kreises)"
+                                    if K.get("quelle") == "fotokanten" else "FOTO-TEXTUR (tools/rund_aus_umriss.flaechen_probe/querschnitt_tor: Ebenen-Sweep frontal, beide Fotohaelften einig)"),
+                            hinweis="Querschnitt an dieser Seite nicht kreisrund"))
         except Exception as e:
             bel.append(dict(seite="wand", element="FEHLER Rundkoerper-Kappung", quelle="bauteile.rund_kappen", hinweis=str(e)))
     return koerper_r, bel
@@ -2346,7 +2405,15 @@ def zylinder_tuer_spaet(koerper, datei, nseg=96):
     import json, os
     if os.environ.get("OHNE_ZYLINDER_TUER") == "1" or not datei or not os.path.exists(datei): return koerper, []
     J = json.load(open(datei)); ax = J["achse"]; belege = []
+    eb_ = portal_eben(os.path.join(os.path.dirname(os.path.abspath(datei)), "fenster_auto.json"))     # 04.12.2026 TOR55: ebenes Portal mit Profil geht vor
     for o in J.get("oeffnungen", []):
+        e_ = o.get("ersetzt") or {}
+        if e_.get("fassade") and len(e_.get("zone") or []) == 4:
+            z_ = [float(v) for v in e_["zone"]]
+            if _ist_ersetzt({e_["fassade"]: eb_.get(e_["fassade"], [])}, e_["fassade"], dict(u0=z_[0], u1=z_[1], z0=z_[2], z1=z_[3])):
+                belege.append(dict(seite="wand", rolle="bericht", element=f"Zylinder-Oeffnung {o.get('art')} an {o.get('rund_id')} durch ebenes Portal mit Profil ersetzt",
+                                   quelle="bauteile.zylinder_tuer_spaet / portal_eben", hinweis="Profil aus triangulierten Fotokanten (absolut, tools/portal_profil.py) statt Abwicklung "
+                                   "(Tiefen relativ zum Kreis)")); continue
         need = ZYL_TUER_NOETIG
         if not o.get("gueltig") or not o.get("gestalt_quelle") or any(o.get(k) is None for k in need):
             belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Zylinder-Oeffnung {o.get('art')} an {o.get('rund_id')} NICHT gebaut", quelle="bauteile.zylinder_tuer_spaet",
