@@ -754,9 +754,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Kette 1204a: balkenkopf_f03_z220-224 F1 0.685->0.282 gegen Bestand",
    "erstellt": "2026-12-04T11:13+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "Bestand-Phantom: Balkenkoepfe z 22,0-22,4 (u -0,3..0,3 / 1,2..1,8) sind buendige Gewaendebloecke unter dem Gitterfenster f03 + Putz; Parallaxe d 0,000+-0,008 / -0,027+-0,015 / -0,048+-0,02 m aus 13-16 Fotos. Ursache des Wegfalls = korrektes Parallaxe-Veto Commit 05d5fd018 (Integration 848c12426/Merge fc531c5aa, tools/linien_bauteile.py KOPF_VETO_SIGMA). Beweisbild modelle/schwabentor-1122/bestand/beweis_balkenkopf_f03_z22_gewaendestein_1204.jpg. Bestand-Zone NICHT gestrichen (Nutzerentscheidung); bleibt bis dahin ENDMODELL ROT.",
+   "verlauf": [
+    "2026-12-04T13:33+01:00 offen->widerlegt Bestand-Phantom: Balkenkoepfe z 22,0-22,4 (u -0,3..0,3 / 1,2..1,8) sind buendige Gewaendebloecke unter dem Gitterfenster f03 + Putz; Parallaxe d 0,000+-0,008 / -0,027+-0,015 / -0,048+-0,02 m aus 13-16 Fotos. Ursache des Wegfalls = korrektes Parallaxe-Veto Commit 05d5fd018 (Integration 848c12426/Merge fc531c5aa, tools/linien_bauteile.py KOPF_VETO_SIGMA). Beweisbild modelle/schwabentor-1122/bestand/beweis_balkenkopf_f03_z22_gewaendestein_1204.jpg. Bestand-Zone NICHT gestrichen (Nutzerentscheidung); bleibt bis dahin ENDMODELL ROT."
+   ]
   },
   {
    "id": "TOR61",
@@ -764,9 +766,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Kette 1204a: ortsteine_f03_z93-261 F1 0.404->0.364 gegen Bestand",
    "erstellt": "2026-12-04T11:13+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Mit TOR62-Fix 312b02164 behoben: Zone ortsteine_f03_z93-261 (ganze Wand z 9,3-26,1) enthaelt das Fransen-Gewaende f03 #0. Kurzkette auf Stand 20261204_091442 (= Lauf 1204a): F1 0,420 'gleich' (1204a 0,364, Bestand 0,404); Stand 01.12. alt/neu je 0,41. Log /media/oem/scan/rc-park_daten/job_logs/rs1204a-endtor0412.log",
+   "verlauf": [
+    "2026-12-04T13:33+01:00 offen->gebaut Mit TOR62-Fix 312b02164 behoben: Zone ortsteine_f03_z93-261 (ganze Wand z 9,3-26,1) enthaelt das Fransen-Gewaende f03 #0. Kurzkette auf Stand 20261204_091442 (= Lauf 1204a): F1 0,420 'gleich' (1204a 0,364, Bestand 0,404); Stand 01.12. alt/neu je 0,41. Log /media/oem/scan/rc-park_daten/job_logs/rs1204a-endtor0412.log"
+   ]
   },
   {
    "id": "TOR62",
@@ -774,6 +778,18 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Kette 1204a: STUFIGKEIT fenster_f03 stufiger als Bestand Ecken/m 3.4->11.6",
    "erstellt": "2026-12-04T11:13+01:00",
+   "status": "gebaut",
+   "beleg": "Commit 312b02164 (Zweig worktree-agent-a8f0b8e1c13393e19): werkstein_grenze leitet aus gegliedertem (vergittertem) Loch keine Grenze mehr her (Umfang/Huelle 1,495 > 1,12 -> Rueckfall 1,12); Ursache Merge e679133b5 (c0fa7ef51 Fotowahl) + latenter Fehler cea4d4a72. Test D test_steinteilung_werkstein rot->gruen. Kurzkette: Stand 01.12. fenster_f03 Ecken/m 11,6 -> 6,4 GRUEN, Stand 20261204_091442 -> 6,5 GRUEN (Bestand 3,4). Bild /media/oem/rcdaten/tmp/rs_1204a/fenster_f03_alt_neu.jpg",
+   "verlauf": [
+    "2026-12-04T13:33+01:00 offen->gebaut Commit 312b02164 (Zweig worktree-agent-a8f0b8e1c13393e19): werkstein_grenze leitet aus gegliedertem (vergittertem) Loch keine Grenze mehr her (Umfang/Huelle 1,495 > 1,12 -> Rueckfall 1,12); Ursache Merge e679133b5 (c0fa7ef51 Fotowahl) + latenter Fehler cea4d4a72. Test D test_steinteilung_werkstein rot->gruen. Kurzkette: Stand 01.12. fenster_f03 Ecken/m 11,6 -> 6,4 GRUEN, Stand 20261204_091442 -> 6,5 GRUEN (Bestand 3,4). Bild /media/oem/rcdaten/tmp/rs_1204a/fenster_f03_alt_neu.jpg"
+   ]
+  },
+  {
+   "id": "TOR63",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT fenster_f03_u11_z228-242 (Gitterfenster West f03 #0) F1 0.683 -> 0.48/0.52 gegen Bestand 1201b: nach TOR62-Fix messbar (1204a nur 'kein Urteil', 1201c-h 0.31-0.34 rot). Gewaende-Aussenkanten rechts + Sohlblock fehlen; Werkstein-Umriss aus zu grosser Gewaende-Maske (4.5 m2). Bilder /media/oem/rcdaten/tmp/rs_1204a/zonebild/vergleich.jpg",
+   "erstellt": "2026-12-04T13:33+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
