@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (194)
+# Werkzeuge: sonstige (195)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
@@ -95,6 +95,7 @@
 - `tools/pack_beds.py` [gen] pack_beds.py — viele kleine STL-Teile auf möglichst wenige Druckbetten packen.
 - `tools/pointcloud_overhang.py` [-] pointcloud_overhang.py — ÜBERHÄNGENDE man-made Strukturen (Tunnelausgang-Überdachung/Galerie, Brücke, Vordach) aus der rohen LiDAR-PUNKTWOLKE (LAS/LAZ) erfassen — das, was 2.5D-Ras
 - `tools/polygnn_auswahl.py` [seg] polygnn_auswahl.py - BS63: Zellauswahl durch vortrainiertes PolyGNN (MIT, Munich-Checkpoint) statt Min-Cut. Zellzerlegung wie tools/wolke_mincut.py (Voxel-Vorzeichenvektor, 0,1 m);
+- `tools/portal_profil.py` [-] portal_profil.py - PORTAL MIT PROFIL (Gewaende mit Fase/Stufe, lichte Oeffnung, Sturz) und OEFFNUNGS-VORDERKANTEN aus TRIANGULIERTEN Fotokanten (04.12.2026, Befund TOR55 Tuer f04: 
 - `tools/pose_vertrauen.py` [col] pose_vertrauen.py - Vertrauensmass je registriertem Zusatzfoto (Handyfotos) aus Daten abgeleitet.
 - `tools/pose_vertrauen_gruppen.py` [col] pose_vertrauen_gruppen.py - Posenunsicherheit der Zusatzfotos je Kameragruppe (Register DF, 2026-11-06). Nur Lesen der Eingaben.
 - `tools/quellen_inventar.py` [-] quellen_inventar.py — ERSCHÖPFENDE, ERZWUNGENE Quellen-Inventur für ein Bauwerk.
