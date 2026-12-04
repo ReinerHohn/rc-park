@@ -55,9 +55,11 @@ def main():
         ue = list(erg["ueberstand_m"].values())
         pruef(len(ue) == 4 and max(abs(u - (H - Wd)) for u in ue) <= 0.1, f"Ueberstand je Seite {erg['ueberstand_m']} (wahr {H - Wd:.2f})")
         # Laser nur Hoehe: wahres Dach gruen, Huellen-/gehobenes Dach ROT
-        lp = [(x, y, DP.dach_hoehe(WAHR, x, y)) for x in np.arange(-6.5, 6.6, 1.0) for y in np.arange(-6.5, 6.6, 1.0)]
+        import rahmen_absolut as RA                      # TOR80: Dach im Kamerarahmen, Laser absolut -> Laser = wahres Dach x k (Register)
+        BZ = RA.bezug(None, "test_dach_punkte"); WA = RA.punkte_absolut(WAHR, BZ, mitte=(0.0, 0.0)).tolist()
+        lp = [(x, y, DP.dach_hoehe(WA, x, y)) for x in np.arange(-6.5, 6.6, 1.0) for y in np.arange(-6.5, 6.6, 1.0)]
         lp = [q for q in lp if q[2] is not None]
-        gut = DP.laser_tor(erg["ringe"], lp); hoch = DP.laser_tor([[[x, y, z + 1.25] for x, y, z in r] for r in WAHR], lp)
+        gut = DP.laser_tor(erg["ringe"], lp, bezug=BZ); hoch = DP.laser_tor([[[x, y, z + 1.25] for x, y, z in r] for r in WAHR], lp, bezug=BZ)
         pruef(not gut["rot"] and abs(gut["median_m"]) < 0.15, f"Punktedach am Laser: {gut}")
         pruef(hoch["rot"], f"ROT-Probe: Dach 1,25 m ueber dem Laser -> rot ({hoch})")
         # Bauteil: nur gewaehlt bauen, Guard
