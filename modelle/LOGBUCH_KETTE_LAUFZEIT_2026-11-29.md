@@ -140,3 +140,6 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
   13 Ausgabedateien byteweise gleich (gegen die alte Basis vom 04.11. weichen beide gleich in 9 Dateien ab - vorbestehend); Test tools/test_gpu_f32.py.
 - Kettengewinn (Hochrechnung, unter Last): bauplan_oeffnungen_aussen ~-10 s, foto_suche ~-7 s, fototor ~-2 s, Vollraster in konvergenz/bestand_tor/
   endmodell_tor ~-0,1 s je Foto -> zusammen ~20-25 s je Lauf; die Kette ist CPU-gebunden. Ausgaben /media/oem/rcdaten/tmp/f32_0412/.
+
+## UEBERGABE 04.12.2026 14:25
+Stand siehe `.claude/UEBERGABE.md` (Lauf A 1204b laeuft seit 14:17; GPU-Stufen-Zweig fertig, Merge nach Lauf B; Plan rote Meldungen M1/M5 in Arbeit).

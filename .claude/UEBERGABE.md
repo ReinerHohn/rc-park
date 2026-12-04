@@ -1,69 +1,63 @@
-# Übergabe 04.12.2026 00:05
+# Übergabe 04.12.2026 14:25
 Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl.
 
 ## Auftrag
-- Nutzer zuletzt: „Unbedingt weiterarbeiten.“ – vorher: „Warum haben wir es nicht schon lange drin? Ich dachte, das ist die Methode, nach der wir arbeiten.“ (Fotowahl/Kantenwahl)
-- HAUPTZIEL (Nordstern): Kette baut Schwabentor automatisch mind. so gut wie V3 – BAUWEISE 63/75 (84 %), seit 01.12. unverändert.
-- METHODENWECHSEL 03.12. 22:00 (Nutzer: „dein Plan klingt sehr gut“, „das kannst du gerne so umsetzen“; „es geht um die Methode, nicht ums konkrete Bauteil“):
-  die drei Entscheidungen des V3-Agenten (Nutzer: „nicht per Hand … das hat schon der Agent gemacht“) als Kettenregeln:
-  (1) Fotowahl je Bauteil ✓ gebaut, (3) Suche vom Foto aus ✓ gebaut (hinter Schalter), (2) Kantenwahl aus der Bauart – Agent läuft.
-  Plan: modelle/PLAN_HANDMODELL_IN_KETTE.md „Stand 03.12. 22:00“; Memory project-methode-drei-entscheidungen.
-- Nachrangig: Synthetik sagt Trefferquote auf ≤ 10 Punkte voraus (RunPod-Budget 10 USD, verbraucht ~4,2). „Alles beschleunigen, was geht“ (GPU).
+- Nutzer zuletzt: „sobald es geht, V3 dann als Maßstab wegmachen. Alles, was schon abgearbeitet ist, weg. Und, viel wichtiger, warum hat niemand auf diese roten Meldungen gehört? Das ist ja ein generelles Modellproblem oder generelles Methodenproblem. Löse das tief und intensiv, hardcore mit vielen Agenten."
+- Danach: Workflow erst erklären + Kosten nennen (Nutzer: „Ich will erst wissen, was er macht"), Empfehlung schlank angenommen; „Ja, auf jeden Fall Workflow bauen" (gespeicherter Workflow „nach-dem-Lauf").
+- Vorher: 3D-Vergleichsseite V3/Kette/Wolke (geliefert), „selber sehen" (V3-Vergleich), Lauf A/B heute (Okay).
+- HAUPTZIEL bleibt: Kette automatisch so gut wie V3 → wird abgelöst durch Foto-Maßstab (eigener Plan M7, Nutzer entscheidet CLAUDE.md/Hooks).
 
-## Erledigt und geprüft (alles auf main, gepusht)
-- e34c2f034 Fotowahl + Suche vom Foto aus (tools/fotowahl.py, tools/foto_suche.py, Stufe foto_suche, MIT_FOTO_SUCHE=1, Standard aus):
-  synth.log wörtlich „ALT 0/15 GRUEN, NEU 15/15 GRUEN“; echt (Bilder /media/oem/rcdaten/tmp/foto_suche_0312/echt2/fs_*.jpg selbst angesehen):
-  Nische u0/u1 auf der Nischenkante (SE 2–3 mm, 9 Fotos), Uhr d_aussen 5,104 m auf dem Außenring (8 Fotos; V3 4,96 – V3 nicht Wahrheit),
-  Durchfahrt FALSCH 4,870 (Kante in Steinfuge links außerhalb der Laibung), Ausladung ohne Maß (Schrägsichten fehlen).
-- b72b40f81 Wächter tools/test_eine_fotowahl.py im Schnelltest: neue Fotowahl-Funktion außerhalb tools/fotowahl.py = ROT (rote Probe belegt); ALT-Liste 10 Werkzeuge darf nur schrumpfen.
-- 5e5714489 Rückrechnung nutzt die eine Fotowahl (Vorrat 2×, fotowahl streicht mit Grund, auffüllen; RCPARK_RR_FOTOWAHL=0 = alt). Test tools/test_rr_fotowahl.py alt rot rc 1 / neu grün.
-  Trockenlauf Schwabentor: logs kette_fw0.log (alt) / kette_fw2.log (neu) in /media/oem/rcdaten/tmp/rueckrechnung_0312/logs – 113431/113432 „unscharf/verwackelt“ raus, 5×8 Fotos, Nullniveau-Zonen vollständig. Echter Messlauf NOCH NICHT.
-- Früher am Abend: GPU-Port Synthetik (19efe588f), GPU-Kettenstufen (d40a0e01b), torch in ~/.venvs/rcpark (Symlink /media/oem/scan/torch_geteilt/site),
-  grob_faehigkeit (36d670a54: r12 10/11 falsch 2/245, Kombi 9/11 falsch 1/242), synth. Prüfsatz (6a523b664: synth 50 % vs echt 91 %), Platz Root 9,6 GB.
-- Kombi-Pod (eigene Wolke + Verkürzung) = Rückschritt 10→9/11 → Wolken-Zweig nicht gemergt.
+## Erledigt und geprüft
+- 3D-Seite „Schwabentor V3 gegen Kette": https://claude.ai/artifact/9bVLvDBkmcbYEkqLEh3JEH (280k Dreiecke je Modell, Wolke 300k; Seitenansichten selbst gerendert).
+- tools/v3_vergleich.py + Test (0 Fehler, Schnelltest, Skill lauf-auswerten 1b) – Commits 73cf8a307, 767e4f9e2. Wolkenpassung: Kette Süd 0,64 / V3 6,1 mm, West 1,02 / 3,48, Nord 1,41 / 2,42.
+- Merge Ursache-Agent (TOR62/61 gebaut, TOR60 Phantom, TOR63 neu) c6a30fcc9; Tests grün; BAUWEISE 68/78 → 68/78.
+- Befunde: ABW65-69 (V3-Vergleich), KET70 (Kurzkette Sohlbank), TOR71 (FREIRAUM vorbau_f00), TOR72 (Treppenturm rund_x2y23z1), KET73 (konvergenz CUDA-OOM Speicherdeckel).
+- Verdeckte Abnahmeliste (NIE an Agenten): /media/oem/scan/rc-park_daten/verdeckte_abnahme/schwabentor-1122.json (VA-1204-1..3; Treffer maschinell 3/3, meine Meldung 1/3).
+- Workflow „rote Meldungen" (3 lesende Analysten, 0,51 Mio Tokens) + Skeptiker → Plan .claude/auftraege/rote_meldungen_plan.md (U1-U13, M1-M7 geschärft), Commit 1e3a86ae7.
+- GPU-Agent fertig (Zweig worktree-agent-a692002635e4cd0a0, auf origin): endmodell_tor 1177→487 s, bestand_tor 312→201, vordach 220→116, konvergenz 459→314 (unter Last), Ergebnisse gleich (Stichprobe v3_vgl_endmodell.txt „JSONVGL GLEICH"). NICHT gemergt (Merge-Sperre bis nach Lauf B), merge-tree rc 1 (Konflikt).
+- Kurzkette 1204c GRÜN (Commit 6b4e7204677a, BAUWEISE 68/78 → 68/78).
 
 ## Läuft gerade
-- Agent „Kantenwahl aus der Bauart“ (Methode 2) · Zweig worktree-agent-a18c8dace0821ba4a (3+ Commits, gesichert auf origin/sicherung-zweige/…) · Ziel: Bauart liefert erwartete Kanten
-  (Doppelkante Rahmen/Laibung, Uhr-Ringe, Nachbarkante, Durchfahrt-Fuge), Schnittstelle foto_suche.ERWARTET_JE_BAUART · nach Meldung: /3d-agent-abnahme,
-  Prüfsatz beide Ordner nachrechnen (`/media/oem/scan/venv-seg/bin/python -W ignore -I /media/oem/rcdaten/tmp/verkuerzung_0312/pruefsatz_varianten_wt.py <dir>`,
-  dirs …/grob_groesse_0312/dv_r12g_pod (heute 10/11, falsch 2/245) und …/kombi_0312/dv_kombi_pod (9/11, 1/242)), Bilder ansehen, mergen nur ohne Rückschritt.
-- ERLEDIGT: GPU-Generator gemergt (bitgleich, Bau 118→60 s, KET37 gebaut). Agent „foto_suche nutzt bauart_kanten“ (Auftrag .claude/auftraege/foto_suche_bauart.md) läuft seit 01:20.
-- (alt) Agent „GPU-Generator KET37“ · Zweig worktree-agent-a71e68588cddf9e17 · Jobs rcpark-gpugen-m2* (Logs /media/oem/scan/rc-park_daten/job_logs/) · Ziel bitgleich
-  (STL sha + JSON), correlate1d/binary_dilation auf GPU; Abnahme mit Skill abnahme (bauen_abnehmen.sh schwabentor-1122).
-- Nach /clear sind die Agenten nicht mehr ansprechbar: Zweige per `python3 -I tools/zweige_inventur.py --kurz` finden, Worktree-Stand selbst prüfen.
-
-## Offene Zweige (nicht gemergt, mit Zweck)
-- worktree-agent-a18c8dace0821ba4a – Kantenwahl aus der Bauart (läuft, s. o.).
-- worktree-agent-a71e68588cddf9e17 – GPU-Generator (läuft, s. o.).
-- worktree-agent-a59a0b1c5d5f2d380 – objekteigene Verdeckungswolke: NICHT mergen (Rückschritt umriss_auto_1); Idee Randzellen-Variante.
-- worktree-agent-ae7607cc9db43139a – Ortsteine-Nachbarkante (gestoppt, ungeprüft) → in Agent Kantenwahl eingeflossen.
+- Lauf A: rcpark-kette-schwabentor-1204b · /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-1204b.log · Start 14:17, ETA ~16:15 (ANNAHME) · Prüfen `grep -E "^\[[0-9:]+\] " <log> | tail -1`, Ende `JOB_ENDE rc=` · Folge: Skill lauf-auswerten (Bild neben bestand/ + V3, BAUWEISE, tools/v3_vergleich.py), dann Lauf B.
+- Agent BAUWEISE-Lücken (Zweig worktree-agent-ac2542029a9731397, auf origin) – Auftrag .claude/auftraege/bauweise_luecken_1204.md.
+- Agent M1 Rot-Sammler tools/rot_inventar.py (Worktree, Zweig worktree-agent-a4bb6e04beb3476f5).
+- Agent M5 Sperre ohne Fehlanreiz (Status geduldet+bis+zitat, kurzkette.sperre, merge_sperre) (Worktree, Zweig worktree-agent-a11012199c2e3a0be).
 
 ## Nächste Schritte
-0. Uhr: Probe ra +5 cm verschiebt gemessene Kante nur 0–2 cm (Doku schleife-synthetik-realitaet „Uhr-Radius“) – klären, welcher Generator-Körper den Uhr-Außenrand bildet (Agent, Skill bauteil-runde).
-1. Kantenwahl GEMERGT (81176f3f3); Agent „Fotowahl-Altbestand“ läuft (Auftrag .claude/auftraege/fotowahl_altbestand.md). Nächster freier Platz: Agent „foto_suche nutzt bauart_kanten“
-   (Durchfahrt, Ausladung) – Auftrag fertig in `.claude/auftraege/foto_suche_bauart.md`. Job rcpark-rr-uhr_ra (Uhr vektor/ra, Log …/rueckrechnung_0312/logs/kette_uhr_ra.log) auswerten.
-2. Nach Merge Kantenwahl: echter Messlauf Rückrechnung/foto_suche am Schwabentor (5 Parameter, Ziel 5/5; Skript /media/oem/rcdaten/tmp/rueckrechnung_0312/kette_start.sh mit WT=/home/oem/git/rc-park).
-3. Stufe foto_suche baut Maße in die Massliste (nicht nur audit) → Kettenlauf → BAUWEISE + neben_*.jpg vs bestand/ (Bild zuerst, Nutzer schicken).
-4. Ausladung: Fotowahl braucht Schrägsichten (beide Kanten trianguliert); ggf. Fotoauftrag an den Nutzer (Skill foto-vor-ort).
-5. RCPARK_VERKUERZUNG Standard „an“ (in beiden Messungen nicht schlechter) – mit Schnelltest; GPU-Hebel weiter; Synthetik-Lücken (Ziffernrelief, Dachform, Ortsteindicke, Schatten).
+1. Bei JOB_ENDE Lauf A: `/lauf-auswerten /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-1204b.log`; Bilder schicken; v3_vergleich laufen lassen.
+2. Lauf B gleicher Code: `export RCPARK_RUECKSCHRITT_GEDULDET='TOR63,TOR71,TOR72|Nutzer 04.12.2026 14:05 (Rueckfrage Lauf A): "Dulden, Lauf A starten" ...'` dann job_start wie Lauf A mit zusätzlich `RCPARK_STUFEN_CACHE=1 RCPARK_STUFEN_PARALLEL=1 RCPARK_BAU_CACHE=1` (env an job_start UND Kette), Log kette-schwabentor-1204c.log; danach `python3 -I tools/lauf_bitgleich.py` A gegen B → bei bitgleich Beschleuniger Standard an.
+3. Nach Lauf B: Merges per 3d-agent-abnahme/3d-zweig-einpflegen: GPU-Agent (a6920026), M1, M5, BAUWEISE-Lücken – je Schnelltest + Kurzkette.
+4. Danach M2 (Kette ruft M1, ERGEBNIS ungekürzt, kein_durchlass ohne [:20]), M3 + gespeicherter Workflow `.claude/workflows/nach-dem-lauf.js` (liest audit/rot_inventar.json, je Klasse ohne Entscheidung lesender Prüfagent mit Fotos), M4 (Fehlalarme je Tor reparieren, z. B. Stufigkeit 0,0→0,0), M6 Hook-Vorschläge an Nutzer.
+5. M7 V3-Ablösung als eigener Plan (hand_vergleich hängt an ~30 tools; Archiv = Feld 'archiviert', kein Umzug).
+6. Agent für KET73 (konvergenz OOM durch set_per_process_memory_fraction), danach Mauerwerk BL4 + TOR71/72.
+7. stand_20261201_221443 löschen (Nutzer „Ja" liegt vor), sobald kein Agent ihn mehr braucht (Ursache-Agent ist fertig → jetzt möglich, vorher Verweise prüfen).
 
 ## Entscheidungen des Nutzers
-- ✓ Methodenwechsel (3 Regeln); ✓ torch im Generator; ✓ alles auf GPU; ✓ Worktrees gelöscht (12 + 6 Ordner); ✓ Mindestwand raus; Power-Cap 115.
-- ? Ortsteine-Agent wurde gestoppt – nicht ohne Nachfrage neu starten.
+- ✓ TOR63/TOR71/TOR72 für Lauf A (und B) dulden, Zitat 14:05 „Dulden, Lauf A starten"; Befunde bleiben offen.
+- ✓ Schlanker Workflow; ✓ gespeicherten Workflow nach-dem-Lauf bauen; ✓ V3 als Maßstab weg „sobald es geht"; ✓ Erledigtes weg (Archiv, nicht löschen).
+- ✓ Bestand-Zone balkenkopf_f03 streichen? → OFFEN ? (TOR60 widerlegt, Nutzer-Ja nötig).
+- ? Agentengrenze für reine Code-Agenten anheben (Wächter max 3, Frage gestellt, keine Antwort).
+- ? Hooks: rueckschritt_waechter in git + richtige Logordner, job_fehler_waechter eintragen, agenten_waechter zählt Workflow-Agenten weiter (U13) – nur Vorschlag, Nutzer entscheidet.
 
 ## Fehler und Lehren dieser Sitzung
-- Fotowahl war 3 Wochen „die Methode“, aber als 10 Einzelfunktionen verstreut, Rückrechnung ohne – Ursache: je Befund ein Agent, Speziallösung an seiner Stelle.
-  Lehre „Eine Entscheidung = eine Funktion“ → Doku/projekt/pipeline.md Gilt + Wächter test_eine_fotowahl.
-- Rückrechnung-Ursache vorschnell „Mauerfugen“ genannt; Bilder zeigten Doppelkante/Startlage/Unschärfe → erst Bilder (schleife-synthetik-realitaet.md).
-- Zeitersparnis Kette nur ~5 %, groß nur bei Synthetik (5–6×) – nicht als „gigantisch“ verkaufen.
-- Fotowahl schrumpfte Fotosätze (8→6, Nullniveau-Zonen weg) → Vorrat 2× + auffüllen.
+- Rote Tor-Meldungen (FREIRAUM vorbau_f00 seit 1130d, rund_x2y23z1 seit 1129a) nie Befund → Plan rote_meldungen_plan.md; Methodik-Zeile folgt mit M1.
+- Hand-Abweichungskarte hatte Rot/Blau vertauscht → nur getestetes Werkzeug (Doku/projekt/pipeline/methodik.md 04.12.).
+- Ich habe 3x gemergt trotz FREIRAUM rot (merge_sperre nicht aufgerufen) → M5/M6.
+- schwellen_beleg-FEHLER erst nach dem Commit gesehen (Befehlskette ohne Abbruch) → Konstante korrigiert 767e4f9e2.
+- Uncommittete tools-Datei machte Kurzkette rot; Duldungs-Variable muss an job_start UND Kette.
+- Antwort einmal versehentlich auf Englisch.
 
 ## Wichtige Pfade und Befehle
-- Prüfsatz-Auswertung: siehe „Läuft gerade“. Foto-Suche echt: /media/oem/rcdaten/tmp/foto_suche_0312/echt2/foto_suche.json + fs_*.jpg; synth: …/foto_suche_0312/synth.log.
-- Merge im Hauptbaum: erzeugte Indexdateien (modelle/INDEX.md, modelle/inhalt/*) vorher nach scratchpad kopieren + `git checkout --`, nach Merge `python3 tools/baum_erzeugen.py`.
-- Doku-Ast Doku/projekt/kanten-messen.md ist am Budget 110 Zeilen → älteste Versucht-Zeile nach kanten-messen/versucht_aelter.md.
+- Workflow-Journal Forensik: ~/.claude/projects/-home-oem-git-rc-park/8ddd23da-955f-438c-9903-c17c9d3d7bd6/subagents/workflows/wf_6d4529aa-a4f/journal.jsonl
+- V3-Vergleich Bilder: /media/oem/rcdaten/tmp/v3vergleich_1204/werkzeug/diff_*.jpg; 3D-Seite Quelle /tmp/claude-29999/s/545832583659/scratchpad/v3vergleich/
+- GPU-Agent Belege /media/oem/rcdaten/tmp/gpu_stufen_0412/aus/; Turbo-Messskript turbo_mess.sh (nicht gelaufen, nach Ketten)
+- Rot-Sammler-Erstentwurf (verworfen): /tmp/claude-29999/s/545832583659/scratchpad/rote_zeilen_entwurf.py
+
+## Offene Zweige
+- worktree-agent-a692002635e4cd0a0 GPU-Stufen (fertig, Merge nach Lauf B), worktree-agent-ac2542029a9731397 BAUWEISE-Lücken (läuft), worktree-agent-a4bb6e04beb3476f5 M1 (läuft), worktree-agent-a11012199c2e3a0be M5 (läuft). zweige_inventur rc 3 vor Sicherung, ac254202 nach origin gepusht.
 
 ## Vorsicht
-- Max 2 Agenten + 1 Kette (beide Plätze belegt); RAM 15 GB; VRAM-Summe ≤ 7000 MiB. Nur eigene RunPod-Pods (keiner läuft).
-- Hauptbaum hat ~177 fremde uncommittete Änderungen – nie mitcommitten, nie stashen, nie git add -A.
-- Nicht anfassen, solange Agenten laufen: tools/kante_signiert.py, kante_gpu.py, foto_suche.py, bauteile.py (Kantenwahl); putz_wandbild/quader_raster/gpu_gauss (GPU-Generator).
+- KEIN Merge nach main, solange Lauf A läuft und zwischen Lauf A und B (Bitgleich-Vergleich).
+- Keine Commits unter tools/ uncommittet liegen lassen (Kurzkette/Kette rot).
+- Verdeckte Abnahmeliste nie an Agenten; Nutzerhinweise nur dort.
+- Agenten-Wächter max 3; Hooks/settings nur der Nutzer.
