@@ -9,6 +9,7 @@ Anrede "mein grosser Meister", Fehlerliste vor Lob, Bild vor Zahl, Realitaets-%.
 ## 1. Bild zuerst (HART, Bestand-Regel)
 - `audit/neben_details.jpg`, `audit/seiten.jpg`, die `neben_detail_*` der roten Zonen ansehen; daneben `modelle/<obj>/bestand/neben_details__*.jpg` (neuestes).
 - Pruefen, dass die Bilder AUS DIESEM LAUF sind (`stat` Zeit >= Laufstart). Beide per SendUserFile schicken, erst dann Zahlen.
+- **1b V3-Vergleich (Nutzer 04.12. "selber sehen"):** `tools/py tools/v3_vergleich.py --bezug modelle/stl/schwab_v3_1-87.stl --kette modelle/stl/<obj>_1-87.stl --wolke /media/oem/scan/rc-park_daten/<obj>/wolke_anzeige/punkte_modell_<obj>.npy --aus <lauf-audit>/v3_vergleich` -> `diff_<seite>.jpg` ansehen + schicken; Zeilen WOLKENPASSUNG / V3-ABWEICHUNG gegen Vorlauf: neue Flecken = Befund (quelle abweichungsfinder). V3 ist nicht Wahrheit - Fotos entscheiden.
 - Wurde waehrend des Laufs nach main gemergt (`git log --merges --since=<Laufstart>`)? -> im Bericht "gemischter Codestand" nennen.
 
 ## 2. Zahlen
