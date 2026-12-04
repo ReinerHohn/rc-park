@@ -1,4 +1,4 @@
-# Werkzeuge: test (425)
+# Werkzeuge: test (426)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -214,6 +214,7 @@
 - `tools/test_leistung_messen.py` [-] test_leistung_messen.py - Kurztest fuer tools/leistung_messen.py (22.11.2026): synthetische numpy-Schleife (~1 s, ~120 MB, 1-2 Threads), Sweep mit Platzhalter, Auswertung 'kleinste
 - `tools/test_linien_bauteile.py` [gen] test_linien_bauteile.py - fester synthetischer Test fuer tools/linien_bauteile.py + bauteile.linien_aus_json (24.11.2026), < 30 s, nur CPU. Verwandt: tools/test_sohlbank.py (gleich
 - `tools/test_linien_gedrehte_wand.py` [gen] test_linien_gedrehte_wand.py - Linien-Bauteile (Gesims/Band) auf einer GEDREHTEN gebauten Wand (29.11.2026, Grundkoerper aus Fotokanten R3, Runde 3).
+- `tools/test_linien_kappa_flach.py` [-] test_linien_kappa_flach.py - kappa SICHER flach ist eine Foto-Messung: keine Uebertragung einer fremden Ausladung (04.12.2026, BAUWEISE-Luecke Kette 1204a). Aufruf: python3 -I tool
 - `tools/test_linien_kappa_nachbar.py` [-] test_linien_kappa_nachbar.py - TOR45 (Kette 1201c gegen Bestand: "linie_gesims f00 Nord u +0.07 z 27.57 fehlt gegenueber Bestand"). Verwandt/Vorlaeufer: tools/test_linien_kappa_ueb
 - `tools/test_linien_kappa_uebertragen.py` [-] test_linien_kappa_uebertragen.py - kappa gegen Sweep + Uebertragung nie groesser als an der Quelle belegt (29.11.2026, Schwabentor Nord-"Balken" 0,75 m).
 - `tools/test_loch_gewaende.py` [seg] test_loch_gewaende.py - fester synthetischer Test fuer den Befund 'Oeffnungen und Fenster' aus Kettenlauf 1122o (23.11.2026), < 20 s, nur CPU.
