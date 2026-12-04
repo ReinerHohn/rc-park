@@ -525,12 +525,12 @@ def endmodell_tore(B, ZR, Z, D, log):
             notiz(B, name + "_urteil", rc_ != 1, hinweis=f"kein Bericht ({type(e).__name__} {e})"[:240], **({"fehler": f"{name} abgestuerzt (rc {rc_})"} if rc_ == 1 else {})); continue
         rot = [r if isinstance(r, str) else f"{r.get('datei')}#{r.get('nr')} {r.get('name')}: {r.get('grund')}" for r in J.get("rot") or []]
         streng = J.get("modus") == "streng"
-        for r_ in rot: print(("" if streng else "(melden) ") + name.upper() + " ROT: " + r_[:300], flush=True)
+        for r_ in rot: print(("" if streng else "(melden) ") + name.upper() + " ROT: " + r_, flush=True)
         for g_ in (J.get("groesse") or [])[:30]: print("(melden) " + name.upper() + " GROESSE: " + str(g_)[:300], flush=True)   # 29.11.2026: Richtung zu klein/zu gross (Feld, kein eigenes Tor)
-        notiz(B, name + "_urteil", not (rot and streng), modus=J.get("modus"), rot=[r_[:200] for r_ in rot[:30]], n_rot=len(rot),
+        notiz(B, name + "_urteil", not (rot and streng), modus=J.get("modus"), **(rot_voll(f"{name.upper()} ROT", rot) if streng else dict(rot=rot, n_rot=len(rot))),
+              **({"verschlechtert": list(J["verschlechtert"])} if J.get("verschlechtert") else {}),      # 04.12.2026 M2: BESTAND-Zeile nennt Endmodell-Rueckschritte
               **({"groesse": [str(g_)[:200] for g_ in J["groesse"][:30]], "naechste_teilbau": (J.get("naechste_teilbau") or [])[:40]} if J.get("groesse") else {}),
-              **({"fehler": f"{len(rot)} rot: " + "; ".join(rot)[:400]} if rot and streng else {}),
-              hinweis=(f"MELDEN (nicht Kette kippend): {len(rot)} rot - Bericht audit/{bericht}; Umschalten auf streng nur nach Nutzerfreigabe" if rot and not streng else ""))
+              hinweis=(f"ROT (melden), nicht Kette kippend: {len(rot)} rot - Bericht audit/{bericht}; Umschalten auf streng nur nach Nutzerfreigabe" if rot and not streng else ""))
 
 
 def bauweise_stufe(B, ZR, Z, log, voll):
@@ -596,7 +596,42 @@ def bauteile_zeile(hand, bestand_rs, B, n_start):
     if bestand_rs: t += " - BESTAND: RUECKSCHRITT"
     elif bt: t += f" - BESTAND: {bt[-1].get('urteil') or 'ok'}"
     else: t += " - BESTAND: nicht gemessen"
+    em = [x for e in B.get("schritte", [])[n_start:] for x in (e.get("verschlechtert") or [])]     # 04.12.2026 M2 (1204a: 'BESTAND: kein Rueckschritt' trotz 4 Endmodell-Rueckschritten)
+    if em: t += f" - BESTAND ENDMODELL-RUECKSCHRITT ({len(em)}): " + "; ".join(map(str, em))
     return t
+
+
+def rot_voll(kopf, rot):
+    """04.12.2026 M2 (Plan rote Meldungen U5): rote Liste eines Tors UNGEKUERZT fuer notiz -> dict(rot, n_rot[, fehler]). Bis 04.12. rot[:12] / Fehlertext [:400]:
+    1201h/1204a fehlten 2 von 14 FREIRAUM-Stellen (vorbau_f00) im Bericht. Volle Liste steht im Bericht (Feld rot) und im Tor-JSON."""
+    rot = list(rot or [])
+    return dict(rot=rot, n_rot=len(rot), **({"fehler": f"{kopf}: " + "; ".join(map(str, rot))} if rot else {}))
+
+
+def ergebnis_rot_zeilen(B, n_start, rot):
+    """04.12.2026 M2: Zeilen unter ERGEBNIS DES LAUFS - je rote Stufe der VOLLE Fehlertext (bis 04.12. [:200]: FREIRAUM nannte 2 von 14 Stellen), je Stufe im
+    Modus 'melden' mit roter Liste 'ROT (melden)' + Anzahl + Ort der vollen Liste (die Stellen selbst stehen unter ROT-INVENTAR und als '(melden) X ROT:'-Zeilen)."""
+    Z_ = [f"    {e['stufe']}: {e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', '')}" for e in rot]
+    for e in B.get("schritte", [])[n_start:]:
+        if e.get("ok") is not False and isinstance(e.get("rot"), list) and e["rot"]:
+            Z_.append(f"    {e['stufe']}: ROT (melden) {e.get('n_rot') or len(e['rot'])} rot - volle Liste: Bericht {B.get('_pfad')} Stufe {e['stufe']} Feld rot")
+    return Z_
+
+
+def rot_inventar_stufe(B, ziel, Z, D, notiz, nur_lesen=False, **kw):
+    """04.12.2026 M2: ROT-SAMMLER (tools/rot_inventar.py, Plan M1) am Ende JEDES Laufs, nach allen Toren, vor dem ERGEBNIS-Block -> audit/rot_inventar.json
+    (ohne audit-Ordner: <daten>/rot_inventar.json), B['rot_inventar'], -> Zeilen ['ROT-INVENTAR: ...', 'OHNE ENTSCHEIDUNG ...' je Eintrag UNGEKUERZT].
+    nur_lesen (Teilbau/Teillauf/Abbruch): Gedaechtnis der vollen Laeufe nur lesen (sonst verstellt ein Teil-/Abbruchlauf deren Vorlauf/Alter). Fehler = rote Notiz + Zeile 'ROT-INVENTAR FEHLER: ...', die Kette laeuft weiter.
+    Schreibt nie unter tools/ - die Befundliste traegt nur die Hauptsitzung/der Workflow nach dem Lauf ein. kw: daten/befunde/log (Tests)."""
+    try:
+        import rot_inventar as RI
+        A_ = os.path.join(Z, "audit"); aus = os.path.join(A_ if os.path.isdir(A_) else D, "rot_inventar.json")
+        R = RI.inventar(ziel, audit=A_, bericht=B["_pfad"], gedaechtnis="lesen" if nur_lesen else True, **kw); RI._schreiben(aus, R)
+        B["rot_inventar"] = dict(zeile=R["zeile"], json=aus, lauf=R["lauf"], n_rot=R["n_rot"], n_ohne_entscheidung=R["n_ohne_entscheidung"], n_zustandswechsel=R["n_zustandswechsel"])
+        return [f"{R['zeile']} (Liste: {aus})"] + [RI.zeile_eintrag(e) for e in R["eintraege"] if not e["entschieden"]]
+    except Exception as e:
+        z_ = f"ROT-INVENTAR FEHLER: {type(e).__name__}: {e} (tools/rot_inventar.py; rote Meldungen dieses Laufs NICHT gesammelt)"
+        B["rot_inventar"] = dict(zeile=z_); print(z_, flush=True); notiz(B, "rot_inventar", False, fehler=z_); return [z_]
 
 
 def verlauf_bauteile(z, hand, bestand_rs, B, n_start, rc):
@@ -934,6 +969,7 @@ def main():
             except Exception as e: B["bauweise_zeile"] = f"BAUWEISE NICHT GEPRUEFT ({type(e).__name__} {e})"[:240]; notiz(B, "bauweise_ergebnis", False, fehler=B["bauweise_zeile"])
         try: __import__("kein_durchlass").markieren(B, n_start, notiz)      # 30.11.2026 KEIN DURCHLASS (Irrfahrt-Bericht 2 E): konflikt/nicht geprueft/uebersprungen/... bei ok=True -> ROT
         except Exception as e: B["durchlass_zeile"] = f"KEIN DURCHLASS NICHT GEPRUEFT ({type(e).__name__} {e})"[:200]; notiz(B, "kein_durchlass", False, fehler=B["durchlass_zeile"])
+        B.pop("rot_inventar", None); _ri_zeilen = rot_inventar_stufe(B, a.ziel, Z, D, notiz, nur_lesen=bool(TEILLAUF or _TB or abbruch))   # 04.12.2026 M2: ROT-SAMMLER nach allen Toren (Gedaechtnis nur aus vollen Laeufen)
         ohne_u = [e["stufe"] for e in B["schritte"][n_start:] if e.get("ohne_urteil")]   # 25.11.2026: 'OHNE URTEIL' zaehlt nicht rot, steht aber in der Ergebniszeile
         rot = [e for e in B["schritte"][n_start:] if e.get("ok") is False]      # 16.11.2026: die Kette endete IMMER mit rc 0 - auch mit abgestuerzten Stufen
         rc = rc or (4 if rot else 0)
@@ -944,9 +980,9 @@ def main():
               + ("".join(" - BESTAND RUECKSCHRITT: " + r_ for r_ in _BESTAND_RS)) + ("".join(" - STUFIGKEIT ROT: " + r_ for r_ in _STUFIG_RS)) + bauteile_zeile(_HAND, _BESTAND_RS, B, n_start)
               + (f" - {B['schwellen_zeile']}" if B.get("schwellen_zeile") else "") + (f" - {B['sicht_zeile']}" if B.get("sicht_zeile") else "")
               + (f" - {B['massstab_zeile']}" if B.get("massstab_zeile") else "") + (f" - {B['bauweise_zeile']}" if B.get("bauweise_zeile") else "") + (f" - {B['durchlass_zeile']}" if B.get("durchlass_zeile") else "")
-              + (f" - {B['konvergenz_zeile']['zeile']}" if (B.get("konvergenz_zeile") or {}).get("ab") == n_start else ""), flush=True)   # 25.11.2026: nur die Zeile DIESES Laufs
+              + (f" - {B['konvergenz_zeile']['zeile']}" if (B.get("konvergenz_zeile") or {}).get("ab") == n_start else "") + f" - {(B.get('rot_inventar') or {}).get('zeile')}", flush=True)   # 25.11.2026: nur die Zeile DIESES Laufs
         if not TEILLAUF and not _TB and not abbruch and os.path.isdir(os.path.join(Z, "audit")): verlauf_bauteile(Z, _HAND, _BESTAND_RS, B, n_start, rc)      # nie einen Objektordner anlegen
-        for e in rot: print(f"    {e['stufe']}: {str(e.get('fehler') or ' | '.join(e.get('ende', [])) or e.get('hinweis', ''))[:200]}", flush=True)
+        for z_ in ergebnis_rot_zeilen(B, n_start, rot) + _ri_zeilen: print(z_, flush=True)      # 04.12.2026 M2: nichts Rotes gekuerzt
         cs_ = B.get("code_stand") or {}; print(f"CODESTAND DES LAUFS: {cs_.get('zweig') or ('DETACHED' if cs_.get('detached') else '?')} @{str(cs_.get('head') or 'kein git')[:9]} in {cs_.get('wurzel', ROOT)}" + (" - UEBERSTIMMT: " + "; ".join(cs_.get("sperre") or [])[:200] if cs_.get("ueberstimmt") else ""), flush=True)
         print("GESAMTKETTE_TEILBAU_ENDE" if _TB else "GESAMTKETTE_TEILLAUF_ENDE" if TEILLAUF else "GESAMTKETTE_ENDE", bp, flush=True); return rc      # Teillauf: eigene Marke (Waechter/Skills suchen GESAMTKETTE_ENDE)
     _ABSCHLUSS[0] = abschluss
@@ -1802,8 +1838,8 @@ def main():
             if not KB_frisch(os.path.join(Z, "audit", "bestand_diff.json"), t_bd): raise FileNotFoundError("audit/bestand_diff.json nicht in diesem Lauf geschrieben")
             bd_ = json.load(open(os.path.join(Z, "audit", "bestand_diff.json"))); rot_bd = bd_.get("rot") or []
             if rot_bd and not _bt_laeuft: _BESTAND_RS.extend(r_ for r_ in rot_bd if r_ not in _BESTAND_RS)
-            notiz(B, "bestand_diff_ergebnis", not rot_bd or _bt_laeuft, zeile=bd_.get("zeile"), rot=rot_bd[:20], hinweis="ANSEHEN: audit/bestand_diff.json - Ursache steht in der Zeile 'schlechter als Bestand'",
-                  **({"fehler": (bd_.get("zeile") or "")[:400]} if rot_bd and not _bt_laeuft else {}))
+            notiz(B, "bestand_diff_ergebnis", not rot_bd or _bt_laeuft, zeile=bd_.get("zeile"), rot=rot_bd, hinweis="ANSEHEN: audit/bestand_diff.json - Ursache steht in der Zeile 'schlechter als Bestand'",
+                  **({"fehler": bd_.get("zeile") or "; ".join(rot_bd)} if rot_bd and not _bt_laeuft else {}))
         except Exception as e: notiz(B, "bestand_diff_ergebnis", False, fehler=f"BESTAND-DIFF NICHT GEMESSEN: {type(e).__name__} {e} (bestand_tor --nur_eingang rc {rc_bd})"[:300])
     if _tor_plan and not (set(_tor_plan) & set(_vorab)):               # Gruppe 'tor' an der alten Stelle von bestand_tor (Bedingungen/Befehle frisch wie im alten Weg)
         _f = {A_["name"]: A_ for A_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF) if A_["name"] in _tor_plan}
@@ -1827,9 +1863,9 @@ def main():
             if not KB_frisch(os.path.join(Z, "audit", "freiraum_tor.json"), t_fr): raise FileNotFoundError("audit/freiraum_tor.json nicht in diesem Lauf geschrieben")
             fr_ = json.load(open(os.path.join(Z, "audit", "freiraum_tor.json"))); rot_fr = fr_.get("rot") or []
             for r_ in rot_fr: print("FREIRAUM ROT: " + r_, flush=True)
-            notiz(B, "freiraum_tor_ergebnis", fr_.get("urteil") == "gruen", urteil=fr_.get("urteil"), rot=rot_fr[:12], bilder=fr_.get("bilder"), fehlvolumen=[(e_.get("mitte"), (e_.get("naechste_zone") or {}).get("zone")) for e_ in (fr_.get("fehlvolumen") or [])[:8]],
-                  hinweis="ANSEHEN: audit/freiraum_<bauteil>.jpg (rot = Kameras sehen hindurch); fehlvolumen = nur Meldung", **({"fehler": ("FREIRAUM ROT: " + "; ".join(rot_fr))[:400]} if rot_fr else
-                  {"fehler": "FREIRAUM KEIN URTEIL: " + str(fr_.get("kein_urteil"))[:300]} if fr_.get("urteil") != "gruen" else {}))
+            notiz(B, "freiraum_tor_ergebnis", fr_.get("urteil") == "gruen", urteil=fr_.get("urteil"), bilder=fr_.get("bilder"), fehlvolumen=[(e_.get("mitte"), (e_.get("naechste_zone") or {}).get("zone")) for e_ in (fr_.get("fehlvolumen") or [])[:8]],
+                  hinweis="ANSEHEN: audit/freiraum_<bauteil>.jpg (rot = Kameras sehen hindurch); fehlvolumen = nur Meldung", **(rot_voll("FREIRAUM ROT", rot_fr) if rot_fr else
+                  dict(rot=[], fehler="FREIRAUM KEIN URTEIL: " + str(fr_.get("kein_urteil"))) if fr_.get("urteil") != "gruen" else dict(rot=[])))
         except Exception as e: notiz(B, "freiraum_tor_ergebnis", False, fehler=f"FREIRAUM NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_fr})"[:300])
     # 25.11.2026 TAUSCHTEST-TOR (modelle/ERKENNTNISSE.md 'Zirkulaere Messung dreimal an einem Tag'; Nutzer: "Lerne generell - IN DER KETTE - nichts manuell"): jede
     # registrierte Messstufe, die ein Vormodell/Zwischenmodell derselben Kette oder ihre eigene Schwelle liest (tools/tauschtest.py MESS_STUFEN, Beleg Datei:Zeile), muss eine
@@ -1840,9 +1876,8 @@ def main():
         try:
             if not KB_frisch(os.path.join(Z, "audit", "tauschtest.json"), t_tt): raise FileNotFoundError("audit/tauschtest.json nicht in diesem Lauf geschrieben")
             tt_ = json.load(open(os.path.join(Z, "audit", "tauschtest.json")))
-            notiz(B, "tauschtest_ergebnis", not tt_.get("rot"), rot=(tt_.get("rot") or [])[:12], warnung=(tt_.get("warnung") or [])[:12], ohne_tauschtest=[o_["stufe"] for o_ in tt_.get("ohne_tauschtest") or []],
-                  hinweis="audit/tauschtest.json: rot = Messung haengt an Vormodell/Schwelle (oder Gegenprobe fehlt); ohne_tauschtest = Stufen, die eine Gegenprobe brauchen",
-                  **({"fehler": "TAUSCHTEST ROT: " + "; ".join(tt_["rot"])[:400]} if tt_.get("rot") else {}))
+            notiz(B, "tauschtest_ergebnis", not tt_.get("rot"), **rot_voll("TAUSCHTEST ROT", tt_.get("rot")), warnung=(tt_.get("warnung") or [])[:12], ohne_tauschtest=[o_["stufe"] for o_ in tt_.get("ohne_tauschtest") or []],
+                  hinweis="audit/tauschtest.json: rot = Messung haengt an Vormodell/Schwelle (oder Gegenprobe fehlt); ohne_tauschtest = Stufen, die eine Gegenprobe brauchen")
         except Exception as e: notiz(B, "tauschtest_ergebnis", False, fehler=f"TAUSCHTEST NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_tt})"[:300])
     # 25.11.2026 SCHWELLEN-TOR (Nutzer HART: "Beweise, dass alles automatisch." "Alle Masse aus Fotos."; tools/schwellen_beleg.py): jede NEUE feste Zahl im Modulkopf
     # von tools/*.py braucht Klasse A/B/C + Beleg (tools/schwellen_register.json); neue C-Schwelle (Wirkung auf die Gestalt) ohne Herleitung = ROT (Lauf rc 4).
@@ -1852,10 +1887,9 @@ def main():
         try:
             if not KB_frisch(os.path.join(Z, "audit", "schwellen_beleg.json"), t_sb): raise FileNotFoundError("audit/schwellen_beleg.json nicht in diesem Lauf geschrieben")
             sb_ = json.load(open(os.path.join(Z, "audit", "schwellen_beleg.json"))); B["schwellen_zeile"] = sb_.get("zeile")
-            notiz(B, "schwellen_beleg_ergebnis", not sb_.get("rot"), zeile=sb_.get("zeile"), rot=(sb_.get("rot") or [])[:12],
+            notiz(B, "schwellen_beleg_ergebnis", not sb_.get("rot"), zeile=sb_.get("zeile"), **rot_voll("SCHWELLEN ROT", sb_.get("rot")),
                   annahme=[f"{e_.get('datei')}: {e_.get('name')} {e_.get('quelle')}"[:160] for e_ in ((sb_.get("lauf") or {}).get("annahme") or [])[:12]],
-                  hinweis="audit/schwellen_beleg.json: neue feste Schwellen mit Klasse/Beleg; 'annahme' = Stufe nahm die feste Zahl statt der Herleitung",
-                  **({"fehler": "SCHWELLEN ROT: " + "; ".join(sb_["rot"])[:400]} if sb_.get("rot") else {}))
+                  hinweis="audit/schwellen_beleg.json: neue feste Schwellen mit Klasse/Beleg; 'annahme' = Stufe nahm die feste Zahl statt der Herleitung")
         except Exception as e: B["schwellen_zeile"] = None; notiz(B, "schwellen_beleg_ergebnis", False, fehler=f"SCHWELLEN-BELEG NICHT GEMESSEN: {type(e).__name__} {e} (rc {rc_sb})"[:300])
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and os.path.exists(gp_) and os.environ.get("OHNE_ENDMODELL_TOR") != "1":
         endmodell_tore(B, ZR, Z, D, log)                                 # 28.11.2026: Quellen-Waechter + Foto-F1 je Modellzone am FERTIGEN Modell (nach dem letzten Bau)

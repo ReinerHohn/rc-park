@@ -25,6 +25,8 @@ Aufruf: tauschtest.py <objekt.json> [--bericht gesamtkette_bericht.json --ab-sch
 rc 0 = kein Rot, 5 = TAUSCHTEST ROT (Zeilen 'TAUSCHTEST ROT: <stufe>/<groesse>: ...'), 1 = Absturz.
 """
 import sys, os, json, time, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import messwert as MW   # 04.12.2026 Klasse NaN: None/NaN/inf = NICHT GEMESSEN
 
 TOL_MIN = 0.05      # m - kleinste Toleranz (Kantentiefe streut 0,1-0,15 m je Punkt; Median ueber Hunderte Punkte ~ cm) - wie rund_aus_umriss ACHSE_TOL_MIN
 TOL_K = 3.0         # Toleranz = 3 x Fotohaelften-Streuung (wie rund_aus_umriss ACHSE_TOL_STREU)
@@ -43,16 +45,21 @@ def toleranz(streuung, tol_min=TOL_MIN, k=TOL_K):
 
 def gegenprobe(stufe, groesse, primaer, gegen, streuung=None, tol_min=TOL_MIN, k=TOL_K, einheit="m", quelle_tol=None):
     """Generischer Tauschtest einer Messgroesse. -> dict(stufe, groesse, status, primaer, toleranz, gegenproben{name: dict(wert, d, prueft_primaer, art, ausserhalb)}, gruende[])."""
-    tol = toleranz(streuung, tol_min, k); gp = {}; gr = []; rot = warn = False
-    if primaer is None:
-        return dict(stufe=stufe, groesse=groesse, status="NICHT GEMESSEN", primaer=None, toleranz=round(tol, 4), gegenproben={}, gruende=["Hauptwert fehlt"])
+    gr = []
+    if streuung is not None and MW.endlich(streuung) is None:          # 04.12.2026: max(tol_min, k x NaN) = tol_min still - jetzt mit Hinweis
+        gr.append(f"Streuung {MW.art(streuung)} -> Mindesttoleranz {tol_min} m"); streuung = None
+    tol = toleranz(streuung, tol_min, k); gp = {}; rot = warn = False
+    if MW.endlich(primaer) is None:                                     # 04.12.2026 Klasse NaN: NaN -> abs(d) > tol False -> frueher still 'gruen'
+        return dict(stufe=stufe, groesse=groesse, status="NICHT GEMESSEN", primaer=None, toleranz=round(tol, 4), gegenproben={},
+                    gruende=["Hauptwert fehlt" if primaer is None else f"NICHT GEMESSEN (Hauptwert {MW.art(primaer)})"] + gr)
     if not gegen:
         return dict(stufe=stufe, groesse=groesse, status="NICHT GEMESSEN", primaer=primaer, toleranz=round(tol, 4), gegenproben={}, gruende=["keine Gegenprobe gerechnet"])
     for n, G in gegen.items():
         G = G if isinstance(G, dict) else dict(wert=G)
         w = G.get("wert"); pp = bool(G.get("prueft_primaer", True)); e = dict(wert=w, prueft_primaer=pp, art=G.get("art", "eingabe"))
-        if w is None:
-            e.update(d=None, ausserhalb=None); gr.append(f"Gegenprobe '{n}' ohne Ergebnis" + (f" ({G['grund']})" if G.get("grund") else ""))
+        if MW.endlich(w) is None:                                       # None/NaN/inf: Abhaengigkeit nicht geprueft (NaN frueher still 'gruen')
+            e.update(wert=None, d=None, ausserhalb=None)
+            gr.append(f"Gegenprobe '{n}' ohne Ergebnis" + (f" ({G['grund']})" if G.get("grund") else "") if w is None else f"Gegenprobe '{n}' NICHT GEMESSEN (wert {MW.art(w)})")
             if pp: rot = True                                                    # die Abhaengigkeit von der Eingabe ist dann NICHT geprueft
             gp[n] = e; continue
         d = float(w) - float(primaer); aus = abs(d) > tol + 1e-9; e.update(d=round(d, 4), ausserhalb=aus); gp[n] = e

@@ -157,16 +157,36 @@ def messen(m, toleranz, geo=None, kacheln=None, nk=4, d_min=None, maske=False):
                 kacheln=dict(rahmen=[round(x, 4) for x in kacheln], stufig=st_k, ecken=ec_k))
 
 
-def _paar(alt, neu, k):
+def _zahl(x):
+    """Messwert oder None (None/NaN/inf/kein Zahlwert = UNGEMESSEN, nie still als 0 werten)."""
+    try: x = float(x)
+    except (TypeError, ValueError): return None
+    return x if np.isfinite(x) else None
+
+
+def _paar(alt, neu, k, min_d=0.0):
+    """Gepaarter Vergleich ueber die Kacheln. min_d = kleinster RELEVANTER Unterschied (Mindest-Effekt): ohne ihn ist bei Kacheln, die fast alle exakt 0 sind,
+    der Standardfehler ~0 und jedes Splitterdreieck 'signifikant' (Lauf 1204a spitze/laterne 'stufig 0.0->0.0 %' rot)."""
+    alt = [_zahl(a) for a in alt]; neu = [_zahl(b) for b in neu]
     ff = [i for i, (a, b) in enumerate(zip(alt, neu)) if a is not None and b is not None]
     if len(ff) < 3: return None
     d = np.array([neu[i] - alt[i] for i in ff]); av = np.array([alt[i] for i in ff]); m_ = float(d.mean())
     se = float(d.std(ddof=1) / np.sqrt(len(d))); nr = k * float(av.std(ddof=1) / np.sqrt(len(av)))
-    return dict(d=round(m_, 5), se=round(se, 5), nullrauschen=round(nr, 5), n=len(ff), stufiger=bool(m_ > k * se + 1e-9 and m_ > nr + 1e-12))
+    return dict(d=round(m_, 5), se=round(se, 5), nullrauschen=round(nr, 5), min_d=round(float(min_d), 7), n=len(ff),
+                stufiger=bool(m_ > k * se + 1e-9 and m_ > nr + 1e-12 and m_ > min_d))
+
+
+def _proz(x):
+    """Anteil als Prozent mit genug Stellen, dass ein Unterschied nie als '0.0->0.0' erscheint."""
+    p = 100.0 * x
+    return f"{p:.1f}" if abs(p) >= 0.1 or p == 0 else f"{p:.2g}"
 
 
 def urteil(best, neu, k=2.0):
-    """REINE Urteilslogik (testbar). best/neu = {zone: messen()-dict} (best darf fehlen/leer sein). -> dict(zonen={zone: {...}}, rot=[...])."""
+    """REINE Urteilslogik (testbar). best/neu = {zone: messen()-dict} (best darf fehlen/leer sein). -> dict(zonen={zone: {...}}, rot=[...]).
+    MINDEST-EFFEKT (M4, 04.12.2026): stufig zaehlt erst, wenn die stufige FLAECHE mindestens eine Zelle W x W erreicht (W = schmal_m, dieselbe Groesse, mit der
+    messen() 'schmal' = weder von den Fotos aufgeloest noch als Absicht druckbar definiert) - kleiner ist sie weder im Foto sichtbar noch druckbar.
+    UNGEMESSEN (stufig_anteil None/NaN, Flaeche/Schmalmass fehlt) -> '<zone> NICHT GEMESSEN ...' rot, nie still gruen."""
     erg, rot = {}, []
     for z in sorted(set(neu) | set(best or {})):
         N_, B_ = neu.get(z), (best or {}).get(z); e = dict()
@@ -175,24 +195,33 @@ def urteil(best, neu, k=2.0):
         e.update(dreiecke=N_["dreiecke"], stufig=N_["stufig_anteil"], schraeg=N_["schraeg_anteil"], ecken_je_m=N_["ecken_je_m"], zelle_flanke_m=N_["zelle_flanke_m"],
                  zelle_kontur_m=N_["zelle_kontur_m"], toleranz_m=N_["toleranz_m"])
         gruende = []
-        sk = [x for x in N_["kacheln"]["stufig"] if x is not None]
+        st_n, fl_n, W = _zahl(N_.get("stufig_anteil")), _zahl(N_.get("flaeche_m2")), _zahl(N_.get("schmal_m"))
+        fehlt = [n for n, v in (("stufig_anteil", st_n), ("flaeche_m2", fl_n), ("schmal_m", W)) if v is None or (n != "stufig_anteil" and v <= 0)]
+        if fehlt:
+            g = f"NICHT GEMESSEN ({', '.join(fehlt)} fehlt/NaN)"
+            e.update(urteil="ROT", gruende=[g], foto=None, bestand=None); erg[z] = e; rot.append(f"{z} {g}"); continue
+        a_min = W * W; a_st = st_n * fl_n                                   # m2: Mindest-Effekt und stufige Flaeche
+        e.update(stufig_flaeche_m2=round(a_st, 6), mindest_flaeche_m2=round(a_min, 6))
+        sk = [x for x in (_zahl(v) for v in N_["kacheln"]["stufig"]) if x is not None]
         if len(sk) >= 3:
             m_ = float(np.mean(sk)); se = float(np.std(sk, ddof=1) / np.sqrt(len(sk)))
-            e["foto"] = dict(mittel=round(m_, 5), se=round(se, 5), n=len(sk), stufiger=bool(m_ > k * se + 1e-9))
-            art = "" if not N_.get("zelle_flanke_m") else (" verrauscht" if N_["zelle_flanke_m"] < N_["toleranz_m"] else " verpixelt")
-            if e["foto"]["stufiger"]: gruende.append(f"STUFIGER ALS FOTOTOLERANZ{art} ({100 * N_['stufig_anteil']:.1f} % Flaeche in wiederholten Zellflanken, Breite {100 * (N_.get('zelle_flanke_m') or 0):.1f} cm, Fototoleranz {100 * N_['toleranz_m']:.1f} cm)")
+            e["foto"] = dict(mittel=round(m_, 5), se=round(se, 5), n=len(sk), stufiger=bool(m_ > k * se + 1e-9 and a_st > a_min))
+            fb = _zahl(N_.get("zelle_flanke_m"))
+            art = "" if not fb else (" verrauscht" if fb < N_["toleranz_m"] else " verpixelt")
+            if e["foto"]["stufiger"]: gruende.append(f"STUFIGER ALS FOTOTOLERANZ{art} ({_proz(st_n)} % = {1e4 * a_st:.0f} cm2 Flaeche in wiederholten Zellflanken > Zelle W^2 {1e4 * a_min:.0f} cm2, Breite {1000 * (fb or 0):.1f} mm, Fototoleranz {100 * N_['toleranz_m']:.1f} cm)")
         else: e["foto"] = dict(n=len(sk), stufiger=False, grund="< 3 Kacheln")
         if B_:
+            st_b = _zahl(B_.get("stufig_anteil"))
             e.update(bestand_dreiecke=B_["dreiecke"], bestand_stufig=B_["stufig_anteil"], bestand_ecken_je_m=B_["ecken_je_m"])
-            ps = _paar(B_["kacheln"]["stufig"], N_["kacheln"]["stufig"], k); pe_ = _paar(B_["kacheln"]["ecken"], N_["kacheln"]["ecken"], k)
+            ps = _paar(B_["kacheln"]["stufig"], N_["kacheln"]["stufig"], k, min_d=a_min / fl_n); pe_ = _paar(B_["kacheln"]["ecken"], N_["kacheln"]["ecken"], k)
             e["bestand"] = dict(stufig=ps, ecken=pe_)
-            if ps and ps["stufiger"]: gruende.append(f"STUFIGER ALS BESTAND stufig {100 * B_['stufig_anteil']:.1f}->{100 * N_['stufig_anteil']:.1f} %")
+            if ps and ps["stufiger"]: gruende.append(f"STUFIGER ALS BESTAND stufig {_proz(st_b or 0.0)}->{_proz(st_n)} % (Kachelmittel +{1e4 * ps['d'] * fl_n:.0f} cm2 > Zelle W^2 {1e4 * a_min:.0f} cm2)")
             if pe_ and pe_["stufiger"]: gruende.append(f"STUFIGER ALS BESTAND Ecken/m {B_['ecken_je_m']:.1f}->{N_['ecken_je_m']:.1f}")
         else: e["bestand"] = None
         e["urteil"] = "ROT" if gruende else "gruen"; e["gruende"] = gruende; erg[z] = e
         rot += [f"{z} {g}" for g in gruende]
-    gemessen = [z for z, e in erg.items() if "stufig" in e]
-    if not gemessen: rot.append("NICHT GEMESSEN (keine Zone mit Netz)")
+    gemessen = [z for z, e in erg.items() if e.get("foto") is not None]
+    if not gemessen and not rot: rot.append("NICHT GEMESSEN (keine Zone mit Netz)")
     return dict(zonen=erg, rot=rot, gemessen=len(gemessen))
 
 
@@ -250,10 +279,12 @@ def zeilen(U):
     out = []
     for z, e in sorted(U["zonen"].items()):
         if "stufig" not in e: out.append(f"  {z}: {e.get('urteil')} - {e.get('grund', '')}"); continue
-        s = (f"  {z}: {e['urteil']} - {e['dreiecke']} Dreiecke, {100 * e['stufig']:.1f} % stufig (schraeg {100 * e['schraeg']:.1f} %), {e['ecken_je_m']:.1f} Ecken/m, "
-             + ("Flankenbreite -" if e["zelle_flanke_m"] is None else f"Flankenbreite {100 * e['zelle_flanke_m']:.1f} cm")
+        if e.get("foto") is None: out.append(f"  {z}: {e['urteil']} - " + "; ".join(e.get("gruende") or [])); continue      # NICHT GEMESSEN
+        s = (f"  {z}: {e['urteil']} - {e['dreiecke']} Dreiecke, {_proz(e['stufig'])} % stufig = {1e4 * e['stufig_flaeche_m2']:.0f} cm2 (Zelle W^2 {1e4 * e['mindest_flaeche_m2']:.0f} cm2, "
+             + f"schraeg {_proz(e['schraeg'])} %), {e['ecken_je_m']:.1f} Ecken/m, "
+             + ("Flankenbreite -" if e["zelle_flanke_m"] is None else f"Flankenbreite {1000 * e['zelle_flanke_m']:.1f} mm")
              + f" gegen Fototoleranz {100 * e['toleranz_m']:.1f} cm")
-        if e.get("bestand_dreiecke") is not None: s += f"; Bestand {e['bestand_dreiecke']} Dreiecke, {100 * e['bestand_stufig']:.1f} % stufig, {e['bestand_ecken_je_m']:.1f} Ecken/m"
+        if e.get("bestand_dreiecke") is not None: s += f"; Bestand {e['bestand_dreiecke']} Dreiecke, {_proz(_zahl(e['bestand_stufig']) or 0.0)} % stufig, {e['bestand_ecken_je_m']:.1f} Ecken/m"
         if e["gruende"]: s += " -> " + "; ".join(e["gruende"])
         out.append(s)
     return out

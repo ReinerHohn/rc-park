@@ -22,6 +22,19 @@ def _torch():
 def geraet():
     return "cuda" if _torch() else "cpu"
 
+
+def frei_vram(torch=None):
+    """Freier GPU-Speicher (Byte), den DIESER Prozess noch belegen darf: min(frei auf der Karte, eigener Deckel - eigener Belegt).
+    Deckel = torch.cuda.set_per_process_memory_fraction (foto_diff_batch, teil_fotoform: Job-Buchung); ohne Deckel (Anteil 1,0) = Karte frei wie bisher.
+    04.12.2026 (Befund KET73, Kette 1204a konvergenz): Block nach mem_get_info (Karte 5,0 GiB frei) bei Deckel 2200 MiB und 2 Faeden ->
+    10 von 20 Fotos 'CUDA out of memory, Tried to allocate 32 MiB'. Blockgroesse aendert das Ergebnis nicht (amin reihenfolgefrei, test_raster_block 10.11.)."""
+    torch = torch or _torch(); c = torch.cuda
+    karte, gesamt = c.mem_get_info()
+    try: anteil = float(c.get_per_process_memory_fraction(0))
+    except Exception: anteil = 1.0                                                   # aeltere torch-Versionen ohne Abfrage
+    if anteil >= 1.0: return int(karte)
+    return int(max(0, min(karte, anteil * gesamt - c.memory_allocated(0))))
+
 class Szene:
     """Punktwolke EINMAL auf die GPU laden und dort halten. Lohnt, sobald dieselben Punkte mehrfach projiziert werden
     (Optimierung, Lagesuche, mehrere Hoehen/Fotos). Einmal-Projektionen sind auf der CPU genauso schnell - der Transfer frisst den Gewinn."""
@@ -122,7 +135,7 @@ def dreiecke_rastern_alt(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False)
     if os.environ.get("RCPARK_RASTER_F32") == "1":
         u, v, z, fl2, Nc, x0, y0 = (q.float() for q in (u, v, z, fl2, Nc, x0, y0))
     if block is None:   # 10.11.: feste 1<<20 Paare -> 2612 Python-Durchlaeufe je Foto (32 s von ~50). Block nach freiem VRAM (~200 Byte je Paar, 25 %), 1<<20..1<<24.
-        block = int(min(1 << 24, max(1 << 20, 0.25 * torch.cuda.mem_get_info()[0] / 200)))   # amin-Reduktion ist reihenfolgefrei -> Ergebnis bitgleich
+        block = int(min(1 << 24, max(1 << 20, 0.25 * frei_vram(torch) / 200)))   # amin-Reduktion ist reihenfolgefrei -> Ergebnis bitgleich
     grenzen = [0]; summe = 0                                                                        # Dreiecks-Bloecke mit <= block Pixel-Paaren
     for i, c in enumerate(cnt.tolist()):
         if summe + c > block and i > grenzen[-1]: grenzen.append(i); summe = 0
@@ -270,7 +283,7 @@ def _raster_f32(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_tief
         tri_a = py_a = lo_a = len_a = torch.zeros(0, dtype=torch.int32, device="cuda")
     del tri_l, py_l, lo_l, len_l
     if block is None:
-        block = int(min(1 << 24, max(1 << 20, 0.25 * torch.cuda.mem_get_info()[0] / 200)))
+        block = int(min(1 << 24, max(1 << 20, 0.25 * frei_vram(torch) / 200)))
     cl = torch.cumsum(len_a.long(), 0); nz = len(len_a); grenzen = [0]
     if nz:
         tl = int(cl[-1]); g = block
@@ -421,7 +434,7 @@ def _raster_schnell(mm, R, t, f, cx, cy, W, H, block=None, als_torch=False, nur_
     if os.environ.get("RCPARK_RASTER_F32") == "1":
         u, v, z, fl2, Nc, x0, y0 = (None if q is None else q.float() for q in (u, v, z, fl2, Nc, x0, y0))
     if block is None:
-        block = int(min(1 << 24, max(1 << 20, 0.25 * torch.cuda.mem_get_info()[0] / 200)))
+        block = int(min(1 << 24, max(1 << 20, 0.25 * frei_vram(torch) / 200)))
     cl = torch.cumsum(len_a.long(), 0); nz = len(len_a); grenzen = [0]
     if nz:
         tl = int(cl[-1]); g = block
@@ -483,7 +496,7 @@ def hypso_lagen(P, stufen, lagen, radius=9.0, raster=1.0, N=60):
     if not T:
         return np.array([[hypso(P, z, *lg, radius, raster, N) for z in stufen] for lg in lagen], float)
     # Blockgroesse nach freiem GPU-Speicher: je Lage und Punkt fallen ~40 Byte an (x, y, ix, iy, Maske, flache Indizes).
-    frei = T.cuda.mem_get_info()[0]; proLage = len(P) * 40
+    frei = frei_vram(T); proLage = len(P) * 40
     blk = max(1, min(L, int(0.5 * frei / max(proLage, 1))))
     if blk < L:
         return np.concatenate([hypso_lagen(P, stufen, lagen[i:i + blk], radius, raster, N) for i in range(0, L, blk)], 0)

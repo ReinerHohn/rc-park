@@ -80,9 +80,15 @@ def main():
         P_ = np.stack([X, Y, Zw], -1).reshape(-1, 3); rang = []
         if a.foto == "auto":                                              # bestes vertrauenswuerdiges Foto fuer DIESES Feld: sichtbare Flaeche / Meter je Pixel (Verdeckung gegen das Modell)
             G_ = P_.reshape(U.shape + (3,))[::25, ::25].reshape(-1, 3); Pm_ = G_.mean(0); kand = []
+            # 04.12.2026 LAUFZEIT (Profil fassaden_kette 03.12.: glob je K-Datei ueber den ganzen Fotoordner = 20 M Verzeichniseintraege, ~20 s je Lauf):
+            # Ordner EINMAL lesen; "gibt es <foto>.*" = Praefixmenge (gleiche Antwort wie glob ohne Musterzeichen im Namen, sonst glob wie bisher).
+            fd_ = os.path.join(root_, obj_["fotos_dir"]); pf_ = set()
+            for f_ in (os.listdir(fd_) if os.path.isdir(fd_) else []):
+                if not f_.startswith("."): pf_.update(f_[:i_] for i_ in range(1, len(f_)) if f_[i_] == ".")
+            foto_da = lambda n_: (n_ in pf_) if not glob.has_magic(n_) else bool(glob.glob(os.path.join(fd_, n_ + ".*")))
             for kf in glob.glob(os.path.join(mp_, "K-*.json")):
                 n_ = os.path.basename(kf)[2:-5]; K_ = FE.kamera(kf)
-                if K_ is None or not __import__("kamera_rahmen").kamera_ok(kf, K_, mp_) or n_.startswith("video") or (n_.startswith(("dl_", "neu__")) and not K_.get("vertrauen")) or not glob.glob(os.path.join(root_, obj_["fotos_dir"], n_ + ".*")): continue
+                if K_ is None or not __import__("kamera_rahmen").kamera_ok(kf, K_, mp_) or n_.startswith("video") or (n_.startswith(("dl_", "neu__")) and not K_.get("vertrauen")) or not foto_da(n_): continue
                 R_ = cv2.Rodrigues(np.array(K_["rvec"]))[0]; C_ = -R_.T @ np.array(K_["t"]); v_ = C_ - Pm_; di_ = np.linalg.norm(v_); cw_ = float(v_[:2] @ nv_[:2] / di_)
                 if cw_ >= 0.3 and di_ <= 250: kand.append((di_ / (K_["f_px"] * cw_), n_, K_, C_))
             # 23.11.2026 (Schwabentor Sued w05/w07 "STRENG: kein Gegenfoto"): die 12 feinsten Fotos waren 8 Aufnahmen EINER Serie (ein Standort) + 4 mit falscher

@@ -7,7 +7,9 @@ Regel (tools/bauweise_bilanz.py): ein gebautes Bauteil ohne Feld gestalt_quelle 
     Gegenprobe 2 Fotos -> nicht gebaut (kein Vektor).
   C Schlitze (tools/schlitze_wandbild.eintrag): Eintrag der Fensterliste traegt gestalt_quelle 'schlitze_wandbild' (n = bestaetigende Einzelfotos).
   D Loch/Gewaende spaet (bauteile.loch_gewaende_spaet): reicht die Foto-Messung des Eintrags durch; ein Eintrag OHNE Messung -> kein Feld (ehrlich ungemessen).
-  E Ehrliche Rest-Befunde bleiben rot: Rueckwand (Tiefe von 3 Fenstern auf alle uebertragen) und Gewaende-Band (Bandbreite aus EINEM Mosaik) ohne Feld.
+  E Ehrliche Rest-Befunde bleiben rot: Rueckwand (Tiefe von 3 Fenstern auf alle uebertragen) ohne Feld. Gewaende-Band (04.12.2026, BAUWEISE #151): der Bau
+    erzeugt NIE selbst eine Messung - er reicht nur die Einzelfoto-Mehrheit der Bandbreite (bogen_gewaende.band_einzeln_messen, G) bzw. des Steinrings (BS) durch;
+    funktional geprueft in tests/test_bogen_gewaende.py Teil 4 (Mosaik allein -> ungemessen).
 """
 import os, sys, json
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -80,8 +82,8 @@ def main():
     seg_b = bt[i_b:bt.find("\ndef ", i_b + 10)]
     pruef("gestalt_quelle" not in bt[i_r:bt.find("\ndef ", i_r + 10)],
           "E Rueckwand (uebertragene Tiefe) setzt kein Feld - bleibt als Befund rot")
-    pruef('BS.get("gestalt_quelle")' in seg_b and seg_b.count("gestalt_quelle") <= 3,
-          "E Gewaende-Band setzt das Feld NUR durchgereicht aus der Foto-Steinringmessung (Bedingung BS.get), nie erfunden")
+    pruef('BS.get("gestalt_quelle")' in seg_b and 'G.get("gestalt_quelle")' in seg_b and "GQ.messung(" not in seg_b and "messung(" not in seg_b,
+          "E Gewaende-Band setzt das Feld NUR durchgereicht aus den Foto-Messungen (Bandbreite G / Steinring BS je Einzelfoto-Mehrheit), erzeugt nie selbst eine")
     print(f"test_bauweise_ungemessen: {F} Fehler"); return 1 if F else 0
 
 

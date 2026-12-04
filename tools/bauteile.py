@@ -905,6 +905,7 @@ def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
             koerper = koerper + W.prisma(band, u=float(x["u"]), w0=w_lo, w1=ws + h_)
             e_ = dict(fassade=fid, u=x["u"], form=x["form"], lichte_breite=x["breite"], band_aussen=round(b_, 3), vorsprung=round(h_, 3), oberflaeche_w=round(ws, 3),
                       vorsprung_quelle=G.get("vorsprung_quelle", ""), pfosten_quelle=G.get("pfosten_quelle", ""))
+            if G.get("gestalt_quelle"): e_["gestalt_quelle"] = G["gestalt_quelle"]   # 04.12.2026: Bandbreite aus der Mehrheit der Einzelfotos (bogen_gewaende.band_einzeln_messen)
             FG = (x.get("gewaende_fugen") or {}).get("fugen")
             if FG:                                                            # 24.11.2026: nur GEMESSENE Fugen (Mehrfoto-Beleg), nie eine Teilung
                 tf = min(float(os.environ.get("FUGE_TIEFE_MM", "0.5")) * float(os.environ.get("SCALE", "87")) / 1000.0, h_ + einbinden - 0.01)
@@ -923,8 +924,12 @@ def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
                 if isinstance(bs_, str): aus.append(f"{fid} u {x['u']:.2f}: {bs_}")
                 else: belege.append(dict(bs_, fassade=fid))
     if neu or aus:
+        # 04.12.2026 (BAUWEISE #151): Feld nur, wenn JEDES gebaute Band seine Bandbreite aus der Einzelfoto-Mehrheit hat (sonst ehrlich ungemessen); kleinste Fotozahl gilt
+        gq_ = [m_.get("gestalt_quelle") for m_ in neu]
+        gq_ = min(gq_, key=lambda g: g.get("n_fotos") or 0) if neu and all(gq_) else None
         belege.append(dict(seite="wand", element=f"{len(neu)} Gewaende-Band um Tor-/Bogenoeffnungen (Werkstein-Rahmen)", quelle="bauteile.bogen_gewaende_spaet: Band aus tools/bogen_gewaende.py "
-                           "(radiale Fugen-Kohaerenz im feinen Wandbild), auf der echten Oberflaeche nach allen Anbauten", masse=neu, **({"hinweis": "; ".join(aus)} if aus else {})))
+                           "(radiale Fugen-Kohaerenz im feinen Wandbild" + (", Bandbreite als Mehrheit der Einzelfoto-Orthos" if gq_ else "") + "), auf der echten Oberflaeche nach allen Anbauten",
+                           masse=neu, **({"gestalt_quelle": gq_} if gq_ else {}), **({"hinweis": "; ".join(aus)} if aus else {})))
     return koerper, belege
 
 

@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # 03.12.2026: t
 
 C_GITTER = np.round(np.arange(-3.0, 6.01, 0.5), 2)          # Krummheit c (0 = gerade)
 ASYM_MIN = 0.2          # m: Traufenden links/rechts (traufenden) weichen um >= 0,2 m ab -> unsymmetrisch pruefen (darunter ~ 4 Schritte, Rauschen der Traufkante)
+ZUSCHNITT_AN = os.environ.get("RCPARK_VORDACH_ZUSCHNITT", "1") != "0"   # 04.12.2026 Laufzeit: Foto.bewerte/traufe im Rechteck um die Hypothese (bitgleich), 0 = Ganzbild
 ASYM_GEWINN_MIN = 0.02  # Silhouetten-Guete (je Streuung): unsymmetrisch nur, wenn um mehr als dies besser (ein freier Wert mehr je Seite darf nicht von allein gewinnen)
 
 
@@ -99,10 +100,13 @@ class Foto:
         21.11.2026: Kantenabstand allein las die Ziegelreihen als Kanten (jede Hypothese auf dem Dach 'traf') -> Flaechenkontrast Dach (dunkel) gegen Wand/Himmel.
         22.11.2026: Umriss = Vereinigung aller Dachflaechen statt nur Grat-Polygon - bei schraegen Kameras ist auf der nahen Seite die Walmseite (Wandanschluss/Seitentraufe) der Umriss, nicht der Grat."""
         import cv2
-        H, W = s.bild.shape; inn = np.zeros((H, W), np.uint8)
+        H, W = s.bild.shape
         Q = np.array(flaechen(p)); x, y = s.px(Q.reshape(-1, 3))                       # alle Ecken in einem Zug projizieren
         if x.min() < -5 or y.min() < -5 or x.max() > W + 5 or y.max() > H + 5: return -1.0
-        for P_ in np.stack([x, y], 1).round().astype(np.int32).reshape(len(Q), 4, 2): cv2.fillPoly(inn, [P_], 1)
+        PP = np.stack([x, y], 1).round().astype(np.int32).reshape(len(Q), 4, 2)
+        if ZUSCHNITT_AN: return s._bewerte_zuschnitt(p, PP, ring)
+        inn = np.zeros((H, W), np.uint8)
+        for P_ in PP: cv2.fillPoly(inn, [P_], 1)
         k_ = np.ones((2 * ring + 1, 2 * ring + 1), np.uint8); aus = cv2.dilate(inn, k_) & (1 - inn); inn = inn & (1 - cv2.erode(inn, k_))   # nur der Saum beidseits des Umrisses
         ex, ey = s.px(np.array([[p["u0"], p["z_t"], p["w_t"]], [p["u1"], p["z_t"], p["w_t"]]]))
         if getattr(s, "_yx", None) is None or s._yx[0].shape != (H, W): s._yx = np.mgrid[0:H, 0:W]
@@ -112,6 +116,29 @@ class Foto:
         inn[yy > ye - 3] = 0
         if inn.sum() < 50 or aus.sum() < 50: return -1.0
         return float((s.bild[aus > 0].mean() - s.bild[inn > 0].mean()) / s.streu)
+
+    def _bewerte_zuschnitt(s, p, PP, ring):
+        """04.12.2026 LAUFZEIT (Profil Kette 1130d/1204a: bauplan_vordach_profil 3,4-5,1 min auf EINEM Kern, ~100 000 bewerte()-Aufrufe, 70 % der Zeit in Ganzbild-
+        Operationen auf dem 700 px breiten Ausschnitt: mgrid-Gerade, zwei Vergleichsmasken, Maskenmittel): dieselbe Rechnung nur im Rechteck um die Dachecken
+        + (ring + 2) px. BITGLEICH (tools/test_vordach_zuschnitt.py, Zufallshypothesen gegen den Ganzbild-Weg): fillPoly ist verschiebungstreu (ganzzahliger Versatz,
+        Rand = Bildrand oder Nullrand >= ring + 1), dilate/erode sehen im Rand nur Nullen, die Maskenpixel kommen in derselben Zeilenreihenfolge -> gleiches
+        float32-Mittel. Kein GPU-Port: je Aufruf ~10^4 Pixel, ein GPU-Aufruf kostet mehr als die ganze Rechnung (Messung im Logbuch). Schalter RCPARK_VORDACH_ZUSCHNITT=0 = Ganzbild."""
+        import cv2
+        H, W = s.bild.shape; m_ = ring + 2
+        x0, y0 = max(0, int(PP[..., 0].min()) - m_), max(0, int(PP[..., 1].min()) - m_)
+        x1, y1 = min(W, int(PP[..., 0].max()) + m_ + 1), min(H, int(PP[..., 1].max()) + m_ + 1)
+        if x1 <= x0 or y1 <= y0: return -1.0                                            # ganz ausserhalb: Ganzbild-Weg haette inn.sum() == 0 -> -1
+        inn = np.zeros((y1 - y0, x1 - x0), np.uint8); off = np.array([x0, y0], np.int32)
+        for P_ in PP: cv2.fillPoly(inn, [P_ - off], 1)
+        k_ = np.ones((2 * ring + 1, 2 * ring + 1), np.uint8); aus = cv2.dilate(inn, k_) & (1 - inn); inn = inn & (1 - cv2.erode(inn, k_))
+        ex, ey = s.px(np.array([[p["u0"], p["z_t"], p["w_t"]], [p["u1"], p["z_t"], p["w_t"]]]))
+        if getattr(s, "_yx", None) is None or s._yx[0].shape != (H, W): s._yx = np.mgrid[0:H, 0:W]
+        yy, xx = s._yx[0][y0:y1, x0:x1], s._yx[1][y0:y1, x0:x1]
+        if abs(ex[1] - ex[0]) < 5: return -1.0
+        ye = ey[0] + (xx - ex[0]) * (ey[1] - ey[0]) / (ex[1] - ex[0]); unter = yy > ye - 3; aus[unter] = 0; inn[unter] = 0
+        if inn.sum() < 50 or aus.sum() < 50: return -1.0
+        b_ = s.bild[y0:y1, x0:x1]
+        return float((b_[aus > 0].mean() - b_[inn > 0].mean()) / s.streu)
 
     def traufe(s, p, a=3, b=12, n=60, ausserhalb=0.0):
         """TRAUFKANTE ALS FOTOKANTE (22.11.2026): mittlere Helligkeit im Band a..b px UEBER der projizierten Traufe (Dachhaut, vom Himmel beleuchtet) minus im Band darunter
@@ -123,6 +150,11 @@ class Foto:
         if ny.mean() > 0: nx, ny = -nx, -ny                                               # Normale nach oben im Bild
         H, W = s.bild.shape; ob, un = [], []
         if x.min() < 0 or y.min() < 0 or x.max() >= W or y.max() >= H: return ausserhalb
+        if ZUSCHNITT_AN:   # 04.12.2026 Laufzeit: alle Abstaende a..b in EINEM Feld (statt 2 x (b - a + 1) Einzelaufrufen); gleiche Werte, gleiche Reihenfolge -> bitgleiches Mittel
+            o_ = np.arange(a, b + 1)[:, None]
+            ob = s.bild[np.clip((y + o_ * ny).round().astype(int), 0, H - 1), np.clip((x + o_ * nx).round().astype(int), 0, W - 1)]
+            un = s.bild[np.clip((y + -o_ * ny).round().astype(int), 0, H - 1), np.clip((x + -o_ * nx).round().astype(int), 0, W - 1)]
+            return float((np.mean(ob) - np.mean(un)) / s.streu)
         for o_ in range(a, b + 1):
             for sg, L_ in ((1, ob), (-1, un)):
                 xx = np.clip((x + sg * o_ * nx).round().astype(int), 0, W - 1); yy = np.clip((y + sg * o_ * ny).round().astype(int), 0, H - 1); L_.append(s.bild[yy, xx])
