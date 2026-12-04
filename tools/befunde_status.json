@@ -807,9 +807,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT fenster_f03_u11_z228-242 (Gitterfenster West f03 #0) F1 0.683 -> 0.48/0.52 gegen Bestand 1201b: nach TOR62-Fix messbar (1204a nur 'kein Urteil', 1201c-h 0.31-0.34 rot). Gewaende-Aussenkanten rechts + Sohlblock fehlen; Werkstein-Umriss aus zu grosser Gewaende-Maske (4.5 m2). Bilder /media/oem/rcdaten/tmp/rs_1204a/zonebild/vergleich.jpg",
    "erstellt": "2026-12-04T13:33+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+   ],
+   "bis": "2026-12-06",
+   "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
   },
   {
    "id": "ABW65",
@@ -877,9 +881,13 @@
    "objekt": "schwabentor-1122",
    "text": "FREIRAUM ROT 1204a (3 Stellen, naechste Zone vorbau_f00, z 13,3-15,9 m): Modellvolumen ohne Bauteilzone im Freiraum unter/am Vorbau Nord (8-27 % durchschaut, bis 43 Kameragruppen) - stand im Log, war nie als Befund eingetragen",
    "erstellt": "2026-12-04T13:47+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+   ],
+   "bis": "2026-12-06",
+   "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
   },
   {
    "id": "TOR72",
@@ -887,9 +895,13 @@
    "objekt": "schwabentor-1122",
    "text": "ENDMODELL_TOR ROT 1204a rund_x2y23z1 (Treppenturm): Praezision 0,471 < 0,5, gebaute Kanten liegen nicht auf Fotokanten (4 gute Fotos) - auch in Vorlaeufen rot, nie als Befund eingetragen",
    "erstellt": "2026-12-04T13:47+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+   ],
+   "bis": "2026-12-06",
+   "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
   },
   {
    "id": "KET73",
@@ -977,9 +989,13 @@
    "objekt": "schwabentor-1122",
    "text": "dach_punkte.laser_tor vergleicht Kamerarahmen-Dach ohne Massstab k (0,9697) mit DOM1 -> Punktedach +1,25 m rot = vermutlich Fehlalarm (3,1 % von ~40 m); Klasse: Tore gegen absolute Quellen ohne k",
    "erstellt": "2026-12-04T20:07+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+   ],
+   "bis": "2026-12-06",
+   "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
   }
  ]
 }
