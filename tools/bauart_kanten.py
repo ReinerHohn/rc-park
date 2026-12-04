@@ -241,10 +241,12 @@ def mass_ziel(kanten, datei, pfad):
     for k in kanten:
         el = k.get("element")
         if k.get("datei") != b or not el or not pfad.startswith(el + "/"): continue
-        rest = pfad[len(el) + 1:]; z = MASS_ZIEL.get(("band" if k["teil"].startswith("band/") else k["bauart"], rest))
+        sl = "band" if k["teil"].startswith("band/") else k["bauart"]
+        rest = pfad[len(el) + 1:]; z = MASS_ZIEL.get((sl, rest))
         if z is None: return None
         eig = [q for q in kanten if q.get("datei") == b and q.get("element") == el]
-        return dict(element=el, bauart=k["bauart"], ziel_teil=k["baustein"] + z[0], ziel_art=z[1], groesse=z[2], kanten=eig)
+        # schluessel (04.12.2026): MASS_ZIEL-Schluessel der Bauart - foto_suche.uebernehmen prueft damit, ob ALLE Kantenmasse des Elements gemessen sind
+        return dict(element=el, bauart=k["bauart"], schluessel=sl, ziel_teil=k["baustein"] + z[0], ziel_art=z[1], groesse=z[2], kanten=eig)
     return None
 
 

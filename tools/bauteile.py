@@ -1890,17 +1890,27 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # Fotomassen U['vektor'] (uhren_wandbild.vektor_mass); gewaehlt von tools/uhr_variante.py (Foto-F1 beider Varianten + Druckbar-Pruefung) in U['variante'].
                 # UHR_VARIANTE=raster|vektor erzwingt eine Variante (nur fuer die Messbauten des Tors).
                 wahl_ = os.environ.get("UHR_VARIANTE") or U.get("variante") or "raster"
-                Gv_ = zifferblatt_vektor_flaeche(U["vektor"]) if wahl_ == "vektor" and U.get("vektor") else None
-                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_)
+                # 04.12.2026 UHR EIN MASS (Auftrag Uebernahme foto_suche; Test tools/test_uhr_ein_mass.py): der Aussenradius ra = JSON d_aussen / 2 treibt Basis,
+                # Randwulst (koerper_uhr ra=, zifferblatt_vektor_flaeche V['ra']) und Schnittscheibe - vorher sichtbarer Rand = min(npz d, JSON d, 2 vektor/ra), eine
+                # Korrektur von d_aussen nach oben war wirkungslos. vektor/ra ist abgeleitet (foto_suche.uebernehmen schreibt beide); weicht es ab -> Hinweis im Beleg.
+                ra_ = 0.5 * da; V_ = dict(U["vektor"], ra=ra_) if U.get("vektor") else None
+                ra_ab_ = abs(float(U["vektor"]["ra"]) - ra_) if (U.get("vektor") or {}).get("ra") is not None else 0.0
+                Gv_ = zifferblatt_vektor_flaeche(V_) if wahl_ == "vektor" and V_ else None
+                zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_)
                 koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
                 Zz_ = np.load(zb_)
                 vk_ = Gv_ is not None
-                belege.append(dict(seite="wand", element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),
+                # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
+                gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
+                hw_ = (f"ABWEICHUNG vektor/ra {float(U['vektor']['ra']):.4f} <-> d_aussen/2 {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit d_aussen/2 (EIN Mass); " if ra_ab_ > 0.001 else "")
+                belege.append(dict(seite="wand", **({"gestalt_quelle": gq_, "bauweise": "vektor" if vk_ else "raster"} if gq_ else {}),
+                                   **({"foto_korrektur": list(U.get("foto_korrektur") or [])[-4:]} if U.get("foto_korrektur") else {}),
+                                   element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),
                                    quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)"
                                           + (" + vektor_mass -> bauteile.zifferblatt_vektor_flaeche" if vk_ else ""),
                                    mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di, gold_anteil=float(Zz_["gold_anteil"]), wand_w=b_, zeiger_foto=U.get("zeiger_foto"),
                                    variante="vektor" if vk_ else "raster", f1_vektor=U.get("f1_vektor"), f1_raster=U.get("f1_raster"),
-                                   hinweis=("Vektor: Kreise, Ziffernband, Zifferbreiten, Strichbreite, Zeigerwinkel, Sonne/Mond/Pfeil gemessen (U['vektor']); ANNAHME Glyphenform I/V/X (Baukasten), "
+                                   hinweis=hw_ + ("Vektor: Kreise, Ziffernband, Zifferbreiten, Strichbreite, Zeigerwinkel, Sonne/Mond/Pfeil gemessen (U['vektor']); ANNAHME Glyphenform I/V/X (Baukasten), "
                                             "Sichel-Innenkreis 0,8 r; Rueckprojektions-Tor tools/uhr_variante.py; " if vk_ else
                                             "Gestalt (Ziffernfelder, Randwulst, Zeiger) aus dem Wandbild; Zeiger aus dem schaerfsten Einzelfoto (Uhrzeit dieses Fotos); Striche auf 0,8 mm verbreitert; ")
                                            + "ANNAHME Hoehen: Feld 6 cm, Ring 10 cm, Gold +7 cm (0,8 mm); audit/" + U["zifferblatt"][:-4] + ".jpg ansehen"))
@@ -1908,7 +1918,8 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             ring = W_.scheibe(U["u"], U["z"], da, min(-0.05, wv_.get(fid, 0.0) - 0.05), w_ring) - W_.scheibe(U["u"], U["z"], di, w_feld, w_ring + 0.05)
             koerper = koerper + ring
             if details: koerper = koerper + W_.zifferblatt(U["u"], U["z"], da, di)
-            belege.append(dict(seite="wand", element=f"Uhr {fid} (Durchmesser {da:.2f} m)", quelle=U.get("quelle", "tools/uhren_wandbild.py"), mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di,
+            gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
+            belege.append(dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), element=f"Uhr {fid} (Durchmesser {da:.2f} m)", quelle=U.get("quelle", "tools/uhren_wandbild.py"), mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di,
                                hinweis="ANNAHME: Ringtiefe 10 cm, Feld 6 cm" + ("" if U.get("d_innen") else ", Innendurchmesser 0,66 x Aussen (nicht gemessen)") + ("; Ziffern/Zeiger/Zeit generisch (Wand.zifferblatt)" if details else "")))
     return koerper, belege
 

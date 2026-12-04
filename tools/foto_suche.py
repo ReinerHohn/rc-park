@@ -33,8 +33,11 @@ ERWARTETE KANTEN nur aus tools/bauart_kanten.py (Regel 'Eine Entscheidung = eine
   [dict(name, art 'senkrecht'|'waagerecht'|'kreis', lage u | z | [u, z, r], bereich [a, b], w, w_alt [Tiefen gleicher Lage], kantenart, teil, seite,
    ziel bool, doppel [[partner, abstand]])], Teilkasten, rechner. Welches Feld welche Kante misst: bauart_kanten.MASS_ZIEL.
 
-Aufruf: tools/py tools/foto_suche.py kette modelle/<obj>/objekt.json --nur REGEX --aus DIR [--daten D] [--fotos 12] [--bilder]
-        (Masslisten audit/*_auto.json, Parameter wie rueckrechnung; schreibt DIR/foto_suche.json + DIR/<id>.jpg; aendert KEINE Massliste)
+Aufruf: tools/py tools/foto_suche.py kette modelle/<obj>/objekt.json --nur REGEX --aus DIR [--daten D] [--fotos 12] [--bilder] [--uebernehmen]
+        (Masslisten audit/*_auto.json, Parameter wie rueckrechnung; schreibt DIR/foto_suche.json + DIR/<id>.jpg; ohne --uebernehmen aendert sie KEINE Massliste)
+UEBERNAHME (04.12.2026, --uebernehmen; Kette MIT_FOTO_SUCHE_UEBERNAHME=1, Standard AUS): uebernahme_pruefen (gemessen, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M,
+  formklasse) -> uebernehmen: Wert in die Massliste, Sicherung <datei>.vor_foto_suche, foto_korrektur am Element, gestalt_quelle 'foto_suche' am Element nur wenn
+  ALLE Kantenmasse seiner Bauart (bauart_kanten.MASS_ZIEL) gemessen sind -> bauweise_bilanz zaehlt es als vektor_fotomass. Test: tools/test_foto_suche_uebernahme.py.
 Kettenstufe 'foto_suche' (gesamtkette.py, Schalter MIT_FOTO_SUCHE=1, Standard AUS). Test: tools/test_foto_suche.py; Synthetik: tests/synth_foto_suche.py.
 rc 0 = mindestens ein Parameter gemessen, 2 = keiner gemessen, 3 = kein Parameter, 1 = Absturz.
 """
@@ -810,6 +813,9 @@ def parameter_messen(p, J, kams, bild_laden, maske_laden, n_fotos=12, aus=None, 
     prot = dict(id=pid, datei=p["datei"], pfad=p["pfad"], name=f"{p['pfad']} ({p['familie']})", wert_vorher=p["wert"], quelle="auto",
                 methode="foto_suche: Fotowahl + Suche vom Foto aus (Sweep, Triangulation)", zeit=time.strftime("%Y-%m-%d %H:%M:%S"))
     if E is None: prot.update(urteil="kein Mass", grund="keine erwarteten Kanten fuer diesen Parameter (bauart_kanten.mass_ziel kennt das Feld nicht)"); return prot
+    import bauart_kanten as BA
+    mz = BA.mass_ziel(bauart_liste(audit_dir), p["datei"], p["pfad"]) if audit_dir else None   # Element der Massliste + Groesse (fuer uebernehmen)
+    if mz: prot.update(element=mz["element"], mass_schluessel=mz.get("schluessel"), groesse=mz["groesse"], ziel_art=mz["ziel_art"])
     z = p["zone"]; u0, u1, z0, z1 = kasten
     ws = [x for e in E for x in (e.get("w_alt") or [e.get("w")]) if x is not None]; w0 = min([-RAND_M] + [w - RAND_M for w in ws]); w1 = max([RAND_M] + [w + RAND_M for w in ws])   # Tiefe ebenso grob
     zone = FW.zone_fassade(z["o"], z["d"], z["n"], min(u0, u1) - RAND_M, max(u0, u1) + RAND_M, min(z0, z1) - RAND_M, max(z0, z1) + RAND_M, w0, w1, 0.0)
@@ -835,6 +841,124 @@ def parameter_messen(p, J, kams, bild_laden, maske_laden, n_fotos=12, aus=None, 
     return prot
 
 
+# ================================================================================================ Uebernahme (04.12.2026)
+# Die Stufe misst; mit --uebernehmen (Kette: MIT_FOTO_SUCHE_UEBERNAHME=1, Standard AUS bis ein Kettenlauf es am Bild neben Bestand abnimmt) schreibt sie ein
+# Mass in die Massliste - nur mit Urteil 'gemessen', >= MIN_FOTOS Fotos, SE <= rueckrechnung.SE_MAX_M (dieselbe Genauigkeitsschwelle wie die Rueckrechnung,
+# kein eigener Wert) und passender Formklasse. Ein Element bekommt die gestalt_quelle (Werkzeug 'foto_suche') erst, wenn ALLE Kantenmasse seiner Bauart
+# (bauart_kanten.MASS_ZIEL, soweit in der Massliste vorhanden) aus der Foto-Suche stammen - ein halb gemessenes Fenster zaehlt nicht als Vektor aus Fotomass.
+FORM_JE_GROESSE = {"durchmesser": "kreis", "radius": "kreis", "unten": "waagerecht", "oben": "waagerecht"}   # sonst senkrecht (wie erwartete_kanten)
+KREIS_GROESSEN = ("durchmesser", "radius")
+
+
+def _soll_ist(e, m):
+    """Erwartete Kante e, Messung m -> (Sollwert, Istwert) der Lage (Kreis: Radius, sonst u bzw. z)."""
+    return (e["lage"][2], m.get("r")) if e.get("art") == "kreis" else (e["lage"], m.get("lage"))
+
+
+def formklasse(prot):
+    """Passt die gemessene Kante zur Formklasse der Bauart? -> (ok, grund). Jede Zielkante: Form (kreis/senkrecht/waagerecht) wie die Groesse verlangt, keine
+    Musterkante 'fuge', Urteil 'gemessen', und unter allen erwarteten Kanten derselben Form des Bausteins liegt die Messung (nach der gemeinsamen Verschiebung der
+    Zuordnung) der ZIELKANTE am naechsten - sonst hat die Suche die Nachbarkante (Ring, Ziffernband, Laibung) gemessen."""
+    gr = prot.get("groesse"); E = prot.get("erwartet") or []; K = prot.get("kanten") or {}
+    if not gr: return False, "Protokoll ohne Groesse (bauart_kanten.mass_ziel)"
+    form = FORM_JE_GROESSE.get(gr, "senkrecht"); ziel = [e for e in E if e.get("ziel")]
+    if not ziel: return False, "keine Zielkante im Protokoll"
+    vs = ((prot.get("zuordnung") or {}).get(form) or {}).get("verschiebung") or []
+    s = float(vs[0]) if (form != "kreis" and vs) else 0.0                                  # Kreis: Verschiebung betrifft die Mitte, nicht den Radius
+    for e in ziel:
+        if e.get("art") != form: return False, f"Zielkante {e['name']} ist {e.get('art')}, Groesse {gr} verlangt {form}"
+        if "fuge" in str(e.get("kantenart") or "").split("+"): return False, f"Zielkante {e['name']} ist Musterkante 'fuge' (nie Ziel)"
+        m = K.get(e["name"]) or {}
+        if m.get("urteil") != "gemessen": return False, f"Zielkante {e['name']} nicht gemessen ({m.get('urteil')})"
+        _, x = _soll_ist(e, m)
+        if x is None: return False, f"Zielkante {e['name']} ohne Lage"
+        nb = min((q for q in E if q.get("art") == form), key=lambda q: abs(_soll_ist(q, {})[0] - (x - s)))
+        if nb["name"] != e["name"]:
+            return False, (f"Formklasse passt nicht: gemessene Kante {x:.3f} (Verschiebung {s:+.3f}) liegt naeher an {nb['name']} ({_soll_ist(nb, {})[0]:.3f}) "
+                           f"als an der Zielkante {e['name']} ({_soll_ist(e, {})[0]:.3f})")
+    return True, f"Formklasse {form}: " + ", ".join(e["name"] for e in ziel)
+
+
+def uebernahme_pruefen(prot, se_max=None):
+    """Protokoll eines Parameters -> (ok, grund). Kriterien (Auftrag 04.12.2026, nicht lockern): Urteil 'gemessen', n_fotos >= MIN_FOTOS,
+    SE <= rueckrechnung.SE_MAX_M, Element der Massliste bekannt, Formklasse passt."""
+    import rueckrechnung as RR
+    se_max = RR.SE_MAX_M if se_max is None else se_max
+    if prot.get("urteil") != "gemessen": return False, f"Urteil '{prot.get('urteil')}' (nur 'gemessen' wird uebernommen)"
+    n = prot.get("n_fotos")
+    if not isinstance(n, int) or n < MIN_FOTOS: return False, f"nur {n} Fotos (< {MIN_FOTOS})"
+    se = prot.get("se_m")
+    if not isinstance(se, (int, float)) or not math.isfinite(se) or se > se_max: return False, f"SE {se} m > SE_MAX_M {se_max} m (rueckrechnung)"
+    if not isinstance(prot.get("wert"), (int, float)): return False, "kein Wert"
+    if not prot.get("element") or not prot.get("mass_schluessel"): return False, "Element der Massliste unbekannt (bauart_kanten.mass_ziel)"
+    return formklasse(prot)
+
+
+def _gruppe(schluessel, rest):
+    """Kantenmass-Gruppe eines MASS_ZIEL-Felds: Durchmesser und Radius DERSELBEN Kreiskante sind ein Mass (Uhr d_aussen = 2 x vektor/ra), sonst das Feld selbst."""
+    import bauart_kanten as BA
+    z = BA.MASS_ZIEL.get((schluessel, rest))
+    return ("kreis", z[0], z[1]) if z and z[2] in KREIS_GROESSEN else rest
+
+
+def _hat(el, rest):
+    import bauteil_korrektur as BK
+    try: return isinstance(BK.pfad_holen(el, rest), (int, float))
+    except (KeyError, IndexError, TypeError, ValueError): return False
+
+
+def uebernehmen(od, erg, zeit=None):
+    """Gepruefte Masse in die Masslisten (Objektordner od). Sicherung <datei>.vor_foto_suche (vom Messstand, nicht von einer schon korrigierten Datei),
+    Eintrag 'foto_korrektur' AM ELEMENT (quelle foto_suche, Fotos, SE, Zeit; abgeleitete Kreisfelder mit abgeleitet_aus), gestalt_quelle am Element nur bei
+    vollstaendigem Kantenmass-Satz. Nur die Zahl aendert sich (kein Teil geloescht/hinzugefuegt, KET52-Lehre). -> Bericht dict(n_werte, n_elemente, parameter, elemente)."""
+    import bauteil_korrektur as BK, bauart_kanten as BA, gestalt_quelle as GQ, shutil
+    zeit = zeit or time.strftime("%Y-%m-%d %H:%M:%S")
+    B = dict(n_werte=0, n_elemente=0, parameter=[], elemente=[], regel="Urteil gemessen, >= %d Fotos, SE <= rueckrechnung.SE_MAX_M, Formklasse passt; gestalt_quelle nur "
+             "bei allen Kantenmassen der Bauart (bauart_kanten.MASS_ZIEL)" % MIN_FOTOS)
+    ok_ = {}
+    for pr in erg:
+        ok, g = uebernahme_pruefen(pr); pr["uebernahme"] = dict(ok=ok, grund=g)
+        B["parameter"].append(dict(datei=pr.get("datei"), pfad=pr.get("pfad"), wert_vorher=pr.get("wert_vorher"), wert=pr.get("wert"), se_m=pr.get("se_m"),
+                                   n_fotos=pr.get("n_fotos"), uebernommen=ok, grund=g))
+        if ok: ok_.setdefault(pr["datei"], []).append(pr)
+    for datei, L in sorted(ok_.items()):
+        p = os.path.join(od, datei); txt = open(p).read(); J = json.loads(txt)
+        if not os.path.exists(p + ".vor_foto_suche") or '"quelle": "foto_suche"' not in txt: shutil.copy2(p, p + ".vor_foto_suche")
+        eigen = {pr["pfad"] for pr in L}; els = {}
+        for pr in L:
+            el = BK.pfad_holen(J, pr["element"]); rest = pr["pfad"][len(pr["element"]) + 1:]
+            BK.pfad_setzen(J, pr["pfad"], pr["wert"]); B["n_werte"] += 1
+            k = dict(id=pr.get("id"), pfad=pr["pfad"], wert_vorher=pr.get("wert_vorher"), wert_nachher=pr["wert"], quelle="foto_suche", se_m=pr.get("se_m"),
+                     streuung_m=pr.get("streuung_m"), n_fotos=pr.get("n_fotos"), fotos=list(pr.get("fotos") or [])[:60], bild=pr.get("bild"), zeit=zeit)
+            el.setdefault("foto_korrektur", []).append(k); els.setdefault(pr["element"], (el, pr["mass_schluessel"]))
+            if pr.get("groesse") in KREIS_GROESSEN:                                       # abgeleitetes Feld derselben Kreiskante (EIN Mass)
+                for (sl, r2), z in BA.MASS_ZIEL.items():
+                    p2 = pr["element"] + "/" + r2
+                    if sl != pr["mass_schluessel"] or r2 == rest or p2 in eigen or z[2] not in KREIS_GROESSEN or _gruppe(sl, r2) != _gruppe(sl, rest) or not _hat(el, r2): continue
+                    f = (0.5 if z[2] == "radius" else 2.0) if z[2] != pr["groesse"] else 1.0
+                    w2 = round(pr["wert"] * f, 4); alt = BK.pfad_holen(el, r2); BK.pfad_setzen(el, r2, w2); B["n_werte"] += 1
+                    el["foto_korrektur"].append(dict(k, pfad=p2, wert_vorher=alt, wert_nachher=w2, abgeleitet_aus=pr["pfad"], se_m=round(float(pr["se_m"]) * f, 4)))
+        for ep, (el, sl) in els.items():
+            fk = [k for k in el.get("foto_korrektur") or [] if k.get("quelle") == "foto_suche"]
+            felder = [r for (s2, r) in BA.MASS_ZIEL if s2 == sl and _hat(el, r)]
+            hat_g = {_gruppe(sl, k["pfad"][len(ep) + 1:]) for k in fk}
+            fehlt = [r for r in felder if _gruppe(sl, r) not in hat_g]
+            if fehlt:
+                B["elemente"].append(dict(datei=datei, element=ep, gestalt_quelle=False, grund=f"nicht alle Kantenmasse der Bauart gemessen - fehlt: {', '.join(fehlt)}"))
+                continue
+            letzte = {}
+            for k in fk:
+                if not k.get("abgeleitet_aus"): letzte[k["pfad"]] = k
+            fotos = sorted(set().union(*[set(k.get("fotos") or []) for k in letzte.values()]))
+            gq = GQ.messung("foto_suche", fotos=fotos, n_fotos=min(int(k.get("n_fotos") or 0) for k in letzte.values()), datei=datei, element=ep,
+                            parameter=sorted(letzte), se_m=max(float(k.get("se_m") or 0) for k in letzte.values()), zeit=zeit)
+            if el.get("gestalt_quelle") and (el["gestalt_quelle"] or {}).get("werkzeug") != "foto_suche": el["gestalt_quelle_vor_foto_suche"] = el["gestalt_quelle"]
+            el["gestalt_quelle"] = gq; B["n_elemente"] += 1
+            B["elemente"].append(dict(datei=datei, element=ep, gestalt_quelle=True, grund=GQ.gueltig(gq)[1], parameter=sorted(letzte)))
+        json.dump(J, open(p, "w"), indent=1, ensure_ascii=False)
+    return B
+
+
 def kette(a):
     import bauteil_korrektur as BK, glob
     objp = os.path.abspath(a.objekt); od = os.path.dirname(objp); t0 = time.time()
@@ -857,9 +981,18 @@ def kette(a):
               f"{pr.get('n_fotos')} Fotos) {pr.get('grund', '')} [{pr.get('sekunden')} s]", flush=True)
         json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufe="foto_suche", messungen=erg), open(os.path.join(a.aus, "foto_suche.json"), "w"), indent=1, ensure_ascii=False)
     n = sum(1 for e in erg if e.get("urteil") == "gemessen")
+    UB = None
+    if getattr(a, "uebernehmen", False):
+        UB = uebernehmen(od, erg)
+        for q in UB["parameter"]: print(f"  UEBERNAHME {q['datei']}:{q['pfad']}: {'JA ' + str(q['wert_vorher']) + ' -> ' + str(q['wert']) if q['uebernommen'] else 'nein'} ({q['grund']})", flush=True)
+        for q in UB["elemente"]: print(f"  GESTALT_QUELLE {q['datei']}:{q['element']}: {'gesetzt' if q['gestalt_quelle'] else 'NICHT gesetzt'} ({q['grund']})", flush=True)
+        print(f"UEBERNOMMEN: {UB['n_werte']} Werte, gestalt_quelle an {UB['n_elemente']} Elementen (Sicherung *.vor_foto_suche)", flush=True)
+    import rueckrechnung as RR
     R = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufe="foto_suche", sekunden=round(time.time() - t0), messungen=erg, gemessen=n,
              konstanten=dict(PX_M=PX_M, DW_M=DW_M, K_SIGMA=K_SIGMA, TOL_M=TOL_M, LAENGE_MIN=LAENGE_MIN, FUGE_MAX_M=FUGE_MAX_M, VERSCHIEBUNG_GEWICHT=VERSCHIEBUNG_GEWICHT,
-                             RAND_M=RAND_M, MIN_FOTOS=MIN_FOTOS), regel="nur messen: Massliste unveraendert (Uebernahme spaeter ueber Rueckrechnung/Tor)",
+                             RAND_M=RAND_M, MIN_FOTOS=MIN_FOTOS, SE_MAX_M=RR.SE_MAX_M),
+             regel=("messen + uebernehmen (--uebernehmen): " + UB["regel"]) if UB else "nur messen: Massliste unveraendert (Uebernahme mit --uebernehmen bzw. MIT_FOTO_SUCHE_UEBERNAHME=1)",
+             uebernahme=UB, uebernommen=(UB or {}).get("n_werte", 0),
              quelle_gestalt="Fotokanten (entzerrte Fotos, SfM-Kameras), keine Wolke/LoD2/DOM1")
     json.dump(R, open(os.path.join(a.aus, "foto_suche.json"), "w"), indent=1, ensure_ascii=False)
     print(f"ERGEBNIS foto_suche: {n} von {len(erg)} gemessen ({round(time.time() - t0)} s)", flush=True)
@@ -874,6 +1007,7 @@ def main(argv=None):
     k.add_argument("--aus", required=True); k.add_argument("--daten"); k.add_argument("--fotos", type=int, default=12)
     k.add_argument("--max-param", dest="max_param", type=int, default=8); k.add_argument("--bilder", action="store_true")
     k.add_argument("--stoermaske", choices=["an", "aus"], default="an")
+    k.add_argument("--uebernehmen", action="store_true", help="gepruefte Masse in die Massliste (Sicherung *.vor_foto_suche, foto_korrektur, gestalt_quelle) - Standard AUS")
     a = ap.parse_args(argv)
     return kette(a)
 
