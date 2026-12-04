@@ -917,9 +917,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Lauf 1204b2 (Kette, Commit da835f8ab): fenster_tuer_f04 F1 0,727->0,556 (+ _3); in 1204a (c9540850d) nicht rot. TOR55 (Merge d30dcc6b7 Portal mit Profil) als gebaut gefuehrt, volle Kette verschlechtert; Bild audit/neben_detail_fenster_tuer_f04.jpg: Portal-Ohren/Steinrahmen fehlen, Element jetzt 'Zylinder-Oeffnung tuer an rund0 durch ebenes Portal' statt 'Tuer im Rundkoerper (Vektor)'",
    "erstellt": "2026-12-04T16:34+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "widerlegt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75",
+   "verlauf": [
+    "2026-12-04T17:25+01:00 offen->widerlegt modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg, Zweig ursache-tor75"
+   ]
   },
   {
    "id": "KET76",
@@ -927,9 +929,11 @@
    "objekt": "schwabentor-1122",
    "text": "BAUWEISE ROT Lauf 1204b2: 60/72 gegen Bestand 68/78 (1204a). Vektor verloren: 'Tuer im Rundkoerper (Vektor)' -> Vorgang, 'Hoehenangleich: Linie', 'Loch/Gewaende nachgezogen' -> ungemessen; N 78->72. 54 Commits zwischen c9540850d und da835f8ab (TOR55, float32 GPU, TOR62)",
    "erstellt": "2026-12-04T16:34+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Bericht Agent ursache-tor75, Doku/projekt/bauteile-kreis.md",
+   "verlauf": [
+    "2026-12-04T17:25+01:00 offen->in_arbeit Bericht Agent ursache-tor75, Doku/projekt/bauteile-kreis.md"
+   ]
   },
   {
    "id": "TOR77",
