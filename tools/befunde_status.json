@@ -1013,6 +1013,20 @@
    "objekt": "schwabentor-1122",
    "text": "BESTAND RUECKSCHRITT 1204i neu: oeffnung_bogen_f01 F1 0.516->0.438 (in 1204g nicht rot); Bild audit/neben_details.jpg Zeile 5",
    "erstellt": "2026-12-04T21:52+01:00",
+   "status": "geduldet",
+   "beleg": "",
+   "verlauf": [
+    "2026-12-04T22:42+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 23:2x \"Dulden bis 06.12. (Empfohlen)\""
+   ],
+   "bis": "2026-12-06",
+   "zitat": "Nutzer 04.12.2026 23:2x \"Dulden bis 06.12. (Empfohlen)\""
+  },
+  {
+   "id": "KET83",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "STAND GEOEFFNET durch Folgelauf: Lauf 1204i ueberschrieb foto_suche/fs_*.jpg (gleicher Name, neuer Inhalt), Stand 183113 (C2) dadurch 'nicht geschlossen' (12 Verweise fest/Fingerabdruck) -> Kurzkette 1204s VERWEIGERT; schon 091442 so (Uebergabe 04.12.). Klasse: erzeugte Bilder unter rc-park_daten werden als 'fest' (Foto) statt Laufausgabe behandelt",
+   "erstellt": "2026-12-04T22:42+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
