@@ -164,8 +164,45 @@ def teil_e():
     pruef(not [k for k in L2.k if "/portal/" in k["teil"]], "E: ohne Profil keine Portal-Kanten (alter Stand)")
 
 
+def teil_f():
+    """F (TOR75/KET76, Kette 1204b2: BAUWEISE 68/78 -> 60/72): das ebene Portal ERSETZT die Zylinder-Oeffnung - deren Vektor-Element 'Tuer im Rundkoerper (Vektor)'
+    wurde zum Bericht, und 'N Loch/Gewaende nachgezogen' wurde ungemessen, weil der Tuer-Eintrag selbst keine gestalt_quelle traegt (Form kommt aus dem Profil).
+    Klasse: ein Baustein, der eine gemessene Form baut, muss deren gestalt_quelle weitergeben (bauweise_bilanz.klasse)."""
+    from bauteile import fenster_aus_json, loch_gewaende_spaet
+    from bauweise_bilanz import klasse
+    from manifold3d import Manifold as M
+
+    def lauf(profil, umgeb=None):
+        d5 = temp_ordner("test_portal_bw_"); f5 = tuer_json(d5, profil)
+        o = dict(gueltig=True, gestalt_quelle=GQ.messung("zylinder_oeffnung_mass", fotos=["a", "b", "c"], n_fotos=3), art="tuer", rund_id="r0", az_frontal=90.0,
+                 y0=-0.45, y1=0.45, z0=0.3, z1=2.4, r_blatt=1.4, r_gewaende=1.6, ersetzt=dict(fassade="f04", zone=[0.143, 1.059, 0.291, 2.404]))
+        json.dump(dict(achse=[0.6, -1.5], oeffnungen=[o]), open(os.path.join(d5, "zylinder_oeffnungen.json"), "w"))
+        alt = os.environ.get("PORTAL_PROFIL")
+        if umgeb is not None: os.environ["PORTAL_PROFIL"] = umgeb
+        try:
+            wand = M.cube((8.0, 3.0, 8.0)).translate((-4.0, -3.0, 0.0)); kf, _ = fenster_aus_json(wand, f5)
+            _, b = loch_gewaende_spaet(kf, f5)
+        finally:
+            if alt is None: os.environ.pop("PORTAL_PROFIL", None)
+            else: os.environ["PORTAL_PROFIL"] = alt
+        return [(klasse(x)[0], str(x.get("element")), x) for x in b]
+
+    K = lauf(profil_eintrag())
+    port = [k for k in K if "Portal mit Profil" in k[1] and k[0] != "vorgang"]
+    pruef(len(port) == 1 and port[0][0] == "vektor_fotomass" and (port[0][2].get("gestalt_quelle") or {}).get("werkzeug") == "portal_profil",
+          f"F: ebenes Portal mit Profil ist EIN Vektor-Element mit gestalt_quelle portal_profil (ersetzt 'Tuer im Rundkoerper (Vektor)') -> {[(k[0], k[1][:70]) for k in port]}")
+    lg = [k for k in K if "Loch/Gewaende auf der echten Oberflaeche" in k[1]]
+    pruef(len(lg) == 1 and lg[0][0] == "vektor_fotomass", f"F: 'Loch/Gewaende nachgezogen' bleibt Vektor (Form des Portal-Lochs aus dem Profil) -> {[(k[0], k[1][:60]) for k in lg]}")
+    pruef(not [k for k in K if k[0] == "ungemessen"], f"F: kein ungemessenes Element -> {[(k[0], k[1][:60]) for k in K if k[0] == 'ungemessen']}")
+    K0 = lauf(profil_eintrag(), umgeb="0")
+    pruef(not [k for k in K0 if "Portal mit Profil" in k[1]] and [k for k in K0 if k[0] == "vektor_fotomass" and "im Rundkoerper" in k[1]],
+          f"F ROTE PROBE: PORTAL_PROFIL=0 -> kein Portal-Element, die Zylinder-Tuer baut ihr Vektor-Element wie bisher -> {[(k[0], k[1][:50]) for k in K0]}")
+    K1 = lauf(profil_eintrag(gq=False))
+    pruef(not [k for k in K1 if "Portal mit Profil" in k[1] and k[0] == "vektor_fotomass"], "F: Profil ohne gueltige gestalt_quelle -> kein Vektor-Portal")
+
+
 def main():
-    teil_a(); teil_b(); teil_c(); teil_d(); teil_e()
+    teil_a(); teil_b(); teil_c(); teil_d(); teil_e(); teil_f()
     print(f"test_portal_profil: {F} Fehler"); return 1 if F else 0
 
 
