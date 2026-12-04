@@ -810,6 +810,66 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "ABW65",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "V3-Vergleich: Nord-Uhr eifoermig (V3 rund), Zifferblatt in Abweichungskarte doppelt",
+   "erstellt": "2026-12-04T13:35+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "ABW66",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "V3-Vergleich: senkrechte Nahtlinien im Putz Nord/Sued/West (Wand aus Streifen verschiedener Tiefe), V3 glatt",
+   "erstellt": "2026-12-04T13:35+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "ABW67",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "V3-Vergleich: Band in Uhrhoehe Nord schief, West dicke vorstehende Platte, Sued schraeger Doppelbalken (vgl. ungemessen #139/#145)",
+   "erstellt": "2026-12-04T13:35+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "ABW68",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "V3-Vergleich: nur-Kette-Koerper Sued rechts unten (Kasten mit Brett an Ecke) und Nord links zwei Kloetze ausserhalb Silhouette",
+   "erstellt": "2026-12-04T13:35+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "ABW69",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "V3-Vergleich: Dach 607 statt 595 mm hoch, dicker dunkler Traufkasten, schraege Kante rechte Dachflaeche Nord; Laterne ohne Sockel/Gesims",
+   "erstellt": "2026-12-04T13:35+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET70",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Kurzkette: --stufen bauplan_oeffnung_bauart schreibt fenster_auto.json neu, Folgestufe bauplan_sohlbank (gesamtkette.py ~1444) laeuft nicht -> 2 Sohlbaenke fehlen, BAUWEISE falsch -2",
+   "erstellt": "2026-12-04T13:35+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
