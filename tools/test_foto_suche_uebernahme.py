@@ -101,6 +101,12 @@ def main():
     pg["kanten"]["oeffnung:rahmen:links"] = dict(urteil="zugeordnet", lage=-2.25 + 0.022 + 0.20)
     g = FS.uebernahme_pruefen(pp)
     pruef(not g[0] and "Partnerkante" in g[1] and ja(pg), f"A zugeordnete Partnerkante 0,40 m neben dem Muster -> nein ({g[1][:100]}); 0,20 m -> ja")
+    # TIEFE (echt Vorbau rechts 04.12.: Rueckwand-Kante w -0,69 statt Vorbau-Front w 1,3 uebernommen)
+    pt, pw = nische_prot("links"), nische_prot("links")
+    for p, w in ((pt, -0.69), (pw, 1.0)):
+        p["erwartet"][0]["w"] = 1.3; p["kanten"]["nische:umriss:links"]["w"] = w
+    g = FS.uebernahme_pruefen(pt)
+    pruef(not g[0] and "Tiefe" in g[1] and ja(pw), f"A Zielkante 2 m hinter der erwarteten Tiefe -> nein ({g[1][:90]}); 0,3 m -> ja")
     src = open(os.path.join(HIER, "foto_suche.py")).read()
     pruef(not re.search(r"^SE_MAX_M\s*=", src, re.M) and "RR.SE_MAX_M" in src, "A keine eigene SE-Schwelle in foto_suche (rueckrechnung.SE_MAX_M)")
     # B Uebernahme

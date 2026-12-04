@@ -702,7 +702,8 @@ Anlass: Vorbau-Ausladung und Nischen-Bogenscheitel hatten nie ein Mass (Fotowahl
   triangulierten Tiefe; Triangulation ungueltig bei Strahlspanne < TRI_SPANNE_MIN_GRAD oder ausserhalb des Sweeps; Verschiebung je Gruppe <= RAND_M + TOL_M
   (echt: Sohlen-Gruppe allein f00 z0 +2,35 m); Formklasse-MUSTER: Ziel- und Partnerkante derselben Gruppe nach der Verschiebung <= halber Abstand zur
   naechsten erwarteten Kante (echt: f01/3 u1 +0,93 m auf der Schrift 'St. Georg', f01/2 Fenster 0,36 -> 0,84 m, Durchfahrt f01 Aussenbreite -0,56 m).
-  Neue Konstanten im Schwellenregister.
+  Formklasse-TIEFE: gemessene Zielkanten-Tiefe w hoechstens RAND_M + TOL_M neben der erwarteten (echt: Vorbau rechts u1 4,2767 war die Kante der
+  Loggia-Rueckwand bei w -0,69 statt der Front bei w 1,3, Bild fs_0ad98dca; ebenso Vorbau z0/z1 w -0,9). Neue Konstanten im Schwellenregister.
 - SYNTHETIK (`tests/synth_foto_suche.py --vorbau-alt`, Log `/media/oem/rcdaten/tmp/seitenkante_0412/synth_neu5.log`, ALT mit tools 569419eb8 synth_alt.log):
   Vorbau NEU 3/4 (ALT 0/4: +1,22/kein Mass/+2,29/kein Mass), Bogen NEU 5/6 (ALT 0/6 'Bogen ohne Grundform'), Nische 15/15, Tor 5/5 gruen.
   Rot offen: Vorbau Start seitlich -0,4/Ausladung -0,2 +1,52 cm; Bogen Breite +0,2 +7,67 cm (Lagerfuge 6 cm ueber dem Scheitel + Flanke des breiteren Startbogens).
@@ -712,4 +713,5 @@ Anlass: Vorbau-Ausladung und Nischen-Bogenscheitel hatten nie ein Mass (Fotowahl
   Nische f00/0 z1 (Bogen) 25,9298 Bild ok. Vorbau rechts u1 4,58 -> 4,2767 (trianguliert, 5 Fotos); Ausladung + u0 LINKS 'kein Mass': die 12 Aussenfotos
   links sehen die Kante nur in 88-230 von 1069 Zeilen (Galerie-Holme, Dach, Fahrleitung) -> offen.
   Bildbefund FALSCH uebernommen (vor der Muster-Regel): f01/3 u1, f01/3 u0 (Fenster 1 mm breit), f01/2 u1, Durchfahrt f01 aussenmass/breite - jetzt abgelehnt;
-  weiter falsch/zweifelhaft trotz Regel: f00/3 u0/u1 (+9 cm, gruen in der Fenstermitte), f03/4 u0 allein (Schlitz 21 -> 5,5 cm), Vorbau z0/z1 -0,6 m (Parallaxe Dachfirst?).
+  dazu Vorbau u1/z0/z1 (Tiefe) - mit Muster- + Tiefenregel offline am selben Lauf 46 -> 37 Werte, Uhren unberuehrt (BAUWEISE-Neubau nicht wiederholt).
+  Weiter falsch/zweifelhaft trotz Regeln: f00/3 u0/u1 (+9 cm, gruen in der Fenstermitte), f03/4 u0 allein (Schlitz 21 -> 5,5 cm), f01/0 z1 (+9 cm auf dem Gewaende).

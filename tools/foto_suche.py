@@ -1125,6 +1125,9 @@ def formklasse(prot):
         if m.get("urteil") != "gemessen": return False, f"Zielkante {e['name']} nicht gemessen ({m.get('urteil')})"
         _, x = _soll_ist(e, m)
         if x is None: return False, f"Zielkante {e['name']} ohne Lage"
+        we, wm = e.get("w"), m.get("w")                                                    # TIEFE (04.12. echt Vorbau rechts: Kante der Loggia-
+        if isinstance(we, (int, float)) and isinstance(wm, (int, float)) and abs(wm - we) > RAND_M + TOL_M:   # Rueckwand w -0,69 statt Front 1,3 gemessen)
+            return False, f"Tiefe verlassen: Zielkante {e['name']} bei w {wm:+.3f} statt {we:+.3f} (> RAND_M + TOL_M daneben, andere Kante)"
         nb = min((q for q in E if q.get("art") in fam), key=lambda q: abs(_soll_ist(q, {})[0] - (x - s)))
         if nb["name"] != e["name"]:
             return False, (f"Formklasse passt nicht: gemessene Kante {x:.3f} (Verschiebung {s:+.3f}) liegt naeher an {nb['name']} ({_soll_ist(nb, {})[0]:.3f}) "
