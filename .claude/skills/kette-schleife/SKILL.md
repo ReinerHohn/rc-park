@@ -9,7 +9,7 @@ Grundlage: `0_DURCHBRUCH_AGENTEN_SCHLEIFE.md` (lesen). Nichts am Modell von Hand
    (`CODESTAND DES LAUFS`) und Bericht (`code_stand`) und bricht ab (rc 3, `CODESTAND GESPERRT`), wenn der Checkout weder main noch Integrationszweig ist
    oder ein Zweig aus `tools/integrationszweige.txt` fehlt (`tools/kette_codestand.py`; Ueberstimmen nur bewusst `RCPARK_PREFLIGHT_ZWEIG=0`). Neuer Integrationszweig -> sofort in die Liste.
    Einmaligen Hintergrund-Warter auf `JOB_ENDE` setzen (kein wiederkehrender Cron). Waehrend der Kette rechnet niemand sonst.
-2. ⛔ **ZUERST Bestand-Vergleich (HART, Nutzer 24.11.):** `audit/neben_*.jpg` + `seiten.jpg` neben die Bestbilder in `modelle/<obj>/bestand/`
+2. ⛔ **ZUERST Bestand-Vergleich (HART, Nutzer 24.11.) - Ablauf komplett im Skill `lauf-auswerten`:** `audit/neben_*.jpg` + `seiten.jpg` neben die Bestbilder in `modelle/<obj>/bestand/`
    halten (README dort nennt Lauf/Zeit), Bestand-Tor im Log (`BESTAND`) lesen. Ein Bauteil sichtbar schlechter = RUECKSCHRITT: dem Nutzer
    beide Bilder schicken und so benennen, nichts mergen, Ursache-Agent (git bisect gegen den Bestand-Commit). ZUERST `CODESTAND-HINWEIS` im Log lesen
    (bestand_tor `code_hinweis`: "Lauf ohne Commit X des Bestands") - Codestand-Unterschied ist die erste Ursache, vor jeder Bauteil-Suche. Besser = neues Bestbild ablegen.
