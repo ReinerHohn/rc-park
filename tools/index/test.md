@@ -1,4 +1,4 @@
-# Werkzeuge: test (417)
+# Werkzeuge: test (419)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -95,6 +95,7 @@
 - `tools/test_formfund_tor.py` [gen] test_formfund_tor.py - BEWEIS des Formfund-Pruefers (Spec modelle/archiv/SPEC_FORMFUND_TOR.md): positive Faelle muessen bestehen, negative durchfallen.
 - `tools/test_formsitz.py` [seg] test_formsitz.py - synthetische Pruefung von tools/formsitz.py (trennscharfes Formmass, 24.11.2026) und seines Einbaus in tools/konvergenz.py.
 - `tools/test_formsitz_durchblick.py` [-] test_formsitz_durchblick.py - synthetische Pruefung des Durchblick-Schutzes in tools/formsitz.py (tiefe_vorn / durchblick_fuellen, 24.11.2026).
+- `tools/test_formsitz_gpu.py` [seg] test_formsitz_gpu.py - Laufzeit-Port 04.12.2026 (konvergenz: formsitz 1,6-2,7 min CPU, CUDA ausgeblendet): formsitz._vorn (robuste vorderste Tiefe je Pixel) und tiefe_hinten (hinte
 - `tools/test_foto_auftrag_lage.py` [-] Fester Test (synthetisch, ~5 s) fuer tools/foto_auftrag_lage.py - Fotoauftrag fuer eine Sonderstelle mit Lagedatei (27.11.2026, Schwabentorsteg). Ebenes Gelaende (ohne DOM/DGM), Ha
 - `tools/test_foto_auftrag_skizze.py` [-] Fester Test (synthetisch, ~5 s) fuer tools/foto_auftrag_skizze.py - Fotoauftrag frueh und als Bild (22.11.2026, schwabentor-1122: Suedseite nicht angebunden). 1 Rechteck frei Ziel 
 - `tools/test_foto_diff.py` [seg] test_foto_diff.py - BEWEIS (bekannte Wahrheit) fuer foto_diff.py, generisch fuer jedes Objekt mit K-Kamera (2026-11-04). Das "Foto" ist ein Render des Modells mit derselben Kamera 
@@ -383,6 +384,7 @@
 - `tools/test_vordach_relief_doppelt.py` [-] test_vordach_relief_doppelt.py - fester synthetischer Test (25.11.2026, Befund Kette 1122zf Schwabentor audit/neben_detail_vorbau_f00.jpg: Vordach gemessen geschweift und so gebaut
 - `tools/test_vordach_traufe.py` [seg] test_vordach_traufe.py - fester synthetischer Test (22.11.2026, Befund Lauf 1122a schwabentor-1120 Stadtseite, Bild audit/neben_eigen__IMG_20261106_113231.jpg): Vordach im Foto wei
 - `tools/test_vordach_vorbau.py` [seg] test_vordach_vorbau.py - fester synthetischer Test (21.11.2026, schwabentor-1120 Stadtseite, Nutzerbild neben_eigen__IMG_20261106_113231) fuer (1) tools/vordach_profil.messen: Walm
+- `tools/test_vordach_zuschnitt.py` [seg] test_vordach_zuschnitt.py - Laufzeit-Port 04.12.2026 (Kette 1130d/1204a: bauplan_vordach_profil 3,4-5,1 min auf einem Kern): Foto.bewerte/traufe rechnen mit RCPARK_VORDACH_ZUSCHNIT
 - `tools/test_vordergrund_quader.py` [-] test_vordergrund_quader.py - synthetischer Test (21.11.2026, Schwabentor w01, Lauf 1121s) fuer (1) tools/relief_vordergrund.py: Verkehrsschild (0,6 x 0,8 m, +15 cm) DIREKT auf eine
 - `tools/test_vorpruefen_cache.py` [-] Test Zwischenspeicher der Bildvorpruefung (bilder_vorpruefen.Speicher, 19.11.2026): Ergebnis bleibt ueber Neustart, geaenderte Datei = neue Kennung, anderer Referenzsatz = anderer 
 - `tools/test_vorziehen.py` [-] test_vorziehen.py - tools/vorziehen.py (01.12.2026): Ablaufplaner AUSFUEHRUNG ausser der Reihe (Overlay-Namensraum) ueber gesamtkette.lauf. Synthetisch, < 20 s. KURZKETTE s1 (schre
