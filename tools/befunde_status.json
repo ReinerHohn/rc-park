@@ -956,6 +956,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET79",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "LAUFZEIT-RUECKSCHRITT 1204g: bauen_mit_fotodach 2,0->4,1 min, bauen 2,0->3,4 min (laufzeit_vergleich gegen 1204b2); Summe 111->94 min",
+   "erstellt": "2026-12-04T20:07+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR80",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "dach_punkte.laser_tor vergleicht Kamerarahmen-Dach ohne Massstab k (0,9697) mit DOM1 -> Punktedach +1,25 m rot = vermutlich Fehlalarm (3,1 % von ~40 m); Klasse: Tore gegen absolute Quellen ohne k",
+   "erstellt": "2026-12-04T20:07+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
