@@ -46,23 +46,31 @@ def ergebnis_pfad(head, wurzel=WURZEL):
     return os.path.join(wurzel, "ergebnisse", f"{head}.json")
 
 
-def rueckschritte_offen(repo):
-    """Tor-Befunde (Quelle 'tor', z. B. Bestand-Rueckschritte, eingetragen per .claude/hooks/rueckschritt_waechter.py) ohne Entscheidung -> Liste
-    'ID: Text [status]' VOLLSTAENDIG. Datei: $RCPARK_BEFUNDE oder <repo>/tools/befunde_status.json. Fehlt/kaputt -> leer (Schnelltest prueft die Datei)."""
+def rueckschritte_offen(repo, zeit=None):
+    """Tor-Befunde (Quelle 'tor', z. B. Bestand-Rueckschritte per .claude/hooks/rueckschritt_waechter.py, und 'rot' vom Rot-Sammler tools/rot_inventar.py) ohne
+    Entscheidung -> Liste 'ID: Text [status]' VOLLSTAENDIG. Entscheidung = gebaut/widerlegt ODER gueltig geduldet (Status 'geduldet', 'bis' heute oder spaeter,
+    Nutzerzitat; tools/befund_status.py setzen ... --status geduldet). Abgelaufene Duldung sperrt wieder (Zeile 'GEDULDET ABGELAUFEN'); in_arbeit sperrt.
+    Logik in befund_status.sperrt_langlauf (eine Stelle fuer Befundliste, Kurzkette, Merge-Sperre; Plan rote_meldungen M5).
+    Datei: $RCPARK_BEFUNDE oder <repo>/tools/befunde_status.json. Fehlt/kaputt -> leer (Schnelltest prueft die Datei)."""
+    import befund_status as BST
     p = os.environ.get("RCPARK_BEFUNDE") or os.path.join(repo, "tools", "befunde_status.json")
     try: b = json.load(open(p)).get("befunde") or {}
     except (OSError, ValueError, AttributeError): return []
     it = b.items() if isinstance(b, dict) else ((x.get("id", "?"), x) for x in b)
-    return [f"{k}: {v.get('text', '')} [{v.get('status')}]" for k, v in it
-            if v.get("quelle") == "tor" and v.get("status") not in ("gebaut", "widerlegt")]
+    aus = []
+    for k, v in it:
+        g = BST.sperrt_langlauf(v, zeit)
+        if g: aus.append(f"{k}: {v.get('text', '')} [{g if g.startswith('GEDULDET') else v.get('status')}]")
+    return aus
 
 
-def sperre(repo, wurzel=WURZEL):
-    """-> (rc, text). 0 = Langlauf darf starten."""
+def sperre(repo, wurzel=WURZEL, zeit=None):
+    """-> (rc, text). 0 = Langlauf darf starten. zeit (datetime, Standard jetzt) nur fuer Tests der Duldungsfrist."""
     # Nutzer 01.12.2026: "Alle Rueckschritte muessen bearbeitet werden. Erst dann darf ein neuer Loop laufen." - gilt auch beim Notausstieg.
-    offen = rueckschritte_offen(repo)
-    # Nutzer 04.12.2026 ("Lauf starten + Tuer parallel"): Ausnahme NUR je benannter Befund-ID und NUR mit Nutzerzitat, Befund bleibt offen.
-    # RCPARK_RUECKSCHRITT_GEDULDET="TOR55,TOR56|<Nutzerzitat mit Datum>"; ohne Zitat oder fuer nicht genannte IDs sperrt es weiter.
+    # 04.12.2026 M5: Dauerhafte Ausnahme = Befundstatus 'geduldet' (bis + Zitat, tools/befund_status.py) - ein eingetragener Befund bestraft den Eintragenden nicht mehr.
+    offen = rueckschritte_offen(repo, zeit)
+    # NOTWEG fuer EINEN Lauf (Nutzer 04.12.2026 "Lauf starten + Tuer parallel", rueckwaertskompatibel): Ausnahme NUR je benannter Befund-ID und NUR mit Nutzerzitat,
+    # Befund bleibt offen. RCPARK_RUECKSCHRITT_GEDULDET="TOR55,TOR56|<Nutzerzitat mit Datum>"; ohne Zitat oder fuer nicht genannte IDs sperrt es weiter.
     gd = os.environ.get("RCPARK_RUECKSCHRITT_GEDULDET", "")
     ids, _, zitat = gd.partition("|")
     ids = {x.strip() for x in ids.split(",") if x.strip()}
@@ -75,8 +83,9 @@ def sperre(repo, wurzel=WURZEL):
                 os.makedirs(wurzel, exist_ok=True); open(os.path.join(wurzel, "notaus.log"), "a").write(t + "\n")
             except OSError: pass
             print("WARNUNG " + t)
-    if offen: return RC_SPERRE, (f"RUECKSCHRITT-SPERRE: {len(offen)} Tor-Befund(e) ohne Entscheidung (gebaut/widerlegt mit Beleg, "
-                                 f"tools/befund_status.py setzen) - erst bearbeiten, dann neuer Lauf:\n- " + "\n- ".join(offen))
+    if offen: return RC_SPERRE, (f"RUECKSCHRITT-SPERRE: {len(offen)} Tor-Befund(e) ohne Entscheidung (gebaut/widerlegt mit Beleg, oder Nutzer duldet: "
+                                 f"tools/befund_status.py setzen <ID ...> --status geduldet --bis JJJJ-MM-TT --zitat '<Nutzerzitat mit Datum>') - erst bearbeiten, dann neuer Lauf:\n- "
+                                 + "\n- ".join(offen))
     na = os.environ.get("RCPARK_KURZKETTE_NOTAUS")
     if na:
         t = f"KURZKETTE NOTAUSSTIEG: RCPARK_KURZKETTE_NOTAUS='{na}' - Langlauf startet OHNE Kurzkette ({repo}, {time.strftime('%Y-%m-%d %H:%M:%S')})"
