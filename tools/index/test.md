@@ -1,4 +1,4 @@
-# Werkzeuge: test (434)
+# Werkzeuge: test (435)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -109,6 +109,7 @@
 - `tools/test_foto_tor_bezug.py` [gen] Nachweis tools/foto_tor_bezug.py an Paaren mit BEKANNTEM Ausgang (Auftrag 17.11.2026). Bezug = schwab_v3 (eingefrorene Kopie /media/oem/scan/rc-park_tmp/fototor_bezug/v3_frei.stl) 
 - `tools/test_fotokanten_tor.py` [seg] test_fotokanten_tor.py - BEWEIS (bekannte Wahrheit) fuer tools/fotokanten_tor.py, synthetisch, CPU (embreex, venv-seg), ~20 s.
 - `tools/test_fotos_sammeln_fremd.py` [seg] Test fotos_sammeln (22.11.2026): Fremdbilder in einem --eigen-Ordner (alter Sammelordner) bekommen ihre echte Quelle und laufen ueber die Vorpruefung.
+- `tools/test_fototor_endstand.py` [seg] test_fototor_endstand.py - Befund TOR77 (04.12.2026): das Foto-Tor (foto_diff je Foto + tools/foto_tor_bezug.py) mass ein ZWISCHEN-STL (gleich nach dem ersten 'bauen', Stufe fototo
 - `tools/test_fotowahl_stufen.py` [seg] test_fotowahl_stufen.py - die Kettenstufen endmodell_tor, vordach_profil, oeffnung_bauart, dach_wandbild waehlen ihre Fotos mit der EINEN Fotowahl (tools/fotowahl.py) (03.12.2026, 
 - `tools/test_freiraum_gpu.py` [-] test_freiraum_gpu.py - BITGLEICHHEIT freiraum_tor Projektion/Minimumkarte GPU gegen die alte CPU-Fassung (Befund LZ1, 01.12.2026: GPU 0 % in Kette 1201b).
 - `tools/test_fremd_anzahl.py` [-] seiten.json 'fremd' als Liste (Martinstor 1121b: SfM-Ziel blieb 1053 statt ~373, weil int(list) still scheiterte).

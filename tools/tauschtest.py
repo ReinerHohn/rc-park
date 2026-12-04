@@ -111,7 +111,7 @@ MESS_STUFEN = [
 VERGLEICHS_STUFEN = [
     dict(stufe="bauplan_abweichung", beleg="tools/ebenen_abweichung.py:40 (STL gegen Ebenen = Abweichungs-Tor)"),
     dict(stufe="kanten_fertig", beleg="gesamtkette.py:942 (kantenstufe --nur_bewerten am fertigen Modell)"),
-    dict(stufe="fototor_bezug", beleg="gesamtkette.py:698 (foto_tor_bezug: Modell gegen Foto)"),
+    dict(stufe="fototor_bezug", beleg="gesamtkette.py:fototor_endstand (foto_tor_bezug: END-Modell gegen Foto, seit 04.12.2026 TOR77 nach dem letzten Bau)"),
 ]
 
 

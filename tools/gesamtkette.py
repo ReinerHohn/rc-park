@@ -20,7 +20,7 @@ Stufen (Bericht: /media/oem/scan/rc-park_daten/<ziel>/gesamtkette_bericht.json; 
   dach       tools/dach_vermessen.py (DOM1, mit Wolke)
   bauen      tools/bauen_abnehmen.sh <ziel> (Generator aus Vorlage = LoD2 + Dach)
   kanten     KERNMETHODE (15.11.): tools/kantenstufe.py - SfM-Kameras -> Stabilkarten -> Kanten-Tiefen-Sweep um den MODELLFREIEN Messkoerper (22.11.: 2 m vor bis 0,5 m hinter LoD2-flach + Wandversatz, Wolke nur Lage-Veto; vorher Vormodell = Kreis) -> 3D-Kanten-F1 + Liste fehlender Kanten
-  fototor    tools/kameras_aus_buendel.py (K-<foto>.json) -> tools/foto_diff.py auf den Fotos mit bester Modellsicht (Foto-Tor)
+  fototor    tools/kameras_aus_buendel.py (K-<foto>.json) + Fotowahl; gemessen wird erst NACH dem letzten Bau (fototor_endstand: tools/foto_diff.py + foto_tor_bezug --stand endmodell, TOR77 04.12.2026)
   (in fototor: tools/kamera_plausibel.py --beiseite; nach fenster: tools/umriss_tor.py --eintragen; fassaden/fenster/seiten siehe modelle/PIPELINE_FASSADEN.md)
   seiten     tools/seiten_luecken.py --holen (Fotos fuer ungesehene Waende nachregistrieren, Tor tools/kameras_nachtragen_tor.py); sehen BELEGTE neue Kameras eine ungesehene Wand
              und steigt deren Abdeckung messbar: EIN Teillauf ab fenster bis seiten im selben Lauf (tools/seiten_wiederholung.py, 23.11.2026)
@@ -309,6 +309,7 @@ def _bau_wirkung_nachher(v, name, B):
 
 
 _BAU_OFFEN = [None]
+_FOTOTOR_WAHL = []                                                        # 04.12.2026 TOR77: Fotowahl der Stufe fototor -> fototor_endstand() nach dem letzten Bau
 
 
 def bauen(B, name, ziel, log, zwischen=True):
@@ -503,6 +504,32 @@ def fliessband_start(B, name, ZR, Z, D, log, cmd, ok=(0,), timeout=None):
         return _FB.starten(B, name, c_, log, lauf, notiz, sd, ein=[(stl, s_stl)], aus=aus + [(AU, s_au)], ok=ok, timeout=timeout)
     except Exception as e:
         notiz(B, f"parallel_fliessband_{name}", True, gestartet=False, grund=f"{type(e).__name__}: {e}"[:300]); return False
+
+
+def fototor_endstand(B, ZR, Z, KD, FV, wahl, log):
+    """04.12.2026 TOR77 (Lauf 1204b2: 18 + 12 rote Foto-Tor-Stellen Fehlalarm, Tuer-Rueckschritt f04 TOR75 ungesehen): FOTO-TOR auf dem END-STL.
+    Lief bis 04.12. in der Stufe 'fototor' gleich nach dem ersten 'bauen' und mass ein Zwischen-STL (Bezug 30.11. ebenso). Jetzt in main NACH dem letzten
+    Bau + abnahme_nachholen (Nachweis tools/test_fototor_endstand.py A: Quelltext-Reihenfolge). wahl = Fotowahl der Stufe fototor (kam_wahl.json mit K-Datei).
+    foto_diff je Foto (bis 6, audit/foto_diff_<foto>.json - konvergenz_bericht liest sie danach) + tools/foto_tor_bezug.py --stand endmodell --setzen_wenn_ok:
+    URTEIL nur im Paarvergleich gegen den End-Bezug (17.11.: foto_diff-Zahlen allein trennen gut/schlecht nicht). rc 3 = belegte Verschlechterung (rot, Bezug bleibt),
+    2 = nicht beurteilbar (kein End-Bezug -> einmalig angelegt; Zwischenstand-Bezug zaehlt nicht), 0 = gleich/besser (Bezug fortgeschrieben), 1 = Absturz."""
+    if not wahl: return None
+    kw = os.path.join(KD, "kam_wahl.json"); hat_k = lambda f: os.path.exists(os.path.join(Z, "messprotokoll", "K-" + os.path.splitext(f)[0] + ".json"))
+    wahl = [f for f in wahl if hat_k(f)]                                 # K-Dateien koennen seit der Stufe fototor beiseitegelegt worden sein
+    if not wahl: notiz(B, "fototor", False, fehler="KEIN Foto geprueft (K-Dateien der Fotowahl seit der Stufe fototor verschwunden) - Foto-Tor am Endmodell NICHT gelaufen"); return None
+    for f in wahl: lauf(B, f"fototor_{os.path.splitext(f)[0]}", [PY, "-W", "ignore", "-I", "tools/foto_diff.py", ZR, os.path.splitext(f)[0]] + (["--bild", os.path.join(FV, f)] if os.path.exists(os.path.join(FV, f)) else []), log)   # 28.11.2026: Zusatzfoto (nicht im Sammelordner) -> foto_diff findet es ueber K bild_datei
+    try: wahl_t = [f for f in (list(json.load(open(kw))) if os.path.exists(kw) else wahl) if hat_k(f)][:15]   # Urteil = Mittel ueber Fotos: mit 6 Fotos 83 %, mit ~10 sitzenden 92 % der deutlichen Faelle (Nachweis) -> bis 15 Fotos, ~10 s je Foto
+    except (OSError, ValueError): wahl_t = wahl
+    if not wahl_t: return None
+    rc_t = lauf(B, "fototor_bezug", [PY, "-W", "ignore", "-I", "tools/foto_tor_bezug.py", ZR, "--fotos", ",".join(os.path.splitext(f)[0] for f in wahl_t), "--bilder_dir", FV, "--setzen_wenn_ok", "--stand", "endmodell"], log, ok=(0, 2, 3))[0]
+    try: V_ = json.load(open(os.path.join(Z, "audit", "fototor_vergleich.json"))); g_ = V_["gesamt"]
+    except Exception: V_, g_ = {}, {}
+    st_ = dict(stl=V_.get("stl"), stl_sha=V_.get("stl_sha"), stand=V_.get("stand"))
+    if rc_t == 3: notiz(B, "fototor_urteil", False, urteil="schlechter", gesamt=g_, **st_, fehler=f"BELEGTE VERSCHLECHTERUNG des Endmodells gegen den End-Bezug ({g_.get('schlechter')} von {g_.get('beurteilbar')} beurteilbaren Fotos schlechter, ueber der Rauschgrenze) - audit/fototor_<foto>.jpg ansehen; Bezug NICHT fortgeschrieben")
+    elif rc_t == 2: notiz(B, "fototor_urteil", True, urteil="nicht beurteilbar", gesamt=g_, **st_, hinweis="KEIN Urteil (kein End-Bezug - ein Zwischenstand-Bezug zaehlt nicht - oder < 3 beurteilbare Fotos) - End-Bezug angelegt; erst der naechste Lauf vergleicht. Nicht als 'besser' lesen")
+    elif rc_t == 0: notiz(B, "fototor_urteil", True, urteil=g_.get("urteil"), gesamt=g_, **st_, hinweis="Endmodell nicht schlechter als der End-Bezug; Bezug fortgeschrieben")
+    else: notiz(B, "fototor_urteil", False, **st_, fehler=f"foto_tor_bezug abgestuerzt (rc {rc_t}) - KEIN Foto-Tor-Urteil am Endmodell")
+    return rc_t
 
 
 def endmodell_tore(B, ZR, Z, D, log):
@@ -1324,17 +1351,9 @@ def main():
         wahl = [f for f in wahl if os.path.exists(os.path.join(Z, "messprotokoll", "K-" + os.path.splitext(f)[0] + ".json"))][:6]      # erst filtern, dann die besten 6 (vorher [:6] zuerst: waren die ersten 6 beiseitegelegt, blieb das Foto-Tor leer)      # 17.11.2026: beiseitegelegte (unplausible) Kameras standen noch in der Fotowahl der Kantenstufe -> 3 Stufen "keine Kamera" am Martinstor
         if rc_k != 0: notiz(B, "fototor", False, fehler=f"Kameras nicht geschrieben (fototor_kameras rc {rc_k}) - Foto-Tor NICHT gelaufen; K-Dateien eines frueheren Laufs sind fuer diese Ausrichtung nicht belegt"); wahl = []
         elif not wahl: notiz(B, "fototor", False, fehler=f"KEIN Foto geprueft ({kw} fehlt/leer oder alle gewaehlten Kameras beiseitegelegt) - das Foto-Tor ist damit NICHT bestanden (17.11.2026: lief mit 0 Fotos still durch)")
-        for f in wahl: lauf(B, f"fototor_{os.path.splitext(f)[0]}", [PY, "-W", "ignore", "-I", "tools/foto_diff.py", ZR, os.path.splitext(f)[0]] + (["--bild", os.path.join(FV, f)] if os.path.exists(os.path.join(FV, f)) else []), log)   # 28.11.2026: Zusatzfoto (nicht im Sammelordner) -> foto_diff findet es ueber K bild_datei
-        # 17.11.2026: foto_diff-Zahlen allein trennen gut/schlecht nicht (Messreihe im Kopf von foto_diff.py) -> URTEIL nur im Paarvergleich gegen den Bezugsstand je Foto
-        # (tools/foto_tor_bezug.py, Nachweis tools/test_foto_tor_bezug.py). rc 3 = belegte Verschlechterung (rot, Bezug bleibt; rc 1 = Absturz), 2 = nicht beurteilbar (kein Bezug -> wird angelegt), 0 = gleich/besser (Bezug fortgeschrieben)
-        wahl_t = [f for f in (list(json.load(open(kw))) if os.path.exists(kw) else []) if os.path.exists(os.path.join(Z, "messprotokoll", "K-" + os.path.splitext(f)[0] + ".json"))][:15] if wahl else []   # Urteil = Mittel ueber Fotos: mit 6 Fotos 83 %, mit ~10 sitzenden 92 % der deutlichen Faelle (Nachweis) -> bis 15 Fotos, ~10 s je Foto
-        if wahl_t:
-            rc_t = lauf(B, "fototor_bezug", [PY, "-W", "ignore", "-I", "tools/foto_tor_bezug.py", ZR, "--fotos", ",".join(os.path.splitext(f)[0] for f in wahl_t), "--bilder_dir", FV, "--setzen_wenn_ok"], log, ok=(0, 2, 3))[0]
-            try: g_ = json.load(open(os.path.join(Z, "audit", "fototor_vergleich.json")))["gesamt"]
-            except Exception: g_ = {}
-            if rc_t == 3: notiz(B, "fototor_urteil", False, urteil="schlechter", gesamt=g_, fehler=f"BELEGTE VERSCHLECHTERUNG gegen den Bezugsstand ({g_.get('schlechter')} von {g_.get('beurteilbar')} beurteilbaren Fotos schlechter, ueber der Rauschgrenze) - audit/fototor_<foto>.jpg ansehen; Bezug NICHT fortgeschrieben")
-            elif rc_t == 2: notiz(B, "fototor_urteil", True, urteil="nicht beurteilbar", gesamt=g_, hinweis="KEIN Urteil (kein Bezugsstand oder < 2 beurteilbare Fotos) - Bezug angelegt; erst der naechste Lauf vergleicht. Nicht als 'besser' lesen")
-            elif rc_t == 0: notiz(B, "fototor_urteil", True, urteil=g_.get("urteil"), gesamt=g_, hinweis="nicht schlechter als der Bezugsstand; Bezug fortgeschrieben")
+        # 04.12.2026 TOR77: foto_diff je Foto + foto_tor_bezug liefen HIER (nach dem ersten 'bauen') und massen ein ZWISCHEN-STL - danach bauen dachfoto, fassaden,
+        # fenster, bauplan, foto_suche ... weiter. Jetzt nur Kameras + Fotowahl hier; gemessen wird das END-STL in fototor_endstand() nach der letzten Abnahme.
+        _FOTOTOR_WAHL[:] = wahl
     # --- 17.11.2026 Stufe 'dachfoto' (gehoert zu fototor: braucht die Messkameras): Dachhoehe und Dachumriss aus der Himmelskante der Fotos (tools/dach_aus_fotos.py) ---
     # rc 0 belegt, 3 belegt mit gemeldetem Widerspruch zu DOM1/LoD2 oder zwischen Kameragruppen, 2 nicht belegt (DOM1-Dach bleibt). Belegt -> Block 'foto' in dach.json, neu bauen.
     if dran("fototor") and os.path.exists(AU) and os.path.exists(os.path.join(Z, "dach.json")):
@@ -1762,6 +1781,9 @@ def main():
             rc_, out_ = lauf(B, "druck", ["bash", "tools/bausatz.sh", a.ziel, ",".join(mk_)], log, ok=(0, 3))
             notiz(B, "druck_ergebnis", rc_ == 0, masken=len(mk_), hinweis="rc 3 = Luftinsel/Abbruch (Meldungen im Log); Teile: modelle/stl/<ziel>_teile, Platten: modelle/stl/<ziel>_farbteile")
     abnahme_nachholen(B, a.ziel, log)
+    # 04.12.2026 TOR77: FOTO-TOR auf dem END-STL (vorher in der Stufe fototor auf dem Zwischen-STL nach dem ersten 'bauen'); hier ist der letzte Bau + Abnahme fertig,
+    # vor neben_details/endmodell_tor/konvergenz (konvergenz_bericht liest audit/foto_diff_<foto>.json). Gleiche Fotos und Dauer wie vorher, nur andere Stelle.
+    fototor_endstand(B, ZR, Z, KD, FV, list(_FOTOTOR_WAHL), log)
     # 01.12.2026 FLIESSBAND (RCPARK_FLIESSBAND=1): ENDMODELL-TOR ab hier nebenher (letzter Bau + Abnahme fertig; Spur spurA: liest nichts von neben_details ..
     # quellen_waechter), eingesammelt an der alten Stelle in endmodell_tore. Bedingung == Bedingung von endmodell_tore unten.
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and os.path.exists(gp_) and os.environ.get("OHNE_ENDMODELL_TOR") != "1":

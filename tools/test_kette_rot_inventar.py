@@ -135,8 +135,8 @@ def main():
     kk = open(os.path.join(T, "kurzkette.py")).read()
     pruef("rot_inventar" in kk and "ROT-INVENTAR" in kk, "H kurzkette.py ruft M1 (ROT-INVENTAR im Kurzketten-Ergebnis)")
     # H2 echter Fall 04.12. 16:54 (kurzkette-1204g ROT): t0 der Kurzkette liegt VOR dem LAUF_START des inneren Laufs (Kopie 30 s)
-    import kurzkette as KK, tempfile, time as _t
-    bp = os.path.join(tempfile.mkdtemp(), "gesamtkette_bericht.json")
+    import kurzkette as KK, time as _t
+    bp = os.path.join(temp_ordner("test_kette_rot_h2_"), "gesamtkette_bericht.json")      # 04.12.: war nacktes mkdtemp -> Temp-Rest + temp_ordner-Waechter rot
     json.dump({"schritte": [{"stufe": "LAUF_START", "zeit": "2026-12-04 14:40:43"}, {"stufe": "LAUF_START", "zeit": "2026-12-04 16:55:23"}]}, open(bp, "w"))
     t0 = _t.mktime(_t.strptime("2026-12-04 16:54:39", "%Y-%m-%d %H:%M:%S"))
     pruef(getattr(KK, "lauf_start_ab", None) and KK.lauf_start_ab(bp, t0) == "2026-12-04 16:55:23",
