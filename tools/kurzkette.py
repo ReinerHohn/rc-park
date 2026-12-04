@@ -212,6 +212,7 @@ def lauf_start_ab(bericht, t0):
     """04.12.2026 (Kurzkette 1204g ROT 'LAUF_START 16:54:39 nicht im Bericht'): t0 ist der Start der KURZKETTE; der innere Kettenlauf schreibt
     seinen LAUF_START erst nach der Kopie (16:55:23). -> erster LAUF_START mit zeit >= t0 (Sekunde abgerundet). Keiner -> ValueError (laut, nie ein alter Lauf)."""
     ab = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(t0)))
+    if not os.path.exists(bericht): return ab          # kein Bericht (Teilbau ohne Kettenbericht): Verhalten wie bisher, rot_inventar meldet selbst
     S = json.load(open(bericht)).get("schritte", [])
     z = sorted(s.get("zeit", "") for s in S if s.get("stufe") == "LAUF_START" and s.get("zeit", "") >= ab)
     if not z: raise ValueError(f"kein LAUF_START ab {ab} im Bericht {bericht} (innerer Kettenlauf hat nicht begonnen)")
