@@ -35,6 +35,7 @@ import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(HIER); sys.path.insert(0, HIER)
 import rueckprojektion as RP
+import messwert as MW   # 04.12.2026 Klasse NaN: None/NaN/inf = NICHT GEMESSEN = rot
 DATEN_WURZEL = os.environ.get("RCPARK_BESTAND_DATEN", "/media/oem/rcdaten/rc-park_bestand")
 RC_RUECKSCHRITT = 5
 
@@ -75,6 +76,8 @@ def urteil(bestand, neu, k=2.0, min_fotos=3):
             continue
         # 29.11.2026: Rechnung in tools/rueckprojektion.gepaart (DIE EINE Rueckprojektion; gleiche Formel: Mittel/SE der Foto-Differenzen, Nullkontrolle Bestand-Streuung)
         G = RP.gepaart(alt, nv, k=k, min_fotos=min_fotos, nullrauschen=B.get("nullrauschen"))
+        if G["urteil"] == "NICHT GEMESSEN":                              # 04.12.2026: NaN/inf nie still 'gleich' (vorher: jeder Vergleich False)
+            erg[z] = dict(urteil="NICHT GEMESSEN", grund=G["grund"], n=G["n"]); rs.append(MW.zeile(z, G["fehlwert"])); alle = False; continue
         u = {"schlechter": "RUECKSCHRITT", "besser": "besser"}.get(G["urteil"], "gleich")
         erg[z] = dict(urteil=u, **{q: G[q] for q in ("alt", "neu", "d", "se", "schwelle", "n", "streuung", "abstand_streuung")})
         if u == "RUECKSCHRITT": rs.append(f"{z} F1 {G['alt']:.3f}->{G['neu']:.3f}")
@@ -495,16 +498,21 @@ def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER, stand=None):
     '[Bestwert aus Code ... - nicht in diesem Code-Stand ...]' (28.11.2026, Kette 1127b; gleiche Worte wie eingang_urteil)."""
     B = B or {}; bz, bh = B.get("eingang") or {}, B.get("eingang_min") or {}; BM = B.get("eingang_masse") or {}; bm, bt = BM.get("werte") or {}, BM.get("tol") or {}
     D, schl, rot = {}, [], []; her = B.get("eingang_herkunft") or {}
-    def setze(k, best, neu, urteil, regel, wort=None):
+    def setze(k, best, neu, urteil, regel, wort=None, nan=None):
         D[k] = dict(best=best, neu=neu, d=(round(float(neu) - float(best), 4) if isinstance(neu, (int, float)) and isinstance(best, (int, float)) else None), urteil=urteil, regel=regel)
         if urteil in ("schlechter", "NICHT GEMESSEN"):
-            z = f"EINGANG {k} {best}->{neu}" if urteil == "schlechter" else f"EINGANG {k} NICHT GEMESSEN (Bestwert {best})"; h = her.get(k)
+            z = f"EINGANG {k} {best}->{neu}" if urteil == "schlechter" else MW.zeile(f"EINGANG {k}", f"{nan}, Bestwert {best}" if nan and best is not None else nan or f"Bestwert {best}"); h = her.get(k)
             if stand is not None and h and not code_enthalten(h, stand):
                 z += f" [Bestwert aus Code {h.get('wurzel')} @{str(h.get('commit'))[:9]} ({h.get('zeit')}) - nicht in diesem Code-Stand {stand.get('wurzel')} @{str(stand.get('commit'))[:9]}]"
             schl.append(wort or f"{k} {best} -> {neu}"); rot.append(z)
+    def ungemessen(k, best, neu, *weitere):   # 04.12.2026 Klasse NaN: NaN/inf in neu, Bestwert oder Toleranz -> jeder Vergleich False -> frueher still 'gleich'/'weniger'
+        f = next((f"{n} {MW.art(x)}" for n, x in (("neu", neu), ("Bestwert", best)) + weitere if MW.endlich(x) is None), None)
+        if f: setze(k, best if MW.endlich(best) is not None else None, None, "NICHT GEMESSEN", f"{f} - nicht vergleichbar = rot", f"{k} nicht gemessen ({f})", nan=f)
+        return bool(f)
     for k, best in sorted(bz.items()):
         neu = EV["zaehl"].get(k)
         if neu is None: setze(k, best, None, "NICHT GEMESSEN", "Bestwert vorhanden, Groesse fehlt in diesem Lauf", f"{k} nicht gemessen (Bestand {best})"); continue
+        if ungemessen(k, best, neu): continue
         u = "schlechter" if best and neu < anteil * float(best) else "gleich/besser" if neu >= float(best) else "weniger (ueber der Haelfte)"
         setze(k, best, neu, u, f"Zaehlwert < {anteil:g} x Bestwert = rot", f"{k} {int(best)} -> {int(neu)} (unter der Haelfte)")
     for k, neu in sorted(EV["zaehl"].items()):
@@ -512,6 +520,7 @@ def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER, stand=None):
     for k, best in sorted(bh.items()):
         neu = EV["hinter"].get(k)
         if neu is None: setze(k, best, None, "NICHT GEMESSEN", "Bestwert vorhanden, Kameralage fehlt in diesem Lauf", f"{k} nicht gemessen (Bestand {best})"); continue
+        if ungemessen(k, best, neu): continue
         sockel = HINTER_SOCKEL["anteil"] if k.endswith(":hinter_anteil") else HINTER_SOCKEL["kameras"]
         sch = float(neu) > k_hinter * float(best) + sockel
         wort = (f"{k.split(':')[0]}: Kameras hinter der Ebene {neu:.0%} statt {best:.0%}" if k.endswith(":hinter_anteil") else f"{k.split(':')[0]}: {int(neu)} statt {int(best)} Kameras hinter der Ebene")
@@ -521,6 +530,7 @@ def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER, stand=None):
     for k, best in sorted(bm.items()):
         neu = EV["masse"].get(k); t = mass_toleranz(k, EV.get("tol") or {}, bt)
         if neu is None: setze(k, best, None, "NICHT GEMESSEN", "Bestmass vorhanden, im Lauf nicht gemessen", f"{k} nicht gemessen (Bestand {best})"); continue
+        if ungemessen(k, best, neu, ("Toleranz", t)): continue
         sp = abs(float(neu) - float(best)) > t + 1e-9
         setze(k, best, neu, "schlechter" if sp else "gleich", f"|d| > {t:g} = Mass-Sprung" + (" (Anzahl exakt)" if t == 0 else ""), f"{k} {best} -> {neu} (Sprung {float(neu) - float(best):+.2f}, Toleranz {t:g})")
     for k, neu in sorted(EV["masse"].items()):

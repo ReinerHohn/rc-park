@@ -15,6 +15,7 @@ Verwandt: tools/normteil_massstab.py (misst k), tools/turm_vektor.py (massstab_p
 import os, sys, json, argparse
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # tools/entscheidungen.py
+import messwert as MW   # 04.12.2026 Klasse NaN: d_k NaN (keine Laserhoehen) = NICHT GEMESSEN = ROT, nie 'traegt k'
 
 
 def pruefen(od, normteil=None, tol=0.3):
@@ -29,10 +30,11 @@ def pruefen(od, normteil=None, tol=0.3):
     T = json.load(open(tj)) if os.path.exists(tj) else {}; M = T.get("massstab") or {}
     q_ok = "Normteil-Schild" in str(M.get("massstab_quelle", "")) and M.get("k") is not None and abs(float(M["k"]) - k) < 1e-9
     rot = []
-    if abs(dk) > tol: rot.append(f"Modell x k {dk:+.2f} m am Laser (> {tol} m; ohne k {d0:+.2f} m) - Modell traegt den Schild-Massstab nicht")
+    if MW.endlich(dk) is None: rot.append(MW.zeile("massstab", f"Modell x k am Laser {MW.art(dk)}: Laserhoehen {len(H.get('hoehen_laser') or [])}, Modell-Laser {d0}"))
+    elif abs(dk) > tol: rot.append(f"Modell x k {dk:+.2f} m am Laser (> {tol} m; ohne k {d0:+.2f} m) - Modell traegt den Schild-Massstab nicht")
     if not q_ok: rot.append(f"Bericht ohne massstab_quelle Normteil-Schild mit k {k} (turm_massliste.massstab = {M.get('massstab_quelle')}, k {M.get('k')})")
     E = dict(werkzeug="massstab_schild_tor.py", k=k, k_unsicherheit=N.get("k_unsicherheit"), k_datei=nj, massstab_quelle=M.get("massstab_quelle"),
-             z_laser_m=zl, modell_minus_laser_m=d0, modell_minus_laser_mit_k_m=round(dk, 3), tol_m=tol, rot=rot, rc=3 if rot else 0)
+             z_laser_m=MW.endlich(zl), modell_minus_laser_m=MW.endlich(d0), modell_minus_laser_mit_k_m=round(dk, 3) if MW.endlich(dk) is not None else None, tol_m=tol, rot=rot, rc=3 if rot else 0)
     MH = os.path.join(od, "audit", "massstab_hoehe.json")
     if T.get("wandkopf") and os.path.exists(MH):
         zw = [w["z_lod2"] for w in (json.load(open(MH)).get("traufe") or {}).get("waende", []) if w.get("z_lod2") is not None]
