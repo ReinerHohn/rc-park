@@ -713,6 +713,66 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "GPU-kurzkette.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'kurzkette.py' rechnet laut GPU-Wache 5x auf der CPU ohne GPU (zuletzt: 2026-12-04T09:11:48 WARNUNG GPU-WACHE: rcpark-portal0412_kurz0 stufe=- werkzeug=kurzkette.py rechnet auf 6 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nut) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-04T11:10+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR58",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Kette 1204a: verdachung_f01_z96-98 F1 0.683->0.276 gegen Bestand (nicht im Lauf 1130d)",
+   "erstellt": "2026-12-04T11:13+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR59",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Kette 1204a: fenster_f01_z114-118 F1 0.233->0.142 gegen Bestand (nicht im Lauf 1130d)",
+   "erstellt": "2026-12-04T11:13+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR60",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Kette 1204a: balkenkopf_f03_z220-224 F1 0.685->0.282 gegen Bestand",
+   "erstellt": "2026-12-04T11:13+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR61",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Kette 1204a: ortsteine_f03_z93-261 F1 0.404->0.364 gegen Bestand",
+   "erstellt": "2026-12-04T11:13+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR62",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Kette 1204a: STUFIGKEIT fenster_f03 stufiger als Bestand Ecken/m 3.4->11.6",
+   "erstellt": "2026-12-04T11:13+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
