@@ -2,6 +2,9 @@
 # schnelltest.sh - fester Kurztest nach JEDER Werkzeugaenderung (Aufgabenliste 5, 16.11.2026). Ziel < 2 min, wenig Speicher.
 # Anlass: am 16.11. brach ich mit Aenderungen mehrfach anderes (Kamera ueberschrieben, eigene Kameras ausgeschlossen, halbe Codezeile auskommentiert, Einrueckung).
 # Prueft feste ERWARTUNGEN an bekannten Daten (ober_tvdr, klein). Schlaegt etwas an: erst klaeren, ob die Aenderung das wollte - dann die Erwartung hier mit Grund anpassen.
+# 04.12.2026: Schnelltest laeuft IMMER mit niedrigem Vorrang (nice 15, auch alle Kindprozesse) - Messung 09:59: test_flaeche_ortho eines Agenten 1471 % CPU
+# bei nice 0, Kettenstufe ebenen_bauplan bekam 23 %. Regel (Memory feedback-ekerne-nur-bei-kette): Tests nie taskset, nur nice 15. RCPARK_SCHNELLTEST_NICE=0 = aus.
+[ "${RCPARK_SCHNELLTEST_NICE:-15}" != 0 ] && renice -n "${RCPARK_SCHNELLTEST_NICE:-15}" -p $$ >/dev/null 2>&1
 _ST_SELF=$(readlink -f "${BASH_SOURCE[0]}"); cd "$(dirname "$0")/.."; P=/media/oem/scan/venv-seg/bin/python; G=~/.venvs/rcpark/bin/python; F=0; T0=$(date +%s)
 # 22.11.2026: Dauer je Pruefung (Zeit seit der vorigen Ergebniszeile) -> am Ende die 5 langsamsten; UEBERSPRUNGEN zaehlt mit (nie still gruen)
 U=0; TL=${EPOCHREALTIME/,/.}; DAUER=""
@@ -13,6 +16,7 @@ ok(){ _dt "$1"; echo "  ok    $1"; }; rot(){ _dt "$1"; echo "  FEHLER $1"; F=$((
 HAUPT=""; GD=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null); GC=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 [ -n "$GD" ] && [ "$GD" != "$GC" ] && HAUPT=$(dirname "$GC") && export RCPARK_HAUPTORDNER=$HAUPT && echo "  (git-Worktree: fehlende unversionierte Eingaben lesend aus $HAUPT)"
 eingabe(){ if [ -e "$1" ]; then echo "$1"; elif [ -n "$HAUPT" ] && [ -e "$HAUPT/$1" ]; then echo "$HAUPT/$1"; fi; }
+_ni=$(ps -o ni= -p $$ | tr -d ' '); [ "${RCPARK_SCHNELLTEST_NICE:-15}" = 0 ] || [ "${_ni:-0}" -ge 10 ] && ok "Schnelltest mit niedrigem Vorrang (nice $_ni), bremst die Kette nicht" || rot "Schnelltest laeuft mit nice ${_ni:-?} - Kette wird ausgebremst (04.12.: 1471 % CPU vs Kettenstufe 23 %)"
 # 22.11.2026 (Root 48 GB lief zweimal voll, /tmp/test_vordach_* je 23 MB nach jedem Lauf): Temp des ganzen Schnelltests in EINEN eigenen Ordner auf der Datenplatte
 # (gleiche Reihenfolge wie tools/pfade.temp_wurzel: $TMPDIR -> /media/oem/rcdaten/tmp -> /media/oem/scan/rc-park_tmp -> /tmp); am Ende: Reste = Fehlerzeile, Ordner weg.
 for TW in "${TMPDIR:-}" /media/oem/rcdaten/tmp /media/oem/scan/rc-park_tmp /tmp; do [ -n "$TW" ] && [ -d "$TW" ] && [ -w "$TW" ] && break; done
