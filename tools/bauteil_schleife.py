@@ -201,6 +201,9 @@ def _groesse(p):
     return sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(p) for f in fs if not os.path.islink(os.path.join(d, f)))
 
 
+OBJ_VERKNUEPFT = ("sfm",)   # Eintraege des Stand-Objektordners, die die Teilbau-Kopie nur VERKNUEPFT (gross, nur gelesen: dichte Wolke)
+
+
 def _kopie(q, z, verknuepft=()):
     """Datei/Ordner kopieren (Verknuepfungen bleiben Verknuepfungen); Eintraege in 'verknuepft' (Namen erster Ebene) nur verknuepfen."""
     if os.path.isdir(q) and not os.path.islink(q):
@@ -440,7 +443,7 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
         if n not in eigen and n != "stl": os.symlink(os.path.join(quelle_repo, "modelle", n), os.path.join(R, "modelle", n))
     for n in os.listdir(os.path.join(quelle_repo, "modelle", "stl")) if os.path.isdir(os.path.join(quelle_repo, "modelle", "stl")) else []:
         if n not in os.listdir(os.path.join(SM, "stl")) and not n.startswith(ziel + "_"): os.symlink(os.path.join(quelle_repo, "modelle", "stl", n), os.path.join(R, "modelle", "stl", n))
-    for n in eigen: _kopie(os.path.join(SM, n), os.path.join(R, "modelle", n), verknuepft=("sfm",) if n == ziel else ())
+    for n in eigen: _kopie(os.path.join(SM, n), os.path.join(R, "modelle", n), verknuepft=OBJ_VERKNUEPFT if n == ziel else ())
     for n in os.listdir(os.path.join(SM, "stl")): _kopie(os.path.join(SM, "stl", n), os.path.join(R, "modelle", "stl", n))
     _kopie(os.path.join(stand_dir, "daten"), os.path.join(aus, "daten"), verknuepft=DATEN_VERKNUEPFT)
     oj = os.path.join(R, "modelle", ziel, "objekt.json")
@@ -452,6 +455,11 @@ def ueberlagerung(stand_dir, aus, ziel, quelle_repo, code_tools=T):
     if os.path.isdir(os.path.join(stand_dir, "aussen")):                   # Aussendateien der Huelle (Caches wie fototor_bezug) - der Teilbau darf sie nicht im Stand aendern
         _kopie(os.path.join(stand_dir, "aussen"), os.path.join(aus, "aussen")); SM_ab[os.path.join(stand_dir, "aussen")] = os.path.join(aus, "aussen")
     SH.umschreiben_in(os.path.join(aus, "daten"), SM_ab); [SH.umschreiben_in(os.path.join(R, "modelle", n), SM_ab) for n in eigen if os.path.isdir(os.path.join(R, "modelle", n))]
+    # 04.12.2026 (TOR55): umschreiben_in bildete auch die NUR VERKNUEPFTEN Eintraege (sfm = dichte Wolke, Stand bleibt Quelle) auf die Kopie ab -> sfm zeigte auf
+    # sich selbst, W fehlte, gesamtkette ueberging still den Wolkenkoerper-Block (bauplan_rund_umriss/rund_huelle) in jeder Kurzkette. Ziel wieder = Stand.
+    for n in OBJ_VERKNUEPFT:
+        q_, z_ = os.path.join(SM, ziel, n), os.path.join(R, "modelle", ziel, n)
+        if os.path.islink(z_) and os.path.lexists(q_): os.unlink(z_); os.symlink(os.path.realpath(q_), z_)
     o = json.load(open(oj))
     o["fassade_fein"] = os.path.join(aus, "daten", "fassade_fein")          # Bau (fassaden_kette.fein_ordner) liest das feine Wandbild der Kopie, nicht des vollen Laufs
     o["teilbau"] = dict(hinweis=HINWEIS, stand=stand_dir)

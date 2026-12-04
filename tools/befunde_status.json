@@ -702,6 +702,16 @@
    "verlauf": [
     "2026-12-04T02:02+01:00 offen->in_arbeit Bauteil-Runde-Agent 04.12. 02:00 (Messung Tuerbreite aus Fotokanten, generischer Fix, Kurzkette-Beleg)"
    ]
+  },
+  {
+   "id": "GPU-kurzkette.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'kurzkette.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-04T07:54:56 WARNUNG GPU-WACHE: rcpark-turm0412_kurz1 stufe=- werkzeug=kurzkette.py rechnet auf 11 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nutz) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-04T07:54+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
