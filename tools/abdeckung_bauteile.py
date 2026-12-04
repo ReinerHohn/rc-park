@@ -142,6 +142,16 @@ def schwelle_gelb(mess):
     return med - K_GELB * 1.4826 * mad, dict(n=len(f), median=round(med, 4), mad=round(mad, 4), k=K_GELB)
 
 
+def zone_ungemessen_grund(m):
+    """Echter Grund, warum eine deckende Zone kein gewertetes f1 hat (05.12.2026, rot_inventar 1204j: Meldung sagte '< 3 gewerteten Fotos (7)', Ursache war
+    rueckprojektion 'kein Urteil: 2 Blickrichtungen < 3'). Reihenfolge: keine Messung -> zu wenige Fotos -> Grund/Urteil der Rueckprojektion -> 'kein f1'."""
+    if not m: return "keine Messung in endmodell_tor.json"
+    n = m.get("n") or 0
+    if n < MIN_FOTOS: return f"{n} Fotos < {MIN_FOTOS}"
+    g = m.get("grund") or m.get("urteil")
+    return f"{n} Fotos, kein f1: {g}" if g else f"{n} Fotos, kein f1 (ohne Grund in der Messung)"
+
+
 def urteilen(B, Z, mess):
     """B Bauteile, Z {zone: dict(geo)}, mess {zone: dict(f1, n)} -> dict(bauteile, rot, gelb, naechste_teilbau, schwelle_gelb)."""
     sg, sinfo = schwelle_gelb(mess); erg = []; rot = []; gelb = []; groesse = []
@@ -151,7 +161,7 @@ def urteilen(B, Z, mess):
         e = dict(name=b["name"], herkunft=b["herkunft"], z=[round(b["geo"]["z0"], 2), round(b["geo"]["z1"], 2)], zonen=dz)
         if not gm:
             e["urteil"] = "ROT"; e["grund"] = ("keine Messzone deckt das Bauteil" if not dz else
-                                               "deckende Zone(n) mit < %d gewerteten Fotos: %s" % (MIN_FOTOS, ", ".join(f"{z} ({(mess.get(z) or {}).get('n') or 0})" for z in dz)))
+                                               "deckende Zone(n) ohne Messung: " + ", ".join(f"{z} ({zone_ungemessen_grund(mess.get(z))})" for z in dz))
             rot.append(f"{b['name']} NICHT GEMESSEN ({e['grund']}) - {b['herkunft'][:80]}")
         else:
             z = max(gm, key=lambda z: (mess[z]["n"], -(Z[z]["geo"]["z1"] - Z[z]["geo"]["z0"]))); e.update(zone=z, f1=mess[z]["f1"], n=mess[z]["n"])
@@ -185,7 +195,8 @@ def mess_lesen(a):
             m = (e.get("modelle") or {}).get(a.modell) or {}; out[z] = dict(f1=m.get("f1"), n=e.get("n_fotos") or 0, groesse=m.get("groesse"), befunde=m.get("befunde") or [])
         return out
     J = json.load(open(a.mess)) if a.mess and os.path.exists(a.mess) else {}
-    return {z: dict(f1=e.get("f1"), n=e.get("n") or 0, groesse=e.get("groesse"), befunde=e.get("befunde") or []) for z, e in (J.get("zonen") or {}).items()}
+    return {z: dict(f1=e.get("f1"), n=e.get("n") or 0, groesse=e.get("groesse"), befunde=e.get("befunde") or [], urteil=e.get("urteil"), grund=e.get("grund"))
+            for z, e in (J.get("zonen") or {}).items()}
 
 
 def main(argv=None):
