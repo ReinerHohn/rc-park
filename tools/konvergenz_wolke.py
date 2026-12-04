@@ -172,7 +172,7 @@ def foto_messen(objekt, nr, aus, P, N, stl=None):
 # Kosten; Systemlast 3 von 28 in der Kette): Fotos auf ARBEITER Prozesse (spawn, Wolke P/N per Speicherabbild geteilt), Ergebnis in Fotoreihenfolge
 # zusammengesetzt -> gleiche Zahlen (foto_messen haengt nur vom Foto ab; Beleg tools/test_konvergenz_wolke_arbeiter.py + echter Lauf Logbuch Laufzeit).
 # RCPARK_KONV_WOLKE_ARBEITER=1 = alter serieller Weg; Zahl = fest; auto = min(ARB_MAX, P-Kerne/4, (freier RAM - 1500) / ARB_RAM_MB, (GPU-Buchung - 300) / ARB_VRAM_MB).
-ARB_MAX = 4; ARB_RAM_MB = 2000; ARB_VRAM_MB = 450   # ANNAHME bis Messung (Logbuch Laufzeit 04.12.): Arbeiter-RSS/VRAM-Spitze
+ARB_MAX = 4; ARB_RAM_MB = 2800; ARB_VRAM_MB = 450   # GEMESSEN 04.12. 13:00 (3 Arbeiter, Schwabentor): RSS 2,7-2,9 GB (Pss_Anon 2,27-2,39 GB) je Arbeiter, VRAM 268-368 MiB
 _ARB = {}
 
 
