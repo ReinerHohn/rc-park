@@ -61,6 +61,20 @@ def sperre(repo, wurzel=WURZEL):
     """-> (rc, text). 0 = Langlauf darf starten."""
     # Nutzer 01.12.2026: "Alle Rueckschritte muessen bearbeitet werden. Erst dann darf ein neuer Loop laufen." - gilt auch beim Notausstieg.
     offen = rueckschritte_offen(repo)
+    # Nutzer 04.12.2026 ("Lauf starten + Tuer parallel"): Ausnahme NUR je benannter Befund-ID und NUR mit Nutzerzitat, Befund bleibt offen.
+    # RCPARK_RUECKSCHRITT_GEDULDET="TOR55,TOR56|<Nutzerzitat mit Datum>"; ohne Zitat oder fuer nicht genannte IDs sperrt es weiter.
+    gd = os.environ.get("RCPARK_RUECKSCHRITT_GEDULDET", "")
+    ids, _, zitat = gd.partition("|")
+    ids = {x.strip() for x in ids.split(",") if x.strip()}
+    if offen and ids and len(zitat.strip()) >= 10:
+        geduldet = [x for x in offen if x.split(":", 1)[0] in ids]
+        offen = [x for x in offen if x.split(":", 1)[0] not in ids]
+        if geduldet:
+            t = f"RUECKSCHRITT GEDULDET (Nutzer: {zitat.strip()}) {time.strftime('%Y-%m-%d %H:%M:%S')}: " + "; ".join(geduldet)
+            try:
+                os.makedirs(wurzel, exist_ok=True); open(os.path.join(wurzel, "notaus.log"), "a").write(t + "\n")
+            except OSError: pass
+            print("WARNUNG " + t)
     if offen: return RC_SPERRE, (f"RUECKSCHRITT-SPERRE: {len(offen)} Tor-Befund(e) ohne Entscheidung (gebaut/widerlegt mit Beleg, "
                                  f"tools/befund_status.py setzen) - erst bearbeiten, dann neuer Lauf:\n- " + "\n- ".join(offen))
     na = os.environ.get("RCPARK_KURZKETTE_NOTAUS")

@@ -48,6 +48,14 @@ def main():
         pruef(rc == KK.RC_SPERRE and "RUECKSCHRITT-SPERRE" in t and lang in t, f"A ROT-Probe Tor-Befund '{st}' sperrt, Zeile ungekuerzt: rc {rc}")
     os.environ["RCPARK_KURZKETTE_NOTAUS"] = "Test"; rc, t = KK.sperre(repo, W); os.environ.pop("RCPARK_KURZKETTE_NOTAUS")
     pruef(rc == KK.RC_SPERRE and "RUECKSCHRITT-SPERRE" in t, f"A ROT-Probe Notausstieg umgeht Rueckschritt-Sperre nicht: rc {rc}")
+    # Nutzer-Ausnahme je ID (04.12.): nur benannte ID + Zitat, andere IDs / ohne Zitat sperren weiter
+    befunde("offen")
+    for wert, frei, txt in (("TOR1|Nutzer 04.12.: Lauf starten", True, "benannte ID + Zitat gibt frei"),
+                            ("TOR1|", False, "ROT-Probe ohne Zitat sperrt"),
+                            ("TOR9|Nutzer 04.12.: Lauf starten", False, "ROT-Probe andere ID sperrt")):
+        os.environ["RCPARK_RUECKSCHRITT_GEDULDET"] = wert; rc, t = KK.sperre(repo, W); os.environ.pop("RCPARK_RUECKSCHRITT_GEDULDET")
+        pruef((rc == 0) == frei, f"{'B' if frei else 'A'} Geduldet {txt}: rc {rc}")
+    pruef("RUECKSCHRITT GEDULDET" in open(os.path.join(W, "notaus.log")).read(), "B Duldung steht in notaus.log")
     for st in ("gebaut", "widerlegt"):
         befunde(st); rc, t = KK.sperre(repo, W); pruef(rc == 0, f"B Tor-Befund '{st}' (Nicht-Tor-Befund offen) gibt frei: rc {rc}")
     os.environ.pop("RCPARK_BEFUNDE")
