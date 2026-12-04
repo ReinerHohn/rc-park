@@ -105,6 +105,11 @@ def kurve_gpu(B, U, Z, r, zl, masken, Ls, dev):
         for p, (_, g, m, _, _) in enumerate(B): G[p, ya - ylo:yb - ylo, xa - xlo:xb - xlo] = g[ya:yb, xa:xb]; M[p, ya - ylo:yb - ylo, xa - xlo:xb - xlo] = m[ya:yb, xa:xb]
     G = torch.from_numpy(G).to(dev).reshape(P, -1); M = torch.from_numpy(M).to(dev).reshape(P, -1)
     ru_ = [b[3] for b in B]; rz_ = [b[4] for b in B]; aus = [[] for _ in masken]; ar = torch.arange(P, device=dev)[:, None]
+    # 04.12.2026 float32-Summen (RCPARK_GPU_F32_OEFFNUNGEN_WANDBILD=0 = alter Weg): Grauwerte um 128 verschoben (NCC ist verschiebungsfrei; weniger
+    # Ausloeschung in Saa - Sa^2/N), Matrixprodukte je Block in float32 (ohne TF32), Summe ueber die Bloecke in float64. Abtastung (cv2-remap-Nachbau) unveraendert.
+    import gpu_f32 as G32
+    f32 = G32.an("oeffnungen_wandbild"); tf32_vorher = torch.backends.cuda.matmul.allow_tf32
+    if f32: torch.backends.cuda.matmul.allow_tf32 = False
     oben = torch.triu(torch.ones(P, P, dtype=torch.bool, device=dev), 1)
     ch = max(4096, int(KURVE_GPU_MB * 2 ** 20 / (P * 8 * 14)))                 # Pixel je Block: ~14 Felder (P x Block) a 8 B im Speicher
     teile = []                                                                   # je Maske nur ihre Pixel (innen/Ring ueberlappen nicht) -> Bloecke (U, Z) auf der GPU
@@ -122,16 +127,22 @@ def kurve_gpu(B, U, Z, r, zl, masken, Ls, dev):
                 xi, yi, xi1, yi1 = xl.clamp(0, wc - 1), yl.clamp(0, hc - 1), (xl + 1).clamp(0, wc - 1), (yl + 1).clamp(0, hc - 1); del xl, yl
                 p00, p01, p10, p11 = G[ar, yi * wc + xi], G[ar, yi * wc + xi1], G[ar, yi1 * wc + xi], G[ar, yi1 * wc + xi1]; del xi, yi, xi1, yi1
                 a_ = _fma(ax, p01 - p00, p00); b_ = _fma(ax, p11 - p10, p10); del p00, p01, p10, p11
-                gd = _fma(ay, b_ - a_, a_).double(); del a_, b_, ax, ay          # = cv2.remap INTER_LINEAR (bitgleich)
+                gd = _fma(ay, b_ - a_, a_); del a_, b_, ax, ay                     # = cv2.remap INTER_LINEAR (bitgleich)
+                gd = (gd - 128.0) if f32 else gd.double()
                 xn = (torch.round(X).long() - xlo).clamp(0, wc - 1); yn = (torch.round(Y).long() - ylo).clamp(0, hc - 1); del X, Y
-                mb = (M[ar, yn * wc + xn] > 0).double(); del xn, yn            # = cv2.remap INTER_NEAREST > 0
+                mb = (M[ar, yn * wc + xn] > 0).to(gd.dtype); del xn, yn          # = cv2.remap INTER_NEAREST > 0
                 gm = gd * mb                                                     # Summen ueber k = Maske & m_a & m_b (Maske = Pixelauswahl):
-                N = N + mb @ mb.T; Sa = Sa + gm @ mb.T; Sab = Sab + gm @ gm.T; Saa = Saa + (gm * gd) @ mb.T; del gd, mb, gm
+                if f32:
+                    N = N + (mb @ mb.T).double(); Sa = Sa + (gm @ mb.T).double(); Sab = Sab + (gm @ gm.T).double(); Saa = Saa + ((gm * gd) @ mb.T).double()
+                else:
+                    N = N + mb @ mb.T; Sa = Sa + gm @ mb.T; Sab = Sab + gm @ gm.T; Saa = Saa + (gm * gd) @ mb.T
+                del gd, mb, gm
             if not bl: aus[k_].append(np.nan); continue
             Sb, Sbb = Sa.T, Saa.T; Nn = N.clamp(min=1)                         # Zeile a, Spalte b: Sa = Sum g_a, Sb = Sum g_b ueber die gemeinsamen Pixel
             sxy = Sab - Sa * Sb / Nn; sxx = Saa - Sa * Sa / Nn; syy = Sbb - Sb * Sb / Nn
             nc = sxy / (torch.sqrt((sxx * syy).clamp(min=0)) + 1e-6); ok = oben & (N >= 200)
             aus[k_].append(float(nc[ok].mean()) if bool(ok.any()) else np.nan)
+    torch.backends.cuda.matmul.allow_tf32 = tf32_vorher
     return [np.array(a) for a in aus]
 
 

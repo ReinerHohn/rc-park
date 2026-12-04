@@ -108,12 +108,21 @@ class FotoGPU:
         self.M = None if m is None else torch.from_numpy(m.astype(np.float32)).to(self.dev)[None, None]
         T = lambda a: torch.as_tensor(np.asarray(a, float), dtype=torch.float64, device=self.dev)
         self.R, self.t = T(k.R), T(k.t)
+        # 04.12.2026 Projektion ohne float64-GEMM. Standard 'f64e' (float64 elementweise: echt Schwabentor 9607 Zahlen BITGLEICH zum alten Weg); 'f32' (=1)
+        # verschob Kandidaten-Zwischenurteile (Fuge ja/nein, 30 statt 31 Kandidaten; Endmasse +-0,1 mm) -> nicht Standard. RCPARK_GPU_F32_FOTO_SUCHE=0 = alter Weg.
+        import gpu_f32 as G32
+        self.f32 = G32.modus("foto_suche", standard="f64e"); self.R32, self.C64 = G32.zeilen(k.R, k.t, self.dev, torch) if self.f32 == "f32" else (None, None)
 
     def entzerre(self, P):
         """P torch (..., 3) Weltpunkte (float64) -> (R float32 (...), ok bool (...)) im Foto (bilinear)."""
         import torch
         import torch.nn.functional as Fn
-        Xc = P @ self.R.T + self.t; z = Xc[..., 2]; zs = torch.where(z.abs() < 1e-6, torch.full_like(z, 1e-6), z)
+        if self.f32 != "f64":   # GEMM-frei (float64-GEMM P @ R.T ist auf GeForce der teure Kern); f32 = relativ zur Kamera in float32 (Abnahme Logbuch 04.12.)
+            import gpu_f32 as G32
+            Xc = G32.kamera_xyz(P, self.R32, self.C64) if self.f32 == "f32" else G32.kamera_xyz64(P, self.R, self.t)
+        else:
+            Xc = P @ self.R.T + self.t
+        z = Xc[..., 2]; zs = torch.where(z.abs() < 1e-6, torch.full_like(z, 1e-6), z)
         x = Xc[..., 0] / zs; y = Xc[..., 1] / zs; g = 1.0 + self.k.k1 * (x * x + y * y)
         xp = self.k.f * x * g + self.k.cx; yp = self.k.f * y * g + self.k.cy
         xc = (xp - self.x0 + 0.5) * self.s - 0.5; yc = (yp - self.y0 + 0.5) * self.s - 0.5

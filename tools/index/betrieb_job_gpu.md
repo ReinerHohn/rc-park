@@ -1,4 +1,4 @@
-# Werkzeuge: betrieb_job_gpu (62)
+# Werkzeuge: betrieb_job_gpu (63)
 - `tools/aufraeumen_2026-11-10.sh` [sh] Aufraeumen Root-Platte 10.11.2026 (vom Koordinator geprueft, Ausfuehren durch den Nutzer: Loeschen nur per Nutzer-Skript). Aufruf im eigenen Terminal:  sudo bash tools/aufraeumen_2
 - `tools/aufraeumen_datenplatte.sh` [sh] aufraeumen_datenplatte.sh - gibt Platz auf /media/oem/scan frei, OHNE Ergebnisse zu loeschen (Stand 2026-11-03, Platte 99 % voll). Loescht NUR regenerierbare Zwischenprodukte der d
 - `tools/backup_rcdaten.sh` [sh] backup_rcdaten.sh ZIEL [--los] [--pruefen] [--spiegeln] [--nur rcdaten|daten|repo]       (18.11.2026, Nutzerauftrag "Backup vorbereiten") Sichert ALLES, was nach dem Umzug nur noch
@@ -18,6 +18,7 @@
 - `tools/gitter_wiederholung.py` [seg] Wiederholungs-Prior (Nutzerregel 9.11.): sich wiederholende Elemente (Balkonsaeulen, Fenster, Zacken, Konsolen) als generelle Regel nutzen. Je Hoehenband (1 m Schritte) und Fassade
 - `tools/gitter_zurueck.py` [seg] Regel "nie belegte Kanten verlieren" (Nutzer 9.11.: 'manche Kanten sind nicht mehr da'): Segmente eines frueheren Gitters, die im neuen fehlen (> 70 % der Punkte weiter als 10 cm v
 - `tools/gpu_buchung.py` [-] gpu_buchung.py - GPU-Budget eines laufenden Jobs PHASENWEISE freigeben und wieder belegen (Nutzer 15.11.2026: "warum laeuft nur CPU?").
+- `tools/gpu_f32.py` [-] gpu_f32.py - EIN Schalter fuer float32 statt float64 auf der GPU (04.12.2026, Nutzer: float32 "auf jeden Fall", "genau solche Schlupfloecher will ich").
 - `tools/gpu_gauss.py` [seg] gpu_gauss.py - scipy.ndimage.gaussian_filter (order 0, mode 'reflect') BITGLEICH auf der GPU (03.12.2026, Befund LZ1: putz_wandbild.glatt_karte = 77 von 79 s in relief_putz, davon 
 - `tools/gpu_knn.py` [seg] gpu_knn.py - naechster Abstand auf der GPU (PyTorch3D knn_points, 0,13 s fuer 750k x 40k; torch.cdist waere 24x langsamer, KD-Baum CPU ~3 s). Nutzerregel: GPU immer nutzen. from gp
 - `tools/gpu_messen.py` [-] gpu_messen.py - VRAM-Spitzenbedarf eines Befehls messen (nvidia-smi alle 0,5 s, je Prozess). python3 tools/gpu_messen.py <log.csv> -- BEFEHL... Zaehlt nur Compute-Prozesse, die bei

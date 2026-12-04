@@ -51,12 +51,16 @@ def schattenmaske(mm, pos, gueltig, s, N=2048, tol=0.25, normalen=None, eigen_co
     ds_t = torch.as_tensor(ds, device="cuda"); ds_t = torch.where(torch.isfinite(ds_t), ds_t, torch.full_like(ds_t, 1e12))
     ds_t = -torch.nn.functional.max_pool2d(-ds_t[None, None], 3, 1, 1)[0, 0]                           # naechste Flaeche im 3x3-Fenster: Rasterfehler an Kanten nicht als Schatten werten
     P = torch.as_tensor(pos, device="cuda", dtype=torch.float64) if not torch.is_tensor(pos) else pos.double()
-    X = P @ torch.as_tensor(R, device="cuda", dtype=torch.float64).T + torch.as_tensor(t, device="cuda", dtype=torch.float64)
+    import gpu_f32 as G32
+    R64, t64 = torch.as_tensor(R, device="cuda", dtype=torch.float64), torch.as_tensor(t, device="cuda", dtype=torch.float64)
+    # 04.12.2026: float64-GEMM (cutlass d884, auf GeForce ~1/64 Rate) durch elementweises float64 ersetzt (RCPARK_GPU_F32_SCHATTEN=0 = alter Weg)
+    X = G32.kamera_xyz64(P, R64, t64) if G32.an("schatten") else P @ R64.T + t64
     u = (f * X[..., 0] / X[..., 2] + cx).round().long().clamp(0, N - 1); v = (f * X[..., 1] / X[..., 2] + cy).round().long().clamp(0, N - 1)
     g = torch.as_tensor(gueltig, device="cuda") if not torch.is_tensor(gueltig) else gueltig
     if normalen is not None:
         Nn = torch.as_tensor(normalen, device="cuda", dtype=torch.float64) if not torch.is_tensor(normalen) else normalen.double()
-        c = (Nn @ torch.as_tensor(s, device="cuda", dtype=torch.float64)).clamp(-1, 1); tn = torch.sqrt((1 - c * c).clamp(min=0)) / c.clamp(min=0.05)
+        s64 = torch.as_tensor(s, device="cuda", dtype=torch.float64)
+        c = ((Nn[..., 0] * s64[0] + Nn[..., 1] * s64[1] + Nn[..., 2] * s64[2]) if G32.an("schatten") else (Nn @ s64)).clamp(-1, 1); tn = torch.sqrt((1 - c * c).clamp(min=0)) / c.clamp(min=0.05)
         m = (X[..., 2] > ds_t[v, u].double() + tol + steil * tn.clamp(max=20)) | (c < eigen_cos)
     else: m = (X[..., 2] > ds_t[v, u].double() + tol)
     return (m & g).cpu().numpy()

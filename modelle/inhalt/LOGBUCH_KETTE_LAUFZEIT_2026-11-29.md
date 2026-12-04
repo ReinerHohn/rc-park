@@ -1,0 +1,16 @@
+# Inhalt von modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md (erzeugt; lesen mit Read offset=Zeile)
+- Z.1: # Logbuch Kette Laufzeit 29.11.2026 (Nutzer: "Zeit ist das Allerwichtigste", "Beweise, dass wir die Kette maximal beschleunigt haben")
+- Z.4: ## Fehler / Grenzen zuerst
+- Z.11: ## Eintraege
+- Z.20: ## UEBERGABE 2026-11-29 12:50
+- Z.23: ## NACHTRAG 2026-11-29 15:20
+- Z.32: ## 29.11. 16:00-16:45 Reproduzierbarkeit (Agent Zweig worktree-agent-abc730f5e5ebead03, nur Code + CPU-Tests, ungemergt)
+- Z.41: ## 30.11. 16:45-17:10 Befund LZ1 GPU-/Kernanteil (Agent Zweig worktree-agent-a45104f3f74e5e8d6, nur Code + Mikro-Benchmarks, Kurzkette lief)
+- Z.53: ## 30.11. 17:00 Befund UH1 (Klasse "Mess-Zwischenstand nach Existenz wiederverwendet")
+- Z.63: ## 30.11. 22:40 Dreiervergleich 1130d / 1130b / V3 (gleiche Fotos, gleicher Bildbereich, 28 Zonen)
+- Z.70: ## 01.12. 02:50 Dreiervergleich 1130d / 1130b / V3 AUSGERICHTET (gleiche Fotos, 28 Zonen)
+- Z.76: ## 01.12. 05:05 · Kurzkette 1201f verweigert: Probelauf faesst geteilten Cache an
+- Z.84: ## 01.12. 09:00 · Lauf 1201a (Commit 30af5d08d) + Dreiervergleich V3/1130d/1201a
+- Z.92: ## 03.12. 20:45 · Befunde KET37/KET38/LZ1 + GPU-bauplan_ebenen/GPU-freiraum_tor: Stufen auf die GPU (Zweig worktree-agent-a23d6158d7e57c540)
+- Z.104: ## 03.12. 23:40 · Befund KET37: Generator (bauen_mit_fenstern) auf die GPU, bitgleich (Zweig worktree-agent-a71e68588cddf9e17)
+- Z.123: ## 04.12. 11:45 · float32 statt float64 auf der GPU (Zweig worktree-agent-a850d916b55eb05ac)
