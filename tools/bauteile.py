@@ -1890,11 +1890,13 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # Fotomassen U['vektor'] (uhren_wandbild.vektor_mass); gewaehlt von tools/uhr_variante.py (Foto-F1 beider Varianten + Druckbar-Pruefung) in U['variante'].
                 # UHR_VARIANTE=raster|vektor erzwingt eine Variante (nur fuer die Messbauten des Tors).
                 wahl_ = os.environ.get("UHR_VARIANTE") or U.get("variante") or "raster"
-                # 04.12.2026 UHR EIN MASS (Auftrag Uebernahme foto_suche; Test tools/test_uhr_ein_mass.py): der Aussenradius ra = JSON d_aussen / 2 treibt Basis,
-                # Randwulst (koerper_uhr ra=, zifferblatt_vektor_flaeche V['ra']) und Schnittscheibe - vorher sichtbarer Rand = min(npz d, JSON d, 2 vektor/ra), eine
-                # Korrektur von d_aussen nach oben war wirkungslos. vektor/ra ist abgeleitet (foto_suche.uebernehmen schreibt beide); weicht es ab -> Hinweis im Beleg.
-                ra_ = 0.5 * da; V_ = dict(U["vektor"], ra=ra_) if U.get("vektor") else None
-                ra_ab_ = abs(float(U["vektor"]["ra"]) - ra_) if (U.get("vektor") or {}).get("ra") is not None else 0.0
+                # 04.12.2026 UHR EIN MASS (Auftrag Uebernahme foto_suche; Test tools/test_uhr_ein_mass.py): EIN Aussenradius treibt Basis, Randwulst
+                # (koerper_uhr ra=, zifferblatt_vektor_flaeche V['ra']) und Schnittscheibe (d = 2 ra) - vorher sichtbarer Rand = min(npz d, JSON d, 2 vektor/ra),
+                # eine Korrektur nach oben war wirkungslos. Mass = vektor/ra (Rueckrechnung-Parameter seit 04.12. 01:00, bauteil_korrektur FAMILIEN), ohne
+                # Vektor-Masse d_aussen/2; das andere Feld ist abgeleitet (foto_suche.uebernehmen schreibt beide). Weicht es ab -> Hinweis im Beleg (nie still).
+                ra_v_ = (U.get("vektor") or {}).get("ra")
+                ra_ = float(ra_v_) if ra_v_ is not None else 0.5 * da; ra_ab_ = abs(0.5 * da - ra_); da_feld_ = da; da = 2.0 * ra_
+                V_ = U.get("vektor") or None
                 Gv_ = zifferblatt_vektor_flaeche(V_) if wahl_ == "vektor" and V_ else None
                 zk_ = _rku(zb_, tiefe=t_, flaeche=b_, G=Gv_, ra=ra_)
                 koerper = koerper + ((zk_ if zk_ is not None else _rk(zb_, tiefe=t_, flaeche=b_, rand_auslauf=False)) ^ W_.scheibe(U["u"], U["z"], da, -t_ - 0.01, 1.0))
@@ -1902,7 +1904,7 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 vk_ = Gv_ is not None
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
                 gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
-                hw_ = (f"ABWEICHUNG vektor/ra {float(U['vektor']['ra']):.4f} <-> d_aussen/2 {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit d_aussen/2 (EIN Mass); " if ra_ab_ > 0.001 else "")
+                hw_ = (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
                 belege.append(dict(seite="wand", **({"gestalt_quelle": gq_, "bauweise": "vektor" if vk_ else "raster"} if gq_ else {}),
                                    **({"foto_korrektur": list(U.get("foto_korrektur") or [])[-4:]} if U.get("foto_korrektur") else {}),
                                    element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),

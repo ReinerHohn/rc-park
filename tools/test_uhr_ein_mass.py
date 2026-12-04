@@ -3,11 +3,12 @@
 WARUM: bauteile.uhren_aus_json (Variante vektor) baute die Basis aus dem npz-Radius (relief_einsatz.koerper_uhr: kr(npz d_aussen/2)), den Randwulst aus
 U['vektor']['ra'] und schnitt mit W_.scheibe(JSON d_aussen) -> sichtbarer Rand = min(npz d, JSON d, 2 ra). Eine Massliste-Korrektur (foto_suche/
 rueckrechnung) von d_aussen nach OBEN war wirkungslos (npz klemmt), eine von vektor/ra allein auch (Scheibe klemmt).
-  A Vektor-Variante: JSON d_aussen 5,40 (npz 5,00, vektor/ra 2,50 veraltet) -> Aussenradius des Koerpers = 2,70 (+- Sehne/Polygon), Randwulst oben bei 2,70.
-  B Raster-Variante (Konturen im npz): Aussenradius ebenso aus JSON d_aussen (npz nur Zeichenflaeche/Textur).
-  C Probe: d_aussen +0,10 m (ra +5 cm) -> Aussenradius +0,05 m (+- 5 mm).
+  Das EINE Mass: vektor/ra (Rueckrechnung-Parameter), ohne Vektor-Masse d_aussen/2; das andere Feld ist abgeleitet (foto_suche.uebernehmen schreibt beide).
+  A Vektor-Variante: vektor/ra 2,70 (JSON d_aussen 5,00 veraltet, npz 5,00) -> Aussenradius des Koerpers = 2,70 (+- Sehne/Polygon), Randwulst oben bei 2,70.
+  B Raster-Variante ohne Vektor-Masse (Konturen im npz): Aussenradius aus JSON d_aussen 5,40 (npz nur Zeichenflaeche/Textur).
+  C Probe: vektor/ra +5 cm allein -> Aussenradius +0,05 m (+- 5 mm); alt wirkungslos.
   D Beleg: gestalt_quelle der Massliste (foto_suche, >= 3 Fotos) landet im Uhr-Beleg -> bauweise_bilanz 'vektor_fotomass'; ohne Feld bleibt 'katalog'.
-  E Abweichung vektor/ra <-> d_aussen/2 > 1 mm steht im Beleg-Hinweis (nie still).
+  E Abweichung d_aussen/2 <-> vektor/ra > 1 mm steht im Beleg-Hinweis (nie still).
 Aufruf: ~/.venvs/rcpark/bin/python -W ignore -I tools/test_uhr_ein_mass.py  (tools/py waehlt die Umgebung). rc 0 = gruen.
 """
 import os, sys, json
@@ -46,8 +47,8 @@ def npz(d, name, d_npz=5.0, kontur=False):
 
 
 def masse(d, da, ra, variante="vektor", gq=None, kontur=False, d_npz=5.0):
-    U = dict(u=0.0, z=10.0, d_aussen=da, d_innen=3.2, zifferblatt=npz(d, f"uhr_{variante}.npz", d_npz, kontur), zifferblatt_fotos=["a", "b", "c"], variante=variante,
-             vektor=vektor(ra))
+    U = dict(u=0.0, z=10.0, d_aussen=da, d_innen=3.2, zifferblatt=npz(d, f"uhr_{variante}.npz", d_npz, kontur), zifferblatt_fotos=["a", "b", "c"], variante=variante)
+    if ra is not None: U["vektor"] = vektor(ra)
     if gq: U["gestalt_quelle"] = gq
     J = dict(f00=dict(o=[0.0, 0.0], d=[1.0, 0.0], n=[0.0, 1.0], uhren=[U]))
     p = os.path.join(d, "uhren_auto.json"); json.dump(J, open(p, "w")); return p
@@ -69,22 +70,22 @@ def bau(p):
 def main():
     d0 = temp_ordner("test_uhr_ein_mass_")
     os.environ.pop("UHR_VARIANTE", None); os.environ.pop("OHNE_ZIFFERBLATT", None)
-    # A Vektor-Variante: JSON d 5,40, npz 5,00, vektor/ra 2,50 (veraltet) -> Rand 2,70
+    # A Vektor-Variante: vektor/ra 2,70 (das EINE Mass), JSON d_aussen 5,00 (veraltet), npz 5,00 -> Rand 2,70
     dA = os.path.join(d0, "a"); os.makedirs(dA)
-    kA, bA = bau(masse(dA, 5.40, 2.50))
+    kA, bA = bau(masse(dA, 5.00, 2.70))
     hR = 0.1 + 0.0 + 0.005                                             # w_ring + Bezugsflaeche (kein Wandversatz) + Sockel; Wulst/Zeichen hR .. hR + hoch
     rA, roA = radien(kA, w_oben=hR + 0.03)
-    pruef(abs(rA - 2.70) < 0.01, f"A Vektor: Aussenradius {rA:.3f} m = JSON d_aussen/2 2,70 (alt: min(npz 2,50, 2 ra 2,50) = 2,50)")
+    pruef(abs(rA - 2.70) < 0.01, f"A Vektor: Aussenradius {rA:.3f} m = vektor/ra 2,70 (alt: min(npz 2,50, JSON d/2 2,50, ra 2,70) = 2,50)")
     pruef(roA is not None and abs(roA - 2.70) < 0.01, f"A Vektor: Randwulst oben reicht bis {roA if roA is None else round(roA, 3)} m = 2,70 (Wulst aus demselben Mass)")
-    # B Raster-Variante mit Konturen
+    # B Raster-Variante mit Konturen, ohne Vektor-Masse: JSON d_aussen 5,40 ist das Mass (npz 5,00)
     dB = os.path.join(d0, "b"); os.makedirs(dB)
-    kB, bB = bau(masse(dB, 5.40, 2.50, variante="raster", kontur=True))
+    kB, bB = bau(masse(dB, 5.40, None, variante="raster", kontur=True))
     rB, roB = radien(kB, w_oben=hR + 0.03)
     pruef(abs(rB - 2.70) < 0.01 and roB is not None and abs(roB - 2.70) < 0.01, f"B Raster: Aussenradius {rB:.3f} / Wulst {roB} m = 2,70 (npz 2,50 nur Zeichenflaeche)")
-    # C Probe +0,10 m Durchmesser
+    # C Probe vektor/ra +0,05 m allein (d_aussen und npz unveraendert 5,00) - wie die Rueckrechnung-Probe
     dC = os.path.join(d0, "c"); os.makedirs(dC)
-    rC0, _ = radien(bau(masse(dC, 5.00, 2.50))[0]); rC1, _ = radien(bau(masse(dC, 5.10, 2.55))[0])
-    pruef(abs((rC1 - rC0) - 0.05) < 0.005, f"C Probe d +0,10 -> Rand {rC0:.3f} -> {rC1:.3f} (+{rC1 - rC0:.3f}, soll +0,05)")
+    rC0, _ = radien(bau(masse(dC, 5.00, 2.50))[0]); rC1, _ = radien(bau(masse(dC, 5.00, 2.55))[0])
+    pruef(abs((rC1 - rC0) - 0.05) < 0.005, f"C Probe ra +0,05 -> Rand {rC0:.3f} -> {rC1:.3f} (+{rC1 - rC0:.3f}, soll +0,05; alt +0,000 = wirkungslos)")
     # D Beleg traegt gestalt_quelle -> bauweise vektor_fotomass
     gq = GQ.messung("foto_suche", fotos=["f1", "f2", "f3", "f4"], parameter=["f00/uhren/0/d_aussen"])
     dD = os.path.join(d0, "d"); os.makedirs(dD)
@@ -94,7 +95,7 @@ def main():
     # E Abweichung ra <-> d/2 laut
     hA = " ".join(str(b.get("hinweis")) for b in bA if "Uhr" in str(b.get("element")))
     hD = " ".join(str(b.get("hinweis")) for b in bD if "Uhr" in str(b.get("element")))
-    pruef("vektor/ra" in hA and "vektor/ra" not in hD, f"E Abweichung vektor/ra 2,50 <-> d_aussen/2 2,70 im Hinweis genannt, bei gleichem Mass nicht")
+    pruef("ABWEICHUNG d_aussen" in hA and "ABWEICHUNG" not in hD, f"E Abweichung d_aussen/2 2,50 <-> vektor/ra 2,70 im Hinweis genannt, bei gleichem Mass nicht")
     print(f"test_uhr_ein_mass: {F} Fehler"); return 1 if F else 0
 
 
