@@ -739,20 +739,31 @@ def loch_gewaende_spaet(koerper, datei, einbinden=0.3, min_vor=0.005, abtrag=0.3
                 koerper = koerper - portal_profil_schnitt(W, f, S_pp, fr_, min(ws - tf, float(S_pp[1]["w"]) - DRUCK_MIN))
                 aus.append(f"{fid} u {f['u0']:.2f}: Portal mit Profil (portal_profil, {f['gewaende']['profil']['gestalt_quelle'].get('n_fotos')} Fotos): Fase u {S_pp[0]['u0']:.3f}..{S_pp[0]['u1']:.3f} "
                            f"w {S_pp[0]['w']:+.3f} -> Loch u {S_pp[1]['u0']:.3f}..{S_pp[1]['u1']:.3f} w {S_pp[1]['w']:+.3f} bis z {S_pp[1]['z1']:.2f}")
+                # 04.12.2026 TOR75/KET76 (Kette 1204b2 BAUWEISE 68/78 -> 60/72): das ebene Portal ERSETZT die Zylinder-Oeffnung (zylinder_tuer_spaet meldet nur noch
+                # 'ersetzt', rolle bericht) - der Baustein meldet sich darum selbst als Bauteil mit der gestalt_quelle seiner Messung (Profil), sonst faellt die Tuer
+                # aus der Bilanz (Vektor-Element weg) bzw. das Sammel-Element wird ungemessen.
+                pq_ = f["gewaende"]["profil"]["gestalt_quelle"]; vq_ = (vsd_.get("gestalt_quelle") if wfm is not None else None)
+                belege.append(dict(seite="wand", element=f"{'Tuer' if f.get('art') == 'tuer' else 'Oeffnung'} Fassade {fid} u {f['u0']:.2f}: Portal mit Profil (Vektor) - "
+                                   f"Fase u {S_pp[0]['u0']:.3f}..{S_pp[0]['u1']:.3f} -> Loch u {S_pp[1]['u0']:.3f}..{S_pp[1]['u1']:.3f} bis z {S_pp[1]['z1']:.2f}, Vorderseite w {fr_:+.3f}",
+                                   quelle="tools/portal_profil.py (Fase/Loch trianguliert) + tools/gewaende_vorderseite.py (Vorderseite); Umriss tools/loch_gewaende.py; bauteile.loch_gewaende_spaet",
+                                   gestalt_quelle=pq_, **({"gestalt_quelle_vorderseite": vq_} if vq_ else {}),
+                                   masse=dict(stufen=S_pp, vorderseite_w=round(fr_, 3), oberflaeche_w=round(ws, 3), tuerblatt_w=round(min(ws - tf, float(S_pp[1]["w"]) - DRUCK_MIN), 3))))
             else:
                 if (f.get("gewaende") or {}).get("profil"): aus.append(f"{fid} u {f['u0']:.2f}: Profil nicht gebaut ({g_pp})")
                 koerper = koerper - _umriss_prisma(W, dict(f, bogen=b_), f["z0"], ws - tf, (max(ws, wfm) if wfm is not None else ws + h_) + 0.03)   # KET55: auch die Fuellung bis ws
             for r_ in rillen_: koerper = koerper - r_
             neu.append(dict(fassade=fid, u0=f["u0"], u1=f["u1"], z0=f["z0"], z1=f["z1"], art=f.get("art", "fenster"), oberflaeche_w=round(ws, 3), war_zu=bool(zu), gewaende_h=round(h_, 3), tiefe=round(tf, 3),
                             **({"vorderseite_w": round(wfm, 3), "vorderseite_quelle": "gewaende_vorderseite (Fotokanten)"} if wfm is not None else {})))
-            gq_neu.append(f.get("gestalt_quelle"))
+            # TOR75: ein mit Profil gebautes Portal-Loch hat seine Form aus der Profil-Messung (Fase/Loch trianguliert), nicht aus dem Eintrag
+            gq_neu.append(f.get("gestalt_quelle") if GQ.gueltig(f.get("gestalt_quelle"))[0] or not S_pp else f["gewaende"]["profil"]["gestalt_quelle"])
     if neu or aus:
         # 01.12.2026 BAUWEISE (Befund 1130d ungemessen): die Lochform kommt aus dem Eintrag der Fensterliste (schlitze_wandbild / oeffnung_bauart: Mehrfoto-Kanten).
         # Feld nur, wenn JEDES nachgezogene Loch eine gueltige Foto-Messung traegt (kleinste Fotozahl gilt); sonst kein Feld = ehrlich ungemessen.
         ok_ = [g for g in gq_neu if GQ.gueltig(g)[0]]
         gq_ = min(ok_, key=lambda g: int(g.get("n_fotos") or 0)) if neu and len(ok_) == len(neu) else None
         belege.append(dict(seite="wand", element=f"{len(neu)} Loch/Gewaende auf der echten Oberflaeche nachgezogen (nach allen Anbauten)", quelle="bauteile.loch_gewaende_spaet: Strahltreffer um das Gewaende; Loch/Gewaende aus tools/loch_gewaende.py",
-                           masse=neu, **({"gestalt_quelle": gq_} if gq_ else {}), **({"hinweis": "; ".join(aus)} if aus else {})))
+                           masse=neu, **({"gestalt_quelle": gq_} if gq_ else {}), **({"hinweis": "; ".join(aus)} if aus else {}),
+                           **({} if neu else {"rolle": "bericht"})))                 # TOR75: 0 nachgezogen = nur Vermerke, kein (ungemessenes) Bauteil
     _oberflaeche_w_leeren()
     # 30.11.2026: Oeffnungen in GEKRUEMMTEN Waenden (tools/zylinder_oeffnung_mass.py -> audit/zylinder_oeffnungen.json) im selben spaeten Schritt
     koerper, b_zt = zylinder_tuer_spaet(koerper, os.path.join(os.path.dirname(os.path.abspath(datei)), "zylinder_oeffnungen.json")); belege += b_zt
