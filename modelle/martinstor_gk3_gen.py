@@ -40,7 +40,7 @@ if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss 
     if belege and os.environ.get("OHNE_HOHL") != "1":        # 16.11.2026 Nutzer: Fenster muessen echte Loecher sein -> Gebaeude hohl, erkannte Fenster durchgebrochen
         from bauteile import aushoehlen
         koerper, n_offen, v_hohl = aushoehlen(koerper, d=float(os.environ.get("WAND_MM", "1.2")) * float(os.environ.get("SCALE", "87")) / 1000.0, z_min=z_tor)      # z_tor: unter dem Scheitel einer Durchfahrt (+ 0,5 m Gewoelbe, ANNAHME) bleibt das Torgeschoss massiv
-        beleg("wand", "Gebaeude hohl, %d Fenster durchgebrochen" % n_offen, "bauteile.aushoehlen auf den automatisch erkannten Fenstern", hinweis="Wandstaerke 1,2 mm im Druck (WAND_MM, duennste druckstabile Wand), Innenraum ohne Decken und Zwischenwaende")
+        beleg("wand", "Gebaeude hohl, %d Fenster durchgebrochen" % n_offen, "bauteile.aushoehlen auf den automatisch erkannten Fenstern", hinweis="Wandstaerke 1,2 mm im Druck (WAND_MM, duennste druckstabile Wand), Innenraum ohne Decken und Zwischenwaende", rolle="vorgang")
         RW_ = obj.get("rueckwand") or dict(tiefe=0.15, quelle="ANNAHME: 0,15 m (keine Kettenmessung - Stufe bauplan nicht gelaufen; Anhalt Kaufhaus-Fotomass 0,14 / 0,19 m)")
         if os.environ.get("OHNE_RUECKWAND") != "1":      # 18.11.2026 REGEL A (Kettenstufe 'bauplan' misst objekt.json "rueckwand"): hinter jeder durchgebrochenen Oeffnung eine Rueckwand in Leibungstiefe - kein Blick ins Hohlinnere
             from bauteile import rueckwaende, DURCH
@@ -51,7 +51,7 @@ if obj.get("lod2", {}).get("id"):                    # Standard: LoD2-Grundriss 
             for b_ in bel_e: beleg(**b_)
     tl_ = koerper.decompose()                         # Null-Volumen-Splitter entfernen (wie Kaufhaus-Generator 17.11.); echte schwebende Teile bleiben und fallen in der Pruefung auf
     if len(tl_) > 1 and any(t_.volume() < 1e-5 for t_ in tl_):
-        koerper = M.batch_boolean([t_ for t_ in tl_ if t_.volume() >= 1e-5], __import__("manifold3d").OpType.Add); beleg("wand", "%d Null-Volumen-Splitter entfernt" % sum(1 for t_ in tl_ if t_.volume() < 1e-5), "Generator (decompose, Volumen < 1e-5 m3)")
+        koerper = M.batch_boolean([t_ for t_ in tl_ if t_.volume() >= 1e-5], __import__("manifold3d").OpType.Add); beleg("wand", "%d Null-Volumen-Splitter entfernt" % sum(1 for t_ in tl_ if t_.volume() < 1e-5), "Generator (decompose, Volumen < 1e-5 m3)", rolle="vorgang")
     cu, cv = haupt.mean(0); model = koerper.scale((K, K, K))   # 15.11.2026: NICHT zentrieren - STL bleibt im Rahmen (objekt.json rahmen); die Fotowerkzeuge (zentrierung 'achse') erwarten STL = Rahmen, sonst liegt das Modell um (cu, cv) neben Kameras/Wolke
 else:
     H = 10.0                               # Gesamthoehe (m) - Quelle in masstabelle.json

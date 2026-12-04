@@ -8,7 +8,10 @@ tools/stufen_cache.py frische_schluessel (Inhalt der Schnappschuss-Quellen), too
 
 Schalter (01.12.2026 STANDARD AN, Nutzer: "in Kette 1201c drin"): RCPARK_PLANER=0 oder RCPARK_FLIESSBAND=0 schaltet ab; RCPARK_FLIESSBAND=1 erzwingt an.
 Beleg Bitgleich: tools/test_planer_schalter.py (Dummy-Kurzkette linear vs Fliessband, lauf_bitgleich rc 0); voller Bitgleich-Lauf Schwabentor (kette_probe_ns fbB gegen fbA) OFFEN. Aus, wenn RCPARK_STUFEN_SPUR=1 (Messlauf, strace kann
-nicht verschachteln), RCPARK_STUFEN_PARALLEL=1 (Gruppen 'ende'/'tor' fassen dieselben Tore an) oder strace fehlt (ohne Lesemenge keine Frische-Pruefung).
+nicht verschachteln) oder strace fehlt (ohne Lesemenge keine Frische-Pruefung). 04.12.2026: RCPARK_STUFEN_PARALLEL=1 schaltet NICHT mehr alles ab (vorher
+schlossen sich beide Beschleuniger aus, Lauf 1204f): nur Stufen, die laut Graph der Parallelgruppen (stufen_parallel.GRAPH/graph_eintrag) in einer Gruppe laufen,
+nimmt das Fliessband/Vorziehen aus (parallelgruppe(); sonst liefen sie doppelt); eine Gruppe, die neben Nebenprozessen startet, wartet per vor_gruppe() bis die
+Summe ins Budget passt. Test tools/test_fliessband_parallel.py.
 ABLAUF je Tor:
   starten()   an einer Stelle NACH der letzten Stufe, deren Ausgaben das Tor liest (Beleg Spur spurA, ablaufplaner steuert_bau). Schnappschuss-Ordner
               (pfade.arbeits_wurzel): 'ein' = Kopie (STL), 'aus' = Ausgaben gehen in den Schnappschuss (vorhandene vorab kopiert: Lesen-vor-Schreiben,
@@ -88,8 +91,40 @@ def planer_zeile(env=None):
     g = grund_aus(env)
     if g: return f"PLANER: an, FLIESSBAND NICHT MOEGLICH ({g}) - Tore linear an ihrer Stelle"
     ram, gpu = budget(env)
+    aus_ = gruppen_stufen(env)
     return (f"PLANER: an (Standard; abschalten {PLANER}=0) - FLIESSBAND endmodell_tor/konvergenz nebenher auf Schnappschuss, Budget RAM {ram} / VRAM {gpu} MiB, "
-            "verworfen -> linear nachgerechnet")
+            "verworfen -> linear nachgerechnet" + (f"; ausgenommen (laufen in ihrer Parallelgruppe, {SPa.SCHALTER}=1): {', '.join(aus_)}" if aus_ else ""))
+
+
+def parallelgruppe(name, env=None):
+    """04.12.2026: Gruppe, in der die Stufe `name` bei RCPARK_STUFEN_PARALLEL=1 laeuft (Graph stufen_parallel.GRAPH ueber graph_eintrag; mono_<wand> inklusive),
+    sonst None. Solche Stufen nehmen Fliessband und Vorziehen aus - sie liefen sonst doppelt (Nebenprozess + Gruppe). Kein Stufenname hart."""
+    if not SPa.an(env): return None
+    e = SPa.graph_eintrag(name)
+    if not e or SPa.entschieden_ohne(name): return None                 # Gruppe schon entschieden und Stufe lief dort NICHT (Rueckfall, z. B. 'tor' VRAM 5055+4439 > 6500)
+    return e.get("gruppe")
+
+
+def gruppen_stufen(env=None):
+    """Namen aller Graph-Stufen mit Gruppe (fuer die Startzeile), leer bei Schalter aus."""
+    if not SPa.an(env): return []
+    return sorted(f"{k} ({e['gruppe']})" for k, e in SPa.GRAPH.items() if e.get("gruppe"))
+
+
+def vor_gruppe(gruppe, ram_g, gpu_g):
+    """04.12.2026: vor dem Start einer Parallelgruppe (stufen_parallel.ausfuehren, Hauptfaden) mit Bedarf (ram_g, gpu_g): passt sie neben die laufenden
+    Nebenprozesse (Fliessband/Vorziehen)? Sonst auf sie warten (aeltester zuerst), bis die Summe ins Budget VOR deren Start passt. -> [Wartegruende]."""
+    W = []
+    while True:
+        P_ = [P for P in _LAUFEND.values() if P.faden.is_alive()]
+        if not P_: return W
+        ram = min(P.budget[0] for P in P_); gpu = min(P.budget[1] for P in P_)
+        lr = sum(P.bedarf[0] for P in P_); lg = sum(P.bedarf[1] for P in P_)
+        grund = (f"VRAM {gpu_g}+{lg} > {gpu}" if gpu_g + lg > gpu else f"RAM {ram_g}+{lr} > {ram}" if ram_g + lr > ram else None)
+        if not grund: return W
+        P = P_[0]; t_ = time.time(); P.faden.join(); s_ = round(time.time() - t_)
+        P.gewartet.append(f"Gruppe {gruppe} ({grund}) {s_} s"); W.append(f"{P.name}: {grund} {s_} s")
+        print(f"    FLIESSBAND: Gruppe {gruppe} wartete {s_} s auf {P.name} ({grund})", flush=True)
 
 
 def grund_aus(env=None):
@@ -97,7 +132,6 @@ def grund_aus(env=None):
     env = os.environ if env is None else env
     if not an(env): return f"{SCHALTER} nicht gesetzt"
     if env.get("RCPARK_STUFEN_SPUR") == "1": return "RCPARK_STUFEN_SPUR=1 (Messlauf; strace kann nicht verschachteln)"
-    if SPa.an(env): return "RCPARK_STUFEN_PARALLEL=1 (Gruppen ende/tor fassen dieselben Tore an)"
     try:
         import datei_spur
         if not datei_spur.verfuegbar(): return "strace fehlt (ohne Lesemenge keine Frische-Pruefung)"
@@ -147,6 +181,8 @@ def starten(B, name, cmd, log, lauf, notiz, sd, ein=(), aus=(), ok=(0,), timeout
     g = grund_aus(env)
     b = SPa.bedarf(name, None, env)
     ram, gpu = budget(env)
+    pg = parallelgruppe(name, env) if g is None else None
+    if pg: g = f"laeuft in Parallelgruppe '{pg}' ({SPa.SCHALTER}=1, stufen_parallel.GRAPH) - nicht doppelt nebenher"
     if g is None and b is None: g = "Bedarf ungemessen (modelle/stufen_bedarf.json)"
     if g is None and b[1] > gpu: g = f"VRAM {b[1]} > Budget {gpu} MiB (Kettenbuchung RCPARK_GPU_MB, Grenze {VRAM_GRENZE_MB})"
     if g is None and b[0] > ram: g = f"RAM {b[0]} > frei {ram} MiB"

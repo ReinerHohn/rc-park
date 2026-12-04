@@ -3,6 +3,19 @@
 > Format: Datum · Was (Synonyme) → ✓/✗/↺/⚠/⏸/ℹ · Ergebnis · Lehre · [Quelle ID]. Neueste Zeilen gehören weiter in den Ast; wird der Ast zu lang, Zeilen hierher verschieben, nie löschen.
 
 ## Versucht
+**Aus Hauptast verschoben 04.12. (Budget 110 Zeilen, unverkuerzt):**
+- 01.11. · Bauteile aus Martinstor-Generator in `bauteile.py` verschieben → ✓ Methode · per Zeilenbereich kopieren, nie neu schreiben/Regex; STL-md5 als Beweis [Register Z]
+- 01.11. · getrennte Zufallsgeneratoren für Bibliothek und Generator → ⚠ Falle · ändert Mauerwerk still; gemeinsamen `rng` übergeben, Bit-Vergleich fängt es [Register Z]
+- 01.11. · Masse als `masse.json` mit Quelle/Quelltyp, Fassadenelemente als `fassade.json` → ✓ gilt · Varianten per JSON statt `sed` auf Quelltext (dreimal still fehlgeschlagen) [Register AA/AB]
+- 01.11. · Komposition (Schleifen, CSG-Reihenfolge) ebenfalls als JSON → ✗ verworfen · Programmiersprache in JSON, gleiches Objektwissen; Grenze „Daten gegen Ablauf“ [Register AA]
+- 01.11. · Teile mit Berührfläche statt Einbindung → ⚠ Falle · ≥ 0,1 m überlappen, Anbauten 5 cm einbinden, sonst Henkel/Splitter [Register F, L27]
+- 01.11. · Optimierer-Mehrfachstart über alle Parameter → ✗ verworfen · flaches Tal, Parameter streuen 1,6 m; Annahmeregel v2 (2σ + Hold-out + punktweise) [Register C]
+- 01.11. · Quellen-Blindheits-Lint (Exit 2) + `massstab` je Prüfung (Modell = zirkulär) → ✓ Methode · Nadel/Fassade/Aufbauten je Quelle unsichtbar [METHODE_MASSTABELLE §2/§7]
+- 01.11. · Belegregister → ✓ Methode · fand sofort Tafel/Adler auf vertauschten Seiten [Register L3]
+- 01.11. · `status: widerspruch` statt Mittelwert → ✓ gilt · sichtbar, kein Fake-Grün, kein Dauer-Rot [Register L2/J6]
+- 01.11. · Lehre nur aufschreiben → ✗ kam viermal wieder · als Sperre im Code: `messung_pruefen.pruefe` (Streuung) + `plausibel` (Erwartungsbereich) [Register AC/AD]
+- 01.11. · `regression.py` (Kette + 10 Ergebnisdateien, Traceback = Fehlschlag) → ✓ Methode · fing 0,1-m-Verschiebung und Abstürze [Register AW/S]
+- 01.11. · Auto-Beobachtungen anhäufen → ↺ `auto_ersetzen` je Präfix · 207 → 118, idempotent [Register BD]
 - 31.10. · Neuer Generator martinstor_v3_gen.py nach Foto (Gauben weg, Glockenstock, Zinnen, Kragdach, achteckige Erker, Uhr 27 m) → ✓ · 598 Bauteile, 231 Schnitte, ≈ 20 500 Dreiecke, 520,7 mm (1:87), ≈ 20 s · Rumpf: senkrechter Sockel war falsch, Frustum mit Anlauf; Details je Hoehe hxy(z) (3,7 Grad = 6 cm/m) · [LERNJOURNAL 3]
 - 31.10. · STL nicht wasserdicht trotz sauberem Manifold-Boolean → ⚠ Falle · Uhr-Giebel und Rahmen beruehrten sich exakt an einer Kante (x = ±5,02 m) · Regel: Bauteile nie nur kanten-/flaechengleich beruehren, >= 1-2 cm Ueberlappung; Diagnose np.unique(edges_sorted) Kanten mit Zaehler != 2 · Float32 reicht fuer 1:87 · [LERNJOURNAL 4]
 - 31.10. · martinstor_v4_gen.py (Sockel 8,0 m, Uhr 29,7 m r 2,3, Dach 6,7 m, Erkerdach 5,2 m) → ✓ · 154,6 × 164,5 × 620,7 mm (1:87), 24 258 Flaechen, wasserdicht, 3 Teile, 0,5 % duenne Wand · noch anders: Doppeladler zu klein, Fachwerk nur X · [LERNJOURNAL 6]

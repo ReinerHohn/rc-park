@@ -23,6 +23,14 @@ import sys, os, json, glob, argparse, subprocess, numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); PY = "/media/oem/scan/venv-seg/bin/python"
 
 
+def _gq_feld(werkzeug, fotos, **mass):
+    """TOR78 (04.12.2026): {'gestalt_quelle': Foto-Messung} fuer einen Beleg, nur wenn >= gestalt_quelle.MIN_FOTOS Fotos das Urteil tragen; sonst {} (ehrlich ungemessen)."""
+    if HIER not in sys.path: sys.path.insert(0, HIER)
+    import gestalt_quelle as GQ
+    g = GQ.messung(werkzeug, fotos=list(fotos or []), **mass)
+    return {"gestalt_quelle": g} if GQ.gueltig(g)[0] else {}
+
+
 def fotos_fuer_wand(od, a, b, n, z0, z1, k=3, max_winkel=65.0):
     """Beste Fotos fuer eine Wandflaeche: Anteil der 5 x 7 Rasterpunkte im Bild x Pixel je Meter x cos(Blickwinkel). Keine Verdeckungspruefung."""
     import cv2
@@ -333,7 +341,7 @@ def kantenbeleg(f, objekt_json, art="Relief"):
     """Kettenstufe 'Kruemel ohne Kante weg' (24.11.2026, Lauf 1122w: Knochen-Blob Nord, Beulen im bemalten Putz Sued, Brunnen-Wulst): Relief f nur mit Tiefenbeleg in den
     triangulierten Fotokanten der Wandebene (putz_wandbild.relief_kanten_beleg). Quadersteine ('stein_id' des Quaderrasters) bleiben dem Wandbild ueberlassen.
     Rueckgabe (Pfad, Beleg-dict oder None). Ohne ebenen.json/passende Wandebene unveraendert (kein Urteil ohne Kantenstufe)."""
-    from putz_wandbild import kanten_wand, relief_kanten_beleg
+    from putz_wandbild import kanten_wand, relief_kanten_beleg, kanten_fotos
     ffn = fein_ordner(objekt_json); ej = os.path.join(os.path.dirname(ffn), "ebenen", "ebenen.json") if ffn else ""
     if not ej or not os.path.exists(ej) or not f or not os.path.exists(f): return f, None
     Z = np.load(f); K = kanten_wand(ej, Z)
@@ -350,6 +358,7 @@ def kantenbeleg(f, objekt_json, art="Relief"):
     print(f"    kantenbeleg {os.path.basename(f)}: {inf['flach_m2']} m2 ohne Kantenbeleg flach, {inf['belegt_m2']} m2 belegt, Koerper {inf['koerper']}", flush=True)
     return fo, dict(seite="wand", element=f"{art} {os.path.basename(f)}: {inf['flach_m2']} m2 Relief ohne Fotokanten-Beleg auf Wandniveau, {inf['belegt_m2']} m2 Tiefensprung belegt",
                     quelle="putz_wandbild.relief_kanten_beleg (triangulierte Fotokanten der Wandebene, ebenen.json)", koerper=inf["koerper"],
+                    **_gq_feld("putz_wandbild", kanten_fotos(ej, Z), urteil="relief_kanten_beleg", flach_m2=inf["flach_m2"]),     # TOR78: Fotos der Kanten im Feld
                     hinweis=f"ANNAHME: Abweichung >= 5 cm ohne gleichsinnige Kantentiefe = Netz-/Mono-Kruemel (Gemaelde, Brunnen davor); schmaler als {dm * 100:.0f} cm nicht druckbar; Bild relief/{os.path.basename(fo)[:-4]}.jpg")
 
 
@@ -358,11 +367,11 @@ def kantenglatt(f, objekt_json, art="Relief"):
     Fotokante in tol oder Quaderraster-Beleg (tools/relief_kantenglatt.py). Laeuft auch auf Quaderwaenden (_voll ueber der Feinzone), die kantenbeleg nicht sieht.
     Rueckgabe (Pfad, Beleg-dict oder None); ohne Kantenstufe/bei sinkendem Fotokanten-Recall unveraendert. OHNE_KANTENGLATT=1 = alter Stand."""
     if os.environ.get("OHNE_KANTENGLATT") == "1" or not f or not os.path.exists(f): return f, None
-    from putz_wandbild import kanten_wand
+    from putz_wandbild import kanten_wand, kanten_fotos
     from relief_kantenglatt import relief_kantenglatt
     ffn = fein_ordner(objekt_json); ej = os.path.join(os.path.dirname(ffn), "ebenen", "ebenen.json") if ffn else ""
     if not ej or not os.path.exists(ej): return f, None
-    K = kanten_wand(ej, np.load(f))
+    Zk_ = np.load(f); K = kanten_wand(ej, Zk_)
     if K is None: return f, None
     dm = 0.0008 * float(json.load(open(objekt_json)).get("stl_massstab", 87)); fo = f[:-4] + "_kg.npz"
     try: inf = relief_kantenglatt(f, fo, K, dm)
@@ -376,6 +385,7 @@ def kantenglatt(f, objekt_json, art="Relief"):
     print(f"    kantenglatt {os.path.basename(f)}: Modellkanten {v.get('modellkanten')} -> {n_.get('modellkanten')}, erfunden {v.get('erfunden')} -> {n_.get('erfunden')}, Recall {v.get('recall')} -> {n_.get('recall')}", flush=True)
     return fo, dict(seite="wand", element=f"{art} {os.path.basename(f)}: Feinrauschen ohne Fotokante geglaettet ({inf['geaendert_anteil'] * 100:.0f} % der Zellen, Fenster {inf['fenster_m'] * 100:.0f} cm)",
                     quelle="tools/relief_kantenglatt.py (triangulierte Fotokanten der Wandebene, ebenen.json; Quaderraster bleibt)", vorher=v, nachher=n_,
+                    **_gq_feld("putz_wandbild", kanten_fotos(ej, Zk_), urteil="relief_kantenglatt", geaendert_anteil=inf["geaendert_anteil"]),     # TOR78
                     hinweis=f"ANNAHME: Struktur feiner als {dm * 100:.0f} cm (0,8 mm H0) ohne Fotokante in 0,15 m = Netz-/Mono-Rauschen; Bild relief/{os.path.basename(fo)[:-4]}.jpg")
 
 
@@ -542,13 +552,14 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
         # jetzt Putzniveau genau auf die gemessene Koerperflaeche (koerper_flaeche, im Generator). RELIEF_LOD2_EBENE=1 = alter Stand.
         ffn = fein_ordner(objekt_json)
         if ffn:
-            from putz_wandbild import putz_auf_relief, relief_putz_glatt
-            M_ = putz_maske_glatt(putz_auf_relief(np.load(f), ffn), Z, w)
+            from putz_wandbild import putz_auf_relief, relief_putz_glatt, wandbild_fotos
+            Zp_ = np.load(f); M_ = putz_maske_glatt(putz_auf_relief(Zp_, ffn), Z, w)
             if M_ is not None:
                 f3 = os.path.join(od, "relief", w["name"] + "_glatt.npz"); info = relief_putz_glatt(f, f3, M_, frei=uhren_frei(od, Z))
                 if not info.get("unveraendert"):
                     f = f3; bel_a.append(dict(seite="wand", element=f"Putz Fassade {w['name']} glatt aus dem Wandbild ({info['putz_anteil'] * 100:.0f} % der Wand, {info['frei']} Uhrfeld(er) frei)",
                                               quelle="tools/putz_wandbild.py: entzerrte Einzelfotos (fassade_fein/ortho_<fid>_einzeln), Putz = >= 3 Fotos sehen die Zelle und >= 60 % davon ohne Feinstruktur",
+                                              **_gq_feld("putz_wandbild", wandbild_fotos(Zp_, ffn), urteil="putz_glatt", putz_anteil=info["putz_anteil"]),     # TOR78: Einzelfotos der Putzkarte
                                               putz_anteil=info["putz_anteil"], rausch_vorher_cm=info["rausch_vorher_cm"], hinweis=f"Netzrauschen auf dem Putz vorher {info['rausch_vorher_cm']} cm (Streuung); relief/{w['name']}_glatt.jpg ansehen"))
         if os.environ.get("RELIEF_LOD2_EBENE") != "1": f_fl = f
     if os.environ.get("OHNE_VORBAU_FLACH") != "1":
@@ -557,7 +568,7 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
         # 25.11.2026 (Kette 1122zf, Vordach "flach/kastig, unruhige Oberseite"): unter einem gebauten Walm-Vordach (putz_wandbild.vordach_abdeckung) zaehlt der
         # Kanten-Tiefensprung nicht - er belegt das Dach selbst, das vordach_walm baut; sonst Raster-Dach doppelt und sticht aus dem geschweiften Dach.
         # 25.11.2026 (1122zf Brocken hinter der Galerie): + Vorbau-Abbild (kanten_vorbau), Mehrbild-Konsistenz (ref), Dichte je Umriss, Vorbauraum = Wandebene.
-        from putz_wandbild import vorbau_zonen, kanten_wand, kanten_vorbau, relief_vorbau_flach, vordach_abdeckung
+        from putz_wandbild import vorbau_zonen, kanten_wand, kanten_vorbau, relief_vorbau_flach, vordach_abdeckung, kanten_fotos
         ffn_ = fein_ordner(objekt_json); ej_ = os.path.join(os.path.dirname(ffn_), "ebenen", "ebenen.json") if ffn_ else ""
         for art_ in (("f", f), ("ff", ff if hat_foto else None)):
             if not art_[1]: continue
@@ -570,7 +581,8 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
             else: ff = fo_
             bel_b.append(dict(seite="wand", element=f"Relief {os.path.basename(art_[1])} hinter Vorbau: {inf_['flach_m2']} m2 ohne Kantenbeleg auf Wandniveau, {inf_['belegt_m2']} m2 Tiefensprung belegt (frueher {inf_.get('frueher_belegt_m2')} m2; Vorbau-Abbild/unter Vordach {inf_.get('vorbau_abbild_m2')} m2; Wandebene {'ja' if inf_.get('ebene') else 'nein'}, p90 {inf_.get('ebene_p90_cm')} cm)"
                                       + (f", davon {inf_['vordach_m2']} m2 unter dem gebauten Vordach (Dach doppelt als Raster) auf Wandniveau" if inf_.get("vordach_m2") else ""),
-                              quelle="putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)", hinweis=f"Bild relief/{os.path.basename(fo_)[:-4]}.jpg; Zone {inf_['zone_m2']} m2"))
+                              quelle="putz_wandbild.relief_vorbau_flach (Fotokanten der Wandebene, ebenen.json)",
+                              **(_gq_feld("putz_wandbild", kanten_fotos(ej_, Zv_), urteil="relief_vorbau_flach", flach_m2=inf_["flach_m2"]) if ej_ else {}), hinweis=f"Bild relief/{os.path.basename(fo_)[:-4]}.jpg; Zone {inf_['zone_m2']} m2"))
     if os.environ.get("OHNE_KANTENBELEG") != "1" and w.get("quader") is False and not w.get("nur_foto"):
         f, b_ = kantenbeleg(f, objekt_json, "Netzrelief")
         if b_: bel_b.append(b_)
@@ -670,11 +682,12 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             fl_w = koerper_flaeche(basis, Zf_["a"], Zf_["t"], Zf_["n"], [(u0_ + fu * ww_ * px_, z0_ + fz * hh_ * px_) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)])
             if fl_w is not None and "putz_niveau_m" not in Zf_.files:          # Relief ohne Putzniveau (kein Wandbild): Niveau = Median der Wandzellen (relief_roh: 'vorstand')
                 mw_ = (Zf_["wand"] if "wand" in Zf_.files else np.ones(Zf_["rel"].shape, bool)) & ~Zf_["oeffnung"] & (Zf_["rel"] > 0); fl_w -= float(np.median(Zf_["rel"][mw_])) if mw_.any() else 0.0
-            if fl_w is not None: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} auf der gemessenen Koerperflaeche ({fl_w:+.2f} m zur Wandebene)", quelle="fassaden_kette.koerper_flaeche (Stab-Sonde gegen den Grundkoerper nach Wandversatz)", relief_auf_flaeche_m=round(fl_w, 3)))
+            # TOR78: 'auf der Koerperflaeche' = Lage der Platte (Sonde am Grundkoerper), keine eigene Geometrie -> rolle bericht; die Platte selbst hat ihren eigenen Beleg
+            if fl_w is not None: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} auf der gemessenen Koerperflaeche ({fl_w:+.2f} m zur Wandebene)", quelle="fassaden_kette.koerper_flaeche (Stab-Sonde gegen den Grundkoerper nach Wandversatz)", relief_auf_flaeche_m=round(fl_w, 3), rolle="bericht"))
         belege += vb["bel_b"]
         if fl_w is None and w.get("quader") is not False and not w.get("nur_foto"):      # 24.11.2026: auch Quaderwaende auf die gemessene Koerperflaeche (flaeche_relief)
             fl_w = flaeche_relief(basis, f)
-            if fl_w is not None: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} auf der gemessenen Koerperflaeche ({fl_w:+.2f} m zur Wandebene)", quelle="fassaden_kette.flaeche_relief (Stab-Sonde gegen den Grundkoerper)", relief_auf_flaeche_m=round(fl_w, 3)))
+            if fl_w is not None: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} auf der gemessenen Koerperflaeche ({fl_w:+.2f} m zur Wandebene)", quelle="fassaden_kette.flaeche_relief (Stab-Sonde gegen den Grundkoerper)", relief_auf_flaeche_m=round(fl_w, 3), rolle="bericht"))
         neig_w, vm_w = koerper_flaeche_neigung(basis, f) if fl_w is not None and not w.get("nur_foto") else (None, "")
         if vm_w: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']}: {vm_w}", quelle="fassaden_kette.koerper_flaeche_neigung (Stab-Sonden gegen den Grundkoerper)", relief_neigung=None if neig_w is None else round(neig_w[0], 5)))
         if not w.get("nur_foto"): koerper = koerper + offen(relief_koerper(f, tiefe=tiefe, trend=not w.get("ohne_trend"), tief_felder=tf + ([tuple(w["foto_feld"])] if hat_foto else []), flaeche=fl_w, flaeche_neigung=neig_w) ^ hu)
