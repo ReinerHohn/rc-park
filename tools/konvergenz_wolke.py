@@ -36,7 +36,7 @@ KANTEN-RAUSCHEN (ANNAHME, Gegenprobe 1122 24.11.): die Wolke erzeugte aus verrau
   >= MIN_KANTE_M 0,5 m (deutlich ueber der Fotoglaettung 0,18 m; Fenster-/Gesimskanten sind laenger). f1_modell_gleich weicht deshalb vom foto_diff-Standard ab.
 Ausgabe: JSON (--json, Standard <aus>/konvergenz_wolke.json) {seiten: {achse: dict(name, f1_wolke, f1_modell_gleich, verlust, abdeckung, n, status, fotos)}}.
 Exit 0 = gerechnet, 1 = Aufruf/Daten falsch (keine Wolke, kein Fotosatz), 3 = keine Seite mit Beleg.
-Umgebung: /media/oem/scan/venv-seg/bin/python -I tools/konvergenz_wolke.py ... (cv2, trimesh, scipy; KEINE GPU - CUDA_VISIBLE_DEVICES='' wie foto_diff_batch punkt)
+Umgebung: /media/oem/scan/venv-seg/bin/python -I tools/konvergenz_wolke.py ... (cv2, trimesh, scipy; seit 04.12.2026 Z-Puffer auf der GPU, RCPARK_KONV_WOLKE_GPU=0 = CPU wie foto_diff_batch punkt)
 """
 import sys, os, json, glob, time, argparse, contextlib, io
 import numpy as np
@@ -44,6 +44,11 @@ import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 MARGE = 0.05; F1_DATEN = 0.45; ABD_DATEN = 0.5; N_MIN = 3; RAND_M = 2.0; BODEN_M = 0.3; N_MAX = 3_000_000; K_NORMALEN = 32; MIN_KANTE_M = 0.5; NULLPROBE_M = (1.3, 2.1)
 TRENNT_NICHT = "nicht trennbar (Zufallsniveau)"; GUETE_MIN = 0.1
+# 04.12.2026 LAUFZEIT (Kette 1130d: konvergenz 13,8 min, davon konvergenz_wolke ~7 min auf der CPU, CUDA ausgeblendet): der Punktrender-Z-Puffer
+# (render_kern.tiefenbild: np.minimum.at ueber 3-8 M Punkte je Lauf, 2 Laeufe je Foto) laeuft auf der GPU (scatter amin = exakt dasselbe Minimum, die
+# Gewinnerzuordnung bleibt numpy). foto_diff bleibt im Punktmodus mit gpu=False (FD_RASTER=0, FD_GPU aus) -> dieselbe CPU-Kantenlogik; _nanmedian nimmt
+# bei sichtbarer Karte seinen bitgleichen GPU-Weg (foto_diff 11.11.). Beleg: alle Zahlen + Bilder gleich (Logbuch Laufzeit 04.12.). RCPARK_KONV_WOLKE_GPU=0 = alter Weg.
+GPU_AN = os.environ.get("RCPARK_KONV_WOLKE_GPU", "1") != "0"
 VERLIERT = "Modellierung verliert"; DATEN = "Daten fehlen"; GLEICH = "gleich"; BESSER = "Modell besser als Wolke"; WENIG = "zu wenig Fotos"
 
 
@@ -123,11 +128,14 @@ def seiten_auswerten(S, je):
 
 def messen(objekt, fotos, aus, P, N, stl=None, log=None):
     """Je Foto Modell- und Wolkenlauf (foto_diff im selben Prozess) -> {foto: dict(w, m, abd, fehler?)}."""
-    os.environ["FD_RASTER"] = "0"; os.environ.pop("FD_GPU", None); os.environ["CUDA_VISIBLE_DEVICES"] = ""; os.environ.setdefault("FD_LEER_OK", "1")
-    import render_kern as RK; RK._T = False
+    os.environ["FD_RASTER"] = "0"; os.environ.pop("FD_GPU", None); os.environ.setdefault("FD_LEER_OK", "1")
+    if not GPU_AN: os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    import render_kern as RK; RK._T = None if GPU_AN else False                 # 04.12.2026: Z-Puffer (render_kern.tiefenbild) auf der GPU = scatter amin, bitgleich zu np.minimum.at
+    if GPU_AN and not RK._torch(): print("WARNUNG konvergenz_wolke: GPU gewuenscht (RCPARK_KONV_WOLKE_GPU), aber keine CUDA-Karte - Punktrender auf der CPU (gleiches Ergebnis, langsamer)", flush=True)
     import foto_diff as FD
     je = {}
     for nr in fotos:
+      for versuch in (0, 1):                                                       # 2. Versuch nur nach GPU-Fehler, dann auf der CPU
         t0 = time.time(); e = {}
         try:
             buf = io.StringIO()
@@ -148,9 +156,13 @@ def messen(objekt, fotos, aus, P, N, stl=None, log=None):
             if log: log.write(buf.getvalue()[-4000:])
         except Exception as ex:
             e = dict(fehler=f"{type(ex).__name__}: {str(ex)[:160]}")
+            if RK._T and ("CUDA" in str(ex) or "OutOfMemory" in type(ex).__name__):   # GPU-Fehler (Speicher voll): LAUT auf die CPU, Foto wiederholen (gleiches Ergebnis)
+                print(f"WARNUNG konvergenz_wolke: GPU-Z-Puffer gescheitert bei {nr} ({type(ex).__name__}: {str(ex)[:100]}) - ab jetzt CPU, Foto wird wiederholt", flush=True)
+                RK._T = False; FD._PUNKTE = None; continue
         finally:
             FD._PUNKTE = None
-        je[nr] = e; print(f"  {nr}: modell {e.get('m')} (Zufall {e.get('m0')}) wolke {e.get('w')} (Zufall {e.get('w0')}) abdeckung {e.get('abd')} ({e.get('sek', e.get('fehler'))})", flush=True)
+        break
+      je[nr] = e; print(f"  {nr}: modell {e.get('m')} (Zufall {e.get('m0')}) wolke {e.get('w')} (Zufall {e.get('w0')}) abdeckung {e.get('abd')} ({e.get('sek', e.get('fehler'))})", flush=True)
     return je
 
 
@@ -170,7 +182,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--aus", required=True); ap.add_argument("--fotosatz"); ap.add_argument("--wolke")
     ap.add_argument("--stl"); ap.add_argument("--n-max", type=int, default=N_MAX); ap.add_argument("--je-seite", type=int, default=0, help="nur die ersten K Fotos je Seite (Probe)")
     ap.add_argument("--json"); a = ap.parse_args(argv)
-    os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    if not GPU_AN: os.environ["CUDA_VISIBLE_DEVICES"] = ""
     obj = json.load(open(a.objekt)); od = os.path.dirname(os.path.abspath(a.objekt)); root = os.path.dirname(os.path.dirname(od)); os.makedirs(a.aus, exist_ok=True)
     import konvergenz as KV
     sp = a.fotosatz or os.path.join(root, obj.get("audit") or os.path.relpath(os.path.join(od, "audit"), root), "konvergenz_fotosatz.json")

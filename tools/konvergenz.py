@@ -763,7 +763,8 @@ def main(argv=None):
     if not a.ohne_formsitz and not a.lesen and satz and os.path.exists(stl):
         try:
             r = subprocess.run([PY_SEG, "-W", "ignore", "-I", os.path.join(HIER, "formsitz.py"), a.objekt, "--fotosatz", sp, "--json", fj, "--bild", os.path.join(aus, "formsitz.jpg")]
-                               + (["--wolke", a.wolke] if a.wolke else []), cwd=root, capture_output=True, text=True, timeout=1200, env=dict(os.environ, CUDA_VISIBLE_DEVICES=""))
+                               + (["--wolke", a.wolke] if a.wolke else []), cwd=root, capture_output=True, text=True, timeout=1200,
+                               env=dict(os.environ) if os.environ.get("RCPARK_FORMSITZ_GPU", "1") != "0" else dict(os.environ, CUDA_VISIBLE_DEVICES=""))   # 04.12.2026: Z-Puffer GPU, bitgleich
             if r.returncode: print(f"HINWEIS: formsitz rc {r.returncode}: {(r.stdout + r.stderr)[-300:]}")
         except subprocess.TimeoutExpired: print("HINWEIS: formsitz nach 1200 s abgebrochen - Status ohne Formsitz (Rueckfall grobes F1, nicht trennscharf)")
     if not a.ohne_formsitz and os.path.exists(fj):
