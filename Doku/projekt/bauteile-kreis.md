@@ -21,11 +21,6 @@ Details: `modelle/METHODE_MASSTABELLE.md` · `modelle/VORLAGE_BAUTEIL_RUNDE.md` 
 - 28.11. · Dach „Schrott“ (Nutzer, Zwischenbau 1128e) → ✓ Code (2 Guards, `tools/test_dach_form_guards.py`), Kettenlauf offen · (1) Anbau: LoD2-Nebenteil (ANNAHME Flachdach 13,69 m, Ecken außerhalb des Kreises) stand als Kasten um das gemessene geschweifte Kegeldach (Spitze 14,30) → `bauteile.lod2_teil_durch_rund` ersetzt gedeckte Nebenteile; (2) Hauptdach: `flaeche_foto` ungültig („Fotos uneins“) → Wolkenscheiben, Scheibe z 42,96 wieder 0,26 m breiter = umlaufender Absatz → `dachflaeche_monoton`. Dachform selbst (glatte Pyramide, Traufe schief, keine Ziegel) bleibt offen.
 - 24.11. · Rundkörper-Putz glatt (1122zb Treppenturm: Kerbe 0,7 m z 10,5–12,2, 48-Eck 0,2-m-Facetten; Foto glatter weißer Putz) → ✓ Code, Kettenlauf offen · Ursache: Umriss-Profilradien am Suchrand (0,835/0,855 ≤ 0,5×1,75 + Feinsuche) als Messung gebaut, Median-3 hilft bei 2 Höhen nicht. `rund_aus_umriss.profil_bereinigen` (Suchrand weg, Lückennachbar Median, Lücke = Radius darunter; auch im Generator für alte Daten) + Segmentzahl aus Druckmaß. Turm einzeln: Wolke < 25 cm 23 % → 67 %, Knicke > 5° 42 % → 0 %. Rest: 0,5-m-Aufweitung 11,75→12,25 + Traufbrett r 2,0 breiter als Foto [tools/test_rund_putz_glatt.py]
 - 23.11. · Aufsätze/Dachformen der Kette (1122o: Treppentürmchen nackter Zylinder ohne Kegeldach, offene Laterne fehlt) → ✓ Code, Probe offen · Ursachen: (1) `drehkoerper_aus_wolkenrest` schloss Rundkörper flach ab, kein Dachmaß vorgesehen → neu `rund_aus_umriss.kegeldach` (exakte Kegel-Mantellinien je Foto, Kante mit Vorzeichen, Guard ≥ 6 Fotos/≥ 3 einig/nicht am Suchrand) + `bauteile.kegeldach_teile` (Traufbrett und Spitzenradius = Druckmaß); (2) `spitze_aus_umriss` verlangte den ganzen Suchbereich (Wolkenende + 6 m) im Bild → 129 Fotos verworfen, 16 aus 1 Richtung → Spitze ungültig → `laterne_aus_fotos` lief nie; jetzt nur der sichtbare Teil der Achse. Test `tools/test_kegeldach_rund.py` (Rot-Probe flacher Zylinder) [Agent 23.11.]. PROBE auf Kopie des Stands 1122p (`/media/oem/rcdaten/tmp/laterne_agent/`): Spitze 23 Fotos/4 Sektoren gültig (Streuung 0,4 m; Pfostenlücke offener Laterne jetzt verworfen); Kegel vom Guard abgelehnt (2 Fotos einig), weil schon der Zylinder falsch sitzt (Umrisslinien auf Turmwand/Bogen, r 2,09 statt ~1,56) → nächster Befund `rund_aus_umriss`-Achse; Laterne weiter geschlossen (Fallback-Drehringe): `laterne_aus_fotos` Pfostenzahl unentschieden (nur az −14..+2°, Pfostenband 30–45 % sitzt am Dachfirst) → nächster Befund
-- 01.11. · Bauteile aus Martinstor-Generator in `bauteile.py` verschieben → ✓ Methode · per Zeilenbereich kopieren, nie neu schreiben/Regex; STL-md5 als Beweis [Register Z]
-- 01.11. · getrennte Zufallsgeneratoren für Bibliothek und Generator → ⚠ Falle · ändert Mauerwerk still; gemeinsamen `rng` übergeben, Bit-Vergleich fängt es [Register Z]
-- 01.11. · Masse als `masse.json` mit Quelle/Quelltyp, Fassadenelemente als `fassade.json` → ✓ gilt · Varianten per JSON statt `sed` auf Quelltext (dreimal still fehlgeschlagen) [Register AA/AB]
-- 01.11. · Komposition (Schleifen, CSG-Reihenfolge) ebenfalls als JSON → ✗ verworfen · Programmiersprache in JSON, gleiches Objektwissen; Grenze „Daten gegen Ablauf“ [Register AA]
-- 01.11. · Teile mit Berührfläche statt Einbindung → ⚠ Falle · ≥ 0,1 m überlappen, Anbauten 5 cm einbinden, sonst Henkel/Splitter [Register F, L27]
 - 17.11. · Gauben/Erker vor `aushoehlen` gebaut → ⚠ Falle · 10 Null-Volumen-Teilnetze; massive Anbauten nach `aushoehlen`, Laube davor [PIPELINE_FASSADEN Nachtrag 17.11.]
 - 16.11. · Zwischenspeicher je Bauteilgruppe (`bauteile.zwischenstand`) → ✓ Methode · 28 s statt 115 s; Generator war nicht der Zeitfresser [AUFGABENLISTE 1b]
 - 06.11. · Generator je Objekt, Maße aus Daten, Handeingriffe als Overrides in objekt.json → ✓ gilt · lockert „nichts Objektspezifisches“ [Memory generator-je-modell-und-iterative-anpassung]
@@ -50,7 +45,6 @@ Details: `modelle/METHODE_MASSTABELLE.md` · `modelle/VORLAGE_BAUTEIL_RUNDE.md` 
 - 08.11. · Lokale CMA-ES-Suche für Bauteillage → ↺ GPU-Positions-Sweep (`teil_sweep_gpu.py`) · erst `--synth`, Plateau > 0,3 m = nicht bestimmt [Memory methode-gpu-sweep]
 - 12.11. · Konsolen: Rosette/Sweep probiert → ↺ Segmenthüllen · konvexe Hülle über konkaves Profil füllt die Sehne; f1_fein 0,432 → 0,531 [L55 Konsolen]
 - 09.11. · Instanzen (Konsolen, Baluster) nach Raster/Regel gesetzt → ↺ Beleg-Tor je Instanz + Wiederholungs-Prior · Abstände erst auf Konstanz prüfen [Memory feedback-beleg-tor-jede-instanz, L1]
-- 01.11. · Optimierer-Mehrfachstart über alle Parameter → ✗ verworfen · flaches Tal, Parameter streuen 1,6 m; Annahmeregel v2 (2σ + Hold-out + punktweise) [Register C]
 
 **Kreis, Bauteil-Runden & Agenten**
 - 10.11. · Kreis-Tor „Option A“ (Wolkenbeleg + Gitter-F1) → ↺ Foto-Tor (Foto-F1, Wolke nur Lage-Veto) · blinde Quellen an steilen Flächen, ab 11 Uhr keine Annahme [NICHTS_GEBRACHT 10.11.]
@@ -76,12 +70,6 @@ Details: `modelle/METHODE_MASSTABELLE.md` · `modelle/VORLAGE_BAUTEIL_RUNDE.md` 
 - 05.11. · teure Arbeit selbst statt Subagenten → ↺ Spec mit Beweisliste T0–Tn, günstige Agenten beweisen [Memory subagenten-fuer-teure-arbeit]
 
 **Abnahme, Prüfstand, Masstabelle, Regression**
-- 01.11. · Quellen-Blindheits-Lint (Exit 2) + `massstab` je Prüfung (Modell = zirkulär) → ✓ Methode · Nadel/Fassade/Aufbauten je Quelle unsichtbar [METHODE_MASSTABELLE §2/§7]
-- 01.11. · Belegregister → ✓ Methode · fand sofort Tafel/Adler auf vertauschten Seiten [Register L3]
-- 01.11. · `status: widerspruch` statt Mittelwert → ✓ gilt · sichtbar, kein Fake-Grün, kein Dauer-Rot [Register L2/J6]
-- 01.11. · Lehre nur aufschreiben → ✗ kam viermal wieder · als Sperre im Code: `messung_pruefen.pruefe` (Streuung) + `plausibel` (Erwartungsbereich) [Register AC/AD]
-- 01.11. · `regression.py` (Kette + 10 Ergebnisdateien, Traceback = Fehlschlag) → ✓ Methode · fing 0,1-m-Verschiebung und Abstürze [Register AW/S]
-- 01.11. · Auto-Beobachtungen anhäufen → ↺ `auto_ersetzen` je Präfix · 207 → 118, idempotent [Register BD]
 - 06.11. · strenges Übernahmetor (je Foto, gepaart, Restfeld) → ⚠ teils · Kämpferversatz 0,8 m in Fotokanten nicht unterscheidbar (T2 durchgefallen) [Register CL]
 - 11.11. · Teilnote hing über Gesamtmodell-Tiefe → ⚠ Falle · Teilnote nur vom Teil und Foto; unverändertes Teil gegenprüfen [L55 Kennzahl-Kopplung]
 - 11.11. · Teilmittel als Gesamtkennzahl → ✗ fällt beim Hinzufügen richtiger Teile · pixelgewichtet bzw. feste Teilmenge [L39]
