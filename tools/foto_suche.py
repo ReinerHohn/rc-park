@@ -456,6 +456,9 @@ def zuordnen(erwartet, kand):
     best = None
     for s, sw in sorted(hyp):
         s = np.asarray(s); paare = []
+        # 04.12.2026 echt (seitenkante lauf, Fenster f00): Sohle Nische + Oeffnung = zwei Kanten GLEICHER Lage -> das Muster legt die Verschiebung nicht
+        # fest, ein Kantenpaar 2,35 m hoeher gewann (mehr Zielkanten zugeordnet). Startmodell darf nur bis RAND_M daneben liegen (Zone = Kasten + RAND_M).
+        if float(np.linalg.norm(s)) > RAND_M + TOL_M: continue
         for e in E:
             lo, hi = FE[e["name"]]
             for c in kand.get(e["name"]) or []:
@@ -788,13 +791,13 @@ def suche(zone, kameras, bild_laden, erwartet, maske_laden=None, n_fotos=None, p
                                                                     else f"Gegenseite der Fuge bei {par['lage']:+.3f}")
     out["kandidaten"] = {k: v[:80] for k, v in kand.items()}
     erg = {}; zu = {}
-    # je Formfamilie eine Zuordnung mit gemeinsamer Verschiebung; Boegen eigene Gruppe (04.12.2026, Synthetik Bogen: Scheitel/Kaempfer der Bogen eines
-    # Bausteins sind gemeinsam daneben, die Sohlen nicht - in EINER Gruppe mit den waagerechten Kanten gewann eine Mauerwerksfuge neben dem Scheitel)
+    # je Formfamilie eine Zuordnung mit gemeinsamer Verschiebung; Boegen eigene Gruppe (04.12.2026, Synthetik Bogen: Scheitel daneben, Sohle nicht -
+    # in EINER Gruppe mit den Sohlen Scheitel +40 cm / -3,4 cm). Die Verschiebung jeder Gruppe ist auf RAND_M begrenzt (zuordnen, s. dort).
     for gruppe in (("senkrecht",), ("waagerecht",), ("bogen",), ("kreis",)):
         E = [e for e in erwartet if e["art"] in gruppe]
         if not E: continue
         art = gruppe[0]
-        for _runde in range(BOGEN_RUNDEN if art == "bogen" else 1):
+        for _runde in range(BOGEN_RUNDEN if "bogen" in gruppe else 1):
             wahl, info = zuordnen(E, kand); zu[art] = info
             if wahl is None:
                 for e in E: erg[e["name"]] = dict(urteil="kein Mass", grund=info.get("grund"))
@@ -1113,7 +1116,8 @@ def formklasse(prot):
     if not ziel: return False, "keine Zielkante im Protokoll"
     fam = FAMILIE.get(form, (form,))
     for e in ziel:
-        vs = ((prot.get("zuordnung") or {}).get(e.get("art") if e.get("art") in fam else form) or {}).get("verschiebung") or []
+        Z = prot.get("zuordnung") or {}
+        vs = (next((Z[k] for k in (e.get("art"), form, "waagerecht") if k in fam + (form,) and Z.get(k)), {}) or {}).get("verschiebung") or []
         s = float(vs[0]) if (form != "kreis" and vs) else 0.0                              # Kreis: Verschiebung betrifft die Mitte, nicht den Radius
         if e.get("art") not in fam: return False, f"Zielkante {e['name']} ist {e.get('art')}, Groesse {gr} verlangt {form}"
         if "fuge" in str(e.get("kantenart") or "").split("+"): return False, f"Zielkante {e['name']} ist Musterkante 'fuge' (nie Ziel)"
