@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (49)
+# Werkzeuge: pruefung_abnahme (50)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
 - `tools/diff_parallel.py` [-] diff_parallel.py - Foto-Diff-Auswertung (modell_wettbewerb.py) PARALLEL statt nacheinander (7.11., 'Zeit ist Geld'): je (Glaettung, Modus) ein eigener Job ueber tools/job_start.sh 
@@ -21,6 +21,7 @@
 - `tools/kette_insel_pruefen.py` [col] kette_insel_pruefen.py <objekt.json> <sparse-ordner> [--anteil 0.05] [--gruppe 4] [--anker eigen] - Bildketten OHNE Fremdstuetze finden (Insel-Ketten).
 - `tools/ketten_pruefstand.py` [-] ketten_pruefstand.py ZIEL:QUELLE [ZIEL:QUELLE ...] [--ab fototor] [--bis html] [--nur-lesen] [--aus DATEI.md] - die Gesamtkette an MEHREREN Gebaeuden laufen lassen und vergleichen.
 - `tools/knoten_pruefen.py` [seg] knoten_pruefen.py - 3D-Kandidatenpunkte (u n z im Fassadenrahmen) in mehrere Kameras projizieren und die Bildausschnitte als Kontaktbogen zeigen (Gegenprobe der Zuordnung). Aufruf:
+- `tools/laufzeit_vergleich.py` [-] laufzeit_vergleich.py - STUFENZEITEN zweier Kettenlaeufe vergleichen (04.12.2026). Anlass: endmodell_tor 9,6 -> 19,5 min (Lauf 1130d -> 1204a) blieb 4 Tage unbemerkt; Gewinne (konv
 - `tools/main_abnahme.sh` [sh] Abnahme auf main nach einem Kreis-Merge/Revert (10.11.): haelt den Merge-Lock der Kreis-Spuren, damit kein Spur-Merge auf halb geschriebene Erzeugnisse/masstabelle.json trifft (a02
 - `tools/martinstor_bauen.sh` [sh] Weiterleitung: Martinstor bauen + abnehmen laeuft jetzt ueber den generischen Weg (Masstabelle in modelle/martinstor/).
 - `tools/messung_pruefen.py` [-] messung_pruefen.py - prueft, ob eine Messung ueber mehrere Fotos UEBERHAUPT GUELTIG ist, bevor ihr Ergebnis benutzt wird.

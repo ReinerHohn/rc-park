@@ -13,7 +13,7 @@ Anrede "mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor 
 - Letztes Ergebnis: `modelle/<obj>/audit/bauweise_bilanz.json` (x/N, zeit) + Datum von `audit/neben_details.jpg`; ist es neuer als die letzte Meldung -> erst Bild ansehen + schicken (Skill `kette-schleife` Schritt 2).
 
 ## 2. Hebel suchen (vier Quellen, jede mit Beleg)
-1. **Zeit:** Stufenzeiten des letzten Laufs (Top 8), Last/GPU WAEHREND der langen Stufen (Last << 28 = serielle Schleife; GPU 0 % = CPU-Stufe). Speicherspitzen `/media/oem/scan/rc-park_daten/speicher_spitzen.jsonl`.
+1. **Zeit:** `python3 -I tools/laufzeit_vergleich.py <vorletzter>.log <letzter>.log` (LANGSAMER/SCHNELLER je Stufe, Zeile LAUFZEIT-RUECKSCHRITT -> Befund LZ + Agent), Stufenzeiten Top 8, Last/GPU WAEHREND der langen Stufen (Last << 28 = serielle Schleife; GPU 0 % = CPU-Stufe). Speicherspitzen `/media/oem/scan/rc-park_daten/speicher_spitzen.jsonl`.
 2. **Bauweise:** `python3 -I tools/befund_status.py liste` (offen/in_arbeit > 24 h), BAUWEISE-ROT-Zeile des Laufs (UNGEMESSEN/katalog), naechster Punkt der Checkliste in `modelle/PLAN_HANDMODELL_IN_KETTE.md`.
 3. **Schon versucht?** `python3 -I tools/wissen_suchen.py "<hebel>"` je Kandidat; `modelle/NICHTS_GEBRACHT.md`. Gescheitertes nur mit neuer Ursache wieder anfassen.
 4. **Recherche (Pflicht, wenn der Nutzer "recherchieren"/"optimieren" sagt):** fuer die 1-2 groessten Zeit-/Qualitaetshebel WebSearch (standard; mehrere Suchen in einem Zug),
