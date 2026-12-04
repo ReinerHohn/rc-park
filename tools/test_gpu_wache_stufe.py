@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test GPU-Wache-Stufenzuordnung (KET40, 01.12.2026): die Wache darf eine 24-s-Stufe nicht fuer die Last der Minuten davor verantwortlich machen.
 Verwandt: tools/gpu_wache_stufe.py, tools/gpu_wache.sh; Vorlaeufer: keiner."""
-import os, sys, re
+import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gpu_wache_stufe as G
 F = 0
@@ -19,6 +19,6 @@ n, a = G.aktuelle_stufe("[23:59:50] a_stufe: x\n", 5)
 ok(a == 15, "Mitternachtswechsel: Alter 15 s")
 s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gpu_wache.sh")).read()
 ok('[ "$stufe" = "$stufe_alt" ] || schlecht=0' in s, "gpu_wache.sh setzt den Zaehler bei Stufenwechsel zurueck")
-ok("stufe=$stufe rechnet auf" in s, "Meldung enthaelt stufe=<name> (Stop-Hook liest es)")
+ok(re.search(r"stufe=\$stufe( werkzeug=\S+)? rechnet auf", s) is not None, "Meldung enthaelt stufe=<name> (Stop-Hook liest es; seit edfd2f495 auch werkzeug=<name>)")
 ok(re.match(r"(\S+) WARNUNG GPU-WACHE: rcpark-(kette-\S+?)(?:\s+stufe=(\S+))?\s+rechnet", "2026-12-01T15:47:04 WARNUNG GPU-WACHE: rcpark-kette-x stufe=bauen rechnet auf 8").group(3) == "bauen", "Hook-Muster liest die neue Meldung")
 print("TEST GPU-WACHE-STUFE:", "OK" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
