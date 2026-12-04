@@ -953,9 +953,13 @@
    "objekt": "schwabentor-1122",
    "text": "quellen: 93 Bauteile ohne Foto-Messung (Feld gestalt_quelle fehlt); A ~15 Relief/Gewaende aus Wolkennetz (Verstoss OBERSTE REGEL), B ~50 Mess-Schritte ohne GQ.messung-Beleg, C 6 Druck-Vorgaenge ohne rolle",
    "erstellt": "2026-12-04T18:12+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-04T20:20+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 18:31 \"Ja, dulden bis 06.12. (Empfohlen)\""
+   ],
+   "bis": "2026-12-06",
+   "zitat": "Nutzer 04.12.2026 18:31 \"Ja, dulden bis 06.12. (Empfohlen)\""
   },
   {
    "id": "KET79",
