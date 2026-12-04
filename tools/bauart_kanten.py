@@ -184,28 +184,95 @@ def ortstein_kanten(L, K, i):
         L.neu(f"ortstein/{L.fid}/{i}/{j}", "ortstein", "umriss", rechteck(min(u0, u1), max(u0, u1), z[j], z[j + 1]), w)
 
 
-def _fassaden(d):
-    """Fassaden-Dict {fid: F} aus den verschiedenen Masslisten-Huellen."""
-    if isinstance(d, dict) and isinstance(d.get("fassaden"), list): return {F.get("id", str(k)): F for k, F in enumerate(d["fassaden"])}
-    if isinstance(d, dict) and isinstance(d.get("fassaden"), dict): return d["fassaden"]
-    return {k: v for k, v in (d or {}).items() if isinstance(v, dict) and "o" in v and "d" in v}
+def vorbau_kanten(L, G, i):
+    """Vorbau/Galerie-Gruppe (vorbauten_auto 'gruppen', Generator bauteile Vorbau aus kanten_mass): Vorderkanten des Vorbaus als Rechteck u0..u1 x z0..z1
+    auf der Tiefe der Ausladung (kanten_mass.ausladung) - die Wandanschlusskante liegt frontal auf demselben u und ist keine eigene Zuordnung."""
+    if not all(k in G for k in ("u0", "u1", "z0", "z1")): return
+    KM = _j(G.get("kanten_mass")) or {}
+    v = KM.get("ausladung") if isinstance(KM, dict) else None
+    if v is None: v = G.get("ausladung")
+    if not isinstance(v, (int, float)): return                                                       # ohne gemessene Ausladung keine Vorderkante (kein Handwert)
+    L.neu(f"vorbau/{L.fid}/{i}", "vorbau", "umriss", rechteck(G["u0"], G["u1"], G["z0"], G["z1"]), float(v))
+
+
+# Masslisten-Feld (relativ zum Element 'fid/feld/i') -> welche erwartete Kante es misst: (Teil-Endung, Kantenart, Groesse). Groesse: links/rechts/unten/oben
+# (Lage einer Kante), abstand (links-rechts), mitte, durchmesser/radius (Kreis), tiefe (w der Kante gegen die Masslisten-Ebene). Eine Entscheidung = eine
+# Funktion (Doku/projekt/pipeline.md Gilt): foto_suche und jede andere Stufe holen "welche Kante misst dieses Mass" nur hier.
+MASS_ZIEL = {
+    ("fenster", "u0"): ("/oeffnung", "rahmen", "links"), ("fenster", "u1"): ("/oeffnung", "rahmen", "rechts"), ("fenster", "z0"): ("/oeffnung", "rahmen", "unten"),
+    ("fenster", "nische/u0"): ("/nische", "umriss", "links"), ("fenster", "nische/u1"): ("/nische", "umriss", "rechts"),
+    ("fenster", "nische/z0"): ("/nische", "umriss", "unten"), ("fenster", "nische/z1"): ("/nische", "umriss", "oben"),
+    ("oeffnung", "breite"): ("", "rahmen", "abstand"), ("oeffnung", "u"): ("", "rahmen", "mitte"),
+    ("oeffnung", "aussenmass/breite"): ("/gewaende", "umriss", "abstand"),
+    ("uhr", "d_aussen"): ("", "umriss", "durchmesser"), ("uhr", "vektor/ra"): ("", "umriss", "radius"),
+    ("band", "z0"): ("", "umriss", "unten"), ("band", "z1"): ("", "umriss", "oben"),
+    ("vorbau", "kanten_mass/ausladung"): ("", "umriss", "tiefe"), ("vorbau", "ausladung"): ("", "umriss", "tiefe"),
+}
+GRUNDFORM_MIN_M = 0.3    # gerade Teilstuecke einer Kante erst ab 0,3 m als eigene Grundform (Konsens ueber >= 30 Zeilen bei 1 cm Raster; Sohlbank-Seiten 0,1 m nicht)
+
+
+def grundformen(k, min_m=GRUNDFORM_MIN_M):
+    """Kantenzug (uzw) -> Grundformen fuer die Suche vom Foto aus: dict(form 'senkrecht' (lage u, bereich [z0, z1]) | 'waagerecht' (lage z, bereich [u0, u1])
+    | 'kreis' (lage [u, z, r]), w). Kreis = geschlossener Zug mit gleichem Abstand zum Schwerpunkt; sonst gerade senkrechte/waagerechte Laeufe >= min_m
+    (Boegen liefern keine Grundform)."""
+    P = k["uzw"]; w = float(np.median(P[:, 2])); uz = P[:, :2]
+    if len(uz) > 8 and np.linalg.norm(uz[0] - uz[-1]) < 1e-6:
+        c = uz[:-1].mean(0); r = np.linalg.norm(uz[:-1] - c, axis=1)
+        if r.mean() > 0 and r.std() / r.mean() < 1e-3: return [dict(form="kreis", lage=[float(c[0]), float(c[1]), float(r.mean())], w=w)]
+    out, lauf = [], None
+    for a, b in zip(uz[:-1], uz[1:]):
+        d = b - a
+        t = "senkrecht" if abs(d[0]) < 1e-6 and abs(d[1]) > 0 else ("waagerecht" if abs(d[1]) < 1e-6 and abs(d[0]) > 0 else None)
+        if lauf and t == lauf[0] and abs((a[0] if t == "senkrecht" else a[1]) - lauf[1]) < 1e-6: lauf[3] = b; continue
+        if lauf: out.append(lauf)
+        lauf = [t, (a[0] if t == "senkrecht" else a[1]), a, b] if t else None
+    if lauf: out.append(lauf)
+    g = []
+    for t, x, a, b in out:
+        i = 1 if t == "senkrecht" else 0; lo, hi = sorted((float(a[i]), float(b[i])))
+        if hi - lo >= min_m: g.append(dict(form=t, lage=float(x), bereich=[lo, hi], w=w))
+    return g
+
+
+def mass_ziel(kanten, datei, pfad):
+    """Massliste-Parameter (datei 'audit/x_auto.json', pfad 'f00/oeffnungen/0/breite') -> dict(element, bauart, ziel_teil, ziel_art, groesse, kanten [alle
+    Kanten des Elements]) oder None (Feld misst keine Kante dieser Liste)."""
+    b = os.path.basename(datei)
+    for k in kanten:
+        el = k.get("element")
+        if k.get("datei") != b or not el or not pfad.startswith(el + "/"): continue
+        rest = pfad[len(el) + 1:]; z = MASS_ZIEL.get(("band" if k["teil"].startswith("band/") else k["bauart"], rest))
+        if z is None: return None
+        eig = [q for q in kanten if q.get("datei") == b and q.get("element") == el]
+        return dict(element=el, bauart=k["bauart"], ziel_teil=k["baustein"] + z[0], ziel_art=z[1], groesse=z[2], kanten=eig)
+    return None
+
+
+def _fassaden(d, mit_pfad=False):
+    """Fassaden-Dict {fid: F} aus den verschiedenen Masslisten-Huellen; mit_pfad: {fid: (F, JSON-Pfad der Fassade)} (fuer mass_ziel)."""
+    if isinstance(d, dict) and isinstance(d.get("fassaden"), list): r = {F.get("id", str(k)): (F, f"fassaden/{k}") for k, F in enumerate(d["fassaden"])}
+    elif isinstance(d, dict) and isinstance(d.get("fassaden"), dict): r = {k: (F, f"fassaden/{k}") for k, F in d["fassaden"].items()}
+    else: r = {k: (v, k) for k, v in (d or {}).items() if isinstance(v, dict) and "o" in v and "d" in v}
+    return r if mit_pfad else {k: v[0] for k, v in r.items()}
 
 
 def kanten_objekt(audit_dir):
     """Alle erwarteten Kanten der Bausteine eines Objekts (Masslisten audit/*_auto.json, dieselben wie der Generator) -> Liste KANTE (id = Index)."""
     out = []
     quellen = (("fenster_auto.json", "fenster", fenster_kanten), ("oeffnungen_auto.json", "oeffnungen", oeffnung_kanten), ("uhren_auto.json", "uhren", uhr_kanten),
-               ("linien_auto.json", "bauteile", linien_kanten), ("ortsteine_auto.json", "kanten", ortstein_kanten))
+               ("linien_auto.json", "bauteile", linien_kanten), ("ortsteine_auto.json", "kanten", ortstein_kanten), ("vorbauten_auto.json", "gruppen", vorbau_kanten))
     for datei, feld, fn in quellen:
         p = os.path.join(audit_dir, datei)
         if not os.path.exists(p): continue
         try: d = json.load(open(p))
         except Exception as e: print(f"bauart_kanten: {datei} nicht lesbar ({e}) - Baustein ohne erwartete Kanten", file=sys.stderr); continue
-        for fid, F in _fassaden(d).items():
+        for fid, (F, fpfad) in _fassaden(d, mit_pfad=True).items():
             if not all(k in F for k in ("o", "d", "n")): continue
             L = _Liste(fid, F)
             for i, e in enumerate(_j(F.get(feld)) or []):
-                if isinstance(e, dict): fn(L, e, i)
+                if not isinstance(e, dict): continue
+                n0 = len(L.k); fn(L, e, i)
+                for k in L.k[n0:]: k["datei"] = datei; k["element"] = f"{fpfad}/{feld}/{i}"   # Herkunft in der Massliste (mass_ziel: welches Feld misst welche Kante)
             b0 = len(out)
             for j0, k in enumerate(L.k): k["id"] = b0 + j0; k["doppel"] = [(b0 + j, a) for j, a in k["doppel"]]; out.append(k)
     return out

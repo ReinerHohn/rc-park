@@ -623,3 +623,39 @@ Pod-Messungen enthalten noch kein je_kante; Wirkung auf den Pruefsatz erst mit e
 - Ursache "Uhr d_aussen unmessbar" (Agent Kantenwahl): der Generator baut die Vektor-Uhr aus vektor.ra/ri, d_aussen schneidet nur die Scheibe -> Probe/Basis je Foto gleich. Fix: ra/ri als Querschnitt-Parameter (`tools/bauteil_korrektur.py` FAMILIEN, test_bauteil_korrektur 1b alt rot / neu gruen).
 - Echt Schwabentor lokal mit Fotowahl + Bauart-Kanten (Log `/media/oem/rcdaten/tmp/rueckrechnung_0312/logs/kette_uhr_ra.log`): ra jetzt "messbar" n 4, Korrektur +0,023 m bei SE 0,016 m -> kein Endwert (SE > 8,5 mm). Richtung passt zur Suche vom Foto aus (d 5,104 -> ra 2,552 = +0,029). Offen: nur 4 von 8 Fotos mit Paar, Nullniveau 0 - warum (naechste Messung: je Foto Grund).- Diagnose je Foto (mess_r0a/b, rr_57b0fa46): Probe ra +0,05 m verschiebt das gemessene d_m nur um -0,006..+0,018 m (8 Fotos, alle mit groesse, kamera ok) - die gemessene Umrisskante folgt ra kaum. Vermutung (ungeprueft): Silhouette kommt aus einem zweiten Koerper (Scheibe d_aussen / Ringband), der bei ra-Aenderung stehen bleibt -> Generator-Uhr: welcher Koerper bildet den Aussenrand, und haengt er an EINEM Mass? Bis dahin ist die Uhr nicht rueckrechenbar.
 
+
+## foto_suche mit allen Bausteinkanten (04.12., Agent, Zweig worktree-agent-af8b79c7d980be6f6) - Methodenwechsel Schritt 2 in der Suche vom Foto aus
+Quelle: Kettenstufe foto_suche echt (`/media/oem/rcdaten/tmp/foto_suche_0312/echt2`): Durchfahrt f00 Breite FALSCH 4,870 (linke Kante = Gewaende-Aussenkante
+-2,355, Aussenmass links -2,372), Ausladung kein Mass.
+Umbau `tools/foto_suche.py` (eine Quelle, Regel "Eine Entscheidung = eine Funktion"): `erwartete_kanten` holt ALLE Kanten des Bausteins aus
+`bauart_kanten.mass_ziel` (neu: MASS_ZIEL Feld -> Teil/Kantenart/Groesse, `grundformen` >= GRUNDFORM_MIN_M 0,3 m, Vorbau-Kanten aus vorbauten_auto);
+`erwartete_kanten_aus_teil`, ERWARTET_JE_BAUART und DOPPEL_M/rolle aussen-innen entfallen. Ziel-Kanten messen, die anderen sind Musterkanten (gelb im Bild).
+Zuordnung: Suchfenster je Kante bis zur Mitte zur naechsten erwarteten Kante; fehlt eine Kante, bleibt sie LEER mit Grund (statt der naechsten fremden);
+Rang = Zahl zugeordneter Ziel-Kanten, dann fehlende Musterkanten, dann Rest. Fuge (`streifen`): gegenlaeufiger Sprung bis FUGE_MAX_M 6 cm im gleichen
+Abstand in >= 2/3 der Fotos (beide Kanten in einer Ebene; eine Stufenkante wechselt den Abstand mit der Parallaxe) -> Kandidat + Gegenseite gesperrt.
+Scheinkanten (`geister`): zwei parallele Kanten 0,2 m bilden im Sweep ein Scheinmuster vor der Wand (w +0,2); schwaecherer Kandidat im Parallaxenkegel
+(mittlere Haelfte der Blickrichtungen) eines staerkeren gesperrt. Ziffernband der Uhr ('fuge' des Bausteins) ist Musterkante, nie Ziel.
+Versucht + verworfen: Lochseite (photometrisch Wand|Loch je Kante) - echte Putzlaibung innen ohne Streuung (s_in 0,007), traf die wahre Laibung;
+KONSENS_GEWICHT (Konsens als Kostenterm) - ueberfluessig neben geister (ohne: Tor 5/5, Nische 5/5).
+Synthetik (`tests/synth_foto_suche.py`, neue Tor-Welt: Gewaende 0,4 m in Mauerwerk, durchgehende Fuge 0,2 m neben der Laibung, Putzlaibung 4 m tief):
+ALT (Stand e34c2f034) Tor 3/5, ROT bei falscher lichter Weite +0,4: 3,3195 (+31,95 cm) bzw. +31,93 cm (Fuge statt Laibung).
+NEU Tor 5/5 GRUEN (2,9995..2,9998), Nische 15/15 GRUEN (Logs `/media/oem/rcdaten/tmp/foto_suche_0412/synth_neu10.log`, ALT `synth_tor_alt.log`).
+Echt Schwabentor (Job, `/media/oem/rcdaten/tmp/foto_suche_0412/echt4/`, Bilder selbst angesehen), vorher -> nachher:
+Nische u0 -2,9277 (9 Fotos) -> -2,9203 (SE 2,9 mm, 12 Fotos, gruen auf der Nischenkante); u1 -0,7937 -> -0,7912 (SE 2,8 mm, 10 Fotos);
+Durchfahrt Breite 4,870 FALSCH -> kein Mass: "oeffnung:rahmen:links: kein Kandidat (Konsens >= 0.5) im Suchfenster -1,769..-0,571", rechts trianguliert
++2,856 (w -0,43, 4 Fotos); die Gewaende-Aussenkante links ist jetzt Musterkante (-2,960), nicht mehr Laibung. Ursache der Luecke: gezackte Gewaendesteine,
+linke Laibungskante erreicht keinen Konsens 0,5 - ehrlich offen. Aussenmass/breite ebenfalls kein Mass (Gewaende-Aussenkanten nur in 2 Fotos).
+Uhr d_aussen 5,1036 (8 Fotos) -> 4,9816 (SE 1 mm, 10 Fotos; r 2,491, gruen auf dem Aussenrand; Ziffernband r 2,461 als Musterkante zugeordnet);
+vektor/ra -> 2,4908. Ohne die Ziffernband-Musterkante nahm der Umriss den Ziffernring (4,8234) - deshalb 'fuge' des Bausteins erwartet.
+Offen: alt 5,10 und neu 4,98 liegen beide sichtbar am Rand (Rand ist ein Wulst mit Schatten) - welche der beiden Kanten der Generator-Aussenrand ist,
+entscheidet die Rueckprojektion.
+Ausladung Vorbau: kein Mass (links trianguliert, rechts nur Sweep-Tiefe). Schraegsichten GIBT es (scratchpad schraeg_vorbau.py): von aussen 25-70 Grad
+mit <= 1,2 cm/px links 32, rechts 43 Fotos (z. B. IMG_20261126_163248/163253, n__IMG_20261106_114110/114114 rechts; IMG_20261126_163855, eigen 113644/113646
+links). Die Stufe waehlt sie nicht: Fotowahl fuer die GANZE Zone, rechts nur Fotos von innen (-20..-57 Grad), links eines von aussen (+21 Grad).
+Ausserdem liegen die gefundenen Kanten -4,20 / +3,59 neben dem Muster -3,82 / +4,58 (Bild: Turm-Lisenen). Naechster Schritt: Fotowahl je Seitenkante
+(Zone = Kante, Blick von aussen bevorzugt) - kein Fotoauftrag noetig.
+Uhr-Generator (`tools/bauteile.py` uhren_aus_json, Variante vektor): der sichtbare Aussenrand haengt NICHT an einem Mass. `relief_einsatz.koerper_uhr`
+baut die Basis kr(npz d_aussen/2) und schneidet die Vektorflaeche G (Randwulst ring(ra - d_min, ra)) auf kr(npz d_aussen/2); bauteile schneidet das
+Ergebnis nochmals mit W_.scheibe(JSON d_aussen). Aussenrand = min(npz d_aussen, JSON d_aussen, 2 ra) - am Schwabentor alle 5,047. Probe ra +0,05 wird
+abgeschnitten, nur die Innenkante des Randwulstes wandert (Daten rr_57b0fa46: 0-2 cm statt 5 cm). Folge: ra-Proben bewegen den Aussenrand nur nach innen;
+EIN Mass (ra) muesste Basis und Schnittscheibe treiben - Generatoraenderung offen (Abnahme noetig).

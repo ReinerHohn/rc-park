@@ -18,19 +18,20 @@ ABLAUF suche(zone, kameras, bild_laden, erwartet):
     aendern ihn nicht). Fugen im Mauerwerk sind kurz und versetzt -> kleiner Anteil; Bauteilkanten laufen durch. Kandidat = lokales Maximum in (u, w) mit
     Konsens >= LAENGE_MIN (Mehrheit der Kantenlaenge). Waagerechte Kanten genauso mit z. Kreise: Hough je Foto (Gradientenrichtung, Mittelpunkt + Radius
     in der ganzen Zone), Konsens = Median-Anteil des Umfangs.
- 3. ZUORDNUNG zum Muster der erwarteten Kanten (Schnittstelle fuer die Bauart, s. u.): Hypothese = gemeinsame Verschiebung s (u bzw. z, je Kreis Mittelpunkt);
-    je erwartete Kante der Kandidat naechst p + s; Kosten = RMS der Rest-Abweichungen + VERSCHIEBUNG_GEWICHT x |s| (Gleichstand: kleinere Verschiebung).
-    'rolle' aussen/innen: liegt im Abstand <= DOPPEL_M weiter aussen/innen ein weiterer Kandidat (Rahmen + Laibung, Ring), wird der aeussere/innere genommen.
+ 3. ZUORDNUNG zum Muster ALLER Kanten des Bausteins (04.12.2026: aus tools/bauart_kanten.py, z. B. Tor = lichte Weite 'rahmen' + Gewaende-Aussenkante
+    'umriss' als Doppelkante, Uhr = Umriss + Ringe): Hypothese = gemeinsame Verschiebung s; jede erwartete Kante nimmt nur Kandidaten in ihrem Suchfenster
+    (bis zur Mitte zur Nachbarkante), ein Kandidat gehoert einer Kante; fehlt eine Kante, bleibt sie leer (Grund) statt die naechste fremde zu nehmen.
+    SCHEINKANTEN (geister): ein schwaecherer Kandidat auf anderer Tiefe im Parallaxenkegel eines staerkeren ist dessen Schmier-/Scheinbild (zwei parallele
+    Kanten 0,2 m bilden vor der Wand ein Scheinmuster) - nicht zulaessig. FUGEN sind keine erwartete Kante: ein Kandidat mit gegenlaeufigem Sprung im GLEICHEN Abstand in allen Fotos (Streifen in einer Ebene, streifen())
+    ist fuer keine Kante zulaessig; eine Stufenkante hat den Gegensprung nur mit wechselndem Abstand (Parallaxe).
  4. TRIANGULATION je gewaehlter Kante: je Foto Unterpixel-Lage auf der Ebene w* (Median ueber die Zeilen) -> Peilstrahl in der Ebene (u, w) bzw. (z, w)
     von der Kamera -> kleinste Quadrate ueber >= MIN_FOTOS Fotos, Ausreisser > 3 x 1,4826 MAD (mind. TOL_M) raus; ist die Tiefe schlechter bestimmt als der
     Sweep (SE_w > DW_M), gilt w* und die Lage = Median der Fotos. Kreis: Kreisfit je Foto auf w*, Radius = Median, Streuung MAD.
  5. MASS je Parameter + Protokoll {wert, quelle 'auto', methode, fotos, streuung_m, se_m, kanten, ausgeschlossen}.
 
-SCHNITTSTELLE ERWARTETE KANTEN (fuer Punkt (2) 'Kantenwahl aus der Bauart', spaeterer Agent): Liste von dicts, Lage relativ zur Zone (Meter im Zonenrahmen):
-  {name, art: 'senkrecht'|'waagerecht'|'kreis', lage: u (senkrecht) | z (waagerecht) | [u, z, r] (kreis), bereich: [a, b] Hoehe bzw. Breite entlang der Kante,
-   w: erwartete Tiefe oder None, rolle: 'aussen'|'innen'|None, seite: 'links'|'rechts'|'unten'|'oben' (fuer rolle)}
-  Ein Baustein liefert sie ueber ERWARTET_JE_BAUART[bauart](teil) (heute: Kasten/Oeffnung/Kreis/Vorbau aus der Massliste, erwartete_kanten_aus_teil);
-  ein Rundbogenfenster koennte Nische + Rahmen + Laibung als getrennte Kanten nennen - dann trennt die Zuordnung Doppelkanten statt 'rolle'.
+ERWARTETE KANTEN nur aus tools/bauart_kanten.py (Regel 'Eine Entscheidung = eine Funktion'): erwartete_kanten(J, datei, pfad, familie, audit_dir) ->
+  [dict(name, art 'senkrecht'|'waagerecht'|'kreis', lage u | z | [u, z, r], bereich [a, b], w, w_alt [Tiefen gleicher Lage], kantenart, teil, seite,
+   ziel bool, doppel [[partner, abstand]])], Teilkasten, rechner. Welches Feld welche Kante misst: bauart_kanten.MASS_ZIEL.
 
 Aufruf: tools/py tools/foto_suche.py kette modelle/<obj>/objekt.json --nur REGEX --aus DIR [--daten D] [--fotos 12] [--bilder]
         (Masslisten audit/*_auto.json, Parameter wie rueckrechnung; schreibt DIR/foto_suche.json + DIR/<id>.jpg; aendert KEINE Massliste)
@@ -49,13 +50,13 @@ DW_M = 0.05                 # Tiefenschritt des Sweeps [m] (Register: Klasse A)
 K_SIGMA = 3.0               # Kantenpixel ab 3 x Rauschen (Register: Klasse A, 3 Sigma)
 TOL_M = 0.02                # Lage-Toleranz einer Kante je Foto (Register: Klasse B)
 LAENGE_MIN = 0.5            # Mehrheit der Kantenlaenge (Konsens-Median) (Register: Klasse A)
-DOPPEL_M = 0.15             # Doppelkante (Rahmen/Laibung, Ring) bis zu diesem Abstand -> rolle aussen/innen waehlt (Register: Klasse B)
 VERSCHIEBUNG_GEWICHT = 0.1  # Gleichstand-Gewicht der gemeinsamen Verschiebung in der Zuordnung (Register: Klasse B)
 RAND_M = 1.0                # Zone = Teilkasten + 1 m je Seite (Startmodell bis 1 m daneben) (Register: Klasse B)
 MIN_FOTOS = FW.MIN_FOTOS
 KREIS_ANTEIL_MAX = 0.98     # Kreis-Hough: Radius hoechstens 0,98 x halbe Zonenbreite (Register: Klasse A, Rechenbereich)
 KREIS_KLASSE_REL = 0.03     # Kreis-Hough: Klassenbreite = 3 % des erwarteten Radius (~2 Grad Richtungsfehler) (Register: Klasse B)
 KREIS_R_FAKTOR = 2.0        # Kreis-Hough: Radius im Bereich r_erwartet / 2 .. 2 x r_erwartet (Register: Klasse B)
+FUGE_MAX_M = 0.06           # Fuge/Streifen: gegenlaeufiger Sprung bis 6 cm neben der Kante (Mauerfuge 2-4 cm, wie synth_szene STEIN fuge_m + 2 x TOL_M) (Register: Klasse B)
 
 
 def _dev():
@@ -117,7 +118,7 @@ def raster(zone, px=PX_M):
 
 def _ebene(zone, uu, zz, w, dev):
     import torch
-    T = lambda a: torch.as_tensor(np.asarray(a, float), dtype=torch.float64, device=dev)
+    T = lambda a: torch.as_tensor(np.ascontiguousarray(np.asarray(a, float)), dtype=torch.float64, device=dev)
     U = T(uu)[None, :, None]; Z = T(zz)[:, None, None]
     return T(zone["O"]) + U * T(zone["eu"]) + Z * T(zone["ez"]) + float(w) * T(zone["en"])
 
@@ -197,8 +198,9 @@ def sweep(zone, fotos, erwartet, px=PX_M, dw=DW_M, tol_m=TOL_M, mit_kreis=None):
                     F[e["name"]][j, i] = linien_anteil(K["eh"], K["okz"], _idx(uu, *e["bereich"]), 0, tol_px).cpu().numpy()
             if KR: acc[i] = kreis_hough(K, uu, zz, px, tol_px, r_erw=next(float(e["lage"][2]) for e in erwartet if e["art"] == "kreis"))
         if KR and acc:
+            kk = kreis_kandidaten(acc, w, uu, zz, px)                       # einmal je Tiefe; dieselben Kandidaten fuer alle erwarteten Kreise (Ringe)
             for e in erwartet:
-                if e["art"] == "kreis": KR[e["name"]] += kreis_kandidaten(acc, w, uu, zz, px)
+                if e["art"] == "kreis": KR[e["name"]] += kk
         del P
     return dict(ws=ws, uu=uu, zz=zz, F=F, kreis=KR, tol_px=tol_px)
 
@@ -309,50 +311,157 @@ def linien_kandidaten(F, ws, achse, min_fotos=MIN_FOTOS):
 
 
 # ================================================================================================ Zuordnung zum Muster
+def _schluessel(e):
+    """Lage einer erwarteten Kante fuer das Suchfenster: Linie = lage, Kreis = Radius."""
+    return float(e["lage"][2]) if e["art"] == "kreis" else float(e["lage"])
+
+
+def _gleich(c, d):
+    if "u" in c or "u" in d: return c is d or ("u" in c and "u" in d and math.hypot(c["u"] - d["u"], c["z"] - d["z"]) <= TOL_M and abs(c["r"] - d["r"]) <= TOL_M and abs(c["w"] - d["w"]) <= DW_M)
+    return abs(c["lage"] - d["lage"]) <= TOL_M and abs(c["w"] - d["w"]) <= DW_M
+
+
+def suchfenster(E, rand=RAND_M):
+    """Suchfenster je erwarteter Kante (04.12.2026, Kantenwahl aus der Bauart): von der Musterlage bis zur MITTE zur naechsten erwarteten Kante derselben
+    Art (Linien: Lage, Kreise: Radius) - eine Kandidatenkante gehoert der naechsten erwarteten Kante (wie kante_signiert 'Suchfenster bis zur naechsten
+    erwarteten Kante'); ohne Nachbar RAND_M (Zone = Teilkasten + RAND_M). -> {name: (lo, hi)} relativ zur Musterlage."""
+    out = {}
+    for e in E:
+        x = _schluessel(e); andere = sorted(_schluessel(q) for q in E if q is not e and abs(_schluessel(q) - x) > 1e-3)
+        lo = [x - y for y in andere if y < x]; hi = [y - x for y in andere if y > x]
+        out[e["name"]] = (-min(rand, 0.5 * min(lo)) if lo else -rand, min(rand, 0.5 * min(hi)) if hi else rand)
+    return out
+
+
 def zuordnen(erwartet, kand):
-    """erwartet [dict] (gleiche Art), kand {name: [kandidaten]} -> (wahl {name: kandidat}, info). Hypothesen = gemeinsame Verschiebung s aus jedem Kandidaten;
-    je Kante der naechste Kandidat zu p + s (Tiefe: w-Rest gegen erwartete Tiefe mit gemeinsamer Tiefenverschiebung); Kosten RMS + Gewicht x |s|."""
-    E = [e for e in erwartet if kand.get(e["name"])]
-    if len(E) < len(erwartet): return None, dict(grund="keine Kandidaten fuer " + ", ".join(e["name"] for e in erwartet if not kand.get(e["name"])))
+    """erwartet [dict] (gleiche Art), kand {name: [kandidaten]} -> (wahl {name: kandidat | None}, info).
+    Hypothese = gemeinsame Verschiebung s (Lage bzw. Kreismitte) + gemeinsame Tiefenverschiebung sw aus einem (Kante, Kandidat)-Paar. Je Hypothese: jede
+    erwartete Kante nimmt nur Kandidaten in IHREM Suchfenster (suchfenster), die fuer sie zulaessig sind (c['zulaessig'][name] != False: keine Fuge), Zuteilung global nach kleinstem Rest (ein Kandidat gehoert hoechstens einer Kante; Rahmen und Gewaende-Aussenkante = Doppelkante, beide
+    erwartet -> die Gewaende-Aussenkante kann nicht als Laibung gewaehlt werden). Reihenfolge der Linien bleibt erhalten. Bewertung: zuerst Zahl der
+    zugeordneten Ziel-Kanten, dann Zahl fehlender Musterkanten, dann RMS der Reste + VERSCHIEBUNG_GEWICHT x (|s| + |sw|). Eine Kante ohne Kandidat im Fenster fehlt (Grund), statt die naechste
+    fremde Kante zu nehmen (echt 03.12.: Laibung links fehlte -> Gewaende-Aussenkante 0,38 m daneben genommen)."""
+    E = list(erwartet)
+    if not E: return None, dict(grund="keine erwarteten Kanten")
+    FE = suchfenster(E)
     pos = lambda e: (np.asarray(e["lage"], float)[:2] if e["art"] == "kreis" else np.array([float(e["lage"])]))
     cpos = lambda c: (np.array([c["u"], c["z"]]) if "u" in c else np.array([c["lage"]]))
-    hyp = []
+    wopt = lambda e: [x for x in (e.get("w_alt") or [e.get("w")]) if x is not None]
+    zul = lambda e, c: (c.get("zulaessig") or {}).get(e["name"]) is not False
+    hyp = set()
     for e in E:
-        for c in kand[e["name"]]:
-            s = cpos(c) - pos(e); sw = (c["w"] - e["w"]) if e.get("w") is not None else 0.0
-            hyp.append((s, sw))
+        for c in kand.get(e["name"]) or []:
+            if not zul(e, c): continue
+            s = cpos(c) - pos(e); ws = wopt(e)
+            sw = (c["w"] - min(ws, key=lambda x: abs(c["w"] - x))) if ws else 0.0
+            hyp.add((tuple(np.round(s, 4)), round(float(sw), 4)))
+    if not hyp: return None, dict(grund="keine Kandidaten fuer " + ", ".join(e["name"] for e in E))
     best = None
-    for s, sw in hyp:
-        wahl, res = {}, []
+    for s, sw in sorted(hyp):
+        s = np.asarray(s); paare = []
         for e in E:
-            def d(c):
-                r = cpos(c) - pos(e) - s; q = float(r @ r)
-                if e["art"] == "kreis": q += (c["r"] - float(e["lage"][2])) ** 2
-                if e.get("w") is not None: q += (c["w"] - e["w"] - sw) ** 2
-                return q
-            c = min(kand[e["name"]], key=d); wahl[e["name"]] = c; res.append(d(c))
-        kosten = math.sqrt(float(np.mean(res))) + VERSCHIEBUNG_GEWICHT * (float(np.linalg.norm(s)) + abs(sw))
-        # Reihenfolge erhalten (senkrecht/waagerecht): erwartete Ordnung = gefundene Ordnung
-        lin = [e for e in E if e["art"] != "kreis"]
-        if len(lin) > 1:
-            o1 = [e["name"] for e in sorted(lin, key=lambda e: float(e["lage"]))]; o2 = [e["name"] for e in sorted(lin, key=lambda e: wahl[e["name"]]["lage"])]
-            if o1 != o2 or len({id(wahl[e["name"]]) for e in lin}) < len(lin): continue
+            lo, hi = FE[e["name"]]
+            for c in kand.get(e["name"]) or []:
+                if not zul(e, c): continue
+                r = cpos(c) - pos(e) - s
+                if e["art"] == "kreis":
+                    off = c["r"] - float(e["lage"][2]); q = float(r @ r) + off * off
+                    if float(np.sqrt(r @ r)) > RAND_M: continue
+                else:
+                    off = float(r[0]); q = off * off
+                if not (lo <= off <= hi): continue
+                ws = wopt(e)
+                if ws: q += min((c["w"] - x - sw) ** 2 for x in ws)
+                paare.append((q, e["name"], id(c), c))
+        paare.sort(key=lambda t: t[0]); wahl, res, belegt = {}, {}, []
+        for q, n, ic, c in paare:                          # ein Kandidat (gleiche Lage +-TOL_M, Tiefe +-DW_M; Listen je Kante sind eigene Objekte) gehoert einer Kante
+            if n in wahl or any(_gleich(c, b_) for b_ in belegt): continue
+            wahl[n] = c; res[n] = q; belegt.append(c)
+        lin = sorted([e for e in E if e["art"] != "kreis" and e["name"] in wahl], key=lambda e: float(e["lage"]))
+        if any(float(b_["lage"]) - float(a_["lage"]) > 1e-3 and wahl[b_["name"]]["lage"] <= wahl[a_["name"]]["lage"] for a_, b_ in zip(lin[:-1], lin[1:])): continue
+        if not wahl: continue
+        # Rang: zuerst Zahl der zugeordneten ZIEL-Kanten (die den Parameter messen), dann Zahl fehlender Musterkanten, dann Rest + Verschiebung
+        kosten = (-sum(1 for e in E if e.get("ziel", True) and e["name"] in wahl), len(E) - len(wahl),
+                  math.sqrt(float(np.mean(list(res.values())))) + VERSCHIEBUNG_GEWICHT * (float(np.linalg.norm(s)) + abs(sw)))
         if best is None or kosten < best[0]: best = (kosten, wahl, s, sw)
     if best is None: return None, dict(grund="keine Zuordnung erhaelt die Reihenfolge der erwarteten Kanten")
-    kosten, wahl, s, sw = best
-    # rolle aussen/innen: Doppelkante bis DOPPEL_M
+    (n_ziel, n_fehlt, kosten), wahl, s, sw = best
+    fehlt = {}
     for e in E:
-        if not e.get("rolle"): continue
-        c = wahl[e["name"]]
-        if e["art"] == "kreis":
-            nah = [k for k in kand[e["name"]] if math.hypot(k["u"] - c["u"], k["z"] - c["z"]) < DOPPEL_M and abs(k["r"] - c["r"]) <= DOPPEL_M and abs(k["w"] - c["w"]) <= DOPPEL_M]
-            wahl[e["name"]] = (max if e["rolle"] == "aussen" else min)(nah, key=lambda k: k["r"])
-        else:
-            aussen_klein = e.get("seite") in ("links", "unten")
-            nah = [k for k in kand[e["name"]] if abs(k["lage"] - c["lage"]) <= DOPPEL_M and abs(k["w"] - c["w"]) <= DOPPEL_M]   # Doppelkante = gleiche Schicht (Rahmen/Laibung vorn)
-            klein = (e["rolle"] == "aussen") == aussen_klein
-            wahl[e["name"]] = (min if klein else max)(nah, key=lambda k: k["lage"])
-    return wahl, dict(kosten=round(kosten, 4), verschiebung=[round(float(x), 3) for x in np.atleast_1d(s)], verschiebung_w=round(float(sw), 3))
+        if e["name"] in wahl: continue
+        lo, hi = FE[e["name"]]; x0 = _schluessel(e) + (0.0 if e["art"] == "kreis" else float(s[0]))
+        imf = [c for c in kand.get(e["name"]) or [] if lo <= (c["r"] - float(e["lage"][2]) if e["art"] == "kreis" else c["lage"] - x0) <= hi]
+        fehlt[e["name"]] = (f"kein Kandidat (Konsens >= {LAENGE_MIN}) im Suchfenster {x0 + lo:+.3f}..{x0 + hi:+.3f}" if not imf else
+                            f"{len(imf)} Kandidaten im Suchfenster {x0 + lo:+.3f}..{x0 + hi:+.3f}, keiner zulaessig/frei ("
+                            + "; ".join(f"{c.get('lage', c.get('r')):+.3f}: {(c.get('grund_unzulaessig') or {}).get(e['name'], 'vergeben')}" for c in imf[:4]) + ")")
+    return {e["name"]: wahl.get(e["name"]) for e in E}, dict(kosten=round(kosten, 4), fehlend=n_fehlt, verschiebung=[round(float(x), 3) for x in np.atleast_1d(s)],
+                                                              verschiebung_w=round(float(sw), 3), fenster={k: [round(v[0], 3), round(v[1], 3)] for k, v in FE.items()}, fehlt=fehlt)
+
+
+# ================================================================================================ Scheinkanten (Parallaxe des Sweeps)
+def blickkegel(fotos, zone, achse="eu"):
+    """Blickrichtungen der Fotos zur Zonenmitte als Steigung d(Lage)/d(Tiefe) in der Ebene (Lage, w) -> (Median, halbe Spannweite der MITTLEREN HAELFTE).
+    Mittlere Haelfte: ein Schmierbild braucht die Mehrheit der Fotos (Konsens >= LAENGE_MIN 0,5) am selben Ort - die schraegsten Fotos allein bilden keins."""
+    M = np.asarray(zone["O"], float) + 0.5 * (zone["u0"] + zone["u1"]) * np.asarray(zone["eu"], float) + 0.5 * (zone["z0"] + zone["z1"]) * np.asarray(zone["ez"], float)
+    t = []
+    for fo in fotos:
+        d = np.asarray(fo.k.C, float) - M; dw = float(d @ np.asarray(zone["en"], float))
+        if dw > 1e-6: t.append(float(d @ np.asarray(zone[achse], float)) / dw)
+    if not t: return 0.0, 0.0
+    t = np.array(t); q1, q3 = np.percentile(t, [25, 75]); return float(np.median(t)), float(0.5 * (q3 - q1))
+
+
+def geister(kand, fotos, zone, erwartet):
+    """Nicht-Maximum-Unterdrueckung im Parallaxenkegel: ein Kandidat X auf anderer Tiefe (|dw| >= DW_M) als ein staerkerer Y (Konsens hoeher) ist dessen
+    Schmier-/Scheinbild, wenn |du - dw x t_med| <= |dw| x t_halb + TOL_M (t = Blickrichtungen der Fotos d(Lage)/d(w)). Markiert zulaessig False (Grund)."""
+    for e in erwartet:
+        if e["art"] == "kreis": continue
+        tm, th = blickkegel(fotos, zone, "eu" if e["art"] == "senkrecht" else "ez")
+        L = sorted(kand[e["name"]], key=lambda c: -c["c"])
+        for i, x in enumerate(L):
+            for y in L[:i]:
+                if y["c"] <= x["c"]: continue
+                dw = x["w"] - y["w"]; du = x["lage"] - y["lage"]
+                if abs(dw) >= DW_M and abs(du - dw * tm) <= abs(dw) * th + TOL_M:
+                    x.setdefault("zulaessig", {})[e["name"]] = False
+                    x.setdefault("grund_unzulaessig", {})[e["name"]] = f"Scheinkante (Parallaxe) von {y['lage']:+.3f}/w {y['w']:+.2f} (c {y['c']})"
+                    break
+
+
+# ================================================================================================ Fuge = Streifen (keine erwartete Kante)
+def streifen(zone, fotos, e, c, px=PX_M, tol_m=TOL_M):
+    """Ist die Kandidatenkante eine Seite einer FUGE (Streifen) statt einer Bauteilkante? (04.12.2026, 'Fugen = keine erwartete Kante'; Regel wie
+    kante_signiert.streifen_verdacht: eine Stufen-/Bauteilkante hat EINEN Helligkeitssprung, eine Fuge ZWEI gegenlaeufige.)
+    Je Foto auf der Kandidatentiefe: je Zeile des Bereichs die Kantenpixel nahe der Lage (+-tol) und ein gegenlaeufiger Sprung im Abstand 2 px..FUGE_MAX_M.
+    Fuge = in >= 2/3 der Fotos in der Mehrheit der Zeilen ein Gegensprung im SELBEN Abstand (+-tol, gleiche Seite; beide Kanten in EINER Ebene). Eine Stufenkante (Nische, Laibung) hat einen zweiten Sprung nur in Fotos, die die Seitenflaeche sehen, mit Abstand je Blickwinkel (Parallaxe)
+    -> keine Fuge. -> dict(fuge bool, abstand_m, fotos_mit, n, grund)."""
+    sen = e["art"] == "senkrecht"; L = float(c["lage"]); w = float(c["w"]); a, b = sorted(e["bereich"]); dev = fotos[0].dev
+    rq = FUGE_MAX_M + tol_m + 2 * px; quer = np.arange(L - rq, L + rq + 1e-9, px); laengs = np.arange(a, b + 1e-9, px)
+    P = _ebene(zone, quer, laengs[::-1], w, dev) if sen else _ebene(zone, laengs, quer[::-1], w, dev)
+    i0 = int(np.argmin(np.abs(quer - L))); tp = max(1, int(round(tol_m / px))); fmax = int(round(FUGE_MAX_M / px))
+    abst, mit, n = [], 0, 0
+    for fo in fotos:
+        R, ok = fo.entzerre(P); K = kanten(R, ok)
+        G = K["gx"] if sen else K["gz"]; E_ = K["ev"] if sen else K["eh"]
+        if not sen: G, E_ = G.T, E_.T                                        # Zeilen = entlang der Kante, Spalten = quer (aufsteigende Lage)
+        G, E_ = G.cpu().numpy(), E_.cpu().numpy()
+        if not sen: G = -G[:, ::-1]; E_ = E_[:, ::-1]                       # waagerecht: quer war absteigend (Zeile 0 = oben) -> aufsteigend wie u
+        zeilen, d = 0, []
+        for r in range(E_.shape[0]):
+            ii = np.where(E_[r])[0]
+            if not len(ii): continue
+            j = ii[np.argmin(np.abs(ii - i0))]
+            if abs(j - i0) > tp: continue
+            zeilen += 1; sg = np.sign(G[r, j]); jj = ii[(np.abs(ii - j) >= 2) & (np.abs(ii - j) <= fmax) & (np.sign(G[r, ii]) == -sg)]
+            if len(jj): k_ = jj[np.argmin(np.abs(jj - j))]; d.append(float(k_ - j) * px)
+        if zeilen < 3: continue
+        n += 1
+        if len(d) >= 0.5 * zeilen: mit += 1; abst.append(float(np.median(d)))
+    if n < MIN_FOTOS: return dict(fuge=False, grund=f"nur {n} Fotos mit Kante", n=n)
+    if mit < (2.0 / 3.0) * n: return dict(fuge=False, fotos_mit=mit, n=n, grund="Gegensprung nicht in 2/3 der Fotos")
+    x = np.array(abst); md = float(np.median(x)); mad = float(1.4826 * np.median(np.abs(x - md)))
+    gleich = int((np.abs(x - md) <= tol_m).sum()) >= (2.0 / 3.0) * n and mad <= tol_m        # derselbe Abstand (gleiche Seite) in 2/3 aller Fotos
+    return dict(fuge=gleich, abstand_m=round(float(np.median(x)), 4), streuung_m=round(mad, 4), fotos_mit=mit, n=n,
+                grund="Fuge: gegenlaeufiger Sprung im gleichen Abstand in allen Fotos" if gleich else "Gegensprung mit wechselndem Abstand (Parallaxe = Stufe, keine Fuge)")
 
 
 # ================================================================================================ Triangulation
@@ -487,7 +596,24 @@ def suche(zone, kameras, bild_laden, erwartet, maske_laden=None, n_fotos=None, p
     for e in erwartet:
         if e["art"] == "kreis": kand[e["name"]] = S["kreis"][e["name"]]
         else: kand[e["name"]], _ = linien_kandidaten(S["F"][e["name"]], S["ws"], S["uu"] if e["art"] == "senkrecht" else S["zz"])
-    out["kandidaten"] = {k: v[:40] for k, v in kand.items()}
+    # Schein-/Schmierkanten: der Sweep zeigt eine echte Kante auch auf anderen Tiefen, verschoben entlang der Blickrichtungen (Parallaxe); zwei parallele
+    # Kanten (Laibung + Fuge 0,2 m) bilden fuer verschiedene Fotos ein Scheinmuster vor der Wand (Synthetik Tor 04.12.: w +0,2, c 0,93-0,98)
+    geister(kand, fotos, zone, erwartet)
+    # Fugen = keine erwartete Kante: Kandidaten, die eine Seite einer Fuge (Streifen) sind, sind fuer keine erwartete Kante zulaessig
+    for e in erwartet:
+        if e["art"] == "kreis": continue
+        for c in kand[e["name"]]:
+            st = streifen(zone, fotos, e, c, px); c.setdefault("streifen", {})[e["name"]] = st
+        fugen = [c for c in kand[e["name"]] if c["streifen"][e["name"]].get("fuge")]
+        for c in kand[e["name"]]:
+            st = c["streifen"][e["name"]]
+            # Gegenseite derselben Fuge (der Sweep liefert sie oft als eigenen Kandidaten auf etwas anderer Tiefe): Lage = Fugenkante + Abstand (+-TOL_M)
+            par = next((f for f in fugen if f is not c and abs(f["lage"] + f["streifen"][e["name"]]["abstand_m"] - c["lage"]) <= TOL_M and abs(f["w"] - c["w"]) <= 2 * DW_M), None)
+            if st.get("fuge") or par is not None:
+                c.setdefault("zulaessig", {})[e["name"]] = False
+                c.setdefault("grund_unzulaessig", {})[e["name"]] = (f"Fuge (Gegensprung {st['abstand_m']:+.3f} m in {st['fotos_mit']}/{st['n']} Fotos)" if st.get("fuge")
+                                                                    else f"Gegenseite der Fuge bei {par['lage']:+.3f}")
+    out["kandidaten"] = {k: v[:80] for k, v in kand.items()}
     erg = {}; zu = {}
     for art in ("senkrecht", "waagerecht", "kreis"):
         E = [e for e in erwartet if e["art"] == art]
@@ -498,38 +624,77 @@ def suche(zone, kameras, bild_laden, erwartet, maske_laden=None, n_fotos=None, p
             continue
         for e in E:
             c = wahl[e["name"]]
+            if c is None: erg[e["name"]] = dict(urteil="kein Mass", grund=(info.get("fehlt") or {}).get(e["name"], "nicht zugeordnet")); continue
+            if not e.get("ziel", True):                                                                     # Musterkante, kein Mass
+                erg[e["name"]] = dict(urteil="zugeordnet", w=c.get("w"), kandidat=c, **({k: c[k] for k in ("u", "z", "r")} if art == "kreis" else dict(lage=c.get("lage")))); continue
             erg[e["name"]] = dict(kreis_messen(zone, fotos, e, c, px) if art == "kreis" else linie_messen(zone, fotos, e, c, px, dw=dw), kandidat=c)
     out.update(kanten=erg, zuordnung=zu, sekunden=round(time.time() - t0, 1), urteil="gemessen" if any(v.get("urteil") == "gemessen" for v in erg.values()) else "kein Mass")
     out["_fotos"] = fotos; out["_sweep"] = S
     return out
 
 
-# ================================================================================================ Erwartete Kanten aus der Massliste (Kette)
-def erwartete_kanten_aus_teil(teil, pfad, familie, w_bezug=0.0):
-    """Massliste-Teil (dict) + Parameterpfad -> (erwartete Kanten, Teilkasten [u0, u1, z0, z1], rechner(kanten) -> (wert, se, streuung, fotos)).
-    Generisch nach Feldern, nicht nach Namen: Kreis (d_aussen/d_innen + u/z), Oeffnung (breite + u + kasten), Kasten (u0/u1/z0/z1), Vorbau (ausladung)."""
-    k = str(pfad).split("/")[-1]
-    def lin(n, art, lage, bereich, w=None, rolle=None, seite=None):
-        return dict(name=n, art=art, lage=float(lage), bereich=[float(bereich[0]), float(bereich[1])], w=w, rolle=rolle, seite=seite)
-    def senk_paar(u0, u1, z0, z1, w=None, rolle=None):
-        return [lin("links", "senkrecht", u0, (z0, z1), w, rolle, "links"), lin("rechts", "senkrecht", u1, (z0, z1), w, rolle, "rechts")]
-    if k in ("d_aussen", "d_innen") and all(isinstance(teil.get(x), (int, float)) for x in ("u", "z")):
-        r = 0.5 * float(teil[k]); E = [dict(name="kreis", art="kreis", lage=[float(teil["u"]), float(teil["z"]), r], w=None, rolle="aussen" if k == "d_aussen" else "innen")]
-        return E, [teil["u"] - r, teil["u"] + r, teil["z"] - r, teil["z"] + r], lambda K: _wert_kreis(K)
-    if k == "ausladung" and all(isinstance(teil.get(x), (int, float)) for x in ("u0", "u1", "z0", "z1")):
-        u0, u1, z0, z1 = (float(teil[x]) for x in ("u0", "u1", "z0", "z1")); v = float(teil.get("kanten_mass", {}).get("ausladung", teil.get("ausladung", 0.0)))
-        E = senk_paar(u0, u1, z0, z1, w=w_bezug + v)
-        return E, [u0, u1, z0, z1], lambda K: _wert_tiefe(K, w_bezug)
-    if k == "breite" and isinstance(teil.get("u"), (int, float)) and isinstance(teil.get("kasten"), list):
-        b = float(teil["breite"]); u = float(teil["u"]); ka = teil["kasten"]; zo = float(teil.get("kaempfer") or ka[3])
-        E = senk_paar(u - b / 2, u + b / 2, ka[2], zo, w=0.0, rolle="innen")   # Oeffnung beginnt in der Wandflaeche (beide Kanten gleiche Tiefe; gemeinsame Tiefenverschiebung erlaubt)
-        return E, [u - b / 2, u + b / 2, ka[2], ka[3]], lambda K: _wert_abstand(K, "links", "rechts")
-    if all(isinstance(teil.get(x), (int, float)) for x in ("u0", "u1", "z0", "z1")):
-        u0, u1, z0, z1 = (float(teil[x]) for x in ("u0", "u1", "z0", "z1")); zo = float((teil.get("bogen") or {}).get("kaempfer") or z1)
-        E = senk_paar(u0, u1, z0, zo, rolle="aussen")
-        if k in ("u0", "u1"): return E, [u0, u1, z0, z1], (lambda K, s=("links" if k == "u0" else "rechts"): _wert_lage(K, s))
-        if k in ("breite", "b"): return E, [u0, u1, z0, z1], lambda K: _wert_abstand(K, "links", "rechts")
-    return None, None, None
+# ================================================================================================ Erwartete Kanten (nur aus tools/bauart_kanten.py)
+_BAUART = {}
+
+
+def bauart_liste(audit_dir):
+    """Alle erwarteten Kanten des Objekts (bauart_kanten.kanten_objekt), je Masslisten-Stand zwischengespeichert."""
+    import bauart_kanten as BA
+    d = os.path.abspath(audit_dir)
+    key = (d, tuple(sorted((f, os.path.getmtime(os.path.join(d, f))) for f in os.listdir(d) if f.endswith("_auto.json")))) if os.path.isdir(d) else (d,)
+    if key not in _BAUART: _BAUART.clear(); _BAUART[key] = BA.kanten_objekt(d)
+    return _BAUART[key]
+
+
+def erwartete_kanten(J, datei, pfad, familie=None, audit_dir=None, kanten=None):
+    """Massliste-Parameter -> (erwartete Kanten, Teilkasten [u0, u1, z0, z1], rechner(kanten) -> wert/se/streuung/fotos) oder (None, None, None).
+    EINE Quelle (Regel 'Eine Entscheidung = eine Funktion', 04.12.2026): tools/bauart_kanten.py - der Baustein des Parameters (mass_ziel) nennt ALLE seine
+    Kanten (Rahmen + Gewaende-Aussenkante, Rahmen + Laibung, Uhr-Umriss + Ringe, Nische + Fensterrahmen); hier nur in Grundformen der Suche umgesetzt
+    (bauart_kanten.grundformen) und um die Felder der Suche ergaenzt: name, art senkrecht/waagerecht/kreis, lage, bereich, w (+ w_alt: gleiche Lage, andere
+    Tiefe = Doppelkante in der Tiefe, z. B. Rahmen/Laibung), kantenart, teil, seite,
+    ziel (misst den Parameter). Kantenart 'fuge' des Bausteins (Ziffernband der Uhr, Profilknick) ist Musterkante, nie Ziel
+    (echt 04.12.: ohne sie nahm der Uhr-Umriss den Ziffernring r 2,41); Mauerfugen sind keine erwartete Kante (streifen()). J/familie bleiben fuer die Aufrufer-Schnittstelle (nicht benutzt)."""
+    import bauart_kanten as BA
+    K = kanten if kanten is not None else bauart_liste(audit_dir)
+    z = BA.mass_ziel(K, datei, pfad)
+    if z is None: return None, None, None
+    gr = z["groesse"]; form = "kreis" if gr in ("durchmesser", "radius") else ("waagerecht" if gr in ("unten", "oben") else "senkrecht")
+    P = np.vstack([k["uzw"][:, :2] for k in z["kanten"]]); mu, mz = 0.5 * (P.min(0) + P.max(0))
+    E, alias = [], {}
+    for k in z["kanten"]:                                                  # 'fuge' des Bausteins (Ziffernband, Profilknick): erwartet, nie Ziel - faengt ihre Kandidaten
+        for g in BA.grundformen(k):
+            if g["form"] != form: continue
+            if form == "kreis":
+                seite = None; nm = f"{k['art']}:r{g['lage'][2]:.3f}"
+            else:
+                mitte = mu if form == "senkrecht" else mz; klein = g["lage"] < mitte
+                seite = ("links" if klein else "rechts") if form == "senkrecht" else ("unten" if klein else "oben")
+                rest = k["teil"][len(k["baustein"]):].strip("/") or k["bauart"]; nm = f"{rest}:{k['art']}:{seite}"
+            ziel = k["teil"] == z["ziel_teil"] and k["art"] == z["ziel_art"] and (form == "kreis" or gr not in ("links", "rechts", "unten", "oben") or seite == gr)
+            gleich = next((e for e in E if e["art"] == form and (abs(e["lage"][2] - g["lage"][2]) < 1e-3 and np.hypot(e["lage"][0] - g["lage"][0], e["lage"][1] - g["lage"][1]) < 1e-3
+                                                                  if form == "kreis" else abs(e["lage"] - g["lage"]) < 1e-3)), None)
+            if gleich is not None:                                     # gleiche Lage, andere Tiefe (Rahmen/Laibung frontal) -> eine Zuordnung, Tiefe aus w_alt
+                gleich["w_alt"].append(g["w"]); gleich["kantenart"] += "+" + k["art"]; gleich["ziel"] |= ziel; alias[nm] = gleich["name"]
+                continue
+            E.append(dict(name=nm, art=form, lage=g["lage"], bereich=g.get("bereich"), w=g["w"], w_alt=[g["w"]], kantenart=k["art"], teil=k["teil"], seite=seite,
+                          ziel=ziel, doppel=[]))
+    if not any(e["ziel"] for e in E): return None, None, None
+    for e in E:                                                        # Doppelkanten derselben Bausteins (Bericht): Partner + Abstand
+        e["doppel"] = [[q["name"], round(abs(_schluessel(q) - _schluessel(e)), 4)] for q in E if q is not e and q["teil"].split("/")[:3] == e["teil"].split("/")[:3]]
+    zn = [e["name"] for e in E if e["ziel"]]
+    if form == "kreis":
+        ex = [(e["lage"][0] - e["lage"][2], e["lage"][0] + e["lage"][2], e["lage"][1] - e["lage"][2], e["lage"][1] + e["lage"][2]) for e in E]
+        f = 2.0 if gr == "durchmesser" else 1.0; rechner = lambda K_, n=zn[0], f=f: _wert_kreis(K_, n, f)
+    else:
+        ex = [((e["lage"], e["lage"], *e["bereich"]) if form == "senkrecht" else (*e["bereich"], e["lage"], e["lage"])) for e in E]
+        zl = sorted([e for e in E if e["ziel"]], key=lambda e: e["lage"])
+        if gr == "tiefe": rechner = lambda K_, ns=[e["name"] for e in zl]: _wert_tiefe(K_, 0.0, ns)
+        elif gr == "abstand" and len(zl) == 2: rechner = lambda K_, a=zl[0]["name"], b=zl[1]["name"]: _wert_abstand(K_, a, b)
+        elif gr == "mitte" and len(zl) == 2: rechner = lambda K_, a=zl[0]["name"], b=zl[1]["name"]: _wert_mitte(K_, a, b)
+        elif len(zl) == 1: rechner = lambda K_, n=zl[0]["name"]: _wert_lage(K_, n)
+        else: return None, None, None
+    ex = np.array(ex, float); kasten = [float(ex[:, 0].min()), float(ex[:, 1].max()), float(ex[:, 2].min()), float(ex[:, 3].max())]
+    return E, kasten, rechner
 
 
 def _wert_lage(K, n):
@@ -545,16 +710,22 @@ def _wert_abstand(K, a, b):
                 fotos=sorted(set(ma["fotos"]) | set(mb["fotos"])), n_fotos=min(ma["n_fotos"], mb["n_fotos"]))
 
 
-def _wert_kreis(K):
-    m = K.get("kreis") or {}
+def _wert_mitte(K, a, b):
+    r = _wert_abstand(K, a, b)
+    if r is None: return None
+    return dict(r, wert=round(0.5 * (K[a]["lage"] + K[b]["lage"]), 4), se_m=round(0.5 * r["se_m"], 4), streuung_m=round(0.5 * r["streuung_m"], 4))
+
+
+def _wert_kreis(K, n="kreis", f=2.0):
+    m = K.get(n) or {}
     if m.get("urteil") != "gemessen": return None
-    return dict(wert=round(2 * m["r"], 4), se_m=round(2 * m["se_m"], 4), streuung_m=round(2 * m["streuung_m"], 4), fotos=m["fotos"])
+    return dict(wert=round(f * m["r"], 4), se_m=round(f * m["se_m"], 4), streuung_m=round(f * m["streuung_m"], 4), fotos=m["fotos"], n_fotos=m["n_fotos"])
 
 
-def _wert_tiefe(K, w_bezug):
+def _wert_tiefe(K, w_bezug, namen=("links", "rechts")):
     # Tiefe ist nur gemessen, wenn BEIDE Kanten trianguliert sind (Peilstrahlen schneiden sich); Sweep-Tiefe frontaler Fotos ist kein Mass
     # (echt 03.12. Vorbau f00: eine Seite nur Sweep, die andere aus 4 Fotos -> 1,86 statt 1,30; 'Ausladung braucht Schraegsichten').
-    ms = [m for m in (K.get("links") or {}, K.get("rechts") or {}) if m.get("urteil") == "gemessen" and m.get("se_w") is not None]
+    ms = [m for m in (K.get(n) or {} for n in namen) if m.get("urteil") == "gemessen" and m.get("se_w") is not None]
     if len(ms) < 2: return None
     ws = np.array([m["w"] for m in ms]); se = np.array([m["se_w"] for m in ms])
     wgt = 1 / np.maximum(se, 1e-4) ** 2; w = float((ws * wgt).sum() / wgt.sum())
@@ -562,12 +733,10 @@ def _wert_tiefe(K, w_bezug):
                 fotos=sorted(set().union(*[m["fotos"] for m in ms])))
 
 
-ERWARTET_JE_BAUART = {"teil": erwartete_kanten_aus_teil}   # Punkt (2): Bausteine tragen hier ihre Kantenliste ein (Bauart -> Funktion(teil, pfad, familie))
-
-
 # ================================================================================================ Bild
 def bild(out, e_liste, zone, ziel, start=None, n=6, px=PX_M):
-    """Kontrollbild: je Foto (bis n) das entzerrte Zonenbild auf der Tiefe der gewaehlten Kante(n), gruen = gefundene Kante, rot = Startmodell (erwartet)."""
+    """Kontrollbild: je Foto (bis n) das entzerrte Zonenbild auf der Tiefe der gemessenen Kante(n), gruen = gemessene Kante (Parameter), gelb = zugeordnete
+    Musterkante (z. B. Gewaende-Aussenkante), rot = Startmodell (alle erwarteten Kanten des Bausteins)."""
     import cv2
     fotos = out.get("_fotos") or []; K = out.get("kanten") or {}
     ws = [m.get("w") for m in K.values() if m.get("urteil") == "gemessen"]; w = float(np.median(ws)) if ws else zone["w_ref"]
@@ -579,7 +748,7 @@ def bild(out, e_liste, zone, ziel, start=None, n=6, px=PX_M):
         im = cv2.cvtColor(np.clip((g - lo) / max(hi - lo, 1) * 255, 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR); im[~okn] //= 3
         for e in e_liste:
             m = K.get(e["name"]) or {}
-            for farbe, q in (((0, 0, 255), e), ((0, 255, 0), m if m.get("urteil") == "gemessen" else None)):
+            for farbe, q in (((0, 0, 255), e), ((0, 255, 0), m if m.get("urteil") == "gemessen" else None), ((0, 220, 255), m if m.get("urteil") == "zugeordnet" else None)):
                 if q is None: continue
                 if e["art"] == "senkrecht":
                     x = ui(q["lage"]); a, b = e["bereich"]; cv2.line(im, (x, zi(max(a, b))), (x, zi(min(a, b))), farbe, 1)
@@ -633,19 +802,16 @@ def kameras_objekt(objp, daten=None):
     return kams, bild_laden, maske_laden
 
 
-def parameter_messen(p, J, kams, bild_laden, maske_laden, n_fotos=12, aus=None, bilder=True):
+def parameter_messen(p, J, kams, bild_laden, maske_laden, n_fotos=12, aus=None, bilder=True, audit_dir=None):
     """Ein Massliste-Parameter (bauteil_korrektur.parameter_kandidaten) -> Protokoll im Format der Hand-Protokolle (quelle auto)."""
     import bauteil_korrektur as BK
-    teile = p["pfad"].split("/")[:-1]; E = None
-    while teile and E is None:                                            # vom Parameter aufwaerts bis zum Teil mit Lagefeldern (z. B. kanten_mass -> Vorbau-Gruppe)
-        teil = BK.pfad_holen(J, "/".join(teile)); teile = teile[:-1]
-        if isinstance(teil, dict): E, kasten, rechner = erwartete_kanten_aus_teil(teil, p["pfad"], p["familie"])
+    E, kasten, rechner = erwartete_kanten(J, p["datei"], p["pfad"], p["familie"], audit_dir=audit_dir)
     pid = "fs_" + __import__("hashlib").md5((p["datei"] + ":" + p["pfad"]).encode()).hexdigest()[:8]
     prot = dict(id=pid, datei=p["datei"], pfad=p["pfad"], name=f"{p['pfad']} ({p['familie']})", wert_vorher=p["wert"], quelle="auto",
                 methode="foto_suche: Fotowahl + Suche vom Foto aus (Sweep, Triangulation)", zeit=time.strftime("%Y-%m-%d %H:%M:%S"))
-    if E is None: prot.update(urteil="kein Mass", grund="keine erwarteten Kanten fuer diesen Parameter (Bauart unbekannt)"); return prot
+    if E is None: prot.update(urteil="kein Mass", grund="keine erwarteten Kanten fuer diesen Parameter (bauart_kanten.mass_ziel kennt das Feld nicht)"); return prot
     z = p["zone"]; u0, u1, z0, z1 = kasten
-    ws = [e["w"] for e in E if e.get("w") is not None]; w0 = min([-RAND_M] + [w - RAND_M for w in ws]); w1 = max([RAND_M] + [w + RAND_M for w in ws])   # Tiefe ebenso grob
+    ws = [x for e in E for x in (e.get("w_alt") or [e.get("w")]) if x is not None]; w0 = min([-RAND_M] + [w - RAND_M for w in ws]); w1 = max([RAND_M] + [w + RAND_M for w in ws])   # Tiefe ebenso grob
     zone = FW.zone_fassade(z["o"], z["d"], z["n"], min(u0, u1) - RAND_M, max(u0, u1) + RAND_M, min(z0, z1) - RAND_M, max(z0, z1) + RAND_M, w0, w1, 0.0)
     # Kandidaten: Kameras vor der Zone (Geometrie), dann Fotowahl mit Bild
     gk = {n: k for n, k in kams.items() if FW.geometrie(k, zone)["sicht"] >= FW.SICHT_MIN}
@@ -683,7 +849,7 @@ def kette(a):
     if not P: return 3
     erg = []
     for p, J in P:
-        try: pr = parameter_messen(p, J, kams, bl, ml if a.stoermaske == "an" else None, a.fotos, a.aus, a.bilder)
+        try: pr = parameter_messen(p, J, kams, bl, ml if a.stoermaske == "an" else None, a.fotos, a.aus, a.bilder, audit_dir=os.path.join(od, "audit"))
         except Exception as ex:
             import traceback; traceback.print_exc(); pr = dict(datei=p["datei"], pfad=p["pfad"], urteil="Absturz", grund=str(ex)[:300])
         erg.append(pr)
@@ -692,7 +858,7 @@ def kette(a):
         json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufe="foto_suche", messungen=erg), open(os.path.join(a.aus, "foto_suche.json"), "w"), indent=1, ensure_ascii=False)
     n = sum(1 for e in erg if e.get("urteil") == "gemessen")
     R = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stufe="foto_suche", sekunden=round(time.time() - t0), messungen=erg, gemessen=n,
-             konstanten=dict(PX_M=PX_M, DW_M=DW_M, K_SIGMA=K_SIGMA, TOL_M=TOL_M, LAENGE_MIN=LAENGE_MIN, DOPPEL_M=DOPPEL_M, VERSCHIEBUNG_GEWICHT=VERSCHIEBUNG_GEWICHT,
+             konstanten=dict(PX_M=PX_M, DW_M=DW_M, K_SIGMA=K_SIGMA, TOL_M=TOL_M, LAENGE_MIN=LAENGE_MIN, FUGE_MAX_M=FUGE_MAX_M, VERSCHIEBUNG_GEWICHT=VERSCHIEBUNG_GEWICHT,
                              RAND_M=RAND_M, MIN_FOTOS=MIN_FOTOS), regel="nur messen: Massliste unveraendert (Uebernahme spaeter ueber Rueckrechnung/Tor)",
              quelle_gestalt="Fotokanten (entzerrte Fotos, SfM-Kameras), keine Wolke/LoD2/DOM1")
     json.dump(R, open(os.path.join(a.aus, "foto_suche.json"), "w"), indent=1, ensure_ascii=False)
