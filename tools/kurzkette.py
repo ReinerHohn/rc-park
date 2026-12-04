@@ -46,23 +46,31 @@ def ergebnis_pfad(head, wurzel=WURZEL):
     return os.path.join(wurzel, "ergebnisse", f"{head}.json")
 
 
-def rueckschritte_offen(repo):
-    """Tor-Befunde (Quelle 'tor', z. B. Bestand-Rueckschritte, eingetragen per .claude/hooks/rueckschritt_waechter.py) ohne Entscheidung -> Liste
-    'ID: Text [status]' VOLLSTAENDIG. Datei: $RCPARK_BEFUNDE oder <repo>/tools/befunde_status.json. Fehlt/kaputt -> leer (Schnelltest prueft die Datei)."""
+def rueckschritte_offen(repo, zeit=None):
+    """Tor-Befunde (Quelle 'tor', z. B. Bestand-Rueckschritte per .claude/hooks/rueckschritt_waechter.py, und 'rot' vom Rot-Sammler tools/rot_inventar.py) ohne
+    Entscheidung -> Liste 'ID: Text [status]' VOLLSTAENDIG. Entscheidung = gebaut/widerlegt ODER gueltig geduldet (Status 'geduldet', 'bis' heute oder spaeter,
+    Nutzerzitat; tools/befund_status.py setzen ... --status geduldet). Abgelaufene Duldung sperrt wieder (Zeile 'GEDULDET ABGELAUFEN'); in_arbeit sperrt.
+    Logik in befund_status.sperrt_langlauf (eine Stelle fuer Befundliste, Kurzkette, Merge-Sperre; Plan rote_meldungen M5).
+    Datei: $RCPARK_BEFUNDE oder <repo>/tools/befunde_status.json. Fehlt/kaputt -> leer (Schnelltest prueft die Datei)."""
+    import befund_status as BST
     p = os.environ.get("RCPARK_BEFUNDE") or os.path.join(repo, "tools", "befunde_status.json")
     try: b = json.load(open(p)).get("befunde") or {}
     except (OSError, ValueError, AttributeError): return []
     it = b.items() if isinstance(b, dict) else ((x.get("id", "?"), x) for x in b)
-    return [f"{k}: {v.get('text', '')} [{v.get('status')}]" for k, v in it
-            if v.get("quelle") == "tor" and v.get("status") not in ("gebaut", "widerlegt")]
+    aus = []
+    for k, v in it:
+        g = BST.sperrt_langlauf(v, zeit)
+        if g: aus.append(f"{k}: {v.get('text', '')} [{g if g.startswith('GEDULDET') else v.get('status')}]")
+    return aus
 
 
-def sperre(repo, wurzel=WURZEL):
-    """-> (rc, text). 0 = Langlauf darf starten."""
+def sperre(repo, wurzel=WURZEL, zeit=None):
+    """-> (rc, text). 0 = Langlauf darf starten. zeit (datetime, Standard jetzt) nur fuer Tests der Duldungsfrist."""
     # Nutzer 01.12.2026: "Alle Rueckschritte muessen bearbeitet werden. Erst dann darf ein neuer Loop laufen." - gilt auch beim Notausstieg.
-    offen = rueckschritte_offen(repo)
-    # Nutzer 04.12.2026 ("Lauf starten + Tuer parallel"): Ausnahme NUR je benannter Befund-ID und NUR mit Nutzerzitat, Befund bleibt offen.
-    # RCPARK_RUECKSCHRITT_GEDULDET="TOR55,TOR56|<Nutzerzitat mit Datum>"; ohne Zitat oder fuer nicht genannte IDs sperrt es weiter.
+    # 04.12.2026 M5: Dauerhafte Ausnahme = Befundstatus 'geduldet' (bis + Zitat, tools/befund_status.py) - ein eingetragener Befund bestraft den Eintragenden nicht mehr.
+    offen = rueckschritte_offen(repo, zeit)
+    # NOTWEG fuer EINEN Lauf (Nutzer 04.12.2026 "Lauf starten + Tuer parallel", rueckwaertskompatibel): Ausnahme NUR je benannter Befund-ID und NUR mit Nutzerzitat,
+    # Befund bleibt offen. RCPARK_RUECKSCHRITT_GEDULDET="TOR55,TOR56|<Nutzerzitat mit Datum>"; ohne Zitat oder fuer nicht genannte IDs sperrt es weiter.
     gd = os.environ.get("RCPARK_RUECKSCHRITT_GEDULDET", "")
     ids, _, zitat = gd.partition("|")
     ids = {x.strip() for x in ids.split(",") if x.strip()}
@@ -75,8 +83,9 @@ def sperre(repo, wurzel=WURZEL):
                 os.makedirs(wurzel, exist_ok=True); open(os.path.join(wurzel, "notaus.log"), "a").write(t + "\n")
             except OSError: pass
             print("WARNUNG " + t)
-    if offen: return RC_SPERRE, (f"RUECKSCHRITT-SPERRE: {len(offen)} Tor-Befund(e) ohne Entscheidung (gebaut/widerlegt mit Beleg, "
-                                 f"tools/befund_status.py setzen) - erst bearbeiten, dann neuer Lauf:\n- " + "\n- ".join(offen))
+    if offen: return RC_SPERRE, (f"RUECKSCHRITT-SPERRE: {len(offen)} Tor-Befund(e) ohne Entscheidung (gebaut/widerlegt mit Beleg, oder Nutzer duldet: "
+                                 f"tools/befund_status.py setzen <ID ...> --status geduldet --bis JJJJ-MM-TT --zitat '<Nutzerzitat mit Datum>') - erst bearbeiten, dann neuer Lauf:\n- "
+                                 + "\n- ".join(offen))
     na = os.environ.get("RCPARK_KURZKETTE_NOTAUS")
     if na:
         t = f"KURZKETTE NOTAUSSTIEG: RCPARK_KURZKETTE_NOTAUS='{na}' - Langlauf startet OHNE Kurzkette ({repo}, {time.strftime('%Y-%m-%d %H:%M:%S')})"
@@ -199,6 +208,19 @@ def bestand_cmd(ctx):
             "--nur_zonen", ",".join(P["zonen"]), "--teilbau", P["bauteil"], "--max_fotos", str(ctx["fotos"])]
 
 
+def rot_inventar_kurz(ziel, audit, daten, aus, t0):
+    """04.12.2026 Plan rote Meldungen M2: ROT-SAMMLER (tools/rot_inventar.py, M1) auf den Teilbau dieses Kurzlaufs -> <aus>/rot_inventar.json + Zeile
+    'ROT-INVENTAR: N rot, ohne Entscheidung M, Zustandswechsel K'. Gedaechtnis der vollen Laeufe nur lesen (Kurzlauf verstellt deren Laufreihe nicht).
+    Rot ohne Entscheidung sperrt hier NICHT (Dauerrot der vollen Laeufe; Entscheidung je Klasse = M3). Fehler -> (None, 'ROT-INVENTAR FEHLER: ...')."""
+    try:
+        import rot_inventar as RI
+        R = RI.inventar(ziel, lauf=os.path.basename(aus), start=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t0)), audit=audit,
+                        bericht=os.path.join(daten, "gesamtkette_bericht.json"), log=os.path.join(aus, "kurzkette.log"), gedaechtnis="lesen")
+        j = os.path.join(aus, "rot_inventar.json"); RI._schreiben(j, R)
+        return dict(zeile=R["zeile"], json=j, n_rot=R["n_rot"], n_ohne_entscheidung=R["n_ohne_entscheidung"], n_zustandswechsel=R["n_zustandswechsel"]), None
+    except Exception as e: return None, f"ROT-INVENTAR FEHLER: {type(e).__name__}: {e} (tools/rot_inventar.py; rote Meldungen des Kurzlaufs NICHT gesammelt)"
+
+
 def auswerten(ctx, bestand_fn=None, stand_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
@@ -238,6 +260,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
+    RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
+    if ri_fehler: rot.append(ri_fehler)
     C1 = codestand(repo)
     if C1["head"] != C0["head"] or C1["geaendert"] != C0["geaendert"]: rot.append(f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, uncommittet: {', '.join(C1['geaendert'][:5]) or '-'})")
     dauer = round((time.time() - t0) / 60, 1)
@@ -246,12 +270,14 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
-             stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos)
+             stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos,
+             rot_inventar=RI_ or dict(zeile=ri_fehler))
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:
         os.makedirs(os.path.join(wurzel, "ergebnisse"), exist_ok=True); json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)
     print(("KURZKETTE GRUEN" if not rot else "KURZKETTE ROT") + f": Commit {C0['head'][:12]}, {dauer} min (Kopie {t_kopie} s, Kette {t_k} s), Bauweise "
           f"{BZ.get('x')}/{BZ.get('N')} -> {(BW or {}).get('x')}/{(BW or {}).get('N')}" + ("".join(f"\n  ROT: {r}" for r in rot)) + ("".join(f"\n  WARNUNG: {r}" for r in warn)), flush=True)
+    print(f"  {E['rot_inventar']['zeile']}" + (f" (Liste: {RI_['json']})" if RI_ else ""), flush=True)
     print(f"  Ergebnis {aus}/kurzkette_ergebnis.json; veraltete Messstufen (nicht nachgezogen, prueft der volle Lauf): {len(P['veraltet'])}", flush=True)
     return E
 
