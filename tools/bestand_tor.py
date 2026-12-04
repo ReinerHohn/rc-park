@@ -297,6 +297,17 @@ def teile_ausschneiden(stl, obj, zonen, td):
     os.makedirs(td, exist_ok=True); return KV.teile_schreiben(stl, obj, {z: dict(geo=e["geo"]) for z, e in zonen.items()}, td)
 
 
+TEILFOTOS_AN = os.environ.get("RCPARK_TOR_TEILFOTOS", "1") != "0"
+
+
+def teil_fotos_arg(td, fotos_z):
+    """04.12.2026 LAUFZEIT (Kette 1130d: bestand_tor 9,7 + endmodell_tor 9,6 min, GPU-Raster je Foto aller Zonen): teil_fotoform --teil_fotos = jede Zone
+    nur in IHREN Fotos rastern/messen (vorher jede Zone in der Vereinigung aller Fotos, danach weggefiltert). ERGEBNISGLEICH je Zone und Foto
+    (tools/test_teil_fotoform_gpu.py 1c: --teil_fotos == voller Lauf eingeschraenkt; Beleg echte Daten im Logbuch Laufzeit 04.12.). Schalter RCPARK_TOR_TEILFOTOS=0."""
+    if not TEILFOTOS_AN: return []
+    p = os.path.join(td, "_teil_fotos.json"); json.dump({z: list(ff) for z, ff in fotos_z.items()}, open(p, "w")); return ["--teil_fotos", p]
+
+
 def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
     """teil_fotoform -> {zone: {foto: f1}}, je Zone nur auf IHREM Fotosatz.
     25.11.2026 (Kette 1122zd: bestand_tor 42 min, 22 Fotosatz-Gruppen fuer 28 Zonen, je Gruppe ein teil_fotoform-Aufruf ~114 s - dasselbe Foto wurde fuer jede Gruppe neu
@@ -318,6 +329,7 @@ def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
         alle += [f for f in fotos_z[z] if f not in alle]
     if not zz: return out
     arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
+    arg += teil_fotos_arg(td, {z: fotos_z[z] for z in zz})
     for z, v in zonen_f1(TF.main(arg), set(zz)).items():
         v = {f: x for f, x in v.items() if f in set(fotos_z[z])}
         if v: out[z] = v

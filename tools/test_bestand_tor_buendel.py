@@ -82,6 +82,20 @@ try:
     pruef(all(set(v) <= set(fotos_z[z]) for z, v in neu.items()), "1. je Zone nur Fotos ihres Satzes")
     pruef(n_alt == 3 and n_neu == 1, f"2. teil_fotoform-Aufrufe: alt {n_alt} (je Fotosatz), neu {n_neu}")
     pruef(LADEN[0] == 1, f"2. Gesamt-STL in teil_fotoform.rahmen {LADEN[0]}x geladen (nicht je Foto)")
+    # 4. 04.12.2026 LAUFZEIT --teil_fotos (bestand_tor.teil_fotos_arg, RCPARK_TOR_TEILFOTOS): je Zone nur in IHREN Fotos gerastert -> gleiche Werte, weniger Raster
+    if not hasattr(BT, "teil_fotos_arg"): pruef(False, "4. bestand_tor ohne teil_fotos_arg (Laufzeit-Port 04.12. fehlt)")
+    else:
+        RZ = [0]; _r = TF.RK.dreiecke_rastern
+        def raster_z(*a_, **k_): RZ[0] += 1; return _r(*a_, **k_)
+        TF.RK.dreiecke_rastern = raster_z
+        erg4 = {}
+        try:
+            for an in (False, True):
+                BT.TEILFOTOS_AN = an; RZ[0] = 0; TF._RAHMEN.clear()
+                with contextlib.redirect_stdout(io.StringIO()): erg4[an] = (BT.messen(op, teile_d, stl, fotos_z), RZ[0])
+        finally: TF.RK.dreiecke_rastern = _r; BT.TEILFOTOS_AN = True
+        pruef(erg4[True][0] == erg4[False][0] == alt, f"4. --teil_fotos: Werte == ohne (bitgleich, {n_werte} F1)")
+        pruef(erg4[True][1] < erg4[False][1], f"4. --teil_fotos: Raster {erg4[False][1]} -> {erg4[True][1]}")
     # 3. ROTE PROBE: Messung haengt von den Mitgemessenen ab (z. B. Schwelle aus dem gemeinsamen Ausschnitt) -> Vergleich muss es finden
     # 03.12.2026: seit Durchlauf 2 je Zone im Fenster rechnet (KET52-Laufzeit) ist der Ausschnitt je Zone gleich gross, egal wie viele Teile mitgemessen
     # werden - die alte Probe (Dilatation abhaengig von der Ausschnittbreite > 300 px) loeste nicht mehr aus. Neuer eingebauter Fehler: die Schwelle eines
