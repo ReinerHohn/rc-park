@@ -143,3 +143,33 @@ Naechster Schritt (Nutzer startet): Startstand sichern -> 1129c (alles an + Spur
 
 ## UEBERGABE 04.12.2026 14:25
 Stand siehe `.claude/UEBERGABE.md` (Lauf A 1204b laeuft seit 14:17; GPU-Stufen-Zweig fertig, Merge nach Lauf B; Plan rote Meldungen M1/M5 in Arbeit).
+## 04.12. 13:30 · Langsamste Schwabentor-Stufen schneller, ERGEBNISGLEICH (Zweig worktree-agent-a692002635e4cd0a0; Overlay `/media/oem/rcdaten/tmp/gpu_stufen_0412/`, alt = tools b18f4f800)
+- Anlass: 04.12. 09:58 CPU 99,5 % / GPU 0 % (Kette 1204a; spaeter: die Volllast kam von Agenten-Tests). Stufen 1130d: konvergenz 13,8, fassaden 11,2, bestand_tor 9,7,
+  endmodell_tor 9,6 min; 1204a: endmodell_tor 19,5 (verdoppelt), fassaden 8,3, konvergenz 7,8, bestand_tor 4,2 min.
+- Profil (cProfile Haupt- + Kindprozesse, alter Stand, Last 8-50): endmodell_tor 1048 s = 440 Foto-Auswertungen fuer 71 Fotos (je Fotosatz-Gruppe ein teil_fotoform-
+  Aufruf; seit Fotowahl je Zone (e679133b5) fast jede Zone eine eigene Gruppe -> URSACHE der Verdopplung), foto_diff.main 526 s, Raster 314 s, _rand_punkte_karte 135 s,
+  fotowahl.schaerfe 80 s (je Foto+Zone, zonenabhaengig -> kein ergebnisgleiches Foto-Caching). konvergenz 660 s: konvergenz_wolke 282 s (foto_diff-Punktmodus seriell
+  auf 1 Kern), formsitz 183 s Wand / 1425 s CPU (_vorn 53 s, argsort 42 s, projizieren 42 s, OpenBLAS 28 Faeden). bestand_tor 400 s: 122 Foto-Auswertungen,
+  davon je roter Zone 2 Einzelaufrufe (Gegenprobe alt/neu).
+- Gebaut (je Schalter, Standard an): teil_fotoform `--teil_fotos` in bestand_tor/endmodell_tor + endmodell EIN Aufruf statt je Gruppe (RCPARK_TOR_TEILFOTOS);
+  Gegenprobe gebuendelt; konvergenz_wolke Z-Puffer GPU (RCPARK_KONV_WOLKE_GPU) + Fotos auf Arbeiterprozesse (RCPARK_KONV_WOLKE_ARBEITER, ARB_RAM_MB 2800 gemessen);
+  formsitz _vorn/tiefe_hinten/Sortieren GPU (RCPARK_FORMSITZ_GPU); vordach_profil bewerte/traufe im Zuschnitt (RCPARK_VORDACH_ZUSCHNITT);
+  OPENBLAS_NUM_THREADS=1 in konvergenz/bestand_tor/endmodell_tor/konvergenz_wolke; steine_aus_foto Fotoordner einmal lesen. CPU-Rueckfall immer mit WARNUNG.
+- Beleg echte Daten (Paare alt/neu direkt nacheinander, Objektordner aus fester Kopie `snap/` - Lauf v1 war ungueltig: bestand/endmodell_tor.json wurde 11:57 im
+  Hauptbaum geaendert, alt sah 89, neu 86 Zonen):
+  endmodell_tor 1100 -> 516 s (Last alt Mittel 12,8, neu 5,4; ruhiger alt-Lauf v1 1040 s), endmodell_tor.json + naechste_runde.json GLEICH bis auf Zeitfelder.
+  bestand_tor 312 -> 201 s, bestand_tor.json/bestand_diff.json gleich bis auf Zeit + Code-Commit, Urteil rc 5 beide.
+  vordach_profil 220 -> 116 s, 2 Dateien byteweise gleich. konvergenz 459 -> 314 s (konvergenz_wolke 172 -> 67 s, formsitz 117 -> 51 s); konvergenz_wolke.json,
+  formsitz.json, hoehensitz.json, teil_fotoform.json gleich; foto_diff_batch (unveraendert) hatte in BEIDEN Laeufen CUDA-OOM bei 6-7 Fotos durch fremde GPU-Last
+  (2766 MiB fremder Job) -> konvergenz.jsonl verschieden.
+- Schlusspaar v3 (13:18-14:02): endmodell_tor RUHIG 1177 -> 487 s (Last Mittel 5,5 / 3,2), beide JSON gleich bis auf Zeitfelder (x 2,4).
+  konvergenz v3 NICHT ruhig (Last 24 / 47, fremder Agententest 2350 % CPU) -> Zeit nicht gewertet; Gleichheit: konvergenz_wolke.json, formsitz.json,
+  hoehensitz.json, teil_fotoform.json GLEICH; foto_diff_batch (Code unveraendert) wieder CUDA-OOM bei 11/20 Fotos in BEIDEN Laeufen, andere Fotos je Lauf
+  ("7,62 GiB, davon 5,4 frei" -> Deckel set_per_process_memory_fraction aus RCPARK_GPU_MB 2500 - 300) -> neu rc 4 "Messfehler grob 11/20", alt rc 0.
+  BEFUND (vorbestehend, nicht Teil dieses Ports): grobe Konvergenz-Messung unter 2500-MiB-Buchung nicht reproduzierbar - eigener Agent.
+- Falle 13:09: im Paar v2 schrieb die neue Gegenprobe `_teil_fotos.json` in td = eingefrorener Bestand-Zonenordner
+  (/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/2026-11-25_0227/zonen/, ausserhalb des Overlays) -> Kurzketten "STAND NICHT GESCHLOSSEN". Behoben
+  (Arbeitsdatei in RCPARK_TMP, nach dem Aufruf geloescht; test_bestand_tor_buendel Teil 6 rot -> gruen), Datei nach /media/oem/rcdaten/tmp/gpu0412_bestand_irrlaeufer/
+  verschoben, stand_huelle.py stand_20261204_091442 rc 0 "geschlossen". Lehre: Overlay schuetzt nur R und D - Werkzeuge, die in fremde Ordner schreiben, entkommen.
+- Offen (Messplan): Turbo gegen Parallelitaet (`turbo_mess.sh`: vordach allein / neben 2 und 4 Kopien, P-Bindung vs frei neben 8 E-Kern-Lasten; Takt + Temperatur)
+  und Thread-Messung formsitz (`faden_mess.sh`) - nicht gelaufen, die Kette Lauf A hatte Vorrang. Teilraster/PyTorch3D: siehe Bericht.

@@ -28,6 +28,8 @@ des Bestands 'eingang_masse', Sprung > Toleranz = rot), Bestwert ohne Messung = 
 --nur_eingang = nur dieser Diff (CPU, Kettenstufe 'bestand_diff'); --gegen <objekt.json> = zusaetzlich gegen einen anderen Lauf (z. B. 1120), nur Bericht.
 rc: 0 = kein Rueckschritt (ggf. fortgeschrieben), 2 = kein Urteil (kein Bestand -> angelegt, oder < min_fotos), 5 = BESTAND RUECKSCHRITT, 1 = Absturz.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 04.12.2026 (Thread-Ueberbuchung, wie 03.12. LZ1/KET37): OpenBLAS startet sonst 28 spinnende Faeden je Prozess; Kinder erben. Vor numpy setzen.
 import sys, os, json, argparse, hashlib, shutil, subprocess, tempfile, time, collections
 import numpy as np
 
@@ -105,6 +107,23 @@ def bauteile_bestand_schreiben(bp, op, quelle):
         import bauteil_bestand_waechter as BW
         od = os.path.dirname(op); BW.bestand_schreiben(os.path.join(os.path.dirname(bp), "bauteile.json"), os.path.join(od, "audit"), (json.load(open(op)) or {}).get("seiten_konvention"), quelle)
     except Exception as ex: print(f"  Bauteil-Bestand nicht geschrieben ({type(ex).__name__}: {ex})")
+
+
+def gegenprobe_buendeln(messe, U, gueltig, fotos, messen_viele):
+    """04.12.2026 LAUFZEIT (Profil bestand_tor 04.12.: 122 Foto-Auswertungen, davon je roter Zone 2 eigene teil_fotoform-Aufrufe alt/neu mit je ~8 Fotos):
+    alle roten Zonen der Gegenprobe in EINEM Aufruf je Seite (alt/neu; je Zone nur ihre Fotos, teil_fotoform --teil_fotos) statt je Zone. Gleiche Werte
+    je Zone (teil_fotoform misst jede Zone im eigenen Fenster; test_bestand_tor_buendel Teil 4/5). Scheitert der Buendelaufruf, misst messe je Zone wie bisher.
+    Schalter RCPARK_TOR_TEILFOTOS=0 = alter Weg."""
+    rot = [z for z, e in (U.get("zonen") or {}).items() if e.get("urteil") == "RUECKSCHRITT" and gueltig(z)]
+    if not TEILFOTOS_AN or len(rot) < 2: return messe
+    C = {}
+    def messe_b(z, s):
+        if z not in rot: return messe(z, s)
+        if s not in C:
+            try: C[s] = messen_viele({z_: fotos(z_) for z_ in rot}, s)
+            except Exception as ex: print(f"  Gegenprobe gebuendelt ({s}) fehlgeschlagen ({type(ex).__name__}: {ex}) - je Zone"); C[s] = None
+        return messe(z, s) if C[s] is None else (C[s].get(z) or {})
+    return messe_b
 
 
 def gegenprobe_gleicher_bereich(U, messe, k=2.0, min_fotos=3):
@@ -297,6 +316,31 @@ def teile_ausschneiden(stl, obj, zonen, td):
     os.makedirs(td, exist_ok=True); return KV.teile_schreiben(stl, obj, {z: dict(geo=e["geo"]) for z, e in zonen.items()}, td)
 
 
+TEILFOTOS_AN = os.environ.get("RCPARK_TOR_TEILFOTOS", "1") != "0"
+
+
+def teil_fotos_arg(td, fotos_z):
+    """04.12.2026 LAUFZEIT (Kette 1130d: bestand_tor 9,7 + endmodell_tor 9,6 min, GPU-Raster je Foto aller Zonen): teil_fotoform --teil_fotos = jede Zone
+    nur in IHREN Fotos rastern/messen (vorher jede Zone in der Vereinigung aller Fotos, danach weggefiltert). ERGEBNISGLEICH je Zone und Foto
+    (tools/test_teil_fotoform_gpu.py 1c: --teil_fotos == voller Lauf eingeschraenkt; Beleg echte Daten im Logbuch Laufzeit 04.12.). Schalter RCPARK_TOR_TEILFOTOS=0.
+    04.12.2026 13:40 (Befund Ursache-Agent 1204a: die Datei lag in td = Bestand-Zonenordner der Gegenprobe -> Fingerabdruck "STAND NICHT GESCHLOSSEN"):
+    die Zuordnung geht NIE in td (kann ein eingefrorener Bestand sein), sondern in eine eigene Arbeitsdatei (RCPARK_TMP / Datenplatte), die
+    teil_fotos_weg() nach dem Aufruf loescht. td bleibt Parameter (Aufrufer unveraendert), wird nicht beschrieben (test_bestand_tor_buendel Teil 6)."""
+    if not TEILFOTOS_AN: return []
+    import tempfile
+    tdir = os.environ.get("RCPARK_TMP") or ("/media/oem/scan/rc-park_tmp" if os.path.isdir("/media/oem/scan/rc-park_tmp") else None)
+    fd, p = tempfile.mkstemp(prefix="teil_fotos_", suffix=".json", dir=tdir)
+    with os.fdopen(fd, "w") as f_: json.dump({z: list(ff) for z, ff in fotos_z.items()}, f_)
+    return ["--teil_fotos", p]
+
+
+def teil_fotos_weg(arg):
+    """Arbeitsdatei aus teil_fotos_arg nach dem teil_fotoform-Aufruf entfernen."""
+    if "--teil_fotos" in arg:
+        try: os.remove(arg[arg.index("--teil_fotos") + 1])
+        except OSError: pass
+
+
 def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
     """teil_fotoform -> {zone: {foto: f1}}, je Zone nur auf IHREM Fotosatz.
     25.11.2026 (Kette 1122zd: bestand_tor 42 min, 22 Fotosatz-Gruppen fuer 28 Zonen, je Gruppe ein teil_fotoform-Aufruf ~114 s - dasselbe Foto wurde fuer jede Gruppe neu
@@ -318,7 +362,10 @@ def messen(obj_pfad, td, stl, fotos_z, bereich_von=None):
         alle += [f for f in fotos_z[z] if f not in alle]
     if not zz: return out
     arg = [obj_pfad, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(alle), "--stl", stl] + (["--bereich_von", bereich_von] if bereich_von else [])
-    for z, v in zonen_f1(TF.main(arg), set(zz)).items():
+    arg += teil_fotos_arg(td, {z: fotos_z[z] for z in zz})
+    try: M_ = TF.main(arg)
+    finally: teil_fotos_weg(arg)
+    for z, v in zonen_f1(M_, set(zz)).items():
         v = {f: x for f, x in v.items() if f in set(fotos_z[z])}
         if v: out[z] = v
     return out
@@ -649,6 +696,9 @@ def _main(argv=None):
                 if not (stl_b and os.path.exists(os.path.join(zb, z + ".stl")) and os.path.exists(os.path.join(td, z + ".stl"))): return {}
                 ff = fotos_z.get(z) or (B["zonen"].get(z) or {}).get("fotos") or []
                 return (messen(op, zb, stl_b, {z: ff}, bereich_von=td) if s == "alt" else messen(op, td, stl, {z: ff}, bereich_von=zb)).get(z) or {}
+            messe = gegenprobe_buendeln(messe, U, lambda z: bool(stl_b and os.path.exists(os.path.join(zb, z + ".stl")) and os.path.exists(os.path.join(td, z + ".stl"))),
+                                        lambda z: fotos_z.get(z) or (B["zonen"].get(z) or {}).get("fotos") or [],
+                                        lambda FZ, s: messen(op, zb, stl_b, FZ, bereich_von=td) if s == "alt" else messen(op, td, stl, FZ, bereich_von=zb))
         else: messe = None
         if messe: U["gegenprobe"] = gegenprobe_gleicher_bereich(U, messe, k=a.k, min_fotos=a.min_fotos)
         if not a.messung and not a.messung_gegenprobe and U["rueckschritt"]:            # 25.11.2026: Lage-Gegenprobe gegen die Wolke (nur Bericht, Urteil bleibt)

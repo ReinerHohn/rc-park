@@ -3373,6 +3373,30 @@
    "wert": 0.04,
    "beleg": "04.12.: Kantentoleranz 0,03 + Triangulations-SE ~0,01 (f04 se_w 0,003-0,012)",
    "wirkung": "Rest einer Ebene/eines Kreises durch die Fotokanten-Punkte; Median d < -FK_TOL = innerhalb des Kreises"
+  },
+  "tools/konvergenz_wolke.py:ARB_MAX": {
+   "klasse": "A",
+   "wert": 4,
+   "beleg": "04.12.2026 Laufzeit: hoechstens 4 Arbeiter (P-Kerne 16 / 4 Faeden je Arbeiter, wie teil_fotoform.arbeiter_zahl)",
+   "wirkung": "nur Laufzeit (Zahl paralleler Arbeiterprozesse), kein Einfluss auf Werte (Ergebnis je Foto unabhaengig, test_konvergenz_wolke 3b)"
+  },
+  "tools/konvergenz_wolke.py:ARB_RAM_MB": {
+   "klasse": "A",
+   "wert": 2800,
+   "beleg": "GEMESSEN 04.12.2026 13:00 Schwabentor, 3 Arbeiter: RSS 2,7-2,9 GB, Pss_Anon 2,27-2,39 GB je Arbeiter (8 M Netzpunkte + Normalen + Bilder)",
+   "wirkung": "nur Laufzeit (Zahl paralleler Arbeiterprozesse), kein Einfluss auf Werte (Ergebnis je Foto unabhaengig, test_konvergenz_wolke 3b)"
+  },
+  "tools/konvergenz_wolke.py:ARB_VRAM_MB": {
+   "klasse": "A",
+   "wert": 450,
+   "beleg": "GEMESSEN 04.12.2026 13:00 Schwabentor, 3 Arbeiter: 268-368 MiB je Arbeiter (CUDA-Kontext + Z-Puffer)",
+   "wirkung": "nur Laufzeit (Zahl paralleler Arbeiterprozesse), kein Einfluss auf Werte (Ergebnis je Foto unabhaengig, test_konvergenz_wolke 3b)"
+  },
+  "tools/test_vordach_zuschnitt.py:SCHNELLER_MIN": {
+   "klasse": "A",
+   "wert": 1.5,
+   "beleg": "04.12.2026: Mindestfaktor Zuschnitt gegen Ganzbild im synthetischen Test (gemessen x 4,4; echter Lauf 220 -> 116 s); nur Testerwartung",
+   "wirkung": "nur Test"
   }
  },
  "weitere": [
