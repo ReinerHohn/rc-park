@@ -12,3 +12,12 @@
 - 04.12.2026 doku-pflege: Worktree /media/oem/rcdaten/rc-park_wt/integ_1201 entfernt (sauber, in main), Zweig integ-1201 96b5ef58a bleibt
 - 04.12.2026 doku-pflege: Worktree /media/oem/rcdaten/tmp/wt_abnahme_a3515 entfernt (sauber, in main), Zweig HEAD c1fe739c9 bleibt
 - 04.12.2026 doku-pflege: 23 verwaiste Worktree-Eintraege (Ordner fehlte, Sperre alter Sitzungen) entsperrt + git worktree prune; Zweige bleiben
+- 04.12. 18:23 worktree-agent-a065c932d96906bee 4e386ec33 (Worktree agent-a065c932d96906bee entfernt, sauber + in main; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 worktree-agent-a11012199c2e3a0be 6c65b2998 (Worktree agent-a11012199c2e3a0be entfernt, sauber + in main; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 worktree-agent-a18cefa0d8f054815 045a26bd2 (Worktree agent-a18cefa0d8f054815 entfernt, sauber + in main; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 worktree-agent-a4bb6e04beb3476f5 99119a1af (Worktree agent-a4bb6e04beb3476f5 entfernt, sauber + in main; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 worktree-agent-ab134e035cc56fabf 74c9b76e3 (Worktree agent-ab134e035cc56fabf entfernt, sauber + in main; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 worktree-agent-ab9623e19c728a24b df97087ff (Worktree agent-ab9623e19c728a24b entfernt, sauber + in main; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 worktree-agent-ac2542029a9731397 e04b086f3 (Worktree agent-ac2542029a9731397 NICHT entfernt: gesperrt durch Agentensitzung; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 worktree-agent-afb045d394f90fb62 a3ddacc3b (Worktree agent-afb045d394f90fb62 NICHT entfernt: gesperrt durch Agentensitzung; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)
+- 04.12. 18:23 integration-1204 96a685109 (Worktree integration-1204 entfernt, sauber + in main; Platz Root 1,9 GB, Lauf 1204f angehalten; Zweig bleibt)

@@ -173,3 +173,6 @@ Stand siehe `.claude/UEBERGABE.md` (Lauf A 1204b laeuft seit 14:17; GPU-Stufen-Z
   verschoben, stand_huelle.py stand_20261204_091442 rc 0 "geschlossen". Lehre: Overlay schuetzt nur R und D - Werkzeuge, die in fremde Ordner schreiben, entkommen.
 - Offen (Messplan): Turbo gegen Parallelitaet (`turbo_mess.sh`: vordach allein / neben 2 und 4 Kopien, P-Bindung vs frei neben 8 E-Kern-Lasten; Takt + Temperatur)
   und Thread-Messung formsitz (`faden_mess.sh`) - nicht gelaufen, die Kette Lauf A hatte Vorrang. Teilraster/PyTorch3D: siehe Bericht.
+
+## UEBERGABE 04.12.2026 19:25
+Stand, laufender Lauf C2 (1204g), Zweige integration-1204b + auto-schleife (nicht in main), naechste Schritte: siehe `.claude/UEBERGABE.md`.

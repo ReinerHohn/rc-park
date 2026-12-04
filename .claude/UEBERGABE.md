@@ -1,63 +1,61 @@
-# Übergabe 04.12.2026 14:25
+# Übergabe 04.12.2026 19:25
 Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl.
 
 ## Auftrag
-- Nutzer zuletzt: „sobald es geht, V3 dann als Maßstab wegmachen. Alles, was schon abgearbeitet ist, weg. Und, viel wichtiger, warum hat niemand auf diese roten Meldungen gehört? Das ist ja ein generelles Modellproblem oder generelles Methodenproblem. Löse das tief und intensiv, hardcore mit vielen Agenten."
-- Danach: Workflow erst erklären + Kosten nennen (Nutzer: „Ich will erst wissen, was er macht"), Empfehlung schlank angenommen; „Ja, auf jeden Fall Workflow bauen" (gespeicherter Workflow „nach-dem-Lauf").
-- Vorher: 3D-Vergleichsseite V3/Kette/Wolke (geliefert), „selber sehen" (V3-Vergleich), Lauf A/B heute (Okay).
-- HAUPTZIEL bleibt: Kette automatisch so gut wie V3 → wird abgelöst durch Foto-Maßstab (eigener Plan M7, Nutzer entscheidet CLAUDE.md/Hooks).
+- Stehend: „V3 als Maßstab wegmachen … warum hat niemand auf diese roten Meldungen gehört? … Löse das tief und intensiv" (Plan `.claude/auftraege/rote_meldungen_plan.md` M1–M7).
+- 18:55: „nicht du sollst es starten, sondern die Kette soll also automatisch starten." → Wahl „Merge nur bei allen Toren grün (Empfohlen)"; 19:05 „Warum maximal 3 Läufe pro Nacht? Nö." (kein Nachtdeckel).
+- Tempo: „mir wurde schon so oft versprochen, dass es schneller wird" → Zeit nur gemessen melden (laufzeit_vergleich), keine Versprechen.
+- Nutzerbeobachtung 18:50 (NUR verdeckte Liste VA-1204-4..6, nie an Agenten): Reliefs V3 besser; Treppenturm-Dächle-Anschluss an Hauptturm; Balkon unten buggy.
+- Ziel: Kette baut automatisch mindestens so gut wie V3 (Bild), nachts selbständig per Auto-Schleife.
 
 ## Erledigt und geprüft
-- 3D-Seite „Schwabentor V3 gegen Kette": https://claude.ai/artifact/9bVLvDBkmcbYEkqLEh3JEH (280k Dreiecke je Modell, Wolke 300k; Seitenansichten selbst gerendert).
-- tools/v3_vergleich.py + Test (0 Fehler, Schnelltest, Skill lauf-auswerten 1b) – Commits 73cf8a307, 767e4f9e2. Wolkenpassung: Kette Süd 0,64 / V3 6,1 mm, West 1,02 / 3,48, Nord 1,41 / 2,42.
-- Merge Ursache-Agent (TOR62/61 gebaut, TOR60 Phantom, TOR63 neu) c6a30fcc9; Tests grün; BAUWEISE 68/78 → 68/78.
-- Befunde: ABW65-69 (V3-Vergleich), KET70 (Kurzkette Sohlbank), TOR71 (FREIRAUM vorbau_f00), TOR72 (Treppenturm rund_x2y23z1), KET73 (konvergenz CUDA-OOM Speicherdeckel).
-- Verdeckte Abnahmeliste (NIE an Agenten): /media/oem/scan/rc-park_daten/verdeckte_abnahme/schwabentor-1122.json (VA-1204-1..3; Treffer maschinell 3/3, meine Meldung 1/3).
-- Workflow „rote Meldungen" (3 lesende Analysten, 0,51 Mio Tokens) + Skeptiker → Plan .claude/auftraege/rote_meldungen_plan.md (U1-U13, M1-M7 geschärft), Commit 1e3a86ae7.
-- GPU-Agent fertig (Zweig worktree-agent-a692002635e4cd0a0, auf origin): endmodell_tor 1177→487 s, bestand_tor 312→201, vordach 220→116, konvergenz 459→314 (unter Last), Ergebnisse gleich (Stichprobe v3_vgl_endmodell.txt „JSONVGL GLEICH"). NICHT gemergt (Merge-Sperre bis nach Lauf B), merge-tree rc 1 (Konflikt).
-- Kurzkette 1204c GRÜN (Commit 6b4e7204677a, BAUWEISE 68/78 → 68/78).
+- main ccc713bd3/7455bb24d gepusht: Merge integration-1204 (GPU-Stufen, M1/M2/M5 Rot-Sammler, KET73, NaN, M4, BAUWEISE-Lücken) + TOR75-Fix + TOR77-Fix + bau_wirkung-R4-Fix + kurzkette LAUF_START-Fix. Kurzkette 1204p GRÜN, Bauweise 60/72 → 62/73.
+- TOR75 (Tür f04) = widerlegt: TOR55-Portal liegt als einziger Stand auf triangulierten Fotokanten (Beweis `modelle/schwabentor-1122/bestand/beweis_tor75_f04_alt_neu_1204.jpg`); Ohren nie gebaut (offen, eigene Bauteil-Runde).
+- TOR77 gebaut: Foto-Tor misst Endmodell (`test_fototor_endstand` 12→0 Fehler); 1. Lauf legt End-Bezug an = „nicht beurteilbar".
+- bau_wirkung R4 vergleicht jetzt STL + elemente.json (Lauf 1204e war Fehlalarm-Abbruch), Test rot→grün.
+- Workflow nach-dem-lauf auf Lauf A gelaufen (14 Agenten): `/media/oem/scan/rc-park_daten/rot_inventar/schwabentor-1122/laeufe/1204b2/vorschlaege_nach_dem_lauf.json` (6/86 Klassen geprüft).
+- Befunde neu: TOR75 (widerlegt), KET76 (in_arbeit: 7/8 = Höhenangleich-Zählartefakt), TOR77 (gebaut), TOR78 (93 Bauteile ohne gestalt_quelle, offen).
+- Zweig integration-1204b (Worktree /media/oem/rcdaten/rc-park_wt/integration-1204b, gepusht 9f96154c3): Fließband+Parallel vereint (af81365, Schätzung −3..8 min/Lauf, ANNAHME) + TOR78 C/B (ac24870: 6 Druck-Vorgänge rolle, ohne Beleg 94→42 am Stand, STL unverändert ungeprüft) + Doku-Budget bauteile-kreis. Schnelltest: nur „Befund-Status" rot. NICHT in main.
+- Zweig auto-schleife (Worktree /media/oem/rcdaten/rc-park_wt/auto_schleife, gepusht 25d07d5fb): `tools/auto_schleife.py` + Test (0 Fehler, Attrappen) + Schnelltest-Zeile + Skill kette-schleife „Automatisch". Ungeprüft am echten Lauf. NICHT in main.
+- Balkon-Messung (kuehlung_live): CPU unter Last 76→61 °C, Takt 3153→3393 MHz (+8 %, ANNAHME: Lastmix verschieden); GPU war in Lauf A nie hitzebegrenzt (max 63 °C/89 W).
+- Laufzeit Lauf A (1204b2) 111 min: im Mittel 6/28 Threads, GPU 18 % aktiv; endmodell_tor 22,1 min = größter Hebel.
 
 ## Läuft gerade
-- Lauf A: rcpark-kette-schwabentor-1204b · /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-1204b.log · Start 14:17, ETA ~16:15 (ANNAHME) · Prüfen `grep -E "^\[[0-9:]+\] " <log> | tail -1`, Ende `JOB_ENDE rc=` · Folge: Skill lauf-auswerten (Bild neben bestand/ + V3, BAUWEISE, tools/v3_vergleich.py), dann Lauf B.
-- Agent BAUWEISE-Lücken (Zweig worktree-agent-ac2542029a9731397, auf origin) – Auftrag .claude/auftraege/bauweise_luecken_1204.md.
-- Agent M1 Rot-Sammler tools/rot_inventar.py (Worktree, Zweig worktree-agent-a4bb6e04beb3476f5).
-- Agent M5 Sperre ohne Fehlanreiz (Status geduldet+bis+zitat, kurzkette.sperre, merge_sperre) (Worktree, Zweig worktree-agent-a11012199c2e3a0be).
+- Lauf C2 `rcpark-kette-schwabentor-1204g` (Start 18:31, main 7455bb24d, RCPARK_STUFEN_CACHE/PARALLEL/BAU_CACHE=1, Duldung TOR63,71,72,75,78 per env) · Log `/media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-1204g.log` · Prüfen `grep -aE "^\[[0-9:]+\] |JOB_ENDE" <log> | tail -2` · ETA ~20:25 (19:15 bei bauplan_loch_gewaende, A brauchte ab da 71 min). Zeitmessung bis 19:00 durch Nebenlast verfälscht.
+- Agenten: keine.
 
 ## Nächste Schritte
-1. Bei JOB_ENDE Lauf A: `/lauf-auswerten /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-1204b.log`; Bilder schicken; v3_vergleich laufen lassen.
-2. Lauf B gleicher Code: `export RCPARK_RUECKSCHRITT_GEDULDET='TOR63,TOR71,TOR72|Nutzer 04.12.2026 14:05 (Rueckfrage Lauf A): "Dulden, Lauf A starten" ...'` dann job_start wie Lauf A mit zusätzlich `RCPARK_STUFEN_CACHE=1 RCPARK_STUFEN_PARALLEL=1 RCPARK_BAU_CACHE=1` (env an job_start UND Kette), Log kette-schwabentor-1204c.log; danach `python3 -I tools/lauf_bitgleich.py` A gegen B → bei bitgleich Beschleuniger Standard an.
-3. Nach Lauf B: Merges per 3d-agent-abnahme/3d-zweig-einpflegen: GPU-Agent (a6920026), M1, M5, BAUWEISE-Lücken – je Schnelltest + Kurzkette.
-4. Danach M2 (Kette ruft M1, ERGEBNIS ungekürzt, kein_durchlass ohne [:20]), M3 + gespeicherter Workflow `.claude/workflows/nach-dem-lauf.js` (liest audit/rot_inventar.json, je Klasse ohne Entscheidung lesender Prüfagent mit Fotos), M4 (Fehlalarme je Tor reparieren, z. B. Stufigkeit 0,0→0,0), M6 Hook-Vorschläge an Nutzer.
-5. M7 V3-Ablösung als eigener Plan (hand_vergleich hängt an ~30 tools; Archiv = Feld 'archiviert', kein Umzug).
-6. Agent für KET73 (konvergenz OOM durch set_per_process_memory_fraction), danach Mauerwerk BL4 + TOR71/72.
-7. stand_20261201_221443 löschen (Nutzer „Ja" liegt vor), sobald kein Agent ihn mehr braucht (Ursache-Agent ist fertig → jetzt möglich, vorher Verweise prüfen).
+1. Nach JOB_ENDE C2: Skill `lauf-auswerten` (Bild neben Bestand + V3-Vergleich schicken, BAUWEISE, `python3 -I tools/laufzeit_vergleich.py <log 1204b2> <log 1204g>`, endmodell_tor-Zeit gegen 22,1 min, Balkon-Vergleich aus kuehlung_live.jsonl).
+2. 3D-Seite https://claude.ai/artifact/9bVLvDBkmcbYEkqLEh3JEH mit C2-STL aktualisieren (vorher selbst ansehen).
+3. Merge nach main: `git merge integration-1204b` dann `git merge auto-schleife`, baum_erzeugen auf main, Einzeltests (test_auto_schleife, test_fliessband_parallel, test_gestalt_vorgang_beleg, test_bau_wirkung), commit + push.
+4. TOR78 als geduldet bis 06.12. eintragen: `python3 -I tools/befund_status.py setzen TOR78 --status geduldet --bis 2026-12-06 --zitat 'Nutzer 04.12.2026 18:31 "Ja, dulden bis 06.12. (Empfohlen)"'` (bisher nur env). Danach Kurzkette (EIGENE Befehlszeile, ohne das Wort gesamtkette).
+5. Lauf D starten (Startbefehl unten) und Auto-Schleife scharf: `JOB_RAM_MB=1500 bash tools/job_start.sh auto-schleife-1204 /media/oem/scan/rc-park_daten/job_logs/auto-schleife-1204.log python3 -I tools/auto_schleife.py lauf --log <log Lauf D>`; 2-min-Prüfung; Morgenbericht `/media/oem/scan/rc-park_daten/auto_schleife/bericht_<tag>.md`.
+6. Danach (Auto-Schleife bzw. Agent): TOR78 Teil A Reliefplatten aus Fotokanten statt Wolkennetz; TOR71 Freiraum Balkon/Vorbau f00; TOR72 Treppenturm-Kanten; Portal-Ohren; endmodell_tor beschleunigen (13 Kerne, GPU 39 %); Bauplan-Stufen entkoppeln (eigene Ausgabedateien).
 
 ## Entscheidungen des Nutzers
-- ✓ TOR63/TOR71/TOR72 für Lauf A (und B) dulden, Zitat 14:05 „Dulden, Lauf A starten"; Befunde bleiben offen.
-- ✓ Schlanker Workflow; ✓ gespeicherten Workflow nach-dem-Lauf bauen; ✓ V3 als Maßstab weg „sobald es geht"; ✓ Erledigtes weg (Archiv, nicht löschen).
-- ✓ Bestand-Zone balkenkopf_f03 streichen? → OFFEN ? (TOR60 widerlegt, Nutzer-Ja nötig).
-- ? Agentengrenze für reine Code-Agenten anheben (Wächter max 3, Frage gestellt, keine Antwort).
-- ? Hooks: rueckschritt_waechter in git + richtige Logordner, job_fehler_waechter eintragen, agenten_waechter zählt Workflow-Agenten weiter (U13) – nur Vorschlag, Nutzer entscheidet.
+- ✓ 16:40 „Ursache-Agent + Lauf B parallel"; 16:55 „Ja, B stoppen, sofort C"; 17:35 TOR77 „Fix erst mergen"; 18:31 TOR78 „Ja, dulden bis 06.12."; 18:55 Auto-Schleife „Merge nur bei allen Toren grün"; 19:05 kein Nachtdeckel.
+- ✓ 15:15 Worktrees nach Merge entfernen (sauber + in main, ohne --force); balkenkopf_f03 „Ja, streichen" (noch offen: historie-Eintrag, TOR60); stand_20261201_221443 gelöscht.
+- ✓ TOR63/71/72 geduldet (14:05 „Dulden, Lauf A starten") – nur per env, nicht als Status.
+- ? Bestand-Zone f04 neu einfrieren (nur mit Nutzerfreigabe, Agent-Empfehlung nach TOR75).
+- ? Agenten-Wächter: Ablauf-/Werkzeugaufträge aus Nutzerwunsch werden abgelehnt (Quelle Nutzer) – Ausnahme für Prozessaufträge nur der Nutzer (Hook).
 
 ## Fehler und Lehren dieser Sitzung
-- Rote Tor-Meldungen (FREIRAUM vorbau_f00 seit 1130d, rund_x2y23z1 seit 1129a) nie Befund → Plan rote_meldungen_plan.md; Methodik-Zeile folgt mit M1.
-- Hand-Abweichungskarte hatte Rot/Blau vertauscht → nur getestetes Werkzeug (Doku/projekt/pipeline/methodik.md 04.12.).
-- Ich habe 3x gemergt trotz FREIRAUM rot (merge_sperre nicht aufgerufen) → M5/M6.
-- schwellen_beleg-FEHLER erst nach dem Commit gesehen (Befehlskette ohne Abbruch) → Konstante korrigiert 767e4f9e2.
-- Uncommittete tools-Datei machte Kurzkette rot; Duldungs-Variable muss an job_start UND Kette.
-- Antwort einmal versehentlich auf Englisch.
+- Lauf C viermal neu gestartet: zu kleine Buchung (9500/2500), pgrep-Selbsttreffer, R4-Fehlalarm, Platte voll durch Agenten-Worktrees → Lehren in `Doku/projekt/betrieb/rechner-jobs.md` (04.12., 3 Zeilen).
+- Commits mitten in Kurzketten → Kurzkette ROT „Codestand geändert": während Kurz-/Langlauf nicht committen.
+- Kurzketten-Rot-Inventar nahm t0 statt LAUF_START (eigener Fehler, behoben + Test H2).
+- Parallelgruppen als Tempo-Hebel angekündigt, gemessen wirkungslos (Gruppen passen nicht in Buchung). Zeit nur nach Messung melden.
+- Stand 091442 wurde durch Lauf 1204b2 geöffnet (überschriebene foto_suche/fs_*.jpg) – Nebenbefund, nicht behoben.
+- Nebenlast (Schnelltests/Agenten) während Kette verfälscht deren Zeitmessung.
 
 ## Wichtige Pfade und Befehle
-- Workflow-Journal Forensik: ~/.claude/projects/-home-oem-git-rc-park/8ddd23da-955f-438c-9903-c17c9d3d7bd6/subagents/workflows/wf_6d4529aa-a4f/journal.jsonl
-- V3-Vergleich Bilder: /media/oem/rcdaten/tmp/v3vergleich_1204/werkzeug/diff_*.jpg; 3D-Seite Quelle /tmp/claude-29999/s/545832583659/scratchpad/v3vergleich/
-- GPU-Agent Belege /media/oem/rcdaten/tmp/gpu_stufen_0412/aus/; Turbo-Messskript turbo_mess.sh (nicht gelaufen, nach Ketten)
-- Rot-Sammler-Erstentwurf (verworfen): /tmp/claude-29999/s/545832583659/scratchpad/rote_zeilen_entwurf.py
-
-## Offene Zweige
-- worktree-agent-a692002635e4cd0a0 GPU-Stufen (fertig, Merge nach Lauf B), worktree-agent-ac2542029a9731397 BAUWEISE-Lücken (läuft), worktree-agent-a4bb6e04beb3476f5 M1 (läuft), worktree-agent-a11012199c2e3a0be M5 (läuft). zweige_inventur rc 3 vor Sicherung, ac254202 nach origin gepusht.
+- Startbefehl Kette: `JOB_GPU_MB=6500 JOB_RAM_MB=11000 bash tools/job_start.sh kette-schwabentor-<x> <log> env RCPARK_RUECKSCHRITT_GEDULDET="<IDs|Zitat>" RCPARK_STUFEN_CACHE=1 RCPARK_STUFEN_PARALLEL=1 RCPARK_BAU_CACHE=1 MIT_FOTO_SUCHE=1 MIT_FOTO_SUCHE_UEBERNAHME=1 /media/oem/scan/venv-seg/bin/python -I tools/gesamtkette.py schwab_auto --ziel schwabentor-1122 --ab dach --bis vergleich`
+- Kurzkette: `JOB_RAM_MB=6000 JOB_GPU_MB=2500 bash tools/job_start.sh kurzkette-<x> <log> env RCPARK_RUECKSCHRITT_GEDULDET=... python3 -I tools/kurzkette.py lauf --repo /home/oem/git/rc-park`
+- Eingefrorener Stand (Lauf A): `/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261204_144043`.
+- Verdeckte Abnahmeliste (NIE an Agenten): `/media/oem/scan/rc-park_daten/verdeckte_abnahme/schwabentor-1122.json` (VA-1204-1..6).
+- Temperatur/Leistung laufend: `/media/oem/scan/rc-park_daten/kuehlung_live.jsonl` (3 s).
+- Laptop steht auf dem überdachten Balkon (0 °C): warm/laufend hereinholen; USB-SSD rcdaten warm halten.
 
 ## Vorsicht
-- KEIN Merge nach main, solange Lauf A läuft und zwischen Lauf A und B (Bitgleich-Vergleich).
-- Keine Commits unter tools/ uncommittet liegen lassen (Kurzkette/Kette rot).
-- Verdeckte Abnahmeliste nie an Agenten; Nutzerhinweise nur dort.
-- Agenten-Wächter max 3; Hooks/settings nur der Nutzer.
+- Root-Platte 6,3 GB frei: neue Agenten-Worktrees NUR unter /media/oem/rcdaten/rc-park_wt; gesperrte Worktrees (ac2542029, afb045d39, afa07c734) nicht anfassen.
+- Während C2 nichts nach main mergen, keine Rechenlast daneben.
+- Hooks/settings nur Nutzer; Duldungen nur mit Nutzerzitat; `.claude/settings.json` ist lokal geändert (nicht von mir, nicht committen).
