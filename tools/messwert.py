@@ -8,7 +8,8 @@ Aufruf (Bibliothek, kein CLI):
   MW.art(x)          -> 'NaN' | 'inf' | '-inf' | 'None' | 'keine Zahl' | 'endlich'  (fuer die laute Zeile)
   MW.zeile(zone, w)  -> '<zone> NICHT GEMESSEN (<w>)', w z. B. 'f1 NaN'
 Benutzt von: tools/rueckprojektion.py (gepaart -> bestand_tor.urteil, endmodell_tor, wahl), tools/tauschtest.py (gegenprobe), tools/bestand_tor.py (bestand_diff).
-Test: tools/test_tore_nan.py. Vorbild: _zahl() in tools/stufigkeit_tor.py (M4-Zweig)."""
+Test: tools/test_tore_nan.py. Vorbild: _zahl() in tools/stufigkeit_tor.py (M4-Zweig).
+Verwandt: tools/stufigkeit_tor.py (_zahl), tools/fotokanten_tor.py (isfinite + boden_px), tools/kein_durchlass.py."""
 import math
 
 
