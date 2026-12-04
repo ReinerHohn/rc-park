@@ -14,3 +14,4 @@
 - Z.92: ## 03.12. 20:45 · Befunde KET37/KET38/LZ1 + GPU-bauplan_ebenen/GPU-freiraum_tor: Stufen auf die GPU (Zweig worktree-agent-a23d6158d7e57c540)
 - Z.104: ## 03.12. 23:40 · Befund KET37: Generator (bauen_mit_fenstern) auf die GPU, bitgleich (Zweig worktree-agent-a71e68588cddf9e17)
 - Z.123: ## 04.12. 11:45 · float32 statt float64 auf der GPU (Zweig worktree-agent-a850d916b55eb05ac)
+- Z.144: ## UEBERGABE 04.12.2026 14:25
