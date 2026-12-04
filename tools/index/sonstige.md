@@ -1,9 +1,10 @@
-# Werkzeuge: sonstige (197)
+# Werkzeuge: sonstige (198)
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
 - `tools/auslastung_messen.py` [-] auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer mitlaufen, bei jedem Lauf pr
+- `tools/auto_schleife.py` [-] auto_schleife.py - die Agenten-Schleife OHNE Hauptsitzung (04.12.2026, Nutzer ~18:55: "nicht du sollst es starten, sondern die Kette soll also automatisch starten" + Wahl "Merge nu
 - `tools/bau_cache.py` [-] bau_cache.py - BAU NUR NEU, WENN SICH EINE EINGABE GEAENDERT HAT (28.11.2026, Nutzer: Laufzeit der Gesamtkette deutlich senken). Schalter RCPARK_BAU_CACHE=1 (Standard AUS, bis Phas
 - `tools/bau_parallel.py` [-] bau_parallel.py - unabhaengige, rein dateibasierte Vorbereitungsschritte eines Generatorlaufs in eigenen PROZESSEN rechnen (24.11.2026).
 - `tools/bau_wirkung.py` [-] bau_wirkung.py - BAU-WIRKUNG nach JEDER Bau-Stufe der Gesamtkette (bauen_abnehmen.sh ohne --nur-pruefen): hat der Bau wirklich ein neues, plausibles STL geschrieben? Verwandt/Vorla

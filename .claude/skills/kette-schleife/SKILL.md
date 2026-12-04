@@ -48,3 +48,6 @@ Grundlage: `0_DURCHBRUCH_AGENTEN_SCHLEIFE.md` (lesen). Nichts am Modell von Hand
    Integrationszweig nie neu von main abzweigen, solange ein aelterer (merge-*/integ-*) offen ist - den aelteren zuerst hineinmergen (Fall merge-1128e ohne merge-1128).
 6. **Abbruch/melden:** zwei Laeufe hintereinander schlechter (Bild oder Zahl), Schnelltest rot, Platz < 15 GB trotz Aufraeumen,
    Loeschen noetig. Kippelt ein Mass von Lauf zu Lauf: zuerst zirkulaere Messung (misst eine Stufe ihr eigenes Vormodell?) suchen.
+
+## Automatisch (04.12.2026, Nutzer: "die Kette soll automatisch starten"; Merge nur bei allen Toren gruen)
+`tools/auto_schleife.py lauf --log <kettenlog>` als Job (`JOB_RAM_MB=1500 bash tools/job_start.sh auto-schleife-<x> <log> python3 -I tools/auto_schleife.py lauf --log <kettenlog>`): wartet auf JOB_ENDE, prueft per `claude -p` (lauf-auswerten + Workflow nach-dem-lauf), startet je bestaetigter Klasse hoechstens 2 Agenten (Worktrees unter /media/oem/rcdaten/rc-park_wt), Merge-Tor (Schnelltest + Kurzkette GRUEN + BAUWEISE nicht schlechter), naechster Lauf; nie Duldung. Stoppen: `python3 -I tools/auto_schleife.py stop`. Bericht `/media/oem/scan/rc-park_daten/auto_schleife/bericht_<tag>.md`. Test `tools/test_auto_schleife.py`.
