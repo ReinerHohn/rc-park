@@ -1081,12 +1081,16 @@
    "objekt": "schwabentor-1122",
    "text": "ENDMODELL NEU auto12050603: fenster_f03_z288-310 NICHT BELEGT Praezision 0.485 < 0.5 (4 gute Fotos) - in auto12050327/1204j/1204i nicht rot; main b97c7c362, kein gemischter Codestand",
    "erstellt": "2026-12-05T07:46+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": [],
+   "verlauf": [
+    "2026-12-05T11:47+01:00 offen->geduldet bis 2026-12-06 Nutzer: 05.12.2026 11:50 Nutzer: \"Tor 88 dulden bis morgen.\""
+   ],
    "kennungen": [
     "fenster_f03_z288-310"
-   ]
+   ],
+   "bis": "2026-12-06",
+   "zitat": "05.12.2026 11:50 Nutzer: \"Tor 88 dulden bis morgen.\""
   },
   {
    "id": "TOR89",
