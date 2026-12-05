@@ -41,6 +41,8 @@ NACHTRAG 26.11.2026 (Kettenlauf 1122zi2, fenster_form_tor 6 x FALSCH 'gebaut ger
 """
 import sys, os, json, argparse, shutil, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))         # 04.12.2026: gestalt_quelle (Aufruf mit python -I ohne Skriptordner im Pfad)
+try: import bild_cache; bild_cache.installieren()   # 05.12.2026 LZ1: grosse Orthos nur einmal entkodieren (RCPARK_BILD_CACHE_MB=0 = aus)
+except Exception as _e: print(f'WARNUNG bild_cache nicht installiert ({type(_e).__name__}: {str(_e)[:80]}) - Bilder werden jedes Mal neu gelesen', flush=True)
 
 SUCH = 0.25          # Suchspanne um eine Kastenkante, Anteil der Zonengroesse (der Erkennerkasten trifft die Kante nur ungefaehr: Schwabentor 5-20 %)
 GLEICH = 0.03        # Formfamilien mit < 3 % weniger Kantenstuetze gelten als gleich gut -> die einfachere bleibt (rund vor stich/korb/spitz)
