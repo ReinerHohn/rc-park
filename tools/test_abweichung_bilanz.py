@@ -15,6 +15,7 @@ os.environ["AUTO_SCHLEIFE_AUS"] = os.path.join(tmp, "aus")
 try: import abweichung_bilanz as AB
 except ImportError as e: print(f"FEHLER abweichung_bilanz fehlt: {e}"); print("test_abweichung_bilanz: 1 Fehler"); sys.exit(1)
 importlib.reload(AB)
+AB.RAUSCHEN = os.path.join(tmp, "kein_rauschband.json")      # alte Faelle: Band 0 (laut im Text), unabhaengig von der echten Nullkontrolle
 K = {"BUENDEL_M": 0.8, "MIN_FOTOS": 3}
 
 def fl(i, art, m, s, seite="Ost", fotos=("a", "b", "c"), halb=0.2):
@@ -80,4 +81,60 @@ p1 = [p for p in EE["pakete"] if p["leit_spur"] == "L1#1"][0]
 pruef(p1["erschoepft"] and EE["pakete"][-1] is p1, "2x versuchtes Paket ist erschoepft und steht hinten")
 t = AB.verlauf_text("obj")
 pruef("L5" in t and "Schwere" in t and "verschwunden" in t, "Verlaufstext je Lauf fuer den Bericht")
+
+# ---- 05.12. abends: EHRLICHES KONVERGENZMASS (Methoden-Review Punkt 2): Strafe ungeprueft, fester Fotosatz gepaart, BRUCH, Messgeraet, Rauschband
+band = dict(summe_schwere=1.0, rest_mittel_m=0.01)
+json.dump(dict(datum="test", finder_version="v1", band=band), open(os.path.join(tmp, "band.json"), "w"))
+AB.RAUSCHEN = os.path.join(tmp, "band.json")
+def rj(werte, kh=None):
+    return {k: dict(rest_m=v, kam_hash=(kh or {}).get(k, "h" + k)) for k, v in werte.items()}
+def lauf(name, befunde, rest, version="v1", abd=(), kh=None):
+    p = os.path.join(tmp, name + ".json")
+    json.dump(dict(konstanten=K, finder_version=version, fotos_gemessen=len(rest), befunde=befunde, abdeckung=list(abd), rest_je_foto=rj(rest, kh), rest_kappe_m=4.0), open(p, "w"))
+    return p
+R0 = {"a": 0.30, "b": 0.30, "c": 0.30, "d": 0.30, "e": 0.30, "f": 0.30, "g": 0.30}
+el = [dict(element="haube", messflaeche_m2=3, befunde=[1]), dict(element="wand", messflaeche_m2=40, befunde=[2])]
+X1 = [fl(1, "fehlt_umriss", (0, 0, 20), 3.0), fl(2, "fehlt_kante", (5, 0, 5), 0.5)]
+E1 = AB.fortschreiben("ob2", "M1", lauf("m1", X1, R0, abd=el))
+pruef(E1["fotosatz"] == sorted(R0) and E1["finder_version"] == "v1", f"erster Lauf der Epoche legt den festen Fotosatz fest ({E1['fotosatz']})")
+# M2: Haube weggelassen -> ihre Flecken weg, Element 'ungeprueft'. Summe Schwere faellt 3.5 -> 0.5, bewertet NICHT (Strafe >= Vorlauf-Schwere 3.0)
+X2 = [fl(2, "fehlt_kante", (5, 0, 5), 0.5), dict(id=3, art="ungeprueft", element="haube", mitte=[0, 0, 20], schwere=0.0)]
+E2 = AB.fortschreiben("ob2", "M2", lauf("m2", X2, R0, abd=el))
+b2 = E2["bilanz"]
+pruef(b2["summe_schwere"] == 0.5 and b2["strafe_je_element"].get("haube") == 3.0 and b2["summe_bewertet"] >= E1["bilanz"]["summe_bewertet"],
+      f"ungeprueft mit Strafe: Weglassen senkt die bewertete Summe nicht ({E1['bilanz']['summe_bewertet']} -> {b2['summe_bewertet']}, Strafe {b2['strafe_je_element']})")
+pruef(E2["konvergenz_urteil"] != "besser", f"Weglassen ist kein Fortschritt ({E2['konvergenz_urteil']}: {E2['konvergenz'][:120]})")
+# M3: neues Foto h dazu (nicht im Satz, zaehlt nicht), Satzfoto c fehlt -> LAUT + Strafe Kappe -> schlechter
+R3 = dict(R0, h=0.0); R3["c"] = None
+E3 = AB.fortschreiben("ob2", "M3", lauf("m3", X2, R3, abd=el))
+pruef(E3["satz_fehlt"] == ["c"] and "SATZFOTO FEHLT" in E3["konvergenz"] and E3["konvergenz_urteil"] == "schlechter" and E3["konvergenz_ok"] is False,
+      f"fehlendes Satzfoto laut + Strafe ({E3['satz_fehlt']}, {E3['konvergenz_urteil']})")
+pruef(E3["fotosatz"] == sorted(R0), "Fotosatz bleibt fest (neues Foto h kommt nicht hinein)")
+# M4: Restwert gerichtet besser (alle 7 Satzfotos -0,05) bei Schwere im Band -> besser
+R4 = {k: 0.25 for k in R0}
+E4 = AB.fortschreiben("ob2", "M4", lauf("m4", X2, R4, abd=el))
+pruef(E4["konvergenz_urteil"] == "besser" and E4["konvergenz_ok"] is True, f"gerichtet besserer Restwert -> besser ({E4['konvergenz'][:160]})")
+# M5: Schwere steigt INNERHALB des Bands (+0,6 <= 1,0), Restwert gleich -> gleich (frueher Toleranz 0: schlechter)
+X5 = X2 + [fl(9, "zuviel_kante", (9, 9, 9), 0.6)]
+E5 = AB.fortschreiben("ob2", "M5", lauf("m5", X5, R4, abd=el))
+pruef(E5["konvergenz_urteil"] == "gleich" and E5["konvergenz_ok"] is True, f"Anstieg im Rauschband = gleich, nicht schlechter ({E5['konvergenz'][:140]})")
+# M6: Schwere steigt AUSSERHALB (+2,5) -> schlechter
+E6 = AB.fortschreiben("ob2", "M6", lauf("m6", X5 + [fl(10, "zuviel_kante", (12, 9, 9), 2.5)], R4, abd=el))
+pruef(E6["konvergenz_urteil"] == "schlechter" and E6["konvergenz_ok"] is False, f"Anstieg ausserhalb des Bands -> schlechter ({E6['konvergenz'][:120]})")
+# M7: ungerichtete Kleinaenderung (3 Fotos besser, 4 schlechter, Mittel > Band) -> Vorzeichentest -> gleich
+R7 = dict(R4, a=0.15, b=0.15, c=0.15, d=0.35, e=0.35, f=0.35, g=0.36)
+E7 = AB.fortschreiben("ob2", "M7", lauf("m7", X5 + [fl(10, "zuviel_kante", (12, 9, 9), 2.5)], R7, abd=el))
+pruef(E7["konvergenz_urteil"] == "gleich", f"ungerichtete Restwert-Aenderung = Rauschen ({E7['konvergenz'][:200]})")
+# M8: neues SfM (Kamera von a geaendert) -> BRUCH, kein Urteil, neue Epoche
+E8 = AB.fortschreiben("ob2", "M8", lauf("m8", X2, R4, abd=el, kh={"a": "NEU"}))
+pruef(E8["konvergenz_urteil"] is None and "BRUCH" in E8["konvergenz"] and E8["konvergenz_ok"] is None, f"neues SfM -> BRUCH ({E8['konvergenz'][:100]})")
+# M9: anderer Finder -> Messgeraet geaendert, ausdruecklich im Verlauf; mit nachgemessenem Vorlauf (gleiche Version) -> Urteil
+E9 = AB.fortschreiben("ob2", "M9", lauf("m9", X2, R4, version="v2", kh={"a": "NEU"}))
+pruef(E9["konvergenz_urteil"] is None and E9["messgeraet_geaendert"] and "MESSGERAET GEAENDERT v1 -> v2" in E9["konvergenz"], f"Finder gewechselt -> Messgeraet geaendert ({E9['konvergenz'][:80]})")
+nachg = lauf("m8_v2", X2 + [fl(11, "zuviel_kante", (12, 9, 9), 2.5)], R4, version="v2", kh={"a": "NEU"})
+E9b = AB.fortschreiben("ob2", "M9", lauf("m9", X2, R4, version="v2", kh={"a": "NEU"}), vorlauf_json=nachg)
+pruef(E9b["konvergenz_urteil"] == "besser" and E9b["vorlauf_nachgemessen"] and not E9b["messgeraet_geaendert"], f"Vorlauf mit neuem Finder nachgemessen -> Urteil ({E9b['konvergenz'][:100]})")
+V2 = [json.loads(z) for z in open(os.path.join(AB.verlauf_dir("ob2"), "verlauf.jsonl"))]
+pruef(all(e.get("finder_version") for e in V2), "finder_version steht in jedem Verlaufseintrag")
+pruef(AB.vorzeichen_p(7, 0) < 0.05 and AB.vorzeichen_p(3, 4) > 0.5 and AB.vorzeichen_p(0, 0) == 1.0, "Vorzeichentest exakt")
 print(f"test_abweichung_bilanz: {F} Fehler"); sys.exit(1 if F else 0)

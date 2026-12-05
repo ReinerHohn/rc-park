@@ -37,6 +37,10 @@ Ueber alle Fotos:
      Stoerer-Daempfung: Oberleitungen (kabel_maske), Wolken-Gegenprobe flach (Modell- minus Wolkentiefe relativ zum Fotomedian < FLACH_M) -> fehlt_kante x FLACH_DAEMPFUNG.
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
+  (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
+  Silhouetten-XOR/Umrisslaenge, je Pixel auf KAPPE_M gekappt; auch fuer vom Kamera-Tor verworfene Fotos; nicht messbar = rest_m None + Grund) mit
+  kam_hash (SfM-Kamera); finder_version (Quelltext-Hash = Messgeraet) und stl_sha1. Abnehmer: tools/abweichung_bilanz.py (gepaart, fester Fotosatz),
+  Nullkontrolle tools/abweichung_rauschen.py (Rauschband tools/abweichung_rauschen.json).
 Aufruf (venv-seg: embreex + torch/transformers; > 5 min -> tools/job_start.sh mit JOB_GPU_MB=1800 JOB_RAM_MB=6000):
   /media/oem/scan/venv-seg/bin/python -I tools/abweichungsfinder.py <haupt>/modelle/<obj>/objekt.json --stl S.stl --name kette --aus DIR
       [--kameras 64] [--breite 1280] [--seg_dir DIR] [--bilder 40] [--kam_teil a|b]
@@ -83,6 +87,39 @@ KABEL_TAL = 12.0       # B Fortsetzung: Talprofil - Grauwert der Seiten (+-4 px)
 ABD_SCHRITT = 4        # A Abtastung der Abdeckungskarte je 4 px (Rechenzeit)
 CARVE_QUOTE = 0.75     # B Raumschnitt fehlt_umriss: Voxel belegt, wenn Fotos mit Fleck >= Anteil x (Fotos mit Fleck + Fotos mit Himmel am Voxel); ANNAHME bis 1/4 Maskenrauschen
 ABD_MIN_M2 = 0.05      # B Messflaeche je Foto und Element, ab der das Foto das Element 'misst'
+KAPPE_M = UMRISS_BAND_M  # B Kappe des stetigen Restwerts je Pixel (m) = Suchband des Finders; hoeher als die Fleck-Kappe 3 x tol (Methoden-Review 05.12. Punkt 2b)
+REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
+
+
+def finder_version(ordner=None):
+    """Messgeraet-Kennung: Hash des CODES (AST ohne Kommentare und Docstrings) von Finder + fotokanten_tor (Kameras/Himmel/Render). Andere
+    Version = anderes Lineal; Doku-Aenderungen wechseln das Messgeraet nicht."""
+    import hashlib, ast
+    h = hashlib.sha1()
+    for n in ("abweichungsfinder.py", "fotokanten_tor.py"):
+        try:
+            m = ast.parse(open(os.path.join(ordner or os.path.dirname(os.path.abspath(__file__)), n)).read())
+            for k in ast.walk(m):
+                if isinstance(k, (ast.Module, ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)) and k.body and isinstance(k.body[0], ast.Expr) \
+                        and isinstance(getattr(k.body[0], "value", None), ast.Constant) and isinstance(k.body[0].value.value, str): k.body = k.body[1:] or [ast.Pass()]
+            h.update(ast.dump(m).encode())
+        except (OSError, SyntaxError): h.update(n.encode())
+    return h.hexdigest()[:12]
+
+
+def kam_hash(k):
+    """Kennung der SfM-Kamera eines Fotos (rvec, t, f_px auf 1e-4 gerundet): aendert sich bei neuem SfM -> Bilanz meldet BRUCH."""
+    import hashlib
+    w = [round(float(x), 4) for x in list(k.get("rvec") or []) + list(k.get("t") or []) + [k.get("f_px") or 0]]
+    return hashlib.sha1(json.dumps(w).encode()).hexdigest()[:10]
+
+
+def rest_wert(teile):
+    """Stetiger Restwert je Foto (m), OHNE MIN_QUOTE/MIN_FLECK/Mindestlinie-Schwellen: Mittel der vorhandenen Komponenten
+    chamfer_fehlt (Strukturlinie Foto -> naechste richtungsgleiche Modellkante), chamfer_zuviel (Modellkante -> Fotokante), umriss_xor
+    (Silhouetten-XOR-Flaeche / Umrisslaenge = mittlerer Umrissversatz). Jede Komponente je Pixel auf KAPPE_M gekappt -> rest <= KAPPE_M."""
+    w = [v for v in teile.values() if v is not None]
+    return round(float(np.mean(w)), 4) if w else None
 
 STOER = ("tree", "plant", "palm", "flower", "person", "car", "bus", "truck", "van", "minibike", "bicycle", "pole", "streetlight", "signboard", "traffic light",
          "flag", "awning", "umbrella", "tent", "booth", "canopy", "painting", "poster", "bulletin board", "trade name", "chair", "table", "bench", "pot", "ashcan")
@@ -460,11 +497,13 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     dtm, _ = richtungs_dt(mew, richtung(mew))
     nah = cv2.dilate(sicht.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~stoer & ~rand
     if sky is not None: nah &= ~sky
+    cf = cz = None; kf = None                                                              # Restwert-Komponenten, Kamera-Tor-Grund
     lin, lang = linien(gray, lpx, nah)
     lin &= nah
     ly, lx = np.nonzero(lin)
     if len(ly):
         bl = (lang[ly, lx] // 22.5).astype(np.int32) % 8; d = dt_gerichtet(ly, lx, bl, dtm)
+        cf = float(np.mean(np.minimum(d * mpp[ly, lx], KAPPE_M)))
         bad = d > tol_px[ly, lx]; erg["fehlt_kante"][ly[bad], lx[bad]] = True; wert[ly[bad], lx[bad]] = np.minimum(d[bad], 3 * tol_px[ly[bad], lx[bad]]) * mpp[ly[bad], lx[bad]]
         erg["fehlt_kante"] = lange_teile(erg["fehlt_kante"], 0.5 * lpx)
     # (2) zuviel_kante: lange Modellkanten ohne richtungsgleiche Fotokante (Umriss gegen Himmel macht (3))
@@ -474,15 +513,16 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     my, mx = np.nonzero(mk)
     if len(my):
         bm = (rme[my, mx] // 22.5).astype(np.int32) % 8; d = dt_gerichtet(my, mx, bm, dtf)
+        cz = float(np.mean(np.minimum(d * mpp[my, mx], KAPPE_M)))
         bad = d > tol_px[my, mx]; erg["zuviel_kante"][my[bad], mx[bad]] = True; wert[my[bad], mx[bad]] = np.minimum(d[bad], 3 * tol_px[my[bad], mx[bad]]) * mpp[my[bad], mx[bad]]
         erg["zuviel_kante"] = lange_teile(erg["zuviel_kante"], 0.5 * lpx)
         # KAMERA-TOR: passt die Kamera ueberhaupt? Median-Abstand ALLER langen Modellkanten zur naechsten richtungsgleichen Fotokante (m). Ein falsch
         # registriertes Foto (Modell gedreht/verschoben) erzeugt nur Scheinbefunde; ein Formfehler betrifft nur einen Teil der Kanten (Median bleibt klein).
         kam_m = float(np.median(np.minimum(d, 1e3) * mpp[my, mx]))
-        if kam_m > KAM_MAX_M: return None, f"Kamera passt nicht: Median Modellkante->Fotokante {kam_m:.2f} m > {KAM_MAX_M} m"
+        if kam_m > KAM_MAX_M: kf = f"Kamera passt nicht: Median Modellkante->Fotokante {kam_m:.2f} m > {KAM_MAX_M} m"
     else: kam_m = None
-    if kam_px is not None and kam_px * float(np.median(mpp[hit])) > KAM_MAX_M:
-        return None, f"Kamera passt nicht: Umriss gegen Himmel Median {kam_px * float(np.median(mpp[hit])):.2f} m > {KAM_MAX_M} m"
+    if kf is None and kam_px is not None and kam_px * float(np.median(mpp[hit])) > KAM_MAX_M:
+        kf = f"Kamera passt nicht: Umriss gegen Himmel Median {kam_px * float(np.median(mpp[hit])):.2f} m > {KAM_MAX_M} m"
     # KAMERA-TOR 2 (Befund 30.11.: Foto 153836 'gut' registriert, Modell im Bild ~20 Grad gekippt, Kantenmedian bestand auf unruhiger Fassade):
     # Anteil der Modellpixel, die im Foto auf Himmel oder Boden fallen (SegFormer/Himmelsmaske). Verdecker (Baum, Auto, Mensch) zaehlen nicht.
     fremd_anteil = None
@@ -490,7 +530,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         fid_ = [k for k, v in segnamen.items() if v in FREMD]
         fremd = np.isin(seg, fid_) | (sky if sky is not None else False)
         fremd_anteil = float((hit & fremd & ~stoer & ~rand).sum()) / max(1, int((hit & ~stoer & ~rand).sum()))
-        if fremd_anteil > KAM_FREMD_MAX: return None, f"Kamera passt nicht: {fremd_anteil:.0%} der Modellpixel auf Himmel/Boden > {KAM_FREMD_MAX:.0%}"
+        if kf is None and fremd_anteil > KAM_FREMD_MAX: kf = f"Kamera passt nicht: {fremd_anteil:.0%} der Modellpixel auf Himmel/Boden > {KAM_FREMD_MAX:.0%}"
     if sky is not None:
         fs = cv2.dilate(sky.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~sky
         dt_fs = cv2.distanceTransform((~fs).astype(np.uint8), cv2.DIST_L2, 5)
@@ -506,12 +546,19 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         bpx = int(np.clip(np.median(UMRISS_BAND_M / mpp[hit]), 3, W // 4))
         unten = cv2.dilate(unten[None, :], np.ones((1, 2 * bpx + 1), np.uint8))[0] if unten.max() >= 0 else unten
         ueber_boden = np.arange(H)[:, None] <= unten[None, :]
-        fu = ~hit & ~sky & geb & ~stoer & band & himmel_nah & ueber_boden & (d_ > tol_px) & ~rand
+        fu_alle = ~hit & ~sky & geb & ~stoer & band & himmel_nah & ueber_boden & ~rand            # ohne Toleranz (stetiger Restwert)
+        fu = fu_alle & (d_ > tol_px)
         fu_roh = int(fu.sum())
+        a2 = mpp * mpp; umr = ms & ~rand & cv2.dilate((sky & ~hit).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        lu = float(mpp[umr].sum())
+        xor_m = (min(KAPPE_M, float(a2[hit & sky & ~rand].sum() + a2[umriss_tiefen_veto(fu_alle, zf, zvoll)[0]].sum()) / lu) if lu > 1.0 else None)
         fu, fu_fremd = umriss_tiefen_veto(fu, zf, zvoll)
         fu = cv2.morphologyEx(fu.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
         erg["fehlt_umriss"] = fu; wert[fu] = d_[fu] * mpp[fu]
-    else: fu_roh = fu_fremd = None
+    else: fu_roh = fu_fremd = xor_m = None
+    teile = dict(chamfer_fehlt_m=cf, chamfer_zuviel_m=cz, umriss_xor_m=xor_m)
+    REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf)
+    if kf: return None, kf
     tm = teilgroesse(hit, ms, mi, mpp)
     F = []
     for a in ARTEN: F += flecken(erg[a], wert, P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd)
@@ -816,7 +863,8 @@ def main(argv=None):
     ap.add_argument("objekt"); ap.add_argument("--stl", required=True); ap.add_argument("--name", default="modell"); ap.add_argument("--aus", required=True)
     ap.add_argument("--kameras", type=int, default=64); ap.add_argument("--breite", type=int, default=BREITE); ap.add_argument("--seg_dir")
     ap.add_argument("--himmel_dir"); ap.add_argument("--bilder", type=int, default=40); ap.add_argument("--kam_teil", choices=["a", "b"]); ap.add_argument("--root")
-    ap.add_argument("--kameras_wie", help="abweichungen.json eines frueheren Laufs: denselben Fotosatz benutzen (Vergleich zweier Modelle)")
+    ap.add_argument("--kameras_wie", help="abweichungen.json eines frueheren Laufs (kamera_liste) oder JSON-Liste von Fotonummern: denselben Fotosatz benutzen "
+                    "(Vergleich zweier Modelle, Nachmessen des Vorlaufs bei neuem Finder, Nullkontrolle tools/abweichung_rauschen.py)")
     ap.add_argument("--wolke", help="Fotowolke (npy, Modellrahmen) nur fuer Fremdverdecker; Standard: wolken.json-Quelle mit rahmen 'modell'; 'aus' = keine")
     ap.add_argument("--ohne_seg", action="store_true", help="ohne SegFormer (Test/Vergleich): keine Stoerer-Maske, jede Nicht-Himmel-Flaeche gilt als Bauwerk")
     ap.add_argument("--fotobilder", action="store_true", help="je Foto Ueberlagerung aller Abweichungspixel nach <aus>/fotos/ (Sichtkontrolle)")
@@ -824,7 +872,7 @@ def main(argv=None):
     ap.add_argument("--elemente", help="Objektordner mit elemente.json fuer die Abdeckungskarte (Standard: Ordner der objekt.json; 'aus' = keine)")
     ap.add_argument("--daten", help="Datenordner (fassade/fassaden.json) fuer die Abdeckungskarte; Standard /media/oem/scan/rc-park_daten/<objekt>")
     a = ap.parse_args(argv)
-    t0 = time.time()
+    t0 = time.time(); REST.clear()
     from trimesh.ray.ray_pyembree import RayMeshIntersector
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
     konv = {k: v for k, v in (obj.get("seiten_konvention") or {}).items() if k in ("+x", "-x", "+y", "-y")}
@@ -834,7 +882,7 @@ def main(argv=None):
         c = mesh.bounds.mean(0); zonen_off = np.array([c[0], c[1], mesh.bounds[0, 2]]); mesh.apply_translation(-zonen_off)
     kams, n_alle, n_gross = kameras_mit_modell(objp, obj, root, a.kameras, a.kam_teil, mesh.bounds.T.copy())
     if a.kameras_wie:                                                                        # gleicher Fotosatz wie ein frueherer Lauf (fairer Vergleich zweier Modelle)
-        wl = json.load(open(a.kameras_wie))["kamera_liste"]; alle_k = {c["nr"]: c for c in FK.kameras_waehlen(objp, obj, root, 100000, None)[0]}
+        wl = json.load(open(a.kameras_wie)); wl = wl if isinstance(wl, list) else (wl.get("kamera_liste") or wl.get("fotosatz")); alle_k = {c["nr"]: c for c in FK.kameras_waehlen(objp, obj, root, 100000, None)[0]}
         kams = [alle_k[k_] for k_ in wl if k_ in alle_k]
     if not kams: print("KEIN URTEIL: keine Kameras"); return 2
     print(f"  Kameras: {n_alle} gut registriert, {n_gross} mit Modell gross im Bild, {len(kams)} gewaehlt", flush=True)
@@ -903,7 +951,14 @@ def main(argv=None):
                              f"{z_['messflaeche_m2']:.2f} m2 K {z_['kantenpunkte']} B {z_['befunde'][:6]}", flush=True)
     zaehl = {}
     for b in befunde: zaehl[b["art"]] = zaehl.get(b["art"], 0) + 1
-    out = dict(werkzeug="tools/abweichungsfinder.py", name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], fotos_gemessen=len(infos),
+    import hashlib
+    rest = {}
+    for c in kams:                                                                           # JEDES gewaehlte Foto steht drin - nicht messbar = rest_m None + Grund
+        r_ = dict(REST.get(c["nr"]) or dict(rest_m=None)); r_["kam_hash"] = kam_hash(c["k"])
+        if r_.get("rest_m") is None: r_["grund"] = gruende.get(c["nr"], "kein Restwert")
+        rest[c["nr"]] = r_
+    out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=finder_version(), stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
+               rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M),
                abdeckung=abd, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),

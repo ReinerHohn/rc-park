@@ -101,6 +101,21 @@ def main():
         pruef(any(b["art"] == "zuviel_umriss" and b["mitte"][2] >= 19.5 for b in B), f"T3 Turm 2 m zu hoch -> zuviel_umriss oben: {[(b['art'], b['mitte'][2]) for b in B][:4]}")
         rc, B = lauf(turm(band=False), "ohne_band")
         pruef(any(b["art"] in ("fehlt_kante", "versetzt") and 8.5 <= b["mitte"][2] <= 11.5 for b in B), f"T4 Band fehlt -> fehlt_kante z~10: {[(b['art'], b['mitte'][2]) for b in B][:5]}")
+        # T10 STETIGER RESTWERT je Foto (05.12., Konvergenz-Rauschen): jedes gewaehlte Foto steht in rest_je_foto (kam_hash, finder_version);
+        # Nullkontrolle hat den kleinsten mittleren Restwert, jede Formabweichung hebt ihn (ohne Fleck-Schwellen)
+        R = {n: json.load(open(os.path.join(tmp, "aus", n, "abweichungen.json"))) for n in ("null", "ohne_haube", "zu_hoch", "ohne_band")}
+        mr = {n: float(np.mean([v["rest_m"] for v in e["rest_je_foto"].values() if v["rest_m"] is not None])) for n, e in R.items()}
+        e0 = R["null"]
+        pruef(len(e0["rest_je_foto"]) == e0["kameras"] and all(v.get("kam_hash") for v in e0["rest_je_foto"].values()) and len(e0.get("finder_version") or "") == 12
+              and e0.get("stl_sha1"), f"T10 rest_je_foto fuer jedes gewaehlte Foto + kam_hash + finder_version ({len(e0['rest_je_foto'])}/{e0['kameras']})")
+        pruef(all(mr["null"] < mr[n] for n in ("ohne_haube", "zu_hoch", "ohne_band")), f"T10 Restwert Nullkontrolle kleiner als jede Abweichung: { {k: round(v, 4) for k, v in mr.items()} }")
+        # T11 Messgeraet-Kennung: Doku/Kommentar aendern das Lineal nicht, Code schon
+        vd = os.path.join(tmp, "fv"); os.makedirs(vd)
+        for n_ in ("abweichungsfinder.py", "fotokanten_tor.py"): shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), n_), vd)
+        v0 = AF.finder_version(vd); q = os.path.join(vd, "abweichungsfinder.py"); src = open(q).read()
+        open(q, "w").write(src.replace('"""abweichungsfinder.py -', '"""abweichungsfinder.py (Doku geaendert) -', 1).replace("# ---- Modulkonstanten", "# ---- Modulkonstanten (Kommentar)", 1))
+        v1 = AF.finder_version(vd); open(q, "w").write(src.replace("TOL_M = 0.2 ", "TOL_M = 0.25", 1)); v2 = AF.finder_version(vd)
+        pruef(v0 == v1 and v0 != v2 and v0 == AF.finder_version(), f"T11 finder_version: Doku gleich ({v0} {v1}), Code anders ({v2})")
         # T9 Tiefen-Gegenprobe (reine Funktion)
         tv = getattr(AF, "umriss_tiefen_veto", None)
         if tv is None: pruef(False, "T9 umriss_tiefen_veto fehlt (keine Tiefen-Gegenprobe fuer fehlt_umriss)")

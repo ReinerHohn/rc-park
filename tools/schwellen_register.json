@@ -2262,42 +2262,6 @@
    "beleg": "ANNAHME 30.11.: LSD-Linie >= 50 % im (7 px erodierten) Himmelsinneren und flacher als ~60 Grad = Leitung; Verlaengerung 2 Laengen je Seite = Stoerer (Stichprobe: Oberleitung Nord z 24,8)",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   },
-  "tools/abweichungsfinder.py:KABEL_SEG_RAND": {
-   "klasse": "B",
-   "wert": 0.012,
-   "beleg": "ANNAHME 05.12. (Fleck auto12050603#1/#8): SegFormer-'sky' fuer die Kabelsuche erst 1,2 % der Bildgroesse (15 px) vom Nicht-Himmel - weicher SegFormer-Rand frisst 6-10 px vom Bauwerk, Traufe bleibt Bauwerkskante (test_abweichung_kabel b/c)",
-   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
-  },
-  "tools/abweichungsfinder.py:KABEL_STUECK": {
-   "klasse": "B",
-   "wert": 0.01,
-   "beleg": "ANNAHME 05.12.: Fortsetzungsstueck ab 1 % der Bildgroesse (13 px) - Draht vor der Wand zerfaellt in LSD-Stuecke (052, vf_031)",
-   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
-  },
-  "tools/abweichungsfinder.py:KABEL_WINKEL": {
-   "klasse": "B",
-   "wert": 6.0,
-   "beleg": "ANNAHME 05.12.: Durchhang dreht die Leitung ueber 300-500 px um 2-4 Grad (vf_031 Himmelsstueck gegen Wandstueck), 6 Grad mit Reserve",
-   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
-  },
-  "tools/abweichungsfinder.py:KABEL_DURCHHANG": {
-   "klasse": "B",
-   "wert": 0.05,
-   "beleg": "ANNAHME 05.12.: vf_031 Draht ~14 px unter der Geraden des Himmelsstuecks nach 300 px -> 3 px + 5 % des Abstands (test e); Gesims 25 px daneben bleibt (test f)",
-   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
-  },
-  "tools/abweichungsfinder.py:KABEL_SPRUNG": {
-   "klasse": "B",
-   "wert": 0.5,
-   "beleg": "ANNAHME 05.12.: groesste Luecke Himmelsstueck -> Wandstueck halbe Bildgroesse (vf_031: 275 px bei 1280)",
-   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
-  },
-  "tools/abweichungsfinder.py:KABEL_TAL": {
-   "klasse": "B",
-   "wert": 12.0,
-   "beleg": "ANNAHME 05.12.: Talprofil (Seiten +-4 px mind. 12 Grauwerte heller als die Linie) trennt Draht von Stufenkanten (Gesims/Traufe), test f",
-   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
-  },
   "tools/abweichungsfinder.py:ABD_SCHRITT": {
    "klasse": "A",
    "wert": 4,
@@ -3445,6 +3409,54 @@
    "wert": 1.5,
    "beleg": "04.12.2026: Mindestfaktor Zuschnitt gegen Ganzbild im synthetischen Test (gemessen x 4,4; echter Lauf 220 -> 116 s); nur Testerwartung",
    "wirkung": "nur Test"
+  },
+  "tools/abweichung_bilanz.py:P_VORZEICHEN": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Konvention 05.12. (Signifikanzniveau 5 %): Restwert-Urteil nur, wenn die Satzfotos gerichtet besser/schlechter werden (exakter Vorzeichentest); Restwert ist deterministisch (Nullkontrolle tools/abweichung_rauschen.json: Delta 0), ungerichtete Kleinaenderung = Rauschen",
+   "wirkung": "Konvergenz-Urteil der Bilanz (Merge-Tor der Auto-Schleife nur bei 'schlechter'), keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KAPPE_M": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "= UMRISS_BAND_M (Suchband des Finders), Kappe des stetigen Restwerts je Pixel; zugleich Strafe fuer fehlende Satzfotos (obere Schranke) - Methoden-Review 05.12. Punkt 2b 'hoehere Kappe'",
+   "wirkung": "nur Restwert/Konvergenz-Urteil, keine Befunde, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KABEL_SEG_RAND": {
+   "klasse": "B",
+   "wert": 0.012,
+   "beleg": "ANNAHME 05.12. (Fleck auto12050603#1/#8): SegFormer-'sky' fuer die Kabelsuche erst 1,2 % der Bildgroesse (15 px) vom Nicht-Himmel - weicher SegFormer-Rand frisst 6-10 px vom Bauwerk, Traufe bleibt Bauwerkskante (test_abweichung_kabel b/c)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KABEL_STUECK": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "ANNAHME 05.12.: Fortsetzungsstueck ab 1 % der Bildgroesse (13 px) - Draht vor der Wand zerfaellt in LSD-Stuecke (052, vf_031)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KABEL_WINKEL": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "ANNAHME 05.12.: Durchhang dreht die Leitung ueber 300-500 px um 2-4 Grad (vf_031 Himmelsstueck gegen Wandstueck), 6 Grad mit Reserve",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KABEL_DURCHHANG": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "ANNAHME 05.12.: vf_031 Draht ~14 px unter der Geraden des Himmelsstuecks nach 300 px -> 3 px + 5 % des Abstands (test e); Gesims 25 px daneben bleibt (test f)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KABEL_SPRUNG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 05.12.: groesste Luecke Himmelsstueck -> Wandstueck halbe Bildgroesse (vf_031: 275 px bei 1280)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KABEL_TAL": {
+   "klasse": "B",
+   "wert": 12.0,
+   "beleg": "ANNAHME 05.12.: Talprofil (Seiten +-4 px mind. 12 Grauwerte heller als die Linie) trennt Draht von Stufenkanten (Gesims/Traufe), test f",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

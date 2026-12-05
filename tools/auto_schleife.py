@@ -192,7 +192,8 @@ def kurzkette_urteil(text):
 
 def merge_tor(schnell, kurz, konv=None):
     """Nutzerentscheidung 04.12.: Merge nach main nur, wenn ALLE gruen. konv = (ok|None, text) der Konvergenz-Messgroesse, falls im Tor
-    verfuegbar (None = nicht gemessen -> Urteil im naechsten vollen Lauf). -> (ok, gruende)."""
+    verfuegbar (None = nicht gemessen -> Urteil im naechsten vollen Lauf). ok kommt aus abweichung_bilanz.konvergenz_urteil: False NUR bei
+    'schlechter' ausserhalb des Rauschbands (tools/abweichung_rauschen.json, 05.12.; vorher Toleranz 0). -> (ok, gruende)."""
     g = []
     if konv and konv[0] is False: g.append("Konvergenz: " + konv[1])
     ok_s, fremd = schnell
@@ -232,6 +233,9 @@ def konvergenz_schritt(objekt, lauf, P, abw_json=None):
     b, ab = K["bilanz"], K["abgleich"]
     P(f"KONVERGENZ {lauf}: Schwere {b['summe_schwere']}, Flecken {b['n_flecken']} | gegen {K['vorlauf']}: gleich {ab['gleich']}, neu {ab['neu']}, "
       f"verschwunden {ab['verschwunden']} | {K['konvergenz']} | Pakete {K['pakete_n']} ({K['pakete_aktiv']} aktiv)")
+    # 05.12. (Methoden-Review Punkt 2): Urteil nur ausserhalb des Rauschbands; fehlende Satzfotos und Messgeraet-/SfM-Wechsel LAUT ins Protokoll
+    if K.get("satz_fehlt"): P(f"KONVERGENZ: SATZFOTO FEHLT {len(K['satz_fehlt'])} ({', '.join(K['satz_fehlt'][:6])}) - zaehlt mit Strafe, Ursache klaeren")
+    if K.get("urteil_grund") in ("messgeraet", "bruch"): P(f"KONVERGENZ: {K['konvergenz'][:200]}")
     if not K.get("frisch", True): P("KONVERGENZ: abweichungen.json ist dieselbe Datei wie im Vorlauf (Finder lief nicht) - keine Flecken-Arbeit"); return [], K
     return K["pakete"], K
 
