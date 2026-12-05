@@ -41,6 +41,11 @@ def main():
         pruef(vet is None and erg == "angleichen", f"S: Quellen einig (-0,60 / -0,55) -> angleichen ohne Veto ({erg})")
         erg, vet = HA.entscheiden(19.644, -0.60, dict(WS(None)), [])
         pruef(vet is None and erg == "angleichen", f"S: keine Wolkenmehrheit -> Fotokante allein entscheidet, kein Veto ({erg})")
+        # --- T: TOR84 (Lauf 1204j, Stufigkeit ROT linien_f01_7): +y z 26.766 Fotokanten +0,62 / Wolke +0,45 (Veto rot) wurde angenommen und
+        #     verschob Gesims f01/f03 + Eckquader w00 an der Ecke -> gestapelte Zellflanken (u -6..-4.5 z 27). Kurzkette Stand 224618:
+        #     main fa1a5ce6d 0,98 % ROT, mit Veto-Sperre e35b169f6 0,00 % gruen.
+        erg, vet = HA.entscheiden(26.766, 0.623, WS(0.45), [])
+        pruef(vet is not None and erg == "behalten", f"T: TOR84 Gesims-Linie +y z 26,77: Fotokante +0,62 / Wolke +0,45 -> Veto rot, NICHT angeglichen ({erg})")
         # --- N: Wolkenlinie gehoert zum Nachbarzug
         erg, vet = HA.entscheiden(11.119, -0.408, WS(1.185), [12.322])
         pruef(vet is None and erg == "angleichen", f"N: Wolke +1,19 (> MAX_DZ, Nachbarzug 12,32) -> kein Veto ({erg}, {vet})")
