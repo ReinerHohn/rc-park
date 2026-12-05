@@ -8,3 +8,13 @@ modelle/*/masstabelle.json merge=jsontabelle
 # 04.12.2026: Befund-Status + Schwellen-Register (parallele Agentenzweige; Konflikte bisher je Merge von Hand)
 tools/befunde_status.json merge=jsontabelle
 tools/schwellen_register.json merge=jsontabelle
+# 05.12.2026 (Merge-Blocker, tools/merge_blocker.py): Logbuecher in Unterordnern ebenfalls union; ERZEUGTE Indexdateien (tools/baum_erzeugen.py)
+# behalten beim Merge die eigene Seite (Treiber 'erzeugt' = true, eingerichtet von merge_blocker.treiber_einrichten / rechner_einrichten.sh) und
+# werden nach dem Merge neu erzeugt. Steht NACH den union-Zeilen, damit modelle/inhalt/LOGBUCH_* (erzeugt) nicht union wird.
+modelle/*/LOGBUCH_*.md merge=union
+Doku/**/LOGBUCH_*.md merge=union
+modelle/INDEX.md merge=erzeugt
+modelle/archiv/INDEX.md merge=erzeugt
+tools/INDEX.md merge=erzeugt
+tools/index/*.md merge=erzeugt
+modelle/inhalt/*.md merge=erzeugt

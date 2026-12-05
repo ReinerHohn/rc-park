@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.." || exit 1
 bash tools/git_hooks/installieren.sh 2>&1 | tail -2
 # JSON-Merge-Treiber (04.12.2026): befunde_status.json/schwellen_register.json/masstabelle.json je Schluessel bzw. id zusammenfuehren (.gitattributes merge=jsontabelle)
 git config merge.jsontabelle.driver "python3 tools/json_merge.py %O %A %B" && echo "JSON-Merge-Treiber eingerichtet"
+# Merge-Treiber erzeugte Indexdateien (05.12.2026, tools/merge_blocker.py): eigene Seite behalten, danach tools/baum_erzeugen.py
+git config merge.erzeugt.name "erzeugte Indexdatei: eigene Seite, danach baum_erzeugen" && git config merge.erzeugt.driver true && echo "Merge-Treiber erzeugt eingerichtet"
 bash tools/leistungsprofil_installieren.sh
 # Luefter (nur Rechner mit hp-wmi-Luefterschnittstelle; Nutzer 01.12.2026): voll sofort bei Last statt erst bei Hitze. Braucht Root: ohne Passwort-sudo nur Hinweis.
 if ls /sys/devices/platform/hp-wmi/hwmon/hwmon*/pwm1_enable >/dev/null 2>&1; then
