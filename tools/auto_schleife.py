@@ -5,24 +5,22 @@ Verwandt/Vorlaeufer: Skill kette-schleife (0_DURCHBRUCH_AGENTEN_SCHLEIFE.md, von
 tools/kurzkette.py (Merge-Tor Kurzkette), tools/ketten_probelauf.sh, tools/job_start.sh. Versucht 11.11. (✗): Kreis-Agenten unter `claude -p` warteten im
 Hintergrund -> Zug endete leer. Daher hier: jeder Modell-Schritt ist EIN `claude -p` im Vordergrund mit Zeitdeckel; Warten macht dieses Programm selbst.
 
-ABLAUF je Kettenlauf (Zustandsmaschine, Protokoll <AUS>/<datum>/protokoll.md, Morgenbericht <AUS>/bericht_<datum>.md):
-  1 warten     bis JOB_ENDE im Kettenlog (Vordergrund, Deckel).
-  2 pruefen    claude -p: Skill lauf-auswerten (maschinell, ohne Rueckfrage) + gespeicherter Workflow nach-dem-lauf -> vorschlaege_nach_dem_lauf.json.
-  2b bilanz    (05.12.2026, Methode CLAUDE.md: "Der Abweichungsfinder ist der Motor der Schleife") tools/abweichung_bilanz.py schreibt die
-               Konvergenz-Messgroesse (Summe Schwere der Flecken aus audit/abweichungen.json) fort, gleicht jeden Fleck gegen den Vorlauf ab
-               (neu/verschwunden/gleich) und buendelt die Flecken zu ARBEITSPAKETEN (Lage, Art, Fotos, Element oder 'ohne Bauteil').
-  3 waehlen    ERSTE Quelle: Arbeitspakete des Abweichungsfinders (nach Schwere, ohne erschoepfte = 2 Laeufe mit Agent und noch da);
-               NACHRANGIG (nur freie Plaetze): Klassen mit Skeptiker haelt=True und vorschlag echter_mangel_bauen | widerlegt_tor_reparieren.
-               Zusammen hoechstens MAX_AGENTEN (2).
-  4 agenten    je Klasse git-Worktree NUR unter WT_WURZEL (Datenplatte; Root-Platz!), claude -p im Worktree, Auftrag mit Quelle = rote Klasse
-               (maschinell), BAUWEISE vorher, OBERSTE REGEL, Skill-Namen. Parallel, mit Zeitdeckel.
-  5 merge_tor  je Zweig in eigener Integrations-Arbeitskopie: main + Zweig mergen, Schnelltest (nur vorbestehende Zeile 'Befund-Status' erlaubt),
-               Kurzkette GRUEN und Bauweise nicht schlechter. Nur dann Merge nach main + push. Sonst Zweig bleibt liegen (Bericht).
-               Konvergenz (Schwere der Abweichungsflecken) darf nicht schlechter werden: die Kurzkette laeuft nur bis 'bauplan' (kein Finder) ->
-               Urteil im NAECHSTEN vollen Lauf (Stufe 2b), schlechter = Fehlerzeile im Bericht mit den gemergten Zweigen der Vorrunde.
-               Danach (05.12.) beide eigenen Worktrees sauber entfernen (AUFRAEUMEN), abgelehnte Zweige mit Grund in .claude/zweige_entschieden.json.
-               Kurzkette VERWEIGERT 'nicht geschlossen' -> einmal bauteil_schleife.py einfrieren + Wiederholung (kurzkette_job).
-  6 naechster  Kurzkette auf main, dann naechster voller Kettenlauf (gleicher Startbefehl) -> zurueck zu 1, UNBEGRENZT (Nutzer 04.12.: "Warum maximal 3? Noe.") bis STOP-Datei oder Sperre.
+ABLAUF ab 05.12.2026 (Nutzer, Interview: "Versatz ist OK, die GPU soll nicht mehr auf Agenten warten") - UEBERLAPPUNG, Versatz 1 Lauf:
+  1 warten     auf JOB_ENDE der Kette N. Waehrenddessen (ueberwache): fertige Agenten (aus der Vorrunde) -> Merge-Probe + Schnelltest (nice 15) in der
+               Integrationskopie (Datenplatte), freie Plaetze -> wartende Auftraege starten. /home/oem/git/rc-park (R0) wird dabei NICHT veraendert.
+  2 pruefen    claude -p: Skill lauf-auswerten (maschinell) + Workflow nach-dem-lauf -> vorschlaege_nach_dem_lauf.json.   (Kette steht: audit/ wird sonst ueberschrieben)
+  2b bilanz    tools/abweichung_bilanz.py: Konvergenz-Messgroesse (Summe Schwere der Abweichungsflecken), Abgleich mit dem Vorlauf, ARBEITSPAKETE.
+  3 waehlen    ERSTE Quelle: Flecken-Pakete (nach Schwere, ohne erschoepfte, ohne Fleck/Klasse, an der schon ein Agent/eine Probe haengt); NACHRANGIG: Klassen mit
+               Skeptiker haelt=True und echter_mangel_bauen | widerlegt_tor_reparieren. Zusammen hoechstens MAX_AGENTEN (2) GLEICHZEITIG (inkl. uebernommener).
+  4 merge      (Kette N ist zu Ende, R0 darf sich aendern) die in Schritt 1 geprobten gruenen Zweige: Integrationskopie auf main neu aufbauen, Kurzkette GRUEN +
+               Bauweise nicht schlechter (rot bei >1 Zweig -> Praefix in Probe-Reihenfolge: letzte Zweige zurueckstellen, naechste Kette neu proben, nach 2 Versuchen liegen), dann Merge nach main + push,
+               abgelehnte Zweige mit Grund in .claude/zweige_entschieden.json, eigene Worktrees sauber entfernen. Nichts gemergt waehrend eine Kette laeuft.
+  5 naechster  Kette N+1 SOFORT auf main: Kurzkette nur, wenn keine gruene zum Commit existiert (kurzkette.py sperre; nach gruenem Gate + Fast-Forward-Merge ist sie da).
+  6 agenten    DANN Agenten fuer die Flecken/Klassen aus Kette N (Worktree NUR unter WT_WURZEL, claude -p, Auftrag mit Quelle, BAUWEISE, OBERSTE REGEL) - sie arbeiten
+               WAEHREND Kette N+1; zurueck zu 1 mit Log N+1, UNBEGRENZT (Nutzer 04.12.: "Warum maximal 3? Noe.") bis STOP-Datei oder Sperre.
+  VERSATZ: ein Fix aus den Befunden von Lauf N steckt frueh in Lauf N+2 (gemergt nach Ende N+1). MERGE-BUCH im Protokoll/Bericht nennt je Zweig, aus welchem Lauf er
+  stammt und VOR welcher Kette er gemergt wurde; das Konvergenzurteil ordnet einen Fix dem ERSTEN Lauf zu, der ihn enthaelt (Bericht: 'gemergt vor dieser Kette').
+  Tore unveraendert (nur 'Befund-Status' erlaubt rot; Bestand-Tor/Rueckschritt-Sperre in job_start/kurzkette; nie Duldung). Genau EINE Kette (Warteschlange).
 NIE: Duldung setzen (braucht Nutzerzitat), verdeckte Abnahmeliste lesen/weitergeben, Worktree unter /home, --force, pkill, Settings/Hooks aendern.
 Rechte fuer claude -p nur per Kommandozeile (--permission-mode acceptEdits --allowedTools ...); Hooks des Projekts gelten weiter.
 
@@ -40,7 +38,10 @@ AUS = os.environ.get("AUTO_SCHLEIFE_AUS", "/media/oem/scan/rc-park_daten/auto_sc
 WT_WURZEL = os.environ.get("AUTO_SCHLEIFE_WT", "/media/oem/rcdaten/rc-park_wt")
 JOBLOGS = "/media/oem/scan/rc-park_daten/job_logs"
 VERDECKT = "/media/oem/scan/rc-park_daten/verdeckte_abnahme"
-MAX_AGENTEN = 2                     # Nutzerregel: max 2 Agenten + 1 Kette (Memory immer-maximal-parallel)
+MAX_AGENTEN = 2                     # Nutzerregel: max 2 Agenten + 1 Kette (Memory immer-maximal-parallel); jetzt GLEICHZEITIG, auch uebernommene aus der Vorrunde
+POLL_S = 30                         # Takt der Ueberwachung waehrend die Kette laeuft (Agenten, Proben, JOB_ENDE)
+PROBE_VERSUCHE_MAX = 2              # ein Zweig, der als Kombination/Praefix scheitert, wird hoechstens so oft neu geprobt, dann liegt er
+SCHNELL_NICE = ["nice", "-n", "15"]  # Merge-Probe laeuft neben der Kette (Nutzer 05.12.: Schnelltest mit nice 15)
 BAU_VORSCHLAEGE = ("echter_mangel_bauen", "widerlegt_tor_reparieren")
 ERLAUBT_ROT = ("Befund-Status",)    # vorbestehende Schnelltest-Zeile (offene Befunde ohne Entscheidung), kein Code-Fehler
 DECKEL = dict(warten=4 * 3600, pruefen=3600, agent=3 * 3600, schnelltest=2400, kurzkette=1800, einfrieren=3600)
@@ -107,12 +108,18 @@ def klassen_waehlen(vorschlaege, max_n=MAX_AGENTEN):
     return gut[:max_n], gut[max_n:]
 
 
-def arbeit_waehlen(pakete, vorschlaege, max_n=MAX_AGENTEN):
+def schluessel_wahl(w):
+    """Identitaet einer Arbeit ueber Laeufe hinweg: Spur des Leitflecks bzw. Klassenname (Dedup gegen laufende Agenten/Proben, Versatz 1 Lauf)."""
+    return w["paket"]["leit_spur"] if w["quelle"] == "fleck" else str(w["v"].get("klasse", "?"))
+
+
+def arbeit_waehlen(pakete, vorschlaege, max_n=MAX_AGENTEN, ausser=()):
     """Methode 05.12.: Flecken-Pakete des Abweichungsfinders ZUERST (aktive, nach Schwere), Tor-Klassen nur auf freien Plaetzen.
+    ausser: Schluessel, an denen schon ein Agent laeuft/eine Probe haengt (Versatz: der Fleck steht im naechsten Lauf noch, sein Fix ist erst eine Kette spaeter drin).
     -> (wahl, rest) mit Eintraegen dict(quelle='fleck', paket=...) | dict(quelle='klasse', v=...)."""
     A = [dict(quelle="fleck", paket=p) for p in pakete if not p.get("erschoepft")]
     w, r = klassen_waehlen(vorschlaege, max_n=10 ** 6)
-    alle = A + [dict(quelle="klasse", v=v) for v in w]
+    alle = [x for x in A + [dict(quelle="klasse", v=v) for v in w] if schluessel_wahl(x) not in set(ausser)]
     return alle[:max_n], alle[max_n:]
 
 
@@ -251,11 +258,12 @@ def bilder_sichern(p, vd):
     return aus
 
 
-def runde(log, objekt, P, trocken=False, abw_json=None):
-    """Ein Kettenlauf -> Bilanz/Arbeitspakete -> Pruefen -> Agenten (Flecken zuerst) -> Merge-Tor. -> dict fuer den Bericht."""
+def auswerten(log, objekt, P, trocken=False, abw_json=None, ausser=()):
+    """Stufen 1-3 fuer EINE Kette: warten bis JOB_ENDE, Bilanz/Pakete (2b), pruefen (2), waehlen (3). -> (E, wahl, rest). E['ende'] gesetzt = Runde endet hier.
+    Startet KEINE Agenten (das macht schleife() erst NACH dem Start der naechsten Kette)."""
     lauf = laufname(log); E = dict(lauf=lauf, log=log, agenten=[], gemergt=[], liegen=[])
     rc = warten(log)
-    if rc is None: P(f"STOP/Zeitdeckel beim Warten auf {log}"); E["ende"] = "warten"; return E
+    if rc is None: P(f"STOP/Zeitdeckel beim Warten auf {log}"); E["ende"] = "warten"; return E, [], []
     P(f"Lauf {lauf} JOB_ENDE rc={rc}"); E["rc"] = rc
     vd = os.path.join(AUS, "laeufe", lauf); os.makedirs(vd, exist_ok=True)
     pakete, K = konvergenz_schritt(objekt, lauf, P, abw_json)
@@ -272,37 +280,116 @@ def runde(log, objekt, P, trocken=False, abw_json=None):
         claude(pr.split("Danach ", 1)[-1].replace("den gespeicherten", "Fuehre den gespeicherten", 1), R0, DECKEL["pruefen"], os.path.join(vd, "pruefen.log"))
     V = json.load(open(vj)).get("vorschlaege", []) if os.path.isfile(vj) else []
     if not os.path.isfile(vj):
-        if not pakete: P(f"keine Vorschlagsdatei {vj} und keine Flecken-Pakete - Runde endet"); E["ende"] = "pruefen"; return E
+        if not pakete: P(f"keine Vorschlagsdatei {vj} und keine Flecken-Pakete - Runde endet"); E["ende"] = "pruefen"; return E, [], []
         P(f"keine Vorschlagsdatei {vj} - Arbeit nur aus Flecken-Paketen")
-    wahl, rest = arbeit_waehlen(pakete, V)
-    P(f"{sum(1 for p in pakete if not p.get('erschoepft'))} Flecken-Pakete + {len(V)} Klassen, gewaehlt: "
+    wahl, rest = arbeit_waehlen(pakete, V, ausser=ausser)
+    n_dup = sum(1 for p in pakete if not p.get("erschoepft") and p.get("leit_spur") in set(ausser))
+    P(f"{sum(1 for p in pakete if not p.get('erschoepft'))} Flecken-Pakete + {len(V)} Klassen ({n_dup} schon in Arbeit/Probe, uebersprungen), gewaehlt: "
       f"{', '.join(w['paket']['id'] if w['quelle'] == 'fleck' else w['v'].get('klasse', '?') for w in wahl) or '-'} (max {MAX_AGENTEN}), {len(rest)} warten")
-    bw0 = bauweise(objekt); procs = []
+    return E, wahl, rest
+
+
+def plan_agenten(wahl, objekt, E, P, trocken=False):
+    """Auftragsdatensaetze (Zweig, Worktree-Pfad, Auftrag) je Wahl; legt NICHTS an (Worktree + Prozess macht agent_starten). Haengt sie an E['agenten']."""
+    lauf = E["lauf"]; vd = os.path.join(AUS, "laeufe", lauf); bw0 = bauweise(objekt); aus = []
     for i, w in enumerate(wahl):
         zweig = freier_zweig(f"auto-{lauf}-{i}") if not trocken else f"auto-{lauf}-{i}"; wt = wt_pfad(zweig.replace("-", "_"))
-        if not trocken:
-            rc_w, out = sh(["git", "worktree", "add", "-q", "-b", zweig, wt, "main"], cwd=R0)
-            if rc_w: P(f"Worktree {wt} nicht angelegt: {out[:200]}"); continue
         if w["quelle"] == "fleck":
             p = w["paket"]; a = auftrag_fleck(p, objekt, lauf, bw0, wt, zweig, bilder_sichern(p, vd), E["konvergenz"]["text"] or "")
             name = f"fleck {p['id']}"
-            if not trocken: AB.versuch_eintragen(objekt, [p["leit_spur"]], lauf)
         else:
             v = w["v"]; a = auftrag(v.get("klasse", "?"), v, objekt, lauf, bw0, wt, zweig); name = v.get("klasse")
-        lp = os.path.join(vd, f"agent_{i}.log"); E["agenten"].append(dict(klasse=name, quelle=w["quelle"], zweig=zweig, log=lp, auftrag=a))
-        if trocken: continue
-        cmd = [CLAUDE, "-p", a, "--model", "opus", "--permission-mode", "acceptEdits", "--allowedTools", WERKZEUGE]
         if VERDECKT in a: raise ValueError("verdeckte Abnahmeliste darf nie in einen Auftrag")
-        procs.append((subprocess.Popen(cmd, cwd=wt, stdout=open(lp, "a"), stderr=subprocess.STDOUT), zweig, wt))
-    t0 = time.time()
-    for pr_, zweig, wt in procs:
-        try: pr_.wait(timeout=max(60, DECKEL["agent"] - (time.time() - t0)))
-        except subprocess.TimeoutExpired: pr_.terminate(); P(f"Agent {zweig} Zeitdeckel - beendet (Zweig bleibt, nicht gemergt)")
-    for a in E["agenten"]:
-        if trocken: continue
-        ok, gruende = merge_versuch(a["zweig"], lauf, objekt, P)
-        (E["gemergt"] if ok else E["liegen"]).append(dict(zweig=a["zweig"], klasse=a["klasse"], gruende=gruende))
+        rec = dict(klasse=name, quelle=w["quelle"], zweig=zweig, wt=wt, log=os.path.join(vd, f"agent_{i}.log"), auftrag=a, schluessel=schluessel_wahl(w),
+                   spur=(w["paket"]["leit_spur"] if w["quelle"] == "fleck" else None), aus_lauf=lauf, gestartet=False)
+        E["agenten"].append(rec); aus.append(rec)
+    return aus
+
+
+def runde(log, objekt, P, trocken=False, abw_json=None):
+    """Trockenlauf/Einzelrunde ohne Merge und Kette: auswerten + Plan. -> E (nur mit trocken=True veraendert das nichts ausser Bilanz/Bericht)."""
+    E, wahl, rest = auswerten(log, objekt, P, trocken, abw_json)
+    if not E.get("ende"): plan_agenten(wahl, objekt, E, P, trocken)
     return E
+
+
+def agent_prozess(cmd, cwd, logpfad):
+    """Der eine Prozess-Start (Test: Attrappe)."""
+    return subprocess.Popen(cmd, cwd=cwd, stdout=open(logpfad, "a"), stderr=subprocess.STDOUT)
+
+
+class Pool:
+    """Zustand ueber die Runden (Ueberlappung): laufende Agenten, wartende Auftraege, zu probende Zweige, die gruene Integrationskopie, Ablehnungen."""
+    def __init__(self, objekt):
+        self.objekt = objekt; self.laufend = []; self.wartend = []; self.queue = []; self.int = None; self.liegen = []
+    def in_arbeit(self):
+        s = {a["schluessel"] for a in self.laufend + self.wartend + [q["a"] for q in self.queue]}
+        if self.int: s |= {a["schluessel"] for a in self.int["bereit"]}
+        return s
+    def frei(self): return MAX_AGENTEN - len(self.laufend)
+
+
+def agent_starten(a, pool, P):
+    """Worktree (nur WT_WURZEL, von main) + claude -p im Hintergrund-Prozess (unser eigenes Warten/Pollen). -> True wenn gestartet."""
+    rc_w, out = sh(["git", "worktree", "add", "-q", "-b", a["zweig"], a["wt"], "main"], cwd=R0)
+    if rc_w: P(f"Worktree {a['wt']} nicht angelegt: {out[:200]}"); pool.liegen.append(dict(a=a, gruende=[f"Worktree nicht angelegt: {out[:120]}"], entscheiden=False)); return False
+    if a["spur"]: AB.versuch_eintragen(pool.objekt, [a["spur"]], a["aus_lauf"])
+    cmd = [CLAUDE, "-p", a["auftrag"], "--model", "opus", "--permission-mode", "acceptEdits", "--allowedTools", WERKZEUGE]
+    a["proc"] = agent_prozess(cmd, a["wt"], a["log"]); a["t0"] = time.time(); a["gestartet"] = True; pool.laufend.append(a)
+    P(f"Agent gestartet: {a['zweig']} ({a['klasse']}) im Worktree {a['wt']}")
+    return True
+
+
+def agenten_fuellen(pool, P):
+    """Freie Plaetze (hoechstens MAX_AGENTEN gleichzeitig) mit wartenden Auftraegen fuellen."""
+    while pool.wartend and pool.frei() > 0 and not gestoppt():
+        agent_starten(pool.wartend.pop(0), pool, P)
+
+
+def ueberwache(pool, log, P):
+    """Waehrend Kette `log` laeuft (Schritt 1): Agenten abholen (fertig -> Probe-Warteschlange), freie Plaetze fuellen, ein fertiger Zweig nach dem anderen
+    in die Integrationskopie (Merge-Probe + Schnelltest nice 15). R0 bleibt unberuehrt. -> rc der Kette, None bei STOP/Zeitdeckel."""
+    t_start = time.time()
+    while True:
+        rc = job_ende(log)
+        if rc is not None: return rc
+        if gestoppt() or time.time() - t_start > DECKEL["warten"]: return None
+        for a in list(pool.laufend):
+            r = a["proc"].poll()
+            if r is None and time.time() - a["t0"] > DECKEL["agent"]:
+                a["proc"].terminate(); r = "Zeitdeckel"; P(f"Agent {a['zweig']} Zeitdeckel - beendet (Zweig wird trotzdem geprobt)")
+            if r is not None:
+                pool.laufend.remove(a); pool.queue.append(dict(a=a, versuche=a.get("versuche", 0))); P(f"Agent {a['zweig']} fertig (rc {r}) - kommt in die Merge-Probe")
+        agenten_fuellen(pool, P)
+        if pool.queue:
+            q = pool.queue.pop(0)
+            try: probe(pool, q, laufname(log), P)
+            except Exception as e: pool.liegen.append(dict(a=q["a"], gruende=[f"Merge-Probe abgestuerzt: {type(e).__name__}: {str(e)[:160]}"], entscheiden=True)); P(f"Merge-Probe {q['a']['zweig']} ABGESTUERZT: {e}")
+            continue
+        time.sleep(POLL_S)
+
+
+def integration_anlegen(lauf):
+    """Integrationskopie (Datenplatte) = main + bisher gruene Zweige; Zweig auto-int-<lauf>. Basis = main-Commit jetzt (waehrend der Kette aendert sich main nicht)."""
+    iz = freier_zweig(f"auto-int-{lauf}"); iw = wt_pfad(iz)
+    rc, out = sh(["git", "worktree", "add", "-q", "-b", iz, iw, "main"], cwd=R0)
+    if rc: raise RuntimeError(f"Integrations-Worktree: {out[:200]}")
+    return dict(iz=iz, iw=iw, basis=sh(["git", "rev-parse", "main"], cwd=R0)[1].strip(), bereit=[])
+
+
+def probe(pool, q, lauf, P):
+    """Merge-Probe EINES fertigen Zweigs in der Integrationskopie (Merge ohne Konflikt, Schnelltest mit nice 15, nur 'Befund-Status' darf rot sein). Gruen -> bereit
+    (Merge nach main erst NACH Ende der Kette). Rot/Konflikt -> Integration zurueck, Zweig liegt (Grund). R0 wird nicht veraendert."""
+    a = q["a"]; zw = a["zweig"]
+    if pool.int is None: pool.int = integration_anlegen(lauf)
+    I = pool.int; vor = sh(["git", "rev-parse", "HEAD"], cwd=I["iw"])[1].strip()
+    ok_m, out = MB.mergen(I["iw"], zw, neu_erzeugen=False, log=P)
+    if not ok_m: pool.liegen.append(dict(a=a, gruende=[f"Merge-Konflikt: {out[:200]}"], entscheiden=True)); P(f"Zweig {zw} Merge-Probe: Konflikt - {out[:160]}"); return
+    rc_s, ts = job(f"auto-schnelltest-{zw}-v{q['versuche']}", SCHNELL_NICE + ["bash", "tools/schnelltest.sh"], 2000, cwd=I["iw"], deckel=DECKEL["schnelltest"])
+    ok, g = merge_tor(schnelltest_urteil(ts), (True, ""))
+    if ok: I["bereit"].append(a); P(f"Zweig {zw}: Merge-Probe + Schnelltest GRUEN (Merge nach Ende der laufenden Kette {lauf})"); return
+    sh(["git", "reset", "-q", "--hard", vor], cwd=I["iw"])           # nur die EIGENE Integrationskopie zuruecksetzen
+    pool.liegen.append(dict(a=a, gruende=g, entscheiden=True)); P(f"Zweig {zw} Merge-Probe ROT, nicht gemergt: {'; '.join(g)}")
 
 
 def freier_zweig(basis):
@@ -339,16 +426,6 @@ def zweig_entschieden(zweig, grund, P, repo=None):
     if rc: P(f"zweige_entschieden: Commit fehlgeschlagen ({out.strip()[:160]})")
 
 
-def merge_versuch(zweig, lauf, objekt, P):
-    """Merge-Tor + Aufraeumen (05.12.2026): danach beide eigenen Worktrees (Agent, Integration) sauber entfernen, gemergt ODER abgelehnt; abgelehnte
-    Zweige mit Grund in .claude/zweige_entschieden.json. Danach tools/worktrees_aufraeumen.sh (aeltere gemergte, saubere Worktrees, ohne --force)."""
-    iz = freier_zweig(f"auto-int-{zweig}"); iw = wt_pfad(iz)
-    try: ok, g = _merge_versuch(zweig, lauf, objekt, P, iz, iw)
-    except Exception as e: ok, g = False, [f"Merge-Versuch abgestuerzt: {type(e).__name__}: {str(e)[:160]}"]
-    aufraeumen_nach_merge(zweig, ok, g, [wt_pfad(zweig.replace("-", "_")), iw], P)
-    return ok, g
-
-
 def aufraeumen_nach_merge(zweig, ok, gruende, wts, P, repo=None):
     if not ok: zweig_entschieden(zweig, "; ".join(gruende) or "Merge-Tor rot", P, repo)
     for w in wts: worktree_entfernen(w, P, repo)
@@ -358,24 +435,68 @@ def aufraeumen_nach_merge(zweig, ok, gruende, wts, P, repo=None):
         for z in out.splitlines()[:20]: P(z)
 
 
-def _merge_versuch(zweig, lauf, objekt, P, iz, iw):
-    """Merge-Tor in eigener Integrations-Arbeitskopie (Datenplatte); nur bei allen Toren gruen nach main."""
-    rc, out = sh(["git", "worktree", "add", "-q", "-b", iz, iw, "main"], cwd=R0)
-    if rc: return False, [f"Integrations-Worktree: {out[:200]}"]
-    ok_m, out = MB.mergen(iw, zweig, neu_erzeugen=False, log=P)       # 05.12.: erzeugte Indexe = eigene Seite, Logbuecher union (tools/merge_blocker.py)
-    if not ok_m: return False, [f"Merge-Konflikt: {out[:200]}"]
-    rc_s, ts = job(f"auto-schnelltest-{zweig}", ["bash", "tools/schnelltest.sh"], 2000, cwd=iw, deckel=DECKEL["schnelltest"])
-    rc_k, tk = kurzkette_job(f"auto-kurzkette-{zweig}", iw, objekt, P, cwd=iw)
-    ok, g = merge_tor(schnelltest_urteil(ts), kurzkette_urteil(tk), konv=None)   # Kurzkette endet bei 'bauplan' ohne Finder -> Konvergenz im naechsten vollen Lauf
-    if not ok: P(f"Zweig {zweig} NICHT gemergt: {'; '.join(g)}"); return False, g
-    if sh(["git", "status", "--porcelain", "tools"], cwd=R0)[1].strip(): return False, ["main hat uncommittete tools-Aenderungen - Merge verschoben"]
-    # 05.12.2026 (Fall auto-1204j-1: KURZKETTE GRUEN, Merge brach an lokalem modelle/INDEX.md + inhalt/LOGBUCH ab): lokale Aenderungen an erzeugten
-    # Dateien verwerfen (Logzeile), an anderen Dateien des Merges = nicht mergen mit Liste; danach baum_erzeugen + Commit nur der Indexpfade
-    ok_m, out = MB.mergen(R0, iz, log=P)
-    if not ok_m: return False, [f"Merge nach main: {out[:200]}"]
-    sh(["git", "push", "-q", "origin", "main"], cwd=R0, deckel=300)
-    P(f"Zweig {zweig} nach main gemergt + gepusht (Schnelltest ok, {kurzkette_urteil(tk)[1][:120]})")
-    return True, []          # Worktrees entfernt merge_versuch -> aufraeumen_nach_merge (sauber, ohne --force)
+def integration_aufbauen(I, zweige, P):
+    """Integrationskopie (eigene Kopie auf der Datenplatte) auf den jetzigen main zuruecksetzen und die Zweige in Probe-Reihenfolge mergen. -> (ok, Grund)."""
+    sh(["git", "reset", "-q", "--hard", "main"], cwd=I["iw"])
+    for z in zweige:
+        ok, out = MB.mergen(I["iw"], z, neu_erzeugen=False, log=P)
+        if not ok: return False, f"Merge {z} in die Integration: {out[:200]}"
+    return True, ""
+
+
+def _zu_meld(a, gruende, entscheiden=True): return dict(zweig=a["zweig"], klasse=a["klasse"], aus_lauf=a.get("aus_lauf"), gruende=list(gruende), entscheiden=entscheiden, a=a)
+
+
+def merge_phase(pool, objekt, lauf, P):
+    """Schritt 4 - NUR aufrufen, wenn die Kette `lauf` zu Ende ist (R0 darf sich aendern). Die in der Kette geprobten gruenen Zweige: Integration auf main neu aufbauen,
+    Kurzkette GRUEN + Bauweise nicht schlechter (Praefix-Rueckfall bei Rot), main hat sich nicht kettenrelevant bewegt, keine uncommitteten tools-Aenderungen in R0 -> Merge
+    nach main + push. Konflikt/Rot -> zurueckgestellt (hoechstens PROBE_VERSUCHE_MAX Proben) oder liegt mit Grund in zweige_entschieden. STOP -> kein Merge, laut.
+    -> (gemergt, liegen): Listen von dict(zweig, klasse, aus_lauf, gruende)."""
+    G = []; L = []; I = pool.int; pool.int = None
+    bereit = list(I["bereit"]) if I else []
+    for z in pool.liegen: L.append(_zu_meld(z["a"], z["gruende"], z.get("entscheiden", True)))
+    pool.liegen = []
+    zurueck = []     # (a, Grund, zaehlt) -> zurueckgestellt oder liegen
+    if bereit and gestoppt():
+        P(f"STOP-Datei: Merge-Phase uebersprungen, {len(bereit)} gruene Zweige bleiben liegen (nicht abgelehnt): {', '.join(a['zweig'] for a in bereit)}")
+        L += [_zu_meld(a, ["STOP vor dem Merge (Merge-Probe gruen, Zweig bereit)"], entscheiden=False) for a in bereit]; bereit = []
+    if bereit:
+        main_head = sh(["git", "rev-parse", "main"], cwd=R0)[1].strip(); rel = MB.relevanz(R0, I["basis"], main_head)
+        if rel["relevant"]:
+            zurueck += [(a, f"main hat sich seit der Merge-Probe kettenrelevant geaendert ({', '.join(rel['relevant'][:3])}) - neu proben", False) for a in bereit]; bereit = []
+    angenommen = []
+    for k in range(len(bereit), 0, -1):
+        if gestoppt(): break
+        kand = bereit[:k]; ok_b, gr = integration_aufbauen(I, [a["zweig"] for a in kand], P)
+        if not ok_b: P(f"Integration {k} Zweig(e): {gr}"); continue
+        rc_k, tk = kurzkette_job(f"auto-kurzkette-{lauf}-k{k}", I["iw"], objekt, P, cwd=I["iw"])
+        ok, g = merge_tor((True, []), kurzkette_urteil(tk), konv=None)   # Konvergenz: Urteil im naechsten vollen Lauf (Kurzkette ohne Finder)
+        if ok: angenommen = kand; break
+        P(f"Kurzkette fuer {k} Zweig(e) ({', '.join(a['zweig'] for a in kand)}) nicht gruen: {'; '.join(g)}" + (" - Praefix versuchen" if k > 1 else ""))
+    if bereit and not angenommen and gestoppt():     # STOP mitten in den Gates: nichts gemergt, Zweige bleiben bereit (kein Versuch verbraucht, nicht abgelehnt)
+        L += [_zu_meld(a, ["STOP waehrend der Merge-Phase (Merge-Probe gruen)"], entscheiden=False) for a in bereit]; bereit = []
+    rest = [a for a in bereit if a not in angenommen]
+    grund_rest = "Kurzkette/Integration der Kombination nicht gruen" + (f" (gruen war nur: {', '.join(a['zweig'] for a in angenommen)})" if angenommen else "")
+    zurueck += [(a, grund_rest, True) for a in rest]
+    if angenommen:
+        if sh(["git", "status", "--porcelain", "tools"], cwd=R0)[1].strip():
+            zurueck += [(a, "main hat uncommittete tools-Aenderungen - Merge verschoben", False) for a in angenommen]; angenommen = []
+    if angenommen:
+        # 05.12.2026 (Fall auto-1204j-1): lokale Aenderungen an erzeugten Dateien verwirft MB.mergen (Logzeile), an anderen Dateien des Merges = nicht mergen
+        ok_m, out = MB.mergen(R0, I["iz"], log=P)
+        if not ok_m: zurueck += [(a, f"Merge nach main: {out[:200]}", True) for a in angenommen]; angenommen = []
+        else:
+            sh(["git", "push", "-q", "origin", "main"], cwd=R0, deckel=300)
+            for a in angenommen: G.append(_zu_meld(a, [], entscheiden=False))
+            P(f"Zweige nach main gemergt + gepusht (Schnelltest in der Probe + Kurzkette gruen): {', '.join(a['zweig'] for a in angenommen)}")
+    for a, grund, zaehlt in zurueck:
+        v = a.get("versuche", 0) + (1 if zaehlt else 0)
+        if zaehlt and v >= PROBE_VERSUCHE_MAX: L.append(_zu_meld(a, [grund, f"{v} Proben ohne Erfolg"])); P(f"Zweig {a['zweig']} liegt: {grund}")
+        else: a["versuche"] = v; pool.queue.append(dict(a=a, versuche=v)); P(f"Zweig {a['zweig']} zurueckgestellt (Probe {v}/{PROBE_VERSUCHE_MAX}): {grund}")
+    for m in G + L:                       # Aufraeumen nur fuer ENTSCHIEDENE Zweige (gemergt oder abgelehnt); STOP-/Worktree-Fehler-Zweige bleiben unberuehrt
+        if m["entscheiden"] or not m["gruende"]: aufraeumen_nach_merge(m["zweig"], not m["gruende"], m["gruende"], [m["a"]["wt"]], P)
+    if I: worktree_entfernen(I["iw"], P)
+    return ([{k: v for k, v in m.items() if k != "a"} for m in G], [{k: v for k, v in m.items() if k != "a"} for m in L])
 
 
 def stand_offen(text):
@@ -397,11 +518,15 @@ def kurzkette_job(name, repo, objekt, P, cwd=R0):
     return job(f"{name}-n", cmd, 6000, 2500, cwd=cwd, deckel=DECKEL["kurzkette"])
 
 
-def naechster_lauf(objekt, n, P):
-    """Kurzkette auf main (Pflicht), dann voller Lauf. -> Logpfad oder None. Duldungen werden NIE gesetzt: sperrt etwas, wartet die Schleife auf den Nutzer."""
-    rc, tk = kurzkette_job(f"auto-kurzkette-main-{n}", R0, objekt, P)
-    ok, g = kurzkette_urteil(tk)
-    if not ok: P(f"naechster Lauf wartet auf Nutzer: Kurzkette main {g}"); return None
+def kurzkette_gruen(repo):
+    """Gibt es eine GRUENE Kurzkette zum HEAD von repo? (kurzkette.py sperre: Ergebnis zum Commit oder zum juengsten Vorfahren, nach dem nur Doku kam.) -> (bool, Text)."""
+    rc, out = sh(["python3", "-I", os.path.join(R0, "tools", "kurzkette.py"), "sperre", repo], deckel=120)
+    z = [l for l in out.splitlines() if l.startswith("KURZKETTE") or l.startswith("RUECKSCHRITT")]
+    return (rc == 0 and bool(z) and z[-1].startswith("KURZKETTE gruen")), (z[-1] if z else out.strip()[-200:])[:240]
+
+
+def kette_starten(objekt, n, P):
+    """Voller Kettenlauf als Job auf main (Warteschlange: genau EINE Kette; job_start prueft Kurzketten-Sperre/Codestand selbst). -> Logpfad oder None."""
     name = f"kette-{objekt.split('-')[0]}-auto{time.strftime('%m%d%H%M')}"; log = os.path.join(JOBLOGS, f"{name}.log")
     py = "/media/oem/scan/venv-seg/bin/python"; gk = "tools/gesamtkette.py"   # eigene Befehlszeile enthaelt das Wort nicht (Falle kette_laeuft/pgrep)
     env = dict(os.environ, JOB_RAM_MB="11000", JOB_GPU_MB="6500")
@@ -411,21 +536,90 @@ def naechster_lauf(objekt, n, P):
     P(f"naechster Lauf gestartet: {name}"); return log
 
 
+def naechster_lauf(objekt, n, P):
+    """Naechste Kette SOFORT (Ueberlappung 05.12.): Kurzkette auf main nur, wenn zum aktuellen main-Commit noch keine gruene existiert (nach gruenem Gate + Fast-Forward-
+    Merge oder ohne Merge ist sie da -> wiederverwendet), dann voller Lauf. -> Logpfad oder None. Duldungen werden NIE gesetzt: sperrt etwas, wartet die Schleife auf den Nutzer."""
+    ok, t = kurzkette_gruen(R0)
+    if ok: P(f"Kurzkette zum aktuellen main-Commit schon gruen - wiederverwendet ({t[:140]})")
+    else:
+        rc, tk = kurzkette_job(f"auto-kurzkette-main-{n}-{time.strftime('%m%d%H%M')}", R0, objekt, P)
+        ok, g = kurzkette_urteil(tk)
+        if not ok: P(f"naechster Lauf wartet auf Nutzer: Kurzkette main {g}"); return None
+    return kette_starten(objekt, n, P)
+
+
+def pool_beenden(pool, P, runden):
+    """Ende der Schleife (STOP, Sperre, Fehler): laufende Agenten beenden (ihr Zweig bleibt, nichts wird gemergt), uebrige Zweige laut melden. Konsistenz: kein halber Merge."""
+    for a in list(pool.laufend):
+        try: a["proc"].terminate()
+        except Exception: pass
+        P(f"Agent {a['zweig']} beendet (Schleife endet) - Zweig bleibt, nicht gemergt"); pool.laufend.remove(a)
+        if runden: runden[-1]["liegen"].append(dict(zweig=a["zweig"], klasse=a["klasse"], aus_lauf=a.get("aus_lauf"), gruende=["Schleife endete waehrend der Agent arbeitete"], entscheiden=False))
+    rest = [q["a"] for q in pool.queue] + (pool.int["bereit"] if pool.int else [])
+    for a in rest:
+        P(f"Zweig {a['zweig']} nicht gemergt (Schleife endet) - bleibt liegen")
+        if runden: runden[-1]["liegen"].append(dict(zweig=a["zweig"], klasse=a["klasse"], aus_lauf=a.get("aus_lauf"), gruende=["Schleife endete vor dem Merge"], entscheiden=False))
+    if pool.int: P(f"Integrationskopie bleibt bestehen: {pool.int['iw']} (sauber entfernen: git worktree remove, ohne --force)")
+
+
+def schleife(log, objekt, P, max_laeufe=0, trocken=False, runden=None, abw_json=None, tag=None):
+    """Die Ueberlappungs-Schleife (siehe Kopfkommentar). log = Log der LAUFENDEN/zuletzt gestarteten Kette. -> runden (Liste E je Kette)."""
+    runden = runden if runden is not None else []; pool = Pool(objekt); n = -1
+    try:
+        while True:
+            n += 1
+            if max_laeufe and n >= max_laeufe: break
+            if gestoppt(): P("STOP-Datei - Schleife endet"); break
+            if not trocken and ueberwache(pool, log, P) is None:           # Schritt 1: Agenten/Probe waehrend die Kette laeuft, R0 unberuehrt
+                P(f"STOP/Zeitdeckel beim Warten auf {log} - kein Merge, keine neue Kette"); runden.append(dict(lauf=laufname(log), log=log, agenten=[], gemergt=[], liegen=[], ende="warten")); break
+            E, wahl, rest = auswerten(log, objekt, P, trocken, abw_json, ausser=pool.in_arbeit()); runden.append(E)
+            if E.get("ende"): break
+            if trocken: plan_agenten(wahl, objekt, E, P, True); break
+            gm, lg = merge_phase(pool, objekt, E["lauf"], P)               # Schritt 4: Kette ist zu Ende, jetzt darf main sich aendern
+            E["gemergt"] += gm; E["liegen"] += lg
+            if tag: bericht(tag, runden, objekt)
+            if (max_laeufe and n + 1 >= max_laeufe) or gestoppt(): P("STOP-Datei bzw. Laufzahl erreicht - keine weitere Kette" if gestoppt() else "Laufzahl erreicht - keine weitere Kette"); break
+            nxt = naechster_lauf(objekt, n, P)                              # Schritt 5: SOFORT (Kurzkette nur wenn keine gruene zum Commit)
+            if not nxt: break
+            name = os.path.basename(nxt)[:-4] if nxt.endswith(".log") else os.path.basename(nxt); E["naechste_kette"] = name
+            for g in gm: g["vor_kette"] = name
+            P(f"MERGE-BUCH: vor Kette {name} gemergt: " + (", ".join(f"{g['zweig']} (aus Lauf {g.get('aus_lauf')})" for g in gm) or "nichts")
+              + f" | abgelehnt/zurueckgestellt: {', '.join(l_['zweig'] for l_ in lg) or 'nichts'} | Fixes erstmals in dieser Kette (Versatz 1 Lauf)")
+            if pool.wartend: P(f"{len(pool.wartend)} Auftraege aus der Vorrunde nicht gestartet (verfallen mit dem Lauf): {', '.join(a['zweig'] for a in pool.wartend)}")
+            pool.wartend = [] if gestoppt() else plan_agenten(wahl, objekt, E, P)   # Schritt 6: Agenten fuer N arbeiten WAEHREND N+1
+            agenten_fuellen(pool, P)
+            if tag: bericht(tag, runden, objekt)
+            log = nxt
+    except Exception as e:
+        import traceback
+        P(f"SCHLEIFE ABGESTUERZT ({type(e).__name__}: {str(e)[:200]}) - Schleife endet, nichts halb gemergt; " + traceback.format_exc().strip().splitlines()[-3:][0][:200])
+        if runden: runden[-1]["ende"] = "absturz"
+    finally:
+        pool_beenden(pool, P, runden)
+        if tag: bericht(tag, runden, objekt)
+    return runden
+
+
 def bericht(tag, runden, objekt="schwabentor-1122"):
     p = os.path.join(AUS, f"bericht_{tag}.md"); z = [f"# Auto-Schleife {tag}", "", "## Fehlerliste zuerst"]
     for k, E in enumerate(runden):
         kv = E.get("konvergenz") or {}
         if kv.get("ok") is False:
             vor = [g["zweig"] for g in (runden[k - 1].get("gemergt", []) if k else [])]
-            z.append(f"- Lauf {E['lauf']}: {kv.get('text')} - gemergt in der Vorrunde: {', '.join(vor) or 'nichts (Ursache ausserhalb der Schleife)'}")
+            z.append(f"- Lauf {E['lauf']}: {kv.get('text')} - vor DIESER Kette gemergt (Fix erstmals in diesem Lauf, Versatz 1 Lauf): {', '.join(vor) or 'nichts (Ursache ausserhalb der Schleife)'}")
         if kv.get("ok") is None and kv.get("text"): z.append(f"- Lauf {E['lauf']}: Konvergenz ohne Urteil: {kv['text']}")
         if kv.get("erschoepft"): z.append(f"- Lauf {E['lauf']}: Flecken-Pakete erschoepft (2 Laeufe mit Agent, Fleck bleibt -> Methode wechseln/Nutzer): {', '.join(kv['erschoepft'])}")
         for l in E.get("liegen", []): z.append(f"- Lauf {E['lauf']}: Zweig {l['zweig']} ({l['klasse']}) NICHT gemergt: {'; '.join(l['gruende'])}")
         if E.get("ende"): z.append(f"- Lauf {E.get('lauf')}: Runde endete bei '{E['ende']}'")
-    z += ["", "## Gemergt (Konvergenz prueft der naechste volle Lauf)"] + [f"- {g['zweig']} ({g['klasse']})" for E in runden for g in E.get("gemergt", [])]
+    z += ["", "## Gemergt (Konvergenz prueft die ERSTE Kette, die den Zweig enthaelt)"] + [f"- {g['zweig']} ({g['klasse']}) aus Lauf {g.get('aus_lauf', '?')}, gemergt vor Kette {g.get('vor_kette', '?')}"
+                                                                                      for E in runden for g in E.get("gemergt", [])]
+    z += ["", "## Merge-Buch (welche Zweige in welcher Kette stecken; Agenten arbeiten WAEHREND der Folgekette, gemergt wird nach deren Ende)"]
+    for k, E in enumerate(runden):
+        drin = [g["zweig"] for g in (runden[k - 1].get("gemergt", []) if k else [])]
+        z.append(f"- Kette {E['lauf']} enthaelt neu: {', '.join(drin) or 'nichts'}; danach gemergt vor Kette {E.get('naechste_kette', '-')}: {', '.join(g['zweig'] for g in E.get('gemergt', [])) or 'nichts'}")
     z += ["", "## Konvergenzverlauf (Abweichungsfinder, Summe Schwere; tools/abweichung_bilanz.py)", AB.verlauf_text(objekt)]
     z += ["", "## Laeufe"] + [f"- {E['lauf']} rc={E.get('rc')} Log {E['log']}, Auswertung {AUS}/laeufe/{E['lauf']}/auswertung.md, Agenten: "
-                              f"{', '.join(f'{a_['quelle']}:{a_['klasse']}' for a_ in E.get('agenten', [])) or '-'}" for E in runden]
+                              f"{', '.join(a_['quelle'] + ':' + str(a_['klasse']) + ('' if a_.get('gestartet', True) else ' (nicht gestartet)') for a_ in E.get('agenten', [])) or '-'}" for E in runden]
     open(p, "w").write("\n".join(z) + "\n"); return p
 
 
@@ -436,16 +630,8 @@ def main(argv=None):
     os.makedirs(AUS, exist_ok=True)
     if a.modus == "stop": open(stop_pfad(), "w").write(time.strftime("%Y-%m-%d %H:%M:%S")); print("STOP gesetzt:", stop_pfad()); return 0
     if not a.log: print("--log <kettenlog> fehlt"); return 2
-    tag = time.strftime("%Y%m%d_%H%M"); P = Prot(tag); runden = []; log = a.log
-    n = -1
-    while True:
-        n += 1
-        if a.max_laeufe and n >= a.max_laeufe: break
-        if gestoppt(): P("STOP-Datei - Schleife endet"); break
-        E = runde(log, a.objekt, P, trocken=a.trocken); runden.append(E); bericht(tag, runden, a.objekt)
-        if E.get("ende") or a.trocken or gestoppt() or (a.max_laeufe and n + 1 >= a.max_laeufe): break
-        log = naechster_lauf(a.objekt, n, P)
-        if not log: break
+    tag = time.strftime("%Y%m%d_%H%M"); P = Prot(tag)
+    runden = schleife(a.log, a.objekt, P, a.max_laeufe, a.trocken, tag=tag)
     print("BERICHT:", bericht(tag, runden, a.objekt)); return 0
 
 
