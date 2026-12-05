@@ -5,12 +5,23 @@ Verwandt: (wiederverwendet, nicht dupliziert) tools/abweichungsfinder.py (Flecke
 tools/ebenen_schleife.py (Flecken 'Form fehlt' als Arbeitsliste, Schluessel gerundet, nie zweimal derselbe verworfene Fleck), tools/auto_schleife.py
 (Abnehmer: Pakete sind dort die ERSTE Quelle der Agentenauftraege). Nur Standardbibliothek (laeuft unter python3 -I wie auto_schleife).
 
-1 BILANZ (Konvergenz-Messgroesse) je Lauf: Summe Schwere aller Flecken (ohne 'ungeprueft', die tragen Schwere 0 und sind Messluecken, kein Formfehler),
-  Anzahl + Schwere je Art und je Seite, Anzahl ungepruefter Elemente, gemessene Fotos. Die Schwere des Finders ist schon je Fleck auf die Quote
-  (Fotos mit Fleck / Fotos, die die Stelle sehen) normiert -> die Summe haengt nicht an der absoluten Fotozahl. Vergleichbar sind zwei Laeufe nur bei
-  gleichen Finder-Konstanten (sonst misst ein anderes Lineal) - dann Urteil None statt Zahl.
-  Urteil 'schlechter' = Summe Schwere steigt (Toleranz 0). ANNAHME: Toleranz 0, weil das Wiederholrauschen des Finders (gleiches STL zweimal) noch nicht
-  gemessen ist; jeder Anstieg wird gemeldet, und die Zerlegung (neu/verschwunden/gleich) zeigt, ob es echte neue Flecken sind.
+1 BILANZ (Konvergenz-Messgroesse) je Lauf: Summe Schwere aller Flecken, Anzahl + Schwere je Art und je Seite, ungepruefte Elemente, gemessene Fotos.
+  Die Schwere des Finders ist je Fleck auf die Quote normiert -> haengt nicht an der absoluten Fotozahl, wohl aber am Fotosatz (ungepaart).
+  (05.12. abends, Methoden-Review Punkt 2, Nullkontrolle tools/abweichung_rauschen.py) EHRLICHES MASS:
+  a) STRAFE 'ungeprueft': summe_bewertet = summe_schwere + Strafe je ungepruefte Element. Herleitung: Weglassen darf die Summe nie senken. Ein Element,
+     das im Vorlauf gemessen war und jetzt ungeprueft ist, kostet mindestens seine Vorlauf-Schwere (Summe seiner Flecken laut Abdeckungskarte);
+     mindestens aber die groesste Element- bzw. Einzelfleck-Schwere des Laufs (ein ungemessenes Teil ist nie billiger als das schlechteste gemessene).
+  b) FESTER FOTOSATZ + STETIGER RESTWERT (abweichungen.json rest_je_foto: Kanten-Chamfer beidseitig + Silhouetten-XOR je Foto, ohne MIN_QUOTE/MIN_FLECK,
+     Kappe KAPPE_M): Satz = Fotos mit Restwert im ersten Lauf der Epoche (gleiches SfM, gleicher Finder), danach NICHT geaendert. Verglichen werden nur
+     Satzfotos, GEPAART je Foto. Fehlt ein Satzfoto (nicht gerendert/nicht lesbar), steht es LAUT in 'satz_fehlt' und zaehlt mit Strafe = rest_kappe_m
+     (obere Schranke des Restwerts: Weglassen ist nie besser als jede Messung). Vom Kamera-Tor verworfene Fotos behalten ihren Restwert (zaehlen mit).
+  c) BRUCH: aendert sich die SfM-Kamera eines Satzfotos (kam_hash), ist der Lauf nicht vergleichbar -> Urteil None 'BRUCH (neues SfM)', neue Epoche.
+  d) MESSGERAET: finder_version (Quelltext-Hash) in jedem Verlaufseintrag. Wechsel -> Urteil None 'MESSGERAET GEAENDERT a -> b' im Verlauf, neue
+     Epoche; ODER der Vorlauf wird mit dem neuen Finder nachgemessen (fortschreiben --vorlauf_json, gleiche finder_version) und dient als Bezug.
+  e) URTEIL besser/schlechter/gleich nur ausserhalb des Rauschbands (tools/abweichung_rauschen.json): Schwere bewertet (ungepaart) gegen
+     band.summe_schwere, Restwert (gepaart) gegen band.rest_mittel_m. 'schlechter', wenn eine schlechter ist; 'besser', wenn eine besser und keine
+     schlechter. Ohne Rauschband-Datei Band 0 + Warnung im Text (nie still). Restwert zusaetzlich Vorzeichentest ueber die Satzfotos (P_VORZEICHEN):
+     der Restwert ist deterministisch (Nullkontrolle Delta 0), ungerichtete Kleinaenderung ueber alle Fotos ist Rauschen, nicht Fortschritt.
 2 ABGLEICH Vorlauf -> Lauf je Fleck (gleiche Art): Kandidat, wenn 3D-Abstand der Mitten <= BUENDEL_M (Finder-eigene Definition 'derselbe Befund' ueber
   Fotos) ODER beide Mitten gegenseitig im Kasten des anderen liegen (+ Voxelrand BUENDEL_M/2 = Aufloesung der Finder-Mitte; grosse Flecken wandern
   mit ihrer Form). Paarung gierig nach Abstand, 1:1. -> gleich / neu / verschwunden; jeder Fleck traegt eine SPUR-id (Lauf#id der ersten Sichtung).
@@ -25,11 +36,14 @@ Verlauf (fortgeschrieben, idempotent je Lauf): <AUS>/abweichung_verlauf/<objekt>
 Aufruf:  abweichung_bilanz.py fortschreiben --objekt schwabentor-1122 --lauf 1204j [--json modelle/<obj>/audit/abweichungen.json] [--top 5]
          abweichung_bilanz.py zeigen --objekt schwabentor-1122
 rc 0 = fortgeschrieben/gezeigt, 2 = keine abweichungen.json bzw. --lauf fehlt.
+         abweichung_bilanz.py fortschreiben ... --vorlauf_json NACHGEMESSEN.json   (Messgeraet geaendert: Vorlauf mit neuem Finder als Bezug)
 Test: tools/test_abweichung_bilanz.py (Attrappen, < 2 s)."""
 import os, sys, json, math, time, hashlib, argparse
 
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T)
 AUS = os.environ.get("AUTO_SCHLEIFE_AUS", "/media/oem/scan/rc-park_daten/auto_schleife")
+RAUSCHEN = os.path.join(T, "abweichung_rauschen.json")   # Rauschband der Nullkontrolle (tools/abweichung_rauschen.py)
+P_VORZEICHEN = 0.05          # B Restwert-Urteil nur, wenn die Fotos gerichtet besser/schlechter werden (Vorzeichentest, Konvention 5 %)
 VERSUCHE_MAX = 2             # Memory feedback-vollautomatisch: 2 flache Laeufe = Methode wechseln
 FAMILIE = {"fehlt_kante": "fehlt", "fehlt_umriss": "fehlt", "zuviel_kante": "zuviel", "zuviel_umriss": "zuviel", "versetzt": "versetzt"}
 
@@ -50,14 +64,72 @@ def flecken(d):
     return [b for b in d.get("befunde", []) if b.get("art") != "ungeprueft" and b.get("mitte")]
 
 
-def bilanz(d):
+def element_schwere(d):
+    """-> (Element -> Summe Schwere seiner Flecken laut Abdeckungskarte, Menge der ungeprueften Elemente)."""
+    sch = {b.get("id"): float(b.get("schwere") or 0) for b in flecken(d)}
+    es = {e.get("element"): round(sum(sch.get(i, 0.0) for i in e.get("befunde") or []), 3) for e in d.get("abdeckung") or []}
+    return es, {b.get("element") for b in d.get("befunde", []) if b.get("art") == "ungeprueft" and b.get("element")}
+
+
+def strafe_ungeprueft(d, vor_elemente=None):
+    """Strafe je ungepruefte Element (Herleitung im Kopf, a). vor_elemente = Element-Schwere des Vorlaufs. -> (summe, je_element)."""
+    es, ung = element_schwere(d); vor = vor_elemente or {}
+    s_max = max([float(b.get("schwere") or 0) for b in flecken(d)] + [v for k, v in es.items() if k not in ung] + [0.0])
+    je = {e: round(max(float(vor.get(e) or 0.0), s_max), 3) for e in sorted(ung)}
+    return round(sum(je.values()), 3), je
+
+
+def finder_version(d):
+    """Messgeraet-Kennung; alte Finder-Dateien ohne finder_version -> 'alt-<Hash der Konstanten>' (vergleichbar nur untereinander)."""
+    return d.get("finder_version") or "alt-" + hashlib.sha1(json.dumps(d.get("konstanten") or {}, sort_keys=True).encode()).hexdigest()[:8]
+
+
+def bilanz(d, vor_elemente=None):
     F = flecken(d); je_art, je_seite = {}, {}
     for b in F:
         for k, D in ((b["art"], je_art), (b.get("seite") or "?", je_seite)):
             e = D.setdefault(k, dict(n=0, schwere=0.0)); e["n"] += 1; e["schwere"] = round(e["schwere"] + float(b.get("schwere") or 0), 3)
-    return dict(summe_schwere=round(sum(float(b.get("schwere") or 0) for b in F), 3), n_flecken=len(F), je_art=je_art, je_seite=je_seite,
-                ungeprueft=sum(1 for b in d.get("befunde", []) if b.get("art") == "ungeprueft"),
-                fotos_gemessen=d.get("fotos_gemessen"), konstanten=d.get("konstanten") or {})
+    ss = round(sum(float(b.get("schwere") or 0) for b in F), 3); st, st_je = strafe_ungeprueft(d, vor_elemente); rj = d.get("rest_je_foto") or {}
+    return dict(summe_schwere=ss, strafe_ungeprueft=st, strafe_je_element=st_je, summe_bewertet=round(ss + st, 3), n_flecken=len(F), je_art=je_art,
+                je_seite=je_seite, ungeprueft=sum(1 for b in d.get("befunde", []) if b.get("art") == "ungeprueft"),
+                fotos_gemessen=d.get("fotos_gemessen"), konstanten=d.get("konstanten") or {}, finder_version=finder_version(d),
+                rest_je_foto={k: v.get("rest_m") for k, v in rj.items()} or None, kam_hash={k: v.get("kam_hash") for k, v in rj.items()} or None,
+                rest_kappe_m=d.get("rest_kappe_m"), element_schwere=element_schwere(d)[0])
+
+
+def rauschband(pfad=None):
+    """-> (band, hinweis). Ohne Datei: Band 0 + laute Warnung im Urteilstext."""
+    try:
+        R = json.load(open(pfad or RAUSCHEN)); return R["band"], f"Rauschband {R.get('datum')}, Finder {R.get('finder_version')}"
+    except (OSError, ValueError, KeyError):
+        return dict(summe_schwere=0.0, rest_mittel_m=0.0), "KEIN RAUSCHBAND (tools/abweichung_rauschen.py nie gelaufen) - Band 0, jede Aenderung zaehlt"
+
+
+def gepaart(b0, b1, satz):
+    """Restwert je Satzfoto gepaart (fehlend = Kappe). -> dict(n, d_mittel, fehlt, bruch, besser_n, schlechter_n) oder None (kein Restwert/Satz)."""
+    r0, r1 = b0.get("rest_je_foto"), b1.get("rest_je_foto")
+    if not r0 or not r1 or not satz: return None
+    kap = float(b1.get("rest_kappe_m") or b0.get("rest_kappe_m") or 4.0)
+    h0, h1 = b0.get("kam_hash") or {}, b1.get("kam_hash") or {}
+    bruch = sorted(k for k in satz if h0.get(k) and h1.get(k) and h0[k] != h1[k])
+    d = [(kap if r1.get(k) is None else r1[k]) - (kap if r0.get(k) is None else r0[k]) for k in satz]
+    nb, ns = sum(1 for x in d if x < -1e-6), sum(1 for x in d if x > 1e-6)
+    return dict(n=len(satz), d_mittel=round(sum(d) / len(d), 5), fehlt=sorted(k for k in satz if r1.get(k) is None), bruch=bruch, kappe=kap,
+                besser_n=nb, schlechter_n=ns, p_vorzeichen=round(vorzeichen_p(nb, ns), 4))
+
+
+def _stufe(delta, band):
+    return "gleich" if abs(delta) <= band else ("besser" if delta < 0 else "schlechter")
+
+
+def vorzeichen_p(n_besser, n_schlechter):
+    """Exakter zweiseitiger Vorzeichentest (Binomial p = 1/2) ueber die Fotos mit Aenderung. Der Restwert ist deterministisch (Nullkontrolle: gleiches
+    STL -> Delta 0 je Foto), also ist sein Rauschen nicht die Wiederholung, sondern ungerichtete Kleinaenderung (neu vernetzt, andere Dreiecke) - die
+    verteilt sich ueber die Fotos mit gemischtem Vorzeichen. Echte Aenderung wirkt in den Fotos, die die Stelle sehen, gleichgerichtet."""
+    n = n_besser + n_schlechter
+    if n == 0: return 1.0
+    k = min(n_besser, n_schlechter)
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
 
 
 def _ab(a, b): return math.dist(a, b)
@@ -82,13 +154,38 @@ def abgleich(alt, neu, bm):
     return paare, [j for j in range(len(neu)) if j not in un], [i for i in range(len(alt)) if i not in ua]
 
 
-def konvergenz_urteil(b0, b1):
-    """-> (ok|None, text). None = nicht vergleichbar (anderes Lineal) oder kein Vorlauf."""
-    if not b0: return None, "kein Vorlauf in der Verlaufsdatei"
-    if (b0.get("konstanten") or {}) != (b1.get("konstanten") or {}): return None, "Finder-Konstanten geaendert - nicht vergleichbar"
-    s0, s1 = b0["summe_schwere"], b1["summe_schwere"]
-    t = f"Schwere {s0:.2f} -> {s1:.2f} ({s1 - s0:+.2f}), Flecken {b0['n_flecken']} -> {b1['n_flecken']}"
-    return (s1 <= s0), (t if s1 <= s0 else "KONVERGENZ SCHLECHTER: " + t)
+def urteil(b0, b1, satz=None, band=None):
+    """-> dict(urteil 'besser'|'schlechter'|'gleich'|None, ok, text, grund, schwere, rest, gepaart). None = nicht vergleichbar."""
+    if not b0: return dict(urteil=None, ok=None, text="kein Vorlauf in der Verlaufsdatei", grund="kein_vorlauf")
+    v0, v1 = b0.get("finder_version") or finder_version(b0), b1.get("finder_version") or finder_version(b1)
+    if v0 != v1 or (b0.get("konstanten") or {}) != (b1.get("konstanten") or {}):
+        return dict(urteil=None, ok=None, grund="messgeraet", text=f"MESSGERAET GEAENDERT {v0} -> {v1}: nicht vergleichbar, neue Epoche (oder Vorlauf "
+                    f"nachmessen: abweichungsfinder.py --kameras_wie <vorlauf abweichungen.json> --stl <vorlauf-STL>, dann fortschreiben --vorlauf_json)")
+    hinweis = "Rauschband uebergeben"
+    if band is None: band, hinweis = rauschband()
+    bs, br = float(band.get("summe_schwere") or 0), float(band.get("rest_mittel_m") or 0)
+    s0, s1 = b0.get("summe_bewertet", b0["summe_schwere"]), b1.get("summe_bewertet", b1["summe_schwere"])
+    us = _stufe(s1 - s0, bs)
+    t = f"Schwere bewertet {s0:.2f} -> {s1:.2f} ({s1 - s0:+.2f}, Band +-{bs:.2f}: {us}), Flecken {b0['n_flecken']} -> {b1['n_flecken']}"
+    g = gepaart(b0, b1, satz); ur = None
+    if g:
+        if g["bruch"]: return dict(urteil=None, ok=None, grund="bruch", gepaart=g,
+                                   text=f"BRUCH (neues SfM: {len(g['bruch'])} Satzfotos mit anderer Kamera, z. B. {g['bruch'][:3]}) - nicht vergleichbar, neue Epoche")
+        ur = _stufe(g["d_mittel"], br)
+        if ur != "gleich" and g["p_vorzeichen"] >= P_VORZEICHEN and not g["fehlt"]: ur = "gleich"     # ungerichtet = Rauschen (fehlende Satzfotos zaehlen immer)
+        t += (f" | Rest gepaart {g['n']} Satzfotos {g['d_mittel']:+.4f} m (Band +-{br:.4f}, {g['besser_n']} besser/{g['schlechter_n']} schlechter, "
+              f"Vorzeichen p {g['p_vorzeichen']}: {ur})")
+        if g["fehlt"]: t += f" | SATZFOTO FEHLT {len(g['fehlt'])}: {g['fehlt'][:5]} (Strafe {g['kappe']} m je Foto)"
+    else: t += " | ohne gepaarten Restwert (alter Finder oder kein Satz)"
+    st = [x for x in (us, ur) if x]
+    u = "schlechter" if "schlechter" in st else ("besser" if "besser" in st else "gleich")
+    t = f"{u.upper()}: {t} [{hinweis}]"
+    return dict(urteil=u, ok=(u != "schlechter"), text=("KONVERGENZ SCHLECHTER: " + t) if u == "schlechter" else t, grund="band", schwere=us, rest=ur, gepaart=g)
+
+
+def konvergenz_urteil(b0, b1, satz=None, band=None):
+    """-> (ok|None, text) fuer auto_schleife.merge_tor. ok False nur bei 'schlechter' AUSSERHALB des Rauschbands (statt Toleranz 0)."""
+    U = urteil(b0, b1, satz, band); return U["ok"], U["text"]
 
 
 def _element_je_befund(d):
@@ -168,8 +265,9 @@ def versuch_eintragen(objekt, spuren, lauf):
     json.dump(V, open(p, "w"), indent=1); return V
 
 
-def fortschreiben(objekt, lauf, jpfad=None):
-    """Lauf in den Verlauf eintragen (idempotent je Lauf). -> dict(bilanz, vorlauf, urteil, abgleich, pakete, frisch)."""
+def fortschreiben(objekt, lauf, jpfad=None, vorlauf_json=None, band=None):
+    """Lauf in den Verlauf eintragen (idempotent je Lauf). vorlauf_json = Vorlauf mit DIESEM Finder nachgemessen (Bezug statt Verlaufseintrag).
+    -> dict(bilanz, vorlauf, urteil, abgleich, pakete, frisch)."""
     jpfad = jpfad or os.path.join(R0, "modelle", objekt, "audit", "abweichungen.json")
     if not os.path.isfile(jpfad): return dict(fehler=f"{jpfad} fehlt - kein Abweichungsfinder in diesem Lauf")
     d = json.load(open(jpfad)); bm = buendel_m(d); vd = verlauf_dir(objekt); h = _hash(jpfad)
@@ -184,7 +282,15 @@ def fortschreiben(objekt, lauf, jpfad=None):
     paare, neu_i, weg_i = abgleich(alt, F, bm)
     for i, j, _ in paare: F[j]["spur"] = alt[i].get("spur"); F[j]["laeufe"] = int(alt[i].get("laeufe") or 1) + 1
     for j in neu_i: F[j]["spur"] = f"{lauf}#{F[j].get('id')}"; F[j]["laeufe"] = 1
-    B = bilanz(d); ok, txt = konvergenz_urteil(vor["bilanz"] if vor else None, B)
+    b0 = vor["bilanz"] if vor else None; nach = None
+    if vorlauf_json:                                                                       # Vorlauf mit neuem Finder nachgemessen (gleiches Lineal)
+        b0 = bilanz(json.load(open(vorlauf_json)), (b0 or {}).get("element_schwere")); nach = os.path.abspath(vorlauf_json)
+    B = bilanz(d, (b0 or {}).get("element_schwere"))
+    # FESTER FOTOSATZ der Epoche: vom Vorlauf geerbt; beim Nachmessen = Fotos mit Restwert im nachgemessenen Vorlauf; neue Epoche = Fotos dieses Laufs
+    satz = (sorted(k for k, v in (b0.get("rest_je_foto") or {}).items() if v is not None) if nach else (vor or {}).get("fotosatz"))
+    U = urteil(b0, B, satz, band)
+    if U["urteil"] is None or not satz: satz = sorted(k for k, v in (B.get("rest_je_foto") or {}).items() if v is not None) or None
+    ok, txt = U["ok"], U["text"]
     ab = dict(gleich=len(paare), neu=len(neu_i), verschwunden=len(weg_i),
               schwere_neu=round(sum(float(F[j].get("schwere") or 0) for j in neu_i), 3),
               schwere_verschwunden=round(sum(float(alt[i].get("schwere") or 0) for i in weg_i), 3),
@@ -193,6 +299,8 @@ def fortschreiben(objekt, lauf, jpfad=None):
               verschwunden_spuren=[alt[i].get("spur") for i in weg_i])
     P = pakete(F, bm, _element_je_befund(d), versuche_laden(objekt))
     E = dict(lauf=lauf, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle=jpfad, hash=h, frisch=frisch, vorlauf=vor["lauf"] if vor else None,
+             finder_version=B["finder_version"], fotosatz=satz, vorlauf_nachgemessen=nach, konvergenz_urteil=U["urteil"], urteil_grund=U.get("grund"),
+             messgeraet_geaendert=(U.get("grund") == "messgeraet"), satz_fehlt=(U.get("gepaart") or {}).get("fehlt") or [],
              bilanz=B, konvergenz_ok=ok, konvergenz=txt, abgleich=ab, pakete_n=len(P), pakete_aktiv=sum(1 for p in P if not p["erschoepft"]))
     json.dump(dict(lauf=lauf, flecken=F, pakete=P), open(os.path.join(vd, f"{lauf}.json"), "w"), indent=1)
     if i0 is None: V.append(E)
@@ -207,7 +315,7 @@ def verlauf_text(objekt, n=10):
     z = []
     for e in _laden_verlauf(verlauf_dir(objekt))[-n:]:
         b, a = e["bilanz"], e["abgleich"]
-        z.append(f"- {e['lauf']}: Schwere {b['summe_schwere']:.2f}, Flecken {b['n_flecken']} ({', '.join(f'{k} {v['n']}' for k, v in sorted(b['je_art'].items()))}), "
+        z.append(f"- {e['lauf']}: Schwere {b['summe_schwere']:.2f} (bewertet {b.get('summe_bewertet', b['summe_schwere']):.2f}, Finder {e.get('finder_version') or '?'}), Flecken {b['n_flecken']} ({', '.join(f'{k} {v['n']}' for k, v in sorted(b['je_art'].items()))}), "
                  f"ungeprueft {b['ungeprueft']} | gegen {e.get('vorlauf') or '-'}: gleich {a['gleich']}, neu {a['neu']} (S {a['schwere_neu']}), "
                  f"verschwunden {a['verschwunden']} (S {a['schwere_verschwunden']}) | {e['konvergenz']}" + ("" if e.get("frisch", True) else " | NICHT FRISCH (gleiche Datei wie Vorlauf)"))
     return "\n".join(z) or "- (noch kein Lauf im Verlauf)"
@@ -221,13 +329,14 @@ def paket_text(p):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["fortschreiben", "zeigen"]); ap.add_argument("--objekt", default="schwabentor-1122")
-    ap.add_argument("--lauf"); ap.add_argument("--json"); ap.add_argument("--top", type=int, default=5); a = ap.parse_args(argv)
+    ap.add_argument("--lauf"); ap.add_argument("--json"); ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--vorlauf_json", help="Vorlauf mit dem NEUEN Finder nachgemessen (Messgeraet geaendert): Bezug statt Verlaufseintrag"); a = ap.parse_args(argv)
     if a.modus == "zeigen": print(verlauf_text(a.objekt, 50)); return 0
     if not a.lauf: print("--lauf fehlt"); return 2
-    E = fortschreiben(a.objekt, a.lauf, a.json)
+    E = fortschreiben(a.objekt, a.lauf, a.json, a.vorlauf_json)
     if E.get("fehler"): print("FEHLER", E["fehler"]); return 2
     b = E["bilanz"]
-    print(f"BILANZ {a.lauf}: Schwere {b['summe_schwere']}, Flecken {b['n_flecken']}, ungeprueft {b['ungeprueft']}, Fotos {b['fotos_gemessen']}")
+    print(f"BILANZ {a.lauf}: Schwere {b['summe_schwere']} + Strafe ungeprueft {b['strafe_ungeprueft']} = {b['summe_bewertet']}, Finder {b['finder_version']}, Flecken {b['n_flecken']}, ungeprueft {b['ungeprueft']}, Fotos {b['fotos_gemessen']}")
     print("  je Art:  " + ", ".join(f"{k} {v['n']} (S {v['schwere']})" for k, v in sorted(b["je_art"].items())))
     print("  je Seite: " + ", ".join(f"{k} {v['n']} (S {v['schwere']})" for k, v in sorted(b["je_seite"].items())))
     print(f"ABGLEICH gegen {E['vorlauf']}: {E['abgleich']['gleich']} gleich, {E['abgleich']['neu']} neu, {E['abgleich']['verschwunden']} verschwunden | {E['konvergenz']}")
