@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026,
 Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der Abweichungsfinder ist der Motor der Schleife").
-Verwandt (wiederverwendet, nicht dupliziert): tools/abweichungsfinder.py (Flecken, Konstanten BUENDEL_M, Abdeckungskarte Element -> Befund-ids),
+Verwandt: (wiederverwendet, nicht dupliziert) tools/abweichungsfinder.py (Flecken, Konstanten BUENDEL_M, Abdeckungskarte Element -> Befund-ids),
 tools/ebenen_schleife.py (Flecken 'Form fehlt' als Arbeitsliste, Schluessel gerundet, nie zweimal derselbe verworfene Fleck), tools/auto_schleife.py
 (Abnehmer: Pakete sind dort die ERSTE Quelle der Agentenauftraege). Nur Standardbibliothek (laeuft unter python3 -I wie auto_schleife).
 
@@ -30,7 +30,6 @@ import os, sys, json, math, time, hashlib, argparse
 
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T)
 AUS = os.environ.get("AUTO_SCHLEIFE_AUS", "/media/oem/scan/rc-park_daten/auto_schleife")
-BUENDEL_M_STD = 0.8          # nur Rueckfall, wenn abweichungen.json keine 'konstanten' traegt (Wert = abweichungsfinder.BUENDEL_M)
 VERSUCHE_MAX = 2             # Memory feedback-vollautomatisch: 2 flache Laeufe = Methode wechseln
 FAMILIE = {"fehlt_kante": "fehlt", "fehlt_umriss": "fehlt", "zuviel_kante": "zuviel", "zuviel_umriss": "zuviel", "versetzt": "versetzt"}
 
@@ -40,7 +39,10 @@ def verlauf_dir(objekt):
 
 
 def buendel_m(d):
-    return float((d.get("konstanten") or {}).get("BUENDEL_M") or BUENDEL_M_STD)
+    """Identitaetsradius des Finders aus der Datei selbst (kein eigener Wert: ein anderes Lineal waere ein freier Faktor)."""
+    v = (d.get("konstanten") or {}).get("BUENDEL_M")
+    if not v: raise ValueError("abweichungen.json ohne konstanten.BUENDEL_M (Finder zu alt) - kein Abgleich moeglich")
+    return float(v)
 
 
 def flecken(d):

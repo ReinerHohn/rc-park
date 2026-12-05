@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_abweichung_bilanz.py - Konvergenz-Messgroesse, Fleck-Abgleich ueber Laeufe, Paketbildung, erschoepfte Pakete von tools/abweichung_bilanz.py
 (05.12.2026, Methode "Abweichungsfinder ist der Motor der Schleife"). Attrappen-abweichungen.json, keine Kette. < 2 s. Python: Standardbibliothek."""
-import os, sys, json, tempfile, importlib
+import os, sys, json, importlib
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 F = 0
 def pruef(ok, t):
@@ -10,7 +10,7 @@ def pruef(ok, t):
     if not ok: F += 1
 
 import pfade
-tmp = pfade.temp_ordner("test_abweichung_bilanz") if hasattr(pfade, "temp_ordner") else tempfile.mkdtemp()
+tmp = pfade.temp_ordner("test_abweichung_bilanz")
 os.environ["AUTO_SCHLEIFE_AUS"] = os.path.join(tmp, "aus")
 try: import abweichung_bilanz as AB
 except ImportError as e: print(f"FEHLER abweichung_bilanz fehlt: {e}"); print("test_abweichung_bilanz: 1 Fehler"); sys.exit(1)
@@ -69,6 +69,8 @@ pruef(ED["frisch"] is False, "gleiche abweichungen.json wie Vorlauf -> nicht fri
 EC2 = AB.fortschreiben("obj", "L3", pc)
 V = [json.loads(z)["lauf"] for z in open(os.path.join(AB.verlauf_dir("obj"), "verlauf.jsonl"))]
 pruef(V == ["L1", "L2", "L3", "L4"] and EC2["vorlauf"] == "L2" and EC2["konvergenz_ok"] is False, f"Fortschreiben idempotent je Lauf, Platz + Vorlauf bleiben ({V}, Vorlauf {EC2['vorlauf']})")
+try: AB.fortschreiben("obj", "L9", schreibe("ohne.json", B_, konst={})); pruef(False, "ohne Finder-Konstanten: laut abbrechen")
+except ValueError: pruef(True, "ohne Finder-Konstanten: laut abbrechen (kein eigener Radius)")
 pruef(AB.konvergenz_urteil(dict(EB["bilanz"]), dict(EB["bilanz"], konstanten={"BUENDEL_M": 1.0}))[0] is None, "andere Finder-Konstanten -> kein Urteil")
 
 # Erschoepft: Leitspur 2 Laeufe mit Agent -> Paket ruht, steht am Ende
