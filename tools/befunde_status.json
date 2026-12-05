@@ -1027,9 +1027,11 @@
    "objekt": "schwabentor-1122",
    "text": "STAND GEOEFFNET durch Folgelauf: Lauf 1204i ueberschrieb foto_suche/fs_*.jpg (gleicher Name, neuer Inhalt), Stand 183113 (C2) dadurch 'nicht geschlossen' (12 Verweise fest/Fingerabdruck) -> Kurzkette 1204s VERWEIGERT; schon 091442 so (Uebergabe 04.12.). Klasse: erzeugte Bilder unter rc-park_daten werden als 'fest' (Foto) statt Laufausgabe behandelt",
    "erstellt": "2026-12-04T22:42+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Merge schleife-aufraeumen 79c9e68bc: Laufausgaben (mtime>=Laufstart/Datenordner) werden beim Einfrieren kopiert statt Fingerabdruck; test_schleife_aufraeumen rot->gruen; Schleife friert bei VERWEIGERT einmal neu ein",
+   "verlauf": [
+    "2026-12-05T09:46+01:00 offen->gebaut Merge schleife-aufraeumen 79c9e68bc: Laufausgaben (mtime>=Laufstart/Datenordner) werden beim Einfrieren kopiert statt Fingerabdruck; test_schleife_aufraeumen rot->gruen; Schleife friert bei VERWEIGERT einmal neu ein"
+   ]
   },
   {
    "id": "TOR84",
@@ -1062,6 +1064,42 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "GPU-bauplan_traufe_foto",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'bauplan_traufe_foto' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-05T06:57:29 WARNUNG GPU-WACHE: rcpark-kette-schwabentor-auto12050603 stufe=bauplan_traufe_foto werkzeug=traufe_aus_fotos.py rechnet auf 21 CPU-Kernen oh) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-05T06:57+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR88",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "ENDMODELL NEU auto12050603: fenster_f03_z288-310 NICHT BELEGT Praezision 0.485 < 0.5 (4 gute Fotos) - in auto12050327/1204j/1204i nicht rot; main b97c7c362, kein gemischter Codestand",
+   "erstellt": "2026-12-05T07:46+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "kennungen": [
+    "fenster_f03_z288-310"
+   ]
+  },
+  {
+   "id": "TOR89",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "FREIRAUM auto12050603: neue ohne_zone-Flecken an Wand y~9.5 (x-0.6z15.6, x-1.5z17.7, x-4.1z16.7, x-4.7z13.7), dafuer x4.4y17.8z15.9 und x-5.7y20.1z7.2 weg - Flackern oder neues Volumen pruefen",
+   "erstellt": "2026-12-05T07:46+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [],
+   "kennungen": [
+    "ohne_zone@x-4.7y9.5z13.7"
+   ]
   }
  ]
 }
