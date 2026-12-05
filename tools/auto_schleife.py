@@ -268,7 +268,7 @@ def runde(log, objekt, P, trocken=False, abw_json=None):
       f"{', '.join(w['paket']['id'] if w['quelle'] == 'fleck' else w['v'].get('klasse', '?') for w in wahl) or '-'} (max {MAX_AGENTEN}), {len(rest)} warten")
     bw0 = bauweise(objekt); procs = []
     for i, w in enumerate(wahl):
-        zweig = f"auto-{lauf}-{i}"; wt = wt_pfad(f"auto_{lauf}_{i}")
+        zweig = freier_zweig(f"auto-{lauf}-{i}") if not trocken else f"auto-{lauf}-{i}"; wt = wt_pfad(zweig.replace("-", "_"))
         if not trocken:
             rc_w, out = sh(["git", "worktree", "add", "-q", "-b", zweig, wt, "main"], cwd=R0)
             if rc_w: P(f"Worktree {wt} nicht angelegt: {out[:200]}"); continue
@@ -294,9 +294,17 @@ def runde(log, objekt, P, trocken=False, abw_json=None):
     return E
 
 
+def freier_zweig(basis):
+    """05.12. Lauf 1205a: Neustart auf gleichem Lauf -> 'Branch auto-1204j-0 existiert bereits', 0 Agenten. Zweig + Worktree-Pfad nie wiederverwenden."""
+    for s in [""] + [f"-r{k}" for k in range(2, 100)]:
+        z = basis + s
+        if sh(["git", "rev-parse", "--verify", "-q", "refs/heads/" + z], cwd=R0)[0] and not any(os.path.exists(wt_pfad(x)) for x in (z, z.replace("-", "_"))): return z
+    raise ValueError(f"kein freier Zweigname fuer {basis}")
+
+
 def merge_versuch(zweig, lauf, objekt, P):
     """Merge-Tor in eigener Integrations-Arbeitskopie (Datenplatte); nur bei allen Toren gruen nach main."""
-    iz = f"auto-int-{zweig}"; iw = wt_pfad(iz)
+    iz = freier_zweig(f"auto-int-{zweig}"); iw = wt_pfad(iz)
     rc, out = sh(["git", "worktree", "add", "-q", "-b", iz, iw, "main"], cwd=R0)
     if rc: return False, [f"Integrations-Worktree: {out[:200]}"]
     ok_m, out = MB.mergen(iw, zweig, neu_erzeugen=False, log=P)       # 05.12.: erzeugte Indexe = eigene Seite, Logbuecher union (tools/merge_blocker.py)

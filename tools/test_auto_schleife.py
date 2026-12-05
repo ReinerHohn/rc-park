@@ -57,6 +57,13 @@ pruef('"--force"' not in code and '"-f"' not in code and '"pkill"' not in code a
 import re as _re
 pruef(not _re.search(r"--status\W+geduldet|setzen.{0,80}geduldet", code) and "RUECKSCHRITT_GEDULDET" not in code, "Code setzt nie 'geduldet' (keine Duldung ohne Nutzerzitat)")
 
+# 05.12. Lauf 1205a: vorhandener Zweig darf nicht wiederverwendet werden (sonst 0 Agenten)
+import subprocess as _sp
+_vorh = _sp.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=A.R0, capture_output=True, text=True).stdout.strip()
+_fz = A.freier_zweig(_vorh)
+pruef(_fz != _vorh and _fz.startswith(_vorh + "-r"), f"freier_zweig: vorhandener Zweig {_vorh} -> neuer Name {_fz}")
+pruef(A.freier_zweig("auto-gibtsnicht-zz9") == "auto-gibtsnicht-zz9", "freier_zweig: freier Name bleibt unveraendert")
+
 # STOP + Trockenlauf mit Attrappen-Log und Vorschlagsdatei
 log = os.path.join(tmp, "kette-schwabentor-1204z.log"); open(log, "w").write("...\nJOB_ENDE rc=0\n")
 pruef(A.laufname(log) == "1204z" and A.job_ende(log) == 0, f"Laufname/JOB_ENDE ({A.laufname(log)})")
