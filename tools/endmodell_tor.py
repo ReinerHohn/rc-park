@@ -37,6 +37,8 @@ import bestand_tor as BT
 RC_ROT = 5
 RX_BEREICH = re.compile(r"\bz\s*(-?\d+(?:[.,]\d+)?)\s*(?:\.\.|-|bis)\s*(-?\d+(?:[.,]\d+)?)")
 RX_AB = re.compile(r"\bab z\s*(-?\d+(?:[.,]\d+)?)")
+RX_U = re.compile(r"\bu\s*(-?\d+(?:[.,]\d+)?)\s*(?:\.\.|-|bis)\s*(-?\d+(?:[.,]\d+)?)")   # 05.12.2026 (TOR88): 'u 0.93..1.14' im Elementtext
+U_RAND = 0.1     # m um den u-Bereich aus dem Elementtext (Gewaende-/Laibungskante im Bild, Kamerafehler ~1 dm; gleicher Rand wie FENSTER_RAND)
 RX_FASSADE = re.compile(r"\b(f\d\d)\b")
 Z_PAARE = (("z0", "z1"), ("z_unten", "z_oben"), ("umgang_z0", "umgang_z1"), ("eck_z0", "eck_z1"), ("traufe", "hoehe"))
 
@@ -147,6 +149,19 @@ def rund_achsen(T, z0, z1, r, zelle=RUND_ZELLE, bogen_min=RUND_BOGEN_MIN):
     return acc
 
 
+U_FALLBACK = "fassade_ganz"       # Zone = ganzes Wandband (11,8 m am Schwabentor f03), nicht der Teil, den das Element meint - sichtbar im Bericht (u_quelle)
+
+
+def element_u_bereich(e, F):
+    """05.12.2026 (TOR88: Fenster-Schlitz 'f03 u 0.93..1.14 z 28.79..31.04' wurde als ganzes Wandband f03 (u -5,1..6,7 = 11,8 m) gemessen, das Urteil haengte an einem von 4 Fotos;
+    endmodell_tor las den u-Bereich nur aus den Feldern u0/u1, nicht aus dem Elementtext). Reihenfolge: Felder u0/u1 -> Text 'u A..B' (+ U_RAND) -> Fallback ganze Fassade.
+    -> (u0, u1, quelle) mit quelle 'feld' | 'text' | U_FALLBACK; der Fallback wird im Bericht gemeldet (nie still)."""
+    if isinstance(e.get("u0"), (int, float)) and isinstance(e.get("u1"), (int, float)) and e["u1"] > e["u0"]: return float(e["u0"]), float(e["u1"]), "feld"
+    m = RX_U.search(str(e.get("element") or ""))
+    if m and _f(m.group(2)) > _f(m.group(1)): return _f(m.group(1)) - U_RAND, _f(m.group(2)) + U_RAND, "text"
+    u = F.get("u") or [-50, 50]; return float(u[0]), float(u[1]), U_FALLBACK
+
+
 def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dreiecke=None):
     """-> {zone: dict(geo, fassade, herkunft)} aus koerper_auto.json + elemente.json (siehe Kopf). bbox/ztop = Grundriss/Oberkante des fertigen Modells.
     Nicht als Zone: Bereiche hoeher als max_anteil x Modellhoehe (ganze Wand/ganzes Gebaeude = Stufe fototor) und Elemente, die einen schon gezonten
@@ -160,10 +175,10 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
     if daten and os.path.exists(fj):
         for F in json.load(open(fj)).get("fassaden") or []:
             if F.get("id") and all(k in F for k in ("o", "d", "n")): FA[F["id"]] = F
-    def dazu(nm, geo, fas, herkunft, kasten=None):
+    def dazu(nm, geo, fas, herkunft, kasten=None, u_quelle=None):
         if geo["z1"] - geo["z0"] < min_hoehe or geo["z1"] - geo["z0"] > max_anteil * max(ztop, 1e-6): return
         nm = re.sub(r"[^a-z0-9_-]+", "_", nm.lower())
-        if nm not in out: out[nm] = dict(geo=geo, fassade=fas, herkunft=herkunft, **({"kasten": kasten} if kasten else {}))
+        if nm not in out: out[nm] = dict(geo=geo, fassade=fas, herkunft=herkunft, **({"kasten": kasten} if kasten else {}), **({"u_quelle": u_quelle} if u_quelle else {}))
     kp = os.path.join(od, "audit", "koerper_auto.json")
     if os.path.exists(kp):
         for h in json.load(open(kp)).get("haufen") or []:
@@ -190,11 +205,11 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
             m = RX_FASSADE.search(str(e.get("element") or "")); F = FA.get(m.group(1)) if m else None
             art = _art(e.get("element"))
             if F:
-                u = F.get("u") or [-50, 50]; u0, u1 = (float(e["u0"]), float(e["u1"])) if isinstance(e.get("u0"), (int, float)) and isinstance(e.get("u1"), (int, float)) else (float(u[0]), float(u[1]))
+                u0, u1, uq = element_u_bereich(e, F)
                 aus = float(e.get("ausladung") or 0) if isinstance(e.get("ausladung"), (int, float)) else 0.0; w = float(e.get("wand_w") or 0) if isinstance(e.get("wand_w"), (int, float)) else 0.0
                 geo = dict(art="fassade", o=list(map(float, F["o"][:2])), d=list(map(float, F["d"][:2])), n=list(map(float, F["n"][:2])), u0=u0, u1=u1,
                            w0=w - 0.5, w1=w + max(1.0, aus + 0.5), z0=zb[0], z1=zb[1])
-                dazu(f"{art}_{F['id']}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}")
+                dazu(f"{art}_{F['id']}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}", u_quelle=uq)
             else:
                 r_ = e.get("r") if isinstance(e.get("r"), (int, float)) else (e["durchmesser"] / 2.0 if isinstance(e.get("durchmesser"), (int, float)) else None)
                 A_ = rund_achsen(stl_dreiecke, zb[0], zb[1], float(r_)) if stl_dreiecke is not None and r_ else []
@@ -389,6 +404,25 @@ def urteilen(neu_m, bestand, praez_min=0.5, min_fotos=3, k=2.0):
     return dict(zonen=erg, rot=rot, verschlechtert=vs, alle_mindestens=alle and not rot, schwellen_ausreisser=schw, metrik="rueckprojektion_v1")
 
 
+U_NEU_TOL = 0.25   # m: u0/u1 der abgeleiteten Zone weicht so viel vom eingefrorenen Kasten ab = Zuschnitt der Zone hat sich geaendert (nicht Rauschen)
+
+
+def zonen_neu_zugeschnitten(B, Z_, tol=U_NEU_TOL):
+    """05.12.2026 (TOR88): eingefrorene Bestandszonen haben Vorrang (gleicher Kasten, gleicher Fotosatz) - auch wenn der Kasten aus einer FALSCHEN Ableitung stammt
+    (Fenster-Schlitz als ganzes Wandband eingefroren). Hat die Ableitung dieses Laufs den u-Bereich aus dem Element selbst (u_quelle feld/text) und weicht er um mehr als
+    tol vom eingefrorenen Kasten ab, gilt der alte Kasten samt Vergleichswerten nicht mehr: Zone wird neu eingefroren (kein RUECKSCHRITT gegen einen Kasten, der etwas
+    anderes gemessen hat). Andere Zonen (Dach-Scheibe, Rundachse ...) bleiben eingefroren. -> (B ohne diese Zonen, [dict(zone, u_alt, u_neu, quelle)]) - Meldung im Bericht."""
+    if not B or not (B.get("zonen") or {}): return B, []
+    weg = []
+    for z, e in B["zonen"].items():
+        g0 = (e or {}).get("geo") or {}; g1 = ((Z_.get(z) or {}).get("geo")) or {}
+        if (Z_.get(z) or {}).get("u_quelle") in ("feld", "text") and all(k in g0 and k in g1 for k in ("u0", "u1")) and (abs(g0["u0"] - g1["u0"]) > tol or abs(g0["u1"] - g1["u1"]) > tol):
+            weg.append(dict(zone=z, u_alt=[round(g0["u0"], 2), round(g0["u1"], 2)], u_neu=[round(g1["u0"], 2), round(g1["u1"], 2)], quelle=Z_[z]["u_quelle"]))
+    if not weg: return B, []
+    B2 = dict(B); B2["zonen"] = {z: e for z, e in B["zonen"].items() if z not in {w["zone"] for w in weg}}
+    return B2, weg
+
+
 def modell_rahmen(stl, obj):
     import neben_details as ND
     fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
@@ -409,7 +443,11 @@ def main(argv=None):
     bp = a.bestand or os.path.join(od, "bestand", "endmodell_tor.json"); aus = a.aus or os.path.join(od, "audit", "endmodell_tor.json")
     if a.bbox: v = [float(x) for x in a.bbox.split(",")]; bbox, ztop = tuple(v[:4]), v[4]
     else: bbox, ztop = modell_rahmen(stl, obj)
-    Z_ = zonen_ableiten(od, daten, bbox, ztop); B = BT.bestand_lesen(bp); FWI = {}
+    Z_ = zonen_ableiten(od, daten, bbox, ztop); B_voll = BT.bestand_lesen(bp); FWI = {}
+    B, NEU_ZU = zonen_neu_zugeschnitten(B_voll, Z_)   # 05.12.2026 TOR88: Zone mit neuem u-Zuschnitt = neue Zone (Bestand ohne den alten Kasten)
+    for w_ in NEU_ZU: print(f"ENDMODELL ZONE NEU ZUGESCHNITTEN: {w_['zone']} u {w_['u_alt']} -> {w_['u_neu']} (u aus {w_['quelle']}); alter Kasten + Vergleichswerte verworfen, neu eingefroren", flush=True)
+    FB_ = sorted(z for z, e in Z_.items() if e.get("u_quelle") == U_FALLBACK)
+    if FB_: print(f"ENDMODELL u-FALLBACK: {len(FB_)} Wandzonen ohne u-Bereich im Element (weder Felder u0/u1 noch Text 'u A..B') = ganze Fassadenbreite: " + ", ".join(FB_), flush=True)
     eingefroren = {z for z, e in ((B or {}).get("zonen") or {}).items() if e.get("geo") and e.get("fotos")}
     fotos_z = fotos_je_zone(op, od, daten, {z: e for z, e in Z_.items() if z not in eingefroren}, a.fotos, FWI)
     for z, e in ((B or {}).get("zonen") or {}).items():                          # eingefrorene Zonen/Fotos des Bestands haben Vorrang
@@ -457,14 +495,16 @@ def main(argv=None):
         e["herkunft"] = (Z_.get(z) or {}).get("herkunft")
         for q_ in ("fassade", "kasten"):                                          # 30.11.2026: Wandkasten im Bericht - schlitze_wandbild (Bestandsschutz) ordnet Fenster zu
             if (Z_.get(z) or {}).get(q_): e[q_] = Z_[z][q_]
-    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U,
+    for z, e in U["zonen"].items():
+        if (Z_.get(z) or {}).get("u_quelle"): e["u_quelle"] = Z_[z]["u_quelle"]
+    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), zonen_neu_zugeschnitten=NEU_ZU, u_fallback=FB_, stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U,
                    fotowahl=dict(quelle="tools/fotowahl.py (vorrat_waehlen je Zone, eingefrorene Bestandszonen behalten ihre Fotos)", zonen=FWI))
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  Praez {e['praez']:.3f} F1 {e['f1']:.3f} ({e['n']} Fotos)" if "praez" in e else f"  {e.get('grund', '')}") + (f"  Bestand {e['bestand']}" if e.get("bestand") else ""))
     for r in U["rot"]: print("ENDMODELL ROT: " + r, flush=True)
     beurteilt = {z: v for z, v in BT.zonen_f1(M).items() if U["zonen"].get(z, {}).get("urteil") in ("BELEGT", "NICHT BELEGT")}
     if beurteilt and not U["rot"] and U["alle_mindestens"]:
-        B2 = dict(B or {}); B2.setdefault("zonen", {})
+        B2 = dict(B_voll or {}); B2.setdefault("zonen", {})
         for z, v in beurteilt.items(): B2["zonen"][z] = dict(f1=v, pr={f: [e["praez"], e["recall"]] for f, e in (M["teile"].get(z) or {}).items() if f in v and isinstance(e, dict)}, fotos=fotos_z.get(z) or sorted(v), geo=(Z_.get(z) or {}).get("geo"), seit=time.strftime("%Y-%m-%d_%H%M"))
         B2.update(objekt=objekt, zeit=time.strftime("%Y-%m-%d_%H%M"), stl_sha=BT.sha(stl) if os.path.exists(stl) else None)
         os.makedirs(os.path.dirname(bp), exist_ok=True); json.dump(B2, open(bp, "w"), indent=1, ensure_ascii=False); bericht["fortgeschrieben"] = True

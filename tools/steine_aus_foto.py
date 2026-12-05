@@ -76,7 +76,19 @@ def main():
         od_ = os.path.dirname(os.path.abspath(a.objekt)); root_ = os.path.dirname(os.path.dirname(od_)); obj_ = json.load(open(a.objekt)); mm_ = None; rk_ = None; mp_ = os.path.join(od_, "messprotokoll")
         if a.stl:
             import trimesh, render_kern as rk_
-            ms_ = [trimesh.load(q_) for q_ in a.stl.split(",")]; mm_ = trimesh.util.concatenate(ms_) if len(ms_) > 1 else ms_[0]; mm_.apply_scale(float(obj_.get("stl_massstab", 87)) / 1000.0)
+            ms_ = [trimesh.load(q_) for q_ in a.stl.split(",")]
+            # 05.12.2026 (TOR88, Wand w00 Lauf auto12050603: 4 statt 5 Fotos, 186 statt 151 Steine): das Objekt-STL ist das des VORLAUFS und enthaelt das Relief genau dieser
+            # Wand - bei streifendem Blick verdeckt sie sich selbst, Sichtmaske/Fotowahl/Quader-Mehrheit hingen am letzten Lauf. Eigenwand-Platte raus (Test test_verdecker_eigenwand.py);
+            # echte Verdecker (Dachueberstand, Vorbau, Nachbarwand, LoD2-Nachbarn) bleiben. Zaehler wird gemeldet, nie still.
+            import verdecker_eigenwand as VE
+            eig_pf_ = os.path.realpath(os.path.join(root_, obj_.get("stl") or "")); neig_ = 0; gef_ = False
+            for i_, q_ in enumerate(a.stl.split(",")):
+                if os.path.realpath(q_) == eig_pf_:
+                    gef_ = True; m1_ = ms_[i_].copy(); m1_.apply_scale(float(obj_.get("stl_massstab", 87)) / 1000.0)
+                    ms_[i_], k_ = VE.ohne_eigenwand(m1_, Z["a"][:2], Z["t"][:2], Z["n"][:2], float(Z["ebene_abstand_m"]), u0, u0 + W * rp, z0, z0 + H * rp)
+                    ms_[i_].apply_scale(1000.0 / float(obj_.get("stl_massstab", 87))); neig_ += k_
+            print(f"Eigenwand aus dem Verdecker-Netz: {neig_} Dreiecke entfernt (Objekt-STL des Vorlaufs, Relief dieser Wand)" if gef_ else "Eigenwand: Objekt-STL nicht unter --stl - Verdecker-Netz unveraendert (Fotowahl haengt dann am Vorlauf)", flush=True)
+            mm_ = trimesh.util.concatenate(ms_) if len(ms_) > 1 else ms_[0]; mm_.apply_scale(float(obj_.get("stl_massstab", 87)) / 1000.0)
         P_ = np.stack([X, Y, Zw], -1).reshape(-1, 3); rang = []
         if a.foto == "auto":                                              # bestes vertrauenswuerdiges Foto fuer DIESES Feld: sichtbare Flaeche / Meter je Pixel (Verdeckung gegen das Modell)
             G_ = P_.reshape(U.shape + (3,))[::25, ::25].reshape(-1, 3); Pm_ = G_.mean(0); kand = []
