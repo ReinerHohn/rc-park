@@ -831,10 +831,14 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
     """ABDECKUNGSKARTE je Element aus elemente.json/koerper_auto.json/fenster_bau.json (Zonen wie endmodell_tor.zonen_ableiten - nur zum ZAEHLEN, die
     Befunde entstehen weiter ohne Zonen). Je Element: messende Fotos (>= ABD_MIN_M2 gemessene Modellflaeche und >= 3 Kantenpunkte), Messflaeche,
     Kantenpunkte, Befunde. < MIN_FOTOS messende Fotos oder keine Messflaeche -> 'UNGEPRUEFT ROT' (Fehlen ist kein Freispruch).
-    rahmen_off = Verschiebung Modellrahmen der Zonen -> Rahmen des Finders (Zentrierung 'huelle')."""
-    import endmodell_tor as ET
+    rahmen_off = Verschiebung Modellrahmen der Zonen -> Rahmen des Finders (Zentrierung 'huelle').
+    05.12.2026 LUECKEN DER ZONENABLEITUNG (Lauf abw_neu: Uhr ohne z-Schluessel fehlte still): jedes Bauteil aus elemente.json (bauweise_bilanz.klasse nicht
+    vorgang/oberflaeche/nicht_gebaut - dieselbe Bauteil-Definition wie BAUWEISE x/N), das zonen_ableiten nicht als Zone fuehrt, steht als
+    'UNGEPRUEFT ROT' mit Grund 'nicht in der Zonenableitung: ...' am Ende der Liste (mitte = Modellmitte, z = Modellhoehe: Lage unbekannt)."""
+    import endmodell_tor as ET, bauweise_bilanz as BB
     bb = bounds_m + rahmen_off
-    Z = ET.zonen_ableiten(od, daten, (bb[0, 0], bb[0, 1], bb[1, 0], bb[1, 1]), float(bb[1, 2]))
+    L = []
+    Z = ET.zonen_ableiten(od, daten, (bb[0, 0], bb[0, 1], bb[1, 0], bb[1, 1]), float(bb[1, 2]), luecken=L)
     out = []
     for nm, e in sorted(Z.items(), key=lambda kv: kv[1]["geo"]["z0"]):
         g = e["geo"]; je = {}
@@ -855,6 +859,16 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
         out.append(dict(element=nm, herkunft=e.get("herkunft"), z=[round(g["z0"], 2), round(g["z1"], 2)], mitte=np.round(np.r_[zc, 0.5 * (g["z0"] + g["z1"])] - rahmen_off, 2).tolist(),
                         fotos_sehen=len(je), fotos_messen=len(mess), messflaeche_m2=round(float(np.median([je[k][0] for k in mess])) if mess else 0.0, 3),
                         kantenpunkte=int(sum(je[k][1] for k in mess)), befunde=bf, urteil=urteil, grund=grund))
+    sm = False                                                                               # Steinoberflaeche-Bericht im Bau (wie bauweise_bilanz.bilanz)
+    try: sm = any(isinstance(e, dict) and str(e.get("quelle") or "").startswith(BB.STEIN_MAX_BERICHT) for e in json.load(open(os.path.join(od, "elemente.json"))) or [])
+    except Exception: pass
+    mitte_m = np.round(np.r_[0.5 * (bounds_m[0, :2] + bounds_m[1, :2]), 0.5 * (bounds_m[0, 2] + bounds_m[1, 2])], 2).tolist()
+    for l_ in L:
+        k_, g_ = BB.klasse(l_["eintrag"], stein_max=sm)
+        if k_ in ("vorgang", BB.OBERFLAECHE, "nicht_gebaut"): continue                     # kein Bauteil (gleiche Regel wie BAUWEISE N)
+        out.append(dict(element=l_["element"][:120], herkunft=f"elemente.json#{l_['index']}", z=[round(float(bounds_m[0, 2]), 2), round(float(bounds_m[1, 2]), 2)],
+                        mitte=mitte_m, fotos_sehen=0, fotos_messen=0, messflaeche_m2=0.0, kantenpunkte=0, befunde=[], urteil="UNGEPRUEFT ROT",
+                        grund=f"nicht in der Zonenableitung: {l_['grund']} (Bauweise {k_})", lage_unbekannt=True))
     return out
 
 
