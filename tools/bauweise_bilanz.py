@@ -16,7 +16,12 @@ BAUWEISE je Eintrag aus den VORHANDENEN Herkunftsfeldern, nichts neu gemessen:
   ungemessen       gebaut, aber ohne gestalt_quelle und ohne erkennbare Herkunft - ROT (Luecke der Erfassung: das Messwerkzeug muss das Feld beim Schreiben setzen)
   oberflaeche      Raster als Steinoberflaeche AUF dem Vektorkoerper: Feld bauweise 'raster_oberflaeche' (fassaden_kette.anbauen mit stein_max) - erlaubt, nicht in N;
                    ohne Vektorkoerper (kein stein_max) ist dieselbe Platte 'raster' = Raster als Gestalt
-  vorgang          rolle vorgang/bericht/veto/verworfen oder Drucktechnik/Korrektur (VORGANG_QUELLEN) - kein Bauteil, nicht in N
+  vorgang          rolle vorgang/bericht/veto/verworfen/korrektur oder Drucktechnik/Korrektur (VORGANG_QUELLEN) - kein Bauteil, nicht in N
+                   KORREKTUR (TOR84, 05.12.2026): Hoehenangleich verformt vorhandene Bauteile (warp z) und ist selbst kein Bauteil - weder in x noch in N
+                   (angenommen oder per Veto verworfen). Vorher zaehlte jede angenommene Korrektur als 'vektor_fotomass' -> die Veto-Sperre liess x/N sinken.
+ZAEHLREGEL: REGEL (Kennung) steht in jeder Ausgabe. Hat der Bezug eine andere Regel, wird er GEPAART umgezaehlt (umzaehlen: seine Eintraege, die nach der
+  aktuellen Regel kein Bauteil sind, fallen aus x und N) und die Zeile 'BAUWEISE BEZUG UMGEZAEHLT' steht im Log. SCHUMMELSCHUTZ: nur Eintraege, die
+  kein_bauteil() belegt (Korrektur-Werkzeug/rolle), duerfen N senken; ein echtes Bauteil, das wegfaellt, senkt x -> ROT wie bisher.
 Die Unterteilung der Nicht-Vektor-Klassen liest den Text der Felder quelle/element (ANNAHME: Herkunftstexte der Bausteine; Quelle sollte kuenftig 'rolle'/'bauweise' setzen).
 VERGLEICH: --vergleich DATEI, sonst Bestand modelle/<obj>/bestand/bauweise_bilanz.json, sonst Vorlauf (audit/bauweise_bilanz.json vor dem Ueberschreiben).
 x kleiner als Bezug oder ungemessene Elemente -> ROT (rc 5), Zeile 'BAUWEISE ROT: x/N < Bezug'. --fortschreiben: Bestand = Maximum (nur volle Laeufe, nie Teilbau/Kurzkette).
@@ -40,7 +45,13 @@ ANBAUEN_QUELLEN = ("fassaden_kette.koerper_flaeche", "fassaden_kette.flaeche_rel
                    "Netz der dichten Wolke (Hoehenbild 5 cm)")
 STEIN_MAX_BERICHT = "tools/turm_vektor.stein_max"
 RASTER_WERKZEUGE = {"putz_wandbild"}                     # gueltige Foto-Messung, aber gebaut als Hoehenbild (Raster) - nur Steinoberflaeche erlaubt
-ROLLEN_VORGANG = {"vorgang", "bericht", "veto", "verworfen", "bezug", "ausgerichtet", "deck"}
+ROLLEN_VORGANG = {"vorgang", "bericht", "veto", "verworfen", "bezug", "ausgerichtet", "deck", "korrektur"}
+REGEL = "r2-korrektur-kein-bauteil"                       # Zaehlregel-Kennung (r1 = vor TOR84: Hoehenangleich zaehlte als Bauteil)
+# Werkzeuge/Herkunft, die vorhandene Bauteile nur VERFORMEN (kein eigenes Bauteil) - auch fuer alte elemente.json ohne rolle 'korrektur' (Stand/Bestand):
+KORREKTUR_WERKZEUGE = {"hoehen_angleich"}
+KORREKTUR_QUELLEN = ("tools/hoehen_angleich.py",)
+KORREKTUR_NAMEN = ("Hoehenangleich:",)
+KORREKTUR_TEXTE = ("Feinrauschen ohne Fotokante geglaettet",)      # Glaett-Bericht (fassaden_kette.kantenglatt) auf vorhandener Reliefplatte - kein Bauteil
 # Eintraege ohne rolle, die nach ihrer Herkunft kein Bauteil sind (Drucktechnik, Korrektur, Ersatzvermerk) - Herkunftstexte der Bausteine:
 VORGANG_QUELLEN = ("bauteile.entlueften", "generator (decompose", "abweichungsschleife", "bauteile.aushoehlen", "bauteile.wandversatz_fassade",
                    "dach_bauen.nebenteile_durch_rund", "dach_bauen.ueber_traufe_nur_dach", "gestalt_quelle.nicht_bauen")
@@ -59,6 +70,8 @@ def klasse(e, stein_max=False):
     if rolle == "nicht_gebaut" or el.upper().startswith("NICHT GEBAUT"): return "nicht_gebaut", "rolle nicht_gebaut (Fotoauftrag)"
     if rolle == "basis": return "lod2", "rolle basis (LoD2-Grundriss/Wand bis Traufe)"
     if rolle in ROLLEN_VORGANG: return "vorgang", f"rolle {rolle}"
+    if kein_bauteil(dict(name=el, quelle=q, werkzeug=(e.get("gestalt_quelle") or {}).get("werkzeug") if isinstance(e.get("gestalt_quelle"), dict) else None)):
+        return "vorgang", "Korrektur (verformt vorhandene Bauteile, kein eigenes Bauteil): " + q[:60]
     if el.startswith("Korrektur ") or any(m in q.lower() for m in VORGANG_QUELLEN): return "vorgang", "Drucktechnik/Korrektur: " + q[:60]
     bw = str(e.get("bauweise") or "")
     if bw == "raster_oberflaeche": return OBERFLAECHE, "Feld bauweise raster_oberflaeche (fassaden_kette.anbauen mit stein_max, Turmkoerper = Vektor)"
@@ -77,6 +90,27 @@ def klasse(e, stein_max=False):
         m = next((m for m in mm if m in t), None)
         if m: return k, f"ohne gueltige gestalt_quelle, Herkunft '{m}'" + (f" ({grund})" if gq else "")
     return "ungemessen", "UNGEMESSEN: gebaut ohne gueltige gestalt_quelle" + (f" ({grund})" if gq else " (Feld fehlt - Messwerkzeug muss es beim Schreiben setzen)")
+
+
+def kein_bauteil(e):
+    """Belegtes Nicht-Bauteil nach REGEL (gilt fuer Roh-Eintraege {name, quelle, werkzeug} UND fuer gespeicherte Bilanz-Eintraege {name, werkzeug, grund}).
+    Nur Korrekturen (Hoehenangleich) und Glaett-Berichte - alles andere bleibt Bauteil (Schummelschutz: N sinkt nie durch ein echtes Bauteil)."""
+    w = str(e.get("werkzeug") or "").lower(); n = str(e.get("name") or ""); q = str(e.get("quelle") or "")
+    return w in KORREKTUR_WERKZEUGE or any(q.startswith(m) for m in KORREKTUR_QUELLEN) or any(n.startswith(m) for m in KORREKTUR_NAMEN) \
+        or any(m in n for m in KORREKTUR_TEXTE)
+
+
+def umzaehlen(R):
+    """Bezug (gespeicherte Bilanz) -> (x, N, n_raus, hinweis) nach der AKTUELLEN Regel. Gleiche Regel -> unveraendert. Andere/fehlende Regel: Eintraege
+    (elemente bzw. elemente_vektor beim Bestand), die kein_bauteil() belegt, fallen aus x (wenn Vektor) und N. Ohne Eintragsliste -> unveraendert + Hinweis."""
+    x, N = R.get("x"), R.get("N")
+    if R.get("regel") == REGEL: return x, N, 0, ""
+    E = R.get("elemente")
+    if E is None and R.get("elemente_vektor") is not None: E = R["elemente_vektor"]
+    if E is None: return x, N, 0, f"Bezug ohne Eintragsliste (Regel {R.get('regel') or 'r1'}) - nicht umzaehlbar"
+    raus = [e for e in E if e.get("klasse") not in ("vorgang", OBERFLAECHE) and kein_bauteil(e)]
+    xr = sum(1 for e in raus if e.get("klasse") == "vektor_fotomass")
+    return x - xr, (N - len(raus)) if isinstance(N, int) else N, len(raus), f"Regel {R.get('regel') or 'r1'} -> {REGEL}: {len(raus)} Korrektur(en) aus x/N"
 
 
 def bilanz(od):
@@ -102,7 +136,7 @@ def bilanz(od):
     wz = {}
     for e in bt:
         if e["klasse"] == "vektor_fotomass": wz[e["werkzeug"]] = wz.get(e["werkzeug"], 0) + 1
-    return dict(x=kl["vektor_fotomass"], N=len(bt), klassen=kl, werkzeuge=wz, n_oberflaeche=sum(1 for e in E if e["klasse"] == OBERFLAECHE),
+    return dict(regel=REGEL, x=kl["vektor_fotomass"], N=len(bt), klassen=kl, werkzeuge=wz, n_oberflaeche=sum(1 for e in E if e["klasse"] == OBERFLAECHE),
                 n_vorgang=sum(1 for e in E if e["klasse"] == "vorgang"), elemente=E)
 
 
@@ -133,9 +167,17 @@ def main(argv=None):
     if not a.ohne_vergleich:
         for q, p in ((("vergleich", a.vergleich),) if a.vergleich else ()) + (("Bestand", bp), ("Vorlauf", aus)):
             R = _lade(p)
-            if R and isinstance(R.get("x"), int): ref = dict(x=R["x"], N=R.get("N"), quelle=f"{q} {p}", zeit=R.get("zeit")); break
+            if R and isinstance(R.get("x"), int):
+                x_, N_, nr_, h_ = umzaehlen(R)
+                ref = dict(x=x_, N=N_, quelle=f"{q} {p}", zeit=R.get("zeit"), regel=REGEL, x_gespeichert=R["x"], N_gespeichert=R.get("N"), umgezaehlt=h_)
+                if h_: print(f"BAUWEISE BEZUG UMGEZAEHLT ({q}): {R['x']}/{R.get('N')} -> {x_}/{N_} - {h_} (gepaart, gleiche Zaehlregel)", flush=True)
+                break
             if q == "vergleich": print(f"BAUWEISE: Vergleichsdatei {p} unlesbar - kein Bezug", flush=True)
     B = bilanz(od)
+    if not B["N"] and ref is not None and (ref.get("x") or 0) > 0:      # SCHUMMELSCHUTZ (TOR84): alle Bauteile weg (nur Korrekturen/Berichte) ist ein Rueckschritt, nie 'nicht geprueft'
+        print(f"BAUWEISE ROT: 0/0 Bauteile, Bezug {ref['x']}/{ref['N']} ({ref['quelle']}) - alle Bauteile weggefallen", flush=True)
+        B.update(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), objekt=od, bezug=ref, rot=[f"x 0 < Bezug {ref['x']}"], zeile=zeile(B, ref))
+        os.makedirs(os.path.dirname(aus), exist_ok=True); json.dump(B, open(aus, "w"), indent=1, ensure_ascii=False); return RC_ROT
     if not B["N"]:
         print(f"BAUWEISE NICHT GEPRUEFT: keine Bauteile in {od}/elemente.json bzw. audit/koerper_auto.json", flush=True); return RC_NICHT_GEPRUEFT
     sinkt = ref is not None and B["x"] < ref["x"]; ug = [e for e in B["elemente"] if e["klasse"] == "ungemessen"]

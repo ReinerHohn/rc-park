@@ -845,7 +845,7 @@ def hoehen_aus_json(koerper, datei):
     if neu.is_empty() or neu.volume() < 0.5 * koerper.volume():                # Gueltigkeits-Guard: Abbildung darf den Koerper nicht zerstoeren
         return koerper, [dict(seite="wand", element=f"{HA_.ELEMENT_BELEG} NICHT angewendet (Koerper nach Abbildung ungueltig)", quelle="bauteile.hoehen_aus_json (Guard)", rolle="bericht")]
     bel = [dict(seite=q["achse"], element=f"{HA_.ELEMENT_BELEG}: Linie z {q['z']:.2f} t {q['t0']:.1f}..{q['t1']:.1f} um {q['dz']:+.2f} m", quelle="tools/hoehen_angleich.py: " + q.get("grund", ""),
-                bauteile=q.get("bauteile", []), z_vorher=q["z"], dz=q["dz"], gestalt_quelle=q.get("gestalt_quelle"),
+                bauteile=q.get("bauteile", []), z_vorher=q["z"], dz=q["dz"], gestalt_quelle=q.get("gestalt_quelle"), rolle="korrektur",   # verformt vorhandene Bauteile (warp z), kein eigenes Bauteil -> nicht in BAUWEISE x/N (TOR84)
                 **({"veto": VET_[(q.get("achse"), q.get("z"), q.get("t0"))]} if (q.get("achse"), q.get("z"), q.get("t0")) in VET_ else {})) for q in K_]
     return neu, bel0 + bel
 

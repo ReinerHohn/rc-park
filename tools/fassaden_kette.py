@@ -384,7 +384,7 @@ def kantenglatt(f, objekt_json, art="Relief"):
         print(f"    kantenglatt {os.path.basename(f)}: unveraendert ({inf.get('grund')})", flush=True); return f, None
     print(f"    kantenglatt {os.path.basename(f)}: Modellkanten {v.get('modellkanten')} -> {n_.get('modellkanten')}, erfunden {v.get('erfunden')} -> {n_.get('erfunden')}, Recall {v.get('recall')} -> {n_.get('recall')}", flush=True)
     return fo, dict(seite="wand", element=f"{art} {os.path.basename(f)}: Feinrauschen ohne Fotokante geglaettet ({inf['geaendert_anteil'] * 100:.0f} % der Zellen, Fenster {inf['fenster_m'] * 100:.0f} cm)",
-                    quelle="tools/relief_kantenglatt.py (triangulierte Fotokanten der Wandebene, ebenen.json; Quaderraster bleibt)", vorher=v, nachher=n_,
+                    quelle="tools/relief_kantenglatt.py (triangulierte Fotokanten der Wandebene, ebenen.json; Quaderraster bleibt)", vorher=v, nachher=n_, rolle="vorgang",   # Bericht eines Glaett-Schritts auf vorhandener Platte, kein Bauteil (TOR84: nicht in BAUWEISE x/N)
                     **_gq_feld("putz_wandbild", kanten_fotos(ej, Zk_), urteil="relief_kantenglatt", geaendert_anteil=inf["geaendert_anteil"]),     # TOR78
                     hinweis=f"ANNAHME: Struktur feiner als {dm * 100:.0f} cm (0,8 mm H0) ohne Fotokante in 0,15 m = Netz-/Mono-Rauschen; Bild relief/{os.path.basename(fo)[:-4]}.jpg")
 

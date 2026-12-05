@@ -223,6 +223,9 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     os.makedirs(aus)
     bz = os.path.join(aus, "bauweise_stand.json")
     subprocess.run([sys.executable, "-I", os.path.join(T, "bauweise_bilanz.py"), SM, "--aus", bz, "--ohne_vergleich"], capture_output=True, text=True, timeout=120)
+    BZ0 = _lade(bz) or {}          # GEPAART (TOR84): Stand mit DERSELBEN Zaehlregel (Code dieses Zweigs) neu gezaehlt, nicht der gespeicherte Wert des Stands
+    print(f"KURZKETTE BAUWEISE-BEZUG: Stand neu gezaehlt mit Zaehlregel {BZ0.get('regel') or 'r1'} ({os.path.join(T, 'bauweise_bilanz.py')}): {BZ0.get('x')}/{BZ0.get('N')}"
+          + (f" (gespeichert im Stand {(_lade(os.path.join(SM, 'audit', 'bauweise_bilanz.json')) or {}).get('x')}/{(_lade(os.path.join(SM, 'audit', 'bauweise_bilanz.json')) or {}).get('N')})"), flush=True)
     t_kopie = time.time(); R = BS.ueberlagerung(stand, aus, ziel, S["repo"], os.path.join(repo, "tools")); t_kopie = round(time.time() - t_kopie)
     P.update(repo=R, daten=os.path.join(aus, "daten"), aus=aus, bauteil="kurzkette"); pj = os.path.join(aus, "plan.json"); json.dump(P, open(pj, "w"), indent=1, ensure_ascii=False)
     oj = json.load(open(os.path.join(R, "modelle", ziel, "objekt.json"))); stl = os.path.join(R, oj.get("stl") or f"modelle/stl/{ziel}_1-87.stl")
@@ -293,7 +296,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
     A = os.path.join(R, "modelle", ziel, "audit")
     BW = _lade(os.path.join(A, "bauweise_bilanz.json")); BZ = _lade(bz) or {}
     if not BW or os.path.getmtime(os.path.join(A, "bauweise_bilanz.json")) < t0: rot.append("Bauweise-Bilanz nicht in diesem Lauf geschrieben")
-    elif BZ.get("x") is not None and BW["x"] < BZ["x"]: rot.append(f"BAUWEISE gesunken: {BW['x']}/{BW['N']} < Stand {BZ['x']}/{BZ['N']}")
+    elif BZ.get("regel") != BW.get("regel"): rot.append(f"BAUWEISE ungepaart: Stand Regel {BZ.get('regel')} != Lauf Regel {BW.get('regel')} - nicht vergleichbar")
+    elif BZ.get("x") is not None and BW["x"] < BZ["x"]: rot.append(f"BAUWEISE gesunken: {BW['x']}/{BW['N']} < Stand {BZ['x']}/{BZ['N']} (gepaart, Regel {BZ.get('regel') or 'r1'})")
     BT = _lade(os.path.join(A, "bestand_tor.json")); geerbt_w = []; GP = {}
     if not BT or os.path.getmtime(os.path.join(A, "bestand_tor.json")) < t0: rot.append("Bestand-Tor nicht gelaufen (kein Vergleich je Bauteil)")
     else:
