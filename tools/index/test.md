@@ -1,7 +1,8 @@
-# Werkzeuge: test (440)
+# Werkzeuge: test (441)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
+- `tools/test_abweichung_bilanz.py` [-] test_abweichung_bilanz.py - Konvergenz-Messgroesse, Fleck-Abgleich ueber Laeufe, Paketbildung, erschoepfte Pakete von tools/abweichung_bilanz.py (05.12.2026, Methode "Abweichungsfi
 - `tools/test_abweichungsfinder.py` [seg] test_abweichungsfinder.py - BEWEIS (bekannte Wahrheit) fuer tools/abweichungsfinder.py, synthetisch, CPU (embreex, venv-seg), ohne SegFormer.
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
 - `tools/test_arbeitsordner.py` [-] test_arbeitsordner.py - Fehlerklasse "Werkzeug legt grosse Zwischendateien im System-/tmp (Root) ab und raeumt bei Abbruch/Fehler/Ende nicht auf" (29.11.2026: /tmp/endmodell_zonen_
