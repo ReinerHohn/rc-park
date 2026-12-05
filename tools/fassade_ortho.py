@@ -467,7 +467,7 @@ def main(argv=None):
             if isinstance(st, dict): GPU["gpu_s"] += time.time() - tg_; GPU["strahlen"] += len(st["d32"])
             return st
 
-    STRAHL = dict(gpu=os.environ.get("RCPARK_ORTHO_STRAHLEN_GPU", "1") != "0", tri=None, gpu_s=0.0, cpu_s=0.0, n_gpu=0, n_cpu=0, grund="RCPARK_ORTHO_STRAHLEN_GPU=0" if os.environ.get("RCPARK_ORTHO_STRAHLEN_GPU", "1") == "0" else "")
+    STRAHL = dict(gpu=os.environ.get("RCPARK_ORTHO_STRAHLEN_GPU", "0") == "1", tri=None, gpu_s=0.0, cpu_s=0.0, n_gpu=0, n_cpu=0, grund="" if os.environ.get("RCPARK_ORTHO_STRAHLEN_GPU", "0") == "1" else "Standard AUS (nicht bitgleich zu Embree; opt-in RCPARK_ORTHO_STRAHLEN_GPU=1, bis zur BAUWEISE-Gegenprobe)")
 
     def strahlen(st, Cw):
         """Erster Treffer je Sichtstrahl der Zellen im Foto: GPU (tools/strahl_gpu.py, Triton: Kachelliste + Moeller-Trumbore, ~15 ms je Million Strahlen) statt Embree auf der CPU

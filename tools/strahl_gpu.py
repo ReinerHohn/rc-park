@@ -124,6 +124,8 @@ def beste_je_zelle(xs, gs, N, K, B, geraet="cuda", vor=None):
     Reihenfolge wie np.lexsort((-G, I)) auf der Verkettung der Fotos: Zelle aufsteigend, Guete absteigend, bei Gleichstand die frueher aufgenommene (stabile Sortierung).
     Rueckgabe (sel int64: Indizes in die Verkettung, in dieser Reihenfolge, nur die besten K je Zelle; cnt int32 (N,): Proben je Zelle). Zellbereiche statt Probenbloecke: je Foto ist
     ein Zellbereich ein zusammenhaengendes Stueck (aufsteigend) - so bleibt ein Block unter B Proben und die Reihenfolge der Fotos erhalten.
+    GRENZFALL (bekannt, nicht getestet): +0,0 und -0,0 in G gelten bei np.lexsort als gleich (stabile Reihenfolge), hier als verschieden (-0,0 vor +0,0 nach der Ganzzahlkodierung); NaN in G
+    sortiert anders. fassade_ortho-Guete ist ein Produkt aus Kosinus/Aufloesung >= 0, NaN wird vorher entfernt - bei Abweichung der Eingabe CPU-Weg (RCPARK_ORTHO_VERSCHMELZEN_GPU=0).
     vor(B) wird je Block gerufen (Test: Speichermangel vortaeuschen)."""
     import torch as T
     if any(len(q) > 1 and bool((q[1:] < q[:-1]).any()) for q in xs): raise ValueError("Zellnummern eines Fotos nicht aufsteigend")
