@@ -22,7 +22,7 @@ Verfahren je Foto (Arbeitsbild --breite px, k1 entzerrt):
   4. Flecken je Art (Zusammenhang nach Schliessen), 3D-Lage aus der Modelltiefe (fehlt_umriss: Tiefe des naechsten Modellpixels).
 Ueber alle Fotos:
   5. Flecken gleicher Art mit 3D-Abstand <= BUENDEL_M -> Befund. Beleg: >= MIN_FOTOS verschiedene Fotos UND Quote (Fotos mit Fleck / Fotos, in denen die
-     Stelle sichtbar und nicht verdeckt ist) >= MIN_QUOTE. fehlt_kante + zuviel_kante dicht beieinander -> 'versetzt'.
+     Stelle sichtbar und nicht verdeckt ist) >= MIN_QUOTE. fehlt_kante + zuviel_kante dicht beieinander (relativ zur KLEINEREN Ausdehnung) -> 'versetzt'.
   6. Schwere = Quote x Wurzel(Fleckflaeche m2) x (1 + 2 x min(1, Fleckausdehnung / Teilgroesse)); Teilgroesse = Ausdehnung der von Modellkanten
      begrenzten Modellflaeche um den Fleck (ohne Zonen: kleines Teil -> kleine Flaeche -> hoeheres Gewicht, Ursache c). ANNAHME (Gewichtung), Reihenfolge-Mass.
   7. (Runde 2, Coordinator 30.11.: "Fehlen ist kein Freispruch") ABDECKUNGSKARTE je Element aus elemente.json (Zonen wie endmodell_tor.zonen_ableiten,
@@ -573,15 +573,28 @@ def gruppe_werten(art, fl_, ant, P, infos):
 
 
 def versetzt_zusammen(befunde):
-    """fehlt_kante und zuviel_kante dicht beieinander -> ein Befund 'versetzt' (Kante liegt falsch statt fehlt + zu viel)."""
+    """fehlt_kante und zuviel_kante dicht beieinander -> ein Befund 'versetzt' (Kante liegt falsch statt fehlt + zu viel).
+    Nur DIESELBE Kante (Fleck 1204j#2, 05.12.): Mittenabstand <= 1,5 x BUENDEL_M + 0,5 x KLEINERE Ausdehnung, je fehlt_kante der naechste Partner.
+    Frueher 0,25 x Summe beider Ausdehnungen: ein grosser Befund (Uhrbereich 16,6 m) schluckte einen kleinen 6 m entfernten (Traufe), Ort vom kleinen,
+    Schwere vom grossen -> Arbeitsliste zeigte auf die falsche Stelle (test_abweichung_versetzt.py)."""
     fk = [b for b in befunde if b["art"] == "fehlt_kante"]; zk = [b for b in befunde if b["art"] == "zuviel_kante"]
     weg = set()
     for a in fk:
+        kand = []
         for b in zk:
             if id(b) in weg: continue
-            if np.linalg.norm(np.array(a["mitte"]) - np.array(b["mitte"])) <= 1.5 * BUENDEL_M + 0.25 * (a["ausdehnung_m"] + b["ausdehnung_m"]):
-                a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
-                a["schwere"] = round(a["schwere"] + b["schwere"], 3); a["_flecken"] += b["_flecken"]; a["gegenstueck"] = b["mitte"]; weg.add(id(b)); break
+            d = float(np.linalg.norm(np.array(a["mitte"]) - np.array(b["mitte"])))
+            if d <= 1.5 * BUENDEL_M + 0.5 * min(a["ausdehnung_m"], b["ausdehnung_m"]): kand.append((d, b))
+        if kand:
+            b = min(kand, key=lambda x: x[0])[1]
+            # Ort des versetzt-Befunds = beide Teile: Kasten = Vereinigung, Mitte nach Schwere gewichtet (sonst Ort vom einen, Schwere vom anderen)
+            sa, sb = max(1e-6, float(a["schwere"])), max(1e-6, float(b["schwere"]))
+            mi = (sa * np.array(a["mitte"], float) + sb * np.array(b["mitte"], float)) / (sa + sb)
+            if a.get("kasten") and b.get("kasten"):
+                a["kasten"] = [np.minimum(a["kasten"][0], b["kasten"][0]).tolist(), np.maximum(a["kasten"][1], b["kasten"][1]).tolist()]
+            a["mitte"] = np.round(mi, 2).tolist()
+            a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
+            a["schwere"] = round(a["schwere"] + b["schwere"], 3); a["_flecken"] += b["_flecken"]; a["gegenstueck"] = b["mitte"]; weg.add(id(b))
     befunde = [b for b in befunde if id(b) not in weg]
     befunde.sort(key=lambda b: -b["schwere"])
     return befunde
