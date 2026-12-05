@@ -41,6 +41,14 @@ def main():
     del os.environ["OHNE_PUTZ_GEMISCHT"]
     Z2 = dict(Z); Z2.pop("putz")
     pruef(not FK.putz_glatt_anwenden(w, Z2), "(c) Quaderwand ohne Putzmaske bleibt unberuehrt")
+    # (d) 05.12.2026 Fleck auto12050603#1 (Sued z 31,4, S 4,29): Kachel w07 mit UNENTSCHIEDENEM Quader-Tor (quader None) und Putzmaske (28 %) bekam keinen
+    # Putzschritt -> Relief ueber flaeche_relief auf den FUGENGRUND (p10) gesetzt, ganze Kachel 9 cm vor der Nachbarkachel w06 (Putzniveau auf der Koerperflaeche):
+    # senkrechte Stufe z 21-37 an der Naht, im Foto durchgehender Putz. Unentschieden + Putzmaske = gemischte Wand wie quader True.
+    wn = dict(quader=None)
+    pruef(FK.putz_glatt_anwenden(wn, Z), "(d) unentschiedene Wand (quader None) mit Putzmaske wird wie eine gemischte geglaettet")
+    Mn = FK.putz_maske_glatt(np.ones_like(stein), Z, wn)
+    pruef(not Mn[stein].any(), "(d) unentschiedene Wand: Steinzone (relief_roh-Putzmaske) ist nie Putz")
+    pruef(not FK.putz_glatt_anwenden(wn, Z2), "(d) unentschiedene Wand ohne Putzmaske bleibt unberuehrt (kein Putzbeleg)")
     print(f"test_putz_gemischt: {F} Fehler"); return 1 if F else 0
 
 
