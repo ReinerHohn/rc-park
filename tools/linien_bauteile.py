@@ -157,7 +157,11 @@ def ausschluss(fid, F_aud, zone, uhr_marge=0.3):
         for g in Fv.get("gruppen", []):
             if not g.get("verworfen"): R.append((g["u0"], g["u1"], g["z0"] - VORBAU_UNTEN_M, g["z1"] + 0.5, "Vorbau mit Konsolen darunter (vorbauten_auto)"))
     for q in ((F_aud.get("fenster") or {}).get(fid) or {}).get("fenster", []):
-        R.append((q["u0"] - 0.3, q["u1"] + 0.3, q["z0"] - FENSTER_DZ, q["z1"] + FENSTER_DZ, "Fenster mit Sohlbank/Sturz (fenster_auto, sohlbank_aus_fotos)"))
+        # 05.12.2026 (Fleck auto12051442#1): Loch mit nur ANGENOMMENER Tiefe (dunkle Komponente, 'Sweep im Loch nicht messbar') ist kein Tiefenbeleg -
+        # es sperrt die Kopfsuche nicht (in_zone koepfe=True); ein dort per Parallaxe belegter Kopf widerlegt das Loch (fenster_widerlegt)
+        ann = str(q.get("tiefe_quelle") or "").startswith("ANNAHME")
+        R.append((q["u0"] - 0.3, q["u1"] + 0.3, q["z0"] - FENSTER_DZ, q["z1"] + FENSTER_DZ, "Fenster mit Sohlbank/Sturz (fenster_auto, sohlbank_aus_fotos)",
+                  dict(fenster={k: q[k] for k in ("u0", "u1", "z0", "z1")}, tiefe_unbelegt=ann)))
     for Fo in (F_aud.get("ortsteine") or {}).get("fassaden", []):
         if Fo.get("id") != fid: continue
         for k in Fo.get("kanten", []):
@@ -173,10 +177,12 @@ def ausschluss(fid, F_aud, zone, uhr_marge=0.3):
     return R, 0.3, z_max
 
 
-def in_zone(u0, u1, z, R):
-    """Grund, falls die Kante (u0..u1 bei z) zu >= 50 % in einem Ausschlussrechteck liegt, sonst None."""
+def in_zone(u0, u1, z, R, koepfe=False):
+    """Grund, falls die Kante (u0..u1 bei z) zu >= 50 % in einem Ausschlussrechteck liegt, sonst None.
+    koepfe=True (Balkenkopf-Suche): Rechtecke von Loechern ohne Tiefenmessung (tiefe_unbelegt) sperren nicht - die Parallaxe entscheidet (fenster_im_weg)."""
     for r_ in R:
         a, b, c, d_, g = r_[:5]
+        if koepfe and (r_[5] if len(r_) > 5 and isinstance(r_[5], dict) else {}).get("tiefe_unbelegt"): continue
         kr = (r_[5] if len(r_) > 5 and isinstance(r_[5], dict) else {}).get("kreis")
         if kr:                                                           # Kreis (Uhr): Sehne bei Hoehe z statt umschreibendes Quadrat
             dz = z - kr[1]
@@ -578,9 +584,25 @@ def _haufen(u, z, w, ref, m, zone, R, linien_z, g=0.2, kern=False):
             mm = mz & (um >= ua - 1e-6) & (um <= ub + 1e-6); nf = fotos_belegt(rm[mm])
         if ub - ua > KOPF_MAX_B or zb - za > KOPF_MAX_H or nf < MIN_FOTOS or mm.sum() < 15: continue
         zc = 0.5 * (za + zb)
-        if in_zone(ua, ub, zc, R) or any(abs(zc - lz) <= 0.5 * (zb - za) + 0.1 for lz in linien_z): continue
+        if in_zone(ua, ub, zc, R, koepfe=True) or any(abs(zc - lz) <= 0.5 * (zb - za) + 0.1 for lz in linien_z): continue
         H.append(dict(u0=ua, u1=ub, z0=za, z1=zb, u=0.5 * (ua + ub), z=zc, fotos=nf, punkte=int(mm.sum()), w_med=float(np.median(wm[mm])), aus="Sweep"))
     return H
+
+
+def fenster_im_weg(h, R):
+    """Loecher OHNE Tiefenmessung (ausschluss: tiefe_unbelegt), in deren Ausschlussrechteck die Mitte des Haufens h liegt -> Liste der Fensterkaesten."""
+    return [r_[5]["fenster"] for r_ in R if len(r_) > 5 and isinstance(r_[5], dict) and r_[5].get("tiefe_unbelegt") and r_[5].get("fenster")
+            and r_[0] <= h["u"] <= r_[1] and r_[2] <= h["z"] <= r_[3]]
+
+
+def fenster_widerlegt(reihen):
+    """Fensterkaesten, die ein GEBAUTER Balkenkopf (Reihen aus balkenkoepfe) per Parallaxe widerlegt -> linien_auto.json fassaden.<fid>.fenster_widerlegt
+    (fassaden_kette.fenster_fuer_bau schneidet sie nicht als Loch). Doppelte (zwei Haufen eines Kopfes) einmal."""
+    out = {}
+    for r in reihen:
+        for h in r.get("haufen", []):
+            for f in h.get("fenster_widerlegt") or []: out.setdefault((round(f["u0"], 3), round(f["z0"], 3)), f)
+    return list(out.values())
 
 
 def einzel_belegt(h, dmin):
@@ -607,6 +629,9 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             if p and p.get("fotos", 0) >= MIN_FOTOS and p["d"] + KOPF_VETO_SIGMA * p["streuung"] < dmin:      # 30.11.2026 Befund 12 (West z 4,3: zwei Wuerfel, Foto ein Stein):
                 h["verworfen"] = (f"Parallaxe widerspricht dem Sweep: d {p['d']:+.3f} +- {p['streuung']:.3f} aus {p['fotos']} Fotos (+ {KOPF_VETO_SIGMA:.0f} Streuung < Druckmass {dmin:.3f}) "
                                   f"gegen Sweep {h['w_med']:+.3f} aus {h['fotos']} Fotos - steht in den Einzelfotos nicht vor")   # Sweep-Haufen aus wenigen Fotos, Parallaxe aus vielen: erfunden
+            elif p and p.get("fotos", 0) >= MIN_FOTOS and p["d"] - p.get("streuung", 0.0) < dmin:     # 05.12.2026 (Fleck auto12051442#1, f01 z 35,4-35,8: Sweep-Reihe aus 3-4 Fotos,
+                h["verworfen"] = (f"Parallaxe belegt keinen Vorsprung: d {p['d']:+.3f} +- {p.get('streuung', 0.0):.3f} aus {p['fotos']} Fotos (- 1 Streuung < Druckmass {dmin:.3f}) "
+                                  f"- Sweep {h['w_med']:+.3f} aus {h['fotos']} Fotos allein reicht nicht")   # Parallaxe 0,16 +- 0,23): gleiche Regel wie Kandidaten ('Parallaxe unsicher' braucht d - Streuung >= Druckmass)
 
         for h in kand + _haufen(u, z, w, ref, alle, zone, R, linien_z, kern=True):
             if any(h["u0"] < x["u1"] and x["u0"] < h["u1"] and h["z0"] < x["z1"] and x["z0"] < h["z1"] for x in H): continue
@@ -616,6 +641,16 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             if p and p["d"] >= thr and p["streuung"] <= 0.5 * p["d"]: H.append(dict(h, w_med=p["d"], aus="Parallaxe", parallaxe=p))
             elif p and p["d"] - p["streuung"] >= dmin: H.append(dict(h, w_med=p["d"], aus="Parallaxe unsicher", parallaxe=p))   # steht belegt vor (1 sigma), Mass unsicher
             elif p is None: H.append(dict(h, aus="nur Form"))           # Form aus >= 3 Fotos, Tiefe nicht messbar (Einzelfotos decken die Stelle nicht) - nur als Reihenpartner
+    for h in H:                                                           # VORSPRUNG SCHLAEGT LOCH (05.12.2026, Fleck auto12051442#1: dunkle vorstehende Konsolen als
+        fe = [] if h.get("verworfen") else fenster_im_weg(h, R)           # 'Fenster' mit Tiefe ANNAHME erkannt, deren Rechteck loeschte die echten Koepfe)
+        if not fe: continue
+        if einzel_belegt(h, dmin):
+            p = h["parallaxe"]
+            h["fenster_widerlegt"] = [dict(f, grund=f"Balkenkopf u {h['u']:.2f} z {h['z0']:.2f}-{h['z1']:.2f} steht vor: Parallaxe d {p['d']:+.3f} +- {p.get('streuung', 0.0):.3f} "
+                                                   f"aus {p['fotos']} Fotos (- {KOPF_VETO_SIGMA:.0f} Streuung >= Druckmass {dmin:.3f}); Loch hatte nur ANGENOMMENE Tiefe") for f in fe]
+        else:
+            h["verworfen"] = (f"Haufen im Loch ohne Tiefenmessung (Fenster u {fe[0]['u0']:.2f}..{fe[0]['u1']:.2f} z {fe[0]['z0']:.2f}-{fe[0]['z1']:.2f}) und ohne "
+                              f"Mehrfoto-Parallaxe-Beleg - weder Kopf noch Widerlegung des Lochs")
     if not [h for h in H if not h.get("verworfen")]: return [], H
     reihen = []; verw_einzel = []; frei = sorted([h for h in H if not h.get("verworfen")], key=lambda h: h["z"])
     while frei:
@@ -628,6 +663,7 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             if x["u0"] - y["u1"] <= min(x["u1"] - x["u0"], y["u1"] - y["u0"]) + 1e-6:
                 vb[-1] = dict(y, u0=y["u0"], u1=max(y["u1"], x["u1"]), z0=min(y["z0"], x["z0"]), z1=max(y["z1"], x["z1"]), fotos=max(y["fotos"], x["fotos"]),
                               punkte=y["punkte"] + x["punkte"], w_med=0.5 * (y["w_med"] + x["w_med"])); vb[-1]["u"] = 0.5 * (vb[-1]["u0"] + vb[-1]["u1"])
+                if x.get("fenster_widerlegt"): vb[-1]["fenster_widerlegt"] = list(y.get("fenster_widerlegt") or []) + list(x["fenster_widerlegt"])
             else: vb.append(x)
         b_med = float(np.median([x["u1"] - x["u0"] for x in vb]))
         r = [x for x in vb if 0.5 <= (x["u1"] - x["u0"]) / b_med <= 2.0 and x["u1"] - x["u0"] <= KOPF_MAX_B]
@@ -910,6 +946,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
     ohne = lambda K: {k: v for k, v in K.items() if k != "idx"}
     erg = dict(o=F["o"], d=F["d"], n=F["n"], zone=zone, ebene=e["id"], sweep_punkte=int(len(P)), einzelfotos=len(fotos), bauteile=bauteile, balkenkoepfe=koepfe,
                kanten=[ohne(K) for K in roh], unbestimmt=[ohne(K) for K in unbest], ausschluss=[list(r) for r in R], z_grenzen=[zmin, zmax],
+               fenster_widerlegt=fenster_widerlegt(koepfe),
                verworfen=verworfen + [dict(typ="balkenkopf", u=round(h["u"], 2), z=round(h["z"], 2), grund=h["verworfen"]) for h in H if h.get("verworfen")])
     return erg, tafel
 
