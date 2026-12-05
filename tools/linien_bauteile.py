@@ -617,7 +617,7 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             elif p and p["d"] - p["streuung"] >= dmin: H.append(dict(h, w_med=p["d"], aus="Parallaxe unsicher", parallaxe=p))   # steht belegt vor (1 sigma), Mass unsicher
             elif p is None: H.append(dict(h, aus="nur Form"))           # Form aus >= 3 Fotos, Tiefe nicht messbar (Einzelfotos decken die Stelle nicht) - nur als Reihenpartner
     if not [h for h in H if not h.get("verworfen")]: return [], H
-    reihen = []; frei = sorted([h for h in H if not h.get("verworfen")], key=lambda h: h["z"])
+    reihen = []; verw_einzel = []; frei = sorted([h for h in H if not h.get("verworfen")], key=lambda h: h["z"])
     while frei:
         h = frei.pop(0); r = [h]
         for x in list(frei):
@@ -641,6 +641,8 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
                 x["annahme"] = f"ANNAHME Ausladung {wert:.2f} von {herk} der Reihe ({eig})"; x["w_med"] = wert
             elif x.get("aus") == "Parallaxe unsicher": x["annahme"] = f"ANNAHME Ausladung {x['w_med']:.2f} = eigene Parallaxe +- {x['parallaxe']['streuung']:.2f} aus {x['parallaxe']['fotos']} Fotos (unsicher)"
         r = [x for x in r if x.get("aus") != "nur Form" or wert is not None]
+        if len(r) == 1 and einzel_veto_ortho(r[0], dmin):           # 05.12.2026 (1204j f03 u 6,0 z 8,0): steht vor der Fotoflaeche nicht vor
+            r[0]["verworfen"] = einzel_veto_ortho(r[0], dmin); verw_einzel.append(r[0]); continue
         if len(r) == 1 and einzel_belegt(r[0], dmin):                # 30.11.2026 Befund 12 (West z 4,3: ein echter Stein): EINZELNER Kopf nur mit Mehrfoto-Parallaxe
             x = r[0]; x["w_med"] = x["parallaxe"]["d"]; x["aus"] = "Parallaxe"   # (Lage aus dem Haufen, Ausladung = Parallaxe, nicht der Sweep-Median)
         if len(r) >= 2 or (len(r) == 1 and r[0].get("aus") == "Parallaxe" and einzel_belegt(r[0], dmin)):
@@ -652,7 +654,40 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
                                               "Median je Kopf: " + ", ".join(f"u {x['u']:.2f} {x.get('aus', 'Sweep')} {x['w_med']:.2f}" for x in r) + " (Parallaxe = Versatz in den Einzelfotos gegen die Blickrichtung)"),
                                fotos=min(x["fotos"] for x in r), haufen=r))
             if any(x.get("annahme") for x in r): reihen[-1]["ausladung_aus"] += "; " + "; ".join(x["annahme"] for x in r if x.get("annahme"))
+    alle_r = reihen; reihen = einzel_stapel_verwerfen(reihen); vor_ = list(H)
+    for x in [x for r in alle_r for x in r["haufen"]] + verw_einzel:          # zusammengelegte Haufen (neue dicts) mit Grund auch in die Verwurfsliste
+        if x.get("verworfen") and not any(x is y for y in vor_): H.append(x)
     return reihen, H
+
+
+def einzel_veto_ortho(h, dmin):
+    """Grund (str) bzw. None: Einzelkopf, dessen Parallaxe GEGEN DIE FOTOFLAECHE (d_ortho, >= MIN_FOTOS Fotos) unter dem Druckmass liegt, steht in den Fotos nicht vor -
+    seine Ausladung d kaeme nur aus Fotoflaeche minus Wandebene (Wandwoelbung/Relief, das die Wand schon baut). 05.12.2026 (rot_inventar 1204j, f03 u 6,0 z 8,0:
+    d_ortho -0,015 aus 21 Fotos, d 0,089). Ohne d_ortho (keine Messung) kein Veto."""
+    p = h.get("parallaxe") or {}
+    if p.get("d_ortho") is None or p.get("fotos", 0) < MIN_FOTOS or p["d_ortho"] >= dmin: return None
+    return (f"Einzelkopf steht vor der Fotoflaeche nicht vor: Parallaxe d_ortho {p['d_ortho']:+.3f} aus {p['fotos']} Fotos < Druckmass {dmin:.3f} "
+            f"(Ausladung {p.get('d', 0):+.3f} nur aus Fotoflaeche minus Wandebene)")
+
+
+def einzel_stapel_verwerfen(reihen, dz_max=KOPF_MAX_H):
+    """Einzelkoepfe (Reihe n 1), die SENKRECHT an derselben Stelle u gestapelt sind (u-Ueberlappung >= halbe Breite, senkrechte Luecke <= dz_max), sind keine
+    Balkenkoepfe: ein Balkenkopf ist Glied einer WAAGERECHTEN Reihe; ein Stapel ist eine senkrechte Struktur (Eckquader/Ortsteine, Lisene, Sichtstrahl-Schmiere).
+    05.12.2026 (rot_inventar 1204j, f01 u 4,05-4,45 z 28,8-31,2: drei Einzelkoepfe uebereinander auf den Ortsteinen, Foto: keine Koepfe). Reihen mit n >= 2 bleiben.
+    Markiert die Haufen mit 'verworfen' (landet in linien_auto.json verworfen) und liefert die uebrigen Reihen."""
+    E = [r for r in reihen if r["n"] == 1]; weg = set()
+    for i, a in enumerate(E):
+        for b in E[i + 1:]:
+            ov = min(a["u"][0] + 0.5 * a["b"], b["u"][0] + 0.5 * b["b"]) - max(a["u"][0] - 0.5 * a["b"], b["u"][0] - 0.5 * b["b"])
+            luecke = max(a["z0"], b["z0"]) - min(a["z1"], b["z1"])
+            if ov >= 0.5 * min(a["b"], b["b"]) and luecke <= dz_max: weg.update((id(a), id(b)))
+    for r in E:
+        if id(r) not in weg: continue
+        n_st = sum(1 for x in E if id(x) in weg and abs(x["u"][0] - r["u"][0]) <= max(x["b"], r["b"]))
+        for h in r["haufen"]:
+            h["verworfen"] = (f"Einzelkopf senkrecht gestapelt: {n_st} Einzelkoepfe uebereinander an u {r['u'][0]:.2f} (Luecke <= {dz_max:.1f} m) = senkrechte Struktur "
+                              f"(Eckquader/Lisene), keine waagerechte Balkenkopf-Reihe")
+    return [r for r in reihen if id(r) not in weg]
 
 
 # ------------------------------------------------------------------ 6. fehlende Kanten
