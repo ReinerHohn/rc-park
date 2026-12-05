@@ -24,7 +24,8 @@ Verfahren je Foto (Arbeitsbild --breite px, k1 entzerrt):
      Bauwerk (Nachbarhaus davor, Stadt dahinter) -> kein Fleck; ohne Wolke bleibt er.
 Ueber alle Fotos:
   5. Flecken gleicher Art mit 3D-Abstand <= BUENDEL_M -> Befund. Beleg: >= MIN_FOTOS verschiedene Fotos UND Quote (Fotos mit Fleck / Fotos, in denen die
-     Stelle sichtbar und nicht verdeckt ist) >= MIN_QUOTE. fehlt_kante + zuviel_kante dicht beieinander (relativ zur KLEINEREN Ausdehnung) -> 'versetzt'.
+     Stelle sichtbar und nicht verdeckt ist) >= MIN_QUOTE. fehlt_kante + zuviel_kante dicht beieinander (relativ zur KLEINEREN Ausdehnung) -> 'versetzt';
+     flache fehlt_kante (Wolke: keine Tiefe, Wandgemaelde) nur bei strenger Naehe 1,5 x BUENDEL_M (Fleck 1204j#3).
      fehlt_umriss (Strahl-Voxel) zusaetzlich RAUMSCHNITT: Voxel nur, wenn Fotos mit Fleck >= CARVE_QUOTE x (Fleck + klar Himmel am Voxel, Modell nicht davor)
      - sonst kreuzen sich die Strahlen der fernen Horizont-Silhouette zufaellig zu einer Scheingruppe (1204j#1: 35 m, S 6,3).
   6. Schwere = Quote x Wurzel(Fleckflaeche m2) x (1 + 2 x min(1, Fleckausdehnung / Teilgroesse)); Teilgroesse = Ausdehnung der von Modellkanten
@@ -628,7 +629,11 @@ def versetzt_zusammen(befunde):
         for b in zk:
             if id(b) in weg: continue
             d = float(np.linalg.norm(np.array(a["mitte"]) - np.array(b["mitte"])))
-            if d <= 1.5 * BUENDEL_M + 0.5 * min(a["ausdehnung_m"], b["ausdehnung_m"]): kand.append((d, b))
+            # FLACHE fehlt_kante (Wolken-Gegenprobe: keine Tiefe = Malerei/Farbfeld, Fleck 1204j#3 Wandgemaelde Sued) ist ein Linienfeld, keine einzelne
+            # Kante: ihre Ausdehnung weitet den Paarungsradius nicht (sonst paart ein 12-m-Gemaelde mit jeder Modellkante 5 m daneben -> 'versetzt').
+            # Strenge Naehe bleibt: flache Farbgrenze knapp neben der Modellkante (Ortstein gegen Putz) ist weiter 'versetzt'.
+            zus = 0.0 if a.get("flach") else 0.5 * min(a["ausdehnung_m"], b["ausdehnung_m"])
+            if d <= 1.5 * BUENDEL_M + zus: kand.append((d, b))
         if kand:
             b = min(kand, key=lambda x: x[0])[1]
             # Ort des versetzt-Befunds = beide Teile: Kasten = Vereinigung, Mitte nach Schwere gewichtet (sonst Ort vom einen, Schwere vom anderen)
