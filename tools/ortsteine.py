@@ -398,13 +398,16 @@ def mosaik_karte(fein, fid, stufe=2):
 
 def bestaetigen(einz, kl, zonen, min_sicht=0.5, min_einig=0.75, min_iou=0.5):
     """Je Zone (i0, i1, spalten) zaehlen, wie viele AUSGERICHTETE Einzelfotos (einz: dict rgb, dy, dx) dieselbe Stein/Putz-Verteilung zeigen (sehen >= min_sicht der Zone,
-    Einigkeit >= min_einig, Stein-IoU >= min_iou). Fremde / falsch ausgerichtete Fotos stimmen so nicht mit. Liefert Liste der Anzahlen."""
+    Einigkeit >= min_einig, Stein-IoU >= min_iou). Fremde / falsch ausgerichtete Fotos stimmen so nicht mit. Liefert Liste der Anzahlen.
+    05.12.2026 (Fleck auto12050603#3, Ostwand f02 Wandende): Sicht = Anteil der vom MOSAIK gekannten Zellen (K > 0), die das Foto auch klassiert - nicht Anteil der
+    ganzen Zone. Kennt das Mosaik < min_sicht der Zone (Schattenputz dunkel = unbekannt, Himmel hinter der Ecke), konnte vorher KEIN Foto bestaetigen (f02: 53 %
+    bekannt, 0 von 35 Fotos trotz Einigkeit 0,91-0,96) -> Kante verworfen, Turmkante glatt. Test tools/test_ortsteine_sicht.py."""
     n = [0] * len(zonen)
     for e in einz:
         a = verschieben(e["rgb"], e["dy"], e["dx"])
         for q, (i0, i1, cols) in enumerate(zonen):
-            st, pu = stein_putz_karte(a[i0:i1][:, cols]); K = kl[i0:i1][:, cols]; beide = (st | pu) & (K > 0)
-            if beide.mean() < min_sicht: continue
+            st, pu = stein_putz_karte(a[i0:i1][:, cols]); K = kl[i0:i1][:, cols]; bek = K > 0; beide = (st | pu) & bek
+            if not bek.any() or beide.sum() < min_sicht * bek.sum(): continue
             ein = ((st & (K == 1)) | (pu & (K == 2)))[beide].mean(); i_ = (st & (K == 1)).sum(); u_ = ((st | (K == 1)) & beide).sum()
             if ein >= min_einig and u_ > 0 and i_ / u_ >= min_iou: n[q] += 1
     return n
