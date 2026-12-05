@@ -8,10 +8,11 @@
    "objekt": "schwabentor-1122",
    "text": "Nordgalerie (Laube mit Gemälde) als geschlossener Kasten statt offener Laube (Nord, falsche Form, sicher, 3 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "status": "gebaut",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_bl1_bl2_nordgalerie_ist_auto12050603.jpg (Ist 05.12. auto12050603: offene Laube, Bruestung offen, 3 Pfosten, Vordach, Seitenansicht offen; kein Kasten mehr)",
    "verlauf": [
-    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-05T12:04+01:00 in_arbeit->gebaut modelle/schwabentor-1122/bestand/beweis_bl1_bl2_nordgalerie_ist_auto12050603.jpg (Ist 05.12. auto12050603: offene Laube, Bruestung offen, 3 Pfosten, Vordach, Seitenansicht offen; kein Kasten mehr)"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },
@@ -21,10 +22,11 @@
    "objekt": "schwabentor-1122",
    "text": "Konsolen unter der Nordgalerie fehlen (Nord, fehlt, sicher, 3 Fotos)",
    "erstellt": "2026-11-30T13:30+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
+   "status": "gebaut",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_bl1_bl2_nordgalerie_ist_auto12050603.jpg (6 Konsolen + Streben wie Foto IMG_20261106_113206 = 6; 7. Phantom-Strebe u 3.45 per bauteile.streben_ohne_phantome entfernt, Bild beweis_bl2_streben_vorher_nachher_1205.png, Zweig bl12-nordgalerie)",
    "verlauf": [
-    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-05T12:04+01:00 in_arbeit->gebaut modelle/schwabentor-1122/bestand/beweis_bl1_bl2_nordgalerie_ist_auto12050603.jpg (6 Konsolen + Streben wie Foto IMG_20261106_113206 = 6; 7. Phantom-Strebe u 3.45 per bauteile.streben_ohne_phantome entfernt, Bild beweis_bl2_streben_vorher_nachher_1205.png, Zweig bl12-nordgalerie)"
    ],
    "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
   },

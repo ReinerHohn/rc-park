@@ -1587,6 +1587,18 @@
    "beleg": "ANNAHME 29.11.: Strebenfuss gilt nur, wenn die einigen Fotos auf <= 0,15 m (MAD) uebereinstimmen; sonst Sweep-Fuss mit Beleg (Messung Schwabentor: MAD 0,035 aus 16 Fotos)",
    "wirkung": "nur Auswahl/Erkennung der Fotos fuer galerie_punkte (Strebenzahl nach Mehrheit >= 3 Fotos); Gestalt nur ueber die Mehrheit, Foto-F1-Tor entscheidet den Bau"
   },
+  "tools/bauteile.py:STREBE_ORT_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Messung 05.12.2026 Nordgalerie (audit/galerie_punkte.json auto12050603): echte Streben 29-35 von 40 Fotos dunkel (73-88 %), Phantomort u 3.446 nur 6 (15 %), Endstrebe vor dem Steinpfeiler 4 (10 %, aber Konsole bei u 4.28 belegt); 0,5 trennt Mehrheit sicher",
+   "wirkung": "nur ob ein Strebenort OHNE triangulierte Konsole gebaut wird (bauteile.streben_ohne_phantome); Gestalt bleibt Fotomass (Fotomehrheit oder triangulierte Konsole), Foto-F1-Tor entscheidet den Bau"
+  },
+  "tools/bauteile.py:STREBE_KONSOLE_TOL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "gleiche Streuungsmessung wie galerie_punkte.ORT_TOL (30.11.2026, MAD je Strebe 0,01-0,07 m); Nordgalerie 05.12.: Endstrebe u 4.299 liegt 0,02 m neben der Konsolenmitte 4.28, Phantom u 3.446 0,6 m von der naechsten Konsole",
+   "wirkung": "nur Zuordnung Strebe zu triangulierter Konsole in bauteile.streben_ohne_phantome; keine Gestaltgroesse"
+  },
   "tools/drehprofil_punkte.py:MAD_K": {
    "klasse": "A",
    "wert": 3.0,
