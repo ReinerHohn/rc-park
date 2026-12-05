@@ -73,6 +73,12 @@ MIN_FOTOS_DUENN = 2    # B duenn gesehene Stelle (hoechstens MIN_FOTOS messende 
 FLACH_M = 0.15         # B Wolken-GEGENPROBE: |Modelltiefe - Wolkentiefe| darunter = flach (Malerei/Material, keine Form)
 FLACH_DAEMPFUNG = 0.5  # B Schwere-Faktor fuer flache fehlt_kante (Wandgemaelde, Farbgrenze)
 KABEL_HIMMEL = 0.5     # B LSD-Linie mit >= diesem Anteil im Himmelsinneren und nicht steil = Leitung; Verlaengerung ueber das Bauwerk wird Stoerer
+KABEL_SEG_RAND = 0.012 # B SegFormer-'sky' fuer die Kabelsuche erst ab diesem Abstand (Anteil der Bildgroesse, 15 px bei 1280) vom Nicht-Himmel (weicher Rand)
+KABEL_STUECK = 0.01    # B Fortsetzung: kleinste Linienlaenge (Anteil der Bildgroesse) eines Kabelstuecks vor dem Bauwerk
+KABEL_WINKEL = 6.0     # B Fortsetzung: hoechstens so viele Grad gegen das Ankerstueck
+KABEL_DURCHHANG = 0.05 # B Fortsetzung: Querabstand zur Ankergeraden <= 3 px + Anteil x Abstand vom Ankerende (Durchhang der Leitung)
+KABEL_SPRUNG = 0.5     # B Fortsetzung: groesste Luecke zum Ankerstueck (Anteil der Bildgroesse)
+KABEL_TAL = 12.0       # B Fortsetzung: Talprofil - Grauwert der Seiten (+-4 px) mind. so viel heller als die Linie (Stufenkante = Bauwerk faellt weg)
 ABD_SCHRITT = 4        # A Abtastung der Abdeckungskarte je 4 px (Rechenzeit)
 CARVE_QUOTE = 0.75     # B Raumschnitt fehlt_umriss: Voxel belegt, wenn Fotos mit Fleck >= Anteil x (Fotos mit Fleck + Fotos mit Himmel am Voxel); ANNAHME bis 1/4 Maskenrauschen
 ABD_MIN_M2 = 0.05      # B Messflaeche je Foto und Element, ab der das Foto das Element 'misst'
@@ -216,20 +222,53 @@ def linien(gray, laenge_px_karte, maske_ok):
     return out > 0, ang
 
 
-def kabel_maske(gray, sky):
+def kabel_maske(gray, sky, seg_himmel=None):
     """Oberleitungen/Kabel: gerade Linie, die zum grossen Teil im Himmelsinneren liegt (nicht am Himmelsrand = Dachkante) und nicht steil ist (Spitze/Mast
-    der Laterne steht senkrecht) -> Linie plus Verlaengerung um 2 Laengen je Richtung, 5 px breit, als Stoerer (Fotokante dort zaehlt nicht)."""
+    der Laterne steht senkrecht) -> Linie plus Verlaengerung um 2 Laengen je Richtung, 5 px breit, als Stoerer (Fotokante dort zaehlt nicht).
+    Himmel = Cache-Himmel ODER SegFormer-'sky' (seg_himmel), letzterer um KABEL_SEG_RAND x Bildgroesse vom Nicht-Himmel weg erodiert (weicher Rand: eine
+    Traufe am Himmel bleibt Bauwerkskante). Fleck auto12050603#1/#8: der Cache-Himmel deckt den unteren, helleren Himmel nicht - genau dort haengen
+    die Leitungen, die dann quer ueber Wand und Zifferblatt als fehlt_kante zaehlten (test_abweichung_kabel.py)."""
     H, W = gray.shape; out = np.zeros((H, W), np.uint8)
     L = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(gray, (0, 0), 1.0))[0]
     if L is None: return out > 0
-    si = cv2.erode(sky.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
+    si = cv2.erode(sky.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) if sky is not None else np.zeros((H, W), bool)
+    if seg_himmel is not None and seg_himmel.any():
+        r = max(3, int(round(KABEL_SEG_RAND * max(W, H))))
+        si |= cv2.erode(seg_himmel.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8), borderType=cv2.BORDER_REPLICATE).astype(bool)
+    kab, rest = [], []
     for x0, y0, x1, y1 in L.reshape(-1, 4):
         ln = math.hypot(x1 - x0, y1 - y0)
-        if ln < 0.03 * max(W, H) or abs(y1 - y0) > 1.7 * abs(x1 - x0): continue          # kurz oder steiler als ~60 Grad
+        if ln < KABEL_STUECK * max(W, H) or abs(y1 - y0) > 1.7 * abs(x1 - x0): continue  # kurz oder steiler als ~60 Grad
         s = np.linspace(0, 1, 24); xs = np.clip((x0 + s * (x1 - x0)).astype(int), 0, W - 1); ys = np.clip((y0 + s * (y1 - y0)).astype(int), 0, H - 1)
-        if si[ys, xs].mean() < KABEL_HIMMEL: continue
-        dx, dy = (x1 - x0) / ln, (y1 - y0) / ln
+        if ln < 0.03 * max(W, H) or si[ys, xs].mean() < KABEL_HIMMEL: rest.append((x0, y0, x1, y1)); continue
+        dx, dy = (x1 - x0) / ln, (y1 - y0) / ln; kab.append((x0, y0, x1, y1))
         cv2.line(out, (int(x0 - 2 * ln * dx), int(y0 - 2 * ln * dy)), (int(x1 + 2 * ln * dx), int(y1 + 2 * ln * dy)), 1, 5)
+    # FORTSETZUNG ueber das Bauwerk (auto12050603#1/#8, vf_031: Himmelsstueck x 0-155, Wand ab x 430, Draht haengt durch - die gerade Verlaengerung
+    # verfehlt ihn): duenne DUNKLE Linie (Talprofil, keine Hell/Dunkel-Stufe wie Gesims/Traufe), die fluchtend an ein Kabelstueck anschliesst
+    # (Winkel <= KABEL_WINKEL, Querabstand <= 3 px + KABEL_DURCHHANG x Abstand) -> Kabel; schrittweise, jedes neue Stueck ist Anker fuer das naechste.
+    if kab and rest:
+        gb = cv2.GaussianBlur(gray, (0, 0), 1.0).astype(np.float32)
+        def tal(sg):
+            x0, y0, x1, y1 = sg; ln = math.hypot(x1 - x0, y1 - y0); nx, ny = -(y1 - y0) / ln, (x1 - x0) / ln
+            s = np.linspace(0.1, 0.9, 9); px = x0 + s * (x1 - x0); py = y0 + s * (y1 - y0)
+            def wert(o): return gb[np.clip((py + o * ny).round().astype(int), 0, H - 1), np.clip((px + o * nx).round().astype(int), 0, W - 1)]
+            mitte = np.minimum(np.minimum(wert(-1), wert(0)), wert(1)); seite = np.minimum(wert(-4), wert(4))
+            return float(np.median(seite - mitte)) >= KABEL_TAL
+        def fluchtet(c, sg):
+            cx0, cy0, cx1, cy1 = c; lc = math.hypot(cx1 - cx0, cy1 - cy0); d = np.array([cx1 - cx0, cy1 - cy0]) / lc; n = np.array([-d[1], d[0]])
+            v = np.array([sg[2] - sg[0], sg[3] - sg[1]]); v = v / np.linalg.norm(v)
+            if abs(float(v @ d)) < math.cos(math.radians(KABEL_WINKEL)): return False
+            m = np.array([0.5 * (sg[0] + sg[2]), 0.5 * (sg[1] + sg[3])]) - np.array([cx0, cy0]); t = float(m @ d)
+            weg = max(0.0, -t, t - lc)
+            return weg <= KABEL_SPRUNG * max(W, H) and abs(float(m @ n)) <= 3.0 + KABEL_DURCHHANG * weg
+        kand = [sg for sg in rest if tal(sg)]; neu = kab
+        while neu and kand:
+            dazu = [sg for sg in kand if any(fluchtet(c, sg) for c in neu)]
+            kand = [sg for sg in kand if sg not in dazu]
+            for x0, y0, x1, y1 in dazu:
+                ln = math.hypot(x1 - x0, y1 - y0); dx, dy = (x1 - x0) / ln, (y1 - y0) / ln
+                cv2.line(out, (int(x0 - 0.5 * ln * dx), int(y0 - 0.5 * ln * dy)), (int(x1 + 0.5 * ln * dx), int(y1 + 0.5 * ln * dy)), 1, 5)
+            neu = dazu
     return out > 0
 
 
@@ -393,7 +432,8 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         # Lauf 1130h: vorderste Wolkentiefe je Zelle liegt fast ueberall 0,2-1 m vor dem Modell (Zell-Minimum, Rauschen) -> RELATIV zum Median des Fotos
         if np.isfinite(wd).sum() > 500: wd -= np.nanmedian(wd)
     else: wd = zf = None
-    if sky is not None: stoer = stoer | kabel_maske(gray, sky)                               # Oberleitungen (Befund Stichprobe 30.11.)
+    seg_sky = np.isin(seg, [k for k, v in segnamen.items() if v == "sky"]) if seg is not None else None
+    if sky is not None or seg_sky is not None: stoer = stoer | kabel_maske(gray, sky, seg_sky)   # Oberleitungen (Stichprobe 30.11.; unterer Himmel auto12050603#1)
     fe = (otsu_canny(gray) | chroma_canny(im)) & ~rand & ~stoer
     if sky is not None: fe &= ~cv2.erode(sky.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)   # Wolken/Leitungen im Himmel
     # Kamerarauschen (px) am Himmelsumriss: Modellumriss gegen Himmel -> naechster Fotoumriss
