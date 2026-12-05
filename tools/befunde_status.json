@@ -1126,6 +1126,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "GPU-neben_details",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'neben_details' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-05T17:53:03 WARNUNG GPU-WACHE: rcpark-kette-schwabentor-auto12051636 stufe=neben_details werkzeug=neben_details.py rechnet auf 12 CPU-Kernen ohne GPU - ) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-05T17:53+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
