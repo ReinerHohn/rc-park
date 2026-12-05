@@ -6,7 +6,8 @@ modelle/inhalt/LOGBUCH_*; (b) Kurzkette main ROT nur wegen Doku-Commit ebf0fb017
   2. tools-Commit -> geaendert (ROT); uncommittete tools-Aenderung -> ROT; json unter modelle/<obj>/ -> relevant.
   3. sperre: Ergebnis zum Vorfahren + nur Doku danach -> frei, mit Zeile; tools-Commit danach -> gesperrt.
   4. Zweig mit INDEX.md-/inhalt-/Logbuch-Aenderung + lokale Aenderung an INDEX.md in main: blankes git merge bricht ab (ROTE PROBE alter Weg),
-     merge_blocker.mergen merged, Logbuch hat beide Zeilen (union), Index neu erzeugt; echter Code-Konflikt -> nicht gemergt, Abbruch sauber."""
+     merge_blocker.mergen merged, Logbuch hat beide Zeilen (union), Index neu erzeugt; lokale Aenderung an Datei des Merges -> nicht gemergt mit Liste;
+     echter Code-Konflikt -> nicht gemergt, Abbruch sauber."""
 import os, sys, json, shutil, subprocess
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import kurzkette as KK, merge_blocker as MB, pfade
@@ -83,6 +84,10 @@ try:
     ok, t = MB.mergen(R, "zweig2", log=log.append); os.remove(os.path.join(R, ".git/info/attributes"))
     pruef(ok and any("Konflikt nur in erzeugten" in z for z in log), f"Konflikt nur in erzeugter Datei -> eigene Seite + neu erzeugt: {t}")
     g("checkout", "-q", "-b", "zweig3", "HEAD~1"); commit({"tools/a.py": "x=zweig\n"}, "z3"); g("checkout", "-q", "main"); commit({"tools/a.py": "x=main\n"}, "m3")
+    g("checkout", "-q", "-b", "zweig4", "main"); commit({"tools/d.py": "d=1\n"}, "z4"); g("checkout", "-q", "main"); datei("tools/d.py", "lokal\n")
+    ok, t = MB.mergen(R, "zweig4", log=log.append)
+    pruef(not ok and "tools/d.py" in t and "lokale" in t, f"lokale uncommittete Aenderung an Datei des Merges -> nicht gemergt, Liste: {t[:120]}")
+    os.remove(os.path.join(R, "tools/d.py"))
     ok, t = MB.mergen(R, "zweig3", log=log.append)
     pruef(not ok and "tools/a.py" in t and not os.path.exists(os.path.join(R, ".git", "MERGE_HEAD")), f"Code-Konflikt -> nicht gemergt, Abbruch sauber: {t[:120]}")
 finally:

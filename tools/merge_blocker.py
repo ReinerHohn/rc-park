@@ -3,8 +3,7 @@
 WARUM: (a) Zweig auto-1204j-1 war KURZKETTE GRUEN, der Merge nach main brach ab an lokalen Aenderungen der ERZEUGTEN Dateien modelle/INDEX.md und
 modelle/inhalt/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md (auto_schleife.py prueft vorher nur tools/). (b) Kurzkette auf main ROT nur wegen eines reinen
 Doku-Commits (CLAUDE.md, ebf0fb017): kurzkette.py wertete jeden HEAD-Wechsel als 'Codestand geaendert'.
-Verwandt: tools/kurzkette.py (codestand, lauf, sperre nutzen relevanz()), tools/auto_schleife.py (merge_versuch; Umstellung als Patch
-.claude/auftraege/mergeblocker_auto_schleife.patch), tools/baum_erzeugen.py (erzeugt die Indexdateien neu), tools/json_merge.py (Treiber jsontabelle),
+Verwandt: tools/kurzkette.py (codestand, lauf, sperre nutzen relevanz()), tools/auto_schleife.py (merge_versuch nutzt mergen()), tools/baum_erzeugen.py (erzeugt die Indexdateien neu), tools/json_merge.py (Treiber jsontabelle),
 .gitattributes (merge=erzeugt / merge=union), tools/rechner_einrichten.sh. Test: tools/test_merge_blocker.py.
 
 KETTENRELEVANZ (relevanz): ein Pfad ist NICHT kettenrelevant, wenn er (1) auf .md endet (Doku, erzeugte Indexe, Logbuecher - die Kette liest kein Markdown
@@ -13,7 +12,7 @@ Agenten, nicht der Kette) oder (3) unter Doku/ liegt (Wissensbaum). ALLES andere
 *.py, daten/, tests/, .gitattributes, .gitignore ... Fehlt ein Commit oder scheitert git diff -> relevant (nie still gruen).
   python3 -I tools/merge_blocker.py relevanz <repo> <c0> <c1>  -> JSON {relevant:[...], ignoriert:[...]}, rc 0 gleich / 1 geaendert
   python3 -I tools/merge_blocker.py mergen <repo> <zweig>     -> Merge ohne Abbruch an erzeugten Dateien, danach baum_erzeugen; rc 0 ok / 1 nicht gemergt
-MERGE (mergen): erzeugte Dateien (ERZEUGT) werden vor dem Merge lokal verworfen (sie entstehen danach ohnehin neu - Logzeile nennt sie), Konflikte NUR in
+MERGE (mergen): lokale uncommittete Aenderungen an Dateien, die der Merge anfasst (ausser erzeugten) -> nicht gemergt, Liste im Text. Erzeugte Dateien (ERZEUGT) werden vor dem Merge lokal verworfen (sie entstehen danach ohnehin neu - Logzeile nennt sie), Konflikte NUR in
 erzeugten Dateien -> 'ours' + Neuerzeugung; jeder andere Konflikt -> merge --abort, rc 1 mit Dateiliste. Treiber 'erzeugt' (= true, behaelt ours) wird
 im Repo eingerichtet. Logbuecher laufen ueber .gitattributes merge=union (beide Seiten bleiben).
 """
@@ -63,6 +62,17 @@ def erzeugte_lokal_verwerfen(repo):
     return weg
 
 
+def lokale_kollision(repo, zweig):
+    """Uncommittete Aenderungen in repo (ausser ERZEUGT - die verwirft mergen) an Dateien, die der Merge von zweig anfasst -> Liste (leer = frei).
+    Fall auto-1204j-1 (04.12.): git merge brach an lokalen Aenderungen ab; vorher wurde nur tools/ geprueft. Fehler beim Diff -> ['<grund>'] (nie still frei)."""
+    r = _git(repo, "diff", "--name-only", "--no-renames", f"HEAD...{zweig}")
+    if r.returncode: return [f"<git diff HEAD...{zweig} scheiterte: {r.stderr.strip()[:120]}>"]
+    zw = set(z for z in r.stdout.splitlines() if z.strip())
+    st = _git(repo, "status", "--porcelain").stdout.splitlines()
+    lokal = [z[3:].strip().strip('"') for z in st if len(z) > 3]
+    return [p for p in lokal if p in zw and not ist_erzeugt(p)]
+
+
 def index_neu(repo, msg):
     """baum_erzeugen im Repo, erzeugte Dateien committen (nur wenn geaendert). -> Textzeile."""
     be = os.path.join(repo, "tools", "baum_erzeugen.py")
@@ -79,6 +89,8 @@ def index_neu(repo, msg):
 def mergen(repo, zweig, neu_erzeugen=True, log=print):
     """git merge --no-edit <zweig> in repo ohne Abbruch an erzeugten Dateien. -> (ok, text). Jede Sonderbehandlung wird geloggt."""
     treiber_einrichten(repo)
+    koll = lokale_kollision(repo, zweig)
+    if koll: return False, f"lokale uncommittete Aenderungen an Dateien des Merges (erst committen/klaeren): {', '.join(koll[:8])}"
     weg = erzeugte_lokal_verwerfen(repo)
     if weg: log(f"merge_blocker: lokale Aenderungen an erzeugten Dateien verworfen (entstehen neu): {', '.join(weg[:8])}")
     r = _git(repo, "merge", "--no-edit", zweig, timeout=600)

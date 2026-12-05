@@ -33,6 +33,7 @@ import os, re, sys, json, time, shutil, argparse, subprocess
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T)
 sys.path.insert(0, T)
 import abweichung_bilanz as AB
+import merge_blocker as MB          # 05.12.2026 Merge-Blocker: Merge ohne Abbruch an erzeugten Indexen/Logbuechern
 AUS = os.environ.get("AUTO_SCHLEIFE_AUS", "/media/oem/scan/rc-park_daten/auto_schleife")
 WT_WURZEL = os.environ.get("AUTO_SCHLEIFE_WT", "/media/oem/rcdaten/rc-park_wt")
 JOBLOGS = "/media/oem/scan/rc-park_daten/job_logs"
@@ -298,19 +299,18 @@ def merge_versuch(zweig, lauf, objekt, P):
     iz = f"auto-int-{zweig}"; iw = wt_pfad(iz)
     rc, out = sh(["git", "worktree", "add", "-q", "-b", iz, iw, "main"], cwd=R0)
     if rc: return False, [f"Integrations-Worktree: {out[:200]}"]
-    rc, out = sh(["git", "merge", "--no-edit", zweig], cwd=iw)
-    if rc: sh(["git", "merge", "--abort"], cwd=iw); return False, [f"Merge-Konflikt: {out[:200]}"]
+    ok_m, out = MB.mergen(iw, zweig, neu_erzeugen=False, log=P)       # 05.12.: erzeugte Indexe = eigene Seite, Logbuecher union (tools/merge_blocker.py)
+    if not ok_m: return False, [f"Merge-Konflikt: {out[:200]}"]
     rc_s, ts = job(f"auto-schnelltest-{zweig}", ["bash", "tools/schnelltest.sh"], 2000, cwd=iw, deckel=DECKEL["schnelltest"])
     rc_k, tk = job(f"auto-kurzkette-{zweig}", ["python3", "-I", "tools/kurzkette.py", "lauf", "--repo", iw, "--ziel", objekt], 6000, 2500, cwd=iw,
                    deckel=DECKEL["kurzkette"])
     ok, g = merge_tor(schnelltest_urteil(ts), kurzkette_urteil(tk), konv=None)   # Kurzkette endet bei 'bauplan' ohne Finder -> Konvergenz im naechsten vollen Lauf
     if not ok: P(f"Zweig {zweig} NICHT gemergt: {'; '.join(g)}"); return False, g
     if sh(["git", "status", "--porcelain", "tools"], cwd=R0)[1].strip(): return False, ["main hat uncommittete tools-Aenderungen - Merge verschoben"]
-    rc, out = sh(["git", "merge", "--no-edit", iz], cwd=R0)
-    if rc: sh(["git", "merge", "--abort"], cwd=R0); return False, [f"Merge nach main: {out[:200]}"]
-    sh(["python3", "-I", "tools/baum_erzeugen.py"], cwd=R0)
-    sh(["git", "add", "modelle/INDEX.md", "tools/INDEX.md", "tools/index"], cwd=R0)
-    sh(["git", "commit", "-q", "-m", f"auto_schleife: Index nach Merge {zweig}"], cwd=R0)
+    # 05.12.2026 (Fall auto-1204j-1: KURZKETTE GRUEN, Merge brach an lokalem modelle/INDEX.md + inhalt/LOGBUCH ab): lokale Aenderungen an erzeugten
+    # Dateien verwerfen (Logzeile), an anderen Dateien des Merges = nicht mergen mit Liste; danach baum_erzeugen + Commit nur der Indexpfade
+    ok_m, out = MB.mergen(R0, iz, log=P)
+    if not ok_m: return False, [f"Merge nach main: {out[:200]}"]
     sh(["git", "push", "-q", "origin", "main"], cwd=R0, deckel=300)
     P(f"Zweig {zweig} nach main gemergt + gepusht (Schnelltest ok, {kurzkette_urteil(tk)[1][:120]})")
     sh(["git", "worktree", "remove", iw], cwd=R0)          # sauber, ohne --force
