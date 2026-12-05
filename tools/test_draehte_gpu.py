@@ -92,6 +92,14 @@ def main():
         os.environ.pop("RCPARK_TEST_OOM_AB")
         pruef("Nachbarsuche halbiert auf" in buf.getvalue() and "ab jetzt CPU" not in buf.getvalue() and "cKDTree auf der CPU" not in buf.getvalue() and np.array_equal(o4[0], b4[0]) and np.array_equal(o4[1], b4[1]), "Nachbarsuche bei Speichermangel: Anfrage laut halbiert, weiter auf der GPU, Ergebnis gleich")
         W.GPU_MIN_VOXEL = 1000
+        W.GPU_AN = True; W.GPU_KNN = True; W._GPU[0] = None; W._GP[0] = None; W.GPU_MIN_VOXEL = 1000; _pg = W._pca_gpu
+        def kaputt(*a, **k): raise RuntimeError("CUDA error: simulierter Fehler (kein OOM)")
+        W._pca_gpu = kaputt; buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf): r5 = W.merkmale(V, workers=2)
+            pruef("GPU-PCA gescheitert" in buf.getvalue() and np.array_equal(r5[0], b4[0]) and np.array_equal(r5[1], b4[1]), "GPU-PCA scheitert (RuntimeError, kein OOM): laute WARNUNG, CPU-Rueckfall rechnet mit Tensoren der Nachbarsuche, Ergebnis gleich")
+        except Exception as ex: pruef(False, f"CPU-Rueckfall der PCA stuerzt ab: {type(ex).__name__} {str(ex)[:100]}")
+        W._pca_gpu = _pg; W._GPU[0] = None
         print("2. Speichermangel: Block wird laut halbiert, weiter auf der GPU")
         os.environ["RCPARK_TEST_OOM_AB"] = "2048"; eo, io_, ausg = lauf(X, True, block=16384); os.environ.pop("RCPARK_TEST_OOM_AB")
         pruef("PCA-Block halbiert auf 2048" in ausg and "ab jetzt CPU" not in ausg, "OOM -> laute Halbierung bis 2048, kein CPU-Rueckfall")

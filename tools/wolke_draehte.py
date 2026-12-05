@@ -95,6 +95,9 @@ def _pca(P, nb, gueltig):
     if T is not None:
         try: return _pca_gpu(T, P, nb, gueltig)
         except RuntimeError as ex: print(f"WARNUNG wolke_draehte: GPU-PCA gescheitert ({type(ex).__name__}: {str(ex)[:120]}) - ab jetzt CPU (gleiches Ergebnis, langsamer)", flush=True); _GPU[0] = False
+    _T = sys.modules.get("torch")                                                                   # Rueckfall: Tensoren der GPU-Nachbarsuche fuer numpy wandeln
+    if _T is not None and _T.is_tensor(nb): nb = nb.cpu().numpy()
+    if _T is not None and _T.is_tensor(gueltig): gueltig = gueltig.cpu().numpy()
     return _pca_cpu(P, nb, gueltig)
 
 
