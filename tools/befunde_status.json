@@ -1052,6 +1052,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET86",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "LAUFZEIT-RUECKSCHRITT 1204j -> auto12050327 (main 5f65c1ec2, kein gemischter Codestand): bestand_tor 1,8 -> 3,5 min, neben_details 6,1 -> 7,7, endmodell_tor 6,0 -> 7,4, draehte 2,1 -> 2,6; Summe 95 -> 103 min (tools/laufzeit_vergleich.py). Fortsetzung von KET85 (neben_details waechst weiter)",
+   "erstellt": "2026-12-05T05:13+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
