@@ -1,8 +1,10 @@
-# Werkzeuge: test (444)
+# Werkzeuge: test (447)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
 - `tools/test_abweichung_bilanz.py` [-] test_abweichung_bilanz.py - Konvergenz-Messgroesse, Fleck-Abgleich ueber Laeufe, Paketbildung, erschoepfte Pakete von tools/abweichung_bilanz.py (05.12.2026, Methode "Abweichungsfi
+- `tools/test_abweichung_rauschen.py` [-] test_abweichung_rauschen.py - Rauschband der Nullkontrolle (tools/abweichung_rauschen.py) mit Attrappen-abweichungen.json, ohne Finder/GPU, < 1 s. Prueft: Band = max |Delta| ueber 
+- `tools/test_abweichung_versetzt.py` [-] test_abweichung_versetzt.py - abweichungsfinder.versetzt_zusammen: 'versetzt' nur fuer DIESELBE Kante (Fleck 1204j#2, 05.12.2026).
 - `tools/test_abweichungsfinder.py` [seg] test_abweichungsfinder.py - BEWEIS (bekannte Wahrheit) fuer tools/abweichungsfinder.py, synthetisch, CPU (embreex, venv-seg), ohne SegFormer.
 - `tools/test_anschluss_stufe.py` [seg] test_anschluss_stufe.py - Vordach-Wandanschluss als Niveauwechsel (vorbauten_bauplan.anschluss_aus_uneinig / stufe_je_spalte / stufenkante), 21.11.2026.
 - `tools/test_arbeitsordner.py` [-] test_arbeitsordner.py - Fehlerklasse "Werkzeug legt grosse Zwischendateien im System-/tmp (Root) ab und raeumt bei Abbruch/Fehler/Ende nicht auf" (29.11.2026: /tmp/endmodell_zonen_
@@ -304,6 +306,7 @@
 - `tools/test_rund_putz_glatt.py` [gen] test_rund_putz_glatt.py - glatter Putz-Schaft am Rundkoerper (rund_aus_umriss.profil_bereinigen + bauteile.drehkoerper_aus_wolkenrest), 24.11.2026. Anlass: Kettenlauf 1122zb Schwab
 - `tools/test_rund_querschnitt.py` [seg] test_rund_querschnitt.py - Rundkoerper-QUERSCHNITT aus der Fototextur + Huelle nur als Obergrenze (25.11.2026).
 - `tools/test_s4.py` [gen] test_s4.py - Beweise S4 (SPEC_S4_FEHLENDE_BAUTEILE.md Abschnitt 4): T1 Vorbauflaechen, T2 Kacheln, T3 Neuvernetzung der Figuren-Netze. Ausgaben unter /media/oem/scan/rc-park_null/t
+- `tools/test_schleife_aufraeumen.py` [-] test_schleife_aufraeumen.py - Auto-Schleife 1205b (05.12.2026) stand 08:40 still, zwei Fehlerklassen. Attrappen, < 10 s, Standardbibliothek + git. A Die Schleife blockierte sich se
 - `tools/test_schweben.py` [gen] test_schweben.py - rote Proben fuer tools/schweben_pruefen.py und die Viewer-Vereinfachung ohne Schweben (Befund 29.11.2026: Laterne schwebt im Viewer 1129b). Nachgebaut (Meter): T
 - `tools/test_schwellen_beleg.py` [-] test_schwellen_beleg.py - rote Proben fuer das SCHWELLEN-TOR tools/schwellen_beleg.py und die Herleitungen vom 25.11.2026 (synthetisch, CPU, < 10 s).
 - `tools/test_schwerkraft_je_bild.py` [seg] Fester Test fuer schwerkraft_je_bild.py: synthetisches Bild einer Fassade (senkrechte Kanten) aus einer nach oben geneigten, leicht gerollten Kamera. Erwartung: 'unten' im Kamerasy

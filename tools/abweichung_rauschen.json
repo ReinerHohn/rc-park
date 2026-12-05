@@ -1,0 +1,219 @@
+{
+ "datum": "2026-12-05 10:20",
+ "werkzeug": "tools/abweichung_rauschen.py",
+ "finder_version": "c4825520c3ba",
+ "stl_sha1": "afb92a61c4393777",
+ "objekt": "/home/oem/git/rc-park/modelle/schwabentor-1122/objekt.json",
+ "konstanten": {
+  "BREITE": 1280,
+  "TOL_M": 0.2,
+  "KAM_FAKTOR": 2.0,
+  "MIN_LINIE_M": 0.6,
+  "KNICK_GRAD": 30.0,
+  "BUENDEL_M": 0.8,
+  "MIN_FOTOS": 3,
+  "MIN_QUOTE": 0.3,
+  "MIN_FLECK_M2": 0.04,
+  "UMRISS_BAND_M": 4.0
+ },
+ "band": {
+  "summe_schwere": 6.884,
+  "n_flecken": 18,
+  "je_art": {
+   "fehlt_kante": 4.114,
+   "fehlt_umriss": 0.616,
+   "versetzt": 3.196,
+   "zuviel_kante": 4.614,
+   "zuviel_umriss": 2.029
+  },
+  "rest_mittel_m": 0.0,
+  "rest_foto_m": 0.0
+ },
+ "herleitung": "Band = max |Delta| ueber alle Paare (A, X) desselben STL: W Wiederholung, R umgekehrte Fotoreihenfolge, D* 5 Fotos weg, T* 5 Fotos getauscht (Schwankung des Kamera-Tors zwischen Laeufen). Schwere-Summe ungepaart -> traegt Fotosatz-Rauschen; Restwert gepaart (gemeinsame Fotos) -> traegt nur Wiederhol-/Reihenfolge-Rauschen.",
+ "laeufe": {
+  "A": {
+   "summe_schwere": 43.023,
+   "n_flecken": 82,
+   "je_art": {
+    "versetzt": 15.488,
+    "fehlt_kante": 16.508,
+    "zuviel_kante": 6.036,
+    "fehlt_umriss": 2.61,
+    "zuviel_umriss": 2.381
+   },
+   "fotos": 59,
+   "ungeprueft": 7,
+   "rest_mittel_m": 0.47747
+  },
+  "D1": {
+   "summe_schwere": 42.879,
+   "n_flecken": 82,
+   "je_art": {
+    "versetzt": 14.317,
+    "zuviel_kante": 8.614,
+    "fehlt_kante": 14.825,
+    "fehlt_umriss": 2.355,
+    "zuviel_umriss": 2.768
+   },
+   "fotos": 54,
+   "ungeprueft": 7,
+   "rest_mittel_m": 0.49006
+  },
+  "D2": {
+   "summe_schwere": 44.553,
+   "n_flecken": 93,
+   "je_art": {
+    "versetzt": 12.292,
+    "fehlt_umriss": 2.951,
+    "zuviel_umriss": 3.857,
+    "fehlt_kante": 20.387,
+    "zuviel_kante": 5.066
+   },
+   "fotos": 54,
+   "ungeprueft": 8,
+   "rest_mittel_m": 0.49096
+  },
+  "R": {
+   "summe_schwere": 43.023,
+   "n_flecken": 82,
+   "je_art": {
+    "versetzt": 15.488,
+    "fehlt_kante": 16.508,
+    "zuviel_kante": 6.036,
+    "fehlt_umriss": 2.61,
+    "zuviel_umriss": 2.381
+   },
+   "fotos": 59,
+   "ungeprueft": 7,
+   "rest_mittel_m": 0.47747
+  },
+  "T1": {
+   "summe_schwere": 49.907,
+   "n_flecken": 100,
+   "je_art": {
+    "versetzt": 13.102,
+    "zuviel_umriss": 4.41,
+    "zuviel_kante": 10.65,
+    "fehlt_kante": 19.618,
+    "fehlt_umriss": 2.127
+   },
+   "fotos": 59,
+   "ungeprueft": 5,
+   "rest_mittel_m": 0.48285
+  },
+  "T2": {
+   "summe_schwere": 46.6,
+   "n_flecken": 90,
+   "je_art": {
+    "versetzt": 12.692,
+    "fehlt_umriss": 3.226,
+    "zuviel_umriss": 3.846,
+    "fehlt_kante": 20.622,
+    "zuviel_kante": 6.214
+   },
+   "fotos": 59,
+   "ungeprueft": 6,
+   "rest_mittel_m": 0.48435
+  },
+  "W": {
+   "summe_schwere": 43.023,
+   "n_flecken": 82,
+   "je_art": {
+    "versetzt": 15.488,
+    "fehlt_kante": 16.508,
+    "zuviel_kante": 6.036,
+    "fehlt_umriss": 2.61,
+    "zuviel_umriss": 2.381
+   },
+   "fotos": 59,
+   "ungeprueft": 7,
+   "rest_mittel_m": 0.47747
+  }
+ },
+ "paare": {
+  "D1": {
+   "d_summe": -0.144,
+   "d_n": 0,
+   "d_art": {
+    "fehlt_kante": -1.683,
+    "fehlt_umriss": -0.255,
+    "versetzt": -1.171,
+    "zuviel_kante": 2.578,
+    "zuviel_umriss": 0.387
+   },
+   "n_gemeinsam": 59,
+   "d_rest_mittel": 0.0,
+   "d_rest_foto_max": 0.0
+  },
+  "D2": {
+   "d_summe": 1.53,
+   "d_n": 11,
+   "d_art": {
+    "fehlt_kante": 3.879,
+    "fehlt_umriss": 0.341,
+    "versetzt": -3.196,
+    "zuviel_kante": -0.97,
+    "zuviel_umriss": 1.476
+   },
+   "n_gemeinsam": 59,
+   "d_rest_mittel": 0.0,
+   "d_rest_foto_max": 0.0
+  },
+  "R": {
+   "d_summe": 0.0,
+   "d_n": 0,
+   "d_art": {
+    "fehlt_kante": 0.0,
+    "fehlt_umriss": 0.0,
+    "versetzt": 0.0,
+    "zuviel_kante": 0.0,
+    "zuviel_umriss": 0.0
+   },
+   "n_gemeinsam": 64,
+   "d_rest_mittel": 0.0,
+   "d_rest_foto_max": 0.0
+  },
+  "T1": {
+   "d_summe": 6.884,
+   "d_n": 18,
+   "d_art": {
+    "fehlt_kante": 3.11,
+    "fehlt_umriss": -0.483,
+    "versetzt": -2.386,
+    "zuviel_kante": 4.614,
+    "zuviel_umriss": 2.029
+   },
+   "n_gemeinsam": 59,
+   "d_rest_mittel": 0.0,
+   "d_rest_foto_max": 0.0
+  },
+  "T2": {
+   "d_summe": 3.577,
+   "d_n": 8,
+   "d_art": {
+    "fehlt_kante": 4.114,
+    "fehlt_umriss": 0.616,
+    "versetzt": -2.796,
+    "zuviel_kante": 0.178,
+    "zuviel_umriss": 1.465
+   },
+   "n_gemeinsam": 59,
+   "d_rest_mittel": 0.0,
+   "d_rest_foto_max": 0.0
+  },
+  "W": {
+   "d_summe": 0.0,
+   "d_n": 0,
+   "d_art": {
+    "fehlt_kante": 0.0,
+    "fehlt_umriss": 0.0,
+    "versetzt": 0.0,
+    "zuviel_kante": 0.0,
+    "zuviel_umriss": 0.0
+   },
+   "n_gemeinsam": 64,
+   "d_rest_mittel": 0.0,
+   "d_rest_foto_max": 0.0
+  }
+ }
+}
