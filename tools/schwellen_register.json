@@ -3469,6 +3469,42 @@
    "wert": 12.0,
    "beleg": "ANNAHME 05.12.: Talprofil (Seiten +-4 px mind. 12 Grauwerte heller als die Linie) trennt Draht von Stufenkanten (Gesims/Traufe), test f",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/endmodell_tor.py:U_RAND": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "05.12. ANNAHME (TOR88): Rand um den u-Bereich aus dem Elementtext = Gewaende-/Laibungskante im Bild + Kamerafehler ~1 dm; gleicher Wert wie FENSTER_RAND (Schlitz 0,21 m breit bleibt ein eigenes Teil)",
+   "wirkung": "nur Messzone (Zuschnitt fuer teil_fotoform), keine Gestalt"
+  },
+  "tools/endmodell_tor.py:U_NEU_TOL": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "05.12. TOR88: Abweichung der u-Grenze eines eingefrorenen Bestandskastens gegen den aus dem Element abgeleiteten Kasten, ab der der Zuschnitt als geaendert gilt (kein Rauschen: gemessen 11,8-12,2 m Wandband gegen 0,3-3,3 m Element; wirkt nur bei u aus Feld/Text, nie bei Fallback ganze Fassade)",
+   "wirkung": "Bestand-Vergleich: alter Kasten + Vergleichswerte verworfen und gemeldet; senkt keinen Sollwert (Praezision 0,5 unveraendert)"
+  },
+  "tools/verdecker_eigenwand.py:BAND_INNEN": {
+   "klasse": "A",
+   "wert": 1.0,
+   "beleg": "05.12. TOR88: Wandplatte hinter der Wandebene (Rueckseite von Relief/Wandkern); alles dahinter verdeckt Wandpunkte von vorn nie",
+   "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/verdecker_eigenwand.py:BAND_AUSSEN": {
+   "klasse": "B",
+   "wert": 1.2,
+   "beleg": "05.12. TOR88 Messung w00 (Schwabentor): Rest-Verdecker nach 0,6 m = Gesims/Baender 0,2-0,56 m vor der Ebene (Normale waagrecht); mit 0,6 m A 167 / B 155 Steine, mit 1,2 m + Nachbarspitze weg A = B = 208 bitgleich. ANNAHME: Vorlauf-Bauteile der eigenen Wand bis 1,2 m vor der Ebene sind keine Verdecker (ungemodellte Verdecker faengt die Paar-Probe/Gegenfoto ab)",
+   "wirkung": "nur Verdecker-Netz der Sichtpruefung (Fotowahl, Quader-Mehrheit), keine Gestalt aus der Wolke"
+  },
+  "tools/verdecker_eigenwand.py:RAND_U": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "05.12. TOR88 Messung w00: Rest-Verdecker u -0,5..-0,2 = Spitze der Nachbarwand im Eck (Relief dort = Vorlauf); 1,5 m seitlich ueber die Wandenden = Eckstreifen",
+   "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/verdecker_eigenwand.py:RAND_Z": {
+   "klasse": "A",
+   "wert": 0.3,
+   "beleg": "05.12. TOR88: Rand ueber/unter dem z-Bereich des Reliefs (Rechenrand, wie Zonenrand)",
+   "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
   }
  },
  "weitere": [
