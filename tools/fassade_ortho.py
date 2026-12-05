@@ -221,7 +221,8 @@ def erster_treffer(ray, ursprung, richtung, roh=False):
 
 
 
-GPU_BLOCK_START = 1500000; GPU_BLOCK_MIN = 4096
+PNG_FAEDEN = int(os.environ.get("RCPARK_ORTHO_PNG_FAEDEN", "6") or 6)                  # Einzelbilder gleichzeitig kodieren (je ~15 MB Zwischenpuffer)
+GPU_BLOCK_START = int(os.environ.get("RCPARK_ORTHO_BLOCK", "1500000") or 1500000); GPU_BLOCK_MIN = 4096     # RCPARK_ORTHO_BLOCK nur fuer Tests mit kleiner Buchung
 
 
 def gpu_budget_mb(env):
@@ -461,10 +462,35 @@ def main(argv=None):
                 if sum(len(q_[0]) for q_ in teile) < 200: return None
                 st = dict(zip(("idx", "v", "dist", "cosw", "mpp", "px"), (T.cat([q_[k_] for q_ in teile]) for k_ in range(6)))); del teile
                 if not (np.isfinite(Cw).all() and bool(T.isfinite(st["dist"]).all()) and float(st["dist"].min()) > 0.5 and float(st["dist"].max()) < 2000): return "standort"
-                st["dirs"] = -st.pop("v") / st["dist"][:, None]; st["dirs32"] = st["dirs"].to(T.float32).cpu().numpy(); return st
+                st["dirs"] = -st.pop("v") / st["dist"][:, None]; st["d32"] = st["dirs"].to(T.float32); return st      # 05.12.2026: float32-Richtungen bleiben auf der Karte (Strahlen auf der GPU); numpy-Kopie nur fuer den Embree-Rueckfall (strahlen)
             st = mit_blockhalbierung(rechnen, GPU, gpu_platz); GPU["paare"] += 1
-            if isinstance(st, dict): GPU["gpu_s"] += time.time() - tg_; GPU["strahlen"] += len(st["dirs32"])
+            if isinstance(st, dict): GPU["gpu_s"] += time.time() - tg_; GPU["strahlen"] += len(st["d32"])
             return st
+
+    STRAHL = dict(gpu=os.environ.get("RCPARK_ORTHO_STRAHLEN_GPU", "1") != "0", tri=None, gpu_s=0.0, cpu_s=0.0, n_gpu=0, n_cpu=0, grund="RCPARK_ORTHO_STRAHLEN_GPU=0" if os.environ.get("RCPARK_ORTHO_STRAHLEN_GPU", "1") == "0" else "")
+
+    def strahlen(st, Cw):
+        """Erster Treffer je Sichtstrahl der Zellen im Foto: GPU (tools/strahl_gpu.py, Triton: Kachelliste + Moeller-Trumbore, ~15 ms je Million Strahlen) statt Embree auf der CPU
+        (05.12.2026 LZ1: fenster_ortho_fein 'fotos' 77 s, GPU 0 %). Rueckgabe: Tensor auf der Karte (Dreiecksnummer, -1 = kein Treffer) oder, nach LAUTEM Fehler/Schalter 0, numpy vom Embree-Kern.
+        Speichermangel -> Block halbiert (wie die Zellrechnung), anderer Fehler -> Rest dieses Laufs mit Embree."""
+        t0_ = time.time(); n_ = len(st["d32"])
+        if STRAHL["gpu"] and GPU["an"]:
+            try:
+                import strahl_gpu as SG
+                with GPU_SPERRE:
+                    if STRAHL["tri"] is None: STRAHL["tri"] = np.asarray(m_alle.triangles, np.float64)
+                    qg = torch.full((n_,), -1, dtype=torch.int32, device=DEV)
+
+                    def rechnen(B):
+                        for s0 in range(0, n_, B):
+                            oom_test(B); qg[s0:s0 + B] = SG.erster_treffer(Cw, st["d32"][s0:s0 + B], STRAHL["tri"], geraet=DEV)
+                    mit_blockhalbierung(rechnen, GPU, gpu_platz)
+                STRAHL["gpu_s"] += time.time() - t0_; STRAHL["n_gpu"] += n_; return qg
+            except Exception as e_:
+                if not (ist_oom(e_) or isinstance(e_, (RuntimeError, ImportError)) or type(e_).__module__.startswith("triton")): raise
+                STRAHL["gpu"] = False; STRAHL["grund"] = f"{type(e_).__name__}: {str(e_)[:160]}"
+                print(f"ACHTUNG Strahlen auf der GPU gescheitert ({STRAHL['grund']}) - Rest dieses Laufs mit Embree auf der CPU (langsamer, Ergebnis gleich)", flush=True)
+        d32 = st["d32"].cpu().numpy(); q = erster_treffer(ray_alle, Cw, d32, roh=True); STRAHL["cpu_s"] += time.time() - t0_; STRAHL["n_cpu"] += n_; return q
 
     def sicht_gpu(F, st, q, Cw):
         """Stufe 2 auf der GPU: aus den Dreiecksnummern des Strahlkerns (q, -1 = kein Treffer) die sichtbaren Zellen. Rueckgabe None (< 200), False (GPU aus) oder (idx, px, mpp, guete) als numpy."""
@@ -476,7 +502,7 @@ def main(argv=None):
             def rechnen(B):                                                                          # in Bloecken ueber die Zellen im Bild (Formeln je Zelle: Ergebnis vom Block unabhaengig)
                 _, lochg, relokg = fass_gpu(F); js = []; m_ = len(st["idx"])
                 for s0 in range(0, m_, B):
-                    oom_test(B); qg = T.from_numpy(q[s0:s0 + B]).to(DEV).long(); tr_ = qg >= 0; qg = T.clamp(qg, min=0); nn = FNg[qg]; p0 = P0g[qg]; d = st["dirs"][s0:s0 + B]; dist = st["dist"][s0:s0 + B]
+                    oom_test(B); qg = (q[s0:s0 + B] if T.is_tensor(q) else T.from_numpy(q[s0:s0 + B]).to(DEV)).long(); tr_ = qg >= 0; qg = T.clamp(qg, min=0); nn = FNg[qg]; p0 = P0g[qg]; d = st["dirs"][s0:s0 + B]; dist = st["dist"][s0:s0 + B]
                     nen = d[:, 0] * nn[:, 0] + d[:, 1] * nn[:, 1] + d[:, 2] * nn[:, 2]; zae = (p0[:, 0] - Cl[0]) * nn[:, 0] + (p0[:, 1] - Cl[1]) * nn[:, 1] + (p0[:, 2] - Cl[2]) * nn[:, 2]
                     erster = T.where(tr_, zae / T.where(T.abs(nen) < 1e-12, T.full_like(nen, 1e-12), nen), T.full_like(nen, float("inf")))
                     ix = st["idx"][s0:s0 + B]; loch = lochg[ix]; sicht = (T.abs(erster - dist) < a.tol + 0.002 * dist) | (loch & (erster > dist - a.tol)); sicht &= relokg[ix]
@@ -548,7 +574,7 @@ def main(argv=None):
                 try:
                     zl = zellen_gpu(F, Cw, tr, R, t, f, cx, cy, k1, W, H)
                     if isinstance(zl, str): print(f"  Kamera {nr} uebersprungen (Standort unplausibel: {Cw})", flush=True); zl = None
-                    elif isinstance(zl, dict): zl = sicht_gpu(F, zl, erster_treffer(ray_alle, Cw, zl["dirs32"], roh=True), Cw)
+                    elif isinstance(zl, dict): zl = sicht_gpu(F, zl, strahlen(zl, Cw), Cw)
                 except Exception as e_:                                                               # torch.OutOfMemoryError / CUDA-Fehler (geteilte Karte): melden, dieses Paar und den Rest auf der CPU
                     if not (isinstance(e_, RuntimeError) or "CUDA" in str(e_) or "memory" in str(e_).lower()): raise
                     gpu_aus(e_); zl = False
@@ -573,6 +599,26 @@ def main(argv=None):
     with ThreadPoolExecutor(min(len(fotos), a.arbeiter)) as ex: alle = list(ex.map(ein_foto, fotos))
     if SM_AN: print(f"STOERMASKE Wandbild: {SM_Z['maskiert']} Fotos mit Maske, {len(SM_Z['fehlt'])} OHNE Maske" + (f" (z. B. {', '.join(SM_Z['fehlt'][:3])})" if SM_Z["fehlt"] else ""), flush=True)
     zeit("fotos")
+    VG = dict(an=os.environ.get("RCPARK_ORTHO_VERSCHMELZEN_GPU", "1") != "0", erzwingen=os.environ.get("RCPARK_ORTHO_VERSCHMELZEN_GPU") == "erzwingen", block=8_000_000, halbiert=0, s=0.0, n=0)   # erzwingen: nur Tests (auch bei CPU-Zellrechnung)
+
+    def beste_gpu(beitr, N, K):
+        """Je Zelle die besten K Proben auf der GPU (tools/strahl_gpu.beste_je_zelle, gleiche Reihenfolge wie np.lexsort((-G, I))); Speichermangel -> Block halbiert.
+        Rueckgabe (sel, cnt) oder None (Fehler -> LAUT, Rest dieses Laufs auf der CPU)."""
+        t0_ = time.time()
+        try:
+            import strahl_gpu as SG; xs = [x[0] for _, x in beitr]; gs = [x[2] for _, x in beitr]
+            with GPU_SPERRE:
+                if not (GPU["an"] or VG["erzwingen"]): return None
+                erg = mit_blockhalbierung(lambda B: SG.beste_je_zelle(xs, gs, N, K, B, vor=(oom_test if GPU["an"] else None)), VG, gpu_platz if GPU["an"] else (lambda: None))
+            VG["s"] += time.time() - t0_; VG["n"] += sum(len(q) for q in xs); return erg
+        except Exception as e_:
+            if not (ist_oom(e_) or isinstance(e_, (RuntimeError, ValueError))): raise
+            VG["an"] = False; VG["grund"] = f"{type(e_).__name__}: {str(e_)[:160]}"
+            print(f"ACHTUNG Sortierung der Proben auf der GPU gescheitert ({VG['grund']}) - Rest dieses Laufs auf der CPU (langsamer, Ergebnis gleich)", flush=True); return None
+
+    VZ = {}
+    def vz(k, t_): VZ[k] = VZ.get(k, 0.0) + time.time() - t_      # Teilzeiten von verschmelzen (Summe ueber alle Faeden/Fassaden, nicht Wanduhr) -> Zeile 'Verschmelzen Teilzeiten'
+
     def verschmelzen(iF):
         i, F = iF
         r = F["raster"]; N = r["nu"] * r["nz"]; beitr = [(nr, e[i]) for nr, e in alle if e and i in e]
@@ -581,11 +627,15 @@ def main(argv=None):
         if beitr:
             I = np.concatenate([x[0] for _, x in beitr]); Cc = np.concatenate([x[1] for _, x in beitr]); G = np.concatenate([x[2] for _, x in beitr])   # 20.11.2026 Speicher: Farben bleiben im Quelltyp bis NACH der Auswahl der besten k (1 cm, Turm: > 11,7 GB)
             med_ = [float(np.median(x[1].mean(1))) for _, x in beitr]; Mz = float(np.median(med_)) if med_ else 1.0      # 16.11.2026: Belichtung je Foto angleichen (Nachtaufnahme, Sonne/Schatten, s/w), sonst ist die
-            o_ = np.lexsort((-G, I)); Is = I[o_]; st = np.r_[0, np.where(np.diff(Is))[0] + 1, len(Is)]      # nur die Reihenfolge merken, keine sortierten Kopien aller Proben
-            cnt[Is[st[:-1]]] = np.diff(st)
+            _t = time.time(); gb_ = beste_gpu(beitr, N, a.beste) if (GPU["an"] or VG["erzwingen"]) and VG["an"] else None        # 05.12.2026 LZ1: Sortierung + beste k je Zelle auf der GPU (lexsort war 10 von 24 s je grosser Fassade)
+            if gb_ is not None: sel, cnt[:] = gb_
+            else:
+                o_ = np.lexsort((-G, I)); Is = I[o_]; st = np.r_[0, np.where(np.diff(Is))[0] + 1, len(Is)]      # nur die Reihenfolge merken, keine sortierten Kopien aller Proben
+                cnt[Is[st[:-1]]] = np.diff(st); rang = np.arange(len(Is), dtype=np.int32) - np.repeat(st[:-1].astype(np.int32), np.diff(st)); sel = o_[rang < a.beste]; del o_, rang, Is, st
+            vz('lexsort', _t)
             # UNEINIGKEIT (16.11.2026, zweite Fassung): Streuung ueber die Fotos auf GROBEN Bloecken (~0,3 m), Belichtung je Foto angeglichen. Erste Fassung (je Zelle) schlug am Turm ueberall an
             # (25-31 Fotos je Zelle, cm-Versatz an Steinkanten = hohe Streuung) und war bei < 3 Fotos per Definition 0. Grob = "zeigen die Fotos dort dasselbe Ding" (Wand gegen Baum/Nachbarhaus).
-            kb = max(1, int(round(0.3 / r["zelle"]))); nbz, nbu = -(-r["nz"] // kb), -(-r["nu"] // kb); Mb = np.full((len(beitr), nbz * nbu), np.nan, np.float32)
+            _t = time.time(); kb = max(1, int(round(0.3 / r["zelle"]))); nbz, nbu = -(-r["nz"] // kb), -(-r["nu"] // kb); Mb = np.full((len(beitr), nbz * nbu), np.nan, np.float32)
             for q_, ((_, x), m_) in enumerate(zip(beitr, med_)):
                 bi = (x[0] // r["nu"] // kb) * nbu + (x[0] % r["nu"]) // kb; gg = x[1].mean(1) * float(np.clip(Mz / max(m_, 1.0), 0.4, 2.5)); c_ = np.bincount(bi, minlength=nbz * nbu)
                 Mb[q_] = np.where(c_ >= 0.3 * kb * kb, np.bincount(bi, weights=gg, minlength=nbz * nbu) / np.maximum(c_, 1), np.nan)
@@ -604,7 +654,7 @@ def main(argv=None):
             st_ = np.where(np.isfinite(Ns).sum(0) >= 3, np.nan_to_num(st_), 0); st_ = cv2.blur(st_.astype(np.float32), (3, 3)); del Ns
             cv2.imwrite(os.path.join(a.aus, f"struktur_{F['_id']}.png"), cv2.resize(np.clip(st_ * 100, 0, 255).astype(np.uint8), (r["nu"], r["nz"]), interpolation=cv2.INTER_NEAREST))
             cv2.imwrite(os.path.join(a.aus, f"uneinig_{F['_id']}.png"), cv2.resize(np.clip(ub, 0, 255).astype(np.uint8), (r["nu"], r["nz"]), interpolation=cv2.INTER_NEAREST))
-            rang = np.arange(len(Is), dtype=np.int32) - np.repeat(st[:-1].astype(np.int32), np.diff(st)); sel = o_[rang < a.beste]; del o_, rang, Is; I, Cc, G = I[sel], Cc[sel].astype(np.float32), G[sel]; del sel   # je Zelle die besten k (gleiche Reihenfolge wie vorher)
+            vz('uneinigkeit', _t); I, Cc, G = I[sel], Cc[sel].astype(np.float32), G[sel]; del sel   # je Zelle die besten k (gleiche Reihenfolge wie vorher)
             # gewichteter Median je Kanal und Zelle, vektorisiert: Proben je Zelle nach Wert sortieren, kumulierte Gewichte, erster Wert >= halbes Gewicht
             def kanal(k_):
                 key = I.astype(np.float64) * 512 + Cc[:, k_]; o2 = np.argsort(key, kind="stable"); Ik, Vk, Gk = I[o2], Cc[o2, k_], G[o2]
@@ -613,14 +663,19 @@ def main(argv=None):
                 half = base + tot / 2; grp = np.repeat(np.arange(len(start)), np.diff(np.r_[start, len(Ik)])); ueber = cs >= half[grp]
                 erst = np.full(len(start), -1); pos_ = np.where(ueber)[0]; g_ = grp[pos_]; first = np.r_[True, g_[1:] != g_[:-1]]; erst[g_[first]] = pos_[first]
                 img[Ik[start], k_] = np.clip(Vk[erst], 0, 255).astype(np.uint8)
-            with ThreadPoolExecutor(3) as ex3: list(ex3.map(kanal, range(3)))      # 17.11.2026 (2): die drei Farbkanaele nebeneinander (Sortieren gibt die Python-Sperre frei; jeder Kanal schreibt nur seine Spalte)
+            _t = time.time()
+            with ThreadPoolExecutor(3) as ex3: list(ex3.map(kanal, range(3)))
+            vz('median_kanaele', _t)      # 17.11.2026 (2): die drei Farbkanaele nebeneinander (Sortieren gibt die Python-Sperre frei; jeder Kanal schreibt nur seine Spalte)
         tag = F["_id"]; cv2.imwrite(os.path.join(a.aus, f"ortho_{tag}.png"), img.reshape(r["nz"], r["nu"], 3))
         cv2.imwrite(os.path.join(a.aus, f"abdeckung_{tag}.png"), np.clip(cnt * 20, 0, 255).astype(np.uint8).reshape(r["nz"], r["nu"]))
         if a.einzeln:
             ed = os.path.join(a.aus, f"ortho_{tag}_einzeln"); os.makedirs(ed, exist_ok=True)
             for alt_ in glob.glob(os.path.join(ed, "*.png")): os.remove(alt_)     # 23.11.2026: Einzelbilder frueherer Laeufe weg (1122t f01: 69 Dateien, 31 gueltig; fassade_parsing/oeffnungen_aus_kanten lesen per glob ALLE)
-            for nr, x in beitr:
-                b_ = np.zeros((N, 3), np.uint8); b_[x[0]] = x[1]; cv2.imwrite(os.path.join(ed, f"{nr}.png"), b_.reshape(r["nz"], r["nu"], 3))
+            _t = time.time()
+            def einzelbild(nx_):                                              # 05.12.2026 LZ1: PNG-Kodierung (cv2 gibt die Sperre frei) nebeneinander statt nacheinander; Pixel unveraendert
+                nr, x = nx_; b_ = np.zeros((N, 3), np.uint8); b_[x[0]] = x[1]; cv2.imwrite(os.path.join(ed, f"{nr}.png"), b_.reshape(r["nz"], r["nu"], 3))
+            with ThreadPoolExecutor(max(1, min(PNG_FAEDEN, len(beitr)))) as exp_: list(exp_.map(einzelbild, beitr))
+            vz('einzelbilder_png', _t)
         F["id"] = tag; F["abdeckung_anteil"] = round(float((cnt > 0).mean()), 3); F["fotos_median_je_zelle"] = float(np.median(cnt[cnt > 0])) if (cnt > 0).any() else 0
         rl = F["_rel"].reshape(r["nz"], r["nu"]); cv2.imwrite(os.path.join(a.aus, f"relief_{tag}.png"), np.where(np.isfinite(rl), np.clip((rl + 10) * 1000, 1, 65535), 0).astype(np.uint16))   # mm + 10 m, 0 = kein Modell
         F["relief_png"] = f"relief_{tag}.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
@@ -633,6 +688,9 @@ def main(argv=None):
     zeit("verschmelzen_schreiben"); GPU["weg"] = ("GPU" if GPU["an"] else "CPU") if not GPU["cpu_paare"] or not GPU["paare"] else "GPU, dann CPU"
     if GPU["paare"]: GPU["gpu_mb_spitze"] = round(torch.cuda.max_memory_reserved() / 2 ** 20)
     print(f"Zellrechnung: {GPU['weg']} ({GPU['paare']} Foto-Fassaden-Paare GPU, {GPU['cpu_paare']} CPU" + (f", {GPU['strahlen'] / 1e6:.0f} Mio. Sichtstrahlen, GPU-Rechenzeit {GPU['gpu_s']:.1f} s, GPU-Speicher Spitze {GPU['gpu_mb_spitze']} MiB" if GPU["paare"] else "") + (f", Block {GPU['halbiert']}x halbiert auf {GPU['block']} Zellen" if GPU["halbiert"] else "") + (f"; Grund CPU: {GPU['grund']}" if GPU["grund"] else "") + ")", flush=True)
+    print(f"Sichtstrahlen: {STRAHL['n_gpu'] / 1e6:.1f} Mio. auf der GPU in {STRAHL['gpu_s']:.1f} s, {STRAHL['n_cpu'] / 1e6:.1f} Mio. Embree (CPU) in {STRAHL['cpu_s']:.1f} s" + (f"; Grund CPU: {STRAHL['grund']}" if STRAHL["grund"] else ""), flush=True)
+    print(f"Verschmelzen Sortierung: {VG['n'] / 1e6:.0f} Mio. Proben auf der GPU in {VG['s']:.1f} s" + (f", Block {VG['halbiert']}x halbiert auf {VG['block']}" if VG['halbiert'] else "") + (f"; Grund CPU: {VG['grund']}" if VG.get('grund') else ""), flush=True)
+    print("Verschmelzen Teilzeiten (s, Summe ueber Faeden): " + ", ".join(f"{k_} {v_:.1f}" for k_, v_ in VZ.items()), flush=True)
     print("Zeiten (s): " + ", ".join(f"{k_} {v_}" for k_, v_ in ZT.items()), flush=True)
     json.dump(dict(objekt=a.objekt, stl=None if EBEN else os.path.abspath(a.stl), zelle_m=a.zelle, tol_m=a.tol, max_mpp=a.max_mpp, fotos=fotos, fassaden=fas,
                    beste_k=a.beste, nachbarn_lod2=n_nb, verdecker_selbstbau=VSB, messflaeche=a.messflaeche if not EBEN else "eben",
