@@ -608,9 +608,9 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
             if u_e is not None: u_k = u_e                                           # Block endet an der gebauten Ecke (Nachbarwand auf ihrer Fotokanten-Lage)
             else: u_k = min(K["u_kante"], u_s) if r_ > 0 else max(K["u_kante"], u_s)     # ohne Nachbarwand: altes Verhalten (Koerperecke UND Fotokante)
             fm = int(K.get("fotos_bestaetigt", 0))
-            if fm < min_formfotos: belege.append(dict(seite="wand", element=f"Ortsteine {Fa['id']} {K['ende']} NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"Formfamilie nur aus {fm} Fotos (< {min_formfotos})")); continue
+            if fm < min_formfotos: belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Ortsteine {Fa['id']} {K['ende']} NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"Formfamilie nur aus {fm} Fotos (< {min_formfotos})")); continue
             if K.get("tor") and not K["tor"].get("bestanden", True):
-                belege.append(dict(seite="wand", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut (Tor)", quelle="tools/ortsteine.py tor_kante", hinweis=K["tor"].get("grund", ""))); continue
+                belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut (Tor)", quelle="tools/ortsteine.py tor_kante", hinweis=K["tor"].get("grund", ""))); continue
             gemessen = K.get("vorsprung_m") is not None
             vor = max(K["vorsprung_m"], v_min) if gemessen else max(v_fam if v_fam is not None else v_min, v_min)
             pk = [(u_s + r_ * (s["b"] + probe_ab), 0.5 * (s["z0"] + s["z1"])) for s in st]
@@ -668,7 +668,7 @@ def ortsteine_anbauen(koerper, objekt_json):
         try: J = ortsteine_erkennen(ffn, parallel=True)
         except Exception as e:
             print(f"    ortsteine: FEHLER {type(e).__name__}: {str(e)[:160]}", flush=True)
-            return koerper, [dict(seite="wand", element="Ortsteine NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"{type(e).__name__}: {str(e)[:160]}")]
+            return koerper, [dict(seite="wand", rolle="nicht_gebaut", element="Ortsteine NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"{type(e).__name__}: {str(e)[:160]}")]
     return ortsteine_bauen(koerper, J, korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json"))
 
 
