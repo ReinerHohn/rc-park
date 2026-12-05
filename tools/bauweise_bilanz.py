@@ -28,7 +28,7 @@ x kleiner als Bezug oder ungemessene Elemente -> ROT (rc 5), Zeile 'BAUWEISE ROT
 Aufruf: python3 -I tools/bauweise_bilanz.py modelle/<objekt>/objekt.json|<objektordner> [--aus J] [--vergleich J] [--fortschreiben] [--ohne_vergleich]
 Ausgabe: audit/bauweise_bilanz.json + Zeile 'BAUWEISE: x/N Vektor aus Fotomass (...)'. rc: 0 gruen, 5 ROT (x gesunken), 3 nicht geprueft (keine Bauteile), 1 Absturz.
 """
-import os, sys, json, time, argparse
+import os, re, sys, json, time, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gestalt_quelle as GQ
 
@@ -60,6 +60,9 @@ MARKEN = (("lod2", ("lod2",)),
           ("katalog", ("baukasten", "owlv2")),
           ("raster", ("hoehenbild", ".npz")),
           ("huelle", ("dichte wolke", "dichten wolke", "sichthuelle")))
+# Verwurfs-Belege der Bausteine (ortsteine, bauteile: Linien/Kasten/Vorbau/Laufgang ...) schreiben '<Teil> ... NICHT gebaut (Grund)' oft OHNE rolle; ohne gueltige
+# gestalt_quelle ist das kein gebautes Teil (sonst 'ungemessen' = BAUWEISE ROT fuer ein Teil, das gar nicht im Modell steht). Test: test_bauweise_nicht_gebaut_beleg.py
+NICHT_GEBAUT_RE = re.compile(r"\bNICHT gebaut\b", re.I)
 WERKZEUG_KLASSE = {"lod2": "lod2", "wolke": "huelle", "dichte_wolke": "huelle", "sichthuelle": "huelle", "dom1": "huelle", "laser": "huelle", "vormodell": "huelle"}
 
 
@@ -68,6 +71,8 @@ def klasse(e, stein_max=False):
     stein_max: im selben Bau steht der Bericht STEIN_MAX_BERICHT (Reliefplatten von fassaden_kette.anbauen auf die Steinoberflaeche begrenzt)."""
     rolle = str(e.get("rolle") or ""); q = str(e.get("quelle") or ""); el = str(e.get("element") or "")
     if rolle == "nicht_gebaut" or el.upper().startswith("NICHT GEBAUT"): return "nicht_gebaut", "rolle nicht_gebaut (Fotoauftrag)"
+    if NICHT_GEBAUT_RE.search(el) and not GQ.gueltig(e.get("gestalt_quelle"))[0]:     # 05.12.2026 (auto12051152 #90): Verwurfs-Beleg '<Teil> ... NICHT gebaut (Grund)'
+        return "nicht_gebaut", "Verwurfs-Beleg ohne rolle ('NICHT gebaut' im Text, keine gestalt_quelle): " + q[:60]   # ohne rolle - kein gebautes Teil
     if rolle == "basis": return "lod2", "rolle basis (LoD2-Grundriss/Wand bis Traufe)"
     if rolle in ROLLEN_VORGANG: return "vorgang", f"rolle {rolle}"
     if kein_bauteil(dict(name=el, quelle=q, werkzeug=(e.get("gestalt_quelle") or {}).get("werkzeug") if isinstance(e.get("gestalt_quelle"), dict) else None)):
