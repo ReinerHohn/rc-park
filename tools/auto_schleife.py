@@ -20,6 +20,8 @@ ABLAUF je Kettenlauf (Zustandsmaschine, Protokoll <AUS>/<datum>/protokoll.md, Mo
                Kurzkette GRUEN und Bauweise nicht schlechter. Nur dann Merge nach main + push. Sonst Zweig bleibt liegen (Bericht).
                Konvergenz (Schwere der Abweichungsflecken) darf nicht schlechter werden: die Kurzkette laeuft nur bis 'bauplan' (kein Finder) ->
                Urteil im NAECHSTEN vollen Lauf (Stufe 2b), schlechter = Fehlerzeile im Bericht mit den gemergten Zweigen der Vorrunde.
+               Danach (05.12.) beide eigenen Worktrees sauber entfernen (AUFRAEUMEN), abgelehnte Zweige mit Grund in .claude/zweige_entschieden.json.
+               Kurzkette VERWEIGERT 'nicht geschlossen' -> einmal bauteil_schleife.py einfrieren + Wiederholung (kurzkette_job).
   6 naechster  Kurzkette auf main, dann naechster voller Kettenlauf (gleicher Startbefehl) -> zurueck zu 1, UNBEGRENZT (Nutzer 04.12.: "Warum maximal 3? Noe.") bis STOP-Datei oder Sperre.
 NIE: Duldung setzen (braucht Nutzerzitat), verdeckte Abnahmeliste lesen/weitergeben, Worktree unter /home, --force, pkill, Settings/Hooks aendern.
 Rechte fuer claude -p nur per Kommandozeile (--permission-mode acceptEdits --allowedTools ...); Hooks des Projekts gelten weiter.
@@ -41,11 +43,16 @@ VERDECKT = "/media/oem/scan/rc-park_daten/verdeckte_abnahme"
 MAX_AGENTEN = 2                     # Nutzerregel: max 2 Agenten + 1 Kette (Memory immer-maximal-parallel)
 BAU_VORSCHLAEGE = ("echter_mangel_bauen", "widerlegt_tor_reparieren")
 ERLAUBT_ROT = ("Befund-Status",)    # vorbestehende Schnelltest-Zeile (offene Befunde ohne Entscheidung), kein Code-Fehler
-DECKEL = dict(warten=4 * 3600, pruefen=3600, agent=3 * 3600, schnelltest=2400, kurzkette=1800)
+DECKEL = dict(warten=4 * 3600, pruefen=3600, agent=3 * 3600, schnelltest=2400, kurzkette=1800, einfrieren=3600)
 REGEL = ("OBERSTE REGEL: GESTALT NUR AUS FOTOKANTEN - Masse/Konturen/Dach/Kaesten/Baender kommen aus Fotokanten (Sweep, Wandbild); dichte Wolke/LoD2/DOM1 "
          "NUR Lage-Veto, Hoehe, Gegenprobe - nie Quelle der Gestalt, auch nicht als Rueckfall.")
 CLAUDE = os.environ.get("AUTO_CLAUDE", "claude")          # Test: Attrappe
 WERKZEUGE = "Bash Read Edit Write Glob Grep Skill Workflow Agent"
+# 05.12.2026 Auto-Schleife 1205b stand 08:40 still: Schnelltest rot "Worktrees: 43 vorhanden, 13 gemergt+sauber (aufraeumbar)" - die Schleife legte je Zweig
+# auto_<lauf>_<i> + auto-int-* an und raeumte (abgelehnt) nie bzw. (gemergt) nur den Integrations-Worktree. Jetzt nach JEDEM merge_versuch beide eigenen
+# Worktrees entfernen: `git worktree remove` OHNE --force, nur wenn `git status --porcelain` leer, nur unter WT_WURZEL; Zweige bleiben.
+AUFRAEUMEN = True    # Nutzer 05.12.2026 ~09:35 auf "Darf ich die gemergten, sauberen Agenten-Worktrees entfernen, ohne --force, und darf die Schleife das kuenftig selbst tun?": "Ja"
+ZWEIGE_ENTSCHIEDEN = os.path.join(R0, ".claude", "zweige_entschieden.json")
 START_ENV = ("RCPARK_STUFEN_CACHE=1", "RCPARK_STUFEN_PARALLEL=1", "RCPARK_BAU_CACHE=1", "MIT_FOTO_SUCHE=1", "MIT_FOTO_SUCHE_UEBERNAHME=1")
 
 
@@ -302,16 +309,59 @@ def freier_zweig(basis):
     raise ValueError(f"kein freier Zweigname fuer {basis}")
 
 
+def worktree_entfernen(wt, P, repo=None):
+    """Eigenen Worktree der Schleife SAUBER entfernen (05.12.2026): nur unter WT_WURZEL (nie /home), nur wenn `git status --porcelain` leer, `git worktree remove`
+    OHNE --force (gesperrte/unsaubere bleiben, Logzeile). Der Zweig bleibt. AUFRAEUMEN=False -> nur Logzeile 'wuerde entfernen'. -> 'entfernt'|'wuerde'|Grund."""
+    repo = repo or R0
+    wt = os.path.realpath(wt)
+    if wt.startswith("/home") or os.path.dirname(wt) != os.path.realpath(WT_WURZEL): P(f"Worktree nicht entfernt (nicht direkt unter {WT_WURZEL}): {wt}"); return "nicht unter WT_WURZEL"
+    if not os.path.isdir(wt): return "fehlt"
+    rc, st = sh(["git", "-C", wt, "status", "--porcelain"])
+    if rc or st.strip(): P(f"Worktree bleibt (nicht sauber, {len(st.splitlines())} Zeilen): {wt}"); return "unsauber"
+    if not AUFRAEUMEN: P(f"wuerde entfernen: {wt}"); return "wuerde"
+    rc, out = sh(["git", "worktree", "remove", wt], cwd=repo)          # sauber, ohne --force
+    if rc: P(f"Worktree bleibt (git worktree remove: {out.strip()[:160]}): {wt}"); return "fehler"
+    P(f"Worktree entfernt (sauber, Zweig bleibt): {wt}"); return "entfernt"
+
+
+def zweig_entschieden(zweig, grund, P, repo=None):
+    """Abgelehnten Zweig mit Grund in .claude/zweige_entschieden.json (zweige_inventur zaehlt ihn dann nicht als vergessen); Commit NUR dieser Datei."""
+    repo = repo or R0; pf = ZWEIGE_ENTSCHIEDEN
+    try: d = json.load(open(pf))
+    except (OSError, ValueError): d = {}
+    d[zweig] = f"abgelehnt (Auto-Schleife {time.strftime('%d.%m.%Y %H:%M')}): {grund}"[:400]
+    json.dump(d, open(pf, "w"), indent=1, ensure_ascii=False); open(pf, "a").write("\n")
+    rc, out = sh(["git", "commit", "-q", "-m", f"zweige_entschieden: {zweig} abgelehnt (Auto-Schleife)", "--", os.path.relpath(pf, repo)], cwd=repo)
+    if rc: P(f"zweige_entschieden: Commit fehlgeschlagen ({out.strip()[:160]})")
+
+
 def merge_versuch(zweig, lauf, objekt, P):
-    """Merge-Tor in eigener Integrations-Arbeitskopie (Datenplatte); nur bei allen Toren gruen nach main."""
+    """Merge-Tor + Aufraeumen (05.12.2026): danach beide eigenen Worktrees (Agent, Integration) sauber entfernen, gemergt ODER abgelehnt; abgelehnte
+    Zweige mit Grund in .claude/zweige_entschieden.json. Danach tools/worktrees_aufraeumen.sh (aeltere gemergte, saubere Worktrees, ohne --force)."""
     iz = freier_zweig(f"auto-int-{zweig}"); iw = wt_pfad(iz)
+    try: ok, g = _merge_versuch(zweig, lauf, objekt, P, iz, iw)
+    except Exception as e: ok, g = False, [f"Merge-Versuch abgestuerzt: {type(e).__name__}: {str(e)[:160]}"]
+    aufraeumen_nach_merge(zweig, ok, g, [wt_pfad(zweig.replace("-", "_")), iw], P)
+    return ok, g
+
+
+def aufraeumen_nach_merge(zweig, ok, gruende, wts, P, repo=None):
+    if not ok: zweig_entschieden(zweig, "; ".join(gruende) or "Merge-Tor rot", P, repo)
+    for w in wts: worktree_entfernen(w, P, repo)
+    wa = os.path.join(repo or R0, "tools", "worktrees_aufraeumen.sh")
+    if AUFRAEUMEN and os.path.isfile(wa):
+        rc, out = sh(["bash", wa], cwd=repo or R0)
+        for z in out.splitlines()[:20]: P(z)
+
+
+def _merge_versuch(zweig, lauf, objekt, P, iz, iw):
+    """Merge-Tor in eigener Integrations-Arbeitskopie (Datenplatte); nur bei allen Toren gruen nach main."""
     rc, out = sh(["git", "worktree", "add", "-q", "-b", iz, iw, "main"], cwd=R0)
     if rc: return False, [f"Integrations-Worktree: {out[:200]}"]
     ok_m, out = MB.mergen(iw, zweig, neu_erzeugen=False, log=P)       # 05.12.: erzeugte Indexe = eigene Seite, Logbuecher union (tools/merge_blocker.py)
     if not ok_m: return False, [f"Merge-Konflikt: {out[:200]}"]
     rc_s, ts = job(f"auto-schnelltest-{zweig}", ["bash", "tools/schnelltest.sh"], 2000, cwd=iw, deckel=DECKEL["schnelltest"])
-    rc_k, tk = job(f"auto-kurzkette-{zweig}", ["python3", "-I", "tools/kurzkette.py", "lauf", "--repo", iw, "--ziel", objekt], 6000, 2500, cwd=iw,
-                   deckel=DECKEL["kurzkette"])
+    rc_k, tk = kurzkette_job(f"auto-kurzkette-{zweig}", iw, objekt, P, cwd=iw)
     ok, g = merge_tor(schnelltest_urteil(ts), kurzkette_urteil(tk), konv=None)   # Kurzkette endet bei 'bauplan' ohne Finder -> Konvergenz im naechsten vollen Lauf
     if not ok: P(f"Zweig {zweig} NICHT gemergt: {'; '.join(g)}"); return False, g
     if sh(["git", "status", "--porcelain", "tools"], cwd=R0)[1].strip(): return False, ["main hat uncommittete tools-Aenderungen - Merge verschoben"]
@@ -321,13 +371,31 @@ def merge_versuch(zweig, lauf, objekt, P):
     if not ok_m: return False, [f"Merge nach main: {out[:200]}"]
     sh(["git", "push", "-q", "origin", "main"], cwd=R0, deckel=300)
     P(f"Zweig {zweig} nach main gemergt + gepusht (Schnelltest ok, {kurzkette_urteil(tk)[1][:120]})")
-    sh(["git", "worktree", "remove", iw], cwd=R0)          # sauber, ohne --force
-    return True, []
+    return True, []          # Worktrees entfernt merge_versuch -> aufraeumen_nach_merge (sauber, ohne --force)
+
+
+def stand_offen(text):
+    """Kurzkette VERWEIGERT, weil der eingefrorene Stand nicht (mehr) geschlossen ist (KET83: Folgelauf hat Laufausgaben ueberschrieben)."""
+    return bool(re.search(r"KURZKETTE VERWEIGERT[^\n]*nicht geschlossen", text, re.I))
+
+
+def kurzkette_job(name, repo, objekt, P, cwd=R0):
+    """Kurzkette als Job; VERWEIGERT wegen offenem Stand -> EINMAL selbst neu einfrieren (bauteil_schleife.py einfrieren, Stand des letzten vollen Laufs)
+    und erneut versuchen, statt 'wartet auf Nutzer' (05.12.2026, Schleife 1205b stand 08:40). -> (rc, text)."""
+    cmd = ["python3", "-I", "tools/kurzkette.py", "lauf", "--repo", repo, "--ziel", objekt]
+    rc, tk = job(name, cmd, 6000, 2500, cwd=cwd, deckel=DECKEL["kurzkette"])
+    if not stand_offen(tk): return rc, tk
+    P(f"Kurzkette {name}: Stand offen - einmal neu einfrieren ({objekt}) und wiederholen")
+    rc_e, te = job(f"{name}-einfrieren", ["nice", "-n", "15", "ionice", "-c3", os.path.join(R0, "tools", "py"), os.path.join(R0, "tools", "bauteil_schleife.py"),
+                                          "einfrieren", objekt], 3000, cwd=R0, deckel=DECKEL["einfrieren"])
+    z = [l for l in te.splitlines() if "EINGEFROREN" in l or "schon eingefroren" in l or "Verweigert" in l or "VERWEIGERT" in l]
+    P(f"neu einfrieren rc {rc_e}: {(z[-1] if z else te.strip()[-200:])[:240]}")
+    return job(f"{name}-n", cmd, 6000, 2500, cwd=cwd, deckel=DECKEL["kurzkette"])
 
 
 def naechster_lauf(objekt, n, P):
     """Kurzkette auf main (Pflicht), dann voller Lauf. -> Logpfad oder None. Duldungen werden NIE gesetzt: sperrt etwas, wartet die Schleife auf den Nutzer."""
-    rc, tk = job(f"auto-kurzkette-main-{n}", ["python3", "-I", "tools/kurzkette.py", "lauf", "--repo", R0, "--ziel", objekt], 6000, 2500)
+    rc, tk = kurzkette_job(f"auto-kurzkette-main-{n}", R0, objekt, P)
     ok, g = kurzkette_urteil(tk)
     if not ok: P(f"naechster Lauf wartet auf Nutzer: Kurzkette main {g}"); return None
     name = f"kette-{objekt.split('-')[0]}-auto{time.strftime('%m%d%H%M')}"; log = os.path.join(JOBLOGS, f"{name}.log")

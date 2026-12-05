@@ -16,6 +16,7 @@ ARTEN je Aussenverweis (aussenverweise()):
   kopieren    - Datei sonst ausserhalb -> schliessen() kopiert nach <stand>/aussen/<absoluter pfad> + schreibt um (kleinste zuerst bis zur Grenze AUSSEN_MAX_ANTEIL)
   fest        - nicht kopiert, Fingerabdruck in <stand>/aussen.json (Datei: Groesse+mtime; Ordner: Anzahl+Summe+neueste mtime): Fotos (unveraenderlich, ist_foto),
                 was die Kopiergrenze sprengt (gross: SfM, LoD2) und Ordner ausserhalb. pruefen vergleicht: stimmt -> geschlossen, geaendert/fehlt -> ROT
+                05.12.2026 (KET83): LAUFAUSGABEN sind nie 'fest' (laufausgabe_praedikat: mtime >= Laufstart oder unter dem Datenordner des Objekts) -> kopiert
   verknuepft  - liegt unter einer erklaerten Nur-Lese-Verknuepfung des Standes (bauteil_schleife.DATEN_VERKNUEPFT: daten/pipe, fotos, video_frames) -> erlaubt, gezaehlt
   tot         - Ziel existiert nicht -> auf <stand>/aussen/... umgeschrieben (kann nie wieder still live werden)
   ordner      - Ordner ausserhalb ohne Fingerabdruck -> offen
@@ -165,9 +166,27 @@ def fingerabdruck(p):
     st = os.stat(p); return dict(groesse=st.st_size, mtime_ns=st.st_mtime_ns)
 
 
-def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto):
+def laufausgabe_praedikat(lauf_start=None, ausgabe_wurzeln=()):
+    """05.12.2026 (KET83, Kurzkette 1205b VERWEIGERT: stand_20261205_032754 hielt <daten>/foto_suche/fs_*.jpg als 'fest' - geschrieben 04:33 IM Lauf
+    03:27-05:11, Folgelauf auto12050603 schrieb sie 07:07 gleichnamig neu -> Fingerabdruck falsch, Stand offen). Gleiche Klasse wie 01.12. (audit*/abweichungen*),
+    aber der Ordnername-Katalog ERZEUGT_ORDNER_PRAEFIX kennt nie alle Ausgabeordner. ALLGEMEIN: eine Datei ist LAUFAUSGABE (wird kopiert, nie 'fest'), wenn
+    (a) ihre mtime >= Laufstart ist (der Lauf hat sie geschrieben) oder (b) sie unter einem Ordner liegt, in den Laeufe schreiben (Datenordner des Objekts;
+    erklaerte Nur-Lese-Verknuepfungen pipe/fotos/video_frames sind vorher 'verknuepft'). -> Praedikat pfad -> bool (oder None ohne Angaben)."""
+    W = [x for w in ausgabe_wurzeln if w for x in {os.path.normpath(w), os.path.realpath(w)}]
+    if lauf_start is None and not W: return None
+    def ist(p):
+        p = os.path.normpath(p)
+        if any(_unter(p, w) or _unter(os.path.realpath(p), w) for w in W): return True
+        try: return lauf_start is not None and os.path.getmtime(p) >= lauf_start
+        except OSError: return False
+    return ist
+
+
+def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto, laufausgabe=None):
     """Alle Aussenverweise des Standes mit Art und Groesse. abbildung {quelle: ziel im stand}; verknuepft = Pfade relativ zum Stand erklaerter
-    Nur-Lese-Verknuepfungen (z. B. daten/pipe); fest = Praedikat pfad -> bool fuer unveraenderliche Dateien (Fingerabdruck statt Kopie)."""
+    Nur-Lese-Verknuepfungen (z. B. daten/pipe); fest = Praedikat pfad -> bool fuer unveraenderliche Dateien (Fingerabdruck statt Kopie);
+    laufausgabe = Praedikat (laufausgabe_praedikat): Laufausgaben werden NIE 'fest', sondern kopiert (05.12.2026, KET83)."""
+    erzeugt = lambda p: ist_erzeugt(p) or bool(laufausgabe and laufausgabe(p))
     stand = os.path.abspath(stand); abbildung = abbildung or {}
     V, unpruefbar = verweise(stand)
     vk_stand = [os.path.join(stand, r) for r in verknuepft if os.path.islink(os.path.join(stand, r))]
@@ -187,13 +206,13 @@ def aussenverweise(stand, abbildung=None, verknuepft=(), fest=ist_foto):
         z = _abbilden(p, abbildung)
         if z is not None: A.append(dict(v, art="abgebildet", ziel=z, groesse=0)); continue
         da = os.path.exists(p)
-        if p in FA and p not in GR and not (FA[p] or {}).get("ordner") and p.lower().endswith(FOTO_ENDUNG) and ist_erzeugt(p):
+        if p in FA and p not in GR and not (FA[p] or {}).get("ordner") and p.lower().endswith(FOTO_ENDUNG) and erzeugt(p):
             # Alt-Stand (vor 01.12.2026): Ausgabebild als 'fest' festgehalten. Unveraendert -> jetzt kopieren; geaendert -> Inhalt vom Laufzeitpunkt ist weg
             # ('veraltet', offen; schliessen biegt den Verweis laut ins Leere unter aussen/ wie eine nach dem Laufende geaenderte Datei).
             if da and FA[p] == fingerabdruck(p): A.append(dict(v, art="kopieren", groesse=_groesse(p), ziel=aussen_ziel(stand, p), war_fest=True))
             else: A.append(dict(v, art="veraltet", groesse=_groesse(p), ziel=aussen_ziel(stand, p)))
             continue
-        if p in FA or (da and os.path.isfile(p) and fest(p)):
+        if p in FA or (da and os.path.isfile(p) and fest(p) and not (laufausgabe and laufausgabe(p))):
             fa = FA.get(p); A.append(dict(v, art="fest", groesse=_groesse(p), fingerabdruck_ok=(da and fa == fingerabdruck(p)) if fa else None)); continue
         if not da: A.append(dict(v, art="tot", groesse=0, ziel=aussen_ziel(stand, p)))
         elif os.path.isdir(p): A.append(dict(v, art="ordner", groesse=0))
@@ -270,13 +289,14 @@ def umschreiben_in(wurzel, abbildung):
     return geaendert
 
 
-def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=None, nur_bis=None, max_runden=MAX_RUNDEN):
+def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=None, nur_bis=None, max_runden=MAX_RUNDEN, laufausgabe=None):
     """Schliesst den Stand: abgebildete Verweise umschreiben; Aussendateien kleinste zuerst bis grenze_bytes kopieren + umschreiben, der Rest (zu gross)
     und Ordner ausserhalb mit Fingerabdruck; tote umschreiben. nur_bis (Epoche, Laufende): eine zu kopierende Aussendatei mit mtime > nur_bis wird NICHT
     uebernommen (kaeme aus heutiger Lage), Verweis zeigt ins Leere unter aussen/. -> (zeilen, offen_danach).
     BIS ZUM FIXPUNKT (01.12.2026): eine nach aussen/ KOPIERTE Datei bringt ihre eigenen Aussenverweise in den Stand (zweite Ordnung: vorpruefung.json ->
     video_frames/Fotos/Ordner, quarantaene/sammlung.json -> Fotos). Frueher genau EINE Runde -> der frisch eingefrorene stand_20261130_175459 war sofort
-    'NICHT GESCHLOSSEN' (2470). Jetzt Runden, bis keine Runde mehr etwas kopiert/umschreibt/festhaelt (Grenze gilt fuer die Summe aller Runden)."""
+    'NICHT GESCHLOSSEN' (2470). Jetzt Runden, bis keine Runde mehr etwas kopiert/umschreibt/festhaelt (Grenze gilt fuer die Summe aller Runden).
+    laufausgabe (05.12.2026, KET83): Laufausgaben (laufausgabe_praedikat) werden kopiert statt fingerabgedrueckt - ein Folgelauf kann den Stand nicht mehr oeffnen."""
     stand = os.path.abspath(stand)
     g = kopiergrenze(eigengroesse(stand)) if grenze_bytes is None else grenze_bytes
     alt = {}
@@ -284,7 +304,7 @@ def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=
     except (OSError, ValueError): pass
     FA = dict(alt.get("fest") or {}); kop_alle, gross, spaet_alle, geaendert_alle, summe, runden = {}, [], [], [], 0, 0
     for runden in range(1, max_runden + 1):
-        A, unp = aussenverweise(stand, abbildung, verknuepft, fest)
+        A, unp = aussenverweise(stand, abbildung, verknuepft, fest, laufausgabe)
         if unp: raise ValueError("nicht pruefbar: " + "; ".join(unp[:6]))
         kand = {}
         for a in A:
@@ -306,7 +326,7 @@ def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=
             p = os.path.normpath(a["pfad"])
             if p not in FA and os.path.exists(p) and (a["art"] == "fest" or a["art"] == "ordner" or p in gross): FA[p] = fingerabdruck(p); fa_neu += 1
         for p in list(kop) + spaet:
-            if p in FA and ist_erzeugt(p): FA.pop(p)        # Ausgabebild nicht mehr 'fest' (kopiert bzw. ins Leere umgebogen)
+            if p in FA and (ist_erzeugt(p) or (laufausgabe and laufausgabe(p))): FA.pop(p)        # Ausgabebild nicht mehr 'fest' (kopiert bzw. ins Leere umgebogen)
         kop_alle.update(kop); spaet_alle += spaet; geaendert_alle += geaendert
         if not (kop or geaendert or fa_neu or gross_neu): break
     json.dump(dict(hinweis="Aussenverweise des Standes (tools/stand_huelle.py): kopiert = Kopie unter aussen/, fest = nicht kopiert, Fingerabdruck",
@@ -314,7 +334,7 @@ def schliessen(stand,abbildung=None, verknuepft=(), fest=ist_foto, grenze_bytes=
                    nach_laufende_nicht_uebernommen=sorted(set((alt.get("nach_laufende_nicht_uebernommen") or []) + spaet_alle)),
                    umgeschrieben=sorted(set((alt.get("umgeschrieben") or []) + geaendert_alle)), grenze_bytes=g, runden=runden),
               open(os.path.join(stand, "aussen.json"), "w"), indent=1, ensure_ascii=False)
-    A2, u2 = aussenverweise(stand, abbildung, verknuepft, fest)
+    A2, u2 = aussenverweise(stand, abbildung, verknuepft, fest, laufausgabe)
     z = [f"Huelle: {len(set(geaendert_alle))} Dateien umgeschrieben, {len(kop_alle)} Aussendateien kopiert ({summe / 2 ** 20:.1f} MB, Grenze {g / 2 ** 20:.0f} MB), "
          f"{len(set(gross))} zu gross (Fingerabdruck), {len(FA)} Fingerabdruecke, {runden} Runden (Verweise zweiter Ordnung in Aussenkopien)"]
     if spaet_alle: z += [f"  ACHTUNG {len(spaet_alle)} Aussendateien NACH dem Laufende geaendert - NICHT uebernommen (Verweis zeigt ins Leere unter aussen/, kaeme sonst aus heutiger Lage):"] + [f"    {p}" for p in spaet_alle[:12]]
