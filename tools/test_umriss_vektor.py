@@ -42,7 +42,7 @@ def umriss_alt(form, uL, uR, zs, zk, zt, schritt=0.01, nur_oben_ab=None):
     return P
 
 
-NF.umriss_alt = umriss_alt
+# (kein Anhaengen an das Modul: die Importpruefung liest NF.<name> als Import)
 
 def main():
     rng = np.random.default_rng(11); formen = ("gerade", "rund", "korb", "stich", "spitz"); schritte = (0.02, 0.01, 0.005, 0.015)
@@ -61,7 +61,7 @@ def main():
         faelle.append((formen[int(rng.integers(0, 5))], uL, uL + b, zs, zk, zt, schritte[int(rng.integers(0, 4))], None))
     schlecht = 0; n_pkt = 0; erste = None
     for f in faelle:
-        try: alt = NF.umriss_alt(*f[:6], schritt=f[6], nur_oben_ab=f[7]); ea = None
+        try: alt = umriss_alt(*f[:6], schritt=f[6], nur_oben_ab=f[7]); ea = None
         except Exception as ex: alt = None; ea = type(ex).__name__
         try: neu = NF.umriss(*f[:6], schritt=f[6], nur_oben_ab=f[7]); en = None
         except Exception as ex: neu = None; en = type(ex).__name__
@@ -73,7 +73,7 @@ def main():
     try: NF.umriss("dreieck", 0, 1, 0, 1, 1.5); pruef(False, "ungueltige Form muss ValueError werfen")
     except ValueError: pruef(True, "ungueltige Form -> ValueError wie vorher")
     f = ("rund", 0.0, 1.2, 0.0, 2.0, 2.6, 0.02, None); t = time.time()
-    for _ in range(300): NF.umriss_alt(*f[:6], schritt=f[6])
+    for _ in range(300): umriss_alt(*f[:6], schritt=f[6])
     ta = (time.time() - t) / 300; t = time.time()
     for _ in range(300): NF.umriss(*f[:6], schritt=f[6])
     tn = (time.time() - t) / 300
