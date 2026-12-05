@@ -140,10 +140,14 @@ def form_einpassen(U, Z, wand, offen, nichtwand, ka, zb, mu=3.0, nu_=0.3, la=0.5
     from scipy.optimize import differential_evolution
     zf = zb + min(2.2, 0.45 * (ka["z1"] - zb)); g = (Z >= zf).astype(np.float32); wert = (offen * 1.0 + (nichtwand & ~offen) * nu_ - wand * mu - (~wand & ~nichtwand & ~offen) * la) * g; kc = 0.5 * (ka["u0"] + ka["u1"]); kw = ka["u1"] - ka["u0"]
     def aussen(p): return [p[0], p[1] + 0.6, p[2]] + ([p[3] + 0.3] if len(p) > 3 else [])
+    from element_einpassen import in_oeffnung_summe
+    # 05.12.2026 LZ1 (oeffnungen_bogen 76 s): U/Z sind ein separables Raster (Spalten-u, Zeilen-z) -> Summe ohne np.interp ueber alle Zellen, bitgleich (RCPARK_BOGEN_SEPARABEL=0 = alter Weg)
+    sep = os.environ.get("RCPARK_BOGEN_SEPARABEL", "1") != "0" and U.ndim == 2 and U.size > 0 and np.array_equal(U, np.broadcast_to(U[0], U.shape)) and np.array_equal(Z, np.broadcast_to(Z[:, :1], Z.shape))
+    Uc, Zr = (U[0], Z[:, 0]) if sep else (None, None)
     def f(p, fam):
         w = p[1]; h = w / 2 if fam == "rund" else p[3]
         if (fam == "stich" and not (0.3 <= h < w / 2 - 1e-3)) or (fam == "spitz" and h <= w / 2 + 1e-3) or p[0] - w / 2 < ka["u0"] - 0.2 or p[0] + w / 2 > ka["u1"] + 0.2 or p[2] + h > ka["z1"] + 0.3: return 1e6
-        return -float(wert[in_oeffnung(fam, p, zb, U, Z)].sum())
+        return -float(in_oeffnung_summe(fam, p, zb, wert, Uc, Zr) if sep else wert[in_oeffnung(fam, p, zb, U, Z)].sum())
     erg = {}
     for fam in ("rund", "stich", "spitz"):
         b = [(kc - 0.8, kc + 0.8), (max(1.0, kw - 1.6), kw + 0.4), (zb + 0.8, ka["z1"])] + ([(0.3, 4.5)] if fam != "rund" else [])

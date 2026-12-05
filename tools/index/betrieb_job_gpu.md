@@ -1,4 +1,4 @@
-# Werkzeuge: betrieb_job_gpu (65)
+# Werkzeuge: betrieb_job_gpu (66)
 - `tools/aufraeumen_2026-11-10.sh` [sh] Aufraeumen Root-Platte 10.11.2026 (vom Koordinator geprueft, Ausfuehren durch den Nutzer: Loeschen nur per Nutzer-Skript). Aufruf im eigenen Terminal:  sudo bash tools/aufraeumen_2
 - `tools/aufraeumen_datenplatte.sh` [sh] aufraeumen_datenplatte.sh - gibt Platz auf /media/oem/scan frei, OHNE Ergebnisse zu loeschen (Stand 2026-11-03, Platte 99 % voll). Loescht NUR regenerierbare Zwischenprodukte der d
 - `tools/backup_rcdaten.sh` [sh] backup_rcdaten.sh ZIEL [--los] [--pruefen] [--spiegeln] [--nur rcdaten|daten|repo]       (18.11.2026, Nutzerauftrag "Backup vorbereiten") Sichert ALLES, was nach dem Umzug nur noch
@@ -46,6 +46,7 @@
 - `tools/luefter_sofort.sh` [sh] luefter_sofort.sh - EIN Luefterregler fuer den OMEN (hp-wmi: pwm1_enable 0 = voll, 2 = BIOS-Automatik). Ersetzt luefter-last + luefter_adaptiv. WARUM (Nutzer 01.12.2026 "immer wied
 - `tools/luefter_sofort_installieren.sh` [sh] luefter_sofort_installieren.sh - stoppt luefter-last + luefter_adaptiv, richtet luefter_sofort als Systemdienst ein. MIT sudo: sudo bash tools/luefter_sofort_installieren.sh Zuruec
 - `tools/modell_ansehen_cpu.py` [seg] modell_ansehen.py - schattierter Dreiecks-Render (Painter-Algorithmus, Rueckseiten weg) eines STL zum ANSEHEN nach jedem Bau (CLAUDE.md Regel 3: Zahlen allein gelten nicht). Warum:
+- `tools/nanmedian_gpu.py` [seg] nanmedian_gpu.py - np.nanmedian(A, axis=0) fuer float32-Stapel auf der GPU, BITGLEICH (05.12.2026, Laufzeit LZ1, Hausregel "alles auf die GPU").
 - `tools/optimierer_mehrfachstart.py` [-] optimierer_mehrfachstart.py - Konvergenztest: K Startpunkte (Basis + zufaellig, feste Seeds), Koordinatenabstieg OHNE Rauschschwelle auf f = e_train + e_holdout + ept/20 (ept in m)
 - `tools/pfade.py` [-] pfade.py - EINE Stelle fuer Projektpfade und Python-Umgebungen (20.11.2026; bisher 179 Werkzeuge mit hart eingetragenen Objektnamen, 57 mit Datenpfad). Neue Werkzeuge: `from pfade 
 - `tools/pfade_haken_kuerzen.py` [-] pfade_haken_kuerzen.py - Haken/U-Schlaufen an Pfadenden von Rippenpfaden abschneiden (Skelett-Artefakte an Kreuzungen/Fuessen). Aufruf: pfade_haken_kuerzen.py OBJ.json --pfad baute

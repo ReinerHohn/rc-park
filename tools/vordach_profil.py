@@ -171,7 +171,8 @@ def traufenden(FO, hyp, q, Kb, weit=1.2, schritt=0.05, h=0.15, anteil=0.5):
     von Kastenkante - weit bis Kastenkante + weit, Median ueber alle Fotos; Kantenhoehe = Median ueber den Kasten. Die Kante gilt, solange sie >= anteil * Hoehe
     ist (zusammenhaengend von der Kastenmitte aus). dict(links, rechts = Ueberstand neben dem Kasten in m, s = Mittel beider Seiten oder None, hoehe, profil)."""
     us = np.round(np.arange(Kb["u0"] - weit, Kb["u1"] + weit + 1e-6, schritt), 3); p = hyp(q)
-    M = np.array([[f_.traufe(dict(p, u0=u - h - 0.1, u1=u + h + 0.1), n=7, ausserhalb=np.nan) for u in us] for f_ in FO])
+    if FO is _W.get("FO") and _POOL[0] is not None: M = np.array(_pool_map(_w_traufe, [(i, p, us, h) for i in range(len(FO))]))      # je Foto eine Zeile im Pool (05.12.2026, bitgleich)
+    else: M = np.array([[f_.traufe(dict(p, u0=u - h - 0.1, u1=u + h + 0.1), n=7, ausserhalb=np.nan) for u in us] for f_ in FO])
     med = np.array([np.nanmedian(M[:, i]) if np.isfinite(M[:, i]).sum() >= 3 else np.nan for i in range(len(us))])
     innen = (us > Kb["u0"] + 0.3) & (us < Kb["u1"] - 0.3); hoehe = float(np.nanmedian(med[innen])) if np.isfinite(med[innen]).any() else 0.0
     erg = dict(links=None, rechts=None, s=None, hoehe=hoehe, profil=[[float(u), (None if not np.isfinite(m) else round(float(m), 3))] for u, m in zip(us, med)])
@@ -255,7 +256,65 @@ def kasten_oder_ersatz(g):
     return dict(u0=u0, u1=u1, breite=round(u1 - u0, 3), quelle="Ersatz: Galerie-Band des Ebenen-Sweeps (kein Kanten-Kasten)")
 
 
+# 05.12.2026 LAUFZEIT LZ1 (bauplan_vordach_profil 104 s, 1,6 Kerne, ~105 000 bewerte()-Aufrufe im Koordinatenabstieg): die Kandidaten EINES Suchschritts (Startgitter, ein Wert je Groesse,
+# ein Wertepaar) sind voneinander unabhaengig - q2 unterscheidet sich von q nur in den gerade durchlaufenen Groessen - und werden im Prozess-Pool (fork, Kind erbt Fotos/Hypothesen
+# ohne Pickle) bewertet; die Auswahl danach laeuft in derselben Reihenfolge mit demselben ">" wie seriell -> BITGLEICHES Ergebnis (Test tools/test_vordach_pool.py).
+# Schalter RCPARK_VORDACH_POOL=N (Standard: min(8, freie Kerne); 1 = seriell wie vorher). Kein GPU-Port: je Aufruf ~10^4 Pixel (Messung im Logbuch 04.12.).
+_W = {}; _POOL = [None]
+
+
+def _w_ges(a):
+    ring, q_ = a; _W["RING"][0] = ring; return _W["ges"](q_)
+
+
+def _w_traufe(a):
+    i, p, us, h = a; f_ = _W["FO"][i]; return [f_.traufe(dict(p, u0=u - h - 0.1, u1=u + h + 0.1), n=7, ausserhalb=np.nan) for u in us]
+
+
+def _w_je(a):
+    i, q_, asym_ = a; return _W["je"](i, q_, asym_)
+
+
+def _pool_starten():
+    n = int(os.environ.get("RCPARK_VORDACH_POOL", "0") or 0)
+    if n <= 0:
+        try: n = min(8, len(os.sched_getaffinity(0)))
+        except Exception: n = min(8, os.cpu_count() or 1)
+    if n <= 1 or _POOL[0] is not None: return None
+    try:
+        import multiprocessing as mp, cv2
+        _W["cv2_threads"] = cv2.getNumThreads(); cv2.setNumThreads(1)      # VOR dem fork im Elternprozess: ein Kind, das cv2-Threads umstellt/nutzt, haengt (Fadenpool des Elternprozesses fehlt im Kind)
+        _POOL[0] = mp.get_context("fork").Pool(n)
+    except Exception as ex: print(f"WARNUNG vordach_profil: Prozess-Pool nicht startbar ({type(ex).__name__}: {str(ex)[:80]}) - seriell (gleiches Ergebnis, langsamer)", flush=True); _POOL[0] = None
+    return _POOL[0]
+
+
+def _pool_beenden():
+    if _POOL[0] is not None:
+        try: _POOL[0].terminate(); _POOL[0].join()
+        except Exception: pass
+        _POOL[0] = None
+        try:
+            import cv2; cv2.setNumThreads(_W.get("cv2_threads", 0))
+        except Exception: pass
+
+
+def _pool_map(fn, args):
+    """Wie map(), im Pool wenn vorhanden. Fehler/Absturz im Pool -> LAUTE Warnung, serieller Rest (gleiches Ergebnis)."""
+    P = _POOL[0]
+    if P is not None and len(args) >= 4:
+        try: return P.map(fn, args, chunksize=max(1, len(args) // (4 * P._processes)))
+        except Exception as ex:
+            print(f"WARNUNG vordach_profil: Pool gescheitert ({type(ex).__name__}: {str(ex)[:100]}) - ab jetzt seriell (gleiches Ergebnis, langsamer)", flush=True); _pool_beenden()
+    return [fn(a) for a in args]
+
+
 def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=None):
+    try: return _messen(F, g, KA, fdir, max_fotos, min_fotos, log, objektname)
+    finally: _pool_beenden()
+
+
+def _messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=None):
     """Ein Vordach (Gruppe g der Fassade F aus vorbauten_auto.json mit kanten_mass.kasten und galerie.vordach) messen. dict oder None."""
     KM = g.get("kanten_mass") or {}; G = g.get("galerie") or {}; V = G.get("vordach"); Kb = kasten_oder_ersatz(g)
     if not (V and Kb): return None
@@ -289,18 +348,29 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=None
         h_ = hyp(q_)
         if min(h_.get("As_l", h_["As"]), h_.get("As_r", h_["As"])) < 0 or h_["u1"] - h_["u0"] < h_.get("As_l", h_["As"]) + h_.get("As_r", h_["As"]) + 0.2: return -9.0
         return float(np.mean([f_.guete(h_, ring=RING[0]) for f_ in FO]))
+    def sg_foto(i_f, q_, asym_):          # Guetematrix EINES Fotos (unabhaengig von den anderen -> Pool, 05.12.2026)
+        f_ = FO[i_f]
+        if asym_: return np.array([[f_.guete(hyp(dict(q_, c=float(c_))))] for c_ in C_GITTER])
+        return np.array([[(f_.guete(hyp(dict(q_, c=float(c_), k=float(a_)))) if a_ + q_["s"] >= 0 else -9.0) for a_ in B["k"]] for c_ in C_GITTER])
+    _W["je"] = sg_foto
+    _W["ges"] = ges; _W["RING"] = RING; _W["FO"] = FO; _pool_starten()
+    def ges_viele(qs):
+        """Guete je Kandidat in Reihenfolge (aktueller RING; Pool, wenn vorhanden)."""
+        if _POOL[0] is None or len(qs) < 4: return [ges(q_) for q_ in qs]
+        return _pool_map(_w_ges, [(RING[0], q_) for q_ in qs])
     # 22.11.2026 STARTSUCHE statt fester Startwerte: grobes Gitter ueber Traufausladung, seitlichen Ueberstand, Gratkopf und Krummheit (gekoppelt - Traufecke,
     # Grat und Schweifung zeichnen dieselbe Umrisslinie); Traufhoehe je Ausladung aus der Traufkante allein (schnell, ohne Silhouette). Der Abstieg von festen
     # Startwerten (Traufe 0,25 m vor der Front, c 0) blieb synthetisch bei gerade/seitlich 0,05 haengen, obwohl die wahre Form im Foto besser passte.
     def zt_zu(w_):
         zz = [(float(np.mean([f_.traufe(hyp(dict(q, w_t=w_, z_t=z_))) for f_ in FO])), float(z_)) for z_ in B["z_t"]]; return max(zz)[1]
-    kand = []; RING[0] = 10
+    kand = []; RING[0] = 10; Q2 = []
     for w_ in B["w_t"][::6]:
         z_ = zt_zu(float(w_))
         for s_ in B["s"][::4]:
             for k_ in B["k"][::4]:
                 for c_ in C_GITTER[3::3]:
-                    q2 = dict(q, w_t=float(w_), z_t=z_, s=float(s_), k=float(k_), c=float(c_)); kand.append((ges(q2), q2))
+                    Q2.append(dict(q, w_t=float(w_), z_t=z_, s=float(s_), k=float(k_), c=float(c_)))
+    kand = list(zip(ges_viele(Q2), Q2))
     kand.sort(key=lambda e: -e[0]); q = kand[0][1]
     log(f"  Startsuche {len(kand)} Hypothesen: beste Traufe w {q['w_t']:.2f} z {q['z_t']:.2f}, seitlich {q['s']:.2f}, Gratkopf {q['k']:.2f}, c {q['c']:+.1f} (Guete {kand[0][0]:.3f})")
     def abstieg(q, ringe, frei):
@@ -310,16 +380,15 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=None
             for runde in range(5):
                 alt = dict(q)
                 for k_ in [k_ for k_ in ("s", "w_t", "z_t", "z_a", "k", "kl", "kr", "c") if k_ in frei]:
-                    for v_ in B[k_]:
-                        q2 = dict(q); q2[k_] = float(v_); g2 = ges(q2)
+                    Q2 = [dict(q, **{k_: float(v_)}) for v_ in B[k_]]; G2 = ges_viele(Q2)        # Kandidaten einer Groesse unabhaengig (nur k_ ueberschrieben)
+                    for q2, g2 in zip(Q2, G2):
                         if g2 > g_b + 1e-9: g_b, q = g2, q2
                 # 22.11.2026: gekoppelte Paare gemeinsam (grob, jeder 2. Gitterwert): Traufhoehe <-> Traufausladung (von unten gesehen fast dieselbe Bildlage),
                 # Krummheit <-> Gratkopf, seitlicher Ueberstand <-> Gratkopf. Einzeln blieb der Abstieg im Nebenoptimum haengen (synthetisch: seitlich 0,40 statt 0,10, Traufe 10 cm zu tief).
                 for k1, k2 in [pp for pp in (("z_t", "w_t"), ("c", "k"), ("s", "k"), ("c", "kl"), ("c", "kr")) if pp[0] in frei and pp[1] in frei]:
-                    for v1 in B[k1][::2]:
-                        for v2 in B[k2][::2]:
-                            q2 = dict(q); q2[k1] = float(v1); q2[k2] = float(v2); g2 = ges(q2)
-                            if g2 > g_b + 1e-9: g_b, q = g2, q2
+                    Q2 = [dict(q, **{k1: float(v1), k2: float(v2)}) for v1 in B[k1][::2] for v2 in B[k2][::2]]; G2 = ges_viele(Q2)
+                    for q2, g2 in zip(Q2, G2):
+                        if g2 > g_b + 1e-9: g_b, q = g2, q2
                 if q == alt: break
         return q, g_b, runde
     # 22.11.2026: dann Abstieg grob -> fein: erst breiter Saum (10 px, glattes Guetegebirge), dann der scharfe Saum (4 px).
@@ -333,10 +402,9 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=None
     g_sym = None
     if TE["s"] is not None:
         q = dict(q, s=float(TE["s"])); q, g_b, runde = abstieg(q, (4,), ("w_t", "z_t", "z_a", "k", "c"))
-    for c_ in C_GITTER:                                                     # Abschluss: c und Gratkopf gemeinsam (gekoppelt: krummer Grat <-> Ruecksprung)
-        for a_ in B["k"]:
-            q2 = dict(q, c=float(c_), k=float(a_)); g2 = ges(q2)
-            if g2 > g_b + 1e-9: g_b, q = g2, q2
+    Q2 = [dict(q, c=float(c_), k=float(a_)) for c_ in C_GITTER for a_ in B["k"]]; G2 = ges_viele(Q2)   # Abschluss: c und Gratkopf gemeinsam (gekoppelt: krummer Grat <-> Ruecksprung)
+    for q2, g2 in zip(Q2, G2):
+        if g2 > g_b + 1e-9: g_b, q = g2, q2
     if asym:
         # 30.11.2026 (Koordinator: Vordach-Silhouette bei allen Modellen gelb; Projektion Stand 032940 in 113130/113106/113233: rechter Grat und rechte Traufecke
         # ~0,5 m neben dem Dach im Foto, links passt): Traufenden links/rechts aus der Traufkante (traufenden) NICHT mehr mitteln, Gratkopf links/rechts getrennt
@@ -352,11 +420,12 @@ def messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=None
     log(f"  Silhouette (Runde {runde + 1}): Traufe w {q['w_t']:.2f} z {q['z_t']:.2f} (Front {wf:.2f}), u {H_['u0']:.2f}..{H_['u1']:.2f}, Anschluss z {q['z_a']:.2f}, c {q['c']:+.1f}, As {H_.get('As_l', H_['As']):.2f}/{H_.get('As_r', H_['As']):.2f}, Kontrast {g_b:.3f}")
     # Familie je Foto: bestes (c, As) bei sonst gemeinsamen Werten
     je = []
-    for f_ in FO:
+    SGS = _pool_map(_w_je, [(i_f, q, asym) for i_f in range(len(FO))])
+    for f_, Sg in zip(FO, SGS):
         if asym:          # je Foto nur die Krummheit (Gratkoepfe gemeinsam gemessen)
-            Sg = np.array([[f_.guete(hyp(dict(q, c=float(c_))))] for c_ in C_GITTER]); i_, j_ = int(np.argmax(Sg[:, 0])), 0; As_f = H_.get("As_l", H_["As"])
+            i_, j_ = int(np.argmax(Sg[:, 0])), 0; As_f = H_.get("As_l", H_["As"])
         else:
-            Sg = np.array([[(f_.guete(hyp(dict(q, c=float(c_), k=float(a_)))) if a_ + q["s"] >= 0 else -9.0) for a_ in B["k"]] for c_ in C_GITTER]); i_, j_ = np.unravel_index(np.argmax(Sg), Sg.shape); As_f = float(B["k"][j_] + q["s"])
+            i_, j_ = np.unravel_index(np.argmax(Sg), Sg.shape); As_f = float(B["k"][j_] + q["s"])
         je.append(dict(foto=f_.name, c=float(C_GITTER[i_]), As=round(As_f, 3), familie=familie(C_GITTER[i_]), guete=round(float(Sg[i_, j_]), 3),
                        guete_gerade=round(float(Sg[int(np.argmin(np.abs(C_GITTER))), j_]), 3)))
     am_rand = [k_ for k_ in ("s", "w_t", "z_t", "z_a", "kl", "kr") if k_ in q and q[k_] in (float(B[k_][0]), float(B[k_][-1])) and not (k_ == "s" and q[k_] == 0.0)]
