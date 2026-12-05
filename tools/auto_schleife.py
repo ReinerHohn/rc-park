@@ -8,11 +8,18 @@ Hintergrund -> Zug endete leer. Daher hier: jeder Modell-Schritt ist EIN `claude
 ABLAUF je Kettenlauf (Zustandsmaschine, Protokoll <AUS>/<datum>/protokoll.md, Morgenbericht <AUS>/bericht_<datum>.md):
   1 warten     bis JOB_ENDE im Kettenlog (Vordergrund, Deckel).
   2 pruefen    claude -p: Skill lauf-auswerten (maschinell, ohne Rueckfrage) + gespeicherter Workflow nach-dem-lauf -> vorschlaege_nach_dem_lauf.json.
-  3 waehlen    Klassen mit Skeptiker haelt=True und vorschlag echter_mangel_bauen | widerlegt_tor_reparieren, hoechstens MAX_AGENTEN (2).
+  2b bilanz    (05.12.2026, Methode CLAUDE.md: "Der Abweichungsfinder ist der Motor der Schleife") tools/abweichung_bilanz.py schreibt die
+               Konvergenz-Messgroesse (Summe Schwere der Flecken aus audit/abweichungen.json) fort, gleicht jeden Fleck gegen den Vorlauf ab
+               (neu/verschwunden/gleich) und buendelt die Flecken zu ARBEITSPAKETEN (Lage, Art, Fotos, Element oder 'ohne Bauteil').
+  3 waehlen    ERSTE Quelle: Arbeitspakete des Abweichungsfinders (nach Schwere, ohne erschoepfte = 2 Laeufe mit Agent und noch da);
+               NACHRANGIG (nur freie Plaetze): Klassen mit Skeptiker haelt=True und vorschlag echter_mangel_bauen | widerlegt_tor_reparieren.
+               Zusammen hoechstens MAX_AGENTEN (2).
   4 agenten    je Klasse git-Worktree NUR unter WT_WURZEL (Datenplatte; Root-Platz!), claude -p im Worktree, Auftrag mit Quelle = rote Klasse
                (maschinell), BAUWEISE vorher, OBERSTE REGEL, Skill-Namen. Parallel, mit Zeitdeckel.
   5 merge_tor  je Zweig in eigener Integrations-Arbeitskopie: main + Zweig mergen, Schnelltest (nur vorbestehende Zeile 'Befund-Status' erlaubt),
                Kurzkette GRUEN und Bauweise nicht schlechter. Nur dann Merge nach main + push. Sonst Zweig bleibt liegen (Bericht).
+               Konvergenz (Schwere der Abweichungsflecken) darf nicht schlechter werden: die Kurzkette laeuft nur bis 'bauplan' (kein Finder) ->
+               Urteil im NAECHSTEN vollen Lauf (Stufe 2b), schlechter = Fehlerzeile im Bericht mit den gemergten Zweigen der Vorrunde.
   6 naechster  Kurzkette auf main, dann naechster voller Kettenlauf (gleicher Startbefehl) -> zurueck zu 1, UNBEGRENZT (Nutzer 04.12.: "Warum maximal 3? Noe.") bis STOP-Datei oder Sperre.
 NIE: Duldung setzen (braucht Nutzerzitat), verdeckte Abnahmeliste lesen/weitergeben, Worktree unter /home, --force, pkill, Settings/Hooks aendern.
 Rechte fuer claude -p nur per Kommandozeile (--permission-mode acceptEdits --allowedTools ...); Hooks des Projekts gelten weiter.
@@ -24,6 +31,8 @@ Test: tools/test_auto_schleife.py (claude/Kurzkette/Schnelltest als Attrappen). 
 import os, re, sys, json, time, shutil, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T)
+sys.path.insert(0, T)
+import abweichung_bilanz as AB
 AUS = os.environ.get("AUTO_SCHLEIFE_AUS", "/media/oem/scan/rc-park_daten/auto_schleife")
 WT_WURZEL = os.environ.get("AUTO_SCHLEIFE_WT", "/media/oem/rcdaten/rc-park_wt")
 JOBLOGS = "/media/oem/scan/rc-park_daten/job_logs"
@@ -90,6 +99,41 @@ def klassen_waehlen(vorschlaege, max_n=MAX_AGENTEN):
     return gut[:max_n], gut[max_n:]
 
 
+def arbeit_waehlen(pakete, vorschlaege, max_n=MAX_AGENTEN):
+    """Methode 05.12.: Flecken-Pakete des Abweichungsfinders ZUERST (aktive, nach Schwere), Tor-Klassen nur auf freien Plaetzen.
+    -> (wahl, rest) mit Eintraegen dict(quelle='fleck', paket=...) | dict(quelle='klasse', v=...)."""
+    A = [dict(quelle="fleck", paket=p) for p in pakete if not p.get("erschoepft")]
+    w, r = klassen_waehlen(vorschlaege, max_n=10 ** 6)
+    alle = A + [dict(quelle="klasse", v=v) for v in w]
+    return alle[:max_n], alle[max_n:]
+
+
+def auftrag_fleck(p, objekt, lauf, bauweise_vorher, wt, zweig, bilder=(), konvergenz=""):
+    """Agentenauftrag je Arbeitspaket des Abweichungsfinders (Quelle maschinell). Nie die verdeckte Abnahmeliste."""
+    fl = p["flecken"]; el = p.get("element") or ("KEIN Bauteil in elemente.json = FEHLENDE GEOMETRIE (gueltige Arbeit: Geometrie aus Fotokanten neu bauen)"
+                                                 if p["familie"] == "fehlt" else "kein Bauteil zugeordnet")
+    return "\n".join([
+        f"Quelle: abweichungsfinder Fleck {p['leit_spur']} (Paket {p['id']}, Lauf {lauf}, audit/abweichungen.json) - maschinell",
+        f"BAUWEISE vorher: {bauweise_vorher}",
+        f"KONVERGENZ vorher: {konvergenz}",
+        "", REGEL, "Bauen NUR aus Fotokanten (Kanten-Sweep mit SfM-Kameras, Wandbild); Wolke/LoD2/DOM1 nur Veto/Hoehe/Gegenprobe.", "",
+        f"RC-Park, Objekt {objekt}. Du arbeitest NUR im git-Worktree {wt} (Zweig {zweig}); keinen weiteren Worktree anlegen, im Hauptordner nichts aendern.",
+        "Skills laden: `bugfix`, `bauteil-runde` (Bau) bzw. `tore-pruefen` (falls der Fleck ein Messfehler des Finders ist), `tools-pruefen`; je Zeile 'Skill geladen: <name>' im Bericht.",
+        f"ABWEICHUNG (Foto gegen Modell, ganze Kamera, ohne Zonen): Art {'/'.join(p['arten'])}, Seite {p['seite']}, Mitte x {p['mitte'][0]:.2f} y {p['mitte'][1]:.2f} "
+        f"z {p['mitte'][2]:.2f} m, Kasten {p['kasten']}, Schwere {p['schwere']:.2f}, seit {p['laeufe_gesehen']} Lauf/Laeufen, Element: {el}.",
+        "Flecken im Paket: " + "; ".join(f"#{f['id']} {f['art']} z {f['mitte'][2]:.1f} S {f['schwere']} Quote {f.get('quote')} Abw {f.get('abweichung_m')} m" for f in fl[:8]),
+        f"Fotos ({p['n_fotos']}, haeufigste zuerst): " + ", ".join(p["fotos"][:15]),
+        "Detailbilder (Foto | Modell | Differenz): " + (", ".join(bilder) if bilder else "keine (nur Befunde mit Rang <= --bilder haben ein Bild)"),
+        "Ziel: Ursache als KLASSE in der Kette finden (welche Kettenstufe/welcher generische Baustein erzeugt die Abweichung oder laesst die Geometrie aus) und "
+        "generisch beheben (tools/bauteile.py bzw. Kettenstufe) - KEIN Spezialtor und keine Sonderregel je Bauteil/Objekt, keine Objektwerte im Code. "
+        "Zeigen die Fotos, dass der Fleck kein Formfehler ist (Schatten, Wandgemaelde, Stoerer, Kamera), dann den Detektor des Finders generisch fixen.",
+        "Vor dem ersten Ansatz: python3 -I tools/wissen_suchen.py \"<Fleck in eigenen Worten>\" und die Versucht-Zeilen lesen.",
+        "Test zuerst rot (Attrappe der Abweichung), dann generischer Fix, gruen. Nur betroffene Einzeltests (kein voller Schnelltest, keine Kette/Kurzkette - das macht "
+        "das Merge-Tor; die Konvergenz prueft der naechste volle Lauf). Commit auf deinem Zweig + push; NICHT nach main mergen. "
+        "tools/befunde_status.json nur mit befund_status.py neu, nie 'geduldet'. Keine Hooks/Settings, nie pkill, keine Dateien > 1 MB ohne LFS.",
+        "Bericht (letzte Ausgabe): Fehlerliste zuerst, Ursache als Klasse, Test rot->gruen woertlich, Zweig + Commits, erwartete Wirkung auf den Fleck, 'BAUWEISE nachher: ...'."])
+
+
 def auftrag(klasse, v, objekt, lauf, bauweise_vorher, wt, zweig):
     p = v.get("pruefung") or {}
     return "\n".join([
@@ -138,9 +182,11 @@ def kurzkette_urteil(text):
     return True, m.group(0)[:200]
 
 
-def merge_tor(schnell, kurz):
-    """Nutzerentscheidung 04.12.: Merge nach main nur, wenn ALLE gruen. -> (ok, gruende)."""
+def merge_tor(schnell, kurz, konv=None):
+    """Nutzerentscheidung 04.12.: Merge nach main nur, wenn ALLE gruen. konv = (ok|None, text) der Konvergenz-Messgroesse, falls im Tor
+    verfuegbar (None = nicht gemessen -> Urteil im naechsten vollen Lauf). -> (ok, gruende)."""
     g = []
+    if konv and konv[0] is False: g.append("Konvergenz: " + konv[1])
     ok_s, fremd = schnell
     if not ok_s: g.append("Schnelltest rot: " + "; ".join(fremd[:3]) if fremd else "Schnelltest ohne Ergebnis")
     ok_k, gk = kurz
@@ -170,13 +216,39 @@ def bauweise(objekt, repo=R0):
     except Exception: return "unbekannt (bauweise_bilanz.json nicht lesbar)"
 
 
-def runde(log, objekt, P, trocken=False):
-    """Ein Kettenlauf -> Pruefen -> Agenten -> Merge-Tor. -> dict fuer den Bericht."""
+def konvergenz_schritt(objekt, lauf, P, abw_json=None):
+    """Stufe 2b: Bilanz fortschreiben -> (pakete, eintrag). Nie still: fehlende/alte Datei steht im Protokoll, dann nur Tor-Klassen."""
+    try: K = AB.fortschreiben(objekt, lauf, abw_json)
+    except Exception as e: P(f"KONVERGENZ: abweichung_bilanz abgestuerzt ({type(e).__name__}: {str(e)[:200]}) - nur Tor-Klassen"); return [], dict(fehler=str(e)[:200])
+    if K.get("fehler"): P(f"KONVERGENZ: {K['fehler']} - nur Tor-Klassen"); return [], K
+    b, ab = K["bilanz"], K["abgleich"]
+    P(f"KONVERGENZ {lauf}: Schwere {b['summe_schwere']}, Flecken {b['n_flecken']} | gegen {K['vorlauf']}: gleich {ab['gleich']}, neu {ab['neu']}, "
+      f"verschwunden {ab['verschwunden']} | {K['konvergenz']} | Pakete {K['pakete_n']} ({K['pakete_aktiv']} aktiv)")
+    if not K.get("frisch", True): P("KONVERGENZ: abweichungen.json ist dieselbe Datei wie im Vorlauf (Finder lief nicht) - keine Flecken-Arbeit"); return [], K
+    return K["pakete"], K
+
+
+def bilder_sichern(p, vd):
+    """Detailbilder des Pakets in den Laufordner kopieren (der Finder ueberschreibt bilder/ beim naechsten Lauf)."""
+    aus = []
+    for b in p.get("bilder", [])[:4]:
+        try:
+            z = os.path.join(vd, "flecken", f"{p['id'].replace('#', '_')}_{os.path.basename(b)}"); os.makedirs(os.path.dirname(z), exist_ok=True)
+            shutil.copyfile(b, z); aus.append(z)
+        except OSError: pass
+    return aus
+
+
+def runde(log, objekt, P, trocken=False, abw_json=None):
+    """Ein Kettenlauf -> Bilanz/Arbeitspakete -> Pruefen -> Agenten (Flecken zuerst) -> Merge-Tor. -> dict fuer den Bericht."""
     lauf = laufname(log); E = dict(lauf=lauf, log=log, agenten=[], gemergt=[], liegen=[])
     rc = warten(log)
     if rc is None: P(f"STOP/Zeitdeckel beim Warten auf {log}"); E["ende"] = "warten"; return E
     P(f"Lauf {lauf} JOB_ENDE rc={rc}"); E["rc"] = rc
     vd = os.path.join(AUS, "laeufe", lauf); os.makedirs(vd, exist_ok=True)
+    pakete, K = konvergenz_schritt(objekt, lauf, P, abw_json)
+    E["konvergenz"] = dict(ok=K.get("konvergenz_ok"), text=K.get("konvergenz") or K.get("fehler"), schwere=(K.get("bilanz") or {}).get("summe_schwere"),
+                           erschoepft=[p["id"] for p in pakete if p.get("erschoepft")][:10])
     vj = f"/media/oem/scan/rc-park_daten/rot_inventar/{objekt}/laeufe/{lauf}/vorschlaege_nach_dem_lauf.json"
     pr = (f"Kettenlauf {lauf} ({log}) ist fertig. Fuehre den Skill lauf-auswerten fuer dieses Log maschinell aus (keine Rueckfragen, kein SendUserFile; Bildpfade "
           f"und Fehlerliste in {vd}/auswertung.md schreiben). Danach den gespeicherten Workflow nach-dem-lauf ausfuehren mit args "
@@ -186,20 +258,29 @@ def runde(log, objekt, P, trocken=False):
     if not trocken and not os.path.isfile(vj):   # einmal wiederholen, nur der Workflow (Auswertung liegt schon vor), laut im Protokoll
         P(f"keine Vorschlagsdatei nach 'pruefen' - EINE Wiederholung nur Workflow nach-dem-lauf")
         claude(pr.split("Danach ", 1)[-1].replace("den gespeicherten", "Fuehre den gespeicherten", 1), R0, DECKEL["pruefen"], os.path.join(vd, "pruefen.log"))
-    if not os.path.isfile(vj): P(f"keine Vorschlagsdatei {vj} - Runde endet"); E["ende"] = "pruefen"; return E
-    V = json.load(open(vj)).get("vorschlaege", [])
-    wahl, rest = klassen_waehlen(V)
-    P(f"{len(V)} Klassen geprueft, {len(wahl)} zum Bauen gewaehlt, {len(rest)} warten (max {MAX_AGENTEN})")
+    V = json.load(open(vj)).get("vorschlaege", []) if os.path.isfile(vj) else []
+    if not os.path.isfile(vj):
+        if not pakete: P(f"keine Vorschlagsdatei {vj} und keine Flecken-Pakete - Runde endet"); E["ende"] = "pruefen"; return E
+        P(f"keine Vorschlagsdatei {vj} - Arbeit nur aus Flecken-Paketen")
+    wahl, rest = arbeit_waehlen(pakete, V)
+    P(f"{sum(1 for p in pakete if not p.get('erschoepft'))} Flecken-Pakete + {len(V)} Klassen, gewaehlt: "
+      f"{', '.join(w['paket']['id'] if w['quelle'] == 'fleck' else w['v'].get('klasse', '?') for w in wahl) or '-'} (max {MAX_AGENTEN}), {len(rest)} warten")
     bw0 = bauweise(objekt); procs = []
-    for i, v in enumerate(wahl):
+    for i, w in enumerate(wahl):
         zweig = f"auto-{lauf}-{i}"; wt = wt_pfad(f"auto_{lauf}_{i}")
         if not trocken:
             rc_w, out = sh(["git", "worktree", "add", "-q", "-b", zweig, wt, "main"], cwd=R0)
             if rc_w: P(f"Worktree {wt} nicht angelegt: {out[:200]}"); continue
-        a = auftrag(v.get("klasse", "?"), v, objekt, lauf, bw0, wt, zweig)
-        lp = os.path.join(vd, f"agent_{i}.log"); E["agenten"].append(dict(klasse=v.get("klasse"), zweig=zweig, log=lp))
+        if w["quelle"] == "fleck":
+            p = w["paket"]; a = auftrag_fleck(p, objekt, lauf, bw0, wt, zweig, bilder_sichern(p, vd), E["konvergenz"]["text"] or "")
+            name = f"fleck {p['id']}"
+            if not trocken: AB.versuch_eintragen(objekt, [p["leit_spur"]], lauf)
+        else:
+            v = w["v"]; a = auftrag(v.get("klasse", "?"), v, objekt, lauf, bw0, wt, zweig); name = v.get("klasse")
+        lp = os.path.join(vd, f"agent_{i}.log"); E["agenten"].append(dict(klasse=name, quelle=w["quelle"], zweig=zweig, log=lp, auftrag=a))
         if trocken: continue
         cmd = [CLAUDE, "-p", a, "--model", "opus", "--permission-mode", "acceptEdits", "--allowedTools", WERKZEUGE]
+        if VERDECKT in a: raise ValueError("verdeckte Abnahmeliste darf nie in einen Auftrag")
         procs.append((subprocess.Popen(cmd, cwd=wt, stdout=open(lp, "a"), stderr=subprocess.STDOUT), zweig, wt))
     t0 = time.time()
     for pr_, zweig, wt in procs:
@@ -222,7 +303,7 @@ def merge_versuch(zweig, lauf, objekt, P):
     rc_s, ts = job(f"auto-schnelltest-{zweig}", ["bash", "tools/schnelltest.sh"], 2000, cwd=iw, deckel=DECKEL["schnelltest"])
     rc_k, tk = job(f"auto-kurzkette-{zweig}", ["python3", "-I", "tools/kurzkette.py", "lauf", "--repo", iw, "--ziel", objekt], 6000, 2500, cwd=iw,
                    deckel=DECKEL["kurzkette"])
-    ok, g = merge_tor(schnelltest_urteil(ts), kurzkette_urteil(tk))
+    ok, g = merge_tor(schnelltest_urteil(ts), kurzkette_urteil(tk), konv=None)   # Kurzkette endet bei 'bauplan' ohne Finder -> Konvergenz im naechsten vollen Lauf
     if not ok: P(f"Zweig {zweig} NICHT gemergt: {'; '.join(g)}"); return False, g
     if sh(["git", "status", "--porcelain", "tools"], cwd=R0)[1].strip(): return False, ["main hat uncommittete tools-Aenderungen - Merge verschoben"]
     rc, out = sh(["git", "merge", "--no-edit", iz], cwd=R0)
@@ -250,13 +331,21 @@ def naechster_lauf(objekt, n, P):
     P(f"naechster Lauf gestartet: {name}"); return log
 
 
-def bericht(tag, runden):
+def bericht(tag, runden, objekt="schwabentor-1122"):
     p = os.path.join(AUS, f"bericht_{tag}.md"); z = [f"# Auto-Schleife {tag}", "", "## Fehlerliste zuerst"]
-    for E in runden:
+    for k, E in enumerate(runden):
+        kv = E.get("konvergenz") or {}
+        if kv.get("ok") is False:
+            vor = [g["zweig"] for g in (runden[k - 1].get("gemergt", []) if k else [])]
+            z.append(f"- Lauf {E['lauf']}: {kv.get('text')} - gemergt in der Vorrunde: {', '.join(vor) or 'nichts (Ursache ausserhalb der Schleife)'}")
+        if kv.get("ok") is None and kv.get("text"): z.append(f"- Lauf {E['lauf']}: Konvergenz ohne Urteil: {kv['text']}")
+        if kv.get("erschoepft"): z.append(f"- Lauf {E['lauf']}: Flecken-Pakete erschoepft (2 Laeufe mit Agent, Fleck bleibt -> Methode wechseln/Nutzer): {', '.join(kv['erschoepft'])}")
         for l in E.get("liegen", []): z.append(f"- Lauf {E['lauf']}: Zweig {l['zweig']} ({l['klasse']}) NICHT gemergt: {'; '.join(l['gruende'])}")
         if E.get("ende"): z.append(f"- Lauf {E.get('lauf')}: Runde endete bei '{E['ende']}'")
-    z += ["", "## Gemergt"] + [f"- {g['zweig']} ({g['klasse']})" for E in runden for g in E.get("gemergt", [])]
-    z += ["", "## Laeufe"] + [f"- {E['lauf']} rc={E.get('rc')} Log {E['log']}, Auswertung {AUS}/laeufe/{E['lauf']}/auswertung.md" for E in runden]
+    z += ["", "## Gemergt (Konvergenz prueft der naechste volle Lauf)"] + [f"- {g['zweig']} ({g['klasse']})" for E in runden for g in E.get("gemergt", [])]
+    z += ["", "## Konvergenzverlauf (Abweichungsfinder, Summe Schwere; tools/abweichung_bilanz.py)", AB.verlauf_text(objekt)]
+    z += ["", "## Laeufe"] + [f"- {E['lauf']} rc={E.get('rc')} Log {E['log']}, Auswertung {AUS}/laeufe/{E['lauf']}/auswertung.md, Agenten: "
+                              f"{', '.join(f'{a_['quelle']}:{a_['klasse']}' for a_ in E.get('agenten', [])) or '-'}" for E in runden]
     open(p, "w").write("\n".join(z) + "\n"); return p
 
 
@@ -273,11 +362,11 @@ def main(argv=None):
         n += 1
         if a.max_laeufe and n >= a.max_laeufe: break
         if gestoppt(): P("STOP-Datei - Schleife endet"); break
-        E = runde(log, a.objekt, P, trocken=a.trocken); runden.append(E); bericht(tag, runden)
+        E = runde(log, a.objekt, P, trocken=a.trocken); runden.append(E); bericht(tag, runden, a.objekt)
         if E.get("ende") or a.trocken or gestoppt() or (a.max_laeufe and n + 1 >= a.max_laeufe): break
         log = naechster_lauf(a.objekt, n, P)
         if not log: break
-    print("BERICHT:", bericht(tag, runden)); return 0
+    print("BERICHT:", bericht(tag, runden, a.objekt)); return 0
 
 
 if __name__ == "__main__":
