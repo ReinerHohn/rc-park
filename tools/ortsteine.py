@@ -227,20 +227,34 @@ def karte_ergaenzen(kl, hell, rgb, daten, rahmen, einz, min_fotos=3, min_mehrhei
     return kl, hell, rgb, neu & (kl > 0)
 
 
-def steinkante(kl, c, j_kante, richtung, suche=0.6, innen_ab=2.0, band=1.5, min_putz=0.6, min_stein=0.5):
+def steinkante(kl, c, j_kante, richtung, suche=0.6, innen_ab=2.0, band=1.5, min_putz=0.6, min_stein=0.5, gap_max=0.25, innen_min=0.4, innen_lang=0.3, gap_lang=0.05):
     """Echte Steinkante nahe der LoD2-Kante (j_kante): in den Zeilen mit Putz im Wandinneren die erste Spalte (von aussen), deren Steinanteil >= min_stein ist,
-    Suchfenster +-suche m. 21.11.-Lehre: die LoD2-Kante liegt bis 0,3 m neben der Fotokante (Nachbarwand hell = 'Putz' am Rand). Liefert Spalte (oder j_kante)."""
-    H, Wd = kl.shape; ns = int(suche / c); ni, nn = int(innen_ab / c), int(band / c)
-    cols = j_kante + richtung * np.arange(-ns, ns + 1); cols = cols[(cols >= 0) & (cols < Wd)]
+    Suchfenster +-suche m. 21.11.-Lehre: die LoD2-Kante liegt bis 0,3 m neben der Fotokante (Nachbarwand hell = 'Putz' am Rand).
+    05.12.-Lehre (BL3 Ostwand f02 rechte Kante): HINTERGRUND hinter der Ecke (Nachbardach, rot/braun) ist farblich 'Stein' und lag als erster Steinlauf von aussen -
+    die Ortsteine wurden 0,7 m neben die Wand gesetzt, Tor IoU 0,53 verwarf die Kante. Ein erster Lauf, der durch >= gap_lang m NICHT-Stein (Anteil < gap_max)
+    von weiterem Wandstein (>= innen_lang m mit Anteil >= innen_min) getrennt ist, ist abgetrennter Hintergrund und zaehlt nicht; die Kante ist dann der Anfang
+    des Wandsteins (Fotokante der Wand, keine Farbregel). Liefert Spalte (oder j_kante)."""
+    H, Wd = kl.shape; ns = int(suche / c); ni, nn = int(innen_ab / c), int(band / c); ns2 = ns + int(0.6 / c)
+    cols = j_kante + richtung * np.arange(-ns, ns2 + 1); cols = cols[(cols >= 0) & (cols < Wd)]
     if cols.size == 0: return j_kante
     bj = j_kante + richtung * np.arange(ni, ni + nn); bj = bj[(bj >= 0) & (bj < Wd)]
     if bj.size == 0: return j_kante
     B = kl[:, bj]; zeilen = ((B == 2).sum(1) >= min_putz * np.maximum((B > 0).sum(1), 1)) & ((B > 0).mean(1) >= 0.5)
     if zeilen.sum() < 20: return j_kante
-    S_ = kl[np.ix_(zeilen, cols)]; ant = (S_ == 1).sum(0) / np.maximum((S_ > 0).sum(0), 1)
+    S_ = kl[np.ix_(zeilen, cols)]; ant = (S_ == 1).sum(0) / np.maximum((S_ > 0).sum(0), 1); sicht = (S_ > 0).mean(0) >= 0.2
     lauf = max(2, int(0.10 / c)); k = np.convolve((ant >= min_stein).astype(int), np.ones(lauf, int), "valid") >= lauf    # Steinlauf >= 10 cm (Einzelspalte = Kantensaum)
     j = np.flatnonzero(k)
-    return int(cols[j[0]]) if j.size else j_kante
+    if not j.size: return j_kante
+    i0 = int(j[0]); nf = ns + 1                                                    # Suchfenster = erste nf Spalten (Rest nur fuer die Hintergrundprobe)
+    if i0 < nf:
+        e = i0
+        while e < ant.size and ant[e] >= min_stein: e += 1                         # Ende des ersten Laufs
+        g = e
+        while g < ant.size and not (ant[g] >= innen_min) and ant[g] < gap_max: g += 1    # Luecke aus Nicht-Stein
+        gap_ok = (g - e) * c >= gap_lang and sicht[e:g].mean() >= 0.2 if g > e else False
+        nl = int(innen_lang / c)
+        if gap_ok and g + nl <= ant.size and (ant[g:g + nl] >= innen_min).all(): i0 = g          # abgetrennter Aussenstreifen = Hintergrund, Wandstein beginnt bei g
+    return int(cols[i0])
 
 
 def kanten_zonen(kl, c, j_kante, richtung, max_b=2.5, innen_ab=2.0, band=1.5, rand=0.15, min_stein=0.6, min_putz=0.6, min_sicht=0.5, min_hoehe=3.0, luecke=1.0, suche=0.45,
