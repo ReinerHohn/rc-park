@@ -1094,9 +1094,11 @@
    "objekt": "schwabentor-1122",
    "text": "FREIRAUM auto12050603: neue ohne_zone-Flecken an Wand y~9.5 (x-0.6z15.6, x-1.5z17.7, x-4.1z16.7, x-4.7z13.7), dafuer x4.4y17.8z15.9 und x-5.7y20.1z7.2 weg - Flackern oder neues Volumen pruefen",
    "erstellt": "2026-12-05T07:46+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": [],
+   "status": "widerlegt",
+   "beleg": "Doku/projekt/kanten-messen/beleg_tor88_tor89_1205.json",
+   "verlauf": [
+    "2026-12-05T10:53+01:00 offen->widerlegt Doku/projekt/kanten-messen/beleg_tor88_tor89_1205.json"
+   ],
    "kennungen": [
     "ohne_zone@x-4.7y9.5z13.7"
    ]

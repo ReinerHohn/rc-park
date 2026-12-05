@@ -349,13 +349,29 @@ def urteilen(M, zonen, L):
     for v in M["nF"]:
         nF, nQ = M["nF"][v], M["nQ"][v]; beob = (nF + nQ) > 0; dur = beob & (nF >= MIN_GRUPPEN) & (nF >= VERH * nQ)
         nb = int(beob.sum()); p0 = float(dur.sum()) / nb if nb else 0.0
-        def rot_wenn(k, n):
+        def rot_wenn(k, n, ks=K_SE):
             if n == 0: return False, None
-            se = math.sqrt(max(p0, 1.0 / n) * (1 - p0) / n); gr = max(p0 + K_SE * se, 2 * p0); return k / n > gr, gr
+            se = math.sqrt(max(p0, 1.0 / n) * (1 - p0) / n); gr = max(p0 + ks * se, 2 * p0); return k / n > gr, gr
         # Bloecke je Zone getrennt (Schluessel = Zone + Raumblock): ein Block gehoert genau einer Zone oder keiner (-1)
         bk = np.c_[M["zid"].astype(np.int64), np.floor(M["X"] / L).astype(np.int64)]; ub, inv = np.unique(bk, axis=0, return_inverse=True); inv = inv.ravel()
         b_n = np.bincount(inv, weights=beob, minlength=len(ub)); b_k = np.bincount(inv, weights=dur, minlength=len(ub))
-        b_rot = np.array([rot_wenn(b_k[j], b_n[j])[0] for j in range(len(ub))], bool); zb = ub[:, 0]
+        # 05.12.2026 FAMILIENKORREKTUR (Befund TOR89, Lauf auto12050603: an der unveraenderten Wand y~9,5 wechselten 1-Block-Meldungen mit 6-9 %
+        # Durchschau bei Grundrate 2,2 % von Lauf zu Lauf; Beleg tools/versuche/tor89_freiraum_seeds.py, Test tests/test_freiraum_bloecke_familie.py):
+        # jeder beobachtete Block ist ein eigener Test - ~1000 Bloecke x K_SE 3 einzeln = mehrere Zufallstreffer je Lauf an wechselnden Stellen.
+        # Blocktest daher mit Familienkorrektur (gleiche Fehlerrate je LAUF wie K_SE fuer einen Test; Bonferroni wie rueckprojektion.k_familie 30.11.)
+        # und EXAKTEM Binomialschwanz statt Normalnaeherung (bei ~100 Proben und p0 2 % ist der Schwanz schwerer: Normal + Bonferroni liess in der
+        # Synthetik noch in 5 von 20 Nullwaenden einen Zufallsblock 10/107 durch). Zonentest (eine Zahl je Zone) unveraendert K_SE.
+        # GRENZE (gemessen 05.12., Beleg Doku/projekt/kanten-messen/beleg_tor88_tor89_1205.json): auf echten Daten 13 -> 6-9 Meldungen, das Flackern selbst
+        # bleibt (schwaches flaechiges Signal Wand y~9,5, 6-11 % je Block kippt an jeder Schwelle) - naechster Schritt Flaechentest je Wand ohne Zone.
+        from statistics import NormalDist
+        m_b = max(1, int((b_n > 0).sum())); a_b = (1.0 - NormalDist().cdf(K_SE)) / m_b   # einseitig: Block ROT nur bei ZU VIEL Durchschau
+        try:
+            from scipy.stats import binom as _bi
+            b_rot = np.array([b_n[j] > 0 and b_k[j] / b_n[j] > 2 * p0 and _bi.sf(int(b_k[j]) - 1, int(b_n[j]), max(p0, 1e-9)) < a_b for j in range(len(ub))], bool)
+        except ImportError:   # ohne scipy: Normalnaeherung mit Bonferroni-k (weniger streng, s. oben)
+            print("  HINWEIS freiraum_tor: scipy fehlt - Blocktest mit Normalnaeherung statt exaktem Binomialschwanz", file=sys.stderr, flush=True)
+            k_b = NormalDist().inv_cdf(1.0 - a_b); b_rot = np.array([rot_wenn(b_k[j], b_n[j], k_b)[0] for j in range(len(ub))], bool)
+        zb = ub[:, 0]
         Z = {}
         for i, (nm, _g) in enumerate(zonen):
             s = M["zid"] == i; n = int((beob & s).sum()); k = int((dur & s).sum()); r_, gr = rot_wenn(k, n)
