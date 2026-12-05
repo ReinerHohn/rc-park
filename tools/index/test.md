@@ -1,4 +1,4 @@
-# Werkzeuge: test (441)
+# Werkzeuge: test (444)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
@@ -20,6 +20,7 @@
 - `tools/test_bauteil_waechter_linien_relief.py` [-] test_bauteil_waechter_linien_relief.py - Bauteil-Waechter (tools/bauteil_bestand_waechter.py) fuer LINIEN-Bauteile und RELIEF-Flaeche je Wand (29.11.2026), < 2 s, CPU.
 - `tools/test_bauteil_waechter_material.py` [-] test_bauteil_waechter_material.py - Materialzone (Stein/Putz) je Wand gegen Bestand: Wechsel = ROT (29.11.2026, Schwabentor Nord 1129a -> 1129b: w00 bekam ein Fotostein-Feld z 10-3
 - `tools/test_bauweise_bilanz.py` [-] Test tools/bauweise_bilanz.py (30.11.2026, Irrfahrt-Bericht 2 A; synthetisch, < 2 s). A Klassen je Element: gueltige gestalt_quelle -> vektor_fotomass; Raster-Werkzeug -> raster; r
+- `tools/test_bauweise_korrektur.py` [-] test_bauweise_korrektur.py - BAUWEISE: Hoehenangleich-Korrekturen sind keine Bauteile, Bezug gepaart umgezaehlt, Schummelschutz (TOR84, 05.12.2026).
 - `tools/test_bauweise_ungemessen.py` [gen] test_bauweise_ungemessen.py - UNGEMESSEN-Luecke der Bauweise-Bilanz (01.12.2026, Befund Kettenlauf 1130d Schwabentor: 'ungemessen 27'). Aufruf: ~/.venvs/rcpark/bin/python -I tools/
 - `tools/test_bedarf_kamerawahl.py` [gen] test_bedarf_kamerawahl.py - rote Probe fuer die BEDARFSWAHL je Wand/Zone (tools/bedarf_kamerawahl.py, kantenstufe --bedarf_je_zone) und das LUECKEN-TOR in tools/foto_nutzung_bilanz
 - `tools/test_befund_duldung.py` [-] Test M5 'Sperre ohne Fehlanreiz' (04.12.2026, Plan .claude/auftraege/rote_meldungen_plan.md U8/M5): Befundstatus 'geduldet' in tools/befund_status.py und dieselbe Entscheidung in t
@@ -158,6 +159,7 @@
 - `tools/test_hoehe_blickschraege.py` [-] test_hoehe_blickschraege.py - HOEHEN waagerechter Fensterkanten aus der senkrechten Blickschraege (laibung_aus_fotos.hoehe_messen, 27.11.2026).
 - `tools/test_hoehen_angleich.py` [gen] test_hoehen_angleich.py - synthetische Pruefung von tools/hoehen_angleich.py (Hoehen-Angleich waagerechter Bauteile, 24.11.2026) und bauteile.hoehen_aus_json.
 - `tools/test_hoehen_regression.py` [-] test_hoehen_regression.py - Nullpunkt oder Massstab? (tools/hand_vergleich.py hoehen_regression, 25.11.2026, Befund 1122zf: Kette +0,40 m Median gegen schwab_v3). Synthetisch, ohne
+- `tools/test_hoehen_veto.py` [gen] test_hoehen_veto.py - Hoehen-Angleich: rotes Wolken-Veto sperrt die Korrektur, Veto nur fuer die eigene Wolkenlinie, EINIG_M hergeleitet, stabile Kennung.
 - `tools/test_hoehensitz.py` [seg] test_hoehensitz.py - synthetische Pruefung von tools/hoehensitz.py (hoehensensitives Formmass, 24.11.2026) und seines Einbaus in tools/konvergenz.py.
 - `tools/test_hohlraum_schrittweise.py` [gen] Test (01.12.2026): bauteile.hohlraum wertet jeden Schnitt sofort aus (RAM-Spitze Generator) und liefert dieselbe Gestalt wie die alte lazy Kette. Gleiches Volumen (<1e-6 relativ), 
 - `tools/test_holz_tiefe.py` [seg] test_holz_tiefe.py [--alt] - synthetischer Test (25.11.2026, Befund Galerie-Kamera-Agent: Pfosten-/Raehmtiefe nur ANNAHME min(Breite, Konsolen-Quantil), nie gemessen). Verwandt: to
@@ -236,6 +238,7 @@
 - `tools/test_mass_ziel_vollstaendig.py` [-] test_mass_ziel_vollstaendig.py - Waechter: MASS_ZIEL (tools/bauart_kanten.py) ist VOLLSTAENDIG (04.12.2026).
 - `tools/test_massstab_hoehe_tor.py` [-] test_massstab_hoehe_tor.py - fester synthetischer Test fuer tools/massstab_hoehe_tor.py (MASSSTAB-TOR HOEHE + TRENNREGEL, 25.11.2026). Synthetischer Turm 12 x 12 m, Traufe 36,9 m, 
 - `tools/test_massstab_schild_tor.py` [-] Test tools/massstab_schild_tor.py (30.11.2026, < 1 s, synthetisch): Schild k 0,97, Laser 39 m. A Modell traegt k (Dach 39/0,97 im Rahmen, Bericht mit massstab_quelle Normteil-Schil
+- `tools/test_merge_blocker.py` [-] test_merge_blocker.py (~2 s) - MERGE-BLOCKER der Auto-Schleife (tools/merge_blocker.py, tools/kurzkette.py codestand_vergleich/sperre) an einem Attrappen-Repo. Anlass: Nacht 04./05
 - `tools/test_mess_frische.py` [-] test_mess_frische.py - MESS-ZWISCHENSTAENDE NUR WIEDERVERWENDEN, WENN IHRE EINGABEN GLEICH SIND (Befund UH1, 30.11.2026).
 - `tools/test_messflaeche_kreis.py` [seg] test_messflaeche_kreis.py - WAECHTER gegen zirkulaere Messung (CPU, wenige Sekunden, ohne Daten; 22.11.2026, Kreisfall Einzelorthos schwabentor-1120).
 - `tools/test_modell_zerlegen.py` [-] Fester Test fuer modell_zerlegen.stuecke: zwei Bildgruppen ohne gemeinsame Punkte in EINEM Modell (Martinstor-Fall 20.11.) muessen getrennt werden; eine schwache Bruecke (< min_pun

@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (199)
+# Werkzeuge: sonstige (200)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
@@ -83,6 +83,7 @@
 - `tools/malwerkzeug.py` [gen] malwerkzeug.py [--aus ORDNER] [teil ...] - druckbare Malhilfen fuer das Bemalen der Modellteile (17.11.2026, Nutzer: "Werkzeug ausdrucken, das Geiles zum Anmalen"). Teile (ohne Ang
 - `tools/manmade3d.py` [-] manmade3d.py — 3D: menschgemachte Objekte (scharfe Kanten + Flächen darin) auf neutralem Gelände. Farbige ebene Platten = die erkannten Flächen (plan-gefittet), rote Linien = die g
 - `tools/manmade_edges.py` [seg] manmade_edges.py — menschgemachte Objekte über SCHARFE Kanten erkennen (+ Flächen darin). Idee: natürliches Gelände ist GLATT (Normale dreht langsam), menschgemachtes (Einschnitt, 
+- `tools/merge_blocker.py` [-] merge_blocker.py - MERGE-BLOCKER der Auto-Schleife beheben (05.12.2026, Methoden-Review Punkt 3 + W2; Nacht 04./05.12.: 0 Merges in 2 Runden). WARUM: (a) Zweig auto-1204j-1 war KUR
 - `tools/merge_sperre.sh` [sh] merge_sperre.sh [OBJEKT ...] - MERGE-SPERRE nach main (24.11.2026, Nutzer: "sichere das hart ab!"; Skill kette-schleife Schritt 5, tools/ketten_probelauf.sh). Verweigert den Merge,
 - `tools/messen_interaktiv.py` [seg] messen_interaktiv.py <objekt> --wolke w.npy --kameras k.json --bilder dir [--foto ip_IMG_6161.jpg] [--port 8765] Interaktives Messen AUS DER WOLKE (Nutzerwunsch 8.11.): lokaler Web
 - `tools/messung_uebernehmen.py` [gen] messung_uebernehmen.py <objekt> [--anwenden] Uebernimmt die BESTAETIGTEN Direktmessungen aus <objekt>/messungen_wolke.json (tools/messen_interaktiv.py) in die Parameter von objekt.

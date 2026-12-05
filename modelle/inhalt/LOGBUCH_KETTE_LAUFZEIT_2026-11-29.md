@@ -16,3 +16,4 @@
 - Z.123: ## 04.12. 11:45 · float32 statt float64 auf der GPU (Zweig worktree-agent-a850d916b55eb05ac)
 - Z.144: ## UEBERGABE 04.12.2026 14:25
 - Z.146: ## 04.12. 13:30 · Langsamste Schwabentor-Stufen schneller, ERGEBNISGLEICH (Zweig worktree-agent-a692002635e4cd0a0; Overlay `/media/oem/rcdat
+- Z.177: ## UEBERGABE 04.12.2026 19:25
