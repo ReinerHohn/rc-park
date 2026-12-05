@@ -118,6 +118,33 @@ def erster_treffer(ursprung, richtung, dreiecke, geraet="cuda", block=128, eps=1
     return q
 
 
+def beste_je_zelle(xs, gs, N, K, B, geraet="cuda", vor=None):
+    """Je Zelle die besten K Proben - Laufzeit-Port 05.12.2026 (LZ1) von fassade_ortho.verschmelzen: dort `o_ = np.lexsort((-G, I))` (10 von 24 s je grosser Fassade).
+    xs = Liste (je Foto) der Zellnummern (int32, je Foto AUFSTEIGEND), gs = Liste der Guete (float32), N = Zellen, K = beste, B = Proben je GPU-Block.
+    Reihenfolge wie np.lexsort((-G, I)) auf der Verkettung der Fotos: Zelle aufsteigend, Guete absteigend, bei Gleichstand die frueher aufgenommene (stabile Sortierung).
+    Rueckgabe (sel int64: Indizes in die Verkettung, in dieser Reihenfolge, nur die besten K je Zelle; cnt int32 (N,): Proben je Zelle). Zellbereiche statt Probenbloecke: je Foto ist
+    ein Zellbereich ein zusammenhaengendes Stueck (aufsteigend) - so bleibt ein Block unter B Proben und die Reihenfolge der Fotos erhalten.
+    vor(B) wird je Block gerufen (Test: Speichermangel vortaeuschen)."""
+    import torch as T
+    if any(len(q) > 1 and bool((q[1:] < q[:-1]).any()) for q in xs): raise ValueError("Zellnummern eines Fotos nicht aufsteigend")
+    n_ph = [len(q) for q in xs]; off = np.r_[0, np.cumsum(n_ph)].astype(np.int64); cnt = np.zeros(N, np.int64)
+    for q in xs: cnt += np.bincount(q, minlength=N)
+    cs = np.cumsum(cnt); sels = []; c0 = 0
+    while c0 < N:
+        base = int(cs[c0 - 1]) if c0 else 0; c1 = int(np.searchsorted(cs, base + B, side="right")); c1 = min(max(c1, c0 + 1), N)
+        if vor is not None: vor(B)
+        lo = [int(np.searchsorted(q, c0)) for q in xs]; hi = [int(np.searchsorted(q, c1)) for q in xs]; m = sum(h - l for l, h in zip(lo, hi))
+        if m:
+            Ic = T.from_numpy(np.concatenate([q[l:h] for q, l, h in zip(xs, lo, hi)])).to(geraet).long(); Gc = T.from_numpy(np.concatenate([g[l:h] for g, l, h in zip(gs, lo, hi)])).to(geraet)
+            pos = T.cat([T.arange(int(off[p]) + lo[p], int(off[p]) + hi[p], device=geraet) for p in range(len(xs)) if hi[p] > lo[p]])
+            ng = (-Gc.to(T.float32)).contiguous().view(T.int32).long(); ng = T.where(ng < 0, ng ^ 0x7fffffff, ng)                     # float32 -> monoton geordnete ganze Zahl
+            key = Ic * (1 << 32) + (ng + (1 << 31)); _, perm = T.sort(key, stable=True); Is_ = Ic[perm]
+            neu = T.ones(m, dtype=T.bool, device=geraet); neu[1:] = Is_[1:] != Is_[:-1]; ar = T.arange(m, device=geraet); start = T.cummax(T.where(neu, ar, T.zeros_like(ar)), 0)[0]
+            sels.append(pos[perm[(ar - start) < K]].cpu().numpy()); del Ic, Gc, pos, ng, key, perm, Is_, neu, ar, start
+        c0 = c1
+    return (np.concatenate(sels) if sels else np.zeros(0, np.int64)), cnt.astype(np.int32)
+
+
 if __name__ == "__main__":
     import torch
     if not torch.cuda.is_available(): print("keine CUDA-Karte - Selbsttest uebersprungen"); sys.exit(0)

@@ -6,8 +6,10 @@ Moeller-Trumbore) liefert den ersten Treffer je Sichtstrahl wie der Embree-Kern 
      (Kante/Deckung), derselbe Ebenenabstand (das einzige, was fassade_ortho von der Nummer nutzt) bei >= 99,995 % aller Strahlen.
   2. Stuecke gleich Ganzes (Blockhalbierung in fassade_ortho darf das Ergebnis nicht aendern): Ebenenabstand je Strahl gleich.
   3. VRAM-Spitze < 300 MiB bei 1 Mio. Strahlen und 7500 Dreiecken (Schwabentor-Szene).
-  4. fassade_ortho ruft strahl_gpu (Schalter RCPARK_ORTHO_STRAHLEN_GPU, laute Rueckfallzeile) - Quelltextpruefung.
-Ohne CUDA-Karte nur Punkt 4. rc 0 = gut."""
+  4. beste_je_zelle (Sortierung + beste k je Zelle fuer fassade_ortho.verschmelzen, vorher np.lexsort((-G, I)) auf der CPU): 30 Fotos mit aufsteigenden Zellnummern, viele Gleichstaende
+     der Guete und dieselbe Zelle in mehreren Fotos, k = 3: Auswahl (sel, Reihenfolge) und Zaehler GLEICH zur CPU, in jeder Blockgroesse (auch winzig), Speichermangel-Haken, leere Fotos.
+  5. fassade_ortho ruft strahl_gpu (Schalter RCPARK_ORTHO_STRAHLEN_GPU, laute Rueckfallzeile) - Quelltextpruefung.
+Ohne CUDA-Karte nur Punkt 5. rc 0 = gut."""
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -44,11 +46,11 @@ def ebene(tri, C, d, q):
 
 def main():
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fassade_ortho.py"), encoding="utf-8").read()
-    pruef("import strahl_gpu as SG" in src and "RCPARK_ORTHO_STRAHLEN_GPU" in src and "Strahlen auf der GPU gescheitert" in src,
-          "fassade_ortho nutzt strahl_gpu, Schalter RCPARK_ORTHO_STRAHLEN_GPU und meldet den Rueckfall laut")
+    pruef("import strahl_gpu as SG" in src and "RCPARK_ORTHO_STRAHLEN_GPU" in src and "Strahlen auf der GPU gescheitert" in src and "SG.beste_je_zelle" in src and "RCPARK_ORTHO_VERSCHMELZEN_GPU" in src and "einzelbild" in src,
+          "fassade_ortho nutzt strahl_gpu (Strahlen, beste k je Zelle), Schalter RCPARK_ORTHO_STRAHLEN_GPU / RCPARK_ORTHO_VERSCHMELZEN_GPU, meldet den Rueckfall laut, Einzelbilder parallel")
     import torch
     if not torch.cuda.is_available():
-        print("KEINE CUDA-Karte sichtbar - nur Punkt 4"); print("ROT: %d FEHLER" % len(FEHLER) if FEHLER else "alle Pruefungen bestanden"); return 1 if FEHLER else 0
+        print("KEINE CUDA-Karte sichtbar - nur Punkt 5"); print("ROT: %d FEHLER" % len(FEHLER) if FEHLER else "alle Pruefungen bestanden"); return 1 if FEHLER else 0
     import strahl_gpu as SG
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import fassade_ortho as FO, trimesh
@@ -74,6 +76,20 @@ def main():
     t2 = np.concatenate([tri, r.normal(size=(7500 - len(tri), 3, 3)) * 2 + np.array([0, 0, 40.0])]); d2 = strahlen(r, 1_000_000, 0).astype(np.float32)
     torch.cuda.synchronize(); torch.cuda.reset_peak_memory_stats(); q2 = SG.erster_treffer(C, d2, t2); torch.cuda.synchronize(); sp = torch.cuda.max_memory_allocated() / 2 ** 20
     pruef(sp < 300, f"VRAM-Spitze {sp:.0f} MiB < 300 bei 1 Mio. Strahlen / 7500 Dreiecken"); pruef(int((q2 >= 0).sum()) > 0, "Treffer vorhanden")
+    print("4. beste_je_zelle gegen np.lexsort")
+    rb = np.random.default_rng(11); N = 5000; xs, gs = [], []
+    for f in range(30):
+        n = 0 if f == 7 else int(rb.integers(200, 3000)); xs.append(np.sort(rb.choice(N, n, replace=False)).astype(np.int32)); gs.append(rb.integers(0, 6, n).astype(np.float32) * 0.5 + 0.25)      # viele Gleichstaende
+    I = np.concatenate(xs); G = np.concatenate(gs); o_ = np.lexsort((-G, I)); Is = I[o_]; st = np.r_[0, np.where(np.diff(Is))[0] + 1, len(Is)]
+    rang = np.arange(len(Is), dtype=np.int32) - np.repeat(st[:-1].astype(np.int32), np.diff(st)); ref_sel = o_[rang < 3]; ref_cnt = np.zeros(N, np.int32); ref_cnt[Is[st[:-1]]] = np.diff(st)
+    for B in (10 ** 7, 20000, 3000, 1):
+        sel, cnt = SG.beste_je_zelle(xs, gs, N, 3, B)
+        pruef(np.array_equal(sel, ref_sel) and np.array_equal(cnt, ref_cnt), f"Block {B}: Auswahl (Reihenfolge, Gleichstand = frueher aufgenommen) und Zaehler gleich ({len(sel)} Proben)")
+    def oom(B): raise RuntimeError("CUDA out of memory (Test)")
+    try: SG.beste_je_zelle(xs, gs, N, 3, 1000, vor=oom); pruef(False, "vor-Haken wird gerufen")
+    except RuntimeError as ex: pruef("out of memory" in str(ex), "vor-Haken (Speichermangel-Test) wird je Block gerufen")
+    try: SG.beste_je_zelle([np.array([5, 3], np.int32)], [np.ones(2, np.float32)], 10, 3, 100); pruef(False, "nicht aufsteigende Zellnummern erkannt")
+    except ValueError: pruef(True, "nicht aufsteigende Zellnummern -> ValueError (Aufrufer: CPU, laut)")
     print("ROT: %d FEHLER" % len(FEHLER) if FEHLER else "alle Pruefungen bestanden"); return 1 if FEHLER else 0
 
 
