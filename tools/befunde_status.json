@@ -1037,9 +1037,11 @@
    "objekt": "schwabentor-1122",
    "text": "STUFIGKEIT ROT 1204j (Kette @ca5225dc8): linien_f01_7 verpixelt 1,0 % = 2442 cm2 wiederholte Zellflanken > Fototoleranz 1,8 cm (1204i noch gruen); Bild audit/stufigkeit_linien_f01_7.jpg, Flanken bei u -6..-4.5 z 27-27.8",
    "erstellt": "2026-12-05T00:22+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Merge tor84-stufigkeit (c2388b20f/e1cca12d1/71bfea220): gleicher Stand 224618 main 0,98 % ROT vs Zweig 0,00 % gruen; Kurzkette kurz_20261205_022306 GRUEN",
+   "verlauf": [
+    "2026-12-05T02:36+01:00 offen->gebaut Merge tor84-stufigkeit (c2388b20f/e1cca12d1/71bfea220): gleicher Stand 224618 main 0,98 % ROT vs Zweig 0,00 % gruen; Kurzkette kurz_20261205_022306 GRUEN"
+   ]
   },
   {
    "id": "KET85",
