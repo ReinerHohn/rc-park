@@ -176,3 +176,6 @@ Stand siehe `.claude/UEBERGABE.md` (Lauf A 1204b laeuft seit 14:17; GPU-Stufen-Z
 
 ## UEBERGABE 04.12.2026 19:25
 Stand, laufender Lauf C2 (1204g), Zweige integration-1204b + auto-schleife (nicht in main), naechste Schritte: siehe `.claude/UEBERGABE.md`.
+
+## UEBERGABE 05.12.2026 09:58
+Stand siehe `.claude/UEBERGABE.md` (Motor Abweichungsfinder gemergt, Nacht ohne Modellgewinn wegen 7 Infrastruktur-Blockern, Integrations- und Nullkontroll-Agent laufen, Schleife gestoppt).
