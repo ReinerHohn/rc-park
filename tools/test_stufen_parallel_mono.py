@@ -3,7 +3,8 @@
 mit/ohne RCPARK_STUFEN_PARALLEL), Stufen-Spur (RCPARK_STUFEN_SPUR=1 -> stufen_spur.jsonl) und tools/stufen_graph.py.
   A breite_nach_budget: groesste Breite, deren k groesste Bedarfe passen; < 2 -> sequentiell.
   B ausfuehren(breite=2) mit 4 Stufen je 1 s: hoechstens 2 gleichzeitig, Wandzeit ~2 s, Dateien bitgleich + Bericht in alter Reihenfolge wie sequentiell.
-  C mono_waende: Schalter aus / an (Buchung 7000 MiB) / an mit 6500 MiB (Budget -> sequentiell): gleiche FK-Eintraege, gleiche Dateien, gleiche Stufenfolge; an ist kuerzer.
+  C mono_waende: Schalter aus / an (Buchung 7000 MiB) / an mit 6500 MiB (seit 05.12.2026 Deckel 2200 + Kontext = 2300 je Wand: 2 passen) / an mit 4000 MiB (Budget -> sequentiell):
+    gleiche FK-Eintraege, gleiche Dateien, gleiche Stufenfolge; an ist kuerzer; Befehl traegt --gpu_mb 2200 (= stufen_parallel.MONO_GPU_MB).
   D Stufen-Spur: eine Dummy-Stufe liest a.txt, schreibt b.txt -> jsonl-Zeile mit Eingabe/Ausgabe.
   E stufen_graph: RAW/WAW/WAR/BERICHT, Gruppe aufeinanderfolgender unabhaengiger Stufen, Ideal-Wandzeit."""
 import os, sys, io, json, time, shutil, hashlib, tempfile, threading, contextlib
@@ -25,7 +26,7 @@ try:
     pruef(SP.breite_nach_budget([(3000, 3500)] * 4, 9000, 7000, 2)[0] == 2, "A 2 x (3000 MiB, 3500 MiB VRAM) passen in 9000/7000")
     pruef(SP.breite_nach_budget([(3000, 3500)] * 4, 9000, 6500, 2)[0] < 2, "A VRAM 6500 -> < 2 (sequentiell)")
     pruef(SP.breite_nach_budget([(1000, 0)] * 5, 9000, 0, 3)[0] == 3, "A Breite durch Wunsch begrenzt (3)")
-    pruef((SP.bedarf("mono_w03") or (0, 0))[1] == SP.MONO_GPU_MB and (SP.bedarf("mono_w03") or (0, 0))[0] > 0 and SP.graph_eintrag("mono_w03")["gruppe"] == "mono" and SP.graph_eintrag("mono_messkoerper") is None, "A Bedarf/Graph fuer mono_<wand>, mono_messkoerper nicht")
+    pruef((SP.bedarf("mono_w03") or (0, 0))[1] == SP.mono_bedarf_vram() == 2300 and SP.MONO_GPU_MB == 2200 and (SP.bedarf("mono_w03") or (0, 0))[0] > 0 and SP.graph_eintrag("mono_w03")["gruppe"] == "mono" and SP.graph_eintrag("mono_messkoerper") is None, "A Bedarf/Graph fuer mono_<wand>, mono_messkoerper nicht")
 
     # B
     PYX = sys.executable
@@ -50,10 +51,10 @@ try:
     pruef(bool(pn) and pn[0].get("breite") == 2, "B Notiz parallel_mono mit Breite 2")
 
     # C mono_waende mit Dummy-lauf (ersetzt nur den Prozessstart; Auswahl, Reihenfolge, Auswertung = echter Code)
-    lauf_echt = GK.lauf; sperre = threading.Lock(); aktiv = [0, 0]
+    lauf_echt = GK.lauf; sperre = threading.Lock(); aktiv = [0, 0]; gpu_arg = []
     def lauf_dummy(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         with sperre: aktiv[0] += 1; aktiv[1] = max(aktiv[1], aktiv[0])
-        t0 = time.time(); time.sleep(0.8); mo = cmd[5]; w = os.path.basename(mo)[:-9]; rc = 4 if w == "w02" else 0
+        gpu_arg.append(cmd[cmd.index("--gpu_mb") + 1]); t0 = time.time(); time.sleep(0.8); mo = cmd[5]; w = os.path.basename(mo)[:-9]; rc = 4 if w == "w02" else 0
         if rc == 0: open(mo, "wb").write(hashlib.sha256(w.encode()).digest())
         json.dump(dict(fotos=[dict(korrelation_band_scan=0.3 + int(w[1:]) / 100)], fugenabgleich=dict(feld=0.5)), open(mo[:-4] + ".json", "w"))
         B["schritte"].append(dict(stufe=name, rc=rc, ok=rc in ok, sekunden=round(time.time() - t0), start=t0))
@@ -78,14 +79,17 @@ try:
     try:
         r0 = mono_lauf(os.path.join(wurzel, "c0"), dict(RCPARK_STUFEN_PARALLEL="0"))
         r1 = mono_lauf(os.path.join(wurzel, "c1"), dict(RCPARK_STUFEN_PARALLEL="1", RCPARK_GPU_MB="7000", RCPARK_RAM_MB="9000"))
-        r2 = mono_lauf(os.path.join(wurzel, "c2"), dict(RCPARK_STUFEN_PARALLEL="1", RCPARK_GPU_MB="6500", RCPARK_RAM_MB="9000"))
+        r2 = mono_lauf(os.path.join(wurzel, "c2"), dict(RCPARK_STUFEN_PARALLEL="1", RCPARK_GPU_MB="4000", RCPARK_RAM_MB="9000"))
+        r3 = mono_lauf(os.path.join(wurzel, "c3"), dict(RCPARK_STUFEN_PARALLEL="1", RCPARK_GPU_MB="6500", RCPARK_RAM_MB="9000"))
     finally: GK.lauf = lauf_echt
     pruef(r0[0] == r1[0] == r2[0] and r0[0][2] == ["w03"] and r0[0][0] == ["w00", "w01", "w04"], f"C mono_w/mono_v/mono_u gleich ({r0[0]})")
     pruef(r0[1] == r1[1] == r2[1], "C FK-Eintraege (w['mono']) gleich")
     pruef(r0[2] == r1[2] == r2[2] and "w01_mono.jpg" not in r1[2], "C relief/ bitgleich, Altstand w01_mono.jpg entfernt")
-    pruef(r0[3] == r1[3] == r2[3] == ["mono_w00", "mono_w01", "mono_w02", "mono_w04"], f"C Stufenfolge im Bericht gleich ({r1[3]})")
+    pruef(r0[3] == r1[3] == r2[3] == r3[3] == ["mono_w00", "mono_w01", "mono_w02", "mono_w04"], f"C Stufenfolge im Bericht gleich ({r1[3]})")
     pruef(r1[5] == 2 and r0[5] == 1 and r1[4] < r0[4] * 0.75, f"C an: 2 gleichzeitig, {r1[4]:.1f} s statt {r0[4]:.1f} s")
-    pruef(r2[5] == 1 and r2[6] and "Budget" in r2[6][0].get("hinweis", ""), "C Buchung 6500 MiB -> sequentiell mit Budget-Notiz")
+    pruef(r2[5] == 1 and r2[6] and "Budget" in r2[6][0].get("hinweis", ""), "C Buchung 4000 MiB -> sequentiell mit Budget-Notiz")
+    pruef(r3[0] == r0[0] and r3[1] == r0[1] and r3[2] == r0[2] and r3[3] == r0[3] and r3[5] == 2 and r3[4] < r0[4] * 0.75, f"C Buchung 6500 MiB (2 x 2300): 2 gleichzeitig, gleiche Ergebnisse, {r3[4]:.1f} s statt {r0[4]:.1f} s")
+    pruef(gpu_arg and set(gpu_arg) == {str(SP.MONO_GPU_MB)}, f"C Befehl je Wand mit --gpu_mb {SP.MONO_GPU_MB}: {sorted(set(gpu_arg))}")
 
     # D Stufen-Spur
     if DS.verfuegbar():

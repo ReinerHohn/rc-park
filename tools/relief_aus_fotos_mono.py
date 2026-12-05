@@ -210,6 +210,7 @@ def main():
     a = ap.parse_args()
     T0 = time.time(); sys.path.insert(0, HIER); import fassade_ein_foto as FE, render_kern as rk, trimesh, torch
     if torch.cuda.is_available(): torch.cuda.set_per_process_memory_fraction(min(0.95, a.gpu_mb / (torch.cuda.get_device_properties(0).total_memory / 2**20)))   # Budget gilt auch fuer das Sichtbarkeitsraster
+    import vram_profil; vram_profil.start("relief_aus_fotos_mono")     # 05.12.2026: echte Spitze (max_memory_allocated) -> RCPARK_VRAM_PROFIL, nie stdout
     if os.path.exists(a.aus): print("Ziel existiert schon (nicht ueberschreiben):", a.aus); return 2
     Z = dict(np.load(a.relief)); rel = Z["rel"].astype(np.float64); H, W = rel.shape; rp = float(Z["px"]); u0 = float(Z["u0"]); z0 = float(Z["z0"]); A = Z["a"]; t = Z["t"]; nv = Z["n"]
     tu, tz = [float(v) for v in Z["trend_je_m"]]; niv = float(Z.get("putz_niveau_m", 0.0))
