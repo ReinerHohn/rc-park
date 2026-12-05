@@ -297,6 +297,16 @@ def in_oeffnung(fam, p, zb, U, Z, rand=0.0):
     return ok
 
 
+def in_oeffnung_summe(fam, p, zb, wert, Uc, Zr):
+    """wert[in_oeffnung(fam, p, zb, U, Z)].sum() (rand = 0) fuer ein SEPARABLES Raster (U[i, j] = Uc[j], Z[i, j] = Zr[i]) - BITGLEICH, ohne np.interp ueber alle Zellen
+    (05.12.2026 LZ1: oeffnungen_bogen 76 s, 222 446 in_oeffnung-Aufrufe, 42 s np.interp auf dem ganzen Raster): Krone nur an den Spalten innerhalb der Oeffnungsbreite,
+    Zeilen ab Boden; die gewaehlten Zellen kommen in derselben Zeilenreihenfolge -> gleiche Summe bis aufs letzte Bit (Test tools/test_in_oeffnung_summe.py)."""
+    uc, w = p[0], p[1]; ci = np.nonzero(np.abs(Uc - uc) <= w / 2 - 0.0)[0]; ri = np.nonzero(Zr >= zb + 0.0)[0]
+    if not len(ci) or not len(ri): return wert[:0].sum()
+    k = krone(fam, p, 600); zk = np.interp(Uc[ci], k[:, 0], k[:, 1], left=-9, right=-9)
+    return wert[np.ix_(ri, ci)][Zr[ri][:, None] <= (zk - 0.0)[None, :]].sum()
+
+
 def carving_pruefen(mat, lo, vox, eb, fam, p, zb, t_suche=(-7.0, 1.2), t_front=None, hoehe_ab=1.0):
     """Unabhaengig vom Fit: Vorderflaeche t_front aus Zwickelmaterial, Rueckwand t_back aus der Oeffnungsmitte; Anteil leer in der Oeffnung / Material im Zwickel."""
     uc, w, zs = p[:3]; ts = np.arange(t_suche[1], t_suche[0], -0.05)
