@@ -26,7 +26,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - Auto-Schleife GESTOPPT (rcpark-auto-schleife-1205b inaktiv, STOP-Datei weg? prüfen: ls /media/oem/scan/rc-park_daten/auto_schleife/STOP).
 
 ## Nächste Schritte
-0. (05.12. 10:30, Nutzer Ja) Agentenreihenfolge: LZ1 (GPU-Anteil Kette) -> TOR78 echt bauen -> k einmalig anwenden; Start sobald Nullkontrolle oder TOR88/89-Agent fertig. Danach vollen Lauf + Auto-Schleife starten (Sperre TOR88/89!).
+0. (05.12. 10:40, Nutzer) Reihenfolge: TOR88/89 klaeren -> vollen Lauf + Auto-Schleife starten; Agenten BL3 (Ostwand) + BL1/BL2 (Nordgalerie, erst Ist-Pruefung: Konsolen evtl. schon gebaut) -> danach LZ1, TOR78, k.
 1. Integrationsbericht prüfen (3d-agent-abnahme): neben_detail Ortsteine/Putz vs Bestand ansehen + schicken; auto-1204j-1 in .claude/zweige_entschieden.json abschliessen.
 2. Auto-Schleife neu starten: `rm -f /media/oem/scan/rc-park_daten/auto_schleife/STOP; JOB_RAM_MB=1500 bash tools/job_start.sh auto-schleife-1205c /media/oem/scan/rc-park_daten/job_logs/auto-schleife-1205c.log python3 -I tools/auto_schleife.py lauf --log /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-auto12050603.log` — vorher Trockenrunde (`--trocken`), dann Monitor LÜCKENLOS erneuern (30-min-Ablauf!).
 3. Nullkontrolle abnehmen/mergen; danach alte Läufe neu bewerten (echt oder Rauschen).
