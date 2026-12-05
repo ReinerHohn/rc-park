@@ -33,7 +33,7 @@ MIN_FREI_GB = 15              # wie Mindestplatz interne SSD (Memory feedback-in
 # Umgebung: ALLE Variablen gehen in den Schluessel ausser diesen (Kennungen des Jobs/Terminals; aendern den Bau nicht). Unbekannte fluechtige Variable = nur ein Fehltreffer.
 # Bibliotheken/Interpreter (System, venvs): Groesse+mtime statt Inhalt-Hash (Neuinstallation aendert beides; spart je Pruefung das Lesen von ~100-300 MB .so)
 STAT_STATT_HASH = ("/usr/", "/lib/", "/lib64/", "/bin/", "/etc/", "/opt/", os.path.expanduser("~/.venvs/"), os.path.expanduser("~/.local/lib/"), "/media/oem/scan/venv-")
-UMGEBUNG_FLUECHTIG = re.compile(r"^(RCPARK_JOB|RCPARK_RAM_MB|RCPARK_GPU_MB|RCPARK_SPUR_AKTIV|RCPARK_KETTE_LOG|JOB_\w+|INVOCATION_ID|JOURNAL_STREAM|SYSTEMD_\w+|MANAGERPID|"
+UMGEBUNG_FLUECHTIG = re.compile(r"^(RCPARK_JOB|MEMORY_PRESSURE_\w+|RCPARK_RAM_MB|RCPARK_GPU_MB|RCPARK_SPUR_AKTIV|RCPARK_KETTE_LOG|JOB_\w+|INVOCATION_ID|JOURNAL_STREAM|SYSTEMD_\w+|MANAGERPID|"
                                 r"PWD|OLDPWD|SHLVL|_|TERM\w*|COLORTERM|SSH_\w+|DISPLAY|WAYLAND_\w+|XDG_\w+|DBUS_\w+|LS_COLORS|COLUMNS|LINES|WINDOWID|TMUX\w*|STY|"
                                 r"CLAUDE\w*|OTEL_\w+|GPG_\w+|DESKTOP_\w+|SESSION_MANAGER|XAUTHORITY|GNOME_\w+|VTE_\w+|MAIL|HISTFILE|PS1|PROMPT_COMMAND|_BA_INNEN|MIT|T_BAU)$")
 
