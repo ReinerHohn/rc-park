@@ -67,8 +67,42 @@ pruef("CEILING=0" in open(cl).read(), "claude -p laeuft mit CLAUDE_CODE_PRINT_BG
 A.subprocess = type("S", (), {})  # Trockenlauf darf nichts ausfuehren
 vj = f"/media/oem/scan/rc-park_daten/rot_inventar/schwabentor-1122/laeufe/1204z/vorschlaege_nach_dem_lauf.json"
 pruef(not os.path.exists(vj), "Testlauf 1204z hat keine echte Vorschlagsdatei (Trockenlauf endet ehrlich bei 'pruefen')")
-E = A.runde(log, "schwabentor-1122", A.Prot("t"), trocken=True)
-pruef(E.get("ende") == "pruefen" and not E["gemergt"], f"Trockenlauf ohne Vorschlaege: Runde endet laut bei 'pruefen', nichts gemergt ({E.get('ende')})")
+E = A.runde(log, "schwabentor-1122", A.Prot("t"), trocken=True, abw_json=os.path.join(tmp, "fehlt.json"))
+pruef(E.get("ende") == "pruefen" and not E["gemergt"], f"Trockenlauf ohne Vorschlaege und ohne abweichungen.json: Runde endet laut bei 'pruefen', nichts gemergt ({E.get('ende')})")
+
+# 05.12. Methode "Abweichungsfinder ist der Motor": Flecken-Pakete ZUERST, Tor-Klassen nur nachrangig, max 2
+def _fl(i, art, m, s_, seite="Ost"):
+    return dict(id=i, art=art, mitte=list(m), kasten=[[x - 0.2 for x in m], [x + 0.2 for x in m]], schwere=s_, seite=seite, fotos=["fa", "fb", "fc"], n_fotos=3, quote=0.9)
+aj = os.path.join(tmp, "abweichungen.json")
+json.dump(dict(konstanten={"BUENDEL_M": 0.8}, fotos_gemessen=9, befunde=[_fl(1, "fehlt_umriss", (0, 0, 30), 4.0), _fl(2, "zuviel_kante", (5, 5, 5), 1.0, "Nord")],
+               abdeckung=[]), open(aj, "w"))
+PK = [dict(id="P1", leit_spur="x#1", erschoepft=False, schwere=4), dict(id="P2", leit_spur="x#2", erschoepft=True, schwere=9)]
+w, r = A.arbeit_waehlen(PK, V)
+pruef([x["quelle"] for x in w] == ["fleck", "klasse"] and w[0]["paket"]["id"] == "P1" and w[1]["v"]["klasse"] == "a" and len(r) == 2,
+      f"Auswahl: Flecken-Paket vor Tor-Klasse, erschoepftes Paket nie, max 2 ({[x['quelle'] for x in w]}, Rest {len(r)})")
+w, r = A.arbeit_waehlen(PK + [dict(id="P3", leit_spur="x#3", erschoepft=False, schwere=1)], V)
+pruef([x["quelle"] for x in w] == ["fleck", "fleck"], "Auswahl: zwei aktive Pakete fuellen beide Plaetze, Klassen warten")
+log2 = os.path.join(tmp, "kette-schwabentor-1205a.log"); open(log2, "w").write("JOB_ENDE rc=0\n")
+E2 = A.runde(log2, "testobj", A.Prot("t2"), trocken=True, abw_json=aj)
+pruef(not E2.get("ende") and [a_["quelle"] for a_ in E2["agenten"]] == ["fleck", "fleck"] and E2["konvergenz"]["schwere"] == 5.0,
+      f"Trockenlauf ohne Vorschlagsdatei: Arbeit aus Flecken-Paketen ({[a_['klasse'] for a_ in E2['agenten']]}, Schwere {E2['konvergenz']['schwere']})")
+af = E2["agenten"][0]["auftrag"]
+pruef(af.startswith("Quelle: abweichungsfinder Fleck 1205a#1") and "maschinell" in af.split("\n")[0] and "Nutzer" not in af.split("\n")[0],
+      "Flecken-Auftrag: Quelle = abweichungsfinder Fleck <spur> (maschinell)")
+pruef("GESTALT NUR AUS FOTOKANTEN" in af and "Bauen NUR aus Fotokanten" in af and "KEIN Spezialtor" in af and "verdeckte" not in af and A.VERDECKT not in af,
+      "Flecken-Auftrag: OBERSTE REGEL, nur Fotokanten, generisch, nie die verdeckte Abnahmeliste")
+pruef("fehlt_umriss" in af and "z 30.00" in af and "fa, fb, fc" in af and "FEHLENDE GEOMETRIE" in af and "BAUWEISE vorher:" in af,
+      "Flecken-Auftrag: Art, Lage, Fotoliste, 'ohne Bauteil = fehlende Geometrie', BAUWEISE vorher")
+pruef(not A.merge_tor(A.schnelltest_urteil(st_ok), A.kurzkette_urteil(kk_ok), konv=(False, "KONVERGENZ SCHLECHTER: Schwere 3 -> 4"))[0]
+      and A.merge_tor(A.schnelltest_urteil(st_ok), A.kurzkette_urteil(kk_ok), konv=(None, "nicht gemessen"))[0],
+      "Merge-Tor: Konvergenz schlechter lehnt ab; nicht gemessen (Kurzkette ohne Finder) sperrt nicht")
+json.dump(dict(konstanten={"BUENDEL_M": 0.8}, fotos_gemessen=9, befunde=[_fl(1, "fehlt_umriss", (0, 0, 30), 6.0)], abdeckung=[]), open(aj, "w"))
+log3 = os.path.join(tmp, "kette-schwabentor-1205b.log"); open(log3, "w").write("JOB_ENDE rc=0\n")
+E3 = A.runde(log3, "testobj", A.Prot("t3"), trocken=True, abw_json=aj)
+E2["gemergt"] = [dict(zweig="auto-1205a-0", klasse="fleck P1205a#1", gruende=[])]
+bt = open(A.bericht("t3", [E2, E3], "testobj")).read()
+pruef("KONVERGENZ SCHLECHTER" in bt and "auto-1205a-0" in bt and "## Konvergenzverlauf" in bt and "1205a:" in bt and "1205b:" in bt,
+      "Bericht: Konvergenzverlauf je Lauf + schlechter nennt die gemergten Zweige der Vorrunde")
 A.main(["stop"]); pruef(A.gestoppt(), "STOP-Datei gesetzt")
 pruef(A.warten(log + ".fehlt", deckel=5, schritt=1) is None, "STOP/fehlendes Log: warten endet ohne rc")
 import argparse as _ap
