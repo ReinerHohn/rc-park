@@ -11,11 +11,13 @@ ABLAUF lauf: (1) Codestand = HEAD des Repos, tools/ ohne uncommittete Aenderung 
 eingefrorener Stand (bauteil_schleife.neuester_stand), geschlossen, referenz_hand.json vorhanden (sonst ROT, Fall 1122). (3) Bezug: Bauweise-Bilanz des Standes.
 (4) Teilbau-Kopie nach --wurzel, gesamtkette --teilbau mit NUR den Stufen --stufen (Standard keine: nur Generator) + Bau + Detailbilder + Bestand-Tor je Zone auf
 --fotos Fotos + Handvergleich + Bauweise-Bilanz. Veraltete Messstufen werden NICHT nachgezogen, sondern als 'veraltet' gemeldet (die prueft der volle Lauf).
-(5) Pruefungen: Kette rc 0/4/6 ohne Absturz, STL neuer als der Start, Codestand am Ende unveraendert, Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT,
+(5) Pruefungen: Kette rc 0/4/6 ohne Absturz, STL neuer als der Start, Codestand am Ende unveraendert (05.12.: HEAD-Wechsel nur mit *.md/.claude//Doku/ =
+gleich, WARNUNG nennt die Dateien; tools/merge_blocker.relevanz), Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT,
 Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst WARNUNG 'zu langsam' - Ziel, kein Sperrgrund: Generator allein
 braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blockiert). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
-  kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'.
+  kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'. Ohne Ergebnis zum HEAD zaehlt das des
+                                   juengsten Vorfahren mit Ergebnis, wenn dazwischen nur Pfade ohne Kettenbezug liegen (05.12., Zeile nennt sie).
                                    Notausstieg RCPARK_KURZKETTE_NOTAUS=<Grund> -> rc 0, laute Zeile + <wurzel>/notaus.log
   kurzkette.py codestand <repo> -> HEAD und ob tools/ sauber ist
   kurzkette.py sammel --repo R --zweig a=2d6a91399 --zweig c=9a2e41820@tools/linien_bauteile.py ...  -> mehrere Zweige nacheinander, je Zone gepaart gegen
@@ -40,6 +42,35 @@ def codestand(repo):
     head = g("rev-parse", "HEAD").strip()   # 30.11.: Porcelain nicht strippen (fuehrendes Leerzeichen der 1. Zeile = Statusspalte); erzeugte Doku (*.md, tools/INDEX) ist kein Code
     st = [z[3:] for z in g("status", "--porcelain", "--", "tools", "modelle/*_gen.py").splitlines() if z.strip() and not z.rstrip().endswith(".md")]
     return dict(head=head, sauber=not st, geaendert=st[:20])
+
+
+def codestand_vergleich(repo, C0, C1):
+    """05.12.2026 (Nacht 04./05.12.: Kurzkette main ROT nur wegen Doku-Commit ebf0fb017 CLAUDE.md): HEAD-Wechsel zaehlt nur, wenn sich KETTENRELEVANTE
+    Pfade aendern (tools/merge_blocker.relevanz: *.md, .claude/, Doku/ nicht; alles andere relevant). -> (rot oder None, hinweis oder None).
+    Hinweis nennt die ignorierten Dateien (nie still gruen)."""
+    import merge_blocker as MB
+    if C1["geaendert"] != C0["geaendert"]:
+        return f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, uncommittet: {', '.join(C1['geaendert'][:5]) or '-'})", None
+    if C1["head"] == C0["head"]: return None, None
+    R = MB.relevanz(repo, C0["head"], C1["head"])
+    if R["relevant"]:
+        return (f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, kettenrelevant: {', '.join(R['relevant'][:5])}"
+                f"{' ...' if len(R['relevant']) > 5 else ''})"), None
+    return None, (f"HEAD-Wechsel ohne Kettenbezug {C0['head'][:12]} -> {C1['head'][:12]} - gleicher Codestand, ignoriert ({len(R['ignoriert'])}): "
+                  f"{', '.join(R['ignoriert'][:8])}{' ...' if len(R['ignoriert']) > 8 else ''}")
+
+
+def ergebnis_vorfahr(repo, head, wurzel=WURZEL, tiefe=200):
+    """05.12.2026: kein Ergebnis zum HEAD -> juengster Vorfahr (rev-list, max tiefe) MIT Ergebnis, sofern Vorfahr..HEAD keine kettenrelevanten Pfade aendert.
+    -> (commit, ignoriert[]) oder (None, grund). Der erste Vorfahr mit Ergebnis entscheidet (aelteres gruenes Ergebnis hinter einem roten zaehlt nicht)."""
+    import merge_blocker as MB
+    r = subprocess.run(["git", "-C", repo, "rev-list", f"--max-count={tiefe}", head], capture_output=True, text=True, timeout=60)
+    for c in r.stdout.split()[1:]:
+        if not os.path.exists(ergebnis_pfad(c, wurzel)): continue
+        R = MB.relevanz(repo, c, head)
+        if R["relevant"]: return None, f"juengstes Ergebnis {c[:12]}, aber kettenrelevant geaendert: {', '.join(R['relevant'][:5])}"
+        return c, R["ignoriert"]
+    return None, f"kein Ergebnis in den letzten {tiefe} Commits"
 
 
 def ergebnis_pfad(head, wurzel=WURZEL):
@@ -96,11 +127,17 @@ def sperre(repo, wurzel=WURZEL, zeit=None):
     C = codestand(repo)
     if not C["head"]: return RC_SPERRE, f"KURZKETTE SPERRE: {repo} ist kein git-Repo"
     if not C["sauber"]: return RC_SPERRE, f"KURZKETTE SPERRE: uncommittete Aenderungen unter tools/ ({', '.join(C['geaendert'][:5])}) - erst committen, dann Kurzkette zum Commit"
-    p = ergebnis_pfad(C["head"], wurzel)
+    p = ergebnis_pfad(C["head"], wurzel); bez = C["head"]; zusatz = ""
+    if not os.path.exists(p):          # 05.12.2026: reine Doku-Commits nach dem Ergebnis (*.md, .claude/, Doku/) = gleicher Codestand
+        v, ign = ergebnis_vorfahr(repo, C["head"], wurzel)
+        if v:
+            p, bez = ergebnis_pfad(v, wurzel), v
+            zusatz = f" - HEAD {C['head'][:12]} unterscheidet sich nur ohne Kettenbezug ({len(ign)} Dateien: {', '.join(ign[:5])}{' ...' if len(ign) > 5 else ''})"
+        else: zusatz = f" ({ign})"
     try: E = json.load(open(p))
-    except (OSError, ValueError): return RC_SPERRE, f"KURZKETTE SPERRE: kein Kurzketten-Ergebnis zum Commit {C['head'][:12]} - zuerst: tools/kurzkette.py lauf --repo {repo} (Job)"
-    if not E.get("gruen"): return RC_SPERRE, f"KURZKETTE SPERRE: Kurzkette zum Commit {C['head'][:12]} ROT: " + "; ".join(E.get("rot") or [])[:300]
-    return 0, f"KURZKETTE gruen zum Commit {C['head'][:12]} ({E.get('zeit')}, {E.get('dauer_min')} min)"
+    except (OSError, ValueError): return RC_SPERRE, f"KURZKETTE SPERRE: kein Kurzketten-Ergebnis zum Commit {C['head'][:12]}{zusatz} - zuerst: tools/kurzkette.py lauf --repo {repo} (Job)"
+    if not E.get("gruen"): return RC_SPERRE, f"KURZKETTE SPERRE: Kurzkette zum Commit {bez[:12]} ROT{zusatz}: " + "; ".join(E.get("rot") or [])[:300]
+    return 0, f"KURZKETTE gruen zum Commit {bez[:12]} ({E.get('zeit')}, {E.get('dauer_min')} min){zusatz}"
 
 
 def _schluessel(x):
@@ -274,10 +311,10 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
     if ri_fehler: rot.append(ri_fehler)
-    C1 = codestand(repo)
-    if C1["head"] != C0["head"] or C1["geaendert"] != C0["geaendert"]: rot.append(f"Codestand waehrend des Laufs geaendert ({C0['head'][:12]} -> {C1['head'][:12]}, uncommittet: {', '.join(C1['geaendert'][:5]) or '-'})")
+    C1 = codestand(repo); cs_rot, cs_hinweis = codestand_vergleich(repo, C0, C1)      # 05.12.2026: Doku-Commit waehrend des Laufs = Hinweis, nicht ROT
+    if cs_rot: rot.append(cs_rot)
     dauer = round((time.time() - t0) / 60, 1)
-    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w
+    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else [])
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
