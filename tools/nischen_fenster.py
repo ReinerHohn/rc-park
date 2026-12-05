@@ -89,27 +89,31 @@ class Bild:
 
 def umriss(form, uL, uR, zs, zk, zt, schritt=0.01, nur_oben_ab=None):
     """Punkte (u, z) und Normalen (nu, nz) des Umrisses einer Oeffnung: Laibung links/rechts von zs bis Kaempfer zk, oberer Abschluss bis Scheitel zt, Sohlbank bei zs.
-    nur_oben_ab: nur der Teil oberhalb dieser Hoehe (Formvergleich)."""
-    a = (uR - uL) / 2; m = (uL + uR) / 2; h = zt - zk; P = []
-    if form == "gerade": oben = [(uL, zt), (uR, zt)]; zk = zt
+    nur_oben_ab: nur der Teil oberhalb dieser Hoehe (Formvergleich).
+    05.12.2026 Laufzeit LZ1 (Lauf auto12050603, bauplan_nischen_fenster 113 s bei GPU 0 %; cProfile: umriss 123 395 Aufrufe, 11,7 Mio. np.linspace/np.linalg.norm je
+    Segment): ohne Python-Schleife ueber die Segmente - gleiche Formeln, Reihenfolge und Gleitkommaoperationen, Ergebnis BITGLEICH zur Schleifenfassung
+    (tools/test_umriss_vektor.py, Referenz dort). Kein GPU-Port: Arrays von < 200 Punkten, Kernelstart waere teurer als die Rechnung."""
+    a = (uR - uL) / 2; m = (uL + uR) / 2; h = zt - zk
+    if form == "gerade": oben = np.array([(uL, zt), (uR, zt)], float); zk = zt
     else:
         t = np.linspace(np.pi, 0, max(9, int(np.pi * max(a, h) / schritt)))
-        if form == "rund": oben = [(m + a * np.cos(x), zk + a * np.sin(x)) for x in t]
-        elif form == "korb": oben = [(m + a * np.cos(x), zk + h * np.sin(x)) for x in t]
+        if form == "rund": oben = np.c_[m + a * np.cos(t), zk + a * np.sin(t)]
+        elif form == "korb": oben = np.c_[m + a * np.cos(t), zk + h * np.sin(t)]
         elif form == "stich":
-            R = (a * a + h * h) / (2 * h); zc = zt - R; w0 = np.arcsin(min(a / R, 1.0))
-            oben = [(m + R * np.sin(x), zc + R * np.cos(x)) for x in np.linspace(-w0, w0, len(t))]
+            R = (a * a + h * h) / (2 * h); zc = zt - R; w0 = np.arcsin(min(a / R, 1.0)); x = np.linspace(-w0, w0, len(t))
+            oben = np.c_[m + R * np.sin(x), zc + R * np.cos(x)]
         elif form == "spitz":                                              # zwei Kreisboegen, Mittelpunkte auf Kaempferhoehe (lanzett/gleichseitig je nach h)
-            r = (a * a + h * h) / (2 * a); x0 = uL + r; x1 = uR - r; wl = np.arcsin(min(h / r, 1.0))
-            oben = [(x0 - r * np.cos(x), zk + r * np.sin(x)) for x in np.linspace(0, wl, len(t) // 2)] + [(x1 + r * np.cos(x), zk + r * np.sin(x)) for x in np.linspace(wl, 0, len(t) // 2)]
+            r = (a * a + h * h) / (2 * a); x0 = uL + r; x1 = uR - r; wl = np.arcsin(min(h / r, 1.0)); xa = np.linspace(0, wl, len(t) // 2); xb = np.linspace(wl, 0, len(t) // 2)
+            oben = np.r_[np.c_[x0 - r * np.cos(xa), zk + r * np.sin(xa)], np.c_[x1 + r * np.cos(xb), zk + r * np.sin(xb)]]
         else: raise ValueError(form)
-    zug = [(uL, zs), (uL, zk)] + oben + [(uR, zk), (uR, zs), (uL, zs)]
-    for (p, q) in zip(zug[:-1], zug[1:]):                               # dicht abtasten, Normale = Tangente gedreht
-        p, q = np.array(p), np.array(q); L = np.linalg.norm(q - p)
-        if L < 1e-6: continue
-        n = max(1, int(L / schritt)); s = np.linspace(0, 1, n, endpoint=False)[:, None]; T = (q - p) / L
-        for x in p + s * (q - p): P.append((x[0], x[1], T[1], -T[0]))
-    P = np.array(P)
+    zug = np.r_[np.array([(uL, zs), (uL, zk)], float), oben.reshape(-1, 2), np.array([(uR, zk), (uR, zs), (uL, zs)], float)]
+    p = zug[:-1]; q = zug[1:]; d = q - p; L = np.sqrt(d[:, 0] * d[:, 0] + d[:, 1] * d[:, 1])
+    k = L >= 1e-6; p, d, L = p[k], d[k], L[k]                               # dicht abtasten, Normale = Tangente gedreht (Segmente < 1e-6 m entfallen)
+    n = np.maximum(1, (L / schritt).astype(np.int64)); tot = int(n.sum())
+    if tot == 0: P = np.array([])
+    else:
+        sg = np.repeat(np.arange(len(n)), n); i = np.arange(tot) - np.repeat(np.cumsum(n) - n, n); s = (i * (1.0 / n[sg]))[:, None]    # np.linspace(0, 1, n, endpoint=False) = i * (1/n)
+        X = p[sg] + s * d[sg]; T = d[sg] / L[sg][:, None]; P = np.c_[X[:, 0], X[:, 1], T[:, 1], -T[:, 0]]
     if nur_oben_ab is not None: P = P[P[:, 1] >= nur_oben_ab - 1e-9]
     return P
 

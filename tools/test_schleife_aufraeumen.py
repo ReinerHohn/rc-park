@@ -55,8 +55,8 @@ try:
     pruef(wr and not any(x in ("--force", "-f") for c in befehle for x in c), f"A git worktree remove ohne --force ({len(wr)} Aufrufe)")
     PROT.clear(); r = A.worktree_entfernen("/home/oem/irgendwo/auto_x_9", P, R)
     pruef(r == "nicht unter WT_WURZEL", "A nie ausserhalb WT_WURZEL / unter /home")
-    rufer = A.merge_versuch.__code__.co_names
-    pruef("aufraeumen_nach_merge" in rufer, "A merge_versuch ruft aufraeumen_nach_merge (gemergt UND abgelehnt)")
+    rufer = A.merge_phase.__code__.co_names
+    pruef("aufraeumen_nach_merge" in rufer, "A merge_phase ruft aufraeumen_nach_merge (gemergt UND abgelehnt; seit 05.12. Ueberlappung, vorher merge_versuch)")
 except AttributeError as e: pruef(False, f"A Aufraeumen fehlt in auto_schleife: {e}")
 finally: A.sh = sh0
 

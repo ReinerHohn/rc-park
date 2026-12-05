@@ -2141,6 +2141,34 @@ GALERIE_BRUESTUNG_STANDARD = "offen"   # 29.11.2026 Baustein Wand.galerie in der
 DRUCK_MIN_M = 0.8 * 87 / 1000.0        # Druck-Mindestmass 0,8 mm bei 1:87 in Metern (CLAUDE.md "Mindestmass 0,8 mm") - Knaggenstaerke der Ketten-Galerie
 
 
+STREBE_ORT_MEHRHEIT = 0.5   # Anteil der guten Fotos, die einen Strebenort DUNKEL sehen muessen, damit er ohne Konsolen-Partner gilt (05.12.2026, BL1/BL2 Nordgalerie)
+STREBE_KONSOLE_TOL = 0.25   # m, Abstand einer Strebe zur Konsolenbreite (ebenen_masse konsolen.lage), bis zu dem sie dieser Konsole gehoert (= galerie_punkte.ORT_TOL)
+
+
+def streben_ohne_phantome(st, konsolen_lage, mehrheit=None, tol=None):
+    """(st', verworfen): Streben-Orte aus galerie_punkte (Methode je_ort) ohne Mehrheit der guten Fotos UND ohne triangulierte Konsole werden nicht gebaut.
+    05.12.2026 (BL1/BL2 Nordgalerie, Ist-Pruefung Stand auto12050603): streben_je_ort nimmt einen Ort bei >= 3 dunklen Fotos und >= 60 % der ENTSCHEIDENDEN
+    (hell+dunkel) - Ort u 3.446 war in 34 von 40 guten Fotos 'unbestimmt' (dunkel 6, hell 0) und wurde als 7. Strebe zwischen die 5. und 6. gebaut (Foto: 6 gleich-
+    maessige Streben). Der echte Endort u 4.299 (Endstrebe vor dem dunklen Steinpfeiler) sieht in den Zahlen gleich aus (dunkel 4, unbestimmt 36) - Unterscheidung nur
+    ueber ein zweites, unabhaengiges FOTOMASS: die aus den Fotokanten triangulierten Konsolen (ebenen_masse, 28+ Fotos je Konsole; Wolke/LoD2 spielen keine Rolle).
+    Regel: dunkel >= mehrheit x fotos_gut ODER Strebe innerhalb tol der Konsolenbreite. Ohne Orte (Zahlenmehrheit) oder ohne Konsolen unveraendert. Eingabe bleibt
+    unveraendert; verworfen = Liste dict(u, grund). OHNE_STREBEN_PHANTOM=1 = alter Weg (rote Probe)."""
+    mehrheit = STREBE_ORT_MEHRHEIT if mehrheit is None else mehrheit; tol = STREBE_KONSOLE_TOL if tol is None else tol
+    u = list(st.get("u") or []); orte = st.get("orte") or []; fg = st.get("fotos_gut") or 0
+    if os.environ.get("OHNE_STREBEN_PHANTOM") == "1" or not konsolen_lage or len(orte) != len(u) or not fg: return dict(st), []
+    keep, verw = [], []
+    for i_, u_ in enumerate(u):
+        dunkel = orte[i_].get("dunkel", 0); mit_k = any(float(a_) - tol <= u_ <= float(b_) + tol for a_, b_ in konsolen_lage)
+        if dunkel >= mehrheit * fg or mit_k: keep.append(i_)
+        else: verw.append(dict(u=u_, grund=f"nur {dunkel} von {fg} guten Fotos sehen den Ort dunkel (unbestimmt {orte[i_].get('unbestimmt', 0)}) und keine triangulierte Konsole im Abstand <= {tol} m - nicht gebaut"))
+    if not verw: return dict(st), []
+    s2 = dict(st)
+    for k_ in ("u", "mad", "orte"):
+        if isinstance(st.get(k_), list) and len(st[k_]) == len(u): s2[k_] = [st[k_][i_] for i_ in keep]
+    s2["anzahl"] = len(keep); s2["verworfen_phantom"] = verw
+    return s2, verw
+
+
 def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     """Vorbauten (Erker, Galerie, Vordach, Balkon) aus dem Ebenen-Sweep an die Wand bauen (20.11.2026, GENERISCH; Liste: tools/vorbauten_bauplan.py
     -> audit/vorbauten_auto.json, Kettenstufe 'bauplan'). Je Gruppe ein Hoehenfeld w[zeile][spalte] (m vor der gemessenen Wand, Raster 'raster', Zeile 0 = oben):
@@ -2249,7 +2277,9 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                     # 29.11.2026 V3-REZEPT: Baustein Wand.galerie (Bauart des Handstands schwab_v3) mit Massen aus Fotos: Kasten (Schwelle unten, Holm oben, Breite) und
                     # Ausladung = triangulierte Fotokanten (ebenen_masse), Pfostenlage = Kanten/Silhouette (+ Sweep), Holzquerschnitt = holz_querschnitt, Streben = Zahl/Lage/Fuss
                     # aus guten Fotos (galerie_punkte, Mehrheit + MAD). ANNAHME (Baukasten): Bodenplatte, Holm-/Schwellenhoehe, Knaggenform, Strebe gerade.
-                    St_ = GP_["streben"]; bp_ = float(QS_["breite"]); z_top = (z_d + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
+                    St_, vphan_ = streben_ohne_phantome(GP_["streben"], (Ko or {}).get("lage"))       # 05.12.2026 BL1/BL2: Ort ohne Foto-Mehrheit und ohne triangulierte Konsole = 7. Strebe ohne Foto
+                    for v_ in vphan_: ann.append("Strebe u %.2f NICHT gebaut (Phantom): %s" % (v_["u"], v_["grund"]))
+                    bp_ = float(QS_["breite"]); z_top = (z_d + 0.02) if z_d and z_d > Kb["z_oben"] + 0.5 else Kb["z_oben"]
                     zf_ = St_.get("z_fuss") if St_.get("z_fuss") is not None else (G_ or {}).get("z_fuss")
                     PH_ = GP_.get("pfosten_holm") or {}
                     if PH_.get("u") and os.environ.get("OHNE_PFOSTEN_HOLM") != "1":
@@ -2305,7 +2335,7 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
                 if KM_.get("ersatz"): ann.append(KM_["ersatz_annahme"])
                 belege.append(dict(seite="wand", element=f"Vorbau {F.get('id', '')} aus {'Fotokanten' if not KM_.get('ersatz') else 'Ersatzmessung ' + KM_['ersatz']}: Kasten z {Kb['z_unten']:.2f}-{Kb['z_oben']:.2f}, Breite {Kb['breite']:.2f}, Ausladung {KM_['ausladung']:.2f} m"
                                    + (f", {Ko['anzahl']} Konsolen" if Ko else "") + (f", {len(Pf)} Pfosten" if Pf and z_d else "") + (", Vordach" if V_ and z_d else "")
-                                   + (f", Baustein Wand.galerie mit {GP_['streben']['anzahl']} Streben (galerie_punkte)" if GP_ else ""),
+                                   + (f", Baustein Wand.galerie mit {St_['anzahl']} Streben (galerie_punkte)" if GP_ else ""),
                                    quelle=KM_.get("quelle", "tools/ebenen_masse.py"), kasten=Kb, **({"gestalt_quelle": KM_["gestalt_quelle"]} if KM_.get("gestalt_quelle") and not KM_.get("ersatz") else {}), konsolen=(Ko or {}).get("anzahl"), konsolen_abstand=(Ko or {}).get("abstand"), strebenfuss=(St or {}).get("z_fuss"),
                                    pfosten_u=[p_["u"] for p_ in Pf], traufe=(V_ or {}).get("z_traufe"), anschluss=(V_ or {}).get("z_anschluss"), hinweis="ANNAHME: " + "; ".join(ann) if ann else ""))
                 continue

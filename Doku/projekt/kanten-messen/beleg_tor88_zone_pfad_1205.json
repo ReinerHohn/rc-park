@@ -1,0 +1,196 @@
+{
+ "datum": "2026-12-05",
+ "befund": "TOR88",
+ "zweig": "tor88-zone-pfad",
+ "codebasis": "main ea5ee9241",
+ "klasse1_pfadabhaengigkeit": {
+  "ursache": "steine_aus_foto (Stufe fassaden_kette Quader-Tor/5c) prueft die Verdeckung der Wandpunkte gegen das Objekt-STL des VORLAUFS; dieses enthaelt das Relief + Gesimse genau der Wand, die neu abgeleitet wird. Beleg: Verdecker-Dreiecke an w00/Foto od_03 haben Schwerpunktabstand -0,02..+0,56 m zur Wandebene, Normale waagrecht (die Wand verdeckt sich bei streifendem Blick selbst, Tiefenvorsprung 0,6-0,7 m trotz 2 cm Relief); Rest nach dem Eigenwand-Schnitt: Nachbarwand-Spitze u -0,5..-0,2.",
+  "messung_vorher_gleiche_Eingaenge_nur_STL_verschieden": {
+   "ohne_STL": {
+    "steine": 208,
+    "fotos_einig": 5
+   },
+   "STL_A_stand032754": {
+    "steine": 151,
+    "fotos_einig": 5,
+    "sichtbar_od03": "88 %"
+   },
+   "STL_B_stand060307": {
+    "steine": 151,
+    "fotos_einig": 5,
+    "sichtbar_od03": "87 %"
+   },
+   "STL_S_A_mit_5cm_Rauschen_im_Wandrelief": {
+    "steine": 151,
+    "fotos_einig": 5
+   },
+   "tatsaechlicher_Lauf_auto12050603": {
+    "steine": 186,
+    "fotos_einig": 4,
+    "hinweis": "STL zum Zeitpunkt fassaden_kette (bauen_mit_fotodach) nicht aufbewahrt, nicht reproduzierbar - Ursache aus dem Mechanismus (Sensitivitaet ohne STL 208 gegen mit STL 151) belegt, nicht der 186-Wert"
+   }
+  },
+  "messung_nachher": {
+   "STL_A": {
+    "steine": 208,
+    "fotos_einig": 5
+   },
+   "STL_B": {
+    "steine": 208,
+    "fotos_einig": 5
+   },
+   "STL_S": {
+    "steine": 208,
+    "fotos_einig": 5
+   },
+   "bitgleich": "rel/steine/fotos_einig in allen drei Npz identisch; identisch auch zu 'ohne STL' (208)",
+   "nachher_alle": {
+    "alt_A": {
+     "steine": 151,
+     "fotos_einig": 5
+    },
+    "alt_B": {
+     "steine": 151,
+     "fotos_einig": 5
+    },
+    "alt_ohneSTL": {
+     "steine": 208,
+     "fotos_einig": 5
+    },
+    "alt_S_jitter": {
+     "steine": 151,
+     "fotos_einig": 5
+    },
+    "neu_A": {
+     "steine": 208,
+     "fotos_einig": 5
+    },
+    "neu_B": {
+     "steine": 208,
+     "fotos_einig": 5
+    },
+    "neu_S_jitter": {
+     "steine": 208,
+     "fotos_einig": 5
+    }
+   }
+  },
+  "zwischenversuche": "Band aussen 0,6 m, u-Rand 0,3: A 167/4 Fotos, B 155/4 (Rest-Verdecker Gesims/Nachbarwand-Spitze); aussen 1,2 m: A 164/4, B 184/5 (Nachbarwand-Spitze u -0,5..-0,2); mit RAND_U 1,5 m: A=B=S=208/5 bitgleich",
+  "grenze": "Verdecker im Band (Gesims/Vorbau bis 1,2 m vor der Wandebene, Eckstreifen 1,5 m) zaehlen nicht mehr als Verdecker (ungemodellte Verdecker faengt die Paar-Probe/Gegenfoto ab); Verdecker weiter vor der Wand (Dachueberstand, Turm) und LoD2-Nachbarn bleiben. Andere Vorlauf-STL-Leser der Kette (fassade_ortho, Stoermaske, neben_fotos_waehlen ...) NICHT angefasst - Liste in modelle/LOGBUCH_KETTE_LAUFZEIT_2026-11-29.md (vorlauf_abhaengigkeiten)",
+  "test": "tools/test_verdecker_eigenwand.py (rot: Modul fehlt -> gruen), Schnelltest"
+ },
+ "klasse2_zonenzuschnitt": {
+  "ursache": "endmodell_tor.zonen_ableiten las u nur aus den Feldern u0/u1; Element 'Fenster Fassade f03 u 0.93..1.14 z 28.79..31.04' wurde als ganzes Wandband f03 (u -5,1..6,7 = 11,8 m) gemessen; eingefrorener Bestandskasten hielt den falschen Zuschnitt fest.",
+  "messung_vorher": "Schwabentor Stand 060307: 40 Wandzonen aus Elementen, davon u aus Feld 9, aus Text 15 (bisher ignoriert), Fallback ganze Fassade 16; 15 Zonen aendern ihren Zuschnitt (u-Breite 11,8-12,2 m -> 0,3-3,3 m); schwabentor-1120: 7 Wandzonen, 6 geaendert; martinstor/kaufhaus_gk/kaufhaus_grob3/schwab_v3: keine Elementzonen mit u. Zone fenster_f03_z288-310: u -5,1..6,67 Praez 0,485 (4 gute Fotos), 8 Laeufe 0,485..0,673",
+  "messung_nachher": {
+   "zone": "fenster_f03_z288-310",
+   "u": "0,83..1,24 (aus Text, Rand 0,1)",
+   "urteil": "kein Urteil (2 gute Fotos < 3; wie die Schwesterzone fenster_f03_u10_z288-310) - gelb, nicht rot",
+   "wiederholung_je_STL": [
+    [
+     "A",
+     1,
+     null,
+     "kein Urteil "
+    ],
+    [
+     "A",
+     2,
+     null,
+     "kein Urteil "
+    ],
+    [
+     "B",
+     1,
+     null,
+     "kein Urteil "
+    ],
+    [
+     "B",
+     2,
+     null,
+     "kein Urteil "
+    ]
+   ],
+   "voller_endmodell_tor_lauf_B": {
+    "zone_urteil": "kein Urteil",
+    "rot": 3,
+    "rot_liste": [
+     "rund_x2y23z1 NICHT BELEGT: Praezision 0.494 < 0.5 (4 gute Fotos, Toleranz 0.029) - gebaute Kanten liegen nicht auf Fotokanten",
+     "balkenkopf_f03_z220-224 F1 0.685->0.295 RUECKSCHRITT gegen Bestand",
+     "fenster_f03_u11_z228-242 F1 0.683->0.521 RUECKSCHRITT gegen Bestand"
+    ]
+   },
+   "voller_endmodell_tor_lauf_A": {
+    "zone_urteil": "kein Urteil",
+    "rot": 3,
+    "rot_liste": [
+     "rund_x2y23z1 NICHT BELEGT: Praezision 0.465 < 0.5 (4 gute Fotos, Toleranz 0.121) - gebaute Kanten liegen nicht auf Fotokanten",
+     "balkenkopf_f03_z220-224 F1 0.685->0.276 RUECKSCHRITT gegen Bestand",
+     "fenster_f03_u11_z228-242 F1 0.683->0.516 RUECKSCHRITT gegen Bestand"
+    ]
+   },
+   "urteil_je_zone_A_gegen_B_verschieden": [
+    [
+     "eckquader_z180-361",
+     "B kein Urteil",
+     "A BELEGT"
+    ]
+   ]
+  },
+  "neu_zugeschnitten_im_bestand": [
+   {
+    "zone": "fenster_f03_z110-120",
+    "u_alt": [
+     -5.1,
+     6.67
+    ],
+    "u_neu": [
+     0.78,
+     1.11
+    ],
+    "quelle": "text"
+   },
+   {
+    "zone": "fenster_f03_z178-186",
+    "u_alt": [
+     -5.1,
+     6.67
+    ],
+    "u_neu": [
+     0.76,
+     1.06
+    ],
+    "quelle": "text"
+   },
+   {
+    "zone": "fenster_f03_z288-310",
+    "u_alt": [
+     -5.1,
+     6.67
+    ],
+    "u_neu": [
+     0.83,
+     1.24
+    ],
+    "quelle": "text"
+   },
+   {
+    "zone": "fenster_f01_z177-186",
+    "u_alt": [
+     -6.05,
+     5.98
+    ],
+    "u_neu": [
+     -0.35,
+     0.0
+    ],
+    "quelle": "text"
+   }
+  ],
+  "u_fallback_zonen": 16,
+  "test": "tools/test_endmodell_zone_u.py"
+ },
+ "stabilitaet": "TOR88-Zone: 4x Zonenmessung (A,A,B,B) + 2 volle endmodell_tor-Laeufe (STL A, STL B, je ab Kopie des Bestands auf main) -> 6 von 6 'kein Urteil', nie NICHT BELEGT. Die 3 uebrigen ROT-Zonen (rund_x2y23z1, balkenkopf_f03_z220-224, fenster_f03_u11_z228-242) sind andere Befunde und in A und B gleich rot.",
+ "offen": "Voller Kettenlauf mit dem neuen steine_aus_foto steht aus (STL zum Zeitpunkt fassaden_kette nicht aufbewahrt -> Pfadunabhaengigkeit am Werkzeug bewiesen, nicht am Gesamtlauf). Die schmale Zone ist nur noch durch 2 gute Fotos belegbar: BELEGT erst mit >= 3 guten Fotos (Fotoauftrag, kein Tor lockern)."
+}

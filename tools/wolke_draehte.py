@@ -41,8 +41,60 @@ VOXEL = 0.10; R_LOKAL = 0.5; R_WEIT = 1.2; MIN_LIN = 0.7; N_LINIE_FAKTOR = 4.5; 
 MAX_DUENN = 0.2; NORMAL_COS = 0.9; FAHNE_MIN_LAENGE = 2.5; FAHNE_MAX_BREITE = 1.5; FAHNE_SCHLANK = 2.5; FAHNE_ANBINDUNG_M = 0.7; FAHNE_TRAEGER_DUENN = 0.2; FAHNE_TRAEGER_M = 2.0; FAHNE_NZ = (0.25, 0.95)   # Blattnormale: |n_z| < 0,25 = lotrechtes Blatt (Wandstreifen), > 0,95 = waagrecht (Gesimsoberseite, Flachdach) -> bleibt
 
 
+GPU_AN = os.environ.get("RCPARK_DRAEHTE_GPU", "1") != "0"   # 05.12.2026 Laufzeit LZ1 (draehte 214 s, GPU 0 %): lokale PCA je Voxel auf der GPU (float64); 0 = CPU
+GPU_BLOCK = 16384                                             # Voxel je GPU-Block (~0,06 GB je Q-Kopie bei K=126, float64); bei OOM halbiert
+GPU_MIN_VOXEL = 20000                                         # darunter lohnt der Transfer nicht (CPU)
+_GPU = [None]; _GP = [None, None]                             # [torch|False|None], [P (Referenz, gegen id-Wiederverwendung), P auf der GPU]
+
+
+def _gpu():
+    """torch-Modul, wenn GPU_AN und CUDA sichtbar; sonst None (einmal je Prozess LAUT gemeldet, wenn die GPU gewuenscht, aber nicht da ist)."""
+    if _GPU[0] is None:
+        _GPU[0] = False
+        if GPU_AN:
+            try:
+                import torch
+                if torch.cuda.is_available(): _GPU[0] = torch
+                else: print("WARNUNG wolke_draehte: GPU gewuenscht (RCPARK_DRAEHTE_GPU), aber keine CUDA-Karte sichtbar - PCA auf der CPU (gleiches Ergebnis, langsamer)", flush=True)
+            except Exception as ex: print(f"WARNUNG wolke_draehte: torch nicht ladbar ({type(ex).__name__}: {str(ex)[:100]}) - PCA auf der CPU", flush=True)
+    return _GPU[0] or None
+
+
+def _pca_gpu(T, P, nb, gueltig, block=None):
+    """_pca mit Gather + gewichtetem Mittel + Kovarianz (einsum) auf der GPU in float64, die 3x3-Eigenzerlegung danach auf der CPU (LAPACK wie vorher).
+    Summenreihenfolge anders -> Kovarianz bis ~1e-16 relativ gleich, Schwellenentscheidungen gleich (Test); Eigenvektor-Vorzeichen frei (wird nur als |.|
+    oder quadratisch genutzt). OOM: Block halbiert; unter 1024 -> RuntimeError (Aufrufer faellt LAUT auf CPU)."""
+    block = block or GPU_BLOCK; k = len(nb); TEST = int(os.environ.get("RCPARK_TEST_OOM_AB", "0") or 0)
+    if _GP[0] is not P: _GP[0] = P; _GP[1] = T.as_tensor(np.ascontiguousarray(P, dtype=np.float64), device="cuda")
+    Pg = _GP[1]; n_o = np.zeros(k, np.float64); C_o = np.zeros((k, 3, 3), np.float64); m_o = np.zeros((k, 3), np.float64)
+    s = 0
+    while s < k:
+        sl = slice(s, min(k, s + block))
+        try:
+            if TEST and block > TEST: raise T.OutOfMemoryError(f"CUDA out of memory (Test RCPARK_TEST_OOM_AB={TEST}, Block {block})")
+            w = T.as_tensor(np.ascontiguousarray(gueltig[sl]), device="cuda").to(T.float64); n = w.sum(1); nn = n.clamp(min=1)[:, None]
+            ii = T.as_tensor(np.ascontiguousarray(np.where(gueltig[sl], nb[sl], 0)), device="cuda")
+            Q = Pg[ii]; mu = (Q * w[..., None]).sum(1) / nn; d = (Q - mu[:, None, :]) * w[..., None]
+            C = T.einsum("kia,kib->kab", d, d) / nn[..., None]      # eigh NICHT auf der GPU: batched syevj braucht ~0,5 MiB je Matrix (4096 -> 2,1 GiB gemessen 05.12.)
+            n_o[sl] = n.cpu().numpy(); C_o[sl] = C.cpu().numpy(); m_o[sl] = mu.cpu().numpy(); s = sl.stop
+        except (RuntimeError, T.OutOfMemoryError) as ex:
+            if "out of memory" not in str(ex).lower() or block <= 1024: raise
+            block //= 2; T.cuda.empty_cache(); print(f"WARNUNG wolke_draehte: GPU-Speicher knapp - PCA-Block halbiert auf {block} (weiter auf der GPU)", flush=True)
+    l_o, e_o = np.linalg.eigh(C_o)                                    # 3x3 je Voxel auf der CPU (LAPACK wie _pca_cpu; 0,3 s je 1,5 M Voxel, der Rest war Gather/einsum)
+    return n_o, np.maximum(l_o, 0), e_o, m_o
+
+
 def _pca(P, nb, gueltig):
-    """P (m,3) Voxelmitten, nb (k,K) Nachbarindizes, gueltig (k,K) Maske -> n, Eigenwerte (k,3) aufsteigend, Eigenvektoren (k,3,3) Spalten, Schwerpunkt."""
+    """P (m,3) Voxelmitten, nb (k,K) Nachbarindizes, gueltig (k,K) Maske -> n, Eigenwerte (k,3) aufsteigend, Eigenvektoren (k,3,3) Spalten, Schwerpunkt.
+    GPU (Standard, RCPARK_DRAEHTE_GPU=0 = CPU) ab 20000 Voxeln; Rueckfall auf die CPU nie still."""
+    T = _gpu() if len(nb) >= GPU_MIN_VOXEL else None
+    if T is not None:
+        try: return _pca_gpu(T, P, nb, gueltig)
+        except RuntimeError as ex: print(f"WARNUNG wolke_draehte: GPU-PCA gescheitert ({type(ex).__name__}: {str(ex)[:120]}) - ab jetzt CPU (gleiches Ergebnis, langsamer)", flush=True); _GPU[0] = False
+    return _pca_cpu(P, nb, gueltig)
+
+
+def _pca_cpu(P, nb, gueltig):
     w = gueltig.astype(np.float64); n = w.sum(1); nn = np.maximum(n, 1)[:, None]
     Q = P[np.where(gueltig, nb, 0)]                                                     # (k,K,3)
     mu = (Q * w[..., None]).sum(1) / nn
