@@ -15,6 +15,7 @@ os.environ["AUTO_SCHLEIFE_AUS"] = os.path.join(tmp, "aus"); os.environ["AUTO_SCH
 try: import auto_schleife as A
 except ImportError as e: print(f"FEHLER auto_schleife fehlt: {e}"); print("test_auto_schleife: 1 Fehler"); sys.exit(1)
 importlib.reload(A)
+A.AB.RAUSCHEN = os.path.join(tmp, "kein_rauschband.json")   # Attrappen-Schweren (5 -> 6): Band 0, unabhaengig von der echten Nullkontrolle (tools/abweichung_rauschen.json)
 
 # Merge-Tor (Nutzerentscheidung: nur wenn ALLES gruen)
 st_ok = "  ok    x\n  FEHLER Befund-Status: maschinelle Befunde ohne Entscheidung\nSCHNELLTEST: 1 Fehler, 638 s\n"

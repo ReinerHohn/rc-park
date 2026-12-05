@@ -111,7 +111,7 @@ def main():
         pruef(all(mr["null"] < mr[n] for n in ("ohne_haube", "zu_hoch", "ohne_band")), f"T10 Restwert Nullkontrolle kleiner als jede Abweichung: { {k: round(v, 4) for k, v in mr.items()} }")
         # T11 Messgeraet-Kennung: Doku/Kommentar aendern das Lineal nicht, Code schon
         vd = os.path.join(tmp, "fv"); os.makedirs(vd)
-        for n_ in ("abweichungsfinder.py", "fotokanten_tor.py"): shutil.copy(os.path.join(os.path.dirname(os.path.abspath(AF.__file__)), n_), vd)
+        for n_ in ("abweichungsfinder.py", "fotokanten_tor.py"): shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), n_), vd)
         v0 = AF.finder_version(vd); q = os.path.join(vd, "abweichungsfinder.py"); src = open(q).read()
         open(q, "w").write(src.replace('"""abweichungsfinder.py -', '"""abweichungsfinder.py (Doku geaendert) -', 1).replace("# ---- Modulkonstanten", "# ---- Modulkonstanten (Kommentar)", 1))
         v1 = AF.finder_version(vd); open(q, "w").write(src.replace("TOL_M = 0.2 ", "TOL_M = 0.25", 1)); v2 = AF.finder_version(vd)

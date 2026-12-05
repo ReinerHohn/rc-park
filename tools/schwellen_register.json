@@ -3409,6 +3409,18 @@
    "wert": 1.5,
    "beleg": "04.12.2026: Mindestfaktor Zuschnitt gegen Ganzbild im synthetischen Test (gemessen x 4,4; echter Lauf 220 -> 116 s); nur Testerwartung",
    "wirkung": "nur Test"
+  },
+  "tools/abweichung_bilanz.py:P_VORZEICHEN": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Konvention 05.12. (Signifikanzniveau 5 %): Restwert-Urteil nur, wenn die Satzfotos gerichtet besser/schlechter werden (exakter Vorzeichentest); Restwert ist deterministisch (Nullkontrolle tools/abweichung_rauschen.json: Delta 0), ungerichtete Kleinaenderung = Rauschen",
+   "wirkung": "Konvergenz-Urteil der Bilanz (Merge-Tor der Auto-Schleife nur bei 'schlechter'), keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KAPPE_M": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "= UMRISS_BAND_M (Suchband des Finders), Kappe des stetigen Restwerts je Pixel; zugleich Strafe fuer fehlende Satzfotos (obere Schranke) - Methoden-Review 05.12. Punkt 2b 'hoehere Kappe'",
+   "wirkung": "nur Restwert/Konvergenz-Urteil, keine Befunde, keine Gestalt"
   }
  },
  "weitere": [
