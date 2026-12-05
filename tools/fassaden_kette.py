@@ -205,14 +205,17 @@ def relief_bereinigen(f_in, f_out, ersetzt=(), band=0.05, lang=1.5, dick=0.45, e
 def putz_glatt_anwenden(w, Z):
     """30.11.2026 (Blindpruefung wand1 Befund 14, Westwand w00: 'Kritzel'/Wasserflecken im Putz ueber dem Quadersockel): Putz glaetten nicht nur auf reinen
     Putzwaenden (quader False), sondern auch auf GEMISCHTEN Waenden (Quaderzone + Putz, relief_roh-Maske 'putz' = Wand ausserhalb der Steinzone). Das Netz-/Rasterrelief
-    darf im Putz keine Gestalt erzeugen - nur Stein darf das (OBERSTE REGEL: Gestalt aus Fotokanten, nicht aus der Wolke). OHNE_PUTZ_GEMISCHT=1 = alter Stand."""
+    darf im Putz keine Gestalt erzeugen - nur Stein darf das (OBERSTE REGEL: Gestalt aus Fotokanten, nicht aus der Wolke). OHNE_PUTZ_GEMISCHT=1 = alter Stand.
+    05.12.2026 (Fleck auto12050603#1, Sued w07): auch UNENTSCHIEDENES Quader-Tor (quader None) mit Putzmaske = gemischt. Vorher fiel w07 durch: kein Putzniveau,
+    Relief ueber flaeche_relief auf den Fugengrund gesetzt -> Kachel 9 cm vor der Nachbarkachel, senkrechte Nahtstufe z 21-37 im glatten Putz (test_putz_gemischt d)."""
     if w.get("quader") is False: return True
-    return w.get("quader") is True and os.environ.get("OHNE_PUTZ_GEMISCHT") != "1" and "putz" in getattr(Z, "files", Z) and bool(np.asarray(Z["putz"]).any())
+    return w.get("quader") is not False and os.environ.get("OHNE_PUTZ_GEMISCHT") != "1" and "putz" in getattr(Z, "files", Z) and bool(np.asarray(Z["putz"]).any())
 
 
 def putz_maske_glatt(M_, Z, w):
-    """Putzmaske fuer relief_putz_glatt: auf gemischten Waenden nur Zellen, die das Wandbild als Putz sieht UND die ausserhalb der Steinzone liegen (Stein bleibt Gestalt)."""
-    if M_ is None or w.get("quader") is not True: return M_
+    """Putzmaske fuer relief_putz_glatt: auf gemischten Waenden (quader True oder unentschieden None) nur Zellen, die das Wandbild als Putz sieht UND die ausserhalb
+    der Steinzone liegen (Stein bleibt Gestalt)."""
+    if M_ is None or w.get("quader") is False or "putz" not in getattr(Z, "files", Z): return M_
     return np.asarray(M_, bool) & np.asarray(Z["putz"], bool)
 
 

@@ -1,0 +1,269 @@
+{
+ "datum": "2026-12-05",
+ "befunde": [
+  "TOR88",
+  "TOR89"
+ ],
+ "laeufe": {
+  "A": "auto12050327 (main 5f65c1ec2, stand_20261205_032754)",
+  "B": "auto12050603 (main b97c7c362, stand_20261205_060307)"
+ },
+ "codestand": "alle Stufen-code_stand der Kette A/B identisch; 5f65c1ec2..b97c7c362 aendert nur tools/abweichungsfinder.py (+Test/Befunde) - baut nichts",
+ "TOR88": {
+  "urteil": "(c) unklar - kein Tor-Rauschen bei gleicher Geometrie, aber auch kein Code-Rueckschritt",
+  "wiederholung": "gleiche Messung (endmodell_tor-Weg: teile_ausschneiden + teil_fotoform + rueckprojektion.bauteil, eingefrorene Zone/Fotos) je STL 2x: bitgleich",
+  "messungen": [
+   {
+    "name": "A0327",
+    "wdh": 1,
+    "praez": 0.5715,
+    "toleranz_erfunden": 0.1698,
+    "befunde": [],
+    "urteil": "BELEGT",
+    "praez_je_foto": {
+     "dl_openverse__ov_0038": 0.574,
+     "eigen__eigen__IMG_20261123_153445_97089c76": 0.15,
+     "eigen__eigen__IMG_20261123_153433_633e77f0": 0.01,
+     "eigen__eigen__IMG_20261123_153444_6210cc32": 0.01,
+     "eigen__eigen__IMG_20261123_153434_usb0": 0.618,
+     "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.367,
+     "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.569,
+     "eigen__IMG_20261106_114050": 0.798
+    }
+   },
+   {
+    "name": "A0327",
+    "wdh": 2,
+    "praez": 0.5715,
+    "toleranz_erfunden": 0.1698,
+    "befunde": [],
+    "urteil": "BELEGT",
+    "praez_je_foto": {
+     "dl_openverse__ov_0038": 0.574,
+     "eigen__eigen__IMG_20261123_153445_97089c76": 0.15,
+     "eigen__eigen__IMG_20261123_153433_633e77f0": 0.01,
+     "eigen__eigen__IMG_20261123_153444_6210cc32": 0.01,
+     "eigen__eigen__IMG_20261123_153434_usb0": 0.618,
+     "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.367,
+     "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.569,
+     "eigen__IMG_20261106_114050": 0.798
+    }
+   },
+   {
+    "name": "B0603",
+    "wdh": 1,
+    "praez": 0.485,
+    "toleranz_erfunden": 0.2913,
+    "befunde": [
+     "erfunden"
+    ],
+    "urteil": "NICHT BELEGT",
+    "praez_je_foto": {
+     "dl_openverse__ov_0038": 0.591,
+     "eigen__eigen__IMG_20261123_153445_97089c76": 0.144,
+     "eigen__eigen__IMG_20261123_153433_633e77f0": 0.01,
+     "eigen__eigen__IMG_20261123_153444_6210cc32": 0.01,
+     "eigen__eigen__IMG_20261123_153434_usb0": 0.608,
+     "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.367,
+     "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.379,
+     "eigen__IMG_20261106_114050": 0.772
+    }
+   },
+   {
+    "name": "B0603",
+    "wdh": 2,
+    "praez": 0.485,
+    "toleranz_erfunden": 0.2913,
+    "befunde": [
+     "erfunden"
+    ],
+    "urteil": "NICHT BELEGT",
+    "praez_je_foto": {
+     "dl_openverse__ov_0038": 0.591,
+     "eigen__eigen__IMG_20261123_153445_97089c76": 0.144,
+     "eigen__eigen__IMG_20261123_153433_633e77f0": 0.01,
+     "eigen__eigen__IMG_20261123_153444_6210cc32": 0.01,
+     "eigen__eigen__IMG_20261123_153434_usb0": 0.608,
+     "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.367,
+     "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.379,
+     "eigen__IMG_20261106_114050": 0.772
+    }
+   }
+  ],
+  "hybrid": [
+   {
+    "name": "H_Aaussen_Binnen",
+    "wdh": 1,
+    "praez": 0.4675,
+    "toleranz_erfunden": 0.1394,
+    "befunde": [
+     "erfunden"
+    ],
+    "urteil": "NICHT BELEGT",
+    "praez_je_foto": {
+     "dl_openverse__ov_0038": 0.525,
+     "eigen__eigen__IMG_20261123_153445_97089c76": 0.155,
+     "eigen__eigen__IMG_20261123_153433_633e77f0": 0.058,
+     "eigen__eigen__IMG_20261123_153444_6210cc32": 0.029,
+     "eigen__eigen__IMG_20261123_153434_usb0": 0.462,
+     "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.337,
+     "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.41,
+     "eigen__IMG_20261106_114050": 0.822
+    }
+   },
+   {
+    "name": "H_Baussen_Ainnen",
+    "wdh": 1,
+    "praez": 0.443,
+    "toleranz_erfunden": 0.2254,
+    "befunde": [
+     "erfunden"
+    ],
+    "urteil": "NICHT BELEGT",
+    "praez_je_foto": {
+     "dl_openverse__ov_0038": 0.389,
+     "eigen__eigen__IMG_20261123_153445_97089c76": 0.099,
+     "eigen__eigen__IMG_20261123_153433_633e77f0": 0.005,
+     "eigen__eigen__IMG_20261123_153444_6210cc32": 0.008,
+     "eigen__eigen__IMG_20261123_153434_usb0": 0.269,
+     "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.193,
+     "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.497,
+     "eigen__IMG_20261106_114050": 0.719
+    }
+   }
+  ],
+  "hybrid_hinweis": "A aussen+B innen 0,468 / B aussen+A innen 0,443: Naht an der Zonengrenze erzeugt Kanten -> nicht auswertbar",
+  "geometrie": "Zone = ganzes Wandband f03 (u -5,1..6,7 = 11,8 m, z 28,79..31,04), nicht der Schlitz u 0,93..1,14 (endmodell_tor.zonen_ableiten liest u nur aus Feldern u0/u1, nicht aus dem Elementtext). STL-Differenz im Band: ~0,6 von 56 m2 um > 1 cm (Relief x -7,3..-6,7 bis 9 cm Frontlage, x -2,3 1,6 cm, x 0..1,7 bis 10 cm); Fensterelement selbst identisch.",
+  "ursache": "Bau-Schwankung bei gleichem Code: fassaden_kette Wand w00 foto_feld_fotos 5 -> 4, foto_steine 151 -> 186 (steine_aus_foto --stl <aktuelles Modell-STL> als Verdeckungsmodell = Zustand des Vorlaufs); Urteil haengt an EINEM von 4 guten Fotos (eigen__eigen__IMG_20261123_153435_8af14eb5 praez 0,569 -> 0,379, Median = Mittel der mittleren zwei).",
+  "verlauf_praez": "8 Laeufe 1201-1205: 0,561 0,626 0,665 0,572 0,572 0,673 0,572 0,485 (Toleranz erfunden 0,17-0,33)"
+ },
+ "TOR89": {
+  "urteil": "(b) widerlegt: Flackern bei gleicher Geometrie, kein neues Volumen",
+  "geometrie": "Wand y 8..11, x -5,5..0,5, z 13..18,5: STL A gegen B max 0,011 m bei Rauschboden der Abtastung 0,011 m (p99 0,007 / 0,007) - gleich; Triangulierung zu 80 % gleich",
+  "messung": "freiraum_tor (alter Code) auf demselben STL B mit Proben-Seed 1/2/3: Seed 1 = Kettenergebnis bitgleich (13 Meldungen); Seed 2 meldet x-5,7y20,0z7,2 und x4,5y17,8z15,9 (die in B \"verschwundenen\") und verliert x-0,6y9,6z15,6; A mit Seed 1 = Kettenergebnis A bitgleich. Ursache: flaechen_proben zieht ueber das GANZE Netz - jede Aenderung irgendwo verwuerfelt alle Proben.",
+  "freiraum": {
+   "alt/B_s1": {
+    "p0": 0.02192,
+    "ohne_zone": [
+     "ohne_zone@x-8.4y21.2z24.4 45/147",
+     "ohne_zone@x-2.0y16.4z3.7 7393/18285",
+     "ohne_zone@x-2.5y9.5z4.6 145/538",
+     "ohne_zone@x-1.9y9.6z9.7 333/2557",
+     "ohne_zone@x-4.7y9.5z13.7 7/107",
+     "ohne_zone@x-4.1y9.5z16.7 24/297",
+     "ohne_zone@x-4.6y9.5z19.8 9/150",
+     "ohne_zone@x-3.8y9.6z22.7 21/279",
+     "ohne_zone@x-1.5y9.6z17.7 13/145",
+     "ohne_zone@x-0.6y9.6z15.6 11/150",
+     "ohne_zone@x-0.5y22.5z11.8 13/170",
+     "ohne_zone@x3.3y12.6z21.2 27/407",
+     "ohne_zone@x4.6y19.7z13.2 18/171"
+    ]
+   },
+   "alt/B_s2": {
+    "p0": 0.02134,
+    "ohne_zone": [
+     "ohne_zone@x-8.4y21.1z24.4 51/139",
+     "ohne_zone@x-1.9y16.4z3.7 7135/17771",
+     "ohne_zone@x-5.7y20.0z7.2 6/71",
+     "ohne_zone@x-2.7y9.5z4.7 143/626",
+     "ohne_zone@x-1.8y9.6z9.9 308/2440",
+     "ohne_zone@x-4.7y9.5z13.7 8/109",
+     "ohne_zone@x-4.1y9.5z16.4 23/274",
+     "ohne_zone@x-4.7y9.5z19.8 11/146",
+     "ohne_zone@x-3.7y9.6z22.2 27/303",
+     "ohne_zone@x-3.6y20.0z7.2 6/59",
+     "ohne_zone@x-1.1y9.6z17.7 28/300",
+     "ohne_zone@x3.3y12.6z21.2 36/384",
+     "ohne_zone@x4.5y17.8z15.9 5/25",
+     "ohne_zone@x4.6y19.7z13.2 22/171"
+    ]
+   },
+   "alt/B_s3": {
+    "p0": 0.02172,
+    "ohne_zone": [
+     "ohne_zone@x-8.4y21.1z24.5 45/140",
+     "ohne_zone@x-1.9y16.5z3.7 7271/17595",
+     "ohne_zone@x-4.4y9.5z16.5 36/436",
+     "ohne_zone@x-2.5y9.5z4.6 129/617",
+     "ohne_zone@x-1.8y9.6z9.7 361/2671",
+     "ohne_zone@x-4.6y9.5z13.8 7/108",
+     "ohne_zone@x-4.6y9.5z19.8 10/154",
+     "ohne_zone@x-3.8y9.6z22.5 29/311",
+     "ohne_zone@x-0.6y9.6z17.7 10/156",
+     "ohne_zone@x-0.5y22.9z11.8 10/137",
+     "ohne_zone@x3.3y12.5z21.2 21/416",
+     "ohne_zone@x4.4y17.9z15.9 5/24",
+     "ohne_zone@x4.6y19.6z13.4 27/180"
+    ]
+   },
+   "alt/A_s1": {
+    "p0": 0.02191,
+    "ohne_zone": [
+     "ohne_zone@x-8.5y21.2z24.6 148/352",
+     "ohne_zone@x-1.9y16.5z3.7 7212/18064",
+     "ohne_zone@x-5.7y20.1z7.2 5/59",
+     "ohne_zone@x-2.7y9.5z4.6 124/468",
+     "ohne_zone@x-2.0y9.6z9.7 389/2939",
+     "ohne_zone@x-2.7y9.6z16.9 57/739",
+     "ohne_zone@x-4.6y9.5z19.9 13/158",
+     "ohne_zone@x-3.8y9.6z22.1 10/159",
+     "ohne_zone@x-0.4y22.4z11.9 7/59",
+     "ohne_zone@x3.3y12.6z21.2 26/418",
+     "ohne_zone@x4.4y17.8z15.9 6/23",
+     "ohne_zone@x4.6y19.6z13.3 21/172"
+    ]
+   },
+   "neu/B_s1": {
+    "p0": 0.02192,
+    "ohne_zone": [
+     "ohne_zone@x-8.4y21.2z24.4 45/147",
+     "ohne_zone@x-2.0y16.5z3.8 6878/14169",
+     "ohne_zone@x-1.9y9.6z9.8 259/1697",
+     "ohne_zone@x-2.3y9.5z4.5 117/299",
+     "ohne_zone@x-2.1y9.8z0.1 67/275",
+     "ohne_zone@x2.1y10.8z0.0 50/159"
+    ]
+   },
+   "neu/B_s2": {
+    "p0": 0.02134,
+    "ohne_zone": [
+     "ohne_zone@x-8.4y21.1z24.4 51/139",
+     "ohne_zone@x-1.9y16.5z3.8 6767/14427",
+     "ohne_zone@x-2.5y9.7z0.1 68/374",
+     "ohne_zone@x-2.5y9.5z4.6 116/391",
+     "ohne_zone@x-3.7y9.6z22.0 19/168",
+     "ohne_zone@x-1.4y9.6z9.6 220/1362",
+     "ohne_zone@x-1.5y9.6z17.7 16/151",
+     "ohne_zone@x3.3y12.6z21.2 36/384",
+     "ohne_zone@x4.6y19.7z12.9 14/85"
+    ]
+   },
+   "neu/B_s3": {
+    "p0": 0.02172,
+    "ohne_zone": [
+     "ohne_zone@x-8.4y21.1z24.5 45/140",
+     "ohne_zone@x-5.8y11.7z0.1 91/366",
+     "ohne_zone@x-1.9y16.6z3.8 6758/13523",
+     "ohne_zone@x-1.9y9.6z9.9 259/1334",
+     "ohne_zone@x-2.5y9.7z0.2 58/397",
+     "ohne_zone@x-2.3y9.5z4.4 96/301",
+     "ohne_zone@x-3.8y9.6z22.1 16/142",
+     "ohne_zone@x4.6y19.6z13.4 27/180"
+    ]
+   },
+   "neu/A_s1": {
+    "p0": 0.02191,
+    "ohne_zone": [
+     "ohne_zone@x-8.5y21.3z24.6 130/226",
+     "ohne_zone@x-1.9y16.5z3.7 6859/14755",
+     "ohne_zone@x-2.6y9.5z4.6 113/387",
+     "ohne_zone@x-2.2y9.6z9.9 286/1531",
+     "ohne_zone@x-4.5y9.5z16.6 16/149",
+     "ohne_zone@x-2.4y9.7z0.2 58/365"
+    ]
+   }
+  },
+  "klassenfix": "Blocktest mit Bonferroni ueber alle beobachteten Bloecke + exaktem Binomialschwanz (tests/test_freiraum_bloecke_familie.py: Nullwand vorher 12-14 Zufallsbloecke, nachher 0 in 20 Seeds). GRENZE: reale Daten Flackern absolut 10 -> 12 von 80/46 Paarvergleichen (Meldungen 13 -> 6-9); Rest = schwaches flaechiges Signal Wand y~9,5 (Bloecke 6-11 % bei p0 2,2 % in jedem Lauf), das blockweise an der Schwelle kippt - offen: Flaechentest je Wand ohne Zone statt je Block, ortsfeste Proben."
+ }
+}

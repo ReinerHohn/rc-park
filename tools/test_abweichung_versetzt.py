@@ -55,5 +55,18 @@ r = AF.versetzt_zusammen([a_, b_])
 pruef(len(r) == 1 and r[0]["kasten"] == [[-0.5, -4, 22.6], [0.5, 4, 37.0]] and abs(r[0]["mitte"][2] - 31.5) < 1e-6,
       f"(d) versetzt: Kasten = Vereinigung beider, Mitte z 31,5 (Schwere-gewichtet), ist {r[0].get('kasten')} {r[0].get('mitte')}")
 
+# (e) Fleck 1204j#3 (Lauf auto12050327, Werte gerundet): FLACHE fehlt_kante (Wolke -0,03 m: Linien des Wandgemaeldes Sued, Ausdehnung 12,5 m) lag
+#     ~5 m neben einer zuviel_kante (Ausdehnung 8 m) - der Ausdehnungs-Zuschlag (0,5 x 8 m) paarte beide zu 'versetzt' S 2,97. Eine flache Fotolinie
+#     (Malerei/Farbfeld, viele Linien) ist keine einzelne Kante -> nur strenge Naehe (1,5 x BUENDEL_M) gilt als dieselbe Kante.
+fa = bef("fehlt_kante", (-7.49, 13.62, 13.03), 12.52, 2.90, ["a%d" % i for i in range(38)]); fa["flach"] = True; fa["wolke_m"] = -0.03
+zb = bef("zuviel_kante", (-7.89, 18.34, 10.97), 8.0, 0.07, ["a%d" % i for i in range(10)])
+r = AF.versetzt_zusammen([copy.deepcopy(fa), copy.deepcopy(zb)])
+pruef(sorted(b["art"] for b in r) == ["fehlt_kante", "zuviel_kante"],
+      f"(e) 1204j#3: flache fehlt_kante (Wandgemaelde) 5 m neben zuviel_kante -> getrennt, ist {[(b['art'], b['schwere']) for b in r]}")
+# (f) Gegenprobe: flache Farbgrenze (Ortstein gegen Putz) 0,8 m neben der Modellkante -> bleibt 'versetzt' (Kante liegt falsch)
+fa2 = bef("fehlt_kante", (0, 0, 10.0), 6.0, 0.8, ["a", "b", "c"]); fa2["flach"] = True
+r = AF.versetzt_zusammen([fa2, bef("zuviel_kante", (0, 0.8, 10.0), 6.0, 0.6, ["a", "b", "d"])])
+pruef(len(r) == 1 and r[0]["art"] == "versetzt", f"(f) flache Farbgrenze 0,8 m neben Modellkante -> versetzt, ist {[b['art'] for b in r]}")
+
 print(f"test_abweichung_versetzt: {len(F)} Fehler")
 sys.exit(1 if F else 0)
