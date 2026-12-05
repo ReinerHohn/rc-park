@@ -8,6 +8,10 @@ Wahrheit = Turm (Quader 8 x 8 x 20 m) + Haube (Kegel r 2,5 m, h 4 m) auf dem Dac
   T3 zu viel: Turm 2 m hoeher -> Befund zuviel_umriss oben.
   T4 Band fehlt -> Befund fehlt_kante bei z ~10 (Kante im Foto, nicht im Modell).
   T5 Reihenfolge: in T2 steht der Hauben-Befund unter den ersten 3 (kleines Teil nicht untergewichtet).
+  T8 (Fleck 1204j#1, 05.12.2026) ferne Stadtsilhouette: Modell = Turm richtig, die Fotos zeigen dahinter einen Haeuserring (r 150 m) am Horizont im Band
+     um den Turmumriss -> KEIN fehlt_umriss mit Schwere > 1,0 (Raumschnitt: andere Fotos sehen an den Kreuzungs-Voxeln Himmel). Vorher S 4,04.
+     Grenze (ehrlich): Kreuzungs-Voxel knapp UEBER dem Dach (S ~0,6) bleiben - die tiefen Kameras sehen dort die echte Haube, nicht Himmel.
+  T9 Tiefen-Gegenprobe umriss_tiefen_veto: Wolke 60 m hinter / 10 m vor dem naechsten Modellpixel = fremd (weg), Wolke in Modelltiefe oder keine Wolke = bleibt.
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_abweichungsfinder.py   (~30 s)
 """
 import sys, os, json, math, shutil
@@ -38,6 +42,10 @@ def kamera(C, T=(0, 0, 12.0), f=700.0, W=800, H=600):
                 rahmen_verschiebung=[0, 0, 0])
 
 
+def ring(r=150.0, h=26.0):
+    m = trimesh.creation.annulus(r_min=r, r_max=r + 3.0, height=h, sections=96); m.apply_translation([0, 0, h / 2]); return m
+
+
 def foto(mesh, k):
     from trimesh.ray.ray_pyembree import RayMeshIntersector
     R, _ = cv2.Rodrigues(np.array(k["rvec"])); W, H = k["bild"]
@@ -60,11 +68,13 @@ def main():
         # Abdeckungskarte (T7): Band ist gebaut und sichtbar, 'Spitze' z 26-28 steht in elemente.json, das Modell hat dort nichts -> UNGEPRUEFT ROT
         json.dump([dict(element="Band z 9.7-10.3", z0=9.7, z1=10.3), dict(element="Spitze z 26-28", z0=26.0, z1=28.0)], open(os.path.join(od, "elemente.json"), "w"))
         wahr = turm()
-        for i in range(8):
-            az = 2 * math.pi * i / 8 + 0.3; C = [40 * math.cos(az), 40 * math.sin(az), 3.0 + 20 * (i % 2)]
-            k = kamera(C); nr = f"k{i}"; json.dump({"kamera": k}, open(os.path.join(od, "messprotokoll", f"K-{nr}.json"), "w"))
-            im, sky = foto(wahr, k); cv2.imwrite(os.path.join(fd, f"{nr}.png"), im)
-            cv2.imwrite(os.path.join(od, "audit", "himmel_cache", f"umriss_{nr}.png"), sky.astype(np.uint8) * 255)
+        def fotos(welt):
+            for i in range(8):
+                az = 2 * math.pi * i / 8 + 0.3; C = [40 * math.cos(az), 40 * math.sin(az), 3.0 + 20 * (i % 2)]
+                k = kamera(C); nr = f"k{i}"; json.dump({"kamera": k}, open(os.path.join(od, "messprotokoll", f"K-{nr}.json"), "w"))
+                im, sky = foto(welt, k); cv2.imwrite(os.path.join(fd, f"{nr}.png"), im)
+                cv2.imwrite(os.path.join(od, "audit", "himmel_cache", f"umriss_{nr}.png"), sky.astype(np.uint8) * 255)
+        fotos(wahr)
         def lauf(m, name):
             p = os.path.join(tmp, "modelle", "stl", name + ".stl"); m.export(p)
             rc = AF.main([op, "--stl", p, "--root", tmp, "--aus", os.path.join(tmp, "aus"), "--name", name, "--kameras", "8", "--breite", "800", "--ohne_seg", "--bilder", "2"])
@@ -91,6 +101,18 @@ def main():
         pruef(any(b["art"] == "zuviel_umriss" and b["mitte"][2] >= 19.5 for b in B), f"T3 Turm 2 m zu hoch -> zuviel_umriss oben: {[(b['art'], b['mitte'][2]) for b in B][:4]}")
         rc, B = lauf(turm(band=False), "ohne_band")
         pruef(any(b["art"] in ("fehlt_kante", "versetzt") and 8.5 <= b["mitte"][2] <= 11.5 for b in B), f"T4 Band fehlt -> fehlt_kante z~10: {[(b['art'], b['mitte'][2]) for b in B][:5]}")
+        # T9 Tiefen-Gegenprobe (reine Funktion)
+        tv = getattr(AF, "umriss_tiefen_veto", None)
+        if tv is None: pruef(False, "T9 umriss_tiefen_veto fehlt (keine Tiefen-Gegenprobe fuer fehlt_umriss)")
+        else:
+            fu = np.ones((1, 4), bool); zv = np.full((1, 4), 40.0, np.float32); zf = np.array([[100.0, 25.0, 41.0, np.inf]], np.float32)
+            r_, n_ = tv(fu, zf, zv)
+            pruef(r_.tolist() == [[False, False, True, True]] and n_ == 2 and tv(fu, None, zv)[0].all(), f"T9 Tiefen-Gegenprobe: {r_.tolist()} verworfen {n_}")
+        # T8 ferne Stadtsilhouette am Horizont (Fotos neu: Turm + Haeuserring), Modell = Turm richtig -> kein fehlt_umriss
+        fotos(trimesh.util.concatenate([wahr, ring()]))
+        rc, B = lauf(wahr, "horizont")
+        fu_ = [(b["mitte"], b["schwere"], b["n_fotos"]) for b in B if b["art"] == "fehlt_umriss" and b["schwere"] > 1.0]
+        pruef(rc == 0 and not fu_, f"T8 ferne Stadtsilhouette (Ring r 150 m) -> kein fehlt_umriss: {fu_[:3]}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("ALLE OK" if not F else f"{len(F)} FEHLER"); return 1 if F else 0

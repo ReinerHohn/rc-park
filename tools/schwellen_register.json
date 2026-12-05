@@ -2190,6 +2190,12 @@
    "beleg": "ANNAHME 30.11.: fehlende Form am Himmel bis 4 m neben dem Modellumriss suchen (Spitze/Haube/Anbau); weiter weg = Nachbarbau",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   },
+  "tools/abweichungsfinder.py:CARVE_QUOTE": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 05.12. (Fleck 1204j#1): Raumschnitt fuer fehlt_umriss - Voxel nur belegt, wenn >= 75 % der Fotos, die ihn mit Fleck oder klar im Himmel sehen, den Fleck zeigen (bis 1/4 Masken-/Registrierrauschen). Synthetik T8: 0,5 liess den Horizont-Ring (4 hohe vs 4 tiefe Kameras) stehen, 0,75 schneidet ihn; echte Haube (T2) bleibt Rang 1. Schwabentor: Scheinfleck S 6,30 -> 1,97",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
   "tools/abweichungsfinder.py:MIN_BILDANTEIL": {
    "klasse": "B",
    "wert": 0.08,

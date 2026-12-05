@@ -20,9 +20,13 @@ Verfahren je Foto (Arbeitsbild --breite px, k1 entzerrt):
        zuviel_umriss Modell ragt in den Foto-HIMMEL (zu hoch/zu breit, Krempe, flach statt kegelig ...)
        fehlt_umriss  Foto zeigt Bauwerk (SegFormer: Gebaeudeklasse, kein Stoerer) am Himmel, Modell leer (Spitze/Haube/Anbau fehlt, zu niedrig)
   4. Flecken je Art (Zusammenhang nach Schliessen), 3D-Lage aus der Modelltiefe (fehlt_umriss: Tiefe des naechsten Modellpixels).
+     fehlt_umriss TIEFEN-GEGENPROBE (05.12., Fleck 1204j#1): Fotowolke am Pixel > max(UMRISS_BAND_M, 25 %) vor/hinter dem naechsten Modellpixel = fremdes
+     Bauwerk (Nachbarhaus davor, Stadt dahinter) -> kein Fleck; ohne Wolke bleibt er.
 Ueber alle Fotos:
   5. Flecken gleicher Art mit 3D-Abstand <= BUENDEL_M -> Befund. Beleg: >= MIN_FOTOS verschiedene Fotos UND Quote (Fotos mit Fleck / Fotos, in denen die
      Stelle sichtbar und nicht verdeckt ist) >= MIN_QUOTE. fehlt_kante + zuviel_kante dicht beieinander -> 'versetzt'.
+     fehlt_umriss (Strahl-Voxel) zusaetzlich RAUMSCHNITT: Voxel nur, wenn Fotos mit Fleck >= CARVE_QUOTE x (Fleck + klar Himmel am Voxel, Modell nicht davor)
+     - sonst kreuzen sich die Strahlen der fernen Horizont-Silhouette zufaellig zu einer Scheingruppe (1204j#1: 35 m, S 6,3).
   6. Schwere = Quote x Wurzel(Fleckflaeche m2) x (1 + 2 x min(1, Fleckausdehnung / Teilgroesse)); Teilgroesse = Ausdehnung der von Modellkanten
      begrenzten Modellflaeche um den Fleck (ohne Zonen: kleines Teil -> kleine Flaeche -> hoeheres Gewicht, Ursache c). ANNAHME (Gewichtung), Reihenfolge-Mass.
   7. (Runde 2, Coordinator 30.11.: "Fehlen ist kein Freispruch") ABDECKUNGSKARTE je Element aus elemente.json (Zonen wie endmodell_tor.zonen_ableiten,
@@ -36,7 +40,7 @@ Aufruf (venv-seg: embreex + torch/transformers; > 5 min -> tools/job_start.sh mi
   /media/oem/scan/venv-seg/bin/python -I tools/abweichungsfinder.py <haupt>/modelle/<obj>/objekt.json --stl S.stl --name kette --aus DIR
       [--kameras 64] [--breite 1280] [--seg_dir DIR] [--bilder 40] [--kam_teil a|b]
 Grenzen (ehrlich): Flecken am Modellinneren nur an GERADEN Fotolinien (Boegen/Rundungen nur ueber Umriss/Modellkanten); Wandgemaelde/Schatten koennen als
-  fehlt_kante erscheinen (SegFormer 'painting' maskiert nur Teile); Nachbarhaeuser am Umriss werden nur ueber die 3D-Mehrheit getrennt.
+  fehlt_kante erscheinen (SegFormer 'painting' maskiert nur Teile); Nachbarhaeuser am Umriss werden ueber Wolken-Tiefe + Raumschnitt getrennt - ein DIREKT ANGEBAUTES Nachbarhaus (in Modelltiefe) bleibt (1204j#1 Rest).
 rc 0 = gelaufen (Befundliste ist Hinweis, kein Tor), 2 = kein Urteil (keine Kameras), 1 = Absturz.
 """
 import sys, os, json, glob, math, time, argparse, subprocess
@@ -70,6 +74,7 @@ FLACH_M = 0.15         # B Wolken-GEGENPROBE: |Modelltiefe - Wolkentiefe| darunt
 FLACH_DAEMPFUNG = 0.5  # B Schwere-Faktor fuer flache fehlt_kante (Wandgemaelde, Farbgrenze)
 KABEL_HIMMEL = 0.5     # B LSD-Linie mit >= diesem Anteil im Himmelsinneren und nicht steil = Leitung; Verlaengerung ueber das Bauwerk wird Stoerer
 ABD_SCHRITT = 4        # A Abtastung der Abdeckungskarte je 4 px (Rechenzeit)
+CARVE_QUOTE = 0.75     # B Raumschnitt fehlt_umriss: Voxel belegt, wenn Fotos mit Fleck >= Anteil x (Fotos mit Fleck + Fotos mit Himmel am Voxel); ANNAHME bis 1/4 Maskenrauschen
 ABD_MIN_M2 = 0.05      # B Messflaeche je Foto und Element, ab der das Foto das Element 'misst'
 
 STOER = ("tree", "plant", "palm", "flower", "person", "car", "bus", "truck", "van", "minibike", "bicycle", "pole", "streetlight", "signboard", "traffic light",
@@ -333,6 +338,19 @@ def teilgroesse(hit, ms, mi, mpp):
     return m[lb]
 
 
+def umriss_tiefen_veto(fu, zf, zvoll):
+    """TIEFEN-GEGENPROBE fuer fehlt_umriss (Fleck 1204j#1, 05.12.2026): 'Bauwerk am Himmel, Modell leer' sieht nur 2D - die ferne Stadtsilhouette am
+    Horizont oder ein Nachbarhaus vor dem Turm liegen im Foto im Band um den Modellumriss und sind SegFormer-'building'. Ein fehlendes Teil des Objekts
+    steht aber in der Tiefe des Modells (angebaut). Liegt die Fotowolke an dem Pixel mehr als UMRISS_BAND_M (relativ: 25 % der Tiefe) vor ODER hinter
+    der Tiefe des naechsten Modellpixels, ist es fremdes Bauwerk -> kein Fleck. Ohne Wolke am Pixel (inf/nan) bleibt der Fleck (kein Freispruch).
+    Wolke nur Lage-Veto (Gegenprobe), nie Quelle einer Form. Rueckgabe (fu ohne fremde Pixel, Zahl der verworfenen Pixel)."""
+    if zf is None: return fu, None
+    tol = np.maximum(UMRISS_BAND_M, 0.25 * zvoll)
+    with np.errstate(invalid="ignore"):
+        fremd = fu & np.isfinite(zf) & (zf > 0) & (np.abs(zf - zvoll) > tol)
+    return fu & ~fremd, int(fremd.sum())
+
+
 # ---------------------------------------------------------------- Messung je Foto
 def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     im, P0 = foto_arbeit(cam, breite)
@@ -374,7 +392,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         wd = np.where(hit & np.isfinite(zf) & (zf > 0), depth - zf, np.nan).astype(np.float32)   # > 0: Wolke vor dem Modell
         # Lauf 1130h: vorderste Wolkentiefe je Zelle liegt fast ueberall 0,2-1 m vor dem Modell (Zell-Minimum, Rauschen) -> RELATIV zum Median des Fotos
         if np.isfinite(wd).sum() > 500: wd -= np.nanmedian(wd)
-    else: wd = None
+    else: wd = zf = None
     if sky is not None: stoer = stoer | kabel_maske(gray, sky)                               # Oberleitungen (Befund Stichprobe 30.11.)
     fe = (otsu_canny(gray) | chroma_canny(im)) & ~rand & ~stoer
     if sky is not None: fe &= ~cv2.erode(sky.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)   # Wolken/Leitungen im Himmel
@@ -448,15 +466,18 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         unten = cv2.dilate(unten[None, :], np.ones((1, 2 * bpx + 1), np.uint8))[0] if unten.max() >= 0 else unten
         ueber_boden = np.arange(H)[:, None] <= unten[None, :]
         fu = ~hit & ~sky & geb & ~stoer & band & himmel_nah & ueber_boden & (d_ > tol_px) & ~rand
+        fu_roh = int(fu.sum())
+        fu, fu_fremd = umriss_tiefen_veto(fu, zf, zvoll)
         fu = cv2.morphologyEx(fu.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
         erg["fehlt_umriss"] = fu; wert[fu] = d_[fu] * mpp[fu]
+    else: fu_roh = fu_fremd = None
     tm = teilgroesse(hit, ms, mi, mpp)
     F = []
     for a in ARTEN: F += flecken(erg[a], wert, P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd)
     info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in ARTEN},
-                n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd)
+                n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd)
     # schattiertes Modell fuer Bilder
     sh = np.full((H, W), 235, np.uint8); L_ = np.array([0.35, -0.45, 0.82], np.float32); L_ /= np.linalg.norm(L_)
     val = np.clip(np.abs(nrm @ L_), 0, 1)
@@ -487,6 +508,23 @@ def _strahl_punkte(f, inf, lo, hi, schritt):
     return np.concatenate(out) if out else np.zeros((0, 3))
 
 
+def himmel_stimmen(P, infos, rand_px=2):
+    """Je 3D-Punkt: Zahl der Fotos, in denen er im Bild, nicht hinter dem Modell und klar im Foto-HIMMEL liegt (Himmelsmaske um rand_px erodiert)."""
+    n = np.zeros(len(P), np.int32)
+    for inf in infos.values():
+        sky = inf.get("sky")
+        if sky is None: continue
+        Xc = P @ inf["R"].T + inf["t"]; z = Xc[:, 2]; ok = z > 1; zs = np.where(ok, z, 1)
+        u = np.round(inf["f"] * Xc[:, 0] / zs + inf["cx"]).astype(int); v = np.round(inf["f"] * Xc[:, 1] / zs + inf["cy"]).astype(int)
+        ok &= (u >= 0) & (u < inf["W"]) & (v >= 0) & (v < inf["H"])
+        if not ok.any(): continue
+        se = inf.get("_sky_er")
+        if se is None: se = inf["_sky_er"] = cv2.erode(sky.astype(np.uint8), np.ones((2 * rand_px + 1,) * 2, np.uint8)).astype(bool)
+        j = np.flatnonzero(ok); vor = inf["tiefe"][v[j], u[j]].astype(np.float32) >= z[j] - 0.3          # Modell nicht davor
+        n[j] += (se[v[j], u[j]] & vor).astype(np.int32)
+    return n
+
+
 def voxel_gruppen(Fs, infos, bounds, strahl):
     """KONSENS-BUENDELUNG (gegen Verkettung): jeder Fleck traegt seine 3D-Punkte (strahl=True: Punkte entlang der Sehstrahlen, wie Space Carving)
     in Voxel der Kantenlaenge BUENDEL_M / 2 ein. Nur Voxel, die Flecken aus >= MIN_FOTOS verschiedenen Fotos enthalten, zaehlen; zusammenhaengende
@@ -506,6 +544,12 @@ def voxel_gruppen(Fs, infos, bounds, strahl):
     L = np.concatenate(L); B = np.concatenate(B); Fo = np.concatenate(Fo)
     up = np.unique(np.c_[L, Fo], axis=0); cnt = np.bincount(up[:, 0], minlength=int(np.prod(n)))
     ok = cnt >= MIN_FOTOS
+    if strahl and ok.any():
+        # RAUMSCHNITT-GEGENPROBE (Fleck 1204j#1, 05.12.2026): ein fehlt_umriss-Voxel ist erst belegt, wenn die Fotos, die ihn sehen, dort mehrheitlich
+        # KEINEN Himmel zeigen (Space Carving: Himmel am Voxel = dort ist nichts). Ohne sie kreuzen sich die Strahlen der fernen Stadtsilhouette aus
+        # 54 Kameras zufaellig zu je >= 3 im Band um das Modell -> Scheingruppe 35 m ueber Turm und Nachbarschaft.
+        ix = np.flatnonzero(ok); Pv = lo + (np.array(np.unravel_index(ix, n)).T + 0.5) * vox
+        ok[ix] = cnt[ix] >= CARVE_QUOTE * (cnt[ix] + himmel_stimmen(Pv, infos))
     if not strahl:
         # DUENN GESEHEN (Durchgang, Innenraum, Rueckseite): Zahl der MESSENDEN Fotos je Voxel aus der Abdeckungskarte (gemessene Modellpunkte, je Foto
         # um 1 Voxel geweitet). Sehen hoechstens MIN_FOTOS Fotos die Stelle, reichen MIN_FOTOS_DUENN Fotos (Quote/Schwere-Abschlag in gruppe_werten).
@@ -804,7 +848,7 @@ def main(argv=None):
     out = dict(werkzeug="tools/abweichungsfinder.py", name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M),
-               abdeckung=abd, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
+               abdeckung=abd, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
                befunde=[{k: v for k, v in b.items() if not k.startswith("_")} for b in befunde])
     json.dump(out, open(os.path.join(aus, "abweichungen.json"), "w"), ensure_ascii=False, indent=1)
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)
