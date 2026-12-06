@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """nanmedian_gpu.py - np.nanmedian(A, axis=0) fuer float32-Stapel auf der GPU, BITGLEICH (05.12.2026, Laufzeit LZ1, Hausregel "alles auf die GPU").
+Verwandt: tools/strahl_gpu.py (GPU-Port im selben Lauf)
+Vorlaeufer: numpy-Weg np.nanmedian in tools/fassade_fein.py (ersetzt, bitgleich geprueft)
 
 Anlass: fassade_fein (Stufe fenster_fein, Kette auto12050603: 100 s, GPU 0 %): 72 s von 100 s steckten in np.nanmedian ueber den Fotostapel (n <= 6 je Pixel,
 13 Mio. Pixel x 3 Kanaele; numpy-Weg _nanmedian_small = masked-array-Sortierung + 54 Mio. warnings.warn-Aufrufe). Hier: Spalten in Bloecken auf die GPU,

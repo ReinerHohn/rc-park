@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """strahl_gpu.py - erster Treffer je Strahl auf der GPU (Triton, MIT-Lizenz, Teil von PyTorch), Ersatz fuer den Embree-Kern in fassade_ortho.erster_treffer
+Verwandt: tools/nanmedian_gpu.py (GPU-Port im selben Lauf)
+Vorlaeufer: Embree-Kern in tools/flaeche_ortho.py (Schalter RCPARK_ORTHO_STRAHLEN_GPU, Standard AUS)
 (Laufzeit-Port 05.12.2026, LZ1: fenster_ortho_fein 'fotos' 77 s Embree auf der CPU, GPU 0 %).
 
 Aufgabe: alle Strahlen eines Fotos haben EINEN Ursprung (Kamerazentrum) und Millionen Richtungen im Bildkegel; die Szene (Messkoerper + LoD2-Nachbarn im

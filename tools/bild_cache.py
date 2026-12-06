@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """bild_cache.py - cv2.imread mit Prozess-Cache fuer grosse Bilder (05.12.2026, Laufzeit LZ1, Hausregel "doppelte Arbeit eliminieren").
+Verwandt: tools/bau_cache.py, tools/stufen_cache.py (Cache-Muster)
+Vorlaeufer: keiner (neu 05.12.; cv2.imread-Ersatz)
 
 Anlass (Profil Kette auto12050603, nur imread): fenster_form_tor 24 von 54 s, bauplan_oeffnung_bauart 23 von 25 s, bauplan_linien 19 s, oeffnungen_wandbild 6,6 s: DIESELBEN
 grossen Einzelfoto-Orthos (3800 x 1300 PNG, ~35 ms Entkodierung, nicht GPU-faehig: zlib) wurden je Zone/Foto/Fassade erneut gelesen (605 Aufrufe auf wenige Dutzend Dateien).
