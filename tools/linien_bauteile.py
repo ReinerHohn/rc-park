@@ -237,6 +237,47 @@ def aufnahme_zeiten(objekt, namen, fotos_dir=None):
     return Z
 
 
+def sonne_je_foto(objekt, namen, fotos_dir=None):
+    """06.12.2026: Sonne je Foto fuer kopf_umriss -> {name: dict(v (Richtung zur Sonne, Modellrahmen) | None, licht 'sonne'|'nacht'|'ohne_zeit', zeit_quelle,
+    sitzung)}. Lage aus objekt.json rahmen.mitte_utm (UTM 32, bilder_holen.utm_zu_wgs84) bzw. lage.lat/lon; Zeit aus EXIF DateTimeOriginal, Zone aus
+    OffsetTimeOriginal, sonst ANNAHME Europe/Berlin (Vermerk zeit_quelle). Sonnenstand schatten.sonnenstand, Modellrahmen schatten.richtung_modell."""
+    import datetime as dt_
+    from zoneinfo import ZoneInfo
+    import schatten as SCH
+    try: O = json.load(open(objekt))
+    except Exception: O = {}
+    lage = O.get("lage") if isinstance(O.get("lage"), dict) and "lat" in O["lage"] else None
+    if lage is None and (O.get("rahmen") or {}).get("mitte_utm"):
+        from bilder_holen import utm_zu_wgs84
+        la, lo = utm_zu_wgs84(*[float(x) for x in O["rahmen"]["mitte_utm"]]); lage = dict(lat=la, lon=lo, quelle="rahmen.mitte_utm (UTM 32)")
+    if lage is None or not (O.get("rahmen") or {}).get("xhat_utm"): return {n: dict(v=None, licht="ohne_zeit", zeit_quelle="keine Lage/kein Rahmen") for n in namen}
+    Oz = dict(O, lage=lage)
+    if fotos_dir is None:
+        fd = O.get("fotos_dir") or ""
+        ka = [fd] if os.path.isabs(fd) else [os.path.join(r_, fd) for r_ in (os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(objekt)))),
+                                                                           os.path.dirname(os.path.dirname(os.path.abspath(__file__))))] if fd else []
+        fotos_dir = next((k for k in ka if os.path.isdir(k)), None)
+    zt = aufnahme_zeiten(objekt, namen, fotos_dir); ses = sitzung_je_foto(list(namen), zt); out = {}
+    for nm, sz in zip(namen, ses):
+        pf = next(iter(sorted(glob.glob(os.path.join(fotos_dir, glob.escape(nm) + ".*")))), None) if fotos_dir else None
+        t = oz = None
+        if pf:
+            try:
+                from PIL import Image
+                ex = Image.open(pf).getexif(); sub = ex.get_ifd(0x8769); t = sub.get(36867) or ex.get(306); oz = sub.get(36881) or sub.get(36880)
+                t = dt_.datetime.strptime(str(t).strip()[:19], "%Y:%m:%d %H:%M:%S") if t else None
+            except Exception: t = None
+        if t is None: out[nm] = dict(v=None, licht="ohne_zeit", zeit_quelle="ohne EXIF-Zeit", sitzung=sz); continue
+        try:
+            sg = -1 if str(oz).strip().startswith("-") else 1; hh, mm = str(oz).strip().lstrip("+-").split(":")[:2]
+            tz = dt_.timezone(sg * dt_.timedelta(hours=int(hh), minutes=int(mm))); zq = f"EXIF OffsetTime {oz}"
+        except Exception: tz = ZoneInfo("Europe/Berlin"); zq = "ANNAHME Zeitzone Europe/Berlin (EXIF ohne OffsetTime)"
+        utc = t.replace(tzinfo=tz).astimezone(dt_.timezone.utc); az, el = SCH.sonnenstand(utc, lage["lat"], lage["lon"])
+        if el < UMRISS_EL_MIN: out[nm] = dict(v=None, licht="nacht", zeit_quelle=f"{t:%Y-%m-%d %H:%M} {zq}, Sonne {el:.0f} Grad", sitzung=sz); continue
+        out[nm] = dict(v=SCH.richtung_modell(az, el, Oz), licht="sonne", zeit_quelle=f"{t:%Y-%m-%d %H:%M} {zq}, Sonne Az {az:.0f} H {el:.0f}", sitzung=sz)
+    return out
+
+
 def kamera_zentren(objekt, namen):
     """Kamerazentren (Modellrahmen) aus messprotokoll/K-<name>.json (wie sohlbank_aus_fotos)."""
     from sohlbank_aus_fotos import kamera_zentrum
@@ -414,6 +455,10 @@ def ausladung_parallaxe(fotos, rast, F, s_, box, rand=0.1, such=0.45, min_ncc=No
         Wt = kand[k0][1][wi0:wi1, wj0:wj1].astype(np.float32)
         if Wt.shape == (wi1 - wi0, wj1 - wj0):
             Wm = (Wt > 0).astype(np.float32); Wm[ti0 - wi0:ti1 - wi0, tj0 - wj0:tj1 - wj0] = 0
+            from scipy import ndimage as ndi_                             # 06.12.2026 (test_kopf_umriss Probe 5): dunkle Huelle des Kopfes (Seitenflaeche, Schlagschatten)
+            dk_ = (Wt > 0) & (Wt < 0.85 * float(np.median(Wt[Wt > 0])))        # reicht ueber den Kasten in den Ring und wandert mit Kopf/Sonne -> nicht als Wand werten
+            lb_, _ = ndi_.label(dk_); ids_ = np.unique(lb_[ti0 - wi0:ti1 - wi0, tj0 - wj0:tj1 - wj0]); ids_ = ids_[ids_ > 0]
+            if len(ids_): Wm[ndi_.binary_dilation(np.isin(lb_, ids_), iterations=5)] = 0
             if Wm.mean() >= 0.5 and float(Wt[Wm > 0].std()) >= RING_STD: ring = (Wt, Wm)
     ring_dw = {}
     if ring is not None:
@@ -513,6 +558,160 @@ def parallaxe_fit(G, c_min=0.02):
     cov = s2 * np.linalg.pinv(Xm.T @ Xm)
     gross = max(range(len(info)), key=lambda k: si.count(k)); t_ = b_[[int(x) for x in np.cumsum(keep)[[2 * gross, 2 * gross + 1]] - 1]] if keep[2 * gross] and keep[2 * gross + 1] else None
     return float(b_[-1]), float(np.sqrt(max(cov[-1, -1], 0.0))), t_
+
+
+UMRISS_Q = tuple(round(0.45 + 0.05 * i, 2) for i in range(9))   # Schwellenband (Anteil der Wandhelligkeit) fuer den dunklen Umriss (06.12.2026)
+UMRISS_PLATEAU_N = 3     # mindestens so viele aufeinanderfolgende Schwellen mit Spanne(d) < Druckmass
+UMRISS_E_SPANNE = 0.2    # ANNAHME: Ausdehnungen E (Blick/Sonne) der Fotos muessen sich um >= 0,2 unterscheiden (sonst d nicht trennbar von b0/h0)
+UMRISS_EL_MIN = 3.0      # Sonnenhoehe (Grad) darunter: Daemmerung/Nacht/Kunstlicht -> Foto nicht im Ausgleich
+
+
+def _spannweite(a_, k_):
+    """Ausdehnung des dunklen Umrisses je Achse (Vielfaches von d): Spannweite von {0 (Fuss an der Wand), a (Stirn im Ortho), -k (Schattenrand auf der Wand)}."""
+    w = [0.0, float(a_)] + ([] if k_ is None else [-float(k_)])
+    return max(w) - min(w)
+
+
+def umriss_im_foto(g, rast, box, q, rand_u=0.8, rand_oben=0.5, rand_unten=1.2):
+    """Dunkler Umriss (< q * Wandhelligkeit) um den Kopf im Einzelortho g: Komponente naechst der Kastenmitte -> (Breite, Hoehe) in m bzw. None
+    (keine Komponente, Rand beruehrt, Foto deckt nicht). Wandhelligkeit = Median ausserhalb des um 0,2 m erweiterten Kastens."""
+    from scipy import ndimage as ndi
+    import cv2
+    ur, zr, c = rast; u0, u1, z0, z1 = box
+    j0, j1 = int((u0 - rand_u - ur) / c), int((u1 + rand_u - ur) / c); i0, i1 = int((zr - (z1 + rand_oben)) / c), int((zr - (z0 - rand_unten)) / c)
+    if j0 < 0 or i0 < 0 or j1 > g.shape[1] or i1 > g.shape[0]: return None
+    A = g[i0:i1, j0:j1].astype(np.float32)
+    if (A > 0).mean() < 0.95: return None
+    bj0, bj1 = int((u0 - 0.2 - ur) / c) - j0, int((u1 + 0.2 - ur) / c) - j0; bi0, bi1 = int((zr - (z1 + 0.2)) / c) - i0, int((zr - (z0 - 0.2)) / c) - i0
+    aus = np.ones(A.shape, bool); aus[max(bi0, 0):bi1, max(bj0, 0):bj1] = False; aus &= A > 0
+    wand = float(np.median(A[aus])) if aus.any() else 0.0
+    if wand <= 0: return None
+    M = cv2.GaussianBlur(A, (0, 0), 1.5) < q * wand; M = ndi.binary_opening(M, iterations=2); lab, n = ndi.label(M)
+    if n == 0: return None
+    ci, cj = 0.5 * (bi0 + bi1), 0.5 * (bj0 + bj1); best, bd = None, 1e9
+    for k, sl in enumerate(ndi.find_objects(lab), 1):
+        ii, jj = np.nonzero(lab[sl] == k); ii = ii + sl[0].start; jj = jj + sl[1].start
+        dd = float(np.min(np.hypot(ii - ci, jj - cj)))
+        if dd < bd: bd, best = dd, (ii.min(), ii.max(), jj.min(), jj.max())
+    if best is None or bd * c > 0.3: return None                       # kein dunkler Umriss am Kasten
+    a0, a1, b0_, b1_ = best
+    if a0 == 0 or b0_ == 0 or a1 == A.shape[0] - 1 or b1_ == A.shape[1] - 1: return None   # Umriss laeuft aus dem Fenster (Schatten/Struktur unbegrenzt)
+    return (b1_ - b0_ + 1) * c, (a1 - a0 + 1) * c
+
+
+def _umriss_fit(Z, c_min=0.01):
+    """Z = [(breite, hoehe, E_u, E_z)] -> (d, Standardfehler, Rest-RMS, n_gewertet) robust (Tukey) aus breite = b0 + d E_u, hoehe = h0 + d E_z, bzw. Nones."""
+    n = len(Z); leer = (None, None, None, 0)
+    if n < 3: return leer
+    X = np.zeros((2 * n, 3)); y = np.zeros(2 * n)
+    for i, (b, h, eu, ez) in enumerate(Z): X[2 * i] = (1, 0, eu); X[2 * i + 1] = (0, 1, ez); y[2 * i] = b; y[2 * i + 1] = h
+    if np.linalg.matrix_rank(X) < 3: return leer
+    w = np.ones(n)
+    for _ in range(10):
+        W = np.repeat(w, 2); bb = np.linalg.lstsq(X * W[:, None], y * W, rcond=None)[0]
+        R = np.linalg.norm((y - X @ bb).reshape(-1, 2), axis=1); s_ = max(1.4826 * float(np.median(R)), c_min)
+        wn = np.where(R < 4.685 * s_, (1 - (R / (4.685 * s_)) ** 2) ** 2, 0.0); m_ = np.repeat(wn > 0, 2)
+        if np.linalg.matrix_rank(X[m_]) < 3 or m_.sum() - 3 < 1: break
+        w = wn
+    m = np.repeat(w > 0, 2); Xm, ym = X[m], y[m]
+    if len(ym) - 3 < 1 or np.linalg.matrix_rank(Xm) < 3: return leer
+    bb = np.linalg.lstsq(Xm, ym, rcond=None)[0]; r = ym - Xm @ bb; s2 = max(float(r @ r) / (len(ym) - 3), (c_min / 2) ** 2)
+    return float(bb[2]), float(np.sqrt(max((s2 * np.linalg.pinv(Xm.T @ Xm))[2, 2], 0.0))), float(np.sqrt(np.mean(r ** 2))), int((w > 0).sum())
+
+
+def kopf_umriss(fotos, rast, F, s_, box, sonne, dmin, schwellen=None):
+    """06.12.2026 (Fleck auto12051442#1, Sued-Konsolen ohne messbare Parallaxe, jede Seite aus EIGENEN Fotos): Ausladung d eines Kopfes aus dem dunklen
+    Umriss je Einzelortho = Kopf + sichtbare Seitenflaeche + Schlagschatten. Stirn erscheint um d*a verschoben (a = (p - C)/C_w), Schattenrand um -d*k
+    (k = (v.u, v.z) / v.n, v = Richtung zur Sonne); Breite = b0 + d*E_u, Hoehe = h0 + d*E_z (E = _spannweite). sonne[name] = dict(v (Modellrahmen) oder None,
+    licht 'sonne' | 'nacht' | 'ohne_zeit', zeit_quelle). Fotos ohne Zeit/Nacht: Schatten unbekannt -> nicht im Ausgleich (Log). Serie vom selben Standpunkt
+    = ein Blick. Je Schwelle q (UMRISS_Q) ein Ausgleich; Wert nur auf einem Plateau (>= UMRISS_PLATEAU_N Schwellen, Spanne < Druckmass), >= 3 Standpunkte,
+    Ausdehnungen unterschiedlich (>= UMRISS_E_SPANNE). -> dict(d, streuung, fotos, plateau, je_foto, grund) (d None = kein Wert, grund sagt warum)."""
+    o, dd, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); n3 = np.array([n[0], n[1], 0.0]); d3 = np.array([dd[0], dd[1], 0.0])
+    u0, u1, z0, z1 = box; pu, pz = 0.5 * (u0 + u1), 0.5 * (z0 + z1); qs = tuple(schwellen or UMRISS_Q)
+    je, grp = [], {}
+    for nm, g, C in fotos:
+        C = np.asarray(C, float); Cw = float((C[:2] - o) @ n) - s_
+        if Cw < 2.0: continue
+        a = ((pu - float((C[:2] - o) @ dd)) / Cw, (pz - float(C[2])) / Cw)
+        so = (sonne or {}).get(nm) or dict(v=None, licht="ohne_zeit"); k = None; grund = ""
+        if so.get("licht") == "sonne" and so.get("v") is not None:
+            v = np.asarray(so["v"], float); vn = float(v @ n3)
+            k = (float(v @ d3) / vn, float(v[2]) / vn) if vn > 0.05 else (0.0, 0.0)     # Sonne hinter der Wand: kein Schlagschatten auf dieser Wand
+        elif so.get("licht") == "nacht": grund = "Nacht/Daemmerung (Kunstlicht, Schatten unbekannt) - nicht im Ausgleich"
+        else: grund = "ohne Aufnahmezeit (Schatten unbekannt) - nicht im Ausgleich"
+        mass = {q: umriss_im_foto(g, rast, box, q) for q in qs}
+        if not any(mass.values()): continue                               # Foto deckt den Kopf nicht
+        E = (_spannweite(a[0], None if k is None else k[0]), _spannweite(a[1], None if k is None else k[1]), _spannweite(a[0], None), _spannweite(a[1], None))
+        je.append(dict(foto=nm, a=[round(a[0], 3), round(a[1], 3)], k=None if k is None else [round(k[0], 3), round(k[1], 3)], E=[round(E[0], 3), round(E[1], 3)],
+                       zeit_quelle=so.get("zeit_quelle"), mass={str(q): (None if m is None else [round(m[0], 3), round(m[1], 3)]) for q, m in mass.items()},
+                       **({"aus": grund} if grund else {})))
+        if grund: continue
+        key = next((kk for kk in grp if kk[0] == so.get("sitzung") and np.linalg.norm(np.asarray(kk[1]) - C) < STANDPUNKT_M), None) or (so.get("sitzung"), tuple(C))
+        grp.setdefault(key, []).append((mass, E))
+    G = list(grp.values())
+    if len(G) < 3: return dict(d=None, je_foto=je, grund=f"nur {len(G)} Standpunkte mit bekanntem Licht (< 3)")
+    Es = np.array([g_[0][1] for g_ in G]); sp_ = float(max(np.ptp(Es[:, 0]), np.ptp(Es[:, 1])))
+    if sp_ < UMRISS_E_SPANNE: return dict(d=None, je_foto=je, grund=f"Ausdehnungen (Blick/Sonne) zu aehnlich: Spanne {sp_:.2f} < {UMRISS_E_SPANNE}")
+    dq = {}
+    for q in qs:                                                          # je Schwelle zwei Lesarten: Umriss MIT Schlagschatten (E aus Blick + Sonne) oder OHNE
+        kand_ = []                                                        # (Schatten heller als q * Wand) - es gilt die mit dem kleineren Rest
+        for mit, (ie, iz) in (("mit Schatten", (0, 1)), ("ohne Schatten", (2, 3))):
+            Z = []
+            for L_ in G:
+                ms = [m[q] for m, E in L_ if m[q] is not None]
+                if ms: Z.append((float(np.median([x[0] for x in ms])), float(np.median([x[1] for x in ms])), L_[0][1][ie], L_[0][1][iz]))
+            if len(Z) >= 3 and max(np.ptp([z_[2] for z_ in Z]), np.ptp([z_[3] for z_ in Z])) >= UMRISS_E_SPANNE:
+                d_, se, rms, nw = _umriss_fit(Z)
+                if d_ is not None and nw >= 3: kand_.append((rms, d_, se, nw, mit))
+        if kand_: r_ = min(kand_); dq[q] = (r_[1], r_[2], r_[3], r_[4], r_[0])
+    best = umriss_plateau({q: v[0] for q, v in dq.items()}, qs, dmin)
+    tab = {str(q): [round(v[0], 3), round(v[1], 3), v[2], v[3], round(v[4], 3)] for q, v in dq.items()}
+    if len(best) < UMRISS_PLATEAU_N:
+        return dict(d=None, je_foto=je, schwellen=tab, grund=f"kein stabiles Plateau im Schwellenband (laengstes {len(best)} < {UMRISS_PLATEAU_N} Schwellen mit Spanne < Druckmass {dmin:.3f})")
+    ds = [dq[q][0] for q in best]; se = float(np.median([dq[q][1] for q in best]))
+    rest = {q: v[0] for q, v in dq.items() if q not in best}                # zweites, getrenntes Plateau mit anderem d = Schwelle entscheidet -> kein Wert
+    p2 = umriss_plateau(rest, [q for q in qs if q not in best], dmin)
+    if len(p2) >= UMRISS_PLATEAU_N and abs(float(np.median([dq[q][0] for q in p2])) - float(np.median(ds))) >= dmin:
+        return dict(d=None, je_foto=je, schwellen=tab, grund=f"zwei Plateaus im Schwellenband uneinig: q {best[0]}-{best[-1]} d {np.median(ds):+.3f} gegen q {p2[0]}-{p2[-1]} "
+                                                               f"d {np.median([dq[q][0] for q in p2]):+.3f} (>= Druckmass) - Schwelle entscheidet, kein Wert")
+    return dict(d=round(float(np.median(ds)), 3), streuung=round(max(se, 0.5 * float(np.ptp(ds))), 3), fotos=int(min(dq[q][2] for q in best)),
+                plateau=[best[0], best[-1]], lesart=sorted({dq[q][3] for q in best}), schwellen=tab, je_foto=je, grund="")
+
+
+def umriss_plateau(dq, qs, dmin):
+    """Laengste Folge aufeinanderfolgender Schwellen qs mit Messwert dq[q] und Spanne(d) < dmin (Druckmass) -> Liste der Schwellen."""
+    best = []
+    for i in range(len(qs)):
+        run = []
+        for q in qs[i:]:
+            if q not in dq or (run and np.ptp([dq[x] for x in run + [q]]) >= dmin): break
+            run.append(q)
+        if len(run) > len(best): best = run
+    return best
+
+
+def umriss_belegt(U, dmin):
+    """Umriss-Messung belegt einen Vorsprung: d - KOPF_VETO_SIGMA * Streuung >= Druckmass."""
+    return bool(U) and U.get("d") is not None and U["d"] - KOPF_VETO_SIGMA * U.get("streuung", 0.0) >= dmin
+
+
+def kopf_tiefe_entscheiden(p, U, dmin):
+    """Parallaxe p (ausladung_parallaxe) und Umriss U (kopf_umriss) -> dict(d, streuung, fotos, quelle, grund) bzw. dict(d=None, befund=...) bzw. None.
+    Einig (|Differenz| <= 2 sigma): Umriss (misst die Stirn direkt). Uneinig: Ursache 'Fleck wandert zu kurz' belegt, wenn die Parallaxe zwischen 0 und dem
+    Umriss liegt (dunkle Seitenflaeche: die Vorlagensuche folgt der Fleckmitte bzw. dem Inneren des Flecks, test_kopf_umriss.py Probe 5: 0,30 -> 0,05)
+    -> Umriss; sonst (Parallaxe negativ oder groesser) Befund, kein Bau."""
+    pu_ = p if p and p.get("d") is not None else None; uu = U if U and U.get("d") is not None else None
+    if pu_ is None and uu is None: return None
+    if uu is None: return dict(d=pu_["d"], streuung=pu_.get("streuung", 0.0), fotos=pu_.get("fotos", 0), quelle="parallaxe", grund="nur Parallaxe")
+    if pu_ is None: return dict(d=uu["d"], streuung=uu["streuung"], fotos=uu["fotos"], quelle="umriss", grund="nur Umriss (Parallaxe nicht messbar)")
+    sp, su = pu_.get("streuung", 0.0), uu["streuung"]
+    if abs(pu_["d"] - uu["d"]) <= 2 * float(np.hypot(sp, su)):
+        return dict(d=uu["d"], streuung=su, fotos=uu["fotos"], quelle="umriss", grund=f"Parallaxe {pu_['d']:+.3f} und Umriss {uu['d']:+.3f} einig")
+    if uu["d"] > 0 and -2 * sp <= pu_["d"] <= uu["d"]:
+        return dict(d=uu["d"], streuung=su, fotos=uu["fotos"], quelle="umriss",
+                    grund=f"Parallaxe {pu_['d']:+.3f} zwischen 0 und Umriss-Ausladung {uu['d']:+.3f}: Fleck wandert zu kurz (dunkle Seitenflaeche, Vorlagensuche folgt "
+                          f"der Fleckmitte, test_kopf_umriss Probe 5) - Umriss gilt")
+    return dict(d=None, befund=f"Tiefe uneinig: Parallaxe {pu_['d']:+.3f} +- {sp:.3f} gegen Umriss {uu['d']:+.3f} +- {su:.3f} (> 2 Streuungen, Ursache offen) - kein Bau")
 
 
 def vorlage_medoid(kand, tw, sw_):
@@ -756,7 +955,40 @@ def einzel_belegt(h, dmin):
     return p.get("fotos", 0) >= MIN_FOTOS and p.get("d") is not None and p["d"] - KOPF_VETO_SIGMA * p.get("streuung", 0.0) >= dmin
 
 
-def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None):
+def loecher_umriss_pruefen(H, R, dmin, messen_umriss):
+    """06.12.2026 (Sued-Konsolen: Parallaxe nicht messbar, jede Seite aus EIGENEN Fotos): jedes Loch OHNE Tiefenmessung (ausschluss tiefe_unbelegt) wird per
+    Umriss-Messung (kopf_umriss auf dem Wandbild-Kasten) geprueft. Haufen darin: Tiefe aus kopf_tiefe_entscheiden(Parallaxe, Umriss) - einig/Ursache belegt ->
+    Messwert (auch gegen ein frueheres Parallaxe-Veto), uneinig -> Befund + verworfen. Ohne Haufen: Umriss belegt (d - 2 sigma >= Druckmass) -> neuer Kopf im
+    Kasten (aus 'Umriss'); sonst bleibt das Loch (Eintrag mit Grund). Haufen mit anderem Verwurf (Fotos uneinig, Groesse) werden nicht wiederbelebt."""
+    for r_ in R:
+        f = r_[5].get("fenster") if len(r_) > 5 and isinstance(r_[5], dict) and r_[5].get("tiefe_unbelegt") else None
+        if not f: continue
+        box = (float(f["u0"]), float(f["u1"]), float(f["z0"]), float(f["z1"]))
+        drin = [h for h in H if f in fenster_im_weg(h, R) and (not h.get("verworfen") or str(h["verworfen"]).startswith("Parallaxe"))]
+        U = messen_umriss(box) or dict(d=None, grund="keine Einzelfotos")
+        uk = {k: U.get(k) for k in ("d", "streuung", "fotos", "plateau", "lesart", "grund")}
+        uk["zeit_je_foto"] = {j["foto"]: (j.get("zeit_quelle") or "") + (f" ({j['aus']})" if j.get("aus") else "") for j in U.get("je_foto") or []}
+        if drin:
+            for h in drin:
+                e = kopf_tiefe_entscheiden(h.get("parallaxe"), U, dmin); h["umriss"] = uk
+                if e and e.get("d") is not None:
+                    if h.get("parallaxe"): h["parallaxe_vorlage"] = h["parallaxe"]
+                    h["parallaxe"] = dict(d=e["d"], streuung=e["streuung"], fotos=e["fotos"], quelle=e["quelle"], grund=e["grund"]); h["tiefe_quelle"] = e["quelle"]
+                    if str(h.get("verworfen", "")).startswith("Parallaxe") and e["quelle"] == "umriss": h.pop("verworfen")
+                elif e and e.get("befund"): h["verworfen"] = e["befund"]
+            continue
+        if umriss_belegt(U, dmin):
+            H.append(dict(u0=box[0], u1=box[1], z0=box[2], z1=box[3], u=0.5 * (box[0] + box[1]), z=0.5 * (box[2] + box[3]), fotos=int(U["fotos"]),
+                          fotos_gesehen=int(U["fotos"]), punkte=0, w_med=float(U["d"]), aus="Parallaxe", tiefe_quelle="umriss", umriss=uk,
+                          parallaxe=dict(d=U["d"], streuung=U["streuung"], fotos=U["fotos"], quelle="umriss", grund="nur Umriss (kein Sweep-Haufen)")))
+        else:
+            H.append(dict(u0=box[0], u1=box[1], z0=box[2], z1=box[3], u=0.5 * (box[0] + box[1]), z=0.5 * (box[2] + box[3]), fotos=0, punkte=0, w_med=0.0, umriss=uk,
+                          verworfen=f"Loch ohne Tiefenmessung bleibt: Umriss " + (f"d {U['d']:+.3f} +- {U.get('streuung', 0):.3f} belegt keinen Vorsprung" if U.get("d") is not None
+                                                                                   else f"nicht messbar ({U.get('grund', '')})")))
+    return H
+
+
+def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None, messen_umriss=None):
     """Kompakte vorstehende Haufen -> Reihen (Liste dict(z0, z1, b, u [...], teilung, ausladung, fotos, aus)).
     messen(h) -> dict(d, streuung, fotos) oder None: Ausladung je Haufen aus der PARALLAXE der Einzelfotos (ausladung_parallaxe). 25.11.2026 (Kette 1122zd,
     Balkenkoepfe Sued u -3,0/+2,9 z 34,2-35,0: Form aus 16-20 Fotos, aber Sweep-Tiefe -0,2..+0,2 m verschmiert entlang der Sichtstrahlen -> nur einer kam ueber
@@ -789,19 +1021,21 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             if p and p["d"] >= thr and p["streuung"] <= 0.5 * p["d"]: H.append(dict(h, w_med=p["d"], aus="Parallaxe", parallaxe=p))
             elif p and p["d"] - p["streuung"] >= dmin: H.append(dict(h, w_med=p["d"], aus="Parallaxe unsicher", parallaxe=p))   # steht belegt vor (1 sigma), Mass unsicher
             elif p is None: H.append(dict(h, aus="nur Form"))           # Form aus >= 3 Fotos, Tiefe nicht messbar (Einzelfotos decken die Stelle nicht) - nur als Reihenpartner
+    if messen_umriss is not None: H = loecher_umriss_pruefen(H, R, dmin, messen_umriss)   # 06.12.2026: Loch ohne Tiefenmessung -> eigene Umriss-Messung je Seite
     for h in H:                                                           # VORSPRUNG SCHLAEGT LOCH (05.12.2026, Fleck auto12051442#1: dunkle vorstehende Konsolen als
         fe = [] if h.get("verworfen") else fenster_im_weg(h, R)           # 'Fenster' mit Tiefe ANNAHME erkannt, deren Rechteck loeschte die echten Koepfe)
         if not fe: continue
         if einzel_belegt(h, dmin):
             p = h["parallaxe"]
-            h["fenster_widerlegt"] = [dict(f, grund=f"Balkenkopf u {h['u']:.2f} z {h['z0']:.2f}-{h['z1']:.2f} steht vor: Parallaxe d {p['d']:+.3f} +- {p.get('streuung', 0.0):.3f} "
+            h["fenster_widerlegt"] = [dict(f, grund=f"Balkenkopf u {h['u']:.2f} z {h['z0']:.2f}-{h['z1']:.2f} steht vor: {h.get('tiefe_quelle', 'parallaxe').capitalize()} d {p['d']:+.3f} +- {p.get('streuung', 0.0):.3f} "
                                                    f"aus {p['fotos']} Fotos (- {KOPF_VETO_SIGMA:.0f} Streuung >= Druckmass {dmin:.3f}); Loch hatte nur ANGENOMMENE Tiefe") for f in fe]
             if len(fe) == 1:                                              # 06.12.2026: UMRISS aus dem Wandbild (der widerlegte 'Loch'-Kasten = dunkle Stirnflaeche des Kopfes,
                 f = fe[0]                                                 # f00 u -2,89..-2,57 z 34,30-34,81, Einzelfotos 34,30-34,80) statt Sweep-Haufen (34,2-35,3, Sichtstrahl-Schmiere)
                 h["haufen_box"] = [round(h[k], 3) for k in ("u0", "u1", "z0", "z1")]
                 h.update(u0=float(f["u0"]), u1=float(f["u1"]), z0=float(f["z0"]), z1=float(f["z1"]), u=0.5 * (f["u0"] + f["u1"]), z=0.5 * (f["z0"] + f["z1"]),
                          umriss_aus="Wandbild-Zone (fenster_auto, dunkle Stirnflaeche) - Sweep-Haufen nur Lage")
-            h["w_sweep"] = h["w_med"]; h["w_med"] = float(p["d"]); h["aus"] = "Parallaxe"   # Tiefe = die Parallaxe, die das Loch widerlegt (nicht der Sweep-Median)
+            h["w_sweep"] = h["w_med"]; h["w_med"] = float(p["d"]); h["aus"] = "Parallaxe"; h.setdefault("tiefe_quelle", "parallaxe")   # Tiefe = die Messung, die das Loch widerlegt
+            h["haufen_box"] = h.get("haufen_box") or [round(h[k], 3) for k in ("u0", "u1", "z0", "z1")]
         else:
             h["verworfen"] = (f"Haufen im Loch ohne Tiefenmessung (Fenster u {fe[0]['u0']:.2f}..{fe[0]['u1']:.2f} z {fe[0]['z0']:.2f}-{fe[0]['z1']:.2f}) und ohne "
                               f"Mehrfoto-Parallaxe-Beleg - weder Kopf noch Widerlegung des Lochs")
@@ -852,7 +1086,7 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
                                b=round(float(np.median([x["u1"] - x["u0"] for x in r])), 2), z0=round(float(np.median([x["z0"] for x in r])), 2),
                                z1=round(float(np.median([x["z1"] for x in r])), 2), ausladung=round(float(np.median([x["w_med"] for x in r])), 3),
                                ausladung_aus=("Sweep-Median der Haufen (Kantenpunkte aus >= 3 Fotos)" if all(x.get("aus", "Sweep") == "Sweep" for x in r) else
-                                              "Median je Kopf: " + ", ".join(f"u {x['u']:.2f} {x.get('aus', 'Sweep')} {x['w_med']:.2f}" for x in r) + " (Parallaxe = Versatz in den Einzelfotos gegen die Blickrichtung)"),
+                                              "Median je Kopf: " + ", ".join(f"u {x['u']:.2f} {(x.get('tiefe_quelle') or x.get('aus', 'Sweep')).capitalize()} {x['w_med']:.2f}" for x in r) + " (Parallaxe = Versatz in den Einzelfotos gegen die Blickrichtung; Umriss = Kopf + Seitenflaeche + Schlagschatten je Foto)"),
                                fotos=min(x["fotos"] for x in r), fotos_gesehen=int(min(r, key=lambda x: x["fotos"]).get("fotos_gesehen") or min(x["fotos"] for x in r)),
                                haufen=r))   # fotos_gesehen gehoert zum Kopf mit den wenigsten Fotos (Paar n_fotos/fotos_gesehen fuer gestalt_quelle.gueltig)
             if any(x.get("annahme") for x in r): reihen[-1]["ausladung_aus"] += "; " + "; ".join(x["annahme"] for x in r if x.get("annahme"))
@@ -1102,7 +1336,24 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
             if p and p.get("bezug") == "wandring": p["d_ortho"] = p["d"]; NCC_LOG.append((p["ncc_schwelle"], p["ncc_annahme"]))   # 06.12.: schon gegen die sichtbare Wand um den Kopf
             elif p: p["d_ortho"] = p["d"]; p["d"] = round(p["d"] + s_ - ebene_w(e, h["u"], h["z"]), 3); NCC_LOG.append((p["ncc_schwelle"], p["ncc_annahme"]))   # ab der Wand statt ab der Ortho-Flaeche
             return p
-    koepfe, H = balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen)
+        sonne_ = None
+        def messen_umriss(box):                                          # 06.12.2026: Umriss + Seitenflaeche + Schlagschatten je Foto (nur Fotos DIESER Wand)
+            nonlocal sonne_
+            if not voll:
+                for nm in nam_:
+                    g_ = cv2.imread(os.path.join(ed, nm + ".png"), cv2.IMREAD_GRAYSCALE) if nm in Ck else None
+                    if g_ is not None: voll.append((nm, g_, Ck[nm]))
+            if sonne_ is None: sonne_ = sonne_je_foto(objekt, [n for n, _, _ in voll], fotos_dir)
+            s_ = flaeche_s(rel_, rast_k, box[0], box[1], 0.5 * (box[2] + box[3]), vs_)
+            U = kopf_umriss(voll, rast_k, F, s_, box, sonne_, dmin)
+            print(f"{fid}: Umriss-Messung Kasten u {box[0]:.2f}..{box[1]:.2f} z {box[2]:.2f}-{box[3]:.2f}: " + (f"d {U['d']:+.3f} +- {U['streuung']:.3f} aus {U['fotos']} "
+                  f"Standpunkten, Plateau q {U['plateau']} ({', '.join(U.get('lesart') or [])})" if U.get("d") is not None else f"kein Wert - {U.get('grund')}"), flush=True)
+            for j in U.get("je_foto") or []:
+                print(f"    {j['foto'][-28:]:28s} a {j['a']} k {j['k']} E {j['E']} {j.get('zeit_quelle') or ''} " + (j.get("aus") or "") + " mass(q 0,45/0,65/0,85) "
+                      + " ".join(str(j["mass"].get(str(q))) for q in (0.45, 0.65, 0.85)), flush=True)
+            return U
+    else: messen_umriss = None
+    koepfe, H = balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen, messen_umriss)
     kopf_h = [h for r in koepfe for h in r["haufen"]]                    # kurze 'Baender' auf einem Kopf = dessen Ober-/Unterkante (Test 24.11.), kein eigenes Bauteil
     bauteile = [B for B in bauteile if B["typ"] == "gesims" or not any(B["u0"] < h["u1"] and h["u0"] < B["u1"] and B["z0"] - 0.1 <= h["z1"] and h["z0"] <= B["z1"] + 0.1 for h in kopf_h)]
     for r in koepfe:
