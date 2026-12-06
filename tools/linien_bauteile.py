@@ -53,6 +53,7 @@ import sys, os, json, glob, argparse, time
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+import gestalt_quelle as GQ   # gueltig(): Mehrheit der sehenden Fotos (06.12.2026, Balkenkopf-Haufen)
 try: import bild_cache; bild_cache.installieren()   # 05.12.2026 LZ1: grosse Orthos nur einmal entkodieren (RCPARK_BILD_CACHE_MB=0 = aus)
 except Exception as _e: print(f'WARNUNG bild_cache nicht installiert ({type(_e).__name__}: {str(_e)[:80]}) - Bilder werden jedes Mal neu gelesen', flush=True)
 
@@ -453,6 +454,8 @@ KAPPA_GEGEN_SWEEP = 3.0  # kappa-Ausladung hoechstens so viele Sweep-IQR derselb
 STUFE_UNTER = (0.2, 0.6) # Streifen unter der Unterseite eines Einzelkanten-Bandes (m): dort muss die Wand zurueckspringen (30.11.: echte Baender 0,0-0,05 m, Phantom Sued z 2,34 0,18-0,22 m)
 STUFE_ANTEIL = 1.0       # Sweep-Median im Streifen >= so viel x Ausladung -> Wandstufe (Sockel/Bossenfeld), kein Band (30.11., Blindpruefung Befund 10)
 KOPF_VETO_SIGMA = 2.0    # Kopf aus dem Sweep, dessen Parallaxe (>= MIN_FOTOS Fotos) mit d + 2 Streuung unter dem Druckmindestmass liegt = steht nicht vor (30.11., Befund 12: d -0,049 +- 0,003, 33 Fotos)
+SICHT_RING_M = 0.6      # 06.12.2026: Umkreis um einen Kopf-Haufen (m), in dem ein Referenzfoto mit >= 3 Sweep-Punkten (beliebige Tiefe) die Stelle SIEHT. ANNAHME: gut eine
+                        # Kopfbreite (KOPF_MAX_B) Rand - gemessen f01 1206: echte Koepfe 19/24, 19/28, Phantome 3/24, 4/19 (Fleck auto12051636#2); Test tools/test_kopf_fotomehrheit.py
 SUCH_KLEIN = 0.25       # Parallaxe: zweiter Versuch mit kleinerem Suchfenster, wenn am Bildrand/neben Verdeckung < MIN_FOTOS Fotos das grosse Fenster decken (30.11. Befund 12: Kopf f03 u -1,7 neben dem Treppenturm)
 
 
@@ -587,7 +590,12 @@ def _haufen(u, z, w, ref, m, zone, R, linien_z, g=0.2, kern=False):
         if ub - ua > KOPF_MAX_B or zb - za > KOPF_MAX_H or nf < MIN_FOTOS or mm.sum() < 15: continue
         zc = 0.5 * (za + zb)
         if in_zone(ua, ub, zc, R, koepfe=True) or any(abs(zc - lz) <= 0.5 * (zb - za) + 0.1 for lz in linien_z): continue
-        H.append(dict(u0=ua, u1=ub, z0=za, z1=zb, u=0.5 * (ua + ub), z=zc, fotos=nf, punkte=int(mm.sum()), w_med=float(np.median(wm[mm])), aus="Sweep"))
+        g_ = SICHT_RING_M; ns = fotos_belegt(ref[(u >= ua - g_) & (u < ub + g_) & (z >= za - g_) & (z < zb + g_)])   # Fotos, die die Stelle SEHEN (alle Tiefen)
+        h = dict(u0=ua, u1=ub, z0=za, z1=zb, u=0.5 * (ua + ub), z=zc, fotos=nf, fotos_gesehen=max(ns, nf), punkte=int(mm.sum()), w_med=float(np.median(wm[mm])), aus="Sweep")
+        if not GQ.gueltig(GQ.messung("linien_bauteile", n_fotos=nf, fotos_gesehen=h["fotos_gesehen"]))[0]:   # 06.12.2026 Fleck auto12051636#2: Sweep-MINDERHEIT
+            h["verworfen"] = (f"Fotos uneinig: Kantenhaufen nur in {nf} von {h['fotos_gesehen']} Referenzfotos, die die Stelle sehen (< Mehrheit "
+                              f"{GQ.MEHRHEIT_SEHEND:.0%}, gestalt_quelle.gueltig) - Sichtstrahl-Schmiere/Randhaufen, kein Bauteil")
+        H.append(h)
     return H
 
 
@@ -621,11 +629,13 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
     thr = 2 * dmin; basis = (u > zone[0] + RAND_M) & (u < zone[1] - RAND_M) & (z > max(zmin, KOPF_Z_MIN)) & (z < zmax)      # unter KOPF_Z_MIN: Strassenmobiliar/Personen vor der Wand
     H = []; kand = []; alle = basis & (np.abs(w) <= MAX_AUSLADUNG)
     for h in _haufen(u, z, w, ref, basis & (w > thr), zone, R, linien_z):
+        if h.get("verworfen"): H.append(h); continue                     # Fotos uneinig (Minderheit der sehenden Fotos) - mit Grund in die Verwurfsliste
         ib = alle & (u >= h["u0"]) & (u < h["u1"]) & (z >= h["z0"]) & (z < h["z1"])
         h["w_auswahl"] = h["w_med"]; h["w_med"] = float(np.median(w[ib]))    # NICHT zirkulaer (25.11.): Median ALLER Punkte im Haufen, nicht nur der ueber der Schwelle
         (H if h["w_med"] >= thr else kand).append(h)                     # (Sweep-Schmiere +-0,15 m gab sonst jedem flachen Fleck ~0,2 m Ausladung)
     if messen is not None:
         for h in H:
+            if h.get("verworfen"): continue                              # Minderheits-Haufen: keine Parallaxe-Messung noetig
             p = messen(h)
             if p: h["parallaxe"] = p
             if p and p.get("fotos", 0) >= MIN_FOTOS and p["d"] + KOPF_VETO_SIGMA * p["streuung"] < dmin:      # 30.11.2026 Befund 12 (West z 4,3: zwei Wuerfel, Foto ein Stein):
@@ -637,6 +647,7 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
 
         for h in kand + _haufen(u, z, w, ref, alle, zone, R, linien_z, kern=True):
             if any(h["u0"] < x["u1"] and x["u0"] < h["u1"] and h["z0"] < x["z1"] and x["z0"] < h["z1"] for x in H): continue
+            if h.get("verworfen"): H.append(h); continue                 # Fotos uneinig (s. _haufen)
             ring = basis & (u >= h["u0"] - 0.4) & (u < h["u1"] + 0.4) & (z >= h["z0"] - 0.4) & (z < h["z1"] + 0.4) & ~((u >= h["u0"]) & (u < h["u1"]) & (z >= h["z0"]) & (z < h["z1"]))
             if ring.sum() > h["punkte"]: continue                       # nicht freistehend (Quaderfeld, Fugennetz, Zifferring)
             p = messen(h)
@@ -664,11 +675,13 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
             y = vb[-1]
             if x["u0"] - y["u1"] <= min(x["u1"] - x["u0"], y["u1"] - y["u0"]) + 1e-6:
                 vb[-1] = dict(y, u0=y["u0"], u1=max(y["u1"], x["u1"]), z0=min(y["z0"], x["z0"]), z1=max(y["z1"], x["z1"]), fotos=max(y["fotos"], x["fotos"]),
-                              punkte=y["punkte"] + x["punkte"], w_med=0.5 * (y["w_med"] + x["w_med"])); vb[-1]["u"] = 0.5 * (vb[-1]["u0"] + vb[-1]["u1"])
+                              fotos_gesehen=max(y.get("fotos_gesehen", 0), x.get("fotos_gesehen", 0)), punkte=y["punkte"] + x["punkte"], w_med=0.5 * (y["w_med"] + x["w_med"])); vb[-1]["u"] = 0.5 * (vb[-1]["u0"] + vb[-1]["u1"])
                 if x.get("fenster_widerlegt"): vb[-1]["fenster_widerlegt"] = list(y.get("fenster_widerlegt") or []) + list(x["fenster_widerlegt"])
             else: vb.append(x)
         b_med = float(np.median([x["u1"] - x["u0"] for x in vb]))
         r = [x for x in vb if 0.5 <= (x["u1"] - x["u0"]) / b_med <= 2.0 and x["u1"] - x["u0"] <= KOPF_MAX_B]
+        for x in vb:                                                      # 06.12.2026 nie still: Groessen-Ausreisser der Reihe mit Grund
+            if not any(x is y for y in r): x["verworfen"] = f"Groesse {x['u1'] - x['u0']:.2f} m passt nicht zur Reihe (Median {b_med:.2f} m, 0,5..2 x)"; verw_einzel.append(x)
         gem = [x["w_med"] for x in r if x.get("aus", "Sweep") in ("Sweep", "Parallaxe")]
         uns = [x["w_med"] for x in r if x.get("aus") == "Parallaxe unsicher"]
         wert, herk = (float(np.median(gem)), "den gemessenen Koepfen") if gem else ((float(np.median(uns)), "den unsicher gemessenen Koepfen") if uns else (None, ""))
@@ -678,19 +691,29 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None)
                        else f"Form aus {x['fotos']} Fotos, Tiefe in den Einzelfotos nicht messbar")
                 x["annahme"] = f"ANNAHME Ausladung {wert:.2f} von {herk} der Reihe ({eig})"; x["w_med"] = wert
             elif x.get("aus") == "Parallaxe unsicher": x["annahme"] = f"ANNAHME Ausladung {x['w_med']:.2f} = eigene Parallaxe +- {x['parallaxe']['streuung']:.2f} aus {x['parallaxe']['fotos']} Fotos (unsicher)"
+        for x in r:
+            if x.get("aus") == "nur Form" and wert is None: x["verworfen"] = "nur Form (Tiefe nicht messbar) und kein gemessener Reihenpartner - Ausladung unbelegt"; verw_einzel.append(x)
         r = [x for x in r if x.get("aus") != "nur Form" or wert is not None]
         if len(r) == 1 and einzel_veto_ortho(r[0], dmin):           # 05.12.2026 (1204j f03 u 6,0 z 8,0): steht vor der Fotoflaeche nicht vor
             r[0]["verworfen"] = einzel_veto_ortho(r[0], dmin); verw_einzel.append(r[0]); continue
         if len(r) == 1 and einzel_belegt(r[0], dmin):                # 30.11.2026 Befund 12 (West z 4,3: ein echter Stein): EINZELNER Kopf nur mit Mehrfoto-Parallaxe
             x = r[0]; x["w_med"] = x["parallaxe"]["d"]; x["aus"] = "Parallaxe"   # (Lage aus dem Haufen, Ausladung = Parallaxe, nicht der Sweep-Median)
-        if len(r) >= 2 or (len(r) == 1 and r[0].get("aus") == "Parallaxe" and einzel_belegt(r[0], dmin)):
+        if not (len(r) >= 2 or (len(r) == 1 and r[0].get("aus") == "Parallaxe" and einzel_belegt(r[0], dmin))):   # 06.12.2026 nie still (Fleck auto12051636#2:
+            for x in r:                                                   # Kopf u -3,05 verschwand ohne Eintrag in linien_auto.json verworfen)
+                p_ = x.get("parallaxe") or {}
+                x["verworfen"] = ("Einzelkopf ohne Reihenpartner und ohne sichere Mehrfoto-Parallaxe (" + (f"d {p_['d']:+.3f} +- {p_.get('streuung', 0.0):.3f} aus {p_.get('fotos')} Fotos, "
+                                  f"- {KOPF_VETO_SIGMA:.0f} Streuung < Druckmass {dmin:.3f}" if p_.get("d") is not None else "Parallaxe nicht messbar") + ")")
+                verw_einzel.append(x)
+            continue
+        if True:
             r.sort(key=lambda x: x["u"]); us = [round(x["u"], 2) for x in r]
             reihen.append(dict(typ="balkenkopf_reihe", n=len(r), u=us, teilung=[round(b - a, 2) for a, b in zip(us, us[1:])],
                                b=round(float(np.median([x["u1"] - x["u0"] for x in r])), 2), z0=round(float(np.median([x["z0"] for x in r])), 2),
                                z1=round(float(np.median([x["z1"] for x in r])), 2), ausladung=round(float(np.median([x["w_med"] for x in r])), 3),
                                ausladung_aus=("Sweep-Median der Haufen (Kantenpunkte aus >= 3 Fotos)" if all(x.get("aus", "Sweep") == "Sweep" for x in r) else
                                               "Median je Kopf: " + ", ".join(f"u {x['u']:.2f} {x.get('aus', 'Sweep')} {x['w_med']:.2f}" for x in r) + " (Parallaxe = Versatz in den Einzelfotos gegen die Blickrichtung)"),
-                               fotos=min(x["fotos"] for x in r), haufen=r))
+                               fotos=min(x["fotos"] for x in r), fotos_gesehen=int(min(r, key=lambda x: x["fotos"]).get("fotos_gesehen") or min(x["fotos"] for x in r)),
+                               haufen=r))   # fotos_gesehen gehoert zum Kopf mit den wenigsten Fotos (Paar n_fotos/fotos_gesehen fuer gestalt_quelle.gueltig)
             if any(x.get("annahme") for x in r): reihen[-1]["ausladung_aus"] += "; " + "; ".join(x["annahme"] for x in r if x.get("annahme"))
     alle_r = reihen; reihen = einzel_stapel_verwerfen(reihen); vor_ = list(H)
     for x in [x for r in alle_r for x in r["haufen"]] + verw_einzel:          # zusammengelegte Haufen (neue dicts) mit Grund auch in die Verwurfsliste
