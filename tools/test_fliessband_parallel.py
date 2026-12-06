@@ -56,7 +56,7 @@ def main():
     import shutil as _sh
     if not _sh.which("strace"): print("strace fehlt - Teile C-F uebersprungen"); return 1 if FEHLER else 0
     import pfade, test_fliessband as TF, test_planer_schalter as TPS, lauf_bitgleich as LB
-    basis = pfade.temp_ordner("test_fliessband_parallel_"); snaps = os.path.join(basis, "snaps"); os.makedirs(snaps)
+    basis = pfade.temp_ordner("test_fliessband_parallel_"); snaps = os.path.join(basis, "snaps"); os.makedirs(snaps); FB.ABDRUCK_WURZEL = os.path.join(basis, "abdruck")   # gelernte Lesemengen nur im Testordner
     FB._fluechtig = lambda: ("/proc", "/sys", "/dev", "/usr", "/lib", "/etc", "/run")
     FB.ordner = lambda name: tempfile.mkdtemp(prefix=f"snap_{name}_", dir=snaps)
     alt_env = dict(os.environ)
