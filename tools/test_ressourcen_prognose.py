@@ -21,7 +21,8 @@ def test(name):
     return deko
 
 
-S = tempfile.mkdtemp(prefix="test_rprog_", dir=os.environ.get("TMPDIR") or ("/media/oem/scan/tmp" if os.path.isdir("/media/oem/scan/tmp") else None))   # nie Root
+import pfade as _PF
+S = _PF.temp_ordner(prefix="test_rprog_")   # Datenplatte, nie Root; entfernt bei Prozessende
 REG = os.path.join(S, "stufen_bedarf.json")
 json.dump(dict(quelle="test", hinweis="Proben ~10 s", stufen=dict(
     kanten=dict(ram_mb=1751, vram_mb=803, laeufe=2, belege=["a.jsonl 11-29 12:23 VRAM 385 RAM 1238 (3 Proben)", "b.jsonl 11-29 03:34 VRAM 803 RAM 1751 (2 Proben)"]),
