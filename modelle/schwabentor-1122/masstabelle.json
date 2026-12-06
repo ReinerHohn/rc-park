@@ -127,6 +127,6 @@
    "wer": "maschinell (Bestand-Tor 1201a)",
    "text": "Gesims Nord f00 Hoehe 0,92 -> 0,28 m: Bestand-Gesims z 26,89..27,81 war von f01 (Sued) uebertragen (ANNAHME, linien_auto 'uebertragen': 'f01'). Foto 113015 (frontal): EIN schmales Band unter der Uhr, foto_mass M-eigen__IMG_20261106_113015-001 Hoehe 0,24 +-0,05 m; darunter glatter Putz bis z 26,5 (M-...-002). Kette 1201a 0,28 m aus 43 Fotos = richtig",
    "naechster_schritt": "Bestandseintrag Gesims f00 z 26,89 (0,92 m) mit Nutzerfreigabe durch gemessenes Band ersetzen; kein Lockern"
-  }
- ]
+  },
+    {"datum": "2026-12-05", "wer": "Nutzer (Sichtbeobachtung, Testauftrag)", "text": "Turmuhr (Nord/Ost, Ziffernring): Ziffernring ist vertieft bzw. verbeult, im Modell flache blaue Scheibe mit Ziffern. Foto zeigt vertieften Ring mit erhabenen Ziffern. Finder meldet dazu nichts.", "naechster_schritt": "Testauftrag: (1) Finder an Uhrpixeln pruefen: Flecken? Stoerer-Klasse des Segmentierers an den Ziffernpixeln? (2) Ursache als Luecke im Finder benennen (Schwelle, Kanten oder Klasse), generisch beheben mit Test; keine Sonderregel fuer die Uhr. (3) Erst danach uhr_variante neu bewerten lassen."}]
 }

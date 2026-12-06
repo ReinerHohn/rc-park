@@ -62,7 +62,7 @@ def main():
     if not _sh.which("strace"): print("strace fehlt - Teil B uebersprungen (Fliessband waere aus)"); return 1 if FEHLER else 0
     # B BITGLEICH linear vs Fliessband (Standard)
     import pfade
-    basis = pfade.temp_ordner("test_planer_schalter_")
+    basis = pfade.temp_ordner("test_planer_schalter_"); FB.ABDRUCK_WURZEL = os.path.join(basis, "abdruck")   # gelernte Lesemengen nur im Testordner
     FB._fluechtig = lambda: ("/proc", "/sys", "/dev", "/usr", "/lib", "/etc", "/run")
     FB.ordner = lambda name: tempfile.mkdtemp(prefix=f"snap_{name}_", dir=os.path.join(basis, "snaps"))
     os.makedirs(os.path.join(basis, "snaps"))

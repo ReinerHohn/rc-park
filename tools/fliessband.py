@@ -27,6 +27,8 @@ ABLAUF je Tor:
   beenden()   im Abschluss der Kette: nicht eingesammelte Nebenprozesse abwarten und VERWERFEN (linear haette das Tor gar nicht gerechnet).
 Bericht: Notizen 'parallel_fliessband_<tor>' (lauf_bitgleich ignoriert parallel_*). ANNAHME: Aenderungen unter tools/ und .git waehrend des Laufs zaehlen
 nicht als 'veraltet' (Code-Stand, kein Kettendatum); fluechtige Ordner (Temp, GPU-Warteschlange) ebenso.
+06.12.2026 Frische (Befund Doppelrechnung): mtime ist nur Ausloeser; harmlos = Ordner nur gestatet und weiter Ordner, oder gleicher Inhalt wie direkt vor dem Start
+(Abdruck der im Vorlauf gelernten Lesemenge, RCPARK_FLIESSBAND_ABDRUCK); Pfade ueber datei_spur.kanonisch (Symlink-Schreibweisen vereint).
 Test: tools/test_fliessband.py. Nur Standardbibliothek.
 """
 import os, io, sys, json, time, shutil, hashlib, tempfile, threading
@@ -39,6 +41,10 @@ PLANER = "RCPARK_PLANER"       # 01.12.2026 Hauptschalter Ablaufplaner (Standard
 VRAM_GRENZE_MB = 6500          # Spec planer.md / CLAUDE.md: VRAM-Summe <= 6500 MiB je Kettenbuchung (7000 Rechnergrenze - 500 Reserve)
 TEXT_ENDUNGEN = (".json", ".jsonl", ".md", ".txt", ".csv", ".html")
 _LAUFEND = {}                  # name -> Paket (gestartet, noch nicht eingesammelt)
+ABDRUCK = "RCPARK_FLIESSBAND_ABDRUCK"   # 06.12.2026 Ordner der gelernten Lesemengen je Tor (Standard <rc-park_tmp>/fliessband_abdruck)
+ABDRUCK_WURZEL = None          # Tests setzen den Ordner hier (Vorrang vor dem Standard, nach der Variable), damit nie die echte Lesemenge ueberschrieben wird
+ABDRUCK_MAX_B = 64 << 20       # je Datei hoechstens 64 MiB hashen (groessere: kein Abdruck -> mtime-Regel wie bisher, also verwerfen)
+ABDRUCK_SUMME_B = 512 << 20    # je Start hoechstens 512 MiB hashen, juengste Dateien zuerst (ANNAHME: umgeschrieben werden Dateien dieses Kettenlaufs, keine alten Rohdaten)
 
 
 
@@ -154,6 +160,43 @@ def _sha(p):
     return h.hexdigest()
 
 
+def _abdruck_datei(name, env=None):
+    env = os.environ if env is None else env
+    d = env.get(ABDRUCK) or ABDRUCK_WURZEL
+    if not d:
+        import pfade; d = os.path.join(pfade.CACHE_WURZEL_STD, "fliessband_abdruck")
+    return os.path.join(d, f"{name}.json")
+
+
+def _merkmal(p, art):
+    """Was der Nebenprozess von p sehen konnte: gelesene/gestatete Datei -> sha1 des Inhalts, gelisteter Ordner -> sha1 der Namen; sonst None (kein Abdruck)."""
+    try:
+        if art == "gelistet":
+            return "ls:" + hashlib.sha1("\0".join(sorted(os.listdir(p))).encode("utf-8", "surrogateescape")).hexdigest() if os.path.isdir(p) else None
+        if os.path.isfile(p) and os.path.getsize(p) <= ABDRUCK_MAX_B: return "sha1:" + _sha(p)
+    except OSError: pass
+    return None
+
+
+def abdruck_nehmen(datei):
+    """06.12.2026: Inhalts-Abdruck der Lesemenge, die dieses Tor im VORLAUF gelesen hat (gelernt in veraltet()), unmittelbar bevor der Nebenprozess startet.
+    -> {"<art>\t<pfad>": merkmal}. Ohne gelernte Lesemenge leer (dann gilt fuer geaenderte Pfade die alte mtime-Regel = verwerfen)."""
+    try: L = json.load(open(datei))
+    except (OSError, ValueError): return {}
+    K = []
+    for art in ("eingaben", "nur_stat", "gelistet"):
+        for p in L.get(art, []):
+            try: st = os.stat(p)
+            except OSError: continue
+            K.append((-st.st_mtime, art, p, st.st_size if art != "gelistet" else 0))
+    A, summe = {}, 0
+    for _, art, p, gr in sorted(K):
+        if gr > ABDRUCK_MAX_B or summe + gr > ABDRUCK_SUMME_B: continue
+        m = _merkmal(p, art)
+        if m: A[f"{art}\t{p}"] = m; summe += gr
+    return A
+
+
 def _dateien(p):
     if os.path.isfile(p): return [p]
     out = []
@@ -163,7 +206,9 @@ def _dateien(p):
 
 
 class Paket:
-    def __init__(s, name): s.name = name; s.faden = None; s.res = None; s.fehler = None; s.gewartet = []; s.ende_t = None
+    def __init__(s, name):
+        s.name = name; s.faden = None; s.res = None; s.fehler = None; s.gewartet = []; s.ende_t = None
+        s.abdruck = {}; s.abdruck_datei = None; s.harmlos = []          # 06.12.2026 Inhalts-Abdruck (nur starten() lernt; vorziehen.py ohne Abdruck = mtime-Regel)
 
 
 def ordner(name):
@@ -205,6 +250,7 @@ def starten(B, name, cmd, log, lauf, notiz, sd, ein=(), aus=(), ok=(0,), timeout
     P.quellen = [e for e, _ in P.ein] + [e for e, _ in P.aus if os.path.isfile(e) or not os.path.exists(e)]
     P.schluessel = SC.frische_schluessel(ein=P.quellen)
     P.vorher = {f: _sha(f) for _, k in P.aus for f in _dateien(k) if os.path.exists(k)}
+    P.abdruck_datei = _abdruck_datei(name, env); P.abdruck = {}; P.harmlos = []
     P.roh = os.path.join(sd, "spur_roh.txt"); P.teil = f"{log}.{name}.fliessband.teil"
     if os.path.exists(P.teil): os.remove(P.teil)
     P.Bt = dict(schritte=[], _pfad=P.teil + ".bericht.json"); P.buf = io.StringIO()
@@ -213,6 +259,8 @@ def starten(B, name, cmd, log, lauf, notiz, sd, ein=(), aus=(), ok=(0,), timeout
 
     def faden():
         W.lokal.buf = P.buf
+        try: P.abdruck = abdruck_nehmen(P.abdruck_datei)                # vor dem Start des Nebenprozesses: Inhalt, den er gleich liest (Hauptfaden wartet nicht)
+        except Exception as e: print(f"    FLIESSBAND {name}: HINWEIS Abdruck nicht genommen ({type(e).__name__}: {e}) - mtime-Regel", flush=True)
         try: P.res = lauf(P.Bt, name, c_, P.teil, ok=P.ok, timeout=timeout)
         except SystemExit as e: P.fehler = f"SystemExit {e.code}"
         except Exception as e: P.fehler = f"{type(e).__name__}: {e}"[:300]
@@ -249,19 +297,34 @@ def veraltet(P, jetzt=None):
     if SC.frische_schluessel(ein=P.quellen) != P.schluessel: G.append("Schnappschuss-Quelle geaendert (frische_schluessel)")
     if not os.path.exists(P.roh) or os.path.getsize(P.roh) == 0:        # 04.12.2026 KET81: strace lief nicht (Rueckfall ohne Spur) -> keine Frische-Pruefung moeglich
         return G + ["Lesemenge leer (strace lief nicht, z. B. SPUR-RUECKFALL) - ohne Frische-Pruefung nie uebernehmen"]
-    try: Z = DS.zusammenfassen(DS.lesen(P.roh))
+    try: Z = DS.zusammenfassen(DS.kanonisch(DS.lesen(P.roh)))           # 06.12.2026: Symlink-Schreibweisen vereinen (eigene Ausgabe sonst 'fremde Eingabe')
     except Exception as e: return G + [f"Lesemenge nicht lesbar ({type(e).__name__}: {e})"[:200]]
     F = _fluechtig() + (P.sd.rstrip("/"),); eigen = set(Z.get("ausgaben", [])) | set(Z.get("geloescht", []))
     eigen_ordner = set()                                                 # Ordner ueber eigenen Ausgaben (z. B. <daten>/konvergenz/<lauf>): ihre mtime aendert der Nebenprozess selbst
     for p in eigen:
         d = os.path.dirname(p)
         while d and d != "/" and d not in eigen_ordner: eigen_ordner.add(d); d = os.path.dirname(d)
+    # 06.12.2026 (Befund Doppelrechnung: endmodell_tor/konvergenz in JEDEM Lauf verworfen, 'nur_stat .../audit' bzw. 'eingaben .../formsitz.json'):
+    # mtime ist nur der Ausloeser. Harmlos ist eine Aenderung, die der Nebenprozess nicht sehen konnte: (a) Ordner nur gestatet (exists/isdir) und weiter ein
+    # Ordner - neue Dateien darin aendern nur seine mtime; (b) gleicher Inhalt wie unmittelbar vor dem Start (Abdruck: Datei sha1, gelisteter Ordner Namen).
+    # ANNAHME: Inhalt zwischendurch A->B->A ohne Spur bleibt unentdeckt; ein Werkzeug, das die mtime einer nur gestateten Datei auswertet, bleibt durch (b) gedeckt.
+    lern = {}; P.harmlos = []
     for art in ("eingaben", "nur_stat", "gelistet"):
         for p in Z.get(art, []):
             if p in eigen or _ist_fluechtig(p, F) or (p in eigen_ordner and os.path.isdir(p)): continue
+            lern.setdefault(art, []).append(p)
             try: m = os.path.getmtime(p)
             except OSError: G.append(f"{art} {p} nach dem Start geloescht"); continue
-            if m >= P.t0: G.append(f"{art} {p} nach dem Start geaendert")
+            if m < P.t0: continue
+            alt = P.abdruck.get(f"{art}\t{p}")
+            if art == "nur_stat" and os.path.isdir(p) and not (alt or "").startswith("sha1:"):
+                P.harmlos.append(f"{p} (Ordner nur gestatet)"); continue
+            if alt and alt == _merkmal(p, art): P.harmlos.append(f"{p} (Inhalt gleich)"); continue
+            G.append(f"{art} {p} nach dem Start geaendert" + ("" if alt else " (kein Inhalts-Abdruck vom Start)"))
+    if P.abdruck_datei:                                                  # Lesemenge fuer den naechsten Start lernen (klein: nur Pfade)
+        try:
+            import pfade; os.makedirs(os.path.dirname(P.abdruck_datei), exist_ok=True); pfade.json_wenn_anders(P.abdruck_datei, lern)
+        except Exception as e: print(f"    FLIESSBAND {P.name}: HINWEIS Lesemenge nicht gelernt ({type(e).__name__}: {e})", flush=True)
     for p in Z.get("fehlend", []):
         if p not in eigen and not _ist_fluechtig(p, F) and os.path.exists(p): G.append(f"fehlend {p} nach dem Start angelegt")
     P.lesemenge = {k: len(v) for k, v in Z.items()}
@@ -321,7 +384,8 @@ def einsammeln(B, log, name, notiz):
     _LAUFEND.pop(name, None); ordner_weg(P.sd)
     dauer = round((P.ende_t or time.time()) - P.t0)
     notiz(B, f"parallel_fliessband_{name}", True, rc=rc, dauer_s=dauer, gewartet_an_der_stelle_s=gewartet_s, nebenher_s=max(0, dauer - gewartet_s),
-          gewartet=P.gewartet[:8], kopiert=[os.path.basename(k) for k in kopiert][:40], lesemenge=getattr(P, "lesemenge", None))
+          gewartet=P.gewartet[:8], kopiert=[os.path.basename(k) for k in kopiert][:40], lesemenge=getattr(P, "lesemenge", None),
+          harmlos_geaendert=len(P.harmlos), harmlos_beispiele=P.harmlos[:5])
     return P.t0, (rc, out)
 
 
