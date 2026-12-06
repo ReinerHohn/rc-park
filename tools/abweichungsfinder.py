@@ -566,12 +566,22 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in ARTEN},
                 n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd)
-    # schattiertes Modell fuer Bilder
-    sh = np.full((H, W), 235, np.uint8); L_ = np.array([0.35, -0.45, 0.82], np.float32); L_ /= np.linalg.norm(L_)
-    val = np.clip(np.abs(nrm @ L_), 0, 1)
-    sh[hit] = (60 + 180 * val[hit]).astype(np.uint8); sh[me] = 30
-    info["modell"] = cv2.imencode(".png", sh)[1]
+    info["modell"] = cv2.imencode(".png", modellbild(hit, depth, nrm, me))[1]
     return (F, info), None
+
+
+def modellbild(hit, depth, nrm, kanten):
+    """Sichtbeleg: auch parallele Vorder- und Rueckflaechen sichtbar machen."""
+    from seiten_audit import tiefen_streiflicht
+
+    sh = np.full(hit.shape, 235, np.uint8)
+    licht = np.array([0.35, -0.45, 0.82], np.float32)
+    licht /= np.linalg.norm(licht)
+    val = np.clip(np.abs(nrm @ licht), 0, 1)
+    sh[hit] = (60 + 180 * val[hit]).astype(np.uint8)
+    sh = tiefen_streiflicht(sh, np.where(hit, depth, np.nan), sprung_max=np.inf)
+    sh[kanten] = 30
+    return sh
 
 
 # ---------------------------------------------------------------- Buendeln ueber Fotos

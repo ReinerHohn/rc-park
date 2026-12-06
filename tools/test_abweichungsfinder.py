@@ -58,6 +58,19 @@ def foto(mesh, k):
 
 
 def main():
+    # Frontale Sicht eines Pfostens vor paralleler Wand: der Sprung ist unter 3 % der Kameratiefe.
+    tiefe = np.full((32, 48), 86.0, np.float32)
+    tiefe[:, :3] = np.nan
+    tiefe[:, 24:28] -= 1.27
+    hit = np.isfinite(tiefe)
+    nrm = np.zeros((*hit.shape, 3), np.float32)
+    nrm[..., 1] = -1
+    ms, mi, _ = AF.modellkanten(hit, tiefe, nrm)
+    vorher = AF.modellbild(hit, np.where(hit, 86.0, np.nan), nrm, ms | mi)
+    bild = AF.modellbild(hit, tiefe, nrm, ms | mi)
+    pruef(not mi[:, 22:30].any() and np.ptp(bild[16, 22:30]) >= 30
+          and np.array_equal(bild[:, :12], vorher[:, :12]),
+          "Sichtbeleg zeigt Pfosten vor paralleler Rueckwand bei unveraenderter Messkante und Silhouette")
     tmp = __import__("pfade").temp_ordner(prefix="abwf_test_")
     try:
         od = os.path.join(tmp, "modelle", "t"); os.makedirs(os.path.join(od, "messprotokoll")); os.makedirs(os.path.join(od, "audit", "himmel_cache"))
