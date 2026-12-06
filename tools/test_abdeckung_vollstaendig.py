@@ -28,7 +28,8 @@ E = [dict(element="Gesims rundum z 10,0-10,6 m", seite="wand", quelle="test", z0
      dict(element="Hohlraum bleibt geschlossen", seite="wand", quelle="bauteile.entlueften", rolle="vorgang"),
      dict(element="Putz Fassade w00 glatt", seite="wand", quelle="tools/putz_wandbild.py", bauweise="raster_oberflaeche"),
      dict(element="Altes Teil", seite="wand", quelle="test", z0=5.0, z1=6.0, verworfen=True)]
-td = tempfile.mkdtemp(prefix="abd_voll_", dir=os.environ.get("TMPDIR"))
+import pfade
+td = pfade.temp_ordner(prefix="abd_voll_")
 try:
     json.dump(E, open(os.path.join(td, "elemente.json"), "w"))
     bounds = np.array([[-5.0, -5.0, 0.0], [5.0, 5.0, 40.0]])
