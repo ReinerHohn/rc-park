@@ -90,6 +90,12 @@ def an(env=None):
     return env.get(PLANER, "1") != "0"
 
 
+def endtor_vorziehen(env=None):
+    """Fruehstart der beiden Endpruefungen nur fuer Vergleichslaeufe auf einer Arbeitskopie."""
+    env = os.environ if env is None else env
+    return an(env) and env.get("RCPARK_ENDTORE_VORZIEHEN") == "1"
+
+
 def planer_zeile(env=None):
     """Startzeile der Kette: Planer-Stand mit Grund, falls das Fliessband nicht laufen kann (ohne Buchung, Spur-Lauf, Parallelgruppen, strace fehlt)."""
     env = os.environ if env is None else env
@@ -98,8 +104,9 @@ def planer_zeile(env=None):
     if g: return f"PLANER: an, FLIESSBAND NICHT MOEGLICH ({g}) - Tore linear an ihrer Stelle"
     ram, gpu = budget(env)
     aus_ = gruppen_stufen(env)
-    return (f"PLANER: an (Standard; abschalten {PLANER}=0) - FLIESSBAND endmodell_tor/konvergenz nebenher auf Schnappschuss, Budget RAM {ram} / VRAM {gpu} MiB, "
-            "verworfen -> linear nachgerechnet" + (f"; ausgenommen (laufen in ihrer Parallelgruppe, {SPa.SCHALTER}=1): {', '.join(aus_)}" if aus_ else ""))
+    endtore = ("endmodell_tor/konvergenz auf Schnappschuss (Vergleichslauf)" if endtor_vorziehen(env)
+               else "endmodell_tor/konvergenz ohne spekulativen Schnappschuss")
+    return (f"PLANER: an (Standard; abschalten {PLANER}=0) - FLIESSBAND {endtore}, Budget RAM {ram} / VRAM {gpu} MiB" + (f"; ausgenommen (laufen in ihrer Parallelgruppe, {SPa.SCHALTER}=1): {', '.join(aus_)}" if aus_ else ""))
 
 
 def parallelgruppe(name, env=None):
