@@ -107,6 +107,15 @@ pruef(not A.merge_tor(A.schnelltest_urteil(st_ok), A.kurzkette_urteil(kk_ok), ko
 json.dump(dict(konstanten={"BUENDEL_M": 0.8}, fotos_gemessen=9, befunde=[_fl(1, "fehlt_umriss", (0, 0, 30), 6.0)], abdeckung=[]), open(aj, "w"))
 log3 = os.path.join(tmp, "kette-schwabentor-1205b.log"); open(log3, "w").write("JOB_ENDE rc=0\n")
 E3 = A.runde(log3, "testobj", A.Prot("t3"), trocken=True, abw_json=aj)
+log_abbruch = os.path.join(tmp, "kette-testobj-abbruch.log")
+with open(log_abbruch, "w") as f:
+    f.write("JOB_ENDE rc=3\n")
+E_abbruch = A.runde(log_abbruch, "testobj", A.Prot("abbruch"), trocken=True, abw_json=aj)
+pruef(E_abbruch.get("ende") == "kettenabbruch" and "konvergenz" not in E_abbruch,
+      "Kettenabbruch mit liegengebliebener Finder-Datei liefert keinen Vergleich")
+E_ohne_stempel = A.runde(log3, "testobj", A.Prot("ohne-stempel"), trocken=True)
+pruef("Pruefabdruck" in E_ohne_stempel["konvergenz"]["text"] and not E_ohne_stempel["agenten"],
+      "Ohne Finder-Pruefabdruck liefert der Lauf keine Flecken-Auftraege")
 E2["gemergt"] = [dict(zweig="auto-1205a-0", klasse="fleck P1205a#1", gruende=[])]
 bt = open(A.bericht("t3", [E2, E3], "testobj")).read()
 pruef("KONVERGENZ SCHLECHTER" in bt and "auto-1205a-0" in bt and "## Konvergenzverlauf" in bt and "1205a:" in bt and "1205b:" in bt,
@@ -145,6 +154,8 @@ def szenario(rot_schnell=(), kk_rot_mit=(), kg_nach_merge=True, stop_in_kette=No
         H["polls"][l] = H["polls"].get(l, 1) - 1
         if stop_mitten and "auto1" in l and H["polls"][l] == 8: open(stop, "w").write("x")     # STOP mitten in der laufenden Kette (Agenten laufen/geprobt)
         if H["polls"][l] > 0: return None
+        with open(l, "w") as f:
+            f.write(f"ABWEICHUNGSFINDER AUDIT SHA256 {'0' * 64}\nJOB_ENDE rc=0\n")
         H["ende"][l] = 1; H["kette"] = None; EV.append(("kette_ende", A.laufname(l))); return 0
     def kette_starten(objekt, n, P):
         if lauf_laeuft(): EV.append(("ZWEI_KETTEN",))
@@ -180,7 +191,7 @@ def szenario(rot_schnell=(), kk_rot_mit=(), kg_nach_merge=True, stop_in_kette=No
         return 0, ""
     def agent_prozess(cmd, cwd, logpfad):
         name = os.path.basename(cwd); EV.append(("agent_start", name, lauf_laeuft())); return FProc(name, 3, H)
-    def konv(objekt, lauf, P, abw_json=None):
+    def konv(objekt, lauf, P, abw_json=None, erwarteter_hash=None, ketten_rc=None):
         def pk(i, spur, schwere):
             return dict(id=f"{lauf}#{i}", leit_spur=spur, erschoepft=False, schwere=schwere, flecken=[dict(id=1, art="fehlt_umriss", mitte=[0, 0, 3], schwere=1, quote=1, abweichung_m=0.1)],
                         familie="fehlt", arten=["fehlt_umriss"], seite="Ost", mitte=[0, 0, 3], kasten=[[0, 0, 0], [1, 1, 1]], laeufe_gesehen=1, n_fotos=3, fotos=["fa", "fb", "fc"], element=None, bilder=[])

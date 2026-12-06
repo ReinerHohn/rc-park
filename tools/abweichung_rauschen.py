@@ -11,6 +11,7 @@ Laeufe (alle mit DEMSELBEN STL, Seg-/Himmel-Cache der Kette):
       -> 5 = beobachtete Schwankung zwischen Laeufen (Kamera-Tor verwarf 5/64, methoden_review_20261205.md Schwaeche 3).
 Band (Ausgabe tools/abweichung_rauschen.json, Datum + finder_version + stl_sha1):
   summe_schwere / je_art[...] / n_flecken: max |Delta| ueber alle Paare (A, X) - die Schwere-Summe ist UNGEPAART, also traegt sie das Fotosatz-Rauschen.
+  summe_bewertet: gleiches Verfahren inkl. der Abdeckungsstrafe aus abweichung_bilanz.
   rest_mittel_m: max |Delta Mittel| des stetigen Restwerts ueber die GEMEINSAMEN Fotos (gepaart) - Fotosatz-unabhaengig, misst nur Wiederhol-/Reihenfolge-Rauschen.
   rest_foto_m: max |Delta| je Foto (gepaart).
 Aufruf:  tools/py tools/abweichung_rauschen.py messen  --objekt schwabentor-1122 [--objekt_json J] --stl KOPIE.stl --aus DIR [--seeds 2] [--weg 5] [--kameras 64]
@@ -22,6 +23,7 @@ import os, sys, json, time, random, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 import pfade
+import abweichung_bilanz as AB
 JSON = os.path.join(T, "abweichung_rauschen.json")
 
 
@@ -29,14 +31,13 @@ def _lade(d):
     return json.load(open(os.path.join(d, "abweichungen.json")))
 
 
-def kennzahlen(e):
-    """Kennzahlen eines Finder-Laufs (Formflecken ohne 'ungeprueft')."""
-    F = [b for b in e.get("befunde", []) if b.get("art") != "ungeprueft"]
-    ja = {}
-    for b in F: ja[b["art"]] = round(ja.get(b["art"], 0.0) + float(b.get("schwere") or 0), 3)
+def kennzahlen(e, bezug=None):
+    """Kennzahlen eines Finder-Laufs mit derselben Bewertungsregel wie die Auto-Schleife."""
+    B = AB.bilanz(e, bezug)
     rest = {k: v.get("rest_m") for k, v in (e.get("rest_je_foto") or {}).items()}
-    return dict(summe_schwere=round(sum(float(b.get("schwere") or 0) for b in F), 3), n_flecken=len(F), je_art=ja,
-                ungeprueft=sum(1 for b in e.get("befunde", []) if b.get("art") == "ungeprueft"), fotos=e.get("fotos_gemessen"), rest=rest)
+    return dict(summe_schwere=B["summe_schwere"], summe_bewertet=B["summe_bewertet"], n_flecken=B["n_flecken"],
+                je_art={k: v["schwere"] for k, v in B["je_art"].items()},
+                ungeprueft=B["ungeprueft"], fotos=e.get("fotos_gemessen"), rest=rest)
 
 
 def paar(a, b):
@@ -45,6 +46,7 @@ def paar(a, b):
     gem = [k for k in a["rest"] if a["rest"][k] is not None and b["rest"].get(k) is not None]
     dr = [b["rest"][k] - a["rest"][k] for k in gem]
     return dict(d_summe=round(b["summe_schwere"] - a["summe_schwere"], 3), d_n=b["n_flecken"] - a["n_flecken"],
+                d_bewertet=round(b["summe_bewertet"] - a["summe_bewertet"], 3),
                 d_art={x: round(b["je_art"].get(x, 0.0) - a["je_art"].get(x, 0.0), 3) for x in arten},
                 n_gemeinsam=len(gem), d_rest_mittel=round(sum(dr) / len(dr), 5) if dr else None, d_rest_foto_max=round(max(map(abs, dr)), 5) if dr else None)
 
@@ -57,6 +59,7 @@ def band(K):
     rm = [abs(p["d_rest_mittel"]) for p in P.values() if p["d_rest_mittel"] is not None]
     rf = [p["d_rest_foto_max"] for p in P.values() if p["d_rest_foto_max"] is not None]
     return dict(summe_schwere=max(abs(p["d_summe"]) for p in P.values()), n_flecken=max(abs(p["d_n"]) for p in P.values()),
+                summe_bewertet=max(abs(p["d_bewertet"]) for p in P.values()),
                 je_art={x: max(abs(p["d_art"].get(x, 0.0)) for p in P.values()) for x in arten},
                 rest_mittel_m=max(rm) if rm else None, rest_foto_m=max(rf) if rf else None), P
 
@@ -67,19 +70,20 @@ def auswerten(aus, ziel=JSON):
     if "A" not in E or len(E) < 2: print(f"zu wenige Laeufe in {aus}: {laeufe}"); return 2
     vers = {e.get("finder_version") for e in E.values()}; stl = {e.get("stl_sha1") for e in E.values()}
     if len(vers) != 1 or len(stl) != 1: raise ValueError(f"Nullkontrolle ungueltig: Finder-Versionen {vers}, STL {stl} - muss je genau eins sein")
-    K = {n: kennzahlen(e) for n, e in E.items()}
+    bezug = AB.element_schwere(E["A"])[0]
+    K = {n: kennzahlen(e, None if n == "A" else bezug) for n, e in E.items()}
     B, P = band(K)
     out = dict(datum=time.strftime("%Y-%m-%d %H:%M"), werkzeug="tools/abweichung_rauschen.py", finder_version=vers.pop(), stl_sha1=stl.pop(),
                objekt=E["A"].get("objekt"), konstanten=E["A"].get("konstanten"), band=B,
                herleitung=("Band = max |Delta| ueber alle Paare (A, X) desselben STL: W Wiederholung, R umgekehrte Fotoreihenfolge, D* 5 Fotos weg, "
                            "T* 5 Fotos getauscht (Schwankung des Kamera-Tors zwischen Laeufen). Schwere-Summe ungepaart -> traegt Fotosatz-Rauschen; "
                            "Restwert gepaart (gemeinsame Fotos) -> traegt nur Wiederhol-/Reihenfolge-Rauschen."),
-               laeufe={n: dict(summe_schwere=k["summe_schwere"], n_flecken=k["n_flecken"], je_art=k["je_art"], fotos=k["fotos"], ungeprueft=k["ungeprueft"],
+               laeufe={n: dict(summe_schwere=k["summe_schwere"], summe_bewertet=k["summe_bewertet"], n_flecken=k["n_flecken"], je_art=k["je_art"], fotos=k["fotos"], ungeprueft=k["ungeprueft"],
                                rest_mittel_m=(round(sum(v for v in k["rest"].values() if v is not None) / max(1, sum(v is not None for v in k["rest"].values())), 5))) for n, k in K.items()},
                paare=P)
     json.dump(out, open(ziel, "w"), indent=1, ensure_ascii=False); open(ziel, "a").write("\n")
     print(f"RAUSCHBAND ({len(K)} Laeufe, Finder {out['finder_version']}): Summe Schwere +-{B['summe_schwere']}, Flecken +-{B['n_flecken']}, "
-          f"Rest-Mittel +-{B['rest_mittel_m']} m, je Art {B['je_art']} -> {ziel}")
+          f"bewertete Schwere +-{B['summe_bewertet']}, Rest-Mittel +-{B['rest_mittel_m']} m, je Art {B['je_art']} -> {ziel}")
     for n, p in sorted(P.items()): print(f"  A->{n}: dSumme {p['d_summe']:+.3f}, dN {p['d_n']:+d}, dRest {p['d_rest_mittel']} ({p['n_gemeinsam']} gem.), {p['d_art']}")
     return 0
 
