@@ -27,4 +27,19 @@ S = LV.stufenzeiten("[10:00:00] a: x\n[17:00:00] b: x\n[17:01:00] c: x\n")
 pruef("a" not in S and S.get("b") == 60, f"Zeitsprung > 6 h ignoriert: {S}")
 R = LV.stufenzeiten("[10:00:00] a: x\n[10:05:00] b: x\n")
 pruef("b" not in R, f"ROTE PROBE ohne 'Kette Ende': letzte Stufe ohne Dauer: {R}")
+
+# 06.12.2026 Fliessband-Artefakt (main1206a: endmodell_tor 8,0 -> 23,0 min, in Wahrheit nebenher 13,7 min ohne Wandzeit): die Stufenzeile einer nebenher gerechneten
+# Stufe wird erst beim Einsammeln geschrieben, traegt aber den STARTstempel (rueckwaerts) -> die ganze Strecke bis zur naechsten Stufe wurde ihr zugeschlagen.
+FB_ALT = ("[10:00:00] a: x\n[10:00:00] b: x\n[10:10:00] c: x\n[10:12:00] d: x\n[10:30:00] endmodell_tor: x\n[10:38:00] e: x\nKette Ende 10:39\n")
+FB_NEU = ("[10:00:00] a: x\n[10:00:00] b: x\n[10:10:00] c: x\n[10:12:00] d: x\n[10:00:00] endmodell_tor: strace x\n"
+          "    parallel_fliessband_endmodell_tor: {'rc': 0, 'dauer_s': 822, 'gewartet_an_der_stelle_s': 0}\n[10:30:00] e: x\nKette Ende 10:31\n")
+W = LV.stufenzeiten(FB_NEU)
+pruef(W.get("endmodell_tor", 0) == 0 and W["d"] == 18 * 60 and W["c"] == 120, f"rueckwaerts gestempelte Fliessband-Stufe bekommt keine Wandzeit: {W}")
+pruef(LV.nebenher(FB_NEU) == {"endmodell_tor": 822}, f"nebenher-Dauer aus parallel_fliessband_*: {LV.nebenher(FB_NEU)}")
+_, r4 = LV.vergleich(LV.stufenzeiten(FB_ALT), W)
+pruef(r4 == [] and LV.stufenzeiten(FB_ALT)["endmodell_tor"] == 480, f"kein falscher Rueckschritt endmodell_tor durch Fliessband: {r4}")
+M = LV.stufenzeiten("[23:59:00] a: x\n[00:03:00] b: x\nKette Ende 00:04\n")
+pruef(M == {"a": 240, "b": 60}, f"Mitternacht bleibt VORWAERTS (kein Fliessband): {M}")
+WT = LV.wartezeiten("    FLIESSBAND: stufigkeit_tor wartete 698 s auf endmodell_tor (RAM 5108+5036 > 9500)\n")
+pruef(WT == {"endmodell_tor": 698}, f"Wartezeit auf Fliessband: {WT}")
 print(f"test_laufzeit_vergleich: {F} Fehler"); sys.exit(1 if F else 0)
