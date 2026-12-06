@@ -2398,6 +2398,29 @@ def vorbauten_aus_json(koerper, datei, stufe=0.05, min_w=0.15, einbinden=0.10):
     return koerper, belege
 
 
+FASE_MIN_M = 0.02   # 06.12.2026 Paket D: Aussenkante muss die lichte Oeffnung um mehr als das ueberragen bzw. Parallaxentiefe der Innenkante mindestens das (Messauflösung Einzelfoto-Ortho 1-2 cm)
+
+
+def gewaende_fase(koerper, W, x, vor=0.8, t_min=FASE_MIN_M):
+    """FASE/GEWAENDE einer Bogenoeffnung aus der Aussenkante (Paket D 06.12.2026, Befund TOR82 oeffnung_bogen_f01). Gemessen: in 19 (Sued f01) / 12 (Nord f00)
+    Einzelfoto-Orthos liegt der Oeffnungsrand IN der Wandebene beim Scheitel 6,77 +- 0,05 / 7,07 +- 0,04 m (Kontrastkante, Streuung klein = in der Ebene,
+    sonst Parallaxe) = aussenmass von oeffnungen_aus_kanten (6,80 / 7,13); gebaut war nur die LICHTE Oeffnung (Innenkante 6,23 / 6,70) durch die ganze Tiefe ->
+    der Rand zwischen Aussen- und Innenkante stand als Mauer in der Wandebene, im Foto ist er offen (Fase/Gewaende-Laibung).
+    Schnitt = konvexe Huelle aus Aussenquerschnitt (aussenmass) in der Wandebene (bis 'vor' davor) und lichtem Querschnitt in Tiefe t:
+    t = Parallaxentiefe der Innenkante (gewaende.tiefe_innenkante_links/rechts >= t_min, Median), sonst ANNAHME 45-Grad-Fase (t = Gewaendebreite).
+    Nur Formfamilien mit konvexem Querschnitt (rund, stich, spitz, korb) und aussenmass groesser als die lichte Oeffnung. Liefert (koerper, annahme-Text oder None)."""
+    A = x.get("aussenmass") or {}; G = x.get("gewaende") or {}
+    if x.get("form") not in ("rund", "stich", "spitz", "korb") or not A.get("breite") or not A.get("scheitel"): return koerper, None
+    if A["breite"] <= x["breite"] + FASE_MIN_M or A["scheitel"] <= x["scheitel"] + FASE_MIN_M: return koerper, None
+    tt = [float(G[k]) for k in ("tiefe_innenkante_links", "tiefe_innenkante_rechts") if G.get(k) is not None and float(G[k]) >= t_min]
+    t = float(np.median(tt)) if tt else float(G.get("breite") or 0.5 * (A["breite"] - x["breite"]))
+    un = x.get("unten", 0.0) - 0.5
+    QA = bogen_querschnitt(x["form"], A["breite"], float(A.get("kaempfer") or x["kaempfer"]), A["scheitel"], un); QI = bogen_querschnitt(x["form"], x["breite"], x["kaempfer"], x["scheitel"], un)
+    koerper = koerper - M.batch_hull([W.prisma(QA, u=x["u"], w0=-0.005, w1=vor), W.prisma(QI, u=x["u"], w0=-t - 0.005, w1=-t)])
+    return koerper, (f"Fase aus Aussenkante (aussenmass b {A['breite']:.2f} s {A['scheitel']:.2f}, Fotokanten) auf lichte Oeffnung in Tiefe {t:.2f} m "
+                     + ("(Parallaxe der Innenkante)" if tt else "(ANNAHME 45-Grad-Fase: Tiefe = Gewaendebreite, Innenkante ohne Parallaxe)") + "; ANNAHME: gerade Fase statt Stufe/Profil")
+
+
 def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None):
     """Automatisch erkannte Bogenoeffnungen / Tordurchfahrten (tools/oeffnungen_bogen.py: je Fassade o, d, n und 'oeffnungen' mit form, u, breite, kaempfer, scheitel, unten, tiefe_m)
     in den Koerper schneiden. Nur Eintraege mit gebaut = true (Durchblick im Ebenen-Sweep belegt, Form gegengeprueft). Der Schnitt reicht von 'vor' m vor der Fassadenebene
@@ -2437,6 +2460,8 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                                                                       + (f"von {x.get('gegen')} selbst" if hinten_eigen_ else "= dieser Bogen (ANNAHME, Gegenseite ohne eigene Durchfahrt)")])
             else:
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=vor); I_ = None
+            koerper, fase_ = gewaende_fase(koerper, W, x, vor)                     # 06.12.2026 (Paket D, TOR82): Aussenkante in der Wandebene (aussenmass) ist offen, nicht Mauer
+            if fase_: x = dict(x, annahmen=list(x.get("annahmen", [])) + [fase_])
             # 30.11.2026 (Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe, Fotos 113451/113459 zeigen flache Balkendecke): die TIEFENFORM einer Durchfahrt
             # (Decke/Laibung hinter der Stirn) ist nur mit Foto-Messung (tools/durchfahrt_innen_fotos.py -> innen.gestalt_quelle bzw. innen_foto 'gewoelbe') belegt;
             # sonst ist das gebaute Innere eine ANNAHME -> ROT in audit/quellen_veto.json mit Fotoauftrag (keine stille Annahme mehr).
@@ -2454,6 +2479,11 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                     try: GQ.veto(f"Innenform Tordurchfahrt Fassade {fid} u {x['u']:+.2f} (Teile)", "annahme_innenform_teil", None, None, "bauteile.oeffnungen_aus_json", seite=fid,
                                  text="; ".join(I_["annahmen"]) + "; Fotoauftrag: " + GQ.fotoauftrag("Laibungen + Stirntiefe Tordurchfahrt", fid))
                     finally: GQ._AKTIV.pop()
+            if x.get("form_vorlaeufig"):                                            # 06.12.2026 (Paket D): Durchblick belegt, Bogenform nur aus dem Ebenen-Sweep (oeffnungen_bogen.durchgang_vorlaeufig) -> gebaut, aber ROT
+                GQ._AKTIV.append("oeffnungen_aus_json")
+                try: GQ.veto(f"Bogenform {'Tordurchfahrt' if x.get('durchfahrt') else 'Bogenoeffnung'} Fassade {fid} u {x['u']:+.2f} vorlaeufig", "form_vorlaeufig", None, None, "bauteile.oeffnungen_aus_json", seite=fid,
+                             text="Durchblick in den Fotos belegt (offen gebaut), Form nur aus dem Ebenen-Sweep (" + str(x.get("grund_sweep") or "") + ") - Fotokanten-Form fehlt (oeffnungen_aus_kanten --uebernehmen); Fotoauftrag: " + GQ.fotoauftrag("Bogenkanten Tordurchfahrt frontal", fid))
+                finally: GQ._AKTIV.pop()
             if iw_: x = dict(x, tiefe_m=round(T_, 3), annahmen=list(x.get("annahmen", [])) + [f"Tiefe bis Innenwand {iw_} (gemessen, Stufe bauplan)"])
             if x.get("durchfahrt"): z_massiv = max(z_massiv or -1e9, max(x["scheitel"], I_["decke"] if I_ else -1e9) + gewoelbe)   # Torgeschoss massiv ueber Scheitel bzw. Decke
             belege.append(dict(seite="wand", element=("Tordurchfahrt" if x.get("durchfahrt") else "Bogenoeffnung") + f" Fassade {fid} ({x['form']}, automatisch erkannt)",

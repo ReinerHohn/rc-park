@@ -926,7 +926,8 @@ def uebernehmen(ber, auto_pfad, log=print):
                 zo = (o.get("zone") or [0, 0, None, None])[2:4]; oz0 = zo[0] if zo[0] is not None else o["scheitel"]["wert"] - 1.0
                 ueber = min(z1_, o["scheitel"]["wert"]) - max(z0_, oz0)
                 return ueber > 0.5 * (z1_ - z0_) and 0.6 < o["breite"]["wert"] / x["breite"] < 1.6
-            k = [o for o in kand if passt_(o) and (o.get("sicher") or not retten)]
+            vorl_ = bool(x.get("form_vorlaeufig"))                          # 06.12.2026 (Paket D): vorlaeufig gebaut (oeffnungen_bogen.durchgang_vorlaeufig) = wie retten, nur SICHERE Fotokanten-Form
+            k = [o for o in kand if passt_(o) and (o.get("sicher") or not (retten or vorl_))]
             if not k: continue
             o = min(k, key=lambda o: abs(o["mitte_u"] - x["u"]))
             if o["kaempfer"]["wert"] is None or o["scheitel"]["wert"] is None: continue
@@ -935,9 +936,9 @@ def uebernehmen(ber, auto_pfad, log=print):
                      mass_quelle=f"wandbild (tools/oeffnungen_aus_kanten.py {o['id']}): {o['breite'].get('hinweis') or 'Bildkante'}; {o['breite'].get('quelle')}",
                      aussenmass=o.get("aussenmass"), gewaende=o.get("gewaende"))
             if retten:
-                x.update(gebaut=True, form_offen=False, gebaut_durch=f"wandbild: Durchblick im Ebenen-Sweep belegt, Form aus Fotokanten ({o['id']}, {nfo_} Einzelfotos, sicher)",
-                         grund_sweep=x.get("grund"), grund="", durchfahrt=bool(x.get("durchfahrt")), tiefe_m=x.get("tiefe_m") or NISCHE_M,
-                         annahmen=list(x.get("annahmen") or []) + [f"ANNAHME: Tiefe {NISCHE_M} m, bis durchfahrt_pruefen den Torweg belegt", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil"])
+                x.update(gebaut=True, form_offen=False, form_vorlaeufig=False, gebaut_durch=f"wandbild: Durchblick im Ebenen-Sweep belegt, Form aus Fotokanten ({o['id']}, {nfo_} Einzelfotos, sicher)",
+                         grund_sweep=x.get("grund_sweep") or x.get("grund"), grund="", durchfahrt=bool(x.get("durchfahrt")), tiefe_m=x.get("tiefe_m") or NISCHE_M,
+                         annahmen=[s_ for s_ in (x.get("annahmen") or []) if not s_.startswith("ANNAHME: Form vorlaeufig")] + [f"ANNAHME: Tiefe {NISCHE_M} m, bis durchfahrt_pruefen den Torweg belegt", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil"])
                 if (o.get("aussenmass") or {}).get("breite") == o["breite"]["wert"] and not any((o.get("gewaende") or {}).get(s_) for s_ in ("links", "rechts", "scheitel")):
                     x["annahmen"].append("ANNAHME: keine Innenkante gefunden - Masse = Aussenkante inkl. Gewaende (lichte Oeffnung kleiner)")
                 log(f"uebernehmen: {fid} GERETTET (Sweep: {x['grund_sweep']}) -> gebaut aus Fotokanten {o['id']}")

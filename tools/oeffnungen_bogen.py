@@ -17,8 +17,11 @@ Hier, ohne Handgriff, je Fassade:
   4. DURCHFAHRT: (a) Gegenseite (Normale entgegengesetzt) hat selbst eine angenommene Oeffnung an gleicher Stelle -> jede Seite schneidet ihren Querschnitt bis zur Gebaeudemitte;
      (b) Gegenseite: Bogen erkannt und Durchblick an der durchprojizierten Form belegt, eigene Form aber nicht messbar (Baum, Vorbau) -> Querschnitt dieser Seite gerade durch das Gebaeude (ANNAHME);
      sonst Nische mit --nische m Tiefe (ANNAHME).
+  5. DURCHBLICK = DURCHGANG (06.12.2026, Paket D): Kandidat mit belegtem Durchblick, verworfen NUR wegen der Sweep-Form (form_offen), wird vorlaeufig mit der
+     Sweep-Form gebaut (form_vorlaeufig, ROT im Generator) und nimmt an 4 teil; oeffnungen_aus_kanten --uebernehmen ersetzt die Form aus Fotokanten (durchgang_vorlaeufig).
+Verwandt: tools/oeffnungen_aus_kanten.py (uebernehmen), tools/durchfahrt_pruefen.py, bauteile.oeffnungen_aus_json, tools/test_durchgang_vorlaeufig.py.
 Ausgabe: je Fassade o, d, n und 'oeffnungen' (form, u, breite, kaempfer, scheitel, unten, tiefe_m, durchfahrt, gebaut, grund, annahmen) - fuer bauteile.oeffnungen_aus_json (nur gebaut = true).
-Bilder im Ortho-Ordner ANSEHEN: oeffnungen_<id>.jpg (gruen = gebaut, rot = verworfen, gelb = Erkennerkasten), oeffnungen_<id>_maske.png (weiss = offen, grau = Wand).
+Bilder im Ortho-Ordner ANSEHEN: oeffnungen_<id>.jpg (gruen = gebaut, orange = vorlaeufig gebaut: Durchblick belegt, Form noch aus dem Sweep, rot = verworfen, gelb = Erkennerkasten), oeffnungen_<id>_maske.png (weiss = offen, grau = Wand).
 Gemessen ist: Mitte, lichte Breite, Kaempfer, Scheitel (Sweep auf der echten Wandtiefe). ANNAHME ist: Tiefe, gleichbleibender Querschnitt, Kreisbogenform der Familie, Gewaende ohne Profil.
 Wand ohne Bilddaten bekommt keine Oeffnung (kein Kandidat, kein Sweep); nichts wird gespiegelt.
 Stand 17.11.2026: Schwabentor Nord gebaut (gegen Handmass schwab_v3: Mitte -0,13 m, Breite +0,35 m, Kaempfer -0,33 m, Scheitel +0,13 m), Sued Form nicht messbar (Baum/Strebepfeiler vor der linken Haelfte) -> Fall 4b;
@@ -37,10 +40,25 @@ FORM_GRUENDE = ("Wand im Inneren", "Bogenrand")      # Verwerfungsgruende, die n
 def form_offen(x):
     """True = Kandidat mit belegtem Durchblick, dessen Form nur der Sweep nicht belegen konnte (Feld 'form_offen'; aeltere Dateien ohne das Feld: aus 'grund' abgeleitet).
     Anlass 23.11.2026 (Kette 1122q): Stadttor f00 Durchblick 98 %, Wand daneben 5 % offen - verworfen nur wegen 'Bogenrand nur zu 33 % von Wand begrenzt' (1120: 49 %, Schwelle 40 %)."""
-    if x.get("gebaut") or "durchblick" not in x or "breite" not in x: return False
+    if (x.get("gebaut") and not x.get("form_vorlaeufig")) or "durchblick" not in x or "breite" not in x: return False     # vorlaeufig gebaut (06.12.): Form weiter offen
     if "form_offen" in x: return bool(x["form_offen"])
     g = [s.strip() for s in (x.get("grund") or "").split(";") if s.strip()]
     return bool(g) and all(s.startswith(FORM_GRUENDE) for s in g)
+
+
+def durchgang_vorlaeufig(oeffnungen):
+    """DURCHBLICK = DURCHGANG (Paket D 06.12.2026; Flaechenpruefung des Abweichungsfinders: Torbogen Sued UND Nord im STL durch eine 0,104-m-Schale
+    geschlossen, Fotos offen). Ursache: f00/f01 hatten Durchblick 99 % / 93 % (Parallaxe: die Fotos werden in der Wandtiefe nicht deckungsgleich), wurden
+    aber NUR wegen der Sweep-Form verworfen (form_offen). Bis zur Wandbild-Rettung (Kettenstufe bauplan_oeffnungen_wandbild = oeffnungen_aus_kanten
+    --uebernehmen) baute jede Stufe davor (bauen, Formstufen, Kurzkette) den Torweg zu: keine Oeffnung -> kein z_massiv -> bauteile.aushoehlen hoehlt bis
+    zum Boden -> Aussenschale WAND_MM x SCALE = 1,2 mm x 87 = 0,104 m ueber dem Bogen; scheitert die Rettung (Wandbild < 3 Fotos/unsicher), bleibt sie ganz.
+    Regel: was die Fotos als offen belegen, wird gebaut. form_offen-Kandidaten gelten als gebaut mit der Sweep-Form (form_vorlaeufig, ROT im Generator,
+    bauteile.oeffnungen_aus_json); form_offen bleibt True, damit die Fotokanten-Form sie ersetzt. Liefert die Zahl der vorlaeufig gebauten Oeffnungen."""
+    n = 0
+    for x in oeffnungen:
+        if x.get("gebaut") or not form_offen(x): continue
+        x.update(gebaut=True, form_vorlaeufig=True, form_offen=True, grund_sweep=x.get("grund"), grund=""); n += 1
+    return n
 
 
 def wand_anteil(F, kasten, zelle=0.05):
@@ -188,6 +206,32 @@ def kanten_verfeinern(D, G, fam, p, zb, schritt=0.3):
     return ([float(x) for x in r.x], round(s0, 3), round(s1, 3), ja, round(neben, 3))
 
 
+def paaren(erg, SW, a):
+    """Durchfahrt (Fall a/b, siehe Kopf Punkt 4) - aus main ausgelagert 06.12.2026 (Paket D), damit testbar. a: nische, offen, offen_flaeche."""
+    # Durchfahrt: Gegenstueck auf der Gegenseite (Normalen entgegengesetzt, Mitten liegen quer hoechstens eine halbe Breite auseinander)
+    for fid, A in erg.items():
+        oa, da, na = (np.array(A[q], float) for q in ("o", "d", "n"))
+        for x in A["oeffnungen"]:
+            if not x.get("gebaut"): continue
+            x.update(durchfahrt=False, tiefe_m=a.nische, annahmen=[f"ANNAHME: Tiefe {a.nische} m (kein Gegenstueck auf der Gegenseite gefunden/gesehen)", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil"])
+            for gid, B_ in erg.items():
+                ob, db_, nb = (np.array(B_[q], float) for q in ("o", "d", "n"))
+                if gid == fid or na @ nb > -0.9: continue
+                dicke = float(-(ob - oa) @ na)
+                if dicke <= 0.5: continue
+                for y in B_["oeffnungen"]:
+                    if y.get("gebaut"):                               # beide Seiten gemessen: jede schneidet ihren Querschnitt bis zur Mitte
+                        quer = float((ob + y["u"] * db_ - oa) @ da - x["u"])
+                        if abs(quer) <= 0.5 * max(x["breite"], y["breite"]):
+                            x.update(durchfahrt=True, gegen=gid, versatz_quer_m=round(quer, 2), tiefe_m=round(dicke / 2 + 0.05, 3), annahmen=[f"ANNAHME: Durchfahrt - Querschnitt dieser Seite gilt bis zur Gebaeudemitte ({dicke / 2:.2f} m), Gegenseite {gid} schneidet ihren eigenen", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
+                    elif y.get("_nur_form") and gid in SW and not x.get("durchfahrt"):      # Gegenseite: Bogen erkannt, Durchblick da, aber Form dort nicht messbar (Baum, Vorbau) -> Durchblick an der durchprojizierten Form pruefen
+                        ug = float((oa + x["u"] * da - ob) @ db_); pg = [ug] + [float(q) for q in x["_p"][1:]]; k = y["kasten"]; dbg = durchblick(SW[gid][0], SW[gid][1], SW[gid][2], x["form"], pg, SW[gid][3])
+                        deck = (min(ug + x["breite"] / 2, k[1]) - max(ug - x["breite"] / 2, k[0])) / x["breite"]
+                        if deck >= 0.6 and dbg["offen_innen"] is not None and dbg["offen_innen"] >= a.offen and dbg["offen_flaeche_innen"] >= a.offen_flaeche:
+                            x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), gegen_durchblick=dbg, gegen_deckung=round(deck, 2), annahmen=[f"ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude ({dicke:.2f} m) - auf der Gegenseite {gid} ist der Bogen erkannt ({y['stimmen']} Stimmen) und der Durchblick belegt ({dbg['offen_innen'] * 100:.0f} %), die Bogenform dort aber nicht messbar ({y['grund']})", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
+                            y["hinweis"] = f"Oeffnung entsteht durch die Durchfahrt von {fid} (eigene Form nicht messbar)"
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("ortho"); ap.add_argument("--objekt", help="objekt.json: noetig, um den Ebenen-Sweep (fassade_tiefe.py) zu rechnen; ohne ihn wird nur ein vorhandener Sweep gelesen"); ap.add_argument("--aus"); ap.add_argument("--stimmen", type=int, default=3)
     ap.add_argument("--boden", type=float, default=1.5, help="Kastenunterkante hoechstens so hoch ueber dem Fassadenfuss (m)"); ap.add_argument("--min_b", type=float, default=1.2); ap.add_argument("--min_h", type=float, default=2.2)
@@ -242,28 +286,11 @@ def main():
                      durchblick=db, gebaut=not grund, grund="; ".join(grund), _p=p); o["_nur_form"] = o["_nur_form"] and len(grund) <= 2 and all(g_.startswith(FORM_GRUENDE) for g_ in grund)
             o["form_offen"] = bool(o["_nur_form"] and not o["gebaut"]); aus.append(o)      # 23.11.2026: Durchblick belegt, nur die Sweep-Form nicht -> Fotokanten (oeffnungen_aus_kanten --uebernehmen) duerfen die Form liefern
         erg[fid] = dict(o=F["o"], d=F["d"], n=F["n"], oeffnungen=aus, fotos=X.get("fotos", [])[:4])
-    # Durchfahrt: Gegenstueck auf der Gegenseite (Normalen entgegengesetzt, Mitten liegen quer hoechstens eine halbe Breite auseinander)
-    for fid, A in erg.items():
-        oa, da, na = (np.array(A[q], float) for q in ("o", "d", "n"))
+    for A in erg.values(): durchgang_vorlaeufig(A["oeffnungen"])      # 06.12.2026 Paket D: Durchblick belegt, nur Sweep-Form nicht -> vorlaeufig bauen (sonst Schale ueber dem Torweg)
+    paaren(erg, SW, a)
+    for A in erg.values():
         for x in A["oeffnungen"]:
-            if not x.get("gebaut"): continue
-            x.update(durchfahrt=False, tiefe_m=a.nische, annahmen=[f"ANNAHME: Tiefe {a.nische} m (kein Gegenstueck auf der Gegenseite gefunden/gesehen)", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil"])
-            for gid, B_ in erg.items():
-                ob, db_, nb = (np.array(B_[q], float) for q in ("o", "d", "n"))
-                if gid == fid or na @ nb > -0.9: continue
-                dicke = float(-(ob - oa) @ na)
-                if dicke <= 0.5: continue
-                for y in B_["oeffnungen"]:
-                    if y.get("gebaut"):                               # beide Seiten gemessen: jede schneidet ihren Querschnitt bis zur Mitte
-                        quer = float((ob + y["u"] * db_ - oa) @ da - x["u"])
-                        if abs(quer) <= 0.5 * max(x["breite"], y["breite"]):
-                            x.update(durchfahrt=True, gegen=gid, versatz_quer_m=round(quer, 2), tiefe_m=round(dicke / 2 + 0.05, 3), annahmen=[f"ANNAHME: Durchfahrt - Querschnitt dieser Seite gilt bis zur Gebaeudemitte ({dicke / 2:.2f} m), Gegenseite {gid} schneidet ihren eigenen", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
-                    elif y.get("_nur_form") and gid in SW and not x.get("durchfahrt"):      # Gegenseite: Bogen erkannt, Durchblick da, aber Form dort nicht messbar (Baum, Vorbau) -> Durchblick an der durchprojizierten Form pruefen
-                        ug = float((oa + x["u"] * da - ob) @ db_); pg = [ug] + [float(q) for q in x["_p"][1:]]; k = y["kasten"]; dbg = durchblick(SW[gid][0], SW[gid][1], SW[gid][2], x["form"], pg, SW[gid][3])
-                        deck = (min(ug + x["breite"] / 2, k[1]) - max(ug - x["breite"] / 2, k[0])) / x["breite"]
-                        if deck >= 0.6 and dbg["offen_innen"] is not None and dbg["offen_innen"] >= a.offen and dbg["offen_flaeche_innen"] >= a.offen_flaeche:
-                            x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), gegen_durchblick=dbg, gegen_deckung=round(deck, 2), annahmen=[f"ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude ({dicke:.2f} m) - auf der Gegenseite {gid} ist der Bogen erkannt ({y['stimmen']} Stimmen) und der Durchblick belegt ({dbg['offen_innen'] * 100:.0f} %), die Bogenform dort aber nicht messbar ({y['grund']})", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
-                            y["hinweis"] = f"Oeffnung entsteht durch die Durchfahrt von {fid} (eigene Form nicht messbar)"
+            if x.get("form_vorlaeufig"): x["annahmen"] = list(x.get("annahmen") or []) + [f"ANNAHME: Form vorlaeufig aus dem Ebenen-Sweep ({x['grund_sweep']}) - Fotokanten-Form fehlt (oeffnungen_aus_kanten --uebernehmen ersetzt sie)"]
     for fid, A in erg.items():                                              # Bild
         if not A["oeffnungen"]: print(f"{fid}: kein Bogenkandidat am Boden"); continue
         F = FA[fid][1]; r = F["raster"]; zl = r["zelle"]; im = cv2.imread(os.path.join(a.ortho, f"ortho_{fid}.png")); f_ = max(1, int(round(3 * zl / 0.05))); im = cv2.resize(im, None, fx=f_, fy=f_, interpolation=cv2.INTER_NEAREST)
@@ -271,7 +298,7 @@ def main():
         for x in A["oeffnungen"]:
             k = x["kasten"]; cv2.rectangle(im, P(k[0], k[3]), P(k[1], k[2]), (0, 200, 255), 1)
             if "_p" not in x: cv2.putText(im, "verworfen", P(k[0], k[3] + 0.2), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 255), 1); continue
-            p = x.pop("_p"); x.pop("_nur_form", None); kr = krone(x["form"], p, 80); far = (0, 255, 0) if x["gebaut"] else (0, 0, 255)
+            p = x.pop("_p"); x.pop("_nur_form", None); kr = krone(x["form"], p, 80); far = ((0, 165, 255) if x.get("form_vorlaeufig") else (0, 255, 0)) if x["gebaut"] else (0, 0, 255)
             pts = [P(p[0] - p[1] / 2, x["unten"])] + [P(u, z) for u, z in kr] + [P(p[0] + p[1] / 2, x["unten"])]; cv2.polylines(im, [np.array(pts, np.int32)], False, far, 2)
             cv2.putText(im, f"{x['form']} b{x['breite']:.2f} s{x['scheitel']:.2f}" + (" DURCHFAHRT" if x.get("durchfahrt") else ""), P(p[0] - p[1] / 2, x["scheitel"] + 0.3), cv2.FONT_HERSHEY_SIMPLEX, 0.45, far, 1)
         cv2.imwrite(os.path.join(a.ortho, f"oeffnungen_{fid}.jpg"), im)

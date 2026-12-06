@@ -1545,6 +1545,12 @@ def main():
                 # 23.11.2026 (1122q: Stadttor fehlte - Sweep-Form verworfen, erst die Wandbild-Stufe baut es): Durchfahrt-Pruefung NACH der Uebernahme wiederholen (prueft nur gebaute ohne Durchfahrt)
                 if erg_["oeffnungen_wandbild_rc"] == 0 and os.path.exists(W) and os.path.exists(os.path.join(fo, "fassaden.json")):
                     erg_["durchfahrt_nach_wandbild_rc"] = lauf(B, "bauplan_oeffnungen_durchfahrt", [PY, "-W", "ignore", "-I", "tools/durchfahrt_pruefen.py", os.path.join(fo, "fassaden.json"), oa_, "--wolke", W], log, ok=(0, 3))[0]
+            # 06.12.2026 (Paket D, Befund BL15: Decke der Durchfahrt flach mit Balken, gebaut als Bogen-Prisma durch die ganze Tiefe): tools/durchfahrt_innen_fotos.py (30.11.)
+            # war nie verdrahtet -> Innenform blieb ANNAHME (ROT 'durchfahrt_innen_fotos nicht gelaufen'). Waagrechter Ebenen-Sweep der Fotos, die hineinsehen -> x['innen'] (Decke,
+            # Stirn) bzw. innen_foto ok False + Fotoauftrag; bauteile.oeffnungen_aus_json baut daraus Kasten bis Decke, Bogen nur an den Stirnen.
+            if os.path.exists(oa_) and any(x_.get("durchfahrt") for F_ in json.load(open(oa_)).values() if isinstance(F_, dict) for x_ in F_.get("oeffnungen", [])):
+                erg_["durchfahrt_innen_rc"] = lauf(B, "bauplan_durchfahrt_innen", [PY, "-W", "ignore", "-I", "tools/durchfahrt_innen_fotos.py", Z, oa_, "--fotos_dir", json.load(open(ZR))["fotos_dir"],
+                                                   "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0]
             # 24.11.2026 (1122w: Torboegen f00/f01 nur glattes Loch, Foto zeigt Sandstein-Gewaende aus Bogensteinen): Gewaende-Band je gebauter Oeffnung aus dem feinen
             # Wandbild (radiale Fugen-Kohaerenz, tools/bogen_gewaende.py) -> 'gewaende_band' in oeffnungen_auto.json -> bauteile.bogen_gewaende_spaet (echte Oberflaeche)
             if os.path.exists(oa_) and os.path.isdir(ffn): erg_["bogen_gewaende_rc"] = lauf(B, "bauplan_bogen_gewaende", [PY, "-W", "ignore", "-I", "tools/bogen_gewaende.py", oa_, ffn, "--fassade", fo, "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0]

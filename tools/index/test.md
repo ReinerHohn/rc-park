@@ -1,4 +1,4 @@
-# Werkzeuge: test (476)
+# Werkzeuge: test (477)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -79,6 +79,7 @@
 - `tools/test_durchfahrt_dichte.py` [-] test_durchfahrt_dichte.py - Rueckwand-Pruefung in tools/durchfahrt_pruefen.py DICHTEUNABHAENGIG (28.11.2026). Synthetisch < 10 s, Realfall ~1 min (liest nur).
 - `tools/test_durchfahrt_innen.py` [gen] test_durchfahrt_innen.py - Innenform einer Tordurchfahrt: Bogen nur an den Stirnen, innen flache Decke + gerade Waende (26.11.2026). Ohne Dateien, < 30 s.
 - `tools/test_durchfahrt_wandbild.py` [gen] test_durchfahrt_wandbild.py - Tordurchfahrt, deren Sweep-Form verworfen wurde, kommt ueber die Fotokanten doch ins Modell (23.11.2026). Ohne Dateien, < 30 s.
+- `tools/test_durchgang_vorlaeufig.py` [gen] test_durchgang_vorlaeufig.py - DURCHBLICK = DURCHGANG (Paket D, 06.12.2026). Ohne Dateien, < 30 s.
 - `tools/test_ebene_sicht.py` [seg] test_ebene_sicht.py [--alt] - synthetischer Test SICHT JE BILDSTELLE (25.11.2026, Befund Galerie 1122ze f00_vb0: rechtes Drittel des Wandbilds vom Nachbarhaus ueberlagert, rechter 
 - `tools/test_ebene_sicht_gpu.py` [-] test_ebene_sicht_gpu.py - GPU-Wege in tools/ebene_sicht.py (03.12.2026, Befund KET38) BITGLEICH zum CPU-Weg, synthetisch, < 5 s. 1. _nanmedian0 == np.nanmedian(A, 0) (float32, gera
 - `tools/test_ebenen_breite.py` [-] test_ebenen_breite.py - Zonen des Ebenen-Bauplans nebeneinander (tools/ebenen_bauplan.py zonen_laufen/breite_aus_umgebung, Schalter RCPARK_EBENEN_BREITE). Lauf 1129a: bauplan_ebene

@@ -3685,6 +3685,12 @@
    "wert": 3,
    "beleg": "CLAUDE.md KERNMETHODE: Formfamilie aus >= 3 Fotos/Blickrichtungen; Median ueber >= 3 Waende ueberstimmt eine verrauschte Wand",
    "wirkung": "Gestalt: Stirnhoehe nur gemessen, sonst ANNAHME Druckmass"
+  },
+  "tools/bauteile.py:FASE_MIN_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "06.12.2026 Paket D: Rasterweite der Einzelfoto-Orthos 0,01 m (fassade_fein), Fase erst ab 2 Zellen Unterschied Aussen-/Innenkante bzw. Parallaxentiefe; kleiner = Messrauschen. Schwabentor f00 0,39 m, f01 0,07 m (gewaende.tiefe_innenkante) liegen weit darueber",
+   "wirkung": "Gestalt: ob/ wie tief die Fase zwischen Aussenkante (aussenmass) und lichter Oeffnung geschnitten wird"
   }
  },
  "weitere": [
