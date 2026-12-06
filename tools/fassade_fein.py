@@ -20,6 +20,7 @@ Foto ohne Belege < 10 % bleibt unveraendert). Kaufhaus f06 (Putz + Erker, Fotos 
 """
 import sys, os, json, argparse, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nanmedian_gpu as NG
+import wandbild_daten as WD
 
 
 def main():
@@ -48,16 +49,16 @@ def main():
                 vers = float(np.abs(cv2.perspectiveTransform(ecken, Hm) - ecken).max()) * zl
                 if vers > 2.0: continue
                 sel = inl.ravel() > 0; HM[(i, j)] = (Hm, int(inl.sum()), vers, float(np.linalg.norm(cv2.perspectiveTransform(src[sel].reshape(-1, 1, 2), Hm).reshape(-1, 2) - src[sel], axis=1).mean()) * zl); INL[i, j] = int(inl.sum())
-        ref = int(np.argmax(INL.sum(1))) if INL.sum() > 0 else 0; stapel = [B[ref]["im"]]; info = [dict(foto=B[ref]["nr"], rolle="bezug", inlier_summe=int(INL[ref].sum()))]
+        ref = int(np.argmax(INL.sum(1))) if INL.sum() > 0 else 0; stapel = [B[ref]["im"]]; innen = [B[ref]["im"].sum(2) > 0]; info = [dict(foto=B[ref]["nr"], rolle="bezug", inlier_summe=int(INL[ref].sum()))]
         for j in range(n):
             if j == ref: continue
             if (ref, j) not in HM: info.append(dict(foto=B[j]["nr"], rolle="verworfen", grund="keine sichere Homographie zum Bezug")); continue
-            Hm, ni, vers, mv = HM[(ref, j)]; stapel.append(cv2.warpPerspective(B[j]["im"], Hm, (W_, H_), flags=cv2.INTER_LINEAR)); info.append(dict(foto=B[j]["nr"], rolle="ausgerichtet", inlier=ni, eckversatz_m=round(vers, 2), mittel_versatz_m=round(mv, 3)))
+            Hm, ni, vers, mv = HM[(ref, j)]; stapel.append(cv2.warpPerspective(B[j]["im"], Hm, (W_, H_), flags=cv2.INTER_LINEAR)); innen.append(cv2.warpPerspective((B[j]["im"].sum(2) > 0).astype(np.float32), Hm, (W_, H_), flags=cv2.INTER_LINEAR) >= 0.999);   # ganz im Foto (kein Mischrand mit Schwarz) info.append(dict(foto=B[j]["nr"], rolle="ausgerichtet", inlier=ni, eckversatz_m=round(vers, 2), mittel_versatz_m=round(mv, 3)))
         fa = None
         if a.fein_ausrichten and len(stapel) >= 3:                         # Feinausrichtung: Restversatz der Homographie (Kamerareste, Flaeche != Tiefe) per glattem Feld
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wand_feinausrichtung as WF
             mk = [cv2.erode((x.sum(2) > 0).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) for x in stapel]; s0, _ = WF.schaerfe(stapel, mk)
-            stapel, mk, _, fa = WF.fein_ausrichten(stapel, mk, zl, max_m=a.fa_max, glatt_m=a.fa_glatt, min_ncc=a.fa_min_ncc, gpu_mb=a.gpu_mb); stapel = [np.where(m_[..., None], x, 0).astype(np.uint8) for x, m_ in zip(stapel, mk)]
+            stapel, mk, _, fa = WF.fein_ausrichten(stapel, mk, zl, max_m=a.fa_max, glatt_m=a.fa_glatt, min_ncc=a.fa_min_ncc, gpu_mb=a.gpu_mb); stapel = [np.where(m_[..., None], x, 0).astype(np.uint8) for x, m_ in zip(stapel, mk)]; innen = [i_ & m_ for i_, m_ in zip(innen, mk)]
             s1, _ = WF.schaerfe(stapel, mk); fa["schaerfe_median_wandbild"] = [s0, s1]; print(f"  Schaerfe Median-Wandbild {s0:.0f} -> {s1:.0f}")
         S = np.stack(stapel).astype(np.float32); gueltig = S.sum(3) > 0
         def median(S, g):
@@ -71,7 +72,8 @@ def main():
         for g_ in (g2, gueltig):                                           # Rueckfall: bestes nicht verdecktes Foto, dann irgendeines
             for i in range(len(stapel)):
                 nimm = g_[i] & ~belegt; erst[nimm] = S[i][nimm]; belegt |= g_[i]
-        aus = np.where((n2 >= 3)[..., None], np.nan_to_num(med2), erst).astype(np.uint8); cv2.imwrite(os.path.join(aus_d, f"ortho_{fid}_fein.png"), aus)
+        aus = WD.heben(np.where((n2 >= 3)[..., None], np.nan_to_num(med2), erst).astype(np.uint8), belegt & np.any(innen, 0))   # 06.12.2026 ABW105: dunkles Loch != 'kein Foto' (wandbild_daten.py)
+        cv2.imwrite(os.path.join(aus_d, f"ortho_{fid}_fein.png"), aus)
         cv2.imwrite(os.path.join(aus_d, f"abdeckung_{fid}_fein.png"), np.where(n2 >= 3, 255, np.where(belegt, 110, 0)).astype(np.uint8))
         for k_, i_ in enumerate([x for x in info if x["rolle"] != "verworfen"]): i_["verdeckt_anteil"] = round(float(verdeckt[k_].sum()) / max(int(gueltig[k_].sum()), 1), 3)
         bericht[fid] = dict(fotos=info, feinausrichtung=fa, abdeckung=round(float(belegt.mean()), 3), einig_ab_3_fotos=round(float((n2 >= 3).mean()), 3), zelle=zl)

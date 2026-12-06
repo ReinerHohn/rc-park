@@ -1108,6 +1108,9 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
             if not ws: ws = [w for w in (flaeche_w(koerper, W_, u_, z_oben + 0.15) for u_ in us) if w is not None]
             return float(np.median(ws)) if ws else None
         for B in F.get("bauteile", []):
+            if B.get("uebertragen"):          # 06.12.2026 KET104 Nutzerregel: Profil/Mass einer Seite nie auf eine andere - auch nicht aus einer alten linien_auto.json
+                belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut (Profil von Wand {B['uebertragen']}, hier nicht gemessen)",
+                                   quelle="tools/linien_bauteile.py", hinweis="Nutzerregel 06.12.2026: jede Seite nur aus ihren eigenen Fotos")); continue
             u0, u1 = float(B["u0"]), float(B["u1"]); wf = wand_bei([u0 + f * (u1 - u0) for f in (0.2, 0.5, 0.8)], float(B["z0"]), float(B["z1"]))
             if wf is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="keine Koerperflaeche an der Stelle getroffen")); continue
             # 29.11.2026 (Grundkoerper aus Fotokanten R3, Westwand schwabentor-1122 ~1 Grad gedreht: Gesims mit EINER Sondentiefe parallel zum Fassadenrahmen = am einen

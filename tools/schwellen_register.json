@@ -3913,6 +3913,18 @@
    "wert": 0.5,
    "beleg": "Auftrag 07.12.2026 (Koordinator, Kurzkette int-1206c): Bestandsbauteil gilt als ersetzt, wenn an seiner Stelle (Ueberlappung >= 50 % der kleineren Flaeche) ein Bauteil steht, das es nachweislich widerlegt; gleiche Haelfte-Regel wie HALB",
    "wirkung": "widerlegtes Loch mit Kopf an der Stelle = ersetzt (Zeile, kein ROT); ohne Widerlegungsbeleg bleibt ROT"
+  },
+  "tools/wandbild_daten.py:DATEN_SCHWELLE": {
+   "klasse": "B",
+   "wert": 30,
+   "beleg": "06.12. Bestand der Leser (ortsteine.py/schlitze_wandbild.py 'Summe > 30' = Foto); hier nur benannt, damit Erzeuger und Leser dieselbe Grenze nutzen (ABW105)",
+   "wirkung": "Kodierung Daten/keine Daten im Wandbild, keine Gestalt"
+  },
+  "tools/wandbild_daten.py:PIXEL_MIN": {
+   "klasse": "B",
+   "wert": 11,
+   "beleg": "06.12. hergeleitet: DATEN_SCHWELLE // 3 + 1 -> drei Kanaele >= 11 ergeben Summe >= 33 > 30; L* ~3 (optisch schwarz). ABW105: od_04 Schlitz 90 von 384 Zellen Summe <= 30",
+   "wirkung": "hebt nur sehr dunkle gueltige Pixel an; keine Gestalt"
   }
  },
  "weitere": [

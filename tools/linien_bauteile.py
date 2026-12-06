@@ -29,8 +29,8 @@ VERFAHREN je Wand (art 'wand' aus <ebenen>/ebenen.json, tools/ebenen_bauplan.py)
  4. BAUTEIL: vorstehende Kanten, die <= PAAR_MAX_M uebereinander liegen und sich in u ueberlappen, bilden EIN Profil (z, Ausladung je Kante); die naechste flache
     Kante darunter/darueber innerhalb 2 x Ausladung ist der Wandanschluss (Ausladung 0). Ohne Partnerkante: Hoehe = gemessene Ausladung (ANNAHME 45-Grad-Schraege,
     Herleitung im JSON). Typ: 'gesims' (Lauf >= GESIMS_ANTEIL der Wandbreite), 'verdachung' (kuerzer, Erkennerelement darunter), sonst 'band'.
-    Ausladung unbestimmt, aber Form belegt -> Ausladung derselben Hoehe von einer ANDEREN Wand (gleiche Hoehe +- 0,3 m, dort gemessen) als ANNAHME mit Herleitung;
-    sonst nicht gebaut + Eintrag 'foto_auftrag' (nie erfinden).
+    Ausladung unbestimmt, aber Form belegt -> NICHT gebaut, Grund in 'nicht_gebaut' + 'foto_auftrag' (nie erfinden). 06.12.2026 KET104, Nutzerregel: jede Seite
+    nur aus ihren EIGENEN Fotos - die fruehere Uebertragung der Ausladung einer anderen Wand (gleiche Hoehe, ANNAHME) ist entfernt (unbestimmte_melden).
  5. BALKENKOEPFE: kompakte vorstehende Kantenhaufen (w_rel > 2 x Druckmindestmass, Breite <= KOPF_MAX_B, Hoehe <= KOPF_MAX_H, >= MIN_FOTOS) ausserhalb der
     Ausschlusszonen; REIHE = >= 2 gleich hohe, aehnlich grosse Haufen. Stueckzahl = Haufen, Teilung = Abstaende der u-Mitten, Groesse = Haufenausdehnung,
     Ausladung = (a) an Ober-/Unterkante, sonst (b).
@@ -1423,25 +1423,19 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
     return erg, tafel
 
 
-def ausladung_uebertragen(waende, dmin):
-    """Schritt 4 Ende: unbestimmte, aber belegte Kanten ohne Bauteil -> Ausladung einer anderen Wand auf gleicher Hoehe (+- 0,3 m), dort gemessen = ANNAHME mit Herleitung."""
-    gemessen = [(fid, B) for fid, W in waende.items() for B in W["bauteile"] if not B.get("uebertragen")]
+def unbestimmte_melden(waende, dmin=None):
+    """Schritt 4 Ende: unbestimmte, aber belegte Kanten ohne Bauteil -> NICHT gebaut, mit Grund ('nicht_gebaut') und Fotoauftrag.
+    06.12.2026 KET104 (Nutzerregel: jede Seite nur aus ihren EIGENEN Fotos; Masse/Profile einer Seite nie auf eine andere, auch nicht als ANNAHME): ersetzt
+    ausladung_uebertragen, das die Ausladung einer anderen Wand gleicher Hoehe uebernahm (main1206b: Gesims f03 -> f00 z 27,40 und f02 z 27,49, f01 -> f03 z 26,23).
+    Keine Wand liest hier Bauteile einer anderen. dmin bleibt nur fuer die alte Aufrufform."""
     for fid, W in waende.items():
-        W["foto_auftrag"] = []
+        W["foto_auftrag"] = []; W["nicht_gebaut"] = []
         for K in W["unbestimmt"]:
             if any(B["z0"] - 0.1 <= K["z"] <= B["z1"] + 0.1 and B["u0"] < K["u1"] and K["u0"] < B["u1"] for B in W["bauteile"]): continue
-            q = [(f2, B) for f2, B in gemessen if f2 != fid and abs(0.5 * (B["z0"] + B["z1"]) - K["z"]) <= 0.3 + 0.5 * (B["z1"] - B["z0"])]
-            if not q: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Form belegt ({K['fotos']} Fotos), Ausladung nicht messbar - Fotos von schraeg unten/oben noetig"); continue
-            f2, B = min(q, key=lambda x: abs(0.5 * (x[1]["z0"] + x[1]["z1"]) - K["z"]))
-            dz = K["z"] - B["profil"][-2][0] if len(B["profil"]) >= 2 else 0.0
-            a_bel = ausladung_belegt(B)                                     # 29.11.2026: nie groesser als an der Quelle belegt (Nord-Balken 0,75 m wurde 1:1 nach f01 kopiert)
-            if a_bel < dmin: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Quelle {f2} belegt nur {a_bel:+.3f} m < Druckmindestmass - nicht uebertragen"); continue
-            fak = min(1.0, a_bel / max(float(B["ausladung"]), 1e-6))
-            prof = [[round(p[0] + dz, 3), round(p[1] * fak, 3)] for p in B["profil"]]
-            W["bauteile"].append(dict(typ=B["typ"], art=B["typ"], u0=K["u0"], u1=K["u1"], z0=min(p[0] for p in prof), z1=max(p[0] for p in prof), profil=prof, ausladung=round(min(float(B["ausladung"]), a_bel), 3),
-                                      ausladung_aus=f"uebertragen von {f2} (dort {float(B['ausladung']):.3f}, belegt {a_bel:.3f})",
-                                      fotos=K["fotos"], uebertragen=f2, wand_w=None, kanten=[{k: v for k, v in K.items() if k != "idx"}], haufen=[],
-                                      annahmen=[f"ANNAHME Profil/Ausladung von Wand {f2} (gleiche Hoehe, dort {B['kanten'][0]['aus']}); hier nur Lage z {K['z']:.2f} aus {K['fotos']} Fotos"]))
+            g = (f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Form belegt ({K['fotos']} Fotos), Ausladung an DIESER Wand nicht gemessen "
+                 f"({K.get('ausladung_aus') or 'weder Sweep noch kappa eindeutig'}) - nicht gebaut; Profil anderer Seiten wird nicht uebertragen (Nutzerregel 06.12.2026)")
+            W["nicht_gebaut"].append(dict(z=K["z"], u0=K["u0"], u1=K["u1"], fotos=K["fotos"], grund=g))
+            W["foto_auftrag"].append(g + " - Fotos dieser Seite von schraeg unten/oben noetig")
 
 
 def main(argv=None):
@@ -1476,7 +1470,7 @@ def main(argv=None):
               f"{sum(1 for k in erg['kanten'] if k.get('zustand') == 'flach')} flach, {len(erg['unbestimmt'])} unbestimmt; Bauteile "
               + ", ".join(f"{B['typ']} z {B['z0']:.2f}-{B['z1']:.2f} u {B['u0']:.1f}..{B['u1']:.1f} a {B['ausladung']:.2f}" for B in erg["bauteile"])
               + "; Balkenkoepfe " + ", ".join(f"{r['n']} x b {r['b']:.2f} z {r['z0']:.2f}-{r['z1']:.2f}" for r in erg["balkenkoepfe"]), flush=True)
-    ausladung_uebertragen(waende, dmin)
+    unbestimmte_melden(waende, dmin)
     n_max = max([W["sweep_punkte"] for W in waende.values()] or [0])
     for fid, W in waende.items():                                        # 25.11.2026 (1122zd Ost f02: 1707 Kantenpunkte, 0 Kanten - Wand still ohne Ergebnis): duenne Wand MELDEN
         if W["sweep_punkte"] < SWEEP_ANTEIL * n_max:

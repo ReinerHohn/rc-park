@@ -12,7 +12,7 @@ online_orig__od_03, eigen IMG_20261106_*): ein rotes Sandsteinband zwischen den 
   1. ROT ohne Regel (OHNE_ANSCHLUSS_WANDNAH=1): Profil hat keinen Wandanschluss unten -> Bauteil 0,17 m hoch.
   2. mit Regel: Wandanschluss z 26.829 -> Bauteil 26.83..27.65 (Hoehe ~0,82), Herleitung als ANNAHME im Bauteil.
   3. Gegenprobe: unbestimmte Kante mit Sweep-Median VOR der Wand (+0,12) wird kein Anschluss; Kante aus < MIN_FOTOS Fotos auch nicht.
-< 1 s, CPU. Verwandt: tools/linien_bauteile.py (ausladung_entscheiden, profile_bilden, ausladung_uebertragen), tools/test_linien_kappa_uebertragen.py."""
+< 1 s, CPU. Verwandt: tools/linien_bauteile.py (ausladung_entscheiden, profile_bilden, unbestimmte_melden (frueher ausladung_uebertragen)), tools/test_linien_kappa_uebertragen.py."""
 import os, sys, importlib.util
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 pfad = os.environ.get("LINIEN_PFAD", os.path.join(HIER, "linien_bauteile.py"))
