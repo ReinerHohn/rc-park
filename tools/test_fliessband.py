@@ -138,9 +138,15 @@ def main():
         w = os.path.join(basis, "k"); F = aufbau(w); zj = os.path.join(w, "objekt.json"); json.dump(dict(stl=F["stl"]), open(zj, "w"))
         fang = {}; alt_st = GK._FB.starten
         GK._FB.starten = lambda B, name, cmd, log, lauf, notiz, sd, ein=(), aus=(), ok=(0,), timeout=None, env=None: fang.update({name: dict(cmd=cmd, sd=sd, ein=ein, aus=aus)}) or True
+        from unittest.mock import patch
         try:
-            for n_, c_ in (("endmodell_tor", GK.endmodell_befehl(zj, w)), ("konvergenz", ["x", "tools/konvergenz.py", zj])):
-                pruef(GK.fliessband_start(dict(schritte=[]), n_, zj, w, w, os.path.join(w, "kette.log"), c_) is True, f"gesamtkette.fliessband_start {n_} ruft fliessband.starten")
+            with patch.dict(os.environ, RCPARK_ENDTORE_VORZIEHEN="", RCPARK_FLIESSBAND="1"):
+                for name in ("endmodell_tor", "konvergenz"):
+                    pruef(not GK.fliessband_start({}, name, zj, w, w, "", []) and not fang,
+                          f"{name}: Standard wartet auf regulaeren Aufruf")
+            with patch.dict(os.environ, RCPARK_ENDTORE_VORZIEHEN="1", RCPARK_FLIESSBAND="1"):
+                for n_, c_ in (("endmodell_tor", GK.endmodell_befehl(zj, w)), ("konvergenz", ["x", "tools/konvergenz.py", zj])):
+                    pruef(GK.fliessband_start(dict(schritte=[]), n_, zj, w, w, os.path.join(w, "kette.log"), c_) is True, f"gesamtkette.fliessband_start {n_} ruft fliessband.starten")
         finally: GK._FB.starten = alt_st
         e, k_ = fang["endmodell_tor"], fang["konvergenz"]
         pruef(e["cmd"][e["cmd"].index("--stl") + 1].startswith(e["sd"]) and e["cmd"][e["cmd"].index("--aus") + 1].startswith(e["sd"])
