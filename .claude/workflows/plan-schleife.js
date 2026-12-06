@@ -1,11 +1,11 @@
 export const meta = {
   name: 'plan-schleife',
   description: 'Lage messen (Befunde, Flecken, Zweige, Jobs), Plan ueber alle bekannten Befunde fortschreiben, Skeptiker, dann je Planschritt ein Agent mit dem guenstigsten passenden Modell und unabhaengige Abnahme',
-  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), einwaende (Liste: Einwaende des letzten Skeptikers), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife), auftrag (Liste woertlicher Nutzerzitate der Sitzung), notizen (Liste: was die Hauptsitzung erledigt/gestartet/gelernt hat)}. Schreibt am Ende IMMER einen Uebergabe-Entwurf und gibt nur ein kurzes Ergebnis zurueck (Kontext klein halten); volle Agentenergebnisse stehen im journal.jsonl des Laufs. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
+  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), einwaende (Liste: Einwaende des letzten Skeptikers), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife), auftrag (Liste woertlicher Nutzerzitate der Sitzung), notizen (Liste: was die Hauptsitzung erledigt/gestartet/gelernt hat), plan_modell (Standard opus: Plan und Skeptiker laufen fest darauf, unabhaengig vom Sitzungsmodell)}. Schreibt am Ende IMMER einen Uebergabe-Entwurf und gibt nur ein kurzes Ergebnis zurueck (Kontext klein halten); volle Agentenergebnisse stehen im journal.jsonl des Laufs. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
   phases: [
     { title: 'Lage', detail: 'Register, Flecken, Zweige, Jobs messen', model: 'haiku' },
-    { title: 'Plan', detail: 'Plan ueber alle Befunde fortschreiben' },
-    { title: 'Skeptiker', detail: 'Plan gegen Wissensbaum und Messwerte pruefen' },
+    { title: 'Plan', detail: 'Plan ueber alle Befunde fortschreiben', model: 'opus' },
+    { title: 'Skeptiker', detail: 'Plan gegen Wissensbaum und Messwerte pruefen', model: 'opus' },
     { title: 'Abarbeiten', detail: 'je Schritt ein Agent, Modell nach Aufgabenklasse' },
     { title: 'Abnahme', detail: 'unabhaengige Pruefung je Schritt, Messung nacheinander' },
     { title: 'Uebergabe', detail: 'Uebergabe-Entwurf schreiben, kurzes Ergebnis zurueckgeben', model: 'sonnet' },
@@ -26,6 +26,8 @@ if (!HEUTE) { log('args braucht {heute: "JJJJ-MM-TT"}'); return null }
 // Modell je Aufgabenklasse: so guenstig wie die Aufgabe erlaubt.
 const MODELL = { mechanisch: 'haiku', werkzeug: 'sonnet', ursache: 'opus', geometrie: 'opus' }
 const KLASSEN = Object.keys(MODELL)
+// Plan und Skeptiker laufen FEST auf dem grossen Modell (Nutzer 06.12.: nicht vom Modell der gerade offenen Sitzung abhaengig); args.plan_modell ueberschreibt.
+const PLAN_MODELL = A.plan_modell || 'opus'
 
 const GRUND = `Projekt RC-Park (/home/oem/git/rc-park), Objekt ${OBJ}, Datum ${HEUTE}. Ziel: ${OBJ} druckfertig in Miniatur-Wunderland-Qualitaet aus Fotos; ` +
   'Messgroesse = Flecken-Schwere des Abweichungsfinders ausserhalb des Rauschbands plus Nebeneinander-Bild. ' +
@@ -117,7 +119,7 @@ Regeln fuer den Plan:
 - hebel_schwere = heutige Schwere der betroffenen Flecken (keine Prognose). braucht_nutzer = was nur der Nutzer liefern kann (Fotos, Entscheidung), sonst leer.
 - Schritte, die einander die Dateien streitig machen, ueber haengt_ab_von ordnen. OBERSTE REGEL: Gestalt nur aus Fotokanten; Wolke/LoD2/DOM1 nur Veto/Hoehe/Gegenprobe.
 Schreibe den Plan als Markdown nach ${AUS}/plan_befunde_${HEUTE}.md (mkdir -p; NICHT ins Repo - die Hauptsitzung uebernimmt ihn nach Doku/projekt/pipeline/). Aufbau wie der letzte Plan: Lage, Diagnose, Phasen/Schritte, Was nur der Nutzer kann, Offen/nicht belegt. Keine breiten Tabellen.`,
-  { phase: 'Plan', label: 'plan fortschreiben', schema: PLAN })
+  { phase: 'Plan', label: 'plan fortschreiben', model: PLAN_MODELL, schema: PLAN })
 if (!plan) return { lage, fehler: 'Plan nicht entstanden' }
 log(`Plan: ${plan.schritte.length} Schritte -> ${plan.plan_datei}`)
 
@@ -128,7 +130,7 @@ Du bist SKEPTIKER des Plans ${plan.plan_datei}. Lage: ${JSON.stringify({ flecken
 Schritte: ${JSON.stringify(plan.schritte.map(s => ({ id: s.id, titel: s.titel, klasse: s.klasse, quelle: s.quelle, hebel_schwere: s.hebel_schwere, hebel_minuten: s.hebel_minuten, abnahme: s.abnahme, haengt_ab_von: s.haengt_ab_von })))}
 Versuche den Plan zu WIDERLEGEN: (1) Ist ein Schritt schon gescheitert? python3 -I tools/wissen_suchen.py je Schritt, modelle/NICHTS_GEBRACHT.md, Versucht-Zeilen in Doku/projekt. (2) Stimmt die Zuordnung Fleck -> Paket? Sieh dir fuer die 3 groessten Flecken das Detailbild an (/media/oem/scan/rc-park_daten/${OBJ}/abweichungen/kette/bilder/). (3) Ist die Abnahme je Schritt wirklich messbar und ausserhalb des Rauschbands erkennbar? (4) Ist eine Klasse zu guenstig gewaehlt (braucht Bildurteil/Ursachensuche) oder zu teuer? (5) Fehlt ein Befund oder grosser Fleck im Plan? (6) Beschleunigung: sind die hebel_minuten gemessen (Logzeile nennen) oder geschaetzt, ist ein Hebel schon umgesetzt oder widerlegt (Doku/projekt/betrieb/laufzeit-gpu.md), fehlt ein groesserer Zeitfresser aus lage.laufzeit?
 reihenfolge = deine empfohlene Reihenfolge der Schritt-IDs; schritte_streichen = IDs mit Grund im Einwand. Im Zweifel haelt=false.`,
-  { phase: 'Skeptiker', label: 'plan pruefen', schema: SKEP })
+  { phase: 'Skeptiker', label: 'plan pruefen', model: PLAN_MODELL, schema: SKEP })
 if (skep && !skep.haelt) log(`SKEPTIKER: Plan haelt nicht - ${skep.einwaende.slice(0, 3).join(' | ')}`)
 
 const streichen = new Set((skep && skep.schritte_streichen) || [])
