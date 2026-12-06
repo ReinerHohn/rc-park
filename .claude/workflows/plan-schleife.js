@@ -1,7 +1,7 @@
 export const meta = {
   name: 'plan-schleife',
   description: 'Lage messen (Befunde, Flecken, Zweige, Jobs), Plan ueber alle bekannten Befunde fortschreiben, Skeptiker, dann je Planschritt ein Agent mit dem guenstigsten passenden Modell und unabhaengige Abnahme',
-  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife)}. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
+  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), einwaende (Liste: Einwaende des letzten Skeptikers), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife)}. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
   phases: [
     { title: 'Lage', detail: 'Register, Flecken, Zweige, Jobs messen', model: 'haiku' },
     { title: 'Plan', detail: 'Plan ueber alle Befunde fortschreiben' },
@@ -105,7 +105,9 @@ phase('Plan')
 const plan = await agent(`${GRUND}
 Du schreibst den PLAN ueber ALLE bekannten Befunde fort. Gemessene Lage (JSON): ${JSON.stringify(lage)}
 Lies zuerst den letzten Plan (${lage.letzter_plan || 'keiner'}) und modelle/PLAN_HANDMODELL_IN_KETTE.md (nur Checkliste), dann je Kandidat python3 -I tools/wissen_suchen.py "<begriff>" (Kopf genuegt) und modelle/NICHTS_GEBRACHT.md gezielt per grep - Gescheitertes nur mit neuer Ursache wieder aufnehmen.
+Einwaende des letzten Skeptikers (jeden beruecksichtigen oder mit Beleg zurueckweisen; args.einwaende): ${JSON.stringify(A.einwaende || [])}
 Regeln fuer den Plan:
+- Fleck-Zuordnung nie aus Lage und Hoehe raten: fuer die 8 groessten Flecken das Detailbild ansehen (/media/oem/scan/rc-park_daten/${OBJ}/abweichungen/kette/bilder/b<id dreistellig>.jpg) und im Plan nennen, was der Fleck zeigt (Modellfehler, Fremdgebaeude, Malerei/Farbkante, Mischfleck).
 - Zuerst, was nicht stimmt (Stillstand, Zweigstau, Abbrueche), dann die Diagnose: WO geht Arbeit verloren (Finden, Fleck -> Bauauftrag, Bau, Messung, Merge)?
 - Schritte nach Wirkung auf die Flecken-Schwere ordnen; grosse Sammelflecken zu Paketen buendeln (gleiche Ursache/gleiches Bauteil). Jeder Befund und jeder der 22 groessten Flecken steht in genau einem Schritt oder unter "bewusst spaeter" mit Grund.
 - Je Schritt: klasse = mechanisch (Zweige zusammenfuehren, Kopfzeilen, Register, Doku: kleines Modell) | werkzeug (Test/Skript/Schnelltest/Laufzeit ohne Geometrie) | ursache (Ursachensuche in Finder/Kette) | geometrie (Form aus Fotokanten, Bauteil). Im Zweifel die guenstigere Klasse nur, wenn die Aufgabe keine Bildbeurteilung und keine Ursachensuche braucht.
