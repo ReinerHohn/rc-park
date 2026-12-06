@@ -39,5 +39,85 @@
  "auto-1204j-0": "gemergt: git cherry main = 0 offene Commits (e35b169f6 inhaltsgleich in main, geprueft 05.12.)",
  "auto-int-auto-1204j-0": "gemergt: git cherry main = 0 offene Commits (e35b169f6 inhaltsgleich in main, geprueft 05.12.)",
  "auto-int-auto-1204j-1": "Integrations-Kopie der Auto-Schleife (05.12.): Merge scheiterte an INDEX.md (jetzt merge_blocker); Inhalt = auto-1204j-1, wird im Integrationsagenten 05.12. 09:30 entschieden",
- "auto-1204j-1": "in Arbeit: Integrationsagent 05.12. 09:30 (Zweig integration-0512) prueft + merged mit Kurzkette auf stand_20261205_060307"
+ "auto-1204j-1": "in Arbeit: Integrationsagent 05.12. 09:30 (Zweig integration-0512) prueft + merged mit Kurzkette auf stand_20261205_060307",
+ "abdeckung-luecke": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "auto-auto12051442-0": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "auto-auto12051442-1": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "auto-int-auto12051636": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "bauweise-ursache": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "bedarf-real": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "f04-verdeckung-1206": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "finder-messbezug-1206": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "finder-pruefkandidat-1206": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "finder-rauschband-1206": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "flecken-verkettung-1206": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "gpu-port-a": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "gpu-port-b": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "int-gpu-1205": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "ost-traufe-finder-1206": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ },
+ "uhr-fotokanten-finder-1206": {
+  "status": "abnahme",
+  "frist": "2026-12-09T00:00",
+  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
+ }
 }
