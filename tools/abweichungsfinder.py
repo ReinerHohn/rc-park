@@ -75,6 +75,14 @@ Ueber alle Fotos:
      max(KT_MIN_M, KT_K x Unschaerfe je Punkt). Buendel am triangulierten Ort (Konsens >= MIN_FOTOS Fotos), gleiches Vorzeichen, Mehrheit aller verorteten
      Punkte unter derselben Modellflaeche (Wiederholmuster). Ort = Modellflaeche, tiefe_m > 0 = Fotokanten hinter dem Modell. Zaehler 'kantentiefe'.
      Synthetisch belegt: tools/test_abweichung_kantentiefe.py. --ohne_kantentiefe = altes Messgeraet.
+  (06.12., Auftrag AF2, Methoden-Review 05.12. Abschnitt 1 Pkt 4) BOEGEN UND UMRISS INNERHALB DES BAUWERKS (--ohne_bogen_umriss = altes Messgeraet):
+     fehlt_bogen   gekruemmte Fotokante (bogenlinien: LSD-Stuecke nach Glaettung BOGEN_SIGMA_PX zu Zuegen verkettet, Knick <= BOGEN_KNICK_GRAD, Drehung
+                   >= BOGEN_WINKEL_GRAD, glatt auf einem Kreis, Ausdehnung >= BOGEN_MIN_M) auf dem Modell ohne richtungsgleiche Modellkante in Toleranz
+                   (Rundbogen gegen Rechteck, unrunder/abgeflachter Ring). fehlt_kante-Pixel auf einem Bogen wandern hierher (ein Beleg je Bogen).
+     umriss_innen  Verdeckungsumriss (vordere Seite eines Tiefensprungs, Modellumriss nicht gegen Himmel: Rundturm vor Wand, Dachende vor Turmwand)
+                   ohne Fotokante in Toleranz (bisher zuviel_kante, wandert hierher) ODER mit begleitender Fotokante ausserhalb der Toleranz im
+                   Querprofil (umriss_innen_karte: Abstands-Histogramm je Stueck; Bruchsteinfugen streuen, ein echter Umriss ist ein Gipfel).
+     Synthetisch belegt (Bruchstein-Textur): tools/test_abweichung_bogen_umriss.py.
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
   (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
@@ -84,7 +92,8 @@ Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Ka
 Aufruf (venv-seg: embreex + torch/transformers; > 5 min -> tools/job_start.sh mit JOB_GPU_MB=1800 JOB_RAM_MB=6000):
   /media/oem/scan/venv-seg/bin/python -I tools/abweichungsfinder.py <haupt>/modelle/<obj>/objekt.json --stl S.stl --name kette --aus DIR
       [--kameras 64] [--breite 1280] [--seg_dir DIR] [--bilder 40] [--kam_teil a|b]
-Grenzen (ehrlich): Flecken am Modellinneren nur an GERADEN Fotolinien (Boegen/Rundungen nur ueber Umriss/Modellkanten); Wandgemaelde/Schatten koennen als
+Grenzen (ehrlich): Flecken am Modellinneren an geraden Fotolinien und (seit 06.12. AF2) an Kreisboegen; freie Kurven ohne Kreisform (Korbbogen
+  stark elliptisch, Schweifung) nur stueckweise; Wandgemaelde/Schatten koennen als
   fehlt_kante erscheinen (SegFormer 'painting' maskiert nur Teile; seit 06.12. Malerei-Probe farbkante_flach, wo >= 3 Fotos die Ebene trennen);
   Nachbarhaeuser am Umriss werden ueber Wolken-Tiefe + Raumschnitt getrennt, ein DIREKT ANGEBAUTES Nachbarhaus seit 06.12. ueber die Fremdgebaeude-Probe
   (fremd_umriss) - Preis: ein fehlender eigener Anbau > FREMD_RAND_M ausserhalb des Modellgrundrisses wird ebenso fremd_umriss (Schwere 0, bleibt in der Liste).
@@ -167,6 +176,17 @@ KT_K = 3.0             # A Vielfaches der Tiefenunschaerfe je Punkt (Toleranz px
 KT_ANTEIL = 0.5        # B Gruppe: Punkte mit Gruppentiefe >= Anteil ALLER verorteten Punkte unter ihrer Modellflaeche (Mehrheit gegen Fehlzuordnung/Wiederholmuster)
 KT_VORZEICHEN = 0.75   # B Gruppe: so viel der abweichenden Punkte mit gleichem Vorzeichen (konsistente Richtung, nicht Streuung um die Flaeche)
 KT_MIN_PUNKTE = 2      # B ein Ausgangsfoto belegt eine Gruppe erst mit >= 2 abweichenden Kantenpunkten (Einzelpunkt = Zufallstreffer; echt 06.12.: Scheingruppen mit 1 Punkt je Foto an Strassenbahn/Untertitel/Quaderfugen)
+BOGEN_UMRISS = True    # in main (--ohne_bogen_umriss schaltet aus; Vergleich mit dem alten Messgeraet)
+BOGEN_SEG_PX = 5       # A kuerzestes LSD-Stueck (px), das in einen Bogenzug eingeht
+BOGEN_LUECKE_PX = 4.0  # B Luecke Ende-an-Ende zweier Stuecke eines Zugs (px; zusaetzlich bis 30 % der kuerzeren Stuecklaenge - Fuge kreuzt den Bogen)
+BOGEN_KNICK_GRAD = 35.0  # B groesster Knick am Stoss zweier Stuecke (LSD teilt Boegen in Stuecke von <= ~22,5 Grad; Steinpolygon knickt ~60 Grad)
+BOGEN_WINKEL_GRAD = 30.0  # B Gesamtdrehung eines Bogenzugs (sonst Gerade = Sache von linien())
+BOGEN_RES_PX = 1.0     # B mittlere geometrische Abweichung des Zugs vom angepassten Kreis (px), mindestens 3 % des Radius (Ellipse in Perspektive)
+UI_SUCH_M = 1.0        # B umriss_innen: Profil quer zur Modellkante +- so viele Meter (mindestens 3 x Toleranz), groesste gesuchte Umrissabweichung
+UI_GIPFEL = 0.4        # B umriss_innen: Gipfel des Abstands-Histogramms (3 px breit) >= Anteil der Umrisspixel des Stuecks (Fotokante begleitet die Strecke)
+UI_KONTRAST = 3.0      # B ... und >= so viel x Median des Histogramms (Fugen/Textur streuen gleichmaessig ueber alle Abstaende)
+BOGEN_SIGMA_PX = 1.8   # B Glaettung vor dem LSD der Bogensuche (px): duenne Fugen (1-2 px) verblassen, Flaechengrenzen (Laibung, Ring, Schatten) bleiben
+BOGEN_MIN_M = 1.0      # B kleinste Ausdehnung (Kastendiagonale, m) eines Bogenzugs: kuerzere Rundungen = Steinumriss/Textur
 KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abweichungen.json, nie still)
 KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
@@ -246,6 +266,11 @@ GEBAEUDE = ("building", "house", "tower", "wall", "skyscraper", "roof", "column"
 SEG_MODELL = "nvidia/segformer-b4-finetuned-ade-512-512"
 FREMD = ("sky", "road", "sidewalk", "floor", "earth", "grass", "field", "path", "sand", "water", "mountain", "dirt track", "land")
 ARTEN = ("fehlt_kante", "zuviel_kante", "zuviel_umriss", "fehlt_umriss")
+ARTEN_BU = ("fehlt_bogen", "umriss_innen")   # 06.12. AF2 (Review 05.12. Pkt 4): gekruemmte Fotokanten, Verdeckungsumriss innerhalb des Bauwerks
+
+
+def arten():
+    return ARTEN + (ARTEN_BU if BOGEN_UMRISS else ())
 
 
 # ---------------------------------------------------------------- Segmentierung (GPU, einmal je Foto, Cache)
@@ -422,6 +447,116 @@ def linien(gray, laenge_px_karte, maske_ok):
     return out > 0, ang
 
 
+def bogenlinien(gray, mpp, ok):
+    """GEKRUEMMTE STRUKTURLINIEN (06.12., AF2): linien() kennt nur gerade LSD-Segmente ab MIN_LINIE_M; ein Bogen/Kreisring zerfaellt dort in kurze
+    Stuecke und faellt weg. Hier werden ALLE LSD-Stuecke ab BOGEN_SEG_PX zu Zuegen VERKETTET: Ende an Ende (Luecke <= max(BOGEN_LUECKE_PX, 30 %
+    der kuerzeren Laenge), ungerichtet - Kontrastwechsel entlang des Bogens bricht nichts), Knick am Stoss <= BOGEN_KNICK_GRAD; je Endpunkt der beste
+    Partner (Luecke + Knick), jeder Endpunkt hoechstens einmal. Zuege werden an Vorzeichenwechseln der Krümmung getrennt (Welle/Fugennetz ist kein Bogen).
+    Ein Zug zaehlt als Bogen, wenn er >= 3 Stuecke hat, sich insgesamt >= BOGEN_WINKEL_GRAD dreht, glatt auf einem Kreis liegt (mittlere geometrische
+    Abweichung <= max(BOGEN_RES_PX, 3 % des Radius - perspektivische Ellipse)) und seine Kastendiagonale >= BOGEN_MIN_M ist. Steinumrisse knicken
+    (Polygon, Knick > BOGEN_KNICK_GRAD) oder sind kuerzer. Rueckgabe Maske (bool)."""
+    from scipy.spatial import cKDTree
+    H, W = gray.shape; out = np.zeros((H, W), bool); o8 = np.zeros((H, W), np.uint8)
+    L = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(gray, (0, 0), BOGEN_SIGMA_PX))[0]
+    if L is None: return out
+    S = L.reshape(-1, 4).astype(np.float64); ln = np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1])
+    mx = np.clip(((S[:, 0] + S[:, 2]) / 2).astype(int), 0, W - 1); my = np.clip(((S[:, 1] + S[:, 3]) / 2).astype(int), 0, H - 1)
+    S = S[(ln >= BOGEN_SEG_PX) & ok[my, mx]]; n = len(S)
+    if n < 3: return out
+    ln = np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1]); d = (S[:, 2:] - S[:, :2]) / ln[:, None]
+    E = np.r_[S[:, :2], S[:, 2:]]; seg = np.r_[np.arange(n), np.arange(n)]; ende = np.r_[np.zeros(n, int), np.ones(n, int)]
+    aus = np.r_[-d, d]                                                                   # Richtung, in der der Zug am Endpunkt das Stueck verlaesst
+    lmax = float(max(BOGEN_LUECKE_PX, 0.3 * ln.max()))
+    paare = cKDTree(E).query_pairs(lmax, output_type="ndarray")
+    kand = []
+    if len(paare):
+        a, b = paare[:, 0], paare[:, 1]; ok_ = seg[a] != seg[b]; a, b = a[ok_], b[ok_]
+        gap = np.linalg.norm(E[a] - E[b], axis=1); ok_ = gap <= np.maximum(BOGEN_LUECKE_PX, 0.3 * np.minimum(ln[seg[a]], ln[seg[b]])); a, b, gap = a[ok_], b[ok_], gap[ok_]
+        knick = np.degrees(np.arccos(np.clip((aus[a] * -aus[b]).sum(1), -1, 1)))     # Zug laeuft aus a heraus und in b hinein
+        ok_ = knick <= BOGEN_KNICK_GRAD; a, b, gap, knick = a[ok_], b[ok_], gap[ok_], knick[ok_]
+        kosten = gap / lmax + knick / BOGEN_KNICK_GRAD
+        for i in np.argsort(kosten): kand.append((int(a[i]), int(b[i])))
+    frei = np.ones(2 * n, bool); nb = {}
+    for a_, b_ in kand:
+        if frei[a_] and frei[b_]: frei[a_] = frei[b_] = False; nb[a_] = b_; nb[b_] = a_
+    def anderes(e): return e + n if e < n else e - n                                    # anderer Endpunkt desselben Stuecks
+    gesehen = np.zeros(n, bool); zuege = []
+    starts = [e for e in range(2 * n) if e not in nb] + list(range(2 * n))               # offene Zuege zuerst, dann Ringe
+    for e0 in starts:
+        if gesehen[seg[e0]]: continue
+        zug = []; e = e0
+        while not gesehen[seg[e]]:
+            gesehen[seg[e]] = True; zug.append((seg[e], ende[e] == 0)); f = anderes(e)  # Stueck von e nach f durchlaufen
+            if f not in nb: break
+            e = nb[f]
+        if len(zug) >= 3: zuege.append(zug)
+    for zug in zuege:
+        P = []; R_ = []
+        for si, vorwaerts in zug:
+            p0, p1 = (S[si, :2], S[si, 2:]) if vorwaerts else (S[si, 2:], S[si, :2]); P.append((p0, p1)); R_.append(p1 - p0)
+        R_ = np.array(R_); w = np.degrees(np.arctan2(R_[:, 1], R_[:, 0])); dreh = (np.diff(w) + 180.0) % 360.0 - 180.0
+        # an Vorzeichenwechseln der Drehung trennen (kleine Drehungen < 3 Grad gehoeren zu beiden Seiten)
+        teile = [[0]]; vz = 0
+        for k, t_ in enumerate(dreh):
+            s_ = 0 if abs(t_) < 3.0 else (1 if t_ > 0 else -1)
+            if s_ and vz and s_ != vz: teile.append([k + 1]); vz = s_
+            else: teile[-1].append(k + 1); vz = vz or s_
+        for tl in teile:
+            if len(tl) < 3: continue
+            drehung = abs(float(np.sum(dreh[tl[0]:tl[-1]])))
+            if drehung < BOGEN_WINKEL_GRAD: continue
+            Q = np.concatenate([np.linspace(P[k][0], P[k][1], max(2, int(ln[zug[k][0]]) + 1)) for k in tl])
+            u = Q[:, 0] - Q[:, 0].mean(); v = Q[:, 1] - Q[:, 1].mean(); z = u * u + v * v
+            A = np.array([[(u * u).sum(), (u * v).sum(), u.sum()], [(u * v).sum(), (v * v).sum(), v.sum()], [u.sum(), v.sum(), float(len(u))]])
+            try: D_, E_, F_ = np.linalg.solve(A, -np.array([(u * z).sum(), (v * z).sum(), z.sum()]))
+            except np.linalg.LinAlgError: continue
+            cu, cv_ = -D_ / 2, -E_ / 2; r2 = cu * cu + cv_ * cv_ - F_
+            if r2 <= 1.0: continue
+            r = math.sqrt(r2); res = float(np.sqrt(np.mean((np.hypot(u - cu, v - cv_) - r) ** 2)))
+            if res > max(BOGEN_RES_PX, 0.03 * r): continue
+            qx = np.clip(Q[:, 0].astype(int), 0, W - 1); qy = np.clip(Q[:, 1].astype(int), 0, H - 1)
+            if math.hypot(np.ptp(Q[:, 0]), np.ptp(Q[:, 1])) * float(np.median(mpp[qy, qx])) < BOGEN_MIN_M: continue
+            for k in tl:
+                cv2.line(o8, (int(round(P[k][0][0])), int(round(P[k][0][1]))), (int(round(P[k][1][0])), int(round(P[k][1][1]))), 1, 1)
+    return (o8 > 0) & ok
+
+
+def umriss_innen_karte(um, rme, gray, fe, tol_px, mpp, ausschluss):
+    """UMRISS INNERHALB DES BAUWERKS (06.12., AF2): der Verdeckungsumriss eines Modellteils vor einem anderen Modellteil (um: vordere Seite eines
+    Tiefensprungs, Modellumriss nicht gegen Himmel; Rundturm vor Wand, Dachende vor Turmwand). zuviel_kante fragt nur 'liegt IRGENDEINE richtungsgleiche
+    Canny-Kante in Toleranz' - auf Bruchstein liegt dort fast immer eine Fuge und bestaetigt eine falsche Modellkante. Hier zaehlt das PROFIL quer zur
+    Modellkante: je Umrisspixel die Abstaende (entlang der Modellnormale, +-S px, S = max(3 x Toleranz, UI_SUCH_M)) aller richtungsgleichen
+    Fotokantenpixel (Canny fe, Gradientrichtung des Fotos +-22,5 Grad zur Modellkante). Je Stueck des Umrisses (Zusammenhang x Kachel der Laenge
+    MIN_LINIE_M) ein Abstands-Histogramm: eine Fotokante, die die ganze Strecke parallel begleitet, ist ein Gipfel (>= UI_GIPFEL der Umrisspixel und
+    >= UI_KONTRAST x Median aller Abstaende); Fugen streuen gleichmaessig. Abweichung = Gipfel ausserhalb der Toleranz, waehrend innerhalb der Toleranz
+    kein Gipfel von mindestens halber Hoehe steht (parallele Nachbarkante, z. B. Laibung, macht keinen Fehlalarm). Kein Gipfel = kein Urteil.
+    Pixel, die zuviel_kante schon meldet (ausschluss), zaehlen hier nicht. Rueckgabe (Maske Abweichung, Abstand px je Pixel der Maske)."""
+    H, W = um.shape; m = np.zeros((H, W), bool); dist = np.zeros((H, W), np.float32)
+    yy, xx = np.nonzero(um & ~ausschluss)
+    if len(yy) < 6: return m, dist
+    gb = cv2.GaussianBlur(gray, (0, 0), 1.0).astype(np.float32)
+    fa = (np.degrees(np.arctan2(cv2.Sobel(gb, cv2.CV_32F, 0, 1), cv2.Sobel(gb, cv2.CV_32F, 1, 0))) % 180.0).astype(np.float32)
+    S = int(np.clip(np.median(np.maximum(3 * tol_px[yy, xx], UI_SUCH_M / np.maximum(mpp[yy, xx], 1e-4))), 4, 80)); offs = np.arange(-S, S + 1)
+    th = np.radians(rme[yy, xx]); px = np.rint(xx[:, None] + 0.5 + offs[None] * np.cos(th)[:, None] - 0.5).astype(int); py = np.rint(yy[:, None] + offs[None] * np.sin(th)[:, None]).astype(int)
+    drin = (px >= 0) & (px < W) & (py >= 0) & (py < H); px = np.clip(px, 0, W - 1); py = np.clip(py, 0, H - 1)
+    dw = np.abs(fa[py, px] - rme[yy, xx][:, None]) % 180.0; dw = np.minimum(dw, 180.0 - dw)
+    tr = drin & fe[py, px] & (dw <= 22.5)                                                   # (n, 2S+1) Treffer je Umrisspixel und Abstand
+    B = max(8, int(round(float(np.median(MIN_LINIE_M / np.maximum(mpp[yy, xx], 1e-4))))))
+    _, lab = cv2.connectedComponents(um.astype(np.uint8), connectivity=8)
+    key = lab[yy, xx].astype(np.int64) * 10 ** 8 + (yy // B) * 10 ** 4 + (xx // B)
+    _, grp = np.unique(key, return_inverse=True)
+    for g_ in range(grp.max() + 1):
+        s_ = grp == g_; n = int(s_.sum())
+        if n < max(6, B // 2): continue
+        h = tr[s_].sum(0).astype(np.float32); hs = np.convolve(h, np.ones(3, np.float32), "same")
+        tol = float(np.median(tol_px[yy[s_], xx[s_]])); innen = np.abs(offs) <= tol
+        o = int(np.argmax(hs)); top = float(hs[o])
+        if top < UI_GIPFEL * n or top < UI_KONTRAST * max(1.0, float(np.median(hs))) or abs(offs[o]) <= tol: continue
+        if float(hs[innen].max()) >= 0.5 * top: continue                                      # die Modellkante hat ihre Fotokante auch (parallele Nachbarkante)
+        m[yy[s_], xx[s_]] = True; dist[yy[s_], xx[s_]] = abs(float(offs[o]))
+    return m, dist
+
+
 def kt_quelle(gray, ziel_ok, quelle_ok, P3, R, t, P0, nr):
     """KANTENTIEFE je Foto: ALLE geraden Fotosegmente (LSD) ab KT_MIN_PX - auch kurze (Balkenstuecke, Fugen), die linien() wegen MIN_LINIE_M verwirft.
     Rueckgabe dict(bin = Richtungsklasse+1 je Pixel (0 = keine Kante; Zielkarte fuer die anderen Fotos, nur in ziel_ok), uv/P/P2 = bis KT_PUNKTE
@@ -519,12 +654,13 @@ def rendern(cam, ray, mesh, P0):
     return hit, depth, nrm, cosv, R, t, Oh
 
 
-def modellkanten(hit, depth, nrm, sprung_rel=0.03, punkte=None):
+def modellkanten(hit, depth, nrm, sprung_rel=0.03, punkte=None, verdeckung=False):
     """Umriss ms, innere Kanten mi (Tiefensprung, Knick > KNICK_GRAD), weiche Knicke mw (> WEICH_GRAD: Facetten einer Rundung koennen im Foto als
     Schattierungslinie erscheinen -> decken eine Fotolinie ab, zaehlen aber nie als 'zu viel').
     Bei bekannten Strahltreffern ist ein Tiefensprung der metrische Abstand des hinteren Treffers von der lokalen Ebene am vorderen Treffer.
-    So erzeugt eine zusammenhaengende schraege Wand auch bei grosser Kamera-Tiefenaenderung keinen Sprung."""
-    H, W = hit.shape; ms = np.zeros((H, W), bool); mi = np.zeros((H, W), bool); mw = np.zeros((H, W), bool)
+    So erzeugt eine zusammenhaengende schraege Wand auch bei grosser Kamera-Tiefenaenderung keinen Sprung.
+    verdeckung=True: zusaetzlich mu = VORDERE Seite jedes Tiefensprungs (Verdeckungsumriss eines Bauteils vor einem anderen, AF2) als 4. Rueckgabe."""
+    H, W = hit.shape; ms = np.zeros((H, W), bool); mi = np.zeros((H, W), bool); mw = np.zeros((H, W), bool); mu = np.zeros((H, W), bool)
     dz = np.nan_to_num(depth, nan=1e9); ck = math.cos(math.radians(KNICK_GRAD)); cw = math.cos(math.radians(WEICH_GRAD))
     for dy, dx in ((0, 1), (1, 0)):
         a = (slice(0, H - dy), slice(0, W - dx)); b = (slice(dy, H), slice(dx, W))
@@ -540,10 +676,12 @@ def modellkanten(hit, depth, nrm, sprung_rel=0.03, punkte=None):
             abstand_b = np.einsum("...i,...i->...", delta, nrm[b])
             spr = both & (np.where(a_vorn, abstand_a, abstand_b) > TOL_M)
         mi[a] |= spr & a_vorn; mi[b] |= spr & ~a_vorn
+        if verdeckung: mu[a] |= spr & a_vorn; mu[b] |= spr & ~a_vorn
         kn = both & ~spr & ((nrm[a] * nrm[b]).sum(2) < ck)
         mi[a] |= kn & (da <= db); mi[b] |= kn & (db < da)
         kw = both & ~spr & ((nrm[a] * nrm[b]).sum(2) < cw)
         mw[a] |= kw; mw[b] |= kw
+    if verdeckung: return ms, mi & ~ms, mw, mu & ~ms
     return ms, mi & ~ms, mw
 
 
@@ -638,7 +776,8 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
     o = np.argsort(L, kind="stable"); ys, xs, L = ys[o], xs[o], L[o]; cut = np.flatnonzero(np.diff(L)) + 1
     for yy, xx in zip(np.split(ys, cut), np.split(xs, cut)):
         if len(yy) < 6: continue
-        fl = float((mpp[yy, xx] ** 2).sum()) * (3.0 if art.endswith("kante") else 1.0)   # Kantenfleck: Linienpixel x ~3 px Breite
+        linie = art.endswith("kante") or art in ARTEN_BU
+        fl = float((mpp[yy, xx] ** 2).sum()) * (3.0 if linie else 1.0)   # Kantenfleck: Linienpixel x ~3 px Breite
         tl = float(np.nanmedian(teil_m[yy, xx]))
         if fl < (min(MIN_FLECK_M2, (REL_FLECK * tl) ** 2) if np.isfinite(tl) and tl > 0 else MIN_FLECK_M2): continue
         wm = None
@@ -654,7 +793,7 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
         if nrm is not None:
             N_ = nrm[yy[sel], xx[sel]].astype(np.float32); N_[np.linalg.norm(N_, axis=1) < 0.5] = np.nan
         out.append(dict(nr=nr, art=art, P=P[sel].astype(np.float32), c=np.median(P, 0), aus_m=float(np.linalg.norm(hi - lo)), fl_m2=fl,
-                        N=N_, E=richtung_3d(P, P[sel], 0.5 * BUENDEL_M) if art.endswith("kante") else np.full((len(sel), 3), np.nan, np.float32),
+                        N=N_, E=richtung_3d(P, P[sel], 0.5 * BUENDEL_M) if linie else np.full((len(sel), 3), np.nan, np.float32),
                         A=wert_m[yy[sel], xx[sel]].astype(np.float32),
                         abw_m=float(np.median(wert_m[yy, xx])), teil_m=float(np.median(teil_m[yy, xx])),
                         box=[int(xx.min()), int(yy.min()), int(xx.max()), int(yy.max())], n_px=int(len(yy)),
@@ -710,7 +849,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
     Xc = np.stack([(u - P0["cx"]) / f * zvoll, (v - P0["cy"]) / f * zvoll, zvoll], -1).astype(np.float32)
     P3 = ((Xc - t.astype(np.float32)) @ R.astype(np.float32))                     # R^T (Xc - t)
-    ms, mi, mw = modellkanten(hit, depth, nrm, punkte=P3)
+    ms, mi, mw, mu = modellkanten(hit, depth, nrm, punkte=P3, verdeckung=True)
     # Foto-Seite
     gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
     sky = himmel(cam, P0, hdirs)
@@ -751,7 +890,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     tol_px = np.maximum(TOL_M / np.maximum(mpp, 1e-4), KAM_FAKTOR * (kam_px if kam_px is not None else 1.5)).astype(np.float32)
     tol_px = np.minimum(tol_px, 0.05 * max(W, H))
     lpx = (MIN_LINIE_M / np.maximum(mpp, 1e-4)).astype(np.float32)
-    erg = {a: np.zeros((H, W), bool) for a in ARTEN}; wert = np.zeros((H, W), np.float32)
+    erg = {a: np.zeros((H, W), bool) for a in arten()}; wert = np.zeros((H, W), np.float32); werte = {}
     sicht = hit & (cosv >= 0.15)
     # (1) fehlt_kante: Strukturlinien des Fotos auf dem Modell ohne richtungsgleiche Modellkante
     me = ms | mi; rme = richtung(me); mew = me | mw
@@ -789,6 +928,32 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         kam_m = float(np.median(np.minimum(d, 1e3) * mpp[my, mx]))
         if kam_m > KAM_MAX_M: kf = f"Kamera passt nicht: Median Modellkante->Fotokante {kam_m:.2f} m > {KAM_MAX_M} m"
     else: kam_m = None
+    if BOGEN_UMRISS:
+        # (2b) fehlt_bogen (AF2): gekruemmte Fotokanten (bogenlinien) auf dem Modell ohne richtungsgleiche Modellkante. Ein grosser Bogen liefert dem LSD
+        # auch gerade Stuecke >= MIN_LINIE_M (fehlt_kante); die gehoeren zum Bogen -> fehlt_kante-Pixel auf dem Bogen wandern hierher (EIN Beleg je Bogen,
+        # sonst teilen sich zwei Arten die Fotos und keine erreicht MIN_QUOTE; nie doppelt gezaehlt). Ausserhalb von Boegen bleibt fehlt_kante bitgleich.
+        bog = bogenlinien(gray, mpp, nah); werte["fehlt_bogen"] = wb = np.zeros((H, W), np.float32)
+        by, bx = np.nonzero(bog)
+        if len(by):
+            d = dt_gerichtet(by, bx, (richtung(bog)[by, bx] // 22.5).astype(np.int32) % 8, dtm)
+            bad = d > tol_px[by, bx]; erg["fehlt_bogen"][by[bad], bx[bad]] = True
+            wb[by[bad], bx[bad]] = np.minimum(d[bad], 3 * tol_px[by[bad], bx[bad]]) * mpp[by[bad], bx[bad]]
+            auf = erg["fehlt_kante"] & cv2.dilate(bog.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+            if auf.any():
+                erg["fehlt_bogen"] |= auf; wb[auf] = wert[auf]; erg["fehlt_kante"] = lange_teile(erg["fehlt_kante"] & ~auf, 0.5 * lpx)
+            erg["fehlt_bogen"] = lange_teile(erg["fehlt_bogen"], 0.5 * lpx)
+        # (2c) umriss_innen (AF2): Verdeckungsumriss (vordere Seite eines Tiefensprungs, Modellumriss nicht gegen Himmel) - EINE Art je Umriss: gemeldet,
+        # wenn keine richtungsgleiche Fotokante in Toleranz liegt (was zuviel_kante dort meldete; diese Pixel wandern hierher, nie doppelt) ODER das
+        # Querprofil eine begleitende Fotokante ausserhalb der Toleranz zeigt (umriss_innen_karte; Fugen in Toleranz bestaetigen nicht mehr).
+        # Modellumriss (ms) nur, wo dahinter im Foto Bauwerk liegt (SegFormer-Gebaeudeklasse, nicht Himmel/Boden): Fusslinie gegen Strasse bleibt zuviel_kante
+        hinten_geb = cv2.dilate((~hit & geb & ~(sky if sky is not None else False)).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        um = lange_teile((mu | (ms & hit & hinten_geb)) & ~rand & ~stoer, lpx)
+        if sky is not None: um &= ~cv2.dilate((sky & ~hit).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
+        zk = erg["zuviel_kante"] & um
+        ui, du_ = umriss_innen_karte(um, rme, gray, fe, tol_px, mpp, zk)
+        wu = (np.minimum(du_, 3 * tol_px) * mpp).astype(np.float32); wu[zk] = wert[zk]
+        erg["umriss_innen"] = lange_teile(ui | zk, 0.5 * lpx); werte["umriss_innen"] = wu
+        if zk.any(): erg["zuviel_kante"] = lange_teile(erg["zuviel_kante"] & ~zk, 0.5 * lpx)
     if kf is None and kam_px is not None and kam_px * float(np.median(mpp[hit])) > KAM_MAX_M:
         kf = f"Kamera passt nicht: Umriss gegen Himmel Median {kam_px * float(np.median(mpp[hit])):.2f} m > {KAM_MAX_M} m"
     # KAMERA-TOR 2 (Befund 30.11.: Foto 153836 'gut' registriert, Modell im Bild ~20 Grad gekippt, Kantenmedian bestand auf unruhiger Fassade):
@@ -829,10 +994,10 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     if kf: return None, kf
     tm = teilgroesse(hit, ms, mi, mpp)
     F = []
-    for a in ARTEN: F += flecken(erg[a], wert, P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm)
+    for a in arten(): F += flecken(erg[a], werte.get(a, wert), P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm)
     info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
-                im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in ARTEN},
+                im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in arten()},
                 n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd, himmel_veto=veto_px)
     info["modell"] = cv2.imencode(".png", modellbild(hit, depth, nrm, me))[1]
     if KANTENTIEFE:   # 06.12. BL15: Fotokanten fuer den Tiefen-Sweep (Ziel in allen Bildteilen ohne Himmel/Stoerer, Quelle nur auf glatter Modellflaeche)
@@ -1080,7 +1245,7 @@ def buendeln(alle, infos, bounds, grundriss=None):
     if grundriss is None:
         (x0, y0), (x1, y1) = bounds[0][:2], bounds[1][:2]; grundriss = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], float)
     befunde = []
-    for art in ARTEN:
+    for art in arten():
         Fs = [f for f in alle if f["art"] == art]
         for bl, ant, P in (voxel_gruppen(Fs, infos, bounds.copy(), strahl=(art == "fehlt_umriss")) if Fs else []):
             for b in gruppe_werten(art, [Fs[i] for i in bl], ant, P, infos, grundriss):
@@ -1244,7 +1409,7 @@ def fremd_probe(P, fotos, infos, grundriss):
                         aussen_m_median=round(float(np.median(aussen_m)), 2) if len(Pv) else None)
 
 
-def farb_probe(fl_, infos):
+def farb_probe(fl_, infos, art="fehlt_kante"):
     """MALEREI-PROBE fuer eine fehlt_kante-Gruppe (Fleck auto12051636#3 Georgsbild; vorher nur Wolke 'flach' -> x FLACH_DAEMPFUNG, Schwere blieb 2,3).
     KANTEN-TIEFEN-SWEEP entlang des Sehstrahls: jeder Linienpunkt (Modelltiefe im Foto A) wird um Delta in [-FARB_SWEEP_M, +FARB_SWEEP_M] (Schritt FLACH_M/2)
     verschoben und in die fehlt_kante-Masken der anderen Gruppenfotos B projiziert (Treffer <= tol_med_px von B). Je (Punkt, B): eben = Treffer nur bei
@@ -1268,7 +1433,7 @@ def farb_probe(fl_, infos):
         X = (pts[ia][:, None, :] + D[None, :, None] * d[:, None, :]).reshape(-1, 3)
         for b in fotos:
             if b == a: continue
-            dt = _maske_dt(infos[b], "fehlt_kante")
+            dt = _maske_dt(infos[b], art)
             if dt is None: continue
             u, v, z, ok = _projektion(X, infos[b])
             hit = (ok & (dt[v, u] <= max(2.0, float(infos[b].get("tol_med_px") or 2.0)))).reshape(len(ia), len(D))
@@ -1454,7 +1619,7 @@ def video_quelle(nr):
     return nr.split("__vf_")[0] if "__vf_" in nr else None
 
 
-def bildfest_probe(fl_, infos):
+def bildfest_probe(fl_, infos, art="fehlt_kante"):
     """BILDFESTE EINBLENDUNG (Fleck auto12051636#9: Video-Untertitel 'AROUND'/'ENTRANCE', alle 7 Fotos aus einem Video). Ein Bauwerk ist weltfest: bewegt
     sich die Kamera, wandert es im Bild. Eine Einblendung ist bildfest. Je Bild a einer Videoquelle mit >= MIN_FOTOS Bildern in der Gruppe: Partner b
     (gleiche Quelle, gleiche Bildgroesse) zaehlt, wenn >= BILDFEST_ANTEIL der Fleckpixel von a an DERSELBEN Pixelstelle auf der fehlt_kante-Maske von b
@@ -1478,7 +1643,7 @@ def bildfest_probe(fl_, infos):
             for b in nrs:
                 Ib = infos[b]
                 if b == a or (Ib["W"], Ib["H"]) != (Ia["W"], Ia["H"]): continue
-                dt = _maske_dt(Ib, "fehlt_kante")
+                dt = _maske_dt(Ib, art)
                 if dt is None: continue
                 r = max(2.0, float(Ib.get("tol_med_px") or 2.0))
                 u_ = np.clip(uv[:, 0], 0, Ib["W"] - 1); v_ = np.clip(uv[:, 1], 0, Ib["H"] - 1)
@@ -1520,7 +1685,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
     schwere = quote * (sf + TEIL_GEWICHT * tr) * (1 + 2 * rel) * (0.5 if duenn else 1.0)
     wl = [x["wolke_m"] for x in fl_ if x.get("wolke_m") is not None]; wm = float(np.median(wl)) if len(wl) >= 2 else None
     flach = wm is not None and abs(wm) < FLACH_M
-    if flach and art == "fehlt_kante": schwere *= FLACH_DAEMPFUNG
+    if flach and art in ("fehlt_kante", "fehlt_bogen"): schwere *= FLACH_DAEMPFUNG
     b = dict(art=art, fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(quote, 2), mitte=np.round(np.median(P, 0), 2).tolist(),
              duenn=duenn, wolke_m=None if wm is None else round(wm, 2), flach=flach,
              foto_klassen={k_: round(v_ / s_, 2) for k_, v_ in sorted(kl.items(), key=lambda kv: -kv[1])[:4]},
@@ -1530,8 +1695,8 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
     if art == "fehlt_umriss" and grundriss is not None:
         b["fremd"], b["fremd_probe"] = fremd_probe(P, fotos, infos, grundriss)
         if b["fremd"] == "belegt": b.update(art="fremd_umriss", schwere_roh=b["schwere"], schwere=0.0)
-    if art == "fehlt_kante" and not _bildfest_geprueft:
-        ja, b["bildfest_probe"], fest = bildfest_probe(fl_, infos)
+    if art in ("fehlt_kante", "fehlt_bogen") and not _bildfest_geprueft:   # Bogen (AF2): gemalter Heiligenschein/Zifferblatt ist auch nur Farbe
+        ja, b["bildfest_probe"], fest = bildfest_probe(fl_, infos, art)
         if ja:
             b.update(art="bildfest", schwere_roh=b["schwere"], schwere=0.0); return [b]
         if len(fest) >= MIN_FOTOS:
@@ -1542,7 +1707,7 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
             b.update(art="bildfest", schwere_roh=b["schwere"], schwere=0.0, fotos=fest, n_fotos=len(fest),
                      _flecken=[x for x in b["_flecken"] if x["nr"] in fest] or b["_flecken"])
             return [b] + rest
-        ja, b["farbkante_probe"] = farb_probe(fl_, infos)
+        ja, b["farbkante_probe"] = farb_probe(fl_, infos, art)
         if ja and wm is not None and abs(wm) >= FLACH_M: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
         elif ja: b.update(art="farbkante_flach", farbkante="belegt", schwere_roh=b["schwere"], schwere=0.0)
     return [b]
@@ -1585,7 +1750,8 @@ def versetzt_zusammen(befunde):
 
 # ---------------------------------------------------------------- Bilder
 FARBE = {"fehlt_kante": (0, 230, 255), "zuviel_kante": (0, 0, 255), "zuviel_umriss": (255, 0, 255), "fehlt_umriss": (255, 160, 0), "versetzt": (0, 140, 255),
-         "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120), "kantentiefe": (255, 255, 0)}
+         "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120), "kantentiefe": (255, 255, 0),
+         "fehlt_bogen": (0, 255, 120), "umriss_innen": (200, 0, 160)}
 
 
 def _bild(info):
@@ -1596,7 +1762,7 @@ def foto_ueberlagerung(inf, pfad):
     """Ganzes Foto: Modellkanten gruen, Abweichungspixel je Art farbig (Sichtkontrolle der Rohsignale vor dem Buendeln)."""
     os.makedirs(os.path.dirname(pfad), exist_ok=True); im = _bild(inf); H, W = inf["H"], inf["W"]
     me = np.unpackbits(inf["me"])[:H * W].reshape(H, W).astype(bool); im[me] = (0.4 * im[me] + 0.6 * np.array([90, 220, 90])).astype(np.uint8)
-    for a in ARTEN:
+    for a in inf["erg"]:
         e = cv2.dilate(np.unpackbits(inf["erg"][a])[:H * W].reshape(H, W), np.ones((3, 3), np.uint8)).astype(bool)
         im[e] = FARBE[a]
     cv2.imwrite(pfad, im, [cv2.IMWRITE_JPEG_QUALITY, 82])
@@ -1638,7 +1804,7 @@ def befund_bild(b, infos, pfad, nr):
         x0, y0, x1, y1 = max(0, bx[0] - rnd), max(0, bx[1] - rnd), min(W, bx[2] + rnd), min(H, bx[3] + rnd)
         me = np.unpackbits(inf["me"])[:H * W].reshape(H, W).astype(bool)
         ov = im.copy(); ov[me] = (0.4 * ov[me] + 0.6 * np.array([90, 220, 90])).astype(np.uint8)
-        for a in ARTEN:
+        for a in inf["erg"]:
             e = np.unpackbits(inf["erg"][a])[:H * W].reshape(H, W).astype(bool)
             ov[e] = (0.3 * ov[e] + 0.7 * np.array(FARBE[a])).astype(np.uint8)
         for y in fl:
@@ -1764,11 +1930,13 @@ def main(argv=None):
     ap.add_argument("--daten", help="Datenordner (fassade/fassaden.json) fuer die Abdeckungskarte; Standard /media/oem/scan/rc-park_daten/<objekt>")
     ap.add_argument("--flaeche", action="store_true", help="Flaechenpruefung flaeche_normale (Helligkeitsverlauf ueber Fotos, ohne Kanten) - Standard AUS: "
                     "am Schwabentor 05.12. 30 Befunde, 6 gesichtet: 2 echt (Torbogen im Modell zu), 3 Schein (Putz/Stein-Grenze, Verdecker), 1 unklar")
+    ap.add_argument("--ohne_bogen_umriss", action="store_true", help="Finder-Arten fehlt_bogen (gekruemmte Fotokanten) und umriss_innen (Verdeckungsumriss "
+                    "gegen Fotostrukturkanten, 06.12. AF2) aus - nur fuer den Vergleich mit dem alten Messgeraet")
     ap.add_argument("--ohne_kantentiefe", action="store_true", help="Finder-Art kantentiefe (Tiefen-Sweep der Fotokanten gegen glatte Modellflaechen, 06.12.) "
                     "aus - nur fuer den Vergleich mit dem alten Messgeraet")
     a = ap.parse_args(argv)
-    global FLAECHE, KANTENTIEFE
-    FLAECHE = bool(a.flaeche); KANTENTIEFE = not a.ohne_kantentiefe
+    global FLAECHE, KANTENTIEFE, BOGEN_UMRISS
+    FLAECHE = bool(a.flaeche); KANTENTIEFE = not a.ohne_kantentiefe; BOGEN_UMRISS = not a.ohne_bogen_umriss
     if a.kameras < 0:
         ap.error("--kameras muss mindestens 0 sein")
     t0 = time.time(); REST.clear()
@@ -1887,7 +2055,8 @@ def main(argv=None):
     out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=version, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
                rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
-               BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M),
+               BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M,
+               BOGEN_UMRISS=BOGEN_UMRISS, BOGEN_RES_PX=BOGEN_RES_PX, BOGEN_KNICK_GRAD=BOGEN_KNICK_GRAD, BOGEN_WINKEL_GRAD=BOGEN_WINKEL_GRAD, BOGEN_MIN_M=BOGEN_MIN_M, BOGEN_SIGMA_PX=BOGEN_SIGMA_PX, UI_SUCH_M=UI_SUCH_M, UI_GIPFEL=UI_GIPFEL, UI_KONTRAST=UI_KONTRAST),
                zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
                                        px=int(sum(v_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos))) for el_ in sorted({z_["element"] for z_ in ZEITV})],
                abdeckung=abd, kantentiefe=dict(KT_PROBE) if KANTENTIEFE else None, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),

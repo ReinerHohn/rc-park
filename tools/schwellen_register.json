@@ -3913,6 +3913,66 @@
    "wert": 0.5,
    "beleg": "Auftrag 07.12.2026 (Koordinator, Kurzkette int-1206c): Bestandsbauteil gilt als ersetzt, wenn an seiner Stelle (Ueberlappung >= 50 % der kleineren Flaeche) ein Bauteil steht, das es nachweislich widerlegt; gleiche Haelfte-Regel wie HALB",
    "wirkung": "widerlegtes Loch mit Kopf an der Stelle = ersetzt (Zeile, kein ROT); ohne Widerlegungsbeleg bleibt ROT"
+  },
+  "tools/abweichungsfinder.py:BOGEN_SEG_PX": {
+   "klasse": "A",
+   "wert": 5,
+   "beleg": "06.12. AF2: kuerzestes LSD-Stueck in einem Bogenzug; LSD teilt einen Bogen von r 20-60 px in Stuecke von 8-25 px. Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BOGEN_LUECKE_PX": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "06.12. AF2: Stoss zweier Stuecke eines Bogens (Fuge kreuzt den Bogen, LSD bricht 1-3 px); dazu bis 30 % der kuerzeren Stuecklaenge. Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BOGEN_KNICK_GRAD": {
+   "klasse": "B",
+   "wert": 35.0,
+   "beleg": "06.12. AF2: LSD-Winkeltoleranz 22,5 Grad -> Stuecke eines Kreises knicken am Stoss <= ~25 Grad; Voronoi-/Bruchsteinpolygon knickt ~60 Grad. Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BOGEN_WINKEL_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "06.12. AF2: ein Bogenzug muss sich >= 30 Grad drehen, sonst ist er eine Gerade (linien()/fehlt_kante). Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BOGEN_RES_PX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "06.12. AF2: Kreisanpassung je Zug, mittlere geometrische Abweichung <= 1 px (bzw. 3 % des Radius fuer perspektivische Ellipsen). Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BOGEN_SIGMA_PX": {
+   "klasse": "B",
+   "wert": 1.8,
+   "beleg": "06.12. AF2: Glaettung vor dem Bogen-LSD; Bild synthetisch: bei 1,0 zerfiel der Ring in Fugenstuecke, bei 1,8 Ring/Torbogen in 4 von 4 Frontfotos (scratchpad lsd2.jpg). Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BOGEN_MIN_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "06.12. AF2: kleinste Ausdehnung eines Bogenzugs; Bruchsteinumrisse 0,3-0,6 m, Fensterbogen r 0,5 m = 1,1 m Diagonale. Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UI_SUCH_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "06.12. AF2: Querprofil des Verdeckungsumrisses +-1 m (mind. 3 x Toleranz); groesste gesuchte Umrissabweichung (Dachspalt 0,8 m, Rundturm 0,7 m). Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UI_GIPFEL": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "06.12. AF2: begleitende Fotokante = Gipfel des Abstands-Histogramms (3 px) >= 40 % der Umrisspixel; Fugen streuen ueber +-S. Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UI_KONTRAST": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "06.12. AF2: Gipfel >= 3 x Median des Histogramms (Textur gleichmaessig). Synthetik G/J ohne Befund > 0,3. Synthetik tools/test_abweichung_bogen_umriss.py (Bruchstein-Textur; B Rundbogen/Rechteck, K Ring abgeflacht, Z Rundturm abgeflacht, N Dachspalt; Gegenprobe G, Kamerarauschen J)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   }
  },
  "weitere": [
