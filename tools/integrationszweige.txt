@@ -3,4 +3,4 @@
 # Format: <zweig>  # Grund (Datum)
 merge-1128   # Kamerawahl je Zone, Sicht je Bildstelle, Tuer-Gewaende; Bestwerte 1122zm/1128d stammen daraus (28.11.2026, Fall 1128e/f)
 integ-1201   # Integration aller Agentenzweige 30.11./01.12. (Grundkoerper, kantenstufe, Cache-Namensraum, Tuer f04, Viewer-Cache, Konsolenreihe), entfernen nach Merge in main (01.12.2026)
-int-integration-1206d   # Sammelzweig 06.12. abends: ost-leer, gesims-eigen (KET105), ursache-tor102, ursache-tor101 folgt; entfernen nach Merge in main
+int-integration-1206f   # Sammelzweig 06.12. abends: ost-leer, gesims-eigen, tor101, tor102, tor103 (Folgestufen), ost-kamera; entfernen nach Merge in main
