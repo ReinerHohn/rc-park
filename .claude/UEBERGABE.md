@@ -1,51 +1,40 @@
-# Übergabe 05.12.2026 13:50
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, nur gemessene Zeiten (ANNAHME sonst).
+# Übergabe 06.12.2026 14:00
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME.
 
 ## Auftrag
-- Ziel: Schwabentor ITERATIV bis druckfähig + Miniatur-Wunderland-Qualität; Abweichungsfinder = Motor der Schleife; Erfolg = SICHTBAR im Nebeneinander-Bild über dem Rauschband (±7,2), sonst „nicht belegt" (Interview 05.12.).
-- Nutzer 13:40: „Ich sag immer wieder, du sollst auf GPU portieren und du machst es dann doch nur zur Hälfte. Die Kühlung ist gerade super, also müsstest du Vollgas." → Memory feedback-gpu-port-ganz-oder-bewiesen.
-- Nutzer: „Überlege, wie du es maximal beschleunigen kannst. Ich will nicht, dass irgendwas brach[liegt]." → Überlappung Kette/Agenten (Versatz ok), Sperren selbst klären, Ostwand-Fotos heute.
-- Hart: Nutzerbeobachtungen nie an Agenten (nur IDs maschineller Befunde); Hook agenten_waechter verlangt Zeilen "Quelle:" + "BAUWEISE vorher:" im Auftrag.
+- Ziel: Schwabentor (schwabentor-1122) druckfertig in Miniatur-Wunderland-Qualität aus Fotos; Abweichungsfinder = Motor; Erfolg nur sichtbar im Bild + außerhalb Rauschband.
+- Nutzer heute: „Ja, mach das alles. Wann ist es soweit?" · „Passt, Paket A weiterlaufen lassen. Was können wir noch tun?" · „Wenn die Duldungen was helfen, von mir aus ja." · „ja" (Bestandszonen TOR63/TOR60/TOR75 streichen bzw. neu einfrieren) · „Na die Methode muss das automatisch finden." (Durchfahrt innen) · Nutzer will immer zuerst 3D-HTML/Bild.
+- Hart: Nutzerbeobachtungen nie an Agenten → verdeckte Liste /media/oem/scan/rc-park_daten/verdeckte_abnahme/schwabentor-1122.json (heute VA-1206-1 Durchfahrt: innen rechteckiger Kasten, nur Fronten gotischer Spitzbogen).
 
-## Erledigt und geprüft (main @1bf19457c + Docs, gepusht)
-- Gemergt: integration-0512 (5 Fleck-Zweige), konvergenz-rauschen (Rauschband ±7,22 Schwere/±17 Flecken, gepaarter Restwert, Urteil nur außerhalb Band), tor88-89-ursache (TOR89 widerlegt = Flackern, Bonferroni-Blocktest), bl3-ostwand (steinkante erkennt Nachbardach als Hintergrund; rechte Ostkante weiter vom Tor verworfen IoU 0,54, unter z27 kein Wandbild).
-- Nullkontrolle: Nacht-„Fortschritt" 46,7→44,1→43,0 war RAUSCHEN. Modell sichtbar NICHT verbessert; BAUWEISE 60/67 unverändert (nicht neu gemessen).
-- Platte rcdaten aufgeräumt (49→223 GB frei, Nutzer Ja); Worktrees ohne --force entfernt (eigene Probekopie int_rauschen mit --force: Fehler, notiert).
-- TOR88 geduldet bis 06.12. (Zitat 11:50) → durch Zweig tor88-zone-pfad gegenstandslos (TOR88 gebaut, in Integration).
-- Kühlung: Laptop auf Balkon, gemessen bei Volllast CPU 76→55 °C (p50), Spitze 100→73, Takt 3630→3642 MHz (gleich), Lüfter weiter 6000.
-- Integration int-nachlauf @78a7cd090 (gepusht, origin/int-nachlauf): enthält schleife-ueberlappung, tor88-zone-pfad, bl12-nordgalerie (BL1/BL2 gebaut, Phantom-Strebe weg), lz1-gpu (draehte-PCA GPU 2,1x; nischen_fenster 122→33 s vektorisiert). Voller Schnelltest: nur „Befund-Status" + lastbedingt leistung_messen (einzeln rc 0); Importprüfung-Fehlalarm in test_umriss_vektor behoben.
+## Erledigt und geprüft
+- main @67e963891 (gepusht): Merge int-integration-1206b (8ce367a2e) = int-klein-1206 (Abdeckungslücke, Ressourcenprognose, Schnelltest-GPU-Warteschlange, bedarf-real), uhr-vektor-anschluss (Kreis-Guard: Nord-Uhr rund, Bild /media/oem/rcdaten/tmp/viewer_1206/uhr_f00_alt_neu.jpg), finder-fremd-malerei (fremd_umriss/farbkante_flach/bildfest), vram-je-prozess, paket-a-dachfuss + paket-a2-traufe (Traufe ohne Keil, Riegel aus Fotokanten, Scharfwahl Kameras je Wand 88→172, Stirn aus Kanten 0,26), fleck2-uhr (Zeiger-Kapseln zeitveränderlich).
+- Schnelltest int-1206b: 3 Fehler → 2 behoben (temp_ordner, Doku-Budget); Rest Befund-Status-Register. Kurzkette main 8ce367a GRÜN 58/66→58/66; Kurzkette 67e9638 GRÜN.
+- Befunde TOR63/71/72/78/82 geduldet bis 09.12. (offen sperrte die Kette: RUECKSCHRITT-SPERRE). Kurzketten-Stand neu: stand_20261206_112940.
+- Lauf main1206a (11:29–13:09, main früh): BAUWEISE 58/66, Wandzeit 100 min; „endmodell_tor 8→23 min" war Messartefakt (Fließband), Fix im Zweig lz-endmodell-tor.
+- 3D-HTML: /media/oem/rcdaten/tmp/viewer_1206/schwabentor_1206_neu.html (Integration 13:25 / main1206a / Vorlauf / V3).
 
 ## Läuft gerade
-- Kette auto12051152 (Dienst rcpark-kette-schwabentor-auto12051152, Log /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-auto12051152.log, Start 11:52, Codestand main b704ee48b): um 13:41 Stufe neben_details = fast am Ende. Prüfen: `grep '^JOB_ENDE' <log>`.
-- Alte Auto-Schleife GESTOPPT (STOP-Datei /media/oem/scan/rc-park_daten/auto_schleife/STOP liegt noch! vor Neustart löschen).
-- Agenten (2): gpu-port-a (draehte-Rest, fenster_ortho_fein, loch_gewaende; Worktree /media/oem/rcdaten/rc-park_wt/gpu_port_a) und gpu-port-b (alle übrigen GPU-losen Stufen, Vollerfassung; .../gpu_port_b). Beide Basis origin/int-nachlauf, nicht mergen lassen; Berichte abwarten.
-- Monitor Kettenende ist ein 30-min-Monitor: erneuern!
+- Kette kette-schwabentor-main1206b (Start 13:39, main @67e963891), Log /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-main1206b.log, Ende ~15:20 (`grep ^JOB_ENDE`).
+- Agent finder-innen (Worktree /media/oem/rcdaten/rc-park_wt/finder_innen): Finder sieht Innenflächen von Durchgängen kaum (BL15).
+- Agent paket-a3-dachfuss (…/paket_a3): Dachfuß-Knick 38,35, Rücksprungtiefe, Traufecken-Schiefe, Kopfbänder.
 
 ## Nächste Schritte
-1. SOFORT bei JOB_ENDE der Kette: (a) Bild `audit/neben_*.jpg` neben `modelle/schwabentor-1122/bestand/` ansehen + dem Nutzer SENDEN, BAUWEISE vorher→nachher (`tools/bauweise_bilanz.py`), Urteil gegen Rauschband (`tools/abweichung_bilanz.py zeigen --objekt schwabentor-1122`). Erst Bild, dann Zahl. (b) Skill lauf-auswerten.
-2. main auf Integration ziehen (kein tools/-Commit während einer Kette, jetzt erlaubt): `cd /home/oem/git/rc-park && git fetch -q && git merge --no-ff origin/int-nachlauf` (Konflikte nur befunde_status.json möglich: TOR88 gebaut, BL1/BL2 gebaut, TOR89 widerlegt behalten), `python3 -I tools/wissensbaum_luecken.py`, push.
-3. Kurzkette zum neuen Commit: `JOB_RAM_MB=6000 JOB_GPU_MB=2500 bash tools/job_start.sh kurzkette-main-<x> /media/oem/scan/rc-park_daten/job_logs/kurzkette-main-<x>.log python3 -I tools/kurzkette.py lauf --repo /home/oem/git/rc-park`, Monitor auf JOB_ENDE.
-4. `rm -f /media/oem/scan/rc-park_daten/auto_schleife/STOP`, dann Kette + NEUE Schleife (schleife-ueberlappung): Kette wie Wächter-Skript /tmp/claude-29999/s/906996613185/scratchpad/wachter.sh (job_start mit env RCPARK_STUFEN_CACHE=1 RCPARK_STUFEN_PARALLEL=1 RCPARK_BAU_CACHE=1 MIT_FOTO_SUCHE=1 MIT_FOTO_SUCHE_UEBERNAHME=1, `gesamtkette.py schwab_auto --ziel schwabentor-1122 --ab dach --bis vergleich`, JOB_RAM_MB=11000 JOB_GPU_MB=6500), danach `JOB_RAM_MB=1500 bash tools/job_start.sh auto-schleife-1205d <log> python3 -I tools/auto_schleife.py lauf --log <Kettenlog>`. Ersten echten Lauf der neuen Schleife BEOBACHTEN (nur mit Attrappen getestet).
-5. Zweig bedarf-real (d6aab8ef3, gepusht; mono-Deckel 2200, Bedarfsregister selbstaktualisierend, vram_profil) in die NÄCHSTE Integration; Zweige gpu-port-a/-b nach Bericht prüfen (Skill 3d-agent-abnahme), in eine Integrationskopie, Schnelltest nice 15 während der Kette, Merge nur am Kettenende.
-6. Neuer Befund eintragen (tools/ nicht ändern während Kette; befunde_status.json ist tools/!): Fließband verwirft endmodell_tor/konvergenz in allen letzten Läufen („Eingabe veraltet: nur_stat audit nach dem Start geändert", Verzeichnis-mtime) → Doppelrechnung; Agentenauftrag. Weitere: Sperre-Selbsthilfe (neue Sperre → automatischer Ursachen-Agent, Schleife läuft weiter), Doku-Prüfung zählt Worktrees <6 h als aufräumbar (check.py vs. worktrees_aufraeumen.sh), TOR78 echt bauen (Duldung endet 06.12.!), Massstab k einmalig anwenden, LoD2-Fallback still (dach_bauen.py:164), Martinstor-Regression Dreiecke.
-7. Ostwand-Fotos des Nutzers (heute zugesagt): Skill /3d-foto-eingang. Anleitung+Lageplan wurden gesendet (Ost = schmale Seitenwand ohne Torbogen, Blick nach Westen; Foto1 obere Hälfte z27-37 ohne Schatten auf Eckquadern, Foto2 unter z27 aus 5-10 m Höhe).
+1. Bei JOB_ENDE: neben_details.jpg neben bestand/ ansehen + SENDEN, 3D-HTML (`tools/py tools/viewer_staende.py --aus … --start … --stand "Name=stl=Notiz"`), BAUWEISE, `python3 -I tools/laufzeit_vergleich.py <main1206a.log> <main1206b.log>` (Wand-Rechnungen parallel? Cache-Treffer?), Skill lauf-auswerten, Stand einfrieren.
+2. Gepaarte Finder-Messung alt (main1206a-STL /media/oem/rcdaten/tmp/viewer_1206/main1206a.stl) vs neu mit gleichem Finder + Nullkontrolle neues Rauschband (abweichung_rauschen.py messen).
+3. int-integration-1206c (Worktree /media/oem/rcdaten/rc-park_wt/int_1206c, gepusht): finder-zerlegen, paket-d-durchfahrt, kaesten-uhr (Mehrheitsregel), rueck-fenster-f03f04 (verwaiste Bestandszonen), lz-endmodell-tor. Einzeltests grün; Schnelltest + Kurzkette nach Kette, dann main. cache-inplace (Zweig, nicht in 1206c) erst danach + Bitgleich-Prüfung.
+4. Bestandszonen TOR63/TOR60/TOR75 streichen/neu einfrieren (Nutzer „ja"; tools/bestand_zone_neu.py braucht Bau-Lock → nach Kette). TOR63 → widerlegt (Beweis bestand/beweis_tor63_f03_loch_1206.jpg im Zweig rueck-fenster-f03f04).
+5. Offene Bauaufträge: linke Konsole Süd-Uhr als Fensterloch gebaut, rechte Konsole zu hoch; Ziffernring (25 % Fleck 2); Ortsteine #89/#90.
 
 ## Entscheidungen des Nutzers
-- ✓ Versatz 1 Lauf ok; ✓ Erfolgsmass sichtbar im Bild; ✓ Sperren selbst klären, nie warten (Duldung nur mit Zitat); ✓ Ostwand-Fotos heute; ✓ Platte aufräumen; ✓ TOR78 vorziehen (echt bauen); ✓ k einmalig anwenden.
-- ? Root nur 4,0 GB frei (92 %): 6 saubere gemergte, aber „gesperrte" Harness-Worktrees unter /home/oem/git/rc-park/.claude/worktrees (agent-af81…, ac24…, ac25…, afb0…, ggf. ac2c…, a0c5…; ~680 MB je, ~4 GB) entfernen? Braucht Ja (Unlock + remove ohne --force). Neue Agenten OHNE isolation:"worktree" starten (legt 680 MB auf Root ab).
-- ? Lüfter läuft bei 51 °C weiter auf 6000 U/min: Dienst luefter_adaptiv ändern? Nicht ohne Nutzerwort.
+- ✓ Duldungen bis 09.12.; ✓ Bestandszonen TOR63/60/75 streichen/neu einfrieren; ✓ Paket A weiter; ✓ Laptop auf Balkon empfohlen.
+- ? Fotos: Süd-Durchfahrt schräg nach oben (3 Stück), West/Nord-Traufe erhöht.
+- ? Remote Control: Nutzer soll `/remote-control` tippen.
 
 ## Fehler und Lehren dieser Sitzung
-- „Fortschritt" aus Rauschen gemeldet, GPU-Port halb, auf Sperren gewartet statt Ursache zu klären, Monitor 3x nach 30 min ablaufen lassen, `--force` bei eigener Probekopie, Balkon-Vergleich anfangs zu glatt behauptet (Takt-3%-Aussage unbelegt). Lehren in Memory feedback-gpu-port-ganz-oder-bewiesen, project-entscheidungen-1205-platte-tor78-k, Doku/projekt/betrieb/platten-git.md.
-- Messbefund: Kette nutzt GPU nur ~21 % der Zeit (>30 W), CPU ~10 von 28 Kernen; Zyklus 156 min bei Kette 86-101 min (Leerlauf in Agentenzeit) → Überlappung.
-
-## Wichtige Pfade und Befehle
-- 3D-Seite alt: https://claude.ai/artifact/9bVLvDBkmcbYEkqLEh3JEH (Stand Lauf E); neue 3D-HTML erst nach Kettenende: `python3 tools/viewer_staende.py --stand "<Name>=<stl>=<Notiz>"` (Cache /media/oem/rcdaten/tmp/viewer_staende/cache).
-- Kühlmessung: /media/oem/scan/rc-park_daten/kuehlung_live.jsonl (Marke 11:15 Balkon). GPU-Messung: nvidia-smi je Minute.
-- Rauschband: tools/abweichung_rauschen.json; Bilanz `tools/abweichung_bilanz.py`. Verdeckte Liste NIE lesen/weitergeben.
-- Schnelltest ~14 min (803-1177 s), Kurzkette ~4,8 min, Kette 86-106 min.
+- Befunde auf „offen" gesetzt statt geduldet → sperrte Kette (Lehre: offene Tor-Befunde blockieren Langlauf).
+- „endmodell_tor-Rückschritt" gemeldet, war Messartefakt; Durchfahrt „geschlossen" gemeldet, war Zwischen-STL.
+- Commit während Kurzkette → Kurzkette rot. Agentenberichte („alle gelben Linien korrekt") am Bild geprüft: stimmte nur halb.
 
 ## Vorsicht
-- Untracked `.claude/hooks/rueckschritt_waechter.py` und M .claude/settings.json nicht von mir - nicht anfassen.
-- Nie tools/ in /home/oem/git/rc-park committen, während eine Kette läuft; nie pkill; max 2 Agenten + 1 Kette.
-- Worktrees ekern_1201, mergeblocker, motor, rundbogen_*, teil_arbeit: uncommittete Änderungen - nicht anfassen. tor88_mess (489 MB) liegt noch, Löschen erst nach Ja.
+- Nie tools/ in main committen, während eine Kette läuft; max 2 Agenten + 1 Kette; nie pkill; .claude/settings.json + rueckschritt_waechter.py nicht anfassen.
+- masstabelle.json im Haupt-Checkout trägt lokale beobachtungen_offen (nicht committet, Sicherung scratchpad merge_1206b).
