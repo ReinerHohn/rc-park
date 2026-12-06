@@ -85,7 +85,10 @@ _, G, V = bauen([unten_f00(n=2), oben_f00()])
 pruef(all(b["z0"] > 27.6 for b, _ in G + V), f"3d. Unterkante aus 2 Fotos -> keine ({[(b['z0'], b['z1']) for b, _ in G + V]})")
 _, G, V = bauen([unten_f00(med=-0.006, q25=-0.083, q75=0.092, kp={}), oben_f00()])
 BB = (G + V)[0][0] if G + V else {}
-pruef(BB and BB["profil"][0] == [27.505, 0.0] and any("Wandanschluss" in a for a in BB.get("annahmen", [])), f"3e. Median an der Wand bleibt Wandanschluss (Profil {BB.get('profil')})")
+# 3e: Median an der Wand = Wandanschluss (keine Unterkante der Stirn). Seit TOR102 (Keil-Regel, Integration 1206d): Anschluss tiefer als 45 Grad
+# unter der Kante -> Profil beginnt an der 45-Grad-Unterseite, die Lage (z0) bleibt die Anschlusskante 27,505 aus den Fotokanten.
+pruef(BB and BB["z0"] == 27.505 and not any("Unterkante der Stirn" in a for a in BB.get("annahmen", []))
+      and any("Wandanschluss" in a for a in BB.get("annahmen", [])), f"3e. Median an der Wand bleibt Wandanschluss (z0 {BB.get('z0')}, Profil {BB.get('profil')})")
 # 4. Fotos ZAEHLEN vor dem Fotoauftrag (f02 Ost z 27,59: 76 von 100 Zonenkameras sehen die Kante, tan-Spanne > 1, nur 8 von 28 Einzelorthos, Sweep 5 Fotos)
 K_f02 = dict(z=27.591, u0=-3.79, u1=-0.54, fotos=5, zustand="unbestimmt", ausladung_aus="weder Sweep noch kappa eindeutig",
              foto_zaehlung=dict(kameras_zone=100, kameras_im_bild=76, spanne_tan=3.1, einzelorthos=8, einzelorthos_gesamt=28))
