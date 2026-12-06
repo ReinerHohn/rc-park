@@ -1321,9 +1321,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206c (c5d6e07a0) gegen main1206b (67e963891): Durchfahrt auf Nord und Sued im Seitenrender geschlossen (vorher offen); bestand_tor zusaetzlich fenster_tuer_f04 F1 0.727->0.569; Bild /media/oem/rcdaten/tmp/main1206c_seiten_alt_neu.jpg",
    "erstellt": "2026-12-06T19:08+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "voller Lauf main1206d (main @1f56fdeb0): audit/seiten.jpg Durchfahrt Nord+Sued offen; Kopie /media/oem/rcdaten/tmp/main1206d/audit/seiten.jpg",
+   "verlauf": [
+    "2026-12-06T23:40+01:00 offen->gebaut voller Lauf main1206d (main @1f56fdeb0): audit/seiten.jpg Durchfahrt Nord+Sued offen; Kopie /media/oem/rcdaten/tmp/main1206d/audit/seiten.jpg"
+   ]
   },
   {
    "id": "TOR102",
@@ -1341,6 +1343,18 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Sammel-Kurzkette int-integration-1206d (c4be101fa, kurz_20261206_200718): oeffnung_bogen_f01 F1 0.569->0.351, Gewaendering Suedbogen fehlt links/oben (Bild neben_detail_oeffnung_bogen_f01.jpg); TOR101 allein (kurz_20261206_191600) Ring vorhanden 0.524; Verdacht ost-leer (ABW105 wandbild_daten) oder gesims-eigen; BAUWEISE 56/62",
    "erstellt": "2026-12-06T20:35+01:00",
+   "status": "gebaut",
+   "beleg": "Mischzustand der Kurzkette, Fix Folgestufen (49b1a85de) in main; Kurzkette kurz_20261206_214353 Suedbogen mit Gewaende (neben_detail_oeffnung_bogen_f01.jpg), voller Lauf main1206d Bogen ok",
+   "verlauf": [
+    "2026-12-06T23:40+01:00 offen->gebaut Mischzustand der Kurzkette, Fix Folgestufen (49b1a85de) in main; Kurzkette kurz_20261206_214353 Suedbogen mit Gewaende (neben_detail_oeffnung_bogen_f01.jpg), voller Lauf main1206d Bogen ok"
+   ]
+  },
+  {
+   "id": "TOR104",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1206d (1f56fdeb0) gegen Bestand: BAUTEIL fenster f03 West u +1.03 z 29.92 (0.21 x 2.26 m Schlitz) fehlt; im Seitenbild nur Punkte statt Schlitz; Verdacht Kamerawahl je Hoehenband (ABW106, West oben mehr Fotos) oder Folgestufen; Kopie /media/oem/rcdaten/tmp/main1206d/audit",
+   "erstellt": "2026-12-06T23:40+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
