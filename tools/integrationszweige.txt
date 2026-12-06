@@ -3,3 +3,4 @@
 # Format: <zweig>  # Grund (Datum)
 merge-1128   # Kamerawahl je Zone, Sicht je Bildstelle, Tuer-Gewaende; Bestwerte 1122zm/1128d stammen daraus (28.11.2026, Fall 1128e/f)
 integ-1201   # Integration aller Agentenzweige 30.11./01.12. (Grundkoerper, kantenstufe, Cache-Namensraum, Tuer f04, Viewer-Cache, Konsolenreihe), entfernen nach Merge in main (01.12.2026)
+int-integration-1206   # Integration int-gpu-1205 (GPU-Port, Kopfzeilen) + fliessband-doppelrechnung (Doppelrechnung, Verwerfung nur bei Inhaltsaenderung), Kurzkette 32e038e5f gruen 58/66 (06.12.2026); entfernen nach Merge in main
