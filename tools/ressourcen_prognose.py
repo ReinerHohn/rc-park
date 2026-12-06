@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """ressourcen_prognose.py - BERICHTMODUS der Ressourcenprognose (Stufe 1 aus Doku/projekt/betrieb/ressourcen-prognose.md, 06.12.2026).
+Verwandt: tools/stufen_parallel.py (bedarf(), Register modelle/stufen_bedarf.json), tools/auslastung_messen.py, tools/leistung_messen.py, tools/kette_grenze.py (auslastung_je_stufe)
+Vorlaeufer: keiner (neu 06.12.; Berichtmodus, steuert nichts)
 Synonyme: Prognose, Ressourcenplanung, Bedarfsvorhersage, RAM-/VRAM-Prognose, Laufzeitprognose, Prognosefehler.
 
 Vor jeder Kettenstufe (gesamtkette.lauf) wird eine Prognose festgehalten, nach der Stufe die Messung; beides steht NEBENEINANDER in EINER JSON-Zeile je Stufe:
