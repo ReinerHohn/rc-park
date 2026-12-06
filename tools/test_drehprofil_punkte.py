@@ -117,22 +117,24 @@ def test_bauteil_nimmt_punkte():
 
 
 def _knauf_flach_beob(az, el, wahr, c, dist=40.0, dz=0.0, rausch=0.01, seed=0):
-    """Wie wahres_beob, aber Knauf als ABGEPLATTETES Drehellipsoid (waagrecht r, senkrecht c) - Profil HIER im Test gebaut (unabhaengig vom Pruefling)."""
+    """Wie wahres_beob, aber Knauf als ABGEPLATTETES Drehellipsoid (waagrecht r, senkrecht c) - Profil HIER im Test gebaut (unabhaengig vom Pruefling).
+    Silhouette fein (5 mm) abgebildet und an den 5-cm-Zeilen PUNKTWEISE abgetastet wie eine Fotozeile (1-2 cm Pixel), nicht als Bandmaximum."""
     import drehprofil_punkte as DP
     from drehkoerper_aus_fotos import querschnitt_einheit
     rng = np.random.default_rng(seed)
     C = np.array([A[0] + dist * math.cos(math.radians(az)), A[1] + dist * math.sin(math.radians(az)), 49.5 - dist * math.tan(math.radians(el))])
-    zg = np.round(np.arange(46.3, 53.6, 0.05), 3)
-    B = dict(C=C.tolist(), az=az, A0=A, zg=zg, l=np.full(len(zg), np.nan), r=np.full(len(zg), np.nan), nr=f"k{az:.0f}_{el:.0f}", el=el)
+    zg = np.round(np.arange(46.3, 53.6, 0.05), 3); zf = np.round(np.arange(46.3, 53.6, 0.005), 4)
+    B = dict(C=C.tolist(), az=az, A0=A, zg=zf, l=np.full(len(zf), np.nan), r=np.full(len(zf), np.nan), nr=f"k{az:.0f}_{el:.0f}", el=el)
     ohne = dict(wahr, knauf=None, spitze=None); teile = DP.laterne_teile(ohne, r_pfosten_silh=0.75)
     zn, rn = wahr["knauf"]; zh, rh = wahr["hals"]
     zk = [zh + 1e-3, zn - c] + list(np.linspace(zn - c, zn + c, 41)[1:]) + [zn + c + 1e-3, wahr["spitze"]]
     rk = [rh, 0.6 * rn] + [rn * math.sqrt(max(0.0, 1 - ((z - zn) / c) ** 2)) for z in np.linspace(zn - c, zn + c, 41)[1:]] + [0.03, 0.01]
     teile.append((np.array(zk), np.array(rk), None, 0.0))
-    l = np.full(len(zg), np.inf); r = np.full(len(zg), -np.inf)
+    l = np.full(len(zf), np.inf); r = np.full(len(zf), -np.inf)
     for zs, rs, n, ph in teile:
         lp, rp = DP.vorhersage(B, A, zs, rs, querschnitt_einheit(n, ph))
         l = np.fmin(l, np.where(np.isfinite(lp), lp, np.inf)); r = np.fmax(r, np.where(np.isfinite(rp), rp, -np.inf))
+    ix = np.searchsorted(zf, zg - 1e-6); l, r = l[ix], r[ix]                       # Fotozeile = Punkt, nicht Band
     ok = np.isfinite(l) & np.isfinite(r); w = np.where(ok, (r - l) / 2 + rng.normal(0, rausch, len(zg)), np.nan)
     B["l"], B["r"] = -w, w; B["zg"] = zg + dz
     return B
@@ -142,19 +144,25 @@ def test_knauf_abgeplattet():
     """AF-SPITZE (06.12.2026, Abweichungsfinder main1206d #1 West zuviel_umriss z 52,2, 28 Fotos): der Knauf des Schwabentors ist eine flache LINSE
     (Breite ~0,5 m, Hoehe ~0,25 m; commons_orig2__052/033/087, IMG_20261123_154847), die Kette baute eine KUGEL mit dem gemessenen Breitenradius -> Modell
     ragt ober- und unterhalb der Linse in den Himmel (Hals, Nadelfuss). Ursache-Klasse: Formklasse eines kleinen Drehteils fest angenommen (Kugel), nur die
-    Breite gemessen. Erwartet: senkrechte Halbachse c je Foto durch Synthese (Perspektive von unten), Mehrheit/MAD; Bau als Drehellipsoid."""
+    Breite gemessen. Erwartet: senkrechte Halbachse c je Foto aus der Halbwertshoehe flacher Blicke (<= 30 Grad, Perspektive r sin e herausgerechnet),
+    Mehrheit/MAD; Bau als Drehellipsoid. Ohne flache Fotos bleibt es bei der Kugel mit ANNAHME (nie erfinden)."""
     import drehprofil_punkte as DP, bauteile as BT
     W = dict(WAHR, knauf=(51.75, 0.24)); c_wahr = 0.11
     fotos = [_knauf_flach_beob(az, el, W, c_wahr, dz=d, seed=i) for i, (az, el, d) in enumerate(
-        [(-14, 40, 0.1), (-8, 45, -0.15), (168, 35, 0.05), (176, 45, -0.1), (-116, 30, 0.0), (-94, 50, 0.12), (60, 40, -0.05), (120, 45, 0.08), (-110, 12, 0.0)])]
+        [(-14, 40, 0.1), (-8, 45, -0.15), (168, 35, 0.05), (176, 45, -0.1), (-116, 30, 0.0), (-94, 50, 0.12), (60, 40, -0.05), (120, 45, 0.08), (-110, 12, 0.0),
+         (-100, 14, 0.05), (150, 18, -0.08)])]
     P = DP.punkte_laterne(fotos, A, z_pfosten_oben=W["z_rahmen"], r_pfosten_silh=0.75, n_krempe=4, phase_krempe=3.0)
     assert P["gueltig"], P.get("grund")
     kn = P["punkte"]["knauf"]
     assert abs(kn["z"] - 51.75) <= 0.12 and abs(kn["r"] - 0.24) <= 0.05, kn
     assert kn.get("c") is not None and abs(kn["c"] - c_wahr) <= 0.05 and kn.get("n_c", 0) >= 3, kn
-    # Kugel bleibt Kugel (keine Abplattung erfunden): WAHR hat einen kugeligen Knauf r 0,18
-    P2 = DP.punkte_laterne(satz(), A, z_pfosten_oben=WAHR["z_rahmen"], r_pfosten_silh=0.75, n_krempe=4, phase_krempe=3.0)
-    k2 = P2["punkte"]["knauf"]; assert k2.get("c") is not None and abs(k2["c"] - 0.18) <= 0.06, k2
+    # Kugel bleibt Kugel (keine Abplattung erfunden): WAHR hat einen kugeligen Knauf r 0,18, drei flache Blicke dazu
+    flach = [wahres_beob(az, el, seed=30 + i) for i, (az, el) in enumerate([(-100, 14), (150, 18), (30, 25)])]
+    P2 = DP.punkte_laterne(satz(flach), A, z_pfosten_oben=WAHR["z_rahmen"], r_pfosten_silh=0.75, n_krempe=4, phase_krempe=3.0)
+    k2 = P2["punkte"]["knauf"]; assert k2.get("c") is not None and abs(k2["c"] - 0.18) <= 0.05, k2
+    # nur steile Fotos (wie satz(): 45 Grad + ein 12-Grad-Foto) -> keine Hoehe, Kugel als ANNAHME
+    P3 = DP.punkte_laterne(satz(), A, z_pfosten_oben=WAHR["z_rahmen"], r_pfosten_silh=0.75, n_krempe=4, phase_krempe=3.0)
+    k3 = P3["punkte"]["knauf"]; assert k3.get("c") is None and "ANNAHME" in (k3.get("c_grund") or ""), k3
     # Bau: Drehellipsoid - ueber z + 1,6 c nur noch die Nadel (Druckmindestmass), unter der Linse nur der Hals
     LF = dict(gueltig=True, achse=A.tolist(), z_fuss=46.3, profil=[[47.0, 0.75, 9]], zonen=dict(z_pfosten_unten=46.8, z_pfosten_oben=47.96),
               pfosten=dict(n=4, phase=3.0, R=0.67, breite=0.17, silh_faktor=0.987), haube=dict(n=5, eindeutig=False), profil_punkte=P)
