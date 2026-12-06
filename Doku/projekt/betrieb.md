@@ -1,5 +1,5 @@
 # ⚙️ Betrieb: GPU, Jobs, Platten, Umgebungen, COLMAP-Bau, Git  ← [PROJEKT.md](../../PROJEKT.md)
-Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/INDEX.md` · CLAUDE.md Abschnitt Technik · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [platten-git](betrieb/platten-git.md) · [rechner-jobs](betrieb/rechner-jobs.md) · [laufzeit-gpu](betrieb/laufzeit-gpu.md) (Stufen ohne GPU, Ports, Ursachen aus Messung) · [hardware-ram](betrieb/hardware-ram.md) (Gerät, RAM 2×8 GB DDR5-5600, Max 64 GB, Ausbau/Preise)
+Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/INDEX.md` · CLAUDE.md Abschnitt Technik · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [platten-git](betrieb/platten-git.md) · [rechner-jobs](betrieb/rechner-jobs.md) · [laufzeit-gpu](betrieb/laufzeit-gpu.md) (Stufen ohne GPU, Ports, Ursachen aus Messung) · [hardware-ram](betrieb/hardware-ram.md) (Gerät, RAM 2×8 GB DDR5-5600, Max 64 GB, Ausbau/Preise) · [ressourcen-prognose](betrieb/ressourcen-prognose.md) (modellabhängige Ressourcenmessung und geplanter Vorhersageplaner)
 
 ## Gilt
 - Lange Jobs nur `tools/job_start.sh` (systemd --user) mit `JOB_GPU_MB`/`JOB_RAM_MB`-Buchung, nie `run_in_background` [CLAUDE.md, Memory lange-jobs-systemd]
