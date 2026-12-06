@@ -112,7 +112,8 @@ def fein_paar(P, FV):
     if os.path.exists(os.path.join(dd, "sparse", "images.bin")) and os.path.isdir(os.path.join(dd, "images")): return ["--fein", os.path.join(dd, "sparse"), os.path.join(dd, "images")]
     return []
 import fliessband as _FB                         # 01.12.2026 FLIESSBAND (Standard AN seit 01.12. mittags; RCPARK_PLANER=0 oder RCPARK_FLIESSBAND=0 aus): Tore nebenher auf Schnappschuss
-import vorziehen as _VZ                          # 01.12.2026 VORZIEHEN (Ablaufplaner Echtbetrieb, Standard AN wie Fliessband; RCPARK_VORZIEHEN=0 aus): Stufen ausser der Reihe im Overlay
+import ressourcen_prognose as _RP                # 06.12.2026 PROGNOSE-BERICHT (Stufe 1, Doku/projekt/betrieb/ressourcen-prognose.md): Prognose + Messung je Stufe, steuert nichts
+import vorziehen as _VZ                        # 01.12.2026 VORZIEHEN (Ablaufplaner Echtbetrieb, Standard AN wie Fliessband; RCPARK_VORZIEHEN=0 aus): Stufen ausser der Reihe im Overlay
 from speicher_muster import SPEICHER_MUSTER      # 23.11.2026: gemeinsames Muster mit der Fehlschlag-Marke von seiten_luecken (Speichermangel sperrt dort nicht mehr)
 
 
@@ -151,15 +152,18 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         if _VZ._PLAN: _VZ.starten(B, k_vz, log, lauf, notiz)
     if _FB.laeuft(): _FB.vor_stufe(name)                                     # 01.12.2026 FLIESSBAND (tools/fliessband.py): Stufe passt neben das Tor nebenher? sonst warten
     n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2")); bw_ = _bau_wirkung_vorher(cmd)      # 25.11.2026 BAU-WIRKUNG (tools/bau_wirkung.py): nach der Bau-Stufe neues/plausibles STL, sonst Abbruch
-    for v_ in range(n_ + 1):
-        t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
-        if rc_ in ok or v_ >= n_ or not speichermangel(rc_, out_, _kernel_oom_seit(t0_)):
-            if bw_: _bau_wirkung_nachher(bw_, name, B)
-            return rc_, out_
-        if B.get("schritte"): B["schritte"][-1]["speicher_wiederholung"] = v_ + 1
-        print(f"    SPEICHERMANGEL in {name} (rc {rc_}) - warte auf freien Speicher und wiederhole ({v_ + 1}/{n_})", flush=True)
-        _speicher_abwarten()
-    return rc_, out_
+    rp_ = _RP.vor(B, name, nebenlaeufig=__import__("threading").current_thread() is not __import__("threading").main_thread() or bool(_FB.laeuft()))   # 06.12.2026 PROGNOSE-BERICHT
+    try:                                                                     # (tools/ressourcen_prognose.py, Stufe 1): nur eigene Datei, steuert nichts, wirft nie
+        for v_ in range(n_ + 1):
+            t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
+            if rc_ in ok or v_ >= n_ or not speichermangel(rc_, out_, _kernel_oom_seit(t0_)):
+                if bw_: _bau_wirkung_nachher(bw_, name, B)
+                return rc_, out_
+            if B.get("schritte"): B["schritte"][-1]["speicher_wiederholung"] = v_ + 1
+            print(f"    SPEICHERMANGEL in {name} (rc {rc_}) - warte auf freien Speicher und wiederhole ({v_ + 1}/{n_})", flush=True)
+            _speicher_abwarten()
+        return rc_, out_
+    finally: _RP.nach(rp_, B, name)
 
 
 def _befehl_merken(B, key, cmd):
@@ -979,6 +983,7 @@ def main():
             if os.path.exists(AUSL): os.remove(AUSL)
             _ausl_p[0] = subprocess.Popen([sys.executable, "-I", os.path.join(ROOT, "tools", "auslastung_messen.py"), AUSL, "--eltern", str(os.getpid())],
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            _RP.AUSLASTUNG[0] = AUSL                                         # 06.12.2026 Prognose-Bericht liest die Messung je Stufe aus denselben Proben
         except Exception as e: print("Auslastungsmessung nicht gestartet:", type(e).__name__, e, flush=True)
     _BESTAND_RS = []                                                          # 24.11.2026: Zonen mit BESTAND RUECKSCHRITT in DIESEM Lauf (tools/bestand_tor.py)
     _HAND = []                                                                # 24.11.2026: Ergebnis hand_vergleich DIESES Laufs (x von N PASST)
