@@ -670,7 +670,49 @@ def voxel_gruppen(Fs, infos, bounds, strahl):
             occ[np.ravel_multi_index(np.clip(((A["P"][A["gem"]] - lo) / vox).astype(int), 0, n - 1).T, n)] = True
             seh += ndimage.binary_dilation(occ.reshape(n), np.ones((3, 3, 3), bool)).ravel()
         ok |= (cnt >= MIN_FOTOS_DUENN) & (seh > 0) & (seh <= MIN_FOTOS)
-    lab, k = ndimage.label(ok.reshape(n), structure=np.ones((3, 3, 3))); lab = lab.ravel()
+    if strahl:
+        # Bei Space-Carving-Strahlen entsteht der Raumkonsens absichtlich aus der gemeinsamen Sichtbarkeit.
+        lab, k = ndimage.label(ok.reshape(n), structure=np.ones((3, 3, 3))); lab = lab.ravel()
+    else:
+        # Kanten-/Flaechenflecken duerfen Nachbarvoxel nur dann verbinden, wenn dieselbe zusammenhaengende
+        # Fotokomponente beide belegt. Reine 26-Nachbarschaft verkettet sonst getrennte Befunde, sobald ihre
+        # Voxel zufaellig aneinanderliegen (z. B. Turm und Nachbarfassade). Getrennte Fotokomponenten koennen
+        # sich weiterhin ueber ein von >= MIN_FOTOS bestaetigtes gemeinsames Voxel vereinigen.
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        aktiv = np.flatnonzero(ok)
+        lab = np.zeros(int(np.prod(n)), np.int32)
+        if len(aktiv):
+            knoten = np.full(int(np.prod(n)), -1, np.int32); knoten[aktiv] = np.arange(len(aktiv), dtype=np.int32)
+            coords_all = np.array(np.unravel_index(aktiv, n)).T
+            kanten = []
+            # 13 positive directions enumerate every 26-neighbor pair once.
+            richtungen = [(a, b, c) for a in range(-1, 2) for b in range(-1, 2) for c in range(-1, 2)
+                          if (a, b, c) != (0, 0, 0) and (a, b, c) > (0, 0, 0)]
+            for bi in range(len(Fs)):
+                kv = np.unique(L[B == bi]); kv = kv[ok[kv]]
+                if len(kv) < 2: continue
+                xyz = np.array(np.unravel_index(kv, n)).T
+                kv_set = set(kv.tolist())
+                for off in richtungen:
+                    q = xyz + np.asarray(off)
+                    valid = np.all((q >= 0) & (q < n), axis=1)
+                    if not valid.any(): continue
+                    src = kv[valid]; dst = np.ravel_multi_index(q[valid].T, n)
+                    hit = np.fromiter((int(v) in kv_set for v in dst), dtype=bool, count=len(dst))
+                    if hit.any(): kanten.append(np.stack([src[hit], dst[hit]], axis=1))
+            if kanten:
+                e = np.unique(np.concatenate(kanten), axis=0)
+                r, c = knoten[e[:, 0]], knoten[e[:, 1]]
+                ok_e = (r >= 0) & (c >= 0)
+                adj = coo_matrix((np.ones(int(ok_e.sum()) * 2, np.uint8),
+                                  (np.r_[r[ok_e], c[ok_e]], np.r_[c[ok_e], r[ok_e]])),
+                                 shape=(len(aktiv), len(aktiv))).tocsr()
+                k, komponent = connected_components(adj, directed=False, return_labels=True)
+            else:
+                k = len(aktiv); komponent = np.arange(k, dtype=np.int32)
+            lab[aktiv] = komponent + 1
+        else: k = 0
     gl = lab[L]; alle = np.bincount(B, minlength=len(Fs)); out = []
     for g in range(1, k + 1):
         s = gl == g; vx = np.unique(L[s])
