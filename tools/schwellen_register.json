@@ -3769,6 +3769,12 @@
    "wert": 0.3,
    "beleg": "06.12. BL15: Innen-Probe versetzt den Fleckpunkt 0,3 m zur Kamera (freier Raum vor der Flaeche, > Voxel-Halbmass 0,2 m der Buendelung) und zaehlt Treffer erst ab 0,3 m (eigene Flaeche nicht); synthetisch tools/test_abweichung_innen.py K3",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/bauteile.py:UMGANG_RUECK_W_MIN": {
+   "klasse": "B",
+   "wert": 0.55,
+   "beleg": "Paket A3 06.12.2026 Schwabentor: Rueckseite Pfosten/Riegel im Bau w -0,3 (bauteile.umgang) + UMGANG_KANTE_W 0,25; gemessene Rueckwand-Kanten Ost -1,25 (31 Kameras) / Nord +x -1,18 (36) / Sued -x -1,17 (35); Kopfband-/Riegelkanten liegen bei w -0,26..-0,52",
+   "wirkung": "Gestalt: Ruecksprungtiefe + Decke des Laufgangs (bauteile.umgang_ruecksprung_aus_kanten, turm_vektor 'laufgang')"
   }
  },
  "weitere": [

@@ -11,6 +11,9 @@
     halben Ausladung hoechstens Stirn + 1 cm dick (ROT-Probe alter Weg: Keil ~0,5 m). Luecke <= Stirn -> Wandkopf bleibt z1 (kein Eingriff).
   I Paket A2 06.12.2026: Stirnhoehe aus tools/traufband_kanten.py (Traufecke minus tiefste belegte Unterkante vor der Wand, Median >= 3 Waende), Untersicht = Median
     der Unterkanten (ROT-Probe ohne Datei: ANNAHME Druckmass 0,07); < 3 Waende -> ANNAHME bleibt.
+  J Paket A3 06.12.2026: Dachfuss-Knick (turm_vektor.dachfuss_aus_kanten) nur aus >= 3 Waenden mit eindeutiger Lage neben der Dachgeraden UND zustimmenden
+    Gratsilhouetten; ROT-Proben: Grat gerade / Tiefe mehrdeutig (Kante kann auf der geraden Flaeche liegen) -> kein Knick.
+  K Paket A3: Laufgang-Rueckwand/Decke aus traufband_kanten -> massliste 'laufgang', dach_teile spart den Traufkasten hinter den Pfosten bis zur Decke aus.
 rc 0 = alle bestanden."""
 import os, sys, json, tempfile
 import numpy as np
@@ -103,6 +106,47 @@ def main():
               f"I Stirn aus Fotokanten {T['stirn_m']['wert']} (Soll 0,25 = Median 4 Waende), Wandkopf/Untersicht {T['wandkopf']['z']} (Soll 30,75), Quelle {T['stirn_m']['quelle'][:90]}")
         json.dump(dict(waende=wd[:2]), open(os.path.join(d, "audit", "traufband_kanten.json"), "w")); T2 = TV.massliste(oj, os.path.join(d, "ebenen.json"))
         pruef(abs(T2["stirn_m"]["wert"] - TV._druck_min()) < 1e-3 and "< 3" in T2["stirn_m"]["quelle"], f"I nur 2 Waende -> ANNAHME bleibt ({T2['stirn_m']['quelle'][:120]})")
+    with tempfile.TemporaryDirectory() as d:            # J Paket A3: Dachfuss-Knick (s 0,9, z 31,40 = 0,19 m unter der Geraden Traufe->Ring 1) aus traufband_kanten + Gratfaechern
+        oj = anlegen(d); A_ = os.path.join(d, "audit"); DPJ = json.load(open(os.path.join(A_, "dach_profil.json")))
+        kn = lambda z, w, n=36, **kw: dict(z=z, w=w, vorzeichen=-1, n_kam=n, belegt=True, sz=0.01, sw=0.02, **kw)
+        wd = lambda k_y, k_px, k_mx: [dict(seite="-y", o=[-5.0, 0.0], d=[1.0, 0.0], n=[0.0, -1.0], L=10.0, kameras=40, kanten=k_y),
+                                      dict(seite="+x", o=[5.0, 0.0], d=[0.0, 1.0], n=[1.0, 0.0], L=12.0, kameras=40, kanten=k_px),
+                                      dict(seite="-x", o=[-5.0, 12.0], d=[0.0, -1.0], n=[-1.0, 0.0], L=12.0, kameras=40, kanten=k_mx)]
+        knick = wd([kn(31.40, 0.3)], [kn(31.40, 0.4)], [kn(31.40, 0.4)])
+        fa_knick = [[s_, float(np.interp(s_, [0.66, 0.9, 1.0], [33.0, 31.40, 31.0])), 100, 0.2] for s_ in np.arange(0.66, 1.0001, 0.025)]
+        fa_gerade = [[s_, float(np.interp(s_, [0.66, 1.0], [33.0, 31.0])), 100, 0.2] for s_ in np.arange(0.66, 1.0001, 0.025)]
+        def lauf(waende, faecher):
+            DPJ["punkte_foto"]["profil"]["faecher"] = faecher; json.dump(DPJ, open(os.path.join(A_, "dach_profil.json"), "w"))
+            json.dump(dict(waende=waende), open(os.path.join(A_, "traufband_kanten.json"), "w")); return TV.massliste(oj, os.path.join(d, "ebenen.json"))
+        T = lauf(knick, fa_knick); R = T["dach"]["ringe"]
+        pruef(len(R) == 4 and abs(R[1][0][2] - 31.40) < 1e-6 and abs(T["dachfuss"]["knick"][0] - 0.9) < 0.02 and T["gueltig"],
+              f"J Dachfuss-Knick aus 3 Waenden + Grat: Ringe {len(R)}, Knick {T['dachfuss'].get('knick')} (Soll s 0,9 z 31,40) - {T['dachfuss'].get('grund')}")
+        from manifold3d import Manifold as M, OpType
+        teile, rg, zo, bd = TV.dach_teile(T); ganz = M.batch_boolean([TV.wand_teil(T)] + teile, OpType.Add)
+        pruef(len(ganz.decompose()) == 1 and len(rg) == 4, f"J Dach mit Fussknick = 1 Koerper ({len(ganz.decompose())}), Ringe {len(rg)}")
+        T = lauf(knick, fa_gerade)
+        pruef(len(T["dach"]["ringe"]) == 3 and T["dachfuss"]["knick"] is None and "Gratprofil" in (T["dachfuss"].get("grund") or ""),
+              f"J ROT-Probe Gratsilhouetten gerade -> kein Knick ({T['dachfuss'].get('grund')})")
+        mehr = wd([kn(31.40, 0.3, w_bereich=[-0.2, 0.9], tiefe_mehrdeutig=True)], [kn(31.40, 0.4, w_bereich=[-0.4, 0.45], tiefe_mehrdeutig=True)], [kn(31.40, 0.4)])
+        T = lauf(mehr, fa_knick)
+        pruef(T["dachfuss"]["knick"] is None and T["dachfuss"]["je_wand"]["-y"]["beleg"] is False,
+              f"J ROT-Probe Tiefe mehrdeutig (Kante kann auf der Geraden liegen, Schwabentor Ost 38,35 w -0,13..0,93) -> kein Knick ({T['dachfuss'].get('grund', '')[:100]})")
+    with tempfile.TemporaryDirectory() as d:            # K Paket A3: Laufgang-Decke ueber dem Wandkopf (Rueckwand-Kante w -1,2 bis z 31,0) -> Traufkasten hinter den Pfosten ausgespart
+        oj = anlegen(d); A_ = os.path.join(d, "audit"); json.dump(dict(gefunden=True, z0=29.0, z1_foto=30.0, fotos_gut=10, waende=[]), open(os.path.join(A_, "umgang_auto.json"), "w"))
+        kn = lambda z, w, v=-1, n=30: dict(z=z, w=w, vorzeichen=v, n_kam=n, belegt=True, sz=0.01, sw=0.02)
+        def wd(rueck): return [dict(seite=s_, o=o_, d=d_, L=L_, kameras=40, kanten=[kn(30.75, 0.95)] + ([kn(31.0, -1.2, v=1)] if rueck else []))
+                               for s_, o_, d_, L_ in (("-y", [-5.0, 0.0], [1.0, 0.0], 10.0), ("+x", [5.0, 0.0], [0.0, 1.0], 12.0), ("+y", [5.0, 12.0], [-1.0, 0.0], 10.0), ("-x", [-5.0, 12.0], [0.0, -1.0], 12.0))]
+        from manifold3d import Manifold as M
+        def kasten(rueck):
+            json.dump(dict(waende=wd(rueck)), open(os.path.join(A_, "traufband_kanten.json"), "w")); T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
+            tl_ = TV.dach_teile(T)[0]; k_ = tl_[0]
+            for q in tl_[1:]: k_ = k_ + q
+            return T, k_
+        voll = lambda k, x, y, z: (k ^ M.cube((0.04, 0.04, 0.04)).translate((x - 0.02, y - 0.02, z - 0.02))).volume() > 1e-6
+        T0, k0 = kasten(False); T1, k1 = kasten(True)
+        pruef(voll(k0, 0.0, 0.8, 30.9) and not T0.get("laufgang"), "K ROT-Probe ohne Rueckwand-Kante: Traufkasten voll bis zum Wandkopf (Decke = Untersicht)")
+        pruef(T1.get("laufgang") and not voll(k1, 0.0, 0.8, 30.9) and voll(k1, 0.0, 1.5, 30.9) and voll(k1, 0.0, 0.1, 30.9) and voll(k1, 0.0, 0.8, 31.1),
+              f"K Laufgang-Decke 31,0 hinter den Pfosten ausgespart (w -1,2..-0,3), Balken ueber den Pfosten und Kasten darueber bleiben ({(T1.get('laufgang') or {}).get('tiefe')})")
     with tempfile.TemporaryDirectory() as d:
         oj = anlegen(d, punkte_f03=50); T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
         pruef(not T["gueltig"] and any("f03" in f for f in T["fotoauftrag"]), f"B ROT-Probe: Wand f03 nicht belastbar -> ungueltig + Fotoauftrag ({T['grund']})")

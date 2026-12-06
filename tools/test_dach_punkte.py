@@ -2,7 +2,8 @@
 """test_dach_punkte.py - synthetischer Test fuer tools/dach_punkte.py + bauteile.zeltdach_aus_punkten (< 5 s, ohne Daten).
 Zeltdach mit konkavem Knick (Aufschiebling) + Turm darunter, 16 Kameras ringsum, Himmelsmasken gerendert. Die Vorlage ist absichtlich falsch
 (Traufe +1,2 m wie die Sichthuelle Schwabentor-1122, Ecken 0,6 m daneben). Erwartet: Traufecken auf 5 cm, Knick s/z zurueck, Modell 'ein_knick',
-Ueberstand aus den Wandkanten. ROT: Huellen-/gehobenes Dach 1,25 m ueber dem Laser -> laser_tor rot; wahres Dach gruen. Bauteil: nur bei 'gewaehlt' gebaut, Guard."""
+Ueberstand aus den Wandkanten. ROT: Huellen-/gehobenes Dach 1,25 m ueber dem Laser -> laser_tor rot; wahres Dach gruen. Bauteil: nur bei 'gewaehlt' gebaut, Guard.
+06.12.2026 Paket A3: blick_abhaengigkeit (Konturende flach/steil) + traufecken_ebene (Verwindung unter der Blickabhaengigkeit -> Ausgleichsebene; ROT echte Verwindung bleibt)."""
 import os, sys, numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dach_punkte as DP
@@ -76,6 +77,23 @@ def main():
             k_ = M.hull_points(r1[1][0] + r1[1][1])
             for a, b in zip(r1[1][1:-1], r1[1][2:]): k_ = k_ + M.hull_points(a + b)
             pruef(len(k_.decompose()) == 1 and k_.volume() > 100, f"Vektorkoerper zusammenhaengend, Volumen {k_.volume():.0f} m3")
+        # Paket A3 06.12.2026: Traufecken-Schiefe. Konturende blickabhaengig: steile Blicke treffen die Ecke 0,12 m tiefer -> blick_abhaengigkeit ~0,12;
+        # Verwindung +-0,085 (Schwabentor 38,05/37,82/37,97/37,86) < Blickabhaengigkeit -> Ecken auf die Ausgleichsebene (Neigung/Mittel bleiben);
+        # ROT-Probe: echte Verwindung 0,3 m > Blickabhaengigkeit bleibt.
+        Pk = np.array([2.0, 3.0, 30.0]); O_, D_, f_ = [], [], []
+        for i in range(12):
+            el = np.radians(5 + 6 * i); az = np.radians(30 * i); C = Pk + 40 * np.array([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), -np.sin(el)])
+            Z_ = Pk - np.array([0, 0, 0.12 if i >= 6 else 0.0]); d_ = Z_ - C; O_.append(C); D_.append(d_ / np.linalg.norm(d_)); f_.append(f"b{i}")
+        ba = DP.blick_abhaengigkeit(Pk - [0, 0, 0.06], O_, D_, [20.0] * 12, (f_, f_))
+        pruef(ba is not None and abs(ba - 0.12) < 0.03, f"Blickabhaengigkeit des Konturendes {ba} (wahr 0,12: steile Blicke 0,12 m tiefer)")
+        EC4 = [[-8.4, 8.3, 38.05], [-8.9, 21.7, 37.823], [4.1, 22.4, 37.973], [4.5, 8.8, 37.864]]
+        z4, i4 = DP.traufecken_ebene(EC4, [0.125, 0.085, 0.136, 0.058])
+        pruef(i4["angewandt"] and abs(z4[0] - z4[3]) < 0.05 and abs(np.mean(z4) - np.mean([e[2] for e in EC4])) < 1e-3,
+              f"Verwindung {i4['verwindung_m']} < Blickabhaengigkeit {i4['grenze_m']} -> eben: Ost {z4[0]:.3f}/{z4[3]:.3f} (roh 38,05/37,86 = 0,19 schief)")
+        EC5 = [[x, y, z + (0.3 if k_ % 2 == 0 else -0.3)] for k_, (x, y, z) in enumerate(EC4)]
+        z5, i5 = DP.traufecken_ebene(EC5, [0.125, 0.085, 0.136, 0.058])
+        pruef(not i5["angewandt"] and z5 == [e[2] for e in EC5], f"ROT-Probe echte Verwindung 0,3 m >= Blickabhaengigkeit bleibt ({i5['grund'][:60]})")
+        pruef(not erg.get("traufecken_ebene", {}).get("angewandt") or max(abs(np.array(e["P"])[2] - ZT) for e in erg["ecken"]) < 0.05, f"synthetisch: Ebene stoert die Ecken nicht ({erg.get('traufecken_ebene')})")
     finally:
         pass
     print("ALLE OK" if not F else f"{len(F)} FEHLER"); return 1 if F else 0
