@@ -1183,9 +1183,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: Galerie f00_vb0 'keine Konsolen' (Vorlauf 6 Konsolen), EINGANG punkte_zwischen NICHT GEMESSEN",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b"
+   ]
   },
   {
    "id": "TOR97",
@@ -1193,9 +1195,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: linie_gesims f03 West u +0.91 z 27.24 Hoehe 0.79 -> 0.17 m",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b"
+   ]
   },
   {
    "id": "TOR98",
@@ -1203,9 +1207,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: oeffnung_bogen_f00 F1 0.332->0.092, oeffnung_bogen_f01 F1 0.516->0.430",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b"
+   ]
   }
  ]
 }
