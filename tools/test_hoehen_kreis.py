@@ -60,6 +60,8 @@ def main():
     mx = np.array(O) + U_ * np.array(D)
     pruef(bool(kr) and abs(float(kr.get("r", 0)) - R_) < 1e-6 and np.allclose(kr.get("mitte", [0, 0, 0])[:2], mx, atol=0.5) and abs(kr.get("mitte", [0, 0, 0])[2] - Z_) < 1e-6
           and np.allclose(kr.get("n", [0, 0]), N, atol=1e-6), f"B: Uhr-Beleg hat Feld 'kreis' (mitte {kr.get('mitte')}, n {kr.get('n')}, r {kr.get('r')})")
+    fe_ = [x for x in ("quelle", "mitte_u", "mitte_z", "d_aussen", "d_innen", "hinweis") if not bel or x not in bel[0]]
+    pruef(not fe_, f"B: uebrige Beleg-Felder unveraendert vorhanden (fehlen: {fe_})")
     kreis = dict(element="Uhr f00", mitte=[float(mx[0]), float(mx[1]), Z_], n=N, r=R_) if not kr else dict(kr, element="Uhr f00")
     # --- K: Guard in der Stufe
     if not hasattr(HA, "kreise_rund_pruefen"): pruef(False, "K: HA.kreise_rund_pruefen fehlt (Tangente der Uhr als waagerechte Linie verschoben, Uhr eifoermig)")
@@ -83,10 +85,15 @@ def main():
     scheibe = M.cylinder(0.1, R_, R_, 128).transform(np.c_[Rm, c])         # Scheibe vor der Wand, Achse = n
     k0 = wand + scheibe
     unterkante = lambda k: k.trim_by_plane((float(nv[0]), float(nv[1]), 0.0), float(c[:2] @ nv[:2]) + 0.02).bounding_box()[2]
-    GQ.zuruecksetzen()
+    GQ.zuruecksetzen(); getattr(BT, "KREISE_GEBAUT", []).clear()             # G1: nur elemente.json (Lauf-Register leer)
     with contextlib.redirect_stdout(io.StringIO()): k1, bel = BT.hoehen_aus_json(k0, jp)
     pruef(abs(unterkante(k1) - (Z_ - R_)) < 0.03, f"G: Scheibe bleibt rund - Unterkante {unterkante(k1):.3f} (Soll {Z_ - R_:.3f}, alte JSON verschob +0,70)")
     pruef(any("KREIS-RUND" in str(b.get("element", "")) for b in bel), f"G: Bericht nicht stumm ({[str(b.get('element'))[:90] for b in bel]})")
+    # G2: erster Bau nach dem Fix - elemente.json des Standes OHNE 'kreis' (Kurzkette auf eingefrorenem Stand); die Uhr dieses Laufs meldet ihren Kreis selbst
+    json.dump([dict(seite="wand", element="Uhr f00 (Durchmesser 5.05 m)", mitte_z=Z_)], open(os.path.join(R0, "elemente.json"), "w"))
+    getattr(BT, "KREISE_GEBAUT", []).clear()
+    with contextlib.redirect_stdout(io.StringIO()): BT.uhren_aus_json(M(), uj); k2, bel2 = BT.hoehen_aus_json(k0, jp)
+    pruef(abs(unterkante(k2) - (Z_ - R_)) < 0.03, f"G2: ohne 'kreis' in elemente.json, Uhr im selben Lauf gebaut -> Scheibe bleibt rund (Unterkante {unterkante(k2):.3f})")
     print(f"test_hoehen_kreis: {F} Fehler"); return 1 if F else 0
 
 
