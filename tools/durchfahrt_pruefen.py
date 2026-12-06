@@ -264,7 +264,7 @@ def main(argv=None):
                       f"alt >= 1 Pkt {P.get('max_deckung_1pkt')}), Quellen: {qb['entscheidung']}, {qb['unsicher']} unsicher von {qb['punkte_ausschnitt']}" + (f" ({P['grund']})" if P.get("grund") else ""))
                 x["beleg_durchfahrt"] = dict(P, gegen=gid, dicke=round(dicke, 2), quellen=qb, quelle="tools/durchfahrt_pruefen.py (dichte Wolke: Lage)")
                 if P["ok"]:
-                    x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), annahmen=[a_ for a_ in x.get("annahmen", []) if "kein Gegenstueck" not in a_] +
+                    x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), dicke_m=round(dicke, 3), annahmen=[a_ for a_ in x.get("annahmen", []) if "kein Gegenstueck" not in a_] +
                              [f"ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude ({dicke:.2f} m) - Gegenseite {gid} ohne eigenen Bogenkandidaten, Torweg in der Wolke durchgehend ohne Rueckwand"]); n_df += 1
                     if innen_eintragen(x, W_, oa, da, na, dicke, fid):              # Ausschnitt ohne lage-unsichere Punkte
                         x["annahmen"] = [a_ for a_ in x["annahmen"] if "DIESEM Querschnitt" not in a_] + [f"Querschnitt {x['form']} nur an den Stirnen (vorn {x['innen']['stirn_vorn']:.2f} m, hinten "

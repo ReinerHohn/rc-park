@@ -213,7 +213,7 @@ def paaren(erg, SW, a):
         oa, da, na = (np.array(A[q], float) for q in ("o", "d", "n"))
         for x in A["oeffnungen"]:
             if not x.get("gebaut"): continue
-            x.update(durchfahrt=False, tiefe_m=a.nische, annahmen=[f"ANNAHME: Tiefe {a.nische} m (kein Gegenstueck auf der Gegenseite gefunden/gesehen)", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil"])
+            x.update(durchfahrt=False, tiefe_m=a.nische, dicke_m=None, annahmen=[f"ANNAHME: Tiefe {a.nische} m (kein Gegenstueck auf der Gegenseite gefunden/gesehen)", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil"])
             for gid, B_ in erg.items():
                 ob, db_, nb = (np.array(B_[q], float) for q in ("o", "d", "n"))
                 if gid == fid or na @ nb > -0.9: continue
@@ -223,12 +223,12 @@ def paaren(erg, SW, a):
                     if y.get("gebaut"):                               # beide Seiten gemessen: jede schneidet ihren Querschnitt bis zur Mitte
                         quer = float((ob + y["u"] * db_ - oa) @ da - x["u"])
                         if abs(quer) <= 0.5 * max(x["breite"], y["breite"]):
-                            x.update(durchfahrt=True, gegen=gid, versatz_quer_m=round(quer, 2), tiefe_m=round(dicke / 2 + 0.05, 3), annahmen=[f"ANNAHME: Durchfahrt - Querschnitt dieser Seite gilt bis zur Gebaeudemitte ({dicke / 2:.2f} m), Gegenseite {gid} schneidet ihren eigenen", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
+                            x.update(durchfahrt=True, gegen=gid, versatz_quer_m=round(quer, 2), tiefe_m=round(dicke / 2 + 0.05, 3), dicke_m=round(dicke, 3), annahmen=[f"ANNAHME: Durchfahrt - Querschnitt dieser Seite gilt bis zur Gebaeudemitte ({dicke / 2:.2f} m), Gegenseite {gid} schneidet ihren eigenen", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
                     elif y.get("_nur_form") and gid in SW and not x.get("durchfahrt"):      # Gegenseite: Bogen erkannt, Durchblick da, aber Form dort nicht messbar (Baum, Vorbau) -> Durchblick an der durchprojizierten Form pruefen
                         ug = float((oa + x["u"] * da - ob) @ db_); pg = [ug] + [float(q) for q in x["_p"][1:]]; k = y["kasten"]; dbg = durchblick(SW[gid][0], SW[gid][1], SW[gid][2], x["form"], pg, SW[gid][3])
                         deck = (min(ug + x["breite"] / 2, k[1]) - max(ug - x["breite"] / 2, k[0])) / x["breite"]
                         if deck >= 0.6 and dbg["offen_innen"] is not None and dbg["offen_innen"] >= a.offen and dbg["offen_flaeche_innen"] >= a.offen_flaeche:
-                            x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), gegen_durchblick=dbg, gegen_deckung=round(deck, 2), annahmen=[f"ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude ({dicke:.2f} m) - auf der Gegenseite {gid} ist der Bogen erkannt ({y['stimmen']} Stimmen) und der Durchblick belegt ({dbg['offen_innen'] * 100:.0f} %), die Bogenform dort aber nicht messbar ({y['grund']})", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
+                            x.update(durchfahrt=True, gegen=gid, tiefe_m=round(dicke + 0.6, 3), dicke_m=round(dicke, 3), gegen_durchblick=dbg, gegen_deckung=round(deck, 2), annahmen=[f"ANNAHME: Durchfahrt mit DIESEM Querschnitt gerade durch das ganze Gebaeude ({dicke:.2f} m) - auf der Gegenseite {gid} ist der Bogen erkannt ({y['stimmen']} Stimmen) und der Durchblick belegt ({dbg['offen_innen'] * 100:.0f} %), die Bogenform dort aber nicht messbar ({y['grund']})", "ANNAHME: Kreisbogen der Formfamilie, Gewaende ohne Profil, Gewoelbe nicht gemessen"])
                             y["hinweis"] = f"Oeffnung entsteht durch die Durchfahrt von {fid} (eigene Form nicht messbar)"
 
 
