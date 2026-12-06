@@ -841,6 +841,18 @@ def hoehen_aus_json(koerper, datei):
         bel0 = [dict(seite="dach", element=f"Traufe-Guard ROT (Hoehenabbildung nicht angewendet): {m_[:240]}", quelle="bauteile.hoehen_aus_json (Guard Traufkante = waagerechte Gerade)", rolle="bericht") for m_ in rot_]
         for m_ in rot_: print(m_)
         if not K_: return koerper, bel0
+    # 06.12.2026 (Befund ABW65 Nord-Uhr eifoermig, Lauf auto12051636: Korrektur +x z 29.73 +0,695 = untere Tangente der Uhr, warp schob die Zifferblatt-
+    # Unterseite hoch): KREIS-GUARD wie in der Stufe - runde Bauteile (Feld 'kreis' in elemente.json neben audit/, z. B. uhren_aus_json) bleiben rund; auch eine
+    # aeltere JSON mit angenommen=True wird hier nicht angewendet + ROT-Beleg (nie still). Test tools/test_hoehen_kreis.py.
+    ep_k = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "elemente.json")
+    try: KR_ = HA_.kreise_aus_elementen(json.load(open(ep_k))) if os.path.exists(ep_k) else []
+    except Exception as ex_: KR_ = []; print(f"Kreis-Guard: elemente.json nicht lesbar ({type(ex_).__name__}) - ohne Kreis-Guard"); bel0.append(dict(seite="wand", element=f"Kreis-Guard nicht geprueft: elemente.json nicht lesbar ({type(ex_).__name__})", quelle="bauteile.hoehen_aus_json", rolle="bericht"))
+    rk_ = HA_.kreise_rund_pruefen(an_, ank_, J.get("seiten_rahmen", []), KR_, HA_.traufe_schwelle())
+    if rk_:
+        J = dict(J, korrekturen=an_, anker=ank_); K_ = [q for q in an_ if q.get("angenommen")]
+        bel0 += [dict(seite="wand", element=f"KREIS-RUND-Guard ROT (Hoehenabbildung nicht angewendet): {m_[:240]}", quelle="bauteile.hoehen_aus_json (Guard rundes Bauteil bleibt Kreis)", rolle="bericht") for m_ in rk_]
+        for m_ in rk_: print(m_)
+        if not K_: return koerper, bel0
     neu = koerper.warp_batch(lambda V: HA_.verschoben(V, J))
     if neu.is_empty() or neu.volume() < 0.5 * koerper.volume():                # Gueltigkeits-Guard: Abbildung darf den Koerper nicht zerstoeren
         return koerper, [dict(seite="wand", element=f"{HA_.ELEMENT_BELEG} NICHT angewendet (Koerper nach Abbildung ungueltig)", quelle="bauteile.hoehen_aus_json (Guard)", rolle="bericht")]
@@ -2006,7 +2018,9 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
                 gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
                 hw_ = (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
+                # 06.12.2026 (Befund ABW65): Kreisform im Beleg -> Kreis-Guard der Hoehenabbildung (hoehen_angleich.kreise_rund_pruefen, bauteile.hoehen_aus_json)
                 belege.append(dict(seite="wand", **({"gestalt_quelle": gq_, "bauweise": "vektor" if vk_ else "raster"} if gq_ else {}),
+                                   kreis=dict(mitte=[round(float(x_), 4) for x_ in W_.punkt(U["u"], U["z"], b_)], n=[round(float(x_), 6) for x_ in W_.n], r=round(0.5 * da, 4)),
                                    **({"foto_korrektur": list(U.get("foto_korrektur") or [])[-4:]} if U.get("foto_korrektur") else {}),
                                    element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),
                                    quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)"
@@ -2022,7 +2036,8 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
             koerper = koerper + ring
             if details: koerper = koerper + W_.zifferblatt(U["u"], U["z"], da, di)
             gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
-            belege.append(dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), element=f"Uhr {fid} (Durchmesser {da:.2f} m)", quelle=U.get("quelle", "tools/uhren_wandbild.py"), mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di,
+            belege.append(dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), element=f"Uhr {fid} (Durchmesser {da:.2f} m)",
+                               kreis=dict(mitte=[round(float(x_), 4) for x_ in W_.punkt(U["u"], U["z"], wv_.get(fid, 0.0))], n=[round(float(x_), 6) for x_ in W_.n], r=round(0.5 * da, 4)),   # 06.12.2026 ABW65: Kreis-Guard quelle=U.get("quelle", "tools/uhren_wandbild.py"), mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di,
                                hinweis="ANNAHME: Ringtiefe 10 cm, Feld 6 cm" + ("" if U.get("d_innen") else ", Innendurchmesser 0,66 x Aussen (nicht gemessen)") + ("; Ziffern/Zeiger/Zeit generisch (Wand.zifferblatt)" if details else "")))
     return koerper, belege
 
