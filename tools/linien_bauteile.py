@@ -925,10 +925,21 @@ def bauteil_aus_profil(P, breite, elemente, dmin):
     """Profil -> Bauteil-Eintrag (typ, u0, u1, z0, z1, profil [[z, a], ...], annahmen)."""
     g = P["vor"]; an = P["anschluss"]; ann = []
     pts = sorted([(x["z"], x["ausladung"]) for x in g] + [(x["z"], 0.0) for x in an])
+    z_lage = None
     for x in an:
         if x.get("zustand") == "unbestimmt":                           # 06.12.2026 TOR97 (profile_bilden): Wandanschluss aus Sweep-Median, nicht 'flach'
             ann.append(f"ANNAHME Wandanschluss z {x['z']:.2f}: Sweep-Median {float(x.get('w_med', 0.0)):+.3f} an der Wand aus {x['fotos']} Fotos, Streuung "
                        f"(IQR {float(x.get('w_q75', 0.0)) - float(x.get('w_q25', 0.0)):.3f}) zu gross fuer 'flach' - steht nicht vor, Lage aus den Fotokanten")
+            # 06.12.2026 TOR102 (Lauf main1206c f03: Anschluss z 26.83 unter der Plattenkante 27.584/0.102 -> bauteile.linien_profil = KONVEXE HUELLE -> 0,75 m
+            # hohe Schraege dz/da 7,4, die kein Foto zeigt; Endmodell-Tor Gesims West F1 0.87 -> 0.13): der wandnahe Anschluss belegt nur 'steht nicht vor' - die
+            # Flaeche bis zur naechsten vorstehenden Kante ist ungemessen. Liegt er tiefer als 45 Grad unter ihr, gilt wie bei einer Einzelkante die 45-Grad-
+            # Unterseite (ANNAHME, druckbar); die Steinlage darunter steht buendig, das Bauteil behaelt seine Lage (z0) aus den Fotokanten. OHNE_ANSCHLUSS_KEIL=1 = alter Weg.
+            v_ = min((y for y in g if y["z"] > x["z"]), key=lambda y: y["z"], default=None)
+            if v_ is not None and os.environ.get("OHNE_ANSCHLUSS_KEIL") != "1" and v_["z"] - x["z"] > float(v_["ausladung"]) + 1e-6:
+                z45 = round(float(v_["z"]) - float(v_["ausladung"]), 3)
+                pts = sorted([p for p in pts if p != (x["z"], 0.0)] + [(z45, 0.0)]); z_lage = x["z"] if z_lage is None else min(z_lage, x["z"])
+                ann.append(f"ANNAHME Steinlage z {x['z']:.2f}..{z45:.2f} buendig (Wandanschluss steht nicht vor, Flaeche bis zur Kante z {v_['z']:.2f} ungemessen): "
+                           f"Unterseite als 45-Grad-Schraege = gemessene Ausladung {float(v_['ausladung']):.2f} m statt Keil ueber die ganze Lage")
     u0 = float(np.median([x["u0"] for x in g])); u1 = float(np.median([x["u1"] for x in g]))
     if len(g) == 1 and not an:                                         # nur eine Kante: Hoehe nicht gemessen -> aus der gemessenen Ausladung (45 Grad), ANNAHME
         z, a = pts[0]; pts = [(round(z - a, 3), 0.0), (z, a)]
@@ -940,7 +951,8 @@ def bauteil_aus_profil(P, breite, elemente, dmin):
     elif any(e_["u0"] < u1 and u0 < e_["u1"] and 0 <= min(p[0] for p in pts) - e_["z1"] <= 3.0 for e_ in elemente): typ = "verdachung"
     else: typ = "band"
     fotos = max(x["fotos"] for x in g)
-    return dict(typ=typ, art=typ, u0=round(u0, 3), u1=round(u1, 3), z0=round(min(p[0] for p in pts), 3), z1=round(max(p[0] for p in pts), 3),
+    z0_ = min([p[0] for p in pts] + ([z_lage] if z_lage is not None else []))      # TOR102: Bauteil-Lage = Steinlage (buendiger Teil nicht im Profil)
+    return dict(typ=typ, art=typ, u0=round(u0, 3), u1=round(u1, 3), z0=round(z0_, 3), z1=round(max(p[0] for p in pts), 3),
                 profil=[[round(z_, 3), round(a_, 3)] for z_, a_ in pts], ausladung=round(max(p[1] for p in pts), 3), fotos=fotos,
                 kanten=[dict(z=x["z"], u0=x["u0"], u1=x["u1"], ausladung=x["ausladung"], aus=x["ausladung_aus"], fotos=x["fotos"], punkte=x["punkte"], kappa=x.get("kappa")) for x in g + an],
                 annahmen=[x for x in ann if x])
