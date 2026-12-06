@@ -2513,6 +2513,15 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                 # innen_querschnitt). Tiefen ab der Fassadenebene -> ab der gesetzten Wand: -(w + wv_). Ueberlappung 0,01 m nur gegen deckungsgleiche Schnittflaechen.
                 wa_, wb_ = I_["stirn_vorn"] + wv_, I_["dicke"] - I_["stirn_hinten"] + wv_
                 hinten_eigen_ = (x.get("gegen"), fid) in eigen_          # Gegenseite schneidet ihren eigenen (gemessenen) Stirnbogen -> diesen Bogen dort nicht durchziehen
+                G_ = OJ_.get(x.get("gegen")) if hinten_eigen_ else None
+                dg_ = float(-(np.array(G_["o"], float) - np.array(F["o"], float)) @ np.array(F["n"], float)) if isinstance(G_, dict) and "o" in G_ else None
+                if dg_ and dg_ > 0.5 and float(I_["dicke"]) < 0.9 * dg_:
+                    # TOR101 (06.12.2026, Lauf main1206c): innen.dicke aus tiefe_m - 0,6 zurueckgerechnet (Fall a: tiefe_m = Dicke/2 + 0,05) -> 5,29 statt 11,68, Kasten
+                    # endete je Seite 2 m vor der Mitte, der hintere Bogen wird hier nicht geschnitten -> 3-m-Pfropfen im Torweg. Innenkasten reicht wie bei richtiger Dicke
+                    # bis zur Stirn der Gegenseite (Lage beider Fassaden). Alte Dateien heilen so; neue tragen die Gebaeudedicke (durchfahrt_innen_fotos.torweg_dicke).
+                    wb_n_ = dg_ - I_["stirn_hinten"] + wv_
+                    print(f"WARNUNG oeffnungen_aus_json {fid}: innen.dicke {I_['dicke']} < Gebaeudedicke {dg_:.2f} (Gegenseite {x.get('gegen')}) - Innenkasten {wb_:.2f} -> {wb_n_:.2f} m (TOR101)")
+                    wb_ = wb_n_
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-wa_ - 0.01, w1=vor) - W.kasten(I_["u_links"], I_["u_rechts"], x.get("unten", 0.0) - 0.5, I_["decke"], -wb_, -wa_)
                 if not hinten_eigen_: koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=-wb_ + 0.01)
                 x = dict(x, annahmen=list(x.get("annahmen", [])) + [f"Innen: Kasten u {I_['u_links']:+.2f}..{I_['u_rechts']:+.2f} bis Decke {I_['decke']:.2f}, Bogen nur an den Stirnen "
