@@ -2510,6 +2510,12 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                 # innen_querschnitt). Tiefen ab der Fassadenebene -> ab der gesetzten Wand: -(w + wv_). Ueberlappung 0,01 m nur gegen deckungsgleiche Schnittflaechen.
                 wa_, wb_ = I_["stirn_vorn"] + wv_, I_["dicke"] - I_["stirn_hinten"] + wv_
                 hinten_eigen_ = (x.get("gegen"), fid) in eigen_          # Gegenseite schneidet ihren eigenen (gemessenen) Stirnbogen -> diesen Bogen dort nicht durchziehen
+                if hinten_eigen_ and wb_ < T_:
+                    # TOR101 (06.12.2026, Lauf main1206c): innen.dicke aus tiefe_m - 0,6 zurueckgerechnet (Fall a: tiefe_m = Dicke/2 + 0,05) -> Kasten endete je Seite
+                    # 2 m vor der Mitte, der hintere Bogen wird hier nicht geschnitten -> 3-m-Pfropfen im Torweg. Die Schnitte beider Seiten muessen sich treffen:
+                    # Kasten mindestens bis zur eigenen Schnitttiefe (Mitte + 0,05). Alte Dateien heilen so; neue tragen die Gebaeudedicke (durchfahrt_innen_fotos.torweg_dicke).
+                    print(f"WARNUNG oeffnungen_aus_json {fid}: Innenkasten endete bei {wb_:.2f} m vor der Schnitttiefe {T_:.2f} m (innen.dicke {I_['dicke']} zu klein?) - bis {T_:.2f} verlaengert (TOR101)")
+                    wb_ = T_
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-wa_ - 0.01, w1=vor) - W.kasten(I_["u_links"], I_["u_rechts"], x.get("unten", 0.0) - 0.5, I_["decke"], -wb_, -wa_)
                 if not hinten_eigen_: koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=-wb_ + 0.01)
                 x = dict(x, annahmen=list(x.get("annahmen", [])) + [f"Innen: Kasten u {I_['u_links']:+.2f}..{I_['u_rechts']:+.2f} bis Decke {I_['decke']:.2f}, Bogen nur an den Stirnen "

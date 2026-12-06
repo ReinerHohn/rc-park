@@ -189,9 +189,27 @@ def bild(S, U, pfad, x):
     cv2.imwrite(pfad, c)
 
 
-def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None):
+def torweg_dicke(x, oe=None, fid=None, log=print):
+    """Gebaeudedicke am Torweg (Stirn bis Gegenstirn, m) - EINE Stelle fuer messen() und eintragen().
+    TOR101 (06.12.2026, Lauf main1206c: Durchfahrt Nord+Sued durch einen 3-m-Pfropfen x -3,6..-0,6 geschlossen): vorher stets tiefe_m - 0,6 zurueckgerechnet.
+    Das gilt nur fuer Fall b (eine Seite schneidet durch: tiefe_m = Dicke + 0,6). Fall a (beide Stirnen gebaut, seit Paket D die Regel) hat
+    tiefe_m = Dicke/2 + 0,05 -> innen.dicke 5,29 statt 11,68 -> Innenkasten je Seite zu kurz. Reihenfolge: Wolken-Beleg (durchfahrt_pruefen) ->
+    Feld dicke_m (oeffnungen_bogen.paaren / durchfahrt_pruefen) -> Geometrie der Gegenseite in oe (o-Abstand entlang n) -> tiefe_m - 0,6 nur ohne Gegenseite
+    in der Datei (Fall b), sonst laut."""
+    d_ = (x.get("beleg_durchfahrt") or {}).get("dicke") or x.get("dicke_m")
+    if d_: return float(d_)
+    g_ = (oe or {}).get(x.get("gegen")) if x.get("gegen") else None
+    if isinstance(g_, dict) and fid in (oe or {}) and all(q in g_ for q in ("o", "n")):
+        F_ = oe[fid]; d_ = float(-(np.array(g_["o"], float) - np.array(F_["o"], float)) @ np.array(F_["n"], float))
+        if d_ > 0.5: return d_
+    if g_ is not None:
+        log(f"WARNUNG torweg_dicke {fid}: Gegenseite {x.get('gegen')} ohne Lage - Dicke aus tiefe_m - 0,6 (nur Fall b richtig)")
+    return float(x["tiefe_m"]) - 0.6
+
+
+def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None, oe=None):
     kams = kams if kams is not None else ND.kameras_laden(od, fotos_dir)
-    w_wand = max(0.0, -float(x.get("wand_tiefe_m") or 0.0)); dicke = float((x.get("beleg_durchfahrt") or {}).get("dicke") or (float(x["tiefe_m"]) - 0.6))
+    w_wand = max(0.0, -float(x.get("wand_tiefe_m") or 0.0)); dicke = torweg_dicke(x, oe, fid)
     nm_ = kameras_hinein(kams, o, d, n, x, dicke); prf = {}; fotos = []; namen = []
     for nm in nm_:
         K, pf = kams[nm]; g, s = foto_grau(K, pf)
@@ -219,7 +237,7 @@ def messen(od, x, o, d, n, fid, fotos_dir, aus=None, kams=None):
     return B
 
 
-def eintragen(x, B, gegen_B=None):
+def eintragen(x, B, gegen_B=None, oe=None, fid=None):
     """x['innen'] aus der Fotomessung (nur 'flach'); 'gewoelbe' -> innen entfaellt (Prisma), mit gestalt_quelle in x['innen_foto'].
     Die Innenform gehoert zum TORWEG, nicht zur Stirn: ist diese Seite nicht messbar, die Gegenseite aber flach gemessen, uebernimmt sie Decke + gestalt_quelle der
     Gegenseite (sonst schnitte ihr eigenes Prisma das Gewoelbe wieder durch die ganze Tiefe); ihre eigene Stirntiefe ist dann ANNAHME (im Beleg, Generator: ROT)."""
@@ -228,7 +246,7 @@ def eintragen(x, B, gegen_B=None):
     if not B.get("ok") and gf is None: return False
     x.pop("innen", None)
     if B.get("ok") and B["art"] != "flach": return True
-    dicke = float((x.get("beleg_durchfahrt") or {}).get("dicke") or (float(x["tiefe_m"]) - 0.6)); hb = x["breite"] / 2
+    dicke = torweg_dicke(x, oe, fid); hb = x["breite"] / 2
     an = ["ANNAHME: Innenwaende = Stirnkante (Laibungen nicht eigens gemessen)"]
     if B.get("ok"):
         Q = B; sv = B["stirn_vorn"]; sh = gf["stirn_vorn"] if gf else B["stirn_vorn"]
@@ -250,12 +268,12 @@ def main(argv=None):
         o, d, n = (np.array(A[q], float) for q in ("o", "d", "n"))
         for i, x in enumerate(A.get("oeffnungen", [])):
             if not (x.get("gebaut") and x.get("durchfahrt")): continue
-            B = messen(a.objekt_dir, x, o, d, n, fid, a.fotos_dir, a.aus, kams); erg[(fid, i)] = (x, B)
+            B = messen(a.objekt_dir, x, o, d, n, fid, a.fotos_dir, a.aus, kams, oe=OE); erg[(fid, i)] = (x, B)
             print(f"{fid}: {B['kameras_hinein']} Kameras hinein, {len(B['fotos'])} passend; {B.get('art') or 'KEINE Messung'} "
                   + (f"Decke {B.get('decke')} ab Tiefe {B.get('stirn_vorn')}" if B.get("art") == "flach" else (B.get("grund") or "")))
     for (fid, i), (x, B) in erg.items():
         gB = next((B2 for (f2, _), (x2, B2) in erg.items() if f2 == x.get("gegen")), None)
-        n_ok += bool(eintragen(x, B, gB))
+        n_ok += bool(eintragen(x, B, gB, oe=OE, fid=fid))
     json.dump(OE, open(a.oeffnungen, "w"), indent=1, ensure_ascii=False); print("->", a.oeffnungen)
     return 0 if n_ok else 3
 
