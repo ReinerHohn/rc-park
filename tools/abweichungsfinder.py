@@ -35,6 +35,12 @@ Ueber alle Fotos:
      art 'ungeprueft' (UNGEPRUEFT ROT) am Ende der Befundliste. Kleine Teile: Mindestfleck relativ zur Teilgroesse (REL_FLECK), Schwere + TEIL_GEWICHT x
      Fleck/Teil. Duenn gesehene Stellen (<= MIN_FOTOS messende Fotos): 2 Fotos bei Quote 1 genuegen (duenn=true, Schwere halbiert).
      Stoerer-Daempfung: Oberleitungen (kabel_maske), Wolken-Gegenprobe flach (Modell- minus Wolkentiefe relativ zum Fotomedian < FLACH_M) -> fehlt_kante x FLACH_DAEMPFUNG.
+  8. (05.12.2026, nur mit --flaeche) FLAECHENPRUEFUNG flaeche_normale ohne Kanten (Mulde, Beule, Vertiefung, Oeffnung zu): je Foto q = log(Helligkeit /
+     Median gleicher Modellflaeche + gleicher Normale); je 0,4-m-Zelle Streuung von q ueber die Fotos. Farbe = gleiches q in jedem Licht, andere Form = q
+     wechselt mit Sonne/Parallaxe/Durchblick. Schwelle FL_K x Median-Streuung des Laufs. Synthetisch belegt (tools/test_abweichung_flaeche.py: weiche Mulde
+     gefunden, Farbscheibe nicht). Echt (Schwabentor 05.12., 30 Befunde, 6 gesichtet): 2 echt = Torbogen-Durchfahrt im STL auf Sued- UND Nordseite durch
+     11-cm-Schale geschlossen (Strahltest), Foto offen (Strassenbahn/Passanten dahinter) - kein Kanten-/Umrissbefund in 3 m; 3 Schein (Putz/Stein-Grenze
+     + Registrierfehler, Aeste/Schild); 1 unklar (Bogenrand hinter Strassenbahn). Darum Standard AUS.
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
   (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
@@ -88,6 +94,13 @@ ABD_SCHRITT = 4        # A Abtastung der Abdeckungskarte je 4 px (Rechenzeit)
 CARVE_QUOTE = 0.75     # B Raumschnitt fehlt_umriss: Voxel belegt, wenn Fotos mit Fleck >= Anteil x (Fotos mit Fleck + Fotos mit Himmel am Voxel); ANNAHME bis 1/4 Maskenrauschen
 ABD_MIN_M2 = 0.05      # B Messflaeche je Foto und Element, ab der das Foto das Element 'misst'
 KAPPE_M = UMRISS_BAND_M  # B Kappe des stetigen Restwerts je Pixel (m) = Suchband des Finders; hoeher als die Fleck-Kappe 3 x tol (Methoden-Review 05.12. Punkt 2b)
+# FLAECHENPRUEFUNG (05.12.2026, Coordinator: Abweichung ohne scharfe Fotokante - Mulde, Beule, Vertiefung): Helligkeitsverlauf je Modellflaeche gegen das Foto
+FL_VOX = 0.4           # B Zellgroesse (m) der Flaechenpruefung (Stelle ueber Fotos)
+FL_MIN_PX = 150        # B kleinste Bezugsgruppe (Pixel gleicher Modellflaeche + gleicher Normale) fuer den Bezugswert eines Fotos
+FL_K = 4.0             # B Streuung einer Zelle ueber Fotos muss > FL_K x Median-Streuung aller Zellen sein (Rauschband aus den Daten des Laufs)
+FL_STREU_MIN = 0.08    # B ... und mindestens 0,08 in log-Helligkeit (8 %): darunter Belichtung/JPEG
+FL_MIN_ZELLEN = 2      # B zusammenhaengende Zellen je Befund (eine Einzelzelle = Rauschen)
+FLAECHE = False        # in main aus --flaeche (Standard AUS, s. Kopf: Trefferguete am echten Bauwerk gering)
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
 
 
@@ -500,6 +513,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     cf = cz = None; kf = None                                                              # Restwert-Komponenten, Kamera-Tor-Grund
     lin, lang = linien(gray, lpx, nah)
     lin &= nah
+    if FLAECHE: abd["q"] = flaechen_helligkeit(im, hit, nrm, mew, gem_)[::s_, ::s_][sub].astype(np.float16)   # ohne Modellkanten (s. Docstring)
     ly, lx = np.nonzero(lin)
     if len(ly):
         bl = (lang[ly, lx] // 22.5).astype(np.int32) % 8; d = dt_gerichtet(ly, lx, bl, dtm)
@@ -572,6 +586,99 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     sh[hit] = (60 + 180 * val[hit]).astype(np.uint8); sh[me] = 30
     info["modell"] = cv2.imencode(".png", sh)[1]
     return (F, info), None
+
+
+# ---------------------------------------------------------------- Flaechenpruefung (Helligkeitsverlauf, ohne Kanten)
+def flaechen_helligkeit(im, hit, nrm, kanten, gem):
+    """Je Pixel q = log(Helligkeit / Bezug) im linearen Licht (sRGB-Gamma 2,2 entfernt). Bezug = Median der Fotohelligkeit ueber die Pixel DERSELBEN
+    Modellflaeche (Zusammenhang ohne Modellkante/weichen Knick) mit GLEICHER Modellnormale (5-Grad-Klasse). Das Modell sagt dort gleiche Helligkeit voraus
+    (gleiche Normale, gleiches Licht) - Abweichung = Foto hat dort eine andere Normale (Mulde, Beule) ODER eine andere Farbe. Getrennt wird ueber die Fotos
+    (flaeche_normale): Farbe ergibt in JEDEM Licht dasselbe q, eine andere Normale ein q, das mit der Sonne wechselt. Ungueltig (nan): Modellkante (+-2 px), Stoerer,
+    Bezugsgruppe < FL_MIN_PX, zu dunkel.
+    Gemessen 05.12. (Schwabentor, 60 Fotos): Fotokanten zusaetzlich ausschliessen - alle Canny-Kanten: 0 Befunde (Bruchstein ist ueberall Kante);
+    nur lange LSD-Linien: Rauschen sinkt 0,32 -> 0,14, 48 statt 30 Befunde, groesster ein 700-Zellen-Feld ueber die ganze Suedwand (schlechter). Darum nur Modellkanten."""
+    H, W = hit.shape
+    g = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (5, 5), 0).astype(np.float32) / 255.0
+    lin = np.power(np.clip(g, 1e-3, 1), 2.2)
+    reg = hit & gem & ~cv2.dilate(kanten.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    q = np.full((H, W), np.nan, np.float32)
+    if reg.sum() < FL_MIN_PX: return q
+    _, lab = cv2.connectedComponents(reg.astype(np.uint8), connectivity=4)
+    n_ = nrm[reg]; az = np.round(np.degrees(np.arctan2(n_[:, 1], n_[:, 0])) / 5.0).astype(np.int64) % 72
+    el = np.round(np.degrees(np.arcsin(np.clip(n_[:, 2], -1, 1))) / 5.0).astype(np.int64) + 18
+    key = lab[reg].astype(np.int64) * 10000 + az * 100 + el
+    _, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    l_ = lin[reg]; o = np.argsort(inv, kind="stable"); cut = np.flatnonzero(np.diff(inv[o])) + 1
+    med = np.array([np.median(l_[o][a:b]) for a, b in zip(np.r_[0, cut], np.r_[cut, len(o)])], np.float32)
+    ref = med[inv]; ok = (cnt[inv] >= FL_MIN_PX) & (ref > 0.01) & (l_ > 0.003)
+    qq = np.full(len(l_), np.nan, np.float32); qq[ok] = np.log(l_[ok] / ref[ok]); q[reg] = qq
+    return q
+
+
+def flaeche_normale(infos, bounds):
+    """Befunde art 'flaeche_normale' (ohne Elementliste, ohne Zonen): Modellpunkte aller Fotos (Abdeckungsstichprobe) in FL_VOX-Zellen; je Zelle und Foto
+    Median q. Farbe/Material (Albedo) -> q in allen Fotos GLEICH; andere Normale im Foto (Mulde, Beule, Schraege, fehlende Vertiefung) -> q wechselt mit
+    der Sonne der Aufnahme. Zelle auffaellig, wenn die robuste Streuung von q ueber >= MIN_FOTOS Fotos > max(FL_STREU_MIN, FL_K x Median-Streuung aller
+    Zellen) ist (Rauschband aus demselben Lauf). Gleiches Licht in allen Fotos -> keine Streuung -> kein Befund (unbestimmt, nicht geraten).
+    Grenze (ehrlich): Schlagschatten, die das Modell anders wirft als das Bauwerk (fehlendes/zu grosses Vordach) erscheinen ebenfalls - das ist auch eine
+    Formabweichung, aber an der Schattenstelle, nicht am Verursacher; Schlagschatten fremder Dinge (Baum, Nachbarhaus) ebenso (Stoerer-Maske greift nur
+    fuer SegFormer-Klassen)."""
+    pts = []
+    for k, inf in infos.items():
+        A = inf.get("abd")
+        if A is None or "q" not in A: continue
+        q = np.asarray(A["q"], np.float32); m = np.isfinite(q)
+        if m.sum(): pts.append((k, A["P"][m], q[m]))
+    if not pts: return []
+    lo = bounds[0] - 1.0
+    zelle = {}
+    for k, P, q in pts:
+        ij = np.floor((P - lo) / FL_VOX).astype(np.int64); key = (ij[:, 0] * 100000 + ij[:, 1]) * 100000 + ij[:, 2]
+        o = np.argsort(key, kind="stable"); ks = key[o]; cut = np.flatnonzero(np.diff(ks)) + 1
+        for a_, b_ in zip(np.r_[0, cut], np.r_[cut, len(o)]):
+            if b_ - a_ < 3: continue
+            sel = o[a_:b_]; zelle.setdefault(int(ks[a_]), []).append((k, float(np.median(q[sel])), P[sel].mean(0)))
+    stats = {}
+    for kk, v in zelle.items():
+        if len({x[0] for x in v}) < MIN_FOTOS: continue
+        qs = np.array([x[1] for x in v]); st = 1.4826 * float(np.median(np.abs(qs - np.median(qs))))
+        stats[kk] = (st, v)
+    if not stats: return []
+    s0 = float(np.median([v[0] for v in stats.values()])); schw = max(FL_STREU_MIN, FL_K * s0)
+    auff = {kk for kk, (st, _) in stats.items() if st > schw}
+    befunde = []; gesehen = set()
+    def ijk(kk): return kk // 10**10, (kk // 100000) % 100000, kk % 100000
+    def kk_(i, j, l): return (i * 100000 + j) * 100000 + l
+    for s_ in sorted(auff):
+        if s_ in gesehen: continue
+        gr = [s_]; gesehen.add(s_); oi = 0
+        while oi < len(gr):
+            i, j, l = ijk(gr[oi]); oi += 1
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    for dl in (-1, 0, 1):
+                        n_ = kk_(i + di, j + dj, l + dl)
+                        if n_ in auff and n_ not in gesehen: gesehen.add(n_); gr.append(n_)
+        if len(gr) < FL_MIN_ZELLEN: continue
+        P = np.array([x[2] for g_ in gr for x in stats[g_][1]]); fotos = sorted({x[0] for g_ in gr for x in stats[g_][1]})
+        st = float(np.median([stats[g_][0] for g_ in gr])); fl = len(gr) * FL_VOX ** 2
+        lo_, hi_ = np.percentile(P, 5, axis=0), np.percentile(P, 95, axis=0)
+        schwere = math.sqrt(fl) * min(1.0, st / (2 * schw)) * 2.0
+        fl_bild = []                                                                          # Bildkasten je Foto (befund_bild: Foto | Modell | Ueberlagerung)
+        ecken = np.array([[x, y, z] for x in (lo_[0], hi_[0]) for y in (lo_[1], hi_[1]) for z in (lo_[2], hi_[2])])
+        for nr in fotos:
+            inf = infos[nr]; Ec = ecken @ inf["R"].T + inf["t"]
+            if (Ec[:, 2] <= 1).any(): continue
+            uu = inf["f"] * Ec[:, 0] / Ec[:, 2] + inf["cx"]; vv = inf["f"] * Ec[:, 1] / Ec[:, 2] + inf["cy"]
+            bx = [int(np.clip(uu.min(), 0, inf["W"] - 1)), int(np.clip(vv.min(), 0, inf["H"] - 1)), int(np.clip(uu.max(), 0, inf["W"] - 1)), int(np.clip(vv.max(), 0, inf["H"] - 1))]
+            fl_bild.append(dict(nr=nr, box=bx, fl_m2=float((bx[2] - bx[0]) * (bx[3] - bx[1]))))
+        befunde.append(dict(art="flaeche_normale", fotos=fotos, n_fotos=len(fotos), n_sichtbar=len(fotos), quote=1.0, mitte=np.round(np.median(P, 0), 2).tolist(),
+                            duenn=False, wolke_m=None, flach=False, foto_klassen={}, kasten=[np.round(lo_, 2).tolist(), np.round(hi_, 2).tolist()],
+                            flaeche_m2=round(fl, 3), ausdehnung_m=round(float(np.linalg.norm(hi_ - lo_)) + FL_VOX, 2), abweichung_m=None, teilgroesse_m=None,
+                            rel_teil=None, streuung_q=round(st, 3), schwelle_q=round(schw, 3), rauschen_q=round(s0, 3), n_zellen=len(gr),
+                            schwere=round(float(schwere), 3), _flecken=fl_bild))
+    befunde.sort(key=lambda b: -b["schwere"])
+    return befunde
 
 
 # ---------------------------------------------------------------- Buendeln ueber Fotos
@@ -831,10 +938,14 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
     """ABDECKUNGSKARTE je Element aus elemente.json/koerper_auto.json/fenster_bau.json (Zonen wie endmodell_tor.zonen_ableiten - nur zum ZAEHLEN, die
     Befunde entstehen weiter ohne Zonen). Je Element: messende Fotos (>= ABD_MIN_M2 gemessene Modellflaeche und >= 3 Kantenpunkte), Messflaeche,
     Kantenpunkte, Befunde. < MIN_FOTOS messende Fotos oder keine Messflaeche -> 'UNGEPRUEFT ROT' (Fehlen ist kein Freispruch).
-    rahmen_off = Verschiebung Modellrahmen der Zonen -> Rahmen des Finders (Zentrierung 'huelle')."""
-    import endmodell_tor as ET
+    rahmen_off = Verschiebung Modellrahmen der Zonen -> Rahmen des Finders (Zentrierung 'huelle').
+    05.12.2026 LUECKEN DER ZONENABLEITUNG (Lauf abw_neu: Uhr ohne z-Schluessel fehlte still): jedes Bauteil aus elemente.json (bauweise_bilanz.klasse nicht
+    vorgang/oberflaeche/nicht_gebaut - dieselbe Bauteil-Definition wie BAUWEISE x/N), das zonen_ableiten nicht als Zone fuehrt, steht als
+    'UNGEPRUEFT ROT' mit Grund 'nicht in der Zonenableitung: ...' am Ende der Liste (mitte = Modellmitte, z = Modellhoehe: Lage unbekannt)."""
+    import endmodell_tor as ET, bauweise_bilanz as BB
     bb = bounds_m + rahmen_off
-    Z = ET.zonen_ableiten(od, daten, (bb[0, 0], bb[0, 1], bb[1, 0], bb[1, 1]), float(bb[1, 2]))
+    L = []
+    Z = ET.zonen_ableiten(od, daten, (bb[0, 0], bb[0, 1], bb[1, 0], bb[1, 1]), float(bb[1, 2]), luecken=L)
     out = []
     for nm, e in sorted(Z.items(), key=lambda kv: kv[1]["geo"]["z0"]):
         g = e["geo"]; je = {}
@@ -855,6 +966,16 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
         out.append(dict(element=nm, herkunft=e.get("herkunft"), z=[round(g["z0"], 2), round(g["z1"], 2)], mitte=np.round(np.r_[zc, 0.5 * (g["z0"] + g["z1"])] - rahmen_off, 2).tolist(),
                         fotos_sehen=len(je), fotos_messen=len(mess), messflaeche_m2=round(float(np.median([je[k][0] for k in mess])) if mess else 0.0, 3),
                         kantenpunkte=int(sum(je[k][1] for k in mess)), befunde=bf, urteil=urteil, grund=grund))
+    sm = False                                                                               # Steinoberflaeche-Bericht im Bau (wie bauweise_bilanz.bilanz)
+    try: sm = any(isinstance(e, dict) and str(e.get("quelle") or "").startswith(BB.STEIN_MAX_BERICHT) for e in json.load(open(os.path.join(od, "elemente.json"))) or [])
+    except Exception: pass
+    mitte_m = np.round(np.r_[0.5 * (bounds_m[0, :2] + bounds_m[1, :2]), 0.5 * (bounds_m[0, 2] + bounds_m[1, 2])], 2).tolist()
+    for l_ in L:
+        k_, g_ = BB.klasse(l_["eintrag"], stein_max=sm)
+        if k_ in ("vorgang", BB.OBERFLAECHE, "nicht_gebaut"): continue                     # kein Bauteil (gleiche Regel wie BAUWEISE N)
+        out.append(dict(element=l_["element"][:120], herkunft=f"elemente.json#{l_['index']}", z=[round(float(bounds_m[0, 2]), 2), round(float(bounds_m[1, 2]), 2)],
+                        mitte=mitte_m, fotos_sehen=0, fotos_messen=0, messflaeche_m2=0.0, kantenpunkte=0, befunde=[], urteil="UNGEPRUEFT ROT",
+                        grund=f"nicht in der Zonenableitung: {l_['grund']} (Bauweise {k_})", lage_unbekannt=True))
     return out
 
 
@@ -871,7 +992,11 @@ def main(argv=None):
     ap.add_argument("--verschieben", default="0,0,0", help="Nullkontrolle: Modell um dx,dy,dz Meter verschieben")
     ap.add_argument("--elemente", help="Objektordner mit elemente.json fuer die Abdeckungskarte (Standard: Ordner der objekt.json; 'aus' = keine)")
     ap.add_argument("--daten", help="Datenordner (fassade/fassaden.json) fuer die Abdeckungskarte; Standard /media/oem/scan/rc-park_daten/<objekt>")
+    ap.add_argument("--flaeche", action="store_true", help="Flaechenpruefung flaeche_normale (Helligkeitsverlauf ueber Fotos, ohne Kanten) - Standard AUS: "
+                    "am Schwabentor 05.12. 30 Befunde, 6 gesichtet: 2 echt (Torbogen im Modell zu), 3 Schein (Putz/Stein-Grenze, Verdecker), 1 unklar")
     a = ap.parse_args(argv)
+    global FLAECHE
+    FLAECHE = bool(a.flaeche)
     t0 = time.time(); REST.clear()
     from trimesh.ray.ray_pyembree import RayMeshIntersector
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
@@ -927,6 +1052,9 @@ def main(argv=None):
     print(f"  {len(infos)} Fotos gemessen, {len(alle)} Flecken, {time.time() - t0:.0f} s", flush=True)
     bounds_m = mesh.bounds - (rv + vs)                                                       # Modellrahmen
     befunde = buendeln(alle, infos, bounds_m)
+    if a.flaeche:
+        fn = flaeche_normale(infos, bounds_m); befunde = sorted(befunde + fn, key=lambda b: -b["schwere"])
+        print(f"  FLAECHENPRUEFUNG: {len(fn)} Befunde flaeche_normale" + (f" (Schwelle q {fn[0]['schwelle_q']}, Rauschen {fn[0]['rauschen_q']})" if fn else ""), flush=True)
     for b in befunde:
         d = np.array(b["mitte"][:2]) - mitte; b["seite"] = FK.seite_von(d[0], d[1], konv)
     for i, b in enumerate(befunde):

@@ -3505,6 +3505,36 @@
    "wert": 0.3,
    "beleg": "05.12. TOR88: Rand ueber/unter dem z-Bereich des Reliefs (Rechenrand, wie Zonenrand)",
    "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_VOX": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME 06.12.: Zellgroesse 0,4 m der Flaechenpruefung (Stelle ueber Fotos), wie Buendelung der Kantenbefunde",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_MIN_PX": {
+   "klasse": "B",
+   "wert": 150,
+   "beleg": "ANNAHME 06.12.: kleinste Bezugsgruppe 150 Pixel gleicher Modellflaeche und Normale fuer den Bezugswert eines Fotos",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_K": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 06.12.: Zellstreuung ueber Fotos > 4 x Median-Streuung aller Zellen desselben Laufs (Rauschband aus den Daten); synthetisch tools/test_abweichung_flaeche.py F1-F4",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_STREU_MIN": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 06.12.: mindestens 0,08 in log-Helligkeit (8 %), darunter Belichtung/JPEG",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_MIN_ZELLEN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 06.12.: mindestens 2 zusammenhaengende Zellen je Befund (Einzelzelle = Rauschen)",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
   }
  },
  "weitere": [
