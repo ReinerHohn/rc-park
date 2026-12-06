@@ -3691,6 +3691,18 @@
    "wert": 0.1,
    "beleg": "ANNAHME 06.12. (Fleck auto12051636#2 Sued-Uhr): Zeigerkapseln (elemente.json 'zeitveraenderlich') liegen 10 cm vor der gemessenen Wandflaeche = Feld 6 cm + Gold 7 cm (Uhr-ANNAHME Hoehen); der Abweichungsfinder maskiert r + TOL_M 0,2 m, deckt also 0..0,3 m vor der Wand. Echt: 14,3 % der Fleck-2-Flaeche (Zeiger 60 % ihrer Klasse) in den Kapseln, Ziffernring 2 %",
    "wirkung": "nur Abweichungsfinder (Zeigerpixel zaehlen nicht als Formfehler), keine Geometrie"
+  },
+  "tools/abweichungsfinder.py:ZERL_MAX_PUNKTE": {
+   "klasse": "A",
+   "wert": 4000,
+   "beleg": "Rechenzeit: teilflecken() Nachbarschaftsgraph je Befund (Schwabentor 06.12.: 4000 Punkte, alle Befunde zusammen < 6 s CPU); Zufallsauswahl mit festem Keim",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:ZERL_KASTEN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Mehrheit (> Haelfte der Punkte) eines Kantenzugs im um BUENDEL_M geweiteten Kasten eines groesseren = dasselbe Bauteil (Kastenumriss, parallele Bandkanten, Ziffern im Ring). Beleg 06.12.: Fleck auto12051636#2 -> 4 Teile (Uhr 64 %, Traufband 24 %, Kasten 6 %, Turmecke 5 %); ohne Stufe 2 54 Splitter, Tuermchen 2,7 m in 12 Teile; tools/test_abweichung_zerlegen.py",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

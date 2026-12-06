@@ -25,7 +25,8 @@ tools/ebenen_schleife.py (Flecken 'Form fehlt' als Arbeitsliste, Schluessel geru
 2 ABGLEICH Vorlauf -> Lauf je Fleck (gleiche Art): Kandidat, wenn 3D-Abstand der Mitten <= BUENDEL_M (Finder-eigene Definition 'derselbe Befund' ueber
   Fotos) ODER beide Mitten gegenseitig im Kasten des anderen liegen (+ Voxelrand BUENDEL_M/2 = Aufloesung der Finder-Mitte; grosse Flecken wandern
   mit ihrer Form). Paarung gierig nach Abstand, 1:1. -> gleich / neu / verschwunden; jeder Fleck traegt eine SPUR-id (Lauf#id der ersten Sichtung).
-3 ARBEITSPAKETE: Flecken des Laufs (ohne 'ungeprueft') werden gebuendelt, wenn Fehlerfamilie (fehlt = fehlt_kante/fehlt_umriss, zuviel =
+3 ARBEITSPAKETE (06.12.: TEILFLECKEN eines zerlegten Sammelflecks - Finder-Feld teil_von - kommen nie ins selbe Paket, auch nicht ueber einen
+  dritten Fleck; jeder Teil ist ein eigenes Paket mit Kasten, Kantenrichtung, Normale, Bauteil): Flecken des Laufs (ohne 'ungeprueft') werden gebuendelt, wenn Fehlerfamilie (fehlt = fehlt_kante/fehlt_umriss, zuviel =
   zuviel_kante/zuviel_umriss, versetzt) und Seite gleich sind und die Kaesten sich bis auf BUENDEL_M beruehren (dasselbe Stueck Geometrie, ein
   Agent). Paket: Lage (schwere-gewichtete Mitte, Kasten), Arten, Fotos (Haeufigkeit), Bilder, Element = kleinstes Element der Abdeckungskarte,
   das den Fleck enthaelt (None = 'fehlt' OHNE Bauteil = fehlende Geometrie, gueltige Arbeit), Laeufe gesehen (Spur). Sortierung: Schwere, dann Fotos.
@@ -220,6 +221,9 @@ def pakete(F, bm, element=None, versuche=None):
     element = element or {}; versuche = versuche or {}
     F = [b for b in F if b.get("art") not in NULL_ARTEN]                                     # Nachbarhaus/Malerei/Einblendung: bleiben in der Liste, sind keine Arbeit
     n = len(F); eltern = list(range(n))
+    # TEILFLECKEN (Finder 06.12., teil_von): Teile EINES zerlegten Sammelflecks wurden absichtlich getrennt (andere Kante/Flaeche) - zwei Teile
+    # desselben Sammelflecks landen nie im selben Paket, auch nicht ueber einen dritten Fleck (sonst entstuende der Sammelfleck hier wieder).
+    sammel = [{b["teil_von"]} if b.get("teil_von") else set() for b in F]
     def wurzel(i):
         while eltern[i] != i: eltern[i] = eltern[eltern[i]]; i = eltern[i]
         return i
@@ -227,7 +231,9 @@ def pakete(F, bm, element=None, versuche=None):
         for j in range(i + 1, n):
             a, b = F[i], F[j]
             if FAMILIE.get(a["art"]) == FAMILIE.get(b["art"]) and a.get("seite") == b.get("seite") and _luecke(_kasten(a), _kasten(b)) <= bm:
-                eltern[wurzel(i)] = wurzel(j)
+                ri, rj = wurzel(i), wurzel(j)
+                if ri == rj or (sammel[ri] & sammel[rj]): continue
+                eltern[ri] = rj; sammel[rj] |= sammel[ri]
     gruppen = {}
     for i in range(n): gruppen.setdefault(wurzel(i), []).append(F[i])
     P = []
@@ -244,8 +250,11 @@ def pakete(F, bm, element=None, versuche=None):
                       arten=sorted({b["art"] for b in g}), seite=leit.get("seite"), mitte=mitte, kasten=kasten, schwere=round(sum(float(b.get("schwere") or 0) for b in g), 3),
                       n_fotos=len(zf), fotos=[f for f, _ in sorted(zf.items(), key=lambda kv: (-kv[1], kv[0]))],
                       flecken=[dict(id=b.get("id"), spur=b.get("spur"), art=b["art"], mitte=[round(x, 2) for x in b["mitte"]], schwere=b.get("schwere"),
-                                    n_fotos=b.get("n_fotos"), quote=b.get("quote"), abweichung_m=b.get("abweichung_m"), bild=b.get("bild")) for b in g],
+                                    n_fotos=b.get("n_fotos"), quote=b.get("quote"), abweichung_m=b.get("abweichung_m"), bild=b.get("bild"),
+                                    kasten=b.get("kasten"), teil_von=b.get("teil_von"), teil_nr=b.get("teil_nr"), anteil=b.get("anteil"), richtung=b.get("richtung"),
+                                    richtung_art=b.get("richtung_art"), normale=b.get("normale"), bauteil=b.get("bauteil")) for b in g],
                       bilder=[b["bild"] for b in g if b.get("bild")], element=el[0] if el else None,
+                      teil_von=sorted({b["teil_von"] for b in g if b.get("teil_von")}),
                       ohne_bauteil=not el, laeufe_gesehen=max(int(b.get("laeufe") or 1) for b in g),
                       versuche=len(tries), erschoepft=len(tries) >= VERSUCHE_MAX))
     P.sort(key=lambda p: (p["erschoepft"], -p["schwere"], -p["n_fotos"]))
@@ -354,7 +363,9 @@ def verlauf_text(objekt, n=10):
 def paket_text(p):
     el = p["element"] or ("OHNE Bauteil = fehlende Geometrie" if p["familie"] == "fehlt" else "ohne Bauteil")
     return (f"{p['id']} {'/'.join(p['arten'])} {p['seite']} Mitte ({p['mitte'][0]:.1f}, {p['mitte'][1]:.1f}, z {p['mitte'][2]:.1f}) S {p['schwere']:.2f}, "
-            f"{len(p['flecken'])} Fleck(e), {p['n_fotos']} Fotos, Element {el}, Laeufe {p['laeufe_gesehen']}" + (" ERSCHOEPFT" if p["erschoepft"] else ""))
+            f"{len(p['flecken'])} Fleck(e), {p['n_fotos']} Fotos, Element {el}, Laeufe {p['laeufe_gesehen']}"
+            + (f", Teilfleck von {'/'.join(p['teil_von'])} ({'/'.join(str(f.get('richtung_art')) for f in p['flecken'] if f.get('teil_von'))})" if p.get("teil_von") else "")
+            + (" ERSCHOEPFT" if p["erschoepft"] else ""))
 
 
 def main(argv=None):

@@ -136,7 +136,12 @@ def auftrag_fleck(p, objekt, lauf, bauweise_vorher, wt, zweig, bilder=(), konver
         "Skills laden: `bugfix`, `bauteil-runde` (Bau) bzw. `tore-pruefen` (falls der Fleck ein Messfehler des Finders ist), `tools-pruefen`; je Zeile 'Skill geladen: <name>' im Bericht.",
         f"ABWEICHUNG (Foto gegen Modell, ganze Kamera, ohne Zonen): Art {'/'.join(p['arten'])}, Seite {p['seite']}, Mitte x {p['mitte'][0]:.2f} y {p['mitte'][1]:.2f} "
         f"z {p['mitte'][2]:.2f} m, Kasten {p['kasten']}, Schwere {p['schwere']:.2f}, seit {p['laeufe_gesehen']} Lauf/Laeufen, Element: {el}.",
-        "Flecken im Paket: " + "; ".join(f"#{f['id']} {f['art']} z {f['mitte'][2]:.1f} S {f['schwere']} Quote {f.get('quote')} Abw {f.get('abweichung_m')} m" for f in fl[:8]),
+        "Flecken im Paket: " + "; ".join(f"#{f['id']} {f['art']} z {f['mitte'][2]:.1f} S {f['schwere']} Quote {f.get('quote')} Abw {f.get('abweichung_m')} m"
+                                          + (f" [Teilfleck {f.get('teil_nr')} von Sammelfleck {f['teil_von']}, Anteil {f.get('anteil')}, Kante {f.get('richtung_art')} "
+                                             f"Richtung {f.get('richtung')}, Normale {f.get('normale')}, Kasten {f.get('kasten')}]" if f.get("teil_von") else "")
+                                          for f in fl[:8]),
+        *(["TEILFLECK: Der Finder hat einen Sammelfleck in Teile je Kante/Flaeche zerlegt; dieses Paket ist NUR der genannte Teil (Lage, Kasten, Kantenrichtung). "
+           "Die anderen Teile sind eigene Pakete - nicht mitbearbeiten."] if any(f.get("teil_von") for f in fl) else []),
         f"Fotos ({p['n_fotos']}, haeufigste zuerst): " + ", ".join(p["fotos"][:15]),
         "Detailbilder (Foto | Modell | Differenz): " + (", ".join(bilder) if bilder else "keine (nur Befunde mit Rang <= --bilder haben ein Bild)"),
         "Ziel: Ursache als KLASSE in der Kette finden (welche Kettenstufe/welcher generische Baustein erzeugt die Abweichung oder laesst die Geometrie aus) und "

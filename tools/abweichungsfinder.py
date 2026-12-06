@@ -2,7 +2,7 @@
 """abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen,
 die Methode aendern"). Wie ein kritischer Mensch, der Foto und Modell nebeneinander sieht: je Foto mit SfM-Kamera das Modell mit DERSELBEN Kamera rendern,
 Abweichungen als Flecken (Blobs) finden, jeden Fleck per Modelltiefe in 3D verorten, ueber Fotos per Mehrheit buendeln, nach Schwere sortieren.
-Verwandt: tools/bauteile.py uhr_zeiger_kapseln (Erzeuger 'zeitveraenderlich'), tools/test_abweichung_zeitveraenderlich.py; (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
+Verwandt: tools/bauteile.py uhr_zeiger_kapseln (Erzeuger 'zeitveraenderlich'), tools/test_abweichung_zeitveraenderlich.py, tools/test_abweichung_zerlegen.py (Teilflecken), tools/traufband_kanten.py (Kanten einzeln trianguliert); (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
 seite_von), tools/handy_masken_v2.py (SegFormer-ADE20K-Aufruf). Abgrenzung: fotokanten_tor misst in festen 3D-Zellen mit Schwelle aus dem Bezugsstand
 (Handmodell V3) - hier gibt es weder Zellen/Zonen noch Bezugsmodell; die Toleranz kommt je Foto aus dem Kamerarauschen am Himmelsumriss.
 
@@ -28,6 +28,11 @@ Ueber alle Fotos:
      flache fehlt_kante (Wolke: keine Tiefe, Wandgemaelde) nur bei strenger Naehe 1,5 x BUENDEL_M (Fleck 1204j#3).
      fehlt_umriss (Strahl-Voxel) zusaetzlich RAUMSCHNITT: Voxel nur, wenn Fotos mit Fleck >= CARVE_QUOTE x (Fleck + klar Himmel am Voxel, Modell nicht davor)
      - sonst kreuzen sich die Strahlen der fernen Horizont-Silhouette zufaellig zu einer Scheingruppe (1204j#1: 35 m, S 6,3).
+  5b. (06.12., Befund AF1, Fleck auto12051636#2) TEILFLECKEN: ein Kantenbefund (fehlt_kante/zuviel_kante), dessen Teile zu verschiedenen Kanten/Flaechen
+     gehoeren, wird zerlegt (teilflecken): Stichprobenpunkte mit Modellnormale + lokaler 3D-Richtung; Stufe 1 Kantenzuege (Nachbarn <= BUENDEL_M/2 ohne
+     Knick/Ebenensprung/Richtungswechsel, Grenzen wie modellkanten), Stufe 2 Bauteil (Kantenzug mehrheitlich im geweiteten Kasten eines groesseren, Wald
+     statt Graph), schwache Teile an den naechsten. Je Teil: Lage, Kasten, Kantenrichtung, Normale, Abweichung, Fotos, Schwere = Ganzes x Flaechenanteil
+     (Summe exakt), teil_von/sammel; Bauteil aus elemente.json NUR als Beschriftung (bauteil/bauteil_vermerk). Umriss-Arten bleiben ganz.
   6. Schwere = Quote x Wurzel(Fleckflaeche m2) x (1 + 2 x min(1, Fleckausdehnung / Teilgroesse)); Teilgroesse = Ausdehnung der von Modellkanten
      begrenzten Modellflaeche um den Fleck (ohne Zonen: kleines Teil -> kleine Flaeche -> hoeheres Gewicht, Ursache c). ANNAHME (Gewichtung), Reihenfolge-Mass.
   7. (Runde 2, Coordinator 30.11.: "Fehlen ist kein Freispruch") ABDECKUNGSKARTE je Element aus elemente.json (Zonen wie endmodell_tor.zonen_ableiten,
@@ -94,6 +99,8 @@ KAM_FREMD_MAX = 0.12   # B Kamera-Tor 2: hoechstens 12 % der Modellpixel auf Him
 MIN_BILDANTEIL = 0.08 # B Modellkasten muss mind. diesen Anteil des Fotos fuellen (Kameraauswahl)
 VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main gesetzt
 TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenzeit)
+ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
+ZERL_KASTEN_ANTEIL = 0.5 # B teilflecken() Stufe 2: Kantenzug liegt mehrheitlich (> Haelfte seiner Punkte) im geweiteten Kasten eines anderen = dasselbe Bauteil
 # Runde 2 (Coordinator 30.11.: ganze Bauteile mit 0 Befunden - stimmen sie oder misst der Finder dort nicht?)
 REL_FLECK = 0.2        # B kleines Teil: Mindestfleck = min(MIN_FLECK_M2, (REL_FLECK x Teilgroesse)^2) - Spitze/Drehkoerper fallen nicht durch das Absolutmass
 TEIL_GEWICHT = 1.0     # B Schwere-Zusatz in m: + TEIL_GEWICHT x min(1, Wurzel(Fleck) / Teilgroesse) (greift auch bei absolut kleinem Fleck)
@@ -451,9 +458,30 @@ def himmel(cam, P0, hdirs):
     return ~np.isin(lab_, list(unten))
 
 
-def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None):
+def richtung_3d(P_alle, P, r):
+    """Lokale 3D-Richtung je Punkt P (Hauptachse der Fleckpunkte P_alle im Radius r, wie eine Kante im Raum verlaeuft). Gueltig nur, wenn die Punkte
+    linienhaft liegen: Querstreuung / Laengsstreuung <= tan(KNICK_GRAD) (dieselbe Grenze, ab der das Modell zwei Flaechen als Knick trennt) und
+    >= 5 Nachbarn; sonst NaN (Ecke, Kreuzung, Flaeche - keine Richtung)."""
+    from scipy.spatial import cKDTree
+    E = np.full((len(P), 3), np.nan, np.float32)
+    if len(P_alle) < 5 or not len(P): return E
+    Q = P_alle if len(P_alle) <= 2000 else P_alle[np.random.default_rng(2).choice(len(P_alle), 2000, replace=False)]
+    k = min(24, len(Q)); d, j = cKDTree(Q).query(P, k=k, distance_upper_bound=r)
+    if k == 1: return E
+    ok = np.isfinite(d); jj = np.where(ok, j, 0); X = Q[jj].astype(np.float64); w = ok[..., None].astype(np.float64)
+    n = ok.sum(1); m = (X * w).sum(1) / np.maximum(n, 1)[:, None]; Xc = (X - m[:, None, :]) * w
+    C = np.einsum("nki,nkj->nij", Xc, Xc) / np.maximum(n, 1)[:, None, None]
+    lam, vec = np.linalg.eigh(C)
+    gut = (n >= 5) & (lam[:, 2] > 1e-12) & (np.sqrt(np.maximum(lam[:, 1], 0) / np.maximum(lam[:, 2], 1e-12)) <= math.tan(math.radians(KNICK_GRAD)))
+    E[gut] = vec[gut, :, 2]
+    return E
+
+
+def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None, nrm=None):
     """Zusammenhaengende Abweichungspixel (nach Schliessen) -> Flecken mit 3D-Punkten, Flaeche m2, Abweichung m, Teilgroesse.
-    Mindestflaeche relativ zum Teil (kleines Teil: (REL_FLECK x Teilgroesse)^2). wd = Modelltiefe - Wolkentiefe je Pixel (Gegenprobe flach/raeumlich)."""
+    Mindestflaeche relativ zum Teil (kleines Teil: (REL_FLECK x Teilgroesse)^2). wd = Modelltiefe - Wolkentiefe je Pixel (Gegenprobe flach/raeumlich).
+    Je Stichprobenpunkt P zusaetzlich (06.12., Zerlegung von Sammelflecken AF1): N = Modellnormale (nrm, NaN neben dem Modell), E = lokale 3D-Richtung
+    (richtung_3d), A = Abweichung m - daraus zerlegt teilflecken() einen Befund in Teilflecken je Kante/Flaeche."""
     if not maske.any(): return []
     k = np.ones((5, 5), np.uint8)
     zu = cv2.morphologyEx(maske.astype(np.uint8), cv2.MORPH_CLOSE, k) | maske.astype(np.uint8)
@@ -475,7 +503,12 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
         yy, xx, P = yy[ok], xx[ok], P[ok]
         sel = rng.choice(len(P), min(300, len(P)), replace=False); sel_uv = rng.choice(len(P), min(150, len(P)), replace=False)
         lo, hi = np.percentile(P, 5, axis=0), np.percentile(P, 95, axis=0)
+        N_ = np.full((len(sel), 3), np.nan, np.float32)
+        if nrm is not None:
+            N_ = nrm[yy[sel], xx[sel]].astype(np.float32); N_[np.linalg.norm(N_, axis=1) < 0.5] = np.nan
         out.append(dict(nr=nr, art=art, P=P[sel].astype(np.float32), c=np.median(P, 0), aus_m=float(np.linalg.norm(hi - lo)), fl_m2=fl,
+                        N=N_, E=richtung_3d(P, P[sel], 0.5 * BUENDEL_M) if art.endswith("kante") else np.full((len(sel), 3), np.nan, np.float32),
+                        A=wert_m[yy[sel], xx[sel]].astype(np.float32),
                         abw_m=float(np.median(wert_m[yy, xx])), teil_m=float(np.median(teil_m[yy, xx])),
                         box=[int(xx.min()), int(yy.min()), int(xx.max()), int(yy.max())], n_px=int(len(yy)),
                         uv=np.stack([xx[sel_uv] + 0.5, yy[sel_uv] + 0.5], 1).astype(np.float32), wolke_m=wm,
@@ -648,7 +681,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     if kf: return None, kf
     tm = teilgroesse(hit, ms, mi, mpp)
     F = []
-    for a in ARTEN: F += flecken(erg[a], wert, P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd)
+    for a in ARTEN: F += flecken(erg[a], wert, P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm)
     info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in ARTEN},
@@ -898,8 +931,116 @@ def buendeln(alle, infos, bounds, grundriss=None):
     for art in ARTEN:
         Fs = [f for f in alle if f["art"] == art]
         for bl, ant, P in (voxel_gruppen(Fs, infos, bounds.copy(), strahl=(art == "fehlt_umriss")) if Fs else []):
-            befunde += gruppe_werten(art, [Fs[i] for i in bl], ant, P, infos, grundriss)
+            for b in gruppe_werten(art, [Fs[i] for i in bl], ant, P, infos, grundriss):
+                befunde += teilflecken(b, P, sammel=f"S{len(befunde) + 1}")
     return versetzt_zusammen(befunde)
+
+
+def _hauptachse(V, w=None):
+    """Vorzeichenfreie Hauptrichtung einer Menge Einheitsvektoren (Eigenvektor der gewichteten Summe v v^T); None ohne gueltige Vektoren."""
+    ok = np.isfinite(V).all(1)
+    if not ok.any(): return None
+    V = V[ok].astype(np.float64); w = np.ones(len(V)) if w is None else np.asarray(w, float)[ok]
+    return np.linalg.eigh(np.einsum("n,ni,nj->ij", w, V, V))[1][:, 2]
+
+
+def teilflecken(b, P_gruppe, sammel="S"):
+    """SAMMELFLECK ZERLEGEN (06.12.2026, Befund AF1 + Fleck auto12051636#2: ein 10,6-m-zuviel_kante verkettete Ziffernring, Traufband, Zeigerzone,
+    Kaesten und Turmecke). URSACHE der Verkettung: voxel_gruppen verbindet zwei Konsens-Voxel, wenn EINE zusammenhaengende Fotokomponente beide belegt
+    (Zweig finder-topologie). Eine Fotokomponente ist aber das zusammenhaengende Netz aller Modellkanten ohne Fotokante (zuviel_kante) bzw. aller
+    Fotolinien ohne Modellkante (fehlt_kante) nach 5x5-Schliessen - Ring, Band, Kasten und Ecke beruehren sich im Bild und sind EINE Komponente.
+    Die Topologie-Regel trennt nur Dinge, die sich in keinem Foto beruehren.
+    ZERLEGUNG generisch aus der Geometrie (ohne Zonen, ohne Bauteilliste, ohne Bezugsmodell): Stichprobenpunkte aller Flecken der Gruppe (nur innerhalb
+    der Gruppen-Voxel) werden Knoten; zwei Punkte im Abstand <= BUENDEL_M / 2 (Voxelkante) sind dieselbe Kante/Flaeche, wenn zwischen ihnen KEIN
+    Modellknick > KNICK_GRAD (Normalen N), KEIN Ebenen-/Tiefensprung > TOL_M (Abstand entlang N) und KEIN Richtungswechsel > KNICK_GRAD (lokale 3D-
+    Richtung E, richtung_3d) liegt - dieselben Grenzen, mit denen modellkanten() Flaechen trennt. Punkte ohne Richtung (Ecke, Kreuzung) verbinden nichts
+    und gehen danach an den naechsten Teil. Zusammenhangskomponenten = Teilflecken. Ein Teil braucht >= MIN_FOTOS Fotos (duenn: MIN_FOTOS_DUENN)
+    und je Foto (Median) >= MIN_FLECK_M2 Flaeche, sonst geht er an den naechsten Teil (Ziffernstriche an den Ring).
+    SCHWERE: Teil = Ganzes x Flaechenanteil (Summe der Teile = Ganzes, exakt; das Zerlegen aendert die Konvergenz-Messgroesse nicht).
+    Nur fehlt_kante/zuviel_kante (Linien mit Richtung); Umriss-Arten bleiben ganz. Ergebnis: [b] (ein Teil) oder Liste der Teile mit teil_von = sammel,
+    sammel = {n_teile, schwere, ausdehnung_m, mitte} des Ganzen, richtung (Einheitsvektor + waagerecht/senkrecht/schraeg/gemischt), normale, anteil."""
+    if b["art"] not in ("fehlt_kante", "zuviel_kante"): return [b]
+    fl_ = b.get("_flecken") or []
+    if not fl_ or any("E" not in x or "N" not in x for x in fl_): return [b]
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    X = np.concatenate([x["P"] for x in fl_]).astype(np.float64); N = np.concatenate([x["N"] for x in fl_]).astype(np.float64)
+    E = np.concatenate([x["E"] for x in fl_]).astype(np.float64); A = np.concatenate([x["A"] for x in fl_]).astype(np.float64)
+    Wt = np.concatenate([np.full(len(x["P"]), x["fl_m2"] / max(1, len(x["P"]))) for x in fl_]); Fi = np.concatenate([np.full(len(x["P"]), i) for i, x in enumerate(fl_)])
+    vox = 0.5 * BUENDEL_M
+    d_, _ = cKDTree(np.asarray(P_gruppe, np.float64)).query(X); m = d_ <= 0.5 * math.sqrt(3) * vox + 1e-6     # nur Punkte im Konsens dieser Gruppe
+    if m.sum() > ZERL_MAX_PUNKTE: m[np.flatnonzero(m)[np.random.default_rng(3).permutation(int(m.sum()))[ZERL_MAX_PUNKTE:]]] = False
+    X, N, E, A, Wt, Fi = X[m], N[m], E[m], A[m], Wt[m], Fi[m]
+    if len(X) < 2: return [b]
+    ck = math.cos(math.radians(KNICK_GRAD)); hatE = np.isfinite(E).all(1); hatN = np.isfinite(N).all(1)
+    i, j = cKDTree(X).query_pairs(vox, output_type="ndarray").T
+    ok = hatE[i] & hatE[j] & (np.abs((E[i] * E[j]).sum(1)) >= ck)                                   # gleiche Richtung (Kante laeuft weiter)
+    nn = hatN[i] & hatN[j]; dX = X[j] - X[i]
+    with np.errstate(invalid="ignore"):
+        ok &= ~nn | ((np.abs((N[i] * N[j]).sum(1)) >= ck) & (np.abs((dX * N[i]).sum(1)) <= TOL_M) & (np.abs((dX * N[j]).sum(1)) <= TOL_M))
+    i, j = i[ok], j[ok]
+    n = len(X); adj = coo_matrix((np.ones(2 * len(i)), (np.r_[i, j], np.r_[j, i])), shape=(n, n)).tocsr()
+    _, lab = connected_components(adj, directed=False)
+    if hatE.any() and (~hatE).any():                                                               # Ecke/Kreuzung: an den naechsten Punkt mit Richtung
+        _, k_ = cKDTree(X[hatE]).query(X[~hatE]); lab[~hatE] = lab[hatE][k_]
+    # Stufe 2 BAUTEIL: ein Kantenzug, dessen Punkte mehrheitlich (> ZERL_KASTEN_ANTEIL) im um BUENDEL_M geweiteten 5-95-%-Kasten eines GROESSEREN
+    # liegen, gehoert zu diesem (Kastenumriss, parallele Bandkanten, Ziffern im Ring, Flaechen eines Tuermchens). Jeder Kantenzug bekommt hoechstens
+    # EINEN Elternteil (den, der ihn am meisten einschliesst) - ein Wald, kein Graph: ein Verbindungsstueck zwischen zwei grossen Teilen kann sie nicht
+    # zusammenketten (das war die Verkettung). Wurzeln = Teilflecken.
+    L_ = sorted(np.unique(lab), key=lambda L: -float(Wt[lab == L].sum()))
+    K = {L: (np.percentile(X[lab == L], 5, axis=0) - BUENDEL_M, np.percentile(X[lab == L], 95, axis=0) + BUENDEL_M) for L in L_}
+    eltern = {}
+    for q_, c_ in enumerate(L_):
+        Xc_ = X[lab == c_]
+        an = [(float(np.all((Xc_ >= K[a_][0]) & (Xc_ <= K[a_][1]), 1).mean()), -p_, a_) for p_, a_ in enumerate(L_[:q_])]
+        an = [t_ for t_ in an if t_[0] > ZERL_KASTEN_ANTEIL]
+        if an: eltern[c_] = max(an)[2]
+    def wurzel(L):
+        while L in eltern: L = eltern[L]
+        return L
+    lab = np.array([wurzel(L) for L in lab])
+    fotos_min = MIN_FOTOS_DUENN if b.get("duenn") else MIN_FOTOS
+    nrs = np.array([fl_[k]["nr"] for k in Fi])
+    def stark(L):
+        fl_je = {}
+        for k in np.unique(Fi[lab == L]): fl_je[fl_[k]["nr"]] = fl_je.get(fl_[k]["nr"], 0.0) + float(Wt[(lab == L) & (Fi == k)].sum())
+        return len(fl_je) >= fotos_min and float(np.median(list(fl_je.values()))) >= MIN_FLECK_M2
+    while True:                                                                                    # schwache Teile (kleinster zuerst) an den naechsten Teil
+        L_ = np.unique(lab)
+        gew = {L: float(Wt[lab == L].sum()) for L in L_}
+        schwach = [L for L in sorted(L_, key=lambda L: gew[L]) if not stark(L)]
+        if not schwach or len(L_) <= 1: break
+        L = schwach[0]; rest = lab != L
+        if not rest.any(): break
+        _, k_ = cKDTree(X[rest]).query(X[lab == L]); ziel = lab[rest][k_]
+        lab[lab == L] = np.bincount(ziel).argmax()
+    L_ = sorted(np.unique(lab), key=lambda L: -float(Wt[lab == L].sum()))
+    b["teile"] = len(L_)
+    if len(L_) <= 1: return [b]
+    W_ges = float(Wt.sum()); S = float(b["schwere"]); teile = []; rest_s = round(S, 3)
+    ganz = dict(n_teile=len(L_), schwere=b["schwere"], ausdehnung_m=b["ausdehnung_m"], mitte=b["mitte"], kasten=b.get("kasten"))
+    for q, L in enumerate(L_):
+        s = lab == L; an = float(Wt[s].sum()) / W_ges
+        lo, hi = np.percentile(X[s], 5, axis=0), np.percentile(X[s], 95, axis=0)
+        ri = _hauptachse(E[s], Wt[s]); no = _hauptachse(N[s], Wt[s])
+        if ri is not None and ri[np.argmax(np.abs(ri))] < 0: ri = -ri
+        if no is not None and no[np.argmax(np.abs(no))] < 0: no = -no
+        gueltig = E[s][np.isfinite(E[s]).all(1)]
+        streu = float(np.median(np.abs(gueltig @ ri))) if ri is not None and len(gueltig) else 0.0
+        art_r = ("gemischt" if ri is None or streu < ck else "senkrecht" if abs(ri[2]) >= ck else "waagerecht" if abs(ri[2]) <= math.sin(math.radians(KNICK_GRAD)) else "schraeg")
+        o = np.argsort(A[s]); cw = np.cumsum(Wt[s][o]); abw = float(A[s][o][np.searchsorted(cw, 0.5 * cw[-1])])
+        fo = sorted(set(nrs[s].tolist())); ks = sorted({int(k) for k in Fi[s]}, key=lambda k: -float(Wt[s & (Fi == k)].sum()))
+        sch = round(S * an, 3) if q < len(L_) - 1 else round(rest_s, 3); rest_s -= sch
+        t = dict(b); t.update(fotos=fo, n_fotos=len(fo), quote=round(len(fo) / max(1, b["n_sichtbar"]), 2), mitte=np.round(np.median(X[s], 0), 2).tolist(),
+                              kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], ausdehnung_m=round(float(np.linalg.norm(hi - lo)) + 0.5 * BUENDEL_M, 2),
+                              flaeche_m2=round(float(b["flaeche_m2"]) * an, 3), abweichung_m=round(abw, 3), schwere=sch, anteil=round(an, 3),
+                              richtung=(np.round(ri, 2).tolist() if ri is not None else None), richtung_art=art_r, normale=(np.round(no, 2).tolist() if no is not None else None),
+                              teil_von=sammel, teil_nr=q + 1, sammel=ganz, _flecken=[fl_[k] for k in ks], _teilpunkte=X[s][:: max(1, int(s.sum()) // 400)].astype(np.float32))
+        for k_ in ("schwere_roh",):
+            if k_ in b: t[k_] = round(float(b[k_]) * an, 3)
+        teile.append(t)
+    return teile
 
 
 def _maske_dt(inf, art):
@@ -1113,6 +1254,9 @@ def versetzt_zusammen(befunde):
             a["mitte"] = np.round(mi, 2).tolist()
             a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
             a["schwere"] = round(a["schwere"] + b["schwere"], 3); a["_flecken"] += b["_flecken"]; a["gegenstueck"] = b["mitte"]; weg.add(id(b))
+            if a.get("_teilpunkte") is not None or b.get("_teilpunkte") is not None:
+                a["_teilpunkte"] = np.concatenate([x for x in (a.get("_teilpunkte"), b.get("_teilpunkte")) if x is not None])
+            if b.get("teil_von"): a["gegenstueck_teil"] = dict(teil_von=b["teil_von"], teil_nr=b.get("teil_nr"), richtung_art=b.get("richtung_art"))
     befunde = [b for b in befunde if id(b) not in weg]
     befunde.sort(key=lambda b: -b["schwere"])
     return befunde
@@ -1163,6 +1307,12 @@ def befund_bild(b, infos, pfad, nr):
         mod = cv2.cvtColor(cv2.imdecode(inf["modell"], cv2.IMREAD_GRAYSCALE), cv2.COLOR_GRAY2BGR)
         bx = np.array([min(y["box"][0] for y in fl if y["nr"] == foto_nr), min(y["box"][1] for y in fl if y["nr"] == foto_nr),
                        max(y["box"][2] for y in fl if y["nr"] == foto_nr), max(y["box"][3] for y in fl if y["nr"] == foto_nr)])
+        tp = b.get("_teilpunkte"); uv_t = None
+        if tp is not None and len(tp):                                                    # Teilfleck: Ausschnitt und Markierung nur dieses Teils
+            Xc = tp @ inf["R"].T + inf["t"]; Xc = Xc[Xc[:, 2] > 1]
+            if len(Xc):
+                uv_t = np.stack([inf["f"] * Xc[:, 0] / Xc[:, 2] + inf["cx"], inf["f"] * Xc[:, 1] / Xc[:, 2] + inf["cy"]], 1).astype(int)
+                bx = np.array([uv_t[:, 0].min(), uv_t[:, 1].min(), uv_t[:, 0].max(), uv_t[:, 1].max()])
         rnd = max(60, int(0.6 * max(bx[2] - bx[0], bx[3] - bx[1])))
         x0, y0, x1, y1 = max(0, bx[0] - rnd), max(0, bx[1] - rnd), min(W, bx[2] + rnd), min(H, bx[3] + rnd)
         me = np.unpackbits(inf["me"])[:H * W].reshape(H, W).astype(bool)
@@ -1171,7 +1321,8 @@ def befund_bild(b, infos, pfad, nr):
             e = np.unpackbits(inf["erg"][a])[:H * W].reshape(H, W).astype(bool)
             ov[e] = (0.3 * ov[e] + 0.7 * np.array(FARBE[a])).astype(np.uint8)
         for y in fl:
-            if y["nr"] == foto_nr: cv2.rectangle(ov, tuple(y["box"][:2]), tuple(y["box"][2:]), (255, 255, 255), 2)
+            if y["nr"] == foto_nr and uv_t is None: cv2.rectangle(ov, tuple(y["box"][:2]), tuple(y["box"][2:]), (255, 255, 255), 2)
+        for u_, v_ in (uv_t if uv_t is not None else []): cv2.circle(ov, (int(u_), int(v_)), 2, (255, 255, 255), -1)
         teile = [c[y0:y1, x0:x1] for c in (im, mod, ov)]
         h = 300; teile = [cv2.resize(c, (max(1, int(c.shape[1] * h / max(1, c.shape[0]))), h)) for c in teile]
         z = np.hstack([np.hstack([c, np.full((h, 4, 3), 255, np.uint8)]) for c in teile])
@@ -1182,6 +1333,9 @@ def befund_bild(b, infos, pfad, nr):
     kopf = np.full((40, wmax, 3), 255, np.uint8)
     t = f"#{nr} {b['art']} {b['seite']} z{b['mitte'][2]:.1f} | {b['n_fotos']}/{b['n_sichtbar']} Fotos q{b['quote']} | {b['flaeche_m2']} m2 abw {b['abweichung_m']} m teil {b['teilgroesse_m']} m | S {b['schwere']}"
     cv2.putText(kopf, t, (6, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 1)
+    if b.get("teil_von"):                                                                   # Teilfleck: zweite Kopfzeile (Sammelfleck, Kante, Anteil)
+        t2 = f"Teil {b['teil_nr']}/{b['sammel']['n_teile']} von Sammelfleck {b['teil_von']} ({b['sammel']['ausdehnung_m']} m): Kante {b.get('richtung_art')}, Anteil {b['anteil']:.0%}"
+        kopf = np.vstack([kopf, np.full((24, wmax, 3), 255, np.uint8)]); cv2.putText(kopf, t2, (6, 56), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 160), 1)
     cv2.imwrite(pfad, np.vstack([kopf] + zeilen), [cv2.IMWRITE_JPEG_QUALITY, 85])
 
 
@@ -1378,6 +1532,16 @@ def main(argv=None):
                 d = np.array(z_["mitte"][:2]) - mitte
                 befunde.append(dict(art="ungeprueft", element=z_["element"], grund=z_["grund"], mitte=z_["mitte"], fotos_messen=z_["fotos_messen"], schwere=0.0,
                                     seite=FK.seite_von(d[0], d[1], konv), id=len(befunde) + 1))
+        # BAUTEIL-BESCHRIFTUNG (nur zusaetzlich, die Flecken/Teilflecken entstehen ohne Bauteilliste): je Befund die Elemente der Abdeckungskarte,
+        # die seine Mitte enthalten, kleinstes (Messflaeche) zuerst; keines -> Vermerk 'kein Bauteil' (Formauftrag aus triangulierten Fotokanten)
+        je_b = {}
+        for z_ in abd:
+            for bid in z_["befunde"]: je_b.setdefault(bid, []).append((z_["messflaeche_m2"] or 1e9, z_["element"]))
+        for b in befunde:
+            if b.get("art") == "ungeprueft": continue
+            el_ = [e_ for _, e_ in sorted(je_b.get(b["id"], []))]
+            b["bauteil"] = el_[0] if el_ else None; b["bauteile"] = el_[:4]
+            if not el_: b["bauteil_vermerk"] = "kein Bauteil (Formauftrag aus triangulierten Fotokanten)"
         n_r = sum(z_["urteil"] == "UNGEPRUEFT ROT" for z_ in abd); n_b = sum(z_["urteil"] == "BEFUND" for z_ in abd)
         print(f"  ABDECKUNG {len(abd)} Elemente: {n_b} mit Befund, {len(abd) - n_b - n_r} gemessen ohne Befund, {n_r} UNGEPRUEFT ROT", flush=True)
         for z_ in abd: print(f"    {z_['urteil'][:14]:14s} {z_['element'][:48]:48s} z {z_['z'][0]:5.1f}-{z_['z'][1]:5.1f} messen {z_['fotos_messen']:2d}/{z_['fotos_sehen']:2d} "
@@ -1402,7 +1566,7 @@ def main(argv=None):
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)
     for z_ in out["zeitveraenderlich"]: print(f"  ZEITVERAENDERLICH nicht gemessen: {z_['element'][:60]} - {z_['teile']} Teile, {z_['fotos']} Fotos, {z_['px']} Modellpixel", flush=True)
     for b in [b for b in befunde if b["art"] != "ungeprueft"][:15]:
-        print(f"  #{b['id']:3d} {b['art']:13s} {b['seite']:5s} z{b['mitte'][2]:5.1f} S {b['schwere']:.3f} {b['n_fotos']}/{b['n_sichtbar']} Fotos, {b['flaeche_m2']} m2, abw {b['abweichung_m']} m, teil {b['teilgroesse_m']} m", flush=True)
+        print(f"  #{b['id']:3d} {b['art']:13s} {b['seite']:5s} z{b['mitte'][2]:5.1f} S {b['schwere']:.3f} {b['n_fotos']}/{b['n_sichtbar']} Fotos, {b['flaeche_m2']} m2, abw {b['abweichung_m']} m, teil {b['teilgroesse_m']} m" + (f" | Teil {b['teil_nr']}/{b['sammel']['n_teile']} von {b['teil_von']} {b.get('richtung_art')} {b['anteil']:.0%}" if b.get("teil_von") else ""), flush=True)
     return 0
 
 
