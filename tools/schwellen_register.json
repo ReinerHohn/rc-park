@@ -3733,6 +3733,42 @@
    "wert": 0.001,
    "beleg": "06.12. TOR63/TOR60: Richtungsvektor gleich (0,06 Grad); Fassaden des Schwabentors unterscheiden sich um ~90 Grad, Rundung der JSON-Ablage < 1e-6",
    "wirkung": "nur Bericht (Feld/Zeile verwaist), Urteil unveraendert"
+  },
+  "tools/abweichungsfinder.py:MIN_SICHT_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "06.12. Befund BL15 Durchfahrt: Kameraauswahl per Render nur, wenn die sichtbare Modellausdehnung (Diagonale 5..95 %) mind. 2 m betraegt - Stein-Nahfoto (1 m vor der Wand) < 1,5 m (tools/test_abweichung_innen.py K1), Durchfahrt-Innenfotos Schwabentor 6,1-15,2 m (113503 6,1, 113452 6,6, 113456 10,1); ANNAHME Grenze dazwischen",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:ABDECK_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "06.12. BL15: Render-zugelassen nur, wer >= 4 % seines Bilds auf Modellflaeche zeigt, die < MIN_FOTOS kasten-zugelassene Kameras sehen (Abdeckungsluecke). Schwabentor main1206a-STL: 0,02 -> 71, 0,04 -> 56-60, 0,08 -> 29 Zusatzfotos; Durchfahrt-Innenfotos 10/10/5 von 13; ohne Luecken-Bedingung 256 Zusatzfotos (Laufzeit x3,5, nur Teilansichten gut gesehener Fassaden)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:SEH_PX": {
+   "klasse": "A",
+   "wert": 2,
+   "beleg": "Rechenraster: eine Kamera 'sieht' ein 0,8-m-Voxel ab 2 Pixeln im 160-px-Render (~128 px im 1280er Arbeitsbild); nur Zaehlung fuer ABDECK_ANTEIL",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WAHL_PX": {
+   "klasse": "A",
+   "wert": 160,
+   "beleg": "Rechenraster der Kameraauswahl-Render-Probe (laengste Bildseite); 452 Kameras in ~4-6 s (embree, CPU)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:HIMMEL_VETO_RAND": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "06.12. BL15: Cache-Himmel (foto_pick.himmel) zaehlt nicht, wo SegFormer Gebaeudeklasse sieht und > 2 % der Bildgroesse (26 px bei 1280) von SegFormer-'sky' entfernt ist. Schwabentor 97 Fotos: 16 mit > 5 % Veto, 4 Durchfahrt-/Nahfotos 93-99 % (113450, 113451, 153636, 153847 - Kamera-Tor verwarf sie); Sichtprobe 4 Aussenfotos (vf_116, commons_087, vf_208, od_00): Veto lag auf Fassaden/Dunst, nicht auf Himmel. Rand = grober SegFormer-Rand (512-1024 px Eingabe), ANNAHME",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:INNEN_VOR_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "06.12. BL15: Innen-Probe versetzt den Fleckpunkt 0,3 m zur Kamera (freier Raum vor der Flaeche, > Voxel-Halbmass 0,2 m der Buendelung) und zaehlt Treffer erst ab 0,3 m (eigene Flaeche nicht); synthetisch tools/test_abweichung_innen.py K3",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

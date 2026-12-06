@@ -2,7 +2,7 @@
 """abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen,
 die Methode aendern"). Wie ein kritischer Mensch, der Foto und Modell nebeneinander sieht: je Foto mit SfM-Kamera das Modell mit DERSELBEN Kamera rendern,
 Abweichungen als Flecken (Blobs) finden, jeden Fleck per Modelltiefe in 3D verorten, ueber Fotos per Mehrheit buendeln, nach Schwere sortieren.
-Verwandt: tools/bauteile.py uhr_zeiger_kapseln (Erzeuger 'zeitveraenderlich'), tools/test_abweichung_zeitveraenderlich.py, tools/test_abweichung_zerlegen.py (Teilflecken), tools/traufband_kanten.py (Kanten einzeln trianguliert); (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
+Verwandt: tools/test_abweichung_innen.py (Innenflaechen: Kameraauswahl, Himmel-Veto, seite 'Innen'), tools/bauteile.py uhr_zeiger_kapseln (Erzeuger 'zeitveraenderlich'), tools/test_abweichung_zeitveraenderlich.py, tools/test_abweichung_zerlegen.py (Teilflecken), tools/traufband_kanten.py (Kanten einzeln trianguliert); (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
 seite_von), tools/handy_masken_v2.py (SegFormer-ADE20K-Aufruf). Abgrenzung: fotokanten_tor misst in festen 3D-Zellen mit Schwelle aus dem Bezugsstand
 (Handmodell V3) - hier gibt es weder Zellen/Zonen noch Bezugsmodell; die Toleranz kommt je Foto aus dem Kamerarauschen am Himmelsumriss.
 
@@ -61,6 +61,13 @@ Ueber alle Fotos:
      Teile, Fotos, maskierte Pixel). Beleg Fleck 2: Fotokanten im Innenfeld liegen in 33 Fotos zu 22 % (Median) auf den Modellzeigern = Zufall (4 x 20/360).
      Versucht und verworfen: Erkennung OHNE Deklaration ueber Stabilitaet der Fotokanten (Kantenwahrscheinlichkeit je Wandzelle ueber Fotos, S/D) - am Schwabentor
      trennt S/D Zeiger (1,03) nicht von Ziffern (1,04) und erfundenen Kaesten (1,07): Canny-Rauschen + Registrierfehler ueberdecken die Bewegung.
+  (06.12., Befund BL15 Durchfahrt-Decke: Gewoelbe im Modell, flache Balkendecke im Foto - Finder meldete innen nur S <= 0,64 mit Aussenseiten-Namen)
+     INNENFLAECHEN: (a) Kameraauswahl: Fotos, die am Kasten-Test scheitern (Kamera im/vor dem Durchgang), kommen per Render-Probe dazu, wenn sie eine
+     Abdeckungsluecke zeigen (kameras_mit_modell/nahsicht: >= ABDECK_ANTEIL des Bilds auf Modellflaeche, die < MIN_FOTOS kasten-zugelassene Kameras sehen,
+     Ausdehnung >= MIN_SICHT_M; Ausgabe kameras_nahsicht). (b) Himmel-Veto (himmel_veto): Cache-Himmel auf SegFormer-Bauwerk fern vom SegFormer-Himmel zaehlt
+     nicht (weisser Putz/besonnte Fassade als Himmel liess Kamera-Tor 2 die Durchfahrtfotos verwerfen); rest_je_foto.himmel_veto_px. (c) innen_probe:
+     Befund ueberdeckt + beidseitig umschlossen -> seite 'Innen' (seite_aussen, innen_probe). GRENZE (ehrlich): eine glatte Flaeche ohne Kanten in Foto UND
+     Modell (weisser Putz gegen glattes Gewoelbe) bleibt fuer den Kantenvergleich unsichtbar - Befund nur, wo Fotolinien (Ecke Wand/Decke, Balken) liegen.
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
   (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
@@ -97,6 +104,12 @@ UMRISS_BAND_M = 4.0    # B Suchband fuer fehlt_umriss um den Modellumriss in Met
 KAM_MAX_M = 0.5        # B Kamera-Tor: Median-Abstand Modellkante->Fotokante bzw. Umriss->Himmelsrand ueber dem Foto in m (darueber Foto verworfen)
 KAM_FREMD_MAX = 0.12   # B Kamera-Tor 2: hoechstens 12 % der Modellpixel auf Himmel/Boden (sonst Kamera falsch registriert)
 MIN_BILDANTEIL = 0.08 # B Modellkasten muss mind. diesen Anteil des Fotos fuellen (Kameraauswahl)
+MIN_SICHT_M = 2.0      # B Kameraauswahl Nah-/Innenansicht (06.12., Durchfahrt): Kasten-Test verfehlt, aber Render zeigt Modell >= MIN_BILDANTEIL des Bilds UND sichtbare Modellausdehnung >= so viele Meter (Stein-Nahfoto < 1 m)
+ABDECK_ANTEIL = 0.04   # B ... und >= dieser Anteil des Bilds zeigt Modellflaeche, die < MIN_FOTOS kasten-zugelassene Kameras sehen (Abdeckungsluecke; main1206a: 0,02 -> 71, 0,04 -> 60, 0,08 -> 29 Fotos, Durchfahrt 10/10/5)
+SEH_PX = 2             # A eine Kamera 'sieht' ein Voxel (BUENDEL_M) ab so vielen Pixeln bei WAHL_PX (~128 px im 1280er Arbeitsbild)
+WAHL_PX = 160          # A Render-Raster der Kameraauswahl (laengste Bildseite px; nur Bildanteil/Ausdehnung, Rechenzeit ~5 ms je Kamera)
+HIMMEL_VETO_RAND = 0.02  # B Himmel-Veto: Cache-Himmel zaehlt nicht, wo SegFormer Bauwerk sieht und weiter als so viel (Anteil der Bildgroesse) von SegFormer-Himmel entfernt ist
+INNEN_VOR_M = 0.3      # B Innen-Probe: Fleckpunkt so weit zur Kamera hin versetzt (freier Raum vor der Flaeche); Treffer naeher als das zaehlen nicht
 VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main gesetzt
 TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenzeit)
 ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
@@ -250,20 +263,62 @@ def seg_rechnen(kams, seg_dir, breite):
     return {int(k): v for k, v in nm.items()}
 
 
-def kameras_mit_modell(objp, obj, root, n, teil, bounds):
+def nahsicht(c, ray, rv):
+    """Render-Probe einer Kamera bei WAHL_PX laengster Bildseite. Rueckgabe (Bildanteil der Modelltreffer, sichtbare Modellausdehnung m = Diagonale
+    5..95 %-Perzentil der Trefferpunkte, {Voxel (BUENDEL_M, Modellrahmen): Pixel}, Pixel des Bilds). rv = rahmen_verschiebung des Render-Netzes."""
+    k = c["k"]; W0, H0 = float(k["bild"][0]), float(k["bild"][1]); s = WAHL_PX / max(W0, H0); W, H = max(8, int(round(W0 * s))), max(8, int(round(H0 * s)))
+    t = np.array(k["t"], float); f = float(k["f_px"]) * s
+    O, D, Dc = FK.strahlen(c["R"], t, f, float(k.get("cx", W0 / 2)) * s, float(k.get("cy", H0 / 2)) * s, W, H)
+    loc, ir, _ = ray.intersects_location(O, D, multiple_hits=False)
+    if not len(loc): return 0.0, 0.0, {}, W * H
+    lo, hi = np.percentile(loc, 5, axis=0), np.percentile(loc, 95, axis=0)
+    q = np.floor((loc - np.asarray(rv, float)) / BUENDEL_M).astype(np.int64)
+    u, nu = np.unique(q[:, 0] * 10 ** 10 + q[:, 1] * 10 ** 5 + q[:, 2], return_counts=True)
+    return len(ir) / float(W * H), float(np.linalg.norm(hi - lo)), dict(zip(u.tolist(), nu.tolist())), W * H
+
+
+def kameras_mit_modell(objp, obj, root, n, teil, bounds, mesh=None):
     """Kameras wie fotokanten_tor.kameras_waehlen (Sektoren je 30 Grad Blickrichtung), aber nur Fotos, in denen das Modell gross genug und
     grossteils im Bild ist (projizierter Modellkasten >= MIN_BILDANTEIL der Bildflaeche, >= 60 % des Kastens im Bild) - Fernfotos mit
-    Briefmarken-Turm und Nahfotos eines Steins sagen ueber die Gestalt wenig."""
+    Briefmarken-Turm und Nahfotos eines Steins sagen ueber die Gestalt wenig.
+    (06.12.2026, Befund BL15 Durchfahrt-Decke) NAH-/INNENANSICHT: der Kasten-Test verwirft JEDE Kamera im oder dicht am Modellkasten (Ecke hinter der
+    Kamera, Kasten nicht zu 60 % im Bild) - am Schwabentor alle 13 Fotos, die in die Durchfahrt blicken (>= 5 % des Bilds Durchfahrt-Innenflaeche),
+    darum sah der Finder Innenflaechen nur am Rand der Aussenfotos. Mit mesh (Modellrahmen wie bounds) bekommen diese Kameras eine Render-Probe
+    (nahsicht): Modell >= MIN_BILDANTEIL des Bilds UND sichtbare Ausdehnung >= MIN_SICHT_M UND >= ABDECK_ANTEIL des Bilds auf Modellflaeche, die weniger
+    als MIN_FOTOS kasten-zugelassene Kameras sehen -> zugelassen (c['zulassung'] = 'render', c['luecke_anteil'])."""
     alle, n_alle = FK.kameras_waehlen(objp, obj, root, 100000, teil)
     E = np.array([[x, y, z] for x in bounds[0] for y in bounds[1] for z in bounds[2]])
-    gut = []
+    gut = []; probe = []
     for c in alle:
         k = c["k"]; W0, H0 = float(k["bild"][0]), float(k["bild"][1]); Xc = E @ c["R"].T + np.array(k["t"], float)
-        if (Xc[:, 2] <= 1).any(): continue
+        if (Xc[:, 2] <= 1).any(): probe.append(c); continue
         u = float(k["f_px"]) * Xc[:, 0] / Xc[:, 2] + float(k.get("cx", W0 / 2)); v = float(k["f_px"]) * Xc[:, 1] / Xc[:, 2] + float(k.get("cy", H0 / 2))
         ka = (u.max() - u.min()) * (v.max() - v.min()); ix = max(0, min(u.max(), W0) - max(u.min(), 0)) * max(0, min(v.max(), H0) - max(v.min(), 0))
-        if ka <= 0 or ix / ka < 0.6 or ix / (W0 * H0) < MIN_BILDANTEIL: continue
+        if ka <= 0 or ix / ka < 0.6 or ix / (W0 * H0) < MIN_BILDANTEIL:
+            if ka > 0 and ix / (W0 * H0) >= MIN_BILDANTEIL: probe.append(c)                   # Kasten gross im Bild, aber angeschnitten: Nahansicht moeglich
+            continue
         c["bildanteil"] = round(ix / (W0 * H0), 3); gut.append(c)
+    if mesh is not None and probe:
+        # ABDECKUNGSLUECKE statt Kasten: ein Foto, das am Kasten-Test scheitert, kommt dazu, wenn >= ABDECK_ANTEIL seines Bilds Modellflaeche zeigt, die
+        # weniger als MIN_FOTOS der kasten-zugelassenen Kameras sehen (je Voxel BUENDEL_M >= SEH_PX Pixel bei WAHL_PX) - sonst nicht (Teilansichten gut
+        # gesehener Fassaden aendern nur Rechenzeit und Rauschen). Schwabentor main1206a: 256 Kandidaten mit Modell >= 8 % im Bild, davon 60 mit Luecke >= 4 %.
+        from trimesh.ray.ray_pyembree import RayMeshIntersector
+        rays = {}
+        def probe_(c):
+            rv = tuple(np.round(np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float), 6))
+            if rv not in rays:
+                m_ = mesh.copy(); m_.apply_translation(np.asarray(rv)); rays[rv] = RayMeshIntersector(m_)
+            return nahsicht(c, rays[rv], rv)
+        seh = {}
+        for c in gut:
+            for v, nv in probe_(c)[2].items():
+                if nv >= SEH_PX: seh[v] = seh.get(v, 0) + 1
+        for c in probe:
+            ant, aus_m, vx, npx = probe_(c)
+            if ant < MIN_BILDANTEIL or aus_m < MIN_SICHT_M: continue
+            luecke = sum(nv for v, nv in vx.items() if seh.get(v, 0) < MIN_FOTOS) / float(npx)
+            if luecke >= ABDECK_ANTEIL:
+                c.update(bildanteil=round(ant, 3), zulassung="render", sicht_m=round(aus_m, 1), luecke_anteil=round(luecke, 3)); gut.append(c)
     if n == 0:
         return gut, n_alle, len(gut)
     sek = {}
@@ -458,6 +513,51 @@ def himmel(cam, P0, hdirs):
     return ~np.isin(lab_, list(unten))
 
 
+def himmel_veto(sky, seg, segnamen):
+    """HIMMEL-VETO (06.12.2026, Befund BL15 Durchfahrt): die Cache-Himmelsmaske (foto_pick.himmel) haelt helle Flaechen fuer Himmel - weisser Putz der
+    Durchfahrt, besonnte Nachbarfassade. Am Schwabentor (97 Fotos mit SegFormer) liegt in 16 Fotos > 5 % des Cache-Himmels auf SegFormer-'Bauwerk' weit
+    weg von SegFormer-'sky' (113450/113451/153636 in die Durchfahrt: 93-99 %) -> Kamera-Tor 2 verwarf sie ('20 % der Modellpixel auf Himmel'),
+    sonst loescht der Scheinhimmel Fotokanten und Messflaeche. Veto nur mit POSITIVEM Beleg: SegFormer-Klasse aus GEBAEUDE UND Abstand zum
+    SegFormer-Himmel > HIMMEL_VETO_RAND x Bildgroesse (weicher, grober SegFormer-Rand bleibt beim praezisen Cache). Ohne SegFormer: unveraendert.
+    Rueckgabe (Himmel oder None, Zahl der Veto-Pixel oder None)."""
+    if sky is None or seg is None or not segnamen: return sky, None
+    gid = [k for k, v in segnamen.items() if v in GEBAEUDE]; sid = [k for k, v in segnamen.items() if v == "sky"]
+    ss = np.isin(seg, sid); d = cv2.distanceTransform((~ss).astype(np.uint8), cv2.DIST_L2, 5) if ss.any() else np.full(seg.shape, 1e6, np.float32)
+    veto = sky & np.isin(seg, gid) & (d > HIMMEL_VETO_RAND * max(seg.shape))
+    sky = sky & ~veto
+    return (sky if sky.mean() >= 0.005 else None), int(veto.sum())
+
+
+def innen_probe(befunde, infos, ray, versatz):
+    """INNEN-KENNUNG (06.12.2026, Befund BL15): ein Fleck in einer Durchfahrt/Laube/Durchgang trug den Namen der Aussenseite, in deren Richtung er von der
+    Modellmitte liegt. Generisch ohne Zonen/Bauteile: je Befund bis 12 Fleckpunkte, jeder um INNEN_VOR_M zur eigenen Kamera versetzt (freier Raum vor der
+    gesehenen Flaeche); Strahlen ans Modell: nach oben UND in mindestens einem Paar entgegengesetzter waagrechter Richtungen (8 Richtungen) ein Treffer
+    weiter als INNEN_VOR_M -> Punkt ist ueberdeckt und beidseitig umschlossen = innen. Mehrheit der Punkte innen -> seite 'Innen' (seite_aussen bleibt).
+    Ueberhang an der Fassade (Traufe, Erker, Galerie): oben + Wand, aber nach aussen frei -> nicht innen. versatz = Modellrahmen -> Render-Rahmen."""
+    W8 = np.array([[math.cos(a), math.sin(a), 0.0] for a in np.arange(8) * math.pi / 4])
+    dirs = np.vstack([[0.0, 0.0, 1.0], W8])
+    for b in befunde:
+        P = []
+        for x in b.get("_flecken") or []:
+            inf = infos.get(x["nr"])
+            if inf is None or x.get("P") is None or not len(x["P"]): continue
+            C = -inf["R"].T @ inf["t"]; p = np.median(x["P"], 0); d = C - p; nd = np.linalg.norm(d)
+            if nd > 1e-6: P.append(p + INNEN_VOR_M * d / nd)
+        if not P: continue
+        P = np.asarray(P[:12], float) + versatz
+        O = np.repeat(P, len(dirs), 0); D = np.tile(dirs, (len(P), 1))
+        loc, ir, _ = ray.intersects_location(O, D, multiple_hits=True)
+        tr = np.zeros(len(O), bool)
+        if len(ir):
+            dist = np.einsum("ij,ij->i", loc - O[ir], D[ir]); ok = dist > INNEN_VOR_M; tr[ir[ok]] = True
+        tr = tr.reshape(len(P), len(dirs)); oben = tr[:, 0]; w = tr[:, 1:]
+        innen = oben & (w[:, :4] & w[:, 4:]).any(1)
+        b["innen_probe"] = dict(punkte=int(len(P)), innen=int(innen.sum()))
+        if innen.sum() * 2 > len(P):
+            b["seite_aussen"] = b["seite"]; b["seite"] = "Innen"
+    return befunde
+
+
 def richtung_3d(P_alle, P, r):
     """Lokale 3D-Richtung je Punkt P (Hauptachse der Fleckpunkte P_alle im Radius r, wie eine Kante im Raum verlaeuft). Gueltig nur, wenn die Punkte
     linienhaft liegen: Querstreuung / Laengsstreuung <= tan(KNICK_GRAD) (dieselbe Grenze, ab der das Modell zwei Flaechen als Knick trennt) und
@@ -569,6 +669,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     sky = himmel(cam, P0, hdirs)
     seg = cv2.imread(os.path.join(seg_dir, cam["nr"] + ".png"), cv2.IMREAD_GRAYSCALE) if seg_dir else None
     if seg is not None and seg.shape != (H, W): seg = cv2.resize(seg, (W, H), interpolation=cv2.INTER_NEAREST)
+    sky, veto_px = himmel_veto(sky, seg, segnamen)
     if seg is not None:
         sid = [k for k, v in segnamen.items() if v in STOER]; gid = [k for k, v in segnamen.items() if v in GEBAEUDE]
         stoer = cv2.dilate(np.isin(seg, sid).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool); geb = np.isin(seg, gid)
@@ -677,7 +778,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         erg["fehlt_umriss"] = fu; wert[fu] = d_[fu] * mpp[fu]
     else: fu_roh = fu_fremd = xor_m = None
     teile = dict(chamfer_fehlt_m=cf, chamfer_zuviel_m=cz, umriss_xor_m=xor_m)
-    REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf)
+    REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf, himmel_veto_px=veto_px)
     if kf: return None, kf
     tm = teilgroesse(hit, ms, mi, mpp)
     F = []
@@ -685,7 +786,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in ARTEN},
-                n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd)
+                n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd, himmel_veto=veto_px)
     info["modell"] = cv2.imencode(".png", modellbild(hit, depth, nrm, me))[1]
     return (F, info), None
 
@@ -1456,12 +1557,13 @@ def main(argv=None):
     zonen_off = np.zeros(3)                                                                  # Finder-Rahmen -> STL-Meterrahmen der elemente.json-Zonen
     if obj.get("zentrierung", "huelle") == "huelle":
         c = mesh.bounds.mean(0); zonen_off = np.array([c[0], c[1], mesh.bounds[0, 2]]); mesh.apply_translation(-zonen_off)
-    kams, n_alle, n_gross = kameras_mit_modell(objp, obj, root, a.kameras, a.kam_teil, mesh.bounds.T.copy())
+    kams, n_alle, n_gross = kameras_mit_modell(objp, obj, root, a.kameras, a.kam_teil, mesh.bounds.T.copy(), mesh=mesh)
     if a.kameras_wie:                                                                        # gleicher Fotosatz wie ein frueherer Lauf (fairer Vergleich zweier Modelle)
         wl = json.load(open(a.kameras_wie)); wl = wl if isinstance(wl, list) else (wl.get("kamera_liste") or wl.get("fotosatz")); alle_k = {c["nr"]: c for c in FK.kameras_waehlen(objp, obj, root, 100000, None)[0]}
         kams = [alle_k[k_] for k_ in wl if k_ in alle_k]
     if not kams: print("KEIN URTEIL: keine Kameras"); return 2
-    print(f"  Kameras: {n_alle} gut registriert, {n_gross} mit Modell gross im Bild, {len(kams)} gewaehlt", flush=True)
+    nah_ = [c["nr"] for c in kams if c.get("zulassung") == "render"]
+    print(f"  Kameras: {n_alle} gut registriert, {n_gross} mit Modell gross im Bild (davon Nah-/Innenansicht per Render {len(nah_)}), {len(kams)} gewaehlt", flush=True)
     aus = os.path.join(a.aus, a.name); os.makedirs(os.path.join(aus, "bilder"), exist_ok=True)
     seg_dir, segnamen = (None, {}) if a.ohne_seg else (a.seg_dir or os.path.join(a.aus, "seg"), None)
     if seg_dir: segnamen = seg_rechnen(kams, seg_dir, a.breite)
@@ -1516,6 +1618,7 @@ def main(argv=None):
         print(f"  FLAECHENPRUEFUNG: {len(fn)} Befunde flaeche_normale" + (f" (Schwelle q {fn[0]['schwelle_q']}, Rauschen {fn[0]['rauschen_q']})" if fn else ""), flush=True)
     for b in befunde:
         d = np.array(b["mitte"][:2]) - mitte; b["seite"] = FK.seite_von(d[0], d[1], konv)
+    innen_probe(befunde, infos, ray, (rv + vs).astype(float))                                  # Durchgang/Laube: seite 'Innen' statt Aussenseite
     for i, b in enumerate(befunde):
         b["id"] = i + 1
         if i < a.bilder:
@@ -1555,7 +1658,7 @@ def main(argv=None):
         if r_.get("rest_m") is None: r_["grund"] = gruende.get(c["nr"], "kein Restwert")
         rest[c["nr"]] = r_
     out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=version, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
-               rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], fotos_gemessen=len(infos),
+               rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M),
                zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
