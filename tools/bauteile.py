@@ -947,6 +947,18 @@ def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
                 koerper, bs_ = bogensteine_bauen(koerper, W, s_, x, BS, DRUCK_MIN, einbinden=einbinden, abtrag=abtrag, ring=ring, T_=T_)
                 if isinstance(bs_, str): aus.append(f"{fid} u {x['u']:.2f}: {bs_}")
                 else: belege.append(dict(bs_, fassade=fid))
+            # 06.12.2026 (Befund TOR100, Nordbogen f00 Scheitel unter der Fotokante): Band und Rahmen werden vom LICHTEN Umriss aus gebaut und fuellten die Fase
+            # (gewaende_fase in oeffnungen_aus_json: Aussenkante in der Wandebene offen, Fotos Scheitel ~7,0 statt lichter 6,69) wieder auf. Dieselbe Huelle ab
+            # derselben gesetzten Wand noch einmal schneiden; Band/Steine ausserhalb der Aussenkante bleiben. Test tools/test_fase_nach_gewaende.py.
+            # Nur, wenn die Innenkante BELEGT tiefer liegt als das Band selbst (jede gemessene Parallaxentiefe > einbinden): sonst liegt die lichte Kante in der
+            # Wandebene, Innen-/Aussenkante sind die Kanten des Werkstein-Bands (Sued f01: Tiefen 0,07 / -0,14 = Rauschen, Band mit 21 gemessenen Fugen) und das Band
+            # ist die Foto-Gestalt (Kurzkette 06.12.: Nachschnitt dort F1 0,569 -> 0,377, Nord f00 Tiefe 1,28: 0,348 -> 0,733).
+            Gw_ = x.get("gewaende") or {}; tt_ = [float(Gw_[k_]) for k_ in ("tiefe_innenkante_links", "tiefe_innenkante_rechts") if Gw_.get(k_) is not None]
+            if tt_ and min(tt_) > einbinden:
+                o_f, _ = wand_gesetzt(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), F, z=(x.get("unten", 0.0), x["scheitel"]))
+                H_f, _ = fase_huelle(Wand(o_f, o_f + np.array(F["d"], float), aussen=o_f + np.array(F["n"], float)), x)
+                if H_f is not None: koerper = koerper - H_f; e_["fase_offen"] = f"Fase nach Band/Steinen nachgeschnitten (Innenkante {min(tt_):.2f} m tief)"
+            elif x.get("aussenmass"): e_["fase_offen"] = f"kein Nachschnitt: Innenkante nicht tiefer als das Band ({tt_ or 'keine Parallaxe'} <= {einbinden:.2f} m) - Band = Gewaende in der Wandebene"
     if neu or aus:
         # 04.12.2026 (BAUWEISE #151): Feld nur, wenn JEDES gebaute Band seine Bandbreite aus der Einzelfoto-Mehrheit hat (sonst ehrlich ungemessen); kleinste Fotozahl gilt
         gq_ = [m_.get("gestalt_quelle") for m_ in neu]
@@ -2444,17 +2456,26 @@ def gewaende_fase(koerper, W, x, vor=0.8, t_min=FASE_MIN_M):
     der Rand zwischen Aussen- und Innenkante stand als Mauer in der Wandebene, im Foto ist er offen (Fase/Gewaende-Laibung).
     Schnitt = konvexe Huelle aus Aussenquerschnitt (aussenmass) in der Wandebene (bis 'vor' davor) und lichtem Querschnitt in Tiefe t:
     t = Parallaxentiefe der Innenkante (gewaende.tiefe_innenkante_links/rechts >= t_min, Median), sonst ANNAHME 45-Grad-Fase (t = Gewaendebreite).
-    Nur Formfamilien mit konvexem Querschnitt (rund, stich, spitz, korb) und aussenmass groesser als die lichte Oeffnung. Liefert (koerper, annahme-Text oder None)."""
+    Nur Formfamilien mit konvexem Querschnitt (rund, stich, spitz, korb) und aussenmass groesser als die lichte Oeffnung. Liefert (koerper, annahme-Text oder None).
+    Der Schnitt selbst ist fase_huelle (06.12.2026 TOR100: bogen_gewaende_spaet schneidet DIESELBE Huelle nach Band/Bogensteinen noch einmal)."""
+    H_, txt_ = fase_huelle(W, x, vor, t_min)
+    if H_ is None: return koerper, None
+    return koerper - H_, txt_
+
+
+def fase_huelle(W, x, vor=0.8, t_min=FASE_MIN_M):
+    """Schnittkoerper der Fase einer Bogenoeffnung x an der Wand W (gesetzte Wandebene w = 0): konvexe Huelle aus Aussenquerschnitt (aussenmass) von der Wandebene
+    bis 'vor' davor und lichtem Querschnitt in Tiefe t (Regeln siehe gewaende_fase). -> (Manifold, Beleg-Text) oder (None, None) ohne Fase."""
     A = x.get("aussenmass") or {}; G = x.get("gewaende") or {}
-    if x.get("form") not in ("rund", "stich", "spitz", "korb") or not A.get("breite") or not A.get("scheitel"): return koerper, None
-    if A["breite"] <= x["breite"] + FASE_MIN_M or A["scheitel"] <= x["scheitel"] + FASE_MIN_M: return koerper, None
+    if x.get("form") not in ("rund", "stich", "spitz", "korb") or not A.get("breite") or not A.get("scheitel"): return None, None
+    if A["breite"] <= x["breite"] + FASE_MIN_M or A["scheitel"] <= x["scheitel"] + FASE_MIN_M: return None, None
     tt = [float(G[k]) for k in ("tiefe_innenkante_links", "tiefe_innenkante_rechts") if G.get(k) is not None and float(G[k]) >= t_min]
     t = float(np.median(tt)) if tt else float(G.get("breite") or 0.5 * (A["breite"] - x["breite"]))
     un = x.get("unten", 0.0) - 0.5
     QA = bogen_querschnitt(x["form"], A["breite"], float(A.get("kaempfer") or x["kaempfer"]), A["scheitel"], un); QI = bogen_querschnitt(x["form"], x["breite"], x["kaempfer"], x["scheitel"], un)
-    koerper = koerper - M.batch_hull([W.prisma(QA, u=x["u"], w0=-0.005, w1=vor), W.prisma(QI, u=x["u"], w0=-t - 0.005, w1=-t)])
-    return koerper, (f"Fase aus Aussenkante (aussenmass b {A['breite']:.2f} s {A['scheitel']:.2f}, Fotokanten) auf lichte Oeffnung in Tiefe {t:.2f} m "
-                     + ("(Parallaxe der Innenkante)" if tt else "(ANNAHME 45-Grad-Fase: Tiefe = Gewaendebreite, Innenkante ohne Parallaxe)") + "; ANNAHME: gerade Fase statt Stufe/Profil")
+    H_ = M.batch_hull([W.prisma(QA, u=x["u"], w0=-0.005, w1=vor), W.prisma(QI, u=x["u"], w0=-t - 0.005, w1=-t)])
+    return H_, (f"Fase aus Aussenkante (aussenmass b {A['breite']:.2f} s {A['scheitel']:.2f}, Fotokanten) auf lichte Oeffnung in Tiefe {t:.2f} m "
+                + ("(Parallaxe der Innenkante)" if tt else "(ANNAHME 45-Grad-Fase: Tiefe = Gewaendebreite, Innenkante ohne Parallaxe)") + "; ANNAHME: gerade Fase statt Stufe/Profil")
 
 
 def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None):
