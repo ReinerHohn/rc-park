@@ -1,7 +1,7 @@
 export const meta = {
   name: 'plan-schleife',
   description: 'Lage messen (Befunde, Flecken, Zweige, Jobs), Plan ueber alle bekannten Befunde fortschreiben, Skeptiker, dann je Planschritt ein Agent mit dem guenstigsten passenden Modell und unabhaengige Abnahme',
-  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), einwaende (Liste: Einwaende des letzten Skeptikers), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife), auftrag (Liste woertlicher Nutzerzitate der Sitzung), notizen (Liste: was die Hauptsitzung erledigt/gestartet/gelernt hat), plan_modell (Standard opus: Plan und Skeptiker laufen fest darauf, unabhaengig vom Sitzungsmodell)}. Schreibt am Ende IMMER einen Uebergabe-Entwurf und gibt nur ein kurzes Ergebnis zurueck (Kontext klein halten); volle Agentenergebnisse stehen im journal.jsonl des Laufs. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
+  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), einwaende (Liste: Einwaende des letzten Skeptikers), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife), auftrag (Liste woertlicher Nutzerzitate der Sitzung), notizen (Liste: was die Hauptsitzung erledigt/gestartet/gelernt hat), plan_modell (Standard opus: Plan und Skeptiker laufen fest darauf, unabhaengig vom Sitzungsmodell), sparstufe (0 normal | 1 sparsam | 2 minimal; steigt von selbst, wenn ein Token-Ziel des Zugs zur Neige geht)}. Schreibt am Ende IMMER einen Uebergabe-Entwurf und gibt nur ein kurzes Ergebnis zurueck (Kontext klein halten); volle Agentenergebnisse stehen im journal.jsonl des Laufs. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
   phases: [
     { title: 'Lage', detail: 'Register, Flecken, Zweige, Jobs messen', model: 'haiku' },
     { title: 'Plan', detail: 'Plan ueber alle Befunde fortschreiben', model: 'opus' },
@@ -28,6 +28,25 @@ const MODELL = { mechanisch: 'haiku', werkzeug: 'sonnet', ursache: 'opus', geome
 const KLASSEN = Object.keys(MODELL)
 // Plan und Skeptiker laufen FEST auf dem grossen Modell (Nutzer 06.12.: nicht vom Modell der gerade offenen Sitzung abhaengig); args.plan_modell ueberschreibt.
 const PLAN_MODELL = A.plan_modell || 'opus'
+// SPARSTUFE (Nutzer 06.12.2026: "wenn das Guthaben stark am Sinken ist, die Modelle zurueckschrauben"). Das Kontoguthaben kann weder der Workflow noch
+// die Hauptsitzung lesen; deshalb zwei Wege: (1) args.sparstufe 0|1|2 von der Hauptsitzung bzw. vom Nutzer ("sparsam", "minimal"),
+// (2) ist fuer den Zug ein Token-Ziel gesetzt (budget.total), steigt die Stufe von selbst: Rest < 50 % -> mindestens 1, Rest < 20 % -> 2.
+//   0 normal:  Plan opus, Skeptiker opus, ursache/geometrie opus, werkzeug sonnet, mechanisch haiku, Abnahme sonnet, Uebergabe sonnet
+//   1 sparsam: Plan opus, Skeptiker sonnet, ursache sonnet, geometrie opus, werkzeug sonnet, mechanisch haiku, Abnahme sonnet, Uebergabe haiku
+//   2 minimal: Plan sonnet, Skeptiker sonnet, nur mechanisch (haiku) und werkzeug (sonnet) werden ausgefuehrt; ursache/geometrie WARTEN
+//              (ein kleines Modell an Form und Ursache kostet am Ende mehr, als es spart), Abnahme sonnet, Uebergabe haiku
+const sparstufe = () => {
+  let st = Math.max(0, Math.min(2, A.sparstufe || 0))
+  if (budget && budget.total) { const rest = budget.remaining() / budget.total; if (rest < 0.2) st = 2; else if (rest < 0.5) st = Math.max(st, 1) }
+  return st
+}
+const TAFEL = [
+  { plan: PLAN_MODELL, skeptiker: PLAN_MODELL, mechanisch: 'haiku', werkzeug: 'sonnet', ursache: 'opus', geometrie: 'opus', abnahme: 'sonnet', uebergabe: 'sonnet' },
+  { plan: PLAN_MODELL, skeptiker: 'sonnet', mechanisch: 'haiku', werkzeug: 'sonnet', ursache: 'sonnet', geometrie: 'opus', abnahme: 'sonnet', uebergabe: 'haiku' },
+  { plan: 'sonnet', skeptiker: 'sonnet', mechanisch: 'haiku', werkzeug: 'sonnet', ursache: null, geometrie: null, abnahme: 'sonnet', uebergabe: 'haiku' },
+]
+const modell = rolle => TAFEL[sparstufe()][rolle]
+log(`Sparstufe ${sparstufe()} (${['normal', 'sparsam', 'minimal'][sparstufe()]})${budget && budget.total ? `, Token-Ziel ${budget.total}, Rest ${Math.round(budget.remaining())}` : ', kein Token-Ziel gesetzt'}`)
 
 const GRUND = `Projekt RC-Park (/home/oem/git/rc-park), Objekt ${OBJ}, Datum ${HEUTE}. Ziel: ${OBJ} druckfertig in Miniatur-Wunderland-Qualitaet aus Fotos; ` +
   'Messgroesse = Flecken-Schwere des Abweichungsfinders ausserhalb des Rauschbands plus Nebeneinander-Bild. ' +
@@ -119,7 +138,7 @@ Regeln fuer den Plan:
 - hebel_schwere = heutige Schwere der betroffenen Flecken (keine Prognose). braucht_nutzer = was nur der Nutzer liefern kann (Fotos, Entscheidung), sonst leer.
 - Schritte, die einander die Dateien streitig machen, ueber haengt_ab_von ordnen. OBERSTE REGEL: Gestalt nur aus Fotokanten; Wolke/LoD2/DOM1 nur Veto/Hoehe/Gegenprobe.
 Schreibe den Plan als Markdown nach ${AUS}/plan_befunde_${HEUTE}.md (mkdir -p; NICHT ins Repo - die Hauptsitzung uebernimmt ihn nach Doku/projekt/pipeline/). Aufbau wie der letzte Plan: Lage, Diagnose, Phasen/Schritte, Was nur der Nutzer kann, Offen/nicht belegt. Keine breiten Tabellen.`,
-  { phase: 'Plan', label: 'plan fortschreiben', model: PLAN_MODELL, schema: PLAN })
+  { phase: 'Plan', label: `plan fortschreiben (${modell('plan')})`, model: modell('plan'), schema: PLAN })
 if (!plan) return { lage, fehler: 'Plan nicht entstanden' }
 log(`Plan: ${plan.schritte.length} Schritte -> ${plan.plan_datei}`)
 
@@ -130,16 +149,16 @@ Du bist SKEPTIKER des Plans ${plan.plan_datei}. Lage: ${JSON.stringify({ flecken
 Schritte: ${JSON.stringify(plan.schritte.map(s => ({ id: s.id, titel: s.titel, klasse: s.klasse, quelle: s.quelle, hebel_schwere: s.hebel_schwere, hebel_minuten: s.hebel_minuten, abnahme: s.abnahme, haengt_ab_von: s.haengt_ab_von })))}
 Versuche den Plan zu WIDERLEGEN: (1) Ist ein Schritt schon gescheitert? python3 -I tools/wissen_suchen.py je Schritt, modelle/NICHTS_GEBRACHT.md, Versucht-Zeilen in Doku/projekt. (2) Stimmt die Zuordnung Fleck -> Paket? Sieh dir fuer die 3 groessten Flecken das Detailbild an (/media/oem/scan/rc-park_daten/${OBJ}/abweichungen/kette/bilder/). (3) Ist die Abnahme je Schritt wirklich messbar und ausserhalb des Rauschbands erkennbar? (4) Ist eine Klasse zu guenstig gewaehlt (braucht Bildurteil/Ursachensuche) oder zu teuer? (5) Fehlt ein Befund oder grosser Fleck im Plan? (6) Beschleunigung: sind die hebel_minuten gemessen (Logzeile nennen) oder geschaetzt, ist ein Hebel schon umgesetzt oder widerlegt (Doku/projekt/betrieb/laufzeit-gpu.md), fehlt ein groesserer Zeitfresser aus lage.laufzeit?
 reihenfolge = deine empfohlene Reihenfolge der Schritt-IDs; schritte_streichen = IDs mit Grund im Einwand. Im Zweifel haelt=false.`,
-  { phase: 'Skeptiker', label: 'plan pruefen', model: PLAN_MODELL, schema: SKEP })
+  { phase: 'Skeptiker', label: `plan pruefen (${modell('skeptiker')})`, model: modell('skeptiker'), schema: SKEP })
 if (skep && !skep.haelt) log(`SKEPTIKER: Plan haelt nicht - ${skep.einwaende.slice(0, 3).join(' | ')}`)
 
 const streichen = new Set((skep && skep.schritte_streichen) || [])
 const rang = (skep && skep.reihenfolge && skep.reihenfolge.length) ? skep.reihenfolge : plan.schritte.map(s => s.id)
 const nachRang = plan.schritte.slice().sort((a, b) => (rang.indexOf(a.id) < 0 ? 999 : rang.indexOf(a.id)) - (rang.indexOf(b.id) < 0 ? 999 : rang.indexOf(b.id)))
-const frei = nachRang.filter(s => !streichen.has(s.id) && !(s.braucht_nutzer && s.braucht_nutzer.trim()) && !((s.haengt_ab_von || []).length))
+const frei = nachRang.filter(s => modell(s.klasse) && !streichen.has(s.id) && !(s.braucht_nutzer && s.braucht_nutzer.trim()) && !((s.haengt_ab_von || []).length))
 const wartet = nachRang.filter(s => !frei.includes(s))
 const basis = { lage, plan_datei: plan.plan_datei, diagnose: plan.diagnose, schritte: nachRang, skeptiker: skep, nutzer_entscheidungen: plan.nutzer_entscheidungen, nicht_belegt: plan.nicht_belegt,
-  wartet: wartet.map(s => ({ id: s.id, grund: streichen.has(s.id) ? 'vom Skeptiker gestrichen' : (s.braucht_nutzer || `haengt ab von ${(s.haengt_ab_von || []).join(', ')}`) })) }
+  wartet: wartet.map(s => ({ id: s.id, grund: !modell(s.klasse) ? `Sparstufe ${sparstufe()}: Klasse ${s.klasse} wartet` : streichen.has(s.id) ? 'vom Skeptiker gestrichen' : (s.braucht_nutzer || `haengt ab von ${(s.haengt_ab_von || []).join(', ')}`) })) }
 
 // UEBERGABE (Nutzer 06.12.2026: "regelmaessig Uebergabe machen, um den Kontext klein zu halten"): jeder Lauf endet mit einem Uebergabe-Entwurf nach
 // Skill uebergabe (Abschnitte A.2) und gibt der Hauptsitzung nur eine Kurzfassung zurueck. Der Entwurf liegt im Ausgabeordner; die Hauptsitzung prueft ihn,
@@ -159,10 +178,10 @@ Schreibe den UEBERGABE-ENTWURF dieser Runde nach ${AUS}/UEBERGABE_${HEUTE}.md (m
 Stoff dieser Runde (JSON): ${JSON.stringify(stoff)}
 Regeln: "Auftrag" nur aus auftrag_zitate (woertlich) und dem Ziel; ist die Liste leer, den Abschnitt aus der bisherigen Uebergabe uebernehmen und als "(aus Vorfassung)" kennzeichnen. "Erledigt und geprueft" nur mit Beleg (Commit, Test, Datei); alles andere ausdruecklich "(ungeprueft)". "Laeuft gerade" selbst nachmessen: systemctl --user list-units 'rcpark-*' --no-legend | grep -vE "wache|leistung|kuehl", je Job Log und Pruefbefehl. "Naechste Schritte" = die freien Planschritte in Reihenfolge des Skeptikers, der erste sofort ausfuehrbar mit Befehl. "Entscheidungen des Nutzers" offen = nutzer_entscheidungen. "Offene Zweige" mit Zweck aus zweige_offen. Nichts Privates, keine Nutzerbeobachtungen aus verdeckten Listen. Fehlerliste vor Lob, keine breiten Tabellen.
 kurz = hoechstens 6 Zeilen fuer die Hauptsitzung (Stand, was laeuft, erster naechster Schritt, was der Nutzer entscheiden muss). ungeprueft = was du nicht nachmessen konntest.`,
-    { phase: 'Uebergabe', label: 'uebergabe-entwurf', model: 'sonnet', effort: 'low', schema: UEB })
+    { phase: 'Uebergabe', label: 'uebergabe-entwurf', model: modell('uebergabe'), effort: 'low', schema: UEB })
   if (u) log(`Uebergabe-Entwurf: ${u.datei}`)
   // Kurzes Ergebnis fuer die Hauptsitzung (alles Weitere steht in den Dateien und im journal.jsonl).
-  return { plan_datei: plan.plan_datei, uebergabe_datei: u && u.datei, uebergabe_kurz: u && u.kurz, hinweis,
+  return { plan_datei: plan.plan_datei, uebergabe_datei: u && u.datei, uebergabe_kurz: u && u.kurz, hinweis, sparstufe: sparstufe(),
     lage_kurz: `Flecken ${lage.flecken.anzahl}, Schwere ${lage.flecken.schwere}; Befunde offen ${lage.befunde.offen} / in Arbeit ${lage.befunde.in_arbeit} / geduldet ${lage.befunde.geduldet}; ${lage.zweige_offen.length} Zweige offen; Kette laeuft ${lage.kette_laeuft}; Haupt-Checkout sauber ${lage.haupt_checkout_sauber}; ${kurzS(lage.bauweise)}`,
     laufzeit_kurz: lage.laufzeit && { lauf: lage.laufzeit.letzter_voller_lauf, gesamt_min: lage.laufzeit.gesamt_min, gpu_mittel_prozent: lage.laufzeit.gpu_mittel_prozent, cpu_mittel_kerne: lage.laufzeit.cpu_mittel_kerne, stufen_cache: kurzS(lage.laufzeit.stufen_cache), top: (lage.laufzeit.top_stufen || []).slice(0, 6) },
     diagnose: (plan.diagnose || '').slice(0, 700),
@@ -193,7 +212,7 @@ Befunde: ${(s.befunde || []).join(', ') || '-'}; Flecken: ${(s.flecken || []).jo
 Skills laden und im Ergebnis nennen: ${(s.skills || ['tools-pruefen']).join(', ')}.
 ${GRENZEN}
 Abnahme, an der du gemessen wirst: ${s.abnahme}. Die gepaarte Messung macht die Abnahme-Stufe; du lieferst Zweig, Commit, Test rot->gruen und was ungeprueft ist. Scheitert der Ansatz: gescheitert = Ursache in einem Satz, nichts schoenreden.`,
-    { phase: 'Abarbeiten', label: `${s.id} (${MODELL[s.klasse]})`, model: MODELL[s.klasse], schema: BAU }).then(b => ({ schritt: s, bau: b }))))
+    { phase: 'Abarbeiten', label: `${s.id} (${modell(s.klasse)})`, model: modell(s.klasse), schema: BAU }).then(b => ({ schritt: s, bau: b, modell: modell(s.klasse) }))))
   gebaut.push(...r.filter(Boolean))
 }
 
@@ -208,8 +227,8 @@ Du bist unabhaengiger ABNEHMER (Skill 3d-agent-abnahme laden) fuer Schritt ${g.s
 2. Einzeltests im Worktree ${g.bau.worktree || '/media/oem/rcdaten/rc-park_wt/' + g.bau.zweig} mit nice -n 15 selbst laufen lassen; python3 -I tools/wissensbaum_luecken.py = 0.
 3. Messung NUR, wenn KEINE Kette/Kurzkette/kein Schnelltest laeuft (systemctl --user list-units 'rcpark-*' selbst pruefen) UND flock -n /tmp/rcpark_bau_${OBJ}.lock true gelingt: Kurzkette auf dem Zweig (JOB_RAM_MB=6000 JOB_GPU_MB=2500 bash tools/job_start.sh kurzkette-${g.schritt.id} <log> python3 -I tools/kurzkette.py lauf --repo <worktree>, auf JOB_ENDE warten), BAUWEISE vorher/nachher; bei Geometrie-Schritten danach gepaarte Finder-Messung mit gleichen Kameras (tools/abweichungsfinder.py --kameras_wie <abweichungen.json des Bezugs>) und Vergleich der Flecken ${(g.schritt.flecken || []).join(', ') || '(keine genannt)'}; Detailbild neben dem Bestand ansehen und auflisten. Sonst urteil = messung_ausstehend.
 Abnahmekriterium: ${g.schritt.abnahme}. annehmen nur, wenn das Kriterium GEMESSEN erfuellt ist und nichts sichtbar schlechter wurde. Nichts mergen.`,
-    { phase: 'Abnahme', label: `abnahme ${g.schritt.id}`, model: 'sonnet', schema: ABN })
-  ergebnisse.push({ id: g.schritt.id, titel: g.schritt.titel, klasse: g.schritt.klasse, modell: MODELL[g.schritt.klasse], bau: g.bau, abnahme: a })
+    { phase: 'Abnahme', label: `abnahme ${g.schritt.id}`, model: modell('abnahme'), schema: ABN })
+  ergebnisse.push({ id: g.schritt.id, titel: g.schritt.titel, klasse: g.schritt.klasse, modell: g.modell, bau: g.bau, abnahme: a })
   if (a) log(`${g.schritt.id}: ${a.urteil} - ${a.begruendung.slice(0, 140)}`)
 }
 return await abschluss(ergebnisse, `${ergebnisse.length} Schritte ausgefuehrt`)
