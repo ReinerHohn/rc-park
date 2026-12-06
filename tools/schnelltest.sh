@@ -23,19 +23,13 @@ for TW in "${TMPDIR:-}" /media/oem/rcdaten/tmp /media/oem/scan/rc-park_tmp /tmp;
 ST_TMP=$(mktemp -d -p "$TW" schnelltest_XXXXXX); export TMPDIR=$ST_TMP; trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$ST_TMP"' EXIT
 TMP_VOR=$(ls -d /tmp/test_* 2>/dev/null | sort)
 # 24.11.2026 PARALLEL (Nutzer "Mach alles, damit es schneller wird": ~160 Pruefungen nacheinander = 11-14 min): der Bereich zwischen den Markern
-# "#>>> PRUEFUNGEN" und "k=$(python3 -I tools/test_ram_messlauf.py 2>&1); [ $? = 0 ] && ok "RAM-MESSLAUF (01.12.): PSI-/Swap-Felder der Auslastungsprobe, Auswertung ohne Raten, alte Probe -> Fehlermeldung" || { rot "ram_messlauf: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_sweet_spot.py 2>&1); [ $? = 0 ] && ok "SWEET-SPOT (01.12.): Sampler liefert Temperatur/Takt/Leistung/Drossel, Auswertung trennt Speicher-/Waerme-/Leistungsengpass ohne Raten" || { rot "sweet_spot: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(tools/py tools/test_hohlraum_schrittweise.py 2>&1); [ $? = 0 ] && ok "HOHLRAUM SCHRITTWEISE (01.12.): jeder Schnitt sofort ausgewertet (RAM-Spitze Generator ~5x kleiner), Volumen/Box/Hohlraumteile gleich der lazy Fassung" || { rot "hohlraum_schrittweise: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(tools/py tools/test_kneif_flut.py 2>&1); [ $? = 0 ] && ok "KNEIF-FLUT (01.12., KET48): kneifkanten_schliessen bricht bei Kneifkanten-Flut laut ab statt Rechner einzufrieren, darunter bitgleich; glibc-Arenen begrenzt, STL bitgleich" || { rot "kneif_flut: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_speicher_bomben.py 2>&1); [ $? = 0 ] && ok "SPEICHER-BOMBEN (01.12.): OOM-Parser erkennt Ein-Prozess-Bombe (RAM+Swap > RAM), statischer Scan findet lazy Schnitt-Schleifen (Muster hohlraum), Code ohne HOCH-Verdacht, Speicherwache + RAM-Profil" || { rot "speicher_bomben: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_gpu_wache_stufe.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE STUFE (01.12., KET40): Meldung nur wenn beide Messungen in DERSELBEN Stufe liegen, stufe=<name> in der Meldung (24-s-Stufe bekam die Last der Minuten davor)" || { rot "gpu_wache_stufe: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_gpu_wache_befund.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE -> BEFUND (03.12., Nutzer: Waechter): 2. Meldung derselben Stufe/desselben Werkzeugs = GPU-Befund PRIORITAET 1, kein Duplikat, Testlaeufer ausgenommen" || { rot "GPU-Wache-Befund"; echo "$k" | grep FEHLER; }
+# "#>>> PRUEFUNGEN" und
 #<<< PRUEFUNGEN" wird in vollstaendige Anweisungen geteilt (eine Zeile, ein if..fi-Block oder ein Heredoc-Aufruf = eine Pruefung)
 # und auf SCHNELLTEST_JOBS Arbeiter verteilt (Vorgabe aus freiem RAM/Kernen, 2..6; SCHNELLTEST_JOBS=1 = alter serieller Lauf, Zeilen unveraendert).
 # Ausgabe in ORIGINALREIHENFOLGE, Zaehler/Zusammenfassung wie bisher. Seriell an ihrer Stelle (vorher Warten auf alle) laufen Anweisungen, die den
 # Shell-Zustand aendern (cd/export/exit/trap/read/eval ...); reine Variablen-Zuweisungen fuer spaetere Zeilen (S=...; O=...) laufen sofort in der Hauptshell.
 # GPU-Pruefungen (Zeile/Testdatei/direkte tools-Importe nutzen torch.cuda/"cuda"/cupy/pycolmap-SIFT/--gpu/gpu_slot; CUDA_VISIBLE_DEVICES= davor = CPU)
-# laufen nie gleichzeitig; Pruefungen mit gleichem $VAR/name-Pfad nacheinander; neue Pruefung startet nur bei >= SCHNELLTEST_FREI_MB (1500) freiem RAM.
+# laufen nie gleichzeitig, aber in EIGENER Warteschlange (1 GPU-Arbeiter zusaetzlich zu den CPU-Arbeitern, 06.12. KET93); Pruefungen mit gleichem $VAR/name-Pfad nacheinander; neue Pruefung startet nur bei >= SCHNELLTEST_FREI_MB (1500) freiem RAM.
 # Langsame zuerst (gelernte Dauer in ~/.cache/rcpark/schnelltest_dauer.txt). Aufteilung ansehen: SCHNELLTEST_PLAN=1 bash tools/schnelltest.sh
 # NEUE PRUEFUNG HINZUFUEGEN (wie bisher): eine Zeile VOR "#<<< PRUEFUNGEN" nach dem Muster
 #   k=$($P -W ignore -I tools/test_x.py 2>&1); [ $? = 0 ] && ok "Was geprueft wird" || { rot "Was"; echo "$k" | grep FEHLER; }
@@ -201,7 +195,7 @@ PYTEILEN
   while read -r i a g d k gr; do ART[i]=$a; GPUJ[i]=$g; DEP[i]=$d; KEY[i]=$k; GR[i]=$gr; n=$((i + 1)); done < "$D/liste"
   local cache=${XDG_CACHE_HOME:-$HOME/.cache}/rcpark/schnelltest_dauer.txt; [ -f "$cache" ] && while read -r k a; do DL[$k]=$a; done < "$cache"
   local ns=0 ng=0; for ((i = 0; i < n; i++)); do [ "${ART[i]}" = job ] || ns=$((ns + 1)); [ "${GPUJ[i]}" = 1 ] && ng=$((ng + 1)); done
-  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU nacheinander, $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
+  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU nacheinander in eigener GPU-Warteschlange neben den CPU-Arbeitern, $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
   if [ -n "${SCHNELLTEST_PLAN:-}" ]; then while read -r i a g d k gr; do echo "  PLAN $i $a gpu=$g nach=$d ${DL[$k]:-?}s $gr :: $(head -c 90 "$D/$(printf %04d "$i").sh" | tr '\n' ' ')"; done < "$D/liste"; rm -rf "$D"; return 0; fi
   _st_frei(){ local nm wert rest; while read -r nm wert rest; do [ "$nm" = MemAvailable: ] && { echo $((wert / 1024)); return; }; done < /proc/meminfo; echo 99999; }
   _st_aus(){   # fertige Pruefungen in Originalreihenfolge ausgeben und ihre Zaehler uebernehmen
@@ -213,25 +207,31 @@ PYTEILEN
       fi
       next=$((next + 1))
     done; }
-  _st_pool(){  # Q abarbeiten: Langsame zuerst, GPU einzeln, Abhaengigkeiten, RAM-Tor
+  _st_pool(){  # Q abarbeiten: Langsame zuerst, Abhaengigkeiten, RAM-Tor; ZWEI Warteschlangen: CPU ($_ST_N Arbeiter) + GPU (1 eigener Arbeiter)
+    # 06.12.2026 (Befund KET93, schnelltest-int-gpu-1205.log: "6 Arbeiter, 468 Pruefungen, davon 91 GPU nacheinander", GPU 0 %): GPU-Pruefungen belegten
+    # vorher einen der CPU-Plaetze und kamen erst dran, wenn langsame CPU-Pruefungen Platz machten -> GPU-Reihe lief am Ende allein. Jetzt startet die
+    # naechste GPU-Pruefung, sobald der GPU-Arbeiter frei ist, unabhaengig von den CPU-Plaetzen. GPU-Pruefungen weiter nie gleichzeitig: VRAM-Summe = 1 Test.
+    # Test: tools/test_schnelltest_gpu_warteschlange.py
     mapfile -t Q < <(for i in "${Q[@]}"; do echo "${DL[${KEY[i]}]:-5} $i"; done | sort -s -k1,1rn | cut -d' ' -f2)
-    while [ ${#Q[@]} -gt 0 ] || [ "$laufend" -gt 0 ]; do
-      local los=-1 qi
-      if [ "$laufend" -lt "$_ST_N" ] && { [ "$laufend" = 0 ] || [ "$(_st_frei)" -ge "${SCHNELLTEST_FREI_MB:-1500}" ]; }; then
+    while [ ${#Q[@]} -gt 0 ] || [ "$laufend" -gt 0 ] || [ -n "$gpu_pid" ]; do
+      local los=-1 qi spur
+      for spur in gpu cpu; do
+        if [ "$spur" = gpu ]; then [ -z "$gpu_pid" ] || continue; else [ "$laufend" -lt "$_ST_N" ] || continue; fi
+        { [ "$laufend" = 0 ] && [ -z "$gpu_pid" ]; } || [ "$(_st_frei)" -ge "${SCHNELLTEST_FREI_MB:-1500}" ] || break
         for qi in "${!Q[@]}"; do j=${Q[qi]}
-          [ "${GPUJ[j]}" = 1 ] && [ -n "$gpu_pid" ] && continue
+          [ "${GPUJ[j]}" = 1 ] && [ "$spur" = cpu ] && continue; [ "${GPUJ[j]}" = 1 ] || [ "$spur" = cpu ] || continue
           for d in ${DEP[j]//,/ }; do [ "$d" = - ] || [ -n "${FERTIG[$d]:-}" ] || continue 2; done
-          los=$qi; break
+          los=$qi; break 2
         done
-      fi
+      done
       if [ "$los" -ge 0 ]; then
         j=${Q[los]}; unset "Q[$los]"; Q=("${Q[@]}"); T_A[j]=${EPOCHREALTIME/,/.}
         ( F=0; U=0; DAUER=""; TL=${EPOCHREALTIME/,/.}; eval "$(< "$D/$(printf %04d "$j").sh")"; printf '%s %s\n%s' "$F" "$U" "${DAUER%$'\n'}" > "$D/$j.meta" ) > "$D/$j.out" 2>&1 < /dev/null &
-        PIDI[$!]=$j; laufend=$((laufend + 1)); [ "${GPUJ[j]}" = 1 ] && gpu_pid=$!
+        PIDI[$!]=$j; if [ "${GPUJ[j]}" = 1 ]; then gpu_pid=$!; else laufend=$((laufend + 1)); fi
         continue
       fi
       fp=""; wait -n -p fp; [ -n "$fp" ] && [ -n "${PIDI[$fp]:-}" ] || continue
-      j=${PIDI[$fp]}; unset "PIDI[$fp]"; FERTIG[$j]=1; T_E[j]=${EPOCHREALTIME/,/.}; laufend=$((laufend - 1)); [ "$fp" = "$gpu_pid" ] && gpu_pid=""
+      j=${PIDI[$fp]}; unset "PIDI[$fp]"; FERTIG[$j]=1; T_E[j]=${EPOCHREALTIME/,/.}; if [ "$fp" = "$gpu_pid" ]; then gpu_pid=""; else laufend=$((laufend - 1)); fi
       _st_aus
     done; }
   for ((i = 0; i < n; i++)); do
@@ -252,6 +252,13 @@ if [ "$_ST_N" -gt 1 ] && _st_parallel; then _ST_SERIELL=0; else _ST_SERIELL=1; f
 [ -n "${SCHNELLTEST_PLAN:-}" ] && exit 0
 if [ "$_ST_SERIELL" = 1 ]; then      # serieller Lauf (SCHNELLTEST_JOBS=1 oder Aufteilung gescheitert): Zeilen laufen hier direkt wie frueher
 #>>> PRUEFUNGEN
+k=$(python3 -I tools/test_ram_messlauf.py 2>&1); [ $? = 0 ] && ok "RAM-MESSLAUF (01.12.): PSI-/Swap-Felder der Auslastungsprobe, Auswertung ohne Raten, alte Probe -> Fehlermeldung" || { rot "ram_messlauf: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_sweet_spot.py 2>&1); [ $? = 0 ] && ok "SWEET-SPOT (01.12.): Sampler liefert Temperatur/Takt/Leistung/Drossel, Auswertung trennt Speicher-/Waerme-/Leistungsengpass ohne Raten" || { rot "sweet_spot: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(tools/py tools/test_hohlraum_schrittweise.py 2>&1); [ $? = 0 ] && ok "HOHLRAUM SCHRITTWEISE (01.12.): jeder Schnitt sofort ausgewertet (RAM-Spitze Generator ~5x kleiner), Volumen/Box/Hohlraumteile gleich der lazy Fassung" || { rot "hohlraum_schrittweise: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(tools/py tools/test_kneif_flut.py 2>&1); [ $? = 0 ] && ok "KNEIF-FLUT (01.12., KET48): kneifkanten_schliessen bricht bei Kneifkanten-Flut laut ab statt Rechner einzufrieren, darunter bitgleich; glibc-Arenen begrenzt, STL bitgleich" || { rot "kneif_flut: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_speicher_bomben.py 2>&1); [ $? = 0 ] && ok "SPEICHER-BOMBEN (01.12.): OOM-Parser erkennt Ein-Prozess-Bombe (RAM+Swap > RAM), statischer Scan findet lazy Schnitt-Schleifen (Muster hohlraum), Code ohne HOCH-Verdacht, Speicherwache + RAM-Profil" || { rot "speicher_bomben: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_gpu_wache_stufe.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE STUFE (01.12., KET40): Meldung nur wenn beide Messungen in DERSELBEN Stufe liegen, stufe=<name> in der Meldung (24-s-Stufe bekam die Last der Minuten davor)" || { rot "gpu_wache_stufe: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_gpu_wache_befund.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE -> BEFUND (03.12., Nutzer: Waechter): 2. Meldung derselben Stufe/desselben Werkzeugs = GPU-Befund PRIORITAET 1, kein Duplikat, Testlaeufer ausgenommen" || { rot "GPU-Wache-Befund"; echo "$k" | grep FEHLER; }
 for f in tools/*.py; do python3 -m py_compile "$f" 2>/dev/null || rot "Syntax $f"; done; ok "Syntax aller tools/*.py"; for f in tools/*.sh; do bash -n "$f" || rot "Syntax $f"; done
 $G - <<'PY' && ok "bauteile: Boegen, Fenster, Galerie, Umgang wasserdicht" || rot "bauteile"
 import sys; sys.path.insert(0, "tools"); import numpy as np
@@ -823,6 +830,7 @@ k=$(python3 -I tools/test_warteschlange.py 2>&1); [ $? = 0 ] && ok "WARTESCHLANG
 k=$(python3 -I tools/test_kurzkette.py 2>&1); [ $? = 0 ] && ok "KURZKETTEN-SPERRE (30.11. Irrfahrt 2 B): volle Kette nur mit gruenem Kurzketten-Ergebnis zum selben Commit, Notausstieg nur per Variable, Teilbau frei; geerbter Rueckschritt per gepaarter Stand-Messung (KET54) nicht NEU; M5: Befund geduldet bis+Zitat sperrt nicht (echter Fall TOR63/71/72 14:05), abgelaufen/ohne Zitat/quelle rot sperrt" || { rot "kurzkette: $(echo "$k" | grep -m3 FEHLER)"; }
 k=$(python3 -I tools/test_befund_duldung.py 2>&1); [ $? = 0 ] && ok "BEFUND-DULDUNG M5 (04.12. Fehlanreiz U8): setzen --status geduldet nur mit --bis + Nutzerzitat mit Datum, gebuendelt alle-oder-keine; --pruefen geduldet = entschieden, abgelaufen = ueberfaellig; merge_sperre deckt rotes Tor nur ueber Kennung (geduldet / in_arbeit in Frist), fremde Stelle + TEILBAU bleiben gesperrt" || { rot "befund_duldung: $(echo "$k" | grep -m3 FEHLER)"; }
 k=$($P -W ignore -I tools/test_synth_pruefsatz.py 2>&1); [ $? = 0 ] && ok "SYNTHETISCHER PRUEFSATZ 'gleiche Arten' (03.12.): Staende weichen genau in den geplanten Gruppen ab, Arten-Verteilung = echt, Bauart Traufkasten offen = Verstoss, Urteil ueber test_befund_pruefsatz (Rote Probe), Messweg Kostenkarte/Zone" || bad "synth_pruefsatz: $(echo "$k" | grep FEHLER | head -3)"
+k=$(CUDA_VISIBLE_DEVICES= python3 -I tools/test_schnelltest_gpu_warteschlange.py 2>&1); [ $? = 0 ] && ok "SCHNELLTEST GPU-WARTESCHLANGE (06.12., KET93: 91 GPU-Pruefungen warteten auf CPU-Plaetze, GPU 0 %): GPU-Pruefungen in eigener Warteschlange neben vollen CPU-Plaetzen, untereinander nacheinander, Ausgabe/Zaehler/rc == seriell" || { rot "schnelltest_gpu_warteschlange"; echo "$k" | grep FEHLER; }
 #<<< PRUEFUNGEN
 fi
 rm -rf $S
