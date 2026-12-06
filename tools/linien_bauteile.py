@@ -1255,6 +1255,51 @@ def kante_ausserhalb(K, u, z, w, ref, R, zone):
                 w_med=round(float(np.median(ww)), 3), w_q25=round(float(np.percentile(ww, 25)), 3), w_q75=round(float(np.percentile(ww, 75)), 3), idx=j)
 
 
+def zonen_beschnitt(kand, u, z, w, ref, R, zone):
+    """06.12.2026 KET103 (Sued f01 'Verdachung' z 9,63-9,84 u 0,45..5,95 a 0,14 bzw. vor dem Ortstein-Fix z 9,88-10,55 a 0,19; Foto: gemaltes Drachenbild +
+    Ortstein-Pfeiler, keine Leiste; Beweis bestand/beweis_verdachung_f01_z96_phantom_1206.jpg). KLASSE: eine Kante, die eine Ausschlusszone nur TEILWEISE
+    (< 50 %, in_zone laesst sie durch) quert, wurde mit IHRER GANZEN LAENGE gemessen - Sweep-Tiefe und kappa mischten die Zone hinein. In der Zone baut eine
+    andere Stufe, und dort steht die Flaeche selbst vor (Ortstein-Buckel/Pfeiler: Lagerfugen mit eigener Parallaxe, Sweep 0,17-0,26); auf dem freien Teil lag
+    nur Malerei (Sweep +0,06, Durchgang 0,36). So bekam eine Malerei-/Fugenkante die Ausladung des Pfeilers.
+    FIX (Bestaetigung, kein Neubau): je solcher Kante ein SCHATTEN K['_frei'] = nur der Teil ausserhalb aller Zonen (kante_ausserhalb, wie der Bestandsschutz),
+    mit eigener Sweep-Tiefe, kappa und Durchgang. zonen_bestaetigen: eine 'vor'-Kante bleibt nur 'vor', wenn ihr freier Teil allein auch 'vor' ist - sonst gilt
+    dessen Urteil ('flach'/'unterbrochen') bzw. 'zone' (Ausladung nur in der fremden Zone messbar: kein Linien-Bauteil, keine Uebertragung). Alle anderen Kanten
+    und bestaetigte Kanten bleiben unveraendert (Laenge, Masse) - ein Gesims ueber den Ortsteinen bleibt, ein kuerzerer Ausschnitt schafft nie ein Bauteil
+    (Probe 06.12.: freier Teil allein haette f00 z 5,81 am Bogenansatz gebaut, am 29.11. per Foto widerlegt). -> Liste der Schatten (fuer kappa)."""
+    if u is None or not R: return []
+    sch = []
+    for K in kand:
+        idx = np.asarray(K.get("idx", []), int)
+        if K.get("bestand_schutz") or not len(idx): continue
+        uu = u[idx]; drin = np.zeros(len(uu), bool); gr = set()
+        for r_ in R:
+            ab = _zone_bei(r_, K["z"])
+            if not ab: continue
+            m_ = (uu >= ab[0]) & (uu <= ab[1])
+            if m_.any(): drin |= m_; gr.add(r_[4])
+        if not drin.any(): continue
+        K2 = kante_ausserhalb(K, u, z, w, ref, R, zone)
+        K["zonen_beschnitt"] = dict(zonen=sorted(gr), anteil_in_zone=round(float(drin.mean()), 3), frei=None if K2 is None else [K2["u0"], K2["u1"]])
+        if K2 is not None and K2["fotos"] >= MIN_FOTOS: K["_frei"] = K2; sch.append(K2)
+    return sch
+
+
+def zonen_bestaetigen(kand):
+    """Nach ausladung_entscheiden (Kanten UND Schatten): 'vor' nur, wenn der freie Teil es allein bestaetigt (zonen_beschnitt)."""
+    for K in kand:
+        zb = K.get("zonen_beschnitt"); F = K.pop("_frei", None)
+        if not zb: continue
+        if F is not None: zb["frei_urteil"] = dict(zustand=F.get("zustand"), ausladung=F.get("ausladung"), ausladung_aus=F.get("ausladung_aus"), punkte=F["punkte"], fotos=F["fotos"],
+                                                   w_med=F["w_med"], kappa=F.get("kappa"), durchgang=F.get("durchgang"))
+        if K.get("zustand") != "vor" or (F is not None and F.get("zustand") == "vor"): continue
+        zb["ganz_urteil"] = dict(zustand=K["zustand"], ausladung=K.get("ausladung"), ausladung_aus=K.get("ausladung_aus"))
+        frei_txt = "nicht messbar (< RUN_MIN_M / MIN_PUNKTE / MIN_FOTOS)" if F is None else f"u {F['u0']:.2f}..{F['u1']:.2f}: {F.get('ausladung_aus')}"
+        if F is not None and F.get("zustand") in ("flach", "unterbrochen"): neu_z, neu_a = F["zustand"], F.get("ausladung")
+        else: neu_z, neu_a = "zone", None
+        K.update(zustand=neu_z, ausladung=neu_a, ausladung_aus=(f"Ausladung nur mit Ausschlusszone ({'; '.join(zb['zonen'])}, {zb['anteil_in_zone']:.0%} der Punkte): "
+                 f"ganze Kante {zb['ganz_urteil']['ausladung_aus']}, freier Teil {frei_txt} - KET103, kein Linien-Bauteil"))
+
+
 def kanten_auswahl(roh, R, fid, bestand=(), rp=(), u=None, z=None, w=None, ref=None, zone=None):
     """Kandidaten fuer Ausladung/Profil: die MAX_KANTEN staerksten nicht ausgeschlossenen Kanten. BESTANDSSCHUTZ (tools/bestandsschutz.py, gleiche Mechanik
     wie schlitze_wandbild): eine Kante, die nur eine WEICHE Regel verwirft - Rangfolge (WEICH_KAPPE) oder >= 50 % in einer Ausschlusszone (Teil ausserhalb
@@ -1324,6 +1369,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         elif K["u1"] - K["u0"] < 2 * RUN_MIN_M and (K["u0"] <= zone[0] + RAND_M or K["u1"] >= zone[1] - RAND_M): K["aus"] = "kurz am Wandrand (Eckquader/Ortsteine, Lagerfuge)"
         else: K["aus"] = in_zone(K["u0"], K["u1"], K["z"], R)
     kand, _ = kanten_auswahl(roh, R, fid, bestand, rp, u, z, w, ref, zone)
+    sch_ = zonen_beschnitt(kand, u, z, w, ref, R, zone) if os.environ.get("OHNE_ZONEN_BESCHNITT") != "1" else []   # KET103: freier Teil als Gegenprobe
     # (a) Einzelfoto-Orthos dieser Wand
     rast = None; fotos = []; versatz = 0.0
     FFj = lade(os.path.join(fein, "fassaden.json")) if fein else None
@@ -1346,14 +1392,16 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         rp = os.path.join(fein, f"relief_{fid}.png"); rel = cv2.imread(rp, cv2.IMREAD_UNCHANGED) if os.path.exists(rp) else None
         print(f"{fid}: kappa ueber {len(fotos)} Einzelorthos, Stoermaske auf {n_maske}" + ("" if n_maske else " (KEINE Maske gefunden - Stoerer zaehlen mit)"), flush=True)
         ausladung_kappa(fotos, rast, kand, F, versatz, rel)
-        for K in kand:                                                     # Ortho-Flaeche s gegen die geneigte Wandebene: kappa-d gilt ab s, Ausladung ab der Wand
+        if sch_: ausladung_kappa(fotos, rast, sch_, F, versatz, rel)       # KET103: freie Teile (eigener Aufruf: kappa_nachbar_pruefen nur unter Schatten)
+        for K in kand + sch_:                                              # Ortho-Flaeche s gegen die geneigte Wandebene: kappa-d gilt ab s, Ausladung ab der Wand
             if "d" in (K.get("kappa") or {}): K["kappa"]["d_wand"] = round(K["kappa"]["d"] + K["ortho_s"] - ebene_w(e, 0.5 * (K["u0"] + K["u1"]), K["z"]), 3)
         u_lo, u_hi = zone[0], zone[1]
         if F.get("polys_uz") and not isinstance(F.get("polys_uz"), str):
             pu = np.concatenate([np.asarray(pg, float) for pg in F["polys_uz"] if len(pg) >= 3])[:, 0]; u_lo, u_hi = max(u_lo, float(pu.min())), min(u_hi, float(pu.max()))
         for K in kand:                                                     # Enden aus den Einzelfotos (Sweep duenn, wo die Kante zwischen gleich dunklen Steinen liegt);
             if K["u1"] - K["u0"] >= VERL_ANTEIL * breite: linie_verlaengern(K, fotos, rast, u_lo, u_hi)   # nur wandlange Linien (Probe 25.11.: ein 3-m-'Band' im Bruchstein West lief sonst Lagerfugen entlang)
-    for K in kand: ausladung_entscheiden(K, dmin)
+    for K in kand + sch_: ausladung_entscheiden(K, dmin)
+    zonen_bestaetigen(kand)
     kand = bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin)
     PR = profile_bilden(kand, dmin)
     bauteile = []; verworfen = []
