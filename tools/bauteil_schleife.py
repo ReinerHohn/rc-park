@@ -148,6 +148,48 @@ def passt(name, muster):
     return any(name == m or (m.endswith("*") and name.startswith(m[:-1])) for m in muster)
 
 
+# ------------------------------------------------------------------ Folgestufen mit gleicher Ausgabe (TOR103, 06.12.2026)
+SPUR_NAME = "stufen_spur.jsonl"       # Datei-Spur je Stufe eines vollen Laufs mit RCPARK_STUFEN_SPUR=1 (tools/datei_spur.py, tools/stufen_graph.py)
+
+
+def spur_pfad(stand_dir, ziel):
+    """Spur des Standes, sonst die des Live-Datenordners (Schreibmengen je Stufe haengen am Code, nicht am Lauf). None = keine."""
+    for p in (os.path.join(stand_dir, "daten", SPUR_NAME), os.path.join(DATEN, ziel, SPUR_NAME)):
+        if os.path.exists(p): return p
+    return None
+
+
+def spur_laden(pfad):
+    """-> {stufe: dict(ausgaben=[..])} aus dem JUENGSTEN Eintrag je Stufe (Ausgaben + Geloeschtes)."""
+    D = {}
+    for z in open(pfad, errors="replace"):
+        try: e = json.loads(z)
+        except ValueError: continue
+        if e.get("stufe"): D[e["stufe"]] = dict(ausgaben=list(e.get("ausgaben") or []) + list(e.get("geloescht") or []))
+    return D
+
+
+def folgestufen_schreibend(reihe, laufen, spur, teilbar):
+    """VERLORENE ANREICHERUNG im Teilbau (TOR103): eine laufende Stufe A schreibt Datei F frisch; eine SPAETERE eingefrorene Stufe B schreibt ebenfalls F
+    (reichert in place an, z. B. bauplan_bogen_gewaende -> audit/oeffnungen_auto.json). Laeuft A ohne B, ist Bs Beitrag weg (Mischzustand). Darum laeuft B mit
+    (transitiv). Reine LESER von F bleiben eingefroren (veraltet = Sache des vollen Laufs, sonst zieht objekt.json/STL die halbe Kette nach).
+    reihe = Stufen in Kettenreihenfolge, laufen = Menge, spur = spur_laden(), teilbar(n) -> bool.
+    -> ({stufe: grund}, [spaetere teilbare Stufen ohne Spur-Eintrag - Schreibmenge unbekannt])."""
+    lauf = set(laufen); neu = {}; unbekannt = []; schreibt = {}
+    erste = min((i for i, n in enumerate(reihe) if n in lauf), default=len(reihe))
+    for i, n in enumerate(reihe):
+        if n in lauf:
+            for f in (spur.get(n) or {}).get("ausgaben", []): schreibt.setdefault(f, n)
+            continue
+        if i < erste or not teilbar(n): continue
+        if n not in spur: unbekannt.append(n); continue
+        x = sorted(f for f in spur[n]["ausgaben"] if f in schreibt)
+        if x:
+            lauf.add(n); neu[n] = f"schreibt {x[0]} wie die laufende Stufe {schreibt[x[0]]} (Beitrag ginge verloren)" + (f" +{len(x) - 1} Dateien" if len(x) > 1 else "")
+            for f in spur[n]["ausgaben"]: schreibt.setdefault(f, n)
+    return neu, unbekannt
+
+
 # ------------------------------------------------------------------ Stand des vollen Laufs
 def letzter_voller_lauf(B):
     """Index des LAUF_START des letzten VOLLEN Laufs (kein Teilbau/Teillauf) und dessen Ergebnis; Verweigert, wenn er nicht sauber zu Ende lief."""
@@ -348,6 +390,12 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None):
         if kurz is not None: veraltet[n] = grund
         elif e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
         else: verweigert.append(f"{n} [{e['gruppe']}]: {grund}")
+    sp = spur_pfad(stand_dir, ziel); spur = spur_laden(sp) if sp else {}
+    teilbar = lambda n: (not n.startswith(("bauen", "abnahme_nach")) and n not in IMMER and not n.startswith(IMMER_PRAEFIX)
+                         and (karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") in TEIL_GRUPPEN)
+    mitgezogen, folge_unbekannt = folgestufen_schreibend(list(S["stufen"]), laufen, spur, teilbar)     # TOR103: verlorene Anreicherung verhindern
+    laufen |= set(mitgezogen)
+    for n in mitgezogen: veraltet.pop(n, None); nachgezogen.pop(n, None)
     if verweigert: raise Verweigert("eingefrorene Ausgaben VERALTET gegen den Code dieses Arbeitsbaums, Gruppe nicht teilbar - voller Lauf noetig: " + "; ".join(verweigert[:8])
                                     + "".join(f" | WARUM {g} nicht teilbar: {NICHT_TEILBAR[g]}" for g in sorted({v.split("[")[1].split("]")[0] for v in verweigert}) if g in NICHT_TEILBAR))
     gruppen = {(karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") for n in laufen} | {(karte.get(m) or karte_eintrag(karte, m.rstrip("*")))["gruppe"] for m in F["stufen"]}
@@ -368,6 +416,8 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None):
     dauer["summe_min"] = round(sum(dauer.values()) / 60, 1)
     return dict(ziel=ziel, quelle=S.get("quelle"), bauteil=bauteil, stand=os.path.abspath(stand_dir), lauf_start=S["lauf_start"], ab=ab,
                 laufen=sorted(laufen), muster=F["stufen"], nachgezogen=nachgezogen, veraltet=veraltet, zonen=F["zonen"], zonen_gefunden=zn,
+                mitgezogen=mitgezogen, folge_unbekannt=folge_unbekannt,
+                spur=sp or "KEINE - Folgestufen mit gleicher Ausgabe nicht pruefbar (voller Lauf mit RCPARK_STUFEN_SPUR=1 schreibt sie)",
                 rc={n: e["rc"] for n, e in S["stufen"].items()}, dauer=dauer, hinweis=HINWEIS)
 
 
