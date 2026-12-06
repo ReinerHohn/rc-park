@@ -3505,6 +3505,48 @@
    "wert": 0.3,
    "beleg": "05.12. TOR88: Rand ueber/unter dem z-Bereich des Reliefs (Rechenrand, wie Zonenrand)",
    "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_VOX": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME 06.12.: Zellgroesse 0,4 m der Flaechenpruefung (Stelle ueber Fotos), wie Buendelung der Kantenbefunde",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_MIN_PX": {
+   "klasse": "B",
+   "wert": 150,
+   "beleg": "ANNAHME 06.12.: kleinste Bezugsgruppe 150 Pixel gleicher Modellflaeche und Normale fuer den Bezugswert eines Fotos",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_K": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 06.12.: Zellstreuung ueber Fotos > 4 x Median-Streuung aller Zellen desselben Laufs (Rauschband aus den Daten); synthetisch tools/test_abweichung_flaeche.py F1-F4",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_STREU_MIN": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 06.12.: mindestens 0,08 in log-Helligkeit (8 %), darunter Belichtung/JPEG",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_MIN_ZELLEN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 06.12.: mindestens 2 zusammenhaengende Zellen je Befund (Einzelzelle = Rauschen)",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/ortsteine.py:PARALLAXE_FAKTOR": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Messung 05.12.2026 Schwabentor f02 Wandende (Fleck auto12051417#1): Foto-Abweichung je Spalte (Mittel ueber 11 feine Einzelfotos, +-4 cm verschiebungstolerant) Hintergrund hinter der Ecke 22-41, Wandsteinzone 10-17 Grauwerte -> Sprung 2,4-3,6; sonnige Waende ohne Hintergrund (f00/f01/f03) ohne Sprung >= 2 an bestandenen Kanten. ANNAHME: Faktor 2 als Mitte zwischen Rauschen (~1,2) und gemessenem Sprung",
+   "wirkung": "nur zweiter Versuch fuer ein am Tor gescheitertes Wandende (Ortsteine); uebernommen nur bei mehr torbestandener Kantenlaenge - bestandene Kanten bitgleich"
+  },
+  "tools/ressourcen_prognose.py:STREUUNG_GROSS": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "ANNAHME 06.12.: Spanne der Belege groesser als Faktor 2 = Unsicherheitsklasse streuung_gross im Prognose-Bericht",
+   "wirkung": "nur Berichtstext der Ressourcenprognose (Berichtmodus, steuert nichts), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""test_abdeckung_vollstaendig.py - ABDECKUNG OHNE STILLES VERSCHWINDEN (05.12.2026, Lauf abw_neu: Uhr-Eintraege aus elemente.json fehlten in der
+Abdeckungsliste von tools/abweichungsfinder.py, weil endmodell_tor.zonen_ableiten sie ohne Meldung uebersprang).
+
+Synthetisch (temp. Objektordner, keine Fotos/Kameras): elemente.json mit
+  A  Element mit z0/z1 (wird Zone)                                     -> Abdeckungseintrag (wie bisher)
+  B  Bauteil OHNE Hoehenschluessel (Lage als mitte_z/d_aussen)         -> UNGEPRUEFT ROT, Grund 'nicht in der Zonenableitung'
+  C  zu duennes Bauteil (z-Bereich 5 cm < min_hoehe)                   -> UNGEPRUEFT ROT, Grund 'nicht in der Zonenableitung'
+  D  zweites Bauteil mit gleichem Zonennamen wie A (gleiche Art + z)   -> UNGEPRUEFT ROT (Name vergeben = nicht eigens gemessen)
+  E  rolle 'vorgang' (Protokoll), F bauweise 'raster_oberflaeche', G verworfen -> KEIN Eintrag (kein Bauteil nach bauweise_bilanz.klasse)
+Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_abdeckung_vollstaendig.py   (< 5 s). rc 0 gruen, 1 rot.
+"""
+import sys, os, json, tempfile, shutil
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import abweichungsfinder as AF
+
+F = []
+def pruef(ok, text):
+    print(("ok     " if ok else "FEHLER ") + text, flush=True)
+    if not ok: F.append(text)
+
+
+E = [dict(element="Gesims rundum z 10,0-10,6 m", seite="wand", quelle="test", z0=10.0, z1=10.6),
+     dict(element="Scheibe Testteil f00 (Durchmesser 5 m)", seite="wand", quelle="test_werkzeug.py", mitte_u=0.1, mitte_z=32.0, d_aussen=5.0, wand_w=-0.4),
+     dict(element="Leiste duenn", seite="wand", quelle="test", z0=20.0, z1=20.05),
+     dict(element="Gesims rundum z 10,0-10,6 m zweites Stueck", seite="wand", quelle="test", z0=10.0, z1=10.6),
+     dict(element="Hohlraum bleibt geschlossen", seite="wand", quelle="bauteile.entlueften", rolle="vorgang"),
+     dict(element="Putz Fassade w00 glatt", seite="wand", quelle="tools/putz_wandbild.py", bauweise="raster_oberflaeche"),
+     dict(element="Altes Teil", seite="wand", quelle="test", z0=5.0, z1=6.0, verworfen=True)]
+import pfade
+td = pfade.temp_ordner(prefix="abd_voll_")
+try:
+    json.dump(E, open(os.path.join(td, "elemente.json"), "w"))
+    bounds = np.array([[-5.0, -5.0, 0.0], [5.0, 5.0, 40.0]])
+    abd = AF.abdeckung(td, None, {}, [], bounds, np.zeros(3))
+    her = {}
+    for z_ in abd: her.setdefault(z_.get("herkunft"), []).append(z_)
+    for z_ in abd: print(f"   {z_['urteil'][:14]:14s} {str(z_['element'])[:46]:46s} {z_.get('herkunft')}  {z_['grund'][:80]}")
+    pruef("elemente.json#0" in her, "A (Zone) steht in der Abdeckung")
+    for i, nm in ((1, "B ohne Hoehenschluessel"), (2, "C zu duenn"), (3, "D Zonenname vergeben")):
+        z_ = (her.get(f"elemente.json#{i}") or [None])[0]
+        pruef(z_ is not None and z_["urteil"] == "UNGEPRUEFT ROT" and "nicht in der Zonenableitung" in z_["grund"],
+              f"{nm}: UNGEPRUEFT ROT 'nicht in der Zonenableitung' ({'fehlt' if z_ is None else z_['urteil'] + ' / ' + z_['grund'][:60]})")
+    for i, nm in ((4, "E rolle vorgang"), (5, "F raster_oberflaeche"), (6, "G verworfen")):
+        pruef(f"elemente.json#{i}" not in her, f"{nm}: kein Bauteil -> kein Eintrag")
+    # Folgecode in main(): Seite aus mitte[:2], Druckzeile mit z - Luecken-Eintraege muessen dieselben Felder tragen
+    for z_ in abd:
+        ok = isinstance(z_.get("mitte"), list) and len(z_["mitte"]) == 3 and isinstance(z_.get("z"), list) and len(z_["z"]) == 2
+        if not ok: pruef(False, f"Felder mitte/z fehlen in {z_['element']}"); break
+    else: pruef(True, "alle Eintraege tragen mitte[3] und z[2] (main: Seite + Druckzeile)")
+finally:
+    shutil.rmtree(td, ignore_errors=True)
+print(f"test_abdeckung_vollstaendig: {len(F)} Fehler")
+sys.exit(1 if F else 0)

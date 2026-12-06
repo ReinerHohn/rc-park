@@ -273,6 +273,79 @@ def karte_ergaenzen(kl, hell, rgb, daten, rahmen, einz, min_fotos=3, min_mehrhei
     return kl, hell, rgb, neu & (kl > 0)
 
 
+PARALLAXE_FAKTOR = 2.0   # Hintergrund = Abweichung zwischen den Einzelfotos > Faktor x Abweichung im Wandinneren (Wand f02: 11-21, Hintergrund 25-98 Grauwerte)
+
+
+def parallaxe_hintergrund(kl, hell, daten, einz, c, j_kante, richtung, aussen=0.6, suche=1.2, fenster_aussen=0.3, fenster_innen=0.4, block=0.5,
+                          faktor=PARALLAXE_FAKTOR, min_fotos=3, min_zellen=50, toleranz=0.04):
+    """HINTERGRUND HINTER DER ECKE PER PARALLAXE (05.12.2026, Fleck auto12051417#1, Ostwand f02 Wandende z 27,8-36,0 nie gebaut): Die Wand liegt in der
+    Entzerrungsebene - alle ausgerichteten Einzelfotos zeigen dort dasselbe; was hinter der Ecke liegt (Stadt, Nachbardach), wandert je Blickpunkt. Hat dieser
+    Streifen KEINE Nicht-Stein-Luecke zur Wand (weisse Fassaden = 'Putz', rote Daecher = 'Stein' gemischt), haelt steinkante ihn fuer Wand (f02: 0,9 m zu weit
+    aussen, Steinbreite bis zur ersten weissen Fassade gemessen, Tor IoU 0,54).
+    Je Zeilenblock (block m; 2 m mischte Traufe und Wandzeilen): Belichtung je Foto auf den Fotomedian normiert; Abweichung je Zelle = MITTEL ueber die Fotos
+    (Median: zweifarbiger Hintergrund waere bei knapper Mehrheit 'einig') von |Foto - Fotomedian|, je Foto das Minimum ueber Verschiebungen bis +-toleranz m
+    (Ausrichtungs-Restfehler an Stein/Putz-Kontrast ist keine Parallaxe - ohne das verlor f01 oben echte Ortsteine; Parallaxe hinter der Ecke sind Dezimeter).
+    Spaltenprofil (Median ueber die Zeilen) von aussen (aussen m vor der LoD2-Kante) nach innen. ECKE = SPRUNG: die Spalte k (bis suche m innen), an der die
+    Abweichung von aussen (fenster_aussen m davor) nach innen (fenster_innen m danach) am staerksten abfaellt, mindestens um faktor. Kein Bezug im Wandinneren
+    (glatter Schattenputz f02: 1-4 Grauwerte, Steinzone 10-17 - ein Faktor auf den Putz verwarf die Steine selbst). Gemessene Spalten vor k werden 'unbekannt'
+    (kl 0), datenlose bleiben. Keine Behauptung (Karte unveraendert) bei < min_fotos Fotos oder ohne Sprung >= faktor.
+    Liefert (kl neu, [dict(zeilen=(i0, i1), einzug_m, sprung)])."""
+    import warnings
+    H, Wd = kl.shape; kl = kl.copy(); info = []
+    if len(einz) < min_fotos: return kl, info
+    na = int(round(aussen / c)); ns = int(round(suche / c)); fa = max(2, int(round(fenster_aussen / c))); fi = max(2, int(round(fenster_innen / c)))
+    co = j_kante + richtung * np.arange(-na, ns + fi + 1)                         # zusammenhaengend von aussen nach innen
+    co = co[(co >= 0) & (co < Wd)]
+    if len(co) < fa + fi + 2: return kl, info
+    t = max(0, int(round(toleranz / c)))
+    G = []
+    for e in einz:
+        a = verschieben(e["rgb"], e["dy"], e["dx"]); G.append((a.astype(np.float32).mean(2)[:, co], a.astype(np.int32).sum(2)[:, co] > 30))
+    kmax = int(np.sum(richtung * (co - j_kante) <= ns))
+    nb = max(1, int(round(block / c)))
+    for i0 in range(0, H, nb):
+        i1 = min(H, i0 + nb); r0, r1 = max(0, i0 - t), min(H, i1 + t); N = []
+        for g, s in G:
+            g = g[r0:r1]; s = s[r0:r1]
+            if s.sum() < min_zellen: continue
+            N.append(np.where(s, g, np.nan))
+        if len(N) < min_fotos: continue
+        N = np.stack(N)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            med = np.nanmedian(N, 0)
+            for q in range(len(N)):                                              # Belichtung je Foto
+                ok = np.isfinite(N[q]) & np.isfinite(med)
+                if ok.sum() >= min_zellen: N[q] *= np.median(med[ok]) / max(1.0, float(np.median(N[q][ok])))
+            med = np.nanmedian(N, 0); D = np.full(N.shape, np.inf, np.float32)
+            for dy in range(-t, t + 1):                                          # Minimum ueber kleine Verschiebungen je Foto
+                for dx in range(-t, t + 1):
+                    Ns = np.full(N.shape, np.nan, np.float32)
+                    Ns[:, max(0, dy):N.shape[1] + min(0, dy), max(0, dx):N.shape[2] + min(0, dx)] = \
+                        N[:, max(0, -dy):N.shape[1] + min(0, -dy), max(0, -dx):N.shape[2] + min(0, -dx)]
+                    d = np.abs(Ns - med); D = np.where(np.isfinite(d) & (d < D), d, D)
+            D[~np.isfinite(D) | np.isnan(N)] = np.nan
+            D = D[:, i0 - r0:i0 - r0 + (i1 - i0)]; n = (~np.isnan(D)).sum(0)
+            dev = np.nanmean(D, 0); dev[n < min_fotos] = np.nan
+            p = np.nanmedian(dev, 0); p[np.isfinite(dev).mean(0) < 0.5] = np.nan
+        best = None
+        for k in range(fa, min(kmax, len(p) - fi) + 1):
+            A = p[k - fa:k]; B = p[k:k + fi]
+            if np.isfinite(A).sum() < fa // 2 + 1 or np.isfinite(B).sum() < fi // 2 + 1: continue
+            sp = float(np.nanmedian(A)) / max(1.0, float(np.nanmedian(B)))
+            if best is None or sp > best[0]: best = (sp, k, float(np.nanmedian(A)), float(np.nanmedian(B)))
+        if best is None or best[0] < faktor: continue                            # kein klarer Sprung -> keine Behauptung
+        # Sprung liegt auf einem Plateau (Fensterbreite) -> Kante = erste Spalte um ihn, ab der die Abweichung >= 0,1 m lang unter dem geometrischen Mittel bleibt
+        sw = np.sqrt(best[2] * max(1.0, best[3])); lz = max(2, int(round(0.10 / c))); k = best[1]
+        for q in range(max(1, best[1] - fi), min(len(p) - lz, best[1] + fi) + 1):
+            w_ = p[q:q + lz]
+            if np.isfinite(w_).all() and (w_ <= sw).all(): k = q; break
+        hoch = np.isfinite(p[:k])                                   # nur GEMESSENE Spalten maskieren; ohne Fotodaten bleiben sie, wie sie sind
+        kl[i0:i1, co[:k][hoch]] = 0
+        info.append(dict(zeilen=(int(i0), int(i1)), einzug_m=round(float(richtung * (co[k] - j_kante) * c), 2), sprung=round(best[0], 2)))
+    return kl, info
+
+
 def steinkante(kl, c, j_kante, richtung, suche=0.6, innen_ab=2.0, band=1.5, min_putz=0.6, min_stein=0.5, gap_max=0.25, innen_min=0.4, innen_lang=0.3, gap_lang=0.05):
     """Echte Steinkante nahe der LoD2-Kante (j_kante): in den Zeilen mit Putz im Wandinneren die erste Spalte (von aussen), deren Steinanteil >= min_stein ist,
     Suchfenster +-suche m. 21.11.-Lehre: die LoD2-Kante liegt bis 0,3 m neben der Fotokante (Nachbarwand hell = 'Putz' am Rand).
@@ -526,45 +599,71 @@ def fassade_ortsteine(F, fein, tiefe_dir, stufe=2, min_fotos=3, min_einig_ausr=0
                                                     quelle=f">= {min_fotos} ausgerichtete Einzelfotos mit Mehrheit (Mosaik sieht dort nichts oder Klasse unbekannt, z. B. Schatten)")
     _VORSCHAU[F["id"]] = (rgb, c)
     tp = os.path.join(tiefe_dir, f"tiefe_{F['id']}.npz"); T = dict(np.load(tp)) if os.path.exists(tp) else None
-    kand = []; zeilen_je_ende = {}
-    for ende, u_k, r_ in (("anfang", F["u"][0], 1), ("ende", F["u"][1], -1)):
-        jl = int(round((u_k - float(R["u0"])) / c)) if r_ > 0 else int(round((u_k - float(R["u0"])) / c)) - 1
+    kand = []; ENDEN = (("anfang", F["u"][0], 1), ("ende", F["u"][1], -1))
+    jl_ = lambda u_k, r_: int(round((u_k - float(R["u0"])) / c)) if r_ > 0 else int(round((u_k - float(R["u0"])) / c)) - 1
+    def ende_rechnen(kl, ende, u_k, r_):
+        """Ein Wandende auf der Klassenkarte kl -> (kanten, verworfen, ortsteinzeilen_m). Unveraendert aus dem frueheren Gesamtlauf (bestaetigen je Zone unabhaengig)."""
+        kanten = []; verw = []; kand = []
+        jl = jl_(u_k, r_)
         jk = steinkante(kl, c, jl, r_); u_s = float(R["u0"]) + (jk + (0 if r_ > 0 else 1)) * c        # Fotokante der Steine (u)
         zonen, b = kanten_zonen(kl, c, jk, r_, **{k: v for k, v in kw.items() if k in ("max_b", "innen_ab", "band", "rand", "min_hoehe")})
-        zeilen_je_ende[ende] = round(float((~np.isnan(b)).sum()) * c, 2)
+        zm = round(float((~np.isnan(b)).sum()) * c, 2)
         for i0, i1 in zonen:
             cols = np.clip(jk + r_ * np.arange(0, int(kw.get("max_b", 2.5) / c)), 0, kl.shape[1] - 1)
             kand.append((ende, u_k, r_, jk, u_s, i0, i1, b, cols))
+        best = bestaetigen(gut, kl, [(k_[5], k_[6], k_[8]) for k_ in kand]) if kand else []
+        for (ende, u_k, r_, jk, u_s, i0, i1, b, cols), nb_ in zip(kand, best):
+            zr = dict(ende=ende, z0=round(float(R["z1"]) - i1 * c, 2), z1=round(float(R["z1"]) - i0 * c, 2))
+            if nb_ < min_fotos:
+                verw.append(dict(zr, grund=f"Formfamilie nur in {nb_} ausgerichteten Einzelfotos bestaetigt (< {min_fotos})"))
+                continue
+            cs_ = cols[:max(2, int(0.8 / c))]                                    # Lagerfugen im Steinstreifen an der Kante (laufen quer durch)
+            lg = steinlagen(b[i0:i1], fugen_profil(hell[i0:i1][:, cs_], kl[i0:i1][:, cs_], c), c)
+            if len(lg) < 2: verw.append(dict(zr, grund=f"nur {len(lg)} Lage(n)")); continue
+            tor = tor_kante(kl, c, jk, r_, i0, i1, b, lg, max_b=kw.get("max_b", 2.5))
+            steine = []
+            for a_, e_, bw in lg:
+                z_hi = float(R["z1"]) - (i0 + a_) * c; z_lo = float(R["z1"]) - (i0 + e_) * c; bw = max(bw, druck_m(1.0)); nbw = max(1, int(round(bw / c)))
+                cc = np.clip(jk + r_ * np.arange(nbw), 0, kl.shape[1] - 1)
+                fu = stossfugen(hell[i0 + a_:i0 + e_][:, cc], c, maske=kl[i0 + a_:i0 + e_][:, cc] == 1)
+                gr_ = [0.0] + [f_ for f_ in fu if f_ < bw] + [bw]
+                teile = sorted([(round(u_s + gr_[q], 3), round(u_s + gr_[q + 1], 3)) if r_ > 0 else (round(u_s - gr_[q + 1], 3), round(u_s - gr_[q], 3)) for q in range(len(gr_) - 1)])
+                steine.append(dict(z0=round(z_lo, 3), z1=round(z_hi, 3), b=round(bw, 3), teile=[list(t) for t in teile]))
+            steine.sort(key=lambda s: s["z0"])
+            zs = [(s["z0"], s["z1"]) + ((u_s, u_s + s["b"], u_s + s["b"] + 0.1, u_s + s["b"] + 0.8) if r_ > 0 else (u_s - s["b"], u_s, u_s - s["b"] - 0.8, u_s - s["b"] - 0.1)) for s in steine]
+            v, vq = vorsprung_messen(T, F, kl, c, R, zs)
+            bs = np.array([s["b"] for s in steine]); mitte = 0.5 * (np.percentile(bs, 25) + np.percentile(bs, 75))
+            art = ["lang" if x > mitte else "kurz" for x in bs]; wech = float(np.mean([p != q for p, q in zip(art[:-1], art[1:])])) if len(art) > 1 else 0.0
+            hl = np.array([s["z1"] - s["z0"] for s in steine])
+            kanten.append(dict(ende=ende, u_kante=round(u_k, 3), u_stein=round(u_s, 3), richtung=r_, z0=steine[0]["z0"], z1=steine[-1]["z1"], lagen=len(steine),
+                                      lage_median_m=round(float(np.median(hl)), 3), stossfugen=int(sum(len(s["teile"]) - 1 for s in steine)),
+                                      lang_m=round(float(np.median(bs[bs > mitte])), 3) if (bs > mitte).any() else round(float(bs.max()), 3), kurz_m=round(float(np.median(bs[bs <= mitte])), 3),
+                                      zahnung=round(wech, 2), vorsprung_m=v, vorsprung_quelle=vq, fotos_bestaetigt=int(nb_), tor=tor,
+                                      aus_ergaenzung=bool(neu[i0:i1].any()), steine=steine))
+        return kanten, verw, zm
+
+    def tor_laenge(kanten): return sum(K["z1"] - K["z0"] for K in kanten if K["tor"]["bestanden"])
+    # ZWEITER VERSUCH MIT PARALLAXE (05.12.2026, Fleck auto12051417#1): scheitert ein Wandende am Tor, kann HINTERGRUND hinter der Ecke ohne trennende Luecke
+    # die Ursache sein (f02 'ende': Stadt 0,9 m breit als Wand gelesen). Dann dieselbe Rechnung auf der Karte mit Parallaxe-Maske; uebernommen nur, wenn sie
+    # mehr torbestandene Kantenlaenge liefert. Bestandene Enden bleiben bitgleich (der Sprungtest allein kostete auf sonnigen Waenden echte Ortsteine).
+    # Nur Fotos mit FEINEM Inhalt: reine Grob-Bilder (5 cm, nur verschoben) sind unscharf und gegeneinander ungenau (f02: Einzug 0,0 statt 0,92 m).
+    fein_gut = [e for e in gut if e.get("grob_anteil") != 1.0]; zeilen_je_ende = {}
+    for ende, u_k, r_ in ENDEN:
+        kanten, verw, zm = ende_rechnen(kl, ende, u_k, r_)
+        if any(not K["tor"]["bestanden"] for K in kanten):
+            klp, pi_ = parallaxe_hintergrund(kl, hell, daten, fein_gut, c, jl_(u_k, r_), r_)
+            if pi_:
+                k2, v2, z2 = ende_rechnen(klp, ende, u_k, r_); genutzt = tor_laenge(k2) > tor_laenge(kanten)
+                erg.setdefault("parallaxe_hintergrund", {})[ende] = dict(
+                    genutzt=genutzt, tor_laenge_m=[round(tor_laenge(kanten), 2), round(tor_laenge(k2), 2)],
+                    bloecke=[dict(z0=round(float(R["z1"]) - q["zeilen"][1] * c, 2), z1=round(float(R["z1"]) - q["zeilen"][0] * c, 2), einzug_m=q["einzug_m"],
+                                  sprung=q["sprung"]) for q in pi_])
+                if genutzt:
+                    for K in k2: K["parallaxe_hintergrund"] = True
+                    kanten, verw, zm = k2, v2, z2
+        erg["kanten"] += kanten; zeilen_je_ende[ende] = zm
+        if verw: erg.setdefault("verworfen", []).extend(verw)
     erg["ortsteinzeilen_m"] = zeilen_je_ende
-    best = bestaetigen(gut, kl, [(k_[5], k_[6], k_[8]) for k_ in kand]) if kand else []
-    for (ende, u_k, r_, jk, u_s, i0, i1, b, cols), nb_ in zip(kand, best):
-        zr = dict(ende=ende, z0=round(float(R["z1"]) - i1 * c, 2), z1=round(float(R["z1"]) - i0 * c, 2))
-        if nb_ < min_fotos:
-            erg.setdefault("verworfen", []).append(dict(zr, grund=f"Formfamilie nur in {nb_} ausgerichteten Einzelfotos bestaetigt (< {min_fotos})"))
-            continue
-        cs_ = cols[:max(2, int(0.8 / c))]                                    # Lagerfugen im Steinstreifen an der Kante (laufen quer durch)
-        lg = steinlagen(b[i0:i1], fugen_profil(hell[i0:i1][:, cs_], kl[i0:i1][:, cs_], c), c)
-        if len(lg) < 2: erg.setdefault("verworfen", []).append(dict(zr, grund=f"nur {len(lg)} Lage(n)")); continue
-        tor = tor_kante(kl, c, jk, r_, i0, i1, b, lg, max_b=kw.get("max_b", 2.5))
-        steine = []
-        for a_, e_, bw in lg:
-            z_hi = float(R["z1"]) - (i0 + a_) * c; z_lo = float(R["z1"]) - (i0 + e_) * c; bw = max(bw, druck_m(1.0)); nbw = max(1, int(round(bw / c)))
-            cc = np.clip(jk + r_ * np.arange(nbw), 0, kl.shape[1] - 1)
-            fu = stossfugen(hell[i0 + a_:i0 + e_][:, cc], c, maske=kl[i0 + a_:i0 + e_][:, cc] == 1)
-            gr_ = [0.0] + [f_ for f_ in fu if f_ < bw] + [bw]
-            teile = sorted([(round(u_s + gr_[q], 3), round(u_s + gr_[q + 1], 3)) if r_ > 0 else (round(u_s - gr_[q + 1], 3), round(u_s - gr_[q], 3)) for q in range(len(gr_) - 1)])
-            steine.append(dict(z0=round(z_lo, 3), z1=round(z_hi, 3), b=round(bw, 3), teile=[list(t) for t in teile]))
-        steine.sort(key=lambda s: s["z0"])
-        zs = [(s["z0"], s["z1"]) + ((u_s, u_s + s["b"], u_s + s["b"] + 0.1, u_s + s["b"] + 0.8) if r_ > 0 else (u_s - s["b"], u_s, u_s - s["b"] - 0.8, u_s - s["b"] - 0.1)) for s in steine]
-        v, vq = vorsprung_messen(T, F, kl, c, R, zs)
-        bs = np.array([s["b"] for s in steine]); mitte = 0.5 * (np.percentile(bs, 25) + np.percentile(bs, 75))
-        art = ["lang" if x > mitte else "kurz" for x in bs]; wech = float(np.mean([p != q for p, q in zip(art[:-1], art[1:])])) if len(art) > 1 else 0.0
-        hl = np.array([s["z1"] - s["z0"] for s in steine])
-        erg["kanten"].append(dict(ende=ende, u_kante=round(u_k, 3), u_stein=round(u_s, 3), richtung=r_, z0=steine[0]["z0"], z1=steine[-1]["z1"], lagen=len(steine),
-                                  lage_median_m=round(float(np.median(hl)), 3), stossfugen=int(sum(len(s["teile"]) - 1 for s in steine)),
-                                  lang_m=round(float(np.median(bs[bs > mitte])), 3) if (bs > mitte).any() else round(float(bs.max()), 3), kurz_m=round(float(np.median(bs[bs <= mitte])), 3),
-                                  zahnung=round(wech, 2), vorsprung_m=v, vorsprung_quelle=vq, fotos_bestaetigt=int(nb_), tor=tor,
-                                  aus_ergaenzung=bool(neu[i0:i1].any()), steine=steine))
     return erg
 
 

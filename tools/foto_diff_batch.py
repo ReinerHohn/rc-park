@@ -100,6 +100,7 @@ def lauf(argv=None):
     else:
         import torch; mb = vram_deckel_mb(os.environ); tot = torch.cuda.get_device_properties(0).total_memory / 2**20
         torch.cuda.set_per_process_memory_fraction(min(1.0, mb / tot))
+        import vram_profil; vram_profil.start("foto_diff_batch")                                 # 05.12.2026: echte Spitze -> RCPARK_VRAM_PROFIL (nie stdout)
     import fehlteile_finden as FF, foto_diff as FD
     tl = threading.local(); orig_k = FF.k_datei; kdirs = dict(k.split("=", 1) for k in a.k_ordner)
     def k_datei(objp, obj, root, nr):                                                           # Kameravariante je Faden
