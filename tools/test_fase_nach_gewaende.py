@@ -13,6 +13,7 @@ Pruefungen:
  1. nach oeffnungen_aus_json + bogen_gewaende_spaet ist der Rand zwischen Aussenkante und lichter Oeffnung in der Wandebene offen (Scheitel, beide Pfosten).
  2. das Band ausserhalb der Aussenkante steht noch (Vorsprung vor der Wand), die lichte Oeffnung ist offen, hinter der Fasentiefe ist Mauer.
  3. ohne aussenmass (keine Fase) baut bogen_gewaende_spaet das Band wie bisher bis an den lichten Umriss.
+ 4. liegt die Innenkante nicht tiefer als das Band (Sued f01: Parallaxe 0,07 / -0,14), bleibt das Band (Kurzkette 06.12.: Nachschnitt dort F1 0,569 -> 0,377).
 Verwandt: tools/test_durchgang_vorlaeufig.py (Teil 5 Fase), bauteile.gewaende_fase / fase_huelle / bogen_gewaende_spaet / bogensteine_bauen."""
 import sys, os, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -54,6 +55,10 @@ pruef(not voll(k, -0.2, 0.0, 6.0), "2. lichte Oeffnung offen (w -0,2, z 6,0)")
 pruef(voll(k, -0.45, 0.0, 6.55), "2. hinter der Fasentiefe (0,30) Mauer (w -0,45, z 6,55)")
 k2, _ = bauen({kk: v for kk, v in OE.items() if kk != "aussenmass"})
 pruef(voll(k2, -0.1, 0.0, 6.3), "3. ohne aussenmass: Band/Rahmen bis an den lichten Umriss (wie bisher, w -0,1 z 6,3)")
+# 4. Innenkante in der Wandebene (Sued f01 echt: Parallaxe 0,069 / -0,142 = Rauschen): Innen- und Aussenkante sind die Kanten des Werkstein-Bands -> kein Nachschnitt
+k4, bel4 = bauen(dict(OE, gewaende=dict(OE["gewaende"], tiefe_innenkante_links=0.069, tiefe_innenkante_rechts=-0.142)))
+pruef(voll(k4, 0.03, 0.0, 6.75) and voll(k4, -0.1, 0.0, 6.3), "4. Innenkante nicht tiefer als das Band (0,07/-0,14): Steinkoepfe innerhalb der Aussenkante bleiben (w +0,03 z 6,75; w -0,1 z 6,3)")
+pruef(any("kein Nachschnitt" in str(m_.get("fase_offen", "")) for b_ in bel4 for m_ in (b_.get("masse") if isinstance(b_.get("masse"), list) else [])), "4. Beleg nennt 'kein Nachschnitt' mit Grund")
 
 print(f"{'FEHLER: ' + str(len(fehler)) if fehler else 'alle Tests bestanden'}")
 sys.exit(1 if fehler else 0)
