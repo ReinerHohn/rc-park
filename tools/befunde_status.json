@@ -1156,6 +1156,154 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "SPWketteschwabentormain1206b",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kette-schwabentor-main1206b: SPEICHERDRUCK: freier Swap 0.9 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-06T13:55+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "SPWkuehlunglive",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kuehlung-live: SPEICHERDRUCK: freier Swap 0.9 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-06T13:55+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR96",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1206b: Galerie f00_vb0 'keine Konsolen' (Vorlauf 6 Konsolen), EINGANG punkte_zwischen NICHT GEMESSEN",
+   "erstellt": "2026-12-06T15:10+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
+   ]
+  },
+  {
+   "id": "TOR97",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1206b: linie_gesims f03 West u +0.91 z 27.24 Hoehe 0.79 -> 0.17 m",
+   "erstellt": "2026-12-06T15:10+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b",
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
+   ]
+  },
+  {
+   "id": "TOR98",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1206b: oeffnung_bogen_f00 F1 0.332->0.092, oeffnung_bogen_f01 F1 0.516->0.430",
+   "erstellt": "2026-12-06T15:10+01:00",
+   "status": "in_arbeit",
+   "beleg": "Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+    "2026-12-06T16:01+01:00 in_arbeit->in_arbeit Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg"
+   ]
+  },
+  {
+   "id": "TOR99",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT BAUTEIL linie_gesims f03 (West, u +0.91, z 27.24, 11.52 x 0.79 m) Hoehe 0.79 -> 0.17 m (unter die Haelfte) gegenueber Bestand",
+   "erstellt": "2026-12-06T15:12+01:00",
+   "status": "in_arbeit",
+   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit gleich TOR97; Ursache-Agent Zweig ursache-tor96-97",
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
+   ]
+  },
+  {
+   "id": "TOR100",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Nordbogen f00: Bogenscheitel der Kette liegt unter der Fotokante (Bestand trifft ihn), F1 0,19 gegen Bestand 0,33 in Lauf a UND b; Nordwand-Front -0,40 m hinter Bestand (+0,03)",
+   "erstellt": "2026-12-06T16:01+01:00",
+   "status": "in_arbeit",
+   "beleg": "Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/",
+   "verlauf": [
+    "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100",
+    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/"
+   ]
+  },
+  {
+   "id": "KET101",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Kurzkette konsole 9f90f57b8: 5 Balkenkoepfe verworfen 'Fotos uneinig' (dd9c914b8 MEHRHEIT_SEHEND): f00 u4,96 z9,3; f01 z7,9 (2); f01 u4,05 z30,4; f01 u3,85 z32,8 - echt oder Phantom?; dazu Phantomverdacht Kopf f01 u3,95 z34,0-34,4 (od_02 zeigt Eckquader)",
+   "erstellt": "2026-12-06T16:02+01:00",
+   "status": "in_arbeit",
+   "beleg": "Nutzer 06.12. ~16:45 'Ja, Bezug bereinigen': BAUWEISE-Bezug um 6 belegte Phantom-Koepfe bereinigen (64/74 -> 58/67 erlaubt), Kurzketten-Notaus mit Grund + Verweis Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg; neuer Bezug = naechster voller Lauf",
+   "verlauf": [
+    "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig koepfe-mehrheit",
+    "2026-12-06T16:26+01:00 in_arbeit->in_arbeit 6 Koepfe am Foto Phantom (Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg im Zweig koepfe-mehrheit); dd9c914b8 verwirft zu Recht; Fix Ortstein-Sperre ab u_stein (d2360ed9e) in int-1206c 3c11537e6; Abschluss nach Kurzkette",
+    "2026-12-06T16:34+01:00 in_arbeit->in_arbeit Nutzer 06.12. ~16:45 'Ja, Bezug bereinigen': BAUWEISE-Bezug um 6 belegte Phantom-Koepfe bereinigen (64/74 -> 58/67 erlaubt), Kurzketten-Notaus mit Grund + Verweis Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg; neuer Bezug = naechster voller Lauf"
+   ]
+  },
+  {
+   "id": "KET102",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Nord f00: schraeger Grat +5 mm (u 2,7-4,2 z 25,7-30,3) aus Schnitt Wandprisma (Wandlage -0,406) mit Putz-/Reliefplatte (Trendebene); Band u -5..4,5 z 25,8-27,5 4 cm weiter vorn als Stand",
+   "erstellt": "2026-12-06T16:02+01:00",
+   "status": "in_arbeit",
+   "beleg": "Grat: Prisma/Platte-Schnitt widerlegt, Quelle offen, 0,06 mm H0 < Druckmass; Band = Gesimsprofil von f03 uebertragen -> eigener Befund",
+   "verlauf": [
+    "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100",
+    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Grat: Prisma/Platte-Schnitt widerlegt, Quelle offen, 0,06 mm H0 < Druckmass; Band = Gesimsprofil von f03 uebertragen -> eigener Befund"
+   ]
+  },
+  {
+   "id": "KET103",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "f01 'verdachung' z ~9,6-10,5 u 0,5..5,95 liegt am Foto auf Drachenbild/Mauerpfeiler - mutmassliches Phantom",
+   "erstellt": "2026-12-06T16:26+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Zweig verdachung-f01",
+   "verlauf": [
+    "2026-12-06T16:27+01:00 offen->in_arbeit Agent Zweig verdachung-f01"
+   ]
+  },
+  {
+   "id": "KET104",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Gesimsprofil f00 und f02 wird von f03 uebertragen (linien_bauteile.ausladung_uebertragen) - verstoesst gegen 'jede Seite aus eigenen Fotos' (Nutzer 06.12.)",
+   "erstellt": "2026-12-06T16:53+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Zweig ost-leer",
+   "verlauf": [
+    "2026-12-06T16:53+01:00 offen->in_arbeit Agent Zweig ost-leer"
+   ]
+  },
+  {
+   "id": "ABW105",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "Ost-Seite (f02) fast leer im Modell trotz 174 Fotos (abdeckung_meldung: gesehen 100 %, Tiefe 87 %); Finder Ost 12 Flecken S 5,5",
+   "erstellt": "2026-12-06T16:53+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Zweig ost-leer",
+   "verlauf": [
+    "2026-12-06T16:53+01:00 offen->in_arbeit Agent Zweig ost-leer"
+   ]
   }
  ]
 }

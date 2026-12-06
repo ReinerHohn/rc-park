@@ -1,51 +1,51 @@
-# Übergabe 05.12.2026 13:50
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, nur gemessene Zeiten (ANNAHME sonst).
+# Übergabe 06.12.2026 16:55
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME.
 
 ## Auftrag
-- Ziel: Schwabentor ITERATIV bis druckfähig + Miniatur-Wunderland-Qualität; Abweichungsfinder = Motor der Schleife; Erfolg = SICHTBAR im Nebeneinander-Bild über dem Rauschband (±7,2), sonst „nicht belegt" (Interview 05.12.).
-- Nutzer 13:40: „Ich sag immer wieder, du sollst auf GPU portieren und du machst es dann doch nur zur Hälfte. Die Kühlung ist gerade super, also müsstest du Vollgas." → Memory feedback-gpu-port-ganz-oder-bewiesen.
-- Nutzer: „Überlege, wie du es maximal beschleunigen kannst. Ich will nicht, dass irgendwas brach[liegt]." → Überlappung Kette/Agenten (Versatz ok), Sperren selbst klären, Ostwand-Fotos heute.
-- Hart: Nutzerbeobachtungen nie an Agenten (nur IDs maschineller Befunde); Hook agenten_waechter verlangt Zeilen "Quelle:" + "BAUWEISE vorher:" im Auftrag.
+- Ziel: Schwabentor (schwabentor-1122) druckfertig in Miniatur-Wunderland-Qualität aus Fotos; Abweichungsfinder = Motor; Erfolg nur im Bild + Schwere-Summe sinkt.
+- Nutzer heute: „Wann werde ich ein brauchbares 3D-HTML bekommen?" · „Wie kommen wir jetzt endlich zum Ziel?" · „Halt, stopp, nein, nicht nur hart übernehmen. Du musst jede Seite für sich korrekt machen." (Memory feedback-jede-seite-eigen-messen) · „ich habe so viele Fotos, hunderte Fotos, du müsstest doch genug Fotos haben" (stimmt: 637/677 eingeordnet, Ost 174 Fotos, alle Wände 100 % ≥3 Fotos → keine Fotoaufträge mehr ohne Zählung).
+- Nutzer will: 3D-HTML fürs HANDY (≤ 4 MB, --max_mb 4 --dreiecke 250000 --ohne_dom1), immer zuerst Bild.
 
-## Erledigt und geprüft (main @1bf19457c + Docs, gepusht)
-- Gemergt: integration-0512 (5 Fleck-Zweige), konvergenz-rauschen (Rauschband ±7,22 Schwere/±17 Flecken, gepaarter Restwert, Urteil nur außerhalb Band), tor88-89-ursache (TOR89 widerlegt = Flackern, Bonferroni-Blocktest), bl3-ostwand (steinkante erkennt Nachbardach als Hintergrund; rechte Ostkante weiter vom Tor verworfen IoU 0,54, unter z27 kein Wandbild).
-- Nullkontrolle: Nacht-„Fortschritt" 46,7→44,1→43,0 war RAUSCHEN. Modell sichtbar NICHT verbessert; BAUWEISE 60/67 unverändert (nicht neu gemessen).
-- Platte rcdaten aufgeräumt (49→223 GB frei, Nutzer Ja); Worktrees ohne --force entfernt (eigene Probekopie int_rauschen mit --force: Fehler, notiert).
-- TOR88 geduldet bis 06.12. (Zitat 11:50) → durch Zweig tor88-zone-pfad gegenstandslos (TOR88 gebaut, in Integration).
-- Kühlung: Laptop auf Balkon, gemessen bei Volllast CPU 76→55 °C (p50), Spitze 100→73, Takt 3630→3642 MHz (gleich), Lüfter weiter 6000.
-- Integration int-nachlauf @78a7cd090 (gepusht, origin/int-nachlauf): enthält schleife-ueberlappung, tor88-zone-pfad, bl12-nordgalerie (BL1/BL2 gebaut, Phantom-Strebe weg), lz1-gpu (draehte-PCA GPU 2,1x; nischen_fenster 122→33 s vektorisiert). Voller Schnelltest: nur „Befund-Status" + lastbedingt leistung_messen (einzeln rc 0); Importprüfung-Fehlalarm in test_umriss_vektor behoben.
+## Erledigt und geprüft
+- Lauf main1206b (main @67e963891, fertig 15:08, rc 6 wie Vorlauf): BAUWEISE 62/72 (Vorlauf 58/66); Rückschritte TOR96 Galerie-Konsolen f00_vb0, TOR97/99 Gesims f03, TOR98 Torbogen F1. Kopie: /media/oem/rcdaten/tmp/main1206b/audit, STL /media/oem/rcdaten/tmp/viewer_1206/main1206b.stl. Stand eingefroren stand_20261206_133718.
+- Ursachen belegt (Bilder angesehen): TOR96/97 = Scharfwahl b41047cb4 (kam_wahl 88→172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 (Konsolenreihe-Platzregel, wandnaher Anschluss). TOR98 = Messfehler Bestand-Tor (Kasten folgt Wand nicht), Fix ursache-tor98 (kaesten_an_wand); Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg.
+- Uhr-Konsolen (konsole-parallaxe): Messung Umriss+Schatten+Sonnenstand je Seite eigen; Nord 0,35/0,37, Süd 0,33/0,30 m; Bestand-Tor „ersetzt durch Kopf mit Beleg"; BAUWEISE-Zählregel r3 (je Kopf). Bilder /media/oem/rcdaten/tmp/konsole_parallaxe/.
+- KET101: 6 Köpfe am Foto Phantom (Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg im Zweig koepfe-mehrheit), Fix Ortstein-Sperre ab u_stein.
+- Finder: finder-innen (Innenfotos, Himmel-Veto) + finder-kantentiefe (neue Art, findet Durchfahrt-Decke, 0 neue Flecken sonst); Paket A3 (Rücksprung 1,17–1,25 m, Traufecken-Ebene); endpruefungen-einmal + platzgrenzen.
+- ALLES in int-integration-1206c @e22b5f78e (+ TOR100 Scheitel-Fix, Kurzkette fca6eab31 GRUEN, Nordbogen 0,35->0,72) (Worktree /media/oem/rcdaten/rc-park_wt/int_1206c, gepusht), NICHT in main. Einzeltests grün.
+- Kurzkette d2360ed9e (koepfe-mehrheit): ROT nur BAUWEISE 64/74→58/67 = die 6 belegten Phantome.
+- Handy-3D: /media/oem/rcdaten/tmp/viewer_1206/schwabentor_handy.html (3,7 MB; Integration 15:33 + Hauptlauf 15:08; ohne TOR96–98-Fix).
 
 ## Läuft gerade
-- Kette auto12051152 (Dienst rcpark-kette-schwabentor-auto12051152, Log /media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-auto12051152.log, Start 11:52, Codestand main b704ee48b): um 13:41 Stufe neben_details = fast am Ende. Prüfen: `grep '^JOB_ENDE' <log>`.
-- Alte Auto-Schleife GESTOPPT (STOP-Datei /media/oem/scan/rc-park_daten/auto_schleife/STOP liegt noch! vor Neustart löschen).
-- Agenten (2): gpu-port-a (draehte-Rest, fenster_ortho_fein, loch_gewaende; Worktree /media/oem/rcdaten/rc-park_wt/gpu_port_a) und gpu-port-b (alle übrigen GPU-losen Stufen, Vollerfassung; .../gpu_port_b). Beide Basis origin/int-nachlauf, nicht mergen lassen; Berichte abwarten.
-- Monitor Kettenende ist ein 30-min-Monitor: erneuern!
+- TOR100 fertig + gemergt in int-1206c; KET102 Grat offen (0,06 mm H0). Agent ABW105 Ost leer + KET104 Gesims-Uebertragung West->Nord/Ost (Worktree /media/oem/rcdaten/rc-park_wt/ost_leer, Zweig ost-leer).
+- Agent KET103 (Worktree …/verdachung_f01, Zweig verdachung-f01): f01-„Verdachung" z ~9,7 auf Drachenbild = Phantom?; Job rcpark-ket103-schnelltest.
+- Beide Zweige gesichert als origin/sicherung-zweige/*. Berichte kommen an diese Sitzung; nach /clear: Worktree-Commits + `git log` prüfen.
 
 ## Nächste Schritte
-1. SOFORT bei JOB_ENDE der Kette: (a) Bild `audit/neben_*.jpg` neben `modelle/schwabentor-1122/bestand/` ansehen + dem Nutzer SENDEN, BAUWEISE vorher→nachher (`tools/bauweise_bilanz.py`), Urteil gegen Rauschband (`tools/abweichung_bilanz.py zeigen --objekt schwabentor-1122`). Erst Bild, dann Zahl. (b) Skill lauf-auswerten.
-2. main auf Integration ziehen (kein tools/-Commit während einer Kette, jetzt erlaubt): `cd /home/oem/git/rc-park && git fetch -q && git merge --no-ff origin/int-nachlauf` (Konflikte nur befunde_status.json möglich: TOR88 gebaut, BL1/BL2 gebaut, TOR89 widerlegt behalten), `python3 -I tools/wissensbaum_luecken.py`, push.
-3. Kurzkette zum neuen Commit: `JOB_RAM_MB=6000 JOB_GPU_MB=2500 bash tools/job_start.sh kurzkette-main-<x> /media/oem/scan/rc-park_daten/job_logs/kurzkette-main-<x>.log python3 -I tools/kurzkette.py lauf --repo /home/oem/git/rc-park`, Monitor auf JOB_ENDE.
-4. `rm -f /media/oem/scan/rc-park_daten/auto_schleife/STOP`, dann Kette + NEUE Schleife (schleife-ueberlappung): Kette wie Wächter-Skript /tmp/claude-29999/s/906996613185/scratchpad/wachter.sh (job_start mit env RCPARK_STUFEN_CACHE=1 RCPARK_STUFEN_PARALLEL=1 RCPARK_BAU_CACHE=1 MIT_FOTO_SUCHE=1 MIT_FOTO_SUCHE_UEBERNAHME=1, `gesamtkette.py schwab_auto --ziel schwabentor-1122 --ab dach --bis vergleich`, JOB_RAM_MB=11000 JOB_GPU_MB=6500), danach `JOB_RAM_MB=1500 bash tools/job_start.sh auto-schleife-1205d <log> python3 -I tools/auto_schleife.py lauf --log <Kettenlog>`. Ersten echten Lauf der neuen Schleife BEOBACHTEN (nur mit Attrappen getestet).
-5. Zweig bedarf-real (d6aab8ef3, gepusht; mono-Deckel 2200, Bedarfsregister selbstaktualisierend, vram_profil) in die NÄCHSTE Integration; Zweige gpu-port-a/-b nach Bericht prüfen (Skill 3d-agent-abnahme), in eine Integrationskopie, Schnelltest nice 15 während der Kette, Merge nur am Kettenende.
-6. Neuer Befund eintragen (tools/ nicht ändern während Kette; befunde_status.json ist tools/!): Fließband verwirft endmodell_tor/konvergenz in allen letzten Läufen („Eingabe veraltet: nur_stat audit nach dem Start geändert", Verzeichnis-mtime) → Doppelrechnung; Agentenauftrag. Weitere: Sperre-Selbsthilfe (neue Sperre → automatischer Ursachen-Agent, Schleife läuft weiter), Doku-Prüfung zählt Worktrees <6 h als aufräumbar (check.py vs. worktrees_aufraeumen.sh), TOR78 echt bauen (Duldung endet 06.12.!), Massstab k einmalig anwenden, LoD2-Fallback still (dach_bauen.py:164), Martinstor-Regression Dreiecke.
-7. Ostwand-Fotos des Nutzers (heute zugesagt): Skill /3d-foto-eingang. Anleitung+Lageplan wurden gesendet (Ost = schmale Seitenwand ohne Torbogen, Blick nach Westen; Foto1 obere Hälfte z27-37 ohne Schatten auf Eckquadern, Foto2 unter z27 aus 5-10 m Höhe).
+1. Berichte TOR100 + KET103 prüfen (Bild selbst ansehen), Zweige in int_1206c mergen (Doku-Konflikte: beide Zeilen behalten, Budget kanten-messen.md 110 Zeilen!).
+2. Agent „Warum baut die Kette auf Ost aus 174 Fotos fast nichts?" (Nutzer zugesagt) – Quelle: Finder Ost 12 Flecken / seiten.jpg.
+3. Kurzkette über int_1206c (alle geänderten Stufen): `JOB_GPU_MB=2500 JOB_RAM_MB=6000 bash tools/job_start.sh kurz-int1206c2 <log> /media/oem/scan/venv-seg/bin/python -I tools/kurzkette.py lauf --ziel schwabentor-1122 --repo /media/oem/rcdaten/rc-park_wt/int_1206c --stufen bauplan_linien,bauplan_dach_punkte,bauplan_turm_massliste,bauplan_turm_massliste_stirn,bauplan_umgang,bauplan_durchfahrt_innen` (+ Stufen der neuen Zweige). Erlaubtes Rot nur BAUWEISE −6 Phantome.
+4. Merge int-1206c → main (Skill 3d-zweig-einpflegen), voller Lauf mit RCPARK_KURZKETTE_NOTAUS="6 Phantom-Köpfe belegt, Nutzer 06.12. Bezug bereinigen, bestand/beweis_kopf_*_phantom_1206.jpg"; danach lauf-auswerten, Bestand fortschreiben = neuer Bezug, Handy-3D schicken.
+5. Danach Finder-Rauschband neu messen (Finder-Version geändert) + gepaarte GPU-Finder-Messung (Befehl im finder-innen-Bericht, /media/oem/rcdaten/tmp/finder_innen_mess).
+6. Methodenänderung (dem Nutzer zugesagt): Kurzkette rechnet jede Stufe mit geändertem Code + Finder; je Lauf 2 schwerste Flecken an Agenten; ein main-Merge pro Tag.
 
 ## Entscheidungen des Nutzers
-- ✓ Versatz 1 Lauf ok; ✓ Erfolgsmass sichtbar im Bild; ✓ Sperren selbst klären, nie warten (Duldung nur mit Zitat); ✓ Ostwand-Fotos heute; ✓ Platte aufräumen; ✓ TOR78 vorziehen (echt bauen); ✓ k einmalig anwenden.
-- ? Root nur 4,0 GB frei (92 %): 6 saubere gemergte, aber „gesperrte" Harness-Worktrees unter /home/oem/git/rc-park/.claude/worktrees (agent-af81…, ac24…, ac25…, afb0…, ggf. ac2c…, a0c5…; ~680 MB je, ~4 GB) entfernen? Braucht Ja (Unlock + remove ohne --force). Neue Agenten OHNE isolation:"worktree" starten (legt 680 MB auf Root ab).
-- ? Lüfter läuft bei 51 °C weiter auf 6000 U/min: Dienst luefter_adaptiv ändern? Nicht ohne Nutzerwort.
+- ✓ Bezug um 6 belegte Phantom-Köpfe bereinigen (Kurzketten-Notaus mit Beleg), neuer Bezug = nächster voller Lauf.
+- ✓ Jede Seite aus eigenen Fotos messen, nie Masse einer Seite übernehmen.
+- ✓ Duldungen TOR63/71/72/78/82 bis 09.12.; Bestandszonen TOR63/60/75 streichen/neu einfrieren (noch offen auszuführen, braucht Bau-Lock).
+- ? Remote Control: Nutzer soll `/remote-control` tippen.
 
 ## Fehler und Lehren dieser Sitzung
-- „Fortschritt" aus Rauschen gemeldet, GPU-Port halb, auf Sperren gewartet statt Ursache zu klären, Monitor 3x nach 30 min ablaufen lassen, `--force` bei eigener Probekopie, Balkon-Vergleich anfangs zu glatt behauptet (Takt-3%-Aussage unbelegt). Lehren in Memory feedback-gpu-port-ganz-oder-bewiesen, project-entscheidungen-1205-platte-tor78-k, Doku/projekt/betrieb/platten-git.md.
-- Messbefund: Kette nutzt GPU nur ~21 % der Zeit (>30 W), CPU ~10 von 28 Kernen; Zyklus 156 min bei Kette 86-101 min (Leerlauf in Agentenzeit) → Überlappung.
+- Formfamilien-Übernahme Nord→Süd vorgeschlagen, Nutzer widerrief → Memory feedback-jede-seite-eigen-messen.
+- Fotoauftrag vorgeschlagen ohne zu zählen; es gibt 637 Fotos → erst abdeckung_meldung.md lesen.
+- 12-MB-3D-HTML zweimal geschickt, war vom 13:27 (viewer_staende brach ab: --objekt muss objekt.json sein; nur tail gelesen) → immer mtime/Grösse prüfen.
+- Kurzkette (nur Generator) ließ 3 Rückschritte durch → Methodenänderung Nr. 6.
+- Kurz 3 Agenten statt max 2 (Folgeauftrag an fertigen Agenten zählt mit).
 
 ## Wichtige Pfade und Befehle
-- 3D-Seite alt: https://claude.ai/artifact/9bVLvDBkmcbYEkqLEh3JEH (Stand Lauf E); neue 3D-HTML erst nach Kettenende: `python3 tools/viewer_staende.py --stand "<Name>=<stl>=<Notiz>"` (Cache /media/oem/rcdaten/tmp/viewer_staende/cache).
-- Kühlmessung: /media/oem/scan/rc-park_daten/kuehlung_live.jsonl (Marke 11:15 Balkon). GPU-Messung: nvidia-smi je Minute.
-- Rauschband: tools/abweichung_rauschen.json; Bilanz `tools/abweichung_bilanz.py`. Verdeckte Liste NIE lesen/weitergeben.
-- Schnelltest ~14 min (803-1177 s), Kurzkette ~4,8 min, Kette 86-106 min.
+- Befunde: TOR96–TOR100, KET101–KET103 in tools/befunde_status.json (in_arbeit). Seitenrender: `tools/py tools/seiten_audit.py <repo>/modelle/schwabentor-1122/objekt.json` (cwd = repo).
+- Kurzketten-Ausgaben: /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261206_*.
 
 ## Vorsicht
-- Untracked `.claude/hooks/rueckschritt_waechter.py` und M .claude/settings.json nicht von mir - nicht anfassen.
-- Nie tools/ in /home/oem/git/rc-park committen, während eine Kette läuft; nie pkill; max 2 Agenten + 1 Kette.
-- Worktrees ekern_1201, mergeblocker, motor, rundbogen_*, teil_arbeit: uncommittete Änderungen - nicht anfassen. tor88_mess (489 MB) liegt noch, Löschen erst nach Ja.
+- Merge nach main gesperrt bis Kurzkette (bzw. Notaus mit Beleg); nie tools/ in main committen, während eine Kette läuft; max 2 Agenten + 1 Kette; nie pkill.
+- masstabelle.json im Haupt-Checkout trägt lokale beobachtungen_offen (nicht committen). .claude/settings.json nicht anfassen.

@@ -7,7 +7,8 @@ Echte Werte aus modelle/schwabentor-1122/audit/linien_auto.json (Kette 1204a, 04
        (TOR30 widerlegt, bestand/beweis_band_f00_z9_phantom_1201.jpg, 13 Fotos). Lauf 1204a: 'unbestimmt' -> Profil von f01 uebertragen (ANNAHME) -> UNGEMESSEN rot.
   #139 Band f01 z 6,057 u 2,7..5,7: Sweep Median 0,0 IQR 0,195 (13 Fotos), kappa d_wand -0,034 +- 0,006 (24 Fotos, Spanne 1,03) - Foto: Lagerfuge zwischen
        Buckelquadern (/media/oem/rcdaten/tmp/bw_luecken_1204/f01_band_z6.jpg). Lauf 1204a: Profil von f03 uebertragen -> UNGEMESSEN rot.
-  Gegenproben (muessen bleiben): echte kappa-Kanten 1204a (Verdachung f01 z 9,747 kappa 0,122 +- 0,036 / 30 Fotos; f01 z 19,145 0,132 +- 0,015 / 19),
+  Gegenproben (muessen bleiben): kappa-Kanten 1204a (f01 z 9,747 kappa 0,122 +- 0,036 / 30 Fotos - NACHTRAG 06.12. KET103: am Foto PHANTOM (Drachenbild +
+  Ortstein-Pfeiler), gefangen VOR ausladung_entscheiden in linien_bauteile.zonen_beschnitt; hier nur Zahlenbeispiel; f01 z 19,145 0,132 +- 0,015 / 19 echt),
   Band f03 z 6,44 (Sweep 0,088; kappa 0,058 +- 0,012 - obere Grenze 0,082 >= Druckmass, also NICHT 'sicher flach'), kappa mit grosser Streuung
   (f02 z 27,8: 0,468 +- 0,6 aus 6 Fotos) bleibt unbestimmt, zu kleine Blickspanne (f03 z 4,387 Spanne 0,16 -> ok, Spanne 0,05 -> unbestimmt).
 Verwandt: tools/linien_bauteile.py (ausladung_entscheiden, unbestimmte_melden (frueher ausladung_uebertragen)), tools/test_linien_kappa_uebertragen.py."""
