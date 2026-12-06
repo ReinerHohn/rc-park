@@ -47,7 +47,8 @@ RAUSCHEN = os.path.join(T, "abweichung_rauschen.json")   # Rauschband der Nullko
 P_VORZEICHEN = 0.05          # B Restwert-Urteil nur, wenn die Fotos gerichtet besser/schlechter werden (Vorzeichentest, Konvention 5 %)
 VERSUCHE_MAX = 2             # Memory feedback-vollautomatisch: 2 flache Laeufe = Methode wechseln
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest")  # wie abweichungsfinder.NULL_ARTEN: belegte Nicht-Formfehler (Schwere 0), kein Arbeitspaket
-FAMILIE = {"fehlt_kante": "fehlt", "fehlt_umriss": "fehlt", "zuviel_kante": "zuviel", "zuviel_umriss": "zuviel", "versetzt": "versetzt"}
+FAMILIE = {"fehlt_kante": "fehlt", "fehlt_umriss": "fehlt", "zuviel_kante": "zuviel", "zuviel_umriss": "zuviel", "versetzt": "versetzt",
+           "fehlt_bogen": "fehlt", "umriss_innen": "zuviel"}   # AF2 06.12.: Bogen = fehlende Kante, Umriss innen = Modellumriss ohne Fotobeleg
 
 
 def verlauf_dir(objekt):

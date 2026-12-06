@@ -231,6 +231,10 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     oj = json.load(open(os.path.join(R, "modelle", ziel, "objekt.json"))); stl = os.path.join(R, oj.get("stl") or f"modelle/stl/{ziel}_1-87.stl")
     print(f"KURZKETTE {ziel}: Commit {C0['head'][:12]}, Stand {stand}, Stufen {P['laufen'] or 'keine (nur Generator)'}, veraltet nicht nachgezogen {len(P['veraltet'])}, "
           f"{len(P['zonen'])} Zonen x {fotos} Fotos, Kopie {t_kopie} s -> {aus}", flush=True)
+    for n, g in sorted((P.get("mitgezogen") or {}).items()): print(f"KURZKETTE MITGEZOGEN (TOR103, gleiche Ausgabe): {n}: {g}", flush=True)
+    if P.get("folge_unbekannt") or not os.path.exists(str(P.get("spur"))):
+        print(f"KURZKETTE WARNUNG Folgestufen ohne Datei-Spur ({len(P.get('folge_unbekannt') or [])}: {', '.join((P.get('folge_unbekannt') or [])[:8])}) - "
+              f"verlorene Anreicherung dort nicht ausschliessbar; Spur: {P.get('spur')}", flush=True)
     env = dict(os.environ, RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos), **({"OHNE_BESTAND_TOR": "1"} if getrennt else {}))
     t_k = time.time()
     cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]

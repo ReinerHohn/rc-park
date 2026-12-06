@@ -29,8 +29,8 @@ VERFAHREN je Wand (art 'wand' aus <ebenen>/ebenen.json, tools/ebenen_bauplan.py)
  4. BAUTEIL: vorstehende Kanten, die <= PAAR_MAX_M uebereinander liegen und sich in u ueberlappen, bilden EIN Profil (z, Ausladung je Kante); die naechste flache
     Kante darunter/darueber innerhalb 2 x Ausladung ist der Wandanschluss (Ausladung 0). Ohne Partnerkante: Hoehe = gemessene Ausladung (ANNAHME 45-Grad-Schraege,
     Herleitung im JSON). Typ: 'gesims' (Lauf >= GESIMS_ANTEIL der Wandbreite), 'verdachung' (kuerzer, Erkennerelement darunter), sonst 'band'.
-    Ausladung unbestimmt, aber Form belegt -> Ausladung derselben Hoehe von einer ANDEREN Wand (gleiche Hoehe +- 0,3 m, dort gemessen) als ANNAHME mit Herleitung;
-    sonst nicht gebaut + Eintrag 'foto_auftrag' (nie erfinden).
+    Ausladung unbestimmt, aber Form belegt -> NICHT gebaut, Grund in 'nicht_gebaut' + 'foto_auftrag' (nie erfinden). 06.12.2026 KET104, Nutzerregel: jede Seite
+    nur aus ihren EIGENEN Fotos - die fruehere Uebertragung der Ausladung einer anderen Wand (gleiche Hoehe, ANNAHME) ist entfernt (unbestimmte_melden).
  5. BALKENKOEPFE: kompakte vorstehende Kantenhaufen (w_rel > 2 x Druckmindestmass, Breite <= KOPF_MAX_B, Hoehe <= KOPF_MAX_H, >= MIN_FOTOS) ausserhalb der
     Ausschlusszonen; REIHE = >= 2 gleich hohe, aehnlich grosse Haufen. Stueckzahl = Haufen, Teilung = Abstaende der u-Mitten, Groesse = Haufenausdehnung,
     Ausladung = (a) an Ober-/Unterkante, sonst (b).
@@ -223,6 +223,7 @@ def stoer_im_ortho(objekt, nm, F, rast, shape, i0, i1, versatz=0.0, ordner=None)
     if m is None: return None
     o, dd, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); H, W = shape[:2]; i0, i1 = max(0, i0), min(H, i1)
     jj, ii = np.meshgrid(np.arange(W), np.arange(i0, i1)); u = rast[0] + (jj + 0.5) * rast[2]; z = rast[1] - (ii + 0.5) * rast[2]
+    if (F.get("messflaeche") or {}).get("anzug"): versatz = __import__("wandbild_daten").messflaeche_w(F, z)       # 06.12.2026 ABW106: Messflaeche mit Anzug (je Zeile)
     P = np.stack([o[0] + u * dd[0] + versatz * n[0], o[1] + u * dd[1] + versatz * n[1], z], -1).reshape(-1, 3)
     ok, mx, my, _ = FE.sichtbar(None, K, P, None)
     st = np.zeros(P.shape[0], bool); st[ok] = m[my[ok].astype(int), mx[ok].astype(int)]
@@ -831,7 +832,8 @@ def stufe_statt_band(B, u, z, w, ref, unter=STUFE_UNTER, anteil=STUFE_ANTEIL):
     (kein Kantenpaar, Unterseite nur angenommen) ist nur dann ein Band, wenn die Wand UNTER ihm zurueckspringt. Steht der Sweep im Streifen unter der Unterseite
     genauso weit vor (Median >= anteil x Ausladung), ist die Kante die Oberkante einer vorstehenden FLAECHE (Sockel, Bossenfeld) - deren Gestalt gehoert dem
     Wandrelief, nicht einer Leiste. Liefert den Verwerfungsgrund oder None (auch, wenn der Streifen zu duenn belegt ist: dann entscheidet die alte Regel)."""
-    if len(B.get("kanten", [])) != 1 or not B.get("annahmen") or not str(B["annahmen"][0]).startswith("Hoehe nicht als Kantenpaar"): return None
+    einzel = len(B.get("kanten", [])) == 1 and B.get("annahmen") and str(B["annahmen"][0]).startswith("Hoehe nicht als Kantenpaar")
+    if not einzel and B.get("unterseite_annahme") != "unterkante": return None   # 06.12.2026 KET105: auch Stirn-Unterkante ohne Wandanschluss (Streifen unter ihr)
     z_u = float(B["z0"]); m = (u >= B["u0"]) & (u <= B["u1"]) & (z >= z_u - unter[1]) & (z <= z_u - unter[0])
     if m.sum() < MIN_PUNKTE or len(np.unique(ref[m])) < MIN_FOTOS: return None
     med = float(np.median(w[m])); a_ = float(B["ausladung"])
@@ -914,23 +916,56 @@ def profile_bilden(kanten, dmin):
         # Die Ausladung kommt weiter nur aus den 'vor'-Kanten; Herleitung als ANNAHME im Bauteil. OHNE_ANSCHLUSS_WANDNAH=1 = alter Weg.
         wn = [] if os.environ.get("OHNE_ANSCHLUSS_WANDNAH") == "1" else [k for k in kanten if k["zustand"] == "unbestimmt" and abs(float(k.get("w_med", 1.0))) < dmin
                                                                             and int(k.get("fotos") or 0) >= MIN_FOTOS and any(ueberlapp(k, x) for x in g)]
+        # 06.12.2026 KET105 (Kurzkette kurz_20261206_171751 f00 Nord: Oberkante z 27,749 'vor' 0,081 (kappa 17 Fotos), Unterkante z 27,505 Sweep-Median +0,144 aus
+        # 14 Fotos, q25 -0,006 (Stirn + Untersicht im selben Band) -> 'unbestimmt'; das Gesims bekam die 45-Grad-Unterseite 27,668 und stufe_statt_band mass 0,2-0,6 m
+        # darunter nur die EIGENEN Stirnpunkte (glatter Putz darunter ohne Sweep-Punkte) -> 'Wandstufe' -> verworfen; Foto: dunkles Band 27,48..27,66): eine
+        # unbestimmte Kante direkt unter der Gruppe, deren EIGENER Sweep-Median vor der Wand liegt (>= Druckmass, >= MIN_FOTOS Fotos, kappa nicht sicher dahinter),
+        # ist die UNTERKANTE DER STIRN. Lage = ihre Fotokante; Ausladung = gemessene der Kante darueber (ANNAHME senkrechte Stirn, im Bauteil). OHNE_UNTERKANTE_STIRN=1 = alter Weg.
+        uk = []
+        if os.environ.get("OHNE_UNTERKANTE_STIRN") != "1":
+            def _hinter(k):
+                kp = k.get("kappa") or {}
+                return "d" in kp and float(kp.get("d_wand", kp["d"])) + KOPF_VETO_SIGMA * float(kp.get("streuung", 0.0)) < 0.0
+            g0 = min(g, key=lambda x: x["z"])
+            uk = [k for k in kanten if k["zustand"] == "unbestimmt" and float(k.get("w_med", -1.0)) >= dmin and int(k.get("fotos") or 0) >= MIN_FOTOS
+                  and zlo - PAAR_MAX_M <= k["z"] < zlo and gl(k) and not _hinter(k)]
+            uk = [max(uk, key=lambda k: k["z"])] if uk else []
+            for k in uk:
+                kp = k.get("kappa") or {}
+                k.update(zustand="unterkante", ausladung=g0["ausladung"], ausladung_aus=(
+                    f"ANNAHME Unterkante der Stirn z {k['z']:.3f} unter Kante z {g0['z']:.3f}: Ausladung {g0['ausladung']:.3f} der Kante darueber ({g0['ausladung_aus']}), "
+                    f"senkrechte Stirn; eigene Messung: Sweep-Median {float(k['w_med']):+.3f} aus {k['fotos']} Fotos (q25 {float(k['w_q25']):+.3f})"
+                    + (f", kappa {float(kp.get('d_wand', kp['d'])):+.3f} +- {float(kp['streuung']):.3f} ({kp.get('fotos')} Fotos)" if "d" in kp else "")))
+            if uk: zlo = uk[0]["z"]
         unten = [k for k in flach + wn if zlo - PAAR_MAX_M <= k["z"] < zlo and gl(k)]; oben = [k for k in flach if zhi < k["z"] <= zhi + min(PAAR_MAX_M, 2 * amax) and gl(k)]
         if unten: anschl.append(max(unten, key=lambda k: k["z"]))
         if oben: anschl.append(min(oben, key=lambda k: k["z"]))
-        out.append(dict(vor=g, anschluss=anschl))
+        out.append(dict(vor=g, anschluss=anschl, unterkante=uk))
     return out
 
 
 def bauteil_aus_profil(P, breite, elemente, dmin):
     """Profil -> Bauteil-Eintrag (typ, u0, u1, z0, z1, profil [[z, a], ...], annahmen)."""
-    g = P["vor"]; an = P["anschluss"]; ann = []
-    pts = sorted([(x["z"], x["ausladung"]) for x in g] + [(x["z"], 0.0) for x in an])
+    g = P["vor"]; an = P["anschluss"]; uk = P.get("unterkante") or []; ann = []
+    pts = sorted([(x["z"], x["ausladung"]) for x in g + uk] + [(x["z"], 0.0) for x in an])
+    ann += [x["ausladung_aus"] for x in uk]                            # 06.12.2026 KET105 (profile_bilden): Unterkante der Stirn, Herleitung als ANNAHME
+    z_lage = None
     for x in an:
         if x.get("zustand") == "unbestimmt":                           # 06.12.2026 TOR97 (profile_bilden): Wandanschluss aus Sweep-Median, nicht 'flach'
             ann.append(f"ANNAHME Wandanschluss z {x['z']:.2f}: Sweep-Median {float(x.get('w_med', 0.0)):+.3f} an der Wand aus {x['fotos']} Fotos, Streuung "
                        f"(IQR {float(x.get('w_q75', 0.0)) - float(x.get('w_q25', 0.0)):.3f}) zu gross fuer 'flach' - steht nicht vor, Lage aus den Fotokanten")
+            # 06.12.2026 TOR102 (Lauf main1206c f03: Anschluss z 26.83 unter der Plattenkante 27.584/0.102 -> bauteile.linien_profil = KONVEXE HUELLE -> 0,75 m
+            # hohe Schraege dz/da 7,4, die kein Foto zeigt; Endmodell-Tor Gesims West F1 0.87 -> 0.13): der wandnahe Anschluss belegt nur 'steht nicht vor' - die
+            # Flaeche bis zur naechsten vorstehenden Kante ist ungemessen. Liegt er tiefer als 45 Grad unter ihr, gilt wie bei einer Einzelkante die 45-Grad-
+            # Unterseite (ANNAHME, druckbar); die Steinlage darunter steht buendig, das Bauteil behaelt seine Lage (z0) aus den Fotokanten. OHNE_ANSCHLUSS_KEIL=1 = alter Weg.
+            v_ = min((y for y in g if y["z"] > x["z"]), key=lambda y: y["z"], default=None)
+            if v_ is not None and os.environ.get("OHNE_ANSCHLUSS_KEIL") != "1" and v_["z"] - x["z"] > float(v_["ausladung"]) + 1e-6:
+                z45 = round(float(v_["z"]) - float(v_["ausladung"]), 3)
+                pts = sorted([p for p in pts if p != (x["z"], 0.0)] + [(z45, 0.0)]); z_lage = x["z"] if z_lage is None else min(z_lage, x["z"])
+                ann.append(f"ANNAHME Steinlage z {x['z']:.2f}..{z45:.2f} buendig (Wandanschluss steht nicht vor, Flaeche bis zur Kante z {v_['z']:.2f} ungemessen): "
+                           f"Unterseite als 45-Grad-Schraege = gemessene Ausladung {float(v_['ausladung']):.2f} m statt Keil ueber die ganze Lage")
     u0 = float(np.median([x["u0"] for x in g])); u1 = float(np.median([x["u1"] for x in g]))
-    if len(g) == 1 and not an:                                         # nur eine Kante: Hoehe nicht gemessen -> aus der gemessenen Ausladung (45 Grad), ANNAHME
+    if len(g) == 1 and not an and not uk:                              # nur eine Kante: Hoehe nicht gemessen -> aus der gemessenen Ausladung (45 Grad), ANNAHME
         z, a = pts[0]; pts = [(round(z - a, 3), 0.0), (z, a)]
         ann.append(f"Hoehe nicht als Kantenpaar gemessen: Unterseite als 45-Grad-Schraege = gemessene Ausladung {a:.2f} m (Herleitung: einzige Kante z {z:.2f}, Ausladung {g[0]['ausladung_aus']})")
     if pts[-1][1] > 0:                                                 # Oberseite: Abdeckung mindestens Druckmindestmass dick
@@ -940,10 +975,13 @@ def bauteil_aus_profil(P, breite, elemente, dmin):
     elif any(e_["u0"] < u1 and u0 < e_["u1"] and 0 <= min(p[0] for p in pts) - e_["z1"] <= 3.0 for e_ in elemente): typ = "verdachung"
     else: typ = "band"
     fotos = max(x["fotos"] for x in g)
-    return dict(typ=typ, art=typ, u0=round(u0, 3), u1=round(u1, 3), z0=round(min(p[0] for p in pts), 3), z1=round(max(p[0] for p in pts), 3),
-                profil=[[round(z_, 3), round(a_, 3)] for z_, a_ in pts], ausladung=round(max(p[1] for p in pts), 3), fotos=fotos,
-                kanten=[dict(z=x["z"], u0=x["u0"], u1=x["u1"], ausladung=x["ausladung"], aus=x["ausladung_aus"], fotos=x["fotos"], punkte=x["punkte"], kappa=x.get("kappa")) for x in g + an],
-                annahmen=[x for x in ann if x])
+    z0_ = min([p[0] for p in pts] + ([z_lage] if z_lage is not None else []))      # TOR102: Bauteil-Lage = Steinlage (buendiger Teil nicht im Profil)
+    B = dict(typ=typ, art=typ, u0=round(u0, 3), u1=round(u1, 3), z0=round(z0_, 3), z1=round(max(p[0] for p in pts), 3),
+             profil=[[round(z_, 3), round(a_, 3)] for z_, a_ in pts], ausladung=round(max(p[1] for p in pts), 3), fotos=fotos,
+             kanten=[dict(z=x["z"], u0=x["u0"], u1=x["u1"], ausladung=x["ausladung"], aus=x["ausladung_aus"], fotos=x["fotos"], punkte=x["punkte"], kappa=x.get("kappa")) for x in g + uk + an],
+             annahmen=[x for x in ann if x])
+    if uk and not an: B["unterseite_annahme"] = "unterkante"            # Unterseite nicht als Wandanschluss gemessen -> stufe_statt_band prueft unter der Unterkante
+    return B
 
 
 # ------------------------------------------------------------------ 5. Balkenkoepfe
@@ -1415,6 +1453,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         if bs_: B["bestand_schutz"] = bs_                                 # Audit: Kante nur dank Bestandsschutz Kandidat (Form/Mass trotzdem aus diesem Lauf)
         bauteile.append(B)
     unbest = [K for K in kand if K["zustand"] == "unbestimmt"]
+    for K in unbest: K["foto_zaehlung"] = fotos_je_kante(K, e, fotos, rast)   # KET105: erst zaehlen, dann (nur bei echtem Mangel) Fotoauftrag
     linien_z = [K["z"] for K in roh if not K.get("aus") and K.get("zustand") == "vor" and K["u1"] - K["u0"] >= 2 * RUN_MIN_M]   # nur lange Linien sperren Koepfe
     messen = None
     if not ohne_kappa and fid in FF and os.path.isdir(ed):                # (c) Parallaxe der Einzelfotos fuer kompakte Koepfe (volle Bilder, erst bei Bedarf geladen)
@@ -1471,25 +1510,67 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
     return erg, tafel
 
 
-def ausladung_uebertragen(waende, dmin):
-    """Schritt 4 Ende: unbestimmte, aber belegte Kanten ohne Bauteil -> Ausladung einer anderen Wand auf gleicher Hoehe (+- 0,3 m), dort gemessen = ANNAHME mit Herleitung."""
-    gemessen = [(fid, B) for fid, W in waende.items() for B in W["bauteile"] if not B.get("uebertragen")]
+def fotos_je_kante(K, e, fotos=(), rast=None):
+    """06.12.2026 KET105: Fotos je unbestimmter Kante ZAEHLEN, bevor ein Fotoauftrag entsteht (Kurzkette kurz_20261206_171751 f02 Ost z 27,59: Fotoauftrag, obwohl
+    76 der 100 Zonenkameras des Sweeps die Kante im Bild haben (Blickhoehe -7..+70 Grad) - nur 8 der 28 Einzelfoto-Orthos decken die Gesimshoehe).
+    (a) kameras_im_bild: Kameras der Ebene (<ebene>/kam_zone.json, Lochkamera ohne Verzeichnung, OHNE Verdeckungspruefung), in denen >= 50 %% der Kante liegen;
+    spanne_tan = Spanne von tan(Blickhoehe) dieser Kameras (kappa braucht >= K_SPANNE); (b) einzelorthos: Einzelfoto-Orthos, die die Kante zu >= 50 %% decken."""
+    out = dict(kameras_zone=0, kameras_im_bild=0, spanne_tan=0.0, einzelorthos=0, einzelorthos_gesamt=len(fotos))
+    try:
+        KZ = json.load(open(os.path.join(os.path.dirname(e["sweep"]), "kam_zone.json")))
+        o, d, n = (np.asarray(e[k], float) for k in ("o", "d", "n")); us = np.linspace(K["u0"], K["u1"], 9)
+        wk = ebene_w(e, 0.5 * (K["u0"] + K["u1"]), K["z"]) + float(K.get("w_med") or 0.0)
+        X = np.array([[*(o + uu * d + wk * n), K["z"]] for uu in us]); tans = []
+        out["kameras_zone"] = len(KZ)
+        for c in KZ.values():
+            Xc = X @ np.asarray(c["Rn"], float).T + np.asarray(c["tn"], float)
+            if (Xc[:, 2] <= 0).any(): continue
+            x = c["f"] * Xc[:, 0] / Xc[:, 2] + c["cx"]; y = c["f"] * Xc[:, 1] / Xc[:, 2] + c["cy"]
+            if ((x >= 0) & (x < c["W"]) & (y >= 0) & (y < c["H"])).mean() < 0.5: continue
+            v = X[len(X) // 2] - np.asarray(c["C"], float); tans.append(v[2] / max(np.hypot(v[0], v[1]), 1e-6))
+        out["kameras_im_bild"] = len(tans); out["spanne_tan"] = round(float(np.ptp(tans)), 3) if tans else 0.0
+    except Exception as ex: out["kameras_fehler"] = f"{type(ex).__name__}: {str(ex)[:80]}"
+    if rast is not None:
+        i = int(round((rast[1] - K["z"]) / rast[2])); j0, j1 = int((K["u0"] - rast[0]) / rast[2]), int((K["u1"] - rast[0]) / rast[2])
+        tz = []
+        for _, G, Cc in fotos:
+            if 0 <= i < G.shape[0] and j1 > j0 and (G[max(0, i - 5):i + 6, max(0, j0):j1] > 0).mean() >= 0.5:
+                out["einzelorthos"] += 1
+                try:                                                     # 06.12.2026 ABW106: Blickspanne der Fotos, die die Kante WIRKLICH zeigen (Ortho = Sichtpruefung gegen Messkoerper + Nachbarn)
+                    o, d, n = (np.asarray(e[k], float) for k in ("o", "d", "n")); Xm = np.array([*(o + 0.5 * (K["u0"] + K["u1"]) * d), K["z"]]); v = Xm - np.asarray(Cc, float)
+                    tz.append(v[2] / max(np.hypot(v[0], v[1]), 1e-6))
+                except Exception: pass
+        out["spanne_tan_orthos"] = round(float(np.ptp(tz)), 3) if tz else 0.0
+    return out
+
+
+def unbestimmte_melden(waende, dmin=None):
+    """Schritt 4 Ende: unbestimmte, aber belegte Kanten ohne Bauteil -> NICHT gebaut, mit Grund ('nicht_gebaut') und Fotoauftrag.
+    06.12.2026 KET104 (Nutzerregel: jede Seite nur aus ihren EIGENEN Fotos; Masse/Profile einer Seite nie auf eine andere, auch nicht als ANNAHME): ersetzt
+    ausladung_uebertragen, das die Ausladung einer anderen Wand gleicher Hoehe uebernahm (main1206b: Gesims f03 -> f00 z 27,40 und f02 z 27,49, f01 -> f03 z 26,23).
+    Keine Wand liest hier Bauteile einer anderen. dmin bleibt nur fuer die alte Aufrufform."""
     for fid, W in waende.items():
-        W["foto_auftrag"] = []
+        W["foto_auftrag"] = []; W["nicht_gebaut"] = []; W["messluecke"] = []
         for K in W["unbestimmt"]:
             if any(B["z0"] - 0.1 <= K["z"] <= B["z1"] + 0.1 and B["u0"] < K["u1"] and K["u0"] < B["u1"] for B in W["bauteile"]): continue
-            q = [(f2, B) for f2, B in gemessen if f2 != fid and abs(0.5 * (B["z0"] + B["z1"]) - K["z"]) <= 0.3 + 0.5 * (B["z1"] - B["z0"])]
-            if not q: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Form belegt ({K['fotos']} Fotos), Ausladung nicht messbar - Fotos von schraeg unten/oben noetig"); continue
-            f2, B = min(q, key=lambda x: abs(0.5 * (x[1]["z0"] + x[1]["z1"]) - K["z"]))
-            dz = K["z"] - B["profil"][-2][0] if len(B["profil"]) >= 2 else 0.0
-            a_bel = ausladung_belegt(B)                                     # 29.11.2026: nie groesser als an der Quelle belegt (Nord-Balken 0,75 m wurde 1:1 nach f01 kopiert)
-            if a_bel < dmin: W["foto_auftrag"].append(f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Quelle {f2} belegt nur {a_bel:+.3f} m < Druckmindestmass - nicht uebertragen"); continue
-            fak = min(1.0, a_bel / max(float(B["ausladung"]), 1e-6))
-            prof = [[round(p[0] + dz, 3), round(p[1] * fak, 3)] for p in B["profil"]]
-            W["bauteile"].append(dict(typ=B["typ"], art=B["typ"], u0=K["u0"], u1=K["u1"], z0=min(p[0] for p in prof), z1=max(p[0] for p in prof), profil=prof, ausladung=round(min(float(B["ausladung"]), a_bel), 3),
-                                      ausladung_aus=f"uebertragen von {f2} (dort {float(B['ausladung']):.3f}, belegt {a_bel:.3f})",
-                                      fotos=K["fotos"], uebertragen=f2, wand_w=None, kanten=[{k: v for k, v in K.items() if k != "idx"}], haufen=[],
-                                      annahmen=[f"ANNAHME Profil/Ausladung von Wand {f2} (gleiche Hoehe, dort {B['kanten'][0]['aus']}); hier nur Lage z {K['z']:.2f} aus {K['fotos']} Fotos"]))
+            g = (f"Kante z {K['z']:.2f} u {K['u0']:.2f}..{K['u1']:.2f}: Form belegt ({K['fotos']} Fotos), Ausladung an DIESER Wand nicht gemessen "
+                 f"({K.get('ausladung_aus') or 'weder Sweep noch kappa eindeutig'}) - nicht gebaut; Profil anderer Seiten wird nicht uebertragen (Nutzerregel 06.12.2026)")
+            fz = K.get("foto_zaehlung") or {}
+            W["nicht_gebaut"].append(dict(z=K["z"], u0=K["u0"], u1=K["u1"], fotos=K["fotos"], grund=g, foto_zaehlung=fz or None))
+            if int(fz.get("kameras_im_bild") or 0) >= MIN_FOTOS and float(fz.get("spanne_tan") or 0.0) >= K_SPANNE:
+                # 06.12.2026 KET105: genug Kameras mit Blickspanne sehen die Kante -> MESSLUECKE der Kette (Sweep/Einzelorthos), kein Fotoauftrag
+                W["messluecke"].append(g + f" - MESSLUECKE, kein Fotomangel: {fz['kameras_im_bild']} von {fz['kameras_zone']} Zonenkameras haben die Kante im Bild "
+                                       f"(tan-Blickspanne {fz['spanne_tan']:.2f}, ohne Verdeckungspruefung), aber nur {fz.get('einzelorthos', 0)} von "
+                                       f"{fz.get('einzelorthos_gesamt', 0)} Einzelfoto-Orthos decken sie und der Sweep hat {K['fotos']} Fotos -> "
+                                       + ("Einzelortho-/Sweep-Kamerawahl pruefen" if int(fz.get("einzelorthos") or 0) < MIN_FOTOS and K["fotos"] < int(fz["kameras_im_bild"]) // 2
+                                          else "Messverfahren pruefen (genug Fotos, kappa/Sweep uneinig)" if float(fz.get("spanne_tan_orthos", K_SPANNE)) >= K_SPANNE
+                                          else "nur Fotos aehnlicher Blickhoehe zeigen die Kante (uebrige verdeckt/zu grob)")
+                                       + (f"; sichtbar in {fz.get('einzelorthos', 0)} Einzelorthos, deren tan-Blickspanne {fz.get('spanne_tan_orthos')}; "
+                                          f"{int(fz['kameras_im_bild']) - int(fz.get('einzelorthos') or 0)} Kameras im Bild ohne Ortho (Verdecker wie Nachbardach/Kamine oder Aufloesung > Grenze - "
+                                          "die Kamerawahl je Hoehenband nimmt alle scharfen Kandidaten, ABW106)" if "spanne_tan_orthos" in fz else ""))
+            else:
+                W["foto_auftrag"].append(g + " - Fotos dieser Seite von schraeg unten/oben noetig"
+                                         + (f" (gezaehlt: {fz.get('kameras_im_bild')} Kameras im Bild, tan-Blickspanne {fz.get('spanne_tan')})" if fz else ""))
 
 
 def main(argv=None):
@@ -1524,7 +1605,9 @@ def main(argv=None):
               f"{sum(1 for k in erg['kanten'] if k.get('zustand') == 'flach')} flach, {len(erg['unbestimmt'])} unbestimmt; Bauteile "
               + ", ".join(f"{B['typ']} z {B['z0']:.2f}-{B['z1']:.2f} u {B['u0']:.1f}..{B['u1']:.1f} a {B['ausladung']:.2f}" for B in erg["bauteile"])
               + "; Balkenkoepfe " + ", ".join(f"{r['n']} x b {r['b']:.2f} z {r['z0']:.2f}-{r['z1']:.2f}" for r in erg["balkenkoepfe"]), flush=True)
-    ausladung_uebertragen(waende, dmin)
+    unbestimmte_melden(waende, dmin)
+    for fid, W in waende.items():
+        for t in W.get("messluecke", []): print(f"{fid}: {t}", flush=True)
     n_max = max([W["sweep_punkte"] for W in waende.values()] or [0])
     for fid, W in waende.items():                                        # 25.11.2026 (1122zd Ost f02: 1707 Kantenpunkte, 0 Kanten - Wand still ohne Ergebnis): duenne Wand MELDEN
         if W["sweep_punkte"] < SWEEP_ANTEIL * n_max:

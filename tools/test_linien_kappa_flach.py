@@ -11,7 +11,7 @@ Echte Werte aus modelle/schwabentor-1122/audit/linien_auto.json (Kette 1204a, 04
   Ortstein-Pfeiler), gefangen VOR ausladung_entscheiden in linien_bauteile.zonen_beschnitt; hier nur Zahlenbeispiel; f01 z 19,145 0,132 +- 0,015 / 19 echt),
   Band f03 z 6,44 (Sweep 0,088; kappa 0,058 +- 0,012 - obere Grenze 0,082 >= Druckmass, also NICHT 'sicher flach'), kappa mit grosser Streuung
   (f02 z 27,8: 0,468 +- 0,6 aus 6 Fotos) bleibt unbestimmt, zu kleine Blickspanne (f03 z 4,387 Spanne 0,16 -> ok, Spanne 0,05 -> unbestimmt).
-Verwandt: tools/linien_bauteile.py (ausladung_entscheiden, ausladung_uebertragen), tools/test_linien_kappa_uebertragen.py."""
+Verwandt: tools/linien_bauteile.py (ausladung_entscheiden, unbestimmte_melden (frueher ausladung_uebertragen)), tools/test_linien_kappa_uebertragen.py."""
 import os, sys, importlib.util
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 pfad = os.environ.get("LINIEN_PFAD", os.path.join(HIER, "linien_bauteile.py"))
@@ -35,7 +35,7 @@ for name, K in (("#133 Verdachung f00 z 9,39 (TOR30 Lagerfuge)", K133), ("#139 B
 Bq = dict(typ="verdachung", z0=9.623, z1=10.529, u0=1.95, u1=5.965, ausladung=0.165, profil=[[9.623, 0.0], [9.747, 0.122], [10.301, 0.165], [10.529, 0.0]],
           kanten=[dict(z=9.747, aus="kappa (30 Fotos, +-0.036)", kappa=dict(d=0.048, d_wand=0.122, streuung=0.036, fotos=30))])
 waende = {"f01": dict(bauteile=[Bq], unbestimmt=[]), "f00": dict(bauteile=[], unbestimmt=[K for K in (K133,) if K["zustand"] == "unbestimmt"])}
-L.ausladung_uebertragen(waende, DMIN)
+L.unbestimmte_melden(waende, DMIN)
 if waende["f00"]["bauteile"]: fehler.append(f"#133: Profil von f01 trotzdem uebertragen ({waende['f00']['bauteile'][0].get('ausladung_aus')})")
 
 # Gegenproben: echte kappa-Kanten bleiben 'vor', unsichere bleiben 'unbestimmt'

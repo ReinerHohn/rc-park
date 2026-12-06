@@ -1,4 +1,4 @@
-# Werkzeuge: sfm_mapper (67)
+# Werkzeuge: sfm_mapper (68)
 - `tools/ansichten_foto_paare.py` [seg] ansichten_foto_paare.py - FUER JEDES MODELL: Kantenbild des Modells aus den kalibrierten Kameras NEBEN dem Foto, ueber alle Blickrichtungen UND Hoehenwinkel (von oben, eben, von un
 - `tools/bedarf_kamerawahl.py` [-] bedarf_kamerawahl.py - KAMERAWAHL NACH BEDARF JE WAND/ZONE (29.11.2026, Befund Kette 1129b schwabentor-1122). Synonyme: Fotoauswahl, Bildwahl, Kamerawahl, Bedarfsdeckung, Deckel, m
 - `tools/bildsuche_paare.py` [seg] bildsuche_paare.py <bilder-ordner> --aus <paare.txt> [--k 40] [--liste namen.txt] [--pruefen-db <db>]
@@ -11,6 +11,7 @@
 - `tools/iphone_sfm.py` [col] iphone_sfm.py <bilderordner> <arbeitsordner> - COLMAP-SfM (pycolmap, SIFT-GPU, exhaustive, Mapper) fuer die iPhone-Fotos; GPU von Anfang an (Nutzerregel). /media/oem/scan/venv-colm
 - `tools/kamera_abdeckung.py` [-] Kamera-Abdeckung rund um ein Objekt (allgemein, jedes COLMAP-Sparse-Modell).
 - `tools/kamera_ausgleich.py` [seg] kamera_ausgleich.py - BS3d: GEMEINSAMER Kamera-Ausgleich ueber viele Fotos gegen foto_diff (kosten_lr, kleiner = besser). Generisch.
+- `tools/kamera_baender.py` [seg] kamera_baender.py - KAMERAWAHL JE HOEHENBAND fuer Wandbilder/Einzelfoto-Orthos + Zaehlung "Fotos je Hoehenband" (ABW106, 06.12.2026).
 - `tools/kamera_bruecke.py` [seg] kamera_bruecke.py - Bündelkamera (COLMAP-Export im Objektrahmen, z. B. sfm/kam_lot2.json) als Messkamera K-<nr> fuer foto_mass.py / foto_diff.py.
 - `tools/kamera_bruecke_pruefen.py` [col] kamera_bruecke_pruefen.py - TOR je Kamera (generisch, 2026-11-04): Ist die K-Kamera (K-<foto>.json 'kamera') so gut wie das Buendel, aus dem sie stammt?
 - `tools/kamera_export.py` [col] kamera_export.py <sparse_modell> <ausgabe.json> - Kameras eines COLMAP-Modells in eine JSON-Datei (ohne pycolmap im Rechenschritt).

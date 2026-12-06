@@ -1108,6 +1108,9 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
             if not ws: ws = [w for w in (flaeche_w(koerper, W_, u_, z_oben + 0.15) for u_ in us) if w is not None]
             return float(np.median(ws)) if ws else None
         for B in F.get("bauteile", []):
+            if B.get("uebertragen"):          # 06.12.2026 KET104 Nutzerregel: Profil/Mass einer Seite nie auf eine andere - auch nicht aus einer alten linien_auto.json
+                belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut (Profil von Wand {B['uebertragen']}, hier nicht gemessen)",
+                                   quelle="tools/linien_bauteile.py", hinweis="Nutzerregel 06.12.2026: jede Seite nur aus ihren eigenen Fotos")); continue
             u0, u1 = float(B["u0"]), float(B["u1"]); wf = wand_bei([u0 + f * (u1 - u0) for f in (0.2, 0.5, 0.8)], float(B["z0"]), float(B["z1"]))
             if wf is None: belege.append(dict(seite="wand", element=f"{B['typ']} {fid} z {B['z0']:.2f}: NICHT gebaut", quelle="tools/linien_bauteile.py", hinweis="keine Koerperflaeche an der Stelle getroffen")); continue
             # 29.11.2026 (Grundkoerper aus Fotokanten R3, Westwand schwabentor-1122 ~1 Grad gedreht: Gesims mit EINER Sondentiefe parallel zum Fassadenrahmen = am einen
@@ -1225,6 +1228,9 @@ def oeffnungen_aus_wandbild(koerper, datei, ncc_min=0.2, ersatz=None, steg_tiefe
     return koerper, belege
 
 
+NUR_MESSFLAECHE = ("messflaeche_anzug",)
+
+
 def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
     """Korrekturen der Abweichungsschleife (tools/ebenen_schleife.py, audit/schleife_korrekturen.json, 21.11.2026; Methode modelle/METHODE_EBENEN_BAUPLAN.md).
     Jede Korrektur setzt ein Rechteck einer Ebene auf die dort aus Fotokanten gemessene Tiefe: {fassade, o, d, n, u0, u1, z0, z1, w_ist, w_soll, grund}.
@@ -1237,6 +1243,7 @@ def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
     for K in KL:
         if K.get("art") == "wandversatz" and K.get("angenommen") is not False: wv_[K.get("fassade")] = min(wv_.get(K.get("fassade"), 0.0), float(K["w_soll"]))
     for K in KL:
+        if K.get("art") in NUR_MESSFLAECHE: continue                     # 06.12.2026 ABW106: 'messflaeche_anzug' (wandlage_fotokanten) gilt nur fuer die Wandbild-Messflaeche, nie am Koerper
         if K.get("angenommen") is False or (art and K.get("art") != art) or (ohne and K.get("art") == ohne): continue      # art='wandversatz': am GRUNDKOERPER vor dem Relief (1. Fassung trug das Relief mit ab: Modellkanten 208 000 -> 38 000)
         if K.get("art") == "wandversatz" and K.get("im_grundkoerper") and os.environ.get("GRUNDKOERPER_LOD2") != "1":   # 29.11.2026 R3: Wand steht schon im Foto-Grundriss
             belege.append(dict(seite="wand", element=f"Korrektur {K.get('id', '')} {K.get('fassade', '')}: im Grundkoerper aus Fotokanten (kein zweiter Abtrag)",
@@ -2510,6 +2517,15 @@ def oeffnungen_aus_json(koerper, datei, vor=0.8, gewoelbe=0.5, innenwaende=None)
                 # innen_querschnitt). Tiefen ab der Fassadenebene -> ab der gesetzten Wand: -(w + wv_). Ueberlappung 0,01 m nur gegen deckungsgleiche Schnittflaechen.
                 wa_, wb_ = I_["stirn_vorn"] + wv_, I_["dicke"] - I_["stirn_hinten"] + wv_
                 hinten_eigen_ = (x.get("gegen"), fid) in eigen_          # Gegenseite schneidet ihren eigenen (gemessenen) Stirnbogen -> diesen Bogen dort nicht durchziehen
+                G_ = OJ_.get(x.get("gegen")) if hinten_eigen_ else None
+                dg_ = float(-(np.array(G_["o"], float) - np.array(F["o"], float)) @ np.array(F["n"], float)) if isinstance(G_, dict) and "o" in G_ else None
+                if dg_ and dg_ > 0.5 and float(I_["dicke"]) < 0.9 * dg_:
+                    # TOR101 (06.12.2026, Lauf main1206c): innen.dicke aus tiefe_m - 0,6 zurueckgerechnet (Fall a: tiefe_m = Dicke/2 + 0,05) -> 5,29 statt 11,68, Kasten
+                    # endete je Seite 2 m vor der Mitte, der hintere Bogen wird hier nicht geschnitten -> 3-m-Pfropfen im Torweg. Innenkasten reicht wie bei richtiger Dicke
+                    # bis zur Stirn der Gegenseite (Lage beider Fassaden). Alte Dateien heilen so; neue tragen die Gebaeudedicke (durchfahrt_innen_fotos.torweg_dicke).
+                    wb_n_ = dg_ - I_["stirn_hinten"] + wv_
+                    print(f"WARNUNG oeffnungen_aus_json {fid}: innen.dicke {I_['dicke']} < Gebaeudedicke {dg_:.2f} (Gegenseite {x.get('gegen')}) - Innenkasten {wb_:.2f} -> {wb_n_:.2f} m (TOR101)")
+                    wb_ = wb_n_
                 koerper = koerper - W.prisma(QS_, u=x["u"], w0=-wa_ - 0.01, w1=vor) - W.kasten(I_["u_links"], I_["u_rechts"], x.get("unten", 0.0) - 0.5, I_["decke"], -wb_, -wa_)
                 if not hinten_eigen_: koerper = koerper - W.prisma(QS_, u=x["u"], w0=-T_, w1=-wb_ + 0.01)
                 x = dict(x, annahmen=list(x.get("annahmen", [])) + [f"Innen: Kasten u {I_['u_links']:+.2f}..{I_['u_rechts']:+.2f} bis Decke {I_['decke']:.2f}, Bogen nur an den Stirnen "
