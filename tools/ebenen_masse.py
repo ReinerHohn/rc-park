@@ -31,8 +31,14 @@ KONSOLE_B = (0.15, 0.9)  # m: Breite eines Konsolen-Stuecks auf der Konsolenlini
 def konsolenreihe(st, b=KONSOLE_B):
     """01.12.2026 (Lauf 1201a: 'keine Konsolen', punkte_zwischen nicht gemessen): die Konsolenlinie z 10,49 war 4,30 m belegt (7 Stuecke 0,4..1,35 m) und
     zaehlte mit 4,30 >= 0,5 x 8,40 als 'durchgehende' Kastenlinie -> Kastenunterkante 10,49 statt 10,73, Konsolensuche darunter leer. Eine Linie, deren Belegung
-    mehrheitlich aus Stuecken in Konsolenbreite besteht (>= 2 Stuecke), ist eine Reihe von Einzelteilen, keine Kastenkante. st = [[u0, u1], ...]."""
-    L = [s_[1] - s_[0] for s_ in st]; k = [x for x in L if b[0] <= x <= b[1]]
+    mehrheitlich aus Stuecken in Konsolenbreite besteht (>= 2 Stuecke), ist eine Reihe von Einzelteilen, keine Kastenkante. st = [[u0, u1], ...].
+    06.12.2026 TOR96 (Lauf main1206b: Scharfwahl -> dichtere Kanten, zwei Konsolen mit Pfostenfuss zu 1,40/1,25 m verschmolzen, Reihe galt als Kastenkante, 'keine
+    Konsolen'): ein Stueck, das breiter als eine Konsole, aber schmaler als der Mittenabstand der schmalen Stuecke ist, traegt hoechstens EIN Einzelteil (Platzregel
+    wie stuecke_teilen) und zaehlt zur Reihe. Abstand nur aus >= 3 schmalen Stuecken; Kastenkanten (4,85 / 8,40 m) liegen weit darueber. OHNE_KONSOLEN_ABSTAND=1 = alter Weg."""
+    L = [s_[1] - s_[0] for s_ in st]
+    sm = sorted(0.5 * (float(s_[0]) + float(s_[1])) for s_ in st if float(s_[1]) - float(s_[0]) <= b[1])
+    ab = float(np.median(np.diff(sm))) if len(sm) >= 3 and os.environ.get("OHNE_KONSOLEN_ABSTAND") != "1" else 0.0
+    k = [x for x in L if b[0] <= x <= b[1] or b[1] < x < ab]
     return len(k) >= 2 and sum(k) > 0.5 * sum(L)
 from scipy import ndimage as ndi
 from scipy.signal import find_peaks

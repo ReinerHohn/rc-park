@@ -538,7 +538,13 @@ def profile_bilden(kanten, dmin):
         amax = max(x["ausladung"] for x in g); flach = [k for k in kanten if k["zustand"] == "flach" and any(ueberlapp(k, x) for x in g)]
         zlo, zhi = min(x["z"] for x in g), max(x["z"] for x in g); anschl = []
         gl = lambda k: min(k["u1"], max(x["u1"] for x in g)) - max(k["u0"], min(x["u0"] for x in g)) >= 0.7 * min(k["u1"] - k["u0"], max(x["u1"] for x in g) - min(x["u0"] for x in g))
-        unten = [k for k in flach if zlo - PAAR_MAX_M <= k["z"] < zlo and gl(k)]; oben = [k for k in flach if zhi < k["z"] <= zhi + min(PAAR_MAX_M, 2 * amax) and gl(k)]
+        # 06.12.2026 TOR97 (Lauf main1206b f03 z 26,83: Sweep-Median -0,006 aus 63 Fotos, IQR 0,175 knapp ueber 2 x Druckmass, kappa nur 3 Fotos +-0,72 -> 'unbestimmt';
+        # das Gesims verlor seine Unterkante -> 0,17 m statt 0,79 m, die Kante bekam ein fremdes f01-Profil): als UNTERER Wandanschluss genuegt eine Kante, deren
+        # Sweep-Median an der Wand liegt (|Median| < Druckmass) und deren Form >= MIN_FOTOS Fotos belegen - sie steht nicht vor; nur die Streuung verhindert 'flach'.
+        # Die Ausladung kommt weiter nur aus den 'vor'-Kanten; Herleitung als ANNAHME im Bauteil. OHNE_ANSCHLUSS_WANDNAH=1 = alter Weg.
+        wn = [] if os.environ.get("OHNE_ANSCHLUSS_WANDNAH") == "1" else [k for k in kanten if k["zustand"] == "unbestimmt" and abs(float(k.get("w_med", 1.0))) < dmin
+                                                                            and int(k.get("fotos") or 0) >= MIN_FOTOS and any(ueberlapp(k, x) for x in g)]
+        unten = [k for k in flach + wn if zlo - PAAR_MAX_M <= k["z"] < zlo and gl(k)]; oben = [k for k in flach if zhi < k["z"] <= zhi + min(PAAR_MAX_M, 2 * amax) and gl(k)]
         if unten: anschl.append(max(unten, key=lambda k: k["z"]))
         if oben: anschl.append(min(oben, key=lambda k: k["z"]))
         out.append(dict(vor=g, anschluss=anschl))
@@ -549,6 +555,10 @@ def bauteil_aus_profil(P, breite, elemente, dmin):
     """Profil -> Bauteil-Eintrag (typ, u0, u1, z0, z1, profil [[z, a], ...], annahmen)."""
     g = P["vor"]; an = P["anschluss"]; ann = []
     pts = sorted([(x["z"], x["ausladung"]) for x in g] + [(x["z"], 0.0) for x in an])
+    for x in an:
+        if x.get("zustand") == "unbestimmt":                           # 06.12.2026 TOR97 (profile_bilden): Wandanschluss aus Sweep-Median, nicht 'flach'
+            ann.append(f"ANNAHME Wandanschluss z {x['z']:.2f}: Sweep-Median {float(x.get('w_med', 0.0)):+.3f} an der Wand aus {x['fotos']} Fotos, Streuung "
+                       f"(IQR {float(x.get('w_q75', 0.0)) - float(x.get('w_q25', 0.0)):.3f}) zu gross fuer 'flach' - steht nicht vor, Lage aus den Fotokanten")
     u0 = float(np.median([x["u0"] for x in g])); u1 = float(np.median([x["u1"] for x in g]))
     if len(g) == 1 and not an:                                         # nur eine Kante: Hoehe nicht gemessen -> aus der gemessenen Ausladung (45 Grad), ANNAHME
         z, a = pts[0]; pts = [(round(z - a, 3), 0.0), (z, a)]
