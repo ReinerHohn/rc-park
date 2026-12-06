@@ -1156,6 +1156,56 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "SPWketteschwabentormain1206b",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kette-schwabentor-main1206b: SPEICHERDRUCK: freier Swap 0.9 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-06T13:55+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "SPWkuehlunglive",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kuehlung-live: SPEICHERDRUCK: freier Swap 0.9 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-06T13:55+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR96",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1206b: Galerie f00_vb0 'keine Konsolen' (Vorlauf 6 Konsolen), EINGANG punkte_zwischen NICHT GEMESSEN",
+   "erstellt": "2026-12-06T15:10+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR97",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1206b: linie_gesims f03 West u +0.91 z 27.24 Hoehe 0.79 -> 0.17 m",
+   "erstellt": "2026-12-06T15:10+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR98",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1206b: oeffnung_bogen_f00 F1 0.332->0.092, oeffnung_bogen_f01 F1 0.516->0.430",
+   "erstellt": "2026-12-06T15:10+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
