@@ -168,9 +168,18 @@ def ausschluss(fid, F_aud, zone, uhr_marge=0.3):
     for Fo in (F_aud.get("ortsteine") or {}).get("fassaden", []):
         if Fo.get("id") != fid: continue
         for k in Fo.get("kanten", []):
-            try: a_, b_ = sorted((float(k["u_kante"]), float(k["u_kante"]) + float(k.get("richtung", 1)) * float(k.get("lang_m") or 0.0)))
+            # 06.12.2026 (KET101, Kopf f01 u 3,95 z 34,0 auf dem langen Eckquader): Steinbreiten (lang_m, steine[].b) misst ortsteine.py ab der FOTOKANTE der
+            # Steine u_stein, nicht ab u_kante (Wandende aus der Ebene; f01 rechts 0,39 m weiter aussen) - ab u_kante endete die Sperre 0,39 m vor dem Zahnende.
+            # Dazu je Lage das eigene Rechteck (lange Zaehne laenger als der Median lang_m). Test tools/test_ortstein_basis_stein.py
+            try:
+                uk = float(k["u_kante"]); us = float(k.get("u_stein", uk)); r_ = float(k.get("richtung", 1))
+                a_, b_ = sorted((uk, us + r_ * float(k.get("lang_m") or 0.0)))
             except Exception: continue
             R.append((a_, b_, float(k["z0"]), float(k["z1"]), "Ortsteine (ortsteine_auto: Lagerfugen)"))
+            for s in k.get("steine") or []:
+                try: sa, sb = sorted((uk, us + r_ * float(s["b"])))
+                except Exception: continue
+                R.append((sa, sb, float(s["z0"]), float(s["z1"]), "Ortstein-Lage (ortsteine_auto: Steinbreite ab Fotokante)"))
     for q in ((F_aud.get("oeffnungen") or {}).get(fid) or {}).get("oeffnungen", []):
         k = q.get("kasten")
         if k: R.append((k[0], k[1], k[2], k[3] + 0.3, "Tor/Bogen (oeffnungen_auto)"))
