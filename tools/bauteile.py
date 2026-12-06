@@ -1977,6 +1977,33 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
 
 
+UHR_ZEIGER_W_M = 0.10   # B Mitte der Zeigerkapseln vor der gemessenen Wandflaeche (ANNAHME Feld 6 + Gold 7 cm; Finder-Toleranz TOL_M 0,2 m deckt +-0,2 m Tiefe)
+
+
+def uhr_zeiger_kapseln(V, punkt, d_min=None):
+    """ZEITVERAENDERLICHE TEILE einer Uhr als 3D-Kapseln (06.12.2026, Fleck auto12051636#2: Zeigerstellung aus EINEM Foto, die anderen Fotos zeigen andere
+    Uhrzeiten -> der Abweichungsfinder zaehlte die Zeiger als 'zuviel_kante'). Dieselben Masse und Formeln wie zifferblatt_vektor_flaeche (Nabe, Sonne samt
+    Strahlen, Mond, Stundenschaft, Minutenzeiger mit Gegengewicht und Pfeil). punkt(x, y) -> 3D-Punkt im Modellrahmen (x im Ansichtsrahmen, also schon mit
+    V['richtung'] auf u abzubilden, y = Hoehe ueber der Uhrmitte). Rueckgabe Liste dict(a, b, r) fuer elemente.json 'zeitveraenderlich.teile'
+    (Verbraucher: tools/abweichungsfinder.py, maskiert Modellpixel in r + TOL_M wie einen Stoerer). Ohne Zeigermasse -> []."""
+    Zg = (V or {}).get("zeiger") or {}
+    if not Zg or Zg.get("stunde_w") is None or Zg.get("minute_w") is None: return []
+    d_min = 0.8 * 87 / 1000.0 if d_min is None else d_min
+    vec = lambda w, r: np.array([np.sin(np.radians(w)), np.cos(np.radians(w))]) * r
+    bs = max(float(Zg.get("schaft_b") or 0.0), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
+    K = []
+    def kap(p, q, r): K.append(dict(a=[round(float(x_), 4) for x_ in punkt(*p)], b=[round(float(x_), 4) for x_ in punkt(*q)], r=round(float(r), 4)))
+    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))
+    sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg.get("sonne_r") or 0.0), d_min); kap(sonne, sonne, max(rs, float(Zg.get("sonne_r_strahl") or rs)))
+    M_ = Zg.get("mond"); start = np.zeros(2)
+    if M_:
+        c = np.array([float(M_["x"]), float(M_["y"])]); R = max(float(M_["r"]), 2 * d_min); kap(c, c, R); start = c
+    kap(start, sonne, 0.5 * bs)
+    r_m = float(Zg["minute_r"]); pb = float(Zg.get("pfeil_b") or 0.0)
+    kap(vec(mw + 180, float(Zg.get("gegen_r") or 0.0)), vec(mw, r_m), 0.5 * max(bs, pb))
+    return K
+
+
 KREISE_GEBAUT = []   # 06.12.2026 (ABW65): runde Bauteile DIESES Generatorlaufs (Feld 'kreis' der Belege) - Kreis-Guard in hoehen_aus_json auch beim ersten Bau,
                      # wenn elemente.json neben audit/ noch vom Stand ohne 'kreis' stammt (Kurzkette auf eingefrorenem Stand)
 
@@ -2024,8 +2051,16 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
                 gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
                 hw_ = (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
+                # 06.12.2026 (Fleck auto12051636#2) ZEITVERAENDERLICH: Zeigerstellung aus EINEM Foto (zeiger_foto), andere Fotos zeigen andere Uhrzeiten -> Zeiger als
+                # Kapseln in den Beleg; der Abweichungsfinder misst dort nicht (kein Formfehler). Mitte der Kapseln 10 cm vor der Wandflaeche (Feld 6 + Gold 7 cm ANNAHME).
+                sg_ = float((V_ or {}).get("richtung", 1))
+                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, b_ + UHR_ZEIGER_W_M))
+                st_ = ((V_ or {}).get("punkte") or {}).get("stellung_je_foto") or {}
+                zv_ = dict(teile=zv_, art="zeiger", stellung_aus=U.get("zeiger_foto"), stellung_je_foto=st_,
+                           beleg="Zeigerstellung aus EINEM Foto (Uhrzeit dieses Fotos); jedes andere Foto zeigt die Uhrzeit seiner Aufnahme") if zv_ else None
                 # 06.12.2026 (Befund ABW65): Kreisform im Beleg -> Kreis-Guard der Hoehenabbildung (hoehen_angleich.kreise_rund_pruefen, bauteile.hoehen_aus_json)
                 belege.append(dict(seite="wand", **({"gestalt_quelle": gq_, "bauweise": "vektor" if vk_ else "raster"} if gq_ else {}),
+                                   **({"zeitveraenderlich": zv_} if zv_ else {}),
                                    kreis=dict(mitte=[round(float(x_), 4) for x_ in W_.punkt(U["u"], U["z"], b_)], n=[round(float(x_), 6) for x_ in W_.n], r=round(0.5 * da, 4)),
                                    **({"foto_korrektur": list(U.get("foto_korrektur") or [])[-4:]} if U.get("foto_korrektur") else {}),
                                    element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),
