@@ -1075,6 +1075,8 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None,
             if h.get("tiefe_quelle") == "umriss" and kb:                  # 07.12.2026: Lage aus dem Umriss-Ausgleich (Kasten enthielt den Schatten)
                 h["haufen_box"] = h.get("haufen_box") or [round(h[k], 3) for k in ("u0", "u1", "z0", "z1")]
                 h.update(u0=kb[0], u1=kb[1], z0=kb[2], z1=kb[3], u=0.5 * (kb[0] + kb[1]), z=0.5 * (kb[2] + kb[3]), umriss_aus="Umriss-Ausgleich (Raender minus Blick-/Schattenanteil)")
+            for f_ in h.get("fenster_widerlegt") or []:                    # Grund mit der GEBAUTEN Lage (nicht dem Sweep-Haufen vor der Umriss-Lage)
+                f_["grund"] = f"Balkenkopf u {h['u']:.2f} z {h['z0']:.2f}-{h['z1']:.2f} steht vor: " + f_["grund"].split(" steht vor: ", 1)[-1]
             h["haufen_box"] = h.get("haufen_box") or [round(h[k], 3) for k in ("u0", "u1", "z0", "z1")]
         else:
             h["verworfen"] = (f"Haufen im Loch ohne Tiefenmessung (Fenster u {fe[0]['u0']:.2f}..{fe[0]['u1']:.2f} z {fe[0]['z0']:.2f}-{fe[0]['z1']:.2f}) und ohne "

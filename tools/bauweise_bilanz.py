@@ -22,6 +22,9 @@ BAUWEISE je Eintrag aus den VORHANDENEN Herkunftsfeldern, nichts neu gemessen:
 ZAEHLREGEL: REGEL (Kennung) steht in jeder Ausgabe. Hat der Bezug eine andere Regel, wird er GEPAART umgezaehlt (umzaehlen: seine Eintraege, die nach der
   aktuellen Regel kein Bauteil sind, fallen aus x und N) und die Zeile 'BAUWEISE BEZUG UMGEZAEHLT' steht im Log. SCHUMMELSCHUTZ: nur Eintraege, die
   kein_bauteil() belegt (Korrektur-Werkzeug/rolle), duerfen N senken; ein echtes Bauteil, das wegfaellt, senkt x -> ROT wie bisher.
+  HISTORIE der Zaehlregel: r1 (bis 05.12.) jede Zeile 1; r2-korrektur-kein-bauteil (05.12., TOR84) Korrekturen raus; r3-reihe-je-bauteil (07.12.2026,
+  Kurzkette int-1206c 53e377227 '62/72 -> 56/66' obwohl an den Konsolen 3 Loecher + 2 Koepfe zu 5 Koepfen wurden: eine Reihe gleicher Bauteile zaehlt je
+  gebautem Stueck, Feld 'anzahl' bzw. '<n> von <m> gebaut'; test_bauweise_reihe_stueck). Sollwert unveraendert: x sinkt weiter, wenn ein Stueck wegfaellt.
 Die Unterteilung der Nicht-Vektor-Klassen liest den Text der Felder quelle/element (ANNAHME: Herkunftstexte der Bausteine; Quelle sollte kuenftig 'rolle'/'bauweise' setzen).
 VERGLEICH: --vergleich DATEI, sonst Bestand modelle/<obj>/bestand/bauweise_bilanz.json, sonst Vorlauf (audit/bauweise_bilanz.json vor dem Ueberschreiben).
 x kleiner als Bezug oder ungemessene Elemente -> ROT (rc 5), Zeile 'BAUWEISE ROT: x/N < Bezug'. --fortschreiben: Bestand = Maximum (nur volle Laeufe, nie Teilbau/Kurzkette).
@@ -46,7 +49,10 @@ ANBAUEN_QUELLEN = ("fassaden_kette.koerper_flaeche", "fassaden_kette.flaeche_rel
 STEIN_MAX_BERICHT = "tools/turm_vektor.stein_max"
 RASTER_WERKZEUGE = {"putz_wandbild"}                     # gueltige Foto-Messung, aber gebaut als Hoehenbild (Raster) - nur Steinoberflaeche erlaubt
 ROLLEN_VORGANG = {"vorgang", "bericht", "veto", "verworfen", "bezug", "ausgerichtet", "deck", "korrektur"}
-REGEL = "r2-korrektur-kein-bauteil"                       # Zaehlregel-Kennung (r1 = vor TOR84: Hoehenangleich zaehlte als Bauteil)
+REGEL = "r3-reihe-je-bauteil"                             # Zaehlregel-Kennung (r1 = vor TOR84: Hoehenangleich zaehlte als Bauteil; r2 = Reihe zaehlte als 1 Element)
+# r3 (07.12.2026, Kurzkette int-1206c 62/72 -> 56/66): eine Reihe gleicher Bauteile (Balkenkopf-Reihe) zaehlt mit ihrer Zahl GEBAUTER Stuecke (Feld 'anzahl',
+# sonst '<n> von <m> gebaut' im Elementtext) - Zusammenlegen zweier Reihen oder Ersetzen eines widerlegten Lochs durch einen Kopf senkt x nicht mehr.
+STUECK_TEXT = re.compile(r"(\d+) von \d+ gebaut")
 # Werkzeuge/Herkunft, die vorhandene Bauteile nur VERFORMEN (kein eigenes Bauteil) - auch fuer alte elemente.json ohne rolle 'korrektur' (Stand/Bestand):
 KORREKTUR_WERKZEUGE = {"hoehen_angleich"}
 KORREKTUR_QUELLEN = ("tools/hoehen_angleich.py",)
@@ -97,6 +103,19 @@ def klasse(e, stein_max=False):
     return "ungemessen", "UNGEMESSEN: gebaut ohne gueltige gestalt_quelle" + (f" ({grund})" if gq else " (Feld fehlt - Messwerkzeug muss es beim Schreiben setzen)")
 
 
+def stueck(e, name=None):
+    """Zahl gebauter Bauteile eines Eintrags (r3): Feld 'anzahl' (int >= 1), sonst bei Reihen (gestalt_quelle.typ '*_reihe' bzw. Text 'Reihe') '<n> von <m> gebaut'
+    aus dem Text, sonst 1. Nie 0: ein Eintrag zaehlt wie bisher mindestens einmal (Schummelschutz unveraendert)."""
+    a = e.get("anzahl")
+    if isinstance(a, int) and not isinstance(a, bool) and a >= 1: return a
+    t = str(name if name is not None else (e.get("element") or e.get("name") or ""))
+    gq = e.get("gestalt_quelle") if isinstance(e.get("gestalt_quelle"), dict) else {}
+    if str(gq.get("typ") or "").endswith("_reihe") or "Reihe" in t:
+        m = STUECK_TEXT.search(t)
+        if m: return max(int(m.group(1)), 1)
+    return 1
+
+
 def kein_bauteil(e):
     """Belegtes Nicht-Bauteil nach REGEL (gilt fuer Roh-Eintraege {name, quelle, werkzeug} UND fuer gespeicherte Bilanz-Eintraege {name, werkzeug, grund}).
     Nur Korrekturen (Hoehenangleich) und Glaett-Berichte - alles andere bleibt Bauteil (Schummelschutz: N sinkt nie durch ein echtes Bauteil)."""
@@ -115,7 +134,12 @@ def umzaehlen(R):
     if E is None: return x, N, 0, f"Bezug ohne Eintragsliste (Regel {R.get('regel') or 'r1'}) - nicht umzaehlbar"
     raus = [e for e in E if e.get("klasse") not in ("vorgang", OBERFLAECHE) and kein_bauteil(e)]
     xr = sum(1 for e in raus if e.get("klasse") == "vektor_fotomass")
-    return x - xr, (N - len(raus)) if isinstance(N, int) else N, len(raus), f"Regel {R.get('regel') or 'r1'} -> {REGEL}: {len(raus)} Korrektur(en) aus x/N"
+    bleib = [e for e in E if e.get("klasse") not in ("vorgang", OBERFLAECHE) and not kein_bauteil(e)]   # r3: Reihen mit ihrer Stueckzahl (gespeichert ohne 'stueck' -> Text)
+    mehr = sum((e.get("stueck") or stueck(e)) - 1 for e in bleib)
+    mehr_x = sum((e.get("stueck") or stueck(e)) - 1 for e in bleib if e.get("klasse") == "vektor_fotomass")
+    if R.get("elemente") is None: mehr = mehr_x                          # Bestand speichert nur Vektor-Eintraege: N um dieselben Stuecke
+    return x - xr + mehr_x, (N - len(raus) + mehr) if isinstance(N, int) else N, len(raus), \
+        f"Regel {R.get('regel') or 'r1'} -> {REGEL}: {len(raus)} Korrektur(en) aus x/N, Reihen je Stueck +{mehr_x} Vektor"
 
 
 def bilanz(od):
@@ -128,7 +152,7 @@ def bilanz(od):
             if not isinstance(e, dict): continue
             k, g = klasse(e, stein_max=sm)
             gq = e.get("gestalt_quelle") if isinstance(e.get("gestalt_quelle"), dict) else {}
-            E.append(dict(datei="elemente.json", nr=i, seite=e.get("seite"), name=str(e.get("element"))[:120], klasse=k, grund=g, werkzeug=gq.get("werkzeug")))
+            E.append(dict(datei="elemente.json", nr=i, seite=e.get("seite"), name=str(e.get("element"))[:120], klasse=k, grund=g, werkzeug=gq.get("werkzeug"), stueck=stueck(e)))
     kp = os.path.join(od, "audit", "koerper_auto.json")
     if os.path.exists(kp):
         for h in (json.load(open(kp)) or {}).get("haufen") or []:
@@ -137,11 +161,11 @@ def bilanz(od):
             E.append(dict(datei="audit/koerper_auto.json", nr=h.get("id"), seite=None, name=f"{h.get('form')} {h.get('id')}", klasse="vektor_fotomass" if ok else "huelle",
                           grund=g if ok else f"Wolkenhaufen ohne Fotomessung ({g})", werkzeug=(h.get("gestalt_quelle") or {}).get("werkzeug")))
     bt = [e for e in E if e["klasse"] not in ("vorgang", OBERFLAECHE)]
-    kl = {k: sum(1 for e in bt if e["klasse"] == k) for k in KLASSEN}
+    kl = {k: sum(e.get("stueck", 1) for e in bt if e["klasse"] == k) for k in KLASSEN}
     wz = {}
     for e in bt:
-        if e["klasse"] == "vektor_fotomass": wz[e["werkzeug"]] = wz.get(e["werkzeug"], 0) + 1
-    return dict(regel=REGEL, x=kl["vektor_fotomass"], N=len(bt), klassen=kl, werkzeuge=wz, n_oberflaeche=sum(1 for e in E if e["klasse"] == OBERFLAECHE),
+        if e["klasse"] == "vektor_fotomass": wz[e["werkzeug"]] = wz.get(e["werkzeug"], 0) + e.get("stueck", 1)
+    return dict(regel=REGEL, x=kl["vektor_fotomass"], N=sum(e.get("stueck", 1) for e in bt), klassen=kl, werkzeuge=wz, n_oberflaeche=sum(1 for e in E if e["klasse"] == OBERFLAECHE),
                 n_vorgang=sum(1 for e in E if e["klasse"] == "vorgang"), elemente=E)
 
 

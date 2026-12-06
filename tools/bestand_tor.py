@@ -783,7 +783,10 @@ def _main(argv=None):
         V_ = BW.pruefen(op, bestand=os.path.join(os.path.dirname(bp), "bauteile.json"))
     except Exception as ex: V_ = None; print(f"  BAUTEIL-WAECHTER fehlgeschlagen ({type(ex).__name__}: {ex})")
     if V_ is None: print("  BAUTEIL-WAECHTER: kein Bauteil-Bestand (bestand/bauteile.json) - kein Urteil ueber fehlende Bauteile")
-    else: U["bauteil_waechter"] = dict(bestand=V_["bestand"], bestand_zeit=V_.get("bestand_zeit"), passt=len(V_["passt"]), fehlt=len(V_["fehlt"]), neu=len(V_["neu"])); bauteil_luecken(U, B.get("zonen") or {}, V_)
+    else:
+        U["bauteil_waechter"] = dict(bestand=V_["bestand"], bestand_zeit=V_.get("bestand_zeit"), passt=len(V_["passt"]), fehlt=len(V_["fehlt"]), neu=len(V_["neu"]),
+                                     ersetzt=V_.get("ersetzt_zeilen") or []); bauteil_luecken(U, B.get("zonen") or {}, V_)
+        for z_ in V_.get("ersetzt_zeilen") or []: print("BESTAND ERSETZT (widerlegt, kein Rueckschritt): " + z_, flush=True)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
     bericht["kasten_w_versatz"] = KWV                                                # 06.12.2026 TOR98: Kastentiefe je Zone an der Wand des neuen Modells

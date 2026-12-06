@@ -71,7 +71,43 @@ def bauteile_lesen(audit, konv=None):
             if len(L) > n0:
                 L[-1].update(ausladung=b.get("ausladung"), hoehe=round(k[3] - k[2], 3))
                 if b.get("uebertragen"): L[-1]["annahme"] = f"Ausladung uebertragen von {b['uebertragen']}"
+        for r in (F or {}).get("balkenkoepfe") or []:                      # 07.12.2026: gebaute Balkenkoepfe je Kopf (Reihe = u-Liste), Lage + Ausladung
+            try: b_, z0_, z1_ = float(r["b"]), float(r["z0"]), float(r["z1"])
+            except (KeyError, TypeError, ValueError): continue
+            for u_ in r.get("u") or []:
+                n0 = len(L); dazu("balkenkopf", fid, F.get("n"), [round(u_ - b_ / 2, 3), round(u_ + b_ / 2, 3), round(z0_, 3), round(z1_, 3)], "linien_auto.json")
+                if len(L) > n0: L[-1].update(ausladung=r.get("ausladung"))
     return L, ok
+
+
+def widerlegungen_lesen(audit):
+    """07.12.2026 (Kurzkette int-1206c: widerlegte 'Loecher' an den Konsolen als 'fehlt gegenueber Bestand' rot): Widerlegungsbelege dieses Laufs ->
+    [(fassade, kasten-dict, grund)]. Quelle: linien_auto.json fassaden.<fid>.fenster_widerlegt (Loch mit nur ANGENOMMENER Tiefe, an dessen Stelle ein
+    Mehrfoto-belegter Vorsprung gemessen ist - Parallaxe oder Umriss, Grund nennt Messung und Streuung)."""
+    try: J = json.load(open(os.path.join(audit, "linien_auto.json")))
+    except (OSError, ValueError): return []
+    W = []
+    for fid, F in ((J or {}).get("fassaden") or {}).items() if isinstance(J, dict) else []:
+        for f in (F or {}).get("fenster_widerlegt") or []:
+            if all(k in f for k in ("u0", "u1", "z0", "z1")): W.append((fid, f, str(f.get("grund") or "")))
+    return W
+
+
+ERSETZT_ANTEIL = 0.5     # Ueberlappung (Schnitt / kleinere Flaeche), ab der ein neues Bauteil 'an der Stelle' des Bestandsbauteils steht (Auftrag 07.12.2026: >= 50 %)
+
+
+def _ueberlapp(a, b):
+    i = max(0.0, min(a["u1"], b["u1"]) - max(a["u0"], b["u0"])) * max(0.0, min(a["z1"], b["z1"]) - max(a["z0"], b["z0"]))
+    return i / max(min((a["u1"] - a["u0"]) * (a["z1"] - a["z0"]), (b["u1"] - b["u0"]) * (b["z1"] - b["z0"])), 1e-9)
+
+
+def ersetzt_durch(b, neu, widerlegt, iou_min=IOU_MIN):
+    """Fehlendes Bestandsbauteil b ist ERSETZT, wenn (1) ein Widerlegungsbeleg dieses Laufs genau dieses Bauteil trifft (gleiche Fassade, IoU >= iou_min) und
+    (2) an seiner Stelle ein neues Bauteil ANDERER Familie steht (Ueberlappung >= ERSETZT_ANTEIL). -> (neues Bauteil, grund) oder None. Ohne Beleg: None (bleibt ROT)."""
+    bel = max(((iou(b, w), g) for fid, w, g in widerlegt if fid == b.get("fassade")), default=(0.0, ""))
+    if bel[0] < iou_min: return None
+    kand = sorted(((_ueberlapp(b, n), i) for i, n in enumerate(neu) if n.get("fassade") == b.get("fassade") and n.get("familie") != b.get("familie")), reverse=True)
+    return (neu[kand[0][1]], bel[1]) if kand and kand[0][0] >= ERSETZT_ANTEIL else None
 
 
 def verwuerfe_lesen(audit):
@@ -184,7 +220,7 @@ def zeile(b, wort="fehlt gegenueber Bestand"):
             f"{b['u1'] - b['u0']:.2f} x {b['z1'] - b['z0']:.2f} m) {wort}")
 
 
-def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=()):
+def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), widerlegt=()):
     """REINE Logik. best/neu = Listen aus bauteile_lesen. -> dict(fehlt=[...], passt=[(b, n, iou)], neu=[...], rot=[zeilen]).
     quellen_ok: {datei: False} = Liste im neuen Stand nicht lesbar -> deren Bestandsbauteile 'NICHT GEMESSEN' (rot)."""
     gruppen = {}
@@ -199,6 +235,10 @@ def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=()):
             if i in ib or j in jn: continue
             ib.add(i); jn.add(j); passt.append((B[i], N[j], round(v, 3)))
         fehlt += [b for i, b in enumerate(B) if i not in ib]; neu_ += [n for j, n in enumerate(N) if j not in jn]
+    ersetzt = []
+    for b in list(fehlt):                                                  # 07.12.2026: nachweislich widerlegtes Bauteil, an dessen Stelle ein anderes steht = ersetzt, nicht 'fehlt'
+        e_ = ersetzt_durch(b, neu, widerlegt, iou_min)
+        if e_: fehlt.remove(b); ersetzt.append((b, e_[0], e_[1]))
     attr = []
     for b, n, v in passt:                                                  # Linien: Ausladung/Hoehe unter die Haelfte = Rueckschritt (Lage passt, Bauteil verkuemmert)
         for k in ("ausladung", "hoehe"):
@@ -206,7 +246,8 @@ def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=()):
             if isinstance(a_, (int, float)) and isinstance(n_, (int, float)) and a_ > 0 and n_ < HALB * a_:
                 attr.append(zeile(b, f"{k.capitalize()} {a_:.2f} -> {n_:.2f} m (unter die Haelfte) gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "")))
     rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + verwurf_zu(b, verwuerfe)) for b in fehlt] + attr
-    return dict(fehlt=fehlt, passt=passt, neu=neu_, rot=rot)
+    return dict(fehlt=fehlt, passt=passt, neu=neu_, rot=rot, ersetzt=ersetzt,
+                ersetzt_zeilen=[zeile(b, f"ersetzt durch {n['familie']} {n['fassade']} u {(n['u0'] + n['u1']) / 2:+.2f} z {n['z0']:.2f}-{n['z1']:.2f}, Beleg: {g[:200]}") for b, n, g in ersetzt])
 
 
 def bestand_schreiben(pfad, audit, konv, quelle):
@@ -224,7 +265,7 @@ def pruefen(objekt_json, audit=None, bestand=None):
     try: BJ = json.load(open(bp))
     except (OSError, ValueError): return None
     au = audit or os.path.join(od, "audit"); neu, ok = bauteile_lesen(au, konv)
-    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au)); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["hinweise"] = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(au), V["hinweise"]); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
+    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au), widerlegt=widerlegungen_lesen(au)); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["hinweise"] = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(au), V["hinweise"]); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
 
 
 def main(argv=None):
@@ -239,7 +280,8 @@ def main(argv=None):
     try: BJ = json.load(open(bp))
     except (OSError, ValueError):
         print(f"BAUTEIL-WAECHTER: kein Bestand {bp} - kein Urteil"); json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), urteil="kein Bestand", rot=[]), open(aus, "w"), indent=1); return 2
-    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit))
+    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit), widerlegungen_lesen(audit))
+    for z_ in V["ersetzt_zeilen"]: print("BAUTEIL-WAECHTER ERSETZT: " + z_, flush=True)
     V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(audit))))
     hinw = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(audit), hinw)
     for h in hinw: print("BAUTEIL-WAECHTER HINWEIS: " + h, flush=True)
@@ -247,8 +289,8 @@ def main(argv=None):
     for n in V["neu"]: print("  " + zeile(n, "neu (kein Bestandspartner)"))
     for r in V["rot"]: print("BAUTEIL-WAECHTER ROT: " + r, flush=True)
     json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), bestand=bp, bestand_zeit=BJ.get("zeit"), iou_min=a.iou_min, listen=ok, rot=V["rot"],
-                   passt=[dict(bestand=b, neu=n, iou=v) for b, n, v in V["passt"]], neu=V["neu"], fehlt=V["fehlt"]), open(aus, "w"), indent=1, ensure_ascii=False)
-    print(f"BAUTEIL-WAECHTER: {len(V['passt'])} passt, {len(V['fehlt'])} fehlen, {len(V['neu'])} neu -> {aus}")
+                   passt=[dict(bestand=b, neu=n, iou=v) for b, n, v in V["passt"]], neu=V["neu"], fehlt=V["fehlt"], ersetzt=V["ersetzt_zeilen"]), open(aus, "w"), indent=1, ensure_ascii=False)
+    print(f"BAUTEIL-WAECHTER: {len(V['passt'])} passt, {len(V['fehlt'])} fehlen, {len(V['ersetzt'])} ersetzt (widerlegt), {len(V['neu'])} neu -> {aus}")
     return RC_ROT if V["rot"] else 0
 
 
