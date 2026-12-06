@@ -47,15 +47,21 @@ const LAGE = { type: 'object', properties: {
     schwere_je_seite: { type: 'string' }, rauschband: { type: 'string' } }, required: ['lauf', 'anzahl', 'schwere', 'top'] },
   bauweise: { type: 'string' },
   zweige_offen: { type: 'array', items: { type: 'object', properties: { zweig: { type: 'string' }, commits: { type: 'number' }, letzter: { type: 'string' }, inhalt: { type: 'string' } }, required: ['zweig', 'commits', 'inhalt'] } },
+  laufzeit: { type: 'object', properties: {
+    letzter_voller_lauf: { type: 'string' }, gesamt_min: { type: 'number' }, vergleich_vorlauf: { type: 'string' },
+    top_stufen: { type: 'array', items: { type: 'object', properties: { stufe: { type: 'string' }, minuten: { type: 'number' }, gpu_prozent: { type: 'number' }, cpu_kerne: { type: 'number' }, cache: { type: 'string' } }, required: ['stufe', 'minuten'] } },
+    gpu_mittel_prozent: { type: 'number' }, cpu_mittel_kerne: { type: 'number' }, stufen_cache: { type: 'string' }, fliessband_verworfen: { type: 'string' },
+    ram_buchung_gegen_bedarf: { type: 'string' }, wartezeiten: { type: 'string' }, leerlauf_zwischen_laeufen: { type: 'string' }, schnelltest_s: { type: 'number' },
+  }, required: ['letzter_voller_lauf', 'top_stufen'] },
   letzter_plan: { type: 'string' }, luecken: { type: 'array', items: { type: 'string' } },
-}, required: ['kette_laeuft', 'haupt_checkout_sauber', 'befunde', 'befund_zeilen', 'flecken', 'bauweise', 'zweige_offen'] }
+}, required: ['kette_laeuft', 'haupt_checkout_sauber', 'befunde', 'befund_zeilen', 'flecken', 'bauweise', 'zweige_offen', 'laufzeit'] }
 
 const PLAN = { type: 'object', properties: {
   diagnose: { type: 'string' }, plan_datei: { type: 'string' },
   schritte: { type: 'array', items: { type: 'object', properties: {
     id: { type: 'string' }, titel: { type: 'string' }, klasse: { type: 'string', enum: KLASSEN }, begruendung_klasse: { type: 'string' },
     quelle: { type: 'string' }, befunde: { type: 'array', items: { type: 'string' } }, flecken: { type: 'array', items: { type: 'string' } },
-    hebel_schwere: { type: 'number' }, auftrag: { type: 'string' }, skills: { type: 'array', items: { type: 'string' } },
+    hebel_schwere: { type: 'number' }, hebel_minuten: { type: 'number' }, auftrag: { type: 'string' }, skills: { type: 'array', items: { type: 'string' } },
     abnahme: { type: 'string' }, haengt_ab_von: { type: 'array', items: { type: 'string' } }, braucht_nutzer: { type: 'string' }, zweig: { type: 'string' },
   }, required: ['id', 'titel', 'klasse', 'quelle', 'auftrag', 'abnahme', 'zweig'] } },
   nutzer_entscheidungen: { type: 'array', items: { type: 'string' } }, nicht_belegt: { type: 'array', items: { type: 'string' } },
@@ -89,6 +95,7 @@ Miss die LAGE (nicht erinnern, jede Zahl aus einem Befehl):
 5. BAUWEISE: modelle/${OBJ}/audit/bauweise_bilanz.json (x/N, Bezug, ungemessen-Liste) als ein Satz.
 6. Zweige: git fetch -q; python3 -I tools/zweige_inventur.py --kurz; je nicht in origin/main gemergtem Zweig der letzten 7 Tage: Commit-Zahl, Datum, Inhalt aus den Commit-Titeln (git log --format=%s main..<zweig> | head -4).
 7. Letzter Plan: neueste Datei Doku/projekt/pipeline/plan_befunde_*.md (Pfad), sonst leer.
+8. LAUFZEIT (Beschleunigung, Nutzer 06.12.): letzter voller Kettenlauf = juengstes /media/oem/scan/rc-park_daten/job_logs/kette-${OBJ.split('-')[0]}*.log mit mehr als 100 Stufenzeilen ("^\\[HH:MM:SS\\] "). Daraus: Gesamtminuten; python3 -I tools/laufzeit_vergleich.py <vorletzter voller Lauf> <letzter> | head -12 (eine Zusammenfassung nach vergleich_vorlauf); die 12 laengsten Stufen mit Minuten. Je Stufe GPU-Prozent und belegte CPU-Kerne, soweit /media/oem/scan/rc-park_daten/auslastung/<job>.jsonl bzw. python3 -I tools/laufzeit_bericht.py sie liefert (sonst Feld weglassen, nicht raten). Mittel GPU/CPU ueber den Lauf. Stufen-Cache: Zahl der Zeilen "STUFEN-CACHE" mit Treffer gegen "rechnen" und die 3 haeufigsten Gruende. Fliessband: Zeilen "VERWORFEN" mit Grund. Wartezeiten: Zeilen "wartete ... s" und "RAM-Buchung ... warte" summiert. RAM: gebuchte JOB_RAM_MB gegen SPEICHER-SPITZE-Zeile. Leerlauf: Abstand zwischen JOB_ENDE eines Laufs und Start des naechsten bei den letzten 4 Laeufen. Schnelltest: letzte Zeile "SCHNELLTEST: ... s" aus job_logs/schnelltest-*.log.
 luecken = alles, was du nicht lesen konntest (Datei fehlt, Befehl scheitert) - nichts raten.`, { phase: 'Lage', label: 'lage messen', model: 'haiku', effort: 'low', schema: LAGE })
 if (!lage) return { fehler: 'Lage nicht messbar' }
 log(`Lage: ${lage.flecken.anzahl} Flecken, Schwere ${lage.flecken.schwere}, Befunde offen ${lage.befunde.offen} / in Arbeit ${lage.befunde.in_arbeit}, ${lage.zweige_offen.length} Zweige offen, Kette laeuft: ${lage.kette_laeuft}, Haupt-Checkout sauber: ${lage.haupt_checkout_sauber}`)
@@ -103,6 +110,7 @@ Regeln fuer den Plan:
 - Schritte nach Wirkung auf die Flecken-Schwere ordnen; grosse Sammelflecken zu Paketen buendeln (gleiche Ursache/gleiches Bauteil). Jeder Befund und jeder der 22 groessten Flecken steht in genau einem Schritt oder unter "bewusst spaeter" mit Grund.
 - Je Schritt: klasse = mechanisch (Zweige zusammenfuehren, Kopfzeilen, Register, Doku: kleines Modell) | werkzeug (Test/Skript/Schnelltest/Laufzeit ohne Geometrie) | ursache (Ursachensuche in Finder/Kette) | geometrie (Form aus Fotokanten, Bauteil). Im Zweifel die guenstigere Klasse nur, wenn die Aufgabe keine Bildbeurteilung und keine Ursachensuche braucht.
 - quelle = maschinelle Quelle des Schritts (Befund-IDs, Fleck-IDs, Logzeile). auftrag = fertiger Agentenauftrag (Ziel, Dateien, was schon ausgeschlossen ist, Skill beim Namen). abnahme = messbar: Fleck <id> in der gepaarten Messung (gleiche Kameras, abweichungsfinder.py --kameras_wie) verschwunden oder klar kleiner, bzw. Test rot->gruen bei Werkzeugschritten. zweig = neuer Zweigname.
+- BESCHLEUNIGUNG ist Pflichtteil (eigener Abschnitt "Beschleunigung" im Plan): aus lage.laufzeit die Zeitfresser nach verlorenen Minuten je Zyklus ordnen - Stufen mit GPU unter 5 %, Stufen mit wenigen belegten Kernen (serielle Schleife), Cache-Fehlschlaege nach Grund, verworfene Fliessband-Rechnungen, Wartezeiten durch RAM-/GPU-Buchung, Leerlauf zwischen Laeufen, doppelte Arbeit (gleiche Eingabe mehrfach gelesen/gerechnet), Stufen, deren Ergebnis keine Folgestufe und kein Tor liest (grep nach dem Ausgabenamen in tools/), Schnelltest-Dauer. Je Hebel ein Schritt der Klasse werkzeug mit hebel_minuten = heute GEMESSENE Minuten je Lauf, die er hoechstens spart (keine Prognose), Abnahme = Stufenzeit vorher/nachher bei identischer Ausgabe (laufzeit_vergleich.py, Bitgleich-Beleg). Vorher Doku/projekt/betrieb/laufzeit-gpu.md und wissen_suchen "laufzeit <stufe>" lesen: schon Portiertes oder mit Messung als nicht lohnend Belegtes nicht erneut planen. Pruefstufen und Tore werden nie gestrichen, nur verschoben (Fliessband) oder beschleunigt.
 - hebel_schwere = heutige Schwere der betroffenen Flecken (keine Prognose). braucht_nutzer = was nur der Nutzer liefern kann (Fotos, Entscheidung), sonst leer.
 - Schritte, die einander die Dateien streitig machen, ueber haengt_ab_von ordnen. OBERSTE REGEL: Gestalt nur aus Fotokanten; Wolke/LoD2/DOM1 nur Veto/Hoehe/Gegenprobe.
 Schreibe den Plan als Markdown nach ${AUS}/plan_befunde_${HEUTE}.md (mkdir -p; NICHT ins Repo - die Hauptsitzung uebernimmt ihn nach Doku/projekt/pipeline/). Aufbau wie der letzte Plan: Lage, Diagnose, Phasen/Schritte, Was nur der Nutzer kann, Offen/nicht belegt. Keine breiten Tabellen.`,
@@ -113,9 +121,9 @@ log(`Plan: ${plan.schritte.length} Schritte -> ${plan.plan_datei}`)
 phase('Skeptiker')
 const skep = await agent(`${GRUND}
 ${NUR_LESEN}
-Du bist SKEPTIKER des Plans ${plan.plan_datei}. Lage: ${JSON.stringify({ flecken: lage.flecken, befunde: lage.befunde, bauweise: lage.bauweise, kette_laeuft: lage.kette_laeuft })}
-Schritte: ${JSON.stringify(plan.schritte.map(s => ({ id: s.id, titel: s.titel, klasse: s.klasse, quelle: s.quelle, hebel_schwere: s.hebel_schwere, abnahme: s.abnahme, haengt_ab_von: s.haengt_ab_von })))}
-Versuche den Plan zu WIDERLEGEN: (1) Ist ein Schritt schon gescheitert? python3 -I tools/wissen_suchen.py je Schritt, modelle/NICHTS_GEBRACHT.md, Versucht-Zeilen in Doku/projekt. (2) Stimmt die Zuordnung Fleck -> Paket? Sieh dir fuer die 3 groessten Flecken das Detailbild an (/media/oem/scan/rc-park_daten/${OBJ}/abweichungen/kette/bilder/). (3) Ist die Abnahme je Schritt wirklich messbar und ausserhalb des Rauschbands erkennbar? (4) Ist eine Klasse zu guenstig gewaehlt (braucht Bildurteil/Ursachensuche) oder zu teuer? (5) Fehlt ein Befund oder grosser Fleck im Plan?
+Du bist SKEPTIKER des Plans ${plan.plan_datei}. Lage: ${JSON.stringify({ flecken: lage.flecken, befunde: lage.befunde, bauweise: lage.bauweise, kette_laeuft: lage.kette_laeuft, laufzeit: lage.laufzeit })}
+Schritte: ${JSON.stringify(plan.schritte.map(s => ({ id: s.id, titel: s.titel, klasse: s.klasse, quelle: s.quelle, hebel_schwere: s.hebel_schwere, hebel_minuten: s.hebel_minuten, abnahme: s.abnahme, haengt_ab_von: s.haengt_ab_von })))}
+Versuche den Plan zu WIDERLEGEN: (1) Ist ein Schritt schon gescheitert? python3 -I tools/wissen_suchen.py je Schritt, modelle/NICHTS_GEBRACHT.md, Versucht-Zeilen in Doku/projekt. (2) Stimmt die Zuordnung Fleck -> Paket? Sieh dir fuer die 3 groessten Flecken das Detailbild an (/media/oem/scan/rc-park_daten/${OBJ}/abweichungen/kette/bilder/). (3) Ist die Abnahme je Schritt wirklich messbar und ausserhalb des Rauschbands erkennbar? (4) Ist eine Klasse zu guenstig gewaehlt (braucht Bildurteil/Ursachensuche) oder zu teuer? (5) Fehlt ein Befund oder grosser Fleck im Plan? (6) Beschleunigung: sind die hebel_minuten gemessen (Logzeile nennen) oder geschaetzt, ist ein Hebel schon umgesetzt oder widerlegt (Doku/projekt/betrieb/laufzeit-gpu.md), fehlt ein groesserer Zeitfresser aus lage.laufzeit?
 reihenfolge = deine empfohlene Reihenfolge der Schritt-IDs; schritte_streichen = IDs mit Grund im Einwand. Im Zweifel haelt=false.`,
   { phase: 'Skeptiker', label: 'plan pruefen', schema: SKEP })
 if (skep && !skep.haelt) log(`SKEPTIKER: Plan haelt nicht - ${skep.einwaende.slice(0, 3).join(' | ')}`)
