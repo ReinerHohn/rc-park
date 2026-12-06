@@ -1,4 +1,4 @@
-# Werkzeuge: test (481)
+# Werkzeuge: test (482)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -382,6 +382,7 @@
 - `tools/test_strahl_gpu.py` [seg] test_strahl_gpu.py - Laufzeit-Port 05.12.2026 (LZ1: fenster_ortho_fein 'fotos' 77 s Embree auf der CPU, GPU 0 %): tools/strahl_gpu.py (Triton: Kachelliste + Moeller-Trumbore) liefe
 - `tools/test_stufen_cache.py` [-] test_stufen_cache.py - Stufe ueberspringen nur bei gleichen Eingaben + Code-Stand (tools/stufen_cache.py; Kette: draehte, Schalter RCPARK_DRAEHTE_CACHE). Synthetisch (kleines Pytho
 - `tools/test_stufen_graph.py` [-] test_stufen_graph.py - Test von tools/stufen_graph.py (Abhaengigkeiten aus der Datei-Spur; 30.11.2026 nachgetragen, stufen_graph.md nannte ihn schon). Synthetische Spur: a schreibt
+- `tools/test_stufen_inplace.py` [-] test_stufen_inplace.py - In-place-Stufen im Stufen-Cache (tools/stufen_spur_cache.py inplace-Teil; 06.12.2026, Zweig cache-inplace). Stufen, die dieselbe Datei lesen und ueberschre
 - `tools/test_stufen_ort.py` [-] test_stufen_ort.py - Merker tools/stufen_ort.py (welche Stufe wo, Faktor Pod/lokal, Kosten, Urteil). Synthetisch, CPU, < 1 s: E einlesen: laufzeit.json + Messplatz-Ordner (LIESMICH
 - `tools/test_stufen_parallel.py` [-] Test tools/stufen_parallel.py + gesamtkette.lauf (28.11.2026, Parallelgruppen der Kette), < 30 s, ohne GPU, Dummy-Stufen (sleep + Dateien): A Schalter aus -> {} (alter sequentielle
 - `tools/test_stufen_parallel_bedarf.py` [-] test_stufen_parallel_bedarf.py - Befund 29.11.2026 Kette 1129b: Gruppe tor lief mit ANNAHME-Bedarf (4200 MiB VRAM) bei RCPARK_GPU_MB=0 gegen 6985 MiB "frei" -> konvergenz CUDA OutO
