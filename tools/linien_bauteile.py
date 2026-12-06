@@ -573,7 +573,7 @@ def _spannweite(a_, k_):
 
 
 def umriss_im_foto(g, rast, box, q, rand_u=0.8, rand_oben=0.5, rand_unten=1.2):
-    """Dunkler Umriss (< q * Wandhelligkeit) um den Kopf im Einzelortho g: Komponente naechst der Kastenmitte -> (Breite, Hoehe) in m bzw. None
+    """Dunkler Umriss (< q * Wandhelligkeit) um den Kopf im Einzelortho g: Komponente naechst der Kastenmitte -> (Breite, Hoehe, u_lo, u_hi, z_lo, z_hi) in m bzw. None
     (keine Komponente, Rand beruehrt, Foto deckt nicht). Wandhelligkeit = Median ausserhalb des um 0,2 m erweiterten Kastens."""
     from scipy import ndimage as ndi
     import cv2
@@ -596,7 +596,18 @@ def umriss_im_foto(g, rast, box, q, rand_u=0.8, rand_oben=0.5, rand_unten=1.2):
     if best is None or bd * c > 0.3: return None                       # kein dunkler Umriss am Kasten
     a0, a1, b0_, b1_ = best
     if a0 == 0 or b0_ == 0 or a1 == A.shape[0] - 1 or b1_ == A.shape[1] - 1: return None   # Umriss laeuft aus dem Fenster (Schatten/Struktur unbegrenzt)
-    return (b1_ - b0_ + 1) * c, (a1 - a0 + 1) * c
+    return (b1_ - b0_ + 1) * c, (a1 - a0 + 1) * c, ur + (j0 + b0_) * c, ur + (j0 + b1_ + 1) * c, zr - (i0 + a1 + 1) * c, zr - (i0 + a0) * c
+
+
+def schatten_unvollstaendig(m, top, k, dmin):
+    """07.12.2026 (Sued rechts f01, ov_0044: langer HELLGRAUER Schlagschatten ~0,65-0,7 der Wand faellt bei tiefen Schwellen aus der Maske -> 'zwei Plateaus'):
+    Umriss m bei Schwelle q gegen den Umriss top am oberen Bandende. Fehlt m nur auf den Seiten, auf die der Schlagschatten faellt (-k), um >= Druckmass,
+    ist die Schattenflaeche bei q nicht vollstaendig erfasst -> True (Foto bei q nicht im Ausgleich). Fehlt es (auch) auf anderen Seiten: kein Schatteneffekt -> False."""
+    if m is None or top is None or len(m) < 6 or len(top) < 6 or k is None: return False
+    fehl = dict(ulo=m[2] - top[2], uhi=top[3] - m[3], zlo=m[4] - top[4], zhi=top[5] - m[5])
+    seite = dict(ulo=-k[0] < -0.05, uhi=-k[0] > 0.05, zlo=-k[1] < -0.05, zhi=-k[1] > 0.05)
+    gross = [e for e, v in fehl.items() if v >= dmin]
+    return bool(gross) and all(seite[e] for e in gross)
 
 
 def _umriss_fit(Z, c_min=0.01):
@@ -642,12 +653,17 @@ def kopf_umriss(fotos, rast, F, s_, box, sonne, dmin, schwellen=None):
         mass = {q: umriss_im_foto(g, rast, box, q) for q in qs}
         if not any(mass.values()): continue                               # Foto deckt den Kopf nicht
         E = (_spannweite(a[0], None if k is None else k[0]), _spannweite(a[1], None if k is None else k[1]), _spannweite(a[0], None), _spannweite(a[1], None))
+        top = next((mass[q] for q in reversed(qs) if mass[q] is not None), None)
+        unv = [q for q in qs if schatten_unvollstaendig(mass[q], top, k, dmin)]
+        mass = {q: (None if q in unv else m) for q, m in mass.items()}
+        w_ = [0.0, a[0]] + ([] if k is None else [-k[0]]); v_ = [0.0, a[1]] + ([] if k is None else [-k[1]])
+        off = {"mit Schatten": (min(w_), max(w_), min(v_), max(v_)), "ohne Schatten": (min(0.0, a[0]), max(0.0, a[0]), min(0.0, a[1]), max(0.0, a[1]))}
         je.append(dict(foto=nm, a=[round(a[0], 3), round(a[1], 3)], k=None if k is None else [round(k[0], 3), round(k[1], 3)], E=[round(E[0], 3), round(E[1], 3)],
-                       zeit_quelle=so.get("zeit_quelle"), mass={str(q): (None if m is None else [round(m[0], 3), round(m[1], 3)]) for q, m in mass.items()},
-                       **({"aus": grund} if grund else {})))
+                       zeit_quelle=so.get("zeit_quelle"), mass={str(q): (None if m is None else [round(float(x), 3) for x in m[:2]]) for q, m in mass.items()},
+                       **({"schatten_unvollstaendig": unv} if unv else {}), **({"aus": grund} if grund else {})))
         if grund: continue
         key = next((kk for kk in grp if kk[0] == so.get("sitzung") and np.linalg.norm(np.asarray(kk[1]) - C) < STANDPUNKT_M), None) or (so.get("sitzung"), tuple(C))
-        grp.setdefault(key, []).append((mass, E))
+        grp.setdefault(key, []).append((mass, E, off))
     G = list(grp.values())
     if len(G) < 3: return dict(d=None, je_foto=je, grund=f"nur {len(G)} Standpunkte mit bekanntem Licht (< 3)")
     Es = np.array([g_[0][1] for g_ in G]); sp_ = float(max(np.ptp(Es[:, 0]), np.ptp(Es[:, 1])))
@@ -658,7 +674,7 @@ def kopf_umriss(fotos, rast, F, s_, box, sonne, dmin, schwellen=None):
         for mit, (ie, iz) in (("mit Schatten", (0, 1)), ("ohne Schatten", (2, 3))):
             Z = []
             for L_ in G:
-                ms = [m[q] for m, E in L_ if m[q] is not None]
+                ms = [m[q] for m, E, _ in L_ if m[q] is not None]
                 if ms: Z.append((float(np.median([x[0] for x in ms])), float(np.median([x[1] for x in ms])), L_[0][1][ie], L_[0][1][iz]))
             if len(Z) >= 3 and max(np.ptp([z_[2] for z_ in Z]), np.ptp([z_[3] for z_ in Z])) >= UMRISS_E_SPANNE:
                 d_, se, rms, nw = _umriss_fit(Z)
@@ -674,8 +690,16 @@ def kopf_umriss(fotos, rast, F, s_, box, sonne, dmin, schwellen=None):
     if len(p2) >= UMRISS_PLATEAU_N and abs(float(np.median([dq[q][0] for q in p2])) - float(np.median(ds))) >= dmin:
         return dict(d=None, je_foto=je, schwellen=tab, grund=f"zwei Plateaus im Schwellenband uneinig: q {best[0]}-{best[-1]} d {np.median(ds):+.3f} gegen q {p2[0]}-{p2[-1]} "
                                                                f"d {np.median([dq[q][0] for q in p2]):+.3f} (>= Druckmass) - Schwelle entscheidet, kein Wert")
-    return dict(d=round(float(np.median(ds)), 3), streuung=round(max(se, 0.5 * float(np.ptp(ds))), 3), fotos=int(min(dq[q][2] for q in best)),
-                plateau=[best[0], best[-1]], lesart=sorted({dq[q][3] for q in best}), schwellen=tab, je_foto=je, grund="")
+    d_ = float(np.median(ds)); lage = {i: [] for i in range(4)}            # Kopf-Lage aus dem Umriss: Raender minus d * (Blick-/Schattenanteil je Rand)
+    for q in best:
+        for L_ in G:
+            for m, E, off in L_:
+                if m[q] is None or len(m[q]) < 6: continue
+                o_ = off[dq[q][3]]
+                for i, (rand, f_) in enumerate(((m[q][2], o_[0]), (m[q][3], o_[1]), (m[q][4], o_[2]), (m[q][5], o_[3]))): lage[i].append(rand - d_ * f_)
+    kb = [round(float(np.median(lage[i])), 3) for i in range(4)] if all(lage[i] for i in range(4)) else None
+    return dict(d=round(d_, 3), streuung=round(max(se, 0.5 * float(np.ptp(ds))), 3), fotos=int(min(dq[q][2] for q in best)),
+                plateau=[best[0], best[-1]], lesart=sorted({dq[q][3] for q in best}), box=kb, schwellen=tab, je_foto=je, grund="")
 
 
 def umriss_plateau(dq, qs, dmin):
@@ -966,7 +990,7 @@ def loecher_umriss_pruefen(H, R, dmin, messen_umriss):
         box = (float(f["u0"]), float(f["u1"]), float(f["z0"]), float(f["z1"]))
         drin = [h for h in H if f in fenster_im_weg(h, R) and (not h.get("verworfen") or str(h["verworfen"]).startswith("Parallaxe"))]
         U = messen_umriss(box) or dict(d=None, grund="keine Einzelfotos")
-        uk = {k: U.get(k) for k in ("d", "streuung", "fotos", "plateau", "lesart", "grund")}
+        uk = {k: U.get(k) for k in ("d", "streuung", "fotos", "plateau", "lesart", "box", "grund")}
         uk["zeit_je_foto"] = {j["foto"]: (j.get("zeit_quelle") or "") + (f" ({j['aus']})" if j.get("aus") else "") for j in U.get("je_foto") or []}
         if drin:
             for h in drin:
@@ -978,7 +1002,9 @@ def loecher_umriss_pruefen(H, R, dmin, messen_umriss):
                 elif e and e.get("befund"): h["verworfen"] = e["befund"]
             continue
         if umriss_belegt(U, dmin):
-            H.append(dict(u0=box[0], u1=box[1], z0=box[2], z1=box[3], u=0.5 * (box[0] + box[1]), z=0.5 * (box[2] + box[3]), fotos=int(U["fotos"]),
+            kb = U.get("box") or box                                       # 07.12.2026: Lage aus dem Umriss (ohne Schatten/Blickanteil), nicht der Wandbild-Kasten (enthaelt den Schatten)
+            H.append(dict(u0=kb[0], u1=kb[1], z0=kb[2], z1=kb[3], u=0.5 * (kb[0] + kb[1]), z=0.5 * (kb[2] + kb[3]), fotos=int(U["fotos"]), kasten=list(box),
+                          umriss_aus="Umriss-Ausgleich (Raender minus Blick-/Schattenanteil)" if U.get("box") else "Wandbild-Kasten",
                           fotos_gesehen=int(U["fotos"]), punkte=0, w_med=float(U["d"]), aus="Parallaxe", tiefe_quelle="umriss", umriss=uk,
                           parallaxe=dict(d=U["d"], streuung=U["streuung"], fotos=U["fotos"], quelle="umriss", grund="nur Umriss (kein Sweep-Haufen)")))
         else:
@@ -1035,6 +1061,10 @@ def balkenkoepfe(u, z, w, ref, zone, R, zmin, zmax, linien_z, dmin, messen=None,
                 h.update(u0=float(f["u0"]), u1=float(f["u1"]), z0=float(f["z0"]), z1=float(f["z1"]), u=0.5 * (f["u0"] + f["u1"]), z=0.5 * (f["z0"] + f["z1"]),
                          umriss_aus="Wandbild-Zone (fenster_auto, dunkle Stirnflaeche) - Sweep-Haufen nur Lage")
             h["w_sweep"] = h["w_med"]; h["w_med"] = float(p["d"]); h["aus"] = "Parallaxe"; h.setdefault("tiefe_quelle", "parallaxe")   # Tiefe = die Messung, die das Loch widerlegt
+            kb = (h.get("umriss") or {}).get("box")
+            if h.get("tiefe_quelle") == "umriss" and kb:                  # 07.12.2026: Lage aus dem Umriss-Ausgleich (Kasten enthielt den Schatten)
+                h["haufen_box"] = h.get("haufen_box") or [round(h[k], 3) for k in ("u0", "u1", "z0", "z1")]
+                h.update(u0=kb[0], u1=kb[1], z0=kb[2], z1=kb[3], u=0.5 * (kb[0] + kb[1]), z=0.5 * (kb[2] + kb[3]), umriss_aus="Umriss-Ausgleich (Raender minus Blick-/Schattenanteil)")
             h["haufen_box"] = h.get("haufen_box") or [round(h[k], 3) for k in ("u0", "u1", "z0", "z1")]
         else:
             h["verworfen"] = (f"Haufen im Loch ohne Tiefenmessung (Fenster u {fe[0]['u0']:.2f}..{fe[0]['u1']:.2f} z {fe[0]['z0']:.2f}-{fe[0]['z1']:.2f}) und ohne "
@@ -1347,9 +1377,9 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
             s_ = flaeche_s(rel_, rast_k, box[0], box[1], 0.5 * (box[2] + box[3]), vs_)
             U = kopf_umriss(voll, rast_k, F, s_, box, sonne_, dmin)
             print(f"{fid}: Umriss-Messung Kasten u {box[0]:.2f}..{box[1]:.2f} z {box[2]:.2f}-{box[3]:.2f}: " + (f"d {U['d']:+.3f} +- {U['streuung']:.3f} aus {U['fotos']} "
-                  f"Standpunkten, Plateau q {U['plateau']} ({', '.join(U.get('lesart') or [])})" if U.get("d") is not None else f"kein Wert - {U.get('grund')}"), flush=True)
+                  f"Standpunkten, Plateau q {U['plateau']} ({', '.join(U.get('lesart') or [])}), Kopf-Lage {U.get('box')}" if U.get("d") is not None else f"kein Wert - {U.get('grund')}"), flush=True)
             for j in U.get("je_foto") or []:
-                print(f"    {j['foto'][-28:]:28s} a {j['a']} k {j['k']} E {j['E']} {j.get('zeit_quelle') or ''} " + (j.get("aus") or "") + " mass(q 0,45/0,65/0,85) "
+                print(f"    {j['foto'][-28:]:28s} a {j['a']} k {j['k']} E {j['E']} {j.get('zeit_quelle') or ''} " + (j.get("aus") or "") + (f" Schatten unvollstaendig bei q {j['schatten_unvollstaendig']}" if j.get("schatten_unvollstaendig") else "") + " mass(q 0,45/0,65/0,85) "
                       + " ".join(str(j["mass"].get(str(q))) for q in (0.45, 0.65, 0.85)), flush=True)
             return U
     else: messen_umriss = None

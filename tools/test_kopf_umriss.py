@@ -58,11 +58,11 @@ KAMS = [np.array(x) for x in ((6.0, -30.0, 0.0), (2.0, -25.0, -8.0), (11.0, -28.
 SONNEN = [np.array(v) / np.linalg.norm(v) for v in ((0.3, -0.6, 0.7), (-0.5, -0.5, 0.6), (0.1, -0.8, 0.5), (0.6, -0.4, 0.8), (-0.2, -0.7, 0.4))]   # zur Sonne (v_y < 0 = vor der Wand)
 
 
-def szene(d, loch=False, schatten_grau=0.6, kams=KAMS, verlauf=False):
+def szene(d, loch=False, schatten_grau=0.6, kams=KAMS, verlauf=False, grau_je=None):
     fotos = []; sonne = {}
     for i, C in enumerate(kams):
         v = SONNEN[i % len(SONNEN)]; vn = float(v @ np.array([0.0, -1.0, 0.0])); k = np.array([v[0] / vn, v[2] / vn])
-        nm = f"k{i}"; g = ortho(C, d, k=k, loch=loch, schatten_grau=schatten_grau, rng=np.random.default_rng(i), verlauf=verlauf)
+        nm = f"k{i}"; g = ortho(C, d, k=k, loch=loch, schatten_grau=(grau_je or {}).get(i, schatten_grau), rng=np.random.default_rng(i), verlauf=verlauf)
         fotos.append((nm, g, C)); sonne[nm] = dict(v=v, licht="sonne", zeit_quelle="test")
     return fotos, sonne
 
@@ -82,6 +82,17 @@ def main():
     Ui = L.kopf_umriss(fi, rast, Fw, 0.0, BOX, si, dmin)
     pruef(Ui is not None and (Ui.get("d") is None or abs(Ui["d"] - 0.30) <= 0.04),
           f"Halbschatten-Verlauf: kein falscher Wert (Lesart ohne/mit Schatten je Schwelle): {Ui and {k: Ui.get(k) for k in ('d', 'plateau', 'lesart', 'grund')}}")
+    pruef(U is not None and U.get("box") is not None and max(abs(x - y) for x, y in zip(U["box"], BOX)) <= 0.03,
+          f"Kopf-Lage aus dem Umriss (Raender minus Blick-/Schattenanteil) = Fuss an der Wand {BOX}, nicht der Umriss mit Schatten: {U and U.get('box')}")
+    # 07.12.2026 Sued rechts (f01 ov_0044): EIN Foto mit langem HELLGRAUEM Schatten (0,68 der Wand), die anderen dunkel (0,45) -> bei q < 0,68 fehlt dort der Schatten
+    grau = {i: 0.45 for i in range(5)}; ilang = int(np.argmax([np.hypot(*(v[[0, 2]] / -v[1])) for v in SONNEN])); grau[ilang] = 0.68
+    fh, sh = szene(0.30, grau_je=grau)
+    Uh = L.kopf_umriss(fh, rast, Fw, 0.0, BOX, sh, dmin)
+    pruef(Uh.get("d") is not None and abs(Uh["d"] - 0.30) <= 0.04,
+          f"ROT-FALL heller Schatten in einem Foto (k{ilang} 0,68): Schwellen ohne vollstaendige Schattenflaeche zaehlen dort nicht -> 0,30: {Uh.get('d')} {Uh.get('plateau')} {Uh.get('grund')}")
+    pruef(any(j.get("schatten_unvollstaendig") for j in Uh.get("je_foto") or []), f"Log nennt die Schwellen mit unvollstaendigem Schatten: {[(j['foto'], j.get('schatten_unvollstaendig')) for j in Uh.get('je_foto') or []]}")
+    pruef(not L.schatten_unvollstaendig((0.3, 0.5, 1.0, 1.3, 2.0, 2.5), (0.6, 1.0, 0.85, 1.45, 1.75, 2.75), (-0.5, 1.0), dmin),
+          "Gegenprobe: Umriss waechst auf ALLEN Seiten (Nachbarstruktur) -> kein Schatteneffekt, Foto bleibt")
     Q = L.UMRISS_Q; dz = {q: (0.10 if i % 2 else 0.30) for i, q in enumerate(Q)}
     pruef(len(L.umriss_plateau(dz, Q, dmin)) < L.UMRISS_PLATEAU_N, f"Gegenprobe Schwelle instabil (d springt 0,10/0,30 je Schwelle) -> kein Plateau: {L.umriss_plateau(dz, Q, dmin)}")
     fz, sz_ = szene(0.30)
