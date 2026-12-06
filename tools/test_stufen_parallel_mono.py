@@ -25,7 +25,7 @@ try:
     pruef(SP.breite_nach_budget([(3000, 3500)] * 4, 9000, 7000, 2)[0] == 2, "A 2 x (3000 MiB, 3500 MiB VRAM) passen in 9000/7000")
     pruef(SP.breite_nach_budget([(3000, 3500)] * 4, 9000, 6500, 2)[0] < 2, "A VRAM 6500 -> < 2 (sequentiell)")
     pruef(SP.breite_nach_budget([(1000, 0)] * 5, 9000, 0, 3)[0] == 3, "A Breite durch Wunsch begrenzt (3)")
-    pruef((SP.bedarf("mono_w03") or (0, 0))[1] == SP.MONO_GPU_MB and (SP.bedarf("mono_w03") or (0, 0))[0] > 0 and SP.graph_eintrag("mono_w03")["gruppe"] == "mono" and SP.graph_eintrag("mono_messkoerper") is None, "A Bedarf/Graph fuer mono_<wand>, mono_messkoerper nicht")
+    pruef(0 < (SP.bedarf("mono_w03") or (0, 0))[1] <= SP.MONO_GPU_MB and (SP.bedarf("mono_w03") or (0, 0))[0] > 0 and SP.graph_eintrag("mono_w03")["gruppe"] == "mono" and SP.graph_eintrag("mono_messkoerper") is None, "A Bedarf/Graph fuer mono_<wand>, mono_messkoerper nicht")
 
     # B
     PYX = sys.executable
@@ -78,14 +78,14 @@ try:
     try:
         r0 = mono_lauf(os.path.join(wurzel, "c0"), dict(RCPARK_STUFEN_PARALLEL="0"))
         r1 = mono_lauf(os.path.join(wurzel, "c1"), dict(RCPARK_STUFEN_PARALLEL="1", RCPARK_GPU_MB="7000", RCPARK_RAM_MB="9000"))
-        r2 = mono_lauf(os.path.join(wurzel, "c2"), dict(RCPARK_STUFEN_PARALLEL="1", RCPARK_GPU_MB="6500", RCPARK_RAM_MB="9000"))
+        r2 = mono_lauf(os.path.join(wurzel, "c2"), dict(RCPARK_STUFEN_PARALLEL="1", RCPARK_GPU_MB="2500", RCPARK_RAM_MB="9000"))
     finally: GK.lauf = lauf_echt
     pruef(r0[0] == r1[0] == r2[0] and r0[0][2] == ["w03"] and r0[0][0] == ["w00", "w01", "w04"], f"C mono_w/mono_v/mono_u gleich ({r0[0]})")
     pruef(r0[1] == r1[1] == r2[1], "C FK-Eintraege (w['mono']) gleich")
     pruef(r0[2] == r1[2] == r2[2] and "w01_mono.jpg" not in r1[2], "C relief/ bitgleich, Altstand w01_mono.jpg entfernt")
     pruef(r0[3] == r1[3] == r2[3] == ["mono_w00", "mono_w01", "mono_w02", "mono_w04"], f"C Stufenfolge im Bericht gleich ({r1[3]})")
     pruef(r1[5] == 2 and r0[5] == 1 and r1[4] < r0[4] * 0.75, f"C an: 2 gleichzeitig, {r1[4]:.1f} s statt {r0[4]:.1f} s")
-    pruef(r2[5] == 1 and r2[6] and "Budget" in r2[6][0].get("hinweis", ""), "C Buchung 6500 MiB -> sequentiell mit Budget-Notiz")
+    pruef(r2[5] == 1 and r2[6] and "Budget" in r2[6][0].get("hinweis", ""), "C Buchung 2500 MiB (< 2 x gemessener mono-Bedarf, 06.12.: vorher 6500 < 2 x 3500) -> sequentiell mit Budget-Notiz")
 
     # D Stufen-Spur
     if DS.verfuegbar():

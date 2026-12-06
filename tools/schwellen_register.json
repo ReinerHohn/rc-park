@@ -3505,6 +3505,12 @@
    "wert": 0.3,
    "beleg": "05.12. TOR88: Rand ueber/unter dem z-Bereich des Reliefs (Rechenrand, wie Zonenrand)",
    "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/stufen_parallel.py:MONO_AUFSCHLAG": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "ANNAHME 06.12.2026: Sicherheitsaufschlag auf den typischen (Median ueber 23-27 Laeufe, modelle/stufen_bedarf.json vram_typisch_mb) mono-VRAM-Bedarf. Gemessen (ganze Karte, Auslastung 1201c..1206a): mono_w00 783, w01 509, w02 638, w03 563, w05 343, w06 600, w07 556 MiB, ungestoerte Laufspitzen bis ~1000 MiB (Faktor 1,3 ueber Median) - 2,0 deckt 10-s-Probenabstand (Spitzen eher unterschaetzt) und einzelne Fremdlast; die harte Prozessgrenze MONO_GPU_MB 3500 bleibt, Rueckfall bei OOM (parallel_gescheitert) unveraendert",
+   "wirkung": "nur Laufzeit/Parallelplanung der Gruppe mono (Breite nach VRAM-Buchung), keine Gestalt, kein Tor"
   }
  },
  "weitere": [

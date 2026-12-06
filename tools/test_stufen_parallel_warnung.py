@@ -56,7 +56,7 @@ def main():
         pruef(SP.start_pruefung(dict(env, RCPARK_GPU_MB=str(gv), RCPARK_RAM_MB=str(rv))) is None, "5b mit Vorschlagsbuchung -> None")
         pruef(SP.start_pruefung({"RCPARK_GPU_MB": "0"}) is None, "5c Schalter aus -> None")
         pruef(gv <= SP.GPU_GRENZE_MB - SP.VRAM_RESERVE_MB < SP.GPU_GRENZE_MB and rv >= SP.KETTE_RAM_MIN_MB, f"6a Vorschlag buchbar (RAM {rv}, VRAM {gv} < {SP.GPU_GRENZE_MB})")
-        pruef(any(x.startswith("mono") for x in SP.gruppen_ueber_buchung()), "6b mono 2 x 3500 als 'ueber Buchung' gemeldet")
+        pruef(any(x.startswith("tor") for x in SP.gruppen_ueber_buchung()), "6b tor 5055 + 4439 als 'ueber Buchung' gemeldet (mono seit 06.12. mit Prozessbedarf passend)")
     finally:
         shutil.rmtree(d, ignore_errors=True)
     print(f"{F} Fehler"); return 1 if F else 0

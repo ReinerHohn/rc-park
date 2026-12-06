@@ -7,6 +7,11 @@
   N  ohne Buchung (RCPARK_GPU_MB=0) zaehlt NICHT der freie VRAM: VRAM-Budget 0
   O  OOM in einer Parallelgruppe -> 'WARNUNG PARALLEL GESCHEITERT', Bericht parallel_gescheitert=OOM, naechster Aufruf derselben Gruppe sequentiell
   R  echtes Register modelle/stufen_bedarf.json: bestand_tor + konvergenz gemessen, Gruppe tor als 'ueber Buchung' gemeldet
+  F  06.12.2026 FREMDER VERBRAUCHER: Karte 7500 MiB, davon Kette-Prozessbaum 900 -> Stufenbedarf 900 (vram_quelle 'prozess'), nicht 7500; ohne PID-Feld
+     (Altdaten) ehrlich 'karte'
+  P  auslastung_messen.vram_zuordnen: GPU-Prozesse -> Kette (Nachfahre von --eltern) / fremd
+  T  Altdaten: ein Lauf mit Fremdlast (7700) unter drei Laeufen -> vram_typisch_mb = Median 800 (Max bleibt 7700); mono-Bedarf = typisch x MONO_AUFSCHLAG
+     (gedeckelt auf die harte Prozessgrenze MONO_GPU_MB); ohne typisch -> alter Wert MONO_GPU_MB
 Aufruf: python3 -I tools/test_stufen_parallel_bedarf.py
 """
 import os, sys, io, json, contextlib
@@ -67,11 +72,42 @@ def main():
     o = io.StringIO()
     with contextlib.redirect_stdout(o): r2 = SP.ausfuehren(B, "oomtest", oom, log, GK.lauf, GK.notiz, env=env)
     pruef(r2 == {} and "abgeschaltet" in o.getvalue(), "zweiter Aufruf derselben Gruppe -> sequentiell ('abgeschaltet')")
+    print("F fremder Verbraucher / P Zuordnung / T typisch")
+    import auslastung_messen as AM
+    t1 = 2.0e9; b2 = os.path.join(d, "b2.json"); a2 = os.path.join(d, "ausl2"); os.makedirs(a2)
+    json.dump(dict(schritte=[dict(stufe="LAUF_START", ok=True, start=t1), dict(stufe="mono_w00", start=t1 + 10, sekunden=60, rc=0, ok=True)]), open(b2, "w"))
+    with open(os.path.join(a2, "k.jsonl"), "w") as f:
+        for i in range(0, 90, 10): f.write(json.dumps(dict(t=t1 + i, vram_mb=7500 if 10 <= i < 70 else 15, vram_kette_mb=900 if 10 <= i < 70 else 0, vram_fremd_mb=6600 if 10 <= i < 70 else 0, ram_frei_mb=9000)) + "\n")
+    M2 = SP.bedarf_messen(b2, a2).get("mono_w00", {})
+    pruef(M2.get("vram_mb") == 900 and M2.get("vram_quelle") == "prozess", f"Karte 7500 (fremd 6600) -> Stufenbedarf {M2.get('vram_mb')} MiB, Quelle {M2.get('vram_quelle')}")
+    a3 = os.path.join(d, "ausl3"); os.makedirs(a3)
+    with open(os.path.join(a3, "k.jsonl"), "w") as f:
+        for i in range(0, 90, 10): f.write(json.dumps(dict(t=t1 + i, vram_mb=7500 if 10 <= i < 70 else 15, ram_frei_mb=9000)) + "\n")
+    M3 = SP.bedarf_messen(b2, a3).get("mono_w00", {})
+    pruef(M3.get("vram_mb") == 7500 and M3.get("vram_quelle") == "karte", f"Altdaten ohne PID-Feld -> {M3.get('vram_mb')} MiB, ehrlich Quelle '{M3.get('vram_quelle')}'")
+    ap = [(100, 800), (101, 300), (555, 6000)]; par = {100: 50, 101: 100, 50: 10, 555: 1, 10: 1}
+    Z = AM.vram_zuordnen(ap, 10, par.get) if hasattr(AM, "vram_zuordnen") else {}
+    pruef(Z.get("vram_kette_mb") == 1100 and Z.get("vram_fremd_mb") == 6000, f"PID-Zuordnung: Kette {Z.get('vram_kette_mb')} (Nachfahren von 10), fremd {Z.get('vram_fremd_mb')}")
+    pruef(hasattr(AM, "vram_zuordnen") and AM.vram_zuordnen([], 10, par.get).get("vram_kette_mb") == 0 and AM.vram_zuordnen(None, 10, par.get).get("vram_kette_mb") is None,
+          "keine GPU-Prozesse -> 0, nvidia-smi nicht lesbar -> None (nie raten)")
+    b4 = os.path.join(d, "b4.json"); a4 = os.path.join(d, "ausl4"); os.makedirs(a4); sp, ps = [], []
+    for k, v in enumerate((800, 800, 7700)):
+        t = 3.0e9 + k * 1000; sp += [dict(stufe="LAUF_START", ok=True, start=t), dict(stufe="mono_w00", start=t + 10, sekunden=60, rc=0, ok=True)]
+        ps += [dict(t=t + i, vram_mb=v if 10 <= i < 70 else 15, ram_frei_mb=9000) for i in range(0, 90, 10)]
+    json.dump(dict(schritte=sp), open(b4, "w")); open(os.path.join(a4, "k.jsonl"), "w").write("".join(json.dumps(p) + "\n" for p in ps))
+    M4 = SP.bedarf_messen(b4, a4).get("mono_w00", {})
+    pruef(M4.get("vram_mb") == 7700 and M4.get("vram_typisch_mb") == 800, f"3 Laeufe 800/800/7700: Max {M4.get('vram_mb')} (alt), typisch {M4.get('vram_typisch_mb')} (Median)")
+    ry = os.path.join(d, "r4.json"); json.dump(dict(stufen=dict(mono_w00=dict(ram_mb=2500, vram_mb=7700, vram_typisch_mb=800))), open(ry, "w"))
+    bm = (SP.bedarf("mono_w00", env=dict(env, RCPARK_STUFEN_BEDARF=ry)) or (0, 0))[1]
+    pruef(bm == min(SP.MONO_GPU_MB, int(800 * SP.MONO_AUFSCHLAG + 0.999)) and bm < SP.MONO_GPU_MB, f"mono-Bedarf aus typisch 800 x {SP.MONO_AUFSCHLAG} = {bm} MiB (Grenze {SP.MONO_GPU_MB})")
+    json.dump(dict(stufen=dict(mono_w00=dict(ram_mb=2500, vram_mb=7700))), open(ry, "w"))
+    pruef((SP.bedarf("mono_w00", env=dict(env, RCPARK_STUFEN_BEDARF=ry)) or (0, 0))[1] == SP.MONO_GPU_MB, "ohne typisch (Altregister) -> alter Wert MONO_GPU_MB (nie schaetzen)")
     print("R echtes Register")
     R = SP.bedarf_register({}) if hasattr(SP, "bedarf_register") else {}
     pruef(R.get("bestand_tor", {}).get("vram_mb", 0) >= 4400 and R.get("konvergenz", {}).get("vram_mb", 0) >= 4400, "modelle/stufen_bedarf.json: bestand_tor/konvergenz gemessen >= 4400 MiB")
     ub = SP.gruppen_ueber_buchung() if R else []
     pruef(any(x.startswith("tor:") for x in ub), f"Gruppe tor gemeldet: {[x for x in ub if x.startswith('tor')]}")
+    pruef(not any(x.startswith("mono:") for x in ub), f"Gruppe mono mit gemessenem Prozessbedarf NICHT mehr ueber Buchung: {[x for x in ub if x.startswith('mono')]}")
     print(f"test_stufen_parallel_bedarf: {'OK' if F == 0 else str(F) + ' FEHLER'}")
     return 1 if F else 0
 
