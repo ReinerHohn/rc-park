@@ -16,15 +16,20 @@ def lauf(name, befunde, rest, stl="s1", ver="v1"):
     d = os.path.join(tmp, "aus", name); os.makedirs(d, exist_ok=True)
     json.dump(dict(finder_version=ver, stl_sha1=stl, fotos_gemessen=len(rest), befunde=befunde, rest_je_foto={k: dict(rest_m=v) for k, v in rest.items()}),
               open(os.path.join(d, "abweichungen.json"), "w"))
-b = lambda art, s: dict(art=art, schwere=s)
+b = lambda art, s: dict(art=art, schwere=s, mitte=[0, 0, 0])
 lauf("A", [b("fehlt_kante", 2.0), b("versetzt", 1.0)], {"a": 0.3, "b": 0.4, "c": 0.5})
 lauf("W", [b("fehlt_kante", 2.0), b("versetzt", 1.0)], {"a": 0.3, "b": 0.4, "c": 0.5})
 lauf("D1", [b("fehlt_kante", 1.5), b("versetzt", 1.0), b("zuviel_kante", 0.2)], {"a": 0.3, "b": 0.42})                 # Foto c weg, b anders
-lauf("T1", [b("fehlt_kante", 2.6), b("versetzt", 0.7), b("ungeprueft", 0.0)], {"a": 0.3, "b": 0.4, "c": 0.5, "x": 9.0})  # x nicht in A: zaehlt nicht
+lauf("T1", [b("fehlt_kante", 2.6), b("versetzt", 0.7), dict(b("ungeprueft", 0.0), element="tuer")], {"a": 0.3, "b": 0.4, "c": 0.5, "x": 9.0})  # x nicht in A: zaehlt nicht
 j = os.path.join(tmp, "band.json"); rc = AR.auswerten(os.path.join(tmp, "aus"), j); B = json.load(open(j))["band"]
 pruef(rc == 0 and abs(B["summe_schwere"] - 0.3) < 1e-9, f"Band Summe = max |Delta| ueber Paare ({B['summe_schwere']}; A 3.0, D1 2.7, T1 3.3)")
+pruef(abs(B["summe_bewertet"] - 2.9) < 1e-9, f"Bewertetes Band kalibriert die Abdeckungsstrafe ({B['summe_bewertet']})")
 pruef(abs(B["je_art"]["fehlt_kante"] - 0.6) < 1e-9 and abs(B["je_art"]["zuviel_kante"] - 0.2) < 1e-9 and B["n_flecken"] == 1, f"Band je Art und Fleckzahl ({B['je_art']}, {B['n_flecken']})")
 pruef(abs(B["rest_mittel_m"] - 0.01) < 1e-6 and abs(B["rest_foto_m"] - 0.02) < 1e-6, f"Restwert nur gepaart auf gemeinsamen Fotos ({B['rest_mittel_m']}, {B['rest_foto_m']})")
+bo = dict(summe_schwere=3.0, summe_bewertet=3.0, n_flecken=2, finder_version="v1")
+bn = dict(bo, summe_bewertet=4.0)
+U = AR.AB.urteil(bo, bn, band=B)
+pruef(U["urteil"] == "gleich", "Bilanz verwendet das bewertete Band fuer bewertete Schwere")
 lauf("X", [], {"a": 0.3}, stl="s2")
 try: AR.auswerten(os.path.join(tmp, "aus"), j); pruef(False, "anderes STL in der Nullkontrolle muss laut scheitern")
 except ValueError: pruef(True, "anderes STL / anderer Finder in der Nullkontrolle -> laut ungueltig")

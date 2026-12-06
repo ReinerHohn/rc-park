@@ -103,6 +103,8 @@ def rauschband(pfad=None, version=None):
         R = json.load(open(pfad or RAUSCHEN))
         if version is not None and R.get("finder_version") != version:
             return None, f"Rauschband fuer Finder {R.get('finder_version')} passt nicht zu {version}"
+        if version is not None and R["band"].get("summe_bewertet") is None:
+            return None, "kein Rauschband fuer die bewertete Schwere (inklusive Abdeckungsstrafe)"
         return R["band"], f"Rauschband {R.get('datum')}, Finder {R.get('finder_version')}"
     except (OSError, ValueError, KeyError):
         if version is not None:
@@ -168,7 +170,7 @@ def urteil(b0, b1, satz=None, band=None):
                     f"nachmessen: abweichungsfinder.py --kameras_wie <vorlauf abweichungen.json> --stl <vorlauf-STL>, dann fortschreiben --vorlauf_json)")
     hinweis = "Rauschband uebergeben"
     if band is None: band, hinweis = rauschband()
-    bs, br = float(band.get("summe_schwere") or 0), float(band.get("rest_mittel_m") or 0)
+    bs, br = float(band.get("summe_bewertet", band.get("summe_schwere")) or 0), float(band.get("rest_mittel_m") or 0)
     s0, s1 = b0.get("summe_bewertet", b0["summe_schwere"]), b1.get("summe_bewertet", b1["summe_schwere"])
     us = _stufe(s1 - s0, bs)
     t = f"Schwere bewertet {s0:.2f} -> {s1:.2f} ({s1 - s0:+.2f}, Band +-{bs:.2f}: {us}), Flecken {b0['n_flecken']} -> {b1['n_flecken']}"
