@@ -3901,6 +3901,12 @@
    "wert": 2,
    "beleg": "06.12. BL15 echte Messung (main1206a, 50 Fotos): Scheingruppen mit 1 Punkt je Ausgangsfoto (Strassenbahn/Video-Untertitel/Quaderfugen, Bilder /media/oem/rcdaten/tmp/finder_kantentiefe_mess/F_kt2_Lneu/kt_bilder/kt005,kt013); echte Gruppen 20-29 Punkte. Ausgangsfoto belegt erst ab 2 Punkten",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/platz_pruefen.py:HART_GB": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Nutzervorgabe 06.12.2026: mindestens 3 GB frei, Root ab 5 GB freiraeumen.",
+   "wirkung": "Start eines Rechenjobs bei Platzmangel sperren"
   }
  },
  "weitere": [

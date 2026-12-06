@@ -5,7 +5,7 @@
 # und fand dort nur unter rc-park_null Kandidaten ("kein kalter Kandidat" bei 6 GB).
 #
 # Alle 60 s:
-#  ROOT  (/): unter WAECHTER_ROOT_MIN_GB (Standard 10) kalte Agenten-Sitzungsprotokolle (~/.claude/projects/-media-oem-scan-*, 120 min unveraendert)
+#  ROOT  (/): unter WAECHTER_ROOT_MIN_GB (Standard 5) kalte Agenten-Sitzungsprotokolle (~/.claude/projects/-media-oem-scan-*, 120 min unveraendert)
 #        und alte /tmp/tmp*-Ordner (eigene, 6 h unveraendert) auf die Datenplatte verschieben (mv, nichts loeschen).
 #  DATEN (/media/oem/scan): unter WAECHTER_MIN_GB (Standard 14) den groessten KALTEN Ordner (kein Symlink, 60 min nichts geaendert,
 #        kein Git-Worktree darin, nicht geschuetzt) aus rc-park_null/*, rc-park_tmp/*, rc-park_daten/*/*, rc-park_kreis/*/2026*
@@ -13,16 +13,18 @@
 #        (WAECHTER_ZIELE, Standard "/media/oem/rcdaten /media/oem/Volume" (18.11.: 2-TB-SSD statt Stick/Toshiba); AUSLAGERN_MOUNT setzt nur noch das bevorzugte Ziel).
 #        Wiederholen bis MIN + 2 GB erreicht oder kein Kandidat mehr.
 # Kein Ziel/kein Kandidat -> laut melden (Log), nichts loeschen.
-MIN=${WAECHTER_MIN_GB:-17}; RMIN=${WAECHTER_ROOT_MIN_GB:-17}; S=/media/oem/scan   # Nutzer 21.11.2026: Mindestplatz 15 GB, Waechter 2 GB darueber
+MIN=${WAECHTER_MIN_GB:-17}; RMIN=${WAECHTER_ROOT_MIN_GB:-5}; RMIN_MB=$(awk -v g="$RMIN" 'BEGIN { printf "%d", g * 1000 }'); S=/media/oem/scan   # Root-Aufraeumen ab 5 GB; harter Root-Abbruch bei 3 GB
 ZIELE=${WAECHTER_ZIELE:-"${AUSLAGERN_MOUNT:-} /media/oem/rcdaten /media/oem/Volume"}
 GESCHUETZT="wettbewerb_kh gschleife_bog diffpar kreislauf limap _git_objekte belegt patches viewer abend"
 cd "$(dirname "$0")/.."
 frei_gb() { df -BG --output=avail "$1" 2>/dev/null | tail -1 | tr -dc 0-9; }
+frei_mb() { df -B1MB --output=avail "$1" 2>/dev/null | tail -1 | tr -dc 0-9; }
 kalt() { [ -z "$(find "$1" -mmin -"$2" -print -quit 2>/dev/null)" ]; }
 bestes_ziel() { local b="" bf=0 m f; for m in $ZIELE; do mountpoint -q "$m" || continue; f=$(frei_gb "$m"); [ "${f:-0}" -gt 20 ] && [ "$f" -gt "$bf" ] && { bf=$f; b=$m; }; done; echo "$b"; }
 
 root_schritt() {
-  local fr=$(frei_gb /); [ "$fr" -ge "$RMIN" ] && return
+  mountpoint -q "$S" || { echo "$(date +%T) ROOT-Aufraeumen uebersprungen: $S ist nicht eingehangen"; return; }
+  local fr=$(frei_mb /); [ "$fr" -ge "$RMIN_MB" ] && return
   local Z=$S/rc-park_tmp/root_auslagerung/$(date +%Y%m%d); mkdir -p "$Z"; local n=0 d
   for d in "$HOME"/.claude/projects/-media-oem-scan-*; do [ -d "$d" ] && [ ! -L "$d" ] || continue; kalt "$d" 120 || continue; mv -- "$d" "$Z/" && n=$((n+1)); done
   while IFS= read -r -d '' d; do mv -- "$d" "$Z/" && n=$((n+1)); done < <(find /tmp -maxdepth 1 -user "$(id -u)" -name 'tmp*' -mmin +360 -print0 2>/dev/null)
@@ -36,10 +38,11 @@ root_schritt() {
     local akt=$(readlink -f "$(command -v claude)" 2>/dev/null); mkdir -p "$X/claude_versionen"
     for d in "$HOME"/.local/share/claude/versions/*; do [ -e "$d" ] && [ "$(readlink -f "$d")" != "$akt" ] && mv -- "$d" "$X/claude_versionen/" && n=$((n+1)); done
     [ -d "$HOME/.cache/mozilla" ] && mkdir -p "$X/mozilla_cache_$(date +%Y%m%d%H%M)" && mv -- "$HOME/.cache/mozilla" "$X/mozilla_cache_$(date +%Y%m%d%H%M)/" && n=$((n+1)); fi
-  echo "$(date +%T) ROOT ${fr}G < ${RMIN}G -> $n kalte Ordner nach $Z verschoben, jetzt $(frei_gb /)G"
+  echo "$(date +%T) ROOT ${fr}M < ${RMIN}G -> $n kalte Ordner nach $Z verschoben, jetzt $(frei_mb /)M"
 }
 
 daten_schritt() {
+  mountpoint -q "$S" || { echo "$(date +%T) DATEN-Aufraeumen uebersprungen: $S ist nicht eingehangen"; return 1; }
   local fr=$(frei_gb $S); [ "$fr" -ge "$MIN" ] && return
   local M=$(bestes_ziel); [ -z "$M" ] && { echo "$(date +%T) DATEN ${fr}G < ${MIN}G, aber kein Auslagerungsziel mit > 20 GB eingehaengt ($ZIELE)"; return; }
   local best="" bs=0 d n s
