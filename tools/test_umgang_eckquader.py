@@ -53,6 +53,16 @@ with tempfile.TemporaryDirectory() as T:
     if probe(3.5, 1.0, 35.8): fehler.append("kein Ruecksprung hinter den Pfosten")
     if not probe(3.98, 3.85, 35.8): fehler.append("Eckpfosten fehlt")
     if not probe(3.5, 1.0, 34.0): fehler.append("Wand unter dem Umgang fehlt")
+    # (2b) Paket A 06.12.2026: turm_massliste.umgang_oben (Wandkopf = Untersicht der Traufe 36,93) -> Laufgang offen bis dorthin, nicht nur bis z1 36,6
+    #      (rote Probe alter Weg: bei z 36,62 stand hinter den Pfosten volle Wand = Wandband unter der Traufe)
+    A_ = os.path.join(T, "obj", "audit"); os.makedirs(A_); f2 = os.path.join(A_, "umgang_auto.json")
+    json.dump(dict(gefunden=True, z0=35.0, z1=36.6, pfosten_je_seite=4, ecken=E, fotos_gut=3, waende=[]), open(f2, "w"))
+    json.dump(dict(gueltig=True, umgang_oben=dict(z=36.93, z1_foto=36.6)), open(os.path.join(A_, "turm_massliste.json"), "w"))
+    k2, b2 = B.umgang_aus_json(turm, f2)
+    probe2 = lambda x, y, z: (k2 ^ M.cube((0.04, 0.04, 0.04)).translate((x - 0.02, y - 0.02, z - 0.02))).volume() > 1e-6
+    if probe2(3.5, 1.0, 36.62): fehler.append("umgang_oben: Wand hinter den Pfosten bei z 36,62 (Laufgang endet an der Zeilenkante statt unter der Traufe)")
+    if not probe2(3.98, 3.85, 36.62) or not b2 or abs(b2[0].get("umgang_z1", 0) - 36.93) > 1e-6: fehler.append(f"umgang_oben: Pfosten/Beleg z1 falsch ({b2[0].get('umgang_z1') if b2 else None})")
+    if abs(b1[0].get("umgang_z1", 0) - 36.6) > 1e-6: fehler.append("ohne turm_massliste z1 veraendert")
 
 # --- (3) Eckquader: Wand 5 m breit, Putz 0, Steine (Bosse 0,05) am Anfang verzahnt 0,6 / 1,2 m breit in 0,5-m-Lagen ueber z 20..30; Wandmitte Putz
 px = 0.05; h = int(16 / px); w = int(5 / px); rel = np.zeros((h, w), np.float32); z0 = 16.0

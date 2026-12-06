@@ -149,7 +149,18 @@ def massliste(objekt_json, ebenen_json):
                                     text="Punktedach ueber dem Laser (Median %s m, MAD %s) - rot, Ursache klaeren (offener Rahmen-/Massstabsbefund R2); formt nicht um" % (la.get("median_m"), la.get("mad_m"))))
         zt = min(float(e["P"][2]) for e in ec)
         z1 = UG.get("z1_foto") if UG.get("gefunden") else None
-        if z1 is not None and z1 < zt:
+        s_ = _druck_min(); zu = round(zt - s_, 3)                     # Untersicht der Traufe an der tiefsten Traufecke (Stirn = ANNAHME Druckmass, s. stirn_m)
+        if z1 is not None and zu - float(z1) > s_:
+            # Paket A 06.12.2026 (Abweichungsfinder Flecken 1/6 Ost, ABW69 "dicker Traufkasten"): Wandkopf = Umgang-Zeilenkante 36,91 lag 0,84 m unter der
+            # Traufunterkante 37,75; dach_teile spannte die Huelle Wandkopf -> Stirn = schraeger Keil 1 m tief / 0,9 m hoch, den KEIN Foto zeigt
+            # (tools/traufband_kanten.py Ost, 53 Kameras: Umgang-Unterkante 36,01, Schwelle 36,29, Traufkante 37,71 - zwischen 36,35 und 37,6 keine Kante an der Wand;
+            # Fotos od_04/od_15: Oeffnung des Laufgangs bis unter die Traufe; Hand V3: Luecke 0,06 m). Die Zeilenkante z1 ist dort Kopfband-/Riegellinie, kein Raehm.
+            # -> Wandkopf = Untersicht; der offene Umgang reicht bis dorthin (umgang_oben liest bauteile.umgang_aus_json). Luecke <= Stirn: wie bisher z1.
+            out["wandkopf"] = dict(z=zu, quelle=f"Untersicht der Traufe (Traufecken minus Stirn): Umgang-Zeilenkante z1_foto {float(z1):.2f} liegt {zu - float(z1):.2f} m darunter "
+                                                 "(> Stirn) - kein Foto misst dazwischen eine Untersicht, der offene Umgang reicht bis unter die Traufe", gestalt_quelle=gq_d)
+            out["umgang_oben"] = dict(z=zu, z1_foto=float(z1), luecke_m=round(zu - float(z1), 3),
+                                      grund="offener Umgang bis unter die Traufe (Traufe sitzt auf dem Raehm); z1_foto = Zeilenkante darunter (Kopfband/Riegel)")
+        elif z1 is not None and z1 < zt:
             fu = sum(1 for w in UG.get("waende", []) for _ in (w.get("fotos") or [])) or int(UG.get("fotos_gut") or 0)
             out["wandkopf"] = dict(z=float(z1), quelle="umgang_aus_fotos z1_foto (Raehm-Oberkante des Umgangs)", gestalt_quelle=GQ.messung("umgang_aus_fotos", n_fotos=int(UG.get("fotos_gut") or fu), z1=z1))
         else:
@@ -241,6 +252,8 @@ def dach_teile(T):
     und Wandkopf-Umriss (Untersicht schraeg vom Wandkopf zur Stirn, wie traufe_aus_fotos ohne gemessene Untersicht)."""
     from manifold3d import Manifold as M
     D = T["dach"]; RG = [np.asarray(r, float) for r in D["ringe"]]; s = float(T["stirn_m"]["wert"]); zw = float(T["wandkopf"]["z"])
+    # Paket A 06.12.2026: massliste setzt den Wandkopf auf die Untersicht, wenn die Umgang-Zeilenkante > 1 Stirn darunter liegt -> die Huelle ist eine Platte
+    # (Untersicht ~waagerecht), kein Keil Wandkopf -> Stirn. Hier kein eigener Eingriff (Wandprisma und Kasten muessen denselben Wandkopf haben, sonst 2 Koerper).
     kopf = [[x, y, zw] for x, y in T["ecken"]]
     unten = [[p[0], p[1], p[2] - s] for p in RG[0]]
     teile = [M.hull_points(RG[0].tolist() + unten + kopf)]

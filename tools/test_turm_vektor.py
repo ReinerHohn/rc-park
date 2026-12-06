@@ -6,6 +6,9 @@
   D Bau: dach_bauen.gebaeude_aus_lod2 delegiert und ruft den LoD2-Weg NICHT auf (_gebaeude_aus_lod2 wirft); Wandprisma = 1 Koerper, Volumen = Flaeche x Wandkopf;
     jede Wand-Beleg-Zeile hat gueltige gestalt_quelle (Quellen-Waechter gruen); Dach: Turm + Traufkasten + Ringe = 1 wasserdichter Koerper, Traufe ueber der Wand.
   E RCPARK_TURM_ALT=1 -> aktiv() None (Vergleichsschalter).
+  H Paket A 06.12.2026 (Abweichungsfinder Flecken 1/6 Ost, ABW69 "dicker Traufkasten"): Umgang-Zeilenkante z1 0,93 m unter der Traufunterkante (Schwabentor 36,91 gegen
+    37,75) -> KEIN schraeger Keil Wandkopf->Stirn mehr: Wandkopf = Untersicht (Traufecken - Stirn), umgang_oben traegt sie fuer bauteile.umgang_aus_json, Traufkasten an der
+    halben Ausladung hoechstens Stirn + 1 cm dick (ROT-Probe alter Weg: Keil ~0,5 m). Luecke <= Stirn -> Wandkopf bleibt z1 (kein Eingriff).
 rc 0 = alle bestanden."""
 import os, sys, json, tempfile
 import numpy as np
@@ -48,7 +51,9 @@ def main():
         P = np.array(T.get("ecken") or [[0, 0]]); soll = np.array([[-5, 0], [5, 0], [5, 12], [-5, 12]], float)
         d_ = max(min(np.linalg.norm(P - q, axis=1)) for q in soll) if len(P) == 4 else 99
         pruef(d_ < 1e-3, f"A Ecken = Ebenenschnitt (max. Abweichung {d_:.4f} m)")
-        pruef(abs(T["wandkopf"]["z"] - 30.0) < 1e-9, f"A Wandkopf = Umgang z1 ({T['wandkopf']['z']})")
+        pruef(abs(T["wandkopf"]["z"] - (31.0 - TV._druck_min())) < 1e-3 and abs((T.get("umgang_oben") or {}).get("z", 0) - T["wandkopf"]["z"]) < 1e-9
+              and abs((T.get("umgang_oben") or {}).get("z1_foto", 0) - 30.0) < 1e-9,
+              f"A/H Wandkopf = Untersicht der Traufe {T['wandkopf']['z']} (Umgang-Zeilenkante 30,0 liegt 0,93 m darunter), umgang_oben {T.get('umgang_oben')}")
         pruef(all(GQ.gueltig(w["gestalt_quelle"])[0] for w in T["waende"]), "A jede Wand mit gueltiger gestalt_quelle")
         pruef(not T["veto"], "A kein Veto bei Wolke = Fotokanten")
         json.dump(T, open(os.path.join(d, "audit", TV.DATEI), "w"))
@@ -63,7 +68,8 @@ def main():
         DB._gebaeude_aus_lod2 = alt
         pruef(ok_l, "D gebaeude_aus_lod2 delegiert, LoD2-Weg NICHT aufgerufen")
         if k is not None:
-            pruef(len(k.decompose()) == 1 and abs(k.volume() - 10 * 12 * 30.0) < 0.5, f"D Wandprisma 1 Koerper, Volumen {k.volume():.1f} (soll 3600)")
+            vs = 10 * 12 * T["wandkopf"]["z"]
+            pruef(len(k.decompose()) == 1 and abs(k.volume() - vs) < 0.5, f"D Wandprisma 1 Koerper, Volumen {k.volume():.1f} (soll {vs:.1f} = Flaeche x Wandkopf)")
             import quellen_waechter as QW
             rot = [b for b in bel if QW.pruefe_feld(b)]
             pruef(not rot, f"D Quellen-Waechter: Turm-Belege gruen ({[b['element'][:50] for b in rot]})")
@@ -72,8 +78,16 @@ def main():
             ganz = M.batch_boolean([k] + teile, OpType.Add)
             pruef(len(ganz.decompose()) == 1 and ganz.status().name == "NoError", f"D Turm + Traufkasten + Dach = 1 Koerper ({len(ganz.decompose())}), Status {ganz.status().name}")
             pruef(abs(zo - 38.0) < 1e-6 and all(GQ.gueltig(b["gestalt_quelle"])[0] for b in bd), f"D Dach oben z {zo}, Dach-Beleg mit gestalt_quelle")
+            # H Traufkasten-Dicke an der halben Ausladung (Wand y 0, Traufe y -1): Schnitt x 0, y -0,5
+            kas = teile[0]; sl = kas ^ M.cube((0.02, 0.02, 100.0)).translate((-0.01, -0.51, -10.0))
+            dick = (sl.bounding_box()[5] - sl.bounding_box()[2]) if not sl.is_empty() else 0.0
+            pruef(0 < dick <= TV._druck_min() + 0.01 + 1e-6, f"H Traufkasten an halber Ausladung {dick:.3f} m dick (<= Stirn {TV._druck_min():.2f} + 0,01; alter Keil Wandkopf->Stirn ~0,5 m)")
         os.environ["RCPARK_TURM_ALT"] = "1"; pruef(TV.aktiv(d) is None, "E RCPARK_TURM_ALT=1 -> alter Weg"); del os.environ["RCPARK_TURM_ALT"]
         pruef(TV.aktiv(d) is not None, "E ohne Schalter aktiv")
+    with tempfile.TemporaryDirectory() as d:            # H Gegenprobe: Umgang-Oberkante liegt knapp (< Stirn) unter der Traufunterkante -> Wandkopf bleibt z1
+        oj = anlegen(d); json.dump(dict(gefunden=True, z1_foto=30.9, fotos_gut=10, waende=[]), open(os.path.join(d, "audit", "umgang_auto.json"), "w"))
+        T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
+        pruef(abs(T["wandkopf"]["z"] - 30.9) < 1e-9 and not T.get("umgang_oben"), f"H Luecke 0,03 m <= Stirn: Wandkopf = Umgang z1 {T['wandkopf']['z']}, kein umgang_oben")
     with tempfile.TemporaryDirectory() as d:
         oj = anlegen(d, punkte_f03=50); T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
         pruef(not T["gueltig"] and any("f03" in f for f in T["fotoauftrag"]), f"B ROT-Probe: Wand f03 nicht belastbar -> ungueltig + Fotoauftrag ({T['grund']})")

@@ -2651,7 +2651,19 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
     J = json.load(open(datei))
     if not J.get("gefunden"):
         return koerper, [dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json; " + os.path.basename(datei), hinweis=str(J.get("grund", ""))[:200])]
-    z0, z1, p = float(J["z0"]), float(J["z1"]), int(J["pfosten_je_seite"]); h = z1 - z0
+    z0, z1, p = float(J["z0"]), float(J["z1"]), int(J["pfosten_je_seite"])
+    # Paket A 06.12.2026: Turm-Massliste (tools/turm_vektor.py) setzt den Wandkopf auf die Untersicht der Traufe, wenn die Umgang-Zeilenkante > 1 Stirn darunter liegt
+    # (umgang_oben) - der offene Laufgang reicht dann bis unter die Traufe, sonst stuende zwischen z1 und Wandkopf eine volle Wand (statt vorher des Keils).
+    try:
+        import turm_vektor as _TV
+        _T = _TV.aktiv(os.path.dirname(os.path.dirname(os.path.abspath(datei))))
+        _uo = (_T or {}).get("umgang_oben") or {}
+        if _uo.get("z") and float(_uo["z"]) > z1:
+            J.setdefault("annahmen", []).append("Oberkante bis unter die Traufe %.2f (turm_massliste umgang_oben; Zeilenkante z1 %.2f = Kopfband/Riegel)" % (float(_uo["z"]), z1))
+            z1 = float(_uo["z"])
+    except Exception as e_:
+        J.setdefault("annahmen", []).append("turm_massliste nicht lesbar (%s) - z1 aus umgang_auto.json" % type(e_).__name__)
+    h = z1 - z0
     if h < 0.5 or p < 2 or len(J.get("ecken") or []) < 3:
         return koerper, [dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json", hinweis="Zone %.2f m / %d Pfosten / Ecken ungueltig" % (h, p))]
     ri = min(0.25, 0.2 * h)
