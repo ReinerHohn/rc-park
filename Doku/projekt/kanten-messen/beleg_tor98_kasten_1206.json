@@ -1,0 +1,600 @@
+{
+ "befund": "TOR98 Bestand-Tor oeffnung_bogen_f00/f01, Laeufe main1206a (STL md5 ba3e2746) / main1206b (4ccc363f), Bestand 2026-11-25_0227",
+ "kameras": "K-Dateien a und b identisch (2369 Dateien cmp), Fotosatz = Bestand-Fotosatz je Zone",
+ "vorher_eng_weit": {
+  "a": {
+   "oeffnung_bogen_f00__weit": {
+    "eigen__IMG_20261106_113602": 0.3214,
+    "eigen__eigen__IMG_20261123_152810_usb0": 0.1019,
+    "commons_orig2__049": 0.1282,
+    "eigen__IMG_20261106_113148": 0.1214,
+    "commons_orig2__050": 0.3644,
+    "commons_orig2__051": 0.1969,
+    "eigen__IMG_20261106_113149": 0.0871,
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": 0.1813
+   },
+   "oeffnung_bogen_f01__eng": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.406,
+    "online_orig__od_08": 0.2442,
+    "commons_orig2__052": 0.5726,
+    "commons_orig2__191": 0.4423,
+    "commons_orig2__190": 0.4498,
+    "commons_orig2__217": 0.4684,
+    "commons_orig2__218": 0.5164
+   },
+   "oeffnung_bogen_f01__weit": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.4523,
+    "online_orig__od_08": 0.2437,
+    "commons_orig2__052": 0.583,
+    "commons_orig2__191": 0.4396,
+    "commons_orig2__190": 0.4632,
+    "online_orig__od_02": 0.581,
+    "commons_orig2__217": 0.5192,
+    "commons_orig2__218": 0.5492
+   }
+  },
+  "b": {
+   "oeffnung_bogen_f00__eng": {
+    "eigen__IMG_20261106_113602": 0.2362,
+    "eigen__eigen__IMG_20261123_152810_usb0": 0.002,
+    "commons_orig2__049": 0.0563,
+    "eigen__IMG_20261106_113148": 0.1047,
+    "commons_orig2__050": 0.2249,
+    "commons_orig2__051": 0.0583,
+    "eigen__IMG_20261106_113149": 0.0118,
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": 0.0382
+   },
+   "oeffnung_bogen_f00__weit": {
+    "eigen__IMG_20261106_113602": 0.3522,
+    "eigen__eigen__IMG_20261123_152810_usb0": 0.0976,
+    "commons_orig2__049": 0.159,
+    "eigen__IMG_20261106_113148": 0.1492,
+    "commons_orig2__050": 0.3339,
+    "commons_orig2__051": 0.1502,
+    "eigen__IMG_20261106_113149": 0.1456,
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": 0.181
+   },
+   "oeffnung_bogen_f01__eng": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.4207,
+    "online_orig__od_08": 0.2442,
+    "commons_orig2__052": 0.5728,
+    "commons_orig2__191": 0.455,
+    "commons_orig2__190": 0.4566,
+    "commons_orig2__217": 0.4379,
+    "commons_orig2__218": 0.4236
+   },
+   "oeffnung_bogen_f01__weit": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.466,
+    "online_orig__od_08": 0.2436,
+    "commons_orig2__052": 0.5869,
+    "commons_orig2__191": 0.4463,
+    "commons_orig2__190": 0.4664,
+    "commons_orig2__217": 0.4884,
+    "commons_orig2__218": 0.4545
+   }
+  },
+  "bestand": {
+   "oeffnung_bogen_f00__eng": {
+    "eigen__IMG_20261106_113602": 0.6625,
+    "eigen__eigen__IMG_20261123_152810_usb0": 0.4162,
+    "commons_orig2__049": 0.0429,
+    "eigen__IMG_20261106_113148": 0.2581,
+    "commons_orig2__050": 0.2936,
+    "commons_orig2__051": 0.3402,
+    "eigen__IMG_20261106_113149": 0.2418,
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": 0.3595
+   },
+   "oeffnung_bogen_f00__weit": {
+    "eigen__IMG_20261106_113602": 0.4103,
+    "eigen__eigen__IMG_20261123_152810_usb0": 0.1845,
+    "commons_orig2__049": 0.0875,
+    "eigen__IMG_20261106_113148": 0.1548,
+    "commons_orig2__050": 0.1928,
+    "commons_orig2__051": 0.1673,
+    "eigen__IMG_20261106_113149": 0.1445,
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": 0.1813
+   },
+   "oeffnung_bogen_f01__eng": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.5922,
+    "online_orig__od_08": 0.3429,
+    "commons_orig2__052": 0.4656,
+    "commons_orig2__191": 0.4992,
+    "commons_orig2__190": 0.4965,
+    "commons_orig2__217": 0.5361,
+    "commons_orig2__218": 0.5792
+   },
+   "oeffnung_bogen_f01__weit": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.399,
+    "online_orig__od_08": 0.1699,
+    "commons_orig2__052": 0.2457,
+    "commons_orig2__191": 0.3172,
+    "commons_orig2__190": 0.3269,
+    "online_orig__od_02": 0.4801,
+    "commons_orig2__217": 0.4536,
+    "commons_orig2__218": 0.5093
+   }
+  },
+  "a_ver": {
+   "oeffnung_bogen_f00__weit": {
+    "eigen__IMG_20261106_113602": 0.31,
+    "eigen__eigen__IMG_20261123_152810_usb0": 0.0955,
+    "commons_orig2__049": 0.1307,
+    "eigen__IMG_20261106_113148": 0.1216,
+    "commons_orig2__050": 0.3879,
+    "commons_orig2__051": 0.1948,
+    "eigen__IMG_20261106_113149": 0.084,
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": 0.1706
+   },
+   "oeffnung_bogen_f01__weit": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.4292,
+    "online_orig__od_08": 0.2246,
+    "commons_orig2__052": 0.547,
+    "commons_orig2__191": 0.4196,
+    "commons_orig2__190": 0.4495,
+    "commons_orig2__217": 0.4851,
+    "commons_orig2__218": 0.4462
+   }
+  },
+  "b_ver": {
+   "oeffnung_bogen_f00__weit": {
+    "eigen__IMG_20261106_113602": 0.3361,
+    "eigen__eigen__IMG_20261123_152810_usb0": 0.1012,
+    "commons_orig2__049": 0.1509,
+    "eigen__IMG_20261106_113148": 0.1444,
+    "commons_orig2__050": 0.3363,
+    "commons_orig2__051": 0.1472,
+    "eigen__IMG_20261106_113149": 0.1394,
+    "netz_commons_geo__134_Landappbw_316425_1818_Schwabentor_Freiburg": 0.1714
+   },
+   "oeffnung_bogen_f01__weit": {
+    "eigen__eigen__IMG_20261123_153557_usb0": 0.4542,
+    "online_orig__od_08": 0.2424,
+    "commons_orig2__052": 0.5378,
+    "commons_orig2__191": 0.4313,
+    "commons_orig2__190": 0.4538,
+    "commons_orig2__217": 0.4777,
+    "commons_orig2__218": 0.4407
+   }
+  }
+ },
+ "nachher_kasten_an_wand": {
+  "a": {
+   "versatz": {
+    "vorbau_f00": {
+     "versatz": -0.439,
+     "wand_neu": -0.404,
+     "wand_bestand": 0.035,
+     "grund": "Bestand-STL (23.972 m2 Frontflaeche)"
+    },
+    "oeffnung_bogen_f01": {
+     "versatz": -0.22,
+     "wand_neu": -0.155,
+     "wand_bestand": 0.064,
+     "grund": "Bestand-STL (15.527 m2 Frontflaeche)"
+    },
+    "oeffnung_bogen_f00": {
+     "versatz": -0.433,
+     "wand_neu": -0.404,
+     "wand_bestand": 0.029,
+     "grund": "Bestand-STL (16.58 m2 Frontflaeche)"
+    },
+    "fenster_f00_2": {
+     "versatz": -0.404,
+     "wand_neu": -0.404,
+     "wand_bestand": -0.0,
+     "grund": "Bestand-STL (4.159 m2 Frontflaeche)"
+    },
+    "uhr_f00": {
+     "versatz": -0.49,
+     "wand_neu": -0.404,
+     "wand_bestand": 0.086,
+     "grund": "Bestand-STL (13.499 m2 Frontflaeche)"
+    },
+    "uhr_f01": {
+     "versatz": -0.225,
+     "wand_neu": -0.224,
+     "wand_bestand": 0.001,
+     "grund": "Bestand-STL (13.172 m2 Frontflaeche)"
+    },
+    "uhr_f01_3": {
+     "versatz": -0.226,
+     "wand_neu": -0.224,
+     "wand_bestand": 0.001,
+     "grund": "Bestand-STL (8.583 m2 Frontflaeche)"
+    },
+    "fenster_tuer_f04": {
+     "versatz": -0.308,
+     "wand_neu": 0.242,
+     "wand_bestand": 0.551,
+     "grund": "Bestand-STL (3.973 m2 Frontflaeche)"
+    },
+    "fenster_tuer_f04_3": {
+     "versatz": -0.308,
+     "wand_neu": 0.242,
+     "wand_bestand": 0.551,
+     "grund": "Bestand-STL (3.973 m2 Frontflaeche)"
+    },
+    "fenster_f01": {
+     "versatz": -0.226,
+     "wand_neu": -0.226,
+     "wand_bestand": 0.0,
+     "grund": "Bestand-STL (3.331 m2 Frontflaeche)"
+    },
+    "fenster_f00": {
+     "versatz": -0.404,
+     "wand_neu": -0.404,
+     "wand_bestand": 0.0,
+     "grund": "Bestand-STL (0.649 m2 Frontflaeche)"
+    },
+    "fenster_f03_2": {
+     "versatz": -0.01,
+     "wand_neu": -0.01,
+     "wand_bestand": 0.0,
+     "grund": "Bestand-STL (2.375 m2 Frontflaeche)"
+    },
+    "fenster_f04": {
+     "versatz": -0.104,
+     "wand_neu": 0.241,
+     "wand_bestand": 0.346,
+     "grund": "Bestand-STL (0.676 m2 Frontflaeche)"
+    }
+   },
+   "urteil": {
+    "laterne": {
+     "urteil": "kein Urteil",
+     "grund": "2 gemeinsame Fotos < 3",
+     "n": 2
+    },
+    "spitze": {
+     "urteil": "kein Urteil",
+     "grund": "2 gemeinsame Fotos < 3",
+     "n": 2
+    },
+    "vorbau_f00": {
+     "urteil": "besser",
+     "alt": 0.4325,
+     "neu": 0.5764,
+     "d": 0.144,
+     "se": 0.0083,
+     "schwelle": -0.0541,
+     "n": 8,
+     "streuung": 0.027,
+     "abstand_streuung": 5.33
+    },
+    "oeffnung_bogen_f01": {
+     "urteil": "gleich",
+     "alt": 0.5165,
+     "neu": 0.4505,
+     "d": -0.066,
+     "se": 0.0283,
+     "schwelle": -0.0753,
+     "n": 7,
+     "streuung": 0.0377,
+     "abstand_streuung": -1.75
+    },
+    "oeffnung_bogen_f00": {
+     "urteil": "RUECKSCHRITT",
+     "alt": 0.3315,
+     "neu": 0.1839,
+     "d": -0.1476,
+     "se": 0.0588,
+     "schwelle": -0.1268,
+     "n": 8,
+     "streuung": 0.0634,
+     "abstand_streuung": -2.33
+    },
+    "fenster_f00_2": {
+     "urteil": "gleich",
+     "alt": 0.868,
+     "neu": 0.6866,
+     "d": -0.1814,
+     "se": 0.1054,
+     "schwelle": -0.2108,
+     "n": 6,
+     "streuung": 0.1054,
+     "abstand_streuung": -1.72
+    },
+    "uhr_f00": {
+     "urteil": "besser",
+     "alt": 0.1465,
+     "neu": 0.3273,
+     "d": 0.1808,
+     "se": 0.0642,
+     "schwelle": -0.1284,
+     "n": 7,
+     "streuung": 0.0642,
+     "abstand_streuung": 2.82
+    },
+    "uhr_f01": {
+     "urteil": "besser",
+     "alt": 0.2191,
+     "neu": 0.3401,
+     "d": 0.1211,
+     "se": 0.0413,
+     "schwelle": -0.0825,
+     "n": 6,
+     "streuung": 0.0413,
+     "abstand_streuung": 2.93
+    },
+    "uhr_f01_3": {
+     "urteil": "gleich",
+     "alt": 0.0926,
+     "neu": 0.1746,
+     "d": 0.0821,
+     "se": 0.0495,
+     "schwelle": -0.1094,
+     "n": 4,
+     "streuung": 0.0547,
+     "abstand_streuung": 1.5
+    },
+    "fenster_tuer_f04": {
+     "urteil": "RUECKSCHRITT",
+     "alt": 0.7272,
+     "neu": 0.569,
+     "d": -0.1581,
+     "se": 0.0502,
+     "schwelle": -0.1005,
+     "n": 8,
+     "streuung": 0.0502,
+     "abstand_streuung": -3.15
+    },
+    "fenster_tuer_f04_3": {
+     "urteil": "RUECKSCHRITT",
+     "alt": 0.7272,
+     "neu": 0.569,
+     "d": -0.1581,
+     "se": 0.0502,
+     "schwelle": -0.1005,
+     "n": 8,
+     "streuung": 0.0502,
+     "abstand_streuung": -3.15
+    },
+    "fenster_f01": {
+     "urteil": "kein Urteil",
+     "grund": "1 gemeinsame Fotos < 3",
+     "n": 1
+    },
+    "fenster_f00": {
+     "urteil": "kein Urteil",
+     "grund": "0 gemeinsame Fotos < 3 (Zone fehlt im neuen Modell)",
+     "n": 0
+    },
+    "fenster_f03_2": {
+     "urteil": "kein Urteil",
+     "grund": "1 gemeinsame Fotos < 3",
+     "n": 1
+    },
+    "fenster_f04": {
+     "urteil": "besser",
+     "alt": 0.6448,
+     "neu": 0.9641,
+     "d": 0.3193,
+     "se": 0.0776,
+     "schwelle": -0.1553,
+     "n": 8,
+     "streuung": 0.0776,
+     "abstand_streuung": 4.11
+    }
+   }
+  },
+  "b": {
+   "versatz": {
+    "vorbau_f00": {
+     "versatz": -0.441,
+     "wand_neu": -0.406,
+     "wand_bestand": 0.035,
+     "grund": "Bestand-STL (23.972 m2 Frontflaeche)"
+    },
+    "oeffnung_bogen_f01": {
+     "versatz": -0.214,
+     "wand_neu": -0.149,
+     "wand_bestand": 0.064,
+     "grund": "Bestand-STL (15.527 m2 Frontflaeche)"
+    },
+    "oeffnung_bogen_f00": {
+     "versatz": -0.435,
+     "wand_neu": -0.406,
+     "wand_bestand": 0.029,
+     "grund": "Bestand-STL (16.58 m2 Frontflaeche)"
+    },
+    "fenster_f00_2": {
+     "versatz": -0.406,
+     "wand_neu": -0.406,
+     "wand_bestand": -0.0,
+     "grund": "Bestand-STL (4.159 m2 Frontflaeche)"
+    },
+    "uhr_f00": {
+     "versatz": -0.492,
+     "wand_neu": -0.406,
+     "wand_bestand": 0.086,
+     "grund": "Bestand-STL (13.499 m2 Frontflaeche)"
+    },
+    "uhr_f01": {
+     "versatz": -0.225,
+     "wand_neu": -0.224,
+     "wand_bestand": 0.001,
+     "grund": "Bestand-STL (13.172 m2 Frontflaeche)"
+    },
+    "uhr_f01_3": {
+     "versatz": -0.226,
+     "wand_neu": -0.224,
+     "wand_bestand": 0.001,
+     "grund": "Bestand-STL (8.583 m2 Frontflaeche)"
+    },
+    "fenster_tuer_f04": {
+     "versatz": -0.307,
+     "wand_neu": 0.243,
+     "wand_bestand": 0.551,
+     "grund": "Bestand-STL (3.973 m2 Frontflaeche)"
+    },
+    "fenster_tuer_f04_3": {
+     "versatz": -0.307,
+     "wand_neu": 0.243,
+     "wand_bestand": 0.551,
+     "grund": "Bestand-STL (3.973 m2 Frontflaeche)"
+    },
+    "fenster_f01": {
+     "versatz": -0.225,
+     "wand_neu": -0.225,
+     "wand_bestand": 0.0,
+     "grund": "Bestand-STL (3.331 m2 Frontflaeche)"
+    },
+    "fenster_f00": {
+     "versatz": -0.406,
+     "wand_neu": -0.406,
+     "wand_bestand": 0.0,
+     "grund": "Bestand-STL (0.649 m2 Frontflaeche)"
+    },
+    "fenster_f03_2": {
+     "versatz": -0.01,
+     "wand_neu": -0.01,
+     "wand_bestand": 0.0,
+     "grund": "Bestand-STL (2.375 m2 Frontflaeche)"
+    },
+    "fenster_f04": {
+     "versatz": -0.192,
+     "wand_neu": 0.154,
+     "wand_bestand": 0.346,
+     "grund": "Bestand-STL (0.676 m2 Frontflaeche)"
+    }
+   },
+   "urteil": {
+    "laterne": {
+     "urteil": "kein Urteil",
+     "grund": "2 gemeinsame Fotos < 3",
+     "n": 2
+    },
+    "spitze": {
+     "urteil": "kein Urteil",
+     "grund": "2 gemeinsame Fotos < 3",
+     "n": 2
+    },
+    "vorbau_f00": {
+     "urteil": "besser",
+     "alt": 0.4325,
+     "neu": 0.5912,
+     "d": 0.1587,
+     "se": 0.0152,
+     "schwelle": -0.0541,
+     "n": 8,
+     "streuung": 0.027,
+     "abstand_streuung": 5.87
+    },
+    "oeffnung_bogen_f01": {
+     "urteil": "RUECKSCHRITT",
+     "alt": 0.5165,
+     "neu": 0.4371,
+     "d": -0.0795,
+     "se": 0.0338,
+     "schwelle": -0.0753,
+     "n": 7,
+     "streuung": 0.0377,
+     "abstand_streuung": -2.11
+    },
+    "oeffnung_bogen_f00": {
+     "urteil": "RUECKSCHRITT",
+     "alt": 0.3315,
+     "neu": 0.1901,
+     "d": -0.1414,
+     "se": 0.059,
+     "schwelle": -0.1268,
+     "n": 8,
+     "streuung": 0.0634,
+     "abstand_streuung": -2.23
+    },
+    "fenster_f00_2": {
+     "urteil": "gleich",
+     "alt": 0.8634,
+     "neu": 0.7439,
+     "d": -0.1196,
+     "se": 0.1094,
+     "schwelle": -0.2189,
+     "n": 5,
+     "streuung": 0.1094,
+     "abstand_streuung": -1.09
+    },
+    "uhr_f00": {
+     "urteil": "gleich",
+     "alt": 0.1465,
+     "neu": 0.2806,
+     "d": 0.1341,
+     "se": 0.0858,
+     "schwelle": -0.1716,
+     "n": 7,
+     "streuung": 0.0858,
+     "abstand_streuung": 1.56
+    },
+    "uhr_f01": {
+     "urteil": "besser",
+     "alt": 0.2191,
+     "neu": 0.3864,
+     "d": 0.1673,
+     "se": 0.0312,
+     "schwelle": -0.0624,
+     "n": 6,
+     "streuung": 0.0312,
+     "abstand_streuung": 5.36
+    },
+    "uhr_f01_3": {
+     "urteil": "gleich",
+     "alt": 0.0926,
+     "neu": 0.1666,
+     "d": 0.074,
+     "se": 0.0485,
+     "schwelle": -0.1094,
+     "n": 4,
+     "streuung": 0.0547,
+     "abstand_streuung": 1.35
+    },
+    "fenster_tuer_f04": {
+     "urteil": "RUECKSCHRITT",
+     "alt": 0.7272,
+     "neu": 0.5526,
+     "d": -0.1745,
+     "se": 0.0449,
+     "schwelle": -0.0898,
+     "n": 8,
+     "streuung": 0.0449,
+     "abstand_streuung": -3.89
+    },
+    "fenster_tuer_f04_3": {
+     "urteil": "RUECKSCHRITT",
+     "alt": 0.7272,
+     "neu": 0.5526,
+     "d": -0.1745,
+     "se": 0.0449,
+     "schwelle": -0.0898,
+     "n": 8,
+     "streuung": 0.0449,
+     "abstand_streuung": -3.89
+    },
+    "fenster_f01": {
+     "urteil": "kein Urteil",
+     "grund": "1 gemeinsame Fotos < 3",
+     "n": 1
+    },
+    "fenster_f00": {
+     "urteil": "kein Urteil",
+     "grund": "0 gemeinsame Fotos < 3 (Zone fehlt im neuen Modell)",
+     "n": 0
+    },
+    "fenster_f03_2": {
+     "urteil": "kein Urteil",
+     "grund": "1 gemeinsame Fotos < 3",
+     "n": 1
+    },
+    "fenster_f04": {
+     "urteil": "besser",
+     "alt": 0.6448,
+     "neu": 0.9624,
+     "d": 0.3176,
+     "se": 0.0763,
+     "schwelle": -0.1525,
+     "n": 8,
+     "streuung": 0.0763,
+     "abstand_streuung": 4.17
+    }
+   }
+  }
+ }
+}
