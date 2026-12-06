@@ -2,7 +2,7 @@
 """abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen,
 die Methode aendern"). Wie ein kritischer Mensch, der Foto und Modell nebeneinander sieht: je Foto mit SfM-Kamera das Modell mit DERSELBEN Kamera rendern,
 Abweichungen als Flecken (Blobs) finden, jeden Fleck per Modelltiefe in 3D verorten, ueber Fotos per Mehrheit buendeln, nach Schwere sortieren.
-Verwandt: (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
+Verwandt: tools/bauteile.py uhr_zeiger_kapseln (Erzeuger 'zeitveraenderlich'), tools/test_abweichung_zeitveraenderlich.py; (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
 seite_von), tools/handy_masken_v2.py (SegFormer-ADE20K-Aufruf). Abgrenzung: fotokanten_tor misst in festen 3D-Zellen mit Schwelle aus dem Bezugsstand
 (Handmodell V3) - hier gibt es weder Zellen/Zonen noch Bezugsmodell; die Toleranz kommt je Foto aus dem Kamerarauschen am Himmelsumriss.
 
@@ -50,6 +50,12 @@ Ueber alle Fotos:
                      verorteten Punkte, >= MIN_FOTOS Fotos (Wandgemaelde, Farbgrenze).
      bildfest        fehlt_kante, deren Fleckpixel in >= MIN_FOTOS Bildern DERSELBEN Videoquelle (Name <clip>__vf_NNN) an derselben Pixelstelle liegen, waehrend
                      der Weltpunkt des Flecks zwischen den Bildern > 2 x Toleranz wandert (Untertitel, Logo, Zeitstempel; Fleck auto12051636#9). Wolke nur Gegenprobe: widerspricht sie (|wolke_m| >= FLACH_M), bleibt fehlt_kante (farbkante 'strittig').
+  (06.12., Fleck auto12051636#2 Sued-Uhr) ZEITVERAENDERLICHE TEILE: Stellung aus EINEM Foto (Zeiger, Fahne, Markise, Fensterladen) - jedes andere Foto zeigt
+     die Stellung seiner Aufnahmezeit, kein Formfehler. Der Bau-Baustein deklariert sie mit Beleg in elemente.json 'zeitveraenderlich.teile' (Kapseln a, b, r;
+     Uhr: tools/bauteile.uhr_zeiger_kapseln); Modellpixel <= r + TOL_M davon zaehlen wie Stoerer. Nie still: abweichungen.json 'zeitveraenderlich' (Element,
+     Teile, Fotos, maskierte Pixel). Beleg Fleck 2: Fotokanten im Innenfeld liegen in 33 Fotos zu 22 % (Median) auf den Modellzeigern = Zufall (4 x 20/360).
+     Versucht und verworfen: Erkennung OHNE Deklaration ueber Stabilitaet der Fotokanten (Kantenwahrscheinlichkeit je Wandzelle ueber Fotos, S/D) - am Schwabentor
+     trennt S/D Zeiger (1,03) nicht von Ziffern (1,04) und erfundenen Kaesten (1,07): Canny-Rauschen + Registrierfehler ueberdecken die Bewegung.
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
   (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
@@ -120,6 +126,42 @@ FL_MIN_ZELLEN = 2      # B zusammenhaengende Zellen je Befund (eine Einzelzelle 
 FLAECHE = False        # in main aus --flaeche (Standard AUS, s. Kopf: Trefferguete am echten Bauwerk gering)
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
+ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderlich.teile', Kapseln im Rahmen des verschobenen Modells), in main gesetzt
+ZEITV_PX = {}          # Element -> {Foto: maskierte Modellpixel} (Ausgabe 'zeitveraenderlich', nie still)
+
+
+def zeitv_laden(eo, verschiebung):
+    """ZEITVERAENDERLICHE TEILE (06.12.2026, Fleck auto12051636#2 Sued-Uhr: Zeigerstellung aus EINEM Foto, jedes andere Foto zeigt eine andere Uhrzeit;
+    Klasse: jedes Teil, dessen Stellung zwischen den Aufnahmen wechselt - Zeiger, Fahne, Markise, Fensterladen). Der Bau-Baustein, der die Stellung aus
+    einem Foto nimmt, schreibt sie mit Beleg als Kapseln dict(a, b, r) (Modellrahmen = Rahmen der elemente.json) in 'zeitveraenderlich.teile'.
+    Rueckgabe Liste dict(element, a, b, r) im Rahmen des verschobenen Modells (+ verschiebung). Fehlerhafte Eintraege werden laut gemeldet und ausgelassen."""
+    p = os.path.join(eo or "", "elemente.json"); out = []
+    if not eo or eo == "aus" or not os.path.exists(p): return out
+    try: E = json.load(open(p))
+    except Exception as ex: print(f"  WARNUNG zeitveraenderlich: elemente.json nicht lesbar ({ex!r})", flush=True); return out
+    for e in (E if isinstance(E, list) else []):
+        zv = e.get("zeitveraenderlich") if isinstance(e, dict) else None
+        if not zv: continue
+        for t_ in zv.get("teile") or []:
+            try: out.append(dict(element=str(e.get("element", "?"))[:80], a=np.asarray(t_["a"], float) + verschiebung, b=np.asarray(t_["b"], float) + verschiebung, r=float(t_["r"])))
+            except Exception as ex: print(f"  WARNUNG zeitveraenderlich: Teil von {str(e.get('element'))[:60]} unlesbar ({ex!r}) - nicht maskiert", flush=True)
+    return out
+
+
+def zeitv_maske(P3, hit, nr=None):
+    """Modellpixel, deren 3D-Punkt <= r + TOL_M von einer zeitveraenderlichen Kapsel liegt -> wie ein Stoerer (weder Modell- noch Fotokante zaehlt dort).
+    Zaehlt je Element und Foto in ZEITV_PX."""
+    m = np.zeros(hit.shape, bool)
+    if not ZEITV or not hit.any(): return m
+    ys, xs = np.nonzero(hit); P = P3[ys, xs].astype(np.float64)
+    for z_ in ZEITV:
+        a, ab = z_["a"], z_["b"] - z_["a"]
+        t = np.clip(((P - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+        k = np.linalg.norm(P - (a + t[:, None] * ab), axis=1) <= z_["r"] + TOL_M
+        if k.any():
+            m[ys[k], xs[k]] = True
+            if nr is not None: d_ = ZEITV_PX.setdefault(z_["element"], {}); d_[nr] = d_.get(nr, 0) + int(k.sum())
+    return m
 
 
 def finder_version(ordner=None):
@@ -514,6 +556,8 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     else: wd = zf = None
     seg_sky = np.isin(seg, [k for k, v in segnamen.items() if v == "sky"]) if seg is not None else None
     if sky is not None or seg_sky is not None: stoer = stoer | kabel_maske(gray, sky, seg_sky)   # Oberleitungen (Stichprobe 30.11.; unterer Himmel auto12050603#1)
+    if ZEITV:   # 06.12. zeitveraenderliche Teile (Fleck auto12051636#2: Zeiger) - Stellung im Foto = Aufnahmezeit, kein Formfehler; Zaehlung in ZEITV_PX
+        stoer = stoer | cv2.dilate(zeitv_maske(P3, hit, cam["nr"]).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
     fe = (otsu_canny(gray) | chroma_canny(im)) & ~rand & ~stoer
     if sky is not None: fe &= ~cv2.erode(sky.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)   # Wolken/Leitungen im Himmel
     # Kamerarauschen (px) am Himmelsumriss: Modellumriss gegen Himmel -> naechster Fotoumriss
@@ -1286,6 +1330,8 @@ def main(argv=None):
         subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotokanten_tor.py"), "--nur_himmel", lst, hd], check=False); os.remove(lst)
     rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float); vs = np.asarray([float(x) for x in a.verschieben.split(",")])
     mesh.apply_translation(rv + vs); ray = RayMeshIntersector(mesh)
+    ZEITV[:] = zeitv_laden(od if a.elemente is None else a.elemente, rv + vs - zonen_off); ZEITV_PX.clear()   # Teile wandern mit dem Modell (auch Nullkontrolle)
+    if ZEITV: print(f"  zeitveraenderlich (elemente.json): {len(ZEITV)} Teile aus {len({z_['element'] for z_ in ZEITV})} Elementen - dort misst der Finder nicht", flush=True)
     rw = obj.get("rahmen_wand") or {}
     mitte = np.array([0.5 * (rw["u0"] + rw["u1"]), 0.5 * (rw["v0"] + rw["v1"])]) if all(k in rw for k in ("u0", "u1", "v0", "v1")) else 0.5 * (mesh.bounds[0, :2] + mesh.bounds[1, :2])
     print(f"abweichungsfinder {a.name}: {os.path.basename(a.stl)} {len(mesh.faces)} Dreiecke, {len(kams)}/{n_alle} Kameras, Laden {time.time() - t0:.0f} s", flush=True)
@@ -1348,10 +1394,13 @@ def main(argv=None):
                rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M),
+               zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
+                                       px=int(sum(v_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos))) for el_ in sorted({z_["element"] for z_ in ZEITV})],
                abdeckung=abd, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
                befunde=[{k: v for k, v in b.items() if not k.startswith("_")} for b in befunde])
     json.dump(out, open(os.path.join(aus, "abweichungen.json"), "w"), ensure_ascii=False, indent=1)
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)
+    for z_ in out["zeitveraenderlich"]: print(f"  ZEITVERAENDERLICH nicht gemessen: {z_['element'][:60]} - {z_['teile']} Teile, {z_['fotos']} Fotos, {z_['px']} Modellpixel", flush=True)
     for b in [b for b in befunde if b["art"] != "ungeprueft"][:15]:
         print(f"  #{b['id']:3d} {b['art']:13s} {b['seite']:5s} z{b['mitte'][2]:5.1f} S {b['schwere']:.3f} {b['n_fotos']}/{b['n_sichtbar']} Fotos, {b['flaeche_m2']} m2, abw {b['abweichung_m']} m, teil {b['teilgroesse_m']} m", flush=True)
     return 0

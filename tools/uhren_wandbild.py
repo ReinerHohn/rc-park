@@ -485,7 +485,10 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         mr = mehrheit("mond.r", [m_["r"] for m_ in Mf], m0.get("r")); ma = mehrheit("mond.abstand", [m_["abstand"] for m_ in Mf], m0.get("abstand"))
         if mr is not None: mo["r"] = round(mr, 4)
         if ma is not None: w_ = np.radians(mo["w"]); mo["abstand"] = round(ma, 4); mo["x"], mo["y"] = round(ma * np.sin(w_), 4), round(ma * np.cos(w_), 4)
-    return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
+    # 06.12.2026 (Fleck auto12051636#2): Zeigerstellung je gutem Foto als BELEG der Klasse 'zeitveraenderlich' (Stellung aus EINEM Foto, andere Fotos andere
+    # Uhrzeit) - nur Beleg, die Winkel bleiben aus dem Gestaltfoto (bauteile.uhr_zeiger_kapseln -> elemente.json 'zeitveraenderlich' -> abweichungsfinder)
+    stellung = {k_: [round(float(Vi["zeiger"][k_]), 1) for Vi in M if Vi["zeiger"].get(k_) is not None] for k_ in ("stunde_w", "minute_w")}
+    return dict(fotos_gut=gut, fotos_verworfen=verw, werte=werte, stellung_je_foto=stellung, quelle="uhren_wandbild.punkte_mass (Zeichenmaske je Foto, Median nach MAD-Schnitt)")
 
 
 def maske_aus_flaeche(polys, ra, px=0.01):
