@@ -1184,9 +1184,10 @@
    "text": "RUECKSCHRITT main1206b: Galerie f00_vb0 'keine Konsolen' (Vorlauf 6 Konsolen), EINGANG punkte_zwischen NICHT GEMESSEN",
    "erstellt": "2026-12-06T15:10+01:00",
    "status": "in_arbeit",
-   "beleg": "Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
    "verlauf": [
-    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b"
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
    ]
   },
   {
@@ -1196,9 +1197,10 @@
    "text": "RUECKSCHRITT main1206b: linie_gesims f03 West u +0.91 z 27.24 Hoehe 0.79 -> 0.17 m",
    "erstellt": "2026-12-06T15:10+01:00",
    "status": "in_arbeit",
-   "beleg": "Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b",
+   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
    "verlauf": [
-    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b"
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b",
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
    ]
   },
   {
@@ -1220,9 +1222,10 @@
    "text": "RUECKSCHRITT BAUTEIL linie_gesims f03 (West, u +0.91, z 27.24, 11.52 x 0.79 m) Hoehe 0.79 -> 0.17 m (unter die Haelfte) gegenueber Bestand",
    "erstellt": "2026-12-06T15:12+01:00",
    "status": "in_arbeit",
-   "beleg": "gleich TOR97; Ursache-Agent Zweig ursache-tor96-97",
+   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
    "verlauf": [
-    "2026-12-06T15:12+01:00 offen->in_arbeit gleich TOR97; Ursache-Agent Zweig ursache-tor96-97"
+    "2026-12-06T15:12+01:00 offen->in_arbeit gleich TOR97; Ursache-Agent Zweig ursache-tor96-97",
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
    ]
   }
  ]
