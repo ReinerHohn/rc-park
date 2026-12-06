@@ -64,4 +64,14 @@ def kn(b): return [(k["u0"], k["u1"]) for k in (b or {}).get("knaggen", [])]
 b0, b1 = feld(True), feld(False)
 pruef(any(a < -0.6 and e > -0.8 for a, e in kn(b0)), f"4. rote Probe OHNE_KNAGGE_HOEHE=1: flacher Haufen wird Knagge {kn(b0)}")
 pruef(not any(a < -0.6 and e > -0.8 for a, e in kn(b1)) and any(a <= 2.1 and e >= 2.3 for a, e in kn(b1)), f"4. flacher Haufen keine Knagge, schraege bleibt {kn(b1)}")
+# 5. (06.12.2026 TOR96, Lauf main1206b: 'KASTEN z 10.47..11.95 | keine Konsolen', 1206a: 10.73 + 6 Konsolen). Scharfwahl (b41047cb4) gab der Zone f00_vb0
+#    50 statt 25 Kameras aus kam_wahl -> dichtere Kanten, zwei Konsolen mit Pfostenfuss/Kopfband zu 1,40 / 1,25 m verschmolzen; die Konsolenbreiten-Stuecke
+#    (0,40/0,50/0,40/0,40 = 1,70 m) waren keine Mehrheit der 4,35 m mehr -> Reihe galt als Kastenkante. Ein Stueck, das schmaler ist als der Mittenabstand der
+#    schmalen Stuecke der Linie, traegt hoechstens EIN Einzelteil (dieselbe Platzregel wie stuecke_teilen) - Kastenkanten laufen weit darueber (4,85 / 8,40 m).
+#    Laufwerte (u-Lage der Stuecke) aus /media/oem/rcdaten/tmp/tor96/spion3.log; Gegenproben: echte Kastenlinien aus 1206a/1206b/Paarlauf neu.
+B = [[-3.67, -3.27], [-2.17, -0.77], [-0.62, 0.63], [0.88, 1.38], [2.53, 2.93], [4.03, 4.43]]
+pruef(EM.konsolenreihe(B), "5. Konsolenreihe mit zwei verschmolzenen Stuecken (1,40/1,25 m, schmaler als Mittenabstand 1,6 m) bleibt Reihe (main1206b z 10.47)")
+for nm_, L_ in (("1206b z 10.65", st(4.9, 1.35, 1.35, 0.1)), ("1206b z 11.61", st(1.75, 0.1, 0.2, 0.25, 0.55, 1.9, 0.75)), ("Paar neu z 11.49", st(0.25, 1.35, 0.65, 0.35, 3.5)),
+                ("Holm", st(8.4)), ("1201a z 10.73", st(4.85, 1.4, 1.35, 0.1)), ("1201a z 11.59", st(3.3, 0.5, 2.8))):
+    pruef(not EM.konsolenreihe(L_), f"5. Kastenlinie {nm_} bleibt keine Reihe")
 print(f"test_galerie_konsolenreihe: {len(F)} Fehler"); sys.exit(1 if F else 0)
