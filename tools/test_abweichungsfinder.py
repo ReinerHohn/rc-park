@@ -57,7 +57,18 @@ def foto(mesh, k):
     return cv2.GaussianBlur(im, (3, 3), 0), ~hit & (np.arange(H)[:, None] < H - 40)
 
 
+def test_befund_ansichten():
+    mitte = np.array([3.0, 23.0, 2.5])
+    pos = {"gross": np.array([100., 0., 0.]), "aehnlich": np.array([90., 10., 0.]), "seitlich": np.array([25., -24., 0.])}
+    infos = {nr: {"R": np.eye(3), "t": -(mitte + dp)} for nr, dp in pos.items()}
+    flecken = [dict(nr="gross", fl_m2=2.0), dict(nr="gross", fl_m2=1.5),
+               dict(nr="aehnlich", fl_m2=0.9), dict(nr="seitlich", fl_m2=0.4)]
+    pruef(AF.befund_ansichten(flecken, mitte, infos) == ["gross", "seitlich"],
+          "Detailbeleg zeigt trotz groesserer aehnlicher Flecken die unabhaengige Blickrichtung")
+
+
 def main():
+    test_befund_ansichten()
     tmp = __import__("pfade").temp_ordner(prefix="abwf_test_")
     try:
         od = os.path.join(tmp, "modelle", "t"); os.makedirs(os.path.join(od, "messprotokoll")); os.makedirs(os.path.join(od, "audit", "himmel_cache"))
