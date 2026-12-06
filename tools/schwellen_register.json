@@ -3691,6 +3691,228 @@
    "wert": 0.1,
    "beleg": "ANNAHME 06.12. (Fleck auto12051636#2 Sued-Uhr): Zeigerkapseln (elemente.json 'zeitveraenderlich') liegen 10 cm vor der gemessenen Wandflaeche = Feld 6 cm + Gold 7 cm (Uhr-ANNAHME Hoehen); der Abweichungsfinder maskiert r + TOL_M 0,2 m, deckt also 0..0,3 m vor der Wand. Echt: 14,3 % der Fleck-2-Flaeche (Zeiger 60 % ihrer Klasse) in den Kapseln, Ziffernring 2 %",
    "wirkung": "nur Abweichungsfinder (Zeigerpixel zaehlen nicht als Formfehler), keine Geometrie"
+  },
+  "tools/abweichungsfinder.py:ZERL_MAX_PUNKTE": {
+   "klasse": "A",
+   "wert": 4000,
+   "beleg": "Rechenzeit: teilflecken() Nachbarschaftsgraph je Befund (Schwabentor 06.12.: 4000 Punkte, alle Befunde zusammen < 6 s CPU); Zufallsauswahl mit festem Keim",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:ZERL_KASTEN_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Mehrheit (> Haelfte der Punkte) eines Kantenzugs im um BUENDEL_M geweiteten Kasten eines groesseren = dasselbe Bauteil (Kastenumriss, parallele Bandkanten, Ziffern im Ring). Beleg 06.12.: Fleck auto12051636#2 -> 4 Teile (Uhr 64 %, Traufband 24 %, Kasten 6 %, Turmecke 5 %); ohne Stufe 2 54 Splitter, Tuermchen 2,7 m in 12 Teile; tools/test_abweichung_zerlegen.py",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/bauteile.py:FASE_MIN_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "06.12.2026 Paket D: Rasterweite der Einzelfoto-Orthos 0,01 m (fassade_fein), Fase erst ab 2 Zellen Unterschied Aussen-/Innenkante bzw. Parallaxentiefe; kleiner = Messrauschen. Schwabentor f00 0,39 m, f01 0,07 m (gewaende.tiefe_innenkante) liegen weit darueber",
+   "wirkung": "Gestalt: ob/ wie tief die Fase zwischen Aussenkante (aussenmass) und lichter Oeffnung geschnitten wird"
+  },
+  "tools/gestalt_quelle.py:MEHRHEIT_SEHEND": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Grundsatz 'Fotos uneinig -> Teil nicht bauen' (modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md, CLAUDE.md OBERSTE REGEL), wie Einzelfoto-Mehrheit der Fenster (oeffnung_bauart/schlitze_wandbild); gemessen 06.12.2026 f01 Sweep: echte Koepfe 19/24, 19/28, Phantome z 35,4-35,8 3/24, 4/19 (Fleck auto12051636#2)",
+   "wirkung": "gestalt_quelle mit fotos_gesehen gilt nur bei n_fotos >= 0,5 x fotos_gesehen (sonst rot in quellen_waechter/BAUWEISE); linien_bauteile verwirft Kopf-Haufen der Minderheit mit Grund"
+  },
+  "tools/linien_bauteile.py:SICHT_RING_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 06.12.2026: gut eine Kopfbreite (KOPF_MAX_B) Rand um den Haufen; Referenzfoto mit >= 3 Sweep-Punkten (beliebige Tiefe) darin sieht die Stelle. Trennung f01 1206 echt 68-79 % / Phantom 12-21 %",
+   "wirkung": "Nenner fotos_gesehen der Mehrheitsregel fuer Balkenkopf-Haufen"
+  },
+  "tools/endmodell_tor.py:RAHMEN_TOL_O": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "06.12. TOR63/TOR60 verwaiste Bestandszonen: Definition 'gleicher Fassadenrahmen' - beide Rahmen stammen aus derselben fassaden.json (Bestand-geo bitgleich zum Lauf, echter Fall f03 o [-1.5459, 21.2170] in Bestand und Lauf); Toleranz nur gegen JSON-Rundung",
+   "wirkung": "nur Bericht (Feld/Zeile verwaist), Urteil rot/verschlechtert unveraendert"
+  },
+  "tools/endmodell_tor.py:RAHMEN_TOL_D": {
+   "klasse": "A",
+   "wert": 0.001,
+   "beleg": "06.12. TOR63/TOR60: Richtungsvektor gleich (0,06 Grad); Fassaden des Schwabentors unterscheiden sich um ~90 Grad, Rundung der JSON-Ablage < 1e-6",
+   "wirkung": "nur Bericht (Feld/Zeile verwaist), Urteil unveraendert"
+  },
+  "tools/abweichungsfinder.py:MIN_SICHT_M": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "06.12. Befund BL15 Durchfahrt: Kameraauswahl per Render nur, wenn die sichtbare Modellausdehnung (Diagonale 5..95 %) mind. 2 m betraegt - Stein-Nahfoto (1 m vor der Wand) < 1,5 m (tools/test_abweichung_innen.py K1), Durchfahrt-Innenfotos Schwabentor 6,1-15,2 m (113503 6,1, 113452 6,6, 113456 10,1); ANNAHME Grenze dazwischen",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:ABDECK_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.04,
+   "beleg": "06.12. BL15: Render-zugelassen nur, wer >= 4 % seines Bilds auf Modellflaeche zeigt, die < MIN_FOTOS kasten-zugelassene Kameras sehen (Abdeckungsluecke). Schwabentor main1206a-STL: 0,02 -> 71, 0,04 -> 56-60, 0,08 -> 29 Zusatzfotos; Durchfahrt-Innenfotos 10/10/5 von 13; ohne Luecken-Bedingung 256 Zusatzfotos (Laufzeit x3,5, nur Teilansichten gut gesehener Fassaden)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:SEH_PX": {
+   "klasse": "A",
+   "wert": 2,
+   "beleg": "Rechenraster: eine Kamera 'sieht' ein 0,8-m-Voxel ab 2 Pixeln im 160-px-Render (~128 px im 1280er Arbeitsbild); nur Zaehlung fuer ABDECK_ANTEIL",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:WAHL_PX": {
+   "klasse": "A",
+   "wert": 160,
+   "beleg": "Rechenraster der Kameraauswahl-Render-Probe (laengste Bildseite); 452 Kameras in ~4-6 s (embree, CPU)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:HIMMEL_VETO_RAND": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "06.12. BL15: Cache-Himmel (foto_pick.himmel) zaehlt nicht, wo SegFormer Gebaeudeklasse sieht und > 2 % der Bildgroesse (26 px bei 1280) von SegFormer-'sky' entfernt ist. Schwabentor 97 Fotos: 16 mit > 5 % Veto, 4 Durchfahrt-/Nahfotos 93-99 % (113450, 113451, 153636, 153847 - Kamera-Tor verwarf sie); Sichtprobe 4 Aussenfotos (vf_116, commons_087, vf_208, od_00): Veto lag auf Fassaden/Dunst, nicht auf Himmel. Rand = grober SegFormer-Rand (512-1024 px Eingabe), ANNAHME",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:INNEN_VOR_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "06.12. BL15: Innen-Probe versetzt den Fleckpunkt 0,3 m zur Kamera (freier Raum vor der Flaeche, > Voxel-Halbmass 0,2 m der Buendelung) und zaehlt Treffer erst ab 0,3 m (eigene Flaeche nicht); synthetisch tools/test_abweichung_innen.py K3",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/bauteile.py:UMGANG_RUECK_W_MIN": {
+   "klasse": "B",
+   "wert": 0.55,
+   "beleg": "Paket A3 06.12.2026 Schwabentor: Rueckseite Pfosten/Riegel im Bau w -0,3 (bauteile.umgang) + UMGANG_KANTE_W 0,25; gemessene Rueckwand-Kanten Ost -1,25 (31 Kameras) / Nord +x -1,18 (36) / Sued -x -1,17 (35); Kopfband-/Riegelkanten liegen bei w -0,26..-0,52",
+   "wirkung": "Gestalt: Ruecksprungtiefe + Decke des Laufgangs (bauteile.umgang_ruecksprung_aus_kanten, turm_vektor 'laufgang')"
+  },
+  "tools/linien_bauteile.py:RING_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 06.12.2026 (Fleck auto12051442#1): Wandring 0,6 m um den Kopf enthaelt genug Wandstruktur (Fugen, Uhrring) fuer die maskierte NCC; test_kopf_parallaxe_vorlage Probe Registrierversatz",
+   "wirkung": "Bezug der Kopf-Parallaxe (Wandring statt Ortho); ohne Ringtreffer Rueckfall bezug=ortho"
+  },
+  "tools/linien_bauteile.py:RING_NCC": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 06.12.2026: Ring-Korrelation >= 0,5 = Wandring sicher wiedergefunden (Echtdaten f00: Tagfotos 0,6-0,9, Nachtfoto ov_0034 < 0,3)",
+   "wirkung": "Foto ohne sicheren Wandring zaehlt nicht fuer den Ring-Bezug"
+  },
+  "tools/linien_bauteile.py:RING_STD": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "ANNAHME 06.12.2026: Grauwert-Streuung >= 6 im Wandring = genug Struktur fuer NCC (glatter Putz darunter traegt nicht)",
+   "wirkung": "Ring-Bezug nur bei strukturiertem Ring, sonst bezug=ortho"
+  },
+  "tools/linien_bauteile.py:STANDPUNKT_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 06.12.2026: Serienfotos vom selben Standpunkt (Nutzerserie 06.11., Kamerazentren < 1 m) liefern keinen unabhaengigen Blick; test_kopf_parallaxe_vorlage Probe Serie",
+   "wirkung": "Serie zaehlt als ein Blick (Parallaxe und Umriss), MIN_FOTOS gilt fuer Standpunkte"
+  },
+  "tools/linien_bauteile.py:UMRISS_PLATEAU_N": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "Auftrag 06.12.2026 (Koordinator: d ueber Schwellenband 0,45-0,85 nur bei stabilem Plateau); 3 aufeinanderfolgende Schwellen = 0,10 Helligkeitsband; test_kopf_umriss Gegenproben springend/driftend",
+   "wirkung": "Umriss-Ausladung nur aus stabilem Plateau, sonst kein Wert"
+  },
+  "tools/linien_bauteile.py:UMRISS_E_SPANNE": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 06.12.2026: Ausdehnungen E der Fotos muessen sich um >= 0,2 unterscheiden, sonst ist d nicht von b0/h0 trennbar (Fehler d ~ Umrissrauschen / Spanne); test_kopf_umriss Probe < 3 Ausdehnungen",
+   "wirkung": "Umriss-Messung ohne Blick-/Sonnenvielfalt -> kein Wert"
+  },
+  "tools/linien_bauteile.py:UMRISS_EL_MIN": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME 06.12.2026: Sonne unter 3 Grad = Daemmerung/Nacht, Licht aus Strassenlampen/Flutlicht (f00 ov_0034), Schattenrichtung unbekannt",
+   "wirkung": "Foto nicht im Umriss-Ausgleich (Log je Foto)"
+  },
+  "tools/abweichungsfinder.py:KT_MIN_PX": {
+   "klasse": "A",
+   "wert": 8,
+   "beleg": "06.12. BL15: kuerzestes LSD-Segment 8 px im Arbeitsbild (LSD-Mindestgroesse ~ Rauschgrenze); Durchfahrt-Balken 17-57 px lagen unter MIN_LINIE_M (67 px). Kurz erlaubt, weil der Mehrfoto-Konsens die Mindestlaenge ersetzt",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_PUNKTE": {
+   "klasse": "A",
+   "wert": 400,
+   "beleg": "06.12. BL15: Rechenzeit - 400 Kantenpunkte je Foto (Seed aus Fotoname), 50 Fotos -> 20 000 Punkte x 61 Tiefen; Laufzeit s. Versucht-Zeile",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_SWEEP_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME 06.12. BL15: Sweep +-3 m entlang des Sehstrahls deckt die gesuchte Abweichung (Durchfahrt Gewoelbe 6,6 gegen Decke 7,35 m: schraeg gesehen bis ~2 m) ab; groesser = mehr Fehlzuordnung. Synthetik tools/test_abweichung_kantentiefe.py (D1 Gewoelbe tiefe +1,0 aus 10 Fotos, F1 +0,8, F2 -0,6, Gegenproben D2/D3/F3 leer)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_SCHRITT_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "06.12. BL15: Schritt 0,1 m = 1/3 KT_MIN_M (Gipfel +-1 Schritt). Synthetik tools/test_abweichung_kantentiefe.py (D1 Gewoelbe tiefe +1,0 aus 10 Fotos, F1 +0,8, F2 -0,6, Gegenproben D2/D3/F3 leer)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_TOL_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "06.12. BL15: Treffer-Toleranz 2 px Untergrenze, je Partner max(2, gemessenes Kamerarauschen kam_px). Synthetik F3: Abstand Projektion bei Delta 0 zur Fotokante Median 1 px",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_RAND_PX": {
+   "klasse": "A",
+   "wert": 4,
+   "beleg": "06.12. BL15: Kantenpunkte >= 4 px + Toleranz von Modellkanten (dort mehrdeutige Modelltiefe; dort messen fehlt_kante/zuviel_kante/versetzt)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_EINDEUTIG": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "06.12. BL15: wie tools/kanten_tiefe_sweep.py (second <= 0,8 best, Durchbruch Dach 09.11.). Synthetik tools/test_abweichung_kantentiefe.py (D1 Gewoelbe tiefe +1,0 aus 10 Fotos, F1 +0,8, F2 -0,6, Gegenproben D2/D3/F3 leer)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_HIT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 06.12. BL15: Hauptgipfel von >= Haelfte der trennenden sehenden Partner getragen (Mehrheit gegen Einzeltreffer). Synthetik tools/test_abweichung_kantentiefe.py (D1 Gewoelbe tiefe +1,0 aus 10 Fotos, F1 +0,8, F2 -0,6, Gegenproben D2/D3/F3 leer)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_MIN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "06.12. BL15: kleinste gemeldete Tiefenabweichung 1,5 x TOL_M (Kantentoleranz des Finders); Partner muss sie um >= 2 x Toleranz trennen. Durchfahrt-Decke: 0,7 m Abweichung. Synthetik tools/test_abweichung_kantentiefe.py (D1 Gewoelbe tiefe +1,0 aus 10 Fotos, F1 +0,8, F2 -0,6, Gegenproben D2/D3/F3 leer)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_K": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "06.12. BL15: 3-Sigma auf die geometrische Tiefenunschaerfe je Punkt (Toleranz px / Parallaxe px je m)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "06.12. BL15: Gruppe muss die Mehrheit aller verorteten Punkte unter ihrer Modellflaeche erklaeren. Synthetik F2: ohne diese Konkurrenz 3 Scheingruppen mit falschem Vorzeichen (+0,9/+2,35/+2,4) aus dem Plattenraster, mit ihr 0; D2/D3: Rauschpunkte verworfen",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_VORZEICHEN": {
+   "klasse": "B",
+   "wert": 0.75,
+   "beleg": "ANNAHME 06.12. BL15: >= 3/4 der abweichenden Punkte einer Gruppe mit gleichem Vorzeichen (konsistente Richtung statt Streuung um die Flaeche). Synthetik D2 verwirft Rauschgruppe",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_EPI_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "06.12. BL15: Partner zaehlt nur, wenn Kante >= 30 Grad gegen die Epipolare steht (parallel trifft bei jeder Tiefe). Synthetik F2: ohne Filter Gipfel breit, -1,3 statt -0,5",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:KT_MIN_PUNKTE": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "06.12. BL15 echte Messung (main1206a, 50 Fotos): Scheingruppen mit 1 Punkt je Ausgangsfoto (Strassenbahn/Video-Untertitel/Quaderfugen, Bilder /media/oem/rcdaten/tmp/finder_kantentiefe_mess/F_kt2_Lneu/kt_bilder/kt005,kt013); echte Gruppen 20-29 Punkte. Ausgangsfoto belegt erst ab 2 Punkten",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/platz_pruefen.py:HART_GB": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Nutzervorgabe 06.12.2026: mindestens 3 GB frei, Root ab 5 GB freiraeumen.",
+   "wirkung": "Start eines Rechenjobs bei Platzmangel sperren"
+  },
+  "tools/bauteil_bestand_waechter.py:ERSETZT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Auftrag 07.12.2026 (Koordinator, Kurzkette int-1206c): Bestandsbauteil gilt als ersetzt, wenn an seiner Stelle (Ueberlappung >= 50 % der kleineren Flaeche) ein Bauteil steht, das es nachweislich widerlegt; gleiche Haelfte-Regel wie HALB",
+   "wirkung": "widerlegtes Loch mit Kopf an der Stelle = ersetzt (Zeile, kein ROT); ohne Widerlegungsbeleg bleibt ROT"
   }
  },
  "weitere": [

@@ -50,8 +50,11 @@ def main():
         return dict(d=0.24, streuung=0.03, fotos=16, d_ortho=0.20)                                    # Konsolen: Mehrfoto-Parallaxe belegt
     rk, Hk = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, zone, R, zmin, zmax, [], dmin, messen)
     lage = [(r["n"], r["u"], r["z0"], r["z1"]) for r in rk]
-    pruef(any(r["n"] == 2 and abs(r["u"][0] + 3.0) < 0.2 and abs(r["u"][1] - 2.7) < 0.2 and 34.0 <= r["z0"] <= 34.5 for r in rk),
+    pruef(any(r["n"] == 2 and abs(r["u"][0] + 3.0) < 0.2 and abs(r["u"][1] - 2.7) < 0.2 and 33.8 <= r["z0"] <= 34.5 for r in rk),
           f"ROT-FALL Konsolen-Reihe u -3,0/+2,7 z 34,2-34,8 wird gebaut, obwohl dort ein Annahme-Loch liegt: Reihen {lage}")
+    # 06.12.2026 (test_kopf_parallaxe_vorlage): Umriss des Kopfes = widerlegter Wandbild-Kasten (dunkle Stirnflaeche), nicht die Sweep-Haufen-Box
+    pruef(any(r["n"] == 2 and abs(r["z0"] - 33.87) < 0.03 and abs(r["z1"] - 34.715) < 0.03 and abs(r["b"] - 0.345) < 0.03 for r in rk),
+          f"Kopf-Umriss aus dem widerlegten Wandbild-Kasten (z 33,85-34,74, b 0,33/0,36): Reihen {[(r['n'], r['z0'], r['z1'], r['b']) for r in rk]}")
     wid = L.fenster_widerlegt(rk)
     pruef(len(wid) == 2 and {round(x["u0"], 2) for x in wid} == {-3.14, 2.51}, f"beide Annahme-Loecher an den Konsolen widerlegt: {[(x['u0'], x['z0']) for x in wid]}")
     pruef(all("Parallaxe" in x.get("grund", "") for x in wid), f"Grund nennt die Parallaxe: {[x.get('grund', '')[:80] for x in wid]}")

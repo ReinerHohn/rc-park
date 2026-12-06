@@ -8,6 +8,7 @@
       oberkante_belegt(): Fotokanten-Linie auf der gesetzten Wand hebt den LoD2-Deckel auf, Rauschen/keine Datei/falsche Ebene nicht.
   (5) Pfostenzahl je Wand/Kante aus deren Fotos (rote Probe: Mehrheit 2 statt f00 = 4), Mehrheit nur als ANNAHME, Generator baut die Liste.
   (7) 26.11.2026 durchblick_schwelle: DURCHBLICK aus den Fotos des Objekts (rote Probe anderes Licht: feste 0,3 laesst blinde Fotos mitstimmen), Fallbacks.
+  (2d) 06.12.2026 Paket A3: Ruecksprungtiefe + Decke des Laufgangs aus der triangulierten Rueckwand-Kante (umgang_ruecksprung_aus_kanten).
 Werte sind Testgeometrie, kein Objektmass. < 5 s."""
 import os, sys, json, tempfile
 import numpy as np
@@ -79,6 +80,25 @@ with tempfile.TemporaryDirectory() as T:
     if not probe3(3.95, 1.0, 36.45) or probe3(3.95, 1.0, 36.2): fehler.append("(2c) Raehm +x nicht an der Fotokante 36,30")
     if not probe3(1.0, 3.95, 36.5) or not any("+y" in a_ and "ANNAHME" in a_ for a_ in [b3[0].get("hinweis", "")]): fehler.append("(2c) Wand +y mit < 3 Kameras: ANNAHME-Raehm fehlt / nicht als ANNAHME belegt")
     if not probe3(3.98, 3.85, 36.5): fehler.append("(2c) Eckpfosten ohne Raehm reicht nicht bis z1")
+    # (2d) Paket A3 06.12.2026: RUECKSPRUNG + DECKE aus der triangulierten Rueckwand-Kante (Ost 37,96 / w -1,25, 31 Kameras) statt ANNAHME 0,9 m.
+    #      +x: Rueckwand w -1,30 bis z 36,75 (ueber z1 36,6); dazu eine Kante w -0,8 mit MEHRDEUTIGER Tiefe (zaehlt nicht) und eine Riegelkante w -0,3 (zu flach);
+    #      -x: Rueckwand w -1,20; +y/-y ohne eigene Kante -> Median 1,25. ROTE PROBE alter Weg: bei w -1,1 stand volle Wand (Ruecksprung 0,9), Decke = z1.
+    A4 = os.path.join(T, "obj4", "audit"); os.makedirs(A4); f4 = os.path.join(A4, "umgang_auto.json")
+    json.dump(dict(gefunden=True, z0=35.0, z1=36.6, pfosten_je_seite=4, ecken=E, fotos_gut=3, waende=[]), open(f4, "w"))
+    km = dict(kn(36.5, -0.8, 40), tiefe_mehrdeutig=True, w_bereich=[-1.6, -0.8])
+    json.dump(dict(waende=[dict(seite="+x", kameras=30, kanten=[kn(36.75, -1.30, 30), km, kn(36.2, -0.3, 35), kn(35.30, 0.0)]),
+                           dict(seite="-x", kameras=25, kanten=[kn(36.70, -1.20, 25), kn(35.30, 0.0)]),
+                           dict(seite="+y", kameras=20, kanten=[kn(35.30, 0.0)]), dict(seite="-y", kameras=20, kanten=[kn(35.30, 0.0)])]),
+              open(os.path.join(A4, "traufband_kanten.json"), "w"))
+    k4, b4 = B.umgang_aus_json(turm, f4)
+    probe4 = lambda x, y, z: (k4 ^ M.cube((0.04, 0.04, 0.04)).translate((x - 0.02, y - 0.02, z - 0.02))).volume() > 1e-6
+    if probe4(4 - 1.1, 1.0, 36.0): fehler.append("(2d) rote Probe: +x bei w -1,1 volle Wand (Ruecksprung ANNAHME 0,9 statt Fotokante 1,30)")
+    if not probe4(4 - 1.4, 1.0, 36.0): fehler.append("(2d) +x Rueckwand fehlt hinter w -1,30")
+    if probe4(4 - 1.0, 1.0, 36.68): fehler.append("(2d) +x Decke nicht an der Fotokante 36,75 (Wand bis z1 36,6)")
+    if not probe4(4 - 1.0, 1.0, 36.8): fehler.append("(2d) +x ueber der Decke 36,75 offen")
+    if probe4(1.0, 4 - 1.1, 36.0) or not probe4(1.0, 4 - 1.35, 36.0): fehler.append("(2d) +y ohne eigene Kante nicht auf dem Median 1,25 der Nachbarwaende")
+    if not probe4(3.98, 3.85, 36.7): fehler.append("(2d) Eckpfosten reicht nicht bis an die Decke")
+    if "traufband_kanten" not in b4[0].get("hinweis", "") or "ANNAHME: Ruecksprung" in b4[0].get("hinweis", ""): fehler.append("(2d) Beleg nennt den Ruecksprung nicht als Fotomass")
 
 # --- (3) Eckquader: Wand 5 m breit, Putz 0, Steine (Bosse 0,05) am Anfang verzahnt 0,6 / 1,2 m breit in 0,5-m-Lagen ueber z 20..30; Wandmitte Putz
 px = 0.05; h = int(16 / px); w = int(5 / px); rel = np.zeros((h, w), np.float32); z0 = 16.0

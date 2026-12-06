@@ -435,6 +435,52 @@ def zonen_neu_zugeschnitten(B, Z_, tol=U_NEU_TOL):
     return B2, weg
 
 
+RAHMEN_TOL_O = 0.01   # m: Ursprung zweier Fassadenrahmen gleich (Rahmen kommen aus derselben fassaden.json; Rundung der JSON-Ablage << 1 cm)
+RAHMEN_TOL_D = 0.001  # Richtungsvektor gleich (0,001 = 0,06 Grad; zwei Fassaden eines Gebaeudes unterscheiden sich um >= 5 Grad)
+
+
+def _kasten_iou(g0, g1):
+    """IoU zweier Wandkaesten (u/z) im GLEICHEN Fassadenrahmen (o/d gleich bis RAHMEN_TOL_O / RAHMEN_TOL_D); anderer Rahmen, Rundzone oder fehlende Felder -> 0."""
+    if (g0 or {}).get("art") != "fassade" or (g1 or {}).get("art") != "fassade": return 0.0
+    if not all(k in g for g in (g0, g1) for k in ("o", "d", "u0", "u1", "z0", "z1")): return 0.0
+    if max(abs(float(a) - float(b)) for a, b in zip(g0["o"], g1["o"])) > RAHMEN_TOL_O or max(abs(float(a) - float(b)) for a, b in zip(g0["d"], g1["d"])) > RAHMEN_TOL_D: return 0.0
+    iu = max(0.0, min(g0["u1"], g1["u1"]) - max(g0["u0"], g1["u0"])); iz = max(0.0, min(g0["z1"], g1["z1"]) - max(g0["z0"], g1["z0"]))
+    a0 = (g0["u1"] - g0["u0"]) * (g0["z1"] - g0["z0"]); a1 = (g1["u1"] - g1["u0"]) * (g1["z1"] - g1["z0"]); s = iu * iz
+    return s / (a0 + a1 - s) if a0 + a1 - s > 0 else 0.0
+
+
+def verwaiste_zonen(B, Z_abgeleitet, iou_min=None):
+    """06.12.2026 (Lauf main1206a, TOR63/TOR60: 'RUECKSCHRITT gegen Bestand' an Zonen, die KEIN Element dieses Laufs mehr ableitet - die eingefrorene Zone wird
+    trotzdem gemessen, weil Bestandszonen Vorrang haben). Zwei Faelle, bisher nur per Handsuche (Wandbild, Logs, Bisect) erkennbar:
+      nachfolger  dasselbe Bauteil wurde NEU VERMESSEN (anderer Kasten -> anderer Zonenname, z. B. Fenster f03 #0 z 22,83-24,21 -> 22,67-24,40 aus
+                  oeffnung_bauart): der Bestandswert stammt vom alten Kasten/der alten Gestalt; der Nachfolger steht daneben (eigenes Urteil).
+      ohne        kein Element deckt den Kasten (Bauteil in diesem Lauf verworfen, z. B. Balkenkopf per Parallaxe-Veto) -> Verwurf pruefen.
+    Nur Bericht: das Urteil (rot/verschlechtert) bleibt UNVERAENDERT - ob der Bestand veraltet ist, entscheiden Foto + Nutzer (Bestand-Regel).
+    Zuordnung wie bauteil_bestand_waechter (gleiche Familie = Namensteil vor dem ersten '_', Kasten-IoU >= IOU_MIN 0,39 im gleichen Fassadenrahmen, groesste IoU).
+    -> {zone: dict(art='nachfolger'|'ohne', nachfolger, iou, kasten_alt, kasten_neu)}"""
+    if iou_min is None: iou_min = __import__("bauteil_bestand_waechter").IOU_MIN
+    out = {}
+    for z, e in ((B or {}).get("zonen") or {}).items():
+        g0 = (e or {}).get("geo") or {}
+        if z in Z_abgeleitet or not g0 or not e.get("fotos"): continue
+        fam = z.split("_")[0]                                                     # gleiche Familie (fenster/ortsteine/...), wie bauteil_bestand_waechter
+        kand = sorted(((_kasten_iou(g0, (z1 or {}).get("geo") or {}), n1) for n1, z1 in Z_abgeleitet.items() if n1.split("_")[0] == fam), reverse=True)
+        ka = {k: round(float(g0[k]), 3) for k in ("u0", "u1", "z0", "z1") if k in g0}
+        if kand and kand[0][0] >= iou_min:
+            g1 = Z_abgeleitet[kand[0][1]]["geo"]
+            out[z] = dict(art="nachfolger", nachfolger=kand[0][1], iou=round(kand[0][0], 2), kasten_alt=ka, kasten_neu={k: round(float(g1[k]), 3) for k in ("u0", "u1", "z0", "z1")})
+        else: out[z] = dict(art="ohne", nachfolger=None, iou=round(kand[0][0], 2) if kand else 0.0, kasten_alt=ka)
+    return out
+
+
+def verwaist_zeile(z, v, urteil_nachfolger=None):
+    """Meldezeile zu verwaiste_zonen (Log 'ENDMODELL VERWAIST: ...', lauf-auswerten Schritt 3: Rueckschritte sortieren)."""
+    if v["art"] == "nachfolger":
+        return (f"{z}: kein Element dieses Laufs leitet die Zone ab - Bauteil NEU VERMESSEN als {v['nachfolger']} (IoU {v['iou']}, Kasten {v['kasten_alt']} -> {v['kasten_neu']}, "
+                f"Nachfolger: {urteil_nachfolger or '?'}); Bestandswert gilt der alten Gestalt -> am Foto pruefen, ob der Bestand veraltet ist (Neu-Einfrieren nur mit Nutzerfreigabe)")
+    return f"{z}: kein Element dieses Laufs deckt den Kasten {v['kasten_alt']} (beste IoU {v['iou']}) - Bauteil verworfen? Verwurf am Foto pruefen (Phantom im Bestand oder echter Verlust)"
+
+
 def modell_rahmen(stl, obj):
     import neben_details as ND
     fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
@@ -458,6 +504,7 @@ def main(argv=None):
     Z_ = zonen_ableiten(od, daten, bbox, ztop); B_voll = BT.bestand_lesen(bp); FWI = {}
     B, NEU_ZU = zonen_neu_zugeschnitten(B_voll, Z_)   # 05.12.2026 TOR88: Zone mit neuem u-Zuschnitt = neue Zone (Bestand ohne den alten Kasten)
     for w_ in NEU_ZU: print(f"ENDMODELL ZONE NEU ZUGESCHNITTEN: {w_['zone']} u {w_['u_alt']} -> {w_['u_neu']} (u aus {w_['quelle']}); alter Kasten + Vergleichswerte verworfen, neu eingefroren", flush=True)
+    VW = verwaiste_zonen(B, Z_)                       # 06.12.2026 TOR63/TOR60: Bestandszonen ohne ableitendes Element (vor dem Einmischen der eingefrorenen Zonen)
     FB_ = sorted(z for z, e in Z_.items() if e.get("u_quelle") == U_FALLBACK)
     if FB_: print(f"ENDMODELL u-FALLBACK: {len(FB_)} Wandzonen ohne u-Bereich im Element (weder Felder u0/u1 noch Text 'u A..B') = ganze Fassadenbreite: " + ", ".join(FB_), flush=True)
     eingefroren = {z for z, e in ((B or {}).get("zonen") or {}).items() if e.get("geo") and e.get("fotos")}
@@ -509,7 +556,12 @@ def main(argv=None):
             if (Z_.get(z) or {}).get(q_): e[q_] = Z_[z][q_]
     for z, e in U["zonen"].items():
         if (Z_.get(z) or {}).get("u_quelle"): e["u_quelle"] = Z_[z]["u_quelle"]
-    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), zonen_neu_zugeschnitten=NEU_ZU, u_fallback=FB_, stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U,
+    rot_z = {r.split(" ")[0] for r in U["rot"]}
+    for z, v in sorted(VW.items()):
+        if z in U["zonen"]: U["zonen"][z]["verwaist"] = v
+        if z in rot_z: print("ENDMODELL VERWAIST: " + verwaist_zeile(z, v, (U["zonen"].get(v.get("nachfolger")) or {}).get("urteil")), flush=True)   # nur an roten Zonen (Sortierhilfe)
+    if VW: print(f"ENDMODELL verwaiste Bestandszonen: {len(VW)} (davon rot {len(rot_z & set(VW))}) - Feld 'verwaist' im Bericht", flush=True)
+    bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), zonen_neu_zugeschnitten=NEU_ZU, verwaist=VW, u_fallback=FB_, stl=stl, modus=a.modus, praez_min=a.praez_min, sollwert_quelle="tools/vorbau_fototor.py praez_min 0,5", **U,
                    fotowahl=dict(quelle="tools/fotowahl.py (vorrat_waehlen je Zone, eingefrorene Bestandszonen behalten ihre Fotos)", zonen=FWI))
     for z, e in sorted(U["zonen"].items()):
         print(f"  {z}: {e['urteil']}" + (f"  Praez {e['praez']:.3f} F1 {e['f1']:.3f} ({e['n']} Fotos)" if "praez" in e else f"  {e.get('grund', '')}") + (f"  Bestand {e['bestand']}" if e.get("bestand") else ""))

@@ -233,8 +233,13 @@ def main():
         fen = [b for b in B if bei(b, -3.3, -1.3) and b["art"] in ("fehlt_kante", "versetzt", "farbkante_flach")]
         pruef(bool(mal) and not [b for b in mal if b["schwere"] > 0] and any(b["art"] == "farbkante_flach" for b in mal),
               f"T13 Malerei -> farbkante_flach Schwere 0: {[(b['art'], b['mitte'], b['schwere'], b.get('farbkante')) for b in mal][:4]}")
-        pruef(any(b["art"] in ("fehlt_kante", "versetzt") and b["schwere"] > 0.5 for b in fen) and not any(b["art"] == "farbkante_flach" for b in fen),
-              f"T13 Gegenprobe Fenster mit Laibung bleibt fehlt_kante: {[(b['art'], b['mitte'], b['schwere'], b.get('farbkante')) for b in fen][:4]}")
+        # 06.12. Teilflecken (abweichungsfinder.teilflecken): das Fenster kommt als Teile je Laibungskante (linke/rechte Kante, 1,4 m auseinander);
+        # Schwere je Sammelfleck (teil_von) = Summe der Teile = Schwere des frueheren Einzelbefunds (vorher 0,882 = 0,489 + 0,393)
+        je_s = {}
+        for b in fen:
+            if b["art"] in ("fehlt_kante", "versetzt"): je_s[b.get("teil_von") or id(b)] = je_s.get(b.get("teil_von") or id(b), 0.0) + b["schwere"]
+        pruef(any(v > 0.5 for v in je_s.values()) and not any(b["art"] == "farbkante_flach" for b in fen),
+              f"T13 Gegenprobe Fenster mit Laibung bleibt fehlt_kante: {[(b['art'], b['mitte'], b['schwere'], b.get('farbkante'), b.get('teil_von')) for b in fen][:4]}")
         # T14 bildfeste Einblendung (Video-Untertitel) + Gegenprobe Band
         fotos(wahr, n=16, video=8, text="AROUND")
         rc, B = lauf(wahr, "untertitel", n=24)

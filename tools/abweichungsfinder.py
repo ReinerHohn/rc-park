@@ -2,7 +2,7 @@
 """abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen,
 die Methode aendern"). Wie ein kritischer Mensch, der Foto und Modell nebeneinander sieht: je Foto mit SfM-Kamera das Modell mit DERSELBEN Kamera rendern,
 Abweichungen als Flecken (Blobs) finden, jeden Fleck per Modelltiefe in 3D verorten, ueber Fotos per Mehrheit buendeln, nach Schwere sortieren.
-Verwandt: tools/bauteile.py uhr_zeiger_kapseln (Erzeuger 'zeitveraenderlich'), tools/test_abweichung_zeitveraenderlich.py; (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
+Verwandt: tools/test_abweichung_innen.py (Innenflaechen: Kameraauswahl, Himmel-Veto, seite 'Innen'), tools/bauteile.py uhr_zeiger_kapseln (Erzeuger 'zeitveraenderlich'), tools/test_abweichung_zeitveraenderlich.py, tools/test_abweichung_zerlegen.py (Teilflecken), tools/traufband_kanten.py (Kanten einzeln trianguliert); (wiederverwendet, nicht dupliziert) tools/fotokanten_tor.py (Kameraauswahl je Blickrichtungs-Sektor, Himmelsmasken-Cache, Strahl-Render, STL-Laden,
 seite_von), tools/handy_masken_v2.py (SegFormer-ADE20K-Aufruf). Abgrenzung: fotokanten_tor misst in festen 3D-Zellen mit Schwelle aus dem Bezugsstand
 (Handmodell V3) - hier gibt es weder Zellen/Zonen noch Bezugsmodell; die Toleranz kommt je Foto aus dem Kamerarauschen am Himmelsumriss.
 
@@ -28,6 +28,11 @@ Ueber alle Fotos:
      flache fehlt_kante (Wolke: keine Tiefe, Wandgemaelde) nur bei strenger Naehe 1,5 x BUENDEL_M (Fleck 1204j#3).
      fehlt_umriss (Strahl-Voxel) zusaetzlich RAUMSCHNITT: Voxel nur, wenn Fotos mit Fleck >= CARVE_QUOTE x (Fleck + klar Himmel am Voxel, Modell nicht davor)
      - sonst kreuzen sich die Strahlen der fernen Horizont-Silhouette zufaellig zu einer Scheingruppe (1204j#1: 35 m, S 6,3).
+  5b. (06.12., Befund AF1, Fleck auto12051636#2) TEILFLECKEN: ein Kantenbefund (fehlt_kante/zuviel_kante), dessen Teile zu verschiedenen Kanten/Flaechen
+     gehoeren, wird zerlegt (teilflecken): Stichprobenpunkte mit Modellnormale + lokaler 3D-Richtung; Stufe 1 Kantenzuege (Nachbarn <= BUENDEL_M/2 ohne
+     Knick/Ebenensprung/Richtungswechsel, Grenzen wie modellkanten), Stufe 2 Bauteil (Kantenzug mehrheitlich im geweiteten Kasten eines groesseren, Wald
+     statt Graph), schwache Teile an den naechsten. Je Teil: Lage, Kasten, Kantenrichtung, Normale, Abweichung, Fotos, Schwere = Ganzes x Flaechenanteil
+     (Summe exakt), teil_von/sammel; Bauteil aus elemente.json NUR als Beschriftung (bauteil/bauteil_vermerk). Umriss-Arten bleiben ganz.
   6. Schwere = Quote x Wurzel(Fleckflaeche m2) x (1 + 2 x min(1, Fleckausdehnung / Teilgroesse)); Teilgroesse = Ausdehnung der von Modellkanten
      begrenzten Modellflaeche um den Fleck (ohne Zonen: kleines Teil -> kleine Flaeche -> hoeheres Gewicht, Ursache c). ANNAHME (Gewichtung), Reihenfolge-Mass.
   7. (Runde 2, Coordinator 30.11.: "Fehlen ist kein Freispruch") ABDECKUNGSKARTE je Element aus elemente.json (Zonen wie endmodell_tor.zonen_ableiten,
@@ -56,6 +61,20 @@ Ueber alle Fotos:
      Teile, Fotos, maskierte Pixel). Beleg Fleck 2: Fotokanten im Innenfeld liegen in 33 Fotos zu 22 % (Median) auf den Modellzeigern = Zufall (4 x 20/360).
      Versucht und verworfen: Erkennung OHNE Deklaration ueber Stabilitaet der Fotokanten (Kantenwahrscheinlichkeit je Wandzelle ueber Fotos, S/D) - am Schwabentor
      trennt S/D Zeiger (1,03) nicht von Ziffern (1,04) und erfundenen Kaesten (1,07): Canny-Rauschen + Registrierfehler ueberdecken die Bewegung.
+  (06.12., Befund BL15 Durchfahrt-Decke: Gewoelbe im Modell, flache Balkendecke im Foto - Finder meldete innen nur S <= 0,64 mit Aussenseiten-Namen)
+     INNENFLAECHEN: (a) Kameraauswahl: Fotos, die am Kasten-Test scheitern (Kamera im/vor dem Durchgang), kommen per Render-Probe dazu, wenn sie eine
+     Abdeckungsluecke zeigen (kameras_mit_modell/nahsicht: >= ABDECK_ANTEIL des Bilds auf Modellflaeche, die < MIN_FOTOS kasten-zugelassene Kameras sehen,
+     Ausdehnung >= MIN_SICHT_M; Ausgabe kameras_nahsicht). (b) Himmel-Veto (himmel_veto): Cache-Himmel auf SegFormer-Bauwerk fern vom SegFormer-Himmel zaehlt
+     nicht (weisser Putz/besonnte Fassade als Himmel liess Kamera-Tor 2 die Durchfahrtfotos verwerfen); rest_je_foto.himmel_veto_px. (c) innen_probe:
+     Befund ueberdeckt + beidseitig umschlossen -> seite 'Innen' (seite_aussen, innen_probe). GRENZE (ehrlich): eine glatte Flaeche ohne Kanten in Foto UND
+     Modell (weisser Putz gegen glattes Gewoelbe) bleibt fuer den Kantenvergleich unsichtbar - Befund nur, wo Fotolinien (Ecke Wand/Decke, Balken) liegen.
+  (06.12., Befund BL15, Fortsetzung) KANTENTIEFE (kantentiefe(), Art 'kantentiefe'): GLATTER Formfehler - Modellflaeche ohne Modellkante, Fotokanten dort
+     in anderer Tiefe (Gewoelbe gegen flache Balkendecke mit kurzen dunklen LSD-Stuecken 17-57 px unter MIN_LINIE_M). Fotokanten (LSD ab KT_MIN_PX, auch kurz)
+     auf glatter Modellflaeche je Foto per Tiefen-Sweep entlang des Sehstrahls (+-KT_SWEEP_M) in den Fotos verorten, die die Stelle sehen und trennen
+     (Parallaxe >= 2 x Toleranz fuer KT_MIN_M, Kante nicht parallel zur Epipolaren); Gipfel eindeutig, >= MIN_FOTOS Fotos. Abweichend: |Tiefe| >=
+     max(KT_MIN_M, KT_K x Unschaerfe je Punkt). Buendel am triangulierten Ort (Konsens >= MIN_FOTOS Fotos), gleiches Vorzeichen, Mehrheit aller verorteten
+     Punkte unter derselben Modellflaeche (Wiederholmuster). Ort = Modellflaeche, tiefe_m > 0 = Fotokanten hinter dem Modell. Zaehler 'kantentiefe'.
+     Synthetisch belegt: tools/test_abweichung_kantentiefe.py. --ohne_kantentiefe = altes Messgeraet.
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
   (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
@@ -92,8 +111,16 @@ UMRISS_BAND_M = 4.0    # B Suchband fuer fehlt_umriss um den Modellumriss in Met
 KAM_MAX_M = 0.5        # B Kamera-Tor: Median-Abstand Modellkante->Fotokante bzw. Umriss->Himmelsrand ueber dem Foto in m (darueber Foto verworfen)
 KAM_FREMD_MAX = 0.12   # B Kamera-Tor 2: hoechstens 12 % der Modellpixel auf Himmel/Boden (sonst Kamera falsch registriert)
 MIN_BILDANTEIL = 0.08 # B Modellkasten muss mind. diesen Anteil des Fotos fuellen (Kameraauswahl)
+MIN_SICHT_M = 2.0      # B Kameraauswahl Nah-/Innenansicht (06.12., Durchfahrt): Kasten-Test verfehlt, aber Render zeigt Modell >= MIN_BILDANTEIL des Bilds UND sichtbare Modellausdehnung >= so viele Meter (Stein-Nahfoto < 1 m)
+ABDECK_ANTEIL = 0.04   # B ... und >= dieser Anteil des Bilds zeigt Modellflaeche, die < MIN_FOTOS kasten-zugelassene Kameras sehen (Abdeckungsluecke; main1206a: 0,02 -> 71, 0,04 -> 60, 0,08 -> 29 Fotos, Durchfahrt 10/10/5)
+SEH_PX = 2             # A eine Kamera 'sieht' ein Voxel (BUENDEL_M) ab so vielen Pixeln bei WAHL_PX (~128 px im 1280er Arbeitsbild)
+WAHL_PX = 160          # A Render-Raster der Kameraauswahl (laengste Bildseite px; nur Bildanteil/Ausdehnung, Rechenzeit ~5 ms je Kamera)
+HIMMEL_VETO_RAND = 0.02  # B Himmel-Veto: Cache-Himmel zaehlt nicht, wo SegFormer Bauwerk sieht und weiter als so viel (Anteil der Bildgroesse) von SegFormer-Himmel entfernt ist
+INNEN_VOR_M = 0.3      # B Innen-Probe: Fleckpunkt so weit zur Kamera hin versetzt (freier Raum vor der Flaeche); Treffer naeher als das zaehlen nicht
 VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main gesetzt
 TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenzeit)
+ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
+ZERL_KASTEN_ANTEIL = 0.5 # B teilflecken() Stufe 2: Kantenzug liegt mehrheitlich (> Haelfte seiner Punkte) im geweiteten Kasten eines anderen = dasselbe Bauteil
 # Runde 2 (Coordinator 30.11.: ganze Bauteile mit 0 Befunden - stimmen sie oder misst der Finder dort nicht?)
 REL_FLECK = 0.2        # B kleines Teil: Mindestfleck = min(MIN_FLECK_M2, (REL_FLECK x Teilgroesse)^2) - Spitze/Drehkoerper fallen nicht durch das Absolutmass
 TEIL_GEWICHT = 1.0     # B Schwere-Zusatz in m: + TEIL_GEWICHT x min(1, Wurzel(Fleck) / Teilgroesse) (greift auch bei absolut kleinem Fleck)
@@ -124,6 +151,24 @@ FL_K = 4.0             # B Streuung einer Zelle ueber Fotos muss > FL_K x Median
 FL_STREU_MIN = 0.08    # B ... und mindestens 0,08 in log-Helligkeit (8 %): darunter Belichtung/JPEG
 FL_MIN_ZELLEN = 2      # B zusammenhaengende Zellen je Befund (eine Einzelzelle = Rauschen)
 FLAECHE = False        # in main aus --flaeche (Standard AUS, s. Kopf: Trefferguete am echten Bauwerk gering)
+# KANTENTIEFE (06.12.2026, Befund BL15: glatte Modellflaeche, Fotokanten in anderer Tiefe - Kantenvergleich im Bild blind): Tiefen-Sweep je Fotokante
+KANTENTIEFE = True     # in main (--ohne_kantentiefe schaltet aus; Vergleich mit dem alten Messgeraet)
+KT_MIN_PX = 8          # A kuerzestes LSD-Segment (px im Arbeitsbild), das als Fotokante zaehlt (kurz erlaubt; Konsens ueber Fotos ersetzt die Mindestlaenge)
+KT_PUNKTE = 400        # A hoechstens so viele Kantenpunkte je Foto (Rechenzeit; Auswahl mit Seed aus dem Fotonamen)
+KT_SWEEP_M = 3.0       # B Sweep entlang des Sehstrahls +- so viele Meter um die Modellflaeche (groesste gesuchte Tiefenabweichung)
+KT_SCHRITT_M = 0.1     # B Sweep-Schritt (m)
+KT_TOL_PX = 2.0        # B Treffer-Toleranz im Partnerfoto (px), mind. das gemessene Kamerarauschen des Partners
+KT_RAND_PX = 4         # A Abstand der Kantenpunkte zu Modellkanten (px + Toleranz): dort ist die Modelltiefe mehrdeutig, und die Kanten-Arten messen schon
+KT_EINDEUTIG = 0.8     # B Nebengipfel (ausserhalb +- KT_MIN_M) hoechstens so viel x Hauptgipfel (wie kanten_tiefe_sweep 'second <= 0.8 best')
+KT_HIT = 0.5           # B Hauptgipfel: Anteil der sehenden Partnerfotos mit Treffer
+KT_MIN_M = 0.3         # B kleinste gemeldete Tiefenabweichung (m) = 1,5 x TOL_M; je Punkt zusaetzlich KT_K x geometrische Tiefenunschaerfe
+KT_EPI_GRAD = 30.0     # B Partner zaehlt nur, wenn die Kante im Partnerbild >= so viele Grad gegen die Epipolarrichtung steht (parallel = Treffer bei jeder Tiefe)
+KT_K = 3.0             # A Vielfaches der Tiefenunschaerfe je Punkt (Toleranz px / Parallaxe px je m im trennenden Partner), 3-Sigma
+KT_ANTEIL = 0.5        # B Gruppe: Punkte mit Gruppentiefe >= Anteil ALLER verorteten Punkte unter ihrer Modellflaeche (Mehrheit gegen Fehlzuordnung/Wiederholmuster)
+KT_VORZEICHEN = 0.75   # B Gruppe: so viel der abweichenden Punkte mit gleichem Vorzeichen (konsistente Richtung, nicht Streuung um die Flaeche)
+KT_MIN_PUNKTE = 2      # B ein Ausgangsfoto belegt eine Gruppe erst mit >= 2 abweichenden Kantenpunkten (Einzelpunkt = Zufallstreffer; echt 06.12.: Scheingruppen mit 1 Punkt je Foto an Strassenbahn/Untertitel/Quaderfugen)
+KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abweichungen.json, nie still)
+KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
 NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
 ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderlich.teile', Kapseln im Rahmen des verschobenen Modells), in main gesetzt
@@ -243,20 +288,62 @@ def seg_rechnen(kams, seg_dir, breite):
     return {int(k): v for k, v in nm.items()}
 
 
-def kameras_mit_modell(objp, obj, root, n, teil, bounds):
+def nahsicht(c, ray, rv):
+    """Render-Probe einer Kamera bei WAHL_PX laengster Bildseite. Rueckgabe (Bildanteil der Modelltreffer, sichtbare Modellausdehnung m = Diagonale
+    5..95 %-Perzentil der Trefferpunkte, {Voxel (BUENDEL_M, Modellrahmen): Pixel}, Pixel des Bilds). rv = rahmen_verschiebung des Render-Netzes."""
+    k = c["k"]; W0, H0 = float(k["bild"][0]), float(k["bild"][1]); s = WAHL_PX / max(W0, H0); W, H = max(8, int(round(W0 * s))), max(8, int(round(H0 * s)))
+    t = np.array(k["t"], float); f = float(k["f_px"]) * s
+    O, D, Dc = FK.strahlen(c["R"], t, f, float(k.get("cx", W0 / 2)) * s, float(k.get("cy", H0 / 2)) * s, W, H)
+    loc, ir, _ = ray.intersects_location(O, D, multiple_hits=False)
+    if not len(loc): return 0.0, 0.0, {}, W * H
+    lo, hi = np.percentile(loc, 5, axis=0), np.percentile(loc, 95, axis=0)
+    q = np.floor((loc - np.asarray(rv, float)) / BUENDEL_M).astype(np.int64)
+    u, nu = np.unique(q[:, 0] * 10 ** 10 + q[:, 1] * 10 ** 5 + q[:, 2], return_counts=True)
+    return len(ir) / float(W * H), float(np.linalg.norm(hi - lo)), dict(zip(u.tolist(), nu.tolist())), W * H
+
+
+def kameras_mit_modell(objp, obj, root, n, teil, bounds, mesh=None):
     """Kameras wie fotokanten_tor.kameras_waehlen (Sektoren je 30 Grad Blickrichtung), aber nur Fotos, in denen das Modell gross genug und
     grossteils im Bild ist (projizierter Modellkasten >= MIN_BILDANTEIL der Bildflaeche, >= 60 % des Kastens im Bild) - Fernfotos mit
-    Briefmarken-Turm und Nahfotos eines Steins sagen ueber die Gestalt wenig."""
+    Briefmarken-Turm und Nahfotos eines Steins sagen ueber die Gestalt wenig.
+    (06.12.2026, Befund BL15 Durchfahrt-Decke) NAH-/INNENANSICHT: der Kasten-Test verwirft JEDE Kamera im oder dicht am Modellkasten (Ecke hinter der
+    Kamera, Kasten nicht zu 60 % im Bild) - am Schwabentor alle 13 Fotos, die in die Durchfahrt blicken (>= 5 % des Bilds Durchfahrt-Innenflaeche),
+    darum sah der Finder Innenflaechen nur am Rand der Aussenfotos. Mit mesh (Modellrahmen wie bounds) bekommen diese Kameras eine Render-Probe
+    (nahsicht): Modell >= MIN_BILDANTEIL des Bilds UND sichtbare Ausdehnung >= MIN_SICHT_M UND >= ABDECK_ANTEIL des Bilds auf Modellflaeche, die weniger
+    als MIN_FOTOS kasten-zugelassene Kameras sehen -> zugelassen (c['zulassung'] = 'render', c['luecke_anteil'])."""
     alle, n_alle = FK.kameras_waehlen(objp, obj, root, 100000, teil)
     E = np.array([[x, y, z] for x in bounds[0] for y in bounds[1] for z in bounds[2]])
-    gut = []
+    gut = []; probe = []
     for c in alle:
         k = c["k"]; W0, H0 = float(k["bild"][0]), float(k["bild"][1]); Xc = E @ c["R"].T + np.array(k["t"], float)
-        if (Xc[:, 2] <= 1).any(): continue
+        if (Xc[:, 2] <= 1).any(): probe.append(c); continue
         u = float(k["f_px"]) * Xc[:, 0] / Xc[:, 2] + float(k.get("cx", W0 / 2)); v = float(k["f_px"]) * Xc[:, 1] / Xc[:, 2] + float(k.get("cy", H0 / 2))
         ka = (u.max() - u.min()) * (v.max() - v.min()); ix = max(0, min(u.max(), W0) - max(u.min(), 0)) * max(0, min(v.max(), H0) - max(v.min(), 0))
-        if ka <= 0 or ix / ka < 0.6 or ix / (W0 * H0) < MIN_BILDANTEIL: continue
+        if ka <= 0 or ix / ka < 0.6 or ix / (W0 * H0) < MIN_BILDANTEIL:
+            if ka > 0 and ix / (W0 * H0) >= MIN_BILDANTEIL: probe.append(c)                   # Kasten gross im Bild, aber angeschnitten: Nahansicht moeglich
+            continue
         c["bildanteil"] = round(ix / (W0 * H0), 3); gut.append(c)
+    if mesh is not None and probe:
+        # ABDECKUNGSLUECKE statt Kasten: ein Foto, das am Kasten-Test scheitert, kommt dazu, wenn >= ABDECK_ANTEIL seines Bilds Modellflaeche zeigt, die
+        # weniger als MIN_FOTOS der kasten-zugelassenen Kameras sehen (je Voxel BUENDEL_M >= SEH_PX Pixel bei WAHL_PX) - sonst nicht (Teilansichten gut
+        # gesehener Fassaden aendern nur Rechenzeit und Rauschen). Schwabentor main1206a: 256 Kandidaten mit Modell >= 8 % im Bild, davon 60 mit Luecke >= 4 %.
+        from trimesh.ray.ray_pyembree import RayMeshIntersector
+        rays = {}
+        def probe_(c):
+            rv = tuple(np.round(np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float), 6))
+            if rv not in rays:
+                m_ = mesh.copy(); m_.apply_translation(np.asarray(rv)); rays[rv] = RayMeshIntersector(m_)
+            return nahsicht(c, rays[rv], rv)
+        seh = {}
+        for c in gut:
+            for v, nv in probe_(c)[2].items():
+                if nv >= SEH_PX: seh[v] = seh.get(v, 0) + 1
+        for c in probe:
+            ant, aus_m, vx, npx = probe_(c)
+            if ant < MIN_BILDANTEIL or aus_m < MIN_SICHT_M: continue
+            luecke = sum(nv for v, nv in vx.items() if seh.get(v, 0) < MIN_FOTOS) / float(npx)
+            if luecke >= ABDECK_ANTEIL:
+                c.update(bildanteil=round(ant, 3), zulassung="render", sicht_m=round(aus_m, 1), luecke_anteil=round(luecke, 3)); gut.append(c)
     if n == 0:
         return gut, n_alle, len(gut)
     sek = {}
@@ -333,6 +420,28 @@ def linien(gray, laenge_px_karte, maske_ok):
         cv2.line(out, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), 255, 1)
         cv2.line(ang, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))), float(a), 1)
     return out > 0, ang
+
+
+def kt_quelle(gray, ziel_ok, quelle_ok, P3, R, t, P0, nr):
+    """KANTENTIEFE je Foto: ALLE geraden Fotosegmente (LSD) ab KT_MIN_PX - auch kurze (Balkenstuecke, Fugen), die linien() wegen MIN_LINIE_M verwirft.
+    Rueckgabe dict(bin = Richtungsklasse+1 je Pixel (0 = keine Kante; Zielkarte fuer die anderen Fotos, nur in ziel_ok), uv/P/P2 = bis KT_PUNKTE
+    Kantenpunkte in quelle_ok mit Modellpunkt P (Render-Rahmen) und Nachbarpunkt P2 4 px entlang der Kante in gleicher Kameratiefe (Richtung im Partnerfoto))."""
+    H, W = gray.shape; L = cv2.createLineSegmentDetector(cv2.LSD_REFINE_STD).detect(cv2.GaussianBlur(gray, (0, 0), 1.0))[0]
+    kb = np.zeros((H, W), np.uint8); ang = np.zeros((H, W), np.float32); n_seg = 0
+    for x0, y0, x1, y1 in ([] if L is None else L.reshape(-1, 4)):
+        if math.hypot(x1 - x0, y1 - y0) < KT_MIN_PX: continue
+        a = (math.degrees(math.atan2(y1 - y0, x1 - x0)) + 90.0) % 180.0; n_seg += 1
+        p0, p1 = (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1)))
+        cv2.line(kb, p0, p1, int(a // 22.5) % 8 + 1, 1); cv2.line(ang, p0, p1, float(a), 1)
+    kb[~ziel_ok] = 0
+    ys, xs = np.nonzero((kb > 0) & quelle_ok & np.isfinite(P3).all(-1))
+    if len(ys) > KT_PUNKTE:
+        import zlib
+        s_ = np.random.default_rng(zlib.crc32(nr.encode())).choice(len(ys), KT_PUNKTE, replace=False); ys, xs = ys[s_], xs[s_]
+    th = np.radians(ang[ys, xs] - 90.0); u = xs + 0.5; v = ys + 0.5; P = P3[ys, xs].astype(np.float64)
+    z = (P @ R.T + t)[:, 2]; u2 = u + 4 * np.cos(th); v2 = v + 4 * np.sin(th)
+    X2 = np.stack([(u2 - P0["cx"]) / P0["f"] * z, (v2 - P0["cy"]) / P0["f"] * z, z], 1)
+    return dict(bin=kb, uv=np.stack([u, v], 1).astype(np.float32), P=P.astype(np.float32), P2=((X2 - t) @ R).astype(np.float32), n_seg=n_seg)
 
 
 def kabel_maske(gray, sky, seg_himmel=None):
@@ -451,9 +560,75 @@ def himmel(cam, P0, hdirs):
     return ~np.isin(lab_, list(unten))
 
 
-def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None):
+def himmel_veto(sky, seg, segnamen):
+    """HIMMEL-VETO (06.12.2026, Befund BL15 Durchfahrt): die Cache-Himmelsmaske (foto_pick.himmel) haelt helle Flaechen fuer Himmel - weisser Putz der
+    Durchfahrt, besonnte Nachbarfassade. Am Schwabentor (97 Fotos mit SegFormer) liegt in 16 Fotos > 5 % des Cache-Himmels auf SegFormer-'Bauwerk' weit
+    weg von SegFormer-'sky' (113450/113451/153636 in die Durchfahrt: 93-99 %) -> Kamera-Tor 2 verwarf sie ('20 % der Modellpixel auf Himmel'),
+    sonst loescht der Scheinhimmel Fotokanten und Messflaeche. Veto nur mit POSITIVEM Beleg: SegFormer-Klasse aus GEBAEUDE UND Abstand zum
+    SegFormer-Himmel > HIMMEL_VETO_RAND x Bildgroesse (weicher, grober SegFormer-Rand bleibt beim praezisen Cache). Ohne SegFormer: unveraendert.
+    Rueckgabe (Himmel oder None, Zahl der Veto-Pixel oder None)."""
+    if sky is None or seg is None or not segnamen: return sky, None
+    gid = [k for k, v in segnamen.items() if v in GEBAEUDE]; sid = [k for k, v in segnamen.items() if v == "sky"]
+    ss = np.isin(seg, sid); d = cv2.distanceTransform((~ss).astype(np.uint8), cv2.DIST_L2, 5) if ss.any() else np.full(seg.shape, 1e6, np.float32)
+    veto = sky & np.isin(seg, gid) & (d > HIMMEL_VETO_RAND * max(seg.shape))
+    sky = sky & ~veto
+    return (sky if sky.mean() >= 0.005 else None), int(veto.sum())
+
+
+def innen_probe(befunde, infos, ray, versatz):
+    """INNEN-KENNUNG (06.12.2026, Befund BL15): ein Fleck in einer Durchfahrt/Laube/Durchgang trug den Namen der Aussenseite, in deren Richtung er von der
+    Modellmitte liegt. Generisch ohne Zonen/Bauteile: je Befund bis 12 Fleckpunkte, jeder um INNEN_VOR_M zur eigenen Kamera versetzt (freier Raum vor der
+    gesehenen Flaeche); Strahlen ans Modell: nach oben UND in mindestens einem Paar entgegengesetzter waagrechter Richtungen (8 Richtungen) ein Treffer
+    weiter als INNEN_VOR_M -> Punkt ist ueberdeckt und beidseitig umschlossen = innen. Mehrheit der Punkte innen -> seite 'Innen' (seite_aussen bleibt).
+    Ueberhang an der Fassade (Traufe, Erker, Galerie): oben + Wand, aber nach aussen frei -> nicht innen. versatz = Modellrahmen -> Render-Rahmen."""
+    W8 = np.array([[math.cos(a), math.sin(a), 0.0] for a in np.arange(8) * math.pi / 4])
+    dirs = np.vstack([[0.0, 0.0, 1.0], W8])
+    for b in befunde:
+        P = []
+        for x in b.get("_flecken") or []:
+            inf = infos.get(x["nr"])
+            if inf is None or x.get("P") is None or not len(x["P"]): continue
+            C = -inf["R"].T @ inf["t"]; p = np.median(x["P"], 0); d = C - p; nd = np.linalg.norm(d)
+            if nd > 1e-6: P.append(p + INNEN_VOR_M * d / nd)
+        if not P: continue
+        P = np.asarray(P[:12], float) + versatz
+        O = np.repeat(P, len(dirs), 0); D = np.tile(dirs, (len(P), 1))
+        loc, ir, _ = ray.intersects_location(O, D, multiple_hits=True)
+        tr = np.zeros(len(O), bool)
+        if len(ir):
+            dist = np.einsum("ij,ij->i", loc - O[ir], D[ir]); ok = dist > INNEN_VOR_M; tr[ir[ok]] = True
+        tr = tr.reshape(len(P), len(dirs)); oben = tr[:, 0]; w = tr[:, 1:]
+        innen = oben & (w[:, :4] & w[:, 4:]).any(1)
+        b["innen_probe"] = dict(punkte=int(len(P)), innen=int(innen.sum()))
+        if innen.sum() * 2 > len(P):
+            b["seite_aussen"] = b["seite"]; b["seite"] = "Innen"
+    return befunde
+
+
+def richtung_3d(P_alle, P, r):
+    """Lokale 3D-Richtung je Punkt P (Hauptachse der Fleckpunkte P_alle im Radius r, wie eine Kante im Raum verlaeuft). Gueltig nur, wenn die Punkte
+    linienhaft liegen: Querstreuung / Laengsstreuung <= tan(KNICK_GRAD) (dieselbe Grenze, ab der das Modell zwei Flaechen als Knick trennt) und
+    >= 5 Nachbarn; sonst NaN (Ecke, Kreuzung, Flaeche - keine Richtung)."""
+    from scipy.spatial import cKDTree
+    E = np.full((len(P), 3), np.nan, np.float32)
+    if len(P_alle) < 5 or not len(P): return E
+    Q = P_alle if len(P_alle) <= 2000 else P_alle[np.random.default_rng(2).choice(len(P_alle), 2000, replace=False)]
+    k = min(24, len(Q)); d, j = cKDTree(Q).query(P, k=k, distance_upper_bound=r)
+    if k == 1: return E
+    ok = np.isfinite(d); jj = np.where(ok, j, 0); X = Q[jj].astype(np.float64); w = ok[..., None].astype(np.float64)
+    n = ok.sum(1); m = (X * w).sum(1) / np.maximum(n, 1)[:, None]; Xc = (X - m[:, None, :]) * w
+    C = np.einsum("nki,nkj->nij", Xc, Xc) / np.maximum(n, 1)[:, None, None]
+    lam, vec = np.linalg.eigh(C)
+    gut = (n >= 5) & (lam[:, 2] > 1e-12) & (np.sqrt(np.maximum(lam[:, 1], 0) / np.maximum(lam[:, 2], 1e-12)) <= math.tan(math.radians(KNICK_GRAD)))
+    E[gut] = vec[gut, :, 2]
+    return E
+
+
+def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None, nrm=None):
     """Zusammenhaengende Abweichungspixel (nach Schliessen) -> Flecken mit 3D-Punkten, Flaeche m2, Abweichung m, Teilgroesse.
-    Mindestflaeche relativ zum Teil (kleines Teil: (REL_FLECK x Teilgroesse)^2). wd = Modelltiefe - Wolkentiefe je Pixel (Gegenprobe flach/raeumlich)."""
+    Mindestflaeche relativ zum Teil (kleines Teil: (REL_FLECK x Teilgroesse)^2). wd = Modelltiefe - Wolkentiefe je Pixel (Gegenprobe flach/raeumlich).
+    Je Stichprobenpunkt P zusaetzlich (06.12., Zerlegung von Sammelflecken AF1): N = Modellnormale (nrm, NaN neben dem Modell), E = lokale 3D-Richtung
+    (richtung_3d), A = Abweichung m - daraus zerlegt teilflecken() einen Befund in Teilflecken je Kante/Flaeche."""
     if not maske.any(): return []
     k = np.ones((5, 5), np.uint8)
     zu = cv2.morphologyEx(maske.astype(np.uint8), cv2.MORPH_CLOSE, k) | maske.astype(np.uint8)
@@ -475,7 +650,12 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
         yy, xx, P = yy[ok], xx[ok], P[ok]
         sel = rng.choice(len(P), min(300, len(P)), replace=False); sel_uv = rng.choice(len(P), min(150, len(P)), replace=False)
         lo, hi = np.percentile(P, 5, axis=0), np.percentile(P, 95, axis=0)
+        N_ = np.full((len(sel), 3), np.nan, np.float32)
+        if nrm is not None:
+            N_ = nrm[yy[sel], xx[sel]].astype(np.float32); N_[np.linalg.norm(N_, axis=1) < 0.5] = np.nan
         out.append(dict(nr=nr, art=art, P=P[sel].astype(np.float32), c=np.median(P, 0), aus_m=float(np.linalg.norm(hi - lo)), fl_m2=fl,
+                        N=N_, E=richtung_3d(P, P[sel], 0.5 * BUENDEL_M) if art.endswith("kante") else np.full((len(sel), 3), np.nan, np.float32),
+                        A=wert_m[yy[sel], xx[sel]].astype(np.float32),
                         abw_m=float(np.median(wert_m[yy, xx])), teil_m=float(np.median(teil_m[yy, xx])),
                         box=[int(xx.min()), int(yy.min()), int(xx.max()), int(yy.max())], n_px=int(len(yy)),
                         uv=np.stack([xx[sel_uv] + 0.5, yy[sel_uv] + 0.5], 1).astype(np.float32), wolke_m=wm,
@@ -536,6 +716,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     sky = himmel(cam, P0, hdirs)
     seg = cv2.imread(os.path.join(seg_dir, cam["nr"] + ".png"), cv2.IMREAD_GRAYSCALE) if seg_dir else None
     if seg is not None and seg.shape != (H, W): seg = cv2.resize(seg, (W, H), interpolation=cv2.INTER_NEAREST)
+    sky, veto_px = himmel_veto(sky, seg, segnamen)
     if seg is not None:
         sid = [k for k, v in segnamen.items() if v in STOER]; gid = [k for k, v in segnamen.items() if v in GEBAEUDE]
         stoer = cv2.dilate(np.isin(seg, sid).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool); geb = np.isin(seg, gid)
@@ -644,16 +825,20 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         erg["fehlt_umriss"] = fu; wert[fu] = d_[fu] * mpp[fu]
     else: fu_roh = fu_fremd = xor_m = None
     teile = dict(chamfer_fehlt_m=cf, chamfer_zuviel_m=cz, umriss_xor_m=xor_m)
-    REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf)
+    REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf, himmel_veto_px=veto_px)
     if kf: return None, kf
     tm = teilgroesse(hit, ms, mi, mpp)
     F = []
-    for a in ARTEN: F += flecken(erg[a], wert, P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd)
+    for a in ARTEN: F += flecken(erg[a], wert, P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm)
     info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in ARTEN},
-                n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd)
+                n_fehlt_umriss_moeglich=bool(sky is not None), abd=abd, fu_roh=fu_roh, fu_fremd=fu_fremd, himmel_veto=veto_px)
     info["modell"] = cv2.imencode(".png", modellbild(hit, depth, nrm, me))[1]
+    if KANTENTIEFE:   # 06.12. BL15: Fotokanten fuer den Tiefen-Sweep (Ziel in allen Bildteilen ohne Himmel/Stoerer, Quelle nur auf glatter Modellflaeche)
+        ziel = ~rand & ~stoer & (~sky if sky is not None else np.ones((H, W), bool)); info["kt_tol"] = float(max(KT_TOL_PX, kam_px or 0.0))
+        r_ = int(math.ceil(KT_RAND_PX + info["kt_tol"])); nahe_me = cv2.dilate(me.astype(np.uint8), np.ones((2 * r_ + 1, 2 * r_ + 1), np.uint8)).astype(bool)
+        info["kt"] = kt_quelle(gray, ziel, ziel & sicht & ~nahe_me, P3, R, t, P0, cam["nr"])
     return (F, info), None
 
 
@@ -898,8 +1083,116 @@ def buendeln(alle, infos, bounds, grundriss=None):
     for art in ARTEN:
         Fs = [f for f in alle if f["art"] == art]
         for bl, ant, P in (voxel_gruppen(Fs, infos, bounds.copy(), strahl=(art == "fehlt_umriss")) if Fs else []):
-            befunde += gruppe_werten(art, [Fs[i] for i in bl], ant, P, infos, grundriss)
+            for b in gruppe_werten(art, [Fs[i] for i in bl], ant, P, infos, grundriss):
+                befunde += teilflecken(b, P, sammel=f"S{len(befunde) + 1}")
     return versetzt_zusammen(befunde)
+
+
+def _hauptachse(V, w=None):
+    """Vorzeichenfreie Hauptrichtung einer Menge Einheitsvektoren (Eigenvektor der gewichteten Summe v v^T); None ohne gueltige Vektoren."""
+    ok = np.isfinite(V).all(1)
+    if not ok.any(): return None
+    V = V[ok].astype(np.float64); w = np.ones(len(V)) if w is None else np.asarray(w, float)[ok]
+    return np.linalg.eigh(np.einsum("n,ni,nj->ij", w, V, V))[1][:, 2]
+
+
+def teilflecken(b, P_gruppe, sammel="S"):
+    """SAMMELFLECK ZERLEGEN (06.12.2026, Befund AF1 + Fleck auto12051636#2: ein 10,6-m-zuviel_kante verkettete Ziffernring, Traufband, Zeigerzone,
+    Kaesten und Turmecke). URSACHE der Verkettung: voxel_gruppen verbindet zwei Konsens-Voxel, wenn EINE zusammenhaengende Fotokomponente beide belegt
+    (Zweig finder-topologie). Eine Fotokomponente ist aber das zusammenhaengende Netz aller Modellkanten ohne Fotokante (zuviel_kante) bzw. aller
+    Fotolinien ohne Modellkante (fehlt_kante) nach 5x5-Schliessen - Ring, Band, Kasten und Ecke beruehren sich im Bild und sind EINE Komponente.
+    Die Topologie-Regel trennt nur Dinge, die sich in keinem Foto beruehren.
+    ZERLEGUNG generisch aus der Geometrie (ohne Zonen, ohne Bauteilliste, ohne Bezugsmodell): Stichprobenpunkte aller Flecken der Gruppe (nur innerhalb
+    der Gruppen-Voxel) werden Knoten; zwei Punkte im Abstand <= BUENDEL_M / 2 (Voxelkante) sind dieselbe Kante/Flaeche, wenn zwischen ihnen KEIN
+    Modellknick > KNICK_GRAD (Normalen N), KEIN Ebenen-/Tiefensprung > TOL_M (Abstand entlang N) und KEIN Richtungswechsel > KNICK_GRAD (lokale 3D-
+    Richtung E, richtung_3d) liegt - dieselben Grenzen, mit denen modellkanten() Flaechen trennt. Punkte ohne Richtung (Ecke, Kreuzung) verbinden nichts
+    und gehen danach an den naechsten Teil. Zusammenhangskomponenten = Teilflecken. Ein Teil braucht >= MIN_FOTOS Fotos (duenn: MIN_FOTOS_DUENN)
+    und je Foto (Median) >= MIN_FLECK_M2 Flaeche, sonst geht er an den naechsten Teil (Ziffernstriche an den Ring).
+    SCHWERE: Teil = Ganzes x Flaechenanteil (Summe der Teile = Ganzes, exakt; das Zerlegen aendert die Konvergenz-Messgroesse nicht).
+    Nur fehlt_kante/zuviel_kante (Linien mit Richtung); Umriss-Arten bleiben ganz. Ergebnis: [b] (ein Teil) oder Liste der Teile mit teil_von = sammel,
+    sammel = {n_teile, schwere, ausdehnung_m, mitte} des Ganzen, richtung (Einheitsvektor + waagerecht/senkrecht/schraeg/gemischt), normale, anteil."""
+    if b["art"] not in ("fehlt_kante", "zuviel_kante"): return [b]
+    fl_ = b.get("_flecken") or []
+    if not fl_ or any("E" not in x or "N" not in x for x in fl_): return [b]
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    X = np.concatenate([x["P"] for x in fl_]).astype(np.float64); N = np.concatenate([x["N"] for x in fl_]).astype(np.float64)
+    E = np.concatenate([x["E"] for x in fl_]).astype(np.float64); A = np.concatenate([x["A"] for x in fl_]).astype(np.float64)
+    Wt = np.concatenate([np.full(len(x["P"]), x["fl_m2"] / max(1, len(x["P"]))) for x in fl_]); Fi = np.concatenate([np.full(len(x["P"]), i) for i, x in enumerate(fl_)])
+    vox = 0.5 * BUENDEL_M
+    d_, _ = cKDTree(np.asarray(P_gruppe, np.float64)).query(X); m = d_ <= 0.5 * math.sqrt(3) * vox + 1e-6     # nur Punkte im Konsens dieser Gruppe
+    if m.sum() > ZERL_MAX_PUNKTE: m[np.flatnonzero(m)[np.random.default_rng(3).permutation(int(m.sum()))[ZERL_MAX_PUNKTE:]]] = False
+    X, N, E, A, Wt, Fi = X[m], N[m], E[m], A[m], Wt[m], Fi[m]
+    if len(X) < 2: return [b]
+    ck = math.cos(math.radians(KNICK_GRAD)); hatE = np.isfinite(E).all(1); hatN = np.isfinite(N).all(1)
+    i, j = cKDTree(X).query_pairs(vox, output_type="ndarray").T
+    ok = hatE[i] & hatE[j] & (np.abs((E[i] * E[j]).sum(1)) >= ck)                                   # gleiche Richtung (Kante laeuft weiter)
+    nn = hatN[i] & hatN[j]; dX = X[j] - X[i]
+    with np.errstate(invalid="ignore"):
+        ok &= ~nn | ((np.abs((N[i] * N[j]).sum(1)) >= ck) & (np.abs((dX * N[i]).sum(1)) <= TOL_M) & (np.abs((dX * N[j]).sum(1)) <= TOL_M))
+    i, j = i[ok], j[ok]
+    n = len(X); adj = coo_matrix((np.ones(2 * len(i)), (np.r_[i, j], np.r_[j, i])), shape=(n, n)).tocsr()
+    _, lab = connected_components(adj, directed=False)
+    if hatE.any() and (~hatE).any():                                                               # Ecke/Kreuzung: an den naechsten Punkt mit Richtung
+        _, k_ = cKDTree(X[hatE]).query(X[~hatE]); lab[~hatE] = lab[hatE][k_]
+    # Stufe 2 BAUTEIL: ein Kantenzug, dessen Punkte mehrheitlich (> ZERL_KASTEN_ANTEIL) im um BUENDEL_M geweiteten 5-95-%-Kasten eines GROESSEREN
+    # liegen, gehoert zu diesem (Kastenumriss, parallele Bandkanten, Ziffern im Ring, Flaechen eines Tuermchens). Jeder Kantenzug bekommt hoechstens
+    # EINEN Elternteil (den, der ihn am meisten einschliesst) - ein Wald, kein Graph: ein Verbindungsstueck zwischen zwei grossen Teilen kann sie nicht
+    # zusammenketten (das war die Verkettung). Wurzeln = Teilflecken.
+    L_ = sorted(np.unique(lab), key=lambda L: -float(Wt[lab == L].sum()))
+    K = {L: (np.percentile(X[lab == L], 5, axis=0) - BUENDEL_M, np.percentile(X[lab == L], 95, axis=0) + BUENDEL_M) for L in L_}
+    eltern = {}
+    for q_, c_ in enumerate(L_):
+        Xc_ = X[lab == c_]
+        an = [(float(np.all((Xc_ >= K[a_][0]) & (Xc_ <= K[a_][1]), 1).mean()), -p_, a_) for p_, a_ in enumerate(L_[:q_])]
+        an = [t_ for t_ in an if t_[0] > ZERL_KASTEN_ANTEIL]
+        if an: eltern[c_] = max(an)[2]
+    def wurzel(L):
+        while L in eltern: L = eltern[L]
+        return L
+    lab = np.array([wurzel(L) for L in lab])
+    fotos_min = MIN_FOTOS_DUENN if b.get("duenn") else MIN_FOTOS
+    nrs = np.array([fl_[k]["nr"] for k in Fi])
+    def stark(L):
+        fl_je = {}
+        for k in np.unique(Fi[lab == L]): fl_je[fl_[k]["nr"]] = fl_je.get(fl_[k]["nr"], 0.0) + float(Wt[(lab == L) & (Fi == k)].sum())
+        return len(fl_je) >= fotos_min and float(np.median(list(fl_je.values()))) >= MIN_FLECK_M2
+    while True:                                                                                    # schwache Teile (kleinster zuerst) an den naechsten Teil
+        L_ = np.unique(lab)
+        gew = {L: float(Wt[lab == L].sum()) for L in L_}
+        schwach = [L for L in sorted(L_, key=lambda L: gew[L]) if not stark(L)]
+        if not schwach or len(L_) <= 1: break
+        L = schwach[0]; rest = lab != L
+        if not rest.any(): break
+        _, k_ = cKDTree(X[rest]).query(X[lab == L]); ziel = lab[rest][k_]
+        lab[lab == L] = np.bincount(ziel).argmax()
+    L_ = sorted(np.unique(lab), key=lambda L: -float(Wt[lab == L].sum()))
+    b["teile"] = len(L_)
+    if len(L_) <= 1: return [b]
+    W_ges = float(Wt.sum()); S = float(b["schwere"]); teile = []; rest_s = round(S, 3)
+    ganz = dict(n_teile=len(L_), schwere=b["schwere"], ausdehnung_m=b["ausdehnung_m"], mitte=b["mitte"], kasten=b.get("kasten"))
+    for q, L in enumerate(L_):
+        s = lab == L; an = float(Wt[s].sum()) / W_ges
+        lo, hi = np.percentile(X[s], 5, axis=0), np.percentile(X[s], 95, axis=0)
+        ri = _hauptachse(E[s], Wt[s]); no = _hauptachse(N[s], Wt[s])
+        if ri is not None and ri[np.argmax(np.abs(ri))] < 0: ri = -ri
+        if no is not None and no[np.argmax(np.abs(no))] < 0: no = -no
+        gueltig = E[s][np.isfinite(E[s]).all(1)]
+        streu = float(np.median(np.abs(gueltig @ ri))) if ri is not None and len(gueltig) else 0.0
+        art_r = ("gemischt" if ri is None or streu < ck else "senkrecht" if abs(ri[2]) >= ck else "waagerecht" if abs(ri[2]) <= math.sin(math.radians(KNICK_GRAD)) else "schraeg")
+        o = np.argsort(A[s]); cw = np.cumsum(Wt[s][o]); abw = float(A[s][o][np.searchsorted(cw, 0.5 * cw[-1])])
+        fo = sorted(set(nrs[s].tolist())); ks = sorted({int(k) for k in Fi[s]}, key=lambda k: -float(Wt[s & (Fi == k)].sum()))
+        sch = round(S * an, 3) if q < len(L_) - 1 else round(rest_s, 3); rest_s -= sch
+        t = dict(b); t.update(fotos=fo, n_fotos=len(fo), quote=round(len(fo) / max(1, b["n_sichtbar"]), 2), mitte=np.round(np.median(X[s], 0), 2).tolist(),
+                              kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], ausdehnung_m=round(float(np.linalg.norm(hi - lo)) + 0.5 * BUENDEL_M, 2),
+                              flaeche_m2=round(float(b["flaeche_m2"]) * an, 3), abweichung_m=round(abw, 3), schwere=sch, anteil=round(an, 3),
+                              richtung=(np.round(ri, 2).tolist() if ri is not None else None), richtung_art=art_r, normale=(np.round(no, 2).tolist() if no is not None else None),
+                              teil_von=sammel, teil_nr=q + 1, sammel=ganz, _flecken=[fl_[k] for k in ks], _teilpunkte=X[s][:: max(1, int(s.sum()) // 400)].astype(np.float32))
+        for k_ in ("schwere_roh",):
+            if k_ in b: t[k_] = round(float(b[k_]) * an, 3)
+        teile.append(t)
+    return teile
 
 
 def _maske_dt(inf, art):
@@ -985,6 +1278,175 @@ def farb_probe(fl_, infos):
     ne, nrl = int(eben.sum()), int(rel.sum()); anteil = ne / max(1, ne + nrl); fe = len(set(nra[eben].tolist()))
     ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * len(pts) and anteil >= FARB_ANTEIL
     return ja, dict(punkte=int(len(pts)), eben=ne, relief=nrl, unklar=int(len(pts) - ne - nrl), anteil_eben=round(anteil, 2), fotos_eben=fe)
+
+
+def _kt_nah(inf, tol):
+    """Je Richtungsklasse i (8 x 22,5 Grad): Pixel mit Fotokante der Klassen i-1, i, i+1 in <= tol px (richtungstreuer Treffer im Partnerfoto)."""
+    kb = inf["kt"]["bin"]; out = []
+    for i in range(8):
+        sel = np.isin(kb, [(i - 1) % 8 + 1, i + 1, (i + 1) % 8 + 1])
+        out.append(cv2.distanceTransform((~sel).astype(np.uint8), cv2.DIST_L2, 5) <= tol if sel.any() else np.zeros(kb.shape, bool))
+    return out
+
+
+def _kt_proj(X, inf):
+    """3D (..., 3) -> Pixel (float u, v) und Kameratiefe z im Partnerfoto (ohne Rundung, fuer Richtung und Parallaxe)."""
+    Xc = X @ inf["R"].T + inf["t"]; z = Xc[..., 2]; zs = np.where(z > 0.3, z, 0.3)
+    return inf["f"] * Xc[..., 0] / zs + inf["cx"], inf["f"] * Xc[..., 1] / zs + inf["cy"], z
+
+
+def kantentiefe(infos, bounds):
+    """KANTENTIEFE (06.12.2026, Befund BL15; Grenze des Kantenvergleichs aus Zweig finder-innen): eine GLATTE Modellflaeche (keine Modellkante), an der
+    die Fotos Kanten zeigen, aber in anderer Tiefe, bleibt fuer fehlt_kante/zuviel_kante unsichtbar (Gewoelbe gegen flache Balkendecke, Fassade zu weit
+    vorn mit Fugen/Platten). Generisch fuer jede Flaeche, nur aus Fotokanten + SfM-Kameras (Modell liefert nur den Startpunkt des Sweeps und die Sicht):
+      1. Je Foto A bis KT_PUNKTE Punkte auf Fotokanten (LSD ab KT_MIN_PX, auch kurz) auf glatter Modellflaeche (>= KT_RAND_PX von Modellkanten).
+      2. Tiefen-Sweep: Punkt um Delta in [-KT_SWEEP_M, +KT_SWEEP_M] (Schritt KT_SCHRITT_M) entlang des Sehstrahls von A verschieben und in jedes Foto B
+         projizieren, das die Modellstelle sieht (Modelltiefe, kein Stoerer/Himmel); Treffer = richtungsgleiche Fotokante von B in <= kt_tol px.
+      3. Verortet, wenn der Hauptgipfel >= MIN_FOTOS - 1 Partner und >= KT_HIT der sehenden Partner traegt und eindeutig ist (Nebengipfel ausserhalb
+         +- KT_MIN_M <= KT_EINDEUTIG x Hauptgipfel). TRENNEND ist ein Partner, der am Gipfel trifft, bei |Delta| <= KT_MIN_M/2 nicht, und dessen
+         Projektion Gipfel und Modellflaeche um >= 2 x Toleranz trennt (Parallaxe gemessen, nicht gesetzt). Tiefenunschaerfe je Partner = Toleranz px /
+         Parallaxe px je m; je Punkt Median ueber die trennenden Partner.
+      4. ABWEICHEND: |Delta| >= max(KT_MIN_M, KT_K x Unschaerfe) und >= MIN_FOTOS - 1 trennende Partner; PASSEND: verortet mit |Delta| < KT_MIN_M.
+      5. Buendeln: abweichende Punkte in Voxeln (BUENDEL_M/2) am triangulierten Ort (Gipfel am Rand des Sweeps zaehlt nicht); Konsens-Voxel = >= MIN_FOTOS Ausgangsfotos in der
+         27-Nachbarschaft; zusammenhaengende Konsens-Voxel = Gruppe. Befund, wenn die Gruppe >= MIN_FOTOS GETRENNTE Fotos hat (jedes neue Foto trennt jedes gezaehlte:
+         KT_MIN_M entlang dessen Strahl >= 2 x Toleranz; Serienbilder/fast gleiche Fernblicke = ein Beleg; Beleg-Foto >= KT_MIN_PUNKTE Punkte), >= KT_VORZEICHEN gleiches Vorzeichen
+         und >= KT_ANTEIL abweichend unter allen verorteten Punkten derselben Modellflaeche (Modellpunkte, Voxel + 1 Nachbar) - ueber Streuung hinaus.
+    Ort wie die anderen Arten: mitte/kasten = Modellflaeche (wo das Modell falsch ist), kanten_mitte = triangulierte Fotokanten, tiefe_m > 0 = Fotokanten
+    HINTER der Modellflaeche (Modell steht zu weit vor), < 0 = davor. Schwere = Anteil x (Wurzel(Flaeche) + TEIL_GEWICHT x min(1, |tiefe| / BUENDEL_M)).
+    GRENZE: Kanten fremder Dinge vor dem Bau (Schild, Leitung ohne Stoerer-Maske) verorten sich ebenso konsistent vor der Flaeche (tiefe_m < 0).
+    Zaehler in KT_PROBE (abweichungen.json 'kantentiefe')."""
+    KT_PROBE.clear(); t0 = time.time()
+    nrs = [k for k, inf in infos.items() if inf.get("kt") is not None and len(inf["kt"]["P"])]
+    KT_PROBE.update(fotos=len(nrs), punkte=0)
+    if len(nrs) < MIN_FOTOS: KT_PROBE["grund"] = f"weniger als {MIN_FOTOS} Fotos mit Kantenpunkten"; return []
+    P = np.concatenate([infos[k]["kt"]["P"] for k in nrs]).astype(np.float64); P2 = np.concatenate([infos[k]["kt"]["P2"] for k in nrs]).astype(np.float64)
+    ref = np.concatenate([np.full(len(infos[k]["kt"]["P"]), i) for i, k in enumerate(nrs)]); N = len(P)
+    C = np.array([-infos[k]["R"].T @ infos[k]["t"] for k in nrs]); d = P - C[ref]; dist = np.linalg.norm(d, axis=1); d /= np.maximum(dist, 1e-9)[:, None]
+    ns = int(round(KT_SWEEP_M / KT_SCHRITT_M)); D = np.arange(-ns, ns + 1) * KT_SCHRITT_M; nD = len(D)
+    okD = dist[:, None] + D[None, :] > 0.5
+    X = P[:, None, :] + D[None, :, None] * d[:, None, :]; X2 = P2[:, None, :] + D[None, :, None] * d[:, None, :]
+    score = np.zeros((N, nD), np.int32); nvis = np.zeros(N, np.int32); gesp = []
+    for bi, nb in enumerate(infos):
+        inf = infos[nb]
+        if inf.get("kt") is None: continue
+        u, v, z, ok = _projektion(P, inf)
+        if nb in nrs: ok &= ref != nrs.index(nb)
+        if not ok.any(): continue
+        dm = inf["tiefe"][v, u].astype(np.float32); ok &= (dm >= z - np.maximum(0.3, 0.04 * z)) & ~inf["stoer"][v, u]
+        if inf.get("sky") is not None: ok &= ~inf["sky"][v, u]
+        j = np.flatnonzero(ok)
+        if not len(j): continue
+        tol = float(inf.get("kt_tol") or KT_TOL_PX)
+        # TRENNSCHAERFE des Partners (gemessen, nicht gesetzt): Parallaxe px je m an der Modellflaeche >= 2 x Toleranz / KT_MIN_M (die kleinste gemeldete
+        # Abweichung verschiebt die Kante um >= 2 x Toleranz) und Kante nicht parallel zur Epipolarrichtung (sonst Treffer bei jeder Tiefe = kein Beleg)
+        ua0, va0, _ = _kt_proj(X[j, ns], inf); ua1, va1, _ = _kt_proj(X[j, ns + 1], inf); ub0, vb0, _ = _kt_proj(X2[j, ns], inf)
+        ev = np.stack([ua1 - ua0, va1 - va0], 1) / KT_SCHRITT_M; lv = np.stack([ub0 - ua0, vb0 - va0], 1)
+        rate0 = np.linalg.norm(ev, axis=1); sw = np.abs(ev[:, 0] * lv[:, 1] - ev[:, 1] * lv[:, 0]) / np.maximum(rate0 * np.linalg.norm(lv, axis=1), 1e-9)
+        j = j[(rate0 >= 2 * tol / KT_MIN_M) & (sw >= math.sin(math.radians(KT_EPI_GRAD)))]
+        if not len(j): continue
+        nah = _kt_nah(inf, tol)
+        u1, v1, z1 = _kt_proj(X[j], inf); u2, v2, _ = _kt_proj(X2[j], inf)
+        b_ = (((np.degrees(np.arctan2(v2 - v1, u2 - u1)) + 90.0) % 180.0) // 22.5).astype(np.int32) % 8
+        ui = np.round(u1 - 0.5).astype(int); vi = np.round(v1 - 0.5).astype(int)
+        im = okD[j] & (z1 > 0.3) & (ui >= 0) & (ui < inf["W"]) & (vi >= 0) & (vi < inf["H"]); ui = np.where(im, ui, 0); vi = np.where(im, vi, 0)
+        hit = np.zeros(im.shape, bool)
+        for i in range(8):
+            s_ = im & (b_ == i)
+            if s_.any(): hit[s_] = nah[i][vi[s_], ui[s_]]
+        score[j] += hit; nvis[j] += 1; gesp.append((nb, j, hit, tol))
+    sc = score - 1e-3 * np.abs(D)[None, :]; ist = np.argmax(sc, 1); best = score[np.arange(N), ist]
+    weit = np.abs(D[None, :] - D[ist][:, None]) > KT_MIN_M + 1e-9; second = np.where(weit, score, 0).max(1)
+    rand_g = int(math.ceil(KT_MIN_M / KT_SCHRITT_M))                                       # Gipfel am Rand des Suchbereichs = kein belegtes Maximum
+    verortet = (best >= MIN_FOTOS - 1) & (best >= KT_HIT * nvis) & (second <= KT_EINDEUTIG * best) & (ist >= rand_g) & (ist <= nD - 1 - rand_g)
+    dS = D[ist]; nul = np.abs(D) <= 0.5 * KT_MIN_M + 1e-9
+    n_tr = np.zeros(N, np.int32); sig = [[] for _ in range(N)]
+    for nb, j, hit, tol in gesp:
+        m = verortet[j]
+        if not m.any(): continue
+        jj = j[m]; h = hit[m]; k = ist[jj]; r_ = np.arange(len(jj))
+        am = h[r_, k] | h[r_, np.clip(k - 1, 0, nD - 1)] | h[r_, np.clip(k + 1, 0, nD - 1)]; an0 = h[:, nul].any(1)
+        inf = infos[nb]; ua, va, _ = _kt_proj(X[jj, k], inf); u0, v0, _ = _kt_proj(P[jj], inf); us, vs_, _ = _kt_proj(X[jj, k] + KT_SCHRITT_M * d[jj], inf)
+        sep = np.hypot(ua - u0, va - v0); rate = np.hypot(us - ua, vs_ - va) / KT_SCHRITT_M
+        tr = am & ~an0 & (sep >= 2 * tol)
+        n_tr[jj] += tr
+        for q, s_ in zip(jj[tr], (tol / np.maximum(rate[tr], 1e-6))): sig[q].append(float(s_))
+    sig_pt = np.array([np.median(s) if s else np.inf for s in sig])
+    abw = verortet & (np.abs(dS) >= np.maximum(KT_MIN_M, KT_K * sig_pt)) & (n_tr >= MIN_FOTOS - 1)
+    passend = verortet & (np.abs(dS) < KT_MIN_M)
+    sr = float(1.4826 * np.median(np.abs(dS[verortet] - np.median(dS[verortet])))) if verortet.sum() >= 10 else None
+    KT_PROBE.update(punkte=int(N), verortet=int(verortet.sum()), passend=int(passend.sum()), abweichend=int(abw.sum()),
+                    unklar=int(verortet.sum() - passend.sum() - abw.sum()), streuung_verortet_m=None if sr is None else round(sr, 3),
+                    unschaerfe_median_m=round(float(np.median(sig_pt[np.isfinite(sig_pt)])), 3) if np.isfinite(sig_pt).any() else None)
+    KT_LETZTE.clear(); KT_LETZTE.update(P=P, ref=ref, nrs=nrs, D=dS, best=best, second=second, nvis=nvis, n_tr=n_tr, sig=sig_pt, verortet=verortet, abw=abw, passend=passend, score=score, Dgitter=D)
+    befunde = []
+    if abw.sum() >= MIN_FOTOS:
+        vox = 0.5 * BUENDEL_M; lo = np.minimum(bounds[0], np.vstack([P, X[abw, ist[abw]]]).min(0)) - 2 * vox
+        def schl(Q): ij = np.floor((Q - lo) / vox).astype(np.int64); return (ij[:, 0] * 100000 + ij[:, 1]) * 100000 + ij[:, 2]
+        def ijk(kk): return kk // 10**10, (kk // 100000) % 100000, kk % 100000
+        def nachbarn(kk):
+            i, j_, l = ijk(kk); return [((i + a) * 100000 + j_ + b) * 100000 + l + c for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)]
+        ia = np.flatnonzero(abw); Xa = X[ia, ist[ia]]; ka = schl(Xa); refs = {}
+        for kk, r in zip(ka.tolist(), ref[ia].tolist()): refs.setdefault(kk, set()).add(r)
+        kons = {kk for kk in refs if len(set().union(*[refs.get(n_, set()) for n_ in nachbarn(kk)])) >= MIN_FOTOS}
+        iv = np.flatnonzero(verortet); kv = schl(P[iv])
+        gesehen = set(); KT_PROBE["gruppen"] = 0; KT_PROBE["verworfen"] = {}
+        vg = []                                                                                 # verworfene Gruppen (nie still: die 30 groessten in KT_PROBE)
+        for s0 in sorted(kons):
+            if s0 in gesehen: continue
+            gr = [s0]; gesehen.add(s0); oi = 0
+            while oi < len(gr):
+                for n_ in nachbarn(gr[oi]):
+                    if n_ in kons and n_ not in gesehen: gesehen.add(n_); gr.append(n_)
+                oi += 1
+            KT_PROBE["gruppen"] += 1
+            sel = ia[np.isin(ka, gr)]; dz = dS[sel]
+            je_f = np.bincount(ref[sel], minlength=len(nrs)); fotos = sorted(nrs[r] for r in np.flatnonzero(je_f >= KT_MIN_PUNKTE))   # Beleg-Foto: >= KT_MIN_PUNKTE Punkte
+            vz = max(float((dz > 0).mean()), float((dz < 0).mean()))
+            fp = set(schl(P[sel]).tolist()); fp_n = set().union(*[set(nachbarn(kk)) for kk in fp])
+            # KONKURRENZ unter derselben Modellflaeche: alle verorteten Punkte dort (passend, diese Tiefe, andere Tiefe = Fehlzuordnung bei
+            # Wiederholmustern) - die Gruppe muss die Mehrheit erklaeren
+            vin = iv[np.isin(kv, list(fp_n))]; tm0 = float(np.median(dz))
+            n_pass = int(passend[vin].sum()); n_gl = int((np.abs(dS[vin] - tm0) <= max(KT_MIN_M, 0.5 * abs(tm0))).sum()); anteil = n_gl / max(1, len(vin))
+            # GETRENNTE Ausgangsfotos: Serienbilder vom selben Standpunkt und fast gleiche Fernblicke sind EIN Beleg. Foto j zaehlt neu, wenn es jedes schon
+            # gezaehlte Foto k TRENNT (gleiche Definition wie beim Partner): KT_MIN_M entlang des Strahls von k verschiebt die Gruppenmitte in j um >= 2 x Toleranz
+            mg = np.median(X[sel, ist[sel]], 0); keep = []
+            for nr in fotos:
+                inf = infos[nr]; tj = 2 * float(inf.get("kt_tol") or KT_TOL_PX); uj0, vj0, _ = _kt_proj(mg, inf)
+                def trennt(k_):
+                    r_ = mg - C[nrs.index(k_)]; r_ = r_ / max(np.linalg.norm(r_), 1e-9); uj, vj, _ = _kt_proj(mg + KT_MIN_M * r_, inf)
+                    return math.hypot(float(uj - uj0), float(vj - vj0)) >= tj
+                if all(trennt(k_) for k_ in keep): keep.append(nr)
+            grund = None
+            if len(fotos) < MIN_FOTOS: grund = "fotos"
+            elif len(keep) < MIN_FOTOS: grund = "getrennt"
+            elif vz < KT_VORZEICHEN: grund = "vorzeichen"
+            elif anteil < KT_ANTEIL: grund = "anteil"
+            if grund:
+                KT_PROBE["verworfen"][grund] = KT_PROBE["verworfen"].get(grund, 0) + 1
+                vg.append(dict(grund=grund, punkte=int(len(sel)), mitte=np.round(np.median(P[sel], 0), 2).tolist(), tiefe_m=round(float(np.median(dz)), 2),
+                               fotos=len(fotos), getrennt=len(keep), vorzeichen=round(vz, 2), anteil=round(anteil, 2)))
+                continue
+            Pm = P[sel]; tm = float(np.median(dz)); lo_, hi_ = np.percentile(Pm, 5, axis=0), np.percentile(Pm, 95, axis=0)
+            fl = len(fp) * vox * vox; Ps = Pm[np.random.default_rng(1).choice(len(Pm), min(60, len(Pm)), replace=False)]
+            n_vis = sum(1 for k_, inf in infos.items() if k_ in fotos or sichtbar(Ps, inf) >= 0.5)
+            schwere = anteil * (math.sqrt(fl) + TEIL_GEWICHT * min(1.0, abs(tm) / BUENDEL_M))
+            fl_ = []
+            for nr in fotos:
+                q = sel[ref[sel] == nrs.index(nr)]; uv = infos[nr]["kt"]["uv"][q - np.searchsorted(ref, nrs.index(nr))]
+                fl_.append(dict(nr=nr, P=P[q].astype(np.float32), fl_m2=float(len(q)), box=[int(uv[:, 0].min()), int(uv[:, 1].min()), int(uv[:, 0].max()) + 1, int(uv[:, 1].max()) + 1]))
+            befunde.append(dict(art="kantentiefe", fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(len(fotos) / max(1, n_vis), 2),
+                                mitte=np.round(np.median(Pm, 0), 2).tolist(), kanten_mitte=np.round(np.median(X[sel, ist[sel]], 0), 2).tolist(), tiefe_m=round(tm, 2),
+                                duenn=False, wolke_m=None, flach=False, foto_klassen={}, kasten=[np.round(lo_, 2).tolist(), np.round(hi_, 2).tolist()],
+                                flaeche_m2=round(fl, 3), ausdehnung_m=round(float(np.linalg.norm(hi_ - lo_)) + vox, 2), abweichung_m=round(abs(tm), 3),
+                                teilgroesse_m=None, rel_teil=None, schwere=round(float(schwere), 3),
+                                punkte_modell=np.round(Pm[:: max(1, len(Pm) // 40)][:40], 2).tolist(), punkte_kante=np.round(X[sel, ist[sel]][:: max(1, len(sel) // 40)][:40], 2).tolist(),
+                                kantentiefe=dict(getrennte_fotos=len(keep), punkte=int(len(sel)), verortet_unter_flaeche=int(len(vin)), passend_unter_flaeche=n_pass, anteil=round(anteil, 2), vorzeichen=round(vz, 2),
+                                                 unschaerfe_m=round(float(np.median(sig_pt[sel])), 3), trennende_partner=int(np.median(n_tr[sel]))),
+                                _flecken=fl_, _teilpunkte=Pm.astype(np.float32)))
+    if abw.sum() >= MIN_FOTOS: KT_PROBE["verworfen_gruppen"] = sorted(vg, key=lambda g: -g["punkte"])[:30]
+    KT_PROBE.update(befunde=len(befunde), sekunden=round(time.time() - t0, 1))
+    print(f"  KANTENTIEFE: { {k: v for k, v in KT_PROBE.items() if k != 'verworfen_gruppen'} }", flush=True)
+    return sorted(befunde, key=lambda b: -b["schwere"])
 
 
 def video_quelle(nr):
@@ -1113,6 +1575,9 @@ def versetzt_zusammen(befunde):
             a["mitte"] = np.round(mi, 2).tolist()
             a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
             a["schwere"] = round(a["schwere"] + b["schwere"], 3); a["_flecken"] += b["_flecken"]; a["gegenstueck"] = b["mitte"]; weg.add(id(b))
+            if a.get("_teilpunkte") is not None or b.get("_teilpunkte") is not None:
+                a["_teilpunkte"] = np.concatenate([x for x in (a.get("_teilpunkte"), b.get("_teilpunkte")) if x is not None])
+            if b.get("teil_von"): a["gegenstueck_teil"] = dict(teil_von=b["teil_von"], teil_nr=b.get("teil_nr"), richtung_art=b.get("richtung_art"))
     befunde = [b for b in befunde if id(b) not in weg]
     befunde.sort(key=lambda b: -b["schwere"])
     return befunde
@@ -1120,7 +1585,7 @@ def versetzt_zusammen(befunde):
 
 # ---------------------------------------------------------------- Bilder
 FARBE = {"fehlt_kante": (0, 230, 255), "zuviel_kante": (0, 0, 255), "zuviel_umriss": (255, 0, 255), "fehlt_umriss": (255, 160, 0), "versetzt": (0, 140, 255),
-         "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120)}
+         "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120), "kantentiefe": (255, 255, 0)}
 
 
 def _bild(info):
@@ -1163,6 +1628,12 @@ def befund_bild(b, infos, pfad, nr):
         mod = cv2.cvtColor(cv2.imdecode(inf["modell"], cv2.IMREAD_GRAYSCALE), cv2.COLOR_GRAY2BGR)
         bx = np.array([min(y["box"][0] for y in fl if y["nr"] == foto_nr), min(y["box"][1] for y in fl if y["nr"] == foto_nr),
                        max(y["box"][2] for y in fl if y["nr"] == foto_nr), max(y["box"][3] for y in fl if y["nr"] == foto_nr)])
+        tp = b.get("_teilpunkte"); uv_t = None
+        if tp is not None and len(tp):                                                    # Teilfleck: Ausschnitt und Markierung nur dieses Teils
+            Xc = tp @ inf["R"].T + inf["t"]; Xc = Xc[Xc[:, 2] > 1]
+            if len(Xc):
+                uv_t = np.stack([inf["f"] * Xc[:, 0] / Xc[:, 2] + inf["cx"], inf["f"] * Xc[:, 1] / Xc[:, 2] + inf["cy"]], 1).astype(int)
+                bx = np.array([uv_t[:, 0].min(), uv_t[:, 1].min(), uv_t[:, 0].max(), uv_t[:, 1].max()])
         rnd = max(60, int(0.6 * max(bx[2] - bx[0], bx[3] - bx[1])))
         x0, y0, x1, y1 = max(0, bx[0] - rnd), max(0, bx[1] - rnd), min(W, bx[2] + rnd), min(H, bx[3] + rnd)
         me = np.unpackbits(inf["me"])[:H * W].reshape(H, W).astype(bool)
@@ -1171,7 +1642,8 @@ def befund_bild(b, infos, pfad, nr):
             e = np.unpackbits(inf["erg"][a])[:H * W].reshape(H, W).astype(bool)
             ov[e] = (0.3 * ov[e] + 0.7 * np.array(FARBE[a])).astype(np.uint8)
         for y in fl:
-            if y["nr"] == foto_nr: cv2.rectangle(ov, tuple(y["box"][:2]), tuple(y["box"][2:]), (255, 255, 255), 2)
+            if y["nr"] == foto_nr and uv_t is None: cv2.rectangle(ov, tuple(y["box"][:2]), tuple(y["box"][2:]), (255, 255, 255), 2)
+        for u_, v_ in (uv_t if uv_t is not None else []): cv2.circle(ov, (int(u_), int(v_)), 2, (255, 255, 255), -1)
         teile = [c[y0:y1, x0:x1] for c in (im, mod, ov)]
         h = 300; teile = [cv2.resize(c, (max(1, int(c.shape[1] * h / max(1, c.shape[0]))), h)) for c in teile]
         z = np.hstack([np.hstack([c, np.full((h, 4, 3), 255, np.uint8)]) for c in teile])
@@ -1181,7 +1653,11 @@ def befund_bild(b, infos, pfad, nr):
     wmax = max(z.shape[1] for z in zeilen); zeilen = [np.hstack([z, np.full((z.shape[0], wmax - z.shape[1], 3), 255, np.uint8)]) for z in zeilen]
     kopf = np.full((40, wmax, 3), 255, np.uint8)
     t = f"#{nr} {b['art']} {b['seite']} z{b['mitte'][2]:.1f} | {b['n_fotos']}/{b['n_sichtbar']} Fotos q{b['quote']} | {b['flaeche_m2']} m2 abw {b['abweichung_m']} m teil {b['teilgroesse_m']} m | S {b['schwere']}"
+    if b.get("tiefe_m") is not None: t += f" | Fotokanten {b['tiefe_m']:+.2f} m hinter Modell"   # kantentiefe: Vorzeichen > 0 = Fotokanten weiter weg als die Modellflaeche
     cv2.putText(kopf, t, (6, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 1)
+    if b.get("teil_von"):                                                                   # Teilfleck: zweite Kopfzeile (Sammelfleck, Kante, Anteil)
+        t2 = f"Teil {b['teil_nr']}/{b['sammel']['n_teile']} von Sammelfleck {b['teil_von']} ({b['sammel']['ausdehnung_m']} m): Kante {b.get('richtung_art')}, Anteil {b['anteil']:.0%}"
+        kopf = np.vstack([kopf, np.full((24, wmax, 3), 255, np.uint8)]); cv2.putText(kopf, t2, (6, 56), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 160), 1)
     cv2.imwrite(pfad, np.vstack([kopf] + zeilen), [cv2.IMWRITE_JPEG_QUALITY, 85])
 
 
@@ -1288,9 +1764,11 @@ def main(argv=None):
     ap.add_argument("--daten", help="Datenordner (fassade/fassaden.json) fuer die Abdeckungskarte; Standard /media/oem/scan/rc-park_daten/<objekt>")
     ap.add_argument("--flaeche", action="store_true", help="Flaechenpruefung flaeche_normale (Helligkeitsverlauf ueber Fotos, ohne Kanten) - Standard AUS: "
                     "am Schwabentor 05.12. 30 Befunde, 6 gesichtet: 2 echt (Torbogen im Modell zu), 3 Schein (Putz/Stein-Grenze, Verdecker), 1 unklar")
+    ap.add_argument("--ohne_kantentiefe", action="store_true", help="Finder-Art kantentiefe (Tiefen-Sweep der Fotokanten gegen glatte Modellflaechen, 06.12.) "
+                    "aus - nur fuer den Vergleich mit dem alten Messgeraet")
     a = ap.parse_args(argv)
-    global FLAECHE
-    FLAECHE = bool(a.flaeche)
+    global FLAECHE, KANTENTIEFE
+    FLAECHE = bool(a.flaeche); KANTENTIEFE = not a.ohne_kantentiefe
     if a.kameras < 0:
         ap.error("--kameras muss mindestens 0 sein")
     t0 = time.time(); REST.clear()
@@ -1302,12 +1780,13 @@ def main(argv=None):
     zonen_off = np.zeros(3)                                                                  # Finder-Rahmen -> STL-Meterrahmen der elemente.json-Zonen
     if obj.get("zentrierung", "huelle") == "huelle":
         c = mesh.bounds.mean(0); zonen_off = np.array([c[0], c[1], mesh.bounds[0, 2]]); mesh.apply_translation(-zonen_off)
-    kams, n_alle, n_gross = kameras_mit_modell(objp, obj, root, a.kameras, a.kam_teil, mesh.bounds.T.copy())
+    kams, n_alle, n_gross = kameras_mit_modell(objp, obj, root, a.kameras, a.kam_teil, mesh.bounds.T.copy(), mesh=mesh)
     if a.kameras_wie:                                                                        # gleicher Fotosatz wie ein frueherer Lauf (fairer Vergleich zweier Modelle)
         wl = json.load(open(a.kameras_wie)); wl = wl if isinstance(wl, list) else (wl.get("kamera_liste") or wl.get("fotosatz")); alle_k = {c["nr"]: c for c in FK.kameras_waehlen(objp, obj, root, 100000, None)[0]}
         kams = [alle_k[k_] for k_ in wl if k_ in alle_k]
     if not kams: print("KEIN URTEIL: keine Kameras"); return 2
-    print(f"  Kameras: {n_alle} gut registriert, {n_gross} mit Modell gross im Bild, {len(kams)} gewaehlt", flush=True)
+    nah_ = [c["nr"] for c in kams if c.get("zulassung") == "render"]
+    print(f"  Kameras: {n_alle} gut registriert, {n_gross} mit Modell gross im Bild (davon Nah-/Innenansicht per Render {len(nah_)}), {len(kams)} gewaehlt", flush=True)
     aus = os.path.join(a.aus, a.name); os.makedirs(os.path.join(aus, "bilder"), exist_ok=True)
     seg_dir, segnamen = (None, {}) if a.ohne_seg else (a.seg_dir or os.path.join(a.aus, "seg"), None)
     if seg_dir: segnamen = seg_rechnen(kams, seg_dir, a.breite)
@@ -1344,6 +1823,8 @@ def main(argv=None):
         F, info = r
         for x in F: x["P"] = x["P"] - (rv + vs).astype(np.float32)                    # zurueck in den Modellrahmen (ohne Kamera-/Nullkontroll-Verschiebung)
         info["abd"]["P"] = info["abd"]["P"] - (rv + vs).astype(np.float32)
+        if info.get("kt") is not None:
+            for k_ in ("P", "P2"): info["kt"][k_] = info["kt"][k_] - (rv + vs).astype(np.float32)
         alle += F; info["t_rahmen"] = rv + vs; infos[cam["nr"]] = info
         if a.fotobilder: foto_ueberlagerung(info, os.path.join(aus, "fotos", cam["nr"] + ".jpg"))
         if i % 8 == 0: print(f"  [{i + 1}/{len(kams)}] {cam['nr'][:30]}: {len(F)} Flecken, kam_px {info['kam_px']}, tol {info['tol_med_px']:.1f} px, {time.time() - t1:.1f} s", flush=True)
@@ -1357,11 +1838,14 @@ def main(argv=None):
     bounds_m = mesh.bounds - (rv + vs)                                                       # Modellrahmen
     hv = np.asarray(mesh.vertices[:, :2], np.float32) - (rv + vs)[:2].astype(np.float32)       # Grundriss-Huelle (Modellrahmen) fuer die Fremdgebaeude-Probe
     befunde = buendeln(alle, infos, bounds_m, cv2.convexHull(hv).reshape(-1, 2).astype(float))
+    KT_PROBE.clear()
+    if KANTENTIEFE: befunde = sorted(befunde + kantentiefe(infos, bounds_m), key=lambda b: -b["schwere"])
     if a.flaeche:
         fn = flaeche_normale(infos, bounds_m); befunde = sorted(befunde + fn, key=lambda b: -b["schwere"])
         print(f"  FLAECHENPRUEFUNG: {len(fn)} Befunde flaeche_normale" + (f" (Schwelle q {fn[0]['schwelle_q']}, Rauschen {fn[0]['rauschen_q']})" if fn else ""), flush=True)
     for b in befunde:
         d = np.array(b["mitte"][:2]) - mitte; b["seite"] = FK.seite_von(d[0], d[1], konv)
+    innen_probe(befunde, infos, ray, (rv + vs).astype(float))                                  # Durchgang/Laube: seite 'Innen' statt Aussenseite
     for i, b in enumerate(befunde):
         b["id"] = i + 1
         if i < a.bilder:
@@ -1378,6 +1862,16 @@ def main(argv=None):
                 d = np.array(z_["mitte"][:2]) - mitte
                 befunde.append(dict(art="ungeprueft", element=z_["element"], grund=z_["grund"], mitte=z_["mitte"], fotos_messen=z_["fotos_messen"], schwere=0.0,
                                     seite=FK.seite_von(d[0], d[1], konv), id=len(befunde) + 1))
+        # BAUTEIL-BESCHRIFTUNG (nur zusaetzlich, die Flecken/Teilflecken entstehen ohne Bauteilliste): je Befund die Elemente der Abdeckungskarte,
+        # die seine Mitte enthalten, kleinstes (Messflaeche) zuerst; keines -> Vermerk 'kein Bauteil' (Formauftrag aus triangulierten Fotokanten)
+        je_b = {}
+        for z_ in abd:
+            for bid in z_["befunde"]: je_b.setdefault(bid, []).append((z_["messflaeche_m2"] or 1e9, z_["element"]))
+        for b in befunde:
+            if b.get("art") == "ungeprueft": continue
+            el_ = [e_ for _, e_ in sorted(je_b.get(b["id"], []))]
+            b["bauteil"] = el_[0] if el_ else None; b["bauteile"] = el_[:4]
+            if not el_: b["bauteil_vermerk"] = "kein Bauteil (Formauftrag aus triangulierten Fotokanten)"
         n_r = sum(z_["urteil"] == "UNGEPRUEFT ROT" for z_ in abd); n_b = sum(z_["urteil"] == "BEFUND" for z_ in abd)
         print(f"  ABDECKUNG {len(abd)} Elemente: {n_b} mit Befund, {len(abd) - n_b - n_r} gemessen ohne Befund, {n_r} UNGEPRUEFT ROT", flush=True)
         for z_ in abd: print(f"    {z_['urteil'][:14]:14s} {z_['element'][:48]:48s} z {z_['z'][0]:5.1f}-{z_['z'][1]:5.1f} messen {z_['fotos_messen']:2d}/{z_['fotos_sehen']:2d} "
@@ -1391,18 +1885,18 @@ def main(argv=None):
         if r_.get("rest_m") is None: r_["grund"] = gruende.get(c["nr"], "kein Restwert")
         rest[c["nr"]] = r_
     out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=version, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
-               rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], fotos_gemessen=len(infos),
+               rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], kameras_nahsicht=nah_, fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M),
                zeitveraenderlich=[dict(element=el_, teile=sum(z_["element"] == el_ for z_ in ZEITV), fotos=len([k_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos and v_ > 0]),
                                        px=int(sum(v_ for k_, v_ in ZEITV_PX.get(el_, {}).items() if k_ in infos))) for el_ in sorted({z_["element"] for z_ in ZEITV})],
-               abdeckung=abd, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
+               abdeckung=abd, kantentiefe=dict(KT_PROBE) if KANTENTIEFE else None, kamerarauschen_px={k: v["kam_px"] for k, v in infos.items()}, kamera_kante_m={k: v["kam_m"] for k, v in infos.items()}, fremd_anteil={k: v["fremd_anteil"] for k, v in infos.items()}, umriss_tiefen_veto={k: [v.get("fu_roh"), v.get("fu_fremd")] for k, v in infos.items()}, anzahl=zaehl, laufzeit_s=round(time.time() - t0, 1),
                befunde=[{k: v for k, v in b.items() if not k.startswith("_")} for b in befunde])
     json.dump(out, open(os.path.join(aus, "abweichungen.json"), "w"), ensure_ascii=False, indent=1)
     print(f"ABWEICHUNGEN {a.name}: {len(befunde)} Befunde {zaehl}, {time.time() - t0:.0f} s -> {os.path.join(aus, 'abweichungen.json')}", flush=True)
     for z_ in out["zeitveraenderlich"]: print(f"  ZEITVERAENDERLICH nicht gemessen: {z_['element'][:60]} - {z_['teile']} Teile, {z_['fotos']} Fotos, {z_['px']} Modellpixel", flush=True)
     for b in [b for b in befunde if b["art"] != "ungeprueft"][:15]:
-        print(f"  #{b['id']:3d} {b['art']:13s} {b['seite']:5s} z{b['mitte'][2]:5.1f} S {b['schwere']:.3f} {b['n_fotos']}/{b['n_sichtbar']} Fotos, {b['flaeche_m2']} m2, abw {b['abweichung_m']} m, teil {b['teilgroesse_m']} m", flush=True)
+        print(f"  #{b['id']:3d} {b['art']:13s} {b['seite']:5s} z{b['mitte'][2]:5.1f} S {b['schwere']:.3f} {b['n_fotos']}/{b['n_sichtbar']} Fotos, {b['flaeche_m2']} m2, abw {b['abweichung_m']} m, teil {b['teilgroesse_m']} m" + (f" | Teil {b['teil_nr']}/{b['sammel']['n_teile']} von {b['teil_von']} {b.get('richtung_art')} {b['anteil']:.0%}" if b.get("teil_von") else ""), flush=True)
     return 0
 
 

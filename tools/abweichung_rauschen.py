@@ -110,7 +110,7 @@ def messen(a):
         o = json.load(open(obj)); m = FK.stl_laden(a.stl, o.get("stl_massstab", 87) / 1000.0)
         if o.get("zentrierung", "huelle") == "huelle":
             c = m.bounds.mean(0); m.apply_translation(-np.array([c[0], c[1], m.bounds[0, 2]]))
-        gut = AF.kameras_mit_modell(obj, o, os.path.dirname(os.path.dirname(os.path.dirname(obj))), 100000, None, m.bounds.T.copy())[0]
+        gut = AF.kameras_mit_modell(obj, o, os.path.dirname(os.path.dirname(os.path.dirname(obj))), 100000, None, m.bounds.T.copy(), mesh=m)[0]
         pool = sorted(c["nr"] for c in gut if c["nr"] not in satz)
     for k in range(1, a.seeds + 1):
         rnd = random.Random(k); weg = set(rnd.sample(satz, a.weg))

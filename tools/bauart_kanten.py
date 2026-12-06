@@ -194,7 +194,7 @@ def ortstein_kanten(L, K, i):
     n = int(K["lagen"]); z = np.linspace(float(K["z0"]), float(K["z1"]), n + 1); s = float(K.get("richtung") or 1.0)
     lang = float(K["lang_m"]); kurz = float(K.get("kurz_m") or lang); w = float(K.get("vorsprung_m") or 0.0)
     for j in range(n):
-        b = lang if j % 2 == 0 else kurz; u0 = float(K["u_kante"]); u1 = u0 + s * b
+        b = lang if j % 2 == 0 else kurz; u0 = float(K.get("u_stein", K["u_kante"])); u1 = u0 + s * b   # Breite ab Fotokante u_stein (so misst ortsteine.py; 06.12. KET101)
         L.neu(f"ortstein/{L.fid}/{i}/{j}", "ortstein", "umriss", rechteck(min(u0, u1), max(u0, u1), z[j], z[j + 1]), w)
 
 

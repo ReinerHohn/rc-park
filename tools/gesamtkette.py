@@ -507,7 +507,9 @@ def fliessband_start(B, name, ZR, Z, D, log, cmd, ok=(0,), timeout=None):
     Nebenprozess auf einem Schnappschuss starten - STL kopiert, Ausgaben in den Schnappschuss (--aus/--bestand/--stl der Werkzeuge), eingesammelt an der ALTEN
     Stelle (endmodell_tore / _st). Beleg steuert_bau NEIN: Spur spurA 01.12. (tools/ablaufplaner.py steuert_bau): keine spaetere Bau-Stufe liest ihre Ausgaben;
     Leser nur abdeckung_bauteile/laufzeit/befundliste NACH der alten Stelle. -> True = laeuft nebenher."""
-    if not _FB.an(): return False
+    # auto12051636: Audit-Aenderungen und laufbezogene Formsitz-Dateien entwerteten beide Schnappschuesse.
+    # Die regulaeren Aufrufer rechnen nach den Produzenten bzw. uebernehmen eine fertige Parallelgruppe.
+    if not _FB.endtor_vorziehen(): return False
     try:
         stl = os.path.join(ROOT, json.load(open(os.path.join(ROOT, ZR))).get("stl") or f"modelle/stl/{os.path.basename(Z)}_1-87.stl")
         if not os.path.exists(stl): notiz(B, f"parallel_fliessband_{name}", True, gestartet=False, grund=f"STL fehlt {stl}"); return False
@@ -1545,6 +1547,12 @@ def main():
                 # 23.11.2026 (1122q: Stadttor fehlte - Sweep-Form verworfen, erst die Wandbild-Stufe baut es): Durchfahrt-Pruefung NACH der Uebernahme wiederholen (prueft nur gebaute ohne Durchfahrt)
                 if erg_["oeffnungen_wandbild_rc"] == 0 and os.path.exists(W) and os.path.exists(os.path.join(fo, "fassaden.json")):
                     erg_["durchfahrt_nach_wandbild_rc"] = lauf(B, "bauplan_oeffnungen_durchfahrt", [PY, "-W", "ignore", "-I", "tools/durchfahrt_pruefen.py", os.path.join(fo, "fassaden.json"), oa_, "--wolke", W], log, ok=(0, 3))[0]
+            # 06.12.2026 (Paket D, Befund BL15: Decke der Durchfahrt flach mit Balken, gebaut als Bogen-Prisma durch die ganze Tiefe): tools/durchfahrt_innen_fotos.py (30.11.)
+            # war nie verdrahtet -> Innenform blieb ANNAHME (ROT 'durchfahrt_innen_fotos nicht gelaufen'). Waagrechter Ebenen-Sweep der Fotos, die hineinsehen -> x['innen'] (Decke,
+            # Stirn) bzw. innen_foto ok False + Fotoauftrag; bauteile.oeffnungen_aus_json baut daraus Kasten bis Decke, Bogen nur an den Stirnen.
+            if os.path.exists(oa_) and any(x_.get("durchfahrt") for F_ in json.load(open(oa_)).values() if isinstance(F_, dict) for x_ in F_.get("oeffnungen", [])):
+                erg_["durchfahrt_innen_rc"] = lauf(B, "bauplan_durchfahrt_innen", [PY, "-W", "ignore", "-I", "tools/durchfahrt_innen_fotos.py", Z, oa_, "--fotos_dir", json.load(open(ZR))["fotos_dir"],
+                                                   "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0]
             # 24.11.2026 (1122w: Torboegen f00/f01 nur glattes Loch, Foto zeigt Sandstein-Gewaende aus Bogensteinen): Gewaende-Band je gebauter Oeffnung aus dem feinen
             # Wandbild (radiale Fugen-Kohaerenz, tools/bogen_gewaende.py) -> 'gewaende_band' in oeffnungen_auto.json -> bauteile.bogen_gewaende_spaet (echte Oberflaeche)
             if os.path.exists(oa_) and os.path.isdir(ffn): erg_["bogen_gewaende_rc"] = lauf(B, "bauplan_bogen_gewaende", [PY, "-W", "ignore", "-I", "tools/bogen_gewaende.py", oa_, ffn, "--fassade", fo, "--aus", os.path.join(Z, "audit")], log, ok=(0, 3))[0]
@@ -1902,7 +1910,7 @@ def main():
         bestand_rueckschritt(B, rc_bt, os.path.join(Z, "audit", "bestand_tor.json"), t_bt, _BESTAND_RS)
     # 01.12.2026 FLIESSBAND (RCPARK_FLIESSBAND=1): KONVERGENZ ab hier nebenher (nach neben_details [bedingt gelesen, konvergenz.py:673] und nach bestand_tor
     # [VRAM 5055 + 4439 > 6500]); Ausgaben in den Schnappschuss, eingesammelt an der alten Stelle (_st). Bedingung == Bedingung der konvergenz unten.
-    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and not _vorab and _FB.an():
+    if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and not _vorab and _FB.endtor_vorziehen():
         A_fb = {x_["name"]: x_ for x_ in ende_auftraege(Z, D, ZJ, ZR, a.ziel, gp_, _mp_ein, os.environ.get("RCPARK_JOB") or time.strftime("lauf_%Y%m%d_%H%M"), TEILLAUF)}.get("konvergenz")
         if A_fb and fliessband_start(B, "konvergenz", ZR, Z, D, log, A_fb["cmd"], ok=A_fb["ok"], timeout=A_fb.get("timeout")): _fb_kv["konvergenz"] = A_fb
     # 25.11.2026 FREIRAUM-TOR je Bauteil (Befund 1122zd: Fremdquader am Vorbau, glatt = kaum Kanten, kein F1-Tor sieht ihn; tools/freiraum_tor.py, CPU): Flaechenproben je

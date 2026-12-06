@@ -128,6 +128,23 @@
    "text": "Gesims Nord f00 Hoehe 0,92 -> 0,28 m: Bestand-Gesims z 26,89..27,81 war von f01 (Sued) uebertragen (ANNAHME, linien_auto 'uebertragen': 'f01'). Foto 113015 (frontal): EIN schmales Band unter der Uhr, foto_mass M-eigen__IMG_20261106_113015-001 Hoehe 0,24 +-0,05 m; darunter glatter Putz bis z 26,5 (M-...-002). Kette 1201a 0,28 m aus 43 Fotos = richtig",
    "naechster_schritt": "Bestandseintrag Gesims f00 z 26,89 (0,92 m) mit Nutzerfreigabe durch gemessenes Band ersetzen; kein Lockern"
   },
-    {"datum": "2026-12-05", "wer": "Nutzer (Sichtbeobachtung, Testauftrag)", "text": "Turmuhr (Nord/Ost, Ziffernring): Ziffernring ist vertieft bzw. verbeult, im Modell flache blaue Scheibe mit Ziffern. Foto zeigt vertieften Ring mit erhabenen Ziffern. Finder meldet dazu nichts.", "naechster_schritt": "Testauftrag: (1) Finder an Uhrpixeln pruefen: Flecken? Stoerer-Klasse des Segmentierers an den Ziffernpixeln? (2) Ursache als Luecke im Finder benennen (Schwelle, Kanten oder Klasse), generisch beheben mit Test; keine Sonderregel fuer die Uhr. (3) Erst danach uhr_variante neu bewerten lassen."},
-    {"datum": "2026-12-06", "wer": "maschinell (Paket A2, Rueckprojektion traufband_kanten gegen Mini-Bau)", "text": "Ost-Laufgang: Raehm-Unterkante z1-0,25 (ANNAHME) und Rueckwand-Oberkante lagen im dunklen Laufgang ohne Fotokante; Stirn 0,07 ANNAHME gegen gemessen 0,25-0,27 (3 Waende); Kantenstufe waehlte 4 von 53 scharfen Ost-Traufkameras. Offen: Rueckwand-/Deckenkante innen (Foto w -1,25 z 37,96 bzw. w -0,57 z 36,03 gegen Ruecksprung 0,9 ANNAHME), Kopfbaender (Foto IMG_20261128_114335), Dachfuss-Knick 38,35.", "naechster_schritt": "Zweig paket-a2-traufe: Kurzkette + bauen_abnehmen in der Hauptsitzung; danach Ruecksprungtiefe aus traufband_kanten (Innenkanten) und Dachfuss-Knick als Profilknoten"}]
+  {
+   "datum": "2026-12-05",
+   "wer": "Nutzer (Sichtbeobachtung, Testauftrag)",
+   "text": "Turmuhr (Nord/Ost, Ziffernring): Ziffernring ist vertieft bzw. verbeult, im Modell flache blaue Scheibe mit Ziffern. Foto zeigt vertieften Ring mit erhabenen Ziffern. Finder meldet dazu nichts.",
+   "naechster_schritt": "Testauftrag: (1) Finder an Uhrpixeln pruefen: Flecken? Stoerer-Klasse des Segmentierers an den Ziffernpixeln? (2) Ursache als Luecke im Finder benennen (Schwelle, Kanten oder Klasse), generisch beheben mit Test; keine Sonderregel fuer die Uhr. (3) Erst danach uhr_variante neu bewerten lassen."
+  },
+  {
+   "datum": "2026-12-06",
+   "wer": "maschinell (Paket A2, Rueckprojektion traufband_kanten gegen Mini-Bau)",
+   "text": "Ost-Laufgang: Raehm-Unterkante z1-0,25 (ANNAHME) und Rueckwand-Oberkante lagen im dunklen Laufgang ohne Fotokante; Stirn 0,07 ANNAHME gegen gemessen 0,25-0,27 (3 Waende); Kantenstufe waehlte 4 von 53 scharfen Ost-Traufkameras. Offen: Rueckwand-/Deckenkante innen (Foto w -1,25 z 37,96 bzw. w -0,57 z 36,03 gegen Ruecksprung 0,9 ANNAHME), Kopfbaender (Foto IMG_20261128_114335), Dachfuss-Knick 38,35.",
+   "naechster_schritt": "Zweig paket-a2-traufe: Kurzkette + bauen_abnehmen in der Hauptsitzung; danach Ruecksprungtiefe aus traufband_kanten (Innenkanten) und Dachfuss-Knick als Profilknoten"
+  },
+  {
+   "datum": "2026-12-06",
+   "wer": "maschinell (Paket A3, Fotos IMG_20261128_114335, online2_orig__od_04, online2_orig__od_15)",
+   "text": "Kopfbaender (Boegen zwischen Pfosten und Raehm/Balken des Laufgangs) fehlen im Modell; Laufgang-Balken ueber den Pfosten (w -0,3..+0,38, Unterkante 37,67) ist ANNAHME (Pfostentiefe) - im Rueckprojektionsbild bleibt eine gelbe Kante 37,67 ohne Fotokante; Schneefanggitter auf dem Dach (Kante 38,35-38,46 je Wand) nicht gebaut",
+   "naechster_schritt": "Kopfband: Bogenkontur je Feld aus >= 3 Blicken (Ost 114335/od_04/od_15) triangulieren (Fuss am Pfosten, Kopf am Balken, Radius), dann Baukasten Viertelbogen in bauteile.umgang; Balken-Unterkante aus Fotokante; Schneefang nur wenn druckbar (>= 0,8 mm)"
+  }
+ ]
 }

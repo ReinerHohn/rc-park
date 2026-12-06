@@ -319,6 +319,63 @@ def teile_ausschneiden(stl, obj, zonen, td):
     os.makedirs(td, exist_ok=True); return KV.teile_schreiben(stl, obj, {z: dict(geo=e["geo"]) for z, e in zonen.items()}, td)
 
 
+def wand_lage(T, geo, streifen=(0.2, 1.5), w_max=3.0, n_min=0.8, flaeche_min=0.5):
+    """Wandlage (w im Fassadenrahmen) eines Modells NEBEN einer Fassadenzone: flaechengewichteter Median von w der Frontflaechen (Normale . n >= n_min), die die
+    Streifen links/rechts der Zone (u0 - 1,5 .. u0 - 0,2 und u1 + 0,2 .. u1 + 1,5) in u und den Zonenbereich in z ueberlappen, |w| <= w_max.
+    T = Dreiecke [n,3,3] in Metern. -> (w, Flaeche) oder (None, Flaeche) bei < flaeche_min m2 Frontflaeche."""
+    import konvergenz as KV
+    o = np.asarray(geo["o"], float); d = np.asarray(geo["d"], float); n_ = np.asarray(geo["n"], float)
+    def kenn(T_):
+        N = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); A = 0.5 * np.linalg.norm(N, axis=1)
+        return A, (N[:, :2] @ n_) / (2 * A + 1e-12), (T_[..., :2] - o) @ d, T_[..., 2], ((T_[..., :2] - o) @ n_).mean(1)
+    A, nn, U, Zz, W = kenn(T)
+    lo, hi = U.min(1), U.max(1)
+    seite = ((hi >= geo["u0"] - streifen[1]) & (lo <= geo["u0"] - streifen[0])) | ((hi >= geo["u1"] + streifen[0]) & (lo <= geo["u1"] + streifen[1]))
+    m = (nn >= n_min) & seite & (Zz.max(1) >= geo["z0"]) & (Zz.min(1) <= geo["z1"]) & (np.abs(W) <= w_max) & (A > 0)
+    # grosse Dreiecke (Wand aus wenigen Dreiecken, Flaeche ueber die ganze Breite) zerteilen; es zaehlt nur das Stueck, dessen MITTE im Streifen liegt
+    Tc = T[m]
+    if len(Tc):
+        E_ = np.array([[o[0] + u_ * d[0] + w_ * n_[0], o[1] + u_ * d[1] + w_ * n_[1]] for u_ in (geo["u0"] - streifen[1], geo["u1"] + streifen[1]) for w_ in (-w_max, w_max)])
+        Tc = KV.zerteilen(Tc, [*E_.min(0), geo["z0"]], [*E_.max(0), geo["z1"]], kante=0.1)
+    if not len(Tc): return None, 0.0
+    A, nn, U, Zz, W = kenn(Tc); uc, zc = U.mean(1), Zz.mean(1)
+    seite = ((uc >= geo["u0"] - streifen[1]) & (uc <= geo["u0"] - streifen[0])) | ((uc >= geo["u1"] + streifen[0]) & (uc <= geo["u1"] + streifen[1]))
+    m = (nn >= n_min) & seite & (zc >= geo["z0"]) & (zc <= geo["z1"]) & (np.abs(W) <= w_max) & (A > 0)
+    fl = float(A[m].sum())
+    if fl < flaeche_min: return None, round(fl, 3)
+    i = np.argsort(W[m]); c = np.cumsum(A[m][i]) / fl
+    return float(W[m][i][np.searchsorted(c, 0.5)]), round(fl, 3)
+
+
+def kaesten_an_wand(stl_neu, stl_bestand, obj, zonen, max_versatz=1.0):
+    """06.12.2026 Befund TOR98 (Kette main1206b, oeffnung_bogen_f00 F1 0,332 -> 0,092; Vorlauf a 'kein Urteil (Zone fehlt)'): der eingefrorene Kasten hat die
+    Tiefe w0..w1 um die Rahmenebene, in der die Wand des BESTANDS lag. Liegt die Wand des neuen Modells anders (Nordwand 0,40 m dahinter, naeher an der Wolke),
+    schneidet derselbe Kasten nichts (still 'kein Urteil') oder nur einen Splitter (Vorsprung) aus -> falsches Urteil. Darum folgt der Kasten des NEUEN Modells
+    der Wand: Versatz = wand_lage(neu) - wand_lage(Bestand) (ohne Bestand-STL: Rahmenebene = Bestandswand, Grund im Bericht), |Versatz| <= max_versatz.
+    Nur der Ausschnitt wandert, die Geometrie nicht - eine falsche Wandlage misst weiter die Rueckprojektion (Teil an seinem echten Ort) und lage_gegenprobe.
+    Ohne Wand-Beleg (zu wenig Frontflaeche neben der Zone) bleibt der Kasten, mit Grund. Test: tools/test_bestand_kasten_wand.py.
+    -> (zonen mit verschobenem geo (Kopie), {zone: dict(versatz, wand_neu, wand_bestand, grund)})."""
+    import neben_details as ND
+    fk = float(obj.get("stl_massstab", 87)) / 1000.0 if obj.get("stl_einheit_mm", True) else 1.0
+    Tn = ND.stl_laden(stl_neu, fk)
+    Tb = ND.stl_laden(stl_bestand, fk) if stl_bestand and os.path.exists(stl_bestand) else None
+    out, info = {}, {}
+    for z, e in zonen.items():
+        e2 = dict(e); g = dict(e["geo"]); e2["geo"] = g; out[z] = e2
+        if g.get("art") != "fassade": continue
+        wn, fn = wand_lage(Tn, g)
+        if Tb is not None: wb, fb = wand_lage(Tb, g); qb = f"Bestand-STL ({fb} m2 Frontflaeche)"
+        else: wb, fb = 0.0, None; qb = "kein Bestand-STL: Rahmenebene als Bestandswand angenommen"
+        if wn is None or wb is None:
+            info[z] = dict(versatz=0.0, wand_neu=wn, wand_bestand=wb, grund=f"kein Wand-Beleg neben der Zone (neu {fn} m2, Bestand {fb} m2 Frontflaeche) - Kasten unveraendert"); continue
+        v = wn - wb
+        if abs(v) > max_versatz:
+            info[z] = dict(versatz=0.0, wand_neu=round(wn, 3), wand_bestand=round(wb, 3), grund=f"Wandversatz {v:+.2f} m > {max_versatz} m - Kasten unveraendert (Lagefehler, nicht Ausschnitt)"); continue
+        g["w0"] = float(g["w0"]) + v; g["w1"] = float(g["w1"]) + v
+        info[z] = dict(versatz=round(v, 3), wand_neu=round(wn, 3), wand_bestand=round(wb, 3), grund=qb)
+    return out, info
+
+
 TEILFOTOS_AN = os.environ.get("RCPARK_TOR_TEILFOTOS", "1") != "0"
 
 
@@ -664,7 +721,7 @@ def _main(argv=None):
         for r in ein_rs: print("BESTAND RUECKSCHRITT: " + r, flush=True)
         return RC_RUECKSCHRITT if ein_rs else (0 if B is not None else 2)
     td = a.teile_dir
-    geos = {}
+    geos = {}; KWV = {}
     if a.messung:
         neu = zonen_f1(json.load(open(a.messung))); fotos_z = {z: sorted(v) for z, v in neu.items()}
     else:
@@ -674,6 +731,12 @@ def _main(argv=None):
             Z_, umb_ = ZN.zonen_zuordnen(Z_, (B or {}).get("zonen") or {})
             for z0_, z1_ in umb_.items(): print(f"Zone {z0_} -> {z1_} (Zuordnung ueber den Kasten)")
         Z_ = {z: e for z, e in Z_.items() if wahl_(z)}                               # --nur_zonen (Teilbau)
+        if B and not a.anlegen:                                                       # 06.12.2026 TOR98: Kastentiefe folgt der Wand des neuen Modells
+            ab_ = B.get("stl_ablage") or ""
+            stl_b0 = next((os.path.join(ab_, f) for f in sorted(os.listdir(ab_)) if f.endswith(".stl")), None) if os.path.isdir(ab_) else None
+            Z_, KWV = kaesten_an_wand(stl, stl_b0, obj, Z_)
+            for z_, e_ in sorted(KWV.items()):
+                if e_["versatz"] or "unveraendert" in e_["grund"]: print(f"  Kasten {z_}: w-Versatz {e_['versatz']:+.3f} m (Wand neu {e_['wand_neu']}, Bestand {e_['wand_bestand']}) - {e_['grund']}")
         if not td: td = _ARBEIT.enter_context(__import__("pfade").arbeitsordner("bestand_zonen_"))   # 29.11.2026: Datenplatte + immer aufraeumen (vorher /tmp, liegengeblieben)
         nt = teile_ausschneiden(stl, obj, Z_, td)
         print(f"Zonen aus der Erkennung: {len(Z_)}, im Modell ausgeschnitten {nt}")
@@ -720,9 +783,13 @@ def _main(argv=None):
         V_ = BW.pruefen(op, bestand=os.path.join(os.path.dirname(bp), "bauteile.json"))
     except Exception as ex: V_ = None; print(f"  BAUTEIL-WAECHTER fehlgeschlagen ({type(ex).__name__}: {ex})")
     if V_ is None: print("  BAUTEIL-WAECHTER: kein Bauteil-Bestand (bestand/bauteile.json) - kein Urteil ueber fehlende Bauteile")
-    else: U["bauteil_waechter"] = dict(bestand=V_["bestand"], bestand_zeit=V_.get("bestand_zeit"), passt=len(V_["passt"]), fehlt=len(V_["fehlt"]), neu=len(V_["neu"])); bauteil_luecken(U, B.get("zonen") or {}, V_)
+    else:
+        U["bauteil_waechter"] = dict(bestand=V_["bestand"], bestand_zeit=V_.get("bestand_zeit"), passt=len(V_["passt"]), fehlt=len(V_["fehlt"]), neu=len(V_["neu"]),
+                                     ersetzt=V_.get("ersetzt_zeilen") or []); bauteil_luecken(U, B.get("zonen") or {}, V_)
+        for z_ in V_.get("ersetzt_zeilen") or []: print("BESTAND ERSETZT (widerlegt, kein Rueckschritt): " + z_, flush=True)
     U["rueckschritt"] = list(U["rueckschritt"]) + ein_rs; U["eingang"] = EIN; U["alle_mindestens"] = U["alle_mindestens"] and not ein_rs
     bericht = dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha=sha(stl), bestand_sha=B.get("stl_sha"), bestand_zeit=B.get("zeit"), k=a.k, schlechter_als_bestand=DD["schlechter"], **U, **({"teilbau": TB_} if TB_ else {}))
+    bericht["kasten_w_versatz"] = KWV                                                # 06.12.2026 TOR98: Kastentiefe je Zone an der Wand des neuen Modells
     bericht["code"] = STAND; bericht["bestand_code"] = B.get("code"); bericht["code_hinweis"] = code_hinweis(B, STAND, [r for r in ein_rs if "[Bestwert aus Code" in r])
     if bericht["code_hinweis"] and U["rueckschritt"]: print("CODESTAND-HINWEIS (erste Ursache pruefen): " + bericht["code_hinweis"], flush=True)
     for z, e in sorted(U["zonen"].items()):
