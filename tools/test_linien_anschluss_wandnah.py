@@ -11,7 +11,7 @@ f01 'uebertragen' (26.23..26.90). Bestand 01.12.: EIN Gesims 26.84..27.63, Ausla
 online_orig__od_03, eigen IMG_20261106_*): ein rotes Sandsteinband zwischen den Putzfeldern, Unterkante am Putz.
   1. ROT ohne Regel (OHNE_ANSCHLUSS_WANDNAH=1): Profil hat keinen Wandanschluss unten -> Bauteil 0,17 m hoch.
   2. mit Regel: Wandanschluss z 26.829 -> Bauteil 26.83..27.65 (Hoehe ~0,82), Herleitung als ANNAHME im Bauteil.
-  3. Gegenprobe: unbestimmte Kante mit Sweep-Median VOR der Wand (+0,12) wird kein Anschluss; Kante aus < MIN_FOTOS Fotos auch nicht.
+  3. Gegenprobe: unbestimmte Kante mit Sweep-Median VOR der Wand (+0,12) wird kein Anschluss (seit KET105 Stirn-Unterkante mit Ausladung > 0); Kante aus < MIN_FOTOS Fotos auch nicht.
 < 1 s, CPU. Verwandt: tools/linien_bauteile.py (ausladung_entscheiden, profile_bilden, unbestimmte_melden (frueher ausladung_uebertragen)), tools/test_linien_kappa_uebertragen.py."""
 import os, sys, importlib.util
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -47,7 +47,9 @@ pruef(len(B) == 1 and abs(B[0]["z0"] - 26.829) < 0.01 and B[0]["z1"] >= 27.58, f
 pruef(len(B) == 1 and any("Wandanschluss" in a for a in B[0].get("annahmen", [])), f"2. Herleitung im Bauteil: {B[0].get('annahmen') if B else None}")
 pruef(len(B) == 1 and abs(B[0]["ausladung"] - 0.102) < 1e-6, f"2. Ausladung bleibt die gemessene der oberen Kante ({B[0]['ausladung'] if B else None})")
 _, B = bauen(kante(26.829, -4.85, 6.67, 63, 0.12, -0.05, 0.3))
-pruef(len(B) == 1 and B[0]["z0"] > 27.0, f"3. Median vor der Wand (+0,12) ist kein Anschluss {[(b['z0'], b['z1']) for b in B]}")
+# 06.12.2026 KET105: dieselbe Kante (Median VOR der Wand) ist seither die Unterkante der STIRN (Ausladung > 0, test_linien_unterkante_stirn) - weiter kein Wandanschluss
+pruef(len(B) == 1 and not any("Wandanschluss" in a for a in B[0].get("annahmen", [])) and all(a_ > 0 for _, a_ in B[0]["profil"]),
+      f"3. Median vor der Wand (+0,12) ist kein Anschluss (Profil {[b['profil'] for b in B]})")
 _, B = bauen(kante(26.829, -4.85, 6.67, 2, -0.006, -0.083, 0.092))
 pruef(len(B) == 1 and B[0]["z0"] > 27.0, f"3. Kante aus 2 Fotos ist kein Anschluss {[(b['z0'], b['z1']) for b in B]}")
 print(f"test_linien_anschluss_wandnah: {len(F)} Fehler"); sys.exit(1 if F else 0)
