@@ -85,9 +85,55 @@ def stein_putz_karte(rgb, min_daten=30.0):
     return stein, putz
 
 
+# 05.12.2026 LAUFZEIT LZ1 (bauplan_schlitze 45-53 s + bauplan_ortsteine 44-57 s, GPU 0 %): beide Stufen berechnen fuer DIESELBEN ~300 Einzelfoto-Orthos dasselbe klassen()
+# (stein_putz_karte 20 s je Stufe, 0,07 s je Bild, numpy-Reduktionen ueber 4 Mio. Pixel; kein GPU-Port, siehe Doku/projekt/betrieb/laufzeit-gpu.md). Ergebnis ist eine reine Funktion
+# der Pixel -> inhaltsadressierter Plattencache: Schluessel = sha1(Pixel + Form + Dtype) + sha1(dieser Datei) (jede Codeaenderung = neuer Schluessel), Wert = komprimiertes uint8-Klassenbild.
+# Treffer bitgleich (Test tools/test_klassen_cache.py). RCPARK_KLASSEN_CACHE=0 = aus; Ordner RCPARK_KLASSEN_CACHE_DIR (Standard rcdaten/rc-park_tmp/klassen_cache, max. 1,5 GB, aeltestes zuerst raus).
+_KL_AN = os.environ.get("RCPARK_KLASSEN_CACHE", "1") not in ("0", "aus", "nein", "false")
+_KL = dict(dir=None, code=None, treffer=0, fehlt=0, warnt=False)
+
+
+def _kl_dir():
+    if _KL["dir"] is None:
+        d = os.environ.get("RCPARK_KLASSEN_CACHE_DIR") or "/media/oem/rcdaten/rc-park_tmp/klassen_cache"
+        try: os.makedirs(d, exist_ok=True); _KL["dir"] = d
+        except OSError as ex:
+            _KL["dir"] = False
+            if not _KL["warnt"]: _KL["warnt"] = True; print(f"WARNUNG ortsteine: Klassen-Cache-Ordner {d} nicht anlegbar ({ex}) - klassen() ohne Cache (gleiches Ergebnis, langsamer)", flush=True)
+    return _KL["dir"] or None
+
+
+def _kl_pfad(rgb):
+    import hashlib
+    if _KL["code"] is None: _KL["code"] = hashlib.sha1(open(os.path.abspath(__file__), "rb").read()).hexdigest()[:16]
+    a = np.ascontiguousarray(rgb); h = hashlib.sha1(a.data).hexdigest() + hashlib.sha1(repr((a.shape, str(a.dtype))).encode()).hexdigest()[:8]
+    return os.path.join(_kl_dir(), f"{h}_{_KL['code']}.npz")
+
+
+def _kl_aufraeumen(d, max_gb=1.5):
+    try:
+        fs = sorted(((os.stat(os.path.join(d, f)).st_mtime, os.path.join(d, f), os.stat(os.path.join(d, f)).st_size) for f in os.listdir(d) if f.endswith(".npz")))
+        ges = sum(x[2] for x in fs)
+        while fs and ges > max_gb * 2 ** 30: _, p, sz = fs.pop(0); os.remove(p); ges -= sz
+    except OSError: pass
+
+
 def klassen(rgb):
     """Klassenbild uint8: 0 unbekannt, 1 Stein, 2 Putz."""
+    pf = _kl_pfad(rgb) if _KL_AN and _kl_dir() else None
+    if pf and os.path.exists(pf):
+        try:
+            with np.load(pf) as z: kl = z["kl"]
+            _KL["treffer"] += 1; return kl
+        except Exception: pass                                           # kaputter Eintrag -> neu rechnen und ersetzen
     st, pu = stein_putz_karte(rgb); kl = np.zeros(st.shape, np.uint8); kl[st] = 1; kl[pu] = 2
+    if pf:
+        _KL["fehlt"] += 1
+        try:
+            tmp = pf + f".{os.getpid()}.tmp.npz"; np.savez_compressed(tmp, kl=kl); os.replace(tmp, pf)
+            if _KL["fehlt"] % 50 == 1: _kl_aufraeumen(_kl_dir())
+        except OSError as ex:
+            if not _KL["warnt"]: _KL["warnt"] = True; print(f"WARNUNG ortsteine: Klassen-Cache nicht schreibbar ({ex}) - weiter ohne (gleiches Ergebnis)", flush=True)
     return kl
 
 
@@ -608,9 +654,9 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
             if u_e is not None: u_k = u_e                                           # Block endet an der gebauten Ecke (Nachbarwand auf ihrer Fotokanten-Lage)
             else: u_k = min(K["u_kante"], u_s) if r_ > 0 else max(K["u_kante"], u_s)     # ohne Nachbarwand: altes Verhalten (Koerperecke UND Fotokante)
             fm = int(K.get("fotos_bestaetigt", 0))
-            if fm < min_formfotos: belege.append(dict(seite="wand", element=f"Ortsteine {Fa['id']} {K['ende']} NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"Formfamilie nur aus {fm} Fotos (< {min_formfotos})")); continue
+            if fm < min_formfotos: belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Ortsteine {Fa['id']} {K['ende']} NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"Formfamilie nur aus {fm} Fotos (< {min_formfotos})")); continue
             if K.get("tor") and not K["tor"].get("bestanden", True):
-                belege.append(dict(seite="wand", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut (Tor)", quelle="tools/ortsteine.py tor_kante", hinweis=K["tor"].get("grund", ""))); continue
+                belege.append(dict(seite="wand", rolle="nicht_gebaut", element=f"Ortsteine {Fa['id']} {K['ende']} z {K['z0']:.1f}-{K['z1']:.1f} NICHT gebaut (Tor)", quelle="tools/ortsteine.py tor_kante", hinweis=K["tor"].get("grund", ""))); continue
             gemessen = K.get("vorsprung_m") is not None
             vor = max(K["vorsprung_m"], v_min) if gemessen else max(v_fam if v_fam is not None else v_min, v_min)
             pk = [(u_s + r_ * (s["b"] + probe_ab), 0.5 * (s["z0"] + s["z1"])) for s in st]
@@ -668,7 +714,7 @@ def ortsteine_anbauen(koerper, objekt_json):
         try: J = ortsteine_erkennen(ffn, parallel=True)
         except Exception as e:
             print(f"    ortsteine: FEHLER {type(e).__name__}: {str(e)[:160]}", flush=True)
-            return koerper, [dict(seite="wand", element="Ortsteine NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"{type(e).__name__}: {str(e)[:160]}")]
+            return koerper, [dict(seite="wand", rolle="nicht_gebaut", element="Ortsteine NICHT gebaut", quelle="tools/ortsteine.py", hinweis=f"{type(e).__name__}: {str(e)[:160]}")]
     return ortsteine_bauen(koerper, J, korrekturen_json=os.path.join(od, "audit", "schleife_korrekturen.json"))
 
 

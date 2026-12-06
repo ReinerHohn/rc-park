@@ -28,6 +28,8 @@ print = functools.partial(print, flush=True)
 import numpy as np
 
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+try: import bild_cache; bild_cache.installieren()   # 05.12.2026 LZ1: grosse Orthos nur einmal entkodieren (RCPARK_BILD_CACHE_MB=0 = aus)
+except Exception as _e: print(f'WARNUNG bild_cache nicht installiert ({type(_e).__name__}: {str(_e)[:80]}) - Bilder werden jedes Mal neu gelesen', flush=True)
 
 MIN_FOTOS = 3          # Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md, gestalt_quelle.MIN_FOTOS)
 # 30.11.2026 (Foto-F1 fenster_f01: 3 Fotos -> Mehrheit k = 3 = EINSTIMMIGKEIT, Loch/Steine = Schnitt aller Masken, F1 0,500 -> 0,378 klar schlechter;

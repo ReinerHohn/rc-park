@@ -19,6 +19,7 @@ Foto ohne Belege < 10 % bleibt unveraendert). Kaufhaus f06 (Putz + Erker, Fotos 
 --aus <ordner> schreibt die Ergebnisse woanders hin (Test, ohne den Bestand zu ueberschreiben).
 """
 import sys, os, json, argparse, numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nanmedian_gpu as NG
 
 
 def main():
@@ -60,10 +61,8 @@ def main():
             s1, _ = WF.schaerfe(stapel, mk); fa["schaerfe_median_wandbild"] = [s0, s1]; print(f"  Schaerfe Median-Wandbild {s0:.0f} -> {s1:.0f}")
         S = np.stack(stapel).astype(np.float32); gueltig = S.sum(3) > 0
         def median(S, g):
-            T = S.copy(); T[~g] = np.nan
-            with np.errstate(all="ignore"):
-                import warnings
-                with warnings.catch_warnings(): warnings.simplefilter("ignore"); return np.nanmedian(T, axis=0)
+            T = S.copy(); T[~g] = np.nan                                   # 05.12.2026 LZ1: nanmedian ueber den Stapel auf der GPU (tools/nanmedian_gpu.py, bitgleich; 72 von 100 s CPU, RCPARK_NANMEDIAN_GPU=0 = numpy)
+            return NG.nanmedian0(T)
         med = median(S, gueltig); n_s = gueltig.sum(0); verdeckt = np.zeros_like(gueltig); kern = max(5, int(0.12 / zl) | 1)
         for i in range(len(stapel)):                                       # Verdecker: grossflaechige Abweichung vom Median, nur wo >= 3 Fotos pruefen koennen
             d = np.abs(S[i] - np.nan_to_num(med)).max(2); d[~gueltig[i] | (n_s < 3)] = 0; d = cv2.blur(d, (kern, kern)); v = (d > a.abw).astype(np.uint8)

@@ -35,6 +35,8 @@ import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 if HIER not in sys.path: sys.path.insert(0, HIER)
+try: import bild_cache; bild_cache.installieren()   # 05.12.2026 LZ1: grosse Orthos nur einmal entkodieren (RCPARK_BILD_CACHE_MB=0 = aus)
+except Exception as _e: print(f'WARNUNG bild_cache nicht installiert ({type(_e).__name__}: {str(_e)[:80]}) - Bilder werden jedes Mal neu gelesen', flush=True)
 
 MIN_FOTOS = 3             # Formfamilie/Mass aus >= 3 Fotos (CLAUDE.md, wie rueckprojektion.MIN_FOTOS)
 SICHT_MIN = 0.5           # Mehrheit der Zonenproben im Bild (Register: Klasse A)

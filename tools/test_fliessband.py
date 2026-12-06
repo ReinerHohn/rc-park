@@ -22,6 +22,10 @@ time.sleep(float(a.get("--schlaf", "0")))
 if a.get("--absturz") == "1": raise RuntimeError("Absturz im Tor")
 if a.get("--eigen"):                                   # eigener Ausgabeordner ausserhalb des Schnappschusses (wie <daten>/konvergenz/<lauf>): listen + schreiben
     os.makedirs(a["--eigen"], exist_ok=True); os.listdir(a["--eigen"]); open(os.path.join(a["--eigen"], "m.json"), "w").write("{}")
+if a.get("--stat"): os.path.isdir(a["--stat"])        # nur stat (exists/isdir) eines Ordners, Inhalt nie gelesen (wie endmodell_tor audit/)
+if a.get("--ersetzen"):                                # eigene Ausgabe ueber Symlink-Pfad, tmp + os.replace, danach gelesen (wie konvergenz formsitz.json)
+    os.makedirs(a["--ersetzen"], exist_ok=True); q = os.path.join(a["--ersetzen"], "f.json")
+    open(q + ".tmp", "w").write("{}"); os.replace(q + ".tmp", q); open(q).read()
 aus = a["--aus"]; os.makedirs(aus, exist_ok=True)
 with open(os.path.join(aus, "verlauf.jsonl"), "a") as f: f.write(json.dumps(dict(stl=stl)) + "\n")
 rot = ["zone_a"] if "ROT" in stl else []
@@ -70,6 +74,7 @@ def main():
     basis = pfade.temp_ordner("test_fliessband_")                    # Datenplatte (nicht /tmp auf Root), raeumt sich selbst auf
     FB._fluechtig = lambda: ("/proc", "/sys", "/dev", "/usr", "/lib", "/etc", "/run")     # Testdateien liegen in /tmp: nur Systempfade fluechtig
     FB.ordner = lambda name: tempfile.mkdtemp(prefix=f"snap_{name}_", dir=basis)
+    FB.ABDRUCK_WURZEL = os.path.join(basis, "abdruck")                     # gelernte Lesemengen nur im Testordner (nie die echte ueberschreiben)
     os.environ.update({k: v for k, v in ENV.items() if k.startswith("RCPARK_")})
     try:
         # 1 GRUEN: Ausgaben an der alten Stelle, Pfade zurueckgebildet, Bericht-Reihenfolge wie linear
@@ -133,6 +138,34 @@ def main():
             alt = dict(ENV); ENV[k] = v; B = dict(schritte=[])
             pruef(start(w, F, B) is False and not FB._LAUFEND, f"nicht gestartet: {was}")
             ENV.clear(); ENV.update(alt)
+        # 10 HARMLOS (Befund 05.12. endmodell_tor 'nur_stat .../audit'): Ordner nur per stat geprueft, Hauptfaden legt danach eine Datei darin an -> nicht verwerfen
+        w = os.path.join(basis, "d"); F = aufbau(w); B = dict(schritte=[]); X = os.path.join(w, "statordner"); os.makedirs(X)
+        start(w, F, B, extra=("--stat", X, "--schlaf", "0.5")); time.sleep(0.2); open(os.path.join(X, "neu_vom_hauptfaden.json"), "w").write("{}")
+        r = FB.einsammeln(B, os.path.join(w, "kette.log"), "tor_x", notiz)
+        nz = [e for e in B["schritte"] if e["stufe"] == "parallel_fliessband_tor_x"]
+        pruef(r is not None, f"Ordner nur gestatet + Hauptfaden schreibt hinein -> NICHT verworfen ({nz and nz[0].get('grund')})")
+        # 11 HARMLOS (Befund 05.12. konvergenz 'eingaben .../formsitz.json'): eigene Ausgabe ueber Symlink-Pfad (strace -y loest openat auf, rename bleibt woertlich)
+        w = os.path.join(basis, "l"); F = aufbau(w); B = dict(schritte=[]); os.makedirs(os.path.join(w, "echt")); os.symlink(os.path.join(w, "echt"), os.path.join(w, "link"))
+        start(w, F, B, extra=("--ersetzen", os.path.join(w, "link", "lauf"))); r = FB.einsammeln(B, os.path.join(w, "kette.log"), "tor_x", notiz)
+        nz = [e for e in B["schritte"] if e["stufe"] == "parallel_fliessband_tor_x"]
+        pruef(r is not None, f"eigene Ausgabe ueber Symlink-Pfad (tmp+replace, dann gelesen) -> NICHT verworfen ({nz and nz[0].get('grund')})")
+        # 12 HARMLOS: gelesene Eingabe nach dem Start mit GLEICHEM Inhalt neu geschrieben (Lesemenge aus dem Vorlauf gelernt) -> nicht verwerfen
+        w = os.path.join(basis, "h"); F = aufbau(w); B = dict(schritte=[])
+        start(w, F, B); FB.einsammeln(B, os.path.join(w, "kette.log"), "tor_x", notiz)                      # Vorlauf: Lesemenge lernen
+        B = dict(schritte=[]); start(w, F, B, extra=("--schlaf", "0.5")); time.sleep(0.2); open(F["ein"], "w").write('{"x": 1}')
+        r = FB.einsammeln(B, os.path.join(w, "kette.log"), "tor_x", notiz)
+        nz = [e for e in B["schritte"] if e["stufe"] == "parallel_fliessband_tor_x"]
+        pruef(r is not None, f"Eingabe mit gleichem Inhalt neu geschrieben -> NICHT verworfen ({nz and nz[0].get('grund')})")
+        # 13 ROTE PROBE: gelernte Eingabe mit ANDEREM Inhalt -> weiterhin verworfen
+        B = dict(schritte=[]); start(w, F, B, extra=("--schlaf", "0.5")); time.sleep(0.2); open(F["ein"], "w").write('{"x": 3}')
+        r = FB.einsammeln(B, os.path.join(w, "kette.log"), "tor_x", notiz)
+        nz = [e for e in B["schritte"] if e["stufe"] == "parallel_fliessband_tor_x"]
+        pruef(r is None and nz and "eingabe.json" in nz[0].get("grund", ""), "Eingabe mit anderem Inhalt (Abdruck vorhanden) -> verworfen")
+        # 14 ROTE PROBE: gestateter Ordner nach dem Start durch eine Datei ersetzt -> verworfen
+        w = os.path.join(basis, "dd"); F = aufbau(w); B = dict(schritte=[]); X = os.path.join(w, "statordner"); os.makedirs(X)
+        start(w, F, B, extra=("--stat", X, "--schlaf", "0.5")); time.sleep(0.2); os.rmdir(X); open(X, "w").write("x")
+        r = FB.einsammeln(B, os.path.join(w, "kette.log"), "tor_x", notiz)
+        pruef(r is None, "gestateter Ordner durch Datei ersetzt -> verworfen")
         # 9 Anschluss gesamtkette.fliessband_start: Schnappschuss-Pfade in den Befehlen, Ausgaben in den Schnappschuss, Werkzeuge kennen die Schalter
         import gesamtkette as GK
         w = os.path.join(basis, "k"); F = aufbau(w); zj = os.path.join(w, "objekt.json"); json.dump(dict(stl=F["stl"]), open(zj, "w"))

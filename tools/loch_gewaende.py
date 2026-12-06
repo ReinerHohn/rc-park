@@ -813,15 +813,28 @@ STUFE_LAGE_TOL = 0.02      # m: die Fuge darf so weit neben der Umriss-Stufe lie
 FUGE_MEHRHEIT = 0.5         # Anteil der guten Fotos, der zustimmen muss (Mehrheit: > Haelfte), zusaetzlich >= SEITE_MIN_FOTOS
 
 
+_KAM_C = {}                                                                       # Foto -> (Kameradict, Kamerazentrum); gueltig nur fuer genau dieses Dict-Objekt
+
+
+def cv2_Rodrigues(r):
+    import cv2
+    return cv2.Rodrigues(r)[0]
+
+
 def _fotos_frontal(kams, F, X, max_fotos=None):
     """Fotos, die die Punkte X der Wandebene frontal genug (SEITE_COS) und ganz im Bild sehen -> [(nr, c, pf, px, m_je_px)]."""
     import flaeche_ortho as FO
-    n = np.asarray(F["n"], float); out = []
+    n = np.asarray(F["n"], float); out = []; xm = X.mean(0)
     for nr, (c, pf) in kams.items():
+        # 05.12.2026 LZ1 (bauplan_loch_gewaende: 45 807 Projektionen je 55 us): erst die billige Blickwinkelpruefung mit dem (gemerkten) Kamerazentrum, projiziert wird nur,
+        # was sie besteht - dieselben UND-verknuepften Bedingungen wie vorher, nur in anderer Reihenfolge (gleiche Ausgabe)
+        e_ = _KAM_C.get(nr)
+        if e_ is None or e_[0] is not c: e_ = _KAM_C[nr] = (c, -cv2_Rodrigues(np.asarray(c["rvec"], float)).T @ np.asarray(c["t"], float) - np.asarray(c.get("rahmen_verschiebung", [0, 0, 0]), float))
+        C = e_[1]
+        v = C - xm; cosw = float(v[:2] @ n) / max(np.linalg.norm(v), 1e-9)
+        if cosw < SEITE_COS: continue
         px, zc, C = FO.projektion(X, c)
         if not (zc > 0.5).all(): continue
-        v = C - X.mean(0); cosw = float(v[:2] @ n) / max(np.linalg.norm(v), 1e-9)
-        if cosw < SEITE_COS: continue
         if px[:, 0].min() < 1 or px[:, 1].min() < 1 or px[:, 0].max() > c["cx"] * 2 - 2 or px[:, 1].max() > c["cy"] * 2 - 2: continue
         out.append((nr, c, pf, px, float(np.linalg.norm(v)) / c["f_px"]))
     return out[:max_fotos] if max_fotos else out
@@ -850,6 +863,18 @@ def fugen_je_foto(kams, F, bereich, waag=True, bilder=None, du=0.005, stoer=None
     X = np.c_[o[0] + uu.ravel() * d[0] + vs * n[0], o[1] + uu.ravel() * d[1] + vs * n[1], zz.ravel()]
     fo = _fotos_frontal(kams, F, X)
     sp = []; ger = 0; mpp = []; maskiert = 0; hell = 0; gute = []; sp_gut = []; mpp_gut = []
+    if len(fo) > 1:                                                                   # 05.12.2026 LZ1: Fotos + Stoermasken dieses Bereichs vorab NEBENEINANDER laden (cv2.imread gibt die Sperre frei; vorher nacheinander, 4 s von 12 s)
+        from concurrent.futures import ThreadPoolExecutor
+        def _vor(t_):
+            pf_ = t_[2]; im_ = (bilder or {}).get(pf_)
+            if im_ is None:
+                im_ = cv2.imread(pf_, cv2.IMREAD_GRAYSCALE)
+                if im_ is None: return None
+            if stoer: stoer(t_[0], im_.shape[1], im_.shape[0])
+            return pf_, im_
+        with ThreadPoolExecutor(min(8, len(fo))) as ex_:
+            for r_ in ex_.map(_vor, fo):
+                if r_ is not None and bilder is not None and r_[0] not in bilder: bilder[r_[0]] = r_[1]
     for nr, c, pf, px, m_ in fo:
         im = (bilder or {}).get(pf)
         if im is None:
@@ -1382,7 +1407,7 @@ def main(argv=None):
         try:
             import foto_stoermaske as FS_
             _on = os.path.basename(os.path.dirname(os.path.abspath(a.objekt))); _sd = os.environ.get("RCPARK_STOERMASKE_DIR") or FS_.CACHE
-            stoer_ = lambda nr, W, H_: FS_.maske_laden(_on, nr, W, H_, _sd)
+            stoer_ = lambda nr, W, H_: FS_.maske_gepackt(_on, nr, W, H_, _sd)      # 05.12.2026 LZ1: gepackt + Speichercache (nur Pixelproben sm[yi, xi])
         except Exception as ex: print("Stoermaske nicht ladbar (Fugenbeleg unmaskiert):", ex)
     for fid in sorted(set(k for k, v in J.items() if isinstance(v, dict) and "fenster" in v) | set(T)):
         if a.nur and fid not in a.nur: continue

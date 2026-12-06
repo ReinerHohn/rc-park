@@ -27,6 +27,8 @@ rc 0 = Dach gueltig, rc 3 = kein Rundkandidat, rc 4 = zu wenig Fotos/kein guelti
 import sys, os, json, argparse, math, numpy as np
 
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
+try: import bild_cache; bild_cache.installieren()   # 05.12.2026 LZ1: grosse Orthos nur einmal entkodieren (RCPARK_BILD_CACHE_MB=0 = aus)
+except Exception as _e: print(f'WARNUNG bild_cache nicht installiert ({type(_e).__name__}: {str(_e)[:80]}) - Bilder werden jedes Mal neu gelesen', flush=True)
 import drehkoerper_aus_fotos as DK
 
 MIN_ZEILEN = 5          # Foto zaehlt nur mit >= 5 Hoehen, in denen eine Seite gegen Himmel gemessen ist

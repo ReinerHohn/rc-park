@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""test_cache_umgebung.py - Stufen-/Bau-Cache-Schluessel darf nicht vom Jobnamen abhaengen (05.12.2026, LZ1: 'STUFEN-CACHE <stufe>: rechnen (anderer Befehl/Umgebung)' bei
+70 von 133 Stufen in JEDEM Lauf, Treffer 0 in auto12050327/-0603/-1152). Ursache (gemessen: Schluessel mit altem Job-Pfad bitgleich reproduziert): systemd setzt
+MEMORY_PRESSURE_WATCH=/sys/fs/cgroup/.../rcpark-<JOBNAME>.service/memory.pressure; die Variable war nicht in UMGEBUNG_FLUECHTIG -> jeder Lauf ein neuer Schluessel.
+Prueft: gleicher Befehl + Umgebung nur mit anderem MEMORY_PRESSURE_WATCH/_WRITE -> gleicher Schluessel (bau_cache und stufen_spur_cache); echte Variable (RCPARK_X) aendert ihn
+weiterhin. rc 0 = gruen."""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bau_cache as BC, stufen_spur_cache as SC
+F = []
+def pruef(ok, was):
+    print(("ok   " if ok else "ROT  ") + was)
+    if not ok: F.append(was)
+cmd = ["/x/python", "-I", "tools/neben_details.py", "modelle/o/objekt.json", "--daten", "/d"]
+basis = {"HOME": "/home/oem", "LANG": "de_DE.UTF-8", "RCPARK_STOERMASKE_ROH": "/r"}
+a = dict(basis, MEMORY_PRESSURE_WATCH="/sys/fs/cgroup/user.slice/app.slice/rcpark-kette-auto12051152.service/memory.pressure", MEMORY_PRESSURE_WRITE="c29t")
+b = dict(basis, MEMORY_PRESSURE_WATCH="/sys/fs/cgroup/user.slice/app.slice/rcpark-kette-auto12051417.service/memory.pressure", MEMORY_PRESSURE_WRITE="eHl6")
+pruef(SC.schluessel(cmd, a) == SC.schluessel(cmd, b) == SC.schluessel(cmd, basis), "stufen_spur_cache.schluessel: Jobname im MEMORY_PRESSURE_WATCH aendert den Schluessel nicht")
+pruef(BC.schluessel("gen", a) == BC.schluessel("gen", b) == BC.schluessel("gen", basis), "bau_cache.schluessel: dito")
+pruef(SC.schluessel(cmd, dict(basis, RCPARK_X="1")) != SC.schluessel(cmd, basis), "echte Variable (RCPARK_X) aendert den Schluessel weiterhin")
+pruef(SC.schluessel(cmd + ["--neu"], basis) != SC.schluessel(cmd, basis), "anderer Befehl aendert den Schluessel weiterhin")
+print("ALLES GRUEN" if not F else f"{len(F)} ROT"); sys.exit(1 if F else 0)

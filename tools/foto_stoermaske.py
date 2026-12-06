@@ -15,7 +15,7 @@ Ausgabe: <ausgabe>/<objekt>/<foto>.png (255 = benutzen, 0 = ignorieren; Rahmen =
          <ausgabe>/<objekt>/bericht.json (Klassen, Flaechenanteil je Foto), <ausgabe>/<objekt>/blick/<foto>.jpg (Maske rot ueber dem Foto).
   /media/oem/scan/venv-seg/bin/python -W ignore -I tools/foto_stoermaske.py <objekt> [--fotos a,b] [--alle] [--kein_blick]
 Lizenz: wie handy_masken_v2 (SegFormer s. modelle/LIZENZ_WERKZEUGE.md, OWLv2 Apache-2.0)."""
-import sys, os, json, glob, argparse, time
+import sys, os, json, glob, argparse, time, threading
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import handy_masken_v2 as H
@@ -195,22 +195,58 @@ def main(argv=None):
     return bericht["rc"]   # 29.11.2026: 0 alle Masken da, 3 teilweise, 2 keine (vorher immer 0 = leer gruen)
 
 
-def maske_laden(objekt, nr, W, H_, ausgabe=CACHE, kk=None):
-    """Von teil_fotoform genutzt: bool-Feld (H,W) im ENTZERRTEN Rahmen, True = Stoerer (ignorieren); None, wenn keine Maske fuer das Foto existiert.
-    29.11.2026: fehlt die entzerrte Maske, aber die Kettenstufe 'stoermaske' hat eine Rohmaske (<ausgabe>/<objekt>/roh/<nr>.png, Rahmen Originalfoto)
-    geschrieben, wird diese mit der Kamera kk (k1) entzerrt (stoer_sicht.maske_entzerren)."""
+_MC = dict(d={}, bytes=0, treffer=0, fehl=0, raus=0); _MC_LOCK = threading.Lock()                     # Maskencache 05.12.2026 (LZ1: bauplan_loch_gewaende rief maske_laden 1350 x, 21 von 36 s imread auf immer dieselben Dateien)
+
+
+class PackMaske:
+    """Bool-Maske (H, W) bitweise gepackt (1/8 des Speichers); `m[yi, xi]` (Index-Felder) liest Pixel ohne die ganze Maske zu entpacken, np.asarray(m) / m.voll() = volle bool-Maske."""
+    __slots__ = ("pk", "shape")
+    def __init__(self, m): self.shape = m.shape; self.pk = np.packbits(m, axis=1)
+    def __getitem__(self, ix):
+        yi, xi = ix; xi = np.asarray(xi); return ((self.pk[yi, xi >> 3] >> (7 - (xi & 7))) & 1).astype(bool)
+    def voll(self): return np.unpackbits(self.pk, axis=1, count=self.shape[1]).view(bool)
+    def __array__(self, dtype=None, copy=None): v = self.voll(); return v if dtype is None else v.astype(dtype)
+    @property
+    def nbytes(self): return self.pk.nbytes
+
+
+def maske_gepackt(objekt, nr, W, H_, ausgabe=CACHE, kk=None):
+    """wie maske_laden (gleiche Pixel), aber als PackMaske und mit Cache im Speicher (Schluessel: Datei + Aenderungszeit + Groesse + Kamera-k1; LRU, Obergrenze
+    RCPARK_MASKEN_CACHE_MB, Standard 400 MiB; 0 = kein Cache). None, wenn keine Maske existiert."""
     p = os.path.join(ausgabe, objekt, nr + ".png"); roh = False
     if not os.path.exists(p):
         p = os.path.join(ausgabe, objekt, ROH, nr + ".png"); roh = True
         if not os.path.exists(p): return None
+    try: st = os.stat(p); sig = (p, st.st_mtime_ns, st.st_size, W, H_, bool(roh and kk), json.dumps({k_: kk.get(k_) for k_ in ("k1", "f_px", "cx", "cy")}, sort_keys=True, default=str) if (roh and kk) else "")
+    except OSError: return None
+    lim = float(os.environ.get("RCPARK_MASKEN_CACHE_MB", "400") or 0) * 2 ** 20
+    with _MC_LOCK:
+        g = _MC["d"].pop(sig, None)
+        if g is not None: _MC["d"][sig] = g; _MC["treffer"] += 1; return g                   # LRU: ans Ende
     m = cv2.imread(p, 0)
     if m is None: return None
-    if m.shape != (H_, W):
-        m = cv2.resize(m, (W, H_), interpolation=cv2.INTER_NEAREST)
+    if m.shape != (H_, W): m = cv2.resize(m, (W, H_), interpolation=cv2.INTER_NEAREST)
     if roh and kk:
         import stoer_sicht as SS
-        return SS.maske_entzerren(m == 0, kk)
-    return m == 0
+        b = SS.maske_entzerren(m == 0, kk)
+    else: b = m == 0
+    g = PackMaske(np.ascontiguousarray(b)); _MC["fehl"] += 1
+    if lim > 0:
+        with _MC_LOCK:
+            if sig in _MC["d"]: _MC["bytes"] -= _MC["d"].pop(sig).nbytes                    # zwei Faeden lasen gleichzeitig: nicht doppelt zaehlen
+            _MC["d"][sig] = g; _MC["bytes"] += g.nbytes
+            while _MC["bytes"] > lim and len(_MC["d"]) > 1:
+                k_ = next(iter(_MC["d"])); _MC["bytes"] -= _MC["d"].pop(k_).nbytes; _MC["raus"] += 1
+    return g
+
+
+def maske_laden(objekt, nr, W, H_, ausgabe=CACHE, kk=None):
+    """Von teil_fotoform genutzt: bool-Feld (H,W) im ENTZERRTEN Rahmen, True = Stoerer (ignorieren); None, wenn keine Maske fuer das Foto existiert.
+    29.11.2026: fehlt die entzerrte Maske, aber die Kettenstufe 'stoermaske' hat eine Rohmaske (<ausgabe>/<objekt>/roh/<nr>.png, Rahmen Originalfoto)
+    geschrieben, wird diese mit der Kamera kk (k1) entzerrt (stoer_sicht.maske_entzerren).
+    05.12.2026 (LZ1): ueber maske_gepackt mit Speichercache - dieselbe Datei wird nur einmal gelesen/entzerrt (Ergebnis bitgleich zum Lesen von Hand)."""
+    g = maske_gepackt(objekt, nr, W, H_, ausgabe, kk)
+    return None if g is None else g.voll()
 
 
 def roh_main(a):

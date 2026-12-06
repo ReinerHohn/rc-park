@@ -53,6 +53,8 @@ import sys, os, json, glob, argparse, time
 import numpy as np
 
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+try: import bild_cache; bild_cache.installieren()   # 05.12.2026 LZ1: grosse Orthos nur einmal entkodieren (RCPARK_BILD_CACHE_MB=0 = aus)
+except Exception as _e: print(f'WARNUNG bild_cache nicht installiert ({type(_e).__name__}: {str(_e)[:80]}) - Bilder werden jedes Mal neu gelesen', flush=True)
 
 MIN_PUNKTE = 40; KOPF_Z_MIN = 2.5; Z_BIN = 0.05; U_ZELLE = 0.25; LUECKE_M = 0.5; RUN_MIN_M = 1.0; MIN_FOTOS = 3; MIN_PKT_ZELLE = 2
 K_SPANNE = 0.1; MAX_AUSLADUNG = 1.0; PAAR_MAX_M = 0.8; GESIMS_ANTEIL = 0.7; RAND_M = 0.5

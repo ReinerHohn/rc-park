@@ -170,6 +170,20 @@ def ereignisse(zeilen):
     return out
 
 
+def kanonisch(ev):
+    """06.12.2026 (Befund Fliessband 'eingaben <daten>/konvergenz/<lauf>/formsitz.json nach dem Start geaendert'): strace -y meldet geoeffnete Dateien
+    AUFGELOEST (Deskriptor-Pfad = realpath), stat/unlink/rename aber WOERTLICH. Liegt ein Ordner hinter einem Symlink (z. B. /media/oem/scan/rc-park_daten/<obj>
+    -> /media/oem/rcdaten/...), zerfaellt eine Datei in zwei Pfade: tmp+os.replace (W) unter dem Symlink, Lesen (R) unter dem Ziel -> eigene Ausgabe sah wie
+    fremde Eingabe aus. Hier jeden Pfad auf realpath(Ordner)/Name abbilden (letzte Komponente bleibt, ein Symlink selbst bleibt er selbst), Reihenfolge bleibt."""
+    m = {}
+    def k(p):
+        if not p: return p
+        d, b = os.path.split(p)
+        if d not in m: m[d] = os.path.realpath(d) if d else d
+        return os.path.join(m[d], b) if b else m[d]
+    return [(k(p), r) for p, r in ev]
+
+
 def lesen(spur):
     with open(spur, errors="replace") as f: return ereignisse(f)
 
