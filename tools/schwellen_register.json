@@ -3505,6 +3505,48 @@
    "wert": 0.3,
    "beleg": "05.12. TOR88: Rand ueber/unter dem z-Bereich des Reliefs (Rechenrand, wie Zonenrand)",
    "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/traufband_kanten.py:SPITZE_MIN": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): 3 robuste Sigma (MAD x 1,4826) der eigenen Kamerakarte = Rauschen der Wandflaeche; Ost-Kanten 36,01/36,29/37,71/38,35 haben 35-44 Kameras ueber der Schwelle, Rauschspitzen einzelner Kameras fallen beim Konsens (>= MIN_KAM) heraus",
+   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+  },
+  "tools/traufband_kanten.py:T_STREU_MIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Tiefe w ist nur trennbar, wenn die Blickhoehen tan(e) streuen: 1 m Tiefe verschiebt die Kante um Streuung x 1 m; unter 0,25 waere 1 m Tiefe < 0,25 m Hoehe (= 5 Rasterzellen) - Ost streut t -0,03..1,22 (Strasse/Schlossberg)",
+   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+  },
+  "tools/traufband_kanten.py:MPP_MAX": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kante muss im Foto aufgeloest sein: Traufbauteile >= 0,07 m (H0-Druckmass 0,8 mm x 87) -> 1 px <= 6 cm",
+   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+  },
+  "tools/traufband_kanten.py:COS_MIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kamera sieht die Wand von vorn (<= 75 Grad zur Normalen); streifende Blicke projizieren Tiefe als Hoehe",
+   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+  },
+  "tools/traufband_kanten.py:RAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Wandmittelteil 15..85 %: Eckquader/Eckpfosten/Gratsparren stoeren die waagrechte Linie (Ost: Eckpfosten 0,3 m bei 13 m Wand)",
+   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+  },
+  "tools/traufband_kanten.py:SUCH_Z": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Spitzenauswahl um die vorhergesagte Hoehe +- 0,2 m; naechste Spitze gewinnt; kleinster gemessener Kantenabstand Ost 0,12 m (38,23/38,35) bleibt getrennt durch Vorzeichen",
+   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+  },
+  "tools/traufband_kanten.py:TOL_Z": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kamera stimmt fuer (w, z), wenn ihre Spitze in +- 5 cm liegt = 2 Rasterzellen (0,025 m); Bootstrap-Streuung der Ost-Kanten 0,01-0,05 m",
+   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
   }
  },
  "weitere": [
