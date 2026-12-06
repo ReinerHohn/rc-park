@@ -27,6 +27,7 @@ import numpy as np, cv2, trimesh
 from concurrent.futures import ThreadPoolExecutor
 TOOLS = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(TOOLS); sys.path.insert(0, TOOLS)
 import fehlteile_finden as FF
+import wandbild_daten as WD
 
 
 def lod2_eigen(obj):
@@ -666,6 +667,7 @@ def main(argv=None):
             _t = time.time()
             with ThreadPoolExecutor(3) as ex3: list(ex3.map(kanal, range(3)))
             vz('median_kanaele', _t)      # 17.11.2026 (2): die drei Farbkanaele nebeneinander (Sortieren gibt die Python-Sperre frei; jeder Kanal schreibt nur seine Spalte)
+        img = WD.heben(img, cnt > 0)                                     # 06.12.2026 ABW105: dunkles Loch != 'kein Foto' (tools/wandbild_daten.py)
         tag = F["_id"]; cv2.imwrite(os.path.join(a.aus, f"ortho_{tag}.png"), img.reshape(r["nz"], r["nu"], 3))
         cv2.imwrite(os.path.join(a.aus, f"abdeckung_{tag}.png"), np.clip(cnt * 20, 0, 255).astype(np.uint8).reshape(r["nz"], r["nu"]))
         if a.einzeln:
@@ -673,7 +675,7 @@ def main(argv=None):
             for alt_ in glob.glob(os.path.join(ed, "*.png")): os.remove(alt_)     # 23.11.2026: Einzelbilder frueherer Laeufe weg (1122t f01: 69 Dateien, 31 gueltig; fassade_parsing/oeffnungen_aus_kanten lesen per glob ALLE)
             _t = time.time()
             def einzelbild(nx_):                                              # 05.12.2026 LZ1: PNG-Kodierung (cv2 gibt die Sperre frei) nebeneinander statt nacheinander; Pixel unveraendert
-                nr, x = nx_; b_ = np.zeros((N, 3), np.uint8); b_[x[0]] = x[1]; cv2.imwrite(os.path.join(ed, f"{nr}.png"), b_.reshape(r["nz"], r["nu"], 3))
+                nr, x = nx_; b_ = np.zeros((N, 3), np.uint8); b_[x[0]] = WD.heben(x[1]); cv2.imwrite(os.path.join(ed, f"{nr}.png"), b_.reshape(r["nz"], r["nu"], 3))
             with ThreadPoolExecutor(max(1, min(PNG_FAEDEN, len(beitr)))) as exp_: list(exp_.map(einzelbild, beitr))
             vz('einzelbilder_png', _t)
         F["id"] = tag; F["abdeckung_anteil"] = round(float((cnt > 0).mean()), 3); F["fotos_median_je_zelle"] = float(np.median(cnt[cnt > 0])) if (cnt > 0).any() else 0

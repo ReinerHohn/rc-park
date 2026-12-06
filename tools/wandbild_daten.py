@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""wandbild_daten.py - Kodierung "keine Daten" in Wandbildern (ortho_<fid>.png, ortho_<fid>_einzeln/*.png, ortho_<fid>_fein.png).
+
+Die Wandbilder haben keinen Alphakanal: eine Zelle ohne Foto ist schwarz (0,0,0). Die Leser trennen Daten von Leere ueber die Pixelsumme
+(ortsteine.py, schlitze_wandbild.py: Summe > DATEN_SCHWELLE = 30, Rand-/Abtastreste unter der Schwelle). Bis 06.12.2026 schrieben die
+Erzeuger (fassade_ortho.py, fassade_fein.py) echte Fotopixel unveraendert - ein sehr dunkles Loch (Schlitz, Fensterhoehle, Schattenfuge)
+mit Summe <= 30 galt damit als "kein Foto". ANLASS ABW105 (Kette main1206b, Ost f02): der Lichtschlitz z 29-31,4 war im Mosaik zu 115
+Zellen "ohne Foto" (-> 'angeschnitten', Fuellung 0,44) und in den besten Einzelfotos (online2_orig__od_04: 90 von 384 Zellen) unsichtbar
+('sieht die Zone nicht') - der Schlitz fiel als Bauteil weg. Auf f02 lagen 1,43 Mio. echte Pixel des feinen Einzelbildordners unter der Schwelle.
+
+Regel: jeder Erzeuger hebt gueltige Pixel je Kanal auf mindestens PIXEL_MIN (Helligkeit L* ~3 statt 0..3 - optisch gleich schwarz),
+damit gilt: Summe > DATEN_SCHWELLE <=> Zelle hat ein Foto. Test: tools/test_wandbild_dunkel_ist_daten.py.
+
+Verwandt: tools/fassade_ortho.py, tools/fassade_fein.py (Erzeuger), tools/schlitze_wandbild.py, tools/ortsteine.py (Leser)."""
+import numpy as np
+
+DATEN_SCHWELLE = 30          # Leser: Summe der drei Kanaele > DATEN_SCHWELLE = Daten (ortsteine.py, schlitze_wandbild.py)
+PIXEL_MIN = DATEN_SCHWELLE // 3 + 1   # 11: drei Kanaele >= 11 -> Summe >= 33 > 30
+
+
+def heben(werte, gueltig=None):
+    """Gueltige Pixel (uint8, ... x 3) je Kanal auf >= PIXEL_MIN heben. gueltig = bool-Maske (Standard: alle). Gibt ein neues Feld zurueck."""
+    w = np.asarray(werte)
+    if gueltig is None: return np.maximum(w, PIXEL_MIN).astype(w.dtype)
+    out = w.copy(); out[gueltig] = np.maximum(w[gueltig], PIXEL_MIN); return out
+
+
+def hat_daten(rgb):
+    """Lesersicht: True, wo das Wandbild ein Foto hat."""
+    return np.asarray(rgb).astype(np.int32).sum(-1) > DATEN_SCHWELLE

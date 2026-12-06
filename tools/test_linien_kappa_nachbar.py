@@ -52,7 +52,7 @@ def main():
     f03 = dict(typ="gesims", u0=-4.7, u1=5.9, z0=26.78, z1=27.91, ausladung=0.372, profil=[[26.78, 0.372], [27.6, 0.2], [27.91, 0.0]],
                kanten=[dict(z=26.78, aus="kappa (3 Fotos, +-0.016)", kappa=dict(d=0.372, streuung=0.016, z=26.79, d_wand=0.372))])
     W = dict(f00=dict(bauteile=list(B), unbestimmt=[k for k in ks if k.get("zustand") == "unbestimmt"]), f03=dict(bauteile=[f03], unbestimmt=[]))
-    L.ausladung_uebertragen(W, DMIN)
+    L.unbestimmte_melden(W, DMIN)
     zz = [(round(x["z0"], 3), round(x["z1"], 3)) for x in W["f00"]["bauteile"]]
     pruef(all(z1 < 27.93 for _, z1 in zz), f"B2: keine Uebertragung auf die Phantomkante (f00 Bauteile z {zz})")
     # C: Gegenprobe ohne Nachbarkante
