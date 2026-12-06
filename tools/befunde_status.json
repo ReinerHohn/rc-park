@@ -1334,6 +1334,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR103",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Sammel-Kurzkette int-integration-1206d (c4be101fa, kurz_20261206_200718): oeffnung_bogen_f01 F1 0.569->0.351, Gewaendering Suedbogen fehlt links/oben (Bild neben_detail_oeffnung_bogen_f01.jpg); TOR101 allein (kurz_20261206_191600) Ring vorhanden 0.524; Verdacht ost-leer (ABW105 wandbild_daten) oder gesims-eigen; BAUWEISE 56/62",
+   "erstellt": "2026-12-06T20:35+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
