@@ -9,7 +9,9 @@ Zellen "ohne Foto" (-> 'angeschnitten', Fuellung 0,44) und in den besten Einzelf
 ('sieht die Zone nicht') - der Schlitz fiel als Bauteil weg. Auf f02 lagen 1,43 Mio. echte Pixel des feinen Einzelbildordners unter der Schwelle.
 
 Regel: jeder Erzeuger hebt gueltige Pixel je Kanal auf mindestens PIXEL_MIN (Helligkeit L* ~3 statt 0..3 - optisch gleich schwarz),
-damit gilt: Summe > DATEN_SCHWELLE <=> Zelle hat ein Foto. Test: tools/test_wandbild_dunkel_ist_daten.py."""
+damit gilt: Summe > DATEN_SCHWELLE <=> Zelle hat ein Foto. Test: tools/test_wandbild_dunkel_ist_daten.py.
+
+Verwandt: tools/fassade_ortho.py, tools/fassade_fein.py (Erzeuger), tools/schlitze_wandbild.py, tools/ortsteine.py (Leser)."""
 import numpy as np
 
 DATEN_SCHWELLE = 30          # Leser: Summe der drei Kanaele > DATEN_SCHWELLE = Daten (ortsteine.py, schlitze_wandbild.py)
