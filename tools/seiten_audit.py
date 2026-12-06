@@ -18,21 +18,21 @@ STREIF_MAX = 0.30     # m: groessere Spruenge (Silhouette, Vorbau, Oeffnung) zei
 STREIF_GRAU = 60      # Grauwert-Hub des Streiflichts (Flaechenschattierung 70..240)
 
 
-def tiefen_streiflicht(img, depth, sigma=3.0):
+def tiefen_streiflicht(img, depth, sigma=3.0, sprung_max=STREIF_MAX):
     """Streiflicht aus dem Tiefenbild (H x W, Abstand zur Kamera, inf/nan = leer) auf ein Grauwertbild (uint8 H x W) legen -> neues uint8-Bild.
     Hochpass hp = Tiefe - normierter Gauss (sigma Pixel, nur gefuellte Pixel): eine ebene Flaeche, auch schraeg, gibt hp = 0. Kante = Vorwaertsdifferenz von hp;
-    Licht von oben links: naeher werdend nach rechts/unten (Stufe zum Licht) hell, sonst dunkel. Pixel mit Sprung > STREIF_MAX oder am Rand der Leere bleiben unberuehrt."""
+    Licht von oben links: naeher werdend nach rechts/unten (Stufe zum Licht) hell, sonst dunkel. Spruenge > sprung_max und Raender zur Leere bleiben unveraendert. Mit sprung_max=np.inf werden auch tiefe Rueckspruenge sichtbar."""
     from scipy import ndimage as ndi
     D = np.asarray(depth, np.float64); ok = np.isfinite(D); out = np.asarray(img).astype(np.float64).copy()
     if ok.sum() < 4: return np.asarray(img).copy()
     Df = np.where(ok, D, 0.0); w = ndi.gaussian_filter(ok.astype(np.float64), sigma, truncate=2.5); hp = D - ndi.gaussian_filter(Df, sigma, truncate=2.5) / np.maximum(w, 1e-9)
     gx = np.zeros_like(D); gy = np.zeros_like(D); gx[:, :-1] = hp[:, 1:] - hp[:, :-1]; gy[:-1, :] = hp[1:, :] - hp[:-1, :]
     jx = np.zeros(D.shape, bool); jy = np.zeros(D.shape, bool)
-    jx[:, :-1] = ~(ok[:, 1:] & ok[:, :-1]) | (np.abs(np.where(ok, D, 0)[:, 1:] - np.where(ok, D, 0)[:, :-1]) > STREIF_MAX)
-    jy[:-1, :] = ~(ok[1:, :] & ok[:-1, :]) | (np.abs(np.where(ok, D, 0)[1:, :] - np.where(ok, D, 0)[:-1, :]) > STREIF_MAX)
+    jx[:, :-1] = ~(ok[:, 1:] & ok[:, :-1]) | (np.abs(np.where(ok, D, 0)[:, 1:] - np.where(ok, D, 0)[:, :-1]) > sprung_max)
+    jy[:-1, :] = ~(ok[1:, :] & ok[:-1, :]) | (np.abs(np.where(ok, D, 0)[1:, :] - np.where(ok, D, 0)[:-1, :]) > sprung_max)
     jx[:, -1] = jx[:, 0] = jy[-1, :] = jy[0, :] = True                         # Bildrand wie Leere (Gauss dort einseitig)
     gross = ndi.binary_dilation(jx | jy, iterations=int(np.ceil(2.5 * sigma)) + 1)      # im Gauss-Saum eines grossen Sprungs (Silhouette, Gesims) waere hp eine Rampe -> Scheinlicht
-    rel = ok & ~gross & (np.abs(hp) < STREIF_MAX)
+    rel = ok & ~gross & (np.abs(hp) < sprung_max)
     s = np.clip(-(gx + gy) / STREIF_REF, -1.0, 1.0); out[rel] += STREIF_GRAU * s[rel]
     return np.clip(out, 0, 255).astype(np.uint8)
 
