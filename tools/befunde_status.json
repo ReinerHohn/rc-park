@@ -1136,6 +1136,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET93",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "GPU schnelltest: Pruefungen laufen fast nur auf der CPU, GPU bei 0 %. Vormerkung 06.12.: GPU-Pruefungen in zweite Warteschlange parallel zur CPU-Warteschlange (nach Kettenende, eigener Zweig, Gleichheit CPU/GPU belegen)",
+   "erstellt": "2026-12-06T09:53+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
