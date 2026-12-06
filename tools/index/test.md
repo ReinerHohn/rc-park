@@ -1,9 +1,11 @@
-# Werkzeuge: test (467)
+# Werkzeuge: test (473)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
+- `tools/test_abdeckung_vollstaendig.py` [-] test_abdeckung_vollstaendig.py - ABDECKUNG OHNE STILLES VERSCHWINDEN (05.12.2026, Lauf abw_neu: Uhr-Eintraege aus elemente.json fehlten in der Abdeckungsliste von tools/abweichungs
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
 - `tools/test_abweichung_bilanz.py` [-] test_abweichung_bilanz.py - Konvergenz-Messgroesse, Fleck-Abgleich ueber Laeufe, Paketbildung, erschoepfte Pakete von tools/abweichung_bilanz.py (05.12.2026, Methode "Abweichungsfi
+- `tools/test_abweichung_flaeche.py` [seg] test_abweichung_flaeche.py - BEWEIS (bekannte Wahrheit) fuer die FLAECHENPRUEFUNG des Abweichungsfinders (05.12.2026, Coordinator: Abweichungen OHNE scharfe Fotokante - Vertiefung,
 - `tools/test_abweichung_kabel.py` [seg] test_abweichung_kabel.py - abweichungsfinder.kabel_maske: Oberleitung im UNTEREN Himmel (Fleck auto12050603#1/#8, 05.12.2026).
 - `tools/test_abweichung_rauschen.py` [-] test_abweichung_rauschen.py - Rauschband der Nullkontrolle (tools/abweichung_rauschen.py) mit Attrappen-abweichungen.json, ohne Finder/GPU, < 1 s. Prueft: Band = max |Delta| ueber 
 - `tools/test_abweichung_versetzt.py` [-] test_abweichung_versetzt.py - abweichungsfinder.versetzt_zusammen: 'versetzt' nur fuer DIESELBE Kante (Fleck 1204j#2, 05.12.2026).
@@ -241,6 +243,7 @@
 - `tools/test_linien_kappa_nachbar.py` [-] test_linien_kappa_nachbar.py - TOR45 (Kette 1201c gegen Bestand: "linie_gesims f00 Nord u +0.07 z 27.57 fehlt gegenueber Bestand"). Verwandt/Vorlaeufer: tools/test_linien_kappa_ueb
 - `tools/test_linien_kappa_uebertragen.py` [-] test_linien_kappa_uebertragen.py - kappa gegen Sweep + Uebertragung nie groesser als an der Quelle belegt (29.11.2026, Schwabentor Nord-"Balken" 0,75 m).
 - `tools/test_linien_kopf_einzelveto.py` [-] test_linien_kopf_einzelveto.py - Einzel-Balkenkoepfe ohne Fotobeleg (rot_inventar Lauf 1204j, Klasse abdeckung_bauteile|balkenkopf_e#, 05.12.2026), < 5 s, nur CPU.
+- `tools/test_linien_kopf_statt_loch.py` [-] test_linien_kopf_statt_loch.py - Vorsprung schlaegt Loch: dunkler VORSTEHENDER Balkenkopf als 'Fenster' erkannt (Fleck auto12051442#1, 05.12.2026), < 5 s, nur CPU.
 - `tools/test_loch_gewaende.py` [seg] test_loch_gewaende.py - fester synthetischer Test fuer den Befund 'Oeffnungen und Fenster' aus Kettenlauf 1122o (23.11.2026), < 20 s, nur CPU.
 - `tools/test_loch_gewaende_tuer.py` [seg] test_loch_gewaende_tuer.py - Tuer/Loch am Wandbildrand: Gewaende-Streifen, Fransen unter der Schwelle/neben dem Gewaende, angeschnittene Seite aus Mehrfotokanten (25.11.2026), < 20
 - `tools/test_lod2_nebenteil_rund.py` [gen] test_lod2_nebenteil_rund.py - LoD2-Nebenteil nie ZUSAETZLICH zu einem Foto-Rundkoerper (Audit Schwabentor 28.11.2026: LoD2-Teil 1, Prisma 2,99 x 2,65 m mit ANNAHME-Flachdach 13,69 
@@ -277,6 +280,7 @@
 - `tools/test_ortsteine_bestaetigen.py` [-] test_ortsteine_bestaetigen.py - ortsteine.bestaetigen: Sichtanteil eines Fotos relativ zu den Zellen, die die KARTE kennt (Fleck 1204j#4, 05.12.2026). Anlass: Abweichungsfinder Lau
 - `tools/test_ortsteine_farbstich.py` [-] test_ortsteine_farbstich.py - synthetisch, < 2 s (30.11.2026, Blindpruefung wand1 Befund 3: Ostwand glatt, im Foto Eckquader an beiden Kanten).
 - `tools/test_ortsteine_hintergrund.py` [-] test_ortsteine_hintergrund.py - synthetisch, < 2 s (05.12.2026, BL3 / Abweichungsfinder auto12050603#3: Ostwand f02 rechte Turmkante glatt, im Foto Eckquader).
+- `tools/test_ortsteine_parallaxe.py` [-] test_ortsteine_parallaxe.py - synthetisch, < 3 s (05.12.2026, Abweichungsfinder Fleck auto12051417#1 'versetzt' Ost z 35, Element ortsteine_f02_z278-360).
 - `tools/test_ortsteine_sicht.py` [-] test_ortsteine_sicht.py - synthetisch, < 2 s (05.12.2026, Abweichungsfinder Fleck auto12050603#3: Ostwand f02 rechte Turmkante glatt, im Foto Eckquader z 27.6-34.7 an BEIDEN Kanten
 - `tools/test_paarvorwahl.py` [-] Test paarvorwahl.py (synthetisch): (1) Abstand stimmt (0,001 Grad Breite = 111,2 m), (2) ohne GPS bleibt jedes Paar, (3) Radius 0 = unveraendert, (4) Wahrheitspaare (Abstand < Radi
 - `tools/test_param_suche.py` [seg] test_param_suche.py - BEWEIS (bekannte Wahrheit) fuer param_suche.py (2026-11-04). Je Wahrheit w*: Generator mit <param> = w* -> Pruefbilder (Render mit der echten Kamera inkl. k1,
@@ -306,6 +310,7 @@
 - `tools/test_relief_trend.py` [-] test_relief_trend.py - Ausgleichsebene der Hoehenbilder nur aus der Wandflaeche, Angleich fein -> grob mit Neigung (21.11.2026). Anlass: Schwabentor w01 - Feinrechnung (tools/tiefe
 - `tools/test_relief_vorbau_parallaxe.py` [-] test_relief_vorbau_parallaxe.py - rote Probe fuer putz_wandbild.relief_vorbau_flach (25.11.2026, Lauf 1122zf neben_detail_vorbau_f00: Wand hinter der Holzgalerie wellig mit Brocken
 - `tools/test_repo_pfad.py` [-] test_repo_pfad.py - pfade.repo_pfad (22.11.2026): Schnelltest im git-Worktree liest fehlende unversionierte Eingaben (daten/<obj>/fotos, modelle/stl/*.stl) NUR LESEND aus dem Haupt
+- `tools/test_ressourcen_prognose.py` [-] test_ressourcen_prognose.py - Berichtmodus der Ressourcenprognose (Stufe 1, Doku/projekt/betrieb/ressourcen-prognose.md), synthetisch, < 5 s.
 - `tools/test_rot_inventar.py` [-] test_rot_inventar.py - Test fuer tools/rot_inventar.py (ROT-SAMMLER, Massnahme M1, 04.12.2026). Synthetisch < 2 s + echter Fall (falls Daten da).
 - `tools/test_rr_fotowahl.py` [-] test_rr_fotowahl.py - Rueckrechnung nutzt die EINE Fotowahl (tools/fotowahl.py) (03.12.2026). Befund: echt 03.12. Durchfahrt f00 - rueckrechnung_kette nahm Fotos nur nach Geometrie
 - `tools/test_rueckprojektion.py` [-] Fester Test (~3 s, ohne GPU) fuer tools/rueckprojektion.py - DIE EINE Foto-Rueckprojektion je Bauteil (29.11.2026, Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md, Nutzer
@@ -322,6 +327,7 @@
 - `tools/test_rund_querschnitt.py` [seg] test_rund_querschnitt.py - Rundkoerper-QUERSCHNITT aus der Fototextur + Huelle nur als Obergrenze (25.11.2026).
 - `tools/test_s4.py` [gen] test_s4.py - Beweise S4 (SPEC_S4_FEHLENDE_BAUTEILE.md Abschnitt 4): T1 Vorbauflaechen, T2 Kacheln, T3 Neuvernetzung der Figuren-Netze. Ausgaben unter /media/oem/scan/rc-park_null/t
 - `tools/test_schleife_aufraeumen.py` [-] test_schleife_aufraeumen.py - Auto-Schleife 1205b (05.12.2026) stand 08:40 still, zwei Fehlerklassen. Attrappen, < 10 s, Standardbibliothek + git. A Die Schleife blockierte sich se
+- `tools/test_schnelltest_gpu_warteschlange.py` [-] test_schnelltest_gpu_warteschlange.py - GPU-Pruefungen des Schnelltests laufen in einer EIGENEN Warteschlange neben den CPU-Arbeitern.
 - `tools/test_schweben.py` [gen] test_schweben.py - rote Proben fuer tools/schweben_pruefen.py und die Viewer-Vereinfachung ohne Schweben (Befund 29.11.2026: Laterne schwebt im Viewer 1129b). Nachgebaut (Meter): T
 - `tools/test_schwellen_beleg.py` [-] test_schwellen_beleg.py - rote Proben fuer das SCHWELLEN-TOR tools/schwellen_beleg.py und die Herleitungen vom 25.11.2026 (synthetisch, CPU, < 10 s).
 - `tools/test_schwerkraft_je_bild.py` [seg] Fester Test fuer schwerkraft_je_bild.py: synthetisches Bild einer Fassade (senkrechte Kanten) aus einer nach oben geneigten, leicht gerollten Kamera. Erwartung: 'unten' im Kamerasy

@@ -245,6 +245,11 @@ def main(argv=None):
     if st: r["summe_min"] = round(sum(s["sekunden"] for s in st) / 60, 1)    # Summe der Stufen aus dem Bericht (gesamtkette.log-Abstaende stimmen mit Parallelgruppen nicht)
     else: st = [dict(stufe=n, start=None, sekunden=s, parallel=None) for n, _, s in lesen(a.log, a.ab_zeile)[0]]
     r.update(auswerten(st, auslastung_lesen(a.auslastung) if a.auslastung else [], pa))
+    if a.bericht and a.auslastung and os.environ.get("RCPARK_BEDARF_FORTSCHREIBEN", "an") != "aus":     # 05.12.2026 (Auftrag bedarf-real): Bedarfsregister je vollem Lauf fortschreiben (laut, nie Kettenfehler)
+        try:
+            import stufen_parallel as SP_; zz_, _ = SP_.bedarf_fortschreiben(a.bericht, a.auslastung, a.ab_schritt, lauf=a.job or "")
+            r["bedarf_register"] = zz_; print("\n".join(zz_), flush=True)
+        except Exception as e_: r["bedarf_register"] = [f"BEDARF-REGISTER FEHLER: {type(e_).__name__} {e_}"]; print(r["bedarf_register"][0], flush=True)
     r["gpu_anteil"], gh_ = gpu_anteil(r.get("stufen") or [])
     if gh_: r["hinweise"] = [gh_] + r["hinweise"]          # vorn: laufzeit_ergebnis (gesamtkette) uebernimmt nur die ersten 8 Hinweise
     r["zeit"] = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
