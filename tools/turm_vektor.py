@@ -69,6 +69,30 @@ def _schnitt(a, b):
     return np.linalg.solve(A, [a["c"], b["c"]])
 
 
+STIRN_W_MIN = 0.5      # Stirn-Unterkante liegt vor der Wand: w >= 0,5 m (Ueberstand Schwabentor 0,9-1,0; Umgang-/Wandkanten w <= 0,4) - Register
+STIRN_MAX = 0.6        # Suchband unter der Traufecke (Traufkasten hoechstens 0,6 m hoch, V3-Traufbrett 0,2-0,3) - Register
+STIRN_MIN_WAENDE = 3   # Stirn erst aus >= 3 Waenden (Median; eine verrauschte Wand faellt heraus) - Formfamilie aus >= 3 Fotos/Blickrichtungen
+
+
+def stirn_aus_kanten(tbk, traufecken, druck_min):
+    """06.12.2026 Paket A2: STIRNHOEHE AUS DEN TRIANGULIERTEN TRAUFKANTEN (tools/traufband_kanten.py -> audit/traufband_kanten.json) statt ANNAHME Druckmass.
+    Je Wand: Traufecken-Hoehe an der Wandmitte (Mittel der zwei naechsten Traufecken) minus Stirn-Unterkante = tiefste belegte Kante mit Vorzeichen -1 (unten
+    dunkler: Untersicht im Schatten), Tiefe w >= STIRN_W_MIN, im Band Traufecke - STIRN_MAX .. Traufecke - druck_min. Stirn = Median ueber >= STIRN_MIN_WAENDE Waende.
+    -> dict(wert, je_wand, quelle) oder None."""
+    if not tbk or not traufecken: return None
+    te = np.asarray(traufecken, float); je = {}
+    for w in tbk.get("waende") or []:
+        if not w.get("o") or not w.get("d"): continue
+        m = np.asarray(w["o"], float) + np.asarray(w["d"], float) * float(w.get("L") or 0) / 2; d_ = np.linalg.norm(te[:, :2] - m, axis=1)
+        zt = float(te[np.argsort(d_)[:2], 2].mean())
+        c = [k for k in w.get("kanten") or [] if k.get("belegt") and "z" in k and int(k.get("vorzeichen") or 0) == -1 and float(k.get("w", -9)) >= STIRN_W_MIN
+             and zt - STIRN_MAX <= float(k["z"]) <= zt - druck_min]
+        if c: k = min(c, key=lambda q: float(q["z"])); je[w["seite"]] = dict(stirn=round(zt - float(k["z"]), 3), z_unterkante=round(float(k["z"]), 3), z_traufecke=round(zt, 3), n_kam=k.get("n_kam"))
+    if len(je) < STIRN_MIN_WAENDE: return dict(wert=None, je_wand=je, quelle=f"nur {len(je)} Waende mit Stirn-Unterkante (< {STIRN_MIN_WAENDE})")
+    return dict(wert=round(float(np.median([v["stirn"] for v in je.values()])), 3), je_wand=je,
+                quelle=f"traufband_kanten: Traufecke minus Stirn-Unterkante, Median ueber {len(je)} Waende (" + ", ".join(f"{s_} {v['stirn']:.2f}" for s_, v in sorted(je.items())) + ")")
+
+
 def massliste(objekt_json, ebenen_json):
     """-> dict (Inhalt von audit/turm_massliste.json). Liest nur Messergebnisse der Kette; rechnet nichts an Fotos neu."""
     od = os.path.dirname(os.path.abspath(objekt_json)); A = os.path.join(od, "audit")
@@ -149,12 +173,30 @@ def massliste(objekt_json, ebenen_json):
                                     text="Punktedach ueber dem Laser (Median %s m, MAD %s) - rot, Ursache klaeren (offener Rahmen-/Massstabsbefund R2); formt nicht um" % (la.get("median_m"), la.get("mad_m"))))
         zt = min(float(e["P"][2]) for e in ec)
         z1 = UG.get("z1_foto") if UG.get("gefunden") else None
-        if z1 is not None and z1 < zt:
+        SK = stirn_aus_kanten(_lade(os.path.join(A, "traufband_kanten.json")), [e["P"] for e in ec], _druck_min())      # 06.12.2026 Paket A2: Stirn aus Fotokanten
+        s_ = float(SK["wert"]) if SK and SK.get("wert") else _druck_min(); zu = round(zt - s_, 3)   # Untersicht der Traufe an der tiefsten Traufecke
+        if SK and SK.get("wert"):                                      # gemessen: Untersicht = Median der Stirn-Unterkanten (Foto), hoechstens Traufecke - Druckmass
+            zu = round(min(float(np.median([v["z_unterkante"] for v in SK["je_wand"].values()])), zt - _druck_min()), 3)
+        if z1 is not None and zu - float(z1) > s_:
+            # Paket A 06.12.2026 (Abweichungsfinder Flecken 1/6 Ost, ABW69 "dicker Traufkasten"): Wandkopf = Umgang-Zeilenkante 36,91 lag 0,84 m unter der
+            # Traufunterkante 37,75; dach_teile spannte die Huelle Wandkopf -> Stirn = schraeger Keil 1 m tief / 0,9 m hoch, den KEIN Foto zeigt
+            # (tools/traufband_kanten.py Ost, 53 Kameras: Umgang-Unterkante 36,01, Schwelle 36,29, Traufkante 37,71 - zwischen 36,35 und 37,6 keine Kante an der Wand;
+            # Fotos od_04/od_15: Oeffnung des Laufgangs bis unter die Traufe; Hand V3: Luecke 0,06 m). Die Zeilenkante z1 ist dort Kopfband-/Riegellinie, kein Raehm.
+            # -> Wandkopf = Untersicht; der offene Umgang reicht bis dorthin (umgang_oben liest bauteile.umgang_aus_json). Luecke <= Stirn: wie bisher z1.
+            out["wandkopf"] = dict(z=zu, quelle=f"Untersicht der Traufe (Traufecken minus Stirn): Umgang-Zeilenkante z1_foto {float(z1):.2f} liegt {zu - float(z1):.2f} m darunter "
+                                                 "(> Stirn) - kein Foto misst dazwischen eine Untersicht, der offene Umgang reicht bis unter die Traufe", gestalt_quelle=gq_d)
+            out["umgang_oben"] = dict(z=zu, z1_foto=float(z1), luecke_m=round(zu - float(z1), 3),
+                                      grund="offener Umgang bis unter die Traufe (Traufe sitzt auf dem Raehm); z1_foto = Zeilenkante darunter (Kopfband/Riegel)")
+        elif z1 is not None and z1 < zt:
             fu = sum(1 for w in UG.get("waende", []) for _ in (w.get("fotos") or [])) or int(UG.get("fotos_gut") or 0)
             out["wandkopf"] = dict(z=float(z1), quelle="umgang_aus_fotos z1_foto (Raehm-Oberkante des Umgangs)", gestalt_quelle=GQ.messung("umgang_aus_fotos", n_fotos=int(UG.get("fotos_gut") or fu), z1=z1))
         else:
-            out["wandkopf"] = dict(z=round(zt - _druck_min(), 3), quelle="Traufecken (dach_punkte) minus Stirn = Druckmindestmass (ANNAHME, keine Stirn gemessen)", gestalt_quelle=gq_d)
-        out["stirn_m"] = dict(wert=round(_druck_min(), 3), quelle="ANNAHME: Stirnhoehe nicht aus Kanten aufgeloest -> Druckmindestmass MINMM x SCALE (wie traufe_aus_fotos)")
+            out["wandkopf"] = dict(z=zu, quelle="Traufecken (dach_punkte) minus Stirn (" + ("traufband_kanten" if SK and SK.get("wert") else "Druckmindestmass, ANNAHME") + ")", gestalt_quelle=gq_d)
+        if SK and SK.get("wert"):
+            out["stirn_m"] = dict(wert=round(s_, 3), quelle=SK["quelle"], je_wand=SK["je_wand"], gestalt_quelle=GQ.messung("traufband_kanten", n_fotos=min(int(v.get("n_kam") or 0) for v in SK["je_wand"].values()), waende=len(SK["je_wand"])))
+        else:
+            out["stirn_m"] = dict(wert=round(_druck_min(), 3), quelle="ANNAHME: Stirnhoehe nicht aus Kanten aufgeloest -> Druckmindestmass MINMM x SCALE (wie traufe_aus_fotos)"
+                                  + (f" ({SK['quelle']})" if SK else " (audit/traufband_kanten.json fehlt)"))
         # Guard: jede Traufecke ausserhalb des Wandumrisses (Ueberstand > 0)
         if out.get("ecken"):
             innen = [e["P"] for e in ec if _punkt_in(out["ecken"], e["P"][:2])]
@@ -241,6 +283,8 @@ def dach_teile(T):
     und Wandkopf-Umriss (Untersicht schraeg vom Wandkopf zur Stirn, wie traufe_aus_fotos ohne gemessene Untersicht)."""
     from manifold3d import Manifold as M
     D = T["dach"]; RG = [np.asarray(r, float) for r in D["ringe"]]; s = float(T["stirn_m"]["wert"]); zw = float(T["wandkopf"]["z"])
+    # Paket A 06.12.2026: massliste setzt den Wandkopf auf die Untersicht, wenn die Umgang-Zeilenkante > 1 Stirn darunter liegt -> die Huelle ist eine Platte
+    # (Untersicht ~waagerecht), kein Keil Wandkopf -> Stirn. Hier kein eigener Eingriff (Wandprisma und Kasten muessen denselben Wandkopf haben, sonst 2 Koerper).
     kopf = [[x, y, zw] for x, y in T["ecken"]]
     unten = [[p[0], p[1], p[2] - s] for p in RG[0]]
     teile = [M.hull_points(RG[0].tolist() + unten + kopf)]

@@ -3505,6 +3505,192 @@
    "wert": 0.3,
    "beleg": "05.12. TOR88: Rand ueber/unter dem z-Bereich des Reliefs (Rechenrand, wie Zonenrand)",
    "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_VOX": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "ANNAHME 06.12.: Zellgroesse 0,4 m der Flaechenpruefung (Stelle ueber Fotos), wie Buendelung der Kantenbefunde",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_MIN_PX": {
+   "klasse": "B",
+   "wert": 150,
+   "beleg": "ANNAHME 06.12.: kleinste Bezugsgruppe 150 Pixel gleicher Modellflaeche und Normale fuer den Bezugswert eines Fotos",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_K": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "ANNAHME 06.12.: Zellstreuung ueber Fotos > 4 x Median-Streuung aller Zellen desselben Laufs (Rauschband aus den Daten); synthetisch tools/test_abweichung_flaeche.py F1-F4",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_STREU_MIN": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "ANNAHME 06.12.: mindestens 0,08 in log-Helligkeit (8 %), darunter Belichtung/JPEG",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FL_MIN_ZELLEN": {
+   "klasse": "B",
+   "wert": 2,
+   "beleg": "ANNAHME 06.12.: mindestens 2 zusammenhaengende Zellen je Befund (Einzelzelle = Rauschen)",
+   "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/ortsteine.py:PARALLAXE_FAKTOR": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Messung 05.12.2026 Schwabentor f02 Wandende (Fleck auto12051417#1): Foto-Abweichung je Spalte (Mittel ueber 11 feine Einzelfotos, +-4 cm verschiebungstolerant) Hintergrund hinter der Ecke 22-41, Wandsteinzone 10-17 Grauwerte -> Sprung 2,4-3,6; sonnige Waende ohne Hintergrund (f00/f01/f03) ohne Sprung >= 2 an bestandenen Kanten. ANNAHME: Faktor 2 als Mitte zwischen Rauschen (~1,2) und gemessenem Sprung",
+   "wirkung": "nur zweiter Versuch fuer ein am Tor gescheitertes Wandende (Ortsteine); uebernommen nur bei mehr torbestandener Kantenlaenge - bestandene Kanten bitgleich"
+  },
+  "tools/ressourcen_prognose.py:STREUUNG_GROSS": {
+   "klasse": "A",
+   "wert": 2.0,
+   "beleg": "ANNAHME 06.12.: Spanne der Belege groesser als Faktor 2 = Unsicherheitsklasse streuung_gross im Prognose-Bericht",
+   "wirkung": "nur Berichtstext der Ressourcenprognose (Berichtmodus, steuert nichts), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FREMD_RAND_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 06.12. (Fleck auto12051636#5 Nachbarhausgiebel Ost): triangulierte fehlt_umriss-Voxel > 1,5 m ausserhalb der konvexen Modellgrundriss-Huelle = nicht Objekt; Vorbauten/Erker/Gesimse bis 1,5 m Ausladung bleiben Objekt. Synthetik T12: Haus aussen median 2,2/2,6 m (Anteil 0,73/0,84), Haube T2 0,0. Grenze: fehlender Anbau > 1,5 m wird fremd_umriss",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FREMD_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 06.12.: Mehrheit der triangulierten Voxel aussen -> fremd_umriss belegt; ohne Triangulation Mehrheit aller Voxel -> nur Kennung fremd_unbelegt (Schwere bleibt). T12 0,73/0,84 gegen T2/T8 0,0",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:GETRENNT_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 06.12.: Strahlwinkel >= 20 Grad zwischen stuetzenden Kameras; Voxel 0,4 m / sin 20 Grad ~ 1,2 m Tiefenunschaerfe < FREMD_RAND_M. Voxel trianguliert ab MIN_FOTOS getrennten Kameras",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FARB_SWEEP_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 06.12. (Fleck auto12051636#3 Georgsbild): Kanten-Tiefen-Sweep entlang des Sehstrahls +-1,0 m (Schritt FLACH_M/2) deckt Laibungen/Ausladungen bis 1 m ab. Synthetik T13: Fenster Laibung 0,5 m -> Relief 116/0 eben, Malerei 78 eben/0 Relief, Band 0,4 m (T4) nur Relief",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FARB_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 06.12.: farbkante_flach erst ab 80 % ebener unter den eindeutig verorteten Linienpunkten (plus >= MIN_QUOTE aller Punkte eben, >= MIN_FOTOS Fotos). Synthetik T13/T4: Malerei 1,00, Fenster/Band 0,00 - breiter Abstand; echter Wert offen (gepaarte Messung)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BILDFEST_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 06.12. (Fleck auto12051636#9 Video-Untertitel): Videobild a zaehlt einen Partner b derselben Quelle, wenn >= 50 % der Fleckpixel an derselben Pixelstelle auf der Maske von b liegen, der Weltpunkt > 2 x Toleranz wandert UND die weltfeste Projektion schlechter trifft als die Pixelstelle; Gruppe bildfest bei Mehrheit (50 %) der Fotos, sonst werden >= MIN_FOTOS bildfeste Bilder entfernt. Synthetik T14: Untertitel s 0,88-0,95 / weltfest 0,36-0,75 -> 8/8 bildfest; waagerechtes Band bei seitlicher Fahrt weltfest 1,00 >= s -> 0; T14b Band bleibt S 3,7",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/traufband_kanten.py:SPITZE_MIN": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): 3 robuste Sigma (MAD x 1,4826) der eigenen Kamerakarte = Rauschen der Wandflaeche; Ost-Kanten 36,01/36,29/37,71/38,35 haben 35-44 Kameras ueber der Schwelle, Rauschspitzen einzelner Kameras fallen beim Konsens (>= MIN_KAM) heraus",
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/traufband_kanten.py:T_STREU_MIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Tiefe w ist nur trennbar, wenn die Blickhoehen tan(e) streuen: 1 m Tiefe verschiebt die Kante um Streuung x 1 m; unter 0,25 waere 1 m Tiefe < 0,25 m Hoehe (= 5 Rasterzellen) - Ost streut t -0,03..1,22 (Strasse/Schlossberg)",
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/traufband_kanten.py:MPP_MAX": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kante muss im Foto aufgeloest sein: Traufbauteile >= 0,07 m (H0-Druckmass 0,8 mm x 87) -> 1 px <= 6 cm",
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/traufband_kanten.py:COS_MIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kamera sieht die Wand von vorn (<= 75 Grad zur Normalen); streifende Blicke projizieren Tiefe als Hoehe",
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/traufband_kanten.py:RAND": {
+   "klasse": "B",
+   "wert": 0.15,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Wandmittelteil 15..85 %: Eckquader/Eckpfosten/Gratsparren stoeren die waagrechte Linie (Ost: Eckpfosten 0,3 m bei 13 m Wand)",
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/traufband_kanten.py:SUCH_Z": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Spitzenauswahl um die vorhergesagte Hoehe +- 0,2 m; naechste Spitze gewinnt; kleinster gemessener Kantenabstand Ost 0,12 m (38,23/38,35) bleibt getrennt durch Vorzeichen",
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/traufband_kanten.py:TOL_Z": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kamera stimmt fuer (w, z), wenn ihre Spitze in +- 5 cm liegt = 2 Rasterzellen (0,025 m); Bootstrap-Streuung der Ost-Kanten 0,01-0,05 m",
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/bauteile.py:UMGANG_KANTE_DZ": {
+   "klasse": "B",
+   "wert": 0.07,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Riegel/Raehm erst ab Druckmindestmass MINMM 0,8 mm x 87 = 0,07 m; Kante naeher an z0/z1 ist die Zonenkante selbst (Ost Umgang-Unterkante 36,01 bei z0 36,00)",
+   "wirkung": "Gestalt: Schwellen-/Raehmhoehe des Umgangs aus Fotokanten (bauteile.umgang_aus_json)"
+  },
+  "tools/bauteile.py:UMGANG_KANTE_W": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Vorderkante der Schwelle Ost (35 Kameras) trianguliert 0,17 m hinter der Riegelfront vor=+0,08 (w -0,09); 0,25 + 2 sw = Tiefe des Riegelquerschnitts (0,38 ANNAHME) ohne die Rueckwand-/Innenkanten w -0,34..-0,9 (+x 36,97 w -0,34 faellt heraus, Ost/Sued/Nord: keine Kante in der oberen Zonenhaelfte -> kein Raehm)",
+   "wirkung": "Gestalt: welche Fotokante als Schwellen-/Raehmkante zaehlt"
+  },
+  "tools/bedarf_kamerawahl.py:MPP_SCHARF": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: wie traufband_kanten.MPP_MAX - Kante muss aufgeloest sein (1 px <= 6 cm, H0-Druckmass 0,07 m); Ost-Traufe 53 Kameras darunter, kam_wahl hatte 4",
+   "wirkung": "Kamerawahl der Kantenstufe (Scharfwahl je Wand), keine Gestalt"
+  },
+  "tools/bedarf_kamerawahl.py:T_STREU": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: wie traufband_kanten.T_STREU_MIN - Tiefe einer Kante erst aus Blickhoehen-Streuung >= 0,25 trennbar; je Klasse JE_ZONE Kameras",
+   "wirkung": "Kamerawahl der Kantenstufe (Zahl der Scharfkameras je Wand folgt aus den Blickhoehen-Klassen)"
+  },
+  "tools/bedarf_kamerawahl.py:SICHT_SCHARF": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Ost-Nahaufnahmen der Traufe sehen 0,023-0,12 der ganzen Wand (unter MIN_SICHT 0,2, darum nie gewaehlt) = ein Drittel davon je Hoehenband; >= 5 % der Bandproben (5 von ~100) = Kamera sieht das Band",
+   "wirkung": "Kamerawahl der Kantenstufe, keine Gestalt"
+  },
+  "tools/bedarf_kamerawahl.py:BAENDER": {
+   "klasse": "C",
+   "wert": 3,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: ANNAHME Teilung Sockel/Mitte/Traufe - Nahaufnahmen eines Bands konkurrieren nicht mit Ganzwandblicken; Messung traufband_kanten mit kam_wahl alt/neu: Ost Referenzkanten 2/5 -> 5/5, sz 0,41 -> 0,03 m",
+   "wirkung": "Kamerawahl der Kantenstufe, keine Gestalt"
+  },
+  "tools/bauteile.py:UMGANG_RIEGEL_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: 2 x ANNAHME-Querschnitt 0,25; Sued -x 36,87 (Bruestungs-/Innenkante, w +0,28) und Nord +x 36,97 waeren sonst 0,8 m hohe Raehme geworden; Ost/Sued/Nord/West zeigen in z1-0,5..z1 keine Riegelkante",
+   "wirkung": "Gestalt: Suchband fuer Schwellen-/Raehmkante (bauteile.umgang_riegel_aus_kanten)"
+  },
+  "tools/turm_vektor.py:STIRN_W_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Stirn-Unterkanten Ost 37,71 w 0,97 / Sued 37,66 w 0,92 / Nord 37,67 w 1,51 (traufband_kanten, 26-37 Kameras); Umgang-/Wandkanten liegen bei w <= 0,4",
+   "wirkung": "Gestalt: Stirnhoehe/Untersicht (turm_vektor.stirn_aus_kanten)"
+  },
+  "tools/turm_vektor.py:STIRN_MAX": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Suchband unter der Traufecke; gemessen Stirn 0,25-0,27 (3 Waende), verrauschte West-Wand 0,54 (12 Kameras, sz 0,06) liegt noch darin und faellt erst im Median heraus",
+   "wirkung": "Gestalt: Stirnhoehe (turm_vektor.stirn_aus_kanten)"
+  },
+  "tools/turm_vektor.py:STIRN_MIN_WAENDE": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "CLAUDE.md KERNMETHODE: Formfamilie aus >= 3 Fotos/Blickrichtungen; Median ueber >= 3 Waende ueberstimmt eine verrauschte Wand",
+   "wirkung": "Gestalt: Stirnhoehe nur gemessen, sonst ANNAHME Druckmass"
+  },
+  "tools/bauteile.py:UHR_ZEIGER_W_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 06.12. (Fleck auto12051636#2 Sued-Uhr): Zeigerkapseln (elemente.json 'zeitveraenderlich') liegen 10 cm vor der gemessenen Wandflaeche = Feld 6 cm + Gold 7 cm (Uhr-ANNAHME Hoehen); der Abweichungsfinder maskiert r + TOL_M 0,2 m, deckt also 0..0,3 m vor der Wand. Echt: 14,3 % der Fleck-2-Flaeche (Zeiger 60 % ihrer Klasse) in den Kapseln, Ziffernring 2 %",
+   "wirkung": "nur Abweichungsfinder (Zeigerpixel zaehlen nicht als Formfehler), keine Geometrie"
   }
  },
  "weitere": [

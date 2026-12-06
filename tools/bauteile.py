@@ -841,6 +841,20 @@ def hoehen_aus_json(koerper, datei):
         bel0 = [dict(seite="dach", element=f"Traufe-Guard ROT (Hoehenabbildung nicht angewendet): {m_[:240]}", quelle="bauteile.hoehen_aus_json (Guard Traufkante = waagerechte Gerade)", rolle="bericht") for m_ in rot_]
         for m_ in rot_: print(m_)
         if not K_: return koerper, bel0
+    # 06.12.2026 (Befund ABW65 Nord-Uhr eifoermig, Lauf auto12051636: Korrektur +x z 29.73 +0,695 = untere Tangente der Uhr, warp schob die Zifferblatt-
+    # Unterseite hoch): KREIS-GUARD wie in der Stufe - runde Bauteile (Feld 'kreis' in elemente.json neben audit/, z. B. uhren_aus_json) bleiben rund; auch eine
+    # aeltere JSON mit angenommen=True wird hier nicht angewendet + ROT-Beleg (nie still). Test tools/test_hoehen_kreis.py.
+    ep_k = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(datei))), "elemente.json")
+    try: KR_ = HA_.kreise_aus_elementen(json.load(open(ep_k))) if os.path.exists(ep_k) else []
+    except Exception as ex_: KR_ = []; print(f"Kreis-Guard: elemente.json nicht lesbar ({type(ex_).__name__}) - ohne Kreis-Guard"); bel0.append(dict(seite="wand", element=f"Kreis-Guard nicht geprueft: elemente.json nicht lesbar ({type(ex_).__name__})", quelle="bauteile.hoehen_aus_json", rolle="bericht"))
+    sk_ = {tuple(round(float(x_), 2) for x_ in k_["mitte"]) for k_ in KR_}
+    KR_ += [k_ for k_ in KREISE_GEBAUT if tuple(round(float(x_), 2) for x_ in k_["mitte"]) not in sk_]     # + Kreise dieses Laufs (erster Bau nach dem Fix)
+    rk_ = HA_.kreise_rund_pruefen(an_, ank_, J.get("seiten_rahmen", []), KR_, HA_.traufe_schwelle())
+    if rk_:
+        J = dict(J, korrekturen=an_, anker=ank_); K_ = [q for q in an_ if q.get("angenommen")]
+        bel0 += [dict(seite="wand", element=f"KREIS-RUND-Guard ROT (Hoehenabbildung nicht angewendet): {m_[:240]}", quelle="bauteile.hoehen_aus_json (Guard rundes Bauteil bleibt Kreis)", rolle="bericht") for m_ in rk_]
+        for m_ in rk_: print(m_)
+        if not K_: return koerper, bel0
     neu = koerper.warp_batch(lambda V: HA_.verschoben(V, J))
     if neu.is_empty() or neu.volume() < 0.5 * koerper.volume():                # Gueltigkeits-Guard: Abbildung darf den Koerper nicht zerstoeren
         return koerper, [dict(seite="wand", element=f"{HA_.ELEMENT_BELEG} NICHT angewendet (Koerper nach Abbildung ungueltig)", quelle="bauteile.hoehen_aus_json (Guard)", rolle="bericht")]
@@ -1963,6 +1977,37 @@ def zifferblatt_vektor_flaeche(V, d_min=None, sehne=0.005):
     return G.offset(-o, JoinType.Round).offset(o, JoinType.Round)
 
 
+UHR_ZEIGER_W_M = 0.10   # B Mitte der Zeigerkapseln vor der gemessenen Wandflaeche (ANNAHME Feld 6 + Gold 7 cm; Finder-Toleranz TOL_M 0,2 m deckt +-0,2 m Tiefe)
+
+
+def uhr_zeiger_kapseln(V, punkt, d_min=None):
+    """ZEITVERAENDERLICHE TEILE einer Uhr als 3D-Kapseln (06.12.2026, Fleck auto12051636#2: Zeigerstellung aus EINEM Foto, die anderen Fotos zeigen andere
+    Uhrzeiten -> der Abweichungsfinder zaehlte die Zeiger als 'zuviel_kante'). Dieselben Masse und Formeln wie zifferblatt_vektor_flaeche (Nabe, Sonne samt
+    Strahlen, Mond, Stundenschaft, Minutenzeiger mit Gegengewicht und Pfeil). punkt(x, y) -> 3D-Punkt im Modellrahmen (x im Ansichtsrahmen, also schon mit
+    V['richtung'] auf u abzubilden, y = Hoehe ueber der Uhrmitte). Rueckgabe Liste dict(a, b, r) fuer elemente.json 'zeitveraenderlich.teile'
+    (Verbraucher: tools/abweichungsfinder.py, maskiert Modellpixel in r + TOL_M wie einen Stoerer). Ohne Zeigermasse -> []."""
+    Zg = (V or {}).get("zeiger") or {}
+    if not Zg or Zg.get("stunde_w") is None or Zg.get("minute_w") is None: return []
+    d_min = 0.8 * 87 / 1000.0 if d_min is None else d_min
+    vec = lambda w, r: np.array([np.sin(np.radians(w)), np.cos(np.radians(w))]) * r
+    bs = max(float(Zg.get("schaft_b") or 0.0), d_min); hw = float(Zg["stunde_w"]); mw = float(Zg["minute_w"])
+    K = []
+    def kap(p, q, r): K.append(dict(a=[round(float(x_), 4) for x_ in punkt(*p)], b=[round(float(x_), 4) for x_ in punkt(*q)], r=round(float(r), 4)))
+    kap((0, 0), (0, 0), max(float(Zg.get("nabe_r") or 0.0), d_min))
+    sonne = vec(hw, float(Zg["sonne_abstand"])); rs = max(float(Zg.get("sonne_r") or 0.0), d_min); kap(sonne, sonne, max(rs, float(Zg.get("sonne_r_strahl") or rs)))
+    M_ = Zg.get("mond"); start = np.zeros(2)
+    if M_:
+        c = np.array([float(M_["x"]), float(M_["y"])]); R = max(float(M_["r"]), 2 * d_min); kap(c, c, R); start = c
+    kap(start, sonne, 0.5 * bs)
+    r_m = float(Zg["minute_r"]); pb = float(Zg.get("pfeil_b") or 0.0)
+    kap(vec(mw + 180, float(Zg.get("gegen_r") or 0.0)), vec(mw, r_m), 0.5 * max(bs, pb))
+    return K
+
+
+KREISE_GEBAUT = []   # 06.12.2026 (ABW65): runde Bauteile DIESES Generatorlaufs (Feld 'kreis' der Belege) - Kreis-Guard in hoehen_aus_json auch beim ersten Bau,
+                     # wenn elemente.json neben audit/ noch vom Stand ohne 'kreis' stammt (Kurzkette auf eingefrorenem Stand)
+
+
 def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):      # 21.11.2026: Katalog-Ziffern/Zeiger aus (Nutzer: kein Baukasten) - nur die gemessenen Kreise
     """Turmuhren aus tools/uhren_wandbild.py (audit/uhren_auto.json, Kettenstufe 'bauplan', 21.11.2026; vorher nur Hand-Generator schwab_v3/martinstor_v4).
     Gemessen: Mitte, Aussen- und (falls belegt) Innendurchmesser im feinen Wandbild. Ring bis w_ring vor der Wandebene, Innenfeld bis w_feld (ANNAHME 10 / 6 cm wie schwab_v3);
@@ -2006,7 +2051,17 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
                 gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
                 hw_ = (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
+                # 06.12.2026 (Fleck auto12051636#2) ZEITVERAENDERLICH: Zeigerstellung aus EINEM Foto (zeiger_foto), andere Fotos zeigen andere Uhrzeiten -> Zeiger als
+                # Kapseln in den Beleg; der Abweichungsfinder misst dort nicht (kein Formfehler). Mitte der Kapseln 10 cm vor der Wandflaeche (Feld 6 + Gold 7 cm ANNAHME).
+                sg_ = float((V_ or {}).get("richtung", 1))
+                zv_ = uhr_zeiger_kapseln(V_, lambda x_, y_: W_.punkt(U["u"] + sg_ * x_, U["z"] + y_, b_ + UHR_ZEIGER_W_M))
+                st_ = ((V_ or {}).get("punkte") or {}).get("stellung_je_foto") or {}
+                zv_ = dict(teile=zv_, art="zeiger", stellung_aus=U.get("zeiger_foto"), stellung_je_foto=st_,
+                           beleg="Zeigerstellung aus EINEM Foto (Uhrzeit dieses Fotos); jedes andere Foto zeigt die Uhrzeit seiner Aufnahme") if zv_ else None
+                # 06.12.2026 (Befund ABW65): Kreisform im Beleg -> Kreis-Guard der Hoehenabbildung (hoehen_angleich.kreise_rund_pruefen, bauteile.hoehen_aus_json)
                 belege.append(dict(seite="wand", **({"gestalt_quelle": gq_, "bauweise": "vektor" if vk_ else "raster"} if gq_ else {}),
+                                   **({"zeitveraenderlich": zv_} if zv_ else {}),
+                                   kreis=dict(mitte=[round(float(x_), 4) for x_ in W_.punkt(U["u"], U["z"], b_)], n=[round(float(x_), 6) for x_ in W_.n], r=round(0.5 * da, 4)),
                                    **({"foto_korrektur": list(U.get("foto_korrektur") or [])[-4:]} if U.get("foto_korrektur") else {}),
                                    element=f"Uhr {fid} (Durchmesser {da:.2f} m): Zifferblatt" + (" VEKTOR-Baukasten mit Fotomassen" if vk_ else "-Relief aus dem Wandbild"),
                                    quelle="tools/uhren_wandbild.py (Kreis im 1-cm-Wandbild) + zifferblatt_aus_fotos (Goldteile aus " + str(len(U.get("zifferblatt_fotos", []))) + " Einzelfotos, Mehrheit)"
@@ -2017,13 +2072,17 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                                             "Sichel-Innenkreis 0,8 r; Rueckprojektions-Tor tools/uhr_variante.py; " if vk_ else
                                             "Gestalt (Ziffernfelder, Randwulst, Zeiger) aus dem Wandbild; Zeiger aus dem schaerfsten Einzelfoto (Uhrzeit dieses Fotos); Striche auf 0,8 mm verbreitert; ")
                                            + "ANNAHME Hoehen: Feld 6 cm, Ring 10 cm, Gold +7 cm (0,8 mm); audit/" + U["zifferblatt"][:-4] + ".jpg ansehen"))
+                KREISE_GEBAUT.append(dict(belege[-1]["kreis"], element=belege[-1]["element"][:60]))
                 continue
             ring = W_.scheibe(U["u"], U["z"], da, min(-0.05, wv_.get(fid, 0.0) - 0.05), w_ring) - W_.scheibe(U["u"], U["z"], di, w_feld, w_ring + 0.05)
             koerper = koerper + ring
             if details: koerper = koerper + W_.zifferblatt(U["u"], U["z"], da, di)
             gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
-            belege.append(dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), element=f"Uhr {fid} (Durchmesser {da:.2f} m)", quelle=U.get("quelle", "tools/uhren_wandbild.py"), mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di,
+            belege.append(dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), element=f"Uhr {fid} (Durchmesser {da:.2f} m)",
+                               kreis=dict(mitte=[round(float(x_), 4) for x_ in W_.punkt(U["u"], U["z"], wv_.get(fid, 0.0))], n=[round(float(x_), 6) for x_ in W_.n], r=round(0.5 * da, 4)),   # 06.12.2026 ABW65: Kreis-Guard
+                               quelle=U.get("quelle", "tools/uhren_wandbild.py"), mitte_u=U["u"], mitte_z=U["z"], d_aussen=da, d_innen=di,
                                hinweis="ANNAHME: Ringtiefe 10 cm, Feld 6 cm" + ("" if U.get("d_innen") else ", Innendurchmesser 0,66 x Aussen (nicht gemessen)") + ("; Ziffern/Zeiger/Zeit generisch (Wand.zifferblatt)" if details else "")))
+            KREISE_GEBAUT.append(dict(belege[-1]["kreis"], element=belege[-1]["element"][:60]))
     return koerper, belege
 
 
@@ -2539,20 +2598,26 @@ def zylinder_schlitze_spaet(koerper, datei):
     return koerper, belege
 
 
-def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08):
+def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None):
     """Offener Umgang / Laufgang unter der Traufe eines Turms (GENERISCH): rundum zurueckgesetzte Wand hinter einer Pfostenreihe.
     ecken: Wandecken (x, y) im Umlauf auf Hoehe des Umgangs; z0..z1: Schwelle unten bis Raehm oben (beide 'riegel' hoch, stehen 'vor' vor der Wand);
     dazwischen ist die Wand um 'tiefe' zurueckgesetzt und zwischen 'pfosten' Pfosten je Seite (Eckpfosten mitgezaehlt) offen; 'pfosten' als Liste = Zahl je Kante
     (Kante k = ecken[k] -> ecken[k+1], 24.11.2026: je Wand gezaehlt statt Mehrheit).
-    Zu messen: z0, z1, Pfostenzahl (am Foto zaehlen); tiefe, Querschnitte = ANNAHME. Liefert den neuen Koerper."""
+    Zu messen: z0, z1, Pfostenzahl (am Foto zaehlen); tiefe, Querschnitte = ANNAHME. Liefert den neuen Koerper.
+    06.12.2026 (Paket A2): riegel = Schwellenhoehe, riegel_oben = Raehmhoehe (Standard = riegel); beide auch als Liste je Kante (aus Fotokanten,
+    umgang_riegel_aus_kanten). riegel_oben 0 = kein Raehm: der Laufgang ist bis z1 offen (Pfosten tragen die Traufuntersicht)."""
     m = np.mean(np.asarray(ecken, float), axis=0); zus = None; ab = None
     pl = list(pfosten) if isinstance(pfosten, (list, tuple)) and len(pfosten) == len(ecken) else [int(pfosten if np.isscalar(pfosten) else max(pfosten))] * len(ecken)
+    je = lambda x: [float(v) for v in x] if isinstance(x, (list, tuple)) and len(x) == len(ecken) else [float(x)] * len(ecken)
+    rul = je(riegel); rol = je(riegel if riegel_oben is None else riegel_oben)
     for ki, (a_, b_) in enumerate(zip(ecken, list(ecken[1:]) + [ecken[0]])):
-        pfosten_k = max(2, int(pl[ki]))
+        pfosten_k = max(2, int(pl[ki])); ru, ro = rul[ki], rol[ki]
         mi = 0.5 * (np.asarray(a_, float) + np.asarray(b_, float)); W = Wand(a_, b_, aussen=tuple(2 * mi - m)); L = W.laenge
-        c_ = W.kasten(-0.05, L + 0.05, z0 + riegel, z1 - riegel, -tiefe, vor + 0.3); ab = c_ if ab is None else ab + c_
-        t_ = W.kasten(-vor, L + vor, z0, z0 + riegel, -0.3, vor) + W.kasten(-vor, L + vor, z1 - riegel, z1, -0.3, vor)
-        for k_ in range(pfosten_k): u_ = k_ * (L - b) / (pfosten_k - 1); t_ = t_ + W.kasten(u_, u_ + b, z0 + riegel - 0.02, z1 - riegel + 0.02, -0.3, vor - 0.01)
+        c_ = W.kasten(-0.05, L + 0.05, z0 + ru, z1 - ro, -tiefe, vor + 0.3); ab = c_ if ab is None else ab + c_
+        t_ = W.kasten(-vor, L + vor, z0, z0 + ru, -0.3, vor)
+        if ro > 1e-6: t_ = t_ + W.kasten(-vor, L + vor, z1 - ro, z1, -0.3, vor)
+        po = (z1 - ro + 0.02) if ro > 1e-6 else z1                    # ohne Raehm: Pfosten bis an die Untersicht (keine Stufe ueber z1)
+        for k_ in range(pfosten_k): u_ = k_ * (L - b) / (pfosten_k - 1); t_ = t_ + W.kasten(u_, u_ + b, z0 + ru - 0.02, po, -0.3, vor - 0.01)
         zus = t_ if zus is None else zus + t_
     return koerper - ab + zus
 
@@ -2618,6 +2683,45 @@ def ecken_gesetzt(ecken, korrekturen_json, z=None):
     return [tuple(float(c) for c in q) for q in neu], wvs
 
 
+UMGANG_KANTE_DZ = 0.07     # Riegel/Raehm erst ab Druckmindestmass 0,8 mm x 87 (duenner nicht druckbar; Register)
+UMGANG_RIEGEL_MAX = 0.5   # Schwelle/Raehm hoechstens 0,5 m hoch (2 x ANNAHME-Querschnitt 0,25): eine Kante weiter innen ist Bruestung/Kopfband/Rueckwand, kein Riegel (Register)
+UMGANG_KANTE_W = 0.25      # Fotokante gehoert zur Vorderkante von Schwelle/Raehm, wenn |w - vor| <= 0,25 + 2 sw (Register: Ost-Schwelle 35 Kameras 0,17 hinter vor; Riegeltiefe 0,38 ANNAHME)
+
+
+def _seite_normale(n):
+    """Seitenname (+x/-x/+y/-y) einer waagrechten Aussennormale (wie traufband_kanten.waende_aus_ecken)."""
+    ax = int(np.argmax(np.abs(n[:2]))); return ("+" if n[ax] > 0 else "-") + "xy"[ax]
+
+
+def umgang_riegel_aus_kanten(tbk, ecken, z0, z1, riegel, vor=0.08, min_kam=3):
+    """06.12.2026 Paket A2 (Rueckprojektion Ost: Raehm-Unterkante z1 - 0,25 ANNAHME lag mitten im dunklen Laufgang, KEINE Fotokante dort).
+    Schwellen- und Raehmhoehe je Kante aus den TRIANGULIERTEN waagrechten Fotokanten der Wand (tools/traufband_kanten.py -> audit/traufband_kanten.json):
+      Schwelle = belegte Kante an der Riegel-Vorderflaeche (|w - vor| <= UMGANG_KANTE_W + 2 sw) in z0 + UMGANG_KANTE_DZ .. z0 + min(UMGANG_RIEGEL_MAX, h/2), meiste Kameras;
+      Raehm    = ebenso in z1 - min(UMGANG_RIEGEL_MAX, h/2) .. z1 - UMGANG_KANTE_DZ; sieht die Wand >= min_kam Kameras und dort KEINE Kante -> 0 (kein Raehm: offen bis z1).
+    Ohne Datei/Wand oder < min_kam Kameras: ANNAHME riegel (alter Weg). -> (riegel_je_kante, raehm_je_kante, notizen)."""
+    E = np.asarray(ecken, float)[:, :2]; M_ = E.mean(0); h = z1 - z0; ru, ro, nz = [], [], []
+    W = {w.get("seite"): w for w in (tbk or {}).get("waende", [])}
+    for i in range(len(E)):
+        a_, b_ = E[i], E[(i + 1) % len(E)]; d_ = (b_ - a_) / max(np.linalg.norm(b_ - a_), 1e-9); n_ = np.array([d_[1], -d_[0]])
+        if (0.5 * (a_ + b_) - M_) @ n_ < 0: n_ = -n_
+        s_ = _seite_normale(n_); w_ = W.get(s_)
+        if not w_ or int(w_.get("kameras") or 0) < min_kam:
+            ru.append(riegel); ro.append(riegel); nz.append(f"{s_}: keine Fotokanten ({'Wand fehlt' if not w_ else str(w_.get('kameras')) + ' Kameras'}) - Riegel/Raehm {riegel:.2f} ANNAHME"); continue
+        def vorn(k):                                               # Tiefe der Kante an der Riegel-Vorderflaeche (w = vor)? mehrdeutige Tiefe: Spanne schneidet das Fenster
+            t = UMGANG_KANTE_W + 2 * float(k.get("sw_boot") or k.get("sw") or 0)
+            if k.get("tiefe_mehrdeutig") and k.get("w_bereich"): return min(k["w_bereich"]) - t <= vor <= max(k["w_bereich"]) + t
+            return abs(float(k["w"]) - vor) <= t
+        kk = [k for k in w_.get("kanten", []) if k.get("belegt") and "z" in k and "w" in k and vorn(k)]
+        def beste(lo, hi):
+            c = [k for k in kk if lo <= float(k["z"]) <= hi]
+            return max(c, key=lambda k: (int(k.get("n_kam", 0)), -float(k.get("sz", 1)))) if c else None
+        hr = min(UMGANG_RIEGEL_MAX, h / 2); ku = beste(z0 + UMGANG_KANTE_DZ, z0 + hr); ko = beste(z1 - hr, z1 - UMGANG_KANTE_DZ)
+        ru.append(round(float(ku["z"]) - z0, 3) if ku else riegel); ro.append(round(z1 - float(ko["z"]), 3) if ko else 0.0)
+        nz.append(f"{s_} ({w_.get('kameras')} Kameras): Schwelle " + (f"bis {float(ku['z']):.2f} ({ku.get('n_kam')} Kameras)" if ku else f"{riegel:.2f} ANNAHME (keine Kante)")
+                  + ", Raehm " + (f"ab {float(ko['z']):.2f} ({ko.get('n_kam')} Kameras)" if ko else f"keiner - keine Fotokante {z1 - hr:.2f}..{z1 - UMGANG_KANTE_DZ:.2f}, offen bis {z1:.2f}"))
+    return ru, ro, nz
+
+
 def umgang_aus_json(koerper, datei, tiefe=0.9):
     """Offener Umgang aus der Kettenstufe 'bauplan' (tools/umgang_aus_fotos.py -> audit/umgang_auto.json: z0, z1, pfosten_je_seite, ecken). Baut nur bei gefunden=true.
     Schwelle/Raehm hoechstens 1/5 der Zonenhoehe (ANNAHME Querschnitt), Ruecksprung 'tiefe' = ANNAHME. VOR aushoehlen aufrufen (die Hohlraumschale folgt dem Ruecksprung).
@@ -2627,18 +2731,36 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
     J = json.load(open(datei))
     if not J.get("gefunden"):
         return koerper, [dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json; " + os.path.basename(datei), hinweis=str(J.get("grund", ""))[:200])]
-    z0, z1, p = float(J["z0"]), float(J["z1"]), int(J["pfosten_je_seite"]); h = z1 - z0
+    z0, z1, p = float(J["z0"]), float(J["z1"]), int(J["pfosten_je_seite"])
+    # Paket A 06.12.2026: Turm-Massliste (tools/turm_vektor.py) setzt den Wandkopf auf die Untersicht der Traufe, wenn die Umgang-Zeilenkante > 1 Stirn darunter liegt
+    # (umgang_oben) - der offene Laufgang reicht dann bis unter die Traufe, sonst stuende zwischen z1 und Wandkopf eine volle Wand (statt vorher des Keils).
+    try:
+        import turm_vektor as _TV
+        _T = _TV.aktiv(os.path.dirname(os.path.dirname(os.path.abspath(datei))))
+        _uo = (_T or {}).get("umgang_oben") or {}
+        if _uo.get("z") and float(_uo["z"]) > z1:
+            J.setdefault("annahmen", []).append("Oberkante bis unter die Traufe %.2f (turm_massliste umgang_oben; Zeilenkante z1 %.2f = Kopfband/Riegel)" % (float(_uo["z"]), z1))
+            z1 = float(_uo["z"])
+    except Exception as e_:
+        J.setdefault("annahmen", []).append("turm_massliste nicht lesbar (%s) - z1 aus umgang_auto.json" % type(e_).__name__)
+    h = z1 - z0
     if h < 0.5 or p < 2 or len(J.get("ecken") or []) < 3:
         return koerper, [dict(seite="wand", element="Laufgang unter der Traufe NICHT gebaut", quelle="bauteile.umgang_aus_json", hinweis="Zone %.2f m / %d Pfosten / Ecken ungueltig" % (h, p))]
     ri = min(0.25, 0.2 * h)
     ecken, wvs = ecken_gesetzt(J["ecken"], os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), z=(z0, z1))
     pk = J.get("pfosten_kanten"); pk = [int(x) for x in pk] if isinstance(pk, list) and len(pk) == len(ecken) and all(int(x) >= 2 for x in pk) else p   # je Kante (24.11.2026), alt: Mehrheit
-    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri)
+    ro = None; tb_ = os.path.join(os.path.dirname(os.path.abspath(datei)), "traufband_kanten.json")       # 06.12.2026 Paket A2: Riegel/Raehm aus Fotokanten
+    if os.path.exists(tb_):
+        try:
+            ri, ro, nz_ = umgang_riegel_aus_kanten(json.load(open(tb_)), ecken, z0, z1, ri); J.setdefault("annahmen", []).append("Riegel/Raehm aus traufband_kanten: " + "; ".join(nz_))
+        except Exception as e_:
+            ro = None; ri = min(0.25, 0.2 * h); J.setdefault("annahmen", []).append("traufband_kanten.json nicht lesbar (%s) - Riegel/Raehm ANNAHME" % type(e_).__name__)
+    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri, riegel_oben=ro)
     if any(wvs): J.setdefault("annahmen", []).append("Ecken auf gesetzte Wandlage verschoben (Kanten %s m, bauteile.ecken_gesetzt)" % ", ".join("%+.2f" % w_ for w_ in wvs))
     wz = "; ".join("%s: %s Pfosten, innen u %s (%d Fotos)" % (w["id"], w["pfosten"], w.get("pfosten_u_konsens"), w.get("pfosten_fotos", 0)) for w in J.get("waende", []) if w.get("pfosten"))
     return koerper, [dict(seite="wand", gestalt_quelle=GQ.messung("umgang_aus_fotos", n_fotos=_n_fotos(J.get("fotos_gut")), z0=z0, z1=z1, pfosten=p),   # 30.11.2026 BAUWEISE: Zone/Pfosten aus Fotos
                           element="Umgang unter der Traufe (offener Laufgang, Pfosten je Seite %s)" % (pk if isinstance(pk, list) else p), quelle="Kettenstufe bauplan: tools/umgang_aus_fotos.py (%d Fotos, Zone aus Bildkanten, Pfosten gezaehlt) -> bauteile.umgang" % J.get("fotos_gut", 0),
-                          umgang_z0=z0, umgang_z1=z1, pfosten_je_seite=p, hinweis="ANNAHME: Ruecksprung %.2f m, Schwelle/Raehm %.2f m, Pfosten 0,24 m; %s; " % (tiefe, ri, wz) + "; ".join(J.get("annahmen", [])))]
+                          umgang_z0=z0, umgang_z1=z1, pfosten_je_seite=p, hinweis="ANNAHME: Ruecksprung %.2f m, Schwelle/Raehm %s m, Pfosten 0,24 m; %s; " % (tiefe, ("%.2f" % ri) if np.isscalar(ri) else "/".join("%.2f" % x for x in ri), wz) + "; ".join(J.get("annahmen", [])))]
 
 
 def laube(koerper, W, boegen, tiefe, decke, pfeiler_tiefe=0.8, u0=None, u1=None, vor=0.8, unten=-0.5, stirn=(), frei=None):

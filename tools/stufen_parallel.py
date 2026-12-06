@@ -12,6 +12,9 @@ jede ueber gesamtkette.lauf() (Speichermangel-Wiederholung, Zeitlimit, Platztor,
 Budget: RAM = min(MemAvailable, RCPARK_RAM_MB - 1500 [Kette selbst]) (wie fassaden_kette.parallel_plaetze), VRAM = RCPARK_GPU_MB (Buchung der Kette in
 tools/job_start.sh, dort gegen die Rechnergrenze 7000 MiB gebucht), ohne Buchung 0 (29.11.: vorher 7000 - belegt, 1129b OOM). Bedarf je Stufe: GEMESSEN (modelle/stufen_bedarf.json, bedarf_messen),
 ungemessen = sequentiell; ueberschreibbar per RCPARK_PARALLEL_BEDARF='{"konvergenz": [3407, 4439]}'. OOM in einer Gruppe -> laut + Gruppe fuer den Lauf aus.
+05.12.2026 (Auftrag bedarf-real, Befund LZ1: mono 3500+3500 und tor 5055+4439 > buchbar 6500 -> 'KEINE Ersparnis', 10,2 min Fliessband-Wartezeit): (1) mono-Deckel 3500 -> 2200 (+100 Kontext = 2300 Bedarf; 2 passen);
+(2) Register fortschreiben: bedarf_fortschreiben() am Kettenende (laufzeit_bericht), nur Stufen, die die Baummessung (auslastung_messen.baum) ALLEIN sah; CLI --bedarf_fortschreiben;
+(3) echter Bedarf (torch max_memory_allocated, tools/vram_profil.py) neben registriertem (nvidia-smi) im Register. Test M-S in tools/test_stufen_parallel.py.
 Abhaengigkeitsgraph (Beleg je Stufe mit Zeilennummern): GRAPH / NICHT_PARALLEL unten; laufzeit_bericht.py nennt damit je Top-Stufe 'parallelisierbar'.
 Test: tools/test_stufen_parallel.py (Dummy-Stufen: gleiche Dateien bitgleich, kuerzer, Kollision -> sequentiell, Fehler wie vorher, Budget, Platztor).
 28.11.2026 (Nachtrag) GRUPPE 'tor' = bestand_tor + konvergenz an der Stelle von bestand_tor (ende_gruppen): in vollen Laeufen kann die Gruppe 'ende' nicht greifen
@@ -19,7 +22,7 @@ Test: tools/test_stufen_parallel.py (Dummy-Stufen: gleiche Dateien bitgleich, ku
 ihre Ausgabe (Bericht/Log/stdout) wird ZURUECKGEHALTEN und an ihrer alten Stelle nachgereicht (ausfuehren(zurueck=...), nachreichen) -> tauschtest liest denselben
 Bericht wie vorher, Log/Bericht in alter Reihenfolge. Gemessen (Job-Logs 1122zl/1122zm/1127b): bestand_tor 552/596/1924 s, konvergenz 726/974/1054 s.
 """
-import os, io, sys, json, time, fnmatch, threading, subprocess
+import os, io, sys, json, time, fnmatch, threading, subprocess, statistics
 
 SCHALTER = "RCPARK_STUFEN_PARALLEL"
 GPU_GRENZE_MB = 7000          # Rechnergrenze (CLAUDE.md, tools/job_start.sh JOB_GPU_LIMIT_MB)
@@ -34,8 +37,13 @@ KETTE_RAM_MIN_MB = 11000      # Kettenbuchung bisher (job_start.sh Kopf: grosse 
 # ANNAHME bleibt: Probenabstand der Auslastungsmessung ~10 s kann kurze Spitzen verfehlen (Spitze eher unterschaetzt -> VRAM_RESERVE_MB bleibt frei).
 BEDARF_REGISTER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "modelle", "stufen_bedarf.json")
 OOM_MUSTER = ("CUDA out of memory", "OutOfMemoryError", "CUBLAS_STATUS_ALLOC_FAILED", "cudaErrorMemoryAllocation")
-MONO_GPU_MB = 3500            # relief_aus_fotos_mono --gpu_mb (set_per_process_memory_fraction, relief_aus_fotos_mono.py:212) = harte Obergrenze je Prozess; gemessene
-                              # Spitzen 515-1545 MiB (Proben ~10 s, Stufen 48-92 s kurz) -> VRAM-Bedarf mono = max(gemessen, Obergrenze): 2 x 3500 > 6500 bleibt sequentiell
+MONO_GPU_MB = 2200            # relief_aus_fotos_mono --gpu_mb (set_per_process_memory_fraction, relief_aus_fotos_mono.py:212) = harte Obergrenze des ALLOKATORS je Prozess (gesamtkette.mono_waende
+                              # uebergibt genau diesen Wert). 05.12.2026 (Auftrag bedarf-real, Befund LZ1): vorher 3500 -> 2 x 3500 = 7000 > buchbar 6500 -> Gruppe mono nie parallel (4,8 min je Lauf
+                              # sequentiell). GEMESSEN (nvidia-smi ganze Karte, Laeufe 1204b2-auto12050603 ohne Fremdlast, 7 Waende): Spitzen 199-1210 MiB (sauber), Register-Maximum 1545, nur
+                              # in zwei Laeufen mit Fremdlast 1924/2768; Kontext 96 MiB (Attrappe). 2200 = 1,4 x Register-Maximum, 1,8 x sauberes Maximum. Das Werkzeug passt seine Bloecke dem Deckel
+                              # an (render_kern.frei_vram: Block ~ Deckel, Ergebnis reihenfolgefrei/bitgleich, test_raster_block) und ueberschreitet ihn nie (OOM statt Ueberlauf -> OOM-Rueckfall).
+MONO_KONTEXT_MB = 100         # CUDA-Kontext je Prozess (Attrappe 05.12.: 94-96 MiB) liegt ZUSAETZLICH zum Allokator-Deckel -> Bedarf mono = max(gemessen, MONO_GPU_MB + MONO_KONTEXT_MB) = 2300; 2 x 2300 <= 6500
+BEDARF_FENSTER = 5            # Fortschreibung: Register = Maximum der letzten 5 sauber gemessenen Laeufe (Ausreisser verschwinden nach 5 Laeufen, Anstieg wirkt sofort)
 _ABGESCHALTET = {}            # gruppe -> Grund (OOM in diesem Lauf): weitere Aufrufe derselben Gruppe sequentiell
 _ENTSCHIEDEN = set()          # 04.12.2026 Gruppen, ueber die ausfuehren() in diesem Lauf schon entschieden hat (parallel ODER Rueckfall sequentiell)
 _PARALLEL_STUFEN = set()      # 04.12.2026 Stufen, die in diesem Lauf wirklich in einer Gruppe liefen (fliessband.parallelgruppe: nur die sind 'doppelt'-gefaehrdet)
@@ -184,13 +192,18 @@ def bedarf(name, A=None, env=None):
     if name in R and not name.startswith("mono_"): return int(R[name]["ram_mb"]), int(R[name]["vram_mb"])
     gl = [v for k, v in R.items() if k.startswith("mono_")] if name.startswith("mono_") else []
     if name.startswith("mono_") and name in R: gl = [R[name]]
-    if gl: return max(int(v["ram_mb"]) for v in gl), max([int(v["vram_mb"]) for v in gl] + [MONO_GPU_MB])
+    if gl: return max(int(v["ram_mb"]) for v in gl), max([int(v["vram_mb"]) for v in gl] + [mono_bedarf_vram()])
     return None
+
+
+def mono_bedarf_vram():
+    """VRAM-Bedarf einer Mono-Wand = Allokator-Deckel + CUDA-Kontext (Untergrenze fuer die Planung, auch wenn gemessene Spitzen kleiner sind)."""
+    return MONO_GPU_MB + MONO_KONTEXT_MB
 
 
 def bedarf_messen(bericht, auslastung_dir):
     """Spitzen je Stufe aus ALLEN Laeufen im Bericht, deren Auslastungsdatei (<auslastung_dir>/*.jsonl) das Laufende abdeckt; nur allein gelaufene Stufen
-    (parallel=None). RAM = groesstes ram_frei des Laufs - ram_frei (wie kette_grenze), VRAM = vram_mb (ganze Karte, inkl. Kette). -> {stufe: dict(ram_mb, vram_mb, laeufe, belege)}."""
+    (parallel=None). RAM = groesstes ram_frei des Laufs - ram_frei (wie kette_grenze), VRAM. -> {stufe: dict(ram_mb, vram_mb, laeufe, belege)}."""
     _h = os.path.dirname(os.path.abspath(__file__))
     if _h not in sys.path: sys.path.insert(0, _h)
     import glob as _g, kette_grenze as KG
@@ -206,10 +219,83 @@ def bedarf_messen(bericht, auslastung_dir):
         KG.auslastung_je_stufe(St, PP[q])
         for s in St:
             if s.get("parallel") or not s.get("proben") or s.get("vram_spitze") is None or s.get("ram_spitze") is None: continue
-            e = out.setdefault(s["stufe"], dict(ram_mb=0, vram_mb=0, laeufe=0, belege=[]))
-            e["ram_mb"] = max(e["ram_mb"], int(round(s["ram_spitze"]))); e["vram_mb"] = max(e["vram_mb"], int(round(s["vram_spitze"]))); e["laeufe"] += 1
-            if len(e["belege"]) < 6: e["belege"].append(f"{q} {time.strftime('%m-%d %H:%M', time.localtime(s['start']))} VRAM {int(s['vram_spitze'])} RAM {int(s['ram_spitze'])} ({s['proben']} Proben)")
+            kv = s.get("vram_kette_spitze"); v_ = s["vram_spitze"] if kv is None else kv; qu = "karte" if kv is None else "prozess"       # 06.12.2026: Prozessbaum der Kette, sonst ganze Karte (ehrlich gekennzeichnet)
+            e = out.setdefault(s["stufe"], dict(ram_mb=0, vram_mb=0, laeufe=0, belege=[], _v=[], _q=[]))
+            e["ram_mb"] = max(e["ram_mb"], int(round(s["ram_spitze"]))); e["vram_mb"] = max(e["vram_mb"], int(round(v_))); e["laeufe"] += 1; e["_v"].append(int(round(v_))); e["_q"].append(qu)
+            if len(e["belege"]) < 6: e["belege"].append(f"{q} {time.strftime('%m-%d %H:%M', time.localtime(s['start']))} VRAM {int(v_)} ({qu}) RAM {int(s['ram_spitze'])} ({s['proben']} Proben)")
+    for e in out.values():
+        v, q_ = e.pop("_v"), e.pop("_q"); e["vram_typisch_mb"] = int(statistics.median(v)); e["vram_quelle"] = q_[0] if len(set(q_)) == 1 else "gemischt"
     return out
+
+
+def _profil_lesen(pfad):
+    out = []
+    try:
+        for z in open(pfad, errors="replace"):
+            try: out.append(json.loads(z))
+            except Exception: pass
+    except OSError: pass
+    return out
+
+
+def bedarf_fortschreiben(bericht, auslastung, ab_schritt=0, register=None, lauf="", profil=None, env=None):
+    """REGISTER SELBSTAKTUALISIEREND (05.12.2026, Auftrag bedarf-real, Befund LZ1): jeder volle Lauf schreibt den Bedarf der Stufen fort, die ER ALLEIN gesehen hat. Aufruf am Kettenende
+    (laufzeit_bericht, Auslastungsmessung liegt vor), laut im Log, nie still, nie ein Kettenfehler. Quelle = Baummessung der Auslastungsproben (auslastung_messen.baum: ram_kette_mb /
+    vram_kette_mb / kinder_n nur der Kettenprozesse, KEINE Fremdlast - die Altmessung nahm ganze Karte/MemAvailable-Differenz: stufigkeit_tor 5108 MiB RAM bei CPU-Stufe, bestand_tor 7791 MiB VRAM).
+    Regeln: Stufe zaehlt nur, wenn (1) nicht in einer Parallelgruppe (Bericht 'parallel'), (2) JEDE Probe im Stufenfenster kinder_n <= 1 (kein Nebenprozess/Fliessband gleichzeitig),
+    (3) >= 2 Proben mit Baumdaten und nvidia-smi-Wert; kuerzere Stufen (< 2 Takte, z. B. tauschtest 0 s) bleiben ungemessen und werden genannt (Messtakt ~10 s sieht sie nicht).
+    Fortschreibung: ram_mb/vram_mb = Maximum der letzten BEDARF_FENSTER Laeufe (verlauf); der erste Baumwert ersetzt einen Altwert der Altmessung ('messart' fehlt). Zusatz vram_echt_mb/
+    vram_reserviert_mb aus RCPARK_VRAM_PROFIL (tools/vram_profil.py, Summe der Prozess-Spitzen max_memory_allocated/reserved im Stufenfenster = obere Schranke) nur zur Anzeige.
+    -> (zeilen, n_geaendert); schreibt atomar (tmp + os.replace) unter flock."""
+    env = os.environ if env is None else env
+    _h = os.path.dirname(os.path.abspath(__file__))
+    if _h not in sys.path: sys.path.insert(0, _h)
+    import kette_grenze as KG
+    pfad = register or env.get("RCPARK_STUFEN_BEDARF") or BEDARF_REGISTER
+    P = KG.proben_lesen(auslastung); St, _ = KG.stufen(bericht, ab_schritt=int(ab_schritt))
+    prof = _profil_lesen(profil or env.get("RCPARK_VRAM_PROFIL") or "") if (profil or env.get("RCPARK_VRAM_PROFIL")) else []
+    z = []; neu = {}; abgelehnt = {}
+    if not P: return [f"BEDARF-REGISTER nicht fortgeschrieben: keine Auslastungsproben ({auslastung})"], 0
+    if not any(p.get("ram_kette_mb") is not None for p in P): return ["BEDARF-REGISTER nicht fortgeschrieben: Proben ohne Baumdaten (alter Messprozess) - keine Altmessung (ganze Karte/Rechner) als Bedarf"], 0
+    for s in St:
+        n = s["stufe"]; ps = [p for p in P if s["start"] <= (p.get("t") or 0) < s["start"] + s["sekunden"]]
+        if s.get("parallel"): abgelehnt.setdefault(n, f"in Parallelgruppe '{s['parallel']}'"); continue
+        pb = [p for p in ps if p.get("ram_kette_mb") is not None and p.get("vram_kette_mb") is not None]
+        if len(pb) < 2: abgelehnt.setdefault(n, f"{len(pb)} Proben ({round(s['sekunden'])} s, Messtakt ~10 s)"); continue
+        if any((p.get("kinder_n") or 0) >= 2 for p in ps): abgelehnt.setdefault(n, "Nebenprozess gleichzeitig (kinder_n >= 2)"); continue
+        e = neu.setdefault(n, dict(ram=0, vram=0, proben=0, echt=None, resv=None))
+        e["ram"] = max(e["ram"], max(p["ram_kette_mb"] for p in pb)); e["vram"] = max(e["vram"], max(p["vram_kette_mb"] for p in pb)); e["proben"] += len(pb)
+        pf = [q for q in prof if s["start"] <= (q.get("t") or 0) <= s["start"] + s["sekunden"] + 2]
+        if pf: e["echt"] = max(e["echt"] or 0, sum(q.get("alloc_max_mb") or 0 for q in pf)); e["resv"] = max(e["resv"] or 0, sum(q.get("reserved_max_mb") or 0 for q in pf))
+    for n in list(abgelehnt):
+        if n in neu: del abgelehnt[n]                                           # mind. ein Vorkommen sauber gemessen -> zaehlt
+    if not neu:
+        return ["BEDARF-REGISTER nicht fortgeschrieben: keine Stufe allein gesehen"] + [f"  ungemessen {n}: {g}" for n, g in sorted(abgelehnt.items())[:12]], 0
+    import fcntl
+    lauf = lauf or time.strftime("%m-%d %H:%M"); zeit = time.strftime("%Y-%m-%d %H:%M")
+    with open(pfad + ".lock", "a") as L:
+        fcntl.flock(L, fcntl.LOCK_EX)
+        try: J = json.load(open(pfad))
+        except (OSError, ValueError): J = dict(quelle="tools/stufen_parallel.py bedarf_fortschreiben", hinweis="", stufen={})
+        R = J.setdefault("stufen", {}); ge = 0
+        for n, e in sorted(neu.items()):
+            alt = R.get(n); vl = [list(v) for v in (alt or {}).get("verlauf") or []] if (alt or {}).get("messart") == "baum" else []
+            vl = (vl + [[lauf, e["ram"], e["vram"]]])[-BEDARF_FENSTER:]
+            ram, vram = max(v[1] for v in vl), max(v[2] for v in vl)
+            q = dict(ram_mb=ram, vram_mb=vram, laeufe=int((alt or {}).get("laeufe") or 0) + 1, messart="baum", verlauf=vl,
+                     belege=(((alt or {}).get("belege") or []) + [f"{lauf} {zeit} VRAM {e['vram']} RAM {e['ram']} ({e['proben']} Proben, Baummessung allein)"])[-6:])
+            if e["echt"] is not None: q["vram_echt_mb"] = e["echt"]; q["vram_reserviert_mb"] = e["resv"]
+            R[n] = q
+            if not alt or (int(alt["ram_mb"]), int(alt["vram_mb"])) != (ram, vram):
+                ge += 1; z.append(f"  {n}: RAM {alt['ram_mb'] if alt else '-'} -> {ram}, VRAM {alt['vram_mb'] if alt else '-'} -> {vram}" + (f" (echt alloc {e['echt']} / reserviert {e['resv']})" if e["echt"] is not None else "")
+                         + (" [ersetzt Altmessung ganze Karte/Rechner]" if alt and alt.get("messart") != "baum" else ""))
+        J["fortgeschrieben"] = zeit
+        os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
+        tmp = pfad + f".tmp{os.getpid()}"; json.dump(J, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, pfad)
+        fcntl.flock(L, fcntl.LOCK_UN)
+    kopf = f"BEDARF-REGISTER fortgeschrieben (Lauf {lauf}): {len(neu)} Stufen allein gesehen, {ge} geaendert -> {pfad}"
+    rest = [f"  ungemessen {n}: {g}" for n, g in sorted(abgelehnt.items()) if not n.startswith(("parallel", "LAUF"))][:12]
+    return [kopf] + z[:30] + rest, ge
 
 
 def oom_in(texte):
@@ -433,6 +519,18 @@ def _ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, e
 
 if __name__ == "__main__":                                              # python3 tools/stufen_parallel.py --vorschlag -> 'JOB_RAM_MB=.. JOB_GPU_MB=..' (job_start.sh nutzt es)
     if "--vorschlag" in sys.argv: print(vorschlag_text())
+    if "--typisch_ergaenzen" in sys.argv:                               # 06.12.2026 --typisch_ergaenzen <bericht.json> <auslastung-Ordner> [--aus Register]: NUR vram_typisch_mb/vram_quelle/vram_laeufe_typisch
+        i = sys.argv.index("--typisch_ergaenzen"); aus = sys.argv[sys.argv.index("--aus") + 1] if "--aus" in sys.argv else BEDARF_REGISTER   # an vorhandene Stufen anfuegen,
+        M = bedarf_messen(sys.argv[i + 1], sys.argv[i + 2]); Reg = json.load(open(aus)); n = 0                                              # Maxima/RAM des Registers bleiben unberuehrt
+        for k, v in Reg["stufen"].items():
+            if k in M: v["vram_typisch_mb"] = M[k]["vram_typisch_mb"]; v["vram_quelle"] = M[k]["vram_quelle"]; v["vram_laeufe_typisch"] = M[k]["laeufe"]; n += 1
+        Reg["hinweis_typisch"] = (f"{time.strftime('%Y-%m-%d')}: vram_typisch_mb = Median der Laufspitzen je Stufe (robust gegen Fremdlast einzelner Laeufe); vram_quelle 'karte' = ganze Karte "
+                                  f"(Auslastung ohne PID-Feld), 'prozess' = Prozessbaum der Kette (vram_kette_mb)")
+        json.dump(Reg, open(aus, "w"), indent=1, ensure_ascii=False); print(f"{n} Stufen um vram_typisch_mb ergaenzt -> {aus}")
+    if "--bedarf_fortschreiben" in sys.argv:                           # --bedarf_fortschreiben <bericht.json> <auslastung.jsonl> [--ab_schritt N] [--aus register.json] [--lauf NAME]
+        i = sys.argv.index("--bedarf_fortschreiben"); g = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
+        zz, _ = bedarf_fortschreiben(sys.argv[i + 1], sys.argv[i + 2], int(g("--ab_schritt", 0)), register=g("--aus"), lauf=g("--lauf", ""))
+        print("\n".join(zz))
     if "--bedarf_messen" in sys.argv:                                   # --bedarf_messen <bericht.json> <auslastung-Ordner> [--aus modelle/stufen_bedarf.json]
         i = sys.argv.index("--bedarf_messen"); aus = sys.argv[sys.argv.index("--aus") + 1] if "--aus" in sys.argv else BEDARF_REGISTER
         M = bedarf_messen(sys.argv[i + 1], sys.argv[i + 2])

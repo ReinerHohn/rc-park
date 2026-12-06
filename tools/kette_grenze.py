@@ -72,7 +72,7 @@ def auslastung_je_stufe(St, P):
         g = lambda k: [p[k] for p in ps if p.get(k) is not None]
         ram = [frei0 - x for x in g("ram_frei_mb")] if frei0 is not None else []
         s.update(proben=len(ps), kerne=_m(g("kerne")), kerne_p=_m(g("kerne_p")), kerne_e=_m(g("kerne_e")), kerne_spitze=max(g("kerne"), default=None),
-                 gpu=_m(g("gpu")), vram=_m(g("vram_mb")), vram_spitze=max(g("vram_mb"), default=None), ram=_m(ram), ram_spitze=max(ram, default=None))
+                 gpu=_m(g("gpu")), vram=_m(g("vram_mb")), vram_spitze=max(g("vram_mb"), default=None), vram_kette_spitze=max(g("vram_kette_mb"), default=None), ram=_m(ram), ram_spitze=max(ram, default=None))
     return frei0
 
 

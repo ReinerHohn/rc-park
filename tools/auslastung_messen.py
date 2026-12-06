@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer
 mitlaufen, bei jedem Lauf pruefen, was sich noch verbessern laesst"; Kette 1127b 2,6 h bei Last ~8 von 28 Kernen, GPU 0 %).
+06.12.2026 VRAM JE PROZESSBAUM: zusaetzlich vram_kette_mb (GPU-Prozesse, die Nachfahren von --eltern sind = die Kette samt Stufen), vram_fremd_mb (alle anderen) und
+vram_pids [[pid, MiB, 'kette'|'fremd'], ...] aus nvidia-smi --query-compute-apps (Befund: vram_mb ist die GANZE Karte; Fremdlast blaeht den Stufenbedarf, Register
+modelle/stufen_bedarf.json -> Parallelgruppen mono/tor blieben sequentiell). Alte Dateien ohne diese Felder gelten in stufen_parallel.bedarf_messen ehrlich als 'karte'.
 Verwandt: tools/gpu_messen.py (VRAM je Befehl), tools/leistung_messen.py (Leistung je Stufe), tools/aufwand_log.py, tools/stufen_parallel.py (Verbraucher der Messung); tools/laufzeit_bericht.py (Auswertung je Stufe), tools/stufen_parallel.py (Parallelgruppen), tools/job_start.sh (Buchung), tools/aufwand_log.py.
 
 Leichter Hintergrundprozess, den tools/gesamtkette.py zu Beginn eines Job-Laufs selbst startet (KEIN Cron/Zeitplan: er endet mit der Kette - Elternprozess weg,
 max_h erreicht oder SIGTERM aus abschluss()). Je Takt eine JSON-Zeile: t (Epoche), kerne (belegte Kerne aus /proc/stat, 0..N), kerne_p / kerne_e (P-Kerne 0-15,
 E-Kerne 16-27 - Speicher feedback-keine-ekern-bindung), gpu (Auslastung %), vram_mb, ram_frei_mb. nvidia-smi fehlt -> gpu None. Kosten je Takt: ein /proc-Lesen
 + ein nvidia-smi-Aufruf (~50 ms). Auswertung: tools/laufzeit_bericht.py --auslastung.
+05.12.2026 (Auftrag bedarf-real): je Takt zusaetzlich baum(): ram_kette_mb / vram_kette_mb / kinder_n NUR der Nachfahren des Elternprozesses (ohne Fremdlast, ohne Messprozess);
+Grundlage des selbstaktualisierenden Bedarfsregisters (stufen_parallel.bedarf_fortschreiben). vram_mb/ram_frei_mb (ganze Karte/Rechner) bleiben fuer Auslastung/Leerlauf.
 """
 import glob, os, sys, json, time, argparse, subprocess
 
@@ -26,6 +31,69 @@ def gpu_lesen():
         r = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10)
         u, m = r.stdout.strip().splitlines()[0].split(",")[:2]; return float(u), float(m)
     except Exception: return None, None
+
+
+def gpu_apps_lesen():
+    """[(pid, MiB)] aller GPU-Prozesse laut nvidia-smi (compute-apps); nicht lesbar -> None (nie raten). Keine Prozesse -> []."""
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10)
+        if r.returncode != 0: return None
+        return [(int(a.split(",")[0]), int(float(a.split(",")[1]))) for a in r.stdout.strip().splitlines() if "," in a and a.split(",")[1].strip().replace(".", "").isdigit()]
+    except Exception: return None
+
+
+def ppid_von(pid):
+    try: return int(open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1])
+    except Exception: return None
+
+
+def vram_zuordnen(apps, eltern, ppid_fn=ppid_von):
+    """GPU-Prozesse -> Kette (Nachfahre von eltern) / fremd. apps None (nvidia-smi nicht lesbar) -> alle Felder None."""
+    if apps is None: return dict(vram_kette_mb=None, vram_fremd_mb=None, vram_pids=None)
+    kette = fremd = 0; pids = []
+    for pid, mb in apps:
+        p, n = pid, 0
+        while p and p > 1 and p != eltern and n < 64: p = ppid_fn(p); n += 1
+        ist = p == eltern
+        if ist: kette += mb
+        else: fremd += mb
+        pids.append([pid, mb, "kette" if ist else "fremd"])
+    return dict(vram_kette_mb=kette, vram_fremd_mb=fremd, vram_pids=pids)
+def _ppid_map():
+    """{pid: (ppid, rss_mib)} aus /proc/<pid>/stat + statm (ein Lesen je Prozess, ~2 ms je 100 Prozesse)."""
+    out = {}
+    for d in glob.glob("/proc/[0-9]*"):
+        try:
+            st = open(d + "/stat").read(); pp = int(st[st.rindex(")") + 2:].split()[1])
+            rss = int(open(d + "/statm").read().split()[1]) * os.sysconf("SC_PAGE_SIZE") // 2 ** 20
+            out[int(d[6:])] = (pp, rss)
+        except Exception: continue
+    return out
+
+
+def baum(eltern, eigene=None, gpu_apps=None):
+    """BAUMMESSUNG (05.12.2026, Auftrag bedarf-real; vorher nur ganze Karte / ganzer Rechner: nvidia-smi memory.used und MemAvailable-Differenz enthielten jede Fremdlast -
+    bestand_tor 7791 MiB VRAM, stufigkeit_tor 5108 MiB RAM bei CPU-Stufe -> falsche Wartezeiten 386 s, Register aufgeblaeht). Nur die Nachfahren von `eltern` (die Stufen der Kette;
+    der Elternprozess selbst und `eigene` = dieser Messprozess zaehlen NICHT): ram_kette_mb = Summe RSS (Gemeinsames doppelt gezaehlt = konservativ), vram_kette_mb = Summe
+    der Compute-Apps dieser Prozesse laut nvidia-smi (inkl. CUDA-Kontext + vom Allokator gehaltenem Zwischenspeicher = REGISTRIERTER Bedarf), kinder_n = direkte Kinder des
+    Elternprozesses mit Speicher (>= 2 = zwei Stufen/Nebenprozesse gleichzeitig -> keine Stufe 'allein gesehen'). gpu_apps = {pid: MiB} (Test), sonst nvidia-smi."""
+    eigene = eigene or os.getpid(); M = _ppid_map(); kinder = {}
+    for pid, (pp, _) in M.items(): kinder.setdefault(pp, []).append(pid)
+    nach, stack = set(), [k for k in kinder.get(eltern, []) if k != eigene]
+    direkt = list(stack)
+    while stack:
+        p = stack.pop()
+        if p in nach: continue
+        nach.add(p); stack += kinder.get(p, [])
+    if gpu_apps is None:
+        gpu_apps = {}
+        try:
+            r = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10)
+            for z in r.stdout.strip().splitlines():
+                a = z.split(","); gpu_apps[int(a[0])] = int(float(a[1]))
+        except Exception: gpu_apps = None
+    return dict(ram_kette_mb=sum(M[p][1] for p in nach if p in M), kinder_n=sum(1 for p in direkt if p in M and M[p][1] > 0),
+                vram_kette_mb=None if gpu_apps is None else sum(m for p, m in gpu_apps.items() if p in nach))
 
 
 def ram_frei():
@@ -109,7 +177,8 @@ def main(argv=None):
     with open(a.aus, "a") as f:
         while lebt(a.eltern) and time.time() - t0 < a.max_h * 3600:
             time.sleep(a.takt); neu = cpu_zeiten(); k, kp, ke = probe(alt, neu); alt = neu; g, v = gpu_lesen()
-            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei(), **speicher_druck(), **hardware_werte())) + "\n"); f.flush()
+            apps = gpu_apps_lesen(); zu = vram_zuordnen(apps, a.eltern); bm = baum(a.eltern, os.getpid(), None if apps is None else dict(apps))    # Baum (bedarf-real) gewinnt bei vram_kette_mb; fremd/pids kommen aus vram_zuordnen
+            f.write(json.dumps(dict(t=round(time.time(), 1), kerne=k, kerne_p=kp, kerne_e=ke, gpu=g, vram_mb=v, ram_frei_mb=ram_frei(), **{**zu, **bm}, **speicher_druck(), **hardware_werte())) + "\n"); f.flush()
     return 0
 
 

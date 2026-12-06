@@ -162,13 +162,16 @@ def element_u_bereich(e, F):
     u = F.get("u") or [-50, 50]; return float(u[0]), float(u[1]), U_FALLBACK
 
 
-def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dreiecke=None):
+def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dreiecke=None, luecken=None):
     """-> {zone: dict(geo, fassade, herkunft)} aus koerper_auto.json + elemente.json (siehe Kopf). bbox/ztop = Grundriss/Oberkante des fertigen Modells.
     Nicht als Zone: Bereiche hoeher als max_anteil x Modellhoehe (ganze Wand/ganzes Gebaeude = Stufe fototor) und Elemente, die einen schon gezonten
     Koerper (band0, kasten0, rund0 ...) nur beschreiben (der Koerperkasten ist genauer).
     03.12.2026 stl_dreiecke (Dreiecke des gebauten STL in m; Standard None = Verhalten wie bisher): Element ohne Fassade mit Radius (r bzw. durchmesser/2)
     -> je im STL gefundener Achse (rund_achsen) eine Rundzone statt der Grundriss-Scheibe (Ecktuermchen-Band: Kante am Bauteil statt Schnitt durch den Turm);
-    keine Achse gefunden -> Scheibe wie bisher."""
+    keine Achse gefunden -> Scheibe wie bisher.
+    05.12.2026 luecken (Liste oder None): jeder nicht verworfene elemente.json-Eintrag, der KEINE eigene Zone bekommt und keinen gezonten Koerper beschreibt,
+    wird als dict(index, element, eintrag, grund) angehaengt (kein Hoehenbereich, zu niedrig/zu hoch, Zonenname schon vergeben) - Verwender
+    (abweichungsfinder.abdeckung) fuehren ihn als UNGEPRUEFT ROT statt still zu verlieren (Lauf abw_neu: Uhr ohne z-Schluessel fehlte)."""
     out = {}; koerper_ids = set()
     FA = {}
     fj = os.path.join(daten or "", "fassade", "fassaden.json")
@@ -176,9 +179,16 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
         for F in json.load(open(fj)).get("fassaden") or []:
             if F.get("id") and all(k in F for k in ("o", "d", "n")): FA[F["id"]] = F
     def dazu(nm, geo, fas, herkunft, kasten=None, u_quelle=None):
-        if geo["z1"] - geo["z0"] < min_hoehe or geo["z1"] - geo["z0"] > max_anteil * max(ztop, 1e-6): return
+        """-> None (Zone angelegt) oder Grund, warum nicht."""
+        h_ = geo["z1"] - geo["z0"]
+        if h_ < min_hoehe: return f"Hoehe {h_:.2f} m < min_hoehe {min_hoehe} m"
+        if h_ > max_anteil * max(ztop, 1e-6): return f"Hoehe {h_:.1f} m > {max_anteil:.0%} der Modellhoehe {ztop:.1f} m (ganze Wand = Stufe fototor)"
         nm = re.sub(r"[^a-z0-9_-]+", "_", nm.lower())
-        if nm not in out: out[nm] = dict(geo=geo, fassade=fas, herkunft=herkunft, **({"kasten": kasten} if kasten else {}), **({"u_quelle": u_quelle} if u_quelle else {}))
+        if nm in out: return f"Zonenname {nm} schon vergeben ({out[nm]['herkunft']})"
+        out[nm] = dict(geo=geo, fassade=fas, herkunft=herkunft, **({"kasten": kasten} if kasten else {}), **({"u_quelle": u_quelle} if u_quelle else {}))
+        return None
+    def luecke(i, e, grund):
+        if luecken is not None: luecken.append(dict(index=i, element=str(e.get("element") or ""), eintrag=e, grund=grund))
     kp = os.path.join(od, "audit", "koerper_auto.json")
     if os.path.exists(kp):
         for h in json.load(open(kp)).get("haufen") or []:
@@ -200,8 +210,9 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
     if os.path.exists(ep):
         for i, e in enumerate(json.load(open(ep)) or []):
             if not isinstance(e, dict) or e.get("verworfen") is True: continue
+            if set(re.findall(r"\b([a-z]+\d+)\b", str(e.get("element") or ""))) & koerper_ids: continue      # beschreibt gezonten Koerper
             zb = element_bereich(e, ztop)
-            if not zb or set(re.findall(r"\b([a-z]+\d+)\b", str(e.get("element") or ""))) & koerper_ids: continue
+            if not zb: luecke(i, e, "kein Hoehenbereich (weder Schluesselpaar " + "/".join(a + "-" + b for a, b in Z_PAARE) + " noch 'z a-b m' im Text)"); continue
             m = RX_FASSADE.search(str(e.get("element") or "")); F = FA.get(m.group(1)) if m else None
             art = _art(e.get("element"))
             if F:
@@ -209,14 +220,15 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
                 aus = float(e.get("ausladung") or 0) if isinstance(e.get("ausladung"), (int, float)) else 0.0; w = float(e.get("wand_w") or 0) if isinstance(e.get("wand_w"), (int, float)) else 0.0
                 geo = dict(art="fassade", o=list(map(float, F["o"][:2])), d=list(map(float, F["d"][:2])), n=list(map(float, F["n"][:2])), u0=u0, u1=u1,
                            w0=w - 0.5, w1=w + max(1.0, aus + 0.5), z0=zb[0], z1=zb[1])
-                dazu(f"{art}_{F['id']}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}", u_quelle=uq)
+                g_ = dazu(f"{art}_{F['id']}_z{_dm(zb[0])}-{_dm(zb[1])}", geo, F["id"], f"elemente.json#{i}", u_quelle=uq)
+                if g_: luecke(i, e, g_)
             else:
                 r_ = e.get("r") if isinstance(e.get("r"), (int, float)) else (e["durchmesser"] / 2.0 if isinstance(e.get("durchmesser"), (int, float)) else None)
                 A_ = rund_achsen(stl_dreiecke, zb[0], zb[1], float(r_)) if stl_dreiecke is not None and r_ else []
-                for x_, y_, b_ in A_:
-                    dazu(f"{art}_x{_dm(x_)}y{_dm(y_)}_z{_dm(zb[0])}-{_dm(zb[1])}", dict(art="rund", achse=[float(x_), float(y_)], r=float(r_), z0=zb[0], z1=zb[1]),
-                         None, f"elemente.json#{i} Achse aus dem gebauten STL (Bogen {b_:.2f})")
-                if not A_: dazu(f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}", scheibe(bbox, zb[0], zb[1]), None, f"elemente.json#{i}")
+                gr_ = [dazu(f"{art}_x{_dm(x_)}y{_dm(y_)}_z{_dm(zb[0])}-{_dm(zb[1])}", dict(art="rund", achse=[float(x_), float(y_)], r=float(r_), z0=zb[0], z1=zb[1]),
+                            None, f"elemente.json#{i} Achse aus dem gebauten STL (Bogen {b_:.2f})") for x_, y_, b_ in A_]
+                if not A_: gr_ = [dazu(f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}", scheibe(bbox, zb[0], zb[1]), None, f"elemente.json#{i}")]
+                if all(gr_): luecke(i, e, "; ".join(dict.fromkeys(gr_)))
     for t_ in fenster_teile(od): dazu(t_["name"], t_["geo"], t_["fassade"], t_["herkunft"], t_["kasten"])   # 30.11.2026: je gebautem Fenster eine Zone
     return out
 

@@ -112,7 +112,8 @@ def fein_paar(P, FV):
     if os.path.exists(os.path.join(dd, "sparse", "images.bin")) and os.path.isdir(os.path.join(dd, "images")): return ["--fein", os.path.join(dd, "sparse"), os.path.join(dd, "images")]
     return []
 import fliessband as _FB                         # 01.12.2026 FLIESSBAND (Standard AN seit 01.12. mittags; RCPARK_PLANER=0 oder RCPARK_FLIESSBAND=0 aus): Tore nebenher auf Schnappschuss
-import vorziehen as _VZ                          # 01.12.2026 VORZIEHEN (Ablaufplaner Echtbetrieb, Standard AN wie Fliessband; RCPARK_VORZIEHEN=0 aus): Stufen ausser der Reihe im Overlay
+import ressourcen_prognose as _RP                # 06.12.2026 PROGNOSE-BERICHT (Stufe 1, Doku/projekt/betrieb/ressourcen-prognose.md): Prognose + Messung je Stufe, steuert nichts
+import vorziehen as _VZ                        # 01.12.2026 VORZIEHEN (Ablaufplaner Echtbetrieb, Standard AN wie Fliessband; RCPARK_VORZIEHEN=0 aus): Stufen ausser der Reihe im Overlay
 from speicher_muster import SPEICHER_MUSTER      # 23.11.2026: gemeinsames Muster mit der Fehlschlag-Marke von seiten_luecken (Speichermangel sperrt dort nicht mehr)
 
 
@@ -151,15 +152,18 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         if _VZ._PLAN: _VZ.starten(B, k_vz, log, lauf, notiz)
     if _FB.laeuft(): _FB.vor_stufe(name)                                     # 01.12.2026 FLIESSBAND (tools/fliessband.py): Stufe passt neben das Tor nebenher? sonst warten
     n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2")); bw_ = _bau_wirkung_vorher(cmd)      # 25.11.2026 BAU-WIRKUNG (tools/bau_wirkung.py): nach der Bau-Stufe neues/plausibles STL, sonst Abbruch
-    for v_ in range(n_ + 1):
-        t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
-        if rc_ in ok or v_ >= n_ or not speichermangel(rc_, out_, _kernel_oom_seit(t0_)):
-            if bw_: _bau_wirkung_nachher(bw_, name, B)
-            return rc_, out_
-        if B.get("schritte"): B["schritte"][-1]["speicher_wiederholung"] = v_ + 1
-        print(f"    SPEICHERMANGEL in {name} (rc {rc_}) - warte auf freien Speicher und wiederhole ({v_ + 1}/{n_})", flush=True)
-        _speicher_abwarten()
-    return rc_, out_
+    rp_ = _RP.vor(B, name, nebenlaeufig=__import__("threading").current_thread() is not __import__("threading").main_thread() or bool(_FB.laeuft()))   # 06.12.2026 PROGNOSE-BERICHT
+    try:                                                                     # (tools/ressourcen_prognose.py, Stufe 1): nur eigene Datei, steuert nichts, wirft nie
+        for v_ in range(n_ + 1):
+            t0_ = time.time(); rc_, out_ = _lauf_einmal(B, name, cmd, log, ok, timeout, platz)
+            if rc_ in ok or v_ >= n_ or not speichermangel(rc_, out_, _kernel_oom_seit(t0_)):
+                if bw_: _bau_wirkung_nachher(bw_, name, B)
+                return rc_, out_
+            if B.get("schritte"): B["schritte"][-1]["speicher_wiederholung"] = v_ + 1
+            print(f"    SPEICHERMANGEL in {name} (rc {rc_}) - warte auf freien Speicher und wiederhole ({v_ + 1}/{n_})", flush=True)
+            _speicher_abwarten()
+        return rc_, out_
+    finally: _RP.nach(rp_, B, name)
 
 
 def _befehl_merken(B, key, cmd):
@@ -376,8 +380,8 @@ def mono_waende(B, FK, Z, ZR, stl_m, log):
     """Stufe 'mono' je Wand (tools/relief_aus_fotos_mono.py, Depth Anything V2 Small; Laeufe 1128c: 7 Waende 334 s nacheinander). -> (mono_w, mono_v, mono_u); schreibt w_['mono'] in FK.
     28.11.2026 PARALLELGRUPPE 'mono' (Schalter RCPARK_STUFEN_PARALLEL=1, Standard AUS): je Wand liest das Werkzeug relief/<wand>_misch|_voll.npz, objekt.json,
     messkoerper.stl, K-*.json, Fotos und schreibt NUR relief/<wand>_mono.{npz,jpg,json} (relief_aus_fotos_mono.py:326,381,395,400) -> Waende untereinander unabhaengig.
-    Die Auswahl (welche Wand) haengt nicht von den Mono-Ergebnissen ab (Bedingungen nur auf FK, misch/voll, Messkoerper). Breite nach VRAM-Buchung (je Wand --gpu_mb 3500
-    = Obergrenze, stufen_parallel.BEDARF), Auswertung in alter Reihenfolge. Leeres Ergebnis von ausfuehren (Schalter aus, Budget, Kollision) = alter Weg."""
+    Die Auswahl (welche Wand) haengt nicht von den Mono-Ergebnissen ab (Bedingungen nur auf FK, misch/voll, Messkoerper). Breite nach VRAM-Buchung (je Wand --gpu_mb stufen_parallel.MONO_GPU_MB
+    = 2200 MiB Allokator-Obergrenze seit 05.12.2026, vorher 3500; Bedarf mono_bedarf_vram() 2300 inkl. Kontext), Auswertung in alter Reihenfolge. Leeres Ergebnis von ausfuehren (Schalter aus, Budget, Kollision) = alter Weg."""
     import stufen_parallel as SP_
     mono_w, mono_v, mono_u, plan = [], {}, [], []
     for w_ in FK.get("waende", []):                                   # TOR: Korrelation je Foto mit dem Scan-Bandpass >= 0,2 (schwaechere Fotos verwirft das Werkzeug; keins uebrig = rc 4 = Wand ohne Mono-Relief)
@@ -386,7 +390,7 @@ def mono_waende(B, FK, Z, ZR, stl_m, log):
         if w_.get("quader") is False and w_.get("steinzone"): z1m = round(min(z1m, float(w_["steinzone"][1])), 2)      # 24.11.2026 Quader-Tor je Zone: Putzwand mit Steinzone unten -> Mono nur in der Steinzone (Putz/Wandgemaelde korrelieren nicht mit dem Scan)
         if w_.get("aus") or w_.get("nur_foto") or not rq_ or not os.path.exists(stl_m) or L_ < 2.0 or z1m < 2.0: mono_u.append(w_.get("name")); continue
         mo = os.path.join(Z, "relief", w_["name"] + "_mono.npz")
-        plan.append((w_, mo, L_, z1m, [PY, "-I", "tools/relief_aus_fotos_mono.py", rq_[0], ZR, mo, "--feld", "0.1", str(round(L_ - 0.1, 2)), "0", str(z1m), "--stl", stl_m, "--min_korr", "0.2", "--gpu_mb", "3500"], rq_))
+        plan.append((w_, mo, L_, z1m, [PY, "-I", "tools/relief_aus_fotos_mono.py", rq_[0], ZR, mo, "--feld", "0.1", str(round(L_ - 0.1, 2)), "0", str(z1m), "--stl", stl_m, "--min_korr", "0.2", "--gpu_mb", str(SP_.MONO_GPU_MB)], rq_))
     vor_ = {}
     if SP_.an() and len(plan) >= 2:
         for _, mo, _, _, _, _ in plan:
@@ -977,8 +981,11 @@ def main():
     if os.environ.get("RCPARK_JOB") and not TEILLAUF and os.environ.get("RCPARK_AUSLASTUNG") != "0":
         try:
             if os.path.exists(AUSL): os.remove(AUSL)
+            os.environ["RCPARK_VRAM_PROFIL"] = os.path.join(__import__("pfade").arbeits_wurzel()[0], "vram_profil_" + os.environ["RCPARK_JOB"] + ".jsonl")      # 05.12.2026: echte VRAM-Spitze je GPU-Prozess (tools/vram_profil.py; Temp = fluechtig, ausserhalb der Overlay-Wurzeln von vorziehen), Auswertung stufen_parallel.bedarf_fortschreiben
+            if os.path.exists(os.environ["RCPARK_VRAM_PROFIL"]): os.remove(os.environ["RCPARK_VRAM_PROFIL"])
             _ausl_p[0] = subprocess.Popen([sys.executable, "-I", os.path.join(ROOT, "tools", "auslastung_messen.py"), AUSL, "--eltern", str(os.getpid())],
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            _RP.AUSLASTUNG[0] = AUSL                                         # 06.12.2026 Prognose-Bericht liest die Messung je Stufe aus denselben Proben
         except Exception as e: print("Auslastungsmessung nicht gestartet:", type(e).__name__, e, flush=True)
     _BESTAND_RS = []                                                          # 24.11.2026: Zonen mit BESTAND RUECKSCHRITT in DIESEM Lauf (tools/bestand_tor.py)
     _HAND = []                                                                # 24.11.2026: Ergebnis hand_vergleich DIESES Laufs (x von N PASST)
@@ -1608,6 +1615,13 @@ def main():
                 # als Vektor (dach_bauen.gebaeude_aus_lod2 / bauteile.dach_aus_profil delegieren), LoD2-Grundkoerper wird nicht aufgerufen. rc 3 = Mass fehlt (Fotoauftrag in der
                 # Datei, alter Weg bleibt und ist im Quellen-Waechter rot). Vergleich: RCPARK_TURM_ALT=1. Laser/Wolke nur Veto (rot), formen nicht.
                 erg_["turm_massliste_rc"] = lauf(B, "bauplan_turm_massliste", [PY, "-u", "-I", "tools/turm_vektor.py", "massliste", ZR, "--ebenen", os.path.join(eb_, "ebenen.json")], log, ok=(0, 2, 3))[0]
+                # 06.12.2026 Paket A2: TRAUFBAND IN EINZELKANTEN (tools/traufband_kanten.py, alle registrierten Kameras je Wand, Konsens + Triangulation) -> audit/traufband_kanten.json;
+                # bauteile.umgang_aus_json liest daraus Schwellen- und Raehmhoehe je Wand (statt ANNAHME 0,25; ohne Fotokante in der oberen Zonenhaelfte kein Raehm).
+                if erg_["turm_massliste_rc"] in (0, 2) and os.path.exists(os.path.join(Z, "audit", "turm_massliste.json")) and os.path.exists(os.path.join(KD, "kam.json")):
+                    erg_["traufband_kanten_rc"] = lauf(B, "bauplan_traufband_kanten", [PY, "-u", "-W", "ignore", "-I", "tools/traufband_kanten.py", ZR, "--kam", os.path.join(KD, "kam.json")], log, ok=(0,))[0]
+                    # Stirnhoehe/Untersicht der Massliste aus DIESEN Kanten (turm_vektor.stirn_aus_kanten) - Massliste neu, sonst gaelte die Stirn des Vorlaufs
+                    if erg_["traufband_kanten_rc"] == 0:
+                        erg_["turm_massliste_rc"] = lauf(B, "bauplan_turm_massliste_stirn", [PY, "-u", "-I", "tools/turm_vektor.py", "massliste", ZR, "--ebenen", os.path.join(eb_, "ebenen.json")], log, ok=(0, 2, 3))[0]
                 # 28.11.2026 (Nutzer "Das Dach soll so aussehen wie in echt"): DACH ALS WANDBILD je Dachseite (tools/dach_wandbild.py: Abwicklung ueber das gemessene
                 # Profil, Median vieler Fotos, Tiefe je Zelle per Sweep -> audit/dach_wandbild/dach_wandbild.json = Bauplan Relief/Ziegelreihen). Nur Messung, baut noch nichts.
                 erg_["dach_wandbild_rc"] = lauf(B, "bauplan_dach_wandbild", [PY, "-u", "-W", "ignore", "-I", "tools/dach_wandbild.py", ZR], log, ok=(0, 3))[0] if fl_rc_ in (0, 4) else 3
@@ -1984,14 +1998,21 @@ def main():
     # sortieren -> <daten>/abweichungen/kette/{abweichungen.json, bilder/bNNN.jpg, uebersicht*.jpg} + Kopie audit/abweichungen.json. Hinweis, kein Tor.
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and os.environ.get("RCPARK_ABWEICHUNGSFINDER", "an") != "aus":
         t_af = time.time(); _afd = os.path.join(D, "abweichungen"); _stl_af = os.path.join(ROOT, json.load(open(ZJ)).get("stl") or os.path.join("modelle", "stl", f"{a.ziel}_1-87.stl"))
-        rc_af, _ = lauf(B, "abweichungsfinder", [PY, "-W", "ignore", "-I", "tools/abweichungsfinder.py", ZJ, "--stl", _stl_af, "--name", "kette", "--aus", _afd], log, ok=(0, 2), timeout=5400)
+        rc_af, _ = lauf(B, "abweichungsfinder", [PY, "-W", "ignore", "-I", "tools/abweichungsfinder.py", ZJ, "--stl", _stl_af, "--name", "kette",
+                                                 "--aus", _afd, "--kameras", "0"], log, ok=(0, 2), timeout=5400)
         try:
             _afj = os.path.join(_afd, "kette", "abweichungen.json")
             if not KB_frisch(_afj, t_af): raise FileNotFoundError("nicht in diesem Lauf geschrieben")
-            __import__("shutil").copyfile(_afj, os.path.join(Z, "audit", "abweichungen.json")); af_ = json.load(open(_afj))
+            if rc_af != 0: raise ValueError(f"Finder rc {rc_af}")
+            with open(_afj, "rb") as f_:
+                _afinhalt = f_.read()
+            af_ = json.loads(_afinhalt)
             notiz(B, "abweichungsfinder_ergebnis", True, anzahl=af_.get("anzahl"), fotos=af_.get("fotos_gemessen"),
                   oben=[f"#{b_['id']} {b_['art']} {b_['seite']} z{b_['mitte'][2]} S {b_['schwere']} ({b_['n_fotos']}/{b_['n_sichtbar']} Fotos)" for b_ in af_["befunde"][:8]],
                   hinweis=f"ANSEHEN: {_afd}/kette/uebersicht.jpg und bilder/bNNN.jpg; je echter Befund ein Agent (Skill kette-schleife)")
+            with open(os.path.join(Z, "audit", "abweichungen.json"), "wb") as f_:
+                f_.write(_afinhalt)
+            print(f"ABWEICHUNGSFINDER AUDIT SHA256 {__import__('hashlib').sha256(_afinhalt).hexdigest()}", flush=True)
         except Exception as e: notiz(B, "abweichungsfinder_ergebnis", False, fehler=f"abweichungen.json fehlt (abweichungsfinder rc {rc_af}): {type(e).__name__} {e}"[:240])
     if not TEILLAUF and not _TB: foto_auftrag_skizze(B, "ende", ZR, Z, P, W, AU, FV, log)               # 22.11.2026: Fotoauftrag mit dem Stand am Laufende
     return abschluss()

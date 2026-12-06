@@ -7,7 +7,7 @@ JOB_GPU_MB gestartet -> RCPARK_GPU_MB=0 -> Gruppen still sequentiell, nur ein Be
   3 Datei-Kollision -> Warnung mit Grund 'Datei-Kollision'
   4 Gegenprobe: Schalter AUS -> keine Warnung, kein Bericht-Eintrag (gewollt sequentiell)
   5 start_pruefung: Schalter an + RCPARK_GPU_MB=0 -> Grund mit 'JOB_GPU_MB=<n>'; mit Vorschlagsbuchung -> None; Schalter aus -> None
-  6 buchung_vorschlag buchbar: VRAM <= GPU_GRENZE_MB - VRAM_RESERVE_MB < 7000 (job_start bucht nur bei gemessen + Buchung <= 7000); mono 2 x 3500 als 'ueber Buchung' gemeldet
+  6 buchung_vorschlag buchbar: VRAM <= GPU_GRENZE_MB - VRAM_RESERVE_MB < 7000 (job_start bucht nur bei gemessen + Buchung <= 7000); mono 2 x 2300 (Deckel 2200 + Kontext, seit 05.12.2026) passt, tor 5055 + 4439 bleibt 'ueber Buchung'
 Aufruf: python3 -I tools/test_stufen_parallel_warnung.py
 """
 import os, sys, io, contextlib, tempfile, shutil
@@ -56,7 +56,7 @@ def main():
         pruef(SP.start_pruefung(dict(env, RCPARK_GPU_MB=str(gv), RCPARK_RAM_MB=str(rv))) is None, "5b mit Vorschlagsbuchung -> None")
         pruef(SP.start_pruefung({"RCPARK_GPU_MB": "0"}) is None, "5c Schalter aus -> None")
         pruef(gv <= SP.GPU_GRENZE_MB - SP.VRAM_RESERVE_MB < SP.GPU_GRENZE_MB and rv >= SP.KETTE_RAM_MIN_MB, f"6a Vorschlag buchbar (RAM {rv}, VRAM {gv} < {SP.GPU_GRENZE_MB})")
-        pruef(any(x.startswith("mono") for x in SP.gruppen_ueber_buchung()), "6b mono 2 x 3500 als 'ueber Buchung' gemeldet")
+        pruef(not any(x.startswith("mono") for x in SP.gruppen_ueber_buchung()) and any(x.startswith("tor") for x in SP.gruppen_ueber_buchung()), "6b mono 2 x 2300 passt in die Buchung, tor (9494 MiB gemessen) wird als 'ueber Buchung' gemeldet")
     finally:
         shutil.rmtree(d, ignore_errors=True)
     print(f"{F} Fehler"); return 1 if F else 0
