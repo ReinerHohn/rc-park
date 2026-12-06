@@ -12,12 +12,12 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - Uhr-Konsolen (konsole-parallaxe): Messung Umriss+Schatten+Sonnenstand je Seite eigen; Nord 0,35/0,37, Süd 0,33/0,30 m; Bestand-Tor „ersetzt durch Kopf mit Beleg"; BAUWEISE-Zählregel r3 (je Kopf). Bilder /media/oem/rcdaten/tmp/konsole_parallaxe/.
 - KET101: 6 Köpfe am Foto Phantom (Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg im Zweig koepfe-mehrheit), Fix Ortstein-Sperre ab u_stein.
 - Finder: finder-innen (Innenfotos, Himmel-Veto) + finder-kantentiefe (neue Art, findet Durchfahrt-Decke, 0 neue Flecken sonst); Paket A3 (Rücksprung 1,17–1,25 m, Traufecken-Ebene); endpruefungen-einmal + platzgrenzen.
-- ALLES in int-integration-1206c @3c11537e6 (Worktree /media/oem/rcdaten/rc-park_wt/int_1206c, gepusht), NICHT in main. Einzeltests grün.
+- ALLES in int-integration-1206c @e22b5f78e (+ TOR100 Scheitel-Fix, Kurzkette fca6eab31 GRUEN, Nordbogen 0,35->0,72) (Worktree /media/oem/rcdaten/rc-park_wt/int_1206c, gepusht), NICHT in main. Einzeltests grün.
 - Kurzkette d2360ed9e (koepfe-mehrheit): ROT nur BAUWEISE 64/74→58/67 = die 6 belegten Phantome.
 - Handy-3D: /media/oem/rcdaten/tmp/viewer_1206/schwabentor_handy.html (3,7 MB; Integration 15:33 + Hauptlauf 15:08; ohne TOR96–98-Fix).
 
 ## Läuft gerade
-- Agent TOR100/KET102 (Worktree /media/oem/rcdaten/rc-park_wt/tor100_nordbogen, Zweig ursache-tor100): Nordwand-Lage −0,41 vs Bestand +0,03, Bogenscheitel, Grat, Band; Job rcpark-t100-schnelltest. Commit-Zeile sagt: „Wandlage −0,41 belegt (SIFT 8 Fotos), Scheitel = Fase von Band/Rahmen gefüllt" (ungeprüft).
+- TOR100 fertig + gemergt in int-1206c; KET102 Grat offen (0,06 mm H0). Agent ABW105 Ost leer + KET104 Gesims-Uebertragung West->Nord/Ost (Worktree /media/oem/rcdaten/rc-park_wt/ost_leer, Zweig ost-leer).
 - Agent KET103 (Worktree …/verdachung_f01, Zweig verdachung-f01): f01-„Verdachung" z ~9,7 auf Drachenbild = Phantom?; Job rcpark-ket103-schnelltest.
 - Beide Zweige gesichert als origin/sicherung-zweige/*. Berichte kommen an diese Sitzung; nach /clear: Worktree-Commits + `git log` prüfen.
 

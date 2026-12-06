@@ -1236,9 +1236,10 @@
    "text": "Nordbogen f00: Bogenscheitel der Kette liegt unter der Fotokante (Bestand trifft ihn), F1 0,19 gegen Bestand 0,33 in Lauf a UND b; Nordwand-Front -0,40 m hinter Bestand (+0,03)",
    "erstellt": "2026-12-06T16:01+01:00",
    "status": "in_arbeit",
-   "beleg": "Agent Zweig ursache-tor100",
+   "beleg": "Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/",
    "verlauf": [
-    "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100"
+    "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100",
+    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/"
    ]
   },
   {
@@ -1262,9 +1263,10 @@
    "text": "Nord f00: schraeger Grat +5 mm (u 2,7-4,2 z 25,7-30,3) aus Schnitt Wandprisma (Wandlage -0,406) mit Putz-/Reliefplatte (Trendebene); Band u -5..4,5 z 25,8-27,5 4 cm weiter vorn als Stand",
    "erstellt": "2026-12-06T16:02+01:00",
    "status": "in_arbeit",
-   "beleg": "Agent Zweig ursache-tor100",
+   "beleg": "Grat: Prisma/Platte-Schnitt widerlegt, Quelle offen, 0,06 mm H0 < Druckmass; Band = Gesimsprofil von f03 uebertragen -> eigener Befund",
    "verlauf": [
-    "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100"
+    "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100",
+    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Grat: Prisma/Platte-Schnitt widerlegt, Quelle offen, 0,06 mm H0 < Druckmass; Band = Gesimsprofil von f03 uebertragen -> eigener Befund"
    ]
   },
   {
@@ -1277,6 +1279,30 @@
    "beleg": "Agent Zweig verdachung-f01",
    "verlauf": [
     "2026-12-06T16:27+01:00 offen->in_arbeit Agent Zweig verdachung-f01"
+   ]
+  },
+  {
+   "id": "KET104",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Gesimsprofil f00 und f02 wird von f03 uebertragen (linien_bauteile.ausladung_uebertragen) - verstoesst gegen 'jede Seite aus eigenen Fotos' (Nutzer 06.12.)",
+   "erstellt": "2026-12-06T16:53+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Zweig ost-leer",
+   "verlauf": [
+    "2026-12-06T16:53+01:00 offen->in_arbeit Agent Zweig ost-leer"
+   ]
+  },
+  {
+   "id": "ABW105",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "Ost-Seite (f02) fast leer im Modell trotz 174 Fotos (abdeckung_meldung: gesehen 100 %, Tiefe 87 %); Finder Ost 12 Flecken S 5,5",
+   "erstellt": "2026-12-06T16:53+01:00",
+   "status": "in_arbeit",
+   "beleg": "Agent Zweig ost-leer",
+   "verlauf": [
+    "2026-12-06T16:53+01:00 offen->in_arbeit Agent Zweig ost-leer"
    ]
   }
  ]
