@@ -809,10 +809,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT fenster_f03_u11_z228-242 (Gitterfenster West f03 #0) F1 0.683 -> 0.48/0.52 gegen Bestand 1201b: nach TOR62-Fix messbar (1204a nur 'kein Urteil', 1201c-h 0.31-0.34 rot). Gewaende-Aussenkanten rechts + Sohlblock fehlen; Werkstein-Umriss aus zu grosser Gewaende-Maske (4.5 m2). Bilder /media/oem/rcdaten/tmp/rs_1204a/zonebild/vergleich.jpg",
    "erstellt": "2026-12-04T13:33+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "offen",
+   "beleg": "Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
    "verlauf": [
-    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
+    "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt"
    ],
    "bis": "2026-12-06",
    "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
@@ -883,10 +884,11 @@
    "objekt": "schwabentor-1122",
    "text": "FREIRAUM ROT 1204a (3 Stellen, naechste Zone vorbau_f00, z 13,3-15,9 m): Modellvolumen ohne Bauteilzone im Freiraum unter/am Vorbau Nord (8-27 % durchschaut, bis 43 Kameragruppen) - stand im Log, war nie als Befund eingetragen",
    "erstellt": "2026-12-04T13:47+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "offen",
+   "beleg": "Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
    "verlauf": [
-    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
+    "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt"
    ],
    "bis": "2026-12-06",
    "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
@@ -897,10 +899,11 @@
    "objekt": "schwabentor-1122",
    "text": "ENDMODELL_TOR ROT 1204a rund_x2y23z1 (Treppenturm): Praezision 0,471 < 0,5, gebaute Kanten liegen nicht auf Fotokanten (4 gute Fotos) - auch in Vorlaeufen rot, nie als Befund eingetragen",
    "erstellt": "2026-12-04T13:47+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "offen",
+   "beleg": "Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
    "verlauf": [
-    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
+    "2026-12-04T20:25+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\"",
+    "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt"
    ],
    "bis": "2026-12-06",
    "zitat": "Nutzer 04.12.2026 20:27 \"Alle 4 dulden bis 06.12. (Empfohlen)\""
@@ -967,10 +970,11 @@
    "objekt": "schwabentor-1122",
    "text": "quellen: 93 Bauteile ohne Foto-Messung (Feld gestalt_quelle fehlt); A ~15 Relief/Gewaende aus Wolkennetz (Verstoss OBERSTE REGEL), B ~50 Mess-Schritte ohne GQ.messung-Beleg, C 6 Druck-Vorgaenge ohne rolle",
    "erstellt": "2026-12-04T18:12+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "offen",
+   "beleg": "Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
    "verlauf": [
-    "2026-12-04T20:20+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 18:31 \"Ja, dulden bis 06.12. (Empfohlen)\""
+    "2026-12-04T20:20+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 18:31 \"Ja, dulden bis 06.12. (Empfohlen)\"",
+    "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt"
    ],
    "bis": "2026-12-06",
    "zitat": "Nutzer 04.12.2026 18:31 \"Ja, dulden bis 06.12. (Empfohlen)\""
@@ -1015,10 +1019,11 @@
    "objekt": "schwabentor-1122",
    "text": "BESTAND RUECKSCHRITT 1204i neu: oeffnung_bogen_f01 F1 0.516->0.438 (in 1204g nicht rot); Bild audit/neben_details.jpg Zeile 5",
    "erstellt": "2026-12-04T21:52+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "offen",
+   "beleg": "Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt",
    "verlauf": [
-    "2026-12-04T22:42+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 23:2x \"Dulden bis 06.12. (Empfohlen)\""
+    "2026-12-04T22:42+01:00 offen->geduldet bis 2026-12-06 Nutzer: Nutzer 04.12.2026 23:2x \"Dulden bis 06.12. (Empfohlen)\"",
+    "2026-12-06T13:10+01:00 geduldet->offen Duldung nicht verlaengert (Nutzer 06.12.: 'Wenn die Duldungen was helfen, von mir aus ja' -> offen fuehren); Lauf main1206a: TOR63 fenster_f03 F1 0.683->0.476 weiter rot, TOR72 rund_x2y23z1 0.482 weiter rot; TOR78 bauen (Entscheidung 05.12.), TOR82 -> Paket D Durchfahrt"
    ],
    "bis": "2026-12-06",
    "zitat": "Nutzer 04.12.2026 23:2x \"Dulden bis 06.12. (Empfohlen)\""
