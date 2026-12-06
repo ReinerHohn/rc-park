@@ -3907,6 +3907,12 @@
    "wert": 3.0,
    "beleg": "Nutzervorgabe 06.12.2026: mindestens 3 GB frei, Root ab 5 GB freiraeumen.",
    "wirkung": "Start eines Rechenjobs bei Platzmangel sperren"
+  },
+  "tools/bauteil_bestand_waechter.py:ERSETZT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Auftrag 07.12.2026 (Koordinator, Kurzkette int-1206c): Bestandsbauteil gilt als ersetzt, wenn an seiner Stelle (Ueberlappung >= 50 % der kleineren Flaeche) ein Bauteil steht, das es nachweislich widerlegt; gleiche Haelfte-Regel wie HALB",
+   "wirkung": "widerlegtes Loch mit Kopf an der Stelle = ersetzt (Zeile, kein ROT); ohne Widerlegungsbeleg bleibt ROT"
   }
  },
  "weitere": [
