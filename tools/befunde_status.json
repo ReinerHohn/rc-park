@@ -1248,10 +1248,11 @@
    "text": "Kurzkette konsole 9f90f57b8: 5 Balkenkoepfe verworfen 'Fotos uneinig' (dd9c914b8 MEHRHEIT_SEHEND): f00 u4,96 z9,3; f01 z7,9 (2); f01 u4,05 z30,4; f01 u3,85 z32,8 - echt oder Phantom?; dazu Phantomverdacht Kopf f01 u3,95 z34,0-34,4 (od_02 zeigt Eckquader)",
    "erstellt": "2026-12-06T16:02+01:00",
    "status": "in_arbeit",
-   "beleg": "6 Koepfe am Foto Phantom (Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg im Zweig koepfe-mehrheit); dd9c914b8 verwirft zu Recht; Fix Ortstein-Sperre ab u_stein (d2360ed9e) in int-1206c 3c11537e6; Abschluss nach Kurzkette",
+   "beleg": "Nutzer 06.12. ~16:45 'Ja, Bezug bereinigen': BAUWEISE-Bezug um 6 belegte Phantom-Koepfe bereinigen (64/74 -> 58/67 erlaubt), Kurzketten-Notaus mit Grund + Verweis Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg; neuer Bezug = naechster voller Lauf",
    "verlauf": [
     "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig koepfe-mehrheit",
-    "2026-12-06T16:26+01:00 in_arbeit->in_arbeit 6 Koepfe am Foto Phantom (Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg im Zweig koepfe-mehrheit); dd9c914b8 verwirft zu Recht; Fix Ortstein-Sperre ab u_stein (d2360ed9e) in int-1206c 3c11537e6; Abschluss nach Kurzkette"
+    "2026-12-06T16:26+01:00 in_arbeit->in_arbeit 6 Koepfe am Foto Phantom (Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg im Zweig koepfe-mehrheit); dd9c914b8 verwirft zu Recht; Fix Ortstein-Sperre ab u_stein (d2360ed9e) in int-1206c 3c11537e6; Abschluss nach Kurzkette",
+    "2026-12-06T16:34+01:00 in_arbeit->in_arbeit Nutzer 06.12. ~16:45 'Ja, Bezug bereinigen': BAUWEISE-Bezug um 6 belegte Phantom-Koepfe bereinigen (64/74 -> 58/67 erlaubt), Kurzketten-Notaus mit Grund + Verweis Beweisbilder bestand/beweis_kopf_*_phantom_1206.jpg; neuer Bezug = naechster voller Lauf"
    ]
   },
   {
