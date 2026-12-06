@@ -3691,6 +3691,18 @@
    "wert": 0.1,
    "beleg": "ANNAHME 06.12. (Fleck auto12051636#2 Sued-Uhr): Zeigerkapseln (elemente.json 'zeitveraenderlich') liegen 10 cm vor der gemessenen Wandflaeche = Feld 6 cm + Gold 7 cm (Uhr-ANNAHME Hoehen); der Abweichungsfinder maskiert r + TOL_M 0,2 m, deckt also 0..0,3 m vor der Wand. Echt: 14,3 % der Fleck-2-Flaeche (Zeiger 60 % ihrer Klasse) in den Kapseln, Ziffernring 2 %",
    "wirkung": "nur Abweichungsfinder (Zeigerpixel zaehlen nicht als Formfehler), keine Geometrie"
+  },
+  "tools/endmodell_tor.py:RAHMEN_TOL_O": {
+   "klasse": "A",
+   "wert": 0.01,
+   "beleg": "06.12. TOR63/TOR60 verwaiste Bestandszonen: Definition 'gleicher Fassadenrahmen' - beide Rahmen stammen aus derselben fassaden.json (Bestand-geo bitgleich zum Lauf, echter Fall f03 o [-1.5459, 21.2170] in Bestand und Lauf); Toleranz nur gegen JSON-Rundung",
+   "wirkung": "nur Bericht (Feld/Zeile verwaist), Urteil rot/verschlechtert unveraendert"
+  },
+  "tools/endmodell_tor.py:RAHMEN_TOL_D": {
+   "klasse": "A",
+   "wert": 0.001,
+   "beleg": "06.12. TOR63/TOR60: Richtungsvektor gleich (0,06 Grad); Fassaden des Schwabentors unterscheiden sich um ~90 Grad, Rundung der JSON-Ablage < 1e-6",
+   "wirkung": "nur Bericht (Feld/Zeile verwaist), Urteil unveraendert"
   }
  },
  "weitere": [
