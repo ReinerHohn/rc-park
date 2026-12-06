@@ -3535,6 +3535,12 @@
    "wert": 2,
    "beleg": "ANNAHME 06.12.: mindestens 2 zusammenhaengende Zellen je Befund (Einzelzelle = Rauschen)",
    "wirkung": "nur Befundliste der Flaechenpruefung (Schalter --flaeche, Standard AUS), kein Tor, keine Gestalt"
+  },
+  "tools/ortsteine.py:PARALLAXE_FAKTOR": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "Messung 05.12.2026 Schwabentor f02 Wandende (Fleck auto12051417#1): Foto-Abweichung je Spalte (Mittel ueber 11 feine Einzelfotos, +-4 cm verschiebungstolerant) Hintergrund hinter der Ecke 22-41, Wandsteinzone 10-17 Grauwerte -> Sprung 2,4-3,6; sonnige Waende ohne Hintergrund (f00/f01/f03) ohne Sprung >= 2 an bestandenen Kanten. ANNAHME: Faktor 2 als Mitte zwischen Rauschen (~1,2) und gemessenem Sprung",
+   "wirkung": "nur zweiter Versuch fuer ein am Tor gescheitertes Wandende (Ortsteine); uebernommen nur bei mehr torbestandener Kantenlaenge - bestandene Kanten bitgleich"
   }
  },
  "weitere": [
