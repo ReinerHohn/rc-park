@@ -121,5 +121,6 @@
   "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
  },
  "endpruefungen-einmal-1206": "06.12. 15:30 in int-integration-1206c gemergt (53e377227), test_fliessband 0 Fehler; nach main mit 1206c nach Kurzkette",
- "platzgrenzen-1206": "06.12. 15:30 in int-integration-1206c gemergt (53e377227), test_fliessband 0 Fehler; nach main mit 1206c nach Kurzkette"
+ "platzgrenzen-1206": "06.12. 15:30 in int-integration-1206c gemergt (53e377227), test_fliessband 0 Fehler; nach main mit 1206c nach Kurzkette",
+ "cache-inplace": "zurueckgestellt 06.12. 20:00: Laufzeit-Zweig (Stufen-Cache In-place) ohne Abnahme; erst nach Behebung der Rueckschritte TOR101/TOR102 einzeln mit Kurzkette bitgleich alt/neu pruefen - Cache-Fehler wuerden Stufen still ueberspringen (Ursache: Rueckschritt-Suche laeuft, kein zweiter Codewechsel gleichzeitig)"
 }
