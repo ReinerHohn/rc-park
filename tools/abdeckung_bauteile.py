@@ -98,9 +98,7 @@ def bauteile(od, bbox, ztop, FA=None, max_anteil=0.5):
         if not zb or zb[1] - zb[0] > max_anteil * max(ztop, 1e-6): continue
         art = ET._art(t); nm = f"{art}_e{i}"
         m = ET.RX_FASSADE.search(t); F = (FA or {}).get(m.group(1)) if m else None
-        ids = set(re.findall(r"\b([a-z]+\d+)\b", t)); mxy = RX_XY.search(t); kg = None
-        for kid, g in koerper:
-            if kid in ids or (mxy and math.hypot(_f(mxy.group(1)) - g["achse"][0], _f(mxy.group(2)) - g["achse"][1]) <= g["r"]): kg = g; break
+        kid_ = ET.koerper_bezug(e, dict(koerper)); kg = dict(koerper).get(kid_) if kid_ else None   # 06.12.: gleiche Regel wie zonen_ableiten (+ gestalt_quelle.haufen)
         if kg: geo = dict(kg, z0=zb[0], z1=zb[1])
         elif F:
             u = F.get("u") or [-50, 50]; u0, u1 = (float(e["u0"]), float(e["u1"])) if isinstance(e.get("u0"), (int, float)) and isinstance(e.get("u1"), (int, float)) else (float(u[0]), float(u[1]))

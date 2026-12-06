@@ -1882,6 +1882,22 @@ def in_geo(P, g, rand=0.0):
     return m & (P[:, 2] >= g["z0"] - rand) & (P[:, 2] <= g["z1"] + rand)
 
 
+def bauteil_beschriftung(befunde, abd):
+    """BAUTEIL-BESCHRIFTUNG je Befund aus der Abdeckungskarte: Elemente, deren Zone die Befundmitte enthaelt; VERORTETE Zonen zuerst, darin kleinste
+    Messflaeche zuerst. 06.12.2026 (AF-KEGELDACH, Lauf main1206d Fleck #3): Zonen ohne Lage im Grundriss (lage 'grundriss_scheibe' = ganzer Grundriss im
+    z-Band, endmodell_tor.LAGE_SCHEIBE) enthalten jeden Befund ihres Bands und messen als duennes Band klein -> sie stahlen die Beschriftung (Suedwand-Fleck
+    als 'kegeldach_z140-152'). Sie stehen jetzt hinter den verorteten; nur Scheiben -> Bauteil bleibt, mit Vermerk."""
+    je_b = {}
+    for z_ in abd:
+        for bid in z_["befunde"]: je_b.setdefault(bid, []).append((bool(z_.get("lage")), z_["messflaeche_m2"] or 1e9, z_["element"]))
+    for b in befunde:
+        if b.get("art") == "ungeprueft": continue
+        L_ = sorted(je_b.get(b["id"], [])); el_ = [e_ for _, _, e_ in L_]
+        b["bauteil"] = el_[0] if el_ else None; b["bauteile"] = el_[:4]
+        if not el_: b["bauteil_vermerk"] = "kein Bauteil (Formauftrag aus triangulierten Fotokanten)"
+        elif L_[0][0]: b["bauteil_vermerk"] = "nur Grundriss-Scheibe (Element ohne Lage im Grundriss) - Bauteil unsicher, Lage aus der Befundmitte"
+
+
 def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
     """ABDECKUNGSKARTE je Element aus elemente.json/koerper_auto.json/fenster_bau.json (Zonen wie endmodell_tor.zonen_ableiten - nur zum ZAEHLEN, die
     Befunde entstehen weiter ohne Zonen). Je Element: messende Fotos (>= ABD_MIN_M2 gemessene Modellflaeche und >= 3 Kantenpunkte), Messflaeche,
@@ -1913,7 +1929,7 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
               np.asarray(g["o"][:2]) + 0.5 * (g["u0"] + g["u1"]) * np.asarray(g["d"][:2]) + 0.5 * (g["w0"] + g["w1"]) * np.asarray(g["n"][:2]))
         out.append(dict(element=nm, herkunft=e.get("herkunft"), z=[round(g["z0"], 2), round(g["z1"], 2)], mitte=np.round(np.r_[zc, 0.5 * (g["z0"] + g["z1"])] - rahmen_off, 2).tolist(),
                         fotos_sehen=len(je), fotos_messen=len(mess), messflaeche_m2=round(float(np.median([je[k][0] for k in mess])) if mess else 0.0, 3),
-                        kantenpunkte=int(sum(je[k][1] for k in mess)), befunde=bf, urteil=urteil, grund=grund))
+                        kantenpunkte=int(sum(je[k][1] for k in mess)), befunde=bf, urteil=urteil, grund=grund, **({"lage": e["lage"]} if e.get("lage") else {})))
     sm = False                                                                               # Steinoberflaeche-Bericht im Bau (wie bauweise_bilanz.bilanz)
     try: sm = any(isinstance(e, dict) and str(e.get("quelle") or "").startswith(BB.STEIN_MAX_BERICHT) for e in json.load(open(os.path.join(od, "elemente.json"))) or [])
     except Exception: pass
@@ -2045,14 +2061,7 @@ def main(argv=None):
                                     seite=FK.seite_von(d[0], d[1], konv), id=len(befunde) + 1))
         # BAUTEIL-BESCHRIFTUNG (nur zusaetzlich, die Flecken/Teilflecken entstehen ohne Bauteilliste): je Befund die Elemente der Abdeckungskarte,
         # die seine Mitte enthalten, kleinstes (Messflaeche) zuerst; keines -> Vermerk 'kein Bauteil' (Formauftrag aus triangulierten Fotokanten)
-        je_b = {}
-        for z_ in abd:
-            for bid in z_["befunde"]: je_b.setdefault(bid, []).append((z_["messflaeche_m2"] or 1e9, z_["element"]))
-        for b in befunde:
-            if b.get("art") == "ungeprueft": continue
-            el_ = [e_ for _, e_ in sorted(je_b.get(b["id"], []))]
-            b["bauteil"] = el_[0] if el_ else None; b["bauteile"] = el_[:4]
-            if not el_: b["bauteil_vermerk"] = "kein Bauteil (Formauftrag aus triangulierten Fotokanten)"
+        bauteil_beschriftung(befunde, abd)
         n_r = sum(z_["urteil"] == "UNGEPRUEFT ROT" for z_ in abd); n_b = sum(z_["urteil"] == "BEFUND" for z_ in abd)
         print(f"  ABDECKUNG {len(abd)} Elemente: {n_b} mit Befund, {len(abd) - n_b - n_r} gemessen ohne Befund, {n_r} UNGEPRUEFT ROT", flush=True)
         for z_ in abd: print(f"    {z_['urteil'][:14]:14s} {z_['element'][:48]:48s} z {z_['z'][0]:5.1f}-{z_['z'][1]:5.1f} messen {z_['fotos_messen']:2d}/{z_['fotos_sehen']:2d} "
