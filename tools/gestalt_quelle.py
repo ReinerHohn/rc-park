@@ -9,7 +9,8 @@ Vorlaeufer: quellen_waechter 28.11. (Regex auf Text), wolkenrest_fotobeleg (nur 
 
 Bausteine (alles reines JSON, Standardbibliothek):
   messung(werkzeug, fotos=None, n_fotos=None, **mass)  -> dict(id, werkzeug, fotos, n_fotos, art='foto', ...)   (vom Messwerkzeug bzw. dem Baustein, der das Mass liest)
-  gueltig(gq)                                         -> (bool, grund)   Foto-Werkzeug, art 'foto', n_fotos >= MIN_FOTOS; Veto-Quelle als Werkzeug = ungueltig
+  gueltig(gq)                                         -> (bool, grund)   Foto-Werkzeug, art 'foto', n_fotos >= MIN_FOTOS; Veto-Quelle als Werkzeug = ungueltig;
+                                                      traegt gq fotos_gesehen (Fotos, die die Stelle sehen): n_fotos >= MEHRHEIT_SEHEND x fotos_gesehen (06.12.)
   zulassen(element, gq, ...)                          -> bool  (False: Eintrag in nicht_gebaut mit Fotoauftrag)
   veto(element, art, wert_m, grenze_m, quelle, ...)   -> dict  (rot, Ursache klaeren; formt NICHT um)
   gestalt_pflicht(schritt)                            Dekorator fuer Bau-Bausteine f(koerper, datei, ...) -> (koerper, belege): ein Beleg ohne gueltige gestalt_quelle
@@ -21,6 +22,8 @@ rc: 0 = ok, 1 = Absturz.
 import os, sys, json, hashlib, time, functools, contextlib
 
 MIN_FOTOS = 3          # Formfamilie aus >= 3 Fotos (CLAUDE.md KERNMETHODE; wie abdeckung_bauteile/wolkenrest_fotobeleg MIN_FOTOS) - ganze Zahl, kein Toleranzwert
+MEHRHEIT_SEHEND = 0.5  # 06.12.2026 (Fleck auto12051636#2 'Kasten ueber der Uhr': Balkenkopf-Reihe aus 3 von 24 sehenden Fotos): Beleg = MEHRHEIT der Fotos, die die
+                       # Stelle sehen ("Fotos uneinig -> Teil nicht bauen", SPEC_GESTALT_AUS_FOTOKANTEN); wie Einzelfoto-Mehrheit der Fenster. Test tools/test_kopf_fotomehrheit.py
 VETO_QUELLEN = {"wolke", "dichte_wolke", "lod2", "dom1", "laser", "sichthuelle", "vormodell"}      # nie Gestalt, nur Veto / Obergrenze / Hoehe / Gegenprobe
 # Foto-Messwerkzeuge (Gestalt aus Fotokanten/Sweep/Wandbild/Silhouetten-Kanten). Neues Werkzeug = hier eintragen (mit Kurzbeschreibung), sonst ist seine Messung keine gestalt_quelle.
 FOTO_WERKZEUGE = {
@@ -84,7 +87,10 @@ def gueltig(gq):
     if w not in FOTO_WERKZEUGE: return False, f"Werkzeug '{w}' ist kein eingetragenes Foto-Messwerkzeug (gestalt_quelle.FOTO_WERKZEUGE)"
     n = gq.get("n_fotos")
     if not isinstance(n, int) or n < MIN_FOTOS: return False, f"nur {n} Fotos (< {MIN_FOTOS}, Formfamilie aus >= {MIN_FOTOS} Fotos)"
-    return True, f"{w}: {n} Fotos"
+    g = gq.get("fotos_gesehen")
+    if isinstance(g, int) and g > 0 and n < MEHRHEIT_SEHEND * g:
+        return False, f"Fotos uneinig: Form nur in {n} von {g} Fotos, die die Stelle sehen (< Mehrheit {MEHRHEIT_SEHEND:.0%})"
+    return True, f"{w}: {n} Fotos" + (f" von {g} sehenden" if isinstance(g, int) and g > 0 else "")
 
 
 def fotoauftrag(element, seite=None, wo=None):

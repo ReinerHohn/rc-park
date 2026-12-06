@@ -1130,7 +1130,8 @@ def linien_aus_json(koerper, datei, einbinden=0.10, luecke_max=0.5):
                 if t_ is not None: teile.append(t_); n_ok += 1
             belege.append(dict(seite="wand", element=f"Balkenkopf-Reihe {fid}: {n_ok} von {R['n']} gebaut, z {z0:.2f}-{z1:.2f}, Breite {b:.2f}, Ausladung {a:.2f} m",
                                quelle="tools/linien_bauteile.py: kompakte vorstehende Kantenhaufen (Ebenen-Sweep, >= 3 Fotos je Kopf)", u=R["u"], teilung=R.get("teilung"),
-                               gestalt_quelle=GQ.messung("linien_bauteile", n_fotos=_n_fotos(R.get("fotos")), fassade=fid, typ="balkenkopf_reihe", z0=z0, z1=z1),   # 30.11.2026 BAUWEISE
+                               gestalt_quelle=GQ.messung("linien_bauteile", n_fotos=_n_fotos(R.get("fotos")), fassade=fid, typ="balkenkopf_reihe", z0=z0, z1=z1,
+                                                         **({"fotos_gesehen": int(R["fotos_gesehen"])} if R.get("fotos_gesehen") else {})),   # 06.12.: Mehrheit der sehenden Fotos (gueltig)   # 30.11.2026 BAUWEISE
                                hinweis=R.get("ausladung_aus", "") + "; Groesse = Ausdehnung der Kantenhaufen"))
     if teile: koerper = koerper + M.batch_boolean(teile, OpType.Add) if len(teile) > 1 else koerper + teile[0]
     return koerper, belege

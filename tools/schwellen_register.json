@@ -3709,6 +3709,18 @@
    "wert": 0.02,
    "beleg": "06.12.2026 Paket D: Rasterweite der Einzelfoto-Orthos 0,01 m (fassade_fein), Fase erst ab 2 Zellen Unterschied Aussen-/Innenkante bzw. Parallaxentiefe; kleiner = Messrauschen. Schwabentor f00 0,39 m, f01 0,07 m (gewaende.tiefe_innenkante) liegen weit darueber",
    "wirkung": "Gestalt: ob/ wie tief die Fase zwischen Aussenkante (aussenmass) und lichter Oeffnung geschnitten wird"
+  },
+  "tools/gestalt_quelle.py:MEHRHEIT_SEHEND": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Grundsatz 'Fotos uneinig -> Teil nicht bauen' (modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md, CLAUDE.md OBERSTE REGEL), wie Einzelfoto-Mehrheit der Fenster (oeffnung_bauart/schlitze_wandbild); gemessen 06.12.2026 f01 Sweep: echte Koepfe 19/24, 19/28, Phantome z 35,4-35,8 3/24, 4/19 (Fleck auto12051636#2)",
+   "wirkung": "gestalt_quelle mit fotos_gesehen gilt nur bei n_fotos >= 0,5 x fotos_gesehen (sonst rot in quellen_waechter/BAUWEISE); linien_bauteile verwirft Kopf-Haufen der Minderheit mit Grund"
+  },
+  "tools/linien_bauteile.py:SICHT_RING_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 06.12.2026: gut eine Kopfbreite (KOPF_MAX_B) Rand um den Haufen; Referenzfoto mit >= 3 Sweep-Punkten (beliebige Tiefe) darin sieht die Stelle. Trennung f01 1206 echt 68-79 % / Phantom 12-21 %",
+   "wirkung": "Nenner fotos_gesehen der Mehrheitsregel fuer Balkenkopf-Haufen"
   }
  },
  "weitere": [

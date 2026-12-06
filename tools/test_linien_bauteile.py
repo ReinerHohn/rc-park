@@ -131,7 +131,9 @@ def test_30_11():
     P = np.vstack(P); Rf = np.concatenate(Rf)
     flach2 = lambda h: dict(d=-0.049, streuung=0.003, fotos=33) if h["u"] > 3.6 else None
     rk, Hk = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, flach2)
-    pruef(len(rk) == 0 and sum(1 for h in Hk if h.get("verworfen")) == 1, f"(k) Kopf mit flacher Parallaxe (33 Fotos) verworfen, keine 2er-Reihe: Reihen {[(r['n'], r['u']) for r in rk]}, "
+    # 06.12.2026: der uebrige Einzelkopf u 3,0 (ohne Partner, ohne Parallaxe) steht jetzt ebenfalls mit Grund in der Verwurfsliste (nie still, test_kopf_fotomehrheit.py)
+    pruef(len(rk) == 0 and sum(1 for h in Hk if "widerspricht" in str(h.get("verworfen"))) == 1 and any("ohne Reihenpartner" in str(h.get("verworfen")) for h in Hk),
+          f"(k) Kopf mit flacher Parallaxe (33 Fotos) verworfen, keine 2er-Reihe: Reihen {[(r['n'], r['u']) for r in rk]}, "
           f"verworfen {[round(h['u'], 2) for h in Hk if h.get('verworfen')]}")
     rk2, _ = L.balkenkoepfe(P[:, 0], P[:, 1], P[:, 2], Rf, [0, 12, 0, 20], [], 0.3, 19.0, [], dmin, lambda h: None)
     pruef(len(rk2) == 1 and rk2[0]["n"] == 2, f"ROT (k) ohne Parallaxe-Widerspruch bleibt die Reihe aus 2 Sweep-Koepfen: {[(r['n'], r['u']) for r in rk2]}")
