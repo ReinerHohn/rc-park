@@ -53,14 +53,18 @@ def main():
         for j in range(n):
             if j == ref: continue
             if (ref, j) not in HM: info.append(dict(foto=B[j]["nr"], rolle="verworfen", grund="keine sichere Homographie zum Bezug")); continue
-            Hm, ni, vers, mv = HM[(ref, j)]; stapel.append(cv2.warpPerspective(B[j]["im"], Hm, (W_, H_), flags=cv2.INTER_LINEAR)); innen.append(cv2.warpPerspective((B[j]["im"].sum(2) > 0).astype(np.float32), Hm, (W_, H_), flags=cv2.INTER_LINEAR) >= 0.999);   # ganz im Foto (kein Mischrand mit Schwarz) info.append(dict(foto=B[j]["nr"], rolle="ausgerichtet", inlier=ni, eckversatz_m=round(vers, 2), mittel_versatz_m=round(mv, 3)))
+            Hm, ni, vers, mv = HM[(ref, j)]; stapel.append(cv2.warpPerspective(B[j]["im"], Hm, (W_, H_), flags=cv2.INTER_LINEAR)); innen.append(cv2.warpPerspective((B[j]["im"].sum(2) > 0).astype(np.float32), Hm, (W_, H_), flags=cv2.INTER_LINEAR) >= 0.999)   # ganz im Foto (kein Mischrand mit Schwarz)
+            info.append(dict(foto=B[j]["nr"], rolle="ausgerichtet", inlier=ni, eckversatz_m=round(vers, 2), mittel_versatz_m=round(mv, 3)))
         fa = None
         if a.fein_ausrichten and len(stapel) >= 3:                         # Feinausrichtung: Restversatz der Homographie (Kamerareste, Flaeche != Tiefe) per glattem Feld
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wand_feinausrichtung as WF
             mk = [cv2.erode((x.sum(2) > 0).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) for x in stapel]; s0, _ = WF.schaerfe(stapel, mk)
             stapel, mk, _, fa = WF.fein_ausrichten(stapel, mk, zl, max_m=a.fa_max, glatt_m=a.fa_glatt, min_ncc=a.fa_min_ncc, gpu_mb=a.gpu_mb); stapel = [np.where(m_[..., None], x, 0).astype(np.uint8) for x, m_ in zip(stapel, mk)]; innen = [i_ & m_ for i_, m_ in zip(innen, mk)]
             s1, _ = WF.schaerfe(stapel, mk); fa["schaerfe_median_wandbild"] = [s0, s1]; print(f"  Schaerfe Median-Wandbild {s0:.0f} -> {s1:.0f}")
-        S = np.stack(stapel).astype(np.float32); gueltig = S.sum(3) > 0
+        # 06.12.2026 TOR104 (main1206d West f03 Lichtschlitz fehlte): der Mischrand eines ausgerichteten Fotos (warpPerspective INTER_LINEAR: halb Foto, halb Schwarz)
+        # ist KEIN Datenpixel - vorher zaehlte Summe > 0, und wo kein anderes Foto hinsah (Datenraender der Einzelorthos an Bandgrenzen, ABW106), lag eine 1 Zelle hohe
+        # dunkle Linie quer ueber der Wand (schlitze_wandbild: Schlitz + Linie = 'zu gross'). Test tools/test_fassade_fein_mischrand.py.
+        S = np.stack(stapel).astype(np.float32); gueltig = (S.sum(3) > 0) & np.stack(innen)
         def median(S, g):
             T = S.copy(); T[~g] = np.nan                                   # 05.12.2026 LZ1: nanmedian ueber den Stapel auf der GPU (tools/nanmedian_gpu.py, bitgleich; 72 von 100 s CPU, RCPARK_NANMEDIAN_GPU=0 = numpy)
             return NG.nanmedian0(T)

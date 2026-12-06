@@ -37,7 +37,8 @@ Rueckgabe main: 0 = Kanten erkannt und alle durch das Tor, 2 = mindestens eine K
 import os, sys, json, glob, argparse
 import numpy as np
 
-HIER = os.path.dirname(os.path.abspath(__file__))
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+import wandbild_daten as WD
 SCALE = float(os.environ.get("SCALE", "87")); MINMM = float(os.environ.get("MINMM", "0.8"))
 FAMILIE_MIN = 3   # ungemessene Kante erbt den Median-Vorsprung, wenn >= 3 Kanten desselben Baus gemessen sind (Formfamilie aus >= 3, 30.11.2026 Befund 5)
 
@@ -201,8 +202,7 @@ def einzeln_laden(dateien, form, stufe=2):
     for f in dateien:
         try: im = Image.open(f).convert("RGB")
         except Exception: continue
-        if stufe > 1: im = im.reduce(stufe)
-        a = np.asarray(im)
+        a = WD.verkleinern(np.asarray(im), stufe)                     # 06.12.2026 TOR104: Blockmittel nur ueber Daten (PIL reduce mischte Schwarz in den Rand)
         if a.shape[:2] != tuple(form): continue
         out.append(dict(datei=f, rgb=a, kl=klassen(a)))
     return out
@@ -525,7 +525,7 @@ def mosaik_karte(fein, fid, stufe=2):
     from PIL import Image
     p = os.path.join(fein, f"ortho_{fid}_fein.png")
     if not os.path.exists(p): return None, None, None, None, 0
-    im = Image.open(p).convert("RGB"); im = im.reduce(stufe) if stufe > 1 else im; a = np.asarray(im)
+    a = WD.verkleinern(np.asarray(Image.open(p).convert("RGB")), stufe)   # 06.12.2026 TOR104: Blockmittel nur ueber Daten (PIL reduce: Randlinie L/2 quer ueber die Wand)
     try: n_a = sum(1 for x in json.load(open(os.path.join(fein, "fein.json")))[fid]["fotos"] if x.get("rolle") in ("bezug", "ausgerichtet"))
     except Exception: n_a = 0
     return klassen(a), a.astype(np.float32).mean(2), a.copy(), a.astype(np.int32).sum(2) > 30, n_a
