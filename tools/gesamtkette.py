@@ -219,7 +219,7 @@ def _spur_nachher(B, name, sp, e, cache=None):
         if cache is not None:
             if e.get("ok") and e.get("rc") != 124:
                 try:
-                    t_c = time.time(); i_, g_ = __import__("stufen_spur_cache").speichern(name, cache[0], os.environ, Z_, cache[1], e.get("rc"), cache[2])
+                    t_c = time.time(); i_, g_ = __import__("stufen_spur_cache").speichern(name, cache[0], os.environ, Z_, cache[1], e.get("rc"), cache[2], cache[3] if len(cache) > 3 else None)
                     e["cache"] = ("eintrag " + i_) if i_ else ("kein Eintrag: " + g_)[:200]; e["cache_s"] = round(time.time() - t_c, 1)
                 except Exception as x: e["cache"] = f"kein Eintrag: {type(x).__name__} {x}"[:200]
             else: e["cache"] = "kein Eintrag: Stufe nicht ok"
@@ -250,13 +250,15 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
     t0 = time.time(); print(f"[{time.strftime('%H:%M:%S')}] {name}: {' '.join(cmd)[:220]}", flush=True); timeout = timeout or float(os.environ.get("RCPARK_STUFE_MAX_S", "10800")); teile = []; abgelaufen = []
     with open(log, "a") as L:
         L.write(f"\n=== {name}  [{time.strftime('%Y-%m-%d %H:%M:%S')}]\n"); L.flush()
-        sc_ = _scache_an(); tr_ = None
+        sc_ = _scache_an(); tr_ = None; vor_ = {}
         if sc_:                                                                                       # 30.11.2026 RCPARK_STUFEN_CACHE=1: Treffer -> nicht rechnen
             try:
                 import stufen_spur_cache as SSC_
                 t_c = time.time(); E_, gr_ = SSC_.suchen(name, cmd)
                 if E_ is not None: tr_ = (E_, SSC_.wiederherstellen(E_), round(time.time() - t_c, 1))
-                else: print(f"    STUFEN-CACHE {name}: rechnen ({'; '.join(gr_[:2]) if gr_ else 'kein Eintrag'}; Pruefung {time.time() - t_c:.1f} s)"[:400], flush=True)
+                else:
+                    vor_ = SSC_.vorher(name)                                                          # 06.12.2026 In-place-Stufen: Eingangs-Abdruck VOR dem Lauf (liest+ueberschreibt dieselbe Datei)
+                    print(f"    STUFEN-CACHE {name}: rechnen ({'; '.join(gr_[:2]) if gr_ else 'kein Eintrag'}; Pruefung {time.time() - t_c:.1f} s)"[:400], flush=True)
             except Exception as x: tr_ = None; print(f"    STUFEN-CACHE {name}: rechnen (Pruefung/Zurueckschreiben gescheitert: {type(x).__name__} {x})"[:300], flush=True)
         if tr_ is not None:
             z_ = f"STUFEN-CACHE {name}: TREFFER {tr_[0]['id']} - Eingaben unveraendert, {len(tr_[0]['ausgaben'])} Ausgaben + stdout + rc {tr_[0]['rc']} zurueck in {tr_[2]} s (damals {tr_[0].get('lauf_s')} s gerechnet); NICHT neu gerechnet"
@@ -295,7 +297,7 @@ def _lauf_einmal(B, name, cmd, log, ok=(0,), timeout=None, platz=(), _spur_rueck
     if r.returncode < 0: e["ok"] = False; e["fehler"] = f"vom System beendet (Signal {-r.returncode}" + (", vermutlich Arbeitsspeicher voll" if r.returncode == -9 else "") + ")"; print("    FEHLER: " + e["fehler"], flush=True)      # 17.11.2026: rc -9 stand ohne Erklaerung im Bericht
     if "tools/bauen_abnehmen.sh" in cmd and "ERGEBNIS:" not in r.stdout: e["ok"] = False; e["fehler"] = "Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"; print("    FEHLER: " + e["fehler"], flush=True)      # 16.11.2026: rc 1 galt als bestanden, ein Python-Absturz im Generator gibt aber auch rc 1
     if tr_ is not None: e["cache"] = "treffer " + tr_[0]["id"]; e["cache_s"] = tr_[2]
-    if sp_: _spur_nachher(B, name, sp_, e, cache=(cmd, t0, r.stdout) if sc_ else None)
+    if sp_: _spur_nachher(B, name, sp_, e, cache=(cmd, t0, r.stdout, vor_) if sc_ else None)
     B["schritte"].append(e); __import__("json_sicher").schreiben(B["_pfad"], B)
     print(f"    rc {r.returncode} ({e['sekunden']} s) {' | '.join(e['ende'])[:300]}", flush=True); return r.returncode, r.stdout
 

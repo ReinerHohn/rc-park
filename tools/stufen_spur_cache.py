@@ -15,7 +15,14 @@ bleibt wie bei einem echten Lauf (Treffer schreibt in Kettenreihenfolge). Hash-M
 Ablage: RCPARK_STUFEN_CACHE_DIR_SPUR (Standard /media/oem/rcdaten/rc-park_tmp/stufen_spur_cache)/{<stufe>/<id>.json, blobs/<sha1>}, je Stufe MAX_EINTRAEGE,
 gesamt MAX_GB (aelteste weg). Verwandt/Vorlaeufer: tools/bau_cache.py (Bau, gleicher Schluessel), tools/stufen_cache.py (draehte, Eingaben von Hand),
 tools/datei_spur.py, tools/lauf_bitgleich.py, tools/kette_probe_ns.sh (Probelauf mit echten Pfaden). Test: tools/test_stufen_spur_cache.py. Nur Standardbibliothek.
-CLI: stufen_spur_cache.py zeigen [<stufe>]   (Eintraege + ob sie jetzt treffen wuerden)"""
+IN-PLACE-STUFEN (06.12.2026, cache-inplace): Stufe liest und ueberschreibt dieselbe Datei (lesen_vor_schreiben, z. B. nicht_gebaut.json, fenster_auto.json; 52 Stufen / 34,9 min im
+Lauf main1206a). Frueher: nie ein Eintrag. Jetzt: Eingangs-Abdruck VOR der Stufe (vorher(), nur fuer Dateien, die ein frueherer Lauf als In-place gelernt hat, Ablage inplace_lernen/<stufe>.json)
+-> Eintrag mit 'vor' {Pfad: sha1 des Eingangs}; Treffer nur wenn der Eingang jetzt gleich 'vor' ist, dann Ausgang (blob) zurueck. Ablauf: Lauf 1 lernt die Pfade (kein Eintrag), Lauf 2 Eintrag
+(UNBESTAETIGT, kein Treffer), Lauf 3 mit gleichem Eingang rechnet und vergleicht: gleicher Ausgang = bestaetigt (deterministisch belegt), anderer = Stufe 'unbestaendig' (nie Treffer, bis sich
+Befehl/gelesene Dateien/Werkzeugcode aendern); ab Lauf 4 Treffer. Ausgeschlossen: angehaengte Verlaeufe/Logs (.jsonl/.log - jede Ausfuehrung ist ein Ereignis), Kettenbericht, Ordner/Verknuepfung,
+Datei > STAT_INHALT_MB, Pfad nicht vorher bekannt. Env RCPARK_STUFEN_INPLACE=0 schaltet aus.
+CLI: stufen_spur_cache.py zeigen [<stufe>]   (Eintraege + ob sie jetzt treffen wuerden)
+     stufen_spur_cache.py inplace [<kettenlog>]   (Trockenlauf: In-place-Stufen des Logs mit Laufzeit/Datei/Ausschlussgrund + gelernter Stand)"""
 import os, re, sys, json, time, shutil, hashlib, tempfile, threading
 
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
@@ -28,6 +35,8 @@ MAX_EINTRAG_GB = 8            # eine Stufe (wolken_vereinen ~1,4 GB)
 MIN_FREI_GB = 15
 STAT_INHALT_MB = 256          # nur gepruefte Dateien bis zu dieser Groesse ueber Inhalt, groessere ueber Groesse+mtime
 BERICHT_NAMEN = ("gesamtkette_bericht.json", "gesamtkette.log")
+SONDER_ORDNER = ("blobs", "inplace_lernen")     # keine Stufen-Ordner
+VERLAUF_ENDUNGEN = (".jsonl", ".ndjson", ".log")   # angehaengte Verlaeufe: jede Ausfuehrung ist ein Ereignis, Treffer wuerde die Zeile verschlucken
 # zusaetzlich zu bau_cache.UMGEBUNG_FLUECHTIG: Schalter, die nur Reihenfolge/Cache/Spur steuern (sonst wuerde jeder Schalterwechsel alles verfehlen)
 FLUECHTIG_EXTRA = re.compile(r"^(RCPARK_STUFEN_\w+|RCPARK_BAU_CACHE\w*|RCPARK_PARALLEL_BEDARF|RCPARK_SPUR_\w+|RCPARK_GLATT_CACHE|RCPARK_VORBEREITUNG_CACHE|PYTHONUNBUFFERED)$")   # GLATT_CACHE: Temp-Ordner je Bau (Putzkarte), Inhalt ueber gepruefte Wandbilder im Schluessel
 _SPERRE = threading.RLock()     # Faeden einer Parallelgruppe: Merker + Blob-Aufraeumen
@@ -74,6 +83,8 @@ def _stat_wert(p):
 
 def abweichung(E):
     """None = alles wie beim Eintrag, sonst erster Grund."""
+    for p, h in (E.get("vor") or {}).items():                        # In-place: Eingang JETZT = Eingang beim Eintrag
+        if not os.path.isfile(p) or os.path.getsize(p) > STAT_INHALT_MB * 2**20 or sha(p) != h: return f"In-place-Eingang geaendert: {p}"
     for p, s in E["eingaben"].items():
         if not os.path.isfile(p): return f"Eingabe fehlt: {p}"
         if os.path.getsize(p) != s[0]: return f"Eingabe geaendert (Groesse): {p}"
@@ -103,6 +114,7 @@ def suchen(name, cmd, env=None):
     env = os.environ if env is None else env; k = schluessel(cmd, env); gr = []
     for E in _eintraege(name, env):
         if E.get("schluessel") != k: gr.append(f"{E['id']}: anderer Befehl/Umgebung"); continue
+        if E.get("vor") and not E.get("bestaetigt"): gr.append(f"{E['id']}: In-place-Eintrag noch unbestaetigt (Determinismus erst beim naechsten Lauf mit gleichem Eingang belegt)"); continue
         try: a = abweichung(E)
         except OSError as x: a = f"Pruefung gescheitert: {x}"
         if a is None: return E, gr
@@ -143,11 +155,71 @@ def _blob(bl, p=None, text=None):
     return s
 
 
-def speichern(name, cmd, env, Z, t0, rc, stdout):
+def _lernpfad(name, env=None): return os.path.join(ablage(env), "inplace_lernen", _sicher(name) + ".json")
+
+
+def _lernen_lesen(name, env=None):
+    try: return json.load(open(_lernpfad(name, env)))
+    except Exception: return {}
+
+
+def _lernen_schreiben(name, L, env=None):
+    p = _lernpfad(name, env); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + f".{os.getpid()}.tmp", "w") as f: json.dump(L, f)
+    os.replace(p + f".{os.getpid()}.tmp", p)
+
+
+def inplace_an(env=None): return (os.environ if env is None else env).get("RCPARK_STUFEN_INPLACE", "1") != "0"
+
+
+def vorher(name, env=None):
+    """Eingangs-Abdruck VOR der Stufe: {Pfad: sha1 | None (fehlt)} fuer die Dateien, die ein frueherer Lauf als 'liest und ueberschreibt' gelernt hat."""
+    if not inplace_an(env): return {}
+    v = {}
+    for p in _lernen_lesen(name, env).get("pfade", []):
+        try: v[p] = sha(p) if os.path.isfile(p) and not os.path.islink(p) and os.path.getsize(p) <= STAT_INHALT_MB * 2**20 else None
+        except OSError: v[p] = None
+    return v
+
+
+def inplace_ausschluss(p):
+    """Grund, warum eine In-place-Datei nie zwischengespeichert wird, sonst None."""
+    if os.path.basename(p) in BERICHT_NAMEN: return f"liest Kettenbericht/-log ({p}) - aendert sich in jedem Lauf"
+    if p.endswith(VERLAUF_ENDUNGEN): return f"liest und ueberschreibt dieselbe Datei ({p}): angehaengter Verlauf/Log - jede Ausfuehrung ist ein Ereignis, ein Treffer verschluckt die Zeile"
+    if os.path.islink(p) or os.path.isdir(p): return f"In-place-Ziel ist Ordner/Verknuepfung ({p})"
+    if os.path.isfile(p) and os.path.getsize(p) > STAT_INHALT_MB * 2**20: return f"In-place-Datei > {STAT_INHALT_MB} MB ({p})"
+    return None
+
+
+def _inplace(name, cmd, env, Z, vor, ein):
+    """In-place-Stufe (lesen_vor_schreiben): -> (Grund | None, E-Zusatz). Lernt Pfade, belegt Determinismus (gleicher Eingang+Befehl+Code -> gleicher Ausgang)."""
+    lv = Z["lesen_vor_schreiben"]
+    for p in lv:
+        g = inplace_ausschluss(p)
+        if g: return g, None
+    if not inplace_an(env): return f"liest und ueberschreibt dieselbe Datei ({lv[0]}) - In-place aus (RCPARK_STUFEN_INPLACE=0)", None
+    Lr = _lernen_lesen(name, env); Lr["pfade"] = sorted(set(lv))
+    k = schluessel(cmd, env); fp = hashlib.sha1(json.dumps(ein, sort_keys=True).encode()).hexdigest()
+    vor = vor or {}
+    if set(lv) - set(vor) or any(vor.get(p) is None for p in lv):
+        Lr.pop("letzte", None); _lernen_schreiben(name, Lr, env)
+        return f"liest und ueberschreibt dieselbe Datei ({lv[0]}) - Pfad gelernt, Eintrag ab dem naechsten Lauf (Eingangs-Abdruck fehlte)", None
+    nach = {p: (sha(p) if os.path.isfile(p) else None) for p in lv}
+    letzte = Lr.get("letzte") or {}; vorh = {p: vor[p] for p in lv}; bestaetigt = False
+    if letzte.get("schluessel") == k and letzte.get("fp") == fp and letzte.get("vor") == vorh:
+        if letzte.get("nach") == nach: bestaetigt = True
+        else: Lr["unbestaendig"] = fp
+    if Lr.get("unbestaendig") == fp:
+        Lr["letzte"] = dict(schluessel=k, fp=fp, vor=vorh, nach=nach); _lernen_schreiben(name, Lr, env)
+        return f"liest und ueberschreibt dieselbe Datei ({lv[0]}) - gleicher Eingang, anderer Ausgang (nicht deterministisch, nie Treffer)", None
+    Lr["letzte"] = dict(schluessel=k, fp=fp, vor=vorh, nach=nach); _lernen_schreiben(name, Lr, env)
+    return None, dict(vor=vorh, bestaetigt=bestaetigt)
+
+
+def speichern(name, cmd, env, Z, t0, rc, stdout, vor=None):
     """Zusammenfassung der Spur (datei_spur.zusammenfassen, VOLL - auch Bibliotheken) -> Eintrag. -> (id | None, Grund)."""
     env = os.environ if env is None else env
     if Z is None: return None, "keine Spur (strace fehlt oder aeussere Spur aktiv)"
-    if Z["lesen_vor_schreiben"]: return None, f"liest und ueberschreibt dieselbe Datei ({Z['lesen_vor_schreiben'][0]}) - Stand nicht wiederholbar"
     b = [p for p in Z["eingaben"] + Z["nur_stat"] if os.path.basename(p) in BERICHT_NAMEN]
     if b: return None, f"liest Kettenbericht/-log ({b[0]}) - aendert sich in jedem Lauf"
     gb = sum(os.path.getsize(p) for p in Z["ausgaben"] if os.path.isfile(p) and not os.path.islink(p)) / 2**30
@@ -164,6 +236,10 @@ def speichern(name, cmd, env, Z, t0, rc, stdout):
         try: w = _stat_wert(p)
         except OSError: w = None
         if w is not None: nst[p] = w
+    zus = {}
+    if Z["lesen_vor_schreiben"]:
+        g, zus = _inplace(name, cmd, env, Z, vor, ein)
+        if g: return None, g
     aus, rechte = {}, {}
     for p in Z["ausgaben"]:
         if os.path.islink(p): aus[p] = ["l", os.readlink(p)]; continue
@@ -173,11 +249,11 @@ def speichern(name, cmd, env, Z, t0, rc, stdout):
     E = dict(id=time.strftime("%Y%m%d_%H%M%S") + "_" + os.urandom(3).hex(), zeit=time.time(), stufe=name, cmd=list(cmd), schluessel=schluessel(cmd, env),
              eingaben=ein, nur_stat=nst, fehlend=[p for p in Z["fehlend"] if not os.path.lexists(p)],
              gelistet={p: BC._liste(p, aus) for p in Z["gelistet"] if BC._liste(p, aus) is not None}, ausgaben=aus, rechte=rechte,
-             geloescht=[p for p in Z["geloescht"] if not os.path.lexists(p)], rc=rc, stdout=_blob(bl, text=stdout or ""), gb=round(gb, 3), lauf_s=round(time.time() - t0, 1))
+             geloescht=[p for p in Z["geloescht"] if not os.path.lexists(p)], rc=rc, stdout=_blob(bl, text=stdout or ""), gb=round(gb, 3), lauf_s=round(time.time() - t0, 1), **zus)
     pj = os.path.join(ab, _sicher(name), E["id"] + ".json"); json.dump(E, open(pj + ".tmp", "w")); os.replace(pj + ".tmp", pj)
     try: _aufraeumen(name, env)                                               # Blob-Loeschen nur > 1 h alt (laufende speichern() anderer Faeden/Prozesse)
     except OSError: pass
-    return E["id"], f"{len(ein)} Eingaben, {len(nst)} gepruefte, {len(E['fehlend'])} fehlend, {len(E['gelistet'])} Listen, {len(aus)} Ausgaben ({gb:.2f} GB)"
+    return E["id"], ("In-place bestaetigt, " if zus and zus["bestaetigt"] else "In-place UNBESTAETIGT (Treffer ab naechstem gleichen Lauf), " if zus else "") + f"{len(ein)} Eingaben, {len(nst)} gepruefte, {len(E['fehlend'])} fehlend, {len(E['gelistet'])} Listen, {len(aus)} Ausgaben ({gb:.2f} GB)"
 
 
 def _aufraeumen(name, env=None):
@@ -188,7 +264,7 @@ def _aufraeumen(name, env=None):
             except OSError: pass
         alle = []
         for d in os.listdir(ab):
-            if d != "blobs" and os.path.isdir(os.path.join(ab, d)):
+            if d not in SONDER_ORDNER and os.path.isdir(os.path.join(ab, d)):
                 for n in os.listdir(os.path.join(ab, d)):
                     if n.endswith(".json"):
                         try: alle.append((json.load(open(os.path.join(ab, d, n))), os.path.join(ab, d, n)))
@@ -207,9 +283,31 @@ def _aufraeumen(name, env=None):
                 except OSError: pass
 
 
+def log_inplace(logpfad):
+    """Trockenlauf: aus einem Kettenlog alle Stufen 'kein Eintrag: liest und ueberschreibt dieselbe Datei' -> [dict(name, s, datei, grund, cmd)]; grund = Ausschluss oder None."""
+    res = []; cur = None
+    for z in open(logpfad, errors="replace"):
+        m = re.match(r"^\[\d\d:\d\d:\d\d\] (\S+): (.*)", z)
+        if m: cur = dict(name=m.group(1), cmd=m.group(2)[:120], datei=None)
+        m = re.match(r"\s+STUFEN-CACHE \S+: kein Eintrag: liest und ueberschreibt dieselbe Datei \((.*?)\)", z)
+        if m and cur: cur["datei"] = m.group(1)
+        m = re.match(r"\s+rc (-?\d+) \((\d+) s\)", z)
+        if m and cur:
+            if cur["datei"]: cur["s"] = int(m.group(2)); cur["grund"] = inplace_ausschluss(cur["datei"]); res.append(cur)
+            cur = None
+    return res
+
+
 def main(a):
+    if a and a[0] == "inplace":
+        L = log_inplace(a[1] if len(a) > 1 else "/media/oem/scan/rc-park_daten/job_logs/kette-schwabentor-main1206a.log")
+        for r in sorted(L, key=lambda r: -r["s"]):
+            g = _lernen_lesen(r["name"]); print(f"{r['s']:5d} s  {r['name']:34s} {r['datei']}  [{('AUSGESCHLOSSEN: ' + r['grund']) if r['grund'] else 'in-place-faehig'}; gelernt: {'ja' if g.get('pfade') else 'nein'}]")
+        ok = [r for r in L if not r["grund"]]
+        print(f"{len(L)} Stufen {sum(r['s'] for r in L) / 60:.1f} min; in-place-faehig {len(ok)} Stufen {sum(r['s'] for r in ok) / 60:.1f} min; ausgeschlossen {len(L) - len(ok)} Stufen {sum(r['s'] for r in L if r['grund']) / 60:.1f} min")
+        return 0
     if a and a[0] == "zeigen":
-        ab = ablage(); namen = a[1:] or sorted(d for d in (os.listdir(ab) if os.path.isdir(ab) else []) if d != "blobs")
+        ab = ablage(); namen = a[1:] or sorted(d for d in (os.listdir(ab) if os.path.isdir(ab) else []) if d not in SONDER_ORDNER)
         for n in namen:
             for E in _eintraege(n):
                 print(n, E["id"], f"{len(E['eingaben'])} Eingaben, {len(E['ausgaben'])} Ausgaben, {E['gb']} GB, Lauf {E.get('lauf_s')} s:", abweichung(E) or "PASST (Treffer)")
