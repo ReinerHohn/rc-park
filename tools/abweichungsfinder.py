@@ -184,6 +184,8 @@ def kameras_mit_modell(objp, obj, root, n, teil, bounds):
         ka = (u.max() - u.min()) * (v.max() - v.min()); ix = max(0, min(u.max(), W0) - max(u.min(), 0)) * max(0, min(v.max(), H0) - max(v.min(), 0))
         if ka <= 0 or ix / ka < 0.6 or ix / (W0 * H0) < MIN_BILDANTEIL: continue
         c["bildanteil"] = round(ix / (W0 * H0), 3); gut.append(c)
+    if n == 0:
+        return gut, n_alle, len(gut)
     sek = {}
     for c in gut: sek.setdefault(int(c["az"] // 30), []).append(c)
     aus = []; i = 0
@@ -861,7 +863,8 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("objekt"); ap.add_argument("--stl", required=True); ap.add_argument("--name", default="modell"); ap.add_argument("--aus", required=True)
-    ap.add_argument("--kameras", type=int, default=64); ap.add_argument("--breite", type=int, default=BREITE); ap.add_argument("--seg_dir")
+    ap.add_argument("--kameras", type=int, default=64, help="Obergrenze fuer Stichproben; 0 misst alle nach Bildausschnitt geeigneten Kameras")
+    ap.add_argument("--breite", type=int, default=BREITE); ap.add_argument("--seg_dir")
     ap.add_argument("--himmel_dir"); ap.add_argument("--bilder", type=int, default=40); ap.add_argument("--kam_teil", choices=["a", "b"]); ap.add_argument("--root")
     ap.add_argument("--kameras_wie", help="abweichungen.json eines frueheren Laufs (kamera_liste) oder JSON-Liste von Fotonummern: denselben Fotosatz benutzen "
                     "(Vergleich zweier Modelle, Nachmessen des Vorlaufs bei neuem Finder, Nullkontrolle tools/abweichung_rauschen.py)")
@@ -872,7 +875,10 @@ def main(argv=None):
     ap.add_argument("--elemente", help="Objektordner mit elemente.json fuer die Abdeckungskarte (Standard: Ordner der objekt.json; 'aus' = keine)")
     ap.add_argument("--daten", help="Datenordner (fassade/fassaden.json) fuer die Abdeckungskarte; Standard /media/oem/scan/rc-park_daten/<objekt>")
     a = ap.parse_args(argv)
+    if a.kameras < 0:
+        ap.error("--kameras muss mindestens 0 sein")
     t0 = time.time(); REST.clear()
+    version = finder_version()
     from trimesh.ray.ray_pyembree import RayMeshIntersector
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
     konv = {k: v for k, v in (obj.get("seiten_konvention") or {}).items() if k in ("+x", "-x", "+y", "-y")}
@@ -923,8 +929,13 @@ def main(argv=None):
         alle += F; info["t_rahmen"] = rv + vs; infos[cam["nr"]] = info
         if a.fotobilder: foto_ueberlagerung(info, os.path.join(aus, "fotos", cam["nr"] + ".jpg"))
         if i % 8 == 0: print(f"  [{i + 1}/{len(kams)}] {cam['nr'][:30]}: {len(F)} Flecken, kam_px {info['kam_px']}, tol {info['tol_med_px']:.1f} px, {time.time() - t1:.1f} s", flush=True)
-    for inf in infos.values(): inf["t"] = inf["t"] + inf["R"] @ inf.pop("t_rahmen")   # Kamera im Modellrahmen: X_c = R (X + v) + t
     print(f"  {len(infos)} Fotos gemessen, {len(alle)} Flecken, {time.time() - t0:.0f} s", flush=True)
+    if not infos:
+        for nr, grund in gruende.items():
+            print(f"    {nr}: {grund}", flush=True)
+        print("KEIN URTEIL: kein Foto fuer die Abweichungsmessung brauchbar", flush=True)
+        return 2
+    for inf in infos.values(): inf["t"] = inf["t"] + inf["R"] @ inf.pop("t_rahmen")   # Kamera im Modellrahmen: X_c = R (X + v) + t
     bounds_m = mesh.bounds - (rv + vs)                                                       # Modellrahmen
     befunde = buendeln(alle, infos, bounds_m)
     for b in befunde:
@@ -957,7 +968,7 @@ def main(argv=None):
         r_ = dict(REST.get(c["nr"]) or dict(rest_m=None)); r_["kam_hash"] = kam_hash(c["k"])
         if r_.get("rest_m") is None: r_["grund"] = gruende.get(c["nr"], "kein Restwert")
         rest[c["nr"]] = r_
-    out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=finder_version(), stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
+    out = dict(werkzeug="tools/abweichungsfinder.py", finder_version=version, stl_sha1=hashlib.sha1(open(a.stl, "rb").read()).hexdigest()[:16],
                rest_je_foto=rest, rest_kappe_m=KAPPE_M, name=a.name, stl=os.path.abspath(a.stl), objekt=objp, kameras=len(kams), kamera_liste=[c["nr"] for c in kams], fotos_gemessen=len(infos),
                fotos_nicht=gruende, verschieben=vs.tolist(), konstanten=dict(BREITE=a.breite, TOL_M=TOL_M, KAM_FAKTOR=KAM_FAKTOR, MIN_LINIE_M=MIN_LINIE_M, KNICK_GRAD=KNICK_GRAD,
                BUENDEL_M=BUENDEL_M, MIN_FOTOS=MIN_FOTOS, MIN_QUOTE=MIN_QUOTE, MIN_FLECK_M2=MIN_FLECK_M2, UMRISS_BAND_M=UMRISS_BAND_M),
