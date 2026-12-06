@@ -36,6 +36,8 @@ globalen Wahl; Leser: foto_nutzung_bilanz LUECKEN-TOR). Sweep-Referenzen: die al
 (> 90 m) heben --dmax und setzen --nb_rel 1,3. --bedarf_je_zone 0 = alter Weg. Test: tools/test_bedarf_kamerawahl.py.
 29.11.2026 RANG WAND (--rang wand / KANTEN_RANG): Sichtanteil zaehlte Rueckwaende mit; neu Wandabdeckung (Flaechenstichprobe mit Normalen, zugewandt cos > 0,15,
 grober Tiefenpuffer gegen Verdeckung) x px/m, kombinierbar mit --zusatz_anteil. Waechter: tools/test_kantenstufe_rang_wand.py.
+06.12.2026 SCHARFWAHL (Paket A2, bedarf_kamerawahl scharf=True): je Wand und Hoehendrittel die schaerfsten Kameras (<= 6 cm/px) je Blickhoehen-Klasse dazu (nur Nachbarn,
+keine Sweep-Referenzen) - Ost-Traufe hatte 4 von 53 scharfen Kameras. Test: tools/test_bedarf_kamerawahl.py 7.
 Offener Messkoerper: normalen_aussen (Strahlen je Dreieck, Seite mit mehr freier Sicht = aussen, Guard 90 % Flaeche sonst zweiseitig); Waechter test_kantenstufe_normalen.py.
 Verwandt: tools/ausrichtung_zusatz.py (setzt quelle), tools/kameras_zusatz.py (K-Dateien der Zusatzfotos), tools/teile_sichtpruefung.py (eigene Fotowahl je Teil).
 Vorlaeufer: kanten_tiefe_sweep_flaeche.py-Aufrufe von Hand (kam_lot2-Kameras, Kaufhaus).

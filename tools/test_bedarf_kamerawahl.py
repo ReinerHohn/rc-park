@@ -78,5 +78,20 @@ try:
     pruef(KS.alte_refs(alt, sd, 10) == ref_sweep, "5 alte_refs = Ziehung des Sweeps auf der alten Wahl (bitgleich, auch wenn Bedarfskameras im Satz sind)")
 finally:
     shutil.rmtree(d, ignore_errors=True)
+# 7 SCHARFWAHL je Wand/Hoehenband (06.12.2026 Paket A2, Ost-Traufe: 53 scharfe frontale Kameras, kam_wahl hatte 4): Ringkameras (Weitwinkel f 300 -> 8 cm/px,
+#   sehen den ganzen Turm, global gewaehlt) bedienen die +x-Wand formal; 6 Nahaufnahmen (f 1000, 8 m vor +x, Blickhoehe Boden und z 12) loesen die Kanten auf.
+#   ROTE PROBE alter Weg (scharf=False): 0 Nahaufnahmen. Neu: >= 2, aus >= 2 Blickhoehen-Klassen; kaputte Pose (1e5 m, f 1e8) nie; Sweep-Referenzen unveraendert.
+def kamera_f(C, ziel, f):
+    k = kamera(C, ziel); k["f"] = float(f); return k
+K7 = {f"ring7_{s:02d}.jpg": kamera_f((25 * np.cos(np.radians(s * 30)), 25 * np.sin(np.radians(s * 30)), 1.5), (0, 0, 10), 300.0) for s in range(12)}
+NAH = {f"IMG_nah_{i}.jpg": kamera_f((13.0, y, h), (5.0, y, 17.0), 1000.0) for i, (y, h) in enumerate([(-3, 1.5), (0, 1.5), (3, 1.5), (-3, 12.0), (0, 12.0), (3, 12.0)])}
+K7.update(NAH); K7["kaputt.jpg"] = kamera_f((1e5, 0, 50), (5, 0, 17), 1e8)
+alt7 = sorted(f for f in K7 if f.startswith("ring7_"))
+B7a = BK.waehlen(K7, S, alt7, None, None, rest=2.5, scharf=False); B7 = BK.waehlen(K7, S, alt7, None, None, rest=2.5)
+na = sum(f in B7a["neu"] for f in NAH); nn = [f for f in B7["neu"] if f in NAH]; z7 = [z for z in B7["zonen"] if z["zone"] == "wand+x"][0]
+pruef(na == 0, f"7a alter Weg: Nahaufnahmen gewaehlt {na} von 6 (rote Probe erwartet 0 - Wand formal bedient)")
+pruef(len(nn) >= 2 and {n.split("_")[-1] for n in nn} != set() and len({K7[n]["C"][2] for n in nn}) >= 2 and "kaputt.jpg" not in B7["neu"],
+      f"7b Scharfwahl: Nahaufnahmen {len(nn)} von 6 aus Blickhoehen {sorted({K7[n]['C'][2] for n in nn})}, kaputte Pose {'GEWAEHLT' if 'kaputt.jpg' in B7['neu'] else 'nicht'}; Klassen {z7.get('scharf_klassen')}")
+pruef(B7["refs"] == B7a["refs"], f"7c Sweep-Referenzen unveraendert durch die Scharfwahl ({len(B7['refs'])})")
 print("FEHLER:" if fehler else "ok test_bedarf_kamerawahl", *fehler, sep="\n  " if fehler else "")
 sys.exit(1 if fehler else 0)

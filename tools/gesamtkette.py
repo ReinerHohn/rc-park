@@ -1615,6 +1615,13 @@ def main():
                 # als Vektor (dach_bauen.gebaeude_aus_lod2 / bauteile.dach_aus_profil delegieren), LoD2-Grundkoerper wird nicht aufgerufen. rc 3 = Mass fehlt (Fotoauftrag in der
                 # Datei, alter Weg bleibt und ist im Quellen-Waechter rot). Vergleich: RCPARK_TURM_ALT=1. Laser/Wolke nur Veto (rot), formen nicht.
                 erg_["turm_massliste_rc"] = lauf(B, "bauplan_turm_massliste", [PY, "-u", "-I", "tools/turm_vektor.py", "massliste", ZR, "--ebenen", os.path.join(eb_, "ebenen.json")], log, ok=(0, 2, 3))[0]
+                # 06.12.2026 Paket A2: TRAUFBAND IN EINZELKANTEN (tools/traufband_kanten.py, alle registrierten Kameras je Wand, Konsens + Triangulation) -> audit/traufband_kanten.json;
+                # bauteile.umgang_aus_json liest daraus Schwellen- und Raehmhoehe je Wand (statt ANNAHME 0,25; ohne Fotokante in der oberen Zonenhaelfte kein Raehm).
+                if erg_["turm_massliste_rc"] in (0, 2) and os.path.exists(os.path.join(Z, "audit", "turm_massliste.json")) and os.path.exists(os.path.join(KD, "kam.json")):
+                    erg_["traufband_kanten_rc"] = lauf(B, "bauplan_traufband_kanten", [PY, "-u", "-W", "ignore", "-I", "tools/traufband_kanten.py", ZR, "--kam", os.path.join(KD, "kam.json")], log, ok=(0,))[0]
+                    # Stirnhoehe/Untersicht der Massliste aus DIESEN Kanten (turm_vektor.stirn_aus_kanten) - Massliste neu, sonst gaelte die Stirn des Vorlaufs
+                    if erg_["traufband_kanten_rc"] == 0:
+                        erg_["turm_massliste_rc"] = lauf(B, "bauplan_turm_massliste_stirn", [PY, "-u", "-I", "tools/turm_vektor.py", "massliste", ZR, "--ebenen", os.path.join(eb_, "ebenen.json")], log, ok=(0, 2, 3))[0]
                 # 28.11.2026 (Nutzer "Das Dach soll so aussehen wie in echt"): DACH ALS WANDBILD je Dachseite (tools/dach_wandbild.py: Abwicklung ueber das gemessene
                 # Profil, Median vieler Fotos, Tiefe je Zelle per Sweep -> audit/dach_wandbild/dach_wandbild.json = Bauplan Relief/Ziegelreihen). Nur Messung, baut noch nichts.
                 erg_["dach_wandbild_rc"] = lauf(B, "bauplan_dach_wandbild", [PY, "-u", "-W", "ignore", "-I", "tools/dach_wandbild.py", ZR], log, ok=(0, 3))[0] if fl_rc_ in (0, 4) else 3
