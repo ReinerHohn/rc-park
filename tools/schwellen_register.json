@@ -1,6 +1,12 @@
 {
  "stand": "2026-11-29",
  "eintraege": {
+  "tools/platz_pruefen.py:HART_GB": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "Nutzervorgabe 06.12.2026: mindestens 3 GB frei, Root ab 5 GB freiraeumen.",
+   "wirkung": "Start eines Rechenjobs bei Platzmangel sperren"
+  },
   "tools/laufzeit_bericht.py:LEER_KERNE": {
    "klasse": "B",
    "wert": 2.0,
