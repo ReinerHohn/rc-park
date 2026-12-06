@@ -53,6 +53,7 @@ MIN_OFFEN = 0.2        # Pfostenband nur verwendbar, wenn >= 20 % zwischen den a
 OFFEN_REL = 0.85       # offene Zeilen: Himmelsanteil >= 85 % des offensten Werts dieses Fotos (darunter Dachfirst/Glocke zwischen den Pfosten)
 BREITE_REL = 0.15      # ... und Silhouetten-Halbbreite auf 15 % wie der Median der offenen Zeilen (Dachflaeche/Krempe sind breiter)
 MIN_ZEILEN = 3         # offene Zone mind. 3 Zeilen (0,15 m bei 5 cm Schritt), sonst Foto fuer die Pfosten nicht verwendbar
+FLACH_ZUSATZ = 5      # mind. 5 flache Fotos (>= MIN_FOTOS 3 + 2 Reserve fuer Mehrheit/MAD) fuer die Knaufhoehe, sofern vorhanden (06.12.2026 AF-SPITZE)
 ZEILE_LO_ANTEIL = 0.3  # Zeilen-Normierung: Nenner mind. 30 % des Foto-Kontrasts (reine Himmelszeile bleibt hell, Rauschen wird nicht zu 'dunkel')
 
 
@@ -366,8 +367,15 @@ def main(argv=None):
         else:
             sm = M_.shape[1] / float(W0); ha = himmel_anteil(M_, lambda X: (FO.projektion(X, c)[0] * sm,), A, q, z_rand, (-xr_[1], -xr_[0], xr_[0], xr_[1]))
             if ha < MIN_HIMMEL: grund("nicht frei vor Himmel"); continue
-        kand.append((ppm0, az, nr, c, pf, ha))
-    kand = fotos_streuen(kand)
+        el0 = math.degrees(math.atan2(float(z_fuss + 3.0 - C[2]), float(np.hypot(C[0] - A[0], C[1] - A[1]))))
+        kand.append((ppm0, az, nr, c, pf, ha, el0))
+    alle_k = kand; kand = fotos_streuen(kand)
+    # 06.12.2026 (AF-SPITZE): FLACHE Blicke (Hoehenwinkel <= drehprofil_punkte.KNAUF_EL_MAX) zusaetzlich - die Sektorauswahl nimmt die meisten px/m, das sind am
+    # Schwabentor die steilen Nahfotos (37-55 Grad); Knaufhoehe ist nur flach messbar (1548xx, e 13-14 Grad, fielen heraus -> Knauf blieb Kugel)
+    from drehprofil_punkte import KNAUF_EL_MAX
+    gew = {k[2] for k in kand}; flach = sorted((k for k in alle_k if k[6] <= KNAUF_EL_MAX and k[2] not in gew), key=lambda k: -k[0])[:FLACH_ZUSATZ]
+    if sum(1 for k in kand if k[6] <= KNAUF_EL_MAX) < FLACH_ZUSATZ: kand = kand + flach[:FLACH_ZUSATZ - sum(1 for k in kand if k[6] <= KNAUF_EL_MAX)]
+    kand = [k[:6] for k in kand]
     print(f"Fotoauswahl: {len(kand)} Fotos aus Sektoren {sorted({int((k[1] % 360) // SEKTOR_GRAD) for k in kand})}; verworfen {gruende}")
     zs = np.round(np.arange(z_fuss, z_top, 0.05), 2); fotos = []
     for ppm0, az, nr, c, pf, ha in kand:
