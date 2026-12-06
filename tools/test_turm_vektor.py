@@ -9,6 +9,8 @@
   H Paket A 06.12.2026 (Abweichungsfinder Flecken 1/6 Ost, ABW69 "dicker Traufkasten"): Umgang-Zeilenkante z1 0,93 m unter der Traufunterkante (Schwabentor 36,91 gegen
     37,75) -> KEIN schraeger Keil Wandkopf->Stirn mehr: Wandkopf = Untersicht (Traufecken - Stirn), umgang_oben traegt sie fuer bauteile.umgang_aus_json, Traufkasten an der
     halben Ausladung hoechstens Stirn + 1 cm dick (ROT-Probe alter Weg: Keil ~0,5 m). Luecke <= Stirn -> Wandkopf bleibt z1 (kein Eingriff).
+  I Paket A2 06.12.2026: Stirnhoehe aus tools/traufband_kanten.py (Traufecke minus tiefste belegte Unterkante vor der Wand, Median >= 3 Waende), Untersicht = Median
+    der Unterkanten (ROT-Probe ohne Datei: ANNAHME Druckmass 0,07); < 3 Waende -> ANNAHME bleibt.
 rc 0 = alle bestanden."""
 import os, sys, json, tempfile
 import numpy as np
@@ -88,6 +90,19 @@ def main():
         oj = anlegen(d); json.dump(dict(gefunden=True, z1_foto=30.9, fotos_gut=10, waende=[]), open(os.path.join(d, "audit", "umgang_auto.json"), "w"))
         T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
         pruef(abs(T["wandkopf"]["z"] - 30.9) < 1e-9 and not T.get("umgang_oben"), f"H Luecke 0,03 m <= Stirn: Wandkopf = Umgang z1 {T['wandkopf']['z']}, kein umgang_oben")
+    with tempfile.TemporaryDirectory() as d:            # I Paket A2: Stirn aus traufband_kanten (Traufecken 31,0; Stirn-Unterkante 30,75 an 3 Waenden, eine verrauscht 30,5)
+        oj = anlegen(d); T0 = TV.massliste(oj, os.path.join(d, "ebenen.json"))
+        kn = lambda z, w, v=-1, n=30: dict(z=z, w=w, vorzeichen=v, n_kam=n, belegt=True, sz=0.01)
+        wd = [dict(seite="-y", o=[-5.0, 0.0], d=[1.0, 0.0], L=10.0, kameras=40, kanten=[kn(30.9, 0.8), kn(30.75, 0.95), kn(30.3, 0.1)]),
+              dict(seite="+x", o=[5.0, 0.0], d=[0.0, 1.0], L=12.0, kameras=40, kanten=[kn(30.75, 1.0), kn(30.95, 1.2, v=1)]),
+              dict(seite="+y", o=[5.0, 12.0], d=[-1.0, 0.0], L=10.0, kameras=12, kanten=[kn(30.5, 1.1, n=12)]),
+              dict(seite="-x", o=[-5.0, 12.0], d=[0.0, -1.0], L=12.0, kameras=40, kanten=[kn(30.75, 0.9), kn(30.6, 0.2)])]
+        json.dump(dict(waende=wd), open(os.path.join(d, "audit", "traufband_kanten.json"), "w")); T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
+        pruef(abs(T0["stirn_m"]["wert"] - TV._druck_min()) < 1e-3 and "ANNAHME" in T0["stirn_m"]["quelle"], f"I ROT-Probe ohne traufband_kanten: Stirn {T0['stirn_m']['wert']} ANNAHME")
+        pruef(abs(T["stirn_m"]["wert"] - 0.25) < 1e-6 and abs(T["wandkopf"]["z"] - 30.75) < 1e-6 and abs(T["umgang_oben"]["z"] - 30.75) < 1e-6 and GQ.gueltig(T["stirn_m"]["gestalt_quelle"])[0],
+              f"I Stirn aus Fotokanten {T['stirn_m']['wert']} (Soll 0,25 = Median 4 Waende), Wandkopf/Untersicht {T['wandkopf']['z']} (Soll 30,75), Quelle {T['stirn_m']['quelle'][:90]}")
+        json.dump(dict(waende=wd[:2]), open(os.path.join(d, "audit", "traufband_kanten.json"), "w")); T2 = TV.massliste(oj, os.path.join(d, "ebenen.json"))
+        pruef(abs(T2["stirn_m"]["wert"] - TV._druck_min()) < 1e-3 and "< 3" in T2["stirn_m"]["quelle"], f"I nur 2 Waende -> ANNAHME bleibt ({T2['stirn_m']['quelle'][:120]})")
     with tempfile.TemporaryDirectory() as d:
         oj = anlegen(d, punkte_f03=50); T = TV.massliste(oj, os.path.join(d, "ebenen.json"))
         pruef(not T["gueltig"] and any("f03" in f for f in T["fotoauftrag"]), f"B ROT-Probe: Wand f03 nicht belastbar -> ungueltig + Fotoauftrag ({T['grund']})")

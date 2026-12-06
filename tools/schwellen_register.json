@@ -3588,43 +3588,103 @@
    "klasse": "B",
    "wert": 3.0,
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): 3 robuste Sigma (MAD x 1,4826) der eigenen Kamerakarte = Rauschen der Wandflaeche; Ost-Kanten 36,01/36,29/37,71/38,35 haben 35-44 Kameras ueber der Schwelle, Rauschspitzen einzelner Kameras fallen beim Konsens (>= MIN_KAM) heraus",
-   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
   },
   "tools/traufband_kanten.py:T_STREU_MIN": {
    "klasse": "B",
    "wert": 0.25,
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Tiefe w ist nur trennbar, wenn die Blickhoehen tan(e) streuen: 1 m Tiefe verschiebt die Kante um Streuung x 1 m; unter 0,25 waere 1 m Tiefe < 0,25 m Hoehe (= 5 Rasterzellen) - Ost streut t -0,03..1,22 (Strasse/Schlossberg)",
-   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
   },
   "tools/traufband_kanten.py:MPP_MAX": {
    "klasse": "B",
    "wert": 0.06,
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kante muss im Foto aufgeloest sein: Traufbauteile >= 0,07 m (H0-Druckmass 0,8 mm x 87) -> 1 px <= 6 cm",
-   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
   },
   "tools/traufband_kanten.py:COS_MIN": {
    "klasse": "B",
    "wert": 0.25,
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kamera sieht die Wand von vorn (<= 75 Grad zur Normalen); streifende Blicke projizieren Tiefe als Hoehe",
-   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
   },
   "tools/traufband_kanten.py:RAND": {
    "klasse": "B",
    "wert": 0.15,
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Wandmittelteil 15..85 %: Eckquader/Eckpfosten/Gratsparren stoeren die waagrechte Linie (Ost: Eckpfosten 0,3 m bei 13 m Wand)",
-   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
   },
   "tools/traufband_kanten.py:SUCH_Z": {
    "klasse": "B",
    "wert": 0.2,
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Spitzenauswahl um die vorhergesagte Hoehe +- 0,2 m; naechste Spitze gewinnt; kleinster gemessener Kantenabstand Ost 0,12 m (38,23/38,35) bleibt getrennt durch Vorzeichen",
-   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
   },
   "tools/traufband_kanten.py:TOL_Z": {
    "klasse": "B",
    "wert": 0.05,
    "beleg": "Paket A 06.12.2026, Schwabentor Ost (53 Kameras, auto12051636): Kamera stimmt fuer (w, z), wenn ihre Spitze in +- 5 cm liegt = 2 Rasterzellen (0,025 m); Bootstrap-Streuung der Ost-Kanten 0,01-0,05 m",
-   "wirkung": "nur Messung/Vergleich (traufband_kanten baut nichts)"
+   "wirkung": "Messung; seit 06.12.2026 (Paket A2) liest bauteile.umgang_riegel_aus_kanten die belegten Kanten fuer Schwellen-/Raehmhoehe des Umgangs (Gestalt aus Fotokanten)"
+  },
+  "tools/bauteile.py:UMGANG_KANTE_DZ": {
+   "klasse": "B",
+   "wert": 0.07,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Riegel/Raehm erst ab Druckmindestmass MINMM 0,8 mm x 87 = 0,07 m; Kante naeher an z0/z1 ist die Zonenkante selbst (Ost Umgang-Unterkante 36,01 bei z0 36,00)",
+   "wirkung": "Gestalt: Schwellen-/Raehmhoehe des Umgangs aus Fotokanten (bauteile.umgang_aus_json)"
+  },
+  "tools/bauteile.py:UMGANG_KANTE_W": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Vorderkante der Schwelle Ost (35 Kameras) trianguliert 0,17 m hinter der Riegelfront vor=+0,08 (w -0,09); 0,25 + 2 sw = Tiefe des Riegelquerschnitts (0,38 ANNAHME) ohne die Rueckwand-/Innenkanten w -0,34..-0,9 (+x 36,97 w -0,34 faellt heraus, Ost/Sued/Nord: keine Kante in der oberen Zonenhaelfte -> kein Raehm)",
+   "wirkung": "Gestalt: welche Fotokante als Schwellen-/Raehmkante zaehlt"
+  },
+  "tools/bedarf_kamerawahl.py:MPP_SCHARF": {
+   "klasse": "B",
+   "wert": 0.06,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: wie traufband_kanten.MPP_MAX - Kante muss aufgeloest sein (1 px <= 6 cm, H0-Druckmass 0,07 m); Ost-Traufe 53 Kameras darunter, kam_wahl hatte 4",
+   "wirkung": "Kamerawahl der Kantenstufe (Scharfwahl je Wand), keine Gestalt"
+  },
+  "tools/bedarf_kamerawahl.py:T_STREU": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: wie traufband_kanten.T_STREU_MIN - Tiefe einer Kante erst aus Blickhoehen-Streuung >= 0,25 trennbar; je Klasse JE_ZONE Kameras",
+   "wirkung": "Kamerawahl der Kantenstufe (Zahl der Scharfkameras je Wand folgt aus den Blickhoehen-Klassen)"
+  },
+  "tools/bedarf_kamerawahl.py:SICHT_SCHARF": {
+   "klasse": "B",
+   "wert": 0.05,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Ost-Nahaufnahmen der Traufe sehen 0,023-0,12 der ganzen Wand (unter MIN_SICHT 0,2, darum nie gewaehlt) = ein Drittel davon je Hoehenband; >= 5 % der Bandproben (5 von ~100) = Kamera sieht das Band",
+   "wirkung": "Kamerawahl der Kantenstufe, keine Gestalt"
+  },
+  "tools/bedarf_kamerawahl.py:BAENDER": {
+   "klasse": "C",
+   "wert": 3,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: ANNAHME Teilung Sockel/Mitte/Traufe - Nahaufnahmen eines Bands konkurrieren nicht mit Ganzwandblicken; Messung traufband_kanten mit kam_wahl alt/neu: Ost Referenzkanten 2/5 -> 5/5, sz 0,41 -> 0,03 m",
+   "wirkung": "Kamerawahl der Kantenstufe, keine Gestalt"
+  },
+  "tools/bauteile.py:UMGANG_RIEGEL_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: 2 x ANNAHME-Querschnitt 0,25; Sued -x 36,87 (Bruestungs-/Innenkante, w +0,28) und Nord +x 36,97 waeren sonst 0,8 m hohe Raehme geworden; Ost/Sued/Nord/West zeigen in z1-0,5..z1 keine Riegelkante",
+   "wirkung": "Gestalt: Suchband fuer Schwellen-/Raehmkante (bauteile.umgang_riegel_aus_kanten)"
+  },
+  "tools/turm_vektor.py:STIRN_W_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Stirn-Unterkanten Ost 37,71 w 0,97 / Sued 37,66 w 0,92 / Nord 37,67 w 1,51 (traufband_kanten, 26-37 Kameras); Umgang-/Wandkanten liegen bei w <= 0,4",
+   "wirkung": "Gestalt: Stirnhoehe/Untersicht (turm_vektor.stirn_aus_kanten)"
+  },
+  "tools/turm_vektor.py:STIRN_MAX": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "Paket A2 06.12.2026 Schwabentor: Suchband unter der Traufecke; gemessen Stirn 0,25-0,27 (3 Waende), verrauschte West-Wand 0,54 (12 Kameras, sz 0,06) liegt noch darin und faellt erst im Median heraus",
+   "wirkung": "Gestalt: Stirnhoehe (turm_vektor.stirn_aus_kanten)"
+  },
+  "tools/turm_vektor.py:STIRN_MIN_WAENDE": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "CLAUDE.md KERNMETHODE: Formfamilie aus >= 3 Fotos/Blickrichtungen; Median ueber >= 3 Waende ueberstimmt eine verrauschte Wand",
+   "wirkung": "Gestalt: Stirnhoehe nur gemessen, sonst ANNAHME Druckmass"
   }
  },
  "weitere": [

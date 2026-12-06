@@ -13,7 +13,7 @@ Methode (OBERSTE REGEL: Gestalt nur aus Fotokanten; Modell/Wolke nur Vergleich):
   4. Vergleich mit dem Modell (optional --stl): waagrechte Kanten des STL-Querschnitts derselben Wand (Aussenlage je Hoehe) -> naechste Modellkante je Fotokante.
 Ergebnis: audit/traufband_kanten.json {waende: [{seite, kameras, kanten: [{z, w, sz, sw, n_kam, kameras, vorzeichen, belegt, ...}], modell_kanten, vergleich}]}.
 Unter MIN_KAM Kameras oder ohne Tiefenbeleg: Kante 'unbelegt' + Fotoauftrag (Standpunkt/Hoehe), nie geschaetzt.
-Verwandt: tools/umgang_aus_fotos.py (Zone auf EINER Ebene je Foto), tools/kantenstufe.py (Punkt-Sweep, Wahl 88 Kameras), tools/hoehen_angleich.py (Linien gegen
+Verwandt: bauteile.umgang_riegel_aus_kanten + turm_vektor.stirn_aus_kanten (LESEN diese Datei: Schwelle/Raehm, Stirn/Untersicht; Kette Stufe bauplan_traufband_kanten), tools/umgang_aus_fotos.py (Zone auf EINER Ebene je Foto), tools/kantenstufe.py (Punkt-Sweep, Wahl 88 Kameras), tools/hoehen_angleich.py (Linien gegen
 Kantenpunkte), tools/turm_vektor.py (Traufkasten), tools/abweichungsfinder.py (Flecken).
 """
 import sys, os, json, argparse, time

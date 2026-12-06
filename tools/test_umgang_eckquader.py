@@ -63,6 +63,22 @@ with tempfile.TemporaryDirectory() as T:
     if probe2(3.5, 1.0, 36.62): fehler.append("umgang_oben: Wand hinter den Pfosten bei z 36,62 (Laufgang endet an der Zeilenkante statt unter der Traufe)")
     if not probe2(3.98, 3.85, 36.62) or not b2 or abs(b2[0].get("umgang_z1", 0) - 36.93) > 1e-6: fehler.append(f"umgang_oben: Pfosten/Beleg z1 falsch ({b2[0].get('umgang_z1') if b2 else None})")
     if abs(b1[0].get("umgang_z1", 0) - 36.6) > 1e-6: fehler.append("ohne turm_massliste z1 veraendert")
+    # (2c) Paket A2 06.12.2026: Schwelle/Raehm aus den triangulierten Fotokanten (audit/traufband_kanten.json, tools/traufband_kanten.py) statt ANNAHME 0,25.
+    #      Wand -x: Schwelle-Kante 35,30, KEINE Kante in der oberen Zonenhaelfte -> kein Raehm (Laufgang offen bis z1); Wand +x: Raehm-Kante 36,30 -> Raehm 36,30..36,6;
+    #      Kante 0,6 m hinter der Riegelfront (w -0,52) zaehlt nicht. ROTE PROBE alter Weg: Raehm 36,35..36,6 auf jeder Wand, Schwelle bis 35,25.
+    A3 = os.path.join(T, "obj3", "audit"); os.makedirs(A3); f3 = os.path.join(A3, "umgang_auto.json")
+    json.dump(dict(gefunden=True, z0=35.0, z1=36.6, pfosten_je_seite=4, ecken=E, fotos_gut=3, waende=[]), open(f3, "w"))
+    kn = lambda z, w, n=12: dict(z=z, w=w, sz=0.01, sw=0.02, n_kam=n, belegt=True)
+    json.dump(dict(waende=[dict(seite="-x", kameras=20, kanten=[kn(36.42, -0.52, 20), kn(35.30, 0.0), kn(35.01, 0.05)]),
+                           dict(seite="+x", kameras=20, kanten=[kn(36.30, 0.05), kn(35.30, 0.0)]), dict(seite="+y", kameras=2, kanten=[kn(36.30, 0.05)])]),
+              open(os.path.join(A3, "traufband_kanten.json"), "w"))
+    k3, b3 = B.umgang_aus_json(turm, f3)
+    probe3 = lambda x, y, z: (k3 ^ M.cube((0.04, 0.04, 0.04)).translate((x - 0.02, y - 0.02, z - 0.02))).volume() > 1e-6
+    if probe3(-3.95, 1.0, 36.5): fehler.append("(2c) rote Probe: Raehm auf -x ohne Fotokante (ANNAHME-Riegel statt offen bis z1)")
+    if not probe3(-3.95, 1.0, 35.28): fehler.append("(2c) Schwelle -x endet nicht an der Fotokante 35,30")
+    if not probe3(3.95, 1.0, 36.45) or probe3(3.95, 1.0, 36.2): fehler.append("(2c) Raehm +x nicht an der Fotokante 36,30")
+    if not probe3(1.0, 3.95, 36.5) or not any("+y" in a_ and "ANNAHME" in a_ for a_ in [b3[0].get("hinweis", "")]): fehler.append("(2c) Wand +y mit < 3 Kameras: ANNAHME-Raehm fehlt / nicht als ANNAHME belegt")
+    if not probe3(3.98, 3.85, 36.5): fehler.append("(2c) Eckpfosten ohne Raehm reicht nicht bis z1")
 
 # --- (3) Eckquader: Wand 5 m breit, Putz 0, Steine (Bosse 0,05) am Anfang verzahnt 0,6 / 1,2 m breit in 0,5-m-Lagen ueber z 20..30; Wandmitte Putz
 px = 0.05; h = int(16 / px); w = int(5 / px); rel = np.zeros((h, w), np.float32); z0 = 16.0

@@ -88,7 +88,7 @@ FAMILIEN = {
     "umgang": dict(stufen=["bauplan_umgang"], zonen=["umgang"]),
     "eckquader": dict(stufen=["bauplan_ortsteine"], zonen=["ortsteine"]),
     "linien": dict(stufen=["bauplan_linien"], zonen=["linien_"]),
-    "turmkoerper": dict(stufen=["bauplan_wandlage", "bauplan_dach_punkte", "bauplan_turm_massliste"], zonen=["dachflaeche", "traufe", "traufkasten", "wand_", "linien_"]),   # 30.11.: Turmkoerper V3-Rezept (tools/turm_vektor.py)
+    "turmkoerper": dict(stufen=["bauplan_wandlage", "bauplan_dach_punkte", "bauplan_turm_massliste", "bauplan_traufband_kanten", "bauplan_turm_massliste_stirn"], zonen=["dachflaeche", "traufe", "traufkasten", "wand_", "linien_"]),   # 30.11.: Turmkoerper V3-Rezept (tools/turm_vektor.py)
 }
 
 
