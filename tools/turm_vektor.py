@@ -21,7 +21,9 @@ Turm/Baukoerper mit n ebenen Aussenwaenden und Zelt-/Walmdach:
     dach_bauen.gebaeude_aus_lod2 -> grundkoerper(): Wandprisma aus den Foto-Ecken bis zur Wandoberkante (LoD2-Weg wird nicht aufgerufen);
     bauteile.dach_aus_profil -> dach_teile(): Traufkasten (Huelle Traufecken / Stirn / Wandkopf) + Zeltdach-Ringe; Laterne/Spitze baut dach_aus_profil darauf wie bisher.
     Schalter nur fuer Vergleich: RCPARK_TURM_ALT=1 (alter LoD2-Grundkoerper + alte Dachwege).
-Verwandt: tools/dach_punkte.py, tools/wandlage_fotokanten.py, tools/umgang_aus_fotos.py, bauteile.zeltdach_aus_punkten (Vorlaeufer Dach), dach_bauen.gebaeude_aus_lod2 (Vorlaeufer Wand).
+Dachfuss-Knick (06.12.2026 Paket A3): dachfuss_aus_kanten - Knickring zwischen Traufring und Ring 1 nur, wenn >= 3 Waende ihn in traufband_kanten belegen UND die
+  Gratsilhouetten (dach_punkte.profil.faecher) zustimmen; Ergebnis/Grund in turm_massliste 'dachfuss'.
+Verwandt: tools/dach_punkte.py, tools/wandlage_fotokanten.py, tools/traufband_kanten.py, tools/umgang_aus_fotos.py, bauteile.zeltdach_aus_punkten (Vorlaeufer Dach), dach_bauen.gebaeude_aus_lod2 (Vorlaeufer Wand).
 Test: tools/test_turm_vektor.py. Spec: modelle/SPEC_GESTALT_AUS_FOTOKANTEN.md (Invarianten 1, 2).
 rc massliste: 0 gueltig, 3 nicht gueltig (Fotoauftrag in der Datei), 2 Eingabe fehlt.
 """
@@ -91,6 +93,68 @@ def stirn_aus_kanten(tbk, traufecken, druck_min):
     if len(je) < STIRN_MIN_WAENDE: return dict(wert=None, je_wand=je, quelle=f"nur {len(je)} Waende mit Stirn-Unterkante (< {STIRN_MIN_WAENDE})")
     return dict(wert=round(float(np.median([v["stirn"] for v in je.values()])), 3), je_wand=je,
                 quelle=f"traufband_kanten: Traufecke minus Stirn-Unterkante, Median ueber {len(je)} Waende (" + ", ".join(f"{s_} {v['stirn']:.2f}" for s_, v in sorted(je.items())) + ")")
+
+
+def _ring_an_wand(R, m, n):
+    """(w, z) des Ringpolygons R an der Normalen n durch die Wandmitte m: aeusserster Schnitt (w = Abstand vor der Wandebene, + aussen). None ohne Schnitt."""
+    R = np.asarray(R, float); best = None
+    for i in range(len(R)):
+        a, b = R[i, :2], R[(i + 1) % len(R), :2]
+        try: lam, mu = np.linalg.solve(np.stack([b - a, -np.asarray(n, float)], 1), np.asarray(m, float) - a)
+        except np.linalg.LinAlgError: continue
+        if -1e-9 <= lam <= 1 + 1e-9 and (best is None or mu > best[0]): best = (float(mu), float(R[i, 2] + lam * (R[(i + 1) % len(R), 2] - R[i, 2])))
+    return best
+
+
+def dachfuss_aus_kanten(tbk, ringe, druck_min, faecher=None, min_waende=None):
+    """06.12.2026 Paket A3: DACHFUSS-KNICK (Aufschiebling zwischen Traufring und naechstem Ring) aus den TRIANGULIERTEN Dachkanten je Wand (tools/traufband_kanten.py).
+    Je Wand: Traufring E = (w_e, z_e) und Ring 1 U = (w_u, z_u) an der Wandmitte. Kandidat = belegte Kante mit z_e + druck_min < z < z_u - druck_min, deren
+    Tiefenbereich (w_bereich bei mehrdeutiger Tiefe, sonst w +- 2 sw) die Dachflaeche zwischen U und E trifft; meiste Kameras. Abstand zur Dachgeraden E-U ueber den
+    GANZEN Tiefenbereich (+- 2 sz): liegt 0 darin, kann die Kante auf der geraden Dachflaeche liegen (Schneefang, Ziegelreihe) -> kein Knickbeleg dieser Wand.
+    Knick nur, wenn >= min_waende (STIRN_MIN_WAENDE) Waende ihn mit demselben Vorzeichen um >= druck_min belegen UND die Gratprofil-Faecher (dach_punkte, Silhouetten
+    aller Fotos) am Knick-s naeher am Knick als an der Geraden liegen (zweite, unabhaengige Fotoquelle). Knick (s, z) = Median der Waende.
+    -> dict(knick [s, z] | None, je_wand, grund)"""
+    mw = min_waende or STIRN_MIN_WAENDE
+    if not tbk or not ringe or len(ringe) < 2: return dict(knick=None, je_wand={}, grund="keine traufband_kanten / weniger als 2 Dachringe")
+    R0, R1 = np.asarray(ringe[0], float), np.asarray(ringe[1], float); A = R0[:, :2].mean(0); s1 = float(np.linalg.norm(R1[:, :2] - A, axis=1).mean() / np.linalg.norm(R0[:, :2] - A, axis=1).mean())
+    je = {}; belege = []
+    for w in tbk.get("waende") or []:
+        if not w.get("o") or not w.get("d"): continue
+        dw = np.asarray(w["d"], float); m = np.asarray(w["o"], float) + dw * float(w.get("L") or 0) / 2
+        n = np.asarray(w["n"], float) if w.get("n") else np.array([dw[1], -dw[0]])
+        if (m - A) @ n < 0: n = -n                                                     # Aussennormale
+        E, U = _ring_an_wand(R0, m, n), _ring_an_wand(R1, m, n)
+        if not E or not U or E[0] - U[0] < 0.1: continue
+        (we, ze), (wu, zu) = E, U; wA = float((A - m) @ n); hang = (zu - ze) / (we - wu); gerade = lambda w_: ze + (we - w_) * hang
+        c = []
+        for k in w.get("kanten") or []:
+            if not k.get("belegt") or "z" not in k or not (ze + druck_min < float(k["z"]) < zu - druck_min): continue
+            wb = k.get("w_bereich") if k.get("tiefe_mehrdeutig") and k.get("w_bereich") else [float(k["w"]) - 2 * float(k.get("sw") or 0), float(k["w"]) + 2 * float(k.get("sw") or 0)]
+            lo, hi = max(min(wb), wu), min(max(wb), we)
+            if lo > hi: continue
+            sz2 = 2 * float(k.get("sz_boot") or k.get("sz") or 0)
+            dz = [float(k["z"]) - gerade(lo), float(k["z"]) - gerade(hi)]; dlo, dhi = min(dz) - sz2, max(dz) + sz2
+            c.append((int(k.get("n_kam") or 0), k, dlo, dhi, lo, hi))
+        if not c: je[w.get("seite")] = dict(beleg=False, grund="keine belegte Kante zwischen Traufring und Ring 1"); continue
+        n_, k, dlo, dhi, lo, hi = max(c, key=lambda q: q[0])
+        sig = 0 if dlo <= 0 <= dhi or min(abs(dlo), abs(dhi)) < druck_min else (1 if dlo > 0 else -1)
+        wk = float(np.clip(float(k["w"]), lo, hi)); sk = (wk - wA) / (we - wA)
+        je[w.get("seite")] = dict(beleg=bool(sig), z=float(k["z"]), w=round(wk, 3), s=round(float(sk), 3), n_kam=n_, dz_bereich=[round(dlo, 3), round(dhi, 3)], w_bereich=[round(lo, 3), round(hi, 3)],
+                                  grund=None if sig else f"Kante z {float(k['z']):.2f} ({n_} Kameras) kann auf der geraden Dachflaeche liegen (Abstand zur Geraden {dlo:+.2f}..{dhi:+.2f} m ueber Tiefe {lo:+.2f}..{hi:+.2f})")
+        if sig: belege.append((sig, float(sk), float(k["z"]), w.get("seite")))
+    out = dict(knick=None, je_wand=je)
+    for sg in (-1, 1):
+        b = [q for q in belege if q[0] == sg]
+        if len(b) < mw: continue
+        sk, zk = float(np.median([q[1] for q in b])), float(np.median([q[2] for q in b]))
+        if not (s1 + 0.02 < sk < 0.98): out["grund"] = f"Knick-s {sk:.3f} ausserhalb Traufring..Ring 1"; return out
+        if faecher:
+            F = np.asarray(faecher, float); fz = float(np.interp(sk, F[:, 0], F[:, 1])); zg = float(R0[:, 2].mean() + (1 - sk) / (1 - s1) * (R1[:, 2].mean() - R0[:, 2].mean()))
+            if abs(fz - zk) >= abs(fz - zg):
+                out["grund"] = f"Gratprofil (Silhouetten) am s {sk:.3f}: z {fz:.2f} liegt naeher an der Geraden {zg:.2f} als am Knick {zk:.2f} - Fotoquellen uneinig, kein Knick"; return out
+        out["knick"] = [round(sk, 3), round(zk, 3)]; out["grund"] = f"Knick aus {len(b)} Waenden ({', '.join(q[3] for q in b)})"; return out
+    out["grund"] = f"nur {max(sum(1 for q in belege if q[0] == -1), sum(1 for q in belege if q[0] == 1))} Waende belegen einen Knick (< {mw}); " + "; ".join(f"{s_}: {v.get('grund') or 'Knick'}" for s_, v in je.items())
+    return out
 
 
 def massliste(objekt_json, ebenen_json):
@@ -171,6 +235,13 @@ def massliste(objekt_json, ebenen_json):
         if la.get("rot"):
             out["veto"].append(dict(element="Zeltdach (Traufecken/Ringe)", art="hoehe", quelle="DOM1 (Laser)", wert_m=la.get("median_m"), grenze_m=la.get("tol_m"),
                                     text="Punktedach ueber dem Laser (Median %s m, MAD %s) - rot, Ursache klaeren (offener Rahmen-/Massstabsbefund R2); formt nicht um" % (la.get("median_m"), la.get("mad_m"))))
+        # 06.12.2026 Paket A3: Dachfuss-Knick aus den triangulierten Dachkanten je Wand (nur mit zweitem Beleg der Gratsilhouetten), sonst Gerade wie bisher
+        FK = dachfuss_aus_kanten(_lade(os.path.join(A, "traufband_kanten.json")), PF["ringe"], _druck_min(), faecher=(PF.get("profil") or {}).get("faecher"))
+        out["dachfuss"] = FK
+        if FK.get("knick"):
+            sk, zk = FK["knick"]; R0 = np.asarray(PF["ringe"][0], float); A0 = R0[:, :2].mean(0)
+            out["dach"]["ringe"] = [PF["ringe"][0], [[round(float(A0[0] + sk * (p[0] - A0[0])), 3), round(float(A0[1] + sk * (p[1] - A0[1])), 3), zk] for p in R0]] + list(PF["ringe"][1:])
+            if out["dach"].get("profil"): out["dach"]["profil"] = [out["dach"]["profil"][0], [sk, zk]] + list(out["dach"]["profil"][1:])
         zt = min(float(e["P"][2]) for e in ec)
         z1 = UG.get("z1_foto") if UG.get("gefunden") else None
         SK = stirn_aus_kanten(_lade(os.path.join(A, "traufband_kanten.json")), [e["P"] for e in ec], _druck_min())      # 06.12.2026 Paket A2: Stirn aus Fotokanten
@@ -197,6 +268,13 @@ def massliste(objekt_json, ebenen_json):
         else:
             out["stirn_m"] = dict(wert=round(_druck_min(), 3), quelle="ANNAHME: Stirnhoehe nicht aus Kanten aufgeloest -> Druckmindestmass MINMM x SCALE (wie traufe_aus_fotos)"
                                   + (f" ({SK['quelle']})" if SK else " (audit/traufband_kanten.json fehlt)"))
+        # 06.12.2026 Paket A3: Laufgang-Rueckwand (Tiefe) und -Decke aus der triangulierten Rueckwand-Kante (bauteile.umgang_ruecksprung_aus_kanten, dieselbe Auswahl
+        # wie im Umgang-Bau). Liegt die Decke ueber dem Wandkopf, spart dach_teile den Laufgang hinter den Pfosten aus dem Traufkasten aus (Foto: helle Rueckwand bis 37,96).
+        TB_ = _lade(os.path.join(A, "traufband_kanten.json"))
+        if TB_ and out.get("ecken") and UG.get("gefunden") and UG.get("z0") is not None:
+            import bauteile as B_
+            tl, dl, nzl, gem = B_.umgang_ruecksprung_aus_kanten(TB_, out["ecken"], float(UG["z0"]) + B_.UMGANG_KANTE_DZ, float(out["wandkopf"]["z"]) + STIRN_MAX)
+            if tl: out["laufgang"] = dict(tiefe=tl, decke=dl, notizen=nzl, gestalt_quelle=GQ.messung("traufband_kanten", n_fotos=min(int(v.get("n_kam") or 0) for v in gem.values()), waende=len(gem)))
         # Guard: jede Traufecke ausserhalb des Wandumrisses (Ueberstand > 0)
         if out.get("ecken"):
             innen = [e["P"] for e in ec if _punkt_in(out["ecken"], e["P"][:2])]
@@ -288,6 +366,16 @@ def dach_teile(T):
     kopf = [[x, y, zw] for x, y in T["ecken"]]
     unten = [[p[0], p[1], p[2] - s] for p in RG[0]]
     teile = [M.hull_points(RG[0].tolist() + unten + kopf)]
+    LG = T.get("laufgang") or {}; aus_lg = []
+    if LG.get("tiefe") and LG.get("decke") and len(LG["tiefe"]) == len(T["ecken"]):
+        import bauteile as B_
+        E_ = np.asarray(T["ecken"], float); Mi = E_.mean(0); wr = B_.UMGANG_RUECK_W_MIN - B_.UMGANG_KANTE_W      # Pfosten-/Riegel-Rueckseite (w -0,3) bleibt als Balken stehen
+        for k_, (a_, b_) in enumerate(zip(E_, np.roll(E_, -1, 0))):
+            t_, dk = float(LG["tiefe"][k_]), float(LG["decke"][k_])
+            if dk < zw + _druck_min() or t_ <= wr: continue
+            d_ = (b_ - a_) / np.linalg.norm(b_ - a_); n_ = np.array([d_[1], -d_[0]]); n_ = n_ if (0.5 * (a_ + b_) - Mi) @ n_ > 0 else -n_
+            P_ = [[*(a_ + d_ * u + n_ * w), z] for u in (0.0, float(np.linalg.norm(b_ - a_))) for w in (-t_, -wr) for z in (zw - 0.01, dk)]
+            teile[0] = teile[0] - M.hull_points(P_); aus_lg.append(f"{k_}: w -{t_:.2f}..-{wr:.2f} bis z {dk:.2f}")
     teile += [M.hull_points(np.vstack([a, b]).tolist()) for a, b in zip(RG[:-1], RG[1:])]
     if any(v.get("art") == "hoehe" for v in T.get("veto", [])):
         v = [v for v in T["veto"] if v.get("art") == "hoehe"][0]; GQ.veto(v["element"], "hoehe", v.get("wert_m"), v.get("grenze_m"), v["quelle"], seite="dach", text=v["text"])
@@ -296,7 +384,8 @@ def dach_teile(T):
                 f"Gratprofil {D.get('modell')} Knoten {D.get('profil')}, Wandkopf z {zw:.2f}, Stirn {s:.2f} m", gestalt_quelle=D["gestalt_quelle"],
                 quelle=f"tools/dach_punkte.py: Traufecken je aus {D.get('fotos_je_ecke')} Fotos (Rest px {D.get('rest_px')}); Wahl: {D.get('wahl')} -> tools/turm_vektor.py",
                 ueberstand_m=D.get("ueberstand_m"), **(dict(klasse="ROT", rot_grund=rot[0]["text"]) if rot else {}),
-                hinweis="Laser nur Hoehen-Veto (formt nicht um); Untersicht Wandkopf -> Stirn ANNAHME (nicht gemessen); " + T["stirn_m"]["quelle"])]
+                hinweis="Laser nur Hoehen-Veto (formt nicht um); Untersicht Wandkopf -> Stirn ANNAHME (nicht gemessen); " + T["stirn_m"]["quelle"]
+                + ("; Laufgang-Decke aus traufband_kanten ausgespart (" + "; ".join(aus_lg) + ")" if aus_lg else ""))]
     return teile, [r.tolist() for r in RG], float(RG[-1][:, 2].mean()), bel
 
 

@@ -23,7 +23,7 @@ ihn ueber bauteile.zeltdach_aus_punkten, wenn 'gewaehlt'). rc 0 gewaehlt, 3 geme
 Grenzen: rechteckiger Grundriss mit 4 Graten (Zelt/Walm mit kurzem First als Zelt); Gauben/Giebel nicht; Profil gemeinsam fuer alle 4 Grate (je Grat nur Bericht).
 Verwandt: tools/dachflaeche_aus_umriss.py (Fotoflaeche per Analyse durch Synthese), tools/dach_aus_fotos.py (Sichthuelle, Himmelsmasken), tools/traufe_aus_fotos.py,
   tools/dach_veto_fototor.py, tools/hoehe_gegen_dom1.py (Hoehen-Tor am STL), tools/foto_mass.py --tri (Handtriangulation). Vorlaeufer: Handmodell modelle/schwab_v3_gen.py.
-Test: tools/test_dach_punkte.py (synthetisch: Zeltdach mit Knick aus gerenderten Masken zurueck; ROT: Huellendach 1,25 m ueber Laser).
+Test: tools/test_dach_punkte.py (synthetisch: Zeltdach mit Knick aus gerenderten Masken zurueck; ROT: Huellendach 1,25 m ueber Laser; 06.12. Paket A3: Traufecken-Ebene gegen Blickabhaengigkeit).
 """
 import sys, os, json, glob, argparse, time, math
 import numpy as np, cv2
@@ -95,6 +95,33 @@ def konsens_punkt(O, D, pxm, fotos, P0, gate=GATE_M, tol_px=TOL_PX, min_fotos=MI
         if m.sum() >= 2 and len(set(fotos[inl][m])) >= 2: lo.append(np.linalg.norm(tri(O[inl][m], D[inl][m]) - P))
     return dict(P=[round(float(x), 3) for x in P], fotos=nf, inlier=int(len(inl)), kandidaten=int(len(kand)), rest_m=round(float(np.median(d2)), 3),
                 rest_px=round(float(np.median(d2 * pxm[inl])), 2), streuung_m=round(float(np.max(lo)) if lo else 0.0, 3), gueltig=True)
+
+
+def blick_abhaengigkeit(P, O, D, pxm, fotos_inl, tol_px=TOL_PX):
+    """06.12.2026 Paket A3 (Traufecken Ost 38,05/37,86 schief): das KONTURENDE (traufe_endpunkte) ist kein fester Punkt, sondern je Blick ein anderer Punkt der
+    Traufkastenecke (flache Blicke: Oberkante, steile Blicke von unten: tiefer). Mass dafuer: Inlier-Strahlen der Ecke nach Blickhoehe halbieren, jede Haelfte
+    triangulieren -> |dz| (m) = systematische Unsicherheit der Eckhoehe (die Leave-one-out-Streuung sieht sie nicht). None bei < 4 Strahlen."""
+    O = np.asarray(O, float); D = np.asarray(D, float); P = np.asarray(P, float)
+    d2, t = strahl_abstand(P, O, D); i = np.where((d2 * np.asarray(pxm, float) < tol_px) & (t > 0) & np.isin(np.asarray(fotos_inl[1]), fotos_inl[0]))[0]
+    if len(i) < 4: return None
+    o = i[np.argsort(D[i, 2])]; h = len(o) // 2
+    return round(abs(float(tri(O[o[:h]], D[o[:h]])[2] - tri(O[o[h:]], D[o[h:]])[2])), 3)
+
+
+def traufecken_ebene(EC, blick):
+    """Traufecken (n >= 4, (x, y, z)) und ihre Blickabhaengigkeit (m) -> (z je Ecke, info). Verwindung = Abstand der Ecken zur Ausgleichsebene durch alle Ecken.
+    Ist die groesste Verwindung kleiner als der Median der Blickabhaengigkeiten, ist sie nicht gemessen, sondern Konturende-Rauschen -> Ecken auf die Ebene
+    (Neigung bleibt, Mittelhoehe bleibt). Sonst bleibt die Verwindung (echt gemessen, z. B. verzogener Dachstuhl). Kein Schwellwert im Code: Grenze = eigene Messung."""
+    E = np.asarray(EC, float); b = [x for x in blick if x is not None]
+    if len(E) < 4 or len(b) < 3: return [float(e[2]) for e in E], dict(angewandt=False, grund=f"{len(E)} Ecken / {len(b)} Blickmasse (< 4 / 3)")
+    A = np.c_[np.ones(len(E)), E[:, 0], E[:, 1]]; c = np.linalg.lstsq(A, E[:, 2], rcond=None)[0]; ze = A @ c; r = E[:, 2] - ze; gr = float(np.median(b))
+    info = dict(verwindung_m=[round(float(x), 3) for x in r], blick_abhaengigkeit_m=[None if x is None else round(float(x), 3) for x in blick], grenze_m=round(gr, 3),
+                neigung_m_je_m=[round(float(c[1]), 4), round(float(c[2]), 4)])
+    if float(np.max(np.abs(r))) < gr:
+        info.update(angewandt=True, grund=f"Verwindung max {float(np.max(np.abs(r))):.3f} m < Blickabhaengigkeit des Konturendes (Median {gr:.3f} m) - Ecken auf die Ausgleichsebene")
+        return [round(float(z), 3) for z in ze], info
+    info.update(angewandt=False, grund=f"Verwindung max {float(np.max(np.abs(r))):.3f} m >= Blickabhaengigkeit (Median {gr:.3f} m) - gemessen, bleibt")
+    return [float(e[2]) for e in E], info
 
 
 def linien_schnitt_2d(O, D, fotos, P0, gate=GATE_M, tol_m=0.15, min_fotos=MIN_FOTOS):
@@ -398,6 +425,14 @@ def messen(kams, V, D=None, log=print):
         erg["ecken"].append(e or dict(gueltig=False, grund="keine Strahlen nahe der Vorlage"))
     gut = [e for e in erg["ecken"] if e.get("gueltig")]
     if len(gut) < 4: erg["grund"] = f"nur {len(gut)} von 4 Traufecken trianguliert"; return erg, kk
+    # 06.12.2026 Paket A3: Traufecken-Schiefe. Ursache: das Konturende ist blickabhaengig (steile Blicke von unten liefern die Ecke 0,06-0,14 m tiefer als flache),
+    # die Ecken haben verschiedene Blickmischungen (Strassenseite) -> Verwindung 0,08 m ohne Beleg an den Wandkanten. Ecken auf die Ausgleichsebene, wenn die
+    # Verwindung unter der gemessenen Blickabhaengigkeit liegt (traufecken_ebene); Rohhoehe bleibt als z_roh im Ergebnis.
+    bl = [blick_abhaengigkeit(e["P"], st["O"], st["D"], st["pxm"], (e["fotos"], st["f"])) for e in erg["ecken"]]
+    zneu, erg["traufecken_ebene"] = traufecken_ebene([e["P"] for e in erg["ecken"]], bl)
+    for e, z_, b_ in zip(erg["ecken"], zneu, bl):
+        e["blick_abhaengigkeit_m"] = b_
+        if erg["traufecken_ebene"].get("angewandt"): e["z_roh"] = e["P"][2]; e["P"] = [e["P"][0], e["P"][1], z_]
     EC = [np.array(e["P"]) for e in erg["ecken"]]; achse = np.mean([e[:2] for e in EC], 0); erg["achse"] = [round(float(x), 3) for x in achse]
     # Wandecken: Ecke um die Vorlage-Ueberstandsrichtung nach innen (Suchmitte), 2D-Konsens
     for i, e in enumerate(EC):

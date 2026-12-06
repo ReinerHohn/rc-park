@@ -76,10 +76,12 @@ def gradient_bild(pfad, max_px):
     return cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3), s
 
 
-def karte(k, G, W, ws, zs, nu=48):
-    """Kantenkarte S[w, z] (Vorzeichen + = unten heller) einer Kamera; NaN wo < 70 % der Linie im Bild."""
+def karte(k, G, W, ws, zs, nu=48, u_ber=None):
+    """Kantenkarte S[w, z] (Vorzeichen + = unten heller) einer Kamera; NaN wo < 70 % der Linie im Bild.
+    u_ber = (a, b) Anteil der Wandlaenge (Standard RAND .. 1 - RAND); Teilstuecke messen die Neigung einer Kante (06.12.2026 Paket A3, Traufecken-Schiefe)."""
     gx, gy, s = G; H, Wd = gx.shape
-    us = np.linspace(RAND * W["L"], (1 - RAND) * W["L"], nu)
+    a_, b_ = u_ber or (RAND, 1 - RAND)
+    us = np.linspace(a_ * W["L"], b_ * W["L"], nu)
     Wg, Zg, Ug = np.meshgrid(ws, zs, us, indexing="ij")
     xy = W["o"] + Ug[..., None] * W["d"] + Wg[..., None] * W["n"]
     X = np.concatenate([xy, Zg[..., None]], -1)
@@ -261,7 +263,9 @@ def main(argv=None):
     ap.add_argument("--z_unter", type=float, default=3.0, help="Band beginnt so weit unter dem Wandkopf (m)")
     ap.add_argument("--z_ueber", type=float, default=1.5, help="Band endet so weit ueber der hoechsten Traufecke (m)")
     ap.add_argument("--w_min", type=float, default=-1.2); ap.add_argument("--w_max", type=float, default=1.6)
-    ap.add_argument("--max_kam", type=int, default=80); ap.add_argument("--max_px", type=int, default=2400); a = ap.parse_args(argv)
+    ap.add_argument("--max_kam", type=int, default=80); ap.add_argument("--max_px", type=int, default=2400)
+    ap.add_argument("--u_bereich", default=None, help="a,b: nur dieses Stueck der Wand (Anteil der Laenge, Standard RAND..1-RAND) - Neigung einer Kante aus zwei Teilstuecken")
+    a = ap.parse_args(argv); ub = tuple(float(x) for x in a.u_bereich.split(",")) if a.u_bereich else None
     t0 = time.time(); od = os.path.dirname(os.path.abspath(a.objekt)); name = os.path.basename(od)
     kd = os.path.join(pfade.daten_dir(name), "kanten")
     K = lade_kam(a.kam or os.path.join(kd, "kam.json")); bd = a.bilder or os.path.join(kd, "zusatz", "bilder")
@@ -270,7 +274,7 @@ def main(argv=None):
     zs = np.round(np.arange(zk - a.z_unter, ztr + a.z_ueber + 1e-9, 0.025), 4); ws = np.round(np.arange(a.w_min, a.w_max + 1e-9, 0.05), 4)
     erg = dict(werkzeug="traufband_kanten.py", zeit=time.strftime("%Y-%m-%d %H:%M"), objekt=name, massliste=T.get("zeit"), wandkopf_modell=zk,
                traufecken_modell=T["dach"]["traufecken"], schwellen=dict(MIN_KAM=MIN_KAM, SPITZE_MIN=SPITZE_MIN, T_STREU_MIN=T_STREU_MIN, MPP_MAX=MPP_MAX, COS_MIN=COS_MIN, RAND=RAND),
-               raster=dict(z=[float(zs[0]), float(zs[-1]), 0.025], w=[float(ws[0]), float(ws[-1]), 0.05]), waende=[])
+               raster=dict(z=[float(zs[0]), float(zs[-1]), 0.025], w=[float(ws[0]), float(ws[-1]), 0.05]), u_bereich=list(ub) if ub else [RAND, 1 - RAND], waende=[])
     G_cache = {}
     for W in waende_aus_ecken(T["ecken"]):
         if a.seite and W["seite"] not in a.seite: continue
@@ -282,7 +286,7 @@ def main(argv=None):
             if n not in G_cache: G_cache[n] = gradient_bild(p, a.max_px)
             G = G_cache[n]
             if G is None: continue
-            S = karte(K[n], G, W, ws, zs)
+            S = karte(K[n], G, W, ws, zs, u_ber=ub)
             Sn = robust_norm(S)
             if Sn is None: continue
             karten.append(Sn); info.append((n, D, mpp, cw, hz))

@@ -3733,6 +3733,12 @@
    "wert": 0.001,
    "beleg": "06.12. TOR63/TOR60: Richtungsvektor gleich (0,06 Grad); Fassaden des Schwabentors unterscheiden sich um ~90 Grad, Rundung der JSON-Ablage < 1e-6",
    "wirkung": "nur Bericht (Feld/Zeile verwaist), Urteil unveraendert"
+  },
+  "tools/bauteile.py:UMGANG_RUECK_W_MIN": {
+   "klasse": "B",
+   "wert": 0.55,
+   "beleg": "Paket A3 06.12.2026 Schwabentor: Rueckseite Pfosten/Riegel im Bau w -0,3 (bauteile.umgang) + UMGANG_KANTE_W 0,25; gemessene Rueckwand-Kanten Ost -1,25 (31 Kameras) / Nord +x -1,18 (36) / Sued -x -1,17 (35); Kopfband-/Riegelkanten liegen bei w -0,26..-0,52",
+   "wirkung": "Gestalt: Ruecksprungtiefe + Decke des Laufgangs (bauteile.umgang_ruecksprung_aus_kanten, turm_vektor 'laufgang')"
   }
  },
  "weitere": [

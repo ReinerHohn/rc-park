@@ -2629,25 +2629,30 @@ def zylinder_schlitze_spaet(koerper, datei):
     return koerper, belege
 
 
-def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None):
+def umgang(koerper, ecken, z0, z1, tiefe=0.9, pfosten=4, b=0.24, riegel=0.25, vor=0.08, riegel_oben=None, decke=None):
     """Offener Umgang / Laufgang unter der Traufe eines Turms (GENERISCH): rundum zurueckgesetzte Wand hinter einer Pfostenreihe.
     ecken: Wandecken (x, y) im Umlauf auf Hoehe des Umgangs; z0..z1: Schwelle unten bis Raehm oben (beide 'riegel' hoch, stehen 'vor' vor der Wand);
     dazwischen ist die Wand um 'tiefe' zurueckgesetzt und zwischen 'pfosten' Pfosten je Seite (Eckpfosten mitgezaehlt) offen; 'pfosten' als Liste = Zahl je Kante
     (Kante k = ecken[k] -> ecken[k+1], 24.11.2026: je Wand gezaehlt statt Mehrheit).
     Zu messen: z0, z1, Pfostenzahl (am Foto zaehlen); tiefe, Querschnitte = ANNAHME. Liefert den neuen Koerper.
     06.12.2026 (Paket A2): riegel = Schwellenhoehe, riegel_oben = Raehmhoehe (Standard = riegel); beide auch als Liste je Kante (aus Fotokanten,
-    umgang_riegel_aus_kanten). riegel_oben 0 = kein Raehm: der Laufgang ist bis z1 offen (Pfosten tragen die Traufuntersicht)."""
+    umgang_riegel_aus_kanten). riegel_oben 0 = kein Raehm: der Laufgang ist bis z1 offen (Pfosten tragen die Traufuntersicht).
+    06.12.2026 (Paket A3): tiefe auch als Liste je Kante (Rueckwand aus Fotokanten, umgang_ruecksprung_aus_kanten); decke (je Kante oder None) = Oberkante der
+    Rueckwand aus Fotokanten - liegt sie ueber z1 - Raehm, reicht der Ausschnitt (und die Pfosten) bis dorthin (Decke innen hoeher als die Traufuntersicht)."""
     m = np.mean(np.asarray(ecken, float), axis=0); zus = None; ab = None
     pl = list(pfosten) if isinstance(pfosten, (list, tuple)) and len(pfosten) == len(ecken) else [int(pfosten if np.isscalar(pfosten) else max(pfosten))] * len(ecken)
     je = lambda x: [float(v) for v in x] if isinstance(x, (list, tuple)) and len(x) == len(ecken) else [float(x)] * len(ecken)
-    rul = je(riegel); rol = je(riegel if riegel_oben is None else riegel_oben)
+    rul = je(riegel); rol = je(riegel if riegel_oben is None else riegel_oben); tl = je(tiefe)
+    dl = [None if v is None else float(v) for v in decke] if isinstance(decke, (list, tuple)) and len(decke) == len(ecken) else [None if decke is None else float(decke)] * len(ecken)
     for ki, (a_, b_) in enumerate(zip(ecken, list(ecken[1:]) + [ecken[0]])):
         pfosten_k = max(2, int(pl[ki])); ru, ro = rul[ki], rol[ki]
         mi = 0.5 * (np.asarray(a_, float) + np.asarray(b_, float)); W = Wand(a_, b_, aussen=tuple(2 * mi - m)); L = W.laenge
-        c_ = W.kasten(-0.05, L + 0.05, z0 + ru, z1 - ro, -tiefe, vor + 0.3); ab = c_ if ab is None else ab + c_
+        zo_ = max(z1 - ro, dl[ki]) if dl[ki] is not None else z1 - ro      # Oberkante des offenen Laufgangs (Decke aus Fotokante, sonst Raehm-Unterkante)
+        c_ = W.kasten(-0.05, L + 0.05, z0 + ru, zo_, -tl[ki], vor + 0.3); ab = c_ if ab is None else ab + c_
         t_ = W.kasten(-vor, L + vor, z0, z0 + ru, -0.3, vor)
         if ro > 1e-6: t_ = t_ + W.kasten(-vor, L + vor, z1 - ro, z1, -0.3, vor)
         po = (z1 - ro + 0.02) if ro > 1e-6 else z1                    # ohne Raehm: Pfosten bis an die Untersicht (keine Stufe ueber z1)
+        if zo_ > z1 - ro + 1e-6: po = zo_ + 0.02                      # Decke hoeher: Pfosten bis an die Decke (sonst haengen sie frei unter dem Ausschnitt)
         for k_ in range(pfosten_k): u_ = k_ * (L - b) / (pfosten_k - 1); t_ = t_ + W.kasten(u_, u_ + b, z0 + ru - 0.02, po, -0.3, vor - 0.01)
         zus = t_ if zus is None else zus + t_
     return koerper - ab + zus
@@ -2753,9 +2758,38 @@ def umgang_riegel_aus_kanten(tbk, ecken, z0, z1, riegel, vor=0.08, min_kam=3):
     return ru, ro, nz
 
 
+UMGANG_RUECK_W_MIN = 0.55  # Rueckwand-Kante liegt hinter der Pfosten-/Riegel-Rueckseite (bauteile.umgang: Kasten bis w -0,3) + UMGANG_KANTE_W 0,25 (Register)
+
+
+def umgang_ruecksprung_aus_kanten(tbk, ecken, z_lo, z_hi, min_waende=2):
+    """06.12.2026 Paket A3 (Rueckprojektion Ost a2_ost_alt_neu: gelbe Modell-Innenkante 0,3 m unter/vor der Fotokante; Ruecksprung 0,9 m war ANNAHME).
+    RUECKSPRUNGTIEFE und DECKE des Laufgangs je Kante aus den TRIANGULIERTEN Fotokanten (tools/traufband_kanten.py -> audit/traufband_kanten.json):
+      Rueckwand-Kante = belegte Kante mit EINDEUTIGER Tiefe (nicht tiefe_mehrdeutig), w <= -UMGANG_RUECK_W_MIN (hinter Pfosten/Riegel), z_lo <= z <= z_hi; meiste Kameras.
+      tiefe = -w, decke = z (Oberkante der hellen Rueckwand unter der dunklen Decke).
+    Waende ohne eigene Kante: Median der gemessenen Waende, wenn >= min_waende Waende messen (Laufgang rundum eine Formfamilie) - sonst None (Aufrufer: ANNAHME).
+    -> (tiefe_je_kante | None, decke_je_kante | None, notizen, beleg)"""
+    E = np.asarray(ecken, float)[:, :2]; M_ = E.mean(0); W = {w.get("seite"): w for w in (tbk or {}).get("waende", [])}; t_, d_, nz, gem = [], [], [], {}
+    for i in range(len(E)):
+        a_, b_ = E[i], E[(i + 1) % len(E)]; dd = (b_ - a_) / max(np.linalg.norm(b_ - a_), 1e-9); n_ = np.array([dd[1], -dd[0]])
+        if (0.5 * (a_ + b_) - M_) @ n_ < 0: n_ = -n_
+        s_ = _seite_normale(n_); w_ = W.get(s_) or {}
+        c = [k for k in w_.get("kanten", []) if k.get("belegt") and "z" in k and "w" in k and not k.get("tiefe_mehrdeutig")
+             and float(k["w"]) <= -UMGANG_RUECK_W_MIN and z_lo <= float(k["z"]) <= z_hi]
+        k = max(c, key=lambda q: (int(q.get("n_kam", 0)), -float(q.get("sw_boot") or q.get("sw") or 1))) if c else None
+        t_.append(None if k is None else round(-float(k["w"]), 3)); d_.append(None if k is None else round(float(k["z"]), 3))
+        if k is not None: gem[s_] = dict(tiefe=t_[-1], decke=d_[-1], n_kam=k.get("n_kam"), sw=k.get("sw_boot") or k.get("sw"), sz=k.get("sz_boot") or k.get("sz"))
+        nz.append(f"{s_}: " + (f"Rueckwand w {float(k['w']):+.2f} bis z {float(k['z']):.2f} ({k.get('n_kam')} Kameras, sw {gem[s_]['sw']})" if k else
+                               f"keine eindeutige Rueckwand-Kante (w <= -{UMGANG_RUECK_W_MIN}, z {z_lo:.2f}..{z_hi:.2f})"))
+    if len(gem) < min_waende:
+        return None, None, nz + [f"nur {len(gem)} Waende mit Rueckwand-Kante (< {min_waende}) - Ruecksprung ANNAHME"], gem
+    tm = round(float(np.median([v["tiefe"] for v in gem.values()])), 3); dm = round(float(np.median([v["decke"] for v in gem.values()])), 3)
+    nz.append(f"ohne eigene Kante: Median {len(gem)} Waende tiefe {tm:.2f} / decke {dm:.2f} (Spanne tiefe {min(v['tiefe'] for v in gem.values()):.2f}..{max(v['tiefe'] for v in gem.values()):.2f})")
+    return [tm if v is None else v for v in t_], [dm if v is None else v for v in d_], nz, gem
+
+
 def umgang_aus_json(koerper, datei, tiefe=0.9):
     """Offener Umgang aus der Kettenstufe 'bauplan' (tools/umgang_aus_fotos.py -> audit/umgang_auto.json: z0, z1, pfosten_je_seite, ecken). Baut nur bei gefunden=true.
-    Schwelle/Raehm hoechstens 1/5 der Zonenhoehe (ANNAHME Querschnitt), Ruecksprung 'tiefe' = ANNAHME. VOR aushoehlen aufrufen (die Hohlraumschale folgt dem Ruecksprung).
+    Schwelle/Raehm hoechstens 1/5 der Zonenhoehe (ANNAHME Querschnitt), Ruecksprung 'tiefe' = ANNAHME, ausser traufband_kanten.json misst die Rueckwand (umgang_ruecksprung_aus_kanten, 06.12.2026 Paket A3). VOR aushoehlen aufrufen (die Hohlraumschale folgt dem Ruecksprung).
     Liefert (koerper, belege)."""
     import json, os
     if not os.path.exists(datei): return koerper, []
@@ -2786,12 +2820,23 @@ def umgang_aus_json(koerper, datei, tiefe=0.9):
             ri, ro, nz_ = umgang_riegel_aus_kanten(json.load(open(tb_)), ecken, z0, z1, ri); J.setdefault("annahmen", []).append("Riegel/Raehm aus traufband_kanten: " + "; ".join(nz_))
         except Exception as e_:
             ro = None; ri = min(0.25, 0.2 * h); J.setdefault("annahmen", []).append("traufband_kanten.json nicht lesbar (%s) - Riegel/Raehm ANNAHME" % type(e_).__name__)
-    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri, riegel_oben=ro)
+    dk = None; t_quelle = "ANNAHME: Ruecksprung %.2f m" % tiefe                                       # 06.12.2026 Paket A3: Ruecksprung/Decke aus Fotokanten
+    if os.path.exists(tb_):
+        try:
+            import turm_vektor as _TV2
+            tl_, dl_, nzr, gem_ = umgang_ruecksprung_aus_kanten(json.load(open(tb_)), ecken, z0 + UMGANG_KANTE_DZ, z1 + _TV2.STIRN_MAX)     # Band wie turm_vektor.massliste
+            if tl_ is not None:
+                J["annahmen"] = [a_ for a_ in J.get("annahmen", []) if "Ruecksprungtiefe" not in a_]      # alte ANNAHME-Zeile aus umgang_aus_fotos gilt nicht mehr
+                tiefe, dk = tl_, dl_; t_quelle = "Ruecksprung %s m / Decke %s aus traufband_kanten (%s)" % ("/".join("%.2f" % x for x in tl_), "/".join("%.2f" % x for x in dl_), "; ".join(nzr))
+            else: t_quelle += " (" + "; ".join(nzr) + ")"
+        except Exception as e_:
+            t_quelle += " (Ruecksprung aus traufband_kanten nicht lesbar: %s)" % type(e_).__name__
+    koerper = umgang(koerper, [tuple(e) for e in ecken], z0, z1, tiefe=tiefe, pfosten=pk, riegel=ri, riegel_oben=ro, decke=dk)
     if any(wvs): J.setdefault("annahmen", []).append("Ecken auf gesetzte Wandlage verschoben (Kanten %s m, bauteile.ecken_gesetzt)" % ", ".join("%+.2f" % w_ for w_ in wvs))
     wz = "; ".join("%s: %s Pfosten, innen u %s (%d Fotos)" % (w["id"], w["pfosten"], w.get("pfosten_u_konsens"), w.get("pfosten_fotos", 0)) for w in J.get("waende", []) if w.get("pfosten"))
     return koerper, [dict(seite="wand", gestalt_quelle=GQ.messung("umgang_aus_fotos", n_fotos=_n_fotos(J.get("fotos_gut")), z0=z0, z1=z1, pfosten=p),   # 30.11.2026 BAUWEISE: Zone/Pfosten aus Fotos
                           element="Umgang unter der Traufe (offener Laufgang, Pfosten je Seite %s)" % (pk if isinstance(pk, list) else p), quelle="Kettenstufe bauplan: tools/umgang_aus_fotos.py (%d Fotos, Zone aus Bildkanten, Pfosten gezaehlt) -> bauteile.umgang" % J.get("fotos_gut", 0),
-                          umgang_z0=z0, umgang_z1=z1, pfosten_je_seite=p, hinweis="ANNAHME: Ruecksprung %.2f m, Schwelle/Raehm %s m, Pfosten 0,24 m; %s; " % (tiefe, ("%.2f" % ri) if np.isscalar(ri) else "/".join("%.2f" % x for x in ri), wz) + "; ".join(J.get("annahmen", [])))]
+                          umgang_z0=z0, umgang_z1=z1, pfosten_je_seite=p, hinweis="%s, Schwelle/Raehm %s m, Pfosten 0,24 m (ANNAHME); %s; " % (t_quelle, ("%.2f" % ri) if np.isscalar(ri) else "/".join("%.2f" % x for x in ri), wz) + "; ".join(J.get("annahmen", [])))]
 
 
 def laube(koerper, W, boegen, tiefe, decke, pfeiler_tiefe=0.8, u0=None, u1=None, vor=0.8, unten=-0.5, stirn=(), frei=None):
