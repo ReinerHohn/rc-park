@@ -3775,6 +3775,48 @@
    "wert": 0.55,
    "beleg": "Paket A3 06.12.2026 Schwabentor: Rueckseite Pfosten/Riegel im Bau w -0,3 (bauteile.umgang) + UMGANG_KANTE_W 0,25; gemessene Rueckwand-Kanten Ost -1,25 (31 Kameras) / Nord +x -1,18 (36) / Sued -x -1,17 (35); Kopfband-/Riegelkanten liegen bei w -0,26..-0,52",
    "wirkung": "Gestalt: Ruecksprungtiefe + Decke des Laufgangs (bauteile.umgang_ruecksprung_aus_kanten, turm_vektor 'laufgang')"
+  },
+  "tools/linien_bauteile.py:RING_M": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "ANNAHME 06.12.2026 (Fleck auto12051442#1): Wandring 0,6 m um den Kopf enthaelt genug Wandstruktur (Fugen, Uhrring) fuer die maskierte NCC; test_kopf_parallaxe_vorlage Probe Registrierversatz",
+   "wirkung": "Bezug der Kopf-Parallaxe (Wandring statt Ortho); ohne Ringtreffer Rueckfall bezug=ortho"
+  },
+  "tools/linien_bauteile.py:RING_NCC": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 06.12.2026: Ring-Korrelation >= 0,5 = Wandring sicher wiedergefunden (Echtdaten f00: Tagfotos 0,6-0,9, Nachtfoto ov_0034 < 0,3)",
+   "wirkung": "Foto ohne sicheren Wandring zaehlt nicht fuer den Ring-Bezug"
+  },
+  "tools/linien_bauteile.py:RING_STD": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "ANNAHME 06.12.2026: Grauwert-Streuung >= 6 im Wandring = genug Struktur fuer NCC (glatter Putz darunter traegt nicht)",
+   "wirkung": "Ring-Bezug nur bei strukturiertem Ring, sonst bezug=ortho"
+  },
+  "tools/linien_bauteile.py:STANDPUNKT_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 06.12.2026: Serienfotos vom selben Standpunkt (Nutzerserie 06.11., Kamerazentren < 1 m) liefern keinen unabhaengigen Blick; test_kopf_parallaxe_vorlage Probe Serie",
+   "wirkung": "Serie zaehlt als ein Blick (Parallaxe und Umriss), MIN_FOTOS gilt fuer Standpunkte"
+  },
+  "tools/linien_bauteile.py:UMRISS_PLATEAU_N": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "Auftrag 06.12.2026 (Koordinator: d ueber Schwellenband 0,45-0,85 nur bei stabilem Plateau); 3 aufeinanderfolgende Schwellen = 0,10 Helligkeitsband; test_kopf_umriss Gegenproben springend/driftend",
+   "wirkung": "Umriss-Ausladung nur aus stabilem Plateau, sonst kein Wert"
+  },
+  "tools/linien_bauteile.py:UMRISS_E_SPANNE": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "ANNAHME 06.12.2026: Ausdehnungen E der Fotos muessen sich um >= 0,2 unterscheiden, sonst ist d nicht von b0/h0 trennbar (Fehler d ~ Umrissrauschen / Spanne); test_kopf_umriss Probe < 3 Ausdehnungen",
+   "wirkung": "Umriss-Messung ohne Blick-/Sonnenvielfalt -> kein Wert"
+  },
+  "tools/linien_bauteile.py:UMRISS_EL_MIN": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME 06.12.2026: Sonne unter 3 Grad = Daemmerung/Nacht, Licht aus Strassenlampen/Flutlicht (f00 ov_0034), Schattenrichtung unbekannt",
+   "wirkung": "Foto nicht im Umriss-Ausgleich (Log je Foto)"
   }
  },
  "weitere": [
