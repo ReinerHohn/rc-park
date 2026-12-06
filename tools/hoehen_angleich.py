@@ -36,6 +36,8 @@ VERFAHREN je Seite (Achse aus objekt.json seiten_konvention, Rahmen wie tools/ho
     Zug verworfen. Der Generator wendet sie als letzten Schritt an (bauteile.hoehen_aus_json -> Manifold.warp_batch); Beleg je Bauteil in elemente.json.
  6b. TRAUFE-GUARD (29.11.2026, Kette 1129b): eine Traufkante je Seite (Traufkasten aus Fotos, elemente.json) bleibt eine waagerechte Gerade - verbiegt die
     Abbildung sie um mehr als das Druckmindestmass, wird die Korrektur verworfen (ROT TRAUFE-GERADE, Traufe bleibt beim Fotomass); Generator prueft dasselbe.
+ 6c. KREIS-GUARD (06.12.2026, Befund ABW65 Nord-Uhr eifoermig): ein rundes Bauteil (Beleg-Feld 'kreis' in elemente.json, z. B. Uhr aus uhren_aus_json) bleibt
+    ein Kreis - verschiebt die Abbildung seine Punkte ungleich um mehr als das Druckmindestmass, wird die Korrektur verworfen (ROT KREIS-RUND); Generator prueft dasselbe.
  7. BAUTEIL-ZUORDNUNG (nur Bericht): Elemente aus elemente.json, deren z-Werte (Felder/Text) <= ZUORD_M bei der Linie liegen.
  Basis: Ist das gemessene STL schon MIT einer frueheren Korrektur gebaut (Beleg 'Hoehenangleich' in elemente.json, STL neuer als das JSON), werden die
  Modellpunkte zuerst zurueckgerechnet (Fixpunkt) - die Stufe misst immer gegen den unkorrigierten Bau, kein Aufschaukeln.
@@ -324,6 +326,54 @@ def traufen_gerade_pruefen(korr, anker, sr, traufe, schwelle):
         meld.append("ROT TRAUFE-GERADE: " + txt)
 
 
+# ---------------------------------------------------------------- Guard: rundes Bauteil bleibt Kreis (06.12.2026, Befund ABW65 Nord-Uhr eifoermig)
+# Fehlerklasse "Nachtraegliche Hoehenabbildung verformt ein Bauteil mit fester Form" (Geschwister des Traufe-Guards): die UNTERE TANGENTE der Nord-Uhr
+# (Zug +x z 29.73 t 14.34..17.34, Lauf auto12051636) ist ein Sprung der Aussenlage in z wie eine Gesimskante; Fotokanten-Spitze 0,7 m hoeher, Wolke ohne Linie
+# (kein Veto) -> Korrektur +0,695 angenommen, warp_batch schob die Unterseite des Zifferblatts hoch -> Ring unten weg, Uhr eifoermig. Ein rundes Bauteil baut
+# Mitte/Radius aus seiner eigenen Fotomessung (uhren_wandbild: Kreis im Wandbild); verschiebt die Abbildung seine Punkte UNGLEICH um mehr als das Druckmindestmass,
+# wird die Korrektur mit dem groessten Anteil verworfen (Kreis bleibt beim Fotomass). Form kommt aus dem Beleg-Feld 'kreis' (elemente.json), kein neues Mass.
+# Test: tools/test_hoehen_kreis.py.
+def kreise_aus_elementen(elemente):
+    """Runde Bauteile aus elemente.json: Belege mit Feld 'kreis' = dict(mitte [x, y, z] Modellrahmen, n [nx, ny] Wandnormale, r) -> Liste dict(kreis, element)."""
+    out = []
+    for e in elemente or []:
+        k = e.get("kreis") if isinstance(e, dict) else None
+        if isinstance(k, dict) and all(x in k for x in ("mitte", "n", "r")): out.append(dict(k, element=str(k.get("element") or e.get("element", ""))[:60]))
+    return out
+
+
+def kreis_rest(J, kreis, n_r=6, n_w=24):
+    """Ungleiche Verschiebung eines Kreises unter der Abbildung J: Punkte auf Ringen 0..r in der Kreisebene (Mitte + a t + b z, t waagerecht in der Wand);
+    Rest = max |dz - Median(dz)| (gleichmaessiges Heben verformt nicht)."""
+    c = np.asarray(kreis["mitte"], float); nv = np.asarray(kreis["n"], float)[:2]; r = float(kreis["r"]); tv = np.array([-nv[1], nv[0]]) / max(1e-9, float(np.linalg.norm(nv)))
+    P = [c.copy()]
+    for rr in np.linspace(r / n_r, r, n_r):
+        for w in np.linspace(0.0, 2 * np.pi, n_w, endpoint=False):
+            P.append(np.array([c[0] + rr * np.cos(w) * tv[0], c[1] + rr * np.cos(w) * tv[1], c[2] + rr * np.sin(w)]))
+    d = verschiebung(np.array(P), J)
+    return float(np.max(np.abs(d - np.median(d))))
+
+
+def kreise_rund_pruefen(korr, anker, sr, kreise, schwelle):
+    """Guard: verformt die Abbildung ein rundes Bauteil um mehr als 'schwelle' (ungleiche Verschiebung), wird die Korrektur mit dem groessten Anteil verworfen
+    (angenommen=False, Anker 'verworfen' = Linie bleibt beim Vormodell), bis jeder Kreis rund bleibt. Liefert rote Meldungen (leer = nichts verworfen)."""
+    meld = []
+    for kr in kreise or []:
+        while True:
+            an = [q for q in korr if q.get("angenommen")]
+            if not an: return meld
+            rest = kreis_rest(dict(korrekturen=an, anker=anker, seiten_rahmen=sr), kr)
+            if rest <= schwelle: break
+            anteil = [(kreis_rest(dict(korrekturen=[q], anker=anker, seiten_rahmen=sr), kr), k) for k, q in enumerate(korr) if q.get("angenommen")]
+            _, k = max(anteil); q = korr[k]
+            txt = (f"rundes Bauteil '{kr.get('element', '')}' (Mitte z {float(kr['mitte'][2]):.2f}, r {float(kr['r']):.2f}) wuerde verformt (Rest {rest:.2f} m > {schwelle:.3f} m = "
+                   f"Druckmindestmass) - Korrektur {q['achse']} z {q['z']:.2f} {q['dz']:+.2f} m trifft eine Kreislinie, keine waagerechte Kante; Kreis bleibt beim Fotomass")
+            q["angenommen"] = False; q["grund"] = q.get("grund", "") + " | VERWORFEN: " + txt
+            anker.append(dict(achse=q["achse"], z=q["z"], t0=q["t0"], t1=q["t1"], fest="verworfen"))
+            meld.append("ROT KREIS-RUND: " + txt)
+    return meld
+
+
 def faltung_pruefen(korr, anker, achse):
     """Steigung der Abbildung zwischen benachbarten Kontrollpunkten einer Seite (Anker dz 0) >= FALT_MIN -> Liste verworfener Korrektur-Indizes."""
     weg = set()
@@ -549,6 +599,8 @@ def main(argv=None):
     TT_ = None if a.ohne_tauschtest else vormodell_tauschtest(L, KP, geo, eh, rahmen, seiten)
     traufe = traufe_aus_elementen(json.load(open(ep))) if os.path.exists(ep) else None
     t_meld = traufen_gerade_pruefen(korr, anker, sr, traufe, traufe_schwelle())
+    kreise = kreise_aus_elementen(json.load(open(ep))) if os.path.exists(ep) else []      # 06.12.2026 ABW65: runde Bauteile nicht verformen
+    k_meld = kreise_rund_pruefen(korr, anker, sr, kreise, traufe_schwelle())
     for q in korr:
         if q.get("angenommen"): continue
         for e in seiten.get(q["achse"], {}).get("zuege", []):
@@ -562,7 +614,8 @@ def main(argv=None):
                               such_dz=SUCH_DZ, kant_schale=KANT_SCHALE, rampe_m=RAMPE_M, t_rampe=T_RAMPE, schale_m=list(SCHALE_M), falt_min=FALT_MIN),
                seiten=seiten, seiten_rahmen=sr, korrekturen=korr, anker=anker, n_angenommen=n_ang,
                traufe_gerade=dict(traufe=traufe, schwelle=round(traufe_schwelle(), 4), schwelle_herleitung="Druckmindestmass MINMM x SCALE (bauteile DRUCK_MIN)",
-                                  rot=t_meld, rest_nach=traufe_rest(dict(korrekturen=[q for q in korr if q.get("angenommen")], anker=anker, seiten_rahmen=sr), sr, traufe)))
+                                  rot=t_meld, rest_nach=traufe_rest(dict(korrekturen=[q for q in korr if q.get("angenommen")], anker=anker, seiten_rahmen=sr), sr, traufe)),
+               kreise_rund=dict(kreise=[k_.get("element") for k_ in kreise], schwelle=round(traufe_schwelle(), 4), rot=k_meld))
     if TT_ is not None: erg["tauschtest"] = TT_; erg["tauschtest_versatz_m"] = TT_VERSATZ
     os.makedirs(os.path.dirname(os.path.abspath(aus)), exist_ok=True)
     json.dump(erg, open(aus + ".tmp", "w"), indent=1, ensure_ascii=False); os.replace(aus + ".tmp", aus)
@@ -578,7 +631,7 @@ def main(argv=None):
                   + f": {e['grund']}" + (f" | {e['bauteile'][0]}" if e.get("bauteile") else ""))
     for g_, t_ in (TT_ or {}).items():
         if t_["status"] != "gruen": print(f"  TAUSCHTEST {t_['status'].upper()} {g_} ({t_['ergebnis']}): Endhoehe {t_['primaer']} | " + "; ".join(t_["gruende"])[:240])
-    for m_ in t_meld: print("  " + m_[:300])
+    for m_ in t_meld + k_meld: print("  " + m_[:300])
     if TT_ is not None: print(f"  Tauschtest Vormodell +-{TT_VERSATZ} m: {sum(1 for t_ in TT_.values() if t_['status'] == 'gruen')} von {len(TT_)} belegten Linien gleich")
     print(f"{n_ang} Korrektur(en) angenommen -> {aus} ({erg['sek']} s)")
     if KP is None: return 3

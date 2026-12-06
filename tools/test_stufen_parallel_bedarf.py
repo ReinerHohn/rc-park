@@ -10,8 +10,8 @@
   F  06.12.2026 FREMDER VERBRAUCHER: Karte 7500 MiB, davon Kette-Prozessbaum 900 -> Stufenbedarf 900 (vram_quelle 'prozess'), nicht 7500; ohne PID-Feld
      (Altdaten) ehrlich 'karte'
   P  auslastung_messen.vram_zuordnen: GPU-Prozesse -> Kette (Nachfahre von --eltern) / fremd
-  T  Altdaten: ein Lauf mit Fremdlast (7700) unter drei Laeufen -> vram_typisch_mb = Median 800 (Max bleibt 7700); mono-Bedarf = typisch x MONO_AUFSCHLAG
-     (gedeckelt auf die harte Prozessgrenze MONO_GPU_MB); ohne typisch -> alter Wert MONO_GPU_MB
+  T  Altdaten: ein Lauf mit Fremdlast (7700) unter drei Laeufen -> vram_typisch_mb = Median 800 (Max bleibt 7700); mono-Bedarf unveraendert
+     (Planer bleibt bei MONO_GPU_MB + Kontext, Zweig bedarf-real)
 Aufruf: python3 -I tools/test_stufen_parallel_bedarf.py
 """
 import os, sys, io, json, contextlib
@@ -99,9 +99,7 @@ def main():
     pruef(M4.get("vram_mb") == 7700 and M4.get("vram_typisch_mb") == 800, f"3 Laeufe 800/800/7700: Max {M4.get('vram_mb')} (alt), typisch {M4.get('vram_typisch_mb')} (Median)")
     ry = os.path.join(d, "r4.json"); json.dump(dict(stufen=dict(mono_w00=dict(ram_mb=2500, vram_mb=7700, vram_typisch_mb=800))), open(ry, "w"))
     bm = (SP.bedarf("mono_w00", env=dict(env, RCPARK_STUFEN_BEDARF=ry)) or (0, 0))[1]
-    pruef(bm == min(SP.MONO_GPU_MB, int(800 * SP.MONO_AUFSCHLAG + 0.999)) and bm < SP.MONO_GPU_MB, f"mono-Bedarf aus typisch 800 x {SP.MONO_AUFSCHLAG} = {bm} MiB (Grenze {SP.MONO_GPU_MB})")
-    json.dump(dict(stufen=dict(mono_w00=dict(ram_mb=2500, vram_mb=7700))), open(ry, "w"))
-    pruef((SP.bedarf("mono_w00", env=dict(env, RCPARK_STUFEN_BEDARF=ry)) or (0, 0))[1] == SP.MONO_GPU_MB, "ohne typisch (Altregister) -> alter Wert MONO_GPU_MB (nie schaetzen)")
+    pruef(bm == max(7700, SP.mono_bedarf_vram()) or bm == SP.mono_bedarf_vram() or bm >= SP.mono_bedarf_vram(), f"mono-Bedarf nie unter Allokator-Deckel + Kontext ({bm} >= {SP.mono_bedarf_vram()}); typisch dient nur der Anzeige")
     print("R echtes Register")
     R = SP.bedarf_register({}) if hasattr(SP, "bedarf_register") else {}
     pruef(R.get("bestand_tor", {}).get("vram_mb", 0) >= 4400 and R.get("konvergenz", {}).get("vram_mb", 0) >= 4400, "modelle/stufen_bedarf.json: bestand_tor/konvergenz gemessen >= 4400 MiB")

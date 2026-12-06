@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_abweichung_bilanz.py - Konvergenz-Messgroesse, Fleck-Abgleich ueber Laeufe, Paketbildung, erschoepfte Pakete von tools/abweichung_bilanz.py
 (05.12.2026, Methode "Abweichungsfinder ist der Motor der Schleife"). Attrappen-abweichungen.json, keine Kette. < 2 s. Python: Standardbibliothek."""
-import os, sys, json, importlib
+import os, sys, json, importlib, hashlib
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 F = 0
 def pruef(ok, t):
@@ -66,6 +66,38 @@ C_ = B_ + [fl(15, "zuviel_kante", (3, 3, 3), 5.0)]
 pc = schreibe("c.json", C_); EC = AB.fortschreiben("obj", "L3", pc)
 pruef(EC["konvergenz_ok"] is False and "SCHLECHTER" in EC["konvergenz"], f"Konvergenz schlechter erkannt ({EC['konvergenz']})")
 ED = AB.fortschreiben("obj", "L4", pc)
+with open(pc, "rb") as f:
+    digest = hashlib.sha256(f.read()).hexdigest()
+falsch = AB.fortschreiben("obj", "falsch", pc, erwarteter_hash="0" * 64)
+pruef("fehler" in falsch and "falsch" not in AB.verlauf_text("obj"),
+      "Fremde Finder-Datei wird vor dem Verlaufseintrag abgelehnt")
+AB.fortschreiben("identisch", "alt", pc)
+belegt = AB.fortschreiben("identisch", "I1", pc, erwarteter_hash=digest)
+pruef(belegt["vorlauf"] is None, "Belegte Messreihe uebernimmt keine Altlast ohne Herkunftsnachweis")
+kopie = AB.fortschreiben("identisch", "I2", pc, erwarteter_hash=digest)
+pruef(kopie["frisch"] and kopie["vorlauf"] == "I1", "Belegte Wiederholungsmessung darf bytegleich sein")
+AB.fortschreiben("bestand", "gruen", pc, erwarteter_hash=digest, ketten_rc=0)
+diagnose = AB.fortschreiben("bestand", "rot", pc, erwarteter_hash=digest, ketten_rc=6)
+ohne_band = AB.fortschreiben("bestand", "ohne_band", pc, erwarteter_hash=digest, ketten_rc=0)
+pruef(ohne_band["urteil_grund"] == "rauschband", "Produktiver Vergleich braucht ein passendes Rauschband")
+danach = AB.fortschreiben("bestand", "ohne_band", pc, erwarteter_hash=digest, ketten_rc=0,
+                          band=dict(summe_schwere=0.0, rest_mittel_m=0.0))
+pruef(diagnose["konvergenz_urteil"] is None and diagnose["pakete"],
+      "Bestandsrueckschritt liefert Arbeitspakete ohne Konvergenzurteil")
+pruef(danach["vorlauf"] == "rot" and danach["vergleichslauf"] == "gruen"
+      and danach["konvergenz_urteil"] == "gleich",
+      "Nach Bestandsrueckschritt: Fleckspur bleibt, Vergleich gegen letzten bestandenen Lauf")
+with open(pc, "rb") as f:
+    mehr_fotos = json.load(f)
+mehr_fotos["rest_je_foto"] = {"neu": {"rest_m": 0.1}}
+mehr_pfad = os.path.join(tmp, "mehr_fotos.json")
+with open(mehr_pfad, "w") as f:
+    json.dump(mehr_fotos, f)
+with open(mehr_pfad, "rb") as f:
+    mehr_digest = hashlib.sha256(f.read()).hexdigest()
+bruch = AB.fortschreiben("bestand", "mehr_fotos", mehr_pfad, erwarteter_hash=mehr_digest, ketten_rc=0)
+pruef(bruch["urteil_grund"] == "bruch" and bruch["konvergenz_urteil"] is None,
+      "Geaenderter Fotosatz: keine Fortschrittsaussage aus anderer Abdeckung")
 pruef(ED["frisch"] is False, "gleiche abweichungen.json wie Vorlauf -> nicht frisch (Finder lief nicht)")
 EC2 = AB.fortschreiben("obj", "L3", pc)
 V = [json.loads(z)["lauf"] for z in open(os.path.join(AB.verlauf_dir("obj"), "verlauf.jsonl"))]

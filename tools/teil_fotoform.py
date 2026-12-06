@@ -755,4 +755,5 @@ def main(argv=None):
 
 if __name__ == "__main__":
     import gpu_slot; gpu_slot.belegen("teil_fotoform")   # gemeinsame GPU-Schlange (10.11.: >2-3 gleichzeitige GPU-Pruefungen = Einbruch)
+    import vram_profil; vram_profil.start("teil_fotoform")   # 05.12.2026: echte Spitze (max_memory_allocated) je Prozess -> RCPARK_VRAM_PROFIL, nie stdout
     main()

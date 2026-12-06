@@ -259,13 +259,43 @@ def netz_vorn(netz, r0, band=0.6, weit=2.0):
     Z["vorn"] = cv2.morphologyEx(v, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)).astype(bool); np.savez_compressed(r0, **Z); return float(Z["vorn"].mean())
 
 
+def fenster_widerlegt_anwenden(D, linien_json, iou_min=0.5):
+    """Fenster, die linien_bauteile per Balkenkopf-PARALLAXE widerlegt hat (linien_auto.json fassaden.<fid>.fenster_widerlegt: Loch mit nur angenommener Tiefe,
+    an dessen Stelle ein Mehrfoto-belegter Vorsprung steht), aus D[fid]['fenster'] nach D[fid]['fenster_widerlegt'] verschieben. 05.12.2026 (Fleck auto12051442#1:
+    dunkle vorstehende Konsolen ueber der Uhr als Loch geschnitten). Zuordnung per IoU der Kaesten (Fotos-Mass, kein Objektwert). -> Anzahl verschoben."""
+    try: LJ = json.load(open(linien_json)) if os.path.exists(linien_json) else {}
+    except Exception as e: print(f"fenster_widerlegt_anwenden: {linien_json} nicht lesbar ({e}) - keine Widerlegung angewandt"); return 0
+    def iou(a, b):
+        iu = max(0.0, min(a["u1"], b["u1"]) - max(a["u0"], b["u0"])); iz = max(0.0, min(a["z1"], b["z1"]) - max(a["z0"], b["z0"]))
+        s = iu * iz; v = (a["u1"] - a["u0"]) * (a["z1"] - a["z0"]) + (b["u1"] - b["u0"]) * (b["z1"] - b["z0"]) - s
+        return s / v if v > 0 else 0.0
+    n = 0
+    for fid, W in ((LJ or {}).get("fassaden") or {}).items():
+        wid = (W or {}).get("fenster_widerlegt") or []; F = D.get(fid) if isinstance(D, dict) else None
+        if not wid or not isinstance(F, dict): continue
+        bleib = []
+        for fe in F.get("fenster", []):
+            treff = [w for w in wid if iou(fe, w) >= iou_min]
+            if treff: F.setdefault("fenster_widerlegt", []).append(dict(fe, widerlegt=treff[0].get("grund", "Balkenkopf-Parallaxe"))); n += 1
+            else: bleib.append(fe)
+        F["fenster"] = bleib
+    return n
+
+
 def fenster_fuer_bau(objekt_json, fenster_json, vorbau=0.3):
     """Erkannte Fenster (audit/fenster_auto.json) gegen das Netz-Relief der Wand pruefen -> audit/fenster_bau.json (Pfad zurueck; ohne Kette/Relief der unveraenderte Pfad).
     Ein 'Fenster', in dessen Rechteck auf > `vorbau` der Flaeche Netz VOR der Wand steht (Maske 'vorn' von netz_vorn: 0,6-2,6 m vor der Ebene), liegt hinter einem Vorbau (Erker, Balkon):
     es wird NICHT als Loch in die Wand geschnitten (kaufhaus_gk 17.11.2026: die zwei Eckerker der Hauptfassade standen als 2,3 m breite 'Fenster' in der Liste). Netz = Lage-Veto, kein Mass."""
     od = os.path.dirname(os.path.abspath(objekt_json)); B = os.path.join(od, "audit", "fassaden_kette.json")
-    if not os.path.exists(B) or not os.path.exists(fenster_json): return fenster_json
-    D = json.load(open(fenster_json)); R = []
+    if not os.path.exists(fenster_json): return fenster_json
+    D = json.load(open(fenster_json))
+    n_wid = fenster_widerlegt_anwenden(D, os.path.join(od, "audit", "linien_auto.json"))
+    if not os.path.exists(B):
+        if not n_wid: return fenster_json
+        aus = os.path.join(od, "audit", "fenster_bau.json"); json.dump(D, open(aus, "w"), indent=1, ensure_ascii=False)
+        print(f"fenster_fuer_bau: {sum(len(F.get('fenster', [])) for F in D.values() if isinstance(F, dict))} Fenster zum Bauen, {n_wid} durch Balkenkopf-Parallaxe widerlegt (linien_auto.json)")
+        return aus
+    R = []
     for w in json.load(open(B))["waende"]:
         f = os.path.join(od, "relief", w["name"] + ".npz")
         if w.get("aus") or w.get("nur_foto") or not os.path.exists(f): continue
@@ -284,7 +314,7 @@ def fenster_fuer_bau(objekt_json, fenster_json, vorbau=0.3):
                 if fe["netz_davor"] > vorbau: fe["vorbau"] = True; n_weg += 1
                 break
         F["fenster_vorbau"] = [fe for fe in F.get("fenster", []) if fe.get("vorbau")]; F["fenster"] = [fe for fe in F.get("fenster", []) if not fe.get("vorbau")]
-    aus = os.path.join(od, "audit", "fenster_bau.json"); json.dump(D, open(aus, "w"), indent=1, ensure_ascii=False); print(f"fenster_fuer_bau: {sum(len(F['fenster']) for F in D.values())} Fenster zum Bauen, {n_weg} hinter einem Vorbau (Netz vor der Wand) zurueckgestellt -> {aus}")
+    aus = os.path.join(od, "audit", "fenster_bau.json"); json.dump(D, open(aus, "w"), indent=1, ensure_ascii=False); print(f"fenster_fuer_bau: {sum(len(F['fenster']) for F in D.values())} Fenster zum Bauen, {n_weg} hinter einem Vorbau (Netz vor der Wand) zurueckgestellt, {n_wid} durch Balkenkopf-Parallaxe widerlegt (linien_auto.json) -> {aus}")
     return aus
 
 

@@ -1,7 +1,7 @@
 {
  "quelle": "tools/stufen_parallel.py --bedarf_messen /media/oem/scan/rc-park_daten/schwabentor-1122/gesamtkette_bericht.json /media/oem/scan/rc-park_daten/schwabentor-1122/auslastung",
  "zeit": "2026-11-29 15:12",
- "hinweis": "Spitzen allein gelaufener Stufen (Proben ~10 s, kurze Spitzen koennen fehlen) | 01.12.2026: nur FEHLENDE Stufen aus --bedarf_messen (Laeufe bis 1201b) ergaenzt (15); bestehende NICHT ueberschrieben - neue Maxima maschinenweit durch Nebenlast aufgeblaeht (fenster_ortho 7322 vs sonst 2669-3369, mono 7440 vs 2561 -> test_stufen_parallel_mono rot)",
+ "hinweis": "Spitzen allein gelaufener Stufen (Proben ~10 s, kurze Spitzen koennen fehlen) | 01.12.2026: nur FEHLENDE Stufen aus --bedarf_messen (Laeufe bis 1201b) ergaenzt (15); bestehende NICHT ueberschrieben - neue Maxima maschinenweit durch Nebenlast aufgeblaeht (fenster_ortho 7322 vs sonst 2669-3369, mono 7440 vs 2561 -> test_stufen_parallel_mono rot) | 05.12.2026: stufigkeit_tor/tauschtest mit /usr/bin/time -v gemessen (messart zeit_v); ab jetzt schreibt jeder volle Lauf allein gesehene Stufen fort (stufen_parallel.bedarf_fortschreiben, messart baum, Maximum der letzten 5 Laeufe, Altmessung wird ersetzt)",
  "stufen": {
   "bauen": {
    "ram_mb": 5616,
@@ -972,14 +972,12 @@
    "vram_laeufe_typisch": 16
   },
   "stufigkeit_tor": {
-   "ram_mb": 5108,
-   "vram_mb": 15,
+   "ram_mb": 1677,
+   "vram_mb": 0,
    "laeufe": 4,
+   "messart": "zeit_v",
    "belege": [
-    "kette-schwabentor-main-1129b.jsonl 11-29 14:21 VRAM 15 RAM 966 (2 Proben)",
-    "kette-schwabentor-main-1129a.jsonl 11-29 05:24 VRAM 15 RAM 862 (3 Proben)",
-    "kette-schwabentor-main-1128h.jsonl 11-28 21:16 VRAM 15 RAM 4157 (14 Proben)",
-    "kette-schwabentor-main-1128g.jsonl 11-28 19:35 VRAM 15 RAM 5108 (24 Proben)"
+    "05.12.2026 /usr/bin/time -v tools/stufigkeit_tor.py Schwabentor (Kopie STL 29,7 MB): Maximum resident set size 1677472 kB, 14,9 s, kein torch im Quelltext -> VRAM 0; ersetzt 5108/15 (Altmessung MemAvailable-Differenz, Fremdlast): Fliessband wartete 386 s wegen 5108+5036 > 9500"
    ],
    "vram_typisch_mb": 15,
    "vram_quelle": "karte",
@@ -1384,6 +1382,15 @@
    "vram_typisch_mb": 25,
    "vram_quelle": "karte",
    "vram_laeufe_typisch": 6
+  },
+  "tauschtest": {
+   "ram_mb": 40,
+   "vram_mb": 0,
+   "laeufe": 1,
+   "messart": "zeit_v",
+   "belege": [
+    "05.12.2026 /usr/bin/time -v tools/tauschtest.py (Bericht 7481 Schritte): Maximum resident set size 37740 kB, 0,07 s (Stufe kuerzer als der Messtakt 10 s -> nie von Auslastungsproben gesehen), kein torch im Quelltext -> VRAM 0; vorher ungemessen: Fliessband wartete 131 s auf den Nebenprozess nur wegen 'Bedarf ungemessen'"
+   ]
   }
  },
  "hinweis_typisch": "2026-12-06: vram_typisch_mb = Median der Laufspitzen je Stufe (robust gegen Fremdlast einzelner Laeufe); vram_quelle 'karte' = ganze Karte (Auslastung ohne PID-Feld), 'prozess' = Prozessbaum der Kette (vram_kette_mb)"

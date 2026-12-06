@@ -232,14 +232,14 @@ def bauweise(objekt, repo=R0):
     except Exception: return "unbekannt (bauweise_bilanz.json nicht lesbar)"
 
 
-def konvergenz_schritt(objekt, lauf, P, abw_json=None):
+def konvergenz_schritt(objekt, lauf, P, abw_json=None, erwarteter_hash=None, ketten_rc=None):
     """Stufe 2b: Bilanz fortschreiben -> (pakete, eintrag). Nie still: fehlende/alte Datei steht im Protokoll, dann nur Tor-Klassen."""
-    try: K = AB.fortschreiben(objekt, lauf, abw_json)
+    try: K = AB.fortschreiben(objekt, lauf, abw_json, erwarteter_hash=erwarteter_hash, ketten_rc=ketten_rc)
     except Exception as e: P(f"KONVERGENZ: abweichung_bilanz abgestuerzt ({type(e).__name__}: {str(e)[:200]}) - nur Tor-Klassen"); return [], dict(fehler=str(e)[:200])
     if K.get("fehler"): P(f"KONVERGENZ: {K['fehler']} - nur Tor-Klassen"); return [], K
     b, ab = K["bilanz"], K["abgleich"]
     P(f"KONVERGENZ {lauf}: Schwere {b['summe_schwere']}, Flecken {b['n_flecken']} | gegen {K['vorlauf']}: gleich {ab['gleich']}, neu {ab['neu']}, "
-      f"verschwunden {ab['verschwunden']} | {K['konvergenz']} | Pakete {K['pakete_n']} ({K['pakete_aktiv']} aktiv)")
+      f"verschwunden {ab['verschwunden']} | Messbezug {K.get('vergleichslauf') or '-'}: {K['konvergenz']} | Pakete {K['pakete_n']} ({K['pakete_aktiv']} aktiv)")
     # 05.12. (Methoden-Review Punkt 2): Urteil nur ausserhalb des Rauschbands; fehlende Satzfotos und Messgeraet-/SfM-Wechsel LAUT ins Protokoll
     if K.get("satz_fehlt"): P(f"KONVERGENZ: SATZFOTO FEHLT {len(K['satz_fehlt'])} ({', '.join(K['satz_fehlt'][:6])}) - zaehlt mit Strafe, Ursache klaeren")
     if K.get("urteil_grund") in ("messgeraet", "bruch"): P(f"KONVERGENZ: {K['konvergenz'][:200]}")
@@ -265,8 +265,23 @@ def auswerten(log, objekt, P, trocken=False, abw_json=None, ausser=()):
     rc = warten(log)
     if rc is None: P(f"STOP/Zeitdeckel beim Warten auf {log}"); E["ende"] = "warten"; return E, [], []
     P(f"Lauf {lauf} JOB_ENDE rc={rc}"); E["rc"] = rc
+    if rc not in (0, 6):
+        P(f"KONVERGENZ ausgesetzt: Kettenabbruch rc={rc}")
+        E["ende"] = "kettenabbruch"
+        return E, [], []
     vd = os.path.join(AUS, "laeufe", lauf); os.makedirs(vd, exist_ok=True)
-    pakete, K = konvergenz_schritt(objekt, lauf, P, abw_json)
+    if trocken and abw_json is not None:
+        pakete, K = konvergenz_schritt(objekt, lauf, P, abw_json)
+    else:
+        with open(log) as f:
+            messungen = [m.group(1) for zeile in f
+                         if (m := re.fullmatch(r"ABWEICHUNGSFINDER AUDIT SHA256 ([0-9a-f]{64})\s*", zeile))]
+        if len(messungen) == 1:
+            pakete, K = konvergenz_schritt(objekt, lauf, P, erwarteter_hash=messungen[0], ketten_rc=rc)
+        else:
+            grund = "kein eindeutiger Finder-Pruefabdruck im Kettenlog"
+            P(f"KONVERGENZ ausgesetzt: {grund}")
+            pakete, K = [], dict(fehler=grund)
     E["konvergenz"] = dict(ok=K.get("konvergenz_ok"), text=K.get("konvergenz") or K.get("fehler"), schwere=(K.get("bilanz") or {}).get("summe_schwere"),
                            erschoepft=[p["id"] for p in pakete if p.get("erschoepft")][:10])
     vj = f"/media/oem/scan/rc-park_daten/rot_inventar/{objekt}/laeufe/{lauf}/vorschlaege_nach_dem_lauf.json"

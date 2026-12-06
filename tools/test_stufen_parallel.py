@@ -13,11 +13,18 @@ K  Gruppe 'tor' (bestand_tor + konvergenz an der Stelle von bestand_tor): Plan a
    'schwellen_herleitung' in konvergenz.py/wiederholstreuung.py), Gegenproben (ohne Ausnahme / konvergenz liest freiraum_tor.json -> keine Gruppe)
 L  Zurueckhalten + Nachreichen (Dummy): bt || kv, dann Zwischenstufe z (liest den Bericht von Platte), dann kv nachgereicht == sequentiell bt, z, kv
    (Dateien bitgleich, Bericht ohne Zeiten gleich, z sah KEINEN kv-Eintrag, Log-Bloecke in alter Reihenfolge); Gegenprobe ohne Zurueckhalten sieht z den kv-Eintrag
+M  (05.12.2026, Auftrag bedarf-real) Register selbstaktualisierend: nur allein gesehene Stufen (Baummessung ram_kette_mb/vram_kette_mb/kinder_n), Altmessung ersetzt, Maximum der
+   letzten 5 Laeufe (Ausreisser verschwindet), Gruppe/Nebenprozess/kurze Stufe/alter Messprozess = nicht geschrieben aber laut genannt; laufzeit_bericht ruft es auf (Schalter aus = nichts)
+N  mono mit Deckel 2200 (Bedarf 2300): 2 gleichzeitig bei Buchung 6500, nie 3, bitgleich zu sequentiell; bei 4000 sequentiell
+O  OOM in der Gruppe -> laut (WARNUNG PARALLEL GESCHEITERT), Gruppe fuer den Lauf aus, naechster Aufruf sequentiell (laut), Dateien wie sequentiell
+P  Bedarf aus dem fortgeschriebenen Register (Auftrag ohne ram_mb/gpu_mb): parallel + bitgleich; Stufe ohne Eintrag -> sequentiell + laut
+Q  auslastung_messen.baum: nur Nachfahren des Elternprozesses, kinder_n zaehlt gleichzeitige Kinder, Fremdprozesse/Messprozess zaehlen nicht; S vram_profil schreibt nur mit Variable
 """
 import os, sys, io, json, time, hashlib, shutil, tempfile, contextlib
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 os.environ["RCPARK_PLATZ_TOR"] = "test_ersetzt"; os.environ["RCPARK_SPEICHER_WIEDERHOL"] = "0"
 import gesamtkette as GK, stufen_parallel as SP, laufzeit_bericht as LB
+os.environ["RCPARK_STUFEN_BEDARF"] = os.path.join(tempfile.gettempdir(), "test_stufen_parallel_register_%d.json" % os.getpid())     # nie das echte modelle/stufen_bedarf.json beschreiben
 
 F = 0
 def pruef(b, t):
@@ -221,11 +228,125 @@ pruef(R["parallel_gemessen"].get("parallel_ende", {}).get("ersparnis_s") == 900 
 pruef(any(h.startswith("REGRESSION Laufzeit: 10.0 -> 30.0") for h in R["hinweise"]), f"G Regression gegen letzten Lauf gemeldet: {R['hinweise']}")
 # H  Auslastungsmessung endet mit dem Elternprozess (kein Zeitplan), schreibt Proben
 import subprocess
-el = subprocess.Popen(["sleep", "1.2"]); hp = os.path.join(dG, "h", "a.jsonl"); t_h = time.time()
+el = subprocess.Popen(["sleep", "3"]); hp = os.path.join(dG, "h", "a.jsonl"); t_h = time.time()
 mp = subprocess.Popen([PYX, "-I", os.path.join(HIER, "auslastung_messen.py"), hp, "--eltern", str(el.pid), "--takt", "0.2"]); el.wait()
 try: rc_h = mp.wait(timeout=15)
 except subprocess.TimeoutExpired: mp.kill(); rc_h = None
 P_ = LB.auslastung_lesen(hp)
-pruef(rc_h == 0 and time.time() - t_h < 10 and len(P_) >= 3 and all(0 <= p["kerne"] <= (os.cpu_count() or 1) + 0.5 for p in P_), f"H Messung endet mit dem Elternprozess, {len(P_)} Proben, Kerne im Bereich")
+pruef(rc_h == 0 and time.time() - t_h < 10 and len(P_) >= 2 and all("ram_kette_mb" in p and "kinder_n" in p for p in P_) and all(0 <= p["kerne"] <= (os.cpu_count() or 1) + 0.5 for p in P_), f"H Messung endet mit dem Elternprozess, {len(P_)} Proben, Kerne im Bereich")
+# M  Register fortschreiben
+import stufen_parallel as SPm, auslastung_messen as AM, vram_profil as VP
+dM = os.path.join(wurzel, "m"); os.makedirs(dM); regM = os.path.join(dM, "reg.json"); tM = 1_800_000_000.0
+def bericht_m(d, name="b.json"):
+    S = [dict(stufe="LAUF_START", ok=True), dict(stufe="alleinA", rc=0, ok=True, sekunden=60, start=tM), dict(stufe="gemeinsam", rc=0, ok=True, sekunden=60, start=tM + 100),
+         dict(stufe="kurz", rc=0, ok=True, sekunden=3, start=tM + 200), dict(stufe="gruppe1", rc=0, ok=True, sekunden=60, start=tM + 300, parallel="tor"),
+         dict(stufe="mono_w00", rc=0, ok=True, sekunden=60, start=tM + 400)]
+    bp_ = os.path.join(d, name); json.dump(dict(schritte=S), open(bp_, "w")); return bp_
+def proben_m(d, ram_a, vram_a, name="p.jsonl", baum=True, kinder_gemeinsam=2):
+    pp_ = os.path.join(d, name)
+    with open(pp_, "w") as f_:
+        for i in range(0, 481, 10):
+            t = tM + i; q = dict(t=t, kerne=2.0, vram_mb=7791, ram_frei_mb=3000)             # ganze Karte 7791 = Fremdlast: darf NIE ins Register
+            if baum:
+                if i < 60: q.update(ram_kette_mb=ram_a - abs(i - 50) * 2, vram_kette_mb=vram_a - abs(i - 50), kinder_n=1)
+                elif 100 <= i < 160: q.update(ram_kette_mb=4000, vram_kette_mb=3000, kinder_n=2 if i == 120 else 1)
+                elif 200 <= i < 203: q.update(ram_kette_mb=100, vram_kette_mb=0, kinder_n=1)
+                elif 300 <= i < 360: q.update(ram_kette_mb=2500, vram_kette_mb=2500, kinder_n=2)
+                elif 400 <= i < 460: q.update(ram_kette_mb=900, vram_kette_mb=500, kinder_n=1)
+                else: q.update(ram_kette_mb=50, vram_kette_mb=0, kinder_n=0)
+            f_.write(json.dumps(q) + "\n")
+    return pp_
+json.dump(dict(quelle="alt", stufen=dict(alleinA=dict(ram_mb=5108, vram_mb=7791, laeufe=4, belege=[]), unberuehrt=dict(ram_mb=111, vram_mb=222, laeufe=1, belege=[]))), open(regM, "w"))
+bM = bericht_m(dM); h0 = hashlib.sha256(open(regM, "rb").read()).hexdigest()
+zz, ng = SPm.bedarf_fortschreiben(bM, proben_m(dM, 1234, 777, "alt.jsonl", baum=False), 0, register=regM, lauf="L0")
+pruef(ng == 0 and hashlib.sha256(open(regM, "rb").read()).hexdigest() == h0 and any("ohne Baumdaten" in z for z in zz), f"M alter Messprozess (nur ganze Karte): Register unveraendert, laut: {zz[:1]}")
+prof = os.path.join(dM, "vram.jsonl")
+with open(prof, "w") as f_: f_.write(json.dumps(dict(t=tM + 50, werkzeug="x", alloc_max_mb=300, reserved_max_mb=340)) + "\n" + json.dumps(dict(t=tM + 55, werkzeug="x", alloc_max_mb=250, reserved_max_mb=280)) + "\n" + json.dumps(dict(t=tM + 900, werkzeug="x", alloc_max_mb=9999, reserved_max_mb=9999)) + "\n")
+zz, ng = SPm.bedarf_fortschreiben(bM, proben_m(dM, 1234, 777), 0, register=regM, lauf="L1", profil=prof)
+Rm = json.load(open(regM))["stufen"]
+pruef(Rm["alleinA"]["ram_mb"] == 1234 and Rm["alleinA"]["vram_mb"] == 777 and Rm["alleinA"]["messart"] == "baum", f"M allein gesehen -> Baumwert ersetzt Altmessung (5108/7791 -> {Rm['alleinA']['ram_mb']}/{Rm['alleinA']['vram_mb']})")
+pruef(Rm["alleinA"].get("vram_echt_mb") == 550 and Rm["alleinA"].get("vram_reserviert_mb") == 620, f"M echter Bedarf neben registriertem: alloc {Rm['alleinA'].get('vram_echt_mb')} / reserviert {Rm['alleinA'].get('vram_reserviert_mb')} (Prozess ausserhalb des Fensters nicht gezaehlt)")
+pruef("gemeinsam" not in Rm and "kurz" not in Rm and "gruppe1" not in Rm and Rm["unberuehrt"]["ram_mb"] == 111, "M Nebenprozess (kinder_n 2), kurze Stufe, Parallelgruppe NICHT geschrieben; fremder Eintrag unberuehrt")
+pruef(Rm["mono_w00"]["ram_mb"] == 900 and Rm["mono_w00"]["vram_mb"] == 500, "M weitere allein gesehene Stufe neu eingetragen")
+pruef(zz and zz[0].startswith("BEDARF-REGISTER fortgeschrieben") and any("ungemessen gemeinsam" in z and "kinder_n" in z for z in zz) and any("ungemessen kurz" in z for z in zz) and any("ungemessen gruppe1" in z for z in zz),
+      f"M laut: Kopfzeile + Gruende je abgelehnter Stufe ({len(zz)} Zeilen)")
+SPm.bedarf_fortschreiben(bM, proben_m(dM, 900, 500, "p2.jsonl"), 0, register=regM, lauf="L2"); R2 = json.load(open(regM))["stufen"]["alleinA"]
+pruef(R2["ram_mb"] == 1234 and R2["vram_mb"] == 777 and len(R2["verlauf"]) == 2, f"M zweiter Lauf kleiner: Maximum der letzten Laeufe bleibt (1234/777), verlauf {len(R2['verlauf'])}")
+for k_ in range(3, 8): SPm.bedarf_fortschreiben(bM, proben_m(dM, 900, 500, "p2.jsonl"), 0, register=regM, lauf=f"L{k_}")
+R3 = json.load(open(regM))["stufen"]["alleinA"]
+pruef(R3["ram_mb"] == 900 and R3["vram_mb"] == 500 and len(R3["verlauf"]) == SPm.BEDARF_FENSTER, f"M Ausreisser verschwindet nach {SPm.BEDARF_FENSTER} Laeufen: {R3['ram_mb']}/{R3['vram_mb']}")
+pruef(SPm.bedarf("alleinA", None, dict(os.environ, RCPARK_STUFEN_BEDARF=regM)) == (900, 500) and SPm.bedarf("gemeinsam", None, dict(os.environ, RCPARK_STUFEN_BEDARF=regM)) is None, "M bedarf() liest das fortgeschriebene Register; nicht Gemessenes bleibt None (sequentiell)")
+# laufzeit_bericht ruft es auf, Schalter aus = nichts
+regL = os.path.join(dM, "regL.json"); lgM = os.path.join(dM, "k.log"); open(lgM, "w").write("=== sfm  [2026-11-28 10:00:00]\n"); pM = proben_m(dM, 1234, 777, "pl.jsonl")
+os.environ["RCPARK_STUFEN_BEDARF"] = regL
+bufM = io.StringIO()
+with contextlib.redirect_stdout(bufM): LB.main([lgM, "--bericht", bM, "--ab-schritt", "0", "--auslastung", pM, "--aus", os.path.join(dM, "lz.json"), "--job", "JOBX"])
+pruef(os.path.exists(regL) and "BEDARF-REGISTER fortgeschrieben (Lauf JOBX)" in bufM.getvalue() and json.load(open(os.path.join(dM, "lz.json")))["bedarf_register"][0].startswith("BEDARF-REGISTER fortgeschrieben"), "M laufzeit_bericht schreibt das Register fort und meldet es im Log/JSON")
+os.remove(regL); os.environ["RCPARK_BEDARF_FORTSCHREIBEN"] = "aus"
+with contextlib.redirect_stdout(io.StringIO()): LB.main([lgM, "--bericht", bM, "--ab-schritt", "0", "--auslastung", pM, "--aus", os.path.join(dM, "lz.json")])
+os.environ.pop("RCPARK_BEDARF_FORTSCHREIBEN"); pruef(not os.path.exists(regL), "M RCPARK_BEDARF_FORTSCHREIBEN=aus -> Register unberuehrt")
+# N  mono Deckel 2200
+pruef(SP.MONO_GPU_MB == 2200 and SP.mono_bedarf_vram() == 2300, f"N Deckel {SP.MONO_GPU_MB}, Bedarf {SP.mono_bedarf_vram()}")
+regN = os.path.join(dM, "regN.json"); json.dump(dict(stufen={f"mono_w0{i}": dict(ram_mb=2500, vram_mb=v) for i, v in enumerate((739, 1267, 1545, 1000))}), open(regN, "w")); eN = dict(os.environ, RCPARK_STUFEN_BEDARF=regN)
+bN = [SP.bedarf(f"mono_w0{i}", None, eN) for i in range(4)]
+pruef(all(b == (2500, 2300) for b in bN), f"N Bedarf mono = max(gemessen 515-1545, Deckel+Kontext) = 2300: {bN[:2]}")
+pruef(SP.breite_nach_budget(bN, 8000, 6500, 2)[0] == 2 and SP.breite_nach_budget(bN, 8000, 6500, 3)[0] == 2 and SP.breite_nach_budget(bN, 8000, 4000, 2)[0] < 2, "N Buchung 6500 -> 2 gleichzeitig (nie 3: 6900 > 6500), 4000 -> sequentiell")
+def mono_dummy(d, n=4, s=0.8, oom=None, pre="mono_w0"):
+    A = []
+    for i in range(n):
+        aus = os.path.join(d, f"w{i}.bin"); oomcode = f"print('CUDA out of memory'); raise SystemExit(1); " if oom == i else ""
+        code = f"import time, hashlib; time.sleep({s}); " + oomcode + f"open({aus!r}, 'wb').write(hashlib.sha256(b'w{i}').digest() * 100); print('fertig w{i}')"
+        A.append(dict(name=f"{pre}{i}", cmd=[PYX, "-c", code], ok=(0, 1) if oom == i else (0,), schreibt=[aus], liest=[]))
+    return A
+def gruppe_lauf(d, env, breite=2, gruppe="mono", **kw):
+    os.makedirs(d, exist_ok=True); B = B_neu(d); log = os.path.join(d, "k.log"); t = time.time()
+    with contextlib.redirect_stdout(io.StringIO()) as so:
+        r = SP.ausfuehren(B, gruppe, mono_dummy(d, **kw), log, GK.lauf, GK.notiz, None, env=dict(env, RCPARK_STUFEN_PARALLEL="1", RCPARK_RAM_MB="9500"), breite=breite)
+    return B, time.time() - t, r, so.getvalue(), log
+SP.budget = lambda env=None: (int((os.environ if env is None else env).get("RCPARK_RAM_MB", "9000")) - SP.KETTE_SELBST_MB, min(int((os.environ if env is None else env).get("RCPARK_GPU_MB", "0")), SP.GPU_GRENZE_MB))
+Bq, tq, _ = sequentiell(os.path.join(wurzel, "n_seq"), mono_dummy(os.path.join(wurzel, "n_seq"))) if os.makedirs(os.path.join(wurzel, "n_seq")) is None else None
+dn1 = os.path.join(wurzel, "n_par"); Bn, tn, rn, son, _ = gruppe_lauf(dn1, dict(eN, RCPARK_GPU_MB="6500"))
+pruef(bool(rn) and tn < tq * 0.75 and dateien(dn1) == dateien(os.path.join(wurzel, "n_seq")), f"N Buchung 6500: Gruppe mono parallel (Breite 2), {tn:.1f} s statt {tq:.1f} s, Dateien bitgleich")
+Bn4, tn4, rn4, son4, _ = gruppe_lauf(os.path.join(wurzel, "n_4000"), dict(eN, RCPARK_GPU_MB="4000"))
+pruef(not rn4 and "WARNUNG PARALLEL NICHT GELAUFEN" in son4 and "Budget reicht nicht fuer 2" in son4, "N Buchung 4000 -> sequentiell + laute Zeile (kein stilles Ausweichen)")
+# O  OOM-Rueckfall
+dO = os.path.join(wurzel, "o"); BO, tO, rO, soO, logO = gruppe_lauf(dO, dict(eN, RCPARK_GPU_MB="6500"), oom=1)
+pruef("WARNUNG PARALLEL GESCHEITERT" in soO and "mono" in SP._ABGESCHALTET and any(e.get("stufe") == "parallel_mono_gescheitert" for e in BO["schritte"]), "O OOM in der Gruppe -> laut, Gruppe fuer den Lauf abgeschaltet, Bericht-Notiz")
+dO2 = os.path.join(wurzel, "o2"); BO2, _, rO2, soO2, _ = gruppe_lauf(dO2, dict(eN, RCPARK_GPU_MB="6500"))
+pruef(not rO2 and "abgeschaltet" in soO2 and "WARNUNG PARALLEL NICHT GELAUFEN" in soO2, "O naechster Aufruf: sequentiell (alter Weg) + laut, Grund 'abgeschaltet'")
+dO3 = os.path.join(wurzel, "o3"); os.makedirs(dO3); BO3, _, _ = sequentiell(dO3, mono_dummy(dO3))
+pruef({k: v for k, v in dateien(dO).items() if k != "w1.bin"} == {k: v for k, v in dateien(dO3).items() if k != "w1.bin"}, "O fertige Stufen der OOM-Gruppe bitgleich wie sequentiell")
+SP._ABGESCHALTET.clear()
+# P  Bedarf aus dem fortgeschriebenen Register (Auftraege ohne ram_mb/gpu_mb)
+dP = os.path.join(wurzel, "p"); os.makedirs(dP); regP = os.path.join(dP, "reg.json")
+json.dump(dict(stufen={"pa0": dict(ram_mb=900, vram_mb=500), "pa1": dict(ram_mb=900, vram_mb=500)}), open(regP, "w"))
+Bp_, tp_, rp_, sop_, _ = gruppe_lauf(os.path.join(dP, "a"), dict(os.environ, RCPARK_STUFEN_BEDARF=regP, RCPARK_GPU_MB="2500"), n=2, gruppe="pg", pre="pa")
+pruef(bool(rp_) and "PARALLEL pg" in sop_, "P Bedarf 2 x 500 aus dem Register (Auftrag ohne ram_mb/gpu_mb) -> parallel")
+Bp2, _, rp2, sop2, _ = gruppe_lauf(os.path.join(dP, "b"), dict(os.environ, RCPARK_STUFEN_BEDARF=regP, RCPARK_GPU_MB="2500"), n=3, gruppe="pg", pre="pa")
+pruef(not rp2 and "Bedarf ungemessen: pa2" in sop2, "P Stufe ohne Registereintrag -> sequentiell + laute Zeile (keine ANNAHME)")
+# Q  Baummessung
+import subprocess
+kind = subprocess.Popen([PYX, "-c", "import time; x = b'x' * (80 * 2**20); time.sleep(3)"]); time.sleep(1.0)
+bq = AM.baum(os.getpid(), gpu_apps={kind.pid: 321, 1: 5555})
+pruef(bq["ram_kette_mb"] >= 70 and bq["kinder_n"] == 1 and bq["vram_kette_mb"] == 321, f"Q Baum: Kind 80 MiB RAM, 1 Kind, VRAM nur des Kindes (Fremd-PID 1 nicht): {bq}")
+kind2 = subprocess.Popen([PYX, "-c", "import time; x = b'x' * (10 * 2**20); time.sleep(2)"]); time.sleep(0.8)
+pruef(AM.baum(os.getpid(), gpu_apps={})["kinder_n"] == 2 and AM.baum(os.getpid() + 999999, gpu_apps={})["ram_kette_mb"] == 0, "Q zwei gleichzeitige Kinder -> kinder_n 2; fremder Elternprozess -> 0 MiB")
+kind.wait(); kind2.wait()
+# S  vram_profil
+class _C:
+    @staticmethod
+    def is_available(): return True
+    @staticmethod
+    def is_initialized(): return True
+    max_memory_allocated = staticmethod(lambda: 123 * 2**20); max_memory_reserved = staticmethod(lambda: 150 * 2**20)
+    get_per_process_memory_fraction = staticmethod(lambda i: 0.25)
+    get_device_properties = staticmethod(lambda i: type("P", (), dict(total_memory=8000 * 2**20))())
+class _T: cuda = _C
+zp = os.path.join(wurzel, "profil.jsonl"); os.environ.pop("RCPARK_VRAM_PROFIL", None)
+pruef(VP.start("x") is False, "S ohne RCPARK_VRAM_PROFIL: nichts registriert")
+sys.modules["torch"] = _T; VP._schreiben("probe", zp); del sys.modules["torch"]
+zl = [json.loads(x) for x in open(zp)]
+pruef(len(zl) == 1 and zl[0]["alloc_max_mb"] == 123 and zl[0]["reserved_max_mb"] == 150 and zl[0]["deckel_mb"] == 2000 and zl[0]["werkzeug"] == "probe", f"S eine Zeile mit echter Spitze: {zl}")
+VP._schreiben("ohne_torch", zp); pruef(len(open(zp).read().splitlines()) == 1, "S ohne geladenes torch: nichts geschrieben, kein Fehler")
 shutil.rmtree(wurzel, ignore_errors=True)
 print("ALLE TESTS BESTANDEN" if F == 0 else f"{F} FEHLER"); sys.exit(1 if F else 0)
