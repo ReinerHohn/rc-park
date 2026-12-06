@@ -335,9 +335,11 @@ def rendern(cam, ray, mesh, P0):
     return hit, depth, nrm, cosv, R, t, Oh
 
 
-def modellkanten(hit, depth, nrm, sprung_rel=0.03):
+def modellkanten(hit, depth, nrm, sprung_rel=0.03, punkte=None):
     """Umriss ms, innere Kanten mi (Tiefensprung, Knick > KNICK_GRAD), weiche Knicke mw (> WEICH_GRAD: Facetten einer Rundung koennen im Foto als
-    Schattierungslinie erscheinen -> decken eine Fotolinie ab, zaehlen aber nie als 'zu viel')."""
+    Schattierungslinie erscheinen -> decken eine Fotolinie ab, zaehlen aber nie als 'zu viel').
+    Bei bekannten Strahltreffern ist ein Tiefensprung der metrische Abstand des hinteren Treffers von der lokalen Ebene am vorderen Treffer.
+    So erzeugt eine zusammenhaengende schraege Wand auch bei grosser Kamera-Tiefenaenderung keinen Sprung."""
     H, W = hit.shape; ms = np.zeros((H, W), bool); mi = np.zeros((H, W), bool); mw = np.zeros((H, W), bool)
     dz = np.nan_to_num(depth, nan=1e9); ck = math.cos(math.radians(KNICK_GRAD)); cw = math.cos(math.radians(WEICH_GRAD))
     for dy, dx in ((0, 1), (1, 0)):
@@ -345,8 +347,15 @@ def modellkanten(hit, depth, nrm, sprung_rel=0.03):
         ha, hb = hit[a], hit[b]
         ms[a] |= ha & ~hb; ms[b] |= hb & ~ha
         both = ha & hb; da, db = dz[a], dz[b]
-        spr = both & (np.abs(da - db) > sprung_rel * np.minimum(da, db))
-        mi[a] |= spr & (da < db); mi[b] |= spr & (db <= da)
+        a_vorn = da < db
+        if punkte is None:
+            spr = both & (np.abs(da - db) > sprung_rel * np.minimum(da, db))
+        else:
+            delta = punkte[b] - punkte[a]
+            abstand_a = -np.einsum("...i,...i->...", delta, nrm[a])
+            abstand_b = np.einsum("...i,...i->...", delta, nrm[b])
+            spr = both & (np.where(a_vorn, abstand_a, abstand_b) > TOL_M)
+        mi[a] |= spr & a_vorn; mi[b] |= spr & ~a_vorn
         kn = both & ~spr & ((nrm[a] * nrm[b]).sum(2) < ck)
         mi[a] |= kn & (da <= db); mi[b] |= kn & (db < da)
         kw = both & ~spr & ((nrm[a] * nrm[b]).sum(2) < cw)
@@ -438,7 +447,6 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     rb = max(4, int(0.012 * max(W, H)))                                                    # Bildrand + Entzerrungsrand
     rand = cv2.dilate((cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) == 0).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
     rand[:rb, :] = rand[-rb:, :] = True; rand[:, :rb] = rand[:, -rb:] = True
-    ms, mi, mw = modellkanten(hit, depth, nrm)
     # Meter je Pixel (am Modell; neben dem Modell = naechster Modellpixel)
     d_, lb = cv2.distanceTransformWithLabels((~hit).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     hy, hx = np.nonzero(hit); ztab = np.zeros(lb.max() + 1, np.float32); ztab[lb[hy, hx]] = depth[hy, hx]
@@ -447,6 +455,7 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
     Xc = np.stack([(u - P0["cx"]) / f * zvoll, (v - P0["cy"]) / f * zvoll, zvoll], -1).astype(np.float32)
     P3 = ((Xc - t.astype(np.float32)) @ R.astype(np.float32))                     # R^T (Xc - t)
+    ms, mi, mw = modellkanten(hit, depth, nrm, punkte=P3)
     # Foto-Seite
     gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
     sky = himmel(cam, P0, hdirs)

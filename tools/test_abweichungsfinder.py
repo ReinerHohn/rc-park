@@ -71,6 +71,18 @@ def main():
     pruef(not mi[:, 22:30].any() and np.ptp(bild[16, 22:30]) >= 30
           and np.array_equal(bild[:, :12], vorher[:, :12]),
           "Sichtbeleg zeigt Pfosten vor paralleler Rueckwand bei unveraenderter Messkante und Silhouette")
+    # Nahe Pfostenkante bei grosser Distanz und schraeg gesehenes, ebenes Negativ.
+    yy, xx = np.indices(tiefe.shape, dtype=np.float32)
+    punkte = np.stack((xx * 0.1, tiefe, yy * 0.1), axis=-1)
+    _, mi_neu, _ = AF.modellkanten(hit, tiefe, nrm, punkte=punkte)
+    pruef(mi_neu[16, 24] and mi_neu[16, 27] and not mi_neu[16, 25:27].any(),
+          "Geometrische Sprungmessung sieht beide Pfostenkanten unter 3 % der Kameratiefe")
+    schraeg = 20 + 4 * xx
+    pk = np.stack((xx, schraeg, yy), axis=-1)
+    nn = np.broadcast_to(np.array([4.0, -1.0, 0.0]) / math.sqrt(17), nrm.shape)
+    _, mi_alt, _ = AF.modellkanten(np.ones_like(hit), schraeg, nn)
+    _, mi_neu, _ = AF.modellkanten(np.ones_like(hit), schraeg, nn, punkte=pk)
+    pruef(mi_alt.any() and not mi_neu.any(), "Schraege Ebene ohne Scheinkante trotz 4 m z-Differenz je Pixel")
     tmp = __import__("pfade").temp_ordner(prefix="abwf_test_")
     try:
         od = os.path.join(tmp, "modelle", "t"); os.makedirs(os.path.join(od, "messprotokoll")); os.makedirs(os.path.join(od, "audit", "himmel_cache"))
