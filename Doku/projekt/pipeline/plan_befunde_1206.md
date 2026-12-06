@@ -69,3 +69,7 @@ Stufen-Cache (7 von 70 Treffern, Ursache neue Dateien in `tools/`), RAM-Buchung 
 - Ob die Zerlegung großer Flecken in Kanten automatisch gelingt, ist nicht gemessen. Gelingt sie nicht, ist das der eigentliche Methodenbefund.
 - Wirkung der Pakete in Schwere-Punkten ist die heutige Fleckgröße, keine Prognose.
 - Die Flächenprüfung ohne Kanten bleibt aus (3 Schein- auf 2 echte Befunde bei 6 gesichteten).
+
+## Wiederholung
+
+Dieser Plan wird künftig vom Workflow `plan-schleife` (`.claude/workflows/plan-schleife.js`) fortgeschrieben: Lage messen → Plan → Skeptiker → je Schritt ein Agent mit dem günstigsten passenden Modell → unabhängige Abnahme. Er mergt nichts; Plan-Datei und Zweige übernimmt die Hauptsitzung. Stand 06.12.: geschrieben, noch nicht gelaufen.
