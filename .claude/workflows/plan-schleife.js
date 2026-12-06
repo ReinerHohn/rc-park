@@ -1,13 +1,14 @@
 export const meta = {
   name: 'plan-schleife',
   description: 'Lage messen (Befunde, Flecken, Zweige, Jobs), Plan ueber alle bekannten Befunde fortschreiben, Skeptiker, dann je Planschritt ein Agent mit dem guenstigsten passenden Modell und unabhaengige Abnahme',
-  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), einwaende (Liste: Einwaende des letzten Skeptikers), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife)}. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
+  whenToUse: 'Wenn der Nutzer nach dem Weg/Plan fragt ("wie kommen wir ans Ziel", "Plan ueber die Befunde"), nach 2 flachen Kettenlaeufen, einmal je Arbeitstag vor neuen Agentenauftraegen. args = {objekt (Standard schwabentor-1122), heute (JJJJ-MM-TT, Pflicht), modus ("plan" = nur Lage+Plan+Skeptiker, Standard | "abarbeiten" = zusaetzlich Schritte ausfuehren), max_schritte (Standard 2, hoechstens 2 gleichzeitig), einwaende (Liste: Einwaende des letzten Skeptikers), aus (Ausgabeordner, Standard /media/oem/rcdaten/tmp/plan_schleife), auftrag (Liste woertlicher Nutzerzitate der Sitzung), notizen (Liste: was die Hauptsitzung erledigt/gestartet/gelernt hat)}. Schreibt am Ende IMMER einen Uebergabe-Entwurf und gibt nur ein kurzes Ergebnis zurueck (Kontext klein halten); volle Agentenergebnisse stehen im journal.jsonl des Laufs. Mergt nichts und schreibt nichts in den Haupt-Checkout: Plan-Datei und Zweige uebernimmt die Hauptsitzung.',
   phases: [
     { title: 'Lage', detail: 'Register, Flecken, Zweige, Jobs messen', model: 'haiku' },
     { title: 'Plan', detail: 'Plan ueber alle Befunde fortschreiben' },
     { title: 'Skeptiker', detail: 'Plan gegen Wissensbaum und Messwerte pruefen' },
     { title: 'Abarbeiten', detail: 'je Schritt ein Agent, Modell nach Aufgabenklasse' },
     { title: 'Abnahme', detail: 'unabhaengige Pruefung je Schritt, Messung nacheinander' },
+    { title: 'Uebergabe', detail: 'Uebergabe-Entwurf schreiben, kurzes Ergebnis zurueckgeben', model: 'sonnet' },
   ],
 }
 // Anlass (Nutzer 06.12.2026): "immer wieder den Weg anschauen, einen Plan entwickeln, dann den mit geeigneten, moeglichst guenstigen Agenten
@@ -138,12 +139,43 @@ const wartet = nachRang.filter(s => !frei.includes(s))
 const basis = { lage, plan_datei: plan.plan_datei, diagnose: plan.diagnose, schritte: nachRang, skeptiker: skep, nutzer_entscheidungen: plan.nutzer_entscheidungen, nicht_belegt: plan.nicht_belegt,
   wartet: wartet.map(s => ({ id: s.id, grund: streichen.has(s.id) ? 'vom Skeptiker gestrichen' : (s.braucht_nutzer || `haengt ab von ${(s.haengt_ab_von || []).join(', ')}`) })) }
 
-if (MODUS !== 'abarbeiten') { log('Modus "plan": keine Schritte ausgefuehrt (modus: "abarbeiten" fuehrt aus)'); return basis }
-if (skep && !skep.haelt) { log('Plan haelt der Pruefung nicht stand - nichts ausgefuehrt, Hauptsitzung entscheidet'); return basis }
+// UEBERGABE (Nutzer 06.12.2026: "regelmaessig Uebergabe machen, um den Kontext klein zu halten"): jeder Lauf endet mit einem Uebergabe-Entwurf nach
+// Skill uebergabe (Abschnitte A.2) und gibt der Hauptsitzung nur eine Kurzfassung zurueck. Der Entwurf liegt im Ausgabeordner; die Hauptsitzung prueft ihn,
+// legt ihn nach .claude/UEBERGABE.md, committet und pusht. /clear kann nur der Nutzer ausloesen.
+const UEB = { type: 'object', properties: { datei: { type: 'string' }, zeilen: { type: 'number' }, kurz: { type: 'array', items: { type: 'string' } }, ungeprueft: { type: 'array', items: { type: 'string' } } }, required: ['datei', 'kurz'] }
+const kurzS = t => (t || '').slice(0, 240)
+async function abschluss(ergebnisse, hinweis) {
+  phase('Uebergabe')
+  const stoff = { lage: { kette_laeuft: lage.kette_laeuft, laufende_jobs: lage.laufende_jobs, haupt_checkout_sauber: lage.haupt_checkout_sauber, haupt_checkout_hinweis: lage.haupt_checkout_hinweis,
+      befunde: lage.befunde, flecken: { lauf: lage.flecken.lauf, anzahl: lage.flecken.anzahl, schwere: lage.flecken.schwere, verlauf: lage.flecken.verlauf }, bauweise: lage.bauweise,
+      zweige_offen: lage.zweige_offen, laufzeit: lage.laufzeit, luecken: lage.luecken },
+    plan_datei: plan.plan_datei, diagnose: plan.diagnose, schritte: nachRang.map(s => ({ id: s.id, titel: s.titel, klasse: s.klasse, hebel_schwere: s.hebel_schwere, hebel_minuten: s.hebel_minuten, haengt_ab_von: s.haengt_ab_von, braucht_nutzer: s.braucht_nutzer, zweig: s.zweig })),
+    skeptiker: skep, nutzer_entscheidungen: plan.nutzer_entscheidungen, nicht_belegt: plan.nicht_belegt, wartet: basis.wartet, ergebnisse: ergebnisse || [], hinweis,
+    auftrag_zitate: A.auftrag || [], notizen_hauptsitzung: A.notizen || [] }
+  const u = await agent(`${GRUND}
+Schreibe den UEBERGABE-ENTWURF dieser Runde nach ${AUS}/UEBERGABE_${HEUTE}.md (mkdir -p; NICHT ins Repo). Lies zuerst /home/oem/.claude/skills/uebergabe/SKILL.md (Abschnitt A.2: genau diese Abschnitte, hoechstens 120 Zeilen, eine Zeile je Punkt), /home/oem/git/rc-park/.claude/uebergabe.md (Projektbesonderheiten) und die bisherige /home/oem/git/rc-park/.claude/UEBERGABE.md (nur als Formvorlage und fuer Punkte, die weiter gelten).
+Stoff dieser Runde (JSON): ${JSON.stringify(stoff)}
+Regeln: "Auftrag" nur aus auftrag_zitate (woertlich) und dem Ziel; ist die Liste leer, den Abschnitt aus der bisherigen Uebergabe uebernehmen und als "(aus Vorfassung)" kennzeichnen. "Erledigt und geprueft" nur mit Beleg (Commit, Test, Datei); alles andere ausdruecklich "(ungeprueft)". "Laeuft gerade" selbst nachmessen: systemctl --user list-units 'rcpark-*' --no-legend | grep -vE "wache|leistung|kuehl", je Job Log und Pruefbefehl. "Naechste Schritte" = die freien Planschritte in Reihenfolge des Skeptikers, der erste sofort ausfuehrbar mit Befehl. "Entscheidungen des Nutzers" offen = nutzer_entscheidungen. "Offene Zweige" mit Zweck aus zweige_offen. Nichts Privates, keine Nutzerbeobachtungen aus verdeckten Listen. Fehlerliste vor Lob, keine breiten Tabellen.
+kurz = hoechstens 6 Zeilen fuer die Hauptsitzung (Stand, was laeuft, erster naechster Schritt, was der Nutzer entscheiden muss). ungeprueft = was du nicht nachmessen konntest.`,
+    { phase: 'Uebergabe', label: 'uebergabe-entwurf', model: 'sonnet', effort: 'low', schema: UEB })
+  if (u) log(`Uebergabe-Entwurf: ${u.datei}`)
+  // Kurzes Ergebnis fuer die Hauptsitzung (alles Weitere steht in den Dateien und im journal.jsonl).
+  return { plan_datei: plan.plan_datei, uebergabe_datei: u && u.datei, uebergabe_kurz: u && u.kurz, hinweis,
+    lage_kurz: `Flecken ${lage.flecken.anzahl}, Schwere ${lage.flecken.schwere}; Befunde offen ${lage.befunde.offen} / in Arbeit ${lage.befunde.in_arbeit} / geduldet ${lage.befunde.geduldet}; ${lage.zweige_offen.length} Zweige offen; Kette laeuft ${lage.kette_laeuft}; Haupt-Checkout sauber ${lage.haupt_checkout_sauber}; ${kurzS(lage.bauweise)}`,
+    laufzeit_kurz: lage.laufzeit && { lauf: lage.laufzeit.letzter_voller_lauf, gesamt_min: lage.laufzeit.gesamt_min, gpu_mittel_prozent: lage.laufzeit.gpu_mittel_prozent, cpu_mittel_kerne: lage.laufzeit.cpu_mittel_kerne, stufen_cache: kurzS(lage.laufzeit.stufen_cache), top: (lage.laufzeit.top_stufen || []).slice(0, 6) },
+    diagnose: (plan.diagnose || '').slice(0, 700),
+    schritte: nachRang.map(s => ({ id: s.id, klasse: s.klasse, titel: s.titel.slice(0, 90), hebel_schwere: s.hebel_schwere, hebel_minuten: s.hebel_minuten, nach: s.haengt_ab_von, nutzer: kurzS(s.braucht_nutzer).slice(0, 80) })),
+    skeptiker: skep && { haelt: skep.haelt, einwaende: skep.einwaende.map(kurzS), schritte_streichen: skep.schritte_streichen, reihenfolge: skep.reihenfolge },
+    wartet: basis.wartet, nutzer_entscheidungen: (plan.nutzer_entscheidungen || []).map(kurzS), nicht_belegt: (plan.nicht_belegt || []).map(kurzS),
+    ergebnisse: (ergebnisse || []).map(e => ({ id: e.id, titel: e.titel, modell: e.modell, zweig: e.bau && e.bau.zweig, commit: e.bau && e.bau.commit, gescheitert: e.bau && e.bau.gescheitert, urteil: e.abnahme && e.abnahme.urteil, begruendung: e.abnahme && kurzS(e.abnahme.begruendung), maengel: e.abnahme && (e.abnahme.maengel || []).map(kurzS) })) }
+}
+
+if (MODUS !== 'abarbeiten') { log('Modus "plan": keine Schritte ausgefuehrt (modus: "abarbeiten" fuehrt aus)'); return await abschluss(null, 'Modus plan: nichts ausgefuehrt') }
+if (skep && !skep.haelt) { log('Plan haelt der Pruefung nicht stand - nichts ausgefuehrt, Hauptsitzung entscheidet'); return await abschluss(null, 'Plan haelt der Pruefung nicht stand: nichts ausgefuehrt') }
 
 const dran = frei.slice(0, MAX)
 if (frei.length > MAX) log(`NICHT AUSGEFUEHRT in diesem Durchlauf (max_schritte ${MAX}): ${frei.slice(MAX).map(s => s.id).join(', ')}`)
-if (!dran.length) { log('Kein freier Schritt (alle warten auf Nutzer oder Vorgaenger)'); return basis }
+if (!dran.length) { log('Kein freier Schritt (alle warten auf Nutzer oder Vorgaenger)'); return await abschluss(null, 'kein freier Schritt') }
 
 // Hoechstens 2 Agenten gleichzeitig (Projektregel: max 2 Agenten + 1 Kette): paarweise, Barriere je Paar.
 phase('Abarbeiten')
@@ -178,4 +210,4 @@ Abnahmekriterium: ${g.schritt.abnahme}. annehmen nur, wenn das Kriterium GEMESSE
   ergebnisse.push({ id: g.schritt.id, titel: g.schritt.titel, klasse: g.schritt.klasse, modell: MODELL[g.schritt.klasse], bau: g.bau, abnahme: a })
   if (a) log(`${g.schritt.id}: ${a.urteil} - ${a.begruendung.slice(0, 140)}`)
 }
-return { ...basis, ergebnisse }
+return await abschluss(ergebnisse, `${ergebnisse.length} Schritte ausgefuehrt`)
