@@ -518,6 +518,13 @@ def vorsprung_messen(T, F, kl, c_kl, R, zeilen_stein, vmin=0.01, vmax=0.30):
     return round(d, 3), f"Ebenen-Sweep: Median Stein {int((st & gut).sum())} gegen Putz {int((pu & gut).sum())} Zellen"
 
 
+def parallaxe_versuchen(kanten):
+    """Zweiter Versuch eines Wandendes mit Parallaxe-Maske (parallaxe_hintergrund): wenn eine Kante am Tor scheitert ODER (07.12.2026, Kurzkette af-west Ost f02
+    'ende' z 27,6-36,5: nach dem Mischrand-Fix des Wandbilds lag die Ortsteinzeile unter min_hoehe -> 0 Kanten, kein Tor gescheitert, kein zweiter Versuch,
+    16 Lagen weg) wenn GAR KEINE Kante kam. Bestandene Enden bleiben bitgleich. Test tools/test_ortsteine_parallaxe.py (f)."""
+    return (not kanten) or any(not K["tor"]["bestanden"] for K in kanten)
+
+
 def mosaik_karte(fein, fid, stufe=2):
     """Klassenbild aus dem feinen Wandbild (Mosaik ortho_<fid>_fein.png: Bezugsfoto + per Homographie ausgerichtete Fotos, fein.json) -> (kl, hell, rgb, daten, n_ausgerichtet).
     Die Einzelbilder ortho_<fid>_einzeln sind NICHT gegeneinander ausgerichtet (Schwabentor f00: Vordach je Foto bis 5 m versetzt) - sie werden erst per ausrichten()
@@ -650,7 +657,7 @@ def fassade_ortsteine(F, fein, tiefe_dir, stufe=2, min_fotos=3, min_einig_ausr=0
     fein_gut = [e for e in gut if e.get("grob_anteil") != 1.0]; zeilen_je_ende = {}
     for ende, u_k, r_ in ENDEN:
         kanten, verw, zm = ende_rechnen(kl, ende, u_k, r_)
-        if any(not K["tor"]["bestanden"] for K in kanten):
+        if parallaxe_versuchen(kanten):
             klp, pi_ = parallaxe_hintergrund(kl, hell, daten, fein_gut, c, jl_(u_k, r_), r_)
             if pi_:
                 k2, v2, z2 = ende_rechnen(klp, ende, u_k, r_); genutzt = tor_laenge(k2) > tor_laenge(kanten)
