@@ -1212,6 +1212,18 @@
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b"
    ]
+  },
+  {
+   "id": "TOR99",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT BAUTEIL linie_gesims f03 (West, u +0.91, z 27.24, 11.52 x 0.79 m) Hoehe 0.79 -> 0.17 m (unter die Haelfte) gegenueber Bestand",
+   "erstellt": "2026-12-06T15:12+01:00",
+   "status": "in_arbeit",
+   "beleg": "gleich TOR97; Ursache-Agent Zweig ursache-tor96-97",
+   "verlauf": [
+    "2026-12-06T15:12+01:00 offen->in_arbeit gleich TOR97; Ursache-Agent Zweig ursache-tor96-97"
+   ]
   }
  ]
 }
