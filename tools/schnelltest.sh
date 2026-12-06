@@ -23,13 +23,7 @@ for TW in "${TMPDIR:-}" /media/oem/rcdaten/tmp /media/oem/scan/rc-park_tmp /tmp;
 ST_TMP=$(mktemp -d -p "$TW" schnelltest_XXXXXX); export TMPDIR=$ST_TMP; trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$ST_TMP"' EXIT
 TMP_VOR=$(ls -d /tmp/test_* 2>/dev/null | sort)
 # 24.11.2026 PARALLEL (Nutzer "Mach alles, damit es schneller wird": ~160 Pruefungen nacheinander = 11-14 min): der Bereich zwischen den Markern
-# "#>>> PRUEFUNGEN" und "k=$(python3 -I tools/test_ram_messlauf.py 2>&1); [ $? = 0 ] && ok "RAM-MESSLAUF (01.12.): PSI-/Swap-Felder der Auslastungsprobe, Auswertung ohne Raten, alte Probe -> Fehlermeldung" || { rot "ram_messlauf: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_sweet_spot.py 2>&1); [ $? = 0 ] && ok "SWEET-SPOT (01.12.): Sampler liefert Temperatur/Takt/Leistung/Drossel, Auswertung trennt Speicher-/Waerme-/Leistungsengpass ohne Raten" || { rot "sweet_spot: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(tools/py tools/test_hohlraum_schrittweise.py 2>&1); [ $? = 0 ] && ok "HOHLRAUM SCHRITTWEISE (01.12.): jeder Schnitt sofort ausgewertet (RAM-Spitze Generator ~5x kleiner), Volumen/Box/Hohlraumteile gleich der lazy Fassung" || { rot "hohlraum_schrittweise: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(tools/py tools/test_kneif_flut.py 2>&1); [ $? = 0 ] && ok "KNEIF-FLUT (01.12., KET48): kneifkanten_schliessen bricht bei Kneifkanten-Flut laut ab statt Rechner einzufrieren, darunter bitgleich; glibc-Arenen begrenzt, STL bitgleich" || { rot "kneif_flut: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_speicher_bomben.py 2>&1); [ $? = 0 ] && ok "SPEICHER-BOMBEN (01.12.): OOM-Parser erkennt Ein-Prozess-Bombe (RAM+Swap > RAM), statischer Scan findet lazy Schnitt-Schleifen (Muster hohlraum), Code ohne HOCH-Verdacht, Speicherwache + RAM-Profil" || { rot "speicher_bomben: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_gpu_wache_stufe.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE STUFE (01.12., KET40): Meldung nur wenn beide Messungen in DERSELBEN Stufe liegen, stufe=<name> in der Meldung (24-s-Stufe bekam die Last der Minuten davor)" || { rot "gpu_wache_stufe: $(echo "$k" | tail -1 | cut -c1-200)"; }
-k=$(python3 -I tools/test_gpu_wache_befund.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE -> BEFUND (03.12., Nutzer: Waechter): 2. Meldung derselben Stufe/desselben Werkzeugs = GPU-Befund PRIORITAET 1, kein Duplikat, Testlaeufer ausgenommen" || { rot "GPU-Wache-Befund"; echo "$k" | grep FEHLER; }
+# "#>>> PRUEFUNGEN" und
 #<<< PRUEFUNGEN" wird in vollstaendige Anweisungen geteilt (eine Zeile, ein if..fi-Block oder ein Heredoc-Aufruf = eine Pruefung)
 # und auf SCHNELLTEST_JOBS Arbeiter verteilt (Vorgabe aus freiem RAM/Kernen, 2..6; SCHNELLTEST_JOBS=1 = alter serieller Lauf, Zeilen unveraendert).
 # Ausgabe in ORIGINALREIHENFOLGE, Zaehler/Zusammenfassung wie bisher. Seriell an ihrer Stelle (vorher Warten auf alle) laufen Anweisungen, die den
@@ -258,6 +252,13 @@ if [ "$_ST_N" -gt 1 ] && _st_parallel; then _ST_SERIELL=0; else _ST_SERIELL=1; f
 [ -n "${SCHNELLTEST_PLAN:-}" ] && exit 0
 if [ "$_ST_SERIELL" = 1 ]; then      # serieller Lauf (SCHNELLTEST_JOBS=1 oder Aufteilung gescheitert): Zeilen laufen hier direkt wie frueher
 #>>> PRUEFUNGEN
+k=$(python3 -I tools/test_ram_messlauf.py 2>&1); [ $? = 0 ] && ok "RAM-MESSLAUF (01.12.): PSI-/Swap-Felder der Auslastungsprobe, Auswertung ohne Raten, alte Probe -> Fehlermeldung" || { rot "ram_messlauf: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_sweet_spot.py 2>&1); [ $? = 0 ] && ok "SWEET-SPOT (01.12.): Sampler liefert Temperatur/Takt/Leistung/Drossel, Auswertung trennt Speicher-/Waerme-/Leistungsengpass ohne Raten" || { rot "sweet_spot: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(tools/py tools/test_hohlraum_schrittweise.py 2>&1); [ $? = 0 ] && ok "HOHLRAUM SCHRITTWEISE (01.12.): jeder Schnitt sofort ausgewertet (RAM-Spitze Generator ~5x kleiner), Volumen/Box/Hohlraumteile gleich der lazy Fassung" || { rot "hohlraum_schrittweise: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(tools/py tools/test_kneif_flut.py 2>&1); [ $? = 0 ] && ok "KNEIF-FLUT (01.12., KET48): kneifkanten_schliessen bricht bei Kneifkanten-Flut laut ab statt Rechner einzufrieren, darunter bitgleich; glibc-Arenen begrenzt, STL bitgleich" || { rot "kneif_flut: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_speicher_bomben.py 2>&1); [ $? = 0 ] && ok "SPEICHER-BOMBEN (01.12.): OOM-Parser erkennt Ein-Prozess-Bombe (RAM+Swap > RAM), statischer Scan findet lazy Schnitt-Schleifen (Muster hohlraum), Code ohne HOCH-Verdacht, Speicherwache + RAM-Profil" || { rot "speicher_bomben: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_gpu_wache_stufe.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE STUFE (01.12., KET40): Meldung nur wenn beide Messungen in DERSELBEN Stufe liegen, stufe=<name> in der Meldung (24-s-Stufe bekam die Last der Minuten davor)" || { rot "gpu_wache_stufe: $(echo "$k" | tail -1 | cut -c1-200)"; }
+k=$(python3 -I tools/test_gpu_wache_befund.py 2>&1); [ $? = 0 ] && ok "GPU-WACHE -> BEFUND (03.12., Nutzer: Waechter): 2. Meldung derselben Stufe/desselben Werkzeugs = GPU-Befund PRIORITAET 1, kein Duplikat, Testlaeufer ausgenommen" || { rot "GPU-Wache-Befund"; echo "$k" | grep FEHLER; }
 for f in tools/*.py; do python3 -m py_compile "$f" 2>/dev/null || rot "Syntax $f"; done; ok "Syntax aller tools/*.py"; for f in tools/*.sh; do bash -n "$f" || rot "Syntax $f"; done
 $G - <<'PY' && ok "bauteile: Boegen, Fenster, Galerie, Umgang wasserdicht" || rot "bauteile"
 import sys; sys.path.insert(0, "tools"); import numpy as np
