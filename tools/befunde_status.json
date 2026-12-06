@@ -1210,9 +1210,10 @@
    "text": "RUECKSCHRITT main1206b: oeffnung_bogen_f00 F1 0.332->0.092, oeffnung_bogen_f01 F1 0.516->0.430",
    "erstellt": "2026-12-06T15:10+01:00",
    "status": "in_arbeit",
-   "beleg": "Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+   "beleg": "Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg",
    "verlauf": [
-    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b"
+    "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
+    "2026-12-06T16:01+01:00 in_arbeit->in_arbeit Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg"
    ]
   },
   {
@@ -1227,6 +1228,16 @@
     "2026-12-06T15:12+01:00 offen->in_arbeit gleich TOR97; Ursache-Agent Zweig ursache-tor96-97",
     "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
    ]
+  },
+  {
+   "id": "TOR100",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Nordbogen f00: Bogenscheitel der Kette liegt unter der Fotokante (Bestand trifft ihn), F1 0,19 gegen Bestand 0,33 in Lauf a UND b; Nordwand-Front -0,40 m hinter Bestand (+0,03)",
+   "erstellt": "2026-12-06T16:01+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
