@@ -17,7 +17,6 @@ Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-
 ## Versucht
 **Kanten-Drahtgitter & Linien-Features**
 - 9.11. · Stabilitätskarten `kanten_stabil` (261 Läufe/Foto) → ✓ Methode [ebd.]
-- 9.11. · Tiefen-Sweep mit fester Basis → ↺ Basis aus Tiefenauflösung (`--dz 0.08`) · Sprossen fehlten; Median 15 → 4 cm [ebd. Runde 5]
 - 9.11. · Triangulation mit gelockerten Schwellen → ✗ verworfen · 422 km Segmente = reines Rauschen [NICHTS_GEBRACHT 9.11.]
 - 9.11. · Streuer-/Kontrastfilter → ✗ verworfen · warfen echte Dachkanten weg; Filter an zweiter Referenz prüfen [archiv/LOGBUCH_2026-11-09 Runde 3]
 - 9.11. · LIMAP mit Wolkentiefe → ✗ verworfen · 91 Linien, meist nicht auf Fotokanten [NICHTS_GEBRACHT 9.11.]
