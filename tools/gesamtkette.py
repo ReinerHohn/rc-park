@@ -1984,14 +1984,21 @@ def main():
     # sortieren -> <daten>/abweichungen/kette/{abweichungen.json, bilder/bNNN.jpg, uebersicht*.jpg} + Kopie audit/abweichungen.json. Hinweis, kein Tor.
     if os.path.isdir(os.path.join(Z, "audit")) and not TEILLAUF and not _TB and os.environ.get("RCPARK_ABWEICHUNGSFINDER", "an") != "aus":
         t_af = time.time(); _afd = os.path.join(D, "abweichungen"); _stl_af = os.path.join(ROOT, json.load(open(ZJ)).get("stl") or os.path.join("modelle", "stl", f"{a.ziel}_1-87.stl"))
-        rc_af, _ = lauf(B, "abweichungsfinder", [PY, "-W", "ignore", "-I", "tools/abweichungsfinder.py", ZJ, "--stl", _stl_af, "--name", "kette", "--aus", _afd], log, ok=(0, 2), timeout=5400)
+        rc_af, _ = lauf(B, "abweichungsfinder", [PY, "-W", "ignore", "-I", "tools/abweichungsfinder.py", ZJ, "--stl", _stl_af, "--name", "kette",
+                                                 "--aus", _afd, "--kameras", "0"], log, ok=(0, 2), timeout=5400)
         try:
             _afj = os.path.join(_afd, "kette", "abweichungen.json")
             if not KB_frisch(_afj, t_af): raise FileNotFoundError("nicht in diesem Lauf geschrieben")
-            __import__("shutil").copyfile(_afj, os.path.join(Z, "audit", "abweichungen.json")); af_ = json.load(open(_afj))
+            if rc_af != 0: raise ValueError(f"Finder rc {rc_af}")
+            with open(_afj, "rb") as f_:
+                _afinhalt = f_.read()
+            af_ = json.loads(_afinhalt)
             notiz(B, "abweichungsfinder_ergebnis", True, anzahl=af_.get("anzahl"), fotos=af_.get("fotos_gemessen"),
                   oben=[f"#{b_['id']} {b_['art']} {b_['seite']} z{b_['mitte'][2]} S {b_['schwere']} ({b_['n_fotos']}/{b_['n_sichtbar']} Fotos)" for b_ in af_["befunde"][:8]],
                   hinweis=f"ANSEHEN: {_afd}/kette/uebersicht.jpg und bilder/bNNN.jpg; je echter Befund ein Agent (Skill kette-schleife)")
+            with open(os.path.join(Z, "audit", "abweichungen.json"), "wb") as f_:
+                f_.write(_afinhalt)
+            print(f"ABWEICHUNGSFINDER AUDIT SHA256 {__import__('hashlib').sha256(_afinhalt).hexdigest()}", flush=True)
         except Exception as e: notiz(B, "abweichungsfinder_ergebnis", False, fehler=f"abweichungen.json fehlt (abweichungsfinder rc {rc_af}): {type(e).__name__} {e}"[:240])
     if not TEILLAUF and not _TB: foto_auftrag_skizze(B, "ende", ZR, Z, P, W, AU, FV, log)               # 22.11.2026: Fotoauftrag mit dem Stand am Laufende
     return abschluss()

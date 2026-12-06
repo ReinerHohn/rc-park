@@ -97,11 +97,18 @@ def bilanz(d, vor_elemente=None):
                 rest_kappe_m=d.get("rest_kappe_m"), element_schwere=element_schwere(d)[0])
 
 
-def rauschband(pfad=None):
+def rauschband(pfad=None, version=None):
     """-> (band, hinweis). Ohne Datei: Band 0 + laute Warnung im Urteilstext."""
     try:
-        R = json.load(open(pfad or RAUSCHEN)); return R["band"], f"Rauschband {R.get('datum')}, Finder {R.get('finder_version')}"
+        R = json.load(open(pfad or RAUSCHEN))
+        if version is not None and R.get("finder_version") != version:
+            return None, f"Rauschband fuer Finder {R.get('finder_version')} passt nicht zu {version}"
+        if version is not None and R["band"].get("summe_bewertet") is None:
+            return None, "kein Rauschband fuer die bewertete Schwere (inklusive Abdeckungsstrafe)"
+        return R["band"], f"Rauschband {R.get('datum')}, Finder {R.get('finder_version')}"
     except (OSError, ValueError, KeyError):
+        if version is not None:
+            return None, f"kein Rauschband fuer Finder {version}"
         return dict(summe_schwere=0.0, rest_mittel_m=0.0), "KEIN RAUSCHBAND (tools/abweichung_rauschen.py nie gelaufen) - Band 0, jede Aenderung zaehlt"
 
 
@@ -163,7 +170,7 @@ def urteil(b0, b1, satz=None, band=None):
                     f"nachmessen: abweichungsfinder.py --kameras_wie <vorlauf abweichungen.json> --stl <vorlauf-STL>, dann fortschreiben --vorlauf_json)")
     hinweis = "Rauschband uebergeben"
     if band is None: band, hinweis = rauschband()
-    bs, br = float(band.get("summe_schwere") or 0), float(band.get("rest_mittel_m") or 0)
+    bs, br = float(band.get("summe_bewertet", band.get("summe_schwere")) or 0), float(band.get("rest_mittel_m") or 0)
     s0, s1 = b0.get("summe_bewertet", b0["summe_schwere"]), b1.get("summe_bewertet", b1["summe_schwere"])
     us = _stufe(s1 - s0, bs)
     t = f"Schwere bewertet {s0:.2f} -> {s1:.2f} ({s1 - s0:+.2f}, Band +-{bs:.2f}: {us}), Flecken {b0['n_flecken']} -> {b1['n_flecken']}"
@@ -243,10 +250,6 @@ def pakete(F, bm, element=None, versuche=None):
     return P
 
 
-def _hash(pfad):
-    return hashlib.sha1(open(pfad, "rb").read()).hexdigest()[:16]
-
-
 def _laden_verlauf(vd):
     p = os.path.join(vd, "verlauf.jsonl")
     if not os.path.exists(p): return []
@@ -265,15 +268,22 @@ def versuch_eintragen(objekt, spuren, lauf):
     json.dump(V, open(p, "w"), indent=1); return V
 
 
-def fortschreiben(objekt, lauf, jpfad=None, vorlauf_json=None, band=None):
+def fortschreiben(objekt, lauf, jpfad=None, vorlauf_json=None, band=None, erwarteter_hash=None, ketten_rc=None):
     """Lauf in den Verlauf eintragen (idempotent je Lauf). vorlauf_json = Vorlauf mit DIESEM Finder nachgemessen (Bezug statt Verlaufseintrag).
     -> dict(bilanz, vorlauf, urteil, abgleich, pakete, frisch)."""
     jpfad = jpfad or os.path.join(R0, "modelle", objekt, "audit", "abweichungen.json")
     if not os.path.isfile(jpfad): return dict(fehler=f"{jpfad} fehlt - kein Abweichungsfinder in diesem Lauf")
-    d = json.load(open(jpfad)); bm = buendel_m(d); vd = verlauf_dir(objekt); h = _hash(jpfad)
-    V = _laden_verlauf(vd); i0 = next((i for i, e in enumerate(V) if e["lauf"] == lauf), None)     # erneut ausgewertet: Platz + Vorlauf bleiben
-    vor = (V[i0 - 1] if i0 else None) if i0 is not None else (V[-1] if V else None)
-    frisch = not (vor and vor.get("hash") == h)          # gleiche Datei wie im Vorlauf = Finder lief in diesem Lauf nicht (alte Kopie)
+    with open(jpfad, "rb") as f:
+        inhalt = f.read()
+    if erwarteter_hash is not None and hashlib.sha256(inhalt).hexdigest() != erwarteter_hash:
+        return dict(fehler=f"{jpfad} passt nicht zum Finder-Pruefabdruck im Kettenlog")
+    d = json.loads(inhalt); bm = buendel_m(d); vd = verlauf_dir(objekt); h = hashlib.sha1(inhalt).hexdigest()[:16]
+    V = _laden_verlauf(vd); i0 = next((i for i, e in enumerate(V) if e["lauf"] == lauf), None)
+    vorgaenger = V[:i0]
+    if erwarteter_hash is not None:
+        vorgaenger = [e for e in vorgaenger if e.get("audit_sha256")]
+    vor = vorgaenger[-1] if vorgaenger else None
+    frisch = erwarteter_hash is not None or not (vor and vor.get("hash") == h)
     F = [dict(b) for b in flecken(d)]
     alt = []
     if vor:
@@ -282,13 +292,29 @@ def fortschreiben(objekt, lauf, jpfad=None, vorlauf_json=None, band=None):
     paare, neu_i, weg_i = abgleich(alt, F, bm)
     for i, j, _ in paare: F[j]["spur"] = alt[i].get("spur"); F[j]["laeufe"] = int(alt[i].get("laeufe") or 1) + 1
     for j in neu_i: F[j]["spur"] = f"{lauf}#{F[j].get('id')}"; F[j]["laeufe"] = 1
-    b0 = vor["bilanz"] if vor else None; nach = None
+    bezug = vor
+    if ketten_rc is not None:
+        bezug = next((e for e in reversed(vorgaenger) if e.get("ketten_rc") == 0), None)
+    b0 = bezug["bilanz"] if bezug else None; nach = None
     if vorlauf_json:                                                                       # Vorlauf mit neuem Finder nachgemessen (gleiches Lineal)
         b0 = bilanz(json.load(open(vorlauf_json)), (b0 or {}).get("element_schwere")); nach = os.path.abspath(vorlauf_json)
     B = bilanz(d, (b0 or {}).get("element_schwere"))
     # FESTER FOTOSATZ der Epoche: vom Vorlauf geerbt; beim Nachmessen = Fotos mit Restwert im nachgemessenen Vorlauf; neue Epoche = Fotos dieses Laufs
-    satz = (sorted(k for k, v in (b0.get("rest_je_foto") or {}).items() if v is not None) if nach else (vor or {}).get("fotosatz"))
-    U = urteil(b0, B, satz, band)
+    satz = (sorted(k for k, v in (b0.get("rest_je_foto") or {}).items() if v is not None) if nach else (bezug or {}).get("fotosatz"))
+    wechsel = b0 and set(b0.get("rest_je_foto") or {}) != set(B.get("rest_je_foto") or {})
+    if ketten_rc == 0 and wechsel:
+        U = dict(urteil=None, ok=None, grund="bruch", text="BRUCH: ausgewaehlter Fotosatz geaendert")
+    elif ketten_rc == 0 and b0 and band is None and b0.get("finder_version") == B["finder_version"]:
+        kalibriert, grund = rauschband(version=B["finder_version"])
+        if kalibriert is None:
+            U = dict(urteil=None, ok=None, grund="rauschband", text=f"Kein Konvergenzurteil: {grund}")
+        else:
+            U = urteil(b0, B, satz, kalibriert)
+    elif ketten_rc in (None, 0):
+        U = urteil(b0, B, satz, band)
+    else:
+        U = dict(urteil=None, ok=None, grund="ketten_rc",
+                 text=f"Kein Konvergenzurteil: Kette rc={ketten_rc}, Finder-Flecken fuer Ursachenarbeit")
     if U["urteil"] is None or not satz: satz = sorted(k for k, v in (B.get("rest_je_foto") or {}).items() if v is not None) or None
     ok, txt = U["ok"], U["text"]
     ab = dict(gleich=len(paare), neu=len(neu_i), verschwunden=len(weg_i),
@@ -298,7 +324,8 @@ def fortschreiben(objekt, lauf, jpfad=None, vorlauf_json=None, band=None):
               schwere_gleich_nachher=round(sum(float(F[j].get("schwere") or 0) for _, j, _ in paare), 3),
               verschwunden_spuren=[alt[i].get("spur") for i in weg_i])
     P = pakete(F, bm, _element_je_befund(d), versuche_laden(objekt))
-    E = dict(lauf=lauf, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle=jpfad, hash=h, frisch=frisch, vorlauf=vor["lauf"] if vor else None,
+    E = dict(lauf=lauf, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), quelle=jpfad, hash=h, audit_sha256=erwarteter_hash, frisch=frisch, vorlauf=vor["lauf"] if vor else None,
+             ketten_rc=ketten_rc, vergleichslauf=bezug["lauf"] if bezug else None,
              finder_version=B["finder_version"], fotosatz=satz, vorlauf_nachgemessen=nach, konvergenz_urteil=U["urteil"], urteil_grund=U.get("grund"),
              messgeraet_geaendert=(U.get("grund") == "messgeraet"), satz_fehlt=(U.get("gepaart") or {}).get("fehlt") or [],
              bilanz=B, konvergenz_ok=ok, konvergenz=txt, abgleich=ab, pakete_n=len(P), pakete_aktiv=sum(1 for p in P if not p["erschoepft"]))
@@ -317,7 +344,8 @@ def verlauf_text(objekt, n=10):
         b, a = e["bilanz"], e["abgleich"]
         z.append(f"- {e['lauf']}: Schwere {b['summe_schwere']:.2f} (bewertet {b.get('summe_bewertet', b['summe_schwere']):.2f}, Finder {e.get('finder_version') or '?'}), Flecken {b['n_flecken']} ({', '.join(f'{k} {v['n']}' for k, v in sorted(b['je_art'].items()))}), "
                  f"ungeprueft {b['ungeprueft']} | gegen {e.get('vorlauf') or '-'}: gleich {a['gleich']}, neu {a['neu']} (S {a['schwere_neu']}), "
-                 f"verschwunden {a['verschwunden']} (S {a['schwere_verschwunden']}) | {e['konvergenz']}" + ("" if e.get("frisch", True) else " | NICHT FRISCH (gleiche Datei wie Vorlauf)"))
+                 f"verschwunden {a['verschwunden']} (S {a['schwere_verschwunden']}) | Messbezug {e.get('vergleichslauf', e.get('vorlauf')) or '-'}: "
+                 f"{e['konvergenz']}" + ("" if e.get("frisch", True) else " | NICHT FRISCH (gleiche Datei wie Vorlauf)"))
     return "\n".join(z) or "- (noch kein Lauf im Verlauf)"
 
 

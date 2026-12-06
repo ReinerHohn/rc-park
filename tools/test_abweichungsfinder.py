@@ -57,7 +57,43 @@ def foto(mesh, k):
     return cv2.GaussianBlur(im, (3, 3), 0), ~hit & (np.arange(H)[:, None] < H - 40)
 
 
+def test_befund_ansichten():
+    mitte = np.array([3.0, 23.0, 2.5])
+    pos = {"gross": np.array([100., 0., 0.]), "aehnlich": np.array([90., 10., 0.]), "seitlich": np.array([25., -24., 0.])}
+    infos = {nr: {"R": np.eye(3), "t": -(mitte + dp)} for nr, dp in pos.items()}
+    flecken = [dict(nr="gross", fl_m2=2.0), dict(nr="gross", fl_m2=1.5),
+               dict(nr="aehnlich", fl_m2=0.9), dict(nr="seitlich", fl_m2=0.4)]
+    pruef(AF.befund_ansichten(flecken, mitte, infos) == ["gross", "seitlich"],
+          "Detailbeleg zeigt trotz groesserer aehnlicher Flecken die unabhaengige Blickrichtung")
+
+
 def main():
+    # Frontale Sicht eines Pfostens vor paralleler Wand: der Sprung ist unter 3 % der Kameratiefe.
+    tiefe = np.full((32, 48), 86.0, np.float32)
+    tiefe[:, :3] = np.nan
+    tiefe[:, 24:28] -= 1.27
+    hit = np.isfinite(tiefe)
+    nrm = np.zeros((*hit.shape, 3), np.float32)
+    nrm[..., 1] = -1
+    ms, mi, _ = AF.modellkanten(hit, tiefe, nrm)
+    vorher = AF.modellbild(hit, np.where(hit, 86.0, np.nan), nrm, ms | mi)
+    bild = AF.modellbild(hit, tiefe, nrm, ms | mi)
+    pruef(not mi[:, 22:30].any() and np.ptp(bild[16, 22:30]) >= 30
+          and np.array_equal(bild[:, :12], vorher[:, :12]),
+          "Sichtbeleg zeigt Pfosten vor paralleler Rueckwand bei unveraenderter Messkante und Silhouette")
+    # Nahe Pfostenkante bei grosser Distanz und schraeg gesehenes, ebenes Negativ.
+    yy, xx = np.indices(tiefe.shape, dtype=np.float32)
+    punkte = np.stack((xx * 0.1, tiefe, yy * 0.1), axis=-1)
+    _, mi_neu, _ = AF.modellkanten(hit, tiefe, nrm, punkte=punkte)
+    pruef(mi_neu[16, 24] and mi_neu[16, 27] and not mi_neu[16, 25:27].any(),
+          "Geometrische Sprungmessung sieht beide Pfostenkanten unter 3 % der Kameratiefe")
+    schraeg = 20 + 4 * xx
+    pk = np.stack((xx, schraeg, yy), axis=-1)
+    nn = np.broadcast_to(np.array([4.0, -1.0, 0.0]) / math.sqrt(17), nrm.shape)
+    _, mi_alt, _ = AF.modellkanten(np.ones_like(hit), schraeg, nn)
+    _, mi_neu, _ = AF.modellkanten(np.ones_like(hit), schraeg, nn, punkte=pk)
+    pruef(mi_alt.any() and not mi_neu.any(), "Schraege Ebene ohne Scheinkante trotz 4 m z-Differenz je Pixel")
+    test_befund_ansichten()
     tmp = __import__("pfade").temp_ordner(prefix="abwf_test_")
     try:
         od = os.path.join(tmp, "modelle", "t"); os.makedirs(os.path.join(od, "messprotokoll")); os.makedirs(os.path.join(od, "audit", "himmel_cache"))
@@ -75,6 +111,11 @@ def main():
                 im, sky = foto(welt, k); cv2.imwrite(os.path.join(fd, f"{nr}.png"), im)
                 cv2.imwrite(os.path.join(od, "audit", "himmel_cache", f"umriss_{nr}.png"), sky.astype(np.uint8) * 255)
         fotos(wahr)
+        bounds = wahr.bounds.T
+        alle_kameras, _, n_geeignet = AF.kameras_mit_modell(op, obj, tmp, 0, None, bounds)
+        stichprobe, _, _ = AF.kameras_mit_modell(op, obj, tmp, 2, None, bounds)
+        pruef(len(alle_kameras) == n_geeignet == 8 and len(stichprobe) == 2,
+              "Kette misst alle geeigneten Kameras; Stichprobe bleibt explizit waehlbar")
         def lauf(m, name):
             p = os.path.join(tmp, "modelle", "stl", name + ".stl"); m.export(p)
             rc = AF.main([op, "--stl", p, "--root", tmp, "--aus", os.path.join(tmp, "aus"), "--name", name, "--kameras", "8", "--breite", "800", "--ohne_seg", "--bilder", "2"])
@@ -88,6 +129,16 @@ def main():
         rc, B = lauf(wahr, "null")
         schwer = [b for b in B if b["schwere"] > 0.5]
         pruef(rc == 0 and not schwer, f"T1 Nullkontrolle: rc {rc}, {len(B)} Befunde, davon Schwere > 0,5: {[(b['art'], b['mitte'], b['schwere']) for b in schwer][:3]}")
+        messen = AF.foto_messen
+        try:
+            AF.foto_messen = lambda *args: (None, "Kamera passt nicht (Test)")
+            rc_leer = AF.main([op, "--stl", os.path.join(tmp, "modelle", "stl", "null.stl"),
+                               "--root", tmp, "--aus", os.path.join(tmp, "aus"), "--name", "alle_verworfen",
+                               "--kameras", "8", "--breite", "800", "--ohne_seg"])
+        finally:
+            AF.foto_messen = messen
+        pruef(rc_leer == 2 and not os.path.exists(os.path.join(tmp, "aus", "alle_verworfen", "abweichungen.json")),
+              "Kamerator verwirft alle Fotos: kein Urteil und keine leere Messdatei")
         A = {z["element"].split("_")[0]: z for z in json.load(open(os.path.join(tmp, "aus", "null", "abweichungen.json")))["abdeckung"]}
         ba, sp = A.get("band"), A.get("spitze")
         pruef(bool(ba) and ba["fotos_messen"] >= 3 and ba["urteil"] != "UNGEPRUEFT ROT" and bool(sp) and sp["urteil"] == "UNGEPRUEFT ROT"
