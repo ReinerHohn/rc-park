@@ -775,15 +775,32 @@ def foto_ueberlagerung(inf, pfad):
     cv2.imwrite(pfad, im, [cv2.IMWRITE_JPEG_QUALITY, 82])
 
 
+def befund_ansichten(flecken, mitte, infos):
+    """Groesster Einzelfleck und die sichtbar beitragende Kamera mit groesstem Sichtwinkel dazu."""
+    reihenfolge = list(dict.fromkeys(x["nr"] for x in sorted(flecken, key=lambda x: -x["fl_m2"])))
+    if len(reihenfolge) <= 1:
+        return reihenfolge
+
+    def blick(nr):
+        inf = infos[nr]
+        # t ist bereits in den Modellrahmen verschoben; C aus dem Render waere noch im Kamerarahmen.
+        richtung = -inf["R"].T @ inf["t"] - mitte
+        return richtung / max(np.linalg.norm(richtung), 1e-9)
+
+    erster = reihenfolge[0]
+    vorn = blick(erster)
+    weiterer = min(reihenfolge[1:], key=lambda nr: float(np.dot(vorn, blick(nr))))
+    return [erster, weiterer]
+
+
 def befund_bild(b, infos, pfad, nr):
     zeilen = []
-    fl = sorted(b["_flecken"], key=lambda x: -x["fl_m2"]); gesehen = []
-    for x in fl:
-        if x["nr"] in gesehen or len(gesehen) >= 2: continue
-        gesehen.append(x["nr"]); inf = infos[x["nr"]]; im = _bild(inf); W, H = inf["W"], inf["H"]
+    fl = b["_flecken"]
+    for foto_nr in befund_ansichten(fl, np.asarray(b["mitte"]), infos):
+        inf = infos[foto_nr]; im = _bild(inf); W, H = inf["W"], inf["H"]
         mod = cv2.cvtColor(cv2.imdecode(inf["modell"], cv2.IMREAD_GRAYSCALE), cv2.COLOR_GRAY2BGR)
-        bx = np.array([min(y["box"][0] for y in fl if y["nr"] == x["nr"]), min(y["box"][1] for y in fl if y["nr"] == x["nr"]),
-                       max(y["box"][2] for y in fl if y["nr"] == x["nr"]), max(y["box"][3] for y in fl if y["nr"] == x["nr"])])
+        bx = np.array([min(y["box"][0] for y in fl if y["nr"] == foto_nr), min(y["box"][1] for y in fl if y["nr"] == foto_nr),
+                       max(y["box"][2] for y in fl if y["nr"] == foto_nr), max(y["box"][3] for y in fl if y["nr"] == foto_nr)])
         rnd = max(60, int(0.6 * max(bx[2] - bx[0], bx[3] - bx[1])))
         x0, y0, x1, y1 = max(0, bx[0] - rnd), max(0, bx[1] - rnd), min(W, bx[2] + rnd), min(H, bx[3] + rnd)
         me = np.unpackbits(inf["me"])[:H * W].reshape(H, W).astype(bool)
@@ -792,11 +809,11 @@ def befund_bild(b, infos, pfad, nr):
             e = np.unpackbits(inf["erg"][a])[:H * W].reshape(H, W).astype(bool)
             ov[e] = (0.3 * ov[e] + 0.7 * np.array(FARBE[a])).astype(np.uint8)
         for y in fl:
-            if y["nr"] == x["nr"]: cv2.rectangle(ov, tuple(y["box"][:2]), tuple(y["box"][2:]), (255, 255, 255), 2)
+            if y["nr"] == foto_nr: cv2.rectangle(ov, tuple(y["box"][:2]), tuple(y["box"][2:]), (255, 255, 255), 2)
         teile = [c[y0:y1, x0:x1] for c in (im, mod, ov)]
         h = 300; teile = [cv2.resize(c, (max(1, int(c.shape[1] * h / max(1, c.shape[0]))), h)) for c in teile]
         z = np.hstack([np.hstack([c, np.full((h, 4, 3), 255, np.uint8)]) for c in teile])
-        cv2.putText(z, f"{x['nr'][:34]}", (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2); cv2.putText(z, f"{x['nr'][:34]}", (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
+        cv2.putText(z, f"{foto_nr[:34]}", (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2); cv2.putText(z, f"{foto_nr[:34]}", (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
         zeilen.append(z)
     if not zeilen: return
     wmax = max(z.shape[1] for z in zeilen); zeilen = [np.hstack([z, np.full((z.shape[0], wmax - z.shape[1], 3), 255, np.uint8)]) for z in zeilen]
