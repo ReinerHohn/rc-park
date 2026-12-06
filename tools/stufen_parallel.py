@@ -22,7 +22,7 @@ Test: tools/test_stufen_parallel.py (Dummy-Stufen: gleiche Dateien bitgleich, ku
 ihre Ausgabe (Bericht/Log/stdout) wird ZURUECKGEHALTEN und an ihrer alten Stelle nachgereicht (ausfuehren(zurueck=...), nachreichen) -> tauschtest liest denselben
 Bericht wie vorher, Log/Bericht in alter Reihenfolge. Gemessen (Job-Logs 1122zl/1122zm/1127b): bestand_tor 552/596/1924 s, konvergenz 726/974/1054 s.
 """
-import os, io, sys, json, time, fnmatch, threading, subprocess
+import os, io, sys, json, time, fnmatch, threading, subprocess, statistics
 
 SCHALTER = "RCPARK_STUFEN_PARALLEL"
 GPU_GRENZE_MB = 7000          # Rechnergrenze (CLAUDE.md, tools/job_start.sh JOB_GPU_LIMIT_MB)
@@ -203,7 +203,7 @@ def mono_bedarf_vram():
 
 def bedarf_messen(bericht, auslastung_dir):
     """Spitzen je Stufe aus ALLEN Laeufen im Bericht, deren Auslastungsdatei (<auslastung_dir>/*.jsonl) das Laufende abdeckt; nur allein gelaufene Stufen
-    (parallel=None). RAM = groesstes ram_frei des Laufs - ram_frei (wie kette_grenze), VRAM = vram_mb (ganze Karte, inkl. Kette). -> {stufe: dict(ram_mb, vram_mb, laeufe, belege)}."""
+    (parallel=None). RAM = groesstes ram_frei des Laufs - ram_frei (wie kette_grenze), VRAM. -> {stufe: dict(ram_mb, vram_mb, laeufe, belege)}."""
     _h = os.path.dirname(os.path.abspath(__file__))
     if _h not in sys.path: sys.path.insert(0, _h)
     import glob as _g, kette_grenze as KG
@@ -219,9 +219,12 @@ def bedarf_messen(bericht, auslastung_dir):
         KG.auslastung_je_stufe(St, PP[q])
         for s in St:
             if s.get("parallel") or not s.get("proben") or s.get("vram_spitze") is None or s.get("ram_spitze") is None: continue
-            e = out.setdefault(s["stufe"], dict(ram_mb=0, vram_mb=0, laeufe=0, belege=[]))
-            e["ram_mb"] = max(e["ram_mb"], int(round(s["ram_spitze"]))); e["vram_mb"] = max(e["vram_mb"], int(round(s["vram_spitze"]))); e["laeufe"] += 1
-            if len(e["belege"]) < 6: e["belege"].append(f"{q} {time.strftime('%m-%d %H:%M', time.localtime(s['start']))} VRAM {int(s['vram_spitze'])} RAM {int(s['ram_spitze'])} ({s['proben']} Proben)")
+            kv = s.get("vram_kette_spitze"); v_ = s["vram_spitze"] if kv is None else kv; qu = "karte" if kv is None else "prozess"       # 06.12.2026: Prozessbaum der Kette, sonst ganze Karte (ehrlich gekennzeichnet)
+            e = out.setdefault(s["stufe"], dict(ram_mb=0, vram_mb=0, laeufe=0, belege=[], _v=[], _q=[]))
+            e["ram_mb"] = max(e["ram_mb"], int(round(s["ram_spitze"]))); e["vram_mb"] = max(e["vram_mb"], int(round(v_))); e["laeufe"] += 1; e["_v"].append(int(round(v_))); e["_q"].append(qu)
+            if len(e["belege"]) < 6: e["belege"].append(f"{q} {time.strftime('%m-%d %H:%M', time.localtime(s['start']))} VRAM {int(v_)} ({qu}) RAM {int(s['ram_spitze'])} ({s['proben']} Proben)")
+    for e in out.values():
+        v, q_ = e.pop("_v"), e.pop("_q"); e["vram_typisch_mb"] = int(statistics.median(v)); e["vram_quelle"] = q_[0] if len(set(q_)) == 1 else "gemischt"
     return out
 
 
@@ -516,6 +519,14 @@ def _ausfuehren(B, gruppe, auftraege, log, lauf, notiz, abschluss_halter=None, e
 
 if __name__ == "__main__":                                              # python3 tools/stufen_parallel.py --vorschlag -> 'JOB_RAM_MB=.. JOB_GPU_MB=..' (job_start.sh nutzt es)
     if "--vorschlag" in sys.argv: print(vorschlag_text())
+    if "--typisch_ergaenzen" in sys.argv:                               # 06.12.2026 --typisch_ergaenzen <bericht.json> <auslastung-Ordner> [--aus Register]: NUR vram_typisch_mb/vram_quelle/vram_laeufe_typisch
+        i = sys.argv.index("--typisch_ergaenzen"); aus = sys.argv[sys.argv.index("--aus") + 1] if "--aus" in sys.argv else BEDARF_REGISTER   # an vorhandene Stufen anfuegen,
+        M = bedarf_messen(sys.argv[i + 1], sys.argv[i + 2]); Reg = json.load(open(aus)); n = 0                                              # Maxima/RAM des Registers bleiben unberuehrt
+        for k, v in Reg["stufen"].items():
+            if k in M: v["vram_typisch_mb"] = M[k]["vram_typisch_mb"]; v["vram_quelle"] = M[k]["vram_quelle"]; v["vram_laeufe_typisch"] = M[k]["laeufe"]; n += 1
+        Reg["hinweis_typisch"] = (f"{time.strftime('%Y-%m-%d')}: vram_typisch_mb = Median der Laufspitzen je Stufe (robust gegen Fremdlast einzelner Laeufe); vram_quelle 'karte' = ganze Karte "
+                                  f"(Auslastung ohne PID-Feld), 'prozess' = Prozessbaum der Kette (vram_kette_mb)")
+        json.dump(Reg, open(aus, "w"), indent=1, ensure_ascii=False); print(f"{n} Stufen um vram_typisch_mb ergaenzt -> {aus}")
     if "--bedarf_fortschreiben" in sys.argv:                           # --bedarf_fortschreiben <bericht.json> <auslastung.jsonl> [--ab_schritt N] [--aus register.json] [--lauf NAME]
         i = sys.argv.index("--bedarf_fortschreiben"); g = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
         zz, _ = bedarf_fortschreiben(sys.argv[i + 1], sys.argv[i + 2], int(g("--ab_schritt", 0)), register=g("--aus"), lauf=g("--lauf", ""))
