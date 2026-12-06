@@ -28,3 +28,12 @@ def heben(werte, gueltig=None):
 def hat_daten(rgb):
     """Lesersicht: True, wo das Wandbild ein Foto hat."""
     return np.asarray(rgb).astype(np.int32).sum(-1) > DATEN_SCHWELLE
+
+
+def messflaeche_w(F, z):
+    """06.12.2026 ABW106: Lage der Messflaeche eines Wandbilds (m, + = aussen, gegen die Fassadenebene o/n) je Hoehe z - Fassade F aus fassaden.json
+    (fassade_ortho --messflaeche eben): Anzug-Gerade F['messflaeche']['anzug'] (a + c_z (z - z_ref), tools/wandlage_fotokanten.anzug_aus_sweep), sonst lotrechter
+    F['messflaeche']['versatz'] (0 ohne Eintrag). Leser, die Ortho-Zellen in die Welt zurueckrechnen, nehmen diese Lage statt des einen Versatzes."""
+    M = F.get("messflaeche") or {}; A = M.get("anzug")
+    if A: return float(A["a"]) + float(A["c_z"]) * (np.asarray(z, float) - float(A["z_ref"]))
+    return np.full(np.shape(z), float(M.get("versatz", 0.0) or 0.0))

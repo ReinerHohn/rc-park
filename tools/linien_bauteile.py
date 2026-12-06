@@ -223,6 +223,7 @@ def stoer_im_ortho(objekt, nm, F, rast, shape, i0, i1, versatz=0.0, ordner=None)
     if m is None: return None
     o, dd, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); H, W = shape[:2]; i0, i1 = max(0, i0), min(H, i1)
     jj, ii = np.meshgrid(np.arange(W), np.arange(i0, i1)); u = rast[0] + (jj + 0.5) * rast[2]; z = rast[1] - (ii + 0.5) * rast[2]
+    if (F.get("messflaeche") or {}).get("anzug"): versatz = __import__("wandbild_daten").messflaeche_w(F, z)       # 06.12.2026 ABW106: Messflaeche mit Anzug (je Zeile)
     P = np.stack([o[0] + u * dd[0] + versatz * n[0], o[1] + u * dd[1] + versatz * n[1], z], -1).reshape(-1, 3)
     ok, mx, my, _ = FE.sichtbar(None, K, P, None)
     st = np.zeros(P.shape[0], bool); st[ok] = m[my[ok].astype(int), mx[ok].astype(int)]
@@ -1531,8 +1532,15 @@ def fotos_je_kante(K, e, fotos=(), rast=None):
     except Exception as ex: out["kameras_fehler"] = f"{type(ex).__name__}: {str(ex)[:80]}"
     if rast is not None:
         i = int(round((rast[1] - K["z"]) / rast[2])); j0, j1 = int((K["u0"] - rast[0]) / rast[2]), int((K["u1"] - rast[0]) / rast[2])
-        for _, G, _ in fotos:
-            if 0 <= i < G.shape[0] and j1 > j0 and (G[max(0, i - 5):i + 6, max(0, j0):j1] > 0).mean() >= 0.5: out["einzelorthos"] += 1
+        tz = []
+        for _, G, Cc in fotos:
+            if 0 <= i < G.shape[0] and j1 > j0 and (G[max(0, i - 5):i + 6, max(0, j0):j1] > 0).mean() >= 0.5:
+                out["einzelorthos"] += 1
+                try:                                                     # 06.12.2026 ABW106: Blickspanne der Fotos, die die Kante WIRKLICH zeigen (Ortho = Sichtpruefung gegen Messkoerper + Nachbarn)
+                    o, d, n = (np.asarray(e[k], float) for k in ("o", "d", "n")); Xm = np.array([*(o + 0.5 * (K["u0"] + K["u1"]) * d), K["z"]]); v = Xm - np.asarray(Cc, float)
+                    tz.append(v[2] / max(np.hypot(v[0], v[1]), 1e-6))
+                except Exception: pass
+        out["spanne_tan_orthos"] = round(float(np.ptp(tz)), 3) if tz else 0.0
     return out
 
 
@@ -1554,8 +1562,12 @@ def unbestimmte_melden(waende, dmin=None):
                 W["messluecke"].append(g + f" - MESSLUECKE, kein Fotomangel: {fz['kameras_im_bild']} von {fz['kameras_zone']} Zonenkameras haben die Kante im Bild "
                                        f"(tan-Blickspanne {fz['spanne_tan']:.2f}, ohne Verdeckungspruefung), aber nur {fz.get('einzelorthos', 0)} von "
                                        f"{fz.get('einzelorthos_gesamt', 0)} Einzelfoto-Orthos decken sie und der Sweep hat {K['fotos']} Fotos -> "
-                                       + ("Einzelortho-/Sweep-Kamerawahl pruefen" if 2 * int(fz.get("einzelorthos") or 0) < int(fz["kameras_im_bild"]) and K["fotos"] < int(fz["kameras_im_bild"]) // 2
-                                          else "Messverfahren pruefen (genug Fotos, kappa/Sweep uneinig)"))
+                                       + ("Einzelortho-/Sweep-Kamerawahl pruefen" if int(fz.get("einzelorthos") or 0) < MIN_FOTOS and K["fotos"] < int(fz["kameras_im_bild"]) // 2
+                                          else "Messverfahren pruefen (genug Fotos, kappa/Sweep uneinig)" if float(fz.get("spanne_tan_orthos", K_SPANNE)) >= K_SPANNE
+                                          else "nur Fotos aehnlicher Blickhoehe zeigen die Kante (uebrige verdeckt/zu grob)")
+                                       + (f"; sichtbar in {fz.get('einzelorthos', 0)} Einzelorthos, deren tan-Blickspanne {fz.get('spanne_tan_orthos')}; "
+                                          f"{int(fz['kameras_im_bild']) - int(fz.get('einzelorthos') or 0)} Kameras im Bild ohne Ortho (Verdecker wie Nachbardach/Kamine oder Aufloesung > Grenze - "
+                                          "die Kamerawahl je Hoehenband nimmt alle scharfen Kandidaten, ABW106)" if "spanne_tan_orthos" in fz else ""))
             else:
                 W["foto_auftrag"].append(g + " - Fotos dieser Seite von schraeg unten/oben noetig"
                                          + (f" (gezaehlt: {fz.get('kameras_im_bild')} Kameras im Bild, tan-Blickspanne {fz.get('spanne_tan')})" if fz else ""))

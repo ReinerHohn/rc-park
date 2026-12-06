@@ -14,6 +14,10 @@ Ausgabe in --aus: ortho_<id>.png (fusioniert), abdeckung_<id>.png, ortho_<id>_ei
 
   /media/oem/scan/venv-seg/bin/python -I tools/fassade_ortho.py modelle/kaufhaus_null4/objekt.json --stl <modell.stl> --aus DIR [--zelle 0.05]
 Weitere Argumente: --tol 0.10, --max-winkel 70, --fotos <a,b,..>, --max-fotos 40, --waende-stl, --ohne-gpu, --gpu-mb 2600, --einzeln.
+06.12.2026 ABW106 (Ost f02/Nord f03 obere Baender fast ohne Einzelorthos, Gesims je Foto z 27,0-27,6, Nachbardach auf der Wand): (1) Kamerawahl je Hoehenband
+(tools/kamera_baender.py, Obermenge der globalen --max-fotos-Wahl; RCPARK_KAMERA_BAENDER=aus), (2) Messflaeche eben mit ANZUG w(z) aus den Hoehenbaendern der eigenen
+Fotokanten (Korrektur 'messflaeche_anzug' von tools/wandlage_fotokanten.py; RCPARK_MESSFLAECHE_ANZUG=aus), (3) Verdecker-Saum ueber LoD2-Nachbardaechern
+(verdecker_saum, Kamine) - gemessen schaedlich, STANDARD AUS, nur RCPARK_VERDECKER_SAUM=an|<m>; (4) Aufloesungsgrenze je Hoehenband (kamera_baender.band_grenzen). Test tools/test_kamera_baender.py.
 Umgebung: cv2/trimesh/torch -> venv-seg (s.o.) oder `tools/py tools/fassade_ortho.py ...`. Exit 0 = fertig; Abbruch mit Text (z. B. zentrierung huelle).
 
 --messflaeche eben (22.11.2026, KREISFALL: Einzelfoto-Orthos auf dem STL des VORIGEN Kettenlaufs - dessen Oeffnungen/Relief waren Naehte, an denen Kanten in jedem
@@ -78,6 +82,31 @@ def wandversatz(objekt, F, winkel=5.0, abstand=0.3):
     w_ = float(np.median([w for w, _ in ws])); return round(w_, 3), "Wandversatz aus Fotokanten (schleife_korrekturen " + ",".join(str(i) for _, i in ws) + ")"
 
 
+def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15):
+    """06.12.2026 ABW106: Anzug der Messflaeche w(z) = a + c_z (z - z_ref) aus audit/schleife_korrekturen.json (art 'messflaeche_anzug', tools/wandlage_fotokanten.py:
+    Gerade durch die Hoehenband-Modi der EIGENEN triangulierten Fotokanten der Wand). Zuordnung wie wandversatz (Normale + Ebenenabstand, nie Fassadennummer allein).
+    Gueltig nur, wenn die Gerade bei z_ref hoechstens tol neben dem lotrechten Wandversatz liegt (sonst widersprechen sich zwei Messungen derselben Kanten -> lotrecht,
+    laut). -> (dict(a, c_z, z_ref, quelle) | None, Hinweis)."""
+    p = os.path.join(os.path.dirname(os.path.abspath(objekt)), "audit", "schleife_korrekturen.json")
+    if os.environ.get("RCPARK_MESSFLAECHE_ANZUG", "an") == "aus": return None, "aus (RCPARK_MESSFLAECHE_ANZUG=aus)"
+    if not os.path.exists(p): return None, "kein Anzug (keine schleife_korrekturen.json)"
+    try: KK = json.load(open(p)).get("korrekturen", [])
+    except Exception as e_: return None, f"kein Anzug (unlesbar: {e_})"
+    n = np.asarray(F["n"], float)[:2]; o = np.asarray(F["o"], float)[:2]
+    for K in KK:
+        if K.get("art") != "messflaeche_anzug" or K.get("angenommen") is False or "c_z" not in K: continue
+        try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
+        except Exception: continue
+        if nk @ n > math.cos(math.radians(winkel)) and abs((ok_ - o) @ n) < abstand:
+            a_ = float(K["w_a"]) + float((ok_ - o) @ n)
+            if abs(a_ - versatz) > tol: return None, f"Anzug {K.get('id')} verworfen: Gerade bei z_ref {a_:+.3f} liegt {abs(a_ - versatz):.3f} m neben dem Wandversatz {versatz:+.3f} (> {tol})"
+            return dict(a=round(a_, 3), c_z=float(K["c_z"]), z_ref=float(K["z_ref"]), quelle=f"Anzug aus Fotokanten-Hoehenbaendern ({K.get('id')})"), ""
+    return None, "kein Anzug fuer diese Fassade (lotrecht)"
+
+
+from wandbild_daten import messflaeche_w      # 06.12.2026 ABW106: Lage der Messflaeche je Hoehe (Anzug), gemeinsam mit den Lesern (linien_bauteile)
+
+
 def _netz(polys):
     """Ebene Polygone (Liste (k, 3)) -> trimesh (Ohrenschnitt in der eigenen Ebene)."""
     import mapbox_earcut as EC
@@ -99,9 +128,9 @@ def messkoerper(eigen, fas, winkel=5.0, abstand=0.3):
     Ergebnis jeder Messung auf diesem Koerper ist vom vorigen Kettenlauf unabhaengig (Wächter tools/test_messflaeche_kreis.py)."""
     polys = []
     for F in fas:
-        n = np.array(list(F["n"]) + [0.0]); d = np.array(list(F["d"]) + [0.0]); o = np.array(list(F["o"]) + [0.0]); s0 = float((F.get("messflaeche") or {}).get("versatz", 0.0))
-        for poly in F["polys_uz"]:
-            q = np.asarray(poly, float); polys.append(o[None] + q[:, :1] * d[None] + s0 * n[None] + q[:, 1:2] * np.array([[0, 0, 1.0]]))
+        n = np.array(list(F["n"]) + [0.0]); d = np.array(list(F["d"]) + [0.0]); o = np.array(list(F["o"]) + [0.0])
+        for poly in F["polys_uz"]:                                                                  # 06.12.2026 ABW106: Lage je Hoehe (Anzug, linear in z -> Polygon bleibt eben)
+            q = np.asarray(poly, float); polys.append(o[None] + q[:, :1] * d[None] + messflaeche_w(F, q[:, 1])[:, None] * n[None] + q[:, 1:2] * np.array([[0, 0, 1.0]]))
     for t, P in eigen:
         if t == "WallSurface":
             c = P.mean(0); _, _, Vt = np.linalg.svd(P - c); nw = Vt[2].copy(); nw[2] = 0
@@ -110,6 +139,25 @@ def messkoerper(eigen, fas, winkel=5.0, abstand=0.3):
                 if any(abs(float(nw[:2] @ np.asarray(F["n"], float))) > math.cos(math.radians(winkel)) and abs(float((c[:2] - np.asarray(F["o"], float)) @ np.asarray(F["n"], float))) < abstand for F in fas): continue   # Stueck einer Fassade: schon flach drin
         polys.append(P)
     return _netz(polys)
+
+
+VERDECKER_SAUM_M = 1.5    # LoD2 (Ausbaustufe Dach) fuehrt keine Dachaufbauten: Kamine muenden >= 0,4 m ueber First / >= 1 m ueber der Dachflaeche (FeuVO), ueblich bis ~1,5 m
+
+
+def verdecker_saum(nb, saum=None):
+    """06.12.2026 ABW106 (Schwabentor-1122 Ost f02, Bild ortho_f02_einzeln IMG_20261128_1143xx/1157xx: Nachbardach mit Kaminen 1-2 m UEBER dem schwarzen LoD2-Dreieck
+    auf der Wand, Gesimshoehe z 27,5 je Foto Dach statt Wand): die LoD2-Nachbarn verdecken nur bis zu ihrer Dachflaeche; Kamine/Gauben fehlen dort. Verdecker = Nachbarnetz
+    + dieselbe Kopie um 'saum' nach oben (zusammen ~ Nachbar um saum nach oben gezogen) - Strahlen, die knapp ueber ein Nachbardach streifen, liefern keine Wandfarbe
+    (die Zelle fuellen Fotos mit freiem Blick). Nimmt nur Fotopixel weg, erfindet nichts.
+    STANDARD AUS (Messung 06.12.2026, Probe fein Schwabentor-1122): Saum 1,5 m nahm auf f02 z 27-30 die Einzelorthos 15 -> 8, vor allem gute FERNE Blicke
+    (online od_04/od_16: echtes Gesims sichtbar), waehrend in den nahen 1128-Fotos Dachziegel/Kamine teils blieben - ein fester Saum skaliert auf der Wand mit
+    dem Abstandsverhaeltnis und trifft die Falschen. Nur zum Vergleich: RCPARK_VERDECKER_SAUM=an (VERDECKER_SAUM_M) | <m>. -> (netz, saum oder 0)."""
+    if nb is None: return nb, 0.0
+    e_ = os.environ.get("RCPARK_VERDECKER_SAUM", "aus") if saum is None else str(saum)
+    if e_ in ("aus", "", "0"): return nb, 0.0
+    s_ = VERDECKER_SAUM_M if e_ == "an" else float(e_)
+    if s_ <= 0: return nb, 0.0
+    ob_ = nb.copy(); ob_.apply_translation([0.0, 0.0, s_]); return trimesh.util.concatenate([nb, ob_]), s_
 
 
 def nachbarn_netz(obj, radius=120.0):
@@ -299,9 +347,13 @@ def main(argv=None):
     else: fas = fassaden_gruppieren(waende, mitte)
     for i_, F_ in enumerate(fas): F_["_id"] = F_.get("id_vorbau") or f"f{i_:02d}"
     if EBEN:                                                                                         # 22.11.2026 KREISFALL: Messflaeche ohne das gebaute Modell (siehe Kopf, messkoerper())
-        for F_ in fas: w_, q_ = wandversatz(a.objekt, F_); F_["messflaeche"] = dict(art="eben", versatz=w_, quelle=q_)
+        for F_ in fas:
+            w_, q_ = wandversatz(a.objekt, F_); F_["messflaeche"] = dict(art="eben", versatz=w_, quelle=q_)
+            az_, azh_ = messflaeche_anzug(a.objekt, F_, w_)
+            if az_: F_["messflaeche"]["anzug"] = az_
+            elif azh_.startswith("Anzug"): print(f"  {F_['_id']}: {azh_}", flush=True)
         MK = messkoerper(lod2_eigen(obj), fas)
-        print("Messflaeche eben (modellfrei): " + ", ".join(f"{F_['_id']} {F_['messflaeche']['versatz']:+.2f} m" for F_ in fas) + f"; Messkoerper {len(MK.faces) if MK is not None else 0} Dreiecke", flush=True)
+        print("Messflaeche eben (modellfrei): " + ", ".join(f"{F_['_id']} {F_['messflaeche']['versatz']:+.2f} m" + (f" (Anzug {F_['messflaeche']['anzug']['c_z'] * 1000:+.1f} mm/m)" if F_["messflaeche"].get("anzug") else "") for F_ in fas) + f"; Messkoerper {len(MK.faces) if MK is not None else 0} Dreiecke", flush=True)
         if a.nur_messkoerper:
             if MK is None: sys.exit("Messkoerper leer (keine LoD2-Flaechen)")
             mk_ = MK.copy(); mk_.apply_scale(1000.0 / float(obj.get("stl_massstab", 87))); os.makedirs(os.path.dirname(os.path.abspath(a.nur_messkoerper)), exist_ok=True); mk_.export(a.nur_messkoerper)
@@ -345,13 +397,15 @@ def main(argv=None):
     zeit("laden_raster")
     RI = trimesh.ray.ray_pyembree.RayMeshIntersector if hasattr(trimesh.ray, "ray_pyembree") else trimesh.ray.ray_triangle.RayMeshIntersector
     ray = RI(m); nb, n_nb = nachbarn_netz(obj) if not a.ohne_nachbarn else (None, 0)
+    nb, SAUM = verdecker_saum(nb)                                                                 # 06.12.2026 ABW106: Dachaufbauten der Nachbarn (Kamine), die LoD2 nicht kennt
+    if SAUM: print(f"Verdecker: LoD2-Nachbarn + Saum {SAUM:.1f} m nach oben (Kamine/Dachaufbauten; Vergleichsweg RCPARK_VERDECKER_SAUM, Standard aus)", flush=True)
     _ma = trimesh.util.concatenate([m, nb]) if nb is not None else m; FN_ALLE = np.asarray(_ma.face_normals, float); P0_ALLE = np.asarray(_ma.triangles[:, 0], float)
     ray_alle = RI(_ma) if nb is not None else ray                     # Sicht: Modell + Nachbarn; Relief (Ortho-Flaeche): nur Modell
     FN_M = np.asarray(m.face_normals, float); P0_M = np.asarray(m.triangles[:, 0], float)
     def relief_eben(F):                                                                             # 22.11.2026: Messflaeche = Fassadenebene + Wandversatz, nur innerhalb der LoD2-Wandstuecke; keine Oeffnung, kein Relief
         X = F["_X"]; n3 = np.array(F["n"] + [0.0]); r_ = F["raster"]; mp_ = np.zeros((r_["nz"], r_["nu"]), np.uint8)
         for poly in F["polys_uz"]: cv2.fillPoly(mp_, [np.array([[(u_ - r_["u0"]) / r_["zelle"], (r_["z1"] - z_) / r_["zelle"]] for u_, z_ in poly], np.int32)], 1)
-        rel = np.where(mp_.ravel() > 0, float(F["messflaeche"]["versatz"]), np.nan)
+        rel = np.where(mp_.ravel() > 0, messflaeche_w(F, X[:, 2]), np.nan)                          # 06.12.2026 ABW106: je Hoehe (Anzug), sonst lotrecht wie bisher
         F["_loch"] = np.zeros(len(rel), bool); F["_S"] = X + n3 * np.nan_to_num(rel, nan=0.0)[:, None]; F["_rel"] = rel
     def relief(F):                                                                                  # echtes Orthobild: je Zelle die VORDERSTE Modellflaeche entlang -Normale (Erker, Galerie, Arkadenrueckwand)
         if EBEN: return relief_eben(F)
@@ -371,18 +425,37 @@ def main(argv=None):
     zeit("relief")
     # 16.11.2026 KAMERA-VORAUSWAHL je Fassade (Turm: 700 Kameras x 4 Waende rechneten > 2 h, die Verschmelzung sortierte Hunderte Proben je Zelle): je Fassade nur die --max-fotos besten
     # nach (gesehener Anteil der Stichprobe) / (Meter je Pixel), rein aus den K-Dateien (kein Bild laden). 0 = alle wie frueher.
+    # 06.12.2026 ABW106 KAMERAWAHL JE HOEHENBAND (tools/kamera_baender.py): die globale Zahl allein liess obere Baender verhungern (Schwabentor f03 z >= 27: 0-1 von 37
+    # Einzelorthos, f02 Gesims z 27,5: 8 von 28); jetzt reihum je Band die besten sehenden Kameras, Rest wie bisher global. RCPARK_KAMERA_BAENDER=aus = alter Weg.
+    BAENDER = os.environ.get("RCPARK_KAMERA_BAENDER", "an") != "aus"
     if a.max_fotos > 0:
+        import kamera_baender as KB
         def wahl(F):
-            Xg = F["_S"][::61]; Xg = Xg[np.isfinite(Xg).all(1)]; n_ = np.array(F["n"] + [0.0]); wert = []
+            Xg_ = F["_S"][::61]; fin_ = np.isfinite(Xg_).all(1); Xg = Xg_[fin_]; n_ = np.array(F["n"] + [0.0]); wert = []
+            innen_ = np.isfinite(F["_rel"][::61][fin_]) | F["_loch"][::61][fin_]; SI, MP = {}, {}
+            GEO, MPA = {}, {}
             for nr_ in fotos:
                 c_ = alle_k.get(nr_)
                 if not c_: continue
                 R0 = cv2.Rodrigues(np.asarray(c_["rvec"], float))[0]; tk_ = np.asarray(c_["t"], float); C0_ = -R0.T @ tk_; v_ = C0_ - Xg; d_ = np.linalg.norm(v_, axis=1); cw_ = (v_ @ n_) / d_; pc_ = Xg @ R0.T + tk_; z_ = np.maximum(pc_[:, 2], 1e-6)
                 u_ = c_["f_px"] * pc_[:, 0] / z_ + c_["cx"]; w_ = c_["f_px"] * pc_[:, 1] / z_ + c_["cy"]; mpp_ = d_ / (c_["f_px"] * np.maximum(cw_, 1e-3))
-                ok_ = (cw_ > math.cos(math.radians(a.max_winkel))) & (pc_[:, 2] > 1) & (u_ > 0) & (u_ < 2 * c_["cx"]) & (w_ > 0) & (w_ < 2 * c_["cy"]) & (mpp_ < a.max_mpp)
+                geo_ = (cw_ > math.cos(math.radians(a.max_winkel))) & (pc_[:, 2] > 1) & (u_ > 0) & (u_ < 2 * c_["cx"]) & (w_ > 0) & (w_ < 2 * c_["cy"]); ok_ = geo_ & (mpp_ < a.max_mpp)
                 if not np.isfinite(d_).all() or d_.max() > 2000 or d_.min() < 0.5: continue      # unplausibler Standort (16.11.: eine 'gepruefte' Kamera stand 350 000 km entfernt und gewann wegen ihrer Schaerfe einen Platz)
-                if ok_.sum() >= 3: wert.append((float(ok_.mean()) / float(np.median(mpp_[ok_])), nr_))
-            F["_wahl"] = set(n for _, n in sorted(wert, reverse=True)[:a.max_fotos])
+                if geo_.sum() >= 3: GEO[nr_] = geo_; MPA[nr_] = mpp_
+                if ok_.sum() >= 3: wert.append((float(ok_.mean()) / float(np.median(mpp_[ok_])), nr_)); SI[nr_] = ok_; MP[nr_] = mpp_
+            glob_ = [n for _, n in sorted(wert, reverse=True)]
+            if not BAENDER: F["_wahl"] = set(glob_[:a.max_fotos]); return
+            # 06.12.2026 ABW106 AUFLOESUNG JE HOEHENBAND: zu wenige Kameras unter --max-mpp in einem Band (fein 0,02: Schwabentor f03 z >= 27 nur 2-4 von ~20 sehenden) ->
+            # Grenze dieses Bandes so weit lockern, dass MIN_JE_BAND Kameras es sehen, hoechstens MPP_LOCKER x --max-mpp; je Zelle bleibt die Guete (cos/mpp) das Gewicht.
+            F["_lim"] = KB.band_grenzen(GEO, MPA, Xg[:, 2], a.max_mpp, innen=innen_)
+            if F["_lim"][1] is not None:
+                lz_ = KB.grenze_bei(F["_lim"], Xg[:, 2]); SI = {k_: GEO[k_] & (MPA[k_] < lz_) for k_ in GEO}; SI = {k_: v_ for k_, v_ in SI.items() if v_.sum() >= 3}; MP = {k_: MPA[k_] for k_ in SI}
+            F["_wahl"], ber_ = KB.band_wahl(SI, MP, Xg[:, 2], a.max_fotos, glob_, innen=innen_); F["kamerawahl_baender"] = ber_
+            ber_["mpp_grenze_je_band"] = KB.grenzen_bericht(F["_lim"])
+            print(f"  Kamerawahl je Hoehenband {F['_id']} - {ber_['global_n']} global + {ber_['zusatz']} fuer duenne Baender (Grenze {ber_['zusatz_grenze']}); je Band (z0:gewaehlt/Kandidaten, vorher) "
+                  + " ".join(f"{x['z0']:.0f}:{x['gewaehlt']}/{x['kandidaten']},{x['global_allein']}" for x in ber_["baender"])
+                  + (f"; KNAPP (weniger als {ber_['min_je_band']} trotz Kandidaten): z0 {ber_['knapp']}" if ber_["knapp"] else "")
+                  + (f"; Aufloesung gelockert (z0: m/px) {ber_['mpp_grenze_je_band']}" if ber_["mpp_grenze_je_band"] else ""), flush=True)
         with ThreadPoolExecutor(max(1, min(len(fas), a.arbeiter))) as ex: list(ex.map(wahl, fas))
     else:
         for F in fas: F["_wahl"] = None
@@ -441,6 +514,13 @@ def main(argv=None):
             if GPU["cache"] + nb_ <= GPU.get("cache_anteil", 0.4) * a.gpu_mb * 2 ** 20: F["_Sg"] = g; GPU["cache"] += nb_
         return g
 
+    def lim_gpu(F, zt):
+        """Aufloesungsgrenze je Zelle auf der Karte (Hoehenband, kamera_baender.band_grenzen); ohne Lockerung der Skalar --max-mpp."""
+        L_ = F.get("_lim")
+        if not L_ or L_[1] is None: return a.max_mpp
+        if "_limg" not in F: F["_limg"] = torch.tensor(L_[1], dtype=zt.dtype, device=zt.device)
+        b_ = torch.clamp(torch.floor(zt / L_[2]).long() - int(L_[0]), 0, len(L_[1]) - 1); return F["_limg"][b_]
+
     def zellen_gpu(F, Cw, tr, R, t, f, cx, cy, k1, W, H):
         """Stufe 1 auf der GPU: Zellen der Fassade, die im Foto liegen. Rueckgabe None (< 200 Zellen), "standort" (Kamera unplausibel), False (GPU inzwischen aus) oder
         ein Zustand (Tensoren idx, v, dist, cosw, mpp, px auf der Karte; `dirs32` = Strahlrichtungen float32 als numpy fuer Embree). Formeln wie paar_cpu, Skalarprodukte ausgeschrieben."""
@@ -457,7 +537,7 @@ def main(argv=None):
                     q0, q1, q2 = x0 + trl[0], x1 + trl[1], x2 + trl[2]; c_ = [q0 * Rl[k_][0] + q1 * Rl[k_][1] + q2 * Rl[k_][2] + tl[k_] for k_ in range(3)]
                     z = c_[2]; xn = c_[0] / z; yn = c_[1] / z; s_ = 1 + k1 * (xn * xn + yn * yn); pu = f * xn * s_ + cx; pv = f * yn * s_ + cy
                     mpp = dist / (f * T.clamp(cosw, min=1e-3))
-                    ok = (cosw > cgr) & (z > 1) & (pu >= 0) & (pu < W - 1) & (pv >= 0) & (pv < H - 1) & (mpp < a.max_mpp); j = T.nonzero(ok)[:, 0]
+                    ok = (cosw > cgr) & (z > 1) & (pu >= 0) & (pu < W - 1) & (pv >= 0) & (pv < H - 1) & (mpp < lim_gpu(F, x2)); j = T.nonzero(ok)[:, 0]
                     if len(j): teile.append((j + s0, T.stack([v0[j], v1[j], v2[j]], 1), dist[j], cosw[j], mpp[j], T.stack([pu[j], pv[j]], 1)))
                     del X, x0, x1, x2, v0, v1, v2, dist, cosw, q0, q1, q2, c_, z, xn, yn, s_, pu, pv, mpp, ok, j
                 if sum(len(q_[0]) for q_ in teile) < 200: return None
@@ -518,7 +598,7 @@ def main(argv=None):
         X = F["_S"]; n = np.array(F["n"] + [0.0]); v = Cw - X; dist = np.linalg.norm(v, axis=1); cosw = (v @ n) / dist
         px, z = projizieren(X + tr, R, np.asarray(t, float), f, cx, cy, k1)
         ok = (cosw > math.cos(math.radians(a.max_winkel))) & (z > 1) & (px[:, 0] >= 0) & (px[:, 0] < W - 1) & (px[:, 1] >= 0) & (px[:, 1] < H - 1)
-        mpp = dist / (f * np.maximum(cosw, 1e-3)); ok &= mpp < a.max_mpp
+        mpp = dist / (f * np.maximum(cosw, 1e-3)); ok &= mpp < (KB.grenze_bei(F["_lim"], X[:, 2]) if F.get("_lim") else a.max_mpp)
         if ok.sum() < 200: return None
         idx = np.where(ok)[0]
         if not (np.isfinite(Cw).all() and np.isfinite(dist[idx]).all() and dist[idx].min() > 0.5 and dist[idx].max() < 2000): print(f"  Kamera {nr} uebersprungen (Standort unplausibel: {Cw})", flush=True); return None
@@ -550,7 +630,7 @@ def main(argv=None):
             for F in fas:
                 Xg = F["_S"][::97]; n_ = np.array(F["n"] + [0.0]); v_ = C0_ - Xg; d_ = np.linalg.norm(v_, axis=1); cw_ = (v_ @ n_) / d_; pc_ = Xg @ R0.T + t0; z_ = np.maximum(pc_[:, 2], 1e-6)
                 u_ = kk["f_px"] * pc_[:, 0] / z_ + kk["cx"]; w_ = kk["f_px"] * pc_[:, 1] / z_ + kk["cy"]
-                if ((cw_ > math.cos(math.radians(a.max_winkel))) & (pc_[:, 2] > 1) & (u_ > -50) & (u_ < 2 * kk["cx"] + 50) & (w_ > -50) & (w_ < 2 * kk["cy"] + 50) & (d_ / (kk["f_px"] * np.maximum(cw_, 1e-3)) < a.max_mpp)).sum() >= 3: sieht = True; break
+                if ((cw_ > math.cos(math.radians(a.max_winkel))) & (pc_[:, 2] > 1) & (u_ > -50) & (u_ < 2 * kk["cx"] + 50) & (w_ > -50) & (w_ < 2 * kk["cy"] + 50) & (d_ / (kk["f_px"] * np.maximum(cw_, 1e-3)) < (KB.grenze_bei(F["_lim"], Xg[:, 2]) if F.get("_lim") else a.max_mpp))).sum() >= 3: sieht = True; break
             if not sieht or not any(F["_wahl"] is None or nr in F["_wahl"] for F in fas): return nr, None
         im = cv2.imread(pf[0]); H, W = im.shape[:2]; R, t, f, _, _ = FF.kamera_laden(K, obj, nr, ROOT, W, H)
         tr = np.asarray(kk.get("rahmen_verschiebung", [0, 0, 0]), float); cx, cy = float(kk.get("cx", W / 2)), float(kk.get("cy", H / 2)); k1 = float(kk.get("k1") or 0.0)
@@ -683,7 +763,7 @@ def main(argv=None):
         F["relief_png"] = f"relief_{tag}.png (uint16: (s + 10 m) in mm, 0 = keine Modellflaeche)"
         for _, e_ in alle:                                                     # 20.11.2026 Speicher: Proben dieser Fassade freigeben, sobald sie verschmolzen ist
             if e_: e_.pop(i, None)
-        del F["_X"], F["_S"], F["_rel"], F["_loch"]; F.pop("_Sg", None); F.pop("_wahl", None); F.pop("_id", None); return (f"  {tag}: {F['flaeche_m2']:6.1f} m2, n=({F['n'][0]:+.2f},{F['n'][1]:+.2f}), {len(beitr):2d} Fotos, Abdeckung {F['abdeckung_anteil']:.0%}, Median {F['fotos_median_je_zelle']:.0f} Fotos/Zelle")
+        del F["_X"], F["_S"], F["_rel"], F["_loch"]; F.pop("_Sg", None); F.pop("_wahl", None); F.pop("_lim", None); F.pop("_limg", None); F.pop("_id", None); return (f"  {tag}: {F['flaeche_m2']:6.1f} m2, n=({F['n'][0]:+.2f},{F['n'][1]:+.2f}), {len(beitr):2d} Fotos, Abdeckung {F['abdeckung_anteil']:.0%}, Median {F['fotos_median_je_zelle']:.0f} Fotos/Zelle")
     _proben = [sum(len(e[i][0]) for _, e in alle if e and i in e) for i in range(len(fas))]; _neben = 3 if max(_proben, default=0) * 60 < 3e9 else 1   # ~60 Byte je Probe in der Spitze: ueber ~3 GB je Fassade nacheinander statt 3 nebeneinander
     if _neben == 1: print(f"Verschmelzen nacheinander (groesste Fassade {max(_proben) / 1e6:.0f} Mio. Proben)", flush=True)
     with ThreadPoolExecutor(max(1, min(len(fas), _neben))) as ex: bericht = list(ex.map(verschmelzen, enumerate(fas)))      # 17.11.2026 (2): bis zu 3 Fassaden nebeneinander (mehr = Arbeitsspeicher: je Fassade alle Proben aller Fotos)
@@ -695,7 +775,7 @@ def main(argv=None):
     print("Verschmelzen Teilzeiten (s, Summe ueber Faeden): " + ", ".join(f"{k_} {v_:.1f}" for k_, v_ in VZ.items()), flush=True)
     print("Zeiten (s): " + ", ".join(f"{k_} {v_}" for k_, v_ in ZT.items()), flush=True)
     json.dump(dict(objekt=a.objekt, stl=None if EBEN else os.path.abspath(a.stl), zelle_m=a.zelle, tol_m=a.tol, max_mpp=a.max_mpp, fotos=fotos, fassaden=fas,
-                   beste_k=a.beste, nachbarn_lod2=n_nb, verdecker_selbstbau=VSB, messflaeche=a.messflaeche if not EBEN else "eben",
+                   beste_k=a.beste, nachbarn_lod2=n_nb, verdecker_saum_m=SAUM, verdecker_selbstbau=VSB, messflaeche=a.messflaeche if not EBEN else "eben",
                    quelle="fassade_ortho.py: LoD2-Waende + K-Dateien (buendel_tor) + " + ("modellfreier Messkoerper (LoD2 flach + Wandversatz aus Fotokanten, unabhaengig vom vorigen Lauf)" if EBEN else "Sichtbarkeit gegen Stufenmodell") + " + LoD2-Nachbarn", sekunden=round(time.time() - t0, 1), zeiten_s=ZT, zellrechnung={k_: (round(v_, 1) if isinstance(v_, float) else v_) for k_, v_ in GPU.items() if k_ not in ("an", "cache", "cache_anteil")}),
               open(os.path.join(a.aus, "fassaden.json"), "w"), indent=1)
     print(f"{len(fas)} Fassaden, {len(fotos)} Fotos, {time.time() - t0:.0f} s"); print("\n".join(bericht))

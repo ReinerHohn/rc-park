@@ -1228,6 +1228,9 @@ def oeffnungen_aus_wandbild(koerper, datei, ncc_min=0.2, ersatz=None, steg_tiefe
     return koerper, belege
 
 
+NUR_MESSFLAECHE = ("messflaeche_anzug",)
+
+
 def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
     """Korrekturen der Abweichungsschleife (tools/ebenen_schleife.py, audit/schleife_korrekturen.json, 21.11.2026; Methode modelle/METHODE_EBENEN_BAUPLAN.md).
     Jede Korrektur setzt ein Rechteck einer Ebene auf die dort aus Fotokanten gemessene Tiefe: {fassade, o, d, n, u0, u1, z0, z1, w_ist, w_soll, grund}.
@@ -1240,6 +1243,7 @@ def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
     for K in KL:
         if K.get("art") == "wandversatz" and K.get("angenommen") is not False: wv_[K.get("fassade")] = min(wv_.get(K.get("fassade"), 0.0), float(K["w_soll"]))
     for K in KL:
+        if K.get("art") in NUR_MESSFLAECHE: continue                     # 06.12.2026 ABW106: 'messflaeche_anzug' (wandlage_fotokanten) gilt nur fuer die Wandbild-Messflaeche, nie am Koerper
         if K.get("angenommen") is False or (art and K.get("art") != art) or (ohne and K.get("art") == ohne): continue      # art='wandversatz': am GRUNDKOERPER vor dem Relief (1. Fassung trug das Relief mit ab: Modellkanten 208 000 -> 38 000)
         if K.get("art") == "wandversatz" and K.get("im_grundkoerper") and os.environ.get("GRUNDKOERPER_LOD2") != "1":   # 29.11.2026 R3: Wand steht schon im Foto-Grundriss
             belege.append(dict(seite="wand", element=f"Korrektur {K.get('id', '')} {K.get('fassade', '')}: im Grundkoerper aus Fotokanten (kein zweiter Abtrag)",

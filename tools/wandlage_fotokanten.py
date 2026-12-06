@@ -26,7 +26,9 @@ eines frueheren Laufs werden ersetzt, fremde (tools/ebenen_schleife.py) bleiben.
   (fassaden_kette.koerper_flaeche), Uhr (uhren_aus_json) und Zusatzkaesten reichen bis hinter die neue Wand, fenster_aus_json schneidet ab der neuen Wand
   (bauteile.wandversatz_fassade), der Messkoerper (fassade_ortho --messflaeche eben) liegt im naechsten Lauf auf der neuen Wand.
   ANNAHME: das Dach bleibt auf dem LoD2-Grundriss (Traufe steht dann |w| ueber - Dachueberstand); die Scheibe endet an der Fassaden-Oberkante.
-Ausgabe: je Fassade EINE Zeile 'WANDLAGE fNN: alt w ..., neu w ..., Beleg ..., uebernommen ja/nein (Grund)' (Kettenlog) + audit/wandlage_fotokanten.json.
+06.12.2026 ABW106 ANZUG: zusaetzlich je Wand eine Gerade w(z) durch die Hoehenband-Modi der eigenen Sweep-Kanten (anzug_aus_sweep, Theil-Sen) -> Korrektur
+  art 'messflaeche_anzug' (id 'ma_<fassade>'). Nur die Messflaeche der Wandbilder (fassade_ortho --messflaeche eben) liest sie; die Koerperwand bleibt lotrecht.
+Ausgabe: je Fassade EINE Zeile 'WANDLAGE fNN: alt w ..., neu w ..., Beleg ..., uebernommen ja/nein (Grund)' + Zeile 'ANZUG fNN: ...' (Kettenlog) + audit/wandlage_fotokanten.json.
 Aufruf: wandlage_fotokanten.py <objekt.json> <ebenen-ordner> [--wolke npy] [--fassade <fassade-ordner>] [--tol 0.15] [--trocken]     rc 0 (Bericht; auch wenn nichts uebernommen), rc 3 = keine ebenen.json.
 """
 import sys, os, json, argparse, time, numpy as np
@@ -106,6 +108,43 @@ def ebene_aus_sweep(e, tol=0.15, min_punkte=300, schritt=0.04):
     return dict(w=round(w_w, 3), baender=len(modi), baender_gueltig=len(G), baender_einig=int(ein.sum()), baender_anteil=round(float(ein.sum() / len(G)), 3), punkte=int(me.sum()),
                 streuung=round(float(np.median(np.abs(w[me] - w_w))), 3), auf_ebene_anteil=round(float((np.abs(w - w_w) <= tol).mean()), 3), suchmitte=round(mitte, 3),
                 modi=modi), ""
+
+
+ANZUG_MAX = 0.035          # |dw/dz| hoechstens tan(2 Grad): Mauer-Anzug alter Tuerme ~0,3-1,5 Grad (RANSAC fassade_tiefe 1122: f00 0,52, f03 1,52 Grad); steiler = Fehlmessung
+ANZUG_MIN_SPANNE = 12.0    # m Hoehenspanne der gueltigen Bandmodi (ein Drittel eines 37-m-Turms; ueber kurze Spannen bestimmt Rauschen 0,04 m die Steigung nicht)
+ANZUG_MIN_BAENDER = 6      # gueltige Hoehenbaender (Theil-Sen bricht erst bei ~29 % Ausreissern - 6 Baender vertragen 1)
+
+
+def anzug_aus_sweep(e, tol=0.15, min_punkte=300):
+    """06.12.2026 ABW106 MESSFLAECHE MIT ANZUG (Schwabentor-1122: Wandbaender je Hoehe aus den eigenen Sweep-Kanten - f00 -0,39 unten / -0,59 bei z 27, f03 +0,01 /
+    -0,19 bei z 31, f02 -0,44 / -0,76 bei z 33): die Messflaeche der Wandbilder (fassade_ortho --messflaeche eben) war eine LOTRECHTE Scheibe auf dem Kanten-Median
+    (unten dicht belegt) -> oben lag sie 0,15-0,3 m vor der Wand; jedes Einzelfoto bildet eine Kante dann um dw * tan(Blickhoehe) versetzt ab (f02 Gesims z 27,0-27,6
+    je Foto). Hier: Gerade w(z) = a + c_z (z - z_ref) durch die gueltigen Hoehenband-Modi von ebene_aus_sweep (eigene triangulierte Fotokanten, keine Wolke),
+    Theil-Sen (Median der paarweisen Steigungen, robust gegen Gesims/Erker-Baender), a = Median der Modi minus Steigung. Gueltig nur mit >= ANZUG_MIN_BAENDER Baendern
+    ueber >= ANZUG_MIN_SPANNE m, |c_z| <= ANZUG_MAX, Restfehler (Median |Modus - Gerade|) <= tol. -> (dict(a, c_z, z_ref, baender, spanne, resid, hub_m, modi), '') oder (None, Grund)."""
+    es, warum = ebene_aus_sweep(e, tol, min_punkte)
+    if es is None: return None, warum
+    G = [x for x in es["modi"] if x["gueltig"]]
+    if len(G) < ANZUG_MIN_BAENDER: return None, f"nur {len(G)} gueltige Hoehenbaender (< {ANZUG_MIN_BAENDER})"
+    z = np.array([0.5 * (x["z0"] + x["z1"]) for x in G]); w = np.array([x["modus"] for x in G]); sp = float(np.ptp(z))
+    if sp < ANZUG_MIN_SPANNE: return None, f"Hoehenspanne {sp:.1f} m < {ANZUG_MIN_SPANNE}"
+    i, j = np.triu_indices(len(z), 1); dz = z[j] - z[i]; ok = np.abs(dz) >= 1.0
+    if ok.sum() < 3: return None, "zu wenige Bandpaare"
+    c = float(np.median((w[j] - w[i])[ok] / dz[ok])); z_ref = float(np.median(z)); a = float(np.median(w - c * (z - z_ref)))
+    res = float(np.median(np.abs(w - (a + c * (z - z_ref)))))
+    E = dict(a=round(a, 3), c_z=round(c, 5), z_ref=round(z_ref, 2), baender=len(G), spanne=round(sp, 1), resid=round(res, 3), hub_m=round(c * sp, 3),
+             modi=[[round(float(zz), 2), round(float(ww), 3)] for zz, ww in zip(z, w)])
+    if abs(c) > ANZUG_MAX: return None, f"Steigung {c:+.4f} > {ANZUG_MAX} (Fehlmessung)"
+    if res > tol: return None, f"Restfehler {res:.3f} > {tol} (Baender uneinig)"
+    return E, ""
+
+
+def anzug_korrektur(e, A):
+    """Korrektureintrag art 'messflaeche_anzug' (nur fassade_ortho --messflaeche eben liest ihn; der Generator setzt die Koerperwand weiter lotrecht per 'wandversatz')."""
+    return dict(id=f"ma_{e['fassade']}", ebene=e["id"], art="messflaeche_anzug", schluessel=None, fassade=e["fassade"], o=e["o"], d=e["d"], n=e["n"],
+                w_a=A["a"], c_z=A["c_z"], z_ref=A["z_ref"], angenommen=True, quelle=QUELLE, zeit=time.strftime("%Y-%m-%d %H:%M"),
+                grund=f"Messflaeche {e['id']}: w(z) = {A['a']:+.3f} {A['c_z']:+.5f} (z - {A['z_ref']:.1f}) aus {A['baender']} Hoehenband-Modi der eigenen Fotokanten "
+                      f"(Spanne {A['spanne']} m, Hub {A['hub_m']:+.2f} m, Restfehler {A['resid']} m)", beleg=A)
 
 
 def entscheiden(e, w_wolke, tol=0.15, min_punkte=300, min_anteil=0.5, min_versatz=0.08, w_alt=0.0):
@@ -193,16 +232,20 @@ def main():
         if e.get("art") != "wand": continue
         ww, nw = wolke_modus(WO, e); E = entscheiden(e, ww, a.tol, a.min_punkte, a.min_anteil, a.min_versatz); E["beleg"]["wolke_punkte"] = nw; ER.append(E)
         if E["uebernommen"]: KN.append(korrektur(e, E, [F for F in NB if F.get("id") != e["fassade"]]))
+        AZ, az_g = anzug_aus_sweep(e, a.tol, a.min_punkte); E["anzug"] = AZ or dict(grund=az_g)
+        if AZ: KN.append(anzug_korrektur(e, AZ))
+        print(f"ANZUG {e['fassade']}: " + (f"w(z) = {AZ['a']:+.3f} {AZ['c_z']:+.5f} (z - {AZ['z_ref']:.1f}), Hub {AZ['hub_m']:+.2f} m ueber {AZ['spanne']} m, {AZ['baender']} Baender, Restfehler {AZ['resid']} -> Messflaeche der Wandbilder"
+                                           if AZ else f"keiner ({az_g}) - Messflaeche lotrecht"), flush=True)
         b = E["beleg"]
         print(f"WANDLAGE {E['fassade']}: alt w {E['alt_w']:+.3f} m, neu w {E['neu_w']:+.3f} m, Beleg Fotokanten {b['w_fotokanten']:+.3f} lotrecht (Ebene am Bezugspunkt {b['w_ebene_bezug']:+.3f}, {b['punkte']} Pkt, {b['auf_ebene_anteil']} auf Ebene, "
               f"Streuung {b['streuung']}) Wolke {('%+.3f' % b['w_wolke']) if b['w_wolke'] is not None else '-'} ({nw} Pkt), uebernommen {'ja' if E['uebernommen'] else 'nein'} ({E['grund']})"
               + (f", Ecken {b['ecken']}" if b.get("ecken") else ""), flush=True)
-    if a.trocken: print(f"-> TROCKEN: {len(KN)} von {len(ER)} Waenden wuerden auf die Fotokanten-Ebene gesetzt (nichts geschrieben)"); return 0
+    if a.trocken: print(f"-> TROCKEN: {sum(k['art'] == 'wandversatz' for k in KN)} von {len(ER)} Waenden wuerden auf die Fotokanten-Ebene gesetzt (nichts geschrieben)"); return 0
     KO = json.load(open(kp)) if os.path.exists(kp) else dict(quelle=QUELLE, korrekturen=[])
     KO["korrekturen"] = [k for k in KO.get("korrekturen", []) if k.get("quelle") != QUELLE] + KN
     json.dump(KO, open(kp, "w"), indent=1)
     json.dump(dict(quelle=QUELLE, zeit=time.strftime("%Y-%m-%d %H:%M"), tol=a.tol, waende=ER), open(os.path.join(A, "wandlage_fotokanten.json"), "w"), indent=1)
-    print(f"-> {len(KN)} von {len(ER)} Waenden auf die Fotokanten-Ebene gesetzt ({kp})"); return 0
+    print(f"-> {sum(k['art'] == 'wandversatz' for k in KN)} von {len(ER)} Waenden auf die Fotokanten-Ebene gesetzt, {sum(k['art'] == 'messflaeche_anzug' for k in KN)} Messflaechen mit Anzug ({kp})"); return 0
 
 
 if __name__ == "__main__": sys.exit(main())

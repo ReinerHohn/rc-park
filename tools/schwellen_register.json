@@ -3925,6 +3925,48 @@
    "wert": 11,
    "beleg": "06.12. hergeleitet: DATEN_SCHWELLE // 3 + 1 -> drei Kanaele >= 11 ergeben Summe >= 33 > 30; L* ~3 (optisch schwarz). ABW105: od_04 Schlitz 90 von 384 Zellen Summe <= 30",
    "wirkung": "hebt nur sehr dunkle gueltige Pixel an; keine Gestalt"
+  },
+  "tools/kamera_baender.py:BAND_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "ANNAHME 06.12. ABW106: Hoehenband ~ Geschoss-/Bauteilhoehe (Gesims+Fries 1-2 m); 37-m-Turm -> 13 Baender; sollte aus der Bauteilhoehe der Zone folgen",
+   "wirkung": "nur Kamerawahl (welche Fotos ins Wandbild kommen, Obermenge der alten Wahl) und Zaehlung; keine Gestalt"
+  },
+  "tools/kamera_baender.py:SICHT_MIN": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 06.12. ABW106: Kamera 'sieht' ein Band ab einem Viertel der Bandproben im Bild (Teilblick reicht fuer waagerechte Kanten)",
+   "wirkung": "nur Kamerawahl/Zaehlung, keine Gestalt"
+  },
+  "tools/kamera_baender.py:ANTEIL_ORTHO": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 06.12. ABW106: Einzelortho zaehlt fuer ein Band ab 25 % gedeckter Wandzellen (gleich SICHT_MIN)",
+   "wirkung": "nur Bericht (Fotos je Hoehenband), kein Tor"
+  },
+  "tools/wandlage_fotokanten.py:ANZUG_MAX": {
+   "klasse": "A",
+   "wert": 0.035,
+   "beleg": "tan(2 Grad): Mauer-Anzug alter Tuerme 0,3-1,5 Grad (RANSAC fassade_tiefe 1122: f00 0,52, f03 1,52 Grad); steiler = Fehlmessung, Messflaeche bleibt lotrecht",
+   "wirkung": "Guard fuer die Messflaeche der Wandbilder (nicht der Koerper)"
+  },
+  "tools/wandlage_fotokanten.py:ANZUG_MIN_SPANNE": {
+   "klasse": "B",
+   "wert": 12.0,
+   "beleg": "ANNAHME 06.12. ABW106: ein Drittel eines 37-m-Turms; ueber kuerzere Spannen bestimmt das Bandrauschen (0,04 m) die Steigung nicht (0,04/12 = 0,0033 ~ halber gemessener Anzug)",
+   "wirkung": "Guard: sonst Messflaeche lotrecht wie bisher"
+  },
+  "tools/fassade_ortho.py:VERDECKER_SAUM_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "06.12. ABW106: LoD2 fuehrt keine Dachaufbauten; Schornsteinmuendung >= 0,4 m ueber First bzw. >= 1 m ueber Dachflaeche (FeuVO), ueblich bis ~1,5 m; Bild ortho_f02_einzeln 1128-Fotos: Kamine 1-2 m (auf der Wand projiziert) ueber dem LoD2-Dreieck. Sollte aus den Fotos je Nachbar folgen",
+   "wirkung": "nur Vergleichsweg (RCPARK_VERDECKER_SAUM=an), STANDARD AUS: Messung 06.12. nahm gute Fernblicke weg (f02 z 27: 15 -> 8 Einzelorthos)"
+  },
+  "tools/kamera_baender.py:MPP_LOCKER": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "06.12. ABW106: Lockerung der Aufloesungsgrenze nur fuer Hoehenbaender mit < MIN_JE_BAND scharfen Kameras, hoechstens 3 x --max-mpp (fein 0,02 -> 0,06 = Standard des groben Wandbilds, fassade_ortho --max-mpp); Kanten-Messwege (kappa) brauchen die Kante, nicht 1 cm Textur",
+   "wirkung": "welche Fotopixel ins Wandbild/Einzelortho duenner Baender kommen (Gewicht bleibt cos/mpp); keine Gestalt direkt"
   }
  },
  "weitere": [
