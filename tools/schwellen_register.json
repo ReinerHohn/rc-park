@@ -3505,6 +3505,42 @@
    "wert": 0.3,
    "beleg": "05.12. TOR88: Rand ueber/unter dem z-Bereich des Reliefs (Rechenrand, wie Zonenrand)",
    "wirkung": "nur Verdecker-Netz der Sichtpruefung, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FREMD_RAND_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 06.12. (Fleck auto12051636#5 Nachbarhausgiebel Ost): triangulierte fehlt_umriss-Voxel > 1,5 m ausserhalb der konvexen Modellgrundriss-Huelle = nicht Objekt; Vorbauten/Erker/Gesimse bis 1,5 m Ausladung bleiben Objekt. Synthetik T12: Haus aussen median 2,2/2,6 m (Anteil 0,73/0,84), Haube T2 0,0. Grenze: fehlender Anbau > 1,5 m wird fremd_umriss",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FREMD_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 06.12.: Mehrheit der triangulierten Voxel aussen -> fremd_umriss belegt; ohne Triangulation Mehrheit aller Voxel -> nur Kennung fremd_unbelegt (Schwere bleibt). T12 0,73/0,84 gegen T2/T8 0,0",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:GETRENNT_GRAD": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "ANNAHME 06.12.: Strahlwinkel >= 20 Grad zwischen stuetzenden Kameras; Voxel 0,4 m / sin 20 Grad ~ 1,2 m Tiefenunschaerfe < FREMD_RAND_M. Voxel trianguliert ab MIN_FOTOS getrennten Kameras",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FARB_SWEEP_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 06.12. (Fleck auto12051636#3 Georgsbild): Kanten-Tiefen-Sweep entlang des Sehstrahls +-1,0 m (Schritt FLACH_M/2) deckt Laibungen/Ausladungen bis 1 m ab. Synthetik T13: Fenster Laibung 0,5 m -> Relief 116/0 eben, Malerei 78 eben/0 Relief, Band 0,4 m (T4) nur Relief",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:FARB_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "ANNAHME 06.12.: farbkante_flach erst ab 80 % ebener unter den eindeutig verorteten Linienpunkten (plus >= MIN_QUOTE aller Punkte eben, >= MIN_FOTOS Fotos). Synthetik T13/T4: Malerei 1,00, Fenster/Band 0,00 - breiter Abstand; echter Wert offen (gepaarte Messung)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:BILDFEST_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 06.12. (Fleck auto12051636#9 Video-Untertitel): Videobild a zaehlt einen Partner b derselben Quelle, wenn >= 50 % der Fleckpixel an derselben Pixelstelle auf der Maske von b liegen, der Weltpunkt > 2 x Toleranz wandert UND die weltfeste Projektion schlechter trifft als die Pixelstelle; Gruppe bildfest bei Mehrheit (50 %) der Fotos, sonst werden >= MIN_FOTOS bildfeste Bilder entfernt. Synthetik T14: Untertitel s 0,88-0,95 / weltfest 0,36-0,75 -> 8/8 bildfest; waagerechtes Band bei seitlicher Fahrt weltfest 1,00 >= s -> 0; T14b Band bleibt S 3,7",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
   }
  },
  "weitere": [

@@ -35,6 +35,15 @@ Ueber alle Fotos:
      art 'ungeprueft' (UNGEPRUEFT ROT) am Ende der Befundliste. Kleine Teile: Mindestfleck relativ zur Teilgroesse (REL_FLECK), Schwere + TEIL_GEWICHT x
      Fleck/Teil. Duenn gesehene Stellen (<= MIN_FOTOS messende Fotos): 2 Fotos bei Quote 1 genuegen (duenn=true, Schwere halbiert).
      Stoerer-Daempfung: Oberleitungen (kabel_maske), Wolken-Gegenprobe flach (Modell- minus Wolkentiefe relativ zum Fotomedian < FLACH_M) -> fehlt_kante x FLACH_DAEMPFUNG.
+  (06.12., Flecken auto12051636#5/#3) Nicht-Formfehler mit Beleg aus Fotos/SfM (Schwere 0, schwere_roh, bleiben in der Liste):
+     fremd_umriss    fehlt_umriss, dessen Fleck-Voxel (Rueckprojektion in die Fleckmasken) aus >= MIN_FOTOS GETRENNTEN Kameras (>= GETRENNT_GRAD) mehrheitlich
+                     > FREMD_RAND_M ausserhalb der konvexen Grundriss-Huelle des Modells liegen (direkt angebautes Nachbarhaus); ohne Triangulation, aber mehrheitlich
+                     aussen -> Kennung fremd='fremd_unbelegt', Schwere bleibt. GRENZE: ein fehlender Anbau > FREMD_RAND_M ausserhalb des Modells faellt ebenfalls hierunter.
+     farbkante_flach fehlt_kante, deren Linienpunkte im Kanten-Tiefen-Sweep entlang des Sehstrahls (+-FARB_SWEEP_M) in anderen Fotos nur bei |Tiefe| <= FLACH_M
+                     die Fleckmaske treffen (Parallaxe 0 gegen die Modellflaeche; nur Fotos zaehlen, die Ebene und Versatz trennen) - >= FARB_ANTEIL der
+                     verorteten Punkte, >= MIN_FOTOS Fotos (Wandgemaelde, Farbgrenze).
+     bildfest        fehlt_kante, deren Fleckpixel in >= MIN_FOTOS Bildern DERSELBEN Videoquelle (Name <clip>__vf_NNN) an derselben Pixelstelle liegen, waehrend
+                     der Weltpunkt des Flecks zwischen den Bildern > 2 x Toleranz wandert (Untertitel, Logo, Zeitstempel; Fleck auto12051636#9). Wolke nur Gegenprobe: widerspricht sie (|wolke_m| >= FLACH_M), bleibt fehlt_kante (farbkante 'strittig').
 Ausgabe (--aus): abweichungen.json (Befunde nach Schwere: art, seite, 3D-Lage/Kasten, Fotos, Quote, Abweichung m, Teilgroesse, Bild), bilder/bNNN.jpg
   (je Befund bis 2 Fotos: Foto-Ausschnitt | Modell-Ausschnitt | Differenz), uebersicht_<seite>.jpg (nummerierte Befunde im Foto je Seite), uebersicht.jpg.
   (05.12. abends, Konvergenz-Rauschen) rest_je_foto: STETIGER Restwert je gewaehltem Foto ohne MIN_QUOTE/MIN_FLECK (Kanten-Chamfer beidseitig +
@@ -45,7 +54,9 @@ Aufruf (venv-seg: embreex + torch/transformers; > 5 min -> tools/job_start.sh mi
   /media/oem/scan/venv-seg/bin/python -I tools/abweichungsfinder.py <haupt>/modelle/<obj>/objekt.json --stl S.stl --name kette --aus DIR
       [--kameras 64] [--breite 1280] [--seg_dir DIR] [--bilder 40] [--kam_teil a|b]
 Grenzen (ehrlich): Flecken am Modellinneren nur an GERADEN Fotolinien (Boegen/Rundungen nur ueber Umriss/Modellkanten); Wandgemaelde/Schatten koennen als
-  fehlt_kante erscheinen (SegFormer 'painting' maskiert nur Teile); Nachbarhaeuser am Umriss werden ueber Wolken-Tiefe + Raumschnitt getrennt - ein DIREKT ANGEBAUTES Nachbarhaus (in Modelltiefe) bleibt (1204j#1 Rest).
+  fehlt_kante erscheinen (SegFormer 'painting' maskiert nur Teile; seit 06.12. Malerei-Probe farbkante_flach, wo >= 3 Fotos die Ebene trennen);
+  Nachbarhaeuser am Umriss werden ueber Wolken-Tiefe + Raumschnitt getrennt, ein DIREKT ANGEBAUTES Nachbarhaus seit 06.12. ueber die Fremdgebaeude-Probe
+  (fremd_umriss) - Preis: ein fehlender eigener Anbau > FREMD_RAND_M ausserhalb des Modellgrundrisses wird ebenso fremd_umriss (Schwere 0, bleibt in der Liste).
 rc 0 = gelaufen (Befundliste ist Hinweis, kein Tor), 2 = kein Urteil (keine Kameras), 1 = Absturz.
 """
 import sys, os, json, glob, math, time, argparse, subprocess
@@ -86,8 +97,15 @@ KABEL_SPRUNG = 0.5     # B Fortsetzung: groesste Luecke zum Ankerstueck (Anteil 
 KABEL_TAL = 12.0       # B Fortsetzung: Talprofil - Grauwert der Seiten (+-4 px) mind. so viel heller als die Linie (Stufenkante = Bauwerk faellt weg)
 ABD_SCHRITT = 4        # A Abtastung der Abdeckungskarte je 4 px (Rechenzeit)
 CARVE_QUOTE = 0.75     # B Raumschnitt fehlt_umriss: Voxel belegt, wenn Fotos mit Fleck >= Anteil x (Fotos mit Fleck + Fotos mit Himmel am Voxel); ANNAHME bis 1/4 Maskenrauschen
+FREMD_RAND_M = 1.5     # B fehlt_umriss FREMDGEBAEUDE: triangulierte Voxel weiter als so viel ausserhalb des Modellgrundrisses (konvexe Huelle) = nicht Objekt; Vorbau/Erker bis hierher bleibt Objekt
+FREMD_ANTEIL = 0.5     # B Mehrheit der triangulierten Voxel ausserhalb -> fremd_umriss (belegt); ohne Triangulation Mehrheit aller Voxel -> Kennung fremd_unbelegt
+GETRENNT_GRAD = 20.0   # B zwei Kameras sind 'getrennt', wenn ihre Strahlen zum Voxel mind. so viel Grad einschliessen (Voxel 0,4 m -> Tiefenunschaerfe ~1,2 m < FREMD_RAND_M)
+FARB_SWEEP_M = 1.0     # B MALEREI-Probe: Kanten-Tiefen-Sweep entlang des Sehstrahls +- so viel Meter (groesste gepruefte Ausladung/Laibung), Schritt FLACH_M / 2
+FARB_ANTEIL = 0.8      # B fehlt_kante ist farbkante_flach, wenn >= dieser Anteil der eindeutig verorteten Linienpunkte auf der Modellflaeche liegt (|Tiefe| <= FLACH_M)
+BILDFEST_ANTEIL = 0.5  # B BILDFEST: Fleckpixel eines Videobilds liegen zu >= diesem Anteil an derselben Pixelstelle auf der Fleckmaske eines anderen Bilds derselben Quelle; ebenso Mehrheit der Gruppenfotos
 ABD_MIN_M2 = 0.05      # B Messflaeche je Foto und Element, ab der das Foto das Element 'misst'
 KAPPE_M = UMRISS_BAND_M  # B Kappe des stetigen Restwerts je Pixel (m) = Suchband des Finders; hoeher als die Fleck-Kappe 3 x tol (Methoden-Review 05.12. Punkt 2b)
+NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
 
 
@@ -722,16 +740,148 @@ def voxel_gruppen(Fs, infos, bounds, strahl):
     return out
 
 
-def buendeln(alle, infos, bounds):
+def buendeln(alle, infos, bounds, grundriss=None):
+    """grundriss = konvexe Huelle des Modells in xy (n x 2, Modellrahmen) fuer die Fremdgebaeude-Probe; None = Kasten aus bounds."""
+    if grundriss is None:
+        (x0, y0), (x1, y1) = bounds[0][:2], bounds[1][:2]; grundriss = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], float)
     befunde = []
     for art in ARTEN:
         Fs = [f for f in alle if f["art"] == art]
         for bl, ant, P in (voxel_gruppen(Fs, infos, bounds.copy(), strahl=(art == "fehlt_umriss")) if Fs else []):
-            befunde += gruppe_werten(art, [Fs[i] for i in bl], ant, P, infos)
+            befunde += gruppe_werten(art, [Fs[i] for i in bl], ant, P, infos, grundriss)
     return versetzt_zusammen(befunde)
 
 
-def gruppe_werten(art, fl_, ant, P, infos):
+def _maske_dt(inf, art):
+    """Abstandskarte (px) zur Abweichungsmaske 'art' eines Fotos (gepuffert im info); None = Maske leer."""
+    k = "_dt_" + art
+    if k not in inf:
+        m = np.unpackbits(inf["erg"][art])[: inf["H"] * inf["W"]].reshape(inf["H"], inf["W"]).astype(bool)
+        inf[k] = cv2.distanceTransform((~m).astype(np.uint8), cv2.DIST_L2, 3) if m.any() else None
+    return inf[k]
+
+
+def _projektion(X, inf):
+    """3D (n,3) Modellrahmen -> (u, v ganzzahlig, z, ok im Bild und vor der Kamera)."""
+    Xc = X @ inf["R"].T + inf["t"]; z = Xc[:, 2]; zs = np.where(z > 1, z, 1.0)
+    u = np.round(inf["f"] * Xc[:, 0] / zs + inf["cx"]).astype(int); v = np.round(inf["f"] * Xc[:, 1] / zs + inf["cy"]).astype(int)
+    ok = (z > 1) & (u >= 0) & (u < inf["W"]) & (v >= 0) & (v < inf["H"])
+    return np.where(ok, u, 0), np.where(ok, v, 0), z, ok
+
+
+def fremd_probe(P, fotos, infos, grundriss):
+    """FREMDGEBAEUDE-PROBE fuer eine fehlt_umriss-Gruppe (Fleck auto12051636#5: Giebel des direkt angebauten Nachbarhauses; die Tiefen-Gegenprobe greift
+    dort nicht, weil das Haus in Modelltiefe steht und wolke_m fuer Pixel neben dem Modell nie gesetzt wird). Nur Fotos/SfM: jedes Konsens-Voxel wird in
+    die fehlt_umriss-Masken der Gruppenfotos zurueckprojiziert (Treffer = Abstand <= ein Voxel in px); TRIANGULIERT ist ein Voxel, wenn >= MIN_FOTOS
+    stuetzende Kameras paarweise >= GETRENNT_GRAD auseinander liegen. Liegt die Mehrheit (FREMD_ANTEIL) der triangulierten Voxel weiter als FREMD_RAND_M
+    ausserhalb der Grundriss-Huelle -> 'belegt'; ohne Triangulation, aber Mehrheit aller Voxel aussen -> 'fremd_unbelegt'; sonst None.
+    Rueckgabe (urteil, probe-dict)."""
+    vox = 0.5 * BUENDEL_M; Pv = np.asarray(P, float)
+    if len(Pv) > 400: Pv = Pv[np.random.default_rng(2).choice(len(Pv), 400, replace=False)]
+    fotos = [nr for nr in fotos if nr in infos]
+    st = np.zeros((len(Pv), len(fotos)), bool); C = np.zeros((len(fotos), 3))
+    for j, nr in enumerate(fotos):
+        inf = infos[nr]; C[j] = -inf["R"].T @ inf["t"]; dt = _maske_dt(inf, "fehlt_umriss")
+        if dt is None: continue
+        u, v, z, ok = _projektion(Pv, inf)
+        st[:, j] = ok & (dt[v, u] <= inf["f"] * vox / np.maximum(z, 1.0))
+    cg = math.cos(math.radians(GETRENNT_GRAD)); n_g = np.zeros(len(Pv), int)
+    for i in range(len(Pv)):
+        d = C[st[i]] - Pv[i]; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); keep = []
+        for r in d:
+            if all(float(r @ k) <= cg for k in keep): keep.append(r)
+        n_g[i] = len(keep)
+    hull = cv2.convexHull(np.asarray(grundriss, np.float32).reshape(-1, 1, 2))
+    aussen_m = np.array([-cv2.pointPolygonTest(hull, (float(x), float(y)), True) for x, y in Pv[:, :2]])
+    aussen = aussen_m > FREMD_RAND_M; tri = n_g >= MIN_FOTOS
+    a_tri = float(aussen[tri].mean()) if tri.sum() >= MIN_FOTOS else None; a_alle = float(aussen.mean()) if len(Pv) else 0.0
+    urteil = ("belegt" if a_tri >= FREMD_ANTEIL else None) if a_tri is not None else ("fremd_unbelegt" if a_alle >= FREMD_ANTEIL else None)
+    return urteil, dict(voxel=int(len(Pv)), trianguliert=int(tri.sum()), getrennt_max=int(n_g.max()) if len(n_g) else 0,
+                        aussen_anteil_trianguliert=None if a_tri is None else round(a_tri, 2), aussen_anteil=round(a_alle, 2),
+                        aussen_m_median=round(float(np.median(aussen_m)), 2) if len(Pv) else None)
+
+
+def farb_probe(fl_, infos):
+    """MALEREI-PROBE fuer eine fehlt_kante-Gruppe (Fleck auto12051636#3 Georgsbild; vorher nur Wolke 'flach' -> x FLACH_DAEMPFUNG, Schwere blieb 2,3).
+    KANTEN-TIEFEN-SWEEP entlang des Sehstrahls: jeder Linienpunkt (Modelltiefe im Foto A) wird um Delta in [-FARB_SWEEP_M, +FARB_SWEEP_M] (Schritt FLACH_M/2)
+    verschoben und in die fehlt_kante-Masken der anderen Gruppenfotos B projiziert (Treffer <= tol_med_px von B). Je (Punkt, B): eben = Treffer nur bei
+    |Delta| <= FLACH_M, Relief = Treffer nur bei |Delta| >= 2 x FLACH_M; trifft B beides (zu kleine Basis, Linie parallel zur Epipolaren), trennt B nicht und
+    zaehlt nicht (so werden 'getrennte' Kameras gemessen, nicht gesetzt). Punkt eben/Relief mit >= MIN_FOTOS - 1 trennenden B und Mehrheit, sonst unklar.
+    Malerei, wenn >= FARB_ANTEIL der verorteten Punkte eben, eben >= MIN_QUOTE aller Punkte und die ebenen Punkte aus >= MIN_FOTOS Fotos stammen.
+    Echte Kanten (Fenster mit Laibung, Band mit Ausladung) tragen Relief-Punkte und bleiben. Rueckgabe (ja, probe-dict)."""
+    rng = np.random.default_rng(3); pts, nra = [], []
+    for x in fl_:
+        if x["nr"] not in infos or not len(x["P"]): continue
+        k = min(len(x["P"]), 24); pts.append(np.asarray(x["P"], float)[rng.choice(len(x["P"]), k, replace=False)]); nra += [x["nr"]] * k
+    if not pts: return False, dict(punkte=0)
+    pts = np.concatenate(pts); nra = np.array(nra)
+    if len(pts) > 600: s_ = rng.choice(len(pts), 600, replace=False); pts, nra = pts[s_], nra[s_]
+    schritt = 0.5 * FLACH_M; ns = int(math.ceil(FARB_SWEEP_M / schritt)); D = np.arange(-ns, ns + 1) * schritt
+    i_eben = np.abs(D) <= FLACH_M + 1e-9; i_rel = np.abs(D) >= 2 * FLACH_M - 1e-9
+    nf = np.zeros(len(pts), int); nr_ = np.zeros(len(pts), int); fotos = sorted(set(nra.tolist()))
+    for a in fotos:
+        ia = np.flatnonzero(nra == a); A = infos[a]; C = -A["R"].T @ A["t"]
+        d = pts[ia] - C; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+        X = (pts[ia][:, None, :] + D[None, :, None] * d[:, None, :]).reshape(-1, 3)
+        for b in fotos:
+            if b == a: continue
+            dt = _maske_dt(infos[b], "fehlt_kante")
+            if dt is None: continue
+            u, v, z, ok = _projektion(X, infos[b])
+            hit = (ok & (dt[v, u] <= max(2.0, float(infos[b].get("tol_med_px") or 2.0)))).reshape(len(ia), len(D))
+            e = hit[:, i_eben].any(1); r = hit[:, i_rel].any(1)
+            nf[ia] += e & ~r; nr_[ia] += r & ~e
+    eben = (nf >= MIN_FOTOS - 1) & (nf > nr_); rel = (nr_ >= MIN_FOTOS - 1) & (nr_ > nf)
+    ne, nrl = int(eben.sum()), int(rel.sum()); anteil = ne / max(1, ne + nrl); fe = len(set(nra[eben].tolist()))
+    ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * len(pts) and anteil >= FARB_ANTEIL
+    return ja, dict(punkte=int(len(pts)), eben=ne, relief=nrl, unklar=int(len(pts) - ne - nrl), anteil_eben=round(anteil, 2), fotos_eben=fe)
+
+
+def video_quelle(nr):
+    """Videoquelle eines Bildnamens (Konvention der Kette: <clip>__vf_NNN, wie kamera_gelaende/haufen_herkunft); None = Einzelfoto."""
+    return nr.split("__vf_")[0] if "__vf_" in nr else None
+
+
+def bildfest_probe(fl_, infos):
+    """BILDFESTE EINBLENDUNG (Fleck auto12051636#9: Video-Untertitel 'AROUND'/'ENTRANCE', alle 7 Fotos aus einem Video). Ein Bauwerk ist weltfest: bewegt
+    sich die Kamera, wandert es im Bild. Eine Einblendung ist bildfest. Je Bild a einer Videoquelle mit >= MIN_FOTOS Bildern in der Gruppe: Partner b
+    (gleiche Quelle, gleiche Bildgroesse) zaehlt, wenn >= BILDFEST_ANTEIL der Fleckpixel von a an DERSELBEN Pixelstelle auf der fehlt_kante-Maske von b
+    liegen (<= tol_med_px), der 3D-Punkt des Flecks (Modelltiefe in a) in b um > 2 x tol_med_px woanders abgebildet wird (Kamera hat sich bewegt) UND die
+    weltfeste Hypothese (3D-Fleckpunkte in b projiziert) die Maske SCHLECHTER erklaert als die Pixelstelle (Trefferanteil kleiner; sonst Linie parallel zur
+    Kamerafahrt, z. B. waagerechtes Band bei seitlicher Fahrt: weltfest 1,00 >= bildfest - zaehlt nicht).
+    a ist bildfest bei >= MIN_FOTOS - 1 Partnern. Gruppe bildfest, wenn >= MIN_FOTOS bildfeste Bilder >= BILDFEST_ANTEIL der Gruppenfotos sind; sonst
+    werden >= MIN_FOTOS bildfeste Bilder aus der Gruppe genommen und der Rest neu gewertet (Fleck #9: 3 Videobilder + 4 Einzelfotos).
+    Rueckgabe (ja, probe-dict, Liste der bildfesten Bilder)."""
+    je = {}
+    for x in fl_:
+        if x["nr"] in infos and video_quelle(x["nr"]): je.setdefault(x["nr"], []).append(x)
+    clips = {}
+    for nr in je: clips.setdefault(video_quelle(nr), []).append(nr)
+    fest = []
+    for nrs in clips.values():
+        if len(nrs) < MIN_FOTOS: continue
+        for a in nrs:
+            uv = np.concatenate([x["uv"] for x in je[a]]).astype(int); P3 = np.concatenate([x["P"] for x in je[a]]).astype(float); c3 = np.median(P3, 0)
+            Ia = infos[a]; pa = np.median(uv, 0); n_ok = 0
+            for b in nrs:
+                Ib = infos[b]
+                if b == a or (Ib["W"], Ib["H"]) != (Ia["W"], Ia["H"]): continue
+                dt = _maske_dt(Ib, "fehlt_kante")
+                if dt is None: continue
+                r = max(2.0, float(Ib.get("tol_med_px") or 2.0))
+                u_ = np.clip(uv[:, 0], 0, Ib["W"] - 1); v_ = np.clip(uv[:, 1], 0, Ib["H"] - 1)
+                stabil = float((dt[v_, u_] <= r).mean())
+                ub, vb, _, ok = _projektion(c3[None], Ib)
+                if not (ok[0] and stabil >= BILDFEST_ANTEIL and math.hypot(ub[0] - pa[0], vb[0] - pa[1]) > 2 * r): continue
+                uw, vw, _, okw = _projektion(P3, Ib)
+                if float((okw & (dt[vw, uw] <= r)).mean()) < stabil: n_ok += 1                           # bildfest erklaert die Maske besser als weltfest
+            if n_ok >= MIN_FOTOS - 1: fest.append(a)
+    fotos = {x["nr"] for x in fl_}
+    ja = len(fest) >= MIN_FOTOS and len(fest) >= BILDFEST_ANTEIL * len(fotos)
+    return ja, dict(videobilder=len(je), bildfest=len(fest), fotos=len(fotos), quellen=len(clips)), sorted(fest)
+
+
+def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=False):
     """Eine Konsens-Gruppe (verschiedene Fotos, gleiche 3D-Stelle) -> [Befund] oder [] (zu wenige Fotos / Quote zu klein).
     Flaeche je Foto = Summe (Fleckflaeche x Anteil des Flecks im Konsens)."""
     fotos = sorted({x["nr"] for x in fl_})
@@ -759,12 +909,31 @@ def gruppe_werten(art, fl_, ant, P, infos):
     wl = [x["wolke_m"] for x in fl_ if x.get("wolke_m") is not None]; wm = float(np.median(wl)) if len(wl) >= 2 else None
     flach = wm is not None and abs(wm) < FLACH_M
     if flach and art == "fehlt_kante": schwere *= FLACH_DAEMPFUNG
-    return [dict(art=art, fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(quote, 2), mitte=np.round(np.median(P, 0), 2).tolist(),
-                 duenn=duenn, wolke_m=None if wm is None else round(wm, 2), flach=flach,
-                 foto_klassen={k_: round(v_ / s_, 2) for k_, v_ in sorted(kl.items(), key=lambda kv: -kv[1])[:4]},
-                 kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], flaeche_m2=round(fl, 3), ausdehnung_m=round(aus, 2),
-                 abweichung_m=round(abw, 3), teilgroesse_m=round(teil, 2) if np.isfinite(teil) else None, rel_teil=round(rel, 2),
-                 schwere=round(float(schwere), 3), _flecken=[x for x, a_ in zip(fl_, ant) if a_ > 0.2] or list(fl_))]
+    b = dict(art=art, fotos=fotos, n_fotos=len(fotos), n_sichtbar=int(n_vis), quote=round(quote, 2), mitte=np.round(np.median(P, 0), 2).tolist(),
+             duenn=duenn, wolke_m=None if wm is None else round(wm, 2), flach=flach,
+             foto_klassen={k_: round(v_ / s_, 2) for k_, v_ in sorted(kl.items(), key=lambda kv: -kv[1])[:4]},
+             kasten=[np.round(lo, 2).tolist(), np.round(hi, 2).tolist()], flaeche_m2=round(fl, 3), ausdehnung_m=round(aus, 2),
+             abweichung_m=round(abw, 3), teilgroesse_m=round(teil, 2) if np.isfinite(teil) else None, rel_teil=round(rel, 2),
+             schwere=round(float(schwere), 3), _flecken=[x for x, a_ in zip(fl_, ant) if a_ > 0.2] or list(fl_))
+    if art == "fehlt_umriss" and grundriss is not None:
+        b["fremd"], b["fremd_probe"] = fremd_probe(P, fotos, infos, grundriss)
+        if b["fremd"] == "belegt": b.update(art="fremd_umriss", schwere_roh=b["schwere"], schwere=0.0)
+    if art == "fehlt_kante" and not _bildfest_geprueft:
+        ja, b["bildfest_probe"], fest = bildfest_probe(fl_, infos)
+        if ja:
+            b.update(art="bildfest", schwere_roh=b["schwere"], schwere=0.0); return [b]
+        if len(fest) >= MIN_FOTOS:
+            # Einblendung nur in einem Teil der Fotos: diese Bilder messen hier nicht (verdeckt durch Einblendung) -> Rest ohne sie neu werten
+            keep = [(x, a_) for x, a_ in zip(fl_, ant) if x["nr"] not in fest]
+            rest = gruppe_werten(art, [x for x, _ in keep], [a_ for _, a_ in keep], P, {k: v for k, v in infos.items() if k not in fest}, grundriss, True) if keep else []
+            for r in rest: r["bildfest_entfernt"] = fest
+            b.update(art="bildfest", schwere_roh=b["schwere"], schwere=0.0, fotos=fest, n_fotos=len(fest),
+                     _flecken=[x for x in b["_flecken"] if x["nr"] in fest] or b["_flecken"])
+            return [b] + rest
+        ja, b["farbkante_probe"] = farb_probe(fl_, infos)
+        if ja and wm is not None and abs(wm) >= FLACH_M: b["farbkante"] = f"strittig: Fotos eben, Wolke {wm:+.2f} m"   # Gegenprobe widerspricht -> bleibt
+        elif ja: b.update(art="farbkante_flach", farbkante="belegt", schwere_roh=b["schwere"], schwere=0.0)
+    return [b]
 
 
 def versetzt_zusammen(befunde):
@@ -800,7 +969,8 @@ def versetzt_zusammen(befunde):
 
 
 # ---------------------------------------------------------------- Bilder
-FARBE = {"fehlt_kante": (0, 230, 255), "zuviel_kante": (0, 0, 255), "zuviel_umriss": (255, 0, 255), "fehlt_umriss": (255, 160, 0), "versetzt": (0, 140, 255)}
+FARBE = {"fehlt_kante": (0, 230, 255), "zuviel_kante": (0, 0, 255), "zuviel_umriss": (255, 0, 255), "fehlt_umriss": (255, 160, 0), "versetzt": (0, 140, 255),
+         "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120)}
 
 
 def _bild(info):
@@ -925,7 +1095,7 @@ def abdeckung(od, daten, infos, befunde, bounds_m, rahmen_off):
             if not m.any(): continue
             je[k] = (float(A["a"][m & A["gem"]].sum()), int((m & A["gem"] & A["kante"]).sum()), int(m.sum()))
         mess = [k for k, (a_, nk, _) in je.items() if a_ >= ABD_MIN_M2 and nk >= 3]
-        bf = [b["id"] for b in befunde if b.get("art") != "ungeprueft" and in_geo(np.asarray([b["mitte"]], float) + rahmen_off, g, rand=0.5 * BUENDEL_M)[0]]
+        bf = [b["id"] for b in befunde if b.get("art") != "ungeprueft" and b.get("art") not in NULL_ARTEN and in_geo(np.asarray([b["mitte"]], float) + rahmen_off, g, rand=0.5 * BUENDEL_M)[0]]
         if not je: urteil, grund = "UNGEPRUEFT ROT", "keine Modellflaeche im Element sichtbar (Element im Modell nicht vorhanden oder ganz verdeckt)"
         elif len(mess) < MIN_FOTOS: urteil, grund = "UNGEPRUEFT ROT", f"nur {len(mess)} messende Fotos (< {MIN_FOTOS}); {len(je)} Fotos sehen Modellpunkte"
         elif bf: urteil, grund = "BEFUND", f"{len(bf)} Befunde"
@@ -1015,7 +1185,8 @@ def main(argv=None):
         return 2
     for inf in infos.values(): inf["t"] = inf["t"] + inf["R"] @ inf.pop("t_rahmen")   # Kamera im Modellrahmen: X_c = R (X + v) + t
     bounds_m = mesh.bounds - (rv + vs)                                                       # Modellrahmen
-    befunde = buendeln(alle, infos, bounds_m)
+    hv = np.asarray(mesh.vertices[:, :2], np.float32) - (rv + vs)[:2].astype(np.float32)       # Grundriss-Huelle (Modellrahmen) fuer die Fremdgebaeude-Probe
+    befunde = buendeln(alle, infos, bounds_m, cv2.convexHull(hv).reshape(-1, 2).astype(float))
     for b in befunde:
         d = np.array(b["mitte"][:2]) - mitte; b["seite"] = FK.seite_von(d[0], d[1], konv)
     for i, b in enumerate(befunde):
