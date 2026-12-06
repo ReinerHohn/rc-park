@@ -158,7 +158,15 @@ def lauf(sz, m, name, extra=()):
     return rc, json.load(open(os.path.join(sz["tmp"], "aus", name, "abweichungen.json")))
 
 
-def kurz(L): return [(b["art"], [round(v, 1) for v in b["mitte"]], b["schwere"], b.get("n_fotos")) for b in L][:6]
+def arten_von(b):
+    """Arten eines Befunds; 'versetzt' traegt seine Teile (teil_arten: Foto- und Modellkante derselben Stelle)."""
+    return set(b.get("teil_arten") or [b["art"]])
+
+
+def ist_neu(b): return bool(arten_von(b) & set(NEU))
+
+
+def kurz(L): return [("+".join(sorted(arten_von(b))) if b["art"] == "versetzt" else b["art"], [round(v, 1) for v in b["mitte"]], b["schwere"], b.get("n_fotos")) for b in L][:6]
 
 
 def nahe(b, c, r): return float(np.linalg.norm(np.asarray(b["mitte"]) - np.asarray(c))) <= r
@@ -185,19 +193,19 @@ def main():
         rc, e = lauf(sz, m, key); c = ORTE[key]; B = e["befunde"]
         alt = [b for b in B if b["art"] in ALT and im_kasten(b, c) and b["schwere"] >= 0.5]
         pruef(rc == 0 and not alt, f"L{key} Luecke reproduziert ({text[key]}): alte Arten dort ohne deutlichen Befund {kurz(alt)}")
-        neu = [b for b in B if b["art"] == art_soll[key] and im_kasten(b, c) and b["n_fotos"] >= 3 and b["schwere"] > 0]
-        pruef(rc == 0 and bool(neu), f"{key} {text[key]} -> {art_soll[key]} im Kasten {c}: {kurz(neu)} | alle neuen {kurz([b for b in B if b['art'] in NEU])}")
-        fremd = [b for b in B if b["art"] in NEU and b["schwere"] > 0.3 and not any(im_kasten(b, ORTE[k2]) for k2 in ORTE)]
+        neu = [b for b in B if art_soll[key] in arten_von(b) and im_kasten(b, c) and b["n_fotos"] >= 3 and b["schwere"] > 0]
+        pruef(rc == 0 and bool(neu), f"{key} {text[key]} -> {art_soll[key]} im Kasten {c}: {kurz(neu)} | alle neuen {kurz([b for b in B if ist_neu(b)])}")
+        fremd = [b for b in B if ist_neu(b) and b["schwere"] > 0.3 and not any(im_kasten(b, ORTE[k2]) for k2 in ORTE)]
         pruef(not fremd, f"{key} keine neuen Flecken ausserhalb der Fehlerstellen > 0,3: {kurz(fremd)}")
     rc, e = lauf(sz, wahr, "wahr")
-    g = [b for b in e["befunde"] if b["art"] in NEU and b["schwere"] > 0.3]
+    g = [b for b in e["befunde"] if ist_neu(b) and b["schwere"] > 0.3]
     pruef(rc == 0 and not g, f"G Gegenprobe Modell = Wahrheit -> kein fehlt_bogen/umriss_innen > 0,3: {kurz(g)}")
     rc0, e0 = lauf(sz, wahr, "wahr_alt", ["--ohne_bogen_umriss"])
     summe = lambda L: round(sum(b["schwere"] for b in L if b["art"] != "ungeprueft"), 3)
     sig = lambda b: (b["art"], tuple(b["mitte"]), b["schwere"])
     neu_sig = {sig(b) for b in e["befunde"]}
     weg = [b for b in e0["befunde"] if b["art"] != "ungeprueft" and sig(b) not in neu_sig]
-    ohne = [sig(b) for b in weg if not any(nahe(b, c["mitte"], 3 * AF.BUENDEL_M) and (c["art"] in NEU or c["art"] == b["art"]) for c in e["befunde"] if sig(c) not in
+    ohne = [sig(b) for b in weg if not any(nahe(b, c["mitte"], 3 * AF.BUENDEL_M) and (ist_neu(c) or c["art"] == b["art"]) for c in e["befunde"] if sig(c) not in
                                              {sig(x) for x in e0["befunde"]})]
     pruef(rc0 == 0 and abs(summe(e["befunde"]) - summe(e0["befunde"])) <= 0.3 and not ohne,
           f"A Gegenprobe: Schwere-Summe alt {summe(e0['befunde'])} -> neu {summe(e['befunde'])} (+-0,3); {len(weg)} alte Befunde geaendert, jeder mit "
@@ -205,7 +213,7 @@ def main():
     tmp2 = os.path.join(tmp, "rauschen"); os.makedirs(tmp2)
     sz2 = szene(tmp2, wahr, kams, rauschen=0.1, albedo=alb)
     rc, e = lauf(sz2, wahr, "wahr_rauschen")
-    j = [b for b in e["befunde"] if b["art"] in NEU and b["schwere"] > 0.3]
+    j = [b for b in e["befunde"] if ist_neu(b) and b["schwere"] > 0.3]
     pruef(rc == 0 and not j, f"J Nullkontrolle Kamera-Rauschen 0,1 m/0,1 Grad -> kein neuer Befund > 0,3: {kurz(j)}")
     srcs = []
     for nm in ("bogenlinien", "umriss_innen_karte"):

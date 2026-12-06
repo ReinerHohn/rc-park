@@ -185,6 +185,7 @@ BOGEN_RES_PX = 1.0     # B mittlere geometrische Abweichung des Zugs vom angepas
 UI_SUCH_M = 1.0        # B umriss_innen: Profil quer zur Modellkante +- so viele Meter (mindestens 3 x Toleranz), groesste gesuchte Umrissabweichung
 UI_GIPFEL = 0.4        # B umriss_innen: Gipfel des Abstands-Histogramms (3 px breit) >= Anteil der Umrisspixel des Stuecks (Fotokante begleitet die Strecke)
 UI_KONTRAST = 3.0      # B ... und >= so viel x Median des Histogramms (Fugen/Textur streuen gleichmaessig ueber alle Abstaende)
+UI_STUECK_ANTEIL = 0.25   # AF2: Anteil eines Umrissstuecks mit versetzter Fotokante im Profil, ab dem das ganze Stueck versetzt (statt zuviel_kante) heisst
 BOGEN_SIGMA_PX = 1.8   # B Glaettung vor dem LSD der Bogensuche (px): duenne Fugen (1-2 px) verblassen, Flaechengrenzen (Laibung, Ring, Schatten) bleiben
 BOGEN_MIN_M = 1.0      # B kleinste Ausdehnung (Kastendiagonale, m) eines Bogenzugs: kuerzere Rundungen = Steinumriss/Textur
 KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abweichungen.json, nie still)
@@ -942,15 +943,25 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
             if auf.any():
                 erg["fehlt_bogen"] |= auf; wb[auf] = wert[auf]; erg["fehlt_kante"] = lange_teile(erg["fehlt_kante"] & ~auf, 0.5 * lpx)
             erg["fehlt_bogen"] = lange_teile(erg["fehlt_bogen"], 0.5 * lpx)
-        # (2c) umriss_innen (AF2): Verdeckungsumriss (vordere Seite eines Tiefensprungs, Modellumriss nicht gegen Himmel) - EINE Art je Umriss: gemeldet,
-        # wenn keine richtungsgleiche Fotokante in Toleranz liegt (was zuviel_kante dort meldete; diese Pixel wandern hierher, nie doppelt) ODER das
-        # Querprofil eine begleitende Fotokante ausserhalb der Toleranz zeigt (umriss_innen_karte; Fugen in Toleranz bestaetigen nicht mehr).
+        # (2c) umriss_innen (AF2): Verdeckungsumriss (vordere Seite eines Tiefensprungs, Modellumriss nicht gegen Himmel), gemeldet,
+        # wenn das Querprofil eine begleitende Fotokante ausserhalb der Toleranz zeigt (umriss_innen_karte; Fugen in Toleranz bestaetigen nicht mehr).
         # Modellumriss (ms) nur, wo dahinter im Foto Bauwerk liegt (SegFormer-Gebaeudeklasse, nicht Himmel/Boden): Fusslinie gegen Strasse bleibt zuviel_kante
-        hinten_geb = cv2.dilate((~hit & geb & ~(sky if sky is not None else False)).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-        um = lange_teile((mu | (ms & hit & hinten_geb)) & ~rand & ~stoer, lpx)
-        if sky is not None: um &= ~cv2.dilate((sky & ~hit).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
-        zk = erg["zuviel_kante"] & um
-        ui, du_ = umriss_innen_karte(um, rme, gray, fe, tol_px, mpp, zk)
+        # Echt main1206c (AF2): Eckumriss vor SegFormer-Himmel ausserhalb des Cache-Himmels und die FUSSLINIE (unterster Modellrand = Bodenschnitt, keine
+        # Verdeckung) erzeugten Scheinflecken -> beide ausgenommen (Himmel = Cache ODER SegFormer; Fuss = Modellpunkt <= Modellunterkante + 2 x TOL_M).
+        hi_ = (sky if sky is not None else np.zeros((H, W), bool)) | (seg_sky if seg_sky is not None else False)
+        hinten_geb = cv2.dilate((~hit & geb & ~hi_).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        fuss = hit & (P3[..., 2] <= float(np.nanmin(np.where(hit, P3[..., 2], np.inf))) + 2 * TOL_M)
+        um = lange_teile((mu | (ms & hit & hinten_geb)) & ~rand & ~stoer & ~fuss, lpx)
+        um &= ~cv2.dilate((hi_ & ~hit).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
+        # Je Umrissstueck (Komponente von um): zeigt das Querprofil auf >= UI_STUECK_ANTEIL des Stuecks die versetzte Fotokante, ist das ganze Stueck
+        # ein VERSETZTER Umriss -> auch seine zuviel_kante-Pixel wandern nach umriss_innen (ein Beleg je Umriss, nie doppelt). Zeigt es keine (erfundener
+        # vorstehender Kasten/Gesims vor glatter Wand: Schnelltest zeitveraenderlich Z3 / zerlegen Z1), bleibt es zuviel_kante (wird dort zerlegt).
+        zk_ = erg["zuviel_kante"] & cv2.dilate(um.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        ui, du_ = umriss_innen_karte(um, rme, gray, fe, tol_px, mpp, zk_)
+        n_um, lab_um = cv2.connectedComponents(um.astype(np.uint8), connectivity=8)
+        ant_ = np.bincount(lab_um[ui], minlength=n_um) / np.maximum(np.bincount(lab_um[um], minlength=n_um), 1); ant_[0] = 0
+        versetzt_ = cv2.dilate((ant_[lab_um] >= UI_STUECK_ANTEIL).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        zk = zk_ & versetzt_
         wu = (np.minimum(du_, 3 * tol_px) * mpp).astype(np.float32); wu[zk] = wert[zk]
         erg["umriss_innen"] = lange_teile(ui | zk, 0.5 * lpx); werte["umriss_innen"] = wu
         if zk.any(): erg["zuviel_kante"] = lange_teile(erg["zuviel_kante"] & ~zk, 0.5 * lpx)
@@ -1718,7 +1729,9 @@ def versetzt_zusammen(befunde):
     Nur DIESELBE Kante (Fleck 1204j#2, 05.12.): Mittenabstand <= 1,5 x BUENDEL_M + 0,5 x KLEINERE Ausdehnung, je fehlt_kante der naechste Partner.
     Frueher 0,25 x Summe beider Ausdehnungen: ein grosser Befund (Uhrbereich 16,6 m) schluckte einen kleinen 6 m entfernten (Traufe), Ort vom kleinen,
     Schwere vom grossen -> Arbeitsliste zeigte auf die falsche Stelle (test_abweichung_versetzt.py)."""
-    fk = [b for b in befunde if b["art"] == "fehlt_kante"]; zk = [b for b in befunde if b["art"] == "zuviel_kante"]
+    # AF2 (06.12.): auch Bogen (fehlt_bogen) und Verdeckungsumriss (umriss_innen) sind Kanten - Foto- und Modellkante derselben Stelle = versetzt
+    # (sonst zerfaellt ein versetzter Umriss in zwei Arbeitspakete); teil_arten nennt die beteiligten Arten.
+    fk = [b for b in befunde if b["art"] in ("fehlt_kante", "fehlt_bogen")]; zk = [b for b in befunde if b["art"] in ("zuviel_kante", "umriss_innen")]
     weg = set()
     for a in fk:
         kand = []
@@ -1738,7 +1751,7 @@ def versetzt_zusammen(befunde):
             if a.get("kasten") and b.get("kasten"):
                 a["kasten"] = [np.minimum(a["kasten"][0], b["kasten"][0]).tolist(), np.maximum(a["kasten"][1], b["kasten"][1]).tolist()]
             a["mitte"] = np.round(mi, 2).tolist()
-            a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
+            a["teil_arten"] = [a["art"], b["art"]]; a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
             a["schwere"] = round(a["schwere"] + b["schwere"], 3); a["_flecken"] += b["_flecken"]; a["gegenstueck"] = b["mitte"]; weg.add(id(b))
             if a.get("_teilpunkte") is not None or b.get("_teilpunkte") is not None:
                 a["_teilpunkte"] = np.concatenate([x for x in (a.get("_teilpunkte"), b.get("_teilpunkte")) if x is not None])
