@@ -14,6 +14,8 @@ Regeln (KERNMETHODE: Erkennen = Zone, Entscheidung aus der Triangulation):
   'Etwas steht davor' (vorn >= --vorn_max) und die Vorbau-Regel gelten unveraendert.
 Aufruf:  fenster_tiefe_tor.py <fenster_auto.json> <fassade-ordner (elemente.json, tiefe_fNN.npz, vorbauten_fNN.json)>
 Schreibt fenster_auto.json neu (Eingang als fenster_auto_roh.json daneben) und fenster_tiefe_tor.json (Begruendung je Kasten). rc 0.
+Eingang (07.12.2026 TOR130): ist fenster_auto.json schon die Ausgabe des Bauplan-Fensterblocks (Kette 'ab bauplan'), gilt die Rohliste der Stufe 'fenster'
+(fenster_auto_roh.json) - nie die alt gefilterte Endliste. Test tools/test_fenster_tiefe_eingang.py.
 """
 import sys, os, json, argparse, shutil, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -82,15 +84,51 @@ def loch_unter_aufloesung(wb, kasten, agg):
     return False, f"dunkles Loch {L['u1'] - L['u0']:.2f} x {L['z1'] - L['z0']:.2f} m >= 2 x Sweep-Mittelung - Sweep-Urteil gilt"
 
 
+# 07.12.2026 (TOR130, Sued-Fenster u -0,64..0,34 z 23,1..24,6): der Bauplan-Fensterblock (dieses Tor, nischen_fenster, schlitze_wandbild, loch_gewaende,
+# oeffnung_bauart, ...) filtert und ergaenzt fenster_auto.json IN PLACE. Startet eine (Kurz-)Kette 'ab bauplan', liegt dort die ENDLISTE des Vorlaufs - was eine
+# fruehere Codefassung verwarf, kaeme nie zurueck (der Vorlauf verwarf das Fenster mit dem alten Bezug, TOR119 haette es behalten). Fester Eingang des Blocks
+# = Erkennerliste der Stufe 'fenster' (fenster_auto_roh.json, von diesem Tor beim ersten Durchgang daneben gelegt). Erkennung 'schon verarbeitet':
+# Marke MARKE je Fassade (setzt dieses Tor) oder ein Eintrag mit Quelle einer Bauplan-Fensterstufe (Endlisten vor Einfuehrung der Marke).
+MARKE = "bauplan_stufe"
+BAUPLAN_STUFEN = ("fenster_tiefe_tor", "nischen_fenster", "schlitze_wandbild", "loch_gewaende", "oeffnung_bauart", "laibung", "sohlbank", "gewaende_vorderseite", "portal_profil")
+
+
+def verarbeitet(J):
+    """-> Grund (str), wenn J schon durch den Bauplan-Fensterblock lief, sonst ''."""
+    for fid, F in (J.items() if isinstance(J, dict) else ()):
+        if not isinstance(F, dict): continue
+        if F.get(MARKE): return f"{fid}: Marke {MARKE}={F[MARKE]}"
+        for q in F.get("fenster") or []:
+            if not isinstance(q, dict): continue
+            qs = [q.get("quelle"), q.get("form_quelle"), (q.get("loch") or {}).get("quelle") if isinstance(q.get("loch"), dict) else None,
+                  (q.get("gestalt_quelle") or {}).get("werkzeug") if isinstance(q.get("gestalt_quelle"), dict) else None]
+            for s in qs:
+                if isinstance(s, str) and any(s.startswith(st) for st in BAUPLAN_STUFEN): return f"{fid}: Eintrag u {q.get('u0')} z {q.get('z0')} aus '{s[:40]}'"
+    return ""
+
+
+def eingang(fenster):
+    """Fester Eingang des Bauplan-Fensterblocks -> (Liste, Pfad der Rohliste). Unverarbeitete Liste (Stufe 'fenster' lief) = Eingang und neue Rohliste;
+    schon verarbeitete Liste -> unverarbeitete Rohliste daneben (nicht ueberschrieben); fehlt sie oder ist selbst verarbeitet -> WARNUNG, Liste wie sie ist."""
+    roh = fenster[:-5] + "_roh.json"; J = json.load(open(fenster)); grund = verarbeitet(J)
+    if not grund: shutil.copy(fenster, roh); return J, roh
+    R = json.load(open(roh)) if os.path.exists(roh) else None
+    if R is not None and not verarbeitet(R):
+        print(f"EINGANG: {os.path.basename(fenster)} lief schon durch den Bauplan-Fensterblock ({grund}) -> Rohliste {os.path.basename(roh)} der Stufe 'fenster' als Eingang", flush=True)
+        return R, roh
+    print(f"WARNUNG EINGANG: {os.path.basename(fenster)} lief schon durch den Bauplan-Fensterblock ({grund}), aber keine unverarbeitete Rohliste "
+          f"({'fehlt' if R is None else 'selbst verarbeitet'}) - Fenster, die ein frueherer Lauf verwarf, kommen nicht zurueck; Kette ab 'fenster' starten", flush=True)
+    if R is None: shutil.copy(fenster, roh)
+    return J, roh
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("fenster"); ap.add_argument("ordner")
     ap.add_argument("--min_gut", type=float, default=0.3); ap.add_argument("--hinten_min", type=float, default=0.15); ap.add_argument("--vorn_max", type=float, default=0.2)
     ap.add_argument("--hinten_neu", type=float, default=0.4); ap.add_argument("--ring_min", type=float, default=0.7, help="Anteil sicherer Sweep-Zellen im Ring um den Kasten, ab dem geurteilt wird")
     ap.add_argument("--fein", help="feines Wandbild-Ordner (fassade_fein); Vorgabe <ordner>_fein, sonst die Orthos im Fassadenordner"); a = ap.parse_args()
     wbild = Wandbilder([a.fein or a.ordner.rstrip("/") + "_fein", a.ordner])
-    roh = a.fenster[:-5] + "_roh.json"
-    shutil.copy(a.fenster, roh)        # immer die aktuelle Liste als Eingang (Stufe 'fenster' schreibt sie neu; ein zweiter bauplan-Lauf auf der gefilterten Liste ist idempotent)
-    J = json.load(open(roh)); E = json.load(open(os.path.join(a.ordner, "elemente.json")))["fassaden"]; bericht = {}
+    J, roh = eingang(a.fenster); E = json.load(open(os.path.join(a.ordner, "elemente.json")))["fassaden"]; bericht = {}
     VB = {}; vj_ = os.path.join(os.path.dirname(os.path.abspath(a.fenster)), "vorbauten_auto.json")      # Vorbauten (Stufe bauplan): Bereich je Gruppe inkl. Streben bis z_fuss
     if os.path.exists(vj_):
         for F_ in json.load(open(vj_)).get("fassaden", []):
@@ -132,7 +170,7 @@ def main():
                 neu.append(dict(u0=round(b[0], 3), u1=round(b[1], 3), z0=round(b[2], 3), z1=round(b[3], 3), teiler=[], kaempfer=None, scheiben=1, stimmen_min=e.get("stimmen"), sprossen=[],
                                 quelle="fenster_tiefe_tor: Erkennerkasten unter der Stimmenschwelle, Nische im Ebenen-Sweep belegt"))
                 br.append(dict(kasten=[round(x, 2) for x in b], sicher=round(gu, 2), hinten=round(hi, 2), vorn=round(vo, 2), stimmen=e.get("stimmen"), urteil="ERGAENZT: Nische belegt"))
-        F["fenster"] = neu; bericht[fid] = br
+        F["fenster"] = neu; F[MARKE] = "fenster_tiefe_tor"; bericht[fid] = br
         for r in br:
             if not r["urteil"].startswith("bleibt") or "kein Urteil" in r["urteil"]: print(f"{fid}: {r['urteil']}  u {r['kasten'][0]:.2f}..{r['kasten'][1]:.2f} z {r['kasten'][2]:.2f}..{r['kasten'][3]:.2f}  (hinten {r['hinten'] * 100:.0f} %, vorn {r['vorn'] * 100:.0f} %)")
     json.dump(J, open(a.fenster, "w"), indent=1); json.dump(bericht, open(a.fenster[:-5].replace("fenster_auto", "fenster_tiefe_tor") + ".json", "w"), indent=1)
