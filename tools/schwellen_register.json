@@ -4299,6 +4299,18 @@
    "wert": 0.15,
    "beleg": "Bestand: bis 07.12.2026 dieselbe Zahl in vordach_profil.traufenden ('if hoehe < 0.15: return erg', Median-Profil); TOR125 (Zweig worktree-agent-a7d4bd94a8243bfbd) zog sie in den Modulkopf und wendet sie zusaetzlich je Foto an, Wert unveraendert",
    "wirkung": "ab diesem Traufkanten-Kontrast (je Streuung) zeigt ein Foto die Traufkante; darunter kein Ende aus diesem Foto"
+  },
+  "tools/haenger_waechter.py:HAENGER_S": {
+   "klasse": "B",
+   "wert": 900,
+   "beleg": "Auftrag 07.12.2026 (Haenger-Klasse job_start: Kurzkette wartete 1 h unbemerkt): Warter > 15 min bei real freiem RAM/GPU = Befund; Takt der Warteschleifen 60 s, normale Starts < 2 min (Buchungsverfall 120 s)",
+   "wirkung": "nur Meldung/Befund (Betrieb), kein Tor, keine Gestalt"
+  },
+  "tools/haenger_waechter.py:GPU_LIMIT_MB": {
+   "klasse": "B",
+   "wert": 7000,
+   "beleg": "gleiche Rechnergrenze wie tools/job_start.sh JOB_GPU_LIMIT_MB (CLAUDE.md: VRAM-Summe <= 7000 MiB; Absturz ab ~7,8 GB gemessen 6.11.)",
+   "wirkung": "nur Bewertung 'GPU real frei' fuer die Meldung"
   }
  },
  "weitere": [

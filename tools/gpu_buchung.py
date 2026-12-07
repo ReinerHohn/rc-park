@@ -9,6 +9,8 @@ Der Jobname kommt aus der Umgebung (RCPARK_JOB, RCPARK_GPU_MB - setzt job_start.
   python3 tools/gpu_buchung.py frei|belegen|zeigen
 """
 import os, sys, time, fcntl, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import haenger_waechter as HW   # 07.12.2026: Warten sichtbar (Befund bei >= 15 min trotz freier GPU), Eintrag verfaellt mit dem Prozess
 
 BUCH = "/media/oem/scan/rc-park_daten/.gpu_buchung"; LIMIT = int(os.environ.get("JOB_GPU_LIMIT_MB", "7000"))
 NAME = os.environ.get("RCPARK_JOB", ""); MB = int(os.environ.get("RCPARK_GPU_MB", "0") or 0)
@@ -44,9 +46,12 @@ def belegen(warte_s=6 * 3600):
         with open(BUCH + ".lock", "a") as L:
             fcntl.flock(L, fcntl.LOCK_EX); z = [e for e in _lesen() if e[0] != NAME]; summe = sum(m for _, m, _ in z); basis = max(summe, _gemessen())
             if basis + MB <= LIMIT or time.time() - t0 > warte_s:
+                HW.fertig(NAME, "gpu_phase")
                 open(BUCH, "w").write("".join(f"{n} {m} {t}\n" for n, m, t in z) + f"{NAME} {MB} {int(time.time())}\n")
                 print(f"GPU-Buchung {NAME}: {MB} MiB wieder belegt (gewartet {time.time() - t0:.0f} s)", flush=True); return
         if time.time() - gemeldet > 600: print(f"GPU-Buchung {NAME}: warte auf {MB} MiB (gebucht {summe}, Grenze {LIMIT})", flush=True); gemeldet = time.time()
+        try: HW.warte(NAME, "gpu_phase", t0, 0, MB, f"VRAM-Buchung {' '.join(f'{n}:{m}' for n, m, _ in z)} (Summe {summe}) + {MB} > Grenze {LIMIT}", pid=os.getpid(), eltern="")
+        except Exception as ex: print(f"GPU-Buchung {NAME}: Haenger-Waechter nicht erreichbar: {ex}", flush=True)
         time.sleep(20)
 
 

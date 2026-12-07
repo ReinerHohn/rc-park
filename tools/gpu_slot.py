@@ -14,6 +14,12 @@ import os, time, json, fcntl, atexit, subprocess
 
 DIR = os.environ.get("RCPARK_GPU_SLOT_DIR", "/media/oem/scan/rc-park_kreis/gpu_slots")
 
+
+def _hw():   # tools/haenger_waechter.py (07.12.2026: Warten sichtbar, Befund bei >= 15 min trotz freier GPU); -I setzt den Skriptordner nicht in sys.path
+    import importlib.util
+    sp = importlib.util.spec_from_file_location("haenger_waechter", os.path.join(os.path.dirname(os.path.abspath(__file__)), "haenger_waechter.py"))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
+
 def _frei_mib():
     try:
         return float(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
@@ -46,10 +52,16 @@ def belegen(name="", max_warten=7200):
                 json.dump({"name": name, "start": time.strftime("%H:%M:%S")}, open(p, "w"))
                 os.environ["RCPARK_GPU_SLOT"] = str(os.getpid())
                 atexit.register(lambda: os.path.exists(p) and os.remove(p))
-                if gemeldet: print(f"[gpu_slot] {name}: Platz nach {time.time() - t0:.0f} s Warten", flush=True)
+                if gemeldet:
+                    print(f"[gpu_slot] {name}: Platz nach {time.time() - t0:.0f} s Warten", flush=True)
+                    try: _hw().fertig(f"{name or 'gpu_slot'}-{os.getpid()}", "gpu_slot")
+                    except Exception: pass
                 return
         if not gemeldet:
             print(f"[gpu_slot] {name}: warte auf GPU-Platz ({len(belegt)}/{plaetze} belegt)", flush=True); gemeldet = True
+        try:   # 07.12.2026: Warten sichtbar machen (tools/haenger_waechter.py; Befund bei >= 15 min trotz freier GPU), hoechstens 1x je Minute
+            if int(time.time() - t0) % 60 < 3: _hw().warte(f"{name or 'gpu_slot'}-{os.getpid()}", "gpu_slot", t0, 0, int(frei_min), f"GPU-Plaetze {len(belegt)}/{plaetze} belegt (pids {' '.join(belegt)})", pid=os.getpid(), eltern="")
+        except Exception: pass
         if time.time() - t0 > max_warten:
             print(f"[gpu_slot] {name}: nach {max_warten} s ohne Platz - laufe trotzdem", flush=True); return
         time.sleep(3)
