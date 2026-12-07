@@ -23,6 +23,8 @@ GRENZEN: Punkte ohne Tiefenkarten-Sicht (andere Netze, z. B. Handy-Teilnetz) wer
 'durchsehbar' gelten (Spiegelung/Innenraum). Duenne Echtteile (Draht, Stange) traegt kaum eine Tiefenkarte - min_flaeche schuetzt Linien nur bedingt.
 ORIGINAL BLEIBT: geschrieben wird eine gefilterte KOPIE (gleiche Dateinamen in --aus, Farben mit), Maske (behalten.npy), Bericht-JSON.
 In der Kette NICHT standardmaessig (Schalter: erst nach Nutzerabnahme einbinden).
+Verwandt: tools/wolke_freiraum_pruefen.py (misst Stoerpunkte gegen das STL, entfernt nichts), tools/wolke_draehte.py (Fahnen, Freiraum ueber SfM-Sparse-Strahlen),
+  tools/quellfilter.py, tools/freiraum_pruefen.py (Modell gegen gesehenen Freiraum). Hier: Freiraum je Wolkenpunkt aus den PatchMatch-TIEFENKARTEN.
 
   /media/oem/scan/venv-colmap/bin/python -I tools/wolke_tiefen_freiraum.py WOLKE.npy --dicht <pipe/dicht> --ausrichtung SFM-AUSRICHTUNG.json \
       --aus ORDNER [--farben F.npy] [--voxel 0.1] [--bericht B.json] [--nur_messen]

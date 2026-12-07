@@ -4099,6 +4099,54 @@
    "wert": "^bauen(_mit_\\w+)?$",
    "beleg": "Definition: Stufennamen von gesamtkette.bauen()/lauf(... bauen_abnehmen.sh <ziel>) - die Stufen, die das STL schreiben (KET107)",
    "wirkung": "Kurzkette ROT 'STL ALTSTAND', wenn das STL aelter als der Start der letzten Baustufe ist; keine Wirkung auf die Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:VOXEL": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "Rechenraster der Voxelzaehlung (Kante 0,1 m)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:TOL": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 28.11.: |d_karte-d_punkt| <= 2 % der Distanz = Tiefenkarte traegt den Punkt (PatchMatch-Tiefenrauschen); Messung 28.11. Schwabentor (3000 Fake-/3000 Nordwand-Punkte, 645 Tiefenkarten pipe/dicht): Fake traegt Median 29 / sieht durch 54, Wand traegt 132 / durch 13; Anteil DURCH>TRAEGT Fake 70,7 %, Wand 0,1 %",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:DURCH": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 28.11.: Tiefenkarte > 10 % weiter als der Punkt = Bild sieht durch; Messung 28.11. Schwabentor (3000 Fake-/3000 Nordwand-Punkte, 645 Tiefenkarten pipe/dicht): Fake traegt Median 29 / sieht durch 54, Wand traegt 132 / durch 13; Anteil DURCH>TRAEGT Fake 70,7 %, Wand 0,1 %",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:NACHBAR": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 28.11.: Summe der Zaehlungen im Umkreis 0,25 m gegen einzelne Fehltiefen",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:FAKTOR": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 28.11.: Voxel faellt, wenn DURCH >= TRAEGT (Trennung Fake/Wand: Messung 28.11. Schwabentor (3000 Fake-/3000 Nordwand-Punkte, 645 Tiefenkarten pipe/dicht): Fake traegt Median 29 / sieht durch 54, Wand traegt 132 / durch 13; Anteil DURCH>TRAEGT Fake 70,7 %, Wand 0,1 %)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:MIN_FLAECHE": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 28.11.: nur zusammenhaengende Gebiete >= 0,5 m2 fallen (Einzelausreisser = Rauschfilter); Phantomdach Nord ~3,5 x 5 m",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:KOMP_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 28.11.: ein Gebiet faellt nur als Ganzes, wenn Summe DURCH >= 1,5 x Summe TRAEGT (Wandstueck mit verstreuten Fehlstimmen bleibt, schwebende Flaeche faellt)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:MAX_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 28.11. Guard: faellt mehr als 3 % der Punkte, stimmt Rahmen/Tiefenkarte nicht -> nichts schreiben (rc 3)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
   }
  },
  "weitere": [
