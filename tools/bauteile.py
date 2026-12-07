@@ -212,6 +212,17 @@ def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None)
     try: KK = json.load(open(korrekturen_json)).get("korrekturen", [])
     except Exception: return 0.0
     n = np.asarray(n, float)[:2]; o = np.asarray(o, float)[:2]; ws = []
+    # 07.12.2026 ABW107: 'wandversatz_abschnitt' (tools/turm_vektor.py, Absatz des Turmkoerpers) gilt nur fuer Abfragen MIT Hoehe, deren Mitte in seinem Abschnitt
+    # liegt, und ersetzt dort die durchgehende Wandlage (Ortsteine je Stein, Umgang oben). Ohne Hoehe (Fenster, Messflaeche) unveraendert.
+    if z is not None:
+        zm = 0.5 * (float(z[0]) + float(z[1])); wa = []
+        for K in KK:
+            if K.get("art") != "wandversatz_abschnitt" or K.get("angenommen") is False or "w_soll" not in K or K.get("z0") is None or K.get("z1") is None: continue
+            if not (float(K["z0"]) <= zm <= float(K["z1"])): continue
+            try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
+            except Exception: continue
+            if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: wa.append(float(K["w_soll"]) + float((ok_ - o) @ n))
+        if wa: return min(wa)
     for K in KK:
         if K.get("art") != "wandversatz" or K.get("angenommen") is False or "w_soll" not in K: continue
         try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
