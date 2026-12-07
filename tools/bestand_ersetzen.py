@@ -71,15 +71,23 @@ def sperre(a):
 
 
 def messen(op, stl, zonen, td):
-    """Zonen (geo+fotos) aus stl ausschneiden und je Fotosatz mit teil_fotoform messen (GPU) - wie endmodell_tor. -> teil_fotoform-Bericht."""
-    import teil_fotoform as TF
+    """Zonen (geo+fotos) aus stl ausschneiden und je Fotosatz mit teil_fotoform messen (GPU) - wie endmodell_tor. -> teil_fotoform-Bericht.
+    teil_fotoform des REPOS VON op als eigener Prozess (es loest Messkameras/messprotokoll relativ zum eigenen Repo auf - aus einem Worktree gestartet
+    fehlten sonst die unversionierten K-Dateien; 07.12. erster Lauf FileNotFoundError, wie bestand_zone_neu.messen_lauf)."""
+    import subprocess
     BT.teile_ausschneiden(stl, json.load(open(op)), zonen, td)
+    root = os.path.dirname(os.path.dirname(os.path.dirname(op))); tf = os.path.join(root, "tools", "teil_fotoform.py")
     gruppen = {}
     for z, e in zonen.items():
         if os.path.exists(os.path.join(td, z + ".stl")): gruppen.setdefault(tuple(e["fotos"]), []).append(z)
     M = dict(teile={})
-    for ff, zz in gruppen.items():
-        M["teile"].update((TF.main([op, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl]) or {}).get("teile") or {})
+    for i, (ff, zz) in enumerate(gruppen.items()):
+        aus = os.path.join(td, f"messung_{i}.json")
+        cmd = [sys.executable, "-I", tf, op, "--teile_dir", td, "--nur", ",".join(zz), "--fotos", ",".join(ff), "--stl", stl, "--aus", aus,
+               "--bilder_dir", os.path.join(td, "bilder")]
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(aus): raise RuntimeError(f"teil_fotoform rc {r.returncode}: {(r.stderr or r.stdout)[-600:]}")
+        M["teile"].update(json.load(open(aus)).get("teile") or {})
     return M
 
 
