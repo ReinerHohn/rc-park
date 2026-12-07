@@ -467,6 +467,37 @@ def seite_linien(PM, PW, ax, geo, rw=None):
     return HS.linien(rm, fm & binary_dilation(fw, st_)), HS.linien(rw, fw & binary_dilation(fm, st_)), rm, rw
 
 
+def partner_gegenprobe(zl, korr, anker=None, achse=None):
+    """07.12.2026 PAAR-GEGENPROBE (Befund TOR131, Bestenlisten-Tor Sued-Laufgang z 36,6 rot gegen main1206d und Vorlauf, seit Kurzkette 1207 12:55).
+    kanten_spitze misst eine Linie MIT ihrer Partnerkante (andere Kante desselben Bauteils) und nimmt an, das Bauteil verschiebe sich ALS GANZES. Die Partnerkante
+    wird aber in ihrem eigenen Zug unabhaengig gemessen - und dort ist die Suche nicht symmetrisch (die eigene Kante muss eine Spitze sein, die Partnerkante nur
+    >= PAAR_ANTEIL). Fall 1207 Sued (-x): Laufgang-Bruestung z 36,27 (Kante dort 57) wanderte per Paar (36,545 / 37,395) um +0,27 auf eine SCHWAECHERE Spitze (41,5),
+    die Partnerkante z 37,12 fand selbst KEIN Paar ('nicht beide im Foto') und blieb stehen -> nur der Teil-Streifen t 14..20 wurde verformt (Zeltform der
+    Bruestung, Oeffnungsunterkanten im Foto schraeg). Regel: eine Korrektur MIT Partner gilt nur, wenn die Partnerkante selbst dieselbe Verschiebung misst
+    (Ergebnis angleichen oder sitzt, |dz - dz_partner| <= EINIG_M - dieselbe Messaufloesung wie das Wolken-Veto, keine neue Schwelle); sonst behalten
+    (Linie bleibt beim Vormodell, Grund im JSON) und wird ANKER (fest 'verworfen', wie der Faltungs-Guard): sie ist gemessen, nur widerspruechlich - als
+    unbelegte Linie liesse sie eine Nachbarkorrektur durch, die vorher an ihr scheiterte (Replay 1207 16:29 +y: 36,52 um +0,95 m angenommen). Zuege ohne
+    Partner bleiben unberuehrt. Eintraege brauchen _i/_ip/_d/_k aus messen().
+    -> Liste der neu verworfenen Eintraege (Zustand vor der Probe, keine Kaskade innerhalb eines Aufrufs)."""
+    nach_i = {e.get("_i"): e for e in zl if e.get("_i") is not None}
+    weg = []
+    for e in zl:
+        if e.get("ergebnis") != "angleichen" or e.get("_ip") is None: continue
+        p = nach_i.get(e["_ip"])
+        if p is None: continue
+        dp = p.get("_d") if p.get("ergebnis") in ("angleichen", "sitzt") else None
+        if dp is not None and abs(float(e["_d"]) - float(dp)) <= EINIG_M: continue
+        weg.append((e, p, dp))
+    for e, p, dp in weg:
+        wie = (f"misst selbst {dp:+.2f} m (|{e['_d']:+.2f} - {dp:+.2f}| > {EINIG_M:g} m)" if dp is not None else
+               f"ohne eigene Verschiebung ({p.get('ergebnis')}: {str(p.get('grund'))[:80]})")
+        g = e["grund"] + f" | VERWORFEN: Partnerkante z {p['z']} desselben Bauteils {wie} - Bauteil wandert nur als Ganzes"
+        e.update(ergebnis="behalten", grund=g)
+        if e.get("_k") is not None and e["_k"] < len(korr): korr[e["_k"]].update(angenommen=False, grund=g)
+        if anker is not None: anker.append(dict(achse=achse, z=e["z"], t0=e["t0"], t1=e["t1"], fest="verworfen")); e["_anker"] = True
+    return [e for e, _, _ in weg]
+
+
 def messen(L, KP, geo, eh, rahmen):
     """Alle Seiten -> (seiten-Bericht, korrekturen, anker, seiten_rahmen) im MODELLRAHMEN (Kamerarahmen minus rahmen)."""
     import hoehensitz as HS
@@ -477,16 +508,17 @@ def messen(L, KP, geo, eh, rahmen):
         r_wand = float(np.nanmedian(rm)) if np.isfinite(rm).any() else 0.0
         sr.append(dict(achse=ax, i=i, sg=float(sg), j=j, mitte=float(mitte - rahmen[i]), r_wand=r_wand))
         zl = []; ZG_ = list(zuege(Lm, None, geo, DZ)); ZA_ = [float(HS.z_m(geo, float(np.median(g_["zi"])))) for g_ in ZG_]
-        for zg, z_alt in zip(ZG_, ZA_):
+        for i_z, (zg, z_alt) in enumerate(zip(ZG_, ZA_)):
             # Partner = naechste Kante mit anderem Vorzeichen in <= PARTNER_DZ, gemeinsame Streifen (andere Kante desselben Bauteils), sonst Einzelkante
-            pk_ = [(abs(za - z_alt), za) for g_, za in zip(ZG_, ZA_) if g_ is not zg and g_["vz"] != zg["vz"] and 0.05 < abs(za - z_alt) <= PARTNER_DZ and set(g_["streifen"]) & set(zg["streifen"])]
-            z_par = min(pk_)[1] if pk_ else None
+            pk_ = [(abs(za - z_alt), ip_, za) for ip_, (g_, za) in enumerate(zip(ZG_, ZA_)) if g_ is not zg and g_["vz"] != zg["vz"] and 0.05 < abs(za - z_alt) <= PARTNER_DZ and set(g_["streifen"]) & set(zg["streifen"])]
+            z_par = min(pk_)[2] if pk_ else None
             z_and = [za for g_, za in zip(ZG_, ZA_) if g_ is not zg and g_["vz"] == zg["vz"] and set(g_["streifen"]) & set(zg["streifen"])]   # Nachbarzuege (Veto-Zuordnung)
             t0 = float(geo["t0"][j] + min(zg["streifen"]) * HS.STREIF_M); t1 = float(geo["t0"][j] + (max(zg["streifen"]) + 1) * HS.STREIF_M)
             st = sorted(zg["streifen"])
             ws = wolke_stimme(zg, Lm, Lw, DZ)
             e = dict(z=round(z_alt - rahmen[2], 3), vorzeichen=zg["vz"], streifen=len(st), t0=round(t0 - rahmen[j], 2), t1=round(t1 - rahmen[j], 2),
                      wolke=ws, bauteile=zuordnen(z_alt - rahmen[2], eh))
+            e["_i"] = i_z; e["_ip"] = min(pk_)[1] if pk_ else None; e["_d"] = None    # Paar-Gegenprobe (partner_gegenprobe), vor der Ausgabe entfernt
             # 25.11.2026 TAUSCHTEST-FIX: frueher galt eine Linie schon mit der Wolke ALLEIN als 'sitzt' (|delta| < MIN_DZ), fuer eine Verschiebung brauchte es aber Wolke
             # UND Fotokanten - ungleiche Beweislast zugunsten des Vormodells: lag das Vormodell 0,3 m daneben, blieb es mangels Fotokanten stehen (1122zf: 0 von 14 gleich).
             # Jetzt gilt fuer 'sitzt' und 'angleichen' derselbe Beleg (Wolke + Fotokanten an der WOLKEN-Hoehe); die Wolke allein ist 'behalten' (Anker, keine Aussage).
@@ -503,7 +535,7 @@ def messen(L, KP, geo, eh, rahmen):
             e["kanten"] = dict({k: v for k, v in kb.items() if k != "beleg"}, n=nk, fotos=nf)
             if not kb["beleg"]: e.update(ergebnis="behalten", grund="kein Fotomass: " + kb["grund"]); zl.append(e); continue
             d = float(kb["delta"])                                       # MESSUNG nur aus den Fotokanten (nie gemittelt mit der Wolke)
-            e["z_gemessen"] = round(z_alt + d - rahmen[2], 3)
+            e["z_gemessen"] = round(z_alt + d - rahmen[2], 3); e["_d"] = d
             gq = GQ.messung("hoehen_angleich", n_fotos=nf if nf is not None else 0, achse=ax, z=round(z_alt + d - rahmen[2], 3), punkte=int(nk))
             erg_, vet_ = entscheiden(z_alt, d, ws, z_and)
             kenn = zug_kennung(ax, zg["vz"], e["t0"], e["t1"], z_alt + d - rahmen[2]); e["kennung"] = kenn
@@ -516,14 +548,15 @@ def messen(L, KP, geo, eh, rahmen):
                 korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=False, grund=e["grund"], bauteile=e["bauteile"],
                                  gestalt_quelle=gq, veto=vet_, kennung=kenn))
                 zl.append(e); continue
-            e.update(ergebnis="angleichen", dz=round(d, 3), grund=f"Fotokanten {d:+.2f} m ({nf} Fotos)", gestalt_quelle=gq)
+            e.update(ergebnis="angleichen", dz=round(d, 3), grund=f"Fotokanten {d:+.2f} m ({nf} Fotos)", gestalt_quelle=gq); e["_k"] = len(korr)
             korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=True, grund=e["grund"], bauteile=e["bauteile"],
                              gestalt_quelle=gq, kennung=kenn))
             zl.append(e)
+        partner_gegenprobe(zl, korr, anker, ax)
         # 29.11.2026: eine NICHT belegte Linie ist KEIN Festpunkt mehr (sie ist Vormodell, keine Messung) - sie wird von der Abbildung mitgenommen. Frueher hielt sie
         # als Anker die gemessene Nachbarkorrektur per Faltungs-Guard fest (Audit: "VERWORFEN: Faltung" liess die Traufe ~0,7 m zu hoch). Bericht: Liste 'unbelegt'.
         for e in zl:
-            if e.get("ergebnis") == "behalten": unbelegt.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="unbelegt"))
+            if e.get("ergebnis") == "behalten" and not e.get("_anker"): unbelegt.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="unbelegt"))
         seiten[ax] = dict(name=L["namen"][ax], zuege=zl, unbelegt=unbelegt)
     for ax in L["achsen"]:
         while True:
@@ -534,6 +567,11 @@ def messen(L, KP, geo, eh, rahmen):
                 anker.append(dict(achse=ax, z=korr[k]["z"], t0=korr[k]["t0"], t1=korr[k]["t1"], fest="verworfen"))
                 for e in seiten[ax]["zuege"]:
                     if e.get("ergebnis") == "angleichen" and e["z"] == korr[k]["z"] and e["t0"] == korr[k]["t0"]: e.update(ergebnis="behalten", grund=korr[k]["grund"])
+            # Faltung hat eine Partnerkante verworfen -> deren Gegenkante darf nicht allein wandern (Paar-Gegenprobe erneut, bis stabil)
+            partner_gegenprobe(seiten[ax]["zuege"], korr, anker, ax)
+    for S in seiten.values():
+        for e in S["zuege"]:
+            for k_ in [k_ for k_ in e if k_.startswith("_")]: e.pop(k_)
     return seiten, korr, anker, sr
 
 
