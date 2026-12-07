@@ -71,15 +71,19 @@ def rand_punkte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe
     return _rand_punkte_karte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen, knick)
 
 
-def _rand_punkte_karte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, innen=True, knick=False):
-    """29.11.2026 (Coordinator: RICHTUNG AUCH FUER INNERE KANTEN): wie silhouette_rand, zusaetzlich INNERE Tiefenkanten des Teils - Nachbar gehoert zum Teil,
-    liegt aber um mehr als die Tiefenschwelle weiter hinten (Ziffer/Zeiger vor dem Zifferblatt, Konsole vor der Wand, Kasten vor dem Dach). Normale dort =
-    geglaettete Richtung zum tieferen Nachbarn (die naehere Flaeche ist 'das Teil', + = Modell ragt weiter als das Foto). Knickkanten ohne Tiefensprung
-    haben keine definierte Richtung und zaehlen nicht. -> (ys, xs, ny, nx, ist_innen).
-    Aussenrand des sichtbaren Teils mit Aussennormale (Bildkoordinaten des uebergebenen Ausschnitts).
-    teil_fin: Teil hat Flaeche (bool), teil_vis: davon sichtbar (nicht verdeckt), teil_d: Tiefe des Teils (inf leer), modell_d: Tiefe des ganzen Modells."""
-    H, W = teil_fin.shape
-    vis = teil_vis.astype(bool); fin = teil_fin.astype(bool)
+RAND_GPU_MIN_PX = int(os.environ.get('RCPARK_RAND_GPU_MIN_PX', '100000'))   # 07.12.2026: kleinere Ausschnitte bleiben auf der CPU (Startkosten je Kernaufruf; Messung tools/test_rand_gpu.py)
+
+
+def _rand_gpu_an():
+    """GPU-Weg fuer rand_punkte: Schalter RCPARK_GPU_MESSUNG (an = Standard, wie die Profile) und CUDA vorhanden."""
+    if GPU_MESSUNG == 'aus': return False
+    import kante_gpu as KG
+    return KG.geraet() is not None
+
+
+def _rand_masken_cpu(fin, vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen, knick):
+    """4-Nachbar-Schleife von _rand_punkte_karte (CPU-Weg, bis 07.12. inline) -> (rand, rin, rk, VY, VX); GPU-Gegenstueck kante_gpu.rand_masken_kern."""
+    H, W = fin.shape
     md = np.where(np.isfinite(modell_d), modell_d, np.inf).astype(np.float64); td = np.where(np.isfinite(teil_d), teil_d, np.inf).astype(np.float64)
     rand = np.zeros((H, W), bool); rin = np.zeros((H, W), bool); VY = np.zeros((H, W), np.float32); VX = np.zeros((H, W), np.float32)
     tdp = np.pad(td, 1, constant_values=np.inf); rk = np.zeros((H, W), bool)
@@ -102,6 +106,26 @@ def _rand_punkte_karte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS
             rk[p] |= vis[p] & ~vis[q] & np.isfinite(dq) & ~hinten & (dq >= dp - tol - steig_q)   # Nachbar = anderes Teil in gleicher Tiefe (Kontaktkante)
         if innen:
             st = vis[p] & fin[q] & np.isfinite(dq) & hinten; rin[p] |= st; VY[p] += st * dy; VX[p] += st * dx
+    return rand, rin, rk, VY, VX
+
+
+def _rand_punkte_karte(teil_fin, teil_vis, teil_d, modell_d, tiefe_abs=TIEFE_ABS, tiefe_rel=TIEFE_REL, innen=True, knick=False):
+    """29.11.2026 (Coordinator: RICHTUNG AUCH FUER INNERE KANTEN): wie silhouette_rand, zusaetzlich INNERE Tiefenkanten des Teils - Nachbar gehoert zum Teil,
+    liegt aber um mehr als die Tiefenschwelle weiter hinten (Ziffer/Zeiger vor dem Zifferblatt, Konsole vor der Wand, Kasten vor dem Dach). Normale dort =
+    geglaettete Richtung zum tieferen Nachbarn (die naehere Flaeche ist 'das Teil', + = Modell ragt weiter als das Foto). Knickkanten ohne Tiefensprung
+    haben keine definierte Richtung und zaehlen nicht. -> (ys, xs, ny, nx, ist_innen).
+    Aussenrand des sichtbaren Teils mit Aussennormale (Bildkoordinaten des uebergebenen Ausschnitts).
+    teil_fin: Teil hat Flaeche (bool), teil_vis: davon sichtbar (nicht verdeckt), teil_d: Tiefe des Teils (inf leer), modell_d: Tiefe des ganzen Modells."""
+    H, W = teil_fin.shape
+    vis = teil_vis.astype(bool); fin = teil_fin.astype(bool)
+    rand = rin = rk = VY = VX = None
+    if H * W >= RAND_GPU_MIN_PX and _rand_gpu_an():                                  # 07.12.2026: 4-Nachbar-Schleife auf der GPU (bitgleich, kante_gpu.rand_masken_kern)
+        try:
+            import kante_gpu as KG
+            rand, rin, rk, VY, VX = KG.rand_masken_kern(KG.geraet(), teil_fin, teil_vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen, knick)
+        except Exception as ex:                                                       # OOM/Treiber: laut, CPU-Weg (gleiches Ergebnis)
+            print(f'  WARNUNG kante_signiert.rand_punkte GPU ({type(ex).__name__}: {str(ex)[:80]}) - CPU-Weg', flush=True); rand = None
+    if rand is None: rand, rin, rk, VY, VX = _rand_masken_cpu(fin, vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen, knick)
     rin &= ~rand
     for R_ in (rand, rin): R_[0, :] = R_[-1, :] = False; R_[:, 0] = R_[:, -1] = False   # Bildrand: Kante ausserhalb unbekannt
     rk &= ~rand; rk[0, :] = rk[-1, :] = False; rk[:, 0] = rk[:, -1] = False

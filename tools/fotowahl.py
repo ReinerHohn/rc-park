@@ -140,12 +140,65 @@ def ausschnitt(k, zone, bild):
     return bild[y0:y1, x0:x1], x0, y0
 
 
+ENTZERRT_GPU = os.environ.get("RCPARK_FOTOWAHL_GPU", "an")                     # 07.12.2026 (gpu-hebel-1207): Projektion des Zonenrasters auf der GPU; aus = CPU
+ENTZERRT_GPU_MIN_PX = int(os.environ.get("RCPARK_FOTOWAHL_GPU_MIN_PX", "200000"))   # kleinere Raster bleiben auf der CPU (Startkosten; Messung test_fotowahl_gpu)
+_GPU = []
+
+
+def _gpu_an():
+    """torch-CUDA fuer entzerrt verfuegbar und Schalter an (Ergebnis einmal je Prozess gemerkt)."""
+    if ENTZERRT_GPU == "aus": return False
+    if not _GPU:
+        try:
+            import torch; _GPU.append(torch.cuda.is_available())
+        except ImportError: _GPU.append(False)
+    return _GPU[0]
+
+
+def _entzerrt_gpu(k, zone, bild, px, w, uu, zz):
+    """07.12.2026 (Zweig gpu-hebel-1207; Profil endmodell_tor auf Stand 20261207_103053: fotowahl.schaerfe 320 s von 914 s, davon zone_punkte 74 s + Kam.proj
+    73 s auf Zonenrastern bis ~10^7 Punkte, float64): Zonenpunkte, Projektion, ok-Maske, Ausschnittgrenzen, Median-Tiefe und Remap-Koordinaten auf der GPU,
+    DIESELBEN float64-Operationen in derselben Reihenfolge wie zone_punkte/Kam.proj (elementweise IEEE-exakt; (N,3)@(3,3) wie numpy, belegt) -> BITGLEICH
+    zum CPU-Weg (Beleg tools/test_fotowahl_gpu.py, echte Zonen). cv2.resize/remap bleiben auf der CPU (gleicher Aufruf). -> (R float32, ok bool) numpy."""
+    import cv2, torch
+    dv = torch.device("cuda"); d64 = torch.float64
+    T = lambda a: torch.as_tensor(np.asarray(a, np.float64), device=dv)
+    U = T(uu)[None, :].expand(len(zz), len(uu)); Z = T(zz)[:, None].expand(len(zz), len(uu))
+    O, eu, ez, en = T(zone["O"]), T(zone["eu"]), T(zone["ez"]), T(zone["en"])
+    X = O + U[..., None] * eu + Z[..., None] * ez + torch.full_like(U, float(w))[..., None] * en
+    Xc = (X.reshape(-1, 3) @ T(k.R).T).reshape(X.shape) + T(k.t); del X
+    z = Xc[..., 2]; zs = torch.where(torch.abs(z) < 1e-6, torch.full_like(z, 1e-6), z)
+    xn = Xc[..., 0] / zs; yn = Xc[..., 1] / zs; del Xc, zs
+    g = 1.0 + k.k1 * (xn * xn + yn * yn)
+    x = k.f * xn * g + k.cx; y = k.f * yn * g + k.cy; del xn, yn, g
+    ok = (z > 0.3) & (x >= 0) & (x <= k.W - 1) & (y >= 0) & (y <= k.H - 1)
+    ok_np = ok.cpu().numpy()
+    if not ok_np.any(): return np.zeros(ok_np.shape, np.float32), ok_np
+    xo, yo = x[ok], y[ok]
+    x0, y0 = int(max(0, np.floor(float(xo.min())) - 2)), int(max(0, np.floor(float(yo.min())) - 2))
+    x1, y1 = int(min(bild.shape[1], np.ceil(float(xo.max())) + 3)), int(min(bild.shape[0], np.ceil(float(yo.max())) + 3))
+    zv = torch.sort(z[ok]).values; n = zv.numel()
+    med = float(zv[n // 2]) if n % 2 else float((zv[n // 2 - 1] + zv[n // 2]) / 2)   # wie np.median (Mittel der zwei mittleren)
+    del zv, xo, yo
+    c = bild[y0:y1, x0:x1].astype(np.float32); xs, ys = x - x0, y - y0
+    s = med / k.f / px
+    if s < 0.8 and min(c.shape) * s >= 4:
+        c = cv2.resize(c, (max(1, int(round(c.shape[1] * s))), max(1, int(round(c.shape[0] * s)))), interpolation=cv2.INTER_AREA)
+        xs, ys = (xs + 0.5) * s - 0.5, (ys + 0.5) * s - 0.5
+    R = cv2.remap(c, xs.to(torch.float32).cpu().numpy(), ys.to(torch.float32).cpu().numpy(), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return R.astype(np.float32), ok_np
+
+
 def entzerrt(k, zone, bild, px, w=None):
     """Zone auf der Ebene w (Standard w_ref) als entzerrtes Bild im Raster px [m] (Zeile 0 = z1 oben, Spalte 0 = u0), CPU/cv2 (fuer kleine Ausschnitte;
     foto_suche rechnet dasselbe auf der GPU). Feinere Fotos werden vorher flaechentreu (INTER_AREA) auf ~px verkleinert (kein Aliasing). -> (R float32, ok bool)."""
     import cv2
     w = zone["w_ref"] if w is None else w
-    uu = np.arange(zone["u0"], zone["u1"] + 1e-9, px); zz = np.arange(zone["z1"], zone["z0"] - 1e-9, -px); U, Z = np.meshgrid(uu, zz)
+    uu = np.arange(zone["u0"], zone["u1"] + 1e-9, px); zz = np.arange(zone["z1"], zone["z0"] - 1e-9, -px)
+    if len(uu) * len(zz) >= ENTZERRT_GPU_MIN_PX and _gpu_an():
+        try: return _entzerrt_gpu(k, zone, bild, px, w, uu, zz)
+        except Exception as ex: print(f"  WARNUNG fotowahl.entzerrt GPU ({type(ex).__name__}: {str(ex)[:80]}) - CPU-Weg", flush=True)
+    U, Z = np.meshgrid(uu, zz)
     x, y, zc = k.proj(zone_punkte(zone, U, Z, np.full_like(U, w)))
     ok = (zc > 0.3) & (x >= 0) & (x <= k.W - 1) & (y >= 0) & (y <= k.H - 1)
     if not ok.any(): return np.zeros(U.shape, np.float32), ok

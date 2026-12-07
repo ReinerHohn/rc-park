@@ -295,3 +295,41 @@ def grenzen_kern(kx, ys, xs, ny, nx, t, m_px, schritt, knick_rel, e):
         return torch.argmax(andere.to(torch.uint8), dim=1).cpu().numpy(), andere.any(1).cpu().numpy()
     ji, hi = naechste(torch.flip(S[:, :c + 1], [1])); ja, ha = naechste(S[:, c:])
     return ji, hi, ja, ha
+
+
+def rand_masken_kern(dev, teil_fin, teil_vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen, knick):
+    """07.12.2026 (Zweig gpu-hebel-1207, Profil endmodell_tor auf Stand 20261207_103053: kante_signiert._rand_punkte_karte 115 s von 914 s, 496 Aufrufe,
+    Ausschnitte bis ~10^7 px bei Wandzonen ueber die ganze Fassadenbreite): die 4-Nachbar-Schleife von _rand_punkte_karte (rand, rin, rk, VY, VX) auf der GPU.
+    Nur elementweise float64-Rechnung (+, -, *, Vergleich, where) in DERSELBEN Reihenfolge wie numpy = IEEE-exakt -> BITGLEICH (Beleg tools/test_rand_gpu.py).
+    Gauss/Sobel/nonzero danach bleiben in kante_signiert (CPU). -> (rand, rin, rk bool, VY, VX float32) numpy, rin noch NICHT um rand bereinigt."""
+    import torch
+    inf = float("inf")
+    fin = torch.as_tensor(np.ascontiguousarray(teil_fin), device=dev).bool(); vis = torch.as_tensor(np.ascontiguousarray(teil_vis), device=dev).bool()
+    md = torch.as_tensor(np.ascontiguousarray(modell_d), device=dev).double(); td = torch.as_tensor(np.ascontiguousarray(teil_d), device=dev).double()
+    md = torch.where(torch.isfinite(md), md, torch.full_like(md, inf)); td = torch.where(torch.isfinite(td), td, torch.full_like(td, inf))
+    H, W = fin.shape
+    rand = torch.zeros((H, W), dtype=torch.bool, device=dev); rin = torch.zeros_like(rand); rk = torch.zeros_like(rand)
+    VY = torch.zeros((H, W), dtype=torch.float32, device=dev); VX = torch.zeros_like(VY)
+    tdp = torch.nn.functional.pad(td[None, None], (1, 1, 1, 1), value=inf)[0, 0]
+    mdp = torch.nn.functional.pad(md[None, None], (2, 2, 2, 2), value=inf)[0, 0] if knick else None
+    null = torch.zeros((), dtype=torch.float64, device=dev)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        ys0, ys1 = max(0, -dy), H - max(0, dy); xs0, xs1 = max(0, -dx), W - max(0, dx)
+        p = (slice(ys0, ys1), slice(xs0, xs1)); q = (slice(ys0 + dy, ys1 + dy), slice(xs0 + dx, xs1 + dx))
+        dp = td[p]; dq = md[q]
+        do = tdp[1 - dy + ys0: 1 - dy + ys1, 1 - dx + xs0: 1 - dx + xs1]
+        fp = torch.isfinite(dp)
+        bezug = dp + torch.clamp_min(torch.where(torch.isfinite(do) & fp, dp - do, null), 0.0)
+        tol = torch.clamp_min(tiefe_rel * torch.where(fp, dp, null), tiefe_abs)
+        fq = torch.isfinite(dq)
+        hinten = ~fq | (dq > bezug + tol)
+        rand[p] |= vis[p] & ~fin[q] & hinten
+        if knick:
+            q2 = mdp[2 + 2 * dy + ys0: 2 + 2 * dy + ys1, 2 + 2 * dx + xs0: 2 + 2 * dx + xs1]
+            steig_q = torch.where(torch.isfinite(q2) & fq, torch.abs(q2 - dq), null)
+            rk[p] |= vis[p] & ~vis[q] & fq & ~hinten & (dq >= dp - tol - steig_q)
+        if innen:
+            st = vis[p] & fin[q] & fq & hinten; rin[p] |= st
+            if dy: VY[p] += st.float() * dy
+            if dx: VX[p] += st.float() * dx
+    return rand.cpu().numpy(), rin.cpu().numpy(), rk.cpu().numpy(), VY.cpu().numpy(), VX.cpu().numpy()
