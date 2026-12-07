@@ -220,14 +220,15 @@ def stufen_ableiten(stand, tools, hand=()):
     -> dict(kurz=[Muster fuer planen], laufen=[...], plan=P, ergaenzt={stufe: grund} (nicht in 'hand'), nicht_geprueft=[Text], unbekannt=[...], sekunden).
     Nicht teilbare geaenderte/lesende Stufen (Gruppe fassaden) -> 'nicht_geprueft' (die Kurzkette kann sie NICHT pruefen, erst der volle Lauf)."""
     t0 = time.time(); hand = [s for s in hand if s]
-    P0 = BS.planen(stand, "kurzkette", tools, kurz=list(hand))
+    C = {}                                                                       # Code-Stand je Werkzeugsatz nur einmal (zwei planen-Aufrufe, Ziel < 10 s)
+    P0 = BS.planen(stand, "kurzkette", tools, kurz=list(hand), cache=C)
     geaendert = {d.lstrip("+-") for dif in (P0.get("veraltet_teile") or {}).values() for d in dif}
     ja, nein = zweig_stufen(stand, tools, tools, geaendert)
     S = json.load(open(os.path.join(stand, "stand.json"))); karte = BS.stufen_karte(open(os.path.join(tools, "gesamtkette.py")).read())
     werk = lambda n: [w for w in (BS.karte_eintrag(karte, n) or {}).get("werkzeuge") or (S["stufen"].get(n) or {}).get("werkzeuge") or [] if w in geaendert]
     ergaenzt = {n: f"Werkzeug {', '.join(werk(n))} gegen den Stand geaendert" for n in ja if not BS.passt(n, hand)}
     kurz = list(hand) + sorted(ergaenzt)
-    P = BS.planen(stand, "kurzkette", tools, kurz=kurz, lesend=True)
+    P = BS.planen(stand, "kurzkette", tools, kurz=kurz, lesend=True, cache=C)
     for n, g in sorted((P.get("gelesen") or {}).items()):
         if not BS.passt(n, hand): ergaenzt[n] = g
     ng = [f"Stufe {n} (Gruppe {g}): Werkzeug {', '.join(werk(n))} geaendert - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in nein]

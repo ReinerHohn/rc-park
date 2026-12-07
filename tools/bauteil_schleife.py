@@ -377,13 +377,24 @@ def neuester_stand(ziel, wurzel=WURZEL):
     return os.path.dirname(s[-1])
 
 
+def _stand_groesse(stand_dir, cache=None):
+    k = ("groesse", stand_dir)
+    if cache is None or k not in cache:
+        g = sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten"))
+        if cache is None: return g
+        cache[k] = g
+    return cache[k]
+
+
 # ------------------------------------------------------------------ Plan + Guard
-def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False):
+def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False, cache=None):
     """Plan des Teilbaus: laufen (Familie + nachgezogene veraltete Stufen), ab-Gruppe, rc der eingefrorenen Stufen, Zonen, Dauer-Schaetzung. Verweigert bei Guard.
     kurz = Liste von Stufenmustern (30.11.2026 KURZKETTE, tools/kurzkette.py): NUR diese Stufen + Bau; veraltete eingefrorene Stufen werden NICHT nachgezogen und
     nicht verweigert, sondern in 'veraltet' gemeldet (die Kurzkette prueft den Generator, der volle Lauf die Messstufen); 'veraltet_teile' {stufe: geaenderte Dateien}.
     lesend=True (07.12.2026 TOR124, nur Kurzkette): spaetere Stufen, die eine Ausgabe einer laufenden Stufe LESEN, laufen transitiv mit ('gelesen' {stufe: grund});
-    nicht teilbare Leser der Guard-Gruppen stehen in 'nicht_geprueft'."""
+    nicht teilbare Leser der Guard-Gruppen stehen in 'nicht_geprueft'.
+    cache = dict, den der Aufrufer fuer MEHRERE planen()-Aufrufe auf demselben unveraenderten Code/Stand mitgibt (kurzkette.stufen_ableiten: Code-Stand je
+    Werkzeugsatz + Standgroesse nur einmal rechnen); None = alles frisch."""
     if kurz is None and bauteil not in FAMILIEN: raise Verweigert(f"Bauteil '{bauteil}' unbekannt - bekannt: {', '.join(sorted(FAMILIEN))}")
     S = json.load(open(os.path.join(stand_dir, "stand.json"))); ziel = S["ziel"]
     F = dict(stufen=list(kurz) + (FOLGE_STUFEN if kurz else []), zonen=[]) if kurz is not None else dict(FAMILIEN[bauteil], stufen=FAMILIEN[bauteil]["stufen"] + FOLGE_STUFEN)
@@ -404,7 +415,11 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False):
         if passt(n, F["stufen"]): laufen.add(n); continue
         if e.get("gruppe") not in GUARD_GRUPPEN or not e.get("werkzeuge") or n.startswith(("bauen", "abnahme_nach")) or n in IMMER or n.startswith(IMMER_PRAEFIX): continue   # Bauten laufen ohnehin neu
         k = karte_eintrag(karte, n); w = (k or {}).get("werkzeuge") or e["werkzeuge"]
-        jetzt, jt = stand_und_teile(*w, wurzel=code_tools)       # nur der Code, den die Stufe als Programm erreicht (code_stand.py Kopf ERREICHBARKEIT)
+        ck = ("teile", code_tools, tuple(w))
+        if cache is not None and ck in cache: jetzt, jt = cache[ck]
+        else:
+            jetzt, jt = stand_und_teile(*w, wurzel=code_tools)       # nur der Code, den die Stufe als Programm erreicht (code_stand.py Kopf ERREICHBARKEIT)
+            if cache is not None: cache[ck] = (jetzt, jt)
         if e.get("code_stand") and jetzt == e["code_stand"]: continue
         dif = teile_unterschied(e["code_stand_teile"], jt) if e.get("code_stand_teile") else []
         grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)}" + (f"; geaendert: {', '.join(dif[:8])}" if dif else
@@ -437,7 +452,7 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False):
     n_bau = 1 + any((karte_eintrag(karte, n) or {}).get("gruppe") == "fenster" for n in laufen) + ((S["stufen"].get("bauplan_hoehen") or {}).get("rc") == 0) + any(passt(n, F["stufen"]) for n in _NACHBAU)
     dauer = dict(stufen_s=sum(sek(n) for n in laufen), bau_s=bau * n_bau, neben_details_s=round(nd_alle * anteil_nd) if zn else 0,
                  bestand_tor_s=round(bt_alle * n_bz / max(1, len(set(bz_) | set(b["name"] for b in nd_)))) if n_bz else 0,
-                 kopie_s=round(sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten")) / 2 ** 20 / 150))
+                 kopie_s=round(_stand_groesse(stand_dir, cache) / 2 ** 20 / 150))
     dauer["summe_min"] = round(sum(dauer.values()) / 60, 1)
     return dict(ziel=ziel, quelle=S.get("quelle"), bauteil=bauteil, stand=os.path.abspath(stand_dir), lauf_start=S["lauf_start"], ab=ab,
                 laufen=sorted(laufen), muster=F["stufen"], nachgezogen=nachgezogen, veraltet=veraltet, zonen=F["zonen"], zonen_gefunden=zn,
