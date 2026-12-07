@@ -65,3 +65,23 @@ def belegen(name="", max_warten=7200):
         if time.time() - t0 > max_warten:
             print(f"[gpu_slot] {name}: nach {max_warten} s ohne Platz - laufe trotzdem", flush=True); return
         time.sleep(3)
+
+
+def versuchen(name="", frei_min=None):
+    """07.12.2026 WEICHE (Hausregel "GPU frei -> GPU, sonst sofort CPU" statt warten): wie belegen(), aber OHNE Warten. -> True = Platz gehalten (bis
+    Prozessende, wie belegen) bzw. Prozess haelt schon einen; False = alle Plaetze belegt oder < frei_min MiB VRAM frei (Vorgabe RCPARK_GPU_FREI_MIB 1500,
+    anders als belegen() auch beim ersten Platz geprueft: fremde Jobs ohne Platz belegen ebenfalls VRAM) -> Aufrufer nimmt den CPU-Weg.
+    RCPARK_GPU_SLOT gesetzt (Platz schon gehalten / Schlange aus) -> True. Test: tools/test_gpu_weiche.py."""
+    if os.environ.get("RCPARK_GPU_SLOT"): return True
+    os.makedirs(DIR, exist_ok=True)
+    plaetze = int(os.environ.get("RCPARK_GPU_SLOTS", "2"))
+    frei_min = float(os.environ.get("RCPARK_GPU_FREI_MIB", "1500")) if frei_min is None else float(frei_min)
+    with open(os.path.join(DIR, "mutex.lock"), "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)                                       # Mutex nur fuer die Zaehlung (Millisekunden), nicht fuer den Platz
+        belegt = _lebende()
+        if len(belegt) >= plaetze or _frei_mib() < frei_min: return False
+        p = os.path.join(DIR, f"{os.getpid()}.slot")
+        json.dump({"name": name, "start": time.strftime("%H:%M:%S"), "weiche": True}, open(p, "w"))
+        os.environ["RCPARK_GPU_SLOT"] = str(os.getpid())
+        atexit.register(lambda: os.path.exists(p) and os.remove(p))
+        return True

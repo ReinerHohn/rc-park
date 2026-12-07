@@ -4,6 +4,7 @@ Synthetische Tiefenkarten (Wand, steile Laibung, Kasten davor, Ziffer 1 cm vor d
 innen/knick; verglichen werden ys, xs, ny, nx, ist_innen (np.array_equal). Zusaetzlich Laufzeit CPU/GPU auf einer 2000 x 3000-Karte (nur Anzeige).
 Ohne CUDA: uebersprungen (rc 0). Aufruf: tools/py tools/test_rand_gpu.py   rc 0 = gleich, 1 = Abweichung."""
 import os, sys, time
+os.environ["RCPARK_GPU_WEICHE"] = "gpu"   # Gleichheitstest: GPU-Weg erzwingen (Weiche getrennt in test_gpu_weiche.py)
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
 import numpy as np
 import kante_gpu as KG

@@ -11,7 +11,9 @@ weiter lage_gegenprobe gegen die Wolke). Ohne Wand-Beleg: kein Versatz + Grund.
   2. Versatz gemessen ~ -0,45 m; mit verschobenem Kasten enthaelt der Ausschnitt die Wandflaeche.
   3. NULLKONTROLLE: gleiches Modell -> Versatz 0, Kasten unveraendert.
   4. Kein Wand-Beleg (keine Frontflaeche neben der Zone) -> kein Versatz, Grund genannt (nie still).
-  5. bestand_tor._main nutzt kaesten_an_wand vor dem Ausschneiden und schreibt 'kasten_w_versatz' in den Bericht."""
+  5. bestand_tor._main nutzt kaesten_an_wand vor dem Ausschneiden und schreibt 'kasten_w_versatz' in den Bericht.
+  6. LAUFZEIT 07.12.2026 (wand_basis je Modell und Rahmen statt je Zone): mehrere Zonen in zwei Rahmen -> Ergebnis BITGLEICH zum alten Weg (wand_lage je Zone
+     ohne Zwischenspeicher), Reihenfolge der Info wie die Zonen. Echte Daten Stand 20261207_103053 (13 Zonen, 4 Rahmen): 30,5 -> 13,8 s, JSON byte-gleich."""
 import os, sys, json, inspect
 import numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
@@ -83,6 +85,25 @@ try:
         Z5, V5 = BT.kaesten_an_wand(stl_n, None, obj, Z)
         pruef(abs(((V5.get("oeffnung_bogen_f00") or {}).get("versatz") or 0) + 0.45) < 0.05 and (V5.get("oeffnung_bogen_f00") or {}).get("grund"),
               f"ohne Bestand-STL: Rahmenebene = Bestandswand (Versatz {(V5.get('oeffnung_bogen_f00') or {}).get('versatz')}, Grund genannt)")
+
+        print("6. Zwischenspeicher je Rahmen = alter Weg (bitgleich)")
+        import neben_details as ND
+        geo_b = dict(geo, o=[0.3, -0.2], d=[0.0, -1.0], n=[1.0, 0.0], u0=-1.2, u1=1.6)
+        Z6 = {"a": dict(geo=dict(geo), fotos=[]), "r": dict(geo=dict(art="rund"), fotos=[]), "b": dict(geo=dict(geo_b), fotos=[]),
+              "c": dict(geo=dict(geo, u0=-2.5, u1=2.0, z0=1.0), fotos=[])}
+        n_basis = []; wb0 = getattr(BT, "wand_basis", None)
+        if wb0: BT.wand_basis = lambda *a_, **k_: (n_basis.append(1), wb0(*a_, **k_))[1]
+        try: Z6o, V6 = BT.kaesten_an_wand(stl_n, stl_b, obj, Z6)
+        finally:
+            if wb0: BT.wand_basis = wb0
+        pruef(len(n_basis) == 4, f"wand_basis einmal je (Modell, Rahmen): {len(n_basis)} Aufrufe (soll 4 = 2 Modelle x 2 Rahmen fuer 3 Zonen)")
+        Tn_, Tb_ = ND.stl_laden(stl_n, 1.0), ND.stl_laden(stl_b, 1.0); gleich = True
+        for z_ in ("a", "b", "c"):
+            wn_, _ = BT.wand_lage(Tn_, Z6[z_]["geo"]); wb_, _ = BT.wand_lage(Tb_, Z6[z_]["geo"])
+            gleich &= (V6[z_].get("wand_neu") == (None if wn_ is None else round(wn_, 3))) and (V6[z_].get("wand_bestand") == (None if wb_ is None else round(wb_, 3)))
+            if wn_ is not None and wb_ is not None and abs(wn_ - wb_) <= 1.0: gleich &= Z6o[z_]["geo"]["w0"] == float(Z6[z_]["geo"]["w0"]) + (wn_ - wb_)
+        pruef(gleich, "kaesten_an_wand (Basis je Rahmen) == wand_lage je Zone ohne Zwischenspeicher (Werte exakt)")
+        pruef(list(V6) == ["a", "b", "c"] and list(Z6o) == list(Z6), f"Reihenfolge wie Eingabe ({list(V6)}, {list(Z6o)})")
 
     print("5. _main nutzt die Verschiebung")
     src = inspect.getsource(BT._main)

@@ -4,6 +4,7 @@ gleich. Synthetische Kameras (k1 0 und -0,08, frontal/schraeg/nah = Verkleinerun
 Bild = Rauschen + Kanten. Zusaetzlich Laufzeit CPU/GPU auf einem grossen Zonenraster (nur Anzeige).
 Ohne CUDA: uebersprungen (rc 0). Aufruf: tools/py tools/test_fotowahl_gpu.py   rc 0 = gleich, 1 = Abweichung."""
 import os, sys, time
+os.environ["RCPARK_GPU_WEICHE"] = "gpu"   # Gleichheitstest: GPU-Weg erzwingen (Weiche getrennt in test_gpu_weiche.py)
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_)
 import numpy as np, cv2
 import fotowahl as FW

@@ -422,8 +422,47 @@ def foto_skalieren(im, K):
             if k.get(q) is not None: k[q] = float(k[q]) * s
     return im, K
 
+def _median5_gpu(x):
+    """cv2.medianBlur(x, 5) fuer float32 auf der GPU: Median der 25 Werte (Auswahl, keine Arithmetik) mit Rand REPLICATE wie OpenCV -> BITGLEICH (ohne NaN).
+    Zeilenbloecke (25 Werte je Pixel, ~200 MB je Block)."""
+    import torch, torch.nn.functional as Fn
+    H, W = x.shape; xp = Fn.pad(x[None, None], (2, 2, 2, 2), mode="replicate")[0, 0]; out = torch.empty_like(x)
+    blk = max(1, int(2e6 // max(W, 1)))
+    for y0 in range(0, H, blk):
+        y1 = min(H, y0 + blk)
+        out[y0:y1] = xp[y0:y1 + 4].unfold(0, 5, 1).unfold(1, 5, 1).reshape(y1 - y0, W, 25).median(-1).values
+    return out
+
+
+def _tiefe_vorbereiten_gpu(depth, dev):
+    """07.12.2026 (Profil foto_diff im teil_fotoform-Schnellweg, Stand 20261207_103053: _tiefe_vorbereiten 0,5 s je Foto = CPU-Morphologie 9 x 9, Erosion,
+    medianBlur 5 auf ~12 MP): dieselbe Rechnung auf der GPU. Nur Auswahloperationen (max/min-Pooling, Median, Vergleich/where) -> BITGLEICH zum CPU-Weg
+    (gpu-Zweig float32, Beleg tools/test_foto_diff_tiefe_gpu.py an echten Rastertiefen). Raender wie OpenCV: Morphologie ignoriert den Rand
+    (morphologyDefaultBorderValue), medianBlur REPLICATE. dm/dmed ueber _nanmedian (unveraendert)."""
+    import torch, torch.nn.functional as Fn
+    d = torch.as_tensor(np.ascontiguousarray(depth), device=dev)
+    sil_t = torch.isfinite(d)
+    s = sil_t.to(torch.float32)[None, None]
+    sil_f_t = (-Fn.max_pool2d(-Fn.max_pool2d(s, 9, 1, 4), 9, 1, 4))[0, 0].to(torch.uint8); del s       # MORPH_CLOSE 9 x 9 = Dilatation, dann Erosion
+    df = torch.where(sil_t, d, torch.full_like(d, 1e6)); del d
+    df = -Fn.max_pool2d(-df[None, None], 9, 1, 4)[0, 0]                                                # cv2.erode 9 x 9
+    nan = torch.full_like(df, float("nan"))
+    df = torch.where((sil_f_t == 0) | (df >= 1e6), nan, df)
+    dm = float(_nanmedian(df.cpu().numpy()))
+    df = _median5_gpu(torch.where(torch.isnan(df), torch.full_like(df, float(np.float32(dm))), df))
+    dfill = torch.where(sil_f_t == 0, nan, df).cpu().numpy(); del df, nan
+    return sil_t.cpu().numpy(), sil_f_t.cpu().numpy(), dfill, float(_nanmedian(dfill, f64=True))
+
+
 def _tiefe_vorbereiten(depth, gpu):
-    """Silhouette, aufgefuellte Tiefe und Medianabstand dmed aus dem Tiefenbild (frueher inline in main; gleiche Rechnung, bitgleich)."""
+    """Silhouette, aufgefuellte Tiefe und Medianabstand dmed aus dem Tiefenbild (frueher inline in main; gleiche Rechnung, bitgleich).
+    07.12.2026: gpu-Zweig (float32) ueber die Weiche auf der GPU (_tiefe_vorbereiten_gpu, bitgleich); Schalter RCPARK_FD_TIEFE_GPU=gpu|cpu|auto."""
+    if gpu and depth.dtype == np.float32 and _cuda():
+        import kante_gpu as KG
+        dev = KG.geraet_flexibel("foto_diff_tiefe", "RCPARK_FD_TIEFE_GPU")
+        if dev is not None:
+            try: return _tiefe_vorbereiten_gpu(depth, dev)
+            except RuntimeError as ex: print(f"  WARNUNG foto_diff._tiefe_vorbereiten GPU ({str(ex)[:80]}) - CPU-Weg (gleiches Ergebnis)", flush=True)
     sil = np.isfinite(depth)
     sil_f = cv2.morphologyEx(sil.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     dfill = depth.copy(); dfill[~sil] = 1e6; dfill = cv2.erode(dfill, np.ones((9, 9), np.uint8))               # Punktrender hat Loecher: naechster Punkt gewinnt
