@@ -136,8 +136,7 @@ def stufenkante(z_spalten, gewinn, kontrast=None, gewinn_min=0.5, kontrast_min=3
     j0, j1 = best[1]; zz = z[j0:j1 + 1]; return float(np.median(zz[np.isfinite(zz)])), anteil, best[1]
 
 
-EINZEL_MIN_FOTOS = 3          # Formfamilie aus >= 3 Fotos (CLAUDE.md KERNMETHODE, gestalt_quelle.MIN_FOTOS)
-EINZEL_MEHRHEIT = 0.5         # Mehrheit der Fotos, die die Stelle sehen (gestalt_quelle.MEHRHEIT_SEHEND)
+from gestalt_quelle import MIN_FOTOS as EINZEL_MIN_FOTOS, MEHRHEIT_SEHEND as EINZEL_MEHRHEIT   # >= 3 Fotos, Mehrheit der sehenden (registriert in gestalt_quelle)
 EINZEL_TOL_M = 0.3            # Stufe eines Einzelfotos zaehlt, wenn sie <= 0,3 m neben der Wandbild-Kante liegt (Lagestreuung Einzelbild-Projektion, Ausrichtung 2-3 Zellen)
 
 
