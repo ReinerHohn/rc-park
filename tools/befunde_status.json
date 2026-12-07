@@ -1675,14 +1675,15 @@
    "objekt": "schwabentor-1122",
    "text": "KLASSE Kurzkette ruft bestenliste_tor mit objekt.json des Worktrees ohne SfM-Daten -> KEIN URTEIL 'keine Kameras' (Tor stumm in jeder Agenten-Kurzkette)",
    "erstellt": "2026-12-07T19:50+01:00",
-   "status": "offen",
-   "beleg": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_181903/kurzkette_ergebnis.json rot 'BESTENLISTE-TOR KEIN URTEIL (rc 2'",
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-af4adea1296d8a845 Commit 8377ee63e: kurzkette.bestenliste_pruefung nimmt objekt.json + Code aus Teilbau-Kopie R; test_bestenliste_tor Punkt 9 rot 4 -> gruen. Echter Fall kurz_20261207_202847: alt rc 2 (0 K-*.json in sammel_1207), neu rc 5 160/452 Kameras 20 ROT, Nulllauf 0 Meldungen; /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_202847/bestenliste_tor129/",
    "verlauf": [
     {
      "zeit": "2026-12-07T19:50+01:00",
      "status": "offen",
      "notiz": "vom TOR127-Agenten gemeldet"
-    }
+    },
+    "2026-12-07T22:05+01:00 offen->gebaut Zweig worktree-agent-af4adea1296d8a845 Commit 8377ee63e: kurzkette.bestenliste_pruefung nimmt objekt.json + Code aus Teilbau-Kopie R; test_bestenliste_tor Punkt 9 rot 4 -> gruen. Echter Fall kurz_20261207_202847: alt rc 2 (0 K-*.json in sammel_1207), neu rc 5 160/452 Kameras 20 ROT, Nulllauf 0 Meldungen; /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_202847/bestenliste_tor129/"
    ]
   },
   {
