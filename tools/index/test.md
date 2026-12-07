@@ -1,4 +1,4 @@
-# Werkzeuge: test (508)
+# Werkzeuge: test (509)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -43,7 +43,6 @@
 - `tools/test_befund_pruefsatz.py` [-] test_befund_pruefsatz.py - ABNAHME-BEWEIS der einen Rueckprojektion (tools/rueckprojektion.py) an ECHTEN Nutzerbefunden (29.11.2026, Coordinator: "der Nutzer will den Beweis, dass 
 - `tools/test_befundliste.py` [seg] test_befundliste.py - synthetische Pruefung von tools/befundliste.py (22.11.2026, Agenten-Schleife automatisch).
 - `tools/test_bestand_eingang_herkunft.py` [-] Test EINGANGS-TOR mit Herkunft der Bestwerte (28.11.2026, Kette 1127b Exit 6; Verwandt: tools/test_bestand_tor.py Punkt 8; Vorlaeufer: keiner). Befund: Bestwerte f01/f02/f03_wand (
-- `tools/test_bestand_ersetzen.py` [-] Test bestand_ersetzen.py (07.12.2026, TOR97/99/102/106: Bestand hielt Phantomwerte West f03 - fotobelegter Lauf galt als RUECKSCHRITT). < 3 s, nur CPU. 1. bauteil: Bestand-Gesims (
 - `tools/test_bestand_ersetzt_widerlegt.py` [-] test_bestand_ersetzt_widerlegt.py - Bauteil-Waechter: widerlegtes Bestands-'Loch' mit Kopf an seiner Stelle = ERSETZT, nicht 'fehlt' (07.12.2026), < 3 s, nur CPU.
 - `tools/test_bestand_kasten_wand.py` [gen] test_bestand_kasten_wand.py - Befund TOR98 (Kette main1206b gegen main1206a, 06.12.2026): Bestand-Tor oeffnung_bogen_f00 F1 0,332 -> 0,092, Vorlauf a 'kein Urteil'. URSACHE (Messar
 - `tools/test_bestand_lage.py` [-] Test bestand_tor.lage_vergleich / lage_gegenprobe (25.11.2026, Kette 1122zf fenster_tuer_f04: Bestand-Tuer 0,28 m vor der Wolke, neu 0,02 m - die Zonen-F1 belohnte den falsch gelag
@@ -141,6 +140,7 @@
 - `tools/test_fotokanten_tor.py` [seg] test_fotokanten_tor.py - BEWEIS (bekannte Wahrheit) fuer tools/fotokanten_tor.py, synthetisch, CPU (embreex, venv-seg), ~20 s.
 - `tools/test_fotos_sammeln_fremd.py` [seg] Test fotos_sammeln (22.11.2026): Fremdbilder in einem --eigen-Ordner (alter Sammelordner) bekommen ihre echte Quelle und laufen ueber die Vorpruefung.
 - `tools/test_fototor_endstand.py` [seg] test_fototor_endstand.py - Befund TOR77 (04.12.2026): das Foto-Tor (foto_diff je Foto + tools/foto_tor_bezug.py) mass ein ZWISCHEN-STL (gleich nach dem ersten 'bauen', Stufe fototo
+- `tools/test_fotowahl_gpu.py` [seg] test_fotowahl_gpu.py - fotowahl.entzerrt: GPU-Weg (_entzerrt_gpu, 07.12.2026 Zweig gpu-hebel-1207) == CPU-Weg BITGLEICH (R, ok) und damit schaerfe() gleich. Synthetische Kameras (k
 - `tools/test_fotowahl_stufen.py` [seg] test_fotowahl_stufen.py - die Kettenstufen endmodell_tor, vordach_profil, oeffnung_bauart, dach_wandbild waehlen ihre Fotos mit der EINEN Fotowahl (tools/fotowahl.py) (03.12.2026, 
 - `tools/test_freiraum_gpu.py` [-] test_freiraum_gpu.py - BITGLEICHHEIT freiraum_tor Projektion/Minimumkarte GPU gegen die alte CPU-Fassung (Befund LZ1, 01.12.2026: GPU 0 % in Kette 1201b).
 - `tools/test_fremd_anzahl.py` [-] seiten.json 'fremd' als Liste (Martinstor 1121b: SfM-Ziel blieb 1053 statt ~373, weil int(list) still scheiterte).
@@ -330,6 +330,7 @@
 - `tools/test_rahmen_fest.py` [-] test_rahmen_fest.py - MESSRAHMEN HAENGT NICHT AM MESSERGEBNIS: Rahmen-Stempel der K-Dateien und Fotowahl unabhaengig vom gerade gebauten STL (29.11.2026, synthetisch, CPU, < 10 s).
 - `tools/test_rahmen_kameratyp.py` [seg] test_rahmen_kameratyp.py - Messrahmen haengt nicht am Kameratyp (30.11.2026, Befund Kette 1130a/1129a, Tauschtest schlitze_wandbild). Befund: kamera_verfeinern (und kameras_nachtra
 - `tools/test_ram_messlauf.py` [-] test_ram_messlauf.py - Auswertung tools/ram_messlauf.py rechnet PSI-Differenzen richtig und meldet fehlende Felder (kein Raten). Verwandt: tools/ram_messlauf.py, tools/auslastung_m
+- `tools/test_rand_gpu.py` [-] test_rand_gpu.py - kante_signiert.rand_punkte: GPU-Weg (kante_gpu.rand_masken_kern, 07.12.2026 Zweig gpu-hebel-1207) == CPU-Weg BITGLEICH. Synthetische Tiefenkarten (Wand, steile L
 - `tools/test_raster_block.py` [gen] (kein Docstring)
 - `tools/test_realitaet_form.py` [-] test_realitaet_form.py - Beweis zu tools/realitaet_form.py (Spec modelle/archiv/SPEC_FORMNOTE.md). 1. Fallen fallen alle durch (form < 0,5). 2. Bekannte Paare: besseres Teil hat ho
 - `tools/test_regeln_cb.py` [-] test_regeln_cb.py - Gegenbeweis zu Register CB (2026-11-03): der Fehler 'zwei Boegen + Zwischenpfeiler je Flaeche' darf sich nicht wiederholen.
