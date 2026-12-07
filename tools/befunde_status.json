@@ -1358,6 +1358,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET106",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Kurzkette Mischzustand (Klasse TOR103, AF-WEST): oeffnung_bauart nimmt bei 'schon vermessen' die eingefrorene Vorlage *_vor_bauart.json des Standes -> Kurzkette nur mit bauplan_schlitze zeigt Fix nicht (Schlitz weg, Phantom-Luke zurueck); folgestufen_schreibend erkennt diese Lese-Abhaengigkeit nicht. Abhilfe vorerst ab fenster_bauen_liste",
+   "erstellt": "2026-12-07T01:04+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "ABW107",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "West f03 obere Ecken SW/NW (Finder main1206d #4 S 1.5, #11 S 0.88): Ortsteine ueber Gesims z 27 beginnen 0,3-0,5 m weiter innen (Wandbild /media/oem/rcdaten/tmp/afwest/f03_ecken_oben.jpg); ANNAHME Absatz; wandlage_fotokanten kann nur eine Gerade je Wand, Ortsteinsuche nur eine Kante je Wandende",
+   "erstellt": "2026-12-07T01:04+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
