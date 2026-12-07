@@ -61,3 +61,9 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - 5 alte hängende schnelltest.sh-Prozesse im Haupt-Checkout (6-12 h alt) – Herkunft unklar, nicht beendet.
 - /media/oem/rcdaten 43 GB frei; Kurzkette braucht ~21 GB.
 - modelle/INDEX.md, tools/INDEX.md, tools/index/test.md und viele modelle/*-Ausgaben lokal geändert -> nicht committen.
+
+## NACHTRAG 07.12. 19:45
+- Gemergt + gepusht: kurzkette-stufen-ableiten (1ab7dde7b), int-integration-1207e (910bab7ee), bestand-west-phantom (3061de86e).
+- Kurzkette kurz_20261207_162909: rc 0, Vordach-Hoehe 222,3 = 1206d. ABER Nutzer: "Gestern war das Vordach, also der Balkon perfekt" -> Vorbau Nord gegen 1206d schlechter (Phantom-Balken links, Dach rechts ~0,35 m schmaler, Klotz rechts unten [nur verdeckt]). Maschinell: aenderung_foto_tor 1206d->1207c r04/r06 = TOR125/126 (63baa324a). Agent im Worktree arbeitet daran (Ursache, Fix, Finder in Kette).
+- Handy-3D NICHT veroeffentlicht (Rueckschritt gegen 1206d). Gebaut liegt /media/oem/rcdaten/tmp/viewer_1207/schwabentor_wolke.html.
+- Verlaufsbild Vorbau aller Staende: /tmp/claude-29999/s/486672027116/scratchpad/vd/vordach_verlauf.jpg
