@@ -57,3 +57,4 @@ Ausnahmen per Muster ohne Eintrag: `kreis/*` (519 alte Kreis-Runden), `sicherung
 - `worktree-agent-ad12fb0d85001e257` - ruht: Analyse Weg Hand->Kette 26.11., Doku (07.12.2026)
 - `worktree-agent-a4afb39d7787266a6` - ruht: Schwellenregister-Nachtrag umgang_aus_fotos (50 Dateien, alt); bei naechstem tore-pruefen neu erheben (07.12.2026)
 - `merge-probe-1122h` - ruht: alte Merge-Probe (07.12.2026)
+- `worktree-agent-a0573651e96aa634b` - ueberholt: Bestandsschutz Tuer durch NICHT_FLACHE_TUEREN ersetzt (main b927222e0 KET51), Test tests/test_loch_tuer_bestandsschutz.py in main (Abnahme 07.12.) (07.12.2026)
