@@ -195,7 +195,7 @@ def entzerrt(k, zone, bild, px, w=None):
     import cv2
     w = zone["w_ref"] if w is None else w
     uu = np.arange(zone["u0"], zone["u1"] + 1e-9, px); zz = np.arange(zone["z1"], zone["z0"] - 1e-9, -px)
-    if len(uu) * len(zz) >= ENTZERRT_GPU_MIN_PX and _gpu_an():
+    if len(uu) * len(zz) >= ENTZERRT_GPU_MIN_PX and isinstance(k, Kam) and type(k).proj is Kam.proj and _gpu_an():   # nur die Lochkamera dieses Moduls (GPU rechnet Kam.proj nach)
         try: return _entzerrt_gpu(k, zone, bild, px, w, uu, zz)
         except Exception as ex: print(f"  WARNUNG fotowahl.entzerrt GPU ({type(ex).__name__}: {str(ex)[:80]}) - CPU-Weg", flush=True)
     U, Z = np.meshgrid(uu, zz)
