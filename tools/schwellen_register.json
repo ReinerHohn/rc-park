@@ -4119,6 +4119,18 @@
    "wert": 0.02,
    "beleg": "07.12. ABW108 Anbauteile je Hoehenband: Sprung der am Koerper gemessenen Flaeche (Stab-Sonde, Halbierung 1 cm) zwischen Baendern, ab dem die Reliefplatte geteilt wird; 2 x Sondenschritt, weit unter dem kleinsten Absatz (0,10 m ABSATZ_MIN_STUFE); lotrechter Koerper misst 0",
    "wirkung": "Entscheidung Platte teilen ja/nein (Lage aus dem Koerper, keine Gestalt)"
+  },
+  "tools/turm_vektor.py:ABSATZ_SIGNIFIKANZ": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "07.12. ABW109 Absatz je Wand: Stufe je Quelle (Silhouette, Kanten-Sweep) >= 2 sigma (95 %) des Standardfehlers der Mediandifferenz und Einigkeit |r_Silhouette - r_Sweep| <= 2 sigma der Differenz; Synthetik tools/test_absatz_je_wand.py (Stufe 0,25-0,30 m erkannt, nur-Silhouette/Anzug/ohne Gesims nicht gestuft); Schwabentor 07.12.: f03 Silhouette -0,127+-0,013, Sweep -0,08+-0,064 -> strittig",
+   "wirkung": "Entscheidung Stufe je Wand ja/nein (Lage aus Fotokanten)"
+  },
+  "tools/turm_vektor.py:ABSATZ_SWEEP_MIN_BAENDER": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "07.12. ABW109 Absatz je Wand: Median der Sweep-Hoehenband-Modi je Seite der Bruchstelle braucht >= 3 Werte; Fenster waechst auf 3 Bandhoehen (Schwabentor-Baender 0,37-0,95 m)",
+   "wirkung": "Mindestbeleg"
   }
  },
  "weitere": [
