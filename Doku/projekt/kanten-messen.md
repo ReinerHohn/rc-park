@@ -17,7 +17,6 @@ Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-
 ## Versucht
 **Kanten-Drahtgitter & Linien-Features**
 - 9.11. · Stabilitätskarten `kanten_stabil` (261 Läufe/Foto) → ✓ Methode [ebd.]
-- 9.11. · Triangulation mit gelockerten Schwellen → ✗ verworfen · 422 km Segmente = reines Rauschen [NICHTS_GEBRACHT 9.11.]
 - 9.11. · Streuer-/Kontrastfilter → ✗ verworfen · warfen echte Dachkanten weg; Filter an zweiter Referenz prüfen [archiv/LOGBUCH_2026-11-09 Runde 3]
 - 9.11. · LIMAP mit Wolkentiefe → ✗ verworfen · 91 Linien, meist nicht auf Fotokanten [NICHTS_GEBRACHT 9.11.]
 - 25.11. · LIMAP je Zone ohne Wolke (DeepLSD, nur SfM-Posen, Holdout) → ✗ fuer Gesims · Linien am Holdout echt (227/307, Nullkontrollen ok), aber Gesims K_L 0 m gegen Sweep 7,5 m; waagerechte Kanten fehlen [kanten-messen/limap_messplan.md]

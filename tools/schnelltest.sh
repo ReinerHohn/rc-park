@@ -206,7 +206,7 @@ PYTEILEN
   while read -r i a g d k gr; do ART[i]=$a; GPUJ[i]=$g; DEP[i]=$d; KEY[i]=$k; GR[i]=$gr; n=$((i + 1)); done < "$D/liste"
   local cache=${XDG_CACHE_HOME:-$HOME/.cache}/rcpark/schnelltest_dauer.txt; [ -f "$cache" ] && while read -r k a; do DL[$k]=$a; done < "$cache"
   local ns=0 ng=0 nf=0; for ((i = 0; i < n; i++)); do [ "${ART[i]}" = job ] || ns=$((ns + 1)); [ "${GPUJ[i]}" = 1 ] && ng=$((ng + 1)); [ "${GPUJ[i]}" = 2 ] && nf=$((nf + 1)); done
-  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU in eigener GPU-Warteschlange (bis $_ST_GN gleichzeitig, VRAM-Tor) neben den CPU-Arbeitern, $nf flexibel (GPU wenn frei, sonst CPU), $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
+  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU in eigener GPU-Warteschlange (bis ${SCHNELLTEST_GPU_N:-2} gleichzeitig, VRAM-Tor) neben den CPU-Arbeitern, $nf flexibel (GPU wenn frei, sonst CPU), $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
   if [ -n "${SCHNELLTEST_PLAN:-}" ]; then while read -r i a g d k gr; do echo "  PLAN $i $a gpu=$g nach=$d ${DL[$k]:-?}s $gr :: $(head -c 90 "$D/$(printf %04d "$i").sh" | tr '\n' ' ')"; done < "$D/liste"; rm -rf "$D"; return 0; fi
   # 07.12.2026 (voller Schnelltest: GPU-Reihe 96 Tests = laengster Strang, GPU dabei meist 0 %): bis SCHNELLTEST_GPU_N GPU-Pruefungen
   # gleichzeitig; ab der zweiten nur, wenn laut nvidia-smi >= SCHNELLTEST_VRAM_FREI_MB frei sind (Gesamtgrenze 7000 MiB, CLAUDE.md). Test: tools/test_schnelltest_gpu_flex.py
