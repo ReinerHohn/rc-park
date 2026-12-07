@@ -1,4 +1,4 @@
-# Werkzeuge: test (502)
+# Werkzeuge: test (508)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -6,9 +6,11 @@
 - `tools/test_ablaufplaner.py` [-] test_ablaufplaner.py - Ablaufplaner tools/ablaufplaner.py (Listenplanung, kritischer Restpfad, Betriebsmittel). Synthetisch, CPU, < 1 s: R ROTE PROBEN: pruefen() erkennt gefaelscht
 - `tools/test_abweichung_bilanz.py` [-] test_abweichung_bilanz.py - Konvergenz-Messgroesse, Fleck-Abgleich ueber Laeufe, Paketbildung, erschoepfte Pakete von tools/abweichung_bilanz.py (05.12.2026, Methode "Abweichungsfi
 - `tools/test_abweichung_bogen_umriss.py` [seg] test_abweichung_bogen_umriss.py - BEWEIS fuer die Finder-Arten 'fehlt_bogen' und 'umriss_innen' (06.12.2026, Auftrag AF2, Methoden-Review 05.12. Abschnitt 1 Punkt 4: "Finder blind 
+- `tools/test_abweichung_farbprobe.py` [seg] test_abweichung_farbprobe.py - Rot-Probe fuer abweichungsfinder.farb_probe (MALEREI-PROBE) unter echten Fotobedingungen (07.12.2026, AF-SUEDECKE).
 - `tools/test_abweichung_flaeche.py` [seg] test_abweichung_flaeche.py - BEWEIS (bekannte Wahrheit) fuer die FLAECHENPRUEFUNG des Abweichungsfinders (05.12.2026, Coordinator: Abweichungen OHNE scharfe Fotokante - Vertiefung,
 - `tools/test_abweichung_innen.py` [seg] test_abweichung_innen.py - BEWEIS: der Abweichungsfinder sieht Formfehler an INNENFLAECHEN eines Durchgangs (06.12.2026, Befund BL15 Durchfahrt-Decke Schwabentor: Modell Gewoelbe, 
 - `tools/test_abweichung_kabel.py` [seg] test_abweichung_kabel.py - abweichungsfinder.kabel_maske: Oberleitung im UNTEREN Himmel (Fleck auto12050603#1/#8, 05.12.2026).
+- `tools/test_abweichung_kamerarest.py` [seg] test_abweichung_kamerarest.py - BEWEIS fuer die Klasse 'Kamerarest an kleinen, hohen Teilen wird zuviel_umriss' (07.12.2026, Auftrag AF3-FINDER).
 - `tools/test_abweichung_kantentiefe.py` [seg] test_abweichung_kantentiefe.py - BEWEIS fuer die Finder-Art 'kantentiefe' (06.12.2026, Befund BL15 Durchfahrt-Decke, Grenze aus Zweig finder-innen 0030d4120): GLATTER Formfehler - 
 - `tools/test_abweichung_rauschen.py` [-] test_abweichung_rauschen.py - Rauschband der Nullkontrolle (tools/abweichung_rauschen.py) mit Attrappen-abweichungen.json, ohne Finder/GPU, < 1 s. Prueft: Band = max |Delta| ueber 
 - `tools/test_abweichung_versetzt.py` [-] test_abweichung_versetzt.py - abweichungsfinder.versetzt_zusammen: 'versetzt' nur fuer DIESELBE Kante (Fleck 1204j#2, 05.12.2026).
@@ -41,6 +43,7 @@
 - `tools/test_befund_pruefsatz.py` [-] test_befund_pruefsatz.py - ABNAHME-BEWEIS der einen Rueckprojektion (tools/rueckprojektion.py) an ECHTEN Nutzerbefunden (29.11.2026, Coordinator: "der Nutzer will den Beweis, dass 
 - `tools/test_befundliste.py` [seg] test_befundliste.py - synthetische Pruefung von tools/befundliste.py (22.11.2026, Agenten-Schleife automatisch).
 - `tools/test_bestand_eingang_herkunft.py` [-] Test EINGANGS-TOR mit Herkunft der Bestwerte (28.11.2026, Kette 1127b Exit 6; Verwandt: tools/test_bestand_tor.py Punkt 8; Vorlaeufer: keiner). Befund: Bestwerte f01/f02/f03_wand (
+- `tools/test_bestand_ersetzen.py` [-] Test bestand_ersetzen.py (07.12.2026, TOR97/99/102/106: Bestand hielt Phantomwerte West f03 - fotobelegter Lauf galt als RUECKSCHRITT). < 3 s, nur CPU. 1. bauteil: Bestand-Gesims (
 - `tools/test_bestand_ersetzt_widerlegt.py` [-] test_bestand_ersetzt_widerlegt.py - Bauteil-Waechter: widerlegtes Bestands-'Loch' mit Kopf an seiner Stelle = ERSETZT, nicht 'fehlt' (07.12.2026), < 3 s, nur CPU.
 - `tools/test_bestand_kasten_wand.py` [gen] test_bestand_kasten_wand.py - Befund TOR98 (Kette main1206b gegen main1206a, 06.12.2026): Bestand-Tor oeffnung_bogen_f00 F1 0,332 -> 0,092, Vorlauf a 'kein Urteil'. URSACHE (Messar
 - `tools/test_bestand_lage.py` [-] Test bestand_tor.lage_vergleich / lage_gegenprobe (25.11.2026, Kette 1122zf fenster_tuer_f04: Bestand-Tuer 0,28 m vor der Wolke, neu 0,02 m - die Zonen-F1 belohnte den falsch gelag
@@ -108,6 +111,7 @@
 - `tools/test_farbdatei.py` [-] test_farbdatei.py - gesamtkette.farbdatei: Farbdatei zur Punktdatei, auch fuer die vereinte Wolke (27.11.2026). Vorfall: wf_ = W.replace("punkte_modell_", "punkte_farben_") traf pu
 - `tools/test_farbteile_neigung.py` [gen] test_farbteile_neigung.py - Schnelltest fuer tools/druck_farbteile.py: Plattentiefe folgt der OERTLICHEN Wand (18.11.2026). Synthetisch: Quader 12 x 8 x 10 m, um 2 Grad gegen die M
 - `tools/test_fase_nach_gewaende.py` [gen] test_fase_nach_gewaende.py - FASE BLEIBT OFFEN NACH GEWAENDE-BAND UND BOGENSTEINEN (Befund TOR100, 06.12.2026). Ohne Dateien, < 30 s.
+- `tools/test_fassade_fein_mischrand.py` [seg] test_fassade_fein_mischrand.py - das feine Wandbild (fassade_fein.py) hat KEINE dunklen Nahtlinien aus dem Mischrand ausgerichteter Fotos (06.12.2026, TOR104).
 - `tools/test_feinmass.py` [seg] test_feinmass.py - SYNTHETISCHER BEWEIS fuer f1_fein (modelle/archiv/SPEC_ORNAMENT_FEINMASS.md). Testflaeche mit aufgesetzten Rippen (bekannte Lage, Metrik in m) wird mit der echte
 - `tools/test_feinsuche.py` [seg] test_feinsuche.py - SYNTHETISCHER BEWEIS fuer foto_feinsuche (modelle/archiv/SPEC_FEINSUCHE.md, Beweis 1). Eine Testplatte mit aufgesetzten Rippen (bekannte Lage in Weltmetern) wir
 - `tools/test_fenster_form.py` [seg] test_fenster_form.py - fester synthetischer Test: FENSTERFORM aus Bildkanten + Einzelfotos, Form-Tor, hand_vergleich prueft die Form, Druckmindesttiefe (21.11.2026 spaet).
@@ -190,6 +194,7 @@
 - `tools/test_holz_tiefe.py` [seg] test_holz_tiefe.py [--alt] - synthetischer Test (25.11.2026, Befund Galerie-Kamera-Agent: Pfosten-/Raehmtiefe nur ANNAHME min(Breite, Konsolen-Quantil), nie gemessen). Verwandt: to
 - `tools/test_html_zielgroesse.py` [-] test_html_zielgroesse.py - fester Test (23.11.2026, Kettenlauf 1122p: html-Stufe schrieb 20 MB, Artifact-Grenze 16 MB) fuer modell_3d_html.zielgroesse: (1) Seite ueber der Zielgroe
 - `tools/test_in_oeffnung_summe.py` [-] test_in_oeffnung_summe.py - element_einpassen.in_oeffnung_summe (separables Raster) bitgleich zu wert[in_oeffnung(...)].sum() (05.12.2026, LZ1 oeffnungen_bogen). Zufallsraster (ver
+- `tools/test_job_start_env.py` [-] test_job_start_env.py - 07.12.2026: systemd-run erbt die Umgebung nicht; RCPARK_STUFEN_CACHE=1 kam in keinem vollen Lauf an. Prueft (ohne Dienst zu starten): job_start.sh reicht al
 - `tools/test_json_merge.py` [-] test_json_merge.py - Test fuer den Git-Merge-Treiber tools/json_merge.py (04.12.2026). Anlass: Merge Tuer-Zweig a0ebf276 (04.12.) - Konflikte in tools/befunde_status.json + tools/s
 - `tools/test_kamera_ausgleich.py` [seg] test_kamera_ausgleich.py - BS3d synthetischer Beweis: Kameras absichtlich verschieben (Kamerazentrum 3/5/10 cm, Rotation 0,3/0,5/1 Grad), pruefen ob der Ausgleich (kamera_ausgleich
 - `tools/test_kamera_baender.py` [gen] test_kamera_baender.py - Messluecke obere Wandbaender (ABW106, 06.12.2026, Schwabentor-1122 Ost f02 Gesims z ~27,5 / Nord f03 z >= 27: 0-1 von 37 Einzelorthos).
@@ -442,6 +447,7 @@
 - `tools/test_turm_vektor.py` [gen] Test tools/turm_vektor.py (30.11.2026): Turmkoerper nach dem V3-Rezept aus Foto-Messungen, synthetisch (10 x 12 m Turm, Wand bis 30 m, Zeltdach mit Knick). A Massliste: 4 belastbar
 - `tools/test_uhr_beleg.py` [seg] test_uhr_beleg.py - fester synthetischer Test (23.11.2026, Kettenlauf 1122p: goldener Heiligenschein im Wandgemaelde f01 als Uhr gebaut, dieselbe Uhr zweimal (Aussenrand + Ziffernr
 - `tools/test_uhr_ein_mass.py` [-] test_uhr_ein_mass.py - UHR: EIN MASS treibt den Rand (04.12.2026, Auftrag "Uebernahme foto_suche + Uhr ein Mass"; synthetisch, CPU, < 5 s). WARUM: bauteile.uhren_aus_json (Variante
+- `tools/test_uhr_gestalt_quelle.py` [-] test_uhr_gestalt_quelle.py - UHR-VEKTOR (07.12.2026): das Vektor-Zifferblatt traegt die Foto-Messung seiner Masse als gestalt_quelle (synthetisch, CPU, < 15 s). WARUM: BAUWEISE-Bil
 - `tools/test_uhr_variante.py` [seg] test_uhr_variante.py - fester synthetischer Test (29.11.2026, Nutzerentscheid 17:10 "Baukasten erlaubt mit Rueckprojektion"; Befund Stand 1129 032940 neben_detail_uhr_f00.jpg: Rast
 - `tools/test_umgang_eckquader.py` [seg] test_umgang_eckquader.py - fester synthetischer Test (21.11.2026) fuer (1) tools/umgang_aus_fotos.py: Zone unter der Traufe aus Zeilenkanten (dunkler Ruecksprung ueber heller Wand)
 - `tools/test_umriss_vektor.py` [-] test_umriss_vektor.py - Laufzeit LZ1 05.12.2026: nischen_fenster.umriss ohne Python-Schleife ueber die Segmente (cProfile Lauf auto12050603: bauplan_nischen_fenster 113 s bei GPU 0

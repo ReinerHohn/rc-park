@@ -4099,6 +4099,18 @@
    "wert": "^bauen(_mit_\\w+)?$",
    "beleg": "Definition: Stufennamen von gesamtkette.bauen()/lauf(... bauen_abnehmen.sh <ziel>) - die Stufen, die das STL schreiben (KET107)",
    "wirkung": "Kurzkette ROT 'STL ALTSTAND', wenn das STL aelter als der Start der letzten Baustufe ist; keine Wirkung auf die Gestalt"
+  },
+  "tools/bestand_ersetzen.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "gleich endmodell_tor --min_fotos / bestand_zone_neu (< 3 Fotos = kein Urteil); kein neuer Wert",
+   "wirkung": "Bestandswert einer Zone wird nur ersetzt, wenn >= 3 Fotos des eingefrorenen Fotosatzes messbar sind (sonst rc 4, Bestand unveraendert)"
+  },
+  "tools/bestand_ersetzen.py:FELDER_ERLAUBT": {
+   "klasse": "A",
+   "wert": "u0,u1,z0,z1,ausladung",
+   "beleg": "Definition: die Felder, die bauteil_bestand_waechter.bauteile_lesen je Bauteil aus dem Lauf liest (Lage + Ausladung; hoehe = z1-z0)",
+   "wirkung": "nur diese Felder eines Bestands-Bauteils duerfen aus dem Lauf ersetzt werden; keine Wirkung auf die Gestalt"
   }
  },
  "weitere": [
