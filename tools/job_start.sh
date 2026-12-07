@@ -103,12 +103,22 @@ fi
 # wird unter flock in $RBUCH gebucht; Start erst, wenn Summe der Buchungen laufender Jobs + eigene <= JOB_RAM_LIMIT_MB (Standard 85 % MemTotal). MemoryHigh = max(Buchung, 2G) nur bei gesetztem JOB_RAM_MB
 # (JOB_MEMORY_HIGH setzt es weiter von Hand). Grosse Jobs (Fusion, Mapper, Kette) mit JOB_RAM_MB=11000 starten. JOB_OHNE_RAM_SPERRE=1 = ohne Warten.
 RBUCH=/media/oem/scan/rc-park_daten/.ram_buchung; RAM_MB=${JOB_RAM_MB:-2000}; RAM_LIMIT=${JOB_RAM_LIMIT_MB:-$(awk '/^MemTotal/ {printf "%d", $2 * 0.85 / 1024}' /proc/meminfo)}
+# 07.12.2026 (Haenger 1 h: Messjob buchte 6500 MiB, nutzte 1,3 GB, Kurzkette wartete; Nutzer "nie wieder haengen"):
+# Ein Job, der schon RAM_GEMESSEN_S laeuft, zaehlt mit min(Buchung, gemessene Spitze x 1,5, mind. 1000 MiB) statt der vollen Buchung.
+# Spitze = systemd MemoryPeak (cgroup v2). Nur Senken, nie Erhoehen; MemoryHigh des Jobs bleibt seine Buchung.
+ram_wirksam() {   # name buchung_mb start jetzt -> wirksame MiB
+  local n=$1 mb=$2 t=${3:-0} jetzt=$4 pk w
+  [ "${JOB_RAM_GEMESSEN:-1}" = 1 ] && [ $((jetzt - t)) -ge "${RAM_GEMESSEN_S:-600}" ] || { echo "$mb"; return; }
+  pk=${RAM_PEAK_TEST:-$(systemctl --user show "rcpark-$n" -p MemoryPeak --value 2>/dev/null)}
+  case "$pk" in ''|*[!0-9]*) echo "$mb"; return;; esac
+  w=$(( pk * 3 / 2 / 1048576 )); [ "$w" -lt 1000 ] && w=1000; [ "$w" -lt "$mb" ] && echo "$w" || echo "$mb"
+}
 ram_buchen() {
   exec 8>>"$RBUCH.lock"; flock 8
   local jetzt sum=0 n mb t tmp; jetzt=$(date +%s); tmp=$(mktemp)
   while read -r n mb t; do
     [ -n "$n" ] || continue
-    if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"; [ "$n" != "$NAME" ] && sum=$((sum + mb)); fi
+    if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"; [ "$n" != "$NAME" ] && sum=$((sum + $(ram_wirksam "$n" "$mb" "$t" "$jetzt"))); fi
   done < <(cat "$RBUCH" 2>/dev/null)
   if [ $((sum + RAM_MB)) -gt "$RAM_LIMIT" ]; then RGRUND="RAM-Buchung: gebucht ${sum} MiB + Job ${RAM_MB} MiB > Grenze ${RAM_LIMIT} MiB ($(cut -d' ' -f1,2 "$tmp" | tr '\n' ' '))"; mv "$tmp" "$RBUCH"; flock -u 8; return 1; fi
   grep -v "^$NAME " "$tmp" > "$RBUCH" 2>/dev/null || : > "$RBUCH"; echo "$NAME $RAM_MB $jetzt" >> "$RBUCH"; rm -f "$tmp"; flock -u 8; return 0
