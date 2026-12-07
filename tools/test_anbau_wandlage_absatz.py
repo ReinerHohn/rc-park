@@ -9,7 +9,7 @@ aus tools/turm_vektor.abschnitt_korrekturen):
   bauteile.uhren_aus_json            Wandlage je Uhr (wandversatz_fassade MIT Hoehe der Scheibe) statt je Fassade
 Synthetik: Kasten-Turm, Wand +x bei x 0 bis z 10, darueber 0,60 m zurueck (x -0,60; tiefer als die Plattentiefe 0,40 - die Platte darf nicht an -tiefe kleben). Gegenproben: Wand ohne Abschnitt / Anbauteil unter dem Absatz unveraendert.
 < 20 s, ohne Daten."""
-import os, sys, json, tempfile, numpy as np
+import os, sys, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from manifold3d import Manifold as M
 
@@ -19,7 +19,8 @@ def pruef(ok, text):
     if not ok: F.append(text)
 
 ZA, ZK, R = 10.0, 20.0, 0.60                                             # Absatz, Wandkopf, Ruecksprung
-TMP = tempfile.mkdtemp(prefix="test_anbau_wl_")
+from pfade import temp_ordner
+TMP = temp_ordner("test_anbau_wl_")
 # gestufter Koerper: x -6..0 unten, x -6..-0,4 oben; y -3..3
 koerper = M.cube([6.0, 6.0, ZA + 0.001]).translate([-6.0, -3.0, 0.0]) + M.cube([6.0 - R, 6.0, ZK - ZA]).translate([-6.0, -3.0, ZA])
 O, N = [0.0, 0.0], [1.0, 0.0]
