@@ -1474,10 +1474,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] BAUTEIL fenster f01 (Sued, u -0.18, z 23.92, 0.87 x 1.25 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: zu gross (1.31 m2 > 1.0 m2: Fall des Erkenners)]",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "in_arbeit",
+   "beleg": "Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen",
    "verlauf": [
-    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
+    "2026-12-07T10:27+01:00 geduldet->in_arbeit Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen"
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
@@ -1488,10 +1489,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] oeffnung_bogen_f00 F1 0.332->0.163 (neu in main1207b, nicht in main1206d)",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "geduldet",
-   "beleg": "",
+   "status": "in_arbeit",
+   "beleg": "Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen",
    "verlauf": [
-    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)",
+    "2026-12-07T10:27+01:00 geduldet->in_arbeit Zweig tor119-121-rueckschritte 458a0fbd8: fenster_tiefe_tor Bezug lokale Wand (TOR119), Fasen-Gate max statt min (TOR120); Tests rot->gruen; gepaarte Kurzkette nach main1207c offen"
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
@@ -1509,6 +1511,16 @@
    ],
    "bis": "2026-12-07",
    "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+  },
+  {
+   "id": "TOR122",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Bestand-Waechter nennt bei fehlendem Bauteil 'verworfen in <naechste Stufe>' statt der Stufe, die es verlor (TOR119: schlitze_wandbild genannt, verloren in fenster_tiefe_tor; 2. Fall nach 01.12.)",
+   "erstellt": "2026-12-07T10:27+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
