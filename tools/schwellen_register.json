@@ -4099,6 +4099,12 @@
    "wert": "^bauen(_mit_\\w+)?$",
    "beleg": "Definition: Stufennamen von gesamtkette.bauen()/lauf(... bauen_abnehmen.sh <ziel>) - die Stufen, die das STL schreiben (KET107)",
    "wirkung": "Kurzkette ROT 'STL ALTSTAND', wenn das STL aelter als der Start der letzten Baustufe ist; keine Wirkung auf die Gestalt"
+  },
+  "tools/vorbauten_bauplan.py:EINZEL_TOL_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "gemessen 07.12.2026 (TOR124) Schwabentor f00 Vordach-Anschluss: Stufenhoehe je Einzelbild gegen die Wandbild-Kante, Stand 1207c 21 Fotos |d| Median 0,01 / p90 0,06 / max 0,09 m (ein Ausreisser 0,83), Neurechnung 23 Fotos max 0,10 m; 0,3 = 3 x groesste regulaere Abweichung, falsche Hoehe (z_k 19,6 / 18,5 / 17,5) bestaetigt 0/24 Fotos",
+   "wirkung": "vorbauten_bauplan.anschluss_einzelfotos: Einzelfoto zaehlt als Bestaetigung der Anschluss-Fotokante; Mehrheit >= gestalt_quelle.MEHRHEIT_SEHEND der sehenden und >= MIN_FOTOS, sonst ANNAHME (und bestand_diff rot)"
   }
  },
  "weitere": [
