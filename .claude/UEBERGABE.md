@@ -21,7 +21,7 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 
 ## Läuft gerade
 - FERTIG 13:26 rc 0 (GRUEN, ungesichtet: Bild + Finder-Summe noch nicht angesehen): Sammel-Kurzkette kurz-int1207d · Log /media/oem/scan/rc-park_daten/job_logs/kurz-int1207d.log (Stufenzeilen in /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_125541/kurzkette.log; 13:23 bei bauweise_bilanz/stand_gegenmessung) · Prüfen: `grep -E "JOB_ENDE|KURZKETTE (ROT|WARNUNG|BAUWEISE|ERGEBNIS)|RUECKSCHRITT" <log>` · Folgeschritt: Skill sammel-kurzkette Schritt 4 (Bild zuerst, abw109 nur mit Finder < 45,6). TOR124-Fix ist NICHT drin -> Vordach bleibt dort flach.
-- aenderung_foto_tor mit Fremdverdecker (Hintergrund) · Log /media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c.log · Ausgabe .../1206d_1207c/{aenderung_foto_tor.json,bilder/rNN.jpg}.
+- FERTIG: aenderung_foto_tor mit Fremdverdecker: weiter 71 Regionen schlechter / 70 besser, Vordach weiter #2 (74 schlechter / 32 besser) -> Verdeckung war NICHT der Hauptgrund des Laerms; naechste Vermutung: viele echte Aenderungen 1206d->1207c (Nacht-Merges) + Detailkanten. Gegenlauf 1206c->1206d noetig · Log /media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c.log · Ausgabe .../1206d_1207c/{aenderung_foto_tor.json,bilder/rNN.jpg}.
 
 ## Nächste Schritte
 1. Ergebnis aenderung_foto_tor (Log oben) lesen: Zahl Regionen schlechter, r01..r05 ansehen; ist das Vordach weiter vorn und sind die anderen echt? Fehlalarme -> Ursache je Klasse (Verdeckung, Detailkanten, Kamerarahmen).
