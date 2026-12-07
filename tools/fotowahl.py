@@ -424,13 +424,24 @@ def masken_lader(kameras, objektname, schluessel=lambda n: os.path.splitext(n)[0
     -> bool True = Stoerer im Kamerarahmen, None ohne Maske. Gleiche Quelle wie foto_suche.kameras_objekt."""
     import cv2, pfade as PF
     sm = os.path.join(PF.cache_ordner("stoermaske"), objektname, "roh")
-    def laden(n):
+    cache = {}                                                                     # 07.12.2026 LAUFZEIT (Profil endmodell_tor Stand 20261207_103053: 916 PNG-Entkodierungen
+    def laden(n):                                                                  # = 22 s fuer ~60 Masken, je Zone neu): Maske je Foto einmal, gepackt (1 Bit/Pixel), bitgleich
         p = os.path.join(sm, schluessel(n) + ".png"); k = kameras.get(n)
-        m = cv2.imread(p, cv2.IMREAD_GRAYSCALE) if os.path.exists(p) else None
-        if m is None or k is None: return None
+        if k is None: return None
+        try: st = os.stat(p); key = (n, st.st_mtime_ns, st.st_size)
+        except OSError: return None
+        if MASKEN_CACHE and key in cache:
+            pk, shp = cache[key]; return np.unpackbits(pk, count=shp[0] * shp[1]).reshape(shp).view(bool)
+        m = cv2.imread(p, cv2.IMREAD_GRAYSCALE)
+        if m is None: return None
         if (m.shape[1], m.shape[0]) != (k.W, k.H): m = cv2.resize(m, (k.W, k.H), interpolation=cv2.INTER_NEAREST)
-        return m == 0
+        b = m == 0
+        if MASKEN_CACHE: cache[key] = (np.packbits(b), b.shape)
+        return b
     return laden
+
+
+MASKEN_CACHE = os.environ.get("RCPARK_FOTOWAHL_MASKEN_CACHE", "1") != "0"   # 07.12.2026: masken_lader merkt jede Maske gepackt (bitgleich, Test test_fotowahl_gpu)
 
 
 def vorrat_waehlen(vorrat, kameras, zone, bild_laden=None, maske_laden=None, n=None, quelle="", **kw):
