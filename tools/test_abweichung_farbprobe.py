@@ -63,6 +63,38 @@ def szene(rauschen_px=0.0, stoer=0, versatz=0.0, quote=1.0, kanten=14, seed=1):
     return fl, infos
 
 
+def szene_kt(versatz=0.0, stoer=25, quote_maske=0.35, rauschen_px=1.0, kanten=14, seed=5, mit_kt=True):
+    """WIE DAS GEORGSBILD (07.12., AF3): echte Kanten erscheinen in JEDEM Foto als gerade Fotokante (kt-Karte, Richtungsklasse), in der fehlt_kante-Maske aber
+    nur zu quote_maske (lange Linie abseits der Modellkanten); je Foto 'stoer' andere Ast-/Drahtlinien (in Maske UND kt-Karte, je Foto anders).
+    fl_ traegt E (3D-Richtung je Punkt auf der Wand) wie flecken(); mit_kt=False = alte Infos ohne kt (Rueckfall auf die Maske)."""
+    rng = np.random.default_rng(seed); segs = []
+    for _ in range(kanten):
+        y0, z0 = rng.uniform(-3, 3), rng.uniform(8, 16); a = rng.uniform(0, np.pi); L = rng.uniform(0.8, 2.0)
+        segs.append((np.array([versatz, y0, z0]), np.array([versatz, y0 + L * np.cos(a), z0 + L * np.sin(a)])))
+    infos, fl = {}, []
+    for i, C in enumerate([(30, -18, 6), (32, -8, 3), (31, 2, 12), (29, 10, 4), (28, 18, 9), (33, -2, 20), (30, 6, 1.6), (31, -12, 14), (29, 14, 15)]):
+        k = kam(C, (0, 0, 12)); sh = rng.normal(0, rauschen_px, 2)
+        m = np.zeros((k["H"], k["W"]), np.uint8); kb = np.zeros((k["H"], k["W"]), np.uint8); ang = np.zeros((k["H"], k["W"]), np.float32)
+        def zeichne(p0, p1, in_maske):
+            a = (np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0])) + 90.0) % 180.0
+            cv2.line(kb, tuple(p0), tuple(p1), int(a // 22.5) % 8 + 1, 1)
+            if in_maske: cv2.line(m, tuple(p0), tuple(p1), 1, 1); cv2.line(ang, tuple(p0), tuple(p1), float(a), 1)
+        for a_, b_ in segs:
+            p = np.round(proj(np.vstack([a_, b_]), k) + sh).astype(int); zeichne(p[0], p[1], rng.random() < quote_maske)
+        for _ in range(stoer):
+            p0 = rng.uniform([200, 100], [1080, 860]); a = rng.uniform(0, np.pi); L = rng.uniform(40, 220)
+            zeichne(p0.astype(int), (p0 + L * np.array([np.cos(a), np.sin(a)])).astype(int), True)
+        mb = m.astype(bool); k["erg"] = {"fehlt_kante": np.packbits(mb.ravel())}; k["tol_med_px"] = max(2.0, 2.0 * rauschen_px); nr = f"f{i}"
+        if mit_kt: k["kt"] = dict(bin=kb)
+        infos[nr] = k
+        ys, xs = np.nonzero(mb); th = np.radians(ang[ys, xs] - 90.0)
+        def wand(u_, v_):
+            d = np.c_[(u_ - k["cx"]) / k["f"], (v_ - k["cy"]) / k["f"], np.ones(len(u_))] @ k["R"]; s_ = -k["C"][0] / d[:, 0]; return k["C"] + s_[:, None] * d
+        P = wand(xs + 0.0, ys + 0.0); P2 = wand(xs + 4 * np.cos(th), ys + 4 * np.sin(th)); E = P2 - P; E /= np.maximum(np.linalg.norm(E, axis=1, keepdims=True), 1e-9)
+        fl.append(dict(nr=nr, P=P.astype(np.float32), E=E.astype(np.float32)))
+    return fl, infos
+
+
 def main():
     ja, p = AF.farb_probe(*szene())
     pruef(ja, f"T1 Malerei ohne Stoerung -> Malerei: {p}")
@@ -85,6 +117,21 @@ def main():
     fk = bef("farbkante_flach", (-7.7, 14.1, 14.1), 9.8, 0.0, ["a", "b", "c"], schwere_roh=1.6, farbkante="belegt")
     r = AF.versetzt_zusammen([fk, bef("zuviel_kante", (-7.7, 18.5, 14.0), 2.0, 0.3, ["b", "c", "d"])])
     pruef(sorted(b["art"] for b in r) == ["farbkante_flach", "zuviel_kante"], f"T7 Gegenprobe: 9,8 m Gemaelde paart nicht mit Modellkante 4,4 m daneben: {[b['art'] for b in r]}")
+    # T8 (07.12., AF3, Fleck main1206d#3 Georgsbild hinter Aesten/Fahrdraehten): Malerei, deren Kanten nur zu 35 % in der fehlt_kante-Maske stehen, je Foto
+    # 25 andere Stoerlinien (~93 % der Maskenpixel) -> mit richtungstreuem kt-Beleg Malerei (ALT/ohne kt: unbelegt). Gegenproben T9 Laibung 0,5 m / Vorsprung 0,4 m nie Malerei, T10
+    # nur Stoerlinien nie Malerei, T11 ohne kt-Karte faellt die Probe sichtbar auf die Maske zurueck (beleg 'maske').
+    ja, p = AF.farb_probe(*szene_kt())
+    pruef(ja and p.get("beleg") == "kt", f"T8 Malerei hinter 25 Stoerlinien/Foto, Maske nur 35 % -> Malerei mit kt-Beleg: {ja} {p}")
+    for vs, name in ((-0.5, "T9 Laibung 0,5 m"), (0.4, "T9 Vorsprung 0,4 m")):
+        ja, p = AF.farb_probe(*szene_kt(versatz=vs))
+        pruef(not ja and p["relief"] > p["eben"], f"{name} unter Stoerlinien (kt-Beleg) nie Malerei, Relief > eben: {ja} {p}")
+    ja, p = AF.farb_probe(*szene_kt(kanten=0))
+    pruef(not ja and p["eben"] + p["relief"] <= 0.15 * p["punkte"], f"T10 nur Stoerlinien (kt-Beleg) -> nie Malerei, <= 15 % verortet: {ja} {p}")
+    ja, p = AF.farb_probe(*szene_kt(mit_kt=False))
+    pruef(p.get("beleg") == "maske" and not ja, f"T11 ohne kt-Karte Rueckfall auf die Maske (sichtbar, wie ALT: Malerei unbelegt): {ja} {p}")
+    for seed in (6, 7):
+        ja, p = AF.farb_probe(*szene_kt(seed=seed)); jl, pl = AF.farb_probe(*szene_kt(seed=seed, versatz=-0.5))
+        pruef(ja and not jl, f"T8/T9 weitere Zufallsszene {seed}: Malerei {ja} (eben {p['eben']}, einmalig {p['einmalig']}), Laibung {jl} (Relief {pl['relief']})")
     print(f"\n{'ALLE PRUEFUNGEN BESTANDEN' if not F else f'{len(F)} FEHLER'}")
     return 1 if F else 0
 

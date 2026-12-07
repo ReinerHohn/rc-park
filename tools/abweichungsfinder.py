@@ -57,6 +57,12 @@ Ueber alle Fotos:
                      wird 'versetzt' (tools/test_abweichung_farbprobe.py). GRENZE: Malerei hinter vielen Stoerkanten bleibt unbelegt (MIN_QUOTE aller Punkte).
      bildfest        fehlt_kante, deren Fleckpixel in >= MIN_FOTOS Bildern DERSELBEN Videoquelle (Name <clip>__vf_NNN) an derselben Pixelstelle liegen, waehrend
                      der Weltpunkt des Flecks zwischen den Bildern > 2 x Toleranz wandert (Untertitel, Logo, Zeitstempel; Fleck auto12051636#9). Wolke nur Gegenprobe: widerspricht sie (|wolke_m| >= FLACH_M), bleibt fehlt_kante (farbkante 'strittig').
+     kamerarest_umriss zuviel_umriss an einem kleinen hohen Teil (07.12. AF3, Fleck main1206d#1 Knauf), dessen Modellteil sich je registriertem Foto um
+                     <= UMRISS_SUCH_M in die Foto-Silhouette schieben laesst (Kamerarest) und die Versatzrichtungen streuen (< UMRISS_RICHTUNG); bleibt
+                     zuviel_umriss, wenn in der Mehrheit (> UMRISS_MEHRHEIT) der registrierten Fotos Form uebersteht oder alle gleich versetzt sind
+                     (umriss_probe; tools/test_abweichung_kamerarest.py). Himmelsbereinigung haengt seit 07.12. kleine Bloecke ueber duennen Stielen
+                     (<= HIMMEL_BRUECKE) wieder an (Knauf auf Nadel war Himmel). Malerei-Probe seit 07.12. mit richtungstreuem Beleg in ALLEN Fotokanten
+                     der Partner (kt) und ohne 'einmalige' Stoerpunkte im Nenner (test_abweichung_farbprobe T8-T11).
   (06.12., Fleck auto12051636#2 Sued-Uhr) ZEITVERAENDERLICHE TEILE: Stellung aus EINEM Foto (Zeiger, Fahne, Markise, Fensterladen) - jedes andere Foto zeigt
      die Stellung seiner Aufnahmezeit, kein Formfehler. Der Bau-Baustein deklariert sie mit Beleg in elemente.json 'zeitveraenderlich.teile' (Kapseln a, b, r;
      Uhr: tools/bauteile.uhr_zeiger_kapseln); Modellpixel <= r + TOL_M davon zaehlen wie Stoerer. Nie still: abweichungen.json 'zeitveraenderlich' (Element,
@@ -127,7 +133,8 @@ ABDECK_ANTEIL = 0.04   # B ... und >= dieser Anteil des Bilds zeigt Modellflaech
 SEH_PX = 2             # A eine Kamera 'sieht' ein Voxel (BUENDEL_M) ab so vielen Pixeln bei WAHL_PX (~128 px im 1280er Arbeitsbild)
 WAHL_PX = 160          # A Render-Raster der Kameraauswahl (laengste Bildseite px; nur Bildanteil/Ausdehnung, Rechenzeit ~5 ms je Kamera)
 HIMMEL_VETO_RAND = 0.02  # B Himmel-Veto: Cache-Himmel zaehlt nicht, wo SegFormer Bauwerk sieht und weiter als so viel (Anteil der Bildgroesse) von SegFormer-Himmel entfernt ist
-INNEN_VOR_M = 0.3      # B Innen-Probe: Fleckpunkt so weit zur Kamera hin versetzt (freier Raum vor der Flaeche); Treffer naeher als das zaehlen nicht
+HIMMEL_BRUECKE = 0.02  # B Himmelsbereinigung (07.12. AF3): abgeloester Block (Knauf ueber Nadel) gehoert zum Bauwerk, wenn er ueber Roh-Nicht-Himmel hoechstens so weit (Anteil der Bildgroesse, 26 px bei 1280) vom Bodenblock entfernt ist
+INNEN_VOR_M = 0.3     # B Innen-Probe: Fleckpunkt so weit zur Kamera hin versetzt (freier Raum vor der Flaeche); Treffer naeher als das zaehlen nicht
 VERD = None            # Fremdverdecker (wolke_verdeckung.Verdecker), in main gesetzt
 TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenzeit)
 ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
@@ -153,6 +160,10 @@ GETRENNT_GRAD = 20.0   # B zwei Kameras sind 'getrennt', wenn ihre Strahlen zum 
 FARB_SWEEP_M = 1.0     # B MALEREI-Probe: Kanten-Tiefen-Sweep entlang des Sehstrahls +- so viel Meter (groesste gepruefte Ausladung/Laibung), Schritt FLACH_M / 2
 FARB_ANTEIL = 0.8      # B fehlt_kante ist farbkante_flach, wenn >= dieser Anteil der eindeutig verorteten Linienpunkte auf der Modellflaeche liegt (|Tiefe| <= FLACH_M)
 BILDFEST_ANTEIL = 0.5  # B BILDFEST: Fleckpixel eines Videobilds liegen zu >= diesem Anteil an derselben Pixelstelle auf der Fleckmaske eines anderen Bilds derselben Quelle; ebenso Mehrheit der Gruppenfotos
+UMRISS_MEHRHEIT = 0.5  # B zuviel_umriss mit Versatz-Stimmen (Teil im Foto woanders, >= MIN_FOTOS Fotos) bleibt nur, wenn das Modell in MEHR als diesem Anteil der registrierten Fotos ueber die Silhouette ragt (sonst Kamerarest)
+UMRISS_RICHTUNG = 0.5  # B Versatz ueber die Fotos gleich gerichtet (Laenge des mittleren Einheitsvektors; zufaellige Richtungen bei n Fotos ~ 1/Wurzel(n), 10 Fotos 0,32) = Formfehler (Teil falsch gesetzt), sonst Kamerarest
+UMRISS_SUCH_M = 1.0    # B Ortsregistrierung des Teils je Foto: Verschiebung bis so viele Meter (af-spitze: Kamerarest an der Spitze +-0,3-0,7 m)
+UMRISS_MIN_PX = 6      # A ein Foto stimmt 'zu'/'gegen' ab so vielen Pixeln im Fenster (wie die Mindestgroesse eines Flecks in flecken())
 ABD_MIN_M2 = 0.05      # B Messflaeche je Foto und Element, ab der das Foto das Element 'misst'
 KAPPE_M = UMRISS_BAND_M  # B Kappe des stetigen Restwerts je Pixel (m) = Suchband des Finders; hoeher als die Fleck-Kappe 3 x tol (Methoden-Review 05.12. Punkt 2b)
 # FLAECHENPRUEFUNG (05.12.2026, Coordinator: Abweichung ohne scharfe Fotokante - Mulde, Beule, Vertiefung): Helligkeitsverlauf je Modellflaeche gegen das Foto
@@ -192,7 +203,7 @@ BOGEN_SIGMA_PX = 1.8   # B Glaettung vor dem LSD der Bogensuche (px): duenne Fug
 BOGEN_MIN_M = 1.0      # B kleinste Ausdehnung (Kastendiagonale, m) eines Bogenzugs: kuerzere Rundungen = Steinumriss/Textur
 KT_PROBE = {}          # Zaehler des letzten Laufs (Ausgabe 'kantentiefe' in abweichungen.json, nie still)
 KT_LETZTE = {}         # Arrays des letzten Laufs (Diagnose/Test: Ort, Gipfel, Partner je Kantenpunkt), nicht in der Ausgabe
-NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
+NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss")  # belegte Nicht-Formfehler: bleiben in der Liste (schwere_roh), Schwere 0 fuer die Konvergenz
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
 ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderlich.teile', Kapseln im Rahmen des verschobenen Modells), in main gesetzt
 ZEITV_PX = {}          # Element -> {Foto: maskierte Modellpixel} (Ausgabe 'zeitveraenderlich', nie still)
@@ -695,9 +706,28 @@ def himmel(cam, P0, hdirs):
     if P0["k1"]: sky = cv2.undistort(sky, P0["Km"], np.array([P0["k1"], 0, 0, 0], float), None, P0["Km"])
     sky = sky > 0
     if sky.mean() < 0.005: return None
-    ns = cv2.morphologyEx((~sky).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))     # wie fotokanten_tor: Leitungen weg, nur Bodenbloecke
+    return himmel_bereinigen(sky)
+
+
+def himmel_bereinigen(sky):
+    """Himmelsmaske bereinigen wie fotokanten_tor: Nicht-Himmel geoeffnet (5 x 5: Leitungen/duenne Linien weg), es bleiben nur Bloecke, die den unteren
+    Bildrand beruehren oder >= 2 % des Bilds gross sind (Bauwerk steht auf dem Boden). 07.12.2026 (AF3, Fleck main1206d#1 Knauf z 52,2): die Oeffnung trennt
+    einen KNAUF/eine KUGEL ueber einer duennen Nadel bzw. einem schlanken Hals vom Turm (66 Fotos gesichtet: in 20 die ganze Spitze Himmel, Rohcache dort
+    Nicht-Himmel) -> der abgeloeste Block galt als Himmel, das Modell ragte in JEDEM Foto 'in den Himmel' (zuviel_umriss). Jetzt haengen Bloecke wieder an,
+    die ueber den UNGEOEFFNETEN Nicht-Himmel hoechstens HIMMEL_BRUECKE (Anteil der Bildgroesse) von einem Bodenblock entfernt sind (Nadel/Hals = kurze
+    Bruecke); die duennen Bruecken selbst bleiben Himmel (Leitungen weiter weg, auch wenn sie am Turm haengen). Ein Block auf einer Leitung weiter als die
+    Bruecke (Isolator) und freie Flecken (Vogel, Wolkenkante) bleiben Himmel."""
+    H, W = sky.shape; roh = (~sky).astype(np.uint8)
+    ns = cv2.morphologyEx(roh, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     n_, lab_, st_, _ = cv2.connectedComponentsWithStats(ns, connectivity=4)
     unten = set(np.unique(lab_[-2:, :])) | set(np.flatnonzero(st_[:, cv2.CC_STAT_AREA] >= 0.02 * H * W)); unten.discard(0)
+    if n_ - 1 > len(unten):
+        reich = np.isin(lab_, list(unten)).astype(np.uint8); k3 = np.ones((3, 3), np.uint8)
+        for _ in range(int(math.ceil(HIMMEL_BRUECKE * max(H, W)))):                                   # geodaetisch durch den Roh-Nicht-Himmel
+            neu = cv2.dilate(reich, k3) & roh
+            if np.array_equal(neu, reich): break
+            reich = neu
+        unten |= set(np.unique(lab_[reich.astype(bool) & (ns > 0)])); unten.discard(0)
     return ~np.isin(lab_, list(unten))
 
 
@@ -981,7 +1011,10 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
         fs = cv2.dilate(sky.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~sky
         dt_fs = cv2.distanceTransform((~fs).astype(np.uint8), cv2.DIST_L2, 5)
         # (3) zuviel_umriss: Modell im Foto-Himmel, weiter als Toleranz vom Fotoumriss
-        zu = hit & sky & (dt_fs > tol_px) & ~rand
+        # 07.12. AF3: nur Modellteile, die die Himmelsbereinigung (Oeffnung 5 x 5) im Foto ueberleben koennten - eine Nadel/Stange duenner als das Fenster ist
+        # im Foto immer 'Himmel' (himmel_bereinigen), das Modell ragte dort in jedem Foto in den Himmel. GRENZE: so duenne Modellteile misst zuviel_umriss nicht.
+        dick = cv2.morphologyEx(hit.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).astype(bool)
+        zu = hit & dick & sky & (dt_fs > tol_px) & ~rand
         erg["zuviel_umriss"] = zu; wert[zu] = (dt_fs[zu] * mpp[zu])
         # (4) fehlt_umriss: Bauwerk (Gebaeudeklasse, kein Stoerer) am Himmel, Modell leer, im Band um den Modellumriss, weiter als Toleranz vom Modell
         band = d_ * mpp <= UMRISS_BAND_M
@@ -1422,6 +1455,71 @@ def fremd_probe(P, fotos, infos, grundriss):
                         aussen_m_median=round(float(np.median(aussen_m)), 2) if len(Pv) else None)
 
 
+def umriss_probe(P, infos):
+    """BEIDSEITIGE UMRISSPRUEFUNG fuer eine zuviel_umriss-Gruppe (07.12.2026, Auftrag AF3, Fleck main1206d#1 Knauf der Turmspitze z 52,2: Kamerahoehe je Foto
+    an der Spitze streut +-0,3-0,7 m, Zweig af-spitze). zuviel_umriss sieht nur EINE Seite (Modell im Foto-Himmel); die Gegenseite (Foto-Bauwerk neben dem
+    Modell) ist fuer kleine Teile blind, weil fehlt_umriss SegFormer-'building' verlangt (Knauf/Nadel = 'sky'/'streetlight'). Ist ein kleines Teil je Foto
+    um mehr als die Toleranz versetzt, ragt das Modell-Teil in JEDEM Foto in den Himmel, egal in welche Richtung -> Quote ~1 -> Scheinfleck.
+    Hier je gemessenem Foto, das die Stelle sieht (Gruppenpunkte P projiziert, Fenster BUENDEL_M): das MODELLTEIL = Bloecke der geoeffneten Modellmaske
+    (wie himmel_bereinigen, duenne Nadeln zaehlen auf keiner Seite), die das Fenster beruehren; dazu ORTSREGISTRIERUNG: ganzzahlige Bildverschiebung
+    s (|s| <= UMRISS_SUCH_M) mit der kleinsten Zahl Teil-Pixel im Foto-Himmel (beide Seiten: verschoben muss das Teil auf Foto-Bauwerk liegen).
+    Registriert ist das Foto, wenn das Teil >= UMRISS_MIN_PX Pixel hat und am Himmel liegt. Stimmen:
+      form     auch nach der besten Verschiebung >= UMRISS_MIN_PX Teil-Pixel weiter als die Toleranz im Himmel (zu gross/zu lang/Form falsch)
+      versatz  vorher zuviel, nach Verschiebung nicht mehr (Teil liegt im Foto woanders); Vektor = s in Metern, in den Raum zurueckgedreht
+      passt    schon unverschoben nicht zuviel
+    VERSATZ ist ein Formfehler nur, wenn er ueber die Fotos in DIESELBE Richtung zeigt (Laenge des mittleren Einheitsvektors >= UMRISS_RICHTUNG: Teil falsch
+    gesetzt); Kamerarest streut die Richtung. Urteil 'kamerarest': >= MIN_FOTOS registriert, versatz in >= MIN_FOTOS Fotos, Formstimmen (form +
+    gleichgerichteter versatz) <= UMRISS_MEHRHEIT x registriert - das Modell ragt NICHT in der Mehrheit der registrierten Fotos ueber die Silhouette.
+    Rueckgabe (kamerarest, probe-dict)."""
+    Ps = np.asarray(P, float)
+    if len(Ps) > 200: Ps = Ps[np.random.default_rng(4).choice(len(Ps), 200, replace=False)]
+    st = {}; vek = []; k5 = np.ones((5, 5), np.uint8)
+    for nr, inf in infos.items():
+        sky = inf.get("sky")
+        if sky is None: continue
+        u, v, z, ok = _projektion(Ps, inf)
+        if ok.sum() < max(3, 0.5 * len(Ps)): continue
+        W, H = inf["W"], inf["H"]; tf = inf["tiefe"]
+        vis = np.asarray(tf[v[ok], u[ok]], np.float32) >= z[ok] - np.maximum(0.3, 0.04 * z[ok])   # Stelle nicht von anderem Modellteil verdeckt
+        if vis.mean() < 0.5: continue
+        mpp = float(np.median(z[ok])) / inf["f"]; r = max(3, int(round(BUENDEL_M / mpp))); S = max(2, int(math.ceil(UMRISS_SUCH_M / mpp)))
+        tol = min(max(TOL_M / mpp, KAM_FAKTOR * (inf.get("kam_px") or 1.5)), 0.05 * max(W, H))
+        g = r + 2 * S + 4; x0, x1 = max(0, int(u[ok].min()) - g), min(W, int(u[ok].max()) + g + 1); y0, y1 = max(0, int(v[ok].min()) - g), min(H, int(v[ok].max()) + g + 1)
+        fen = np.zeros((y1 - y0, x1 - x0), np.uint8); fen[v[ok] - y0, u[ok] - x0] = 1
+        fen = cv2.dilate(fen, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(bool)
+        rb = max(4, int(0.012 * max(W, H))); innen = np.zeros((H, W), bool); innen[rb:H - rb, rb:W - rb] = True; innen = innen[y0:y1, x0:x1]
+        hit = np.isfinite(np.asarray(tf[y0:y1, x0:x1], np.float32)); sk = np.asarray(sky[y0:y1, x0:x1], bool) & innen
+        dick = cv2.morphologyEx(hit.astype(np.uint8), cv2.MORPH_OPEN, k5)
+        n_, lab_ = cv2.connectedComponents(dick, connectivity=8); ids = set(np.unique(lab_[fen & (dick > 0)])) - {0}
+        teil = np.isin(lab_, list(ids)) & fen if ids else np.zeros_like(fen)
+        if teil.sum() < UMRISS_MIN_PX or not (cv2.dilate(sk.astype(np.uint8), k5).astype(bool) & teil).any(): continue   # nicht am Himmel = nicht registriert
+        # Teil-Pixel im Himmel weiter als die Toleranz vom Foto-Bauwerk (wie zuviel_umriss), je Verschiebung
+        weit = cv2.distanceTransform(sk.astype(np.uint8), cv2.DIST_L2, 5) > tol
+        ty, tx = np.nonzero(teil); hh, ww = teil.shape
+        def zu_bei(dy, dx):
+            yy, xx = ty + dy, tx + dx; im = (yy >= 0) & (yy < hh) & (xx >= 0) & (xx < ww)
+            return int(weit[yy[im], xx[im]].sum()) + int((~im).sum())                       # aus dem Fenster geschoben = nicht belegt
+        n0 = zu_bei(0, 0)
+        if n0 < UMRISS_MIN_PX: st[nr] = "passt"; continue
+        best = (n0, 0, 0)
+        for dy in range(-S, S + 1):
+            for dx in range(-S, S + 1):
+                if dy * dy + dx * dx > S * S: continue
+                n_s = zu_bei(dy, dx)
+                if n_s < best[0] or (n_s == best[0] and dy * dy + dx * dx < best[1] ** 2 + best[2] ** 2): best = (n_s, dy, dx)
+        if best[0] >= UMRISS_MIN_PX: st[nr] = "form"; continue
+        st[nr] = "versatz"; vek.append(-(inf["R"].T @ np.array([best[2], best[1], 0.0])) * mpp)   # Modell - Foto (Foto liegt um s verschoben)
+    n = {k: sum(1 for s_ in st.values() if s_ == k) for k in ("form", "versatz", "passt")}; n_reg = len(st)
+    V = np.array(vek) if vek else np.zeros((0, 3)); laenge = np.linalg.norm(V, axis=1) if len(V) else np.zeros(0)
+    richtung = float(np.linalg.norm((V / np.maximum(laenge[:, None], 1e-9)).mean(0))) if len(V) else 0.0   # 1 = alle gleich gerichtet, ~0 = Streuung
+    gleich = len(V) >= MIN_FOTOS and richtung >= UMRISS_RICHTUNG
+    form = n["form"] + (n["versatz"] if gleich else 0)
+    kr = n_reg >= MIN_FOTOS and n["versatz"] >= MIN_FOTOS and form <= UMRISS_MEHRHEIT * n_reg
+    return kr, dict(registriert=n_reg, form=n["form"], versatz=n["versatz"], passt=n["passt"], versatz_richtung=round(richtung, 2),
+                    versatz_mittel_m=(np.round(V.mean(0), 2).tolist() if len(V) else None), versatz_median_m=(round(float(np.median(laenge)), 2) if len(V) else None),
+                    anteil_form=round(form / max(1, n_reg), 2))
+
+
 def farb_probe(fl_, infos, art="fehlt_kante"):
     """MALEREI-PROBE fuer eine fehlt_kante-Gruppe (Fleck auto12051636#3 Georgsbild; vorher nur Wolke 'flach' -> x FLACH_DAEMPFUNG, Schwere blieb 2,3).
     KANTEN-TIEFEN-SWEEP entlang des Sehstrahls: jeder Linienpunkt (Modelltiefe im Foto A) wird um Delta in [-FARB_SWEEP_M, +FARB_SWEEP_M] (Schritt FLACH_M/2)
@@ -1430,13 +1528,19 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     zaehlt nicht (so werden 'getrennte' Kameras gemessen, nicht gesetzt). Punkt eben/Relief mit >= MIN_FOTOS - 1 trennenden B und Mehrheit, sonst unklar.
     Malerei, wenn >= FARB_ANTEIL der verorteten Punkte eben, eben >= MIN_QUOTE aller Punkte und die ebenen Punkte aus >= MIN_FOTOS Fotos stammen.
     Echte Kanten (Fenster mit Laibung, Band mit Ausladung) tragen Relief-Punkte und bleiben. Rueckgabe (ja, probe-dict)."""
-    rng = np.random.default_rng(3); pts, nra = [], []
+    rng = np.random.default_rng(3); pts, nra, ric = [], [], []
     for x in fl_:
         if x["nr"] not in infos or not len(x["P"]): continue
-        k = min(len(x["P"]), 24); pts.append(np.asarray(x["P"], float)[rng.choice(len(x["P"]), k, replace=False)]); nra += [x["nr"]] * k
+        k = min(len(x["P"]), 24); i_ = rng.choice(len(x["P"]), k, replace=False); pts.append(np.asarray(x["P"], float)[i_]); nra += [x["nr"]] * k
+        E_x = x.get("E"); ric.append(np.asarray(E_x, float)[i_] if E_x is not None and len(E_x) == len(x["P"]) else np.full((k, 3), np.nan))
     if not pts: return False, dict(punkte=0)
-    pts = np.concatenate(pts); nra = np.array(nra)
-    if len(pts) > 600: s_ = rng.choice(len(pts), 600, replace=False); pts, nra = pts[s_], nra[s_]
+    pts = np.concatenate(pts); nra = np.array(nra); ric = np.concatenate(ric)
+    if len(pts) > 600: s_ = rng.choice(len(pts), 600, replace=False); pts, nra, ric = pts[s_], nra[s_], ric[s_]
+    # 07.12.2026 (AF3, Fleck main1206d#3 Georgsbild hinter Aesten/Fahrdraehten: eben 105 von 600, Rest unverortet): BELEG IM PARTNER = ALLE geraden Fotokanten
+    # (kt_quelle, LSD ab KT_MIN_PX, ohne Himmel/Stoerer) RICHTUNGSTREU (Kantenrichtung des 3D-Linienpunkts im Partner +- 1 Klasse zu 22,5 Grad), nicht nur dessen
+    # fehlt_kante-Maske: die Maske kennt nur lange Linien abseits der Modellkanten, eine Malerei-Kante fehlt dort in den meisten Partnern (Partner ohne Lauf),
+    # eine richtungsfremde Ast-/Drahtkante traf zufaellig. Ohne kt (Test/alte Infos) oder ohne Richtung (E) bleibt die Maske der Beleg.
+    kt_beleg = all(infos[nr].get("kt") is not None for nr in set(nra.tolist())) and bool(np.isfinite(ric).all(1).any())
     schritt = 0.5 * FLACH_M; ns = int(math.ceil(FARB_SWEEP_M / schritt)); D = np.arange(-ns, ns + 1) * schritt
     # 07.12.2026 (AF-SUEDECKE, Fleck main1206d#3 Georgsbild wieder S 1,63, Probe eben 2 / Relief 587): die alte Regel 'Treffer nur im Relief-Fenster' zaehlte
     # STOERKANTEN (Aeste, Fahrdraehte - je Foto anders) als Relief: ihr Punkt trifft im Partner zufaellig irgendeine Kante, und das Relief-Fenster ist 4 x
@@ -1452,12 +1556,22 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
         ia = np.flatnonzero(nra == a); A = infos[a]; C = -A["R"].T @ A["t"]
         d = pts[ia] - C; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
         X = (pts[ia][:, None, :] + D[None, :, None] * d[:, None, :]).reshape(-1, 3)
+        if kt_beleg:
+            e_ = ric[ia]; e_ok = np.isfinite(e_).all(1); e_ = np.where(e_ok[:, None], e_, 0.0)
+            X2 = (X.reshape(len(ia), nD, 3) + 0.3 * e_[:, None, :]).reshape(-1, 3); e_rep = np.repeat(e_ok, nD)
         for b in fotos:
             if b == a: continue
-            dt = _maske_dt(infos[b], art)
-            if dt is None: continue
-            u, v, z, ok = _projektion(X, infos[b])
-            hit = (ok & (dt[v, u] <= max(2.0, float(infos[b].get("tol_med_px") or 2.0)))).reshape(len(ia), len(D))
+            if kt_beleg:
+                bits = _kt_bits(infos[b]); u, v, z, ok = _projektion(X, infos[b])
+                uf, vf, _ = _kt_proj(X, infos[b]); u2, v2, _ = _kt_proj(X2, infos[b])
+                kl = ((np.degrees(np.arctan2(v2 - vf, u2 - uf)) + 90.0) % 180.0 // 22.5).astype(np.int64) % 8
+                need = np.where(e_rep, (1 << kl) | (1 << ((kl + 1) % 8)) | (1 << ((kl + 7) % 8)), 255).astype(np.uint8)
+                hit = (ok & ((bits[v, u] & need) > 0)).reshape(len(ia), len(D))
+            else:
+                dt = _maske_dt(infos[b], art)
+                if dt is None: continue
+                u, v, z, ok = _projektion(X, infos[b])
+                hit = (ok & (dt[v, u] <= max(2.0, float(infos[b].get("tol_med_px") or 2.0)))).reshape(len(ia), len(D))
             # Trefferlaeufe entlang der Tiefe: die Toleranz macht aus einer Kante einen Lauf, symmetrisch um ihre Tiefe -> Laufmitte = Tiefe dieses Partners.
             # Lauf am Sweep-Rand (Mitte unbekannt) oder ueber die halbe Sweep-Laenge (Kante parallel zur Epipolaren) stimmt nicht mit.
             vor = np.zeros(hit.shape, np.int16)
@@ -1485,9 +1599,27 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # URTEIL wie bisher (Gegenprobe test_abweichungsfinder T13: ein Fenster hat seinen Rand AUF der Wand - eben - und die Laibung ist aus den Fotos oft
     # nicht verortbar; nur 'eben >= MIN_QUOTE ALLER Punkte' haelt es von der Malerei fern). GRENZE (07.12., Georgsbild main1206d): eine Malerei hinter
     # vielen Aesten/Draehten bleibt so unbelegt (eben 105 von 600, Rest unverortbare Stoerkanten) - Stoerkanten muessen VOR der Probe aus der Maske.
-    ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * len(pts) and anteil >= FARB_ANTEIL
-    return ja, dict(punkte=int(len(pts)), eben=ne, relief=nrl, relief_hinter=n_hin, relief_vor=n_vor, unklar=int(len(pts) - ne - nrl),
-                    anteil_eben=round(anteil, 2), fotos_eben=fe)
+    # 07.12. AF3: mit kt-Beleg (ALLE richtungstreuen Fotokanten der Partner) sind STOERKANTEN messbar: ein Punkt, dessen Kante KEIN Partner (< MIN_FOTOS - 1)
+    # irgendwo im Sweep +-FARB_SWEEP_M richtungsgleich zeigt, ist EINMALIG (Ast/Draht/Schatten - in jedem Foto anders, oder weit vor der Wand) und zaehlt
+    # nicht zur Grundgesamtheit. Eine echte Kante bis FARB_SWEEP_M vor/hinter der Wand (Laibung, Band) zeigen die Partner (Lauf im Sweep) -> bleibt im Nenner
+    # (T13 Fenster, test_abweichung_farbprobe T9). Mit Masken-Beleg (ohne kt) bleibt die alte Grundgesamtheit (die Maske ist zu duenn, um 'einmalig' zu belegen).
+    einmalig = (n_sep < MIN_FOTOS - 1) & ~eben & ~rel if kt_beleg else np.zeros(len(pts), bool); n_einm = int(einmalig.sum())
+    ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * (len(pts) - n_einm) and anteil >= FARB_ANTEIL
+    return ja, dict(punkte=int(len(pts)), beleg="kt" if kt_beleg else "maske", eben=ne, relief=nrl, relief_hinter=n_hin, relief_vor=n_vor, unklar=int(len(pts) - ne - nrl),
+                    einmalig=n_einm, anteil_eben=round(anteil, 2), fotos_eben=fe)
+
+
+def _kt_bits(inf):
+    """Je Pixel Bitmaske der Richtungsklassen (Bit i = Klasse i, 8 x 22,5 Grad) mit Fotokante (kt_quelle) in <= max(2, tol_med_px) px - gepuffert im info
+    (Malerei-Probe, richtungstreuer Beleg im Partnerfoto)."""
+    if "_ktbits" not in inf:
+        kb = inf["kt"]["bin"]; tol = max(2.0, float(inf.get("tol_med_px") or 2.0)); r = int(math.ceil(tol))
+        ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)); bits = np.zeros(kb.shape, np.uint8)
+        for i in range(8):
+            m = (kb == i + 1).astype(np.uint8)
+            if m.any(): bits |= (cv2.dilate(m, ker) << i).astype(np.uint8)
+        inf["_ktbits"] = bits
+    return inf["_ktbits"]
 
 
 def _kt_nah(inf, tol):
@@ -1740,6 +1872,9 @@ def gruppe_werten(art, fl_, ant, P, infos, grundriss=None, _bildfest_geprueft=Fa
     if art == "fehlt_umriss" and grundriss is not None:
         b["fremd"], b["fremd_probe"] = fremd_probe(P, fotos, infos, grundriss)
         if b["fremd"] == "belegt": b.update(art="fremd_umriss", schwere_roh=b["schwere"], schwere=0.0)
+    if art == "zuviel_umriss":   # 07.12. AF3: beidseitig - Kamerarest an kleinen, hohen Teilen (Fleck main1206d#1 Knauf)
+        kr, b["umriss_probe"] = umriss_probe(P, infos)
+        if kr: b.update(art="kamerarest_umriss", schwere_roh=b["schwere"], schwere=0.0)
     if art in ("fehlt_kante", "fehlt_bogen") and not _bildfest_geprueft:   # Bogen (AF2): gemalter Heiligenschein/Zifferblatt ist auch nur Farbe
         ja, b["bildfest_probe"], fest = bildfest_probe(fl_, infos, art)
         if ja:
@@ -1802,7 +1937,7 @@ def versetzt_zusammen(befunde):
 # ---------------------------------------------------------------- Bilder
 FARBE = {"fehlt_kante": (0, 230, 255), "zuviel_kante": (0, 0, 255), "zuviel_umriss": (255, 0, 255), "fehlt_umriss": (255, 160, 0), "versetzt": (0, 140, 255),
          "fremd_umriss": (160, 160, 160), "farbkante_flach": (190, 190, 120), "bildfest": (120, 120, 120), "kantentiefe": (255, 255, 0),
-         "fehlt_bogen": (0, 255, 120), "umriss_innen": (200, 0, 160)}
+         "fehlt_bogen": (0, 255, 120), "umriss_innen": (200, 0, 160), "kamerarest_umriss": (200, 140, 200)}
 
 
 def _bild(info):
