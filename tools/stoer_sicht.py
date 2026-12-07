@@ -76,8 +76,13 @@ def maske_entzerren(stoer_roh, kk):
     """Rohmaske (Rahmen Originalfoto) -> entzerrter Rahmen wie foto_diff/teil_fotoform (k1, fehlteile_finden.foto_entzerren). kk = K['kamera']."""
     import fehlteile_finden as FF
     m = np.where(stoer_roh, 0, 255).astype(np.uint8)
+    if EINKANAL:                                                                   # 07.12.2026 LAUFZEIT: einkanalig entzerren (vorher 3 gleiche Kanaele, Kanal 0 genutzt) =
+        e, _ = FF.foto_entzerren(m, kk); return e <= 127                           # gleiche Interpolation je Kanal -> BITGLEICH, ~2x schneller (test_stoer_sicht_einkanal.py)
     e, _ = FF.foto_entzerren(cv2.cvtColor(m, cv2.COLOR_GRAY2BGR), kk)
     return e[..., 0] <= 127
+
+
+EINKANAL = os.environ.get("RCPARK_STOERMASKE_EINKANAL", "1") != "0"
 
 
 def bericht_schreiben(pfad, B):
