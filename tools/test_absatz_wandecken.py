@@ -103,7 +103,8 @@ def main():
             fu, fo = flaeche(20.0), flaeche(31.0); wu = float(np.prod(2 * H * np.ones(2)))
             def poly_fl(P): P = np.asarray(P); return 0.5 * abs(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
             pruef(abs(fu - wu) < 0.05, f"Schnitt z 20: {fu:.2f} m2 = unten {wu:.2f}")
-            pruef(abs(fo - poly_fl(OBEN)) < 0.3 and np.allclose(np.sort(np.round(AB["ecken_oben"], 1), 0), np.sort(np.round(OBEN, 1), 0), atol=0.11), f"Schnitt z 31: {fo:.2f} m2 = obere Ecken {poly_fl(OBEN):.2f} (gestuft, nicht lotrecht)")
+            # Toleranz 1,2 m2 = Umfang ~40 m x 3 cm (obere Ecken absolut aus der Silhouette, Versatzfehler je Ecke <= 6 cm, s. oben)
+            pruef(abs(fo - poly_fl(OBEN)) < 1.2 and np.allclose(np.sort(np.round(AB["ecken_oben"], 1), 0), np.sort(np.round(OBEN, 1), 0), atol=0.11), f"Schnitt z 31: {fo:.2f} m2 = obere Ecken {poly_fl(OBEN):.2f} (gestuft, nicht lotrecht)")
             pruef(len(k.decompose()) == 1, "Turmkoerper ein Stueck")
             pruef(np.allclose(TV.ecken_bei(T, ZK), AB["ecken_oben"]) and np.allclose(TV.ecken_bei(T, 10.0), T["ecken"]), "ecken_bei: Kopf = obere Ecken, unten = Ebenenschnitt")
             # Wandversatz je Abschnitt (fuer Ortsteine/Umgang): eine Wand mit Ruecksprung

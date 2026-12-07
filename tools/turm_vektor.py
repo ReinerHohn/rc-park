@@ -331,7 +331,8 @@ ABSATZ_ZUORDNUNG = 1.0     # m: gemessene untere Kante <-> Ebenenschnitt-Ecke de
 
 def absatz_ecken(T, A, z_kopf=None):
     """Absatz der Messung A (dach_punkte.absatz_aus_profil) auf die Ecken der Massliste T: jede Ebenenschnitt-Ecke bekommt den Versatz der naechsten gemessenen Kante
-    (untere Kantenlage <= ABSATZ_ZUORDNUNG m entfernt) -> obere Ecken = Ecke + Versatz (eigene Messung je Ecke, nichts gespiegelt/gemittelt).
+    (untere Kantenlage <= ABSATZ_ZUORDNUNG m entfernt) -> obere Ecken = gemessene obere Kante dieser Ecke (eigene Messung je Ecke, nichts gespiegelt/gemittelt;
+    ohne 'oben' Ecke + gemessene Stufe).
     Ruecksprung je Wand = Mittel der Versaetze ihrer beiden Ecken entlang ihrer Normalen (nur Bericht/Korrektur fuer Ortsteine und Umgang).
     Nur gueltig, wenn JEDE Ecke gemessen ist, |Versatz| <= ABSATZ_MAX_VERSATZ, oberer Umriss gegen den Uhrzeigersinn mit Waenden >= 1 m und die Bruchstelle unter dem
     Wandkopf liegt. -> (dict, '') oder (None, Grund)."""
@@ -342,10 +343,15 @@ def absatz_ecken(T, A, z_kopf=None):
     for k, c in enumerate(E):
         d_ = [float(np.linalg.norm(np.asarray(e["unten"], float) - c)) for e in gem]
         if not d_ or min(d_) > ABSATZ_ZUORDNUNG: return None, f"Ecke {k} {c.round(2).tolist()}: keine gemessene Kante innerhalb {ABSATZ_ZUORDNUNG} m"
-        e = gem[int(np.argmin(d_))]; v = np.asarray(e["versatz"], float)
+        e = gem[int(np.argmin(d_))]
+        # 07.12.2026 (Kurzkette 2): obere Ecke = die GEMESSENE obere Kante (absolut), nicht Ebenenschnitt + Versatz - die Ebenenschnitt-Ecken lagen schon unter dem
+        # Absatz 0,12-0,30 m ausserhalb der Silhouette (die Sweep-Ebene ist die Mode der ganzen Wand, fuer den oberen Abschnitt gibt es keine eigene Ebene); relativ
+        # verschoben blieb Fleck #4/#11 im Bild unveraendert. Stufe gegen den Koerper unten = oben - Ebenenschnitt-Ecke.
+        v = (np.asarray(e["oben"], float) - c) if e.get("oben") else np.asarray(e["versatz"], float)
         if np.linalg.norm(v) > ABSATZ_MAX_VERSATZ: return None, f"Ecke {k}: Versatz {np.linalg.norm(v):.2f} m > {ABSATZ_MAX_VERSATZ}"
-        V.append(v); je.append(dict(ecke=k, versatz=[round(float(x), 3) for x in v], fotos_unten=e.get("fotos_unten"), fotos_oben=e.get("fotos_oben"),
-                                    streuung_m=e.get("streuung_m"), abstand_zuordnung_m=round(min(d_), 3)))
+        V.append(v); je.append(dict(ecke=k, versatz=[round(float(x), 3) for x in v], stufe_gemessen=e["versatz"], fotos_unten=e.get("fotos_unten"), fotos_oben=e.get("fotos_oben"),
+                                    streuung_m=e.get("streuung_m"), abstand_zuordnung_m=round(min(d_), 3),
+                                    ebenenschnitt_minus_silhouette_unten=[round(float(x), 3) for x in c - np.asarray(e["unten"], float)]))
     O_ = E + np.asarray(V); fl = 0.5 * float(np.sum(O_[:, 0] * np.roll(O_[:, 1], -1) - np.roll(O_[:, 0], -1) * O_[:, 1]))
     if fl <= 0: return None, f"obere Ecken nicht gegen den Uhrzeigersinn (Flaeche {fl:.1f})"
     L = np.linalg.norm(O_ - np.roll(O_, 1, 0), axis=1)
