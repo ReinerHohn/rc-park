@@ -4311,6 +4311,12 @@
    "wert": 7000,
    "beleg": "gleiche Rechnergrenze wie tools/job_start.sh JOB_GPU_LIMIT_MB (CLAUDE.md: VRAM-Summe <= 7000 MiB; Absturz ab ~7,8 GB gemessen 6.11.)",
    "wirkung": "nur Bewertung 'GPU real frei' fuer die Meldung"
+  },
+  "tools/kante_gpu.py:WEICHE_PAUSE": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "GPU-Port Runde 2 (07.12.2026, Zweig worktree-agent-a17aff5ed75ecd07c): nvidia-smi-Abfrage ~50 ms; nach GPU belegt fruehestens nach 5 s neu fragen, damit die Weiche bei vielen Aufrufen < 1 % Zeit kostet",
+   "wirkung": "nur Wahl GPU/CPU (Laufzeit), Ergebnis bitgleich (test_gpu_weiche), keine Gestalt"
   }
  },
  "weitere": [
