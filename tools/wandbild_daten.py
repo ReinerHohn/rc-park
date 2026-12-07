@@ -25,6 +25,21 @@ def heben(werte, gueltig=None):
     out = w.copy(); out[gueltig] = np.maximum(w[gueltig], PIXEL_MIN); return out
 
 
+def verkleinern(rgb, stufe):
+    """06.12.2026 TOR104: Wandbild um 'stufe' verkleinern (Blockmittel, Form wie PIL Image.reduce = aufgerundet) NUR ueber Zellen mit Daten - PIL reduce mischte
+    'kein Foto'-Schwarz in Randbloecke (Datenrand an ungerader Zeile -> Linie halb so hell; main1206d West f03 z 29,9 verband den Lichtschlitz mit einer
+    Querlinie). Block ohne Daten bleibt (0,0,0), Block mit Daten wird gehoben (Summe > DATEN_SCHWELLE). Test tools/test_fassade_fein_mischrand.py."""
+    a = np.asarray(rgb)
+    if stufe <= 1: return a.copy()
+    H, W = a.shape[:2]; h, w = -(-H // stufe), -(-W // stufe)
+    P = np.zeros((h * stufe, w * stufe, 3), np.float64); P[:H, :W] = a[..., :3]
+    M = np.zeros((h * stufe, w * stufe), np.float64); M[:H, :W] = hat_daten(a)
+    s = (P * M[..., None]).reshape(h, stufe, w, stufe, 3).sum((1, 3)); n = M.reshape(h, stufe, w, stufe).sum((1, 3))
+    out = np.zeros((h, w, 3), np.uint8); ok = n > 0
+    out[ok] = np.clip(np.round(s[ok] / n[ok, None]), 0, 255).astype(np.uint8)
+    return heben(out, ok)
+
+
 def hat_daten(rgb):
     """Lesersicht: True, wo das Wandbild ein Foto hat."""
     return np.asarray(rgb).astype(np.int32).sum(-1) > DATEN_SCHWELLE

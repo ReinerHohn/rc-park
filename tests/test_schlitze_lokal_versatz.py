@@ -52,7 +52,8 @@ def malen(c, zmax=None, luken=(), seed=0, versatz=(0.0, 0.0)):
     return a
 
 
-def anlegen(mosaik_luken, foto_luken, n_fotos=6):
+def anlegen(mosaik_luken, foto_luken, n_fotos=6, versatz=None, mit_luke=None, bestand=None):
+    versatz = VERSATZ if versatz is None else versatz; mit_luke = n_fotos if mit_luke is None else mit_luke
     w = temp_ordner("schlitze_lv_"); ob = os.path.join(w, "obj"); au = os.path.join(ob, "audit"); os.makedirs(au)
     fe, gr = os.path.join(ob, "daten", "fassade_fein"), os.path.join(ob, "daten", "fassade")
     os.makedirs(os.path.join(fe, "ortho_f00_einzeln")); os.makedirs(os.path.join(gr, "ortho_f00_einzeln"))
@@ -64,10 +65,15 @@ def anlegen(mosaik_luken, foto_luken, n_fotos=6):
     Image.fromarray(malen(0.01, zmax=9.0)).save(os.path.join(fe, "ortho_f00_fein.png"))
     for i in range(4): Image.fromarray(malen(0.01, zmax=9.0, seed=10 + i, versatz=(0.02 * i, 0.0))).save(os.path.join(fe, "ortho_f00_einzeln", f"p{i}.png"))
     # grobes Mosaik: Oeffnungen oben (ueber dem feinen Bild) VERSATZ HOEHER gemalt als in den Einzelfotos - der oertliche Mosaikfehler
-    Image.fromarray(malen(0.05, seed=5, luken=[(b[0], b[1], b[2] + VERSATZ, b[3] + VERSATZ) for b in mosaik_luken])).save(os.path.join(gr, "ortho_f00.png"))
-    for i in range(n_fotos): Image.fromarray(malen(0.05, luken=foto_luken, seed=20 + i, versatz=(0.0, 0.05 * (i % 2)))).save(os.path.join(gr, "ortho_f00_einzeln", f"p{i}.png"))
+    Image.fromarray(malen(0.05, seed=5, luken=[(b[0], b[1], b[2] + versatz, b[3] + versatz) for b in mosaik_luken])).save(os.path.join(gr, "ortho_f00.png"))
+    for i in range(n_fotos): Image.fromarray(malen(0.05, luken=foto_luken if i < mit_luke else (), seed=20 + i, versatz=(0.0, 0.05 * (i % 2)))).save(os.path.join(gr, "ortho_f00_einzeln", f"p{i}.png"))
     fa = os.path.join(au, "fenster_auto.json")
     json.dump({"f00": dict(o=F["o"], d=F["d"], n=F["n"], fenster=[dict(u0=FENSTER[0], u1=FENSTER[1], z0=FENSTER[2], z1=FENSTER[3], teiler=[], kaempfer=None, scheiben=1, stimmen_min=5, sprossen=[])])}, open(fa, "w"))
+    if bestand is not None:                                                         # wie tests/test_schlitze_bestandsschutz.py; Rueckprojektion ohne Zone = kein Urteil
+        os.makedirs(os.path.join(ob, "bestand")); ba = os.path.join(w, "bestand_audit"); os.makedirs(ba)
+        json.dump(dict(audit=ba, bauteile=[dict(familie="fenster", fassade="f00", seite="Nord", u0=b[0], u1=b[1], z0=b[2], z1=b[3], quelle="fenster_bau.json") for b in bestand]),
+                  open(os.path.join(ob, "bestand", "bauteile.json"), "w"))
+        json.dump(dict(zonen={}), open(os.path.join(ba, "endmodell_tor.json"), "w"))
     return fa, gr, fe, au
 
 
@@ -93,4 +99,14 @@ fa, gr, fe, au = anlegen([(MITTE[0], MITTE[1], MITTE[2] - VERSATZ, MITTE[3] - VE
 gebaut = [e for e in neue(fa) if abs(e["u0"] - 0.9) < 0.3]
 ok(not gebaut, f"3 mehrdeutiger Umkreis (2 formgleiche dunkle Komponenten je Foto): nichts eingefangen ({[(e['z0'], e['z1'], e.get('form_quelle', '')[-80:]) for e in gebaut]}; "
                f"verworfen {[(x['z0'], x.get('lokal_versatz')) for x in B['verworfen'] if abs(x['u0'] - 0.9) < 0.3]})")
+# 4. (07.12.2026, Sammel-Kurzkette 1207a, Sued f01 u 2,5 z 33,8 'fehlt'): Mosaik nur 0,25 m versetzt (weniger als halbe Lukenhoehe) - die Einzelfotos bestaetigen
+#    den Kasten an BEIDEN Lagen gleich oft. Die Lage gehoert trotzdem den Einzelfotos (Konsens), nicht dem Mosaik (sonst Bestandsschutz-IoU verfehlt).
+#    Dazu nur 3 von 6 Fotos mit Luke (Mehrheit verfehlt) + Bestand an der Fotolage: Bestandsschutz muss am Fotokasten greifen (Mosaikkasten IoU < 0,39).
+L4 = (5.4, 5.8, 10.0, 11.0)
+fa, gr, fe, au = anlegen([L4], [L4], versatz=0.45, mit_luke=3, bestand=[L4]); SW.main([fa, gr, fe])
+N = [e for e in neue(fa) if abs(e["u0"] - L4[0]) < 0.3]; V = [x for x in bericht(au)["verworfen"] if abs(x["u0"] - L4[0]) < 0.3]
+ok(len(N) == 1 and abs(N[0]["z0"] - L4[2]) <= 0.12 and abs(N[0]["z1"] - L4[3]) <= 0.12,
+   f"4 ROT-PROBE Mosaikversatz 0,45 m (Schwerpunkt noch im Kasten = gleiche Bestaetigung), Mehrheit verfehlt, Bestand an der Fotolage: Bestandsschutz am "
+   f"Fotokasten -> gebaut z {L4[2]}-{L4[3]} (gebaut {[(round(e['z0'], 2), round(e['z1'], 2)) for e in N]}; verworfen "
+   f"{[(x['z0'], x['z1'], x.get('lokal_versatz'), x['grund'][:70]) for x in V]})")
 print(f"test_schlitze_lokal_versatz: {n_ok} ok, {n_f} Fehler"); sys.exit(1 if n_f else 0)
