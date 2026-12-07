@@ -212,6 +212,17 @@ def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None)
     try: KK = json.load(open(korrekturen_json)).get("korrekturen", [])
     except Exception: return 0.0
     n = np.asarray(n, float)[:2]; o = np.asarray(o, float)[:2]; ws = []
+    # 07.12.2026 ABW107: 'wandversatz_abschnitt' (tools/turm_vektor.py, Absatz des Turmkoerpers) gilt nur fuer Abfragen MIT Hoehe, deren Mitte in seinem Abschnitt
+    # liegt, und ersetzt dort die durchgehende Wandlage (Ortsteine je Stein, Umgang oben). Ohne Hoehe (Fenster, Messflaeche) unveraendert.
+    if z is not None:
+        zm = 0.5 * (float(z[0]) + float(z[1])); wa = []
+        for K in KK:
+            if K.get("art") != "wandversatz_abschnitt" or K.get("angenommen") is False or "w_soll" not in K or K.get("z0") is None or K.get("z1") is None: continue
+            if not (float(K["z0"]) <= zm <= float(K["z1"])): continue
+            try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
+            except Exception: continue
+            if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: wa.append(float(K["w_soll"]) + float((ok_ - o) @ n))
+        if wa: return min(wa)
     for K in KK:
         if K.get("art") != "wandversatz" or K.get("angenommen") is False or "w_soll" not in K: continue
         try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
@@ -219,6 +230,32 @@ def wandversatz_fassade(korrekturen_json, o, n, winkel=5.0, abstand=0.3, z=None)
         if z is not None and K.get("z0") is not None and K.get("z1") is not None and not (float(K["z0"]) < z[1] and z[0] < float(K["z1"])): continue
         if nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand: ws.append(float(K["w_soll"]) + float((ok_ - o) @ n))
     return min(ws) if ws else 0.0
+
+
+WANDBAND_MIN_M = 0.02   # m: kleinster am Koerper gemessener Wandlagen-Sprung zwischen zwei Hoehenbaendern, ab dem ein Anbauteil je Band gebaut wird (ABW108; darunter eine Lage)
+
+
+def wand_hoehenbaender(korrekturen_json, o, n, z0, z1, winkel=5.0, abstand=0.3):
+    """Hoehenbaender [(za, zb), ...] von z0 bis z1, in denen die gesetzte Wandlage (wandversatz_fassade MIT Hoehe) einer Wand konstant ist.
+    07.12.2026 ABW108 (Klasse: Anbauteile lasen EINE Wandlage je Wand, der Turmkoerper ist gestuft - Reliefplatten und Uhr, ueber die Platte auch die Ortsteine, standen
+    oben an der alten Lage und rahmten die zurueckgesetzte Wand ein): Bruchstellen = z0/z1 der Eintraege 'wandversatz_abschnitt' (tools/turm_vektor.abschnitt_korrekturen,
+    dieselbe Quelle wie der gestufte Koerper turm_vektor.wand_teil), Zuordnung wie wandversatz_fassade (Normale < winkel Grad, Ebenenabstand < abstand m).
+    Ohne Abschnitt [(z0, z1)]."""
+    import json, os
+    z0, z1 = float(z0), float(z1)
+    if not korrekturen_json or not os.path.exists(korrekturen_json) or z1 <= z0: return [(z0, z1)]
+    try: KK = json.load(open(korrekturen_json)).get("korrekturen", [])
+    except Exception: return [(z0, z1)]
+    n = np.asarray(n, float)[:2]; o = np.asarray(o, float)[:2]; br = set()
+    for K in KK:
+        if K.get("art") != "wandversatz_abschnitt" or K.get("angenommen") is False or "w_soll" not in K: continue
+        try: nk = np.asarray(K["n"], float)[:2]; ok_ = np.asarray(K["o"], float)[:2]
+        except Exception: continue
+        if not (nk @ n > np.cos(np.radians(winkel)) and abs((ok_ - o) @ n) < abstand): continue
+        for zz in (K.get("z0"), K.get("z1")):
+            if zz is not None and z0 < float(zz) < z1: br.add(round(float(zz), 4))
+    zs = [z0] + sorted(br) + [z1]
+    return [(a_, b_) for a_, b_ in zip(zs[:-1], zs[1:])]
 
 
 def wand_gesetzt(korrekturen_json, F, z=None):
@@ -1231,7 +1268,7 @@ def oeffnungen_aus_wandbild(koerper, datei, ncc_min=0.2, ersatz=None, steg_tiefe
     return koerper, belege
 
 
-NUR_MESSFLAECHE = ("messflaeche_anzug",)
+NUR_MESSFLAECHE = ("messflaeche_anzug", "wandversatz_abschnitt")   # 07.12.2026 ABW107: Abschnitt-Wandlage (turm_vektor) ist nur Bezug fuer Ortsteine/Umgang, der Koerper ist schon gestuft (wand_teil); als Kasten: KeyError d, Generator abgestuerzt
 
 
 def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
@@ -2046,10 +2083,16 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
     if os.path.exists(kp_):
         for K_ in json.load(open(kp_)).get("korrekturen", []):
             if K_.get("art") == "wandversatz" and K_.get("angenommen") is not False: wv_[K_.get("fassade")] = min(wv_.get(K_.get("fassade"), 0.0), float(K_["w_soll"]))
+    wv_fid = dict(wv_)
     for fid, F in json.load(open(datei)).items():
         o = np.array(F["o"], float); W_ = Wand(o, o + np.array(F["d"], float), aussen=o + np.array(F["n"], float))
         for U in F.get("uhren", []):
             da = float(U["d_aussen"]); di = float(U["d_innen"]) if U.get("d_innen") else 0.66 * da
+            # 07.12.2026 ABW108: Wandlage JE UHR aus wandversatz_fassade MIT Hoehe der Scheibe (dieselbe Funktion wie Ortsteine/Umgang/Relief, tools/bauteile.wand_hoehenbaender):
+            # ueber einem Absatz (turm_vektor 'wandversatz_abschnitt') steht die Uhr auf der zurueckgesetzten Wand - vorher je Fassade 'wandversatz' (Schwabentor f00
+            # 0,40 m vor der Wand). Ohne geometrisch zugeordneten Eintrag (0) bleibt die Fassaden-ID-Zuordnung von 21.11. (Rueckfall, alte JSON).
+            wz_ = float(wandversatz_fassade(kp_, o, F["n"], z=(float(U["z"]) - 0.5 * da, float(U["z"]) + 0.5 * da)))
+            wv_ = {fid: wz_ if wz_ != 0.0 else wv_fid.get(fid, 0.0)}
             zb_ = os.path.join(os.path.dirname(datei), U["zifferblatt"]) if U.get("zifferblatt") else ""
             if zb_ and os.path.exists(zb_) and os.environ.get("OHNE_ZIFFERBLATT") != "1":
                 # 21.11.2026 (Nutzerbild: Uhr nur flacher Kreis): Zifferblatt-RELIEF aus dem Wandbild (tools/uhren_wandbild.zifferblatt_aus_fotos: Goldteile, Mehrheit der Einzelfotos,
@@ -2103,9 +2146,11 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                                            + "ANNAHME Hoehen: Feld 6 cm, Ring 10 cm, Gold +7 cm (0,8 mm); audit/" + U["zifferblatt"][:-4] + ".jpg ansehen"))
                 KREISE_GEBAUT.append(dict(belege[-1]["kreis"], element=belege[-1]["element"][:60]))
                 continue
-            ring = W_.scheibe(U["u"], U["z"], da, min(-0.05, wv_.get(fid, 0.0) - 0.05), w_ring) - W_.scheibe(U["u"], U["z"], di, w_feld, w_ring + 0.05)
+            ab_ = wv_.get(fid, 0.0) - wv_fid.get(fid, 0.0)                     # ABW108: Absatz-Stufe dieser Hoehe gegen die Fassaden-Wandlage (ohne Abschnitt 0 = wie bisher)
+            Wr_ = W_.versetzt(ab_) if abs(ab_) > 1e-9 else W_
+            ring = Wr_.scheibe(U["u"], U["z"], da, min(-0.05, wv_.get(fid, 0.0) - ab_ - 0.05), w_ring) - Wr_.scheibe(U["u"], U["z"], di, w_feld, w_ring + 0.05)
             koerper = koerper + ring
-            if details: koerper = koerper + W_.zifferblatt(U["u"], U["z"], da, di)
+            if details: koerper = koerper + Wr_.zifferblatt(U["u"], U["z"], da, di)
             gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
             belege.append(dict(seite="wand", **({"gestalt_quelle": gq_} if gq_ else {}), element=f"Uhr {fid} (Durchmesser {da:.2f} m)",
                                kreis=dict(mitte=[round(float(x_), 4) for x_ in W_.punkt(U["u"], U["z"], wv_.get(fid, 0.0))], n=[round(float(x_), 6) for x_ in W_.n], r=round(0.5 * da, 4)),   # 06.12.2026 ABW65: Kreis-Guard

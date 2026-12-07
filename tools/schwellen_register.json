@@ -4123,6 +4123,104 @@
    "wert": 10,
    "beleg": "Definition wie der Ring-Median in schlitze_wandbild.kandidaten (rg.sum() >= 10): unter 10 Zellen ist ein Median kein Mass; dann gilt der bisherige Fassadenbezug wand_versatz_m (Rueckfall = Verhalten vor 07.12.)",
    "wirkung": "fenster_tiefe_tor.wand_bezug: zu wenige Ringzellen im Wandband -> Bezug wand_versatz_m der Fassade"
+  },
+  "tools/dach_punkte.py:ABSATZ_STRAHL_DZ": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Zeilenabstand der Silhouettenstrahlen, halbes Hoehenband (jedes Band >= 2 Zeilen je Foto); reine Abtastung",
+   "wirkung": "Abtastdichte, keine Gestalt"
+  },
+  "tools/dach_punkte.py:ABSATZ_DZ": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Hoehenband je Kantenpunkt; Stufe am Schwabentor zwischen z 28,2 und 28,8 (Probe 07.12.) liegt in 1-2 Baendern, Bruchstelle +- 1 Band genau",
+   "wirkung": "Hoehenaufloesung der Bruchstelle"
+  },
+  "tools/dach_punkte.py:ABSATZ_GATE": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Zuordnung Strahl -> Kante: groesser als jeder gemessene Eckversatz (0,24-0,38 m) + Suchmitten-Fehler, kleiner als halber Abstand Ecke-Fremdkante; wie Wandecken-Suchmitte 0,8",
+   "wirkung": "Zuordnung, keine Gestalt"
+  },
+  "tools/dach_punkte.py:ABSATZ_MAX_STRAHLEN": {
+   "klasse": "A",
+   "wert": 120,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Laufzeit RANSAC O(n^2) je Band; 60-90 Fotos je Band, Stichprobe fest geseedet",
+   "wirkung": "Laufzeit"
+  },
+  "tools/dach_punkte.py:ABSATZ_FENSTER": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Fenster je Seite der Bruchstelle = 5 Baender; groesser zieht Umgang (z ~33) und Uhr/Anbau (z < 26) in den Median",
+   "wirkung": "Mittelungsbereich des Versatzes"
+  },
+  "tools/dach_punkte.py:ABSATZ_MIN_BAENDER": {
+   "klasse": "A",
+   "wert": 4,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Median robust gegen 1 Ausreisser braucht >= 4 Werte je Seite",
+   "wirkung": "Mindestbeleg"
+  },
+  "tools/dach_punkte.py:ABSATZ_MIN_ECKEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Absatz = Bauteil des ganzen Turms; eine/zwei Kanten allein koennen Gesims-/Anbauschatten sein (ROT-Probe Stufe an 2 Ecken)",
+   "wirkung": "Entscheidung Absatz ja/nein"
+  },
+  "tools/dach_punkte.py:ABSATZ_Z_TOL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Bruchstellen der Ecken gelten als eine; 2 Baender, Schwabentor lokal 28,5-29,0",
+   "wirkung": "Konsens der Bruchstelle"
+  },
+  "tools/dach_punkte.py:ABSATZ_GEWINN": {
+   "klasse": "C",
+   "wert": 0.7,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Modellwahl Stufe gegen Gerade (Anzug): Median-Rest einer Geraden durch Stufe s ~ s/4, 0,5 hiesse s >= 8 sigma; Kette 07.12. Ecken 0,58/0,59 bei Stufe 0,21/0,23 m (6-7 sigma); ROT-Proben lotrecht/Anzug bleiben rot",
+   "wirkung": "Entscheidung Stufe je Kante",
+   "herleitung": "tools/dach_punkte.py:_stufe_ecke"
+  },
+  "tools/dach_punkte.py:ABSATZ_FOTO_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Kantenpunkte unten vor Nachbarhaeusern/Anbauten mit wenigen Fotos (Fremdkanten) verwerfen; Probe 07.12.: Einzelstufen z 9,5-17 nur dort",
+   "wirkung": "Datenauswahl"
+  },
+  "tools/dach_punkte.py:ABSATZ_MIN_STUFE": {
+   "klasse": "C",
+   "wert": 0.1,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Untergrenze; wirksam max(0,10, 3 x Median-Restfehler der Kantenpunkte) = 3 sigma, Schwabentor 0,134",
+   "wirkung": "Entscheidung Stufe je Kante",
+   "herleitung": "tools/dach_punkte.py:absatz_aus_profil"
+  },
+  "tools/turm_vektor.py:ABSATZ_MAX_VERSATZ": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: groesster zuordenbarer Eckversatz = ABSATZ_GATE 0,8 + Rand; mehr = Fehlzuordnung",
+   "wirkung": "Guard"
+  },
+  "tools/turm_vektor.py:ABSATZ_ZUORDNUNG": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: gemessene untere Kante <-> Ebenenschnitt-Ecke; Gegenprobe Silhouette/Ebenenschnitt sonst 0,1-0,5 m",
+   "wirkung": "Zuordnung, keine Gestalt"
+  },
+  "tools/bauteile.py:WANDBAND_MIN_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "07.12. ABW108 Anbauteile je Hoehenband: Sprung der am Koerper gemessenen Flaeche (Stab-Sonde, Halbierung 1 cm) zwischen Baendern, ab dem die Reliefplatte geteilt wird; 2 x Sondenschritt, weit unter dem kleinsten Absatz (0,10 m ABSATZ_MIN_STUFE); lotrechter Koerper misst 0",
+   "wirkung": "Entscheidung Platte teilen ja/nein (Lage aus dem Koerper, keine Gestalt)"
+  },
+  "tools/turm_vektor.py:ABSATZ_SIGNIFIKANZ": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "07.12. ABW109 Absatz je Wand: Stufe je Quelle (Silhouette, Kanten-Sweep) >= 2 sigma (95 %) des Standardfehlers der Mediandifferenz und Einigkeit |r_Silhouette - r_Sweep| <= 2 sigma der Differenz; Synthetik tools/test_absatz_je_wand.py (Stufe 0,25-0,30 m erkannt, nur-Silhouette/Anzug/ohne Gesims nicht gestuft); Schwabentor 07.12.: f03 Silhouette -0,127+-0,013, Sweep -0,08+-0,064 -> strittig",
+   "wirkung": "Entscheidung Stufe je Wand ja/nein (Lage aus Fotokanten)"
+  },
+  "tools/turm_vektor.py:ABSATZ_SWEEP_MIN_BAENDER": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "07.12. ABW109 Absatz je Wand: Median der Sweep-Hoehenband-Modi je Seite der Bruchstelle braucht >= 3 Werte; Fenster waechst auf 3 Bandhoehen (Schwabentor-Baender 0,37-0,95 m)",
+   "wirkung": "Mindestbeleg"
   }
  },
  "weitere": [

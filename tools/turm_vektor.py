@@ -279,6 +279,14 @@ def massliste(objekt_json, ebenen_json):
         if out.get("ecken"):
             innen = [e["P"] for e in ec if _punkt_in(out["ecken"], e["P"][:2])]
             if innen: fehlt.append(f"Traufecken innerhalb des Wandumrisses (kein Ueberstand): {innen}")
+    # 07.12.2026 ABW107: ABSATZ (Ruecksprung) aus den senkrechten Turmkanten je Hoehe (dach_punkte.absatz_aus_profil, Silhouettenstrahlen) - Wand gestuft statt lotrecht
+    # 07.12.2026 ABW109: je Wand an die Gesims-Oberkante DIESER Wand gebunden, gestuft nur bei Einigkeit Silhouette + Kanten-Sweep (absatz_je_wand); der globale
+    # Weg absatz_ecken (eine Bruchstelle, alle Waende) nur noch mit RCPARK_ABSATZ_GLOBAL=1 (Vergleich ABW107/108).
+    if out.get("ecken") and os.environ.get("RCPARK_ABSATZ_GLOBAL") == "1" and PF.get("absatz"):
+        AB, warum = absatz_ecken(out, PF["absatz"], z_kopf=(out.get("wandkopf") or {}).get("z"))
+        out["absatz"] = AB if AB is not None else dict(gueltig=False, grund=warum)
+    elif out.get("ecken") and PF.get("wandecken_profil"):
+        out["absatz"] = absatz_je_wand(out, PF, _lade(os.path.join(A, "linien_auto.json")), WLJ, z_kopf=(out.get("wandkopf") or {}).get("z"))
     out["massstab"] = massstab_probe(od, out)
     out["gueltig"] = not fehlt; out["grund"] = "; ".join(fehlt) if fehlt else None
     return out
@@ -321,6 +329,264 @@ def _punkt_in(poly, p):
 
 
 # ---------------------------------------------------------------- Bau
+ABSATZ_MAX_VERSATZ = 1.0   # m: groesster Eckversatz, den die Kantensuche ueberhaupt zuordnen kann (dach_punkte.ABSATZ_GATE 0,8 + Rand) - mehr = Fehlzuordnung
+ABSATZ_ZUORDNUNG = 1.0     # m: gemessene untere Kante <-> Ebenenschnitt-Ecke der Massliste (Zuordnung, nicht Mass)
+
+
+def absatz_ecken(T, A, z_kopf=None):
+    """Absatz der Messung A (dach_punkte.absatz_aus_profil) auf die Ecken der Massliste T: jede Ebenenschnitt-Ecke bekommt den Versatz der naechsten gemessenen Kante
+    (untere Kantenlage <= ABSATZ_ZUORDNUNG m entfernt) -> obere Ecken = gemessene obere Kante dieser Ecke (eigene Messung je Ecke, nichts gespiegelt/gemittelt;
+    ohne 'oben' Ecke + gemessene Stufe).
+    Ruecksprung je Wand = Mittel der Versaetze ihrer beiden Ecken entlang ihrer Normalen (nur Bericht/Korrektur fuer Ortsteine und Umgang).
+    Nur gueltig, wenn JEDE Ecke gemessen ist, |Versatz| <= ABSATZ_MAX_VERSATZ, oberer Umriss gegen den Uhrzeigersinn mit Waenden >= 1 m und die Bruchstelle unter dem
+    Wandkopf liegt. -> (dict, '') oder (None, Grund)."""
+    if not A or not A.get("gueltig"): return None, "kein Absatz gemessen" + (f" ({A.get('grund')})" if A else "")
+    E = np.asarray(T["ecken"], float); za = float(A["z"]); gem = [e for e in A.get("ecken", []) if e and e.get("versatz") is not None and e.get("unten")]
+    if z_kopf is not None and za >= float(z_kopf) - 0.5: return None, f"Bruchstelle z {za:.2f} nicht unter dem Wandkopf {float(z_kopf):.2f}"
+    V = []; je = []
+    for k, c in enumerate(E):
+        d_ = [float(np.linalg.norm(np.asarray(e["unten"], float) - c)) for e in gem]
+        if not d_ or min(d_) > ABSATZ_ZUORDNUNG: return None, f"Ecke {k} {c.round(2).tolist()}: keine gemessene Kante innerhalb {ABSATZ_ZUORDNUNG} m"
+        e = gem[int(np.argmin(d_))]
+        # 07.12.2026 (Kurzkette 2): obere Ecke = die GEMESSENE obere Kante (absolut), nicht Ebenenschnitt + Versatz - die Ebenenschnitt-Ecken lagen schon unter dem
+        # Absatz 0,12-0,30 m ausserhalb der Silhouette (die Sweep-Ebene ist die Mode der ganzen Wand, fuer den oberen Abschnitt gibt es keine eigene Ebene); relativ
+        # verschoben blieb Fleck #4/#11 im Bild unveraendert. Stufe gegen den Koerper unten = oben - Ebenenschnitt-Ecke.
+        v = (np.asarray(e["oben"], float) - c) if e.get("oben") else np.asarray(e["versatz"], float)
+        if np.linalg.norm(v) > ABSATZ_MAX_VERSATZ: return None, f"Ecke {k}: Versatz {np.linalg.norm(v):.2f} m > {ABSATZ_MAX_VERSATZ}"
+        V.append(v); je.append(dict(ecke=k, versatz=[round(float(x), 3) for x in v], stufe_gemessen=e["versatz"], fotos_unten=e.get("fotos_unten"), fotos_oben=e.get("fotos_oben"),
+                                    streuung_m=e.get("streuung_m"), abstand_zuordnung_m=round(min(d_), 3),
+                                    ebenenschnitt_minus_silhouette_unten=[round(float(x), 3) for x in c - np.asarray(e["unten"], float)]))
+    O_ = E + np.asarray(V); fl = 0.5 * float(np.sum(O_[:, 0] * np.roll(O_[:, 1], -1) - np.roll(O_[:, 0], -1) * O_[:, 1]))
+    if fl <= 0: return None, f"obere Ecken nicht gegen den Uhrzeigersinn (Flaeche {fl:.1f})"
+    L = np.linalg.norm(O_ - np.roll(O_, 1, 0), axis=1)
+    if L.min() < 1.0: return None, f"obere Wand {int(np.argmin(L))} nur {L.min():.2f} m lang"
+    waende = {}
+    W = T.get("waende") or []; um = T.get("umlauf") or [w.get("fassade") for w in W]; WB = {w.get("fassade"): w for w in W}
+    if len(um) == len(E):
+        for k, f in enumerate(um):                                          # Wand k liegt zwischen Ecke k-1 (Wand k-1/k) und Ecke k (Wand k/k+1)
+            w = WB.get(f)
+            if not w or w.get("n") is None: continue
+            n = np.asarray(w["n"], float)[:2]; r = 0.5 * (float(V[k - 1] @ n) + float(V[k] @ n))
+            waende[f] = dict(ruecksprung_m=round(r, 3), je_ecke=[round(float(V[k - 1] @ n), 3), round(float(V[k] @ n), 3)])
+    nf = min(min(int(x["fotos_unten"] or 0), int(x["fotos_oben"] or 0)) for x in je)
+    return dict(gueltig=True, z=round(za, 3), ecken_oben=[[round(float(x), 4) for x in p] for p in O_], je_ecke=je, waende=waende, grundflaeche_oben_m2=round(fl, 2),
+                gestalt_quelle=GQ.messung("dach_punkte", n_fotos=nf, teil="absatz", z=round(za, 3)),
+                quelle=f"dach_punkte.absatz_aus_profil: senkrechte Turmkanten je Hoehe aus Silhouettenstrahlen, Stufe an {A.get('ecken_mit_stufe')} Ecken "
+                       f"(Schwelle {A.get('schwelle_m')} m), Bruchstelle z {za:.2f}"), ""
+
+
+# ---------------------------------------------------------------- Absatz JE WAND (07.12.2026 ABW109)
+# Befund ABW107/ABW108 (Schwabentor-1122, Finder 45,6 ohne Absatz -> 55,7 / 59,4 mit Absatz): EINE Bruchstelle fuer alle Waende (z 28,5 aus der Silhouetten-Mehrheit)
+# lag 0,7-1,0 m ueber den Gesims-Oberkanten (Foto b004: keine Kante bei 28,6), und jede Wand wurde gestuft, auch wo der Kanten-Sweep der Wandflaeche keinen
+# Ruecksprung zeigt (f01: Silhouetten-Ecken -0,09/-0,52, Sweep oben -0,22 wie unten). Klasse: eine Wandstufe ohne zweiten unabhaengigen Beleg und ohne Bindung an
+# die sichtbare Kante, an der sie im Foto liegt. Hier je Wand:
+#   (1) Bruchstelle = Oberkante eines GESIMSES DIESER Wand aus triangulierten waagerechten Fotokanten (linien_auto.json, tools/linien_bauteile.py); das Gesims
+#       selbst (z0..z1) bleibt aus beiden Vergleichsfenstern draussen (es steht vor und taeuscht unten eine breitere Wand vor);
+#   (2) gestuft nur, wenn Silhouette (senkrechte Kanten beider Wandecken, dach_punkte.wandecken_profil) UND Kanten-Sweep der Wandflaeche (Hoehenband-Modi,
+#       wandlage_fotokanten.json) je fuer sich signifikant nach innen springen (>= ABSATZ_SIGNIFIKANZ sigma, >= dach_punkte.ABSATZ_MIN_STUFE) und innerhalb ihrer
+#       gemeinsamen Streuung einig sind; sonst lotrecht ('strittig' = eine Quelle sieht eine Stufe, die andere nicht oder eine andere);
+#   (3) ANZUG: je Quelle eine Gerade (Theil-Sen) durch die Baender ausserhalb des Fensters (|c_z| <= wandlage_fotokanten.ANZUG_MAX); deren Anteil an der
+#       Mediandifferenz wird abgezogen - springt nur noch der Anzug, keine Stufe ('anzug'). Quellen werden nicht gemittelt: Ruecksprung = Wert der Quelle mit kleinerer Streuung, die andere ist Gegenprobe.
+ABSATZ_SIGNIFIKANZ = 2.0          # sigma: Stufe je Quelle >= 2 sigma (95 %) und Einigkeit |r_Silhouette - r_Sweep| <= 2 sigma der Differenz
+ABSATZ_SWEEP_MIN_BAENDER = 3      # Sweep-Hoehenbaender je Seite der Bruchstelle (Median aus >= 3); das Fenster waechst bis 3 Baender hineinpassen
+
+
+def gesims_kanten(LJ, f):
+    """Gesims-Oberkanten der Wand f aus linien_auto.json (tools/linien_bauteile.py): Bauteile typ 'gesims' (z0..z1 des gemessenen Profils), dazu wandlange
+    waagerechte Kanten ohne Bauteil (Lauf >= linien_bauteile.GESIMS_ANTEIL der Wandbreite, >= MIN_FOTOS Fotos; z0 = z1). -> [dict(z0, z1, fotos, quelle)]."""
+    V = ((LJ or {}).get("fassaden") or {}).get(f) or {}; aus = []
+    try: import linien_bauteile as LB; anteil, mf = LB.GESIMS_ANTEIL, LB.MIN_FOTOS
+    except Exception: return []
+    for b in V.get("bauteile") or []:
+        if b.get("typ") == "gesims" and b.get("z1") is not None:
+            aus.append(dict(z0=float(b["z0"]), z1=float(b["z1"]), fotos=b.get("fotos"), quelle=f"linien_auto {f} Gesims z {float(b['z0']):.2f}-{float(b['z1']):.2f}"))
+    zo = V.get("zone"); br = float(zo[1] - zo[0]) if zo and not aus else None    # Kanten-Ersatz nur fuer eine Wand ohne Gesims-Bauteil (sonst Steinlagen/Fugen als Kandidaten)
+    for k in V.get("kanten") or []:
+        if br and k.get("z") is not None and float(k.get("u1", 0) - k.get("u0", 0)) >= anteil * br and int(k.get("fotos") or 0) >= mf \
+                and not any(g["z0"] - 0.05 <= float(k["z"]) <= g["z1"] + 0.05 for g in aus):
+            aus.append(dict(z0=float(k["z"]), z1=float(k["z"]), fotos=k.get("fotos"), quelle=f"linien_auto {f} wandlange Kante z {float(k['z']):.2f} (kein Bauteil)"))
+    return sorted(aus, key=lambda g: g["z1"])
+
+
+def stufe_1d(z, a, z_unter, z_ueber, fenster, h, min_b, anzug_max):
+    """Stufe einer Lage a(z) (Silhouetten-Kante entlang der Wandnormalen oder Sweep-Modus w) an einer Bruchstelle mit Ausschluss [z_unter, z_ueber] (Gesims):
+    unten = Baender ganz unter z_unter (bis fenster tiefer), oben = Baender ganz ueber z_ueber (bis fenster hoeher), h = Bandhoehe.
+    r_roh = Median oben - Median unten; sigma = 1,2533 s sqrt(1/nu + 1/no) (Standardfehler der Mediandifferenz, s = 1,4826 MAD der Reste, mindestens die
+    Rasterstufe der Werte / sqrt(12)).
+    ANZUG (3): Gerade a(z) (Theil-Sen) durch die Baender AUSSERHALB des Fensters (dieselbe Wand, ohne die Stufe selbst); |c_z| <= anzug_max (steiler = kein
+    Mauer-Anzug, c_z = 0). Ein Anzug allein verschiebt die Mediane um r_anzug = c_z (mittlere Hoehe oben - unten); Stufe r = r_roh - r_anzug (netto).
+    Eine Gerade IM Fenster waere kein Gegenmodell - ueber 5-6 m bildet eine steile Rampe jede Stufe nach. -> dict oder None (zu wenig Baender)."""
+    z = np.asarray(z, float); a = np.asarray(a, float)
+    u = (z + h / 2 <= z_unter + 1e-6) & (z >= z_unter - fenster); o = (z - h / 2 >= z_ueber - 1e-6) & (z <= z_ueber + fenster)
+    nu, no = int(u.sum()), int(o.sum())
+    if nu < min_b or no < min_b: return None
+    mu, mo = float(np.median(a[u])), float(np.median(a[o])); res = np.r_[a[u] - mu, a[o] - mo]
+    st = np.diff(np.unique(np.round(a[u | o], 4))); q = float(st.min()) if st.size else 0.0
+    s = max(1.4826 * float(np.median(np.abs(res))), q / np.sqrt(12.0)); sig = 1.2533 * s * float(np.sqrt(1.0 / nu + 1.0 / no))
+    aus = (z < z_unter - fenster) | (z > z_ueber + fenster); c = 0.0; c_roh = None
+    if aus.sum() >= 2 * min_b:
+        zz, aa = z[aus], a[aus]; i, j = np.triu_indices(len(zz), 1); ok = np.abs(zz[j] - zz[i]) >= 1.0
+        if ok.any(): c_roh = float(np.median((aa[j] - aa[i])[ok] / (zz[j] - zz[i])[ok])); c = c_roh if abs(c_roh) <= anzug_max else 0.0
+    r_anz = c * (float(z[o].mean()) - float(z[u].mean()))
+    return dict(r=round(mo - mu - r_anz, 3), r_roh=round(mo - mu, 3), r_anzug=round(r_anz, 3), anzug_c_z=None if c_roh is None else round(c_roh, 5),
+                anzug_gilt=bool(c_roh is not None and abs(c_roh) <= anzug_max), sigma=round(sig, 3), unten=round(mu, 3), oben=round(mo, 3), baender_unten=nu, baender_oben=no)
+
+
+def _profil_ecken(PF, ecken, fanteil, min_fotos, zuordnung):
+    """Silhouetten-Kantenprofile (dach_punkte.json 'wandecken_profil': je Kante [[z, x, y, fotos, rest], ...]) den Ecken der Massliste zuordnen (Median xy der Kante,
+    <= zuordnung m). Kantenpunkte mit < fanteil x Median-Fotozahl verworfen (wie absatz_aus_profil). -> {ecke_k: (z, P, fotos, rest)}."""
+    E = np.asarray(ecken, float); aus = {}
+    for pr in PF.get("wandecken_profil") or []:
+        if not pr: continue
+        X = np.asarray(pr, float); mf = float(np.median(X[:, 3])); X = X[X[:, 3] >= max(min_fotos, fanteil * mf)]
+        if len(X) == 0: continue
+        d_ = np.linalg.norm(E - np.median(X[:, 1:3], 0), axis=1); k = int(np.argmin(d_))
+        if d_[k] <= zuordnung and k not in aus: aus[k] = (X[:, 0], X[:, 1:3], X[:, 3], X[:, 4])
+    return aus
+
+
+def _sweep_modi(WLJ, f):
+    """Hoehenband-Modi (z, w) der eigenen Sweep-Kanten der Wand f aus wandlage_fotokanten.json: 'anzug.modi' (gueltige Baender), sonst beleg.modi mit gueltig."""
+    for w in (WLJ or {}).get("waende") or []:
+        if w.get("fassade") != f: continue
+        m = (w.get("anzug") or {}).get("modi")
+        if m: return np.asarray(m, float)
+        m = [[0.5 * (x["z0"] + x["z1"]), x["modus"]] for x in (w.get("beleg") or {}).get("modi") or [] if x.get("gueltig")]
+        return np.asarray(m, float) if m else None
+    return None
+
+
+def wand_entscheid(sil, sw, schwelle, sig_k=ABSATZ_SIGNIFIKANZ):
+    """Entscheidung je Wand und Bruchstelle aus Silhouette sil (dict r, sigma) und Sweep sw (stufe_1d). -> (status, grund).
+    status: 'gestuft' | 'anzug' | 'strittig' | 'lotrecht'."""
+    def sigf(x): return x is not None and x["r"] < 0 and abs(x["r"]) >= max(schwelle, sig_k * x["sigma"])
+    if sil is None or sw is None:
+        return "strittig", (f"nur eine Quelle messbar (Silhouette {'ja' if sil else 'nein'}, Sweep {'ja' if sw else 'nein'})"
+                            + (f": Silhouette {sil['r']:+.3f}+-{sil['sigma']:.3f}" if sil else "") + (f": Sweep {sw['r']:+.3f}+-{sw['sigma']:.3f}" if sw else ""))
+    a_, b_ = sigf(sil), sigf(sw); sd = float(np.hypot(sil["sigma"], sw["sigma"])); d = abs(sil["r"] - sw["r"])
+    txt = (f"Silhouette {sil['r']:+.3f}+-{sil['sigma']:.3f} (roh {sil.get('r_roh', sil['r']):+.3f}), Sweep {sw['r']:+.3f}+-{sw['sigma']:.3f} (roh {sw.get('r_roh', sw['r']):+.3f}, "
+           f"Anzug c_z {sw.get('anzug_c_z')}), Differenz {d:.3f} (Grenze {sig_k * sd:.3f}), Schwelle {schwelle:.3f}")
+    roh = [dict(r=x.get("r_roh", x["r"]), sigma=x["sigma"]) for x in (sil, sw)]
+    if not a_ and not b_ and all(sigf(x) for x in roh): return "anzug", "roh springen beide, nach Abzug des Anzugs der Wand keine Stufe: " + txt
+    if not a_ and not b_: return "lotrecht", "keine Quelle zeigt einen Ruecksprung: " + txt
+    if a_ != b_: return "strittig", ("nur Silhouette" if a_ else "nur Sweep") + " zeigt einen Ruecksprung: " + txt
+    if d > sig_k * sd: return "strittig", "beide springen, aber uneinig: " + txt
+    return "gestuft", "Silhouette und Sweep einig (nach Abzug des Anzugs): " + txt
+
+
+def absatz_je_wand(T, PF, LJ, WLJ, z_kopf=None):
+    """ABSATZ JE WAND (Kopfkommentar oben). T = Massliste (ecken, umlauf, waende mit n/c/w), PF = dach_punkte.json, LJ = linien_auto.json, WLJ =
+    wandlage_fotokanten.json. -> dict(gueltig, je_wand=True, z (tiefste Bruchstelle), z_oben (hoechste), ecken_oben (alle Stufen aktiv), waende {f: dict(z,
+    ruecksprung_m, ...)} nur gestufte, bewertung [je Wand: status, grund, gesims, silhouette, sweep, ...], gestalt_quelle, quelle, grund)."""
+    import dach_punkte as DP, wandlage_fotokanten as WL
+    E = np.asarray(T.get("ecken") or [], float); um = T.get("umlauf") or []; WB = {w.get("fassade"): w for w in T.get("waende") or []}
+    erg = dict(gueltig=False, je_wand=True, bewertung=[], waende={}, quelle="tools/turm_vektor.py absatz_je_wand: Bruchstelle = Gesims-Oberkante je Wand (linien_auto), "
+               "Stufe nur bei Einigkeit Silhouette (dach_punkte.wandecken_profil) + Kanten-Sweep (wandlage_fotokanten Hoehenband-Modi), Anzug geprueft")
+    if len(E) < 3 or len(um) != len(E): erg["grund"] = "keine Ecken/kein Umlauf in der Massliste"; return erg
+    rest_alle = [q[4] for pr in PF.get("wandecken_profil") or [] for q in pr]
+    schwelle = round(max(DP.ABSATZ_MIN_STUFE, 3.0 * float(np.median(rest_alle))) if rest_alle else DP.ABSATZ_MIN_STUFE, 3)
+    erg["schwelle_m"] = schwelle
+    KP = _profil_ecken(PF, E, DP.ABSATZ_FOTO_ANTEIL, DP.MIN_FOTOS, ABSATZ_ZUORDNUNG)
+    z_ref = (PF.get("absatz") or {}).get("z")
+    for k, f in enumerate(um):
+        w = WB.get(f) or {}; ein = dict(fassade=f)
+        if w.get("n") is None or w.get("c") is None: ein.update(status="lotrecht", grund="Wand ohne Ebene"); erg["bewertung"].append(ein); continue
+        n = np.asarray(w["n"], float)[:2]; n = n / np.linalg.norm(n); G = gesims_kanten(LJ, f); SM = _sweep_modi(WLJ, f)
+        # nur Bericht: wo die Silhouette dieser Wandecken ihre EIGENE Bruchstelle sieht (dach_punkte._stufe_ecke ueber das ganze Profil, entlang der Wandnormalen) -
+        # liegt sie deutlich ueber der Gesims-Oberkante, ist der Kantenversatz kein Wandruecksprung am Gesims (anderes Bauteil: Eckquader/Ortsteine/Fase)
+        eb = []
+        for kk in ((k - 1) % len(E), k):
+            if kk in KP:
+                z_, P_, _, _ = KP[kk]; a_ = P_ @ n
+                s_ = DP._stufe_ecke([dict(z=float(a), P=[float(b), 0.0]) for a, b in zip(z_, a_)])
+                eb.append(None if s_ is None else dict(z=round(float(s_["z"]), 2), r=round(float(s_["oben"][0] - s_["unten"][0]), 3)))
+        ein["silhouette_eigene_bruchstelle"] = eb
+        if not G: ein.update(status="strittig", grund="keine Gesimskante dieser Wand aus Fotokanten (linien_auto) - Bruchstelle nicht gebunden, Wand lotrecht"); erg["bewertung"].append(ein); continue
+        kand = []
+        for g in G:
+            je = []
+            for kk in ((k - 1) % len(E), k):
+                if kk not in KP: je.append(None); continue
+                z_, P_, fo_, _ = KP[kk]; s_ = stufe_1d(z_, P_ @ n, g["z0"], g["z1"], DP.ABSATZ_FENSTER, DP.ABSATZ_DZ, DP.ABSATZ_MIN_BAENDER, WL.ANZUG_MAX)
+                if s_: s_["fotos_min"] = int(fo_[(z_ >= g["z0"] - DP.ABSATZ_FENSTER) & (z_ <= g["z1"] + DP.ABSATZ_FENSTER)].min())
+                je.append(s_)
+            g_ = [x for x in je if x]
+            if len(g_) == 2:
+                r1, r2 = g_[0]["r"], g_[1]["r"]
+                sil = dict(r=round(0.5 * (r1 + r2), 3), r_roh=round(0.5 * (g_[0]["r_roh"] + g_[1]["r_roh"]), 3),
+                           sigma=round(float(np.sqrt((g_[0]["sigma"] ** 2 + g_[1]["sigma"] ** 2) / 4 + (0.5 * (r1 - r2)) ** 2)), 3),
+                           je_ecke=[r1, r2], fotos_min=min(x["fotos_min"] for x in g_))
+            elif len(g_) == 1: sil = dict(r=g_[0]["r"], r_roh=g_[0]["r_roh"], sigma=g_[0]["sigma"], je_ecke=[x and x["r"] for x in je], fotos_min=g_[0]["fotos_min"], nur_eine_ecke=True)
+            else: sil = None
+            sw = None
+            if SM is not None and len(SM) >= 2 * ABSATZ_SWEEP_MIN_BAENDER:
+                h = float(np.median(np.diff(np.sort(SM[:, 0])))); fe = max(DP.ABSATZ_FENSTER, ABSATZ_SWEEP_MIN_BAENDER * h)
+                sw = stufe_1d(SM[:, 0], SM[:, 1], g["z0"], g["z1"], fe, h, ABSATZ_SWEEP_MIN_BAENDER, WL.ANZUG_MAX)
+            st, gr = wand_entscheid(sil, sw, schwelle)
+            kand.append(dict(gesims=g, silhouette=sil, silhouette_je_ecke=je, sweep=sw, status=st, grund=gr))
+        ge = [x for x in kand if x["status"] == "gestuft"]
+        wahl = min(ge, key=lambda x: x["silhouette"]["r"]) if ge else min(kand, key=lambda x: abs(x["gesims"]["z1"] - z_ref) if z_ref is not None else -x["gesims"]["z1"])
+        ein.update(wahl); ein["kandidaten"] = len(kand)
+        if wahl["status"] == "gestuft":
+            sil, sw = wahl["silhouette"], wahl["sweep"]; quelle_r = "Silhouette" if sil["sigma"] <= sw["sigma"] else "Sweep"
+            r = sil["r"] if quelle_r == "Silhouette" else sw["r"]; zb = float(wahl["gesims"]["z1"])
+            if abs(r) > ABSATZ_MAX_VERSATZ: ein.update(status="strittig", grund=f"Ruecksprung {r:+.2f} m > {ABSATZ_MAX_VERSATZ} (Fehlzuordnung)")
+            elif z_kopf is not None and zb >= float(z_kopf) - 0.5: ein.update(status="lotrecht", grund=f"Gesims-Oberkante {zb:.2f} nicht unter dem Wandkopf {float(z_kopf):.2f}")
+            else:
+                erg["waende"][f] = dict(z=round(zb, 3), ruecksprung_m=round(r, 3), wert_aus=quelle_r, je_ecke=sil.get("je_ecke"), sweep_m=sw["r"], silhouette_m=sil["r"],
+                                        fotos=sil.get("fotos_min"), gesims=wahl["gesims"]["quelle"])
+        erg["bewertung"].append(ein)
+    if not erg["waende"]:
+        erg["grund"] = "keine Wand gestuft: " + "; ".join(f"{b['fassade']} {b['status']}" for b in erg["bewertung"]); return erg
+    O_ = ecken_mit_absatz(T, {f: v["ruecksprung_m"] for f, v in erg["waende"].items()})
+    if O_ is None: erg["grund"] = "obere Ecken nicht bestimmbar (Waende parallel)"; return erg
+    fl = 0.5 * float(np.sum(O_[:, 0] * np.roll(O_[:, 1], -1) - np.roll(O_[:, 0], -1) * O_[:, 1])); L = np.linalg.norm(O_ - np.roll(O_, 1, 0), axis=1)
+    if fl <= 0 or L.min() < 1.0: erg["grund"] = f"oberer Umriss ungueltig (Flaeche {fl:.1f}, kuerzeste Wand {L.min():.2f} m)"; erg["waende"] = {}; return erg
+    zs = [v["z"] for v in erg["waende"].values()]; nf = min(int(v.get("fotos") or 0) for v in erg["waende"].values())
+    erg.update(gueltig=True, grund=None, z=round(min(zs), 3), z_oben=round(max(zs), 3), ecken_oben=[[round(float(x), 4) for x in p] for p in O_], grundflaeche_oben_m2=round(fl, 2),
+               gestalt_quelle=GQ.messung("dach_punkte", n_fotos=nf, teil="absatz", z=round(min(zs), 3)))
+    return erg
+
+
+def ecken_mit_absatz(T, rueck):
+    """Umriss mit je Wand verschobener Ebene (n.p = c + rueck[f]) - Ecke k = Schnitt Wand k / Wand k+1 wie massliste. -> (n,2) oder None."""
+    WB = {w.get("fassade"): w for w in T.get("waende") or []}; um = T.get("umlauf") or []; L = []
+    for f in um:
+        w = WB.get(f)
+        if not w or w.get("n") is None or w.get("c") is None: return None
+        n = np.asarray(w["n"], float)[:2]; L.append(dict(n=n.tolist(), c=float(w["c"]) + float(rueck.get(f, 0.0)) * float(np.linalg.norm(n))))
+    P = [_schnitt(a, b) for a, b in zip(L, L[1:] + L[:1])]
+    return None if any(p is None for p in P) else np.asarray(P, float)
+
+
+def ecken_bei(T, z):
+    """Wandumriss des Turms auf Hoehe z: obere Ecken ueber dem Absatz, sonst die Ebenenschnitt-Ecken. Absatz je Wand (ABW109): nur die Waende, deren eigene
+    Bruchstelle unter z liegt, sind verschoben."""
+    AB = T.get("absatz") or {}
+    if AB.get("gueltig") and AB.get("je_wand"):
+        akt = {f: v["ruecksprung_m"] for f, v in (AB.get("waende") or {}).items() if float(z) > float(v["z"])}
+        if not akt: return T["ecken"]
+        P = ecken_mit_absatz(T, akt)
+        return T["ecken"] if P is None else [[round(float(x), 4) for x in p] for p in P]
+    return AB["ecken_oben"] if AB.get("gueltig") and float(z) > float(AB["z"]) else T["ecken"]
+
+
+def abschnitt_korrekturen(T):
+    """Korrekturen art 'wandversatz_abschnitt' (je Wand mit Ruecksprung, z vom Absatz bis zum Wandkopf) fuer bauteile.wandversatz_fassade MIT Hoehe (Ortsteine je Stein,
+    Umgang): Ebene = Wandlage w (wie 'wandversatz' wl_) + Ruecksprung. Abfragen ohne Hoehe (Fenster, Messflaeche) sehen sie nicht."""
+    AB = T.get("absatz") or {}
+    if not AB.get("gueltig"): return []
+    zk = float((T.get("wandkopf") or {}).get("z") or 1e3); aus = []
+    for w in T.get("waende") or []:
+        r = (AB.get("waende") or {}).get(w.get("fassade"))
+        if r is None or w.get("o") is None or w.get("n") is None: continue
+        z0 = float(r.get("z", AB["z"]))                                     # ABW109: Bruchstelle je Wand (Gesims-Oberkante dieser Wand)
+        aus.append(dict(id=f"ab_{w['fassade']}", art="wandversatz_abschnitt", fassade=w["fassade"], o=w["o"], n=w["n"], w_soll=round(float(w.get("w") or 0.0) + r["ruecksprung_m"], 3),
+                        z0=round(z0, 3), z1=round(zk + 1.0, 3), angenommen=True, quelle="tools/turm_vektor.py", zeit=time.strftime("%Y-%m-%d %H:%M"),
+                        grund=f"Absatz z {z0:.2f}: Wand {w['fassade']} oben {r['ruecksprung_m']:+.2f} m gegen unten (Ecken {r['je_ecke']}, {AB['quelle']})"))
+    return aus
+
+
 def aktiv(od):
     """Massliste des Objektordners od, wenn gueltig und nicht abgeschaltet (RCPARK_TURM_ALT=1 = alter Weg, nur Vergleich), sonst None."""
     if os.environ.get("RCPARK_TURM_ALT") == "1": return None
@@ -329,9 +595,26 @@ def aktiv(od):
 
 
 def wand_teil(T):
-    """Wandprisma (Manifold) aus den Foto-Ecken von z 0 bis Wandkopf."""
+    """Wandprisma (Manifold) aus den Foto-Ecken von z 0 bis Wandkopf. 07.12.2026 ABW107: mit gueltigem Absatz unten bis zur Bruchstelle, darueber das Prisma der
+    oberen Ecken (beide ueberlappen 1 mm, ein Koerper)."""
     from manifold3d import Manifold as M, CrossSection
-    return M.extrude(CrossSection([T["ecken"]]), float(T["wandkopf"]["z"]))
+    zk = float(T["wandkopf"]["z"]); AB = T.get("absatz") or {}
+    if not (AB.get("gueltig") and 0.0 < float(AB["z"]) < zk): return M.extrude(CrossSection([T["ecken"]]), zk)
+    if AB.get("je_wand"):
+        # ABW109: je gestufter Wand ein Streifen ausserhalb der verschobenen Ebene ab IHRER Bruchstelle abziehen (= Schnitt der Halbraeume; ohne Stufe bleibt die Wand lotrecht)
+        K = M.extrude(CrossSection([T["ecken"]]), zk); WB = {w.get("fassade"): w for w in T.get("waende") or []}; R_ = 200.0
+        for f, v in (AB.get("waende") or {}).items():
+            w = WB.get(f); zb = float(v["z"])
+            if not w or not (0.0 < zb < zk): continue
+            n = np.asarray(w["n"], float)[:2]; ln = float(np.linalg.norm(n)); n = n / ln; d = np.array([-n[1], n[0]]); p0 = n * (float(w["c"]) / ln + float(v["ruecksprung_m"]))
+            Q = [p0 - R_ * d, p0 + R_ * d, p0 + R_ * d + R_ * n, p0 - R_ * d + R_ * n]
+            if (Q[1] - Q[0])[0] * (Q[3] - Q[0])[1] - (Q[1] - Q[0])[1] * (Q[3] - Q[0])[0] < 0: Q = Q[::-1]
+            K = K - M.extrude(CrossSection([[list(map(float, q)) for q in Q]]), zk - zb + 1.0).translate([0.0, 0.0, zb])
+        return K
+    za = float(AB["z"])
+    unten = M.extrude(CrossSection([T["ecken"]]), za + 0.001)
+    oben = M.extrude(CrossSection([AB["ecken_oben"]]), zk - za).translate([0.0, 0.0, za])
+    return unten + oben
 
 
 def grundkoerper(objekt_json, T):
@@ -349,6 +632,13 @@ def grundkoerper(objekt_json, T):
                        gestalt_quelle=T["waende"][0]["gestalt_quelle"], quelle="tools/turm_vektor.py (Rezept V3: Ecken = Ebenenschnitt); Wandkopf: " + T["wandkopf"]["quelle"],
                        ecken=T["ecken"], gegenprobe_silhouetten_m=[q["abstand_m"] for q in gp],
                        hinweis="Gegenprobe Silhouetten-Wandecken (dach_punkte, Band unter der Traufe): Abstand je Ecke " + ", ".join(f"{q['abstand_m']:.2f}" for q in gp) + " m (nur Bericht)"))
+    AB = T.get("absatz") or {}
+    if AB.get("gueltig"):
+        belege.append(dict(seite="wand", element=f"Turmkoerper gestuft: Absatz bei z {AB['z']:.2f} m, obere Ecken {AB['ecken_oben']} (Ruecksprung je Wand "
+                                                 + ", ".join(f"{f} {r['ruecksprung_m']:+.2f}" + (f" ab z {r['z']:.2f}" if r.get("z") is not None else "") for f, r in AB.get("waende", {}).items()) + " m)",
+                           gestalt_quelle=AB["gestalt_quelle"], quelle=AB["quelle"] + " -> tools/turm_vektor.py absatz_ecken", je_ecke=AB.get("je_ecke")))
+    elif AB:
+        belege.append(dict(seite="wand", rolle="bericht", element=f"kein Absatz gebaut ({AB.get('grund')})", quelle="tools/turm_vektor.py absatz_ecken"))
     haupt = np.asarray(T["ecken"], float)
     # K1 (30.11.): der LoD2-Weg wird NICHT mehr aufgerufen. Nebenteile ausserhalb des Turms kommen aus ihren eigenen Foto-Bausteinen (Schwabentor: Rundkoerper rund0);
     # ein LoD2-Nebenteil ohne Foto-Baustein fehlt dann (Bericht), statt als LoD2-Prisma zu stehen.
@@ -363,13 +653,13 @@ def dach_teile(T):
     D = T["dach"]; RG = [np.asarray(r, float) for r in D["ringe"]]; s = float(T["stirn_m"]["wert"]); zw = float(T["wandkopf"]["z"])
     # Paket A 06.12.2026: massliste setzt den Wandkopf auf die Untersicht, wenn die Umgang-Zeilenkante > 1 Stirn darunter liegt -> die Huelle ist eine Platte
     # (Untersicht ~waagerecht), kein Keil Wandkopf -> Stirn. Hier kein eigener Eingriff (Wandprisma und Kasten muessen denselben Wandkopf haben, sonst 2 Koerper).
-    kopf = [[x, y, zw] for x, y in T["ecken"]]
+    kopf = [[x, y, zw] for x, y in ecken_bei(T, zw)]
     unten = [[p[0], p[1], p[2] - s] for p in RG[0]]
     teile = [M.hull_points(RG[0].tolist() + unten + kopf)]
     LG = T.get("laufgang") or {}; aus_lg = []
     if LG.get("tiefe") and LG.get("decke") and len(LG["tiefe"]) == len(T["ecken"]):
         import bauteile as B_
-        E_ = np.asarray(T["ecken"], float); Mi = E_.mean(0); wr = B_.UMGANG_RUECK_W_MIN - B_.UMGANG_KANTE_W      # Pfosten-/Riegel-Rueckseite (w -0,3) bleibt als Balken stehen
+        E_ = np.asarray(ecken_bei(T, zw), float); Mi = E_.mean(0); wr = B_.UMGANG_RUECK_W_MIN - B_.UMGANG_KANTE_W      # Pfosten-/Riegel-Rueckseite (w -0,3) bleibt als Balken stehen
         for k_, (a_, b_) in enumerate(zip(E_, np.roll(E_, -1, 0))):
             t_, dk = float(LG["tiefe"][k_]), float(LG["decke"][k_])
             if dk < zw + _druck_min() or t_ <= wr: continue
@@ -399,8 +689,19 @@ def main():
     for q in T.get("gegenprobe", {}).get("silhouetten_wandecken", []): print(f"  Gegenprobe Silhouette {q['silhouette']} <-> Ebenenschnitt {q['ebenenschnitt']}: {q['abstand_m']} m")
     for v in T["veto"]: print("  VETO (rot, formt nicht um):", v["element"], v["text"])
     print(f"TURM MASSLISTE gueltig={T['gueltig']}" + (f" grund: {T['grund']}" if T["grund"] else ""))
+    AB = T.get("absatz") or {}
+    print("TURM ABSATZ: " + (f"z {AB['z']:.2f}, obere Ecken {AB['ecken_oben']}, Ruecksprung je Wand {dict((f, r['ruecksprung_m']) for f, r in AB['waende'].items())}"
+                             if AB.get("gueltig") else f"keiner ({AB.get('grund') or 'nicht gemessen'})"))
+    for b in AB.get("bewertung") or []:                                        # ABW109: je Wand gestuft/lotrecht/strittig/anzug mit Beleg
+        print(f"  ABSATZ {b['fassade']}: {b['status']} - {b.get('grund')}" + (f" [Bruchstelle {b['gesims']['quelle']}]" if b.get("gesims") else ""))
     if not a.trocken:
         p = os.path.join(os.path.dirname(os.path.abspath(a.objekt)), "audit", DATEI); json.dump(T, open(p, "w"), indent=1, ensure_ascii=False); print("->", p)
+        kp = os.path.join(os.path.dirname(os.path.abspath(a.objekt)), "audit", "schleife_korrekturen.json")     # eigene Abschnitt-Eintraege ersetzen, fremde bleiben
+        KO = _lade(kp) or dict(korrekturen=[]); alt_ = len(KO.get("korrekturen", []))
+        KO["korrekturen"] = [k for k in KO.get("korrekturen", []) if not (k.get("art") == "wandversatz_abschnitt" and k.get("quelle") == "tools/turm_vektor.py")]
+        neu_ = abschnitt_korrekturen(T) if T["gueltig"] else []
+        if neu_ or len(KO["korrekturen"]) != alt_:
+            KO["korrekturen"] += neu_; json.dump(KO, open(kp, "w"), indent=1); print(f"-> {kp}: {len(neu_)} Abschnitt-Korrekturen (wandversatz_abschnitt)")
     return 0 if T["gueltig"] else 3
 
 

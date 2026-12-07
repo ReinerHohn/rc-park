@@ -190,11 +190,124 @@ def wand_endpunkte(nicht_himmel, k, s, achse3, z_band):
     ua, vb, _ = proj([[achse3[0], achse3[1], z_band]], k, s); r = int(round(vb[0])); c = int(round(ua[0])); H, W = nicht_himmel.shape
     if not (0 <= r < H and 0 <= c < W) or not nicht_himmel[r, c]: return []
     zeile = nicht_himmel[r]; aus = []
-    for richt in (-1, 1):
-        i = c
-        while 0 <= i + richt < W and zeile[i + richt]: i += richt
+    for richt in (-1, 1):                                       # letzte Nicht-Himmel-Spalte vor dem ersten Himmel (vektorisiert, gleiches Ergebnis wie die Schleife)
+        h_ = np.flatnonzero(~zeile[c + 1:]) if richt > 0 else np.flatnonzero(~zeile[:c][::-1])
+        i = (c + int(h_[0]) if h_.size else W - 1) if richt > 0 else (c - int(h_[0]) if h_.size else 0)
         if 0 < i < W - 1: aus.append((i + 0.5 * richt, float(r), richt))
     return aus
+
+
+# ---------------------------------------------------------------- Absatz (Ruecksprung) der Turmkanten je Hoehe
+# 07.12.2026 Befund ABW107 (Schwabentor-1122, Abweichungsfinder main1206d #4/#11, Fotos 114037/114101/153419): ueber dem Gesims (z ~28,5) stehen ALLE vier Turmkanten
+# 0,24-0,38 m (Winkelhalbierende) weiter innen - der Turm hat dort einen Absatz. Die Kette kannte je Wand nur EINE lotrechte Ebene. Hier: die senkrechten Kanten je Hoehe
+# aus denselben Silhouettenstrahlen wie die Wandecken (wand_endpunkte), aber mit der HOEHE JE STRAHL AN DER KANTE (die Zeilenhoehe ueber der Achse verschmiert eine
+# Stufe ueber +-2 m, Probe 07.12.: Rampe 27-32 statt Stufe zwischen 28,2 und 28,8).
+ABSATZ_STRAHL_DZ = 0.25    # m Zeilenabstand der Silhouettenstrahlen (feiner als ABSATZ_DZ, damit jedes Band mehrere Zeilen je Foto hat)
+ABSATZ_DZ = 0.5            # m Hoehenband je Kantenpunkt (2D-Konsens wie Wandecken)
+ABSATZ_GATE = 0.8          # m Suchradius um die Kante (Zuordnung Strahl -> Kante; groesser als jeder erwartete Absatz, kleiner als der halbe Wandabstand)
+ABSATZ_MAX_STRAHLEN = 120  # Strahlen je Band und Kante fuer den RANSAC-Schnitt (O(n^2) Paare); Stichprobe fest geseedet
+ABSATZ_FENSTER = 2.5       # m je Seite der Bruchstelle fuer Stufe/Versatz (5 Baender; darueber/darunter koennen weitere Bauteile liegen: Umgang, Uhr, Anbau)
+ABSATZ_MIN_BAENDER = 4     # Baender je Seite der Bruchstelle (Median robust gegen 1 Ausreisser)
+ABSATZ_MIN_ECKEN = 3       # Ecken mit Stufe an derselben Hoehe (eine Ecke allein kann Gesims-/Anbauschatten sein)
+ABSATZ_Z_TOL = 1.0         # m: Bruchstellen der Ecken gelten als dieselbe, wenn sie innerhalb +-1 m um ihren Median liegen
+ABSATZ_GEWINN = 0.7        # Stufe nur, wenn der (Median-)Restfehler mit Stufe <= 70 % dessen einer GERADEN (Anzug) im selben Fenster ist. Eine Gerade durch eine Stufe s hat
+                           # nur ~s/4 Median-Rest -> 0,5 hiesse s >= 8 sigma (strenger als ABSATZ_MIN_STUFE 3 sigma); Kette 07.12.: Schwabentor-Ecken 0,58/0,59 bei Stufe 0,21/0,23 m = 6-7 sigma
+ABSATZ_FOTO_ANTEIL = 0.25  # Kantenpunkt zaehlt nur mit >= 25 % der Fotozahl des Medians dieser Kante (unten vor Nachbarhaeusern: wenige Strahlen, Fremdkanten)
+ABSATZ_MIN_STUFE = 0.10    # m Untergrenze der Stufe; wirksam ist max(ABSATZ_MIN_STUFE, 3 x Median-Restfehler der Kantenpunkte) (3 Sigma des Messrauschens)
+
+
+def wandecken_strahlen(kk, achse, z_traufe, z_von, z_bis, dz=ABSATZ_STRAHL_DZ):
+    """Silhouettenstrahlen der senkrechten Turmkanten in Zeilen z_von..z_bis (Schritt dz) ueber der Achse. kk = [(kamera, s, nicht_himmel), ...].
+    -> (O (n,3), D (n,3), fotos (n,))."""
+    A3 = np.array([float(achse[0]), float(achse[1]), float(z_traufe)]); O, D, F = [], [], []
+    for k, s, nh in kk:
+        for zb in np.arange(z_von, z_bis + 1e-9, dz):
+            for u, v, _ in wand_endpunkte(nh, k, s, A3, zb):
+                O_, D_ = strahl(u, v, k, s); O.append(O_); D.append(D_); F.append(k["name"])
+    return np.asarray(O, float).reshape(-1, 3), np.asarray(D, float).reshape(-1, 3), np.asarray(F)
+
+
+def wandecken_profil(O, D, F, ecken, z_von, z_bis, dz=ABSATZ_DZ, gate=ABSATZ_GATE, max_strahlen=ABSATZ_MAX_STRAHLEN, seed=0):
+    """Je Kante (Suchmitte ecken[i] xy) der Kantenpunkt je Hoehenband: Hoehe eines Strahls an der Kante = seine Hoehe am Grundriss-Naechstpunkt zur Suchmitte;
+    Band = alle Strahlen naeher als gate, deren Kantenhoehe im Band liegt -> 2D-Konsens (linien_schnitt_2d, >= MIN_FOTOS Fotos).
+    -> [[dict(z, P, fotos, rest_m), ...] je Ecke]."""
+    O = np.asarray(O, float); D = np.asarray(D, float); F = np.asarray(F); rng = np.random.default_rng(seed); aus = []
+    if len(O) == 0: return [[] for _ in ecken]
+    d2 = D[:, :2]; n2 = np.linalg.norm(d2, axis=1); ok = n2 > 0.05
+    for c in ecken:
+        c = np.asarray(c, float)[:2]
+        t = ((c - O[:, :2]) * d2).sum(1) / np.maximum(n2 ** 2, 1e-12); z = O[:, 2] + t * D[:, 2]
+        nn = np.stack([-d2[:, 1], d2[:, 0]], 1) / np.maximum(n2, 1e-12)[:, None]; ab = np.abs(((c - O[:, :2]) * nn).sum(1))
+        nah = ok & (t > 0) & (ab < gate); pr = []
+        for zb in np.arange(z_von, z_bis, dz):
+            k = np.flatnonzero(nah & (z >= zb) & (z < zb + dz))
+            if len(k) < MIN_FOTOS: continue
+            if len(k) > max_strahlen: k = np.sort(rng.choice(k, max_strahlen, replace=False))
+            r = linien_schnitt_2d(O[k], D[k], F[k], c, gate=gate)
+            if r: pr.append(dict(z=round(float(zb + dz / 2), 3), P=r["P"], fotos=len(r["fotos"]), rest_m=r["rest_m"]))
+        aus.append(pr)
+    return aus
+
+
+def _stufe_ecke(pr, fenster=ABSATZ_FENSTER, min_b=ABSATZ_MIN_BAENDER, z_c=None, z_tol=None):
+    """Eine Kante: Bruchstelle = Teilung in zwei Abschnitte mit kleinstem mittlerem Abstand der Kantenpunkte xy zum Median ihres Abschnitts (eine Stufe macht jede
+    andere Teilung teurer) - ueber das GANZE Profil, oder mit z_c nur Teilungen innerhalb z_c +- z_tol und Punkte innerhalb z_c +- (z_tol + fenster) (Konsens der
+    anderen Kanten: am Schwabentor sieht eine Kante unten einen Anbau). Stufe = Median oben - Median unten im Fenster +-fenster um die Bruchstelle;
+    Vergleichsmodell ohne Stufe = Gerade xy(z) im selben Fenster (ein gleichmaessiger Anzug ist keine Stufe). -> dict oder None."""
+    if z_c is not None: pr = [q for q in pr if abs(q["z"] - z_c) <= z_tol + fenster]
+    if len(pr) < 2 * min_b: return None
+    z = np.array([q["z"] for q in pr]); P = np.array([q["P"] for q in pr], float); best = None
+    for j in range(min_b, len(pr) - min_b + 1):
+        if z_c is not None and abs(0.5 * (z[j - 1] + z[j]) - z_c) > z_tol: continue
+        e_ = float(np.r_[np.linalg.norm(P[:j] - np.median(P[:j], 0), axis=1), np.linalg.norm(P[j:] - np.median(P[j:], 0), axis=1)].mean())
+        if best is None or e_ < best[0] - 1e-12: best = (e_, j)
+    if best is None: return None
+    j = best[1]; zb = 0.5 * (z[j - 1] + z[j]); u = (z < zb) & (z >= zb - fenster); o = (z > zb) & (z <= zb + fenster); w = u | o
+    if u.sum() < min_b or o.sum() < min_b: return None
+    mu, mo = np.median(P[u], 0), np.median(P[o], 0)
+    r_stufe = float(np.median(np.r_[np.linalg.norm(P[u] - mu, axis=1), np.linalg.norm(P[o] - mo, axis=1)]))
+    zw = z[w] - zb; Aw = np.stack([np.ones_like(zw), zw], 1); cf = np.linalg.lstsq(Aw, P[w], rcond=None)[0]
+    r_ohne = float(np.median(np.linalg.norm(P[w] - Aw @ cf, axis=1)))
+    return dict(z=round(float(zb), 3), unten=mu, oben=mo, rest_stufe=round(r_stufe, 3), rest_ohne=round(r_ohne, 3))
+
+
+def absatz_aus_profil(profil, fenster=ABSATZ_FENSTER, min_b=ABSATZ_MIN_BAENDER, min_ecken=ABSATZ_MIN_ECKEN, z_tol=ABSATZ_Z_TOL, gewinn=ABSATZ_GEWINN):
+    """ABSATZ aus den Kantenprofilen (wandecken_profil). (1) je Kante die beste Stufe im ganzen Profil; (2) jede dieser Bruchstellen ist ein Kandidat - je Kandidat
+    pruefen ALLE Kanten lokal (Teilung innerhalb +- z_tol): Stufe >= Schwelle UND Restfehler mit Stufe <= gewinn x Restfehler der Geraden. Gueltig, wenn ein Kandidat
+    >= min_ecken Kanten hat; Bruchstelle = Median ihrer lokalen Bruchstellen. Versatz je Kante dort (Median oben - Median unten im Fenster), jede Kante eigen gemessen;
+    Kanten ohne genug Baender -> 'versatz' None (der Bau verwendet den Absatz nur, wenn alle Ecken gemessen sind).
+    -> dict(gueltig, z, ecken=[dict(versatz [dx, dy] | None, stufe_m, fotos_unten, fotos_oben, ...)], schwelle_m, grund)."""
+    profil = [[q for q in pr if q["fotos"] >= max(MIN_FOTOS, ABSATZ_FOTO_ANTEIL * float(np.median([x["fotos"] for x in pr])))] if pr else [] for pr in profil]
+    rest = [q["rest_m"] for pr in profil for q in pr]
+    schwelle = round(max(ABSATZ_MIN_STUFE, 3.0 * float(np.median(rest))) if rest else ABSATZ_MIN_STUFE, 3)
+    def gut(s): return s is not None and float(np.linalg.norm(s["oben"] - s["unten"])) >= schwelle and s["rest_stufe"] <= gewinn * s["rest_ohne"]
+    def kurz(s): return None if s is None else dict(z_ecke=s["z"], stufe_m=round(float(np.linalg.norm(s["oben"] - s["unten"])), 3), rest_stufe=s["rest_stufe"], rest_ohne=s["rest_ohne"])
+    st = [_stufe_ecke(pr, fenster, min_b) for pr in profil]
+    erg = dict(gueltig=False, z=None, schwelle_m=schwelle, ecken=[], quelle="dach_punkte.absatz_aus_profil: senkrechte Turmkanten je Hoehe aus Silhouettenstrahlen (Himmel)",
+               je_ecke=[kurz(s) for s in st])
+    best = None
+    for zc in sorted({s["z"] for s in st if gut(s)}):
+        lok = [_stufe_ecke(pr, fenster, min_b, z_c=zc, z_tol=z_tol) for pr in profil]; ein = [i for i, s in enumerate(lok) if gut(s)]
+        if best is None or len(ein) > len(best[1]): best = (zc, ein, lok)
+    if best is None or len(best[1]) < min_ecken:
+        erg["grund"] = (f"Stufe an {0 if best is None else len(best[1])} von {len(profil)} Kanten an derselben Hoehe (< {min_ecken}; Schwelle {schwelle} m, Restfehler mit "
+                        f"Stufe <= {gewinn} x Gerade; Einzelstufen {[None if s is None else s['z'] for s in st]})")
+        if best: erg["je_ecke_lokal"] = [kurz(s) for s in best[2]]
+        return erg
+    zc, ein, lok = best; zm = float(np.median([lok[i]["z"] for i in ein])); erg["je_ecke_lokal"] = [kurz(s) for s in lok]
+    for i, pr in enumerate(profil):
+        z = np.array([q["z"] for q in pr]); P = np.array([q["P"] for q in pr], float).reshape(-1, 2)
+        u = (z < zm) & (z >= zm - fenster); o = (z > zm) & (z <= zm + fenster)
+        if u.sum() < min_b or o.sum() < min_b:
+            erg["ecken"].append(dict(versatz=None, grund=f"Baender unten {int(u.sum())} / oben {int(o.sum())} (< {min_b})")); continue
+        mu, mo = np.median(P[u], 0), np.median(P[o], 0); v = mo - mu
+        erg["ecken"].append(dict(versatz=[round(float(v[0]), 3), round(float(v[1]), 3)], stufe_m=round(float(np.linalg.norm(v)), 3), unten=[round(float(x), 3) for x in mu],
+                                 oben=[round(float(x), 3) for x in mo], mit_stufe=i in ein,
+                                 fotos_unten=int(min(q["fotos"] for q, m in zip(pr, u) if m)), fotos_oben=int(min(q["fotos"] for q, m in zip(pr, o) if m)),
+                                 baender_unten=int(u.sum()), baender_oben=int(o.sum()),
+                                 streuung_m=round(float(np.median(np.r_[np.linalg.norm(P[u] - mu, axis=1), np.linalg.norm(P[o] - mo, axis=1)])), 3)))
+    erg.update(gueltig=True, z=round(zm, 3), ecken_mit_stufe=len(ein), grund=None)
+    return erg
 
 
 # ---------------------------------------------------------------- Vorlage + Grate
@@ -438,6 +551,17 @@ def messen(kams, V, D=None, log=print):
     for i, e in enumerate(EC):
         r = linien_schnitt_2d(wa["O"], wa["D"], wa["f"], e[:2] + 0.8 * (achse - e[:2]) / np.linalg.norm(achse - e[:2]), gate=1.5) if wa["O"] else None
         erg["wandecken"].append(r or dict(gueltig=False))
+    # 07.12.2026 ABW107: senkrechte Kanten je Hoehe -> Absatz (Ruecksprung) des Turmkoerpers; Suchmitte = Wandecke unter der Traufe (sonst Traufecke nach innen)
+    try:
+        mit = [np.array(w["P"], float) if w.get("P") else e[:2] + 0.8 * (achse - e[:2]) / np.linalg.norm(achse - e[:2]) for w, e in zip(erg["wandecken"], EC)]
+        O_, D_, F_ = wandecken_strahlen([(k, s, nh) for k, s, _, _, nh in kk], achse, float(np.mean([e[2] for e in EC])), 0.0, float(np.mean([e[2] for e in EC])) - 1.0)
+        prof = wandecken_profil(O_, D_, F_, mit, 0.0, float(np.mean([e[2] for e in EC])) - 1.0)
+        erg["wandecken_profil"] = [[[q["z"], q["P"][0], q["P"][1], q["fotos"], q["rest_m"]] for q in pr] for pr in prof]
+        erg["absatz"] = absatz_aus_profil(prof); erg["absatz"]["suchmitten"] = [[round(float(x), 3) for x in m_] for m_ in mit]
+        log(f"ABSATZ: {'z %.2f, Versatz je Ecke %s' % (erg['absatz']['z'], [e.get('versatz') for e in erg['absatz']['ecken']]) if erg['absatz']['gueltig'] else 'keiner (' + str(erg['absatz']['grund']) + ')'}"
+            f" - {len(O_)} Silhouettenstrahlen, Kantenpunkte je Ecke {[len(pr) for pr in prof]}")
+    except Exception as x_:                                                   # nie still: Grund steht im Ergebnis, der Bau bleibt dann lotrecht
+        erg["absatz"] = dict(gueltig=False, grund=f"Fehler {type(x_).__name__}: {str(x_)[:160]}"); log(f"ABSATZ: FEHLER {type(x_).__name__}: {x_}")
     # Grate
     L = float(np.mean([np.linalg.norm(e[:2] - achse) for e in EC])); s_ob, s_her = s_oben_herleiten(D or {}, L); erg["s_oben"] = dict(wert=round(s_ob, 3), herleitung=s_her)
     erg["schwellen_herleitung"] = [dict(name="S_OBEN", wert=round(s_ob, 3), fallback=S_OBEN, annahme=s_her.startswith("ANNAHME"), quelle=s_her)]
