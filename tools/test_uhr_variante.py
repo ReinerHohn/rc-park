@@ -148,6 +148,54 @@ def main():
         UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(t9, "aus2"), py="/bin/false", direkt=True)
         n9b = len(open(os.path.join(t9, "aufrufe")).read().split())
         pruef(n9b == 2 and open(os.path.join(t9, "aus2", "raster.stl"), "rb").read() == b"BAU-raster", f"ohne Schalter wie bisher: 2 Generatorlaeufe ({n9b}), Raster neu gebaut")
+    print("10 Laufzeit (07.12.: Raster-Neubau 1,5 min nur, weil der Vektor-Messbau die Ausgaben ueberschrieb): Vektor-Messbau in der Ausgabe-Sandbox")
+    import ausgabe_sandbox as AS
+    if not AS.verfuegbar():
+        pruef(False, "Ausgabe-Sandbox (unshare -rm + overlayfs) auf diesem Rechner nicht verfuegbar - Kette baute wieder 3x")
+    else:
+        t10 = temp_ordner("uhr_sandbox_"); od = os.path.join(t10, "modelle", "obj"); stl = os.path.join(t10, "modelle", "stl", "obj.stl")
+        os.makedirs(os.path.join(od, "relief")); os.makedirs(os.path.dirname(stl))
+        for p_, t_ in ((stl, b"STAND-RASTER"), (os.path.join(od, "elemente.json"), b"RASTER"), (os.path.join(od, "relief", "w00.npz"), b"R"), (os.path.join(od, "alt.json"), b"A")):
+            open(p_, "wb").write(t_)
+        # Generator wie der echte: liest elemente.json vor dem Ueberschreiben, schreibt STL ueber .teil + Umbenennen, loescht eine Datei, legt eine neue an
+        gen = (f"echo x >> {t10}/aufrufe; cat {od}/elemente.json > /dev/null; printf \"BAU-$UHR_VARIANTE\" > {stl}.teil; mv {stl}.teil {stl}; "
+               f"printf \"$UHR_VARIANTE\" > {od}/elemente.json; printf V > {od}/relief/w00.npz; rm -f {od}/alt.json; printf N > {od}/neu.json")
+        json.dump(dict(stl=stl, generator=gen), open(os.path.join(od, "objekt.json"), "w"))
+        vorher = {p_: open(p_, "rb").read() for p_ in (stl, os.path.join(od, "elemente.json"), os.path.join(od, "relief", "w00.npz"), os.path.join(od, "alt.json"))}
+        import inspect; info = {}; mit_info = lambda: {"info": info} if "info" in inspect.signature(UV.messbauten).parameters else {}   # alter Stand: ohne info, Inhalt entscheidet
+        fpy = os.path.join(t10, "fake_py.sh")                              # dreiervergleich-Ersatz: schreibt <--aus>/ergebnis.json (Messung gelingt)
+        open(fpy, "w").write('#!/bin/bash\nwhile [ $# -gt 0 ]; do [ "$1" = --aus ] && { mkdir -p "$2"; echo "{}" > "$2/ergebnis.json"; }; shift; done\n'); os.chmod(fpy, 0o755)
+        e10 = UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(od, "audit", "uhr_variante"), py=fpy, direkt=True, stand_ist_raster=True, **mit_info())
+        pruef(bool(e10), f"Messung gelungen (Ersatz-dreiervergleich): {e10}")
+        nachher = {p_: (open(p_, "rb").read() if os.path.exists(p_) else None) for p_ in vorher}
+        v10 = os.path.join(od, "audit", "uhr_variante", "vektor.stl")
+        pruef(nachher == vorher and not os.path.exists(os.path.join(od, "neu.json")),
+              f"Stand nach dem Vektor-Messbau unberuehrt (STL, elemente.json, relief, geloeschte/neue Datei): {nachher} neu.json {os.path.exists(os.path.join(od, 'neu.json'))}")
+        pruef(os.path.exists(v10) and open(v10, "rb").read() == b"BAU-vektor", f"vektor.stl aus der Sandbox ({open(v10, 'rb').read() if os.path.exists(v10) else 'fehlt'!r})")
+        pruef(info.get("stand_beruehrt") is False, f"messbauten meldet stand_beruehrt=False (kein Raster-Neubau noetig): {info}")
+        if hasattr(UV, "sandbox_uebernehmen") and info.get("sandbox"):
+            n_ = UV.sandbox_uebernehmen(info); UV.sandbox_weg(info)
+            pruef(open(stl, "rb").read() == b"BAU-vektor" and open(os.path.join(od, "elemente.json"), "rb").read() == b"vektor" and not os.path.exists(os.path.join(od, "alt.json"))
+                  and open(os.path.join(od, "neu.json"), "rb").read() == b"N" and open(os.path.join(od, "relief", "w00.npz"), "rb").read() == b"V",
+                  f"Vektor gewinnt: Sandbox-Ausgaben uebernommen ({n_} Dateien) = wie ein Neubau (STL, elemente, relief, geloescht, neu) - kein dritter Generatorlauf")
+        else: pruef(False, "sandbox_uebernehmen fehlt / keine Sandbox in info - Vektor-Sieg braucht wieder einen Neubau")
+        n10 = len(open(os.path.join(t10, "aufrufe")).read().split())
+        pruef(n10 == 1, f"Generatorlaeufe bis zum Endstand: {n10} (alt: Messbau + Neubau = 2)")
+        sv = getattr(UV, "stand_variante", lambda J: "fehlt")
+        pruef(sv({"f": {"uhren": [{"variante": "vektor"}, {"variante": "vektor"}]}}) == "vektor" and sv({"f": {"uhren": [{}, {"variante": "raster"}]}}) == "raster"
+              and sv({"f": {"uhren": [{"variante": "vektor"}, {}]}}) is None, "stand_variante: alle vektor -> vektor, fehlend/raster -> raster, gemischt -> None")
+        ej = os.path.join(t10, "elemente.json"); E0 = [dict(seite="wand", element="Wand f00 ä"), dict(seite="wand", element="Uhr f00 (Durchmesser 5.04 m): x", f1_vektor=None, f1_raster=None)]
+        json.dump(E0, open(ej, "w"), indent=1, ensure_ascii=False)
+        Jf = {"f00": {"uhren": [{"f1_vektor": 0.1296, "f1_raster": 0.1007}]}}
+        if hasattr(UV, "beleg_f1_nachtragen"): UV.beleg_f1_nachtragen(ej, Jf)
+        E0[1].update(f1_vektor=0.1296, f1_raster=0.1007); soll_ = json.dumps(E0, indent=1, ensure_ascii=False)
+        pruef(open(ej).read() == soll_, "beleg_f1_nachtragen: f1 in den Uhr-Beleg, Format wie der Generator (indent=1, ensure_ascii=False)")
+        for p_, t_ in ((stl, b"STAND-RASTER"), (os.path.join(od, "elemente.json"), b"RASTER")): open(p_, "wb").write(t_)
+        os.environ["RCPARK_OHNE_SANDBOX"] = "1"; info = {}
+        UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(t10, "aus_ohne"), py="/bin/false", direkt=True, stand_ist_raster=True, **mit_info())
+        del os.environ["RCPARK_OHNE_SANDBOX"]
+        pruef(info.get("stand_beruehrt") is True and open(stl, "rb").read() == b"BAU-vektor", f"RCPARK_OHNE_SANDBOX=1: alter Weg, Stand beruehrt -> Neubau ({info})")
+        shutil.rmtree(t10, True)
     print("ERGEBNIS: " + ("alles gruen" if F == 0 else f"{F} FEHLER")); return 1 if F else 0
 
 

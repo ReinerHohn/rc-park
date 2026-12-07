@@ -18,6 +18,8 @@ Aufruf:
   uhr_variante.py <audit/uhren_auto.json> --messen <objekt.json> [--aus <ordner>] [--daten D]
       KETTENSTUFE (gesamtkette 'bauplan_uhren_variante' nach bauen_mit_bauplan): Messbauten UHR_VARIANTE=vektor und =raster (bauen_abnehmen.sh mit RCPARK_NUR_BAUEN=1,
       STL je Variante kopiert), dreiervergleich --nur_zonen uhr_ (sigma_ref raster, gleicher Fotosatz), Entscheidung; gewinnt Vektor, wird neu gebaut (Generator liest 'variante').
+      07.12.2026: Messbau der Nicht-Stand-Variante in der Ausgabe-Sandbox (tools/ausgabe_sandbox.py); Endstand = Stand oder Sandbox-Ausgaben uebernommen ->
+      in der Kette 1 statt 2 Generatorlaeufe (Lauf 07.12.: Stand raster wiederverwendet, Vektor-Messbau, Vektor gewinnt, Neubau Vektor = derselbe Bau nochmal).
       Nur wenn eine Uhr einen druckbaren Vektor hat - sonst bleibt es ohne Messung beim Raster.
 rc 0 = entschieden/geschrieben, 3 = keine Uhr mit Zifferblatt, 4 = keine F1-Zahlen fuer eine Uhr (bleibt raster), 5 = Messbau/Messung gescheitert (bleibt raster).
 Test: tools/test_uhr_variante.py. Python: venv-seg (cv2 + manifold3d).
@@ -75,30 +77,101 @@ def alle_raster(J):
     return all((U.get("variante") or "raster") == "raster" for F in J.values() for U in F.get("uhren", []))
 
 
-def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=False):
+def stand_variante(J):
+    """Variante, mit der der zuletzt gebaute Stand JEDE Uhr baut ('raster'/'vektor'; fehlend = raster), None bei gemischt oder erzwungener UHR_VARIANTE.
+    07.12.2026: Verallgemeinerung von alle_raster - der Stand ersetzt den Messbau DIESER Variante (Kette 07.12.: Stand raster -> Vektor gewinnt)."""
+    if os.environ.get("UHR_VARIANTE"): return None
+    v = {(U.get("variante") or "raster") for F in J.values() for U in F.get("uhren", [])}
+    return v.pop() if len(v) == 1 else ("raster" if not v else None)
+
+
+def sandbox_uebernehmen(info):
+    """Ausgaben des Sandbox-Messbaus (info['sandbox']) in die echten Ordner schreiben - ersetzt einen Neubau mit derselben Variante (gleicher Generator, gleiche
+    Eingaben bis auf die Messwerte f1_* in uhren_auto.json, die nur in den Beleg gehen -> beleg_f1_nachtragen). Atomar je Datei (Kopie + os.replace), geloeschte
+    Dateien werden geloescht. Rueckgabe Zahl der Dateien."""
+    import shutil, ausgabe_sandbox as AS
+    S = info["sandbox"]; g = AS.geschrieben(S["arb"], S["ordner"]); n = 0
+    for p, art in sorted(g.items()):
+        if art == "D":
+            if os.path.lexists(p) and not os.path.isdir(p): os.remove(p); n += 1
+            continue
+        q = AS.datei(S["arb"], S["ordner"], p)
+        if not q: continue
+        os.makedirs(os.path.dirname(p), exist_ok=True); t = p + ".uhr_uebernahme.tmp"; shutil.copyfile(q, t); os.replace(t, p); n += 1
+    return n
+
+
+def sandbox_weg(info):
+    import ausgabe_sandbox as AS
+    S = (info or {}).pop("sandbox", None)
+    if S: AS.aufraeumen(S["arb"])
+
+
+def beleg_f1_nachtragen(elemente, J):
+    """Messwerte f1_vektor/f1_raster je Uhr in den Uhr-Beleg von elemente.json (wie bauteile.uhren_aus_json sie beim Bau schreibt: Eintrag mit 'f1_vektor',
+    element 'Uhr <fid> (...'); Format wie der Generator (indent=1, ensure_ascii=False). Nur noetig, wenn kein Neubau nach der Entscheidung laeuft."""
+    if not os.path.exists(elemente): return 0
+    E = json.load(open(elemente)); n = 0
+    for fid, F in J.items():
+        for U in F.get("uhren", []):
+            for e in E:
+                if isinstance(e, dict) and "f1_vektor" in e and str(e.get("element", "")).startswith(f"Uhr {fid} "):
+                    e["f1_vektor"], e["f1_raster"] = U.get("f1_vektor"), U.get("f1_raster"); n += 1
+    t = elemente + ".tmp"; json.dump(E, open(t, "w"), indent=1, ensure_ascii=False); os.replace(t, elemente)
+    return n
+
+
+def messbauten(objekt, aus, daten=None, py=None, direkt=False, stand_ist_raster=False, info=None, stand_var=None):
     """Messbauten beider Varianten + dreiervergleich (Uhr-Zonen). Rueckgabe Pfad ergebnis.json oder None. Objekt liegt unter <R0>/modelle/<ziel>/objekt.json.
     stand_ist_raster (30.11.2026, Befund LZ1: Stufe 20,9 min = 3 Generatorlaeufe): das STL auf der Platte ist der Raster-Bau (Kette: bauen_mit_bauplan direkt davor,
     gleicher Befehl, alle Uhren raster - alle_raster). Dann wird es als raster.stl kopiert statt neu gebaut (Generator deterministisch: gleiche Eingabe ->
-    gleiches STL, Beleg Logbuch LZ1); danach liegt der VEKTOR-Stand auf der Platte -> der Aufrufer baut den Endstand immer neu."""
+    gleiches STL, Beleg Logbuch LZ1); danach liegt der VEKTOR-Stand auf der Platte -> der Aufrufer baut den Endstand immer neu.
+    07.12.2026 (Laufzeit Kurzkette, Raster-Neubau ~1,5 min auf dem kritischen Pfad): der VEKTOR-Messbau laeuft in der Ausgabe-Sandbox (tools/ausgabe_sandbox.py,
+    overlayfs ueber Objektordner + STL-Ordner) - die echten Ausgaben (STL, elemente.json, relief/, audit/*.json) bleiben unberuehrt, der Neubau entfaellt.
+    Gewinnt danach die Sandbox-Variante, uebernimmt der Aufrufer deren Ausgaben (sandbox_uebernehmen) statt neu zu bauen.
+    stand_var (07.12.): Variante des Stands auf der Platte (stand_variante) - dieser Messbau wird durch den Stand ersetzt (stand_ist_raster = stand_var 'raster').
+    info (dict, optional) bekommt stand_beruehrt (ein Messbau hat die echten Ausgaben ueberschrieben), stand_variante (Variante, die danach auf der Platte liegt,
+    None = unbekannt) und sandbox (Arbeitsordner des Sandbox-Messbaus, der Aufrufer raeumt mit sandbox_weg auf; ohne info wird sofort aufgeraeumt)."""
     import subprocess, shutil
+    import ausgabe_sandbox as AS
+    eigen = info is None; info = {} if info is None else info; info.update(stand_beruehrt=False, stand_variante=None)
+    stand_var = stand_var or ("raster" if stand_ist_raster else None)
     od = os.path.dirname(os.path.abspath(objekt)); ziel = os.path.basename(od); R0 = os.path.dirname(os.path.dirname(od)); O = json.load(open(objekt))
     stl = O["stl"] if os.path.isabs(O["stl"]) else os.path.join(R0, O["stl"]); py = py or sys.executable; os.makedirs(aus, exist_ok=True); st = {}
-    if stand_ist_raster and os.path.exists(stl):
-        st["raster"] = os.path.join(aus, "raster.stl"); shutil.copy2(stl, st["raster"]); print(f"Messbau raster: Stand auf der Platte wiederverwendet ({stl})")
-    for var in ("vektor", "raster"):                                       # raster zuletzt: danach liegt der bisherige Stand auf der Platte
-        if var in st: continue
+    if stand_var and os.path.exists(stl):
+        st[stand_var] = os.path.join(aus, f"{stand_var}.stl"); shutil.copy2(stl, st[stand_var]); info["stand_variante"] = stand_var
+        print(f"Messbau {stand_var}: Stand auf der Platte wiederverwendet ({stl})")
+    offen = [v for v in ("vektor", "raster") if v not in st]                # raster zuletzt: danach liegt der bisherige Stand auf der Platte
+    for var in offen:
         env = dict(os.environ, UHR_VARIANTE=var, RCPARK_NUR_BAUEN="1")
         # direkt (nur Messplatz ausserhalb der Kette, z. B. geteilter Pod): Generator-Befehl aus objekt.json ohne bauen_abnehmen-Tore (Platz/Sperre gelten dort fuer fremde Laeufe)
         bc = ["bash", "-c", O["generator"]] if direkt else ["bash", "tools/bauen_abnehmen.sh", ziel]
-        r = subprocess.run(bc, cwd=R0, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        open(os.path.join(aus, f"bau_{var}.log"), "w").write(r.stdout)
-        if r.returncode not in (0, 1) or not os.path.exists(stl): print(f"Messbau {var} gescheitert (rc {r.returncode}), Log {aus}/bau_{var}.log"); return None
-        st[var] = os.path.join(aus, f"{var}.stl"); shutil.copy2(stl, st[var])
+        # In die Sandbox: jeder Messbau ausser dem letzten ohne Stand-Wiederverwendung (der Raster-Messbau ohne Stand IST der Endstand, liegt wie bisher auf der Platte)
+        sb = (bool(stand_var) or var != offen[-1]) and "sandbox" not in info and AS.verfuegbar()
+        if sb:
+            import tempfile, pfade                                         # Arbeitsordner NICHT unter od (Overlay-Oberschicht darf nicht in der Unterschicht liegen)
+            arb = tempfile.mkdtemp(prefix=f"uhr_sandbox_{var}_", dir=pfade.temp_wurzel()); ordner = [od, os.path.dirname(stl)]
+            rc, txt = AS.lauf(bc, ordner, arb, cwd=R0, env=env); q = AS.datei(arb, ordner, stl)
+            if rc == 97: print(f"Messbau {var}: Sandbox liess sich nicht aufbauen - alter Weg (Stand wird ueberschrieben, Neubau folgt)"); sb = False
+        if not sb:
+            r = subprocess.run(bc, cwd=R0, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); rc, txt, q = r.returncode, r.stdout, stl
+            info["stand_beruehrt"] = True; info["stand_variante"] = var
+        open(os.path.join(aus, f"bau_{var}.log"), "w").write(txt)
+        if rc not in (0, 1) or not q or not os.path.exists(q):
+            print(f"Messbau {var} gescheitert (rc {rc}{', kein STL in der Sandbox' if sb and not q else ''}), Log {aus}/bau_{var}.log")
+            if sb: AS.aufraeumen(arb)
+            sandbox_weg(info); return None
+        st[var] = os.path.join(aus, f"{var}.stl"); shutil.copy2(q, st[var])
+        if sb:
+            g = AS.geschrieben(arb, ordner); json.dump(dict(sorted(g.items())), open(os.path.join(aus, f"sandbox_{var}_ausgaben.json"), "w"), indent=0)
+            print(f"Messbau {var} in der Ausgabe-Sandbox: {len(g)} Ausgaben abgefangen, Stand unberuehrt"); info["sandbox"] = dict(var=var, arb=arb, ordner=ordner)
+    if eigen: sandbox_weg(info)
     cmd = [py, "-W", "ignore", "-I", os.path.join(HIER, "versuche", "dreiervergleich_1128", "dreiervergleich.py"), "--objekt", objekt, "--aus", os.path.join(aus, "dv"),
            "--stl", f"raster={st['raster']}", "--stl", f"vektor={st['vektor']}", "--sigma_ref", "raster", "--nur_zonen", "uhr_"] + (["--daten", daten] if daten else [])
     r = subprocess.run(cmd, cwd=R0, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); open(os.path.join(aus, "dreiervergleich.log"), "w").write(r.stdout)
     e = os.path.join(aus, "dv", "ergebnis.json"); print("\n".join(r.stdout.strip().splitlines()[-6:]))
-    return e if r.returncode == 0 and os.path.exists(e) else None
+    if r.returncode == 0 and os.path.exists(e): return e
+    sandbox_weg(info); return None
 
 
 def main():
@@ -106,10 +179,11 @@ def main():
     ap.add_argument("--raster", default="raster"); ap.add_argument("--vektor", default="vektor"); ap.add_argument("--messen", metavar="OBJEKT_JSON")
     ap.add_argument("--aus"); ap.add_argument("--daten"); ap.add_argument("--direkt", action="store_true", help="Messbauten mit dem Generator-Befehl direkt (Messplatz ausserhalb der Kette)")
     ap.add_argument("--stand_ist_raster", action="store_true", help="STL auf der Platte = frischer Bau dieses Stands (Kette: bauen_mit_bauplan direkt davor) - Raster-Messbau wiederverwenden, wenn alle Uhren raster")
-    a = ap.parse_args()
+    a = ap.parse_args(); mi = {}
     J = json.load(open(a.uhren_json)); au = os.path.dirname(os.path.abspath(a.uhren_json))
-    wv_ = bool(a.messen and a.stand_ist_raster and not a.direkt and alle_raster(J))      # Raster-Messbau aus dem Stand -> Endstand immer neu bauen (Vektor lag zuletzt)
-    if a.stand_ist_raster and a.messen and not wv_: print("--stand_ist_raster ignoriert: " + ("--direkt" if a.direkt else "nicht alle Uhren raster bzw. UHR_VARIANTE gesetzt") + " - Raster-Messbau wird gebaut")
+    # --stand_ist_raster (Name historisch): STL auf der Platte = frischer Bau mit den Varianten aus uhren_auto.json -> ersetzt den Messbau dieser Variante (stand_variante)
+    sv_ = stand_variante(J) if (a.messen and a.stand_ist_raster and not a.direkt) else None
+    if a.stand_ist_raster and a.messen and not sv_: print("--stand_ist_raster ignoriert: " + ("--direkt" if a.direkt else "Uhren gemischt bzw. UHR_VARIANTE gesetzt") + " - beide Messbauten")
     if a.messen:
         a.druck = True; kand = []
         for F in J.values():
@@ -121,10 +195,11 @@ def main():
         json.dump(J, open(a.uhren_json, "w"), indent=1)
         if not kand: print("keine Uhr mit druckbarem Vektor - keine Messung, Raster bleibt"); a.messen = None
         else:
-            a.ergebnis = messbauten(a.messen, a.aus or os.path.join(au, "uhr_variante"), a.daten, direkt=a.direkt, stand_ist_raster=wv_)
+            mi = {}; a.ergebnis = messbauten(a.messen, a.aus or os.path.join(au, "uhr_variante"), a.daten, direkt=a.direkt, stand_var=sv_, info=mi)
             if not a.ergebnis:
                 print("UHR-VARIANTE: Messung gescheitert - Raster bleibt")
-                if wv_: print(f"Neubau Raster-Stand (Vektor-Messbau lag zuletzt) rc {neubau(a.messen)}")
+                if sv_ and mi.get("stand_variante") != stand_variante(json.load(open(a.uhren_json))):
+                    print(f"Neubau (auf der Platte liegt {mi.get('stand_variante')}) rc {neubau(a.messen)}")
                 return 5
             J = json.load(open(a.uhren_json))
     E = json.load(open(a.ergebnis)) if a.ergebnis else None
@@ -156,10 +231,18 @@ def main():
                   f"({U.get('f1_fotos')} Fotos); druckbar raster {'ja' if dr.get('ok') else 'NEIN'} (Inseln {dr.get('inseln')}, Stege {dr.get('steg_anteil')}, Zeigerteile {dr.get('zeiger_teile')}), "
                   f"vektor {'ja' if dv.get('ok') else 'NEIN'} (Inseln {dv.get('inseln')}, Stege {dv.get('steg_anteil')}, Zeigerteile {dv.get('zeiger_teile')})")
     json.dump(J, open(a.uhren_json, "w"), indent=1)
-    if a.messen and not a.direkt and any(U.get("variante") == "vektor" for F in J.values() for U in F.get("uhren", [])):    # Vektor gewinnt -> Stand neu bauen (zuletzt lag Raster auf der Platte)
-        print(f"Neubau mit Vektor-Uhr rc {neubau(a.messen)}")
-    elif a.messen and wv_ and a.ergebnis:                                  # alle raster, aber zuletzt lag der Vektor-Messbau auf der Platte
-        print(f"Neubau Raster-Stand (Vektor-Messbau lag zuletzt) rc {neubau(a.messen)}")
+    if a.messen and not a.direkt:
+        # 07.12.2026: Endstand = Varianten der Entscheidung. Liegt er schon auf der Platte (Stand) oder in der Sandbox (Messbau derselben Variante), kein Neubau;
+        # nur die Messwerte f1_* (gehen allein in den Beleg) in elemente.json nachtragen. Sonst (gemischt, Sandbox fehlt) wie bisher neu bauen.
+        soll = stand_variante(J); ist = mi.get("stand_variante"); sbv = (mi.get("sandbox") or {}).get("var")
+        ej = os.path.join(os.path.dirname(os.path.abspath(a.messen)), "elemente.json")
+        if soll and soll == ist:
+            print(f"Kein Neubau: Endstand {soll} liegt unveraendert auf der Platte (Beleg f1 nachgetragen: {beleg_f1_nachtragen(ej, J)} Uhr(en))")
+        elif soll and soll == sbv:
+            print(f"Kein Neubau: Endstand {soll} = Sandbox-Messbau, {sandbox_uebernehmen(mi)} Ausgaben uebernommen (Beleg f1 nachgetragen: {beleg_f1_nachtragen(ej, J)} Uhr(en))")
+        else:
+            print(f"Neubau (Endstand {soll or 'gemischt'}, auf der Platte {ist}) rc {neubau(a.messen)}")
+    sandbox_weg(mi)
     return 3 if not n_uhr else (4 if fehlt else 0)
 
 
