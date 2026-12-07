@@ -46,10 +46,11 @@ def plan_pfad(ziel):
     return os.path.join(PLAN_DIR, f"vorziehen_{ziel}.json")
 
 
-def laden(ziel, wurzeln, env=None, pfad=None):
-    """Plan fuer das Ziel laden (nichts da = nichts vorziehen). wurzeln = Overlay-Wurzeln dieses Laufs (Repo, Daten, Bestand). -> Zeile fuer Log/Bericht."""
+def laden(ziel, wurzeln, env=None, pfad=None, cwd=None):
+    """Plan fuer das Ziel laden (nichts da = nichts vorziehen). wurzeln = Overlay-Wurzeln dieses Laufs (Repo, Daten, Bestand). cwd = Arbeitsordner der Stufen
+    (Standard erste Wurzel; Teilbau 07.12.2026: eine Wurzel = Ausgabeordner, Stufen laufen in <aus>/repo). -> Zeile fuer Log/Bericht."""
     _PLAN.clear(); _START.clear(); _ZAEHLER.clear(); _GELAUFEN.clear(); _WURZELN[:] = [os.path.realpath(w) for w in wurzeln if w and os.path.isdir(w)]
-    _CWD[0] = _WURZELN[0] if _WURZELN else None
+    _CWD[0] = cwd or (_WURZELN[0] if _WURZELN else None)
     if not an(env): return "VORZIEHEN: aus (Schalter)"
     g = FB.grund_aus(env)
     if g: return f"VORZIEHEN: nicht moeglich ({g})"
@@ -248,7 +249,10 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
 
 
 # ---------------------------------------------------------------- Plan aus einem Vorlauf
-def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung=None, stufen_graph=None, min_s=MIN_S):
+def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung=None, stufen_graph=None, min_s=MIN_S, lauf_wurzeln=None, ersetzen=None):
+    """lauf_wurzeln/ersetzen (07.12.2026, KURZKETTE/Teilbau, tools/kurzkette.vorzieh_plan): Spur stammt aus dem VOLLEN Lauf (Pfade unter 'wurzeln'), Befehle
+    und Bericht aus einem frueheren Teilbau mit anderem Ausgabeordner. Dann: 'schreibt ausserhalb' wird gegen 'wurzeln' (Pfadraum der Spur) geprueft, Overlay-
+    Wurzeln jeder Stufe = lauf_wurzeln (Pfadraum DIESES Laufs), argv-Teile alt -> neu nach 'ersetzen' {alt: neu}. Alles andere wie im vollen Lauf."""
     import ablaufplaner as AP, kette_grenze as KG
     St, _ = KG.stufen(bericht, 1)
     SP = AP.bedingt_ergaenzen(KG.spur_zuordnen(St, spur), stufen_graph or AP.STUFEN_GRAPH_JSON)
@@ -280,7 +284,9 @@ def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung
         F = FB._fluechtig()
         aussen = [x for x in p.get("schreibt") or [] if not FB._ist_fluechtig(x, F) and not x.startswith("/tmp/") and not _unter(x, wurzeln)]
         if aussen: nein("schreibt ausserhalb der Wurzeln"); continue
-        w_ = sorted({w for x in p.get("schreibt") or [] for w in wurzeln if _unter(x, [w])} | ({R0} if R0 else set()))
+        w_ = (sorted({os.path.realpath(w) for w in lauf_wurzeln}) if lauf_wurzeln else
+              sorted({w for x in p.get("schreibt") or [] for w in wurzeln if _unter(x, [w])} | ({R0} if R0 else set())))
+        for alt, neu in (ersetzen or {}).items(): a = [x.replace(alt, neu) for x in a]
         out.append(dict(stufe=name, k=k, start_vor=f"{keys[s][0]}#{keys[s][1]}", vorgezogen_um=i - s, dauer_s=p["dauer_s"],
                         argv=[x.replace(job, "{JOB}") if job else x for x in a], wurzeln=w_, haengt_an=p.get("haengt_an")))
     return dict(quelle=os.path.basename(os.path.dirname(bericht)) + " / " + os.path.basename(kettenlog), ziel=ziel, zeit=time.strftime("%Y-%m-%d %H:%M"),

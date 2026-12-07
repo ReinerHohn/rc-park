@@ -248,6 +248,39 @@ def ableitung_melden(A):
           f"Ableitung {A['sekunden']} s", flush=True)
 
 
+def vorzieh_plan(ziel, stand, aus, wurzel=WURZEL, spur=None, min_s=None):
+    """KURZKETTE NEBENEINANDER (07.12.2026, kurz_20261207_181903: 44,4 min > Ziel 10, Last 4/28 Threads, GPU 0 %; gesamtkette lud Planer/Vorziehen im Teilbau nie).
+    Vorhandene Mechanik tools/vorziehen.py (Overlay-Namensraum, Uebernahme an der alten Stelle oder VERWORFEN -> linear; Budget/Bedarf wie Fliessband),
+    KEINE zweite Planerlogik: vorziehen.plan_bilden auf (1) Befehle + Dauern des JUENGSTEN frueheren Kurzlaufs auf DEMSELBEN Stand (<vorlauf>/daten/
+    stufen_befehle.jsonl, gesamtkette_bericht.json), (2) Abhaengigkeiten aus der Datei-Spur des vollen Laufs (spur, Pfadraum stand.json repo/daten/Bestand),
+    (3) Pfade des Vorlaufs -> dieser Ausgabeordner. Stufenwahl allein aus Spur/Bedarf/Dauer (kein Stufenname hier). Ein falscher Plan kostet nur Zeit:
+    jede Abweichung (Befehl, Eingabe geaendert, Schreiben ausserhalb) verwirft das Vorziehen und die Stufe rechnet linear.
+    -> (Planpfad <aus>/vorziehen_plan.json oder None, Zeile)."""
+    import vorziehen as VZ
+    st = os.path.abspath(stand); basis = os.path.join(wurzel, ziel); v = None
+    for n in sorted(os.listdir(basis) if os.path.isdir(basis) else [], reverse=True):
+        d = os.path.join(basis, n)
+        if not n.startswith("kurz_") or os.path.realpath(d) == os.path.realpath(aus): continue
+        if not all(os.path.exists(os.path.join(d, "daten", f)) for f in ("stufen_befehle.jsonl", "gesamtkette_bericht.json")): continue
+        if os.path.abspath(str((_lade(os.path.join(d, "plan.json")) or {}).get("stand"))) != st: continue
+        v = d; break
+    if not v: return None, f"VORZIEHEN-PLAN: kein frueherer Kurzlauf mit Befehlen auf Stand {stand} unter {basis} (Vorlauf fehlt) - Stufen linear"
+    if not (spur and os.path.exists(spur)): return None, f"VORZIEHEN-PLAN: Datei-Spur fehlt ({spur}) - Stufen linear"
+    S = _lade(os.path.join(stand, "stand.json")) or {}
+    sw = [x for x in (S.get("repo"), S.get("daten") and os.path.realpath(S["daten"]), os.path.join(os.environ.get("RCPARK_BESTAND_DATEN", "/media/oem/rcdaten/rc-park_bestand"), ziel)) if x]
+    bf = os.path.join(v, "daten", "stufen_befehle.jsonl")
+    try: job = json.loads(open(bf).read().strip().splitlines()[-1]).get("job") or ""
+    except (OSError, ValueError, IndexError): job = ""
+    try:
+        PL = VZ.plan_bilden(os.path.join(v, "daten", "gesamtkette_bericht.json"), spur, bf, ziel, job, wurzeln=sw, lauf_wurzeln=[aus],
+                            ersetzen={v: aus}, **({"min_s": min_s} if min_s is not None else {}))
+    except Exception as e: return None, f"VORZIEHEN-PLAN FEHLER {type(e).__name__}: {e} (Vorlauf {v}) - Stufen linear"
+    PL["vorlauf"] = v
+    p = os.path.join(aus, "vorziehen_plan.json"); json.dump(PL, open(p, "w"), indent=1, ensure_ascii=False)
+    return p, (f"VORZIEHEN-PLAN: {len(PL['pakete'])} Stufen vorziehbar (" + ", ".join(f"{e['stufe']} vor {e['start_vor']}" for e in PL["pakete"])[:400]
+               + f"); Vorlauf {os.path.basename(v)}, Spur {spur}; nicht: " + ", ".join(f"{g} {len(x)}" for g, x in PL["nicht"].items()) + f" -> {p}")
+
+
 def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_min=10.0, kette_cmd=None, getrennt=False):
     """getrennt=True (FLIESSBAND, Sammel-Kurzkette): die Kette baut OHNE Bestand-Tor und lauf() gibt den Kontext zurueck; auswerten(ctx) misst danach
     (bestand_tor auf dem fertigen STL) und prueft - so kann der naechste Zweig schon bauen, waehrend dieser misst."""
@@ -281,7 +314,9 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     if P.get("folge_unbekannt") or not os.path.exists(str(P.get("spur"))):
         print(f"KURZKETTE WARNUNG Folgestufen ohne Datei-Spur ({len(P.get('folge_unbekannt') or [])}: {', '.join((P.get('folge_unbekannt') or [])[:8])}) - "
               f"verlorene Anreicherung dort nicht ausschliessbar; Spur: {P.get('spur')}", flush=True)
-    env = dict(os.environ, RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos), **({"OHNE_BESTAND_TOR": "1"} if getrennt else {}))
+    vz_p, vz_z = vorzieh_plan(ziel, stand, aus, wurzel=wurzel, spur=P.get("spur")); print(vz_z, flush=True)      # 07.12.2026: unabhaengige Stufen nebeneinander
+    env = dict(os.environ, RCPARK_TEILBAU="1", RCPARK_BAUWEISE_VERGLEICH=bz, RCPARK_BESTAND_MAX_FOTOS=str(fotos), **({"OHNE_BESTAND_TOR": "1"} if getrennt else {}),
+               **({"RCPARK_VORZIEHEN_PLAN": vz_p} if vz_p else {}))
     t_k = time.time()
     cmd = kette_cmd or [PY, "-u", "-I", os.path.join(R, "tools", "gesamtkette.py"), P.get("quelle") or ziel, "--ziel", ziel, "--ab", P["ab"], "--bis", "bauplan", "--teilbau", pj]
     with open(os.path.join(aus, "kurzkette.log"), "w") as L: rk = subprocess.run(cmd, cwd=R, stdout=L, stderr=subprocess.STDOUT, env=env).returncode
