@@ -136,7 +136,11 @@ if [ "${BUDGET:-0}" -gt 0 ] 2>/dev/null || [ "${JOB_CPU:-}" = "alle" ]; then CPU
   # CPUWeight 20 (oben) laesst der Kette ohnehin Vorrang, wenn beide Kerne brauchen; sonst duerfen CPU-Jobs ALLE 28 Kerne nutzen. Nur JOB_CPU_KERNE=<liste> bindet (von Hand).
   else echo "HINWEIS job_start: CPU-Job ohne Kernbindung (alle 28 Kerne; Vorrang der Kette per CPUWeight 20)" >&2; fi
 fi
-systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-2000}" -p WorkingDirectory="$(pwd)" \
+# 07.12.2026 (Nutzer "ich dachte, wir haben durch Caches eine Beschleunigung"): systemd-run erbt die Umgebung NICHT -> RCPARK_STUFEN_CACHE=1 u. a.
+# kamen in keinem Job an (Cache in allen vollen Laeufen still aus). Alle RCPARK_*-Variablen des Aufrufers durchreichen (ausser den hier gesetzten).
+RC_ENV=(); while IFS='=' read -r k_ _; do case "$k_" in RCPARK_JOB|RCPARK_GPU_MB|RCPARK_RAM_MB) ;; RCPARK_*) RC_ENV+=("--setenv=$k_=${!k_}");; esac; done < <(env | grep -E '^RCPARK_[A-Z0-9_]*=')
+[ ${#RC_ENV[@]} -gt 0 ] && echo "job_start: reiche ${#RC_ENV[@]} RCPARK_*-Variable(n) an den Job durch: $(printf '%s ' "${RC_ENV[@]}" | sed 's/--setenv=//g' | cut -c1-300)"
+systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" "${RC_ENV[@]}" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-2000}" -p WorkingDirectory="$(pwd)" \
   /bin/bash -c "$PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"
 if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache (Lehre 14.11.: CPU-Werkzeug lief unbemerkt auf 18 Kernen, GPU 0 %)
   systemd-run --user --unit "rcpark-$NAME-gpuwache" --collect -p WorkingDirectory="$(pwd)" /bin/bash "$(cd "$(dirname "$0")" && pwd)/gpu_wache.sh" "$NAME" "$LOG" >/dev/null 2>&1 || true

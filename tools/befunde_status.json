@@ -1197,10 +1197,11 @@
    "text": "RUECKSCHRITT main1206b: linie_gesims f03 West u +0.91 z 27.24 Hoehe 0.79 -> 0.17 m",
    "erstellt": "2026-12-06T15:10+01:00",
    "status": "in_arbeit",
-   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+   "beleg": "Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b",
-    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+    "2026-12-07T08:26+01:00 in_arbeit->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)"
    ]
   },
   {
@@ -1209,11 +1210,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: oeffnung_bogen_f00 F1 0.332->0.092, oeffnung_bogen_f01 F1 0.516->0.430",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "in_arbeit",
-   "beleg": "Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg",
+   "status": "gebaut",
+   "beleg": "Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), oeffnung_bogen_f01 gleich (n 7); Audit /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
-    "2026-12-06T16:01+01:00 in_arbeit->in_arbeit Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg"
+    "2026-12-06T16:01+01:00 in_arbeit->in_arbeit Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg",
+    "2026-12-07T06:10+01:00 in_arbeit->gebaut Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), oeffnung_bogen_f01 gleich (n 7); Audit /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json"
    ]
   },
   {
@@ -1223,10 +1225,11 @@
    "text": "RUECKSCHRITT BAUTEIL linie_gesims f03 (West, u +0.91, z 27.24, 11.52 x 0.79 m) Hoehe 0.79 -> 0.17 m (unter die Haelfte) gegenueber Bestand",
    "erstellt": "2026-12-06T15:12+01:00",
    "status": "in_arbeit",
-   "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+   "beleg": "Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit gleich TOR97; Ursache-Agent Zweig ursache-tor96-97",
-    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+    "2026-12-07T08:26+01:00 in_arbeit->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)"
    ]
   },
   {
@@ -1235,11 +1238,12 @@
    "objekt": "schwabentor-1122",
    "text": "Nordbogen f00: Bogenscheitel der Kette liegt unter der Fotokante (Bestand trifft ihn), F1 0,19 gegen Bestand 0,33 in Lauf a UND b; Nordwand-Front -0,40 m hinter Bestand (+0,03)",
    "erstellt": "2026-12-06T16:01+01:00",
-   "status": "in_arbeit",
-   "beleg": "Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/",
+   "status": "gebaut",
+   "beleg": "Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), Scheitel-Fix fase_huelle gemergt; /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json",
    "verlauf": [
     "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100",
-    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/"
+    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/",
+    "2026-12-07T06:10+01:00 in_arbeit->gebaut Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), Scheitel-Fix fase_huelle gemergt; /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json"
    ]
   },
   {
@@ -1333,9 +1337,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206c endmodell_tor West f03: gesims_f03_z268-279 F1 0.871->0.130, ortsteine_f03_z274-323 0.557->0.093, balkenkopf_f03_z220-224 0.688->0.245, fenster_f03_u11 0.683->0.478, ortsteine_f03_z93-261 0.404->0.328; Ost oben rechts Ortsteine weg (Bild); TOR97/99-Fix (Gesims f03) wirkt im vollen Lauf nicht",
    "erstellt": "2026-12-06T19:08+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
+   "verlauf": [
+    "2026-12-07T08:26+01:00 offen->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)"
+   ]
   },
   {
    "id": "TOR103",
@@ -1355,9 +1361,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206d (1f56fdeb0) gegen Bestand: BAUTEIL fenster f03 West u +1.03 z 29.92 (0.21 x 2.26 m Schlitz) fehlt; im Seitenbild nur Punkte statt Schlitz; Verdacht Kamerawahl je Hoehenband (ABW106, West oben mehr Fotos) oder Folgestufen; Kopie /media/oem/rcdaten/tmp/main1206d/audit",
    "erstellt": "2026-12-06T23:40+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "West-Schlitz z 29.1-31.3 in Kurzkette 1207c (kurz_20261207_054008) gebaut, Merge 1207c",
+   "verlauf": [
+    "2026-12-07T06:09+01:00 offen->gebaut West-Schlitz z 29.1-31.3 in Kurzkette 1207c (kurz_20261207_054008) gebaut, Merge 1207c"
+   ]
   },
   {
    "id": "GPU-dach_veto_fototor.py",
@@ -1365,6 +1373,87 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'dach_veto_fototor.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-07T04:30:41 WARNUNG GPU-WACHE: rcpark-abw108-kurz1 stufe=- werkzeug=dach_veto_fototor.py rechnet auf 20 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-07T04:30+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET106",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Kurzkette Mischzustand (Klasse TOR103, AF-WEST): oeffnung_bauart nimmt bei 'schon vermessen' die eingefrorene Vorlage *_vor_bauart.json des Standes -> Kurzkette nur mit bauplan_schlitze zeigt Fix nicht (Schlitz weg, Phantom-Luke zurueck); folgestufen_schreibend erkennt diese Lese-Abhaengigkeit nicht. Abhilfe vorerst ab fenster_bauen_liste",
+   "erstellt": "2026-12-07T01:04+01:00",
+   "status": "in_arbeit",
+   "beleg": "Sammel-Kurzketten 07.12. mit fenster_ortho/_fein: Fotowahl-Klasse A in fassade_fein gefixt (af-west 5f3dc4c93)",
+   "verlauf": [
+    "2026-12-07T06:09+01:00 offen->in_arbeit Sammel-Kurzketten 07.12. mit fenster_ortho/_fein: Fotowahl-Klasse A in fassade_fein gefixt (af-west 5f3dc4c93)"
+   ]
+  },
+  {
+   "id": "ABW107",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "West f03 obere Ecken SW/NW (Finder main1206d #4 S 1.5, #11 S 0.88): Ortsteine ueber Gesims z 27 beginnen 0,3-0,5 m weiter innen (Wandbild /media/oem/rcdaten/tmp/afwest/f03_ecken_oben.jpg); ANNAHME Absatz; wandlage_fotokanten kann nur eine Gerade je Wand, Ortsteinsuche nur eine Kante je Wandende",
+   "erstellt": "2026-12-07T01:04+01:00",
+   "status": "in_arbeit",
+   "beleg": "Absatz gemessen, Zweig abw107-absatz nicht mergefaehig (Finder schlechter), Folge ABW108",
+   "verlauf": [
+    "2026-12-07T03:58+01:00 offen->in_arbeit Absatz gemessen, Zweig abw107-absatz nicht mergefaehig (Finder schlechter), Folge ABW108"
+   ]
+  },
+  {
+   "id": "KET107",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Kurzkette meldet GRUEN obwohl Generatorstufen bauen_mit_wolkenkoerpern/bauen_mit_hoehen rc 1 (KeyError 'd') - STL blieb alt; Tor muss Stufen-rc und STL-Zeitstempel pruefen (Lauf abw107 kurz2, 07.12.)",
+   "erstellt": "2026-12-07T03:58+01:00",
+   "status": "gebaut",
+   "beleg": "Merge ket107-kurzkette-absturz (12b3d2b34), test_kurzkette Teil I rot->gruen, auf main gruen",
+   "verlauf": [
+    "2026-12-07T04:21+01:00 offen->in_arbeit Fix 12b3d2b34 Zweig ket107-kurzkette-absturz, test_kurzkette I rot->gruen",
+    "2026-12-07T06:12+01:00 in_arbeit->gebaut Merge ket107-kurzkette-absturz (12b3d2b34), test_kurzkette Teil I rot->gruen, auf main gruen"
+   ]
+  },
+  {
+   "id": "ABW108",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "Wandabsatz z 28,5 an 4 Turmkanten belegt (Ruecksprung f01 0,31/f00 0,40/f03 0,28 m), gestufter Koerper (Zweig abw107-absatz) aber Anbauteile Ortsteine/Umgang/Uhr ohne hoehenabhaengige Wandlage -> Rahmen-Streifen, Finder 45,6->55,7; dazu untere Massliste-Ecken 0,12-0,30 m ausserhalb Silhouette. Bild /media/oem/rcdaten/tmp/abw107/kurz4_f00_b001.jpg",
+   "erstellt": "2026-12-07T03:58+01:00",
+   "status": "in_arbeit",
+   "beleg": "07.12. Zweig abw108-anbau-wandlage: Rahmenstreifen weg (Bild /media/oem/rcdaten/tmp/abw108/ecken_vorher_nachher.jpg), aber Finder 59,4 (ohne Absatz 45,6); Bruchstelle wohl 0,7-1,0 m zu hoch (Gesims-OK 27,5-27,8, Probe 53,2), f01 Stufe strittig (Silhouette vs Sweep). 2. flacher Versuch -> Methode wechseln, nicht gemergt",
+   "verlauf": [
+    "2026-12-07T05:43+01:00 offen->in_arbeit 07.12. Zweig abw108-anbau-wandlage: Rahmenstreifen weg (Bild /media/oem/rcdaten/tmp/abw108/ecken_vorher_nachher.jpg), aber Finder 59,4 (ohne Absatz 45,6); Bruchstelle wohl 0,7-1,0 m zu hoch (Gesims-OK 27,5-27,8, Probe 53,2), f01 Stufe strittig (Silhouette vs Sweep). 2. flacher Versuch -> Methode wechseln, nicht gemergt"
+   ]
+  },
+  {
+   "id": "KET108",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "gesamtkette prueft STL-Frische nur nach Stufe bauen, nicht nach jedem bauen_mit_* - Absturz einer spaeteren Baustufe kann im vollen Lauf ein Alt-STL hinterlassen (Folge KET107, Zweig ket107-kurzkette-absturz 12b3d2b34)",
+   "erstellt": "2026-12-07T04:21+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR105",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Bestand-Tor Kurzkette 1207c: fenster f03 West u+0.95 z34.31 'fehlt' - Schlitz liegt jetzt z 34.10-35.20 statt 33.88-34.90; Fotomessung 5 Einzelfotos Median z0 34.10 z1 35.30 -> neue Lage richtiger, alter Bestand-Kasten aus Mosaik-Homographie zu tief",
+   "erstellt": "2026-12-07T06:09+01:00",
+   "status": "gebaut",
+   "beleg": "Fotomessung 5 Einzelfotos, Bild /media/oem/rcdaten/tmp/afwest/f03_oben_lage.jpg; Merge 1207c",
+   "verlauf": [
+    "2026-12-07T07:22+01:00 offen->gebaut Fotomessung 5 Einzelfotos, Bild /media/oem/rcdaten/tmp/afwest/f03_oben_lage.jpg; Merge 1207c"
+   ]
+  },
+  {
+   "id": "TOR106",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Bestand West f03 Phantome zuruecksetzen: ortsteine_f03_z274-323, fenster_f03_u11_z228-242, balkenkopf_f03_z220-224 (Beweisbilder bestand/beweis_*_f03_*_phantom_1206.jpg); Nutzer 07.12.2026 'Ja, alle drei'",
+   "erstellt": "2026-12-07T08:26+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []

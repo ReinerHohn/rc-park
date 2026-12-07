@@ -477,7 +477,10 @@ def main(argv=None):
                         k2 = dict(k, u0=round(k["u0"] + lv["du"], 3), u1=round(k["u1"] + lv["du"], 3), z0=round(k["z0"] + lv["dz"], 3), z1=round(k["z1"] + lv["dz"], 3))
                         r2 = bestaetigen(k2, fotos, R, a.min_fotos, schaerfe_min=tor)
                         k["lokal_versatz"] = dict(lv, fotos_bestaetigt_vorher=n, fotos_bestaetigt_nachher=r2[0])
-                        if r2[0] > n:
+                        # 07.12.2026 (Sammel-Kurzkette 1207a, Sued f01 u 2,5-2,9 z 33,8-34,7 'fehlt'): auch bei GLEICHER Bestaetigung gilt die Lage der Einzelfotos
+                        # (Konsens >= 2 Fotos) statt der Mosaiklage - sonst blieb der Kasten 0,25 m zu tief, der Bestandsschutz (IoU) griff nicht. Test (e) in
+                        # tests/test_schlitze_lokal_versatz.py. Weniger Bestaetigung am verschobenen Kasten -> Mosaiklage bleibt.
+                        if r2[0] >= n and r2[0] > 0:
                             k["mosaik_kasten"] = [k["u0"], k["u1"], k["z0"], k["z1"]]
                             k.update({x: k2[x] for x in ("u0", "u1", "z0", "z1")}); n, ges, kanten, st, je = r2
                 k.update(fotos_bestaetigt=n, fotos_gesehen=ges, je_foto=je, fotos_unscharf=sum(1 for v in je.values() if v.startswith("unscharf")))

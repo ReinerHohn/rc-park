@@ -1804,7 +1804,7 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
     deck: Dicke des Rahmens auf den Pfosten (Standard = b_pfosten), Umkreis r_pfosten + b_pfosten.
     krempe: dict(z_kante, r_kante, dicke) - Untersicht vom Rahmen schraeg bis zur Kante (n-Eck wie die Pfosten), Oberseite von der Kante bis zum Haubenfuss.
     haube: Liste (z, r_umkreis) aufsteigend (Haubenfuss .. Hals) - n_haube-Eck (Standard n) mit phase_haube (Standard phase_grad), Huellen je Ringpaar (geschweift/Zwiebel).
-    knauf: (z_mitte, r) Kugel; nadel: (z_oben, r) Stange vom Knauf bis z_oben.
+    knauf: (z_mitte, r) Kugel bzw. (z_mitte, r, c) Drehellipsoid (waagrecht r, senkrecht c; 06.12.2026 AF-SPITZE: Linsenknauf); nadel: (z_oben, r) Stange vom Knauf bis z_oben.
     DRUCKBAR (H0 1:massstab): Mindestmass min_mm -> d_min = min_mm * massstab / 1000 m (0,8 mm -> 7 cm). Pfosten schmaler als d_min: geschlossener n-Eck-Koerper
     (Umkreis r_pfosten + b/2) mit flachen Nischen zwischen den Pfosten (Andeutung, ANNAHME im Beleg). Nadel/Hals duenner als d_min werden auf d_min verdickt (ANNAHME).
     -> (Manifold, Liste Hinweise)."""
@@ -1842,8 +1842,10 @@ def laterne(achse, n, phase_grad, r_pfosten, b_pfosten, z_fuss, z_pfosten_oben, 
     z_ob = hb[-1][0]; kn_ = None
     if knauf:
         zk_, rk_ = float(knauf[0]), max(float(knauf[1]), r_druck(d_min, 32))
+        ck_ = max(float(knauf[2]), d_min / 2) if len(knauf) > 2 and knauf[2] else rk_      # senkrechte Halbachse (Linse < r < Ei), mind. halbes Druckmindestmass
         if zk_ > z_ob + 1e-3: pr.append((zk_, hb[-1][1]))                                       # Hals bis zur Knaufmitte im selben Profil (sonst Zylinder tangential an der Haube)
-        kn_ = M.sphere(rk_, 32).translate((A[0], A[1], zk_)); z_ob = max(z_ob, zk_ + rk_ * 0.8)
+        kn_ = M.sphere(rk_, 32).scale((1.0, 1.0, ck_ / rk_)).translate((A[0], A[1], zk_)); z_ob = max(z_ob, zk_ + ck_ * 0.8)
+        if abs(ck_ - rk_) > 1e-6: hin.append(f"Knauf Drehellipsoid r {rk_:.3f} m, Hoehe {2 * ck_:.3f} m (Fotosynthese)")
     teile.append(drehprofil_koerper(A, pr, nh, ph_h))
     if kn_ is not None: teile.append(kn_)
     if nadel:
@@ -1948,7 +1950,7 @@ def laterne_aus_block(LF, SF=None, massstab=87.0):
         kn = p_.get("knauf")
         return dict(achse=LF["achse"], n=int(Pf["n"]), phase_grad=float(Pf["phase"]), r_pfosten=float(Pf["R"]), b_pfosten=float(Pf["breite"]), z_fuss=float(Z.get("z_pfosten_unten", LF["z_fuss"])),
                     z_pfosten_oben=float(Z["z_pfosten_oben"]), krempe=dict(z_kante=zk, r_kante=float(p_["krempe"]["r"]), dicke=max(float(PP.get("krempe_dicke") or d_min), d_min)),
-                    haube=hb, knauf=(float(kn["z"]), float(kn["r"])) if kn else None, nadel=(float(p_["spitze"]["z"]), 0.03),
+                    haube=hb, knauf=((float(kn["z"]), float(kn["r"])) + ((float(kn["c"]),) if kn.get("c") else ())) if kn else None, nadel=(float(p_["spitze"]["z"]), 0.03),
                     n_haube=N_RUND if rund_ else int(Qh["n"]), phase_haube=0.0 if rund_ else float(Qh.get("phase") or 0.0), massstab=massstab), hq
     if H.get("eindeutig"): nh, phh, fh, hq = int(H["n"]), float(H["phase"]), float(H.get("silh_faktor") or 1.0), f"Haube {H['n']}-Eck aus Facettenstufen (Abstand {H.get('abstand')})"
     else: nh, phh, fh, hq = int(Pf["n"]), float(Pf["phase"]), float(Pf.get("silh_faktor") or 1.0), f"ANNAHME: Haube {Pf['n']}-Eck wie die Pfosten (Facettenprobe unentschieden: bestes {H.get('n')}-Eck, Abstand {H.get('abstand')})"
@@ -2113,7 +2115,11 @@ def uhren_aus_json(koerper, datei, w_ring=0.10, w_feld=0.06, details=False):    
                 vk_ = Gv_ is not None
                 # 04.12.2026: gestalt_quelle aus der Massliste (tools/foto_suche.uebernehmen: Uhr-Umriss trianguliert, >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M) -> Beleg
                 gq_ = U.get("gestalt_quelle") if GQ.gueltig(U.get("gestalt_quelle"))[0] else None
-                hw_ = (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
+                # 07.12.2026 (UHR-VEKTOR, BAUWEISE main1206d: beide Uhren 'katalog'): das Vektor-Zifferblatt traegt die Foto-Messung seiner Masse
+                # (uhren_wandbild.gestalt_quelle_vektor: punkte_mass >= 3 gute Fotos, Kernmasse Ziffernband) - nur wenn es auch als Vektor gebaut wird.
+                if gq_ is None and vk_ and GQ.gueltig(U.get("gestalt_quelle_vektor"))[0]: gq_ = U["gestalt_quelle_vektor"]
+                gqf_ = "" if gq_ is not None else (f"OHNE gestalt_quelle: {U.get('gestalt_quelle_vektor_fehlt') or 'keine Foto-Messung der Vektor-Masse'}; " if vk_ else "")
+                hw_ = gqf_ + (f"ABWEICHUNG d_aussen/2 {0.5 * da_feld_:.4f} <-> vektor/ra {ra_:.4f} m ({ra_ab_ * 1000:.1f} mm): gebaut mit vektor/ra (EIN Mass, d = 2 ra); " if ra_ab_ > 0.001 else "")
                 # 06.12.2026 (Fleck auto12051636#2) ZEITVERAENDERLICH: Zeigerstellung aus EINEM Foto (zeiger_foto), andere Fotos zeigen andere Uhrzeiten -> Zeiger als
                 # Kapseln in den Beleg; der Abweichungsfinder misst dort nicht (kein Formfehler). Mitte der Kapseln 10 cm vor der Wandflaeche (Feld 6 + Gold 7 cm ANNAHME).
                 sg_ = float((V_ or {}).get("richtung", 1))

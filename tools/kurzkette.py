@@ -11,7 +11,8 @@ ABLAUF lauf: (1) Codestand = HEAD des Repos, tools/ ohne uncommittete Aenderung 
 eingefrorener Stand (bauteil_schleife.neuester_stand), geschlossen, referenz_hand.json vorhanden (sonst ROT, Fall 1122). (3) Bezug: Bauweise-Bilanz des Standes.
 (4) Teilbau-Kopie nach --wurzel, gesamtkette --teilbau mit NUR den Stufen --stufen (Standard keine: nur Generator) + Bau + Detailbilder + Bestand-Tor je Zone auf
 --fotos Fotos + Handvergleich + Bauweise-Bilanz. Veraltete Messstufen werden NICHT nachgezogen, sondern als 'veraltet' gemeldet (die prueft der volle Lauf).
-(5) Pruefungen: Kette rc 0/4/6 ohne Absturz, STL neuer als der Start, Codestand am Ende unveraendert (05.12.: HEAD-Wechsel nur mit *.md/.claude//Doku/ =
+(5) Pruefungen: Kette rc 0/4/6 ohne Absturz, keine Stufe im Kettenbericht abgestuerzt (07.12. KET107: rc 4 verdeckte rc-1-Bauabsturz; 'STUFE
+ABGESTUERZT <name>'), STL neuer als der Start UND als der Start der letzten Baustufe ('STL ALTSTAND'), Codestand am Ende unveraendert (05.12.: HEAD-Wechsel nur mit *.md/.claude//Doku/ =
 gleich, WARNUNG nennt die Dateien; tools/merge_blocker.relevanz), Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT,
 Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst WARNUNG 'zu langsam' - Ziel, kein Sperrgrund: Generator allein
 braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blockiert). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
@@ -34,6 +35,10 @@ PY = "/media/oem/scan/venv-seg/bin/python"
 RC_ROT, RC_VERWEIGERT, RC_SPERRE = 5, 2, 8
 F1_TOL = 0.05                     # geerbter F1-Rueckschritt zaehlt als NEU, wenn er um mehr als das tiefer liegt als im Stand (ANNAHME 30.11.: 3 statt 8 Fotos streuen so)
 GUT_RC_KETTE = (0, 4, 6)          # gesamtkette: 0 alles ok, 4 rote Stufe(n), 6 Bestand/Stufigkeit - Urteile stehen einzeln in den Pruefungen; 3/1 = Abbruch/Absturz
+# 07.12.2026 KET107: Absturzmerkmale im Bericht-'fehler' einer Stufe (Texte aus gesamtkette._lauf_einmal) - rc 4 der Kette verdeckt sie sonst; BAU_STUFE = Stufen,
+# die das STL schreiben (bauen, bauen_mit_*; 'bauen_stl' ist eine Notiz ohne start)
+ABSTURZ_MUSTER = r"Python-Absturz|lief nicht bis zur Ergebniszeile|vom System beendet|ZEITLIMIT"
+BAU_STUFE = r"^bauen(_mit_\w+)?$"
 
 
 def codestand(repo):
@@ -252,6 +257,29 @@ def bestand_cmd(ctx):
             "--nur_zonen", ",".join(P["zonen"]), "--teilbau", P["bauteil"], "--max_fotos", str(ctx["fotos"])]
 
 
+def stufen_pruefung(bericht, stl, t0):
+    """07.12.2026 KET107 (Lauf kurz2 kurz_20261207_024858 GRUEN trotz rc-1-Absturz von bauen_mit_wolkenkoerpern/bauen_mit_hoehen): gesamtkette faengt
+    Stufen-Abstuerze ab (Bericht ok=False + fehler, Log 'FEHLER: Python-Absturz', kein 'Traceback') und endet mit rc 4 = 'rote Stufe' - fuer die Kurzkette
+    nicht von einem roten Pruefstand unterscheidbar; das STL der FRUEHEREN Baustufe war 'neuer als der Start'. Darum aus dem Kettenbericht DIESES Laufs
+    (Schritte mit start >= t0): -> Liste ROT-Zeilen: je Stufe mit Absturzmerkmal (ABSTURZ_MUSTER im fehler, rc < 0 = Signal, rc 124 = Zeitlimit)
+    'STUFE ABGESTUERZT <name>', und 'STL ALTSTAND', wenn das STL aelter ist als der Start der LETZTEN Baustufe (BAU_STUFE). Bericht fehlt/kaputt -> []
+    (die Pruefungen 'STL neuer als Start'/Log bleiben)."""
+    try: S = [s for s in json.load(open(bericht)).get("schritte") or [] if isinstance(s, dict) and isinstance(s.get("start"), (int, float)) and s["start"] >= int(t0)]
+    except (OSError, ValueError, AttributeError): return []
+    rot = []
+    for s in S:
+        f, rc = str(s.get("fehler") or ""), s.get("rc")
+        if re.search(ABSTURZ_MUSTER, f) or (isinstance(rc, int) and (rc < 0 or rc == 124)):
+            rot.append(f"STUFE ABGESTUERZT {s.get('stufe')} (rc {rc}): {f[:160] or 'ohne Fehlertext'}")
+    bau = [s for s in S if re.match(BAU_STUFE, str(s.get("stufe")))]
+    if bau and os.path.exists(stl):
+        b = max(bau, key=lambda s: s["start"])
+        if os.path.getmtime(stl) < b["start"]:
+            rot.append(f"STL ALTSTAND: {stl} ({time.strftime('%H:%M:%S', time.localtime(os.path.getmtime(stl)))}) aelter als der Start der letzten Baustufe "
+                       f"{b.get('stufe')} ({time.strftime('%H:%M:%S', time.localtime(b['start']))}, rc {b.get('rc')}) - gemessen wurde ein frueherer Bau")
+    return rot
+
+
 def lauf_start_ab(bericht, t0):
     """04.12.2026 (Kurzkette 1204g ROT 'LAUF_START 16:54:39 nicht im Bericht'): t0 ist der Start der KURZKETTE; der innere Kettenlauf schreibt
     seinen LAUF_START erst nach der Kopie (16:55:23). -> erster LAUF_START mit zeit >= t0 (Sekunde abgerundet). Keiner -> ValueError (laut, nie ein alter Lauf)."""
@@ -295,7 +323,11 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
     log = open(os.path.join(aus, "kurzkette.log"), errors="replace").read()
     erg_z = next((z for z in reversed(log.splitlines()) if "ERGEBNIS DES" in z), "")
     if rk not in GUT_RC_KETTE: rot.append(f"Kette rc {rk} (Abbruch/Absturz) - {aus}/kurzkette.log")
+    st_rot = stufen_pruefung(os.path.join(P.get("daten") or aus, "gesamtkette_bericht.json"), stl, t0)      # 07.12.2026 KET107: Stufen-Absturz trotz Ketten-rc 4
+    rot += st_rot
     if "Traceback" in log: rot.append("Traceback im Kettenlog")
+    elif "Python-Absturz" in log and not any(r.startswith("STUFE ABGESTUERZT") for r in st_rot):
+        rot.append("Python-Absturz im Kettenlog (Stufe nicht im Bericht) - " + next((z.strip() for z in log.splitlines() if "Python-Absturz" in z), "")[:200])
     if not (os.path.exists(stl) and os.path.getmtime(stl) > t0): rot.append(f"STL nicht neu gebaut ({stl} aelter als der Start) - Generator lief nicht")
     A = os.path.join(R, "modelle", ziel, "audit")
     BW = _lade(os.path.join(A, "bauweise_bilanz.json")); BZ = _lade(bz) or {}

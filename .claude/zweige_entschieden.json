@@ -132,5 +132,15 @@
  "ost-kamera": "gemergt 06.12. 22:00 via int-integration-1206f (12fe0813d)",
  "finder-af2": "gemergt 06.12. 22:00 via int-integration-1206f (12fe0813d)",
  "gesims-eigen": "gemergt 06.12. 22:00 via int-integration-1206f (12fe0813d)",
- "ost-leer": "gemergt 06.12. 22:00 via int-integration-1206f (12fe0813d)"
+ "ost-leer": "gemergt 06.12. 22:00 via int-integration-1206f (12fe0813d)",
+ "af-kegeldach": "gemergt 07.12. 06:20 via int-integration-1207c",
+ "af-west": "gemergt 07.12. 06:20 via int-integration-1207c",
+ "af-suedecke": "gemergt 07.12. 06:20 via int-integration-1207c",
+ "af-spitze": "gemergt 07.12. 06:20 via int-integration-1207c",
+ "af3-finder": "gemergt 07.12. 06:20 via int-integration-1207c",
+ "uhr-vektor": "gemergt 07.12. 06:20 via int-integration-1207c",
+ "int-integration-1207c": "gemergt 07.12. 06:20 via int-integration-1207c",
+ "int-integration-1207a": "verworfen 07.12.: Fensterverlust f01/f03 z34 (Fotowahl fassade_fein), ersetzt durch 1207c",
+ "int-integration-1207b": "verworfen 07.12.: Gegenprobe ohne af-west, gleicher Fensterverlust; ersetzt durch 1207c",
+ "ket107-kurzkette-absturz": "gemergt 07.12. 06:30"
 }
