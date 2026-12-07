@@ -1550,6 +1550,18 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "KET125",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT BESTAND oeffnung_bogen_f00 F1 0.381->0.140 in Kurzkette int1207d (kurz_20261207_125541): Bogensteine f00 fast weg gegenueber main1207c (Bild neben_detail_oeffnung_bogen_f00.jpg beider Staende)",
+   "erstellt": "2026-12-07T14:49+01:00",
+   "status": "widerlegt",
+   "beleg": "F1 0,140 war das Stand-STL main1207c, nicht int1207d (Kurzkette markierte GEERBT, int1207d 0,175; kurzkette_ergebnis.json kurz_20261207_125541). Bogenstein-Bloecke im Stand = TOR100 (in die lichte Oeffnung ragende Stuecke). Ursache-Agent Zweig ket125-bogensteine 365d059f6: Fasentiefe = belegte tiefste Seite statt Median, F1 Zone 0,252 -> 0,529; Bild /media/oem/rcdaten/tmp/ket125/vergleich_bogen_f00.jpg",
+   "verlauf": [
+    "2026-12-07T15:35+01:00 offen->widerlegt F1 0,140 war das Stand-STL main1207c, nicht int1207d (Kurzkette markierte GEERBT, int1207d 0,175; kurzkette_ergebnis.json kurz_20261207_125541). Bogenstein-Bloecke im Stand = TOR100 (in die lichte Oeffnung ragende Stuecke). Ursache-Agent Zweig ket125-bogensteine 365d059f6: Fasentiefe = belegte tiefste Seite statt Median, F1 Zone 0,252 -> 0,529; Bild /media/oem/rcdaten/tmp/ket125/vergleich_bogen_f00.jpg"
+   ]
   }
  ]
 }
