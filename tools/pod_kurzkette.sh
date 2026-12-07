@@ -32,7 +32,7 @@ if [ -z "$STAND" ]; then STAND=$(cd "$REPO/tools" && python3 -I -c "import baute
 [ -f "$STAND/stand.json" ] || { echo "FEHLER: Stand '$STAND' ohne stand.json"; exit 2; }
 IFS=, read -ra GL <<< "$GPUS"
 for g in "${GL[@]}"; do python3 -c "import sys; float(sys.argv[1])" "${g##*=}" 2>/dev/null || { echo "FEHLER: kein Preis fuer '$g' (ID=PREIS_H aus get-gpu-type)"; exit 2; }; done
-LAUF=${POD_LAUF_DIR:-$WURZEL/_pod/lauf_$(date +%Y%m%d_%H%M%S)}; mkdir -p "$LAUF"; LOG=$LAUF/pod_kurzkette.log; exec > >(tee -a "$LOG") 2>&1
+LAUF=${POD_LAUF_DIR:-$WURZEL/_pod/lauf_$(date +%Y%m%d_%H%M%S)}; mkdir -p "$LAUF"; LOG=$LAUF/pod_kurzkette.log; exec > >(tee -a "$LOG") 2>&1; TEE=$!
 ZUSTAND=$WURZEL/_pod/hochgeladen_$VOL.json
 POD_ID=; POD_ID_ALT=; T_START=0; T_SSH=0; WACHE=0; GPU_ID=; PREIS=0; T0=$(date +%s); H=; P=; declare -A ZT
 SO=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=15 -o ServerAliveInterval=30)
@@ -50,8 +50,10 @@ bericht() { local rc=$1 leb=0 usd=0
       "$rc" "$POD_ID_ALT" "$GPU_ID" "$PREIS" "$leb" "$usd" "$(( $(date +%s) - T0 ))" "$STAND" "$REPO"
     for k in "${!ZT[@]}"; do printf ', "%s": "%s"' "$k" "${ZT[$k]}"; done; echo '}'; } > "$LAUF/pod_kurzkette.json"
   [ "$T_START" != 0 ] && echo "Pod-Lebenszeit ${leb} s, Kosten ~${usd} USD (Preis $PREIS USD/h, $GPU_ID)"; }
-ende() { local rc=$1; [ "$WACHE" != 0 ] && kill "$WACHE" 2>/dev/null; WACHE=0; pod_weg || rc=20
-  bericht "$rc"; echo "$(date '+%F %T') JOB_ENDE rc=$rc"; sleep 0.3; exit "$rc"; }
+# 08.12.: kill nur der Waechter-Subshell liess ihr `sleep $MAXS` (Stunden) mit unserem stdout leben -> tee blieb haengen (Leck je Lauf). Kinder mit.
+wache_weg() { [ "$WACHE" != 0 ] && { pkill -P "$WACHE" 2>/dev/null; kill "$WACHE" 2>/dev/null; }; WACHE=0; }
+ende() { local rc=$1; wache_weg; pod_weg || rc=20
+  bericht "$rc"; echo "$(date '+%F %T') JOB_ENDE rc=$rc"; exec >&- 2>&-; wait "$TEE" 2>/dev/null; exit "$rc"; }
 trap 'echo "Abbruch (Signal)"; ende 30' INT TERM HUP
 echo "$(date '+%F %T') pod_kurzkette START repo=$REPO ($(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)) stand=$STAND ziel=$ZIEL lauf=$LAUF"
 # (1) Dateiliste
@@ -127,7 +129,7 @@ if [ -n "$KD" ]; then
   echo "Ergebnis: $KD ($(wc -l < "$LAUF/runter.txt") Dateien, $(du -sh "$KD" 2>/dev/null | cut -f1)); Rest bleibt auf dem Volume"
 fi
 ZT[runter_s]=$(( $(date +%s) - t )); ZT[kurz]=$KD; ZT[pod_rc]=$prc
-kill "$WACHE" 2>/dev/null; WACHE=0; pod_weg || ende 20
+wache_weg; pod_weg || ende 20
 # (7) Luecken: ENOENT auf dem Pod, lokal vorhanden
 python3 -I - "$LAUF/spur.json" > "$LAUF/luecken.txt" <<'EOF'
 import json, os, sys
