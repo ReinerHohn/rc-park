@@ -166,26 +166,109 @@ class Foto:
         return b_ if b_ <= -1.0 else b_ + s.traufe(p, a=3, b=max(12, 2 * ring))
 
 
+HOEHE_MIN = 0.15        # Traufkanten-Kontrast (je Streuung) ueber dem Kasten, ab dem ein Foto die Traufkante ueberhaupt zeigt (wie bisher fuer den Median)
+MIN_FOTOS_ENDE = 3      # unabhaengige Fotos je Bauteilende (wie --min_fotos der Formfamilie)
+
+
+def traufenden_konsens(enden, reichweite, fenster, min_fotos=MIN_FOTOS_ENDE):
+    """07.12.2026 TOR125: ENDE EINER SEITE aus den Einzelfoto-Enden. enden = {foto: Ende in m neben dem Kasten oder None (Kante bis Suchrand)},
+    reichweite = {foto: wie weit das Foto die Kante zusammenhaengend sieht (Suchrand = +inf)}. Ein Ende gilt als VERDECKT (Nachbarhaus/Rohr davor), wenn
+    >= min_fotos ANDERE Fotos die Kante um mehr als ein Messfenster weiter sehen - eine gesehene Kante ist ein positiver Beleg, eine fehlende nicht (Verdeckung
+    kann nur kuerzen; Verdecker liegen je Foto an anderer Stelle, Parallaxe). Ende = Median der unverdeckten Enden; < min_fotos -> None; Interquartilsabstand
+    > fenster -> 'uneinig' -> None (nicht bauen). -> (ende|None, grund, {foto: Verdeckungsgrund})."""
+    verdeckt = {}
+    for f, e in enden.items():
+        if e is None: continue
+        n_w = sum(1 for g, r in reichweite.items() if g != f and r > e + fenster)
+        if n_w >= min_fotos: verdeckt[f] = f"verdeckt: {n_w} andere Fotos sehen die Kante > {fenster:.2f} m weiter"
+    frei = sorted(e for f, e in enden.items() if e is not None and f not in verdeckt)
+    if len(frei) < min_fotos:
+        return None, f"nur {len(frei)} Fotos sehen das Ende unverdeckt (< {min_fotos}; verdeckt {len(verdeckt)}, Kante bis Suchrand {sum(1 for e in enden.values() if e is None)})", verdeckt
+    q1, q3 = np.percentile(frei, [25, 75])
+    if q3 - q1 > fenster:
+        return None, f"Fotos uneinig: Enden {frei[0]:+.2f}..{frei[-1]:+.2f} m, Quartilabstand {q3 - q1:.2f} > Messfenster {fenster:.2f} m -> nicht gebaut", verdeckt
+    e = round(float(np.median(frei)), 3)
+    return e, f"Median von {len(frei)} unverdeckten Fotos (Quartile {q1:+.2f}..{q3:+.2f}; verdeckt {len(verdeckt)})", verdeckt
+
+
 def traufenden(FO, hyp, q, Kb, weit=1.2, schritt=0.05, h=0.15, anteil=0.5):
     """SEITLICHE ENDEN DER TRAUFKANTE aus den Fotos (22.11.2026): Traufkanten-Kontrast (Foto.traufe) je kurzem Abschnitt (u +- h) entlang der gemessenen Traufe
-    von Kastenkante - weit bis Kastenkante + weit, Median ueber alle Fotos; Kantenhoehe = Median ueber den Kasten. Die Kante gilt, solange sie >= anteil * Hoehe
-    ist (zusammenhaengend von der Kastenmitte aus). dict(links, rechts = Ueberstand neben dem Kasten in m, s = Mittel beider Seiten oder None, hoehe, profil)."""
+    von Kastenkante - weit bis Kastenkante + weit. dict(links, rechts = Ueberstand neben dem Kasten in m oder None, s = Mittel beider Seiten oder None, hoehe,
+    profil (Median, nur Anzeige), je_foto, grund_links/grund_rechts, unsymmetrisch, paare).
+    07.12.2026 TOR125 (Nord-Vordach rechts 1,4 m zu kurz nach anderer Fotowahl): bisher Ende = erste Unterschreitung des MEDIANS ueber alle Fotos von der Mitte aus -
+    verdeckte Fotos (Nachbarhaus vor dem rechten Ende in 5-6 von 12) zogen den Median 1,2 m lang an die Schwelle, ein Foto mehr/weniger kippte das Ende.
+    Jetzt JE FOTO: eigene Kantenhoehe (Median ueber den Kasten), Einzelende = wo die eigene Kante (>= anteil * Hoehe) von der Mitte aus aufhoert; je Seite
+    traufenden_konsens (Verdeckung benannt, < 3 unverdeckte Fotos oder uneinig -> None = nicht gebaut); das Ende selbst dann wie bisher aus dem Median-Profil,
+    aber ohne die verdeckten Abschnitte (seite_aus_median; Einzelenden rauschen +-0,25 m, der Median glaettet - ohne Verdeckung bitgleich zu vorher). Unsymmetrisch nur, wenn die Fotos, die BEIDE Enden unverdeckt sehen (>= MIN_FOTOS_ENDE), im
+    Median um >= ASYM_MIN links/rechts verschieden sind (Differenz im selben Foto hebt dessen Lage-/Massstabsfehler auf)."""
     us = np.round(np.arange(Kb["u0"] - weit, Kb["u1"] + weit + 1e-6, schritt), 3); p = hyp(q)
     if FO is _W.get("FO") and _POOL[0] is not None: M = np.array(_pool_map(_w_traufe, [(i, p, us, h) for i in range(len(FO))]))      # je Foto eine Zeile im Pool (05.12.2026, bitgleich)
     else: M = np.array([[f_.traufe(dict(p, u0=u - h - 0.1, u1=u + h + 0.1), n=7, ausserhalb=np.nan) for u in us] for f_ in FO])
+    M = M.reshape(len(FO), len(us))
     med = np.array([np.nanmedian(M[:, i]) if np.isfinite(M[:, i]).sum() >= 3 else np.nan for i in range(len(us))])
     innen = (us > Kb["u0"] + 0.3) & (us < Kb["u1"] - 0.3); hoehe = float(np.nanmedian(med[innen])) if np.isfinite(med[innen]).any() else 0.0
-    erg = dict(links=None, rechts=None, s=None, hoehe=hoehe, profil=[[float(u), (None if not np.isfinite(m) else round(float(m), 3))] for u, m in zip(us, med)])
-    if hoehe < 0.15: return erg
-    gut = np.nan_to_num(med, nan=-1.0) >= anteil * hoehe; i0 = int(np.argmin(np.abs(us - 0.5 * (Kb["u0"] + Kb["u1"]))))
-    if not gut[i0]: return erg
-    il = i0
-    while il > 0 and gut[il - 1]: il -= 1
-    ir = i0
-    while ir < len(us) - 1 and gut[ir + 1]: ir += 1
-    if il == 0 or ir == len(us) - 1: return erg                                     # Kante laeuft bis an den Suchrand: Ende nicht gesehen
-    links = round(float(Kb["u0"] - (us[il] - schritt / 2)), 3); rechts = round(float((us[ir] + schritt / 2) - Kb["u1"]), 3)
-    erg.update(links=links, rechts=rechts, s=round(float(np.clip(0.5 * (links + rechts), 0.0, weit)), 3)); return erg
+    fenster = 2 * (h + 0.1)                                                            # Laenge des Messabschnitts: kuerzere Unterschiede loest die Messung nicht auf
+    erg = dict(links=None, rechts=None, s=None, hoehe=hoehe, profil=[[float(u), (None if not np.isfinite(m) else round(float(m), 3))] for u, m in zip(us, med)],
+               je_foto=[], unsymmetrisch=False, paare=None, fenster=fenster)
+    i0 = int(np.argmin(np.abs(us - 0.5 * (Kb["u0"] + Kb["u1"]))))
+    end_l, end_r, rw_l, rw_r, hf_ = {}, {}, {}, {}, {}
+    for f_, z in zip(FO, M):
+        zi = z[innen]; hf = float(np.nanmedian(zi)) if np.isfinite(zi).any() else 0.0
+        gut = np.nan_to_num(z, nan=-1.0) >= anteil * hf
+        if hf < HOEHE_MIN or not gut[i0]:
+            erg["je_foto"].append(dict(foto=f_.name, hoehe=round(hf, 3), links=None, rechts=None, grund="keine Traufkante ueber der Kastenmitte")); continue
+        il = i0
+        while il > 0 and gut[il - 1]: il -= 1
+        ir = i0
+        while ir < len(us) - 1 and gut[ir + 1]: ir += 1
+        l_ = None if il == 0 else round(float(Kb["u0"] - (us[il] - schritt / 2)), 3); r_ = None if ir == len(us) - 1 else round(float((us[ir] + schritt / 2) - Kb["u1"]), 3)
+        end_l[f_.name], end_r[f_.name] = l_, r_; hf_[f_.name] = hf
+        rw_l[f_.name] = np.inf if l_ is None else l_; rw_r[f_.name] = np.inf if r_ is None else r_
+        erg["je_foto"].append(dict(foto=f_.name, hoehe=round(hf, 3), links=l_, rechts=r_))
+    if not end_l:
+        erg.update(grund_links="kein Foto zeigt die Traufkante", grund_rechts="kein Foto zeigt die Traufkante"); return erg
+    links, gl, vl = traufenden_konsens(end_l, rw_l, fenster); rechts, gr, vr = traufenden_konsens(end_r, rw_r, fenster)
+
+    def seite_aus_median(ohne, rechts_):
+        """Ende einer Seite wie bisher aus dem MEDIAN-Profil (glaettet das Rauschen der Einzelfoto-Enden), aber ohne die VERDECKTEN Abschnitte: in einem auf dieser
+        Seite verdeckten Foto zaehlen jenseits seines Einzelendes nur die Stellen, an denen es die Kante sieht (fehlende Kante dort = Verdecker, kein Beleg)."""
+        Ms = M.copy()
+        for i, f_ in enumerate(FO):
+            if f_.name not in ohne: continue
+            e_ = (end_r if rechts_ else end_l)[f_.name]; jenseits = (us > Kb["u1"] + e_) if rechts_ else (us < Kb["u0"] - e_)
+            Ms[i, jenseits & ~(np.nan_to_num(M[i], nan=-1.0) >= anteil * hf_[f_.name])] = np.nan
+        md = np.array([np.nanmedian(Ms[:, i]) if np.isfinite(Ms[:, i]).sum() >= MIN_FOTOS_ENDE else np.nan for i in range(len(us))])
+        hs = float(np.nanmedian(md[innen])) if np.isfinite(md[innen]).any() else 0.0
+        g_ = np.nan_to_num(md, nan=-1.0) >= anteil * hs
+        if hs < HOEHE_MIN or not g_[i0]: return None, f"Median der unverdeckten Fotos ohne Traufkante (Hoehe {hs:.2f})"
+        i_ = i0
+        if rechts_:
+            while i_ < len(us) - 1 and g_[i_ + 1]: i_ += 1
+            return (None, "Kante laeuft bis an den Suchrand") if i_ == len(us) - 1 else (round(float((us[i_] + schritt / 2) - Kb["u1"]), 3), "")
+        while i_ > 0 and g_[i_ - 1]: i_ -= 1
+        return (None, "Kante laeuft bis an den Suchrand") if i_ == 0 else (round(float(Kb["u0"] - (us[i_] - schritt / 2)), 3), "")
+    if links is not None:
+        links, g2 = seite_aus_median(vl, False); gl = gl.replace("Median von", "Median-Profil ohne Verdeckte; Einzelenden: Median von") + (f"; {g2}" if g2 else "")
+    if rechts is not None:
+        rechts, g2 = seite_aus_median(vr, True); gr = gr.replace("Median von", "Median-Profil ohne Verdeckte; Einzelenden: Median von") + (f"; {g2}" if g2 else "")
+    for j in erg["je_foto"]:
+        if j["foto"] in vl: j["verdeckt_links"] = vl[j["foto"]]
+        if j["foto"] in vr: j["verdeckt_rechts"] = vr[j["foto"]]
+    erg.update(links=links, rechts=rechts, grund_links=gl, grund_rechts=gr)
+    if links is None or rechts is None: return erg
+    # 07.12.2026 TOR125 (Bestenliste nach erstem Fix: linkes Ende 0,1 m zu weit in den Sandsteinpfeiler, x4.8y12.0z16.3): symmetrischer Ueberstand NICHT als Mittel
+    # zweier unterschiedlich belegter Seiten (Quellen nicht mitteln; rechts 6 unverdeckte Fotos mit Stoerkanten jenseits des Endes 0,625, links 12 Fotos 0,425),
+    # sondern die Seite mit mehr unverdeckten Fotos; gleich viele -> Mittel.
+    n_l = sum(1 for f, e in end_l.items() if e is not None and f not in vl); n_r = sum(1 for f, e in end_r.items() if e is not None and f not in vr)
+    s_roh = links if n_l > n_r else (rechts if n_r > n_l else 0.5 * (links + rechts))
+    erg["s"] = round(float(np.clip(s_roh, 0.0, weit)), 3)
+    erg["s_quelle"] = ("links" if n_l > n_r else ("rechts" if n_r > n_l else "Mittel")) + f" (unverdeckte Fotos links {n_l}, rechts {n_r})"
+    d = [end_l[f] - end_r[f] for f in end_l if end_l[f] is not None and end_r.get(f) is not None and f not in vl and f not in vr]
+    if len(d) >= MIN_FOTOS_ENDE:
+        md = float(np.median(d)); erg["paare"] = dict(n=len(d), links_minus_rechts=round(md, 3))
+        erg["unsymmetrisch"] = bool(abs(md) >= ASYM_MIN and abs(links - rechts) >= ASYM_MIN)
+    else: erg["paare"] = dict(n=len(d), grund=f"nur {len(d)} Fotos sehen beide Enden unverdeckt -> symmetrisch (nicht belegt)")
+    return erg
 
 
 def kameras_vorrat(KA, welt, box_uzw, aussen, w_min, fdir):
@@ -398,7 +481,9 @@ def _messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=Non
     # kaum (Sandstein-Ecklisenen dahinter sind so dunkel wie das Dach) - Schwabentor 1122a: seitlich 0,05 m gemessen, Traufkante endet aber ~0,4 m neben dem Kasten.
     TE = traufenden(FO, hyp, q, Kb)
     log(f"  Traufenden im Foto: links {TE['links']} rechts {TE['rechts']} m neben dem Kasten (Kantenhoehe {TE['hoehe']:.2f})")
-    asym = TE["links"] is not None and TE["rechts"] is not None and abs(TE["links"] - TE["rechts"]) >= ASYM_MIN and os.environ.get("OHNE_VORDACH_ASYM") != "1"
+    if TE["links"] is None or TE["rechts"] is None: log(f"  Traufenden nicht belegt: links {TE.get('grund_links')}; rechts {TE.get('grund_rechts')} -> seitlich aus der Silhouette")
+    log(f"  Traufenden je Foto: links {TE.get('grund_links')}; rechts {TE.get('grund_rechts')}; Paare {TE.get('paare')}")
+    asym = bool(TE.get("unsymmetrisch")) and os.environ.get("OHNE_VORDACH_ASYM") != "1"     # 07.12.2026 TOR125: nur paarweise belegt (traufenden)
     g_sym = None
     if TE["s"] is not None:
         q = dict(q, s=float(TE["s"])); q, g_b, runde = abstieg(q, (4,), ("w_t", "z_t", "z_a", "k", "c"))
@@ -442,7 +527,8 @@ def _messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=Non
     return dict(id=F.get("id"), u0=round(u0, 3), u1=round(u1, 3), w_wand=ww, w_t=round(float(w_t), 3), z_t=round(z_t, 3), z_a=round(z_a, 3), c=c_b, As=As_b, As_r=As_r_b, unsymmetrisch=bool(asym), guete_symmetrisch=(None if g_sym is None else round(g_sym, 3)), familie=fam if belegt else "gerade",
                 familie_gemessen=fam, fotos_familie=n_fam, fotos=[f_.name for f_ in FO], guete=round(g_b, 3), guete_gerade=round(gerade, 3),
                 je_foto=je, fotowahl_aus=fw_aus, profil=prof, belegt=belegt, ueberstand_seitlich=s_, kasten_quelle=Kb.get("quelle"), front=round(wf, 3), ueberstand_front=round(float(w_t - wf), 3), guete_traufe=round(g_tr, 3), am_suchrand=am_rand,
-                traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), quelle="Traufkante je 0,1 m, Median ueber die Fotos; " + ("links/rechts getrennt gebaut (unsymmetrisch, 30.11.)" if asym else "s = Mittel links/rechts (Vordach symmetrisch gebaut)")), sweep=dict(z_traufe=float(V["z_traufe"]), z_anschluss=float(V["z_anschluss"])),
+                traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), grund_links=TE.get("grund_links"), grund_rechts=TE.get("grund_rechts"), paare=TE.get("paare"), s_quelle=TE.get("s_quelle"),
+                                je_foto=TE.get("je_foto"), quelle="Traufkante je Foto, Ende = Median der unverdeckten Einzelfoto-Enden (07.12. TOR125); " + ("links/rechts getrennt gebaut (unsymmetrisch, paarweise belegt)" if asym else "s = Mittel links/rechts (Vordach symmetrisch gebaut)")), sweep=dict(z_traufe=float(V["z_traufe"]), z_anschluss=float(V["z_anschluss"])),
                 annahme=("" if belegt else f"Familie nicht von >= {min_fotos} Fotos belegt -> gerade; ") + "Seitenflaechen mit demselben Profil wie die Front (auf As skaliert); Ziegel glatt (Reihen < 0,8 mm im Druck); Eckzier (Spitzen) nicht gebaut"), FO
 
 

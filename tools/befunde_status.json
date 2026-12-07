@@ -1589,9 +1589,15 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Nord-Vorbau Vordach rechtes Ende (aenderung_foto_tor 1206d->1207c Region r04: SCHLECHTER z 18,4 m, 33 Fotos schlechter / 9 besser, Kasten x 2,4..4,8 y 17,6..21,6 z 16..20,8; Vordach-Punkte y max 231,6 -> 227,5 mm, Bestand kurz1207e gleich)",
    "erstellt": "2026-12-07T19:40+01:00",
-   "status": "offen",
-   "beleg": "/media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c_v3/bilder/r04.jpg",
-   "verlauf": [],
+   "status": "gebaut",
+   "beleg": "Merge worktree-agent-a7d4bd94a8243bfbd (dbbb03f6a, 5fe46330d); Kurzkette kurz_20261207_192942 u -4,245..4,905 symmetrisch geschweift; bestenliste von Hand /media/oem/rcdaten/tmp/tor125/bestenliste_kurz/ ohne x3.5y19.2z18.2; Render /media/oem/rcdaten/tmp/tor125/render/vergleich_kurzkette.jpg",
+   "verlauf": [
+    {
+     "zeit": "2026-12-07T20:30+01:00",
+     "status": "gebaut",
+     "notiz": "Traufenden je Foto, verdeckte zaehlen nicht; Rest: rechtes Ende 0,08 m weiter aussen als 1206d (12 m Kante), Mittelpfosten-Lage am Holm"
+    }
+   ],
    "kennungen": [
     "bestenliste@x3.5y19.5z18.4",
     "bestenliste@x3.5y19.2z18.2"
@@ -1678,6 +1684,16 @@
      "notiz": "vom TOR127-Agenten gemeldet"
     }
    ]
+  },
+  {
+   "id": "SPWkurzkettetor125c",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kurzkette-tor125c: SPEICHERDRUCK: freier Swap 0.1 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-07T19:51+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
