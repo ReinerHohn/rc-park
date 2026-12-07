@@ -1,63 +1,63 @@
-# Übergabe 07.12.2026 13:30
-Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME.
+# Übergabe 07.12.2026 16:57
+Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME. Nutzer ungeduldig ("Ich will Speed") – ETA nur mit Messung, lieber später als zu früh.
 
 ## Auftrag
-- Ziel: Schwabentor (schwabentor-1122) druckfertig in Miniatur-Wunderland-Qualität aus Fotos; Abweichungsfinder = Motor; Erfolg nur im Bild + Schwere-Summe sinkt.
-- Nutzer 07.12. (Handy-Screenshot Nord-Galerie): „Du hast das Dach kaputt gemacht"
-- Nutzer 07.12. 13:10: „Warum wurde es nicht automatisch gefunden? Suche die Ursache. Fixe den Fehlersucher. Beweise, dass der Fehlersucher den Fehler gefunden hätte. Lege einen Skill dafür an" <- HAUPTAUFTRAG, offen
-- Nutzer 07.12.: „Weiter und 3d html. Kommt Speedup?" / „Wann konvergieren wir" (Antwort: kein Datum ohne Zielsumme; Finder-Reihe je Lauf nachliefern)
-- Verdeckte Abnahmeliste (nie an Agenten, Agenten-Wächter blockt Überschneidungen): ~/.claude/projects/-home-oem-git-rc-park/verdeckt_abnahme_1130.md.
+- Ziel: Schwabentor (schwabentor-1122) druckfertig in Miniatur-Wunderland-Qualität aus Fotos; Abweichungsfinder = Motor.
+- „Du hast das Dach kaputt gemacht" (Vordach Nord-Galerie flach seit main1207b) + „Warum wurde es nicht automatisch gefunden? ... Fixe den Fehlersucher. Beweise ... Lege einen Skill dafür an" -> ERLEDIGT bis auf Merge (s. u.).
+- „Hat jetzt die 3D-HTML einen Fortschritt?" -> Vordach-Stand in 3D-Seite bringen (Skill handy-3d), sobald Kurzkette grün + Bild.
+- „Suche nach ungemerged fixes" -> erledigt (Allowlist, 4 Abnahmen).
+- „Die GPU wird so wenig benutzt ... Suche noch weitere Dinge, die auf die GPU können" / „parallel beides machen" -> GPU-Agent läuft.
+- „Ich will Speed. Ich muss möglichst schnell reich und selbstständig werden."
+- Verdeckte Abnahmeliste: ~/.claude/projects/-home-oem-git-rc-park/verdeckt_abnahme_1130.md (nie an Agenten).
 
 ## Erledigt und geprüft
-- main1207c fertig (rc 6, 117 min vs 115 in 1207b, 0 Cache-Treffer = Lernlauf; BAUWEISE 62/66). Stand eingefroren: /media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053.
-- Handy-3D aktualisiert: https://claude.ai/artifact/X1aPyZYN71M9qrPjYZkejf v4 (main1207c + main1206a), Skill handy-3d korrigiert (--stand_start = Index).
-- TOR123 (West f03 Rückschritte) + TOR124 (Vordach Nord-Galerie flach) eingetragen; Beweisbild modelle/schwabentor-1122/bestand/beweis_vordach_flach_1207.png (STL-Dachoberkante 222,3 mm in 1206a-d -> 201,4 mm in 1207c).
-- Zweig abw108-anbau-wandlage entschieden (in abw109 aufgegangen).
-- Abnahme-Agent: tor119-121 ANNEHMEN, tor122 ANNEHMEN mit Auflage (Kette reicht --vorlauf nicht durch; Docstring-Stelle), abw109 NACHBESSERN (Beleg Finder < 45,6 + Bild fehlt), bestand-west-phantom ANNEHMEN (Bestand-Ersatz = Nutzerentscheidung).
-- int1207d (Worktree /media/oem/rcdaten/rc-park_wt/int1207d, Zweig int-integration-1207d) = tor119-121 + tor122 + abw109 + Fix 4062df472 (turm_vektor Alias DPK; Import-Prüfer grün). Schnelltest dort: 3 Fehler -> 1 behoben, 2 alt auf main (Befund-Status 35 offen, „Eine Fotowahl" fassade_fein).
-- TOR124 Ursache (Agent, Zweig worktree-agent-a1584e15e1f58ea96, gepusht, NICHT abgenommen): vorbauten_bauplan verwarf die gefundene Dach->Wand-Kante (Uneinigkeitskarte kippt mit Fotosatz), fiel still auf ANNAHME-Formel z 17,03 statt 20,21; Auslöser Anzug b38592e25. Fix: Gegenprobe aus Einzelfotos (anschluss_einzelfotos) + bestand_tor.vordach_masse (ANNAHME-Gestaltmaß = rot). Test vorher 10 Fehler, nachher grün. Stufenaufruf mit Fix: z_anschluss 20,25, Profil geschweift 14/15; seitlich weiter -0,17 m (offen). STL nicht neu gebaut.
-- FINDER-LÜCKE (meine Analyse, belegt): Abweichungsfinder SAH das Vordach (main1207c Fleck #3 fehlt_kante Nord z 20,2, 46/47 Fotos, q 0,98, S 1,416; Bild .../stand_20261207_103053/aussen/.../bilder/b003.jpg), aber (1) Finder in der Kette nur Hinweis, vergleicht nie gegen Vorlauf, (2) Summe fiel 47,36 -> 44,14 (lokaler Rückschritt geht unter), (3) Fleck-Abgleich ungepaart taugt nicht: Nullkontrolle (5 Fotos weg/getauscht) neue Flecken bis S 4,10, gepaarte Anstiege bis +1,85 > echter Fall +1,10; Belegfoto-Zuwachs bis 32 Fotos; Restwert je Foto Rauschen 0, aber nicht örtlich. (4) Bauteilbeschriftung ortsteine/eckquader statt Vordach.
-- Neues Werkzeug tools/aenderung_foto_tor.py (Zweig aenderung-foto-tor e7e11e366, gepusht, WIP): rendert alt+neu STL je Kamera, bewertet nur geänderte Pixel (fehlt/zuviel Kante, Modell im Himmel), Voxel-Abstimmung über Fotos. Lauf 1206d->1207c (250 s, 159 Kameras): Vordach = Region #2 SCHLECHTER (z 11-22, x 2,4-5,6; 83 schlechter / 36 besser); Bild /media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c/bilder/r02.jpg zeigt rot genau die fehlenden Dachflanken. ABER 71 Regionen schlechter -> zu laut; Ursache teils Nachbarhaus-Verdeckung (Fremdverdecker eingebaut, Lauf mit Verdecker lief beim Übergeben, Ergebnis siehe unten).
-
-- 07.12. nachm.: aenderung_foto_tor 2. Fassung (Zweig aenderung-foto-tor 4e566a608, gepusht): Finder-Lineal (AF.foto_messen alt+neu), oertliche Netto-Verrechnung NETTO_R=1, Voxel-Cache voxel_je_foto.pkl + --nur_regionen; Test rot auf 1. Fassung / gruen; Schnelltest-Zeile; Skill fehlersucher-luecke + CLAUDE.md-Zeile (beides nur im Zweig). Ergebnisse /media/oem/rcdaten/tmp/aenderung_tor/*_v3: 1206d->1207c Vordach #2 (L 456, Bild r02; #1 West-Fenster z 24 = TOR123), 64 Regionen; Gegenlauf 1206c->1206d 24 Regionen, Durchfahrt-Fehlalarm weg, #1 Traufe z 38 (L 244, evtl echt); Nulllauf 0. Laufzeit ~380 s.
-- Lehre: Netto ueber GANZE Region verlor das Vordach (61 Fotos netto besser durch Verbesserungen daneben) -> nur oertlich. Rohe Canny-Kanten = Textur-/Durchfahrt-Laerm -> Finder-Lineal.
-- Kurzkette int1207d rc 0, aber Zeilen BESTAND RUECKSCHRITT oeffnung_bogen_f00 F1 0.381->0.140 und fenster f03 West fehlt (TOR123-Klasse); Bild noch nicht angesehen.
+- Ursache TOR124: b38592e25 -> vorbauten_bauplan verwarf Dach->Wand-Kante, fiel still auf ANNAHME z 17,03. Fix (Zweig abnahme-vordach 3d52e1956): Gegenprobe Einzelfotos, z_anschluss 20,25 (20/22 Fotos); bestand_tor meldet ANNAHME-Vordachmass rot.
+- BEWIESEN am STL: Kurzkette kurz_20261207_155624 (int1207e + vordach_profil) Vordach-Dachoberkante 222,3 mm = 1206d (main1207c 201,4). Messskript /tmp/claude-29999/s/687068314893/scratchpad/vd_hoehe.py (Punkte x>42, 185<z<260, 110<y<240 mm).
+- Finder-Lücke: tools/aenderung_foto_tor.py (Zweig aenderung-foto-tor 33e56d4f4): Finder-Lineal alt+neu je Foto, NETTO_R=1. Beweis 1206d->1207c Vordach Region #2 (Bild /media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c_v3/bilder/r02.jpg), Nulllauf 0, Gegenlauf Durchfahrt-Fehlalarm weg; noch 64 kleine Regionen (Präzision offen). In gesamtkette als Hinweis-Stufe aenderungs_tor (Top-5 „RUECKSCHRITT-KANDIDAT AENDERUNG"), tor_inventar-Eintrag, Test test_aenderung_foto_tor (rot alt/grün neu), Skill .claude/skills/fehlersucher-luecke + CLAUDE.md-Zeile (nur im Zweig).
+- Abnahmen: abnahme-flaechew (flaeche_w 22,1->4,4 s echtes STL, gleich), abnahme-wolke-freiraum (Veto, ohne Aufrufer), a0573651 überholt (main b927222e0). KET125 widerlegt (0,140 war Stand-STL, geerbt); Zweig ket125-bogensteine (Fasentiefe belegte Seite, Zone 0,25->0,53).
+- Sammelzweig int-integration-1207e (Worktree /media/oem/rcdaten/rc-park_wt/int1207e) = main + abnahme-vordach + abnahme-flaechew + abnahme-wolke-freiraum + aenderung-foto-tor + ket125-bogensteine (enthält int1207d). Schnelltest: nur 3 main-Altfehler (Befund-Status, Eine Fotowahl, Wissensbaum-Lücke).
+- Allowlist Doku/projekt/pipeline/zweige_bewusst.md (26 Zweige mit Grund) + .claude/zweige_entschieden.json (Sammelzweige).
+- schnelltest: test_kantenstufe_kreis 785->70 s, test_stoer_sicht 790->59 s auf GPU (27124fd2a, voller Schnelltest damit noch NICHT gelaufen). 10 weitere CPU-erzwungene Tests: GPU bringt keine Wandzeit (gemessen).
+- Skill sammel-kurzkette: Vordach-Stufen immer gemeinsam (bauplan_vorbauten,bauplan_vordach_profil,bauplan_vorbau_beleg,bauplan_vorbau_fototor), am STL messen.
 
 ## Läuft gerade
-- nichts (aend-drei3 fertig).
+- Kurzkette rcpark-kurz-int1207ec (3. Versuch, mit faulthandler) · Log /media/oem/scan/rc-park_daten/job_logs/kurz-int1207ec.log, Stufen in /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_<zeit>/kurzkette.log · 16:55 bei bauplan_linien, ETA ~17:10 (ANNAHME) · Prüfen: `grep -E "JOB_ENDE|KURZKETTE (ROT|BAUWEISE)" <log>` · Vorlauf (kurz_20261207_155624) brach in bauplan_uhren_variante ab (Kette rc 1, ohne Meldung; einzeln rc 0, kein OOM) = KET126.
+- GPU-Agent (Zweig gpu-hebel-1207): Inventar Kettenstufen (endmodell_tor 16 min, bauen 7, abweichungsfinder 6, konvergenz 5,6, bestand_tor 5), Ray-Casting/Zonen-Zuschnitt auf GPU, Überlappung GPU/CPU-Stufen; Dienst rcpark-gpuhebel-prof gehört ihm.
+- Agent Kurzkette-Stufen-Ableitung (Zweig kurzkette-stufen-ableiten): Stufen aus geänderten Werkzeugen + nachgelagerte Verbraucher; Nachweis: muss bauplan_vordach_profil ergänzen.
+- Messjob cpuzeit (CPU-Zeit GPU vs CPU für test_abweichung_kantentiefe/traufzone/bestand_tor_buendel) · Log /media/oem/scan/rc-park_daten/job_logs/cpuzeit.log · wartet evtl. auf GPU-Platz · Folge: Tests mit deutlich weniger CPU-Zeit auf GPU umstellen (Nutzer: parallel nutzen lohnt auch bei gleicher Wandzeit).
 
 ## Nächste Schritte
-1. Praezision: 64 Regionen -> Bilder r03..r08 (v3) je Klasse echt/Fehlalarm einordnen; Melde-Schwelle nur aus Klassen begruenden (nicht aus dem einen Fall), Schwellenregister.
-4. In gesamtkette nach Stufe abweichungsfinder einbauen: Bezug = STL des neuesten eingefrorenen Stands; Zeilen „RUECKSCHRITT AENDERUNG ..." (lauf-auswerten greppt RUECKSCHRITT); Modus melden. Zweig aenderung-foto-tor.
-5. Zweig aenderung-foto-tor: Schnelltest im Worktree (tools-pruefen), dann Abnahme + Merge (Skill + CLAUDE.md-Zeile kommen damit nach main).
-6. Agent-Abnahme TOR124-Zweig (3d-agent-abnahme), dann zusammen mit int1207d in neue Sammel-Kurzkette; Ziel: Vordach STL wieder ~222 mm.
-7. Finder-Summe je Lauf als Reihe liefern (Konvergenzfrage des Nutzers).
+1. Kurzkette int1207ec auswerten (Skill sammel-kurzkette Schritt 4): rc, Vordach am STL messen (`tools/py gen /tmp/claude-29999/s/687068314893/scratchpad/vd_hoehe.py neu <stl>`), Bild audit/neben_detail_vorbau_f00.jpg + neben_details.jpg neben Bestand ansehen und SCHICKEN; KET127 fenster_tuer_f04 0,727->0,523 geerbt oder neu?; bricht sie wieder in uhren_variante ab -> Traceback im Job-Log lesen (KET126).
+2. Grün -> Skill 3d-zweig-einpflegen int-integration-1207e nach main, kurzkette.py sperre rc 0, bestand-west-phantom mitnehmen (Werkzeug), push.
+3. Handy-3D (Skill handy-3d): neuen Stand neben main1207c, Artifact https://claude.ai/artifact/X1aPyZYN71M9qrPjYZkejf, selbst ansehen, Link an Nutzer.
+4. Nachts voller Kettenlauf (kette-schleife) -> Änderungs-Tor erstmals echt; Finder-Summe je Lauf als Reihe liefern.
+5. Agentenberichte prüfen (3d-agent-abnahme): kurzkette-stufen-ableiten, gpu-hebel-1207.
+6. aenderung_foto_tor Präzision: Regionen r03..r08 (v3) je Klasse einordnen, Meldeschwelle begründen.
 
 ## Entscheidungen des Nutzers
-- ✓ Duldung TOR96/102/119/120/121 galt nur für main1207c (abgelaufen).
-- ? TOR121 widerlegt + Bestandszone fenster_tuer_f04 zurücksetzen.
-- ? TOR96 Galerie-Konsolen ohne Beleg; TOR102 ortsteine_f03_z93-261.
-- ? Bestandswerte per bestand-west-phantom ersetzen.
+- ✓ Löschen der 6 Nacht-Kurzketten (07.12. „Ja").
+- ✓ Kurzkette soll Stufen selbst ableiten (Agent läuft).
+- ? Bestandswerte West per bestand-west-phantom ersetzen; Bestand oeffnung_bogen_f00 (0,381 vom 25.11.) neu anlegen?
+- ? TOR121 widerlegt + Bestandszone fenster_tuer_f04 zurücksetzen; TOR96/TOR102.
 
 ## Fehler und Lehren dieser Sitzung
-- Rückschritt Vordach steckte schon in main1207b; ich meldete 1207b als besser, ohne das Dach zu sehen (Bild nur verschickt, nicht verglichen). Lehre: Finder-Top-Liste + Vorlauf-Vergleich je Lauf Pflicht -> genau Schritt 4/5.
-- ETA-Schätzungen mehrfach zu früh (12:20 statt 12:28 Lauf, Kurzkette 40-60 min ANNAHME, läuft >30 min).
-- Kurzkette verweigert fassaden_kette (Gruppe nicht teilbar) -> Skill sammel-kurzkette nennt das, Änderung fassaden_kette.py nur im vollen Lauf geprüft.
-- Agenten-Wächter blockte Auftrag mit Wortlaut nahe der verdeckten Liste -> nur Befund-ID + Messdaten übergeben.
+- Stufenliste der Kurzkette ohne bauplan_vordach_profil -> Fix wirkte nur im JSON, STL flach; ich meldete grün zu früh. Lehre im Skill sammel-kurzkette; Klassenfix per Agent.
+- KET125 falsch eingetragen: Zahl aus stand_gegenmessung (Stand-STL) statt Lauf übernommen; kurzkette_ergebnis.json sagte GEERBT. Lehre: Rückschritt-Zeilen nur aus kurzkette_ergebnis.json (neu vs geerbt).
+- Netto-Verrechnung über ganze Region verlor das Vordach -> nur örtlich (NETTO_R=1); rohe Canny = Lärm -> Finder-Lineal.
+- Drei Schnelltests parallel -> Last 188/28; eigenen Schnelltest nie neben Agenten-Schnelltests.
+- Kurzketten-Log kürzt Befehlszeilen (Nachstellen scheiterte); ETA mehrfach zu früh (16:55 -> ~17:10).
 
 ## Wichtige Pfade und Befehle
-- STL-Stände: /media/oem/rcdaten/tmp/viewer_1206/main1206{a,b,c,d}.stl, /media/oem/rcdaten/tmp/viewer_1207/main1207c.stl (1207b-STL nicht gesichert).
-- Nullkontrolle-Läufe Finder: /media/oem/rcdaten/tmp/konv_rauschen/{null,null_gemischt,null_vor_merge}/{A,W,R,D1,D2,T1,T2}/abweichungen.json.
-- Finder-JSON je Stand: /media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_*/repo/modelle/schwabentor-1122/audit/abweichungen.json.
-- Analyseskripte (Scratch, flüchtig): /tmp/claude-29999/s/299223862822/scratchpad/{gal.py,hoehe.py,band.py,band2.py,rest.py}.
+- STL-Stände: /media/oem/rcdaten/tmp/viewer_1206/main1206{a..d}.stl, /media/oem/rcdaten/tmp/viewer_1207/main1207c.stl; Kurzkette mit Vordach 222,3: /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_155624/repo/modelle/stl/schwabentor-1122_1-87.stl.
+- Änderungs-Tor: `tools/py seg tools/aenderung_foto_tor.py /home/oem/git/rc-park/modelle/schwabentor-1122/objekt.json --alt A.stl --neu N.stl --aus DIR` (Objekt aus Haupt-Checkout, sonst "keine Kameras"); `--nur_regionen` wertet voxel_je_foto.pkl neu aus.
+- Kurzketten-Stufenliste int1207e: siehe Job-Log kurz-int1207ec.log Zeile „KURZKETTE schwabentor-1122".
 
 ## Offene Zweige
-- int-integration-1207d (Sammelstand, Kurzkette läuft; gesichert origin/sicherung-zweige/).
-- tor119-121-rueckschritte, tor122-verlust-stufe (angenommen, in int1207d), abw109-absatz-gesims (nachbessern: Beleg fehlt), bestand-west-phantom (angenommen, nicht in int1207d).
-- worktree-agent-a1584e15e1f58ea96 (TOR124-Fix, ungeprüft).
-- aenderung-foto-tor (WIP Finder-Lücke; Worktree /media/oem/rcdaten/rc-park_wt/aenderung-tor).
+- int-integration-1207e (Sammlung, Kurzkette läuft; in tools/integrationszweige.txt). Darin: abnahme-vordach, abnahme-flaechew, abnahme-wolke-freiraum, aenderung-foto-tor, ket125-bogensteine, int-integration-1207d (tor119-121, tor122, abw107/108/109).
+- bestand-west-phantom (angenommen, nicht in int1207e). kurzkette-stufen-ableiten, gpu-hebel-1207 (Agenten laufen).
 
 ## Vorsicht
-- TOR123/TOR124 sperren Merges (quelle tor) - richtig so, bis Vordach wieder steht.
-- Kein Schnelltest/kein schwerer Job während Kurzkette; GPU-Summe <= 7000 MiB.
-- modelle/INDEX.md, tools/INDEX.md, tools/index/test.md lokal erzeugt -> nicht committen.
+- Worktree /media/oem/rcdaten/rc-park_wt/int1207e nicht anfassen, solange Kurzkette läuft. Kein eigener Schnelltest neben Agenten-Schnelltests.
+- 5 alte hängende schnelltest.sh-Prozesse im Haupt-Checkout (6-12 h alt) – Herkunft unklar, nicht beendet.
+- /media/oem/rcdaten 43 GB frei; Kurzkette braucht ~21 GB.
+- modelle/INDEX.md, tools/INDEX.md, tools/index/test.md und viele modelle/*-Ausgaben lokal geändert -> nicht committen.
