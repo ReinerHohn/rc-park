@@ -67,3 +67,8 @@ Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meis
 - Kurzkette kurz_20261207_162909: rc 0, Vordach-Hoehe 222,3 = 1206d. ABER Nutzer: "Gestern war das Vordach, also der Balkon perfekt" -> Vorbau Nord gegen 1206d schlechter (Phantom-Balken links, Dach rechts ~0,35 m schmaler, Klotz rechts unten [nur verdeckt]). Maschinell: aenderung_foto_tor 1206d->1207c r04/r06 = TOR125/126 (63baa324a). Agent im Worktree arbeitet daran (Ursache, Fix, Finder in Kette).
 - Handy-3D NICHT veroeffentlicht (Rueckschritt gegen 1206d). Gebaut liegt /media/oem/rcdaten/tmp/viewer_1207/schwabentor_wolke.html.
 - Verlaufsbild Vorbau aller Staende: /tmp/claude-29999/s/486672027116/scratchpad/vd/vordach_verlauf.jpg
+
+## NACHTRAG 07.12. 19:10
+- Nutzer-Reihenfolge: erst Agent "Kurzkette echt parallel" (laeuft seit 19:10), DANACH Agent Wolken-Tor: Streuanteil ausserhalb Objekt als Tor (alt vereinte Wolke 5,0 %, Kette 0,5 %), wolke_tiefen_freiraum fest in der Kette, Fremdquellen (Video/Netz) nur nach Konsistenzpruefung als Wolkenpunkte. Nutzer: "ich will in Zukunft so eine saubere Wolke". Bild /tmp/claude-29999/s/486672027116/scratchpad/wolke_alt_neu.jpg
+- TOR127-Kurzkette kurz_20261207_181903 ROT (BAUWEISE 60/64 < 62/66, bestenliste kein Urteil rc 2, 44 min) - Agent wertet aus.
+- TOR125 Fix dbbb03f6a auf worktree-agent-a7d4bd94a8243bfbd, Kurzkette steht aus.
