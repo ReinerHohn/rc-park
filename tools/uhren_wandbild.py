@@ -422,6 +422,41 @@ UHR_FOTO_IOU_MIN = 0.5         # gutes Foto: Ziffernring stimmt mit der Mehrheit
 UHR_FOTO_DECKUNG_MIN = 0.9     # gutes Foto: Scheibe zu >= 90 % gedeckt (Randsaum der Entzerrung ist abgetragen, 5x5-Erosion)
 
 
+def haeufigster(xs, k_min=None):
+    """Ganzzahl-Mehrheit (Strahlenzahl) aus >= k_min (UHR_PUNKTE_MIN_FOTOS) Fotos: haeufigster Wert, wenn er in >= k_min Fotos steht UND eindeutig ist;
+    sonst gerundeter Median (wie die Laengen: Median, nie der kleinste Wert eines Gleichstands); < k_min Werte -> None (Gestaltfoto bleibt)."""
+    k_min = UHR_PUNKTE_MIN_FOTOS if k_min is None else k_min
+    if len(xs) < k_min: return None
+    w_, c_ = np.unique(np.asarray(xs, int), return_counts=True); i = int(np.argmax(c_))
+    if c_[i] >= k_min and (c_ == c_[i]).sum() == 1: return int(w_[i])
+    return int(np.round(np.median(np.asarray(xs, float))))
+
+
+UHR_GQ_KERN = ("ziffer.r0", "ziffer.r1")   # Formfamilie der Uhr = Ziffernband; diese Masse muessen aus >= UHR_PUNKTE_MIN_FOTOS guten Fotos stammen
+
+
+def gestalt_quelle_vektor(V, fotos):
+    """GESTALT_QUELLE DES VEKTOR-ZIFFERBLATTS (07.12.2026, Auftrag UHR-VEKTOR; BAUWEISE main1206d zaehlte beide Uhren als 'katalog': die Masse kamen aus
+    punkte_mass (Zeichenmaske JE FOTO, Median/MAD), aber niemand schrieb das Feld gestalt_quelle - nur der optionale foto_suche-Umriss (MIT_FOTO_SUCHE_UEBERNAHME,
+    Standard aus) haette es gesetzt). Gueltig nur, wenn >= UHR_PUNKTE_MIN_FOTOS gute Fotos (punkte_mass fotos_gut) die Masse tragen, die Kernmasse UHR_GQ_KERN
+    (Ziffernband) aus >= so vielen Fotos stammen und die guten Fotos die Mehrheit der Fotos sind, die die Scheibe zeigen (fotos_gesehen, gestalt_quelle.gueltig).
+    Masse ohne Mehrheit (Gestaltfoto, zeitveraenderliche Zeiger) stehen offen in 'masse_gestaltfoto'. fotos: Fotonamen in der Reihenfolge des npz (zifferblatt_fotos).
+    -> (gestalt_quelle dict oder None, grund)."""
+    import gestalt_quelle as GQ
+    P = (V or {}).get("punkte") or {}; W = P.get("werte") or {}; gut = P.get("fotos_gut") or []
+    fotos = list(fotos or []); namen = [fotos[g["foto"]] if isinstance(g.get("foto"), int) and g["foto"] < len(fotos) else f"foto_{g.get('foto')}" for g in gut]
+    if len(gut) < UHR_PUNKTE_MIN_FOTOS:
+        return None, f"nur {len(gut)} gute Fotos (punkte_mass, < {UHR_PUNKTE_MIN_FOTOS}); verworfen: {[(f.get('foto'), f.get('iou'), f.get('deckung')) for f in P.get('fotos_verworfen') or []]}"
+    kern_fehlt = [k for k in UHR_GQ_KERN if not ((W.get(k) or {}).get("wert") is not None and int((W.get(k) or {}).get("n") or 0) >= UHR_PUNKTE_MIN_FOTOS)]
+    if kern_fehlt: return None, f"Kernmasse ohne Mehrheit aus >= {UHR_PUNKTE_MIN_FOTOS} Fotos: {kern_fehlt}"
+    ist_foto = lambda v: v.get("wert") is not None and int(v.get("n") or 0) >= UHR_PUNKTE_MIN_FOTOS and "Gestaltfoto" not in str(v.get("grund") or "")
+    gq = GQ.messung("uhr_punkte", fotos=namen, n_fotos=len(gut), fotos_gesehen=len(fotos) or None,
+                    masse_fotos=sorted(k for k, v in W.items() if ist_foto(v)), masse_gestaltfoto=sorted(k for k, v in W.items() if not ist_foto(v)),
+                    quelle="uhren_wandbild.punkte_mass -> vektor_mass -> bauteile.zifferblatt_vektor_flaeche")
+    ok, grund = GQ.gueltig(gq)
+    return (gq, grund) if ok else (None, grund)
+
+
 def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
     """MASSE ALS PUNKTE AUS GUTEN FOTOS (29.11.2026 abends, Rezept v3-rezept B1): Zeichenmaske JE FOTO (npz fotos_gold, zifferblatt_aus_fotos) -> _mass_maske je
     gutem Foto (Scheibe >= UHR_FOTO_DECKUNG_MIN gedeckt, Ziffernring-IoU gegen die Mehrheit der anderen >= UHR_FOTO_IOU_MIN) -> je Mass Median der Fotos nach MAD-Ausreisserschnitt
@@ -435,11 +470,16 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         N2 = N // k_; GG = np.array([cv2.resize(g_[:N2 * k_, :N2 * k_].astype(np.float32), (N2, N2), interpolation=cv2.INTER_AREA) >= 0.5 for g_ in GG])
         DD = np.array([cv2.resize(g_[:N2 * k_, :N2 * k_].astype(np.float32), (N2, N2), interpolation=cv2.INTER_AREA) >= 0.999 for g_ in DD]); N, px = N2, px * k_
     g = (np.arange(N) + 0.5) * px - 0.5 * N * px; X, Y = np.meshgrid(g, -g); rr = np.hypot(X, Y); inn = rr <= ra; ring = (rr > ri + d_min) & (rr < ra - d_min)
+    t_ = max(1, int(round(0.5 * d_min / px))); E_tol = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * t_ + 1, 2 * t_ + 1))
     gut, verw, M = [], [], []; Sg = np.sum(GG & DD, 0, dtype=np.int16); Sd = np.sum(DD, 0, dtype=np.int16)
     for i in range(n):
         dk = DD[i][inn].mean()
         st = (Sg - (GG[i] & DD[i])) / np.maximum(Sd - DD[i], 1) >= 0.5             # Mehrheit der uebrigen Fotos
-        a_, b_ = GG[i] & ring, st & ring; iou = float((a_ & b_).sum() / max((a_ | b_).sum(), 1))
+        # 07.12.2026 (UHR-VEKTOR, Uhr Sued f01): IoU MIT LAGETOLERANZ d_min/2 (wie stimme_tol in zifferblatt_aus_fotos: "Versatz zaehlt nicht als Widerspruch").
+        # Das Tor soll falsche/zerfallene Masken verwerfen (anderes Bild, Schatten statt Ziffern: IoU < 0,2), nicht 2-3 cm Restversatz nach ECC - die Masse je Foto
+        # (radiale Profile, Breiten je Sektor) haengen davon nicht ab. Ohne Toleranz fiel ein scharfes Sued-Foto bei IoU 0,40 (Ziffern 1-2 Striche versetzt) heraus.
+        a_ = cv2.dilate((GG[i] & ring).astype(np.uint8), E_tol).astype(bool) & ring; b_ = cv2.dilate((st & ring).astype(np.uint8), E_tol).astype(bool) & ring
+        iou = float((a_ & b_).sum() / max((a_ | b_).sum(), 1))
         if dk < UHR_FOTO_DECKUNG_MIN or iou < UHR_FOTO_IOU_MIN: verw.append(dict(foto=i, deckung=round(float(dk), 3), iou=round(iou, 3))); continue
         try: Vi = _mass_maske(GG[i] & DD[i] & inn, px, X, Y, rr, ra, ri, d_min, richtung=V0["richtung"])
         except Exception as e_: verw.append(dict(foto=i, fehler=f"{type(e_).__name__}: {e_}")); continue
@@ -472,9 +512,11 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
                 m = float(np.median(frei)); werte["zeiger.minute_r"].update(wert=round(m, 4), grund=f"nur {len(frei)} freie Fotos (unter {UHR_PUNKTE_MIN_FOTOS}), >= Untergrenzen {[round(u, 3) for u in unten]}")
         if m is not None: V0["zeiger"][k_] = round(m, 4)
     ns_ = [Vi["zeiger"]["sonne_strahlen"] for Vi in M if Vi["zeiger"].get("sonne_strahlen")]           # Strahlenzahl: haeufigster Wert (>= 3 Fotos)
-    if len(ns_) >= UHR_PUNKTE_MIN_FOTOS:
-        w_, c_ = np.unique(ns_, return_counts=True); V0["zeiger"]["sonne_strahlen"] = int(w_[np.argmax(c_)])
-    werte["zeiger.sonne_strahlen"] = dict(wert=V0["zeiger"]["sonne_strahlen"], n=len(ns_), je_foto=[int(x) for x in ns_])
+    # 07.12.2026 (UHR-VEKTOR, Sued f01 mit 3 guten Fotos: Strahlen 13/9/6 -> np.argmax nahm bei Gleichstand den KLEINSTEN Wert 6): haeufigster eindeutiger
+    # Wert aus >= UHR_PUNKTE_MIN_FOTOS Fotos, sonst gerundeter Median; < 3 Werte -> Gestaltfoto (haeufigster()).
+    ns_w = haeufigster(ns_)
+    if ns_w is not None: V0["zeiger"]["sonne_strahlen"] = ns_w
+    werte["zeiger.sonne_strahlen"] = dict(wert=V0["zeiger"]["sonne_strahlen"], n=len(ns_), je_foto=[int(x) for x in ns_], **({} if ns_w is not None else {"grund": "zu_wenig; Gestaltfoto"}))
     mb = mehrheit("zeiger.pfeil_basis", [Vi["zeiger"].get("pfeil_basis") for Vi in M], (g0 or {}).get("zeiger", {}).get("pfeil_basis"))   # Basis im Innenfeld: in jedem Foto sichtbar
     if mb is not None and V0["zeiger"]["minute_r"] - mb > d_min: V0["zeiger"]["pfeil_l"] = round(V0["zeiger"]["minute_r"] - mb, 4); V0["zeiger"]["pfeil_basis"] = round(mb, 4)
     mo = V0["zeiger"].get("mond")
@@ -586,14 +628,23 @@ def zifferblatt_aus_fotos(fein, fid, raster, U, aus, px=0.8 * 87 / 1000.0 / 3, r
         gk = cv2.GaussianBlur(cv2.cvtColor(k["bild"], cv2.COLOR_BGR2GRAY), (0, 0), 1.0).astype(np.float32); k["ecc"] = False
         # 24.11.2026 (1122x f01): Grauwert-ECC scheitert zwischen Fotos verschiedener Anstriche (altes Foto: schwarzer Ring, neu: grau/blau) -> zweiter Versuch auf dem
         # Kantenbetrag (Ziffern-/Randkanten sind farbunabhaengig)
-        for a_, b_ in ((ref, gk), (grad(ref), grad(gk))):
+        # 07.12.2026 (UHR-VEKTOR, Uhr Sued f01 ov_0044: Grauwert-ECC "gelang" ohne Ausnahme, blieb aber in einem Nebenoptimum - Ziffernring um einige Grad
+        # verdreht, Ziffernring-IoU 0,43 -> Foto verworfen, nur 2 gute Fotos, gestalt_quelle unmoeglich): BEIDE Versuche rechnen und den nehmen, dessen
+        # Kantenbild besser mit dem Gestaltfoto korreliert (ZNCC der Kantenbetraege in der gemeinsamen Deckung; farbunabhaengig). Test tools/test_uhr_gestalt_quelle.py
+        mk = (inn & K[0]["deckung"] & k["deckung"]).astype(np.uint8); gr_ref = grad(ref); best = None
+        for a_, b_ in ((ref, gk), (gr_ref, grad(gk))):
             try:
-                mk = (inn & K[0]["deckung"] & k["deckung"]).astype(np.uint8)
                 M = np.eye(2, 3, dtype=np.float32); _, M = cv2.findTransformECC(a_, b_, M, cv2.MOTION_AFFINE, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 100, 1e-5), mk, 5)
-                k["bild"] = cv2.warpAffine(k["bild"], M, (N, N), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP)
-                k["deckung"] = cv2.warpAffine(k["deckung"].astype(np.uint8), M, (N, N), flags=cv2.INTER_NEAREST + cv2.WARP_INVERSE_MAP).astype(bool) & inn
-                k["gold"] = zeichen_maske(k["bild"], rr, ri, ra, gueltig=k["deckung"]) & k["deckung"]; k["ecc"] = True; break
-            except cv2.error: pass
+            except cv2.error: continue
+            gw = cv2.warpAffine(grad(gk), M, (N, N), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP)
+            dw = cv2.warpAffine(k["deckung"].astype(np.uint8), M, (N, N), flags=cv2.INTER_NEAREST + cv2.WARP_INVERSE_MAP).astype(bool) & inn
+            q = dw & K[0]["deckung"]
+            if q.sum() < 100: continue
+            x_, y_ = gr_ref[q] - gr_ref[q].mean(), gw[q] - gw[q].mean(); cc = float((x_ * y_).sum() / max(np.sqrt((x_ ** 2).sum() * (y_ ** 2).sum()), 1e-9))
+            if best is None or cc > best[0]: best = (cc, M, dw)
+        if best is not None:
+            k["bild"] = cv2.warpAffine(k["bild"], best[1], (N, N), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP); k["deckung"] = best[2]
+            k["gold"] = zeichen_maske(k["bild"], rr, ri, ra, gueltig=k["deckung"]) & k["deckung"]; k["ecc"] = True; k["ecc_kanten_korr"] = round(best[0], 3)
     K = [K[0]] + [k for k in K[1:] if k.get("ecc")]
     if len(K) < min_fotos: return None
     n_dk = np.sum([k["deckung"] for k in K], 0); stimme = np.sum([k["gold"] & k["deckung"] for k in K], 0) / np.maximum(n_dk, 1)
@@ -663,6 +714,11 @@ def zifferblaetter(od, fein, uhren, px=0.8 * 87 / 1000.0 / 3):
             U["zifferblatt"] = os.path.basename(aus); U["zifferblatt_fotos"] = E["fotos"]; U["zeiger_foto"] = E["zeiger_foto"]; U["gold_anteil"] = round(E["gold_anteil"], 3); n += 1
             try:                                                           # 29.11.2026: Masse fuer den Vektor-Baukasten + Druckbar-Pruefung beider Varianten (Wahl: tools/uhr_variante.py)
                 U["vektor"] = vektor_mass(aus)
+                gqv_, gqg_ = gestalt_quelle_vektor(U["vektor"], E["fotos"])          # 07.12.2026 UHR-VEKTOR: Feld gestalt_quelle der Vektor-Masse (BAUWEISE)
+                U.pop("gestalt_quelle_vektor", None); U.pop("gestalt_quelle_vektor_fehlt", None)
+                if gqv_: U["gestalt_quelle_vektor"] = gqv_
+                else: U["gestalt_quelle_vektor_fehlt"] = gqg_
+                print(f"{fid}: Uhr {k}: gestalt_quelle Vektor " + (f"gueltig ({gqg_})" if gqv_ else f"FEHLT ({gqg_})"))
                 import uhr_variante as UV_; D_ = UV_.druck_beide(aus, U["vektor"]); U["druck_raster"], U["druck_vektor"] = D_.get("raster"), D_.get("vektor")
                 print(f"{fid}: Uhr {k}: Vektor-Masse (Ziffern {U['vektor']['ziffer']['hoehe']:.2f} m hoch, Strich {U['vektor']['ziffer']['b']:.3f} m, Stunde {U['vektor']['zeiger']['stunde_w']:.0f} Grad, "
                       f"Minute {U['vektor']['zeiger']['minute_w']:.0f} Grad); druckbar Raster {U['druck_raster'].get('ok')} ({U['druck_raster'].get('grund')}), Vektor {(U['druck_vektor'] or {}).get('ok')}")
