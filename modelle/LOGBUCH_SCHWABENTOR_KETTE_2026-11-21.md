@@ -618,3 +618,6 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 - Neu: tools/dach_punkte.py (Stufe bauplan_dach_punkte nach bauplan_dachflaeche_foto), bauteile.zeltdach_aus_punkten (Hook in dach_aus_profil, baut nur bei 'gewaehlt'; DACH_PUNKTE=1 = Probe), test_dach_punkte.py (rot zuerst: Ecken 0,12 m/Modell zwei_knicke -> Fix Spitze an der ungeoeffneten Maske + Rauschgrenze), Register 4 Konstanten.
 - Stand 032940: Traufecken z 37,80-38,08 (13-25 Fotos), Knick s 0,662 z 40,30, Ueberstand 0,86-1,35 m; F1 Dachflaeche 0,760->0,783, Traufe 0,664->0,683 (V3_a 0,794/0,697).
 - Laser rot (+1,30 m, Parallelversatz, MAD 0,08) -> Stufe waehlt NICHT. V3 im Kettenrahmen (ICP s 1,0347) ebenso +1,2 m: Ursache Rahmen/Massstab gegen DOM1, nicht Huelle. Bilder bestand/dach_punkte_schnitt_1129.png, dach_punkte_foto_v3_alt_neu_1129.jpg, dach_punkte_profil_ecken_1129.jpg.
+
+## UEBERGABE 07.12.2026 08:45
+Stand siehe `.claude/UEBERGABE.md` (Merge 1207c + KET107, Cache-Fehler job_start behoben 625b243da, Lauf main1207b mit Cache laeuft, Bestand-Reset West f03 freigegeben).
