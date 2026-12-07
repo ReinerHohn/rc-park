@@ -237,11 +237,22 @@
    "seite": "West",
    "u0": -4.85,
    "u1": 6.67,
-   "z0": 26.841,
-   "z1": 27.634,
+   "z0": 27.511,
+   "z1": 27.683,
    "quelle": "linien_auto.json",
-   "ausladung": 0.103,
-   "hoehe": 0.793
+   "ausladung": 0.102,
+   "hoehe": 0.172,
+   "ersetzt": {
+    "zeit": "2026-12-07_095713",
+    "freigabe": "Ja, Bestand setzen",
+    "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg",
+    "felder": [
+     "z0",
+     "z1",
+     "ausladung"
+    ],
+    "aus_audit": "/home/oem/git/rc-park/modelle/schwabentor-1122/audit"
+   }
   },
   {
    "familie": "linie_gesims",
@@ -452,6 +463,72 @@
    "grund": "Wandgemaelde (Mann mit Hut, Fass, Baum), keine Parallaxe",
    "beleg": "modelle/schwabentor-1122/bestand/beweis_relief_w01_gemaelde_1201.jpg",
    "freigabe": "Nutzer 01.12.2026"
+  }
+ ],
+ "historie": [
+  {
+   "zeit": "2026-12-07_095713",
+   "werkzeug": "tools/bestand_ersetzen.py bauteil",
+   "freigabe": "Ja, Bestand setzen",
+   "grund": "TOR97/99: Bestand-Gesims f03 Hoehe 0,79 (z 26,84-27,63) = Keil aus PHANTOM-Unterseite (kappa 3 Fotos, Ausladung 0,372; Achsenabschnitt 26,32 = Nachbarkante); Sweep: Kante 26,83 buendig -0,006 (63 Fotos), Kante 27,58 Platte +0,102 (62 Fotos) -> fotobelegt Platte z 27,51-27,68 a 0,102 (Lauf main1207b, linien_auto.json); u bleibt",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg",
+   "aus_audit": "/home/oem/git/rc-park/modelle/schwabentor-1122/audit",
+   "bauteil_alt": {
+    "familie": "linie_gesims",
+    "fassade": "f03",
+    "seite": "West",
+    "u0": -4.85,
+    "u1": 6.67,
+    "z0": 26.841,
+    "z1": 27.634,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.103,
+    "hoehe": 0.793
+   },
+   "bauteil_neu": {
+    "familie": "linie_gesims",
+    "fassade": "f03",
+    "seite": "West",
+    "u0": -4.85,
+    "u1": 6.67,
+    "z0": 27.511,
+    "z1": 27.683,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.102,
+    "hoehe": 0.172
+   },
+   "laufbauteil": {
+    "familie": "linie_gesims",
+    "fassade": "f03",
+    "seite": "+y",
+    "u0": -4.85,
+    "u1": 5.65,
+    "z0": 27.511,
+    "z1": 27.683,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.102,
+    "hoehe": 0.172
+   },
+   "ueberlappung": 0.715,
+   "geaendert": {
+    "ausladung": [
+     0.103,
+     0.102
+    ],
+    "hoehe": [
+     0.793,
+     0.172
+    ],
+    "z0": [
+     26.841,
+     27.511
+    ],
+    "z1": [
+     27.634,
+     27.683
+    ]
+   },
+   "sicherung": "/home/oem/git/rc-park/modelle/schwabentor-1122/bestand/bauteile.vor_ersetzen_2026-12-07_095713.json"
   }
  ]
 }

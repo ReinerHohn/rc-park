@@ -1183,12 +1183,15 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: Galerie f00_vb0 'keine Konsolen' (Vorlauf 6 Konsolen), EINGANG punkte_zwischen NICHT GEMESSEN",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "in_arbeit",
+   "status": "geduldet",
    "beleg": "Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
-    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette"
-   ]
+    "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
+    "2026-12-07T10:07+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   ],
+   "bis": "2026-12-07",
+   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
   },
   {
    "id": "TOR97",
@@ -1196,12 +1199,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: linie_gesims f03 West u +0.91 z 27.24 Hoehe 0.79 -> 0.17 m",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
+   "status": "widerlegt",
+   "beleg": "Bestand-Hoehe 0,79 war Phantom (beweis_gesims_f03_kappa_phantom_1206.jpg); bauteile.json linie_gesims f03 auf 0,172 gesetzt mit historie (tools/bestand_ersetzen.py, Zweig bestand-west-phantom), Waechter gegen main1207b gruen",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agent Zweig ursache-tor96-97 (Worktree /media/oem/rcdaten/rc-park_wt/tor96_galerie), Lauf main1206b",
     "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
-    "2026-12-07T08:26+01:00 in_arbeit->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)"
+    "2026-12-07T08:26+01:00 in_arbeit->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
+    "2026-12-07T10:07+01:00 in_arbeit->widerlegt Bestand-Hoehe 0,79 war Phantom (beweis_gesims_f03_kappa_phantom_1206.jpg); bauteile.json linie_gesims f03 auf 0,172 gesetzt mit historie (tools/bestand_ersetzen.py, Zweig bestand-west-phantom), Waechter gegen main1207b gruen"
    ]
   },
   {
@@ -1224,12 +1228,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT BAUTEIL linie_gesims f03 (West, u +0.91, z 27.24, 11.52 x 0.79 m) Hoehe 0.79 -> 0.17 m (unter die Haelfte) gegenueber Bestand",
    "erstellt": "2026-12-06T15:12+01:00",
-   "status": "in_arbeit",
-   "beleg": "Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
+   "status": "widerlegt",
+   "beleg": "Bestand-Hoehe 0,79 war Phantom (beweis_gesims_f03_kappa_phantom_1206.jpg); bauteile.json linie_gesims f03 auf 0,172 gesetzt mit historie (tools/bestand_ersetzen.py, Zweig bestand-west-phantom), Waechter gegen main1207b gruen",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit gleich TOR97; Ursache-Agent Zweig ursache-tor96-97",
     "2026-12-06T15:48+01:00 in_arbeit->in_arbeit Ursache Scharfwahl b41047cb4 (kam_wahl 88->172, Vorrang zonen_satz); Fix Zweig ursache-tor96-97 9f8481101 in int-integration-1206c bcdf8c41b; Bild a/b /media/oem/rcdaten/tmp/tor96/; Abschluss nach Kurzkette",
-    "2026-12-07T08:26+01:00 in_arbeit->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)"
+    "2026-12-07T08:26+01:00 in_arbeit->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
+    "2026-12-07T10:07+01:00 in_arbeit->widerlegt Bestand-Hoehe 0,79 war Phantom (beweis_gesims_f03_kappa_phantom_1206.jpg); bauteile.json linie_gesims f03 auf 0,172 gesetzt mit historie (tools/bestand_ersetzen.py, Zweig bestand-west-phantom), Waechter gegen main1207b gruen"
    ]
   },
   {
@@ -1337,11 +1342,14 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206c endmodell_tor West f03: gesims_f03_z268-279 F1 0.871->0.130, ortsteine_f03_z274-323 0.557->0.093, balkenkopf_f03_z220-224 0.688->0.245, fenster_f03_u11 0.683->0.478, ortsteine_f03_z93-261 0.404->0.328; Ost oben rechts Ortsteine weg (Bild); TOR97/99-Fix (Gesims f03) wirkt im vollen Lauf nicht",
    "erstellt": "2026-12-06T19:08+01:00",
-   "status": "in_arbeit",
+   "status": "geduldet",
    "beleg": "Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
    "verlauf": [
-    "2026-12-07T08:26+01:00 offen->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)"
-   ]
+    "2026-12-07T08:26+01:00 offen->in_arbeit Nutzer 07.12.2026 'Ja, Bestand setzen': Bestand West-Gesims f03 auf buendig (60 Fotos) setzen, Beweis modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg; Ausfuehrung nach Lauf main1207b (Bau-Sperre)",
+    "2026-12-07T10:07+01:00 in_arbeit->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   ],
+   "bis": "2026-12-07",
+   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
   },
   {
    "id": "TOR103",
@@ -1454,9 +1462,11 @@
    "objekt": "schwabentor-1122",
    "text": "Bestand West f03 Phantome zuruecksetzen: ortsteine_f03_z274-323, fenster_f03_u11_z228-242, balkenkopf_f03_z220-224 (Beweisbilder bestand/beweis_*_f03_*_phantom_1206.jpg); Nutzer 07.12.2026 'Ja, alle drei'",
    "erstellt": "2026-12-07T08:26+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "endmodell_tor.json Zonen ortsteine_f03_z274-323, fenster_f03_u11_z228-242, balkenkopf_f03_z220-224 (+gesims_f03_z268-279) auf main1207b-Messung gesetzt, Sicherungen bestand/*.vor_ersetzen_2026-12-07_*.json, Nutzer 'Ja, alle drei'",
+   "verlauf": [
+    "2026-12-07T10:07+01:00 offen->gebaut endmodell_tor.json Zonen ortsteine_f03_z274-323, fenster_f03_u11_z228-242, balkenkopf_f03_z220-224 (+gesims_f03_z268-279) auf main1207b-Messung gesetzt, Sicherungen bestand/*.vor_ersetzen_2026-12-07_*.json, Nutzer 'Ja, alle drei'"
+   ]
   },
   {
    "id": "TOR119",
@@ -1464,9 +1474,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] BAUTEIL fenster f01 (Sued, u -0.18, z 23.92, 0.87 x 1.25 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: zu gross (1.31 m2 > 1.0 m2: Fall des Erkenners)]",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   ],
+   "bis": "2026-12-07",
+   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
   },
   {
    "id": "TOR120",
@@ -1474,9 +1488,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] oeffnung_bogen_f00 F1 0.332->0.163 (neu in main1207b, nicht in main1206d)",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   ],
+   "bis": "2026-12-07",
+   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
   },
   {
    "id": "TOR121",
@@ -1484,9 +1502,13 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT [schwabentor-1122] fenster_tuer_f04 F1 0.727->0.522 (neu in main1207b, nicht in main1206d)",
    "erstellt": "2026-12-07T09:58+01:00",
-   "status": "offen",
+   "status": "geduldet",
    "beleg": "",
-   "verlauf": []
+   "verlauf": [
+    "2026-12-07T10:07+01:00 offen->geduldet bis 2026-12-07 Nutzer: Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
+   ],
+   "bis": "2026-12-07",
+   "zitat": "Nutzer 07.12.2026 ~10:05: 'Ja, Lauf prueft' - Duldung nur fuer main1207c (Cache-Messung)"
   }
  ]
 }

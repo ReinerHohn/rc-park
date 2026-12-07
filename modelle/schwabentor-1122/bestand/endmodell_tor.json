@@ -2,47 +2,47 @@
  "zonen": {
   "balkenkopf_f03_z220-224": {
    "f1": {
-    "dl_openverse__ov_0038": 0.6797,
-    "eigen__eigen__IMG_20261123_153445_97089c76": 0.6948,
-    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.695,
-    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.6862,
-    "eigen__eigen__IMG_20261123_153434_usb0": 0.6347,
-    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.6411,
-    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.6549,
-    "eigen__IMG_20261106_114050": 0.7624
+    "dl_openverse__ov_0038": 0.3133,
+    "eigen__eigen__IMG_20261123_153445_97089c76": 0.3168,
+    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.1686,
+    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.4231,
+    "eigen__eigen__IMG_20261123_153434_usb0": 0.1248,
+    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.0778,
+    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.1844,
+    "eigen__IMG_20261106_114050": 0.3923
    },
    "pr": {
     "dl_openverse__ov_0038": [
-     0.752,
-     0.62
+     0.939,
+     0.188
     ],
     "eigen__eigen__IMG_20261123_153445_97089c76": [
-     0.829,
-     0.598
+     0.602,
+     0.215
     ],
     "eigen__eigen__IMG_20261123_153433_633e77f0": [
-     0.956,
-     0.546
+     0.748,
+     0.095
     ],
     "eigen__eigen__IMG_20261123_153444_6210cc32": [
-     0.752,
-     0.631
+     0.928,
+     0.274
     ],
     "eigen__eigen__IMG_20261123_153434_usb0": [
-     0.875,
-     0.498
+     0.755,
+     0.068
     ],
     "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
-     0.92,
-     0.492
+     0.752,
+     0.041
     ],
     "eigen__eigen__IMG_20261123_153435_8af14eb5": [
-     0.918,
-     0.509
+     0.708,
+     0.106
     ],
     "eigen__IMG_20261106_114050": [
-     0.888,
-     0.668
+     1.0,
+     0.244
     ]
    },
    "fotos": [
@@ -76,7 +76,13 @@
     "z0": 22.0,
     "z1": 22.4
    },
-   "seit": "2026-12-01_1133"
+   "seit": "2026-12-07_0959",
+   "ersetzt": {
+    "zeit": "2026-12-07_095849",
+    "freigabe": "Ja, alle drei",
+    "beleg": "modelle/schwabentor-1122/bestand/beweis_balkenkopf_f03_z22_gewaendestein_1204.jpg",
+    "stl_sha": "1bb5299fa054a96b"
+   }
   },
   "balkenkopf_f03_z43-45": {
    "f1": {
@@ -158,47 +164,47 @@
   },
   "fenster_f03_u11_z228-242": {
    "f1": {
-    "dl_openverse__ov_0038": 0.9088,
-    "eigen__eigen__IMG_20261123_153445_97089c76": 0.8739,
-    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.5436,
-    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.7829,
-    "eigen__eigen__IMG_20261123_153434_usb0": 0.539,
-    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.4659,
-    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.4641,
-    "eigen__IMG_20261106_114050": 0.8839
+    "dl_openverse__ov_0038": 0.7379,
+    "eigen__eigen__IMG_20261123_153445_97089c76": 0.5955,
+    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.2063,
+    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.5401,
+    "eigen__eigen__IMG_20261123_153434_usb0": 0.3922,
+    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.3361,
+    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.2713,
+    "eigen__IMG_20261106_114050": 0.7342
    },
    "pr": {
     "dl_openverse__ov_0038": [
-     0.851,
-     0.975
+     0.875,
+     0.638
     ],
     "eigen__eigen__IMG_20261123_153445_97089c76": [
-     0.781,
-     0.992
+     1.0,
+     0.424
     ],
     "eigen__eigen__IMG_20261123_153433_633e77f0": [
-     0.513,
-     0.578
+     1.0,
+     0.115
     ],
     "eigen__eigen__IMG_20261123_153444_6210cc32": [
-     0.694,
-     0.898
+     1.0,
+     0.37
     ],
     "eigen__eigen__IMG_20261123_153434_usb0": [
-     0.488,
-     0.602
+     0.91,
+     0.25
     ],
     "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
-     0.422,
-     0.52
+     0.535,
+     0.245
     ],
     "eigen__eigen__IMG_20261123_153435_8af14eb5": [
-     0.414,
-     0.528
+     0.723,
+     0.167
     ],
     "eigen__IMG_20261106_114050": [
-     0.792,
-     1.0
+     1.0,
+     0.58
     ]
    },
    "fotos": [
@@ -232,7 +238,13 @@
     "z0": 22.726,
     "z1": 24.306
    },
-   "seit": "2026-12-01_1133"
+   "seit": "2026-12-07_0958",
+   "ersetzt": {
+    "zeit": "2026-12-07_095833",
+    "freigabe": "Ja, alle drei",
+    "beleg": "modelle/schwabentor-1122/bestand/beweis_fenster_f03_u11_z23_phantom_1206.jpg,modelle/schwabentor-1122/bestand/beweis_balkenkopf_f03_z22_gewaendestein_1204.jpg",
+    "stl_sha": "1bb5299fa054a96b"
+   }
   },
   "fenster_f03_z110-120": {
    "f1": {
@@ -470,47 +482,47 @@
   },
   "gesims_f03_z268-279": {
    "f1": {
-    "dl_openverse__ov_0038": 0.9409,
-    "eigen__eigen__IMG_20261123_153445_97089c76": 0.9479,
-    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.8296,
-    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.9305,
-    "eigen__eigen__IMG_20261123_153434_usb0": 0.8455,
-    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.7419,
-    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.7853,
-    "eigen__IMG_20261106_114050": 0.949
+    "dl_openverse__ov_0038": 0.0893,
+    "eigen__eigen__IMG_20261123_153445_97089c76": 0.0979,
+    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.0964,
+    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.1229,
+    "eigen__eigen__IMG_20261123_153434_usb0": 0.0767,
+    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.0178,
+    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.1058,
+    "eigen__IMG_20261106_114050": 0.0763
    },
    "pr": {
     "dl_openverse__ov_0038": [
-     0.89,
-     0.998
+     0.644,
+     0.048
     ],
     "eigen__eigen__IMG_20261123_153445_97089c76": [
-     0.901,
-     1.0
+     0.346,
+     0.057
     ],
     "eigen__eigen__IMG_20261123_153433_633e77f0": [
-     0.75,
-     0.928
+     0.656,
+     0.052
     ],
     "eigen__eigen__IMG_20261123_153444_6210cc32": [
-     0.87,
-     1.0
+     0.504,
+     0.07
     ],
     "eigen__eigen__IMG_20261123_153434_usb0": [
-     0.798,
-     0.899
+     0.916,
+     0.04
     ],
     "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
-     0.691,
-     0.801
+     0.818,
+     0.009
     ],
     "eigen__eigen__IMG_20261123_153435_8af14eb5": [
-     0.713,
-     0.874
+     0.958,
+     0.056
     ],
     "eigen__IMG_20261106_114050": [
-     0.903,
-     1.0
+     0.826,
+     0.04
     ]
    },
    "fotos": [
@@ -544,51 +556,57 @@
     "z0": 26.776,
     "z1": 27.906
    },
-   "seit": "2026-12-01_1133"
+   "seit": "2026-12-07_0958",
+   "ersetzt": {
+    "zeit": "2026-12-07_095756",
+    "freigabe": "Ja, Bestand setzen",
+    "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg",
+    "stl_sha": "1bb5299fa054a96b"
+   }
   },
   "ortsteine_f03_z274-323": {
    "f1": {
-    "dl_openverse__ov_0038": 0.721,
-    "eigen__eigen__IMG_20261123_153445_97089c76": 0.588,
-    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.5032,
-    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.5724,
-    "eigen__eigen__IMG_20261123_153434_usb0": 0.4936,
-    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.4534,
-    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.4596,
-    "eigen__IMG_20261106_114050": 0.6638
+    "dl_openverse__ov_0038": 0.2303,
+    "eigen__eigen__IMG_20261123_153445_97089c76": 0.0888,
+    "eigen__eigen__IMG_20261123_153433_633e77f0": 0.0836,
+    "eigen__eigen__IMG_20261123_153444_6210cc32": 0.0681,
+    "eigen__eigen__IMG_20261123_153434_usb0": 0.1578,
+    "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.1329,
+    "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.1134,
+    "eigen__IMG_20261106_114050": 0.117
    },
    "pr": {
     "dl_openverse__ov_0038": [
-     0.755,
-     0.69
+     0.366,
+     0.168
     ],
     "eigen__eigen__IMG_20261123_153445_97089c76": [
-     0.769,
-     0.476
+     0.342,
+     0.051
     ],
     "eigen__eigen__IMG_20261123_153433_633e77f0": [
-     0.595,
-     0.436
+     0.174,
+     0.055
     ],
     "eigen__eigen__IMG_20261123_153444_6210cc32": [
-     0.694,
-     0.487
+     0.18,
+     0.042
     ],
     "eigen__eigen__IMG_20261123_153434_usb0": [
-     0.737,
-     0.371
+     0.695,
+     0.089
     ],
     "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
-     0.64,
-     0.351
+     0.649,
+     0.074
     ],
     "eigen__eigen__IMG_20261123_153435_8af14eb5": [
-     0.732,
-     0.335
+     0.567,
+     0.063
     ],
     "eigen__IMG_20261106_114050": [
-     0.924,
-     0.518
+     0.815,
+     0.063
     ]
    },
    "fotos": [
@@ -622,7 +640,13 @@
     "z0": 27.4,
     "z1": 32.3
    },
-   "seit": "2026-12-01_1133"
+   "seit": "2026-12-07_0958",
+   "ersetzt": {
+    "zeit": "2026-12-07_095815",
+    "freigabe": "Ja, alle drei",
+    "beleg": "modelle/schwabentor-1122/bestand/beweis_ortsteine_f03_z274_phantom_1206.jpg",
+    "stl_sha": "1bb5299fa054a96b"
+   }
   },
   "ortsteine_f03_z93-261": {
    "f1": {
@@ -2442,6 +2466,452 @@
     },
     "seit": "2026-12-01_1133"
    }
+  }
+ ],
+ "historie": [
+  {
+   "zeit": "2026-12-07_095756",
+   "werkzeug": "tools/bestand_ersetzen.py zone",
+   "freigabe": "Ja, Bestand setzen",
+   "grund": "TOR97/99/102: Bestand-F1 0,871 kam von der PHANTOM-Unterseite (Ausladung 0,372 aus kappa 3 Fotos, Achsenabschnitt = Nachbarkante); Sweep 60+ Fotos: Kante 26,83 buendig (-0,006), Kante 27,58 Platte +0,102 -> Wert am fotobelegten Modell (main1207b, Gesims z 27,51-27,68 a 0,102) neu gemessen",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f03_kappa_phantom_1206.jpg",
+   "stl": "/media/oem/rcdaten/tmp/bestand_west_phantom/schwabentor-1122_main1207b.stl",
+   "stl_sha": "1bb5299fa054a96b",
+   "zonen": {
+    "gesims_f03_z268-279": {
+     "alt": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.9409,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.9479,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.8296,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.9305,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.8455,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.7419,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.7853,
+       "eigen__IMG_20261106_114050": 0.949
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.89,
+        0.998
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        0.901,
+        1.0
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        0.75,
+        0.928
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        0.87,
+        1.0
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.798,
+        0.899
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.691,
+        0.801
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.713,
+        0.874
+       ],
+       "eigen__IMG_20261106_114050": [
+        0.903,
+        1.0
+       ]
+      },
+      "seit": "2026-12-01_1133"
+     },
+     "neu": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.0893,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.0979,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.0964,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.1229,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.0767,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.0178,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.1058,
+       "eigen__IMG_20261106_114050": 0.0763
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.644,
+        0.048
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        0.346,
+        0.057
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        0.656,
+        0.052
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        0.504,
+        0.07
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.916,
+        0.04
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.818,
+        0.009
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.958,
+        0.056
+       ],
+       "eigen__IMG_20261106_114050": [
+        0.826,
+        0.04
+       ]
+      }
+     },
+     "mittel": {
+      "alt": 0.8713,
+      "neu": 0.0854
+     }
+    }
+   },
+   "sicherung": "/home/oem/git/rc-park/modelle/schwabentor-1122/bestand/endmodell_tor.vor_ersetzen_2026-12-07_095756.json"
+  },
+  {
+   "zeit": "2026-12-07_095815",
+   "werkzeug": "tools/bestand_ersetzen.py zone",
+   "freigabe": "Ja, alle drei",
+   "grund": "TOR102/106: Bestand-F1 0,557 kam von der PHANTOM-Gesims-Unterseite 0,37 m; Bestandsmodell hatte oben ebenfalls KEINE Ortsteine -> Phantom-Gewinn; Wert am fotobelegten Modell (main1207b) neu gemessen",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_ortsteine_f03_z274_phantom_1206.jpg",
+   "stl": "/media/oem/rcdaten/tmp/bestand_west_phantom/schwabentor-1122_main1207b.stl",
+   "stl_sha": "1bb5299fa054a96b",
+   "zonen": {
+    "ortsteine_f03_z274-323": {
+     "alt": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.721,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.588,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.5032,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.5724,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.4936,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.4534,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.4596,
+       "eigen__IMG_20261106_114050": 0.6638
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.755,
+        0.69
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        0.769,
+        0.476
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        0.595,
+        0.436
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        0.694,
+        0.487
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.737,
+        0.371
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.64,
+        0.351
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.732,
+        0.335
+       ],
+       "eigen__IMG_20261106_114050": [
+        0.924,
+        0.518
+       ]
+      },
+      "seit": "2026-12-01_1133"
+     },
+     "neu": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.2303,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.0888,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.0836,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.0681,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.1578,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.1329,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.1134,
+       "eigen__IMG_20261106_114050": 0.117
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.366,
+        0.168
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        0.342,
+        0.051
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        0.174,
+        0.055
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        0.18,
+        0.042
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.695,
+        0.089
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.649,
+        0.074
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.567,
+        0.063
+       ],
+       "eigen__IMG_20261106_114050": [
+        0.815,
+        0.063
+       ]
+      }
+     },
+     "mittel": {
+      "alt": 0.5569,
+      "neu": 0.124
+     }
+    }
+   },
+   "sicherung": "/home/oem/git/rc-park/modelle/schwabentor-1122/bestand/endmodell_tor.vor_ersetzen_2026-12-07_095815.json"
+  },
+  {
+   "zeit": "2026-12-07_095833",
+   "werkzeug": "tools/bestand_ersetzen.py zone",
+   "freigabe": "Ja, alle drei",
+   "grund": "TOR102/106: Bestand (Stand 1201) = GERADER Sturz + 2 Phantom-Balkenkoepfe unter der Sohlbank; Foto: Stichbogen, buendige Gewaendesteine; Wert am fotobelegten Modell (main1207b) neu gemessen",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_fenster_f03_u11_z23_phantom_1206.jpg,modelle/schwabentor-1122/bestand/beweis_balkenkopf_f03_z22_gewaendestein_1204.jpg",
+   "stl": "/media/oem/rcdaten/tmp/bestand_west_phantom/schwabentor-1122_main1207b.stl",
+   "stl_sha": "1bb5299fa054a96b",
+   "zonen": {
+    "fenster_f03_u11_z228-242": {
+     "alt": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.9088,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.8739,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.5436,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.7829,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.539,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.4659,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.4641,
+       "eigen__IMG_20261106_114050": 0.8839
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.851,
+        0.975
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        0.781,
+        0.992
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        0.513,
+        0.578
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        0.694,
+        0.898
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.488,
+        0.602
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.422,
+        0.52
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.414,
+        0.528
+       ],
+       "eigen__IMG_20261106_114050": [
+        0.792,
+        1.0
+       ]
+      },
+      "seit": "2026-12-01_1133"
+     },
+     "neu": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.7379,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.5955,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.2063,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.5401,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.3922,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.3361,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.2713,
+       "eigen__IMG_20261106_114050": 0.7342
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.875,
+        0.638
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        1.0,
+        0.424
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        1.0,
+        0.115
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        1.0,
+        0.37
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.91,
+        0.25
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.535,
+        0.245
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.723,
+        0.167
+       ],
+       "eigen__IMG_20261106_114050": [
+        1.0,
+        0.58
+       ]
+      }
+     },
+     "mittel": {
+      "alt": 0.6828,
+      "neu": 0.4767
+     }
+    }
+   },
+   "sicherung": "/home/oem/git/rc-park/modelle/schwabentor-1122/bestand/endmodell_tor.vor_ersetzen_2026-12-07_095833.json"
+  },
+  {
+   "zeit": "2026-12-07_095849",
+   "werkzeug": "tools/bestand_ersetzen.py zone",
+   "freigabe": "Ja, alle drei",
+   "grund": "TOR102/106: Bestand = 2 Balkenkoepfe b 0,60 z 22,0-22,4 (1201b); Foto: buendige Gewaendesteine unter dem Gitterfenster, Parallaxe d 0,00/-0,03 m (14-16 Fotos) -> Phantom; Wert am fotobelegten Modell (main1207b) neu gemessen",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_balkenkopf_f03_z22_gewaendestein_1204.jpg",
+   "stl": "/media/oem/rcdaten/tmp/bestand_west_phantom/schwabentor-1122_main1207b.stl",
+   "stl_sha": "1bb5299fa054a96b",
+   "zonen": {
+    "balkenkopf_f03_z220-224": {
+     "alt": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.6797,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.6948,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.695,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.6862,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.6347,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.6411,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.6549,
+       "eigen__IMG_20261106_114050": 0.7624
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.752,
+        0.62
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        0.829,
+        0.598
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        0.956,
+        0.546
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        0.752,
+        0.631
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.875,
+        0.498
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.92,
+        0.492
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.918,
+        0.509
+       ],
+       "eigen__IMG_20261106_114050": [
+        0.888,
+        0.668
+       ]
+      },
+      "seit": "2026-12-01_1133"
+     },
+     "neu": {
+      "f1": {
+       "dl_openverse__ov_0038": 0.3133,
+       "eigen__eigen__IMG_20261123_153445_97089c76": 0.3168,
+       "eigen__eigen__IMG_20261123_153433_633e77f0": 0.1686,
+       "eigen__eigen__IMG_20261123_153444_6210cc32": 0.4231,
+       "eigen__eigen__IMG_20261123_153434_usb0": 0.1248,
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": 0.0778,
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": 0.1844,
+       "eigen__IMG_20261106_114050": 0.3923
+      },
+      "pr": {
+       "dl_openverse__ov_0038": [
+        0.939,
+        0.188
+       ],
+       "eigen__eigen__IMG_20261123_153445_97089c76": [
+        0.602,
+        0.215
+       ],
+       "eigen__eigen__IMG_20261123_153433_633e77f0": [
+        0.748,
+        0.095
+       ],
+       "eigen__eigen__IMG_20261123_153444_6210cc32": [
+        0.928,
+        0.274
+       ],
+       "eigen__eigen__IMG_20261123_153434_usb0": [
+        0.755,
+        0.068
+       ],
+       "eigen__eigen__IMG_20261123_153436_b1ff2e13": [
+        0.752,
+        0.041
+       ],
+       "eigen__eigen__IMG_20261123_153435_8af14eb5": [
+        0.708,
+        0.106
+       ],
+       "eigen__IMG_20261106_114050": [
+        1.0,
+        0.244
+       ]
+      }
+     },
+     "mittel": {
+      "alt": 0.6811,
+      "neu": 0.2501
+     }
+    }
+   },
+   "sicherung": "/home/oem/git/rc-park/modelle/schwabentor-1122/bestand/endmodell_tor.vor_ersetzen_2026-12-07_095849.json"
   }
  ]
 }

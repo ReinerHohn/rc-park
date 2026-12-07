@@ -1,0 +1,457 @@
+{
+ "zeit": "2026-11-29 15:52:58",
+ "quelle": "angelegt aus /media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261129_032940/repo/modelle/schwabentor-1122/audit",
+ "audit": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261129_032940/repo/modelle/schwabentor-1122/audit",
+ "listen": {
+  "fenster_bau.json": true,
+  "oeffnungen_auto.json": true,
+  "vorbauten_auto.json": true,
+  "linien_auto.json": true
+ },
+ "bauteile": [
+  {
+   "familie": "fenster",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": -2.271,
+   "u1": -1.581,
+   "z0": 23.47,
+   "z1": 24.99,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "nische",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": -2.951,
+   "u1": -0.821,
+   "z0": 23.41,
+   "z1": 25.92,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": 1.919,
+   "u1": 2.449,
+   "z0": 23.48,
+   "z1": 24.93,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "nische",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": 1.239,
+   "u1": 3.349,
+   "z0": 23.42,
+   "z1": 25.92,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": -2.901,
+   "u1": -2.561,
+   "z0": 34.26,
+   "z1": 34.84,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": 2.879,
+   "u1": 3.259,
+   "z0": 34.26,
+   "z1": 34.8,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f01",
+   "seite": "Sued",
+   "u0": -0.616,
+   "u1": 0.254,
+   "z0": 23.292,
+   "z1": 24.542,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f01",
+   "seite": "Sued",
+   "u0": 2.499,
+   "u1": 2.869,
+   "z0": 33.917,
+   "z1": 34.787,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f01",
+   "seite": "Sued",
+   "u0": -3.241,
+   "u1": -2.861,
+   "z0": 33.857,
+   "z1": 34.807,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f03",
+   "seite": "West",
+   "u0": 0.575,
+   "u1": 1.575,
+   "z0": 22.861,
+   "z1": 24.471,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f03",
+   "seite": "West",
+   "u0": 0.89,
+   "u1": 1.01,
+   "z0": 11.056,
+   "z1": 11.956,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f03",
+   "seite": "West",
+   "u0": 0.87,
+   "u1": 0.98,
+   "z0": 17.826,
+   "z1": 18.576,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f03",
+   "seite": "West",
+   "u0": 0.725,
+   "u1": 1.173,
+   "z0": 33.821,
+   "z1": 34.801,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f03",
+   "seite": "West",
+   "u0": 0.925,
+   "u1": 1.135,
+   "z0": 28.791,
+   "z1": 31.051,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f04",
+   "seite": "Nord",
+   "u0": 0.564,
+   "u1": 0.664,
+   "z0": 9.802,
+   "z1": 10.465,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f04",
+   "seite": "Nord",
+   "u0": 0.514,
+   "u1": 0.639,
+   "z0": 7.613,
+   "z1": 8.194,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f04",
+   "seite": "Nord",
+   "u0": 0.463,
+   "u1": 0.589,
+   "z0": 4.597,
+   "z1": 5.267,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "fenster",
+   "fassade": "f04",
+   "seite": "Nord",
+   "u0": 0.145,
+   "u1": 0.829,
+   "z0": 0.291,
+   "z1": 2.457,
+   "quelle": "fenster_bau.json"
+  },
+  {
+   "familie": "oeffnung",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": -2.39,
+   "u1": 1.95,
+   "z0": -0.01,
+   "z1": 7.27,
+   "quelle": "oeffnungen_auto.json"
+  },
+  {
+   "familie": "oeffnung",
+   "fassade": "f01",
+   "seite": "Sued",
+   "u0": -2.61,
+   "u1": 2.27,
+   "z0": 0.07,
+   "z1": 6.9,
+   "quelle": "oeffnungen_auto.json"
+  },
+  {
+   "familie": "vorbau",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": -3.82,
+   "u1": 4.7,
+   "z0": 9.86,
+   "z1": 20.42,
+   "quelle": "vorbauten_auto.json"
+  },
+  {
+   "familie": "linie_gesims",
+   "fassade": "f01",
+   "seite": "Sued",
+   "u0": -5.8,
+   "u1": 5.45,
+   "z0": 26.847,
+   "z1": 27.764,
+   "quelle": "linien_auto.json",
+   "ausladung": 0.271,
+   "hoehe": 0.917
+  },
+  {
+   "familie": "linie_gesims",
+   "fassade": "f03",
+   "seite": "West",
+   "u0": -4.85,
+   "u1": 6.67,
+   "z0": 26.841,
+   "z1": 27.634,
+   "quelle": "linien_auto.json",
+   "ausladung": 0.103,
+   "hoehe": 0.793
+  },
+  {
+   "familie": "linie_gesims",
+   "fassade": "f00",
+   "seite": "Nord",
+   "u0": -6.02,
+   "u1": 6.15,
+   "z0": 27.48,
+   "z1": 27.66,
+   "hoehe": 0.18,
+   "quelle": "Foto-Messung 01.12.2026 (dunkles Band 0,18 m, Median 15 Einzelfotos, MAD 0,02; foto_mass 113015: 0,24 +-0,05)"
+  }
+ ],
+ "relief": {
+  "w00": {
+   "Feinrelief mono w00_mono_q.npz": 1.58
+  },
+  "w01": {
+   "Relief w01_voll.npz hinter Vorbau": 0.18,
+   "Feinrelief mono w01_mono_q.npz": 1.96
+  },
+  "w02": {
+   "Relief w02_glatt.npz hinter Vorbau": 0.01,
+   "Netzrelief w02_glatt_vorbau.npz": 0.46,
+   "Feinrelief misch w02_misch_q.npz": 0.06
+  },
+  "w03": {
+   "Relief w03_voll.npz hinter Vorbau": 0.14,
+   "Relief w03_foto.npz hinter Vorbau": 0.0,
+   "Feinrelief mono w03_mono_q.npz": 0.84
+  },
+  "w05": {
+   "Feinrelief mono w05_mono_q.npz": 1.96
+  },
+  "w06": {
+   "Netzrelief w06_glatt.npz": 1.49
+  },
+  "w07": {
+   "Feinrelief mono w07_mono_q.npz": 1.64
+  }
+ },
+ "gestrichen": [
+  {
+   "bauteil": {
+    "familie": "linie_verdachung",
+    "fassade": "f00",
+    "seite": "Nord",
+    "u0": -5.02,
+    "u1": -3.52,
+    "z0": 11.747,
+    "z1": 12.045,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.228,
+    "hoehe": 0.298
+   },
+   "grund": "Phantom: im Wandbild ohne Band/Verdachung",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_verdachung_f00_z12_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "linie_band",
+    "fassade": "f01",
+    "seite": "Sued",
+    "u0": -4.3,
+    "u1": -1.925,
+    "z0": 15.812,
+    "z1": 16.427,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.144,
+    "hoehe": 0.615
+   },
+   "grund": "Phantom: im Wandbild ohne Band/Verdachung",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_band_f01_z16_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "fenster",
+    "fassade": "f01",
+    "seite": "Sued",
+    "u0": -4.091,
+    "u1": -3.531,
+    "z0": 19.007,
+    "z1": 19.491,
+    "quelle": "fenster_bau.json"
+   },
+   "grund": "Phantom: dunkler Eckquader am Rand des Quaderwerks, keine Oeffnung",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_fenster_f01_z19_eckquader_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "fenster",
+    "fassade": "f03",
+    "seite": "West",
+    "u0": 4.165,
+    "u1": 4.482,
+    "z0": 19.571,
+    "z1": 19.751,
+    "quelle": "fenster_bau.json"
+   },
+   "grund": "Phantom: Einzelstein im Putz, kein Fenster",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_fenster_f03_z19_stein_im_putz_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "linie_band",
+    "fassade": "f00",
+    "seite": "Nord",
+    "u0": 3.48,
+    "u1": 4.48,
+    "z0": 2.35,
+    "z1": 3.101,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.257,
+    "hoehe": 0.751
+   },
+   "grund": "Phantom: Verkehrsschild 'Verbot der Einfahrt' + Zusatzschild, kein Band",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_band_f00_z3_schild_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "linie_band",
+    "fassade": "f00",
+    "seite": "Nord",
+    "u0": 3.73,
+    "u1": 6.15,
+    "z0": 9.173,
+    "z1": 9.345,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.102,
+    "hoehe": 0.172
+   },
+   "grund": "Phantom: Lagerfuge im Quadermauerwerk (Rand der Nachbarflaeche), keine Leiste",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_band_f00_z9_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "linie_gesims",
+    "fassade": "f00",
+    "seite": "Nord",
+    "u0": -4.27,
+    "u1": 6.15,
+    "z0": 27.929,
+    "z1": 28.067,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.137,
+    "hoehe": 0.138
+   },
+   "grund": "Phantom: glatter Putz, nur Eckquaderkoepfe enden bei z 28",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f00_z28_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "linie_verdachung",
+    "fassade": "f01",
+    "seite": "Sued",
+    "u0": -0.55,
+    "u1": 3.7,
+    "z0": 17.868,
+    "z1": 18.085,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.147,
+    "hoehe": 0.217
+   },
+   "grund": "Phantom: Unterkante der gemalten Inschrift/Heiligenschein, flach",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_verdachung_f01_z18_phantom_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "bauteil": {
+    "familie": "linie_gesims",
+    "fassade": "f00",
+    "seite": "Nord",
+    "u0": -6.02,
+    "u1": 6.15,
+    "z0": 26.891,
+    "z1": 27.808,
+    "quelle": "linien_auto.json",
+    "ausladung": 0.271,
+    "hoehe": 0.917,
+    "annahme": "Ausladung uebertragen von f01"
+   },
+   "grund": "Hoehe 0,92 m war von Sued f01 uebernommen (ANNAHME); Nord hat nur Putz, gemessen 0,18 m",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_gesims_f00_hoehe_1201.jpg",
+   "ersetzt_durch": {
+    "familie": "linie_gesims",
+    "fassade": "f00",
+    "seite": "Nord",
+    "u0": -6.02,
+    "u1": 6.15,
+    "z0": 27.48,
+    "z1": 27.66,
+    "hoehe": 0.18,
+    "quelle": "Foto-Messung 01.12.2026 (dunkles Band 0,18 m, Median 15 Einzelfotos, MAD 0,02; foto_mass 113015: 0,24 +-0,05)"
+   },
+   "freigabe": "Nutzer 01.12.2026"
+  },
+  {
+   "relief": "w01",
+   "eintrag": "Relief w01_foto.npz hinter Vorbau",
+   "wert": 0.98,
+   "grund": "Wandgemaelde (Mann mit Hut, Fass, Baum), keine Parallaxe",
+   "beleg": "modelle/schwabentor-1122/bestand/beweis_relief_w01_gemaelde_1201.jpg",
+   "freigabe": "Nutzer 01.12.2026"
+  }
+ ]
+}
