@@ -1712,6 +1712,18 @@
    "objekt": "schwabentor-1122",
    "text": "BESTENLISTE: Sued Traufzone/Gesims-Kaesten z 36.6 (x -7.5 y 13.8) schlechter als main1206d und Vorlauf (49 Fotos schlechter/27 besser, 255 m)",
    "erstellt": "2026-12-07T22:05+01:00",
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-acc50174384513acf Commit 6323553f1 (hoehen_angleich Paar-Gegenprobe): Kurzkette kurz_20261207_224528, Bestenlisten-Tor /media/oem/rcdaten/tmp/tor131/bl_224528/bestenliste_tor.json: Region Sued z 36.6 255 m (49/27, gegen main1206d+Vorlauf) -> 109.5 m (31/16) NUR noch gegen main1206d (Vorlauf nicht mehr schlechter); Bruestungs-Zelt weg (Schnitt s2_neu.png). Rest = Traufe/Laufgang-Decke 37.6 vs main1206d 38.0 + Ruecksprung 0.66 -> Befund TOR132",
+   "verlauf": [
+    "2026-12-07T23:27+01:00 offen->gebaut Zweig worktree-agent-acc50174384513acf Commit 6323553f1 (hoehen_angleich Paar-Gegenprobe): Kurzkette kurz_20261207_224528, Bestenlisten-Tor /media/oem/rcdaten/tmp/tor131/bl_224528/bestenliste_tor.json: Region Sued z 36.6 255 m (49/27, gegen main1206d+Vorlauf) -> 109.5 m (31/16) NUR noch gegen main1206d (Vorlauf nicht mehr schlechter); Bruestungs-Zelt weg (Schnitt s2_neu.png). Rest = Traufe/Laufgang-Decke 37.6 vs main1206d 38.0 + Ruecksprung 0.66 -> Befund TOR132"
+   ]
+  },
+  {
+   "id": "TOR132",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "BESTENLISTE Rest von TOR131: Sued Laufgang z 36.3 (x -7.7 y 15.8) 109.5 m schlechter als main1206d (nicht als Vorlauf): Oeffnungs-Oberkanten/Decke unter Traufe 37.6 statt main1206d 38.0, Ruecksprung -x 0.96 -> 0.66 seit kurz_20261207_181903 (umgang_ruecksprung_aus_kanten waehlt Rueckwandkante nach n_kam 34 vs 28, Kante z37.40 w-0.66 nicht mehr tiefe_mehrdeutig). Beleg-Bild /media/oem/rcdaten/tmp/tor131/bl_224528/bilder/b04.jpg",
+   "erstellt": "2026-12-07T23:27+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
