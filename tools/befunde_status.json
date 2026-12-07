@@ -1631,6 +1631,16 @@
      "notiz": "Agent Sweep gegen Parallaxe + Schattenkarte"
     }
    ]
+  },
+  {
+   "id": "SPWkurzkettetor125c",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-kurzkette-tor125c: SPEICHERDRUCK: freier Swap 0.1 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-07T19:51+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
