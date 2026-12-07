@@ -63,6 +63,7 @@ def main():
     pruefe(g.get("nurcpu1") == "0", f"'nur_cpu' bleibt gpu=0 (ist {g.get('nurcpu1')})")
     pruefe(g.get("gpu1") == "1" and g.get("cpu_lang1") == "0", f"reine GPU-Zeile gpu=1, CPU-Zeile gpu=0 ({g.get('gpu1')}, {g.get('cpu_lang1')})")
 
+    os.environ.pop("CUDA_VISIBLE_DEVICES", None)   # 07.12.: Schnelltest ruft diesen Test mit CUDA_VISIBLE_DEVICES= auf -> Attrappen erbten es, Test rot nur im vollen Lauf
     os.environ["SCHNELLTEST_FREI_MB"] = "0"   # Speichertor aus: im vollen Schnelltest neben einer Kurzkette sonst seriell (07.12.: Test rot unter Last)
     r_par, z_par = lauf(skript, 2, w)
     fen = {n: fenster(z, n) for n in ("cpu_lang1", "cpu_lang2", "flex1", "flex2", "flex3", "nurcpu1", "gpu1")}
@@ -87,6 +88,18 @@ def main():
     r_ser, z_ser = lauf(skript, 1, w)
     pruefe(z_par == z_ser, "Ergebniszeilen parallel == seriell" + ("" if z_par == z_ser else f": {z_par} vs {z_ser}"))
     pruefe(r_par.returncode == r_ser.returncode == 1, f"rc = Fehlerzahl 1 (parallel {r_par.returncode}, seriell {r_ser.returncode})")
+    # 6. GPU-Breite 2 (07.12., GPU-Reihe = laengster Strang): zwei reine GPU-Pruefungen laufen gleichzeitig, nie drei
+    z2 = os.path.join(w, "zeit2"); os.makedirs(z2)
+    pr2 = [attrappe(f"g{i}", 0.8, "gpu", z2) for i in range(3)] + [attrappe("c0", 0.2, "cpu", z2)]
+    w2 = os.path.join(w, "b2"); os.makedirs(w2)
+    sk2 = baue(w2, pr2)
+    os.environ["SCHNELLTEST_GPU_N"] = "2"
+    r2, _ = lauf(sk2, 2, w2)
+    os.environ.pop("SCHNELLTEST_GPU_N")
+    f2 = sorted(fenster(z2, f"g{i}")[:2] for i in range(3))
+    ueber = lambda a, b: a[0] < b[1] - 1e-3 and b[0] < a[1] - 1e-3
+    pruefe(ueber(f2[0], f2[1]), f"GPU-Breite 2: zwei GPU-Pruefungen gleichzeitig ({[round(x[0] - f2[0][0], 2) for x in f2]})")
+    pruefe(not (ueber(f2[0], f2[2]) and ueber(f2[1], f2[2])), "GPU-Breite 2: nie drei gleichzeitig")
     print("FEHLER" if fehler else "alle ok", f"({fehler} Fehler)")
     return 1 if fehler else 0
 

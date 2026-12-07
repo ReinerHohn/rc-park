@@ -202,12 +202,16 @@ with open(os.path.join(ziel, "liste"), "w") as L:
             open(os.path.join(ziel, f"{k:04d}.gpu.sh"), "w").write(frei + "\n")
         L.write(f"{k} {art} {g} {','.join(map(str, sorted(deps))) or '-'} {hashlib.md5(roh.encode()).hexdigest()[:16]} {grund}\n")
 PYTEILEN
-  local -a ART GPUJ DEP KEY GR T_A T_E; local -A DL PIDI FERTIG; local i a g d k gr j n=0 next=0 laufend=0 gpu_pid="" Q=() fp mf z1 frei
+  local -a ART GPUJ DEP KEY GR T_A T_E; local -A DL PIDI FERTIG; local i a g d k gr j n=0 next=0 laufend=0 gpu_n=0 Q=() fp mf z1 frei; local -A GPUP
   while read -r i a g d k gr; do ART[i]=$a; GPUJ[i]=$g; DEP[i]=$d; KEY[i]=$k; GR[i]=$gr; n=$((i + 1)); done < "$D/liste"
   local cache=${XDG_CACHE_HOME:-$HOME/.cache}/rcpark/schnelltest_dauer.txt; [ -f "$cache" ] && while read -r k a; do DL[$k]=$a; done < "$cache"
   local ns=0 ng=0 nf=0; for ((i = 0; i < n; i++)); do [ "${ART[i]}" = job ] || ns=$((ns + 1)); [ "${GPUJ[i]}" = 1 ] && ng=$((ng + 1)); [ "${GPUJ[i]}" = 2 ] && nf=$((nf + 1)); done
-  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU nacheinander in eigener GPU-Warteschlange neben den CPU-Arbeitern, $nf flexibel (GPU wenn frei, sonst CPU), $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
+  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU in eigener GPU-Warteschlange (bis $_ST_GN gleichzeitig, VRAM-Tor) neben den CPU-Arbeitern, $nf flexibel (GPU wenn frei, sonst CPU), $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
   if [ -n "${SCHNELLTEST_PLAN:-}" ]; then while read -r i a g d k gr; do echo "  PLAN $i $a gpu=$g nach=$d ${DL[$k]:-?}s $gr :: $(head -c 90 "$D/$(printf %04d "$i").sh" | tr '\n' ' ')"; done < "$D/liste"; rm -rf "$D"; return 0; fi
+  # 07.12.2026 (voller Schnelltest: GPU-Reihe 96 Tests = laengster Strang, GPU dabei meist 0 %): bis SCHNELLTEST_GPU_N GPU-Pruefungen
+  # gleichzeitig; ab der zweiten nur, wenn laut nvidia-smi >= SCHNELLTEST_VRAM_FREI_MB frei sind (Gesamtgrenze 7000 MiB, CLAUDE.md). Test: tools/test_schnelltest_gpu_flex.py
+  local _ST_GN=${SCHNELLTEST_GPU_N:-2}
+  _st_vram(){ [ "$gpu_n" = 0 ] || [ "${SCHNELLTEST_VRAM_FREI_MB:-4000}" = 0 ] && return 0; local f; f=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -1); [ -n "$f" ] && [ "$f" -ge "${SCHNELLTEST_VRAM_FREI_MB:-4000}" ]; }
   _st_frei(){ local nm wert rest; while read -r nm wert rest; do [ "$nm" = MemAvailable: ] && { echo $((wert / 1024)); return; }; done < /proc/meminfo; echo 99999; }
   _st_aus(){   # fertige Pruefungen in Originalreihenfolge ausgeben und ihre Zaehler uebernehmen
     while [ "$next" -lt "$n" ] && [ -n "${FERTIG[$next]:-}" ]; do
@@ -224,13 +228,13 @@ PYTEILEN
     # naechste GPU-Pruefung, sobald der GPU-Arbeiter frei ist, unabhaengig von den CPU-Plaetzen. GPU-Pruefungen weiter nie gleichzeitig: VRAM-Summe = 1 Test.
     # Test: tools/test_schnelltest_gpu_warteschlange.py
     mapfile -t Q < <(for i in "${Q[@]}"; do echo "${DL[${KEY[i]}]:-5} $i"; done | sort -s -k1,1rn | cut -d' ' -f2)
-    while [ ${#Q[@]} -gt 0 ] || [ "$laufend" -gt 0 ] || [ -n "$gpu_pid" ]; do
+    while [ ${#Q[@]} -gt 0 ] || [ "$laufend" -gt 0 ] || [ "$gpu_n" -gt 0 ]; do
       local los=-1 qi spur auf=cpu sf
       # GPU-Arbeiter: erst reine GPU-Pruefungen (g=1), sonst flexible (g=2). CPU-Arbeiter: erst g=0, flexible nur wenn kein g=0 bereit
       # (07.12. Schnelltest: CPU nahm flexible sofort -> 0 von 36 auf der GPU)
       for spur in gpu gpuflex cpu cpuflex; do
-        if [ "${spur#cpu}" != "$spur" ]; then [ "$laufend" -lt "$_ST_N" ] || continue; else [ -z "$gpu_pid" ] || continue; fi
-        { [ "$laufend" = 0 ] && [ -z "$gpu_pid" ]; } || [ "$(_st_frei)" -ge "${SCHNELLTEST_FREI_MB:-1500}" ] || break
+        if [ "${spur#cpu}" != "$spur" ]; then [ "$laufend" -lt "$_ST_N" ] || continue; else [ "$gpu_n" -lt "$_ST_GN" ] && _st_vram || continue; fi
+        { [ "$laufend" = 0 ] && [ "$gpu_n" = 0 ]; } || [ "$(_st_frei)" -ge "${SCHNELLTEST_FREI_MB:-1500}" ] || break
         for qi in "${!Q[@]}"; do j=${Q[qi]}
           case "$spur:${GPUJ[j]}" in gpu:1|gpuflex:2|cpu:0|cpuflex:2) ;; *) continue;; esac
           for d in ${DEP[j]//,/ }; do [ "$d" = - ] || [ -n "${FERTIG[$d]:-}" ] || continue 2; done
@@ -241,11 +245,11 @@ PYTEILEN
         j=${Q[los]}; unset "Q[$los]"; Q=("${Q[@]}"); T_A[j]=${EPOCHREALTIME/,/.}
         sf="$D/$(printf %04d "$j").sh"; [ "$auf" = gpuflex ] && sf="$D/$(printf %04d "$j").gpu.sh"
         ( F=0; U=0; DAUER=""; TL=${EPOCHREALTIME/,/.}; eval "$(< "$sf")"; printf '%s %s\n%s' "$F" "$U" "${DAUER%$'\n'}" > "$D/$j.meta" ) > "$D/$j.out" 2>&1 < /dev/null &
-        PIDI[$!]=$j; if [ "$auf" != cpu ]; then gpu_pid=$!; [ "$auf" = gpuflex ] && echo "$j" >> "$D/flex_auf_gpu"; else laufend=$((laufend + 1)); fi
+        PIDI[$!]=$j; if [ "$auf" != cpu ]; then GPUP[$!]=1; gpu_n=$((gpu_n + 1)); [ "$auf" = gpuflex ] && echo "$j" >> "$D/flex_auf_gpu"; else laufend=$((laufend + 1)); fi
         continue
       fi
       fp=""; wait -n -p fp; [ -n "$fp" ] && [ -n "${PIDI[$fp]:-}" ] || continue
-      j=${PIDI[$fp]}; unset "PIDI[$fp]"; FERTIG[$j]=1; T_E[j]=${EPOCHREALTIME/,/.}; if [ "$fp" = "$gpu_pid" ]; then gpu_pid=""; else laufend=$((laufend - 1)); fi
+      j=${PIDI[$fp]}; unset "PIDI[$fp]"; FERTIG[$j]=1; T_E[j]=${EPOCHREALTIME/,/.}; if [ -n "${GPUP[$fp]:-}" ]; then unset "GPUP[$fp]"; gpu_n=$((gpu_n - 1)); else laufend=$((laufend - 1)); fi
       _st_aus
     done; }
   for ((i = 0; i < n; i++)); do

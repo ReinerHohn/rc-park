@@ -47,7 +47,8 @@ def baue(wurzel, zeilen):
 
 def lauf(skript, jobs, wurzel):
     env = dict(os.environ, SCHNELLTEST_JOBS=str(jobs), XDG_CACHE_HOME=os.path.join(wurzel, "cache"), TMPDIR=wurzel,
-               RCPARK_SCHNELLTEST_NICE="15")
+               RCPARK_SCHNELLTEST_NICE="15", SCHNELLTEST_GPU_N=os.environ.get("SCHNELLTEST_GPU_N", "1"),
+               SCHNELLTEST_VRAM_FREI_MB=os.environ.get("SCHNELLTEST_VRAM_FREI_MB", "0"))
     env.pop("SCHNELLTEST_PLAN", None)
     r = subprocess.run(["bash", skript], cwd=wurzel, env=env, capture_output=True, text=True, timeout=120)
     zeilen = [z for z in r.stdout.splitlines() if re.match(r"  (ok |FEHLER|UEBERSPRUNGEN)", z)]
