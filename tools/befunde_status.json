@@ -1582,6 +1582,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR125",
+   "quelle": "aenderung_foto_tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Nord-Vorbau Vordach rechtes Ende (aenderung_foto_tor 1206d->1207c Region r04: SCHLECHTER z 18,4 m, 33 Fotos schlechter / 9 besser, Kasten x 2,4..4,8 y 17,6..21,6 z 16..20,8; Vordach-Punkte y max 231,6 -> 227,5 mm, Bestand kurz1207e gleich)",
+   "erstellt": "2026-12-07T19:40+01:00",
+   "status": "offen",
+   "beleg": "/media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c_v3/bilder/r04.jpg",
+   "verlauf": []
+  },
+  {
+   "id": "TOR126",
+   "quelle": "aenderung_foto_tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Nord-Vorbau Phantom-Balken links auf Hoehe Galerieboden (aenderung_foto_tor 1206d->1207c Region r06: SCHLECHTER z 11,5 m, 33 Fotos schlechter / 12 besser, Kasten x 3,2..4,8 y 8,8..12,0 z 10,4..12,8; auch in kurz1207e)",
+   "erstellt": "2026-12-07T19:40+01:00",
+   "status": "offen",
+   "beleg": "/media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c_v3/bilder/r06.jpg",
+   "verlauf": []
   }
  ]
 }
