@@ -62,7 +62,8 @@ def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite):
     bad = np.zeros((H, W), bool)
     for m in info["erg"].values(): bad |= np.unpackbits(m)[:H * W].reshape(H, W).astype(bool)
     dep = info["tiefe"].astype(np.float32); hit = np.isfinite(dep)
-    return dict(hit=hit, dep=np.where(hit, dep, np.nan), bad=bad, R=info["R"], t=info["t"], info=info,
+    return dict(hit=hit, dep=np.where(hit, dep, np.nan), bad=bad, R=info["R"], t=info["t"], im=info["im"],
+                me=np.unpackbits(info["me"])[:H * W].reshape(H, W).astype(bool),
                 P0=dict(W=W, H=H, f=info["f"], cx=info["cx"], cy=info["cy"])), None
 
 
@@ -72,11 +73,18 @@ def foto_vergleich(cam, A, N, hdirs, seg_dir, segnamen, breite, rv):
     if a is None: return None, f"alt: {g}"
     n, g = _finder_masken(cam, N[0], N[1], hdirs, seg_dir, segnamen, breite)
     if n is None: return None, f"neu: {g}"
+    return masken_vergleich(cam["nr"], a, n, rv)
+
+
+def masken_vergleich(nr, a, n, rv, mit_bild=True):
+    """Kern von foto_vergleich auf FERTIGEN Finder-Masken (a = alt, n = neu; je dict hit/dep/bad/me/R/t/P0[/im]) - so kann tools/bestenliste_tor.py die
+    Masken eines Referenzstands zwischenspeichern und das neue Modell gegen mehrere Referenzen stellen, ohne es mehrfach zu rendern.
+    -> (dict je Foto, Masken fuer Bilder oder None)."""
     P0 = n["P0"]; W, H, f = P0["W"], P0["H"], P0["f"]
     beide = a["hit"] & n["hit"]
     dz = np.where(beide, np.abs(np.nan_to_num(a["dep"]) - np.nan_to_num(n["dep"])), 0)
     chg0 = (a["hit"] ^ n["hit"]) | (beide & (dz > TOL_M))
-    if chg0.sum() < MIN_AENDER_PX: return dict(nr=cam["nr"], aender_px=int(chg0.sum()), voxel={}), None
+    if chg0.sum() < MIN_AENDER_PX: return dict(nr=nr, aender_px=int(chg0.sum()), voxel={}), None
     dv = np.where(n["hit"], n["dep"], a["dep"]); hv = n["hit"] | a["hit"]
     _, lb = cv2.distanceTransformWithLabels((~hv).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     hy, hx = np.nonzero(hv); zt = np.zeros(lb.max() + 1, np.float32); zt[lb[hy, hx]] = dv[hy, hx]
@@ -96,10 +104,36 @@ def foto_vergleich(cam, A, N, hdirs, seg_dir, segnamen, breite, rv):
         kk = np.floor(P3[ys, xs] / BUENDEL_M).astype(np.int64); L = mpp[ys, xs]
         for key, l in zip(map(tuple, kk), L):
             e = vox.setdefault(key, [0.0, 0.0]); e[s] += float(l)
-    im = cv2.imdecode(n["info"]["im"], cv2.IMREAD_COLOR)
-    me_a = np.unpackbits(a["info"]["me"])[:H * W].reshape(H, W).astype(bool); me_n = np.unpackbits(n["info"]["me"])[:H * W].reshape(H, W).astype(bool)
-    return dict(nr=cam["nr"], aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3),
-                voxel=vox), dict(im=im, schl=schl, bess=bess, fe=a["bad"] | n["bad"], me_a=me_a, me_n=me_n, R=R, t=t, P0=P0, rv=rv)
+    r = dict(nr=nr, aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3), voxel=vox)
+    if not mit_bild or n.get("im") is None: return r, None
+    im = cv2.imdecode(n["im"], cv2.IMREAD_COLOR)
+    return r, dict(im=im, schl=schl, bess=bess, fe=a["bad"] | n["bad"], me_a=a["me"], me_n=n["me"], R=R, t=t, P0=P0, rv=rv)
+
+
+def umgebung(objp, obj, mN, kameras=0, seg_dir=None, himmel_dir=None, root=None, wolke=None):
+    """Kameras (am NEUEN Modell gewaehlt, wie der Finder), Himmel, Segmentierung, Fremdverdecker (Fotowolke nur Verdeckung) -> dict oder None (keine Kameras).
+    Gemeinsam fuer aenderung_foto_tor.main und tools/bestenliste_tor.py (eine Stelle)."""
+    od = os.path.dirname(objp); root = root or os.path.dirname(os.path.dirname(od))
+    kams, n_alle, _ = AF.kameras_mit_modell(objp, obj, root, kameras, None, mN.bounds.T.copy(), mesh=mN)
+    if not kams: return None
+    daten = os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od), "abweichungen")
+    seg_dir = seg_dir or os.path.join(daten, "seg"); segnamen = {}
+    if os.path.isfile(os.path.join(seg_dir, "namen.json")): segnamen = {int(k): v for k, v in json.load(open(os.path.join(seg_dir, "namen.json"))).items()}
+    else: seg_dir = None
+    hdirs = FK.himmel_dirs(od, himmel_dir or os.path.join(daten, "himmel"))
+    wp = wolke
+    if wp is None:                                                                           # wie abweichungsfinder.main: Quelle im Modellrahmen aus wolken.json
+        try: wp = next((os.path.join(root, q["pfad"]) if not os.path.isabs(q["pfad"]) else q["pfad"]) for q in json.load(open(os.path.join(od, "wolken.json")))["quellen"]
+                       if q.get("rahmen") == "modell" and q["pfad"].endswith(".npy"))
+        except Exception: wp = None
+    if wp and wp != "aus" and os.path.exists(wp):
+        import torch, wolke_verdeckung as WV
+        P_ = np.load(wp, mmap_mode="r"); P_ = np.asarray(P_[:: max(1, len(P_) // 8_000_000)], np.float32)
+        AF.VERD = WV.Verdecker(P_, dev="cuda" if torch.cuda.is_available() and not os.environ.get("RENDER_CPU") else "cpu"); del P_
+        print(f"  Fremdverdecker aus Fotowolke {wp}", flush=True)
+    else: wp = None; print("  WARNUNG: ohne Fremdverdecker (keine Fotowolke) - Fotos mit Haus vor dem Turm stimmen mit ab", flush=True)
+    rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float)
+    return dict(kams=kams, n_alle=n_alle, hdirs=hdirs, seg_dir=seg_dir, segnamen=segnamen, rv=rv, wolke=wp)
 
 
 def _netto(vx, r):
@@ -200,28 +234,12 @@ def main(argv=None):
     for p in (a.alt, a.neu):
         if not os.path.isfile(p): print(f"KEIN URTEIL: {p} fehlt"); return 2
     from trimesh.ray.ray_pyembree import RayMeshIntersector
-    objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
+    objp = os.path.abspath(a.objekt); obj = json.load(open(objp))
     mA, offA = mesh_laden(a.alt, obj); mN, offN = mesh_laden(a.neu, obj)
     if np.linalg.norm(offA - offN) > 0.01: print(f"  Hinweis: Huellen-Zentrierung alt/neu verschieden um {np.linalg.norm(offA - offN):.3f} m (je Stand eigener Rahmen wie der Finder)")
-    kams, n_alle, _ = AF.kameras_mit_modell(objp, obj, root, a.kameras, None, mN.bounds.T.copy(), mesh=mN)
-    if not kams: print("KEIN URTEIL: keine Kameras"); return 2
-    daten = os.path.join("/media/oem/scan/rc-park_daten", os.path.basename(od), "abweichungen")
-    seg_dir = a.seg_dir or os.path.join(daten, "seg"); segnamen = {}
-    if os.path.isfile(os.path.join(seg_dir, "namen.json")): segnamen = {int(k): v for k, v in json.load(open(os.path.join(seg_dir, "namen.json"))).items()}
-    else: seg_dir = None
-    hdirs = FK.himmel_dirs(od, a.himmel_dir or os.path.join(daten, "himmel"))
-    wp = a.wolke
-    if wp is None:                                                                           # wie abweichungsfinder.main: Quelle im Modellrahmen aus wolken.json
-        try: wp = next((os.path.join(root, q["pfad"]) if not os.path.isabs(q["pfad"]) else q["pfad"]) for q in json.load(open(os.path.join(od, "wolken.json")))["quellen"]
-                       if q.get("rahmen") == "modell" and q["pfad"].endswith(".npy"))
-        except Exception: wp = None
-    if wp and wp != "aus" and os.path.exists(wp):
-        import torch, wolke_verdeckung as WV
-        P_ = np.load(wp, mmap_mode="r"); P_ = np.asarray(P_[:: max(1, len(P_) // 8_000_000)], np.float32)
-        AF.VERD = WV.Verdecker(P_, dev="cuda" if torch.cuda.is_available() and not os.environ.get("RENDER_CPU") else "cpu"); del P_
-        print(f"  Fremdverdecker aus Fotowolke {wp}", flush=True)
-    else: print("  WARNUNG: ohne Fremdverdecker (keine Fotowolke) - Fotos mit Haus vor dem Turm stimmen mit ab", flush=True)
-    rv = np.asarray(kams[0]["k"].get("rahmen_verschiebung") or [0, 0, 0], float)
+    U = umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke)
+    if U is None: print("KEIN URTEIL: keine Kameras"); return 2
+    kams, n_alle, hdirs, seg_dir, segnamen, rv = (U[k] for k in ("kams", "n_alle", "hdirs", "seg_dir", "segnamen", "rv"))
     mA.apply_translation(rv); mN.apply_translation(rv); A = (RayMeshIntersector(mA), mA); N = (RayMeshIntersector(mN), mN)
     print(f"aenderung_foto_tor: alt {os.path.basename(a.alt)} ({len(mA.faces)}), neu {os.path.basename(a.neu)} ({len(mN.faces)}), {len(kams)}/{n_alle} Kameras", flush=True)
     fotos = []; masken = {}; gruende = {}

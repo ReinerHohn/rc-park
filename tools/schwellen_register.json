@@ -4287,6 +4287,12 @@
    "wert": "u0,u1,z0,z1,ausladung",
    "beleg": "Definition: die Felder, die bauteil_bestand_waechter.bauteile_lesen je Bauteil aus dem Lauf liest (Lage + Ausladung; hoehe = z1-z0)",
    "wirkung": "nur diese Felder eines Bestands-Bauteils duerfen aus dem Lauf ersetzt werden; keine Wirkung auf die Gestalt"
+  },
+  "tools/bestenliste_tor.py:MELDE_M": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "Beweislauf 07.12.2026 /media/oem/rcdaten/tmp/bestenliste_beweis (main1206d -> main1207c/kurz1207e, 1206a -> 1206b -> 1206d): Regionen je Uebergang am Bild klassifiziert; Nutzerfunde r04 133 m / r06 110 m weit darueber, Regionen < 10 m = 1-5 Voxel aus 3-8 Fotos (Detail-/Vernetzungsrauschen). Nulllauf gleiches STL = 0 Regionen per Konstruktion.",
+   "wirkung": "SCHLECHTER-Region gegen die Bestenliste wird erst ab 10 m Netto-Kantenlaenge (Summe ueber Fotos) ROT; darunter Liste unter_schwelle (sichtbar, sperrt nicht)"
   }
  },
  "weitere": [

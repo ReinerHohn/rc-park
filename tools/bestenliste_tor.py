@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf
+(07.12.2026, Befunde TOR125/TOR126, Coordinator: "Ein Rueckschritt gegen den BESTEN frueheren Stand bleibt in keinem Test rot").
+Verwandt/Vorlaeufer: tools/aenderung_foto_tor.py (gepaarter Vergleich ZWEIER STLs mit dem Finder-Lineal - hier wiederverwendet: umgebung,
+_finder_masken, masken_vergleich, regionen, bild; nichts dupliziert), tools/abweichungsfinder.py (Lineal), tools/bestand_tor.py (Zonen-F1 gegen
+einen Bestand vom 25.11., nur 15 Zonen), tools/kurzkette.py (neue_rueckschritte: 'geerbt' = im eingefrorenen Stand schon rot -> nicht rot).
+
+WARUM (gemessen 07.12., Klasse "Rueckschritt gegen den besten Stand bleibt still"):
+  (1) Kurzkette und Bestand-Tor vergleichen gegen den VORLAUF bzw. eingefrorenen Stand; was dort schon schlecht ist, heisst 'geerbt' und ist nicht rot
+      (tools/kurzkette.py neue_rueckschritte). Kurzkette kurz_20261207_162909 lief auf stand_20261207_103053 = main1207c, das Vordach-Ende (r04) und
+      den Phantom-Balken (r06) schon hatte -> kurz1207e erbte beides still.
+  (2) Bestand-Tor misst 15 Zonen mit F1 gegen den Bestand vom 25.11. (bestand.json) - Vordach rechts/Galerie-Umgebung liegen in keiner Zone.
+  (3) aenderung_foto_tor (fand r04/r06) lief nur im vollen Lauf, nur gegen den neuesten Stand (= Vorlauf), nur als HINWEIS, in keiner Kurzkette, und
+      seine Regionen wurden nie Befund/Merge-Sperre.
+LOESUNG: Referenzen = BESTENLISTE (modelle/<obj>/bestand/bestenliste.json: frueher abgenommene STLs, je Referenz 'ausgenommen' = Kaesten, in
+  denen ein spaeterer Stand mit Beleg als gleich gut/besser entschieden wurde -> Bestenliste JE REGION) + optional der Vorlauf. Das neue STL wird je
+  Kamera EINMAL mit dem Finder-Lineal gemessen; die Masken jeder Referenz kommen aus einem Zwischenspeicher (je STL-sha + Lineal-Code), so kostet
+  eine weitere Referenz fast nichts. Je Referenz Abstimmung wie aenderung_foto_tor (oertlich verrechnet, >= MIN_FOTOS, Zweidrittelmehrheit).
+  SCHLECHTER gegen IRGENDEINE Referenz (ausserhalb ihrer ausgenommen-Kaesten) und Laenge >= MELDE_M = ROT-Eintrag mit Kennung
+  'bestenliste@x..y..z..' (Modellrahmen m). Gedeckt nur durch einen Befund (tools/befunde_status.json) mit Kennung 'bestenliste@...' in der
+  Region (Kasten + BUENDEL_M), der laut befund_status.deckt_merge gilt (geduldet mit Nutzerzitat oder in_arbeit in der Frist).
+  Gestalt kommt nie aus diesem Tor (es urteilt nur ueber Aenderungen gegen Fotos; GESTALT NUR AUS FOTOKANTEN).
+Aufruf:
+  tools/py seg tools/bestenliste_tor.py pruefen modelle/<obj>/objekt.json --neu X.stl --aus DIR [--vorlauf V.stl] [--audit modelle/<obj>/audit] [--kameras 0]
+  python3 -I tools/bestenliste_tor.py liste <obj>
+  python3 -I tools/bestenliste_tor.py aufnehmen <obj> NAME X.stl --grund "<Beleg: Lauf, Bild neben Bestand>"
+  python3 -I tools/bestenliste_tor.py ausnehmen <obj> NAME --kasten x0,y0,z0,x1,y1,z1 --grund "<Beleg>" [--befund TOR..]
+rc pruefen: 0 = kein ungedeckter Rueckschritt, 5 = ROT (Zeilen 'BESTENLISTE RUECKSCHRITT ...'), 2 = kein Urteil (keine Referenz/Kameras/STL).
+Ausgabe: DIR/bestenliste_tor.json (+ Kopie <audit>/bestenliste_tor.json, Feld 'rot' fuer rot_inventar/merge_sperre), DIR/bilder/bNN.jpg (FOTO|REF|NEU).
+Test: tools/test_bestenliste_tor.py."""
+import os, sys, json, time, shutil, hashlib, argparse
+import numpy as np
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+
+CACHE = os.environ.get("RCPARK_BESTENLISTE_CACHE", "/media/oem/rcdaten/rc-park_bestenliste_cache")
+ABLAGE = os.environ.get("RCPARK_BESTENLISTE_ABLAGE", "/media/oem/rcdaten/rc-park_bestand")
+MELDE_M = 10.0      # B gemessen 07.12. (Beweislauf 1206d->1207c/kurz1207e, Bilder je Region): Regionen mit Netto-Kantenlaenge < 10 m ueber alle Fotos waren
+                    #   Vernetzungs-/Detailrauschen (1-5 Voxel, 3-8 Fotos), die Nutzerfunde r04 (133 m) und r06 (110 m) liegen weit darueber. Herleitung im Bericht.
+LINEAL = ("abweichungsfinder.py", "fotokanten_tor.py", "aenderung_foto_tor.py", "wolke_verdeckung.py")   # Code, der die Masken bestimmt -> Cache-Schluessel
+
+
+def _AT():
+    import aenderung_foto_tor as AT
+    return AT
+
+
+def _sha_datei(p, n=16):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
+    return h.hexdigest()[:n]
+
+
+def lineal_sha():
+    h = hashlib.sha256()
+    for n in LINEAL:
+        p = os.path.join(HIER, n)
+        if os.path.exists(p): h.update(open(p, "rb").read())
+    return h.hexdigest()[:10]
+
+
+def liste_pfad(obj_name, root=None):
+    return os.path.join(root or os.path.dirname(HIER), "modelle", obj_name, "bestand", "bestenliste.json")
+
+
+def liste_laden(pfad):
+    if not os.path.exists(pfad): return dict(referenzen=[])
+    return json.load(open(pfad))
+
+
+# ---------------------------------------------------------------- Zwischenspeicher der Finder-Masken je (STL, Lineal, Kamera)
+def _kam_schluessel(cam, rv):
+    k = cam["k"]; R = np.round(np.asarray(cam.get("R") if cam.get("R") is not None else k.get("R", []), float), 9).tolist()
+    s = json.dumps([cam["nr"], cam.get("foto"), R, k.get("t"), k.get("f_px"), k.get("cx"), k.get("cy"), k.get("k1"), k.get("bild"), list(map(float, rv))],
+                   sort_keys=True, default=str)
+    return hashlib.sha256(s.encode()).hexdigest()[:20]
+
+
+def masken_packen(m):
+    """Finder-Masken -> kompakt (Tiefe float16, Masken bitgepackt). Auch das NEUE Modell geht durch diese Rundung, damit Null = 0 bleibt."""
+    H, W = m["dep"].shape
+    return dict(dep=np.where(m["hit"], m["dep"], np.nan).astype(np.float16), bad=np.packbits(m["bad"]), me=np.packbits(m["me"]),
+                R=np.asarray(m["R"], float), t=np.asarray(m["t"], float), P0=np.array([m["P0"][k] for k in ("W", "H", "f", "cx", "cy")], float))
+
+
+def masken_entpacken(z):
+    W, H, f, cx, cy = [float(x) for x in z["P0"]]; W, H = int(W), int(H)
+    dep = z["dep"].astype(np.float32); hit = np.isfinite(dep)
+    return dict(hit=hit, dep=dep, bad=np.unpackbits(z["bad"])[:H * W].reshape(H, W).astype(bool), me=np.unpackbits(z["me"])[:H * W].reshape(H, W).astype(bool),
+                R=np.asarray(z["R"]), t=np.asarray(z["t"]), P0=dict(W=W, H=H, f=f, cx=cx, cy=cy))
+
+
+class Masken:
+    """Finder-Masken eines STL je Kamera, mit Zwischenspeicher. mesh wird erst geladen, wenn eine Kamera fehlt (Referenz meist voll im Cache)."""
+    def __init__(self, stl, obj, U, breite, cache=CACHE, objname="obj"):
+        self.stl, self.obj, self.U, self.breite = stl, obj, U, breite
+        zus = hashlib.sha256(json.dumps([U.get("seg_dir"), U.get("wolke"), str(U.get("hdirs"))], default=str).encode()).hexdigest()[:8]
+        self.dir = os.path.join(cache, objname, f"{_sha_datei(stl)}_{lineal_sha()}_{breite}_{zus}") if cache else None
+        self.ray = None; self.treffer = self.neu = 0
+
+    def _mesh(self):
+        if self.ray is None:
+            from trimesh.ray.ray_pyembree import RayMeshIntersector
+            m, _ = _AT().mesh_laden(self.stl, self.obj); m.apply_translation(self.U["rv"]); self.ray = (RayMeshIntersector(m), m)
+        return self.ray
+
+    def holen(self, cam):
+        """-> (masken dict, None) oder (None, Grund)."""
+        p = os.path.join(self.dir, _kam_schluessel(cam, self.U["rv"]) + ".npz") if self.dir else None
+        if p and os.path.exists(p):
+            try:
+                z = np.load(p, allow_pickle=False)
+                if "grund" in z.files: self.treffer += 1; return None, str(z["grund"])
+                self.treffer += 1; return masken_entpacken(z), None
+            except Exception: pass                                                           # kaputte Datei -> neu rechnen
+        ray, mesh = self._mesh(); U = self.U
+        m, g = _AT()._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite); self.neu += 1
+        if p:
+            os.makedirs(self.dir, exist_ok=True); tmp = p + ".tmp.npz"
+            if m is None: np.savez(tmp, grund=np.array(str(g)))
+            else: np.savez_compressed(tmp, **masken_packen(m))
+            os.replace(tmp, p)
+        if m is None: return None, g
+        return masken_entpacken(masken_packen(m)), None
+
+
+# ---------------------------------------------------------------- Urteil (rein, ohne Rendern - Test)
+def _im_kasten(p, kasten, rand=0.0):
+    return all(kasten[0][i] - rand <= p[i] <= kasten[1][i] + rand for i in range(3))
+
+
+def kennung(reg):
+    x, y, z = reg["mitte"]; return f"bestenliste@x{x:.1f}y{y:.1f}z{z:.1f}"
+
+
+def _kennung_ort(k):
+    import re
+    m = re.match(r"bestenliste@x(-?[\d.]+)y(-?[\d.]+)z(-?[\d.]+)", k or "")
+    return [float(m.group(i)) for i in (1, 2, 3)] if m else None
+
+
+def _ueberlappt(a, b, rand):
+    return all(a[0][i] - rand <= b[1][i] and b[0][i] - rand <= a[1][i] for i in range(3))
+
+
+def urteil(je_ref, befunde=None, melde_m=None, zeit=None):
+    """je_ref: [(referenz-dict mit name/ausgenommen, regionen aus aenderung_foto_tor.regionen)] -> dict(rot, gedeckt, unter_schwelle, ausgenommen, gruppen).
+    Eine Gruppe = SCHLECHTER-Regionen verschiedener Referenzen, deren Kaesten sich (bis BUENDEL_M) beruehren - EIN Eintrag je Ort."""
+    AT = _AT(); melde_m = MELDE_M if melde_m is None else melde_m; B = (befunde or {}).get("befunde", [])
+    import befund_status as BS
+    roh = []; ausg = []
+    for ref, R in je_ref:
+        for r in R:
+            if r["urteil"] != "schlechter": continue
+            ex = next((e for e in ref.get("ausgenommen") or [] if _im_kasten(r["mitte"], e["kasten"])), None)
+            if ex: ausg.append(dict(referenz=ref["name"], mitte=r["mitte"], laenge_m=r["laenge_m"], grund=ex.get("grund"), befund=ex.get("befund"))); continue
+            roh.append(dict(r, referenz=ref["name"]))
+    roh.sort(key=lambda r: -r["laenge_m"]); gruppen = []
+    for r in roh:
+        # gleicher Ort = Mitte liegt im Kasten der Kopfregion einer Gruppe (+ BUENDEL_M) und umgekehrt, aus einer ANDEREN Referenz. Beweislauf 07.12.: blosse
+        # Kasten-Beruehrung verschmolz Galerie-Vordach links (r02) mit dem Phantom-Balken (r06) und wuchs ueber Ketten - zwei Befunde, eine Kennung.
+        g = next((g for g in gruppen if r["referenz"] not in {x["referenz"] for x in g["regionen"]}
+                  and _im_kasten(r["mitte"], g["regionen"][0]["kasten"], AT.BUENDEL_M) and _im_kasten(g["regionen"][0]["mitte"], r["kasten"], AT.BUENDEL_M)), None)
+        if g is None: gruppen.append(dict(kasten=[list(r["kasten"][0]), list(r["kasten"][1])], regionen=[r])); continue
+        g["regionen"].append(r)
+    rot, gedeckt, unter = [], [], []
+    for g in gruppen:
+        h = g["regionen"][0]                                                                  # laengste Region der Gruppe traegt Ort und Kennung
+        e = dict(kennung=kennung(h), mitte=h["mitte"], kasten=g["kasten"], laenge_m=h["laenge_m"], n_schlechter=h["n_schlechter"], n_besser=h["n_besser"], _kopf=h,
+                 referenzen=sorted({r["referenz"] for r in g["regionen"]}), fotos_schlechter=h["fotos_schlechter"][:12], bild=h.get("bild"))
+        e["text"] = (f"{e['kennung']}: SCHLECHTER als Bestenliste ({', '.join(e['referenzen'])}) z {h['mitte'][2]} m, {h['n_schlechter']} Fotos schlechter / "
+                     f"{h['n_besser']} besser, {h['laenge_m']} m Kante, Kasten {g['kasten']}")
+        if h["laenge_m"] < melde_m: unter.append(e); continue
+        bf = next((b for b in B for k in (b.get("kennungen") or []) if (o := _kennung_ort(k)) and _im_kasten(o, g["kasten"], AT.BUENDEL_M)
+                   and BS.deckt_merge(b, zeit, (befunde or {}).get("frist_h", BS.FRIST_H))), None)
+        if bf: e["befund"] = bf["id"]; gedeckt.append(e)
+        else: rot.append(e)
+    return dict(rot=rot, gedeckt=gedeckt, unter_schwelle=unter, ausgenommen=ausg, n_gruppen=len(gruppen))
+
+
+# ---------------------------------------------------------------- Pruefen
+def referenzen_fuer(objp, liste=None, vorlauf=None):
+    """Bestenliste + optional Vorlauf (doppelte STL per sha nur einmal)."""
+    obj_name = os.path.basename(os.path.dirname(objp))
+    L = liste_laden(liste or os.path.join(os.path.dirname(objp), "bestand", "bestenliste.json"))
+    refs = [dict(r) for r in L.get("referenzen") or [] if os.path.isfile(r.get("stl", ""))]
+    fehlt = [r.get("name") for r in L.get("referenzen") or [] if not os.path.isfile(r.get("stl", ""))]
+    if vorlauf and os.path.isfile(vorlauf):
+        sv = _sha_datei(vorlauf)
+        if not any(_sha_datei(r["stl"]) == sv for r in refs): refs.append(dict(name="vorlauf", stl=os.path.abspath(vorlauf), grund="Vorlauf/eingefrorener Stand"))
+    return refs, fehlt, obj_name
+
+
+def pruefen(a):
+    t0 = time.time(); AT = _AT(); AF = AT.AF
+    AF.KANTENTIEFE = False
+    objp = os.path.abspath(a.objekt); obj = json.load(open(objp))
+    if not os.path.isfile(a.neu): print(f"KEIN URTEIL: {a.neu} fehlt"); return 2
+    refs, fehlt, obj_name = referenzen_fuer(objp, a.liste, a.vorlauf)
+    for n in fehlt: print(f"BESTENLISTE WARNUNG: Referenz {n} - STL fehlt (Platte?) - zaehlt nicht", flush=True)
+    if not refs: print("KEIN URTEIL: keine Referenz (Bestenliste leer und kein --vorlauf)"); return 2
+    mN, _ = AT.mesh_laden(a.neu, obj)
+    U = AT.umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke)
+    if U is None: print("KEIN URTEIL: keine Kameras"); return 2
+    del mN
+    cache = None if a.ohne_cache else CACHE
+    N = Masken(a.neu, obj, U, a.breite, cache=cache, objname=obj_name); RM = [Masken(r["stl"], obj, U, a.breite, cache=cache, objname=obj_name) for r in refs]
+    print(f"bestenliste_tor: neu {a.neu}, {len(refs)} Referenz(en) {[r['name'] for r in refs]}, {len(U['kams'])}/{U['n_alle']} Kameras", flush=True)
+    fotos = [[] for _ in refs]; gruende = {}; rv = U["rv"]; kam_nr = {}
+    for cam in U["kams"]:
+        if np.linalg.norm(np.asarray(cam["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) > 1e-6: gruende[cam["nr"]] = "anderer Rahmen"; continue
+        n, g = N.holen(cam)
+        if n is None: gruende[cam["nr"]] = f"neu: {g}"; continue
+        kam_nr[cam["nr"]] = cam
+        for i, M in enumerate(RM):
+            m, g = M.holen(cam)
+            if m is None: continue
+            r, _ = AT.masken_vergleich(cam["nr"], m, n, rv, mit_bild=False); fotos[i].append(r)
+    je_ref = [(ref, AT.regionen(F)) for ref, F in zip(refs, fotos)]
+    BF = json.load(open(a.befunde)) if a.befunde and os.path.exists(a.befunde) else {"befunde": []}
+    E = urteil(je_ref, BF, a.melde_m)
+    t_mess = time.time() - t0
+    os.makedirs(os.path.join(a.aus, "bilder"), exist_ok=True)
+    for i, e in enumerate((E["rot"] + E["gedeckt"])[:a.bilder]):                       # Bild je Eintrag: gegen die Referenz mit der laengsten Region dort
+        reg = e["_kopf"]; ri = next(j for j, r in enumerate(refs) if r["name"] == reg["referenz"])
+        masken = {}
+        for nr in reg["fotos_schlechter"]:
+            if nr not in kam_nr or len(masken) >= 6: continue
+            n, _ = N.holen(kam_nr[nr]); m, _ = RM[ri].holen(kam_nr[nr])
+            im, _ = AF.foto_arbeit(kam_nr[nr], a.breite)
+            if n is None or m is None or im is None: continue
+            import cv2; n["im"] = cv2.imencode(".jpg", im)[1]
+            _, mk = AT.masken_vergleich(nr, m, n, rv)
+            if mk: masken[nr] = mk
+        e["bild"] = os.path.join(a.aus, "bilder", f"b{i + 1:02d}.jpg"); AT.bild(reg, masken, e["bild"])
+    for e in E["rot"]: e["text"] += f" -> {e.get('bild')}"
+    for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
+    erg = dict(werkzeug="tools/bestenliste_tor.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), neu=os.path.abspath(a.neu),
+               referenzen=[dict(name=r["name"], stl=r["stl"], ausgenommen=len(r.get("ausgenommen") or [])) for r in refs], referenzen_fehlen=fehlt,
+               kameras=len(U["kams"]), fotos_neu=len(kam_nr), nicht=gruende, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
+               rot=E["rot"], gedeckt=E["gedeckt"], unter_schwelle=E["unter_schwelle"], ausgenommen=E["ausgenommen"],
+               regionen_je_referenz={r["name"]: [x for x in R if x["urteil"] == "schlechter"][:40] for r, R in je_ref},
+               cache=dict(neu_treffer=N.treffer, neu_gerechnet=N.neu, ref_treffer=sum(M.treffer for M in RM), ref_gerechnet=sum(M.neu for M in RM)),
+               laufzeit_s=round(time.time() - t0, 1), laufzeit_messung_s=round(t_mess, 1))
+    for f in ("fotos_schlechter",):
+        for x in erg["regionen_je_referenz"].values():
+            for r in x: r[f] = r[f][:12]; r.pop("fotos_besser", None)
+    json.dump(erg, open(os.path.join(a.aus, "bestenliste_tor.json"), "w"), indent=1, ensure_ascii=False)
+    if a.audit:
+        os.makedirs(a.audit, exist_ok=True); shutil.copy(os.path.join(a.aus, "bestenliste_tor.json"), os.path.join(a.audit, "bestenliste_tor.json"))
+    for e in E["rot"]: print(f"BESTENLISTE RUECKSCHRITT {e['text']}", flush=True)
+    for e in E["gedeckt"]: print(f"BESTENLISTE GEDECKT ({e['befund']}) {e['text']}", flush=True)
+    print(f"ERGEBNIS bestenliste_tor: {len(E['rot'])} ROT, {len(E['gedeckt'])} gedeckt, {len(E['unter_schwelle'])} unter Meldeschwelle {erg['melde_m']} m, "
+          f"{len(E['ausgenommen'])} ausgenommen; Referenzen {[r['name'] for r in refs]}; Cache neu {N.treffer}/{N.treffer + N.neu}, Referenzen "
+          f"{erg['cache']['ref_treffer']}/{erg['cache']['ref_treffer'] + erg['cache']['ref_gerechnet']}; {erg['laufzeit_s']:.0f} s -> {os.path.join(a.aus, 'bestenliste_tor.json')}", flush=True)
+    return 5 if E["rot"] else 0
+
+
+# ---------------------------------------------------------------- Pflege der Liste
+def aufnehmen(obj_name, name, stl, grund, root=None, ablage=ABLAGE):
+    if len((grund or "").strip()) < 10: print("aufnehmen nur mit --grund (Beleg: Lauf, Bild neben Bestand angesehen)"); return 2
+    p = liste_pfad(obj_name, root); L = liste_laden(p); sha = _sha_datei(stl)
+    if any(r.get("sha") == sha for r in L["referenzen"]): print(f"{stl} (sha {sha}) steht schon in der Bestenliste"); return 0
+    ziel = os.path.join(ablage, obj_name, "bestenliste", f"{name}_{sha}.stl"); os.makedirs(os.path.dirname(ziel), exist_ok=True)
+    if not os.path.exists(ziel): shutil.copy2(stl, ziel)
+    L["referenzen"].append(dict(name=name, stl=ziel, sha=sha, quelle=os.path.abspath(stl), seit=time.strftime("%Y-%m-%d %H:%M"), grund=grund.strip(), ausgenommen=[]))
+    os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(L, open(p, "w"), indent=1, ensure_ascii=False)
+    print(f"Bestenliste {obj_name}: {name} aufgenommen ({ziel})"); return 0
+
+
+def ausnehmen(obj_name, name, kasten, grund, befund=None, root=None):
+    if len((grund or "").strip()) < 10: print("ausnehmen nur mit --grund (Beleg: Bild/Messung, dass der neuere Stand dort gleich gut oder besser ist)"); return 2
+    p = liste_pfad(obj_name, root); L = liste_laden(p); r = next((x for x in L["referenzen"] if x["name"] == name), None)
+    if r is None: print(f"Referenz {name} nicht in {p}"); return 2
+    k = [float(x) for x in kasten.split(",")]
+    if len(k) != 6: print("--kasten x0,y0,z0,x1,y1,z1"); return 2
+    r.setdefault("ausgenommen", []).append(dict(kasten=[k[:3], k[3:]], grund=grund.strip(), befund=befund, seit=time.strftime("%Y-%m-%d %H:%M")))
+    json.dump(L, open(p, "w"), indent=1, ensure_ascii=False); print(f"{name}: Kasten {k} ausgenommen"); return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0]); sp = ap.add_subparsers(dest="befehl", required=True)
+    p = sp.add_parser("pruefen"); p.add_argument("objekt"); p.add_argument("--neu", required=True); p.add_argument("--aus", required=True)
+    p.add_argument("--vorlauf"); p.add_argument("--liste"); p.add_argument("--audit"); p.add_argument("--kameras", type=int, default=0)
+    p.add_argument("--breite", type=int, default=None); p.add_argument("--seg_dir"); p.add_argument("--himmel_dir"); p.add_argument("--root"); p.add_argument("--wolke")
+    p.add_argument("--bilder", type=int, default=12); p.add_argument("--melde_m", type=float); p.add_argument("--ohne_cache", action="store_true")
+    p.add_argument("--befunde", default=os.path.join(HIER, "befunde_status.json"))
+    q = sp.add_parser("liste"); q.add_argument("objekt")
+    q = sp.add_parser("aufnehmen"); q.add_argument("objekt"); q.add_argument("name"); q.add_argument("stl"); q.add_argument("--grund", required=True)
+    q = sp.add_parser("ausnehmen"); q.add_argument("objekt"); q.add_argument("name"); q.add_argument("--kasten", required=True); q.add_argument("--grund", required=True); q.add_argument("--befund")
+    a = ap.parse_args(argv)
+    if a.befehl == "pruefen":
+        if a.breite is None: a.breite = _AT().AF.BREITE
+        return pruefen(a)
+    if a.befehl == "liste":
+        L = liste_laden(liste_pfad(a.objekt))
+        for r in L["referenzen"]: print(f"{r['name']:12} {r.get('seit', '?')} {'OK ' if os.path.isfile(r['stl']) else 'FEHLT'} ausgenommen {len(r.get('ausgenommen') or [])}  {r['grund'][:80]}")
+        return 0
+    if a.befehl == "aufnehmen": return aufnehmen(a.objekt, a.name, a.stl, a.grund)
+    return ausnehmen(a.objekt, a.name, a.kasten, a.grund, a.befund)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
