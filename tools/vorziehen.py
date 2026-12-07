@@ -242,9 +242,13 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
     if os.path.exists(P.Bt["_pfad"]): os.remove(P.Bt["_pfad"])
     FB._LAUFEND.pop(P.name, None); FB.ordner_weg(P.sd)
     dauer = round((P.ende_t or time.time()) - P.t0)
-    notiz(B, f"parallel_vorziehen_{P.stufe}", True, rc=rc, dauer_s=dauer, gewartet_an_der_stelle_s=gew, gespart_s=max(0, dauer - gew), uebernommen=n,
+    # 07.12.2026 (Kurzkette kurz_20261207_211625: traufe_foto '99 s gespart', aber vorbau_fototor wartete 99 s auf sie): Wartezeiten ANDERER Stufen auf diesen
+    # Nebenprozess (fliessband.vor_stufe/vor_gruppe, Eintraege '... N s' in P.gewartet) abziehen - sonst meldet das Log Gewinn, wo keiner war.
+    w_ = sum(int(x.rsplit(" ", 2)[-2]) for x in P.gewartet if str(x).endswith(" s") and str(x).rsplit(" ", 2)[-2].isdigit())
+    netto = max(0, dauer - gew - w_)
+    notiz(B, f"parallel_vorziehen_{P.stufe}", True, rc=rc, dauer_s=dauer, gewartet_an_der_stelle_s=gew, andere_warteten_s=w_, gespart_s=netto, uebernommen=n,
           gewartet=P.gewartet[:8], lesemenge=getattr(P, "lesemenge", None))
-    print(f"    VORZIEHEN {P.stufe}: uebernommen ({n} Pfade, {dauer} s gerechnet, hier {gew} s gewartet -> {max(0, dauer - gew)} s gespart)", flush=True)
+    print(f"    VORZIEHEN {P.stufe}: uebernommen ({n} Pfade, {dauer} s gerechnet, hier {gew} s gewartet, andere Stufen warteten {w_} s -> netto {netto} s gespart)", flush=True)
     return rc, out
 
 

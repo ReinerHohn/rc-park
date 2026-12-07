@@ -113,6 +113,9 @@ def main():
         pruef(zeile.startswith("VORZIEHEN: an"), f"gesamtkette laedt den Plan im Teilbau: {zeile}")
         nz = [e for e in B2["schritte"] if e["stufe"] in ("parallel_vorziehen_s3", "parallel_fliessband_vz:s3#0")]
         pruef(any(e.get("uebernommen") for e in nz), f"s3 neben s2 gerechnet und uebernommen (nicht seriell): {nz}")
+        u3 = [e for e in nz if e.get("uebernommen")]
+        pruef(bool(u3) and u3[0].get("andere_warteten_s") == 0 and u3[0].get("gespart_s") is not None,
+              f"Notiz nennt Netto-Ersparnis (Wartezeiten anderer Stufen abgezogen): {u3[:1]}")
         pruef(t2 < t1 - 0.5, f"Dummy-Kurzkette kuerzer: linear {t1:.1f} s, mit Plan {t2:.1f} s")
         V = LB.ordner_vergleich(os.path.join(a1, "repo"), os.path.join(a2, "repo"), inhalt=True)
         pruef(not (V["nur_a"] or V["nur_b"] or V["anders"]) and V["gleich"] >= 4, f"Ausgabeordner BITGLEICH linear vs Plan: {V}")
