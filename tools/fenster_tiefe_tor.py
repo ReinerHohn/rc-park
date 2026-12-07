@@ -19,14 +19,30 @@ import sys, os, json, argparse, shutil, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
-def anteile(npz, w_wand, b):
+HINTEN_M, VORN_M, RING_M, BEZUG_MIN_ZELLEN = 0.1, 0.3, 0.5, 10     # Nische = > 0,1 m hinter der Wand, 'davor' = > 0,3 m vor der Wand, Ring 0,5 m (seit 21.11.2026)
+
+
+def wand_bezug(w_ring, w_wand, hinten=HINTEN_M, vorn=VORN_M, n_min=BEZUG_MIN_ZELLEN):
+    """07.12.2026 (TOR119, Sued f01 main1207b): Bezugsebene einer Kastenmessung = Wand AM ORT, nicht die haeufigste Tiefe der ganzen Fassade (w_wand,
+    vorbauten_fNN.json wand_versatz_m). Die Fassade ist nicht eben (Anzug, Versatz je Hoehe): Sued f01 -0,30 gesamt, Ring um das Fenster -0,20 - der Fensterkern
+    -0,25..-0,35 lag gegen -0,30 'nicht hinten' (0 %), gegen die Wand am Ort 32 % > 0,1 m dahinter. Bezug = Median der sicheren Ringzellen im Wandband der Fassade
+    (w_wand - hinten .. w_wand + vorn: weder Nische noch Vorbau nach derselben Regel); weniger als n_min solche Zellen -> w_wand. -> (bezug, quelle)."""
+    w_ring = np.asarray(w_ring, float); band = w_ring[(w_ring >= w_wand - hinten) & (w_ring <= w_wand + vorn)]
+    if band.size < n_min: return float(w_wand), "fassade"
+    return float(np.median(band)), "ring"
+
+
+def anteile(npz, w_wand, b, mit_bezug=False):
     w, g, c, u0, z1 = npz["w"], npz["gut"], float(npz["zelle"]), float(npz["u0"]), float(npz["z1"]); H, W = w.shape
     ix = lambda u: int(np.clip((u - u0) / c, 0, W)); iz = lambda z: int(np.clip((z1 - z) / c, 0, H))
-    A = w[iz(b[3]):iz(b[2]), ix(b[0]):ix(b[1])] - w_wand; G = g[iz(b[3]):iz(b[2]), ix(b[0]):ix(b[1])]
-    if G.size == 0: return 0.0, 0.0, 0.0, 0.0
-    r = 0.5; GR = g[iz(b[3] + r):iz(b[2] - r), ix(b[0] - r):ix(b[1] + r)].copy(); GR[iz(b[3]) - iz(b[3] + r):iz(b[2]) - iz(b[3] + r), ix(b[0]) - ix(b[0] - r):ix(b[1]) - ix(b[0] - r)] = False
+    G = g[iz(b[3]):iz(b[2]), ix(b[0]):ix(b[1])]
+    if G.size == 0: return (0.0, 0.0, 0.0, 0.0) + ((float(w_wand),) if mit_bezug else ())
+    r = RING_M; S_ = (slice(iz(b[3] + r), iz(b[2] - r)), slice(ix(b[0] - r), ix(b[1] + r))); GR = g[S_].copy(); GR[iz(b[3]) - iz(b[3] + r):iz(b[2]) - iz(b[3] + r), ix(b[0]) - ix(b[0] - r):ix(b[1]) - ix(b[0] - r)] = False
     ring = float(GR.sum() / max(1, GR.size - G.size))      # Anteil sicherer Zellen im 0,5-m-Ring: misst der Sweep hier ueberhaupt? (Schwabentor f03: 33-58 % -> kein Urteil)
-    return float(G.mean()), float((G & (A < -0.1)).mean()), float((G & (A > 0.3)).mean()), ring
+    bez, _ = wand_bezug(w[S_][GR], w_wand)
+    A = w[iz(b[3]):iz(b[2]), ix(b[0]):ix(b[1])] - bez
+    erg = (float(G.mean()), float((G & (A < -HINTEN_M)).mean()), float((G & (A > VORN_M)).mean()), ring)
+    return erg + ((bez,) if mit_bezug else ())
 
 
 def sweep_fenster_m(npz):
@@ -90,7 +106,7 @@ def main():
         if not os.path.exists(nz): bericht[fid] = "keine Tiefenkarte - unveraendert"; continue
         npz = np.load(nz); ww = json.load(open(vj)).get("wand_versatz_m", 0.0) if os.path.exists(vj) else 0.0; neu = []; br = []
         for q in F["fenster"]:
-            gu, hi, vo, ri = anteile(npz, ww, (q["u0"], q["u1"], q["z0"], q["z1"]))
+            gu, hi, vo, ri, bez = anteile(npz, ww, (q["u0"], q["u1"], q["z0"], q["z1"]), mit_bezug=True)
             urteilbar = gu >= a.min_gut and ri >= a.ring_min
             davor = urteilbar and hi < a.hinten_min and vo >= a.vorn_max
             keine_nische = urteilbar and hi < 0.05 and not davor      # 21.11.: hi < 5 % = gar keine Nische (Konsolenfeld im Zweitlauf: hinten 0 %, vorn nur 14 %)
@@ -102,8 +118,10 @@ def main():
             weg = davor or keine_nische
             vb_ = [g_ for g_ in VB.get(fid, []) if min(q["u1"], g_["u1"]) > max(q["u0"], g_["u0"]) and min(q["z1"], g_["z1"]) > max(q["z0"], g_["z0"])]
             if vb_ and not weg and hi < a.hinten_neu: weg = True      # Kasten liegt hinter/unter einem gebauten Vorbau (Galerie, Streben) und zeigt keine deutliche Nische
-            br.append(dict(kasten=[q["u0"], q["u1"], q["z0"], q["z1"]], sicher=round(gu, 2), ring=round(ri, 2), hinten=round(hi, 2), vorn=round(vo, 2),
-                           urteil="VERWORFEN: etwas steht davor, keine Nische" if weg else (f"bleibt (kein Urteil: {klein})" if klein else ("bleibt" if ri >= a.ring_min else "bleibt (Sweep ringsum unsicher - kein Urteil)"))))
+            # 07.12.2026: Grund einzeln (vorher fuer alle drei Wege 'etwas steht davor, keine Nische' - TOR119 'keine Nische' las sich als 'davor')
+            grund_ = "etwas steht davor" if davor else ("keine Nische" if keine_nische else "hinter/unter einem Vorbau ohne deutliche Nische")
+            br.append(dict(kasten=[q["u0"], q["u1"], q["z0"], q["z1"]], sicher=round(gu, 2), ring=round(ri, 2), hinten=round(hi, 2), vorn=round(vo, 2), wand_bezug=round(bez, 3), wand_fassade=round(float(ww), 3),
+                           urteil=f"VERWORFEN: {grund_}" if weg else (f"bleibt (kein Urteil: {klein})" if klein else ("bleibt" if ri >= a.ring_min else "bleibt (Sweep ringsum unsicher - kein Urteil)"))))
             if not weg: neu.append(q)
         for e in (E.get(fid) or {}).get("elemente", []):
             if e.get("klasse") != "fenster" or e.get("stimmen", 0) < 2: continue

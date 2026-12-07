@@ -950,14 +950,17 @@ def bogen_gewaende_spaet(koerper, datei, einbinden=0.15, abtrag=0.3, ring=0.15):
             # 06.12.2026 (Befund TOR100, Nordbogen f00 Scheitel unter der Fotokante): Band und Rahmen werden vom LICHTEN Umriss aus gebaut und fuellten die Fase
             # (gewaende_fase in oeffnungen_aus_json: Aussenkante in der Wandebene offen, Fotos Scheitel ~7,0 statt lichter 6,69) wieder auf. Dieselbe Huelle ab
             # derselben gesetzten Wand noch einmal schneiden; Band/Steine ausserhalb der Aussenkante bleiben. Test tools/test_fase_nach_gewaende.py.
-            # Nur, wenn die Innenkante BELEGT tiefer liegt als das Band selbst (jede gemessene Parallaxentiefe > einbinden): sonst liegt die lichte Kante in der
+            # Nur, wenn die Innenkante BELEGT tiefer liegt als das Band selbst (mindestens eine gemessene Parallaxentiefe > einbinden, s. u.): sonst liegt die lichte Kante in der
             # Wandebene, Innen-/Aussenkante sind die Kanten des Werkstein-Bands (Sued f01: Tiefen 0,07 / -0,14 = Rauschen, Band mit 21 gemessenen Fugen) und das Band
             # ist die Foto-Gestalt (Kurzkette 06.12.: Nachschnitt dort F1 0,569 -> 0,377, Nord f00 Tiefe 1,28: 0,348 -> 0,733).
+            # 07.12.2026 (TOR120, main1207b Nord f00: Parallaxe 0,37 / 0,066 statt 1,318 / 0,493 in main1206d -> F1 0,656 -> 0,163): EINE Laibung mit belegt tiefer
+            # Innenkante reicht (wie oeffnungen_aus_kanten.ruecksprung_belegt) - die Parallaxentiefe faellt bei schmaler Blickspanne nur nach der FLACHEN Seite aus
+            # (Hough-Gleichstand -> flachere Tiefe); vorher min() beider Seiten: eine verrauschte Seite sperrte den Nachschnitt. Sued f01 (0,07 / -0,14) bleibt ohne.
             Gw_ = x.get("gewaende") or {}; tt_ = [float(Gw_[k_]) for k_ in ("tiefe_innenkante_links", "tiefe_innenkante_rechts") if Gw_.get(k_) is not None]
-            if tt_ and min(tt_) > einbinden:
+            if tt_ and max(tt_) > einbinden:
                 o_f, _ = wand_gesetzt(os.path.join(os.path.dirname(os.path.abspath(datei)), "schleife_korrekturen.json"), F, z=(x.get("unten", 0.0), x["scheitel"]))
                 H_f, _ = fase_huelle(Wand(o_f, o_f + np.array(F["d"], float), aussen=o_f + np.array(F["n"], float)), x)
-                if H_f is not None: koerper = koerper - H_f; e_["fase_offen"] = f"Fase nach Band/Steinen nachgeschnitten (Innenkante {min(tt_):.2f} m tief)"
+                if H_f is not None: koerper = koerper - H_f; e_["fase_offen"] = f"Fase nach Band/Steinen nachgeschnitten (Innenkante {max(tt_):.2f} m tief, Seiten {tt_})"
             elif x.get("aussenmass"): e_["fase_offen"] = f"kein Nachschnitt: Innenkante nicht tiefer als das Band ({tt_ or 'keine Parallaxe'} <= {einbinden:.2f} m) - Band = Gewaende in der Wandebene"
     if neu or aus:
         # 04.12.2026 (BAUWEISE #151): Feld nur, wenn JEDES gebaute Band seine Bandbreite aus der Einzelfoto-Mehrheit hat (sonst ehrlich ungemessen); kleinste Fotozahl gilt
