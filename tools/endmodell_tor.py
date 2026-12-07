@@ -149,6 +149,27 @@ def rund_achsen(T, z0, z1, r, zelle=RUND_ZELLE, bogen_min=RUND_BOGEN_MIN):
     return acc
 
 
+RX_XY = re.compile(r"\bx\s*(-?\d+(?:[.,]\d+)?)\s*y\s*(-?\d+(?:[.,]\d+)?)")   # 'bei x 1.48 y 22.81' im Elementtext (wie abdeckung_bauteile.RX_XY)
+LAGE_SCHEIBE = "grundriss_scheibe"   # Zone ohne Lage im Grundriss (ganzer Modellgrundriss im z-Band) - Verwender reihen sie hinter verortete Zonen
+
+
+def koerper_bezug(e, kreise):
+    """06.12.2026 (AF-KEGELDACH, Lauf main1206d Fleck #3: Kegeldach-Element bekam eine Grundriss-Scheibe, der Finder beschriftete einen Fleck 9 m daneben
+    an der Suedwand damit): beschreibt ein elemente.json-Eintrag einen gezonten Koerper? kreise = {id: geo-oder-None} der angenommenen koerper_auto-Haufen.
+    Reihenfolge: Koerper-Id im Elementtext -> gestalt_quelle.haufen -> 'x X y Y' im Text liegt im Kreis (r) eines Rundkoerpers. -> Koerper-Id oder None."""
+    t = str(e.get("element") or "")
+    ids = set(re.findall(r"\b([a-z]+\d+)\b", t)) & set(kreise)
+    if ids: return sorted(ids)[0]
+    gq = e.get("gestalt_quelle") if isinstance(e.get("gestalt_quelle"), dict) else {}
+    if str(gq.get("haufen") or "") in kreise: return str(gq["haufen"])
+    m = RX_XY.search(t)
+    if m:
+        x, y = _f(m.group(1)), _f(m.group(2))
+        for kid, g in kreise.items():
+            if g and g.get("art") == "rund" and np.hypot(x - g["achse"][0], y - g["achse"][1]) <= g["r"]: return kid
+    return None
+
+
 U_FALLBACK = "fassade_ganz"       # Zone = ganzes Wandband (11,8 m am Schwabentor f03), nicht der Teil, den das Element meint - sichtbar im Bericht (u_quelle)
 
 
@@ -172,7 +193,7 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
     05.12.2026 luecken (Liste oder None): jeder nicht verworfene elemente.json-Eintrag, der KEINE eigene Zone bekommt und keinen gezonten Koerper beschreibt,
     wird als dict(index, element, eintrag, grund) angehaengt (kein Hoehenbereich, zu niedrig/zu hoch, Zonenname schon vergeben) - Verwender
     (abweichungsfinder.abdeckung) fuehren ihn als UNGEPRUEFT ROT statt still zu verlieren (Lauf abw_neu: Uhr ohne z-Schluessel fehlte)."""
-    out = {}; koerper_ids = set()
+    out = {}; koerper_ids = {}
     FA = {}
     fj = os.path.join(daten or "", "fassade", "fassaden.json")
     if daten and os.path.exists(fj):
@@ -200,7 +221,7 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
                 geo = dict(art="fassade", **{q: (list(map(float, ma[q])) if isinstance(ma[q], list) else float(ma[q])) for q in ("o", "d", "n", "u0", "u1", "w0", "w1", "z0", "z1")})
             else: geo = achsenkasten(k)
             c = [(k[0] + k[3]) / 2, (k[1] + k[4]) / 2]
-            dazu(f"{fo}_x{c[0]:.0f}y{c[1]:.0f}z{k[2]:.0f}", geo, None, f"koerper_auto {h.get('id')}"); koerper_ids.add(str(h.get("id")))
+            dazu(f"{fo}_x{c[0]:.0f}y{c[1]:.0f}z{k[2]:.0f}", geo, None, f"koerper_auto {h.get('id')}"); koerper_ids[str(h.get("id"))] = geo if geo.get("art") == "rund" else None
             # 29.11.2026 (Nutzer: Tuermchen-Kegel 1129a unentdeckt): die Koerperzone oben ist der WOLKENKASTEN (z bis 10,94), das gebaute Dach/die Haube des Koerpers
             # (Block 'dach': Traufe..Spitze/Aufsatz, z 12,0..14,1) lag in KEINER Zone und das Kegeldach-Element wurde als 'beschreibt rund0' uebersprungen.
             # Eigene Zone aus der GEBAUTEN Geometrie (abdeckung_bauteile.koerper_teile), Messung getrennt vom Schaft (kleines Teil ertrinkt sonst in der Schaftzone).
@@ -210,7 +231,7 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
     if os.path.exists(ep):
         for i, e in enumerate(json.load(open(ep)) or []):
             if not isinstance(e, dict) or e.get("verworfen") is True: continue
-            if set(re.findall(r"\b([a-z]+\d+)\b", str(e.get("element") or ""))) & koerper_ids: continue      # beschreibt gezonten Koerper
+            if koerper_bezug(e, koerper_ids): continue      # beschreibt gezonten Koerper (Id im Text, gestalt_quelle.haufen oder 'x y' im Kreis)
             zb = element_bereich(e, ztop)
             if not zb: luecke(i, e, "kein Hoehenbereich (weder Schluesselpaar " + "/".join(a + "-" + b for a, b in Z_PAARE) + " noch 'z a-b m' im Text)"); continue
             m = RX_FASSADE.search(str(e.get("element") or "")); F = FA.get(m.group(1)) if m else None
@@ -227,7 +248,9 @@ def zonen_ableiten(od, daten, bbox, ztop, min_hoehe=0.1, max_anteil=0.5, stl_dre
                 A_ = rund_achsen(stl_dreiecke, zb[0], zb[1], float(r_)) if stl_dreiecke is not None and r_ else []
                 gr_ = [dazu(f"{art}_x{_dm(x_)}y{_dm(y_)}_z{_dm(zb[0])}-{_dm(zb[1])}", dict(art="rund", achse=[float(x_), float(y_)], r=float(r_), z0=zb[0], z1=zb[1]),
                             None, f"elemente.json#{i} Achse aus dem gebauten STL (Bogen {b_:.2f})") for x_, y_, b_ in A_]
-                if not A_: gr_ = [dazu(f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}", scheibe(bbox, zb[0], zb[1]), None, f"elemente.json#{i}")]
+                if not A_:
+                    gr_ = [dazu(f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}", scheibe(bbox, zb[0], zb[1]), None, f"elemente.json#{i}")]
+                    if gr_[0] is None: out[re.sub(r"[^a-z0-9_-]+", "_", f"{art}_z{_dm(zb[0])}-{_dm(zb[1])}".lower())]["lage"] = LAGE_SCHEIBE
                 if all(gr_): luecke(i, e, "; ".join(dict.fromkeys(gr_)))
     for t_ in fenster_teile(od): dazu(t_["name"], t_["geo"], t_["fassade"], t_["herkunft"], t_["kasten"])   # 30.11.2026: je gebautem Fenster eine Zone
     return out
