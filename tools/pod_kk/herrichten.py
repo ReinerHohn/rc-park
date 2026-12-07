@@ -9,7 +9,7 @@ mtime setzen, in <attrappen> notieren (jeder Lesezugriff darauf ist ROT, tools/p
 Aufruf: herrichten.py --manifest M --kopf K --pakete DIR --bericht B --attrappen A [--ohne_auspacken]
 rc 0 ok; 4 Paket nicht auspackbar; 5 echte Dateien fehlen/falsche Groesse (Liste im Bericht) - nie still weiter.
 """
-import os, sys, json, glob, time, shutil, argparse, subprocess
+import os, sys, errno, json, glob, time, shutil, argparse, subprocess
 
 
 def duenn_moeglich(ordner):
@@ -54,7 +54,12 @@ def main(argv=None):
     ok_d, belegt = duenn_moeglich(a.pakete); B["duenn"] = ok_d; B["duenn_belegt_b"] = belegt
     if not a.ohne_auspacken:
         for d in K.get("sys_ersetzen") or []:
-            if os.path.isdir(d) and not os.path.exists(d + ".image"): os.rename(d, d + ".image"); os.makedirs(d)
+            if os.path.isdir(d) and not os.path.exists(d + ".image"):
+                try: os.rename(d, d + ".image")
+                except OSError as e:   # 08.12. CPU-Probe: Image-Ordner im unteren overlay-Layer -> EXDEV; dann kopieren + loeschen
+                    if e.errno != errno.EXDEV: raise
+                    shutil.copytree(d, d + ".image", symlinks=True); shutil.rmtree(d)
+                os.makedirs(d)
         n1, f1 = auspacken(a.pakete, "vol_*.tar", True)
         n2, f2 = auspacken(a.pakete, "lokal_*.tar", False)
         B["pakete_vol"], B["pakete_lokal"] = n1, n2
