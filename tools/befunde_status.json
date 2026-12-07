@@ -1355,9 +1355,11 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206d (1f56fdeb0) gegen Bestand: BAUTEIL fenster f03 West u +1.03 z 29.92 (0.21 x 2.26 m Schlitz) fehlt; im Seitenbild nur Punkte statt Schlitz; Verdacht Kamerawahl je Hoehenband (ABW106, West oben mehr Fotos) oder Folgestufen; Kopie /media/oem/rcdaten/tmp/main1206d/audit",
    "erstellt": "2026-12-06T23:40+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "West-Schlitz z 29.1-31.3 in Kurzkette 1207c (kurz_20261207_054008) gebaut, Merge 1207c",
+   "verlauf": [
+    "2026-12-07T06:09+01:00 offen->gebaut West-Schlitz z 29.1-31.3 in Kurzkette 1207c (kurz_20261207_054008) gebaut, Merge 1207c"
+   ]
   },
   {
    "id": "KET106",
@@ -1365,9 +1367,11 @@
    "objekt": "schwabentor-1122",
    "text": "Kurzkette Mischzustand (Klasse TOR103, AF-WEST): oeffnung_bauart nimmt bei 'schon vermessen' die eingefrorene Vorlage *_vor_bauart.json des Standes -> Kurzkette nur mit bauplan_schlitze zeigt Fix nicht (Schlitz weg, Phantom-Luke zurueck); folgestufen_schreibend erkennt diese Lese-Abhaengigkeit nicht. Abhilfe vorerst ab fenster_bauen_liste",
    "erstellt": "2026-12-07T01:04+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "Sammel-Kurzketten 07.12. mit fenster_ortho/_fein: Fotowahl-Klasse A in fassade_fein gefixt (af-west 5f3dc4c93)",
+   "verlauf": [
+    "2026-12-07T06:09+01:00 offen->in_arbeit Sammel-Kurzketten 07.12. mit fenster_ortho/_fein: Fotowahl-Klasse A in fassade_fein gefixt (af-west 5f3dc4c93)"
+   ]
   },
   {
    "id": "ABW107",
@@ -1411,6 +1415,16 @@
    "objekt": "schwabentor-1122",
    "text": "gesamtkette prueft STL-Frische nur nach Stufe bauen, nicht nach jedem bauen_mit_* - Absturz einer spaeteren Baustufe kann im vollen Lauf ein Alt-STL hinterlassen (Folge KET107, Zweig ket107-kurzkette-absturz 12b3d2b34)",
    "erstellt": "2026-12-07T04:21+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR105",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "Bestand-Tor Kurzkette 1207c: fenster f03 West u+0.95 z34.31 'fehlt' - Schlitz liegt jetzt z 34.10-35.20 statt 33.88-34.90; Fotomessung 5 Einzelfotos Median z0 34.10 z1 35.30 -> neue Lage richtiger, alter Bestand-Kasten aus Mosaik-Homographie zu tief",
+   "erstellt": "2026-12-07T06:09+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
