@@ -1393,10 +1393,11 @@
    "objekt": "schwabentor-1122",
    "text": "Kurzkette meldet GRUEN obwohl Generatorstufen bauen_mit_wolkenkoerpern/bauen_mit_hoehen rc 1 (KeyError 'd') - STL blieb alt; Tor muss Stufen-rc und STL-Zeitstempel pruefen (Lauf abw107 kurz2, 07.12.)",
    "erstellt": "2026-12-07T03:58+01:00",
-   "status": "in_arbeit",
-   "beleg": "Fix 12b3d2b34 Zweig ket107-kurzkette-absturz, test_kurzkette I rot->gruen",
+   "status": "gebaut",
+   "beleg": "Merge ket107-kurzkette-absturz (12b3d2b34), test_kurzkette Teil I rot->gruen, auf main gruen",
    "verlauf": [
-    "2026-12-07T04:21+01:00 offen->in_arbeit Fix 12b3d2b34 Zweig ket107-kurzkette-absturz, test_kurzkette I rot->gruen"
+    "2026-12-07T04:21+01:00 offen->in_arbeit Fix 12b3d2b34 Zweig ket107-kurzkette-absturz, test_kurzkette I rot->gruen",
+    "2026-12-07T06:12+01:00 in_arbeit->gebaut Merge ket107-kurzkette-absturz (12b3d2b34), test_kurzkette Teil I rot->gruen, auf main gruen"
    ]
   },
   {
