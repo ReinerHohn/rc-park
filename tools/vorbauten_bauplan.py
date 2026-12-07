@@ -20,6 +20,7 @@ rc 0 = mindestens ein Vorbau, rc 3 = keiner (kein Fehler).
 """
 import sys, os, json, argparse, numpy as np
 from scipy import ndimage as ndi
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # 07.12.2026: Aufruf mit python -I (Kette) setzt den Skriptordner nicht in sys.path (gestalt_quelle)
 
 
 def wand_ebene_w(we, u, z):

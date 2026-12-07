@@ -103,6 +103,9 @@ for fn in filter(None, (getattr(vb, "anschluss_einzelfotos", None), getattr(BT, 
     lit = re.findall(r"\b(?:1[5-9]|2[0-2])\.\d+\b|['\"]f0\d['\"]|schwabentor", src, re.I)
     pruef(not lit, f"{fn.__name__}: keine Hoehen-/Fassaden-/Objekt-Literale ({lit})")
 pruef(hasattr(vb, "anschluss_einzelfotos"), "vorbauten_bauplan.anschluss_einzelfotos vorhanden")
+import subprocess   # Kette ruft mit python -I auf (Skriptordner NICHT in sys.path): Import von gestalt_quelle muss trotzdem gehen
+r_ = subprocess.run([sys.executable, "-I", os.path.join(HIER, "vorbauten_bauplan.py"), "--help"], capture_output=True, text=True, cwd="/")
+pruef(r_.returncode == 0, f"Aufruf wie in der Kette (python -I, fremdes cwd): rc {r_.returncode} {r_.stderr.strip()[-120:]}")
 
 print("6. Echtdaten aus dem Stufen-Cache (vorbauten_auto.json 1206 / 1207b)")
 BL = "/media/oem/rcdaten/rc-park_tmp/stufen_spur_cache/blobs"
