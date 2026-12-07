@@ -1694,6 +1694,26 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR130",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "BESTENLISTE: Sued-Fenster f01 z 23.7 (u -0.18) fehlt gegen main1206d (58 Fotos schlechter/10 besser, 460,8 m), seit Kurzkette kurz_20261207_181903 (16:29 noch da); bestand_rueckschritt 'verworfen in schlitze_wandbild: zu gross 1.31 m2 > 1.0 m2'",
+   "erstellt": "2026-12-07T22:05+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR131",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "BESTENLISTE: Sued Traufzone/Gesims-Kaesten z 36.6 (x -7.5 y 13.8) schlechter als main1206d und Vorlauf (49 Fotos schlechter/27 besser, 255 m)",
+   "erstellt": "2026-12-07T22:05+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
