@@ -109,5 +109,32 @@ with tempfile.TemporaryDirectory() as td:
                        env=dict(os.environ, RCPARK_MERGE_SPERRE_WURZEL=td, RCPARK_BEFUNDE=bf))
     pruef(any(z.startswith("MERGE GESPERRT") and "bestenliste_tor.json" in z for z in p.stdout.splitlines()), f"merge_sperre liest bestenliste_tor.json nicht: {p.stdout[-400:]}")
 
+# 9 TOR129 (07.12.2026): Kurzkette mit --repo = Worktree OHNE SfM-Daten (messprotokoll/K-*.json sind nicht in git) - das Tor bekam die objekt.json
+#   des Worktrees und sagte in JEDER Agenten-Kurzkette 'KEIN URTEIL: keine Kameras'. Kamera-/Objektquelle muss der eingefrorene Stand (ctx R) sein,
+#   der Code der des geprueften Stands (R/tools); und fehlen Kameras doch, nennt das Tor den Grund (Ordner, Zahl K-*.json, Fotoordner).
+import fotokanten_tor as FK
+if hasattr(KK, "bestenliste_pruefung"):
+    with tempfile.TemporaryDirectory() as td:
+        wt = os.path.join(td, "worktree"); R = os.path.join(td, "kurz", "repo")
+        for r_ in (wt, R):
+            os.makedirs(os.path.join(r_, "modelle", "x", "messprotokoll")); json.dump(dict(fotos_dir="daten/x/fotos"), open(os.path.join(r_, "modelle", "x", "objekt.json"), "w"))
+        os.makedirs(os.path.join(R, "daten", "x", "fotos")); open(os.path.join(R, "daten", "x", "fotos", "0001_a.jpg"), "wb").close()
+        json.dump(dict(kamera=dict(rvec=[0, 0, 0], t=[0, 0, 5], f_px=100, bild=[80, 60], sfm_guete=dict(klasse="gut"))),
+                  open(os.path.join(R, "modelle", "x", "messprotokoll", "K-0001.json"), "w"))
+        os.symlink(HIER, os.path.join(R, "tools"))
+        cmds = []
+        def f9(cmd, aus): cmds.append(cmd); return 2
+        ctx = dict(ziel="x", repo=wt, stand=os.path.join(td, "stand"), aus=os.path.join(td, "kurz"), R=R, stl=os.path.join(R, "x.stl"), env=dict(os.environ))
+        KK.bestenliste_pruefung(ctx, lauf_fn=f9)
+        objp = cmds[0][cmds[0].index("pruefen") + 1]
+        kams, _ = FK.kameras_waehlen(objp, json.load(open(objp)), os.path.dirname(os.path.dirname(os.path.dirname(objp))), 1000)
+        pruef(len(kams) == 1, f"Kurzkette gibt dem Bestenlisten-Tor eine objekt.json ohne Kameras ({objp}) - Tor stumm in jeder Agenten-Kurzkette (TOR129)")
+        skript = next((c for c in cmds[0] if c.endswith("bestenliste_tor.py")), "")
+        pruef(os.path.dirname(skript) == os.path.join(R, "tools"), f"Bestenlisten-Tor laeuft nicht mit dem Code des geprueften Stands ({skript} statt {R}/tools)")
+        # Grund statt nacktem 'keine Kameras'
+        g = BT.kameras_fehlen_grund(os.path.join(wt, "modelle", "x", "objekt.json"), dict(fotos_dir="daten/x/fotos"), wt) if hasattr(BT, "kameras_fehlen_grund") else ""
+        pruef("0 K-*.json" in g and "messprotokoll" in g and "eingefroren" in g, f"fehlende Kameras ohne benannten Grund: '{g}'")
+        pruef('"KEIN URTEIL: keine Kameras"' not in open(os.path.join(HIER, "bestenliste_tor.py")).read(), "Bestenlisten-Tor meldet noch nacktes 'KEIN URTEIL: keine Kameras' ohne Grund")
+
 print("GRUEN test_bestenliste_tor" if not fehler else f"ROT test_bestenliste_tor: {len(fehler)} Fehler")
 sys.exit(1 if fehler else 0)
