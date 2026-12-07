@@ -160,34 +160,54 @@ def spur_pfad(stand_dir, ziel):
 
 
 def spur_laden(pfad):
-    """-> {stufe: dict(ausgaben=[..])} aus dem JUENGSTEN Eintrag je Stufe (Ausgaben + Geloeschtes)."""
+    """-> {stufe: dict(ausgaben=[..], eingaben=[..])} aus dem JUENGSTEN Eintrag je Stufe (Ausgaben + Geloeschtes; Eingaben = Inhalt gelesen, datei_spur)."""
     D = {}
     for z in open(pfad, errors="replace"):
         try: e = json.loads(z)
         except ValueError: continue
-        if e.get("stufe"): D[e["stufe"]] = dict(ausgaben=list(e.get("ausgaben") or []) + list(e.get("geloescht") or []))
+        if e.get("stufe"): D[e["stufe"]] = dict(ausgaben=list(e.get("ausgaben") or []) + list(e.get("geloescht") or []), eingaben=list(e.get("eingaben") or []))
     return D
 
 
 def folgestufen_schreibend(reihe, laufen, spur, teilbar):
     """VERLORENE ANREICHERUNG im Teilbau (TOR103): eine laufende Stufe A schreibt Datei F frisch; eine SPAETERE eingefrorene Stufe B schreibt ebenfalls F
     (reichert in place an, z. B. bauplan_bogen_gewaende -> audit/oeffnungen_auto.json). Laeuft A ohne B, ist Bs Beitrag weg (Mischzustand). Darum laeuft B mit
-    (transitiv). Reine LESER von F bleiben eingefroren (veraltet = Sache des vollen Laufs, sonst zieht objekt.json/STL die halbe Kette nach).
+    (transitiv). Reine LESER von F bleiben im Teilbau eingefroren (veraltet = Sache des vollen Laufs, sonst zieht objekt.json/STL die halbe Kette nach);
+    die Kurzkette zieht sie dagegen mit (folgestufen(lesend=True), 07.12.2026 TOR124).
     reihe = Stufen in Kettenreihenfolge, laufen = Menge, spur = spur_laden(), teilbar(n) -> bool.
     -> ({stufe: grund}, [spaetere teilbare Stufen ohne Spur-Eintrag - Schreibmenge unbekannt])."""
-    lauf = set(laufen); neu = {}; unbekannt = []; schreibt = {}
+    F = folgestufen(reihe, laufen, spur, teilbar)
+    return F["mitgezogen"], F["unbekannt"]
+
+
+def folgestufen(reihe, laufen, spur, teilbar, lesend=False, melden=lambda n: False):
+    """Ein Durchgang in Kettenreihenfolge ueber die Datei-Spur. Spaetere eingefrorene Stufe n laeuft mit, wenn sie
+      WAW (TOR103): eine Datei schreibt, die eine laufende Stufe vor ihr schreibt -> 'mitgezogen' {n: 'schreibt F wie die laufende Stufe X ...'};
+      RAW (lesend=True, 07.12.2026 TOR124: bauplan_vorbauten neu, Leser bauplan_vordach_profil eingefroren -> vordach_profil.json alt, STL-Vordach flach):
+          eine Datei LIEST (spur 'eingaben' = Inhalt gelesen), die eine laufende Stufe vor ihr schreibt -> 'gelesen' {n: 'liest F von X ...'}.
+    Beides transitiv (die Ausgaben einer mitlaufenden Stufe zaehlen wie die der laufenden). Nicht teilbare Leser laufen nicht: melden(n) True ->
+    'nicht_geprueft' [(n, grund)] (laut, z. B. Gruppe fassaden). Stufen ohne Spur-Eintrag -> 'unbekannt' (teilbare). Im Teilbau ist der Inhalt von F nach einer
+    laufenden Stufe deren NEUE Ausgabe (eingefrorene Schreiber laufen nicht) - darum zaehlt jeder laufende Schreiber vor n, nicht nur der letzte.
+    -> dict(mitgezogen, gelesen, nicht_geprueft, unbekannt)."""
+    lauf = set(laufen); mit = {}; gel = {}; ng = []; unbekannt = []; schreibt = {}
     erste = min((i for i, n in enumerate(reihe) if n in lauf), default=len(reihe))
     for i, n in enumerate(reihe):
+        if n not in lauf and i >= erste:
+            tb = teilbar(n)
+            if n not in spur:
+                if tb: unbekannt.append(n)
+                continue
+            x = sorted(f for f in spur[n].get("ausgaben", []) if f in schreibt) if tb else []
+            r = sorted(f for f in spur[n].get("eingaben", []) if f in schreibt) if lesend else []
+            if x:
+                lauf.add(n); mit[n] = f"schreibt {x[0]} wie die laufende Stufe {schreibt[x[0]]} (Beitrag ginge verloren)" + (f" +{len(x) - 1} Dateien" if len(x) > 1 else "")
+            elif r:
+                grund = f"liest {r[0]} von {schreibt[r[0]]}" + (f" +{len(r) - 1} Dateien" if len(r) > 1 else "")
+                if tb: lauf.add(n); gel[n] = grund
+                elif melden(n): ng.append((n, grund))
         if n in lauf:
             for f in (spur.get(n) or {}).get("ausgaben", []): schreibt.setdefault(f, n)
-            continue
-        if i < erste or not teilbar(n): continue
-        if n not in spur: unbekannt.append(n); continue
-        x = sorted(f for f in spur[n]["ausgaben"] if f in schreibt)
-        if x:
-            lauf.add(n); neu[n] = f"schreibt {x[0]} wie die laufende Stufe {schreibt[x[0]]} (Beitrag ginge verloren)" + (f" +{len(x) - 1} Dateien" if len(x) > 1 else "")
-            for f in spur[n]["ausgaben"]: schreibt.setdefault(f, n)
-    return neu, unbekannt
+    return dict(mitgezogen=mit, gelesen=gel, nicht_geprueft=ng, unbekannt=unbekannt)
 
 
 # ------------------------------------------------------------------ Stand des vollen Laufs
@@ -357,11 +377,24 @@ def neuester_stand(ziel, wurzel=WURZEL):
     return os.path.dirname(s[-1])
 
 
+def _stand_groesse(stand_dir, cache=None):
+    k = ("groesse", stand_dir)
+    if cache is None or k not in cache:
+        g = sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten"))
+        if cache is None: return g
+        cache[k] = g
+    return cache[k]
+
+
 # ------------------------------------------------------------------ Plan + Guard
-def planen(stand_dir, bauteil, code_tools=T, kurz=None):
+def planen(stand_dir, bauteil, code_tools=T, kurz=None, lesend=False, cache=None):
     """Plan des Teilbaus: laufen (Familie + nachgezogene veraltete Stufen), ab-Gruppe, rc der eingefrorenen Stufen, Zonen, Dauer-Schaetzung. Verweigert bei Guard.
     kurz = Liste von Stufenmustern (30.11.2026 KURZKETTE, tools/kurzkette.py): NUR diese Stufen + Bau; veraltete eingefrorene Stufen werden NICHT nachgezogen und
-    nicht verweigert, sondern in 'veraltet' gemeldet (die Kurzkette prueft den Generator, der volle Lauf die Messstufen)."""
+    nicht verweigert, sondern in 'veraltet' gemeldet (die Kurzkette prueft den Generator, der volle Lauf die Messstufen); 'veraltet_teile' {stufe: geaenderte Dateien}.
+    lesend=True (07.12.2026 TOR124, nur Kurzkette): spaetere Stufen, die eine Ausgabe einer laufenden Stufe LESEN, laufen transitiv mit ('gelesen' {stufe: grund});
+    nicht teilbare Leser der Guard-Gruppen stehen in 'nicht_geprueft'.
+    cache = dict, den der Aufrufer fuer MEHRERE planen()-Aufrufe auf demselben unveraenderten Code/Stand mitgibt (kurzkette.stufen_ableiten: Code-Stand je
+    Werkzeugsatz + Standgroesse nur einmal rechnen); None = alles frisch."""
     if kurz is None and bauteil not in FAMILIEN: raise Verweigert(f"Bauteil '{bauteil}' unbekannt - bekannt: {', '.join(sorted(FAMILIEN))}")
     S = json.load(open(os.path.join(stand_dir, "stand.json"))); ziel = S["ziel"]
     F = dict(stufen=list(kurz) + (FOLGE_STUFEN if kurz else []), zonen=[]) if kurz is not None else dict(FAMILIEN[bauteil], stufen=FAMILIEN[bauteil]["stufen"] + FOLGE_STUFEN)
@@ -377,25 +410,32 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None):
         k = karte.get(m) or karte_eintrag(karte, m.rstrip("*"))
         if not k: raise Verweigert(f"Familie {bauteil}: Stufe {m} gibt es in tools/gesamtkette.py nicht (umbenannt?) - FAMILIEN anpassen")
         if k["gruppe"] not in TEIL_GRUPPEN: raise Verweigert(f"Familie {bauteil}: Stufe {m} liegt in Gruppe {k['gruppe']} (nicht teilbar)")
-    laufen = set(); nachgezogen = {}; verweigert = []; veraltet = {}
+    laufen = set(); nachgezogen = {}; verweigert = []; veraltet = {}; veraltet_teile = {}
     for n, e in S["stufen"].items():
         if passt(n, F["stufen"]): laufen.add(n); continue
         if e.get("gruppe") not in GUARD_GRUPPEN or not e.get("werkzeuge") or n.startswith(("bauen", "abnahme_nach")) or n in IMMER or n.startswith(IMMER_PRAEFIX): continue   # Bauten laufen ohnehin neu
         k = karte_eintrag(karte, n); w = (k or {}).get("werkzeuge") or e["werkzeuge"]
-        jetzt, jt = stand_und_teile(*w, wurzel=code_tools)       # nur der Code, den die Stufe als Programm erreicht (code_stand.py Kopf ERREICHBARKEIT)
+        ck = ("teile", code_tools, tuple(w))
+        if cache is not None and ck in cache: jetzt, jt = cache[ck]
+        else:
+            jetzt, jt = stand_und_teile(*w, wurzel=code_tools)       # nur der Code, den die Stufe als Programm erreicht (code_stand.py Kopf ERREICHBARKEIT)
+            if cache is not None: cache[ck] = (jetzt, jt)
         if e.get("code_stand") and jetzt == e["code_stand"]: continue
         dif = teile_unterschied(e["code_stand_teile"], jt) if e.get("code_stand_teile") else []
         grund = e.get("grund") or f"CODE-STAND {e.get('code_stand')} -> {jetzt} ({', '.join(w)}" + (f"; geaendert: {', '.join(dif[:8])}" if dif else
                                    "; Stand ohne code_stand_teile = vor dem Format 'fein2' (26.11.2026) eingefroren - nach dem naechsten vollen Lauf neu einfrieren" if e.get("code_stand") and not e.get("code_stand_teile") else "") + ")"
-        if kurz is not None: veraltet[n] = grund
+        if kurz is not None: veraltet[n] = grund; veraltet_teile[n] = dif
         elif e["gruppe"] in TEIL_GRUPPEN: nachgezogen[n] = grund; laufen.add(n)
         else: verweigert.append(f"{n} [{e['gruppe']}]: {grund}")
     sp = spur_pfad(stand_dir, ziel); spur = spur_laden(sp) if sp else {}
     teilbar = lambda n: (not n.startswith(("bauen", "abnahme_nach")) and n not in IMMER and not n.startswith(IMMER_PRAEFIX)
                          and (karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") in TEIL_GRUPPEN)
-    mitgezogen, folge_unbekannt = folgestufen_schreibend(list(S["stufen"]), laufen, spur, teilbar)     # TOR103: verlorene Anreicherung verhindern
-    laufen |= set(mitgezogen)
-    for n in mitgezogen: veraltet.pop(n, None); nachgezogen.pop(n, None)
+    melden = lambda n: (not n.startswith(("bauen", "abnahme_nach")) and n not in IMMER and not n.startswith(IMMER_PRAEFIX)
+                        and (karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") in GUARD_GRUPPEN)
+    FS = folgestufen(list(S["stufen"]), laufen, spur, teilbar, lesend=lesend, melden=melden)     # TOR103 verlorene Anreicherung; TOR124 Leser (nur lesend)
+    mitgezogen, gelesen, folge_unbekannt = FS["mitgezogen"], FS["gelesen"], FS["unbekannt"]
+    laufen |= set(mitgezogen) | set(gelesen)
+    for n in list(mitgezogen) + list(gelesen): veraltet.pop(n, None); nachgezogen.pop(n, None)
     if verweigert: raise Verweigert("eingefrorene Ausgaben VERALTET gegen den Code dieses Arbeitsbaums, Gruppe nicht teilbar - voller Lauf noetig: " + "; ".join(verweigert[:8])
                                     + "".join(f" | WARUM {g} nicht teilbar: {NICHT_TEILBAR[g]}" for g in sorted({v.split("[")[1].split("]")[0] for v in verweigert}) if g in NICHT_TEILBAR))
     gruppen = {(karte_eintrag(karte, n) or S["stufen"].get(n) or {}).get("gruppe") for n in laufen} | {(karte.get(m) or karte_eintrag(karte, m.rstrip("*")))["gruppe"] for m in F["stufen"]}
@@ -412,11 +452,11 @@ def planen(stand_dir, bauteil, code_tools=T, kurz=None):
     n_bau = 1 + any((karte_eintrag(karte, n) or {}).get("gruppe") == "fenster" for n in laufen) + ((S["stufen"].get("bauplan_hoehen") or {}).get("rc") == 0) + any(passt(n, F["stufen"]) for n in _NACHBAU)
     dauer = dict(stufen_s=sum(sek(n) for n in laufen), bau_s=bau * n_bau, neben_details_s=round(nd_alle * anteil_nd) if zn else 0,
                  bestand_tor_s=round(bt_alle * n_bz / max(1, len(set(bz_) | set(b["name"] for b in nd_)))) if n_bz else 0,
-                 kopie_s=round(sum(_groesse(os.path.join(stand_dir, x)) for x in ("repo", "daten")) / 2 ** 20 / 150))
+                 kopie_s=round(_stand_groesse(stand_dir, cache) / 2 ** 20 / 150))
     dauer["summe_min"] = round(sum(dauer.values()) / 60, 1)
     return dict(ziel=ziel, quelle=S.get("quelle"), bauteil=bauteil, stand=os.path.abspath(stand_dir), lauf_start=S["lauf_start"], ab=ab,
                 laufen=sorted(laufen), muster=F["stufen"], nachgezogen=nachgezogen, veraltet=veraltet, zonen=F["zonen"], zonen_gefunden=zn,
-                mitgezogen=mitgezogen, folge_unbekannt=folge_unbekannt,
+                mitgezogen=mitgezogen, gelesen=gelesen, nicht_geprueft=FS["nicht_geprueft"], folge_unbekannt=folge_unbekannt, veraltet_teile=veraltet_teile,
                 spur=sp or "KEINE - Folgestufen mit gleicher Ausgabe nicht pruefbar (voller Lauf mit RCPARK_STUFEN_SPUR=1 schreibt sie)",
                 rc={n: e["rc"] for n, e in S["stufen"].items()}, dauer=dauer, hinweis=HINWEIS)
 

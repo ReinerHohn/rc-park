@@ -1,0 +1,13 @@
+{
+ "referenzen": [
+  {
+   "name": "main1206d",
+   "stl": "/media/oem/rcdaten/rc-park_bestand/schwabentor-1122/bestenliste/main1206d_436da1599f43e900.stl",
+   "sha": "436da1599f43e900",
+   "quelle": "/media/oem/rcdaten/tmp/viewer_1206/main1206d.stl",
+   "seit": "2026-12-07 17:35",
+   "grund": "Bezug der Rueckschritt-Befunde TOR124/125/126 (aenderung_foto_tor 1206d->1207c; main1206d = letzter Lauf vor den 1207-Rueckschritten, Vordach 222,3 mm, kein Phantom-Balken f00 u -6..-3,8)",
+   "ausgenommen": []
+  }
+ ]
+}

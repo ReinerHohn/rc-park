@@ -534,11 +534,39 @@ def masse_lesen(od):
     return M, T, Zl
 
 
+VORDACH_MASSE = ("z_traufe", "z_anschluss", "w_traufe")
+VORDACH_TEXT_MASS = {"anschluss": "z_anschluss", "traufe": "z_traufe", "ausladung": "w_traufe"}     # Beschriftung im 'annahme'-Text -> Massname
+
+
+def vordach_masse(od):
+    """07.12.2026 TOR124 (Vordach Nord-Galerie 3,2 m flacher seit main1207b, kein Tor rot): Vordach-Gestaltmasse je Vorbau-Gruppe aus audit/vorbauten_auto.json
+    (galerie.vordach: z_traufe, z_anschluss, w_traufe) -> Mass-Sprung gegen den Bestand wie die ebenen_masse; dazu die HERKUNFT: ein Abschnitt des 'annahme'-Textes
+    mit 'ANNAHME' (vorbauten_bauplan: Anschluss ohne bestaetigte Fotokante = Formel 0,6 x Ausladung) = Gestaltmass ohne Fotokante (SPEC_GESTALT_AUS_FOTOKANTEN).
+    -> (masse {f<id>_vb<i>:vordach_<mass>: wert}, annahme {gleicher Schluessel: Text})."""
+    M, A = {}, {}
+    try: J = json.load(open(os.path.join(od, "audit", "vorbauten_auto.json")))
+    except Exception: return M, A
+    for Fa in (J or {}).get("fassaden") or []:
+        for i, g in enumerate(Fa.get("gruppen") or []):
+            V = ((g or {}).get("galerie") or {}).get("vordach") if isinstance(g, dict) else None
+            if not isinstance(V, dict): continue
+            vb = f"{Fa.get('id')}_vb{i}"
+            for nm in VORDACH_MASSE:
+                if isinstance(V.get(nm), (int, float)): M[f"{vb}:vordach_{nm}"] = float(V[nm])
+            for teil in str(V.get("annahme") or "").split(";"):
+                if "ANNAHME" not in teil: continue
+                kopf = teil.strip().split(":", 1)[0].strip().lower()
+                A[f"{vb}:vordach_{VORDACH_TEXT_MASS.get(kopf, kopf.replace(' ', '_') or 'gestalt')}"] = teil.strip()[:200]
+    return M, A
+
+
 def eingang_voll(od, ebenen_json, daten):
-    """Alle Eingangs- und Massgroessen dieses Laufs: zaehl (Bestwert = Maximum, Halbierungs-Regel), hinter (Bestwert = Minimum, K_HINTER-Regel), masse (+ tol), info (nur Bericht)."""
+    """Alle Eingangs- und Massgroessen dieses Laufs: zaehl (Bestwert = Maximum, Halbierungs-Regel), hinter (Bestwert = Minimum, K_HINTER-Regel), masse (+ tol), info (nur Bericht),
+    annahme (07.12.2026 TOR124: Gestaltmasse, die als ANNAHME statt aus Fotokanten kamen -> rot)."""
     zaehl = dict(eingang_lesen(od, ebenen_json)); z2, hinter, info = kameras_je_ebene(ebenen_json, daten); zaehl.update(z2)
     M, T, Zl = masse_lesen(od); zaehl.update(Zl)
-    return dict(zaehl=zaehl, hinter=hinter, masse=M, tol=T, info=info)
+    Mv, Av = vordach_masse(od); M.update(Mv)
+    return dict(zaehl=zaehl, hinter=hinter, masse=M, tol=T, info=info, annahme=Av)
 
 
 def mass_toleranz(k, tol_neu, tol_best):
@@ -592,6 +620,9 @@ def bestand_diff(B, EV, anteil=0.5, k_hinter=K_HINTER, stand=None):
         setze(k, best, neu, "schlechter" if sp else "gleich", f"|d| > {t:g} = Mass-Sprung" + (" (Anzahl exakt)" if t == 0 else ""), f"{k} {best} -> {neu} (Sprung {float(neu) - float(best):+.2f}, Toleranz {t:g})")
     for k, neu in sorted(EV["masse"].items()):
         if k not in bm: setze(k, None, neu, "neu", "kein Bestmass")
+    for k, txt in sorted((EV.get("annahme") or {}).items()):     # 07.12.2026 TOR124: Gestaltmass als ANNAHME - unabhaengig vom Bestand rot (kein Bestmass = kein Freibrief)
+        neu = EV["masse"].get(k); D[k + "#herkunft"] = dict(best=None, neu=neu, d=None, urteil="ANNAHME", regel="Gestaltmass ohne Fotokante (ANNAHME) = rot")
+        schl.append(f"{k} {neu} ist ANNAHME statt Fotokante"); rot.append(f"EINGANG {k} = {neu}: Gestalt aus ANNAHME statt Fotokante ({txt[:140]})")
     for k, v in sorted((EV.get("info") or {}).items()): D.setdefault(k, dict(best=None, neu=v, d=None, urteil="info", regel="nur Bericht (mehr Kameras ist nicht besser)"))
     return dict(diff=D, schlechter=schl, rot=rot)
 

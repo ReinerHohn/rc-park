@@ -4099,6 +4099,200 @@
    "wert": "^bauen(_mit_\\w+)?$",
    "beleg": "Definition: Stufennamen von gesamtkette.bauen()/lauf(... bauen_abnehmen.sh <ziel>) - die Stufen, die das STL schreiben (KET107)",
    "wirkung": "Kurzkette ROT 'STL ALTSTAND', wenn das STL aelter als der Start der letzten Baustufe ist; keine Wirkung auf die Gestalt"
+  },
+  "tools/vorbauten_bauplan.py:EINZEL_TOL_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "gemessen 07.12.2026 (TOR124) Schwabentor f00 Vordach-Anschluss: Stufenhoehe je Einzelbild gegen die Wandbild-Kante, Stand 1207c 21 Fotos |d| Median 0,01 / p90 0,06 / max 0,09 m (ein Ausreisser 0,83), Neurechnung 23 Fotos max 0,10 m; 0,3 = 3 x groesste regulaere Abweichung, falsche Hoehe (z_k 19,6 / 18,5 / 17,5) bestaetigt 0/24 Fotos",
+   "wirkung": "vorbauten_bauplan.anschluss_einzelfotos: Einzelfoto zaehlt als Bestaetigung der Anschluss-Fotokante; Mehrheit >= gestalt_quelle.MEHRHEIT_SEHEND der sehenden und >= MIN_FOTOS, sonst ANNAHME (und bestand_diff rot)"
+  },
+  "tools/wolke_tiefen_freiraum.py:VOXEL": {
+   "klasse": "A",
+   "wert": 0.1,
+   "beleg": "Rechenraster der Voxelzaehlung (Kante 0,1 m)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:TOL": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "ANNAHME 28.11.: |d_karte-d_punkt| <= 2 % der Distanz = Tiefenkarte traegt den Punkt (PatchMatch-Tiefenrauschen); Messung 28.11. Schwabentor (3000 Fake-/3000 Nordwand-Punkte, 645 Tiefenkarten pipe/dicht): Fake traegt Median 29 / sieht durch 54, Wand traegt 132 / durch 13; Anteil DURCH>TRAEGT Fake 70,7 %, Wand 0,1 %",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:DURCH": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 28.11.: Tiefenkarte > 10 % weiter als der Punkt = Bild sieht durch; Messung 28.11. Schwabentor (3000 Fake-/3000 Nordwand-Punkte, 645 Tiefenkarten pipe/dicht): Fake traegt Median 29 / sieht durch 54, Wand traegt 132 / durch 13; Anteil DURCH>TRAEGT Fake 70,7 %, Wand 0,1 %",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:NACHBAR": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "ANNAHME 28.11.: Summe der Zaehlungen im Umkreis 0,25 m gegen einzelne Fehltiefen",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:FAKTOR": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "ANNAHME 28.11.: Voxel faellt, wenn DURCH >= TRAEGT (Trennung Fake/Wand: Messung 28.11. Schwabentor (3000 Fake-/3000 Nordwand-Punkte, 645 Tiefenkarten pipe/dicht): Fake traegt Median 29 / sieht durch 54, Wand traegt 132 / durch 13; Anteil DURCH>TRAEGT Fake 70,7 %, Wand 0,1 %)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:MIN_FLAECHE": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "ANNAHME 28.11.: nur zusammenhaengende Gebiete >= 0,5 m2 fallen (Einzelausreisser = Rauschfilter); Phantomdach Nord ~3,5 x 5 m",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:KOMP_FAKTOR": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "ANNAHME 28.11.: ein Gebiet faellt nur als Ganzes, wenn Summe DURCH >= 1,5 x Summe TRAEGT (Wandstueck mit verstreuten Fehlstimmen bleibt, schwebende Flaeche faellt)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/wolke_tiefen_freiraum.py:MAX_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "ANNAHME 28.11. Guard: faellt mehr als 3 % der Punkte, stimmt Rahmen/Tiefenkarte nicht -> nichts schreiben (rc 3)",
+   "wirkung": "nur gefilterte KOPIE der dichten Wolke (Original bleibt); Werkzeug nicht in der Kette eingebunden; Wolke ist nur Lage-Veto/Hoehe/Gegenprobe, keine Gestalt"
+  },
+  "tools/fenster_tiefe_tor.py:HINTEN_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "gemessen 21.11.2026 Schwabentor Nordgiebel (fassade/tiefe_f00.npz): echte Fenster 51-68 % der sicheren Zellen > 0,1 m hinter der Wand, Konsolenfelder 0-1 % (Docstring fenster_tiefe_tor); seit 21.11. Literal in anteile(), 07.12. nur benannt (TOR119)",
+   "wirkung": "fenster_tiefe_tor: Zelle zaehlt als Nische ('hinten'); unterer Rand des Wandbands fuer den Bezug am Ort (wand_bezug)"
+  },
+  "tools/fenster_tiefe_tor.py:VORN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "gemessen 21.11.2026 Schwabentor Nordgiebel: Konsolenfelder 23-40 % der Zellen > 0,3 m DAVOR (Streben, Erkerboden), echte Fenster <= 24 % (Docstring fenster_tiefe_tor); seit 21.11. Literal, 07.12. nur benannt (TOR119)",
+   "wirkung": "fenster_tiefe_tor: Zelle zaehlt als 'davor'; oberer Rand des Wandbands fuer den Bezug am Ort (wand_bezug)"
+  },
+  "tools/fenster_tiefe_tor.py:RING_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "seit 21.11.2026 Literal in anteile(): 0,5-m-Ring um den Kasten (Schwabentor f03: Ringanteil sicherer Zellen 33-58 % -> kein Urteil); 07.12. benannt und Quelle des Wandbezugs am Ort (TOR119 Sued f01: Ring -0,20 gegen Fassade -0,30, tiefe_f01.npz main1207b)",
+   "wirkung": "fenster_tiefe_tor: Ring fuer die Urteilbarkeit (ring_min) und fuer die Wand am Ort"
+  },
+  "tools/fenster_tiefe_tor.py:BEZUG_MIN_ZELLEN": {
+   "klasse": "A",
+   "wert": 10,
+   "beleg": "Definition wie der Ring-Median in schlitze_wandbild.kandidaten (rg.sum() >= 10): unter 10 Zellen ist ein Median kein Mass; dann gilt der bisherige Fassadenbezug wand_versatz_m (Rueckfall = Verhalten vor 07.12.)",
+   "wirkung": "fenster_tiefe_tor.wand_bezug: zu wenige Ringzellen im Wandband -> Bezug wand_versatz_m der Fassade"
+  },
+  "tools/dach_punkte.py:ABSATZ_STRAHL_DZ": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Zeilenabstand der Silhouettenstrahlen, halbes Hoehenband (jedes Band >= 2 Zeilen je Foto); reine Abtastung",
+   "wirkung": "Abtastdichte, keine Gestalt"
+  },
+  "tools/dach_punkte.py:ABSATZ_DZ": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Hoehenband je Kantenpunkt; Stufe am Schwabentor zwischen z 28,2 und 28,8 (Probe 07.12.) liegt in 1-2 Baendern, Bruchstelle +- 1 Band genau",
+   "wirkung": "Hoehenaufloesung der Bruchstelle"
+  },
+  "tools/dach_punkte.py:ABSATZ_GATE": {
+   "klasse": "B",
+   "wert": 0.8,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Zuordnung Strahl -> Kante: groesser als jeder gemessene Eckversatz (0,24-0,38 m) + Suchmitten-Fehler, kleiner als halber Abstand Ecke-Fremdkante; wie Wandecken-Suchmitte 0,8",
+   "wirkung": "Zuordnung, keine Gestalt"
+  },
+  "tools/dach_punkte.py:ABSATZ_MAX_STRAHLEN": {
+   "klasse": "A",
+   "wert": 120,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Laufzeit RANSAC O(n^2) je Band; 60-90 Fotos je Band, Stichprobe fest geseedet",
+   "wirkung": "Laufzeit"
+  },
+  "tools/dach_punkte.py:ABSATZ_FENSTER": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Fenster je Seite der Bruchstelle = 5 Baender; groesser zieht Umgang (z ~33) und Uhr/Anbau (z < 26) in den Median",
+   "wirkung": "Mittelungsbereich des Versatzes"
+  },
+  "tools/dach_punkte.py:ABSATZ_MIN_BAENDER": {
+   "klasse": "A",
+   "wert": 4,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Median robust gegen 1 Ausreisser braucht >= 4 Werte je Seite",
+   "wirkung": "Mindestbeleg"
+  },
+  "tools/dach_punkte.py:ABSATZ_MIN_ECKEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Absatz = Bauteil des ganzen Turms; eine/zwei Kanten allein koennen Gesims-/Anbauschatten sein (ROT-Probe Stufe an 2 Ecken)",
+   "wirkung": "Entscheidung Absatz ja/nein"
+  },
+  "tools/dach_punkte.py:ABSATZ_Z_TOL": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Bruchstellen der Ecken gelten als eine; 2 Baender, Schwabentor lokal 28,5-29,0",
+   "wirkung": "Konsens der Bruchstelle"
+  },
+  "tools/dach_punkte.py:ABSATZ_GEWINN": {
+   "klasse": "C",
+   "wert": 0.7,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Modellwahl Stufe gegen Gerade (Anzug): Median-Rest einer Geraden durch Stufe s ~ s/4, 0,5 hiesse s >= 8 sigma; Kette 07.12. Ecken 0,58/0,59 bei Stufe 0,21/0,23 m (6-7 sigma); ROT-Proben lotrecht/Anzug bleiben rot",
+   "wirkung": "Entscheidung Stufe je Kante",
+   "herleitung": "tools/dach_punkte.py:_stufe_ecke"
+  },
+  "tools/dach_punkte.py:ABSATZ_FOTO_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Kantenpunkte unten vor Nachbarhaeusern/Anbauten mit wenigen Fotos (Fremdkanten) verwerfen; Probe 07.12.: Einzelstufen z 9,5-17 nur dort",
+   "wirkung": "Datenauswahl"
+  },
+  "tools/dach_punkte.py:ABSATZ_MIN_STUFE": {
+   "klasse": "C",
+   "wert": 0.1,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: Untergrenze; wirksam max(0,10, 3 x Median-Restfehler der Kantenpunkte) = 3 sigma, Schwabentor 0,134",
+   "wirkung": "Entscheidung Stufe je Kante",
+   "herleitung": "tools/dach_punkte.py:absatz_aus_profil"
+  },
+  "tools/turm_vektor.py:ABSATZ_MAX_VERSATZ": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: groesster zuordenbarer Eckversatz = ABSATZ_GATE 0,8 + Rand; mehr = Fehlzuordnung",
+   "wirkung": "Guard"
+  },
+  "tools/turm_vektor.py:ABSATZ_ZUORDNUNG": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "07.12. ABW107 Absatz der Turmkanten: gemessene untere Kante <-> Ebenenschnitt-Ecke; Gegenprobe Silhouette/Ebenenschnitt sonst 0,1-0,5 m",
+   "wirkung": "Zuordnung, keine Gestalt"
+  },
+  "tools/bauteile.py:WANDBAND_MIN_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "07.12. ABW108 Anbauteile je Hoehenband: Sprung der am Koerper gemessenen Flaeche (Stab-Sonde, Halbierung 1 cm) zwischen Baendern, ab dem die Reliefplatte geteilt wird; 2 x Sondenschritt, weit unter dem kleinsten Absatz (0,10 m ABSATZ_MIN_STUFE); lotrechter Koerper misst 0",
+   "wirkung": "Entscheidung Platte teilen ja/nein (Lage aus dem Koerper, keine Gestalt)"
+  },
+  "tools/turm_vektor.py:ABSATZ_SIGNIFIKANZ": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "07.12. ABW109 Absatz je Wand: Stufe je Quelle (Silhouette, Kanten-Sweep) >= 2 sigma (95 %) des Standardfehlers der Mediandifferenz und Einigkeit |r_Silhouette - r_Sweep| <= 2 sigma der Differenz; Synthetik tools/test_absatz_je_wand.py (Stufe 0,25-0,30 m erkannt, nur-Silhouette/Anzug/ohne Gesims nicht gestuft); Schwabentor 07.12.: f03 Silhouette -0,127+-0,013, Sweep -0,08+-0,064 -> strittig",
+   "wirkung": "Entscheidung Stufe je Wand ja/nein (Lage aus Fotokanten)"
+  },
+  "tools/turm_vektor.py:ABSATZ_SWEEP_MIN_BAENDER": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "07.12. ABW109 Absatz je Wand: Median der Sweep-Hoehenband-Modi je Seite der Bruchstelle braucht >= 3 Werte; Fenster waechst auf 3 Bandhoehen (Schwabentor-Baender 0,37-0,95 m)",
+   "wirkung": "Mindestbeleg"
+  },
+  "tools/bestand_ersetzen.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "gleich endmodell_tor --min_fotos / bestand_zone_neu (< 3 Fotos = kein Urteil); kein neuer Wert",
+   "wirkung": "Bestandswert einer Zone wird nur ersetzt, wenn >= 3 Fotos des eingefrorenen Fotosatzes messbar sind (sonst rc 4, Bestand unveraendert)"
+  },
+  "tools/bestand_ersetzen.py:FELDER_ERLAUBT": {
+   "klasse": "A",
+   "wert": "u0,u1,z0,z1,ausladung",
+   "beleg": "Definition: die Felder, die bauteil_bestand_waechter.bauteile_lesen je Bauteil aus dem Lauf liest (Lage + Ausladung; hoehe = z1-z0)",
+   "wirkung": "nur diese Felder eines Bestands-Bauteils duerfen aus dem Lauf ersetzt werden; keine Wirkung auf die Gestalt"
+  },
+  "tools/bestenliste_tor.py:MELDE_M": {
+   "klasse": "B",
+   "wert": 10.0,
+   "beleg": "Beweislauf 07.12.2026 /media/oem/rcdaten/tmp/bestenliste_beweis (main1206d -> main1207c/kurz1207e, 1206a -> 1206b -> 1206d): Regionen je Uebergang am Bild klassifiziert; Nutzerfunde r04 133 m / r06 110 m weit darueber, Regionen < 10 m = 1-5 Voxel aus 3-8 Fotos (Detail-/Vernetzungsrauschen). Nulllauf gleiches STL = 0 Regionen per Konstruktion.",
+   "wirkung": "SCHLECHTER-Region gegen die Bestenliste wird erst ab 10 m Netto-Kantenlaenge (Summe ueber Fotos) ROT; darunter Liste unter_schwelle (sichtbar, sperrt nicht)"
   }
  },
  "weitere": [
