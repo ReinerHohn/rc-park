@@ -207,6 +207,8 @@ NULL_ARTEN = ("fremd_umriss", "farbkante_flach", "bildfest", "kamerarest_umriss"
 REST = {}              # nr -> stetiger Restwert je Foto (rest_je_foto in abweichungen.json), auch fuer Fotos, die das Kamera-Tor verwirft
 ZEITV = []             # zeitveraenderliche Teile (elemente.json 'zeitveraenderlich.teile', Kapseln im Rahmen des verschobenen Modells), in main gesetzt
 ZEITV_PX = {}          # Element -> {Foto: maskierte Modellpixel} (Ausgabe 'zeitveraenderlich', nie still)
+ZEITV_VORFILTER = os.environ.get("RCPARK_ZEITV_VORFILTER", "1") != "0"   # 07.12.2026 Laufzeit: Achsenkasten je Kapsel vor der Abstandsrechnung (bitgleich)
+RDT_VERGLEICH = os.environ.get("RCPARK_RDT_VERGLEICH", "1") != "0"       # 07.12.2026 Laufzeit: richtungs_dt Klassenmasken per Vergleich statt np.isin (bitgleich)
 
 
 def zeitv_laden(eo, verschiebung):
@@ -233,13 +235,27 @@ def zeitv_maske(P3, hit, nr=None):
     m = np.zeros(hit.shape, bool)
     if not ZEITV or not hit.any(): return m
     ys, xs = np.nonzero(hit); P = P3[ys, xs].astype(np.float64)
+    if ZEITV_VORFILTER: lo_p, hi_p = P.min(0), P.max(0)
     for z_ in ZEITV:
         a, ab = z_["a"], z_["b"] - z_["a"]
-        t = np.clip(((P - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
-        k = np.linalg.norm(P - (a + t[:, None] * ab), axis=1) <= z_["r"] + TOL_M
-        if k.any():
+        if ZEITV_VORFILTER:
+            # 07.12.2026 LAUFZEIT (Profil Stand 20261207_103053: 33 s von 371 s, 10 Kapseln x 159 Fotos x ~1,5 Mio. Modellpixel): nur Punkte im Achsenkasten der
+            # Kapsel (+ r + TOL_M + Rand) rechnen. Ausserhalb ist der Abstand zur Strecke > r + TOL_M (eine Achse allein ist schon weiter) -> k dort immer False.
+            # Gleiche Rechenschritte auf der Teilmenge -> BITGLEICH (tools/test_abweichung_zeitv.py Teil 5: Vorfilter == voller Weg). RCPARK_ZEITV_VORFILTER=0 = alter Weg.
+            rr = z_["r"] + TOL_M; rand = rr + 1e-6 * (1.0 + rr)
+            lo = np.minimum(z_["a"], z_["b"]) - rand; hi = np.maximum(z_["a"], z_["b"]) + rand
+            if (hi < lo_p).any() or (lo > hi_p).any(): continue
+            sel = np.nonzero((P[:, 0] >= lo[0]) & (P[:, 0] <= hi[0]) & (P[:, 1] >= lo[1]) & (P[:, 1] <= hi[1]) & (P[:, 2] >= lo[2]) & (P[:, 2] <= hi[2]))[0]
+            if not len(sel): continue
+            Ps = P[sel]
+            t = np.clip(((Ps - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+            k = sel[np.linalg.norm(Ps - (a + t[:, None] * ab), axis=1) <= z_["r"] + TOL_M]
+        else:
+            t = np.clip(((P - a) @ ab) / max(float(ab @ ab), 1e-12), 0.0, 1.0)
+            k = np.nonzero(np.linalg.norm(P - (a + t[:, None] * ab), axis=1) <= z_["r"] + TOL_M)[0]
+        if len(k):
             m[ys[k], xs[k]] = True
-            if nr is not None: d_ = ZEITV_PX.setdefault(z_["element"], {}); d_[nr] = d_.get(nr, 0) + int(k.sum())
+            if nr is not None: d_ = ZEITV_PX.setdefault(z_["element"], {}); d_[nr] = d_.get(nr, 0) + int(len(k))
     return m
 
 
@@ -418,8 +434,9 @@ def richtung(maske):
 def richtungs_dt(maske, winkel, nb=8):
     """Je Richtungsklasse b (180/nb Grad) Distanzkarte zu Kantenpixeln der Klassen b-1, b, b+1 (richtungstreuer Abstand, Toleranz 22,5..45 Grad)."""
     b = (winkel // (180.0 / nb)).astype(np.int32) % nb; out = []
+    kl = [maske & (b == j) for j in range(nb)] if RDT_VERGLEICH else None   # 07.12.2026: Klassenmaske je j einmal (np.isin je Klasse 7 s von 25 s), bitgleich
     for i in range(nb):
-        sel = maske & np.isin(b, [(i - 1) % nb, i, (i + 1) % nb])
+        sel = (kl[(i - 1) % nb] | kl[i] | kl[(i + 1) % nb]) if kl is not None else maske & np.isin(b, [(i - 1) % nb, i, (i + 1) % nb])
         out.append(cv2.distanceTransform((~sel).astype(np.uint8), cv2.DIST_L2, 5) if sel.any() else np.full(maske.shape, 1e6, np.float32))
     return out, b
 
