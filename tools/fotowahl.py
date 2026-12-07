@@ -146,13 +146,13 @@ _GPU = []
 
 
 def _gpu_an():
-    """torch-CUDA fuer entzerrt verfuegbar und Schalter an (Ergebnis einmal je Prozess gemerkt)."""
+    """torch-CUDA fuer entzerrt verfuegbar und Schalter an; 07.12.2026 WEICHE: GPU nur, wenn sofort frei (kante_gpu.geraet_flexibel, RCPARK_GPU_WEICHE
+    gpu|cpu|auto), sonst CPU-Weg (bitgleich)."""
     if ENTZERRT_GPU == "aus": return False
-    if not _GPU:
-        try:
-            import torch; _GPU.append(torch.cuda.is_available())
-        except ImportError: _GPU.append(False)
-    return _GPU[0]
+    try:
+        import kante_gpu as KG
+        return KG.geraet_flexibel("fotowahl_entzerrt") is not None
+    except ImportError: return False
 
 
 def _entzerrt_gpu(k, zone, bild, px, w, uu, zz):

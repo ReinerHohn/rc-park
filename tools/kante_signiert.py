@@ -75,10 +75,11 @@ RAND_GPU_MIN_PX = int(os.environ.get('RCPARK_RAND_GPU_MIN_PX', '100000'))   # 07
 
 
 def _rand_gpu_an():
-    """GPU-Weg fuer rand_punkte: Schalter RCPARK_GPU_MESSUNG (an = Standard, wie die Profile) und CUDA vorhanden."""
+    """GPU-Weg fuer rand_punkte: Schalter RCPARK_GPU_MESSUNG (an = Standard, wie die Profile) und CUDA vorhanden; 07.12.2026 WEICHE: GPU nur, wenn sofort
+    frei (kante_gpu.geraet_flexibel, Schalter RCPARK_RAND_GPU=gpu|cpu|auto), sonst CPU-Weg (bitgleich)."""
     if GPU_MESSUNG == 'aus': return False
     import kante_gpu as KG
-    return KG.geraet() is not None
+    return KG.geraet_flexibel("rand_punkte", "RCPARK_RAND_GPU") is not None
 
 
 def _rand_masken_cpu(fin, vis, teil_d, modell_d, tiefe_abs, tiefe_rel, innen, knick):

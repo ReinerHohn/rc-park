@@ -31,6 +31,30 @@ def geraet():
     return _DEV[0]
 
 
+WEICHE_PAUSE = 5.0   # s: nach "GPU belegt" fruehestens so spaet neu fragen (nvidia-smi ~50 ms je Frage)
+_WEICHE = {}
+
+
+def geraet_flexibel(name, schalter=None):
+    """07.12.2026 WEICHE (Hausregel: was auf GPU und CPU gleich gut geht, wird FLEXIBEL - "GPU frei -> GPU, sonst sofort CPU" statt auf einen Platz warten).
+    Fuer alle GPU-Kerne mit bitgleichem CPU-Gegenstueck. -> torch.device('cuda') oder None (= CPU-Weg nehmen).
+    Schalter: `schalter` (eigene Umgebungsvariable des Kerns) vor RCPARK_GPU_WEICHE (Vorgabe auto):
+      gpu|an = erzwungen GPU (wenn CUDA da, ohne Platzfrage), cpu|aus = erzwungen CPU, auto = gpu_slot.versuchen(name) (Platz frei UND VRAM >= Grenze).
+    Ein gewaehrter Platz gilt bis Prozessende (gpu_slot); eine Absage wird WEICHE_PAUSE s gemerkt (keine nvidia-smi-Frage je Aufruf). Test tools/test_gpu_weiche.py."""
+    import os, time
+    modus = ((os.environ.get(schalter) if schalter else None) or os.environ.get("RCPARK_GPU_WEICHE") or "auto").strip().lower()
+    if modus in ("cpu", "aus", "0"): return None
+    dev = geraet()
+    if dev is None or modus in ("gpu", "an", "1"): return dev
+    if os.environ.get("RCPARK_GPU_SLOT"): return dev                                   # Prozess haelt schon einen Platz (belegen/versuchen)
+    t = _WEICHE.get("nein")
+    if t is not None and time.time() - t < WEICHE_PAUSE: return None
+    import gpu_slot
+    if gpu_slot.versuchen(name): _WEICHE.pop("nein", None); return dev
+    if t is None: print(f"[gpu_weiche] {name}: GPU belegt -> CPU-Weg (gleiches Ergebnis)", flush=True)
+    _WEICHE["nein"] = time.time(); return None
+
+
 class Kontext:
     """Je messen() einmal auf die GPU: geglaettetes Foto (cv2.GaussianBlur sigma 0,8 auf der CPU, wie bisher), Modelltiefe (inf -> 1e4) und Teilmaske
     (fuer modell_sprung), beides erst bei Bedarf."""
