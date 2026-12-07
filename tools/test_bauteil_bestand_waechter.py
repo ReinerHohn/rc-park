@@ -86,6 +86,18 @@ def main():
     with contextlib.redirect_stdout(q): rc = BT.main([op, "--stl", stl, "--messung", mj])
     J = json.load(open(os.path.join(au, "bestand_tor.json"))); z = J["zonen"]["fenster_f00"]
     pruef(rc != BT.RC_RUECKSCHRITT and z["urteil"] == "kein Urteil", f"5. beide Fenster da -> fenster_f00 '{z['urteil']}', rc {rc} (kein falsches Rot)")
+    # 6. TOR122 (main1207b): Verlust-Stufe statt naechstgelegener Verwurf-Stufe. schlitze_wandbild verwarf den Kasten schon im VORLAUF (Fenster fehlte da nicht),
+    #    fenster_tiefe_tor verwirft ihn nur in diesem Lauf -> genannt wird fenster_tiefe_tor, schlitze_wandbild nur als 'auch im Vorlauf'.
+    a6, v6 = os.path.join(td, "a6"), os.path.join(td, "v6"); os.makedirs(a6); os.makedirs(v6)
+    kas = dict(u0=-0.45, u1=0.1, z0=23.2, z1=24.6)
+    sw = {"f01": dict(verworfen=[], verworfen_masse_liste=[dict(kas, grund="zu gross")])}
+    json.dump(sw, open(os.path.join(a6, "schlitze_wandbild.json"), "w")); json.dump(sw, open(os.path.join(v6, "schlitze_wandbild.json"), "w"))
+    json.dump({"f01": [dict(kasten=[-0.643, 0.344, 23.135, 24.576], urteil="VERWORFEN: etwas steht davor, keine Nische")]}, open(os.path.join(a6, "fenster_tiefe_tor.json"), "w"))
+    json.dump({"f01": [dict(kasten=[-0.643, 0.344, 23.135, 24.576], urteil="bleibt")]}, open(os.path.join(v6, "fenster_tiefe_tor.json"), "w"))
+    bt = [dict(familie="fenster", fassade="f01", seite="Sued", u0=-0.45, u1=0.1, z0=23.2, z1=24.6, quelle="fenster_bau.json")]
+    R = BW.vergleichen(bt, [], None, verwuerfe=BW.verwuerfe_lesen(a6), vorlauf=BW.verwuerfe_lesen(v6))
+    z6 = R["rot"][0] if R["rot"] else ""
+    pruef("[verworfen in fenster_tiefe_tor:" in z6 and "auch im Vorlauf" in z6 and "verworfen in schlitze_wandbild" not in z6, "6. Verlust-Stufe fenster_tiefe_tor genannt, schlitze_wandbild nur 'auch im Vorlauf': " + z6[-200:])
     import shutil; shutil.rmtree(td, ignore_errors=True)
     print(f"test_bauteil_bestand_waechter: {len(F)} Fehler"); return 1 if F else 0
 

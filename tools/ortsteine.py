@@ -775,14 +775,18 @@ def ortsteine_bauen(koerper, J, einbinden=0.10, probe_ab=0.25, min_formfotos=3, 
                 if z1_ - z0_ < druck_m(1.0): continue
                 tl = s.get("teile") or [[u_s, u_s + s["b"]] if r_ > 0 else [u_s - s["b"], u_s]]
                 tl = sorted(tl); m_ = len(tl)
+                u_ks = u_k
+                if u_e is not None:                                              # 07.12.2026 ABW107: Ecke je Stein (Absatz: oben andere Nachbarwandlage als unten)
+                    u_es = ecke_gesetzt(Fa, dict(K, z0=s["z0"], z1=s["z1"]), J.get("fassaden", []), korrekturen_json)[0]
+                    if u_es is not None: u_ks = u_es
                 for t, (ua, ub) in enumerate(tl):
                     aussen = (t == 0) if r_ > 0 else (t == m_ - 1)               # Teilstein an der Ecke: um die Ecke gefuehrt
-                    if aussen: ua, ub = (u_k - vor, ub) if r_ > 0 else (ua, u_k + vor)
+                    if aussen: ua, ub = (u_ks - vor, ub) if r_ > 0 else (ua, u_ks + vor)
                     if t > 0: ua += fuge / 2
                     if t < m_ - 1: ub -= fuge / 2
                     if ub - ua < druck_m(1.0): continue
                     k_ = W.kasten(ua, ub, z0_, z1_, w_s - einbinden, w_s + vor); teile = k_ if teile is None else teile + k_; n_teil += 1
-                gebaut.append(dict(z0=round(z0_, 2), z1=round(z1_, 2), b=s["b"], teile=m_, w=round(w_s, 3)))
+                gebaut.append(dict(z0=round(z0_, 2), z1=round(z1_, 2), b=s["b"], teile=m_, w=round(w_s, 3), u_ecke=round(u_ks, 3)))
             if teile is None: continue
             koerper = koerper + teile
             belege.append(dict(seite="wand", element=f"Ortsteine/Eckverzahnung Fassade {Fa['id']} am Wand{K['ende']}: {len(gebaut)} Lagen ({n_teil} Steine), z {K['z0']:.1f}..{K['z1']:.1f}, lang {K['lang_m']:.2f} / kurz {K['kurz_m']:.2f} m, Zahnung {K['zahnung']:.2f}",
