@@ -4063,6 +4063,18 @@
    "wert": 6,
    "beleg": "07.12. AF3: wie die Mindestpixelzahl eines Flecks in flecken() (len < 6 verworfen)",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_EL_MAX": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "06.12.2026 AF-SPITZE: Ring vom Radius r erscheint von unten um +-r sin(e) hoeher/tiefer; bei e <= 30 Grad ist das <= r/2 und von der Knaufhoehe trennbar. Schwabentor: flache Fotos 1548xx (e 13-14 Grad) Halbwertshoehe einig 0,32 m, steile (40-55 Grad) 0,24-0,48 m (Pixelprofile 4 cm, Zweig af-spitze)",
+   "wirkung": "welche Fotos die Knaufhoehe (senkrechte Halbachse) messen; ohne >= 3 solche Fotos Kugel-ANNAHME"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_FWHM": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Halbwertsbreite: Schwelle in der Mitte zwischen Grund (Hals/Nadel) und Knaufmaximum - symmetrisch zur Kantenunschaerfe (PSF verschiebt den 50-%-Durchgang nicht); Ellipsenformel rechnet die Schwelle als Breitenanteil zurueck",
+   "wirkung": "Messhoehe der Knauf-Halbwertshoehe je Foto"
   }
  },
  "weitere": [
