@@ -59,6 +59,14 @@ pruef(voll(k2, -0.1, 0.0, 6.3), "3. ohne aussenmass: Band/Rahmen bis an den lich
 k4, bel4 = bauen(dict(OE, gewaende=dict(OE["gewaende"], tiefe_innenkante_links=0.069, tiefe_innenkante_rechts=-0.142)))
 pruef(voll(k4, 0.03, 0.0, 6.75) and voll(k4, -0.1, 0.0, 6.3), "4. Innenkante nicht tiefer als das Band (0,07/-0,14): Steinkoepfe innerhalb der Aussenkante bleiben (w +0,03 z 6,75; w -0,1 z 6,3)")
 pruef(any("kein Nachschnitt" in str(m_.get("fase_offen", "")) for b_ in bel4 for m_ in (b_.get("masse") if isinstance(b_.get("masse"), list) else [])), "4. Beleg nennt 'kein Nachschnitt' mit Grund")
+# 5. (07.12.2026 TOR120, Lauf main1207b Nord f00: Parallaxe Innenkante 0,37 / 0,066 statt 1,318 / 0,493 in main1206d - F1 0,656 -> 0,163) EINE Laibung mit belegt
+# tiefer Innenkante reicht (wie oeffnungen_aus_kanten.ruecksprung_belegt): die Parallaxentiefe faellt bei schmaler Blickspanne nur nach der FLACHEN Seite aus
+# (Hough-Gleichstand -> flachere Tiefe), eine flache Seite widerlegt die tiefe nicht. Vorher: min() beider Seiten -> eine verrauschte Seite sperrte den Nachschnitt.
+k5, bel5 = bauen(dict(OE, gewaende=dict(OE["gewaende"], tiefe_innenkante_links=0.37, tiefe_innenkante_rechts=0.066)))
+# Fasentiefe = Median der Seiten >= FASE_MIN_M (fase_huelle, unveraendert) -> Pfostenprobe vor der flacheren Fasenflaeche
+for nm, (pw, py, pz) in (("Scheitel z 6,45 w -0,12", (-0.12, 0.0, 6.45)), ("Pfosten rechts y -2,30 w -0,06", (-0.06, -2.30, 2.0))):
+    pruef(not voll(k5, pw, py, pz, 0.01), f"5. eine Seite belegt tief (0,37 / 0,066): Fase nachgeschnitten, {nm} offen")
+pruef(any("nachgeschnitten" in str(m_.get("fase_offen", "")) for b_ in bel5 for m_ in (b_.get("masse") if isinstance(b_.get("masse"), list) else [])), "5. Beleg nennt den Nachschnitt")
 
 print(f"{'FEHLER: ' + str(len(fehler)) if fehler else 'alle Tests bestanden'}")
 sys.exit(1 if fehler else 0)

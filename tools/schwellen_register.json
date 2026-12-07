@@ -4099,6 +4099,30 @@
    "wert": "^bauen(_mit_\\w+)?$",
    "beleg": "Definition: Stufennamen von gesamtkette.bauen()/lauf(... bauen_abnehmen.sh <ziel>) - die Stufen, die das STL schreiben (KET107)",
    "wirkung": "Kurzkette ROT 'STL ALTSTAND', wenn das STL aelter als der Start der letzten Baustufe ist; keine Wirkung auf die Gestalt"
+  },
+  "tools/fenster_tiefe_tor.py:HINTEN_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "gemessen 21.11.2026 Schwabentor Nordgiebel (fassade/tiefe_f00.npz): echte Fenster 51-68 % der sicheren Zellen > 0,1 m hinter der Wand, Konsolenfelder 0-1 % (Docstring fenster_tiefe_tor); seit 21.11. Literal in anteile(), 07.12. nur benannt (TOR119)",
+   "wirkung": "fenster_tiefe_tor: Zelle zaehlt als Nische ('hinten'); unterer Rand des Wandbands fuer den Bezug am Ort (wand_bezug)"
+  },
+  "tools/fenster_tiefe_tor.py:VORN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "gemessen 21.11.2026 Schwabentor Nordgiebel: Konsolenfelder 23-40 % der Zellen > 0,3 m DAVOR (Streben, Erkerboden), echte Fenster <= 24 % (Docstring fenster_tiefe_tor); seit 21.11. Literal, 07.12. nur benannt (TOR119)",
+   "wirkung": "fenster_tiefe_tor: Zelle zaehlt als 'davor'; oberer Rand des Wandbands fuer den Bezug am Ort (wand_bezug)"
+  },
+  "tools/fenster_tiefe_tor.py:RING_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "seit 21.11.2026 Literal in anteile(): 0,5-m-Ring um den Kasten (Schwabentor f03: Ringanteil sicherer Zellen 33-58 % -> kein Urteil); 07.12. benannt und Quelle des Wandbezugs am Ort (TOR119 Sued f01: Ring -0,20 gegen Fassade -0,30, tiefe_f01.npz main1207b)",
+   "wirkung": "fenster_tiefe_tor: Ring fuer die Urteilbarkeit (ring_min) und fuer die Wand am Ort"
+  },
+  "tools/fenster_tiefe_tor.py:BEZUG_MIN_ZELLEN": {
+   "klasse": "A",
+   "wert": 10,
+   "beleg": "Definition wie der Ring-Median in schlitze_wandbild.kandidaten (rg.sum() >= 10): unter 10 Zellen ist ein Median kein Mass; dann gilt der bisherige Fassadenbezug wand_versatz_m (Rueckfall = Verhalten vor 07.12.)",
+   "wirkung": "fenster_tiefe_tor.wand_bezug: zu wenige Ringzellen im Wandband -> Bezug wand_versatz_m der Fassade"
   }
  },
  "weitere": [
