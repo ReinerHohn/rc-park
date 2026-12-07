@@ -9,6 +9,7 @@ Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/
 - Große Daten nur auf der Datenplatte, Symlinks im Repo; Laufwerke per UUID benennen [REGELN Technik, Memory reference-laufwerke-uuid]
 - Runpod-Zugang (27.11.): Schluessel in ~/.runpod (nie einchecken), Volume EU-RO-1, rclone braucht sign_accept_encoding=false [Memory reference-runpod-zugang]
 - Dreiervergleich auf Runpod (01.12.): EIN Befehl `tools/pod_dreiervergleich.sh` (Pod je Lauf neu, Volume ghhv7k1089, nach dem Lauf geloescht + per `pod list` geprueft, Kostenbremse `--max_usd`, Register `stufen_ort.py`); Preis vorher per `get-gpu-type`, Guthaben per `get-balance` (CLI kann es nicht) [rechner-jobs 01.12., tools/test_pod_dreiervergleich.sh]
+- (07.12.) Pod als ZWEITRECHNER fuer ganze Kurzketten (Nutzer "Ja, alles was parallel geht, Vollgas"): Einzelstufen lohnen nicht (je Prozess x0.37), ganze Laeufe mit Network-Volume (S3, nur Aenderungen) - Agent laeuft, Budget 10 USD; Waechter zaehlt Pod-Agenten getrennt (Zeile "ORT: pod") [memory/project-pod-zweitrechner-kurzkette]
 - Nach tools-Änderung: `schnelltest.sh` (30 s) + `regression.py --pruefen`; Schnappschuss nur bewusst erneuern mit Registereintrag [CLAUDE.md, Register AW]
 - Kein wiederkehrender Wach-/GPU-Check-Zeitplan (stört den Nutzer) [Memory project-nachtwache-und-ssd, 15.11.]
 - Sitzungsbeginn `hpwmi_pruefen.sh` (ohne Modul CPU ~38 statt 55 W) [Memory hpwmi-modul-pruefen]
