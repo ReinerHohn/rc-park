@@ -1530,6 +1530,16 @@
      "grund": "Melde-Fehler im Kettenlog (falsche Stufe genannt), kein Modell-Rueckschritt; versehentlich als tor angelegt"
     }
    ]
+  },
+  {
+   "id": "TOR123",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1207c: fenster_f03_z178-186 F1 0.358->0.208 (West); BAUTEIL fenster f03 West u +0.95 z 34.31 0.45x0.98 fehlt gegenueber Bestand; rund_x2y23z1 Praezision 0.496<0.5",
+   "erstellt": "2026-12-07T12:29+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
