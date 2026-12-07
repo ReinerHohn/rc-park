@@ -189,13 +189,22 @@ with open(os.path.join(ziel, "liste"), "w") as L:
                 deps.add(pfad_von[m])
             pfad_von[m] = k
         open(os.path.join(ziel, f"{k:04d}.sh"), "w").write(roh + "\n")
-        L.write(f"{k} {art} {int(art == 'job' and gpu(roh))} {','.join(map(str, sorted(deps))) or '-'} {hashlib.md5(roh.encode()).hexdigest()[:16]} {grund}\n")
+        g = int(art == "job" and gpu(roh))
+        # 07.12.2026 (Nutzer: "wenn die GPU gerade nichts macht, dann kann man es doch parallel zur CPU machen, egal ob es schneller ist"):
+        # FLEXIBEL (g=2) = Zeile erzwingt CPU (CUDA_VISIBLE_DEVICES=), der Testcode kann aber GPU. Der GPU-Arbeiter holt sie sich, wenn keine
+        # reine GPU-Pruefung bereitsteht (dann ohne die CPU-Erzwingung: <k>.gpu.sh), sonst laufen sie unveraendert auf einem CPU-Arbeiter.
+        # Ausnahme: Zeile mit "nur_cpu" (z. B. Test prueft gerade den CPU-Pfad / Ergebnis haengt am Geraet). Test: tools/test_schnelltest_gpu_flex.py
+        frei = re.sub(r"CUDA_VISIBLE_DEVICES=(\"\"|''|)\s+", "", roh)
+        if art == "job" and not g and frei != roh and "nur_cpu" not in roh and "TFF_TEST_OHNE_GPU" not in roh and gpu(frei):
+            g = 2
+            open(os.path.join(ziel, f"{k:04d}.gpu.sh"), "w").write(frei + "\n")
+        L.write(f"{k} {art} {g} {','.join(map(str, sorted(deps))) or '-'} {hashlib.md5(roh.encode()).hexdigest()[:16]} {grund}\n")
 PYTEILEN
   local -a ART GPUJ DEP KEY GR T_A T_E; local -A DL PIDI FERTIG; local i a g d k gr j n=0 next=0 laufend=0 gpu_pid="" Q=() fp mf z1 frei
   while read -r i a g d k gr; do ART[i]=$a; GPUJ[i]=$g; DEP[i]=$d; KEY[i]=$k; GR[i]=$gr; n=$((i + 1)); done < "$D/liste"
   local cache=${XDG_CACHE_HOME:-$HOME/.cache}/rcpark/schnelltest_dauer.txt; [ -f "$cache" ] && while read -r k a; do DL[$k]=$a; done < "$cache"
-  local ns=0 ng=0; for ((i = 0; i < n; i++)); do [ "${ART[i]}" = job ] || ns=$((ns + 1)); [ "${GPUJ[i]}" = 1 ] && ng=$((ng + 1)); done
-  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU nacheinander in eigener GPU-Warteschlange neben den CPU-Arbeitern, $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
+  local ns=0 ng=0 nf=0; for ((i = 0; i < n; i++)); do [ "${ART[i]}" = job ] || ns=$((ns + 1)); [ "${GPUJ[i]}" = 1 ] && ng=$((ng + 1)); [ "${GPUJ[i]}" = 2 ] && nf=$((nf + 1)); done
+  echo "  (parallel: $_ST_N Arbeiter, $n Pruefungen, davon $ng GPU nacheinander in eigener GPU-Warteschlange neben den CPU-Arbeitern, $nf flexibel (GPU wenn frei, sonst CPU), $ns seriell in der Hauptshell; SCHNELLTEST_JOBS=1 = seriell)"
   if [ -n "${SCHNELLTEST_PLAN:-}" ]; then while read -r i a g d k gr; do echo "  PLAN $i $a gpu=$g nach=$d ${DL[$k]:-?}s $gr :: $(head -c 90 "$D/$(printf %04d "$i").sh" | tr '\n' ' ')"; done < "$D/liste"; rm -rf "$D"; return 0; fi
   _st_frei(){ local nm wert rest; while read -r nm wert rest; do [ "$nm" = MemAvailable: ] && { echo $((wert / 1024)); return; }; done < /proc/meminfo; echo 99999; }
   _st_aus(){   # fertige Pruefungen in Originalreihenfolge ausgeben und ihre Zaehler uebernehmen
@@ -214,20 +223,21 @@ PYTEILEN
     # Test: tools/test_schnelltest_gpu_warteschlange.py
     mapfile -t Q < <(for i in "${Q[@]}"; do echo "${DL[${KEY[i]}]:-5} $i"; done | sort -s -k1,1rn | cut -d' ' -f2)
     while [ ${#Q[@]} -gt 0 ] || [ "$laufend" -gt 0 ] || [ -n "$gpu_pid" ]; do
-      local los=-1 qi spur
-      for spur in gpu cpu; do
-        if [ "$spur" = gpu ]; then [ -z "$gpu_pid" ] || continue; else [ "$laufend" -lt "$_ST_N" ] || continue; fi
+      local los=-1 qi spur auf=cpu sf
+      for spur in gpu gpuflex cpu; do     # GPU-Arbeiter: erst reine GPU-Pruefungen (g=1), sonst flexible (g=2); CPU-Arbeiter: g=0 und g=2
+        if [ "$spur" = cpu ]; then [ "$laufend" -lt "$_ST_N" ] || continue; else [ -z "$gpu_pid" ] || continue; fi
         { [ "$laufend" = 0 ] && [ -z "$gpu_pid" ]; } || [ "$(_st_frei)" -ge "${SCHNELLTEST_FREI_MB:-1500}" ] || break
         for qi in "${!Q[@]}"; do j=${Q[qi]}
-          [ "${GPUJ[j]}" = 1 ] && [ "$spur" = cpu ] && continue; [ "${GPUJ[j]}" = 1 ] || [ "$spur" = cpu ] || continue
+          case "$spur:${GPUJ[j]}" in gpu:1|gpuflex:2|cpu:0|cpu:2) ;; *) continue;; esac
           for d in ${DEP[j]//,/ }; do [ "$d" = - ] || [ -n "${FERTIG[$d]:-}" ] || continue 2; done
-          los=$qi; break 2
+          los=$qi; auf=$spur; break 2
         done
       done
       if [ "$los" -ge 0 ]; then
         j=${Q[los]}; unset "Q[$los]"; Q=("${Q[@]}"); T_A[j]=${EPOCHREALTIME/,/.}
-        ( F=0; U=0; DAUER=""; TL=${EPOCHREALTIME/,/.}; eval "$(< "$D/$(printf %04d "$j").sh")"; printf '%s %s\n%s' "$F" "$U" "${DAUER%$'\n'}" > "$D/$j.meta" ) > "$D/$j.out" 2>&1 < /dev/null &
-        PIDI[$!]=$j; if [ "${GPUJ[j]}" = 1 ]; then gpu_pid=$!; else laufend=$((laufend + 1)); fi
+        sf="$D/$(printf %04d "$j").sh"; [ "$auf" = gpuflex ] && sf="$D/$(printf %04d "$j").gpu.sh"
+        ( F=0; U=0; DAUER=""; TL=${EPOCHREALTIME/,/.}; eval "$(< "$sf")"; printf '%s %s\n%s' "$F" "$U" "${DAUER%$'\n'}" > "$D/$j.meta" ) > "$D/$j.out" 2>&1 < /dev/null &
+        PIDI[$!]=$j; if [ "$auf" != cpu ]; then gpu_pid=$!; [ "$auf" = gpuflex ] && echo "$j" >> "$D/flex_auf_gpu"; else laufend=$((laufend + 1)); fi
         continue
       fi
       fp=""; wait -n -p fp; [ -n "$fp" ] && [ -n "${PIDI[$fp]:-}" ] || continue
@@ -242,6 +252,7 @@ PYTEILEN
     esac
   done
   _st_pool; _st_aus
+  [ "$nf" -gt 0 ] && echo "  (flexibel: $(wc -l < "$D/flex_auf_gpu" 2>/dev/null || echo 0) von $nf auf der GPU gelaufen, Rest auf CPU-Arbeitern)"
   mkdir -p "$(dirname "$cache")" && { for k in "${!DL[@]}"; do echo "$k ${DL[$k]}"; done
     for ((i = 0; i < n; i++)); do [ -n "${T_E[i]:-}" ] && echo "${KEY[i]} $(awk -v a="${T_A[i]}" -v b="${T_E[i]}" 'BEGIN{printf "%.0f", b-a}')"; done; } | awk '{d[$1]=$2} END{for (k in d) print k, d[k]}' > "$cache.$$" && mv "$cache.$$" "$cache"
   rm -rf "$D"; TL=${EPOCHREALTIME/,/.}; return 0
@@ -873,7 +884,8 @@ k=$(python3 -I tools/test_teilbau_folgestufen.py 2>&1); [ $? = 0 ] && ok "TEILBA
 k=$(python3 -I tools/test_kurzkette_ableiten.py 2>&1); [ $? = 0 ] && ok "KURZKETTE STUFEN ABLEITEN (07.12. TOR124): Kurzkette leitet Stufenliste selbst ab (Werkzeug geaendert + transitiv alle Leser ihrer Ausgaben per Datei-Spur), --stufen nur Zusatz, Ergaenzung laut, nicht teilbare NICHT GEPRUEFT; echter Fall int1207e -> bauplan_vordach_profil" || { rot "kurzkette_ableiten: $(echo "$k" | grep -m3 FEHLER)"; }
 k=$(python3 -I tools/test_befund_duldung.py 2>&1); [ $? = 0 ] && ok "BEFUND-DULDUNG M5 (04.12. Fehlanreiz U8): setzen --status geduldet nur mit --bis + Nutzerzitat mit Datum, gebuendelt alle-oder-keine; --pruefen geduldet = entschieden, abgelaufen = ueberfaellig; merge_sperre deckt rotes Tor nur ueber Kennung (geduldet / in_arbeit in Frist), fremde Stelle + TEILBAU bleiben gesperrt" || { rot "befund_duldung: $(echo "$k" | grep -m3 FEHLER)"; }
 k=$($P -W ignore -I tools/test_synth_pruefsatz.py 2>&1); [ $? = 0 ] && ok "SYNTHETISCHER PRUEFSATZ 'gleiche Arten' (03.12.): Staende weichen genau in den geplanten Gruppen ab, Arten-Verteilung = echt, Bauart Traufkasten offen = Verstoss, Urteil ueber test_befund_pruefsatz (Rote Probe), Messweg Kostenkarte/Zone" || bad "synth_pruefsatz: $(echo "$k" | grep FEHLER | head -3)"
-k=$(CUDA_VISIBLE_DEVICES= python3 -I tools/test_schnelltest_gpu_warteschlange.py 2>&1); [ $? = 0 ] && ok "SCHNELLTEST GPU-WARTESCHLANGE (06.12., KET93: 91 GPU-Pruefungen warteten auf CPU-Plaetze, GPU 0 %): GPU-Pruefungen in eigener Warteschlange neben vollen CPU-Plaetzen, untereinander nacheinander, Ausgabe/Zaehler/rc == seriell" || { rot "schnelltest_gpu_warteschlange"; echo "$k" | grep FEHLER; }
+k=$(CUDA_VISIBLE_DEVICES= python3 -I tools/test_schnelltest_gpu_warteschlange.py 2>&1); [ $? = 0 ] && ok "SCHNELLTEST GPU-WARTESCHLANGE (06.12., KET93: 91 GPU-Pruefungen warteten auf CPU-Plaetze, GPU 0 %): GPU-Pruefungen in eigener Warteschlange neben vollen CPU-Plaetzen, untereinander nacheinander, Ausgabe/Zaehler/rc == seriell" || { rot "schnelltest_gpu_warteschlange"; echo "$k" | grep FEHLER; }   # nur_cpu (Attrappen, keine GPU-Arbeit)
+k=$(CUDA_VISIBLE_DEVICES= python3 -I tools/test_schnelltest_gpu_flex.py 2>&1); [ $? = 0 ] && ok "SCHNELLTEST FLEXIBEL (07.12., Nutzer: GPU parallel zur CPU nutzen, auch ohne Zeitgewinn): CPU-erzwungene Pruefungen mit GPU-Code laufen auf dem freien GPU-Arbeiter, nur_cpu nie, nie zwei auf der GPU, parallel == seriell" || { rot "SCHNELLTEST FLEXIBEL"; echo "$k" | grep FEHLER; }   # nur_cpu (Attrappen)
 k=$($P -W ignore -I tools/test_kopf_fotomehrheit.py 2>&1); [ $? = 0 ] && ok "gestalt_quelle/linien_bauteile: Bauteil nur aus der MEHRHEIT der Fotos, die die Stelle sehen (fotos_gesehen); Sweep-Minderheit-Kopf verworfen mit Grund, Einzelkopf nie still weg (Fleck auto12051636#2 Kasten ueber der Sued-Uhr, 3 von 24 Fotos)" || { rot "kopf_fotomehrheit: $(echo "$k" | grep -E 'FEHLER|Error' | head -3 | cut -c1-300)"; }
 k=$($P -W ignore -I tools/test_ortstein_basis_stein.py 2>&1); [ $? = 0 ] && ok "linien_bauteile/bauart_kanten: Ortstein-Breiten ab der Fotokante u_stein (nicht u_kante) - Kopf am Ende eines langen Eckquaders gesperrt (KET101 f01 u 3,95 z 34,0)" || { rot "ortstein_basis_stein: $(echo "$k" | grep -E 'ROT|Error' | head -3 | cut -c1-300)"; }
 k=$($P -W ignore -I tools/test_linien_zonen_beschnitt.py 2>&1); [ $? = 0 ] && ok "linien_bauteile: Kante, die eine Ausschlusszone teilweise quert, ist nur vor, wenn der freie Teil allein es bestaetigt - Ortstein-/Zonen-Tiefe baut kein Linien-Bauteil (KET103 f01 Verdachung z 9,6 Drachenbild+Pfeiler)" || { rot "linien_zonen_beschnitt: $(echo "$k" | grep -E 'FEHLER|Error' | head -3 | cut -c1-300)"; }
