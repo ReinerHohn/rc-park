@@ -4033,6 +4033,18 @@
    "wert": 0.25,
    "beleg": "06.12. AF2: Umrissstueck mit >= 25 % versetzter Fotokante im Querprofil = versetzter Umriss (zuviel_kante-Pixel des Stuecks -> umriss_innen); ohne Fotokante bleibt zuviel_kante (Schnelltest test_abweichung_zeitveraenderlich Z3, test_abweichung_zerlegen Z1). Synthetik tools/test_abweichung_bogen_umriss.py Z Rundturm abgeflacht",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_EL_MAX": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "06.12.2026 AF-SPITZE: Ring vom Radius r erscheint von unten um +-r sin(e) hoeher/tiefer; bei e <= 30 Grad ist das <= r/2 und von der Knaufhoehe trennbar. Schwabentor: flache Fotos 1548xx (e 13-14 Grad) Halbwertshoehe einig 0,32 m, steile (40-55 Grad) 0,24-0,48 m (Pixelprofile 4 cm, Zweig af-spitze)",
+   "wirkung": "welche Fotos die Knaufhoehe (senkrechte Halbachse) messen; ohne >= 3 solche Fotos Kugel-ANNAHME"
+  },
+  "tools/drehprofil_punkte.py:KNAUF_FWHM": {
+   "klasse": "A",
+   "wert": 0.5,
+   "beleg": "Halbwertsbreite: Schwelle in der Mitte zwischen Grund (Hals/Nadel) und Knaufmaximum - symmetrisch zur Kantenunschaerfe (PSF verschiebt den 50-%-Durchgang nicht); Ellipsenformel rechnet die Schwelle als Breitenanteil zurueck",
+   "wirkung": "Messhoehe der Knauf-Halbwertshoehe je Foto"
   }
  },
  "weitere": [
