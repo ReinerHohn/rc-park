@@ -35,6 +35,7 @@ BUENDEL_M = AF.BUENDEL_M    # B 3D-Identitaetsradius des Finders = Voxelkante
 MIN_FOTOS = AF.MIN_FOTOS    # A Nutzerregel: Befund aus >= 3 Fotos
 STIMME_M = TOL_M            # B Laengendifferenz je Foto und Voxel, ab der das Foto abstimmt (= eine Kantentoleranz; darunter Kantenrauschen)
 QUOTE = 2.0 / 3.0           # B Zweidrittelmehrheit der abstimmenden Fotos (eine Aenderung, die die Haelfte der Fotos besser sieht, ist kein Rueckschritt)
+NETTO_R = 1                 # B oertliche Verrechnung: 1 Voxel (= BUENDEL_M) Nachbarschaft = eine verschobene Kante hebt sich auf (Test Detail-Umbau)
 MIN_AENDER_PX = 30          # A weniger geaenderte Pixel je Foto = Vernetzungsrauschen, Foto stimmt nicht ab
 
 
@@ -51,13 +52,27 @@ def modell_karten(cam, ray, mesh, P0):
     return dict(hit=hit, dep=dep, me=ms | mi, mew=ms | mi | mw, R=R, t=t)
 
 
+def _finder_masken(cam, ray, mesh, hdirs, seg_dir, segnamen, breite):
+    """FINDER-LINEAL (07.12., 2. Fassung): AF.foto_messen auf EIN Modell -> (Bild, Arbeitsrahmen, Treffer, Tiefe, Widerspruchsmaske aller Finder-Arten,
+    R, t) oder (None, Grund). Grund: die 1. Fassung zaehlte rohe Canny-Kanten und jede Modellkante -> Textur, dunkle Durchfahrt, Palme/Strassenbahn
+    = 71 Fehlalarm-Regionen. Der Finder zaehlt nur lange richtungsgleiche Strukturlinien, Stoerer/Fremdverdecker/Himmel raus, Kamera-Tor."""
+    r, grund = AF.foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite)
+    if r is None: return None, grund
+    _, info = r; H, W = info["H"], info["W"]
+    bad = np.zeros((H, W), bool)
+    for m in info["erg"].values(): bad |= np.unpackbits(m)[:H * W].reshape(H, W).astype(bool)
+    dep = info["tiefe"].astype(np.float32); hit = np.isfinite(dep)
+    return dict(hit=hit, dep=np.where(hit, dep, np.nan), bad=bad, R=info["R"], t=info["t"], info=info,
+                P0=dict(W=W, H=H, f=info["f"], cx=info["cx"], cy=info["cy"])), None
+
+
 def foto_vergleich(cam, A, N, hdirs, seg_dir, segnamen, breite, rv):
-    """-> (dict je Foto, Masken fuer Bilder) oder (None, Grund)."""
-    im, P0 = AF.foto_arbeit(cam, breite)
-    if im is None: return None, "Foto nicht lesbar"
-    W, H, f = P0["W"], P0["H"], P0["f"]
-    a = modell_karten(cam, A[0], A[1], P0); n = modell_karten(cam, N[0], N[1], P0)
-    if a["hit"].sum() < 3000 and n["hit"].sum() < 3000: return None, "Modell kaum im Bild"
+    """-> (dict je Foto, Masken fuer Bilder) oder (None, Grund). Beide Modelle mit demselben Finder-Lineal und derselben Kamera."""
+    a, g = _finder_masken(cam, A[0], A[1], hdirs, seg_dir, segnamen, breite)
+    if a is None: return None, f"alt: {g}"
+    n, g = _finder_masken(cam, N[0], N[1], hdirs, seg_dir, segnamen, breite)
+    if n is None: return None, f"neu: {g}"
+    P0 = n["P0"]; W, H, f = P0["W"], P0["H"], P0["f"]
     beide = a["hit"] & n["hit"]
     dz = np.where(beide, np.abs(np.nan_to_num(a["dep"]) - np.nan_to_num(n["dep"])), 0)
     chg0 = (a["hit"] ^ n["hit"]) | (beide & (dz > TOL_M))
@@ -69,34 +84,7 @@ def foto_vergleich(cam, A, N, hdirs, seg_dir, segnamen, breite, rv):
     tol_px = np.clip(TOL_M / np.maximum(mpp, 1e-4), 2.0, 0.05 * max(W, H)).astype(np.float32)
     kz = int(2 * np.ceil(float(np.median(tol_px[chg0]))) + 1)
     chg = cv2.dilate(chg0.astype(np.uint8), np.ones((kz, kz), np.uint8)).astype(bool)
-    rb = max(4, int(0.012 * max(W, H)))
-    rand = cv2.dilate((cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) == 0).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
-    rand[:rb, :] = rand[-rb:, :] = True; rand[:, :rb] = rand[:, -rb:] = True
-    gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
-    sky = AF.himmel(cam, P0, hdirs)
-    seg = cv2.imread(os.path.join(seg_dir, cam["nr"] + ".png"), cv2.IMREAD_GRAYSCALE) if seg_dir else None
-    if seg is not None and seg.shape != (H, W): seg = cv2.resize(seg, (W, H), interpolation=cv2.INTER_NEAREST)
-    sky, _ = AF.himmel_veto(sky, seg, segnamen)
-    stoer = np.zeros((H, W), bool)
-    if seg is not None and segnamen:
-        sid = [k for k, v in segnamen.items() if v in AF.STOER]
-        stoer = cv2.dilate(np.isin(seg, sid).astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
-    if AF.VERD is not None:
-        # FREMDVERDECKER wie abweichungsfinder.foto_messen: Fotowolke > UMRISS_BAND_M vor der Modellflaeche (Nachbarhaus, Bruecke, Baum) -> zaehlt nicht.
-        zl = max(2, int(round(12 * W / 1280.0))); zc = AF.VERD.zkarte(n["R"], n["t"], f, P0["cx"], P0["cy"], W, H, zelle=zl)
-        vd = np.asarray(AF.VERD.verdeckt(zc, np.where(hv, dv, np.nan).astype(np.float32), zl, AF.UMRISS_BAND_M, 0.0, 10)) & hv
-        stoer = stoer | cv2.dilate(vd.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-    ok = chg & ~rand & ~stoer
-    fe = (AF.otsu_canny(gray) | AF.chroma_canny(im)) & ~rand & ~stoer
-    if sky is not None: fe &= ~cv2.erode(sky.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-    dt_fe = cv2.distanceTransform((~fe).astype(np.uint8), cv2.DIST_L2, 5)
-    def schlecht(m):
-        dt_m = cv2.distanceTransform((~m["mew"]).astype(np.uint8), cv2.DIST_L2, 5)
-        b = (fe & (dt_m > tol_px)) | (m["me"] & (dt_fe > tol_px))                          # fehlt_kante | zuviel_kante
-        if sky is not None: b |= m["hit"] & sky                                             # zuviel_umriss (Modell im Foto-Himmel)
-        return b & ok
-    bA, bN = schlecht(a), schlecht(n)
-    schl, bess = bN & ~bA, bA & ~bN
+    schl, bess = n["bad"] & ~a["bad"] & chg, a["bad"] & ~n["bad"] & chg
     # 3D je Pixel (Rahmen des NEUEN Modells wie der Finder: Kameraverschiebung rv zurueck)
     R, t = n["R"], n["t"]; u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
     Xc = np.stack([(u - P0["cx"]) / f * zvoll, (v - P0["cy"]) / f * zvoll, zvoll], -1).astype(np.float32)
@@ -108,16 +96,30 @@ def foto_vergleich(cam, A, N, hdirs, seg_dir, segnamen, breite, rv):
         kk = np.floor(P3[ys, xs] / BUENDEL_M).astype(np.int64); L = mpp[ys, xs]
         for key, l in zip(map(tuple, kk), L):
             e = vox.setdefault(key, [0.0, 0.0]); e[s] += float(l)
+    im = cv2.imdecode(n["info"]["im"], cv2.IMREAD_COLOR)
+    me_a = np.unpackbits(a["info"]["me"])[:H * W].reshape(H, W).astype(bool); me_n = np.unpackbits(n["info"]["me"])[:H * W].reshape(H, W).astype(bool)
     return dict(nr=cam["nr"], aender_px=int(chg0.sum()), schlechter_m=round(float(mpp[schl].sum()), 3), besser_m=round(float(mpp[bess].sum()), 3),
-                voxel=vox), dict(im=im, schl=schl, bess=bess, fe=fe, me_a=a["me"], me_n=n["me"], R=R, t=t, P0=P0, rv=rv)
+                voxel=vox), dict(im=im, schl=schl, bess=bess, fe=a["bad"] | n["bad"], me_a=me_a, me_n=me_n, R=R, t=t, P0=P0, rv=rv)
 
 
-def regionen(fotos):
-    """Voxel-Abstimmung ueber die Fotos -> zusammenhaengende Regionen (26er-Nachbarschaft) je Urteil."""
+def _netto(vx, r):
+    """Je Voxel die Netto-Laenge (schlechter - besser) ueber die (2r+1)^3-Nachbarschaft EINES Fotos. Grund (07.12., 1206d->1207c 71 Regionen):
+    ein Detail-Umbau verschiebt Kanten um eine Voxelkante (Uhrziffern: hier zu viel, daneben besser) - oertlich verrechnet ist das 0. Ueber die
+    GANZE Region verrechnet (erster Versuch) ging das Vordach verloren (61 Fotos netto besser durch Verbesserungen daneben) -> nur oertlich."""
+    if r <= 0: return {k: w - b for k, (w, b) in vx.items()}
+    out = {}
+    for k in vx:
+        out[k] = sum(vx[q][0] - vx[q][1] for q in ((k[0] + dx, k[1] + dy, k[2] + dz) for dx in range(-r, r + 1) for dy in range(-r, r + 1)
+                                                   for dz in range(-r, r + 1)) if q in vx)
+    return out
+
+
+def regionen(fotos, netto_r=None):
+    """Voxel-Abstimmung (oertlich verrechnet, NETTO_R) ueber die Fotos -> zusammenhaengende Regionen (26er-Nachbarschaft) je Urteil."""
+    r = NETTO_R if netto_r is None else netto_r
     st = {}
     for F in fotos:
-        for key, (w, b) in F["voxel"].items():
-            d = w - b
+        for key, d in _netto(F["voxel"], r).items():
             if abs(d) <= STIMME_M: continue
             e = st.setdefault(key, dict(s=set(), b=set(), d=0.0)); (e["s"] if d > 0 else e["b"]).add(F["nr"]); e["d"] += d
     out = []
@@ -184,7 +186,17 @@ def main(argv=None):
     ap.add_argument("--kameras", type=int, default=0); ap.add_argument("--breite", type=int, default=AF.BREITE)
     ap.add_argument("--seg_dir"); ap.add_argument("--himmel_dir"); ap.add_argument("--root"); ap.add_argument("--bilder", type=int, default=12)
     ap.add_argument("--wolke", help="Fotowolke (npy, Modellrahmen) nur fuer Fremdverdecker; Standard wie Finder aus wolken.json; 'aus' = keine")
+    ap.add_argument("--nur_regionen", action="store_true", help="nur Abstimmung neu aus DIR/voxel_je_foto.pkl (ohne Rendern, ohne Bilder)")
     a = ap.parse_args(argv); t0 = time.time()
+    AF.KANTENTIEFE = False   # Tiefen-Sweep nur fuer Finder-Flecken, hier unbenutzt (Laufzeit)
+    if a.nur_regionen:
+        import pickle; d = pickle.load(open(os.path.join(a.aus, "voxel_je_foto.pkl"), "rb")); R_ = regionen(d["fotos"])
+        for i, r in enumerate(R_[:20]):
+            print(f"AENDERUNG {r['urteil'].upper()} #{i + 1}: z {r['mitte'][2]} m, Mitte {r['mitte'][:2]}, Kasten {r['kasten']}, "
+                  f"{r['n_schlechter']} schlechter / {r['n_besser']} besser, Laenge {r['laenge_m']} m")
+        schl = [r for r in R_ if r["urteil"] == "schlechter"]
+        print(f"ERGEBNIS aenderung_foto_tor (nur_regionen): {len(schl)} Region(en) SCHLECHTER, {len(R_) - len(schl)} besser")
+        return 5 if schl else 0
     for p in (a.alt, a.neu):
         if not os.path.isfile(p): print(f"KEIN URTEIL: {p} fehlt"); return 2
     from trimesh.ray.ray_pyembree import RayMeshIntersector
@@ -220,6 +232,8 @@ def main(argv=None):
         fotos.append(r)
         if isinstance(g, dict): masken[cam["nr"]] = g
     F = fotos
+    os.makedirs(a.aus, exist_ok=True)
+    import pickle; pickle.dump(dict(fotos=F, gruende=gruende), open(os.path.join(a.aus, "voxel_je_foto.pkl"), "wb"))   # Neuauswertung: --nur_regionen
     R_ = regionen(F)
     os.makedirs(os.path.join(a.aus, "bilder"), exist_ok=True)
     for i, reg in enumerate(R_[:a.bilder]):

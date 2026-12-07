@@ -50,6 +50,7 @@ Skill `v3-rezept` (Bauweise gegen V3, Punkte aus guten Fotos, Bauart-Baustein, V
 
 ## Bei Aufgabe X -> Skill / Dokument
 - Kettenlauf fertig -> `lauf-auswerten`, danach `handy-3d`. Fixes mehrerer Zweige gemeinsam pruefen -> `sammel-kurzkette`. "Wo stehen/was verbessern/wann Ergebnis/recherchieren" -> `stand-und-hebel` (Nutzer 04.12.: wiederkehrendes = Skill).
+- Nutzerfund, den Finder/Kette nicht meldeten ("warum nicht automatisch gefunden") -> `fehlersucher-luecke` (Aenderungs-Tor `tools/aenderung_foto_tor.py`, Beweis mit altem Stand).
 - Neues Objekt / Kette von null -> `objekt-von-null`. SfM/Mapper -> `modelle/GLOBALER_MAPPER_STABIL.md`.
 - Symmetrischer Turm, Seitenverklebung, globaler Mapper je Seite, Seiten vereinen -> `modelle/METHODE_SEITEN_SFM.md`.
 - Foto vom Nutzer vor Ort -> `foto-vor-ort`.
