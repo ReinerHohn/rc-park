@@ -4033,6 +4033,36 @@
    "wert": 0.25,
    "beleg": "06.12. AF2: Umrissstueck mit >= 25 % versetzter Fotokante im Querprofil = versetzter Umriss (zuviel_kante-Pixel des Stuecks -> umriss_innen); ohne Fotokante bleibt zuviel_kante (Schnelltest test_abweichung_zeitveraenderlich Z3, test_abweichung_zerlegen Z1). Synthetik tools/test_abweichung_bogen_umriss.py Z Rundturm abgeflacht",
    "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:HIMMEL_BRUECKE": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "07.12. AF3 (Fleck main1206d#1 Knauf): Rohcache 60 Fotos mit Knauf Nicht-Himmel, alte Bereinigung behielt ihn in 42; Bruecke 0,01/0,02/0,04/0,08 -> 47/47/47/47 (unempfindlich; Rest = Knauf selbst < 5 px). 0,02 = 26 px bei 1280: Nadel/Hals; Leitungs-Isolator ~100 px (Synthetik K6) bleibt Himmel",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UMRISS_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "07.12. AF3, Auftrag: zuviel_umriss bleibt nur, wenn das Modell in der MEHRHEIT der registrierten Fotos ueber die Silhouette ragt; Synthetik K0 Kamerarest Formanteil 0,0, K1/K2 erfundene Fehler 1,0/0,9 - breiter Abstand",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UMRISS_RICHTUNG": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "07.12. AF3: Laenge des mittleren Einheitsvektors der Versatz-Stimmen; zufaellige Richtungen ~1/Wurzel(n) (10 Fotos 0,32); Synthetik K0 0,21 (Kamerarest), K1 0,97 (Knauf 0,8 m zu hoch)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UMRISS_SUCH_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "07.12. AF3: Ortsregistrierung je Foto bis 1,0 m - af-spitze mass Kamerarest an der Spitze +-0,3-0,7 m (Knaufmitte je Foto); groesserer Versatz bleibt Formstimme",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
+  },
+  "tools/abweichungsfinder.py:UMRISS_MIN_PX": {
+   "klasse": "A",
+   "wert": 6,
+   "beleg": "07.12. AF3: wie die Mindestpixelzahl eines Flecks in flecken() (len < 6 verworfen)",
+   "wirkung": "nur Befundliste (Hinweis, Reihenfolge/Auswahl der Befunde, Schwere 0 fuer belegte Nicht-Formfehler), kein Tor, keine Gestalt"
   }
  },
  "weitere": [
