@@ -1399,9 +1399,11 @@
    "objekt": "schwabentor-1122",
    "text": "Wandabsatz z 28,5 an 4 Turmkanten belegt (Ruecksprung f01 0,31/f00 0,40/f03 0,28 m), gestufter Koerper (Zweig abw107-absatz) aber Anbauteile Ortsteine/Umgang/Uhr ohne hoehenabhaengige Wandlage -> Rahmen-Streifen, Finder 45,6->55,7; dazu untere Massliste-Ecken 0,12-0,30 m ausserhalb Silhouette. Bild /media/oem/rcdaten/tmp/abw107/kurz4_f00_b001.jpg",
    "erstellt": "2026-12-07T03:58+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "07.12. Zweig abw108-anbau-wandlage: Rahmenstreifen weg (Bild /media/oem/rcdaten/tmp/abw108/ecken_vorher_nachher.jpg), aber Finder 59,4 (ohne Absatz 45,6); Bruchstelle wohl 0,7-1,0 m zu hoch (Gesims-OK 27,5-27,8, Probe 53,2), f01 Stufe strittig (Silhouette vs Sweep). 2. flacher Versuch -> Methode wechseln, nicht gemergt",
+   "verlauf": [
+    "2026-12-07T05:43+01:00 offen->in_arbeit 07.12. Zweig abw108-anbau-wandlage: Rahmenstreifen weg (Bild /media/oem/rcdaten/tmp/abw108/ecken_vorher_nachher.jpg), aber Finder 59,4 (ohne Absatz 45,6); Bruchstelle wohl 0,7-1,0 m zu hoch (Gesims-OK 27,5-27,8, Probe 53,2), f01 Stufe strittig (Silhouette vs Sweep). 2. flacher Versuch -> Methode wechseln, nicht gemergt"
+   ]
   },
   {
    "id": "KET108",
