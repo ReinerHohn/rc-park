@@ -163,13 +163,34 @@ def main():
         json.dump(dict(stl=stl, generator=gen), open(os.path.join(od, "objekt.json"), "w"))
         vorher = {p_: open(p_, "rb").read() for p_ in (stl, os.path.join(od, "elemente.json"), os.path.join(od, "relief", "w00.npz"), os.path.join(od, "alt.json"))}
         import inspect; info = {}; mit_info = lambda: {"info": info} if "info" in inspect.signature(UV.messbauten).parameters else {}   # alter Stand: ohne info, Inhalt entscheidet
-        UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(od, "audit", "uhr_variante"), py="/bin/false", direkt=True, stand_ist_raster=True, **mit_info())
+        fpy = os.path.join(t10, "fake_py.sh")                              # dreiervergleich-Ersatz: schreibt <--aus>/ergebnis.json (Messung gelingt)
+        open(fpy, "w").write('#!/bin/bash\nwhile [ $# -gt 0 ]; do [ "$1" = --aus ] && { mkdir -p "$2"; echo "{}" > "$2/ergebnis.json"; }; shift; done\n'); os.chmod(fpy, 0o755)
+        e10 = UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(od, "audit", "uhr_variante"), py=fpy, direkt=True, stand_ist_raster=True, **mit_info())
+        pruef(bool(e10), f"Messung gelungen (Ersatz-dreiervergleich): {e10}")
         nachher = {p_: (open(p_, "rb").read() if os.path.exists(p_) else None) for p_ in vorher}
         v10 = os.path.join(od, "audit", "uhr_variante", "vektor.stl")
         pruef(nachher == vorher and not os.path.exists(os.path.join(od, "neu.json")),
               f"Stand nach dem Vektor-Messbau unberuehrt (STL, elemente.json, relief, geloeschte/neue Datei): {nachher} neu.json {os.path.exists(os.path.join(od, 'neu.json'))}")
         pruef(os.path.exists(v10) and open(v10, "rb").read() == b"BAU-vektor", f"vektor.stl aus der Sandbox ({open(v10, 'rb').read() if os.path.exists(v10) else 'fehlt'!r})")
         pruef(info.get("stand_beruehrt") is False, f"messbauten meldet stand_beruehrt=False (kein Raster-Neubau noetig): {info}")
+        if hasattr(UV, "sandbox_uebernehmen") and info.get("sandbox"):
+            n_ = UV.sandbox_uebernehmen(info); UV.sandbox_weg(info)
+            pruef(open(stl, "rb").read() == b"BAU-vektor" and open(os.path.join(od, "elemente.json"), "rb").read() == b"vektor" and not os.path.exists(os.path.join(od, "alt.json"))
+                  and open(os.path.join(od, "neu.json"), "rb").read() == b"N" and open(os.path.join(od, "relief", "w00.npz"), "rb").read() == b"V",
+                  f"Vektor gewinnt: Sandbox-Ausgaben uebernommen ({n_} Dateien) = wie ein Neubau (STL, elemente, relief, geloescht, neu) - kein dritter Generatorlauf")
+        else: pruef(False, "sandbox_uebernehmen fehlt / keine Sandbox in info - Vektor-Sieg braucht wieder einen Neubau")
+        n10 = len(open(os.path.join(t10, "aufrufe")).read().split())
+        pruef(n10 == 1, f"Generatorlaeufe bis zum Endstand: {n10} (alt: Messbau + Neubau = 2)")
+        sv = getattr(UV, "stand_variante", lambda J: "fehlt")
+        pruef(sv({"f": {"uhren": [{"variante": "vektor"}, {"variante": "vektor"}]}}) == "vektor" and sv({"f": {"uhren": [{}, {"variante": "raster"}]}}) == "raster"
+              and sv({"f": {"uhren": [{"variante": "vektor"}, {}]}}) is None, "stand_variante: alle vektor -> vektor, fehlend/raster -> raster, gemischt -> None")
+        ej = os.path.join(t10, "elemente.json"); E0 = [dict(seite="wand", element="Wand f00 ä"), dict(seite="wand", element="Uhr f00 (Durchmesser 5.04 m): x", f1_vektor=None, f1_raster=None)]
+        json.dump(E0, open(ej, "w"), indent=1, ensure_ascii=False)
+        Jf = {"f00": {"uhren": [{"f1_vektor": 0.1296, "f1_raster": 0.1007}]}}
+        if hasattr(UV, "beleg_f1_nachtragen"): UV.beleg_f1_nachtragen(ej, Jf)
+        E0[1].update(f1_vektor=0.1296, f1_raster=0.1007); soll_ = json.dumps(E0, indent=1, ensure_ascii=False)
+        pruef(open(ej).read() == soll_, "beleg_f1_nachtragen: f1 in den Uhr-Beleg, Format wie der Generator (indent=1, ensure_ascii=False)")
+        for p_, t_ in ((stl, b"STAND-RASTER"), (os.path.join(od, "elemente.json"), b"RASTER")): open(p_, "wb").write(t_)
         os.environ["RCPARK_OHNE_SANDBOX"] = "1"; info = {}
         UV.messbauten(os.path.join(od, "objekt.json"), os.path.join(t10, "aus_ohne"), py="/bin/false", direkt=True, stand_ist_raster=True, **mit_info())
         del os.environ["RCPARK_OHNE_SANDBOX"]
