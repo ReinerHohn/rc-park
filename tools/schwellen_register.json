@@ -4087,6 +4087,18 @@
    "wert": 1.0,
    "beleg": "gemessen 07.12. Schwabentor Sammel-Kurzkette 1207a (kurz_20261207_041751): f03 oben z 33-36 Datenanteil mit 6 Fotos 20 %, mit Zusatzfotos >= 1 m2 ungezeigter Wand 88 %; 1 m2 = ein Fenster/Schlitz samt Umfeld (Schlitz f03 0,45 x 0,98 m). Bild /media/oem/rcdaten/tmp/afwest/f03_oben_wandbild_vorher_nachher.jpg",
    "wirkung": "fassade_fein.fotos_waehlen nimmt ueber die 6 besten hinaus Fotos, die mindestens so viel noch ungezeigte Wand zeigen (bis 12)"
+  },
+  "tools/kurzkette.py:ABSTURZ_MUSTER": {
+   "klasse": "A",
+   "wert": "Python-Absturz|lief nicht bis zur Ergebniszeile|vom System beendet|ZEITLIMIT",
+   "beleg": "Definition: woertliche Fehlertexte von tools/gesamtkette.py _lauf_einmal fuer Traceback, Bau ohne ERGEBNIS-Zeile, Signal, Zeitlimit (KET107 07.12.2026: kurz_20261207_024858 und _003005 GRUEN trotz Bauabsturz)",
+   "wirkung": "Kurzkette ROT 'STUFE ABGESTUERZT <stufe>'; keine Wirkung auf die Gestalt"
+  },
+  "tools/kurzkette.py:BAU_STUFE": {
+   "klasse": "A",
+   "wert": "^bauen(_mit_\\w+)?$",
+   "beleg": "Definition: Stufennamen von gesamtkette.bauen()/lauf(... bauen_abnehmen.sh <ziel>) - die Stufen, die das STL schreiben (KET107)",
+   "wirkung": "Kurzkette ROT 'STL ALTSTAND', wenn das STL aelter als der Start der letzten Baustufe ist; keine Wirkung auf die Gestalt"
   }
  },
  "weitere": [
