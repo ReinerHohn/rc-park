@@ -4275,6 +4275,18 @@
    "wert": 3,
    "beleg": "07.12. ABW109 Absatz je Wand: Median der Sweep-Hoehenband-Modi je Seite der Bruchstelle braucht >= 3 Werte; Fenster waechst auf 3 Bandhoehen (Schwabentor-Baender 0,37-0,95 m)",
    "wirkung": "Mindestbeleg"
+  },
+  "tools/bestand_ersetzen.py:MIN_FOTOS": {
+   "klasse": "A",
+   "wert": 3,
+   "beleg": "gleich endmodell_tor --min_fotos / bestand_zone_neu (< 3 Fotos = kein Urteil); kein neuer Wert",
+   "wirkung": "Bestandswert einer Zone wird nur ersetzt, wenn >= 3 Fotos des eingefrorenen Fotosatzes messbar sind (sonst rc 4, Bestand unveraendert)"
+  },
+  "tools/bestand_ersetzen.py:FELDER_ERLAUBT": {
+   "klasse": "A",
+   "wert": "u0,u1,z0,z1,ausladung",
+   "beleg": "Definition: die Felder, die bauteil_bestand_waechter.bauteile_lesen je Bauteil aus dem Lauf liest (Lage + Ausladung; hoehe = z1-z0)",
+   "wirkung": "nur diese Felder eines Bestands-Bauteils duerfen aus dem Lauf ersetzt werden; keine Wirkung auf die Gestalt"
   }
  },
  "weitere": [

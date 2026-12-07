@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (203)
+# Werkzeuge: sonstige (204)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -15,6 +15,7 @@
 - `tools/bauweise_bilanz.py` [-] bauweise_bilanz.py - BAUWEISE JE ELEMENT als Fortschrittszaehler der Kette (30.11.2026, Irrfahrt-Bericht Abschnitt 2 A, Nutzerentscheidung 30.11.). WARUM: fast jede Irrfahrt kam da
 - `tools/befund_status.py` [-] befund_status.py - BEFUND-STATUSDATEI: jeder maschinelle Befund braucht binnen 24 h eine Entscheidung (30.11.2026, Selbstverbesserung). WARUM: Nutzer 30.11. "Wenn der blinde Pruefe
 - `tools/befundliste.py` [seg] befundliste.py <objekt.json> [--daten DIR] [--bericht B.json --ab-schritt N] [--log L --ab-zeile N] [--neben BILD ...] [--aus audit/befunde.json] [--kachel 30] BEFUNDLISTE (22.11.2
+- `tools/bestand_ersetzen.py` [-] bestand_ersetzen.py - BESTANDSWERT MIT BELEG ERSETZEN: eingefrorene Zonenwerte (F1/pr je Foto) oder einzelne Felder eines Bestands-Bauteils durch den fotobelegten Zustand ersetzen,
 - `tools/bestand_zone_neu.py` [-] bestand_zone_neu.py - EINE eingefrorene Bestand-Zone neu einfrieren (Kasten aus der Erkennung), NUR mit Nutzerfreigabe (26.11.2026). Anlass: Bestand-Tor schwabentor-1122 Lauf 1122z
 - `tools/bestandsschutz.py` [-] bestandsschutz.py - BESTANDSSCHUTZ generisch: eine WEICHE Regel (Farbe, Mehrheit, Rangfolge/Anzahl-Kappe, Teilueberlappung mit einer Ausschlusszone) darf ein Bauteil des besten Sta
 - `tools/betrachter_note.py` [-] betrachter_note.py - Betrachter-Note (SPEC_BETRACHTER_NOTE, Nutzer 11.11.): Prozent der fuer das Auge SICHTBAREN Merkmale, die stimmen. Zwei Stufen: Besucher (Sichtschwelle 0,25 m 
