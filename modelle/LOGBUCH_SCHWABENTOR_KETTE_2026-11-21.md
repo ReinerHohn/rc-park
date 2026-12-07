@@ -621,3 +621,6 @@ Freigabe Nutzer 26.11.: "Ja, du kannst einfrieren". Neues Werkzeug `tools/bestan
 
 ## UEBERGABE 07.12.2026 08:45
 Stand siehe `.claude/UEBERGABE.md` (Merge 1207c + KET107, Cache-Fehler job_start behoben 625b243da, Lauf main1207b mit Cache laeuft, Bestand-Reset West f03 freigegeben).
+
+## UEBERGABE 07.12.2026 13:30
+Stand in `.claude/UEBERGABE.md`: TOR124 Vordach flach (Ursache vorbauten_bauplan ANNAHME-Rueckfall, Fix-Zweig ungeprueft), Finder-Luecke (kein Vorlauf-Vergleich) -> WIP tools/aenderung_foto_tor.py (Zweig aenderung-foto-tor), Sammel-Kurzkette int1207d laeuft.
