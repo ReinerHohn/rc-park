@@ -229,11 +229,11 @@
    "sperrt": "stille Verluste = WARNUNG; rot nur mit RCPARK_VERLUST_ROT=1",
    "leser": [["tools/gesamtkette.py", "RCPARK_VERLUST_ROT"]], "still": "bewusst Hinweis (rot nur mit RCPARK_VERLUST_ROT=1)",
    "probe": ["tools/test_verlustbilanz.py"], "probe_vorher": true},
-  {"stufe": "aenderungs_tor", "werkzeug": "tools/aenderung_foto_tor.py", "art": "hinweis", "ok": [0, 2, 5], "rot_rc": [5],
-   "sperrt": "nichts (Hinweis, 07.12. TOR124): Top-5 Regionen schlechter als der Vorstand als Zeilen RUECKSCHRITT-KANDIDAT AENDERUNG; lauf-auswerten liest sie und verlangt die Bilder",
-   "leser": [["tools/gesamtkette.py", "RUECKSCHRITT-KANDIDAT AENDERUNG"]], "still": null,
-   "probe": ["tools/test_aenderung_foto_tor.py"], "probe_nennt": ["aenderung_foto_tor"], "probe_vorher": false,
-   "hinweis": "rote Probe = kuenstliche Voxel-Abstimmung (Rueckschritt -> SCHLECHTER, Detail-Umbau netto 0, Nullkontrolle); Beweis am echten Paar 1206d->1207c Vordach Region #2"}
+  {"stufe": "bestenliste_tor", "werkzeug": "tools/bestenliste_tor.py", "art": "tor", "ok": [0, 5], "rot_rc": [5],
+   "sperrt": "BESTENLISTE RUECKSCHRITT (07.12. TOR125/126): Region schlechter als der beste bekannte Stand (Bestenliste je Region + neuester Stand) ohne Befund-Entscheidung -> rote Notiz, audit/bestenliste_tor.json 'rot' -> rot_inventar, merge_sperre.sh; Kurzkette ROT",
+   "leser": [["tools/gesamtkette.py", "notiz(B, \"bestenliste_tor_ergebnis\", not at_.get(\"rot\")"], ["tools/merge_sperre.sh", "bestenliste_tor.json"], ["tools/kurzkette.py", "BESTENLISTE RUECKSCHRITT"]], "still": null,
+   "probe": ["tools/test_bestenliste_tor.py", "tools/test_aenderung_foto_tor.py"], "probe_nennt": ["bestenliste_tor", "aenderung_foto_tor"], "probe_vorher": false,
+   "hinweis": "rote Probe = geerbter Fehler (Vorlauf gleich schlecht, Bestenliste besser) -> ROT; Beweis am echten Paar 1206d -> 1207c / kurz1207e (Vordach r04, Phantom-Balken r06)"}
  ],
  "hinweis_tore_zweck": "28.11.2026 (Merge Fotokanten-Tor): Tore AUSSERHALB der Kette (nicht in gesamtkette, daher nicht in 'tore', die test_tor_wirkung.py gegen die lauf()-Aufrufe prueft) mit Schwellen-Register je Schwelle (Herleitung/Quelle). Urspruenglicher Zweck dieses Blocks: Inventar der Pruef-Tore mit Schwellen-Register (Herleitung je Schwelle, keine Handschwellen ohne Quelle). Angelegt 28.11.2026 mit dem Fotokanten-Tor; weitere Tore beim naechsten Anfassen nachtragen.",
  "hinweis_tore": [

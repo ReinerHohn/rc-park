@@ -33,12 +33,14 @@ done
 # 25.11.2026 TAUSCHTEST-TOR (tools/tauschtest.py -> audit/tauschtest.json 'rot') und GUT-GEGEN-SCHLECHT-DIFF (tools/bestand_tor.py -> audit/bestand_diff.json 'rot'):
 # rot = Messung haengt an Vormodell/eigener Schwelle bzw. Eingang/Mass schlechter als Bestand -> ebenfalls gesperrt. Fehlt die Datei: Hinweis (alter Lauf), nicht gesperrt.
 # 25.11.2026 FREIRAUM-TOR (tools/freiraum_tor.py -> audit/freiraum_tor.json 'rot'): gebautes Bauteilvolumen, durch das die Kameras hindurchsehen (Fremdquader) -> gesperrt.
-if [ "$#" -gt 0 ]; then T=(); for o in "$@"; do T+=("$WURZEL/$o/audit/tauschtest.json" "$WURZEL/$o/audit/bestand_diff.json" "$WURZEL/$o/audit/freiraum_tor.json"); done
-else mapfile -t T < <(ls "$WURZEL"/*/audit/tauschtest.json "$WURZEL"/*/audit/bestand_diff.json "$WURZEL"/*/audit/freiraum_tor.json 2>/dev/null); fi
+# 07.12.2026 BESTENLISTEN-TOR (tools/bestenliste_tor.py -> audit/bestenliste_tor.json 'rot', Befunde TOR125/126): Region mit allen Fotokameras SCHLECHTER als
+# der beste bekannte Stand (Bestenliste je Region, nicht nur Vorlauf) ohne Entscheidung -> gesperrt. Fehlt die Datei: Hinweis (Lauf vor Einfuehrung).
+if [ "$#" -gt 0 ]; then T=(); for o in "$@"; do T+=("$WURZEL/$o/audit/tauschtest.json" "$WURZEL/$o/audit/bestand_diff.json" "$WURZEL/$o/audit/freiraum_tor.json" "$WURZEL/$o/audit/bestenliste_tor.json"); done
+else mapfile -t T < <(ls "$WURZEL"/*/audit/tauschtest.json "$WURZEL"/*/audit/bestand_diff.json "$WURZEL"/*/audit/freiraum_tor.json "$WURZEL"/*/audit/bestenliste_tor.json 2>/dev/null); fi
 for f in "${T[@]}"; do
   [ -f "$f" ] || { echo "merge_sperre: $f fehlt (Tor in diesem Lauf nicht gelaufen) - kein Urteil"; continue; }
   urteil "$f" rot || { echo "merge_sperre: $f unlesbar - GESPERRT"; GESPERRT=1; continue; }
-  case "$f" in *freiraum_tor.json) ART="FREIRAUM ROT";; *) ART="ROT";; esac
+  case "$f" in *freiraum_tor.json) ART="FREIRAUM ROT";; *bestenliste_tor.json) ART="BESTENLISTE RUECKSCHRITT";; *) ART="ROT";; esac
   if [ -n "$RS" ]; then echo "MERGE GESPERRT: $f (Lauf $Z) $ART: $RS"; GESPERRT=1
   else echo "merge_sperre: $f (Lauf $Z) ohne Rot${GD:+ (rot, aber entschieden: $GD)}"; fi
 done

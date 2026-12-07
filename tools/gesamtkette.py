@@ -2024,30 +2024,28 @@ def main():
                 f_.write(_afinhalt)
             print(f"ABWEICHUNGSFINDER AUDIT SHA256 {__import__('hashlib').sha256(_afinhalt).hexdigest()}", flush=True)
         except Exception as e: notiz(B, "abweichungsfinder_ergebnis", False, fehler=f"abweichungen.json fehlt (abweichungsfinder rc {rc_af}): {type(e).__name__} {e}"[:240])
-        # 07.12.2026 AENDERUNGS-TOR (Befund TOR124, Nutzer: "Warum wurde es nicht automatisch gefunden? ... Fixe den Fehlersucher"): der Finder misst nur den
-        # Stand, nie die AENDERUNG gegen den Vorlauf (Vordach flach ging in der sinkenden Summe unter). Hier: STL des neuesten eingefrorenen Stands gegen das
-        # neue STL mit denselben Kameras und dem Finder-Lineal (tools/aenderung_foto_tor.py). Vorerst HINWEIS (Praezision offen: 1206d->1207c 64 Regionen,
-        # Vordach #2) - die ersten 5 Regionen als Zeilen 'RUECKSCHRITT-KANDIDAT AENDERUNG' (lauf-auswerten greppt RUECKSCHRITT), Bilder ansehen. Skill fehlersucher-luecke.
-        if os.environ.get("RCPARK_AENDERUNGS_TOR", "an") != "aus":
+        # 07.12.2026 AENDERUNGS-TOR (Befund TOR124) -> BESTENLISTEN-TOR (TOR125/TOR126, Klasse "Rueckschritt gegen den BESTEN Stand bleibt still"): das
+        # Aenderungs-Tor lief hier nur gegen den neuesten eingefrorenen Stand (= Vorlauf, der den Fehler schon haben kann) und nur als HINWEIS. Jetzt
+        # tools/bestenliste_tor.py: neues STL gegen modelle/<ziel>/bestand/bestenliste.json (beste Staende je Region) UND den neuesten Stand, alle
+        # Fotokameras, Finder-Lineal; SCHLECHTER-Region ohne Entscheidung = audit/bestenliste_tor.json 'rot' -> rot_inventar + merge_sperre.sh sperrt.
+        # Zeilen 'BESTENLISTE RUECKSCHRITT ...' (lauf-auswerten greppt RUECKSCHRITT). Skill fehlersucher-luecke.
+        if os.environ.get("RCPARK_BESTENLISTE_TOR", "an") != "aus":
             import glob as _gl
             _sw = os.environ.get("RCPARK_STAND_WURZEL", os.path.join("/media/oem/rcdaten/rc-park_teilbau", a.ziel))
             _bez = sorted(_gl.glob(os.path.join(_sw, "stand_*", "repo", "modelle", "stl", f"{a.ziel}_1-87.stl")), key=os.path.getmtime)
             _bez = [p_ for p_ in _bez if os.path.getmtime(p_) < t_af]
-            if not _bez: notiz(B, "aenderungs_tor_ergebnis", False, fehler=f"kein eingefrorener Stand mit STL unter {_sw}")
-            else:
-                _atd = os.path.join(D, "aenderung_tor", "kette")
-                rc_at, _ = lauf(B, "aenderungs_tor", [PY, "-W", "ignore", "-I", "tools/aenderung_foto_tor.py", ZJ, "--alt", _bez[-1], "--neu", _stl_af,
-                                                      "--aus", _atd], log, ok=(0, 2, 5), timeout=3600)
-                try:
-                    _atj = os.path.join(_atd, "aenderung_foto_tor.json")
-                    if not KB_frisch(_atj, t_af): raise FileNotFoundError("nicht in diesem Lauf geschrieben")
-                    at_ = json.load(open(_atj)); _sch = [r_ for r_ in at_["regionen"] if r_["urteil"] == "schlechter"]
-                    for i_, r_ in enumerate(_sch[:5]):
-                        print(f"RUECKSCHRITT-KANDIDAT AENDERUNG #{i_ + 1}: z {r_['mitte'][2]} m, Mitte {r_['mitte'][:2]}, {r_['n_schlechter']} Fotos schlechter / "
-                              f"{r_['n_besser']} besser, Laenge {r_['laenge_m']} m, Bild {r_.get('bild')} (Bezug {_bez[-1]})", flush=True)
-                    notiz(B, "aenderungs_tor_ergebnis", True, bezug=_bez[-1], schlechter=len(_sch), besser=len(at_["regionen"]) - len(_sch),
-                          hinweis=f"ANSEHEN: {_atd}/bilder/r01..r05.jpg (rot = nur im neuen Modell falsch); echter Rueckschritt -> Befund + Agent")
-                except Exception as e: notiz(B, "aenderungs_tor_ergebnis", False, fehler=f"aenderungs_tor rc {rc_at}: {type(e).__name__} {e}"[:240])
+            _atd = os.path.join(D, "bestenliste_tor", "kette")
+            rc_at, _ = lauf(B, "bestenliste_tor", [PY, "-W", "ignore", "-I", "tools/bestenliste_tor.py", "pruefen", ZJ, "--neu", _stl_af, "--aus", _atd,
+                                                    "--audit", os.path.join(Z, "audit")] + (["--vorlauf", _bez[-1]] if _bez else []), log, ok=(0, 5), timeout=3600)
+            try:
+                _atj = os.path.join(_atd, "bestenliste_tor.json")
+                if not KB_frisch(_atj, t_af): raise FileNotFoundError("nicht in diesem Lauf geschrieben")
+                at_ = json.load(open(_atj))
+                notiz(B, "bestenliste_tor_ergebnis", not at_.get("rot"), rot=[e_["text"][:300] for e_ in at_.get("rot") or []][:8],
+                      gedeckt=len(at_.get("gedeckt") or []), unter_schwelle=len(at_.get("unter_schwelle") or []), referenzen=[r_["name"] for r_ in at_.get("referenzen") or []],
+                      hinweis=f"ANSEHEN: {_atd}/bilder/bNN.jpg (FOTO | REFERENZ | NEU, rot = nur im neuen Modell falsch); echter Rueckschritt -> Befund + Agent, sonst "
+                              f"Referenz-Kasten ausnehmen mit Beleg (tools/bestenliste_tor.py ausnehmen)")
+            except Exception as e: notiz(B, "bestenliste_tor_ergebnis", False, fehler=f"bestenliste_tor rc {rc_at}: {type(e).__name__} {e}"[:240])
     if not TEILLAUF and not _TB: foto_auftrag_skizze(B, "ende", ZR, Z, P, W, AU, FV, log)               # 22.11.2026: Fotoauftrag mit dem Stand am Laufende
     return abschluss()
 

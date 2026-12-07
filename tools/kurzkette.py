@@ -13,7 +13,8 @@ eingefrorener Stand (bauteil_schleife.neuester_stand), geschlossen, referenz_han
 --fotos Fotos + Handvergleich + Bauweise-Bilanz. Veraltete Messstufen werden NICHT nachgezogen, sondern als 'veraltet' gemeldet (die prueft der volle Lauf).
 (5) Pruefungen: Kette rc 0/4/6 ohne Absturz, keine Stufe im Kettenbericht abgestuerzt (07.12. KET107: rc 4 verdeckte rc-1-Bauabsturz; 'STUFE
 ABGESTUERZT <name>'), STL neuer als der Start UND als der Start der letzten Baustufe ('STL ALTSTAND'), Codestand am Ende unveraendert (05.12.: HEAD-Wechsel nur mit *.md/.claude//Doku/ =
-gleich, WARNUNG nennt die Dateien; tools/merge_blocker.relevanz), Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT,
+gleich, WARNUNG nennt die Dateien; tools/merge_blocker.relevanz), Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT, kein BESTENLISTE RUECKSCHRITT
+(07.12. TOR125/126: tools/bestenliste_tor.py, neues STL gegen Bestenliste + Stand mit allen Fotokameras - 'geerbt' gibt es dort nicht),
 Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst WARNUNG 'zu langsam' - Ziel, kein Sperrgrund: Generator allein
 braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blockiert). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
@@ -345,7 +346,34 @@ def rot_inventar_kurz(ziel, audit, daten, aus, t0):
     except Exception as e: return None, f"ROT-INVENTAR FEHLER: {type(e).__name__}: {e} (tools/rot_inventar.py; rote Meldungen des Kurzlaufs NICHT gesammelt)"
 
 
-def auswerten(ctx, bestand_fn=None, stand_fn=None):
+def bestenliste_pruefung(ctx, lauf_fn=None):
+    """07.12.2026 TOR125/TOR126 (Klasse: Rueckschritt gegen den BESTEN Stand bleibt still): das Bestand-Tor oben vergleicht nur Zonen und nennt im Stand
+    schon Rotes 'geerbt' - kurz1207e erbte so Vordach-Ende und Phantom-Balken von main1207c. Hier: tools/bestenliste_tor.py, neues STL gegen die Bestenliste
+    (modelle/<ziel>/bestand/bestenliste.json des Repos) UND den eingefrorenen Stand, alle Fotokameras. -> (rot-Zeilen, info). lauf_fn(cmd, aus) -> rc (Tests).
+    rc 5 = ungedeckter Rueckschritt -> ROT; rc 2/sonst = kein Urteil -> ROT (nie still)."""
+    ziel, aus = ctx["ziel"], os.path.join(ctx["aus"], "bestenliste")
+    st_stl = os.path.join(ctx["stand"], "repo", "modelle", "stl", f"{ziel}_1-87.stl")
+    cmd = [PY, "-W", "ignore", "-I", os.path.join(T, "bestenliste_tor.py"), "pruefen", os.path.join(ctx["repo"], "modelle", ziel, "objekt.json"),
+           "--neu", ctx["stl"], "--aus", aus, "--audit", os.path.join(ctx["R"], "modelle", ziel, "audit"),
+           "--liste", os.path.join(ctx["repo"], "modelle", ziel, "bestand", "bestenliste.json")] + (["--vorlauf", st_stl] if os.path.exists(st_stl) else [])
+    t = time.time()
+    if lauf_fn: rc = lauf_fn(cmd, aus)
+    else:
+        with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
+            L.write(f"\n[{time.strftime('%H:%M:%S')}] bestenliste_tor: {' '.join(cmd)}\n"); L.flush()
+            try: rc = subprocess.run(cmd, cwd=ctx["repo"], stdout=L, stderr=subprocess.STDOUT, env=ctx["env"], timeout=3600).returncode
+            except subprocess.TimeoutExpired: rc = -9
+    J = _lade(os.path.join(aus, "bestenliste_tor.json")) or {}
+    info = dict(rc=rc, sekunden=round(time.time() - t), rot=len(J.get("rot") or []), gedeckt=len(J.get("gedeckt") or []), unter_schwelle=len(J.get("unter_schwelle") or []),
+                referenzen=[r.get("name") for r in J.get("referenzen") or []], json=os.path.join(aus, "bestenliste_tor.json"))
+    if rc == 0: return [], info
+    if rc == 5 and J.get("rot"):
+        return [f"BESTENLISTE RUECKSCHRITT ({len(J['rot'])} Region(en) schlechter als der beste bekannte Stand, Bilder {aus}/bilder): "
+                + "; ".join(e.get("text", e.get("kennung", "?")) for e in J["rot"])[:900]], info
+    return [f"BESTENLISTE-TOR KEIN URTEIL (rc {rc}, {aus}/bestenliste_tor.json, Log kurzkette.log) - Rueckschritt gegen den besten Stand ungeprueft"], info
+
+
+def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
     ziel, stand, repo, fotos, wurzel, ziel_min, t0, rot, C0, P, BT_stand, aus, bz, R, stl, rk, t_k, t_kopie = (ctx[k] for k in (
@@ -387,6 +415,8 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
                 if x not in nr2: k_, v_ = _schluessel(x); geerbt_w.append(f"GEERBT (Stand-STL mit denselben {fotos} Fotos {GP[k_]:.3f}, dieser Commit {v_:.3f}): {x} - Sache des vollen Laufs/Bauteil-Agenten")
             nr = nr2
         if nr: rot.append(f"BESTAND RUECKSCHRITT NEU (nicht schon im Stand): " + "; ".join(nr)[:400])
+    BL_rot, BL = (besten_fn or bestenliste_pruefung)(ctx)                        # 07.12.2026 TOR125/126: gegen den BESTEN Stand, nicht nur den geerbten
+    rot += BL_rot
     HV = os.path.join(A, "hand_vergleich.json")
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
@@ -399,7 +429,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
-             stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos,
+             stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
              rot_inventar=RI_ or dict(zeile=ri_fehler))
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""test_bestenliste_tor.py - Klasse "Rueckschritt gegen den BESTEN frueheren Stand bleibt in keinem Test rot" (07.12.2026, TOR125/TOR126).
+Ohne Rendern, ohne GPU (kuenstliche Voxel/Masken):
+  1. GEERBT: Vorlauf hat den Fehler schon (gegen Vorlauf keine Aenderung), die Bestenliste-Referenz nicht -> ROT mit Referenzname (Fall kurz1207e
+     auf Stand main1207c: Vordach-Ende r04 / Phantom-Balken r06 still geerbt).
+  2. ausgenommen-Kasten der Referenz (spaeterer Stand dort mit Beleg gleich gut) -> nicht rot, in 'ausgenommen' (Bestenliste JE REGION).
+  3. Laenge unter MELDE_M -> 'unter_schwelle', nicht rot.
+  4. Deckung nur ueber Befund-Kennung bestenliste@... im Kasten + deckt_merge (geduldet mit Zitat); widerlegt deckt NICHT; fremder Ort deckt nicht.
+  5. Zwei Referenzen sehen denselben Ort -> EIN Eintrag mit beiden Namen.
+  6. Masken-Rundung (Cache): gepackt/entpackt identisch fuer alt und neu -> Nullvergleich ohne Aenderungspixel; echte Aenderung bleibt sichtbar.
+  7. Kurzkette ruft das Tor (kurzkette.bestenliste_pruefung) und meldet rc 5 als ROT 'BESTENLISTE RUECKSCHRITT', rc 2 als ROT 'KEIN URTEIL'.
+  8. merge_sperre.sh liest audit/bestenliste_tor.json (Feld rot) -> GESPERRT.
+rc 0 = gruen, 1 = FEHLER."""
+import os, sys, json, tempfile, subprocess, datetime as dt
+import numpy as np
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+import aenderung_foto_tor as AT
+import bestenliste_tor as BT
+
+fehler = []
+def pruef(bed, text):
+    if not bed: fehler.append(text); print("FEHLER:", text)
+
+L = 4 * AT.STIMME_M
+band = [(5, 24, z) for z in range(22, 26)]                      # ~ x 4 y 19 z 18 (Voxel 0,8 m)
+def foto(nr, vox): return dict(nr=nr, voxel=vox)
+def fotos_schlechter(n=8, laenge=L): return [foto(f"f{i}", {k: [laenge, 0.0] for k in band}) for i in range(n)]
+REF_BEST = dict(name="main1206d", ausgenommen=[]); REF_VOR = dict(name="vorlauf")
+gross = 30.0                                                      # je Foto und Voxel -> Region weit ueber MELDE_M
+
+# 1 geerbt
+R_best = AT.regionen(fotos_schlechter(laenge=gross)); R_vor = AT.regionen([foto(f"f{i}", {}) for i in range(8)])
+E = BT.urteil([(REF_BEST, R_best), (REF_VOR, R_vor)], {"befunde": []})
+pruef(len(E["rot"]) == 1 and E["rot"][0]["referenzen"] == ["main1206d"], f"geerbter Rueckschritt gegen Bestenliste nicht ROT: {E['rot']}")
+pruef(not R_vor, "gegen Vorlauf duerfte es keine Region geben (Ausgangslage des Falls)")
+k_rot = E["rot"][0]["kennung"] if E["rot"] else ""
+pruef(k_rot.startswith("bestenliste@x"), f"Kennung falsch: {k_rot}")
+
+# 2 ausgenommen
+ref_aus = dict(name="main1206d", ausgenommen=[dict(kasten=[[0, 0, 0], [10, 30, 30]], grund="Stand X dort mit Bild belegt gleich gut", befund="TOR999")])
+E = BT.urteil([(ref_aus, R_best)], {"befunde": []})
+pruef(not E["rot"] and len(E["ausgenommen"]) == 1, f"ausgenommen-Kasten wirkt nicht: rot {len(E['rot'])}, ausgenommen {len(E['ausgenommen'])}")
+
+# 3 unter Meldeschwelle
+R_klein = AT.regionen(fotos_schlechter(n=3, laenge=1.05 * AT.STIMME_M))
+E = BT.urteil([(REF_BEST, R_klein)], {"befunde": []})
+pruef(R_klein and not E["rot"] and len(E["unter_schwelle"]) == 1, f"kleine Region nicht unter Meldeschwelle: rot {len(E['rot'])} unter {len(E['unter_schwelle'])}")
+
+# 4 Deckung
+heute = dt.date.today().isoformat(); jetzt = dt.datetime.now().astimezone().isoformat(timespec="minutes")
+def befund(status, kenn, **kw): return dict(id="TOR900", quelle="tor", status=status, erstellt=jetzt, text="x", beleg="b", kennungen=[kenn], **kw)
+gd = befund("geduldet", k_rot, bis=heute, zitat="Nutzer 07.12.2026: 'dulden bis Fix'")
+E = BT.urteil([(REF_BEST, R_best)], {"befunde": [gd]})
+pruef(not E["rot"] and E["gedeckt"] and E["gedeckt"][0]["befund"] == "TOR900", "geduldeter Befund mit Kennung deckt nicht")
+E = BT.urteil([(REF_BEST, R_best)], {"befunde": [befund("widerlegt", k_rot)]})
+pruef(len(E["rot"]) == 1, "widerlegt darf das Tor nicht stummschalten (Tor reparieren / ausnehmen mit Beleg)")
+E = BT.urteil([(REF_BEST, R_best)], {"befunde": [befund("geduldet", "bestenliste@x-20.0y0.0z0.0", bis=heute, zitat="Nutzer 07.12.2026: 'dulden bis Fix'")]})
+pruef(len(E["rot"]) == 1, "Befund an fremdem Ort deckt")
+
+# 5 zwei Referenzen, ein Ort
+E = BT.urteil([(REF_BEST, R_best), (dict(name="main1206a"), AT.regionen(fotos_schlechter(laenge=gross / 2)))], {"befunde": []})
+pruef(len(E["rot"]) == 1 and E["rot"][0]["referenzen"] == ["main1206a", "main1206d"], f"gleicher Ort aus 2 Referenzen nicht zusammengefasst: {[e['referenzen'] for e in E['rot']]}")
+
+# 6 Masken-Rundung + Nullvergleich
+H, W = 60, 80; rng = np.random.default_rng(1)
+dep = np.full((H, W), np.nan, np.float32); dep[10:50, 10:70] = 23.456 + rng.random((40, 60)).astype(np.float32)
+hit = np.isfinite(dep); bad = np.zeros((H, W), bool); bad[20, 10:70] = True; me = np.zeros((H, W), bool); me[30, 10:70] = True
+m = dict(hit=hit, dep=dep, bad=bad, me=me, R=np.eye(3), t=np.array([0, 0, 0.0]), P0=dict(W=W, H=H, f=100.0, cx=40.0, cy=30.0))
+z = BT.masken_entpacken(BT.masken_packen(m)); z2 = BT.masken_entpacken(BT.masken_packen(m))
+pruef((z["bad"] == bad).all() and (z["me"] == me).all() and (z["hit"] == hit).all(), "Packen/Entpacken veraendert Masken")
+r, _ = AT.masken_vergleich("f0", z, z2, np.zeros(3), mit_bild=False)
+pruef(r["aender_px"] == 0 and not r["voxel"], f"Nullvergleich nach Cache-Rundung nicht leer: {r['aender_px']} px")
+m2 = dict(m, dep=np.where(np.arange(W)[None, :] > 40, dep - 2.0, dep).astype(np.float32), bad=bad | (np.arange(H)[:, None] == 40) & hit)
+r, _ = AT.masken_vergleich("f0", z, BT.masken_entpacken(BT.masken_packen(m2)), np.zeros(3), mit_bild=False)
+pruef(r["aender_px"] > AT.MIN_AENDER_PX and r["voxel"], "echte Aenderung nach Cache-Rundung unsichtbar")
+
+# 7 Kurzkette
+import kurzkette as KK
+pruef(hasattr(KK, "bestenliste_pruefung"), "kurzkette.bestenliste_pruefung fehlt (Kurzkette prueft nicht gegen die Bestenliste)")
+if hasattr(KK, "bestenliste_pruefung"):
+    with tempfile.TemporaryDirectory() as td:
+        A = os.path.join(td, "audit"); os.makedirs(A)
+        def lauf_fn(rc, rot):
+            def f(cmd, aus):
+                os.makedirs(aus, exist_ok=True)
+                json.dump(dict(rot=rot, gedeckt=[], unter_schwelle=[], laufzeit_s=1.0), open(os.path.join(aus, "bestenliste_tor.json"), "w")); return rc
+            return f
+        ctx = dict(ziel="x", repo=td, stand=td, aus=td, R=td, stl=os.path.join(td, "x.stl"), env=dict(os.environ))
+        rot, info = KK.bestenliste_pruefung(ctx, lauf_fn=lauf_fn(5, [dict(kennung="bestenliste@x3.5y19.5z18.4", text="bestenliste@x3.5y19.5z18.4: SCHLECHTER")]))
+        pruef(any(x.startswith("BESTENLISTE RUECKSCHRITT") for x in rot), f"Kurzkette meldet rc 5 nicht ROT: {rot}")
+        rot, info = KK.bestenliste_pruefung(ctx, lauf_fn=lauf_fn(2, []))
+        pruef(any("KEIN URTEIL" in x for x in rot), f"Kurzkette meldet rc 2 (kein Urteil) nicht ROT: {rot}")
+        rot, info = KK.bestenliste_pruefung(ctx, lauf_fn=lauf_fn(0, []))
+        pruef(not rot, f"Kurzkette meldet rc 0 als ROT: {rot}")
+
+# 8 merge_sperre
+with tempfile.TemporaryDirectory() as td:
+    A = os.path.join(td, "obj", "audit"); os.makedirs(A)
+    json.dump(dict(zeit="2026-12-07 20:00:00", rot=[dict(kennung="bestenliste@x3.5y19.5z18.4", text="bestenliste@x3.5y19.5z18.4: SCHLECHTER")]),
+              open(os.path.join(A, "bestenliste_tor.json"), "w"))
+    bf = os.path.join(td, "befunde.json"); json.dump({"frist_h": 24, "befunde": []}, open(bf, "w"))
+    p = subprocess.run(["bash", os.path.join(HIER, "merge_sperre.sh"), "obj"], capture_output=True, text=True,
+                       env=dict(os.environ, RCPARK_MERGE_SPERRE_WURZEL=td, RCPARK_BEFUNDE=bf))
+    pruef(any(z.startswith("MERGE GESPERRT") and "bestenliste_tor.json" in z for z in p.stdout.splitlines()), f"merge_sperre liest bestenliste_tor.json nicht: {p.stdout[-400:]}")
+
+print("GRUEN test_bestenliste_tor" if not fehler else f"ROT test_bestenliste_tor: {len(fehler)} Fehler")
+sys.exit(1 if fehler else 0)
