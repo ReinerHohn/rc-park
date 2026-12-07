@@ -49,6 +49,7 @@ cat > "$D/bin/rclone" <<'EOF'
 #!/bin/bash
 B=$(dirname "$0"); echo "rclone $*" >> "$B/aufrufe.log"
 [ -f "$B/rclone_kaputt" ] && { cat > /dev/null; echo "kaputt" >&2; exit 1; }
+case "$*" in *"--s3-upload-cutoff 8M"*) ;; *) cat > /dev/null; echo "524 PutObject (Einzel-PUT > 100 s)" >&2; exit 1;; esac   # 07.12. 22:12
 [ "$1" = rcat ] && { cat > "$B/paket_$(basename "$2")"; exit 0; }
 exit 0
 EOF
@@ -71,6 +72,8 @@ grep -q 'pod delete fakepod1' "$D/bin/aufrufe.log" && grep -q 'GELOESCHT' "$D/ou
 rc=$(lauf --gpu "Karte=0.5"); grep -q 'HOCHLADEN: 0 geaendert' "$D/out.txt" && ! grep -q rcat "$D/bin/aufrufe.log" && ok "zweiter Lauf: nichts neu hochgeladen" || fehl "zweiter Lauf laedt neu: $(grep HOCHLADEN "$D/out.txt")"
 touch "$D/fest/gelesen.bin"; rc=$(lauf --gpu "Karte=0.5" --trocken); grep -q 'HOCHLADEN: 1 geaendert' "$D/out.txt" && ok "geaenderte mtime -> genau 1 Datei neu" || fehl "$(grep HOCHLADEN "$D/out.txt")"
 rc=$(lauf --gpu "Karte=0.5")
+touch "$D/fest/gelesen.bin"; rc=$(POD_GROSS_MB=1 lauf --gpu "Karte=0.5")
+[ "$rc" = 0 ] && grep -q '^rclone copy .*--s3-upload-cutoff 8M' "$D/bin/aufrufe.log" && ok "grosse Datei direkt per rclone copy, Mehrteil erzwungen (22:12: 178-MB-STL = 524)" || fehl "Direkt-Upload rc $rc: $(grep -h 'FEHLER' "$D/out.txt" | head -2)"
 echo "C GPU ohne Preis"
 rc=$(lauf --gpu "Karte"); [ "$rc" = 2 ] && ! grep -q 'pod create' "$D/bin/aufrufe.log" && ok "rc 2, kein create" || fehl "rc $rc"
 echo "D Attrappe gelesen"

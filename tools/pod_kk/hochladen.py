@@ -65,7 +65,7 @@ def hoch(stueck, ziel, rclone, name):
     liste = b"\0".join(e["p"].lstrip("/").encode() for e, _ in stueck) + b"\0"
     tar = subprocess.Popen(["tar", "--format=posix", "--no-recursion", "--null", "-C", "/", "-cf", "-", "-T", "-"],
                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    rc_cmd = shlex.split(rclone) + ["rcat", f"{ziel}/{name}", "--s3-chunk-size", "16M", "--s3-upload-concurrency", "2", "--retries", "5",
+    rc_cmd = shlex.split(rclone) + ["rcat", f"{ziel}/{name}", "--s3-upload-cutoff", "8M", "--s3-chunk-size", "16M", "--s3-upload-concurrency", "2", "--retries", "5",
                                     "--low-level-retries", "20", "--stats", "0"]
     rcl = subprocess.Popen(rc_cmd, stdin=tar.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     tar.stdout.close()
@@ -81,7 +81,9 @@ def direkt(stueck, ziel, rclone, kl):
     07.12.: Quota 100 GB). mtime_ns setzt herrichten.py aus dem Manifest. -> (ok, grund, bytes)."""
     quelle, z = ("/media/oem", ziel) if kl == "vol" else ("/", f"{ziel}/{ANDERS}")
     liste = "".join(os.path.relpath(e["p"], quelle) + "\n" for e, _ in stueck)
-    r = subprocess.run(shlex.split(rclone) + ["copy", quelle, z, "--files-from-raw", "-", "--no-traverse", "--s3-chunk-size", "16M",
+    # 07.12. 22:12: 178-MB-STL ging als EIN PutObject (rclone-Grenze upload_cutoff 200M) -> > 100 s -> HTTP 524 nach 5 Versuchen.
+    # Darum Mehrteil-Upload fuer JEDE Datei ueber 8 MB erzwingen (Teil 16 MB = ~7 s bei 2,4 MB/s).
+    r = subprocess.run(shlex.split(rclone) + ["copy", quelle, z, "--files-from-raw", "-", "--no-traverse", "--s3-upload-cutoff", "8M", "--s3-chunk-size", "16M",
                                               "--s3-upload-concurrency", "2", "--transfers", "2", "--retries", "5", "--low-level-retries", "20", "--stats", "0"],
                        input=liste.encode(), capture_output=True)
     if r.returncode != 0: return False, f"rclone copy rc {r.returncode}: {r.stderr.decode(errors='replace')[-600:]}", 0

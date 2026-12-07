@@ -61,7 +61,7 @@ ZT[manifest_s]=$(( $(date +%s) - t ))
 # (2) Hochladen (nur Geaendertes)
 t=$(date +%s); TR=(); [ $TROCKEN = 1 ] && TR=(--trocken)
 python3 -I "$HIER/pod_kk/hochladen.py" --manifest "$LAUF/manifest.jsonl" --zustand "$ZUSTAND" --ziel "rp:$VOL/_pod_kk/pakete" --rclone "$RCLONE" \
-  --bericht "$LAUF/hochladen.json" "${TR[@]}" || { echo "FEHLER: Hochladen (Zustand bleibt beim letzten vollstaendigen Paket; erneut aufrufen)"; ende 4; }
+  --bericht "$LAUF/hochladen.json" --gross_mb "${POD_GROSS_MB:-16}" "${TR[@]}" || { echo "FEHLER: Hochladen (Zustand bleibt beim letzten vollstaendigen Paket; erneut aufrufen)"; ende 4; }
 ZT[hoch_s]=$(( $(date +%s) - t )); ZT[hoch_mb]=$(python3 -I -c "import json; print(json.load(open('$LAUF/hochladen.json')).get('mb', 0))")
 [ $TROCKEN = 1 ] && { echo "TROCKEN: kein Pod"; ende 0; }
 [ $NURHOCH = 1 ] && { echo "NUR HOCHLADEN: kein Pod"; ende 0; }
