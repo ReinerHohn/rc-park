@@ -194,6 +194,35 @@ def main():
           f"H ROT-Probe Fall KET54: geerbter Tuer-Rueckschritt (Stand-STL gleiche Fotos 0,608) sperrt nicht, bleibt als WARNUNG sichtbar ({g_['rot'][:1]}, {g_['warnung'][:1]})")
     pruef(n_h["gruen"] is False and any("RUECKSCHRITT NEU" in r for r in n_h["rot"]), f"H echter neuer Rueckschritt (Stand-STL 0,70) bleibt ROT ({n_h['rot'][:1]})")
     pruef(k_["gruen"] is False and any("STAND-GEGENMESSUNG fehlgeschlagen" in w for w in k_["warnung"]), f"H Gegenmessung kaputt -> kein stiller Freispruch ({k_['rot'][:1]})")
+    # I STUFEN-ABSTURZ (07.12.2026, KET107): Lauf kurz2 (kurz_20261207_024858) meldete GRUEN, obwohl bauen_mit_wolkenkoerpern und bauen_mit_hoehen mit rc 1
+    #   abstuerzten (KeyError 'd' in bauteile.korrekturen_aus_json). gesamtkette faengt den Absturz ab (Bericht ok=False, Log 'FEHLER: Python-Absturz', kein
+    #   Wort 'Traceback'), endet mit rc 4 (= 'rote Stufe', zaehlt als gut), und das STL stammte von der FRUEHEREN Baustufe bauen_mit_fenstern (nach dem Start
+    #   geschrieben -> 'STL neuer als Start' bestand). Erwartet: ROT mit Stufennamen + 'STL Altstand'; Gegenprobe ohne Absturz bleibt GRUEN.
+    import time as _ti
+
+    def ctx_i(name, absturz):
+        c = ctx_h(name); t0 = c["t0"]; c["rk"] = 4
+        c["BT_stand"] = ["fenster_tuer_f04 F1 0.756->0.579"]                      # Rueckschritt geerbt -> ohne Absturz waere der Lauf gruen
+        s_alt = t0 + 1; os.utime(c["stl"], (s_alt + 1, s_alt + 1))                   # STL von bauen_mit_fenstern (nach dem Start)
+        S = [dict(stufe="LAUF_START", zeit=_ti.strftime("%Y-%m-%d %H:%M:%S", _ti.localtime(int(t0) + 1))),
+             dict(stufe="bauen_mit_fenstern", rc=0, ok=True, sekunden=60, start=round(s_alt, 1)),
+             dict(stufe="bauen_mit_zylinder_oeffnungen", ok=True, eingefroren=True, rc_voll=0)]
+        if absturz:
+            S += [dict(stufe="bauen_mit_wolkenkoerpern", rc=1, ok=False, sekunden=53, start=round(s_alt + 3, 1),
+                       fehler="Bau/Abnahme lief nicht bis zur Ergebniszeile (Generator abgestuerzt oder vom System beendet?) - rc 1 heisst hier NICHT 'nur Pruefstand rot'"),
+                  dict(stufe="bauen_mit_hoehen", rc=1, ok=False, sekunden=44, start=round(s_alt + 3.5, 1), fehler="Python-Absturz: KeyError: 'd'")]
+            open(c["aus"] + "/kurzkette.log", "w").write("[03:14:29] bauen_mit_wolkenkoerpern: bash tools/bauen_abnehmen.sh obj\n    FEHLER: Python-Absturz: KeyError: 'd'\n"
+                                                         "ERGEBNIS DES TEILBAUS: 3 NICHT in Ordnung: bauen_mit_wolkenkoerpern, bauen_mit_hoehen\n")
+        json.dump(dict(schritte=S), open(os.path.join(c["P"]["daten"], "gesamtkette_bericht.json"), "w"))
+        return c
+    try: e_a = KK.auswerten(ctx_i("i_absturz", True)); e_g = KK.auswerten(ctx_i("i_gut", False))
+    except Exception as ex: e_a = e_g = dict(gruen=None, rot=[f"{type(ex).__name__} {ex}"], warnung=[])
+    ra = " | ".join(e_a["rot"])
+    pruef(e_a["gruen"] is False and "bauen_mit_wolkenkoerpern" in ra and "bauen_mit_hoehen" in ra and "STUFE ABGESTUERZT" in ra,
+          f"I ROT-Probe Fall KET107: abgestuerzte Baustufen (rc 1, gesamtkette rc 4) -> ROT mit Stufennamen ({ra[:300]})")
+    pruef(e_a["gruen"] is False and "STL ALTSTAND" in ra and "bauen_mit_hoehen" in ra.split("STL ALTSTAND")[-1][:200],
+          "I STL von frueherer Baustufe (nach dem Start, aber vor der letzten Baustufe) -> 'STL ALTSTAND' mit Name der letzten Baustufe")
+    pruef(e_g["gruen"] is True, f"I Gegenprobe ohne Absturz (STL nach der letzten Baustufe geschrieben) bleibt GRUEN ({e_g['rot'][:2]})")
     print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0
 
 

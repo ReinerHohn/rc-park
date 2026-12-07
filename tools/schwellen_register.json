@@ -2382,6 +2382,18 @@
    "beleg": "Nutzer 30.11. (Warteschlange); Grenzwert ANNAHME 30.11.: Haelfte der Kettenbuchung 7000-11000 MiB - sollte aus gemessener RAM-Spitze je Job folgen; Wert in tools/entscheidungen.json",
    "wirkung": "welcher Job als 'schwer' zaehlt (RAM-Buchung), keine Wirkung auf die Gestalt"
   },
+  "tools/kurzkette.py:ABSTURZ_MUSTER": {
+   "klasse": "A",
+   "wert": "Python-Absturz|lief nicht bis zur Ergebniszeile|vom System beendet|ZEITLIMIT",
+   "beleg": "Definition: woertliche Fehlertexte von tools/gesamtkette.py _lauf_einmal fuer Traceback, Bau ohne ERGEBNIS-Zeile, Signal, Zeitlimit (KET107 07.12.2026: kurz_20261207_024858 und _003005 GRUEN trotz Bauabsturz)",
+   "wirkung": "Kurzkette ROT 'STUFE ABGESTUERZT <stufe>'; keine Wirkung auf die Gestalt"
+  },
+  "tools/kurzkette.py:BAU_STUFE": {
+   "klasse": "A",
+   "wert": "^bauen(_mit_\\w+)?$",
+   "beleg": "Definition: Stufennamen von gesamtkette.bauen()/lauf(... bauen_abnehmen.sh <ziel>) - die Stufen, die das STL schreiben (KET107)",
+   "wirkung": "Kurzkette ROT 'STL ALTSTAND', wenn das STL aelter als der Start der letzten Baustufe ist; keine Wirkung auf die Gestalt"
+  },
   "tools/kurzkette.py:F1_TOL": {
    "klasse": "B",
    "wert": 0.05,
