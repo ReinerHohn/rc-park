@@ -1562,6 +1562,26 @@
    "verlauf": [
     "2026-12-07T15:35+01:00 offen->widerlegt F1 0,140 war das Stand-STL main1207c, nicht int1207d (Kurzkette markierte GEERBT, int1207d 0,175; kurzkette_ergebnis.json kurz_20261207_125541). Bogenstein-Bloecke im Stand = TOR100 (in die lichte Oeffnung ragende Stuecke). Ursache-Agent Zweig ket125-bogensteine 365d059f6: Fasentiefe = belegte tiefste Seite statt Median, F1 Zone 0,252 -> 0,529; Bild /media/oem/rcdaten/tmp/ket125/vergleich_bogen_f00.jpg"
    ]
+  },
+  {
+   "id": "KET126",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Kurzkette int1207e (kurz_20261207_155624): Kette rc 1, Abbruch in bauplan_uhren_variante ohne Meldung im Kettenlog",
+   "erstellt": "2026-12-07T16:27+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET127",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT fenster_tuer_f04 F1 0.727->0.523 in Kurzkette int1207e (kurz_20261207_155624), geerbt oder neu ungeprueft",
+   "erstellt": "2026-12-07T16:27+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }

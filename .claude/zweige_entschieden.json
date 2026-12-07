@@ -146,5 +146,14 @@
  "abw107-absatz": "verworfen: Absatz-Versuch flach (2 Versuche ohne Gewinn, Uebergabe 07.12.), nicht mergen; Inhalt als Basis in abw109-absatz-gesims weitergefuehrt (07.12.)",
  "abw108-anbau-wandlage": "aufgegangen in abw109-absatz-gesims (enthaelt alle Commits, merge-base geprueft 07.12.); allein flach (Finder 59,4 vs. Bruchstelle 53,2, Commit 2601ff1a4) - nicht einzeln mergen, Entscheidung mit abw109 in der Sammel-Kurzkette",
  "abw109-absatz-gesims": "NACHBESSERN, nicht einzeln mergen: Abnahme 07.12. - Beleg Finder < 45,6 und Bild fehlen; steckt im Sammelzweig int-integration-1207d (Kurzkette rc 0, aber BESTAND RUECKSCHRITT oeffnung_bogen_f00 0,381->0,140 + fenster f03 West, noch nicht gesichtet); Entscheidung mit int1207d nach Bildpruefung (07.12.)",
- "bestand-west-phantom": "ANGENOMMEN (Abnahme 07.12.): Werkzeug bestand_ersetzen kommt mit der naechsten Sammel-Kurzkette nach int1207e (laeuft gerade, Worktree nicht anfassen). ANWENDUNG (Bestandswerte West ersetzen) bleibt Nutzerentscheidung, offen in UEBERGABE (07.12.)"
+ "bestand-west-phantom": "ANGENOMMEN (Abnahme 07.12.): Werkzeug bestand_ersetzen kommt mit der naechsten Sammel-Kurzkette nach int1207e (laeuft gerade, Worktree nicht anfassen). ANWENDUNG (Bestandswerte West ersetzen) bleibt Nutzerentscheidung, offen in UEBERGABE (07.12.)",
+ "tor119-121-rueckschritte": "ANGENOMMEN (Abnahme 07.12.), steckt in int-integration-1207d -> int-integration-1207e; Merge nach main mit int1207e nach gruener Kurzkette (07.12.)",
+ "tor122-verlust-stufe": "ANGENOMMEN mit Auflage (Abnahme 07.12.), in int-integration-1207d -> int-integration-1207e; Merge mit int1207e (07.12.)",
+ "int-integration-1207d": "in int-integration-1207e aufgegangen (ueber ket125-bogensteine); KET125 widerlegt; Merge nur mit int1207e (07.12.)",
+ "ket125-bogensteine": "ANGENOMMEN (Fasentiefe belegte Seite, Zone 0,25->0,53), in int-integration-1207e; Merge mit int1207e (07.12.)",
+ "abnahme-vordach": "ANGENOMMEN (TOR124, STL-Vordach 222,3 mm in Kurzkette kurz_20261207_155624), in int-integration-1207e (07.12.)",
+ "abnahme-flaechew": "ANGENOMMEN (flaeche_w 22,1->4,4 s gleich), in int-integration-1207e (07.12.)",
+ "abnahme-wolke-freiraum": "ANGENOMMEN (Veto-Werkzeug, ohne Aufrufer), in int-integration-1207e (07.12.)",
+ "aenderung-foto-tor": "IN ARBEIT/in int-integration-1207e (Finder-Luecke TOR124, Hinweis-Stufe) (07.12.)",
+ "int-integration-1207e": "OFFEN: Kurzkette kurz_20261207_155624 ROT (Kette brach in bauplan_uhren_variante ab, Ursache wird gesucht; fenster_tuer_f04 0,727->0,523 neu zu pruefen); Vordach STL 222,3 mm wieder richtig (07.12.)"
 }
