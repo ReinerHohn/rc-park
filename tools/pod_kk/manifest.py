@@ -22,7 +22,7 @@ KLEIN = 1 << 20                     # ANNAHME 07.12.: Dateien <= 1 MiB immer ech
 VOL_WURZEL = "/media/oem"           # Mountpunkt des Network-Volumes auf dem Pod
 ANDERS = "_pod_wurzel"              # Volume-Ordner fuer Pfade ausserhalb /media/oem
 GEHEIM = ("/.runpod", "/.ssh", "/.config", "/.gnupg", "/.aws", "/.netrc", "/.git-credentials")
-SYS_ERSETZEN = ("/usr/lib/python3/dist-packages", "/usr/local/lib/python3.12/dist-packages")
+SYS_ERSETZEN = ("/usr/lib/python3/dist-packages", "/usr/local/lib/python3.12/dist-packages", "/usr/lib/python3.12/dist-packages")   # sys.path der venvs mit System-Paketen
 VERKNUEPFT = ("pipe", "fotos", "video_frames")   # = bauteil_schleife.DATEN_VERKNUEPFT (Nur-Lese-Verknuepfungen des Standes)
 AUSLASSEN = re.compile(r"/\.claude/worktrees(/|$)|/__pycache__(/|$)")
 
