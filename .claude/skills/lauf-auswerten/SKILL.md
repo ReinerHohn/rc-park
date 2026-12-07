@@ -15,6 +15,7 @@ Anrede "mein grosser Meister", Fehlerliste vor Lob, Bild vor Zahl, Realitaets-%.
 ## 2. Zahlen
 - `bauweise_bilanz.json` -> "BAUWEISE x/N vorher -> nachher" (vorher = letzter voller Lauf bzw. Bestand-Bezug). Klassen ungemessen/katalog benennen.
 - `grep -E "RUECKSCHRITT|STUFIGKEIT ROT|ERGEBNIS DES LAUFS" <log>`.
+- `RUECKSCHRITT-KANDIDAT AENDERUNG #1..5` (Aenderungs-Tor, 07.12. TOR124): Bilder `<daten>/aenderung_tor/kette/bilder/r01..r05.jpg` ANSEHEN (rot = nur im neuen Modell falsch); echter Rueckschritt -> Befund (quelle tor), Fehlalarm -> Klasse notieren (Skill fehlersucher-luecke).
 - Laufzeit: `python3 -I tools/laufzeit_vergleich.py <vorletzter voller Lauf>.log <log>` -> LAUFZEIT-RUECKSCHRITT = Befund (quelle kette).
 
 ## 3. Rueckschritte sortieren (vor dem Melden!)
