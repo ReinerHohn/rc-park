@@ -59,6 +59,12 @@ job = subprocess.Popen(["bash", "-c", "sleep 30", "job_start.sh", "/x/agent-zzjo
 time.sleep(0.3)
 aw.stand_schreiben({"zzstill3": {"typ": "g", "start": time.time()}, "zzaktiv4": {"typ": "g", "start": time.time()},
                     "zzjob5": {"typ": "g", "start": time.time(), "gestoppt": time.time()}})
+warter = subprocess.Popen(["bash", "-c", "until false; do sleep 1; done; : /x/agent-zzwarter6"])
+rechner = subprocess.Popen(["bash", "-c", "while :; do :; done; : /x/agent-zzrechner7"])
+time.sleep(0.3)
+wz = (aw.worktree_prozesse("zzwarter6"), aw.worktree_prozesse("zzrechner7"))
+warter.kill(); rechner.kill()
+pruef(wz[0] == 0 and wz[1] >= 1, f"reiner until/sleep-Warter zaehlt nicht, rechnender Prozess schon ({wz})")
 gez = sorted(aw.stand_lesen())
 job.kill()
 pruef(gez == ["zzaktiv4"], f"stiller Agent und gestoppter Agent mit nur Job zaehlen nicht, aktiver schon ({gez})")

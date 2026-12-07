@@ -44,6 +44,9 @@ def worktree_prozesse(agent_id):
             # 07.12. Nutzer "Ja" (Haenger): Jobs (job_start.sh, systemd rcpark-*) begrenzt warteschlange.py, sie belegen keinen Agentenplatz
             if marke not in cmd or b"job_start.sh" in cmd or "rcpark-" in open(p[:-7] + "cgroup").read():
                 continue
+            # 07.12. Nutzer "Waechter" (Fund H8): reine Warter (sleep bzw. until/while-Schleife mit sleep) rechnen nicht
+            if cmd.split(b"\0")[0].endswith(b"sleep") or (b"sleep" in cmd and (b"until " in cmd or b"while " in cmd)):
+                continue
             n += 1
         except Exception:
             pass
