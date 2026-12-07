@@ -1457,6 +1457,36 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR119",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT [schwabentor-1122] BAUTEIL fenster f01 (Sued, u -0.18, z 23.92, 0.87 x 1.25 m) fehlt gegenueber Bestand [verworfen in schlitze_wandbild: zu gross (1.31 m2 > 1.0 m2: Fall des Erkenners)]",
+   "erstellt": "2026-12-07T09:58+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR120",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT [schwabentor-1122] oeffnung_bogen_f00 F1 0.332->0.163 (neu in main1207b, nicht in main1206d)",
+   "erstellt": "2026-12-07T09:58+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "TOR121",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT [schwabentor-1122] fenster_tuer_f04 F1 0.727->0.522 (neu in main1207b, nicht in main1206d)",
+   "erstellt": "2026-12-07T09:58+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
