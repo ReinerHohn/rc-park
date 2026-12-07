@@ -1,4 +1,4 @@
-# Werkzeuge: wolke_dicht (107)
+# Werkzeuge: wolke_dicht (109)
 - `tools/bauteil_element_wolke.py` [gen] bauteil_element_wolke.py - Elemente, die die AUTOMATISCHE Elementschleife (generator_elemente_schleife.py) aus dem Restfeld der Wolke ableitet.
 - `tools/bauteil_rumpf_wolke.py` [-] bauteil_rumpf_wolke.py - Rumpf + Dach AUS DER DICHTEN PUNKTWOLKE (Spec S3b, Nutzerregel 6.11.: Wolke = erste Wahrheit).
 - `tools/bogen_aus_wolke.py` [seg] bogen_aus_wolke.py - Bogenoeffnungen als LOECHER in einer duennen Platte der Wolke um die Fassadenebene messen (3D-Lage, keine Foto-Ebenenannahme). Schritte: Rahmen (Umeyama) -> Ti
@@ -93,6 +93,8 @@
 - `tools/wolke_solid.py` [seg] wolke_solid.py - "Wolke zuerst" (Spec modelle/archiv/SPEC_S3b_WOLKE_ZUERST.md, Nutzer 5.11. 19:45): Buendelwolke -> druckbarer Solid, das Modell nur als Fueller.
 - `tools/wolke_sparse_abstand.py` [-] Abstand dichter Wolkenpunkte zu den triangulierten Sparse-Punkten (allgemein, je Objekt).
 - `tools/wolke_streiffilter.py` [-] wolke_streiffilter.py - BS43: Punkte streichen, deren PCA-Normale von KEINER Aufnahmeposition aus 'frontal' gesehen wird (max_c |n.v_c| < --schwelle, v_c = Einheitsvektor Punkt->Ka
+- `tools/wolke_streu_tor.py` [-] wolke_streu_tor.py - WOLKEN-TOR Streuanteil (07.12.2026): ist eine neue/vereinte dichte Wolke schlechter als die beste bekannte Wolke des Objekts? Synonyme: Streu, Streupunkte, Aus
+- `tools/wolke_tiefen_freiraum.py` [col] wolke_tiefen_freiraum.py - Phantomflaechen der dichten Wolke ueber die TIEFENKARTEN finden: Punkte, durch die die Fotos hindurchsehen.
 - `tools/wolke_ueber_foto.py` [seg] wolke_ueber_foto.py - Punktwolke UND Netzkanten mit der festen Kamera K-<nr> ueber das (entzerrte) Foto legen. Frage (Nutzer 7.11.): Liegt die WOLKE auf den Fotokanten, das NETZ ab
 - `tools/wolke_umgebung.py` [seg] wolke_umgebung.py - UMGEBUNGSMASKE und RAUSCHMESSUNG fuer die Elementschleife (generator_elemente_schleife.py). Nichts Objektspezifisches.
 - `tools/wolke_verdeckung.py` [seg] wolke_verdeckung.py - FOTOWOLKEN-VERDECKUNG fuer die Sichtbarkeitspruefung (teil_fotoform, L-KR26, Nutzer 10.11. abends).

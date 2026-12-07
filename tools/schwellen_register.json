@@ -4293,6 +4293,42 @@
    "wert": 10.0,
    "beleg": "Beweislauf 07.12.2026 /media/oem/rcdaten/tmp/bestenliste_beweis (main1206d -> main1207c/kurz1207e, 1206a -> 1206b -> 1206d): Regionen je Uebergang am Bild klassifiziert; Nutzerfunde r04 133 m / r06 110 m weit darueber, Regionen < 10 m = 1-5 Voxel aus 3-8 Fotos (Detail-/Vernetzungsrauschen). Nulllauf gleiches STL = 0 Regionen per Konstruktion.",
    "wirkung": "SCHLECHTER-Region gegen die Bestenliste wird erst ab 10 m Netto-Kantenlaenge (Summe ueber Fotos) ROT; darunter Liste unter_schwelle (sichtbar, sperrt nicht)"
+  },
+  "tools/wolke_streu_tor.py:RAND_M": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "Messung 07.12.2026 (Agent wolken-tor, tools/wolke_streu_tor.py, Schwabentor-1122, Stichprobe 1,5 Mio): aussen-Anteil Kette/vereint bei Rand 3 m 2,70/6,30 %, 6 m 1,96/4,24 %, 10 m 1,90/2,97 %; 6 m = Rand der Hauptsitzungs-Messung 07.12. 19:00, trennt gut (Faktor 2,2) und laesst die angebauten Nachbarflaechen drin; 10 m verwischt (Faktor 1,6).",
+   "wirkung": "Breite des Objektrahmens; nur Tor-Messgroesse, keine Wirkung auf die Gestalt"
+  },
+  "tools/wolke_streu_tor.py:ANGEBAUT_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "LoD2-Grundrisse angebauter Haeuser teilen die Wand mit dem Ziel (Abstand 0 bis Rundung des Katasters, cm); 0,5 m nimmt Schwabentor Tvdv (beruehrt PLcp) und keinen freistehenden Nachbarn (naechster > 5 m).",
+   "wirkung": "welche LoD2-Grundrisse zum Objektrahmen gehoeren; keine Wirkung auf die Gestalt"
+  },
+  "tools/wolke_streu_tor.py:SCHWELLE_STREU": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "Messung 07.12.2026 (Agent wolken-tor, tools/wolke_streu_tor.py, Schwabentor-1122, Stichprobe 1,5 Mio): streu = aussen + schwebend; gute Kettenwolke (Anzeige 07.12.) 1,96 % + 0,012 % = 1,97 %, verstreute vereinte Wolke 27.11. 4,24 % + 0,40 % = 4,64 %; Schwelle = geometrisches Mittel 3,0 % (gleicher Faktor 1,5 zu beiden).",
+   "wirkung": "Wolken-Tor ROT -> vereinte Wolke wird in der Kette nicht verwendet (Kettenwolke bleibt); keine Wirkung auf die Gestalt (Wolke nur Veto/Gegenprobe)"
+  },
+  "tools/wolke_streu_tor.py:FAKTOR_BESTE": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "Messung 07.12.2026 (Agent wolken-tor, tools/wolke_streu_tor.py, Schwabentor-1122, Stichprobe 1,5 Mio): Bestenliste: gleicher Faktor wie die Schwelle (geometr. Mittel liegt Faktor 1,5 ueber der guten Wolke); vereint 27.11. liegt Faktor 2,2 (aussen) bzw. 27 (schwebend) ueber der Kettenwolke.",
+   "wirkung": "neue Wolke ROT, wenn eine Teilgroesse > 1,5 x beste + MIN_DELTA"
+  },
+  "tools/wolke_streu_tor.py:MIN_DELTA": {
+   "klasse": "B",
+   "wert": 0.002,
+   "beleg": "Stichprobenrauschen bei 1,5 Mio und 0,5-2 %: Standardfehler 0,006-0,011 Prozentpunkte; 0,2 Pp = ~20 Standardfehler, schuetzt kleine Bestwerte (schwebend 0,015 %) vor Fehlalarm durch Rauschen.",
+   "wirkung": "absolute Mindestverschlechterung fuer ROT ueber die Bestenliste"
+  },
+  "tools/wolke_streu_tor.py:ZELLE_M": {
+   "klasse": "A",
+   "wert": 0.25,
+   "beleg": "Rechenraster der Rahmenmaske (Fehler <= 0,18 m am Rand, klein gegen RAND_M 6 m)",
+   "wirkung": "keine"
   }
  },
  "weitere": [

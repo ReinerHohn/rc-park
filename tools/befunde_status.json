@@ -1678,6 +1678,18 @@
      "notiz": "vom TOR127-Agenten gemeldet"
     }
    ]
+  },
+  {
+   "id": "SPWwolkentorausw",
+   "quelle": "kette",
+   "objekt": "system",
+   "text": "SPEICHER WARNUNG SPEICHER-WACHE: rcpark-wolken-tor-ausw: SPEICHERDRUCK: freier Swap 0.0 von 16.0 GB - Ursache im Code suchen (RCPARK_RAMPROFIL=1, tools/speicher_bomben.py statisch)",
+   "erstellt": "2026-12-07T19:53+01:00",
+   "status": "gebaut",
+   "beleg": "Ursache: Einmal-Auswerteskript des Agenten wolken-tor (trimesh.proximity.closest_point auf 200k Punkten, kein tools/-Werkzeug) bei gleichzeitig laufender Kurzkette; ersetzt durch KD-Baum auf STL-Proben: Job wolken-tor-ausw2 SPEICHER-SPITZE python 1,0 GB (job_logs/wolken-tor-ausw2.log)",
+   "verlauf": [
+    "2026-12-07T20:34+01:00 offen->gebaut Ursache: Einmal-Auswerteskript des Agenten wolken-tor (trimesh.proximity.closest_point auf 200k Punkten, kein tools/-Werkzeug) bei gleichzeitig laufender Kurzkette; ersetzt durch KD-Baum auf STL-Proben: Job wolken-tor-ausw2 SPEICHER-SPITZE python 1,0 GB (job_logs/wolken-tor-ausw2.log)"
+   ]
   }
  ]
 }

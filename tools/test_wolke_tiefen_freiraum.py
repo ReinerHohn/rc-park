@@ -25,7 +25,7 @@ def blick(C, ziel):
     x /= np.linalg.norm(x); y = np.cross(z, x); R = np.vstack([x, y, z]); return R, -R @ C
 
 
-def szene(tmp):
+def szene(tmp, video_winkel=(-3, 3)):
     rng = np.random.default_rng(0)
     wand = np.c_[rng.uniform(-4, 4, 60000), np.zeros(60000), rng.uniform(0, 8, 60000)]           # Ebene y = 0
     a = rng.uniform(0, 3, 15000); b = rng.uniform(0, 2, 15000)
@@ -45,8 +45,8 @@ def szene(tmp):
         q = p - p0; aa = q[:, 0]; bb = q[:, 2]; ok = (aa >= 0) & (aa <= 3) & (bb >= 0) & (bb <= 2); t[~ok] = np.nan; return t
     for i, ang in enumerate(np.linspace(-50, 50, 12)):
         C = np.array([15 * np.sin(np.radians(ang)), -15 * np.cos(np.radians(ang)), 3 + (i % 3)]); R, t = blick(C, np.array([0, 0, 4.0]))
-        p = os.path.join(tmp, f"w{i}.bin"); karte_schreiben(p, render(R, t, [wand_f])); bilder.append((f"wand__{i}", R, t, K, w, h, p))
-    for i, ang in enumerate((-3, 3)):
+        p = os.path.join(tmp, f"w{i}.bin"); karte_schreiben(p, render(R, t, [wand_f])); bilder.append((f"{'wand' if i % 2 else 'foto2'}__{i}", R, t, K, w, h, p))   # zwei unabhaengige Fotoquellen
+    for i, ang in enumerate(video_winkel):
         C = np.array([15 * np.sin(np.radians(ang)), -15 * np.cos(np.radians(ang)), 4.0]); R, t = blick(C, np.array([0, 0, 4.0]))
         p = os.path.join(tmp, f"p{i}.bin"); karte_schreiben(p, render(R, t, [wand_f, phantom_f])); bilder.append((f"video__vf_{i}", R, t, K, w, h, p))
     return wand, phantom, bilder
@@ -63,8 +63,35 @@ def lauf(wand, phantom, bilder, durch=W.DURCH):
     return weg[lab == 1].mean(), weg[lab == 0].mean()
 
 
+def lauf_kern(wand, phantom, bilder, mehrheit):
+    """ueber pruefen() (Kern fuer wolke_vereinigen), Einheitsrahmen s=1, R=I, t=0."""
+    X = np.vstack([wand, phantom]); lab = np.r_[np.zeros(len(wand)), np.ones(len(phantom))]
+    r = W.pruefen(X, bilder, 1.0, np.eye(3), np.zeros(3), mehrheit=mehrheit, log=lambda t: None); weg = r["frei"][r["inv"]]
+    return weg[lab == 1].mean(), weg[lab == 0].mean()
+
+
+def gpu_gleich_cpu(bilder, V):
+    """07.12.: GPU-Pfad (torch) muss bitgleich zur CPU zaehlen (TRAEGT, DURCH, unabhaengige Traeger)."""
+    if W._gpu() is None: print("HINWEIS: keine GPU - Gleichheitstest GPU/CPU uebersprungen"); return 0
+    a = W.stimmen_voll(V, bilder, fenster=W.FENSTER, gruppen=True, geraet="cpu"); b = W.stimmen_voll(V, bilder, fenster=W.FENSTER, gruppen=True, geraet=W._gpu())
+    f = 0
+    for k in ("tr", "du", "ngr", "gtr", "gdu"):
+        if not np.array_equal(a[k], b[k]): print(f"FEHLER: GPU != CPU bei {k} ({int((a[k] != b[k]).sum())} Voxel)"); f += 1
+    print(f"GPU/CPU gleich: tr {int(a['tr'].sum())}, du {int(a['du'].sum())}, ngr max {int(a['ngr'].max())}" if not f else ""); return f
+
+
 def main():
     fehler = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        # 07.12. QUELLEN NUR NACH PRUEFUNG: Phantom von VIELEN Frames EINES Videos getragen (wie LMS3Va6psfY, 24 Frames) -> TRAEGT ~ DURCH, die reine
+        # Durchsicht-Regel (komp_faktor 1,5) laesst es stehen; die Gruppenmehrheit (je Bildquelle eine Stimme: 2 Fotoquellen sehen durch, 1 Video traegt) nimmt es, die Wand bleibt.
+        wv, pv, bv = szene(tmp, video_winkel=tuple(np.linspace(-12, 12, 12)))
+        ph0, _ = lauf_kern(wv, pv, bv, False); ph2, wa2 = lauf_kern(wv, pv, bv, True)
+        print(f"Video-Phantom (12 Frames einer Quelle): nur Durchsicht weg {ph0:.1%}, mit Gruppenmehrheit weg {ph2:.1%}, Wand {wa2:.2%}")
+        if ph0 >= 0.9: print("FEHLER: Szene zu leicht - Durchsicht allein nimmt das Video-Phantom schon (Test prueft die Gruppenregel nicht)"); fehler += 1
+        if ph2 < 0.9: print("FEHLER: Gruppenregel nimmt das Video-Phantom nicht"); fehler += 1
+        if wa2 > 0.01: print("FEHLER: Gruppenregel entfernt echte Wand"); fehler += 1
+        Vt, _, _, _, _ = W.voxelisieren(np.vstack([wv, pv]), W.VOXEL); fehler += gpu_gleich_cpu(bv, Vt)
     with tempfile.TemporaryDirectory() as tmp:
         wand, phantom, bilder = szene(tmp)
         ph, wa = lauf(wand, phantom, bilder); print(f"Phantom weg {ph:.1%}, Wand weg {wa:.2%}")

@@ -9,6 +9,10 @@ Register modelle/<obj>/wolken.json: {"quellen": [{"name", "pfad", "rahmen", "lag
   pfad: .ply (x y z [nx ny nz] [red green blue], binaer) oder .npy (N x 3 Modellmeter, Farben in gleichnamiger *farben*.npy) - Normalen/Farben bleiben erhalten.
   rahmen: "modell" | "sfm:<SFM-AUSRICHTUNG.json>" (X_sfm = s R(rvec) X_modell + t) | "matrix:<datei.json>#<schluessel.pfad>" (4x4, X_modell = M X_quelle).
   lagetor: "" | "teilmodell:<ausrichtung.json>#<n>" (tools/teilmodell_ausrichten.tor, rc 0 = ausgerichtet) | "spuren:<einpassung.json>" (kandidaten.spuren.tor_rot leer).
+  sicht (07.12.2026, QUELLEN NUR NACH PRUEFUNG): "<dicht-Ordner>@<SFM-AUSRICHTUNG.json>" = Tiefenkarten im Rahmen DIESER Quelle -> sicht_pruefen(): Punkte, durch die
+      die Fotos hindurchsehen oder die Mehrheit der unabhaengigen Bildquellen hindurchsieht, fallen (grund 5, anerkannt); Pruefung unmoeglich (Guard/Rahmenprobe/
+      Ordner fehlt) -> neue Quelle NICHT vereint, Bezug -> ROT. Ohne Feld: 'UNGEPRUEFT' im Bericht (Punkte bleiben). Test tools/test_wolke_vereinigen_sicht.py.
+      Anmelden: --anmelden NAME=PFAD@RAHMEN@LAGETOR@<dicht>@<ausrichtung>.
 DREI LAGE-TORE je Quelle (nie blind transformieren, Quellen nicht mitteln):
   (1) lagetor-Eintrag (UNSICHER -> Quelle nicht vereint, Grund im Bericht);
   (2) global: Stichprobe -> Abstand zur lokalen Ebene des Bezugs (8 Nachbarn < 1 m, PCA; Punkt-zu-Punkt hinge an der Bezugsdichte); Ueberlapp >= 1 000 und Median
@@ -144,6 +148,32 @@ def global_tor(d, nrm, max_abw, n_min=1000, n_klasse=200):
 
 FUEHRT_FAKTOR = 4.0          # ANNAHME 27.11.: Quelle fuehrt einen Block, wenn sie dort >= 4x so viele Punkte hat wie der Bezug (Anbau: Handy 1,23 Mio gegen Hauptnetz 0,19 Mio)
 BLOCKTOR_STRENG = False      # nur fuer den Mutationstest: alter Blocktor (ganzer Block weg, ohne Begruendung) -> Zellentest muss rot werden
+SICHT_AUS = False            # nur fuer den Mutationstest: Sichtpruefung abgeschaltet -> Phantom einer neuen Quelle muss im Test durchrutschen (rot)
+
+
+class _ImRahmen:
+    """Quelle blockweise im Modellrahmen (fuer wolke_tiefen_freiraum.voxelisieren, ohne die ganze Wolke im RAM)."""
+    def __init__(self, L, A, b): self.L = L; self.A = A; self.b = b; self.shape = (L.n, 3)
+    def __len__(self): return self.L.n
+    def __getitem__(self, sl): X, _, _ = self.L.block(sl.start or 0, min(self.L.n, sl.stop)); return X @ self.A.T + self.b
+
+
+def sicht_pruefen(q, L, A, b, basis=ROOT, log=print):
+    """QUELLEN NUR NACH PRUEFUNG (07.12.2026, Phantomdach Nord aus der Kachelfusion / EINEM YouTube-Video, Streuanteil vereint 5 % gegen Kette 0,5 %):
+    Register-Feld 'sicht': '<dicht-Ordner mit stereo/depth_maps + sparse>@<SFM-AUSRICHTUNG.json>' = Tiefenkarten IM RAHMEN DIESER QUELLE
+    (Lehre 28.11.: fremde Netze nur mit ihren EIGENEN Tiefenkarten beurteilen, sonst ist Lageversatz Schein-Durchsicht).
+    tools/wolke_tiefen_freiraum.sicht_weg: Voxel faellt, wenn die Fotos hindurchsehen (DURCH > TRAEGT, Gebiet) oder die Mehrheit der unabhaengigen
+    Bildquellen (je Video/Netzordner/eigene Fotos EINE Stimme) hindurchsieht (Register 'sicht_mehrheit': false schaltet nur diese Zusatzregel ab). -> (weg bool je Punkt | None, text, ok). ok False = Pruefung nicht moeglich (Guard/Rahmenprobe) = Quelle nicht pruefbar."""
+    sp = q.get("sicht") or ""
+    if SICHT_AUS or not sp: return None, "UNGEPRUEFT: kein Register-Feld 'sicht' (Tiefenkarten der Quelle) - Punkte ohne Sichtpruefung uebernommen", True
+    import wolke_tiefen_freiraum as WTF
+    dicht, _, ausr = sp.partition("@")
+    if not (os.path.isdir(os.path.join(_pfad(dicht, basis), "stereo", "depth_maps")) and os.path.exists(_pfad(ausr, basis))):
+        return None, f"Sichtpruefung nicht moeglich: {dicht} (stereo/depth_maps) oder {ausr} fehlt", False
+    weg, B = WTF.sicht_weg(_ImRahmen(L, A, b), _pfad(dicht, basis), _pfad(ausr, basis), mehrheit=bool(q.get("sicht_mehrheit", True)), log=log)
+    if weg is None: return None, f"Sichtpruefung nicht moeglich: {B['grund']} ({B['tiefenkarten']} Tiefenkarten)", False
+    return weg, (f"Sichtpruefung: {B['punkte_weg']} von {B['punkte']} Punkten weg ({B['anteil_weg']:.2%}; davon ueber die "
+                 f"Mehrheit der Bildquellen {B['punkte_weg_mehrheit']}), {B['tiefenkarten']} Tiefenkarten, {B['geraet']}, {B['sekunden']} s"), True
 
 
 def block_icp(P, baum, Xb, max_abw, max_t=0.6, max_grad=3.0, it=12, r=0.75):
@@ -231,7 +261,7 @@ def pz_maske(Z, M):
 
 def zellen_soll(Q, block, voxel, pz):
     """Je Quelle: Punkte OHNE anerkannte Begruendung (grund 0 = behalten, 4 = strenger Blocktor) je 5-m-Zelle und je Pruefzone.
-    Anerkannt: 1 Doppelwand (nahe der Bezugsflaeche), 2 Zone ausgeschlossen (z. B. Dach nur Hauptnetz), 3 ganze Quelle abgelehnt (Lagetor)."""
+    Anerkannt: 1 Doppelwand (nahe der Bezugsflaeche), 2 Zone ausgeschlossen (z. B. Dach nur Hauptnetz), 3 ganze Quelle abgelehnt (Lagetor), 5 Sichtpruefung (07.12.)."""
     out = []
     for q in Q:
         g = q.get("grund"); m = np.ones(len(q["keys"]), bool) if g is None else np.isin(g, (0, 4))
@@ -373,13 +403,20 @@ def vereinigen(quellen, aus, voxel=0.02, max_abw=0.05, block=5.0, stichprobe=300
             w = idx[(idx >= i0) & (idx < i0 + len(M))]; S[j:j + len(w)] = M[w - i0]; j += len(w)
         Q.append(dict(i=i, name=q["name"], ohne_zonen=q.get("ohne_zonen", []), L=L, A=A, b=b, keys=keys, bk=bk, S=S, Sb=bk[idx], z=z, behalten=np.ones(L.n, bool)))
         log(f"gelesen {q['name']}: {L.n} Punkte ({time.time() - t0:.0f} s)")
+        weg, stxt, sok = sicht_pruefen(q, L, A, b, basis, log); z["sicht"] = stxt; log(f"  {q['name']}: {stxt}")
+        if weg is not None: Q[-1]["sicht_weg"] = weg; Q[-1]["behalten"] &= ~weg; z["sicht_punkte_weg"] = int(weg.sum())
+        elif not q.get("sicht"): bericht.setdefault("ungeprueft", []).append(q["name"])
+        if not sok: Q[-1]["sicht_nicht_pruefbar"] = stxt
     if not Q: raise SystemExit("keine lesbare Quelle")
     bez = Q[0]; Xb = []; schritt = max(1, bez["L"].n // 6_000_000)                     # Bezug = erste lesbare Quelle; KD-Baum auf <= 6 Mio Punkten
     for i0 in range(0, bez["L"].n, bloecke):
         X, _, _ = bez["L"].block(i0, min(bez["L"].n, i0 + bloecke)); Xb.append((X @ bez["A"].T + bez["b"])[::schritt])
     Xb = np.concatenate(Xb); baum = cKDTree(Xb); ub, ucnt = np.unique(bez["bk"], return_counts=True); bez_block = dict(zip(ub.tolist(), ucnt.tolist()))
     bez["z"].update(angenommen=True, rolle="Bezug")
+    if bez.get("sicht_nicht_pruefbar"): bericht["sicht_rot"] = [dict(quelle=bez["name"], grund=bez["sicht_nicht_pruefbar"])]     # Bezug laesst sich nicht ablehnen -> ROT
     for q in Q[1:]:
+        if q.get("sicht_nicht_pruefbar"):                                          # neue Quelle mit Tiefenkarten-Eintrag, aber Pruefung unmoeglich -> nicht uebernehmen
+            q["z"].update(angenommen=False, grund=q["sicht_nicht_pruefbar"]); q["behalten"][:] = False; log("ABGELEHNT " + q["name"] + ": " + q["sicht_nicht_pruefbar"]); continue
         dg, ng = abstand_ebene(baum, Xb, q["S"], r=1.0); ok, med, je = global_tor(dg, ng, max_abw)
         q["z"].update(ueberlapp_stichprobe=int(np.isfinite(dg).sum()), median_abstand_m=round(med, 4), median_je_richtung_m=je, angenommen=ok)
         if not ok:
@@ -412,6 +449,7 @@ def vereinigen(quellen, aus, voxel=0.02, max_abw=0.05, block=5.0, stichprobe=300
     for q in Q[1:]:                                                                # zweiter Durchgang: Nachpassen anwenden, Doppelwand/Zonen begruenden
         if not q["z"].get("angenommen"): q["grund"] = np.full(q["L"].n, 3, np.uint8); continue
         q["grund"] = np.zeros(q["L"].n, np.uint8); oz = [zn_name[n] for n in q.get("ohne_zonen", []) if n in zn_name]
+        if "sicht_weg" in q: q["grund"][q["sicht_weg"]] = 5                       # 5 = Sichtpruefung (Fotos sehen hindurch / nur eine Bildquelle traegt) - anerkannte Begruendung
         if not (q["T"] or q["frei"] or oz): continue
         off27 = np.array([[i, j, k] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)], float) * block
         tk = np.unique(vkey((vmitte(np.array(sorted(q["T"]), np.int64), block)[:, None, :] + off27[None]).reshape(-1, 3), block)) if q["T"] else np.zeros(0, np.int64)   # Traeger des Feldes
@@ -444,6 +482,7 @@ def vereinigen(quellen, aus, voxel=0.02, max_abw=0.05, block=5.0, stichprobe=300
         q["z"]["punkte_weg"] = {n_: int((q["grund"] == c).sum()) for c, n_ in ((1, "doppelwand"), (2, "zone_ohne"), (4, "blocktor_streng")) if (q["grund"] == c).any()}
         log(f"  {q['name']}: weg {q['z']['punkte_weg']}")
     bez["grund"] = np.zeros(bez["L"].n, np.uint8); weg_b = 0
+    if "sicht_weg" in bez: bez["grund"][bez["sicht_weg"]] = 5
     for q in Q[1:]:                                                                # Bezugspunkte neben der Flaeche einer fuehrenden (dichteren) Quelle
         Pf, fuehrt = q.pop("Pf", (np.zeros((0, 3)), np.zeros(0, np.int64)))
         if len(Pf) < 50: continue
@@ -475,7 +514,7 @@ def vereinigen(quellen, aus, voxel=0.02, max_abw=0.05, block=5.0, stichprobe=300
         zahlen["VEREINT"] = zonen_zaehlen(zonen, keys_v, voxel)
         bericht["zonen"] = zonen; bericht["zonen_zahlen"] = zahlen; bericht["rot"] = zonen_urteil(zahlen, [q["name"] + "|zugelassen" for q in akt])
     else: bericht["rot"] = []
-    bericht["rot"] = bericht["rot"] + [dict(zelle=z_) for z_ in bericht["zellen_rot"]]
+    bericht["rot"] = bericht["rot"] + [dict(zelle=z_) for z_ in bericht["zellen_rot"]] + bericht.get("sicht_rot", [])
     del keys_v
     sfm_aus = aus_rahmen is not None                                               # Schreiben (blockweise)
     os.makedirs(os.path.dirname(os.path.abspath(aus)) if sfm_aus else aus, exist_ok=True)
@@ -524,7 +563,9 @@ def register_lesen(objekt):
 def quelle_aus_text(t):
     teile = t.split("@"); name, _, pfad = teile[0].partition("=")
     if not name or not pfad: raise ValueError(f"'{t}': NAME=PFAD[@RAHMEN[@LAGETOR]] erwartet")
-    return dict(name=name, pfad=pfad, rahmen=teile[1] if len(teile) > 1 and teile[1] else "modell", lagetor=teile[2] if len(teile) > 2 else "")
+    q = dict(name=name, pfad=pfad, rahmen=teile[1] if len(teile) > 1 and teile[1] else "modell", lagetor=teile[2] if len(teile) > 2 else "")
+    if len(teile) > 4 and teile[3] and teile[4]: q["sicht"] = teile[3] + "@" + teile[4]          # 07.12.: NAME=PFAD@RAHMEN@LAGETOR@<dicht>@<ausrichtung> (Sichtpruefung)
+    return q
 
 
 def anmelden(objekt, q, vorne=False):
@@ -571,6 +612,7 @@ def main():
     if B.get("zonen_zahlen"):
         print("ZONEN (Punkte; NAME|zugelassen = nach den Lagetoren):")
         for zn in B["zonen_zahlen"]["VEREINT"]: print(f"  {zn:20s} " + "  ".join(f"{q}={B['zonen_zahlen'][q][zn]}" for q in B["zonen_zahlen"]))
+    if B.get("ungeprueft"): print("UNGEPRUEFT (ohne Sichtpruefung uebernommen, kein Register-Feld 'sicht'):", ", ".join(B["ungeprueft"]))
     print(f"VEREINIGT {B['punkte']} Punkte in {B['sekunden']} s -> {B['ply']}")
     if B["rot"]: print("ROT: vereint < beste Quelle in", json.dumps(B["rot"], ensure_ascii=False)); return 3
     return 0

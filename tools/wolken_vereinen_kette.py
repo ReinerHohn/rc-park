@@ -15,7 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wolke_vereinigen as WV  # noqa: E402
 
 
-def vorbereiten(ziel_objekt, quelle_objekt, W, root=WV.ROOT):
+def vorbereiten(ziel_objekt, quelle_objekt, W, root=WV.ROOT, sicht=""):
+    """sicht = '<dicht>@<SFM-AUSRICHTUNG.json>' der Kettenwolke (07.12.: Quellen nur nach Sichtpruefung, tools/wolke_vereinigen.sicht_pruefen)."""
     rz = WV.register_pfad(ziel_objekt); rq = WV.register_pfad(quelle_objekt) if quelle_objekt else None; text = []
     if not os.path.exists(rz) and rq and os.path.exists(rq) and os.path.abspath(rq) != os.path.abspath(rz):
         R = json.load(open(rq)); qn = os.path.basename(os.path.dirname(os.path.abspath(quelle_objekt)))
@@ -24,7 +25,7 @@ def vorbereiten(ziel_objekt, quelle_objekt, W, root=WV.ROOT):
             WV.anmelden(ziel_objekt, q)
         text.append(f"Register von {qn} uebernommen ({len(R.get('quellen', []))} Quellen)")
     Wr = os.path.relpath(W, root) if os.path.abspath(W).startswith(os.path.abspath(root) + os.sep) else os.path.abspath(W)
-    R = WV.anmelden(ziel_objekt, dict(name="kette", pfad=Wr, rahmen="modell", lagetor=""), vorne=True)
+    R = WV.anmelden(ziel_objekt, dict(name="kette", pfad=Wr, rahmen="modell", lagetor="", **({"sicht": sicht} if sicht else {})), vorne=True)
     text.append("Quellen: " + ", ".join(q["name"] for q in R["quellen"])); return len(R["quellen"]), "; ".join(text)
 
 

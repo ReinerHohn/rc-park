@@ -1321,11 +1321,23 @@ def main():
     # Punkte als die alte, die Nachtkette rechnete nur auf ihr). Nach bestandenen Toren: frische Wolke W als Bezug + alle Wolken aus modelle/<ziel>/wolken.json (fehlt es: das der Quelle)
     # -> tools/wolke_vereinigen.py (Lagetore je Quelle und Block, Voxel-Gewinner; rc 3 = eine Zone vereint < beste Quelle). Nur bei rc 0 rechnen die Folgestufen mit der vereinten Wolke.
     if dran("tore") and os.path.exists(W) and os.environ.get("RCPARK_WOLKEN_VEREINEN", "1") != "0" and (B.get("lage") or {}).get("bestanden", True):
-        _WVK = __import__("wolken_vereinen_kette"); n_wv, t_wv = _WVK.vorbereiten(ZJ, QJ if os.path.exists(QJ) else None, W)
+        _dk = os.path.join(P, "dicht"); _sicht = f"{_dk}@{AU}" if os.path.isdir(os.path.join(_dk, "stereo", "depth_maps")) and os.path.exists(AU) else ""
+        _WVK = __import__("wolken_vereinen_kette"); n_wv, t_wv = _WVK.vorbereiten(ZJ, QJ if os.path.exists(QJ) else None, W, sicht=_sicht)
+        # 07.12.2026 WOLKEN-TOR (Streuanteil vereint 27.11. 5 % gegen Kette 0,5 %, Phantomdach Nord; tools/wolke_streu_tor.py): erst die Kettenwolke messen und in die
+        # Bestenliste eintragen, nach dem Vereinen die vereinte Wolke - ROT (schlechter als die beste bekannte Wolke oder ueber der Schwelle) -> W bleibt die Kettenwolke.
+        _st = lambda W_, nm, *x: lauf(B, nm, [PY, "-I", "tools/wolke_streu_tor.py", ZR, "--wolke", W_, "--name", nm, "--eintragen", "--bericht", os.path.join(Z, "audit", nm + ".json")]
+                                      + (["--dicht", _dk, "--ausrichtung", AU] if _sicht else []) + list(x), log, ok=(0, 2, 3))[0]
+        if os.environ.get("RCPARK_WOLKEN_TOR", "1") != "0" and _st(W, "wolken_tor_kette") == 3:
+            notiz(B, "wolken_tor_kette", False, fehler="WOLKEN-TOR ROT: die Kettenwolke streut mehr als die beste bekannte Wolke des Objekts (audit/wolken_tor_kette.json) - Lage/Fusion pruefen")
         if n_wv < 2: notiz(B, "wolken_vereinen", True, hinweis=f"nur eine Wolke im Register ({t_wv}) - nichts zu vereinen")
         else:
-            AWV = os.path.join(D, "wolken_vereint"); rc_wv, _ = lauf(B, "wolken_vereinen", _WVK.befehl(PYC, ZR, AWV), log, ok=(0, 3), platz=[D])
+            AWV = os.path.join(D, "wolken_vereint"); rc_wv, _ = lauf(B, "wolken_vereinen", _WVK.befehl(PY, ZR, AWV), log, ok=(0, 3), platz=[D])
             ok_wv, txt_wv, W_wv = _WVK.ergebnis(AWV, rc_wv); notiz(B, "wolken_vereinen_ergebnis", ok_wv, hinweis=t_wv + " | " + txt_wv)
+            if W_wv and os.environ.get("RCPARK_WOLKEN_TOR", "1") != "0":
+                rc_st = _st(W_wv, "wolken_tor_vereint", "--quellen", os.path.join(AWV, "vereint_modell.ply.quellen.npy"))
+                if rc_st == 3:
+                    notiz(B, "wolken_tor", False, fehler=f"WOLKEN-TOR ROT: vereinte Wolke streut mehr als die beste bekannte Wolke bzw. die Schwelle (audit/wolken_tor_vereint.json) - "
+                                                           f"sie wird NICHT verwendet, Folgestufen rechnen mit der Kettenwolke {W}"); W_wv = None
             if W_wv: W = W_wv; print(f"    WOLKE fuer die Folgestufen: {W}", flush=True)
     if dran("dach"):
         lauf(B, "dach", [PY, "-I", "tools/dach_vermessen.py", ZR] + (["--wolke", W] if os.path.exists(W) else []), log)
@@ -1788,15 +1800,28 @@ def main():
     W_ANZ = os.path.join(D, "wolke_anzeige", os.path.basename(W))                         # 24.11.2026: Anzeige-Kopie ohne Draehte/Fahnen (tools/wolke_draehte.py)
     if dran("draehte") and os.path.exists(W):
         t_dr = time.time(); wf_ = farbdatei(W); os.makedirs(os.path.join(Z, "audit"), exist_ok=True); os.makedirs(os.path.dirname(W_ANZ), exist_ok=True)
+        # 07.12.2026 (Phantomdach Nord 28.11., Wolken-Tor): schwebende Flaechen (Fotos sehen hindurch) aus der ANZEIGE-/VETO-KOPIE nehmen, bevor draehte sie liest.
+        # Original W bleibt; Tiefenkarten der Kette (pipe/dicht), GPU; bei vereinter Wolke nur Quellen mit sicht = pipe/dicht (wolke_streu_tor.pruef_indizes). Aus: RCPARK_WOLKE_FREIRAUM=0.
+        _dk = os.path.join(P, "dicht"); W_dr = W
+        if os.environ.get("RCPARK_WOLKE_FREIRAUM", "1") != "0" and os.path.isdir(os.path.join(_dk, "stereo", "depth_maps")) and os.path.exists(AU):
+            WF_ = os.path.join(D, "wolke_frei"); _qn = os.path.join(os.path.dirname(W), "vereint_modell.ply.quellen.npy")
+            _pr = __import__("wolke_streu_tor").pruef_indizes(ZJ, _qn, _dk) if os.path.exists(_qn) else ""
+            c_fr = [PY, "-I", "tools/wolke_tiefen_freiraum.py", W, "--dicht", _dk, "--ausrichtung", AU, "--aus", WF_, "--bericht", os.path.join(Z, "audit", "wolke_tiefen_freiraum.json")] \
+                + (["--farben", wf_] if os.path.exists(wf_) else []) + (["--quellen", _qn, "--pruefen", _pr] if _pr else [])
+            if not os.path.exists(_qn) or _pr:
+                rc_fr, _ = lauf(B, "wolke_freiraum", c_fr, log, ok=(0, 3, 4))
+                if rc_fr == 0 and os.path.exists(os.path.join(WF_, os.path.basename(W))): W_dr = os.path.join(WF_, os.path.basename(W)); wf_ = farbdatei(W_dr)
+                else: notiz(B, "wolke_freiraum", False, fehler=f"Tiefen-Freiraum rc {rc_fr} (3 Guard / 4 Rahmenprobe, audit/wolke_tiefen_freiraum.json) - Anzeige-Kopie ohne Freiraumfilter")
         sp_ = os.path.join(P, "sfm", "sparse", "0"); si_ = os.path.join(os.path.dirname(W_ANZ), "sicht.npz")      # Freiraum-Test: SfM-Beobachtungen durchleuchten Fahnen vor der Wand
         if os.path.exists(si_): os.remove(si_)
         if os.path.isdir(sp_) and os.path.exists(AU): lauf(B, "draehte_sicht", [PYC, "-I", "tools/wolke_draehte.py", si_, "--sicht_export", sp_, AU], log, ok=(0, 5))   # 5 = anderes SfM-Modell
-        c_dr = [PY, "-I", "tools/wolke_draehte.py", W, "--aus", os.path.dirname(W_ANZ), "--bericht", os.path.join(Z, "audit", "wolke_draehte.json"),
+        c_dr = [PY, "-I", "tools/wolke_draehte.py", W_dr, "--aus", os.path.dirname(W_ANZ), "--bericht", os.path.join(Z, "audit", "wolke_draehte.json"),
                 "--bild", os.path.join(Z, "audit", "wolke_draehte.jpg")] + (["--farben", wf_] if os.path.exists(wf_) else []) + (["--sicht", si_] if os.path.exists(si_) else [])
         if os.environ.get("RCPARK_DRAEHTE_CACHE") == "1":                    # 29.11.2026 (1129a: 367 s, nur Anzeige): gleiche Wolke/Farben/Sicht + Code-Stand -> Ausgaben zurueck (tools/stufen_cache.py)
-            c_dr = __import__("stufen_cache").befehl("draehte_" + a.ziel, c_dr, [W] + ([wf_] if os.path.exists(wf_) else []) + ([si_] if os.path.exists(si_) else []), ["wolke_draehte.py"],
+            c_dr = __import__("stufen_cache").befehl("draehte_" + a.ziel, c_dr, [W_dr] + ([wf_] if os.path.exists(wf_) else []) + ([si_] if os.path.exists(si_) else []), ["wolke_draehte.py"],
                                                      [W_ANZ] + ([os.path.join(os.path.dirname(W_ANZ), os.path.basename(wf_))] if os.path.exists(wf_) else []) + [os.path.join(Z, "audit", "wolke_draehte.json"), os.path.join(Z, "audit", "wolke_draehte.jpg")], py="python3")
         lauf(B, "draehte", c_dr, log)
+        if W_dr != W: __import__("shutil").rmtree(os.path.dirname(W_dr), ignore_errors=True)       # Zwischenkopie (bis 0,7 GB auf scan) - Anzeige liegt jetzt in wolke_anzeige
         beleg(B, "draehte", [os.path.join(Z, "audit", "wolke_draehte.json"), W_ANZ], t_dr, folge="html zeigt die ungefilterte Wolke (Draehte/Oberleitung sichtbar)")
     if not (os.path.exists(W_ANZ) and os.path.exists(W) and os.path.getmtime(W_ANZ) >= os.path.getmtime(W)): W_ANZ = W   # Kopie fehlt/veraltet -> Original zeigen
     if dran("html"):

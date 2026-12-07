@@ -1,0 +1,24 @@
+{
+ "zweck": "beste bekannte dichte Wolke je Objekt (tools/wolke_streu_tor.py)",
+ "beste": {
+  "name": "kette_anzeige_0712",
+  "wolke": "/media/oem/scan/rc-park_daten/schwabentor-1122/wolke_anzeige/punkte_modell_schwabentor-1122.npy",
+  "datum": "2026-12-07 20:29",
+  "streu": 0.01971,
+  "aussen": 0.01959,
+  "schwebend": 0.00012,
+  "rand_m": 6.0,
+  "punkte": 16175450
+ },
+ "verlauf": [
+  {
+   "name": "kette_anzeige_0712",
+   "datum": "2026-12-07 20:29",
+   "streu": 0.01971,
+   "aussen": 0.01959,
+   "schwebend": 0.00012,
+   "rot": false,
+   "punkte": 16175450
+  }
+ ]
+}
