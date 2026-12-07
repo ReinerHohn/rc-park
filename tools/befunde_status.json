@@ -1209,11 +1209,12 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT main1206b: oeffnung_bogen_f00 F1 0.332->0.092, oeffnung_bogen_f01 F1 0.516->0.430",
    "erstellt": "2026-12-06T15:10+01:00",
-   "status": "in_arbeit",
-   "beleg": "Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg",
+   "status": "gebaut",
+   "beleg": "Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), oeffnung_bogen_f01 gleich (n 7); Audit /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json",
    "verlauf": [
     "2026-12-06T15:12+01:00 offen->in_arbeit Ursache-Agenten Zweige ursache-tor96-97 / ursache-tor98, Lauf main1206b",
-    "2026-12-06T16:01+01:00 in_arbeit->in_arbeit Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg"
+    "2026-12-06T16:01+01:00 in_arbeit->in_arbeit Messfehler Bestand-Tor (Zonenkasten folgt nicht der Wand, a leer/b Splitter); Fix bestand_tor.kaesten_an_wand Zweig ursache-tor98 b41e654eb in int-1206c 41281c2c8; gepaart a/b gleich; Bild /media/oem/rcdaten/tmp/tor98/tor98_bogen_f00_a_b_bestand.jpg",
+    "2026-12-07T06:10+01:00 in_arbeit->gebaut Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), oeffnung_bogen_f01 gleich (n 7); Audit /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json"
    ]
   },
   {
@@ -1235,11 +1236,12 @@
    "objekt": "schwabentor-1122",
    "text": "Nordbogen f00: Bogenscheitel der Kette liegt unter der Fotokante (Bestand trifft ihn), F1 0,19 gegen Bestand 0,33 in Lauf a UND b; Nordwand-Front -0,40 m hinter Bestand (+0,03)",
    "erstellt": "2026-12-06T16:01+01:00",
-   "status": "in_arbeit",
-   "beleg": "Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/",
+   "status": "gebaut",
+   "beleg": "Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), Scheitel-Fix fase_huelle gemergt; /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json",
    "verlauf": [
     "2026-12-06T16:03+01:00 offen->in_arbeit Agent Zweig ursache-tor100",
-    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/"
+    "2026-12-06T16:53+01:00 in_arbeit->in_arbeit Wandlage -0,40 belegt (SIFT 8 Fotos + Sweep 51), Bestand +0,03 alt; Scheitel-Fix fase_huelle (fca6eab31) in int-1206c e22b5f78e, Kurzkette gruen, Nordbogen 0,348->0,723; Bild /media/oem/rcdaten/tmp/tor100/altneu/",
+    "2026-12-07T06:10+01:00 in_arbeit->gebaut Lauf main1206d bestand_tor: oeffnung_bogen_f00 besser 0.33->0.66 (n 8), Scheitel-Fix fase_huelle gemergt; /media/oem/rcdaten/tmp/main1206d/audit/bestand_tor.json"
    ]
   },
   {
