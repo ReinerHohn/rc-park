@@ -478,15 +478,15 @@ def absatz_je_wand(T, PF, LJ, WLJ, z_kopf=None):
     """ABSATZ JE WAND (Kopfkommentar oben). T = Massliste (ecken, umlauf, waende mit n/c/w), PF = dach_punkte.json, LJ = linien_auto.json, WLJ =
     wandlage_fotokanten.json. -> dict(gueltig, je_wand=True, z (tiefste Bruchstelle), z_oben (hoechste), ecken_oben (alle Stufen aktiv), waende {f: dict(z,
     ruecksprung_m, ...)} nur gestufte, bewertung [je Wand: status, grund, gesims, silhouette, sweep, ...], gestalt_quelle, quelle, grund)."""
-    import dach_punkte as DP, wandlage_fotokanten as WL
+    import dach_punkte as DPK, wandlage_fotokanten as WL
     E = np.asarray(T.get("ecken") or [], float); um = T.get("umlauf") or []; WB = {w.get("fassade"): w for w in T.get("waende") or []}
     erg = dict(gueltig=False, je_wand=True, bewertung=[], waende={}, quelle="tools/turm_vektor.py absatz_je_wand: Bruchstelle = Gesims-Oberkante je Wand (linien_auto), "
                "Stufe nur bei Einigkeit Silhouette (dach_punkte.wandecken_profil) + Kanten-Sweep (wandlage_fotokanten Hoehenband-Modi), Anzug geprueft")
     if len(E) < 3 or len(um) != len(E): erg["grund"] = "keine Ecken/kein Umlauf in der Massliste"; return erg
     rest_alle = [q[4] for pr in PF.get("wandecken_profil") or [] for q in pr]
-    schwelle = round(max(DP.ABSATZ_MIN_STUFE, 3.0 * float(np.median(rest_alle))) if rest_alle else DP.ABSATZ_MIN_STUFE, 3)
+    schwelle = round(max(DPK.ABSATZ_MIN_STUFE, 3.0 * float(np.median(rest_alle))) if rest_alle else DPK.ABSATZ_MIN_STUFE, 3)
     erg["schwelle_m"] = schwelle
-    KP = _profil_ecken(PF, E, DP.ABSATZ_FOTO_ANTEIL, DP.MIN_FOTOS, ABSATZ_ZUORDNUNG)
+    KP = _profil_ecken(PF, E, DPK.ABSATZ_FOTO_ANTEIL, DPK.MIN_FOTOS, ABSATZ_ZUORDNUNG)
     z_ref = (PF.get("absatz") or {}).get("z")
     for k, f in enumerate(um):
         w = WB.get(f) or {}; ein = dict(fassade=f)
@@ -498,7 +498,7 @@ def absatz_je_wand(T, PF, LJ, WLJ, z_kopf=None):
         for kk in ((k - 1) % len(E), k):
             if kk in KP:
                 z_, P_, _, _ = KP[kk]; a_ = P_ @ n
-                s_ = DP._stufe_ecke([dict(z=float(a), P=[float(b), 0.0]) for a, b in zip(z_, a_)])
+                s_ = DPK._stufe_ecke([dict(z=float(a), P=[float(b), 0.0]) for a, b in zip(z_, a_)])
                 eb.append(None if s_ is None else dict(z=round(float(s_["z"]), 2), r=round(float(s_["oben"][0] - s_["unten"][0]), 3)))
         ein["silhouette_eigene_bruchstelle"] = eb
         if not G: ein.update(status="strittig", grund="keine Gesimskante dieser Wand aus Fotokanten (linien_auto) - Bruchstelle nicht gebunden, Wand lotrecht"); erg["bewertung"].append(ein); continue
@@ -507,8 +507,8 @@ def absatz_je_wand(T, PF, LJ, WLJ, z_kopf=None):
             je = []
             for kk in ((k - 1) % len(E), k):
                 if kk not in KP: je.append(None); continue
-                z_, P_, fo_, _ = KP[kk]; s_ = stufe_1d(z_, P_ @ n, g["z0"], g["z1"], DP.ABSATZ_FENSTER, DP.ABSATZ_DZ, DP.ABSATZ_MIN_BAENDER, WL.ANZUG_MAX)
-                if s_: s_["fotos_min"] = int(fo_[(z_ >= g["z0"] - DP.ABSATZ_FENSTER) & (z_ <= g["z1"] + DP.ABSATZ_FENSTER)].min())
+                z_, P_, fo_, _ = KP[kk]; s_ = stufe_1d(z_, P_ @ n, g["z0"], g["z1"], DPK.ABSATZ_FENSTER, DPK.ABSATZ_DZ, DPK.ABSATZ_MIN_BAENDER, WL.ANZUG_MAX)
+                if s_: s_["fotos_min"] = int(fo_[(z_ >= g["z0"] - DPK.ABSATZ_FENSTER) & (z_ <= g["z1"] + DPK.ABSATZ_FENSTER)].min())
                 je.append(s_)
             g_ = [x for x in je if x]
             if len(g_) == 2:
@@ -520,7 +520,7 @@ def absatz_je_wand(T, PF, LJ, WLJ, z_kopf=None):
             else: sil = None
             sw = None
             if SM is not None and len(SM) >= 2 * ABSATZ_SWEEP_MIN_BAENDER:
-                h = float(np.median(np.diff(np.sort(SM[:, 0])))); fe = max(DP.ABSATZ_FENSTER, ABSATZ_SWEEP_MIN_BAENDER * h)
+                h = float(np.median(np.diff(np.sort(SM[:, 0])))); fe = max(DPK.ABSATZ_FENSTER, ABSATZ_SWEEP_MIN_BAENDER * h)
                 sw = stufe_1d(SM[:, 0], SM[:, 1], g["z0"], g["z1"], fe, h, ABSATZ_SWEEP_MIN_BAENDER, WL.ANZUG_MAX)
             st, gr = wand_entscheid(sil, sw, schwelle)
             kand.append(dict(gesims=g, silhouette=sil, silhouette_je_ecke=je, sweep=sw, status=st, grund=gr))
