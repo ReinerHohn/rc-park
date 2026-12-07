@@ -1428,9 +1428,11 @@
    "objekt": "schwabentor-1122",
    "text": "Bestand-Tor Kurzkette 1207c: fenster f03 West u+0.95 z34.31 'fehlt' - Schlitz liegt jetzt z 34.10-35.20 statt 33.88-34.90; Fotomessung 5 Einzelfotos Median z0 34.10 z1 35.30 -> neue Lage richtiger, alter Bestand-Kasten aus Mosaik-Homographie zu tief",
    "erstellt": "2026-12-07T06:09+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Fotomessung 5 Einzelfotos, Bild /media/oem/rcdaten/tmp/afwest/f03_oben_lage.jpg; Merge 1207c",
+   "verlauf": [
+    "2026-12-07T07:22+01:00 offen->gebaut Fotomessung 5 Einzelfotos, Bild /media/oem/rcdaten/tmp/afwest/f03_oben_lage.jpg; Merge 1207c"
+   ]
   }
  ]
 }
