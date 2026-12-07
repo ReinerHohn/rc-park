@@ -402,7 +402,8 @@ def kappa_nachbar_pruefen(kanten, toleranz=Z_BIN):
         n_ = min(nb, key=lambda x: abs(float(x["z"]) - a))
         if abs(float(n_["z"]) - a) < eigen:
             K["kappa"] = dict(fehler=f"kappa misst die Nachbarkante z {float(n_['z']):.3f} (Parallaxe-Hoehe {a:.3f}, eigene Kante {float(K['z']):.3f}) - kein Beleg dieser Kante",
-                              fotos=kp.get("fotos"), z_fremd=round(a, 3), d_verworfen=kp.get("d"))
+                              fotos=kp.get("fotos"), z_fremd=round(a, 3), d_verworfen=kp.get("d"),
+                              fremd={x: kp[x] for x in ("d", "streuung", "fotos", "spanne", "resid_mad") if x in kp})   # 07.12. TOR127: sweep_gegen_kappa
 
 
 NCC_LOG = []             # (schwelle, annahme) je Parallaxe-Messung dieses Laufs
@@ -852,10 +853,45 @@ def ausladung_belegt(B):
     return a_
 
 
+def kappa_sicher(kp):
+    """kappa-Messung, die fuer sich entscheiden darf: >= MIN_FOTOS Fotos, Blickspanne >= K_SPANNE, Residuen-MAD <= KAPPA_RESID_MAX (wie 'kappa sicher flach')."""
+    return ("d" in kp and "streuung" in kp and int(kp.get("fotos") or 0) >= MIN_FOTOS and float(kp.get("spanne", 0.0)) >= K_SPANNE
+            and float(kp.get("resid_mad", KAPPA_RESID_MAX + 1.0)) <= KAPPA_RESID_MAX)
+
+
+def sweep_gegen_kappa(K, dmin):
+    """07.12.2026 TOR127 (Stand 1207 Nord f00 z 11,838: Sweep-Median 0,465 (q25 0,135, 35 Fotos) gegen kappa 0,074 +- 0,007 (28 Fotos, Spanne 1,37) -> Band 0,47 m
+    = Schlagschatten der Galerie auf der Quaderwand; f00 z 27,47/27,307 Gesims unter der Uhr 0,4 m statt duennem Band; f01 z 15,009 Georgsbild; 1206d f01 z 5,966
+    Bossenquader). Der Sweep-Median mittelt Tiefen eines Hoehenbandes (Schatten, Nachbarkanten ziehen mit), kappa trianguliert DIESE Kante je Einzelfoto -
+    Kernmethode: die genauere Messung. Widerspruch = die sichere Parallaxe liegt mit + KOPF_VETO_SIGMA Streuungen noch unter dem Sweep-q25 (drei Viertel der
+    Sweep-Punkte sicher davor). Dann entscheidet kappa allein mit +-KOPF_VETO_SIGMA (keine neue Schwelle; Gegenstueck zu KAPPA_GEGEN_SWEEP):
+    sicher vor (d - 2s >= Druckmass) -> kappa; sicher flach (d + 2s < Druckmass) -> flach; dazwischen -> unbestimmt (Fotos uneinig: nicht bauen).
+    Misst kappa die Nachbarkante (z_fremd, TOR45), gilt deren Parallaxe ('fremd') als einzige Einzelfoto-Messung im Fenster: Widerspruch -> 'nachbar'.
+    -> dict fuer K.update oder None (kein Widerspruch / kappa nicht sicher: Sweep entscheidet wie bisher). OHNE_SWEEP_GEGEN_KAPPA=1 = alter Weg."""
+    if os.environ.get("OHNE_SWEEP_GEGEN_KAPPA") == "1": return None
+    kp = K.get("kappa") or {}
+    fremd = "z_fremd" in kp
+    m = kp.get("fremd") if fremd else kp
+    if not isinstance(m, dict) or not kappa_sicher(m): return None
+    d_, s_ = float(m.get("d_wand", m["d"])), float(m["streuung"])
+    if not float(K["w_q25"]) > d_ + KOPF_VETO_SIGMA * s_: return None
+    wo = (f"Sweep-Median {K['w_med']:+.3f} (q25 {K['w_q25']:+.3f}, {K['fotos']} Fotos) widerspricht sicherer Parallaxe {d_:+.3f} +- {s_:.3f} "
+          f"({m.get('fotos')} Fotos, Spanne {float(m['spanne']):.2f})")
+    if fremd: return dict(ausladung=None, ausladung_aus=f"{wo} der Nachbarkante z {float(kp['z_fremd']):.3f} - Einzelfotos sehen hier keine eigene Kante", zustand="nachbar")
+    if d_ - KOPF_VETO_SIGMA * s_ >= dmin and d_ <= MAX_AUSLADUNG:
+        return dict(ausladung=round(d_, 3), ausladung_aus=f"kappa ({m['fotos']} Fotos, +-{s_:.3f}); {wo}", zustand="vor")
+    if d_ + KOPF_VETO_SIGMA * s_ < dmin:
+        return dict(ausladung=0.0, ausladung_aus=f"kappa sicher flach; {wo}", zustand="flach")
+    return dict(ausladung=None, ausladung_aus=f"{wo} - kappa weder sicher vor noch sicher flach (Druckmass {dmin:.3f}): Fotos uneinig, nicht bauen", zustand="unbestimmt")
+
+
 def ausladung_entscheiden(K, dmin):
     """Schritt 3: setzt K['ausladung'] (m, 0 = flach), K['ausladung_aus'] und K['zustand'] ('vor', 'flach', 'unbestimmt', 'unterbrochen' = kappa an Schrift/Bild).
     Reihenfolge (Lauf 1122 an der Kopie 24.11.: kappa-d flacher Farbkanten streute -0,32..+0,05 m - Registrierfehler der Einzelorthos wie in sohlbank_aus_fotos
-    beschrieben): (1) Sweep eindeutig (Median >= Druckmindestmass, q25 >= 0; flach: |Median| < Druckmindestmass und IQR < 2x), (2) kappa nur als Beleg FUER eine Ausladung (Streuung <= 50 %), (3) sonst unbestimmt."""
+    beschrieben): (1) Sweep eindeutig (Median >= Druckmindestmass, q25 >= 0; flach: |Median| < Druckmindestmass und IQR < 2x), (2) kappa nur als Beleg FUER eine Ausladung (Streuung <= 50 %), (3) sonst unbestimmt.
+    07.12.2026 TOR127: (1) gilt nicht, wenn eine SICHERE kappa-Messung an dieser Kante dem Sweep widerspricht (sweep_gegen_kappa) - dann entscheidet kappa mit +-2 Sigma."""
+    w_ = sweep_gegen_kappa(K, dmin) if K["fotos"] >= MIN_FOTOS and K["w_q25"] >= 0 and K["w_med"] >= dmin else None
+    if w_ is not None: K.update(w_); return
     if K["fotos"] >= MIN_FOTOS and K["w_q25"] >= 0 and K["w_med"] >= dmin:
         K.update(ausladung=round(min(K["w_med"], MAX_AUSLADUNG), 3), ausladung_aus=f"Sweep-Median ({K['fotos']} Fotos, q25 {K['w_q25']:+.2f})", zustand="vor"); return
     if abs(K["w_med"]) < dmin and K["w_q75"] - K["w_q25"] < 2 * dmin:
@@ -1433,6 +1469,8 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
         if sch_: ausladung_kappa(fotos, rast, sch_, F, versatz, rel)       # KET103: freie Teile (eigener Aufruf: kappa_nachbar_pruefen nur unter Schatten)
         for K in kand + sch_:                                              # Ortho-Flaeche s gegen die geneigte Wandebene: kappa-d gilt ab s, Ausladung ab der Wand
             if "d" in (K.get("kappa") or {}): K["kappa"]["d_wand"] = round(K["kappa"]["d"] + K["ortho_s"] - ebene_w(e, 0.5 * (K["u0"] + K["u1"]), K["z"]), 3)
+            fr_ = (K.get("kappa") or {}).get("fremd")                     # 07.12.2026 TOR127: Parallaxe der Nachbarkante im Fenster dieser Kante, gleiche Wandbezugs-Korrektur
+            if isinstance(fr_, dict) and "d" in fr_: fr_["d_wand"] = round(fr_["d"] + K["ortho_s"] - ebene_w(e, 0.5 * (K["u0"] + K["u1"]), K["z"]), 3)
         u_lo, u_hi = zone[0], zone[1]
         if F.get("polys_uz") and not isinstance(F.get("polys_uz"), str):
             pu = np.concatenate([np.asarray(pg, float) for pg in F["polys_uz"] if len(pg) >= 3])[:, 0]; u_lo, u_hi = max(u_lo, float(pu.min())), min(u_hi, float(pu.max()))
