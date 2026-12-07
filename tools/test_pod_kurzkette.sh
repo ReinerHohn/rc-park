@@ -144,6 +144,11 @@ L=$D/hl; mkdir -p "$L/b" "$L/lg"; echo x > "$L/b/f.jpg"; ln -s "$L/b" "$L/lg/b"
 printf '%s\0' "${L#/}/b" "${L#/}/b/f.jpg" "${L#/}/lg" "${L#/}/lg/b" "${L#/}/lg/b/f.jpg" | tar --format=posix --no-recursion --null -C / -cf "$D/hl.tar" -T -; rm -rf "$L"
 R=$(python3 -I -c "import sys; sys.path.insert(0, sys.argv[3]); import herrichten as H; print(H.auspacken(sys.argv[1], sys.argv[2], False)[1])" "$D" hl.tar "$HIER/pod_kk" 2>&1 | tail -1)
 [ "$R" = None ] && [ -f "$L/lg/b/f.jpg" ] && ok "harter Selbst-Link toleriert, Datei da" || fehl "Auspacken: $R"
+# Link im Paket, auf dem Volume aber schon ein echter Ordner gleichen Namens (torch_geteilt/site/triton, 'File exists')
+mkdir -p "$L/ziel"; echo y > "$L/ziel/g.txt"; ln -s "$L/ziel" "$L/tr"
+printf '%s\0' "${L#/}/tr" | tar --format=posix --no-recursion --null -C / -cf "$D/hl2.tar" -T -; rm "$L/tr"; mkdir -p "$L/tr"; echo alt > "$L/tr/g.txt"
+R=$(python3 -I -c "import sys; sys.path.insert(0, sys.argv[3]); import herrichten as H; print(H.auspacken(sys.argv[1], sys.argv[2], False)[1])" "$D" hl2.tar "$HIER/pod_kk" 2>&1 | tail -1)
+[ "$R" = None ] && [ -L "$L/tr" ] && [ "$(cat "$L/tr/g.txt")" = y ] && ok "Link ersetzt echten Ordner gleichen Namens" || fehl "Link/Ordner: $R"
 echo "Z kein Leck (08.12.: tee + Waechter-sleep blieben je Lauf stundenlang haengen)"
 sleep 1; n=$(ls -l /proc/[0-9]*/fd 2>/dev/null | grep -c "$D/w/_pod\|$D/out.txt")
 [ "$n" = 0 ] && ok "keine Prozesse mehr an Log/Ausgabe der Testlaeufe" || fehl "$n offene Deskriptoren (tee/sleep haengen)"

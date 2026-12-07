@@ -9,7 +9,7 @@ mtime setzen, in <attrappen> notieren (jeder Lesezugriff darauf ist ROT, tools/p
 Aufruf: herrichten.py --manifest M --kopf K --pakete DIR --bericht B --attrappen A [--ohne_auspacken]
 rc 0 ok; 4 Paket nicht auspackbar; 5 echte Dateien fehlen/falsche Groesse (Liste im Bericht) - nie still weiter.
 """
-import os, sys, errno, json, glob, time, shutil, argparse, subprocess
+import os, sys, errno, tarfile, json, glob, time, shutil, argparse, subprocess
 
 
 def duenn_moeglich(ordner):
@@ -30,16 +30,47 @@ def duenn_moeglich(ordner):
         except OSError: pass
 
 
+def _kanon(p):
+    """Pfad mit aufgeloesten ELTERN (realpath des Ordners + Name): ein Manifestpfad durch einen Verzeichnis-Link (lg/bilder -> ../bilder,
+    scan/rc-park_daten/schwabentor-1122 -> rcdaten/...) landet so am selben Ort wie lokal. GNU tar scheiterte daran (08.12. CPU-Probe:
+    'Cannot hard link to' auf sich selbst, 'Cannot open: Not a directory', Link 'triton' gegen echten Ordner 'File exists')."""
+    return os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p))
+
+
+def _auspacken_eins(t, B):
+    with tarfile.open(t, "r:") as tf:
+        for m in tf:
+            p = "/" + m.name.lstrip("/"); cp = _kanon(p)
+            if cp != p: B["kanonisiert"] += 1
+            if m.isdir():
+                if not os.path.isdir(cp): os.makedirs(cp, exist_ok=True)       # vorhandener Link auf Ordner bleibt (wie --keep-directory-symlink)
+                continue
+            os.makedirs(os.path.dirname(cp), exist_ok=True)
+            if m.issym():
+                if os.path.islink(cp) and os.readlink(cp) == m.linkname: continue
+                if os.path.lexists(cp): _weg(cp)          # z. B. echter Ordner 'triton' aus frueherem Auspacken durch den Link
+                os.symlink(m.linkname, cp); continue
+            if m.islnk():
+                q = _kanon("/" + m.linkname.lstrip("/"))
+                if os.path.realpath(q) == os.path.realpath(cp): B["selbst_link"] += 1; continue
+                if os.path.lexists(cp): _weg(cp)
+                shutil.copy2(q, cp); continue
+            if not m.isreg(): raise OSError(f"Typ {m.type!r} nicht unterstuetzt: {p}")
+            if os.path.islink(cp) or os.path.isdir(cp): _weg(cp)
+            with tf.extractfile(m) as src, open(cp + ".kk_tmp", "wb") as dst: shutil.copyfileobj(src, dst, 16 << 20)
+            os.replace(cp + ".kk_tmp", cp); os.chmod(cp, m.mode & 0o7777)
+            os.utime(cp, ns=(int(m.mtime * 1e9),) * 2)   # exakte mtime_ns setzt der Eintragsdurchgang aus dem Manifest
+
+
 def auspacken(pakete, muster, loeschen):
+    """Pakete in Python auspacken (Pfade kanonisiert, s. _kanon). Jeder andere Fehler bleibt hart (rc 4 im Aufrufer)."""
     n = 0
     for t in sorted(glob.glob(os.path.join(pakete, muster))):
-        r = subprocess.run(["tar", "--format=posix", "-xpf", t, "-C", "/"], capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
-        # 08.12. CPU-Probe: Manifest-Pfad durch einen Verzeichnis-Link (lg/bilder -> ../bilder) = dieselbe Datei; tar packte sie als harten Link auf
-        # sich selbst -> 'Cannot hard link to' beim Auspacken. Nur DIESE Meldung ist harmlos (die Datei liegt am Ziel; die Pruefung je Eintrag unten
-        # - Groesse/mtime - ist das eigentliche Tor). Jede andere Meldung bleibt FEHLER.
-        z = [x for x in r.stderr.splitlines() if x.strip() and "Cannot hard link to" not in x and "Exiting with failure status due to previous errors" not in x]
-        if r.returncode != 0 and (r.returncode != 2 or z): return n, f"{os.path.basename(t)}: tar rc {r.returncode} {r.stderr[-300:]}"
-        if r.returncode: print(f"HINWEIS {os.path.basename(t)}: {r.stderr.count('Cannot hard link to')} harte Links auf sich selbst (Pfad ueber Verzeichnis-Link) uebersprungen", flush=True)
+        B = dict(kanonisiert=0, selbst_link=0)
+        try: _auspacken_eins(t, B)
+        except (OSError, tarfile.TarError) as x: return n, f"{os.path.basename(t)}: {type(x).__name__} {x}"[:400]
+        if B["kanonisiert"] or B["selbst_link"]:
+            print(f"HINWEIS {os.path.basename(t)}: {B['kanonisiert']} Pfade ueber Verzeichnis-Links kanonisiert, {B['selbst_link']} harte Selbst-Links uebersprungen", flush=True)
         n += 1
         if loeschen: os.unlink(t)
     return n, None
@@ -72,8 +103,10 @@ def main(argv=None):
             B["fehler"] = f1 or f2; json.dump(B, open(a.bericht, "w"), indent=1); print(f"FEHLER Auspacken: {f1 or f2}"); return 4
     B["auspacken_s"] = round(time.time() - t0)
     with open(a.attrappen, "w") as AT:
-        for z in open(a.manifest):
-            e = json.loads(z); p = e["p"]
+        E = [json.loads(z) for z in open(a.manifest)]
+        E.sort(key=lambda e: (e["t"] != "l", e["p"].count("/")))   # erst Verknuepfungen (flach zuerst), dann Dateien durch sie hindurch pruefen
+        for e in E:
+            p = e["p"]
             if e["t"] == "l":
                 if os.path.islink(p) and os.readlink(p) == e["z"]: continue
                 if os.path.lexists(p): _weg(p)
