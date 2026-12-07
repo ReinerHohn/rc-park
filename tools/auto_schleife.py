@@ -171,7 +171,20 @@ def auftrag(klasse, v, objekt, lauf, bauweise_vorher, wt, zweig):
         "Bericht (letzte Ausgabe): Fehlerliste zuerst, Ursache als Klasse, Test rot->gruen woertlich, Zweig + Commits, 'BAUWEISE nachher: ...'."])
 
 
-def claude(prompt, cwd, deckel, log_pfad, modell="opus"):
+# Nutzer 07.12.2026 ~23:20: "arbeite effizient ... fuer jede Aufgabe den guenstigsten Agentenmodell". Pruefen + erster Agentenversuch sonnet,
+# ab dem zweiten Versuch am selben Fleck opus (Eskalation nur, wo das guenstige Modell schon gescheitert ist). Abschaltbar per Umgebung.
+MODELL_PRUEFEN = os.environ.get("AUTO_MODELL_PRUEFEN", "sonnet")
+MODELL_AGENT = os.environ.get("AUTO_MODELL_AGENT", "sonnet")
+MODELL_ESKALATION = os.environ.get("AUTO_MODELL_ESKALATION", "opus")
+
+
+def agent_modell(fruehere_versuche):
+    """Guenstigstes Modell zuerst; erst nach einem gescheiterten Versuch am selben Fleck das teure."""
+    return MODELL_ESKALATION if fruehere_versuche >= 1 else MODELL_AGENT
+
+
+def claude(prompt, cwd, deckel, log_pfad, modell=None):
+    modell = modell or MODELL_PRUEFEN
     """Ein Modell-Schritt im VORDERGRUND (11.11.-Lehre). -> rc (None = Zeitdeckel)."""
     if VERDECKT in prompt: raise ValueError("verdeckte Abnahmeliste darf nie in einen Auftrag")
     cmd = [CLAUDE, "-p", prompt, "--model", modell, "--permission-mode", "acceptEdits", "--allowedTools", WERKZEUGE]
@@ -353,8 +366,10 @@ def agent_starten(a, pool, P):
     """Worktree (nur WT_WURZEL, von main) + claude -p im Hintergrund-Prozess (unser eigenes Warten/Pollen). -> True wenn gestartet."""
     rc_w, out = sh(["git", "worktree", "add", "-q", "-b", a["zweig"], a["wt"], "main"], cwd=R0)
     if rc_w: P(f"Worktree {a['wt']} nicht angelegt: {out[:200]}"); pool.liegen.append(dict(a=a, gruende=[f"Worktree nicht angelegt: {out[:120]}"], entscheiden=False)); return False
+    vorher = len(AB.versuche_laden(pool.objekt).get(a["spur"], [])) if a["spur"] else 0
     if a["spur"]: AB.versuch_eintragen(pool.objekt, [a["spur"]], a["aus_lauf"])
-    cmd = [CLAUDE, "-p", a["auftrag"], "--model", "opus", "--permission-mode", "acceptEdits", "--allowedTools", WERKZEUGE]
+    a["modell"] = agent_modell(vorher); P(f"Modell {a['modell']} (fruehere Versuche an diesem Fleck: {vorher})")
+    cmd = [CLAUDE, "-p", a["auftrag"], "--model", a["modell"], "--permission-mode", "acceptEdits", "--allowedTools", WERKZEUGE]
     a["proc"] = agent_prozess(cmd, a["wt"], a["log"]); a["t0"] = time.time(); a["gestartet"] = True; pool.laufend.append(a)
     P(f"Agent gestartet: {a['zweig']} ({a['klasse']}) im Worktree {a['wt']}")
     return True

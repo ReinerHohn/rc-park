@@ -179,6 +179,17 @@ def urteil(je_ref, befunde=None, melde_m=None, zeit=None):
 
 
 # ---------------------------------------------------------------- Pruefen
+def kameras_fehlen_grund(objp, obj, root):
+    """07.12.2026 TOR129: Grund, warum keine Kamera da ist - statt nacktem 'keine Kameras' (Tor stumm in jeder Agenten-Kurzkette: objekt.json eines
+    Worktrees ohne SfM-Daten, messprotokoll/K-*.json sind nicht in git). Steht hier und nicht in fotokanten_tor (LINEAL: Aenderung = Cache neu)."""
+    import glob
+    od = os.path.dirname(os.path.abspath(objp)); K = glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))
+    fd = os.path.join(root, obj.get("fotos_dir") or "?"); nf = len(os.listdir(fd)) if os.path.isdir(fd) else None
+    return (f"{len(K)} K-*.json in {os.path.join(od, 'messprotokoll')}, Fotoordner {fd} " + (f"mit {nf} Dateien" if nf is not None else "FEHLT")
+            + (" - objekt.json ohne SfM-Daten (Worktree?): objekt.json des eingefrorenen Stands (Teilbau-Kopie) bzw. des Haupt-Checkouts uebergeben"
+               if not K or nf is None else " - keine Kamera mit Guete 'gut' und Foto bzw. keine mit Modell im Bild"))
+
+
 def referenzen_fuer(objp, liste=None, vorlauf=None):
     """Bestenliste + optional Vorlauf (doppelte STL per sha nur einmal)."""
     obj_name = os.path.basename(os.path.dirname(objp))
@@ -201,7 +212,8 @@ def pruefen(a):
     if not refs: print("KEIN URTEIL: keine Referenz (Bestenliste leer und kein --vorlauf)"); return 2
     mN, _ = AT.mesh_laden(a.neu, obj)
     U = AT.umgebung(objp, obj, mN, a.kameras, a.seg_dir, a.himmel_dir, a.root, a.wolke)
-    if U is None: print("KEIN URTEIL: keine Kameras"); return 2
+    if U is None:                                                                            # 07.12.2026 TOR129: Grund nennen (Worktree ohne SfM-Daten)
+        print("KEIN URTEIL: keine Kameras - " + kameras_fehlen_grund(objp, obj, a.root or os.path.dirname(os.path.dirname(os.path.dirname(objp))))); return 2
     del mN
     cache = None if a.ohne_cache else CACHE
     N = Masken(a.neu, obj, U, a.breite, cache=cache, objname=obj_name); RM = [Masken(r["stl"], obj, U, a.breite, cache=cache, objname=obj_name) for r in refs]
