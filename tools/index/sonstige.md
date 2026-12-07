@@ -1,10 +1,11 @@
-# Werkzeuge: sonstige (205)
+# Werkzeuge: sonstige (206)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
 - `tools/anbau_verbinden.py` [gen] anbau_verbinden.py - PROTOTYP (5.11.): allgemeine Druckregel fuer Anbauteile ohne Kontakt (Figuren, Zier, Erkerteile, Spitzen). Jeder Teilkoerper ausser dem groessten: Splitter (< 
 - `tools/arch_profile.py` [seg] arch_profile.py — GENERISCH: echte Bogen-Intrados-Kurve aus einem Foto messen (nicht eine Kreis-/Halbkreis-ANNAHME aufzwingen) und als wiederverwendbare „Bogen-Signatur" (Radius-Ab
 - `tools/aufloesung_karte.py` [seg] aufloesung_karte.py - wo reichen die vorhandenen Fotos aufloesungsmaessig, wo fehlen bessere Ansichten? (Auswahl fuer gezielte Nachbeschaffung je Ausschnitt) Je Oberflaechenpunkt d
+- `tools/ausgabe_sandbox.py` [-] ausgabe_sandbox.py - BEFEHL MIT UEBERLAGERTEN AUSGABEORDNERN (07.12.2026, Laufzeit Kurzkette: bauplan_uhren_variante 236-376 s auf dem kritischen Pfad).
 - `tools/auslastung_messen.py` [-] auslastung_messen.py <aus.jsonl> --eltern PID [--takt 10] [--max_h 12] - AUSLASTUNG WAEHREND DER KETTE (28.11.2026, Nutzer: "parallelisieren soll immer mitlaufen, bei jedem Lauf pr
 - `tools/auto_schleife.py` [-] auto_schleife.py - die Agenten-Schleife OHNE Hauptsitzung (04.12.2026, Nutzer ~18:55: "nicht du sollst es starten, sondern die Kette soll also automatisch starten" + Wahl "Merge nu
 - `tools/bau_cache.py` [-] bau_cache.py - BAU NUR NEU, WENN SICH EINE EINGABE GEAENDERT HAT (28.11.2026, Nutzer: Laufzeit der Gesamtkette deutlich senken). Schalter RCPARK_BAU_CACHE=1 (Standard AUS, bis Phas
