@@ -4081,6 +4081,12 @@
    "wert": 0.1,
    "beleg": "ANNAHME 07.12.2026 (UHR-VEKTOR) aus Messung Stand 1206_220430: Fotos einig, wenn MAD <= max(d_min/2, 0,1 x Wert); f00 (10 Fotos) groesste MAD/Grenze 0,87 (pfeil_l) -> unveraendert; Sued-Sonne 0,27/0,19/0,11 m (Foto mit Zeigerschatten) MAD 0,081 > 0,035 -> uneinig",
    "wirkung": "punkte_mass: uneinige Fotos -> keine Mehrheit, Gestaltfoto-Wert"
+  },
+  "tools/fassade_fein.py:LUECKE_MIN_M2": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "gemessen 07.12. Schwabentor Sammel-Kurzkette 1207a (kurz_20261207_041751): f03 oben z 33-36 Datenanteil mit 6 Fotos 20 %, mit Zusatzfotos >= 1 m2 ungezeigter Wand 88 %; 1 m2 = ein Fenster/Schlitz samt Umfeld (Schlitz f03 0,45 x 0,98 m). Bild /media/oem/rcdaten/tmp/afwest/f03_oben_wandbild_vorher_nachher.jpg",
+   "wirkung": "fassade_fein.fotos_waehlen nimmt ueber die 6 besten hinaus Fotos, die mindestens so viel noch ungezeigte Wand zeigen (bis 12)"
   }
  },
  "weitere": [
