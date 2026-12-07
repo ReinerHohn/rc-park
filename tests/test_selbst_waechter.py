@@ -28,6 +28,11 @@ open(verd, "w").write("# Liste\n- Wasserspeier unterhalb Dachtraufe fehlen kompl
 GUT = "Quelle: Abweichungsfinder Befund AB3\nBAUWEISE vorher: 19/125\nBericht: Skill geladen: v3-rezept\nBaue die Kante."
 pruef(aw.pruefe_auftrag({"prompt": GUT}, {}, verd) == [], "guter Auftrag geht durch")
 pruef(len(aw.pruefe_auftrag({"prompt": GUT}, {"a": {}, "b": {}, "c": {}}, verd)) == 1, "vierter Bau-Agent wird verweigert")
+drei = {"a": {}, "b": {}, "c": {}}
+pruef(aw.pruefe_auftrag({"prompt": GUT + "\nORT: pod"}, drei, verd) == [], "Pod-Agent neben 3 lokalen erlaubt (Nutzer 07.12. lokal/remote getrennt)")
+pruef(len(aw.pruefe_auftrag({"prompt": GUT + "\nORT: pod"}, dict(drei, p1={"ort": "pod"}, p2={"ort": "pod"}), verd)) == 1, "dritter Pod-Agent verweigert")
+pruef(aw.pruefe_auftrag({"prompt": GUT}, {"a": {}, "b": {}, "p1": {"ort": "pod"}, "p2": {"ort": "pod"}}, verd) == [], "Pod-Agenten belegen keinen lokalen Platz")
+pruef(len(aw.pruefe_auftrag({"prompt": GUT + "\nauch ort: pod irgendwo im Satz"}, drei, verd)) == 1, "ORT: pod nur als eigene Zeile")
 pruef(aw.pruefe_auftrag({"prompt": "x", "subagent_type": "Explore"}, {"a": {}, "b": {}}, verd) == [], "Explore ausgenommen")
 g = aw.pruefe_auftrag({"prompt": GUT.replace("Abweichungsfinder Befund AB3", "Nutzer-Hinweis")}, {}, verd)
 pruef(any("verdeckte" in x for x in g), "Quelle Nutzer verweigert")

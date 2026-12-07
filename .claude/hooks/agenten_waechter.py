@@ -18,7 +18,12 @@ Zaehlstand ansehen/korrigieren: python3 .claude/hooks/agenten_waechter.py liste 
 """
 import glob, json, os, re, sys, time
 
-MAX_AGENTEN = 3   # Nutzer 30.11. 16:45: nach CPU-Fix (85 statt 31 W) 3 Agenten + 1 Kette
+MAX_AGENTEN = 3   # Nutzer 30.11. 16:45: nach CPU-Fix (85 statt 31 W) 3 Agenten + 1 Kette (LOKAL)
+# Nutzer 07.12.2026: "Das 3 gilt fuer lokal und Runpod ist doch unabhaengig ... Du musst unterscheiden zwischen lokal und remote."
+# Auftrag mit Zeile "ORT: pod" rechnet auf RunPod (lokal nur Hochladen/kleine Tests) -> eigener Zaehler MAX_POD_AGENTEN.
+MAX_POD_AGENTEN = 2
+ORT_POD = re.compile(r"^\s*ORT\s*:\s*(pod|runpod|remote)\b", re.I | re.M)
+VORMERK_S = 120   # pre merkt "naechster Start ist ein Pod-Agent" vor; SubagentStart (ohne Auftragstext) uebernimmt die Marke
 VERFALL_S = 8 * 3600
 AUSGENOMMEN = {"explore", "plan", "web-fetch", "claude-code-guide", "statusline-setup"}
 QUELLEN_OK = ("maschine", "blindpruefer", "blindprüfer", "abweichungsfinder", "tor", "bauweise", "kette", "test",
@@ -53,7 +58,7 @@ def stand_lesen(alle=False):
     d = {k: v for k, v in d.items() if t - v.get("start", 0) < VERFALL_S}
     if alle:
         return d
-    return {k: v for k, v in d.items() if not v.get("gestoppt") or worktree_prozesse(k) > 0}
+    return {k: v for k, v in d.items() if not k.startswith("_") and (not v.get("gestoppt") or worktree_prozesse(k) > 0)}
 
 
 def stand_schreiben(d):
@@ -86,10 +91,15 @@ def pruefe_auftrag(ti, laufend, muster=VERDECKT):
         return []
     p = ti.get("prompt") or ""
     g = []
-    if len(laufend) >= MAX_AGENTEN:
-        g.append(f"Schon {len(laufend)} Bau-Agenten laufen ({', '.join(v.get('typ', '?') + ':' + k[:8] for k, v in laufend.items())}); "
+    pod = bool(ORT_POD.search(p))
+    n_pod = sum(1 for v in laufend.values() if v.get("ort") == "pod")
+    n_lok = len(laufend) - n_pod
+    if pod and n_pod >= MAX_POD_AGENTEN:
+        g.append(f"Schon {n_pod} Pod-Agenten laufen (max. {MAX_POD_AGENTEN}, Nutzer 07.12.: lokal und remote getrennt).")
+    if not pod and n_lok >= MAX_AGENTEN:
+        g.append(f"Schon {n_lok} lokale Bau-Agenten laufen ({', '.join(v.get('typ', '?') + ':' + k[:8] for k, v in laufend.items() if v.get('ort') != 'pod')}); "
                  f"Nutzer 30.11.: max. {MAX_AGENTEN} Agenten + 1 Kette. Warten, bis einer fertig ist (Zaehlstand falsch? "
-                 f"python3 .claude/hooks/agenten_waechter.py liste).")
+                 f"python3 .claude/hooks/agenten_waechter.py liste). Rechnet der Auftrag auf RunPod: Zeile 'ORT: pod'.")
     m = re.search(r"quelle\s*:\s*([^\n]+)", p, re.I)
     if not m:
         g.append("Zeile 'Quelle: <maschinell>' fehlt (Befund-ID aus tools/befunde_status.json, Tor, Abweichungsfinder, "
@@ -117,7 +127,8 @@ def main():
     modus = sys.argv[1] if len(sys.argv) > 1 else "pre"
     if modus == "liste":
         for k, v in stand_lesen(alle=True).items():
-            print(k, v.get("typ"), time.strftime("%H:%M", time.localtime(v.get("start", 0))),
+            if k.startswith("_"): continue
+            print(k, v.get("typ"), v.get("ort", "lokal"), time.strftime("%H:%M", time.localtime(v.get("start", 0))),
                   "gestoppt" if v.get("gestoppt") else "laeuft", f"{worktree_prozesse(k)} Prozesse im Worktree")
         return 0
     if modus == "leeren":
@@ -133,7 +144,10 @@ def main():
         if modus == "start":
             typ = (e.get("agent_type") or "?").lower()
             if typ not in AUSGENOMMEN and e.get("agent_id"):
-                d = stand_lesen(); d[e["agent_id"]] = {"typ": typ, "start": time.time()}; stand_schreiben(d)
+                d = stand_lesen(alle=True); vm = d.pop("_pod_vormerk", None)
+                ort = "pod" if vm and time.time() - vm.get("zeit", 0) < VORMERK_S else "lokal"
+                d = {k: v for k, v in d.items() if k in stand_lesen()}
+                d[e["agent_id"]] = {"typ": typ, "start": time.time(), "ort": ort}; stand_schreiben(d)
             return 0
         if modus == "stop":
             d = stand_lesen(alle=True)
@@ -144,7 +158,10 @@ def main():
             return 0
         if e.get("tool_name") != "Agent":
             return 0
-        g = pruefe_auftrag(e.get("tool_input") or {}, stand_lesen())
+        ti = e.get("tool_input") or {}
+        g = pruefe_auftrag(ti, stand_lesen())
+        if not g and ORT_POD.search(ti.get("prompt") or ""):
+            d = stand_lesen(alle=True); d["_pod_vormerk"] = {"zeit": time.time(), "start": time.time()}; stand_schreiben(d)
     except Exception:
         return 0
     if g:
