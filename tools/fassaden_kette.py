@@ -337,20 +337,59 @@ def koerper_flaeche(basis, a, t, n, felder, w_aussen=1.0, w_innen=-1.5, schritt=
     return float(np.median(ws)) if ws else None
 
 
-def koerper_flaeche_neigung(basis, npz, anteile_u=(0.1, 0.3, 0.5, 0.7, 0.9), anteile_z=(0.3, 0.6, 0.9)):
+def koerper_flaeche_neigung(basis, npz, anteile_u=(0.1, 0.3, 0.5, 0.7, 0.9), anteile_z=(0.3, 0.6, 0.9), z_band=None):
     """Steht die gebaute Koerperflaeche im Feld eines Reliefbilds SCHRAEG zur Wandebene? (29.11.2026, Grundkoerper aus Fotokanten R3: Westwand schwabentor-1122
     ~1 Grad gedreht, Relief/Gesims mit EINER Sondentiefe = am einen Ende versenkt.) Je u-Stelle Median der Stab-Sonden (koerper_flaeche), Gerade + Guard wie
     bauteile.wand_gerade_aus_sonden. -> ((m, u_ref), vermerk) fuer relief_einsatz.koerper(flaeche_neigung=...), sonst (None, vermerk). u_ref = Mitte der Sonden
-    (dort gilt der Median von koerper_flaeche). RELIEF_PARALLEL=1 = alter Stand (immer parallel)."""
+    (dort gilt der Median von koerper_flaeche). RELIEF_PARALLEL=1 = alter Stand (immer parallel).
+    z_band = (za, zb) (07.12.2026 ABW108): Sonden nur in diesem Hoehenband (relief_platte je Band der gestuften Wand), sonst ueber die ganze Bildhoehe."""
     if os.environ.get("RELIEF_PARALLEL") == "1" or not npz or not os.path.exists(npz): return None, ""
     from bauteile import wand_gerade_aus_sonden
     Z = np.load(npz); hh, ww = Z["rel"].shape; px = float(Z["px"]); u0, z0 = float(Z["u0"]), float(Z["z0"]); P_ = []
+    zb0, zbh = (z0, hh * px) if z_band is None else (float(z_band[0]), float(z_band[1]) - float(z_band[0]))
     for fu in anteile_u:
-        u_ = u0 + fu * ww * px; w_ = koerper_flaeche(basis, Z["a"], Z["t"], Z["n"], [(u_, z0 + fz * hh * px) for fz in anteile_z], schritt=0.002)   # fein: 1-cm-Raster gab 0,1 Grad Steigungsfehler
+        u_ = u0 + fu * ww * px; w_ = koerper_flaeche(basis, Z["a"], Z["t"], Z["n"], [(u_, zb0 + fz * zbh) for fz in anteile_z], schritt=0.002)   # fein: 1-cm-Raster gab 0,1 Grad Steigungsfehler
         if w_ is not None: P_.append((u_, w_))
     G_ = wand_gerade_aus_sonden(P_, (anteile_u[-1] - anteile_u[0]) * ww * px)
     if G_ is None or not G_["gedreht"]: return None, ("" if G_ is None else G_["vermerk"])
     return (G_["m"], u0 + 0.5 * ww * px), G_["vermerk"] + " - Relief folgt der gebauten Wand"
+
+
+def relief_platte(basis, npz, fl, neig, bauen, korrekturen_json, sonden_npz=None, mit_neigung=True):
+    """Reliefplatte JE HOEHENBAND der gebauten Wand (07.12.2026, Befund ABW108 Schwabentor-1122: Turmkoerper ueber z 28,5 gestuft, die Platte stand mit EINER
+    Flaeche je Wand (Median der Sonden, 2 von 3 Hoehen unten) oben 0,40 m vor der zurueckgesetzten Wand, die Ortsteine (Strahl auf die Platte) mit ihr - senkrechte
+    Streifen + Leiste z 36 im Finder). bauen(flaeche, flaeche_neigung, tiefe_plus) -> Manifold (relief_einsatz.koerper mit allen uebrigen Argumenten des Aufrufers; tiefe_plus = so viel tiefer muss
+    die Platte reichen, weil das Band hinter fl liegt).
+    Baender = bauteile.wand_hoehenbaender (Bruchstellen der 'wandversatz_abschnitt', dieselbe Quelle wie turm_vektor.wand_teil); je Band wird die Koerperflaeche
+    mit denselben Stab-Sonden wie fl gemessen (sonden_npz = Bild, auf dem fl gemessen wurde, sonst npz) und fl um den Unterschied verschoben (Putzniveau-/
+    Fugengrund-Bezug des Aufrufers bleibt). Sprung < bauteile.WANDBAND_MIN_M in allen Baendern oder ohne Abschnitt: bauen(fl, neig) wie bisher.
+    -> (Manifold, Vermerk oder None)."""
+    if fl is None or not korrekturen_json or not npz or not os.path.exists(npz): return bauen(fl, neig), None
+    from bauteile import wand_hoehenbaender, WANDBAND_MIN_M
+    from manifold3d import Manifold as M_
+    Z = np.load(npz); hh, ww = Z["rel"].shape; px = float(Z["px"]); z0 = float(Z["z0"])
+    BD = wand_hoehenbaender(korrekturen_json, Z["a"], Z["n"], z0, z0 + hh * px)
+    if len(BD) < 2: return bauen(fl, neig), None
+    S = np.load(sonden_npz) if sonden_npz and os.path.exists(sonden_npz) else Z; sh, sw = S["rel"].shape; sp = float(S["px"]); su0, sz0 = float(S["u0"]), float(S["z0"])
+    U_ = [su0 + fu * sw * sp for fu in (0.3, 0.5, 0.7)]
+    roh = koerper_flaeche(basis, S["a"], S["t"], S["n"], [(u_, sz0 + fz * sh * sp) for u_ in U_ for fz in (0.3, 0.6, 0.9)])
+    if roh is None: return bauen(fl, neig), None
+    je = []
+    for za, zb in BD:
+        lo, hi = max(za, sz0), min(zb, sz0 + sh * sp)
+        r_ = koerper_flaeche(basis, S["a"], S["t"], S["n"], [(u_, lo + fz * (hi - lo)) for u_ in U_ for fz in (0.25, 0.5, 0.75)]) if hi - lo > 0.1 else None
+        je.append((za, zb, None if r_ is None else r_ - roh))
+    if all(d is None or abs(d) < WANDBAND_MIN_M for *_, d in je): return bauen(fl, neig), None
+    a = np.asarray(Z["a"], float); teile = None; txt = []
+    for k, (za, zb, d) in enumerate(je):
+        fl_b = fl + (d or 0.0)
+        ng_b = koerper_flaeche_neigung(basis, npz, z_band=(za, zb))[0] if mit_neigung else None
+        lo = -1000.0 if k == 0 else za; hi = 1000.0 if k == len(je) - 1 else zb
+        # Platte reicht hinter die Band-Flaeche: relief_einsatz.koerper klemmt die Oberflaeche auf >= -tiefe (Lauf abw108-kurz1: f00 oben -0,807 klebte an -0,39)
+        p = bauen(fl_b, ng_b, max(0.0, fl - fl_b)) ^ M_.cube([2000.0, 2000.0, hi - lo]).translate([a[0] - 1000.0, a[1] - 1000.0, lo])
+        teile = p if teile is None else teile + p
+        txt.append(f"z {za:.2f}-{zb:.2f}: {fl_b:+.3f} m" + ("" if d is not None else " (keine Sonde im Band, Wandflaeche)"))
+    return teile, "Reliefplatte je Hoehenband der gestuften Wand (bauteile.wand_hoehenbaender, Koerperflaeche je Band gemessen): " + "; ".join(txt)
 
 
 def flaeche_relief(basis, npz, grund=10):
@@ -685,6 +724,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
     od = os.path.dirname(os.path.abspath(objekt_json)); B = os.path.join(od, "audit", "fassaden_kette.json")
     if not os.path.exists(B): return koerper, []
     frei = freiraeume(fenster, tiefe)
+    kp_ab = os.path.join(od, "audit", "schleife_korrekturen.json")     # 07.12.2026 ABW108: Wandlage je Hoehenband (relief_platte)
     import turm_vektor as TV_                                            # 30.11.2026: Turmkoerper als Vektor -> Relief nur Steinoberflaeche (+- STEIN_MAX_M um den Putz)
     sm_ = TV_.stein_max() if TV_.aktiv(od) is not None else None
     from relief_einsatz import koerper as _rk; relief_koerper = (lambda *a_, **k_: _rk(*a_, stein_max=sm_, **k_)) if sm_ is not None else _rk
@@ -709,10 +749,10 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
                 if nf_ @ n[:2] > 0.9: pl = pl - k_
             return pl
         belege += vb["bel_a"]
-        fl_w = None
+        fl_w = None; sonde_w = None
         if vb["f_fl"]:                                                   # Stab-Sonde gegen den Grundkoerper an der Putz-Reliefdatei (wand_vorbereiten: Stand nach dem Putz)
             Zf_ = np.load(vb["f_fl"]); hh_, ww_ = Zf_["rel"].shape; px_ = float(Zf_["px"]); u0_, z0_ = float(Zf_["u0"]), float(Zf_["z0"])
-            fl_w = koerper_flaeche(basis, Zf_["a"], Zf_["t"], Zf_["n"], [(u0_ + fu * ww_ * px_, z0_ + fz * hh_ * px_) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)])
+            fl_w = koerper_flaeche(basis, Zf_["a"], Zf_["t"], Zf_["n"], [(u0_ + fu * ww_ * px_, z0_ + fz * hh_ * px_) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)]); sonde_w = vb["f_fl"]
             if fl_w is not None and "putz_niveau_m" not in Zf_.files:          # Relief ohne Putzniveau (kein Wandbild): Niveau = Median der Wandzellen (relief_roh: 'vorstand')
                 mw_ = (Zf_["wand"] if "wand" in Zf_.files else np.ones(Zf_["rel"].shape, bool)) & ~Zf_["oeffnung"] & (Zf_["rel"] > 0); fl_w -= float(np.median(Zf_["rel"][mw_])) if mw_.any() else 0.0
             # TOR78: 'auf der Koerperflaeche' = Lage der Platte (Sonde am Grundkoerper), keine eigene Geometrie -> rolle bericht; die Platte selbst hat ihren eigenen Beleg
@@ -723,14 +763,20 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             if fl_w is not None: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} auf der gemessenen Koerperflaeche ({fl_w:+.2f} m zur Wandebene)", quelle="fassaden_kette.flaeche_relief (Stab-Sonde gegen den Grundkoerper)", relief_auf_flaeche_m=round(fl_w, 3), rolle="bericht"))
         neig_w, vm_w = koerper_flaeche_neigung(basis, f) if fl_w is not None and not w.get("nur_foto") else (None, "")
         if vm_w: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']}: {vm_w}", quelle="fassaden_kette.koerper_flaeche_neigung (Stab-Sonden gegen den Grundkoerper)", relief_neigung=None if neig_w is None else round(neig_w[0], 5)))
-        if not w.get("nur_foto"): koerper = koerper + offen(relief_koerper(f, tiefe=tiefe, trend=not w.get("ohne_trend"), tief_felder=tf + ([tuple(w["foto_feld"])] if hat_foto else []), flaeche=fl_w, flaeche_neigung=neig_w) ^ hu)
+        # 07.12.2026 ABW108: jede Platte JE HOEHENBAND der gebauten Wand (relief_platte; gestufter Turmkoerper turm_vektor) statt EINER Flaeche je Wand
+        def _platte(npz_, fl_x, ng_x, sonde_=None, mit_ng=True, **kw_):
+            t_ = kw_.pop("tiefe")
+            pl_, vm_ = relief_platte(basis, npz_, fl_x, ng_x, lambda f_, n_, dt_=0.0: relief_koerper(npz_, flaeche=f_, flaeche_neigung=n_, tiefe=t_ + dt_, **kw_), kp_ab, sonden_npz=sonde_, mit_neigung=mit_ng)
+            if vm_: belege.append(dict(seite="wand", element=f"Relief {os.path.basename(npz_)}: {vm_}", quelle="fassaden_kette.relief_platte (bauteile.wand_hoehenbaender + Stab-Sonden je Band)", rolle="bericht"))
+            return pl_
+        if not w.get("nur_foto"): koerper = koerper + offen(_platte(f, fl_w, neig_w, sonde_w, tiefe=tiefe, trend=not w.get("ohne_trend"), tief_felder=tf + ([tuple(w["foto_feld"])] if hat_foto else [])) ^ hu)
         fl_ = None
         if hat_foto and os.environ.get("FOTOSTEINE_NETZEBENE") != "1":   # 21.11.2026: Fotosteine auf die gemessene Koerperflaeche (Netzebene lag 0,24-0,5 m hinter der korrigierten Wand -> Steine unsichtbar)
             zf0_ = np.load(ff); hh_, ww_ = zf0_["rel"].shape; px_ = float(zf0_["px"]); u0_, z0_ = float(zf0_["u0"]), float(zf0_["z0"])
             fl_ = koerper_flaeche(basis, zf0_["a"], zf0_["t"], zf0_["n"], [(u0_ + fu * ww_ * px_, z0_ + fz * hh_ * px_) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)])
         neig_f, vm_f = koerper_flaeche_neigung(basis, ff) if hat_foto and fl_ is not None else (None, "")
         if vm_f: belege.append(dict(seite="wand", element=f"Fotoquader Fassade {w['name']}: {vm_f}", quelle="fassaden_kette.koerper_flaeche_neigung", relief_neigung=None if neig_f is None else round(neig_f[0], 5)))
-        if hat_foto: koerper = koerper + offen(relief_koerper(ff, tiefe=tiefe, trend=True, rand_auslauf=False, flaeche=fl_, flaeche_neigung=neig_f) ^ hu); belege.append(dict(seite="wand", element=f"Quader mit Fugen aus dem Foto, Fassade {w['name']} ab z {w['foto_feld'][2]:.0f} m", quelle="tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)", steine=w.get("foto_steine"), hinweis="Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen"))
+        if hat_foto: koerper = koerper + offen(_platte(ff, fl_, neig_f, tiefe=tiefe, trend=True, rand_auslauf=False) ^ hu); belege.append(dict(seite="wand", element=f"Quader mit Fugen aus dem Foto, Fassade {w['name']} ab z {w['foto_feld'][2]:.0f} m", quelle="tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)", steine=w.get("foto_steine"), hinweis="Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen"))
         if hat_foto and os.environ.get("OHNE_ECKQUADER_BELEG") != "1":     # 21.11.2026: Eckquader sind Teil des Fotoreliefs - hier benennen, was davon an einer Gebaeudeecke steht (nur gebaute Steine)
             from bauteile import eckquader_aus_relief
             zf_ = np.load(ff); WL_ = json.load(open(B))["waende"]
@@ -744,10 +790,10 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             fl_mo = flaeche_relief(basis, fmo)                              # 24.11.2026: Mono-Steine auf die Koerperflaeche (Netzebene lag 0,23 m dahinter -> Steine versenkt)
             neig_mo, vm_mo = koerper_flaeche_neigung(basis, fmo) if fl_mo is not None else (None, "")
             if vm_mo: belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']}: {vm_mo}", quelle="fassaden_kette.koerper_flaeche_neigung", relief_neigung=None if neig_mo is None else round(neig_mo[0], 5)))
-            koerper = koerper + offen(relief_koerper(fmo, tiefe=tiefe, trend=True, rand_auslauf=False, flaeche=fl_mo, flaeche_neigung=neig_mo) ^ hu)
+            koerper = koerper + offen(_platte(fmo, fl_mo, neig_mo, tiefe=tiefe, trend=True, rand_auslauf=False) ^ hu)
             belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']} aus Einzelfotos (Feld u {feld_mo[0]:.1f}..{feld_mo[1]:.1f}, z {feld_mo[2]:.1f}..{feld_mo[3]:.1f})", quelle="Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
                                korrelation=(w.get("mono") or {}).get("korrelation"), hinweis="relief/<wand>_mono.jpg ansehen"))
-        elif tf: koerper = koerper + (relief_koerper(fm, tiefe=tiefe, trend=True, flaeche=flaeche_relief(basis, fm)) ^ hu)                # lokale Feinrechnung (tools/tiefe_lokal.py + relief_mischen.py) vor dem groben Relief
+        elif tf: koerper = koerper + (_platte(fm, flaeche_relief(basis, fm), None, mit_ng=False, tiefe=tiefe, trend=True) ^ hu)                # lokale Feinrechnung (tools/tiefe_lokal.py + relief_mischen.py) vor dem groben Relief
         belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} (Fassaden-Kette)", quelle=("Netz der dichten Wolke (Hoehenbild 5 cm), roh: das Foto zeigt kein Quaderwerk (Quader-Tor), kleine Loecher glatt gefuellt" if w.get("quader") is False else "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (" + ", ".join(w.get("fotos", [])[:3]) + "); Loecher generiert"),
                            generiert_anteil=w.get("generiert"), hinweis="Scan-Relief, kein Mass" + (f"; ANNAHME: Relief {w.get('vorstand', 0) * 100:.0f} cm vor die LoD2-Wandebene gesetzt (Ruecksprunge sichtbar), Oeffnungen nur als Ruecksprung" + (f"; ANNAHME: {w['putz_eben'] * 100:.0f} % der Wand naeher als {w.get('putz_band', 0.05) * 100:.0f} cm am Wandniveau = glatter Putz (Netzrauschen weg)" if w.get("putz_eben") else "") if w.get("quader") is False else "; generierte Steine = ANNAHME")))
     for b_ in belege:      # 30.11.2026 BAUWEISE (tools/bauweise_bilanz.py): alle Reliefplatten dieser Funktion sind Raster; mit stein_max (Turmkoerper = Vektor) nur Steinoberflaeche

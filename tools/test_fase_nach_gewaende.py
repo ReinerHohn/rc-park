@@ -59,6 +59,20 @@ pruef(voll(k2, -0.1, 0.0, 6.3), "3. ohne aussenmass: Band/Rahmen bis an den lich
 k4, bel4 = bauen(dict(OE, gewaende=dict(OE["gewaende"], tiefe_innenkante_links=0.069, tiefe_innenkante_rechts=-0.142)))
 pruef(voll(k4, 0.03, 0.0, 6.75) and voll(k4, -0.1, 0.0, 6.3), "4. Innenkante nicht tiefer als das Band (0,07/-0,14): Steinkoepfe innerhalb der Aussenkante bleiben (w +0,03 z 6,75; w -0,1 z 6,3)")
 pruef(any("kein Nachschnitt" in str(m_.get("fase_offen", "")) for b_ in bel4 for m_ in (b_.get("masse") if isinstance(b_.get("masse"), list) else [])), "4. Beleg nennt 'kein Nachschnitt' mit Grund")
+# 5. (07.12.2026 TOR120, Lauf main1207b Nord f00: Parallaxe Innenkante 0,37 / 0,066 statt 1,318 / 0,493 in main1206d - F1 0,656 -> 0,163) EINE Laibung mit belegt
+# tiefer Innenkante reicht (wie oeffnungen_aus_kanten.ruecksprung_belegt): die Parallaxentiefe faellt bei schmaler Blickspanne nur nach der FLACHEN Seite aus
+# (Hough-Gleichstand -> flachere Tiefe), eine flache Seite widerlegt die tiefe nicht. Vorher: min() beider Seiten -> eine verrauschte Seite sperrte den Nachschnitt.
+k5, bel5 = bauen(dict(OE, gewaende=dict(OE["gewaende"], tiefe_innenkante_links=0.37, tiefe_innenkante_rechts=0.066)))
+# Fasentiefe = belegte (tiefste) Seite >= FASE_MIN_M (fase_huelle, seit KET125; vorher Median) -> Pfostenprobe vor der Fasenflaeche
+for nm, (pw, py, pz) in (("Scheitel z 6,45 w -0,12", (-0.12, 0.0, 6.45)), ("Pfosten rechts y -2,30 w -0,06", (-0.06, -2.30, 2.0))):
+    pruef(not voll(k5, pw, py, pz, 0.01), f"5. eine Seite belegt tief (0,37 / 0,066): Fase nachgeschnitten, {nm} offen")
+pruef(any("nachgeschnitten" in str(m_.get("fase_offen", "")) for b_ in bel5 for m_ in (b_.get("masse") if isinstance(b_.get("masse"), list) else [])), "5. Beleg nennt den Nachschnitt")
+# 6. (07.12.2026 KET125, Kurzkette int1207d Nord f00) Die FASENTIEFE folgt derselben belegten Seite wie das Gate (5.): vorher Median(0,37, 0,066) = 0,22 -> die
+# ausgefallene flache Seite machte die Fase flach und breit (Bild: breites helles Band, Bogenstein-Ring nur noch Striche), F1 Zone 0,25; mit der belegten Tiefe 0,37
+# auf denselben Eingaben 0,53 (Stand main1207c 0,19). Pfosten: Fasenflaeche von (y 2,4, w 0) nach (y 2,2, w -0,37) -> bei w -0,25 liegt sie bei y 2,265;
+# hinter Band/Rahmen (w_lo -0,15 / -0,22). Mit Tiefe 0,22 waere dort schon die lichte Oeffnung (y 2,2) = Mauer.
+pruef(not voll(k5, -0.25, 2.24, 2.0, 0.01), "6. Fasentiefe = belegte (tiefe) Seite 0,37, nicht Median mit der ausgefallenen flachen Seite: Pfosten y 2,24 w -0,25 offen")
+pruef(voll(k5, -0.45, 2.24, 2.0, 0.01), "6. hinter der belegten Fasentiefe (0,37) Mauer (y 2,24 w -0,45)")
 
 print(f"{'FEHLER: ' + str(len(fehler)) if fehler else 'alle Tests bestanden'}")
 sys.exit(1 if fehler else 0)
