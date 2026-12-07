@@ -126,6 +126,24 @@ def zonen_kameras(K, e, n_max=60, n_min=8, winkel=85.0, min_sicht=0.1, min_px=30
     info["gewaehlt"] = len(out); info["duenn"] = len(out) < n_min; return out, info
 
 
+KARTEN_CACHE = os.environ.get("RCPARK_EBENEN_KARTEN_CACHE", "1") != "0"   # 07.12.2026 Laufzeit: Profil Stand 20261207_103053 1232 imread = 17,8 s, je Zone dieselben Stabilkarten
+_KARTEN = {}                                                           # (pfad, mtime_ns, groesse, hit) -> (gepackt, shape); bitgleich zur Neuberechnung (Test test_ebenen_karten_cache)
+
+
+def _treffer_karte(p, hit, cv2):
+    """Stabilkarte p -> dilatierte Treffermaske uint8 (0/1) wie bisher: dilate(im >= 255*hit, 3x3). Mit KARTEN_CACHE je Datei+Stand einmal (bitgepackt)."""
+    if KARTEN_CACHE:
+        try: st = os.stat(p)
+        except OSError: return None
+        key = (p, st.st_mtime_ns, st.st_size, float(hit)); c = _KARTEN.get(key)
+        if c is not None: return np.unpackbits(c[0], count=c[1][0] * c[1][1]).reshape(c[1])
+    im = cv2.imread(p, 0)
+    if im is None: return None
+    hm = cv2.dilate((im >= 255 * hit).astype(np.uint8), np.ones((3, 3), np.uint8))
+    if KARTEN_CACHE: _KARTEN[key] = (np.packbits(hm), hm.shape)
+    return hm
+
+
 def foto_uebereinstimmung(K, P, SD, hit=0.4, max_p=20000, dichte=None, herkunft=None):
     """25.11.2026 SICHT AM FOTO (Lehre L11: erst Sichtbarkeit pruefen, dann Plaetze vergeben): Anteil der Kantenpunkte P (Welt, aus einem Vorlauf-Sweep), die in Foto f
     auf einer stabilen Kante (Stabilkarte >= hit, 1 px Toleranz) liegen - nur Punkte im Bildfeld vor der Kamera. Verdeckte Fotos (Baum, Bahn, Nachbarhaus, Turm dazwischen),
@@ -139,9 +157,9 @@ def foto_uebereinstimmung(K, P, SD, hit=0.4, max_p=20000, dichte=None, herkunft=
         ix = np.random.default_rng(0).choice(len(P), max_p, replace=False); P = P[ix]; HK = None if HK is None else HK[ix]
     out = {}
     for f, k in K.items():
-        im = cv2.imread(os.path.join(SD, os.path.splitext(f)[0] + ".png"), 0)
-        if im is None: continue
-        hm = cv2.dilate((im >= 255 * hit).astype(np.uint8), np.ones((3, 3), np.uint8)); sj = im.shape[1] / float(k["W"]); Pf = P if HK is None else P[HK != f]
+        hm = _treffer_karte(os.path.join(SD, os.path.splitext(f)[0] + ".png"), hit, cv2)
+        if hm is None: continue
+        im = hm; sj = im.shape[1] / float(k["W"]); Pf = P if HK is None else P[HK != f]
         X = Pf @ np.array(k["Rn"], float).T + np.array(k["tn"], float); zc = X[:, 2]; ok = zc > 1.0
         x = X[ok, 0] / zc[ok]; y = X[ok, 1] / zc[ok]; k1 = float((k.get("params") or [0, 0, 0, 0.0])[3]) if len(k.get("params") or []) > 3 else 0.0; fq = 1 + k1 * (x * x + y * y)
         u = (k["f"] * x * fq + k["cx"]) * sj; v = (k["f"] * y * fq + k["cy"]) * sj; ii = (u >= 0) & (u < im.shape[1]) & (v >= 0) & (v < im.shape[0])
