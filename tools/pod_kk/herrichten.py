@@ -33,8 +33,13 @@ def duenn_moeglich(ordner):
 def auspacken(pakete, muster, loeschen):
     n = 0
     for t in sorted(glob.glob(os.path.join(pakete, muster))):
-        r = subprocess.run(["tar", "--format=posix", "-xpf", t, "-C", "/"], capture_output=True, text=True)
-        if r.returncode != 0: return n, f"{os.path.basename(t)}: tar rc {r.returncode} {r.stderr[-300:]}"
+        r = subprocess.run(["tar", "--format=posix", "-xpf", t, "-C", "/"], capture_output=True, text=True, env=dict(os.environ, LC_ALL="C"))
+        # 08.12. CPU-Probe: Manifest-Pfad durch einen Verzeichnis-Link (lg/bilder -> ../bilder) = dieselbe Datei; tar packte sie als harten Link auf
+        # sich selbst -> 'Cannot hard link to' beim Auspacken. Nur DIESE Meldung ist harmlos (die Datei liegt am Ziel; die Pruefung je Eintrag unten
+        # - Groesse/mtime - ist das eigentliche Tor). Jede andere Meldung bleibt FEHLER.
+        z = [x for x in r.stderr.splitlines() if x.strip() and "Cannot hard link to" not in x and "Exiting with failure status due to previous errors" not in x]
+        if r.returncode != 0 and (r.returncode != 2 or z): return n, f"{os.path.basename(t)}: tar rc {r.returncode} {r.stderr[-300:]}"
+        if r.returncode: print(f"HINWEIS {os.path.basename(t)}: {r.stderr.count('Cannot hard link to')} harte Links auf sich selbst (Pfad ueber Verzeichnis-Link) uebersprungen", flush=True)
         n += 1
         if loeschen: os.unlink(t)
     return n, None

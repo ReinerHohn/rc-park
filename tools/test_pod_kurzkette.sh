@@ -139,6 +139,11 @@ EOF
 python3 -I "$HIER/pod_kk/spur_pruefen.py" "$S/spur.txt" --attrappen "$S/att.txt" --aus "$S/r.json" > /dev/null; rc=$?
 python3 -I -c "import json,sys; r=json.load(open(sys.argv[1])); sys.exit(0 if r['attrappe_gelesen']==['/x/att1'] and r['enoent']==['/media/oem/fehlt.json'] else 1)" "$S/r.json" \
   && [ "$rc" = 6 ] && ok "att1 gelesen (resumed) = rc 6, att2 nur geschrieben, ENOENT erfasst" || fehl "rc $rc $(cat "$S/r.json")"
+echo "Y Auspacken: Pfad ueber Verzeichnis-Link = harter Link auf sich selbst (08.12. CPU-Probe, tar rc 2)"
+L=$D/hl; mkdir -p "$L/b" "$L/lg"; echo x > "$L/b/f.jpg"; ln -s "$L/b" "$L/lg/b"
+printf '%s\0' "${L#/}/b" "${L#/}/b/f.jpg" "${L#/}/lg" "${L#/}/lg/b" "${L#/}/lg/b/f.jpg" | tar --format=posix --no-recursion --null -C / -cf "$D/hl.tar" -T -; rm -rf "$L"
+R=$(python3 -I -c "import sys; sys.path.insert(0, sys.argv[3]); import herrichten as H; print(H.auspacken(sys.argv[1], sys.argv[2], False)[1])" "$D" hl.tar "$HIER/pod_kk" 2>&1 | tail -1)
+[ "$R" = None ] && [ -f "$L/lg/b/f.jpg" ] && ok "harter Selbst-Link toleriert, Datei da" || fehl "Auspacken: $R"
 echo "Z kein Leck (08.12.: tee + Waechter-sleep blieben je Lauf stundenlang haengen)"
 sleep 1; n=$(ls -l /proc/[0-9]*/fd 2>/dev/null | grep -c "$D/w/_pod\|$D/out.txt")
 [ "$n" = 0 ] && ok "keine Prozesse mehr an Log/Ausgabe der Testlaeufe" || fehl "$n offene Deskriptoren (tee/sleep haengen)"
