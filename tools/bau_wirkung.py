@@ -56,6 +56,7 @@ def code_stand_generator(gen, wurzel):
     sys.path.insert(0, wurzel); import ast, code_stand as CS
     h = hashlib.sha1()
     for p in CS.dateien(gen, wurzel=wurzel):
+        if p.endswith("_cache.py") and os.path.abspath(p) != os.path.abspath(gen): continue   # 07.12.2026 main1207c: Cache-Module aendern die Gestalt nie (Schluessel-Fix = R4-Fehlalarm)
         q = _ohne_kommentare(open(p, encoding="utf-8", errors="replace").read()); h.update(os.path.basename(p).encode() + b"\0")
         if os.path.abspath(p) == os.path.abspath(gen): h.update(q.encode()); continue
         m = os.path.basename(p)[:-3]; benutzt = set()

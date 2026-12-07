@@ -40,6 +40,11 @@ pruef(r == [], f"Gegenprobe: unbenutzte Funktion des Hilfsmoduls geaendert -> ke
 open(os.path.join(W, "hilfe.py"), "w").write("def benutzt():\n    return 7\n\n\ndef unbenutzt():\n    return 3\n"); r = bau(900)
 pruef(len(r) == 1 and r[0].startswith("R4"), f"R4 gleicher STL-Inhalt trotz geaenderter BENUTZTER Funktion rot (Fall zd = ze) ({[x[:50] for x in r]})")
 r = bau(901); pruef(r == [], "Gegenprobe: neuer Code + neuer Inhalt gruen")
+# 07.12.2026 main1207c: Cache-Schluessel-Fix in bau_cache.py (vom Generator erreichbar) -> R4-Fehlalarm-Abbruch. Cache-Module duerfen die Gestalt nie aendern -> nicht im Code-Stand.
+open(os.path.join(W, "mein_cache.py"), "w").write("def schluessel():\n    return 1\n")
+open(gen, "w").write("import hilfe, mein_cache\nprint(hilfe.benutzt(), mein_cache.schluessel())\n"); r = bau(902)
+open(os.path.join(W, "mein_cache.py"), "w").write("def schluessel():\n    return 2\n"); r = bau(902)
+pruef(r == [], f"Cache-Modul (*_cache.py) geaendert, STL gleich -> kein R4 (Fall main1207c) ({[x[:50] for x in r]})")
 # R4 mit Begleitausgabe (04.12.2026, Lauf 1204e: TOR75-Fix aendert nur elemente.json, STL bytegleich -> war Fehlalarm-Abbruch)
 el = os.path.join(W, "elemente.json"); open(el, "w").write('{"e": 1}')
 def bau_b(n, inhalt):
