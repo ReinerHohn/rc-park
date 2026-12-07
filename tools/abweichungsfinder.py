@@ -1550,6 +1550,7 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # Treffer streuen ueber die Tiefe und bleiben unklar, Malerei bildet den Gipfel bei 0, eine Laibung bei ihrer Tiefe (test_abweichung_farbprobe.py).
     nD = len(D); breite = int(round(FLACH_M / schritt))                                     # Stimme +- FLACH_M (Kamerarauschen in der Laufmitte)
     H_ = np.zeros((len(pts), len(D)), np.int32); n_sep = np.zeros(len(pts), np.int32); fotos = sorted(set(nra.tolist()))
+    n_sieht = np.zeros(len(pts), np.int32); n_zeigt = np.zeros(len(pts), np.int32)              # einmalig-Beleg (kt): sehende / zeigende Partner
     E_ = np.zeros(len(pts)); V_ = np.zeros(len(pts))                                          # Zufallserwartung je Tiefe: Summe der Stimmanteile der Partner
     HB_ = np.zeros((len(pts), len(D)))                                                         # Summe der Lauf-Halbbreiten (m) je Stimme = Tiefenunschaerfe
     for a in fotos:
@@ -1567,6 +1568,11 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
                 kl = ((np.degrees(np.arctan2(v2 - vf, u2 - uf)) + 90.0) % 180.0 // 22.5).astype(np.int64) % 8
                 need = np.where(e_rep, (1 << kl) | (1 << ((kl + 1) % 8)) | (1 << ((kl + 7) % 8)), 255).astype(np.uint8)
                 hit = (ok & ((bits[v, u] & need) > 0)).reshape(len(ia), len(D))
+                # Partner SIEHT den Punkt (Modelltiefe an der Mitte des Sweeps nicht davor verdeckt): nur sehende Partner duerfen 'einmalig' belegen -
+                # eine Laibung, die nur von einer Seite sichtbar ist, ist in den anderen Fotos verdeckt, nicht einmalig (test_abweichungsfinder T13).
+                c_ = np.arange(len(ia)) * nD + nD // 2; tf = infos[b].get("tiefe")
+                sieht = ok[c_] & ((np.asarray(tf[v[c_], u[c_]], np.float32) >= z[c_] - FLACH_M) if tf is not None else True)
+                n_sieht[ia] += sieht; n_zeigt[ia] += sieht & hit.any(1)
             else:
                 dt = _maske_dt(infos[b], art)
                 if dt is None: continue
@@ -1600,10 +1606,10 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     # nicht verortbar; nur 'eben >= MIN_QUOTE ALLER Punkte' haelt es von der Malerei fern). GRENZE (07.12., Georgsbild main1206d): eine Malerei hinter
     # vielen Aesten/Draehten bleibt so unbelegt (eben 105 von 600, Rest unverortbare Stoerkanten) - Stoerkanten muessen VOR der Probe aus der Maske.
     # 07.12. AF3: mit kt-Beleg (ALLE richtungstreuen Fotokanten der Partner) sind STOERKANTEN messbar: ein Punkt, dessen Kante KEIN Partner (< MIN_FOTOS - 1)
-    # irgendwo im Sweep +-FARB_SWEEP_M richtungsgleich zeigt, ist EINMALIG (Ast/Draht/Schatten - in jedem Foto anders, oder weit vor der Wand) und zaehlt
+    # irgendwo im Sweep +-FARB_SWEEP_M richtungsgleich zeigt, obwohl >= MIN_FOTOS - 1 Partner die Stelle unverdeckt SEHEN, ist EINMALIG (Ast/Draht/Schatten - in jedem Foto anders, oder weit vor der Wand) und zaehlt
     # nicht zur Grundgesamtheit. Eine echte Kante bis FARB_SWEEP_M vor/hinter der Wand (Laibung, Band) zeigen die Partner (Lauf im Sweep) -> bleibt im Nenner
     # (T13 Fenster, test_abweichung_farbprobe T9). Mit Masken-Beleg (ohne kt) bleibt die alte Grundgesamtheit (die Maske ist zu duenn, um 'einmalig' zu belegen).
-    einmalig = (n_sep < MIN_FOTOS - 1) & ~eben & ~rel if kt_beleg else np.zeros(len(pts), bool); n_einm = int(einmalig.sum())
+    einmalig = (n_sieht >= MIN_FOTOS - 1) & (n_zeigt < MIN_FOTOS - 1) & ~eben & ~rel if kt_beleg else np.zeros(len(pts), bool); n_einm = int(einmalig.sum())
     ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * (len(pts) - n_einm) and anteil >= FARB_ANTEIL
     return ja, dict(punkte=int(len(pts)), beleg="kt" if kt_beleg else "maske", eben=ne, relief=nrl, relief_hinter=n_hin, relief_vor=n_vor, unklar=int(len(pts) - ne - nrl),
                     einmalig=n_einm, anteil_eben=round(anteil, 2), fotos_eben=fe)
