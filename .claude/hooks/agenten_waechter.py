@@ -18,7 +18,7 @@ Zaehlstand ansehen/korrigieren: python3 .claude/hooks/agenten_waechter.py liste 
 """
 import glob, json, os, re, sys, time
 
-MAX_AGENTEN = 3   # Nutzer 30.11. 16:45: nach CPU-Fix (85 statt 31 W) 3 Agenten + 1 Kette (LOKAL)
+MAX_AGENTEN = 4   # LOKAL. Nutzer 30.11. 16:45: 3 Agenten + 1 Kette; 07.12. 20:00 "Entscheide du" -> 4 (CPU-Last kommt von Jobs, die warteschlange.py weiter begrenzt)
 # Nutzer 07.12.2026: "Das 3 gilt fuer lokal und Runpod ist doch unabhaengig ... Du musst unterscheiden zwischen lokal und remote."
 # Auftrag mit Zeile "ORT: pod" rechnet auf RunPod (lokal nur Hochladen/kleine Tests) -> eigener Zaehler MAX_POD_AGENTEN.
 MAX_POD_AGENTEN = 2
