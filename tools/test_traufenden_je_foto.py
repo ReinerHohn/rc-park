@@ -50,6 +50,7 @@ pruef(E["kurz1207e"].get("unsymmetrisch") is False, "kurz1207e: Vordach symmetri
 pruef(E["main1206d"].get("unsymmetrisch") is False, "main1206d: symmetrisch (Gegenprobe: guter Stand bleibt symmetrisch)")
 s6, s7 = E["main1206d"]["s"], E["kurz1207e"]["s"]
 pruef(s6 is not None and s7 is not None and abs(s6 - s7) <= 0.1, f"STABIL gegen die Fotowahl: seitlicher Ueberstand 1206d {s6} vs 1207e {s7} (<= 0,1 m; vorher 0,35 vs 0,0)")
+pruef(all(E[k]["s"] is not None and E[k]["s"] <= 0.45 for k in E), f"Ueberstand nicht breiter als Bestand 1206d (0,35) + 0,1: {[E[k]['s'] for k in E]} (erster Fix mittelte die Seiten -> 0,50/0,525, linkes Ende im Sandsteinpfeiler, Bestenliste x4.8y12.0z16.3)")
 for k in E:
     vd = [j for j in E[k].get("je_foto", []) if j.get("verdeckt_rechts")]
     pruef(len(vd) >= 3 and all("weiter" in j["verdeckt_rechts"] for j in vd), f"{k}: verdeckte Fotos rechts benannt mit Grund ({len(vd)}: {', '.join(j['foto'][-12:] for j in vd)})")

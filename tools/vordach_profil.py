@@ -256,7 +256,13 @@ def traufenden(FO, hyp, q, Kb, weit=1.2, schritt=0.05, h=0.15, anteil=0.5):
         if j["foto"] in vr: j["verdeckt_rechts"] = vr[j["foto"]]
     erg.update(links=links, rechts=rechts, grund_links=gl, grund_rechts=gr)
     if links is None or rechts is None: return erg
-    erg["s"] = round(float(np.clip(0.5 * (links + rechts), 0.0, weit)), 3)
+    # 07.12.2026 TOR125 (Bestenliste nach erstem Fix: linkes Ende 0,1 m zu weit in den Sandsteinpfeiler, x4.8y12.0z16.3): symmetrischer Ueberstand NICHT als Mittel
+    # zweier unterschiedlich belegter Seiten (Quellen nicht mitteln; rechts 6 unverdeckte Fotos mit Stoerkanten jenseits des Endes 0,625, links 12 Fotos 0,425),
+    # sondern die Seite mit mehr unverdeckten Fotos; gleich viele -> Mittel.
+    n_l = sum(1 for f, e in end_l.items() if e is not None and f not in vl); n_r = sum(1 for f, e in end_r.items() if e is not None and f not in vr)
+    s_roh = links if n_l > n_r else (rechts if n_r > n_l else 0.5 * (links + rechts))
+    erg["s"] = round(float(np.clip(s_roh, 0.0, weit)), 3)
+    erg["s_quelle"] = ("links" if n_l > n_r else ("rechts" if n_r > n_l else "Mittel")) + f" (unverdeckte Fotos links {n_l}, rechts {n_r})"
     d = [end_l[f] - end_r[f] for f in end_l if end_l[f] is not None and end_r.get(f) is not None and f not in vl and f not in vr]
     if len(d) >= MIN_FOTOS_ENDE:
         md = float(np.median(d)); erg["paare"] = dict(n=len(d), links_minus_rechts=round(md, 3))
@@ -521,7 +527,7 @@ def _messen(F, g, KA, fdir, max_fotos=16, min_fotos=3, log=print, objektname=Non
     return dict(id=F.get("id"), u0=round(u0, 3), u1=round(u1, 3), w_wand=ww, w_t=round(float(w_t), 3), z_t=round(z_t, 3), z_a=round(z_a, 3), c=c_b, As=As_b, As_r=As_r_b, unsymmetrisch=bool(asym), guete_symmetrisch=(None if g_sym is None else round(g_sym, 3)), familie=fam if belegt else "gerade",
                 familie_gemessen=fam, fotos_familie=n_fam, fotos=[f_.name for f_ in FO], guete=round(g_b, 3), guete_gerade=round(gerade, 3),
                 je_foto=je, fotowahl_aus=fw_aus, profil=prof, belegt=belegt, ueberstand_seitlich=s_, kasten_quelle=Kb.get("quelle"), front=round(wf, 3), ueberstand_front=round(float(w_t - wf), 3), guete_traufe=round(g_tr, 3), am_suchrand=am_rand,
-                traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), grund_links=TE.get("grund_links"), grund_rechts=TE.get("grund_rechts"), paare=TE.get("paare"),
+                traufenden=dict(links=TE["links"], rechts=TE["rechts"], hoehe=round(TE["hoehe"], 3), grund_links=TE.get("grund_links"), grund_rechts=TE.get("grund_rechts"), paare=TE.get("paare"), s_quelle=TE.get("s_quelle"),
                                 je_foto=TE.get("je_foto"), quelle="Traufkante je Foto, Ende = Median der unverdeckten Einzelfoto-Enden (07.12. TOR125); " + ("links/rechts getrennt gebaut (unsymmetrisch, paarweise belegt)" if asym else "s = Mittel links/rechts (Vordach symmetrisch gebaut)")), sweep=dict(z_traufe=float(V["z_traufe"]), z_anschluss=float(V["z_anschluss"])),
                 annahme=("" if belegt else f"Familie nicht von >= {min_fotos} Fotos belegt -> gerade; ") + "Seitenflaechen mit demselben Profil wie die Front (auf As skaliert); Ziegel glatt (Reihen < 0,8 mm im Druck); Eckzier (Spitzen) nicht gebaut"), FO
 
