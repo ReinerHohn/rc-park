@@ -3,15 +3,16 @@
 WARUM: BAUWEISE-Bilanz Lauf main1206d zaehlte beide Turmuhren (#127 f00, #128 f01) als 'katalog' ("ohne gueltige gestalt_quelle, Herkunft 'baukasten'"),
 obwohl die Kette sie als VEKTOR-Baukasten mit Fotomassen baut (uhren_wandbild.punkte_mass: Zeichenmaske je Foto, Median/MAD). Ursachen:
   (1) niemand schrieb das Feld - nur der optionale foto_suche-Umriss (MIT_FOTO_SUCHE_UEBERNAHME, Standard aus) haette es gesetzt;
-  (2) Uhr Sued f01: nur 2 von 5 Fotos 'gut' - ein scharfes Foto (ov_0044) war per Grauwert-ECC um einige Grad verdreht ausgerichtet (Nebenoptimum ohne
-      Fehler) und die Ziffernring-IoU ohne Lagetoleranz verwarf es (0,03 bzw. 0,40) -> Formfamilie aus >= 3 Fotos unmoeglich;
-  (3) Strahlenzahl der Sonne: bei Gleichstand (13/9/6) nahm np.argmax den kleinsten Wert.
+  (2) Uhr Sued f01: nur 2 von 5 Fotos 'gut' - das scharfe Foto od_08 fiel mit Ziffernring-IoU 0,497 (ohne Lagetoleranz, 1-2 cm Restversatz nach ECC)
+      unter 0,5 -> Formfamilie aus >= 3 Fotos unmoeglich;
+  (3) Strahlenzahl der Sonne: bei Gleichstand (13/9/6) nahm np.argmax den kleinsten Wert; 3 uneinige Fotos (Sonne 0,27/0,19/0,11) gaben den Median.
 Teile:
   A >= 3 gute Fotos, Ziffernband aus >= 3 Fotos -> gestalt_quelle 'uhr_punkte' gueltig; Beleg aus bauteile.uhren_aus_json -> bauweise_bilanz 'vektor_fotomass'
   B nur 2 gute Fotos -> keine gestalt_quelle (Grund genannt), Beleg bleibt 'katalog' und der Hinweis nennt den Grund (nie still)
   C Ziffernband nur aus 2 Fotos (Kernmass) -> keine gestalt_quelle; gute Fotos nicht Mehrheit der sehenden -> keine
   D Raster-Variante bekommt die Vektor-gestalt_quelle nicht (gebaut wird das Hoehenfeld, nicht der Vektor)
   E punkte_mass: um 2 cm versetzte Zeichenmaske bleibt 'gut' (IoU mit Lagetoleranz d_min/2), zerfallene Maske (nur Rauschen) wird verworfen
+  G uneinige Fotos (MAD > max(d_min/2, UHR_MEHRHEIT_REL x Wert)) -> keine Mehrheit, Gestaltfoto
   F haeufigster: eindeutige Mehrheit -> Wert, Gleichstand -> Median (nie der kleinste), < 3 Fotos -> None (Gestaltfoto bleibt)
 Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_uhr_gestalt_quelle.py (tools/py waehlt die Umgebung). rc 0 = gruen.
 Verwandt: tools/test_uhr_ein_mass.py (Teil D: foto_suche-gestalt_quelle), tools/test_uhr_variante.py (Vektor-Baukasten, punkte_mass).

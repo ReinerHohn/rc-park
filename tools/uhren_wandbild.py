@@ -478,7 +478,7 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         st = (Sg - (GG[i] & DD[i])) / np.maximum(Sd - DD[i], 1) >= 0.5             # Mehrheit der uebrigen Fotos
         # 07.12.2026 (UHR-VEKTOR, Uhr Sued f01): IoU MIT LAGETOLERANZ d_min/2 (wie stimme_tol in zifferblatt_aus_fotos: "Versatz zaehlt nicht als Widerspruch").
         # Das Tor soll falsche/zerfallene Masken verwerfen (anderes Bild, Schatten statt Ziffern: IoU < 0,2), nicht 2-3 cm Restversatz nach ECC - die Masse je Foto
-        # (radiale Profile, Breiten je Sektor) haengen davon nicht ab. Ohne Toleranz fiel ein scharfes Sued-Foto bei IoU 0,40 (Ziffern 1-2 Striche versetzt) heraus.
+        # (radiale Profile, Breiten je Sektor) haengen davon nicht ab. Ohne Toleranz fiel das scharfe Sued-Foto od_08 bei IoU 0,497 heraus (mit Toleranz 0,63); Zerfall (falsches Bild) bleibt < 0,45.
         a_ = cv2.dilate((GG[i] & ring).astype(np.uint8), E_tol).astype(bool) & ring; b_ = cv2.dilate((st & ring).astype(np.uint8), E_tol).astype(bool) & ring
         iou = float((a_ & b_).sum() / max((a_ | b_).sum(), 1))
         if dk < UHR_FOTO_DECKUNG_MIN or iou < UHR_FOTO_IOU_MIN: verw.append(dict(foto=i, deckung=round(float(dk), 3), iou=round(iou, 3))); continue
@@ -634,23 +634,14 @@ def zifferblatt_aus_fotos(fein, fid, raster, U, aus, px=0.8 * 87 / 1000.0 / 3, r
         gk = cv2.GaussianBlur(cv2.cvtColor(k["bild"], cv2.COLOR_BGR2GRAY), (0, 0), 1.0).astype(np.float32); k["ecc"] = False
         # 24.11.2026 (1122x f01): Grauwert-ECC scheitert zwischen Fotos verschiedener Anstriche (altes Foto: schwarzer Ring, neu: grau/blau) -> zweiter Versuch auf dem
         # Kantenbetrag (Ziffern-/Randkanten sind farbunabhaengig)
-        # 07.12.2026 (UHR-VEKTOR, Uhr Sued f01 ov_0044: Grauwert-ECC "gelang" ohne Ausnahme, blieb aber in einem Nebenoptimum - Ziffernring um einige Grad
-        # verdreht, Ziffernring-IoU 0,43 -> Foto verworfen, nur 2 gute Fotos, gestalt_quelle unmoeglich): BEIDE Versuche rechnen und den nehmen, dessen
-        # Kantenbild besser mit dem Gestaltfoto korreliert (ZNCC der Kantenbetraege in der gemeinsamen Deckung; farbunabhaengig). Test tools/test_uhr_gestalt_quelle.py
-        mk = (inn & K[0]["deckung"] & k["deckung"]).astype(np.uint8); gr_ref = grad(ref); best = None
-        for a_, b_ in ((ref, gk), (gr_ref, grad(gk))):
+        for a_, b_ in ((ref, gk), (grad(ref), grad(gk))):
             try:
+                mk = (inn & K[0]["deckung"] & k["deckung"]).astype(np.uint8)
                 M = np.eye(2, 3, dtype=np.float32); _, M = cv2.findTransformECC(a_, b_, M, cv2.MOTION_AFFINE, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 100, 1e-5), mk, 5)
-            except cv2.error: continue
-            gw = cv2.warpAffine(grad(gk), M, (N, N), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP)
-            dw = cv2.warpAffine(k["deckung"].astype(np.uint8), M, (N, N), flags=cv2.INTER_NEAREST + cv2.WARP_INVERSE_MAP).astype(bool) & inn
-            q = dw & K[0]["deckung"]
-            if q.sum() < 100: continue
-            x_, y_ = gr_ref[q] - gr_ref[q].mean(), gw[q] - gw[q].mean(); cc = float((x_ * y_).sum() / max(np.sqrt((x_ ** 2).sum() * (y_ ** 2).sum()), 1e-9))
-            if best is None or cc > best[0]: best = (cc, M, dw)
-        if best is not None:
-            k["bild"] = cv2.warpAffine(k["bild"], best[1], (N, N), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP); k["deckung"] = best[2]
-            k["gold"] = zeichen_maske(k["bild"], rr, ri, ra, gueltig=k["deckung"]) & k["deckung"]; k["ecc"] = True; k["ecc_kanten_korr"] = round(best[0], 3)
+                k["bild"] = cv2.warpAffine(k["bild"], M, (N, N), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP)
+                k["deckung"] = cv2.warpAffine(k["deckung"].astype(np.uint8), M, (N, N), flags=cv2.INTER_NEAREST + cv2.WARP_INVERSE_MAP).astype(bool) & inn
+                k["gold"] = zeichen_maske(k["bild"], rr, ri, ra, gueltig=k["deckung"]) & k["deckung"]; k["ecc"] = True; break
+            except cv2.error: pass
     K = [K[0]] + [k for k in K[1:] if k.get("ecc")]
     if len(K) < min_fotos: return None
     n_dk = np.sum([k["deckung"] for k in K], 0); stimme = np.sum([k["gold"] & k["deckung"] for k in K], 0) / np.maximum(n_dk, 1)

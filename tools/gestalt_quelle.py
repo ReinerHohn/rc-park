@@ -56,7 +56,7 @@ FOTO_WERKZEUGE = {
     "zylinder_oeffnung_mass": "Tuer/Oeffnung im Rundkoerper: Kanten je Foto in der Zylinder-Abwicklung, ueber den Blickwinkel trianguliert, Mehrheit >= 3 Fotos (KET51 02.12.2026)",
     "foto_suche": "Suche vom Foto aus: Bauteilkanten der Bauart (bauart_kanten) in guten Fotos (fotowahl), Tiefen-Sweep + Triangulation >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M; nur ein Element mit ALLEN Kantenmassen seiner Bauart gemessen (04.12.2026)",
     "nischen_fenster": "Fenster/Nische: Umriss aus den Kanten des Wandbilds, Formfamilie je Einzelfoto-Ortho mit eigener Umrisssuche auf dessen Kanten (Kantenstuetze), Mehrheit >= 3 Fotos (04.12.2026)",
-    "uhr_punkte": "Turmuhr-Zifferblatt (Ziffernband, Zifferbreiten, Zeigerlaengen) als Punkte je gutem Einzelfoto (Zeichenmaske, ECC-ausgerichtet), Median/MAD, >= 3 Fotos (uhren_wandbild.punkte_mass, 07.12.2026)",
+    "uhr_punkte": "Turmuhr-Zifferblatt (Ziffernband, Zifferbreiten, Zeigerlaengen) als Punkte je gutem Einzelfoto (Zeichenmaske, auf das Gestaltfoto ausgerichtet), Median/MAD, >= 3 Fotos (uhren_wandbild.punkte_mass, 07.12.2026)",
     "durchfahrt_innen_fotos":"Innenform einer Tordurchfahrt (flache Decke/Gewoelbe, Stirntiefe) aus waagrechtem Ebenen-Sweep der Fotos, die hineinsehen (30.11.2026)",
 }
 ROLLEN_OHNE_GESTALT = {"vorgang", "bericht", "nicht_gebaut", "veto", "basis"}   # vorgang = Drucktechnik (hohl, entlueften, Splitter), bericht = keine Geometrie,
