@@ -52,7 +52,9 @@ Ueber alle Fotos:
                      aussen -> Kennung fremd='fremd_unbelegt', Schwere bleibt. GRENZE: ein fehlender Anbau > FREMD_RAND_M ausserhalb des Modells faellt ebenfalls hierunter.
      farbkante_flach fehlt_kante, deren Linienpunkte im Kanten-Tiefen-Sweep entlang des Sehstrahls (+-FARB_SWEEP_M) in anderen Fotos nur bei |Tiefe| <= FLACH_M
                      die Fleckmaske treffen (Parallaxe 0 gegen die Modellflaeche; nur Fotos zaehlen, die Ebene und Versatz trennen) - >= FARB_ANTEIL der
-                     verorteten Punkte, >= MIN_FOTOS Fotos (Wandgemaelde, Farbgrenze).
+                     verorteten Punkte, >= MIN_FOTOS Fotos (Wandgemaelde, Farbgrenze). Seit 07.12. Tiefengipfel ueber die Partner (Zufallstreffer von
+                     Aesten/Draehten bleiben unverortet statt Relief, Relief erst ab KT_K x Tiefenunschaerfe); Malerei direkt neben einer Modellkante
+                     wird 'versetzt' (tools/test_abweichung_farbprobe.py). GRENZE: Malerei hinter vielen Stoerkanten bleibt unbelegt (MIN_QUOTE aller Punkte).
      bildfest        fehlt_kante, deren Fleckpixel in >= MIN_FOTOS Bildern DERSELBEN Videoquelle (Name <clip>__vf_NNN) an derselben Pixelstelle liegen, waehrend
                      der Weltpunkt des Flecks zwischen den Bildern > 2 x Toleranz wandert (Untertitel, Logo, Zeitstempel; Fleck auto12051636#9). Wolke nur Gegenprobe: widerspricht sie (|wolke_m| >= FLACH_M), bleibt fehlt_kante (farbkante 'strittig').
   (06.12., Fleck auto12051636#2 Sued-Uhr) ZEITVERAENDERLICHE TEILE: Stellung aus EINEM Foto (Zeiger, Fahne, Markise, Fensterladen) - jedes andere Foto zeigt
@@ -1436,8 +1438,16 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
     pts = np.concatenate(pts); nra = np.array(nra)
     if len(pts) > 600: s_ = rng.choice(len(pts), 600, replace=False); pts, nra = pts[s_], nra[s_]
     schritt = 0.5 * FLACH_M; ns = int(math.ceil(FARB_SWEEP_M / schritt)); D = np.arange(-ns, ns + 1) * schritt
-    i_eben = np.abs(D) <= FLACH_M + 1e-9; i_rel = np.abs(D) >= 2 * FLACH_M - 1e-9
-    nf = np.zeros(len(pts), int); nr_ = np.zeros(len(pts), int); fotos = sorted(set(nra.tolist()))
+    # 07.12.2026 (AF-SUEDECKE, Fleck main1206d#3 Georgsbild wieder S 1,63, Probe eben 2 / Relief 587): die alte Regel 'Treffer nur im Relief-Fenster' zaehlte
+    # STOERKANTEN (Aeste, Fahrdraehte - je Foto anders) als Relief: ihr Punkt trifft im Partner zufaellig irgendeine Kante, und das Relief-Fenster ist 4 x
+    # so breit wie das ebene (20 gegen 5 Tiefenschritte); dieselben Zufallstreffer machten ECHTE Malereipunkte 'beides' (zaehlt nicht) -> eben ~0 in ALLEN
+    # Befunden des Laufs. Jetzt TIEFENGIPFEL ueber die Partner: je Punkt Zahl der trennenden Partner mit Treffer je Tiefe (+- 1 Schritt); verortet nur bei
+    # klarem Gipfel (>= MIN_FOTOS - 1 Partner, KT_K Sigma ueber der Zufallserwartung, Nebengipfel >= 2 x FLACH_M daneben <= KT_EINDEUTIG x Gipfel) - zufaellige
+    # Treffer streuen ueber die Tiefe und bleiben unklar, Malerei bildet den Gipfel bei 0, eine Laibung bei ihrer Tiefe (test_abweichung_farbprobe.py).
+    nD = len(D); breite = int(round(FLACH_M / schritt))                                     # Stimme +- FLACH_M (Kamerarauschen in der Laufmitte)
+    H_ = np.zeros((len(pts), len(D)), np.int32); n_sep = np.zeros(len(pts), np.int32); fotos = sorted(set(nra.tolist()))
+    E_ = np.zeros(len(pts)); V_ = np.zeros(len(pts))                                          # Zufallserwartung je Tiefe: Summe der Stimmanteile der Partner
+    HB_ = np.zeros((len(pts), len(D)))                                                         # Summe der Lauf-Halbbreiten (m) je Stimme = Tiefenunschaerfe
     for a in fotos:
         ia = np.flatnonzero(nra == a); A = infos[a]; C = -A["R"].T @ A["t"]
         d = pts[ia] - C; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
@@ -1448,12 +1458,36 @@ def farb_probe(fl_, infos, art="fehlt_kante"):
             if dt is None: continue
             u, v, z, ok = _projektion(X, infos[b])
             hit = (ok & (dt[v, u] <= max(2.0, float(infos[b].get("tol_med_px") or 2.0)))).reshape(len(ia), len(D))
-            e = hit[:, i_eben].any(1); r = hit[:, i_rel].any(1)
-            nf[ia] += e & ~r; nr_[ia] += r & ~e
-    eben = (nf >= MIN_FOTOS - 1) & (nf > nr_); rel = (nr_ >= MIN_FOTOS - 1) & (nr_ > nf)
-    ne, nrl = int(eben.sum()), int(rel.sum()); anteil = ne / max(1, ne + nrl); fe = len(set(nra[eben].tolist()))
+            # Trefferlaeufe entlang der Tiefe: die Toleranz macht aus einer Kante einen Lauf, symmetrisch um ihre Tiefe -> Laufmitte = Tiefe dieses Partners.
+            # Lauf am Sweep-Rand (Mitte unbekannt) oder ueber die halbe Sweep-Laenge (Kante parallel zur Epipolaren) stimmt nicht mit.
+            vor = np.zeros(hit.shape, np.int16)
+            for j in range(nD):
+                vor[:, j] = np.where(hit[:, j], (vor[:, j - 1] if j else 0) + 1, 0)
+            stimme = np.zeros(hit.shape, bool); halb = np.zeros(hit.shape)
+            for j in range(1, nD - 1):                                                       # Laufende bei j (j+1 ohne Treffer), Start > 0
+                L = vor[:, j].astype(int); ende = hit[:, j] & ~hit[:, j + 1] & (L >= 1) & (j - L + 1 > 0) & (L <= nD // 2)
+                if not ende.any(): continue
+                m_ = np.floor(j - 0.5 * (L - 1) + 0.5).astype(int)
+                for o in range(-breite, breite + 1):
+                    q = np.clip(m_ + o, 0, nD - 1); stimme[np.flatnonzero(ende), q[ende]] = True; halb[np.flatnonzero(ende), q[ende]] = 0.5 * L[ende] * schritt
+            HB_[ia] += halb; H_[ia] += stimme; n_sep[ia] += stimme.any(1); f_ = stimme.mean(1); E_[ia] += f_; V_[ia] += f_ * (1 - f_)
+    ip = np.argmax(H_, 1); c1 = H_[np.arange(len(pts)), ip]
+    weit = np.abs(D[None, :] - D[ip][:, None]) >= 2 * FLACH_M - 1e-9                       # Nebengipfel = andere Lage (Relief-Abstand), nicht die Gipfelflanke
+    c2 = np.where(weit, H_, 0).max(1)
+    # Gipfel muss ueber dem Zufall liegen: stimmt jeder Partner an zufaelliger Tiefe, erwartet man je Tiefe E_ Stimmen (Streuung sqrt(V_)) -> KT_K Sigma
+    klar = (c1 >= MIN_FOTOS - 1) & (c1 - E_ >= KT_K * np.sqrt(np.maximum(V_, 1e-9))) & (c2 <= KT_EINDEUTIG * c1)
+    # Relief erst ab KT_K x Tiefenunschaerfe des Gipfels (mittlere Lauf-Halbbreite der Stimmen / sqrt(Stimmen), wie kantentiefe KT_K): Partner mit grosser
+    # Toleranz (tol_med_px 5-8 px) und kleiner Basis loesen 0,3 m nicht auf - ihr Gipfel bei +-0,3..0,6 m ist Kamerarauschen, keine Form (bleibt unklar)
+    sig = HB_[np.arange(len(pts)), ip] / np.maximum(c1, 1) / np.sqrt(np.maximum(c1, 1))
+    eben = klar & (np.abs(D[ip]) <= FLACH_M + 1e-9); rel = klar & (np.abs(D[ip]) >= np.maximum(2 * FLACH_M, KT_K * sig) - 1e-9)
+    ne, nrl = int(eben.sum()), int(rel.sum()); fe = len(set(nra[eben].tolist()))
+    n_hin, n_vor = int((rel & (D[ip] > 0)).sum()), int((rel & (D[ip] < 0)).sum()); anteil = ne / max(1, ne + nrl)
+    # URTEIL wie bisher (Gegenprobe test_abweichungsfinder T13: ein Fenster hat seinen Rand AUF der Wand - eben - und die Laibung ist aus den Fotos oft
+    # nicht verortbar; nur 'eben >= MIN_QUOTE ALLER Punkte' haelt es von der Malerei fern). GRENZE (07.12., Georgsbild main1206d): eine Malerei hinter
+    # vielen Aesten/Draehten bleibt so unbelegt (eben 105 von 600, Rest unverortbare Stoerkanten) - Stoerkanten muessen VOR der Probe aus der Maske.
     ja = fe >= MIN_FOTOS and ne >= MIN_QUOTE * len(pts) and anteil >= FARB_ANTEIL
-    return ja, dict(punkte=int(len(pts)), eben=ne, relief=nrl, unklar=int(len(pts) - ne - nrl), anteil_eben=round(anteil, 2), fotos_eben=fe)
+    return ja, dict(punkte=int(len(pts)), eben=ne, relief=nrl, relief_hinter=n_hin, relief_vor=n_vor, unklar=int(len(pts) - ne - nrl),
+                    anteil_eben=round(anteil, 2), fotos_eben=fe)
 
 
 def _kt_nah(inf, tol):
@@ -1731,7 +1765,9 @@ def versetzt_zusammen(befunde):
     Schwere vom grossen -> Arbeitsliste zeigte auf die falsche Stelle (test_abweichung_versetzt.py)."""
     # AF2 (06.12.): auch Bogen (fehlt_bogen) und Verdeckungsumriss (umriss_innen) sind Kanten - Foto- und Modellkante derselben Stelle = versetzt
     # (sonst zerfaellt ein versetzter Umriss in zwei Arbeitspakete); teil_arten nennt die beteiligten Arten.
-    fk = [b for b in befunde if b["art"] in ("fehlt_kante", "fehlt_bogen")]; zk = [b for b in befunde if b["art"] in ("zuviel_kante", "umriss_innen")]
+    # 07.12. (AF-SUEDECKE): auch die Malerei-Probe 'farbkante_flach' (Fotokante liegt AUF der Modellflaeche) paart - liegt eine Modellkante dicht daneben,
+    # ist es die versetzte Modellkante (Ecke/Umriss zu weit: die echte Kante faellt auf die zu grosse Modellflaeche), keine Malerei -> 'versetzt' mit Schwere
+    fk = [b for b in befunde if b["art"] in ("fehlt_kante", "fehlt_bogen", "farbkante_flach")]; zk = [b for b in befunde if b["art"] in ("zuviel_kante", "umriss_innen")]
     weg = set()
     for a in fk:
         kand = []
@@ -1741,7 +1777,7 @@ def versetzt_zusammen(befunde):
             # FLACHE fehlt_kante (Wolken-Gegenprobe: keine Tiefe = Malerei/Farbfeld, Fleck 1204j#3 Wandgemaelde Sued) ist ein Linienfeld, keine einzelne
             # Kante: ihre Ausdehnung weitet den Paarungsradius nicht (sonst paart ein 12-m-Gemaelde mit jeder Modellkante 5 m daneben -> 'versetzt').
             # Strenge Naehe bleibt: flache Farbgrenze knapp neben der Modellkante (Ortstein gegen Putz) ist weiter 'versetzt'.
-            zus = 0.0 if a.get("flach") else 0.5 * min(a["ausdehnung_m"], b["ausdehnung_m"])
+            zus = 0.0 if a.get("flach") or a["art"] == "farbkante_flach" else 0.5 * min(a["ausdehnung_m"], b["ausdehnung_m"])
             if d <= 1.5 * BUENDEL_M + zus: kand.append((d, b))
         if kand:
             b = min(kand, key=lambda x: x[0])[1]
@@ -1751,6 +1787,8 @@ def versetzt_zusammen(befunde):
             if a.get("kasten") and b.get("kasten"):
                 a["kasten"] = [np.minimum(a["kasten"][0], b["kasten"][0]).tolist(), np.maximum(a["kasten"][1], b["kasten"][1]).tolist()]
             a["mitte"] = np.round(mi, 2).tolist()
+            if a["art"] == "farbkante_flach":
+                a["schwere"] = float(a.pop("schwere_roh", a["schwere"])); a["art"] = "fehlt_kante"; a["farbkante"] = "eben, aber Modellkante daneben -> versetzt"
             a["teil_arten"] = [a["art"], b["art"]]; a["art"] = "versetzt"; a["fotos"] = sorted(set(a["fotos"]) | set(b["fotos"])); a["n_fotos"] = len(a["fotos"]); a["n_sichtbar"] = max(a["n_sichtbar"], b["n_sichtbar"], a["n_fotos"])
             a["schwere"] = round(a["schwere"] + b["schwere"], 3); a["_flecken"] += b["_flecken"]; a["gegenstueck"] = b["mitte"]; weg.add(id(b))
             if a.get("_teilpunkte") is not None or b.get("_teilpunkte") is not None:

@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""test_abweichung_farbprobe.py - Rot-Probe fuer abweichungsfinder.farb_probe (MALEREI-PROBE) unter echten Fotobedingungen (07.12.2026, AF-SUEDECKE).
+
+ANLASS: Abweichungsfinder Lauf main1206d Fleck #3 fehlt_kante Sued z 14 (S 1,63, 62/65 Fotos) = Georgsbild (Wandmalerei) + Aeste + Fahrdraehte vor der
+Suedwand; im Fotobild keine fehlende Ortsteinkante (Ortsteine dort im Modell, gruene Modellkanten auf der Zahnung). Die Malerei-Probe meldete eben 2 / Relief 587;
+im ganzen Lauf war 'eben' in JEDEM gepruefte Befund ~0 (blinde Probe). Ursache (Klasse): STOERKANTEN je Foto (Aeste, Draehte, Schatten - in jedem Foto anders)
+liefern dem Tiefen-Sweep Zufallstreffer; die alte Regel zaehlte je Partner 'nur Relief-Fenster getroffen' als Relief (Relief-Fenster 4 x so breit wie das
+ebene) und 'beides getroffen' als nicht trennend -> Stoerpunkte wurden Relief, echte Malereipunkte fielen aus.
+WAHRHEIT (synthetisch, bekannt): Wand x = 0, 7 Kameras in 28-33 m (wie Strassenfotos), Kanten als Liniensegmente; Fotomaske = projizierte Kanten
+(Kamerarauschen +- px) + je Foto andere Stoerlinien (Aeste/Draehte), Erkennungsquote der echten Kanten < 1.
+  T1 Malerei (Kanten auf der Wand) ohne Stoerung -> Malerei (wie bisher, Gegenprobe zur alten Probe).
+  T2 Malerei mit Kamerarauschen 1,5 px und 15 Stoerlinien je Foto -> Malerei (ALT: nein).
+  T3 Malerei mit Rauschen 2 px, 25 Stoerlinien, Erkennungsquote 0,8 -> eben > Relief (ALT: Relief > eben).
+  T4 Gegenprobe Laibung 0,5 m hinter der Wand (Rauschen + Stoerung) -> NIE Malerei, Relief > eben.
+  T5 Gegenprobe Vorsprung 0,4 m vor der Wand -> NIE Malerei.
+  T6 Gegenprobe nur Stoerlinien (keine echte Kante): nie Malerei, und kaum verortet (Zufall darf weder eben noch Relief erzeugen; ALT: Relief 16).
+  T7 versetzt_zusammen: 'farbkante_flach' 0,5 m neben einem Modellumriss -> 'versetzt' mit Schwere (zu grosse Modellecke: echte Kante liegt auf der
+     Modellflaeche); Gegenprobe 9,8-m-Gemaelde paart nicht mit einer Modellkante 4,4 m daneben.
+Aufruf: /media/oem/scan/venv-seg/bin/python -W ignore -I tools/test_abweichung_farbprobe.py   (~20 s, CPU)
+"""
+import sys, os
+import numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import abweichungsfinder as AF
+
+F = []
+def pruef(ok, text):
+    print(("ok   " if ok else "FEHLER ") + text, flush=True)
+    if not ok: F.append(text)
+
+
+def kam(C, T, f=1000.0, W=1280, H=960):
+    C = np.asarray(C, float); fw = np.asarray(T, float) - C; fw /= np.linalg.norm(fw)
+    r = np.cross(fw, [0, 0, 1.0]); r /= np.linalg.norm(r); d = np.cross(fw, r); R = np.vstack([r, d, fw])
+    return dict(R=R, t=-R @ C, f=f, cx=W / 2, cy=H / 2, W=W, H=H, C=C)
+
+
+def proj(X, k):
+    Xc = X @ k["R"].T + k["t"]; return np.c_[k["f"] * Xc[:, 0] / Xc[:, 2] + k["cx"], k["f"] * Xc[:, 1] / Xc[:, 2] + k["cy"]]
+
+
+def szene(rauschen_px=0.0, stoer=0, versatz=0.0, quote=1.0, kanten=14, seed=1):
+    """Wand x = 0 (Modell); echte Kanten bei x = versatz (0 = Malerei, < 0 Laibung, > 0 Vorsprung). Rueckgabe (fl_, infos) wie im Finder:
+    fl_ = je Foto A die Modellpunkte (Strahl x Wand) der Maskenpixel, infos = Kamera + gepackte fehlt_kante-Maske + tol_med_px."""
+    rng = np.random.default_rng(seed); segs = []
+    for _ in range(kanten):
+        y0, z0 = rng.uniform(-3, 3), rng.uniform(8, 16); a = rng.uniform(0, np.pi); L = rng.uniform(0.8, 2.0)
+        segs.append((np.array([versatz, y0, z0]), np.array([versatz, y0 + L * np.cos(a), z0 + L * np.sin(a)])))
+    infos, fl = {}, []
+    for i, C in enumerate([(30, -18, 6), (32, -8, 3), (31, 2, 12), (29, 10, 4), (28, 18, 9), (33, -2, 20), (30, 6, 1.6)]):
+        k = kam(C, (0, 0, 12)); sh = rng.normal(0, rauschen_px, 2) if rauschen_px else np.zeros(2)
+        m = np.zeros((k["H"], k["W"]), np.uint8)
+        for a, b in segs:
+            if rng.random() > quote: continue
+            p = np.round(proj(np.vstack([a, b]), k) + sh).astype(int); cv2.line(m, tuple(p[0]), tuple(p[1]), 1, 1)
+        for _ in range(stoer):
+            p0 = rng.uniform([200, 100], [1080, 860]); a = rng.uniform(0, np.pi); L = rng.uniform(40, 220)
+            cv2.line(m, tuple(p0.astype(int)), tuple((p0 + L * np.array([np.cos(a), np.sin(a)])).astype(int)), 1, 1)
+        mb = m.astype(bool); k["erg"] = {"fehlt_kante": np.packbits(mb.ravel())}; k["tol_med_px"] = max(2.0, 2.0 * rauschen_px); nr = f"f{i}"; infos[nr] = k   # Toleranz wie im Finder aus dem Kamerarauschen
+        ys, xs = np.nonzero(mb)
+        d = np.c_[(xs - k["cx"]) / k["f"], (ys - k["cy"]) / k["f"], np.ones(len(xs))] @ k["R"]
+        s = -k["C"][0] / d[:, 0]; fl.append(dict(nr=nr, P=(k["C"] + s[:, None] * d).astype(np.float32)))
+    return fl, infos
+
+
+def main():
+    ja, p = AF.farb_probe(*szene())
+    pruef(ja, f"T1 Malerei ohne Stoerung -> Malerei: {p}")
+    ja, p = AF.farb_probe(*szene(1.5, 15))
+    pruef(p["eben"] >= 3 * p["relief"] and p["fotos_eben"] >= AF.MIN_FOTOS, f"T2 Malerei mit Rauschen 1,5 px + 15 Stoerlinien -> eben >= 3 x Relief, >= 3 Fotos: {p}")
+    ja, p = AF.farb_probe(*szene(2.0, 25, quote=0.8, seed=2))
+    pruef(p["eben"] > 2 * p["relief"], f"T3 Malerei mit Rauschen 2 px + 25 Stoerlinien, Quote 0,8 -> eben > 2 x Relief: {p}")
+    for vs, name in ((-0.5, "T4 Laibung 0,5 m"), (0.4, "T5 Vorsprung 0,4 m")):
+        for rp, st in ((0.0, 0), (1.5, 15)):
+            ja, p = AF.farb_probe(*szene(rp, st, versatz=vs, seed=3))
+            pruef(not ja and p["relief"] > p["eben"], f"{name} (Rauschen {rp}, Stoerung {st}) nie Malerei, Relief > eben: {ja} {p}")
+    ja, p = AF.farb_probe(*szene(1.5, 40, kanten=0, seed=4))
+    pruef(not ja and p["eben"] + p["relief"] <= 0.15 * p["punkte"], f"T6 nur Stoerlinien -> nie Malerei, <= 15 % verortet: {ja} {p}")
+    # T7 versetzt bleibt versetzt: eine 'ebene' Fotokante dicht neben einer Modellkante (zu grosse Modellecke - die echte Ecke faellt auf die Modellflaeche)
+    def bef(art, mitte, aus, schwere, fotos, **kw):
+        return dict(art=art, mitte=list(mitte), ausdehnung_m=aus, schwere=schwere, fotos=list(fotos), n_fotos=len(fotos), n_sichtbar=len(fotos), _flecken=[{}], **kw)
+    fk = bef("farbkante_flach", (-7.6, 9.4, 5.5), 2.0, 0.0, ["a", "b", "c"], schwere_roh=0.7, farbkante="belegt")
+    r = AF.versetzt_zusammen([fk, bef("umriss_innen", (-7.6, 9.9, 5.4), 1.8, 0.4, ["b", "c", "d"])])
+    pruef(len(r) == 1 and r[0]["art"] == "versetzt" and abs(r[0]["schwere"] - 1.1) < 1e-6, f"T7 ebene Fotokante 0,5 m neben Modellumriss -> versetzt S 1,1: {[(b['art'], b['schwere']) for b in r]}")
+    fk = bef("farbkante_flach", (-7.7, 14.1, 14.1), 9.8, 0.0, ["a", "b", "c"], schwere_roh=1.6, farbkante="belegt")
+    r = AF.versetzt_zusammen([fk, bef("zuviel_kante", (-7.7, 18.5, 14.0), 2.0, 0.3, ["b", "c", "d"])])
+    pruef(sorted(b["art"] for b in r) == ["farbkante_flach", "zuviel_kante"], f"T7 Gegenprobe: 9,8 m Gemaelde paart nicht mit Modellkante 4,4 m daneben: {[b['art'] for b in r]}")
+    print(f"\n{'ALLE PRUEFUNGEN BESTANDEN' if not F else f'{len(F)} FEHLER'}")
+    return 1 if F else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
