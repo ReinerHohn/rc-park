@@ -293,4 +293,7 @@ A.main(["stop"]); pruef(A.gestoppt(), "STOP-Datei gesetzt")
 pruef(A.warten(log + ".fehlt", deckel=5, schritt=1) is None, "STOP/fehlendes Log: warten endet ohne rc")
 import argparse as _ap
 pruef("default=0" in src and "while True" in src, "kein Nachtdeckel: --max_laeufe Standard 0 = unbegrenzt (Nutzer 04.12.)")
+# 07.12. Nutzer "guenstigstes Modell": erster Versuch sonnet, Eskalation opus erst nach gescheitertem Versuch; nirgends fest "opus"
+pruef(A.agent_modell(0) == "sonnet" and A.agent_modell(1) == "opus", f"Modellwahl guenstig zuerst ({A.agent_modell(0)}/{A.agent_modell(1)})")
+pruef(A.MODELL_PRUEFEN == "sonnet" and '"--model", "opus"' not in src, "Pruefschritt sonnet, kein fest verdrahtetes opus")
 print(f"test_auto_schleife: {F} Fehler"); sys.exit(1 if F else 0)
