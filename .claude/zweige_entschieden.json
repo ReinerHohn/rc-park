@@ -143,5 +143,6 @@
  "int-integration-1207a": "verworfen 07.12.: Fensterverlust f01/f03 z34 (Fotowahl fassade_fein), ersetzt durch 1207c",
  "int-integration-1207b": "verworfen 07.12.: Gegenprobe ohne af-west, gleicher Fensterverlust; ersetzt durch 1207c",
  "ket107-kurzkette-absturz": "gemergt 07.12. 06:30",
- "abw107-absatz": "verworfen: Absatz-Versuch flach (2 Versuche ohne Gewinn, Uebergabe 07.12.), nicht mergen; Inhalt als Basis in abw109-absatz-gesims weitergefuehrt (07.12.)"
+ "abw107-absatz": "verworfen: Absatz-Versuch flach (2 Versuche ohne Gewinn, Uebergabe 07.12.), nicht mergen; Inhalt als Basis in abw109-absatz-gesims weitergefuehrt (07.12.)",
+ "abw108-anbau-wandlage": "aufgegangen in abw109-absatz-gesims (enthaelt alle Commits, merge-base geprueft 07.12.); allein flach (Finder 59,4 vs. Bruchstelle 53,2, Commit 2601ff1a4) - nicht einzeln mergen, Entscheidung mit abw109 in der Sammel-Kurzkette"
 }
