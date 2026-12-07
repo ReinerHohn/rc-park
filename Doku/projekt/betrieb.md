@@ -17,6 +17,7 @@ Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/
 
 ## Versucht
 **Rechner, GPU, Jobs, Platten**
+- 07.12. · GANZE Kurzkette auf Runpod (`tools/pod_kurzkette.sh`, Doku `tools/pod_kk/README.md`): gleiche absolute Pfade (Volume unter /media/oem), Dateiliste aus Stufen-Spur + Fingerabdruecken (20,4 GB echt, Rest Attrappe), nur Geaendertes per S3-tar → ⏸ Erstupload brach ab: Volume ghhv7k1089 VOLL (Quota 100 GB, belegt rc 44,6 / mess1129 17,3 / rc_kette 16,5 / venvs 9,4 GB) · Messwerte: Upload lokal 2,4 MB/s (Einzel-PUT > 100 s = HTTP 524), Volume = MooseFS (duenne Dateien kosten keine Quota), EU-RO-1 mit >= 16 vCPU/64 GB nur A100 80GB (2,09 USD/h), L4 dort 6 vCPU · Nutzerentscheidung offen: Volume vergroessern oder alte Pod-Daten loeschen [Agent 07.12., Zweig worktree-agent-a9137e491c183c761]
 - 03.11. · lange Jobs als Hintergrund-Shell → ✗ bei Speicherknappheit abgeschossen · systemd über `job_start.sh` [Memory lange-jobs-systemd]
 - 05.11. · Umgebungsvariable vor `systemd-run` → ⚠ Falle · wird nicht vererbt; `job_start.sh NAME LOG env VAR=… cmd` [Memory lange-jobs-systemd]
 - · `pgrep/pkill -f <skriptname>` → ⚠ Falle · trifft eigene Shell/Schleife; `systemctl --user is-active` [Memory lange-jobs-systemd, NICHTS_GEBRACHT 16.11.]
