@@ -1375,6 +1375,28 @@
    "objekt": "schwabentor-1122",
    "text": "West f03 obere Ecken SW/NW (Finder main1206d #4 S 1.5, #11 S 0.88): Ortsteine ueber Gesims z 27 beginnen 0,3-0,5 m weiter innen (Wandbild /media/oem/rcdaten/tmp/afwest/f03_ecken_oben.jpg); ANNAHME Absatz; wandlage_fotokanten kann nur eine Gerade je Wand, Ortsteinsuche nur eine Kante je Wandende",
    "erstellt": "2026-12-07T01:04+01:00",
+   "status": "in_arbeit",
+   "beleg": "Absatz gemessen, Zweig abw107-absatz nicht mergefaehig (Finder schlechter), Folge ABW108",
+   "verlauf": [
+    "2026-12-07T03:58+01:00 offen->in_arbeit Absatz gemessen, Zweig abw107-absatz nicht mergefaehig (Finder schlechter), Folge ABW108"
+   ]
+  },
+  {
+   "id": "KET107",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "Kurzkette meldet GRUEN obwohl Generatorstufen bauen_mit_wolkenkoerpern/bauen_mit_hoehen rc 1 (KeyError 'd') - STL blieb alt; Tor muss Stufen-rc und STL-Zeitstempel pruefen (Lauf abw107 kurz2, 07.12.)",
+   "erstellt": "2026-12-07T03:58+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "ABW108",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "Wandabsatz z 28,5 an 4 Turmkanten belegt (Ruecksprung f01 0,31/f00 0,40/f03 0,28 m), gestufter Koerper (Zweig abw107-absatz) aber Anbauteile Ortsteine/Umgang/Uhr ohne hoehenabhaengige Wandlage -> Rahmen-Streifen, Finder 45,6->55,7; dazu untere Massliste-Ecken 0,12-0,30 m ausserhalb Silhouette. Bild /media/oem/rcdaten/tmp/abw107/kurz4_f00_b001.jpg",
+   "erstellt": "2026-12-07T03:58+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
