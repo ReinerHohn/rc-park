@@ -64,7 +64,9 @@ def klasse(ram_mb, gpu_mb, befehl):
 
 def pruefen(name, kl, A=None):
     """-> (frei, text)."""
-    mk, ms, _ = grenzen(); A = {n: k for n, k in (laufend() if A is None else A).items() if n != name}
+    # 07.12.2026 Zyklus-Schutz: der Eltern-Job (RCPARK_JOB, job_start laeuft INNERHALB eines Jobs) wartet auf dieses Kind - sein Platz sperrt es nicht
+    el = os.environ.get("RCPARK_JOB") or ""
+    mk, ms, _ = grenzen(); A = {n: k for n, k in (laufend() if A is None else A).items() if n != name and n != el}
     ke = sorted(n for n, k in A.items() if k == "kette"); sw = sorted(n for n, k in A.items() if k == "schwer")
     if kl == "kette" and len(ke) >= mk: return False, f"WARTESCHLANGE voll: {len(ke)} Kette(n) laufen ({', '.join(ke)}), hoechstens {mk} (tools/entscheidungen.json warteschlange)"
     if kl == "schwer" and len(sw) >= ms: return False, f"WARTESCHLANGE voll: {len(sw)} schwere Jobs laufen ({', '.join(sw)}), hoechstens {ms} neben der Kette (tools/entscheidungen.json warteschlange)"

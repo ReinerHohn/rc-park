@@ -18,6 +18,23 @@ python3 "$(dirname "$0")/platz_pruefen.py" --daten-min-gb "${RCPARK_DATEN_MIN_GB
 if systemctl --user is-active --quiet "rcpark-$NAME"; then echo "rcpark-$NAME laeuft schon"; exit 1; fi
 LOCK=/media/oem/scan/rc-park_daten/.gpu_lock
 GPUJOB=0; BUDGET=${JOB_GPU_MB:-0}; LIMIT=${JOB_GPU_LIMIT_MB:-7000}
+# 07.12.2026 HAENGER-WAECHTER (Nutzer "nie wieder haengen"; Kurzkette wartete 1 h in ram_buchen, nur Logzeile alle 600 s): jede Warteschleife unten
+# traegt sich je Takt (JOB_WARTE_TAKT, Standard 60 s) in tools/haenger_waechter.py ein. Wartet sie >= JOB_HAENGER_S (900 s), obwohl RAM/GPU real frei
+# sind, oder auf den eigenen Eltern-Job (ZYKLUS), meldet der Waechter laut (stderr, haenger_warnungen.log, Befund quelle werkzeug).
+# JOB_WARTE_MAX_S=<s> (Standard 0 = unbegrenzt, Ketten warten berechtigt Stunden) bricht mit Exit 9 und Zeile HOECHSTWARTEZEIT ab.
+# ELTERN (Zyklus-Schutz): laeuft job_start INNERHALB eines Jobs (RCPARK_JOB gesetzt, z. B. wolken_vereinen_stufe.sh aus einem Nachlauf), wartet der Eltern-Job
+# auf dieses Kind - seine Buchung darf das Kind nicht sperren: RAM zaehlt sofort gemessen (ram_wirksam), VRAM nur gemessen (nvidia-smi), seine
+# Exklusiv-Sperre/GPU-Prozesse und sein Warteschlangenplatz sperren das Kind nicht.
+TAKT=${JOB_WARTE_TAKT:-${JOB_WS_TAKT:-60}}; HW="$(dirname "$0")/haenger_waechter.py"; ELTERN=${RCPARK_JOB:-}
+warte_takt() {   # art t0 grund -> Eintrag + Bewertung (laute Meldung macht der Waechter); Hoechstwartezeit -> Exit 9
+  python3 -I "$HW" warte "$NAME" "$1" "$2" "${JOB_RAM_MB:-2000}" "${BUDGET:-0}" "$3" > /dev/null || true
+  if [ "${JOB_WARTE_MAX_S:-0}" -gt 0 ] 2>/dev/null && [ $(( $(date +%s) - $2 )) -ge "$JOB_WARTE_MAX_S" ]; then
+    echo "HOECHSTWARTEZEIT: $NAME wartet seit $(( $(date +%s) - $2 )) s >= JOB_WARTE_MAX_S=$JOB_WARTE_MAX_S ($3) - Abbruch Exit 9" >&2
+    python3 -I "$HW" fertig "$NAME" "$1" || true; exit 9
+  fi
+}
+warte_ende() { python3 -I "$HW" fertig "$NAME" "$1" 2>/dev/null || true; }
+eltern_pid() { [ -n "$ELTERN" ] && grep -qs "rcpark-$ELTERN.service" "${JOB_PROC:-/proc}/$1/cgroup"; }
 if [ "${JOB_OHNE_GPU_SPERRE:-0}" != "1" ]; then
   while read -r W; do
     [ -n "$W" ] || continue
@@ -49,8 +66,9 @@ elif [ "$WS_KL" != "leicht" ]; then
   T0=$(date +%s); LAST=$T0
   until WS_T=$(python3 -I "$(dirname "$0")/warteschlange.py" pruefen "$NAME" "$WS_KL"); do
     [ "${JOB_WARTESCHLANGE:-warten}" = "ablehnen" ] && { echo "$WS_T - abgelehnt (JOB_WARTESCHLANGE=ablehnen)"; exit 6; }
-    NOW=$(date +%s); if [ "$LAST" = "$T0" ] || [ $((NOW-LAST)) -ge 600 ]; then echo "$(date +%T) $WS_T, warte (seit $((NOW-T0)) s)"; LAST=$NOW; fi; sleep "${JOB_WS_TAKT:-60}"
-  done
+    NOW=$(date +%s); if [ "$LAST" = "$T0" ] || [ $((NOW-LAST)) -ge 600 ]; then echo "$(date +%T) $WS_T, warte (seit $((NOW-T0)) s)"; LAST=$NOW; fi
+    warte_takt warteschlange "$T0" "$WS_T"; sleep "$TAKT"
+  done; warte_ende warteschlange
 fi
 # 29.11.2026 (Lauf 1129b: RCPARK_STUFEN_PARALLEL=1 ohne JOB_GPU_MB -> RCPARK_GPU_MB=0 -> Parallelgruppen still sequentiell): Kette mit Schalter -> Buchung gegen
 # den Vorschlag aus stufen_parallel.BEDARF pruefen (python3 tools/stufen_parallel.py --vorschlag); zu klein = laute WARNUNG mit dem genauen Zusatz fuer den Startbefehl.
@@ -66,15 +84,17 @@ esac
 BUCH=/media/oem/scan/rc-park_daten/.gpu_buchung
 [ "${JOB_OHNE_GPU_SPERRE:-0}" != "1" ] && [ "${BUDGET:-0}" -gt 0 ] 2>/dev/null && GPUJOB=1
 buchen() {  # gibt 0 zurueck und bucht, wenn Platz ist; sonst 1 und setzt GRUND
-  exec 9>>"$BUCH.lock"; flock 9
+  exec 9>>"$BUCH.lock"; flock 9; NAMEN=""
   local jetzt sum=0 n mb t tmp; jetzt=$(date +%s); tmp=$(mktemp)
   while read -r n mb t; do
     [ -n "$n" ] || continue
-    if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"; [ "$n" != "$NAME" ] && sum=$((sum + mb)); fi
+    if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"
+      if [ -n "$ELTERN" ] && [ "$n" = "$ELTERN" ]; then [ -z "$ZYK_G" ] && { ZYK_G=1; echo "ZYKLUS-SCHUTZ GPU: Eltern-Job $n (gebucht $mb MiB) wartet auf $NAME - zaehlt nur gemessen (nvidia-smi)" >&2; }
+      elif [ "$n" != "$NAME" ]; then sum=$((sum + mb)); NAMEN="$NAMEN $n:$mb"; fi; fi
   done < <(cat "$BUCH" 2>/dev/null)
   USED=$(${JOB_NVSMI:-nvidia-smi} --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -dc 0-9); USED=${USED:-0}
   local basis=$sum; [ "$USED" -gt "$basis" ] && basis=$USED
-  if [ $((basis + BUDGET)) -gt "$LIMIT" ]; then GRUND="VRAM-Buchung: gebucht ${sum} MiB / gemessen ${USED} MiB + Job ${BUDGET} MiB > Grenze ${LIMIT} MiB"; mv "$tmp" "$BUCH"; flock -u 9; return 1; fi
+  if [ $((basis + BUDGET)) -gt "$LIMIT" ]; then GRUND="VRAM-Buchung: gebucht ${sum} MiB (${NAMEN# }) / gemessen ${USED} MiB + Job ${BUDGET} MiB > Grenze ${LIMIT} MiB"; mv "$tmp" "$BUCH"; flock -u 9; return 1; fi
   grep -v "^$NAME " "$tmp" > "$BUCH" 2>/dev/null || : > "$BUCH"; echo "$NAME $BUDGET $jetzt" >> "$BUCH"; rm -f "$tmp"; flock -u 9; return 0
 }
 if [ "$GPUJOB" = 1 ]; then
@@ -83,20 +103,23 @@ if [ "$GPUJOB" = 1 ]; then
     GRUND=""
     if [ -f "$LOCK" ]; then
       read -r LN LP _ < "$LOCK" || true
-      if [ -n "$LN" ] && [ "$LN" != "$NAME" ] && { systemctl --user is-active --quiet "rcpark-$LN" 2>/dev/null || { [ -n "$LP" ] && kill -0 "$LP" 2>/dev/null; }; }; then
+      # 07.12.: LP ist die PID der job_start-Shell, die gleich nach dem Start endet - als Beleg nur in den ersten 120 s (Start laeuft gerade), sonst
+      # hielte eine wiederverwendete PID die Sperre eines toten Dienstes fuer immer. Sperre des Eltern-Jobs sperrt das Kind nicht (Zyklus).
+      if [ -n "$LN" ] && [ "$LN" != "$NAME" ] && [ "$LN" != "$ELTERN" ] && { systemctl --user is-active --quiet "rcpark-$LN" 2>/dev/null || { [ -n "$LP" ] && [ $(( $(date +%s) - $(stat -c %Y "$LOCK" 2>/dev/null || echo 0) )) -lt 120 ] && kill -0 "$LP" 2>/dev/null; }; }; then
         GRUND="GPU belegt durch $LN"
       fi
     fi
     if [ -z "$GRUND" ] && [ "$BUDGET" -gt 0 ]; then
       buchen || true
-    elif [ -z "$GRUND" ] && [ -n "$(${JOB_NVSMI:-nvidia-smi} --query-compute-apps=pid --format=csv,noheader 2>/dev/null | tr -d ' \n')" ]; then
-      GRUND="GPU belegt durch fremden Prozess (nvidia-smi: $(${JOB_NVSMI:-nvidia-smi} --query-compute-apps=pid --format=csv,noheader | tr '\n' ' '))"
+    elif [ -z "$GRUND" ]; then
+      FREMD=""; for p_ in $(${JOB_NVSMI:-nvidia-smi} --query-compute-apps=pid --format=csv,noheader 2>/dev/null | tr -dc '0-9\n'); do eltern_pid "$p_" || FREMD="$FREMD $p_"; done
+      [ -n "$FREMD" ] && GRUND="GPU belegt durch fremden Prozess (nvidia-smi:$FREMD)"
     fi
     [ -z "$GRUND" ] && break
     NOW=$(date +%s)
     if [ "$LAST" = "$T0" ] || [ $((NOW-LAST)) -ge 600 ]; then echo "$(date +%T) $GRUND, warte (seit $((NOW-T0)) s)"; LAST=$NOW; fi
-    sleep 60
-  done
+    warte_takt gpu "$T0" "$GRUND"; sleep "$TAKT"
+  done; warte_ende gpu
   [ "$BUDGET" -gt 0 ] || echo "$NAME $$ $(date +%FT%T)" > "$LOCK"      # Budget-Jobs laufen parallel, ohne Exklusiv-Sperre
 fi
 # RAM-BUCHUNG (18.11.2026, Kaufhaus gk2d: Fusion + Druck-Job gleichzeitig -> OOM-Kill; je Job MemoryHigh 11G, Rechner 15 GB): JOB_RAM_MB=<MiB> (Standard 2000)
@@ -118,7 +141,10 @@ ram_buchen() {
   local jetzt sum=0 n mb t tmp; jetzt=$(date +%s); tmp=$(mktemp)
   while read -r n mb t; do
     [ -n "$n" ] || continue
-    if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"; [ "$n" != "$NAME" ] && sum=$((sum + $(ram_wirksam "$n" "$mb" "$t" "$jetzt"))); fi
+    if systemctl --user is-active --quiet "rcpark-$n" 2>/dev/null || [ $((jetzt - ${t:-0})) -lt 120 ]; then echo "$n $mb $t" >> "$tmp"
+      if [ -n "$ELTERN" ] && [ "$n" = "$ELTERN" ]; then w_=$(ram_wirksam "$n" "$mb" 0 "$jetzt"); sum=$((sum + w_))   # Eltern wartet auf dieses Kind: sofort gemessen
+        [ -z "$ZYK_R" ] && [ "$w_" -lt "$mb" ] && { ZYK_R=1; echo "ZYKLUS-SCHUTZ RAM: Eltern-Job $n (gebucht $mb MiB) wartet auf $NAME - zaehlt gemessen $w_ MiB" >&2; }
+      elif [ "$n" != "$NAME" ]; then sum=$((sum + $(ram_wirksam "$n" "$mb" "$t" "$jetzt"))); fi; fi
   done < <(cat "$RBUCH" 2>/dev/null)
   if [ $((sum + RAM_MB)) -gt "$RAM_LIMIT" ]; then RGRUND="RAM-Buchung: gebucht ${sum} MiB + Job ${RAM_MB} MiB > Grenze ${RAM_LIMIT} MiB ($(cut -d' ' -f1,2 "$tmp" | tr '\n' ' '))"; mv "$tmp" "$RBUCH"; flock -u 8; return 1; fi
   grep -v "^$NAME " "$tmp" > "$RBUCH" 2>/dev/null || : > "$RBUCH"; echo "$NAME $RAM_MB $jetzt" >> "$RBUCH"; rm -f "$tmp"; flock -u 8; return 0
@@ -126,8 +152,9 @@ ram_buchen() {
 if [ "${JOB_OHNE_RAM_SPERRE:-0}" != "1" ]; then
   T0=$(date +%s); LAST=$T0
   until ram_buchen; do
-    NOW=$(date +%s); if [ "$LAST" = "$T0" ] || [ $((NOW-LAST)) -ge 600 ]; then echo "$(date +%T) $RGRUND, warte (seit $((NOW-T0)) s)"; LAST=$NOW; fi; sleep 60
-  done
+    NOW=$(date +%s); if [ "$LAST" = "$T0" ] || [ $((NOW-LAST)) -ge 600 ]; then echo "$(date +%T) $RGRUND, warte (seit $((NOW-T0)) s)"; LAST=$NOW; fi
+    warte_takt ram "$T0" "$RGRUND"; sleep "$TAKT"
+  done; warte_ende ram
 else echo "$NAME $RAM_MB $(date +%s)" >> "$RBUCH"; fi
 [ -z "${JOB_MEMORY_HIGH:-}" ] && [ -n "${JOB_RAM_MB:-}" ] && JOB_MEMORY_HIGH="$(( RAM_MB > 2048 ? RAM_MB : 2048 ))M"   # ohne JOB_RAM_MB bleibt die alte Grenze 11G
 systemctl --user reset-failed "rcpark-$NAME" 2>/dev/null || true
@@ -151,7 +178,7 @@ fi
 RC_ENV=(); while IFS='=' read -r k_ _; do case "$k_" in RCPARK_JOB|RCPARK_GPU_MB|RCPARK_RAM_MB) ;; RCPARK_*) RC_ENV+=("--setenv=$k_=${!k_}");; esac; done < <(env | grep -E '^RCPARK_[A-Z0-9_]*=')
 [ ${#RC_ENV[@]} -gt 0 ] && echo "job_start: reiche ${#RC_ENV[@]} RCPARK_*-Variable(n) an den Job durch: $(printf '%s ' "${RC_ENV[@]}" | sed 's/--setenv=//g' | cut -c1-300)"
 systemd-run --user --unit "rcpark-$NAME" --collect -p MemoryHigh="${JOB_MEMORY_HIGH:-11G}" -p CPUWeight="$CPUW" "${RC_ENV[@]}" --setenv=RCPARK_JOB="$NAME" --setenv=RCPARK_GPU_MB="${BUDGET:-0}" --setenv=RCPARK_RAM_MB="${JOB_RAM_MB:-2000}" -p WorkingDirectory="$(pwd)" \
-  /bin/bash -c "$PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"
+  /bin/bash -c "trap : TERM; $PIN$CMD > '$LOG' 2>&1; rc=\$?; echo \"JOB_ENDE rc=\$rc\" >> '$LOG'; [ \"\$(cut -d' ' -f1 '$LOCK' 2>/dev/null)\" = '$NAME' ] && rm -f '$LOCK'; ( flock 9; sed -i '/^$NAME /d' '$BUCH' 2>/dev/null ) 9>>'$BUCH.lock'; ( flock 8; sed -i '/^$NAME /d' '$RBUCH' 2>/dev/null ) 8>>'$RBUCH.lock'; [ \$rc -ne 0 ] && echo \"\$(date +%FT%T) $NAME rc=\$rc log=$LOG | \$(grep -v JOB_ENDE '$LOG' | tail -2 | tr '\\n' ' ' | cut -c1-300)\" >> /media/oem/scan/rc-park_daten/job_fehler.log; exit \$rc"
 if [ "${RCPARK_OHNE_GPU_WACHE:-0}" != "1" ]; then                    # GPU-Wache (Lehre 14.11.: CPU-Werkzeug lief unbemerkt auf 18 Kernen, GPU 0 %)
   systemd-run --user --unit "rcpark-$NAME-gpuwache" --collect -p WorkingDirectory="$(pwd)" /bin/bash "$(cd "$(dirname "$0")" && pwd)/gpu_wache.sh" "$NAME" "$LOG" >/dev/null 2>&1 || true
 fi
