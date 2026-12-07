@@ -121,6 +121,12 @@ def main():
     w_oben = B.wandversatz_fassade(kj, [H, 0], [1.0, 0], z=(30.0, 30.4))
     pruef(abs(w_ohne + 0.1) < 1e-9 and abs(w_unten + 0.1) < 1e-9 and abs(w_oben + 0.45) < 1e-9,
           f"wandversatz_fassade: ohne Hoehe {w_ohne}, unten {w_unten}, oben {w_oben} (erwartet -0,1/-0,1/-0,45)")
+    # ---- 4b. Generator: korrekturen_aus_json darf 'wandversatz_abschnitt' NICHT als Kasten anwenden (Kurzkette 2, 07.12.: KeyError 'd', Generator abgestuerzt)
+    try:
+        kj2 = os.path.join(tmp, "nur_abschnitt.json"); json.dump(dict(korrekturen=[json.load(open(kj))["korrekturen"][1]]), open(kj2, "w"))
+        kb, bel = B.korrekturen_aus_json(k0, kj2); kb_ok = abs(kb.volume() - k0.volume()) < 1e-6
+    except Exception as x_: kb_ok = False; bel = f"{type(x_).__name__}: {x_}"
+    pruef(kb_ok, f"korrekturen_aus_json mit Abschnitt-Eintrag: kein Absturz, Koerper unveraendert ({'ok' if kb_ok else bel})")
     # ---- 5. Ortsteine: Ecke je Stein
     import ortsteine as OS
     Fa = dict(id="fa", o=[0, H], d=[1.0, 0], n=[0, 1.0]); Nb = dict(id="fb", o=[H, 0], d=[0, 1.0], n=[1.0, 0])

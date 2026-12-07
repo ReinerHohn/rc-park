@@ -1239,7 +1239,7 @@ def oeffnungen_aus_wandbild(koerper, datei, ncc_min=0.2, ersatz=None, steg_tiefe
     return koerper, belege
 
 
-NUR_MESSFLAECHE = ("messflaeche_anzug",)
+NUR_MESSFLAECHE = ("messflaeche_anzug", "wandversatz_abschnitt")   # 07.12.2026 ABW107: Abschnitt-Wandlage (turm_vektor) ist nur Bezug fuer Ortsteine/Umgang, der Koerper ist schon gestuft (wand_teil); als Kasten: KeyError d, Generator abgestuerzt
 
 
 def korrekturen_aus_json(koerper, datei, art=None, ohne=None):
