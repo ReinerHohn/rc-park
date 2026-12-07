@@ -4113,6 +4113,12 @@
    "wert": 1.0,
    "beleg": "07.12. ABW107 Absatz der Turmkanten: gemessene untere Kante <-> Ebenenschnitt-Ecke; Gegenprobe Silhouette/Ebenenschnitt sonst 0,1-0,5 m",
    "wirkung": "Zuordnung, keine Gestalt"
+  },
+  "tools/bauteile.py:WANDBAND_MIN_M": {
+   "klasse": "B",
+   "wert": 0.02,
+   "beleg": "07.12. ABW108 Anbauteile je Hoehenband: Sprung der am Koerper gemessenen Flaeche (Stab-Sonde, Halbierung 1 cm) zwischen Baendern, ab dem die Reliefplatte geteilt wird; 2 x Sondenschritt, weit unter dem kleinsten Absatz (0,10 m ABSATZ_MIN_STUFE); lotrechter Koerper misst 0",
+   "wirkung": "Entscheidung Platte teilen ja/nein (Lage aus dem Koerper, keine Gestalt)"
   }
  },
  "weitere": [
