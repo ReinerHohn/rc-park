@@ -210,7 +210,8 @@ ABSATZ_FENSTER = 2.5       # m je Seite der Bruchstelle fuer Stufe/Versatz (5 Ba
 ABSATZ_MIN_BAENDER = 4     # Baender je Seite der Bruchstelle (Median robust gegen 1 Ausreisser)
 ABSATZ_MIN_ECKEN = 3       # Ecken mit Stufe an derselben Hoehe (eine Ecke allein kann Gesims-/Anbauschatten sein)
 ABSATZ_Z_TOL = 1.0         # m: Bruchstellen der Ecken gelten als dieselbe, wenn sie innerhalb +-1 m um ihren Median liegen
-ABSATZ_GEWINN = 0.5        # Stufe nur, wenn der (Median-)Restfehler mit Stufe <= 50 % des Restfehlers einer GERADEN (Anzug) im selben Fenster ist (Modellwahl wie KNICK_GEWINN)
+ABSATZ_GEWINN = 0.7        # Stufe nur, wenn der (Median-)Restfehler mit Stufe <= 70 % dessen einer GERADEN (Anzug) im selben Fenster ist. Eine Gerade durch eine Stufe s hat
+                           # nur ~s/4 Median-Rest -> 0,5 hiesse s >= 8 sigma (strenger als ABSATZ_MIN_STUFE 3 sigma); Kette 07.12.: Schwabentor-Ecken 0,58/0,59 bei Stufe 0,21/0,23 m = 6-7 sigma
 ABSATZ_FOTO_ANTEIL = 0.25  # Kantenpunkt zaehlt nur mit >= 25 % der Fotozahl des Medians dieser Kante (unten vor Nachbarhaeusern: wenige Strahlen, Fremdkanten)
 ABSATZ_MIN_STUFE = 0.10    # m Untergrenze der Stufe; wirksam ist max(ABSATZ_MIN_STUFE, 3 x Median-Restfehler der Kantenpunkte) (3 Sigma des Messrauschens)
 
