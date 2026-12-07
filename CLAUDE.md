@@ -49,7 +49,7 @@ Skill `v3-rezept` (Bauweise gegen V3, Punkte aus guten Fotos, Bauart-Baustein, V
 - Kontext sparen: Ausgaben kuerzen (cut/head/tail). Bilder (SendUserFile) + 3D-HTML zeigen. Kein Druck ohne Nutzerwunsch.
 
 ## Bei Aufgabe X -> Skill / Dokument
-- Kettenlauf fertig -> `lauf-auswerten`. "Wo stehen/was verbessern/wann Ergebnis/recherchieren" -> `stand-und-hebel` (Nutzer 04.12.: wiederkehrendes = Skill).
+- Kettenlauf fertig -> `lauf-auswerten`, danach `handy-3d`. Fixes mehrerer Zweige gemeinsam pruefen -> `sammel-kurzkette`. "Wo stehen/was verbessern/wann Ergebnis/recherchieren" -> `stand-und-hebel` (Nutzer 04.12.: wiederkehrendes = Skill).
 - Neues Objekt / Kette von null -> `objekt-von-null`. SfM/Mapper -> `modelle/GLOBALER_MAPPER_STABIL.md`.
 - Symmetrischer Turm, Seitenverklebung, globaler Mapper je Seite, Seiten vereinen -> `modelle/METHODE_SEITEN_SFM.md`.
 - Foto vom Nutzer vor Ort -> `foto-vor-ort`.
