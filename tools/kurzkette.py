@@ -353,7 +353,10 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     rc 5 = ungedeckter Rueckschritt -> ROT; rc 2/sonst = kein Urteil -> ROT (nie still)."""
     ziel, aus = ctx["ziel"], os.path.join(ctx["aus"], "bestenliste")
     st_stl = os.path.join(ctx["stand"], "repo", "modelle", "stl", f"{ziel}_1-87.stl")
-    cmd = [PY, "-W", "ignore", "-I", os.path.join(T, "bestenliste_tor.py"), "pruefen", os.path.join(ctx["repo"], "modelle", ziel, "objekt.json"),
+    # 07.12.2026 TOR129: Objekt/Kameras aus der Teilbau-Kopie R (eingefrorener Stand: messprotokoll/K-*.json, Fotos) - die objekt.json des Repos hat in
+    # einem Worktree keine SfM-Daten (nicht in git) -> 'keine Kameras' in jeder Agenten-Kurzkette. Code = R/tools (geprueftes Repo, wie die Kette), nicht T.
+    werkzeug = os.path.join(ctx["R"], "tools", "bestenliste_tor.py")
+    cmd = [PY, "-W", "ignore", "-I", werkzeug if os.path.exists(werkzeug) else os.path.join(T, "bestenliste_tor.py"), "pruefen", os.path.join(ctx["R"], "modelle", ziel, "objekt.json"),
            "--neu", ctx["stl"], "--aus", aus, "--audit", os.path.join(ctx["R"], "modelle", ziel, "audit"),
            "--liste", os.path.join(ctx["repo"], "modelle", ziel, "bestand", "bestenliste.json")] + (["--vorlauf", st_stl] if os.path.exists(st_stl) else [])
     t = time.time()
@@ -361,7 +364,7 @@ def bestenliste_pruefung(ctx, lauf_fn=None):
     else:
         with open(os.path.join(ctx["aus"], "kurzkette.log"), "a") as L:
             L.write(f"\n[{time.strftime('%H:%M:%S')}] bestenliste_tor: {' '.join(cmd)}\n"); L.flush()
-            try: rc = subprocess.run(cmd, cwd=ctx["repo"], stdout=L, stderr=subprocess.STDOUT, env=ctx["env"], timeout=3600).returncode
+            try: rc = subprocess.run(cmd, cwd=ctx["R"], stdout=L, stderr=subprocess.STDOUT, env=ctx["env"], timeout=3600).returncode
             except subprocess.TimeoutExpired: rc = -9
     J = _lade(os.path.join(aus, "bestenliste_tor.json")) or {}
     info = dict(rc=rc, sekunden=round(time.time() - t), rot=len(J.get("rot") or []), gedeckt=len(J.get("gedeckt") or []), unter_schwelle=len(J.get("unter_schwelle") or []),
