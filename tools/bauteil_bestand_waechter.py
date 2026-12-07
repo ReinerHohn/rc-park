@@ -126,13 +126,32 @@ def verwuerfe_lesen(audit):
     for fid, F in (S or {}).items():
         for x in ((F or {}).get("verworfen") or []) + ((F or {}).get("verworfen_masse_liste") or []) if isinstance(F, dict) else []:
             if all(k in x for k in ("u0", "u1", "z0", "z1")): V.append((fid, x, str(x.get("grund", "")), "schlitze_wandbild"))
+    try: T = json.load(open(os.path.join(audit, "fenster_tiefe_tor.json")))     # 07.12.2026 TOR122: Stufe, die ein Fenster aus der Bauliste nimmt (Eingang fenster_auto_roh.json)
+    except (OSError, ValueError): T = {}
+    for fid, L in (T or {}).items():
+        for r in L if isinstance(L, list) else []:
+            k = r.get("kasten")
+            if str(r.get("urteil") or "").startswith("VERWORFEN") and isinstance(k, list) and len(k) == 4:
+                V.append((fid, dict(u0=k[0], u1=k[1], z0=k[2], z1=k[3]), str(r["urteil"]), "fenster_tiefe_tor"))
     return V
 
 
-def verwurf_zu(b, V):
-    """Verwurf dieses Laufs, dessen Kasten das fehlende Bestandsbauteil b am staerksten ueberlappt (IoU >= IOU_MIN) -> ' [verworfen in <stufe>: <grund>]' oder ''."""
-    best = max(((iou(b, x), st, g) for fid, x, g, st in V if fid == b.get("fassade")), default=(0.0, "", ""))
-    return f" [verworfen in {best[1]}: {best[2][:140]}]" if best[0] >= IOU_MIN else ""      # gleiche Zuordnungsregel wie Bestand->neu (kein Sammelkasten)
+def verwurf_zu(b, V, vorlauf=()):
+    """Verwuerfe dieses Laufs, deren Kasten das fehlende Bestandsbauteil b ueberlappt (IoU >= IOU_MIN) -> ' [verworfen in <stufe>: <grund>]' oder ''.
+    TOR122 (main1207b): die naechstgelegene Stufe ist nicht die Verlust-Stufe - schlitze_wandbild verwarf den Kasten auch im Vorlauf, ohne dass das Fenster fehlte.
+    Mit `vorlauf` (Verwuerfe des Vorlaufs, gleiche Form): Stufen, die denselben Ort schon im Vorlauf verwarfen, sind NICHT ursaechlich -> nur als 'auch im Vorlauf' genannt;
+    genannt wird die Stufe, die NEU verwirft (sonst Hinweis 'schon im Vorlauf, Ursache offen')."""
+    def treffer(Q): return sorted(((iou(b, x), st, g) for fid, x, g, st in Q if fid == b.get("fassade") and iou(b, x) >= IOU_MIN), reverse=True)    # gleiche Zuordnungsregel wie Bestand->neu
+    T = treffer(V)
+    if not T: return ""
+    if not vorlauf:                                       # ohne Vorlauf-Wissen alle verwerfenden Stufen nennen (nie nur die naechstgelegene als Ursache)
+        je = {}
+        for _, st, g in T: je.setdefault(st, g)
+        return " [verworfen in " + "; ".join(f"{st}: {g[:100]}" for st, g in je.items()) + (" - Verlust-Stufe ohne Vorlauf (--vorlauf) nicht eindeutig]" if len(je) > 1 else "]")
+    alt = {st for _, st, _ in treffer(vorlauf)}
+    neu = [t for t in T if t[1] not in alt]; frueher = [t for t in T if t[1] in alt]
+    if not neu: return f" [Verwurf nur in {', '.join(sorted(alt))}, schon im Vorlauf ohne Verlust - Verlust-Stufe nicht erkannt]"
+    return f" [verworfen in {neu[0][1]}: {neu[0][2][:140]}" + (f"; auch im Vorlauf: {', '.join(sorted({t[1] for t in frueher}))}" if frueher else "") + "]"
 
 
 def relief_lesen(od):
@@ -220,7 +239,7 @@ def zeile(b, wort="fehlt gegenueber Bestand"):
             f"{b['u1'] - b['u0']:.2f} x {b['z1'] - b['z0']:.2f} m) {wort}")
 
 
-def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), widerlegt=()):
+def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), widerlegt=(), vorlauf=()):
     """REINE Logik. best/neu = Listen aus bauteile_lesen. -> dict(fehlt=[...], passt=[(b, n, iou)], neu=[...], rot=[zeilen]).
     quellen_ok: {datei: False} = Liste im neuen Stand nicht lesbar -> deren Bestandsbauteile 'NICHT GEMESSEN' (rot)."""
     gruppen = {}
@@ -245,7 +264,7 @@ def vergleichen(best, neu, quellen_ok=None, iou_min=IOU_MIN, verwuerfe=(), wider
             a_, n_ = b.get(k), n.get(k)
             if isinstance(a_, (int, float)) and isinstance(n_, (int, float)) and a_ > 0 and n_ < HALB * a_:
                 attr.append(zeile(b, f"{k.capitalize()} {a_:.2f} -> {n_:.2f} m (unter die Haelfte) gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "")))
-    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + verwurf_zu(b, verwuerfe)) for b in fehlt] + attr
+    rot = [zeile(b, "NICHT GEMESSEN (Liste " + b.get("quelle", "?") + " fehlt im neuen Stand)" if (quellen_ok or {}).get(b.get("quelle")) is False else "fehlt gegenueber Bestand" + (f" [Bestand: ANNAHME {b['annahme']}]" if b.get("annahme") else "") + verwurf_zu(b, verwuerfe, vorlauf)) for b in fehlt] + attr
     return dict(fehlt=fehlt, passt=passt, neu=neu_, rot=rot, ersetzt=ersetzt,
                 ersetzt_zeilen=[zeile(b, f"ersetzt durch {n['familie']} {n['fassade']} u {(n['u0'] + n['u1']) / 2:+.2f} z {n['z0']:.2f}-{n['z1']:.2f}, Beleg: {g[:200]}") for b, n, g in ersetzt])
 
@@ -258,19 +277,21 @@ def bestand_schreiben(pfad, audit, konv, quelle):
     return L
 
 
-def pruefen(objekt_json, audit=None, bestand=None):
+def pruefen(objekt_json, audit=None, bestand=None, vorlauf_audit=None):
+    vorlauf_audit = vorlauf_audit or os.environ.get("RCPARK_VORLAUF_AUDIT")   # Kette kann den Vorlauf-Audit-Ordner so mitgeben
     """Fuer bestand_tor: -> None (kein Bestand) oder vergleichen()-Ergebnis + 'bestand'-Pfad."""
     od = os.path.dirname(os.path.abspath(objekt_json)); konv = (json.load(open(objekt_json)) or {}).get("seiten_konvention")
     bp = bestand or os.path.join(od, "bestand", "bauteile.json")
     try: BJ = json.load(open(bp))
     except (OSError, ValueError): return None
     au = audit or os.path.join(od, "audit"); neu, ok = bauteile_lesen(au, konv)
-    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au), widerlegt=widerlegungen_lesen(au)); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["hinweise"] = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(au), V["hinweise"]); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
+    V = vergleichen(BJ.get("bauteile") or [], neu, ok, verwuerfe=verwuerfe_lesen(au), widerlegt=widerlegungen_lesen(au), vorlauf=verwuerfe_lesen(vorlauf_audit) if vorlauf_audit else ()); V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(au)))); V["hinweise"] = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(au), V["hinweise"]); V["bestand"] = bp; V["bestand_zeit"] = BJ.get("zeit"); return V
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--audit"); ap.add_argument("--bestand"); ap.add_argument("--aus")
     ap.add_argument("--anlegen_aus", help="Bestand-Bauteilliste aus diesem Audit-Ordner (eingefrorener guter Stand) anlegen/ueberschreiben, dann pruefen")
+    ap.add_argument("--vorlauf", help="audit-Ordner des Vorlaufs: Verwuerfe, die dort schon standen, gelten nicht als Verlust-Stufe")
     ap.add_argument("--iou_min", type=float, default=IOU_MIN)
     a = ap.parse_args(argv)
     op = os.path.abspath(a.objekt); od = os.path.dirname(op); konv = (json.load(open(op)) or {}).get("seiten_konvention")
@@ -280,7 +301,7 @@ def main(argv=None):
     try: BJ = json.load(open(bp))
     except (OSError, ValueError):
         print(f"BAUTEIL-WAECHTER: kein Bestand {bp} - kein Urteil"); json.dump(dict(zeit=time.strftime("%Y-%m-%d %H:%M:%S"), urteil="kein Bestand", rot=[]), open(aus, "w"), indent=1); return 2
-    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit), widerlegungen_lesen(audit))
+    neu, ok = bauteile_lesen(audit, konv); V = vergleichen(BJ.get("bauteile") or [], neu, ok, a.iou_min, verwuerfe_lesen(audit), widerlegungen_lesen(audit), verwuerfe_lesen(a.vorlauf) if a.vorlauf else ())
     for z_ in V["ersetzt_zeilen"]: print("BAUTEIL-WAECHTER ERSETZT: " + z_, flush=True)
     V["rot"] += relief_vergleichen(BJ.get("relief"), relief_lesen(os.path.dirname(os.path.abspath(audit))))
     hinw = []; V["rot"] += material_vergleichen(BJ.get("material"), material_lesen(audit), hinw)
