@@ -9,7 +9,7 @@ tools/gesamtkette.py --teilbau (Bau, neben_details, bestand_tor --nur_zonen --ma
 
 ABLAUF lauf: (1) Codestand = HEAD des Repos, tools/ ohne uncommittete Aenderung (sonst ROT: Ergebnis gehoerte zu keinem Commit). (2) Stand = --stand oder neuester
 eingefrorener Stand (bauteil_schleife.neuester_stand), geschlossen, referenz_hand.json vorhanden (sonst ROT, Fall 1122). (3) Bezug: Bauweise-Bilanz des Standes.
-(4) Teilbau-Kopie nach --wurzel, gesamtkette --teilbau mit NUR den Stufen --stufen (Standard keine: nur Generator) + Bau + Detailbilder + Bestand-Tor je Zone auf
+(4) Teilbau-Kopie nach --wurzel, gesamtkette --teilbau mit den abgeleiteten Stufen (STUFENLISTE unten; --stufen nur Zusatz) + Bau + Detailbilder + Bestand-Tor je Zone auf
 --fotos Fotos + Handvergleich + Bauweise-Bilanz. Veraltete Messstufen werden NICHT nachgezogen, sondern als 'veraltet' gemeldet (die prueft der volle Lauf).
 (5) Pruefungen: Kette rc 0/4/6 ohne Absturz, keine Stufe im Kettenbericht abgestuerzt (07.12. KET107: rc 4 verdeckte rc-1-Bauabsturz; 'STUFE
 ABGESTUERZT <name>'), STL neuer als der Start UND als der Start der letzten Baustufe ('STL ALTSTAND'), Codestand am Ende unveraendert (05.12.: HEAD-Wechsel nur mit *.md/.claude//Doku/ =
@@ -21,6 +21,9 @@ braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blocki
                                    juengsten Vorfahren mit Ergebnis, wenn dazwischen nur Pfade ohne Kettenbezug liegen (05.12., Zeile nennt sie).
                                    Notausstieg RCPARK_KURZKETTE_NOTAUS=<Grund> -> rc 0, laute Zeile + <wurzel>/notaus.log
   kurzkette.py codestand <repo> -> HEAD und ob tools/ sauber ist
+  kurzkette.py ableiten [--stand DIR] [--repo R | --tools T] [--stufen m1,m2] -> Trockenlauf: abgeleitete Stufenliste ('KURZKETTE ERGAENZT: <stufe> (<grund>)')
+STUFENLISTE (07.12.2026 TOR124): lauf leitet sie SELBST ab (stufen_ableiten): Stufen mit geaendertem Werkzeug + --stufen (nur Zusatz) + transitiv alle
+  teilbaren Leser/Mitschreiber ihrer Ausgaben (Datei-Spur); jede Ergaenzung laut, nicht teilbare als 'NICHT GEPRUEFT'.
   kurzkette.py sammel --repo R --zweig a=2d6a91399 --zweig c=9a2e41820@tools/linien_bauteile.py ...  -> mehrere Zweige nacheinander, je Zone gepaart gegen
                                    den Basislauf (HEAD; ein gruenes Ergebnis zum HEAD mit gleichem Stand/Fotos wird wiederverwendet), Zweig mit Rueckschritt faellt raus
 rc lauf: 0 GRUEN, 5 ROT (Liste), 2 verweigert (Stand/Platz/Kette laeuft), 1 Absturz.
@@ -207,6 +210,43 @@ def _lade(p):
     except (OSError, ValueError): return None
 
 
+def stufen_ableiten(stand, tools, hand=()):
+    """STUFENLISTE SELBST ABLEITEN (07.12.2026, Befund TOR124: Kurzkette kurz_20261207_152114 auf int-integration-1207e GRUEN, obwohl bauplan_vordach_profil
+    nicht lief - bauplan_vorbauten schrieb vorbauten_auto.json neu (z_anschluss 20,25), vordach_profil.json blieb 17,03 aus dem Stand, STL-Vordach flach).
+    Klasse: nachgelagerte LESER einer neu gerechneten Stufe blieben still eingefroren; die Liste kam von Hand (Skill sammel-kurzkette).
+    (1) Stufen, deren DIREKTES Werkzeug der Code in 'tools' gegen den Stand aendert (code_stand_teile des Standes, Regel wie zweig_stufen: nur Kopf der Stufe),
+    (2) die Hand-Liste 'hand' (wird nur ERGAENZT), (3) transitiv jede spaetere teilbare Stufe, die eine Ausgabe einer laufenden Stufe LIEST oder mitschreibt
+    (Datei-Spur stufen_spur.jsonl: eingaben/ausgaben je Stufe; BS.planen(lesend=True) -> BS.folgestufen).
+    -> dict(kurz=[Muster fuer planen], laufen=[...], plan=P, ergaenzt={stufe: grund} (nicht in 'hand'), nicht_geprueft=[Text], unbekannt=[...], sekunden).
+    Nicht teilbare geaenderte/lesende Stufen (Gruppe fassaden) -> 'nicht_geprueft' (die Kurzkette kann sie NICHT pruefen, erst der volle Lauf)."""
+    t0 = time.time(); hand = [s for s in hand if s]
+    C = {}                                                                       # Code-Stand je Werkzeugsatz nur einmal (zwei planen-Aufrufe, Ziel < 10 s)
+    P0 = BS.planen(stand, "kurzkette", tools, kurz=list(hand), cache=C)
+    geaendert = {d.lstrip("+-") for dif in (P0.get("veraltet_teile") or {}).values() for d in dif}
+    ja, nein = zweig_stufen(stand, tools, tools, geaendert)
+    S = json.load(open(os.path.join(stand, "stand.json"))); karte = BS.stufen_karte(open(os.path.join(tools, "gesamtkette.py")).read())
+    werk = lambda n: [w for w in (BS.karte_eintrag(karte, n) or {}).get("werkzeuge") or (S["stufen"].get(n) or {}).get("werkzeuge") or [] if w in geaendert]
+    ergaenzt = {n: f"Werkzeug {', '.join(werk(n))} gegen den Stand geaendert" for n in ja if not BS.passt(n, hand)}
+    kurz = list(hand) + sorted(ergaenzt)
+    P = BS.planen(stand, "kurzkette", tools, kurz=kurz, lesend=True, cache=C)
+    for n, g in sorted((P.get("gelesen") or {}).items()):
+        if not BS.passt(n, hand): ergaenzt[n] = g
+    ng = [f"Stufe {n} (Gruppe {g}): Werkzeug {', '.join(werk(n))} geaendert - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in nein]
+    ng += [f"Stufe {n}: {g} - nicht teilbar, von der Kurzkette NICHT geprueft" for n, g in P.get("nicht_geprueft") or []]
+    return dict(kurz=kurz, laufen=P["laufen"], plan=P, ergaenzt=ergaenzt, nicht_geprueft=ng, unbekannt=P.get("folge_unbekannt") or [],
+                sekunden=round(time.time() - t0, 1))
+
+
+def ableitung_melden(A):
+    """Laute Zeilen der Ableitung (Log der Kurzkette, Trockenlauf)."""
+    for n, g in sorted(A["ergaenzt"].items()): print(f"KURZKETTE ERGAENZT: {n} ({g})", flush=True)
+    for n, g in sorted((A["plan"].get("mitgezogen") or {}).items()): print(f"KURZKETTE MITGEZOGEN (TOR103, gleiche Ausgabe): {n}: {g}", flush=True)
+    for x in A["nicht_geprueft"]: print(f"KURZKETTE NICHT GEPRUEFT: {x}", flush=True)
+    s = (A["plan"].get("dauer") or {}).get("stufen_s")
+    print(f"KURZKETTE ABLEITUNG: {len(A['laufen'])} Stufen ({len(A['ergaenzt'])} ergaenzt, Stufenzeit im vollen Lauf ~{round((s or 0) / 60, 1)} min), "
+          f"Ableitung {A['sekunden']} s", flush=True)
+
+
 def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_min=10.0, kette_cmd=None, getrennt=False):
     """getrennt=True (FLIESSBAND, Sammel-Kurzkette): die Kette baut OHNE Bestand-Tor und lauf() gibt den Kontext zurueck; auswerten(ctx) misst danach
     (bestand_tor auf dem fertigen STL) und prueft - so kann der naechste Zweig schon bauen, waehrend dieser misst."""
@@ -220,7 +260,8 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     SM = os.path.join(stand, "repo", "modelle", ziel)
     if not os.path.exists(os.path.join(SM, "referenz_hand.json")): rot.append(f"referenz_hand.json fehlt im Stand ({SM}) - Handvergleich liefe nicht (Fall 1122: 21 Laeufe still)")
     S = json.load(open(os.path.join(stand, "stand.json")))
-    P = BS.planen(stand, "kurzkette", os.path.join(repo, "tools"), kurz=list(stufen))
+    A = stufen_ableiten(stand, os.path.join(repo, "tools"), list(stufen)); P = A["plan"]        # 07.12.2026 TOR124: Liste selbst ableiten, Hand-Liste nur Zusatz
+    ableitung_melden(A)
     B_ = _lade(os.path.join(SM, "bestand", "bestand.json")) or {}; BT_stand = (_lade(os.path.join(SM, "audit", "bestand_tor.json")) or {}).get("rueckschritt") or []
     P["zonen"] = sorted((B_.get("zonen") or {}).keys()) or [""]
     aus = os.path.join(wurzel, ziel, f"kurz_{time.strftime('%Y%m%d_%H%M%S')}"); os.makedirs(os.path.dirname(aus), exist_ok=True)
@@ -232,11 +273,10 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     print(f"KURZKETTE BAUWEISE-BEZUG: Stand neu gezaehlt mit Zaehlregel {BZ0.get('regel') or 'r1'} ({os.path.join(T, 'bauweise_bilanz.py')}): {BZ0.get('x')}/{BZ0.get('N')}"
           + (f" (gespeichert im Stand {(_lade(os.path.join(SM, 'audit', 'bauweise_bilanz.json')) or {}).get('x')}/{(_lade(os.path.join(SM, 'audit', 'bauweise_bilanz.json')) or {}).get('N')})"), flush=True)
     t_kopie = time.time(); R = BS.ueberlagerung(stand, aus, ziel, S["repo"], os.path.join(repo, "tools")); t_kopie = round(time.time() - t_kopie)
-    P.update(repo=R, daten=os.path.join(aus, "daten"), aus=aus, bauteil="kurzkette"); pj = os.path.join(aus, "plan.json"); json.dump(P, open(pj, "w"), indent=1, ensure_ascii=False)
+    P.update(repo=R, daten=os.path.join(aus, "daten"), aus=aus, bauteil="kurzkette", ergaenzt=A["ergaenzt"], nicht_geprueft_text=A["nicht_geprueft"]); pj = os.path.join(aus, "plan.json"); json.dump(P, open(pj, "w"), indent=1, ensure_ascii=False)
     oj = json.load(open(os.path.join(R, "modelle", ziel, "objekt.json"))); stl = os.path.join(R, oj.get("stl") or f"modelle/stl/{ziel}_1-87.stl")
     print(f"KURZKETTE {ziel}: Commit {C0['head'][:12]}, Stand {stand}, Stufen {P['laufen'] or 'keine (nur Generator)'}, veraltet nicht nachgezogen {len(P['veraltet'])}, "
           f"{len(P['zonen'])} Zonen x {fotos} Fotos, Kopie {t_kopie} s -> {aus}", flush=True)
-    for n, g in sorted((P.get("mitgezogen") or {}).items()): print(f"KURZKETTE MITGEZOGEN (TOR103, gleiche Ausgabe): {n}: {g}", flush=True)
     if P.get("folge_unbekannt") or not os.path.exists(str(P.get("spur"))):
         print(f"KURZKETTE WARNUNG Folgestufen ohne Datei-Spur ({len(P.get('folge_unbekannt') or [])}: {', '.join((P.get('folge_unbekannt') or [])[:8])}) - "
               f"verlorene Anreicherung dort nicht ausschliessbar; Spur: {P.get('spur')}", flush=True)
@@ -357,7 +397,7 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None):
     warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else [])
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
-             veraltet_nicht_nachgezogen=sorted(P["veraltet"]), bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
+             veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), fotos_je_zone=fotos,
              rot_inventar=RI_ or dict(zeile=ri_fehler))
@@ -536,10 +576,11 @@ def sammel(ziel, zweige, stand=None, basis=ROOT, fotos=3, wurzel=WURZEL, ziel_mi
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "sperre", "codestand", "sammel"]); ap.add_argument("repo_pos", nargs="?")
+    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "sperre", "codestand", "sammel", "ableiten"]); ap.add_argument("repo_pos", nargs="?")
     ap.add_argument("--ziel", default="schwabentor-1122"); ap.add_argument("--stand"); ap.add_argument("--repo", default=ROOT)
     ap.add_argument("--fotos", type=int, default=3); ap.add_argument("--stufen", default=""); ap.add_argument("--wurzel", default=WURZEL)
     ap.add_argument("--ziel_min", type=float, default=10.0)
+    ap.add_argument("--tools", help="ableiten: Code-Ordner (Standard <repo>/tools)")
     ap.add_argument("--nacheinander", action="store_true", help="sammel: ohne Fliessband (Bau und Messung je Zweig nacheinander, Vergleichsmessung)")
     ap.add_argument("--basis_commit", help="sammel: Zweige auf diesen Commit legen; dessen Kurzketten-Ergebnis (gleicher Stand/Fotos) ist der Basislauf")
     ap.add_argument("--zweig", action="append", default=[], help="sammel: name=ref[+ref...], ref = Commit oder Commit@pfad|pfad")
@@ -547,6 +588,12 @@ def main(argv=None):
     if a.modus == "codestand": print(json.dumps(codestand(repo))); return 0
     if a.modus == "sperre":
         rc, t = sperre(repo, a.wurzel); print(t, flush=True); return rc
+    if a.modus == "ableiten":          # Trockenlauf: nur die Stufenliste (kein Lauf, keine GPU)
+        try:
+            A = stufen_ableiten(os.path.abspath(a.stand or BS.neuester_stand(a.ziel, BS.WURZEL)), os.path.abspath(a.tools or os.path.join(repo, "tools")),
+                                [s for s in a.stufen.split(",") if s])
+        except BS.Verweigert as e: print(f"KURZKETTE VERWEIGERT: {e}", flush=True); return RC_VERWEIGERT
+        ableitung_melden(A); print("KURZKETTE STUFEN: " + ",".join(A["laufen"]), flush=True); return 0
     if a.modus == "sammel":
         zw = [(z.split("=", 1)[0], z.split("=", 1)[1].split("+")) for z in a.zweig if "=" in z]
         if not zw: print("sammel braucht --zweig name=ref[+ref]"); return 2
