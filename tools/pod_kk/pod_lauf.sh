@@ -31,6 +31,15 @@ KW=/media/oem/rcdaten/rc-park_kurzkette; mkdir -p /root/kk_wurzel "$(dirname $KW
 if [ ! -L $KW ]; then [ -e $KW ] && mv $KW $KW.alt_$(date +%s); ln -s /root/kk_wurzel $KW; fi
 cd "$REPO" || ende 42
 git -C "$REPO" rev-parse HEAD || { echo "FEHLER: git im Repo nicht lesbar"; ende 43; }
+if [ "${KK_PROBE:-0}" = 1 ]; then   # Probe (CPU-Pod, Dummy vor dem teuren Lauf): Importe, git, Huelle des Standes auf dem Pod
+  /media/oem/scan/venv-seg/bin/python -I -c "import numpy, scipy, cv2, torch, trimesh; print('venv-seg ok', numpy.__version__, cv2.__version__, torch.__version__)" || ende 44
+  /home/oem/.venvs/rcpark/bin/python -I -c "import numpy, trimesh; print('rcpark ok', numpy.__version__, trimesh.__version__)" || ende 44
+  git -C "$REPO" status --porcelain -- tools | head -5; echo "git status rc ${PIPESTATUS[0]}"
+  /media/oem/scan/venv-seg/bin/python -I -c "
+import sys; sys.path.insert(0, 'tools'); import bauteil_schleife as BS
+ok, z = BS.huelle_pruefen('$STAND'); print('HUELLE', 'geschlossen' if ok else 'OFFEN'); print('\n'.join(z[:12]))
+sys.exit(0 if ok else 45)"; ende $?
+fi
 t=$(date +%s)
 strace -f --seccomp-bpf -y -e trace=open,openat,creat,execve -o $K/spur.txt \
   /media/oem/scan/venv-seg/bin/python -u -I "$REPO/tools/kurzkette.py" lauf --ziel "$ZIEL" --stand "$STAND" --repo "$REPO" --fotos "$FOTOS" "$@" > $K/kurzkette.out 2>&1
