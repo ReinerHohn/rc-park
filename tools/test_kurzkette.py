@@ -15,6 +15,7 @@ T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 from pfade import temp_ordner
 
 F = 0
+OHNE_BL = lambda c: ([], {})     # Bestenliste-Tor (rendert alle Kameras) hier gespielt; eigener Test tools/test_bestenliste_tor.py
 
 
 def pruef(ok, t):
@@ -187,7 +188,7 @@ def main():
     erg_h = {}
     for nm_, fn_ in (("geerbt", lambda c, z: ({"fenster_tuer_f04": 0.6076}, None)), ("neu", lambda c, z: ({"fenster_tuer_f04": 0.70}, None)),
                      ("kaputt", lambda c, z: ({}, "Stand-Gegenmessung rc 1 ohne Bericht"))):
-        try: erg_h[nm_] = KK.auswerten(ctx_h("h_" + nm_), stand_fn=fn_)
+        try: erg_h[nm_] = KK.auswerten(ctx_h("h_" + nm_), stand_fn=fn_, besten_fn=OHNE_BL)
         except TypeError as ex: erg_h[nm_] = dict(gruen=None, rot=[f"TypeError {ex}"], warnung=[])
     g_, n_h, k_ = erg_h["geerbt"], erg_h["neu"], erg_h["kaputt"]
     pruef(g_["gruen"] is True and any(w.startswith("GEERBT") and "0.608" in w for w in g_["warnung"]),
@@ -215,7 +216,7 @@ def main():
                                                          "ERGEBNIS DES TEILBAUS: 3 NICHT in Ordnung: bauen_mit_wolkenkoerpern, bauen_mit_hoehen\n")
         json.dump(dict(schritte=S), open(os.path.join(c["P"]["daten"], "gesamtkette_bericht.json"), "w"))
         return c
-    try: e_a = KK.auswerten(ctx_i("i_absturz", True)); e_g = KK.auswerten(ctx_i("i_gut", False))
+    try: e_a = KK.auswerten(ctx_i("i_absturz", True), besten_fn=OHNE_BL); e_g = KK.auswerten(ctx_i("i_gut", False), besten_fn=OHNE_BL)
     except Exception as ex: e_a = e_g = dict(gruen=None, rot=[f"{type(ex).__name__} {ex}"], warnung=[])
     ra = " | ".join(e_a["rot"])
     pruef(e_a["gruen"] is False and "bauen_mit_wolkenkoerpern" in ra and "bauen_mit_hoehen" in ra and "STUFE ABGESTUERZT" in ra,

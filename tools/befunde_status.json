@@ -1591,7 +1591,11 @@
    "erstellt": "2026-12-07T19:40+01:00",
    "status": "offen",
    "beleg": "/media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c_v3/bilder/r04.jpg",
-   "verlauf": []
+   "verlauf": [],
+   "kennungen": [
+    "bestenliste@x3.5y19.5z18.4",
+    "bestenliste@x3.5y19.2z18.2"
+   ]
   },
   {
    "id": "TOR126",
@@ -1599,9 +1603,18 @@
    "objekt": "schwabentor-1122",
    "text": "RUECKSCHRITT Nord-Vorbau Phantom-Balken links auf Hoehe Galerieboden (aenderung_foto_tor 1206d->1207c Region r06: SCHLECHTER z 11,5 m, 33 Fotos schlechter / 12 besser, Kasten x 3,2..4,8 y 8,8..12,0 z 10,4..12,8; auch in kurz1207e)",
    "erstellt": "2026-12-07T19:40+01:00",
-   "status": "offen",
+   "status": "in_arbeit",
    "beleg": "/media/oem/rcdaten/tmp/aenderung_tor/1206d_1207c_v3/bilder/r06.jpg",
-   "verlauf": []
+   "verlauf": [
+    {
+     "zeit": "2026-12-07T18:35+01:00",
+     "status": "in_arbeit",
+     "notiz": "Ursache = Schlagschatten-Kante als Band (linien_bauteile), Klassenfix TOR127 im Agenten"
+    }
+   ],
+   "kennungen": [
+    "bestenliste@x3.8y10.6z11.5"
+   ]
   },
   {
    "id": "TOR127",
@@ -1609,9 +1622,15 @@
    "objekt": "schwabentor-1122",
    "text": "KLASSE Sweep-Median baut Ausladung gegen sichere Parallaxe derselben Kante (linien_auto.json Stand stand_20261207_103053): f00 z 11,838 u -6,02..-3,77 Band Sweep 0,465 (q25 0,135) vs kappa 0,074 +- 0,007 (28 Fotos) = Phantom-Balken TOR126 (Kante = Schlagschatten der Galerie, Bild audit/neben_detail_linien_band_f00_2.jpg); f00 z 27,47 Gesims Sweep 0,399 vs kappa 0,062 +- 0,020 (17 Fotos), Foto zeigt duennes Band (neben_detail_linien_gesims_f00.jpg); ausladung_entscheiden prueft nur kappa > Sweep (KAPPA_GEGEN_SWEEP), nicht Sweep > kappa",
    "erstellt": "2026-12-07T18:20+01:00",
-   "status": "offen",
+   "status": "in_arbeit",
    "beleg": "/media/oem/rcdaten/rc-park_teilbau/schwabentor-1122/stand_20261207_103053/repo/modelle/schwabentor-1122/audit/linien_auto.json",
-   "verlauf": []
+   "verlauf": [
+    {
+     "zeit": "2026-12-07T18:35+01:00",
+     "status": "in_arbeit",
+     "notiz": "Agent Sweep gegen Parallaxe + Schattenkarte"
+    }
+   ]
   }
  ]
 }
