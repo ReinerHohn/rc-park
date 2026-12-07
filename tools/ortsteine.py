@@ -37,7 +37,8 @@ Rueckgabe main: 0 = Kanten erkannt und alle durch das Tor, 2 = mindestens eine K
 import os, sys, json, glob, argparse
 import numpy as np
 
-HIER = os.path.dirname(os.path.abspath(__file__))
+HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
+import wandbild_daten as WD
 SCALE = float(os.environ.get("SCALE", "87")); MINMM = float(os.environ.get("MINMM", "0.8"))
 FAMILIE_MIN = 3   # ungemessene Kante erbt den Median-Vorsprung, wenn >= 3 Kanten desselben Baus gemessen sind (Formfamilie aus >= 3, 30.11.2026 Befund 5)
 
@@ -201,8 +202,7 @@ def einzeln_laden(dateien, form, stufe=2):
     for f in dateien:
         try: im = Image.open(f).convert("RGB")
         except Exception: continue
-        if stufe > 1: im = im.reduce(stufe)
-        a = np.asarray(im)
+        a = WD.verkleinern(np.asarray(im), stufe)                     # 06.12.2026 TOR104: Blockmittel nur ueber Daten (PIL reduce mischte Schwarz in den Rand)
         if a.shape[:2] != tuple(form): continue
         out.append(dict(datei=f, rgb=a, kl=klassen(a)))
     return out
@@ -518,6 +518,13 @@ def vorsprung_messen(T, F, kl, c_kl, R, zeilen_stein, vmin=0.01, vmax=0.30):
     return round(d, 3), f"Ebenen-Sweep: Median Stein {int((st & gut).sum())} gegen Putz {int((pu & gut).sum())} Zellen"
 
 
+def parallaxe_versuchen(kanten):
+    """Zweiter Versuch eines Wandendes mit Parallaxe-Maske (parallaxe_hintergrund): wenn eine Kante am Tor scheitert ODER (07.12.2026, Kurzkette af-west Ost f02
+    'ende' z 27,6-36,5: nach dem Mischrand-Fix des Wandbilds lag die Ortsteinzeile unter min_hoehe -> 0 Kanten, kein Tor gescheitert, kein zweiter Versuch,
+    16 Lagen weg) wenn GAR KEINE Kante kam. Bestandene Enden bleiben bitgleich. Test tools/test_ortsteine_parallaxe.py (f)."""
+    return (not kanten) or any(not K["tor"]["bestanden"] for K in kanten)
+
+
 def mosaik_karte(fein, fid, stufe=2):
     """Klassenbild aus dem feinen Wandbild (Mosaik ortho_<fid>_fein.png: Bezugsfoto + per Homographie ausgerichtete Fotos, fein.json) -> (kl, hell, rgb, daten, n_ausgerichtet).
     Die Einzelbilder ortho_<fid>_einzeln sind NICHT gegeneinander ausgerichtet (Schwabentor f00: Vordach je Foto bis 5 m versetzt) - sie werden erst per ausrichten()
@@ -525,7 +532,7 @@ def mosaik_karte(fein, fid, stufe=2):
     from PIL import Image
     p = os.path.join(fein, f"ortho_{fid}_fein.png")
     if not os.path.exists(p): return None, None, None, None, 0
-    im = Image.open(p).convert("RGB"); im = im.reduce(stufe) if stufe > 1 else im; a = np.asarray(im)
+    a = WD.verkleinern(np.asarray(Image.open(p).convert("RGB")), stufe)   # 06.12.2026 TOR104: Blockmittel nur ueber Daten (PIL reduce: Randlinie L/2 quer ueber die Wand)
     try: n_a = sum(1 for x in json.load(open(os.path.join(fein, "fein.json")))[fid]["fotos"] if x.get("rolle") in ("bezug", "ausgerichtet"))
     except Exception: n_a = 0
     return klassen(a), a.astype(np.float32).mean(2), a.copy(), a.astype(np.int32).sum(2) > 30, n_a
@@ -650,7 +657,7 @@ def fassade_ortsteine(F, fein, tiefe_dir, stufe=2, min_fotos=3, min_einig_ausr=0
     fein_gut = [e for e in gut if e.get("grob_anteil") != 1.0]; zeilen_je_ende = {}
     for ende, u_k, r_ in ENDEN:
         kanten, verw, zm = ende_rechnen(kl, ende, u_k, r_)
-        if any(not K["tor"]["bestanden"] for K in kanten):
+        if parallaxe_versuchen(kanten):
             klp, pi_ = parallaxe_hintergrund(kl, hell, daten, fein_gut, c, jl_(u_k, r_), r_)
             if pi_:
                 k2, v2, z2 = ende_rechnen(klp, ende, u_k, r_); genutzt = tor_laenge(k2) > tor_laenge(kanten)

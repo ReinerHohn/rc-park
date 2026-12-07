@@ -83,6 +83,13 @@ def main():
     k0, i0_ = OT.parallaxe_hintergrund(kl, hell, daten, einz, C, 0, 1, toleranz=0.0)
     k2, info = OT.parallaxe_hintergrund(kl, hell, daten, einz, C, 0, 1)
     pruef((k2 == kl).all(), f"(e) Ausrichtungsfehler +-4 cm an Stein/Putz-Kontrast sind keine Parallaxe ({int((k2 != kl).sum())} Zellen; ohne Toleranz {int((k0 != kl).sum())})")
+    # (f) 07.12.2026 (Kurzkette af-west, Ost f02 'ende'): zweiter Versuch auch, wenn der erste GAR KEINE Kante liefert (Hintergrund ohne Luecke kann die Zone
+    # unter min_hoehe druecken - dann scheitert kein Tor, aber das Wandende ist ebenso gescheitert); bestandene Enden bleiben unberuehrt
+    if not hasattr(OT, "parallaxe_versuchen"): pruef(False, "ROT (f) ortsteine.parallaxe_versuchen fehlt (Wandende ohne Kante bekommt keinen zweiten Versuch)")
+    else:
+        pruef(OT.parallaxe_versuchen([]), "(f) Wandende ohne Kante -> zweiter Versuch mit Parallaxe")
+        pruef(OT.parallaxe_versuchen([dict(tor=dict(bestanden=False))]), "(f) Kante am Tor gescheitert -> zweiter Versuch")
+        pruef(not OT.parallaxe_versuchen([dict(tor=dict(bestanden=True))]), "(f) bestandene Kante -> kein zweiter Versuch (bitgleich)")
     print(f"test_ortsteine_parallaxe: {F} Fehler"); return 1 if F else 0
 
 
