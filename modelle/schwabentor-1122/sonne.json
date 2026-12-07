@@ -1,0 +1,7047 @@
+{
+ "quelle": "EXIF + NOAA-Sonnenstand + DWD Stundenwerte Sonnenschein (CC BY 4.0, Deutscher Wetterdienst)",
+ "fotos": {
+  "commons_orig2__007": {
+   "exif": "1989:06:24 04:00:32",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "1989-06-24T02:00:32",
+   "azimut": 34.7,
+   "hoehe": -11.0,
+   "sonne_modell": [
+    0.6363,
+    -0.7473,
+    -0.1913
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "Nacht"
+  },
+  "commons_orig2__008": {
+   "exif": "1989:06:24 04:00:32",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "1989-06-24T02:00:32",
+   "azimut": 34.7,
+   "hoehe": -11.0,
+   "sonne_modell": [
+    0.6363,
+    -0.7473,
+    -0.1913
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "Nacht"
+  },
+  "commons_orig2__009": {
+   "exif": "2011:07:28 17:10:22",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2011-07-28T15:10:22",
+   "azimut": 255.6,
+   "hoehe": 38.1,
+   "sonne_modell": [
+    0.0074,
+    0.7868,
+    0.6171
+   ],
+   "dwd_sonne_min": 10.0,
+   "urteil": "unklar"
+  },
+  "commons_orig2__012": {
+   "exif": "2011:07:28 16:55:09",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2011-07-28T14:55:09",
+   "azimut": 252.2,
+   "hoehe": 40.6,
+   "sonne_modell": [
+    -0.038,
+    0.7588,
+    0.6501
+   ],
+   "dwd_sonne_min": 27.0,
+   "urteil": "unklar"
+  },
+  "commons_orig2__013": {
+   "exif": "2010:07:30 11:35:18",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2010-07-30T09:35:18",
+   "azimut": 129.8,
+   "hoehe": 52.0,
+   "sonne_modell": [
+    -0.503,
+    -0.3556,
+    0.7877
+   ],
+   "dwd_sonne_min": 5.0,
+   "urteil": "bedeckt"
+  },
+  "dl_commons__005_Freiburg_Schwabentor_1998_4": {
+   "exif": "2023:01:13 23:49:54",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-01-13T22:49:54",
+   "azimut": 336.4,
+   "hoehe": -61.9,
+   "sonne_modell": [
+    0.4651,
+    0.0713,
+    -0.8824
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "Nacht"
+  },
+  "dl_commons__006_Freiburg_Schwabentor_Muenster_155_PICT0084_19939415_1022": {
+   "exif": "2023:09:26 20:44:13",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-09-26T18:44:13",
+   "azimut": 285.3,
+   "hoehe": -14.7,
+   "sonne_modell": [
+    0.4867,
+    0.8356,
+    -0.2544
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "Nacht"
+  },
+  "dl_commons__017_Freiburg_im_Breisgau_Schwabentor_7": {
+   "exif": "2007:11:01 21:12:27",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-11-01T20:12:27",
+   "azimut": 296.7,
+   "hoehe": -40.0,
+   "sonne_modell": [
+    0.5087,
+    0.5729,
+    -0.6426
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "Nacht"
+  },
+  "dl_commons__018_Freiburg_im_Breisgau_Schwabentor_8": {
+   "exif": "2007:11:01 21:12:34",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-11-01T20:12:34",
+   "azimut": 296.7,
+   "hoehe": -40.0,
+   "sonne_modell": [
+    0.5089,
+    0.5725,
+    -0.6428
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "Nacht"
+  },
+  "dl_commons__025_Schwabentor_Freiburg_im_Breisgau_jm04051": {
+   "exif": "2016:07:03 16:00:55",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2016-07-03T14:00:55",
+   "azimut": 242.8,
+   "hoehe": 51.4,
+   "sonne_modell": [
+    -0.1328,
+    0.6096,
+    0.7815
+   ],
+   "dwd_sonne_min": 23.0,
+   "urteil": "unklar"
+  },
+  "dl_commons__050_Freiburg-Schwabentor-08-2007-gje": {
+   "exif": "2007:10:06 15:13:45",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-10-06T13:13:45",
+   "azimut": 214.8,
+   "hoehe": 31.3,
+   "sonne_modell": [
+    -0.5529,
+    0.6518,
+    0.519
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "dl_commons__051_Freiburg-Schwabentor-10-2007-gje": {
+   "exif": "2007:10:06 15:13:30",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-10-06T13:13:30",
+   "azimut": 214.7,
+   "hoehe": 31.3,
+   "sonne_modell": [
+    -0.5536,
+    0.651,
+    0.5194
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "dl_commons__057_Schwabentor-Freiburg": {
+   "exif": "2016:10:05 11:40:33",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2016-10-05T09:40:33",
+   "azimut": 151.0,
+   "hoehe": 33.2,
+   "sonne_modell": [
+    -0.8116,
+    -0.2036,
+    0.5475
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "dl_openverse__ov_0029": {
+   "exif": "2008:11:15 13:18:30\u0000",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2008-11-15T12:18:30",
+   "azimut": 196.6,
+   "hoehe": 21.9,
+   "sonne_modell": [
+    -0.7915,
+    0.4844,
+    0.3726
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "dl_openverse__ov_0034": {
+   "exif": "2010:12:26 21:32:25",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2010-12-26T20:32:25",
+   "azimut": 289.3,
+   "hoehe": -47.4,
+   "sonne_modell": [
+    0.381,
+    0.56,
+    -0.7357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "Nacht"
+  },
+  "dl_openverse__ov_0035": {
+   "exif": "2017:09:16 12:27:47",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2017-09-16T10:27:47",
+   "azimut": 160.6,
+   "hoehe": 43.4,
+   "sonne_modell": [
+    -0.7242,
+    -0.0565,
+    0.6873
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "dl_openverse__ov_0036": {
+   "exif": "2023:08:12 15:06:20",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-12T13:06:20",
+   "azimut": 218.0,
+   "hoehe": 52.1,
+   "sonne_modell": [
+    -0.3707,
+    0.4902,
+    0.7889
+   ],
+   "dwd_sonne_min": 27.0,
+   "urteil": "unklar"
+  },
+  "dl_openverse__ov_0037": {
+   "exif": "2023:08:12 15:13:25",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-12T13:13:25",
+   "azimut": 220.5,
+   "hoehe": 51.3,
+   "sonne_modell": [
+    -0.355,
+    0.5142,
+    0.7807
+   ],
+   "dwd_sonne_min": 27.0,
+   "urteil": "unklar"
+  },
+  "dl_openverse__ov_0038": {
+   "exif": "2023:08:20 14:52:19",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-20T12:52:19",
+   "azimut": 212.0,
+   "hoehe": 51.0,
+   "sonne_modell": [
+    -0.4305,
+    0.4595,
+    0.7769
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "dl_openverse__ov_0039": {
+   "exif": "2023:08:12 15:06:43",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-12T13:06:43",
+   "azimut": 218.1,
+   "hoehe": 52.0,
+   "sonne_modell": [
+    -0.3698,
+    0.4915,
+    0.7884
+   ],
+   "dwd_sonne_min": 27.0,
+   "urteil": "unklar"
+  },
+  "dl_openverse__ov_0040": {
+   "exif": "2023:08:12 15:07:08",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-12T13:07:08",
+   "azimut": 218.3,
+   "hoehe": 52.0,
+   "sonne_modell": [
+    -0.3689,
+    0.4929,
+    0.788
+   ],
+   "dwd_sonne_min": 27.0,
+   "urteil": "unklar"
+  },
+  "dl_openverse__ov_0041": {
+   "exif": "2023:08:20 14:27:35",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-20T12:27:35",
+   "azimut": 202.7,
+   "hoehe": 52.9,
+   "sonne_modell": [
+    -0.4783,
+    0.368,
+    0.7974
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "dl_openverse__ov_0042": {
+   "exif": "2023:08:12 15:06:34",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-12T13:06:34",
+   "azimut": 218.1,
+   "hoehe": 52.1,
+   "sonne_modell": [
+    -0.3701,
+    0.491,
+    0.7886
+   ],
+   "dwd_sonne_min": 27.0,
+   "urteil": "unklar"
+  },
+  "dl_openverse__ov_0043": {
+   "exif": "2023:08:12 15:05:26",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-12T13:05:26",
+   "azimut": 217.7,
+   "hoehe": 52.2,
+   "sonne_modell": [
+    -0.3726,
+    0.4871,
+    0.7899
+   ],
+   "dwd_sonne_min": 27.0,
+   "urteil": "unklar"
+  },
+  "dl_openverse__ov_0044": {
+   "exif": "2023:08:20 14:51:05",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-08-20T12:51:05",
+   "azimut": 211.5,
+   "hoehe": 51.1,
+   "sonne_modell": [
+    -0.4331,
+    0.455,
+    0.7781
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "eigen__IMG_20261106_110741": {
+   "exif": "2026:11:06 11:07:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:07:41",
+   "azimut": 162.9,
+   "hoehe": 24.7,
+   "sonne_modell": [
+    -0.9081,
+    -0.0358,
+    0.4171
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_110743": {
+   "exif": "2026:11:06 11:07:44",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:07:44",
+   "azimut": 162.9,
+   "hoehe": 24.7,
+   "sonne_modell": [
+    -0.9081,
+    -0.0355,
+    0.4172
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_110749": {
+   "exif": "2026:11:06 11:07:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:07:50",
+   "azimut": 162.9,
+   "hoehe": 24.7,
+   "sonne_modell": [
+    -0.9081,
+    -0.0351,
+    0.4173
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_110754": {
+   "exif": "2026:11:06 11:07:54",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:07:54",
+   "azimut": 162.9,
+   "hoehe": 24.7,
+   "sonne_modell": [
+    -0.9081,
+    -0.0349,
+    0.4173
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_110756": {
+   "exif": "2026:11:06 11:07:56",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:07:56",
+   "azimut": 162.9,
+   "hoehe": 24.7,
+   "sonne_modell": [
+    -0.9081,
+    -0.0347,
+    0.4173
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_110801": {
+   "exif": "2026:11:06 11:08:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:08:01",
+   "azimut": 162.9,
+   "hoehe": 24.7,
+   "sonne_modell": [
+    -0.9081,
+    -0.0344,
+    0.4174
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_110802": {
+   "exif": "2026:11:06 11:08:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:08:02",
+   "azimut": 162.9,
+   "hoehe": 24.7,
+   "sonne_modell": [
+    -0.908,
+    -0.0343,
+    0.4174
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_111235": {
+   "exif": "2026:11:06 11:12:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:12:35",
+   "azimut": 164.1,
+   "hoehe": 24.9,
+   "sonne_modell": [
+    -0.907,
+    -0.0155,
+    0.4208
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_111235_2": {
+   "exif": "2026:11:06 11:12:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:12:35",
+   "azimut": 164.1,
+   "hoehe": 24.9,
+   "sonne_modell": [
+    -0.907,
+    -0.0155,
+    0.4208
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_111237": {
+   "exif": "2026:11:06 11:12:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:12:37",
+   "azimut": 164.1,
+   "hoehe": 24.9,
+   "sonne_modell": [
+    -0.907,
+    -0.0154,
+    0.4208
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113015": {
+   "exif": "2026:11:06 11:30:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:15",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9002,
+    0.0575,
+    0.4317
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113017": {
+   "exif": "2026:11:06 11:30:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:17",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9001,
+    0.0577,
+    0.4317
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113018": {
+   "exif": "2026:11:06 11:30:18",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:18",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9001,
+    0.0577,
+    0.4317
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113019": {
+   "exif": "2026:11:06 11:30:19",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:19",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9001,
+    0.0578,
+    0.4317
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113025": {
+   "exif": "2026:11:06 11:30:25",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:25",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9001,
+    0.0582,
+    0.4318
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113029": {
+   "exif": "2026:11:06 11:30:29",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:29",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9,
+    0.0585,
+    0.4318
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113031": {
+   "exif": "2026:11:06 11:30:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:31",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9,
+    0.0586,
+    0.4318
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113033": {
+   "exif": "2026:11:06 11:30:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:33",
+   "azimut": 168.8,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.9,
+    0.0588,
+    0.4318
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113056": {
+   "exif": "2026:11:06 11:30:56",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:56",
+   "azimut": 168.9,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8998,
+    0.0603,
+    0.432
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113058": {
+   "exif": "2026:11:06 11:30:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:30:58",
+   "azimut": 169.0,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8998,
+    0.0605,
+    0.4321
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113102": {
+   "exif": "2026:11:06 11:31:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:02",
+   "azimut": 169.0,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8998,
+    0.0608,
+    0.4321
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113106": {
+   "exif": "2026:11:06 11:31:06",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:06",
+   "azimut": 169.0,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8997,
+    0.061,
+    0.4321
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113128": {
+   "exif": "2026:11:06 11:31:28",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:28",
+   "azimut": 169.1,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8995,
+    0.0625,
+    0.4323
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113130": {
+   "exif": "2026:11:06 11:31:30",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:30",
+   "azimut": 169.1,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8995,
+    0.0627,
+    0.4323
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113141": {
+   "exif": "2026:11:06 11:31:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:41",
+   "azimut": 169.1,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8994,
+    0.0634,
+    0.4324
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113142": {
+   "exif": "2026:11:06 11:31:42",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:42",
+   "azimut": 169.1,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8994,
+    0.0635,
+    0.4324
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113144": {
+   "exif": "2026:11:06 11:31:44",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:44",
+   "azimut": 169.2,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8994,
+    0.0637,
+    0.4324
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113145": {
+   "exif": "2026:11:06 11:31:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:45",
+   "azimut": 169.2,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8994,
+    0.0637,
+    0.4324
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113148": {
+   "exif": "2026:11:06 11:31:48",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:48",
+   "azimut": 169.2,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8994,
+    0.0639,
+    0.4325
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113149": {
+   "exif": "2026:11:06 11:31:49",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:31:49",
+   "azimut": 169.2,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8993,
+    0.064,
+    0.4325
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113201": {
+   "exif": "2026:11:06 11:32:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:01",
+   "azimut": 169.2,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8992,
+    0.0648,
+    0.4326
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113205": {
+   "exif": "2026:11:06 11:32:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:05",
+   "azimut": 169.2,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8992,
+    0.0651,
+    0.4326
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113206": {
+   "exif": "2026:11:06 11:32:07",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:07",
+   "azimut": 169.3,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8992,
+    0.0652,
+    0.4326
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113208": {
+   "exif": "2026:11:06 11:32:08",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:08",
+   "azimut": 169.3,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8992,
+    0.0653,
+    0.4326
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113210": {
+   "exif": "2026:11:06 11:32:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:10",
+   "azimut": 169.3,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8992,
+    0.0654,
+    0.4326
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113212": {
+   "exif": "2026:11:06 11:32:12",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:12",
+   "azimut": 169.3,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.8991,
+    0.0656,
+    0.4327
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113231": {
+   "exif": "2026:11:06 11:32:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:31",
+   "azimut": 169.4,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.899,
+    0.0669,
+    0.4328
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113233": {
+   "exif": "2026:11:06 11:32:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:33",
+   "azimut": 169.4,
+   "hoehe": 25.6,
+   "sonne_modell": [
+    -0.899,
+    0.067,
+    0.4328
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113250": {
+   "exif": "2026:11:06 11:32:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:50",
+   "azimut": 169.4,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8988,
+    0.0682,
+    0.433
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113255": {
+   "exif": "2026:11:06 11:32:55",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:55",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8988,
+    0.0685,
+    0.433
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113256": {
+   "exif": "2026:11:06 11:32:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:57",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8987,
+    0.0687,
+    0.433
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113257_1": {
+   "exif": "2026:11:06 11:32:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:58",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8987,
+    0.0688,
+    0.433
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113259": {
+   "exif": "2026:11:06 11:32:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:32:59",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8987,
+    0.0688,
+    0.433
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113300": {
+   "exif": "2026:11:06 11:33:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:00",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8987,
+    0.0689,
+    0.433
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113308": {
+   "exif": "2026:11:06 11:33:08",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:08",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8986,
+    0.0694,
+    0.4331
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113310": {
+   "exif": "2026:11:06 11:33:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:10",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8986,
+    0.0696,
+    0.4331
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113312": {
+   "exif": "2026:11:06 11:33:12",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:12",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8986,
+    0.0697,
+    0.4331
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113313": {
+   "exif": "2026:11:06 11:33:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:13",
+   "azimut": 169.5,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8986,
+    0.0698,
+    0.4332
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113314": {
+   "exif": "2026:11:06 11:33:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:15",
+   "azimut": 169.6,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8986,
+    0.0699,
+    0.4332
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113318": {
+   "exif": "2026:11:06 11:33:18",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:18",
+   "azimut": 169.6,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8985,
+    0.0701,
+    0.4332
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113319": {
+   "exif": "2026:11:06 11:33:19",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:19",
+   "azimut": 169.6,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8985,
+    0.0702,
+    0.4332
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113320": {
+   "exif": "2026:11:06 11:33:21",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:21",
+   "azimut": 169.6,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8985,
+    0.0703,
+    0.4332
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113322": {
+   "exif": "2026:11:06 11:33:22",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:22",
+   "azimut": 169.6,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8985,
+    0.0704,
+    0.4332
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113323": {
+   "exif": "2026:11:06 11:33:24",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:24",
+   "azimut": 169.6,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8985,
+    0.0705,
+    0.4332
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113336": {
+   "exif": "2026:11:06 11:33:36",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:36",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8984,
+    0.0714,
+    0.4333
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113337": {
+   "exif": "2026:11:06 11:33:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:38",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8984,
+    0.0715,
+    0.4333
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113338_1": {
+   "exif": "2026:11:06 11:33:39",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:39",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8984,
+    0.0716,
+    0.4334
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113340": {
+   "exif": "2026:11:06 11:33:40",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:40",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8983,
+    0.0716,
+    0.4334
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113341": {
+   "exif": "2026:11:06 11:33:42",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:42",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8983,
+    0.0718,
+    0.4334
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113347": {
+   "exif": "2026:11:06 11:33:48",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:48",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8983,
+    0.0722,
+    0.4334
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113349": {
+   "exif": "2026:11:06 11:33:49",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:49",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8983,
+    0.0723,
+    0.4334
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113350": {
+   "exif": "2026:11:06 11:33:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:33:50",
+   "azimut": 169.7,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8983,
+    0.0723,
+    0.4334
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113404": {
+   "exif": "2026:11:06 11:34:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:04",
+   "azimut": 169.8,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8981,
+    0.0733,
+    0.4336
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113409": {
+   "exif": "2026:11:06 11:34:09",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:09",
+   "azimut": 169.8,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8981,
+    0.0736,
+    0.4336
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113410": {
+   "exif": "2026:11:06 11:34:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:11",
+   "azimut": 169.8,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8981,
+    0.0738,
+    0.4336
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113413": {
+   "exif": "2026:11:06 11:34:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:13",
+   "azimut": 169.8,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.898,
+    0.0739,
+    0.4336
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113416": {
+   "exif": "2026:11:06 11:34:16",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:16",
+   "azimut": 169.8,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.898,
+    0.0741,
+    0.4336
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113418": {
+   "exif": "2026:11:06 11:34:18",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:18",
+   "azimut": 169.8,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.898,
+    0.0743,
+    0.4337
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113426": {
+   "exif": "2026:11:06 11:34:26",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:26",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8979,
+    0.0748,
+    0.4337
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113428": {
+   "exif": "2026:11:06 11:34:28",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:28",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8979,
+    0.075,
+    0.4337
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113429": {
+   "exif": "2026:11:06 11:34:29",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:29",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8979,
+    0.075,
+    0.4337
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113431": {
+   "exif": "2026:11:06 11:34:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:31",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8979,
+    0.0752,
+    0.4338
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113432": {
+   "exif": "2026:11:06 11:34:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:32",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8979,
+    0.0752,
+    0.4338
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113435": {
+   "exif": "2026:11:06 11:34:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:35",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8978,
+    0.0754,
+    0.4338
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113437": {
+   "exif": "2026:11:06 11:34:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:37",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8978,
+    0.0756,
+    0.4338
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113438": {
+   "exif": "2026:11:06 11:34:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:38",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8978,
+    0.0756,
+    0.4338
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113440": {
+   "exif": "2026:11:06 11:34:40",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:40",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8978,
+    0.0758,
+    0.4338
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113441": {
+   "exif": "2026:11:06 11:34:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:41",
+   "azimut": 169.9,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8978,
+    0.0759,
+    0.4338
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113446": {
+   "exif": "2026:11:06 11:34:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:47",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8977,
+    0.0763,
+    0.4339
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113447_1": {
+   "exif": "2026:11:06 11:34:48",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:48",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8977,
+    0.0763,
+    0.4339
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113448_1": {
+   "exif": "2026:11:06 11:34:49",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:49",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8977,
+    0.0764,
+    0.4339
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113450": {
+   "exif": "2026:11:06 11:34:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:50",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8977,
+    0.0765,
+    0.4339
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113451": {
+   "exif": "2026:11:06 11:34:51",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:51",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8977,
+    0.0765,
+    0.4339
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113452": {
+   "exif": "2026:11:06 11:34:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:52",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8977,
+    0.0766,
+    0.4339
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113456": {
+   "exif": "2026:11:06 11:34:56",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:56",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8976,
+    0.0769,
+    0.4339
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113457": {
+   "exif": "2026:11:06 11:34:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:57",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8976,
+    0.077,
+    0.434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113459": {
+   "exif": "2026:11:06 11:34:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:59",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8976,
+    0.0771,
+    0.434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113459_2": {
+   "exif": "2026:11:06 11:34:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:34:59",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8976,
+    0.0771,
+    0.434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113501": {
+   "exif": "2026:11:06 11:35:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:01",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8976,
+    0.0772,
+    0.434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113503": {
+   "exif": "2026:11:06 11:35:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:03",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8976,
+    0.0774,
+    0.434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113504": {
+   "exif": "2026:11:06 11:35:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:04",
+   "azimut": 170.0,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8976,
+    0.0774,
+    0.434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113510": {
+   "exif": "2026:11:06 11:35:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:10",
+   "azimut": 170.1,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8975,
+    0.0779,
+    0.4341
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113512": {
+   "exif": "2026:11:06 11:35:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:13",
+   "azimut": 170.1,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8975,
+    0.0781,
+    0.4341
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113514": {
+   "exif": "2026:11:06 11:35:14",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:14",
+   "azimut": 170.1,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8975,
+    0.0781,
+    0.4341
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113529": {
+   "exif": "2026:11:06 11:35:29",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:29",
+   "azimut": 170.1,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8973,
+    0.0792,
+    0.4342
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113530": {
+   "exif": "2026:11:06 11:35:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:31",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8973,
+    0.0793,
+    0.4342
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113532": {
+   "exif": "2026:11:06 11:35:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:32",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8973,
+    0.0794,
+    0.4342
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113536": {
+   "exif": "2026:11:06 11:35:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:37",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8972,
+    0.0797,
+    0.4343
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113538": {
+   "exif": "2026:11:06 11:35:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:38",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8972,
+    0.0798,
+    0.4343
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113544": {
+   "exif": "2026:11:06 11:35:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:45",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8972,
+    0.0803,
+    0.4343
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113545_1": {
+   "exif": "2026:11:06 11:35:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:46",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8971,
+    0.0803,
+    0.4343
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113547": {
+   "exif": "2026:11:06 11:35:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:47",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8971,
+    0.0804,
+    0.4343
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113550": {
+   "exif": "2026:11:06 11:35:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:50",
+   "azimut": 170.2,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8971,
+    0.0806,
+    0.4344
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113551": {
+   "exif": "2026:11:06 11:35:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:35:52",
+   "azimut": 170.3,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.8971,
+    0.0807,
+    0.4344
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113602": {
+   "exif": "2026:11:06 11:36:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:02",
+   "azimut": 170.3,
+   "hoehe": 25.7,
+   "sonne_modell": [
+    -0.897,
+    0.0814,
+    0.4344
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113604": {
+   "exif": "2026:11:06 11:36:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:04",
+   "azimut": 170.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.897,
+    0.0816,
+    0.4345
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113605": {
+   "exif": "2026:11:06 11:36:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:05",
+   "azimut": 170.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.897,
+    0.0816,
+    0.4345
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113606": {
+   "exif": "2026:11:06 11:36:06",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:06",
+   "azimut": 170.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8969,
+    0.0817,
+    0.4345
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113608": {
+   "exif": "2026:11:06 11:36:09",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:09",
+   "azimut": 170.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8969,
+    0.0819,
+    0.4345
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113610": {
+   "exif": "2026:11:06 11:36:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:10",
+   "azimut": 170.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8969,
+    0.082,
+    0.4345
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113612": {
+   "exif": "2026:11:06 11:36:12",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:12",
+   "azimut": 170.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8969,
+    0.0821,
+    0.4345
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113642": {
+   "exif": "2026:11:06 11:36:43",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:43",
+   "azimut": 170.5,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8966,
+    0.0843,
+    0.4347
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113644": {
+   "exif": "2026:11:06 11:36:44",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:44",
+   "azimut": 170.5,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8966,
+    0.0843,
+    0.4347
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113646": {
+   "exif": "2026:11:06 11:36:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:46",
+   "azimut": 170.5,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8966,
+    0.0845,
+    0.4348
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113648": {
+   "exif": "2026:11:06 11:36:48",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:48",
+   "azimut": 170.5,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8965,
+    0.0846,
+    0.4348
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113656": {
+   "exif": "2026:11:06 11:36:56",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:56",
+   "azimut": 170.5,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8965,
+    0.0852,
+    0.4348
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113657": {
+   "exif": "2026:11:06 11:36:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:36:57",
+   "azimut": 170.5,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8964,
+    0.0852,
+    0.4348
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113658": {
+   "exif": "2026:11:06 11:37:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:00",
+   "azimut": 170.6,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8964,
+    0.0854,
+    0.4349
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113700": {
+   "exif": "2026:11:06 11:37:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:01",
+   "azimut": 170.6,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8964,
+    0.0855,
+    0.4349
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113702": {
+   "exif": "2026:11:06 11:37:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:03",
+   "azimut": 170.6,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8964,
+    0.0856,
+    0.4349
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113717": {
+   "exif": "2026:11:06 11:37:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:17",
+   "azimut": 170.6,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8962,
+    0.0866,
+    0.435
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113718": {
+   "exif": "2026:11:06 11:37:18",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:18",
+   "azimut": 170.6,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8962,
+    0.0867,
+    0.435
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113719_1": {
+   "exif": "2026:11:06 11:37:19",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:19",
+   "azimut": 170.6,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8962,
+    0.0867,
+    0.435
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113720": {
+   "exif": "2026:11:06 11:37:20",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:20",
+   "azimut": 170.6,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8962,
+    0.0868,
+    0.435
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113723": {
+   "exif": "2026:11:06 11:37:24",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:24",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8962,
+    0.0871,
+    0.435
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113725": {
+   "exif": "2026:11:06 11:37:25",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:25",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8962,
+    0.0872,
+    0.435
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113726": {
+   "exif": "2026:11:06 11:37:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:27",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8961,
+    0.0873,
+    0.4351
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113727_1": {
+   "exif": "2026:11:06 11:37:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:27",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8961,
+    0.0873,
+    0.4351
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113729": {
+   "exif": "2026:11:06 11:37:29",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:29",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8961,
+    0.0874,
+    0.4351
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113730": {
+   "exif": "2026:11:06 11:37:30",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:30",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8961,
+    0.0875,
+    0.4351
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113741": {
+   "exif": "2026:11:06 11:37:42",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:42",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.896,
+    0.0883,
+    0.4352
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113743": {
+   "exif": "2026:11:06 11:37:44",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:44",
+   "azimut": 170.7,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.896,
+    0.0885,
+    0.4352
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113744_1": {
+   "exif": "2026:11:06 11:37:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:37:45",
+   "azimut": 170.8,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.896,
+    0.0885,
+    0.4352
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113808": {
+   "exif": "2026:11:06 11:38:09",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:09",
+   "azimut": 170.9,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8957,
+    0.0902,
+    0.4353
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113810": {
+   "exif": "2026:11:06 11:38:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:10",
+   "azimut": 170.9,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8957,
+    0.0903,
+    0.4354
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113811": {
+   "exif": "2026:11:06 11:38:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:11",
+   "azimut": 170.9,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8957,
+    0.0903,
+    0.4354
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113813": {
+   "exif": "2026:11:06 11:38:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:13",
+   "azimut": 170.9,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8957,
+    0.0905,
+    0.4354
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113814": {
+   "exif": "2026:11:06 11:38:14",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:14",
+   "azimut": 170.9,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8957,
+    0.0905,
+    0.4354
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113816": {
+   "exif": "2026:11:06 11:38:16",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:16",
+   "azimut": 170.9,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8956,
+    0.0907,
+    0.4354
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113818": {
+   "exif": "2026:11:06 11:38:18",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:18",
+   "azimut": 170.9,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8956,
+    0.0908,
+    0.4354
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113830": {
+   "exif": "2026:11:06 11:38:30",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:30",
+   "azimut": 171.0,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8955,
+    0.0916,
+    0.4355
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113836": {
+   "exif": "2026:11:06 11:38:36",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:36",
+   "azimut": 171.0,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8954,
+    0.092,
+    0.4355
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113837_1": {
+   "exif": "2026:11:06 11:38:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:37",
+   "azimut": 171.0,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8954,
+    0.0921,
+    0.4355
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113849": {
+   "exif": "2026:11:06 11:38:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:50",
+   "azimut": 171.0,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8953,
+    0.093,
+    0.4356
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113851": {
+   "exif": "2026:11:06 11:38:51",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:51",
+   "azimut": 171.0,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8953,
+    0.0931,
+    0.4356
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113852": {
+   "exif": "2026:11:06 11:38:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:52",
+   "azimut": 171.0,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8953,
+    0.0931,
+    0.4356
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113854": {
+   "exif": "2026:11:06 11:38:54",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:54",
+   "azimut": 171.1,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8952,
+    0.0933,
+    0.4357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113855": {
+   "exif": "2026:11:06 11:38:55",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:55",
+   "azimut": 171.1,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8952,
+    0.0934,
+    0.4357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113857": {
+   "exif": "2026:11:06 11:38:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:38:57",
+   "azimut": 171.1,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8952,
+    0.0935,
+    0.4357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113902": {
+   "exif": "2026:11:06 11:39:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:02",
+   "azimut": 171.1,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8952,
+    0.0938,
+    0.4357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113904": {
+   "exif": "2026:11:06 11:39:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:04",
+   "azimut": 171.1,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8951,
+    0.094,
+    0.4357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113905": {
+   "exif": "2026:11:06 11:39:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:05",
+   "azimut": 171.1,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8951,
+    0.094,
+    0.4357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113907": {
+   "exif": "2026:11:06 11:39:07",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:07",
+   "azimut": 171.1,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8951,
+    0.0942,
+    0.4357
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113928": {
+   "exif": "2026:11:06 11:39:28",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:28",
+   "azimut": 171.2,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8949,
+    0.0956,
+    0.4359
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113930": {
+   "exif": "2026:11:06 11:39:30",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:30",
+   "azimut": 171.2,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8949,
+    0.0958,
+    0.4359
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113937": {
+   "exif": "2026:11:06 11:39:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:37",
+   "azimut": 171.2,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8948,
+    0.0962,
+    0.4359
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113939": {
+   "exif": "2026:11:06 11:39:39",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:39",
+   "azimut": 171.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8948,
+    0.0964,
+    0.436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113944": {
+   "exif": "2026:11:06 11:39:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:45",
+   "azimut": 171.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8947,
+    0.0968,
+    0.436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113946": {
+   "exif": "2026:11:06 11:39:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:46",
+   "azimut": 171.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8947,
+    0.0969,
+    0.436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113947": {
+   "exif": "2026:11:06 11:39:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:47",
+   "azimut": 171.3,
+   "hoehe": 25.8,
+   "sonne_modell": [
+    -0.8947,
+    0.0969,
+    0.436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113951": {
+   "exif": "2026:11:06 11:39:51",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:51",
+   "azimut": 171.3,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8946,
+    0.0972,
+    0.436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_113953": {
+   "exif": "2026:11:06 11:39:53",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:39:53",
+   "azimut": 171.3,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8946,
+    0.0973,
+    0.436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114003": {
+   "exif": "2026:11:06 11:40:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:03",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8945,
+    0.098,
+    0.4361
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114006": {
+   "exif": "2026:11:06 11:40:06",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:06",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8945,
+    0.0982,
+    0.4361
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114009": {
+   "exif": "2026:11:06 11:40:09",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:09",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8945,
+    0.0984,
+    0.4361
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114010": {
+   "exif": "2026:11:06 11:40:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:10",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8944,
+    0.0985,
+    0.4362
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114011": {
+   "exif": "2026:11:06 11:40:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:11",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8944,
+    0.0986,
+    0.4362
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114013": {
+   "exif": "2026:11:06 11:40:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:13",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8944,
+    0.0987,
+    0.4362
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114020": {
+   "exif": "2026:11:06 11:40:20",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:20",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8943,
+    0.0992,
+    0.4362
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114022": {
+   "exif": "2026:11:06 11:40:22",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:22",
+   "azimut": 171.4,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8943,
+    0.0993,
+    0.4362
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114023": {
+   "exif": "2026:11:06 11:40:23",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:23",
+   "azimut": 171.5,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8943,
+    0.0994,
+    0.4362
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114034": {
+   "exif": "2026:11:06 11:40:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:34",
+   "azimut": 171.5,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8942,
+    0.1002,
+    0.4363
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114035": {
+   "exif": "2026:11:06 11:40:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:35",
+   "azimut": 171.5,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8942,
+    0.1002,
+    0.4363
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114037": {
+   "exif": "2026:11:06 11:40:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:37",
+   "azimut": 171.5,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8941,
+    0.1004,
+    0.4363
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114039": {
+   "exif": "2026:11:06 11:40:39",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:39",
+   "azimut": 171.5,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8941,
+    0.1005,
+    0.4363
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114046": {
+   "exif": "2026:11:06 11:40:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:46",
+   "azimut": 171.6,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8941,
+    0.101,
+    0.4364
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114049": {
+   "exif": "2026:11:06 11:40:49",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:49",
+   "azimut": 171.6,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.894,
+    0.1012,
+    0.4364
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114050": {
+   "exif": "2026:11:06 11:40:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:50",
+   "azimut": 171.6,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.894,
+    0.1013,
+    0.4364
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114052": {
+   "exif": "2026:11:06 11:40:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:52",
+   "azimut": 171.6,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.894,
+    0.1014,
+    0.4364
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114059": {
+   "exif": "2026:11:06 11:40:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:40:59",
+   "azimut": 171.6,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8939,
+    0.1019,
+    0.4365
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114101": {
+   "exif": "2026:11:06 11:41:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:01",
+   "azimut": 171.6,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8939,
+    0.102,
+    0.4365
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114102": {
+   "exif": "2026:11:06 11:41:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:03",
+   "azimut": 171.6,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8939,
+    0.1022,
+    0.4365
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114110": {
+   "exif": "2026:11:06 11:41:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:10",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8938,
+    0.1026,
+    0.4365
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114112": {
+   "exif": "2026:11:06 11:41:12",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:12",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8938,
+    0.1028,
+    0.4366
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114114": {
+   "exif": "2026:11:06 11:41:14",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:14",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8937,
+    0.1029,
+    0.4366
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114115": {
+   "exif": "2026:11:06 11:41:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:15",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8937,
+    0.103,
+    0.4366
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114117": {
+   "exif": "2026:11:06 11:41:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:17",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8937,
+    0.1031,
+    0.4366
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114122": {
+   "exif": "2026:11:06 11:41:22",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:22",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8937,
+    0.1035,
+    0.4366
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114123": {
+   "exif": "2026:11:06 11:41:23",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:23",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8936,
+    0.1035,
+    0.4366
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114125": {
+   "exif": "2026:11:06 11:41:25",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:25",
+   "azimut": 171.7,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8936,
+    0.1037,
+    0.4366
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114133": {
+   "exif": "2026:11:06 11:41:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:33",
+   "azimut": 171.8,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8935,
+    0.1042,
+    0.4367
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114143": {
+   "exif": "2026:11:06 11:41:43",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:43",
+   "azimut": 171.8,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8934,
+    0.1049,
+    0.4367
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__IMG_20261106_114145": {
+   "exif": "2026:11:06 11:41:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-06T10:41:45",
+   "azimut": 171.8,
+   "hoehe": 25.9,
+   "sonne_modell": [
+    -0.8934,
+    0.1051,
+    0.4368
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152322_usb0": {
+   "exif": "2026:11:23 15:23:22",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:23:22",
+   "azimut": 224.2,
+   "hoehe": 9.9,
+   "sonne_modell": [
+    -0.5066,
+    0.845,
+    0.1714
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152324_usb0": {
+   "exif": "2026:11:23 15:23:24",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:23:24",
+   "azimut": 224.2,
+   "hoehe": 9.9,
+   "sonne_modell": [
+    -0.5065,
+    0.845,
+    0.1713
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152422_usb0": {
+   "exif": "2026:11:23 15:24:23",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:24:23",
+   "azimut": 224.4,
+   "hoehe": 9.8,
+   "sonne_modell": [
+    -0.5037,
+    0.8471,
+    0.1694
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152649_usb0": {
+   "exif": "2026:11:23 15:26:49",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:26:49",
+   "azimut": 224.9,
+   "hoehe": 9.5,
+   "sonne_modell": [
+    -0.4967,
+    0.8522,
+    0.1644
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152743_usb0": {
+   "exif": "2026:11:23 15:27:43",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:27:43",
+   "azimut": 225.1,
+   "hoehe": 9.4,
+   "sonne_modell": [
+    -0.4941,
+    0.8541,
+    0.1626
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152810_usb0": {
+   "exif": "2026:11:23 15:28:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:28:10",
+   "azimut": 225.2,
+   "hoehe": 9.3,
+   "sonne_modell": [
+    -0.4928,
+    0.855,
+    0.1617
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152832_usb0": {
+   "exif": "2026:11:23 15:28:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:28:32",
+   "azimut": 225.2,
+   "hoehe": 9.3,
+   "sonne_modell": [
+    -0.4917,
+    0.8557,
+    0.1609
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152834_usb0": {
+   "exif": "2026:11:23 15:28:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:28:34",
+   "azimut": 225.2,
+   "hoehe": 9.3,
+   "sonne_modell": [
+    -0.4916,
+    0.8558,
+    0.1609
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152835_usb0": {
+   "exif": "2026:11:23 15:28:36",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:28:36",
+   "azimut": 225.2,
+   "hoehe": 9.3,
+   "sonne_modell": [
+    -0.4915,
+    0.8559,
+    0.1608
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152837_usb0": {
+   "exif": "2026:11:23 15:28:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:28:38",
+   "azimut": 225.2,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4914,
+    0.8559,
+    0.1607
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152857_usb0": {
+   "exif": "2026:11:23 15:28:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:28:57",
+   "azimut": 225.3,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4905,
+    0.8566,
+    0.1601
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152859_usb0": {
+   "exif": "2026:11:23 15:28:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:28:59",
+   "azimut": 225.3,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4904,
+    0.8567,
+    0.16
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152900_usb0": {
+   "exif": "2026:11:23 15:29:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:01",
+   "azimut": 225.3,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4903,
+    0.8567,
+    0.1599
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152903_usb0": {
+   "exif": "2026:11:23 15:29:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:03",
+   "azimut": 225.3,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4902,
+    0.8568,
+    0.1599
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152904_usb0": {
+   "exif": "2026:11:23 15:29:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:05",
+   "azimut": 225.3,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4901,
+    0.8569,
+    0.1598
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152911_usb0": {
+   "exif": "2026:11:23 15:29:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:11",
+   "azimut": 225.4,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4898,
+    0.8571,
+    0.1596
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152912_usb0": {
+   "exif": "2026:11:23 15:29:14",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:14",
+   "azimut": 225.4,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4897,
+    0.8572,
+    0.1595
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152914_usb0": {
+   "exif": "2026:11:23 15:29:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:15",
+   "azimut": 225.4,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4896,
+    0.8572,
+    0.1595
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152916_usb0": {
+   "exif": "2026:11:23 15:29:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:17",
+   "azimut": 225.4,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4895,
+    0.8573,
+    0.1594
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152924_usb0": {
+   "exif": "2026:11:23 15:29:25",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:25",
+   "azimut": 225.4,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4891,
+    0.8575,
+    0.1591
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152926_usb0": {
+   "exif": "2026:11:23 15:29:26",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:26",
+   "azimut": 225.4,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.4891,
+    0.8576,
+    0.1591
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152927_usb0": {
+   "exif": "2026:11:23 15:29:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:27",
+   "azimut": 225.4,
+   "hoehe": 9.2,
+   "sonne_modell": [
+    -0.489,
+    0.8576,
+    0.1591
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152929_usb0": {
+   "exif": "2026:11:23 15:29:30",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:30",
+   "azimut": 225.4,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4889,
+    0.8577,
+    0.1589
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152930_usb0": {
+   "exif": "2026:11:23 15:29:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:31",
+   "azimut": 225.4,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4888,
+    0.8577,
+    0.1589
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152932_usb0": {
+   "exif": "2026:11:23 15:29:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:33",
+   "azimut": 225.4,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4887,
+    0.8578,
+    0.1588
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152933_usb0": {
+   "exif": "2026:11:23 15:29:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:33",
+   "azimut": 225.4,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4887,
+    0.8578,
+    0.1588
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152935_usb0": {
+   "exif": "2026:11:23 15:29:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:37",
+   "azimut": 225.4,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4886,
+    0.8579,
+    0.1587
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152937_usb0": {
+   "exif": "2026:11:23 15:29:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:38",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4885,
+    0.858,
+    0.1587
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152938_usb0": {
+   "exif": "2026:11:23 15:29:40",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:40",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4884,
+    0.8581,
+    0.1586
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152940_usb0": {
+   "exif": "2026:11:23 15:29:40",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:40",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4884,
+    0.8581,
+    0.1586
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152941_usb0": {
+   "exif": "2026:11:23 15:29:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:41",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4884,
+    0.8581,
+    0.1586
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152942_usb0": {
+   "exif": "2026:11:23 15:29:43",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:43",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4883,
+    0.8582,
+    0.1585
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152956_usb0": {
+   "exif": "2026:11:23 15:29:56",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:56",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4876,
+    0.8586,
+    0.1581
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152957_usb0": {
+   "exif": "2026:11:23 15:29:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:58",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4875,
+    0.8587,
+    0.158
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_152959_usb0": {
+   "exif": "2026:11:23 15:29:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:29:59",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4875,
+    0.8587,
+    0.158
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153000_usb0": {
+   "exif": "2026:11:23 15:30:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:00",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4874,
+    0.8587,
+    0.1579
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153001_usb0": {
+   "exif": "2026:11:23 15:30:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:01",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4874,
+    0.8588,
+    0.1579
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153003_usb0": {
+   "exif": "2026:11:23 15:30:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:03",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4873,
+    0.8588,
+    0.1578
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153004_usb0": {
+   "exif": "2026:11:23 15:30:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:04",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4872,
+    0.8589,
+    0.1578
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153005_usb0": {
+   "exif": "2026:11:23 15:30:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:05",
+   "azimut": 225.5,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4872,
+    0.8589,
+    0.1577
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153007_usb0": {
+   "exif": "2026:11:23 15:30:07",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:07",
+   "azimut": 225.6,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4871,
+    0.859,
+    0.1577
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153008_usb0": {
+   "exif": "2026:11:23 15:30:08",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:08",
+   "azimut": 225.6,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4871,
+    0.859,
+    0.1576
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153010_usb0": {
+   "exif": "2026:11:23 15:30:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:10",
+   "azimut": 225.6,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.487,
+    0.8591,
+    0.1576
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153011_usb0": {
+   "exif": "2026:11:23 15:30:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:11",
+   "azimut": 225.6,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4869,
+    0.8591,
+    0.1575
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153012_usb0": {
+   "exif": "2026:11:23 15:30:12",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:12",
+   "azimut": 225.6,
+   "hoehe": 9.1,
+   "sonne_modell": [
+    -0.4869,
+    0.8591,
+    0.1575
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153025_usb0": {
+   "exif": "2026:11:23 15:30:26",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:26",
+   "azimut": 225.6,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4862,
+    0.8596,
+    0.157
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153026_usb0": {
+   "exif": "2026:11:23 15:30:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:27",
+   "azimut": 225.6,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4861,
+    0.8596,
+    0.157
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153028_usb0": {
+   "exif": "2026:11:23 15:30:29",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:29",
+   "azimut": 225.6,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.486,
+    0.8597,
+    0.1569
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153030_usb0": {
+   "exif": "2026:11:23 15:30:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:31",
+   "azimut": 225.6,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4859,
+    0.8598,
+    0.1569
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153032_usb0": {
+   "exif": "2026:11:23 15:30:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:32",
+   "azimut": 225.6,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4859,
+    0.8598,
+    0.1568
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153033_usb0": {
+   "exif": "2026:11:23 15:30:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:33",
+   "azimut": 225.6,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4858,
+    0.8598,
+    0.1568
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153035_usb0": {
+   "exif": "2026:11:23 15:30:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:37",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4857,
+    0.86,
+    0.1566
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153037_usb0": {
+   "exif": "2026:11:23 15:30:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:38",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4856,
+    0.86,
+    0.1566
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153055_usb0": {
+   "exif": "2026:11:23 15:30:55",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:55",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4848,
+    0.8606,
+    0.156
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153057_usb0": {
+   "exif": "2026:11:23 15:30:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:57",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4847,
+    0.8606,
+    0.156
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153058_usb0": {
+   "exif": "2026:11:23 15:30:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:30:59",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4846,
+    0.8607,
+    0.1559
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153100_usb0": {
+   "exif": "2026:11:23 15:31:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:00",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4845,
+    0.8607,
+    0.1559
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153103_usb0": {
+   "exif": "2026:11:23 15:31:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:03",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4844,
+    0.8608,
+    0.1558
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153104_usb0": {
+   "exif": "2026:11:23 15:31:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:05",
+   "azimut": 225.7,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4843,
+    0.8609,
+    0.1557
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153106_usb0": {
+   "exif": "2026:11:23 15:31:06",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:06",
+   "azimut": 225.8,
+   "hoehe": 9.0,
+   "sonne_modell": [
+    -0.4842,
+    0.8609,
+    0.1556
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153110_usb0": {
+   "exif": "2026:11:23 15:31:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:10",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4841,
+    0.8611,
+    0.1555
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153112_usb0": {
+   "exif": "2026:11:23 15:31:12",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:12",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.484,
+    0.8611,
+    0.1554
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153125_usb0": {
+   "exif": "2026:11:23 15:31:26",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:26",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4833,
+    0.8616,
+    0.155
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153127_usb0": {
+   "exif": "2026:11:23 15:31:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:27",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4832,
+    0.8616,
+    0.1549
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153129_usb0": {
+   "exif": "2026:11:23 15:31:29",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:29",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4831,
+    0.8617,
+    0.1549
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153131_usb0": {
+   "exif": "2026:11:23 15:31:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:31",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.483,
+    0.8618,
+    0.1548
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153131_usb1": {
+   "exif": "2026:11:23 15:31:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:32",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.483,
+    0.8618,
+    0.1548
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153133_usb0": {
+   "exif": "2026:11:23 15:31:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:33",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4829,
+    0.8618,
+    0.1547
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153134_usb0": {
+   "exif": "2026:11:23 15:31:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:34",
+   "azimut": 225.8,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4829,
+    0.8619,
+    0.1547
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153136_usb0": {
+   "exif": "2026:11:23 15:31:36",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:36",
+   "azimut": 225.9,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4828,
+    0.8619,
+    0.1546
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153137_usb0": {
+   "exif": "2026:11:23 15:31:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:37",
+   "azimut": 225.9,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4827,
+    0.862,
+    0.1546
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153146_usb0": {
+   "exif": "2026:11:23 15:31:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:47",
+   "azimut": 225.9,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4823,
+    0.8623,
+    0.1542
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153157_usb0": {
+   "exif": "2026:11:23 15:31:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:58",
+   "azimut": 225.9,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4817,
+    0.8627,
+    0.1539
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153158_usb0": {
+   "exif": "2026:11:23 15:31:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:58",
+   "azimut": 225.9,
+   "hoehe": 8.9,
+   "sonne_modell": [
+    -0.4817,
+    0.8627,
+    0.1539
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153201_usb0": {
+   "exif": "2026:11:23 15:31:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:31:59",
+   "azimut": 225.9,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4817,
+    0.8627,
+    0.1538
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153202_usb0": {
+   "exif": "2026:11:23 15:32:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:01",
+   "azimut": 225.9,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4816,
+    0.8628,
+    0.1537
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153206_usb0": {
+   "exif": "2026:11:23 15:32:06",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:06",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4813,
+    0.8629,
+    0.1536
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153207_usb0": {
+   "exif": "2026:11:23 15:32:07",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:07",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4813,
+    0.863,
+    0.1535
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153208_usb0": {
+   "exif": "2026:11:23 15:32:08",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:08",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4812,
+    0.863,
+    0.1535
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153209_usb0": {
+   "exif": "2026:11:23 15:32:09",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:09",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4812,
+    0.863,
+    0.1535
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153211_usb0": {
+   "exif": "2026:11:23 15:32:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:11",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4811,
+    0.8631,
+    0.1534
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153212_usb0": {
+   "exif": "2026:11:23 15:32:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:13",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.481,
+    0.8632,
+    0.1533
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153215_usb0": {
+   "exif": "2026:11:23 15:32:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:15",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4809,
+    0.8632,
+    0.1533
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153221_usb0": {
+   "exif": "2026:11:23 15:32:21",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:21",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4806,
+    0.8634,
+    0.1531
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153225_usb0": {
+   "exif": "2026:11:23 15:32:25",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:25",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4804,
+    0.8636,
+    0.1529
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153226_usb0": {
+   "exif": "2026:11:23 15:32:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:27",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4803,
+    0.8636,
+    0.1528
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153228_usb0": {
+   "exif": "2026:11:23 15:32:28",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:28",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4803,
+    0.8637,
+    0.1528
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153229_usb0": {
+   "exif": "2026:11:23 15:32:30",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:30",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4802,
+    0.8637,
+    0.1527
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153231_usb0": {
+   "exif": "2026:11:23 15:32:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:31",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4801,
+    0.8638,
+    0.1527
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153233_usb0": {
+   "exif": "2026:11:23 15:32:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:33",
+   "azimut": 226.0,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.48,
+    0.8638,
+    0.1526
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153238_usb0": {
+   "exif": "2026:11:23 15:32:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:38",
+   "azimut": 226.1,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4798,
+    0.864,
+    0.1525
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153240_usb0": {
+   "exif": "2026:11:23 15:32:40",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:40",
+   "azimut": 226.1,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4797,
+    0.8641,
+    0.1524
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153241_usb0": {
+   "exif": "2026:11:23 15:32:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:41",
+   "azimut": 226.1,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4796,
+    0.8641,
+    0.1524
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153243_usb0": {
+   "exif": "2026:11:23 15:32:43",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:43",
+   "azimut": 226.1,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4795,
+    0.8642,
+    0.1523
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153244_usb0": {
+   "exif": "2026:11:23 15:32:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:45",
+   "azimut": 226.1,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4794,
+    0.8642,
+    0.1522
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153246_usb0": {
+   "exif": "2026:11:23 15:32:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:46",
+   "azimut": 226.1,
+   "hoehe": 8.8,
+   "sonne_modell": [
+    -0.4794,
+    0.8643,
+    0.1522
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153256_usb0": {
+   "exif": "2026:11:23 15:32:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:57",
+   "azimut": 226.1,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4789,
+    0.8646,
+    0.1518
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153258_usb0": {
+   "exif": "2026:11:23 15:32:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:32:58",
+   "azimut": 226.1,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4788,
+    0.8647,
+    0.1518
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153313_usb0": {
+   "exif": "2026:11:23 15:33:14",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:14",
+   "azimut": 226.2,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.478,
+    0.8652,
+    0.1512
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153315_2fdd1982": {
+   "exif": "2026:11:23 15:33:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:15",
+   "azimut": 226.2,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.478,
+    0.8652,
+    0.1512
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153316_usb0": {
+   "exif": "2026:11:23 15:33:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:17",
+   "azimut": 226.2,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4779,
+    0.8653,
+    0.1511
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153317_usb0": {
+   "exif": "2026:11:23 15:33:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:17",
+   "azimut": 226.2,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4779,
+    0.8653,
+    0.1511
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153319_usb0": {
+   "exif": "2026:11:23 15:33:19",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:19",
+   "azimut": 226.2,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4778,
+    0.8654,
+    0.151
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153331_usb0": {
+   "exif": "2026:11:23 15:33:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:31",
+   "azimut": 226.2,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4772,
+    0.8658,
+    0.1506
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153332_usb0": {
+   "exif": "2026:11:23 15:33:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:33",
+   "azimut": 226.3,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4771,
+    0.8658,
+    0.1506
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153334_usb0": {
+   "exif": "2026:11:23 15:33:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:34",
+   "azimut": 226.3,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4771,
+    0.8659,
+    0.1505
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153335_1f18c1ee": {
+   "exif": "2026:11:23 15:33:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:35",
+   "azimut": 226.3,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.477,
+    0.8659,
+    0.1505
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153336_usb0": {
+   "exif": "2026:11:23 15:33:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:37",
+   "azimut": 226.3,
+   "hoehe": 8.7,
+   "sonne_modell": [
+    -0.4769,
+    0.866,
+    0.1504
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153337_usb0": {
+   "exif": "2026:11:23 15:33:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:38",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4769,
+    0.866,
+    0.1504
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153339_221d49bb": {
+   "exif": "2026:11:23 15:33:39",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:39",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4768,
+    0.866,
+    0.1503
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153340_usb0": {
+   "exif": "2026:11:23 15:33:40",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:40",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4768,
+    0.8661,
+    0.1503
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153341_usb0": {
+   "exif": "2026:11:23 15:33:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:41",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4767,
+    0.8661,
+    0.1503
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153343_usb0": {
+   "exif": "2026:11:23 15:33:43",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:43",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4766,
+    0.8661,
+    0.1502
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153345_usb0": {
+   "exif": "2026:11:23 15:33:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:45",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4765,
+    0.8662,
+    0.1501
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153346_usb0": {
+   "exif": "2026:11:23 15:33:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:46",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4765,
+    0.8662,
+    0.1501
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153352_usb0": {
+   "exif": "2026:11:23 15:33:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:52",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4762,
+    0.8664,
+    0.1499
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153359_b47d90c3": {
+   "exif": "2026:11:23 15:33:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:33:59",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4758,
+    0.8667,
+    0.1497
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153400_3f923636": {
+   "exif": "2026:11:23 15:34:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:00",
+   "azimut": 226.3,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4758,
+    0.8667,
+    0.1496
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153402_usb0": {
+   "exif": "2026:11:23 15:34:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:03",
+   "azimut": 226.4,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4757,
+    0.8668,
+    0.1495
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153404_b4e0a6fa": {
+   "exif": "2026:11:23 15:34:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:04",
+   "azimut": 226.4,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4756,
+    0.8668,
+    0.1495
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153406_0041428b": {
+   "exif": "2026:11:23 15:34:06",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:06",
+   "azimut": 226.4,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4755,
+    0.8669,
+    0.1494
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153419_usb0": {
+   "exif": "2026:11:23 15:34:19",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:19",
+   "azimut": 226.4,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4749,
+    0.8673,
+    0.149
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153420_usb0": {
+   "exif": "2026:11:23 15:34:20",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:20",
+   "azimut": 226.4,
+   "hoehe": 8.6,
+   "sonne_modell": [
+    -0.4748,
+    0.8674,
+    0.1489
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153433_633e77f0": {
+   "exif": "2026:11:23 15:34:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:33",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4742,
+    0.8678,
+    0.1485
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153434_usb0": {
+   "exif": "2026:11:23 15:34:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:34",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4741,
+    0.8678,
+    0.1484
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153435_8af14eb5": {
+   "exif": "2026:11:23 15:34:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:35",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4741,
+    0.8678,
+    0.1484
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153436_b1ff2e13": {
+   "exif": "2026:11:23 15:34:36",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:36",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.474,
+    0.8679,
+    0.1484
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153444_6210cc32": {
+   "exif": "2026:11:23 15:34:44",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:44",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4737,
+    0.8681,
+    0.1481
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153445_97089c76": {
+   "exif": "2026:11:23 15:34:45",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:45",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4736,
+    0.8682,
+    0.148
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153447_a4c8916c": {
+   "exif": "2026:11:23 15:34:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:47",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4735,
+    0.8682,
+    0.148
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153448_5763776e": {
+   "exif": "2026:11:23 15:34:48",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:48",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4735,
+    0.8683,
+    0.1479
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153449_b6948424": {
+   "exif": "2026:11:23 15:34:49",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:49",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4734,
+    0.8683,
+    0.1479
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153456_ce72d184": {
+   "exif": "2026:11:23 15:34:56",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:56",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4731,
+    0.8685,
+    0.1477
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153457_31b81cf2": {
+   "exif": "2026:11:23 15:34:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:57",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.473,
+    0.8686,
+    0.1476
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153459_25395e30": {
+   "exif": "2026:11:23 15:34:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:34:59",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4729,
+    0.8686,
+    0.1476
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153459_usb0": {
+   "exif": "2026:11:23 15:35:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:00",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4729,
+    0.8687,
+    0.1475
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153500_fedbc82e": {
+   "exif": "2026:11:23 15:35:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:00",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4729,
+    0.8687,
+    0.1475
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153501_8d73c533": {
+   "exif": "2026:11:23 15:35:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:01",
+   "azimut": 226.5,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4728,
+    0.8687,
+    0.1475
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153502_298aa66f": {
+   "exif": "2026:11:23 15:35:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:02",
+   "azimut": 226.6,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4728,
+    0.8687,
+    0.1475
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153510_1ae941d0": {
+   "exif": "2026:11:23 15:35:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:10",
+   "azimut": 226.6,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4724,
+    0.869,
+    0.1472
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153511_8b7bd678": {
+   "exif": "2026:11:23 15:35:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:11",
+   "azimut": 226.6,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4723,
+    0.869,
+    0.1471
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153513_16ee45d5": {
+   "exif": "2026:11:23 15:35:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:13",
+   "azimut": 226.6,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4722,
+    0.8691,
+    0.1471
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153514_9876eba7": {
+   "exif": "2026:11:23 15:35:14",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:14",
+   "azimut": 226.6,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4722,
+    0.8691,
+    0.147
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153515_usb0": {
+   "exif": "2026:11:23 15:35:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:15",
+   "azimut": 226.6,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4721,
+    0.8691,
+    0.147
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153516_fd0bc849": {
+   "exif": "2026:11:23 15:35:16",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:16",
+   "azimut": 226.6,
+   "hoehe": 8.5,
+   "sonne_modell": [
+    -0.4721,
+    0.8692,
+    0.147
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153517_9e575154": {
+   "exif": "2026:11:23 15:35:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:17",
+   "azimut": 226.6,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.472,
+    0.8692,
+    0.1469
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153518_fe8cc676": {
+   "exif": "2026:11:23 15:35:18",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:18",
+   "azimut": 226.6,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.472,
+    0.8692,
+    0.1469
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153519_usb0": {
+   "exif": "2026:11:23 15:35:20",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:20",
+   "azimut": 226.6,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4719,
+    0.8693,
+    0.1468
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153521_6352bb42": {
+   "exif": "2026:11:23 15:35:21",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:21",
+   "azimut": 226.6,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4719,
+    0.8693,
+    0.1468
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153522_usb0": {
+   "exif": "2026:11:23 15:35:22",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:22",
+   "azimut": 226.6,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4718,
+    0.8694,
+    0.1468
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153523_usb0": {
+   "exif": "2026:11:23 15:35:24",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:24",
+   "azimut": 226.6,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4717,
+    0.8694,
+    0.1467
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153533_usb0": {
+   "exif": "2026:11:23 15:35:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:33",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4713,
+    0.8697,
+    0.1464
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153534_b501f3f0": {
+   "exif": "2026:11:23 15:35:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:34",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4712,
+    0.8698,
+    0.1463
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153535_usb0": {
+   "exif": "2026:11:23 15:35:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:35",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4712,
+    0.8698,
+    0.1463
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153536_6ba1e5ce": {
+   "exif": "2026:11:23 15:35:36",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:36",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4711,
+    0.8698,
+    0.1463
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153538_usb0": {
+   "exif": "2026:11:23 15:35:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:38",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.471,
+    0.8699,
+    0.1462
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153539_usb0": {
+   "exif": "2026:11:23 15:35:39",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:39",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.471,
+    0.8699,
+    0.1462
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153541_14eab25a": {
+   "exif": "2026:11:23 15:35:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:41",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4709,
+    0.87,
+    0.1461
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153550_usb0": {
+   "exif": "2026:11:23 15:35:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:50",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4704,
+    0.8703,
+    0.1458
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153551_usb0": {
+   "exif": "2026:11:23 15:35:51",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:51",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4704,
+    0.8703,
+    0.1457
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153552_usb0": {
+   "exif": "2026:11:23 15:35:53",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:53",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4703,
+    0.8704,
+    0.1457
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153556_usb0": {
+   "exif": "2026:11:23 15:35:56",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:56",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4701,
+    0.8705,
+    0.1456
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153557_usb0": {
+   "exif": "2026:11:23 15:35:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:35:58",
+   "azimut": 226.7,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.47,
+    0.8705,
+    0.1455
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153600_usb0": {
+   "exif": "2026:11:23 15:36:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:01",
+   "azimut": 226.8,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4699,
+    0.8706,
+    0.1454
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153603_usb0": {
+   "exif": "2026:11:23 15:36:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:03",
+   "azimut": 226.8,
+   "hoehe": 8.4,
+   "sonne_modell": [
+    -0.4698,
+    0.8707,
+    0.1453
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153606_5392795e": {
+   "exif": "2026:11:23 15:36:06",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:06",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4697,
+    0.8708,
+    0.1452
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153613_usb0": {
+   "exif": "2026:11:23 15:36:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:13",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4693,
+    0.871,
+    0.145
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153615_usb0": {
+   "exif": "2026:11:23 15:36:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:15",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4692,
+    0.8711,
+    0.1449
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153617_f28f03bf": {
+   "exif": "2026:11:23 15:36:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:17",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4691,
+    0.8712,
+    0.1448
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153618_31e44db4": {
+   "exif": "2026:11:23 15:36:18",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:18",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4691,
+    0.8712,
+    0.1448
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153625_usb0": {
+   "exif": "2026:11:23 15:36:25",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:25",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4687,
+    0.8714,
+    0.1445
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153627_f866f50e": {
+   "exif": "2026:11:23 15:36:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:27",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4686,
+    0.8715,
+    0.1445
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153628_a130fc2f": {
+   "exif": "2026:11:23 15:36:28",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:28",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4686,
+    0.8715,
+    0.1444
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153629_2d1af811": {
+   "exif": "2026:11:23 15:36:29",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:29",
+   "azimut": 226.8,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4685,
+    0.8715,
+    0.1444
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153631_6ab9b9ea": {
+   "exif": "2026:11:23 15:36:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:31",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4684,
+    0.8716,
+    0.1443
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153632_74a24c6a": {
+   "exif": "2026:11:23 15:36:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:32",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4684,
+    0.8716,
+    0.1443
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153633_usb0": {
+   "exif": "2026:11:23 15:36:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:34",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4683,
+    0.8717,
+    0.1442
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153635_630874a0": {
+   "exif": "2026:11:23 15:36:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:35",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4682,
+    0.8717,
+    0.1442
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153636_usb0": {
+   "exif": "2026:11:23 15:36:38",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:38",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4681,
+    0.8718,
+    0.1441
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153637_usb0": {
+   "exif": "2026:11:23 15:36:40",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:40",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.468,
+    0.8719,
+    0.144
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153641_64be0cb2": {
+   "exif": "2026:11:23 15:36:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:41",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4679,
+    0.8719,
+    0.144
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153647_usb0": {
+   "exif": "2026:11:23 15:36:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:50",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4675,
+    0.8722,
+    0.1437
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153650_0cddb32e": {
+   "exif": "2026:11:23 15:36:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:50",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4675,
+    0.8722,
+    0.1437
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153650_1134c20d": {
+   "exif": "2026:11:23 15:36:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:50",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4675,
+    0.8722,
+    0.1437
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153650_fedaefef": {
+   "exif": "2026:11:23 15:36:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:50",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4675,
+    0.8722,
+    0.1437
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153651_b7417403": {
+   "exif": "2026:11:23 15:36:51",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:51",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4675,
+    0.8722,
+    0.1436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153652_7ce8fe24": {
+   "exif": "2026:11:23 15:36:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:52",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4674,
+    0.8723,
+    0.1436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153653_85333077": {
+   "exif": "2026:11:23 15:36:53",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:53",
+   "azimut": 226.9,
+   "hoehe": 8.3,
+   "sonne_modell": [
+    -0.4674,
+    0.8723,
+    0.1436
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153655_usb0": {
+   "exif": "2026:11:23 15:36:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:58",
+   "azimut": 226.9,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4671,
+    0.8725,
+    0.1434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153657_usb0": {
+   "exif": "2026:11:23 15:36:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:58",
+   "azimut": 226.9,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4671,
+    0.8725,
+    0.1434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153658_c138d0e9": {
+   "exif": "2026:11:23 15:36:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:36:58",
+   "azimut": 226.9,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4671,
+    0.8725,
+    0.1434
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153658_usb0": {
+   "exif": "2026:11:23 15:37:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:00",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.467,
+    0.8725,
+    0.1433
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153659_usb0": {
+   "exif": "2026:11:23 15:37:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:02",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4669,
+    0.8726,
+    0.1432
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153701_usb0": {
+   "exif": "2026:11:23 15:37:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:02",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4669,
+    0.8726,
+    0.1432
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153704_usb0": {
+   "exif": "2026:11:23 15:37:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:04",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4668,
+    0.8727,
+    0.1432
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153711_usb0": {
+   "exif": "2026:11:23 15:37:12",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:12",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4664,
+    0.8729,
+    0.1429
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153712_usb0": {
+   "exif": "2026:11:23 15:37:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:13",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4664,
+    0.8729,
+    0.1429
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153714_usb0": {
+   "exif": "2026:11:23 15:37:14",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:14",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4663,
+    0.873,
+    0.1428
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153720_usb0": {
+   "exif": "2026:11:23 15:37:21",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:21",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.466,
+    0.8732,
+    0.1426
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153722_usb0": {
+   "exif": "2026:11:23 15:37:23",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:23",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4659,
+    0.8733,
+    0.1425
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153723_usb0": {
+   "exif": "2026:11:23 15:37:25",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:25",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4658,
+    0.8733,
+    0.1424
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153724_usb0": {
+   "exif": "2026:11:23 15:37:26",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:26",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4657,
+    0.8734,
+    0.1424
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153726_usb0": {
+   "exif": "2026:11:23 15:37:27",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:27",
+   "azimut": 227.0,
+   "hoehe": 8.2,
+   "sonne_modell": [
+    -0.4657,
+    0.8734,
+    0.1424
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153756_usb0": {
+   "exif": "2026:11:23 15:37:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:57",
+   "azimut": 227.1,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4642,
+    0.8743,
+    0.1413
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153758_usb0": {
+   "exif": "2026:11:23 15:37:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:37:58",
+   "azimut": 227.1,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4642,
+    0.8744,
+    0.1413
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153807_usb0": {
+   "exif": "2026:11:23 15:38:07",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:07",
+   "azimut": 227.2,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4637,
+    0.8747,
+    0.1409
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153808_usb0": {
+   "exif": "2026:11:23 15:38:08",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:08",
+   "azimut": 227.2,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4637,
+    0.8747,
+    0.1409
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153810_usb0": {
+   "exif": "2026:11:23 15:38:10",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:10",
+   "azimut": 227.2,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4636,
+    0.8748,
+    0.1408
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153811_usb0": {
+   "exif": "2026:11:23 15:38:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:11",
+   "azimut": 227.2,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4635,
+    0.8748,
+    0.1408
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153812_usb0": {
+   "exif": "2026:11:23 15:38:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:13",
+   "azimut": 227.2,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4634,
+    0.8749,
+    0.1407
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153813_usb0": {
+   "exif": "2026:11:23 15:38:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:15",
+   "azimut": 227.2,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4633,
+    0.8749,
+    0.1407
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153815_usb0": {
+   "exif": "2026:11:23 15:38:17",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:17",
+   "azimut": 227.2,
+   "hoehe": 8.1,
+   "sonne_modell": [
+    -0.4632,
+    0.875,
+    0.1406
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153834_usb0": {
+   "exif": "2026:11:23 15:38:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:34",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4624,
+    0.8755,
+    0.14
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153835_407a6845": {
+   "exif": "2026:11:23 15:38:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:35",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4624,
+    0.8755,
+    0.14
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153836_usb0": {
+   "exif": "2026:11:23 15:38:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:37",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4623,
+    0.8756,
+    0.1399
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153839_usb0": {
+   "exif": "2026:11:23 15:38:41",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:41",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4621,
+    0.8757,
+    0.1397
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153841_usb0": {
+   "exif": "2026:11:23 15:38:43",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:43",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.462,
+    0.8758,
+    0.1397
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153843_usb0": {
+   "exif": "2026:11:23 15:38:44",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:44",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4619,
+    0.8758,
+    0.1396
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153844_usb0": {
+   "exif": "2026:11:23 15:38:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:46",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4618,
+    0.8759,
+    0.1396
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153845_usb0": {
+   "exif": "2026:11:23 15:38:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:47",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4618,
+    0.8759,
+    0.1395
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153847_usb0": {
+   "exif": "2026:11:23 15:38:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:38:47",
+   "azimut": 227.3,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4618,
+    0.8759,
+    0.1395
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153901_usb0": {
+   "exif": "2026:11:23 15:39:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:02",
+   "azimut": 227.4,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.461,
+    0.8764,
+    0.139
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153903_6e00cc88": {
+   "exif": "2026:11:23 15:39:03",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:03",
+   "azimut": 227.4,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.461,
+    0.8764,
+    0.139
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153904_b500664c": {
+   "exif": "2026:11:23 15:39:04",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:04",
+   "azimut": 227.4,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4609,
+    0.8765,
+    0.1389
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153905_usb0": {
+   "exif": "2026:11:23 15:39:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:05",
+   "azimut": 227.4,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4609,
+    0.8765,
+    0.1389
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153913_usb0": {
+   "exif": "2026:11:23 15:39:13",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:13",
+   "azimut": 227.4,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4605,
+    0.8767,
+    0.1386
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153915_usb0": {
+   "exif": "2026:11:23 15:39:15",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:15",
+   "azimut": 227.4,
+   "hoehe": 8.0,
+   "sonne_modell": [
+    -0.4604,
+    0.8768,
+    0.1385
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153932_usb0": {
+   "exif": "2026:11:23 15:39:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:32",
+   "azimut": 227.5,
+   "hoehe": 7.9,
+   "sonne_modell": [
+    -0.4596,
+    0.8773,
+    0.1379
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153933_usb0": {
+   "exif": "2026:11:23 15:39:33",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:33",
+   "azimut": 227.5,
+   "hoehe": 7.9,
+   "sonne_modell": [
+    -0.4595,
+    0.8774,
+    0.1379
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153934_usb0": {
+   "exif": "2026:11:23 15:39:34",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:34",
+   "azimut": 227.5,
+   "hoehe": 7.9,
+   "sonne_modell": [
+    -0.4595,
+    0.8774,
+    0.1379
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153957_usb0": {
+   "exif": "2026:11:23 15:39:57",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:57",
+   "azimut": 227.5,
+   "hoehe": 7.9,
+   "sonne_modell": [
+    -0.4583,
+    0.8781,
+    0.137
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153958_usb0": {
+   "exif": "2026:11:23 15:39:58",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:58",
+   "azimut": 227.5,
+   "hoehe": 7.9,
+   "sonne_modell": [
+    -0.4583,
+    0.8782,
+    0.137
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_153959_usb0": {
+   "exif": "2026:11:23 15:39:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:39:59",
+   "azimut": 227.6,
+   "hoehe": 7.9,
+   "sonne_modell": [
+    -0.4582,
+    0.8782,
+    0.137
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154635_usb0": {
+   "exif": "2026:11:23 15:46:35",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:46:35",
+   "azimut": 228.9,
+   "hoehe": 7.0,
+   "sonne_modell": [
+    -0.4387,
+    0.8902,
+    0.1227
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154637_usb0": {
+   "exif": "2026:11:23 15:46:37",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:46:37",
+   "azimut": 228.9,
+   "hoehe": 7.0,
+   "sonne_modell": [
+    -0.4386,
+    0.8903,
+    0.1226
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154650_usb0": {
+   "exif": "2026:11:23 15:46:50",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:46:50",
+   "azimut": 228.9,
+   "hoehe": 7.0,
+   "sonne_modell": [
+    -0.4379,
+    0.8906,
+    0.1222
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154705_usb0": {
+   "exif": "2026:11:23 15:47:05",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:47:05",
+   "azimut": 229.0,
+   "hoehe": 7.0,
+   "sonne_modell": [
+    -0.4372,
+    0.8911,
+    0.1216
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154731_usb0": {
+   "exif": "2026:11:23 15:47:31",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:47:31",
+   "azimut": 229.1,
+   "hoehe": 6.9,
+   "sonne_modell": [
+    -0.4359,
+    0.8918,
+    0.1207
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154732_usb0": {
+   "exif": "2026:11:23 15:47:32",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:47:32",
+   "azimut": 229.1,
+   "hoehe": 6.9,
+   "sonne_modell": [
+    -0.4359,
+    0.8919,
+    0.1206
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154824_usb0": {
+   "exif": "2026:11:23 15:48:24",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:48:24",
+   "azimut": 229.2,
+   "hoehe": 6.8,
+   "sonne_modell": [
+    -0.4333,
+    0.8934,
+    0.1187
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154845_usb0": {
+   "exif": "2026:11:23 15:48:46",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:48:46",
+   "azimut": 229.3,
+   "hoehe": 6.8,
+   "sonne_modell": [
+    -0.4322,
+    0.894,
+    0.1179
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154847_usb0": {
+   "exif": "2026:11:23 15:48:47",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:48:47",
+   "azimut": 229.3,
+   "hoehe": 6.8,
+   "sonne_modell": [
+    -0.4321,
+    0.894,
+    0.1179
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154859_usb0": {
+   "exif": "2026:11:23 15:48:59",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:48:59",
+   "azimut": 229.4,
+   "hoehe": 6.7,
+   "sonne_modell": [
+    -0.4315,
+    0.8944,
+    0.1174
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154900_usb0": {
+   "exif": "2026:11:23 15:49:01",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:49:01",
+   "azimut": 229.4,
+   "hoehe": 6.7,
+   "sonne_modell": [
+    -0.4314,
+    0.8944,
+    0.1174
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_154901_usb0": {
+   "exif": "2026:11:23 15:49:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:49:02",
+   "azimut": 229.4,
+   "hoehe": 6.7,
+   "sonne_modell": [
+    -0.4314,
+    0.8945,
+    0.1173
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_155029_usb0": {
+   "exif": "2026:11:23 15:50:30",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:50:30",
+   "azimut": 229.7,
+   "hoehe": 6.6,
+   "sonne_modell": [
+    -0.427,
+    0.897,
+    0.1141
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_155052_usb0": {
+   "exif": "2026:11:23 15:50:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:50:52",
+   "azimut": 229.7,
+   "hoehe": 6.5,
+   "sonne_modell": [
+    -0.4259,
+    0.8976,
+    0.1133
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_155100_usb0": {
+   "exif": "2026:11:23 15:51:00",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:51:00",
+   "azimut": 229.8,
+   "hoehe": 6.5,
+   "sonne_modell": [
+    -0.4255,
+    0.8978,
+    0.113
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_155111": {
+   "exif": "2026:11:23 15:51:11",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:51:11",
+   "azimut": 229.8,
+   "hoehe": 6.5,
+   "sonne_modell": [
+    -0.425,
+    0.8982,
+    0.1126
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_155151_usb0": {
+   "exif": "2026:11:23 15:51:52",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:51:52",
+   "azimut": 229.9,
+   "hoehe": 6.4,
+   "sonne_modell": [
+    -0.4229,
+    0.8993,
+    0.1111
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_155221_usb0": {
+   "exif": "2026:11:23 15:52:22",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:52:22",
+   "azimut": 230.0,
+   "hoehe": 6.3,
+   "sonne_modell": [
+    -0.4214,
+    0.9002,
+    0.11
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "eigen__eigen__IMG_20261123_nutzer_1d99851c": {
+   "exif": "2026:11:23 15:49:02",
+   "zeitzone": "EXIF-Offset +01:00\u0000\u0000\u0000",
+   "utc": "2026-11-23T14:49:02",
+   "azimut": 229.4,
+   "hoehe": 6.7,
+   "sonne_modell": [
+    -0.4314,
+    0.8945,
+    0.1173
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "unklar"
+  },
+  "netz_commons_geo__007_Freiburg-vom_Muensterturm-48-Schwabentor-2007-gje": {
+   "exif": "2007:10:06 12:23:50",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-10-06T10:23:50",
+   "azimut": 163.7,
+   "hoehe": 36.0,
+   "sonne_modell": [
+    -0.809,
+    -0.0199,
+    0.5875
+   ],
+   "dwd_sonne_min": 53.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__011_Freiburg_Schwabentor_1998_1": {
+   "exif": "1998:09:04 17:03:58",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "1998-09-04T15:03:58",
+   "azimut": 246.7,
+   "hoehe": 29.1,
+   "sonne_modell": [
+    -0.1285,
+    0.8644,
+    0.486
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "bedeckt"
+  },
+  "netz_commons_geo__012_Freiburg_Schwabentor_mit_Baechle": {
+   "exif": "2009:04:22 16:17:07",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2009-04-22T14:17:07",
+   "azimut": 239.0,
+   "hoehe": 39.5,
+   "sonne_modell": [
+    -0.2141,
+    0.7408,
+    0.6367
+   ],
+   "dwd_sonne_min": 55.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__020_Freiburg_im_Breisgau_Schwabentor_1": {
+   "exif": "2007:11:01 21:07:56",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-11-01T20:07:56",
+   "azimut": 295.6,
+   "hoehe": -39.3,
+   "sonne_modell": [
+    0.5024,
+    0.5885,
+    -0.6335
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "Nacht"
+  },
+  "netz_commons_geo__022_Freiburg_im_Breisgau_TodorBozhinov_11": {
+   "exif": "2007:07:28 16:08:26",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-07-28T14:08:26",
+   "azimut": 240.5,
+   "hoehe": 47.7,
+   "sonne_modell": [
+    -0.1695,
+    0.6511,
+    0.7398
+   ],
+   "dwd_sonne_min": 48.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__023_Freiburg_im_Breisgau_TodorBozhinov_12": {
+   "exif": "2007:07:28 16:08:44",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-07-28T14:08:44",
+   "azimut": 240.6,
+   "hoehe": 47.7,
+   "sonne_modell": [
+    -0.1687,
+    0.6519,
+    0.7393
+   ],
+   "dwd_sonne_min": 48.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__024_Freiburg_im_Breisgau_TodorBozhinov_13": {
+   "exif": "2007:07:28 16:10:26",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-07-28T14:10:26",
+   "azimut": 241.1,
+   "hoehe": 47.4,
+   "sonne_modell": [
+    -0.1642,
+    0.6563,
+    0.7364
+   ],
+   "dwd_sonne_min": 48.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__025_Freiburg_im_Breisgau_TodorBozhinov_14": {
+   "exif": "2007:07:28 16:13:45",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-07-28T14:13:45",
+   "azimut": 242.0,
+   "hoehe": 46.9,
+   "sonne_modell": [
+    -0.1552,
+    0.6649,
+    0.7306
+   ],
+   "dwd_sonne_min": 48.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__036_Schwabentor_Freiburg_-_panoramio": {
+   "exif": "2006:02:05 03:55:01",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2006-02-05T02:55:01",
+   "azimut": 68.1,
+   "hoehe": -39.5,
+   "sonne_modell": [
+    0.0943,
+    -0.7653,
+    -0.6367
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "Nacht"
+  },
+  "netz_commons_geo__074_Freiburg_Schwabentor_mit_Baechle_cropped": {
+   "exif": "2009:04:22 16:17:07",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2009-04-22T14:17:07",
+   "azimut": 239.0,
+   "hoehe": 39.5,
+   "sonne_modell": [
+    -0.2141,
+    0.7408,
+    0.6367
+   ],
+   "dwd_sonne_min": 55.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__093_Schwabentor_-_panoramio": {
+   "exif": "2016:05:03 11:47:55",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2016-05-03T09:47:55",
+   "azimut": 139.9,
+   "hoehe": 52.0,
+   "sonne_modell": [
+    -0.5568,
+    -0.2623,
+    0.7881
+   ],
+   "dwd_sonne_min": 36.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__094_Schwabentor_-_panoramio_1": {
+   "exif": "2016:05:03 11:50:38",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2016-05-03T09:50:38",
+   "azimut": 140.8,
+   "hoehe": 52.3,
+   "sonne_modell": [
+    -0.5575,
+    -0.2513,
+    0.7912
+   ],
+   "dwd_sonne_min": 36.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__112_Freiburg_812503966": {
+   "exif": "2007:07:06 13:29:16",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2007-07-06T11:29:16",
+   "azimut": 178.0,
+   "hoehe": 64.8,
+   "sonne_modell": [
+    -0.4153,
+    0.0949,
+    0.9047
+   ],
+   "dwd_sonne_min": 4.0,
+   "urteil": "bedeckt"
+  },
+  "netz_commons_geo__120_Freiburg_Tram_2": {
+   "exif": "2006:08:03 17:24:32",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2006-08-03T15:24:32",
+   "azimut": 257.5,
+   "hoehe": 34.7,
+   "sonne_modell": [
+    0.034,
+    0.8214,
+    0.5693
+   ],
+   "dwd_sonne_min": 52.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__121_Freiburg_Tram_6": {
+   "exif": "2006:08:03 17:24:28",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2006-08-03T15:24:28",
+   "azimut": 257.5,
+   "hoehe": 34.7,
+   "sonne_modell": [
+    0.0338,
+    0.8213,
+    0.5694
+   ],
+   "dwd_sonne_min": 52.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__125_Freiburg_tram_1998_6": {
+   "exif": "1998:09:04 18:43:06",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "1998-09-04T16:43:06",
+   "azimut": 266.7,
+   "hoehe": 13.0,
+   "sonne_modell": [
+    0.1951,
+    0.9547,
+    0.2246
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "bedeckt"
+  },
+  "netz_commons_geo__126_Freiburg_tram_1998_7": {
+   "exif": "1998:09:04 18:43:06",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "1998-09-04T16:43:06",
+   "azimut": 266.7,
+   "hoehe": 13.0,
+   "sonne_modell": [
+    0.1951,
+    0.9547,
+    0.2246
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "bedeckt"
+  },
+  "netz_commons_geo__127_Freiburg_tram_1998_8": {
+   "exif": "1998:09:04 18:43:06",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "1998-09-04T16:43:06",
+   "azimut": 266.7,
+   "hoehe": 13.0,
+   "sonne_modell": [
+    0.1951,
+    0.9547,
+    0.2246
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "bedeckt"
+  },
+  "netz_commons_geo__132_Kopie_von_14_Schwabentor": {
+   "exif": "2004:07:19 08:53:13",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2004-07-19T06:53:13",
+   "azimut": 89.6,
+   "hoehe": 28.3,
+   "sonne_modell": [
+    -0.2209,
+    -0.8521,
+    0.4743
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "bedeckt"
+  },
+  "netz_commons_geo__135_Landappbw_943819_1817_Schwabentor_Freiburg": {
+   "exif": "2024:02:02 13:28:00",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2024-02-02T12:28:00",
+   "azimut": 192.1,
+   "hoehe": 24.1,
+   "sonne_modell": [
+    -0.8132,
+    0.4138,
+    0.4091
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "netz_commons_geo__144_Schwabentor": {
+   "exif": "2011:07:03 11:22:34",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2011-07-03T09:22:34",
+   "azimut": 122.5,
+   "hoehe": 54.1,
+   "sonne_modell": [
+    -0.4312,
+    -0.3964,
+    0.8105
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "online2_orig__od_11": {
+   "exif": "2017:08:22 16:23:34",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2017-08-22T14:23:34",
+   "azimut": 239.5,
+   "hoehe": 39.3,
+   "sonne_modell": [
+    -0.2085,
+    0.7447,
+    0.634
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "online2_orig__od_12": {
+   "exif": "2018:03:05 19:06:39",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2018-03-05T18:06:39",
+   "azimut": 270.6,
+   "hoehe": -9.0,
+   "sonne_modell": [
+    0.2642,
+    0.9517,
+    -0.1562
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "Nacht"
+  },
+  "online2_orig__od_13": {
+   "exif": "2020:01:01 00:00:45",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2019-12-31T23:00:45",
+   "azimut": 343.6,
+   "hoehe": -64.4,
+   "sonne_modell": [
+    0.4323,
+    0.0113,
+    -0.9016
+   ],
+   "dwd_sonne_min": null,
+   "urteil": "Nacht"
+  },
+  "online2_orig__od_19": {
+   "exif": "2005:01:24 09:40:19",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2005-01-24T08:40:19",
+   "azimut": 137.2,
+   "hoehe": 11.5,
+   "sonne_modell": [
+    -0.8659,
+    -0.4587,
+    0.1996
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "bedeckt"
+  },
+  "online2_orig__od_20": {
+   "exif": "2018:07:26 19:47:30",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2018-07-26T17:47:30",
+   "azimut": 285.6,
+   "hoehe": 12.4,
+   "sonne_modell": [
+    0.4948,
+    0.842,
+    0.2149
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "online_orig__od_00": {
+   "exif": "2023:09:26 20:44:13",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2023-09-26T18:44:13",
+   "azimut": 285.3,
+   "hoehe": -14.7,
+   "sonne_modell": [
+    0.4867,
+    0.8356,
+    -0.2544
+   ],
+   "dwd_sonne_min": 0.0,
+   "urteil": "Nacht"
+  },
+  "online_orig__od_02": {
+   "exif": "2025:06:20 12:57:33",
+   "zeitzone": "EXIF-Offset +02:00",
+   "utc": "2025-06-20T10:57:33",
+   "azimut": 162.6,
+   "hoehe": 64.6,
+   "sonne_modell": [
+    -0.428,
+    -0.0188,
+    0.9036
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "online_orig__od_03": {
+   "exif": "2025:06:20 12:58:27",
+   "zeitzone": "EXIF-Offset +02:00",
+   "utc": "2025-06-20T10:58:27",
+   "azimut": 163.1,
+   "hoehe": 64.7,
+   "sonne_modell": [
+    -0.4275,
+    -0.0153,
+    0.9039
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "online_orig__od_04": {
+   "exif": "2021:11:27 11:55:31",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2021-11-27T10:55:31",
+   "azimut": 174.8,
+   "hoehe": 20.9,
+   "sonne_modell": [
+    -0.9212,
+    0.1567,
+    0.3561
+   ],
+   "dwd_sonne_min": 9.0,
+   "urteil": "unklar"
+  },
+  "online_orig__od_07": {
+   "exif": "2025:06:02 13:53:37",
+   "zeitzone": "EXIF-Offset +01:00",
+   "utc": "2025-06-02T12:53:37",
+   "azimut": 221.7,
+   "hoehe": 58.8,
+   "sonne_modell": [
+    -0.2856,
+    0.433,
+    0.855
+   ],
+   "dwd_sonne_min": 5.0,
+   "urteil": "bedeckt"
+  },
+  "online_orig__od_08": {
+   "exif": "2011:01:16 13:26:26",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2011-01-16T12:26:26",
+   "azimut": 192.1,
+   "hoehe": 20.1,
+   "sonne_modell": [
+    -0.8368,
+    0.4268,
+    0.3429
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  },
+  "online_orig__od_09": {
+   "exif": "2008:11:15 13:18:30\u0000",
+   "zeitzone": "ANNAHME Europe/Berlin (kein Offset)",
+   "utc": "2008-11-15T12:18:30",
+   "azimut": 196.6,
+   "hoehe": 21.9,
+   "sonne_modell": [
+    -0.7915,
+    0.4844,
+    0.3726
+   ],
+   "dwd_sonne_min": 60.0,
+   "urteil": "Sonne"
+  }
+ }
+}

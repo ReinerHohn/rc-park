@@ -26,13 +26,20 @@ def dwd_laden(d):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--dwd", default="/media/oem/scan/rc-park_daten/dwd"); a = ap.parse_args(argv)
+    ap = argparse.ArgumentParser(); ap.add_argument("objekt"); ap.add_argument("--dwd", default="/media/oem/scan/rc-park_daten/dwd")
+    ap.add_argument("--fotos-dir", default=None, help="Fotoordner statt <repo>/<fotos_dir> (Worktree ohne Fotos)"); a = ap.parse_args(argv)
     from PIL import Image
-    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(a.objekt)))); obj = json.load(open(a.objekt)); la, lo = obj["lage"]["lat"], obj["lage"]["lon"]
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(a.objekt)))); obj = json.load(open(a.objekt))
+    if isinstance(obj.get("lage"), dict) and "lat" in obj["lage"]: la, lo = obj["lage"]["lat"], obj["lage"]["lon"]
+    else:                                                                                            # 07.12.2026 TOR127: schwabentor-1122 hat nur rahmen.mitte_utm (wie linien_bauteile.sonne_je_foto)
+        from bilder_holen import utm_zu_wgs84
+        la, lo = utm_zu_wgs84(*[float(x) for x in obj["rahmen"]["mitte_utm"]][:2])
     gam = (lo - 9.0) * math.sin(math.radians(la))                                                     # Meridiankonvergenz UTM 32 (Grad, Gitternord ostwaerts von geogr. Nord positiv)
     xh, yh = obj["rahmen"]["xhat_utm"], obj["rahmen"]["yhat_utm"]; S = dwd_laden(a.dwd); erg = {}
-    for p in sorted(glob.glob(os.path.join(root, obj["fotos_dir"], "*"))):
-        nr = os.path.basename(p)[:3]
+    fd = a.fotos_dir or os.path.join(root, obj["fotos_dir"])
+    for p in sorted(glob.glob(os.path.join(fd, "*"))):
+        st_ = os.path.splitext(os.path.basename(p))[0]                                               # Kaufhaus: '018_...' -> '018' (foto_diff --foto 018); sonst ganzer Name
+        nr = st_[:3] if len(st_) > 3 and st_[:3].isdigit() and st_[3] == "_" else st_
         try: ex = Image.open(p).getexif(); sub = ex.get_ifd(0x8769); t = sub.get(36867) or ex.get(306); oz = sub.get(36881)
         except Exception: continue
         if not t: continue

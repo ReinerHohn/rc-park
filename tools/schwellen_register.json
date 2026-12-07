@@ -2407,7 +2407,7 @@
    "klasse": "A",
    "wert": 2.0,
    "beleg": "2 Sigma der Parallaxe-Streuung (Blindpruefung wand1 30.11.2026 Befund 12: Kopf f03 u -0,4 Parallaxe -0,049 +- 0,003 aus 33 Fotos)",
-   "wirkung": "Balkenkopf aus dem Sweep wird verworfen, wenn die Mehrfoto-Parallaxe ihn sicher hinter dem Druckmass sieht; 04.12.2026 ebenso Linien-Kante mit kappa d + 2 Streuung < Druckmass = gemessen flach (keine Uebertragung, BAUWEISE 1204a #133/#139)"
+   "wirkung": "Balkenkopf aus dem Sweep wird verworfen, wenn die Mehrfoto-Parallaxe ihn sicher hinter dem Druckmass sieht; 04.12.2026 ebenso Linien-Kante mit kappa d + 2 Streuung < Druckmass = gemessen flach (keine Uebertragung, BAUWEISE 1204a #133/#139); 07.12.2026 TOR127 sweep_gegen_kappa: Sweep-q25 > kappa + 2 Streuung = Widerspruch, dann kappa allein mit +-2 Sigma (vor/flach/unbestimmt) - gemessen Stand 1207 + main1206d: 5 Widerspruchs-Kanten alle am Foto Phantome (Galerieschatten, Gesims unter Uhr, Georgsbild, Quader), 19 Sweep-Kanten unveraendert"
   },
   "tools/sweep_aufloesung.py:AUFLOESUNG_FAKTOR": {
    "klasse": "B",
