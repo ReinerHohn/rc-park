@@ -24,7 +24,9 @@ ANDERS = "_pod_wurzel"              # Volume-Ordner fuer Pfade ausserhalb /media
 GEHEIM = ("/.runpod", "/.ssh", "/.config", "/.gnupg", "/.aws", "/.netrc", "/.git-credentials")
 SYS_ERSETZEN = ("/usr/lib/python3/dist-packages", "/usr/local/lib/python3.12/dist-packages", "/usr/lib/python3.12/dist-packages")   # sys.path der venvs mit System-Paketen
 VERKNUEPFT = ("pipe", "fotos", "video_frames")   # = bauteil_schleife.DATEN_VERKNUEPFT (Nur-Lese-Verknuepfungen des Standes)
-AUSLASSEN = re.compile(r"/\.claude/worktrees(/|$)|/__pycache__(/|$)")
+# .git/worktrees: fremde Agenten-Worktrees verschwinden waehrend des Hochladens (07.12. 23:51 tar rc 2); der Pod braucht nur den EIGENEN gitdir,
+# der als Wurzel von L.baum(g) eigens gelaufen wird (Wurzel wird nicht gefiltert, nur Unterordner namens worktrees).
+AUSLASSEN = re.compile(r"/\.claude/worktrees(/|$)|/__pycache__(/|$)|/\.git/worktrees$")
 
 
 def vol(p):

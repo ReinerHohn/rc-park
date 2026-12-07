@@ -31,7 +31,7 @@ def speichern(Z, p):
 
 def geaendert(manifest, Z):
     """-> (liste der hochzuladenden Eintraege, anzahl unveraendert). Echt (f) und Verknuepfung (l); Attrappen (a) legt der Pod selbst an."""
-    neu, gleich, alle, nach = [], 0, [], 0
+    neu, gleich, alle, nach, weg = [], 0, [], 0, 0
     for z in open(manifest):
         e = json.loads(z); alle.append(e)
         if e["t"] not in "fl": continue
@@ -39,16 +39,36 @@ def geaendert(manifest, Z):
         if Z.get(e["p"]) == k: gleich += 1; continue
         # Datei seit dem Manifest geaendert (lebendes Haupt-Repo)? -> Eintrag auf den heutigen Stand, Manifest wird neu geschrieben (laut gezaehlt)
         try: st = os.lstat(e["p"])
-        except OSError: raise SystemExit(f"FEHLER: {e['p']} verschwunden seit dem Manifest (Manifest neu bauen)")
+        except FileNotFoundError:          # 07.12. 23:51: .git/worktrees/int1207e/index verschwand -> ueberspringen, zaehlen, aus dem Manifest
+            alle.pop(); weg += 1; continue
         if e["t"] == "f" and (st.st_size != e["s"] or st.st_mtime_ns != e["m"]):
             e["s"], e["m"] = st.st_size, st.st_mtime_ns; k = [e["s"], e["m"]]; nach += 1
         neu.append((e, k))
-    if nach:
+    if weg: print(f"HINWEIS: {weg} verschwunden seit dem Manifest (uebersprungen)", flush=True)
+    if nach or weg:
         with open(manifest + ".tmp", "w") as f:
             for e in alle: f.write(json.dumps(e, ensure_ascii=False) + "\n")
         os.replace(manifest + ".tmp", manifest)
         print(f"HINWEIS: {nach} Dateien seit dem Manifest geaendert - Eintraege nachgefuehrt", flush=True)
     return neu, gleich
+
+
+def streichen(manifest, weg):
+    """Verschwundene Pfade aus dem Manifest nehmen (sonst meldet herrichten.py auf dem Pod rc 5 'fehlt')."""
+    E = [json.loads(z) for z in open(manifest)]
+    with open(manifest + ".tmp", "w") as f:
+        for e in E:
+            if e["p"] not in weg: f.write(json.dumps(e, ensure_ascii=False) + "\n")
+    os.replace(manifest + ".tmp", manifest)
+
+
+def da(st, weg):
+    """Vor tar/copy erneut lstat: verschwundene Eintraege -> weg (gezaehlt), Rest zurueck."""
+    r = []
+    for x in st:
+        try: os.lstat(x[0]["p"]); r.append(x)
+        except FileNotFoundError: weg.add(x[0]["p"])
+    return r
 
 
 def stuecke(E, grenze):
@@ -60,11 +80,12 @@ def stuecke(E, grenze):
     return S
 
 
-def hoch(stueck, ziel, rclone, name):
+def hoch(stueck, ziel, rclone, name, weg):
     """tar (pax, ohne Rekursion, Pfade relativ zu /) | rclone rcat. -> (ok, grund, bytes)."""
     liste = b"\0".join(e["p"].lstrip("/").encode() for e, _ in stueck) + b"\0"
-    tar = subprocess.Popen(["tar", "--format=posix", "--no-recursion", "--null", "-C", "/", "-cf", "-", "-T", "-"],
-                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    # --ignore-failed-read: Datei verschwindet zwischen lstat und tar -> Warnung statt rc 2; jede ANDERE Meldung bleibt FEHLER (unten)
+    tar = subprocess.Popen(["tar", "--format=posix", "--no-recursion", "--null", "--ignore-failed-read", "-C", "/", "-cf", "-", "-T", "-"],
+                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=dict(os.environ, LC_ALL="C"))
     rc_cmd = shlex.split(rclone) + ["rcat", f"{ziel}/{name}", "--s3-upload-cutoff", "8M", "--s3-chunk-size", "16M", "--s3-upload-concurrency", "2", "--retries", "5",
                                     "--low-level-retries", "20", "--stats", "0"]
     rcl = subprocess.Popen(rc_cmd, stdin=tar.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -73,7 +94,12 @@ def hoch(stueck, ziel, rclone, name):
     _, rerr = rcl.communicate(); terr = tar.stderr.read(); tar.wait()
     if rcl.returncode != 0: return False, f"rclone rc {rcl.returncode}: {rerr.decode(errors='replace')[-600:]}", 0
     if tar.returncode != 0: return False, f"tar rc {tar.returncode}: {terr.decode(errors='replace')[-300:]}", 0
-    return True, "", sum(e["s"] for e, _ in stueck)
+    fehlt = set()
+    for z in terr.decode(errors="replace").splitlines():
+        if z.endswith(": Warning: Cannot stat: No such file or directory"): fehlt.add("/" + z[5:-len(": Warning: Cannot stat: No such file or directory")])
+        elif z.strip(): return False, f"tar Meldung: {z[-300:]}", 0
+    weg.update(fehlt)
+    return True, "", sum(e["s"] for e, _ in stueck if e["p"] not in fehlt)
 
 
 def direkt(stueck, ziel, rclone, kl):
@@ -107,23 +133,28 @@ def main(argv=None):
     if a.trocken or not neu:
         if a.bericht: json.dump(B, open(a.bericht, "w"), indent=1)
         return 0
-    t0 = time.time(); stamp = time.strftime("%Y%m%d_%H%M%S"); i = 0
+    t0 = time.time(); stamp = time.strftime("%Y%m%d_%H%M%S"); i = 0; weg = set()
     for kl, E in klassen.items():
         for st in stuecke(E, a.paket_gb * 1e9):
-            i += 1; name = f"{kl}_{stamp}_{i:03d}.tar"; t = time.time()
+            i += 1; name = f"{kl}_{stamp}_{i:03d}.tar"; t = time.time(); st = da(st, weg)
+            if not st: continue
             if kl.startswith("direkt_"): name = f"{kl} {i}"; ok, grund, b = direkt(st, a.ziel_wurzel, a.rclone, kl[7:])
-            else: ok, grund, b = hoch(st, a.ziel, a.rclone, name)
+            else: ok, grund, b = hoch(st, a.ziel, a.rclone, name, weg)
             if not ok and "tar rc 1" in grund:          # 'file changed as we read it' (lebendes Haupt-Repo) -> einmal wiederholen
-                print(f"  {name}: {grund[:120]} - Wiederholung", flush=True); ok, grund, b = hoch(st, a.ziel, a.rclone, name)
+                print(f"  {name}: {grund[:120]} - Wiederholung", flush=True); ok, grund, b = hoch(st, a.ziel, a.rclone, name, weg)
             if not ok:
                 print(f"FEHLER Paket {name}: {grund}", flush=True); B["fehler"] = grund
                 B["sekunden"] = round(time.time() - t0)
                 if a.bericht: json.dump(B, open(a.bericht, "w"), indent=1)
                 return 4
-            for e, k in st: Z[e["p"]] = k
+            for e, k in st:
+                if e["p"] not in weg: Z[e["p"]] = k
             speichern(Z, a.zustand)
+            if weg: streichen(a.manifest, weg)
             dt = time.time() - t; B["pakete"].append(dict(name=name, eintraege=len(st), mb=round(b / 1e6, 1), sekunden=round(dt)))
             print(f"  {name}: {len(st)} Eintraege, {b / 1e6:.0f} MB in {dt:.0f} s ({b / 1e6 / max(dt, 1):.2f} MB/s)", flush=True)
+    B["verschwunden"] = len(weg)
+    if weg: print(f"HINWEIS: {len(weg)} Dateien waehrend des Hochladens verschwunden (uebersprungen, aus dem Manifest)", flush=True)
     B["sekunden"] = round(time.time() - t0); B["mb_s"] = round(mb / max(B["sekunden"], 1), 2)
     if a.bericht: json.dump(B, open(a.bericht, "w"), indent=1)
     print(f"HOCHLADEN fertig: {mb:.0f} MB in {B['sekunden']} s ({B['mb_s']} MB/s)", flush=True)

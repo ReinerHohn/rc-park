@@ -89,6 +89,21 @@ rm -f "$D/bin/lebt"
 echo "G Upload scheitert"
 touch "$D/bin/rclone_kaputt" "$D/fest/gelesen.bin"; rc=$(lauf --gpu "Karte=0.5"); rm -f "$D/bin/rclone_kaputt"
 [ "$rc" = 4 ] && ! grep -q 'pod create' "$D/bin/aufrufe.log" && ok "rc 4, kein Pod" || fehl "rc $rc"
+echo "G2 Datei verschwindet zwischen Manifest und tar (07.12. 23:51: .git/worktrees/int1207e/index, tar rc 2)"
+mkdir -p "$D/weg"; echo a > "$D/weg/bleibt.txt"; echo b > "$D/weg/geht.txt"; echo c > "$D/weg/gesperrt"; chmod 000 "$D/weg/gesperrt"
+python3 -I -c "import os,json,sys; [print(json.dumps(dict(p=p,t='f',s=os.path.getsize(p),m=os.stat(p).st_mtime_ns))) for p in sys.argv[1:]]" \
+  "$D/weg/bleibt.txt" "$D/weg/geht.txt" > "$D/weg/m.jsonl"; rm "$D/weg/geht.txt"
+python3 -I "$HIER/pod_kk/hochladen.py" --manifest "$D/weg/m.jsonl" --zustand "$D/weg/z.json" --ziel rp:v/p --rclone "$D/bin/rclone" > "$D/weg/out.txt" 2>&1; rc=$?
+[ "$rc" = 0 ] && grep -q '1 verschwunden' "$D/weg/out.txt" && ! grep -q geht.txt "$D/weg/m.jsonl" && grep -q bleibt.txt "$D/weg/z.json" \
+  && ok "verschwundene Datei uebersprungen, gezaehlt, aus dem Manifest" || fehl "rc $rc: $(tail -2 "$D/weg/out.txt" | tr '\n' ' ')"
+# Wettlauf lstat -> tar: hoch() direkt mit einem Pfad, den es nicht (mehr) gibt; andere tar-Meldung (Lesefehler) bleibt hart
+R=$(cd "$HIER/pod_kk" && python3 -I -c "
+import sys; sys.path.insert(0, '.'); import hochladen as H
+w = set(); E = [dict(p=p, s=2) for p in sys.argv[1:3]]
+ok, g, b = H.hoch([(e, 0) for e in E], 'rp:v/p', sys.argv[4], 'x.tar', w); print(ok, sorted(w) == [sys.argv[2]], b)
+ok2, g2, _ = H.hoch([(dict(p=sys.argv[3], s=2), 0)], 'rp:v/p', sys.argv[4], 'y.tar', set()); print(ok2)" \
+  "$D/weg/bleibt.txt" "$D/weg/nie_da.txt" "$D/weg/gesperrt" "$D/bin/rclone" 2>&1 | tr '\n' ' ')
+[ "$R" = "True True 2 False " ] && ok "tar-Wettlauf: nur 'Cannot stat' toleriert ($R)" || fehl "tar-Wettlauf: $R"
 echo "H Geheimnis"
 mkdir -p "$D/h/.runpod"; echo geheim > "$D/h/.runpod/api_key"
 printf '{"fest": {"%s": {"ordner": true}, "%s": {}}}\n' "$D/fest/ordner" "$D/h/.runpod/api_key" > "$D/stand/aussen.json"
