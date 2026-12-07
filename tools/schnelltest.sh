@@ -226,13 +226,15 @@ PYTEILEN
     mapfile -t Q < <(for i in "${Q[@]}"; do echo "${DL[${KEY[i]}]:-5} $i"; done | sort -s -k1,1rn | cut -d' ' -f2)
     while [ ${#Q[@]} -gt 0 ] || [ "$laufend" -gt 0 ] || [ -n "$gpu_pid" ]; do
       local los=-1 qi spur auf=cpu sf
-      for spur in gpu gpuflex cpu; do     # GPU-Arbeiter: erst reine GPU-Pruefungen (g=1), sonst flexible (g=2); CPU-Arbeiter: g=0 und g=2
-        if [ "$spur" = cpu ]; then [ "$laufend" -lt "$_ST_N" ] || continue; else [ -z "$gpu_pid" ] || continue; fi
+      # GPU-Arbeiter: erst reine GPU-Pruefungen (g=1), sonst flexible (g=2). CPU-Arbeiter: erst g=0, flexible nur wenn kein g=0 bereit
+      # (07.12. Schnelltest: CPU nahm flexible sofort -> 0 von 36 auf der GPU)
+      for spur in gpu gpuflex cpu cpuflex; do
+        if [ "${spur#cpu}" != "$spur" ]; then [ "$laufend" -lt "$_ST_N" ] || continue; else [ -z "$gpu_pid" ] || continue; fi
         { [ "$laufend" = 0 ] && [ -z "$gpu_pid" ]; } || [ "$(_st_frei)" -ge "${SCHNELLTEST_FREI_MB:-1500}" ] || break
         for qi in "${!Q[@]}"; do j=${Q[qi]}
-          case "$spur:${GPUJ[j]}" in gpu:1|gpuflex:2|cpu:0|cpu:2) ;; *) continue;; esac
+          case "$spur:${GPUJ[j]}" in gpu:1|gpuflex:2|cpu:0|cpuflex:2) ;; *) continue;; esac
           for d in ${DEP[j]//,/ }; do [ "$d" = - ] || [ -n "${FERTIG[$d]:-}" ] || continue 2; done
-          los=$qi; auf=$spur; break 2
+          los=$qi; auf=${spur/cpuflex/cpu}; break 2
         done
       done
       if [ "$los" -ge 0 ]; then

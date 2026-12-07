@@ -63,6 +63,7 @@ def main():
     pruefe(g.get("nurcpu1") == "0", f"'nur_cpu' bleibt gpu=0 (ist {g.get('nurcpu1')})")
     pruefe(g.get("gpu1") == "1" and g.get("cpu_lang1") == "0", f"reine GPU-Zeile gpu=1, CPU-Zeile gpu=0 ({g.get('gpu1')}, {g.get('cpu_lang1')})")
 
+    os.environ["SCHNELLTEST_FREI_MB"] = "0"   # Speichertor aus: im vollen Schnelltest neben einer Kurzkette sonst seriell (07.12.: Test rot unter Last)
     r_par, z_par = lauf(skript, 2, w)
     fen = {n: fenster(z, n) for n in ("cpu_lang1", "cpu_lang2", "flex1", "flex2", "flex3", "nurcpu1", "gpu1")}
     auf_gpu = [n for n in ("flex1", "flex2", "flex3") if fen[n][2] == "unset"]
