@@ -61,6 +61,12 @@ pruef(len(E["rot"]) == 1, "Befund an fremdem Ort deckt")
 E = BT.urteil([(REF_BEST, R_best), (dict(name="main1206a"), AT.regionen(fotos_schlechter(laenge=gross / 2)))], {"befunde": []})
 pruef(len(E["rot"]) == 1 and E["rot"][0]["referenzen"] == ["main1206a", "main1206d"], f"gleicher Ort aus 2 Referenzen nicht zusammengefasst: {[e['referenzen'] for e in E['rot']]}")
 
+# 5b zwei beruehrende Regionen DERSELBEN Referenz (Beweislauf 07.12.: Vordach links r02 + Phantom-Balken r06) bleiben zwei Eintraege
+r02 = dict(urteil="schlechter", mitte=[4.25, 12.55, 16.71], kasten=[[3.2, 10.4, 13.6], [5.6, 16.0, 20.8]], laenge_m=455.9, n_schlechter=47, n_besser=24, fotos_schlechter=[])
+r06 = dict(urteil="schlechter", mitte=[3.84, 10.56, 11.52], kasten=[[3.2, 8.8, 10.4], [4.8, 12.0, 12.8]], laenge_m=110.0, n_schlechter=33, n_besser=12, fotos_schlechter=[])
+E = BT.urteil([(REF_BEST, [r02, r06])], {"befunde": []})
+pruef(len(E["rot"]) == 2, f"beruehrende Regionen einer Referenz verschmolzen: {[e['kennung'] for e in E['rot']]}")
+
 # 6 Masken-Rundung + Nullvergleich
 H, W = 60, 80; rng = np.random.default_rng(1)
 dep = np.full((H, W), np.nan, np.float32); dep[10:50, 10:70] = 23.456 + rng.random((40, 60)).astype(np.float32)

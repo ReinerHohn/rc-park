@@ -157,13 +157,16 @@ def urteil(je_ref, befunde=None, melde_m=None, zeit=None):
             roh.append(dict(r, referenz=ref["name"]))
     roh.sort(key=lambda r: -r["laenge_m"]); gruppen = []
     for r in roh:
-        g = next((g for g in gruppen if _ueberlappt(g["kasten"], r["kasten"], AT.BUENDEL_M)), None)
+        # gleicher Ort = Mitte liegt im Kasten der Kopfregion einer Gruppe (+ BUENDEL_M) und umgekehrt, aus einer ANDEREN Referenz. Beweislauf 07.12.: blosse
+        # Kasten-Beruehrung verschmolz Galerie-Vordach links (r02) mit dem Phantom-Balken (r06) und wuchs ueber Ketten - zwei Befunde, eine Kennung.
+        g = next((g for g in gruppen if r["referenz"] not in {x["referenz"] for x in g["regionen"]}
+                  and _im_kasten(r["mitte"], g["regionen"][0]["kasten"], AT.BUENDEL_M) and _im_kasten(g["regionen"][0]["mitte"], r["kasten"], AT.BUENDEL_M)), None)
         if g is None: gruppen.append(dict(kasten=[list(r["kasten"][0]), list(r["kasten"][1])], regionen=[r])); continue
-        g["regionen"].append(r); g["kasten"] = [[min(g["kasten"][0][i], r["kasten"][0][i]) for i in range(3)], [max(g["kasten"][1][i], r["kasten"][1][i]) for i in range(3)]]
+        g["regionen"].append(r)
     rot, gedeckt, unter = [], [], []
     for g in gruppen:
         h = g["regionen"][0]                                                                  # laengste Region der Gruppe traegt Ort und Kennung
-        e = dict(kennung=kennung(h), mitte=h["mitte"], kasten=g["kasten"], laenge_m=h["laenge_m"], n_schlechter=h["n_schlechter"], n_besser=h["n_besser"],
+        e = dict(kennung=kennung(h), mitte=h["mitte"], kasten=g["kasten"], laenge_m=h["laenge_m"], n_schlechter=h["n_schlechter"], n_besser=h["n_besser"], _kopf=h,
                  referenzen=sorted({r["referenz"] for r in g["regionen"]}), fotos_schlechter=h["fotos_schlechter"][:12], bild=h.get("bild"))
         e["text"] = (f"{e['kennung']}: SCHLECHTER als Bestenliste ({', '.join(e['referenzen'])}) z {h['mitte'][2]} m, {h['n_schlechter']} Fotos schlechter / "
                      f"{h['n_besser']} besser, {h['laenge_m']} m Kante, Kasten {g['kasten']}")
@@ -219,8 +222,7 @@ def pruefen(a):
     t_mess = time.time() - t0
     os.makedirs(os.path.join(a.aus, "bilder"), exist_ok=True)
     for i, e in enumerate((E["rot"] + E["gedeckt"])[:a.bilder]):                       # Bild je Eintrag: gegen die Referenz mit der laengsten Region dort
-        ri = next(j for j, r in enumerate(refs) if r["name"] == e["referenzen"][0])
-        reg = next(r for r in je_ref[ri][1] if r["urteil"] == "schlechter" and _im_kasten(r["mitte"], e["kasten"], 1e-6))
+        reg = e["_kopf"]; ri = next(j for j, r in enumerate(refs) if r["name"] == reg["referenz"])
         masken = {}
         for nr in reg["fotos_schlechter"]:
             if nr not in kam_nr or len(masken) >= 6: continue
@@ -232,6 +234,7 @@ def pruefen(a):
             if mk: masken[nr] = mk
         e["bild"] = os.path.join(a.aus, "bilder", f"b{i + 1:02d}.jpg"); AT.bild(reg, masken, e["bild"])
     for e in E["rot"]: e["text"] += f" -> {e.get('bild')}"
+    for e in E["rot"] + E["gedeckt"] + E["unter_schwelle"]: e.pop("_kopf", None)
     erg = dict(werkzeug="tools/bestenliste_tor.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), neu=os.path.abspath(a.neu),
                referenzen=[dict(name=r["name"], stl=r["stl"], ausgenommen=len(r.get("ausgenommen") or [])) for r in refs], referenzen_fehlen=fehlt,
                kameras=len(U["kams"]), fotos_neu=len(kam_nr), nicht=gruende, melde_m=a.melde_m if a.melde_m is not None else MELDE_M,
