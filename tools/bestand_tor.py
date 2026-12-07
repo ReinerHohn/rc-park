@@ -319,19 +319,40 @@ def teile_ausschneiden(stl, obj, zonen, td):
     os.makedirs(td, exist_ok=True); return KV.teile_schreiben(stl, obj, {z: dict(geo=e["geo"]) for z, e in zonen.items()}, td)
 
 
-def wand_lage(T, geo, streifen=(0.2, 1.5), w_max=3.0, n_min=0.8, flaeche_min=0.5):
+def _wand_na(T_):
+    """Rahmenunabhaengig: Normale (Kreuzprodukt) und Flaeche je Dreieck."""
+    N = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); return N, 0.5 * np.linalg.norm(N, axis=1)
+
+
+def _wand_kenn(T_, o, d, n_, na=None):
+    """Kennwerte je Dreieck im Fassadenrahmen (o, d, n): Flaeche, Normale . n, u je Ecke, z je Ecke, mittleres w. na = _wand_na(T_) (Zwischenspeicher je Modell)."""
+    N, A = na if na is not None else _wand_na(T_)
+    return A, (N[:, :2] @ n_) / (2 * A + 1e-12), (T_[..., :2] - o) @ d, T_[..., 2], ((T_[..., :2] - o) @ n_).mean(1)
+
+
+def _rahmen(geo):
+    return tuple(tuple(float(x) for x in geo[k]) for k in ("o", "d", "n"))
+
+
+def wand_basis(T, geo, na=None):
+    """07.12.2026 LAUFZEIT (Profil bestand_tor Stand 20261207_103053: kenn 62 s = Kreuzprodukt + Projektion ueber ALLE Modelldreiecke je Zone neu; 13 Fassadenzonen
+    teilen 4 Rahmen): der zonenunabhaengige Teil von wand_lage (haengt nur von T und dem Rahmen o/d/n ab) einmal je (Modell, Rahmen). Dieselben Rechenschritte wie
+    vorher in wand_lage -> BITGLEICH (tools/test_bestand_kasten_wand.py Teil 6). -> (A, nn, u_min, u_max, z_max, z_min, W)."""
+    o = np.asarray(geo["o"], float); d = np.asarray(geo["d"], float); n_ = np.asarray(geo["n"], float)
+    A, nn, U, Zz, W = _wand_kenn(T, o, d, n_, na)
+    return A, nn, U.min(1), U.max(1), Zz.max(1), Zz.min(1), W
+
+
+def wand_lage(T, geo, streifen=(0.2, 1.5), w_max=3.0, n_min=0.8, flaeche_min=0.5, basis=None):
     """Wandlage (w im Fassadenrahmen) eines Modells NEBEN einer Fassadenzone: flaechengewichteter Median von w der Frontflaechen (Normale . n >= n_min), die die
     Streifen links/rechts der Zone (u0 - 1,5 .. u0 - 0,2 und u1 + 0,2 .. u1 + 1,5) in u und den Zonenbereich in z ueberlappen, |w| <= w_max.
-    T = Dreiecke [n,3,3] in Metern. -> (w, Flaeche) oder (None, Flaeche) bei < flaeche_min m2 Frontflaeche."""
+    T = Dreiecke [n,3,3] in Metern; basis = wand_basis(T, geo) (gleicher Rahmen, Zwischenspeicher je Modell). -> (w, Flaeche) oder (None, Flaeche) bei < flaeche_min m2."""
     import konvergenz as KV
     o = np.asarray(geo["o"], float); d = np.asarray(geo["d"], float); n_ = np.asarray(geo["n"], float)
-    def kenn(T_):
-        N = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); A = 0.5 * np.linalg.norm(N, axis=1)
-        return A, (N[:, :2] @ n_) / (2 * A + 1e-12), (T_[..., :2] - o) @ d, T_[..., 2], ((T_[..., :2] - o) @ n_).mean(1)
-    A, nn, U, Zz, W = kenn(T)
-    lo, hi = U.min(1), U.max(1)
+    kenn = lambda T_: _wand_kenn(T_, o, d, n_)
+    A, nn, lo, hi, zmax, zmin, W = basis if basis is not None else wand_basis(T, geo)
     seite = ((hi >= geo["u0"] - streifen[1]) & (lo <= geo["u0"] - streifen[0])) | ((hi >= geo["u1"] + streifen[0]) & (lo <= geo["u1"] + streifen[1]))
-    m = (nn >= n_min) & seite & (Zz.max(1) >= geo["z0"]) & (Zz.min(1) <= geo["z1"]) & (np.abs(W) <= w_max) & (A > 0)
+    m = (nn >= n_min) & seite & (zmax >= geo["z0"]) & (zmin <= geo["z1"]) & (np.abs(W) <= w_max) & (A > 0)
     # grosse Dreiecke (Wand aus wenigen Dreiecken, Flaeche ueber die ganze Breite) zerteilen; es zaehlt nur das Stueck, dessen MITTE im Streifen liegt
     Tc = T[m]
     if len(Tc):
@@ -362,9 +383,18 @@ def kaesten_an_wand(stl_neu, stl_bestand, obj, zonen, max_versatz=1.0):
     out, info = {}, {}
     for z, e in zonen.items():
         e2 = dict(e); g = dict(e["geo"]); e2["geo"] = g; out[z] = e2
-        if g.get("art") != "fassade": continue
-        wn, fn = wand_lage(Tn, g)
-        if Tb is not None: wb, fb = wand_lage(Tb, g); qb = f"Bestand-STL ({fb} m2 Frontflaeche)"
+    # 07.12.2026 LAUFZEIT: Zonen nach Rahmen geordnet abarbeiten, wand_basis je (Modell, Rahmen) einmal (nur EIN Rahmen gleichzeitig im Speicher, ~7 Felder je Dreieck)
+    fass = [z for z in out if out[z]["geo"].get("art") == "fassade"]
+    rahmen = sorted({_rahmen(out[z]["geo"]) for z in fass})
+    reihe = sorted(fass, key=lambda z: (rahmen.index(_rahmen(out[z]["geo"])), fass.index(z)))
+    r_akt, bn, bb = None, None, None
+    na_n = _wand_na(Tn) if fass else None; na_b = _wand_na(Tb) if fass and Tb is not None else None
+    for z in reihe:
+        g = out[z]["geo"]
+        if _rahmen(g) != r_akt:
+            r_akt = _rahmen(g); bn = bb = None; bn = wand_basis(Tn, g, na_n); bb = wand_basis(Tb, g, na_b) if Tb is not None else None   # alte Basis vorher frei
+        wn, fn = wand_lage(Tn, g, basis=bn)
+        if Tb is not None: wb, fb = wand_lage(Tb, g, basis=bb); qb = f"Bestand-STL ({fb} m2 Frontflaeche)"
         else: wb, fb = 0.0, None; qb = "kein Bestand-STL: Rahmenebene als Bestandswand angenommen"
         if wn is None or wb is None:
             info[z] = dict(versatz=0.0, wand_neu=wn, wand_bestand=wb, grund=f"kein Wand-Beleg neben der Zone (neu {fn} m2, Bestand {fb} m2 Frontflaeche) - Kasten unveraendert"); continue
@@ -373,7 +403,7 @@ def kaesten_an_wand(stl_neu, stl_bestand, obj, zonen, max_versatz=1.0):
             info[z] = dict(versatz=0.0, wand_neu=round(wn, 3), wand_bestand=round(wb, 3), grund=f"Wandversatz {v:+.2f} m > {max_versatz} m - Kasten unveraendert (Lagefehler, nicht Ausschnitt)"); continue
         g["w0"] = float(g["w0"]) + v; g["w1"] = float(g["w1"]) + v
         info[z] = dict(versatz=round(v, 3), wand_neu=round(wn, 3), wand_bestand=round(wb, 3), grund=qb)
-    return out, info
+    return out, {z: info[z] for z in fass if z in info}                                 # Reihenfolge wie vorher (Zonenreihenfolge)
 
 
 TEILFOTOS_AN = os.environ.get("RCPARK_TOR_TEILFOTOS", "1") != "0"
