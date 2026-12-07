@@ -1358,6 +1358,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "GPU-dach_veto_fototor.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'dach_veto_fototor.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-07T04:30:41 WARNUNG GPU-WACHE: rcpark-abw108-kurz1 stufe=- werkzeug=dach_veto_fototor.py rechnet auf 20 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-07T04:30+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
