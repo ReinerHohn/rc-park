@@ -23,24 +23,24 @@ Konflikte in erzeugten Indexdateien (`modelle/INDEX.md`, `tools/INDEX.md`, `tool
 Echter Code-Konflikt -> Zweig herausnehmen, Grund notieren, nicht raten.
 Schnelltest im Worktree: `cd /media/oem/rcdaten/rc-park_wt/$X && nice -n 15 bash tools/schnelltest.sh` -> nur bei 0 weiter.
 
-## 2. Stufenliste
-Grundliste (Stand 07.12.2026, immer komplett mitnehmen, sonst prueft die Kurzkette die geaenderten Fensterwege nicht):
-```
-bauplan_bogen_gewaende,bauplan_gewaende_vorderseite,bauplan_grundkoerper,bauplan_hoehen,bauplan_laibung,bauplan_linien,bauplan_loch_gewaende,bauplan_oeffnung_bauart,bauplan_oeffnungen_durchfahrt,bauplan_oeffnungen_wandbild,bauplan_ortsteine,bauplan_portal_profil,bauplan_schlitze,bauplan_sohlbank,bauplan_wandlage,fenster_fein,fenster_ortho,fenster_ortho_fein,oeffnungen_bogen,oeffnungen_durchfahrt,bauplan_uhren,bauplan_uhren_variante,fenster_bauen_liste
-```
-Vordach/Vorbau-Zweig (07.12., TOR124: nur bauplan_vorbauten mitgenommen -> vorbauten_auto.json z_anschluss 20,25 richtig, aber vordach_profil.json
-blieb 17,03 und das STL flach): immer `bauplan_vorbauten,bauplan_vordach_profil,bauplan_vorbau_beleg,bauplan_vorbau_fototor` zusammen; danach am STL messen,
-nicht nur am JSON (Dachoberkante, `/tmp/.../vd_hoehe.py`-Art: Punkte x>42, 185<z<260, 110<y<240 mm).
-Plus jede Stufe, deren Werkzeug ein Zweig aendert: `git -C <wt> diff --name-only main...HEAD -- tools/` und in `tools/gesamtkette.py` nachsehen, welche Stufe
-das Werkzeug aufruft (z. B. Dach-Zweig -> bauplan_dach_punkte, bauplan_turm_massliste*). Die Kurzkette zieht Stufen mit gleicher Ausgabe selbst mit (TOR103).
-Ist eine geaenderte Stufe nicht teilbar (Gruppe fassaden) -> im Bericht "von der Kurzkette NICHT geprueft, erst voller Lauf" nennen.
+## 2. Stufenliste (leitet die Kurzkette SELBST ab, 07.12.2026 TOR124)
+`tools/kurzkette.py lauf` bestimmt die Stufen selbst (`stufen_ableiten`): (1) jede Stufe, deren Werkzeug der Code gegen den eingefrorenen Stand aendert,
+(2) transitiv jede teilbare Stufe, die eine Ausgabe einer laufenden Stufe LIEST (Datei-Spur `stufen_spur.jsonl`, z. B. bauplan_vorbauten ->
+vorbauten_auto.json -> bauplan_vordach_profil) oder mitschreibt (TOR103). Anlass: Kurzkette int1207e GRUEN, obwohl bauplan_vordach_profil auf dem
+Stand blieb (vorbauten_auto.json z_anschluss 20,25 neu, vordach_profil.json 17,03 alt, STL-Vordach flach).
+- `--stufen` ist nur noch ZUSATZ (z. B. eine Stufe, deren Hilfsmodul sich aendert - Hilfsmodule zaehlen nicht als "Werkzeug geaendert"). Ohne `--stufen` geht es auch.
+- Vorher Trockenlauf (Sekunden, keine GPU): `tools/py tools/kurzkette.py ableiten --repo /media/oem/rcdaten/rc-park_wt/$X [--stufen ...]`
+  -> Zeilen `KURZKETTE ERGAENZT: <stufe> (<grund>)`, `KURZKETTE NICHT GEPRUEFT: ...`, `KURZKETTE ABLEITUNG: N Stufen ... ~M min`.
+- `KURZKETTE NICHT GEPRUEFT` (Gruppe fassaden, nicht teilbar) -> im Bericht "von der Kurzkette NICHT geprueft, erst voller Lauf" nennen.
+- Warnung "Folgestufen ohne Datei-Spur" = Spur fehlt/alt: dann ist die Ableitung unvollstaendig (voller Lauf mit RCPARK_STUFEN_SPUR=1 schreibt sie).
+Nach dem Lauf trotzdem am STL messen, nicht nur am JSON (Vordach: Dachoberkante, Punkte x>42, 185<z<260, 110<y<240 mm).
 
 ## 3. Start als Job (Skill langer-job)
 ```
 JOB_GPU_MB=2500 JOB_RAM_MB=6000 bash tools/job_start.sh kurz-$X /media/oem/scan/rc-park_daten/job_logs/kurz-$X.log \
-  /media/oem/scan/venv-seg/bin/python -I tools/kurzkette.py lauf --ziel schwabentor-1122 --repo /media/oem/rcdaten/rc-park_wt/$X --stufen <liste>
+  /media/oem/scan/venv-seg/bin/python -I tools/kurzkette.py lauf --ziel schwabentor-1122 --repo /media/oem/rcdaten/rc-park_wt/$X [--stufen <zusatz>]
 ```
-Nach 2 min pruefen, dass er laeuft (`head -c 1500 <log>`: Zeile "KURZKETTE schwabentor-1122: Commit ..., Stufen [...]" muss alle Fenster-Stufen nennen).
+Nach 2 min pruefen, dass er laeuft (`head -c 3000 <log>`: Zeilen "KURZKETTE ERGAENZT" und "KURZKETTE schwabentor-1122: Commit ..., Stufen [...]").
 Einmaligen Warter auf JOB_ENDE setzen (kein wiederkehrender Cron).
 
 ## 4. Auswerten
