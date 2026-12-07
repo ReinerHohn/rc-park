@@ -2516,7 +2516,7 @@ def gewaende_fase(koerper, W, x, vor=0.8, t_min=FASE_MIN_M):
     sonst Parallaxe) = aussenmass von oeffnungen_aus_kanten (6,80 / 7,13); gebaut war nur die LICHTE Oeffnung (Innenkante 6,23 / 6,70) durch die ganze Tiefe ->
     der Rand zwischen Aussen- und Innenkante stand als Mauer in der Wandebene, im Foto ist er offen (Fase/Gewaende-Laibung).
     Schnitt = konvexe Huelle aus Aussenquerschnitt (aussenmass) in der Wandebene (bis 'vor' davor) und lichtem Querschnitt in Tiefe t:
-    t = Parallaxentiefe der Innenkante (gewaende.tiefe_innenkante_links/rechts >= t_min, Median), sonst ANNAHME 45-Grad-Fase (t = Gewaendebreite).
+    t = Parallaxentiefe der Innenkante (gewaende.tiefe_innenkante_links/rechts >= t_min, belegte = tiefste Seite), sonst ANNAHME 45-Grad-Fase (t = Gewaendebreite).
     Nur Formfamilien mit konvexem Querschnitt (rund, stich, spitz, korb) und aussenmass groesser als die lichte Oeffnung. Liefert (koerper, annahme-Text oder None).
     Der Schnitt selbst ist fase_huelle (06.12.2026 TOR100: bogen_gewaende_spaet schneidet DIESELBE Huelle nach Band/Bogensteinen noch einmal)."""
     H_, txt_ = fase_huelle(W, x, vor, t_min)
@@ -2531,7 +2531,10 @@ def fase_huelle(W, x, vor=0.8, t_min=FASE_MIN_M):
     if x.get("form") not in ("rund", "stich", "spitz", "korb") or not A.get("breite") or not A.get("scheitel"): return None, None
     if A["breite"] <= x["breite"] + FASE_MIN_M or A["scheitel"] <= x["scheitel"] + FASE_MIN_M: return None, None
     tt = [float(G[k]) for k in ("tiefe_innenkante_links", "tiefe_innenkante_rechts") if G.get(k) is not None and float(G[k]) >= t_min]
-    t = float(np.median(tt)) if tt else float(G.get("breite") or 0.5 * (A["breite"] - x["breite"]))
+    # 07.12.2026 (KET125, Nord f00 Parallaxe 0,37 / 0,066): Tiefe = die BELEGTE (tiefste) Seite, nicht der Median - die Parallaxentiefe faellt bei schmaler
+    # Blickspanne nur nach der flachen Seite aus (wie bogen_gewaende_spaet-Gate und oeffnungen_aus_kanten.ruecksprung_belegt). Median 0,22 machte die Fase flach
+    # und breit (Bogenstein-Ring im Bild nur Striche, Zone F1 0,25); Tiefe 0,37 auf denselben Eingaben F1 0,53. Test tools/test_fase_nach_gewaende.py Teil 6.
+    t = float(max(tt)) if tt else float(G.get("breite") or 0.5 * (A["breite"] - x["breite"]))
     un = x.get("unten", 0.0) - 0.5
     QA = bogen_querschnitt(x["form"], A["breite"], float(A.get("kaempfer") or x["kaempfer"]), A["scheitel"], un); QI = bogen_querschnitt(x["form"], x["breite"], x["kaempfer"], x["scheitel"], un)
     H_ = M.batch_hull([W.prisma(QA, u=x["u"], w0=-0.005, w1=vor), W.prisma(QI, u=x["u"], w0=-t - 0.005, w1=-t)])
