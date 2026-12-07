@@ -1540,6 +1540,16 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "TOR124",
+   "quelle": "tor",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT main1207b/c: Vordach Nord-Galerie im STL 222,3 -> 201,4 mm hoch (1206a-d gleich 222,3; Dach flach statt steil); vordach_profil: Traufkante im Foto 0.514->0.774, Ueberstand vor Front 0.35->0.10 m, seitlich 0.35->-0.45 m, Profil geschweift->gewoelbt (15/15->12/16 Fotos). Bauteil-Waechter Linien/Relief und Bestand-Tor haben es NICHT gemeldet (Luecke)",
+   "erstellt": "2026-12-07T13:07+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
   }
  ]
 }
