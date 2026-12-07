@@ -38,6 +38,9 @@ BAUCH_BIS = 3.0          # ... hoechstens 3 m (Haubenhoehe Dachreiter 1-3 m)
 HALS_ANTEIL = 0.35       # Haubenende: erste Hoehe ueber dem Bauch unter 35 % der Bauchbreite (laterne_aus_fotos.zonen_ab_krempe)
 KNAUF_FENSTER = 1.0      # Knauf im 1 m ueber dem Haubenende
 KNAUF_DELLE = 0.85       # ... nur als Knauf, wenn darunter eine Einschnuerung < 85 % seiner Breite liegt (sonst Nadel/Haubenrest)
+KNAUF_EL_MAX = 30.0      # 06.12.2026 (AF-SPITZE): Knaufhoehe nur aus FLACHEN Blicken - ein Ring vom Radius r erscheint von unten um +-r sin(e) hoeher/tiefer; bei e <= 30 Grad
+                         # ist das <= r/2 und von der Hoehe trennbar (Schwabentor: 1548xx e 13-14 Grad FWHM 0,32 m einig; von 40-55 Grad 0,24-0,48 m)
+KNAUF_FWHM = 0.5         # Knaufhoehe = Hoehe, in der die Breite ueber der halben Hoehe zwischen Grund (Hals/Nadel) und Knaufmaximum liegt (Halbwertsbreite, kantensymmetrisch)
 NADEL_LUECKE = 3         # Spitze: Luecken bis 3 Zeilen (0,15 m) in der Nadel ueberbruecken (Mischpixel)
 # Krempenplatte: im Foto 1-3 px (nicht messbar) -> Druckmindestmass (MINMM x SCALE, wie bauteile/schweben_pruefen), ANNAHME im Beleg
 KREMPE_DICKE = float(os.environ.get("MINMM", "0.8")) * float(os.environ.get("SCALE", "87")) / 1000.0
@@ -97,10 +100,11 @@ def haube_profil(P, dz=0.05):
         t = (z - zb) / max(zh - zb, 1e-6); zs.append(z); rs.append(rh + (rb - rh) * max(0.0, 1 - t ** a) ** b)
     zs.append(zh); rs.append(rh); z_ob = zh
     if P.get("knauf"):
-        zn, rn = P["knauf"]
-        if zn - rn > zh + 1e-3: zs.append(zn - rn); rs.append(min(rh, 0.6 * rn))
-        for z in np.arange(max(zn - rn, zh) + dz / 2, zn + rn, dz / 2): zs.append(z); rs.append(math.sqrt(max(0.0, rn * rn - (z - zn) ** 2)))
-        z_ob = zn + rn
+        # 06.12.2026 (AF-SPITZE): Knauf als DREHELLIPSOID - waagrechte Halbachse rn (Breite), senkrechte cn = P['knauf_c'] (Halbwertshoehe flacher Fotos); ohne Messung Kugel
+        zn, rn = P["knauf"]; cn = float(P.get("knauf_c") or rn)
+        if zn - cn > zh + 1e-3: zs.append(zn - cn); rs.append(min(rh, 0.6 * rn))
+        for z in np.arange(max(zn - cn, zh) + dz / 4, zn + cn, min(dz / 2, cn / 6)): zs.append(z); rs.append(rn * math.sqrt(max(0.0, 1.0 - ((z - zn) / cn) ** 2)))
+        z_ob = zn + cn
     if P.get("spitze") and P["spitze"] > z_ob + dz: zs += [z_ob + 1e-3, P["spitze"]]; rs += [0.03, 0.01]
     o = np.argsort(zs, kind="stable"); zs = np.array(zs)[o]; rs = np.array(rs)[o]; k = np.r_[True, np.diff(zs) > 1e-6]
     return zs[k], np.maximum(rs[k], 0.0)
@@ -146,6 +150,33 @@ def _inneres_max(z, w, z0, z1):
     return int(i)
 
 
+def halbwert(z, w, i_n, i_unten):
+    """Halbwertshoehe des Knaufs (Maximum i_n) in EINEM Foto: Grund = max(Einschnuerung darunter, Nadel/Himmel darueber), Schwelle Grund + KNAUF_FWHM x (Max - Grund),
+    Durchgang = Mitte zwischen den Zeilen ueber/unter der Schwelle. -> (z_unten, z_oben, Schwelle als Anteil der Knaufbreite) | None (Rand erreicht/Luecke)."""
+    j = i_n
+    while j + 1 < len(z) and np.isfinite(w[j + 1]) and w[j + 1] <= w[j] + 0.005 and z[j + 1] - z[i_n] < 1.0: j += 1     # oberer Fuss (Nadel)
+    wo = w[j] if np.isfinite(w[j]) else 0.0
+    if j + 1 < len(z) and not np.isfinite(w[j + 1]): wo = 0.0                                                     # ueber dem Knauf Himmel (keine Nadel gesehen)
+    g = max(float(w[i_unten]), float(wo)); s = g + KNAUF_FWHM * (float(w[i_n]) - g)
+    if w[i_n] - g < 0.02: return None
+    def kreuz(i, d):
+        while 0 <= i + d < len(z) and np.isfinite(w[i + d]) and w[i + d] >= s: i += d
+        if not (0 <= i + d < len(z)) or not np.isfinite(w[i + d]): return None
+        return float(0.5 * (z[i] + z[i + d]))          # Zeilenmitte zwischen letzter Zeile ueber und erster unter der Schwelle: Zeilen sind Band-Werte (5 cm),
+                                                       # lineare Interpolation ueber eine steile Knaufkante schaetzte die Hoehe im Test um 50 % zu gross
+    lo, hi = kreuz(i_n, -1), kreuz(i_n, 1)
+    return (lo, hi, s / float(w[i_n])) if lo is not None and hi is not None else None
+
+
+def knauf_c(halb, r, el):
+    """Senkrechte Halbachse c eines Drehellipsoids (waagrecht r) aus der Halbwertshoehe (lo, hi, f) bei Hoehenwinkel el [Grad]: scheinbare Halbachse
+    h = (hi - lo) / (2 sqrt(1 - f^2)) (Ellipsen-Umriss, Schwelle f als Anteil der Knaufbreite), h^2 = c^2 cos^2 e + r^2 sin^2 e. -> c | None."""
+    f = min(float(halb[2]) if len(halb) > 2 else KNAUF_FWHM, 0.95)
+    h = (halb[1] - halb[0]) / (2.0 * math.sqrt(1.0 - f * f)); e = math.radians(abs(float(el)))
+    q = h * h - (r * math.sin(e)) ** 2
+    return math.sqrt(q) / math.cos(e) if q > 0 else None
+
+
 def punkte_direkt(z, w, z_pf_oben, w_pf):
     """Direkte Punkte EINES Fotos (Rohhoehen der Kamera): dict krempe/bauch/knauf -> (z, halbbreite), spitze -> z, ende -> z (Haubenende 35 %)."""
     z = np.asarray(z, float); w = np.asarray(w, float); out = {}
@@ -165,7 +196,10 @@ def punkte_direkt(z, w, z_pf_oben, w_pf):
     sel = np.where((z > z[im]) & (z <= z[im] + KNAUF_FENSTER) & np.isfinite(w))[0]
     if len(sel) >= 3:
         i_n = sel[int(np.argmax(w[sel]))]
-        if w[im] < KNAUF_DELLE * w[i_n] and i_n != sel[-1]: out["knauf"] = (float(z[i_n]), float(w[i_n]))
+        if w[im] < KNAUF_DELLE * w[i_n] and i_n != sel[-1]:
+            out["knauf"] = (float(z[i_n]), float(w[i_n]))
+            hb = halbwert(z, w, i_n, im)
+            if hb: out["knauf_halbwert"] = hb
     top = None; leer = 0
     for i in range(ie, len(z)):
         if np.isfinite(w[i]) and w[i] > 0: top = float(z[i]); leer = 0
@@ -281,13 +315,22 @@ def punkte_laterne(beob, A, z_pfosten_oben, r_pfosten_silh, n_krempe=4, phase_kr
     Mh_z = mehrheit({nr: s["hals"][0] for nr, s in S.items()}, TOL_Z); Mh_r = mehrheit({nr: s["hals"][1] for nr, s in S.items()}, 0.03)
     Ma = mehrheit({nr: s["form"][0] for nr, s in S.items()}, 0.5); Mb = mehrheit({nr: s["form"][1] for nr, s in S.items()}, 0.5)
     Mf = mehrheit({nr: s["fuss_r"] for nr, s in S.items()}, TOL_R_REL * Rb["wert"])
+    # Knauf-Hoehe (senkrechte Halbachse) wie Knauf-Breite nur aus NAHEN Fotos (kleines Teil), sonst aus allen; ohne Mehrheit -> Kugel (ANNAHME im Beleg)
+    # Knauf-Hoehe (senkrechte Halbachse): Halbwertshoehe je Foto, nur flache Blicke (KNAUF_EL_MAX), Mehrheit/MAD; zu wenige -> Kugel (ANNAHME im Beleg)
+    Sk = {nr: knauf_c(d["knauf_halbwert"], Rn["wert"], by[nr]["el"]) for nr, d in D.items()
+          if d.get("knauf_halbwert") and by[nr].get("el") is not None and abs(float(by[nr]["el"])) <= KNAUF_EL_MAX and Rn["wert"]}
+    Mc = mehrheit(Sk, TOL_R_REL) if P0["knauf"] else None
+    if Mc is not None and Mc["wert"] is None and not Mc.get("grund"): Mc["grund"] = f"keine Fotos mit Hoehenwinkel <= {KNAUF_EL_MAX:g} Grad"
     syn_fehlt = [n_ for n_, m in (("Krempe z", Mk_z), ("Krempe r", Mk_r), ("Hals z", Mh_z), ("Hals r", Mh_r), ("Schweifung a", Ma), ("Schweifung b", Mb), ("Fussradius", Mf)) if m["wert"] is None]
     def pk(mz, mr=None):
         d = dict(z=round(mz["wert"], 3), n=mz["n"], mad=mz["mad"], fotos=mz["fotos"], weg=mz["weg"])
         if mr is not None: d.update(r=round(mr["wert"], 3), n_r=mr["n"], mad_r=mr["mad"], weg=sorted(set(mz["weg"]) | set(mr["weg"])))
         return d
     punkte = dict(bauch=pk(Hz["bauch"], Rb), spitze=pk(Hz["spitze"]))
-    if P0["knauf"]: punkte["knauf"] = pk(Hz["knauf"], Rn)
+    if P0["knauf"]:
+        punkte["knauf"] = pk(Hz["knauf"], Rn)
+        if Mc and Mc["wert"] is not None: punkte["knauf"].update(c=round(Mc["wert"], 3), n_c=Mc["n"], mad_c=Mc["mad"])
+        else: punkte["knauf"]["c_grund"] = "ANNAHME: Knauf Kugel (senkrechte Halbachse ohne Mehrheit: " + str((Mc or {}).get("grund") or "keine Messung") + f", Fotos <= {KNAUF_EL_MAX:g} Grad)"
     if not syn_fehlt:
         punkte["krempe"] = pk(Mk_z, Mk_r); punkte["hals"] = pk(Mh_z, Mh_r)
         punkte["fuss"] = dict(z=round(Mk_z["wert"] + KREMPE_DICKE, 3), r=round(Mf["wert"], 3), n=Mf["n"], mad=Mf["mad"], fotos=Mf["fotos"], weg=Mf["weg"])
@@ -310,7 +353,7 @@ def punkte_als_P(blk):
                 phase_krempe=(blk.get("querschnitt_krempe") or {}).get("phase", 0.0), n_haube=(blk.get("querschnitt_haube") or {}).get("n"),
                 phase_haube=(blk.get("querschnitt_haube") or {}).get("phase", 0.0), fuss=(p["fuss"]["z"], p["fuss"]["r"]), bauch=(p["bauch"]["z"], p["bauch"]["r"]),
                 hals=(p["hals"]["z"], p["hals"]["r"]), form=(p["form"]["a"], p["form"]["b"]), knauf=(p["knauf"]["z"], p["knauf"]["r"]) if p.get("knauf") else None,
-                spitze=p["spitze"]["z"])
+                knauf_c=(p.get("knauf") or {}).get("c"), spitze=p["spitze"]["z"])
 
 
 def laterne_profil(blk, n_fuss=4, n_schweif=7):
