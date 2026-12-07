@@ -49,6 +49,19 @@ import time
 aw.stand_schreiben({"zzkeinprozess1": {"typ": "g", "start": time.time(), "gestoppt": time.time()},
                     "zzlaeuft2": {"typ": "g", "start": time.time()}})
 pruef(list(aw.stand_lesen()) == ["zzlaeuft2"], "gestoppter Agent ohne Worktree-Prozess zaehlt nicht mehr, laufender schon")
+# 07.12. Haenger: (a) per TaskStop beendeter Agent ohne SubagentStop, Ausgabe seit 30 min still -> zaehlt nicht
+#                 (b) gestoppter Agent, dessen einziger Prozess ein Job (job_start.sh) ist -> zaehlt nicht
+import subprocess
+aw.AGENT_AUSGABE = os.path.join(T, "{id}.output")
+for i, alter in (("zzstill3", 1800), ("zzaktiv4", 60)):
+    open(os.path.join(T, i + ".output"), "w").close(); os.utime(os.path.join(T, i + ".output"), (time.time() - alter,) * 2)
+job = subprocess.Popen(["bash", "-c", "sleep 30", "job_start.sh", "/x/agent-zzjob5"])
+time.sleep(0.3)
+aw.stand_schreiben({"zzstill3": {"typ": "g", "start": time.time()}, "zzaktiv4": {"typ": "g", "start": time.time()},
+                    "zzjob5": {"typ": "g", "start": time.time(), "gestoppt": time.time()}})
+gez = sorted(aw.stand_lesen())
+job.kill()
+pruef(gez == ["zzaktiv4"], f"stiller Agent und gestoppter Agent mit nur Job zaehlen nicht, aktiver schon ({gez})")
 pruef(bw.verstoss("Die Galerie ist jetzt deutlich besser.") is not None, "Fortschritt ohne BAUWEISE blockiert")
 pruef(bw.verstoss("Galerie deutlich besser, BAUWEISE 19/125 -> 23/125.") is None, "mit BAUWEISE ok")
 pruef(bw.verstoss("Die Zweige sind noch nicht übernommen.") is None, "verneinter Satz ok")

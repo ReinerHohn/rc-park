@@ -40,11 +40,28 @@ def worktree_prozesse(agent_id):
     n = 0
     for p in glob.glob("/proc/[0-9]*/cmdline"):
         try:
-            if marke in open(p, "rb").read():
-                n += 1
+            cmd = open(p, "rb").read()
+            # 07.12. Nutzer "Ja" (Haenger): Jobs (job_start.sh, systemd rcpark-*) begrenzt warteschlange.py, sie belegen keinen Agentenplatz
+            if marke not in cmd or b"job_start.sh" in cmd or "rcpark-" in open(p[:-7] + "cgroup").read():
+                continue
+            n += 1
         except Exception:
             pass
     return n
+
+
+AGENT_AUSGABE = os.environ.get("RCPARK_AGENT_AUSGABE", "/tmp/claude-*/*/*/tasks/{id}.output")
+STILL_S = 20 * 60   # 07.12.: per TaskStop beendeter Agent bekam kein SubagentStop und blockierte einen Platz
+
+
+def agent_still(agent_id):
+    """True, wenn die Ausgabedatei des Agenten seit STILL_S nicht mehr geschrieben wurde; ohne Datei False (zaehlt weiter)."""
+    for f in glob.glob(AGENT_AUSGABE.format(id=agent_id)):
+        try:
+            return time.time() - os.stat(f).st_mtime > STILL_S
+        except OSError:
+            pass
+    return False
 
 
 def stand_lesen(alle=False):
@@ -58,7 +75,8 @@ def stand_lesen(alle=False):
     d = {k: v for k, v in d.items() if t - v.get("start", 0) < VERFALL_S}
     if alle:
         return d
-    return {k: v for k, v in d.items() if not k.startswith("_") and (not v.get("gestoppt") or worktree_prozesse(k) > 0)}
+    return {k: v for k, v in d.items() if not k.startswith("_") and
+            (worktree_prozesse(k) > 0 or (not v.get("gestoppt") and not agent_still(k)))}
 
 
 def stand_schreiben(d):
