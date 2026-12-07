@@ -49,6 +49,9 @@ Aufruf: linien_bauteile.py <objekt.json> <ebenen-ordner> <fassade-ordner> [--fei
 rc 0 = mindestens ein Bauteil, 3 = nichts zu bauen (Bericht geschrieben), 1 = Eingaben fehlen.
 Umgebung: /media/oem/scan/venv-seg/bin/python -I (numpy, scipy, cv2, matplotlib), CPU, < 1 GB RAM.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 07.12.2026 Laufzeit (wie uhr_variante/freiraum_tor): OpenBLAS-Faeden spinnen nach
+#   jedem kleinen BLAS-Aufruf (stoer_im_ortho/sichtbar: (N,3)@(3,3)); Stand 20261207_103053 Wand 70,4 -> 60,0 s, CPU-user 504 -> 37 s, linien_auto.json + Bild bitgleich.
 import sys, os, json, glob, argparse, time
 import numpy as np
 
@@ -207,6 +210,23 @@ def in_zone(u0, u1, z, R, koepfe=False):
 
 
 # ------------------------------------------------------------------ 3a. Ausladung gegen die Blickschraege (Einzelfoto-Orthos)
+PUNKTE_CACHE = os.environ.get("RCPARK_LINIEN_PUNKTE_CACHE", "1") != "0"   # 07.12.2026 Laufzeit: Wandpunkte je Wand einmal statt je Foto (np.stack 12,6 s/127 Aufrufe)
+_PUNKTE = {}
+
+
+def _ortho_punkte(F, rast, W, i0, i1, versatz):
+    """Wandpunkte (Welt) der Ortho-Zellen in Zeilen i0..i1 (Spalten 0..W-1) auf der Wandebene + versatz (bzw. Messflaeche mit Anzug) -> (P (N,3), ii-Gitter).
+    Haengt nicht vom Foto ab -> mit PUNKTE_CACHE je Wand einmal (letzter Schluessel), dieselbe Rechnung wie bisher (bitgleich, test_linien_punkte_cache)."""
+    key = (json.dumps([F.get(k) for k in ("o", "d", "n", "messflaeche")], sort_keys=True, default=str), tuple(rast), W, i0, i1, versatz)
+    if PUNKTE_CACHE and key in _PUNKTE: return _PUNKTE[key]
+    o, dd, n = (np.asarray(F[k], float) for k in ("o", "d", "n"))
+    jj, ii = np.meshgrid(np.arange(W), np.arange(i0, i1)); u = rast[0] + (jj + 0.5) * rast[2]; z = rast[1] - (ii + 0.5) * rast[2]
+    if (F.get("messflaeche") or {}).get("anzug"): versatz = __import__("wandbild_daten").messflaeche_w(F, z)       # 06.12.2026 ABW106: Messflaeche mit Anzug (je Zeile)
+    P = np.stack([o[0] + u * dd[0] + versatz * n[0], o[1] + u * dd[1] + versatz * n[1], z], -1).reshape(-1, 3)
+    if PUNKTE_CACHE: _PUNKTE.clear(); _PUNKTE[key] = (P, ii)
+    return P, ii
+
+
 def stoer_im_ortho(objekt, nm, F, rast, shape, i0, i1, versatz=0.0, ordner=None):
     """29.11.2026 (Nord f00 z 5,755: Weihnachtsbaum/Fahrleitung in den neuen 1129-Fotos machten kappa 0,75 m): Stoermaske (tools/stoer_sicht, Rohmaske im Rahmen
     des Originalfotos) ins Einzelortho dieser Wand bringen - Zellen der Zeilen i0..i1 auf der Wandebene (+ versatz) in die Kamera projizieren, Maske lesen.
@@ -221,10 +241,8 @@ def stoer_im_ortho(objekt, nm, F, rast, shape, i0, i1, versatz=0.0, ordner=None)
     if K is None: return None
     m = SS.roh_maske(d, nm, (int(round(2 * K["cy"])), int(round(2 * K["cx"]))))
     if m is None: return None
-    o, dd, n = (np.asarray(F[k], float) for k in ("o", "d", "n")); H, W = shape[:2]; i0, i1 = max(0, i0), min(H, i1)
-    jj, ii = np.meshgrid(np.arange(W), np.arange(i0, i1)); u = rast[0] + (jj + 0.5) * rast[2]; z = rast[1] - (ii + 0.5) * rast[2]
-    if (F.get("messflaeche") or {}).get("anzug"): versatz = __import__("wandbild_daten").messflaeche_w(F, z)       # 06.12.2026 ABW106: Messflaeche mit Anzug (je Zeile)
-    P = np.stack([o[0] + u * dd[0] + versatz * n[0], o[1] + u * dd[1] + versatz * n[1], z], -1).reshape(-1, 3)
+    H, W = shape[:2]; i0, i1 = max(0, i0), min(H, i1)
+    P, ii = _ortho_punkte(F, rast, W, i0, i1, versatz)
     ok, mx, my, _ = FE.sichtbar(None, K, P, None)
     st = np.zeros(P.shape[0], bool); st[ok] = m[my[ok].astype(int), mx[ok].astype(int)]
     out = np.zeros((H, W), bool); out[i0:i1] = st.reshape(ii.shape); return out
