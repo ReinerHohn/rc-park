@@ -20,6 +20,7 @@ rc 0 = mindestens ein Vorbau, rc 3 = keiner (kein Fehler).
 """
 import sys, os, json, argparse, numpy as np
 from scipy import ndimage as ndi
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # 07.12.2026: Aufruf mit python -I (Kette) setzt den Skriptordner nicht in sys.path (gestalt_quelle)
 
 
 def wand_ebene_w(we, u, z):
@@ -136,6 +137,39 @@ def stufenkante(z_spalten, gewinn, kontrast=None, gewinn_min=0.5, kontrast_min=3
     j0, j1 = best[1]; zz = z[j0:j1 + 1]; return float(np.median(zz[np.isfinite(zz)])), anteil, best[1]
 
 
+from gestalt_quelle import MIN_FOTOS as EINZEL_MIN_FOTOS, MEHRHEIT_SEHEND as EINZEL_MEHRHEIT   # >= 3 Fotos, Mehrheit der sehenden (registriert in gestalt_quelle)
+EINZEL_TOL_M = 0.3            # Stufe eines Einzelfotos zaehlt, wenn sie <= 0,3 m neben der Wandbild-Kante liegt (Lagestreuung Einzelbild-Projektion, Ausrichtung 2-3 Zellen)
+
+
+def anschluss_einzelfotos(fein, fid, z_k, ya, yb, ua, ub, c, R_, streifen=0.2):
+    """07.12.2026 TOR124: Gegenprobe einer waagrechten Fotokante (Vordach-Anschluss) in den EINZELBILDERN ortho_<fid>_einzeln/*.png (fassade_ortho --einzeln):
+    je Foto derselbe Stufen-Detektor (stufe_je_spalte + stufenkante) im selben Fenster (Zeilen ya..yb, Spalten ua..ub im Pixelmass c des Wandbilds).
+    sehend = Foto deckt >= 50 % der Spalten mit Bild; bestaetigt = sehend und Stufe <= EINZEL_TOL_M an z_k. ok = bestaetigt >= EINZEL_MIN_FOTOS und
+    >= EINZEL_MEHRHEIT x sehend. Ohne Einzelbilder: ok False mit Grund (nicht pruefbar != bestaetigt)."""
+    import cv2, glob as _gl
+    ed = os.path.join(fein, f"ortho_{fid}_einzeln"); pf = sorted(_gl.glob(os.path.join(ed, "*.png")))
+    if not pf: return dict(ok=False, sehend=0, bestaetigt=0, fotos=[], grund=f"keine Einzelbilder in {os.path.basename(ed)} - nicht pruefbar")
+    H = int(round(float(R_["zelle"]) * float(R_["nz"]) / c)); W = int(round(float(R_["zelle"]) * float(R_["nu"]) / c))
+    w = max(1, int(round(streifen / c))); ns = (ub - ua) // w; sehend, ja = [], []
+    if ns < 3 or yb - ya < 3: return dict(ok=False, sehend=0, bestaetigt=0, fotos=[], grund="Fenster zu klein")
+    for p in pf:
+        im = cv2.imread(p)
+        if im is None: continue
+        if im.shape[:2] != (H, W): im = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA)
+        roh = im[ya:yb, ua:ua + ns * w]; gl = roh.sum(2) > 0
+        if (gl.reshape(yb - ya, ns, w).all(2).mean(0) >= 0.9).mean() < 0.5: continue          # Foto sieht weniger als die Haelfte der Spalten
+        sehend.append(os.path.basename(p)[:-4])
+        lab = cv2.cvtColor(cv2.GaussianBlur(im, (0, 0), max(0.5, 0.03 / c)), cv2.COLOR_BGR2LAB).astype(float)[ya:yb, ua:ua + ns * w]
+        B = lab.reshape(yb - ya, ns, w, 3).mean(2); G = gl.reshape(yb - ya, ns, w).all(2)
+        st = stufe_je_spalte(B, G, max(2, int(0.3 / c)))
+        zj = [R_["z1"] - (ya + s[0]) * c if s else np.nan for s in st]
+        z_e, _, _ = stufenkante(zj, [s[1] if s else 0.0 for s in st], [s[2] if s else 0.0 for s in st])
+        if z_e is not None and abs(z_e - z_k) <= EINZEL_TOL_M: ja.append(sehend[-1])
+    ok = len(ja) >= EINZEL_MIN_FOTOS and len(ja) >= EINZEL_MEHRHEIT * len(sehend)
+    return dict(ok=ok, sehend=len(sehend), bestaetigt=len(ja), fotos=ja,
+                grund=f"{len(ja)}/{len(sehend)} sehende Fotos zeigen die Stufe bei z {z_k:.2f} +- {EINZEL_TOL_M} m (Pflicht >= {EINZEL_MIN_FOTOS} und >= {EINZEL_MEHRHEIT:.0%})")
+
+
 def anschluss_aus_uneinig(fein, fid, z_traufe, u0, u1, hoch=5.0, streifen=0.2, bild=None):
     """Wandanschluss eines Vordachs = OBERKANTE der Dachflaeche an der Wand, gemessen als waagrechte Fotokante im verschmolzenen Wandbild ortho_<fid>.png
     (Dachdeckung vor der Wand -> Wandputz darueber: Wechsel des Farb-NIVEAUS), bestaetigt durch die Uneinigkeitskarte uneinig_<fid>.png (die Anschlusslinie
@@ -172,10 +206,18 @@ def anschluss_aus_uneinig(fein, fid, z_traufe, u0, u1, hoch=5.0, streifen=0.2, b
         pr = np.median(U, 1); zu = R_["z1"] - (int(ya * c / cu) + np.arange(len(pr)) + 0.5) * cu; nah = np.abs(zu - z_k) <= 0.4
         unten, oben = (zu < z_k - 0.1) & (zu > z_k - 1.0), (zu > z_k + 0.1) & (zu < z_k + 1.0)
         gipfel = pr[nah].max() if nah.any() else 0.0; med = max(float(np.median(pr)), 1.0)
+        if bild is not None: bild["einzel"] = anschluss_einzelfotos(fein, fid, z_k, ya, yb, ua, ub, c, R_)      # Diagnose/Test: Einzelfoto-Gegenprobe immer mitschreiben
         mu, mo = (float(np.median(pr[unten])) if unten.any() else 0.0), (float(np.median(pr[oben])) if oben.any() else 0.0)
         if gipfel >= 1.15 * med: bestaetigt = f"Uneinigkeit Gipfel {gipfel:.0f} vs. Median {med:.0f}"      # die Anschlusslinie selbst (Schwabentor f00)
         elif abs(mu - mo) >= 0.15 * max(mu, mo, 1.0) and unten.any() and oben.any(): bestaetigt = f"Uneinigkeit wechselt {mu:.0f} -> {mo:.0f}"   # Dachflaeche uneinig, Wand einig
-        else: return None, f"Wandbild {fid}: Fotokante z {z_k:.2f} ohne Gegenprobe in der Uneinigkeitskarte (Gipfel {gipfel:.0f} < 1,15 x {med:.0f}, kein Niveauwechsel {mu:.0f}/{mo:.0f})"
+        else:
+            # 07.12.2026 TOR124: die Uneinigkeitskarte ist ein Mischwert ueber die gewaehlten Kameras - schon der Messflaechen-Anzug (ABW106) machte sie flach
+            # (Gipfel 27 / Median 25, 24/24) und die GLEICHE Fotokante (20,21 -> 20,25) fiel auf die ANNAHME 0,6 x Ausladung (Vordach 3,2 m flacher). Zweite,
+            # unabhaengige Gegenprobe aus den Fotos selbst: dieselbe Stufe in der Mehrheit der Einzelfotos, die die Stelle sehen (>= 3).
+            ez = anschluss_einzelfotos(fein, fid, z_k, ya, yb, ua, ub, c, R_)
+            grund_u = f"Uneinigkeitskarte ohne Gegenprobe (Gipfel {gipfel:.0f} < 1,15 x {med:.0f}, kein Niveauwechsel {mu:.0f}/{mo:.0f})"
+            if not ez["ok"]: return None, f"Wandbild {fid}: Fotokante z {z_k:.2f}: {grund_u}; Einzelfotos: {ez['grund']}"
+            bestaetigt = f"{grund_u}, aber Einzelfotos {ez['grund']}"
     z_an = round(z_k, 2)
     return z_an, f"Wandbild {fid}: Fotokante Dach->Wand bei z {z_an} (Niveauwechsel je {streifen:.1f}-m-Spalte, Lauf {anteil:.0%} der Spalten, {bestaetigt})"
 
