@@ -419,6 +419,7 @@ def _mass_maske(G, px, X, Y, rr, ra, ri, d_min=0.8 * 87 / 1000.0, richtung=None)
 UHR_PUNKTE_MIN_FOTOS = 3       # Masse als Punkte: mindestens so viele gute Fotos je Mass (Rezept v3, Nutzer 29.11.), sonst bleibt das Gestaltfoto-Mass (Beleg 'zu_wenig')
 UHR_PUNKTE_PX = 0.01          # Messraster der Punkte je Foto (m); 2 cm verlor die Pfeilspitze (Flaechenmittel) - Test 8 rot
 UHR_FOTO_IOU_MIN = 0.5         # gutes Foto: Ziffernring stimmt mit der Mehrheit der uebrigen Fotos ueberein (IoU)
+UHR_MEHRHEIT_REL = 0.1         # Fotos einig: MAD <= max(d_min/2, Wert x 0,1) (07.12.2026, Sued-Sonne 0,27/0,19/0,11 m)
 UHR_FOTO_DECKUNG_MIN = 0.9     # gutes Foto: Scheibe zu >= 90 % gedeckt (Randsaum der Entzerrung ist abgetragen, 5x5-Erosion)
 
 
@@ -496,6 +497,11 @@ def punkte_mass(Z, V0, d_min=0.8 * 87 / 1000.0):
         xs = np.array([x for x in xs if x is not None and np.isfinite(x) and x > 0], float)
         if len(xs) < UHR_PUNKTE_MIN_FOTOS: werte[name] = dict(wert=None, n=int(len(xs)), je_foto=[round(float(x), 4) for x in xs], grund="zu_wenig"); return None
         m = float(np.median(xs)); mad = float(np.median(np.abs(xs - m))); k = np.abs(xs - m) <= max(3 * 1.4826 * mad, 0.5 * d_min)
+        # 07.12.2026 (UHR-VEKTOR, Sued f01 mit 3 guten Fotos: Sonne 0,27 / 0,19 / 0,11 m - ein Foto mit Zeigerschatten statt Zeigern): bei wenigen Fotos schneidet
+        # der MAD-Schnitt nie (MAD = mittlerer Abstand); streuen die Fotos weiter als max(d_min/2, UHR_MEHRHEIT_REL x Wert), sind sie UNEINIG -> keine Mehrheit
+        # (Gestaltfoto). Stand f00 (10 Fotos) bleibt unveraendert (groesste MAD/Grenze 0,87 bei pfeil_l). Test tools/test_uhr_gestalt_quelle.py Teil G.
+        if mad > max(0.5 * d_min, UHR_MEHRHEIT_REL * abs(m)):
+            werte[name] = dict(wert=None, n=int(len(xs)), mad=round(mad, 4), je_foto=[round(float(x), 4) for x in xs], grund="uneinig"); return None
         if k.sum() < UHR_PUNKTE_MIN_FOTOS: werte[name] = dict(wert=None, n=int(k.sum()), mad=round(mad, 4), je_foto=[round(float(x), 4) for x in xs], grund="keine_mehrheit"); return None
         m = float(np.median(xs[k]))
         werte[name] = dict(wert=round(m, 4), n=int(k.sum()), mad=round(mad, 4), je_foto=[round(float(x), 4) for x in xs]); return m

@@ -94,6 +94,15 @@ def main():
     print("F haeufigster (Strahlenzahl)")
     pruef(UW.haeufigster([13, 9, 6]) == 9 and UW.haeufigster([12, 12]) is None and UW.haeufigster([10, 10, 10, 9]) == 10 and UW.haeufigster([6, 7, 7, 8, 10, 10, 12, 12, 13]) == 10,
           "Gleichstand -> Median (13/9/6 -> 9, alt: 6 = kleinster), < 3 Werte -> None (Gestaltfoto), eindeutige Mehrheit -> Wert")
+    print("G punkte_mass: uneinige Fotos -> keine Mehrheit (Gestaltfoto)")
+    fot = []
+    for sr in (0.27, 0.19, 0.11):                                           # Sonnenradius je Foto (Sued f01: 0,27 / 0,19 / 0,11 m)
+        Vk = TV.soll_v(h=340.0, m=192.0); Vk["zeiger"].update(sonne_r=sr, sonne_r_strahl=sr); fot.append(TV.maske_von(Vk, 0.01)[0])
+    p = os.path.join(d0, "g.npz"); TV.npz_aus_maske(fot[0], 0.01, 2.51, 1.61, p); Z = dict(np.load(p)); N = fot[0].shape[0]
+    Z.update(fotos_gold=np.packbits(np.array(fot, bool)), fotos_deckung=np.packbits(np.ones((len(fot), N, N), bool)), fotos_n=len(fot), fotos_N=N, fotos_px=0.01)
+    np.savez_compressed(p, **Z); W = UW.vektor_mass(p); ws = ((W or {}).get("punkte") or {}).get("werte", {}).get("zeiger.sonne_r") or {}
+    pruef("uneinig" in str(ws.get("grund")) and abs(W["zeiger"]["sonne_r"] - ws["je_foto"][0]) < 0.03,
+          f"Sonne 0,27/0,19/0,11 -> {ws.get('grund')}, gebaut {W and W['zeiger']['sonne_r']} = Gestaltfoto {ws.get('je_foto', [None])[0]} (alt: Median 0,19)")
     import shutil; shutil.rmtree(d0, True)
     print(f"test_uhr_gestalt_quelle: {F} Fehler"); return 1 if F else 0
 

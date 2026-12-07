@@ -1427,8 +1427,14 @@
   "tools/uhren_wandbild.py:UHR_FOTO_IOU_MIN": {
    "klasse": "B",
    "wert": 0.5,
-   "beleg": "ANNAHME 29.11.2026 aus Messung Stand 1129: gute Fotos Ziffernring-IoU gegen Mehrheit 0,57-0,89, verworfene (unscharf/ECC verrutscht) 0,00-0,28",
+   "beleg": "ANNAHME 29.11.2026 aus Messung Stand 1129: gute Fotos Ziffernring-IoU gegen Mehrheit 0,57-0,89, verworfene (unscharf/ECC verrutscht) 0,00-0,28. 07.12.2026 (UHR-VEKTOR) IoU jetzt MIT Lagetoleranz d_min/2 gemessen, Wert unveraendert: Stand 1206_220430 gute Fotos 0,60-0,96 (f00 10, f01 3), verworfene 0,03-0,44 (falsches Bild, Teilfoto 77 % Deckung), synthetisches Rauschen 15 % 0,42",
    "wirkung": "punkte_mass: Foto zaehlt nur bei IoU >= Wert"
+  },
+  "tools/uhren_wandbild.py:UHR_MEHRHEIT_REL": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "ANNAHME 07.12.2026 (UHR-VEKTOR) aus Messung Stand 1206_220430: Fotos einig, wenn MAD <= max(d_min/2, 0,1 x Wert); f00 (10 Fotos) groesste MAD/Grenze 0,87 (pfeil_l) -> unveraendert; Sued-Sonne 0,27/0,19/0,11 m (Foto mit Zeigerschatten) MAD 0,081 > 0,035 -> uneinig",
+   "wirkung": "punkte_mass: uneinige Fotos -> keine Mehrheit, Gestaltfoto-Wert"
   },
   "tools/uhren_wandbild.py:UHR_FOTO_DECKUNG_MIN": {
    "klasse": "B",
