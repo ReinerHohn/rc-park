@@ -358,7 +358,8 @@ def koerper_flaeche_neigung(basis, npz, anteile_u=(0.1, 0.3, 0.5, 0.7, 0.9), ant
 def relief_platte(basis, npz, fl, neig, bauen, korrekturen_json, sonden_npz=None, mit_neigung=True):
     """Reliefplatte JE HOEHENBAND der gebauten Wand (07.12.2026, Befund ABW108 Schwabentor-1122: Turmkoerper ueber z 28,5 gestuft, die Platte stand mit EINER
     Flaeche je Wand (Median der Sonden, 2 von 3 Hoehen unten) oben 0,40 m vor der zurueckgesetzten Wand, die Ortsteine (Strahl auf die Platte) mit ihr - senkrechte
-    Streifen + Leiste z 36 im Finder). bauen(flaeche, flaeche_neigung) -> Manifold (relief_einsatz.koerper mit allen uebrigen Argumenten des Aufrufers).
+    Streifen + Leiste z 36 im Finder). bauen(flaeche, flaeche_neigung, tiefe_plus) -> Manifold (relief_einsatz.koerper mit allen uebrigen Argumenten des Aufrufers; tiefe_plus = so viel tiefer muss
+    die Platte reichen, weil das Band hinter fl liegt).
     Baender = bauteile.wand_hoehenbaender (Bruchstellen der 'wandversatz_abschnitt', dieselbe Quelle wie turm_vektor.wand_teil); je Band wird die Koerperflaeche
     mit denselben Stab-Sonden wie fl gemessen (sonden_npz = Bild, auf dem fl gemessen wurde, sonst npz) und fl um den Unterschied verschoben (Putzniveau-/
     Fugengrund-Bezug des Aufrufers bleibt). Sprung < bauteile.WANDBAND_MIN_M in allen Baendern oder ohne Abschnitt: bauen(fl, neig) wie bisher.
@@ -384,7 +385,8 @@ def relief_platte(basis, npz, fl, neig, bauen, korrekturen_json, sonden_npz=None
         fl_b = fl + (d or 0.0)
         ng_b = koerper_flaeche_neigung(basis, npz, z_band=(za, zb))[0] if mit_neigung else None
         lo = -1000.0 if k == 0 else za; hi = 1000.0 if k == len(je) - 1 else zb
-        p = bauen(fl_b, ng_b) ^ M_.cube([2000.0, 2000.0, hi - lo]).translate([a[0] - 1000.0, a[1] - 1000.0, lo])
+        # Platte reicht hinter die Band-Flaeche: relief_einsatz.koerper klemmt die Oberflaeche auf >= -tiefe (Lauf abw108-kurz1: f00 oben -0,807 klebte an -0,39)
+        p = bauen(fl_b, ng_b, max(0.0, fl - fl_b)) ^ M_.cube([2000.0, 2000.0, hi - lo]).translate([a[0] - 1000.0, a[1] - 1000.0, lo])
         teile = p if teile is None else teile + p
         txt.append(f"z {za:.2f}-{zb:.2f}: {fl_b:+.3f} m" + ("" if d is not None else " (keine Sonde im Band, Wandflaeche)"))
     return teile, "Reliefplatte je Hoehenband der gestuften Wand (bauteile.wand_hoehenbaender, Koerperflaeche je Band gemessen): " + "; ".join(txt)
@@ -763,7 +765,8 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
         if vm_w: belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']}: {vm_w}", quelle="fassaden_kette.koerper_flaeche_neigung (Stab-Sonden gegen den Grundkoerper)", relief_neigung=None if neig_w is None else round(neig_w[0], 5)))
         # 07.12.2026 ABW108: jede Platte JE HOEHENBAND der gebauten Wand (relief_platte; gestufter Turmkoerper turm_vektor) statt EINER Flaeche je Wand
         def _platte(npz_, fl_x, ng_x, sonde_=None, mit_ng=True, **kw_):
-            pl_, vm_ = relief_platte(basis, npz_, fl_x, ng_x, lambda f_, n_: relief_koerper(npz_, flaeche=f_, flaeche_neigung=n_, **kw_), kp_ab, sonden_npz=sonde_, mit_neigung=mit_ng)
+            t_ = kw_.pop("tiefe")
+            pl_, vm_ = relief_platte(basis, npz_, fl_x, ng_x, lambda f_, n_, dt_=0.0: relief_koerper(npz_, flaeche=f_, flaeche_neigung=n_, tiefe=t_ + dt_, **kw_), kp_ab, sonden_npz=sonde_, mit_neigung=mit_ng)
             if vm_: belege.append(dict(seite="wand", element=f"Relief {os.path.basename(npz_)}: {vm_}", quelle="fassaden_kette.relief_platte (bauteile.wand_hoehenbaender + Stab-Sonden je Band)", rolle="bericht"))
             return pl_
         if not w.get("nur_foto"): koerper = koerper + offen(_platte(f, fl_w, neig_w, sonde_w, tiefe=tiefe, trend=not w.get("ohne_trend"), tief_felder=tf + ([tuple(w["foto_feld"])] if hat_foto else [])) ^ hu)
