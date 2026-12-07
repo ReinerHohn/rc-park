@@ -90,6 +90,28 @@ if geaendert - ERWARTET_GEAENDERT: fehler.append(f"unerwartet geaendert (Gegenpr
 print(f"Regression: {n_alt} Sweep-Kanten, {n_gleich} gleich, geaendert {sorted(geaendert)}")
 if n_alt and not geaendert: fehler.append("keine einzige echte Widerspruchs-Kante geaendert")
 
+# 4b) Folgefehler am Nord-Gesims (Kurzkopie kurz_20261207_175830, linien_bauteile mit Fix): ohne das 0,39-m-Phantom z 27,307 blieb das Gesims nur aus der
+#     Einzelkante z 27,694 (0,099) -> 45-Grad-Unterseite -> stufe_statt_band verwarf es (Sweep darunter +0,192 = dieselbe Phantomzone) -> GANZES Nord-Gesims weg.
+#     Die bestandsgeschuetzte Kante z 27,47 (Foto: dunkles Band 27,48..27,66, KET105) blieb draussen, weil bestand_nachwahl das Bauteil OHNE Veto als 'gebaut'
+#     zaehlte. Klasse: bestand_nachwahl muss dieselben Vetos wie der Bau anwenden (veto=...), sonst gilt ein verworfenes Bauteil als Ersatz.
+BEST_G = [dict(familie="linie_gesims", fassade="f00", seite="Nord", u0=-6.02, u1=5.98, z0=27.48, z1=27.66, ausladung=0.081, hoehe=0.18)]
+def _gesims_kanten():
+    K694 = kante(27.694, -6.02, 5.98, 42, 0.099, 0.026, 0.146, 0.073, 0.045, 15, 0.77, 0.02, d=0.081)
+    K47 = kante(27.47, -1.77, 1.73, 4, 0.399, 0.179, 0.424, 0.062, 0.020, 17, 0.775, 0.011, d=0.068)
+    K47["bestand_schutz"] = dict(bestand=BEST_G[0], uebergangen="nicht unter den 30 staerksten")
+    for K_ in (K694, K47): L.ausladung_entscheiden(K_, DMIN)
+    return K694, K47
+K694, K47 = _gesims_kanten()
+try:
+    r_ = L.bestand_nachwahl([K694, K47], BEST_G, "f00", 12.0, [], DMIN, veto=lambda B: "Wandstufe statt Band (Test)" if len(B.get("kanten", [])) == 1 else None)
+    if K47 not in r_: fehler.append("bestand_nachwahl mit Veto: Gesims aus Einzelkante z 27,694 wird verworfen, die geschuetzte Kante z 27,47 muss zaehlen")
+    else:
+        P_ = [P for P in L.profile_bilden(r_, DMIN) if any(abs(x["z"] - 27.694) < 1e-6 for x in P["vor"])]
+        if not P_ or not any(abs(x["z"] - 27.47) < 1e-6 for x in P_[0]["unterkante"]): fehler.append("z 27,47 nicht als Unterkante der Stirn unter z 27,694")
+except TypeError as e_: fehler.append(f"bestand_nachwahl kennt kein Veto: {e_}")
+K694, K47 = _gesims_kanten()
+if K47 in L.bestand_nachwahl([K694, K47], BEST_G, "f00", 12.0, [], DMIN): fehler.append("Nullkontrolle: ohne Veto ist das Gesims aus z 27,694 gebaut - geschuetzte Kante darf nicht umformen")
+
 # 5) Quelltext: keine Einzelfall-Hoehen in ausladung_entscheiden (nur Code, ohne Kommentare)
 src = "\n".join(l.split("#")[0] for l in inspect.getsource(L.ausladung_entscheiden).split("\n"))
 src = re.sub(r'""".*?"""', "", src, flags=re.S)

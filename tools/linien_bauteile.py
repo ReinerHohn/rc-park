@@ -1410,15 +1410,19 @@ def kanten_auswahl(roh, R, fid, bestand=(), rp=(), u=None, z=None, w=None, ref=N
     return kand, geschuetzt
 
 
-def bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin):
+def bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin, veto=None):
     """Zweiter Schritt des Bestandsschutzes (nach ausladung_entscheiden): geschuetzte Kanten zaehlen NUR fuer ein Bestandsbauteil, das ohne sie VERLOREN waere
     (kein Bauteil dieses Laufs, gleich welcher Art, liegt darauf - bauteil_bestand_waechter._linie_wert). Ist es schon gebaut, bleibt die geschuetzte Kante
-    draussen (Nullkontrolle 1129a: sonst formten zusaetzliche Kanten vorhandene Profile um - Bestand ist nie Form). -> Kandidatenliste fuer Profile/Uebertragung."""
+    draussen (Nullkontrolle 1129a: sonst formten zusaetzliche Kanten vorhandene Profile um - Bestand ist nie Form). -> Kandidatenliste fuer Profile/Uebertragung.
+    veto(B) -> Grund|None: dieselben Vetos wie beim Bau (stufe_statt_band). 07.12.2026 TOR127: ohne das Sweep-Phantom z 27,307 blieb das Nord-Gesims nur aus
+    z 27,694 -> Wandstufen-Veto -> ganzes Gesims weg, aber hier zaehlte es als 'gebaut' und die geschuetzte Kante z 27,47 (Foto-Band 27,48..27,66) blieb draussen.
+    Ein verworfenes Bauteil ist kein Ersatz. OHNE_NACHWAHL_VETO=1 = alter Weg."""
     gs = [K for K in kand if K.get("bestand_schutz")]
     if not gs: return kand
     import bauteil_bestand_waechter as BW
     normal = [K for K in kand if not K.get("bestand_schutz")]
-    B0 = [bauteil_aus_profil(P, breite, elemente, dmin) for P in profile_bilden(normal, dmin)]
+    B0 = [bauteil_aus_profil(P, breite, elemente, dmin) for P in profile_bilden([dict(K) for K in normal], dmin)]
+    if veto is not None and os.environ.get("OHNE_NACHWAHL_VETO") != "1": B0 = [B for B in B0 if not veto(B)]
     schl = lambda d: tuple(round(float(d[x]), 3) for x in ("u0", "u1", "z0", "z1"))
     verloren = {schl(K["bestand_schutz"]["bestand"]) for K in gs if not any(BW._linie_wert(K["bestand_schutz"]["bestand"], B) > 0 for B in B0)}
     dazu = []
@@ -1478,7 +1482,7 @@ def wand_messen(e, F, fid, F_aud, fein, objekt, haufen, elemente, dmin, ohne_kap
             if K["u1"] - K["u0"] >= VERL_ANTEIL * breite: linie_verlaengern(K, fotos, rast, u_lo, u_hi)   # nur wandlange Linien (Probe 25.11.: ein 3-m-'Band' im Bruchstein West lief sonst Lagerfugen entlang)
     for K in kand + sch_: ausladung_entscheiden(K, dmin)
     zonen_bestaetigen(kand)
-    kand = bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin)
+    kand = bestand_nachwahl(kand, bestand, fid, breite, elemente, dmin, veto=lambda B_: stufe_statt_band(B_, u, z, w, ref))   # TOR127: Veto wie beim Bau
     PR = profile_bilden(kand, dmin)
     bauteile = []; verworfen = []
     for Pp in PR:
