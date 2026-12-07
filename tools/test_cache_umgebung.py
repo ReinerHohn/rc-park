@@ -17,6 +17,12 @@ a = dict(basis, MEMORY_PRESSURE_WATCH="/sys/fs/cgroup/user.slice/app.slice/rcpar
 b = dict(basis, MEMORY_PRESSURE_WATCH="/sys/fs/cgroup/user.slice/app.slice/rcpark-kette-auto12051417.service/memory.pressure", MEMORY_PRESSURE_WRITE="eHl6")
 pruef(SC.schluessel(cmd, a) == SC.schluessel(cmd, b) == SC.schluessel(cmd, basis), "stufen_spur_cache.schluessel: Jobname im MEMORY_PRESSURE_WATCH aendert den Schluessel nicht")
 pruef(BC.schluessel("gen", a) == BC.schluessel("gen", b) == BC.schluessel("gen", basis), "bau_cache.schluessel: dito")
+# 07.12.2026: main1207b -> main1207c 0 Treffer: gesamtkette setzt RCPARK_VRAM_PROFIL=.../vram_profil_<RCPARK_JOB>.jsonl, Notausstieg-Text RCPARK_KURZKETTE_NOTAUS
+# je Lauf anders. Klasse: jeder Wert, der den Jobnamen enthaelt, und Freitext-Begruendungen duerfen den Schluessel nicht aendern.
+c = dict(basis, RCPARK_JOB="kette-x-main1207b", RCPARK_VRAM_PROFIL="/t/vram_profil_kette-x-main1207b.jsonl", RCPARK_KURZKETTE_NOTAUS="Grund A", RCPARK_NEU_MIT_JOB="/t/kette-x-main1207b/y")
+d = dict(basis, RCPARK_JOB="kette-x-main1207c", RCPARK_VRAM_PROFIL="/t/vram_profil_kette-x-main1207c.jsonl", RCPARK_KURZKETTE_NOTAUS="Grund B", RCPARK_NEU_MIT_JOB="/t/kette-x-main1207c/y")
+pruef(SC.schluessel(cmd, c) == SC.schluessel(cmd, d) == SC.schluessel(cmd, basis), "stufen_spur_cache.schluessel: Jobname in beliebiger Variable (VRAM_PROFIL) + Notausstieg-Text aendern den Schluessel nicht")
+pruef(BC.schluessel("gen", c) == BC.schluessel("gen", d) == BC.schluessel("gen", basis), "bau_cache.schluessel: dito")
 pruef(SC.schluessel(cmd, dict(basis, RCPARK_X="1")) != SC.schluessel(cmd, basis), "echte Variable (RCPARK_X) aendert den Schluessel weiterhin")
 pruef(SC.schluessel(cmd + ["--neu"], basis) != SC.schluessel(cmd, basis), "anderer Befehl aendert den Schluessel weiterhin")
 print("ALLES GRUEN" if not F else f"{len(F)} ROT"); sys.exit(1 if F else 0)

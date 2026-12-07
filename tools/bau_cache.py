@@ -67,8 +67,15 @@ def _liste(p, aus=()):
     except OSError: return None
 
 
+UMGEBUNG_FREITEXT = re.compile(r"^RCPARK_KURZKETTE_NOTAUS$")      # 07.12.2026: Begruendungstext, steuert keine Rechnung
+
+
 def umgebung(env):
-    return {k: v for k, v in sorted(env.items()) if not UMGEBUNG_FLUECHTIG.match(k)}
+    """Schluessel-Umgebung ohne fluechtige Variablen. 07.12.2026 (main1207b -> main1207c 0 Treffer, 2. Fall nach MEMORY_PRESSURE_WATCH 05.12.): KLASSE
+    'Wert enthaelt den Jobnamen' generisch raus (RCPARK_VRAM_PROFIL=.../vram_profil_<job>.jsonl), statt Variablen einzeln nachzutragen; dazu Freitext."""
+    job = env.get("RCPARK_JOB") or ""
+    return {k: v for k, v in sorted(env.items())
+            if not UMGEBUNG_FLUECHTIG.match(k) and not UMGEBUNG_FREITEXT.match(k) and not (len(job) >= 6 and job in v)}
 
 
 def schluessel(gen, env):
