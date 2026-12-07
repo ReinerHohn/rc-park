@@ -12,6 +12,7 @@ Befund (Kette main1206d, Schwabentor West f03): der Lichtschlitz u +1,03 z 28,8-
 Prueft Ende-zu-Ende an synthetischen Einzelbildern (drei Fotos, zwei um Bruchteile eines Pixels versetzt, gemeinsame Luecke wie eine Bandgrenze):
   A kein Datenpixel des Mosaiks ist deutlich dunkler als die Wand (Mischrand = keine Daten)
   B fein.json fuehrt die ausgerichteten Fotos
+  D Abdeckungsfoto: ein Foto ausserhalb der k besten, das allein einen Wandstreifen zeigt, fuellt ihn (07.12.2026, f03 oben)
   C Leser ortsteine.mosaik_karte / einzeln_laden (Stufe 2 = 2x2-Mittel): ein Block aus Datenpixel + 'kein Foto'-Schwarz wird nicht halb so hell (vorher
     PIL reduce: Wandrand an ungerader Zeile -> Linie L/2, main1206d West z 29,9 genau so)
 < 10 s, CPU."""
@@ -62,5 +63,21 @@ with tempfile.TemporaryDirectory() as d:
     if daten[11:].any(): fehler.append("C: mosaik_karte: leere Bloecke als Daten")
     cv2.imwrite(os.path.join(d, "e.png"), im[..., ::-1]); E = O.einzeln_laden([os.path.join(d, "e.png")], (21, 15), 2)
     if not E or (WD.hat_daten(E[0]["rgb"]) & (E[0]["rgb"].astype(np.int32).sum(2) < 0.9 * 540)).any(): fehler.append("C: einzeln_laden mischt Schwarz in Randbloecke")
+# D (07.12.2026, Sammel-Kurzkette 1207a: f03 oben 49 % -> 20 % Daten, oberes Westfenster 'fehlt'): ein Foto ausserhalb der k besten, das als EINZIGES einen
+# Wandstreifen zeigt (Hoehenband nach ABW106), gehoert ins Mosaik - sonst bleibt der Streifen schwarz. Ende-zu-Ende mit --k 2.
+with tempfile.TemporaryDirectory() as d:
+    ed = os.path.join(d, "ortho_fx_einzeln"); os.makedirs(ed); fotos = {}
+    for k, (z0, z1_, q) in enumerate([(120, H, 2.0), (110, H, 1.9), (0, 130, 1.0)]):   # zwei grosse Fotos unten, ein schwaecheres zeigt allein den oberen Streifen
+        im = wand.copy(); im[:z0] = 0; im[z1_:] = 0; im = WD.heben(im, im.sum(2) > 0)
+        cv2.imwrite(os.path.join(ed, f"q{k}.png"), im); fotos[f"q{k}"] = dict(zellen=int((z1_ - z0) * W), guete_median=q)
+    json.dump(dict(fassaden=[dict(id="fx", fotos=fotos, raster=dict(zelle=zl, u0=0.0, z1=4.0, nu=W, nz=H))]), open(os.path.join(d, "fassaden.json"), "w"))
+    r = subprocess.run([sys.executable, "-I", os.path.join(HIER, "fassade_fein.py"), d, "--k", "2"], capture_output=True, text=True, env=dict(os.environ, RCPARK_NANMEDIAN_GPU="0"))
+    out = cv2.imread(os.path.join(d, "ortho_fx_fein.png"))
+    if out is None: fehler.append(f"D: fassade_fein schrieb kein Wandbild (rc {r.returncode}: {r.stderr[-300:]})")
+    else:
+        oben = WD.hat_daten(out[5:105, 5:-5]).mean()
+        if oben < 0.9: fehler.append(f"D: oberer Wandstreifen (nur Foto 3 von 3 zeigt ihn, ausserhalb --k 2) im Mosaik nur zu {oben:.0%} belegt - Abdeckungsfoto fehlt")
+        rep = json.load(open(os.path.join(d, "fein.json")))["fx"]; bz = [x["foto"] for x in rep["fotos"] if x["rolle"] == "bezug"]
+        if bz and bz[0] == "q2": fehler.append("D: Abdeckungsfoto wurde Bezug (Bezug nur aus den k besten)")
 for f in fehler: print("FEHLER", f)
 print(f"test_fassade_fein_mischrand: {len(fehler)} Fehler"); sys.exit(1 if fehler else 0)

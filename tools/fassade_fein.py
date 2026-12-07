@@ -23,6 +23,28 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nanmedian
 import wandbild_daten as WD
 
 
+LUECKE_MIN_M2 = 1.0     # Abdeckungsfoto: muss mindestens so viel Wand zeigen, die kein gewaehltes Foto zeigt (1 m2 = ein Fenster/Schlitz samt Umfeld)
+
+
+def fotos_waehlen(fotos, maske, k, zl, min_neu_m2=LUECKE_MIN_M2, max_n=None):
+    """07.12.2026 (Sammel-Kurzkette 1207a, Bestand-Tor: oberes Westfenster f03 z 33,9-34,9 'fehlt'): bisher nur die k besten Fotos nach Flaeche x Guete.
+    Seit ABW106 (Aufloesungsgrenze je Hoehenband) zeigen viele Einzelorthos nur Hoehenbaender; die k besten liessen dann ganze Wandstreifen schwarz
+    (f03 oben: Daten 49 % -> 20 %, weil EIN Foto nach Punktgleichstand aus den k fiel) und schlitze_wandbild fand das Fenster dort nicht. Jetzt: die k besten
+    (Bezug-Wahl wie bisher) PLUS in Rangfolge jedes weitere Foto, das >= min_neu_m2 Wand zeigt, die noch kein gewaehltes Foto zeigt (Abdeckungsfoto), bis max_n
+    (Standard 2k). maske(nr) -> bool-Datenmaske (beliebige Verkleinerung, zl_m = Zellgroesse der Maske). Rueckgabe [(nr, rolle_k)] mit rolle_k 'rang'|'luecke'.
+    Test tools/test_fassade_fein_mischrand.py (D)."""
+    max_n = max_n or 2 * k
+    rang = sorted(fotos.items(), key=lambda kv: -kv[1]["zellen"] * kv[1]["guete_median"]); wahl = []; U = None
+    for i, (nr, _) in enumerate(rang):
+        if len(wahl) >= max_n: break
+        m = maske(nr)
+        if m is None: continue
+        if U is None: U = np.zeros_like(m)
+        if len(wahl) < k: wahl.append((nr, "rang")); U |= m; continue
+        if (m & ~U).sum() * zl * zl >= min_neu_m2: wahl.append((nr, "luecke")); U |= m
+    return wahl
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("ortho"); ap.add_argument("--nur"); ap.add_argument("--k", type=int, default=6); ap.add_argument("--abw", type=float, default=38.0)
     ap.add_argument("--fein_ausrichten", type=int, default=0, help="1 = nach der Homographie Feinausrichtung je Foto gegen den Median der anderen (wand_feinausrichtung.py)")
@@ -32,16 +54,19 @@ def main():
     for F in FA:
         fid = F.get("id"); ed = os.path.join(a.ortho, f"ortho_{fid}_einzeln")
         if (a.nur and fid not in a.nur.split(",")) or not os.path.isdir(ed) or not F.get("fotos"): continue
-        rang = sorted(F["fotos"].items(), key=lambda kv: -kv[1]["zellen"] * kv[1]["guete_median"])[:a.k]; B = []
-        for nr, _ in rang:
+        def _maske(nr):
+            x = cv2.imread(os.path.join(ed, nr + ".png"), cv2.IMREAD_REDUCED_COLOR_4)
+            return None if x is None else WD.hat_daten(x)
+        rang = fotos_waehlen(F["fotos"], _maske, a.k, F["raster"]["zelle"] * 4); B = []
+        for nr, rk in rang:
             im = cv2.imread(os.path.join(ed, nr + ".png"))
             if im is None: continue
-            m = (im.sum(2) > 0).astype(np.uint8) * 255; kp, de = sift.detectAndCompute(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), cv2.erode(m, np.ones((9, 9), np.uint8))); B.append(dict(nr=nr, im=im, kp=kp, de=de))
+            m = (im.sum(2) > 0).astype(np.uint8) * 255; kp, de = sift.detectAndCompute(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), cv2.erode(m, np.ones((9, 9), np.uint8))); B.append(dict(nr=nr, im=im, kp=kp, de=de, luecke=rk == "luecke"))
         if not B: continue
         H_, W_ = B[0]["im"].shape[:2]; zl = F["raster"]["zelle"]; n = len(B); HM = {}; INL = np.zeros((n, n), int); ecken = np.float32([[0, 0], [W_, 0], [W_, H_], [0, H_]]).reshape(-1, 1, 2)
         for i in range(n):                                                 # Homographie j -> i fuer alle Paare
             for j in range(n):
-                if i == j or B[i]["de"] is None or B[j]["de"] is None or len(B[j]["kp"]) < 50 or len(B[i]["kp"]) < 50: continue
+                if i == j or B[i].get("luecke") or B[i]["de"] is None or B[j]["de"] is None or len(B[j]["kp"]) < 50 or len(B[i]["kp"]) < 50: continue
                 mm = bf.knnMatch(B[j]["de"], B[i]["de"], k=2); gut = [p for p, q in (x for x in mm if len(x) == 2) if p.distance < 0.75 * q.distance]
                 if len(gut) < 40: continue
                 src = np.float32([B[j]["kp"][p.queryIdx].pt for p in gut]); dst = np.float32([B[i]["kp"][p.trainIdx].pt for p in gut]); Hm, inl = cv2.findHomography(src, dst, cv2.RANSAC, 3.0)
@@ -49,9 +74,14 @@ def main():
                 vers = float(np.abs(cv2.perspectiveTransform(ecken, Hm) - ecken).max()) * zl
                 if vers > 2.0: continue
                 sel = inl.ravel() > 0; HM[(i, j)] = (Hm, int(inl.sum()), vers, float(np.linalg.norm(cv2.perspectiveTransform(src[sel].reshape(-1, 1, 2), Hm).reshape(-1, 2) - src[sel], axis=1).mean()) * zl); INL[i, j] = int(inl.sum())
-        ref = int(np.argmax(INL.sum(1))) if INL.sum() > 0 else 0; stapel = [B[ref]["im"]]; innen = [B[ref]["im"].sum(2) > 0]; info = [dict(foto=B[ref]["nr"], rolle="bezug", inlier_summe=int(INL[ref].sum()))]
+        rg = np.array([not x.get("luecke") for x in B]); INLr = INL[:, rg]                # Bezug nur nach den Rang-Fotos (wie vor den Abdeckungsfotos)
+        ref = int(np.argmax(INLr.sum(1))) if INLr.sum() > 0 else 0; stapel = [B[ref]["im"]]; innen = [B[ref]["im"].sum(2) > 0]; info = [dict(foto=B[ref]["nr"], rolle="bezug", inlier_summe=int(INL[ref].sum()))]
         for j in range(n):
             if j == ref: continue
+            if (ref, j) not in HM and B[j].get("luecke"):
+                # Abdeckungsfoto ohne Ueberlappung mit dem Bezug: das Einzelortho liegt schon im Weltraster (Restversatz der Einzelorthos untereinander 1-6 cm,
+                # gemessen 07.12. f01/f03) -> unveraendert in den Stapel (Median/Rueckfall wie jedes Foto); vorher fiel es still weg, der Streifen blieb schwarz
+                stapel.append(B[j]["im"]); innen.append(WD.hat_daten(B[j]["im"])); info.append(dict(foto=B[j]["nr"], rolle="luecke_weltraster")); continue
             if (ref, j) not in HM: info.append(dict(foto=B[j]["nr"], rolle="verworfen", grund="keine sichere Homographie zum Bezug")); continue
             Hm, ni, vers, mv = HM[(ref, j)]; stapel.append(cv2.warpPerspective(B[j]["im"], Hm, (W_, H_), flags=cv2.INTER_LINEAR)); innen.append(cv2.warpPerspective((B[j]["im"].sum(2) > 0).astype(np.float32), Hm, (W_, H_), flags=cv2.INTER_LINEAR) >= 0.999)   # ganz im Foto (kein Mischrand mit Schwarz)
             info.append(dict(foto=B[j]["nr"], rolle="ausgerichtet", inlier=ni, eckversatz_m=round(vers, 2), mittel_versatz_m=round(mv, 3)))
