@@ -16,12 +16,12 @@ Anlass (07.12.2026): Viewer wurde mehrfach von Hand gebaut; `tools/py` waehlt fu
 ```
 tools/py seg tools/viewer_v2_bauen.py modelle/schwabentor-1122/objekt.json $D/schwabentor_wolke.html \
   --stand "<lauf>|$D/<lauf>.stl|Kette <lauf>, Commit <kurz-hash>" --stand "<vorlauf>|$D/<vorlauf>.stl|Kette <vorlauf>" \
-  --stand_start <lauf> \
+  --stand_start 0 \   # GANZZAHL (Index des Standes), nicht der Name
   --wolke /media/oem/scan/rc-park_daten/schwabentor-1122/wolke_anzeige/punkte_modell_schwabentor-1122.npy \
   --farben /media/oem/scan/rc-park_daten/schwabentor-1122/wolke_anzeige/punkte_farben_schwabentor-1122.npy \
   --n 250000 --dreiecke 250000 --max_mb 7 --bilder $D/kontrolle
 ```
-Exit 0 = ok, 3 = groesser als max_mb (dann --n/--dreiecke senken). Rahmenprobe im Ausgabetext lesen: Versatz Wolke -> Modell auffaellig = melden, nicht zeigen.
+Exit 0 = ok (ohne `| tail`/`| cut` pruefen: Pipe verdeckt den rc), 3 = groesser als max_mb (dann --n/--dreiecke senken). Rahmenprobe im Ausgabetext lesen: Versatz Wolke -> Modell auffaellig = melden, nicht zeigen.
 Laeuft ein voller Kettenlauf: mit `nice -n 15` starten (Bau bis 2,6 GB RAM).
 
 ## 3. Selbst ansehen (Pflicht vor dem Zeigen)
