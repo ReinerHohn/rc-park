@@ -144,5 +144,6 @@
  "int-integration-1207b": "verworfen 07.12.: Gegenprobe ohne af-west, gleicher Fensterverlust; ersetzt durch 1207c",
  "ket107-kurzkette-absturz": "gemergt 07.12. 06:30",
  "abw107-absatz": "verworfen: Absatz-Versuch flach (2 Versuche ohne Gewinn, Uebergabe 07.12.), nicht mergen; Inhalt als Basis in abw109-absatz-gesims weitergefuehrt (07.12.)",
- "abw108-anbau-wandlage": "aufgegangen in abw109-absatz-gesims (enthaelt alle Commits, merge-base geprueft 07.12.); allein flach (Finder 59,4 vs. Bruchstelle 53,2, Commit 2601ff1a4) - nicht einzeln mergen, Entscheidung mit abw109 in der Sammel-Kurzkette"
+ "abw108-anbau-wandlage": "aufgegangen in abw109-absatz-gesims (enthaelt alle Commits, merge-base geprueft 07.12.); allein flach (Finder 59,4 vs. Bruchstelle 53,2, Commit 2601ff1a4) - nicht einzeln mergen, Entscheidung mit abw109 in der Sammel-Kurzkette",
+ "abw109-absatz-gesims": "NACHBESSERN, nicht einzeln mergen: Abnahme 07.12. - Beleg Finder < 45,6 und Bild fehlen; steckt im Sammelzweig int-integration-1207d (Kurzkette rc 0, aber BESTAND RUECKSCHRITT oeffnung_bogen_f00 0,381->0,140 + fenster f03 West, noch nicht gesichtet); Entscheidung mit int1207d nach Bildpruefung (07.12.)"
 }
