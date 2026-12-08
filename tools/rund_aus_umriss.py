@@ -970,6 +970,7 @@ FS_OBEN_ANTEIL = 0.5      # Kranz-Oberkante = hoechster Gruppen-Schnitt mit >= 5
 FS_BOOT = 100             # Bootstrap-Ziehungen (Fotos je Gruppe mit Zuruecklegen) fuer die Streuung der Kantenhoehe
 FS_BOOT_MAX = 0.05        # m: Streuung (Std) der Kantenhoehe darueber = keine Kante (Fotoauftrag)
 FS_WAHL_BAND_GRAD = 10.0  # Kranz-Fotowahl: Hoehenwinkel-Baender je 10 Grad, reihum ueber die belegten Baender (gleiche Quote; nicht 'groesste Pixelradien')
+FS_WAHL_MAX = 400         # Kranz-Fotos hoechstens (Schwabentor: 120 gestaffelte -> keine Kante, 200 -> 11,82, alle 272 freien -> 11,75; Karten sind klein, alle freien nehmen)
 FS_WAHL_SEKTOR = 45.0     # Grad: innerhalb eines Bandes reihum ueber Azimut-Sektoren (sonst eine Seite), je Sektor beste Aufloesung zuerst
 FS_WAHL_MPP = 0.03        # m/px: Sicht zu grob (Kranzkante < 1 px bei 3 cm Raster) faellt weg
 FS_KAMERA_Z = 1.6         # m: Augenhoehe ueber Grund fuer den Fotoauftrag (Abstand fuer einen Hoehenwinkel)
@@ -1265,13 +1266,15 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
     if "kanten" in ob and "wolke" in obw:
         dd = ob["kanten"] - obw["wolke"]; erg["oberkante_kanten_minus_wolke"] = round(dd, 3); erg["einig"] = abs(dd) <= KRANZ_UNEINIG
     grund = None; z_o = q_o = z_u = q_u = None; QUELLEN = ("kanten", "foto_sweep", "silhouette_l31")
-    for q in QUELLEN:
-        if q in ob and w_lo <= ob[q] <= w_hi: z_o, q_o = ob[q], q; break
-    if z_o is None: grund = "keine Oberkante aus Fotokanten/Foto-Sweep/Silhouette (L31) im Fenster"
-    else:
-        for q in QUELLEN:
-            if q in un and KRANZ_DICKE[0] <= z_o - un[q] <= KRANZ_DICKE[1]: z_u, q_u = un[q], q; break
-        if z_u is None: grund = f"keine Unterkante {KRANZ_DICKE[0]}..{KRANZ_DICKE[1]} m unter der Oberkante {z_o:.2f} ({q_o})"
+    ohne_paar = []                                                                     # 08.12.2026 kranz-gruppenschnitt-1208: Oberkante ohne passende Unterkante -> naechste Quelle
+    for q in QUELLEN:                                                                  # (Schwabentor 120 Fotos: Foto-Sweep 11,43 ohne Unterkante darunter -> ganzer Kranz fiel auf den alten Weg)
+        if not (q in ob and w_lo <= ob[q] <= w_hi): continue
+        uq = next((q2 for q2 in QUELLEN if q2 in un and KRANZ_DICKE[0] <= ob[q] - un[q2] <= KRANZ_DICKE[1]), None)
+        if uq is None: ohne_paar.append(f"{q} {ob[q]:.2f}"); continue
+        z_o, q_o, z_u, q_u = ob[q], q, un[uq], uq; break
+    if ohne_paar: erg["oberkanten_ohne_unterkante"] = ohne_paar
+    if z_o is None: grund = ("keine Oberkante aus Fotokanten/Foto-Sweep/Silhouette (L31) im Fenster" if not ohne_paar
+                             else f"keine Unterkante {KRANZ_DICKE[0]}..{KRANZ_DICKE[1]} m unter den Oberkanten {ohne_paar}")
     if grund is None:                                                                  # 25.11.2026: Radius aus der gemessenen Kranzkante, nicht aus der ganzen Silhouetten-Zone
         spk = [s for s in erg.get("kanten", {}).get("spitzen", []) if (q_o == "kanten" and s["z"] == z_o) or (q_u == "kanten" and s["z"] == z_u)]
         R, q_r, rq = kranz_radius(prof, r_s, R, z_u, z_o, schritt, spk)
@@ -1493,7 +1496,7 @@ def main(argv=None):
             if Zk:                                                                # 08.12.2026 kranz-gruppenschnitt-1208: eigene Fotowahl nach Hoehenwinkel (nicht 'groesste Pixelradien')
                 kz_lo, kz_hi = Zk[0] - KRANZ_SUCHE_UNTEN, Zk[1] + KRANZ_SUCHE_OBEN
                 kand_ = kranz_kandidaten(cams, U["x"], U["y"], Zk[2], kz_lo, kz_hi, FO.projektion, inter=inter)
-                wahl_k, kw_ = kranz_fotowahl(kand_, a.max_fotos); print(f"  Kranz-Fotowahl: {kw_}")
+                wahl_k, kw_ = kranz_fotowahl(kand_, FS_WAHL_MAX); print(f"  Kranz-Fotowahl: {kw_}")
                 if wahl_k:
                     inn_k = Innenkarte(inter, normalen, U["x"], U["y"], SUCHE_R[1] * r0 + SUCHE_MITTE + 0.3, list(zs) + [z_box], eigen) if inter is not None else None
                     kb_ = kranz_bilder(cams, wahl_k, U["x"], U["y"], Zk[2], kz_lo, kz_hi, {B.nr: B for B in stufe[1]}, verdecker=(inter, normalen, eigen), innen=inn_k)

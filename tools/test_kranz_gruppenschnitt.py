@@ -81,8 +81,8 @@ sp, info = RU.kranz_foto_sweep(alle, CX, CY, RS, RK, 7.0, 9.0)
 print("  H2 Spitzen:", [(s["z"], s["r"], s["staerke"], s.get("gruppen_z"), s.get("streuung")) for s in sp], "Gruppen", info.get("gruppen"))
 print("  H2 verworfen:", [(v["z"], v.get("r"), v["grund"][:40]) for v in info.get("verworfen", [])][:6])
 ob = [s for s in sp if abs(s["z"] - ZO) <= 0.05]; un = [s for s in sp if abs(s["z"] - ZU) <= 0.05]
-pruef(bool(ob) and abs(ob[0]["r"] - RK) <= 0.15 and (ob[0].get("streuung") or 9) <= 0.05, f"H2 Oberkante aus Gruppen-Schnitt: {ob[:1]} (Soll z {ZO} r {RK})")
-pruef(bool(un) and abs(un[0]["r"] - RK) <= 0.15 and (un[0].get("streuung") or 9) <= 0.05, f"H2 Unterkante aus Gruppen-Schnitt: {un[:1]} (Soll z {ZU} r {RK})")
+pruef(bool(ob) and abs(ob[0]["r"] - RK) <= 0.15 and ob[0].get("streuung", 9) <= 0.05, f"H2 Oberkante aus Gruppen-Schnitt: {ob[:1]} (Soll z {ZO} r {RK})")
+pruef(bool(un) and abs(un[0]["r"] - RK) <= 0.15 and un[0].get("streuung", 9) <= 0.05, f"H2 Unterkante aus Gruppen-Schnitt: {un[:1]} (Soll z {ZU} r {RK})")
 smax = max([s["staerke"] for s in sp] or [0])
 pruef(not [s for s in sp if min(abs(s["z"] - ZO), abs(s["z"] - ZU)) > 0.1 and s["staerke"] >= getattr(RU, "FS_OBEN_ANTEIL", 0.5) * smax],
       f"H2 keine kraeftige Scheinkante (schwache < {getattr(RU, "FS_OBEN_ANTEIL", 0.5):g} x staerkste zaehlen nicht als Oberkante): {[(s['z'], s['staerke']) for s in sp]}")
