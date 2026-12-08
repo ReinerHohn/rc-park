@@ -258,7 +258,22 @@ def tor_schaerfe(k, schaerfe_min=SCHAERFE_MIN, kontrast_stark=KONTRAST_STARK):
     return 0.0, f"aus (Kontrast Loch/Ring {kontrast:.2f} <= {kontrast_stark}: Unschaerfe erzeugt kein so dunkles Loch, unscharfe Fotos zaehlen)"
 
 
-def bestaetigen(k, fotos, R, min_fotos=3, tol=TOL_FORM, schaerfe_min=SCHAERFE_MIN):
+def mosaik_parallaxe(k, andere, min_fotos=3, tol=TOL_FORM):
+    """08.12.2026 KLASSEN-MELDER 'Mosaik weicht von der Einzelfoto-Formfamilie ab' (Kurzkette 220518, West-Fix Messflaeche = Koerper): Schlitz f03 u 4,17-4,46
+    z 19,74-19,90 (Bestand, Vorlauf 17 von 18 Einzelfotos) verschwand - das Wandbild zeigte ihn verschmiert (0,28 x 0,10 m), 7 scharfe Einzelfotos sahen
+    einig 0,28-0,32 x 0,16-0,18 m ('andere Form'), Formfamilie 0 von 18 -> still verworfen. Gleiches Muster Rahmenband bogen_gewaende f00 8 -> 6 von 16,
+    f01 14 -> 6 von 28. Ursache-Klasse: liegt die Messflaeche nicht auf der Wand, verschiebt jedes Foto das Merkmal um dw x tan(Blick) anders - das
+    Mosaik mittelt die Lagen zu einem kleineren/helleren Fleck, die Einzelfotos bleiben scharf und unter sich einig. Das ist kein Beleg gegen das Loch,
+    sondern ein Messflaechen-/Parallaxen-Befund. Hier NUR Meldung (kein Bau, kein Tor gelockert): andere = [(b, h)] der scharfen Fotos mit 'andere Form'.
+    -> dict(n, b, h, mosaik_b, mosaik_h) wenn >= min_fotos davon untereinander einig sind (je +-tol um ihren Median, wie die Formfamilie), sonst None."""
+    if len(andere) < min_fotos: return None
+    A = np.array(andere, float); mb, mh = np.median(A[:, 0]), np.median(A[:, 1])
+    ein = [(b, h) for b, h in andere if abs(b - mb) <= tol * mb and abs(h - mh) <= tol * mh]
+    if len(ein) < min_fotos: return None
+    return dict(n=len(ein), b=round(float(mb), 3), h=round(float(mh), 3), mosaik_b=round(k["u1"] - k["u0"], 3), mosaik_h=round(k["z1"] - k["z0"], 3))
+
+
+def bestaetigen(k, fotos, R, min_fotos=3, tol=TOL_FORM, schaerfe_min=SCHAERFE_MIN, andere=None):
     """Mehrfoto-Kanten: je Einzelfoto (im Mosaikrahmen, ortsteine.einzeln_vereinen) Kanten der dunklen Komponente. Liefert (anzahl, gesehen, kanten-Median, streuung, je_foto).
     UNSCHAERFE-TOR (24.11.2026, Befund 1122zb fenster_f04: 'Fenster' 0,39 x 0,26 m am Sockel zwischen Bossenquadern, 11 von 18 Fotos - davon 7 von 8 Videobildern,
     aber nur 5 von 10 scharfen Fotos; das Detailbild zeigte ein verwaschenes Videobild): ein Foto, das die Stelle deutlich unschaerfer zeigt als die scharfen
@@ -284,7 +299,9 @@ def bestaetigen(k, fotos, R, min_fotos=3, tol=TOL_FORM, schaerfe_min=SCHAERFE_MI
         if r == "dunkel_fehlt": je[nm] = "sieht die Zone, kein dunkles Loch"; continue
         tb, th = max(tol * b, 2 * au), max(tol * h, 2 * au); bb, hh = r[1] - r[0], r[3] - r[2]
         if abs(bb - b) <= tb and abs(hh - h) <= th: ja.append(r); je[nm] = "bestaetigt"
-        else: je[nm] = f"andere Form {bb:.2f} x {hh:.2f} m"
+        else:
+            je[nm] = f"andere Form {bb:.2f} x {hh:.2f} m"
+            if andere is not None: andere.append((bb, hh))                    # 08.12.2026 mosaik_parallaxe (Meldung)
     if not ja: return 0, gesehen, None, None, je
     A = np.array(ja); med = np.median(A, 0); st = A.std(0) if len(A) > 1 else np.zeros(4)
     return len(ja), gesehen, [round(float(x), 3) for x in med], [round(float(x), 3) for x in st], je
@@ -469,7 +486,8 @@ def main(argv=None):
             fotos = fotos_laden(a.fein, a.ordner, fid, R)
             for k in kand + schutz:
                 tor, k["unschaerfe_tor"] = tor_schaerfe(k, a.schaerfe, a.kontrast_stark)   # Unschaerfe-Tor nur fuer schwachen Kontrast (siehe KONTRAST_STARK)
-                n, ges, kanten, st, je = bestaetigen(k, fotos, R, a.min_fotos, schaerfe_min=tor)
+                andere_ = []
+                n, ges, kanten, st, je = bestaetigen(k, fotos, R, a.min_fotos, schaerfe_min=tor, andere=andere_)
                 if n < a.min_fotos or n < a.mehrheit * ges:
                     # 01.12.2026 TOR42: Mosaik oertlich gegen die Einzelfotos versetzt -> Kasten an den Einzelfotos nachausrichten, Urteil dann unveraendert
                     lv = lokaler_versatz(k, fotos, R)
@@ -486,6 +504,13 @@ def main(argv=None):
                 k.update(fotos_bestaetigt=n, fotos_gesehen=ges, je_foto=je, fotos_unscharf=sum(1 for v in je.values() if v.startswith("unscharf")))
                 if n < a.min_fotos:
                     k["grund"] = f"Formfamilie nur in {n} von {ges} Einzelfotos bestaetigt (< {a.min_fotos})" + (" [Bestandsschutz greift nicht: Formfamilie ist hart]" if k.get("bestand_schutz") else "")
+                    mp_ = mosaik_parallaxe(k, andere_, a.min_fotos)
+                    if mp_:   # 08.12.2026: Klassen-Meldung, kein Bau (Grund + Zeile 'SCHLITZ MOSAIK-PARALLAXE' fuer lauf-auswerten/Befunde)
+                        k["mosaik_parallaxe"] = mp_
+                        k["grund"] += (f" | MOSAIK WEICHT AB: {mp_['n']} scharfe Einzelfotos einig {mp_['b']:.2f} x {mp_['h']:.2f} m gegen Mosaik "
+                                       f"{mp_['mosaik_b']:.2f} x {mp_['mosaik_h']:.2f} m - Wandbild verschmiert (Messflaeche neben der Wand? Parallaxe), Loch nicht widerlegt")
+                        print(f"SCHLITZ MOSAIK-PARALLAXE {fid} u {k['u0']:.2f}-{k['u1']:.2f} z {k['z0']:.2f}-{k['z1']:.2f}: {mp_['n']} Einzelfotos einig "
+                              f"{mp_['b']:.2f} x {mp_['h']:.2f} m, Mosaik {mp_['mosaik_b']:.2f} x {mp_['mosaik_h']:.2f} m", flush=True)
                     weg.append(k); continue
                 if n < a.mehrheit * ges:
                     k.setdefault("regeln", []).append("mehrheit"); g_m = f"nur {n} von {ges} sehenden Fotos zeigen das Loch (< {a.mehrheit * 100:.0f} %: lichtabhaengig dunkel = Stein/Schatten)"

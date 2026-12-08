@@ -498,6 +498,46 @@ def partner_gegenprobe(zl, korr, anker=None, achse=None):
     return [e for e, _, _ in weg]
 
 
+def _gemessen(e):
+    """Gemessene Verschiebung eines Zugs (Fotokanten), auch wenn er danach verworfen wurde (Paar/Veto/zu weit) - None = keine Messung."""
+    if e.get("_d") is not None: return float(e["_d"])
+    return float(e["z_gemessen"]) - float(e["z"]) if e.get("z_gemessen") is not None else None
+
+
+def seiten_gegenprobe(seiten, korr, anker=None):
+    """08.12.2026 SEITEN-GEGENPROBE (Kurzkette 220518 = int1208j + West-Fix: Region bestenliste@x-5.9y10.2z37.9 NEU, rote Kante 45 -> 467 m).
+    Die Paar-Gegenprobe (partner_gegenprobe) haelt ein Bauteil nur auf EINER Seite zusammen (Ober-/Unterkante). Ein umlaufendes Bauteil (Dach-Unterkante,
+    Traufkasten, Gesims) hat aber dieselbe Linie an mehreren Seiten. Fall 220518: Dach-Unterkante -x z 37,577 einzeln +0,28 m (Partnerkante z 38,11 fehlte
+    im West-Fix-Modell, Paar-Gegenprobe griff nicht), dieselbe Linie +y -0,11 m (72 Fotos), -y +0,03 (sitzt), +x -1,26 (zu weit) -> nur -x wurde
+    gehoben, die Dachplatte kippte (Schnitt y 15: 37,52 -> 37,78 / 37,72). Regel: eine Korrektur gilt nur, wenn keine ANDERE Seite dieselbe Linie
+    desselben Bauteils (naechstes zugeordnetes Bauteil gleich, gleiches Vorzeichen, |z - z_andere| <= EINIG_M) mit einer eigenen Fotokanten-Messung
+    widerspricht (|dz - dz_andere| > EINIG_M; Messung zaehlt auch, wenn sie dort selbst verworfen wurde). Ohne Messung auf der Gegenseite kein Urteil
+    (unberuehrt). Verworfen -> behalten, Grund im JSON, Anker 'verworfen' (wie Paar-Gegenprobe). Keine neue Schwelle (EINIG_M).
+    seiten = {achse: {zuege: [...]}} (Eintraege mit _d/_k aus messen() oder z_gemessen/z aus der JSON). -> Liste der verworfenen Eintraege."""
+    weg = []
+    for ax, S in seiten.items():
+        for e in S.get("zuege") or []:
+            if e.get("ergebnis") != "angleichen" or not e.get("bauteile"): continue
+            d = _gemessen(e)
+            if d is None: continue
+            gegen = []
+            for ax2, S2 in seiten.items():
+                if ax2 == ax: continue
+                for f in S2.get("zuege") or []:
+                    if not f.get("bauteile") or f["bauteile"][0] != e["bauteile"][0] or f.get("vorzeichen") != e.get("vorzeichen"): continue
+                    if abs(float(f["z"]) - float(e["z"])) > EINIG_M: continue
+                    df = _gemessen(f)
+                    if df is not None and abs(d - df) > EINIG_M: gegen.append((ax2, f, df))
+            if gegen: weg.append((ax, e, d, gegen))
+    for ax, e, d, gegen in weg:
+        txt = "; ".join(f"Seite {a2} z {f['z']} misst {df:+.2f} m ({f.get('ergebnis')})" for a2, f, df in gegen)
+        g = e["grund"] + f" | VERWORFEN: dieselbe Linie desselben Bauteils ({e['bauteile'][0][:60]}) widerspricht an anderer Seite ({txt}; |{d:+.2f} - x| > {EINIG_M:g} m) - Bauteil wandert nur als Ganzes"
+        e.update(ergebnis="behalten", grund=g)
+        if e.get("_k") is not None and e["_k"] < len(korr): korr[e["_k"]].update(angenommen=False, grund=g)
+        if anker is not None: anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="verworfen")); e["_anker"] = True
+    return [e for _, e, _, _ in weg]
+
+
 def messen(L, KP, geo, eh, rahmen):
     """Alle Seiten -> (seiten-Bericht, korrekturen, anker, seiten_rahmen) im MODELLRAHMEN (Kamerarahmen minus rahmen)."""
     import hoehensitz as HS
@@ -558,6 +598,10 @@ def messen(L, KP, geo, eh, rahmen):
         for e in zl:
             if e.get("ergebnis") == "behalten" and not e.get("_anker"): unbelegt.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="unbelegt"))
         seiten[ax] = dict(name=L["namen"][ax], zuege=zl, unbelegt=unbelegt)
+    # 08.12.2026 SEITEN-GEGENPROBE: umlaufendes Bauteil wandert nur, wenn die anderen Seiten nicht widersprechen; danach Paar-Gegenprobe erneut (Partner einer
+    # verworfenen Linie darf nicht allein wandern)
+    if seiten_gegenprobe(seiten, korr, anker):
+        for ax in L["achsen"]: partner_gegenprobe(seiten[ax]["zuege"], korr, anker, ax)
     for ax in L["achsen"]:
         while True:
             weg = faltung_pruefen(korr, anker, ax)

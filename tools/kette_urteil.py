@@ -106,9 +106,19 @@ def bauteil_schluessel(name):
     n = str(name or ""); kopf = re.split(r"[:(,]", n, maxsplit=1)[0]
     w = [t.strip(".;") for t in kopf.split() if not re.search(r"\d", t) and len(t.strip(".;")) > 1]
     fass = ",".join(sorted(set(_FASS.findall(n))))
-    xy = _XY.search(n)
-    lage = dict(z=_mitte(_Z.search(n)), u=_mitte(_U.search(n)), x=float(xy.group(1)) if xy else None, y=float(xy.group(2)) if xy else None)
+    xy = _XY.search(n); mz = _Z.search(n)
+    lage = dict(z=_mitte(mz), u=_mitte(_U.search(n)), x=float(xy.group(1)) if xy else None, y=float(xy.group(2)) if xy else None)
+    if mz and mz.group(2) is not None: lage["zb"] = (min(float(mz.group(1)), float(mz.group(2))), max(float(mz.group(1)), float(mz.group(2))))   # Hoehenbereich (Zusammenlegung)
     return " ".join(w), fass, lage
+
+
+def _in_bereich(s, n):
+    """08.12.2026 (Urteil 220518 'Ortsteine f03 z29.4 weg'): Stand-Gruppen 27,8-31,0 + 32,0-35,7 wurden im Lauf EINE Gruppe 27,6-35,7 (14 Lagen, Steine 14 -> 24)
+    - die Mittelpunkt-Paarung fand fuer die zweite keinen Partner und meldete 'Bauteil weg', obwohl es gebaut ist. Zusammenlegung: der Hoehenbereich des
+    Stand-Teils liegt zu mehr als der Haelfte (Mehrheit) im Hoehenbereich des Lauf-Teils (gleiche Bauart/Fassade). -> bool."""
+    a, b = s["lage"].get("zb"), n["lage"].get("zb")
+    if not a or not b or a[1] <= a[0]: return False
+    return (min(a[1], b[1]) - max(a[0], b[0])) > 0.5 * (a[1] - a[0])
 
 
 def _lage_abst(a, b):
@@ -142,6 +152,14 @@ def _paaren(S, N):
             mit_d = [(d, n) for n in kand for d in [_lage_abst(s["lage"], n["lage"])] if d is not None and d <= grenze]
             n = min(mit_d, key=lambda t: t[0])[1] if mit_d else next((n for n in kand if _lage_abst(s["lage"], n["lage"]) is None), None)
             if n: frei.remove(n); paar[i] = n
+    # 08.12.2026 ZUSAMMENLEGUNG: ein noch ungepaartes Stand-Teil, dessen Hoehenbereich mehrheitlich in einem Lauf-Teil gleicher Bauart liegt, ist nicht 'weg'
+    # (Lauf-Teil darf mehrere Stand-Teile decken; Feld zusammengelegt im Urteil)
+    for i, s in enumerate(S):
+        if i in paar: continue
+        n = next((n for n in N if n["gruppe"] == s["gruppe"] and _in_bereich(s, n)), None)
+        if n:
+            paar[i] = dict(n, zusammengelegt=True)
+            if n in frei: frei.remove(n)
     return paar, frei
 
 
@@ -160,7 +178,7 @@ def bauteile_urteil(ES, EN, EV=None):
         ks = s["e"].get("klasse"); kn = n["e"].get("klasse") if n else None
         kv = pv[i]["e"].get("klasse") if i in pv else ("weg" if EV is not None else None)
         if n is None: amp, g = ("NEU", f"Bauteil weg (Stand {ks})") if ks == GUT else ("GEERBT", f"weg, war schon nicht Vektor ({ks})")
-        elif ks == GUT and kn == GUT: amp, g = "GLEICH", "Vektor gehalten"
+        elif ks == GUT and kn == GUT: amp, g = "GLEICH", "Vektor gehalten" + (f" (zusammengelegt in '{str(n['e'].get('name'))[:70]}')" if n.get("zusammengelegt") else "")
         elif kn == GUT: amp, g = "BESSER", f"{ks} -> {kn}"
         elif ks == GUT: amp, g = "NEU", f"{ks} -> {kn}"
         else: amp, g = "GEERBT", f"{ks} -> {kn} (schon im Stand nicht Vektor)"
