@@ -53,7 +53,10 @@ def raster(F, zelle):
 
 
 def kameras_laden(objekt, fotos=None):
-    obj = json.load(open(objekt)); od = os.path.dirname(os.path.abspath(objekt)); out = {}
+    obj = json.load(open(objekt)); od = os.path.dirname(os.path.abspath(objekt)); out = {}; ohne_bild = []
+    # 08.12.2026 (TOR78 Kranz): fotos_dir ist unversioniert - im git-Worktree fehlt es; Rueckfall lesend auf den Hauptordner (pfade.repo_pfad), sonst LAUT melden
+    import pfade
+    fd = pfade.repo_pfad(obj["fotos_dir"], ROOT) if not os.path.isabs(obj["fotos_dir"]) else obj["fotos_dir"]
     for k in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
         nr = os.path.basename(k)[2:-5]
         if fotos and nr not in fotos: continue
@@ -62,11 +65,15 @@ def kameras_laden(objekt, fotos=None):
         if not fotos:
             if nr.startswith(("dl_", "neu__")) and not c.get("vertrauen"): continue
             if "buendel_tor" in c and not c["buendel_tor"].get("ok"): continue
-        pf = glob.glob(os.path.join(ROOT, obj["fotos_dir"], nr + ".*")) or glob.glob(os.path.join(ROOT, obj["fotos_dir"], nr + "_*"))
+        pf = glob.glob(os.path.join(fd, nr + ".*")) or glob.glob(os.path.join(fd, nr + "_*"))
         # 28.11.2026 (Dachwandbild-Agent): registrierte Zusatzfotos (Handy, tools/kameras_zusatz.py) liegen nicht in fotos_dir, sondern unter kamera.bild_datei -
         # ohne diesen Rueckfall fielen 390 von 1317 Schwabentor-Kameras still aus jeder Foto-Dachstufe (Erfolgsmass = Nutzung, nicht Einordnung).
         if not pf and isinstance(c.get("bild_datei"), str) and os.path.exists(c["bild_datei"]): pf = [c["bild_datei"]]
         if pf: out[nr] = (c, pf[0])
+        else: ohne_bild.append(nr)
+    if ohne_bild:
+        print(f"WARNUNG kameras_laden: {len(ohne_bild)} von {len(out) + len(ohne_bild)} Kameras ohne Bild (fotos_dir {fd}"
+              f"{'' if os.path.isdir(fd) else ' FEHLT'}; z. B. {', '.join(ohne_bild[:3])}) - fallen aus jeder Fotostufe", file=sys.stderr)
     return obj, out
 
 

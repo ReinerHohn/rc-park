@@ -27,12 +27,27 @@ def daten_dir(obj, anlegen=False):
     return d
 
 
+def hauptordner(root=None):
+    """Hauptordner (Haupt-Checkout) eines git-Worktrees: RCPARK_HAUPTORDNER, sonst aus <root>/.git ('gitdir: <haupt>/.git/worktrees/<name>'); kein Worktree -> None.
+    08.12.2026 (TOR78 Kranz): ein aus dem Worktree gestarteter Job ohne RCPARK_HAUPTORDNER verlor still 893 von 1319 Kameras (fotos_dir nur im Hauptordner)."""
+    h = os.environ.get("RCPARK_HAUPTORDNER")
+    if h: return h
+    g = os.path.join(root or ROOT, ".git")
+    if os.path.isfile(g):
+        try: z = open(g, encoding="utf-8").read().strip()
+        except OSError: return None
+        if z.startswith("gitdir:"):
+            p = os.path.normpath(z[7:].strip()); teile = p.split(os.sep)
+            if len(teile) >= 3 and teile[-2] == "worktrees" and teile[-3] == ".git": return os.sep.join(teile[:-3]) or os.sep
+    return None
+
+
 def repo_pfad(rel, root=None):
     """Pfad einer Repo-Eingabe (objekt.json 'fotos_dir', 'stl', ...): absolut -> unveraendert; sonst <root>/<rel>. Fehlt es dort und ist RCPARK_HAUPTORDNER gesetzt
     (tools/schnelltest.sh in einem git-Worktree: unversionierte Eingaben wie daten/<obj>/fotos, modelle/stl/*.stl liegen nur im Hauptordner), dann <haupt>/<rel> -
     NUR ZUM LESEN (22.11.2026: jeder Agent verlor eine Runde an 3 roten Schnelltest-Zeilen wegen fehlender unversionierter Eingaben)."""
     if os.path.isabs(rel): return rel
-    p = os.path.join(root or ROOT, rel); h = os.environ.get("RCPARK_HAUPTORDNER")
+    p = os.path.join(root or ROOT, rel); h = hauptordner(root)
     if not os.path.exists(p) and h and os.path.exists(os.path.join(h, rel)): return os.path.join(h, rel)
     return p
 
