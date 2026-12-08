@@ -548,6 +548,13 @@ def messen(L, KP, geo, eh, rahmen):
                 korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=False, grund=e["grund"], bauteile=e["bauteile"],
                                  gestalt_quelle=gq, veto=vet_, kennung=kenn))
                 zl.append(e); continue
+            # 08.12.2026 EINZELLINIE-GEGENPROBE (Befund Sammelkette 002049, Sued z 37,122 um +0,73 m): eine Korrektur braucht eine zweite Stuetze - Partnerkante (wird in
+            # partner_gegenprobe geprueft), zugeordnetes Bauteil ODER Wolken-Aussage. Fehlt alles (kein Partner, bauteile leer, Wolke delta None), steht die Linie allein auf
+            # EINER Fotokantenspitze: behalten (Vormodell), Grund im JSON, kein Anker (unbelegt wie 'kein Fotomass'). Keine neue Schwelle.
+            if e["_ip"] is None and not e["bauteile"] and ws["delta"] is None:
+                e.update(ergebnis="behalten", grund=f"Fotokanten {d:+.2f} m ({nf} Fotos) NICHT angenommen: kein Partner und kein Bauteil und keine Wolken-Aussage - einzelne Fotokantenspitze ohne zweite Stuetze, Linie bleibt beim Vormodell")
+                korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=False, grund=e["grund"], bauteile=e["bauteile"], gestalt_quelle=gq, kennung=kenn))
+                zl.append(e); continue
             e.update(ergebnis="angleichen", dz=round(d, 3), grund=f"Fotokanten {d:+.2f} m ({nf} Fotos)", gestalt_quelle=gq); e["_k"] = len(korr)
             korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=True, grund=e["grund"], bauteile=e["bauteile"],
                              gestalt_quelle=gq, kennung=kenn))

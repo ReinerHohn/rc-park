@@ -44,7 +44,7 @@ def hist(spitzen, zlo, zhi, bg=8.0):
     return hs, zc, int(h.sum())
 
 
-def lauf(linien):
+def lauf(linien, eh=()):
     """linien: Liste (z, vz, spitzen_je_zug) -> (korr, seiten) aus HA.messen mit ersetzten Messbausteinen (eine Seite -x, Streifen 0..5)."""
     zi = {round(z, 3): (z - Z0) / DZ - 0.5 for z, _, _ in linien}
     sp = {round(z, 3): s for z, _, s in linien}
@@ -63,7 +63,7 @@ def lauf(linien):
     try:
         geo = dict(z0=Z0, t0=np.array([8.34, 8.34, 0.0]), lo=np.array([-8.0, 8.0, 0.0]), hi=np.array([5.0, 22.0, 50.0]))
         L = dict(PM=None, PW=None, achsen=["-x"], namen={"-x": "Sued"})
-        seiten, korr, anker, sr = HA.messen(L, np.zeros((10, 4), np.float32), geo, [], np.zeros(3))
+        seiten, korr, anker, sr = HA.messen(L, np.zeros((10, 4), np.float32), geo, list(eh), np.zeros(3))
     finally:
         HA.seite_linien, HA.zuege, HA.wolke_stimme, HA.kanten_hist, HA.kanten_fotos = alt
     return korr, seiten, anker
@@ -91,8 +91,16 @@ def main():
     pruef(len(korr) == 2 and not any(k.get("angenommen") for k in korr), f"O: Partner uneinig ({[(k['z'], k['dz']) for k in korr]}) -> beide verworfen")
     # E: Einzelkante ohne Partner (kein Zug anderen Vorzeichens <= PARTNER_DZ)
     E = [(20.0, -1, {20.25: 80})]
-    korr, _, _ = lauf(E)
+    korr, _, _ = lauf(E, eh=[("Testbauteil z 20.0", [20.0])])     # mit zugeordnetem Bauteil (ohne Bauteil siehe N)
     pruef(len(korr) == 1 and korr[0].get("angenommen") and abs(korr[0]["dz"] - 0.25) < 0.06, f"E: Einzelkante unberuehrt angenommen ({[(k['z'], k['dz'], k.get('angenommen')) for k in korr]})")
+    # N: 08.12.2026 Befund Sammelkette 002049: Linie z 37.122 (Sued) ohne Partner (_ip None), ohne Bauteil (bauteile []), Wolke ohne Aussage (delta None)
+    #    wurde um +0,73 m angenommen (Traufzone 0,73 m zu hoch). Einzelne Fotokantenspitze ohne zweite Quelle -> behalten, Grund im JSON, kein Anker.
+    N = [(37.122, +1, {37.85: 240})]
+    korr, seiten, anker = lauf(N)
+    zz = seiten["-x"]["zuege"]
+    pruef(len(korr) == 1 and not korr[0].get("angenommen"), f"N: Linie ohne Partner UND ohne Bauteil nicht angenommen ({[(k['z'], k['dz'], k.get('angenommen')) for k in korr]})")
+    pruef(zz[0].get("ergebnis") == "behalten" and "kein Partner und kein Bauteil" in zz[0].get("grund", ""), f"N: Grund im JSON ({zz[0].get('grund', '')[:110]})")
+    pruef(not any(q.get("fest") == "verworfen" for q in anker), "N: kein Anker 'verworfen' (Linie ist unbelegt, Vormodell)")
     # K: Asymmetrie der Paar-Suche (Ursache) direkt an kanten_spitze
     hA, zcA, _ = hist(W[0][2], 36.272 - 2.8, 36.272 + 2.8); hB, zcB, _ = hist(W[1][2], 37.122 - 2.8, 37.122 + 2.8)
     kA = HA.kanten_spitze(hA, zcA, 36.272, z_partner=37.122); kB = HA.kanten_spitze(hB, zcB, 37.122, z_partner=36.272)
