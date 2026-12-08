@@ -38,6 +38,8 @@ VERFAHREN je Seite (Achse aus objekt.json seiten_konvention, Rahmen wie tools/ho
     Abbildung sie um mehr als das Druckmindestmass, wird die Korrektur verworfen (ROT TRAUFE-GERADE, Traufe bleibt beim Fotomass); Generator prueft dasselbe.
  6c. KREIS-GUARD (06.12.2026, Befund ABW65 Nord-Uhr eifoermig): ein rundes Bauteil (Beleg-Feld 'kreis' in elemente.json, z. B. Uhr aus uhren_aus_json) bleibt
     ein Kreis - verschiebt die Abbildung seine Punkte ungleich um mehr als das Druckmindestmass, wird die Korrektur verworfen (ROT KREIS-RUND); Generator prueft dasselbe.
+ 6d. NACHBARKANTE (08.12.2026, Kurzkette 1208 22:05 Sued-Wandkopf 37,58 +0,28 auf die Traufe 37,89): liegt das Ziel z + dz <= KANT_FENSTER bei einer ANDEREN
+    Bauteilhoehe (elemente.json, > EINIG_M von der eigenen Linie), misst die Spitze die Nachbarkante -> behalten + Anker 'verworfen' (nachbarkante()).
  7. BAUTEIL-ZUORDNUNG (nur Bericht): Elemente aus elemente.json, deren z-Werte (Felder/Text) <= ZUORD_M bei der Linie liegen.
  Basis: Ist das gemessene STL schon MIT einer frueheren Korrektur gebaut (Beleg 'Hoehenangleich' in elemente.json, STL neuer als das JSON), werden die
  Modellpunkte zuerst zurueckgerechnet (Fixpunkt) - die Stufe misst immer gegen den unkorrigierten Bau, kein Aufschaukeln.
@@ -404,6 +406,19 @@ def element_hoehen(elemente):
     return out
 
 
+def nachbarkante(z, d, eh):
+    """08.12.2026 (Bestenliste RUECKSCHRITT kurz_20261208_220518, Sued-Traufe z 37-38 'gewachsen x10'): misst eine Linie z (Modellrahmen) eine Verschiebung d,
+    deren Ziel z + d <= KANT_FENSTER bei einer ANDEREN Bauteilhoehe des Modells liegt (eh = element_hoehen, > EINIG_M von der eigenen Linie), dann gehoert die
+    Fotokanten-Spitze zur Nachbarkante, nicht zu dieser Linie (Wandkopf 37,58 +0,28 -> Traufe 37,89: Traufkasten auf 3 cm zusammengedrueckt, Dachfuss gehoben).
+    Die Messung kann zwei Kanten naeher als KANT_FENSTER nicht trennen, EINIG_M ist die eigene Messaufloesung - keine neue Schwelle.
+    -> (z_kante, bauteil) der naechsten Nachbarkante oder None."""
+    zt = z + d; best = None
+    for name, zs in eh or []:
+        for x in zs:
+            if abs(x - zt) <= KANT_FENSTER and abs(x - z) > EINIG_M and (best is None or abs(x - zt) < best[0]): best = (abs(x - zt), x, name)
+    return None if best is None else (best[1], best[2])
+
+
 def zuordnen(z, eh):
     tr = [(min(abs(z - x) for x in zs), name) for name, zs in eh if min(abs(z - x) for x in zs) <= ZUORD_M]
     return [n for _, n in sorted(tr)[:3]]
@@ -542,6 +557,14 @@ def messen(L, KP, geo, eh, rahmen):
             if vet_: e["veto"] = vet_
             if erg_ == "sitzt": e.update(ergebnis="sitzt", grund=f"Fotokanten {d:+.2f} m < {MIN_DZ:g} m", gestalt_quelle=gq); anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="sitzt")); zl.append(e); continue
             if abs(d) > MAX_DZ: e.update(ergebnis="behalten", grund=f"zu weit ({d:+.2f} m > {MAX_DZ:g} m)"); zl.append(e); continue
+            nb_ = nachbarkante(e["z"], d, eh) if erg_ == "angleichen" else None
+            if nb_ is not None:                                          # 08.12.2026: Ziel = andere Modellkante -> Messung gehoert dorthin (sichtbar, Anker, nie still)
+                e.update(ergebnis="behalten", grund=f"Fotokanten {d:+.2f} m ({nf} Fotos) | VERWORFEN: Ziel z {e['z'] + d:.2f} liegt auf der Nachbarkante z {nb_[0]:.2f} "
+                         f"({str(nb_[1])[:60]}) - die Spitze gehoert zu ihr, Bauteil fiele zusammen")
+                korr.append(dict(achse=ax, z=e["z"], dz=round(d, 3), t0=e["t0"], t1=e["t1"], stuetze=ws["stuetze"], angenommen=False, grund=e["grund"], bauteile=e["bauteile"],
+                                 gestalt_quelle=gq, kennung=kenn, nachbarkante=round(float(nb_[0]), 3)))
+                anker.append(dict(achse=ax, z=e["z"], t0=e["t0"], t1=e["t1"], fest="verworfen")); e["_anker"] = True
+                zl.append(e); continue
             if erg_ == "behalten":                                       # 05.12.2026: rotes Veto sperrt - Linie bleibt beim Vormodell, Korrektur nur als Bericht (Veto bleibt rot)
                 e.update(ergebnis="behalten", grund=f"VETO ROT: Fotokanten {d:+.2f} m ({nf} Fotos) gegen Wolke {ws['delta']:+.2f} m > {EINIG_M:g} m - nicht angeglichen, "
                          "Linie bleibt beim Vormodell (Ursache klaeren: gemalte Kante/Nachbarkante?)")
