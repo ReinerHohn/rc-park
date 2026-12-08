@@ -39,7 +39,7 @@ def eigen(k):
     return isinstance(k, dict) and str(k.get("quelle", "")).startswith(MARKE)
 
 
-def k_eintrag(k, W, H, T_, st_id, ordner, n_beob, bp, rahmen_info):
+def k_eintrag(k, W, H, T_, st_id, ordner, n_beob, bp, rahmen_info, guete=None):
     """Kamera der erweiterten Ausrichtung (Modellrahmen, Pixel des vorbereiteten Bildes bild_b x bild_h) -> K-Datei-'kamera' im Werkzeugrahmen (T_).
     -> (kamera oder None, grund). Gleiche Formel wie kameras_aus_buendel.py."""
     bw, bh = float(k.get("bild_b", W)), float(k.get("bild_h", H)); s = W / bw
@@ -48,8 +48,18 @@ def k_eintrag(k, W, H, T_, st_id, ordner, n_beob, bp, rahmen_info):
     k1 = float((k.get("k") or [0.0])[0])
     return dict(rvec=KR._rvec(R).tolist(), t=t.tolist(), f_px=float(k["f_px_original"]) * s, cx=float(k["cx"]) * s, cy=float(k["cy"]) * s, k1=k1, bild=[int(W), int(H)],
                 standort_xyz=[round(float(x), 3) for x in C], hoehe_ueber_gelaende=round(float(C[2]), 2), brennweite_quelle="zusatz", herkunft="abgeleitet",
-                sfm_guete=dict(n_beob=int(n_beob)), rahmen_verschiebung=[round(float(x), 4) for x in T_], rahmen=st_id, bild_datei=os.path.abspath(bp),
+                sfm_guete=_guete_eintrag(n_beob, guete), rahmen_verschiebung=[round(float(x), 4) for x in T_], rahmen=st_id, bild_datei=os.path.abspath(bp),
                 quelle=f"{MARKE}{ordner} (kameras_zusatz.py: sparse_handy im SfM-Rahmen der Ausrichtung, Rahmen-Tor {rahmen_info}); Bildpixel x {s:.4f}"), ""
+
+
+def _guete_eintrag(n_beob, g):
+    """08.12.2026: sfm_guete wie kameras_aus_buendel (klasse + n_beob, dazu rms_px). Vorher nur n_beob - kamera_sfm_guete rechnete die Klasse, sie wurde
+    verworfen, und 426 Handykameras fielen still aus jedem Leser mit Klassenfilter (fotokanten_tor.kameras_waehlen = Finder-Kameraquelle)."""
+    e = dict(n_beob=int(n_beob))
+    if isinstance(g, dict):
+        if g.get("klasse"): e["klasse"] = g["klasse"]
+        if g.get("rms_px") is not None: e["rms_px"] = g["rms_px"]
+    return e
 
 
 def beiseite(mp, behalten, trocken):
@@ -97,7 +107,7 @@ def main(argv=None):
     for o_ in a.zusatz:
         sp = os.path.join(o_, "sparse_handy", "0")
         if not os.path.isfile(os.path.join(sp, "images.bin")): print(f"WARNUNG: {sp} fehlt - Ordner uebersprungen", flush=True); bericht["ordner"].append(dict(ordner=o_, fehler="sparse_handy/0 fehlt")); continue
-        netze.append((o_, AZ.sparse_lesen(sp))); guete[o_] = {os.path.splitext(n)[0]: v.get("n_beob", 0) for n, v in KG.guete(sp).items()}
+        netze.append((o_, AZ.sparse_lesen(sp))); guete[o_] = {os.path.splitext(n)[0]: v for n, v in KG.guete(sp).items()}
     A2, neu, ber = AZ.erweitern(A, fv_namen, netze)                      # Standard-Tor von ausrichtung_zusatz (0,05 m / 0,5 Grad / 20 gemeinsame), bewusst nicht einstellbar
     bericht["ordner"] += ber["ordner"]
     for e in ber["ordner"]:
@@ -108,10 +118,10 @@ def main(argv=None):
     T_ = st["T_"]; geschrieben = set()
     for nr, bp in sorted(neu.items()):
         k = A2["kameras"][nr]; o_ = k["quelle"][len(MARKE):]; e_ = next(e for e in ber["ordner"] if e["ordner"] == o_)
-        nb = guete.get(o_, {}).get(nr, 0)
+        g_ = guete.get(o_, {}).get(nr) or {}; nb = g_.get("n_beob", 0)
         if nb < a.min_beob: bericht["verworfen"].append(dict(foto=nr, grund=f"nur {nb} Netzbeobachtungen (< {a.min_beob})")); continue
         W, H = Image.open(bp).size
-        kam, g = k_eintrag(k, W, H, T_, st["id"], o_, nb, bp, f"{e_['zentrum_median_m']} m / {e_['winkel_median_grad']} Grad an {e_['gemeinsam']} Referenzbildern")
+        kam, g = k_eintrag(k, W, H, T_, st["id"], o_, nb, bp, f"{e_['zentrum_median_m']} m / {e_['winkel_median_grad']} Grad an {e_['gemeinsam']} Referenzbildern", guete=g_)
         if kam is None: bericht["verworfen"].append(dict(foto=nr, grund=g)); continue
         ok_p, g = KP.plausibel(kam["f_px"], (W, H), kam["standort_xyz"], k1=kam["k1"], bild_diag=float(np.hypot(W, H)))
         if not ok_p: bericht["verworfen"].append(dict(foto=nr, grund="UNPLAUSIBEL: " + g)); continue

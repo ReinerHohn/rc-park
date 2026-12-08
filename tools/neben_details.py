@@ -79,9 +79,11 @@ def kameras_laden(od, fotos_dir):
         if "buendel_tor" in k and not (k["buendel_tor"] or {}).get("ok", True): continue
         pf = glob.glob(os.path.join(fotos_dir, glob.escape(nm) + ".*")) or glob.glob(os.path.join(fotos_dir, glob.escape(nm) + "_*"))
         pf = [p for p in pf if p.lower().endswith((".jpg", ".jpeg", ".png"))]; soll.append(nm)
+        # 08.12.2026 (Kurzkette 1208: 458 von 1351 ohne Bild, 426 davon Handy-Zusatzfotos): Rueckfall auf kamera.bild_datei wie flaeche_ortho.kameras_laden
+        if not pf and isinstance(k.get("bild_datei"), str) and os.path.exists(k["bild_datei"]): pf = [k["bild_datei"]]
         if pf: out[nm] = (k, pf[0])
-    import eingabe_zaehlung as EZ                                        # 08.12.2026: Zusatzfotos (bild_datei) und ausgelagerte Fotos fehlen hier - laut zaehlen
-    EZ.lade(soll, list(out), "neben_details.kameras_laden", audit=os.path.join(od, "audit"), was="Kameras", grund=f"ohne Bild in {fotos_dir} (bild_datei nicht gelesen)")
+    import eingabe_zaehlung as EZ                                        # 08.12.2026: ausgelagerte Fotos / fehlende bild_datei - laut zaehlen
+    EZ.lade(soll, list(out), "neben_details.kameras_laden", audit=os.path.join(od, "audit"), was="Kameras", grund=f"ohne Bild in {fotos_dir} und ohne vorhandene bild_datei")
     return out
 
 

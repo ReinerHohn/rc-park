@@ -82,3 +82,7 @@ Bauteil, finder_version und stl_sha1 selbst.
 
 ## TOR78 Kranz: Ergaenzung Gruppenschnitt (aus kranz-gruppenschnitt-1208)
 
+
+
+## Aus kanten-messen.md verschoben (Budget 110)
+- 07.12. nachts · TOR131 PAAR-GEGENPROBE HOEHENANGLEICH (`hoehen_angleich.partner_gegenprobe`, Zweig worktree-agent-acc50174384513acf): Sued(-x) Laufgang-Bruestung z 36,27 wurde seit Kurzkette 1207 12:55 per Kantenpaar (36,545/37,395) um +0,27 gehoben, nur Streifen t 14..20 → Zelt, Oeffnungsunterkanten im Foto schraeg (Bestenlisten-Tor z 36,6 rot gegen main1206d+Vorlauf); an der Modellhoehe stand die staerkere Kante (57 vs 41,5), Partner 37,12 fand selbst kein Paar und blieb. Fix: Korrektur mit Partner nur, wenn der Partner dieselbe Verschiebung misst (EINIG_M), sonst behalten + Anker → ✓ Test `tools/test_hoehen_paar_gegenprobe.py` (alt rot 4, neu gruen); Kurzkette kurz_20261207_224528 + Bestenlisten-Tor: Region 255 → 110 m und nur noch gegen main1206d (nicht mehr gegen Vorlauf), Traufe x3.7y21.7z36.9 verschwunden, ROT gesamt 20 → 20, -x z 10.2 13,8 → 23,1 m (Ecken-Mittelung der weggefallenen +y-Korrektur, ~1,5 cm), Rest TOR132 (Decke 37,6 vs 38,0, Ruecksprung). Nebenwirkung: +y-Traufkasten (-0,11/+0,27 gegenlaeufig) faellt auch weg. Verdacht TOR127/linien_bauteile widerlegt. Offen: Sued-Ruecksprung Laufgang 0,96 → 0,66 seit 18:19 (`umgang_ruecksprung_aus_kanten` waehlt die Rueckwandkante nach n_kam 34 vs 28; Kanten w -0,66/-0,86/-0,96/-1,14 alle "Rueckwand"); Belege /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_224528/tor131_beleg

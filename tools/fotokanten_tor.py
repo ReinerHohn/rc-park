@@ -93,17 +93,29 @@ def gruppe_info(s, konv, z_m, quer_m, kl_anteile=None):
 def kameras_waehlen(objp, obj, root, n, teil=None, gute=("gut",)):
     """Registrierte Kameras mit Foto, gleichmaessig ueber die Blickrichtung (Azimut um den Rahmen) verteilt. teil 'a'/'b' = jede zweite je Sektor (Tauschtest)."""
     od = os.path.dirname(os.path.abspath(objp)); L = []
+    import pfade
+    alle, unbewertet, andere_klasse, ohne_foto = [], [], [], []                # 08.12.2026 STILLER EINGABEVERLUST: jeder Ausschluss wird gezaehlt
     for kp in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
         try: K = json.load(open(kp))
         except Exception: continue
         k = K.get("kamera")
-        if not k or "rvec" not in k or ((k.get("sfm_guete") or {}).get("klasse") not in gute): continue
-        nr = os.path.basename(kp)[2:-5]
+        if not k or "rvec" not in k: continue
+        nr = os.path.basename(kp)[2:-5]; alle.append(nr); kl = (k.get("sfm_guete") or {}).get("klasse")
+        # REGEL (08.12.2026): ohne sfm_guete.klasse = Pose unbewertet (kamera_verfeinern, alte kameras_zusatz-Eintraege) -> nicht im Finder, aber gezaehlt
+        if not kl: unbewertet.append(nr); continue
+        if kl not in gute: andere_klasse.append(nr); continue
         fd = os.path.join(root, obj["fotos_dir"]); fp = (glob.glob(os.path.join(fd, nr + "_*")) or glob.glob(os.path.join(fd, nr + ".*")))
-        if not fp: continue
+        fp = fp or pfade.foto_aus_k(k)                                       # 08.12.2026: Zusatzkameras (Handy) liegen unter kamera.bild_datei
+        if not fp: ohne_foto.append(nr); continue
         R, _ = cv2.Rodrigues(np.array(k["rvec"], float)); C = -R.T @ np.array(k["t"], float)
         az = math.degrees(math.atan2(C[1], C[0])) % 360
         L.append(dict(nr=nr, k=k, foto=fp[0], az=az, R=R, C=C))
+    import eingabe_zaehlung as EZ
+    au = os.path.join(od, "audit")
+    EZ.lade(len(alle) - len(andere_klasse), len(L), "fotokanten_tor.kameras_waehlen", audit=au, was="Kameras",
+            grund=f"ohne Klasse {len(unbewertet)} (sfm_guete nie bewertet), ohne Foto {len(ohne_foto)}; Finder-Kameraquelle", leer_rot=bool(alle))
+    EZ.lade(len(alle), len(alle) - len(andere_klasse), "fotokanten_tor.kameras_waehlen.klasse", audit=au, was="Kameras", art="vorfilter", schwelle=1.0,
+            grund=f"Klasse nicht in {list(gute)} (bewusster Filter, nur gezaehlt)", leer_rot=False)
     sek = {}
     for c in L: sek.setdefault(int(c["az"] // 30), []).append(c)
     for s in sek: sek[s].sort(key=lambda c: c["nr"])

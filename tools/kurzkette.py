@@ -16,7 +16,8 @@ ABGESTUERZT <name>'), STL neuer als der Start UND als der Start der letzten Baus
 gleich, WARNUNG nennt die Dateien; tools/merge_blocker.relevanz), Bauweise x >= Stand, kein NEUER BESTAND RUECKSCHRITT, kein BESTENLISTE RUECKSCHRITT
 (07.12. TOR125/126: tools/bestenliste_tor.py, neues STL gegen Bestenliste + Stand mit allen Fotokameras - 'geerbt' gibt es dort nicht),
 Handvergleich gelaufen (referenz_hand), Dauer <= --ziel_min (sonst WARNUNG 'zu langsam' - Ziel, kein Sperrgrund: Generator allein
-braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blockiert). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
+braucht 8-10 min, Messung 30.11.; eine Dauer-Sperre haette jeden Langlauf blockiert); Tor stille-eingabe-verlust (08.12., nur WARNUNG + Feld
+eingabeverlust, kein Rot). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/ergebnisse/<commit>.json.
 (6) 08.12.2026 (Methoden-Review Lauf 3): Stufe abweichungsfinder_liste (finder_liste: fester Fotosatz <repo>/modelle/<ziel>/bestand/finder_fotosatz.json,
 Buchung >= 7500 MB RAM / 1800 MiB GPU, nur lauf ohne Fliessband, RCPARK_KURZKETTE_FINDER=0 schaltet ab) -> audit/abweichungen_liste.json = ARBEITSLISTE,
 kein Rueckschritt-Kriterium (ROT nur 'VERALTETE FLECKENLISTE', stl_sha1 != STL der Kette); danach tools/kette_urteil.py -> <aus>/urteil.json + urteil.md
@@ -472,6 +473,17 @@ def urteil_schreiben(ctx):
         import kette_urteil as KU
         U = KU.urteil(ctx["aus"], stl=ctx.get("stl")); KU.schreiben(U, ctx["aus"]); return U["zeile"]
     except Exception as e: return f"URTEIL FEHLER {type(e).__name__}: {e} (tools/kette_urteil.py; Ergebnis unberuehrt)"
+def eingabeverlust_kurz(A, t0):
+    """08.12.2026 Klasse STILLER EINGABEVERLUST (kurz_20261208_120747: dach_punkte 608/1286 Kameras ohne Himmelsmaske): Tor stille-eingabe-verlust
+    (tools/eingabe_verlust_tor.py) liest nur <A>/eingabe_zaehlung.json, Eintraege ab dem Start t0 (kopierter Stand = 'alt'). -> (warn-Zeilen, info).
+    Bewusst NUR WARNUNG, kein Rot-Kriterium (Schwelle/Rot erst nach Messung eines Laufs); kein Urteil = WARNUNG, nie still."""
+    try:
+        import eingabe_verlust_tor as EVT
+        p = EVT.datei(A); rc, z, zus = EVT.pruefen(p, seit=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(int(t0))))
+    except Exception as e: return [f"stille-eingabe-verlust FEHLER: {type(e).__name__}: {e}"], dict(rc=-1)
+    info = dict(rc=rc, json=p, **zus, zeilen=z)
+    if rc == 0: return [], info
+    return [("EINGABEVERLUST (Tor stille-eingabe-verlust, nur Warnung): " if rc == 1 else "") + " | ".join(z)[:1200]], info
 
 
 def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
@@ -525,16 +537,17 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
     if not (os.path.exists(HV) and os.path.getmtime(HV) >= t0): rot.append("Handvergleich nicht gelaufen (referenz_hand?)")
     RI_, ri_fehler = rot_inventar_kurz(ziel, A, P.get("daten") or aus, aus, t0)          # 04.12.2026 M2: Fehler = ROT, nie still
     if ri_fehler: rot.append(ri_fehler)
+    EV_w, EV = eingabeverlust_kurz(A, t0)                                          # 08.12.2026: stille Eingabeverluste nur als WARNUNG (nach Messung ggf. Rot)
     C1 = codestand(repo); cs_rot, cs_hinweis = codestand_vergleich(repo, C0, C1)      # 05.12.2026: Doku-Commit waehrend des Laufs = Hinweis, nicht ROT
     if cs_rot: rot.append(cs_rot)
     dauer = round((time.time() - t0) / 60, 1)
-    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else [])
+    warn = ([f"zu langsam: {dauer} min > Ziel {ziel_min} min"] if dauer > ziel_min else []) + geerbt_w + ([cs_hinweis] if cs_hinweis else []) + EV_w
     E = dict(gruen=not rot, rot=rot, warnung=warn, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), commit=C0["head"], repo=os.path.abspath(repo), ziel=ziel, stand=stand, aus=aus,
              dauer_min=dauer, sekunden=dict(kopie=t_kopie, kette=t_k, messung_getrennt=t_m), kette_rc=rk, ergebnis_zeile=erg_z[:1500], stufen=P["laufen"],
              veraltet_nicht_nachgezogen=sorted(P["veraltet"]), ergaenzt=P.get("ergaenzt") or {}, nicht_geprueft=P.get("nicht_geprueft_text") or [], bauweise=dict(stand=BZ.get("x"), N_stand=BZ.get("N"), neu=(BW or {}).get("x"), N_neu=(BW or {}).get("N"),
              klassen=(BW or {}).get("klassen"), zeile=(BW or {}).get("zeile")), bestand=dict(rueckschritt=(BT or {}).get("rueckschritt"), geerbt_aus_stand=len(BT_stand),
              stand_gepaart=GP, zonen={z: e.get("urteil") for z, e in ((BT or {}).get("zonen") or {}).items()}), bestenliste=BL, fotos_je_zone=fotos,
-             rot_inventar=RI_ or dict(zeile=ri_fehler))
+             rot_inventar=RI_ or dict(zeile=ri_fehler), eingabeverlust=EV)
     if FL is not None: E["finder_liste"] = FL
     json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
     if C0["head"]:

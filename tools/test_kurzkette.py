@@ -224,6 +224,25 @@ def main():
     pruef(e_a["gruen"] is False and "STL ALTSTAND" in ra and "bauen_mit_hoehen" in ra.split("STL ALTSTAND")[-1][:200],
           "I STL von frueherer Baustufe (nach dem Start, aber vor der letzten Baustufe) -> 'STL ALTSTAND' mit Name der letzten Baustufe")
     pruef(e_g["gruen"] is True, f"I Gegenprobe ohne Absturz (STL nach der letzten Baustufe geschrieben) bleibt GRUEN ({e_g['rot'][:2]})")
+    # J STILLER EINGABEVERLUST (08.12.2026, Kurzlauf kurz_20261208_120747: dach_punkte 608/1286 ohne Himmelsmaske): Tor stille-eingabe-verlust liest
+    #   <R>/modelle/<ziel>/audit/eingabe_zaehlung.json und erscheint in kurzkette_ergebnis.json als WARNUNG-Liste (noch kein Rot-Kriterium).
+    #   Eintraege von vor dem Start (kopierter Stand) zaehlen nicht; fehlende Zaehl-JSON = WARNUNG 'KEIN URTEIL', nie still.
+    c_j = ctx_h("j_verlust"); A_j = os.path.join(c_j["R"], "modelle", "obj", "audit")
+    jetzt = _ti.strftime("%Y-%m-%d %H:%M:%S")
+    json.dump(dict(stellen={"dach_punkte.kameras_laden": dict(name="dach_punkte.kameras_laden", was="Kameras", erwartet=1286, gefunden=678, verlust=608,
+                                                              anteil=0.4728, schwelle=0.05, rot=True, grund="ohne Himmelsmaske", zeit=jetzt),
+                            "alt.stelle": dict(name="alt.stelle", erwartet=10, gefunden=1, verlust=9, anteil=0.9, schwelle=0.05, rot=True, zeit="2026-01-01 00:00:00")}),
+              open(os.path.join(A_j, "eingabe_zaehlung.json"), "w"))
+    try: e_j = KK.auswerten(c_j, stand_fn=lambda c, z: ({"fenster_tuer_f04": 0.6076}, None), besten_fn=OHNE_BL); e_k = KK.auswerten(ctx_h("j_ohne"), stand_fn=lambda c, z: ({"fenster_tuer_f04": 0.6076}, None), besten_fn=OHNE_BL)
+    except Exception as ex: e_j = e_k = dict(gruen=None, rot=[f"{type(ex).__name__} {ex}"], warnung=[])
+    wj = " | ".join(e_j.get("warnung") or []); ev = e_j.get("eingabeverlust") or {}
+    pruef(e_j["gruen"] is True and "EINGABEVERLUST" in wj and "dach_punkte.kameras_laden" in wj and "alt.stelle" not in wj,
+          f"J Eingabeverlust erscheint als WARNUNG (nicht ROT), alter Eintrag ignoriert ({e_j['rot'][:1]}, {wj[:200]})")
+    pruef(ev.get("rc") == 1 and ev.get("rot_namen") == ["dach_punkte.kameras_laden"] and ev.get("alt") == 1,
+          f"J kurzkette_ergebnis.json hat Feld eingabeverlust (rc 1, rot_namen, alt 1): {ev}")
+    wk = " | ".join(e_k.get("warnung") or [])
+    pruef(e_k["gruen"] is True and "stille-eingabe-verlust" in wk and "KEIN URTEIL" in wk and (e_k.get("eingabeverlust") or {}).get("rc") == 2,
+          f"J ohne Zaehl-JSON: WARNUNG KEIN URTEIL, nie still ({wk[:200]})")
     print(f"test_kurzkette: {F} Fehler"); return 1 if F else 0
 
 
