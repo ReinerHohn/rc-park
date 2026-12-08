@@ -78,3 +78,7 @@ Bauteil, finder_version und stl_sha1 selbst.
 
 ## TOR78 Kranz ohne Wolke (aus kanten-messen.md verschoben, Budget 110)
 - 08.12. · TOR78 KRANZ OHNE WOLKE (Rundturm-Kranz, Kranz-Unterkante, Ringkante, quelle_unterkante wolke; Zweig tor78-fotokanten-1208) → ✓ Code / ⚠ Kurzkette offen · `rund_aus_umriss.kranz_foto_sweep` (waagrechter Kreis (r, z), Gradient quer je Foto, Triangulation ueber Hoehenwinkel, Fotohaelften, Grat-Guard) VOR Silhouette L31; Wolke nur Gegenprobe. Schwabentor real (120 Fotos): Summenkarte = GRAT 11,55-12,25 (alle Fotos ~gleicher Hoehenwinkel, tan ~1,1) - keine triangulierte Kante -> Kranz 11,50..12,00 aus Silhouette L31 (ANNAHME) + Fotoauftrag (steile + flache Blicke); vorher Wolke 11,70..11,95. Bauweise: Teilmass aus Wolke (gestalt_quelle.teilquellen) = huelle; 30 Steinoberflaechen mit Hoehe aus Scan-Relief ausgewiesen (hoehe_quelle). Tests test_rund_kranz B/G/G2/G3, test_bauweise_bilanz I/J
+
+
+## TOR78 Kranz: Ergaenzung Gruppenschnitt (aus kranz-gruppenschnitt-1208)
+
