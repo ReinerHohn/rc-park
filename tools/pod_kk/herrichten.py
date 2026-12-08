@@ -136,10 +136,10 @@ def main(argv=None):
         for e in E:
             p = e["p"]
             if e["t"] == "l":
-                if os.path.islink(p) and os.readlink(p) == e["z"]: continue
-                if os.path.lexists(p): _weg(p)
-                os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); os.symlink(e["z"], p); B["links"] += 1; continue
-            if e["t"] == "a":
+                ok_l = os.path.islink(p) and os.readlink(p) == e["z"]
+                if not ok_l and os.path.lexists(p): _weg(p)
+                if not ok_l: os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); os.symlink(e["z"], p); B["links"] += 1
+            elif e["t"] == "a":
                 soll = e["s"] if (ok_d or e.get("x")) else 0
                 if os.path.islink(p) or (os.path.exists(p) and not os.path.isfile(p)): _weg(p)
                 if not os.path.isfile(p) or os.path.getsize(p) != soll:

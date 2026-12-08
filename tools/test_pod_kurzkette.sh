@@ -142,7 +142,8 @@ tar --format=posix --no-recursion -C / -cf "$U/pk/vol_1.tar" "${U#/}/m/x" "${U#/
 python3 -I "$HIER/pod_kk/herrichten.py" --manifest "$U/m.jsonl" --kopf "$U/k.json" --pakete "$U/pk" --bericht "$U/b.json" --attrappen "$U/att.txt" --vol "$U/vol" --umlenken "$U/m" > "$U/o.txt" 2>&1; rc=$?
 [ "$rc" = 0 ] && [ -f "$U/vol/x/f.txt" ] && [ -f "$U/vol/x/g.txt" ] && [ "$(stat -c %.9Y "$U/m/x/f.txt")" = "$(stat -c %.9Y "$U/m/lk/g.txt")" ] \
   && stat -c %y "$U/m/x/f.txt" | grep -q '05.987654321' && [ ! -d "$U/m/x" -o -f "$U/m/x/f.txt" ] && [ ! -f "$U/pk/vol_1.tar" ] \
-  && [ "$(readlink "$U/m/x/tief/nl")" = ../f.txt ] && ok "vol-Paket aufs Volume (auch durch Link), lokale Kopie mit mtime ns, Link hinter Link" || fehl "rc $rc $(tail -3 "$U/o.txt" | tr '\n' ' ')"
+  && [ "$(readlink "$U/m/x/tief/nl")" = ../f.txt ] && [ "$(stat -c %.9Y "$U/m/x/tief/nl")" = "$(stat -c %.9Y "$U/m/x/f.txt")" ] \
+  && ok "vol-Paket aufs Volume (auch durch Link), lokale Kopie mit mtime ns, Link hinter Link mit mtime ns (Ordner-Fingerabdruck)" || fehl "rc $rc $(tail -3 "$U/o.txt" | tr '\n' ' ')"
 echo "J spur_pruefen.py"
 S=$D/sp; mkdir -p "$S"; echo "/x/att1" > "$S/att.txt"; echo "/x/att2" >> "$S/att.txt"
 cat > "$S/spur.txt" <<'EOF'
