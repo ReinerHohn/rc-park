@@ -55,11 +55,17 @@ ABSTURZ_MUSTER = r"Python-Absturz|lief nicht bis zur Ergebniszeile|vom System be
 BAU_STUFE = r"^bauen(_mit_\w+)?$"
 
 
+# 08.12.2026 (Kurzkette 1208g/h/i: dreimal 'Codestand waehrend des Laufs geaendert: tools/befunde_status.json'): vom Hook/Befund-Werkzeug laufend
+# geschriebene ZUSTANDSDATEIEN sind kein Code und machen den Lauf nicht unwiederholbar.
+ZUSTANDSDATEIEN = {"tools/befunde_status.json"}
+
+
 def codestand(repo):
     """-> dict(head, sauber, geaendert[]): HEAD und uncommittete Aenderungen unter tools/ und modelle/*_gen.py."""
     g = lambda *a: subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, timeout=60).stdout
     head = g("rev-parse", "HEAD").strip()   # 30.11.: Porcelain nicht strippen (fuehrendes Leerzeichen der 1. Zeile = Statusspalte); erzeugte Doku (*.md, tools/INDEX) ist kein Code
-    st = [z[3:] for z in g("status", "--porcelain", "--", "tools", "modelle/*_gen.py").splitlines() if z.strip() and not z.rstrip().endswith(".md")]
+    st = [z[3:] for z in g("status", "--porcelain", "--", "tools", "modelle/*_gen.py").splitlines()
+          if z.strip() and not z.rstrip().endswith(".md") and z[3:].strip() not in ZUSTANDSDATEIEN]
     return dict(head=head, sauber=not st, geaendert=st[:20])
 
 
