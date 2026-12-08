@@ -45,6 +45,10 @@ FOTOS_MIN = 3         # Mehrfoto
 GRUPPEN_MIN = 2       # Blickwinkelgruppen (Gruppenschnitt)
 GRUPPE_GRAD = 25.0    # Sehstrahl-Richtungen weiter auseinander = andere Gruppe
 QUOTE_MIN = 0.5       # stuetzende / sehende Fotos = Mehrheit (wie gestalt_quelle.MEHRHEIT_SEHEND)
+ANNAHME = "quote"     # Annahmeregel: "quote" (Mehrheit ALLER sehenden Fotos) | "gruppen" (Gruppen-Konsens, gruppen_konsens; Versuch 08.12.)
+KONSENS_GRUPPEN = 3   # Modus gruppen: so viele Sehgruppen finden dieselbe Strecke unabhaengig (je Gruppe eigene Verfeinerung) ...
+KONSENS_M = 0.03      # ... Endpunkte <= so weit von der Geraden der anderen Gruppe (Lage/Hoehe) ...
+KONSENS_GRAD = 3.0    # ... Richtung <= so gleich, UND je Gruppe stuetzt die Mehrheit der DIESER Gruppe sehenden Fotos
 WIDER_MAX = 0.2       # Foto sieht die Strecke frei, aber < so viel Stuetzung = Widerspruch (Rangfolge der Hypothesen)
 NMS_M = 0.25          # Nachbarhypothesen (beide Enden naeher) unterdruecken
 ANBINDEN_M = 0.3      # Ende einer Kante hoechstens so weit von einer Koerperflaeche
@@ -125,6 +129,34 @@ def gruppen_lage(V, a, b):
     tr = [o for o in out if o["stuetzt"] >= max(FOTOS_MIN, 0.5 * o["n"])]
     zs = [o["z_mitte"] for o in tr]
     return dict(gruppen=out, gruppen_mit_mehrheit=len(tr), spannweite_z=(round(max(zs) - min(zs), 3) if len(zs) >= 2 else None))
+
+
+def gruppen_konsens(V, a, b):
+    """GRUPPEN-KONSENS (Alternative zur Quote ueber alle Fotos, wie rund_aus_umriss.gruppen_schnitt): Sehgruppen (gruppen(), >= FOTOS_MIN sehende Fotos)
+    verfeinern die Strecke je fuer sich (nur eigene Fotos, mit Textur-Gegenprobe). Gruppe traegt, wenn die Mehrheit ihrer sehenden Fotos an IHRER Lage
+    stuetzt (>= FOTOS_MIN). Konsens = groesste Menge tragender Gruppen, deren Strecken zu einer Bezugsgruppe passen (beide Enden <= KONSENS_M von deren
+    Geraden, Richtung <= KONSENS_GRAD). ok, wenn >= KONSENS_GRUPPEN. -> dict(ok, n_konsens, gruppen=[...])."""
+    S, _ = stuetzung(V, a[None], b[None]); vis = np.nonzero(S[0])[0]; out = []
+    if len(vis):
+        g = gruppen(np.array([V[k]["blick"] for k in vis]))
+        for G in sorted(set(g.tolist())):
+            idx = vis[g == G]
+            if len(idx) < FOTOS_MIN: out.append(dict(az=round(float(np.median([V[k]["az"] for k in idx]))), n=int(len(idx)), stuetzt=None, traegt=False)); continue
+            w = np.zeros(len(V)); w[idx] = 1.0; a_, b_ = verfeinern(V, a[None], b[None], 0, gewicht=w)
+            S2, An2 = stuetzung(V, a_[None], b_[None]); n_ = int(S2[0][idx].sum()); st = int(((S2[0] & (An2[0] >= STUETZ_MIN))[idx]).sum())
+            out.append(dict(az=round(float(np.median([V[k]["az"] for k in idx]))), el=round(float(np.median([V[k]["el"] for k in idx]))), n=n_, stuetzt=st,
+                            traegt=bool(n_ >= FOTOS_MIN and st >= max(FOTOS_MIN, 0.5 * n_)), a=a_.round(3).tolist(), b=b_.round(3).tolist(),
+                            z_mitte=round(float(0.5 * (a_[2] + b_[2])), 3)))
+    T = [o for o in out if o["traegt"]]; best = []
+    def passt(o, r):
+        A, B = np.array(r["a"]), np.array(r["b"]); d = (B - A) / np.linalg.norm(B - A); e = np.array(o["b"]) - np.array(o["a"]); e /= np.linalg.norm(e)
+        if math.degrees(math.acos(min(1.0, abs(float(d @ e))))) > KONSENS_GRAD: return False
+        return all(np.linalg.norm((P - A) - ((P - A) @ d) * d) <= KONSENS_M for P in (np.array(o["a"]), np.array(o["b"])))
+    for r in T:
+        C = [o for o in T if o is r or passt(o, r)]
+        if len(C) > len(best): best = C
+    for o in out: o["im_konsens"] = any(o is c for c in best)
+    return dict(ok=len(best) >= KONSENS_GRUPPEN, n_konsens=len(best), n_tragend=len(T), gruppen=out)
 
 
 def kasten_aus_fleck(b, rand=1.0):
@@ -296,6 +328,7 @@ def bewerten(sieht, ant, V):
     nw = (sieht & (ant < WIDER_MAX)).sum(1)                                   # Widerspruch: Foto sieht die Stelle frei, dort liegt aber keine Fotokante
     wert = (sieht * (ant - 0.5)).sum(1)                                       # Schnitt der Sehebenen: eine Nachbar-Hypothese, die nur in den Sehebenen
     ok = (nt >= FOTOS_MIN) & (ng >= GRUPPEN_MIN) & (q >= QUOTE_MIN)           # einiger Fotos liegt, verliert in den anderen (Stuetzung < 1/2 zaehlt negativ)
+    if ANNAHME == "gruppen": ok = (nt >= FOTOS_MIN) & (ng >= KONSENS_GRUPPEN)  # nur Vorauswahl; Annahme entscheidet gruppen_konsens (segment_info)
     return dict(n_sicht=ns, n_stuetz=nt, n_wider=nw, quote=q, n_gruppen=ng, wert=wert, ok=ok, st=st)
 
 
@@ -371,13 +404,15 @@ def segment_info(V, a, b, stufe, rng):
     """Verfeinerte Kante (a, b) neu bewerten; None, wenn sie nach dem Verfeinern das Annahme-Kriterium nicht mehr erfuellt."""
     S, An = stuetzung(V, a[None], b[None]); Bw = bewerten(S, An, V)
     if not Bw["ok"][0]: return None
+    K = gruppen_konsens(V, a, b) if ANNAHME == "gruppen" else None
+    if K is not None and not K["ok"]: return None
     st = Bw["st"][0]; vis = np.nonzero(st)[0]; g = gruppen(np.array([V[k]["blick"] for k in vis]))
     return dict(stufe=stufe, a=[round(float(x), 3) for x in a], b=[round(float(x), 3) for x in b], laenge_m=round(float(np.linalg.norm(a - b)), 3),
                 n_sicht=int(Bw["n_sicht"][0]), n_stuetz=int(Bw["n_stuetz"][0]), n_wider=int(Bw["n_wider"][0]), quote=round(float(Bw["quote"][0]), 3),
                 n_gruppen=int(Bw["n_gruppen"][0]), fotos=[V[k]["nr"] for k in vis],
                 gruppen_az_el=[[round(float(np.median([V[vis[m]]["az"] for m in range(len(vis)) if g[m] == gg])), 1),
                                 round(float(np.median([V[vis[m]]["el"] for m in range(len(vis)) if g[m] == gg])), 1)] for gg in sorted(set(g.tolist()))],
-                streuung=streuung(V, a, b, rng), gruppen_lage=gruppen_lage(V, a, b))
+                streuung=streuung(V, a, b, rng), gruppen_lage=gruppen_lage(V, a, b), **({"konsens": K} if K is not None else {}))
 
 
 def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
@@ -397,6 +432,8 @@ def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
             S, An = stuetzung(V, a[None], b[None]); Bw = bewerten(S, An, V)
             grund = (f"mit Gegenprobe {int(Bw['n_stuetz'][0])}/{int(Bw['n_sicht'][0])} Fotos, quote {float(Bw['quote'][0]):.2f}, "
                      f"{int(Bw['n_gruppen'][0])} Gruppen")
+            if ANNAHME == "gruppen" and Bw["ok"][0]:
+                K = gruppen_konsens(V, a, b); grund += f", Konsens {K['n_konsens']} von {K['n_tragend']} tragenden Gruppen"
         if grund is not None:
             if verworfen is not None and len(verworfen) < 12:
                 verworfen.append(dict(stufe=stufe, a=a.round(3).tolist(), b=b.round(3).tolist(), grund=grund))
@@ -610,9 +647,11 @@ def main(argv=None):
     ap.add_argument("--quelle_max", type=int, default=QUELLE_MAX, help="hoechstens so viele Ansichten je Quelle (Video/Handy-Tag/Serie)")
     ap.add_argument("--bilder_auto", type=int, default=0, help="zusaetzlich so viele Ueberlagerungsbilder aus verschiedenen Quellen, ueber den Hoehenwinkel verteilt")
     ap.add_argument("--modell_modus", default=None, choices=("pauschal", "fein", "aus"), help="Streichung erklaerter Fotokanten (Standard MODELL_MODUS)")
+    ap.add_argument("--annahme", default=None, choices=("quote", "gruppen"), help="Annahmeregel (Standard ANNAHME)")
     ap.add_argument("--pruefen", default="", help="Diagnose statt Suche: Strecken 'x,y,z,x,y,z;...' je Foto mit/ohne Textur-Gegenprobe bewerten")
     a = ap.parse_args(argv)
     if a.modell_modus: globals()["MODELL_MODUS"] = a.modell_modus
+    if a.annahme: globals()["ANNAHME"] = a.annahme
     import trimesh, fotokanten_tor as FK, bauteile as BT
     from trimesh.ray.ray_pyembree import RayMeshIntersector
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))

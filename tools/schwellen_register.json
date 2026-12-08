@@ -4366,6 +4366,24 @@
    "beleg": "lueckenschluss-modellpx-1208 (08.12.2026): Versuchsmodus MODELL_MODUS='fein' (Standard bleibt 'pauschal'); Messung tools/versuche/verbindung_modellpx_1208.py, Ergebnis Doku/projekt/kanten-messen/verbindung.md",
    "wirkung": "nur im Modus fein: Fotokantenpixel gilt als von der Modellkante erklaert, wenn der naechste Modellkantenpixel so nah ist (UND Richtung FEIN_GRAD)"
   },
+  "tools/verbindung_kanten.py:KONSENS_GRUPPEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026, Koordinator): Versuchsmodus ANNAHME='gruppen' (Standard bleibt 'quote'); wie rund_aus_umriss.gruppen_schnitt; Messung tools/versuche/verbindung_modellpx_1208.py --konsens, Ergebnis Doku/projekt/kanten-messen/verbindung.md",
+   "wirkung": "nur im Modus gruppen: so viele Sehgruppen muessen dieselbe Strecke unabhaengig finden"
+  },
+  "tools/verbindung_kanten.py:KONSENS_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026, Koordinator-Vorgabe 3 cm): Versuchsmodus ANNAHME='gruppen'; Messung tools/versuche/verbindung_modellpx_1208.py --konsens",
+   "wirkung": "nur im Modus gruppen: Endpunkte einer Gruppenstrecke so nah an der Geraden der Bezugsgruppe"
+  },
+  "tools/verbindung_kanten.py:KONSENS_GRAD": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026, Koordinator-Vorgabe 3 Grad): Versuchsmodus ANNAHME='gruppen'; Messung tools/versuche/verbindung_modellpx_1208.py --konsens",
+   "wirkung": "nur im Modus gruppen: Richtungsgleichheit der Gruppenstrecken"
+  },
   "tools/verbindung_kanten.py:FEIN_GRAD": {
    "klasse": "B",
    "wert": 5.0,

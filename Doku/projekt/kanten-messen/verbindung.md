@@ -40,10 +40,15 @@
   az 353/el -6 (Kiste klein, Fassade dahinter) und az 164 (Kamera sichtbar versetzt: Modell-Kugel neben der echten), nicht aus MODELL_PX.
   Nebenbefund: pauschal mit 120 statt 147 Ansichten nimmt 2 Kurzkanten (0,4-0,5 m, z 11,6-12,0 an der Wand) an, Tor knapp (+0,002, 45/47)
   -> Annahme haengt von der Ansichtsauswahl ab; nicht gebaut.
+- 08.12. · Gruppen-Konsens statt Quote ueber alle (`ANNAHME = "gruppen"`, `gruppen_konsens`: je Sehgruppe eigene Verfeinerung, Gruppe traegt bei
+  Mehrheit IHRER sehenden Fotos, >= 3 tragende Gruppen mit Strecke <= 3 cm / 3 Grad; `--konsens`) → ✗ · Nullkontrollen 0 Schein-Bruecken (alle 8),
+  aber auch 0 Treffer in den synthetischen Wahrheiten K1/K2/K1T (3 Gruppen a 3 Fotos: 3 cm/3 Grad je Gruppe nicht erreichbar). Treppendach-
+  Bruecke: tragend nur az 134 (7/14, z 14,12->14,21) und az 158 (8/16, z 14,19->14,03), nicht deckungsgleich; az 353 2/7, az 164 2/5, az 187 n 2
+  -> Konsens 1. Lehre: Regel zu streng fuer Kleingruppen und trennt hier nicht; Firsthoehe je Gruppe gleich, Neigung je Gruppe nicht.
 
 ## Offen
 - Treppendach: Firsthoehe 14,1 konsistent ueber 4 Gruppen, Existenz knapp unter Mehrheit; MODELL_PX ist NICHT die Ursache (08.12.). Im Bild
-  (eigen 153501, 153212) liegt die gruene Linie auf der Dachkante. Hebel: versetzte Kameras (Pose-Fehler) und zu kleine Kisten als "sieht" nicht
+  (eigen 153501, 153212) liegt die gruene Linie auf der Dachkante; Gruppen-Konsens traegt sie auch nicht (2 von 3 Gruppen, 08.12.). Hebel: versetzte Kameras (Pose-Fehler) und zu kleine Kisten als "sieht" nicht
   zaehlen, Fotoauftrag (Az 105, Hoehenwinkel +40) - Entscheidung Koordinator/Nutzer.
 - Annahme stabil gegen Ansichtsauswahl machen (Wiederholung mit Teilmengen, nur annehmen, wenn in der Mehrheit der Teilmengen).
 - Nicht-konvexe Verbindungen (Kehle + Gaube) baut die Huelle falsch -> Tor verweigert; braucht Flaechenzerlegung je Kantenzyklus.
