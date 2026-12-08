@@ -4545,6 +4545,12 @@
    "wert": 12.0,
    "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: je Quelle (ein Video, ein Handy-Tag, eine Fotoserie) hoechstens so viele Ansichten - Videobilder duerfen nicht dominieren",
    "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:LAGE_GEWINN": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "kamera-zeugen-1208 (08.12.2026): synthetisch tools/test_kamera_zeugen.py richtige Kameras Gewinn <= 0,07 (Kantenlage +-2 px), 5 px versetzte >= 0,26; echt Treppendach-Kiste 120 Ansichten: Referenzen 153501/153212 Gewinn 0,03/0,06 (Zeugen), 16 'versetzt' (Gewinn 0,10-0,28, v. a. Gruppe az 353); Nullkontroll-Kisten 4/4 ohne Schein-Bruecke",
+   "wirkung": "Zeugenrecht je Foto in der Mehrfoto-Messung (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
   }
  },
  "weitere": [

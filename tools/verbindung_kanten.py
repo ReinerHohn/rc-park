@@ -62,6 +62,14 @@ TOR_MEHRHEIT = 0.5    # Rueckprojektions-Tor: Anteil der Fotos (mit Bildaenderun
 MAX_VERSUCHE = 25     # so viele beste Grob-Hypothesen je Stufe werden verfeinert und mit Textur-Gegenprobe geprueft
 SELBE_GRAD = 30.0     # Nachbar-Hypothese derselben Fotokante: Winkel kleiner ...
 SELBE_M = 0.45        # ... und ganz naeher als so viel an einer schon angenommenen Kante
+# ZEUGENFILTER (08.12.2026, Zweig kamera-zeugen-1208): ein Foto zaehlt nur als Zeuge, wenn seine Kameralage am Foto belegt ist und die Kiste darin
+# etwas zeigen kann - BEVOR Quote/Gruppenschnitt bewertet werden (Klasse: Messfehler-Zeugen druecken jede Mehrfoto-Messung).
+ZEUGEN_FILTER = True  # aus = alter Stand (nur Vergleich)
+LAGE_SUCH_PX = 12     # Lage-Guete: Modellkanten gegen Fotokanten um +-so viele Pixel (Arbeitsaufloesung) verschieben ...
+LAGE_GEWINN = 0.10    # ... trifft eine Verschiebung > TOL_PX um so viel (Anteil Modellkante auf Fotokante, absolut) besser als die Lage 0 = 'versetzt'
+LAGE_MIN_KANTE = 200  # weniger Modellkantenpixel in der Kiste = Lage nicht messbar (Foto zaehlt dann ungeprueft, gezaehlt als 'lage_offen')
+PX_JE_M_MIN = TOL_PX / LUFT_M   # Kiste 'sichtbar' nur mit >= so vielen Originalpixeln je Meter an der Kistenmitte (= 25 px/m): die Fototoleranz TOL_PX
+                                # muss auf dem Objekt feiner sein als LUFT_M, sonst trennt das Foto 'Kante in der Luft' nicht von 'Kante auf der Wand'
 
 
 # ---------------------------------------------------------------- Geometrie
@@ -265,6 +273,9 @@ def ansicht(nr, k, bild, ray, mesh_rv, kasten, quelle=""):
     dc = np.stack([(uu - cx) / f, (vv - cy) / f, np.ones_like(uu)], -1).reshape(-1, 3); dw = dc @ R; dw /= np.linalg.norm(dw, axis=1, keepdims=True)
     C = -R.T @ t; O = np.broadcast_to(C, dw.shape).copy()
     fid = ray.intersects_first(O, dw).reshape(h, w); hit = fid >= 0
+    # NIE STILL (08.12.2026, kamera-zeugen-1208): Kiste liegt im Bild und enthaelt Modellflaeche - trifft der Render nichts, liegt das Modell nicht dort
+    # (Diagnose: Modell falsch zentriert, 461 von 572 Ansichten leer, zaehlten als 'sieht frei' -> Quote 0,13). Ansicht verwerfen, Grund gezaehlt.
+    if not hit.any(): return None, "Modell-Render leer"
     Fn = np.asarray(mesh_rv.face_normals); V0 = np.asarray(mesh_rv.triangles[:, 0]); fh = fid[hit]; Dh = dw.reshape(h, w, 3)[hit]
     nn = Fn[fh]; den = (Dh * nn).sum(1); den[np.abs(den) < 1e-9] = 1e-9; tw = ((V0[fh] - C) * nn).sum(1) / den
     dcz = dc.reshape(h, w, 3)[hit]; depth = np.full((h, w), np.nan, np.float32); depth[hit] = tw * dcz[:, 2] / np.linalg.norm(dcz, axis=1)
@@ -273,9 +284,73 @@ def ansicht(nr, k, bild, ray, mesh_rv, kasten, quelle=""):
     wF = AF.richtung(Ef); dF, _ = AF.richtungs_dt(Ef, wF, NB); dM, _ = AF.richtungs_dt(Em, AF.richtung(Em), NB) if Em.any() else ([np.full((h, w), 255, np.float32)] * NB, None)
     erkl = erklaerte_fotokanten(Ef, wF, Em); dFu, _ = AF.richtungs_dt(Ef & ~erkl, wF, NB)
     q = lambda L: np.stack([np.clip(np.asarray(d), 0, 255).astype(np.uint8) for d in L])
-    Cm = C - rv; mitte = kasten.mean(0); rd = Cm - mitte; rd /= np.linalg.norm(rd)
-    return dict(nr=nr, R=R, t=t, rv=rv, f=f, cx=cx, cy=cy, w=w, h=h, ox=x0, oy=y0, s=s, depth=depth, dF=q(dF), dM=q(dM), dFu=q(dFu), n_erklaert=int(erkl.sum()), Ef=Ef, Em=Em,
-                C=Cm, blick=rd, az=math.degrees(math.atan2(rd[1], rd[0])) % 360, el=math.degrees(math.asin(np.clip(rd[2], -1, 1))), quelle=quelle), ""
+    Cm = C - rv; mitte = kasten.mean(0); rd = Cm - mitte; rd /= np.linalg.norm(rd); dFq = q(dF)
+    return dict(nr=nr, R=R, t=t, rv=rv, f=f, cx=cx, cy=cy, w=w, h=h, ox=x0, oy=y0, s=s, depth=depth, dF=dFq, dM=q(dM), dFu=q(dFu), n_erklaert=int(erkl.sum()), Ef=Ef, Em=Em, Eu=ms,
+                C=Cm, blick=rd, az=math.degrees(math.atan2(rd[1], rd[0])) % 360, el=math.degrees(math.asin(np.clip(rd[2], -1, 1))), quelle=quelle,
+                lage=lage_guete(Em, dFq), px_je_m=round(f0 / max(float(np.linalg.norm(Cm - mitte)), 1e-6), 1)), ""
+
+
+def lage_guete(Em, dF, such=None, tol=None):
+    """LAGE-GUETE einer Kamera aus der Rueckprojektion (keine SfM-Zahl): Anteil der Modellkantenpixel Em, die richtungstreu <= tol px auf einer Fotokante
+    liegen (dF = richtungs_dt der Fotokanten, je Richtungsklasse), fuer die Lage 0 und fuer jede ganzzahlige Verschiebung bis +-such px. Liegt das beste
+    Ergebnis bei einer Verschiebung > tol und um >= LAGE_GEWINN hoeher, passt das Modell ERST verschoben aufs Foto = Kamera versetzt (Pose oder Rahmen),
+    ihre Stuetzung an der Kiste misst neben der Kante. -> dict(n_kante, anteil0, anteil_best, dx, dy, versatz_px, gewinn, versetzt, messbar)."""
+    import abweichungsfinder as AF
+    such = LAGE_SUCH_PX if such is None else such; tol = TOL_PX if tol is None else tol
+    ys, xs = np.nonzero(Em); n = int(len(ys))
+    if n < LAGE_MIN_KANTE: return dict(n_kante=n, messbar=False, versetzt=False)
+    b = (AF.richtung(Em)[ys, xs] // (180.0 / NB)).astype(np.int64) % NB; H, W = Em.shape; best = (-1.0, 0, 0); a0 = 0.0
+    for dy in range(-such, such + 1):
+        for dx in range(-such, such + 1):
+            u, v = xs + dx, ys + dy; m = (u >= 0) & (v >= 0) & (u < W) & (v < H)
+            if m.sum() < 0.5 * n: continue
+            an = float((dF[b[m], v[m], u[m]] <= tol).mean())
+            if dx == 0 and dy == 0: a0 = an
+            if an > best[0] + 1e-9 or (abs(an - best[0]) <= 1e-9 and math.hypot(dx, dy) < math.hypot(best[1], best[2])): best = (an, dx, dy)
+    vp = math.hypot(best[1], best[2]); g = best[0] - a0
+    return dict(n_kante=n, messbar=True, anteil0=round(a0, 3), anteil_best=round(best[0], 3), dx=best[1], dy=best[2], versatz_px=round(vp, 1),
+                gewinn=round(g, 3), versetzt=bool(vp > tol and g >= LAGE_GEWINN))
+
+
+def zeuge(a):
+    """Darf diese Ansicht als Zeuge zaehlen? -> (ok, grund). Nein, wenn die Lage-Guete 'versetzt' meldet (Modell passt erst verschoben aufs Foto) oder die
+    Kiste zu grob aufgeloest ist (< PX_JE_M_MIN Originalpixel je Meter). Nicht messbare Lage (wenige Modellkanten) zaehlt, wird aber gezaehlt."""
+    L = a.get("lage") or {}
+    if L.get("versetzt"): return False, f"versetzt {L['versatz_px']} px (Anteil {L['anteil0']} -> {L['anteil_best']})"
+    if a.get("px_je_m") is not None and a["px_je_m"] < PX_JE_M_MIN: return False, f"zu grob {a['px_je_m']} px/m < {PX_JE_M_MIN:.0f}"
+    return True, ("lage_offen" if not L.get("messbar", True) else "")
+
+
+def zeugen_filtern(V):
+    """Ansichten ohne Zeugenrecht (zeuge) entfernen, BEVOR Quote/Gruppen bewertet werden. Idempotent. -> (V_ok, zaehlung je Grundklasse)."""
+    if not ZEUGEN_FILTER: return V, dict(aus=True)
+    out, z = [], {}
+    for a in V:
+        ok, g = zeuge(a); k_ = g.split(" ")[0] if g else "ok"; z[k_] = z.get(k_, 0) + 1
+        if ok: out.append(a)
+    z["ausgeschlossen"] = [a["nr"] for a in V if not zeuge(a)[0]][:40]
+    return out, z
+
+
+def kiste_sichtbar(k, kasten, ray, px_min=None):
+    """KISTEN-SICHTBARKEIT vor jeder Bildarbeit: Kiste vor der Kamera, im Bild >= MIN_BOX_PX gross, an der Kistenmitte >= px_min Originalpixel je Meter
+    (Standard PX_JE_M_MIN) und der Strahl Kamera -> Kistenmitte trifft das Modell nicht weit vor der Kiste (freie Sicht). k = Kamera (K-*.json 'kamera'),
+    ray = Intersector des Netzes im Kamerarahmen (Modell + rahmen_verschiebung). -> (ok, grund, groesse_px, px_je_m)."""
+    px_min = PX_JE_M_MIN if px_min is None else px_min
+    R, _ = cv2.Rodrigues(np.array(k["rvec"], float)); t = np.array(k["t"], float); rv = np.asarray(k.get("rahmen_verschiebung") or [0, 0, 0], float)
+    W0, H0 = float(k["bild"][0]), float(k["bild"][1]); f0 = float(k["f_px"])
+    E = np.array([[x, y, z] for x in kasten[:, 0] for y in kasten[:, 1] for z in kasten[:, 2]])
+    u, v, z = _projiz(R, t, rv, f0, float(k.get("cx", W0 / 2)), float(k.get("cy", H0 / 2)), E)
+    if (z <= 0.5).any(): return False, "Kiste hinter/an der Kamera", 0.0, 0.0
+    gr = float(max(u.max() - u.min(), v.max() - v.min()))
+    if gr < MIN_BOX_PX: return False, f"Kiste zu klein im Foto ({gr:.0f} px)", gr, 0.0
+    if not (u.min() > -0.2 * gr and v.min() > -0.2 * gr and u.max() < W0 + 0.2 * gr and v.max() < H0 + 0.2 * gr): return False, "Kiste nicht im Bild", gr, 0.0
+    Cc = -R.T @ t; M_ = kasten.mean(0) + rv; d = M_ - Cc; L = float(np.linalg.norm(d)); pm = f0 / max(L, 1e-6)
+    if pm < px_min: return False, f"zu grob ({pm:.1f} px/m < {px_min:.0f})", gr, pm
+    if ray is not None:
+        loc, _, _ = ray.intersects_location([Cc], [d / L], multiple_hits=False)
+        if len(loc) and np.linalg.norm(loc[0] - Cc) < L - 0.6 * float(np.linalg.norm(kasten[1] - kasten[0])): return False, "Mittelpunktstrahl verdeckt", gr, pm
+    return True, "", gr, pm
 
 
 def stuetzung(V, A, B, gegen=True):
@@ -445,7 +520,8 @@ def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
 def erkennen(mesh, kasten, V, log=print):
     """Kern: Kanten der fehlenden Verbindung in der Kiste. V = Ansichten (ansicht()). -> dict(segmente, info)."""
     t0 = time.time(); O = Oberflaeche(mesh, kasten); P, _ = O.anker(); rng = np.random.default_rng(0)
-    info = dict(anker=int(len(P)), ansichten=len(V))
+    n0 = len(V); V, zg = zeugen_filtern(V)                                  # Messfehler-Zeugen raus, BEVOR Quote/Gruppenschnitt zaehlen
+    info = dict(anker=int(len(P)), ansichten=len(V), ansichten_vor_zeugenfilter=n0, zeugen=zg)
     if len(V) < FOTOS_MIN: return dict(segmente=[], info=dict(info, grund=f"nur {len(V)} Fotos sehen die Kiste"))
     A, B = kandidaten_stufe1(O, P); info["bruecken_kandidaten"] = int(len(A)); log(f"  Stufe 1: {len(P)} Anker, {len(A)} Brueckenkandidaten ({time.time() - t0:.0f} s)")
     A, B = _vor(V, A, B); S, An = stuetzung(V, A, B, gegen=False); Bw = bewerten(S, An, V); sel = _waehlen(A, B, Bw)
@@ -524,6 +600,7 @@ def schliessen(mesh, kasten, V, seg):
     -> (trimesh | None, Beleg mit rueckprojektion / fotoauftrag)."""
     import trimesh, bauteile as BT
     from trimesh.ray.ray_pyembree import RayMeshIntersector
+    V, _ = zeugen_filtern(V)                                                  # Rueckprojektions-Tor nur mit Zeugen (versetzte Kamera misst daneben)
     teil, beleg = BT.verbindung_aus_kanten(seg, mesh_abstand=Oberflaeche(mesh, kasten).abstand); tm = None
     if teil is not None:
         tm = trimesh.Trimesh(*BT.manifold_netz(teil)); neu = trimesh.util.concatenate([mesh, tm]); cache = {}
@@ -600,24 +677,15 @@ def ray_cache(mesh):
 def ansichten_fuer(mesh, kams, kasten, ray_fuer, quelle_max=QUELLE_MAX, max_ansichten=MAX_ANSICHTEN, log=print):
     """Ansichten einer Kiste: Kiste gross genug im Bild, freie Sicht auf die Kistenmitte, je Quelle <= quelle_max, ueber den Azimut verteilt.
     -> (V, statistik, vor, frei, abgelehnt)."""
-    # Vorauswahl ohne Bild: Kiste gross genug + vorne; dann ueber den Blickwinkel verteilt bis max_ansichten
-    vor = []
+    # Kisten-Sichtbarkeit (kiste_sichtbar): Kiste gross genug + vorne + fein genug aufgeloest (px/m) + Mittelpunktstrahl frei
+    vor, frei, nicht = [], [], {}
     for c in kams:
-        k = c["k"]; R = c["R"]; rv = np.asarray(k.get("rahmen_verschiebung") or [0, 0, 0], float)
-        E = np.array([[x, y, z] for x in kasten[:, 0] for y in kasten[:, 1] for z in kasten[:, 2]]); u, v, z = _projiz(R, np.array(k["t"], float), rv, float(k["f_px"]), float(k.get("cx", k["bild"][0] / 2)), float(k.get("cy", k["bild"][1] / 2)), E)
-        if (z <= 0.5).any(): continue
-        gr = max(u.max() - u.min(), v.max() - v.min())
-        if gr >= MIN_BOX_PX and u.min() > -0.2 * gr and v.min() > -0.2 * gr and u.max() < k["bild"][0] + 0.2 * gr and v.max() < k["bild"][1] + 0.2 * gr: vor.append((c, gr))
-    log(f"Kameras: {len(kams)} gut, {len(vor)} sehen die Kiste gross genug")
-    # freie Sicht: Strahl Kamera -> Kistenmitte trifft das Modell nicht weit vor der Kiste
-    frei = []
-    for c, gr in vor:
-        ray_, _ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0]); rv = np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float)
-        Cc = -c["R"].T @ np.array(c["k"]["t"], float); M_ = kasten.mean(0) + rv; d = M_ - Cc; L = np.linalg.norm(d)
-        loc, _, _ = ray_.intersects_location([Cc], [d / L], multiple_hits=False)
-        if len(loc) and np.linalg.norm(loc[0] - Cc) < L - 0.6 * float(np.linalg.norm(kasten[1] - kasten[0])): continue
-        frei.append((c, gr))
-    log(f"  davon freie Sicht auf die Kistenmitte: {len(frei)}")
+        ray_, _ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0])
+        ok, grund, gr, pm = kiste_sichtbar(c["k"], kasten, ray_, px_min=PX_JE_M_MIN if ZEUGEN_FILTER else 0.0)   # aus = alter Stand (ohne px/m)
+        if ok or grund == "Mittelpunktstrahl verdeckt" or grund.startswith("zu grob"): vor.append((c, gr))
+        if ok: frei.append((c, gr))
+        else: g_ = grund.split(" (")[0]; nicht[g_] = nicht.get(g_, 0) + 1
+    log(f"Kameras: {len(kams)}, {len(vor)} sehen die Kiste gross genug; davon sichtbar (px/m, freie Sicht): {len(frei)}; nicht: {nicht}")
     stat = kamera_statistik(kams, vor, frei, kasten); log("KAMERAS " + json.dumps(stat, ensure_ascii=False))
     frei = je_quelle(frei, kasten, quelle_max)
     frei.sort(key=lambda cg: cg[0]["az"])
@@ -630,7 +698,8 @@ def ansichten_fuer(mesh, kams, kasten, ray_fuer, quelle_max=QUELLE_MAX, max_ansi
         v_, grund = ansicht(c["nr"], c["k"], c["foto"], ray_, m_, kasten, quelle=c["foto"])
         if v_ is None: abgelehnt[grund] = abgelehnt.get(grund, 0) + 1
         else: V.append(v_)
-    log(f"  Ansichten vorbereitet: {len(V)} (abgelehnt {abgelehnt})")
+    V, zg = zeugen_filtern(V); stat["zeugen"] = zg; stat["kiste_nicht_sichtbar"] = nicht
+    log(f"  Ansichten vorbereitet: {len(V)} (abgelehnt {abgelehnt}; Zeugenfilter {zg})")
     return V, stat, vor, frei, abgelehnt
 
 
