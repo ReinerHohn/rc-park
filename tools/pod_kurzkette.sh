@@ -69,7 +69,7 @@ ZT[hoch_s]=$(( $(date +%s) - t )); ZT[hoch_mb]=$(python3 -I -c "import json; pri
 [ $NURHOCH = 1 ] && { echo "NUR HOCHLADEN: kein Pod"; ende 0; }
 # (3) Pod anlegen: GPUs der Reihe nach
 for g in "${GL[@]}"; do GPU_ID=${g%=*}; PREIS=${g##*=}
-  echo "$(date '+%F %T') Pod anlegen: $GPU_ID ($PREIS USD/h Secure, $DC, Volume $VOL unter /media/oem, Image $IMAGE)"
+  echo "$(date '+%F %T') Pod anlegen: $GPU_ID ($PREIS USD/h Secure, $DC, Volume $VOL unter /vol, /media/oem lokal, Image $IMAGE)"
   rk pod create --name "rcpark-kk-$(date +%m%d%H%M)" --image "$IMAGE" --gpu-id "$GPU_ID" --cloud-type SECURE --data-center-ids "$DC" --network-volume-id "$VOL" \
     --volume-mount-path /vol --container-disk-in-gb 80 --ports 22/tcp --min-cuda-version $CUDA > "$LAUF/anlegen.json" 2>&1
   POD_ID=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1])).get('id',''))" "$LAUF/anlegen.json" 2>/dev/null)
@@ -101,7 +101,7 @@ EOF
 $SSH "${SO[@]}" -p "$P" root@"$H" "mkdir -p /root/kk" && \
   $RSYNC -a -e "$SSH ${SO[*]} -p $P" "$HIER/pod_kk/"{herrichten.py,spur_pruefen.py,pod_lauf.sh} "$LAUF/manifest.jsonl" "$LAUF/manifest_kopf.json" root@"$H":/root/kk/ \
   || { echo "FEHLER: Skripte nicht auf den Pod kopiert"; ende 5; }
-ZQ=$(printf '%q ' "${ZUS[@]}")
+ZQ=; [ ${#ZUS[@]} -gt 0 ] && ZQ=$(printf '%q ' "${ZUS[@]}")   # 08.12.: leeres ZUS ergab '' -> kurzkette.py "unrecognized arguments" (rc 2, 0,67 USD)
 $SSH "${SO[@]}" -p "$P" root@"$H" "nohup bash /root/kk/pod_lauf.sh '$STAND' '$REPO' '$ZIEL' '$FOTOS' $ZQ > /dev/null 2>&1 &" || { echo "FEHLER: pod_lauf.sh nicht gestartet"; ende 5; }
 echo "$(date '+%F %T') pod_lauf.sh gestartet"; T_L=$(date +%s); prc=
 while [ $(( $(date +%s) - T_START )) -lt "$MAXS" ]; do

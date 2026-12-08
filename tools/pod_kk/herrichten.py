@@ -101,6 +101,27 @@ def auspacken(pakete, muster, loeschen, abb=None):
     return n, None
 
 
+def _kopie_noetig(e, vol, abb):
+    if e["t"] != "f" or not e.get("v"): return None
+    q = os.path.join(vol, e["v"]); q = _real(q, abb) if abb else q; p = e["p"]
+    if q == p or not os.path.isfile(q) or os.path.getsize(q) != e["s"]: return None
+    if os.path.isfile(p) and os.path.getsize(p) == e["s"]: return None
+    return q
+
+
+def parallel_kopieren(E, vol, abb, n=16):
+    """Alle noetigen Kopien Volume -> Ort mit n Faeden (MooseFS liefert je Strom nur ~30 MB/s). Fehler je Datei: der Eintragsdurchgang meldet FEHLT."""
+    from concurrent.futures import ThreadPoolExecutor
+    J = [(q, e["p"]) for e in E for q in [_kopie_noetig(e, vol, abb)] if q]
+    def k(j):
+        q, p = j
+        try: os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); shutil.copyfile(q, p); return 1
+        except OSError: return 0
+    with ThreadPoolExecutor(n) as X: r = sum(X.map(k, J))
+    print(f"KOPIERT: {r}/{len(J)} Dateien vom Volume ({sum(os.path.getsize(p) for _, p in J if os.path.isfile(p)) / 1e9:.1f} GB)", flush=True)
+    return r
+
+
 def _weg(p):
     if os.path.islink(p) or os.path.isfile(p): os.unlink(p)
     elif os.path.isdir(p): shutil.rmtree(p)
@@ -133,8 +154,11 @@ def main(argv=None):
     with open(a.attrappen, "w") as AT:
         E = [json.loads(z) for z in open(a.manifest)]
         E.sort(key=lambda e: (e["t"] != "l", e["p"].count("/")))   # erst Verknuepfungen (flach zuerst), dann Dateien durch sie hindurch pruefen
+        kopiert = False
         for e in E:
             p = e["p"]
+            if e["t"] != "l" and not kopiert:      # nach allen Verknuepfungen: Volume->lokal-Kopien PARALLEL (08.12. A100: seriell 17 min, ~30 MB/s)
+                kopiert = True; B["direkt_kopiert"] = parallel_kopieren(E, a.vol, abb)
             if e["t"] == "l":
                 ok_l = os.path.islink(p) and os.readlink(p) == e["z"]
                 if not ok_l and os.path.lexists(p): _weg(p)

@@ -67,6 +67,7 @@ echo "B voller Lauf + nur Aenderungen"
 rm -f "$D/bin/paket_"*; rc=$(lauf --gpu "Karte=0.5")
 [ "$rc" = 0 ] && ok "rc 0" || fehl "rc $rc: $(tail -4 "$D/out.txt" | tr '\n' ' ')"
 ls "$D/bin/paket_vol_"* > /dev/null 2>&1 && tar -tf "$D/bin/paket_vol_"* 2>/dev/null | grep -q 'fest/gelesen.bin' && ok "Paket per rcat mit der gelesenen Datei" || fehl "kein/falsches Paket"
+! grep "pod_lauf.sh" "$D/bin/aufrufe.log" | grep -q "''" && ok "kein leeres Zusatzargument an pod_lauf.sh (08.12.: rc 2 auf dem A100)" || fehl "leeres Argument: $(grep -o "pod_lauf.sh.*" "$D/bin/aufrufe.log" | head -1)"
 grep -q -- '--volume-mount-path /vol' "$D/bin/aufrufe.log" && ok "Volume unter /vol (/media/oem lokal, mtime ns)" || fehl "Mountpfad"
 grep -q 'pod delete fakepod1' "$D/bin/aufrufe.log" && grep -q 'GELOESCHT' "$D/out.txt" && [ ! -f "$D/bin/lebt" ] && ok "Pod geloescht + per pod list geprueft" || fehl "Pod nicht geloescht"
 rc=$(lauf --gpu "Karte=0.5"); grep -q 'HOCHLADEN: 0 geaendert' "$D/out.txt" && ! grep -q rcat "$D/bin/aufrufe.log" && ok "zweiter Lauf: nichts neu hochgeladen" || fehl "zweiter Lauf laedt neu: $(grep HOCHLADEN "$D/out.txt")"
