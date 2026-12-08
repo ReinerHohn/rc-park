@@ -171,8 +171,9 @@ def main(argv=None):
                     with open(p, "wb") as f: f.truncate(soll)
                 AT.write(p + "\n"); B["attrappen"] += 1
             else:
+                schon = os.path.isfile(p) and os.path.getsize(p) == e["s"]
                 q = os.path.join(a.vol, e.get("v") or "-")
-                if abb and e.get("v"): q = _real(q, abb)          # Volume-Pfad durch Links auf dem Volume (absolute Ziele /media/oem -> /vol)
+                if abb and e.get("v") and not schon: q = _real(q, abb)   # _real = lstat je Pfadteil auf FUSE: nur wenn noetig (08.12.: +5 min)          # Volume-Pfad durch Links auf dem Volume (absolute Ziele /media/oem -> /vol)
                 if e.get("v") and q != p and os.path.isfile(q) and os.path.getsize(q) == e["s"] and not (os.path.isfile(p) and os.path.getsize(p) == e["s"]):
                     os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); shutil.copyfile(q, p); B["direkt_kopiert"] = B.get("direkt_kopiert", 0) + 1
                 try: st = os.lstat(p)
