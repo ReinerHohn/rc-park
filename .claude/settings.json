@@ -30,6 +30,11 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/ekern_waechter.py\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "sh -c 'f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/warter_waechter.py\"; [ -f \"$f\" ] || exit 0; exec python3 -I \"$f\"'",
+            "timeout": 10
           }
         ]
       },
