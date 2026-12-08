@@ -69,3 +69,8 @@ Recall am Quelllauf: 3/3 (100 %) - ZIRKULAER (Orte stammen aus genau diesem Lauf
 (neues STL/neuer Finder). ort fehlt: 54 offene Befunde des Objekts (u. a. alle TOR/ABW ohne Fleck-Zuordnung).
 ACHTUNG: der Quelllauf liegt in einem Kurzketten-Ordner, den `vorab-tor raeumen` loeschen kann; der Beweis traegt deshalb Fleck-Art, Schwere,
 Bauteil, finder_version und stl_sha1 selbst.
+
+
+## Aus kanten-messen.md verschoben (Budget 110 Zeilen, 08.12.)
+- Recherche Stand der Technik 08.12. (`modelle/RECHERCHE_STAND_DER_TECHNIK_1208.md`): Render-gegen-Foto-Vergleich und Linien-Mapping 2023-2026 gesichtet; kein Fund mit gemessener < 10-cm-Fassadenaufloesung; IncreLM (BSD-3, geprueft) + Line3D++ (MPL-2.0, geprueft) lizenzfrei testbar, S23DR (Gewichte NC, Wolke-Gestalt) und LiP-Map (keine Lizenz) nein; Ideen DINOv2-Differenz + SAM-Masken-Ausbreitung -> ℹ Plan, ungemessen
+- 08.12. · FINDER-RECALL MASCHINELL (Synonyme: recall.json, Befund-Ort, ort_aus_fleck; Zweig finder-recall-ort-1208): Befund-Feld `ort` (xyz|kiste, nur finder_fleck/foto_triangulation mit Beweis, Schema in `befund_status.ort_fehler`), `tools/finder_recall.py messen` (Fleckmitte <= BUENDEL_M bzw. in Kiste, ungeprueft trifft nie, ort fehlt gezaehlt) → ✓ Werkzeug + Test; ort gesetzt BL8/BL9/BL11 (eindeutiger Fleck), 8 ohne ort mit Grund; Recall am Quelllauf 3/3 = zirkulaer, aussagekraeftig erst ab naechstem Lauf [kanten-messen/finder_recall.md]
