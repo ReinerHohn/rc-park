@@ -17,16 +17,8 @@
  "worktree-agent-a0d533bbe3d553620": "gemergt: git cherry main = 0 offene Commits (01.12.)",
  "worktree-agent-ac78d1d7fe92250cd": "wartet bewusst: Generator-Laufzeit-Hebel (Relief-Cache STANDARD AN, flaeche_w) darf erst nach Bitgleich-Beweis STL-sha1 A=B=C gemergt werden (RunPod-Agent a1250ec9ee648f9a4, Skript /media/oem/rcdaten/tmp/beweis_1201_laufzeit.sh, Ergebnis offen) (01.12.)",
  "worktree-agent-a1250ec9ee648f9a4": "gemergt 02.12. (Merge-Konflikte Doku/Index/Schwellenregister geloest, test_pod_dreiervergleich OK; rsync-Flags --no-owner --no-group im Zweig)",
- "worktree-agent-a375273d971b6bb8f": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "BL6 mindestwand Innenhaut in einem Schnitt (ebd0c2060, tools/bauteile.py, Test test_mindestwand_schale.py): betrifft dieselbe Splitter-Flut wie KET49 (Agent ab87160908c47b242 laeuft) - nicht parallel mergen; ausserdem laeuft Kette 1201e auf main-Codestand (Merge aendert ihn). Nach Ende 1201e: Ergebnis KET49 abwarten, dann Merge-Probe/Vergleich beider Loesungen (Splitterzahl, Kneifkanten, Volumen), nur eine behalten | 02.12. Nutzer: Methode vor Druck - Druckpruefung (mindestwand) ist separat/parkt; Kette laeuft ohne mindestwand"
- },
- "worktree-agent-ab87160908c47b242": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "KET49 mindestwand-Splitter: 1201p-Daten bauen durch (92 Kneifkanten, 4,8 GB), Hauptstand-Daten fluten weiter (1296 > 1000, 8,5 GB, 9 min) -> nur Teilloesung; betrifft nur Druckpruefung (Kette laeuft mit OHNE_MINDESTWAND=1); Kette 1201e laeuft auf main-Codestand. Nach 1201e mit BL6-Zweig a375273d vergleichen (Merge-Probe), Hauptstand-Band (Rillen/Fugen schneiden Schale) offen | 02.12. Nutzer: Methode vor Druck - Druckpruefung (mindestwand) ist separat/parkt; Kette laeuft ohne mindestwand"
- },
+ "worktree-agent-a375273d971b6bb8f": "zurueckgestellt 09.12. mit Ursache: Druckpruefung mindestwand parkt (Nutzer 02.12. 'Methode vor Druck'); beide Zweige (BL6 a375273d, KET49 ab871609) loesen dieselbe Splitter-Flut, spaeter Merge-Probe und nur eine behalten; je 1 offener Commit, nichts verloren (auf origin gesichert)",
+ "worktree-agent-ab87160908c47b242": "zurueckgestellt 09.12. mit Ursache: Druckpruefung mindestwand parkt (Nutzer 02.12. 'Methode vor Druck'); beide Zweige (BL6 a375273d, KET49 ab871609) loesen dieselbe Splitter-Flut, spaeter Merge-Probe und nur eine behalten; je 1 offener Commit, nichts verloren (auf origin gesichert)",
  "worktree-agent-a77a85617692b1d70": {
   "status": "nicht gemergt (nachbessern)",
   "frist": "2026-12-10T00:00",
@@ -40,86 +32,22 @@
  "auto-int-auto-1204j-0": "gemergt: git cherry main = 0 offene Commits (e35b169f6 inhaltsgleich in main, geprueft 05.12.)",
  "auto-int-auto-1204j-1": "Integrations-Kopie der Auto-Schleife (05.12.): Merge scheiterte an INDEX.md (jetzt merge_blocker); Inhalt = auto-1204j-1, wird im Integrationsagenten 05.12. 09:30 entschieden",
  "auto-1204j-1": "in Arbeit: Integrationsagent 05.12. 09:30 (Zweig integration-0512) prueft + merged mit Kurzkette auf stand_20261205_060307",
- "abdeckung-luecke": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "auto-auto12051442-0": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "auto-auto12051442-1": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "auto-int-auto12051636": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "bauweise-ursache": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "bedarf-real": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "f04-verdeckung-1206": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "finder-messbezug-1206": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "finder-pruefkandidat-1206": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "finder-rauschband-1206": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "flecken-verkettung-1206": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "gpu-port-a": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "gpu-port-b": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "int-gpu-1205": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "ost-traufe-finder-1206": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
- "uhr-fotokanten-finder-1206": {
-  "status": "abnahme",
-  "frist": "2026-12-09T00:00",
-  "grund": "nicht gemergt: Abnahme ausstehend (Schnelltest, Regression, BAUWEISE-Gegenprobe per Kurzkette nach Kettenende; Entscheidung Merge/Verwerfen mit Nutzer). Stand 06.12. 09:40"
- },
+ "abdeckung-luecke": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "auto-auto12051442-0": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "auto-auto12051442-1": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "auto-int-auto12051636": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "bauweise-ursache": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "bedarf-real": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "f04-verdeckung-1206": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "finder-messbezug-1206": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "finder-pruefkandidat-1206": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "finder-rauschband-1206": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "flecken-verkettung-1206": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "gpu-port-a": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "gpu-port-b": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "int-gpu-1205": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "ost-traufe-finder-1206": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
+ "uhr-fotokanten-finder-1206": "gemergt: git cherry main = 0 offene Commits (09.12., Inhalt steckt in main; Zweig bleibt als Referenz)",
  "endpruefungen-einmal-1206": "06.12. 15:30 in int-integration-1206c gemergt (53e377227), test_fliessband 0 Fehler; nach main mit 1206c nach Kurzkette",
  "platzgrenzen-1206": "06.12. 15:30 in int-integration-1206c gemergt (53e377227), test_fliessband 0 Fehler; nach main mit 1206c nach Kurzkette",
  "cache-inplace": "gemergt 06.12. 20:05 (Standard aus)",
