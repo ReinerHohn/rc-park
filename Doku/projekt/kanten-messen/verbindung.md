@@ -45,8 +45,27 @@
   aber auch 0 Treffer in den synthetischen Wahrheiten K1/K2/K1T (3 Gruppen a 3 Fotos: 3 cm/3 Grad je Gruppe nicht erreichbar). Treppendach-
   Bruecke: tragend nur az 134 (7/14, z 14,12->14,21) und az 158 (8/16, z 14,19->14,03), nicht deckungsgleich; az 353 2/7, az 164 2/5, az 187 n 2
   -> Konsens 1. Lehre: Regel zu streng fuer Kleingruppen und trennt hier nicht; Firsthoehe je Gruppe gleich, Neigung je Gruppe nicht.
+- 08.12. · LINIEN -> FLAECHEN mit Testorakel (Zweig flaechen-orakel-1208, `tools/versuche/flaechen_orakel_1208.py`, Daten
+  `/media/oem/rcdaten/tmp/flaechen_orakel_1208/`): unerklaerte 3D-Fotokanten in der ganzen Kiste (Raster 0,3 m, 1,4 Mio Hypothesen, 111 Zeugen-Ansichten
+  aus allen Kameras), Ebenen aus koplanaren Segmentpaaren -> CGAL KSR (GPL, nur Test) → ✗ · Synthetik Satteldach 17 Kanten: KSR exakt (Volumen 3,90,
+  geschlossen; nur mit Ausduennung+5 mm Rauschen, lambda 0,3). Treppendach: 20 Segmente (9 streng), streng 0 koplanare Paare; locker 7 Flecken/5 Ebenen
+  -> offener Koerper (11 Polygone), ragt ueber den Kegel in die Luft, Tor F1 0,3604->0,3614 aber nur 52/107 Fotos besser = nein. Nullkontrolle N3
+  Dachfuss Nord: 9 strenge Segmente (Galerie-Textur) -> Schein-Koerper aus 1 Ebene, BESTEHT das Tor (0,4689->0,4762, 13/22) = Orakel unsicher;
+  N1/N2/N4 ohne Koerper. Ursache: zu wenige und verstreute Linien (Treppendach-Kanten nicht koplanar paarbar, Streuung > 5 cm), Textur-Linien an
+  echten Waenden; KSR braucht dichte Ebenen-Stuetzung, die 20 Linien nicht liefern. line-surface-reconstruction (Langlois 3DV 2019) nicht gebaut:
+  MOSEK-8-Lizenz + CGAL 4.11 + Ebenenanordnung nur als Binaer-.a (CC-BY-SA), Code GPL-3.
+- 08.12. · FREIRAUM AUS SEHSTRAHLEN als UND-Tor neben der Rueckprojektion (Zweig freiraum-tor-1208, `tools/sehstrahl_freiraum.py`, Test
+  `tools/test_sehstrahl_freiraum.py`, Echtlauf `tools/versuche/freiraum_1208.py`, Daten `/media/oem/rcdaten/tmp/freiraum_1208/`): Modellkanten OHNE das
+  Teil, im Foto bestaetigt (<= 2 px richtungstreu, Zufall per +-6 px quer) = Kamera sieht diesen Punkt -> Strecke frei; Durchsicht = Ueberschuss hinter
+  dem Teil / Ueberschuss im Freien, Median ueber Zeugen-Kameras >= 0,5 = schein, zu wenige Strahlen = ungesehen (sperrt auch). → ✓ teils · Echt 11/11
+  wie verlangt: echte STL-Teile (Kegel, Vorbau, Traufkasten 0,41 knapp, Gesims, Laterne, 2 Wandstuecke) offen, KSR-Treppendach schein (1,03),
+  Luft-Quader schein (1,92, nur 3 Zeugen); N3 nur UNGESEHEN (39 Strahlen, Leiste liegt auf einer Fotolinie unter der Galerie, verdeckt fast nichts)
+  -> abgelehnt nur ueber "ungesehen sperrt". Zweite Punktquelle Mehrblick (Fotokanten auf der Modellflaeche, Tiefen-Gegenprobe +-0,3 m) → ✗ schlechter
+  (Traufkasten/Laterne falsch schein, N3 ok) - nur Option. Lehre: Freiraum sieht nur Teile, die Hintergrund mit Kanten verdecken.
 
 ## Offen
+- Freiraum-Tor: in `luecken_aus_kanten.kiste_pruefen` (Zweig bruecke-stufe-1208) nach `tor(...)` `sehstrahl_freiraum.und_tor` aufrufen (Hauptsitzung);
+  Schein-Teil flach auf einer Flaeche (N3) braucht ein anderes Merkmal (Kante nur Textur: Gegenprobe Tiefe/Parallaxe der Kante selbst).
 - Treppendach: Firsthoehe 14,1 konsistent ueber 4 Gruppen, Existenz knapp unter Mehrheit; MODELL_PX ist NICHT die Ursache (08.12.). Im Bild
   (eigen 153501, 153212) liegt die gruene Linie auf der Dachkante; Gruppen-Konsens traegt sie auch nicht (2 von 3 Gruppen, 08.12.). Hebel: versetzte Kameras (Pose-Fehler) und zu kleine Kisten als "sieht" nicht
   zaehlen, Fotoauftrag (Az 105, Hoehenwinkel +40) - Entscheidung Koordinator/Nutzer.

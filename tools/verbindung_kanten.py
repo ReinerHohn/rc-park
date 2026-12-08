@@ -65,6 +65,7 @@ SELBE_M = 0.45        # ... und ganz naeher als so viel an einer schon angenomme
 # ZEUGENFILTER (08.12.2026, Zweig kamera-zeugen-1208): ein Foto zaehlt nur als Zeuge, wenn seine Kameralage am Foto belegt ist und die Kiste darin
 # etwas zeigen kann - BEVOR Quote/Gruppenschnitt bewertet werden (Klasse: Messfehler-Zeugen druecken jede Mehrfoto-Messung).
 ZEUGEN_FILTER = True  # aus = alter Stand (nur Vergleich)
+FREIRAUM_UND = True   # Rueckprojektions-Tor UND Freiraum aus Sehstrahlen (tools/sehstrahl_freiraum.und_tor, 08.12.); aus = alter Stand
 LAGE_SUCH_PX = 12     # Lage-Guete: Modellkanten gegen Fotokanten um +-so viele Pixel (Arbeitsaufloesung) verschieben ...
 LAGE_GEWINN = 0.10    # ... trifft eine Verschiebung > TOL_PX um so viel (Anteil Modellkante auf Fotokante, absolut) besser als die Lage 0 = 'versetzt'
 LAGE_MIN_KANTE = 200  # weniger Modellkantenpixel in der Kiste = Lage nicht messbar (Foto zaehlt dann ungeprueft, gezaehlt als 'lage_offen')
@@ -617,7 +618,13 @@ def schliessen(mesh, kasten, V, seg):
         # Echtlauf 3 (Schwabentor): Mittel +0,004 aus wenigen Videobildern, im Foto 047 lag die Kante auf Mauerwerk/Fahrdraht.
         tor = bool(f1 > f0 and n_ > 0 and besser >= TOR_MEHRHEIT * n_)
         beleg["rueckprojektion"] = dict(f1_ohne=round(f0, 4), f1_mit=round(f1, 4), ansichten=nv, fotos_besser=besser, fotos_geaendert=n_, tor=tor)
-        if not tor:
+        # 08.12.2026 (freiraum-tor-1208): UND Freiraum aus Sehstrahlen - Kanten-F1 allein liess einen Schein-Koerper aus Texturlinien durch (N3)
+        if tor and FREIRAUM_UND:
+            import sehstrahl_freiraum as SF
+            tor, beleg["freiraum"] = SF.und_tor(tor, tm, V)
+            if not tor:
+                beleg.update(ergebnis="nicht_gebaut", rolle="nicht_gebaut", grund=f"Freiraum-Tor: {beleg['freiraum'].get('grund')}"); tm = None
+        if not tor and tm is not None:
             beleg.update(ergebnis="nicht_gebaut", rolle="nicht_gebaut",
                          grund=f"Rueckprojektions-Tor: Kanten-F1 mit {f1:.4f} gegen ohne {f0:.4f}, besser in {besser} von {n_} Fotos (< Mehrheit oder Mittel nicht besser)"); tm = None
     if tm is None: beleg["fotoauftrag"] = fotoauftrag(mesh, kasten, V, seg)

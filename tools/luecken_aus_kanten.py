@@ -316,12 +316,18 @@ def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
         tm = trimesh.Trimesh(*BT.manifold_netz(teil)); F0, F1, RA, RN = rueckprojektion_je_ansicht(mesh, tm, V); nrs = [v["nr"] for v in V]
         r["koerper"] = {k: beleg.get(k) for k in ("volumen_m3", "masse_m", "masse_mm_h0", "n_flaechen", "n_dreiecke", "wasserdicht", "mindestmass_ok", "anschlusspunkte",
                                                   "anteil_im_modell", "dicke_m")}; r["teil"] = teil
+    FR_ok, FR = True, dict(ergebnis="nicht_geprueft", grund="Baustein baut nicht")
+    if teil is not None:                                                     # 08.12.2026 Freiraumpruefung (freiraum-tor-1208): UND neben dem Rueckprojektions-Tor; 'ungesehen' sperrt
+        import sehstrahl_freiraum as SF
+        try: FR_ok, FR = SF.und_tor(True, tm, V)
+        except Exception as e: FR_ok, FR = False, dict(ergebnis="fehler", grund=f"{type(e).__name__}: {e}"[:200])   # nie still: Fehler sperrt und steht im Beleg
+    r["freiraum"] = {k: v for k, v in FR.items() if k != "je_kamera"}
     for name in STICHPROBEN:
         Vs = _teil(V, S, name); M_ = kanten_messen(Vs, seg); qmin = min(m["quote"] for m in M_)
         T_ = tor(F0, F1, np.array([nr in S[name] for nr in nrs]), RA, RN) if teil is not None else dict(tor=False, grund="Baustein baut nicht")
         SP[name] = dict(n=len(Vs), kanten=M_, quote_min=qmin, gruppen_sehend=max(m["gruppen_sehend"] for m in M_),
                         gruppen_stuetzend=min(m["gruppen_stuetzend"] for m in M_), rueckprojektion=T_,
-                        ok=bool(qmin >= QUOTE_STICHPROBE and T_["tor"]))
+                        ok=bool(qmin >= QUOTE_STICHPROBE and T_["tor"] and FR_ok))
     r["stichproben"] = SP
     gruende = [f"{n}: Quote {SP[n]['quote_min']:.2f}{' < ' + str(QUOTE_STICHPROBE) if SP[n]['quote_min'] < QUOTE_STICHPROBE else ''}, Tor "
                f"{'ok' if SP[n]['rueckprojektion'].get('tor') else 'ROT'} (F1 {SP[n]['rueckprojektion'].get('f1_ohne')} -> {SP[n]['rueckprojektion'].get('f1_mit')}, "

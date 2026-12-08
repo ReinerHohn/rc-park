@@ -62,7 +62,12 @@ def main():
     wahr, modell = TD.anbau(True), TD.anbau(False)
     # L1 mit Luecke
     kams = kameras(wahr); sw = kantenstufe(modell, True, rng)
-    R = LK.stufe(modell, kams, sw, befunde=[], max_kisten=2, log=print)
+    # 08.12.2026 Freiraumpruefung (sehstrahl_freiraum) ist UND-Tor der Stufe und sperrt 'ungesehen'. Die synthetische Szene hat keinen Hintergrund mit Kanten
+    # hinter dem Teil -> 'ungesehen' (das ist gewollt: kein Beweis, kein Bau). L1 prueft die MECHANIK der Stufe (Bau bei bestandenen Toren), darum hier
+    # UNGESEHEN_SPERRT aus; die Sperre selbst prueft L1g (Standard) und test_sehstrahl_freiraum.
+    import sehstrahl_freiraum as SF; _sperre = SF.UNGESEHEN_SPERRT; SF.UNGESEHEN_SPERRT = False
+    try: R = LK.stufe(modell, kams, sw, befunde=[], max_kisten=2, log=print)
+    finally: SF.UNGESEHEN_SPERRT = _sperre
     K = R["kandidaten"]; dach = [k for k in K if k["eingang"] == "kanten" and np.array(k["kasten"])[0][2] < 12.2 < np.array(k["kasten"])[1][2]
                                   and np.array(k["kasten"])[0][1] < W_ + 0.5 < np.array(k["kasten"])[1][1]]
     pruef(bool(dach), f"L1a Kandidat aus unerklaerten Fotokanten am Dach (ohne Finder-Fleck): {[(k['name'], k['quelle'], k['entscheidung']) for k in K]} Eingang {R['eingang']}")
@@ -75,6 +80,8 @@ def main():
     pruef(set(sp) == set(LK.STICHPROBEN) and all("quote_min" in v and "f1_ohne" in v["rueckprojektion"] and "gruppen_stuetzend" in v for v in sp.values()),
           f"L1d drei Stichproben gemessen: {[(n, v.get('n'), v.get('quote_min'), v['rueckprojektion'].get('f1_ohne'), v['rueckprojektion'].get('f1_mit'), v['rueckprojektion'].get('fotos_besser'), v.get('gruppen_stuetzend'), v.get('gruppen_sehend')) for n, v in sp.items()]}")
     pruef(len(R["gebaut"]) >= 1 and R["gebaut"][0]["gestalt_quelle"], f"L1e Teil gebaut: {[(g['name'], g['klasse'], g['volumen_m3']) for g in R['gebaut']]} | {dach[0].get('grund') if dach else ''}")
+    fr = (dach[0].get("freiraum") or {}) if dach else {}
+    pruef(fr.get("ergebnis") in ("ok", "ungesehen", "schein") and _sperre is True, f"L1g Freiraumpruefung ist in der Stufe verdrahtet und im Beleg (Standard sperrt 'ungesehen'): {fr.get('ergebnis')} Zeugen {fr.get('zeugen')} Strahlen {fr.get('strahlen')}")
     kg = (R["gebaut"][0].get("koerper") or {}) if R["gebaut"] else {}
     pruef(bool(kg) and kg.get("wasserdicht") and kg.get("mindestmass_ok") and (kg.get("volumen_m3") or 0) >= 0.5 and (kg.get("n_flaechen") or 0) >= 4,
           f"L1f geschlossener druckbarer KOERPER (Nutzer 08.12.: kein Stab/Keil): {kg}")

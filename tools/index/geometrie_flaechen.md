@@ -1,4 +1,4 @@
-# Werkzeuge: geometrie_flaechen (41)
+# Werkzeuge: geometrie_flaechen (42)
 - `tools/ablaufplaner.py` [-] ablaufplaner.py - ABLAUFPLANER der Kette, Phase 1 = SIMULATION (30.11.2026, Spec Doku/projekt/pipeline/planer.md; Befund LZ1: GPU in 72 % der Kettenzeit leer). Synonyme: Planer, Li
 - `tools/arkaden_fit.py` [seg] arkaden_fit.py - Arkadenboegen als FORMFAMILIE statt freier Kettenbildung (Koordinator 9.11., Runde 3). Eingabe: Gitter mit "saeulen" [{cx,cy,R,z_fuss,z_kopf}], ein oder mehrere Sw
 - `tools/auto_fit_alle.py` [-] auto_fit_alle.py <objekt> --wolke w.npy --fotos kam.json --bilder dir [--typen a,b,..] [--iter 40] Automatische Annaeherung ALLER parametrischen Bauteile an die Wolke (Nutzerwunsch
@@ -38,5 +38,6 @@
 - `tools/rund_aus_huelle.py` [seg] rund_aus_huelle.py - RUNDKOERPER (Treppentuermchen, Rundturm) mit DACH als Drehkoerper aus EINSEITIGEN Foto-Silhouetten (Sehstrahl-Huelle), 23.11.2026.
 - `tools/saeulen_fit.py` [seg] Pfeiler/Saeulen als Formfamilie (senkrechter Zylinder) aus der dichten Wolke - Kanten runder Pfeiler sind Silhouetten und wandern mit dem Blick, der Tiefen-Sweep verwirft sie zu Re
 - `tools/scan_zu_koerper.py` [seg] scan_zu_koerper.py — beliebiges Objekt aus einer Punktwolke/einem Scan-Mesh -> sauberer Schichtkoerper (STL, Meter).
+- `tools/sehstrahl_freiraum.py` [seg] sehstrahl_freiraum.py - FREIRAUMPRUEFUNG AUS SEHSTRAHLEN fuer jeden aus Fotokanten gebauten Koerper/Flaeche (08.12.2026, Zweig freiraum-tor-1208). Synonyme: Freiraum, Sehstrahl fre
 - `tools/stand_huelle.py` [-] stand_huelle.py - GESCHLOSSENER STAND: ein eingefrorener Stand (tools/bauteil_schleife.py einfrieren) darf nicht still an Dateien AUSSERHALB des Standes haengen (29.11.2026). Verwa
 - `tools/viadukt_autofit.py` [seg] viadukt_autofit.py — GESCHLOSSENE SCHLEIFE: Foto messen → Modell anpassen → nachmessen → wiederholen bis konvergiert. Die Realität (Foto-Ziele) ist fix; die Generator-Parameter wer

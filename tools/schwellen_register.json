@@ -4629,6 +4629,72 @@
    "wert": 0.25,
    "beleg": "bruecke-stufe-1208 (08.12.2026): tools/test_luecken_aus_kanten.py L1f geschlossener Koerper (1,27 m3, wasserdicht, Mindestmass ok); Kantenprobe fuer Anschluss ~ Ankerraster",
    "wirkung": "Anschluss des Koerpers aus Fotokanten an Modellflaechen (Rueckseite/Unterseite); Bau nur nach Rueckprojektions-Tor"
+  },
+  "tools/sehstrahl_freiraum.py:TOL_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "freiraum-tor-1208 (08.12.2026): gleiche Fotokanten-Messung wie verbindung_kanten.TOL_PX (richtungstreu <= 2 px)",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:VERSATZ_PX": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "freiraum-tor-1208 (08.12.2026): Zufalls-Gegenprobe quer zur Kante wie verbindung_kanten.VERSATZ_PX (Textur-Gegenprobe)",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:K_TOL": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "freiraum-tor-1208 (08.12.2026): 3-Sigma-Faktor auf die robuste Lagestreuung (toleranz_aus_ansichten)",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:TOL_MIN_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "freiraum-tor-1208 (08.12.2026): Untergrenze; echt hergeleitet sigma 1,6-3,2 cm -> tol 4,8-9,5 cm (Untergrenze greift nur in rauschfreier Synthetik); Linienstreuung 3-5 cm laut verbindung_kanten-Bootstrap",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:K_SE": {
+   "klasse": "A",
+   "wert": 3.0,
+   "beleg": "freiraum-tor-1208 (08.12.2026): 3 Standardfehler: Kamera bestaetigt im freien Bereich ueberhaupt mehr als Zufall",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:SCHEIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "freiraum-tor-1208 (08.12.2026): Mitte zwischen echt (~0) und Schein (~1). Echtlauf Schwabentor (tools/versuche/freiraum_1208.py, 60 Ansichten): 7 echte STL-Teile Median-Durchsicht -0,14..0,41 (Traufkasten 0,41 knappste), Schein KSR-Treppendach 1,03 (120 Ansichten 0,94), Luft-Quader 1,92; Synthetik echt 0,01, Schein 0,88/0,89",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:RAND_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "freiraum-tor-1208 (08.12.2026): ANNAHME Kistenrand um den Koerper (Hintergrund + freie Umgebung im Ausschnitt, wie kasten_aus_fleck Rand 1-1,5 m)",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:MB_GRAD": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "freiraum-tor-1208 (08.12.2026): nur Versuchsquelle 'mehrblick' (nicht Standard): Parallaxe-Mindestwinkel, ANNAHME",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:MB_QUOTE": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "freiraum-tor-1208 (08.12.2026): nur Versuchsquelle 'mehrblick': Mehrheit wie verbindung_kanten.QUOTE_MIN",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:MB_VERSATZ_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "freiraum-tor-1208 (08.12.2026): nur Versuchsquelle 'mehrblick': Tiefenversatz der Zufallsprobe, ANNAHME; Echtlauf mit 'beide' schlechter (Traufkasten/Laterne falsch schein, N3 ok) -> nicht Standard",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/sehstrahl_freiraum.py:VIS_REL": {
+   "klasse": "B",
+   "wert": 0.01,
+   "beleg": "freiraum-tor-1208 (08.12.2026): nur Versuchsquelle 'mehrblick': Sichtbarkeit Modelltiefe +-1 %, ANNAHME",
+   "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
   }
  },
  "weitere": [
