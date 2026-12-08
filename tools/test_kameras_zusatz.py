@@ -29,7 +29,7 @@ for i in range(25):
     netz[f"ref{i:02d}.jpg"] = (Rw, tw, "SIMPLE_RADIAL", [1000.0, 500.0, 400.0, 0.01], 1000, 800)
 Cn = np.array([30.0, -4.0, 1.6]); Rn = rot([0.1, 0.4, -0.2]); Rwn, twn = sfm_pose(Cn, Rn)
 for n in ("IMG_neu.jpg", "IMG_hand.jpg", "IMG_duenn.jpg"): netz[n] = (Rwn, twn, "SIMPLE_RADIAL", [900.0, 480.0, 350.0, 0.02], 960, 700)
-GUETE = {n: dict(n_beob=(5 if "duenn" in n else 200)) for n in netz}
+GUETE = {n: dict(n_beob=(5 if "duenn" in n else 200), rms_px=0.8, klasse=("schlecht" if "duenn" in n else "gut")) for n in netz}
 AZ.sparse_lesen = lambda sp: NETZ[0]; KG.guete = lambda sp: GUETE; NETZ = [netz]
 
 tmp = pfade.temp_ordner("test_k_zusatz_"); od = os.path.join(tmp, "modelle", "obj"); mp = os.path.join(od, "messprotokoll"); os.makedirs(mp); os.makedirs(os.path.join(od, "audit"))
@@ -48,6 +48,9 @@ X_m = np.array([1.0, 2.0, 3.0]); p_s = Rwn @ (s * Rt @ X_m + tt) + twn; Rk = rot
 u_s = 900 * p_s[:2] / p_s[2] + [480, 350]; u_k = k.get("f_px", 0) * p_k[:2] / p_k[2] + [k.get("cx", 0), k.get("cy", 0)]
 pruef(np.allclose(u_s, u_k, atol=1e-6), f"1 Projektion {u_s} vs {u_k}")
 pruef(k.get("rahmen") == KR.aktuell(mp)["id"] and k.get("herkunft") == "abgeleitet" and k.get("k1") == 0.02 and k.get("bild") == [960, 700], f"1 Felder {k}")
+# 08.12.2026: kamera_sfm_guete rechnete klasse/rms_px, kameras_zusatz speicherte nur n_beob -> 426 Handykameras ohne Klasse fielen still aus dem Finder
+pruef((k.get("sfm_guete") or {}).get("klasse") == "gut" and (k.get("sfm_guete") or {}).get("rms_px") == 0.8 and k["sfm_guete"].get("n_beob") == 200,
+      f"1 sfm_guete mit Klasse wie kameras_aus_buendel ({k.get('sfm_guete')})")
 pruef(pfade.foto_aus_k(k) == [os.path.join(zo, "bilder", "IMG_neu.jpg")] and pfade.foto_aus_k({}) == [] and pfade.foto_aus_k(None) == [], "1 foto_aus_k")
 pruef(KP.messkamera("IMG_neu", k, False) and KR.kamera_ok(kp, k, mp) and not KR.veraltet(k, mp, kp), "1 Leserfilter verwirft die Zusatzkamera")
 ber = json.load(open(os.path.join(od, "audit", "kameras_zusatz.json")))

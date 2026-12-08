@@ -74,5 +74,17 @@ with tempfile.TemporaryDirectory() as T:
     pruef(rc == 2, "--seit nach allen Eintraegen -> rc 2 (alte Eintraege zaehlen nicht)")
     rc, z, _ = TOR.pruefen(os.path.join(au, EZ.DATEI)); pruef(rc == 1, "Tor auf A-JSON: t.alles rot -> rc 1")
 
-print("ERGEBNIS:", "alle Pruefungen bestanden" if not fehler else f"{len(fehler)} FEHLER")
+    print("E) neben_details liest bild_datei (Zusatzfotos, wie flaeche_ortho) - Kurzkette 1208: 426 von 458 fehlenden waeren ladbar")
+    od = baue(os.path.join(T, "e")); zus_dir = os.path.join(T, "e", "handy"); os.makedirs(zus_dir); fd = os.path.join(T, "e", "daten", "obj", "fotos"); os.makedirs(fd)
+    open(os.path.join(fd, "eigen__a.jpg"), "wb").write(b"x")                    # a: im fotos_dir; b: nur bild_datei; c: bild_datei zeigt ins Leere
+    for nm, bd in (("eigen__b", os.path.join(zus_dir, "IMG_b.jpg")), ("eigen__c", os.path.join(zus_dir, "fehlt.jpg"))):
+        k = json.loads(json.dumps(K)); k["kamera"]["bild_datei"] = bd; json.dump(k, open(os.path.join(od, "messprotokoll", f"K-{nm}.json"), "w"))
+    open(os.path.join(zus_dir, "IMG_b.jpg"), "wb").write(b"x")
+    out, err = still(ND.kameras_laden, od, fd)
+    pruef(sorted(out) == ["eigen__a", "eigen__b"] and out["eigen__b"][1] == os.path.join(zus_dir, "IMG_b.jpg") and out["eigen__a"][1] == os.path.join(fd, "eigen__a.jpg"),
+          f"bild_datei-Rueckfall: a aus fotos_dir, b aus bild_datei, c fehlt ({ {k: v[1] for k, v in out.items()} })")
+    e = json.load(open(os.path.join(od, "audit", EZ.DATEI)))["stellen"]["neben_details.kameras_laden"]
+    pruef(e["erwartet"] == 3 and e["gefunden"] == 2 and "eigen__c" in e["beispiele"], f"Zaehlung 2 von 3, c als Beispiel ({e['erwartet']}, {e['gefunden']}, {e['beispiele']})")
+
+print("ERGEBNIS:","alle Pruefungen bestanden" if not fehler else f"{len(fehler)} FEHLER")
 sys.exit(1 if fehler else 0)
