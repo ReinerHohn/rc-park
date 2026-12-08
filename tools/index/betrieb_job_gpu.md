@@ -1,4 +1,4 @@
-# Werkzeuge: betrieb_job_gpu (66)
+# Werkzeuge: betrieb_job_gpu (67)
 - `tools/aufraeumen_2026-11-10.sh` [sh] Aufraeumen Root-Platte 10.11.2026 (vom Koordinator geprueft, Ausfuehren durch den Nutzer: Loeschen nur per Nutzer-Skript). Aufruf im eigenen Terminal:  sudo bash tools/aufraeumen_2
 - `tools/aufraeumen_datenplatte.sh` [sh] aufraeumen_datenplatte.sh - gibt Platz auf /media/oem/scan frei, OHNE Ergebnisse zu loeschen (Stand 2026-11-03, Platte 99 % voll). Loescht NUR regenerierbare Zwischenprodukte der d
 - `tools/backup_rcdaten.sh` [sh] backup_rcdaten.sh ZIEL [--los] [--pruefen] [--spiegeln] [--nur rcdaten|daten|repo]       (18.11.2026, Nutzerauftrag "Backup vorbereiten") Sichert ALLES, was nach dem Umzug nur noch
@@ -31,6 +31,7 @@
 - `tools/hardcode_finden.py` [-] hardcode_finden.py - GENERISCH: feste Zahlen im Generator finden, die nicht aus Daten kommen (Spezialcode-Audit, automatisch und wiederholbar).
 - `tools/hp_wmi_installieren.sh` [sh] hp_wmi_installieren.sh - hp-wmi-Treiber mit Board 8C77 (OMEN 16-wf1xxx) bauen, fuer Secure Boot signieren und laden. Ziel: Linux bekommt das Plattformprofil (/sys/class/platform-pr
 - `tools/job_wache.sh` [sh] job_wache.sh - Lagebild fuer die Nachtwache (15.11.2026, Nutzer: "fix es so, dass es geht"): neue Jobfehler seit dem letzten Aufruf (job_start.sh schreibt jeden Job mit rc != 0 nac
+- `tools/job_warten.sh` [sh] job_warten.sh NAME LOGDATEI BEFEHL... - job_start.sh + WARTEN AUF DAS ENDE in EINEM Aufruf (07.12.2026 nachts, Nutzer: "Sichere das ab, wir haetten eine ganze Nacht verloren": Samm
 - `tools/jobplan.py` [-] jobplan.py - kleiner Job-Planer: arbeitet eine Warteschlange ab und nutzt GPU, CPU und RAM zugleich, ohne die GPU-Regel zu verletzen (Register BU).
 - `tools/json_merge.py` [-] Git-Merge-Treiber fuer JSON-Tabellen (masstabelle.json, 10.11.): 8 Kreis-Spuren tragen parallel Zeilen ein; Textmerge erzeugt Konflikte. Aufruf durch git: python3 tools/json_merge.
 - `tools/json_sicher.py` [-] json_sicher.py - JSON-Dateien schreiben, ohne die alte Datei zu zerstoeren, wenn etwas schiefgeht.

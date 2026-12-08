@@ -27,13 +27,19 @@ Rechte fuer claude -p nur per Kommandozeile (--permission-mode acceptEdits --all
 Aufruf:  auto_schleife.py lauf --log <kettenlog> [--objekt schwabentor-1122] [--max_laeufe 0=unbegrenzt] [--trocken]
          auto_schleife.py stop          (legt STOP-Datei an; die Schleife endet nach dem laufenden Schritt)
          als Job: JOB_RAM_MB=1500 bash tools/job_start.sh auto-schleife-<x> <log> python3 -I tools/auto_schleife.py lauf --log <kettenlog>
+         auto_schleife.py bereit [--objekt X]   (NUR LESEN: was fehlt zum Scharfstellen? Blocker-Liste + der EINE Startbefehl; rc 0 bereit, 3 nicht bereit)
+         --log auto = juengstes kette-<obj>-*.log (ohne _abgebrochen)
+08.12.2026 (Leerlauf-Untersuchung, Nacht 07./08.12.: Rechner stand 00:57-01:45 und ab 02:25): kann der naechste Lauf nicht starten (Kurzkette main ROT/
+VERWEIGERT, Sperre), endete die Schleife sofort und BEENDETE laufende Agenten. Jetzt: Grund als Nachtfrage (tools/vorab_tor.py -> nachtfragen.md), dann
+AUSLAUFEN: Agenten fuer die Befunde des letzten Laufs starten bzw. fertig arbeiten lassen und proben (Integrationskopie, nichts nach main), erst dann Ende.
 Test: tools/test_auto_schleife.py (claude/Kurzkette/Schnelltest als Attrappen). Python: Standardbibliothek."""
-import os, re, sys, json, time, shutil, argparse, subprocess
+import os, re, sys, json, glob, time, shutil, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T)
 sys.path.insert(0, T)
 import abweichung_bilanz as AB
 import merge_blocker as MB          # 05.12.2026 Merge-Blocker: Merge ohne Abbruch an erzeugten Indexen/Logbuechern
+import vorab_tor as VT              # 08.12.2026 Nachtfragen statt stillem Ende (nachts nicht fragen, Frage fuer den Morgen notieren)
 AUS = os.environ.get("AUTO_SCHLEIFE_AUS", "/media/oem/scan/rc-park_daten/auto_schleife")
 WT_WURZEL = os.environ.get("AUTO_SCHLEIFE_WT", "/media/oem/rcdaten/rc-park_wt")
 JOBLOGS = "/media/oem/scan/rc-park_daten/job_logs"
@@ -59,6 +65,13 @@ START_ENV = ("RCPARK_STUFEN_CACHE=1", "RCPARK_STUFEN_PARALLEL=1", "RCPARK_BAU_CA
 
 def stop_pfad(): return os.path.join(AUS, "STOP")
 def gestoppt(): return os.path.exists(stop_pfad())
+
+
+def nachtfrage(P, titel, zeilen):
+    """Nie still auf den Nutzer warten (08.12.): Grund fuer den Morgen in nachtfragen.md, Schleife arbeitet weiter, soweit moeglich."""
+    try: neu = VT.frage_notieren("auto_schleife:" + titel[:40], "Auto-Schleife: " + titel, zeilen)
+    except OSError as e: P(f"NACHTFRAGE nicht schreibbar ({e}): {titel}"); return
+    P(f"NACHTFRAGE {'notiert' if neu else 'schon notiert'} ({VT.NACHTFRAGEN}): {titel}")
 
 
 class Prot:
@@ -389,19 +402,34 @@ def ueberwache(pool, log, P):
         rc = job_ende(log)
         if rc is not None: return rc
         if gestoppt() or time.time() - t_start > DECKEL["warten"]: return None
-        for a in list(pool.laufend):
-            r = a["proc"].poll()
-            if r is None and time.time() - a["t0"] > DECKEL["agent"]:
-                a["proc"].terminate(); r = "Zeitdeckel"; P(f"Agent {a['zweig']} Zeitdeckel - beendet (Zweig wird trotzdem geprobt)")
-            if r is not None:
-                pool.laufend.remove(a); pool.queue.append(dict(a=a, versuche=a.get("versuche", 0))); P(f"Agent {a['zweig']} fertig (rc {r}) - kommt in die Merge-Probe")
-        agenten_fuellen(pool, P)
-        if pool.queue:
-            q = pool.queue.pop(0)
-            try: probe(pool, q, laufname(log), P)
-            except Exception as e: pool.liegen.append(dict(a=q["a"], gruende=[f"Merge-Probe abgestuerzt: {type(e).__name__}: {str(e)[:160]}"], entscheiden=True)); P(f"Merge-Probe {q['a']['zweig']} ABGESTUERZT: {e}")
-            continue
-        time.sleep(POLL_S)
+        if not pool_takt(pool, laufname(log), P): time.sleep(POLL_S)
+
+
+def pool_takt(pool, lauf, P):
+    """Ein Takt: fertige Agenten -> Probe-Warteschlange, freie Plaetze fuellen, EINEN Zweig proben. -> True wenn geprobt (sofort weiter)."""
+    for a in list(pool.laufend):
+        r = a["proc"].poll()
+        if r is None and time.time() - a["t0"] > DECKEL["agent"]:
+            a["proc"].terminate(); r = "Zeitdeckel"; P(f"Agent {a['zweig']} Zeitdeckel - beendet (Zweig wird trotzdem geprobt)")
+        if r is not None:
+            pool.laufend.remove(a); pool.queue.append(dict(a=a, versuche=a.get("versuche", 0))); P(f"Agent {a['zweig']} fertig (rc {r}) - kommt in die Merge-Probe")
+    agenten_fuellen(pool, P)
+    if pool.queue:
+        q = pool.queue.pop(0)
+        try: probe(pool, q, lauf, P)
+        except Exception as e: pool.liegen.append(dict(a=q["a"], gruende=[f"Merge-Probe abgestuerzt: {type(e).__name__}: {str(e)[:160]}"], entscheiden=True)); P(f"Merge-Probe {q['a']['zweig']} ABGESTUERZT: {e}")
+        return True
+    return False
+
+
+def auslaufen(pool, lauf, P):
+    """08.12.2026: der naechste Lauf kann nicht starten (wartet auf Nutzer) -> statt Agenten zu beenden: Agenten starten/fertig arbeiten lassen und proben
+    (Integrationskopie, R0 unberuehrt), bis nichts mehr zu tun ist, STOP oder Zeitdeckel. Gruene Zweige bleiben fuer den Morgen bereit (nicht gemergt)."""
+    t0 = time.time(); deckel = DECKEL["agent"] + 2 * DECKEL["schnelltest"]
+    P(f"AUSLAUFEN: {len(pool.laufend)} Agenten laufen, {len(pool.wartend)} warten, {len(pool.queue)} zu proben - Rechner arbeitet weiter, nichts nach main")
+    while (pool.laufend or pool.queue or (pool.wartend and pool.frei() > 0)) and not gestoppt() and time.time() - t0 < deckel:
+        if not pool_takt(pool, lauf, P): time.sleep(POLL_S)
+    P(f"AUSLAUFEN fertig nach {int((time.time() - t0) / 60)} min: bereit (gruen geprobt, nicht gemergt) {len(pool.int['bereit']) if pool.int else 0}, liegen {len(pool.liegen)}")
 
 
 def integration_anlegen(lauf):
@@ -567,7 +595,9 @@ def kette_starten(objekt, n, P):
     env = dict(os.environ, JOB_RAM_MB="11000", JOB_GPU_MB="6500")
     rc, out = sh(["bash", "tools/job_start.sh", name, log, "env", *START_ENV, py, "-I", gk, "schwab_auto", "--ziel", objekt, "--ab", "dach", "--bis", "vergleich"],
                  cwd=R0, env=env)
-    if "gestartet" not in out: P(f"naechster Lauf nicht gestartet (wartet auf Nutzer): {out.strip()[-300:]}"); return None
+    if "gestartet" not in out:
+        P(f"naechster Lauf nicht gestartet (wartet auf Nutzer): {out.strip()[-300:]}")
+        nachtfrage(P, "voller Lauf nicht gestartet", [f"- job_start: `{out.strip()[-300:]}`", "- Agenten der letzten Runde laufen aus und werden geprobt (nichts nach main)."]); return None
     P(f"naechster Lauf gestartet: {name}"); return log
 
 
@@ -579,7 +609,11 @@ def naechster_lauf(objekt, n, P):
     else:
         rc, tk = kurzkette_job(f"auto-kurzkette-main-{n}-{time.strftime('%m%d%H%M')}", R0, objekt, P)
         ok, g = kurzkette_urteil(tk)
-        if not ok: P(f"naechster Lauf wartet auf Nutzer: Kurzkette main {g}"); return None
+        if not ok:
+            P(f"naechster Lauf wartet auf Nutzer: Kurzkette main {g}")
+            gz = [l.strip() for l in tk.splitlines() if re.match(r"\s*(ROT:|KURZKETTE (ROT|VERWEIGERT))", l)][:6]
+            nachtfrage(P, "Kurzkette main nicht gruen", [f"- {x[:300]}" for x in (gz or [str(g)[:300]])]
+                       + ["- Agenten der letzten Runde laufen aus und werden geprobt (nichts nach main)."]); return None
     return kette_starten(objekt, n, P)
 
 
@@ -615,7 +649,11 @@ def schleife(log, objekt, P, max_laeufe=0, trocken=False, runden=None, abw_json=
             if tag: bericht(tag, runden, objekt)
             if (max_laeufe and n + 1 >= max_laeufe) or gestoppt(): P("STOP-Datei bzw. Laufzahl erreicht - keine weitere Kette" if gestoppt() else "Laufzahl erreicht - keine weitere Kette"); break
             nxt = naechster_lauf(objekt, n, P)                              # Schritt 5: SOFORT (Kurzkette nur wenn keine gruene zum Commit)
-            if not nxt: break
+            if not nxt:                                                     # 08.12.: nicht still enden - Agenten fuer N arbeiten trotzdem (ohne Kette N+1)
+                if not gestoppt():
+                    if pool.wartend: P(f"{len(pool.wartend)} Auftraege aus der Vorrunde verfallen: {', '.join(a['zweig'] for a in pool.wartend)}")
+                    pool.wartend = plan_agenten(wahl, objekt, E, P); auslaufen(pool, E["lauf"], P)
+                E["ende"] = "wartet auf Nutzer (naechster Lauf nicht gestartet, Nachtfrage notiert)"; break
             name = os.path.basename(nxt)[:-4] if nxt.endswith(".log") else os.path.basename(nxt); E["naechste_kette"] = name
             for g in gm: g["vor_kette"] = name
             P(f"MERGE-BUCH: vor Kette {name} gemergt: " + (", ".join(f"{g['zweig']} (aus Lauf {g.get('aus_lauf')})" for g in gm) or "nichts")
@@ -658,12 +696,51 @@ def bericht(tag, runden, objekt="schwabentor-1122"):
     open(p, "w").write("\n".join(z) + "\n"); return p
 
 
+def letzter_kettenlog(objekt):
+    L = [p for p in glob.glob(os.path.join(JOBLOGS, f"kette-{objekt.split('-')[0]}-*.log")) if "_abgebrochen" not in p and not p.endswith(".notaus")]
+    return max(L, key=os.path.getmtime) if L else None
+
+
+def bereit(objekt, P=print):
+    """NUR LESEN (08.12.2026): Was fehlt, damit der Nutzer die Schleife mit EINEM Befehl scharf stellt? -> rc 0 bereit, 3 nicht bereit."""
+    B, I = [], []
+    if gestoppt():
+        try: seit = open(stop_pfad()).read().strip()
+        except OSError: seit = "?"
+        B.append(f"STOP-Datei {stop_pfad()} (seit {seit}) - der Startbefehl unten entfernt sie")
+    log = letzter_kettenlog(objekt)
+    if not log: B.append(f"kein Kettenlog {JOBLOGS}/kette-{objekt.split('-')[0]}-*.log - die Schleife startet an einer Kette (erst einen vollen Lauf)")
+    else: I.append(f"Start-Log: {log} ({'fertig, JOB_ENDE rc ' + str(job_ende(log)) if job_ende(log) is not None else 'laeuft noch'})")
+    rc_s, out = sh(["python3", "-I", os.path.join(R0, "tools", "kurzkette.py"), "sperre", R0], deckel=180)
+    z = [l for l in out.splitlines() if l.startswith(("KURZKETTE", "RUECKSCHRITT", "LANGLAUF"))]
+    if "RUECKSCHRITT-SPERRE" in out:
+        n = len([l for l in out.splitlines() if l.startswith("- TOR")])
+        B.append(f"RUECKSCHRITT-SPERRE auf main (rc {rc_s}): {n} Tor-Befund(e) ohne Entscheidung - kein voller Lauf startet (job_start Exit 7). "
+                 "Je Befund: gebaut/widerlegt mit Beleg (Agent) oder Nutzer-Duldung mit Zitat. Liste: python3 -I tools/kurzkette.py sperre " + R0)
+    elif not (rc_s == 0 and z and z[-1].startswith("KURZKETTE gruen")):
+        I.append(f"keine gruene Kurzkette zum main-Commit ({(z[-1] if z else out.strip()[-160:])[:160]}): die Schleife startet zuerst eine - ROT -> Nachtfrage + Auslaufen")
+    else: I.append(f"Kurzkette main gruen: {z[-1][:120]}")
+    rc_v, ov = sh(["python3", "-I", os.path.join(T, "vorab_tor.py"), "pruefen", "--art", "kurzkette", "--ziel", objekt], deckel=300)
+    if rc_v == 6: B.append("Platz: " + next((l for l in ov.splitlines() if l.startswith("VORAB VERWEIGERT")), "Kurzkette haette keinen Platz")[:240]
+                           + " (Kandidaten: python3 -I tools/vorab_tor.py kandidaten)")
+    if not shutil.which(CLAUDE): B.append(f"Befehl '{CLAUDE}' nicht gefunden (Agenten laufen als claude -p)")
+    for x in I: P("  info  " + x)
+    for x in B: P("  FEHLT " + x)
+    befehl = (f"N=auto-schleife-$(date +%m%d%H%M); rm -f {stop_pfad()} && JOB_RAM_MB=1500 bash tools/job_start.sh $N {JOBLOGS}/$N.log "
+              f"python3 -I tools/auto_schleife.py lauf --log auto --objekt {objekt}")
+    harte = [b for b in B if not b.startswith("STOP-Datei")]
+    P(("AUTO-SCHLEIFE BEREIT" if not harte else f"AUTO-SCHLEIFE NICHT BEREIT ({len(harte)} Blocker ausser STOP)") + f" - EIN Befehl (Nutzer, im Repo): {befehl}")
+    return 0 if not harte else 3
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "stop"]); ap.add_argument("--log")
+    ap = argparse.ArgumentParser(); ap.add_argument("modus", choices=["lauf", "stop", "bereit"]); ap.add_argument("--log")
     ap.add_argument("--objekt", default="schwabentor-1122"); ap.add_argument("--max_laeufe", type=int, default=0, help="0 = unbegrenzt (Nutzer 04.12.: kein Nachtdeckel), Ende nur per STOP-Datei oder Sperre"); ap.add_argument("--trocken", action="store_true")
     a = ap.parse_args(argv)
     os.makedirs(AUS, exist_ok=True)
     if a.modus == "stop": open(stop_pfad(), "w").write(time.strftime("%Y-%m-%d %H:%M:%S")); print("STOP gesetzt:", stop_pfad()); return 0
+    if a.modus == "bereit": return bereit(a.objekt)
+    if a.log == "auto": a.log = letzter_kettenlog(a.objekt); print("Start-Log (auto):", a.log)
     if not a.log: print("--log <kettenlog> fehlt"); return 2
     tag = time.strftime("%Y%m%d_%H%M"); P = Prot(tag)
     runden = schleife(a.log, a.objekt, P, a.max_laeufe, a.trocken, tag=tag)

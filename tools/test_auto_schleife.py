@@ -15,6 +15,8 @@ os.environ["AUTO_SCHLEIFE_AUS"] = os.path.join(tmp, "aus"); os.environ["AUTO_SCH
 try: import auto_schleife as A
 except ImportError as e: print(f"FEHLER auto_schleife fehlt: {e}"); print("test_auto_schleife: 1 Fehler"); sys.exit(1)
 importlib.reload(A)
+NF_TEST = os.path.join(tmp, "nachtfragen.md")
+if hasattr(A, "VT"): A.VT.NACHTFRAGEN = NF_TEST              # 08.12.: Tests schreiben nie in die echte nachtfragen.md
 A.AB.RAUSCHEN = os.path.join(tmp, "kein_rauschband.json")   # Attrappen-Schweren (5 -> 6): Band 0, unabhaengig von der echten Nullkontrolle (tools/abweichung_rauschen.json)
 
 # Merge-Tor (Nutzerentscheidung: nur wenn ALLES gruen)
@@ -141,7 +143,7 @@ class FProc:
         s.H["EV"].append(("agent_terminate", s.name))
     def wait(s, timeout=None): return s.poll()
 
-def szenario(rot_schnell=(), kk_rot_mit=(), kg_nach_merge=True, stop_in_kette=None, max_laeufe=3, kette_polls=14, tag="u", stop_mitten=False):
+def szenario(rot_schnell=(), kk_rot_mit=(), kg_nach_merge=True, stop_in_kette=None, max_laeufe=3, kette_polls=14, tag="u", stop_mitten=False, main_rot=False):
     """Spielt die Schleife mit Attrappen. -> dict(EV=Ereignisse, Z=Protokollzeilen, runden, H)."""
     H = dict(EV=[], live=0, max_live=0, kette=None, ende={}, polls={}, int_set=[], kg=True, Z=[])
     EV = H["EV"]; A.ZWEIGE_ENTSCHIEDEN = os.path.join(tmp, f"entschieden_{tag}.json")
@@ -167,6 +169,7 @@ def szenario(rot_schnell=(), kk_rot_mit=(), kg_nach_merge=True, stop_in_kette=No
     def kurzkette_job(name, repo, objekt, P, cwd=None):
         kind = "main" if repo == A.R0 else "int"; EV.append(("kurzkette", kind, lauf_laeuft(), tuple(H["int_set"])))
         if kind == "int" and any(z in H["int_set"] for z in kk_rot_mit): return 0, "KURZKETTE ROT: Commit x, 3.0 min, Bauweise 60/72 -> 60/72\n"
+        if kind == "main" and main_rot: return 0, "  ROT: BAUWEISE gesunken: 60/64 < Stand 62/66\nKURZKETTE ROT: Commit x, 39.7 min, Bauweise 62/66 -> 60/64\n"
         if kind == "main": H["kg"] = True
         return 0, "KURZKETTE GRUEN: Commit x, 3.0 min (Kopie 25 s, Kette 150 s), Bauweise 60/72 -> 62/73\n"
     def job(name, cmd, ram, gpu=0, cwd=A.R0, deckel=3600):
@@ -277,6 +280,22 @@ pruef(any("STOP/Zeitdeckel beim Warten" in z for z in S["Z"]) and not any(e[0] =
       "STOP mitten in der Kette: kein Merge, keine neue Kette, Agenten beendet, Runde endet laut")
 pruef(len([l_ for l_ in S["runden"][-1]["liegen"] if "vor dem Merge" in "; ".join(l_["gruende"]) and not l_["entscheiden"]]) == 2 and any("nicht gemergt (Schleife endet)" in z for z in S["Z"]),
       "STOP mitten: die zwei bereits gruen geprobten Zweige werden als 'vor dem Merge liegen geblieben' gemeldet (nicht abgelehnt, nicht gemergt)")
+# 08.12.2026 LEERLAUF (Nacht 07./08.12.: Kurzkette ROT -> Schleife endete, Agenten beendet, Rechner stand): naechster Lauf startet nicht ->
+# Nachtfrage notiert, Agenten fuer die Befunde des letzten Laufs laufen trotzdem und werden geprobt (nichts nach main, keine neue Kette)
+S = szenario(kg_nach_merge=False, main_rot=True, tag="s7")
+EV = S["EV"]; Z = S["Z"]
+km = idx(EV, lambda e: e[0] == "kurzkette" and e[1] == "main")
+pruef(km is not None and any("wartet auf Nutzer" in z for z in Z) and not any(e[0] == "kette_start" and e[1].startswith("auto2") for e in EV),
+      "Kurzkette main ROT: keine neue Kette, Protokoll 'wartet auf Nutzer'")
+nf_txt = open(NF_TEST).read() if os.path.exists(NF_TEST) else ""
+pruef("Auto-Schleife: Kurzkette main nicht gruen" in nf_txt and "BAUWEISE gesunken" in nf_txt, "Kurzkette main ROT: Nachtfrage mit ROT-Grund notiert (nicht still, nachts nicht fragen)")
+nach = [e for e in EV[km:] if e[0] == "agent_start"]
+pruef(len(nach) >= 1 and all(e[1].startswith("auto_auto1") for e in nach), f"AUSLAUFEN: Agenten fuer die Befunde des letzten Laufs starten trotzdem ({[e[1] for e in nach]})")
+pruef(not any(e[0] == "agent_terminate" for e in EV[km:]) and any(e[0] == "agent_ende" for e in EV[km:]) and S["H"]["live"] == 0,
+      "AUSLAUFEN: Agenten arbeiten fertig (nicht abgebrochen)")
+pruef(any(e[0] == "schnelltest" and "auto-auto1" in e[1] for e in EV[km:]), "AUSLAUFEN: fertige Zweige werden geprobt (Integrationskopie)")
+pruef(not any(e[0] == "mergen" and e[1] == "R0" for e in EV[km:]) and not any(e[0] == "R0_SCHREIBT" for e in EV[km:]), "AUSLAUFEN: nichts nach main")
+pruef(any("AUSLAUFEN fertig" in z for z in Z) and "wartet auf Nutzer" in str(S["runden"][-1].get("ende")), "AUSLAUFEN endet laut, Runde traegt den Grund")
 for n_, v_ in _ORIG.items(): setattr(A, n_, v_)
 _sh0 = A.sh
 A.sh = lambda cmd, cwd=None, deckel=600, env=None: (0, "KURZKETTE gruen zum Commit abc123 (2026-12-05, 5.1 min)\n")
@@ -296,4 +315,24 @@ pruef("default=0" in src and "while True" in src, "kein Nachtdeckel: --max_laeuf
 # 07.12. Nutzer "guenstigstes Modell": erster Versuch sonnet, Eskalation opus erst nach gescheitertem Versuch; nirgends fest "opus"
 pruef(A.agent_modell(0) == "sonnet" and A.agent_modell(1) == "opus", f"Modellwahl guenstig zuerst ({A.agent_modell(0)}/{A.agent_modell(1)})")
 pruef(A.MODELL_PRUEFEN == "sonnet" and '"--model", "opus"' not in src, "Pruefschritt sonnet, kein fest verdrahtetes opus")
+# 08.12.2026 bereit: NUR LESEN, nennt Blocker (STOP, Rueckschritt-Sperre, Platz) und EINEN Startbefehl
+_sh_b = A.sh
+def _sh_bereit(cmd, cwd=None, deckel=600, env=None):
+    c = " ".join(map(str, cmd))
+    if "sperre" in c: return 8, "RUECKSCHRITT-SPERRE: 2 Tor-Befund(e) ohne Entscheidung\n- TOR1: x\n- TOR2: y\n"
+    if "vorab_tor.py" in c: return 6, "VORAB VERWEIGERT Platz: /x frei 15.9 GB < 5.7 GB Bedarf + 15 GB Reserve\n"
+    return 0, ""
+A.sh = _sh_bereit
+open(A.stop_pfad(), "w").write("2026-12-05 19:46:29")
+Zb = []; rcb = A.bereit("testobj", Zb.append)
+pruef(rcb == 3 and any("STOP-Datei" in z for z in Zb) and any("RUECKSCHRITT-SPERRE" in z and "2 Tor-Befund" in z for z in Zb) and any("Platz" in z for z in Zb),
+      f"bereit: nicht bereit (rc 3) mit Blockern STOP, Rueckschritt-Sperre, Platz ({rcb})")
+pruef(any("EIN Befehl" in z and "--log auto" in z and "rm -f " + A.stop_pfad() in z for z in Zb), "bereit: nennt den EINEN Startbefehl (STOP weg + job_start + --log auto)")
+pruef(os.path.exists(A.stop_pfad()), "bereit aendert nichts (STOP-Datei bleibt)")
+A.sh = lambda cmd, cwd=None, deckel=600, env=None: (0, "KURZKETTE gruen zum Commit abc (2026-12-08)\n") if "sperre" in " ".join(map(str, cmd)) else (0, "VORAB frei\n")
+os.remove(A.stop_pfad()); _cl = A.CLAUDE; A.CLAUDE = "sh"
+_jl = A.JOBLOGS; A.JOBLOGS = tmp; open(os.path.join(tmp, "kette-testobj-x1.log"), "w").write("JOB_ENDE rc=0\n")
+Zb = []; rcb = A.bereit("testobj", Zb.append)
+pruef(rcb == 0 and any("AUTO-SCHLEIFE BEREIT" in z for z in Zb) and A.letzter_kettenlog("testobj").endswith("kette-testobj-x1.log"), f"bereit: alles frei -> rc 0, --log auto findet das juengste Kettenlog ({rcb})")
+A.sh = _sh_b; A.CLAUDE = _cl; A.JOBLOGS = _jl
 print(f"test_auto_schleife: {F} Fehler"); sys.exit(1 if F else 0)

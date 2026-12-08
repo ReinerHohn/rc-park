@@ -15,6 +15,7 @@ Details: `modelle/GPU_PARALLEL_UNTERSUCHUNG.md` · Skill `langer-job` · `tools/
 - Sitzungsbeginn `hpwmi_pruefen.sh` (ohne Modul CPU ~38 statt 55 W) [Memory hpwmi-modul-pruefen]
 - Nie still scheitern (02.12.): Waechter `.claude/hooks/job_fehler_waechter.py` (Job ohne JOB_ENDE, Traceback, GPU-KONFLIKT neben der Kette); 'laeuft' erst nach 2-min-Pruefung; Agenten-GPU nur gebucht; waehrend Kurzkette nichts im Hauptordner committen [Memory feedback-stille-fehler-gpu-konflikt-0212]
 - Kuehlung (01.12.): Regler-Schwelle 93 C per Drop-in, Pad +4 % Takt; messen nur mit Netzteil und ohne Hintergrundlast [Memory project-kuehlung-regler-schwelle]
+- Gilt seit 07./08.12.2026 (Nutzerregeln): Aufgaben per Workflow mit guenstigstem Modell (memory/feedback-nur-workflows-guenstigstes-modell), Weg zur Skalierung Schwabentor -> Nulllauf -> weitere Objekte (memory/project-roadmap-skalierung-objekte), Jobs immer mit Warter in einem Aufruf (memory/feedback-job-immer-mit-warter), nachts nicht fragen (memory/feedback-nachts-nicht-fragen).
 
 ## Versucht
 **Rechner, GPU, Jobs, Platten**
