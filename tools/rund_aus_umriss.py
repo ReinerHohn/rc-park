@@ -25,6 +25,8 @@ Verfahren (Umriss-Tangenten, "visual hull" fuer einen Drehkoerper):
     Wolken-Flaechenmitte (--wolke), sonst Silhouette mit L31-Rueckrechnung; Silhouette nur Radius. Traufe = Kranz-Oberkante (Kegeldach-Traufhoehe dann fest).
     25.11.2026 RADIUS (kranz_radius; Nutzerbefund 1122zd "Scheibe" am Treppenturm r 2,08 statt Gesims 1,85): zuerst die Fotokanten-Spitzen der Kranzkante, dann die
     Silhouette NUR im gemessenen Kranzband - nie der Median der ganzen Zone (deren obere Hoehen sind Haube/angebautes Dach).
+    08.12.2026 TOR78 (OBERSTE REGEL): Reihenfolge Fotokanten -> RING-KANTEN-SWEEP DER FOTOS (kranz_foto_sweep: waagrechter Kreis (r, z), Gradient quer je Foto,
+    Triangulation ueber Hoehenwinkel, beide Fotohaelften) -> Silhouette L31. Die Wolken-Flaechenmitte ist nur noch Gegenprobe (Warnung > 0,3 m), nie Quelle.
     Guard (Dicke 0,1-1,5 m, Oberkante im Fenster) sonst alter Weg; Audit 'umriss.kranz' (Quellen, Spitzen, Wolkenband, Grund/fallback). --ohne-kranz = alter Weg.
  8. LAGE UNABHAENGIG VOM VORMODELL (25.11.2026, Kette 1122zd: Achse/Radius folgten dem Vorlauf-STL, Tauschtest r 1,68/1,545 je Vormodell): Verdecker 'unabhaengig' =
     Modell-STL ausserhalb der Suchzone + LoD2-Prismen der Nachbarteile in der Zone (verdecker_unabhaengig); Gegenproben 'stl' (alter Weg) und 'ohne' laufen mit,
@@ -952,6 +954,8 @@ FS_ABDECKUNG = 0.3        # Foto zaehlt nur, wenn es >= 30 % der Hypothesen sieh
 FS_MIN_FOTOS = 6          # zwei Fotohaelften mit je >= 3 Fotos (Formfamilie aus >= 3 Fotos, CLAUDE.md)
 FS_STARK = 1.5            # Spitze >= 1,5 x Median der Summenkarte (Putz/Fugen mitteln sich ueber viele Fotos weg; durchgehende Ringkante nicht)
 FS_TOL_Z = 0.05           # m: beide Fotohaelften muessen die Spitze auf 5 cm (2 Rasterschritte) gleich finden
+FS_FLANKE = 0.15          # m: eine triangulierte Kante ist eine SPITZE - innerhalb +-0,15 m faellt die Summenkarte beidseits ab. Haben alle Fotos fast denselben
+FS_ABFALL = 0.8           #    Hoehenwinkel, verschmiert jede Kante entlang der Sehstrahlen zu einem GRAT (Hoehe nicht bestimmt): Spitze nur, wenn beide Flanken < 80 %
 
 
 def kranz_zone(prof, r_s, z_traufe, schritt):
@@ -1059,15 +1063,22 @@ def kranz_foto_sweep(bilder, x, y, r_s, R, z_lo, z_hi):
         if i < 2 or i > len(zz) - 3: continue                                          # am Suchrand: kein lokales Maximum belegt (Kante darueber/darunter = Dach/Schaft)
         nb = P[max(0, i - 2):i + 3]
         if P[i] < np.nanmax(nb): continue
+        k_ = int(round(FS_FLANKE / FS_DZ)); fl_ = [P[max(0, i - k_):i], P[i + 1:i + k_ + 1]]   # 08.12.2026 (Schwabentor real: Grat 11,55-12,25 statt Spitze)
+        if any(not np.isfinite(f).any() or np.nanmin(f) > FS_ABFALL * P[i] for f in fl_):
+            info.setdefault("verworfen", []).append(dict(z=round(float(zz[i]), 3), staerke=round(float(P[i]), 3), haelften=None,
+                                                         grund=f"Grat statt Spitze (Flanken +-{FS_FLANKE} m fallen nicht unter {FS_ABFALL:.0%}) - Hoehe nicht trianguliert"))
+            continue
         h_ = []
         for PH in (PA, PB):
             s_ = PH[max(0, i - w):i + w + 1]
             h_.append(float(zz[max(0, i - w) + int(np.nanargmax(s_))]) if np.isfinite(s_).any() else None)
-        if any(v is None or abs(v - zz[i]) > FS_TOL_Z for v in h_): continue
+        if any(v is None or abs(v - zz[i]) > FS_TOL_Z for v in h_):
+            info.setdefault("verworfen", []).append(dict(z=round(float(zz[i]), 3), staerke=round(float(P[i]), 3), haelften=h_, grund="Fotohaelften uneinig")); continue
         if out and abs(out[-1]["z"] - zz[i]) < 3 * FS_DZ:
             if P[i] <= out[-1]["staerke"]: continue
             out.pop()
         out.append(dict(z=round(float(zz[i]), 3), r=round(float(rr[J[i]]), 3), staerke=round(float(P[i]), 3), haelften=[round(v, 3) for v in h_], fotos=len(karten)))
+    info["profil"] = [[round(float(zz[i]), 3), round(float(P[i]), 2), round(float(rr[J[i]]), 2)] for i in range(len(zz)) if np.isfinite(P[i])]   # Audit: Staerke je Hoehe
     return sorted(out, key=lambda s: -s["z"]), info
 
 
@@ -1151,9 +1162,15 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
     if grund is None:
         erg.update(z_oberkante=round(z_o, 3), z_unterkante=round(z_u, 3), dicke=round(z_o - z_u, 3), quelle_oberkante=q_o, quelle_unterkante=q_u,
                    dicke_silhouette=round(z_hi - z_lo, 3), traufe_alt=z_traufe)
-        if "silhouette_l31" in (q_o, q_u): erg["annahmen"] = ["ANNAHME: L31-Rueckrechnung nur an der Oberkante (Geister-Kranz bis tan x sqrt(R^2 - Schwelle^2) darueber), Unterkante = Silhouette, tan = Median der Fotos"]
+        if "silhouette_l31" in (q_o, q_u):                                             # 08.12.2026 TOR78: nicht trianguliert -> Fotoauftrag statt Wolke
+            erg["fotoauftrag"] = ("Kranz-" + "/".join(n_ for n_, q_ in (("Oberkante", q_o), ("Unterkante", q_u)) if q_ == "silhouette_l31") + " nicht aus Fotokanten trianguliert "
+                                  f"(Foto-Sweep: {(erg.get('foto_sweep') or {}).get('grund') or 'keine Spitze, Grat/Fotohaelften uneinig'}; Hoehenwinkel-Spannweite "
+                                  f"{(erg.get('foto_sweep') or {}).get('spannweite_hoehenwinkel_grad')} Grad): >= 3 scharfe Fotos des Rings aus deutlich VERSCHIEDENEN "
+                                  "Hoehenwinkeln (nah unter dem Kranz steil + weit weg flach, z. B. aus einem Obergeschoss gegenueber)")
+        if "silhouette_l31" in (q_o, q_u): erg["annahmen"] =["ANNAHME: L31-Rueckrechnung nur an der Oberkante (Geister-Kranz bis tan x sqrt(R^2 - Schwelle^2) darueber), Unterkante = Silhouette, tan = Median der Fotos"]
     else: erg["fallback"] = "alter Weg: Traufe und Kranz aus der Silhouette (Auskragungs-Falle L31 moeglich)"
-    log(f"  KRANZ: Silhouette z {z_lo:.2f}..{z_hi:.2f} r {R:.2f}; Oberkanten {erg['oberkanten']}, Unterkanten {erg['unterkanten']}, Wolke (nur Gegenprobe) {obw}/{unw} -> "
+    log(f"  KRANZ: Silhouette z {z_lo:.2f}..{z_hi:.2f} r {R:.2f}; Oberkanten {erg['oberkanten']}, Unterkanten {erg['unterkanten']}, Wolke (nur Gegenprobe) {obw}/{unw}, Foto-Sweep Spitzen {[(s_['z'], s_['staerke']) for s_ in (erg.get('foto_sweep') or {}).get('spitzen', [])]} "
+        f"verworfen {[(s_['z'], s_['staerke'], s_['haelften']) for s_ in (erg.get('foto_sweep') or {}).get('verworfen', [])]} -> "
         + (f"Kranz z {z_u:.2f}..{z_o:.2f} (Dicke {z_o - z_u:.2f}, oben {q_o}, unten {q_u}), r {R:.2f} ({erg.get('quelle_radius')})" if grund is None else "ALTER WEG: " + grund))
     return erg
 
@@ -1306,6 +1323,8 @@ def main(argv=None):
             tb = tan_blickhoehe(stufe[1], U["x"], U["y"], 0.5 * (Zk[0] + Zk[1])) if Zk else None
             K_ = kranz_messen(U["profil"], U["r_schaft"], U["x"], U["y"], a.schritt, U["traufe"], KP=KP, W=Wk, tan_blick=tb, bilder=stufe[1]); U["kranz"] = K_
             for w_ in K_.get("warnungen") or []: print("  WARNUNG Kranz:", w_)
+            fsp_ = (K_.get("foto_sweep") or {}).get("profil") or []
+            if fsp_: print(f"  Foto-Sweep Profil z:Staerke(r) (Untergrund {(K_.get('foto_sweep') or {}).get('untergrund')}): " + " ".join(f"{p_[0]:g}:{p_[1]:g}({p_[2]:g})" for p_ in fsp_))
             if K_.get("gueltig"):
                 U["traufe_silhouette"] = U["traufe"]; U["profil_silhouette"] = U["profil"]; U["profil"] = kranz_einbauen(U["profil"], K_); U["traufe"] = K_["z_oberkante"]; kranz_gut = True
                 U["annahmen_kranz"] = [f"Traufe = Kranz-Oberkante {K_['z_oberkante']} ({K_['quelle_oberkante']}), Kranz-Unterkante {K_['z_unterkante']} ({K_['quelle_unterkante']}); Radius {K_['r']} ({K_.get('quelle_radius', 'Silhouette')})"] + K_.get("annahmen", [])
