@@ -16,7 +16,7 @@ klein echt, gross Attrappe (ausser Bedarf). Nie: ~/.runpod, ~/.ssh, ~/.config, ~
 Aufruf: manifest.py --stand S --repo R [--stufen_log L] [--aus DIR]  -> DIR/manifest.jsonl, DIR/manifest_kopf.json (Zahlen), rc 0; 3 = Geheimnis/Aufruf.
 Test: tools/test_pod_kurzkette.sh (synthetisch).
 """
-import os, sys, json, re, time, argparse, stat as ST
+import os, glob, sys, json, re, time, argparse, stat as ST
 
 KLEIN = 1 << 20                     # ANNAHME 07.12.: Dateien <= 1 MiB immer echt hochladen (Verzeichnislisten/kleine JSONs lesen viele Stufen nebenbei)
 VOL_WURZEL = "/media/oem"           # Mountpunkt des Network-Volumes auf dem Pod
@@ -136,13 +136,22 @@ def bauen(stand, repo, stufen_log=None, venvs=None, sys_dirs=SYS_ERSETZEN):
         else: L.pfad(p, p in B, True)
     # 08.12. A100-Lauf 3: PREFLIGHT ROT 'fotos_dir ... tote Verknuepfung' - der Fotoordner (Nur-Lese-Verknuepfung) fehlte ganz. Er ist klein
     # (Verknuepfungen) und die Kurzkette liest Fotos je Zone (--fotos): Ordner + ALLE Linkziele echt (Schwabentor 1189 Fotos = 2,4 GB).
-    fd = os.path.join(stand, "daten", "fotos")
-    if os.path.isdir(fd):
-        r = os.path.realpath(fd); L.kette(r); L.baum(r, True)
+    def fotoordner(fd):
+        if not os.path.isdir(fd): return
+        r = os.path.realpath(fd); L.kette(fd); L.kette(r); L.baum(r, True)
         for w, _, fn in os.walk(r):
             for x in fn:
                 q = os.path.join(w, x)
                 if os.path.islink(q): z = os.path.realpath(q); L.kette(z); L.pfad(z, True)
+    fotoordner(os.path.join(stand, "daten", "fotos"))
+    # A100/4090-Lauf 5: Stufe basis 'keine Bilder in fotos_dir .../repo/daten/schwab_auto/fotos' - objekt.json nennt weitere Fotoordner
+    # (fotos_dir_quelle); relativ = unter dem Haupt-Arbeitsbaum (die Kurzkette verknuepft repo/daten dorthin).
+    for oj in glob.glob(os.path.join(stand, "repo", "modelle", "*", "objekt.json")):
+        try: O = json.load(open(oj))
+        except (OSError, ValueError): continue
+        for k, v in O.items():
+            if k.startswith("fotos_dir") and isinstance(v, str) and v:
+                for b in ([v] if os.path.isabs(v) else ([os.path.join(haupt, v)] if haupt else []) + [os.path.join(stand, "repo", v)]): fotoordner(b)
     return L, dict(stufen=sorted(x for x in stufen if x), n_bedarf=len(B), spur=spur, haupt=haupt, sys_ersetzen=list(sys_dirs))
 
 

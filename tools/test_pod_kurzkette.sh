@@ -170,9 +170,12 @@ R=$(python3 -I -c "import sys; sys.path.insert(0, sys.argv[3]); import herrichte
 [ "$R" = None ] && [ -L "$L/tr" ] && [ "$(cat "$L/tr/g.txt")" = y ] && ok "Link ersetzt echten Ordner gleichen Namens" || fehl "Link/Ordner: $R"
 echo "X Fotoordner (08.12. PREFLIGHT ROT: fotos_dir tote Verknuepfung)"
 head -c 2000000 /dev/zero > "$D/fest/fotoziel.jpg"; ln -s "$D/fest/fotoziel.jpg" "$D/fotos_live/f1.jpg"
+mkdir -p "$D/fotos_quelle"; head -c 1500000 /dev/zero > "$D/fest/quellziel.jpg"; ln -s "$D/fest/quellziel.jpg" "$D/fotos_quelle/q1.jpg"
+printf '{"fotos_dir_quelle": "%s"}\n' "$D/fotos_quelle" > "$D/stand/repo/modelle/z/objekt.json"
 RCPARK_POD_VENVS="" RCPARK_POD_SYS="" python3 -I "$HIER/pod_kk/manifest.py" --stand "$D/stand" --repo "$D/repo" --aus "$D/mf" > /dev/null 2>&1
 grep -q "\"p\": \"$D/fest/fotoziel.jpg\", \"t\": \"f\"" "$D/mf/manifest.jsonl" && grep -q "\"p\": \"$D/fotos_live/f1.jpg\", \"t\": \"l\"" "$D/mf/manifest.jsonl" \
-  && ok "Fotoordner: Verknuepfung + Ziel echt (2 MB, sonst Attrappe)" || fehl "Fotoordner fehlt im Manifest: $(grep -c fotos_live "$D/mf/manifest.jsonl")"
+  && grep -q "\"p\": \"$D/fest/quellziel.jpg\", \"t\": \"f\"" "$D/mf/manifest.jsonl" \
+  && ok "Fotoordner (daten/fotos + objekt.json fotos_dir*): Verknuepfung + Ziel echt" || fehl "Fotoordner fehlt im Manifest: $(grep -c fotos_live "$D/mf/manifest.jsonl")"
 echo "Z kein Leck (08.12.: tee + Waechter-sleep blieben je Lauf stundenlang haengen)"
 sleep 1; n=$(ls -l /proc/[0-9]*/fd 2>/dev/null | grep -c "$D/w/_pod\|$D/out.txt")
 [ "$n" = 0 ] && ok "keine Prozesse mehr an Log/Ausgabe der Testlaeufe" || fehl "$n offene Deskriptoren (tee/sleep haengen)"
