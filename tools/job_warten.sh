@@ -4,7 +4,7 @@
 # Verwendung: IMMER mit run_in_background=true aufrufen (Bash-Werkzeug). Dann kommt beim Ende des Jobs automatisch eine Benachrichtigung
 # mit Ergebnis; es gibt keinen zweiten Schritt, den man vergessen kann. Gleiche Umgebung wie job_start.sh (JOB_RAM_MB, JOB_GPU_MB ...).
 # Ausgabe am Ende: Uhrzeit, rc, die wichtigsten Ergebniszeilen. Exit 0 = Job rc 0, sonst rc des Jobs; 3 = Job nicht gestartet;
-# 4 = Dienst endete OHNE Zeile JOB_ENDE (SIGKILL/OOM/Absturz - laut melden, nie still bleiben); 6 = Vorab-Tor: Platz fehlt (tools/vorab_tor.py, nicht gestartet).
+# 4 = Dienst endete OHNE Zeile JOB_ENDE (SIGKILL/OOM/Absturz - laut melden, nie still bleiben); 6 = Vorab-Tor: Platz fehlt auch nach 'vorab_tor.py raeumen' (nicht gestartet).
 # JOB_WARTEN_TAKT (Standard 15 s), JOB_WARTEN_MAX_S (Standard 0 = unbegrenzt).
 NAME="$1"; LOG="$2"
 [ -n "$NAME" ] && [ -n "$LOG" ] && [ $# -ge 3 ] || { echo "Aufruf: job_warten.sh NAME LOGDATEI BEFEHL..."; exit 2; }
@@ -16,6 +16,11 @@ case "$*" in *kurzkette.py*lauf*) if [ "${VORAB_AUS:-0}" != "1" ]; then
   ZIEL_=$(echo "$*" | grep -oE -- "--ziel[= ][^ ]+" | head -1 | sed -E 's/--ziel[= ]//'); ZIEL_=${ZIEL_:-schwabentor-1122}
   VT=$(python3 -I "$D/vorab_tor.py" pruefen --art kurzkette --ziel "$ZIEL_" --name "$NAME" --notieren --ram_mb "${JOB_RAM_MB:-0}" --gpu_mb "${JOB_GPU_MB:-0}" 2>&1); VRC=$?
   echo "$VT" | grep -E "^VORAB|^NACHTFRAGE|Vorschlag" | cut -c1-300
+  if [ "$VRC" = 6 ]; then   # 08.12.2026 (Nutzer: nicht mehr fragen, automatisieren): einmal Kurzketten-Laeufe ohne Bezug wegraeumen, dann neu pruefen
+    RT=$(python3 -I "$D/vorab_tor.py" raeumen --art kurzkette --ziel "$ZIEL_" --name "$NAME" 2>&1); echo "$RT" | grep -E "^RAEUMEN" | cut -c1-300
+    VT=$(python3 -I "$D/vorab_tor.py" pruefen --art kurzkette --ziel "$ZIEL_" --name "$NAME" --notieren --ram_mb "${JOB_RAM_MB:-0}" --gpu_mb "${JOB_GPU_MB:-0}" 2>&1); VRC=$?
+    echo "$VT" | grep -E "^VORAB|^NACHTFRAGE|Vorschlag" | cut -c1-300
+  fi
   if [ "$VRC" = 6 ]; then echo "JOB_WARTEN: $NAME VORAB VERWEIGERT (Platz) - nicht gestartet, Frage notiert; jetzt Arbeit ohne Platzbedarf starten, nicht warten"; exit 6; fi
 fi;; esac
 OUT=$(bash "$D/job_start.sh" "$@" 2>&1); RC=$?
