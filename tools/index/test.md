@@ -1,4 +1,4 @@
-# Werkzeuge: test (534)
+# Werkzeuge: test (535)
 - `tools/test_abdeckung_echt.py` [-] Fester Test (~5 s) fuer tools/abdeckung_meldung.py auf ECHTEN Kameras + Spurpunkten (Review 27.11.2026: der alte Test sicherte nur bedingte Logik, Mini-Datensatz ohne Spurpunkte, l
 - `tools/test_abdeckung_grund.py` [-] test_abdeckung_grund.py - ROT-Meldung von abdeckung_bauteils.urteilen nennt den ECHTEN Grund der fehlenden Messung (05.12.2026, rot_inventar 1204j Klasse abdeckung_bauteile|balkenk
 - `tools/test_abdeckung_meldung.py` [-] Fester Test (~2 s) fuer tools/abdeckung_meldung.py - Abdeckungsmeldung nach der Registrierung (Spec Vollautomatik 1b-1d, Abnahmekriterium 2, Nutzer 26.11.2026). Hier OHNE Lagedatei
@@ -124,6 +124,7 @@
 - `tools/test_fenster_tiefe_klein.py` [seg] test_fenster_tiefe_klein.py - fenster_tiefe_tor: kleines dunkles Loch unter der Sweep-Aufloesung wird nicht als 'keine Nische' verworfen (24.11.2026), < 10 s, nur CPU.
 - `tools/test_fenster_tiefe_lokalwand.py` [seg] test_fenster_tiefe_lokalwand.py - fenster_tiefe_tor misst 'hinten/vorn' gegen die Wand UM DEN KASTEN, nicht gegen die haeufigste Tiefe der ganzen Fassade (07.12.2026, Befund TOR119
 - `tools/test_fenster_zonen.py` [-] test_fenster_zonen.py - SEHEN FUER JEDES FEATURE: jedes gebaute Fenster hat eine eigene Messzone (30.11.2026, Befund 1130a). Befund: Fenster/Schlitze (audit/fenster_bau.json) lagen
+- `tools/test_finder_recall.py` [-] test_finder_recall.py - Attrappen-Test fuer tools/finder_recall.py + Schema 'ort' in tools/befund_status.py (08.12.2026, < 1 s). WARUM: Methoden-Review 08.12. / Doku/projekt/kanten
 - `tools/test_flaeche_ortho.py` [seg] test_flaeche_ortho.py - synthetische Pruefung von flaeche_ortho.py (18.11.2026): Zylinder, Kegel und n-Eck-Erker mit BEKANNTER Textur werden von Kameras ringsum analytisch gerender
 - `tools/test_flaeche_w_lokal.py` [gen] test_flaeche_w_lokal.py - Laufzeit-Hebel 01.12.2026: bauteile.flaeche_w schneidet erst EINMAL den Stab w_innen..w_aussen aus dem Koerper und halbiert dann nur in diesem Stueck (sta
 - `tools/test_flaechen_gegen_netz.py` [seg] test_flaechen_gegen_netz.py - synthetischer BEWEIS (bekannte Wahrheit) fuer flaechen_gegen_netz.py. Gate vor dem Kaufhaus (Nutzerregel Beweis zuerst). Szene (Meter): Wand 16 x 9 m,

@@ -18,6 +18,8 @@ bestraft): Nutzerentscheidung "Lauf trotzdem, Befund bleibt" als Status mit Pfli
 (woertliches Nutzerzitat mit Datum, >= ZITAT_MIN Zeichen); mehrere IDs in einem Aufruf (alle oder keine). Gueltig geduldet zaehlt als entschieden (--pruefen,
 tools/kurzkette.py sperre, tools/merge_sperre.sh); nach 'bis' = abgelaufen = ueberfaellig und sperrt wieder. Kein Ersatz fuer gebaut/widerlegt.
 Eine Entscheidungslogik fuer alle Leser: zustand(b) / sperrt_langlauf(b) / deckt_merge(b); merge_sperre.sh nutzt 'merge_urteil' (Befund-Feld 'kennungen').
+ORT (08.12.2026): optionales Feld ort = {xyz [x,y,z] | kiste {min,max}, seite, quelle finder_fleck|foto_triangulation, beweis{...}} -> Recall des
+Abweichungsfinders je Lauf (tools/finder_recall.py; setzen nur dort per 'ort_setzen' mit Beweis). Schema prueft ort_fehler() in --pruefen.
   python3 -I tools/befund_status.py merge_urteil <tor.json> [--felder rueckschritt,rot]  -> Zeilen ZEIT/ALT/OFFEN/GEDECKT (fuer merge_sperre.sh); rc 2 unlesbar
 """
 import os, re, sys, json, argparse, datetime as dt
@@ -29,6 +31,7 @@ ENTSCHIEDEN = ("gebaut", "widerlegt")
 # 'rot' = Rot-Sammler tools/rot_inventar.py (M1, Befund traegt optional kennungen[]); 'tor' und 'rot' sperren den Langlauf (tools/kurzkette.py)
 QUELLEN = ("blindpruefer", "abweichungsfinder", "tor", "bauweise_bilanz", "kette", "test", "rot", "werkzeug")   # werkzeug: Betrieb (tools/haenger_waechter.py, 07.12.)
 SPERR_QUELLEN = ("tor", "rot")
+ORT_QUELLEN = ("finder_fleck", "foto_triangulation")   # Feld 'ort' (08.12., tools/finder_recall.py): nur belegte Herkunft, kein Ort aus dem Gedaechtnis
 ZITAT_MIN = 10                    # Zeichen; Klasse A (Definitionsgroesse: ein Zitat ist mehr als ein Wort wie "ok")
 DATUM_RE = re.compile(r"\d{1,2}\.\d{1,2}\.(\d{2,4})?|\d{4}-\d{2}-\d{2}")
 
@@ -125,6 +128,32 @@ def rot_deckung(eintraege, d, zeit=None):
     return aus
 
 
+def _vek3(v):
+    return isinstance(v, (list, tuple)) and len(v) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)
+
+
+def ort_fehler(o):
+    """Feld 'ort' (08.12.2026, Finder-Recall tools/finder_recall.py) -> [Fehlertexte]. Schema: genau eines von xyz [x,y,z] oder kiste {min, max};
+    seite optional; quelle NUR aus ORT_QUELLEN (Ort aus Daten, nie aus dem Gedaechtnis); beweis Pflicht: finder_fleck -> abweichungen + fleck_id,
+    foto_triangulation -> fotos (>= 2). Befunde ohne ort bleiben gueltig (Recall zaehlt sie als 'ort fehlt')."""
+    if not isinstance(o, dict): return ["ort muss ein Objekt sein"]
+    f = []
+    if ("xyz" in o) == ("kiste" in o): f.append("ort braucht genau eines von xyz oder kiste")
+    if "xyz" in o and not _vek3(o["xyz"]): f.append("ort.xyz muss [x, y, z] sein")
+    if "kiste" in o:
+        k = o["kiste"]
+        if not (isinstance(k, dict) and _vek3(k.get("min")) and _vek3(k.get("max"))): f.append("ort.kiste braucht min [x,y,z] und max [x,y,z]")
+        elif any(a > b for a, b in zip(k["min"], k["max"])): f.append("ort.kiste min > max")
+    if o.get("quelle") not in ORT_QUELLEN: f.append(f"ort.quelle {o.get('quelle')!r} nicht erlaubt ({'/'.join(ORT_QUELLEN)}: Ort nur aus Daten)")
+    bw = o.get("beweis")
+    if not isinstance(bw, dict) or not bw: f.append("ort ohne beweis")
+    elif o.get("quelle") == "finder_fleck" and not (bw.get("abweichungen") and bw.get("fleck_id") is not None):
+        f.append("ort.beweis (finder_fleck) braucht abweichungen + fleck_id")
+    elif o.get("quelle") == "foto_triangulation" and not (isinstance(bw.get("fotos"), list) and len(bw["fotos"]) >= 2):
+        f.append("ort.beweis (foto_triangulation) braucht fotos (>= 2)")
+    return f
+
+
 def fehler_der_datei(d):
     f = []
     ids = set()
@@ -143,6 +172,8 @@ def fehler_der_datei(d):
             if bis_datum(b) is None: f.append(f"{i}: geduldet ohne gueltiges 'bis' (JJJJ-MM-TT): {b.get('bis')!r}")
             zf = zitat_fehler(b.get("zitat"))
             if zf: f.append(f"{i}: geduldet - {zf}")
+        if "ort" in b:
+            f += [f"{i}: {x}" for x in ort_fehler(b["ort"])]
         if "kennungen" in b and not isinstance(b["kennungen"], list):
             f.append(f"{i}: kennungen muss eine Liste sein")
         try:
