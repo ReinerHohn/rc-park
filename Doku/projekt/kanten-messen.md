@@ -15,6 +15,7 @@ Details: `modelle/METHODE_MESSEN_DANN_BAUEN.md` · `modelle/LOGBUCH_RIPPEN_2026-
 - Nie eine fotobelegte Kante verlieren: Gitter über Läufe vereinigen (`gitter_zurueck.py`) (Nutzer 9.11.) [memory feedback-nie-belegte-kanten-verlieren]
 
 ## Versucht
+- Recherche Stand der Technik 08.12. (`modelle/RECHERCHE_STAND_DER_TECHNIK_1208.md`): Render-gegen-Foto-Vergleich und Linien-Mapping 2023-2026 gesichtet; kein Fund mit gemessener < 10-cm-Fassadenaufloesung; IncreLM (BSD-3, geprueft) + Line3D++ (MPL-2.0, geprueft) lizenzfrei testbar, S23DR (Gewichte NC, Wolke-Gestalt) und LiP-Map (keine Lizenz) nein; Ideen DINOv2-Differenz + SAM-Masken-Ausbreitung -> ℹ Plan, ungemessen
 **Kanten-Drahtgitter & Linien-Features**
 - 9.11. · Stabilitätskarten `kanten_stabil` (261 Läufe/Foto) → ✓ Methode [ebd.]
 - 9.11. · Streuer-/Kontrastfilter → ✗ verworfen · warfen echte Dachkanten weg; Filter an zweiter Referenz prüfen [archiv/LOGBUCH_2026-11-09 Runde 3]
