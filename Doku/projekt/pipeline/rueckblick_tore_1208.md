@@ -20,8 +20,8 @@ Laeufe: A = kurz_20261208_105634 (int1208a, commit 5d633f6d, 61/65), B = kurz_20
 - NEU in B bei 3 m: z 9.6 (89 m, 25/11), z 2.6 (33,7), z 11.6 (26), z 33.3 (17), z 11.3 (13,8), z 37.4 (12,3), z 39.0 (11,9), z 8.2 (11,3), z 23.0 (10,2). Die zwei Riesen bei 1 m (z 27.6 1604 m, z 37.9 443 m) haben bei 3 m einen kleinen A-Nachbarn (18 m bzw. 26 m): im Kern NEU, die Naehe ist Zufall der Radiusgrenze (Groesse x 89 bzw. x 17).
 - Nur in A (B besser) bei 3 m: z 31.3 (129 m, 13/8), z 16.1 (40 m), z 36.9 (19), z 5.4 (17), z 31.1 (16), z 1.6 (14).
 - Besser in B bei gleicher Stelle: z 36.4 (110 -> 67 m), z 28.9 (31 -> 19), z 20.0 (66 -> 55), z 37.2 (107 -> 119 m = leicht schlechter), z 9.3 (29 -> 55 m = schlechter), z 4.8 (A 117 m, 50/16 -> B z 4.2 15 m + z 6.0 15 m = besser).
-- GEERBT aus main/Vorlauf: die "vorlauf"-Referenz (stand_20261207_103053) taucht bei A in nur 5 von 19 Regionen auf, bei B in 11 von 23 (Fotos schlechter als der Vorlauf = echt neu seit dem Stand, nicht Altlast gegen main1206d).
-- Rotsumme (laenge_m): A 1066 m grob, B 2706 m; B verschlechtert sich also trotz mehr Regionen vor allem durch die Gesims-Region (1604 m).
+- GEERBT aus main/Vorlauf: die "vorlauf"-Referenz (stand_20261207_103053) taucht bei A in nur 6 von 19 Regionen auf, bei B in 13 von 23 (Fotos schlechter als der Vorlauf = echt neu seit dem Stand, nicht Altlast gegen main1206d).
+- Rotsumme (laenge_m): A 879 m, B 2808 m (gemessen, Summe laenge_m); B verschlechtert sich also trotz mehr Regionen vor allem durch die Gesims-Region (1604 m).
 
 ## Trefferquote und unentdeckte Klasse
 - Echte Rueckschritte (Faelle 1, 2, 3): 2 von 3 von den Toren am selben Tag gemeldet (1, 2); 3 war zum Zeitpunkt unbemerkt, erst Nutzer.
