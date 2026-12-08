@@ -41,6 +41,7 @@ class Liste:
         alt = s.E.get(p)
         if alt and (alt["t"] == "f" or (alt["t"] == t)): return       # echt schlaegt Attrappe
         e = dict(p=p, t=t, s=st.st_size if t != "l" else 0, m=st.st_mtime_ns, v=vol(p))
+        if t == "f": e["o"] = st.st_mode & 0o7777       # Modus: rclone/S3 verliert ihn (08.12.: tools/*.sh ohne x -> git 'nicht committet')
         if z is not None: e["z"] = z
         s.E[p] = e
 

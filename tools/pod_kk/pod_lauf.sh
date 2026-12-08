@@ -27,6 +27,9 @@ hr=$?; z herrichten $t; [ $hr = 0 ] || ende $hr
 # Umgebung wie der lokale Job (HOME/USER oem, deutsche Zeit, git ohne Besitzer-Sperre, Speicherbuchung wie job_start)
 export HOME=/home/oem USER=oem LOGNAME=oem TZ='CET-1CEST,M3.5.0,M10.5.0/3' LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'
+# gesamtkette.platte_fehler verlangt einen Einhaengepunkt fuer die Datenplatte (lokal /media/oem/scan); auf dem Pod ist /media/oem/scan ein Ordner
+# der Pod-Platte (80 GB) -> Pruefung auf den echten Einhaengepunkt $VOLM lenken (RCPARK_DATEN wird NUR dort gelesen; Pfade bleiben gleich). 08.12. rc 2.
+export RCPARK_DATEN=$VOLM
 export RCPARK_RAM_MB=${RCPARK_RAM_MB:-11000} RCPARK_GPU_MB=${RCPARK_GPU_MB:-6000} RCPARK_JOB=pod-kurzkette RCPARK_TEILBAU_RESERVE_GB=${RCPARK_TEILBAU_RESERVE_GB:-2}
 export PATH=/home/oem/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Kurzkette-Ausgabe (Kopie des Standes, ~6 GB je Lauf) auf die Pod-Platte statt aufs Volume (Quota 100 GB, 07.12.): gleicher Pfad, Verknuepfung

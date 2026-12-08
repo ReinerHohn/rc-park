@@ -130,7 +130,7 @@ m=$(stat -c %Y.%y "$H/q/a.txt" 2>/dev/null | grep -o '03:04:05.123456789')
 rm "$H/q/a.txt"; python3 -I "$HIER/pod_kk/herrichten.py" --manifest "$H/m.jsonl" --kopf "$H/k.json" --pakete "$H/pk" --bericht "$H/b.json" --attrappen "$H/att.txt" --vol "$H/vol" > "$H/o.txt" 2>&1
 [ $? = 5 ] && grep -q 'FEHLT 1' "$H/o.txt" && ok "fehlende echte Datei -> rc 5 + Liste" || fehl "fehlende Datei nicht gemeldet: $(cat "$H/o.txt")"
 echo "I2 herrichten --umlenken (Volume unter /vol, /media/oem lokal: MooseFS kappt mtime auf Sekunden, 08.12. Huelle OFFEN)"
-U=$D/u; mkdir -p "$U/m/x" "$U/vol" "$U/pk"; echo f > "$U/m/x/f.txt"; echo g > "$U/m/x/g.txt"; ln -s "$U/m/x" "$U/m/lk"; touch -d '2020-01-02 03:04:05.987654321' "$U/m/x/f.txt" "$U/m/x/g.txt"
+U=$D/u; mkdir -p "$U/m/x" "$U/vol" "$U/pk"; echo f > "$U/m/x/f.txt"; echo g > "$U/m/x/g.txt"; ln -s "$U/m/x" "$U/m/lk"; touch -d '2020-01-02 03:04:05.987654321' "$U/m/x/f.txt" "$U/m/x/g.txt"; chmod 755 "$U/m/x/f.txt"
 python3 -I - "$U" <<'EOF'
 import os, json, sys
 U = sys.argv[1]; m = os.lstat(U + "/m/x/f.txt").st_mtime_ns
@@ -144,7 +144,9 @@ python3 -I "$HIER/pod_kk/herrichten.py" --manifest "$U/m.jsonl" --kopf "$U/k.jso
 [ "$rc" = 0 ] && [ -f "$U/vol/x/f.txt" ] && [ -f "$U/vol/x/g.txt" ] && [ "$(stat -c %.9Y "$U/m/x/f.txt")" = "$(stat -c %.9Y "$U/m/lk/g.txt")" ] \
   && stat -c %y "$U/m/x/f.txt" | grep -q '05.987654321' && [ ! -d "$U/m/x" -o -f "$U/m/x/f.txt" ] && [ ! -f "$U/pk/vol_1.tar" ] \
   && [ "$(readlink "$U/m/x/tief/nl")" = ../f.txt ] && [ "$(stat -c %.9Y "$U/m/x/tief/nl")" = "$(stat -c %.9Y "$U/m/x/f.txt")" ] \
-  && ok "vol-Paket aufs Volume (auch durch Link), lokale Kopie mit mtime ns, Link hinter Link mit mtime ns (Ordner-Fingerabdruck)" || fehl "rc $rc $(tail -3 "$U/o.txt" | tr '\n' ' ')"
+  && [ "$(stat -c %a "$U/m/x/f.txt")" = 755 ] \
+  && ok "vol-Paket aufs Volume (auch durch Link), lokale Kopie mit mtime ns + Modus 755 (08.12. git: tools/*.sh geaendert), Link hinter Link mit mtime ns" || fehl "rc $rc $(tail -3 "$U/o.txt" | tr '\n' ' ')"
+grep -q '^export RCPARK_DATEN=\$VOLM' "$HIER/pod_kk/pod_lauf.sh" && ok "pod_lauf: Datenplatten-Pruefung auf Einhaengepunkt (08.12. ABBRUCH rc 2)" || fehl "RCPARK_DATEN fehlt in pod_lauf.sh"
 echo "J spur_pruefen.py"
 S=$D/sp; mkdir -p "$S"; echo "/x/att1" > "$S/att.txt"; echo "/x/att2" >> "$S/att.txt"
 cat > "$S/spur.txt" <<'EOF'

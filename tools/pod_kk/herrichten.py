@@ -115,7 +115,7 @@ def parallel_kopieren(E, vol, abb, n=16):
     J = [(q, e["p"]) for e in E for q in [_kopie_noetig(e, vol, abb)] if q]
     def k(j):
         q, p = j
-        try: os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); shutil.copyfile(q, p); return 1
+        try: os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); shutil.copy(q, p); return 1
         except OSError: return 0
     with ThreadPoolExecutor(n) as X: r = sum(X.map(k, J))
     print(f"KOPIERT: {r}/{len(J)} Dateien vom Volume ({sum(os.path.getsize(p) for _, p in J if os.path.isfile(p)) / 1e9:.1f} GB)", flush=True)
@@ -175,10 +175,11 @@ def main(argv=None):
                 q = os.path.join(a.vol, e.get("v") or "-")
                 if abb and e.get("v") and not schon: q = _real(q, abb)   # _real = lstat je Pfadteil auf FUSE: nur wenn noetig (08.12.: +5 min)          # Volume-Pfad durch Links auf dem Volume (absolute Ziele /media/oem -> /vol)
                 if e.get("v") and q != p and os.path.isfile(q) and os.path.getsize(q) == e["s"] and not (os.path.isfile(p) and os.path.getsize(p) == e["s"]):
-                    os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); shutil.copyfile(q, p); B["direkt_kopiert"] = B.get("direkt_kopiert", 0) + 1
+                    os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); shutil.copy(q, p); B["direkt_kopiert"] = B.get("direkt_kopiert", 0) + 1
                 try: st = os.lstat(p)
                 except OSError: B["fehlt"].append(p); continue
                 if st.st_size != e["s"]: B["groesse_falsch"].append([p, st.st_size, e["s"]]); continue
+                if "o" in e and (st.st_mode & 0o7777) != e["o"]: os.chmod(p, e["o"]); B["modus_gesetzt"] = B.get("modus_gesetzt", 0) + 1
             try:
                 if os.lstat(p).st_mtime_ns != e["m"]: os.utime(p, ns=(e["m"], e["m"]), follow_symlinks=False); B["mtime_gesetzt"] += 1
             except OSError as x: B["fehlt"].append(f"{p} (utime: {x})")
