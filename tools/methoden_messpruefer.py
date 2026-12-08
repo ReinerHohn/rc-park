@@ -427,6 +427,45 @@ def d_ressourcen_brach(R, LL=(), bedarf_gb=20.0):
     return out
 
 
+GPU_WARN_LOG = "/media/oem/scan/rc-park_daten/gpu_warnungen.log"
+GPU_WARN_RE = re.compile(r"^(\S+) WARNUNG GPU-WACHE: \S+ stufe=\S+ werkzeug=(\S+) rechnet auf (\d+) CPU-Kernen ohne GPU")
+GPU_WARN_ORCHESTER = ("kurzkette.py", "gesamtkette.py", "schnelltest.sh", "probe2.sh")      # Huelle, nicht das rechnende Werkzeug
+
+
+def d_gpu_warnung_ohne_folge(log=None, befunde_datei=None, tage=5, min_warn=3, min_kerne=4, frist_h=24):
+    """09.12.2026 (Nutzer: 'CPU Vollgas, GPU macht nichts'): die GPU-Wache schrieb 350 Warnungen (172x 'rechnet auf CPU-Kernen ohne GPU'), nie wurde daraus ein
+    Befund/Agent -> Werkzeug traufe_aus_fotos.py lief in jeder Kurzkette auf 21 Kernen. MANGEL: ein rechnendes Werkzeug mit >= min_warn Warnungen in den letzten
+    `tage` Tagen (>= min_kerne Kerne), das in KEINEM Befund vorkommt (Warnung ohne Folge) ODER dessen Befund > frist_h offen/in_arbeit steht (Befund ohne Abarbeitung; 05.12. angelegt, 4 Tage liegen geblieben)."""
+    log = log or os.environ.get("GPU_WARN_LOG", GPU_WARN_LOG); out = []
+    try: zeilen = open(log, errors="replace").read().splitlines()
+    except OSError: return out
+    grenze = time.time() - tage * 86400; je = {}
+    for z in zeilen:
+        m = GPU_WARN_RE.match(z)
+        if not m or m.group(2) in GPU_WARN_ORCHESTER or int(m.group(3)) < min_kerne: continue
+        try: t = time.mktime(time.strptime(m.group(1)[:19], "%Y-%m-%dT%H:%M:%S"))
+        except ValueError: continue
+        if t >= grenze: e = je.setdefault(m.group(2), dict(n=0, kerne=0)); e["n"] += 1; e["kerne"] = max(e["kerne"], int(m.group(3)))
+    d = _lade(befunde_datei or os.path.join(HIER, "befunde_status.json")) or {}
+    bef = d.get("befunde") or []
+    for w, e in sorted(je.items(), key=lambda kv: -kv[1]["n"]):
+        mit = [x for x in bef if w in json.dumps(x, ensure_ascii=False)]
+        if not mit:
+            if e["n"] < min_warn: continue
+            out.append(B("ressourcen_brach", "hoch", w, f"{e['n']} GPU-Wache-Warnungen in {tage} Tagen (bis {e['kerne']} CPU-Kerne ohne GPU), in keinem Befund = Warnung ohne Folge, "
+                         f"Nutzerregel 'alles auf die GPU' verletzt", log)); continue
+        alt = []
+        for x in mit:
+            if x.get("status") not in ("offen", "in_arbeit"): continue
+            try: t0 = time.mktime(time.strptime(str(x.get("erstellt"))[:16], "%Y-%m-%dT%H:%M"))      # Befund-Zeit ohne Sekunden (...T06:57+01:00)
+            except ValueError: continue
+            if time.time() - t0 > frist_h * 3600: alt.append((x.get("id"), (time.time() - t0) / 86400))
+        if alt:
+            out.append(B("ressourcen_brach", "hoch", w, f"{e['n']} GPU-Wache-Warnungen in {tage} Tagen (bis {e['kerne']} CPU-Kerne ohne GPU); Befund {alt[0][0]} seit {alt[0][1]:.1f} Tagen "
+                         f"offen/in_arbeit (> {frist_h} h) = Befund ohne Abarbeitung, Nutzerregel 'alles auf die GPU' verletzt", log))
+    return out
+
+
 # ------------------------------------------------------------------ 11 unerklaerte_aenderung
 def groessen(L):
     E = L["ergebnis"]; bw = E.get("bauweise") or {}
@@ -492,7 +531,7 @@ def pruefen(laeufe=(), repo=ROOT, pruefstaende=(), commits=(), befunde=None, zwe
     if "bericht_zahl_ungeprueft" in nur and (bericht or behauptungen):
         txt = open(bericht, errors="replace").read() if bericht else ""
         out += d_bericht_zahl(txt, LL, behauptungen, quelle=os.path.basename(bericht) if bericht else "Behauptung")
-    if "ressourcen_brach" in nur and (ressourcen or R is not None): out += d_ressourcen_brach(R if R is not None else ressourcen_messen(befunde), LL)
+    if "ressourcen_brach" in nur and (ressourcen or R is not None): out += d_ressourcen_brach(R if R is not None else ressourcen_messen(befunde), LL) + d_gpu_warnung_ohne_folge(befunde_datei=befunde)
     return out
 
 
