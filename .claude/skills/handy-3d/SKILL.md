@@ -24,6 +24,13 @@ tools/py seg tools/viewer_v2_bauen.py modelle/schwabentor-1122/objekt.json $D/sc
 Exit 0 = ok (ohne `| tail`/`| cut` pruefen: Pipe verdeckt den rc), 3 = groesser als max_mb (dann --n/--dreiecke senken). Rahmenprobe im Ausgabetext lesen: Versatz Wolke -> Modell auffaellig = melden, nicht zeigen.
 Laeuft ein voller Kettenlauf: mit `nice -n 15` starten (Bau bis 2,6 GB RAM).
 
+## 2b. STARTSTAND NUR GRUEN (Pflicht seit 08.12.2026, Nutzer: "Alles total verzogen ... das haettest du merken muessen")
+- `--stand_start` zeigt den Stand, den der Nutzer ZUERST sieht. Das darf nur ein Stand sein, dessen Kurzkette/Kette weder `BESTENLISTE RUECKSCHRITT`
+  noch ein Bauteil-ROT trug (`grep -E "ROT:|BESTENLISTE" <kurzkette.log>`), sonst der beste bekannte Stand (z. B. main1206d). Rote Staende nur als
+  Zusatz, Name beginnt mit "ROT:" und nennt die groesste Region (Bestenliste b01).
+- Vor dem Veroeffentlichen mindestens DREI Ansichten des ersten Standes selbst ansehen (Sued, Nord, West; `tools/modell_ansicht.py ... --von/--nach`), nicht nur die Kontrollbilder (Nord+Draufsicht). Besonders die Zone der groessten Bestenlisten-Region (Laufgang/Traufe z 35-38).
+- Seite mit mehr als 3 Staenden vermeiden (7-10 MB -> Vereinfachung), `--max_mb 10`.
+
 ## 3. Selbst ansehen (Pflicht vor dem Zeigen)
 - `$D/kontrolle/*` (Nord + Draufsicht) mit Read ansehen: Modell sichtbar, Wolke deckungsgleich, kein Teil schwebt/fehlt gegenueber dem Lauf-Bild.
 
