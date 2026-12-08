@@ -147,9 +147,9 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
         if e_ is not None: B["schritte"].append(dict(stufe=name, ok=True, eingefroren=True, rc_voll=e_[0])); return e_
     if __import__("threading").current_thread() is __import__("threading").main_thread():      # 01.12.2026 VORZIEHEN (tools/vorziehen.py): Vorkommen zaehlen, Befehl merken,
         k_vz = _VZ.schluessel(name); _befehl_merken(B, k_vz, cmd)           # vorgezogenes Ergebnis an DIESER Stelle uebernehmen (sonst rechnen), Plan-Stufen vor dieser starten
-        r_vz = _VZ.an_der_stelle(B, log, k_vz, cmd, ok, notiz) if _VZ._PLAN else None
+        if _VZ._PLAN: _VZ.starten(B, k_vz, log, lauf, notiz)               # 07.12.2026: VOR dem Uebernehmen - sonst startete nie, was vor einer selbst vorgezogenen
+        r_vz = _VZ.an_der_stelle(B, log, k_vz, cmd, ok, notiz) if _VZ._PLAN else None      # Stufe starten sollte (Kette s2 vor s1, s3 vor s2: s3 lief seriell)
         if r_vz is not None: return r_vz
-        if _VZ._PLAN: _VZ.starten(B, k_vz, log, lauf, notiz)
     if _FB.laeuft(): _FB.vor_stufe(name)                                     # 01.12.2026 FLIESSBAND (tools/fliessband.py): Stufe passt neben das Tor nebenher? sonst warten
     n_ = int(os.environ.get("RCPARK_SPEICHER_WIEDERHOL", "2")); bw_ = _bau_wirkung_vorher(cmd)      # 25.11.2026 BAU-WIRKUNG (tools/bau_wirkung.py): nach der Bau-Stufe neues/plausibles STL, sonst Abbruch
     rp_ = _RP.vor(B, name, nebenlaeufig=__import__("threading").current_thread() is not __import__("threading").main_thread() or bool(_FB.laeuft()))   # 06.12.2026 PROGNOSE-BERICHT
@@ -164,6 +164,19 @@ def lauf(B, name, cmd, log, ok=(0,), timeout=None, platz=()):
             _speicher_abwarten()
         return rc_, out_
     finally: _RP.nach(rp_, B, name)
+
+
+def vorziehen_laden(ziel, D, env=None):
+    """VORZIEHEN-Plan laden (tools/vorziehen.py). Voller Lauf: Plan Doku/projekt/pipeline/vorziehen_<ziel>.json, Overlay ueber Repo/Daten/Bestand.
+    07.12.2026 TEILBAU/KURZKETTE (kurz_20261207_181903: 44,4 min seriell, Last 4/28, GPU 0 % - Planer/Vorziehen wurden im Teilbau nie geladen): Plan aus
+    RCPARK_VORZIEHEN_PLAN (tools/kurzkette.vorzieh_plan: frueherer Kurzlauf + Spur des vollen Laufs), EINE Overlay-Wurzel = Ausgabeordner des Teilbaus
+    (Repo-Kopie + Daten liegen darunter), Arbeitsordner = ROOT (<aus>/repo). Ohne Variable: linear, Zeile nennt den Grund. -> Zeile fuer Log/Bericht."""
+    env = os.environ if env is None else env
+    if _TB:
+        p = env.get("RCPARK_VORZIEHEN_PLAN")
+        if not p: return "VORZIEHEN: Teilbau ohne Plan (RCPARK_VORZIEHEN_PLAN nicht gesetzt, tools/kurzkette.vorzieh_plan) - Stufen linear"
+        return _VZ.laden(ziel, [_TB.get("aus") or os.path.dirname(D)], env=env, pfad=p, cwd=ROOT)
+    return _VZ.laden(ziel, [ROOT, D, os.path.join(env.get("RCPARK_BESTAND_DATEN", "/media/oem/rcdaten/rc-park_bestand"), ziel)], env=env)
 
 
 def _befehl_merken(B, key, cmd):
@@ -1056,9 +1069,9 @@ def main():
     import stufen_parallel as SP_b                                            # 29.11.2026 (1129b: Schalter an, ohne JOB_GPU_MB gestartet -> Gruppen still sequentiell): Buchung beim Start pruefen
     _gb = SP_b.start_pruefung()
     if _gb: SP_b.nicht_gelaufen(B, "buchung", _gb, log, notiz)
-    if not TEILLAUF and not _TB:                                              # 01.12.2026 PLANER (Standard AN, RCPARK_PLANER=0 aus): Stand + Grund sichtbar in Log und Bericht
-        _pz = _FB.planer_zeile(); print(_pz, flush=True); notiz(B, "parallel_planer", True, hinweis=_pz[:300])
-        _vz = _VZ.laden(a.ziel, [ROOT, D, os.path.join(os.environ.get("RCPARK_BESTAND_DATEN", "/media/oem/rcdaten/rc-park_bestand"), a.ziel)])
+    if not TEILLAUF:                                                          # 01.12.2026 PLANER (Standard AN, RCPARK_PLANER=0 aus): Stand + Grund sichtbar in Log und Bericht
+        _pz = _FB.planer_zeile(); print(_pz, flush=True); notiz(B, "parallel_planer", True, hinweis=_pz[:300])     # 07.12.2026: auch im Teilbau (Kurzkette lief still seriell)
+        _vz = vorziehen_laden(a.ziel, D)
         print(_vz, flush=True); notiz(B, "parallel_vorziehen", True, hinweis=_vz[:300])
     if os.path.islink(P) and not os.path.exists(P) and any(dran(s_) for s_ in ("sfm", "tore", "fassaden", "seiten")):      # 17.11.2026: kaufhaus_gk/pipe zeigt auf eine externe Platte; ist sie nicht eingehaengt, sind alle `exists(pipe/...)` falsch und die Stufen fielen still aus
         notiz(B, "pipe", False, fehler=f"{P} ist eine Verknuepfung auf {os.path.realpath(P)} - Ziel fehlt (Platte nicht eingehaengt?). Stufen sfm/tore/fassaden/seiten finden ihr SfM-Netz, die dichte Wolke und das Netz nicht")
