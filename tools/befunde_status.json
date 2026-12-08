@@ -1762,9 +1762,11 @@
    "objekt": "schwabentor-1122",
    "text": "BESTENLISTE: Sued-Fenster f01 z 23.7 (u -0.18) fehlt gegen main1206d (58 Fotos schlechter/10 besser, 460,8 m), seit Kurzkette kurz_20261207_181903 (16:29 noch da); bestand_rueckschritt 'verworfen in schlitze_wandbild: zu gross 1.31 m2 > 1.0 m2'",
    "erstellt": "2026-12-07T22:05+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "gebaut",
+   "beleg": "Zweig worktree-agent-a35ff30f771b16f28 e4c9edd61: Ursache Kette 'ab bauplan' las Endliste des Stands (fenster_tiefe_tor alt verwarf f01), Fix fenster_tiefe_tor.eingang -> Rohliste; Test test_fenster_tiefe_eingang rot 5 -> gruen; Kurzkette kurz_20261207_233022: f01 u -0,64..0,28 z 23,22..24,57 gebaut, bestand_rueckschritt ohne f01, Bestenlisten-Tor (manuell /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_233022/tor130_beweis/besten) ohne Region z 23.7 (20 -> 17 ROT); Bild /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_233022/tor130_beweis/bild/tor130_dl_openverse__ov_0035.jpg",
+   "verlauf": [
+    "2026-12-08T00:18+01:00 offen->gebaut Zweig worktree-agent-a35ff30f771b16f28 e4c9edd61: Ursache Kette 'ab bauplan' las Endliste des Stands (fenster_tiefe_tor alt verwarf f01), Fix fenster_tiefe_tor.eingang -> Rohliste; Test test_fenster_tiefe_eingang rot 5 -> gruen; Kurzkette kurz_20261207_233022: f01 u -0,64..0,28 z 23,22..24,57 gebaut, bestand_rueckschritt ohne f01, Bestenlisten-Tor (manuell /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_233022/tor130_beweis/besten) ohne Region z 23.7 (20 -> 17 ROT); Bild /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_233022/tor130_beweis/bild/tor130_dl_openverse__ov_0035.jpg"
+   ]
   },
   {
    "id": "TOR131",
@@ -1772,6 +1774,16 @@
    "objekt": "schwabentor-1122",
    "text": "BESTENLISTE: Sued Traufzone/Gesims-Kaesten z 36.6 (x -7.5 y 13.8) schlechter als main1206d und Vorlauf (49 Fotos schlechter/27 besser, 255 m)",
    "erstellt": "2026-12-07T22:05+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "HNGtor130kurzram12072213",
+   "quelle": "werkzeug",
+   "objekt": "system",
+   "text": "HAENGER: tor130-kurz (ram) wartet seit 903 s, obwohl RAM frei 6747 MiB (Bedarf 6000), GPU belegt 1356 MiB (Bedarf 2500, Grenze 7000) - Grund: RAM-Buchung: gebucht 12559 MiB + Job 6000 MiB > Grenze 13337 MiB (kuehlung-live 100 podkk-hoch4 1500 uhrvar-beweis 6000 tor131-blalt 5000 ) - Werkzeug tools/haenger_waechter.py; Ursache suchen (Buchung, Zyklus, toter Eintrag)",
+   "erstellt": "2026-12-07T22:28+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []
