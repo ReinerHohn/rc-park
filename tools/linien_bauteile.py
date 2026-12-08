@@ -62,7 +62,7 @@ except Exception as _e: print(f'WARNUNG bild_cache nicht installiert ({type(_e).
 
 MIN_PUNKTE = 40; KOPF_Z_MIN = 2.5; Z_BIN = 0.05; U_ZELLE = 0.25; LUECKE_M = 0.5; RUN_MIN_M = 1.0; MIN_FOTOS = 3; MIN_PKT_ZELLE = 2
 K_SPANNE = 0.1; MAX_AUSLADUNG = 1.0; PAAR_MAX_M = 0.8; GESIMS_ANTEIL = 0.7; RAND_M = 0.5
-VERL_ANTEIL = 0.5; SWEEP_ANTEIL = 0.1; VORBAU_UNTEN_M = 1.5; KOPF_MAX_B = 1.0; KOPF_MAX_H = 1.2; KOPF_DZ = 0.3; FENSTER_DZ = 0.25; MAX_KANTEN = 30
+VERL_DURCHGANG = 0.75; VERL_ANTEIL = 0.5; SWEEP_ANTEIL = 0.1; VORBAU_UNTEN_M = 1.5; KOPF_MAX_B = 1.0; KOPF_MAX_H = 1.2; KOPF_DZ = 0.3; FENSTER_DZ = 0.25; MAX_KANTEN = 30
 
 
 def druck_min():
@@ -808,20 +808,23 @@ def linie_verlaengern(K, fotos, rast, u_min, u_max, fenster=0.5, schritt=0.25, r
         refs = []
         for nm, g, C in fotos:
             r = kante_im_foto(g, rast, ra, rb, K["z"], such=0.15)
-            if r is not None and abs(r[0] - K["z"]) <= 0.15: refs.append((nm, g, r[0], r[2]))
+            if r is not None and abs(r[0] - K["z"]) <= 0.15:
+                dg = durchgang_im_foto(g, rast, ra, rb, r[0]); refs.append((nm, g, r[0], r[2], 0.0 if dg is None else dg))
         if len(refs) < MIN_FOTOS: info["links" if seite < 0 else "rechts"] = dict(fotos=len(refs), grund="Kante im inneren Stueck in < MIN_FOTOS Einzelfotos"); continue
         neu = ende; x = ende; luecke = 0.0; belege = []
         while True:
             xa, xb = (x - fenster, x) if seite < 0 else (x, x + fenster)
             if (seite < 0 and xa < u_min - 1e-6) or (seite > 0 and xb > u_max + 1e-6): break
             n_ab = n_ok = 0; treffer = {}
-            for k_, (nm, g, zi, sg) in enumerate(refs):
+            for k_, (nm, g, zi, sg, dg0) in enumerate(refs):
                 if abgedeckt(g, rast, xa, xb, zi, such) < 0.9: continue
                 n_ab += 1; r = kante_im_foto(g, rast, xa, xb, zi, such=such)
-                if r is not None and abs(r[0] - zi) <= dz_max and r[2] == sg: n_ok += 1; treffer[k_] = r[0]
+                if r is not None and abs(r[0] - zi) <= dz_max and r[2] == sg:
+                    dg = durchgang_im_foto(g, rast, xa, xb, r[0])    # TOR128: Leiste = Sprung DURCHGEHEND im Fenster; Quaderlager-/Stossfugen (Ortsteine) sind unterbrochen
+                    if dg is None or dg >= VERL_DURCHGANG * dg0: n_ok += 1; treffer[k_] = r[0]
             if n_ok >= MIN_FOTOS and n_ok >= 0.5 * n_ab:
                 neu = xa if seite < 0 else xb; luecke = 0.0; belege.append(n_ok)
-                for k_, zt in treffer.items(): refs[k_] = (refs[k_][0], refs[k_][1], zt, refs[k_][3])   # Linie verfolgen (Ortho-Schraeglage, Kontrastwechsel an den Ecken)
+                for k_, zt in treffer.items(): refs[k_] = (refs[k_][0], refs[k_][1], zt, refs[k_][3], refs[k_][4])   # Linie verfolgen (Ortho-Schraeglage, Kontrastwechsel an den Ecken)
             else:
                 luecke += schritt
                 if luecke > LUECKE_M: break
