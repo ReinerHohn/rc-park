@@ -136,13 +136,21 @@ def bauen(stand, repo, stufen_log=None, venvs=None, sys_dirs=SYS_ERSETZEN):
         else: L.pfad(p, p in B, True)
     # 08.12. A100-Lauf 3: PREFLIGHT ROT 'fotos_dir ... tote Verknuepfung' - der Fotoordner (Nur-Lese-Verknuepfung) fehlte ganz. Er ist klein
     # (Verknuepfungen) und die Kurzkette liest Fotos je Zone (--fotos): Ordner + ALLE Linkziele echt (Schwabentor 1189 Fotos = 2,4 GB).
+    def tief(p):
+        """Verknuepfungsketten ganz mitnehmen (Lauf 6: schwab_auto/fotos -> schwabentor/fotos_v2 -> auslagern_...: Zwischenglied fehlte)."""
+        for _ in range(40):
+            L.kette(p)
+            if not os.path.islink(p): return p
+            L.pfad(p, True); p = os.path.normpath(os.path.join(os.path.dirname(p), os.readlink(p)))
+        return p
+
     def fotoordner(fd):
         if not os.path.isdir(fd): return
-        r = os.path.realpath(fd); L.kette(fd); L.kette(r); L.baum(r, True)
+        r = os.path.realpath(tief(fd)); L.kette(r); L.baum(r, True)
         for w, _, fn in os.walk(r):
             for x in fn:
                 q = os.path.join(w, x)
-                if os.path.islink(q): z = os.path.realpath(q); L.kette(z); L.pfad(z, True)
+                if os.path.islink(q): z = os.path.realpath(tief(q)); L.kette(z); L.pfad(z, True)
     fotoordner(os.path.join(stand, "daten", "fotos"))
     # A100/4090-Lauf 5: Stufe basis 'keine Bilder in fotos_dir .../repo/daten/schwab_auto/fotos' - objekt.json nennt weitere Fotoordner
     # (fotos_dir_quelle); relativ = unter dem Haupt-Arbeitsbaum (die Kurzkette verknuepft repo/daten dorthin).
