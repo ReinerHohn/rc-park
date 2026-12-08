@@ -82,11 +82,21 @@ def wandversatz(objekt, F, winkel=5.0, abstand=0.3):
     w_ = float(np.median([w for w, _ in ws])); return round(w_, 3), "Wandversatz aus Fotokanten (schleife_korrekturen " + ",".join(str(i) for _, i in ws) + ")"
 
 
-def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15):
+ANZUG_KOERPER_MAX_M = 0.02   # 08.12.2026 TOR123: Messflaeche darf ueber die ganze Wandhoehe hoechstens so weit neben der Koerperwand liegen (Druckmass 0,07 m / 2 / tan 1,8)
+
+
+def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15, koerper_max=None):
     """06.12.2026 ABW106: Anzug der Messflaeche w(z) = a + c_z (z - z_ref) aus audit/schleife_korrekturen.json (art 'messflaeche_anzug', tools/wandlage_fotokanten.py:
     Gerade durch die Hoehenband-Modi der EIGENEN triangulierten Fotokanten der Wand). Zuordnung wie wandversatz (Normale + Ebenenabstand, nie Fassadennummer allein).
     Gueltig nur, wenn die Gerade bei z_ref hoechstens tol neben dem lotrechten Wandversatz liegt (sonst widersprechen sich zwei Messungen derselben Kanten -> lotrecht,
-    laut). -> (dict(a, c_z, z_ref, quelle) | None, Hinweis)."""
+    laut). -> (dict(a, c_z, z_ref, quelle) | None, Hinweis).
+    08.12.2026 TOR123 (main1207c West f03: alle Fenster 0,04-0,34 m hoeher, oberes Fenster 'fehlt', F1 0,36 -> 0,21): der Koerper bleibt lotrecht auf dem Wandversatz
+    (bauteile.NUR_MESSFLAECHE), die Wandbild-Leser (nischen_fenster, schlitze_wandbild, ortsteine, loch_gewaende, oeffnung_bauart ...) setzen (u, z) unveraendert auf ihn.
+    Liegt die Messflaeche um dw hinter/vor dem Koerper, steht jedes Merkmal um dw * tan(Blickhoehe des Bezugsfotos) zu hoch/tief (f03: w oben -0,21 m, tan 1,8 ->
+    +0,34 m; Rueckrechnung ueber den Bezugsstrahl trifft main1206d auf 0,6-7 cm). Darum gilt der Anzug nur, wenn er ueber die GANZE Wandhoehe F['z'] hoechstens
+    koerper_max (ANZUG_KOERPER_MAX_M) neben dem Wandversatz liegt - sonst lotrecht, laut. Folgt der Koerper spaeter der Wandlage je Hoehe, ist der Anzug gegen ihn
+    klein und gilt wieder. Test tools/test_messflaeche_koerper.py."""
+    koerper_max = ANZUG_KOERPER_MAX_M if koerper_max is None else koerper_max
     p = os.path.join(os.path.dirname(os.path.abspath(objekt)), "audit", "schleife_korrekturen.json")
     if os.environ.get("RCPARK_MESSFLAECHE_ANZUG", "an") == "aus": return None, "aus (RCPARK_MESSFLAECHE_ANZUG=aus)"
     if not os.path.exists(p): return None, "kein Anzug (keine schleife_korrekturen.json)"
@@ -100,6 +110,12 @@ def messflaeche_anzug(objekt, F, versatz, winkel=5.0, abstand=0.3, tol=0.15):
         if nk @ n > math.cos(math.radians(winkel)) and abs((ok_ - o) @ n) < abstand:
             a_ = float(K["w_a"]) + float((ok_ - o) @ n)
             if abs(a_ - versatz) > tol: return None, f"Anzug {K.get('id')} verworfen: Gerade bei z_ref {a_:+.3f} liegt {abs(a_ - versatz):.3f} m neben dem Wandversatz {versatz:+.3f} (> {tol})"
+            zz = [float(x) for x in (F.get("z") or [])] or [float(q[1]) for P in (F.get("polys_uz") or []) for q in P]
+            if zz:
+                dev = max(abs(a_ + float(K["c_z"]) * (z_ - float(K["z_ref"])) - versatz) for z_ in (min(zz), max(zz)))
+                if dev > koerper_max:
+                    return None, (f"Anzug {K.get('id')} verworfen: Messflaeche laege bis {dev:.3f} m neben der lotrechten Koerperwand (Wandversatz {versatz:+.3f}, z "
+                                  f"{min(zz):.1f}-{max(zz):.1f}; > {koerper_max}) - Wandbild-Hoehen waeren um dw x tan(Blick) versetzt (TOR123)")
             return dict(a=round(a_, 3), c_z=float(K["c_z"]), z_ref=float(K["z_ref"]), quelle=f"Anzug aus Fotokanten-Hoehenbaendern ({K.get('id')})"), ""
     return None, "kein Anzug fuer diese Fassade (lotrecht)"
 
@@ -351,7 +367,7 @@ def main(argv=None):
             w_, q_ = wandversatz(a.objekt, F_); F_["messflaeche"] = dict(art="eben", versatz=w_, quelle=q_)
             az_, azh_ = messflaeche_anzug(a.objekt, F_, w_)
             if az_: F_["messflaeche"]["anzug"] = az_
-            elif azh_.startswith("Anzug"): print(f"  {F_['_id']}: {azh_}", flush=True)
+            elif azh_.startswith("Anzug"): print(f"  {F_['_id']}: {azh_}", flush=True); F_["messflaeche"]["anzug_verworfen"] = azh_   # 08.12. TOR123: Grund in fassaden.json
         MK = messkoerper(lod2_eigen(obj), fas)
         print("Messflaeche eben (modellfrei): " + ", ".join(f"{F_['_id']} {F_['messflaeche']['versatz']:+.2f} m" + (f" (Anzug {F_['messflaeche']['anzug']['c_z'] * 1000:+.1f} mm/m)" if F_["messflaeche"].get("anzug") else "") for F_ in fas) + f"; Messkoerper {len(MK.faces) if MK is not None else 0} Dreiecke", flush=True)
         if a.nur_messkoerper:
