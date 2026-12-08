@@ -500,19 +500,22 @@ def kontur_fehler(kams_kont, ringe_, z_unter):
 # ---------------------------------------------------------------- Kameras
 def kameras_laden(od, cache, log=print):
     import kamera_plausibel as KP
-    aus = []
+    aus = []; soll = []                                                  # 08.12.2026: soll = Kameras, die nur an der fehlenden Himmelsmaske scheitern (eingabe_zaehlung)
     for kp in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
         try: k = json.load(open(kp)).get("kamera")
         except Exception: continue
         if not isinstance(k, dict) or "rvec" not in k: continue
         if (k.get("sfm_guete") or {}).get("klasse") == "schlecht" or k.get("tiefe_unsicher"): continue
         if not KP.datei_pruefen(kp)[0]: continue
-        nm = os.path.basename(kp)[2:-5]; pc = os.path.join(cache, f"umriss_{nm}.png")
+        nm = os.path.basename(kp)[2:-5]; pc = os.path.join(cache, f"umriss_{nm}.png"); soll.append(nm)
         if not os.path.exists(pc): continue
         R = cv2.Rodrigues(np.array(k["rvec"], float))[0]; t = np.array(k["t"], float); wh = k.get("bild") or [2 * k["cx"], 2 * k["cy"]]
         aus.append(dict(name=nm, R=R, t=t, f=float(k["f_px"]), cx=float(k["cx"]), cy=float(k["cy"]), k1=float(k.get("k1") or 0.0), W0=int(wh[0]), H0=int(wh[1]),
                         C=-R.T @ t, maske=pc, bild=k.get("bild_datei")))
-    log(f"Kameras mit Himmelsmaske im Cache: {len(aus)}"); return aus
+    log(f"Kameras mit Himmelsmaske im Cache: {len(aus)}")
+    import eingabe_zaehlung as EZ
+    EZ.lade(soll, [k["name"] for k in aus], "dach_punkte.kameras_laden", audit=os.path.join(od, "audit"), was="Kameras", grund=f"ohne Himmelsmaske umriss_<foto>.png in {cache}")
+    return aus
 
 
 def messen(kams, V, D=None, log=print):

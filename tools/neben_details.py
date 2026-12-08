@@ -69,7 +69,7 @@ def bildgroesse(K):
 
 def kameras_laden(od, fotos_dir):
     """Messkameras K-*.json wie neben_fotos_waehlen.py: rvec da, nicht tiefe_unsicher, Buendel-Tor nicht rot, Foto im fotos_dir."""
-    out = {}
+    out = {}; soll = []
     for kf in sorted(glob.glob(os.path.join(od, "messprotokoll", "K-*.json"))):
         nm = os.path.basename(kf)[2:-5]
         try: k = json.load(open(kf)).get("kamera")
@@ -78,8 +78,10 @@ def kameras_laden(od, fotos_dir):
         if not __import__("kamera_rahmen").kamera_ok(kf, k, os.path.dirname(kf)): continue      # 23.11.2026: Kamera eines frueheren Rahmens (kamera_rahmen.py)
         if "buendel_tor" in k and not (k["buendel_tor"] or {}).get("ok", True): continue
         pf = glob.glob(os.path.join(fotos_dir, glob.escape(nm) + ".*")) or glob.glob(os.path.join(fotos_dir, glob.escape(nm) + "_*"))
-        pf = [p for p in pf if p.lower().endswith((".jpg", ".jpeg", ".png"))]
+        pf = [p for p in pf if p.lower().endswith((".jpg", ".jpeg", ".png"))]; soll.append(nm)
         if pf: out[nm] = (k, pf[0])
+    import eingabe_zaehlung as EZ                                        # 08.12.2026: Zusatzfotos (bild_datei) und ausgelagerte Fotos fehlen hier - laut zaehlen
+    EZ.lade(soll, list(out), "neben_details.kameras_laden", audit=os.path.join(od, "audit"), was="Kameras", grund=f"ohne Bild in {fotos_dir} (bild_datei nicht gelesen)")
     return out
 
 

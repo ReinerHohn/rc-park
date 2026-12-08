@@ -1252,7 +1252,10 @@ def main(argv=None):
             if not ((z > 1).all() and (px[:, 0] > 0).all() and (px[:, 0] < W).all() and (px[:, 1] > -0.2 * Hh).all() and (px[:, 1] < 1.2 * Hh).all()): continue
             d = float(np.linalg.norm(C[:2] - Xa[0, :2])); rpx = r0 * c["f_px"] / max(d, 1e-6)
             if rpx >= MIN_R_PX: wahl.append((rpx, nr, c, pf, C))
-        wahl.sort(key=lambda w: -w[0]); wahl = wahl[:a.max_fotos]
+        wahl.sort(key=lambda w: -w[0]); _vor = [w[1] for w in wahl]; wahl = wahl[:a.max_fotos]
+        import eingabe_zaehlung as EZ                                    # 08.12.2026 TOR78 Kranz: top-N nach Pixelradius nahm nur steile Nahblicke (506 von 626 weg) - laut zaehlen
+        EZ.lade(_vor, [w[1] for w in wahl], f"rund_aus_umriss.max_fotos.{H.get('id')}", schwelle=0.5, audit=os.path.join(od, "audit"), was="Fotos", art="vorfilter",
+                grund=f"--max-fotos {a.max_fotos} nach Pixelradius (Hoehenwinkel-Verteilung kippt zu steilen Nahblicken)")
         print(f"{H.get('id')}: Start (Wolke) x {x0:.2f} y {y0:.2f} r {r0:.2f}, z {za:.1f}..{zb:.1f} (+{a.ueber} m darueber); {len(wahl)} Fotos mit r >= {MIN_R_PX} px")
         bilder = []; stufe = ([], [], []); kal = []; eigen_v = eigenkoerper(H)
         z_box = zs[-1] + KEGEL_H[1] * KEGEL_R[1] * r0 * 0.75                          # 23.11.2026: Ausschnitt bis ueber die hoechste gesuchte Kegelspitze (kegeldach)

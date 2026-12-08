@@ -321,3 +321,5 @@ modelle/stl/schwab_v3_1-87.stl
 # Zugangsdaten nie einchecken (Runpod S3-Schluessel liegt lokal im Repo-Ordner, 27.11.)
 .runpod_s3_api_key
 .runpod*
+/modelle/*/audit/eingabe_zaehlung.json
+/modelle/*/audit/eingabe_zaehlung.json.sperre
