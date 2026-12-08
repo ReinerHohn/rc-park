@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""haenger_waechter.py - HAENGER-WAECHTER fuer alle Warter im Betrieb (07.12.2026, Nutzer "nie wieder haengen": Kurzkette kurz-vz1 wartete 1 h in
+"""Verwandt: tools/vorab_tor.py, tools/warteschlange.py, tools/jobplan.py
+haenger_waechter.py - HAENGER-WAECHTER fuer alle Warter im Betrieb (07.12.2026, Nutzer "nie wieder haengen": Kurzkette kurz-vz1 wartete 1 h in
 job_start.sh ram_buchen, sichtbar nur als Logzeile alle 600 s; vorher job_start-Haenger bei JOB_RAM_MB=8000 und eine von Hand geloeschte GPU-Buchung).
 Jeder Warter (tools/job_start.sh Warteschlange/GPU/RAM, tools/gpu_buchung.py belegen, tools/gpu_slot.py) traegt sich in ein Warte-Register ein
 (<DATEN>/.job_warten/<name>.<art>.json: pid, seit, grund, Bedarf RAM/GPU, Eltern-Job RCPARK_JOB) und loescht sich beim Weiterlaufen.
