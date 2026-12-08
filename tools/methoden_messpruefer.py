@@ -432,7 +432,7 @@ GPU_WARN_RE = re.compile(r"^(\S+) WARNUNG GPU-WACHE: \S+ stufe=\S+ werkzeug=(\S+
 GPU_WARN_ORCHESTER = ("kurzkette.py", "gesamtkette.py", "schnelltest.sh", "probe2.sh")      # Huelle, nicht das rechnende Werkzeug
 
 
-def d_gpu_warnung_ohne_folge(log=None, befunde_datei=None, tage=5, min_warn=3, min_kerne=4, frist_h=24):
+def d_gpu_warnung_ohne_folge(log=None, befunde_datei=None, tage=5, min_warn=3, min_kerne=4, frist_h=24, in_arbeit_ok=False):
     """09.12.2026 (Nutzer: 'CPU Vollgas, GPU macht nichts'): die GPU-Wache schrieb 350 Warnungen (172x 'rechnet auf CPU-Kernen ohne GPU'), nie wurde daraus ein
     Befund/Agent -> Werkzeug traufe_aus_fotos.py lief in jeder Kurzkette auf 21 Kernen. MANGEL: ein rechnendes Werkzeug mit >= min_warn Warnungen in den letzten
     `tage` Tagen (>= min_kerne Kerne), das in KEINEM Befund vorkommt (Warnung ohne Folge) ODER dessen Befund > frist_h offen/in_arbeit steht (Befund ohne Abarbeitung; 05.12. angelegt, 4 Tage liegen geblieben)."""
@@ -456,7 +456,7 @@ def d_gpu_warnung_ohne_folge(log=None, befunde_datei=None, tage=5, min_warn=3, m
                          f"Nutzerregel 'alles auf die GPU' verletzt", log)); continue
         alt = []
         for x in mit:
-            if x.get("status") not in ("offen", "in_arbeit"): continue
+            if x.get("status") not in (("offen",) if in_arbeit_ok else ("offen", "in_arbeit")): continue      # Hook: in_arbeit (mit Zweig/Agent) gilt als angenommen
             try: t0 = time.mktime(time.strptime(str(x.get("erstellt"))[:16], "%Y-%m-%dT%H:%M"))      # Befund-Zeit ohne Sekunden (...T06:57+01:00)
             except ValueError: continue
             if time.time() - t0 > frist_h * 3600: alt.append((x.get("id"), (time.time() - t0) / 86400))

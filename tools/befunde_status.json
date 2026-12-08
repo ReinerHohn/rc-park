@@ -987,9 +987,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'konvergenz' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-04T16:29:08 WARNUNG GPU-WACHE: rcpark-kette-schwabentor-1204b2 stufe=konvergenz werkzeug=konvergenz.py rechnet auf 13 CPU-Kernen ohne GPU - Werkzeug auf) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-04T16:29+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit",
+   "verlauf": [
+    "2026-12-09T00:22+01:00 offen->in_arbeit GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit"
+   ]
   },
   {
    "id": "TOR75",
@@ -1143,9 +1145,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'bauplan_traufe_foto' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-05T06:57:29 WARNUNG GPU-WACHE: rcpark-kette-schwabentor-auto12050603 stufe=bauplan_traufe_foto werkzeug=traufe_aus_fotos.py rechnet auf 21 CPU-Kernen oh) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-05T06:57+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit",
+   "verlauf": [
+    "2026-12-09T00:22+01:00 offen->in_arbeit GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit"
+   ]
   },
   {
    "id": "TOR88",
@@ -1203,9 +1207,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'neben_details' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-05T17:53:03 WARNUNG GPU-WACHE: rcpark-kette-schwabentor-auto12051636 stufe=neben_details werkzeug=neben_details.py rechnet auf 12 CPU-Kernen ohne GPU - ) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-05T17:53+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit",
+   "verlauf": [
+    "2026-12-09T00:22+01:00 offen->in_arbeit GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit"
+   ]
   },
   {
    "id": "KET93",
@@ -1512,9 +1518,11 @@
    "objekt": "",
    "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'dach_veto_fototor.py' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-07T04:30:41 WARNUNG GPU-WACHE: rcpark-abw108-kurz1 stufe=- werkzeug=dach_veto_fototor.py rechnet auf 20 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
    "erstellt": "2026-12-07T04:30+01:00",
-   "status": "offen",
-   "beleg": "",
-   "verlauf": []
+   "status": "in_arbeit",
+   "beleg": "GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit",
+   "verlauf": [
+    "2026-12-09T00:22+01:00 offen->in_arbeit GPU-Port-Agent a3de65ae (Worktree-Zweig im Bericht), Auftrag 09.12.2026 00:25: traufe_aus_fotos, dach_veto_fototor, neben_details, konvergenz; Messung alt/neu + Gleichheit"
+   ]
   },
   {
    "id": "TOR106",
@@ -1796,6 +1804,48 @@
    "objekt": "schwabentor-1122",
    "text": "BESTENLISTE Rest von TOR131: Sued Laufgang z 36.3 (x -7.7 y 15.8) 109.5 m schlechter als main1206d (nicht als Vorlauf): Oeffnungs-Oberkanten/Decke unter Traufe 37.6 statt main1206d 38.0, Ruecksprung -x 0.96 -> 0.66 seit kurz_20261207_181903 (umgang_ruecksprung_aus_kanten waehlt Rueckwandkante nach n_kam 34 vs 28, Kante z37.40 w-0.66 nicht mehr tiefe_mehrdeutig). Beleg-Bild /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261207_224528/tor131_beleg/bl_224528/bilder/b04.jpg",
    "erstellt": "2026-12-07T23:27+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "WER136",
+   "quelle": "werkzeug",
+   "objekt": "",
+   "text": "Sued-Fenster f01 Gewaende-Polygon unregelmaessig (blauer Fleck in neben_detail_fenster_f01.jpg, md5 gleich in kurz_162909 und 002049 = Alt-Mangel, nicht TOR130); Ursache im Generator-Gewaende/Natursteinrahmen suchen (Bauteilname des Meshes fehlt)",
+   "erstellt": "2026-12-08T02:00+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET137",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT bestenliste@x-7.6y9.6z31.3: SCHLECHTER als Bester (129 m, 13/8 Fotos, Ref main1206d), Sammel-Kurzkette kurz_20261208_014522, Bild bestenliste/bilder/b01.jpg",
+   "erstellt": "2026-12-08T03:12+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET138",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT bestenliste@x-7.7y15.8z36.3 + x2.2y10.8z37.1 (Traufe Sued, 110 m + 101 m, Ref main1206d), kurz_20261208_014522 b03/b04",
+   "erstellt": "2026-12-08T03:12+01:00",
+   "status": "in_arbeit",
+   "beleg": "08.12. Messung: Hoehenversatz Bestand vs Sammel-Stand < 0,05 m (unter Streuung); beide 0,2-0,4 m ueber Fotokante; Bestenlisten-Rueckschritt Traufe kommt nicht aus Hoehendifferenz, Form/Bandkanten pruefen (/media/oem/rcdaten/tmp/ket138_beleg/messung/)",
+   "verlauf": [
+    "2026-12-08T09:33+01:00 offen->in_arbeit 08.12. Messung: Hoehenversatz Bestand vs Sammel-Stand < 0,05 m (unter Streuung); beide 0,2-0,4 m ueber Fotokante; Bestenlisten-Rueckschritt Traufe kommt nicht aus Hoehendifferenz, Form/Bandkanten pruefen (/media/oem/rcdaten/tmp/ket138_beleg/messung/)"
+   ]
+  },
+  {
+   "id": "GPU-lauf.sh",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'lauf.sh' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-08T16:29:32 WARNUNG GPU-WACHE: rcpark-rcpark-kranz-gruppenschnitt-1208 stufe=- werkzeug=lauf.sh rechnet auf 6 CPU-Kernen ohne GPU - Werkzeug auf GPU ums) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-08T16:40+01:00",
    "status": "offen",
    "beleg": "",
    "verlauf": []

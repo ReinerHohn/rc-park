@@ -94,6 +94,11 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/leerlauf_waechter.py\"",
             "timeout": 40
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/warnung_waechter.py\"",
+            "timeout": 20
           }
         ]
       }
