@@ -163,6 +163,27 @@ def bauen(stand, repo, stufen_log=None, venvs=None, sys_dirs=SYS_ERSETZEN):
     return L, dict(stufen=sorted(x for x in stufen if x), n_bedarf=len(B), spur=spur, haupt=haupt, sys_ersetzen=list(sys_dirs))
 
 
+def apt_pakete(ordner):
+    """Systembibliotheken, die die .so-Dateien der ersetzten System-Python-Ordner brauchen -> Debian-Pakete (lokal per dpkg -S).
+    08.12. Pod-Lauf 9: PIL aus /usr/lib/python3/dist-packages -> 'libimagequant.so.0: cannot open shared object file' (Generator lief nicht)."""
+    import subprocess
+    so = [os.path.join(w, x) for d in ordner if os.path.isdir(d) for w, _, fn in os.walk(d) for x in fn if ".so" in x]
+    libs = set()
+    for i in range(0, len(so), 200):
+        r = subprocess.run(["ldd"] + so[i:i + 200], capture_output=True, text=True)
+        for z in r.stdout.splitlines():
+            if "=> /" in z:
+                q = z.split("=> ", 1)[1].split(" (", 1)[0].strip()
+                if not any(q.startswith(d) for d in ordner): libs.add(os.path.realpath(q))
+    P = set()
+    L = sorted(libs)
+    for i in range(0, len(L), 200):
+        r = subprocess.run(["dpkg", "-S"] + L[i:i + 200], capture_output=True, text=True)
+        for z in r.stdout.splitlines():
+            if ": " in z: P.update(x.strip().split(":")[0] for x in z.split(": ", 1)[0].split(","))
+    return sorted(P)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--stand", required=True); ap.add_argument("--repo", required=True)
     ap.add_argument("--stufen_log"); ap.add_argument("--aus", required=True)
@@ -175,6 +196,11 @@ def main(argv=None):
             if any(g in p for g in GEHEIM): continue
             L.kette(p); L.pfad(p, True)
         K["zusatz"] = len(Z)
+    # 08.12. Lauf 9: Zusatz-Datei war ECHT unter rcdaten/..., dieselbe Datei aber als ATTRAPPE unter scan/... (Pfad ueber Verzeichnis-Link)
+    # -> herrichten schrieb die Attrappe durch den Link ueber die echte Datei. Gleiches Ziel = echt.
+    R = {os.path.realpath(p) for p, e in L.E.items() if e["t"] == "f"}
+    for p in [p for p, e in L.E.items() if e["t"] == "a" and os.path.realpath(p) in R]:
+        del L.E[p]; L.pfad(p, True)
     if L.geheim:
         print(f"FEHLER: {len(L.geheim)} Pfade mit Geheimnissen in der Liste (z. B. {L.geheim[0]}) - nie hochladen"); return 3
     os.makedirs(a.aus, exist_ok=True)
@@ -184,6 +210,7 @@ def main(argv=None):
     n = {t: sum(1 for e in L.E.values() if e["t"] == t) for t in "fla"}
     gb = {t: round(sum(e["s"] for e in L.E.values() if e["t"] == t) / 1e9, 3) for t in "fa"}
     K.update(eintraege=len(L.E), anzahl=n, gb=gb, stand=os.path.abspath(a.stand), repo=os.path.abspath(a.repo))
+    K["apt"] = apt_pakete(K.get("sys_ersetzen") or [])
     json.dump(K, open(os.path.join(a.aus, "manifest_kopf.json"), "w"), indent=1, ensure_ascii=False)
     print(f"MANIFEST: {len(L.E)} Eintraege (echt {n['f']} = {gb['f']} GB, Verknuepfungen {n['l']}, Attrappen {n['a']} = {gb['a']} GB duenn), "
           f"Bedarf {K['n_bedarf']} Pfade aus {len(K['stufen'])} Stufen ({K['spur']})")

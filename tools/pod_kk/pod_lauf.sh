@@ -15,8 +15,15 @@ echo "$(date '+%F %T') POD_LAUF START stand=$STAND repo=$REPO"; nproc; free -g |
 t=$(date +%s)
 NOETIG=""; for b in strace rsync git pgrep tar; do command -v $b > /dev/null || NOETIG="$NOETIG $b"; done
 [ -f /usr/lib/x86_64-linux-gnu/libGL.so.1 ] || NOETIG="$NOETIG libgl1"; [ -f /usr/lib/x86_64-linux-gnu/libglib-2.0.so.0 ] || NOETIG="$NOETIG libglib2.0-0"
+# Systembibliotheken der ersetzten dist-packages (manifest_kopf 'apt', lokal per ldd + dpkg -S; 08.12.: PIL ohne libimagequant)
+for p in $(python3 -I -c "import json; print(' '.join(json.load(open('$K/manifest_kopf.json')).get('apt') or []))"); do
+  dpkg -s "$p" > /dev/null 2>&1 || SYSLIB="${SYSLIB:-} $p"; done
 if [ -n "$NOETIG" ]; then P=$(echo "$NOETIG" | sed 's/pgrep/procps/'); echo "apt:$P"
   { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $P; } > $K/apt.log 2>&1 || { tail -5 $K/apt.log; echo "FEHLER: apt$P"; ende 41; }; fi
+if [ -n "${SYSLIB:-}" ]; then n=$(echo $SYSLIB | wc -w); echo "apt Systembibliotheken: $n"   # weich: Mint-eigene Namen fehlen in Ubuntu -> einzeln, laut
+  { [ -n "$NOETIG" ] || apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $SYSLIB; } >> $K/apt.log 2>&1 || {
+    f=0; for p in $SYSLIB; do DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$p" >> $K/apt.log 2>&1 || { f=$((f+1)); echo "WARNUNG apt: $p nicht installierbar"; }; done
+    echo "WARNUNG: $f von $n Systembibliotheks-Paketen fehlen"; }; fi
 z apt $t; t=$(date +%s)
 # Volume unter /vol, /media/oem LOKAL (Kopien, mtime ns exakt): MooseFS speichert mtime nur in ganzen Sekunden -> Fingerabdruecke der Stand-Huelle
 # passten nicht (08.12. CPU-Probe: HUELLE OFFEN, 4309 Verweise). POD_VOLM=/media/oem = alter Weg (Volume direkt).

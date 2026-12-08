@@ -85,6 +85,16 @@ echo 6 > "$D/bin/pod_rc"; rc=$(lauf --gpu "Karte=0.5"); rm -f "$D/bin/pod_rc" "$
 python3 -I "$HIER/pod_kk/manifest.py" --stand "$D/stand" --repo "$D/repo" --zusatz "$D/w/_pod/zusatz_bedarf.txt" --aus "$D/mz" > /dev/null 2>&1
 grep -q 'ZUSATZ-BEDARF: 1' "$D/out.txt" && grep -q "\"p\": \"$D/fest/ordner/gross.bin\", \"t\": \"f\"" "$D/mz/manifest.jsonl" \
   && ok "gelesene Attrappe gemerkt -> naechstes Manifest laedt sie echt (selbstheilend, 08.12. Lauf 7)" || fehl "Zusatz-Bedarf: $(grep -h ZUSATZ "$D/out.txt")"
+ln -s "$D/fest/ordner" "$D/ordner_link"; echo "$D/ordner_link/gross.bin" > "$D/zz.txt"   # Attrappe unter anderem Pfad (Link) als dasselbe Ziel
+python3 -I - "$HIER/pod_kk" "$D" <<'EOF' && ok "Attrappe und Zusatz ueber Verzeichnis-Link = dieselbe Datei -> beide echt (08.12. Lauf 9)" || fehl "Attrappe ueber Link bleibt"
+import sys, os, json, subprocess
+H, D = sys.argv[1:3]
+subprocess.run([sys.executable, "-I", H + "/manifest.py", "--stand", D + "/stand", "--repo", D + "/repo", "--zusatz", D + "/zz.txt", "--aus", D + "/mz2"], capture_output=True)
+E = {e["p"]: e for e in map(json.loads, open(D + "/mz2/manifest.jsonl"))}
+sys.exit(0 if E[D + "/fest/ordner/gross.bin"]["t"] == "f" and E[D + "/ordner_link/gross.bin"]["t"] == "f" else 1)
+EOF
+[ ! -d /usr/lib/python3/dist-packages/PIL ] || python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import manifest as M; sys.exit(0 if 'libimagequant0' in M.apt_pakete(['/usr/lib/python3/dist-packages']) else 1)" "$HIER/pod_kk" \
+  && ok "apt-Liste der System-dist-packages (PIL -> libimagequant0, 08.12. Lauf 9)" || fehl "apt_pakete ohne libimagequant0"
 rm -f "$D/w/_pod/zusatz_bedarf.txt"
 echo "E Loeschen klebt"
 touch "$D/bin/klebt"; rc=$(lauf --gpu "Karte=0.5"); rm -f "$D/bin/klebt" "$D/bin/lebt"
