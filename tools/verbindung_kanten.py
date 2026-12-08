@@ -33,7 +33,11 @@ L_MIN = 0.4           # kuerzeste Strecke (kuerzer = Kantenrauschen/Fuge)
 N_PROBE = 16          # Proben je Strecke
 TOL_PX = 2.0          # Fotokante richtungstreu naeher als so viele Pixel
 VERSATZ_PX = 6.0      # Textur-Gegenprobe: Stuetzung parallel so weit daneben wird abgezogen (Kante = Linie, Textur = Flaeche)
-MODELL_PX = 3.0       # ... und keine Modellkante naeher als so viele Pixel (sonst schon erklaert)
+MODELL_PX = 3.0       # ... und keine Modellkante naeher als so viele Pixel (sonst schon erklaert) - Modus "pauschal"
+MODELL_MODUS = "pauschal"   # Streichung erklaerter Fotokanten: "pauschal" (Modellkante gleicher Richtungsklasse <= MODELL_PX an der Probe), "fein" (nur
+                            # Fotokantenpixel, an denen eine Modellkante in Lage <= FEIN_PX UND Richtung <= FEIN_GRAD liegt), "aus" (keine Streichung)
+FEIN_PX = 1.0         # Modus fein: Fotokantenpixel und naechster Modellkantenpixel so nah ...
+FEIN_GRAD = 5.0       # ... und Richtung (Strukturtensor) so gleich = von der Modellkante erklaert
 SICHT_ANTEIL = 0.7    # Foto zaehlt nur, wenn so viel der Strecke frei sichtbar ist (Verdecker = Modell)
 L2D_MIN = 20.0        # Projektion kuerzer = Blick laengs der Kante, misst nichts
 STUETZ_MIN = 0.6      # Foto stuetzt, wenn so viel der sichtbaren Proben eine unerklaerte Fotokante tragen
@@ -191,6 +195,17 @@ def _projiz(R, t, rv, f, cx, cy, X):
     return u, v, z
 
 
+def erklaerte_fotokanten(Ef, wF, Em):
+    """Modus fein: Fotokantenpixel, die eine Modellkante ERKLAERT = naechster Modellkantenpixel <= FEIN_PX entfernt UND Kantenrichtung (Strukturtensor,
+    mod 180) <= FEIN_GRAD gleich. Eine Modellkante, die die Fotokante nur kreuzt oder 2-3 px daneben parallel laeuft, erklaert nichts."""
+    import abweichungsfinder as AF
+    if not Em.any() or not Ef.any(): return np.zeros_like(Ef, bool)
+    d, lab = cv2.distanceTransformWithLabels((~Em).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(Em); wM = AF.richtung(Em); wn = wM[ys[np.clip(lab - 1, 0, len(ys) - 1)], xs[np.clip(lab - 1, 0, len(xs) - 1)]]
+    dw = np.abs(wF - wn); dw = np.minimum(dw, 180.0 - dw)
+    return Ef & (d <= FEIN_PX) & (dw <= FEIN_GRAD)
+
+
 def ansicht(nr, k, bild, ray, mesh_rv, kasten, quelle=""):
     """Eine Kamera fuer die Kiste vorbereiten. k = Kamera wie K-*.json['kamera'], bild = BGR in Originalgroesse (oder Pfad), ray/mesh_rv = Intersector
     und Netz im Kamerarahmen (Modell + rahmen_verschiebung). -> dict oder (None, grund)."""
@@ -223,10 +238,11 @@ def ansicht(nr, k, bild, ray, mesh_rv, kasten, quelle=""):
     dcz = dc.reshape(h, w, 3)[hit]; depth = np.full((h, w), np.nan, np.float32); depth[hit] = tw * dcz[:, 2] / np.linalg.norm(dcz, axis=1)
     nrm = np.zeros((h, w, 3), np.float32); nrm[hit] = nn * -np.sign(den)[:, None]
     ms, mi, mw = AF.modellkanten(hit, depth, nrm); Em = ms | mi | mw
-    dF, _ = AF.richtungs_dt(Ef, AF.richtung(Ef), NB); dM, _ = AF.richtungs_dt(Em, AF.richtung(Em), NB) if Em.any() else ([np.full((h, w), 255, np.float32)] * NB, None)
+    wF = AF.richtung(Ef); dF, _ = AF.richtungs_dt(Ef, wF, NB); dM, _ = AF.richtungs_dt(Em, AF.richtung(Em), NB) if Em.any() else ([np.full((h, w), 255, np.float32)] * NB, None)
+    erkl = erklaerte_fotokanten(Ef, wF, Em); dFu, _ = AF.richtungs_dt(Ef & ~erkl, wF, NB)
     q = lambda L: np.stack([np.clip(np.asarray(d), 0, 255).astype(np.uint8) for d in L])
     Cm = C - rv; mitte = kasten.mean(0); rd = Cm - mitte; rd /= np.linalg.norm(rd)
-    return dict(nr=nr, R=R, t=t, rv=rv, f=f, cx=cx, cy=cy, w=w, h=h, ox=x0, oy=y0, s=s, depth=depth, dF=q(dF), dM=q(dM), Ef=Ef, Em=Em,
+    return dict(nr=nr, R=R, t=t, rv=rv, f=f, cx=cx, cy=cy, w=w, h=h, ox=x0, oy=y0, s=s, depth=depth, dF=q(dF), dM=q(dM), dFu=q(dFu), n_erklaert=int(erkl.sum()), Ef=Ef, Em=Em,
                 C=Cm, blick=rd, az=math.degrees(math.atan2(rd[1], rd[0])) % 360, el=math.degrees(math.asin(np.clip(rd[2], -1, 1))), quelle=quelle), ""
 
 
@@ -247,6 +263,8 @@ def stuetzung(V, A, B, gegen=True):
         bb = np.broadcast_to(b[:, None], pu.shape)
         def treffer(px, py):
             qu = np.clip(np.nan_to_num(px, nan=0).astype(np.int64), 0, a["w"] - 1); qv = np.clip(np.nan_to_num(py, nan=0).astype(np.int64), 0, a["h"] - 1)
+            if MODELL_MODUS == "fein": return frei & (a["dFu"][bb, qv, qu] <= TOL_PX)
+            if MODELL_MODUS == "aus": return frei & (a["dF"][bb, qv, qu] <= TOL_PX)
             return frei & (a["dF"][bb, qv, qu] <= TOL_PX) & (a["dM"][bb, qv, qu] > MODELL_PX)
         tr = treffer(u, v); nf = np.maximum(frei.sum(1), 1)
         # KANTE STATT TEXTUR: dieselbe Probe parallel um +-VERSATZ_PX versetzt. Eine echte Kante traegt nur auf der Linie, Mauerwerk/Laub ueberall
@@ -517,6 +535,68 @@ def ueberlagerung(k, bild, mesh, kasten, segmente, pfad, titel=""):
     cv2.imwrite(pfad, im); return pfad
 
 
+def kameras_laden(objp, obj, root, alle):
+    """Kameras fuer den Echtlauf: alle registrierten (flaeche_ortho.kameras_laden) oder Finder-Klasse 'gut' (fotokanten_tor.kameras_waehlen)."""
+    import fotokanten_tor as FK
+    if alle:
+        import flaeche_ortho as FO
+        _, KL = FO.kameras_laden(objp); kams = []
+        for nr, (c, pf) in KL.items():
+            c = dict(c); c.setdefault("bild", [2 * float(c["cx"]), 2 * float(c["cy"])])
+            R, _ = cv2.Rodrigues(np.array(c["rvec"], float)); C = -R.T @ np.array(c["t"], float)
+            kams.append(dict(nr=nr, k=c, foto=pf, R=R, C=C, az=math.degrees(math.atan2(C[1], C[0])) % 360))
+        return kams, len(kams)
+    return FK.kameras_waehlen(objp, obj, root, 100000)
+
+
+def ray_cache(mesh):
+    from trimesh.ray.ray_pyembree import RayMeshIntersector
+    rays = {}
+    def ray_fuer(rv, m=mesh, cache=rays):
+        key = tuple(np.round(np.asarray(rv, float), 6))
+        if key not in cache:
+            m_ = m.copy(); m_.apply_translation(np.asarray(key)); cache[key] = (RayMeshIntersector(m_), m_)
+        return cache[key]
+    return rays, ray_fuer
+
+
+def ansichten_fuer(mesh, kams, kasten, ray_fuer, quelle_max=QUELLE_MAX, max_ansichten=MAX_ANSICHTEN, log=print):
+    """Ansichten einer Kiste: Kiste gross genug im Bild, freie Sicht auf die Kistenmitte, je Quelle <= quelle_max, ueber den Azimut verteilt.
+    -> (V, statistik, vor, frei, abgelehnt)."""
+    # Vorauswahl ohne Bild: Kiste gross genug + vorne; dann ueber den Blickwinkel verteilt bis max_ansichten
+    vor = []
+    for c in kams:
+        k = c["k"]; R = c["R"]; rv = np.asarray(k.get("rahmen_verschiebung") or [0, 0, 0], float)
+        E = np.array([[x, y, z] for x in kasten[:, 0] for y in kasten[:, 1] for z in kasten[:, 2]]); u, v, z = _projiz(R, np.array(k["t"], float), rv, float(k["f_px"]), float(k.get("cx", k["bild"][0] / 2)), float(k.get("cy", k["bild"][1] / 2)), E)
+        if (z <= 0.5).any(): continue
+        gr = max(u.max() - u.min(), v.max() - v.min())
+        if gr >= MIN_BOX_PX and u.min() > -0.2 * gr and v.min() > -0.2 * gr and u.max() < k["bild"][0] + 0.2 * gr and v.max() < k["bild"][1] + 0.2 * gr: vor.append((c, gr))
+    log(f"Kameras: {len(kams)} gut, {len(vor)} sehen die Kiste gross genug")
+    # freie Sicht: Strahl Kamera -> Kistenmitte trifft das Modell nicht weit vor der Kiste
+    frei = []
+    for c, gr in vor:
+        ray_, _ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0]); rv = np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float)
+        Cc = -c["R"].T @ np.array(c["k"]["t"], float); M_ = kasten.mean(0) + rv; d = M_ - Cc; L = np.linalg.norm(d)
+        loc, _, _ = ray_.intersects_location([Cc], [d / L], multiple_hits=False)
+        if len(loc) and np.linalg.norm(loc[0] - Cc) < L - 0.6 * float(np.linalg.norm(kasten[1] - kasten[0])): continue
+        frei.append((c, gr))
+    log(f"  davon freie Sicht auf die Kistenmitte: {len(frei)}")
+    stat = kamera_statistik(kams, vor, frei, kasten); log("KAMERAS " + json.dumps(stat, ensure_ascii=False))
+    frei = je_quelle(frei, kasten, quelle_max)
+    frei.sort(key=lambda cg: cg[0]["az"])
+    if len(frei) > max_ansichten:
+        frei = [frei[i] for i in np.linspace(0, len(frei) - 1, max_ansichten).astype(int)]
+    log(f"  nach Quellen-Grenze ({quelle_max} je Quelle): {len(frei)} Ansichten")
+    V, abgelehnt = [], {}
+    for c, gr in frei:
+        ray_, m_ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0])
+        v_, grund = ansicht(c["nr"], c["k"], c["foto"], ray_, m_, kasten, quelle=c["foto"])
+        if v_ is None: abgelehnt[grund] = abgelehnt.get(grund, 0) + 1
+        else: V.append(v_)
+    log(f"  Ansichten vorbereitet: {len(V)} (abgelehnt {abgelehnt})")
+    return V, stat, vor, frei, abgelehnt
+
+
 # ---------------------------------------------------------------- Echtlauf
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -529,8 +609,10 @@ def main(argv=None):
                     "eigen ohne sfm_guete-Klasse) statt nur Finder-Klasse 'gut' (Koordinator 08.12.: 452 statt 1319, Hoehenwinkel fehlten)")
     ap.add_argument("--quelle_max", type=int, default=QUELLE_MAX, help="hoechstens so viele Ansichten je Quelle (Video/Handy-Tag/Serie)")
     ap.add_argument("--bilder_auto", type=int, default=0, help="zusaetzlich so viele Ueberlagerungsbilder aus verschiedenen Quellen, ueber den Hoehenwinkel verteilt")
+    ap.add_argument("--modell_modus", default=None, choices=("pauschal", "fein", "aus"), help="Streichung erklaerter Fotokanten (Standard MODELL_MODUS)")
     ap.add_argument("--pruefen", default="", help="Diagnose statt Suche: Strecken 'x,y,z,x,y,z;...' je Foto mit/ohne Textur-Gegenprobe bewerten")
     a = ap.parse_args(argv)
+    if a.modell_modus: globals()["MODELL_MODUS"] = a.modell_modus
     import trimesh, fotokanten_tor as FK, bauteile as BT
     from trimesh.ray.ray_pyembree import RayMeshIntersector
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
@@ -542,53 +624,9 @@ def main(argv=None):
     B_ = [b for b in B_ if b["art"] in ("fehlt_kante", "versetzt", "fehlt_umriss", "umriss_innen")]
     fl = min(B_, key=lambda b: np.linalg.norm(np.array(b["mitte"]) - ziel)); kasten = kasten_aus_fleck(fl, a.rand)
     print(f"Ausloeser: {fl['art']} {fl['mitte']} S {fl['schwere']} Quote {fl.get('quote')} -> Kiste {kasten.round(2).tolist()}", flush=True)
-    if a.alle_kameras:
-        import flaeche_ortho as FO
-        _, KL = FO.kameras_laden(objp); kams = []
-        for nr, (c, pf) in KL.items():
-            c = dict(c); c.setdefault("bild", [2 * float(c["cx"]), 2 * float(c["cy"])])
-            R, _ = cv2.Rodrigues(np.array(c["rvec"], float)); C = -R.T @ np.array(c["t"], float)
-            kams.append(dict(nr=nr, k=c, foto=pf, R=R, C=C, az=math.degrees(math.atan2(C[1], C[0])) % 360))
-        n = len(kams)
-    else:
-        kams, n = FK.kameras_waehlen(objp, obj, root, 100000)
-    rays = {}
-    def ray_fuer(rv, m=mesh, cache=rays):
-        key = tuple(np.round(np.asarray(rv, float), 6))
-        if key not in cache:
-            m_ = m.copy(); m_.apply_translation(np.asarray(key)); cache[key] = (RayMeshIntersector(m_), m_)
-        return cache[key]
-    # Vorauswahl ohne Bild: Kiste gross genug + vorne; dann ueber den Blickwinkel verteilt bis max_ansichten
-    vor = []
-    for c in kams:
-        k = c["k"]; R = c["R"]; rv = np.asarray(k.get("rahmen_verschiebung") or [0, 0, 0], float)
-        E = np.array([[x, y, z] for x in kasten[:, 0] for y in kasten[:, 1] for z in kasten[:, 2]]); u, v, z = _projiz(R, np.array(k["t"], float), rv, float(k["f_px"]), float(k.get("cx", k["bild"][0] / 2)), float(k.get("cy", k["bild"][1] / 2)), E)
-        if (z <= 0.5).any(): continue
-        gr = max(u.max() - u.min(), v.max() - v.min())
-        if gr >= MIN_BOX_PX and u.min() > -0.2 * gr and v.min() > -0.2 * gr and u.max() < k["bild"][0] + 0.2 * gr and v.max() < k["bild"][1] + 0.2 * gr: vor.append((c, gr))
-    print(f"Kameras: {n} gut, {len(vor)} sehen die Kiste gross genug", flush=True)
-    # freie Sicht: Strahl Kamera -> Kistenmitte trifft das Modell nicht weit vor der Kiste
-    frei = []
-    for c, gr in vor:
-        ray_, _ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0]); rv = np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float)
-        Cc = -c["R"].T @ np.array(c["k"]["t"], float); M_ = kasten.mean(0) + rv; d = M_ - Cc; L = np.linalg.norm(d)
-        loc, _, _ = ray_.intersects_location([Cc], [d / L], multiple_hits=False)
-        if len(loc) and np.linalg.norm(loc[0] - Cc) < L - 0.6 * float(np.linalg.norm(kasten[1] - kasten[0])): continue
-        frei.append((c, gr))
-    print(f"  davon freie Sicht auf die Kistenmitte: {len(frei)}", flush=True)
-    stat = kamera_statistik(kams, vor, frei, kasten); print("KAMERAS " + json.dumps(stat, ensure_ascii=False), flush=True)
-    frei = je_quelle(frei, kasten, a.quelle_max)
-    frei.sort(key=lambda cg: cg[0]["az"])
-    if len(frei) > a.max_ansichten:
-        frei = [frei[i] for i in np.linspace(0, len(frei) - 1, a.max_ansichten).astype(int)]
-    print(f"  nach Quellen-Grenze ({a.quelle_max} je Quelle): {len(frei)} Ansichten", flush=True)
-    V, abgelehnt = [], {}
-    for c, gr in frei:
-        ray_, m_ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0])
-        v_, grund = ansicht(c["nr"], c["k"], c["foto"], ray_, m_, kasten, quelle=c["foto"])
-        if v_ is None: abgelehnt[grund] = abgelehnt.get(grund, 0) + 1
-        else: V.append(v_)
-    print(f"  Ansichten vorbereitet: {len(V)} (abgelehnt {abgelehnt})", flush=True)
+    kams, n = kameras_laden(objp, obj, root, a.alle_kameras)
+    rays, ray_fuer = ray_cache(mesh)
+    V, stat, vor, frei, abgelehnt = ansichten_fuer(mesh, kams, kasten, ray_fuer, a.quelle_max, a.max_ansichten)
     if a.pruefen:
         for t_ in a.pruefen.split(";"):
             q = np.array([float(x) for x in t_.split(",")]); A_, B_ = q[None, :3], q[None, 3:]

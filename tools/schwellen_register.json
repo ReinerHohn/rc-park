@@ -4360,6 +4360,18 @@
    "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: ... und keine Modellkante naeher als so viele Pixel (sonst schon erklaert)",
    "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
   },
+  "tools/verbindung_kanten.py:FEIN_PX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026): Versuchsmodus MODELL_MODUS='fein' (Standard bleibt 'pauschal'); Messung tools/versuche/verbindung_modellpx_1208.py, Ergebnis Doku/projekt/kanten-messen/verbindung.md",
+   "wirkung": "nur im Modus fein: Fotokantenpixel gilt als von der Modellkante erklaert, wenn der naechste Modellkantenpixel so nah ist (UND Richtung FEIN_GRAD)"
+  },
+  "tools/verbindung_kanten.py:FEIN_GRAD": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026): Versuchsmodus MODELL_MODUS='fein' (Standard bleibt 'pauschal'); Messung tools/versuche/verbindung_modellpx_1208.py, Ergebnis Doku/projekt/kanten-messen/verbindung.md",
+   "wirkung": "nur im Modus fein: Richtungsgleichheit Fotokante/Modellkante (Strukturtensor, mod 180) fuer 'erklaert'"
+  },
   "tools/verbindung_kanten.py:SICHT_ANTEIL": {
    "klasse": "B",
    "wert": 0.7,

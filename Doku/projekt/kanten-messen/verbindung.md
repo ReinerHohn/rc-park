@@ -31,9 +31,20 @@
   Firsthoehe je Sehgruppe (az 353/129/158/178) 14,11-14,14 = Spannweite 0,025 m, aber Stuetzung 28/57 (Quote 0,49 < 0,5), nur 2 von 4 Gruppen mit
   Mehrheit -> verworfen, nichts gebaut. Die 33/55 des Piloten trugen 28 Videobilder; mit Quellen-Grenze kippt die Mehrheit. Lehre: Hoehe konsistent,
   Existenz nicht belegt; von unten liegt die Linie im Bild auf Kegelsilhouette/Wand (Modellkante erklaert sie). Ablehnungsgrund jetzt in info.verworfen.
+- 08.12. · MODELL_PX-Streichung pauschal (3 px) gegen fein (Lage <= 1 px UND Richtung <= 5 Grad) gegen aus (`MODELL_MODUS`, Versuch
+  `tools/versuche/verbindung_modellpx_1208.py`, Daten /media/oem/rcdaten/tmp/luckenschluss_1208/aus_modellpx/) → ✗ Hypothese widerlegt ·
+  Bruecke 14,1 (120 Ansichten): pauschal 21/47 (0,45, 2 Gruppen-Mehrheiten), fein 13/47 (0,28, 1), aus 13/47 (0,28, 1) - ohne Streichung
+  zieht die Textur-Gegenprobe mehr ab (Kegelsilhouette liegt auf der Parallelen). Schein-Bruecken in 8 Nullkontrollen (K1N, K1G, K2N, K1T2,
+  Nordwand Uhr/Torbogen, Westwand Mitte, Dachfuss Nord, Dachfuss West): pauschal 0, fein 8 (K1T2 3 + gebaut, Nordwand 3, Dachfuss Nord 2),
+  aus 8. Lehre: die Streichung schuetzt vor Schein-Bruecken entlang gebauter Kanten; Standard bleibt pauschal. Widerspruch kommt aus Gruppe
+  az 353/el -6 (Kiste klein, Fassade dahinter) und az 164 (Kamera sichtbar versetzt: Modell-Kugel neben der echten), nicht aus MODELL_PX.
+  Nebenbefund: pauschal mit 120 statt 147 Ansichten nimmt 2 Kurzkanten (0,4-0,5 m, z 11,6-12,0 an der Wand) an, Tor knapp (+0,002, 45/47)
+  -> Annahme haengt von der Ansichtsauswahl ab; nicht gebaut.
 
 ## Offen
-- Treppendach: Firsthoehe 14,1 konsistent ueber 4 Gruppen, Existenz knapp unter Mehrheit. Werkzeug-Fotoauftrag (Az 105, Hoehenwinkel +40, z ~27 m)
-  erst, wenn Koordinator/Nutzer das so entscheidet; vorher pruefen, ob MODELL_PX-Ausschluss an der Kegelsilhouette echte Stuetzung wegnimmt.
+- Treppendach: Firsthoehe 14,1 konsistent ueber 4 Gruppen, Existenz knapp unter Mehrheit; MODELL_PX ist NICHT die Ursache (08.12.). Im Bild
+  (eigen 153501, 153212) liegt die gruene Linie auf der Dachkante. Hebel: versetzte Kameras (Pose-Fehler) und zu kleine Kisten als "sieht" nicht
+  zaehlen, Fotoauftrag (Az 105, Hoehenwinkel +40) - Entscheidung Koordinator/Nutzer.
+- Annahme stabil gegen Ansichtsauswahl machen (Wiederholung mit Teilmengen, nur annehmen, wenn in der Mehrheit der Teilmengen).
 - Nicht-konvexe Verbindungen (Kehle + Gaube) baut die Huelle falsch -> Tor verweigert; braucht Flaechenzerlegung je Kantenzyklus.
 - Kurzketten-Stufe fehlt (Finder-Fleck -> verbindung_kanten -> elemente.json-Eintrag mit gestalt_quelle); vorher Fotoauftrag erledigen.
