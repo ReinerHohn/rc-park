@@ -167,5 +167,10 @@
  "worktree-agent-a7ad35fbc69d03502": "ersetzt 08.12.: alle 68 Commits mit gleichem Betreff schon in main (Historie ohne Binaerdateien neu geschrieben, git cherry erkennt sie nicht); Cherry-Pick-Probe konfliktreich (Agent 08.12.)",
  "fix-tor128-linienband-ende": "im Sammelzweig int-integration-1208d (08.12.): geht mit der Kurzkette nach main, wenn Bestand-Tor gruen",
  "fix-rueckschritt-1208": "Code (6323553f1 hoehen_angleich Paar-Gegenprobe) im Sammelzweig int-integration-1208g (08.12.), Kurzkette nach 1208f; Zweig selbst nicht mergen (18 Commits, viele schon in main/Sammelzweigen)",
- "fix-west-f03-1208": "zurueckgestellt 08.12.: Kurzkette B (56/60) zeigte Gesims f00 fehlt + rote Kante 879->2808 m; Ursache ungeklaert (Wandstufe-Check linien_bauteile Z.863); erst nach 1208g neu pruefen, nur mit Beweis auf der Kette"
+ "fix-west-f03-1208": "zurueckgestellt 08.12.: Kurzkette B (56/60) zeigte Gesims f00 fehlt + rote Kante 879->2808 m; Ursache ungeklaert (Wandstufe-Check linien_bauteile Z.863); erst nach 1208g neu pruefen, nur mit Beweis auf der Kette",
+ "int-integration-1208b": "zurueckgestellt 08.12.: Testzweig fix-rueckschritt + fix-west-f03 (Kurzkette 120747 Bauweise 56/60, Gesims f00 fehlt); hoehen_angleich-Code geht ueber int-integration-1208g, West-Fix zurueckgestellt (siehe fix-west-f03-1208)",
+ "int-integration-1208c": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter",
+ "int-integration-1208d": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter",
+ "int-integration-1208e": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter",
+ "int-integration-1208f": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter"
 }
