@@ -487,6 +487,9 @@ def partner_gegenprobe(zl, korr, anker=None, achse=None):
         if p is None: continue
         dp = p.get("_d") if p.get("ergebnis") in ("angleichen", "sitzt") else None
         if dp is not None and abs(float(e["_d"]) - float(dp)) <= EINIG_M: continue
+        # 08.12.2026 (Befund KET138): ein MESSENDER Partner widerspricht nur, wenn er mehr Fotos hat als die Korrekturlinie (staerkere Stuetze); eine besser belegte Linie
+        # wird von einem schwaecheren, unabhaengig gemessenen Partner nicht gekippt. Partner OHNE eigene Messung (dp None, Fall TOR131) widerspricht weiter immer.
+        if dp is not None and int((e.get("kanten") or {}).get("fotos") or 0) > int((p.get("kanten") or {}).get("fotos") or 0): continue
         weg.append((e, p, dp))
     for e, p, dp in weg:
         wie = (f"misst selbst {dp:+.2f} m (|{e['_d']:+.2f} - {dp:+.2f}| > {EINIG_M:g} m)" if dp is not None else

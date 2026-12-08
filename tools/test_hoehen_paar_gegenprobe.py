@@ -44,7 +44,7 @@ def hist(spitzen, zlo, zhi, bg=8.0):
     return hs, zc, int(h.sum())
 
 
-def lauf(linien, eh=()):
+def lauf(linien, eh=(), fotos=None):
     """linien: Liste (z, vz, spitzen_je_zug) -> (korr, seiten) aus HA.messen mit ersetzten Messbausteinen (eine Seite -x, Streifen 0..5)."""
     zi = {round(z, 3): (z - Z0) / DZ - 0.5 for z, _, _ in linien}
     sp = {round(z, 3): s for z, _, s in linien}
@@ -59,7 +59,7 @@ def lauf(linien, eh=()):
     def kh(KP, ax, geo, t0, t1, r_aussen, zlo, zhi):            # Histogramm des Zugs, dessen Fenster gerade gemessen wird (Mitte = z_alt)
         zm = round(zlo + HA.SUCH_DZ + HA.PARTNER_DZ + 0.5, 3); s = min(sp, key=lambda z: abs(z - zm)); zakt["z"] = s
         return hist(sp[s], zlo, zhi)
-    HA.kanten_hist = kh; HA.kanten_fotos = lambda *a: 49
+    HA.kanten_hist = kh; HA.kanten_fotos = lambda *a: (fotos or {}).get(zakt.get("z"), 49)   # fotos: {z_zug: Fotozahl}, sonst 49
     try:
         geo = dict(z0=Z0, t0=np.array([8.34, 8.34, 0.0]), lo=np.array([-8.0, 8.0, 0.0]), hi=np.array([5.0, 22.0, 50.0]))
         L = dict(PM=None, PW=None, achsen=["-x"], namen={"-x": "Sued"})
@@ -101,6 +101,14 @@ def main():
     pruef(len(korr) == 1 and not korr[0].get("angenommen"), f"N: Linie ohne Partner UND ohne Bauteil nicht angenommen ({[(k['z'], k['dz'], k.get('angenommen')) for k in korr]})")
     pruef(zz[0].get("ergebnis") == "behalten" and "kein Partner und kein Bauteil" in zz[0].get("grund", ""), f"N: Grund im JSON ({zz[0].get('grund', '')[:110]})")
     pruef(not any(q.get("fest") == "verworfen" for q in anker), "N: kein Anker 'verworfen' (Linie ist unbelegt, Vormodell)")
+    # S: 08.12.2026 (Befund KET138): Widerspruch mit Partner zaehlt nur, wenn der Partner MEHR Fotos hat als die Korrekturlinie. Starke Linie (49 Fotos, +0,27)
+    #    mit schwachem Partner (12 Fotos, -0,11) -> starke angenommen, schwacher verworfen; gleich stark -> beide verworfen (wie O).
+    S = [(37.572, +1, {37.46: 80, 37.86: 60}), (37.978, -1, {38.25: 80, 37.84: 60})]
+    korr, _, _ = lauf(S, fotos={37.572: 12, 37.978: 49})
+    ang = [(k["z"], k["dz"]) for k in korr if k.get("angenommen")]
+    pruef(len(ang) == 1 and abs(ang[0][0] - 37.978) < 1e-3, f"S: starke Linie (49 Fotos) gegen schwachen Partner (12) angenommen, schwache verworfen ({ang})")
+    korr, _, _ = lauf(S, fotos={37.572: 49, 37.978: 49})
+    pruef(not any(k.get("angenommen") for k in korr), "S: gleich stark -> beide verworfen")
     # K: Asymmetrie der Paar-Suche (Ursache) direkt an kanten_spitze
     hA, zcA, _ = hist(W[0][2], 36.272 - 2.8, 36.272 + 2.8); hB, zcB, _ = hist(W[1][2], 37.122 - 2.8, 37.122 + 2.8)
     kA = HA.kanten_spitze(hA, zcA, 36.272, z_partner=37.122); kB = HA.kanten_spitze(hB, zcB, 37.122, z_partner=36.272)
