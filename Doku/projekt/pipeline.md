@@ -2,6 +2,7 @@
 Methoden: `modelle/archiv/METHODE_WAHRZEICHEN_AUS_FOTOS.md` · `METHODE_3D_AUS_ALLEN_DATEN.md` · `METHODE_GEBAEUDEGENERATOR.md` · `PROTOKOLL_VALIDATOR.md` · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [methodik](pipeline/methodik.md) · [validierung](pipeline/validierung.md) · [stufen_graph](pipeline/stufen_graph.md) · [planer](pipeline/planer.md) (Ablaufplaner: Arbeitspakete, Abhaengigkeiten, kritischer Pfad) (Laufzeit: Parallelgruppen, Bau-Cache, Datei-Spur)
 Methoden: `modelle/archiv/METHODE_WAHRZEICHEN_AUS_FOTOS.md` · `METHODE_3D_AUS_ALLEN_DATEN.md` · `METHODE_GEBAEUDEGENERATOR.md` · `PROTOKOLL_VALIDATOR.md` · **Unteräste (vollständig, je Quelleintrag eine Zeile):** [methodik](pipeline/methodik.md) · [validierung](pipeline/validierung.md) · [zweige_bewusst](pipeline/zweige_bewusst.md) (Zweig-Inventur, Integrationszweige)
 Methoden-Review 08.12. (zwei Laeufe, Rangliste, Erkenntnisse): [pipeline/methoden_review_20261208.md](pipeline/methoden_review_20261208.md)
+Finder-Rueckblick 08.12. (5 Faelle, fester Fotosatz, Nullkontrolle 0 / 2-cm-Kontrolle 23 % neue Flecken; Rueckschritte 0/3, Gewinne 1,5/2, Treppendach Rang 84 -> 12): [pipeline/finder_rueckblick_1208.md](pipeline/finder_rueckblick_1208.md)
 Plan über die bekannten Befunde (06.12., Phasen 0–3, vier große Pakete): [pipeline/plan_befunde_1206.md](pipeline/plan_befunde_1206.md)
 
 ## Gilt
