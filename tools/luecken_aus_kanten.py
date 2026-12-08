@@ -375,10 +375,15 @@ def bilder(r, kams, mesh, pfad_dir, tag, log=print):
 
 
 # ---------------------------------------------------------------- Stufe
-def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print, stl_dir=None, verschiebung=(0, 0, 0), massstab=87.0):
+def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print, stl_dir=None, verschiebung=(0, 0, 0), massstab=87.0, auch_bei=None):
     """Kern der Kettenstufe (ohne Dateien) -> dict(gebaut, befunde, nullkontrolle, kandidaten, eingang)."""
     t0 = time.time(); _, ray_fuer = VK.ray_cache(mesh); baum = oberflaeche_baum(mesh)
     K, ohne, info = kandidaten(mesh, sweep, befunde, baum)
+    for q in auch_bei or []:                                                 # Diagnose (Probelauf, nicht in der Kette): Kandidat an einer genannten Stelle mitpruefen
+        if not K: break
+        q = np.asarray(q, float); j = int(np.argmin([0.0 if ((q >= k["kasten"][0]) & (q <= k["kasten"][1])).all() else np.linalg.norm(np.mean(k["kasten"], 0) - q) for k in K]))
+        if j >= max_kisten: K.insert(max_kisten, K.pop(j)); max_kisten += 1
+        log(f"AUCH_BEI {q.tolist()}: Kandidat {K[min(j, max_kisten - 1)]['quelle']} wird geprueft")
     log(f"EINGANG: {info} -> {len(K)} Kandidaten-Kisten, {len(ohne)} Buendel ohne Anker; geprueft werden {min(len(K), max_kisten)}")
     NK = null_kisten(mesh, kams, ray_fuer, K[:max_kisten], sweep, baum[0], n_null)
     log(f"NULLKONTROLLE: {len(NK)} Stellen: {[n['quelle'] + ' (' + str(n['kameras']) + ' Kameras)' for n in NK]}")
@@ -447,6 +452,7 @@ def main(argv=None):
     ap.add_argument("--stl"); ap.add_argument("--kanten", default="", help="sweep.npz der Kantenstufe (triangulierte Fotokanten)")
     ap.add_argument("--abweichungen", default=""); ap.add_argument("--aus", default=""); ap.add_argument("--bilder", default="")
     ap.add_argument("--max_kisten", type=int, default=MAX_KISTEN); ap.add_argument("--root")
+    ap.add_argument("--auch_bei", default="", help="Diagnose/Probelauf: 'x,y,z;...' - den naechsten Kandidaten zusaetzlich pruefen (Kette ruft ohne)")
     a = ap.parse_args(argv)
     import fotokanten_tor as FK, eingabe_zaehlung as EZ
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
@@ -475,7 +481,7 @@ def main(argv=None):
         erg.update(gebaut=[], befunde=[dict(art="luecken_nicht_pruefbar", grund="keine Kamera geladen")]); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
         print("LUECKEN: keine Kamera - nichts pruefbar", flush=True); return 3
     R = stufe(mesh, kams, sweep, befunde, a.max_kisten, N_NULL, a.bilder or None, stl_dir=os.path.join(aus, "luecken_teile"), verschiebung=versch,
-              massstab=float(obj.get("stl_massstab", 87)))
+              massstab=float(obj.get("stl_massstab", 87)), auch_bei=[[float(x) for x in t.split(",")] for t in a.auch_bei.split(";") if t])
     for b in R["gebaut"]: b["punkte"] = (np.array(b["punkte"]) - np.array(versch)).round(4).tolist()      # Generatorrahmen
     erg.update(R); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
     nk = R["nullkontrolle"]; n_ = lambda art: sum(b["art"] == art for b in R["befunde"])
