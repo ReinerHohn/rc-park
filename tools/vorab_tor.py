@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""vorab_tor.py - VORAB-TOR: prueft VOR dem Start eines Jobs, ob er ueberhaupt laufen kann, statt dass er erst beim Start verweigert und der Rechner steht.
+"""Verwandt: tools/leerlauf_messen.py, tools/warteschlange.py (Buchung), tools/auto_schleife.py (Nachtfrage-Datei)
+vorab_tor.py - VORAB-TOR: prueft VOR dem Start eines Jobs, ob er ueberhaupt laufen kann, statt dass er erst beim Start verweigert und der Rechner steht.
 Anlass (Nacht 07./08.12.2026, Leerlauf-Untersuchung /media/oem/rcdaten/tmp/leerlauf_bericht_0812.md): vier Kurzketten verweigerten erst beim Start mit
 'zu wenig Platz auf /media/oem/rcdaten/rc-park_kurzkette/...' (15:18, 18:28, 01:27, 03:15). Jedes Mal folgte eine Frage an den schlafenden Nutzer, der
 Rechner stand (01:27-01:45 und ab 03:15). Klasse: 'Vorab-Bedingung erst beim Start geprueft, Folge = Frage + Stillstand'.

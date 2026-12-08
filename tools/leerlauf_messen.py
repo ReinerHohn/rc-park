@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""leerlauf_messen.py - LEERLAUF GEMESSEN statt geschaetzt: Luecken, in denen CPU und GPU des Laptops nichts tun, mit Grund.
+"""Verwandt: tools/vorab_tor.py (Vorab-Pruefung), tools/auto_schleife.py (Dauerlauf), tools/kuehlung_messen.py (Messprotokoll)
+leerlauf_messen.py - LEERLAUF GEMESSEN statt geschaetzt: Luecken, in denen CPU und GPU des Laptops nichts tun, mit Grund.
 Anlass (Nacht 07./08.12.2026, Nutzer: "Ich habe dir gesagt, du sollst die Nacht durcharbeiten"): gemessen 00:57-01:45 und ab 02:25 Stillstand, die
 Hauptsitzung bemerkte ihn erst auf Nachfrage. Bericht: /media/oem/rcdaten/tmp/leerlauf_bericht_0812.md.
 
