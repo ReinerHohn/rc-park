@@ -109,20 +109,19 @@ pruef(any("Wolke" in w for w in KG.get("warnungen", [])), f"G Wolke 0,4 m danebe
 KG2 = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=None, W=W_falsch, tan_blick=tb, log=still, bilder=bilder)
 pruef(KG2.get("gueltig") and KG2.get("quelle_oberkante") == "foto_sweep" and KG2.get("quelle_unterkante") == "foto_sweep" and abs(KG2["z_oberkante"] - ZO) <= 0.06
       and abs(KG2["z_unterkante"] - ZU) <= 0.06, f"G2 ohne Kantenstufe: Kranz {KG2.get('z_unterkante')}..{KG2.get('z_oberkante')} aus {KG2.get('quelle_unterkante')}/{KG2.get('quelle_oberkante')} (Soll {ZU}..{ZO})")
-# G3 (Schwabentor real 08.12.: Summenkarte = breiter Grat 11,55-12,25, keine Spitze): alle Fotos aus fast DEMSELBEN Hoehenwinkel -> Hoehe nicht trianguliert,
-#    der Foto-Sweep darf KEINE Kante liefern (ehrlich: nicht gemessen); Rot-Probe: ohne Grat-Guard (FS_ABFALL gross) entsteht eine Scheinkante
+# G3 (Schwabentor real 08.12.: Summenkarte = breiter Grat): alle Fotos aus DEMSELBEN Hoehenwinkel -> Hoehe nicht trianguliert, der Foto-Sweep darf KEINE Kante
+#    liefern (ehrlich: nicht gemessen) und nennt einen KONKRETEN Fotoauftrag (Hoehenwinkel + Abstand). Seit 08.12. kranz-gruppenschnitt-1208 Gruppen-Schnitt statt
+#    Grat-Guard (Rot-Probe ohne Guard entfaellt; Gegenproben in tools/test_kranz_gruppenschnitt.py H3/H4).
 flach = []
 for i in range(14):
     c, C, Rm = kamera(2 * math.pi * i / 14 + 0.2, 13.0, 2.6)
     B = RU.Bild(c, render(C, Rm), (0, 0, W, Hh), FO.projektion); B.Cxy = C[:2]; B.C = C; flach.append(B)
 KG3 = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=None, W=None, tan_blick=tb, log=still, bilder=flach)
-ab_ = RU.FS_ABFALL; RU.FS_ABFALL = 99.0
-KG3r = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=None, W=None, tan_blick=tb, log=still, bilder=flach); RU.FS_ABFALL = ab_
 fs3 = KG3.get("foto_sweep") or {}
-print("  G3 Grat:", [(s_["z"], s_["staerke"]) for s_ in fs3.get("spitzen", [])], [(v_["z"], v_["grund"][:20]) for v_ in fs3.get("verworfen", [])][:4], "Rot-Probe:", (KG3r.get("foto_sweep") or {}).get("spitzen"))
+print("  G3 ein Hoehenwinkel:", fs3.get("grund"), "| Auftrag:", (KG3.get("fotoauftrag") or "")[:160])
 pruef(not fs3.get("spitzen") and "foto_sweep" not in (KG3.get("quelle_oberkante"), KG3.get("quelle_unterkante")),
       f"G3 ein Hoehenwinkel (Spannweite {fs3.get('spannweite_hoehenwinkel_grad')} Grad): keine Foto-Sweep-Kante ({KG3.get('quelle_oberkante')}/{KG3.get('quelle_unterkante')})")
-pruef(bool((KG3r.get("foto_sweep") or {}).get("spitzen")), "G3 Rot-Probe: ohne Grat-Guard liefert derselbe Fotosatz eine Scheinkante")
+pruef("Grad" in (KG3.get("fotoauftrag") or "") and " m horizontal" in (KG3.get("fotoauftrag") or ""), "G3 Fotoauftrag konkret (Hoehenwinkel + Abstand)")
 pruef(all(K_.get(q_) != "wolke" for K_ in (KA, KB, KG, KG2) for q_ in ("quelle_oberkante", "quelle_unterkante")), "keine Kranzkante aus der Wolke (OBERSTE REGEL)")
 # ---- C: nur Silhouette -> L31-Rueckrechnung ----
 KC = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=None, W=None, tan_blick=tb, log=still)

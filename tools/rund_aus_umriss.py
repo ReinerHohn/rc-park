@@ -26,7 +26,8 @@ Verfahren (Umriss-Tangenten, "visual hull" fuer einen Drehkoerper):
     25.11.2026 RADIUS (kranz_radius; Nutzerbefund 1122zd "Scheibe" am Treppenturm r 2,08 statt Gesims 1,85): zuerst die Fotokanten-Spitzen der Kranzkante, dann die
     Silhouette NUR im gemessenen Kranzband - nie der Median der ganzen Zone (deren obere Hoehen sind Haube/angebautes Dach).
     08.12.2026 TOR78 (OBERSTE REGEL): Reihenfolge Fotokanten -> RING-KANTEN-SWEEP DER FOTOS (kranz_foto_sweep: waagrechter Kreis (r, z), Gradient quer je Foto,
-    Triangulation ueber Hoehenwinkel, beide Fotohaelften) -> Silhouette L31. Die Wolken-Flaechenmitte ist nur noch Gegenprobe (Warnung > 0,3 m), nie Quelle.
+    Triangulation ueber Hoehenwinkel; seit 08.12. kranz-gruppenschnitt-1208: eigene Fotowahl nach Hoehenwinkel (kranz_fotowahl) und Kante = Schnitt der
+    Hoehenwinkel-Gruppen am selben Radius mit Bootstrap-Streuung (gruppen_schnitt), statt Max ueber alle Radien + Grat-Guard) -> Silhouette L31. Die Wolken-Flaechenmitte ist nur noch Gegenprobe (Warnung > 0,3 m), nie Quelle.
     Guard (Dicke 0,1-1,5 m, Oberkante im Fenster) sonst alter Weg; Audit 'umriss.kranz' (Quellen, Spitzen, Wolkenband, Grund/fallback). --ohne-kranz = alter Weg.
  8. LAGE UNABHAENGIG VOM VORMODELL (25.11.2026, Kette 1122zd: Achse/Radius folgten dem Vorlauf-STL, Tauschtest r 1,68/1,545 je Vormodell): Verdecker 'unabhaengig' =
     Modell-STL ausserhalb der Suchzone + LoD2-Prismen der Nachbarteile in der Zone (verdecker_unabhaengig); Gegenproben 'stl' (alter Weg) und 'ohne' laufen mit,
@@ -952,10 +953,26 @@ FS_BOGEN = 50.0           # Grad: nur der Kamera zugewandte Bogen +-50 (am Umris
 FS_GUELTIG = 0.5          # >= 50 % der Bogenpunkte im Bild und unverdeckt, sonst zaehlt die Hypothese in diesem Foto nicht
 FS_ABDECKUNG = 0.3        # Foto zaehlt nur, wenn es >= 30 % der Hypothesen sieht (sonst normiert der Median auf einen Rand)
 FS_MIN_FOTOS = 6          # zwei Fotohaelften mit je >= 3 Fotos (Formfamilie aus >= 3 Fotos, CLAUDE.md)
-FS_STARK = 1.5            # Spitze >= 1,5 x Median der Summenkarte (Putz/Fugen mitteln sich ueber viele Fotos weg; durchgehende Ringkante nicht)
-FS_TOL_Z = 0.05           # m: beide Fotohaelften muessen die Spitze auf 5 cm (2 Rasterschritte) gleich finden
-FS_FLANKE = 0.15          # m: eine triangulierte Kante ist eine SPITZE - innerhalb +-0,15 m faellt die Summenkarte beidseits ab. Haben alle Fotos fast denselben
-FS_ABFALL = 0.8           #    Hoehenwinkel, verschmiert jede Kante entlang der Sehstrahlen zu einem GRAT (Hoehe nicht bestimmt): Spitze nur, wenn beide Flanken < 80 %
+FS_STARK = 1.5            # Spitze >= 1,5 x Median der Konsenskarte (Putz/Fugen mitteln sich ueber viele Fotos weg; durchgehende Ringkante nicht)
+# 08.12.2026 GRUPPEN-SCHNITT (Zweig kranz-gruppenschnitt-1208; ersetzt Grat-Guard FS_FLANKE/FS_ABFALL + Max ueber alle Radien + Fotohaelften FS_TOL_Z).
+# Schwabentor real (1319 Kameras, 272 freie Kranzsichten): das Hoehenprofil max_r der Summenkarte wird von steilen Nahfotos dominiert (Grat) -> verworfen, obwohl
+# flach/mittel/steil an EINEM Radius dieselbe Hoehe zeigen (Oberkante z 11,78 bei r 2,02, Gruppen 5 cm). Ein Foto legt nur eine Linie in (r, z) fest; die Kante ist
+# der Punkt, an dem Gruppen VERSCHIEDENER Hoehenwinkel sich schneiden.
+FS_GRUPPEN = 3            # Hoehenwinkel-Gruppen flach / mittel / steil (1D-k-Means der Hoehenwinkel: Terzile legten bei 6 flach + 6 mittel + 24 steil zwei fast gleiche
+                          # steile Gruppen an -> praktisch nur 2 Richtungen, jedes Kantenpaar schneidet sich als Scheinkante; drei getrennte Richtungen treffen sich nur an echten Kanten)
+FS_GRUPPEN_ABSTAND_GRAD = 5.0  # Grad: benachbarte Gruppen-Mittel mindestens so weit auseinander (sonst keine drei Richtungen)
+FS_GRUPPE_MIN = 3         # Fotos je Gruppe (Formfamilie aus >= 3 Fotos)
+FS_SPANNE_MIN_GRAD = 10.0  # Grad: Median-Hoehenwinkel der flachsten und steilsten Gruppe muessen so weit auseinander liegen, sonst schneiden sich die Sehstrahlen schleifend
+FS_FENSTER_Z = 0.15       # m: je Gruppe Gipfel in +-0,15 m um den Kandidaten (Gipfel am Fensterrand = kein Gipfel)
+FS_R_FENSTER = 0.15       # m: Radius des besten Schnitts in +-0,15 m um den Kandidaten der Konsenskarte
+FS_TOL_GRUPPEN = 0.075    # m: Gruppen muessen am selben Radius auf 7,5 cm (3 Rasterschritte) dieselbe Hoehe zeigen
+FS_OBEN_ANTEIL = 0.5      # Kranz-Oberkante = hoechster Gruppen-Schnitt mit >= 50 % der Staerke des staerksten (synthetisch: Schein-Schnitt 1,7 ueber der Oberkante 18)
+FS_BOOT = 100             # Bootstrap-Ziehungen (Fotos je Gruppe mit Zuruecklegen) fuer die Streuung der Kantenhoehe
+FS_BOOT_MAX = 0.05        # m: Streuung (Std) der Kantenhoehe darueber = keine Kante (Fotoauftrag)
+FS_WAHL_BAND_GRAD = 10.0  # Kranz-Fotowahl: Hoehenwinkel-Baender je 10 Grad, reihum ueber die belegten Baender (gleiche Quote; nicht 'groesste Pixelradien')
+FS_WAHL_SEKTOR = 45.0     # Grad: innerhalb eines Bandes reihum ueber Azimut-Sektoren (sonst eine Seite), je Sektor beste Aufloesung zuerst
+FS_WAHL_MPP = 0.03        # m/px: Sicht zu grob (Kranzkante < 1 px bei 3 cm Raster) faellt weg
+FS_KAMERA_Z = 1.6         # m: Augenhoehe ueber Grund fuer den Fotoauftrag (Abstand fuer einen Hoehenwinkel)
 
 
 def kranz_zone(prof, r_s, z_traufe, schritt):
@@ -1026,17 +1043,146 @@ def wolke_kranz(W, x, y, r_s, R, z_lo, z_hi, z_schaft=None):
     return dict(erg, z_unterkante=round(float(e[a]), 3), z_oberkante=round(float(e[b_ + 1]), 3), scheiben=int(b_ - a + 1))
 
 
+def kranz_fotowahl(kand, n_max, band_grad=None, sektor=None, mpp_max=None):
+    """08.12.2026 (kranz-gruppenschnitt-1208): Fotos fuer den Ring-Kanten-Sweep NACH HOEHENWINKEL GESTAFFELT statt 'groesste Pixelradien' (die groessten Radien sind
+    die naechsten, steilen Fotos: Schwabentor 120 von 120 mit Hoehenwinkel 11-77 Grad, Median 52 - die flachen Sichten, die die Hoehe festlegen, fehlten).
+    kand: Liste dict(nr, el [Grad, zur Kranzkante], az [Grad], mpp [m/px an der Kante], frei [Sichtstrahl zur Kranzkante unverdeckt]).
+    Nur freie Sichten mit mpp <= mpp_max; Hoehenwinkel in Baender je band_grad (Standard FS_WAHL_BAND_GRAD), reihum ueber die belegten Baender (gleiche Quote, nicht
+    gebrauchte Plaetze an die anderen), innerhalb des Bandes reihum ueber Azimut-Sektoren, je Sektor beste Aufloesung zuerst. -> (gewaehlte nr-Liste, info)."""
+    band_grad = band_grad or FS_WAHL_BAND_GRAD; sektor = sektor or FS_WAHL_SEKTOR; mpp_max = FS_WAHL_MPP if mpp_max is None else mpp_max
+    F = [k for k in kand if k.get("frei") and k.get("mpp", 0.0) <= mpp_max]
+    info = dict(kandidaten=len(kand), frei=len(F))
+    if not F: return [], dict(info, grund="keine freie Sicht auf den Kranz")
+    bn = sorted({int(math.floor(k["el"] / band_grad)) for k in F}); baender = len(bn)
+    band = [[k for k in F if int(math.floor(k["el"] / band_grad)) == b] for b in bn]
+    def reihum(L):
+        sek = {}
+        for k in sorted(L, key=lambda k: k["mpp"]): sek.setdefault(int((k["az"] % 360) // sektor), []).append(k)
+        out, Q = [], [list(v) for _, v in sorted(sek.items())]
+        while any(Q):
+            for q in Q:
+                if q: out.append(q.pop(0))
+        return out
+    folge = [reihum(L) for L in band]; quote = [0] * baender; frei_n = n_max
+    while frei_n > 0:                                                                   # gleiche Quote, nicht gebrauchte Plaetze an die anderen Baender
+        offen = [b for b in range(baender) if quote[b] < len(folge[b])]
+        if not offen: break
+        for b in offen:
+            if frei_n <= 0: break
+            quote[b] += 1; frei_n -= 1
+    wahl = [k["nr"] for b in range(baender) for k in folge[b][:quote[b]]]
+    info.update(baender_grad=[int(b * band_grad) for b in bn], je_band=[len(L) for L in band], gewaehlt_je_band=quote, gewaehlt=len(wahl))
+    return wahl, info
+
+
+def hoehenwinkel_gruppen(el, k):
+    """Fotos in k Hoehenwinkel-Gruppen: exakte 1D-k-Means (dynamische Programmierung ueber die sortierten Hoehenwinkel, kleinste Summe der Abweichungsquadrate;
+    Lloyd mit Quantil-Start blieb bei 6 flach + 6 mittel + 24 steil im lokalen Minimum 'flach+mittel | steil | steil' haengen). -> Liste Indexarrays aufsteigend."""
+    el = np.asarray(el, float); n = len(el)
+    if n == 0: return []
+    k = min(k, n); o = np.argsort(el); x = el[o]; c1 = np.r_[0.0, np.cumsum(x)]; c2 = np.r_[0.0, np.cumsum(x * x)]
+    def sse(i, j): m = j - i; s_ = c1[j] - c1[i]; return c2[j] - c2[i] - s_ * s_ / m      # Gruppe x[i:j]
+    D = np.full((k + 1, n + 1), np.inf); A = np.zeros((k + 1, n + 1), int); D[0, 0] = 0.0
+    for g in range(1, k + 1):
+        for j in range(g, n + 1):
+            for i in range(g - 1, j):
+                v = D[g - 1, i] + sse(i, j)
+                if v < D[g, j]: D[g, j], A[g, j] = v, i
+    grenzen, j = [], n
+    for g in range(k, 0, -1): i = A[g, j]; grenzen.append((i, j)); j = i
+    return [o[i:j] for i, j in reversed(grenzen) if j > i]
+
+
+def gruppen_schnitt(K, el, rr, zz, Cz=None, z_kante=None, r_kante=None):
+    """08.12.2026 (kranz-gruppenschnitt-1208): waagrechte Ringkanten als SCHNITT der Hoehenwinkel-Gruppen. K: (Fotos, r, z) normierte Kantenstaerke je Foto
+    (kranz_foto_sweep), el: Hoehenwinkel je Foto [Grad]. Fotos nach Hoehenwinkel in FS_GRUPPEN Gruppen (hoehenwinkel_gruppen); je Gruppe Summenkarte (/Median). Konsenskarte = Minimum
+    ueber die Gruppen (hell nur, wo ALLE Gruppen eine Kante sehen = Schnitt der Sehstrahl-Grate). Kandidat = lokales Maximum der Konsenskarte >= FS_STARK x Median;
+    Kante = Radius (+-FS_R_FENSTER), an dem die Gipfelhoehen der Gruppen (+-FS_FENSTER_Z, nicht am Fensterrand) am engsten beieinander liegen, Spannweite
+    <= FS_TOL_GRUPPEN, nicht am Rand des Radius-Suchbands, Bootstrap-Streuung <= FS_BOOT_MAX. Kein Max ueber alle Radien, kein Grat-Guard.
+    Gruppen zu wenige/zu aehnlich (< FS_SPANNE_MIN_GRAD) -> keine Kante, Fotoauftrag mit konkretem Hoehenwinkel und Abstand.
+    -> (spitzen [dict(z, r, staerke, gruppen_z, spannweite, streuung, fotos)] z fallend, info)."""
+    K = np.asarray(K, float); el = np.asarray(el, float); o = np.argsort(el); G = hoehenwinkel_gruppen(el, FS_GRUPPEN)
+    gi = [dict(n=int(len(g)), el_median=round(float(np.median(el[g])), 1), el=[round(float(el[g].min()), 1), round(float(el[g].max()), 1)]) for g in G]
+    info = dict(gruppen=gi, spannweite_hoehenwinkel_grad=round(float(el.max() - el.min()), 1) if len(el) else 0.0)
+    zk = z_kante if z_kante is not None else float(np.mean(zz)); rk = r_kante if r_kante is not None else float(np.mean(rr))
+    kz = float(np.percentile(Cz, 10)) if Cz is not None and len(Cz) else FS_KAMERA_Z
+    def auftrag(grund):
+        em = float(np.median(el)) if len(el) else 30.0
+        if em >= 25.0: ziel = max(5.0, float(el.min()) - FS_SPANNE_MIN_GRAD) if len(el) else 15.0; art = "FLACH"
+        else: ziel = float(el.max()) + FS_SPANNE_MIN_GRAD; art = "STEIL"
+        ab = (zk - kz) / math.tan(math.radians(ziel)) + rk
+        return (f"Kranz-Ringkante (z ~{zk:.2f}) nicht trianguliert: {grund}. Fotoauftrag: >= {FS_GRUPPE_MIN} scharfe Fotos {art} mit Hoehenwinkel "
+                f"{'<=' if art == 'FLACH' else '>='} {ziel:.0f} Grad zur Kranzkante = aus Kamerahoehe {kz:.1f} m etwa {ab:.0f} m horizontal von der Turmachse "
+                f"{'(oder hoeher aus einem Obergeschoss gegenueber)' if art == 'FLACH' else '(nah unter dem Kranz)'}, verschiedene Richtungen mit freier Sicht; "
+                f"vorhanden: Gruppen {[(g['n'], g['el_median']) for g in gi]} (Fotos, Median-Hoehenwinkel)")
+    if len(G) < FS_GRUPPEN or any(len(g) < FS_GRUPPE_MIN for g in G):
+        return [], dict(info, grund=f"zu wenige Fotos je Hoehenwinkel-Gruppe ({[len(g) for g in G]}, je >= {FS_GRUPPE_MIN} in {FS_GRUPPEN} Gruppen)", fotoauftrag=auftrag("zu wenige Hoehenwinkel-Gruppen"))
+    sp_el = gi[-1]["el_median"] - gi[0]["el_median"]; info["spanne_gruppen_grad"] = round(float(sp_el), 1)
+    ab_min = min(gi[k + 1]["el_median"] - gi[k]["el_median"] for k in range(len(gi) - 1))
+    if sp_el < FS_SPANNE_MIN_GRAD or ab_min < FS_GRUPPEN_ABSTAND_GRAD:
+        return [], dict(info, grund=f"Hoehenwinkel-Gruppen zu aehnlich (Median {gi[0]['el_median']}..{gi[-1]['el_median']} Grad, < {FS_SPANNE_MIN_GRAD:g}) - Hoehe nicht trianguliert",
+                        fotoauftrag=auftrag(f"alle Fotos aus aehnlichem Hoehenwinkel ({gi[0]['el_median']}..{gi[-1]['el_median']} Grad)"))
+    def karte(I):
+        S_ = K[I]; c = np.isfinite(S_).sum(axis=0); m = np.where(c >= FS_GRUPPE_MIN, np.nanmean(S_, axis=0), np.nan)
+        md = float(np.nanmedian(m)) if np.isfinite(m).any() else np.nan; return m / md if md > 0 else m
+    S = np.array([karte(g) for g in G]); alle = np.isfinite(S).all(axis=0)
+    if not alle.any(): return [], dict(info, grund="keine (r, z)-Hypothese von allen Gruppen gesehen", fotoauftrag=auftrag("Gruppen sehen verschiedene Bereiche"))
+    Ck = np.where(alle, np.min(np.where(alle, S, np.inf), axis=0), np.nan)
+    bg = float(np.nanmedian(Ck)); info["untergrund"] = round(bg, 3)
+    w = max(1, int(round(FS_FENSTER_Z / FS_DZ))); rw = max(1, int(round(FS_R_FENSTER / FS_DR))); rng = np.random.default_rng(0)
+    def gipfel(Sg, ri, j):
+        lo, hi = max(0, j - w), min(len(zz), j + w + 1); col = Sg[ri, lo:hi]
+        if not np.isfinite(col).any(): return None
+        k = int(np.nanargmax(col)); return None if k in (0, hi - lo - 1) else float(zz[lo + k])
+    def schnitt(i, j):
+        best = None
+        for ri in range(max(0, i - rw), min(len(rr), i + rw + 1)):
+            zs = [gipfel(Sg, ri, j) for Sg in S]
+            if any(v is None for v in zs): continue
+            s_ = max(zs) - min(zs)
+            if best is None or s_ < best[0] - 1e-9: best = (s_, ri, zs)
+        return best
+    out, verw = [], []
+    for j in range(2, len(zz) - 2):
+        for i in range(len(rr)):
+            v = Ck[i, j]
+            if not np.isfinite(v) or v < FS_STARK * bg: continue
+            if v < np.nanmax(Ck[max(0, i - 1):i + 2, max(0, j - 2):j + 3]): continue
+            b = schnitt(i, j); kand = dict(z=round(float(zz[j]), 3), r=round(float(rr[i]), 3), staerke=round(float(v / bg), 3))
+            if b is None: verw.append(dict(kand, grund="keine Gruppe mit Gipfel im Fenster (Grat am Fensterrand)")); continue
+            s_, ri, zs = b; zm = float(np.mean(zs)); kand.update(r=round(float(rr[ri]), 3), gruppen_z=[round(v_, 3) for v_ in zs], spannweite=round(s_, 3))
+            if s_ > FS_TOL_GRUPPEN + 1e-6:
+                ab_ = int(np.argmax([abs(v_ - float(np.median(zs))) for v_ in zs])); nm_ = (["flach", "mittel", "steil"] if len(G) == 3 else [f"Gruppe {k_ + 1}" for k_ in range(len(G))])[ab_]
+                kand["abweichend"] = f"{nm_} (Hoehenwinkel {gi[ab_]['el'][0]}..{gi[ab_]['el'][1]} Grad, z {zs[ab_]:.2f} statt {float(np.median(zs)):.2f})"
+                verw.append(dict(kand, grund=f"Gruppen uneinig (Spannweite {s_:.3f} > {FS_TOL_GRUPPEN} m)")); continue
+            if ri in (0, len(rr) - 1): verw.append(dict(kand, grund="Schnitt am Rand des Radius-Suchbands - kein Gipfel belegt")); continue
+            bz = []
+            for _ in range(FS_BOOT):
+                zb = [gipfel(karte(rng.choice(g, len(g))), ri, j) for g in G]
+                if all(v_ is not None for v_ in zb): bz.append(float(np.mean(zb)))
+            st = float(np.std(bz)) if len(bz) >= FS_BOOT // 2 else float("inf"); kand["streuung"] = round(st, 3) if math.isfinite(st) else None
+            if not st <= FS_BOOT_MAX: verw.append(dict(kand, grund=f"Bootstrap-Streuung {st:.3f} > {FS_BOOT_MAX} m")); continue
+            kand.update(z=round(zm, 3), fotos=int(len(o)))
+            if out and abs(out[-1]["z"] - kand["z"]) < 3 * FS_DZ:
+                if (kand["spannweite"], -kand["staerke"]) >= (out[-1]["spannweite"], -out[-1]["staerke"]): continue   # Nachbarn: engster Gruppen-Schnitt gilt (Scheinschnitt daneben schleifend)
+                out.pop()
+            out.append(kand)
+    info["verworfen"] = verw[:12]
+    if not out: info.update(grund="kein Schnitt der Hoehenwinkel-Gruppen", fotoauftrag=auftrag("Gruppen schneiden sich nicht auf einer Hoehe" + (f" (z. B. z {verw[0]['z']}: {verw[0]['grund']})" if verw else "")))
+    return sorted(out, key=lambda s: -s["z"]), info
+
+
 def kranz_foto_sweep(bilder, x, y, r_s, R, z_lo, z_hi):
     """08.12.2026 (TOR78, Methoden-Review 08.12. Punkt C): waagrechte RINGKANTEN des Kranzes aus den FOTOS (Kanten-Tiefen-Sweep mit den SfM-Kameras), damit die Wolke
     nie Quelle der Kranzhoehe ist. Die Kantenstufe (sweep.npz) sieht am Rundturm nur Wandkanten (1122: 500 Punkte im Ringband, keine Spitze).
     Hypothese (r, z) = waagrechter Kreis um die Achse; je Foto der mittlere Gradient QUER zum projizierten Kreis (Bildrichtung der 3D-Senkrechten, Bild.senkrecht)
     auf dem der Kamera zugewandten Bogen (+-FS_BOGEN Grad, Umrissnaehe faellt weg), normiert auf den Median dieses Fotos (Textur). Ein Foto legt nur eine Linie in
-    der (r, z)-Ebene fest (Sehstrahl); erst Fotos verschiedener Hoehenwinkel schneiden sich im Punkt der Kante (Triangulation, wie traufe_aus_fotos fuer Geraden).
-    Spitze = Hoehenprofil max_r der Summenkarte >= FS_STARK x Kartenmedian, lokal groesster Wert, in BEIDEN Fotohaelften (nach Hoehenwinkel abwechselnd) auf FS_TOL_Z
-    gleich (Formfamilie aus vielen Fotos). bilder: Bild-Objekte (.C, .senkrecht). -> (spitzen [dict(z, r, staerke, haelften, fotos)] z fallend, info)."""
+    der (r, z)-Ebene fest (Sehstrahl); erst Fotos verschiedener Hoehenwinkel schneiden sich im Punkt der Kante -> gruppen_schnitt (08.12.2026 kranz-gruppenschnitt-1208,
+    ersetzt Hoehenprofil max_r + Grat-Guard + Fotohaelften). Hoehenwinkel je Foto zur Kranzkante (Radius R, Fenstermitte).
+    bilder: Bild-Objekte (.C, .senkrecht). -> (spitzen [dict(z, r, staerke, gruppen_z, spannweite, streuung, fotos)] z fallend, info)."""
     rr = np.arange(r_s + KRANZ_BAND_MIN, R + KRANZ_BAND_AUS + 1e-9, FS_DR); zz = np.arange(z_lo, z_hi + 1e-9, FS_DZ); th = np.radians(np.arange(0, 360, FS_THETA))
     if not bilder or len(rr) < 2 or len(zz) < 5: return [], dict(grund="keine Fotos/kein Suchraum")
-    karten, el = [], []
+    karten, el, cz = [], [], []; zm = 0.5 * (z_lo + z_hi)
     for B in bilder:
         C = np.asarray(B.C, float); phi = math.atan2(C[1] - y, C[0] - x); t_ = th[np.cos(th - phi) >= math.cos(math.radians(FS_BOGEN))]
         if len(t_) < 3: continue
@@ -1046,40 +1192,16 @@ def kranz_foto_sweep(bilder, x, y, r_s, R, z_lo, z_hi):
         if np.isfinite(m).mean() < FS_ABDECKUNG: continue
         med = float(np.nanmedian(m))
         if not med > 0: continue
-        karten.append(m / med); el.append(math.atan2(C[2] - 0.5 * (z_lo + z_hi), math.hypot(C[0] - x, C[1] - y)))
+        karten.append(m / med); el.append(math.degrees(math.atan2(zm - C[2], max(math.hypot(C[0] - x, C[1] - y) - R, 0.1)))); cz.append(float(C[2]))
     info = dict(fotos=len(karten), r=[round(float(rr[0]), 3), round(float(rr[-1]), 3)], z=[round(float(zz[0]), 3), round(float(zz[-1]), 3)])
-    if len(karten) < FS_MIN_FOTOS: return [], dict(info, grund=f"nur {len(karten)} Fotos sehen den Kranz (< {FS_MIN_FOTOS})")
-    K = np.array(karten); o = np.argsort(el)
-    def summe(I):
-        S_ = K[I]; c = np.isfinite(S_).sum(axis=0); return np.where(c >= 3, np.nanmean(S_, axis=0), np.nan)
-    S, SA, SB = summe(o), summe(o[0::2]), summe(o[1::2])
-    def prof(S_):
-        P_ = np.full(len(zz), np.nan); J = np.zeros(len(zz), int); ok_ = np.isfinite(S_).any(axis=0)
-        P_[ok_] = np.nanmax(S_[:, ok_], axis=0); J[ok_] = np.nanargmax(S_[:, ok_], axis=0); return P_, J
-    P, J = prof(S); PA, _ = prof(SA); PB, _ = prof(SB); bg = float(np.nanmedian(S)); info.update(untergrund=round(bg, 3), spannweite_hoehenwinkel_grad=round(math.degrees(max(el) - min(el)), 1))
-    w = int(round(FS_TOL_Z * 2 / FS_DZ)); out = []
-    for i in range(len(zz)):
-        if not np.isfinite(P[i]) or P[i] < FS_STARK * bg: continue
-        if i < 2 or i > len(zz) - 3: continue                                          # am Suchrand: kein lokales Maximum belegt (Kante darueber/darunter = Dach/Schaft)
-        nb = P[max(0, i - 2):i + 3]
-        if P[i] < np.nanmax(nb): continue
-        k_ = int(round(FS_FLANKE / FS_DZ)); fl_ = [P[max(0, i - k_):i], P[i + 1:i + k_ + 1]]   # 08.12.2026 (Schwabentor real: Grat 11,55-12,25 statt Spitze)
-        if any(not np.isfinite(f).any() or np.nanmin(f) > FS_ABFALL * P[i] for f in fl_):
-            info.setdefault("verworfen", []).append(dict(z=round(float(zz[i]), 3), staerke=round(float(P[i]), 3), haelften=None,
-                                                         grund=f"Grat statt Spitze (Flanken +-{FS_FLANKE} m fallen nicht unter {FS_ABFALL:.0%}) - Hoehe nicht trianguliert"))
-            continue
-        h_ = []
-        for PH in (PA, PB):
-            s_ = PH[max(0, i - w):i + w + 1]
-            h_.append(float(zz[max(0, i - w) + int(np.nanargmax(s_))]) if np.isfinite(s_).any() else None)
-        if any(v is None or abs(v - zz[i]) > FS_TOL_Z for v in h_):
-            info.setdefault("verworfen", []).append(dict(z=round(float(zz[i]), 3), staerke=round(float(P[i]), 3), haelften=h_, grund="Fotohaelften uneinig")); continue
-        if out and abs(out[-1]["z"] - zz[i]) < 3 * FS_DZ:
-            if P[i] <= out[-1]["staerke"]: continue
-            out.pop()
-        out.append(dict(z=round(float(zz[i]), 3), r=round(float(rr[J[i]]), 3), staerke=round(float(P[i]), 3), haelften=[round(v, 3) for v in h_], fotos=len(karten)))
-    info["profil"] = [[round(float(zz[i]), 3), round(float(P[i]), 2), round(float(rr[J[i]]), 2)] for i in range(len(zz)) if np.isfinite(P[i])]   # Audit: Staerke je Hoehe
-    return sorted(out, key=lambda s: -s["z"]), info
+    if len(karten) < FS_MIN_FOTOS:
+        return [], dict(info, grund=f"nur {len(karten)} Fotos sehen den Kranz (< {FS_MIN_FOTOS})",
+                        fotoauftrag=f"Kranz-Ringkante: nur {len(karten)} Fotos mit freier Sicht - >= {FS_GRUPPEN * FS_GRUPPE_MIN} scharfe Fotos aus flachem, mittlerem und steilem Hoehenwinkel")
+    K = np.array(karten); sp, gi = gruppen_schnitt(K, np.array(el), rr, zz, Cz=np.array(cz), z_kante=zm, r_kante=R); info.update(gi)
+    S = np.where(np.isfinite(K).sum(axis=0) >= 3, np.nanmean(K, axis=0), np.nan)
+    info["profil"] = [[round(float(zz[i]), 3), round(float(np.nanmax(S[:, i])), 2), round(float(rr[int(np.nanargmax(S[:, i]))]), 2)]
+                      for i in range(len(zz)) if np.isfinite(S[:, i]).any()]       # Audit: Staerke je Hoehe ueber alle Fotos (nur Anschauung, misst nicht)
+    return sp, info
 
 
 def kranz_radius(prof, r_s, R_zone, z_u, z_o, schritt, spitzen=()):
@@ -1126,8 +1248,9 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
     if bilder:                                                                          # 08.12.2026 TOR78: Ringkanten aus den Fotos (Triangulation ueber Hoehenwinkel)
         sp, info = kranz_foto_sweep(bilder, x, y, r_s, R, w_lo, w_hi); erg["foto_sweep"] = dict(info, spitzen=sp[:6])
         if sp:
-            ob["foto_sweep"] = sp[0]["z"]
-            u_ = [s for s in sp[1:] if KRANZ_DICKE[0] <= sp[0]["z"] - s["z"] <= KRANZ_DICKE[1]]
+            s_max = max(s["staerke"] for s in sp); so_ = next(s for s in sp if s["staerke"] >= FS_OBEN_ANTEIL * s_max)   # hoechste KRAEFTIGE Ringkante (schwache Schnitte darueber = Textur)
+            ob["foto_sweep"] = so_["z"]
+            u_ = [s for s in sp if s is not so_ and KRANZ_DICKE[0] <= so_["z"] - s["z"] <= KRANZ_DICKE[1]]
             if u_: un["foto_sweep"] = max(u_, key=lambda s: s["staerke"])["z"]
     else: erg["foto_sweep"] = dict(grund="keine Fotos uebergeben")
     obw, unw = {}, {}                                                                   # Wolke: NUR Gegenprobe (OBERSTE REGEL), nie Quelle
@@ -1163,14 +1286,17 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
         erg.update(z_oberkante=round(z_o, 3), z_unterkante=round(z_u, 3), dicke=round(z_o - z_u, 3), quelle_oberkante=q_o, quelle_unterkante=q_u,
                    dicke_silhouette=round(z_hi - z_lo, 3), traufe_alt=z_traufe)
         if "silhouette_l31" in (q_o, q_u):                                             # 08.12.2026 TOR78: nicht trianguliert -> Fotoauftrag statt Wolke
-            erg["fotoauftrag"] = ("Kranz-" + "/".join(n_ for n_, q_ in (("Oberkante", q_o), ("Unterkante", q_u)) if q_ == "silhouette_l31") + " nicht aus Fotokanten trianguliert "
-                                  f"(Foto-Sweep: {(erg.get('foto_sweep') or {}).get('grund') or 'keine Spitze, Grat/Fotohaelften uneinig'}; Hoehenwinkel-Spannweite "
-                                  f"{(erg.get('foto_sweep') or {}).get('spannweite_hoehenwinkel_grad')} Grad): >= 3 scharfe Fotos des Rings aus deutlich VERSCHIEDENEN "
-                                  "Hoehenwinkeln (nah unter dem Kranz steil + weit weg flach, z. B. aus einem Obergeschoss gegenueber)")
+            fs_ = erg.get("foto_sweep") or {}; vw_ = [v_ for v_ in fs_.get("verworfen") or [] if q_u == "silhouette_l31" and v_["z"] < z_o - KRANZ_DICKE[0]]
+            erg["fotoauftrag"] = ("Kranz-" + "/".join(n_ for n_, q_ in (("Oberkante", q_o), ("Unterkante", q_u)) if q_ == "silhouette_l31") + " nicht aus Fotokanten trianguliert. "
+                                  + (fs_.get("fotoauftrag") or (f"Foto-Sweep (Gruppen {[(g_['n'], g_['el_median']) for g_ in fs_.get('gruppen') or []]} Fotos/Median-Hoehenwinkel) fand dort keinen "
+                                     "Schnitt der Hoehenwinkel-Gruppen" + (": " + "; ".join(f"z {v_['z']} r {v_['r']} {v_['grund']}" + (f", abweichend {v_['abweichend']}" if v_.get('abweichend') else "")
+                                                                                           for v_ in vw_[:3]) if vw_ else "")
+                                     + ". Fotoauftrag: >= 3 scharfe Fotos der Kranz-UNTERSEITE (Kante Kranz/Schaft sichtbar, nicht im Schatten) in genau dem abweichenden "
+                                     "Hoehenwinkel-Bereich, aus mehreren Richtungen mit freier Sicht")))
         if "silhouette_l31" in (q_o, q_u): erg["annahmen"] =["ANNAHME: L31-Rueckrechnung nur an der Oberkante (Geister-Kranz bis tan x sqrt(R^2 - Schwelle^2) darueber), Unterkante = Silhouette, tan = Median der Fotos"]
     else: erg["fallback"] = "alter Weg: Traufe und Kranz aus der Silhouette (Auskragungs-Falle L31 moeglich)"
     log(f"  KRANZ: Silhouette z {z_lo:.2f}..{z_hi:.2f} r {R:.2f}; Oberkanten {erg['oberkanten']}, Unterkanten {erg['unterkanten']}, Wolke (nur Gegenprobe) {obw}/{unw}, Foto-Sweep Spitzen {[(s_['z'], s_['staerke']) for s_ in (erg.get('foto_sweep') or {}).get('spitzen', [])]} "
-        f"verworfen {[(s_['z'], s_['staerke'], s_['haelften']) for s_ in (erg.get('foto_sweep') or {}).get('verworfen', [])]} -> "
+        f"verworfen {[(s_['z'], s_['staerke'], s_.get('gruppen_z')) for s_ in (erg.get('foto_sweep') or {}).get('verworfen', [])][:6]} -> "
         + (f"Kranz z {z_u:.2f}..{z_o:.2f} (Dicke {z_o - z_u:.2f}, oben {q_o}, unten {q_u}), r {R:.2f} ({erg.get('quelle_radius')})" if grund is None else "ALTER WEG: " + grund))
     return erg
 
@@ -1186,6 +1312,48 @@ def kranz_einbauen(prof, K):
     rest = list(unten[-1][2:]); r_u = unten[-1][1]
     deckel = [[round(zo + KRANZ_FUGE, 3), oben[0][1]] + rest] if oben else []           # Kranz-Oberseite waagrecht (sonst lofted der Generator schraeg zur naechsten Hoehe)
     return unten + [[round(zu - KRANZ_FUGE, 3), r_u] + rest, [round(zu, 3), R] + rest, [round(zo, 3), R] + rest] + deckel + oben
+
+
+def kranz_kandidaten(cams, x, y, R, z_lo, z_hi, proj, inter=None):
+    """08.12.2026 (kranz-gruppenschnitt-1208): je Kamera die Sicht auf die ihr zugewandte Kranzkante (Radius R, z_lo..z_hi): im Bild, Hoehenwinkel, Azimut,
+    Aufloesung (m/px), frei = Sehstrahl zur Kante (Fenstermitte) trifft keinen Verdecker mehr als VERDECKT_VOR davor (wie sicht_voll.json). -> Liste dict."""
+    zm = 0.5 * (z_lo + z_hi); out, ray_o, ray_d, ray_l = [], [], [], []
+    for nr, (c, pf) in cams.items():
+        _, _, C = proj(np.zeros((1, 3)), c); C = np.asarray(C, float).ravel()[:3]; phi = math.atan2(C[1] - y, C[0] - x)
+        P = np.array([[x + R * math.cos(phi), y + R * math.sin(phi), z] for z in (z_lo, zm, z_hi)]); px, zc, _ = proj(P, c); W_, H_ = c["cx"] * 2, c["cy"] * 2
+        if not ((zc > 1).all() and (px[:, 0] >= 0).all() and (px[:, 0] < W_).all() and (px[:, 1] >= 0).all() and (px[:, 1] < H_).all()): continue
+        d3 = float(np.linalg.norm(P[1] - C)); dh = max(math.hypot(C[0] - x, C[1] - y) - R, 0.1)
+        out.append(dict(nr=nr, el=round(math.degrees(math.atan2(zm - C[2], dh)), 2), az=round(math.degrees(phi) % 360, 1), mpp=round(d3 / float(c["f_px"]), 4), frei=True, Cz=round(float(C[2]), 2)))
+        ray_o.append(C); ray_d.append((P[1] - C) / d3); ray_l.append(d3)
+    if inter is not None and out:
+        loc, ri, _ = inter.intersects_location(np.array(ray_o), np.array(ray_d), multiple_hits=False)
+        for p_, i_ in zip(loc, ri):
+            if np.linalg.norm(p_ - ray_o[i_]) < ray_l[i_] - VERDECKT_VOR: out[i_]["frei"] = False
+    return out
+
+
+def kranz_bilder(cams, kand_nr, x, y, R, z_lo, z_hi, vorhanden, verdecker=None, innen=None, log=print):
+    """Bild-Objekte (Mittelstufe STUFEN_R_PX[1]) der gewaehlten Kranzfotos; schon geladene (vorhanden: nr -> Bild) werden wiederverwendet. Ausschnitt = Ring 1,3 x R
+    um z_lo..z_hi; Sperrkarte des Verdeckers (inter, normalen, eigen) wie in der Umrissmessung."""
+    import cv2, flaeche_ortho as FO
+    out, neu = [], 0
+    for nr in kand_nr:
+        if nr in vorhanden: out.append(vorhanden[nr]); continue
+        c, pf = cams[nr]; im = cv2.imread(pf, cv2.IMREAD_GRAYSCALE)
+        if im is None: log(f"  Kranz-Foto fehlt: {pf}"); continue
+        sc = im.shape[1] / (c["cx"] * 2)
+        ring = np.array([[x + 1.3 * R * math.cos(t), y + 1.3 * R * math.sin(t), z] for t in np.linspace(0, 2 * math.pi, 16, endpoint=False) for z in (z_lo, z_hi)])
+        p, zc, C = FO.projektion(ring, c); p = p[zc > 0.5] * sc
+        if len(p) < 4: continue
+        box = (p[:, 0].min() - 10, p[:, 1].min() - 10, p[:, 0].max() + 10, p[:, 1].max() + 10); C = np.asarray(C, float).ravel()[:3]
+        rpx_bild = R * c["f_px"] / max(math.hypot(C[0] - x, C[1] - y), 1e-6) * sc
+        B = Bild(c, im, box, FO.projektion, min(1.0, STUFEN_R_PX[1] / max(rpx_bild, 1e-6))); B.C = C; B.Cxy = C[:2]; B.nr = nr; B.pf = pf
+        if verdecker is not None and verdecker[0] is not None:
+            B.sperre = Sperrkarte(verdecker[0], verdecker[1], c, C, [v / sc for v in box], verdecker[2])
+            if innen is not None: B.sperre.innen = innen
+        del im; out.append(B); neu += 1
+    log(f"  Kranz-Fotos: {len(out)} ({neu} neu geladen, {len(out) - neu} aus der Umrissmessung)")
+    return out
 
 
 def tan_blickhoehe(bilder, x, y, z):
@@ -1321,7 +1489,16 @@ def main(argv=None):
                 try: Wk = wolke_ausschnitt(wp, tr, U["x"], U["y"], Zk[2] + 1.5, Zk[0] - KRANZ_SUCHE_UNTEN - 0.5, Zk[1] + KRANZ_SUCHE_OBEN + 0.5)
                 except Exception as e: print("  Kranz: Wolke nicht lesbar:", e)
             tb = tan_blickhoehe(stufe[1], U["x"], U["y"], 0.5 * (Zk[0] + Zk[1])) if Zk else None
-            K_ = kranz_messen(U["profil"], U["r_schaft"], U["x"], U["y"], a.schritt, U["traufe"], KP=KP, W=Wk, tan_blick=tb, bilder=stufe[1]); U["kranz"] = K_
+            kb_, kw_ = stufe[1], None
+            if Zk:                                                                # 08.12.2026 kranz-gruppenschnitt-1208: eigene Fotowahl nach Hoehenwinkel (nicht 'groesste Pixelradien')
+                kz_lo, kz_hi = Zk[0] - KRANZ_SUCHE_UNTEN, Zk[1] + KRANZ_SUCHE_OBEN
+                kand_ = kranz_kandidaten(cams, U["x"], U["y"], Zk[2], kz_lo, kz_hi, FO.projektion, inter=inter)
+                wahl_k, kw_ = kranz_fotowahl(kand_, a.max_fotos); print(f"  Kranz-Fotowahl: {kw_}")
+                if wahl_k:
+                    inn_k = Innenkarte(inter, normalen, U["x"], U["y"], SUCHE_R[1] * r0 + SUCHE_MITTE + 0.3, list(zs) + [z_box], eigen) if inter is not None else None
+                    kb_ = kranz_bilder(cams, wahl_k, U["x"], U["y"], Zk[2], kz_lo, kz_hi, {B.nr: B for B in stufe[1]}, verdecker=(inter, normalen, eigen), innen=inn_k)
+            K_ = kranz_messen(U["profil"], U["r_schaft"], U["x"], U["y"], a.schritt, U["traufe"], KP=KP, W=Wk, tan_blick=tb, bilder=kb_); U["kranz"] = K_
+            if kw_ is not None: K_["fotowahl"] = kw_
             for w_ in K_.get("warnungen") or []: print("  WARNUNG Kranz:", w_)
             fsp_ = (K_.get("foto_sweep") or {}).get("profil") or []
             if fsp_: print(f"  Foto-Sweep Profil z:Staerke(r) (Untergrund {(K_.get('foto_sweep') or {}).get('untergrund')}): " + " ".join(f"{p_[0]:g}:{p_[1]:g}({p_[2]:g})" for p_ in fsp_))
