@@ -82,3 +82,14 @@
   Flaechen ohne Kantenkontrast, Teile ohne Anker am Modell. Kandidaten-Kisten koennen sich ueberlappen (je Kiste gegen das Modell ohne Teile gemessen).
 - 08.12. · Synthetik (Anschlussdach, Fahrdraht, 2 Nullstellen) → ✓ · Kandidat nur aus unerklaerten Kanten (ohne Fleck), gebaut Klasse dach, F1 0,668 ->
   0,720 (15/17 besser) in allen 3 Stichproben; ohne Dach im Foto: Fleck geprueft, nichts gebaut, Befund; Fahrdraht 4 m vor dem Turm = ohne Anker.
+- 08.12. · Probelauf Stufe einzeln (Daten `/media/oem/rcdaten/tmp/bruecke_stufe_1208/`) → ↺ · Schwabentor (kurz_20261208_184817, 1319 von 1351
+  Kameras, 54498 Kantenpunkte, tol 0,245 m, 8333 unerklaert, 62 Kandidaten, 5 geprueft, 41 min): 1 alle Tore bestanden = Fahrdraht-Ausleger an der
+  Nordwand (FREMDOBJEKT, Bild) -> Bauen jetzt standardmaessig aus (`RCPARK_LUECKEN_BAUEN=1`), 1 unsicher (Dachfuss NW, alle 0,44), 3 nicht belegt;
+  Nullkontrolle 2/2, 0 Schein. kaufhaus_gk2 (1067 Kameras, 38020 Punkte, 11 Kandidaten, 2 geprueft, 10 min): Erker-Keil unsicher - Quote alle 0,12 /
+  Standard 0,60 / je Quelle 0,25 (die Stichprobenregel faengt genau diese Abhaengigkeit), 1 nicht belegt, Nullkontrolle 2/2, 0 Schein.
+  martinstor_gk: Kantenstufe nur 124 Punkte -> 0 Kandidaten (Eingang fehlt, kein Befund der Stufe). Lehre: Rueckprojektion + Flaechenrand trennen
+  ein echtes Fremdobjekt mit echten Kanten NICHT von einem Gebaeudeteil; Speicher bis 3,6 GB (Kaufhaus, 245 Ansichten).
+- 08.12. · Treppendach-Diagnose (`--auch_bei`, Kiste um die Stelle des Flecks, 190 Ansichten) → ✗ nicht gebaut · Koerper 0,64 m3, 0,47 x 1,76 x 2,22 m
+  (5,4 x 20,3 x 25,5 mm H0), 28 Flaechen, wasserdicht; Quote alle 0,46 / Standard 0,52 / je Quelle 0,48 (>= 0,45), Flaechenrand 156/174 besser, aber
+  Kanten-F1 im Mittel in allen drei Stichproben SCHLECHTER (0,3576 -> 0,3566; nur 100/182 besser) -> Tor rot, Befund luecke_unsicher. Bild: Koerper sitzt
+  auf der Kegel-Ostseite bis zur Wand; die vielen Quaderkanten der Hauptturmwand dominieren den F1 der Kiste.
