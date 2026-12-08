@@ -92,7 +92,7 @@ def foto_karte(grau, proj, o, e, t, h, hl, A, Z, ns=60):
 #  Auf der GPU (float64): Projektion (Rodrigues/Verzerrung wie flaeche_ortho.projektion), Normale der Bildlinie, bilineare Abtastung von gx/gy wie
 #  scipy.ndimage.map_coordinates(order=1, mode="nearest") (Gewichte 1-x/x, Summe der 4 Ecken in scipy-Reihenfolge, auf float32 gerundet) und r = Quergradient.
 #  Die Reduktionen (Summe ueber die 60 Linienpunkte, Texturmittel, Deckung) bleiben numpy - dieselbe Summenreihenfolge wie der CPU-Weg.
-#  Einziger Unterschied: (X+tr) @ R.T als drei Produkte + zwei Summen statt BLAS (dort ggf. FMA) -> Pixel bis ~1e-12 anders (Beleg im Test + Bericht).
+#  (X+tr) @ R.T als FMA-Kette (addcmul) = OpenBLAS-Ergebnis bitgleich (gemessen); Produkt+Summe gab 1 von 24 Fotos 1 ulp.
 #  Schalter RCPARK_TRAUFE_GPU=aus erzwingt den CPU-Weg; ohne torch/CUDA automatisch CPU. VRAM-Spitze ~0,3 GB (763k Linienpunkte je Foto, float64).
 _GPU = []
 
@@ -116,7 +116,8 @@ def _proj_gpu(T, X, c, sx, sy):
     import cv2
     R = cv2.Rodrigues(np.asarray(c["rvec"], float))[0]; t = np.asarray(c["t"], float); tr = np.asarray(c.get("rahmen_verschiebung", [0, 0, 0]), float)
     Xt = X + T.as_tensor(tr, dtype=T.float64, device=X.device)
-    Xc = [Xt[:, 0] * float(R[k, 0]) + Xt[:, 1] * float(R[k, 1]) + Xt[:, 2] * float(R[k, 2]) + float(t[k]) for k in range(3)]
+    # (X+tr) @ R.T wie OpenBLAS: FMA-Kette x0*r0 -> fma(x1, r1) -> fma(x2, r2) (addcmul); gemessen 09.12. an 6 Kameras x 4 Mio. Werte bitgleich, Produkt+Summe nicht (20-30 % 1 ulp)
+    Xc = [T.addcmul(T.addcmul(Xt[:, 0] * float(R[k, 0]), Xt[:, 1], T.tensor(float(R[k, 1]), dtype=T.float64, device=X.device)), Xt[:, 2], T.tensor(float(R[k, 2]), dtype=T.float64, device=X.device)) + float(t[k]) for k in range(3)]
     z = Xc[2]; zz = T.where(z.abs() < 1e-9, T.full_like(z, 1e-9), z); xn = Xc[0] / zz; yn = Xc[1] / zz
     s = 1 + float(c.get("k1") or 0.0) * (xn * xn + yn * yn); f = float(c["f_px"])
     return T.stack([(f * xn * s + float(c["cx"])) * float(sx), (f * yn * s + float(c["cy"])) * float(sy)], 1), z

@@ -32,6 +32,8 @@ vertauschen. Die Bilder ANSEHEN - sie sind Sichtpruefung, kein Tor.
 rc 0 = Bilder geschrieben, rc 3 = kein Bauteil/keine Kamera gefunden (Bericht, kein Fehler der Kette).
 Umgebung: cv2/numpy -> venv-seg (`tools/py tools/neben_details.py ...`), Speicher ~ 0,5 GB fuer 1,4 Mio. Dreiecke.
 """
+import os as _os
+if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")   # 09.12.2026: kleine BLAS-Aufrufe weckten 12-14 spinnende Faeden (GPU-Wache), Ausgabe bytegleich belegt
 import sys, os, re, json, glob, math, struct
 import numpy as np
 import cv2
@@ -325,18 +327,60 @@ def _mitten(T):
     return _MITTEN[k]
 
 
+_GPU = []
+
+
+def _gpu():
+    """torch-Modul + Geraet oder None (RCPARK_NEBEN_GPU=aus, kein torch, keine CUDA) -> CPU-Weg."""
+    if not _GPU:
+        r = None
+        if os.environ.get("RCPARK_NEBEN_GPU", "an").lower() not in ("aus", "0", "nein"):
+            os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+            try:
+                import torch
+                if torch.cuda.is_available(): r = (torch, torch.device("cuda"))
+            except Exception: r = None
+        _GPU.append(r)
+    return _GPU[0]
+
+
+def _projektion_gpu(T, R, t, f, cx, cy, x0, y0, sx, sy, ow, oh, block=1 << 20):
+    """09.12.2026 (GPU-Wache: neben_details 12-14 CPU-Kerne ohne GPU; Profil kurz_20261208_220518: 612 CPU-Kernsekunden, davon Projektion/Sichtfenster aller
+    ~445k Dreiecke je Render = OpenBLAS-Faeden + numpy max/min). Projektion + Sichtfenster-Test auf der GPU, BITGLEICH zum CPU-Weg: X @ R.T + t als FMA-Kette
+    (addcmul = OpenBLAS-Ergebnis, gemessen 6 Kameras x 4 Mio. Werte), Rest elementweise in derselben Reihenfolge; max/min/all ueber 3 Ecken sind exakt.
+    -> (ids, z, u, v) nur der Dreiecke im Fenster (numpy, Reihenfolge wie np.nonzero) oder None (CPU-Weg)."""
+    g = _gpu()
+    if g is None: return None
+    th, dev = g; n = len(T); Rg = th.as_tensor(R, dtype=th.float64, device=dev); out = []
+    f, cx, cy, x0, y0, sx, sy = (float(q) for q in (f, cx, cy, x0, y0, sx, sy))   # Python-Zahlen (np.float64 * cuda-Tensor ginge ueber numpy)
+    with th.no_grad():
+        for a in range(0, n, block):
+            P = th.as_tensor(np.ascontiguousarray(T[a:a + block]).reshape(-1, 3), device=dev)
+            X = [th.addcmul(th.addcmul(P[:, 0] * float(R[k, 0]), P[:, 1], Rg[k, 1]), P[:, 2], Rg[k, 2]) + float(t[k]) for k in range(3)]
+            z = X[2].reshape(-1, 3); zs = th.clamp(X[2], min=1e-6)
+            u = ((f * X[0] / zs + cx - x0) * sx).reshape(-1, 3); v = ((f * X[1] / zs + cy - y0) * sy).reshape(-1, 3)
+            ok = (z > 0.3).all(1) & (u.amax(1) >= 0) & (u.amin(1) < ow) & (v.amax(1) >= 0) & (v.amin(1) < oh)
+            ii = th.nonzero(ok).reshape(-1)
+            out.append(((ii + a).cpu().numpy(), z[ii].cpu().numpy(), u[ii].cpu().numpy(), v[ii].cpu().numpy()))
+    if not out: return np.zeros(0, np.int64), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3))
+    return tuple(np.concatenate([o[j] for o in out]) for j in range(4))
+
+
 def rendern(T, FN, K, kasten, skala, wh, hervor=None, klein=1.0):
     """Graues Render im Ausschnitt kasten (x0, y0, x1, y1 in Originalpixeln, Foto entzerrt) mit Ausgabegroesse wh = (w, h). -> (BGR, fid-Karte).
     Dreiecke >= klein px: Maler (fillPoly fern -> nah) mit Tiefenbild; kleinere als Punkt (Mitte) mit Tiefentest gegen dieses Tiefenbild und
     untereinander (naechstes gewinnt) - vektoriell, sonst kostete die Python-Schleife ueber 1,4 Mio. Dreiecke je Kandidat Sekunden."""
     R, t, f, cx, cy, C = kamera_matrix(K); x0, y0, x1, y1 = kasten; ow, oh = wh; sx = ow / (x1 - x0); sy = oh / (y1 - y0)
-    X = T.reshape(-1, 3) @ R.T + t; z = X[:, 2].reshape(-1, 3)
-    zs = np.maximum(X[:, 2], 1e-6); u = ((f * X[:, 0] / zs + cx - x0) * sx).reshape(-1, 3); v = ((f * X[:, 1] / zs + cy - y0) * sy).reshape(-1, 3)
-    ok = (z > 0.3).all(1) & (u.max(1) >= 0) & (u.min(1) < ow) & (v.max(1) >= 0) & (v.min(1) < oh)
-    ids = np.nonzero(ok)[0]
-    ids = ids[np.einsum("ij,ij->i", FN[ids], C - _mitten(T)[ids]) > 0]         # Rueckseiten weg
-    zm = z[ids].mean(1); o_ = np.argsort(-zm); ids = ids[o_]; zm = zm[o_]       # fern -> nah
-    ui, vi = u[ids], v[ids]; gross = np.maximum(ui.max(1) - ui.min(1), vi.max(1) - vi.min(1)) >= klein
+    g_ = _projektion_gpu(T, R, t, f, cx, cy, x0, y0, sx, sy, ow, oh)
+    if g_ is not None: ids, z, u, v = g_                                          # z/u/v nur fuer ids (Zeilen 0..len(ids)-1)
+    else:
+        X = T.reshape(-1, 3) @ R.T + t; z = X[:, 2].reshape(-1, 3)
+        zs = np.maximum(X[:, 2], 1e-6); u = ((f * X[:, 0] / zs + cx - x0) * sx).reshape(-1, 3); v = ((f * X[:, 1] / zs + cy - y0) * sy).reshape(-1, 3)
+        ok = (z > 0.3).all(1) & (u.max(1) >= 0) & (u.min(1) < ow) & (v.max(1) >= 0) & (v.min(1) < oh)
+        ids = np.nonzero(ok)[0]; z, u, v = z[ids], u[ids], v[ids]
+    rk = np.einsum("ij,ij->i", FN[ids], C - _mitten(T)[ids]) > 0; ids, z, u, v = ids[rk], z[rk], u[rk], v[rk]     # Rueckseiten weg
+    zm = z.mean(1); o_ = np.argsort(-zm); ids = ids[o_]; zm = zm[o_]            # fern -> nah
+    ui, vi = u[o_], v[o_]; gross = np.maximum(ui.max(1) - ui.min(1), vi.max(1) - vi.min(1)) >= klein
     fid = np.full((oh, ow), -1, np.int32); tief = np.full((oh, ow), np.inf, np.float32)
     q = np.round(np.stack([ui[gross], vi[gross]], -1) * 16).astype(np.int32)
     for i, p, zz in zip(ids[gross], q, zm[gross]):
