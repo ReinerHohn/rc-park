@@ -138,19 +138,19 @@ def main(argv=None):
             if e["t"] == "l":
                 if os.path.islink(p) and os.readlink(p) == e["z"]: continue
                 if os.path.lexists(p): _weg(p)
-                os.makedirs(os.path.dirname(p), exist_ok=True); os.symlink(e["z"], p); B["links"] += 1; continue
+                os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); os.symlink(e["z"], p); B["links"] += 1; continue
             if e["t"] == "a":
                 soll = e["s"] if (ok_d or e.get("x")) else 0
                 if os.path.islink(p) or (os.path.exists(p) and not os.path.isfile(p)): _weg(p)
                 if not os.path.isfile(p) or os.path.getsize(p) != soll:
-                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True)
                     with open(p, "wb") as f: f.truncate(soll)
                 AT.write(p + "\n"); B["attrappen"] += 1
             else:
                 q = os.path.join(a.vol, e.get("v") or "-")
                 if abb and e.get("v"): q = _real(q, abb)          # Volume-Pfad durch Links auf dem Volume (absolute Ziele /media/oem -> /vol)
                 if e.get("v") and q != p and os.path.isfile(q) and os.path.getsize(q) == e["s"] and not (os.path.isfile(p) and os.path.getsize(p) == e["s"]):
-                    os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copyfile(q, p); B["direkt_kopiert"] = B.get("direkt_kopiert", 0) + 1
+                    os.makedirs(os.path.realpath(os.path.dirname(p)), exist_ok=True); shutil.copyfile(q, p); B["direkt_kopiert"] = B.get("direkt_kopiert", 0) + 1
                 try: st = os.lstat(p)
                 except OSError: B["fehlt"].append(p); continue
                 if st.st_size != e["s"]: B["groesse_falsch"].append([p, st.st_size, e["s"]]); continue
