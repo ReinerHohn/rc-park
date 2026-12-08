@@ -122,7 +122,7 @@ def main(argv=None):
                 try: os.rename(d, d + ".image")
                 except OSError as e:   # 08.12. CPU-Probe: Image-Ordner im unteren overlay-Layer -> EXDEV; dann kopieren + loeschen
                     if e.errno != errno.EXDEV: raise
-                    shutil.copytree(d, d + ".image", symlinks=True); shutil.rmtree(d)
+                    shutil.rmtree(d); os.makedirs(d + ".image")      # keine Kopie (torch 5,9 GB = Platte voll), nur Merker
                 os.makedirs(d)
         n1, f1 = auspacken(a.pakete, "vol_*.tar", True, abb)
         n2, f2 = auspacken(a.pakete, "lokal_*.tar", False)
