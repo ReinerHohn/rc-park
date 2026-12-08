@@ -1849,6 +1849,38 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "GPU-probe2.sh",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'probe2.sh' rechnet laut GPU-Wache 2x auf der CPU ohne GPU (zuletzt: 2026-12-08T20:36:35 WARNUNG GPU-WACHE: rcpark-luecken-probe-1208d stufe=- werkzeug=probe2.sh rechnet auf 7 CPU-Kernen ohne GPU - Werkzeug auf GPU umstellen (Nut) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-09T00:36+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "GPU-traufe_aus_fotos.py",
+   "quelle": "kette",
+   "objekt": "",
+   "text": "PRIORITAET 1 (Nutzerregel 03.12.: alles auf die GPU): 'traufe_aus_fotos.py' rechnet laut GPU-Wache 6x auf der CPU ohne GPU (zuletzt: 2026-12-08T22:26:30 WARNUNG GPU-WACHE: rcpark-rcpark-kurz-int1208k stufe=- werkzeug=traufe_aus_fotos.py rechnet auf 21 CPU-Kernen ohne GPU - Werkzeug auf GPU um) - auf GPU umbauen, Abnahme gleiche Ergebnisse + Laufzeit vorher/nachher",
+   "erstellt": "2026-12-09T00:36+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": []
+  },
+  {
+   "id": "KET144",
+   "quelle": "kette",
+   "objekt": "schwabentor-1122",
+   "text": "RUECKSCHRITT Bestenliste x3.3y17.4z24.6 (+117 m), x3.8y19.1z9.7 (+99 m), x-7.9y19.8z9.5 (+29 m): klein in Laeufen bis Codestand 0e3bd4546, gross ab ac281d8a5 (kurz_20261208_220518, kurz_20261209_001048); einzige Commits dazwischen 897debfce (fassade_ortho Messflaeche) + 448649e3d (linien_bauteile West f03), beide bereits auf main",
+   "erstellt": "2026-12-09T00:51+01:00",
+   "status": "in_arbeit",
+   "beleg": "Bisektion Kurzkette int1209b (0e3bd4546 + nur 897debfce), Job rcpark-kurz-int1209b, 09.12.2026 ~01:00; Ergebnis entscheidet 897debfce vs 448649e3d",
+   "verlauf": [
+    "2026-12-09T00:51+01:00 offen->in_arbeit Bisektion Kurzkette int1209b (0e3bd4546 + nur 897debfce), Job rcpark-kurz-int1209b, 09.12.2026 ~01:00; Ergebnis entscheidet 897debfce vs 448649e3d"
+   ]
   }
  ]
 }
