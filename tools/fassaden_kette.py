@@ -21,6 +21,10 @@ if __name__ == "__main__": _os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  
 #   kleinen BLAS-Aufruf spinnen (freiraum_tor: CPU 731 -> 57 s, Wand 82 -> 72 s, JSON bitgleich) - die GPU-Wache sah "viele Kerne ohne GPU". Vor numpy setzen.
 import sys, os, json, glob, argparse, subprocess, numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); PY = "/media/oem/scan/venv-seg/bin/python"
+# 08.12.2026 TOR78 (OBERSTE REGEL): Reliefplatten, deren Steinhoehe/Massstab aus dem Scan-Relief (Netz der dichten Wolke) kommt, tragen hoehe_quelle 'wolke'
+# (bauweise_bilanz weist sie aus). Ersatz waere je Stein eine Fotomessung der Stirn-/Fugentiefe - bis dahin ehrlich: nicht gemessen -> Fotoauftrag.
+HOEHE_FOTOAUFTRAG = ("Steinhoehe/Fugentiefe nicht fotogemessen (Scan-Relief): >= 3 scharfe Streiflicht-/Schraegfotos der Wand, dann Tiefe je Stein per "
+                     "tools/foto_mass.py --tri (Stirn gegen Fuge) statt Scan")
 
 
 def _gq_feld(werkzeug, fotos, **mass):
@@ -687,6 +691,7 @@ def wand_vorbereiten(w, objekt_json, bereinigen=None):
         if qi_: bel_b.append(dict(seite="wand", element=f"Quaderraster {nm_} Fassade {w['name']}: {qi_.get('relief_steine')} Steine eben, Rillen {qi_.get('relief_rille_mm')} mm (Breite, Tiefe H0)",
                                   quelle=f"tools/quader_raster.py: Lagen/Fugen aus {qi_.get('fotos')} entzerrten Einzelfotos (Mehrfoto-Mittel, Fassade {qi_.get('fassade')}), Stirnflaeche = Median der Tiefe je Stein",
                                   lagen_m=qi_.get("lagen_m", [])[:40], keilsteine=[{k_: v_ for k_, v_ in x_.items() if k_ not in ("ruecken_je_stein", "bogenbreite_je_stein_m")} for x_ in (qi_.get("keilsteine") or [])], eckquader={k_: {kk: v_ for kk, v_ in e_.items() if kk != "bloecke"} | dict(n=len(e_.get("bloecke", []))) for k_, e_ in (qi_.get("eckquader") or {}).items()}, front_p5_p95_m=qi_.get("relief_front_p5_p95_m"), verworfen=qi_.get("verworfen"),
+                                  hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG,       # 08.12.2026 TOR78: Stirnhoehe = Tiefe des Scan-/Mono-Reliefs
                                   hinweis="ANNAHME: Rillenbreite/-tiefe = Druckmass (MINMM x SCALE), echte Fugen 1-3 cm; Stirnflaeche eben (Bossen nicht gemessen); Bild relief/<datei>_q.jpg ansehen"))
     cf = _CODEFEHLER[n_cf:]; del _CODEFEHLER[n_cf:]                     # der Aufrufer (anbauen) traegt sie ein - gleich, ob diese Funktion im eigenen oder einem Kindprozess lief
     return dict(f=f, ff=ff, fmo=fmo, fm=fm, tf=tf, feld_mo=feld_mo, hat_foto=hat_foto, mono_=mono_, f_fl=f_fl, bel_a=bel_a, bel_b=bel_b, codefehler=cf)
@@ -776,7 +781,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             fl_ = koerper_flaeche(basis, zf0_["a"], zf0_["t"], zf0_["n"], [(u0_ + fu * ww_ * px_, z0_ + fz * hh_ * px_) for fu in (0.3, 0.5, 0.7) for fz in (0.3, 0.6, 0.9)])
         neig_f, vm_f = koerper_flaeche_neigung(basis, ff) if hat_foto and fl_ is not None else (None, "")
         if vm_f: belege.append(dict(seite="wand", element=f"Fotoquader Fassade {w['name']}: {vm_f}", quelle="fassaden_kette.koerper_flaeche_neigung", relief_neigung=None if neig_f is None else round(neig_f[0], 5)))
-        if hat_foto: koerper = koerper + offen(_platte(ff, fl_, neig_f, tiefe=tiefe, trend=True, rand_auslauf=False) ^ hu); belege.append(dict(seite="wand", element=f"Quader mit Fugen aus dem Foto, Fassade {w['name']} ab z {w['foto_feld'][2]:.0f} m", quelle="tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)", steine=w.get("foto_steine"), hinweis="Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen"))
+        if hat_foto: koerper = koerper + offen(_platte(ff, fl_, neig_f, tiefe=tiefe, trend=True, rand_auslauf=False) ^ hu); belege.append(dict(seite="wand", element=f"Quader mit Fugen aus dem Foto, Fassade {w['name']} ab z {w['foto_feld'][2]:.0f} m", quelle="tools/steine_aus_foto.py --foto auto (bestes Foto, Verdeckung, Gegenfoto)", steine=w.get("foto_steine"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG, hinweis="Fugenlage aus dem Foto, Fugentiefe/Bosse ANNAHME; relief/<wand>_foto.jpg ansehen"))
         if hat_foto and os.environ.get("OHNE_ECKQUADER_BELEG") != "1":     # 21.11.2026: Eckquader sind Teil des Fotoreliefs - hier benennen, was davon an einer Gebaeudeecke steht (nur gebaute Steine)
             from bauteile import eckquader_aus_relief
             zf_ = np.load(ff); WL_ = json.load(open(B))["waende"]
@@ -784,7 +789,7 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
                 belege.append(dict(seite="wand", element=f"Eckquader Fassade {w['name']} am Wand{q_['ende']} (z {q_['z0']:.1f}..{q_['z1']:.1f}, {q_['lagen']} Lagen verzahnt)",
                                    quelle="bauteile.eckquader_aus_relief auf dem gebauten Fotorelief relief/" + os.path.basename(ff) + " (tools/steine_aus_foto.py): Randstreifen Stein, Wandinneres Putz",
                                    eck_z0=q_["z0"], eck_z1=q_["z1"], eck_lagen=q_["lagen"], breite_lang=q_["breite_lang"], breite_kurz=q_["breite_kurz"],
-                                   relief_auf_flaeche_m=None if fl_ is None else round(fl_, 3),
+                                   relief_auf_flaeche_m=None if fl_ is None else round(fl_, 3), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG,
                                    hinweis="Quader = Fotorelief (Fugenlage aus dem Foto, Bosse ANNAHME); Ecke = Wandende ohne gleichgerichtete Nachbarwand; Relief auf der gemessenen Koerperflaeche (fassaden_kette.koerper_flaeche)"))
         if mono_:
             fl_mo = flaeche_relief(basis, fmo)                              # 24.11.2026: Mono-Steine auf die Koerperflaeche (Netzebene lag 0,23 m dahinter -> Steine versenkt)
@@ -792,10 +797,10 @@ def anbauen(koerper, objekt_json, tiefe=0.4, fenster=None, bereinigen=None):
             if vm_mo: belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']}: {vm_mo}", quelle="fassaden_kette.koerper_flaeche_neigung", relief_neigung=None if neig_mo is None else round(neig_mo[0], 5)))
             koerper = koerper + offen(_platte(fmo, fl_mo, neig_mo, tiefe=tiefe, trend=True, rand_auslauf=False) ^ hu)
             belege.append(dict(seite="wand", element=f"Feinrelief Fassade {w['name']} aus Einzelfotos (Feld u {feld_mo[0]:.1f}..{feld_mo[1]:.1f}, z {feld_mo[2]:.1f}..{feld_mo[3]:.1f})", quelle="Kettenstufe mono: tools/relief_aus_fotos_mono.py (Tiefpass Scan/Feinrechnung + Hochpass Depth Anything V2 Small, Apache-2.0), Tor Korrelation >= 0,2",
-                               korrelation=(w.get("mono") or {}).get("korrelation"), hinweis="relief/<wand>_mono.jpg ansehen"))
+                               korrelation=(w.get("mono") or {}).get("korrelation"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG, hinweis="relief/<wand>_mono.jpg ansehen"))
         elif tf: koerper = koerper + (_platte(fm, flaeche_relief(basis, fm), None, mit_ng=False, tiefe=tiefe, trend=True) ^ hu)                # lokale Feinrechnung (tools/tiefe_lokal.py + relief_mischen.py) vor dem groben Relief
         belege.append(dict(seite="wand", element=f"Relief Fassade {w['name']} (Fassaden-Kette)", quelle=("Netz der dichten Wolke (Hoehenbild 5 cm), roh: das Foto zeigt kein Quaderwerk (Quader-Tor), kleine Loecher glatt gefuellt" if w.get("quader") is False else "Netz der dichten Wolke (Hoehenbild 5 cm); Putz ueber Fotofarbe (" + ", ".join(w.get("fotos", [])[:3]) + "); Loecher generiert"),
-                           generiert_anteil=w.get("generiert"), hinweis="Scan-Relief, kein Mass" + (f"; ANNAHME: Relief {w.get('vorstand', 0) * 100:.0f} cm vor die LoD2-Wandebene gesetzt (Ruecksprunge sichtbar), Oeffnungen nur als Ruecksprung" + (f"; ANNAHME: {w['putz_eben'] * 100:.0f} % der Wand naeher als {w.get('putz_band', 0.05) * 100:.0f} cm am Wandniveau = glatter Putz (Netzrauschen weg)" if w.get("putz_eben") else "") if w.get("quader") is False else "; generierte Steine = ANNAHME")))
+                           generiert_anteil=w.get("generiert"), hoehe_quelle="wolke", hoehe_fotoauftrag=HOEHE_FOTOAUFTRAG, hinweis="Scan-Relief, kein Mass" + (f"; ANNAHME: Relief {w.get('vorstand', 0) * 100:.0f} cm vor die LoD2-Wandebene gesetzt (Ruecksprunge sichtbar), Oeffnungen nur als Ruecksprung" + (f"; ANNAHME: {w['putz_eben'] * 100:.0f} % der Wand naeher als {w.get('putz_band', 0.05) * 100:.0f} cm am Wandniveau = glatter Putz (Netzrauschen weg)" if w.get("putz_eben") else "") if w.get("quader") is False else "; generierte Steine = ANNAHME")))
     for b_ in belege:      # 30.11.2026 BAUWEISE (tools/bauweise_bilanz.py): alle Reliefplatten dieser Funktion sind Raster; mit stein_max (Turmkoerper = Vektor) nur Steinoberflaeche
         if isinstance(b_, dict) and b_.get("rolle") != "bericht": b_.setdefault("bauweise", "raster_oberflaeche" if sm_ is not None else "raster")
     if os.environ.get("OHNE_ORTSTEINE") != "1":                         # 24.11.2026 (Befund 1122u/v: Turmkanten glatt, Foto zeigt verzahnte Sandstein-Eckquader): Ortsteine aus dem Wandbild, vor die gebaute Flaeche

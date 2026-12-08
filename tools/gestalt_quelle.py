@@ -85,6 +85,8 @@ def gueltig(gq):
     w = str(gq.get("werkzeug") or "").lower()
     if w in VETO_QUELLEN or gq.get("art") in VETO_QUELLEN: return False, f"Quelle '{w or gq.get('art')}' ist nur Veto/Obergrenze, nie Gestalt"
     if gq.get("art") != "foto": return False, f"Messart '{gq.get('art')}' ist keine Foto-Messung"
+    # 08.12.2026 TOR78: Teilmasse aus einer Veto-Quelle (teilquellen_veto) machen die Messung hier NICHT ungueltig - sonst nimmt gestalt_pflicht den ganzen
+    # Bauschritt zurueck (Rundturm weg, Rueckschritt). Die Bauweise-Bilanz zaehlt sie dafuer nicht als Vektor aus Fotomass (bauweise_bilanz.klasse).
     if w not in FOTO_WERKZEUGE: return False, f"Werkzeug '{w}' ist kein eingetragenes Foto-Messwerkzeug (gestalt_quelle.FOTO_WERKZEUGE)"
     n = gq.get("n_fotos")
     if not isinstance(n, int) or n < MIN_FOTOS: return False, f"nur {n} Fotos (< {MIN_FOTOS}, Formfamilie aus >= {MIN_FOTOS} Fotos)"
@@ -163,13 +165,39 @@ def uebernehmen(belege, gq):
     return [b if (b.get("gestalt_quelle") or str(b.get("rolle") or "") in ROLLEN_OHNE_GESTALT) else dict(b, gestalt_quelle=gq) for b in belege]
 
 
+def teilquellen_veto(gq):
+    """08.12.2026 (TOR78): Feld gestalt_quelle.teilquellen {mass: quelle} - Teilmasse einer Foto-Messung mit eigener Quelle (Rundkoerper: Kranz-Ober-/Unterkante).
+    -> Liste (mass, quelle) der Teilmasse aus einer Veto-Quelle (VETO_QUELLEN). Generisch: jedes Werkzeug kann Teilquellen eintragen."""
+    tq = gq.get("teilquellen") if isinstance(gq, dict) else None
+    return [(str(k), str(v)) for k, v in (tq.items() if isinstance(tq, dict) else ()) if str(v).lower() in VETO_QUELLEN]
+
+
+def teilquellen_aus_haufen(H):
+    """koerper_auto.json-Haufen -> {mass: quelle} aus allen GUELTIGEN Unterbloecken von H['umriss'] mit Feldern quelle_<mass> (z. B. kranz.quelle_unterkante
+    -> 'kranz_unterkante'; nur Kennwoerter ohne Leerzeichen, Freitexte wie quelle_radius bleiben draussen). Fuer gestalt_aus_rund und alte elemente.json (bauweise_bilanz)."""
+    out = {}
+    U = H.get("umriss") if isinstance(H, dict) else None
+    for name, B in (U.items() if isinstance(U, dict) else ()):
+        if not isinstance(B, dict) or B.get("gueltig") is False: continue
+        for k, v in B.items():
+            if k.startswith("quelle_") and isinstance(v, str) and v and " " not in v: out[f"{name}_{k[7:]}"] = v
+    return out
+
+
 def gestalt_aus_rund(H):
-    """Foto-Messung eines Rundkoerpers (koerper_auto.json-Haufen) -> gestalt_quelle oder None. Nur mass_quelle 'foto_umriss' mit gueltigem Umriss (tools/rund_aus_umriss.py)."""
-    if H.get("gestalt_quelle"): return H["gestalt_quelle"]
+    """Foto-Messung eines Rundkoerpers (koerper_auto.json-Haufen) -> gestalt_quelle oder None. Nur mass_quelle 'foto_umriss' mit gueltigem Umriss (tools/rund_aus_umriss.py).
+    08.12.2026 TOR78: mit teilquellen (Kranzkanten) - stammt ein Teilmass aus der Wolke, ist die Messung nicht gueltig (gueltig/teilquellen_veto)."""
+    tq = teilquellen_aus_haufen(H)
+    if H.get("gestalt_quelle"):
+        g = dict(H["gestalt_quelle"])
+        if tq: g["teilquellen"] = {**tq, **(g.get("teilquellen") or {})}
+        return g
     U = H.get("umriss") or {}
     if H.get("mass_quelle") != "foto_umriss" or U.get("gueltig") is False: return None
     n = U.get("fotos"); n = n if isinstance(n, int) else len(n or [])
-    return messung("rund_aus_umriss", n_fotos=n, haufen=H.get("id"), beobachtungen=U.get("beobachtungen"))
+    g = messung("rund_aus_umriss", n_fotos=n, haufen=H.get("id"), beobachtungen=U.get("beobachtungen"))
+    if tq: g["teilquellen"] = tq
+    return g
 
 
 def beleg_pruefen(b):
