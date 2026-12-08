@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (206)
+# Werkzeuge: sonstige (207)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -38,6 +38,7 @@
 - `tools/fehlstellen_3d.py` [seg] fehlstellen_3d.py - FEHLENDE Elemente eines Modells aus dem Foto-Diff als 3D-Kandidatenregionen (2026-11-08).
 - `tools/fertigung_split.py` [gen] fertigung_split.py - beliebiges Modell (STL, mm) in LASERCUT-Platten + 3D-DRUCK-Teile aufteilen.
 - `tools/filigran.py` [gen] filigran.py - zu filigrane Strukturen eines H0-Modells finden und als Einsteck-Teile (Stab/Nadel/Kugel) vorschlagen (Register BU, Phase 1: Erkennung + Bericht).
+- `tools/finder_recall.py` [-] finder_recall.py - RECALL DES ABWEICHUNGSFINDERS je Lauf maschinell messen (08.12.2026). WARUM: Methoden-Review 08.12. + Doku/projekt/kanten-messen/finder_recall.md: kein Befund in
 - `tools/fliessband.py` [-] fliessband.py - FLIESSBAND der Gesamtkette: Mess-Tore, die nichts mehr am Bau steuern, laufen auf einem SCHNAPPSCHUSS als Nebenprozess, waehrend die Kette weiterlaeuft (01.12.2026,
 - `tools/gebaeude_detailer.py` [gen] gebaeude_detailer.py — GENERISCH: beliebiges LOD2-Gebäude → echte Geometrie + Details.
 - `tools/gestalt_quelle.py` [gen] gestalt_quelle.py - QUELLE ALS FELD (29.11.2026, Nutzerentscheid 21:45 "Methode verbessern, nicht Einzelfixes"; Tore-Audit Doku/projekt/pipeline/tore_audit_2026-11-29.md Vorschlag 

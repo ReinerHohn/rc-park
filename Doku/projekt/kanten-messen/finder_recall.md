@@ -46,3 +46,26 @@ mit zwei Teiltreffern je halb (ABW67, ABW69): 7/11 = 64 %. Nicht bestimmbar: 5 v
 ## Folge (Luecke im Messverfahren)
 Es gibt kein recall.json. Befunde brauchen ein Feld `ort` (xyz oder Kiste + Seite) in `tools/befunde_status.json`/`masstabelle.json`, damit der Recall je Lauf
 maschinell mit BUENDEL_M gezaehlt werden kann. Nicht erledigt (nur Lesen/Zaehlen).
+
+## Nachtrag 08.12. nachmittags: Recall maschinell (`tools/finder_recall.py`, Zweig finder-recall-ort-1208)
+Schema `ort` in `tools/befunde_status.json` (Pruefung `befund_status.ort_fehler`, Teil von `--pruefen`): genau eines von `xyz [x,y,z]` oder
+`kiste {min,max}`, `seite`, `quelle` NUR `finder_fleck` | `foto_triangulation`, `beweis` Pflicht (finder_fleck: abweichungen + fleck_id +
+finder_version; foto_triangulation: fotos >= 2). Setzen nur per `finder_recall.py ort_setzen <id> --abweichungen <json> --fleck <n>`.
+Messen je Lauf: `finder_recall.py messen <audit/abweichungen.json> --lauf <L> [--laufbuch <datei>]` -> `audit/recall.json` + Zeile
+`FINDER-RECALL ... g/n (%), ort fehlt k, nicht gefunden: ...`. Gezaehlt: Befunde des Objekts, nicht gebaut/widerlegt.
+
+ort gesetzt (eindeutiger Fleck <= 0,8 m zur Befundstelle, Quelllauf kurz_20261208_120747, finder_version 9abff42e2d5d):
+- BL8 <- #46 zuviel_kante West (2,97; 22,56; 11,83): Haubenfuss rund_rund0_dach z 11,7, einziger Formfleck im 1,6-m-Umkreis (#101 liegt 2,9 m weg, Innen).
+- BL9 <- #6 versetzt (3,68; 10,43; 11,21), band_f00_z114-119 = Galeriebodenhoehe; #85 liegt 0,71 m daneben (< BUENDEL_M = dieselbe Stelle).
+- BL11 <- #25 fehlt_kante Sued (-7,71; 15,16; 23,34), Fenster f01 laut TOR119/130 z 23,9 -> ~0,6 m; kein weiterer Fleck im 1,6-m-Umkreis.
+
+ort NICHT gesetzt (Grund):
+- BL3, BL4, BL5: flaechige Befunde (ganze Ostwand / Sockel dreier Seiten / Eckquaderung aller Seiten), 15-34 Flecken je Zone - kein eindeutiger Fleck; eine Wandkiste waere ANNAHME (Zonenkisten des Berichts), keine Daten-Herkunft.
+- ABW67 (3 Seiten, nur Nord hat Fleck #31), ABW69 (Dachhoehe + Traufkasten + Laterne, mehrere Stellen): ein Ort je Befund passt nicht; Aufteilen in Einzelbefunde waere neue Befund-IDs (Hauptsitzung).
+- BL14, BL15, ABW65 (nicht gefunden): ort nur aus Foto-Triangulation erlaubt; die Belegfotos der Blindpruefung (`/media/oem/rcdaten/tmp/blindpruefung_1130/`) tragen keine Pixelmarken, es gibt keine Triangulation -> 'ort fehlt'.
+  Naechster Schritt: je Befund 2 Fotos, Pixelpunkt am Fehler, `tools/foto_mass.py`, Eintrag mit quelle foto_triangulation.
+
+Recall am Quelllauf: 3/3 (100 %) - ZIRKULAER (Orte stammen aus genau diesem Lauf), kein Guetewert. Aussagekraeftig ab dem naechsten Finder-Lauf
+(neues STL/neuer Finder). ort fehlt: 54 offene Befunde des Objekts (u. a. alle TOR/ABW ohne Fleck-Zuordnung).
+ACHTUNG: der Quelllauf liegt in einem Kurzketten-Ordner, den `vorab-tor raeumen` loeschen kann; der Beweis traegt deshalb Fleck-Art, Schwere,
+Bauteil, finder_version und stl_sha1 selbst.

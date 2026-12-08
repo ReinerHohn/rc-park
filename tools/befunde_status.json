@@ -107,9 +107,29 @@
    "status": "in_arbeit",
    "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
    "verlauf": [
-    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-08T12:50+01:00 ort <- Fleck 46 (9abff42e2d5d)"
    ],
-   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md",
+   "ort": {
+    "xyz": [
+     2.97,
+     22.56,
+     11.83
+    ],
+    "seite": "West",
+    "quelle": "finder_fleck",
+    "beweis": {
+     "abweichungen": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261208_120747/repo/modelle/schwabentor-1122/audit/abweichungen.json",
+     "fleck_id": 46,
+     "art": "zuviel_kante",
+     "schwere": 0.329,
+     "bauteil": "rund_rund0_dach",
+     "finder_version": "9abff42e2d5d",
+     "stl_sha1": "2d89b781fe4d17d6"
+    },
+    "gesetzt": "2026-12-08"
+   }
   },
   {
    "id": "BL9",
@@ -120,9 +140,29 @@
    "status": "in_arbeit",
    "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
    "verlauf": [
-    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 offen->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-08T12:50+01:00 ort <- Fleck 6 (9abff42e2d5d)"
    ],
-   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md",
+   "ort": {
+    "xyz": [
+     3.68,
+     10.43,
+     11.21
+    ],
+    "seite": "Innen",
+    "quelle": "finder_fleck",
+    "beweis": {
+     "abweichungen": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261208_120747/repo/modelle/schwabentor-1122/audit/abweichungen.json",
+     "fleck_id": 6,
+     "art": "versetzt",
+     "schwere": 1.169,
+     "bauteil": "band_f00_z114-119",
+     "finder_version": "9abff42e2d5d",
+     "stl_sha1": "2d89b781fe4d17d6"
+    },
+    "gesetzt": "2026-12-08"
+   }
   },
   {
    "id": "BL10",
@@ -146,9 +186,29 @@
    "status": "in_arbeit",
    "beleg": "Nutzer 03.12.: am heutigen Kettenstand neu pruefen (Blindpruefung), Erledigte schliessen, Rest je Befund in die Kette-Schleife",
    "verlauf": [
-    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)"
+    "2026-12-03T19:20+01:00 in_arbeit->in_arbeit (Nutzer 03.12. abends)",
+    "2026-12-08T12:50+01:00 ort <- Fleck 25 (9abff42e2d5d)"
    ],
-   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md"
+   "herkunft": "/media/oem/rcdaten/tmp/blindpruefung_1130/befunde.md",
+   "ort": {
+    "xyz": [
+     -7.71,
+     15.16,
+     23.34
+    ],
+    "seite": "Sued",
+    "quelle": "finder_fleck",
+    "beweis": {
+     "abweichungen": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261208_120747/repo/modelle/schwabentor-1122/audit/abweichungen.json",
+     "fleck_id": 25,
+     "art": "fehlt_kante",
+     "schwere": 0.617,
+     "bauteil": "ortsteine_f01_z217-330",
+     "finder_version": "9abff42e2d5d",
+     "stl_sha1": "2d89b781fe4d17d6"
+    },
+    "gesetzt": "2026-12-08"
+   }
   },
   {
    "id": "BL12",
