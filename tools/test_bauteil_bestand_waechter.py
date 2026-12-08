@@ -98,6 +98,14 @@ def main():
     R = BW.vergleichen(bt, [], None, verwuerfe=BW.verwuerfe_lesen(a6), vorlauf=BW.verwuerfe_lesen(v6))
     z6 = R["rot"][0] if R["rot"] else ""
     pruef("[verworfen in fenster_tiefe_tor:" in z6 and "auch im Vorlauf" in z6 and "verworfen in schlitze_wandbild" not in z6, "6. Verlust-Stufe fenster_tiefe_tor genannt, schlitze_wandbild nur 'auch im Vorlauf': " + z6[-200:])
+    # 7. (08.12.2026, Kurzkette 1208d-i) Fenster f03 West nur 0,32 m hoeher (IoU 0,37 < 0,39): ROT bleibt, Zeile sagt VERSCHOBEN statt nur 'fehlt'
+    b7 = [dict(familie="fenster", fassade="f03", seite="West", u0=0.725, u1=1.173, z0=33.821, z1=34.801, quelle="fenster_bau.json")]
+    n7 = [dict(familie="fenster", fassade="f03", seite="West", u0=0.665, u1=1.105, z0=34.141, z1=35.241, quelle="fenster_bau.json")]
+    R7 = BW.vergleichen(b7, n7); z7 = R7["rot"][0] if R7["rot"] else ""
+    pruef(len(R7["fehlt"]) == 1 and "VERSCHOBEN statt fehlend" in z7 and "dz +0.38" in z7, "7. verschobenes Fenster: rot mit Kandidat + Versatz: " + z7[-160:])
+    n7b = [dict(n7[0], z0=35.0, z1=36.0)]                                    # weit weg (Mittelpunkte nicht gegenseitig im Kasten) = wirklich fehlend
+    z7b = (BW.vergleichen(b7, n7b)["rot"] or [""])[0]
+    pruef("VERSCHOBEN" not in z7b and "fehlt gegenueber Bestand" in z7b, "7. weit entferntes Fenster = fehlt, ohne Verschoben-Hinweis: " + z7b[-80:])
     import shutil; shutil.rmtree(td, ignore_errors=True)
     print(f"test_bauteil_bestand_waechter: {len(F)} Fehler"); return 1 if F else 0
 

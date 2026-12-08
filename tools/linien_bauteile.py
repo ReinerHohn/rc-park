@@ -838,7 +838,8 @@ def linie_verlaengern(K, fotos, rast, u_min, u_max, fenster=0.5, schritt=0.25, r
 KAPPA_RESID_MAX = 0.1    # Residuen-MAD der kappa-Geraden (m): gemessen 29.11. Fehlkante Nord z 5,755 0,191 (zwei Lagerfugen 0,48 m auseinander), echte kappa-Kanten 0,019 / 0,054
 KAPPA_GEGEN_SWEEP = 3.0  # kappa-Ausladung hoechstens so viele Sweep-IQR derselben Kante (gemessen 29.11.: 4 echte kappa-Kanten 1129a/b 0,5-1,8, Fehlkante Nord z 5,755 4,7)
 STUFE_UNTER = (0.2, 0.6) # Streifen unter der Unterseite eines Einzelkanten-Bandes (m): dort muss die Wand zurueckspringen (30.11.: echte Baender 0,0-0,05 m, Phantom Sued z 2,34 0,18-0,22 m)
-STUFE_ANTEIL = 1.0       # Sweep-Median im Streifen >= so viel x Ausladung -> Wandstufe (Sockel/Bossenfeld), kein Band (30.11., Blindpruefung Befund 10)
+STUFE_SCHICHT_M = 0.2   # 08.12.2026: Teilschicht des Stufen-Streifens (= halbe Streifenhoehe STUFE_UNTER); jede belegte Schicht muss vorstehen (Mischstreifen Gesims f00 int1208b)
+STUFE_ANTEIL = 1.0     # Sweep-Median im Streifen >= so viel x Ausladung -> Wandstufe (Sockel/Bossenfeld), kein Band (30.11., Blindpruefung Befund 10)
 KOPF_VETO_SIGMA = 2.0    # Kopf aus dem Sweep, dessen Parallaxe (>= MIN_FOTOS Fotos) mit d + 2 Streuung unter dem Druckmindestmass liegt = steht nicht vor (30.11., Befund 12: d -0,049 +- 0,003, 33 Fotos)
 SICHT_RING_M = 0.6      # 06.12.2026: Umkreis um einen Kopf-Haufen (m), in dem ein Referenzfoto mit >= 3 Sweep-Punkten (beliebige Tiefe) die Stelle SIEHT. ANNAHME: gut eine
                         # Kopfbreite (KOPF_MAX_B) Rand - gemessen f01 1206: echte Koepfe 19/24, 19/28, Phantome 3/24, 4/19 (Fleck auto12051636#2); Test tools/test_kopf_fotomehrheit.py
@@ -859,6 +860,13 @@ def stufe_statt_band(B, u, z, w, ref, unter=STUFE_UNTER, anteil=STUFE_ANTEIL):
     z_u = float(B["z0"]); m = (u >= B["u0"]) & (u <= B["u1"]) & (z >= z_u - unter[1]) & (z <= z_u - unter[0])
     if m.sum() < MIN_PUNKTE or len(np.unique(ref[m])) < MIN_FOTOS: return None
     med = float(np.median(w[m])); a_ = float(B["ausladung"])
+    # 08.12.2026 (Kurzkette int1208b, Gesims f00 Nord verworfen, test_stufe_mischstreifen.py): eine Wandstufe steht im GANZEN Streifen vor; ein Gesims, dessen
+    # angenommene Unterseite zu hoch liegt, bringt nur seine unterste Profilschicht in den Streifen (Median ueber Wand + Profil = Mischstreifen). Darum muss
+    # JEDE belegte Teilschicht (STUFE_SCHICHT_M, je >= MIN_PUNKTE) vorstehen; die vorstehende Schicht gilt dann als der Wert. Ohne belegte Schicht: Median wie bisher.
+    sch = [float(np.median(w[m & (z >= z_u - unter[1] + i * STUFE_SCHICHT_M) & (z < z_u - unter[1] + (i + 1) * STUFE_SCHICHT_M)]))
+           for i in range(int(round((unter[1] - unter[0]) / STUFE_SCHICHT_M)))
+           if (m & (z >= z_u - unter[1] + i * STUFE_SCHICHT_M) & (z < z_u - unter[1] + (i + 1) * STUFE_SCHICHT_M)).sum() >= MIN_PUNKTE]
+    if sch and os.environ.get("OHNE_STUFE_SCHICHTEN") != "1": med = min(sch)    # OHNE_STUFE_SCHICHTEN=1 = alter Weg (Median ueber den ganzen Streifen)
     if med >= anteil * a_:
         return (f"Wandstufe statt Band: Sweep {unter[0]:.1f}-{unter[1]:.1f} m unter der Unterseite steht {med:+.3f} m vor (>= {anteil:.1f} x Ausladung {a_:.3f}; "
                 f"{int(m.sum())} Punkte, {len(np.unique(ref[m]))} Fotos) - kein Ruecksprung, Oberkante einer vorstehenden Flaeche")
