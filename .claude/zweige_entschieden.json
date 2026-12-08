@@ -164,5 +164,6 @@
  "worktree-agent-a764e81e54bd502c0": "zurueckgestellt 08.12.: Vorziehen in Kurzkette (netto nur ~98 s, Gegenlauf auf gleichem Commit fehlte wegen Platz); Abnahme per 3d-agent-abnahme + Bitgleich-Gegenlauf (RCPARK_VORZIEHEN=0) steht aus, danach Merge; Beschleunigungs-Agent nach Kurzkette-c-Auswertung",
  "worktree-agent-a9137e491c183c761": "zurueckgestellt 08.12.: Pod-Kurzkette (RunPod-Zweitrechner, Nachweislauf 12 GRUEN RTX 4090 46,7 min 0,97 USD, nur pod_kk-Werkzeuge/Manifest); noch nicht per 3d-agent-abnahme geprueft; Merge erst nach gruener Kurzkette int1208 (Kette hat Vorrang, kein Merge waehrend Lauf), danach Abnahme + Merge",
  "worktree-agent-a448f1637b9bae8c9": "ersetzt 08.12.: alle 68 Commits mit gleichem Betreff schon in main (Historie ohne Binaerdateien neu geschrieben, git cherry erkennt sie nicht); Cherry-Pick-Probe konfliktreich (Agent 08.12.)",
- "worktree-agent-a7ad35fbc69d03502": "ersetzt 08.12.: alle 68 Commits mit gleichem Betreff schon in main (Historie ohne Binaerdateien neu geschrieben, git cherry erkennt sie nicht); Cherry-Pick-Probe konfliktreich (Agent 08.12.)"
+ "worktree-agent-a7ad35fbc69d03502": "ersetzt 08.12.: alle 68 Commits mit gleichem Betreff schon in main (Historie ohne Binaerdateien neu geschrieben, git cherry erkennt sie nicht); Cherry-Pick-Probe konfliktreich (Agent 08.12.)",
+ "fix-tor128-linienband-ende": "im Sammelzweig int-integration-1208d (08.12.): geht mit der Kurzkette nach main, wenn Bestand-Tor gruen"
 }
