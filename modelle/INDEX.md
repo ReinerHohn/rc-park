@@ -4,7 +4,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 
 ## Regeln, Methode, Vorlagen
 - `modelle/KI_AUFRAEUMEN_2026-11-20.md` (3 kB) KI-konformes Aufraeumen (20.11.2026)
-- `modelle/LIZENZ_WERKZEUGE.md` (39 kB) Lizenz-Register: Werkzeuge und Daten (für späteren Verkauf der Bausätze) -> Inhalt `modelle/inhalt/LIZENZ_WERKZEUGE.md` (20 Abschnitte)
+- `modelle/LIZENZ_WERKZEUGE.md` (40 kB) Lizenz-Register: Werkzeuge und Daten (für späteren Verkauf der Bausätze) -> Inhalt `modelle/inhalt/LIZENZ_WERKZEUGE.md` (20 Abschnitte)
 - `modelle/METHODE_EBENEN_BAUPLAN.md` (9 kB) Methode: Bauplan je Ebene und Abweichungsschleife (ab 21.11.2026)
 - `modelle/METHODE_MASSTABELLE.md` (13 kB) METHODE: Masstabelle + generischer Pruefstand (das Rueckgrat jeder Modellerzeugung aus Daten)
 - `modelle/METHODE_MESSEN_DANN_BAUEN.md` (26 kB) Methode: Detail messen, Kurve anpassen, dann bauen (Ergaenzung zu VORLAGE_BAUTEIL_RUNDE.md) -> Inhalt `modelle/inhalt/METHODE_MESSEN_DANN_BAUEN.md` (10 Abschnitte)
@@ -61,7 +61,7 @@ Werkzeuge: tools/INDEX.md. Archiv (alte Staende/Plaene): modelle/archiv/INDEX.md
 - `modelle/BERICHT_K2_K8_2026-11-27.md` (5 kB) Bericht K2 (Linien-Triangulation) und K8 (S23DR-Dachdrahtgitter) - Runpod 27.11.2026
 - `modelle/BERICHT_K9_2026-11-27.md` (18 kB) Bericht K9: GlueMAP gegen Global-Mapper (GLOMAP in COLMAP) an Steg, Laube und Treppe (Runpod, 27./28.11.2026)
 - `modelle/CPU_LEISTUNG.md` (15 kB) CPU/GPU maximal auslasten - Messung, Werkzeuge, Einrichtung (Stand 2026-11-06)
-- `modelle/ERKENNTNISSE.md` (33 kB) Erkenntnis-Register (destilliert; Ablauf: allgemeiner Skill `erkenntnis` (~/git/claude-mds) + `.claude/erkenntnis.md`; Einzelheiten in den Logbuechern -> Inhalt `modelle/inhalt/ERKENNTNISSE.md` (60 Abschnitte)
+- `modelle/ERKENNTNISSE.md` (33 kB) Erkenntnis-Register (destilliert; Ablauf: allgemeiner Skill `erkenntnis` (~/git/claude-mds) + `.claude/erkenntnis.md`; Einzelheiten in den Logbuechern -> Inhalt `modelle/inhalt/ERKENNTNISSE.md` (61 Abschnitte)
 - `modelle/ERKLAERUNG_DRAHTGITTER.md` (3 kB) Wie das Kanten-Drahtgitter entsteht (einfach erklaert, Stand 9.11.2026 abends)
 - `modelle/ERKLAERUNG_FOTO_ZU_PUNKTWOLKE.md` (2 kB) Foto -> Punktwolke: wie es funktioniert (Kurzfassung zum Nachlesen)
 - `modelle/FEATURE_FORMSITZ.md` (14 kB) Feature: Trennscharfes Formmaß „Formsitz" (seit 24.11.2026)
