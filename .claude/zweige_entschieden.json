@@ -172,5 +172,6 @@
  "int-integration-1208c": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter",
  "int-integration-1208d": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter",
  "int-integration-1208e": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter",
- "int-integration-1208f": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter"
+ "int-integration-1208f": "Sammelzweig 08.12.: geht ueber int-integration-1208g nach main, wenn Kurzkette gruen/nicht schlechter",
+ "kamera-fix-main-1208": "ersetzt 08.12.: main hat dieselbe Worktree-Kameras-Korrektur (tools/pfade.py hauptordner, test_kameras_worktree.py) schon ueber int-integration-1208h; Unterschied nur flaeche_ortho.py: main nutzt die bessere Variante mit Zaehlung eingabe_zaehlung statt reiner stderr-Warnung (git diff origin/main origin/kamera-fix-main-1208: 3+/4-)"
 }
