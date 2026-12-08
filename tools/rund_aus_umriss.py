@@ -187,6 +187,17 @@ class Bild:
             if getattr(self, "hinter_nah", 0) > 0: ok &= ~self.sperre.hintergrund_nah(X, N3, self.hinter_nah)
         return np.where(ok, np.abs(bil(self.gx) * d[:, 0] + bil(self.gy) * d[:, 1]), np.nan)
 
+    def senkrecht(self, X, dz=0.05):
+        """08.12.2026 (TOR78, kranz_foto_sweep): |Gradient . Bildrichtung der 3D-Senkrechten| an X (n x 3) = Staerke einer WAAGRECHTEN Kante dort; nan ausserhalb,
+        hinter der Kamera oder verdeckt (Sperrkarte, ohne Hintergrund-Regel: eine waagrechte Ringkante hat Fassade, nicht Himmel, dahinter)."""
+        p, z = self.pix(X); q, _ = self.pix(X + [0.0, 0.0, dz]); d = q - p; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+        x = p[:, 0] - self.x0; y = p[:, 1] - self.y0; h, w = self.gx.shape
+        ok = (z > 0.5) & (x >= 1) & (y >= 1) & (x < w - 2) & (y < h - 2); xi = np.clip(x, 1, w - 2); yi = np.clip(y, 1, h - 2)
+        x0 = np.floor(xi).astype(int); y0 = np.floor(yi).astype(int); fx = xi - x0; fy = yi - y0
+        def bil(G): return (G[y0, x0] * (1 - fx) * (1 - fy) + G[y0, x0 + 1] * fx * (1 - fy) + G[y0 + 1, x0] * (1 - fx) * fy + G[y0 + 1, x0 + 1] * fx * fy).astype(np.float32)
+        if getattr(self, "sperre", None) is not None: ok &= ~self.sperre.gesperrt(X)
+        return np.where(ok, np.abs(bil(self.gx) * d[:, 0] + bil(self.gy) * d[:, 1]), np.nan)
+
 
 class Sperrkarte:
     """23.11.2026 (Kettenlauf 1122p: Treppentuermchen r 2,09/1,86 statt ~1,56, gruene Umrisslinie auf der Hauptturmkante): Verdeckung JE KANDIDAT statt nur am Startkreis.
@@ -932,6 +943,15 @@ WOLKE_PROM = 2.0          # Wolken-Kranz: Bandanteil der besten Scheibe >= 2 x M
 WOLKE_HALB = 0.5          # Flaechenmitte: Kranz = zusammenhaengende Scheiben mit Bandanteil >= 50 % der besten (Halbwertsbreite)
 KRANZ_UNEINIG = 0.3       # m: Kanten- und Wolken-Oberkante weiter auseinander = 'uneinig' im Audit (Kanten gelten, KERNMETHODE; nicht gemittelt)
 KRANZ_FUGE = 0.02         # m: Uebergang Schaft -> Kranz im Profil (2 cm, nahezu waagrechte Untersicht, nicht entartet)
+# 08.12.2026 kranz_foto_sweep (TOR78: Kranzkanten aus Fotos statt Wolke)
+FS_DR, FS_DZ = 0.05, 0.025  # m: Raster der (r, z)-Hypothesen (Mittelstufe 3 cm/px; Kante ~1 px breit -> halber Pixel in z)
+FS_THETA = 5.0            # Grad zwischen den Bogenpunkten je Kreis
+FS_BOGEN = 50.0           # Grad: nur der Kamera zugewandte Bogen +-50 (am Umriss laeuft die Kreisprojektion in die Silhouette, dort ist der Gradient der Umriss)
+FS_GUELTIG = 0.5          # >= 50 % der Bogenpunkte im Bild und unverdeckt, sonst zaehlt die Hypothese in diesem Foto nicht
+FS_ABDECKUNG = 0.3        # Foto zaehlt nur, wenn es >= 30 % der Hypothesen sieht (sonst normiert der Median auf einen Rand)
+FS_MIN_FOTOS = 6          # zwei Fotohaelften mit je >= 3 Fotos (Formfamilie aus >= 3 Fotos, CLAUDE.md)
+FS_STARK = 1.5            # Spitze >= 1,5 x Median der Summenkarte (Putz/Fugen mitteln sich ueber viele Fotos weg; durchgehende Ringkante nicht)
+FS_TOL_Z = 0.05           # m: beide Fotohaelften muessen die Spitze auf 5 cm (2 Rasterschritte) gleich finden
 
 
 def kranz_zone(prof, r_s, z_traufe, schritt):
@@ -1002,6 +1022,55 @@ def wolke_kranz(W, x, y, r_s, R, z_lo, z_hi, z_schaft=None):
     return dict(erg, z_unterkante=round(float(e[a]), 3), z_oberkante=round(float(e[b_ + 1]), 3), scheiben=int(b_ - a + 1))
 
 
+def kranz_foto_sweep(bilder, x, y, r_s, R, z_lo, z_hi):
+    """08.12.2026 (TOR78, Methoden-Review 08.12. Punkt C): waagrechte RINGKANTEN des Kranzes aus den FOTOS (Kanten-Tiefen-Sweep mit den SfM-Kameras), damit die Wolke
+    nie Quelle der Kranzhoehe ist. Die Kantenstufe (sweep.npz) sieht am Rundturm nur Wandkanten (1122: 500 Punkte im Ringband, keine Spitze).
+    Hypothese (r, z) = waagrechter Kreis um die Achse; je Foto der mittlere Gradient QUER zum projizierten Kreis (Bildrichtung der 3D-Senkrechten, Bild.senkrecht)
+    auf dem der Kamera zugewandten Bogen (+-FS_BOGEN Grad, Umrissnaehe faellt weg), normiert auf den Median dieses Fotos (Textur). Ein Foto legt nur eine Linie in
+    der (r, z)-Ebene fest (Sehstrahl); erst Fotos verschiedener Hoehenwinkel schneiden sich im Punkt der Kante (Triangulation, wie traufe_aus_fotos fuer Geraden).
+    Spitze = Hoehenprofil max_r der Summenkarte >= FS_STARK x Kartenmedian, lokal groesster Wert, in BEIDEN Fotohaelften (nach Hoehenwinkel abwechselnd) auf FS_TOL_Z
+    gleich (Formfamilie aus vielen Fotos). bilder: Bild-Objekte (.C, .senkrecht). -> (spitzen [dict(z, r, staerke, haelften, fotos)] z fallend, info)."""
+    rr = np.arange(r_s + KRANZ_BAND_MIN, R + KRANZ_BAND_AUS + 1e-9, FS_DR); zz = np.arange(z_lo, z_hi + 1e-9, FS_DZ); th = np.radians(np.arange(0, 360, FS_THETA))
+    if not bilder or len(rr) < 2 or len(zz) < 5: return [], dict(grund="keine Fotos/kein Suchraum")
+    karten, el = [], []
+    for B in bilder:
+        C = np.asarray(B.C, float); phi = math.atan2(C[1] - y, C[0] - x); t_ = th[np.cos(th - phi) >= math.cos(math.radians(FS_BOGEN))]
+        if len(t_) < 3: continue
+        R_, Z_, T_ = np.meshgrid(rr, zz, t_, indexing="ij"); X = np.c_[(x + R_ * np.cos(T_)).ravel(), (y + R_ * np.sin(T_)).ravel(), Z_.ravel()]
+        v = B.senkrecht(X).reshape(R_.shape); ok = np.isfinite(v); n = ok.sum(axis=2)
+        m = np.where(n >= FS_GUELTIG * len(t_), np.nansum(np.where(ok, v, 0.0), axis=2) / np.maximum(n, 1), np.nan)
+        if np.isfinite(m).mean() < FS_ABDECKUNG: continue
+        med = float(np.nanmedian(m))
+        if not med > 0: continue
+        karten.append(m / med); el.append(math.atan2(C[2] - 0.5 * (z_lo + z_hi), math.hypot(C[0] - x, C[1] - y)))
+    info = dict(fotos=len(karten), r=[round(float(rr[0]), 3), round(float(rr[-1]), 3)], z=[round(float(zz[0]), 3), round(float(zz[-1]), 3)])
+    if len(karten) < FS_MIN_FOTOS: return [], dict(info, grund=f"nur {len(karten)} Fotos sehen den Kranz (< {FS_MIN_FOTOS})")
+    K = np.array(karten); o = np.argsort(el)
+    def summe(I):
+        S_ = K[I]; c = np.isfinite(S_).sum(axis=0); return np.where(c >= 3, np.nanmean(S_, axis=0), np.nan)
+    S, SA, SB = summe(o), summe(o[0::2]), summe(o[1::2])
+    def prof(S_):
+        P_ = np.full(len(zz), np.nan); J = np.zeros(len(zz), int); ok_ = np.isfinite(S_).any(axis=0)
+        P_[ok_] = np.nanmax(S_[:, ok_], axis=0); J[ok_] = np.nanargmax(S_[:, ok_], axis=0); return P_, J
+    P, J = prof(S); PA, _ = prof(SA); PB, _ = prof(SB); bg = float(np.nanmedian(S)); info.update(untergrund=round(bg, 3), spannweite_hoehenwinkel_grad=round(math.degrees(max(el) - min(el)), 1))
+    w = int(round(FS_TOL_Z * 2 / FS_DZ)); out = []
+    for i in range(len(zz)):
+        if not np.isfinite(P[i]) or P[i] < FS_STARK * bg: continue
+        if i < 2 or i > len(zz) - 3: continue                                          # am Suchrand: kein lokales Maximum belegt (Kante darueber/darunter = Dach/Schaft)
+        nb = P[max(0, i - 2):i + 3]
+        if P[i] < np.nanmax(nb): continue
+        h_ = []
+        for PH in (PA, PB):
+            s_ = PH[max(0, i - w):i + w + 1]
+            h_.append(float(zz[max(0, i - w) + int(np.nanargmax(s_))]) if np.isfinite(s_).any() else None)
+        if any(v is None or abs(v - zz[i]) > FS_TOL_Z for v in h_): continue
+        if out and abs(out[-1]["z"] - zz[i]) < 3 * FS_DZ:
+            if P[i] <= out[-1]["staerke"]: continue
+            out.pop()
+        out.append(dict(z=round(float(zz[i]), 3), r=round(float(rr[J[i]]), 3), staerke=round(float(P[i]), 3), haelften=[round(v, 3) for v in h_], fotos=len(karten)))
+    return sorted(out, key=lambda s: -s["z"]), info
+
+
 def kranz_radius(prof, r_s, R_zone, z_u, z_o, schritt, spitzen=()):
     """KRANZ-RADIUS (25.11.2026, Nutzerbefund Kette 1122zd: Treppenturm mit breiter "Scheibe" r 2,08 m statt Gesims r 1,85 - Handmass M-054 Gesims bis r 1,85).
     Ursache: kranz_zone nahm den Median ALLER Zonenhoehen (1122: z 11,25..13,75), die Hoehen UEBER der gemessenen Oberkante (11,90) sind aber die Haube bzw. das an die
@@ -1022,9 +1091,11 @@ def kranz_radius(prof, r_s, R_zone, z_u, z_o, schritt, spitzen=()):
     return float(R_zone), "Silhouette (Zonenmedian, alter Weg - keine Kanten-/Bandhoehe)", rq
 
 
-def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=None, log=print):
+def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=None, log=print, bilder=None):
     """KRANZ (auskragender Ring an der Traufe) eines Rundkoerpers: Ober- und Unterkante aus Quellen OHNE Auskragungs-Falle, Radius aus kranz_radius (Fotokanten, sonst Silhouette im Kranzband).
-    Reihenfolge je Kante (nicht gemittelt): 1. triangulierte Fotokanten (KERNMETHODE), 2. Wolken-Flaechenmitte (wolke_kranz), 3. Silhouette mit L31-Rueckrechnung
+    Reihenfolge je Kante (nicht gemittelt): 1. triangulierte Fotokanten (KERNMETHODE), 2. Ring-Kanten-Sweep der Fotos (kranz_foto_sweep, bilder), 3. Silhouette mit L31-Rueckrechnung.
+    08.12.2026 TOR78 (OBERSTE REGEL): die Wolken-Flaechenmitte (wolke_kranz) ist KEINE Quelle mehr, nur Gegenprobe ('*_gegenprobe', Warnung bei > KRANZ_UNEINIG).
+    Frueher: 2. Wolken-Flaechenmitte, 3. Silhouette mit L31-Rueckrechnung
     (Oberkante = Zonenende - c, c = tan(Blickhoehe) x sqrt(R^2 - (KRANZ_UEBER x r_s)^2): so weit reicht der Geister-Kranz ueber die wahre Kante; hoechstens halber Profilschritt
     ueber der Hoehe des groessten Radius; Unterkante bleibt Silhouette - ANNAHMEN, im Audit).
     Guard: Dicke in KRANZ_DICKE, Oberkante im Suchfenster, sonst gueltig=False -> alter Weg (Silhouetten-Traufe, Profil unveraendert), Grund im Audit."""
@@ -1041,22 +1112,30 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
             u_ = [s for s in sp[1:] if KRANZ_DICKE[0] <= sp[0]["z"] - s["z"] <= KRANZ_DICKE[1]]
             if u_: un["kanten"] = max(u_, key=lambda s: s["n"])["z"]
     else: erg["kanten"] = dict(grund="keine Kantenpunkte (kanten/sweep.npz fehlt)")
+    if bilder:                                                                          # 08.12.2026 TOR78: Ringkanten aus den Fotos (Triangulation ueber Hoehenwinkel)
+        sp, info = kranz_foto_sweep(bilder, x, y, r_s, R, w_lo, w_hi); erg["foto_sweep"] = dict(info, spitzen=sp[:6])
+        if sp:
+            ob["foto_sweep"] = sp[0]["z"]
+            u_ = [s for s in sp[1:] if KRANZ_DICKE[0] <= sp[0]["z"] - s["z"] <= KRANZ_DICKE[1]]
+            if u_: un["foto_sweep"] = max(u_, key=lambda s: s["staerke"])["z"]
+    else: erg["foto_sweep"] = dict(grund="keine Fotos uebergeben")
+    obw, unw = {}, {}                                                                   # Wolke: NUR Gegenprobe (OBERSTE REGEL), nie Quelle
     if W is not None and len(W):
         wk = wolke_kranz(W, x, y, r_s, R, w_lo, w_hi, z_schaft=z_lo); erg["wolke"] = wk
-        if "z_oberkante" in wk: ob["wolke"] = wk["z_oberkante"]; un["wolke"] = wk["z_unterkante"]
+        if "z_oberkante" in wk: obw["wolke"] = wk["z_oberkante"]; unw["wolke"] = wk["z_unterkante"]
     else: erg["wolke"] = dict(grund="keine Wolke")
     if tan_blick is not None and tan_blick > 0:
         c = float(tan_blick) * math.sqrt(max(R * R - (KRANZ_UEBER * r_s) ** 2, 0.0)); erg["l31"] = dict(tan_blick=round(float(tan_blick), 3), korrektur=round(c, 3))
         # Oberkante: Zonenende - c, hoechstens halber Schritt ueber der Hoehe des groessten Radius (traufe(); die Zone reicht oft bis in den Dachfuss: 1122 z 12,0..14,0)
         ob["silhouette_l31"] = round(min(z_hi - c, z_traufe + schritt / 2), 3); un["silhouette_l31"] = round(z_lo, 3)   # Unterkante: Silhouette (am 1122-Befund nicht zu tief)
-    if "kanten" in ob and "wolke" in ob:
-        dd = ob["kanten"] - ob["wolke"]; erg["oberkante_kanten_minus_wolke"] = round(dd, 3); erg["einig"] = abs(dd) <= KRANZ_UNEINIG
-    grund = None; z_o = q_o = z_u = q_u = None
-    for q in ("kanten", "wolke", "silhouette_l31"):
+    if "kanten" in ob and "wolke" in obw:
+        dd = ob["kanten"] - obw["wolke"]; erg["oberkante_kanten_minus_wolke"] = round(dd, 3); erg["einig"] = abs(dd) <= KRANZ_UNEINIG
+    grund = None; z_o = q_o = z_u = q_u = None; QUELLEN = ("kanten", "foto_sweep", "silhouette_l31")
+    for q in QUELLEN:
         if q in ob and w_lo <= ob[q] <= w_hi: z_o, q_o = ob[q], q; break
-    if z_o is None: grund = "keine Oberkante aus Fotokanten/Wolke/Silhouette (L31) im Fenster"
+    if z_o is None: grund = "keine Oberkante aus Fotokanten/Foto-Sweep/Silhouette (L31) im Fenster"
     else:
-        for q in ("kanten", "wolke", "silhouette_l31"):
+        for q in QUELLEN:
             if q in un and KRANZ_DICKE[0] <= z_o - un[q] <= KRANZ_DICKE[1]: z_u, q_u = un[q], q; break
         if z_u is None: grund = f"keine Unterkante {KRANZ_DICKE[0]}..{KRANZ_DICKE[1]} m unter der Oberkante {z_o:.2f} ({q_o})"
     if grund is None:                                                                  # 25.11.2026: Radius aus der gemessenen Kranzkante, nicht aus der ganzen Silhouetten-Zone
@@ -1064,13 +1143,17 @@ def kranz_messen(prof, r_s, x, y, schritt, z_traufe, KP=None, W=None, tan_blick=
         R, q_r, rq = kranz_radius(prof, r_s, R, z_u, z_o, schritt, spk)
         erg.update(r=round(R, 3), quelle_radius=q_r, radien=rq)
     if grund is None and R <= KRANZ_UEBER * r_s: grund = f"Kranzradius {R:.2f} nicht ueber dem Schaft {r_s:.2f}"
-    erg.update(oberkanten={k: round(v, 3) for k, v in ob.items()}, unterkanten={k: round(v, 3) for k, v in un.items()}, gueltig=grund is None, grund=grund)
+    erg.update(oberkanten={k: round(v, 3) for k, v in ob.items()}, unterkanten={k: round(v, 3) for k, v in un.items()}, gueltig=grund is None, grund=grund,
+               oberkanten_gegenprobe={k: round(v, 3) for k, v in obw.items()}, unterkanten_gegenprobe={k: round(v, 3) for k, v in unw.items()}, warnungen=[])
+    for nm_, zg_, wg_ in (("Oberkante", z_o, obw.get("wolke")), ("Unterkante", z_u, unw.get("wolke"))):
+        if zg_ is not None and wg_ is not None and abs(zg_ - wg_) > KRANZ_UNEINIG:
+            erg["warnungen"].append(f"Wolke-Gegenprobe {nm_}: Wolke {wg_:.2f} weicht {zg_ - wg_:+.2f} m von der Fotomessung {zg_:.2f} ab (> {KRANZ_UNEINIG}) - Ursache klaeren, Wolke formt nicht")
     if grund is None:
         erg.update(z_oberkante=round(z_o, 3), z_unterkante=round(z_u, 3), dicke=round(z_o - z_u, 3), quelle_oberkante=q_o, quelle_unterkante=q_u,
                    dicke_silhouette=round(z_hi - z_lo, 3), traufe_alt=z_traufe)
         if "silhouette_l31" in (q_o, q_u): erg["annahmen"] = ["ANNAHME: L31-Rueckrechnung nur an der Oberkante (Geister-Kranz bis tan x sqrt(R^2 - Schwelle^2) darueber), Unterkante = Silhouette, tan = Median der Fotos"]
     else: erg["fallback"] = "alter Weg: Traufe und Kranz aus der Silhouette (Auskragungs-Falle L31 moeglich)"
-    log(f"  KRANZ: Silhouette z {z_lo:.2f}..{z_hi:.2f} r {R:.2f}; Oberkanten {erg['oberkanten']}, Unterkanten {erg['unterkanten']} -> "
+    log(f"  KRANZ: Silhouette z {z_lo:.2f}..{z_hi:.2f} r {R:.2f}; Oberkanten {erg['oberkanten']}, Unterkanten {erg['unterkanten']}, Wolke (nur Gegenprobe) {obw}/{unw} -> "
         + (f"Kranz z {z_u:.2f}..{z_o:.2f} (Dicke {z_o - z_u:.2f}, oben {q_o}, unten {q_u}), r {R:.2f} ({erg.get('quelle_radius')})" if grund is None else "ALTER WEG: " + grund))
     return erg
 
@@ -1221,7 +1304,8 @@ def main(argv=None):
                 try: Wk = wolke_ausschnitt(wp, tr, U["x"], U["y"], Zk[2] + 1.5, Zk[0] - KRANZ_SUCHE_UNTEN - 0.5, Zk[1] + KRANZ_SUCHE_OBEN + 0.5)
                 except Exception as e: print("  Kranz: Wolke nicht lesbar:", e)
             tb = tan_blickhoehe(stufe[1], U["x"], U["y"], 0.5 * (Zk[0] + Zk[1])) if Zk else None
-            K_ = kranz_messen(U["profil"], U["r_schaft"], U["x"], U["y"], a.schritt, U["traufe"], KP=KP, W=Wk, tan_blick=tb); U["kranz"] = K_
+            K_ = kranz_messen(U["profil"], U["r_schaft"], U["x"], U["y"], a.schritt, U["traufe"], KP=KP, W=Wk, tan_blick=tb, bilder=stufe[1]); U["kranz"] = K_
+            for w_ in K_.get("warnungen") or []: print("  WARNUNG Kranz:", w_)
             if K_.get("gueltig"):
                 U["traufe_silhouette"] = U["traufe"]; U["profil_silhouette"] = U["profil"]; U["profil"] = kranz_einbauen(U["profil"], K_); U["traufe"] = K_["z_oberkante"]; kranz_gut = True
                 U["annahmen_kranz"] = [f"Traufe = Kranz-Oberkante {K_['z_oberkante']} ({K_['quelle_oberkante']}), Kranz-Unterkante {K_['z_unterkante']} ({K_['quelle_unterkante']}); Radius {K_['r']} ({K_.get('quelle_radius', 'Silhouette')})"] + K_.get("annahmen", [])

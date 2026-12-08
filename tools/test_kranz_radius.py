@@ -49,8 +49,11 @@ def zyl(r, z0, z1, n, a0=0, a1=250):
     return np.c_[X + rr * np.cos(a), Y + rr * np.sin(a), rng.uniform(z0, z1, n)]
 W_B = np.vstack([zyl(1.66, 9.5, 11.75, 9000), zyl(1.93, 11.75, 12.0, 3000), zyl(1.62, 12.0, 14.0, 4000)])
 KB = RU.kranz_messen(prof, RS, X, Y, 0.5, Z_TRAUFE, KP=None, W=W_B, tan_blick=0.73, log=still)
-pruef(KB.get("gueltig") and "Kranzband" in KB.get("quelle_radius", "") and KB["r"] < Z_[2] - 0.05,
-      f"B ohne Kanten: r {KB.get('r')} aus {KB.get('quelle_radius')} (Zonenmedian {Z_[2]:.3f}); Hoehen {KB.get('z_unterkante')}..{KB.get('z_oberkante')} ({KB.get('grund')})")
+# 08.12.2026 TOR78 (OBERSTE REGEL): die Wolke liefert KEINE Kranzhoehen mehr (nur Gegenprobe) - ohne Fotokanten/Foto-Sweep keine Wolken-Hoehen im Kranz
+pruef("wolke" not in (KB.get("quelle_oberkante"), KB.get("quelle_unterkante")) and KB.get("unterkanten_gegenprobe", {}).get("wolke") is not None,
+      f"B ohne Kanten: Hoehen nie aus der Wolke ({KB.get('quelle_oberkante')}/{KB.get('quelle_unterkante')}, gueltig {KB.get('gueltig')}, {KB.get('grund')}), Wolke nur Gegenprobe {KB.get('unterkanten_gegenprobe')}")
+R_B, q_B, _ = RU.kranz_radius(prof, RS, Z_[2], 11.75, 12.0, 0.5)                   # Radius bei gemessenem Band (Hoehen aus Fotos): Silhouette nur im Kranzband
+pruef("Kranzband" in q_B and R_B < Z_[2] - 0.05, f"B Radius im gemessenen Band: r {R_B} aus {q_B} (Zonenmedian {Z_[2]:.3f})")
 
 # ---- C: Gegenprobe breiter Kranz ----
 KP_C = np.vstack([ring(2.07, 11.90, 0, 200, 260), ring(2.07, 11.70, 20, 180, 120), stoer])

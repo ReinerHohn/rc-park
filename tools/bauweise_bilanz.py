@@ -94,6 +94,8 @@ def klasse(e, stein_max=False):
     gq = e.get("gestalt_quelle")
     ok, grund = GQ.gueltig(gq)
     w = str((gq or {}).get("werkzeug") or "").lower() if isinstance(gq, dict) else ""
+    tv = GQ.teilquellen_veto(gq)                                                        # 08.12.2026 TOR78: Teilmass aus der Wolke -> kein Vektor aus Fotomass
+    if ok and tv: return "huelle", f"gestalt_quelle {w}, aber Teilmass aus Veto-Quelle (OBERSTE REGEL): " + ", ".join(f"{k} aus {v}" for k, v in tv)
     if ok: return ("raster", f"gestalt_quelle {w} (Raster-Werkzeug)") if w in RASTER_WERKZEUGE else ("vektor_fotomass", f"gestalt_quelle {grund}")
     if w in WERKZEUG_KLASSE: return WERKZEUG_KLASSE[w], f"gestalt_quelle {w}: {grund}"
     t = (q + " " + el).lower()
@@ -101,6 +103,24 @@ def klasse(e, stein_max=False):
         m = next((m for m in mm if m in t), None)
         if m: return k, f"ohne gueltige gestalt_quelle, Herkunft '{m}'" + (f" ({grund})" if gq else "")
     return "ungemessen", "UNGEMESSEN: gebaut ohne gueltige gestalt_quelle" + (f" ({grund})" if gq else " (Feld fehlt - Messwerkzeug muss es beim Schreiben setzen)")
+
+
+# 08.12.2026 TOR78 (Methoden-Review 08.12. Punkt 5): Steinoberflaechen, deren HOEHE (Steinstirn, Tiefpass, Massstab) aus dem Scan-Relief = Netz der dichten Wolke
+# kommt. Erlaubt ist Raster nur als Steinoberflaeche - die Hoehe aus der Wolke bleibt trotzdem ein Verstoss gegen die OBERSTE REGEL und wird ausgewiesen
+# (nicht gemessen -> Fotoauftrag/foto_mass), statt still als 'erlaubt' zu verschwinden. Feld hoehe_quelle (fassaden_kette.anbauen), sonst Herkunft (alte elemente.json):
+SCAN_HOEHE_QUELLEN = ("Netz der dichten Wolke",                        # Grobrelief = Hoehenbild des Wolkennetzes
+                      "Kettenstufe mono: tools/relief_aus_fotos_mono.py",  # Tiefpass + Massstab des Hochpasses vom Scan-Relief
+                      "tools/steine_aus_foto.py --foto",               # Steinstirn = Median des Scan-Reliefs je Stein
+                      "bauteile.eckquader_aus_relief",                 # Eckquader auf dem steine_aus_foto-Relief
+                      "tools/quader_raster.py")                        # Stirnflaeche = Median der Tiefe des darunterliegenden (Scan-/Mono-)Reliefs (ANNAHME: kein Fotomass)
+
+
+def hoehe_aus_wolke(e):
+    """Reliefplatte (Steinoberflaeche) mit Hoehe aus dem Scan-Relief? Feld hoehe_quelle (Veto-Quelle) gilt vor der Herkunft."""
+    hq = e.get("hoehe_quelle")
+    if hq is not None: return str(hq).lower() in GQ.VETO_QUELLEN
+    q = str(e.get("quelle") or "")
+    return any(q.startswith(m) for m in SCAN_HOEHE_QUELLEN)
 
 
 def stueck(e, name=None):
@@ -144,16 +164,23 @@ def umzaehlen(R):
 
 def bilanz(od):
     """Objektordner -> dict(x, N, klassen{k: n}, elemente[...], werkzeuge{w: n Vektor}). Fehlende elemente.json = N 0."""
-    E = []; ep = os.path.join(od, "elemente.json")
+    E = []; ep = os.path.join(od, "elemente.json"); kp = os.path.join(od, "audit", "koerper_auto.json")
+    HF = {}                                                                             # 08.12.2026 TOR78: Teilquellen alter elemente.json aus dem Haufen
+    if os.path.exists(kp):
+        try: HF = {h.get("id"): h for h in (json.load(open(kp)) or {}).get("haufen") or [] if isinstance(h, dict)}
+        except (OSError, ValueError): HF = {}
     if os.path.exists(ep):
         EL = [e for e in (json.load(open(ep)) or [])]
         sm = any(isinstance(e, dict) and str(e.get("quelle") or "").startswith(STEIN_MAX_BERICHT) for e in EL)
         for i, e in enumerate(EL):
             if not isinstance(e, dict): continue
-            k, g = klasse(e, stein_max=sm)
             gq = e.get("gestalt_quelle") if isinstance(e.get("gestalt_quelle"), dict) else {}
+            if gq.get("haufen") in HF and "teilquellen" not in gq:
+                tq = GQ.teilquellen_aus_haufen(HF[gq["haufen"]])
+                if tq: e = dict(e, gestalt_quelle=dict(gq, teilquellen=tq))
+            k, g = klasse(e, stein_max=sm)
             E.append(dict(datei="elemente.json", nr=i, seite=e.get("seite"), name=str(e.get("element"))[:120], klasse=k, grund=g, werkzeug=gq.get("werkzeug"), stueck=stueck(e)))
-    kp = os.path.join(od, "audit", "koerper_auto.json")
+            if k == OBERFLAECHE and hoehe_aus_wolke(e): E[-1]["hoehe_wolke"] = True
     if os.path.exists(kp):
         for h in (json.load(open(kp)) or {}).get("haufen") or []:
             if not h.get("angenommen") or h.get("form") == "rund": continue      # rund = Foto-Umriss, steht als Rundkoerper in elemente.json (nicht doppelt zaehlen)
@@ -166,6 +193,7 @@ def bilanz(od):
     for e in bt:
         if e["klasse"] == "vektor_fotomass": wz[e["werkzeug"]] = wz.get(e["werkzeug"], 0) + e.get("stueck", 1)
     return dict(regel=REGEL, x=kl["vektor_fotomass"], N=sum(e.get("stueck", 1) for e in bt), klassen=kl, werkzeuge=wz, n_oberflaeche=sum(1 for e in E if e["klasse"] == OBERFLAECHE),
+                n_oberflaeche_wolke=sum(1 for e in E if e["klasse"] == OBERFLAECHE and e.get("hoehe_wolke")),
                 n_vorgang=sum(1 for e in E if e["klasse"] == "vorgang"), elemente=E)
 
 
@@ -175,6 +203,8 @@ def zeile(B, ref=None):
     liste = "; ".join(f"#{e['nr']} {e['name'][:40]} [{e['klasse']}]" for e in nv[:8]) + (f"; +{len(nv) - 8} weitere (audit/bauweise_bilanz.json)" if len(nv) > 8 else "")
     t = f"BAUWEISE: {B['x']}/{B['N']} Vektor aus Fotomass" + (f" (nicht Vektor: {kl} - {liste})" if nv else "")
     if B.get("n_oberflaeche"): t += f"; Steinoberflaeche auf Vektorkoerper {B['n_oberflaeche']} (erlaubt, nicht in N)"
+    if B.get("n_oberflaeche_wolke"): t += (f", davon {B['n_oberflaeche_wolke']} mit Hoehe aus dem Scan-Relief (Wolke, OBERSTE REGEL) - nicht fotogemessen -> "
+                                           "Fotoauftrag/foto_mass (Liste: audit/bauweise_bilanz.json hoehe_wolke)")
     if B["klassen"].get("ungemessen"): t += f" - UNGEMESSEN ROT: {B['klassen']['ungemessen']} Elemente ohne gestalt_quelle"
     if ref is not None: t += f" - Bezug {ref['x']}/{ref['N']} ({ref['quelle']})"
     return t

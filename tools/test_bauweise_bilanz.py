@@ -77,6 +77,26 @@ def main():
     bt = open(os.path.join(T, "bauteile.py")).read()
     pruef(all(t in bt for t in ('GQ.messung("linien_bauteile"', 'GQ.messung("sohlbank_aus_fotos"', 'GQ.messung("umgang_aus_fotos"', 'KM_["gestalt_quelle"]', "gm_.append(f)"))
           and 'messung("ebenen_masse"' in open(os.path.join(T, "ebenen_masse.py")).read(), "H Messwerkzeuge setzen gestalt_quelle beim Schreiben (Linien, Balkenkopf, Sohlbank, Umgang, Vorbau, Fenster mit oeffnung_bauart)")
+    # I (08.12.2026 TOR78, OBERSTE REGEL): ein Foto-Bauteil, von dem ein TEILMASS aus der Wolke stammt, zaehlt NICHT als Vektor aus Fotomass - generisch ueber
+    #   gestalt_quelle.teilquellen; alte elemente.json ohne Feld: Teilquellen aus dem Haufen (koerper_auto.json, Bloecke mit quelle_* = Veto-Quelle)
+    pruef(GQ.teilquellen_veto(dict(gq("rund_aus_umriss"), teilquellen=dict(kranz_unterkante="wolke"))) == [("kranz_unterkante", "wolke")]
+          and not GQ.teilquellen_veto(dict(gq("rund_aus_umriss"), teilquellen=dict(kranz_unterkante="foto_sweep")))
+          and GQ.gueltig(dict(gq("rund_aus_umriss"), teilquellen=dict(kranz_unterkante="wolke")))[0],
+          "I teilquellen_veto: Teilmass aus der Wolke erkannt, aus Fotos nicht; Bau-Gueltigkeit bleibt (kein Zuruecknehmen des Rundturms)")
+    rund_el = dict(seite="wand", element="Rundkoerper rund0", quelle="FOTO-UMRISS (tools/rund_aus_umriss.py)", gestalt_quelle=dict(gq("rund_aus_umriss"), haufen="rund0"))
+    H_w = dict(id="rund0", form="rund", angenommen=True, mass_quelle="foto_umriss", umriss=dict(gueltig=True, kranz=dict(gueltig=True, quelle_oberkante="kanten", quelle_unterkante="wolke")))
+    H_f = dict(H_w, umriss=dict(gueltig=True, kranz=dict(gueltig=True, quelle_oberkante="kanten", quelle_unterkante="foto_sweep")))
+    Bw = BB.bilanz(objekt(os.path.join(d0, "i1"), [GRUND[0], rund_el], haufen=[H_w])); Bf_ = BB.bilanz(objekt(os.path.join(d0, "i2"), [GRUND[0], rund_el], haufen=[H_f]))
+    pruef(Bw["x"] == 1 and Bw["elemente"][1]["klasse"] == "huelle" and "wolke" in Bw["elemente"][1]["grund"] and Bf_["x"] == 2,
+          f"I Rundkoerper mit Kranz-Unterkante aus der Wolke = huelle (x {Bw['x']}, {Bw['elemente'][1]['klasse']}: {Bw['elemente'][1]['grund'][:80]}), aus Fotos = Vektor (x {Bf_['x']})")
+    pruef(GQ.gestalt_aus_rund(H_w).get("teilquellen", {}).get("kranz_unterkante") == "wolke", "I gestalt_aus_rund traegt die Teilquellen des Kranzes")
+    # J Steinoberflaeche mit Hoehe aus dem Scan-Relief (Wolke): ehrlich ausgewiesen (Feld hoehe_quelle bzw. Herkunft), nicht stillschweigend 'erlaubt'
+    Bj = BB.bilanz(objekt(os.path.join(d0, "j"), [GRUND[0], sm, dict(GRUND[5], bauweise="raster_oberflaeche"), dict(rel, bauweise="raster_oberflaeche"),
+                                                  dict(rel, bauweise="raster_oberflaeche", hoehe_quelle="wolke")]))
+    rc_j, t_j = lauf(os.path.join(d0, "j"), "--ohne_vergleich")
+    pruef(Bj["n_oberflaeche"] == 3 and Bj.get("n_oberflaeche_wolke") == 2 and "Scan-Relief" in t_j and "Fotoauftrag" in t_j,
+          f"J Steinoberflaeche aus Wolke ausgewiesen: {Bj.get('n_oberflaeche_wolke')} von {Bj['n_oberflaeche']}, Zeile: {t_j.strip()[:160]}")
+    pruef('hoehe_quelle="wolke"' in fk, "J fassaden_kette setzt hoehe_quelle an den Scan-Relief-Platten")
     # C Vorlauf-Vergleich
     dc = objekt(os.path.join(d0, "c"), GRUND)
     rc1, t1 = lauf(dc); pruef(rc1 == 0 and "BAUWEISE: 2/8 Vektor aus Fotomass" in t1, f"C erster Lauf rc {rc1}: {t1.strip()[:80]}")

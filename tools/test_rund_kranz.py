@@ -96,10 +96,20 @@ pruef(KA.get("gueltig") and KA.get("quelle_oberkante") == "kanten" and KA.get("q
 pruef(KA.get("gueltig") and abs(KA["z_oberkante"] - ZO) <= 0.05 and abs(KA["z_unterkante"] - ZU) <= 0.05 and abs(KA["dicke"] - (ZO - ZU)) <= 0.08,
       f"A Kranz z {KA.get('z_unterkante')}..{KA.get('z_oberkante')} Dicke {KA.get('dicke')} (Soll {ZU}..{ZO}, {ZO - ZU:.2f}); Wolke oben {KA.get('oberkanten', {}).get('wolke')}, einig {KA.get('einig')}")
 pruef(abs(KA.get("r", 0) - RK) <= 0.1, f"A Radius aus der Silhouette {KA.get('r')} (Soll {RK})")
-# ---- B: Kanten nur Oberkante -> Unterkante aus der Wolke ----
+# ---- B: Kanten nur Oberkante, keine Fotos -> Unterkante NIE aus der Wolke (08.12.2026 TOR78, OBERSTE REGEL); Wolke nur Gegenprobe im Audit ----
 KB = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=KP_B, W=W_kranz, tan_blick=tb, log=still)
-pruef(KB.get("gueltig") and KB.get("quelle_unterkante") == "wolke" and abs(KB["z_unterkante"] - ZU) <= 0.08 and abs(KB["z_oberkante"] - ZO) <= 0.05,
-      f"B Unterkante aus der Wolke {KB.get('z_unterkante')} (Soll {ZU}), Oberkante {KB.get('z_oberkante')} ({KB.get('quelle_oberkante')})")
+pruef(KB.get("gueltig") and KB.get("quelle_unterkante") not in ("wolke", None) and "wolke" in KB.get("unterkanten_gegenprobe", {}) and abs(KB["z_oberkante"] - ZO) <= 0.05,
+      f"B ohne Foto-Sweep: Unterkante {KB.get('z_unterkante')} aus {KB.get('quelle_unterkante')} (nie Wolke), Wolke nur Gegenprobe {KB.get('unterkanten_gegenprobe')}")
+# ---- G (08.12.2026 TOR78): Kanten nur Oberkante + FOTOS -> Unterkante aus dem Ring-Kanten-Sweep der Fotos (Triangulation ueber Hoehenwinkel); Wolke 0,4 m daneben = Warnung ----
+W_falsch = W_kranz + [0, 0, -0.4]
+KG = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=KP_B, W=W_falsch, tan_blick=tb, log=still, bilder=bilder); print("  Foto-Sweep G:", {k: v for k, v in (KG.get("foto_sweep") or {}).items() if k != "karte"})
+pruef(KG.get("gueltig") and KG.get("quelle_unterkante") == "foto_sweep" and abs(KG["z_unterkante"] - ZU) <= 0.06 and abs(KG["z_oberkante"] - ZO) <= 0.05,
+      f"G Unterkante aus dem Foto-Sweep {KG.get('z_unterkante')} ({KG.get('quelle_unterkante')}, Soll {ZU}), Oberkante {KG.get('z_oberkante')} ({KG.get('quelle_oberkante')})")
+pruef(any("Wolke" in w for w in KG.get("warnungen", [])), f"G Wolke 0,4 m daneben = nur WARNUNG (Gegenprobe): {KG.get('warnungen')}")
+KG2 = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=None, W=W_falsch, tan_blick=tb, log=still, bilder=bilder)
+pruef(KG2.get("gueltig") and KG2.get("quelle_oberkante") == "foto_sweep" and KG2.get("quelle_unterkante") == "foto_sweep" and abs(KG2["z_oberkante"] - ZO) <= 0.06
+      and abs(KG2["z_unterkante"] - ZU) <= 0.06, f"G2 ohne Kantenstufe: Kranz {KG2.get('z_unterkante')}..{KG2.get('z_oberkante')} aus {KG2.get('quelle_unterkante')}/{KG2.get('quelle_oberkante')} (Soll {ZU}..{ZO})")
+pruef(all(K_.get(q_) != "wolke" for K_ in (KA, KB, KG, KG2) for q_ in ("quelle_oberkante", "quelle_unterkante")), "keine Kranzkante aus der Wolke (OBERSTE REGEL)")
 # ---- C: nur Silhouette -> L31-Rueckrechnung ----
 KC = RU.kranz_messen(P, r_s, U["x"], U["y"], 0.5, z_t, KP=None, W=None, tan_blick=tb, log=still)
 pruef(KC.get("gueltig") and KC.get("quelle_oberkante") == "silhouette_l31" and abs(KC["z_oberkante"] - ZO) < abs((ko0 or 99) - ZO) and bool(KC.get("annahmen")),
