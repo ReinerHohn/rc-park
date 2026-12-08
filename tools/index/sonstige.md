@@ -1,4 +1,4 @@
-# Werkzeuge: sonstige (205)
+# Werkzeuge: sonstige (206)
 - `tools/abweichung_bilanz.py` [-] abweichung_bilanz.py - KONVERGENZ-MESSGROESSE + ARBEITSLISTE aus audit/abweichungen.json (tools/abweichungsfinder.py) (05.12.2026, Methode CLAUDE.md ganz oben, Nutzer 05.12.: "Der 
 - `tools/abweichung_rauschen.py` [-] abweichung_rauschen.py - NULLKONTROLLE des Abweichungsfinders: Rauschband der Konvergenz-Messgroesse (05.12.2026, Methoden-Review Punkt 2, Skeptiker: haelt). Dasselbe STL mehrfach 
 - `tools/abweichungsfinder.py` [seg] abweichungsfinder.py - AUTOMATISCHER ABWEICHUNGSFINDER OHNE ZONEN UND OHNE BEZUGSMODELL (30.11.2026, Nutzer: "Du sollst das automatisch erkennen, die Methode aendern"). Wie ein kri
@@ -75,6 +75,7 @@
 - `tools/kurzkette.py` [-] kurzkette.py - 5-MINUTEN-KURZKETTE vor jedem Langlauf (30.11.2026, Irrfahrt-Bericht 2 B, Nutzerentscheidung 30.11.). WARUM: Rueckschritte wurden erst nach Stunden bemerkt - 1120 ->
 - `tools/lauf_bitgleich.py` [-] lauf_bitgleich.py - Sind zwei Kettenlaeufe BITGLEICH? (28.11.2026, Laufzeit der Kette: Parallelgruppen / Bau-Cache duerfen das Ergebnis nicht aendern) Vergleicht (1) je Ordnerpaar 
 - `tools/laufzeit_bericht.py` [-] laufzeit_bericht.py <kettenlog> [--vorlauf <kettenlog>] [--aus <json>] [--ab-zeile N]
+- `tools/leerlauf_messen.py` [-] leerlauf_messen.py - LEERLAUF GEMESSEN statt geschaetzt: Luecken, in denen CPU und GPU des Laptops nichts tun, mit Grund. Anlass (Nacht 07./08.12.2026, Nutzer: "Ich habe dir gesagt
 - `tools/lg_match.py` [seg] lg_match.py - Merkmale + Zuordnungen mit ALIKED + LightGlue (gelernter Matcher) fuer grosse Blickwinkel (Luftbild gegen Strasse).
 - `tools/lg_zwischenspeicher.py` [-] lg_zwischenspeicher.py - Zwischenspeicher fuer ALIKED-Merkmale und Grob-LightGlue-Paarwerte des Nachholens (tools/zusatzfotos_lightglue.py paare), 23.11.2026.
 - `tools/light_prep.py` [gen] light_prep.py — schneidet automatisch LICHT-GEOMETRIE in ein Druckmodell: - LED-Taschen (Durchmesser/Tiefe) MIT Ausrichtung (Lichtkegel zeigt in dir) - Kabelkanäle von der Tasche z

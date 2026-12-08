@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""vorab_tor.py - VORAB-TOR: prueft VOR dem Start eines Jobs, ob er ueberhaupt laufen kann, statt dass er erst beim Start verweigert und der Rechner steht.
+Anlass (Nacht 07./08.12.2026, Leerlauf-Untersuchung /media/oem/rcdaten/tmp/leerlauf_bericht_0812.md): vier Kurzketten verweigerten erst beim Start mit
+'zu wenig Platz auf /media/oem/rcdaten/rc-park_kurzkette/...' (15:18, 18:28, 01:27, 03:15). Jedes Mal folgte eine Frage an den schlafenden Nutzer, der
+Rechner stand (01:27-01:45 und ab 03:15). Klasse: 'Vorab-Bedingung erst beim Start geprueft, Folge = Frage + Stillstand'.
+
+Was es tut (NUR LESEN, loescht nie etwas):
+  pruefen   Platz gegen den Bedarf (gleiche Formel wie bauteil_schleife._platz: frei >= Bedarf + Reserve), RAM-/GPU-Buchung als Hinweis.
+            Fehlt Platz: Liste der Kandidaten (alte Kurzketten-Laeufe mit Groesse, geschuetzte getrennt) und EIN Eintrag in nachtfragen.md
+            (fuer den Morgen, statt den Nutzer nachts zu fragen). rc 0 = frei, rc 6 = Platz fehlt (Frage notiert), rc 2 = Aufruffehler.
+  kandidaten  nur die Kandidatenliste (rc 0).
+Geschuetzt (nie Kandidat ohne Kennzeichnung): die juengsten --behalten Laeufe, Laeufe, deren Name in einer laufenden Befehlszeile steht (z. B. Pod-Lauf
+mit --stufen_log .../kurz_X/kurzkette.log), Laeufe, die als Beleg in tools/befunde_status.json oder .claude/UEBERGABE.md stehen (Gruppe 'Beleg').
+Loeschen bleibt Nutzerentscheidung (CLAUDE.md: nur nach ausdruecklichem Ja) - die Datei nennt den fertigen Befehl, ausgefuehrt wird er hier nie.
+
+Aufruf:  vorab_tor.py pruefen --art kurzkette --ziel schwabentor-1122 [--name NAME] [--notieren] [--ram_mb N --gpu_mb N]
+         vorab_tor.py pruefen --pfad /media/oem/rcdaten --bedarf_gb 20 [--reserve_gb 15]
+         vorab_tor.py kandidaten [--ziel schwabentor-1122]
+Umgebung (Tests): VORAB_NACHTFRAGEN (Datei), VORAB_KK_WURZEL, VORAB_STAND_WURZEL, VORAB_FREI_GB (ersetzt die Platzabfrage), VORAB_PS (Datei statt ps),
+VORAB_REF (Doppelpunkt-Liste der Belegdateien), VORAB_BUCHUNG (Ordner mit .ram_buchung/.gpu_buchung).
+Test: tools/test_vorab_tor.py. Python: Standardbibliothek."""
+import os, sys, glob, time, shutil, argparse, subprocess
+
+T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T)
+DATEN = "/media/oem/scan/rc-park_daten"
+NACHTFRAGEN = os.environ.get("VORAB_NACHTFRAGEN", os.path.join(DATEN, "nachtfragen.md"))
+KK_WURZEL = os.environ.get("VORAB_KK_WURZEL", "/media/oem/rcdaten/rc-park_kurzkette")
+STAND_WURZEL = os.environ.get("VORAB_STAND_WURZEL", "/media/oem/rcdaten/rc-park_teilbau")
+GiB = 2 ** 30
+
+
+def frei_gib(pfad):
+    if os.environ.get("VORAB_FREI_GB"): return float(os.environ["VORAB_FREI_GB"])
+    p = pfad
+    while p and not os.path.exists(p): p = os.path.dirname(p)
+    return shutil.disk_usage(p or "/").free / GiB
+
+
+def groesse_gib(p):
+    """Groesse ohne Verknuepfungen zu folgen (du -sb, wie _groesse in bauteil_schleife; Verknuepfungen zaehlen nur mit ihrer Eintragsgroesse)."""
+    if not os.path.exists(p): return 0.0
+    try:
+        o = subprocess.run(["du", "-sb", p], capture_output=True, text=True, timeout=300).stdout.split()
+        return int(o[0]) / GiB if o else 0.0
+    except (OSError, ValueError, subprocess.TimeoutExpired): return 0.0
+
+
+def kurzkette_bedarf_gib(ziel):
+    """Bedarf einer Kurzkette = Groesse von repo+daten+aussen des juengsten Standes (kurzkette.py: BS._platz(..., sum(_groesse(stand/x))))."""
+    s = sorted(glob.glob(os.path.join(STAND_WURZEL, ziel, "stand_*", "stand.json")))
+    if not s: return None, "kein eingefrorener Stand gefunden"
+    st = os.path.dirname(s[-1])
+    return sum(groesse_gib(os.path.join(st, x)) for x in ("repo", "daten", "aussen")), st
+
+
+def laufende_befehle():
+    if os.environ.get("VORAB_PS"):
+        try: return open(os.environ["VORAB_PS"]).read()
+        except OSError: return ""
+    try: return subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired): return ""
+
+
+def beleg_texte():
+    ref = os.environ.get("VORAB_REF")
+    dateien = ref.split(":") if ref else [os.path.join(R0, "tools", "befunde_status.json"), os.path.join(R0, ".claude", "UEBERGABE.md")]
+    out = {}
+    for d in dateien:
+        try: out[d] = open(d, errors="replace").read()
+        except OSError: pass
+    return out
+
+
+def kandidaten(ziel, behalten=2):
+    """-> Liste dict(name, pfad, gb, schutz) aelteste zuerst. schutz: '' = frei loeschbar (nach Ja), sonst Grund."""
+    w = os.path.join(KK_WURZEL, ziel)
+    laeufe = sorted(d for d in glob.glob(os.path.join(w, "kurz_*")) if os.path.isdir(d) and not os.path.islink(d))
+    ps = laufende_befehle(); belege = beleg_texte(); out = []
+    for i, d in enumerate(laeufe):
+        n = os.path.basename(d); schutz = ""
+        if i >= len(laeufe) - behalten: schutz = f"juengste {behalten}"
+        elif n in ps: schutz = "in laufendem Befehl"
+        else:
+            b = [os.path.basename(k) for k, v in belege.items() if n in v]
+            if b: schutz = "Beleg in " + ", ".join(b)
+        out.append(dict(name=n, pfad=d, gb=round(groesse_gib(d), 2), schutz=schutz))
+    return out
+
+
+def buchung_text(ram_mb, gpu_mb):
+    """Nur Hinweis: RAM verfuegbar abzueglich Buchungen, GPU-Buchungen. job_start.sh WARTET bei Knappheit (kein Abbruch) - hier nur sichtbar machen."""
+    bo = os.environ.get("VORAB_BUCHUNG", DATEN)
+    def summe(f):
+        s = 0
+        try:
+            for z in open(os.path.join(bo, f)):
+                t = z.split()
+                if len(t) >= 2 and t[1].isdigit(): s += int(t[1])
+        except OSError: pass
+        return s
+    try:
+        mem = {z.split(":")[0]: int(z.split()[1]) // 1024 for z in open("/proc/meminfo") if z.split(":")[0] in ("MemAvailable", "MemTotal")}
+    except OSError: mem = {}
+    rb, gb = summe(".ram_buchung"), summe(".gpu_buchung")
+    z = f"RAM verfuegbar {mem.get('MemAvailable', 0)} MiB, gebucht {rb} MiB; GPU gebucht {gb} MiB (Grenze 7000)"
+    warten = []
+    if ram_mb and mem and ram_mb > mem.get("MemAvailable", 0): warten.append(f"RAM {ram_mb} MiB > verfuegbar")
+    if gpu_mb and gb + gpu_mb > 7000: warten.append(f"GPU {gb}+{gpu_mb} MiB > 7000")
+    return z + (" | job_start wird WARTEN: " + "; ".join(warten) if warten else " | Buchung passt")
+
+
+def frage_notieren(schluessel, titel, zeilen):
+    """Ein Eintrag je Schluessel und Tag in nachtfragen.md (fuer den Morgen). -> True neu, False schon notiert."""
+    tag = time.strftime("%Y-%m-%d"); marke = f"<!-- frage:{schluessel}:{tag} -->"
+    try: alt = open(NACHTFRAGEN).read()
+    except OSError: alt = ""
+    if marke in alt: return False
+    os.makedirs(os.path.dirname(NACHTFRAGEN) or ".", exist_ok=True)
+    with open(NACHTFRAGEN, "a") as f:
+        if not alt: f.write("# Nachtfragen - Entscheidungen fuer den Morgen (nachts NICHT fragen, Memory feedback-nachts-nicht-fragen)\n\n")
+        f.write(f"## {time.strftime('%d.%m. %H:%M')} {titel}\n{marke}\n" + "\n".join(zeilen) + "\n\n")
+    return True
+
+
+def platz_pruefen(pfad, bedarf, reserve, ziel, name, notieren, behalten, vorrat=3):
+    frei = frei_gib(pfad); noetig = bedarf + reserve
+    if frei >= noetig:
+        print(f"VORAB frei: Platz {frei:.1f} GB >= {bedarf:.1f} GB Bedarf + {reserve:g} GB Reserve ({pfad})"); return 0
+    fehlt = noetig - frei
+    print(f"VORAB VERWEIGERT Platz: {pfad} frei {frei:.1f} GB < {bedarf:.1f} GB Bedarf + {reserve:g} GB Reserve (fehlen {fehlt:.1f} GB) - Job {name or '?'} NICHT gestartet")
+    K = kandidaten(ziel, behalten) if ziel else []
+    frei_k = [k for k in K if not k["schutz"]]; beleg_k = [k for k in K if k["schutz"].startswith("Beleg")]
+    z = [f"- Anlass: Job `{name or '?'}` braucht {bedarf:.1f} GB + {reserve:g} GB Reserve auf `{pfad}`, frei {frei:.1f} GB, fehlen {fehlt:.1f} GB.",
+         "- Bis zur Entscheidung: Arbeit ohne Platzbedarf waehlen (Agenten/Workflows im Worktree, Pod), nicht warten."]
+    ziel_gb = fehlt + bedarf * max(vorrat - 1, 0)       # Vorrat: sonst verweigert schon die UEBERNAECHSTE Kurzkette wieder (je Lauf bleiben ~5,7 GB liegen)
+    s = 0.0; wahl = []
+    for k in frei_k:
+        if s >= ziel_gb: break
+        s += k["gb"]; wahl.append(k)
+    if frei_k:
+        z.append(f"- Kandidaten OHNE Bezug (aelteste zuerst, {sum(k['gb'] for k in frei_k):.1f} GB):")
+        z += [f"  - {k['name']} {k['gb']:.1f} GB" for k in frei_k]
+    if beleg_k:
+        z.append(f"- Laeufe mit BELEG-Bezug (nur nach Pruefung, {sum(k['gb'] for k in beleg_k):.1f} GB): " + ", ".join(f"{k['name']} {k['gb']:.1f} GB ({k['schutz']})" for k in beleg_k))
+    gesch = [k for k in K if k["schutz"] and not k["schutz"].startswith("Beleg")]
+    if gesch: z.append("- geschuetzt: " + ", ".join(f"{k['name']} ({k['schutz']})" for k in gesch))
+    if wahl and s >= fehlt:
+        z.append(f"- Vorschlag ({s:.1f} GB = Platz fuer {int((s - fehlt) // bedarf) + 1 if bedarf > 0 else '?'} Kurzketten, Ziel {vorrat}): mit 'Ja, loeschen' freigeben, dann: `rm -r "
+                 + " ".join(k["pfad"] for k in wahl) + "`")
+    else:
+        z.append(f"- Kandidaten ohne Bezug reichen NICHT ({s:.1f} GB < {fehlt:.1f} GB): Belegordner pruefen, Reserve-Regel ({reserve:g} GB auf der grossen Datenplatte) oder Auslagern entscheiden.")
+    for l in z: print(l)
+    if notieren:
+        neu = frage_notieren(f"platz:{pfad}", f"Platz fuer {name or 'Job'} ({pfad})", z)
+        print(f"NACHTFRAGE {'notiert' if neu else 'schon notiert'}: {NACHTFRAGEN}")
+    return 6
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("modus", choices=["pruefen", "kandidaten"])
+    ap.add_argument("--art", choices=["kurzkette", "allgemein"], default="allgemein")
+    ap.add_argument("--ziel", default="schwabentor-1122"); ap.add_argument("--name", default="")
+    ap.add_argument("--pfad"); ap.add_argument("--bedarf_gb", type=float)
+    ap.add_argument("--reserve_gb", type=float, default=float(os.environ.get("RCPARK_TEILBAU_RESERVE_GB", "15")))
+    ap.add_argument("--behalten", type=int, default=2); ap.add_argument("--notieren", action="store_true")
+    ap.add_argument("--vorrat", type=int, default=3, help="Vorschlag schafft Platz fuer so viele Laeufe (Nacht ohne erneute Verweigerung)")
+    ap.add_argument("--ram_mb", type=int, default=0); ap.add_argument("--gpu_mb", type=int, default=0)
+    a = ap.parse_args(argv)
+    if a.modus == "kandidaten":
+        for k in kandidaten(a.ziel, a.behalten): print(f"{k['name']} {k['gb']:.2f} GB {k['schutz'] or 'ohne Bezug'}")
+        return 0
+    if a.art == "kurzkette":
+        pfad = a.pfad or os.path.join(KK_WURZEL, a.ziel)
+        if a.bedarf_gb is None:
+            b, st = kurzkette_bedarf_gib(a.ziel)
+            if b is None: print(f"VORAB: Bedarf unbekannt ({st}) - kurzkette.py verweigert selbst; kein Vorab-Urteil"); return 0
+            print(f"VORAB Bedarf Kurzkette: {b:.1f} GB (Stand {st})"); a.bedarf_gb = b
+    else:
+        if not a.pfad or a.bedarf_gb is None: print("pruefen --art allgemein braucht --pfad und --bedarf_gb"); return 2
+        pfad = a.pfad
+    print("VORAB Buchung: " + buchung_text(a.ram_mb, a.gpu_mb))
+    return platz_pruefen(pfad, a.bedarf_gb, a.reserve_gb, a.ziel if a.art == "kurzkette" else None, a.name, a.notieren, a.behalten, a.vorrat)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
