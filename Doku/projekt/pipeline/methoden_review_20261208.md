@@ -346,3 +346,218 @@ Kein Vorschlag nutzt Wolke oder LoD2 als Gestalt. Es wurde nichts veraendert, co
 - Beschleunigung: gemessen kritischer Pfad 17,4 min von 22,9 min Stufenzeit (Wandzeit 31,9 min mit bestenliste_tor 465 s); gestriges Vorziehen netto nur 98 s, Ursache Plan (6,1 min) + VRAM-Wartezeit; Kettenblock-Vorziehen gebaut (kette-parallel-1208, Schalter RCPARK_VORZIEHEN_BLOCK, Gegenlauf offen).
 - Betrieb: Warter nur mit run_in_background (Hook warter_waechter); RAM-Buchung Limit = 85 % MemTotal (13336 MB), parallele Agenten-Messjobs blockieren die Kette ueber Buchung.
 - Recherche (modelle/RECHERCHE_STAND_DER_TECHNIK_1208.md, Branch recherche-1208): Render-Foto-Vergleich in der Literatur ohne belegte Aufloesung < 10 cm; Bausteine DINOv2-Merkmalsdifferenz, Masken-Ausbreitung, Linien-Gegenprobe; Lizenz DINOv3 unklar -> DINOv2.
+
+## Lauf 3 (rekursiv, 08.12. 13:20) - Synthese
+
+#### Methoden-Review, dritter rekursiver Lauf (08.12.2026)
+
+Mein grosser Meister, das ist die Zusammenfassung des dritten Laufs. Er stützt sich auf vier Prüferberichte, die Skeptiker-Urteile und die Recherche. Ich habe nur gelesen und zusammengefasst. Nichts wurde gerechnet oder geändert.
+
+Der Kernbefund vorweg. Der gewünschte "feste Fotosatz, Ampel je Region"-Rahmen ist in großen Teilen schon gebaut: `bestenliste_tor.py` und `aenderung_foto_tor.py` laufen mit dem Finder-Lineal. Es fehlen drei Dinge:
+- die Bündelung zu einem Urteil,
+- die Trennung von neuem und geerbtem Rot,
+- der Rückblick-Beweis.
+
+Die rückblickende Validierung (Auftragspunkt 3) konnte ich nicht rechnen, weil der Finder nie auf den Kurzketten-STL lief. Sie ist Schritt 1 des Plans.
+
+#### 1) Größte Schwächen der Methode gegen das Ziel
+
+1. **Der Finder ist der Motor, läuft aber nicht in der Kurzkette.**
+   - `gesamtkette.py:2008` startet ihn nur bei `not TEILLAUF and not _TB`. `kurzkette.py` ruft `abweichungsfinder.py` nie auf.
+   - Die `abweichungen.json` in den Kurzketten-Ordnern ist eine veraltete Kopie aus dem Repo-Stand. Sie hat in `_093418` bis `_131056` stets `stl_sha1 2d89b781`, `finder_version 9abff42e`, 132 Befunde und 44,14 Summe. Die echten Kurzketten-STL haben andere Hashes: `b8735ab9` in `_105634`, `9b9b7955` in `_120747`.
+   - Folge: Die Frage, ob der Finder die heutigen Rückschritte gefunden hätte, ist nicht beantwortbar.
+   - Einschränkung vom Skeptiker: `bestenliste_tor.py` (`kurzkette.py:349-370`) misst das neue STL schon je Kamera mit dem Finder-Lineal. Es fehlen nur das Restwert-Delta und der Fleck-Abgleich.
+   - `auto_schleife.py:536` setzt `konv=None` bewusst. Der Kommentar dort lautet: "Urteil im nächsten vollen Lauf".
+
+2. **Die Summe der Flecken-Schwere taugt nicht als Konvergenzgröße.**
+   - Im Verlauf sinkt sie von 46,73 auf 41,59, bei 77 → 89 Flecken. Das Rauschband ist ±0,83, der Gewinn über 5 Läufe beträgt 5,1.
+   - Der heutige Finder meldet 110 Flecken auf 141 Fotos. Die Fleckenzahl steigt also durch Finderversionen, nicht durch das Modell.
+   - Die Top-10 tragen 30 % der Summe. 57 von 110 Flecken tragen nur 19 %.
+   - TOR124 (Vordach flach) ließ die Summe sogar von 47,36 auf 44,14 sinken.
+   - "Weniger/kleinere Flecken" in CLAUDE.md ist daher nicht belegbar.
+
+3. **Rot ist Dauerzustand.**
+   - Die Bestenliste zeigt 20, 19 und 23 rote Regionen. Die Überlappung der Rot-Regionen zwischen `_105634` und `_120747` beträgt 13/19 und 14/23.
+   - Das gilt nur bei einem 3-m-Radius. Bei 1 m sind es 5/19 und 5/23.
+   - Der Skeptiker widerspricht der Deutung als "Basisniveau": Rot heißt "schlechter als der beste bekannte Stand je Region". Wiederholtes Rot ist ein offener Rückschritt, kein Rauschen. Er bleibt aber unterscheidbar nach NEU durch diesen Fix, GEERBT und gleich/besser.
+
+4. **Das Urteil der Kurzkette ist auf gemischtem Stand nicht sauber.**
+   - `_120747`: `fassade_ortho.py` wurde geändert, `mono_messkoerper` ist "nicht teilbar, nicht geprüft", und `kanten` und `stoermaske` sind veraltet.
+   - Der Plan lief dort 63 statt 41 Stufen. 22 zusätzliche Stufen liefen, darunter `bauplan_oeffnungen_aussen`, `bauplan_sweep_f00..f07` und `fenster_ortho`.
+   - Der Nenner N fiel von 66 auf 60. Ob der Rückschritt echt oder Mischzustand ist, ist nicht trennbar.
+   - Die Zuordnung "70 gegen 79 Stufen = Cache" ist falsch. Der Cache ist im Teilbau aus (`gesamtkette.py:198`). Die Ursache ist die Plan-Ausweitung.
+
+5. **Vergleichbarkeit der Läufe ist nicht gesichert.**
+   - Gleicher Commit `488573c` ergibt Bauweise 63/67, 62/66, 62/67 und 62/67.
+   - 5 von 19 Kurzketten-Ordnern sind Abstürze (rc 1-3), 3 weitere dauern unter 7 min.
+   - Die Laufzeit schwankt um den Faktor 1,5 bis 1,7, nämlich 31,9 gegen 49,5 min. Bei `_120747` stehen Swap bis 8,2 GB und PSI-cpu-Zuwachs 825 s gegen 8 s im Vergleichslauf. Der Skeptiker warnt, dass die Läufe nicht vergleichbar sind (70 gegen 79 Stufen, anderer Code). Die Wirkung eines Slice-Umbaus ist unbelegt.
+
+6. **Die Auflösung liegt über dem Ziel.**
+   - `rest_m` hat Median 0,30 m. `TOL_M` ist 0,2 m und `MIN_FLECK` 0,04 m². Das Druck-Mindestmaß beträgt rund 7 cm.
+   - Gesims (0,18 m), Fensterrahmen und Relief liegen unter der Finder-Toleranz. Der Finder ist dafür per Konstruktion blind.
+   - 18 von 159 Fotos fallen im Kamera-Tor heraus. Das ist ein möglicher Selektionsbias.
+   - Die Annahme "ein Teil von `rest_m` ist Registrierfehler" ist ungemessen.
+
+7. **Der Recall ist nur grob gemessen.**
+   - Auf dem Branch `finder-recall-1208` stehen 6 von 11 bestimmbaren Befunden, mit Teiltreffern 7 von 11. 5 von 16 haben keinen Ort. Die Zonenkisten sind geschätzt und milde. Die Befunde stammen vom 30.11.
+   - Nicht gefunden sind: BL14 (Fensterrahmen), BL15 (Decke), ABW65 (Uhr, per "zeitveränderlich" ausgenommen), ABW67 (Ausladung 0,09 m < `TOL_M`) und ABW69 (Dach etwa 1 m zu hoch, kein Fleck).
+   - Die Zahl 55 % ist belegt, aber grob und noch nicht in main. Sie ist kein Gültwert. Die Präzision ist nur per Handsicht gesichtet, ungefähr 1/3 echt.
+
+8. **Es gibt keinen generischen Weg vom Fleck "fehlt, kein Bauteil" zur Geometrie.**
+   - Jeder Fleck wird ein Agenten-Zyklus. `ebenen_schleife.py` ist standardmäßig aus.
+   - Der Linienbaustein kennt nur waagerechte Linien (`linien_bauteile.py:2`).
+   - Die Pfostenlage geht laut `METHODE_EBENEN_BAUPLAN.md:36-37` schon, die Breite kaum.
+
+9. **Die Wolke formt noch Gestalt.**
+   - `rund_aus_umriss.py:1046-1062` nutzt `wolke` als Quelle der Kranz-Unterkante.
+   - `relief_aus_fotos_mono.py` nimmt den Maßstab aus dem Scan-Relief. TOR78 ist bis 09.12. geduldet.
+   - Die Bauweise-Quote 62/66 ist dadurch geschönt.
+   - Der Skeptiker bestätigt: ein sofortiges Streichen wäre ein Rückschritt (0,75 m statt etwa 0,45 m).
+
+10. **Weitere Risiken.**
+    - Beim Bauweise-Tor schwankt der Nenner N (60 bis 67). Weglassen von Teilen kann die Quote heben, ein Missbrauch ist aber nicht belegt.
+    - Die Druckfähigkeit ist kein aktives Tor: `MIT_MINDESTWAND` steht auf Standard aus, es gibt 23 982 Kneifkanten, WASSERDICHT 0.
+    - Der LoD2-Rückfall in `dach_bauen.py` (ca. Z.160-175) ist für ein zweites Objekt ohne Maßliste offen.
+    - Der Plattenplatz ist knapp (rcdaten 100 %, 17 GB frei, 5,7 GB je Kurzkette).
+    - Die k-Korrektur wird je Werkzeug erinnert. Nur 8 von 224 Treffern nutzen `rahmen_absolut` (grobe Zählung).
+
+#### Was haben die Läufe 1+2 übersehen oder falsch?
+- "Recall 55 %" stand als unbelegt. Eine Zählung existiert aber auf einem Branch, der nicht in main ist.
+- "149 von 278 Commits" ist unbelegt. Der Schleife-Prüfer zählte 277 seit 06.12., davon 148 mit "fix/tor" im Betreff. Das ist eine Obergrenze (lockere Regex).
+- "Cache 70 gegen 79 Stufen": Die Stufenzahl ist belegt, die Ursache ist falsch zugeordnet (siehe Punkt 4).
+- "Rauschen ist nicht die Ursache" gilt nur für den Finder auf festem STL, nicht für die Kette.
+
+#### Hilft die Widerlegung aller Vorschläge der Methode?
+- Sie schützt gegen Einzelfixes. Fast jeder Vorschlag war schon teilweise gebaut oder wiederholte Versuchtes (BS61/65, Triage-Falle vom 01.11.).
+- Sie blockiert aber, wenn "widerlegt" zu "nicht tun" wird, ohne dass die eine Messlücke geschlossen wird.
+- Alle Skeptiker-Urteile enden im selben Muster, und das ist die eigentliche Methodenänderung: erst messen, nicht bauen. Wiederverwenden statt neu bauen. Ein Urteil bündeln statt ein viertes Tor.
+- Die Kritik ist hilfreich, weil sie auf diesen Weg konvergiert. Sie blockiert nur, wo der Beweis nicht erbracht werden kann, weil die Kette läuft.
+
+#### Retrospektive Validierung, Stand der Belege
+- `kurz_20261208_105634` (int1208e):
+  - Die bestehenden Tore meldeten die Rückschritte: Bauweise 61/65 < 62/66, Fenster f03 West (0,45 × 0,98 m) fehlt, Bestenliste 19 Regionen schlechter.
+  - Fenster f03 West entspricht BL14, die der Finder schon als Blindstelle hat.
+- `kurz_20261208_120747` (West-Fix `74be328d5`):
+  - Bauweise 56/60, `linie_gesims f00` (12,17 × 0,18 m, unter `TOL_M`) fehlt, Relief w02 0,53 → 0,26 m² (eine Flächenänderung, kein Versatz ≥ 0,3 m), Bestenliste 23 Regionen schlechter.
+  - Der Finder wäre dafür vermutlich blind gewesen (ANNAHME, ungeprüft). Eine Per-Bauteil-Bauweise-Differenz trifft diese Klasse.
+- TOR124: Die Summe fiel trotz flachem Vordach. Der Finder-Gesamtwert hat es nicht gezeigt. Ob eine Regions-Ampel es zeigt, ist ungeprüft.
+- TOR127 und `hoehen_angleich`: nicht untersucht.
+- Gewinne TOR130/131: in den Berichten nicht belegt. Ob sie anerkannt würden, ist ungeprüft.
+
+#### 2) Rangliste der Verbesserungen nach Wirkung auf die Konvergenz
+
+Alle ursprünglichen Vorschläge sind vom Skeptiker widerlegt oder unter "ungeprüft" geblieben. Die "Haelt in geänderter Form"-Punkte nutzen jeweils den "besseren Weg" des Skeptikers.
+
+#### Halten in geänderter Form
+1. **Rückblick-Messung, dann ein gebündeltes Region-Urteil (aus den Vorschlägen "Finder in Kurzkette" und "Finder in Merge-Pfad").**
+   - Was: Zuerst den Finder mit `--kameras_wie` auf die STL von `_105634`, `_120747` und dem Bestand laufen lassen. Dann die vorhandenen Ergebnisse von `bestenliste_tor`, `aenderung_foto_tor` und der Bauweise-Differenz je Bauteil-ID in einer Ampel je Region bündeln. Die Zustände sind NEU, GEERBT und gleich/besser, der Radius ist 1 m.
+   - Warum: Die Lücke ist Beleg (Punkt 1). Die Wirkung ist nur ANNAHME, solange die Rückblick-Messung fehlt.
+   - Aufwand: mittel (etwa 6 min GPU je STL, nach Kettenende).
+   - Skeptiker: Der Vorschlag "Finder in Kurzkette" ist widerlegt, weil `bestenliste_tor` es schon tut. Hauptgegenargument: Die Wirkung ist unbelegt und die Messgröße "Übereinstimmung mit dem vollen Lauf" ist zirkulär. Der Vorschlag "Finder in Merge-Pfad" ist widerlegt, weil `konv=None` bewusst gesetzt ist und "Zielfleck kleiner" ein Einzelfleck-Tor wäre. Die geänderte Form ist die Rückblick-Messung mit Abnahmetest (Recall und Falsch-Rot an 5-6 Fällen), zuerst nur als Warnung.
+   - Schon versucht: teilweise (`methoden_review_20261205.md:135`, Punkt 7, "ungeprüft").
+
+2. **Gültigkeit je Region statt global (aus "Kurzkette gibt KEIN URTEIL").**
+   - Was: Regionen, die eine veraltete oder nicht teilbare Stufe liest, werden grau (ungeprüft). Die übrigen Regionen bleiben wertbar. Änderungen an Wurzelwerkzeugen (`fassade_ortho`, `stoer_sicht`, `kantenstufe`, `foto_stoermaske`) gehen in den vollen Lauf.
+   - Warum: Das globale UNGUELTIG hätte 18 von 18 Kurzketten betroffen, weil `veraltet_nicht_nachgezogen` nie leer ist (3 bis 25 Stufen).
+   - Aufwand: klein bis mittel.
+   - Skeptiker: Das Original ist widerlegt, "wurzelgetreu" ist nach `kurzkette.py:221-236` nicht ausführbar. Der Mischzustand-Anteil am Rückschritt ist per A/B-Lauf zu messen.
+   - Schon versucht: teilweise (die Anzeige existiert, `kurzkette.py:245`).
+
+3. **Recall-Zählung einhängen, statt Synthetik und Einpflanzen auszubauen (aus "Finder-Recall mit echter Wahrheit").**
+   - Was: `tools/finder_recall.py` (Branch `finder-recall-ort-1208`) in die Kette einhängen. Den Ort der 5 ort-losen Befunde per Fototriangulation ergänzen. Synthetische Fälle nur als CPU-Testfälle in `test_abweichungsfinder.py` (Versatz 0,3/0,6 m, Entfernen 0,5 m, Kontrolle unter `TOL_M`).
+   - Aufwand: klein bis mittel.
+   - Skeptiker: Das Original ist widerlegt. Die Beispiele (Gesims 0,18 m, Relief 0,53 → 0,26 m²) liegen unter `TOL_M` oder sind keine Versätze. Die Synthetik überschätzt den Recall (33 % gegen 0 % echt).
+   - Schon versucht: ja, teilweise.
+
+4. **Fleck-Triage nur als Tiefenbeleg im Fleckfeld (aus "Fleck-Triage vor dem Bauen").**
+   - Was: `n_blicke` und `tiefe_ok` je Fleck ausgeben. In `auto_schleife.arbeit_waehlen` Paket nur bei Schwere ≥ 0,5 oder Tiefenbeleg ≥ 3 Blicke. Bei "unklar > 90 %" automatisch eine Fotoauftrag-Zeile. Vorher die 51 + 25 Flecken je Klasse auszählen und gegen den Ertrag abgeschlossener Agentenzweige abgleichen.
+   - Aufwand: klein.
+   - Skeptiker: Das Original ist widerlegt. `tiefe_ok` und `n_blicke` sind bei allen 51 `fehlt_kante` None. Bei 38 von 51 sind mehr als 90 % "unklar". Die Triage wiederholt `farbkante_probe` (`abweichungsfinder.py:1544-1631`) und die Mittelwert-Falle vom 01.11.
+   - Schon versucht: verwandt (`VERSUCHSREGISTER_MARTINSTOR.md:386-406`).
+
+#### Ungeprüft (vom Skeptiker nicht bewertet)
+- Konvergenzgröße ersetzen durch gepaarten Restwert und Fleckenspur statt Summe (Aufwand klein). Die Summe bleibt Anzeige. Das ist eng verwandt mit Punkt 1.
+- Kettenrauschen aus vorhandenen Daten bestimmen (Commits `488573c`, `5d633f6`). Kein neuer Rechenjob, Aufwand klein.
+- Ungültige Läufe als "kein Urteil", nicht als Versuch zählen (rc ≠ 6, Stufenmenge verschieden). Teilweise aufgegangen in Punkt 2.
+- Nenner und Elementliste einfrieren, Weglassen als Rückschritt melden (Aufwand klein).
+- Plateau-Kriterium als Nachtfrage und ein Klassen-Agent je Top-3-Klasse (`konvergenz.py` PLATEAU ist vorhanden, nicht verdrahtet).
+- k-Test: statischer Test auf Import von `rahmen_absolut`, dann ein einmaliger Rahmenentscheid. Der Entscheid braucht den Nutzer (Entscheidung 30.11.).
+- Konstruktive Blindstellen schließen: Uhr/Zeiger, Dachhöhe ABW69, Decke, Verdeckung.
+- Split-Half-Präzision mit `--kam_teil a|b` und Mehrkamera-Abstimmung gegen Phantome wie KET46.
+- Stufen-Cache im Teilbau zuschalten (Bitgleich vorher messen).
+- Zeit- und Stufenbudget je Iteration, Kurzketten-Kopie verschlanken.
+- Abhängigkeitsgraph der Bauteile, Druckmaß als Bau-Parameter, LoD2-Rückfall hart machen.
+- Registrierung vom Modellfehler trennen (Aufwand groß, erst nach 1 und 3 messbar).
+- Wolkenquellen aus der Bilanz entfernen: nur mit Ersatzmessung (Untersicht-Sweep), sonst Rückschritt.
+
+#### Widerlegt
+- Finder als feste Kurzketten-Stufe (Duplikat von `bestenliste_tor`, Wirkung unbelegt).
+- Fleck-Triage vor dem Bauen als Klassifikation (Daten fehlen, Mittelwert-Falle).
+- Finder-Urteil als Merge-Pflicht mit "Zielfleck kleiner" (Einzelfix-Tor, Selbstfreigabe).
+- Globales KEIN URTEIL bei veralteten Stufen (18 von 18 betroffen, "wurzelgetreu" nicht teilbar).
+- Finder-Recall über Rückschritte und Synthetik als eigenes Gebiet (Beispiele unter `TOL_M`, Synthetik überschätzt).
+- Linienzug-Baustein und Line3D++ (BS61/BS65 Rauschboden, Teile unter der Finder-Toleranz, ungepflegt, Vorratsbau).
+- Referenz = frischer main-Lauf je Epoche (verletzt "nie schlechter als der beste Stand", mit jedem Finder-Commit neue Epoche).
+- Lastsicher per Slice/Laststempel (CPUWeight 20 und MemoryHigh sind in `job_start.sh:163-180` schon gesetzt, der Schaden ist Swap, Läufe nicht vergleichbar).
+
+#### 3) Recherche-Funde (Lizenz und Verkauf)
+
+Alle Recherchen waren Snippet-Lesen. Das Fehlen eines Treffers beweist nichts.
+
+- **DINOv2-Merkmalsdifferenz plus SSIM, Render gegen Foto** (Multi-View Change Localization CVPR 2025, CL-Splats).
+  - Fremdcode: unklar, nicht übernehmen. Eigenbau mit DINOv2 (Apache-2.0).
+  - Es passt als zweite, kantenunabhängige Messgröße je Region. Die Auflösung unter 10 cm ist nicht belegt.
+  - Als Vergleichsmaß verträglich mit der obersten Regel. Das Training des 3DGS-Teils wäre nicht kommerziell.
+  - Nutzen hoch (Flächen- und Tiefenfehler bei gleicher Silhouette), Aufwand ANNAHME 2-3 Tage. Messgröße: Recall am Pruefsatz gegen 55 %.
+- **Sichtbarkeits- und Konfliktanalyse als Fehlerklassen** (Wysocki u. a., TUM, MLS2LoD3).
+  - Lizenz nicht geprüft, die Eingabe ist meist Laser. Nur als Konzept nutzbar: Fehlerklassen "fehlt / zu viel / falsche Tiefe" getrennt in der Ampel. Die Wolke dient nur als Veto.
+- **Kameranetz-Planung per ILP** (BIM-aware minimal camera networks).
+  - Es gibt keinen Code. Der Ansatz (Kandidaten und Set-Cover) ist frei nachbaubar. Es passt zur Foto-Anleitung nach der Konvergenz, nicht jetzt.
+- **LIMAP-Familie** (LIMAP und IncreLM BSD-3, CLMAP BSD-3 nur auf der Seite gesehen).
+  - LIMAP lief zweimal im Rauschboden (BS61, BS65). Die Nachfolger sind ungemessen. Nur nach `versuch-messen`.
+  - Die Lizenz von `pytlsd` ist heute nicht bestätigt (Register: AGPL, nur Test).
+- **Nicht verkaufstauglich oder nicht nutzbar:** ActiveGS, FisherRF und BrepGaussian (3DGS nicht kommerziell oder ohne Code), CYWS-3D (keine Lizenz, SuperGlue verboten), LiP-Map (48 GB).
+- **Differenzierbares Rendern** (nvdiffrast nein, PyTorch3D BSD-3 ja). BS114 zeigt als Warnung: Die Proxy-Zielfunktion stieg gegen den echten Foto-Diff. Nur sinnvoll, wenn die Zielfunktion der Foto-Diff selbst wäre.
+- **Gesamtbild:** Ein Aussenstehender fand kein fertiges Werkzeug für unseren Rahmen (ganzes Modell gegen jede SfM-Kamera). Er würde nichts zukaufen, sondern den Recall- und Auflösungstest selbst bauen. Das ist unsere Einschätzung nach nicht erschöpfender Suche.
+
+#### 4) Methodenwechsel-Plan (höchstens 5 Schritte) und drei nächste Schritte
+
+#### Plan
+1. **Rückblick-Messung als Abnahmetest des Urteils.**
+   - Den Finder (fester Satz, `--kameras_wie`) auf die STL von `_105634`, `_120747` und dem Bestand laufen lassen. Zusätzlich die vorhandenen Bestenliste-Ergebnisse auswerten.
+   - Messgröße: Treffer und Falsch-Rot an den 5-6 dokumentierten Fällen (int1208e, West-Fix, TOR124, TOR127) sowie den Gewinnen TOR130/131.
+   - Aufwand: klein bis mittel, GPU erst nach Kettenende.
+2. **Ein Urteil je Aenderung.**
+   - Die Ampel je Region mit NEU, GEERBT und gleich/besser (Radius 1 m), Bauweise je Bauteil-ID mit festem Nenner, und eine Gesamtzahl "neue rote Regionen". Der Finder läuft nur als Warnung, bis Schritt 1 Treffer zeigt.
+   - Aufwand: mittel. Messgröße: Anteil richtiger Urteile an den bekannten Fällen aus Schritt 1.
+3. **Gültigkeit je Region und Messbarkeit.**
+   - Regionen grau markieren, die eine veraltete Stufe liest. Wurzelwerkzeug-Änderungen gehen in den vollen Lauf. Last-Kennzahlen (PSI-Delta, Swap) stehen im Ergebnis. Das Kettenrauschen wird aus den vorhandenen Daten tabelliert.
+   - Aufwand: klein bis mittel. Messgröße: Anteil gültiger Urteile je Nacht und Rauschband der Bauweise bei gleichem Commit.
+4. **Konvergenzgröße und Recall dauerhaft.**
+   - Die Summe wird Anzeige. Maßgeblich sind der gepaarte Restwert je Seite (heute Median 0,30 m) und die Fleckenspuren, dazu `finder_recall.py` mit Ort je Befund.
+   - Aufwand: klein. Messgröße: Recall je Klasse bei ≥ 0,3 m, Nutzerfunde ohne roten Fleck = 0.
+5. **Tiefenbeleg im Fleckfeld und Arbeitsliste nach Klasse.**
+   - `n_blicke` je Fleck ausgeben, Schwere ≥ 0,5 oder Tiefenbeleg als Filter. Danach bei Plateau (3 Läufe) eine Nachtfrage mit Klassenaufstellung statt je Fleck ein Agent.
+   - Aufwand: klein. Messgröße: Anteil der Agenten-Zyklen mit nachweislich kleinerem Fleck.
+
+#### Ausdrücklich NICHT mehr gemacht (Einzelfix-Stopp-Regel)
+- Kein neues Tor und kein neuer Baustein ohne Rückblick-Beleg an den bekannten Rückschritten.
+- Kein Merge-Kriterium "Zielfleck kleiner". Kein Agent je Phantomfleck ohne Tiefenbeleg.
+- Kein globales KEIN URTEIL bei veralteten Stufen. Kein main-Nulllauf je Epoche, der geerbtes Rot unsichtbar macht.
+- Kein Line3D++ und kein Linienzug-Baustein, solange der Finder dort keinen Fleck zeigt.
+- Kein Slice-Umbau und keine Gewinn-Aussage ohne zwei Läufe mit gleichem Codestand und gleicher Stufenzahl.
+- Keine Wolke als Gestalt, auch nicht als Rückfall. TOR78 und `rund_aus_umriss` werden erst mit Ersatzmessung abgelöst.
+
+#### Drei nächste Schritte
+1. **Sofort startbar (Agentenauftrag in einem Satz):** "Lies nur, rechne nichts: werte für `kurz_20261208_105634` und `_120747` `bestenliste_tor.json`, `kurzkette_ergebnis.json` und die Bestand-Befunde aus und trage je dokumentiertem Rückschritt (int1208e, West-Fix, TOR124, TOR127) und Gewinn (TOR130/131) ein, ob die bestehenden Tore ihn rot beziehungsweise grün meldeten. Notiere dazu die Region-Überlappung bei 1 m statt 3 m und nenne den Skill 'tore-pruefen'." Das ist der Teil von Schritt 1, der ohne GPU geht.
+2. Nach Kettenende den Finder auf die zwei Kurzketten-STL und den Bestand laufen lassen (`--kameras_wie`, fester Satz, `tools/job_start.sh` mit Buchung) und zählen, welche Rückschritte als neuer oder gewachsener Fleck erscheinen.
+3. Aus den beiden Ergebnissen die Ampel je Region mit NEU/GEERBT bündeln (Schritt 2). Bleibt der Finder blind, ist Ersatz die Bauweise-Differenz je Bauteil-ID im selben Urteil. Die Entscheidung über den Finder als Merge-Pflicht fällt erst danach.
+
+#### Annahmen und Grenzen
+- Ich habe nicht selbst gerechnet. Zahlen sind aus den Prüfer- und Skeptikerberichten übernommen. Wo sich diese widersprachen, ist das genannt (Finder-JSON in den Kurzketten-Ordnern).
+- ANNAHME: Der Finder wäre für Gesims f00 und Relief w02 blind gewesen. Das ist aus `TOL_M` und der Art der Änderung abgeleitet, nicht gemessen.
+- ANNAHME: Die Aufwandsangaben (6 min je STL, 2-3 Tage für den DINOv2-Vergleich) sind nicht gemessen.
+## Korrektur der Hauptsitzung nach Lauf 3 (verifiziert 08.12. 13:30)
+- abweichungen.json in kurz_20261208_105634/_120747 hat stl_sha1 2d89b781 (veraltete Repo-Kopie); echtes STL b8735ab9 bzw. 9b9b7955; kurzkette.py ruft abweichungsfinder.py nie auf -> der FINDER (Motor der Methode) fehlt im Urteil jeder Kurzkette. Betrifft: Recall 6/11 (finder_recall.md, Branch finder-recall-1208) ist auf einem alten STL gemessen, nicht auf dem Kurzketten-Modell; Aussage "Finder hat am Treppendach keinen Fleck" ist unbelegt.
+- Meine Aussage "70 gegen 79 Stufen = Stufen-Cache" war falsch: Cache im Teilbau aus (gesamtkette.py:198), Ursache ist Plan-Ausweitung nach Codeaenderung in fassade_ortho (63 statt 41 Stufen); A und B sind nicht vergleichbar, N 66 -> 60.
+- Methodenwechsel-Plan (5 Schritte) siehe Lauf 3 oben: 1 Rueckblick-Messung, 2 EIN Urteil je Aenderung (Ampel NEU/GEERBT, Bauweise je Bauteil-ID fester Nenner), 3 Gueltigkeit je Region, 4 Konvergenzgroesse+Recall dauerhaft, 5 Tiefenbeleg im Fleckfeld.
