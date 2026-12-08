@@ -49,7 +49,7 @@ def sweep(unter_w):
 
 def bauen(K, alt=False, unter_w=None):
     a0 = os.environ.get("OHNE_UNTERKANTE_STIRN")
-    if alt: os.environ["OHNE_UNTERKANTE_STIRN"] = "1"
+    if alt: os.environ["OHNE_UNTERKANTE_STIRN"] = "1"; os.environ["OHNE_STUFE_SCHICHTEN"] = "1"   # 08.12.: alter Weg auch ohne Schichtregel (test_stufe_mischstreifen.py)
     else: os.environ.pop("OHNE_UNTERKANTE_STIRN", None)
     try:
         for k in K: L.ausladung_entscheiden(k, DMIN)
@@ -59,6 +59,7 @@ def bauen(K, alt=False, unter_w=None):
             (verw if g else gebaut).append((B, g))
         return K, gebaut, verw
     finally:
+        os.environ.pop("OHNE_STUFE_SCHICHTEN", None)
         if a0 is None: os.environ.pop("OHNE_UNTERKANTE_STIRN", None)
         else: os.environ["OHNE_UNTERKANTE_STIRN"] = a0
 
