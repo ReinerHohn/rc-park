@@ -71,7 +71,26 @@
   zaehlen, Fotoauftrag (Az 105, Hoehenwinkel +40) - Entscheidung Koordinator/Nutzer.
 - Annahme stabil gegen Ansichtsauswahl machen (Wiederholung mit Teilmengen, nur annehmen, wenn in der Mehrheit der Teilmengen).
 - Nicht-konvexe Verbindungen (Kehle + Gaube) baut die Huelle falsch -> Tor verweigert; braucht Flaechenzerlegung je Kantenzyklus.
-- Kurzketten-Stufe fehlt (Finder-Fleck -> verbindung_kanten -> elemente.json-Eintrag mit gestalt_quelle); vorher Fotoauftrag erledigen.
+- (erledigt 09.12., s. Kreislauf unten) Kurzketten-Stufe = `bauplan_luecken`; Freiraum-Tor eingebaut.
+- Treppendach 09.12.: alle Tore bestanden, nur die Nullkontrolle (N1 Suedwand z 8,8, 3 Schein-Linien auf Quaderfugen unter dem Drachenbild) sperrt.
+  Entscheidung offen (Koordinator/Nutzer): Nullkontrolle auf die GANZE Entscheidung umstellen (Schein = Null-Kandidat, der Koerper + 3 Stichproben +
+  Tor + Freiraum besteht) statt auf Stufe-1-Linien - dann wuerde K1 gebaut. Ohne Entscheidung bleibt ABW138 'unsicher' + Fotoauftrag.
+
+## Kreislauf Finder-Fleck -> Teil -> Fleck weg 09.12. (Zweig verbindung-stufe-1208, Test `tools/test_verbindung_kreislauf.py`, Daten `/media/oem/rcdaten/tmp/verbindung_stufe_1208/`)
+- Neu in `luecken_aus_kanten`: Eingang Befund-Register (offene Befunde mit `ort`, `--register/--befund`, immer zuerst, `befund_id` im Ergebnis);
+  `kiste_wachsend` (Kanten-Endpunkt < 0,35 m an einer Kistenseite -> Kiste = Kanten-Huelle + 1,5 m, max 2 Runden); Freiraum-UND-Tor (`schein` sperrt,
+  `ungesehen` nur Vermerk); Fotoauftrag auch nach Herabstufung durch die Nullkontrolle. `verbindung_kanten.fotoauftrag`: Standpunkt nur, wenn die
+  getroffene Flaeche von vorn gesehen wird (`FOTO_FLAECHE_COS` 0,25).
+- 09.12. · Synthetik Anschlussdach nur aus Finder-Fleck (ohne Kantenstufe) → ✗ dann ✓ · Fleck-Kiste (Mitte +- 1,5) schnitt die Traufe ab: Kanten Quote 0,92,
+  Tor ROT (F1 0,678 -> 0,655, 5/21) -> mit wachsender Kiste gebaut (2,18 m3, wasserdicht, F1 0,709 -> 0,713, 14/19), Finder-Kastensumme 1,18 -> 0,00.
+  Lehre: Kiste aus Fleckmitte ist zu klein fuer ein Teil; sie muss den gefundenen Kanten folgen. Breite 2,58 statt 3,0 m (Huelle innen).
+- 09.12. · Freiraum als hartes UND-Tor ('ungesehen sperrt') → ✗ · echtes Anschlussdach in test_luecken_aus_kanten = ungesehen (1 Zeuge, 39 Strahlen):
+  hinter einer Verbindung liegt die Wand. Lehre: fuer Verbindungen sperrt nur 'schein'.
+- 09.12. · Probelauf-Fotoauftrag (08.12.) schlug Standpunkt x -2,2 y 9,8 vor = IM Turm (Kistenmitte auf der Wand, Strahl traf die Wand von hinten) → ✓ behoben.
+- 09.12. · Echtlauf Treppendach (STL kurz_20261208_220518, Eingang Register ABW138, 1319 Kameras, 256 s) → ↺ · Kandidat K1 First z 14,05-14,15 vom
+  Kegelknauf zur Wand + Kehle bis z 12,9: Quote 0,47/0,51/0,50, Tor ok in allen 3 Stichproben (F1 0,356 -> 0,361, 155/168 besser), Freiraum ok (54 Zeugen,
+  5 Gruppen), Koerper 0,66 m3 wasserdicht - aber Nullkontrolle N1 3 Schein-Linien (Quaderfugen) -> nicht gebaut. Bilder `treppendach/bilder/K1_*`: gruener
+  Koerper liegt auf dem dunklen Anschlussdach zwischen Knauf und Wand. Mit STL 184817 war das Tor am 08.12. noch ROT (F1 0,3576 -> 0,3566).
 
 ## Zeugenfilter 08.12. (Zweig kamera-zeugen-1208, `tools/test_kamera_zeugen.py`, Daten `/media/oem/rcdaten/tmp/kamera_zeugen_1208/`)
 - Klasse: Foto zaehlt als Zeuge, obwohl Kameralage falsch oder Stelle nicht aufloesbar. Neu in `verbindung_kanten`: `lage_guete` (Anteil Modellkante <= 2 px auf richtungstreuer Fotokante, Lage 0 gegen beste Verschiebung +-12 px; versetzt = Versatz > TOL_PX und Gewinn >= LAGE_GEWINN 0,10), `zeuge`/`zeugen_filtern` (vor Quote/Gruppen/Rueckprojektions-Tor), `kiste_sichtbar` (Groesse, px/m >= TOL_PX/LUFT_M = 25, Mittelpunktstrahl frei), Ansicht mit leerem Modell-Render wird verworfen (nie still). Schalter `ZEUGEN_FILTER`.

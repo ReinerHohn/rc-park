@@ -354,7 +354,86 @@ def kiste_sichtbar(k, kasten, ray, px_min=None):
     return True, "", gr, pm
 
 
+GPU_MIN_STRECKEN = 64    # ab so vielen Strecken je Aufruf rechnet stuetzung auf der GPU (darunter kostet der Kernelstart mehr als die Rechnung)
+GPU_PROBEN_JE_BLOCK = 6_000_000   # Ansichten x Strecken x Proben je GPU-Block (Speicher: ~40 Byte je Probe in float64 -> ~240 MB)
+_GPU_STAPEL = {}
+
+
+def _gpu_geraet():
+    """CUDA-Geraet fuer stuetzung, wenn torch + CUDA da und nicht abgeschaltet (RCPARK_VK_GPU=0); sonst None (CPU-Weg, gleiches Ergebnis)."""
+    if os.environ.get("RCPARK_VK_GPU", "1") == "0": return None
+    try:
+        import torch
+        return torch.device("cuda") if torch.cuda.is_available() else None
+    except Exception:
+        return None
+
+
+def _gpu_stapel(V, dev):
+    """Ansichten EINMAL auf die GPU: Treffermaske je Richtungsklasse (uint8-Abstandskarten sind ganzzahlig -> Vergleich exakt wie auf der CPU), Tiefe,
+    Kameraparameter. Zwischenspeicher je Ansichtsliste (id), hoechstens 2 Stapel."""
+    import torch
+    key = (tuple(id(a) for a in V), MODELL_MODUS)
+    if key in _GPU_STAPEL: return _GPU_STAPEL[key]
+    while len(_GPU_STAPEL) >= 2: _GPU_STAPEL.pop(next(iter(_GPU_STAPEL)))
+    Hm, Wm = max(a["h"] for a in V), max(a["w"] for a in V); n = len(V)
+    M = torch.zeros((n, NB, Hm, Wm), dtype=torch.bool, device=dev); D = torch.full((n, Hm, Wm), float("nan"), dtype=torch.float32, device=dev)
+    for j, a in enumerate(V):
+        if MODELL_MODUS == "fein": m = a["dFu"] <= TOL_PX
+        elif MODELL_MODUS == "aus": m = a["dF"] <= TOL_PX
+        else: m = (a["dF"] <= TOL_PX) & (a["dM"] > MODELL_PX)
+        M[j, :, :a["h"], :a["w"]] = torch.from_numpy(np.ascontiguousarray(m)).to(dev); D[j, :a["h"], :a["w"]] = torch.from_numpy(np.ascontiguousarray(a["depth"])).to(dev)
+    T = lambda k_, sh=(): torch.tensor(np.array([np.asarray(a[k_], float).reshape(sh) if sh else float(a[k_]) for a in V]), dtype=torch.float64, device=dev)
+    S = dict(M=M, D=D, R=T("R", (3, 3)), t=T("t", (3,)), rv=T("rv", (3,)), f=T("f"), cx=T("cx"), cy=T("cy"), w=T("w"), h=T("h"), Hm=Hm, Wm=Wm)
+    _GPU_STAPEL[key] = S; return S
+
+
+def _stuetzung_gpu(V, A, B, gegen, dev):
+    """Wie _stuetzung_cpu, alle Ansichten auf einmal (torch, float64 fuer die Projektion). Ergebnis gleich bis auf Rundung an Pixelgrenzen."""
+    import torch
+    S = _gpu_stapel(V, dev); nv_ = len(V); n = len(A); NBt = NB
+    R, t, rv, f, cx, cy, w, h = S["R"], S["t"], S["rv"], S["f"][:, None, None], S["cx"][:, None, None], S["cy"][:, None, None], S["w"][:, None, None], S["h"][:, None, None]
+    sieht = np.zeros((n, nv_), bool); ant = np.zeros((n, nv_), np.float32)
+    fr = torch.tensor(np.linspace(0.05, 0.95, N_PROBE), dtype=torch.float64, device=dev)
+    blk = max(1, int(GPU_PROBEN_JE_BLOCK // (nv_ * N_PROBE)))
+    vi = torch.arange(nv_, device=dev)[:, None, None]
+    def proj(X):                                                  # X (m, P, 3) -> u, v, z (V, m, P); gleiche Rechenfolge wie _projiz
+        Xc = torch.einsum("vij,vmpj->vmpi", R, X[None] + rv[:, None, None, :]) + t[:, None, None, :]; z = Xc[..., 2]
+        return f * Xc[..., 0] / z + cx, f * Xc[..., 1] / z + cy, z
+    def idx(px, lim):                                             # np.clip(nan_to_num(x).astype(int64), 0, lim-1); Werte ausserhalb sind ohnehin nicht 'frei'
+        q = torch.nan_to_num(px, nan=0.0).clamp(-1.0, 1e7).to(torch.int64).clamp(min=0)
+        return torch.minimum(q, (lim - 1).to(torch.int64))
+    for k in range(0, n, blk):
+        Ak = torch.tensor(A[k:k + blk], dtype=torch.float64, device=dev); Bk = torch.tensor(B[k:k + blk], dtype=torch.float64, device=dev); m = len(Ak)
+        X = Ak[:, None, :] + fr[None, :, None] * (Bk - Ak)[:, None, :]
+        u, v, z = proj(X); ua, va, _ = proj(Ak[:, None, :]); ub, vb, _ = proj(Bk[:, None, :])
+        du, dv = (ub - ua)[..., 0], (vb - va)[..., 0]; l2 = torch.hypot(du, dv)
+        wink = torch.remainder(torch.rad2deg(torch.atan2(du, -dv)), 180.0); b = torch.remainder(torch.div(wink, 180.0 / NBt, rounding_mode="floor").to(torch.int64), NBt)
+        ok = (z > 0.1) & (u >= 0) & (v >= 0) & (u < w) & (v < h)
+        pu, pv = idx(u, w), idx(v, h)
+        dm = S["D"][vi, pv, pu].double(); frei = ok & (torch.isnan(dm) | (z <= dm + torch.clamp(0.01 * z, min=0.1)))
+        bb = b[..., None].expand_as(pu)
+        def treffer(px, py): return frei & S["M"][vi, bb, idx(py, h), idx(px, w)]
+        tr = treffer(u, v); nf = torch.clamp(frei.sum(-1), min=1)
+        if gegen and VERSATZ_PX > 0:
+            nu, nvv = (-dv / torch.clamp(l2, min=1e-9))[..., None], (du / torch.clamp(l2, min=1e-9))[..., None]
+            neben = torch.minimum(treffer(u + VERSATZ_PX * nu, v + VERSATZ_PX * nvv).sum(-1), treffer(u - VERSATZ_PX * nu, v - VERSATZ_PX * nvv).sum(-1))
+        else: neben = 0
+        sieht[k:k + m] = ((frei.sum(-1) >= SICHT_ANTEIL * N_PROBE) & (l2 >= L2D_MIN)).T.cpu().numpy()
+        ant[k:k + m] = torch.clamp((tr.sum(-1) - neben) / nf, 0, 1).T.float().cpu().numpy()
+    return sieht, ant
+
+
 def stuetzung(V, A, B, gegen=True):
+    """Je Strecke (A[i], B[i]) und Ansicht: (sieht, anteil). Ab GPU_MIN_STRECKEN Strecken auf der GPU (_stuetzung_gpu, 09.12.2026: 30 % der Laufzeit von
+    luecken_aus_kanten), sonst/ohne CUDA _stuetzung_cpu (gleiches Ergebnis, Gegenprobe tools/test_verbindung_kanten_gpu.py)."""
+    A, B = np.asarray(A, float), np.asarray(B, float)
+    dev = _gpu_geraet() if len(A) >= GPU_MIN_STRECKEN and len(V) else None
+    if dev is not None: return _stuetzung_gpu(V, A, B, gegen, dev)
+    return _stuetzung_cpu(V, A, B, gegen)
+
+
+def _stuetzung_cpu(V, A, B, gegen=True):
     """Je Strecke (A[i], B[i]) und Ansicht: (sieht: bool, anteil: float). Sieht = >= SICHT_ANTEIL der Proben frei + Projektion >= L2D_MIN px.
     gegen=False: ohne Textur-Gegenprobe (grobe Suche auf dem Ankerraster - dort liegt die Hypothese oft einige Pixel neben der Kante, die Gegenprobe
     wuerde sie toeten); Annahme, letzte Verfeinerung und Streuung immer MIT Gegenprobe."""
@@ -557,6 +636,17 @@ def erkennen(mesh, kasten, V, log=print):
 FOTO_FLAECHE_COS = 0.25   # Fotoauftrag: getroffene Flaeche mindestens so frontal (cos Normale/Blick; 0,25 = ~15 Grad ueber der Flaeche), sonst streifend/von hinten
 
 
+def im_koerper(mesh, ray, C):
+    """Punkt im Modell? Sechs Achsenstrahlen; erster Treffer von HINTEN (Normale in Strahlrichtung) = innen. Mehrheit der sechs (ein offenes/inneres
+    Flaechenstueck taeuscht einen Strahl, nicht vier). Kein Treffer = Richtung ins Freie. Braucht kein wasserdichtes Netz (mesh.contains schon)."""
+    D = np.vstack([np.eye(3), -np.eye(3)]); loc, iray, tri = ray.intersects_location(np.repeat(np.asarray(C, float)[None], 6, 0), D, multiple_hits=False)
+    hinten = sum(1 for r_, t_ in zip(iray, tri) if float(np.asarray(mesh.face_normals[int(t_)]) @ D[int(r_)]) > 0)
+    # Hohles Modell (Turm aus Wandschalen, innen Luft - Echtlauf 09.12.: Turmmitte galt sonst als frei): eingeschlossen, wenn die Strahlen +-x, +-y, +z
+    # ALLE auf Modell treffen (ein Standpunkt im Freien sieht mindestens nach oben oder zur Seite ins Leere; -z zaehlt nicht, Boden kann im Modell sein)
+    zu = set(int(r_) for r_ in iray) >= {0, 1, 2, 3, 4}
+    return hinten >= 4 or zu
+
+
 def fotoauftrag(mesh, kasten, V, segmente, ray=None):
     """Konkreter Standpunkt fuer neue Fotos: Blickrichtung mit freier Sicht auf die Kistenmitte (Strahl trifft das Modell nicht vor der Kiste), die am
     weitesten von den vorhandenen sehenden Gruppen entfernt liegt; Abstand 3 x Kistendiagonale, Hoehenwinkel 20 / 40 Grad."""
@@ -572,6 +662,7 @@ def fotoauftrag(mesh, kasten, V, segmente, ray=None):
             # 08.12.2026 (verbindung-stufe-1208): erster Treffer von HINTEN (Flaechennormale zeigt vom Standpunkt weg) = Standpunkt im Koerper bzw. hinter
             # der Wand, auf der die Kistenmitte liegt (Treppendach: Standpunkt x -2,2 y 9,8 lag IM Turm) -> kein Standpunkt
             if len(loc) and float(mesh.face_normals[int(tri[0])] @ d) < FOTO_FLAECHE_COS: continue   # ... oder streifend (< ~15 Grad auf die Flaeche)
+            if C[2] < 0 or im_koerper(mesh, ray, C): continue                  # Echtlauf 09.12.: x -2,6 y 9,8 z 23 IM Turm trotz Vorderseiten-Treffer (innere Flaechen)
             ab = float(np.degrees(np.arccos(np.clip(vorh @ d, -1, 1))).min()) if len(vorh) else 180.0
             if best is None or ab > best[0]: best = (ab, az, el, C)
     if best is None: return "keine freie Blickrichtung auf die Kiste gefunden (Modell verdeckt ringsum) - Fotos aus Obergeschoss/Drohne noetig"
