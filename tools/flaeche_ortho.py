@@ -71,9 +71,10 @@ def kameras_laden(objekt, fotos=None):
         if not pf and isinstance(c.get("bild_datei"), str) and os.path.exists(c["bild_datei"]): pf = [c["bild_datei"]]
         if pf: out[nr] = (c, pf[0])
         else: ohne_bild.append(nr)
-    if ohne_bild:
-        print(f"WARNUNG kameras_laden: {len(ohne_bild)} von {len(out) + len(ohne_bild)} Kameras ohne Bild (fotos_dir {fd}"
-              f"{'' if os.path.isdir(fd) else ' FEHLT'}; z. B. {', '.join(ohne_bild[:3])}) - fallen aus jeder Fotostufe", file=sys.stderr)
+    # 08.12.2026 Klasse STILLER EINGABEVERLUST: Zaehlung soll/ist laut + audit/eingabe_zaehlung.json (Tor eingabe_verlust_tor); leeres messprotokoll (Worktree) = ROT
+    import eingabe_zaehlung as EZ
+    EZ.lade(sorted(set(fotos)) if fotos else list(out) + ohne_bild, list(out), "flaeche_ortho.kameras_laden", audit=os.path.join(od, "audit"), was="Kameras",
+            grund=f"ohne Bild (fotos_dir {fd}{'' if os.path.isdir(fd) else ' FEHLT'}) - fallen aus jeder Fotostufe" if ohne_bild else f"K-Dateien in {od}/messprotokoll")
     return obj, out
 
 

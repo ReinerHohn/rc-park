@@ -1,4 +1,4 @@
-# Werkzeuge: foto_mass (139)
+# Werkzeuge: foto_mass (140)
 - `tools/_test_fotodach.py` [-] _test_fotodach.py - Testhilfe (29.11.2026, Quelle als Feld): synthetische FOTO-Bloecke fuer dach_profil.json-Fixtures.
 - `tools/aenderung_foto_tor.py` [seg] aenderung_foto_tor.py - AENDERUNGS-TOR GEGEN FOTOS: jede Gestaltaenderung zwischen zwei Modellstaenden muss von den Fotos bestaetigt werden (07.12.2026, Befund TOR124, Nutzer: "War
 - `tools/bauplan_aus_foto.py` [seg] bauplan_aus_foto.py — die beschriebene Methode als EINE Kette: 1) Gebäude aus Umgebung freistellen (ML-Maske, gebaeude_segment) 2) auf das Gebäude zuschneiden 3) PERSPEKTIVE raus (
@@ -17,6 +17,7 @@
 - `tools/drehkoerper_aus_fotos.py` [seg] drehkoerper_aus_fotos.py - DREHKOERPER (Haube, Kegeldach, Rundturm-Schaft) aus FOTO-SILHOUETTEN mit den SfM-Kameras: gemeinsame Bausteine (23.11.2026).
 - `tools/durchfahrt_innen_fotos.py` [seg] durchfahrt_innen_fotos.py - INNENFORM einer Tordurchfahrt aus FOTOS, die hineinsehen (30.11.2026, Blindpruefung Befund 15: Durchfahrt als Tonnengewoelbe gebaut, Fotos 113451/113459
 - `tools/ebenen_masse.py` [-] ebenen_masse.py - MASSE eines Vorbaus aus den dichten triangulierten Fotokanten seiner Ebene (21.11.2026, Kettenstufe 'bauplan', Schritt 2 der Schleife).
+- `tools/eingabe_zaehlung.py` [-] eingabe_zaehlung.py - STILLER EINGABEVERLUST laut machen (08.12.2026, Klasse aus TOR78 Kranz: kameras_laden verlor im Worktree still 893 von 1319 Kameras; rund_aus_umriss warf per 
 - `tools/flaechen_gegen_netz.py` [seg] flaechen_gegen_netz.py - "Geraffel"-Melder (Nutzeridee 2026-11-07): Im FOTO sind Fenster-/Wandflaechen einfarbig, im 3D-Netz sind dort Beulen. Ablauf je Foto (K-Kamera wie foto_dif
 - `tools/flaechen_mass.py` [seg] flaechen_mass.py - FLAECHENMASS (Spec modelle/archiv/SPEC_FLAECHENMASS.md, Nutzerentscheid 11.11.): Formvergleich ueber FLAECHEN statt Kanten.
 - `tools/foto_auftrag.py` [seg] foto_auftrag.py <objekt.json> <fassaden-ordner> <aus.html> [--wunsch wuensche.json] [--mpp 0.01] [--extra-umriss x0 y0 x1 y1 ...]

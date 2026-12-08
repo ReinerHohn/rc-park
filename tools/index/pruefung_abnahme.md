@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (53)
+# Werkzeuge: pruefung_abnahme (54)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/bestenliste_tor.py` [seg] bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf (07.12.2026, Befunde TOR125/TOR126, C
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
@@ -7,6 +7,7 @@
 - `tools/durchfahrt_pruefen.py` [-] durchfahrt_pruefen.py - Ist eine gebaute Bogenoeffnung eine DURCHFAHRT durch das ganze Gebaeude? (21.11.2026, Kettenstufe 'fenster' nach oeffnungen_bogen)
 - `tools/editor_draht.py` [seg] Draht-Editor (lokal, Port 8767): Kantenkandidaten anklicken, loeschen, vereinigen, als Spline bearbeiten/glaetten, neue Kanten ueber Wolkenpunkte ziehen, Abdeckung gegen die abgest
 - `tools/editor_modell.py` [seg] editor_modell.py <objekt> --kameras k.json --bilder dir [--foto ip_IMG_6161.jpg] [--port 8766] Browser-Editor (Nutzerwunsch 8.11.): Modellkanten je Bauteil ueber das Foto, Teil ank
+- `tools/eingabe_verlust_tor.py` [-] eingabe_verlust_tor.py - Tor 'stille-eingabe-verlust': liest NUR <audit>/eingabe_zaehlung.json (geschrieben von tools/eingabe_zaehlung.lade an den Ladestellen fuer Kameras/Fotos/Ma
 - `tools/element_vergleich.py` [seg] element_vergleich.py - Foto | Modell je ELEMENT automatisch nebeneinander + Oeffnungs-Abgleich (Register CF: "kleine Boegelchen" dreimal uebersehen).
 - `tools/endmodell_tor.py` [gen] endmodell_tor.py - FOTO-TOR AM FERTIGEN MODELL je automatisch abgeleiteter Bauteilzone (28.11.2026). Anlass (Audit 28.11.): das Foto-Tor der Kette (Stufe fototor: foto_diff/foto_to
 - `tools/erkennerkasten_pruefen.py` [seg] erkennerkasten_pruefen.py - ERKENNERKASTEN VOR DER VERWENDUNG PRUEFEN (24.11.2026): eine 'tuer'/'fenster'-Box des Erkenners (OWLv2, fassade_parsing -> elemente.json bzw. oeffnungen

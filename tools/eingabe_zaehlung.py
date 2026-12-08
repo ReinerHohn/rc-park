@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""eingabe_zaehlung.py - STILLER EINGABEVERLUST laut machen (08.12.2026, Klasse aus TOR78 Kranz: kameras_laden verlor im Worktree still 893 von 1319
+Kameras; rund_aus_umriss warf per top-120 nach Pixelradius 506 von 626 Kandidaten weg und sah nur steile Blicke).
+
+Jede Ladestelle (Kameras, Fotos, Masken, Himmel, Elemente) ruft nach dem Laden
+    import eingabe_zaehlung as EZ
+    EZ.lade(erwartet, gefunden, "werkzeug.funktion", schwelle=0.05, audit=<objektordner>/audit, was="Kameras", grund="ohne Bild")
+erwartet/gefunden = Anzahl oder Sammlung (Namen; dann stehen fehlende Namen als Beispiel im Bericht). Verlust > 0 -> WARNUNG auf stderr;
+Verlust-Anteil > schwelle (oder erwartet == 0 bei leer_rot) -> ROT. Jeder Aufruf (auch ohne Verlust) wird in <audit>/eingabe_zaehlung.json
+eingetragen (Schluessel = name, letzter Aufruf gilt, Dateisperre gegen parallele Stufen); das Tor tools/eingabe_verlust_tor.py liest nur diese JSON.
+Wirft nie (Zaehlen darf keinen Lauf abbrechen); Ausgaben der Werkzeuge bleiben bitgleich.
+Umgebung: RCPARK_EINGABE_ZAEHLUNG=<pfad.json> ersetzt <audit>/eingabe_zaehlung.json (Tests, Kette).
+Schwellen: 0,05 Standard (B: abgeleitet - TOR78-Verlust 68 % und Masken 47 % liegen weit darueber, ausgelagerte Altfotos 2,4 % darunter = nur WARNUNG).
+Test: tools/test_eingabe_zaehlung.py."""
+import os, sys, json, time
+
+DATEI = "eingabe_zaehlung.json"
+
+
+def _menge(x):
+    if isinstance(x, int): return x, None
+    try: s = list(x)
+    except TypeError: return int(x), None
+    return len(s), s
+
+
+def lade(erwartet, gefunden, name, schwelle=0.05, audit=None, was="Eingaben", grund="", leer_rot=True, art="verlust"):
+    """-> dict(name, erwartet, gefunden, verlust, anteil, rot, ...). art 'verlust' (Datei/Pfad fehlt) oder 'vorfilter' (top-N/Schwelle)."""
+    try:
+        ne, le = _menge(erwartet); ng, lg = _menge(gefunden)
+        verlust = max(ne - ng, 0); anteil = verlust / ne if ne else (1.0 if leer_rot else 0.0)
+        bsp = []
+        if le is not None and lg is not None:
+            g = set(map(str, lg)); bsp = [str(n) for n in le if str(n) not in g][:5]
+        rot = bool(anteil > schwelle) or (ne == 0 and leer_rot)
+        e = dict(name=name, art=art, was=was, erwartet=ne, gefunden=ng, verlust=verlust, anteil=round(anteil, 4), schwelle=schwelle, rot=rot,
+                 grund=grund, beispiele=bsp, zeit=time.strftime("%Y-%m-%d %H:%M:%S"), pid=os.getpid(), argv=" ".join(sys.argv[:3])[:200])
+        if verlust or ne == 0 and leer_rot:
+            txt = (f"keine {was} (erwartet 0)" if ne == 0 else f"{verlust} von {ne} {was} fehlen ({100 * anteil:.1f} %)")
+            print(f"WARNUNG EINGABEVERLUST {name}: {txt}{' - ' + grund if grund else ''}{'; z. B. ' + ', '.join(bsp[:3]) if bsp else ''}"
+                  f"{f' - ROT (> {100 * schwelle:.0f} %)' if rot else ''}", file=sys.stderr, flush=True)
+        _schreiben(e, audit)
+        return e
+    except Exception as ex:                                              # Zaehlen bricht nie den Lauf ab - aber laut
+        print(f"WARNUNG eingabe_zaehlung.lade({name}) gescheitert: {ex!r}", file=sys.stderr, flush=True)
+        return dict(name=name, rot=False, fehler=repr(ex))
+
+
+def pfad(audit=None):
+    return os.environ.get("RCPARK_EINGABE_ZAEHLUNG") or (os.path.join(audit, DATEI) if audit else None)
+
+
+def _schreiben(e, audit):
+    p = pfad(audit)
+    if not p: return
+    os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True)
+    import fcntl
+    with open(p + ".sperre", "w") as sp:
+        fcntl.flock(sp, fcntl.LOCK_EX)
+        try: d = json.load(open(p))
+        except (OSError, ValueError): d = {}
+        d.setdefault("stellen", {})[e["name"]] = e
+        tmp = p + f".{os.getpid()}.tmp"; json.dump(d, open(tmp, "w"), indent=1, ensure_ascii=False); os.replace(tmp, p)
+
+
+if __name__ == "__main__":
+    print(__doc__)
