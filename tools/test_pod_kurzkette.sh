@@ -168,6 +168,11 @@ mkdir -p "$L/ziel"; echo y > "$L/ziel/g.txt"; ln -s "$L/ziel" "$L/tr"
 printf '%s\0' "${L#/}/tr" | tar --format=posix --no-recursion --null -C / -cf "$D/hl2.tar" -T -; rm "$L/tr"; mkdir -p "$L/tr"; echo alt > "$L/tr/g.txt"
 R=$(python3 -I -c "import sys; sys.path.insert(0, sys.argv[3]); import herrichten as H; print(H.auspacken(sys.argv[1], sys.argv[2], False)[1])" "$D" hl2.tar "$HIER/pod_kk" 2>&1 | tail -1)
 [ "$R" = None ] && [ -L "$L/tr" ] && [ "$(cat "$L/tr/g.txt")" = y ] && ok "Link ersetzt echten Ordner gleichen Namens" || fehl "Link/Ordner: $R"
+echo "X Fotoordner (08.12. PREFLIGHT ROT: fotos_dir tote Verknuepfung)"
+head -c 2000000 /dev/zero > "$D/fest/fotoziel.jpg"; ln -s "$D/fest/fotoziel.jpg" "$D/fotos_live/f1.jpg"
+RCPARK_POD_VENVS="" RCPARK_POD_SYS="" python3 -I "$HIER/pod_kk/manifest.py" --stand "$D/stand" --repo "$D/repo" --aus "$D/mf" > /dev/null 2>&1
+grep -q "\"p\": \"$D/fest/fotoziel.jpg\", \"t\": \"f\"" "$D/mf/manifest.jsonl" && grep -q "\"p\": \"$D/fotos_live/f1.jpg\", \"t\": \"l\"" "$D/mf/manifest.jsonl" \
+  && ok "Fotoordner: Verknuepfung + Ziel echt (2 MB, sonst Attrappe)" || fehl "Fotoordner fehlt im Manifest: $(grep -c fotos_live "$D/mf/manifest.jsonl")"
 echo "Z kein Leck (08.12.: tee + Waechter-sleep blieben je Lauf stundenlang haengen)"
 sleep 1; n=$(ls -l /proc/[0-9]*/fd 2>/dev/null | grep -c "$D/w/_pod\|$D/out.txt")
 [ "$n" = 0 ] && ok "keine Prozesse mehr an Log/Ausgabe der Testlaeufe" || fehl "$n offene Deskriptoren (tee/sleep haengen)"
