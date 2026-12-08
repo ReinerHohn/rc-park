@@ -709,6 +709,12 @@ def verlauf_bauteile(z, hand, bestand_rs, B, n_start, rc):
     except Exception as e: print("verlauf_bauteile nicht geschrieben:", type(e).__name__, e, flush=True)
 
 
+def _json_oder_leer(p):
+    """JSON-Datei lesen; fehlt/kaputt -> {} (08.12.2026 bauplan_luecken: altes luecken_aus_kanten.json)."""
+    try: return json.load(open(p)) if os.path.exists(p) else {}
+    except Exception: return {}
+
+
 def notiz(B, name, ok, **k):
     B["schritte"].append(dict(stufe=name, ok=ok, **k)); __import__("json_sicher").schreiben(B["_pfad"], B); print(f"    {name}: {k}", flush=True)
 
@@ -1688,6 +1694,25 @@ def main():
             notiz(B, "bauplan", True, **erg_, hinweis="ANSEHEN: audit/innenwaende_auto.jpg (Tiefe je Fassade), audit/oeffnungen_innen.jpg, audit/rueckwand_auto.json; Generator-Belege 'Rueckwand' / 'Innenwand'")
     # --- Ende Stufe 'bauplan' ---
     if _TB and (_TB["seit_bau"] or not _TB["gebaut"]) and os.path.exists(gp_): bauen(B, "bauen_teilbau", a.ziel, log)      # Teilbau: mindestens ein Bau, und nach der letzten gerechneten Stufe
+    # 08.12.2026 LUECKEN AUS KANTEN (tools/luecken_aus_kanten.py, Zweig bruecke-stufe-1208; Doku/projekt/kanten-messen/verbindung.md): nach allen Koerper-Stufen und
+    # dem letzten Bau, VOR neben_details/Bestand-Tor/Bauweise-Bilanz. Eingang = UNERKLAERTE Fotokanten: triangulierte Kantenpunkte der Kantenstufe (<KD>/sweep.npz)
+    # abseits der Modellflaechen (Komponenten) + Finder-Flecken (abweichungen*.json); je Kandidat Strecke/Flaeche Anker->Anker auf beliebigen Modellflaechen
+    # (verbindung_kanten), ALLE Kameras, drei Stichproben, Rueckprojektions-Tor, eingebaute Nullkontrolle -> audit/luecken_aus_kanten.json -> Generator
+    # bauteile.luecken_aus_json. Gemessen am Modell OHNE alte Teile (sonst schliesst das alte Teil die Luecke): standen Teile im JSON, erst Bau mit OHNE_LUECKEN=1.
+    # rc 0 = gebaut -> Neubau; 2 = nichts gebaut (Befunde im JSON, nie still); 3 = nichts pruefbar. Teilbau: laeuft immer (bauteil_schleife.IMMER).
+    if dran("bauplan") and os.path.exists(gp_) and os.path.exists(ZJ) and os.environ.get("OHNE_LUECKEN_STUFE") != "1":
+        vj_ = os.path.join(Z, "audit", "luecken_aus_kanten.json"); alt_lk_ = bool(_json_oder_leer(vj_).get("gebaut"))
+        if alt_lk_:
+            os.environ["OHNE_LUECKEN"] = "1"
+            try:
+                if _TB: _TB["seit_bau"] = True
+                bauen(B, "bauen_ohne_luecken", a.ziel, log)
+            finally: os.environ.pop("OHNE_LUECKEN", None)
+        rc_lk = lauf(B, "bauplan_luecken", [PY, "-u", "-W", "ignore", "-I", "tools/luecken_aus_kanten.py", ZJ, "--aus", os.path.join(Z, "audit"),
+                                            "--kanten", os.path.join(KD, "sweep.npz"), "--bilder", os.path.join(Z, "audit", "luecken_bilder")], log, ok=(0, 2, 3), timeout=3 * 3600)[0]
+        if rc_lk == 0 or alt_lk_:                                            # neu gebaut ODER alte Teile entfernt -> Generator mit dem neuen JSON
+            if _TB: _TB["seit_bau"] = True
+            bauen(B, "bauen_mit_luecken", a.ziel, log)
     # 25.11.2026 FOTO-KORREKTOR JE BAUTEIL (tools/bauteil_korrektur.py; PLAN_HANDMODELL_IN_KETTE: die Hand korrigierte das gebaute Bauteil am Foto, die Kette nie):
     # je Massliste-Wert Start = Messwert, Fenster aus der Mess-Unsicherheit, Probe-Bau in Schattenkopie, foto_diff auf Zonenfotos OHNE Tor-Fotos, Annahme nur bei Gewinn
     # auf zurueckgehaltenen Fotos + Tauschtest gruen + Nullkontrolle (vertauschte Posen) ohne Gewinn. rc 0 = angenommen + eingetragen -> Neubau; 2 = keine; 3 = nichts korrigierbar.
