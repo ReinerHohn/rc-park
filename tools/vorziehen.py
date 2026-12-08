@@ -46,10 +46,11 @@ def plan_pfad(ziel):
     return os.path.join(PLAN_DIR, f"vorziehen_{ziel}.json")
 
 
-def laden(ziel, wurzeln, env=None, pfad=None):
-    """Plan fuer das Ziel laden (nichts da = nichts vorziehen). wurzeln = Overlay-Wurzeln dieses Laufs (Repo, Daten, Bestand). -> Zeile fuer Log/Bericht."""
+def laden(ziel, wurzeln, env=None, pfad=None, cwd=None):
+    """Plan fuer das Ziel laden (nichts da = nichts vorziehen). wurzeln = Overlay-Wurzeln dieses Laufs (Repo, Daten, Bestand). cwd = Arbeitsordner der Stufen
+    (Standard erste Wurzel; Teilbau 07.12.2026: eine Wurzel = Ausgabeordner, Stufen laufen in <aus>/repo). -> Zeile fuer Log/Bericht."""
     _PLAN.clear(); _START.clear(); _ZAEHLER.clear(); _GELAUFEN.clear(); _WURZELN[:] = [os.path.realpath(w) for w in wurzeln if w and os.path.isdir(w)]
-    _CWD[0] = _WURZELN[0] if _WURZELN else None
+    _CWD[0] = cwd or (_WURZELN[0] if _WURZELN else None)
     if not an(env): return "VORZIEHEN: aus (Schalter)"
     g = FB.grund_aus(env)
     if g: return f"VORZIEHEN: nicht moeglich ({g})"
@@ -60,6 +61,7 @@ def laden(ziel, wurzeln, env=None, pfad=None):
     for E in P.get("pakete") or []:
         if E.get("stufe") in AUSGABE_STUFEN and (env if env is not None else os.environ).get("RCPARK_MIT_AUSGABE") != "1": continue   # 02.12.2026 reine Ausgabestufen laufen nicht mehr im Standard (auch nicht vorgezogen)
         k = f"{E['stufe']}#{E['k']}"; _PLAN[k] = E; _START.setdefault(E["start_vor"], []).append(E)
+        for g in E.get("block") or []: _PLAN[f"{g['stufe']}#{g['k']}"] = E          # 08.12.2026 Kettenblock: jedes Glied hat eine alte Stelle
     return f"VORZIEHEN: an, {len(_PLAN)} Stufen im Plan ({os.path.basename(p)}, Vorlauf {P.get('quelle', '?')})"
 
 
@@ -92,10 +94,13 @@ def _opak(d):
     return False
 
 
-def ns_befehl(cmd, schichten, roh, cwd=None):
-    """cmd unter strace in einem Namensraum mit Overlay je (wurzel, oben, arbeit)."""
+def ns_befehl(cmd, schichten, roh, cwd=None, unten=None):
+    """cmd unter strace in einem Namensraum mit Overlay je (wurzel, oben, arbeit). unten (08.12.2026 Kettenblock) = {wurzel: [obere Schichten der Vorglieder,
+    juengste zuerst]} -> zusaetzliche untere Schichten ueber der echten Wurzel (das Glied sieht die Ausgaben seiner Vorglieder, nicht den realen Stand)."""
     import shlex, datei_spur as DS
-    m = "; ".join(f"mount -t overlay overlay -o lowerdir={shlex.quote(w)},upperdir={shlex.quote(o)},workdir={shlex.quote(a)} {shlex.quote(w)}" for w, o, a in schichten)
+    unten = unten or {}
+    m = "; ".join(f"mount -t overlay overlay -o lowerdir={shlex.quote(':'.join(list(unten.get(w) or []) + [w]))},upperdir={shlex.quote(o)},"
+                  f"workdir={shlex.quote(a)} {shlex.quote(w)}" for w, o, a in schichten)
     return ["unshare", "-rm", "sh", "-c", f"set -e; {m}; cd {shlex.quote(cwd or _CWD[0] or os.getcwd())}; exec \"$@\"", "sh"] + DS.befehl(cmd, roh)
 
 
@@ -106,6 +111,8 @@ def starten(B, key, log, lauf, notiz, env=None):
     for E in _START.get(key, []):
         k = f"{E['stufe']}#{E['k']}"; name = E["stufe"]
         if k in _GELAUFEN or ("vz:" + k) in FB._LAUFEND: continue
+        if E.get("block"):
+            _block_starten(B, key, E, log, lauf, notiz, env); continue
         b = SPa.bedarf(name, None, env); ram, gpu = FB.budget(env)
         lauf_b = [P0.bedarf for P0 in FB._LAUFEND.values() if P0.faden.is_alive()]
         g = ("Bedarf ungemessen" if b is None else
@@ -140,6 +147,63 @@ def starten(B, key, log, lauf, notiz, env=None):
         P.faden.start()
 
 
+def _block_starten(B, key, E, log, lauf, notiz, env):
+    """08.12.2026 KETTENBLOCK: Glieder E['block'] nacheinander in EINEM Faden; Glied j sieht die oberen Schichten der Glieder < j (ns_befehl unten=),
+    schreibt in eine eigene obere Schicht. Je Glied ein Paket 'vz:name#k' (an_der_stelle prueft + uebernimmt es an SEINER alten Stelle wie eine Einzelstufe).
+    Budget = groesster Bedarf der Glieder (laufen nacheinander), nur am ersten Glied gebucht. Glied rc != 0 -> folgende Glieder laufen nicht (-> linear)."""
+    G_ = E["block"]; ram, gpu = FB.budget(env)
+    bs = [SPa.bedarf(g["stufe"], None, env) for g in G_]
+    lauf_b = [P0.bedarf for P0 in FB._LAUFEND.values() if P0.faden.is_alive()]
+    g = None
+    if any(b is None for b in bs): g = "Bedarf ungemessen"
+    else:
+        b = (max(x[0] for x in bs), max(x[1] for x in bs))
+        if b[0] + sum(x[0] for x in lauf_b) > ram: g = f"Budget: RAM {b[0]}+{sum(x[0] for x in lauf_b)} > {ram}"
+        elif b[1] + sum(x[1] for x in lauf_b) > gpu: g = f"Budget: VRAM {b[1]}+{sum(x[1] for x in lauf_b)} > {gpu}"
+    for x in G_:
+        pg = FB.parallelgruppe(x["stufe"], env)
+        if pg and not g: g = f"Glied {x['stufe']} laeuft in Parallelgruppe '{pg}' - nicht vorgezogen"
+        if f"{x['stufe']}#{x['k']}" in _GELAUFEN and not g: g = f"Glied {x['stufe']} schon vorbei"
+    w = [x for x in E.get("wurzeln") or [] if os.path.realpath(x) in _WURZELN]
+    if g is None and len(w) != len(E.get("wurzeln") or []): g = f"Overlay-Wurzel fehlt in diesem Lauf ({E.get('wurzeln')} vs {_WURZELN})"
+    if g:
+        notiz(B, f"parallel_vorziehen_{E['stufe']}", True, gestartet=False, grund=g, start_vor=key, block=[x["stufe"] for x in G_]); return
+    sd = FB.ordner("vz_blk_" + E["stufe"]); W_ = [os.path.realpath(x) for x in w]
+    if not isinstance(sys.stdout, SPa._Weiche): sys.stdout = SPa._Weiche(sys.stdout)
+    Wch = sys.stdout; import stufen_cache as SC
+    zustand = dict(verworfen=None, offen=len(G_), sd=sd)
+    PP = []
+    for j, x in enumerate(G_):
+        kj = f"{x['stufe']}#{x['k']}"; schichten = []
+        for i, wz in enumerate(W_):
+            o, a = os.path.join(sd, f"g{j}_oben{i}"), os.path.join(sd, f"g{j}_arbeit{i}"); os.makedirs(o); os.makedirs(a); schichten.append((wz, o, a))
+        P = FB.Paket("vz:" + kj); P.stufe = x["stufe"]; P.sd = sd; P.bedarf = b if j == 0 else (0, 0); P.budget = (ram, gpu)
+        P.ein = []; P.aus = []; P.quellen = []; P.schluessel = SC.frische_schluessel(ein=[]); P.schichten = schichten
+        P.vorschichten = [(wz, o) for Q in reversed(PP) for (wz, o, _) in Q.schichten]
+        P.argv = _argv(x, env); P.env = _env_sig(env); P.roh = os.path.join(sd, f"g{j}_spur_roh.txt"); P.teil = f"{log}.vz_{x['stufe']}.teil"
+        if os.path.exists(P.teil): os.remove(P.teil)
+        P.Bt = dict(schritte=[], _pfad=P.teil + ".bericht.json"); P.buf = io.StringIO(); P.t0 = time.time(); P.ok = (0,); P.block = zustand
+        P.timeout = x.get("timeout"); PP.append(P)
+
+    def faden(PP=PP, Wch=Wch):
+        for j, P in enumerate(PP):
+            Wch.lokal.buf = P.buf
+            unten = {wz: [o for (w2, o) in P.vorschichten if w2 == wz] for wz, _, _ in P.schichten}
+            P.t0 = time.time()
+            try: P.res = lauf(P.Bt, P.stufe, ns_befehl(P.argv, P.schichten, P.roh, unten=unten), P.teil, ok=(0,), timeout=P.timeout)
+            except SystemExit as e: P.fehler = f"SystemExit {e.code}"
+            except Exception as e: P.fehler = f"{type(e).__name__}: {e}"[:300]
+            finally: P.ende_t = time.time()
+            if P.res is None or P.res[0] != 0:
+                for Q in PP[j + 1:]: Q.fehler = f"Vorglied {P.stufe} im Block ohne rc 0 ({P.fehler or (P.res or ['?'])[0]}) - nicht gerechnet"; Q.ende_t = time.time()
+                return
+    t = threading.Thread(target=faden, name=f"vorziehen_blk_{E['stufe']}")
+    for P in PP: P.faden = t; FB._LAUFEND[P.name] = P
+    print(f"[{time.strftime('%H:%M:%S')}] VORZIEHEN BLOCK {' -> '.join(x['stufe'] for x in G_)}: startet vor {key} statt an ihren Stellen "
+          f"(Overlay {sd}; RAM {b[0]}/{ram} VRAM {b[1]}/{gpu} MiB)", flush=True)
+    t.start()
+
+
 def _schicht_dateien(o):
     for w_, ds, fs in os.walk(o):
         for n in ds + fs:
@@ -154,7 +218,8 @@ def _pruefen_schichten(P):
             r = os.path.join(wurzel, os.path.relpath(f, o))
             try:
                 st_ = os.lstat(r)
-                if not stat.S_ISDIR(st_.st_mode) and st_.st_mtime >= P.t0: G.append(f"{r} nach dem Start auch real geaendert")
+                if not stat.S_ISDIR(st_.st_mode) and st_.st_mtime >= P.t0 and not FB.wie_vorschicht(P, r):   # Kettenblock: Uebernahme eines Vorglieds
+                    G.append(f"{r} nach dem Start auch real geaendert")
             except OSError: pass
     return G
 
@@ -218,7 +283,9 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
     P = FB._LAUFEND.get("vz:" + key)
     if P is None: return None
     t_w = time.time(); P.faden.join(); gew = round(time.time() - t_w)
-    G = []
+    G = []; blk = getattr(P, "block", None)
+    if blk is not None: blk["offen"] -= 1
+    if blk is not None and blk.get("verworfen"): G.append(f"Vorglied im Block verworfen ({blk['verworfen']}) - Glied las dessen Ausgaben")
     if list(cmd) != P.argv: G.append("Befehl an der Stelle anders als vorgezogen: " + " ".join(cmd)[:200])
     if _env_sig(env) != P.env: G.append("RCPARK_-Umgebung anders: " + env_unterschied(_env_sig(env), P.env))
     if P.fehler or P.res is None: G.append(f"Nebenprozess abgebrochen: {P.fehler}")
@@ -231,6 +298,7 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
         a_ = _schreibt_aussen(P)
         if a_: G.append("schrieb ausserhalb der Overlay-Wurzeln: " + ", ".join(a_[:4]))
     if G:
+        if blk is not None and not blk.get("verworfen"): blk["verworfen"] = P.stufe
         FB._verwerfen(P, B, notiz, "; ".join(G[:6])[:500], log); return None
     n = _uebernehmen(P)
     rc, out = P.res
@@ -239,16 +307,24 @@ def an_der_stelle(B, log, key, cmd, ok, notiz, env=None):
         if e.get("stufe") == P.stufe: e["ok"] = rc in ok and e.get("ok", True) if "fehler" in e else rc in ok
     SPa.nachreichen(B, log, dict(stdout=P.buf.getvalue(), teil=P.teil, schritte=S))
     if os.path.exists(P.Bt["_pfad"]): os.remove(P.Bt["_pfad"])
-    FB._LAUFEND.pop(P.name, None); FB.ordner_weg(P.sd)
+    FB._LAUFEND.pop(P.name, None)
+    if blk is None or blk["offen"] <= 0: FB.ordner_weg(P.sd)          # Kettenblock: Schichten bleiben, bis das letzte Glied geprueft ist (Vorschicht-Vergleich)
     dauer = round((P.ende_t or time.time()) - P.t0)
-    notiz(B, f"parallel_vorziehen_{P.stufe}", True, rc=rc, dauer_s=dauer, gewartet_an_der_stelle_s=gew, gespart_s=max(0, dauer - gew), uebernommen=n,
+    # 07.12.2026 (Kurzkette kurz_20261207_211625: traufe_foto '99 s gespart', aber vorbau_fototor wartete 99 s auf sie): Wartezeiten ANDERER Stufen auf diesen
+    # Nebenprozess (fliessband.vor_stufe/vor_gruppe, Eintraege '... N s' in P.gewartet) abziehen - sonst meldet das Log Gewinn, wo keiner war.
+    w_ = sum(int(x.rsplit(" ", 2)[-2]) for x in P.gewartet if str(x).endswith(" s") and str(x).rsplit(" ", 2)[-2].isdigit())
+    netto = max(0, dauer - gew - w_)
+    notiz(B, f"parallel_vorziehen_{P.stufe}", True, rc=rc, dauer_s=dauer, gewartet_an_der_stelle_s=gew, andere_warteten_s=w_, gespart_s=netto, uebernommen=n,
           gewartet=P.gewartet[:8], lesemenge=getattr(P, "lesemenge", None))
-    print(f"    VORZIEHEN {P.stufe}: uebernommen ({n} Pfade, {dauer} s gerechnet, hier {gew} s gewartet -> {max(0, dauer - gew)} s gespart)", flush=True)
+    print(f"    VORZIEHEN {P.stufe}: uebernommen ({n} Pfade, {dauer} s gerechnet, hier {gew} s gewartet, andere Stufen warteten {w_} s -> netto {netto} s gespart)", flush=True)
     return rc, out
 
 
 # ---------------------------------------------------------------- Plan aus einem Vorlauf
-def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung=None, stufen_graph=None, min_s=MIN_S):
+def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung=None, stufen_graph=None, min_s=MIN_S, lauf_wurzeln=None, ersetzen=None):
+    """lauf_wurzeln/ersetzen (07.12.2026, KURZKETTE/Teilbau, tools/kurzkette.vorzieh_plan): Spur stammt aus dem VOLLEN Lauf (Pfade unter 'wurzeln'), Befehle
+    und Bericht aus einem frueheren Teilbau mit anderem Ausgabeordner. Dann: 'schreibt ausserhalb' wird gegen 'wurzeln' (Pfadraum der Spur) geprueft, Overlay-
+    Wurzeln jeder Stufe = lauf_wurzeln (Pfadraum DIESES Laufs), argv-Teile alt -> neu nach 'ersetzen' {alt: neu}. Alles andere wie im vollen Lauf."""
     import ablaufplaner as AP, kette_grenze as KG
     St, _ = KG.stufen(bericht, 1)
     SP = AP.bedingt_ergaenzen(KG.spur_zuordnen(St, spur), stufen_graph or AP.STUFEN_GRAPH_JSON)
@@ -263,26 +339,65 @@ def plan_bilden(bericht, spur, kettenlog, ziel, job="", wurzeln=None, auslastung
     for p in P:
         k = zaehl.get(p["stufe"], 0); zaehl[p["stufe"]] = k + 1; keys.append((p["stufe"], k))
     out, weg = [], {}
-    for i, p in enumerate(P):
-        name, k = keys[i]
-        def nein(g): weg.setdefault(g, []).append(name)
-        if p.get("abh") != "spur": nein("Abhaengigkeit nicht aus Spur"); continue
-        if p["dauer_s"] < min_s: nein(f"kuerzer {min_s} s"); continue
-        if name in fb_tore: nein("Fliessband-Tor"); continue
-        if SPa.bedarf(name) is None: nein("Bedarf ungemessen"); continue
-        d = [ix[h] for h in p.get("haengt_an") or [] if h in ix]
-        s = (max(d) + 1) if d else 0
-        if s >= i: nein("keine Vorziehung moeglich"); continue
+    F = FB._fluechtig()
+
+    def tauglich(i):
+        """-> (Grund oder None, argv, Overlay-Wurzeln) fuer Stufe i OHNE Dauer- und Positionsregel (gilt fuer Einzelstufe und Kettenblock)."""
+        p = P[i]; name, k = keys[i]
+        if p.get("abh") != "spur": return "Abhaengigkeit nicht aus Spur", None, None
+        if name in fb_tore: return "Fliessband-Tor", None, None
+        if SPa.bedarf(name) is None: return "Bedarf ungemessen", None, None
         a = (befehle.get(name) or [None] * (k + 1))[k] if k < len(befehle.get(name) or []) else None
-        if not a: nein("Befehl unbekannt/gekuerzt"); continue
-        if "tools/bauen_abnehmen.sh" in a: nein("Bau"); continue
-        if any(x.endswith("gesamtkette_bericht.json") for x in p.get("liest") or []): nein("liest Kettenbericht"); continue
-        F = FB._fluechtig()
+        if not a: return "Befehl unbekannt/gekuerzt", None, None
+        if "tools/bauen_abnehmen.sh" in a: return "Bau", None, None
+        if any(x.endswith("gesamtkette_bericht.json") for x in p.get("liest") or []): return "liest Kettenbericht", None, None
         aussen = [x for x in p.get("schreibt") or [] if not FB._ist_fluechtig(x, F) and not x.startswith("/tmp/") and not _unter(x, wurzeln)]
-        if aussen: nein("schreibt ausserhalb der Wurzeln"); continue
-        w_ = sorted({w for x in p.get("schreibt") or [] for w in wurzeln if _unter(x, [w])} | ({R0} if R0 else set()))
-        out.append(dict(stufe=name, k=k, start_vor=f"{keys[s][0]}#{keys[s][1]}", vorgezogen_um=i - s, dauer_s=p["dauer_s"],
-                        argv=[x.replace(job, "{JOB}") if job else x for x in a], wurzeln=w_, haengt_an=p.get("haengt_an")))
+        if aussen: return "schreibt ausserhalb der Wurzeln", None, None
+        w_ = (sorted({os.path.realpath(w) for w in lauf_wurzeln}) if lauf_wurzeln else
+              sorted({w for x in p.get("schreibt") or [] for w in wurzeln if _unter(x, [w])} | ({R0} if R0 else set())))
+        for alt, neu in (ersetzen or {}).items(): a = [x.replace(alt, neu) for x in a]
+        return None, [x.replace(job, "{JOB}") if job else x for x in a], w_
+
+    def start_pos(blk):
+        d = {ix[h] for q in blk for h in P[q].get("haengt_an") or [] if h in ix} - set(blk)
+        return (max(d) + 1) if d else 0
+
+    # 08.12.2026 KETTENBLOCK (Echtlauf kurz_20261207_211625: Graph-Schranke 34,4 min, Vorziehen-Plan nur 40,5 von 42,8 min; Kurzlauf 105634: Schranke 17,4,
+    # Einzel-Vorziehen 22,1 von 22,9 min). Ursache: eine Stufe, deren Abhaengigkeit DIREKT vor ihr liegt, ist einzeln nie vorziehbar ('keine Vorziehung
+    # moeglich', 19 Stufen) - ganze Seitenaeste (z. B. koerper_schleife -> rund_umriss -> rund_huelle, 155 s neben traufe -> dach) blieben seriell.
+    # Fix: zusammenhaengende Folge [i..m] des Hauptfadens als EIN Nebenprozess (Glieder nacheinander, jedes Glied liest die oberen Schichten der vorigen),
+    # Abhaengigkeiten des Blocks = Abhaengigkeiten der Glieder ausserhalb des Blocks. Jedes Glied wird an SEINER alten Stelle geprueft und uebernommen.
+    # Auswahl: Kandidaten (Einzelstufe = Block der Laenge 1) nach geschaetztem Gewinn min(Blockdauer, Hauptfaden-Dauer zwischen Start und alter Stelle),
+    # gierig ohne Ueberlappung. Schalter RCPARK_VORZIEHEN_BLOCK=0 -> nur Einzelstufen (Verhalten bis 07.12.).
+    T_ = [tauglich(i) for i in range(len(P))]
+    block_an = os.environ.get("RCPARK_VORZIEHEN_BLOCK", "1") != "0"
+    kand = []
+    for i in range(len(P)):
+        if T_[i][0]: continue
+        for m in range(i, len(P) if block_an else i + 1):
+            if m > i and T_[m][0]: break
+            s = start_pos(range(i, m + 1))
+            if s >= i: break                                                  # weitere Glieder fuegen nur Abhaengigkeiten hinzu: s faellt nie
+            d_blk = sum(P[q]["dauer_s"] for q in range(i, m + 1))
+            if d_blk < min_s: continue
+            kand.append((min(d_blk, sum(P[q]["dauer_s"] for q in range(s, i))), i, m, s))
+    belegt = set()
+    for gew, i, m, s in sorted(kand, key=lambda x: (-x[0], x[1], x[2])):
+        if gew <= 0 or belegt & set(range(i, m + 1)): continue
+        belegt |= set(range(i, m + 1)); gl = []
+        for q in range(i, m + 1):
+            gl.append(dict(stufe=keys[q][0], k=keys[q][1], argv=T_[q][1], dauer_s=P[q]["dauer_s"], wurzeln=T_[q][2]))
+        E = dict(stufe=keys[i][0], k=keys[i][1], start_vor=f"{keys[s][0]}#{keys[s][1]}", vorgezogen_um=i - s, dauer_s=sum(x["dauer_s"] for x in gl),
+                 argv=gl[0]["argv"], wurzeln=sorted({w for x in gl for w in x["wurzeln"]}), gewinn_s=round(gew, 1),
+                 haengt_an=sorted({h for q in range(i, m + 1) for h in P[q].get("haengt_an") or [] if h in ix and not i <= ix[h] <= m}))
+        if m > i: E["block"] = gl
+        out.append((i, E))
+    out = [E for _, E in sorted(out, key=lambda x: x[0])]
+    for i, p in enumerate(P):
+        if i in belegt: continue
+        name = keys[i][0]
+        g = T_[i][0] or (f"kuerzer {min_s} s" if p["dauer_s"] < min_s else "keine Vorziehung moeglich")
+        weg.setdefault(g, []).append(name)
     return dict(quelle=os.path.basename(os.path.dirname(bericht)) + " / " + os.path.basename(kettenlog), ziel=ziel, zeit=time.strftime("%Y-%m-%d %H:%M"),
                 hinweis="erzeugt mit tools/vorziehen.py --plan; Abhaengigkeiten aus Datei-Spur (ablaufplaner haengt_an); Befehle aus dem Kettenlog des Vorlaufs",
                 pakete=out, nicht=dict((g, sorted(set(v))[:40]) for g, v in weg.items()))

@@ -32,6 +32,7 @@ nicht als 'veraltet' (Code-Stand, kein Kettendatum); fluechtige Ordner (Temp, GP
 Test: tools/test_fliessband.py. Nur Standardbibliothek.
 """
 import os, io, sys, json, time, shutil, hashlib, tempfile, threading
+import stat as _stat_mod
 
 T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
 import stufen_parallel as SPa
@@ -67,7 +68,9 @@ def ordner_weg(pfad):
 def _fluechtig():
     """Pfad-Anfaenge, deren Aenderung nicht als 'Eingabe veraltet' zaehlt (Temp, GPU-Warteschlange, Code, git)."""
     w = [tempfile.gettempdir(), "/proc/", "/sys/", "/dev/", "/run/", "/media/oem/scan/rc-park_tmp", "/media/oem/rcdaten/tmp", "/usr/", "/lib/", "/etc/",
-         os.path.expanduser("~/.cache/"), os.path.expanduser("~/.venvs/"), "/media/oem/scan/venv-", os.path.join(os.path.dirname(T), "tools")]
+         os.path.expanduser("~/.cache/"), os.path.expanduser("~/.venvs/"), "/media/oem/scan/venv-", os.path.join(os.path.dirname(T), "tools"),
+         "/media/oem/scan/rc-park_daten/lod2_cache"]   # 08.12.2026: inhaltsadressierter Cache (lod2_gebaeude: Schluessel Pfad+Groesse+mtime+Auswahl) - Schreiben dort
+                                                        # aendert kein Ergebnis; blockierte koerper_schleife ('schreibt ausserhalb der Wurzeln') und damit den Ast rund_*
     try:
         import gpu_slot; w += [gpu_slot.DIR, os.path.realpath(gpu_slot.DIR)]
     except Exception: pass
@@ -297,6 +300,25 @@ def vor_stufe(name, env=None):
             print(f"    FLIESSBAND: {name} wartete {round(time.time() - t_)} s auf {P.name} ({grund})", flush=True)
 
 
+def wie_vorschicht(P, p):
+    """08.12.2026 KETTENBLOCK (vorziehen.py): Glied j las p aus der oberen Schicht eines VORGLIEDS (P.vorschichten = [(wurzel, oben)], juengste zuerst);
+    dessen Uebernahme an seiner alten Stelle hat p real geaendert. Harmlos genau dann, wenn der reale Stand jetzt GLEICH der Schicht ist, die das Glied sah
+    (Datei inhaltsgleich, Whiteout = real geloescht, Ordner = real Ordner, Verknuepfung = gleiches Ziel). Sonst (oder p in keiner Vorschicht) -> False."""
+    import filecmp
+    for wurzel, o in getattr(P, "vorschichten", None) or ():
+        for q_ in {p, os.path.realpath(p)}:
+            if not (q_ == wurzel or q_.startswith(wurzel + "/")): continue
+            q = os.path.join(o, os.path.relpath(q_, wurzel))
+            if not os.path.lexists(q): continue
+            st_ = os.lstat(q)
+            if _stat_mod.S_ISCHR(st_.st_mode) and st_.st_rdev == 0: return not os.path.lexists(q_)
+            if _stat_mod.S_ISLNK(st_.st_mode): return os.path.islink(q_) and os.readlink(q_) == os.readlink(q)
+            if _stat_mod.S_ISDIR(st_.st_mode): return os.path.isdir(q_)
+            try: return os.path.isfile(q_) and not os.path.islink(q_) and filecmp.cmp(q_, q, shallow=False)
+            except OSError: return False
+    return False
+
+
 def veraltet(P, jetzt=None):
     """Gruende, warum das Ergebnis des Nebenprozesses NICHT dem linearen Lauf entspricht (leer = frisch)."""
     import stufen_cache as SC, datei_spur as DS
@@ -321,8 +343,11 @@ def veraltet(P, jetzt=None):
             if p in eigen or _ist_fluechtig(p, F) or (p in eigen_ordner and os.path.isdir(p)): continue
             lern.setdefault(art, []).append(p)
             try: m = os.path.getmtime(p)
-            except OSError: G.append(f"{art} {p} nach dem Start geloescht"); continue
+            except OSError:
+                if wie_vorschicht(P, p): P.harmlos.append(f"{p} (wie Vorglied im Block geloescht)"); continue
+                G.append(f"{art} {p} nach dem Start geloescht"); continue
             if m < P.t0: continue
+            if wie_vorschicht(P, p): P.harmlos.append(f"{p} (Inhalt wie Vorglied im Block)"); continue
             alt = P.abdruck.get(f"{art}\t{p}")
             if art == "nur_stat" and os.path.isdir(p) and not (alt or "").startswith("sha1:"):
                 P.harmlos.append(f"{p} (Ordner nur gestatet)"); continue
