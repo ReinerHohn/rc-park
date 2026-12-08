@@ -4408,6 +4408,65 @@ def wolkenrest_koerper(koerper, datei, nseg=48, foto_tor=True, linien=None):
     return koerper, belege
 
 
+VERBINDUNG_EINBINDEN_M = 0.10   # Kantenenden so weit laengs der Kante in den Koerper verlaengert (Einbindung, watertight an beide Koerper; < ANBINDEN 0,3 m)
+VERBINDUNG_ANBINDEN_M = 0.30   # Ende einer Fotokante hoechstens so weit vor der Koerperflaeche (= verbindung_kanten.ANBINDEN_M); so weit wird es bis in den Koerper gezogen
+VERBINDUNG_MAX_M = 8.0          # groesste Ausdehnung einer Verbindungsflaeche (Kiste um einen Finder-Fleck; groesser = Fehlzuordnung)
+VERBINDUNG_KOERPER_MAX = 0.5    # hoechstens so viel des Verbindungskoerpers (Innenproben) darf schon im Modell liegen - sonst ist es keine Luecke
+
+
+def manifold_netz(m):
+    """Manifold -> (Ecken, Dreiecke) fuer trimesh."""
+    me = m.to_mesh(); return np.asarray(me.vert_properties)[:, :3].astype(float), np.asarray(me.tri_verts)
+
+
+def verbindung_aus_kanten(segmente, mesh_abstand=None, d_min=DRUCK_MIN_M, einbinden=VERBINDUNG_EINBINDEN_M, max_m=VERBINDUNG_MAX_M, n_innen=200):
+    """08.12.2026 (lueckenschluss-1208) VERBINDUNG ZWISCHEN ZWEI KOERPERN aus triangulierten Fotokanten (tools/verbindung_kanten.erkennen): Anschlussdach,
+    First zur Wand, Wange zwischen Pfeilern - generisch, kein Katalog. segmente: [dict(a, b, n_stuetz, n_sicht, fotos, ...)] (Enden <= 0,3 m an Koerperflaechen).
+    Bau: Huelle aller Kantenenden, jedes Ende um einbinden laengs seiner Kante nach aussen verlaengert (= in den Koerper, an dem es haengt); liegen die
+    Kanten in einer Ebene (Wange, Pultflaeche), wird die Platte auf d_min (Druck-Mindestmass 0,8 mm H0) verdickt - ANNAHME Dicke, im Beleg.
+    Guard (sonst nicht bauen -> Fleck + Fotoauftrag): >= 2 Kanten, nicht kollinear (zweite Ausdehnung >= d_min), Ausdehnung <= max_m, jede Kante mit
+    gueltiger Foto-Messung (gestalt_quelle.gueltig: >= 3 Fotos, Mehrheit der sehenden), Huelle nicht schon grossteils im Modell (mesh_abstand(X) ->
+    (Abstand, aussen); Innenproben im Modell <= VERBINDUNG_KOERPER_MAX). -> (Manifold | None, Beleg)."""
+    seg = list(segmente or []); beleg = dict(quelle="bauteile.verbindung_aus_kanten", n_kanten=len(seg))
+    def nein(grund):
+        beleg.update(ergebnis="nicht_gebaut", rolle="nicht_gebaut", grund=grund); return None, beleg
+    if len(seg) < 2: return nein(f"{len(seg)} Fotokante(n) - eine Flaeche braucht >= 2 verbundene Kanten")
+    gq = [GQ.messung("verbindung_kanten", fotos=s_.get("fotos"), n_fotos=int(s_.get("n_stuetz", len(s_.get("fotos") or []))),
+                     fotos_gesehen=int(s_.get("n_sicht", 0)), a=s_["a"], b=s_["b"]) for s_ in seg]
+    gu = [GQ.gueltig(g) for g in gq]
+    if not all(ok for ok, _ in gu): return nein("Fotomessung ungueltig: " + "; ".join(gr for ok, gr in gu if not ok))
+    P = []
+    for s_ in seg:
+        a, b = np.array(s_["a"], float), np.array(s_["b"], float); d = b - a; L = float(np.linalg.norm(d))
+        if L < d_min: return nein(f"Kante kuerzer als Mindestmass ({L:.3f} m)")
+        d /= L
+        for e, r in ((a, -d), (b, d)):                                     # Ende laengs der Kante bis IN den Koerper ziehen (<= VERBINDUNG_ANBINDEN_M), dann einbinden
+            s_in = 0.0
+            if mesh_abstand is not None:
+                ss = np.arange(0.0, VERBINDUNG_ANBINDEN_M + 1e-9, 0.02); _, au = mesh_abstand(e + ss[:, None] * r)
+                s_in = float(ss[np.argmax(~au)]) if (~au).any() else 0.0
+            P.append(e + (s_in + einbinden) * r)
+    P = np.array(P); c = P.mean(0); U, S, Vt = np.linalg.svd(P - c, full_matrices=False)
+    ausd = np.ptp((P - c) @ Vt.T, axis=0)
+    beleg.update(ausdehnung_m=[round(float(x), 3) for x in ausd])
+    if ausd[1] < d_min: return nein(f"Kanten kollinear (zweite Ausdehnung {ausd[1]:.3f} m < {d_min:.3f}) - keine Flaeche bestimmt")
+    if ausd[0] > max_m: return nein(f"Ausdehnung {ausd[0]:.2f} m > {max_m} m")
+    dicke = None
+    if ausd[2] < d_min:                                                    # ebene Kantengruppe: Platte, Dicke = Druck-Mindestmass (ANNAHME, nicht gemessen)
+        n = Vt[2]; P = np.vstack([P + 0.5 * d_min * n, P - 0.5 * d_min * n]); dicke = d_min
+    if mesh_abstand is not None:
+        rng = np.random.default_rng(0); w = rng.dirichlet(np.ones(len(P)), n_innen); X = w @ P
+        dd, au = mesh_abstand(X); innen = float(np.mean(~au)); beleg["anteil_im_modell"] = round(innen, 3)
+        if innen > VERBINDUNG_KOERPER_MAX: return nein(f"Huelle liegt zu {innen:.0%} schon im Modell - keine Luecke")
+    teil = M.hull_points([tuple(map(float, p)) for p in P])
+    if teil.is_empty() or teil.volume() <= 0: return nein("Huelle leer")
+    beleg.update(ergebnis="gebaut", rolle=None, gestalt_quelle=gq[0], gestalt_quellen=[g["id"] for g in gq], volumen_m3=round(float(teil.volume()), 4),
+                 dicke_m=(None if dicke is None else round(dicke, 4)), element=f"Verbindung aus {len(seg)} Fotokanten",
+                 hinweis=("ANNAHME Dicke = Druck-Mindestmass (Kanten eben, Dicke im Foto nicht aufgeloest)" if dicke else "Koerper aus der Huelle der Kanten"))
+    beleg.pop("rolle")
+    return teil, beleg
+
+
 # ---------------------------------------------------------------- 29.11.2026 QUELLE ALS FELD: zentrale Gestalt-Pflicht (tools/gestalt_quelle.gestalt_pflicht)
 # Jeder hier gelistete Bau-Baustein darf nur Belege mit gueltiger gestalt_quelle (Foto-Messung >= 3 Fotos) oder rolle ohne Gestalt (vorgang/bericht/nicht_gebaut/
 # veto/basis) liefern - sonst nimmt der Dekorator den GANZEN Schritt zurueck und schreibt audit/nicht_gebaut.json (Grund + Fotoauftrag). Umgestellt sind die Bausteine
