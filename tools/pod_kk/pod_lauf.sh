@@ -18,8 +18,11 @@ NOETIG=""; for b in strace rsync git pgrep tar; do command -v $b > /dev/null || 
 if [ -n "$NOETIG" ]; then P=$(echo "$NOETIG" | sed 's/pgrep/procps/'); echo "apt:$P"
   { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $P; } > $K/apt.log 2>&1 || { tail -5 $K/apt.log; echo "FEHLER: apt$P"; ende 41; }; fi
 z apt $t; t=$(date +%s)
-mkdir -p /home/oem /media/oem/_pod_kk/pakete
-python3 -I $K/herrichten.py --manifest $K/manifest.jsonl --kopf $K/manifest_kopf.json --pakete /media/oem/_pod_kk/pakete --bericht $K/herrichten.json --attrappen $K/attrappen.txt
+# Volume unter /vol, /media/oem LOKAL (Kopien, mtime ns exakt): MooseFS speichert mtime nur in ganzen Sekunden -> Fingerabdruecke der Stand-Huelle
+# passten nicht (08.12. CPU-Probe: HUELLE OFFEN, 4309 Verweise). POD_VOLM=/media/oem = alter Weg (Volume direkt).
+VOLM=${POD_VOLM:-/vol}; UML=(); [ "$VOLM" != /media/oem ] && UML=(--vol "$VOLM" --umlenken /media/oem)
+mkdir -p /home/oem /media/oem "$VOLM/_pod_kk/pakete"; mountpoint -q "$VOLM" || echo "WARNUNG: $VOLM ist kein Einhaengepunkt (Volume?)"
+python3 -I $K/herrichten.py --manifest $K/manifest.jsonl --kopf $K/manifest_kopf.json --pakete "$VOLM/_pod_kk/pakete" --bericht $K/herrichten.json --attrappen $K/attrappen.txt "${UML[@]}"
 hr=$?; z herrichten $t; [ $hr = 0 ] || ende $hr
 # Umgebung wie der lokale Job (HOME/USER oem, deutsche Zeit, git ohne Besitzer-Sperre, Speicherbuchung wie job_start)
 export HOME=/home/oem USER=oem LOGNAME=oem TZ='CET-1CEST,M3.5.0,M10.5.0/3' LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1

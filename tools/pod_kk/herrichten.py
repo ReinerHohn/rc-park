@@ -30,17 +30,42 @@ def duenn_moeglich(ordner):
         except OSError: pass
 
 
-def _kanon(p):
+def _real(p, abb=None):
+    """realpath; mit abb=(alt, neu) werden ABSOLUTE Linkziele unter alt (/media/oem) nach neu (/vol) umgelenkt - Auspacken aufs Volume,
+    wenn es nicht unter /media/oem haengt (08.12.: MooseFS speichert mtime nur in ganzen Sekunden -> /media/oem lokal, Volume unter /vol)."""
+    if not abb: return os.path.realpath(p)
+    teile, cur, n = p.strip("/").split("/"), "/", 0
+    while teile:
+        c = teile.pop(0)
+        if c in ("", "."): continue
+        if c == "..": cur = os.path.dirname(cur); continue
+        cand = os.path.join(cur, c)
+        if not os.path.islink(cand): cur = cand; continue
+        n += 1
+        if n > 64: raise OSError(f"Linkschleife {p}")
+        t = os.readlink(cand)
+        if t.startswith("/"):
+            if t == abb[0] or t.startswith(abb[0] + "/"): t = abb[1] + t[len(abb[0]):]
+            cur = "/"
+        teile = t.strip("/").split("/") + teile
+    return cur
+
+
+def _kanon(p, abb=None):
     """Pfad mit aufgeloesten ELTERN (realpath des Ordners + Name): ein Manifestpfad durch einen Verzeichnis-Link (lg/bilder -> ../bilder,
     scan/rc-park_daten/schwabentor-1122 -> rcdaten/...) landet so am selben Ort wie lokal. GNU tar scheiterte daran (08.12. CPU-Probe:
     'Cannot hard link to' auf sich selbst, 'Cannot open: Not a directory', Link 'triton' gegen echten Ordner 'File exists')."""
-    return os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p))
+    return os.path.join(_real(os.path.dirname(p), abb), os.path.basename(p))
 
 
-def _auspacken_eins(t, B):
+def _umlenken(p, abb):
+    return abb[1] + p[len(abb[0]):] if abb and (p == abb[0] or p.startswith(abb[0] + "/")) else p
+
+
+def _auspacken_eins(t, B, abb=None):
     with tarfile.open(t, "r:") as tf:
         for m in tf:
-            p = "/" + m.name.lstrip("/"); cp = _kanon(p)
+            p = _umlenken("/" + m.name.lstrip("/"), abb); cp = _kanon(p, abb)
             if cp != p: B["kanonisiert"] += 1
             if m.isdir():
                 if not os.path.isdir(cp): os.makedirs(cp, exist_ok=True)       # vorhandener Link auf Ordner bleibt (wie --keep-directory-symlink)
@@ -51,7 +76,7 @@ def _auspacken_eins(t, B):
                 if os.path.lexists(cp): _weg(cp)          # z. B. echter Ordner 'triton' aus frueherem Auspacken durch den Link
                 os.symlink(m.linkname, cp); continue
             if m.islnk():
-                q = _kanon("/" + m.linkname.lstrip("/"))
+                q = _kanon(_umlenken("/" + m.linkname.lstrip("/"), abb), abb)
                 if os.path.realpath(q) == os.path.realpath(cp): B["selbst_link"] += 1; continue
                 if os.path.lexists(cp): _weg(cp)
                 shutil.copy2(q, cp); continue
@@ -62,12 +87,12 @@ def _auspacken_eins(t, B):
             os.utime(cp, ns=(int(m.mtime * 1e9),) * 2)   # exakte mtime_ns setzt der Eintragsdurchgang aus dem Manifest
 
 
-def auspacken(pakete, muster, loeschen):
+def auspacken(pakete, muster, loeschen, abb=None):
     """Pakete in Python auspacken (Pfade kanonisiert, s. _kanon). Jeder andere Fehler bleibt hart (rc 4 im Aufrufer)."""
     n = 0
     for t in sorted(glob.glob(os.path.join(pakete, muster))):
         B = dict(kanonisiert=0, selbst_link=0)
-        try: _auspacken_eins(t, B)
+        try: _auspacken_eins(t, B, abb)
         except (OSError, tarfile.TarError) as x: return n, f"{os.path.basename(t)}: {type(x).__name__} {x}"[:400]
         if B["kanonisiert"] or B["selbst_link"]:
             print(f"HINWEIS {os.path.basename(t)}: {B['kanonisiert']} Pfade ueber Verzeichnis-Links kanonisiert, {B['selbst_link']} harte Selbst-Links uebersprungen", flush=True)
@@ -85,9 +110,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--manifest", required=True); ap.add_argument("--kopf", required=True)
     ap.add_argument("--pakete", required=True); ap.add_argument("--bericht", required=True); ap.add_argument("--attrappen", required=True)
     ap.add_argument("--ohne_auspacken", action="store_true"); ap.add_argument("--vol", default="/media/oem", help="Volume-Wurzel (Test)")
+    ap.add_argument("--umlenken", help="z. B. /media/oem: Volume haengt unter --vol, Pfade unter UMLENKEN sind lokal (Kopien vom Volume, mtime ns exakt;"
+                    " 08.12.: MooseFS speichert mtime nur in ganzen Sekunden -> Fingerabdruecke der Huelle passten nicht)")
     a = ap.parse_args(argv)
     t0 = time.time(); K = json.load(open(a.kopf)); B = dict(fehlt=[], groesse_falsch=[], mtime_gesetzt=0, links=0, attrappen=0)
-    ok_d, belegt = duenn_moeglich(a.pakete); B["duenn"] = ok_d; B["duenn_belegt_b"] = belegt
+    abb = (a.umlenken, os.path.realpath(a.vol)) if a.umlenken else None   # Volume nicht unter /media/oem (Pod: /vol) -> vol-Pakete dorthin
+    ok_d, belegt = duenn_moeglich(a.pakete if not abb else a.umlenken); B["duenn"] = ok_d; B["duenn_belegt_b"] = belegt
     if not a.ohne_auspacken:
         for d in K.get("sys_ersetzen") or []:
             if os.path.isdir(d) and not os.path.exists(d + ".image"):
@@ -96,7 +124,7 @@ def main(argv=None):
                     if e.errno != errno.EXDEV: raise
                     shutil.copytree(d, d + ".image", symlinks=True); shutil.rmtree(d)
                 os.makedirs(d)
-        n1, f1 = auspacken(a.pakete, "vol_*.tar", True)
+        n1, f1 = auspacken(a.pakete, "vol_*.tar", True, abb)
         n2, f2 = auspacken(a.pakete, "lokal_*.tar", False)
         B["pakete_vol"], B["pakete_lokal"] = n1, n2
         if f1 or f2:
@@ -120,6 +148,7 @@ def main(argv=None):
                 AT.write(p + "\n"); B["attrappen"] += 1
             else:
                 q = os.path.join(a.vol, e.get("v") or "-")
+                if abb and e.get("v"): q = _real(q, abb)          # Volume-Pfad durch Links auf dem Volume (absolute Ziele /media/oem -> /vol)
                 if e.get("v") and q != p and os.path.isfile(q) and os.path.getsize(q) == e["s"] and not (os.path.isfile(p) and os.path.getsize(p) == e["s"]):
                     os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copyfile(q, p); B["direkt_kopiert"] = B.get("direkt_kopiert", 0) + 1
                 try: st = os.lstat(p)

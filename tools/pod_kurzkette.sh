@@ -71,7 +71,7 @@ ZT[hoch_s]=$(( $(date +%s) - t )); ZT[hoch_mb]=$(python3 -I -c "import json; pri
 for g in "${GL[@]}"; do GPU_ID=${g%=*}; PREIS=${g##*=}
   echo "$(date '+%F %T') Pod anlegen: $GPU_ID ($PREIS USD/h Secure, $DC, Volume $VOL unter /media/oem, Image $IMAGE)"
   rk pod create --name "rcpark-kk-$(date +%m%d%H%M)" --image "$IMAGE" --gpu-id "$GPU_ID" --cloud-type SECURE --data-center-ids "$DC" --network-volume-id "$VOL" \
-    --volume-mount-path /media/oem --container-disk-in-gb 60 --ports 22/tcp --min-cuda-version $CUDA > "$LAUF/anlegen.json" 2>&1
+    --volume-mount-path /vol --container-disk-in-gb 80 --ports 22/tcp --min-cuda-version $CUDA > "$LAUF/anlegen.json" 2>&1
   POD_ID=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1])).get('id',''))" "$LAUF/anlegen.json" 2>/dev/null)
   if [ -n "$POD_ID" ]; then T_START=$(date +%s); POD_ID_ALT=$POD_ID; break; fi
   echo "  nicht angelegt: $(head -c 300 "$LAUF/anlegen.json" | tr '\n' ' ')"; done

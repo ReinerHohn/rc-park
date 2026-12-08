@@ -67,7 +67,7 @@ echo "B voller Lauf + nur Aenderungen"
 rm -f "$D/bin/paket_"*; rc=$(lauf --gpu "Karte=0.5")
 [ "$rc" = 0 ] && ok "rc 0" || fehl "rc $rc: $(tail -4 "$D/out.txt" | tr '\n' ' ')"
 ls "$D/bin/paket_vol_"* > /dev/null 2>&1 && tar -tf "$D/bin/paket_vol_"* 2>/dev/null | grep -q 'fest/gelesen.bin' && ok "Paket per rcat mit der gelesenen Datei" || fehl "kein/falsches Paket"
-grep -q -- '--volume-mount-path /media/oem' "$D/bin/aufrufe.log" && ok "Volume unter /media/oem" || fehl "Mountpfad"
+grep -q -- '--volume-mount-path /vol' "$D/bin/aufrufe.log" && ok "Volume unter /vol (/media/oem lokal, mtime ns)" || fehl "Mountpfad"
 grep -q 'pod delete fakepod1' "$D/bin/aufrufe.log" && grep -q 'GELOESCHT' "$D/out.txt" && [ ! -f "$D/bin/lebt" ] && ok "Pod geloescht + per pod list geprueft" || fehl "Pod nicht geloescht"
 rc=$(lauf --gpu "Karte=0.5"); grep -q 'HOCHLADEN: 0 geaendert' "$D/out.txt" && ! grep -q rcat "$D/bin/aufrufe.log" && ok "zweiter Lauf: nichts neu hochgeladen" || fehl "zweiter Lauf laedt neu: $(grep HOCHLADEN "$D/out.txt")"
 touch "$D/fest/gelesen.bin"; rc=$(lauf --gpu "Karte=0.5" --trocken); grep -q 'HOCHLADEN: 1 geaendert' "$D/out.txt" && ok "geaenderte mtime -> genau 1 Datei neu" || fehl "$(grep HOCHLADEN "$D/out.txt")"
@@ -128,6 +128,20 @@ m=$(stat -c %Y.%y "$H/q/a.txt" 2>/dev/null | grep -o '03:04:05.123456789')
 [ "$(cat "$H/lokal/gross.bin" 2>/dev/null)" = 1234567 ] && [ "$(stat -c %Y "$H/lokal/gross.bin")" = 1600000000 ] && ok "grosse Datei vom Volume an Ort kopiert + mtime" || fehl "Direkt-Kopie fehlt"
 rm "$H/q/a.txt"; python3 -I "$HIER/pod_kk/herrichten.py" --manifest "$H/m.jsonl" --kopf "$H/k.json" --pakete "$H/pk" --bericht "$H/b.json" --attrappen "$H/att.txt" --vol "$H/vol" > "$H/o.txt" 2>&1
 [ $? = 5 ] && grep -q 'FEHLT 1' "$H/o.txt" && ok "fehlende echte Datei -> rc 5 + Liste" || fehl "fehlende Datei nicht gemeldet: $(cat "$H/o.txt")"
+echo "I2 herrichten --umlenken (Volume unter /vol, /media/oem lokal: MooseFS kappt mtime auf Sekunden, 08.12. Huelle OFFEN)"
+U=$D/u; mkdir -p "$U/m/x" "$U/vol" "$U/pk"; echo f > "$U/m/x/f.txt"; echo g > "$U/m/x/g.txt"; ln -s "$U/m/x" "$U/m/lk"; touch -d '2020-01-02 03:04:05.987654321' "$U/m/x/f.txt" "$U/m/x/g.txt"
+python3 -I - "$U" <<'EOF'
+import os, json, sys
+U = sys.argv[1]; m = os.lstat(U + "/m/x/f.txt").st_mtime_ns
+E = [dict(p=U + "/m/x/f.txt", t="f", s=2, m=m, v="x/f.txt"), dict(p=U + "/m/lk/g.txt", t="f", s=2, m=m, v="lk/g.txt"),
+     dict(p=U + "/m/lk", t="l", s=0, m=m, z=U + "/m/x", v="lk")]
+open(U + "/m.jsonl", "w").write("".join(json.dumps(e) + "\n" for e in E)); json.dump({"sys_ersetzen": []}, open(U + "/k.json", "w"))
+EOF
+tar --format=posix --no-recursion -C / -cf "$U/pk/vol_1.tar" "${U#/}/m/x" "${U#/}/m/x/f.txt" "${U#/}/m/lk" "${U#/}/m/lk/g.txt" && rm -rf "$U/m"
+python3 -I "$HIER/pod_kk/herrichten.py" --manifest "$U/m.jsonl" --kopf "$U/k.json" --pakete "$U/pk" --bericht "$U/b.json" --attrappen "$U/att.txt" --vol "$U/vol" --umlenken "$U/m" > "$U/o.txt" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ -f "$U/vol/x/f.txt" ] && [ -f "$U/vol/x/g.txt" ] && [ "$(stat -c %.9Y "$U/m/x/f.txt")" = "$(stat -c %.9Y "$U/m/lk/g.txt")" ] \
+  && stat -c %y "$U/m/x/f.txt" | grep -q '05.987654321' && [ ! -d "$U/m/x" -o -f "$U/m/x/f.txt" ] && [ ! -f "$U/pk/vol_1.tar" ] \
+  && ok "vol-Paket aufs Volume (auch durch Link), lokale Kopie mit mtime ns" || fehl "rc $rc $(tail -3 "$U/o.txt" | tr '\n' ' ')"
 echo "J spur_pruefen.py"
 S=$D/sp; mkdir -p "$S"; echo "/x/att1" > "$S/att.txt"; echo "/x/att2" >> "$S/att.txt"
 cat > "$S/spur.txt" <<'EOF'
