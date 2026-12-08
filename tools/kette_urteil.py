@@ -15,13 +15,15 @@ AMPEL je Region (Bestenliste): NEU = schlechter als der Stand und ohne Vorlauf-N
   mit aehnlicher Kantenlaenge; BESSER = gegen den Vorlauf um >= WACHS_FAKTOR geschrumpft oder (rote Vorlauf-Region) verschwunden/unter der Meldeschwelle.
 AMPEL je Bauteil (Bauweise): Bauteil-ID = Bauart-Wort(e) + Fassade(n) aus dem Elementnamen, Paarung Stand<->Lauf je ID ueber die Lage im Namen (u/z/x/y,
   <= PAAR_M), sonst Reihenfolge. FESTER NENNER = Bauteile des Standes (ohne vorgang/oberflaeche), nicht N des Laufs. vektor->vektor GLEICH, nicht-vektor
-  -> vektor BESSER, vektor -> nicht-vektor oder WEG = NEU (Ort aus dem Namen), nicht-vektor -> nicht-vektor GEERBT; Bauteile nur im Lauf = 'dazu' (nicht im Nenner).
+  -> vektor BESSER, vektor -> nicht-vektor oder WEG = NEU (Ort aus dem Namen), nicht-vektor -> nicht-vektor GEERBT; Bauteile nur im Lauf = 'dazu' (nicht im Nenner),
+  als Vektor BESSER. VORLAUF (08.12., Fall 172348 'Band f00 z11.6' NEU, obwohl schon im Vorlauf 162452 weg): mit <vorlauf>/repo/modelle/<ziel>/audit/
+  bauweise_bilanz.json (oder --bauweise_vorlauf) ist ein Rueckschritt gegen den Stand nur NEU, wenn der Vorlauf das Bauteil (gleiche ID) noch als Vektor hatte, sonst GEERBT.
 AMPEL Bestand-Tor: Rueckschritt-Zeile NEU (GEERBT, wenn schon im Vorlauf), Zone 'besser' BESSER, 'gleich' GLEICH.
 Gesamtzeile 'URTEIL <lauf>: neu schlechter x, geerbt y, besser z (gleich g)'. ANNAHME: NAH_M 3 m (Auftrag 08.12.), WACHS_FAKTOR 1,5 (Rauschband der
   Regionslaenge ungemessen; TOR131 110 -> 67 m = 0,61 liegt darunter, A->B 107 -> 119 m = gleich).
 
   python3 -I tools/kette_urteil.py <lauf> [--vorlauf DIR|bestenliste.json|keiner] [--ergebnis J] [--bestenliste J] [--bauweise J] [--bauweise_stand J]
-                                   [--finder J] [--stl STL] [--aus DIR] [--top 30]
+                                   [--bauweise_vorlauf J] [--finder J] [--stl STL] [--aus DIR] [--top 30]
   -> <aus|lauf>/urteil.json + urteil.md. rc 0 Urteil geschrieben, 5 ROT (nur 'veraltete Fleckenliste': stl_sha1 der Finder-Liste != STL des Laufs),
      2 keine Daten (weder Bestenliste noch Bauweise).
 Test: tools/test_kette_urteil.py (synthetisch). Echt 08.12.: A/B/D unter /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/ (Doku/projekt/kanten-messen/foto-tore.md, Zeile 08.12.)."""
@@ -122,15 +124,17 @@ def _ort(fass, lage):
     return " ".join(t) or "ohne Lage im Namen"
 
 
-def bauteile_urteil(ES, EN):
-    """ES/EN = Elementlisten (bauweise_bilanz 'elemente') Stand/Lauf. -> dict(nenner, zeilen, zaehl, dazu)."""
-    def teile(E):
-        out = []
-        for e in E or []:
-            if e.get("klasse") in KEIN_BAUTEIL: continue
-            typ, fass, lage = bauteil_schluessel(e.get("name")); out.append(dict(e=e, typ=typ, fass=fass, lage=lage, gruppe=(typ, fass)))
-        return out
-    S, N = teile(ES), teile(EN); frei = list(N); zeilen = []; ids = {}; paar = {}
+def _teile(E):
+    out = []
+    for e in E or []:
+        if e.get("klasse") in KEIN_BAUTEIL: continue
+        typ, fass, lage = bauteil_schluessel(e.get("name")); out.append(dict(e=e, typ=typ, fass=fass, lage=lage, gruppe=(typ, fass)))
+    return out
+
+
+def _paaren(S, N):
+    """Stand-Teile S <-> Teile N (Lauf oder Vorlauf) je Bauteil-ID. -> (paar {i_S: teil_N}, frei [ungepaarte N])."""
+    frei = list(N); paar = {}
     for grenze in (PAAR_M, NAH_M):        # Stufe 1 eng, Stufe 2 fuer neu vermessene Ausdehnung (Ortsteine z-Mitte 27,4 -> 28,9) bis NAH_M
         for i, s in enumerate(S):
             if i in paar: continue
@@ -138,22 +142,44 @@ def bauteile_urteil(ES, EN):
             mit_d = [(d, n) for n in kand for d in [_lage_abst(s["lage"], n["lage"])] if d is not None and d <= grenze]
             n = min(mit_d, key=lambda t: t[0])[1] if mit_d else next((n for n in kand if _lage_abst(s["lage"], n["lage"]) is None), None)
             if n: frei.remove(n); paar[i] = n
+    return paar, frei
+
+
+def bauteile_urteil(ES, EN, EV=None):
+    """ES/EN/EV = Elementlisten (bauweise_bilanz 'elemente') Stand/Lauf/Vorlauf (EV None = Vorlauf-Bauweise unbekannt). -> dict(nenner, zeilen, zaehl, dazu).
+    Mit Vorlauf (08.12., Fall 172348 'Band f00 z11.6' NEU, obwohl schon im Vorlauf 162452 weg): ein Rueckschritt gegen den Stand (Vektor weg bzw. Vektor -> nicht
+    Vektor) ist nur NEU, wenn der Vorlauf das Bauteil (gleiche Bauteil-ID) noch als Vektor hatte; war es dort schon weg/nicht Vektor -> GEERBT.
+    Bauteile nur im Lauf (Stand hat sie nicht) -> BESSER, wenn Vektor (Nenner bleibt der Stand); sonst nur 'dazu'."""
+    S, N = _teile(ES), _teile(EN); zeilen = []; ids = {}
+    paar, frei = _paaren(S, N)
+    pv, freiv = _paaren(S, _teile(EV)) if EV is not None else ({}, [])
     for i, s in enumerate(S):
         n = paar.get(i)
         bid = f"{s['typ']} {s['fass']}".strip() + (f" z{s['lage']['z']:.1f}" if s["lage"].get("z") is not None else "")
         ids[bid] = ids.get(bid, 0) + 1; bid += f" #{ids[bid]}" if ids[bid] > 1 else ""
         ks = s["e"].get("klasse"); kn = n["e"].get("klasse") if n else None
+        kv = pv[i]["e"].get("klasse") if i in pv else ("weg" if EV is not None else None)
         if n is None: amp, g = ("NEU", f"Bauteil weg (Stand {ks})") if ks == GUT else ("GEERBT", f"weg, war schon nicht Vektor ({ks})")
         elif ks == GUT and kn == GUT: amp, g = "GLEICH", "Vektor gehalten"
         elif kn == GUT: amp, g = "BESSER", f"{ks} -> {kn}"
         elif ks == GUT: amp, g = "NEU", f"{ks} -> {kn}"
         else: amp, g = "GEERBT", f"{ks} -> {kn} (schon im Stand nicht Vektor)"
+        if amp == "NEU" and EV is not None and kv != GUT:
+            amp, g = "GEERBT", f"{g}; schon im Vorlauf {'weg' if kv == 'weg' else kv}"
+        elif amp == "NEU" and EV is not None: g += f" (Vorlauf noch {kv})"
         zeilen.append(dict(id=bid, ampel=amp, grund=g, ort=_ort(s["fass"], s["lage"]), stand=str(s["e"].get("name"))[:110], lauf=str(n["e"].get("name"))[:110] if n else None,
-                           klasse_stand=ks, klasse_lauf=kn))
-    zaehl = {a: sum(z["ampel"] == a for z in zeilen) for a in AMPELN}
+                           klasse_stand=ks, klasse_lauf=kn, klasse_vorlauf=kv))
+    vg = sum(z["klasse_lauf"] == GUT for z in zeilen)
     dazu = [dict(id=f"{n['typ']} {n['fass']}".strip(), ort=_ort(n["fass"], n["lage"]), klasse=n["e"].get("klasse"), lauf=str(n["e"].get("name"))[:110]) for n in frei]
-    return dict(nenner=len(S), nenner_quelle="stand", zeilen=zeilen, zaehl=zaehl, dazu=len(dazu), dazu_liste=dazu,
-                vektor_stand=sum(s["e"].get("klasse") == GUT for s in S), vektor_lauf_gepaart=sum(z["klasse_lauf"] == GUT for z in zeilen))
+    for n in frei:                                           # Stand hat es nicht, Lauf hat es als Vektor -> BESSER (nicht im Nenner)
+        if n["e"].get("klasse") != GUT: continue
+        dv = EV is not None and any(v["gruppe"] == n["gruppe"] and (_lage_abst(v["lage"], n["lage"]) or 0) <= NAH_M and v["e"].get("klasse") == GUT for v in freiv)
+        zeilen.append(dict(id=f"{n['typ']} {n['fass']}".strip() + (f" z{n['lage']['z']:.1f}" if n["lage"].get("z") is not None else ""), ampel="BESSER", dazu=True,
+                           grund="Stand hat es nicht, Lauf als Vektor" + ("; schon im Vorlauf" if dv else ""), ort=_ort(n["fass"], n["lage"]), stand=None,
+                           lauf=str(n["e"].get("name"))[:110], klasse_stand=None, klasse_lauf=n["e"].get("klasse"), klasse_vorlauf=None))
+    zaehl = {a: sum(z["ampel"] == a for z in zeilen) for a in AMPELN}
+    return dict(nenner=len(S), nenner_quelle="stand", zeilen=zeilen, zaehl=zaehl, dazu=len(dazu), dazu_liste=dazu, vorlauf_bauweise=EV is not None,
+                vektor_stand=sum(s["e"].get("klasse") == GUT for s in S), vektor_lauf_gepaart=vg)
 
 
 # ------------------------------------------------------------------ Bestand-Tor
@@ -204,7 +230,7 @@ def vorlauf_finden(lauf, stand):
     return None
 
 
-def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None, bauweise_stand=None, finder=None, stl=None, top=30):
+def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None, bauweise_stand=None, finder=None, stl=None, top=30, bauweise_vorlauf=None):
     E = _lade(ergebnis or os.path.join(lauf, "kurzkette_ergebnis.json")) or {}
     ziel = E.get("ziel") or ""; stand = E.get("stand")
     J = _lade(bestenliste or os.path.join(lauf, "bestenliste", "bestenliste_tor.json"))
@@ -217,8 +243,13 @@ def urteil(lauf, vorlauf="auto", ergebnis=None, bestenliste=None, bauweise=None,
     R = regionen_urteil(J, JV, st_ref) if J else []
     a_dir = os.path.join(lauf, "repo", "modelle", ziel, "audit")
     BS = _lade(bauweise_stand or os.path.join(lauf, "bauweise_stand.json")); BN = _lade(bauweise or os.path.join(a_dir, "bauweise_bilanz.json"))
-    BT = bauteile_urteil(BS.get("elemente"), BN.get("elemente")) if (BS and BN) else dict(nenner=None, nenner_quelle=None, zeilen=[], zaehl={a: 0 for a in AMPELN}, dazu=0,
+    bvq = bauweise_vorlauf or (os.path.join(vorlauf, "repo", "modelle", (EV or {}).get("ziel") or ziel, "audit", "bauweise_bilanz.json")
+                               if vorlauf and vorlauf != "keiner" and os.path.isdir(vorlauf) else None)
+    BV = _lade(bvq)
+    BT = bauteile_urteil(BS.get("elemente"), BN.get("elemente"), BV.get("elemente") if BV else None) if (BS and BN) else dict(nenner=None, nenner_quelle=None, zeilen=[], zaehl={a: 0 for a in AMPELN}, dazu=0,
                                                                                          fehlt=f"Bauweise je Element fehlt (Stand {'da' if BS else 'fehlt'}, Lauf {'da' if BN else 'fehlt'})")
+    BT["vorlauf_quelle"] = bvq if BV else None
+    if not BV and BT.get("zeilen") is not None: BT["vorlauf_hinweis"] = f"Vorlauf-Bauweise fehlt ({bvq}) - Bauteile nur gegen den Stand (NEU kann geerbt sein)"
     BE = bestand_urteil(E.get("bestand"), (EV or {}).get("bestand"))
     stl = stl or (J or {}).get("neu") or os.path.join(lauf, "repo", "modelle", "stl", f"{ziel}_1-87.stl")
     FI, rot = finder_urteil(finder or os.path.join(a_dir, "abweichungen_liste.json"), stl, top)
@@ -245,7 +276,9 @@ def markdown(U):
     B = U["bauteile"]
     L.append(f"## Bauteile (Nenner fest = Stand {B.get('nenner')}): {B.get('zaehl')}, dazu {B.get('dazu')}" + (f" - {B['fehlt']}" if B.get("fehlt") else ""))
     L += [f"- {z['ampel']} {z['id']} ({z['ort']}): {z['grund']}" for z in B["zeilen"] if z["ampel"] != "GLEICH"]
-    L += [f"- dazu {d['id']} ({d['ort']}, {d['klasse']}): {d['lauf']}" for d in B.get("dazu_liste") or []]; L.append("")
+    L += [f"- dazu {d['id']} ({d['ort']}, {d['klasse']}): {d['lauf']}" for d in B.get("dazu_liste") or [] if d.get("klasse") != GUT]
+    if B.get("vorlauf_hinweis"): L.append(f"- HINWEIS {B['vorlauf_hinweis']}")
+    L.append("")
     if U["bestand"]: L.append("## Bestand-Tor"); L += [f"- {b['ampel']} {b['text']}" for b in U["bestand"] if b["ampel"] != "GLEICH"]; L.append("")
     F = U["finder"]; L.append("## Finder-Arbeitsliste (kein Rueckschritt-Kriterium)"); L.append(F["zeile"])
     L += [f"- {f['rang']}. #{f['id']} {f['art']} {f.get('seite')} Ort {f.get('mitte')} S {f.get('schwere')} ({f.get('n_fotos')}/{f.get('n_sichtbar')} Fotos) {f.get('bauteil') or ''}"
@@ -263,10 +296,10 @@ def schreiben(U, aus):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("lauf"); ap.add_argument("--vorlauf", default="auto"); ap.add_argument("--ergebnis"); ap.add_argument("--bestenliste")
-    ap.add_argument("--bauweise"); ap.add_argument("--bauweise_stand"); ap.add_argument("--finder"); ap.add_argument("--stl"); ap.add_argument("--aus")
+    ap.add_argument("--bauweise"); ap.add_argument("--bauweise_stand"); ap.add_argument("--bauweise_vorlauf"); ap.add_argument("--finder"); ap.add_argument("--stl"); ap.add_argument("--aus")
     ap.add_argument("--top", type=int, default=30)
     a = ap.parse_args(argv)
-    U = urteil(a.lauf, a.vorlauf, a.ergebnis, a.bestenliste, a.bauweise, a.bauweise_stand, a.finder, a.stl, a.top)
+    U = urteil(a.lauf, a.vorlauf, a.ergebnis, a.bestenliste, a.bauweise, a.bauweise_stand, a.finder, a.stl, a.top, a.bauweise_vorlauf)
     if not U["regionen"] and not U["bauteile"]["zeilen"] and not U["bestand"]:
         print(f"KETTE-URTEIL KEIN URTEIL: weder Bestenliste noch Bauweise noch Bestand-Tor unter {a.lauf}"); return 2
     p = schreiben(U, a.aus or a.lauf)

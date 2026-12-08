@@ -139,6 +139,29 @@ def main():
         ctx_k = dict(ctx, env=dict(os.environ, RCPARK_JOB="x", RCPARK_RAM_MB="4500", RCPARK_GPU_MB="3500")); n0 = len(cmds)
         rot3, info3 = KK.finder_liste(ctx_k, lauf_fn=attrappe)
         pruef(not rot3 and len(cmds) == n0 and "Buchung" in (info3.get("zeile") or ""), f"8 Job-Buchung RAM 4500 < 7500 -> nicht gestartet, laute Zeile, kein Rot ({info3.get('zeile')})")
+    # 9 Bauteile gegen den VORLAUF (08.12. Fall 1208f/172348: 'Band f00 z11.6'/'Band f01 z14.8' als NEU, obwohl schon im Vorlauf 162452 weg)
+    S9 = [el(0, "Band f00 z 11.40-11.88 m, u -6.0..-3.8, Ausladung 0.10 m", wz="linien_bauteile"),     # a: weg in Vorlauf + Lauf -> GEERBT
+          el(1, "Band f01 z 14.60-15.08 m, u -2.3..0.95, Ausladung 0.10 m", wz="linien_bauteile"),     # b: im Vorlauf da, im Lauf weg -> NEU
+          el(2, "Gesims f02 z 27.31-28.07 m, u -3.5..5.3, Ausladung 0.39 m", wz="linien_bauteile"),    # d: Vektor gehalten -> GLEICH
+          el(3, "Fenster Fassade f03 u -1.0..1.0 z 5.0..7.0: Form aus Einzelfoto")]                  # e: Vorlauf schon Raster, Lauf Raster -> GEERBT
+    V9 = [S9[1], S9[2], el(3, "Fenster Fassade f03 u -1.0..1.0 z 5.0..7.0: Raster", klasse="raster")]
+    L9 = [S9[2], el(3, "Fenster Fassade f03 u -1.0..1.0 z 5.0..7.0: Raster", klasse="raster"),
+          el(4, "Leiste f04 z 9.0-9.2 m, u -1.0..1.0, Ausladung 0.05 m", wz="linien_bauteile")]       # c: Stand nicht, Lauf hat -> BESSER
+    try: B9 = KU.bauteile_urteil(S9, L9, V9)
+    except TypeError as ex: B9 = None; pruef(False, f"9 bauteile_urteil(ES, EN, EV) nimmt keinen Vorlauf ({ex})")
+    if B9:
+        Z9 = {z["id"].split()[0] + " " + z["id"].split()[1]: z for z in B9["zeilen"]}
+        g = lambda k: (Z9.get(k) or {}).get("ampel")
+        pruef(g("Band f00") == "GEERBT" and "Vorlauf" in Z9["Band f00"]["grund"], f"9a weg schon im Vorlauf -> GEERBT ({Z9.get('Band f00')})")
+        pruef(g("Band f01") == "NEU", f"9b im Vorlauf da, im Lauf weg -> NEU ({Z9.get('Band f01')})")
+        pruef(g("Leiste f04") == "BESSER" and B9["nenner"] == 4, f"9c Stand nicht, Lauf hat -> BESSER, Nenner bleibt 4 ({Z9.get('Leiste f04')}, {B9['nenner']})")
+        pruef(g("Gesims f02") == "GLEICH" and g("Fenster Fassade") == "GEERBT", f"9d/e Vektor gehalten GLEICH, Raster schon im Vorlauf GEERBT ({g('Gesims f02')}, {g('Fenster Fassade')})")
+        pruef(B9["zaehl"] == dict(NEU=1, GEERBT=2, BESSER=1, GLEICH=1), f"9 Zaehlung NEU 1 / GEERBT 2 / BESSER 1 / GLEICH 1 ({B9['zaehl']})")
+        B9o = KU.bauteile_urteil(S9, L9)
+        pruef(B9o["zaehl"]["NEU"] == 3, f"9 ohne Vorlauf-Bauweise altes Urteil (weg/Raster gegen Stand = NEU 3) ({B9o['zaehl']})")
+        dV9 = kurz(w, "kurz_20261208_120000", stand, bl_V, bw=V9); dL9 = kurz(w, "kurz_20261208_130000", stand, bl_L, bw=L9, bw_stand=S9)
+        U9 = KU.urteil(dL9, vorlauf=dV9)
+        pruef(U9["bauteile"]["zaehl"] == B9["zaehl"] and U9["bauteile"].get("vorlauf_quelle"), f"9 urteil() liest die Vorlauf-Bauweise aus <vorlauf>/repo/.../bauweise_bilanz.json ({U9['bauteile']['zaehl']}, {U9['bauteile'].get('vorlauf_quelle')})")
     __import__("shutil").rmtree(w, ignore_errors=True)
     print(f"test_kette_urteil: {len(F)} Fehler"); return 1 if F else 0
 

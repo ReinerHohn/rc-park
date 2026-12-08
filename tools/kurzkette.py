@@ -22,6 +22,10 @@ eingabeverlust, kein Rot). Ergebnis: <aus>/kurzkette_ergebnis.json und <wurzel>/
 Buchung >= 7500 MB RAM / 1800 MiB GPU, nur lauf ohne Fliessband, RCPARK_KURZKETTE_FINDER=0 schaltet ab) -> audit/abweichungen_liste.json = ARBEITSLISTE,
 kein Rueckschritt-Kriterium (ROT nur 'VERALTETE FLECKENLISTE', stl_sha1 != STL der Kette); danach tools/kette_urteil.py -> <aus>/urteil.json + urteil.md
 (Ampel NEU/GEERBT/BESSER/GLEICH je Region/Bauteil, reine Ausgabe).
+(7) 08.12.2026 (Fall 1208f, Orchestrator aus dem Hauptordner): STARTWAECHTER-Zeile 'KURZKETTE CODE: kurzkette.py aus <Pfad> (sha), Repo-Kopie von <Pfad> (HEAD)',
+ROT wenn das ausgefuehrte kurzkette.py nicht <repo>/tools/kurzkette.py ist und sich inhaltlich unterscheidet; danach tools/methoden_messpruefer.py (Feld
+messpruefer, nur WARNUNG, kein Rot) und Pruefung 'erwartete Ausgaben vorhanden' (finder_liste, eingabeverlust, urteil, messpruefer -> Feld ausgaben_fehlen +
+'KURZKETTE AUSGABE FEHLT'). Test tools/test_kurzkette_waechter.py.
   kurzkette.py finder_plan <kurz_dir> -> Trockenlauf: Finder-Befehl + Buchungspruefung, rechnet nichts.
   kurzkette.py lauf [--ziel schwabentor-1122] [--stand DIR] [--repo R] [--fotos 3] [--stufen m1,m2] [--wurzel W] [--ziel_min 10]   (als Job, Skill langer-job)
   kurzkette.py sperre <repo>    -> rc 0: gruenes Ergebnis zum HEAD (und tools/ sauber), sonst rc 8 'KURZKETTE SPERRE: ...'. Ohne Ergebnis zum HEAD zaehlt das des
@@ -291,6 +295,9 @@ def lauf(ziel, stand=None, repo=ROOT, fotos=3, stufen=(), wurzel=WURZEL, ziel_mi
     """getrennt=True (FLIESSBAND, Sammel-Kurzkette): die Kette baut OHNE Bestand-Tor und lauf() gibt den Kontext zurueck; auswerten(ctx) misst danach
     (bestand_tor auf dem fertigen STL) und prueft - so kann der naechste Zweig schon bauen, waehrend dieser misst."""
     t0 = time.time(); rot = []; C0 = codestand(repo)
+    sw_z, sw_rot = startwaechter(repo); print(sw_z, flush=True)                      # 08.12.2026 Fall 1208f: Orchestrator != Repo-Kopie -> ROT, laut
+    for r_ in sw_rot: print(f"KURZKETTE ROT/ABBRUCH-WARNUNG: {r_}", flush=True)
+    rot += sw_rot
     if not C0["sauber"]: rot.append(f"Codestand nicht committet (tools/: {', '.join(C0['geaendert'][:5])}) - Ergebnis gehoert zu keinem Commit")
     if BS.kette_laeuft(ziel): raise BS.Verweigert(f"es laeuft gerade eine Kette fuer {ziel}")
     stand = os.path.abspath(stand or BS.neuester_stand(ziel, BS.WURZEL))
@@ -486,7 +493,64 @@ def eingabeverlust_kurz(A, t0):
     return [("EINGABEVERLUST (Tor stille-eingabe-verlust, nur Warnung): " if rc == 1 else "") + " | ".join(z)[:1200]], info
 
 
-def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
+def startwaechter(repo, datei=None):
+    """08.12.2026 STARTWAECHTER (Kurzkette 1208f: kurzkette.py aus dem HAUPTORDNER, Repo-Kopie aus dem Sammelzweig -> der alte Orchestrator kannte
+    finder_liste/eingabeverlust nicht, beide fehlten STILL). -> (Zeile 'KURZKETTE CODE: ...', rot[]). ROT, wenn das ausgefuehrte kurzkette.py nicht unter
+    <repo>/tools liegt UND sich inhaltlich von <repo>/tools/kurzkette.py unterscheidet (inhaltsgleiche Kopie = Hinweis)."""
+    datei = os.path.realpath(datei or os.path.abspath(__file__)); rk = os.path.realpath(os.path.join(repo, "tools", "kurzkette.py"))
+    sha = lambda p: hashlib.sha1(open(p, "rb").read()).hexdigest()[:8] if os.path.exists(p) else "fehlt"
+    try: head = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60).stdout.strip()[:8] or "?"
+    except Exception: head = "?"
+    z = f"KURZKETTE CODE: kurzkette.py aus {datei} (sha {sha(datei)}), Repo-Kopie von {os.path.realpath(repo)} (HEAD {head})"
+    if datei == rk: return z, []
+    if sha(datei) == sha(rk): return z + f" - anderer Ordner, inhaltsgleich mit {rk}", []
+    return z, [f"KURZKETTE CODE nicht aus dem Repo: ausgefuehrt {datei} (sha {sha(datei)}) != {rk} (sha {sha(rk)}) - Orchestrator und Repo-Kopie "
+               f"verschieden (Fall 1208f: Stufen des Repos fehlen still); mit {rk} starten"]
+
+
+def messpruefer_kurz(ctx, lauf_fn=None):
+    """08.12.2026: tools/methoden_messpruefer.py nach JEDEM Kurzlauf (Rueckblick 52 Befunde, lief nach keinem Kurzlauf) - REINE AUSGABE, kein Rot-Kriterium.
+    --lauf <Vorlauf (kette_urteil.vorlauf_finden)> <aus> [--befunde <repo>/tools/befunde_status.json --pruefstand <commit>] --json <aus>/messpruefer.json.
+    lauf_fn(cmd, aus) -> rc (Tests). -> (warn-Zeilen, info)."""
+    aus = ctx["aus"]; j = os.path.join(aus, "messpruefer.json"); w = os.path.join(ctx["R"], "tools", "methoden_messpruefer.py")
+    try:
+        import kette_urteil as KU
+        vor = KU.vorlauf_finden(aus, ctx.get("stand"))
+    except Exception: vor = None
+    bf = os.path.join(ctx["repo"], "tools", "befunde_status.json"); head = (ctx.get("C0") or {}).get("head")
+    cmd = [sys.executable, "-I", w if os.path.exists(w) else os.path.join(T, "methoden_messpruefer.py"), "--lauf"] + ([vor] if vor else []) + [aus, "--repo", ctx["repo"]] \
+        + (["--befunde", bf, "--pruefstand", head] if os.path.exists(bf) and head else []) + ["--json", j]
+    t = time.time()
+    if lauf_fn: rc = lauf_fn(cmd, aus)
+    else:
+        with open(os.path.join(aus, "kurzkette.log"), "a") as L:
+            L.write(f"\n[{time.strftime('%H:%M:%S')}] methoden_messpruefer: {' '.join(cmd)}\n"); L.flush()
+            try: rc = subprocess.run(cmd, cwd=ctx["repo"], stdout=L, stderr=subprocess.STDOUT, timeout=600).returncode
+            except Exception as e: rc = f"{type(e).__name__}"
+    J = _lade(j) if os.path.exists(j) and os.path.getmtime(j) >= int(ctx["t0"]) else None
+    if not J: return [f"METHODEN-MESSPRUEFER KEIN ERGEBNIS (rc {rc}, {j})"], dict(rc=rc, zeile=f"METHODEN-MESSPRUEFER KEIN ERGEBNIS (rc {rc})")
+    b = J.get("befunde") or []; hoch = sum(x.get("schwere") == "hoch" for x in b)
+    zl = ", ".join(f"{k} {v}" for k, v in (J.get("zaehl") or {}).items() if v)
+    info = dict(rc=rc, json=j, vorlauf=vor, n=len(b), hoch=hoch, zaehl=J.get("zaehl"), sekunden=round(time.time() - t),
+                zeile=f"METHODEN-MESSPRUEFER: {len(b)} Befunde, {hoch} hoch ({zl or '-'}; Vorlauf {os.path.basename(vor) if vor else 'keiner'}) -> {j}")
+    return ([f"METHODEN-MESSPRUEFER (nur Ausgabe, kein Rot): {len(b)} Befunde, {hoch} hoch"] if hoch else []), info
+
+
+def ausgaben_pruefen(ctx, E):
+    """08.12.2026: erwartete Ausgaben eines Kurzlaufs vorhanden? (finder_liste nur, wenn eingeschaltet; eingabeverlust mit Urteil rc 0/1; urteil.json und
+    messpruefer.json in diesem Lauf geschrieben). -> Liste 'name: grund' der fehlenden."""
+    aus, t0 = ctx["aus"], int(ctx["t0"]); neu = lambda p: os.path.exists(p) and os.path.getmtime(p) >= t0; fe = []
+    if ctx.get("finder_liste"):
+        fl = (E.get("finder_liste") or {}).get("json")
+        if not (fl and neu(fl)): fe.append(f"finder_liste: {(E.get('finder_liste') or {}).get('zeile') or 'Stufe lief nicht'}")
+    ev = E.get("eingabeverlust") or {}
+    if ev.get("rc") not in (0, 1): fe.append(f"eingabeverlust: kein Urteil (rc {ev.get('rc')})")
+    if not neu(os.path.join(aus, "urteil.json")): fe.append(f"urteil: {aus}/urteil.json nicht geschrieben")
+    if not neu(os.path.join(aus, "messpruefer.json")): fe.append(f"messpruefer: {aus}/messpruefer.json nicht geschrieben")
+    return fe
+
+
+def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None, pruefer_fn=None):
     """Zweite Haelfte von lauf(): bei getrennt erst das Bestand-Tor messen, dann alle Pruefungen + Ergebnisdatei.
     stand_fn(ctx, zonen) -> ({zone: F1}, grund): Stand-STL gepaart messen (Standard stand_gegenmessung; Tests spielen sie)."""
     ziel, stand, repo, fotos, wurzel, ziel_min, t0, rot, C0, P, BT_stand, aus, bz, R, stl, rk, t_k, t_kopie = (ctx[k] for k in (
@@ -557,6 +621,13 @@ def auswerten(ctx, bestand_fn=None, stand_fn=None, besten_fn=None):
     print(f"  {E['rot_inventar']['zeile']}" + (f" (Liste: {RI_['json']})" if RI_ else ""), flush=True)
     print(f"  Ergebnis {aus}/kurzkette_ergebnis.json; veraltete Messstufen (nicht nachgezogen, prueft der volle Lauf): {len(P['veraltet'])}", flush=True)
     print(f"  {urteil_schreiben(ctx)} (reine Ausgabe {aus}/urteil.md)", flush=True)            # 08.12.2026: EIN Urteil je Aenderung, kein Rot-Kriterium
+    MP_w, MP = messpruefer_kurz(ctx, pruefer_fn)                                     # 08.12.2026: Messpruefer nach jedem Kurzlauf, reine Ausgabe
+    print(f"  {MP['zeile']}" + "".join(f"\n  WARNUNG {w}" for w in MP_w), flush=True)
+    E["messpruefer"] = MP
+    fe = ausgaben_pruefen(ctx, E); E["ausgaben_fehlen"] = fe                        # 08.12.2026 Fall 1208f: fehlende Ausgaben laut, nie still
+    for f_ in fe: print(f"KURZKETTE AUSGABE FEHLT: {f_}", flush=True)
+    json.dump(E, open(os.path.join(aus, "kurzkette_ergebnis.json"), "w"), indent=1, ensure_ascii=False)
+    if C0["head"]: json.dump(E, open(ergebnis_pfad(C0["head"], wurzel), "w"), indent=1, ensure_ascii=False)
     return E
 
 

@@ -521,6 +521,24 @@
    "quelle": "methoden_review_20261208, Lehren-Register",
    "detektor": "nicht_automatisch",
    "grund": "Schalterentscheidung (Nutzer: erst Passung, dann Druck), kein unbemerkter Fehler"
+  },
+  {
+   "id": "MM63",
+   "klasse": "veraltete_kopie",
+   "titel": "Kurzkette 1208f: kurzkette.py aus dem Hauptordner (sha eb3cc687, ohne finder_liste/eingabeverlust) orchestrierte die Repo-Kopie des Sammelzweigs int1208f (sha 434f29d9) - finder_liste, eingabeverlust, urteil, messpruefer fehlten still im Ergebnis",
+   "beleg": "kurz_20261208_172348/kurzkette_ergebnis.json ohne finder_liste/eingabeverlust; Zweig kette-urteil2-1208",
+   "quelle": "Messpruefer-Rueckblick methoden-skill-1208",
+   "detektor": "tools/kurzkette.py",
+   "grund": "Startwaechter KURZKETTE CODE (ROT bei fremdem Orchestrator) + Pruefung erwartete Ausgaben (ausgaben_fehlen); Test tools/test_kurzkette_waechter.py"
+  },
+  {
+   "id": "MM64",
+   "klasse": "fehlalarm_inventur",
+   "titel": "kette_urteil verglich Bauteile nur gegen den STAND: 'Band f00 z11.6'/'Band f01 z14.8' als NEU gemeldet, obwohl schon im Vorlauf (162452, sogar 120747) weg",
+   "beleg": "urteil kurz_20261208_165435 gegen 162452: Bauteile NEU 2 -> 0 (GEERBT 4 -> 6); Zweig kette-urteil2-1208",
+   "quelle": "Messpruefer-Rueckblick methoden-skill-1208",
+   "detektor": "tools/kette_urteil.py",
+   "grund": "Bauteil-Ampel prueft jetzt den Vorlauf (gleiche Bauteil-ID); Test tools/test_kette_urteil.py Abschnitt 9"
   }
  ]
 }
