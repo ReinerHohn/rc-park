@@ -4419,6 +4419,34 @@ def manifold_netz(m):
     me = m.to_mesh(); return np.asarray(me.vert_properties)[:, :3].astype(float), np.asarray(me.tri_verts)
 
 
+def verbindung_verbunden(s1, s2, tol=VERBINDUNG_ANBINDEN_M, grad=20.0, mesh_abstand=None):
+    """Zwei Fotokanten gehoeren zu EINER Flaeche: gemeinsames Ende (<= tol) oder parallel (< grad), fast in einer Ebene (Rest der 4 Enden <= tol) UND
+    das Viereck zwischen ihnen liegt grossteils in Luft (mesh_abstand; Ober-/Unterkante einer Wange). Ohne mesh_abstand nur gemeinsame Enden."""
+    E1, E2 = [np.array(s1["a"], float), np.array(s1["b"], float)], [np.array(s2["a"], float), np.array(s2["b"], float)]
+    if min(np.linalg.norm(p - q) for p in E1 for q in E2) <= tol: return True
+    d1, d2 = E1[1] - E1[0], E2[1] - E2[0]; d1 /= np.linalg.norm(d1); d2 /= np.linalg.norm(d2)
+    if abs(float(d1 @ d2)) < math.cos(math.radians(grad)): return False
+    if mesh_abstand is None: return False
+    if float(d1 @ d2) < 0: E2 = E2[::-1]
+    P = np.array(E1 + E2)
+    if float(np.linalg.svd(P - P.mean(0), compute_uv=False)[2]) > tol: return False
+    u, v = np.meshgrid(np.linspace(0.15, 0.85, 5), np.linspace(0.15, 0.85, 5)); u, v = u.ravel()[:, None], v.ravel()[:, None]
+    X = (1 - v) * (E1[0] + u * (E1[1] - E1[0])) + v * (E2[0] + u * (E2[1] - E2[0])); dd, au = mesh_abstand(X)
+    return float(np.mean(au & (dd >= 0.05))) >= 0.5
+
+
+def verbundene_kanten(seg, mesh_abstand=None):
+    """Zusammenhangsgruppen der Kanten (verbindung_verbunden), groesste Fotostuetzung zuerst. -> [[Index]]."""
+    n = len(seg); g = list(range(n))
+    def w(i): return i if g[i] == i else w(g[i])
+    for i in range(n):
+        for j in range(i + 1, n):
+            if verbindung_verbunden(seg[i], seg[j], mesh_abstand=mesh_abstand): g[w(j)] = w(i)
+    G = {}
+    for i in range(n): G.setdefault(w(i), []).append(i)
+    return sorted(G.values(), key=lambda L: -sum(int(seg[i].get("n_stuetz", 0)) for i in L))
+
+
 def verbindung_aus_kanten(segmente, mesh_abstand=None, d_min=DRUCK_MIN_M, einbinden=VERBINDUNG_EINBINDEN_M, max_m=VERBINDUNG_MAX_M, n_innen=200):
     """08.12.2026 (lueckenschluss-1208) VERBINDUNG ZWISCHEN ZWEI KOERPERN aus triangulierten Fotokanten (tools/verbindung_kanten.erkennen): Anschlussdach,
     First zur Wand, Wange zwischen Pfeilern - generisch, kein Katalog. segmente: [dict(a, b, n_stuetz, n_sicht, fotos, ...)] (Enden <= 0,3 m an Koerperflaechen).
@@ -4430,6 +4458,9 @@ def verbindung_aus_kanten(segmente, mesh_abstand=None, d_min=DRUCK_MIN_M, einbin
     seg = list(segmente or []); beleg = dict(quelle="bauteile.verbindung_aus_kanten", n_kanten=len(seg))
     def nein(grund):
         beleg.update(ergebnis="nicht_gebaut", rolle="nicht_gebaut", grund=grund); return None, beleg
+    if len(seg) >= 2:                                                       # nur VERBUNDENE Kanten bilden eine Flaeche (Echtlauf: Traufkante z 11,7 + Linie z 14,1
+        G = verbundene_kanten(seg, mesh_abstand)                                        # ohne Verbindung ergaben einen 1,8-m3-Keil)
+        beleg.update(gruppen_kanten=[len(g) for g in G]); seg = [seg[i] for i in G[0]]; beleg["n_kanten"] = len(seg)
     if len(seg) < 2: return nein(f"{len(seg)} Fotokante(n) - eine Flaeche braucht >= 2 verbundene Kanten")
     gq = [GQ.messung("verbindung_kanten", fotos=s_.get("fotos"), n_fotos=int(s_.get("n_stuetz", len(s_.get("fotos") or []))),
                      fotos_gesehen=int(s_.get("n_sicht", 0)), a=s_["a"], b=s_["b"]) for s_ in seg]

@@ -32,6 +32,7 @@ LUFT_ANTEIL = 0.6     # Bruecke: Anteil Luftproben im Streckeninneren
 L_MIN = 0.4           # kuerzeste Strecke (kuerzer = Kantenrauschen/Fuge)
 N_PROBE = 16          # Proben je Strecke
 TOL_PX = 2.0          # Fotokante richtungstreu naeher als so viele Pixel
+VERSATZ_PX = 6.0      # Textur-Gegenprobe: Stuetzung parallel so weit daneben wird abgezogen (Kante = Linie, Textur = Flaeche)
 MODELL_PX = 3.0       # ... und keine Modellkante naeher als so viele Pixel (sonst schon erklaert)
 SICHT_ANTEIL = 0.7    # Foto zaehlt nur, wenn so viel der Strecke frei sichtbar ist (Verdecker = Modell)
 L2D_MIN = 20.0        # Projektion kuerzer = Blick laengs der Kante, misst nichts
@@ -48,7 +49,9 @@ MIN_BOX_PX = 80       # Kiste kleiner im Foto = zu fern
 MAX_ANSICHTEN = 120   # Speicher (uint8-Distanzkarten je Foto)
 BOOT = 40             # Bootstrap-Wiederholungen der Streuung
 NB = 8                # Richtungsklassen
-MAX_KANTEN = 4        # je Stufe
+MAX_KANTEN = 4        # je Stufe angenommen
+TOR_MEHRHEIT = 0.5    # Rueckprojektions-Tor: Anteil der Fotos (mit Bildaenderung), in denen der Kanten-F1 mit Verbindung besser ist
+MAX_VERSUCHE = 25     # so viele beste Grob-Hypothesen je Stufe werden verfeinert und mit Textur-Gegenprobe geprueft
 SELBE_GRAD = 30.0     # Nachbar-Hypothese derselben Fotokante: Winkel kleiner ...
 SELBE_M = 0.45        # ... und ganz naeher als so viel an einer schon angenommenen Kante
 
@@ -161,8 +164,10 @@ def ansicht(nr, k, bild, ray, mesh_rv, kasten, quelle=""):
                 C=Cm, blick=rd, az=math.degrees(math.atan2(rd[1], rd[0])) % 360, el=math.degrees(math.asin(np.clip(rd[2], -1, 1))), quelle=quelle), ""
 
 
-def stuetzung(V, A, B):
-    """Je Strecke (A[i], B[i]) und Ansicht: (sieht: bool, anteil: float). Sieht = >= SICHT_ANTEIL der Proben frei + Projektion >= L2D_MIN px."""
+def stuetzung(V, A, B, gegen=True):
+    """Je Strecke (A[i], B[i]) und Ansicht: (sieht: bool, anteil: float). Sieht = >= SICHT_ANTEIL der Proben frei + Projektion >= L2D_MIN px.
+    gegen=False: ohne Textur-Gegenprobe (grobe Suche auf dem Ankerraster - dort liegt die Hypothese oft einige Pixel neben der Kante, die Gegenprobe
+    wuerde sie toeten); Annahme, letzte Verfeinerung und Streuung immer MIT Gegenprobe."""
     n = len(A); f = np.linspace(0.05, 0.95, N_PROBE); X = A[:, None, :] + f[None, :, None] * (B - A)[:, None, :]
     sieht = np.zeros((n, len(V)), bool); ant = np.zeros((n, len(V)), np.float32)
     for j, a in enumerate(V):
@@ -174,8 +179,17 @@ def stuetzung(V, A, B):
         pu = np.clip(np.nan_to_num(u, nan=0).astype(np.int64), 0, a["w"] - 1); pv = np.clip(np.nan_to_num(v, nan=0).astype(np.int64), 0, a["h"] - 1)
         dm = a["depth"][pv, pu]; frei = ok & (np.isnan(dm) | (z <= dm + np.maximum(0.1, 0.01 * z)))
         bb = np.broadcast_to(b[:, None], pu.shape)
-        tr = frei & (a["dF"][bb, pv, pu] <= TOL_PX) & (a["dM"][bb, pv, pu] > MODELL_PX)
-        nf = frei.sum(1); sieht[:, j] = (nf >= SICHT_ANTEIL * N_PROBE) & (l2 >= L2D_MIN); ant[:, j] = np.where(nf > 0, tr.sum(1) / np.maximum(nf, 1), 0)
+        def treffer(px, py):
+            qu = np.clip(np.nan_to_num(px, nan=0).astype(np.int64), 0, a["w"] - 1); qv = np.clip(np.nan_to_num(py, nan=0).astype(np.int64), 0, a["h"] - 1)
+            return frei & (a["dF"][bb, qv, qu] <= TOL_PX) & (a["dM"][bb, qv, qu] > MODELL_PX)
+        tr = treffer(u, v); nf = np.maximum(frei.sum(1), 1)
+        # KANTE STATT TEXTUR: dieselbe Probe parallel um +-VERSATZ_PX versetzt. Eine echte Kante traegt nur auf der Linie, Mauerwerk/Laub ueberall
+        # (Echtlauf 1: 394 Bruecken vor Quadertextur). Stuetzung = Anteil auf der Linie minus KLEINERER Anteil daneben (eine Seite einer Kante ist ruhig;
+        # mit dem groesseren starben auch echte Kanten vor Mauerwerk, Echtlauf 2: 0 von 25).
+        nu, nv = (-dv / np.maximum(l2, 1e-9))[:, None], (du / np.maximum(l2, 1e-9))[:, None]
+        neben = (np.minimum(treffer(u + VERSATZ_PX * nu, v + VERSATZ_PX * nv).sum(1), treffer(u - VERSATZ_PX * nu, v - VERSATZ_PX * nv).sum(1))
+                 if gegen and VERSATZ_PX > 0 else 0)                              # 0 = Gegenprobe aus (nur Test-Beweis)
+        sieht[:, j] = (frei.sum(1) >= SICHT_ANTEIL * N_PROBE) & (l2 >= L2D_MIN); ant[:, j] = np.clip((tr.sum(1) - neben) / nf, 0, 1)
     return sieht, ant
 
 
@@ -215,17 +229,17 @@ def _selbe_kante(a1, b1, a2, b2):
     return float(np.linalg.norm(X - (a2 + t[:, None] * (b2 - a2)), axis=1).max()) <= SELBE_M   # Abstand zur GERADEN: Verlaengerung derselben Kante
 
 
-def verfeinern(V, A, B, i, schritte=(0.08, 0.04, 0.02, 0.01), gewicht=None):
+def verfeinern(V, A, B, i, schritte=(0.08, 0.04, 0.02, 0.01), gewicht=None, gegen_letzte=2):
     """Enden der Hypothese i lokal verschieben (Gitter +-schritt je Achse, beide Enden), beste nach wert; Rueckgabe (a, b)."""
     a, b = A[i].copy(), B[i].copy(); o = np.array([[x, y, z] for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1)], float)
-    for h in schritte:
+    for k_, h in enumerate(schritte):
         ia, ib = np.meshgrid(np.arange(27), np.arange(27), indexing="ij"); Aa = a + h * o[ia.ravel()]; Bb = b + h * o[ib.ravel()]
-        S, An = stuetzung(V, Aa, Bb); g = np.ones(len(V)) if gewicht is None else gewicht
+        S, An = stuetzung(V, Aa, Bb, gegen=k_ >= len(schritte) - gegen_letzte); g = np.ones(len(V)) if gewicht is None else gewicht
         w = ((S * (An - 0.5)) * g).sum(1); k = int(np.argmax(w)); a, b = Aa[k], Bb[k]
     return a, b
 
 
-def _waehlen(A, B, Bw, ausser=(), maxn=MAX_KANTEN):
+def _waehlen(A, B, Bw, ausser=(), maxn=MAX_VERSUCHE):
     o = np.argsort(-Bw["wert"]); aus = []
     for i in o:
         if not Bw["ok"][i]: continue
@@ -241,7 +255,7 @@ def streuung(V, a, b, rng):
     M_, ZA = [], []
     for _ in range(BOOT):
         w = np.bincount(rng.integers(0, len(V), len(V)), minlength=len(V)).astype(float)
-        a_, b_ = verfeinern(V, a[None], b[None], 0, schritte=(0.05, 0.02), gewicht=w); M_.append(0.5 * (a_ + b_)); ZA.append([a_[2], b_[2]])
+        a_, b_ = verfeinern(V, a[None], b[None], 0, schritte=(0.04, 0.02, 0.01), gewicht=w, gegen_letzte=3); M_.append(0.5 * (a_ + b_)); ZA.append([a_[2], b_[2]])
     M_ = np.array(M_); ZA = np.array(ZA)
     return dict(boot=BOOT, std_mitte=[round(float(x), 3) for x in M_.std(0)], std_z_enden=[round(float(x), 3) for x in ZA.std(0)],
                 z_mitte_p10_p90=[round(float(np.percentile(M_[:, 2], 10)), 3), round(float(np.percentile(M_[:, 2], 90)), 3)])
@@ -265,7 +279,7 @@ def _vor(V, A, B, n_vor=24, behalten=3000):
     """Vorauswahl mit <= n_vor Ansichten (ueber den Blickwinkel verteilt), damit die volle Bewertung klein bleibt."""
     if len(A) <= behalten: return A, B
     o = np.argsort([a["az"] for a in V]); sub = [V[k] for k in o[np.linspace(0, len(o) - 1, min(n_vor, len(o))).astype(int)]]
-    w = np.concatenate([(lambda s, a: (a * s).sum(1))(*stuetzung(sub, A[k:k + 20000], B[k:k + 20000])) for k in range(0, len(A), 20000)])
+    w = np.concatenate([(lambda s, a: (a * s).sum(1))(*stuetzung(sub, A[k:k + 20000], B[k:k + 20000], gegen=False)) for k in range(0, len(A), 20000)])
     keep = np.argsort(-w)[:behalten]; return A[keep], B[keep]
 
 
@@ -282,10 +296,15 @@ def segment_info(V, a, b, stufe, rng):
                 streuung=streuung(V, a, b, rng))
 
 
-def _annehmen(V, A, B, sel, stufe, rng):
+def _annehmen(V, A, B, sel, stufe, rng, O=None):
     out = []
     for i in sel:
-        a, b = verfeinern(V, A, B, i); si = segment_info(V, a, b, stufe, rng)
+        if len(out) >= MAX_KANTEN: break
+        a, b = verfeinern(V, A, B, i)
+        # Bruecke muss nach dem Verfeinern noch durch LUFT gehen: eine Linie, die auf eine Modellflaeche gerutscht ist, ist Flaechentextur (Fugen,
+        # Quaderreihen - Test K1T2 Nullkontrolle mit Quadertextur), keine Verbindung
+        if stufe == 1 and O is not None and luft_anteil(O, a[None], b[None])[0] < LUFT_ANTEIL: continue
+        si = segment_info(V, a, b, stufe, rng)
         if si is not None and not any(_selbe_kante(a, b, np.array(o["a"]), np.array(o["b"])) for o in out): out.append(si)
     return out
 
@@ -296,8 +315,8 @@ def erkennen(mesh, kasten, V, log=print):
     info = dict(anker=int(len(P)), ansichten=len(V))
     if len(V) < FOTOS_MIN: return dict(segmente=[], info=dict(info, grund=f"nur {len(V)} Fotos sehen die Kiste"))
     A, B = kandidaten_stufe1(O, P); info["bruecken_kandidaten"] = int(len(A)); log(f"  Stufe 1: {len(P)} Anker, {len(A)} Brueckenkandidaten ({time.time() - t0:.0f} s)")
-    A, B = _vor(V, A, B); S, An = stuetzung(V, A, B); Bw = bewerten(S, An, V); sel = _waehlen(A, B, Bw)
-    info["stufe1_ok"] = int(Bw["ok"].sum()); seg = _annehmen(V, A, B, sel, 1, rng)
+    A, B = _vor(V, A, B); S, An = stuetzung(V, A, B, gegen=False); Bw = bewerten(S, An, V); sel = _waehlen(A, B, Bw)
+    info["stufe1_ok"] = int(Bw["ok"].sum()); seg = _annehmen(V, A, B, sel, 1, rng, O)
     bester = int(np.argmax(Bw["wert"])) if len(A) else None
     if bester is not None: info["stufe1_beste"] = dict(a=A[bester].round(3).tolist(), b=B[bester].round(3).tolist(), n_stuetz=int(Bw["n_stuetz"][bester]),
                                                        n_sicht=int(Bw["n_sicht"][bester]), n_gruppen=int(Bw["n_gruppen"][bester]), ok=bool(Bw["ok"][bester]))
@@ -305,13 +324,13 @@ def erkennen(mesh, kasten, V, log=print):
     if seg:
         par = [(np.array(o["a"]), np.array(o["b"])) for o in seg]
         enden = np.vstack([np.vstack(p_) for p_ in par]); A2, B2 = kandidaten_stufe2(P, enden, float(np.linalg.norm(kasten[1] - kasten[0])) / 2)
-        A2, B2 = _vor(V, A2, B2); S2, An2 = stuetzung(V, A2, B2); Bw2 = bewerten(S2, An2, V)
+        A2, B2 = _vor(V, A2, B2); S2, An2 = stuetzung(V, A2, B2, gegen=False); Bw2 = bewerten(S2, An2, V)
         for j in np.nonzero(Bw2["ok"])[0]:                                  # nicht laengs einer Bruecke (Teilstueck derselben Kante)
             d2 = B2[j] - A2[j]; d2 /= np.linalg.norm(d2)
             if any(abs(float(d2 @ ((b_ - a_) / np.linalg.norm(b_ - a_)))) > math.cos(math.radians(20)) for a_, b_ in par): Bw2["ok"][j] = False
         sel2 = _waehlen(A2, B2, Bw2, ausser=par); info["stufe2_ok"] = int(Bw2["ok"].sum())
         seg += [o for o in _annehmen(V, A2, B2, sel2, 2, rng) if not any(_selbe_kante(np.array(o["a"]), np.array(o["b"]), a_, b_) for a_, b_ in par)]
-        log(f"  Stufe 2: {len(sel2)} angeschlossene Kanten ({time.time() - t0:.0f} s)")
+        log(f"  Stufe 2: {sum(o["stufe"] == 2 for o in seg)} angeschlossene Kanten (von {len(sel2)} Versuchen) ({time.time() - t0:.0f} s)")
     for s_ in seg:                                                           # Anbinde-Regel: beide Enden <= ANBINDEN_M an einer Koerperflaeche
         d, _ = O.abstand(np.array([s_["a"], s_["b"]])); s_["anbindung_m"] = [round(float(x), 3) for x in d]; s_["angebunden"] = bool((d <= ANBINDEN_M).all())
     seg = [s_ for s_ in seg if s_["angebunden"]]
@@ -356,10 +375,10 @@ def kanten_f1(V, mesh_rv_fn, tol=2):
         depth = np.full((h, w), np.nan, np.float32); depth[hit] = tw * dcz[:, 2] / np.linalg.norm(dcz, axis=1)
         nrm = np.zeros((h, w, 3), np.float32); nrm[hit] = nn * -np.sign(den)[:, None]
         ms, mi, mw = AF.modellkanten(hit, depth, nrm); Em = ms | mi; Ef = a["Ef"]
-        if not Ef.any() or not Em.any(): continue
+        if not Ef.any() or not Em.any(): F.append(float("nan")); continue
         rc = (Ef & cv2.dilate(Em.astype(np.uint8), ker).astype(bool)).sum() / Ef.sum(); pr = (Em & cv2.dilate(Ef.astype(np.uint8), ker).astype(bool)).sum() / Em.sum()
         F.append(2 * rc * pr / max(rc + pr, 1e-9))
-    return float(np.mean(F)) if F else float("nan"), len(F)
+    F = np.array(F, float); return (float(np.nanmean(F)) if np.isfinite(F).any() else float("nan")), int(np.isfinite(F).sum()), F
 
 
 def schliessen(mesh, kasten, V, seg):
@@ -377,10 +396,15 @@ def schliessen(mesh, kasten, V, seg):
                     m_ = m.copy(); m_.apply_translation(np.asarray(k[1])); cache[k] = (RayMeshIntersector(m_), m_)
                 return cache[k]
             return f
-        f0, nv = kanten_f1(V, fn(mesh, "alt")); f1, _ = kanten_f1(V, fn(neu, "neu"))
-        beleg["rueckprojektion"] = dict(f1_ohne=round(f0, 4), f1_mit=round(f1, 4), ansichten=nv, tor=bool(f1 > f0))
-        if not f1 > f0:
-            beleg.update(ergebnis="nicht_gebaut", rolle="nicht_gebaut", grund=f"Rueckprojektions-Tor: Kanten-F1 mit Verbindung {f1:.4f} <= ohne {f0:.4f}"); tm = None
+        f0, nv, F0 = kanten_f1(V, fn(mesh, "alt")); f1, _, F1 = kanten_f1(V, fn(neu, "neu"))
+        d = F1 - F0; m = np.isfinite(d) & (np.abs(d) > 1e-4); besser = int((d[m] > 0).sum()); n_ = int(m.sum())
+        # MEHRHEIT DER FOTOS (wie gestalt_quelle.MEHRHEIT_SEHEND): Mittel besser UND in der Mehrheit der Fotos, deren Bild sich aendert, besser.
+        # Echtlauf 3 (Schwabentor): Mittel +0,004 aus wenigen Videobildern, im Foto 047 lag die Kante auf Mauerwerk/Fahrdraht.
+        tor = bool(f1 > f0 and n_ > 0 and besser >= TOR_MEHRHEIT * n_)
+        beleg["rueckprojektion"] = dict(f1_ohne=round(f0, 4), f1_mit=round(f1, 4), ansichten=nv, fotos_besser=besser, fotos_geaendert=n_, tor=tor)
+        if not tor:
+            beleg.update(ergebnis="nicht_gebaut", rolle="nicht_gebaut",
+                         grund=f"Rueckprojektions-Tor: Kanten-F1 mit {f1:.4f} gegen ohne {f0:.4f}, besser in {besser} von {n_} Fotos (< Mehrheit oder Mittel nicht besser)"); tm = None
     if tm is None: beleg["fotoauftrag"] = fotoauftrag(mesh, kasten, V, seg)
     return tm, beleg
 
@@ -418,6 +442,7 @@ def main(argv=None):
     ap.add_argument("--rand", type=float, default=1.2); ap.add_argument("--aus", required=True); ap.add_argument("--root")
     ap.add_argument("--bilder", default="", help="Fotonummern (Teilstring) fuer Kantenueberlagerungen, Komma")
     ap.add_argument("--max_ansichten", type=int, default=MAX_ANSICHTEN)
+    ap.add_argument("--pruefen", default="", help="Diagnose statt Suche: Strecken 'x,y,z,x,y,z;...' je Foto mit/ohne Textur-Gegenprobe bewerten")
     a = ap.parse_args(argv)
     import trimesh, fotokanten_tor as FK, bauteile as BT
     from trimesh.ray.ray_pyembree import RayMeshIntersector
@@ -465,6 +490,18 @@ def main(argv=None):
         if v_ is None: abgelehnt[grund] = abgelehnt.get(grund, 0) + 1
         else: V.append(v_)
     print(f"  Ansichten vorbereitet: {len(V)} (abgelehnt {abgelehnt})", flush=True)
+    if a.pruefen:
+        for t_ in a.pruefen.split(";"):
+            q = np.array([float(x) for x in t_.split(",")]); A_, B_ = q[None, :3], q[None, 3:]
+            for g_ in (False, True):
+                S, An = stuetzung(V, A_, B_, gegen=g_); Bw = bewerten(S, An, V); vis = np.nonzero(S[0])[0]
+                gg = gruppen(np.array([V[k]["blick"] for k in vis])) if len(vis) else []
+                je = {}
+                for m, k in enumerate(vis): je.setdefault(int(gg[m]), []).append(float(An[0, k]))
+                print(f"PRUEFEN {t_} gegen={g_}: sieht {int(Bw['n_sicht'][0])} stuetzt {int(Bw['n_stuetz'][0])} wider {int(Bw['n_wider'][0])} gruppen {int(Bw['n_gruppen'][0])} "
+                      f"ok {bool(Bw['ok'][0])}; je Sehgruppe (az, el, n, Median-Stuetzung): "
+                      f"{[(round(float(np.median([V[vis[m]]['az'] for m in range(len(vis)) if gg[m] == G])), 0), round(float(np.median([V[vis[m]]['el'] for m in range(len(vis)) if gg[m] == G])), 0), len(v_), round(float(np.median(v_)), 2)) for G, v_ in sorted(je.items())]}", flush=True)
+        return 0
     E_ = erkennen(mesh, kasten, V); seg = E_["segmente"]
     erg = dict(werkzeug="verbindung_kanten.py", stl=a.stl, ausloeser=dict(art=fl["art"], mitte=fl["mitte"], schwere=fl["schwere"], quote=fl.get("quote")),
                kasten=kasten.round(3).tolist(), kameras_gut=n, kameras_kiste=len(vor), kameras_frei=len(frei), ansichten=len(V), abgelehnt=abgelehnt,
@@ -475,6 +512,9 @@ def main(argv=None):
         tm.export(os.path.join(a.aus, "verbindung.stl")); neu = trimesh.util.concatenate([mesh, tm])
     print(f"Baustein: {beleg.get('ergebnis')} {beleg.get('grund', '')} {beleg.get('rueckprojektion', '')}", flush=True)
     if beleg.get("fotoauftrag"): print(beleg["fotoauftrag"], flush=True)
+    json.dump(erg, open(os.path.join(a.aus, "verbindung.json"), "w"), indent=1, ensure_ascii=False, default=float)
+    print(json.dumps(dict(segmente=[(s_["stufe"], s_["a"], s_["b"], s_["n_stuetz"], s_["n_sicht"], s_["n_gruppen"], s_["streuung"].get("std_mitte")) for s_ in seg],
+                          baustein=beleg.get("ergebnis"), info=E_["info"]), default=float), flush=True)
     for nr in [x for x in a.bilder.split(",") if x]:
         c = next((c for c in kams if nr in c["nr"]), None)
         if c is None:
@@ -484,11 +524,10 @@ def main(argv=None):
             fp = (glob.glob(os.path.join(root, obj["fotos_dir"], os.path.basename(kp[0])[2:-5] + "*")) or pfade.foto_aus_k(k) or [None])[0]
             c = dict(nr=os.path.basename(kp[0])[2:-5], k=k, foto=fp)
         if not c.get("foto"): continue
-        p = ueberlagerung(c["k"], c["foto"], neu, kasten, seg, os.path.join(a.aus, f"kanten_{c['nr'][:40]}.jpg"), titel=f"{c['nr']} rot=Modell{'+Verbindung' if teil is not None else ''} gruen/gelb=Fotokanten")
-        print(f"Bild {c['nr']}: {p}", flush=True)
-    json.dump(erg, open(os.path.join(a.aus, "verbindung.json"), "w"), indent=1, ensure_ascii=False, default=float)
-    print(json.dumps(dict(segmente=[(s_["stufe"], s_["a"], s_["b"], s_["n_stuetz"], s_["n_sicht"], s_["n_gruppen"], s_["streuung"].get("std_mitte")) for s_ in seg],
-                          baustein=beleg.get("ergebnis"), info=E_["info"]), default=float), flush=True)
+        for tag, m_ in (("ohne", mesh), ("mit", neu)) if tm is not None else (("ohne", mesh),):
+            p = ueberlagerung(c["k"], c["foto"], m_, kasten, seg, os.path.join(a.aus, f"kanten_{c['nr'][:40]}_{tag}.jpg"),
+                              titel=f"{c['nr'][:30]} rot=Modell {tag} Verbindung, gruen=Bruecke gelb=Stufe2")
+            print(f"Bild {c['nr']} {tag}: {p}", flush=True)
     return 0
 
 

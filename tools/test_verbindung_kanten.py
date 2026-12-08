@@ -46,16 +46,16 @@ def kameras(ziel, gruppen_az, abstand, hoehen, je=3, streu=5.0):
     return K
 
 
-def ansichten(wahr, modell, kasten, K):
+def ansichten(wahr, modell, kasten, K, albedo=None):
     ray = RayMeshIntersector(modell); V = []
     for i, k in enumerate(K):
-        im, _ = TA.foto(wahr, k); a, grund = VK.ansicht(f"k{i}", k, im, ray, modell, kasten)
+        im, _ = TA.foto(wahr, k, albedo); a, grund = VK.ansicht(f"k{i}", k, im, ray, modell, kasten)
         if a is not None: V.append(a)
     return V
 
 
-def lauf(name, wahr, modell, kasten, K, log=lambda *a: None):
-    V = ansichten(wahr, modell, kasten, K); E = VK.erkennen(modell, kasten, V, log=log)
+def lauf(name, wahr, modell, kasten, K, log=lambda *a: None, albedo=None):
+    V = ansichten(wahr, modell, kasten, K, albedo); E = VK.erkennen(modell, kasten, V, log=log)
     teil, beleg = VK.schliessen(modell, kasten, V, E["segmente"])          # Baustein + Rueckprojektions-Tor
     return V, E, teil, beleg
 
@@ -119,15 +119,38 @@ def baustein_guard():
     s = lambda a, b_, n=5, g=6: dict(a=a, b=b_, n_stuetz=n, n_sicht=g, fotos=[f"f{i}" for i in range(n)])
     t, b = BT.verbindung_aus_kanten([s([0, 0, 0], [1, 0, 0]), s([1.2, 0, 0], [2, 0, 0])])
     pruef(t is None, f"B2 kollineare Kanten -> nicht gebaut: {b.get('grund')}")
-    t, b = BT.verbindung_aus_kanten([s([0, 0, 0], [1, 0, 0], 3, 12), s([0, 0, 1], [1, 0, 1], 3, 12)])
+    luft = lambda X: (np.full(len(X), 9.0), np.ones(len(X), bool))                 # alles Luft (keine Koerper): Wangen-Regel parallel + Luft greift
+    t, b = BT.verbindung_aus_kanten([s([0, 0, 0], [1, 0, 0], 3, 12), s([0, 0, 1], [1, 0, 1], 3, 12)], mesh_abstand=luft)
     pruef(t is None and "uneinig" in b.get("grund", ""), f"B3 Fotos uneinig (3 von 12) -> nicht gebaut: {b.get('grund')}")
-    t, b = BT.verbindung_aus_kanten([s([0, 0, 0], [1, 0, 0]), s([0, 0, 1], [1, 0, 1])])
+    t, b = BT.verbindung_aus_kanten([s([0, 0, 0], [1, 0, 0]), s([0, 0, 1], [1, 0, 1])], mesh_abstand=luft)
     pruef(t is not None and b.get("dicke_m") and min(np.ptp(np.array(t.bounding_box()).reshape(2, 3), 0)) >= BT.DRUCK_MIN_M - 1e-6,
           f"B4 ebene Kanten -> Platte mit Druck-Mindestdicke: {b.get('dicke_m')} {b.get('hinweis')}")
 
 
+def quaderwand(m):
+    """Wahrheit + gemalte Quader (4 mm Platten, Albedo 0,35..1,0) auf der Turmwand +y: Textur im Foto, die das Modell nicht hat (wie das echte Mauerwerk)."""
+    rng = np.random.default_rng(1); T = [m]; alb = [np.ones(len(m.faces))]
+    for z0 in np.arange(8.0, 16.0, 0.4):
+        for x0 in np.arange(-3.0 + rng.uniform(0, 0.3), 3.0, 0.65):
+            b = box(x0, x0 + rng.uniform(0.35, 0.6), TD.WAND_Y, TD.WAND_Y + 0.004, z0, z0 + 0.32); T.append(b); alb.append(np.full(len(b.faces), rng.uniform(0.35, 1.0)))
+    return trimesh.util.concatenate(T), np.concatenate(alb)
+
+
+def klasse1_textur():
+    """T: Mauerwerk-Textur auf der Wand hinter der Luecke (im Foto, nicht im Modell; Echtlauf Schwabentor: Schein-Bruecken vor Quadern).
+    T1 First wird trotz Textur gefunden und gebaut (Tor: Mittel + Mehrheit der Fotos besser). T2 NULLKONTROLLE mit Textur: Modell = Wahrheit (Verbindung
+    da), Foto voller Quaderkanten -> kein Bauteil (Bestand-Risiko: Textur darf keine Phantom-Verbindung bauen)."""
+    W_ = TD.WAND_Y; wahr, alb = quaderwand(TD.anbau(True)); modell = TD.anbau(False)
+    kasten = VK.kasten_aus_fleck(dict(mitte=[0.0, W_ + 0.6, 11.8]), 1.7); K = kameras((0.0, W_ + 0.6, 11.6), (45, 90, 135), 14.0, (13.0, 15.0, 17.0))
+    _, E1, t1, b1 = lauf("K1T", wahr, modell, kasten, K, albedo=alb)
+    first = [s for s in E1["segmente"] if abs(0.5 * (s["a"][2] + s["b"][2]) - 12.2) <= 0.15 and abs(s["a"][0]) < 0.25 and abs(s["b"][0]) < 0.25]
+    pruef(first and t1 is not None, f"K1T1 mit Quadertextur: First gefunden + gebaut ({b1.get('ergebnis')} {b1.get('rueckprojektion')} {b1.get('grund', '')}): {kurz(E1)}")
+    _, En, tn, bn = lauf("K1T2", wahr, TD.anbau(True), kasten, K, albedo=alb)
+    pruef(tn is None, f"K1T2 Nullkontrolle mit Quadertextur: kein Bauteil ({bn.get('grund')}): {kurz(En)}")
+
+
 def main():
-    baustein_guard(); klasse2(); klasse1()
+    baustein_guard(); klasse2(); klasse1(); klasse1_textur()
     print("ALLE OK" if not F else f"{len(F)} FEHLER"); return 1 if F else 0
 
 

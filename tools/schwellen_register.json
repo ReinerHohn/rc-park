@@ -4453,7 +4453,7 @@
   "tools/verbindung_kanten.py:MAX_KANTEN": {
    "klasse": "B",
    "wert": 4.0,
-   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: je Stufe",
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: je Stufe angenommen",
    "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
   },
   "tools/verbindung_kanten.py:SELBE_GRAD": {
@@ -4491,6 +4491,24 @@
    "wert": 0.3,
    "beleg": "lueckenschluss-1208 (08.12.2026): Ende einer Fotokante hoechstens so weit vor der Koerperflaeche (= verbindung_kanten.ANBINDEN_M); so weit wird es bis in den Koerper gezogen",
    "wirkung": "Guard/Einbindung des Bausteins verbindung_aus_kanten; keine Masszahl der Gestalt"
+  },
+  "tools/verbindung_kanten.py:VERSATZ_PX": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Textur-Gegenprobe: Stuetzung parallel so weit daneben wird abgezogen (Kante = Linie, Textur = Flaeche)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:TOR_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Rueckprojektions-Tor: Anteil der Fotos (mit Bildaenderung), in denen der Kanten-F1 mit Verbindung besser ist",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:MAX_VERSUCHE": {
+   "klasse": "B",
+   "wert": 25.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: so viele beste Grob-Hypothesen je Stufe werden verfeinert und mit Textur-Gegenprobe geprueft",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
   }
  },
  "weitere": [
