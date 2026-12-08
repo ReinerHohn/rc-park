@@ -1,3 +1,12 @@
+# Übergabe 08.12.2026 23:50 (Stand nach PC-Ausfall)
+## Stand 08.12. (gilt vor dem Rest dieser Datei, der ist vom 07.12.)
+- PC fiel nach 23:06 aus, kein Job läuft. main (448649e3d, West-f03-Fixes) und int-integration-1208i/1208b gepusht bzw. nach origin/sicherung-zweige/ gesichert.
+- Kurzkette kurz_20261208_220518 (Codestand ac281d8a5, int-integration-1208j, Log job_logs/kurz-int1208k.log) = ROT: Bestenliste-Rückschritt 22 Regionen, v.a. Dach/Traufe (z 37-38 m). Nicht mergen. Zwischen Vorlauf 0e3bd4546 und ihr liegen nur 897debfce + 448649e3d (beide schon auf main).
+- Agent läuft: Ursache Dach-Rückschritt (Fix, Rauschband oder geerbt). Bericht prüfen mit 3d-agent-abnahme.
+- Nächste Schritte: Agentenbericht; Dach am STL beider Läufe messen; Bild neben Bestand zeigen; erst dann Handy-3D/Merge. Methoden-Messpruefer meldet 17 hohe Befunde (eingabe_verlust, veraltete_kopie, rauschband_fehlt).
+
+---
+## Älterer Stand 07.12.
 # Übergabe 07.12.2026 16:57
 Weiter mit: „weiter" (oder /uebergabe fortsetzen). Anrede „mein grosser Meister", Deutsch, keine breiten Tabellen, Fehlerliste vor Lob, Bild vor Zahl, Schätzungen = ANNAHME. Nutzer ungeduldig ("Ich will Speed") – ETA nur mit Messung, lieber später als zu früh.
 
