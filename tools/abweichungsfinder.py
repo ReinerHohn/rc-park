@@ -140,6 +140,8 @@ TEILE_MAX = 400        # A hoechstens so viele Flecken je Foto und Art (Rechenze
 ZERL_MAX_PUNKTE = 4000 # A teilflecken(): hoechstens so viele Stichprobenpunkte je Befund im Nachbarschaftsgraphen (Rechenzeit; Zufallsauswahl fest)
 ZERL_KASTEN_ANTEIL = 0.5 # B teilflecken() Stufe 2: Kantenzug liegt mehrheitlich (> Haelfte seiner Punkte) im geweiteten Kasten eines anderen = dasselbe Bauteil
 # Runde 2 (Coordinator 30.11.: ganze Bauteile mit 0 Befunden - stimmen sie oder misst der Finder dort nicht?)
+NACHBAR_M = BUENDEL_M  # B (08.12.) Umkreis fuer die Teilgroesse der Schwere fehlender Kanten (teil_nachbar): gleiche 3D-Naehe wie das Buendeln
+ARTEN_NACHBAR = ("fehlt_kante", "fehlt_bogen")  # A fehlende Linien (Verbindung/Anbau) - Umriss/zu-viel-Arten behalten die eigene Teilgroesse
 REL_FLECK = 0.2        # B kleines Teil: Mindestfleck = min(MIN_FLECK_M2, (REL_FLECK x Teilgroesse)^2) - Spitze/Drehkoerper fallen nicht durch das Absolutmass
 TEIL_GEWICHT = 1.0     # B Schwere-Zusatz in m: + TEIL_GEWICHT x min(1, Wurzel(Fleck) / Teilgroesse) (greift auch bei absolut kleinem Fleck)
 MIN_FOTOS_DUENN = 2    # B duenn gesehene Stelle (hoechstens MIN_FOTOS messende Fotos, Durchgang/Innenraum): Beleg aus 2 Fotos bei Quote 1, Schwere halbiert
@@ -812,7 +814,7 @@ def richtung_3d(P_alle, P, r):
     return E
 
 
-def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None, nrm=None):
+def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, segnamen=None, wd=None, nrm=None, teil_schwere=None):
     """Zusammenhaengende Abweichungspixel (nach Schliessen) -> Flecken mit 3D-Punkten, Flaeche m2, Abweichung m, Teilgroesse.
     Mindestflaeche relativ zum Teil (kleines Teil: (REL_FLECK x Teilgroesse)^2). wd = Modelltiefe - Wolkentiefe je Pixel (Gegenprobe flach/raeumlich).
     Je Stichprobenpunkt P zusaetzlich (06.12., Zerlegung von Sammelflecken AF1): N = Modellnormale (nrm, NaN neben dem Modell), E = lokale 3D-Richtung
@@ -845,12 +847,24 @@ def flecken(maske, wert_m, P3, mpp, teil_m, art, nr, maxn=TEILE_MAX, seg=None, s
         out.append(dict(nr=nr, art=art, P=P[sel].astype(np.float32), c=np.median(P, 0), aus_m=float(np.linalg.norm(hi - lo)), fl_m2=fl,
                         N=N_, E=richtung_3d(P, P[sel], 0.5 * BUENDEL_M) if linie else np.full((len(sel), 3), np.nan, np.float32),
                         A=wert_m[yy[sel], xx[sel]].astype(np.float32),
-                        abw_m=float(np.median(wert_m[yy, xx])), teil_m=float(np.median(teil_m[yy, xx])),
+                        abw_m=float(np.median(wert_m[yy, xx])), teil_m=float(np.median((teil_m if teil_schwere is None else teil_schwere)[yy, xx])),
                         box=[int(xx.min()), int(yy.min()), int(xx.max()), int(yy.max())], n_px=int(len(yy)),
                         uv=np.stack([xx[sel_uv] + 0.5, yy[sel_uv] + 0.5], 1).astype(np.float32), wolke_m=wm,
                         klassen=({segnamen.get(int(k_), str(k_)): int(c_) for k_, c_ in zip(*np.unique(seg[yy, xx], return_counts=True))} if seg is not None and segnamen else {})))
     out.sort(key=lambda d: -d["fl_m2"])
     return out[:maxn]
+
+
+def teil_nachbar(tm, mpp, hit):
+    """(08.12.2026, Finder-Luecke Treppentuermchen-Anschlussdach) Teilgroesse fuer die SCHWERE einer fehlenden Kante = kleinstes Modellteil im Umkreis
+    NACHBAR_M (Minimum-Filter). Eine fehlende VERBINDUNG zwischen zwei Koerpern (Anschlussdach Rundturm -> Turmwand, Kehle, Steg) liegt im Modell auf der
+    grossen Wand (Teil ~20 m): rel und Teilanteil gingen gegen 0, die Schwere blieb < 0,5 trotz Quote 0,88 und 0,5 m Abweichung (Rang tief in der Liste).
+    Massgeblich ist das kleinere der beiden verbundenen Teile. Nur Schwere, nicht Mindestfleck (keine neuen Kleinflecken)."""
+    m_ = float(np.median(mpp[hit])) if hit.any() else 0.0
+    if not np.isfinite(m_) or m_ <= 0: return tm
+    r = int(min(60, max(1, round(NACHBAR_M / m_))))
+    t_ = np.where(np.isfinite(tm), tm, np.float32(1e6)).astype(np.float32)
+    return cv2.erode(t_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(np.float32)
 
 
 def teilgroesse(hit, ms, mi, mpp):
@@ -1055,9 +1069,10 @@ def foto_messen(cam, mesh, ray, hdirs, seg_dir, segnamen, breite):
     teile = dict(chamfer_fehlt_m=cf, chamfer_zuviel_m=cz, umriss_xor_m=xor_m)
     REST[cam["nr"]] = dict(rest_m=rest_wert(teile), **{k: (round(v, 4) if v is not None else None) for k, v in teile.items()}, kamera_tor=kf, himmel_veto_px=veto_px)
     if kf: return None, kf
-    tm = teilgroesse(hit, ms, mi, mpp)
+    tm = teilgroesse(hit, ms, mi, mpp); tn = teil_nachbar(tm, mpp, hit)
     F = []
-    for a in arten(): F += flecken(erg[a], werte.get(a, wert), P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm)
+    for a in arten(): F += flecken(erg[a], werte.get(a, wert), P3, mpp, tm, a, cam["nr"], seg=seg, segnamen=segnamen, wd=wd, nrm=nrm,
+                                   teil_schwere=tn if a in ARTEN_NACHBAR else None)
     info = dict(nr=cam["nr"], W=W, H=H, f=f, cx=P0["cx"], cy=P0["cy"], R=R, t=t, C=C, kam_px=kam_px, kam_m=kam_m, fremd_anteil=fremd_anteil, tol_med_px=float(np.median(tol_px[hit])),
                 tiefe=np.where(hit, depth, np.inf).astype(np.float16), stoer=stoer, sky=sky,
                 im=cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1], me=np.packbits(me), erg={a: np.packbits(erg[a]) for a in arten()},
