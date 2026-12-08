@@ -21,7 +21,9 @@ LOESUNG: Referenzen = BESTENLISTE (modelle/<obj>/bestand/bestenliste.json: frueh
   Region (Kasten + BUENDEL_M), der laut befund_status.deckt_merge gilt (geduldet mit Nutzerzitat oder in_arbeit in der Frist).
   Gestalt kommt nie aus diesem Tor (es urteilt nur ueber Aenderungen gegen Fotos; GESTALT NUR AUS FOTOKANTEN).
 Aufruf:
-  tools/py seg tools/bestenliste_tor.py pruefen modelle/<obj>/objekt.json --neu X.stl --aus DIR [--vorlauf V.stl] [--audit modelle/<obj>/audit] [--kameras 0]
+  tools/py seg tools/bestenliste_tor.py pruefen modelle/<obj>/objekt.json --neu X.stl --aus DIR [--vorlauf V.stl] [--audit modelle/<obj>/audit] [--kameras 0] [--faeden N]
+    (08.12.2026: Cache-Schluessel nach INHALT, nicht Pfad der Repo-Kopie; fehlende Masken in Faeden, Standard freie Kerne <= 6. Messung
+     Doku/projekt/betrieb/laufzeit-gpu.md: 553 -> 110 s je Kurzkette, Ausgabe identisch.)
   python3 -I tools/bestenliste_tor.py liste <obj>
   python3 -I tools/bestenliste_tor.py aufnehmen <obj> NAME X.stl --grund "<Beleg: Lauf, Bild neben Bestand>"
   python3 -I tools/bestenliste_tor.py ausnehmen <obj> NAME --kasten x0,y0,z0,x1,y1,z1 --grund "<Beleg>" [--befund TOR..]
