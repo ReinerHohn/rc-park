@@ -57,6 +57,7 @@ FOTO_WERKZEUGE = {
     "foto_suche": "Suche vom Foto aus: Bauteilkanten der Bauart (bauart_kanten) in guten Fotos (fotowahl), Tiefen-Sweep + Triangulation >= 3 Fotos, SE <= rueckrechnung.SE_MAX_M; nur ein Element mit ALLEN Kantenmassen seiner Bauart gemessen (04.12.2026)",
     "nischen_fenster": "Fenster/Nische: Umriss aus den Kanten des Wandbilds, Formfamilie je Einzelfoto-Ortho mit eigener Umrisssuche auf dessen Kanten (Kantenstuetze), Mehrheit >= 3 Fotos (04.12.2026)",
     "uhr_punkte": "Turmuhr-Zifferblatt (Ziffernband, Zifferbreiten, Zeigerlaengen) als Punkte je gutem Einzelfoto (Zeichenmaske, auf das Gestaltfoto ausgerichtet), Median/MAD, >= 3 Fotos (uhren_wandbild.punkte_mass, 07.12.2026)",
+    "luecken_aus_kanten": "Koerper aus unerklaerten Fotokanten (Kettenstufe bauplan_luecken): Kanten Anker->Anker (verbindung_kanten), drei Stichproben Quote >= 0,45, Rueckprojektions-Tor, Nullkontrolle; Anschluss an Modellflaechen (08.12.2026)",
     "verbindung_kanten": "Verbindung zweier Modellkoerper (Anschlussdach/First/Wange): Bruecken-Hypothesen Anker->Anker durch Luft, unerklaerte Fotokanten, Gruppenschnitt >= 2 Blickwinkelgruppen, >= 3 Fotos (08.12.2026)",
     "durchfahrt_innen_fotos":"Innenform einer Tordurchfahrt (flache Decke/Gewoelbe, Stirntiefe) aus waagrechtem Ebenen-Sweep der Fotos, die hineinsehen (30.11.2026)",
 }

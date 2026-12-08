@@ -74,6 +74,9 @@ def main():
     pruef(set(sp) == set(LK.STICHPROBEN) and all("quote_min" in v and "f1_ohne" in v["rueckprojektion"] and "gruppen_stuetzend" in v for v in sp.values()),
           f"L1d drei Stichproben gemessen: {[(n, v.get('n'), v.get('quote_min'), v['rueckprojektion'].get('f1_ohne'), v['rueckprojektion'].get('f1_mit'), v['rueckprojektion'].get('fotos_besser'), v.get('gruppen_stuetzend'), v.get('gruppen_sehend')) for n, v in sp.items()]}")
     pruef(len(R["gebaut"]) >= 1 and R["gebaut"][0]["gestalt_quelle"], f"L1e Teil gebaut: {[(g['name'], g['klasse'], g['volumen_m3']) for g in R['gebaut']]} | {dach[0].get('grund') if dach else ''}")
+    kg = (R["gebaut"][0].get("koerper") or {}) if R["gebaut"] else {}
+    pruef(bool(kg) and kg.get("wasserdicht") and kg.get("mindestmass_ok") and (kg.get("volumen_m3") or 0) >= 0.5 and (kg.get("n_flaechen") or 0) >= 4,
+          f"L1f geschlossener druckbarer KOERPER (Nutzer 08.12.: kein Stab/Keil): {kg}")
     # L2 ohne Luecke (Fotos zeigen nichts), Finder-Fleck an derselben Stelle
     kams0 = kameras(modell); sw0 = kantenstufe(modell, False, rng)
     R0 = LK.stufe(modell, kams0, sw0, befunde=[dict(art="fehlt_kante", mitte=[0.0, W_ + 0.6, 11.8], schwere=1.0)], max_kisten=2, log=print)

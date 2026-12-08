@@ -229,20 +229,56 @@ def kanten_messen(Vs, seg):
     return out
 
 
-def f1_je_ansicht(mesh, teil_tm, V):
-    """Rueckprojektions-F1 je Ansicht ohne/mit Teil (verbindung_kanten.kanten_f1), einmal fuer alle Ansichten; Stichproben = Teilmengen."""
-    import trimesh
+def _modellkanten(ray_, m_, a):
+    """Modellkanten (Silhouette + Knick) des Netzes m_ in der Ansicht a (Ausschnitt, Arbeitsaufloesung) - wie verbindung_kanten.kanten_f1."""
+    import abweichungsfinder as AF
+    h, w = a["h"], a["w"]; f, cx, cy, R, t = a["f"], a["cx"], a["cy"], a["R"], a["t"]
+    uu, vv = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5); dc = np.stack([(uu - cx) / f, (vv - cy) / f, np.ones_like(uu)], -1).reshape(-1, 3)
+    dw = dc @ R; dw /= np.linalg.norm(dw, axis=1, keepdims=True); C = -R.T @ t
+    fid = ray_.intersects_first(np.broadcast_to(C, dw.shape).copy(), dw).reshape(h, w); hit = fid >= 0
+    if not hit.any(): return np.zeros((h, w), bool)
+    Fn = np.asarray(m_.face_normals); V0 = np.asarray(m_.triangles[:, 0]); fh = fid[hit]; Dh = dw.reshape(h, w, 3)[hit]; nn = Fn[fh]
+    den = (Dh * nn).sum(1); den[np.abs(den) < 1e-9] = 1e-9; tw = ((V0[fh] - C) * nn).sum(1) / den; dcz = dc.reshape(h, w, 3)[hit]
+    depth = np.full((h, w), np.nan, np.float32); depth[hit] = tw * dcz[:, 2] / np.linalg.norm(dcz, axis=1)
+    nrm = np.zeros((h, w, 3), np.float32); nrm[hit] = nn * -np.sign(den)[:, None]
+    ms, mi, mw = AF.modellkanten(hit, depth, nrm); return ms | mi
+
+
+def rueckprojektion_je_ansicht(mesh, teil_tm, V, tol=2):
+    """Je Ansicht (einmal fuer alle; Stichproben = Teilmengen): Kanten-F1 ohne/mit Teil UND FLAECHENRAND-PROBE: die NEUEN Modellkanten des Teils
+    (Silhouette/Flaechenraender, Em_mit ohne Em_ohne) tragen eine Fotokante (Hell-/Farbwechsel) haeufiger als dieselbe Linie +-VERSATZ_PX daneben
+    (Kante statt Textur). -> (F0, F1, rand_auf, rand_neben) je Ansicht (nan = keine Bildaenderung)."""
+    import cv2, trimesh
     neu = trimesh.util.concatenate([mesh, teil_tm]); _, f_alt = VK.ray_cache(mesh); _, f_neu = VK.ray_cache(neu)
-    _, _, F0 = VK.kanten_f1(V, f_alt); _, _, F1 = VK.kanten_f1(V, f_neu)
-    return F0, F1
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * tol + 1, 2 * tol + 1)); n = len(V)
+    F0, F1, RA, RN = (np.full(n, np.nan) for _ in range(4)); o = int(round(VK.VERSATZ_PX))
+    def f1(Em, Ef):
+        if not Ef.any() or not Em.any(): return np.nan
+        rc = (Ef & cv2.dilate(Em.astype(np.uint8), ker).astype(bool)).sum() / Ef.sum(); pr = (Em & cv2.dilate(Ef.astype(np.uint8), ker).astype(bool)).sum() / Em.sum()
+        return 2 * rc * pr / max(rc + pr, 1e-9)
+    for j, a in enumerate(V):
+        E0 = _modellkanten(*f_alt(a["rv"]), a); E1 = _modellkanten(*f_neu(a["rv"]), a); Ef = a["Ef"]
+        F0[j], F1[j] = f1(E0, Ef), f1(E1, Ef)
+        En = E1 & ~cv2.dilate(E0.astype(np.uint8), ker).astype(bool)
+        if En.sum() >= 20:
+            Ed = cv2.dilate(Ef.astype(np.uint8), ker).astype(bool); RA[j] = float(Ed[En].mean())
+            RN[j] = float(min(Ed[np.roll(En, s_, axis=ax)].mean() for s_ in (o, -o) for ax in (0, 1)))
+    return F0, F1, RA, RN
 
 
-def tor(F0, F1, idx):
+def tor(F0, F1, idx, RA=None, RN=None):
+    """Rueckprojektions-Tor einer Stichprobe: Kanten-F1 im Mittel besser UND Mehrheit der Fotos mit Bildaenderung besser UND Flaechenrand-Probe in der
+    Mehrheit der Fotos mit neuem Rand (Rand traegt Fotokante haeufiger als daneben)."""
     F0, F1 = F0[idx], F1[idx]; m = np.isfinite(F0) & np.isfinite(F1)
     if not m.any(): return dict(f1_ohne=None, f1_mit=None, fotos_besser=0, fotos_geaendert=0, tor=False)
     f0, f1 = float(np.mean(F0[m])), float(np.mean(F1[m])); d = F1[m] - F0[m]; ch = np.abs(d) > 1e-4; besser = int((d[ch] > 0).sum()); n_ = int(ch.sum())
-    return dict(f1_ohne=round(f0, 4), f1_mit=round(f1, 4), ansichten=int(m.sum()), fotos_besser=besser, fotos_geaendert=n_,
-                tor=bool(f1 > f0 and n_ > 0 and besser >= VK.TOR_MEHRHEIT * n_))
+    T = dict(f1_ohne=round(f0, 4), f1_mit=round(f1, 4), ansichten=int(m.sum()), fotos_besser=besser, fotos_geaendert=n_)
+    ok = f1 > f0 and n_ > 0 and besser >= VK.TOR_MEHRHEIT * n_
+    if RA is not None:
+        ra, rn = RA[idx], RN[idx]; mr = np.isfinite(ra); rb = int((ra[mr] > rn[mr]).sum()); nr = int(mr.sum())
+        T.update(rand_fotos=nr, rand_besser=rb, rand_auf=(round(float(np.mean(ra[mr])), 3) if nr else None), rand_neben=(round(float(np.mean(rn[mr])), 3) if nr else None))
+        ok = ok and nr > 0 and rb >= VK.TOR_MEHRHEIT * nr
+    T["tor"] = bool(ok); return T
 
 
 # ---------------------------------------------------------------- Kiste pruefen
@@ -268,21 +304,25 @@ def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
         if not null: r["fotoauftrag"] = VK.fotoauftrag(mesh, kasten, Vstd, seg)
         if null and seg: r["_V"] = V
         return r
-    teil, beleg = BT.verbindung_aus_kanten(seg, mesh_abstand=VK.Oberflaeche(mesh, kasten).abstand)
+    O = VK.Oberflaeche(mesh, kasten, rand=BT.KOERPER_ANSCHLUSS_M); ray0, _ = VK.ray_cache(mesh)[1]([0, 0, 0])
+    teil, beleg = BT.koerper_aus_kanten(seg, naechster=lambda X: O.P[O.baum.query(X)[1]], ray=ray0, mesh_abstand=O.abstand)
     r["baustein"] = {k: v for k, v in beleg.items() if k not in ("gestalt_quelle",)}
     SP = {}
     if teil is not None:
-        tm = trimesh.Trimesh(*BT.manifold_netz(teil)); F0, F1 = f1_je_ansicht(mesh, tm, V); nrs = [v["nr"] for v in V]
+        tm = trimesh.Trimesh(*BT.manifold_netz(teil)); F0, F1, RA, RN = rueckprojektion_je_ansicht(mesh, tm, V); nrs = [v["nr"] for v in V]
+        r["koerper"] = {k: beleg.get(k) for k in ("volumen_m3", "masse_m", "masse_mm_h0", "n_flaechen", "n_dreiecke", "wasserdicht", "mindestmass_ok", "anschlusspunkte",
+                                                  "anteil_im_modell", "dicke_m")}; r["teil"] = teil
     for name in STICHPROBEN:
         Vs = _teil(V, S, name); M_ = kanten_messen(Vs, seg); qmin = min(m["quote"] for m in M_)
-        T_ = tor(F0, F1, np.array([nr in S[name] for nr in nrs])) if teil is not None else dict(tor=False, grund="Baustein baut nicht")
+        T_ = tor(F0, F1, np.array([nr in S[name] for nr in nrs]), RA, RN) if teil is not None else dict(tor=False, grund="Baustein baut nicht")
         SP[name] = dict(n=len(Vs), kanten=M_, quote_min=qmin, gruppen_sehend=max(m["gruppen_sehend"] for m in M_),
                         gruppen_stuetzend=min(m["gruppen_stuetzend"] for m in M_), rueckprojektion=T_,
                         ok=bool(qmin >= QUOTE_STICHPROBE and T_["tor"]))
     r["stichproben"] = SP
     gruende = [f"{n}: Quote {SP[n]['quote_min']:.2f}{' < ' + str(QUOTE_STICHPROBE) if SP[n]['quote_min'] < QUOTE_STICHPROBE else ''}, Tor "
                f"{'ok' if SP[n]['rueckprojektion'].get('tor') else 'ROT'} (F1 {SP[n]['rueckprojektion'].get('f1_ohne')} -> {SP[n]['rueckprojektion'].get('f1_mit')}, "
-               f"besser {SP[n]['rueckprojektion'].get('fotos_besser')}/{SP[n]['rueckprojektion'].get('fotos_geaendert')})" for n in STICHPROBEN]
+               f"besser {SP[n]['rueckprojektion'].get('fotos_besser')}/{SP[n]['rueckprojektion'].get('fotos_geaendert')}, Flaechenrand "
+               f"{SP[n]['rueckprojektion'].get('rand_besser')}/{SP[n]['rueckprojektion'].get('rand_fotos')})" for n in STICHPROBEN]
     r["grund"] = "; ".join(gruende)
     r["klasse"] = klasse(seg, beleg)
     if teil is None:
@@ -318,22 +358,24 @@ def bilder(r, kams, mesh, pfad_dir, tag, log=print):
                 if VK.quelle_von(V[k]["nr"]) in qs or any(k == w for w, _ in wahl): continue
                 wahl.append((k, gg)); break
         if len(wahl) >= BILDER_MIN and len({gg for _, gg in wahl}) >= min(BILDER_GRUPPEN_MIN, len(G)): break
-    m_ = mesh
-    if r.get("teil") is not None: m_ = trimesh.util.concatenate([mesh, trimesh.Trimesh(*BT.manifold_netz(r["teil"]))])
+    m_ = mesh; zeich = seg                                                  # rot = Modell OHNE Teil, gruen = Kanten des Koerpers (Flaechenraender) bzw. Fotokanten
+    if r.get("teil") is not None:
+        tm = trimesh.Trimesh(*BT.manifold_netz(r["teil"])); ang = tm.face_adjacency_angles; E_ = tm.face_adjacency_edges[ang > np.radians(10)]
+        zeich = [dict(stufe=1, a=tm.vertices[e[0]].tolist(), b=tm.vertices[e[1]].tolist()) for e in E_]
     os.makedirs(pfad_dir, exist_ok=True); kasten = np.array(r["kasten"]); out = []
     for k, gg in wahl:
         c = next((c for c in kams if c["nr"] == V[k]["nr"]), None)
         if c is None: continue
         p = os.path.join(pfad_dir, f"{tag}_g{gg}_{V[k]['nr'][:40]}.jpg")
-        t = f"{V[k]['nr'][:26]} G{gg} az{V[k]['az']:.0f} el{V[k]['el']:.0f} St {An[0, k]:.2f} {r['entscheidung']} rot=Modell gruen=Kanten"
-        q = VK.ueberlagerung(c["k"], c["foto"], m_, kasten, seg, p, titel=t)
+        t = f"{V[k]['nr'][:26]} G{gg} az{V[k]['az']:.0f} el{V[k]['el']:.0f} St {An[0, k]:.2f} {r['entscheidung']} rot=Modell gruen=Koerper"
+        q = VK.ueberlagerung(c["k"], c["foto"], m_, kasten, zeich, p, titel=t)
         if q == p: out.append(dict(bild=p, gruppe=int(gg), nr=V[k]["nr"], stuetzung=round(float(An[0, k]), 2)))
     log(f"  Bilder {tag}: {len(out)} aus {len({o['gruppe'] for o in out})} Gruppen")
     return out
 
 
 # ---------------------------------------------------------------- Stufe
-def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print):
+def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print, stl_dir=None, verschiebung=(0, 0, 0), massstab=87.0):
     """Kern der Kettenstufe (ohne Dateien) -> dict(gebaut, befunde, nullkontrolle, kandidaten, eingang)."""
     t0 = time.time(); _, ray_fuer = VK.ray_cache(mesh); baum = oberflaeche_baum(mesh)
     K, ohne, info = kandidaten(mesh, sweep, befunde, baum)
@@ -357,12 +399,17 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
         r = kiste_pruefen(mesh, k["kasten"], kams, ray_fuer, log=log); r.update(quelle=k["quelle"], name=f"K{i + 1}", eingang=k["art"])
         if r["entscheidung"] == "gebaut" and not null_ok:
             r.update(entscheidung="unsicher", grund=f"Nullkontrolle nicht bestanden ({schein} Schein-Kandidaten, {len(auswertbar)}/{n_null} Stellen auswertbar); " + r.get("grund", ""))
-            r.pop("teil", None)
         log(f"  -> {r['entscheidung']} {r.get('klasse', '')}: {r.get('grund', '')} ({r.get('laufzeit_s')} s)")
         if bilder_dir and r.get("segmente"): r["bilder"] = bilder(r, kams, mesh, bilder_dir, r["name"], log)
+        if stl_dir and r.get("teil") is not None:                            # Koerper als STL im Modellrahmen (mm, 1:87 = Meter * 1000/87, wie das Kettenmodell)
+            import trimesh, bauteile as BT
+            os.makedirs(stl_dir, exist_ok=True); tm = trimesh.Trimesh(*BT.manifold_netz(r["teil"]))
+            tm.apply_translation(-np.asarray(verschiebung, float)); tm.apply_scale(1000.0 / massstab)
+            r["stl"] = os.path.join(stl_dir, f"{r['name']}_{r['entscheidung']}_1-{massstab:.0f}.stl"); tm.export(r["stl"])
+            log(f"  Koerper-STL {r['stl']} (wasserdicht {tm.is_watertight}, {(r.get('koerper') or {}).get('masse_mm_h0')} mm)")
         if r["entscheidung"] == "gebaut":
             gebaut.append(dict(name=r["name"], klasse=r["klasse"], kasten=r["kasten"], punkte=r["punkte"], gestalt_quelle=r["gestalt_quelle"], element=r["element"],
-                               volumen_m3=r["volumen_m3"], dicke_m=r["dicke_m"], segmente=r["segmente"]))
+                               volumen_m3=r["volumen_m3"], dicke_m=r["dicke_m"], segmente=r["segmente"], koerper=r.get("koerper"), stl=r.get("stl")))
         elif r["entscheidung"] in ("unsicher", "nicht_belegt"):
             befunde_out.append(dict(art="luecke_unsicher" if r["entscheidung"] == "unsicher" else "luecke_nicht_belegt", mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(),
                                     kasten=r["kasten"], eingang=k["quelle"], klasse=r.get("klasse"), grund=r.get("grund"), kanten=len(r.get("segmente") or []),
@@ -427,7 +474,8 @@ def main(argv=None):
     if not kams:
         erg.update(gebaut=[], befunde=[dict(art="luecken_nicht_pruefbar", grund="keine Kamera geladen")]); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
         print("LUECKEN: keine Kamera - nichts pruefbar", flush=True); return 3
-    R = stufe(mesh, kams, sweep, befunde, a.max_kisten, N_NULL, a.bilder or None)
+    R = stufe(mesh, kams, sweep, befunde, a.max_kisten, N_NULL, a.bilder or None, stl_dir=os.path.join(aus, "luecken_teile"), verschiebung=versch,
+              massstab=float(obj.get("stl_massstab", 87)))
     for b in R["gebaut"]: b["punkte"] = (np.array(b["punkte"]) - np.array(versch)).round(4).tolist()      # Generatorrahmen
     erg.update(R); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
     nk = R["nullkontrolle"]; n_ = lambda art: sum(b["art"] == art for b in R["befunde"])

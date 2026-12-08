@@ -4617,6 +4617,18 @@
    "wert": 0.5,
    "beleg": "bruecke-stufe-1208 (08.12.2026): Echtlauf Schwabentor - Abstand zu JEDEM unerklaerten Punkt liess nur 1 Nullstelle; Regel 'kein unerklaerter Punkt in Kiste + Rand' (Rand ~ 2 x tol 0,245)",
    "wirkung": "Wahl der Nullstellen (Messverfahren)"
+  },
+  "tools/bauteile.py:KOERPER_ANSCHLUSS_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): tools/test_luecken_aus_kanten.py L1f geschlossener Koerper (1,27 m3, wasserdicht, Mindestmass ok); = Luecke zwischen Koerpern (Fleck-Kiste 3 m)",
+   "wirkung": "Anschluss des Koerpers aus Fotokanten an Modellflaechen (Rueckseite/Unterseite); Bau nur nach Rueckprojektions-Tor"
+  },
+  "tools/bauteile.py:KOERPER_SCHRITT_M": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): tools/test_luecken_aus_kanten.py L1f geschlossener Koerper (1,27 m3, wasserdicht, Mindestmass ok); Kantenprobe fuer Anschluss ~ Ankerraster",
+   "wirkung": "Anschluss des Koerpers aus Fotokanten an Modellflaechen (Rueckseite/Unterseite); Bau nur nach Rueckprojektions-Tor"
   }
  },
  "weitere": [

@@ -4498,6 +4498,68 @@ def verbindung_aus_kanten(segmente, mesh_abstand=None, d_min=DRUCK_MIN_M, einbin
     return teil, beleg
 
 
+KOERPER_ANSCHLUSS_M = 3.0       # Anschluss eines Kantenpunkts an Modellflaechen hoechstens so weit (= luecken_aus_kanten Luecke zwischen Koerpern)
+KOERPER_SCHRITT_M = 0.25        # Kanten fuer den Anschluss in so feinen Schritten beproben
+
+
+def koerper_aus_kanten(segmente, naechster=None, ray=None, mesh_abstand=None, d_min=DRUCK_MIN_M, einbinden=VERBINDUNG_EINBINDEN_M,
+                       max_m=VERBINDUNG_MAX_M, anschluss_m=KOERPER_ANSCHLUSS_M, schritt=KOERPER_SCHRITT_M):
+    """08.12.2026 (bruecke-stufe-1208, Nutzer: 'das Treppendach ist ein Gebaeudeteil, kein Stab/Keil') GESCHLOSSENER KOERPER aus einem Buendel verbundener
+    Fotokanten (First, Traufe, Wange, Grat) - generisch: die Kanten bestimmen die SICHTBARE Flaeche (Ebene/Regelflaeche zwischen den Kantenpaaren), der Koerper
+    wird seitlich/hinten/unten an die vorhandenen Modellflaechen ANGESCHLOSSEN: je Kantenprobe (alle `schritt` m) der naechste Modellflaechenpunkt
+    (naechster(X) -> Punkte) und der Treffer senkrecht nach unten (ray.intersects_location), je <= anschluss_m, um `einbinden` in den Koerper verlaengert.
+    Koerper = konvexe Huelle von Kanten + Anschlusspunkten (geschlossen, wasserdicht), Mindestmass d_min je Achse (sonst Platte auf d_min verdickt, ANNAHME).
+    Guard wie verbindung_aus_kanten (>= 2 verbundene, nicht kollineare Kanten mit gueltiger Foto-Messung, Ausdehnung <= max_m); Anteil im Modell wird NUR
+    gemeldet (der Anschluss liegt absichtlich im Modell). -> (Manifold | None, Beleg mit n_flaechen/anschlusspunkte/ausdehnung_m)."""
+    seg = list(segmente or []); beleg = dict(quelle="bauteile.koerper_aus_kanten", n_kanten=len(seg))
+    def nein(grund):
+        beleg.update(ergebnis="nicht_gebaut", rolle="nicht_gebaut", grund=grund); return None, beleg
+    if len(seg) >= 2:
+        G = verbundene_kanten(seg, mesh_abstand); beleg.update(gruppen_kanten=[len(g) for g in G]); seg = [seg[i] for i in G[0]]; beleg["n_kanten"] = len(seg)
+    if len(seg) < 2: return nein(f"{len(seg)} Fotokante(n) - eine Flaeche braucht >= 2 verbundene Kanten (Fleck + Fotoauftrag)")
+    gq = [GQ.messung("luecken_aus_kanten", fotos=s_.get("fotos"), n_fotos=int(s_.get("n_stuetz", len(s_.get("fotos") or []))),
+                     fotos_gesehen=int(s_.get("n_sicht", 0)), a=s_["a"], b=s_["b"]) for s_ in seg]
+    gu = [GQ.gueltig(g) for g in gq]
+    if not all(ok for ok, _ in gu): return nein("Fotomessung ungueltig: " + "; ".join(gr for ok, gr in gu if not ok))
+    K = np.array([p for s_ in seg for p in (s_["a"], s_["b"])], float); c = K.mean(0); _, _, Vt = np.linalg.svd(K - c, full_matrices=False)
+    ausd_k = np.ptp((K - c) @ Vt.T, axis=0)
+    if ausd_k[1] < d_min: return nein(f"Kanten kollinear (zweite Ausdehnung {ausd_k[1]:.3f} m) - keine Flaeche bestimmt (Fleck + Fotoauftrag)")
+    X = np.vstack([np.array(s_["a"], float) + t * (np.array(s_["b"], float) - np.array(s_["a"], float))
+                   for s_ in seg for t in np.linspace(0, 1, max(2, int(np.ceil(np.linalg.norm(np.subtract(s_["b"], s_["a"])) / schritt)) + 1))])
+    A = []
+    if naechster is not None:
+        Q = np.asarray(naechster(X), float); d = Q - X; L = np.linalg.norm(d, axis=1); m = (L <= anschluss_m) & (L > 1e-6)
+        A.append(Q[m] + einbinden * d[m] / L[m, None])
+    if ray is not None:
+        dn = np.tile([0.0, 0.0, -1.0], (len(X), 1)); loc, ri, _ = ray.intersects_location(X + [0, 0, -1e-3], dn, multiple_hits=False)
+        if len(loc):
+            L = X[ri, 2] - loc[:, 2]; m = L <= anschluss_m; A.append(loc[m] - [0, 0, einbinden])
+    A = np.vstack(A) if A else np.zeros((0, 3))
+    P = np.vstack([K, A]); beleg.update(anschlusspunkte=int(len(A)), kantenproben=int(len(X)))
+    c = P.mean(0); _, _, Vt = np.linalg.svd(P - c, full_matrices=False); ausd = np.ptp((P - c) @ Vt.T, axis=0)
+    beleg["ausdehnung_m"] = [round(float(x), 3) for x in ausd]
+    if ausd[0] > max_m: return nein(f"Ausdehnung {ausd[0]:.2f} m > {max_m} m")
+    dicke = None
+    if ausd[2] < d_min:                                                    # kein Anschluss in die Tiefe: Platte auf Druck-Mindestmass (ANNAHME)
+        n = Vt[2]; P = np.vstack([P + 0.5 * d_min * n, P - 0.5 * d_min * n]); dicke = d_min
+    if mesh_abstand is not None:
+        rng = np.random.default_rng(0); w = rng.dirichlet(np.ones(len(P)), 300); _, au = mesh_abstand(w @ P); beleg["anteil_im_modell"] = round(float(np.mean(~au)), 3)
+    teil = M.hull_points([tuple(map(float, p)) for p in P])
+    if teil.is_empty() or teil.volume() <= 0: return nein("Huelle leer")
+    me = teil.to_mesh(); V_ = np.asarray(me.vert_properties)[:, :3]; Tn = np.asarray(me.tri_verts)
+    nrm = np.cross(V_[Tn[:, 1]] - V_[Tn[:, 0]], V_[Tn[:, 2]] - V_[Tn[:, 0]]); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
+    ebenen = {(tuple(np.round(n_, 3)), round(float(n_ @ V_[t[0]]), 3)) for n_, t in zip(nrm, Tn)}
+    bb = np.ptp(V_, axis=0)
+    beleg.update(ergebnis="gebaut", rolle=None, gestalt_quelle=gq[0], gestalt_quellen=[g["id"] for g in gq], volumen_m3=round(float(teil.volume()), 4),
+                 dicke_m=(None if dicke is None else round(dicke, 4)), n_flaechen=len(ebenen), n_dreiecke=int(len(Tn)), wasserdicht=bool(teil.status().name == "NoError"),
+                 masse_m=[round(float(x), 3) for x in bb], masse_mm_h0=[round(float(x) * 1000 / 87, 2) for x in bb], mindestmass_ok=bool(bb.min() >= d_min),
+                 element=f"Koerper aus {len(seg)} Fotokanten + {len(A)} Anschlusspunkten",
+                 hinweis=("ANNAHME Dicke = Druck-Mindestmass (kein Anschluss in die Tiefe)" if dicke else
+                          "sichtbare Flaechen aus Fotokanten, Rueckseite/Unterseite an die Modellflaechen angeschlossen (konvexe Huelle)"))
+    beleg.pop("rolle")
+    return teil, beleg
+
+
 def luecken_aus_json(koerper, datei):
     """08.12.2026 (bruecke-stufe-1208) Kettenstufe 'bauplan_luecken' (tools/luecken_aus_kanten.py -> audit/luecken_aus_kanten.json): GEBAUTE Teile aus
     unerklaerten Fotokanten (alle drei Stichproben + Rueckprojektions-Tor + Nullkontrolle bestanden; Klasse z. B. Bruecke/First/Wange/Platte nur als Ausgabe)
