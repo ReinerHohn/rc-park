@@ -165,8 +165,16 @@ def bauen(stand, repo, stufen_log=None, venvs=None, sys_dirs=SYS_ERSETZEN):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--stand", required=True); ap.add_argument("--repo", required=True)
-    ap.add_argument("--stufen_log"); ap.add_argument("--aus", required=True); a = ap.parse_args(argv)
+    ap.add_argument("--stufen_log"); ap.add_argument("--aus", required=True)
+    ap.add_argument("--zusatz", help="Datei mit weiteren Pfaden (je Zeile), die ECHT mit muessen (pod_kurzkette.sh: Luecken/gelesene Attrappen frueherer Laeufe)")
+    a = ap.parse_args(argv)
     L, K = bauen(a.stand, a.repo, a.stufen_log)
+    if a.zusatz and os.path.exists(a.zusatz):
+        Z = [z.strip() for z in open(a.zusatz) if z.strip()]
+        for p in Z:
+            if any(g in p for g in GEHEIM): continue
+            L.kette(p); L.pfad(p, True)
+        K["zusatz"] = len(Z)
     if L.geheim:
         print(f"FEHLER: {len(L.geheim)} Pfade mit Geheimnissen in der Liste (z. B. {L.geheim[0]}) - nie hochladen"); return 3
     os.makedirs(a.aus, exist_ok=True)

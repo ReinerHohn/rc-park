@@ -33,7 +33,7 @@ if [ -z "$STAND" ]; then STAND=$(cd "$REPO/tools" && python3 -I -c "import baute
 IFS=, read -ra GL <<< "$GPUS"
 for g in "${GL[@]}"; do python3 -c "import sys; float(sys.argv[1])" "${g##*=}" 2>/dev/null || { echo "FEHLER: kein Preis fuer '$g' (ID=PREIS_H aus get-gpu-type)"; exit 2; }; done
 LAUF=${POD_LAUF_DIR:-$WURZEL/_pod/lauf_$(date +%Y%m%d_%H%M%S)}; mkdir -p "$LAUF"; LOG=$LAUF/pod_kurzkette.log; exec > >(tee -a "$LOG") 2>&1; TEE=$!
-ZUSTAND=$WURZEL/_pod/hochgeladen_$VOL.json
+ZUSTAND=$WURZEL/_pod/hochgeladen_$VOL.json; ZUSATZ=${POD_ZUSATZ:-$WURZEL/_pod/zusatz_bedarf.txt}
 POD_ID=; POD_ID_ALT=; T_START=0; T_SSH=0; WACHE=0; GPU_ID=; PREIS=0; T0=$(date +%s); H=; P=; declare -A ZT
 SO=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=15 -o ServerAliveInterval=30)
 rk() { RUNPOD_API_KEY=$(cat ~/.runpod/api_key 2>/dev/null) "$RPC" "$@"; }
@@ -58,7 +58,7 @@ trap 'echo "Abbruch (Signal)"; ende 30' INT TERM HUP
 echo "$(date '+%F %T') pod_kurzkette START repo=$REPO ($(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)) stand=$STAND ziel=$ZIEL lauf=$LAUF"
 # (1) Dateiliste
 t=$(date +%s); SL=(); [ -n "$SLOG" ] && SL=(--stufen_log "$SLOG")
-python3 -I "$HIER/pod_kk/manifest.py" --stand "$STAND" --repo "$REPO" "${SL[@]}" --aus "$LAUF" || { echo "FEHLER: Dateiliste"; ende 3; }
+python3 -I "$HIER/pod_kk/manifest.py" --stand "$STAND" --repo "$REPO" "${SL[@]}" --zusatz "$ZUSATZ" --aus "$LAUF" || { echo "FEHLER: Dateiliste"; ende 3; }
 ZT[manifest_s]=$(( $(date +%s) - t ))
 # (2) Hochladen (nur Geaendertes)
 t=$(date +%s); TR=(); [ $TROCKEN = 1 ] && TR=(--trocken)
@@ -136,9 +136,21 @@ import json, os, sys
 try: E = json.load(open(sys.argv[1])).get("enoent") or []
 except (OSError, ValueError): E = []
 for p in E:
-    if os.path.exists(p): print(p)
+    if os.path.exists(p) and "/__pycache__/" not in p: print(p)
 EOF
 nl=$(wc -l < "$LAUF/luecken.txt"); ZT[luecken]=$nl
+# 08.12. A100-Lauf 7 (rc 6: 6 Attrappen gelesen): Luecken + gelesene Attrappen dauerhaft als Zusatz-Bedarf merken -> der naechste Aufruf laedt sie
+# echt hoch (manifest.py --zusatz). Selbstheilend statt Handliste.
+python3 -I - "$LAUF/spur.json" "$LAUF/luecken.txt" "$ZUSATZ" <<'EOF'
+import json, os, sys
+try: A = json.load(open(sys.argv[1])).get("attrappe_gelesen") or []
+except (OSError, ValueError): A = []
+alt = set(open(sys.argv[3]).read().split("\n")) if os.path.exists(sys.argv[3]) else set()
+neu = [p for p in A + open(sys.argv[2]).read().split("\n") if p and p not in alt and os.path.isfile(p)]
+if neu:
+    with open(sys.argv[3], "a") as f: f.write("".join(p + "\n" for p in neu))
+    print(f"ZUSATZ-BEDARF: {len(neu)} Dateien fuer den naechsten Lauf gemerkt ({sys.argv[3]})")
+EOF
 [ "$nl" -gt 0 ] && { echo "WARNUNG: $nl Pfade fehlten auf dem Pod, existieren lokal (Luecke im Hochladen - Liste $LAUF/luecken.txt):"; head -n 10 "$LAUF/luecken.txt"; }
 # (8) Register
 if [ -n "$KD" ] && [ -n "$(sed -n 's/^kurzkette \([0-9]*\)/\1/p' "$LAUF/zeiten.txt" 2>/dev/null)" ]; then

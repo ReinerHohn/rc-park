@@ -42,7 +42,7 @@ EOF
 cat > "$D/bin/rsync" <<'EOF'
 #!/bin/bash
 B=$(dirname "$0"); echo "rsync $*" >> "$B/aufrufe.log"; z="${@: -1}"
-case "$*" in *kurzkette.out*) [ -f "$B/kurz_out" ] && cp "$B/kurz_out" "$z/kurzkette.out";; esac
+case "$*" in *kurzkette.out*) [ -f "$B/kurz_out" ] && cp "$B/kurz_out" "$z/kurzkette.out"; [ -f "$B/spur_json" ] && cp "$B/spur_json" "$z/spur.json";; esac
 exit 0
 EOF
 cat > "$D/bin/rclone" <<'EOF'
@@ -80,6 +80,12 @@ rc=$(lauf --gpu "Karte"); [ "$rc" = 2 ] && ! grep -q 'pod create' "$D/bin/aufruf
 echo "D Attrappe gelesen"
 echo 6 > "$D/bin/pod_rc"; rc=$(lauf --gpu "Karte=0.5"); rm -f "$D/bin/pod_rc"
 [ "$rc" = 6 ] && [ ! -f "$D/bin/lebt" ] && ok "rc 6, Pod geloescht" || fehl "rc $rc, lebt $([ -f "$D/bin/lebt" ] && echo ja)"
+printf '{"attrappe_gelesen": ["%s"], "enoent": []}\n' "$D/fest/ordner/gross.bin" > "$D/bin/spur_json"
+echo 6 > "$D/bin/pod_rc"; rc=$(lauf --gpu "Karte=0.5"); rm -f "$D/bin/pod_rc" "$D/bin/spur_json"
+python3 -I "$HIER/pod_kk/manifest.py" --stand "$D/stand" --repo "$D/repo" --zusatz "$D/w/_pod/zusatz_bedarf.txt" --aus "$D/mz" > /dev/null 2>&1
+grep -q 'ZUSATZ-BEDARF: 1' "$D/out.txt" && grep -q "\"p\": \"$D/fest/ordner/gross.bin\", \"t\": \"f\"" "$D/mz/manifest.jsonl" \
+  && ok "gelesene Attrappe gemerkt -> naechstes Manifest laedt sie echt (selbstheilend, 08.12. Lauf 7)" || fehl "Zusatz-Bedarf: $(grep -h ZUSATZ "$D/out.txt")"
+rm -f "$D/w/_pod/zusatz_bedarf.txt"
 echo "E Loeschen klebt"
 touch "$D/bin/klebt"; rc=$(lauf --gpu "Karte=0.5"); rm -f "$D/bin/klebt" "$D/bin/lebt"
 [ "$rc" = 20 ] && grep -q 'FEHLER: Pod fakepod1 nach 3 Versuchen' "$D/out.txt" && ok "rc 20 + FEHLER-Zeile" || fehl "rc $rc"
