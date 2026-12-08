@@ -35,3 +35,4 @@ Anrede "mein grosser Meister", Deutsch, Fehlerliste vor Lob, Bild vor Zahl. Nutz
 ## 5. Bericht an den Nutzer
 - Fehlerliste zuerst (was der Finder weiter nicht kann, Fehlalarm-Zahl), dann Beweisbild (SendUserFile), dann Ursache-Klasse + Commit.
 - Logbuchzeile + Wissensbaum `Doku/projekt/pipeline/...` (Versucht), Lehre ins Erkenntnis-Register (Skill `erkenntnis`).
+- METHODENMANGEL-KATALOG (08.12.): ist die Luecke ein Mess-/Pruef-/Ablaufmangel (nicht nur Finder-Blindstelle), Eintrag in `tools/methodenmaengel.json` (Klasse, Beleg, Detektor = Klasse in `tools/methoden_messpruefer.py` oder bestehende Pruefung, sonst `nicht_automatisch` + Grund) und - wenn zaehlbar - Detektor mit Attrappe in `tools/test_methoden_messpruefer.py` ergaenzen; `tools/test_methodenmaengel_abdeckung.py` muss gruen sein. Bericht nennt die MM-id.

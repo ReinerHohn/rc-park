@@ -1,0 +1,526 @@
+{
+ "werkzeug": "tools/methodenmaengel.json",
+ "stand": "2026-12-08",
+ "hinweis": "Methodenmaengel = Fehler im Messen/Pruefen/Ablauf, die Fehler unbemerkt lassen oder falsch urteilen. detektor: 'methoden_messpruefer:<klasse>' (tools/methoden_messpruefer.py) | Pfad einer bestehenden Pruefung | 'nicht_automatisch' + grund. Test: tools/test_methodenmaengel_abdeckung.py. Neuer Fund: Eintrag hier + Detektor (Skill fehlersucher-luecke / erkenntnis).",
+ "ausser_umfang": "Bau-/Geometrieregeln des Lehren-Registers (Formmethodik, z. B. L1-L8, L10, L12-L13, L16-L20, L22, L25-L35, L37, L41-L45, L47-L49, L54-L58) und Technik-Sackgassen aus NICHTS_GEBRACHT sind keine Methodenmaengel im Sinn dieses Katalogs (dort: was nicht ging, nicht: was unbemerkt blieb)",
+ "maengel": [
+  {
+   "id": "MM01",
+   "klasse": "eingabe_verlust",
+   "titel": "kameras_laden verlor im Worktree still 893 von 1319 Kameras (fotos_dir nur im Hauptordner)",
+   "beleg": "Commit 9a0f82adf (kranz-kameras-1208), tools/pfade.py hauptordner()",
+   "quelle": "Agentenbericht kranz-kameras-1208",
+   "detektor": "methoden_messpruefer:eingabe_verlust"
+  },
+  {
+   "id": "MM02",
+   "klasse": "eingabe_verlust",
+   "titel": "dach_punkte: 608 von 1286 Kameras (47 %) ohne Himmelsmaske still weggelassen",
+   "beleg": "kurz_20261208_165435 audit/eingabe_zaehlung.json; Commit 1bf4e76c7",
+   "quelle": "Agentenbericht eingabe-verlust-1208",
+   "detektor": "methoden_messpruefer:eingabe_verlust"
+  },
+  {
+   "id": "MM03",
+   "klasse": "eingabe_verlust",
+   "titel": "neben_details: 458 von 1351 Kameras (34 %) ohne Bild",
+   "beleg": "kurz_20261208_165435 audit/eingabe_zaehlung.json; Commit f5990ae83",
+   "quelle": "eingabe-verlust-1208",
+   "detektor": "methoden_messpruefer:eingabe_verlust"
+  },
+  {
+   "id": "MM04",
+   "klasse": "eingabe_verlust",
+   "titel": "Vorfilter 'groesste Pixelradien' (rund_aus_umriss --max-fotos 120) warf 506 von 626 Fotos (81 %) weg; Dublette: L11 Fotoauswahl vor Sichtbarkeitspruefung begrenzt",
+   "beleg": "kurz_20261208_165435 eingabe_zaehlung.json#rund_aus_umriss.max_fotos.rund0; REZEPT L11",
+   "quelle": "eingabe-verlust-1208, Lehren-Register L11",
+   "detektor": "methoden_messpruefer:eingabe_verlust"
+  },
+  {
+   "id": "MM05",
+   "klasse": "eingabe_verlust",
+   "titel": "Kamera-Tor des Finders verwirft 18 von 159 Fotos - genau die mit grossem Umrissfehler (Selektionsbias)",
+   "beleg": "methoden_review_20261208.md Lauf 1 Punkt 7; Finder-Kameraquelle zaehlt seit f5990ae83",
+   "quelle": "methoden_review_20261208",
+   "detektor": "methoden_messpruefer:eingabe_verlust"
+  },
+  {
+   "id": "MM06",
+   "klasse": "eingabe_verlust",
+   "titel": "399 registrierte Handyfotos gingen nur in die dichte Wolke, nie in Kantenstufe/Foto-Tor/Wandbild (geladen != registriert)",
+   "beleg": "ERKENNTNISSE 28.11.2026",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "methoden_messpruefer:eingabe_verlust"
+  },
+  {
+   "id": "MM07",
+   "klasse": "eingabe_verlust",
+   "titel": "handy_masken las nur *.jpg/*.png: 65 von 2107 Bildern ohne Maske, COLMAP ueberspringt sie",
+   "beleg": "ERKENNTNISSE 21.11.; Commit bffeb2b45",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "tools/verlustbilanz.py"
+  },
+  {
+   "id": "MM08",
+   "klasse": "eingabe_verlust",
+   "titel": "Bildwahl dicht_bildwahl verwarf 39 von 236 Bildern der Nordzelle (25 % der Beobachtungen); Teilfusion behielt 245 000 von 3,49 Mio Punkten",
+   "beleg": "ERKENNTNISSE 26.11. (zwei Zeilen)",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "tools/verlustbilanz.py"
+  },
+  {
+   "id": "MM09",
+   "klasse": "eingabe_verlust",
+   "titel": "Arbeitsdatei schneidet Daten raeumlich still ab (Standardwolke endet bei z 26, Giebel bei 29)",
+   "beleg": "REZEPT L23",
+   "quelle": "Lehren-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "raeumlicher Zuschnitt hat keine Zaehlstelle (soll/ist); Detektor waere Kasten-Vergleich Eingabe gegen Objekt"
+  },
+  {
+   "id": "MM10",
+   "klasse": "eingabe_verlust",
+   "titel": "Messung ohne Gueltigkeit: steile Untersicht-Fotos lieferten eine Zahl ohne Sicht und ueberstimmten sehende Fotos; Dublette L14 (unter Mindest-Pixel UNGEPRUEFT statt OFFEN)",
+   "beleg": "ERKENNTNISSE 26.11. (STILLER FEHLER Umgang-Pfosten); REZEPT L14",
+   "quelle": "Erkenntnis-Register, Lehren-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Gueltigkeit ist je Messgroesse fachlich (Sicht, Pixelgroesse); kein generischer Zaehler - nur je Werkzeug als UNGEPRUEFT-Ausgang"
+  },
+  {
+   "id": "MM11",
+   "klasse": "eingabe_verlust",
+   "titel": "Tor mit falscher Grundmenge: SfM-Tor verlangte 50 % ALLER 2107 Bilder statt der Objektbilder -> Abbruch nach 90 min",
+   "beleg": "ERKENNTNISSE 21.11. (TOR FALSCH Grundmenge)",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Wahl der Bezugsmenge ist Semantik des Tors; der Detektor prueft Verlust, nicht ob der Nenner der richtige ist"
+  },
+  {
+   "id": "MM12",
+   "klasse": "veraltete_kopie",
+   "titel": "abweichungen.json in den Kurzketten-Ordnern ist eine Repo-Kopie (stl_sha1 2d89b781) - der Finder (Motor der Methode) laeuft in der Kurzkette nie (nicht in der Automatik)",
+   "beleg": "kurz_20261208_105634/_120747/_162452/_165435 audit/abweichungen.json; methoden_review_20261208.md Korrektur",
+   "quelle": "methoden_review_20261208",
+   "detektor": "methoden_messpruefer:veraltete_kopie"
+  },
+  {
+   "id": "MM13",
+   "klasse": "veraltete_kopie",
+   "titel": "Recall 6/11 auf veralteter Finder-Datei gemessen (nicht auf dem Kurzketten-STL)",
+   "beleg": "methoden_review_20261208.md Korrektur 13:30; finder_recall.md",
+   "quelle": "methoden_review_20261208",
+   "detektor": "methoden_messpruefer:veraltete_kopie"
+  },
+  {
+   "id": "MM14",
+   "klasse": "veraltete_kopie",
+   "titel": "fototor_vergleich.json und wiederholstreuung.json im Kurzlauf beschreiben ein anderes STL (Stand vom 07.12.)",
+   "beleg": "Rueckblick-Beweis 08.12. (Katalog-Doku, Tabelle)",
+   "quelle": "methoden_messpruefer Rueckblick",
+   "detektor": "methoden_messpruefer:veraltete_kopie"
+  },
+  {
+   "id": "MM15",
+   "klasse": "veraltete_kopie",
+   "titel": "Viewer zeigte den Modellstand vom Vorabend (Export fehlte); STL-Hash im Viewer nicht geprueft",
+   "beleg": "REZEPT L52",
+   "quelle": "Lehren-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Viewer-HTML traegt keinen STL-Hash; erst Hash ins HTML schreiben, dann faengt veraltete_kopie es"
+  },
+  {
+   "id": "MM16",
+   "klasse": "veraltete_kopie",
+   "titel": "Zaehlung gegen die falsche Bezugsdatei (dicht_bildwahl.json 595 statt patch-match.cfg 645 Bilder)",
+   "beleg": "ERKENNTNISSE 26.11. (MESSFEHLER)",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "zwei gueltige Dateien ohne Hash-Bezug zueinander; Regel: Mengen aus der Datei lesen, die der Rechenschritt wirklich benutzt hat"
+  },
+  {
+   "id": "MM17",
+   "klasse": "veraltete_kopie",
+   "titel": "Bezug-Stand stand_20261207_103053 vor TOR127 veraltet -> Kette dauerrot ohne Urteil (geerbtes Rot nicht getrennt)",
+   "beleg": "methoden_review_20261208.md Erkenntnisse 13:15",
+   "quelle": "methoden_review_20261208",
+   "detektor": "tools/kette_urteil.py"
+  },
+  {
+   "id": "MM18",
+   "klasse": "fix_nicht_in_stand",
+   "titel": "TOR130-Fix e4c9edd61 nur auf Zweig: nicht in origin/main d60519d02, Kurzkette int1208d mass den Rueckschritt ohne den Fix",
+   "beleg": "git merge-base --is-ancestor e4c9edd61 d60519d02 -> 1; kurz_20261208_162452 commit 4e5432b43",
+   "quelle": "Auftrag 08.12.",
+   "detektor": "methoden_messpruefer:fix_nicht_in_stand"
+  },
+  {
+   "id": "MM19",
+   "klasse": "fix_nicht_in_stand",
+   "titel": "TOR131-Fix (Code 6323553f1, Beleg 29a69032b) nicht in main und nicht in den Laeufen int1208d/e",
+   "beleg": "befunde_status.json TOR131 Beleg; Rueckblick-Beweis",
+   "quelle": "Auftrag 08.12.",
+   "detektor": "methoden_messpruefer:fix_nicht_in_stand"
+  },
+  {
+   "id": "MM20",
+   "klasse": "fix_nicht_in_stand",
+   "titel": "Zweige nie in main: merge-1128 mit 171 Commits neben main, Ketten 1128e/f liefen ohne ihn (2 h)",
+   "beleg": "Doku/projekt/pipeline.md 28.11.; zweige_bewusst.md",
+   "quelle": "pipeline.md",
+   "detektor": "methoden_messpruefer:fix_nicht_in_stand"
+  },
+  {
+   "id": "MM21",
+   "klasse": "fix_nicht_in_stand",
+   "titel": "Merge ohne Ketten-Probelauf: 1122za brach nach 2 min ab, Einzeltests + Schnelltest sahen es nicht",
+   "beleg": "ERKENNTNISSE 24.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "tools/kurzkette.py"
+  },
+  {
+   "id": "MM22",
+   "klasse": "fix_nicht_in_stand",
+   "titel": "Werkzeuge existierten, die Kette rief sie nicht auf (Seitenerkennung, Masken, DB-Bereinigung; GPU-Quellfilter)",
+   "beleg": "ERKENNTNISSE 21.11. + 26.11. (NICHT IN DER AUTOMATIK)",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "'verwaist' nur per grep tools/INDEX.md gegen gesamtkette.py pruefbar (.claude/erkenntnis.md); ob ein Werkzeug aufgerufen werden SOLL, weiss kein Zaehler"
+  },
+  {
+   "id": "MM23",
+   "klasse": "messlatte_bewegt",
+   "titel": "Bauweise x/N mit wanderndem Nenner: 62/66 -> 56/60 -> 60/64 -> 55/66; Zaehlregel geaendert",
+   "beleg": "kurzkette_ergebnis.json#bauweise der Laeufe 08.12.; rueckblick_tore_1208.md",
+   "quelle": "Auftrag 08.12., rueckblick_tore_1208",
+   "detektor": "methoden_messpruefer:messlatte_bewegt"
+  },
+  {
+   "id": "MM24",
+   "klasse": "messlatte_bewegt",
+   "titel": "Stufenzahl 41 gegen 63 (Plan-Ausweitung nach Codeaenderung fassade_ortho) - Laeufe nicht vergleichbar; Teilbau auf Mischstand (nicht_geprueft)",
+   "beleg": "kurz_20261208_120747 stufen 63 / _162452 41; nicht_geprueft mono_messkoerper",
+   "quelle": "methoden_review_20261208 Lauf 3 Punkt 4",
+   "detektor": "methoden_messpruefer:messlatte_bewegt"
+  },
+  {
+   "id": "MM25",
+   "klasse": "messlatte_bewegt",
+   "titel": "TOR127 Falsch-Rot: Phantome entfernt, x und N fallen beide, Tor vergleicht absolutes x",
+   "beleg": "rueckblick_tore_1208.md Fall 4",
+   "quelle": "rueckblick_tore_1208",
+   "detektor": "methoden_messpruefer:messlatte_bewegt"
+  },
+  {
+   "id": "MM26",
+   "klasse": "messlatte_bewegt",
+   "titel": "Vorher/nachher nicht auf gemeinsamen Beurteilungen (Foto faellt heraus -> Scheingewinn); Kamerasatz des Finders wechselt",
+   "beleg": "REZEPT L38; finder_rueckblick_1208.md (fester Fotosatz)",
+   "quelle": "Lehren-Register",
+   "detektor": "methoden_messpruefer:messlatte_bewegt"
+  },
+  {
+   "id": "MM27",
+   "klasse": "messlatte_bewegt",
+   "titel": "Konvergenz nur rueckwirkend mit festem Massstab belegbar (R4->R6 gegen dasselbe Gitter)",
+   "beleg": "REZEPT L24",
+   "quelle": "Lehren-Register",
+   "detektor": "methoden_messpruefer:messlatte_bewegt"
+  },
+  {
+   "id": "MM28",
+   "klasse": "messlatte_bewegt",
+   "titel": "Gesamtkennzahl faellt durch HINZUFUEGEN richtiger Teile (Teilmittel)",
+   "beleg": "REZEPT L39",
+   "quelle": "Lehren-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Eigenschaft der Kennzahl-Formel; pruefbar nur mit synthetischem Test je Kennzahl (Teil dazu -> Wert darf nicht fallen)"
+  },
+  {
+   "id": "MM29",
+   "klasse": "messgeraet_wechsel",
+   "titel": "finder_version wechselt durch Codeaenderung (a3bdf056 / 8c12d061 / 9abff42e, 23 Commits seit 05.12.) - Konvergenzreihe zerrissen",
+   "beleg": "methoden_review_20261208.md Lauf 1 Punkt 2",
+   "quelle": "methoden_review_20261208",
+   "detektor": "methoden_messpruefer:messgeraet_wechsel"
+  },
+  {
+   "id": "MM30",
+   "klasse": "messgeraet_wechsel",
+   "titel": "Treppendach-Finder-Fix 91a6a8792 hebt Summe 42,03 -> 50,95 - Reihe vor/nach Fix nicht vergleichbar",
+   "beleg": "finder_rueckblick_1208.md Fall 5",
+   "quelle": "finder_rueckblick_1208",
+   "detektor": "methoden_messpruefer:messgeraet_wechsel"
+  },
+  {
+   "id": "MM31",
+   "klasse": "messgeraet_wechsel",
+   "titel": "Finder-Herkunft: Lauf auto12051417 (rc 3) stand trotzdem im Verlauf; Messung eines anderen Laufs uebernommen",
+   "beleg": "Doku/projekt/pipeline/planer.md 06.12.",
+   "quelle": "planer.md",
+   "detektor": "methoden_messpruefer:messgeraet_wechsel"
+  },
+  {
+   "id": "MM32",
+   "klasse": "tor_nur_rot",
+   "titel": "Tore kennen nur Rot: Gewinne TOR130/TOR131 0 von 2 gemeldet",
+   "beleg": "rueckblick_tore_1208.md Faelle 5/6",
+   "quelle": "rueckblick_tore_1208",
+   "detektor": "methoden_messpruefer:tor_nur_rot"
+  },
+  {
+   "id": "MM33",
+   "klasse": "tor_nur_rot",
+   "titel": "Ein ROT, das keine Arbeit erzeugt, ist verloren (Staffelgiebel standen rot, gingen unter); Befund nicht an waehlbares Ziel gebunden (L36)",
+   "beleg": "REZEPT L21, L36",
+   "quelle": "Lehren-Register",
+   "detektor": "tools/befund_status.py"
+  },
+  {
+   "id": "MM34",
+   "klasse": "tor_nur_rot",
+   "titel": "Bauteil existiert, ist aber falsch (TOR124 Vordach flach): kein Bauteil-Tor, Finder-Summe sank sogar",
+   "beleg": "rueckblick_tore_1208.md Fall 3; finder_rueckblick Fall 3",
+   "quelle": "rueckblick_tore_1208",
+   "detektor": "tools/bestenliste_tor.py"
+  },
+  {
+   "id": "MM35",
+   "klasse": "tor_nur_rot",
+   "titel": "Verbindung fehlt (Treppendach, kein Bauteil -> kein Tor); Finder fand es erst nach Fix 91a6a8792 (Rang 84 -> 12)",
+   "beleg": "finder_rueckblick_1208.md Fall 5",
+   "quelle": "finder_rueckblick_1208",
+   "detektor": "tools/abweichungsfinder.py"
+  },
+  {
+   "id": "MM36",
+   "klasse": "tor_nur_rot",
+   "titel": "Finder blind unter TOL_M 0,2 m (Fenster f03, Gesims 0,18 m, BL14 Fensterrahmen, ABW67) - Aufloesung ueber H0-Mindestmass (~7 cm)",
+   "beleg": "finder_rueckblick_1208.md Fall 1/2; methoden_review_20261208 Lauf 3 Punkt 6",
+   "quelle": "finder_rueckblick_1208",
+   "detektor": "nicht_automatisch",
+   "grund": "Blindstelle des Messgeraets selbst; nur Recall-Messung mit Grundwahrheit (tools/finder_recall.py, synthetische Fehler) zeigt sie - kein Zaehler am Lauf"
+  },
+  {
+   "id": "MM37",
+   "klasse": "tor_nur_rot",
+   "titel": "Stiller Torausfall: bestenliste_tor 'kein Urteil rc 2' in drei Laeufen (TOR124 dadurch verpasst); KET81 endmodell_tor rc 1 in 0 s",
+   "beleg": "rueckblick_tore_1208.md Fall 3; planer.md 04.12. KET81",
+   "quelle": "rueckblick_tore_1208, planer.md",
+   "detektor": "nicht_automatisch",
+   "grund": "Detektor (Stufen mit rc 2 / 0 s je Lauf zaehlen) noch nicht gebaut - naechster Kandidat fuer methoden_messpruefer"
+  },
+  {
+   "id": "MM38",
+   "klasse": "rauschband_fehlt",
+   "titel": "Finder als Rueckschritt-Tor zu verrauscht: 2 cm Lage = 23 % neue Flecken, 0 von 3 Rueckschritten ueber dem Band",
+   "beleg": "finder_rueckblick_1208.md Nullkontrolle",
+   "quelle": "finder_rueckblick_1208",
+   "detektor": "methoden_messpruefer:rauschband_fehlt"
+  },
+  {
+   "id": "MM39",
+   "klasse": "rauschband_fehlt",
+   "titel": "Kennzahl ohne Null-/Positivkontrolle: Foto-F1 misst Kantendichte (gedrehte Nullkontrolle besser), grobes F1 0,00-0,16 ueber Zufall, Best-of-N-Tor, LLM-Beurteiler Nullkontrolle 50 % (L15, L46, L50)",
+   "beleg": "REZEPT L15/L46/L50; ERKENNTNISSE 24.11.; NICHTS_GEBRACHT (LLM-Beurteiler, Best-of-N 11.11.)",
+   "quelle": "Lehren-Register, NICHTS_GEBRACHT",
+   "detektor": "methoden_messpruefer:rauschband_fehlt"
+  },
+  {
+   "id": "MM40",
+   "klasse": "rauschband_fehlt",
+   "titel": "Lauf-zu-Lauf-Schwanken bei gleichem Code (Commit 488573c: 63/67, 62/66, 62/67) - Kettenrauschen ungemessen",
+   "beleg": "methoden_review_20261208 Lauf 3 Punkt 5; planer.md BITGLEICH-GEGENLAUF offen",
+   "quelle": "methoden_review_20261208",
+   "detektor": "nicht_automatisch",
+   "grund": "braucht einen Bitgleich-Gegenlauf (zwei Kettenlaeufe gleicher Commit) - Rechenzeit, kein Lesen"
+  },
+  {
+   "id": "MM41",
+   "klasse": "rauschband_fehlt",
+   "titel": "Konvergenzsumme der Flecken taugt nicht als Messgroesse (TOR124 senkte sie, Abdeckungsstrafe dominiert, Fleckenzahl steigt durch Finderversionen)",
+   "beleg": "methoden_review_20261208 Lauf 3 Punkt 2",
+   "quelle": "methoden_review_20261208",
+   "detektor": "nicht_automatisch",
+   "grund": "Gueltigkeit einer Konvergenzgroesse braucht Recall/Synthetik (tools/finder_recall.py), kein Zaehldetektor"
+  },
+  {
+   "id": "MM42",
+   "klasse": "bericht_zahl_ungeprueft",
+   "titel": "Agent-Zahlen ungeprueft uebernommen: '70 gegen 79 Stufen = Cache' (falsch, Plan-Ausweitung), '149 von 278 Commits', 'Recall 55 %' als unbelegt gefuehrt; Dublette L9 Agenten-ok selbst nachpruefen",
+   "beleg": "methoden_review_20261208 'Was haben Laeufe 1+2 uebersehen'; REZEPT L9",
+   "quelle": "methoden_review_20261208, Lehren-Register",
+   "detektor": "methoden_messpruefer:bericht_zahl_ungeprueft"
+  },
+  {
+   "id": "MM43",
+   "klasse": "bericht_zahl_ungeprueft",
+   "titel": "Kausale Aussagen ungeprueft: 'zu wenig Hoehenwinkel' (Kranz) widerlegt; 'Galerie-Fotos fehlen in kam_wahl' falsch in Auftrag; Kontaktbogen 'Treppenturm fehlt' falsch",
+   "beleg": "Agentenbericht kranz-kameras-1208; ERKENNTNISSE 25.11. + 26.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Ursachenbehauptung ist keine Zahl in einer Rohdatei; nur Gegenprobe (Skeptiker mit Rohdatei) - im Workflow methoden-review als Pflichtauftrag"
+  },
+  {
+   "id": "MM44",
+   "klasse": "bericht_zahl_ungeprueft",
+   "titel": "Text aus Uebergabe/Fliesstext statt aus der Quelle uebernommen (Seitenname 'Sued-Teil' statt seiten_konvention)",
+   "beleg": "ERKENNTNISSE 24.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Namen/Begriffe, keine Zahlen; Regel: Namen nur aus der maschinellen Quelle"
+  },
+  {
+   "id": "MM45",
+   "klasse": "bericht_zahl_ungeprueft",
+   "titel": "Pruefer-Urteil per gierigem Regex gelesen ('Extra data') -> zwei angenommene Runden als verworfen gezaehlt",
+   "beleg": "REZEPT L51",
+   "quelle": "Lehren-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Lesefehler im Aufrufer; Regel: Tor-Ausgaben nur als JSON lesen"
+  },
+  {
+   "id": "MM46",
+   "klasse": "ressourcen_brach",
+   "titel": "Platte/RAM stoppen die Kette still (Root 94 %, platz_pruefen rc 3; Neubauten scheiterten 45 min still am Platz-Tor)",
+   "beleg": "Auftrag 08.12.; ERKENNTNISSE 21.11.",
+   "quelle": "Auftrag 08.12., Erkenntnis-Register",
+   "detektor": "methoden_messpruefer:ressourcen_brach"
+  },
+  {
+   "id": "MM47",
+   "klasse": "ressourcen_brach",
+   "titel": "Schleife steht still (STOP-Datei, Rueckschritt-Sperre, 17,8 GB < 5,7 + 15 GB) - drei Tage ohne vergleichbare Messreihe",
+   "beleg": "methoden_review_20261208 Lauf 1 Punkt 1",
+   "quelle": "methoden_review_20261208",
+   "detektor": "methoden_messpruefer:ressourcen_brach"
+  },
+  {
+   "id": "MM48",
+   "klasse": "ressourcen_brach",
+   "titel": "RAM-Buchung: parallele Agenten-Messjobs blockieren die Kette; Finder mit 4,5 GB Buchung lagert aus (2x Zeit)",
+   "beleg": "methoden_review_20261208 Erkenntnisse; finder_rueckblick_1208 Laufzeit",
+   "quelle": "methoden_review_20261208",
+   "detektor": "methoden_messpruefer:ressourcen_brach"
+  },
+  {
+   "id": "MM49",
+   "klasse": "ressourcen_brach",
+   "titel": "Abgebrochene Spuren liessen 22 Worktrees = 11,5 GB liegen",
+   "beleg": "REZEPT L44",
+   "quelle": "Lehren-Register",
+   "detektor": "methoden_messpruefer:ressourcen_brach"
+  },
+  {
+   "id": "MM50",
+   "klasse": "ressourcen_brach",
+   "titel": "Doppelarbeit und Zeitwachstum unbemerkt (Wolke 2x fusioniert, Schnelltest 2 -> 13 min); Kurzkette seriell ohne Planer (GPU 0 %)",
+   "beleg": "ERKENNTNISSE 24.11.; planer.md 07.12.",
+   "quelle": "Erkenntnis-Register, planer.md",
+   "detektor": "tools/laufzeit_vergleich.py"
+  },
+  {
+   "id": "MM51",
+   "klasse": "ressourcen_brach",
+   "titel": "40 verwaiste Warteschleifen liefen 3-74 h weiter",
+   "beleg": "ERKENNTNISSE 24.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Prozessliste mit Bedeutung (worauf wartet der Warter?) - Hook warter_waechter deckt nur den Start ab"
+  },
+  {
+   "id": "MM52",
+   "klasse": "ressourcen_brach",
+   "titel": "Vorrangregel ohne Hoechstwartezeit ('Tore zuerst' liess die Formliste 2 h verhungern)",
+   "beleg": "REZEPT L40",
+   "quelle": "Lehren-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Planer-Eigenschaft; braucht Wartezeit je Paket im Planer-Log (tools/kette_grenze.py misst nur Gesamtzeit)"
+  },
+  {
+   "id": "MM53",
+   "klasse": "fehlalarm_inventur",
+   "titel": "git cherry meldet nach Historien-Neuschreibung 68 'neue' Commits, die schon in main sind (Zweige a448f163/a7ad35fb)",
+   "beleg": "Commit 3b5bc400c; Rueckblick-Beweis",
+   "quelle": "Auftrag 08.12.",
+   "detektor": "methoden_messpruefer:fehlalarm_inventur"
+  },
+  {
+   "id": "MM54",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Einzelfix-Muster: Test gruen, Kette rot (West-Fix 74be328d5: Gesims f00 + Oeffnungen weg, Test mass nur f03-Hoehe)",
+   "beleg": "methoden_review_20261208 Erkenntnisse 13:15",
+   "quelle": "methoden_review_20261208",
+   "detektor": "methoden_messpruefer:unerklaerte_aenderung"
+  },
+  {
+   "id": "MM55",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Ost-Teil 5-6 m unter Gelaende, kein Tor fand es (Hoehenabgleich-Guete 0,29 nur Bericht)",
+   "beleg": "ERKENNTNISSE 24.11. (Tor fehlt)",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Groesse stand nur im Bericht, nicht als Ergebnisgroesse im Lauf - erst als Zahl ins Ergebnis, dann faengt unerklaerte_aenderung sie"
+  },
+  {
+   "id": "MM56",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Stiller Rueckfall: 'Messung uneindeutig -> nur Bericht, Rueckfallwert trotzdem angewandt' (26 Stellen); LoD2-Rueckfall dach_bauen.py",
+   "beleg": "ERKENNTNISSE 24.11.; methoden_review_20261208 Punkt 11",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Code-Muster, nicht Laufergebnis; Kandidat statische Suche nach 'nur Bericht' + Rueckfallzuweisung"
+  },
+  {
+   "id": "MM57",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Zirkulaere Messung: Messflaeche lag auf dem schon gebauten Modell (Vordach 21.11.; drei Faelle 25.11.: Hoehenbereinigung, Vormodell-STL als Verdecker)",
+   "beleg": "ERKENNTNISSE 21.11. + 25.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "braucht Datenfluss (liest die Messung das eigene Ergebnis?) - Kandidat: Datei-Spur der Stufe gegen ihre Ausgabe; nicht gebaut"
+  },
+  {
+   "id": "MM58",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Systematischer Grundfehler unter allen Befunden (Koerperwand auf LoD2-Ebene: erfunden 98 % UND fehlt 73 %) - Agenten jagten Symptome",
+   "beleg": "ERKENNTNISSE 24.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Muster ueber Befunde (beide Vorzeichen hoch) ist Deutung; Regel steht im Register"
+  },
+  {
+   "id": "MM59",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Gestalt aus Wolke/Hoehenfeld trotz OBERSTER REGEL (Kranz-Unterkante 'wolke', TOR78, Hoehenfeld dreimal)",
+   "beleg": "methoden_review_20261208 Punkt 5/9; ERKENNTNISSE 25.11.",
+   "quelle": "methoden_review_20261208, Erkenntnis-Register",
+   "detektor": "tools/bauweise_bilanz.py"
+  },
+  {
+   "id": "MM60",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Wissen nicht wiedergefunden (Bildauswahl vs Fotoauswahl) -> Arbeit doppelt beauftragt",
+   "beleg": "ERKENNTNISSE 24.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "tools/wissensbaum_luecken.py"
+  },
+  {
+   "id": "MM61",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Nutzerbeobachtung als Eingabe in den Agentenauftrag (Hardcoding statt Erkennen)",
+   "beleg": "ERKENNTNISSE 25.11.",
+   "quelle": "Erkenntnis-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Inhalt eines Auftragstextes; durch Regel/Hook (verdeckte Liste) abgedeckt, nicht durch Zaehlen"
+  },
+  {
+   "id": "MM62",
+   "klasse": "unerklaerte_aenderung",
+   "titel": "Druckfaehigkeit kein aktives Tor (MIT_MINDESTWAND aus, 23 982 Kneifkanten, WASSERDICHT 0)",
+   "beleg": "methoden_review_20261208 Punkt 11; REZEPT L6",
+   "quelle": "methoden_review_20261208, Lehren-Register",
+   "detektor": "nicht_automatisch",
+   "grund": "Schalterentscheidung (Nutzer: erst Passung, dann Druck), kein unbemerkter Fehler"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-# Werkzeuge: pruefung_abnahme (54)
+# Werkzeuge: pruefung_abnahme (55)
 - `tools/bestand_tor.py` [gen] bestand_tor.py - BESTAND-TOR: nie schlechter als der beste bisherige Kettenstand (24.11.2026, HART; Nutzer: "wir hatten mal so einen geilen Stand und du machst KI-Muell" / "sichere
 - `tools/bestenliste_tor.py` [seg] bestenliste_tor.py - BESTENLISTEN-TOR: jeder Lauf (voll UND Kurzkette) gegen den BESTEN bekannten Stand je Region, nicht nur gegen den Vorlauf (07.12.2026, Befunde TOR125/TOR126, C
 - `tools/breite_quellenvergleich.py` [-] breite_quellenvergleich.py - Helmbreite quer (E-W) je Hoehe aus DERSELBEN Silhouetten-Schaetzung (hybrid_abgleich.silhouette_quer) fuer Strassenwolke, Generator-STL, Drohnenwolke g
@@ -27,6 +27,7 @@
 - `tools/main_abnahme.sh` [sh] Abnahme auf main nach einem Kreis-Merge/Revert (10.11.): haelt den Merge-Lock der Kreis-Spuren, damit kein Spur-Merge auf halb geschriebene Erzeugnisse/masstabelle.json trifft (a02
 - `tools/martinstor_bauen.sh` [sh] Weiterleitung: Martinstor bauen + abnehmen laeuft jetzt ueber den generischen Weg (Masstabelle in modelle/martinstor/).
 - `tools/messung_pruefen.py` [-] messung_pruefen.py - prueft, ob eine Messung ueber mehrere Fotos UEBERHAUPT GUELTIG ist, bevor ihr Ergebnis benutzt wird.
+- `tools/methoden_messpruefer.py` [-] methoden_messpruefer.py - METHODENMAENGEL ZAEHLEN STATT VERMUTEN (08.12.2026, Methoden-Review: Mehr-Agenten-Review fand die Maengel nicht, die erst Zaehlen / Hash-Vergleich / git s
 - `tools/modell_pruefstand.py` [-] modell_pruefstand.py - ABGELOEST durch tools/pruefstand.py + modelle/martinstor/masstabelle.json (generisch, kein Code je Objekt). Bleibt als Weiterleitung, damit alte Aufrufe/Doku
 - `tools/modell_validator.py` [seg] modell_validator.py — EINHEITLICHER vollautomatischer Validator Realität gegen Modell.
 - `tools/monitor.py` [-] monitor.py - EINE Ansicht: CPU je Kern wie htop, GPU wie nvtop, dazu Takt, Leistung (Watt), Temperatur. sudo python3 tools/monitor.py (mit sudo: Paketleistung in Watt via RAPL; ohn
