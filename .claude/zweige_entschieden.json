@@ -155,5 +155,6 @@
  "abnahme-flaechew": "ANGENOMMEN (flaeche_w 22,1->4,4 s gleich), in int-integration-1207e (07.12.)",
  "abnahme-wolke-freiraum": "ANGENOMMEN (Veto-Werkzeug, ohne Aufrufer), in int-integration-1207e (07.12.)",
  "aenderung-foto-tor": "IN ARBEIT/in int-integration-1207e (Finder-Luecke TOR124, Hinweis-Stufe) (07.12.)",
- "int-integration-1207e": "OFFEN: Kurzkette kurz_20261207_155624 ROT (Kette brach in bauplan_uhren_variante ab, Ursache wird gesucht; fenster_tuer_f04 0,727->0,523 neu zu pruefen); Vordach STL 222,3 mm wieder richtig (07.12.)"
+ "int-integration-1207e": "OFFEN: Kurzkette kurz_20261207_155624 ROT (Kette brach in bauplan_uhren_variante ab, Ursache wird gesucht; fenster_tuer_f04 0,727->0,523 neu zu pruefen); Vordach STL 222,3 mm wieder richtig (07.12.)",
+ "worktree-agent-a2486985b99ae77de": "zurueckgestellt 08.12.: Wolken-Tor (Streuanteil), 1 Commit/24 Dateien, noch nicht per 3d-agent-abnahme geprueft und nicht in der Sammel-Kurzkette; Abnahme nach Klaerung der Bestenlisten-Regionen"
 }
