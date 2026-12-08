@@ -4551,6 +4551,72 @@
    "wert": 0.1,
    "beleg": "kamera-zeugen-1208 (08.12.2026): synthetisch tools/test_kamera_zeugen.py richtige Kameras Gewinn <= 0,07 (Kantenlage +-2 px), 5 px versetzte >= 0,26; echt Treppendach-Kiste 120 Ansichten: Referenzen 153501/153212 Gewinn 0,03/0,06 (Zeugen), 16 'versetzt' (Gewinn 0,10-0,28, v. a. Gruppe az 353); Nullkontroll-Kisten 4/4 ohne Schein-Bruecke",
    "wirkung": "Zeugenrecht je Foto in der Mehrfoto-Messung (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/luecken_aus_kanten.py:KOMP_R": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); ~2 x Ankerraster ANKER_M 0,18",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:KOMP_VEREIN_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); Kanten eines Teils (First/Traufe) zerfallen an erklaerten Ecken",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:KISTE_MIN_M": {
+   "klasse": "B",
+   "wert": 2.5,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); wie Fleck-Kisten (3 m + Rand)",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:ANBINDEN_M": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); Buendel ohne Modellflaeche so nah = Fremdobjekt (Fahrdraht im Test 4 m)",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:KISTE_MAX_M": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); Laufzeit/Speicher je Kiste",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:ZELLE_M": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); Fleck-Kistengroesse",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:FLECK_RAND": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); wie kamera_zeugen_1208/verbindung_modellpx_1208",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:FLECK_NAEHE_M": {
+   "klasse": "B",
+   "wert": 1.5,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); = FLECK_RAND",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:NULL_ABSTAND_M": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); > Kistendiagonale/2, Nullstelle ueberlappt keinen Kandidaten",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:QUOTE_STICHPROBE": {
+   "klasse": "B",
+   "wert": 0.45,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): synthetisch tools/test_luecken_aus_kanten.py (Anschlussdach aus unerklaerten Fotokanten gebaut, ohne Dach nichts gebaut, Fahrdraht ohne Anker gemeldet, 2 Nullstellen 0 Schein); Koordinator-Auftrag 08.12.: Quote >= 0,45 in ALLEN drei Stichproben (Treppendach: alle 284 Ansichten 0,46, je Quelle 12 0,50, Standard 0,54)",
+   "wirkung": "Auswahl der Kandidaten-Kisten der Stufe bauplan_luecken (Messverfahren); Gestalt nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
+  },
+  "tools/luecken_aus_kanten.py:NULL_RAND_M": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "bruecke-stufe-1208 (08.12.2026): Echtlauf Schwabentor - Abstand zu JEDEM unerklaerten Punkt liess nur 1 Nullstelle; Regel 'kein unerklaerter Punkt in Kiste + Rand' (Rand ~ 2 x tol 0,245)",
+   "wirkung": "Wahl der Nullstellen (Messverfahren)"
   }
  },
  "weitere": [

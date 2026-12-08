@@ -60,3 +60,21 @@
 - Treppendach-Bruecke (feste Lage): alle 284 Ansichten 0,42 -> 0,46; Quelle <= 12: 0,44 -> 0,50; Standardstichprobe (120) 0,47 -> 0,54, verfeinert 25/43 = 0,58, gebaut, Tor 0,3604 -> 0,3629 (89/101 besser) -> ✗ NICHT ROBUST BELEGT (Quote haengt an der Stichprobe, nur 2 Sehgruppen mit Mehrheit, Nordgruppen stuetzen nicht).
 - IMG_20261128_113731 (Modell-Kugel neben der echten) wird von der lokalen Lage-Guete NICHT erkannt (Gewinn 0,014, Profil flach: Fehler nur am nahen Tuermchen/Bildrand, Turmwand passt). Nur-Umriss-Lage findet ihn (24 px, Gewinn 0,54), meldet aber auch 153501/153212 (4 px, 0,17) -> nicht uebernommen; offen: Lage je Tiefenschicht/Bildrand (k1).
 - Klasse 'grob' (Handy 435: gut 16/grob 394/schlecht 25): rms_px haengt NICHT an der Aufloesung (r = -0,09), Verdacht widerlegt. Vorschlag (nicht umgesetzt, Finder-Codehash): Grenze auf der Wand gut <= 2 cm / schlecht > 4 cm -> 279/137/19; 113731 bliebe grob (3,4 cm), SfM-RMS sieht dessen Versatz nicht.
+
+## Kettenstufe `bauplan_luecken` 08.12. (Zweig bruecke-stufe-1208, `tools/luecken_aus_kanten.py`, Test `tools/test_luecken_aus_kanten.py`)
+- Nutzer 08.12.: "Bruecke" ist ein Spezialteil (nur Schwabentor) - die Stufe sucht GENERISCH Luecken. Bruecke/First/Wange/Platte sind nur Ausgabe-Klassen.
+- Eingang = UNERKLAERTE Fotokanten: Kantenpunkte der Kantenstufe (`<daten>/kanten/sweep.npz`) weiter als tol = max(2 x LUFT_M, 3 x Median-Abstand)
+  von der Modelloberflaeche (Rauschmass aus den Daten), Buendel (Radius 0,35 m, >= 12 Punkte, >= 3 Referenzfotos, nahe Buendel vereint), Kiste =
+  Buendel + naechste Modellflaechen; dazu Finder-Flecken (fehlt_kante/versetzt/fehlt_umriss/umriss_innen). Reihenfolge Fleck+Kanten, Kanten, Fleck allein.
+  Je Kiste Strecke/Flaeche Anker->Anker auf beliebigen Modellflaechen (`verbindung_kanten.erkennen`), Baustein `verbindung_aus_kanten`.
+- ALLE Kameras (Zeile `KAMERAS geladen x von y`), drei Stichproben (alle / Standard 12 je Quelle + 120 / 12 je Quelle); Bau nur, wenn in ALLEN drei
+  Quote >= 0,45 je Kante UND Rueckprojektions-Tor (F1 im Mittel + Mehrheit der Fotos besser) UND eingebaute Nullkontrolle (>= 2 automatisch gewaehlte
+  Stellen mit nur ERKLAERTEN Kantenpunkten, >= 4 m von jedem Kandidaten) 0 Schein-Kandidaten. Sonst Befund `luecke_unsicher`/`luecke_nicht_belegt` mit
+  Fotoauftrag, `unerklaert_ohne_anker` (Fremdobjekt/freistehend), `luecke_nicht_geprueft` (Laufzeitgrenze `RCPARK_LUECKEN_KISTEN`, Standard 4).
+- Verdrahtung: gesamtkette nach dem letzten Bau, vor neben_details/Bestand-Tor/Bauweise-Bilanz; Teilbau/Kurzkette immer (`bauteil_schleife.IMMER`);
+  misst auf dem Modell OHNE alte Teile (Bau mit `OHNE_LUECKEN=1`), Generator `bauteile.luecken_aus_json` (letzter Bauschritt), Kurzkette Zeile
+  `KURZKETTE LUECKEN`, Feld `luecken`, fehlendes JSON = `KURZKETTE AUSGABE FEHLT`.
+- Grenzen (als Befund gemeldet, nie gebaut): einzelne Linie ohne zweite verbundene Kante, nicht-konvexe/gekruemmte Teile (Huelle -> Tor rot),
+  Flaechen ohne Kantenkontrast, Teile ohne Anker am Modell. Kandidaten-Kisten koennen sich ueberlappen (je Kiste gegen das Modell ohne Teile gemessen).
+- 08.12. · Synthetik (Anschlussdach, Fahrdraht, 2 Nullstellen) → ✓ · Kandidat nur aus unerklaerten Kanten (ohne Fleck), gebaut Klasse dach, F1 0,668 ->
+  0,720 (15/17 besser) in allen 3 Stichproben; ohne Dach im Foto: Fleck geprueft, nichts gebaut, Befund; Fahrdraht 4 m vor dem Turm = ohne Anker.

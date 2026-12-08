@@ -4498,6 +4498,26 @@ def verbindung_aus_kanten(segmente, mesh_abstand=None, d_min=DRUCK_MIN_M, einbin
     return teil, beleg
 
 
+def luecken_aus_json(koerper, datei):
+    """08.12.2026 (bruecke-stufe-1208) Kettenstufe 'bauplan_luecken' (tools/luecken_aus_kanten.py -> audit/luecken_aus_kanten.json): GEBAUTE Teile aus
+    unerklaerten Fotokanten (alle drei Stichproben + Rueckprojektions-Tor + Nullkontrolle bestanden; Klasse z. B. Bruecke/First/Wange/Platte nur als Ausgabe)
+    als Huelle ihrer Punkte (Generatorrahmen) anfuegen. OHNE_LUECKEN=1 = Modell ohne diese Teile (die Stufe misst darauf, sonst schloesse das alte Teil die
+    Luecke). -> (koerper, belege). Gestalt: Fotokanten (gestalt_quelle der Stufe)."""
+    if os.environ.get("OHNE_LUECKEN") == "1" or not os.path.exists(datei): return koerper, []
+    J = json.load(open(datei)); belege = []
+    for b in J.get("gebaut") or []:
+        P = [tuple(map(float, p)) for p in b.get("punkte") or []]
+        if len(P) < 4: continue
+        teil = M.hull_points(P)
+        if teil.is_empty() or teil.volume() <= 0: continue
+        koerper = koerper + teil
+        belege.append(dict(seite="verbindung", element=f"{b.get('klasse', 'Teil')} {b.get('name')} aus unerklaerten Fotokanten: {b.get('element')}",
+                           quelle="tools/luecken_aus_kanten.py -> bauteile.verbindung_aus_kanten", gestalt_quelle=b.get("gestalt_quelle"),
+                           volumen_m3=b.get("volumen_m3"), dicke_m=b.get("dicke_m"),
+                           hinweis="aus Fotokanten; in allen drei Stichproben Quote >= Schwelle + Rueckprojektions-Tor, Nullkontrolle 0 Schein-Kandidaten"))
+    return koerper, belege
+
+
 # ---------------------------------------------------------------- 29.11.2026 QUELLE ALS FELD: zentrale Gestalt-Pflicht (tools/gestalt_quelle.gestalt_pflicht)
 # Jeder hier gelistete Bau-Baustein darf nur Belege mit gueltiger gestalt_quelle (Foto-Messung >= 3 Fotos) oder rolle ohne Gestalt (vorgang/bericht/nicht_gebaut/
 # veto/basis) liefern - sonst nimmt der Dekorator den GANZEN Schritt zurueck und schreibt audit/nicht_gebaut.json (Grund + Fotoauftrag). Umgestellt sind die Bausteine

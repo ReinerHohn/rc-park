@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""luecken_aus_kanten.py - KETTENSTUFE 'bauplan_luecken' (08.12.2026, Zweig bruecke-stufe-1208): fehlende Teile aus UNERKLAERTEN Fotokanten.
+OBERSTE REGEL: Gestalt nur aus Fotokanten - Eingang sind triangulierte Fotokanten, die das Modell nicht erklaert; der Koerper kommt aus der Annahme von
+Strecken Anker -> Anker (tools/verbindung_kanten.erkennen, beliebige Modellflaechen) und bauteile.verbindung_aus_kanten. Das Modell liefert nur Anker,
+Verdecker und den Abstand 'erklaert/unerklaert'. Keine Objektnamen, keine festen Koordinaten; Bruecke/First/Wange/Platte sind nur AUSGABE-Klassen.
+
+Ablauf:
+ (1) EINGANG (kandidaten): (a) triangulierte Kantenpunkte der Kantenstufe (<daten>/kanten/sweep.npz: P, s, ref) - unerklaert, wenn weiter als
+     tol = max(2 x LUFT_M, 3 x Median-Abstand aller Kantenpunkte) von der Modelloberflaeche (Rauschmass aus den Daten selbst); Buendel = raeumliche
+     Komponenten (Radius KOMP_R), Mehrfoto (>= KOMP_REFS Referenzfotos), Kiste = Komponente + naechste Modellflaechen (Anker). Komponente ohne
+     Modellflaeche in ANBINDEN_M = 'unerklaert_ohne_anker' (Fremdobjekt oder freistehendes Teil) -> Befund, nicht gebaut.
+     (b) Finder-Befunde (abweichungen_liste.json/abweichungen.json, art fehlt_kante/versetzt/fehlt_umriss/umriss_innen) -> Kiste um den Fleck.
+     Reihenfolge: Flecken MIT unerklaerten Kantenpunkten (zwei unabhaengige Quellen, Schwere), dann Komponenten (Punkte x Fotos), dann Flecken allein.
+     Hoechstens MAX_KISTEN (RCPARK_LUECKEN_KISTEN); der Rest steht als 'nicht_geprueft' im JSON (nie still).
+ (2) NULLKONTROLLE (null_kisten, allgemeine Regel): >= N_NULL Stellen, deren Kantenpunkte alle ERKLAERT sind (oder ohne Kantenstufe: Modellflaeche),
+     >= NULL_ABSTAND_M von jedem Kandidaten, von moeglichst vielen Kameras gesehen, untereinander auseinander -> volle Erkennung; jede angenommene
+     Kante dort = Schein-Kandidat. Schein > 0 oder < N_NULL auswertbare Stellen -> NICHTS bauen.
+ (3) KAMERAS: ALLE registrierten (verbindung_kanten.kameras_laden alle=True), Zeile 'KAMERAS geladen x von y'; Foto fehlt -> eingabe_zaehlung.
+ (4) DREI STICHPROBEN je Kiste (Quote haengt von der Stichprobe ab, kamera-zeugen-1208): 'alle' (jede sichtbare Ansicht), 'standard' (je Quelle
+     <= QUELLE_MAX, nach Azimut auf MAX_ANSICHTEN ausgeduennt = Suche), 'je_quelle' (je Quelle <= QUELLE_MAX). Je Kandidat in JEDER Stichprobe:
+     Quote je Kante, Gruppen sehend/stuetzend, Rueckprojektions-F1 ohne/mit, Fotos besser.
+ (5) BAU nur, wenn in ALLEN drei Stichproben jede Kante Quote >= QUOTE_STICHPROBE UND das Tor besteht (F1 im Mittel besser UND Mehrheit der Fotos mit
+     Bildaenderung besser) UND die Nullkontrolle 0 Schein-Kandidaten hat. Sonst Befund 'luecke_unsicher' mit Fotoauftrag.
+GRENZEN (als Befund gemeldet): eine einzelne Linie ohne zweite verbundene Kante (keine Flaeche bestimmt), nicht-konvexe/gekruemmte Teile (die Huelle
+passt nicht -> Tor rot), Flaechen ohne Kantenkontrast, Teile ohne Anker am Modell.
+Ausgabe: <audit>/luecken_aus_kanten.json (gebaut: Huellpunkte im Generatorrahmen -> bauteile.luecken_aus_json; befunde; nullkontrolle; kandidaten;
+kameras). Bilder (--bilder DIR): >= 6 Fotos aus >= 3 Sehgruppen je Kandidat mit Kanten, rot = Modell (mit Teil, wenn gebaut), gruen = gefundene Kanten.
+rc 0 = mindestens ein Teil gebaut (Neubau), 2 = nichts gebaut (Befunde im JSON), 3 = nichts pruefbar (keine Kandidaten/keine Kamera).
+Misst auf dem Modell OHNE fruehere Teile (gesamtkette baut vorher mit OHNE_LUECKEN=1).
+Aufruf: tools/py tools/luecken_aus_kanten.py <objekt.json> [--stl S] [--kanten sweep.npz] [--abweichungen A] [--aus <audit>] [--bilder DIR] [--max_kisten 4]
+Test: tools/test_luecken_aus_kanten.py. Doku: Doku/projekt/kanten-messen/verbindung.md.
+"""
+import os, sys, json, math, time, glob, hashlib, argparse
+import numpy as np
+
+T = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, T)
+import verbindung_kanten as VK
+
+KOMP_R = 0.35             # Kantenpunkte naeher als so viel gehoeren zu einem Buendel (~2 x Ankerraster)
+KOMP_MIN = 12             # Buendel mit weniger Punkten = Rauschen
+KOMP_REFS = 3             # ... und aus mindestens so vielen Referenzfotos (Mehrfoto, wie FOTOS_MIN)
+KOMP_VEREIN_M = 1.0       # Buendel, deren Kisten sich bis auf so viel naehern, gehoeren zu einem Kandidaten
+KISTE_MIN_M = 2.5         # Kandidaten-Kiste mindestens so gross je Achse (Anker auf den Flaechen ringsum; Fleck-Kisten sind 3 m + Rand)
+ANBINDEN_M = 1.0          # Buendel braucht Modellflaeche so nah (Anker), sonst 'unerklaert_ohne_anker'
+KISTE_MAX_M = 6.0         # groessere Buendel werden in Zellen geteilt
+ZELLE_M = 3.0
+FLECK_RAND = 1.5          # Kiste um einen Finder-Fleck (wie kamera_zeugen_1208 / verbindung_modellpx_1208)
+FLECK_NAEHE_M = 1.5       # Fleck 'mit Kantenpunkten', wenn unerklaerte Punkte so nah liegen
+MAX_KISTEN = int(os.environ.get("RCPARK_LUECKEN_KISTEN", "4"))   # Laufzeit: je Kiste ~2-4 min mit allen Kameras
+N_NULL = 2                # Nullkontrolle: so viele Stellen je Lauf (Auftrag 08.12.: mindestens 2)
+NULL_ABSTAND_M = 4.0
+NULL_RAND_M = 0.5        # Nullstelle: kein unerklaerter Kantenpunkt in Kiste + so viel Rand
+NULL_PROBEN = 120         # so viele Kandidaten-Stellen werden auf Kamerasicht gezaehlt
+QUOTE_STICHPROBE = 0.45   # Quote je Kante in JEDER Stichprobe (Auftrag 08.12.)
+BILDER_MIN, BILDER_GRUPPEN_MIN = 6, 3
+STICHPROBEN = ("alle", "standard", "je_quelle")
+FRAGT = ("fehlt_kante", "versetzt", "fehlt_umriss", "umriss_innen")
+
+
+# ---------------------------------------------------------------- (1) Eingang: unerklaerte Fotokanten + Finder-Flecken
+def oberflaeche_baum(mesh, dicht=0.05, n_max=600000, seed=0):
+    import trimesh
+    from scipy.spatial import cKDTree
+    n = int(min(n_max, max(20000, mesh.area / dicht ** 2))); S, _ = trimesh.sample.sample_surface(mesh, n, seed=seed)
+    return cKDTree(S), S
+
+
+def unerklaert(mesh, P, baum=None):
+    """-> (d je Kantenpunkt, tol, maske unerklaert). tol aus den Daten: 3 x Median-Abstand (Rauschen der Triangulation), mindestens 2 x LUFT_M."""
+    baum = baum or oberflaeche_baum(mesh)[0]; d, _ = baum.query(P)
+    tol = float(max(2 * VK.LUFT_M, 3 * np.median(d))) if len(d) else 2 * VK.LUFT_M
+    return d, tol, d > tol
+
+
+def _komponenten(X, r):
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    if not len(X): return np.zeros(0, int)
+    pr = cKDTree(X).query_pairs(r, output_type="ndarray")
+    G = coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(X), len(X))) if len(pr) else coo_matrix((len(X), len(X)))
+    return connected_components(G, directed=False)[1]
+
+
+def kandidaten(mesh, sweep=None, befunde=(), baum=None):
+    """Kisten aus unerklaerten Kantenpunkten + Finder-Flecken (Reihenfolge siehe Kopf). -> (kisten [dict(kasten, quelle, art, rang)], ohne_anker [dict], info)."""
+    baum, S = baum or oberflaeche_baum(mesh); info = dict(kantenpunkte=0); K_, ohne = [], []
+    PU = np.zeros((0, 3))
+    if sweep is not None and len(sweep["P"]):
+        P = np.asarray(sweep["P"], float); ref = np.asarray(sweep.get("ref", np.zeros(len(P), int)))
+        d, tol, U = unerklaert(mesh, P, baum); PU, refU, dU = P[U], ref[U], d[U]
+        lab = _komponenten(PU, KOMP_R); info.update(kantenpunkte=int(len(P)), tol_m=round(tol, 3), unerklaert=int(U.sum()), median_m=round(float(np.median(d)), 3))
+        gute = [c for c in np.unique(lab) if (lab == c).sum() >= KOMP_MIN and len(set(refU[lab == c].tolist())) >= KOMP_REFS]
+        # Buendel VEREINEN, deren Kisten sich bis auf KOMP_VEREIN_M naehern (Kanten EINES Teils - First, Traufe, Ortgang - sind an den Ecken oft erklaert
+        # und zerfallen sonst in Einzellinien; eine Flaeche braucht >= 2 verbundene Kanten in derselben Kiste)
+        bx = {c: (PU[lab == c].min(0), PU[lab == c].max(0)) for c in gute}; wurzel = {c: c for c in gute}
+        def w_(c): return c if wurzel[c] == c else w_(wurzel[c])
+        for i, c1 in enumerate(gute):
+            for c2 in gute[i + 1:]:
+                lo, hi = np.maximum(bx[c1][0], bx[c2][0]), np.minimum(bx[c1][1], bx[c2][1])
+                if (lo - hi <= KOMP_VEREIN_M).all(): wurzel[w_(c2)] = w_(c1)
+        gruppen_ = {}
+        for c in gute: gruppen_.setdefault(w_(c), []).append(c)
+        for cs in gruppen_.values():
+            m = np.isin(lab, cs); n_ = int(m.sum()); nr = len(set(refU[m].tolist()))
+            X = PU[m]
+            teile = [X] if np.ptp(X, 0).max() <= KISTE_MAX_M else [X[np.all(np.floor(X / ZELLE_M) == z, 1)] for z in np.unique(np.floor(X / ZELLE_M), axis=0)]
+            for Xt in teile:
+                if len(Xt) < KOMP_MIN: continue
+                dd, ii = baum.query(Xt)
+                if dd.min() > ANBINDEN_M:
+                    ohne.append(dict(art="unerklaert_ohne_anker", mitte=Xt.mean(0).round(2).tolist(), punkte=int(len(Xt)), abstand_modell_m=round(float(dd.min()), 2),
+                                     grund=f"unerklaerte Fotokanten {dd.min():.2f} m vom Modell - kein Anker (Fremdobjekt oder freistehendes Teil); Fleck + Fotoauftrag"))
+                    continue
+                Y = np.vstack([Xt, S[ii[dd <= ANBINDEN_M + 0.5]]]); lo, hi = Y.min(0) - 0.3, Y.max(0) + 0.3
+                c_ = 0.5 * (lo + hi); h_ = np.maximum(0.5 * (hi - lo), KISTE_MIN_M / 2); lo, hi = c_ - h_, c_ + h_      # Mindestgroesse: Anker rundum
+                K_.append(dict(kasten=np.array([lo, hi]), art="kanten", rang=float(len(Xt) * nr), punkte=int(len(Xt)), fotos=nr,
+                               quelle=f"unerklaerte Fotokanten {len(Xt)} Punkte aus {nr} Fotos um {Xt.mean(0).round(2).tolist()}"))
+    from scipy.spatial import cKDTree
+    bU = cKDTree(PU) if len(PU) else None; FA, FB = [], []
+    for b in [b for b in befunde if b.get("art") in FRAGT and b.get("mitte")]:
+        n_ = len(bU.query_ball_point(np.array(b["mitte"], float), FLECK_NAEHE_M)) if bU is not None else 0
+        k = dict(kasten=VK.kasten_aus_fleck(b, FLECK_RAND), art="fleck", rang=float(b.get("schwere") or 0), punkte=n_,
+                 quelle=f"Finder-Fleck {b['art']} {np.round(b['mitte'], 2).tolist()} S {b.get('schwere')}" + (f" + {n_} unerklaerte Kantenpunkte" if n_ else ""))
+        (FA if n_ >= KOMP_MIN else FB).append(k)
+    reihe = sorted(FA, key=lambda k: -k["rang"]) + sorted(K_, key=lambda k: -k["rang"]) + sorted(FB, key=lambda k: -k["rang"])
+    out = []
+    for k in reihe:
+        if any(_ueberlapp(k["kasten"], o["kasten"]) > 0.5 for o in out): continue
+        out.append(k)
+    info.update(komponenten=len(K_), flecken_mit_kanten=len(FA), flecken_allein=len(FB), ohne_anker=len(ohne))
+    return out, ohne, info
+
+
+def _ueberlapp(k1, k2):
+    lo, hi = np.maximum(k1[0], k2[0]), np.minimum(k1[1], k2[1]); v = np.prod(np.clip(hi - lo, 0, None))
+    return float(v / max(min(np.prod(k1[1] - k1[0]), np.prod(k2[1] - k2[0])), 1e-9))
+
+
+def null_kisten(mesh, kams, ray_fuer, kisten, sweep=None, baum=None, n=N_NULL, seed=1, proben=NULL_PROBEN):
+    """NULLKONTROLLE (allgemein): Stellen mit ERKLAERTEN Kantenpunkten (Modellkante deckt die Fotokante; ohne Kantenstufe: Modellflaeche). Kiste +-1,5 m
+    um die Stelle; in der Kiste + NULL_RAND_M darf KEIN unerklaerter Kantenpunkt liegen, Abstand >= NULL_ABSTAND_M zu den GEPRUEFTEN Kandidaten-Kisten.
+    Gewaehlt nach Zahl der Kameras, die sie sehen (kiste_sichtbar), untereinander >= NULL_ABSTAND_M auseinander. -> [dict(kasten, quelle, kameras)].
+    (Erster Echtlauf 08.12.: Abstand 4 m zu JEDEM unerklaerten Punkt liess am Schwabentor nur 1 Stelle uebrig - 8333 unerklaerte Punkte ueberall.)"""
+    import trimesh
+    from scipy.spatial import cKDTree
+    baum = baum or oberflaeche_baum(mesh)[0]; weg = [np.mean(k["kasten"], 0) for k in kisten]; PU = np.zeros((0, 3))
+    if sweep is not None and len(sweep["P"]):
+        P = np.asarray(sweep["P"], float); d, tol, U = unerklaert(mesh, P, baum); C, PU = P[~U], P[U]; art = "erklaerte Fotokanten"
+    else:
+        C, _ = trimesh.sample.sample_surface(mesh, 3000, seed=seed); art = "Modellflaeche (keine Kantenstufe)"
+    if weg and len(C):
+        dw, _ = cKDTree(np.array(weg)).query(C); C = C[dw >= NULL_ABSTAND_M]
+    if len(PU) and len(C):                                                   # kein unerklaerter Punkt in der Kiste (Chebyshev-Abstand)
+        dU, _ = cKDTree(PU).query(C, p=np.inf); C = C[dU > 1.5 + NULL_RAND_M]
+    if not len(C): return []
+    rng = np.random.default_rng(seed); idx = rng.choice(len(C), min(proben, len(C)), replace=False); kand = []
+    for i in idx:
+        p = C[i]; k = np.array([p - 1.5, p + 1.5]); n_k = 0
+        for c in kams:
+            ray_, _ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0])
+            if VK.kiste_sichtbar(c["k"], k, ray_)[0]: n_k += 1
+        kand.append((n_k, p, k))
+    out = []
+    for n_k, p, k in sorted(kand, key=lambda x: -x[0]):
+        if n_k < VK.FOTOS_MIN: break
+        if any(np.linalg.norm(p - o["_p"]) < NULL_ABSTAND_M for o in out): continue
+        out.append(dict(kasten=k, quelle=f"Nullstelle ({art}) {np.round(p, 2).tolist()}", kameras=n_k, _p=p))
+        if len(out) >= n: break
+    for o in out: o.pop("_p")
+    return out
+
+
+def klasse(seg, beleg):
+    """AUSGABE-Klasse (nur Beschriftung, baut nichts anders): platte/wange (ebene Kanten), dach (Huelle mit waagerechter oberster Kante), koerper."""
+    if beleg.get("dicke_m"):
+        P = np.array([p for s_ in seg for p in (s_["a"], s_["b"])], float); _, _, Vt = np.linalg.svd(P - P.mean(0)); n = Vt[2]
+        return "platte" if abs(n[2]) > 0.7 else "wange"
+    top = max(seg, key=lambda s_: s_["a"][2] + s_["b"][2]); d = np.array(top["b"]) - np.array(top["a"])
+    return "dach" if abs(d[2]) < 0.2 * np.linalg.norm(d) else "koerper"
+
+
+# ---------------------------------------------------------------- (3)/(4) Kameras, Stichproben
+def stichproben(mesh, kams, kasten, ray_fuer, log=print):
+    """Ansichten EINMAL fuer alle sichtbaren Kameras vorbereiten (ansicht + Zeugenfilter), Stichproben als Namensmengen.
+    'standard' = genau verbindung_kanten.ansichten_fuer (je Quelle <= QUELLE_MAX, nach Azimut, auf MAX_ANSICHTEN ausgeduennt).
+    -> (V_alle, {name: set(nr)}, zaehlung)."""
+    frei, nicht = [], {}
+    for c in kams:
+        ray_, _ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0])
+        ok, grund, gr, pm = VK.kiste_sichtbar(c["k"], kasten, ray_)
+        if ok: frei.append((c, gr))
+        else: g_ = grund.split(" (")[0]; nicht[g_] = nicht.get(g_, 0) + 1
+    q12 = VK.je_quelle(frei, kasten, VK.QUELLE_MAX); std = sorted(q12, key=lambda cg: cg[0]["az"])
+    if len(std) > VK.MAX_ANSICHTEN: std = [std[i] for i in np.linspace(0, len(std) - 1, VK.MAX_ANSICHTEN).astype(int)]
+    V, abgel = [], {}
+    for c, gr in frei:
+        ray_, m_ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0])
+        v_, grund = VK.ansicht(c["nr"], c["k"], c["foto"], ray_, m_, kasten, quelle=c["foto"] if isinstance(c["foto"], str) else "")
+        if v_ is None: abgel[grund] = abgel.get(grund, 0) + 1
+        else: V.append(v_)
+    V, zg = VK.zeugen_filtern(V); da = {v["nr"] for v in V}
+    S = dict(alle=da, standard={c["nr"] for c, _ in std} & da, je_quelle={c["nr"] for c, _ in q12} & da)
+    z = dict(kameras=len(kams), sichtbar=len(frei), nicht_sichtbar=nicht, abgelehnt=abgel, zeugen={k: v for k, v in zg.items() if k != "ausgeschlossen"},
+             **{f"n_{k}": len(v) for k, v in S.items()})
+    log(f"  Ansichten: {len(kams)} Kameras, {len(frei)} sehen die Kiste, vorbereitet {len(V)} (abgelehnt {abgel}); Stichproben "
+        f"alle {len(S['alle'])} / standard {len(S['standard'])} / je_quelle {len(S['je_quelle'])}")
+    return V, S, z
+
+
+def _teil(V, S, name):
+    return [v for v in V if v["nr"] in S[name]]
+
+
+def kanten_messen(Vs, seg):
+    """Je Kante in einer Stichprobe: Quote, sehend/stuetzend, Gruppen sehend/stuetzend (Gruppe stuetzt bei Mehrheit ihrer sehenden, >= FOTOS_MIN)."""
+    out = []
+    for s_ in seg:
+        a, b = np.array(s_["a"], float), np.array(s_["b"], float)
+        if len(Vs) < VK.FOTOS_MIN: out.append(dict(quote=0.0, n_sicht=0, n_stuetz=0, gruppen_sehend=0, gruppen_stuetzend=0, ok=False)); continue
+        S, An = VK.stuetzung(Vs, a[None], b[None]); Bw = VK.bewerten(S, An, Vs); vis = np.nonzero(S[0])[0]
+        g = VK.gruppen(np.array([Vs[k]["blick"] for k in vis])) if len(vis) else np.zeros(0, int); gs = 0; G = []
+        for gg in sorted(set(g.tolist())):
+            ks = [vis[i] for i in range(len(vis)) if g[i] == gg]; st = int(sum(An[0, k] >= VK.STUETZ_MIN for k in ks))
+            mehr = len(ks) >= VK.FOTOS_MIN and st >= max(VK.FOTOS_MIN, 0.5 * len(ks)); gs += mehr
+            G.append(dict(az=round(float(np.median([Vs[k]["az"] for k in ks]))), el=round(float(np.median([Vs[k]["el"] for k in ks]))), n=len(ks), stuetzt=st, mehrheit=bool(mehr)))
+        out.append(dict(quote=round(float(Bw["quote"][0]), 3), n_sicht=int(Bw["n_sicht"][0]), n_stuetz=int(Bw["n_stuetz"][0]), n_gruppen_stuetzfotos=int(Bw["n_gruppen"][0]),
+                        gruppen_sehend=len(G), gruppen_stuetzend=int(gs), gruppen=G, ok=bool(Bw["ok"][0])))
+    return out
+
+
+def f1_je_ansicht(mesh, teil_tm, V):
+    """Rueckprojektions-F1 je Ansicht ohne/mit Teil (verbindung_kanten.kanten_f1), einmal fuer alle Ansichten; Stichproben = Teilmengen."""
+    import trimesh
+    neu = trimesh.util.concatenate([mesh, teil_tm]); _, f_alt = VK.ray_cache(mesh); _, f_neu = VK.ray_cache(neu)
+    _, _, F0 = VK.kanten_f1(V, f_alt); _, _, F1 = VK.kanten_f1(V, f_neu)
+    return F0, F1
+
+
+def tor(F0, F1, idx):
+    F0, F1 = F0[idx], F1[idx]; m = np.isfinite(F0) & np.isfinite(F1)
+    if not m.any(): return dict(f1_ohne=None, f1_mit=None, fotos_besser=0, fotos_geaendert=0, tor=False)
+    f0, f1 = float(np.mean(F0[m])), float(np.mean(F1[m])); d = F1[m] - F0[m]; ch = np.abs(d) > 1e-4; besser = int((d[ch] > 0).sum()); n_ = int(ch.sum())
+    return dict(f1_ohne=round(f0, 4), f1_mit=round(f1, 4), ansichten=int(m.sum()), fotos_besser=besser, fotos_geaendert=n_,
+                tor=bool(f1 > f0 and n_ > 0 and besser >= VK.TOR_MEHRHEIT * n_))
+
+
+# ---------------------------------------------------------------- Kiste pruefen
+def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
+    """Volle Pruefung einer Kiste. -> dict(entscheidung 'gebaut'|'unsicher'|'nicht_belegt'|'nicht_pruefbar', segmente, stichproben{...}, teil (Manifold|None), ...)."""
+    import bauteile as BT, trimesh
+    t0 = time.time(); V, S, z = stichproben(mesh, kams, kasten, ray_fuer, log)
+    r = dict(kasten=np.round(kasten, 3).tolist(), ansichten=z, null=null)
+    Vstd = _teil(V, S, "standard")
+    if len(Vstd) < VK.FOTOS_MIN:
+        r.update(entscheidung="nicht_pruefbar", grund=f"nur {len(Vstd)} Ansichten in der Standard-Stichprobe", segmente=[], laufzeit_s=round(time.time() - t0, 1)); return r
+    try: E = VK.erkennen(mesh, kasten, Vstd, log=log)
+    except ValueError as e:                                                  # keine Modellflaeche in der Kiste = kein Anker
+        r.update(entscheidung="nicht_pruefbar", grund=f"keine Anker: {e}", segmente=[], laufzeit_s=round(time.time() - t0, 1)); return r
+    seg = E["segmente"]
+    r["segmente"] = [{k: s_[k] for k in ("stufe", "a", "b", "laenge_m", "n_sicht", "n_stuetz", "quote", "n_gruppen", "gruppen_az_el") if k in s_} for s_ in seg]
+    r["info"] = {k: E["info"].get(k) for k in ("anker", "ansichten", "bruecken_kandidaten", "stufe1_ok", "stufe1_beste", "stufe1_beste_verfeinert", "verworfen", "laufzeit_s")}
+    if null or not seg:
+        sb = E["info"].get("stufe1_beste") or {}
+        r.update(entscheidung="nicht_belegt" if not seg else "schein", laufzeit_s=round(time.time() - t0, 1),
+                 grund=(f"keine Kante mit Mehrheit der sehenden Fotos (beste Hypothese {sb.get('n_stuetz')}/{sb.get('n_sicht')} Fotos, {sb.get('n_gruppen')} Gruppen; "
+                        f"{len(E['info'].get('verworfen') or [])} nach Verfeinern verworfen)" if not seg else f"{len(seg)} Schein-Kante(n) in der Nullkontrolle"))
+        if not null: r["fotoauftrag"] = VK.fotoauftrag(mesh, kasten, Vstd, seg)
+        if null and seg: r["_V"] = V
+        return r
+    teil, beleg = BT.verbindung_aus_kanten(seg, mesh_abstand=VK.Oberflaeche(mesh, kasten).abstand)
+    r["baustein"] = {k: v for k, v in beleg.items() if k not in ("gestalt_quelle",)}
+    SP = {}
+    if teil is not None:
+        tm = trimesh.Trimesh(*BT.manifold_netz(teil)); F0, F1 = f1_je_ansicht(mesh, tm, V); nrs = [v["nr"] for v in V]
+    for name in STICHPROBEN:
+        Vs = _teil(V, S, name); M_ = kanten_messen(Vs, seg); qmin = min(m["quote"] for m in M_)
+        T_ = tor(F0, F1, np.array([nr in S[name] for nr in nrs])) if teil is not None else dict(tor=False, grund="Baustein baut nicht")
+        SP[name] = dict(n=len(Vs), kanten=M_, quote_min=qmin, gruppen_sehend=max(m["gruppen_sehend"] for m in M_),
+                        gruppen_stuetzend=min(m["gruppen_stuetzend"] for m in M_), rueckprojektion=T_,
+                        ok=bool(qmin >= QUOTE_STICHPROBE and T_["tor"]))
+    r["stichproben"] = SP
+    gruende = [f"{n}: Quote {SP[n]['quote_min']:.2f}{' < ' + str(QUOTE_STICHPROBE) if SP[n]['quote_min'] < QUOTE_STICHPROBE else ''}, Tor "
+               f"{'ok' if SP[n]['rueckprojektion'].get('tor') else 'ROT'} (F1 {SP[n]['rueckprojektion'].get('f1_ohne')} -> {SP[n]['rueckprojektion'].get('f1_mit')}, "
+               f"besser {SP[n]['rueckprojektion'].get('fotos_besser')}/{SP[n]['rueckprojektion'].get('fotos_geaendert')})" for n in STICHPROBEN]
+    r["grund"] = "; ".join(gruende)
+    r["klasse"] = klasse(seg, beleg)
+    if teil is None:
+        r.update(entscheidung="unsicher", grund=f"Baustein baut nicht (Grenze: {beleg.get('grund')})")
+    elif all(SP[n]["ok"] for n in STICHPROBEN):
+        P = np.asarray(teil.to_mesh().vert_properties)[:, :3]
+        r.update(entscheidung="gebaut", teil=teil, punkte=np.round(P, 4).tolist(), gestalt_quelle=beleg.get("gestalt_quelle"), element=beleg.get("element"),
+                 volumen_m3=beleg.get("volumen_m3"), dicke_m=beleg.get("dicke_m"))
+    else:
+        r.update(entscheidung="unsicher")
+    if r["entscheidung"] != "gebaut":
+        try: r["fotoauftrag"] = VK.fotoauftrag(mesh, kasten, Vstd, seg)
+        except Exception as e: r["fotoauftrag"] = f"Fotoauftrag nicht berechnet: {type(e).__name__} {e}"[:200]
+    r["laufzeit_s"] = round(time.time() - t0, 1); r["_V"] = V
+    return r
+
+
+# ---------------------------------------------------------------- Bilder
+def bilder(r, kams, mesh, pfad_dir, tag, log=print):
+    """>= BILDER_MIN Fotos aus >= BILDER_GRUPPEN_MIN Sehgruppen (je Gruppe bis 2 Quellen, stuetzende zuerst); rot = Modell (mit Teil, wenn gebaut), gruen = gefundene Kanten."""
+    import trimesh, bauteile as BT
+    V = r.get("_V") or []; seg = r.get("segmente") or []
+    if not seg or not V: return []
+    a, b = np.array(seg[0]["a"], float), np.array(seg[0]["b"], float); S, An = VK.stuetzung(V, a[None], b[None]); vis = np.nonzero(S[0])[0]
+    if not len(vis): return []
+    g = VK.gruppen(np.array([V[k]["blick"] for k in vis])); wahl = []
+    G = sorted(set(g.tolist()), key=lambda gg: -int((g == gg).sum()))
+    for runde in range(3):                                                  # erst je Gruppe eine Quelle, dann zweite, bis BILDER_MIN
+        for gg in G:
+            ks = sorted([vis[i] for i in range(len(vis)) if g[i] == gg], key=lambda k: (An[0, k] < VK.STUETZ_MIN, -abs(V[k]["el"])))
+            qs = {VK.quelle_von(V[k]["nr"]) for k, _ in wahl if _ == gg}
+            for k in ks:
+                if VK.quelle_von(V[k]["nr"]) in qs or any(k == w for w, _ in wahl): continue
+                wahl.append((k, gg)); break
+        if len(wahl) >= BILDER_MIN and len({gg for _, gg in wahl}) >= min(BILDER_GRUPPEN_MIN, len(G)): break
+    m_ = mesh
+    if r.get("teil") is not None: m_ = trimesh.util.concatenate([mesh, trimesh.Trimesh(*BT.manifold_netz(r["teil"]))])
+    os.makedirs(pfad_dir, exist_ok=True); kasten = np.array(r["kasten"]); out = []
+    for k, gg in wahl:
+        c = next((c for c in kams if c["nr"] == V[k]["nr"]), None)
+        if c is None: continue
+        p = os.path.join(pfad_dir, f"{tag}_g{gg}_{V[k]['nr'][:40]}.jpg")
+        t = f"{V[k]['nr'][:26]} G{gg} az{V[k]['az']:.0f} el{V[k]['el']:.0f} St {An[0, k]:.2f} {r['entscheidung']} rot=Modell gruen=Kanten"
+        q = VK.ueberlagerung(c["k"], c["foto"], m_, kasten, seg, p, titel=t)
+        if q == p: out.append(dict(bild=p, gruppe=int(gg), nr=V[k]["nr"], stuetzung=round(float(An[0, k]), 2)))
+    log(f"  Bilder {tag}: {len(out)} aus {len({o['gruppe'] for o in out})} Gruppen")
+    return out
+
+
+# ---------------------------------------------------------------- Stufe
+def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NULL, bilder_dir=None, log=print):
+    """Kern der Kettenstufe (ohne Dateien) -> dict(gebaut, befunde, nullkontrolle, kandidaten, eingang)."""
+    t0 = time.time(); _, ray_fuer = VK.ray_cache(mesh); baum = oberflaeche_baum(mesh)
+    K, ohne, info = kandidaten(mesh, sweep, befunde, baum)
+    log(f"EINGANG: {info} -> {len(K)} Kandidaten-Kisten, {len(ohne)} Buendel ohne Anker; geprueft werden {min(len(K), max_kisten)}")
+    NK = null_kisten(mesh, kams, ray_fuer, K[:max_kisten], sweep, baum[0], n_null)
+    log(f"NULLKONTROLLE: {len(NK)} Stellen: {[n['quelle'] + ' (' + str(n['kameras']) + ' Kameras)' for n in NK]}")
+    null = []
+    for i, nk in enumerate(NK):
+        log(f"== Nullkontrolle N{i + 1} {nk['quelle']} Kiste {np.round(nk['kasten'], 2).tolist()}")
+        r = kiste_pruefen(mesh, nk["kasten"], kams, ray_fuer, null=True, log=lambda *x: None)
+        r.update(quelle=nk["quelle"], name=f"N{i + 1}", schein=len(r.get("segmente") or [])); null.append(r)
+        log(f"  -> {r['entscheidung']}, Schein-Kandidaten {r['schein']}, Ansichten {(r.get('ansichten') or {}).get('n_standard')} ({r.get('laufzeit_s')} s)")
+        if bilder_dir and r["schein"]: r["bilder"] = bilder(r, kams, mesh, bilder_dir, r["name"], log)
+        r.pop("_V", None)
+    auswertbar = [r for r in null if r["entscheidung"] != "nicht_pruefbar"]; schein = sum(r["schein"] for r in null)
+    null_ok = len(auswertbar) >= n_null and schein == 0
+    NC = dict(stellen=len(null), auswertbar=len(auswertbar), schein=schein, ok=null_ok, kisten=null)
+    gepr, gebaut, befunde_out = [], [], []
+    for i, k in enumerate(K[:max_kisten]):
+        log(f"== Kandidat K{i + 1} {k['quelle']} Kiste {np.round(k['kasten'], 2).tolist()}")
+        r = kiste_pruefen(mesh, k["kasten"], kams, ray_fuer, log=log); r.update(quelle=k["quelle"], name=f"K{i + 1}", eingang=k["art"])
+        if r["entscheidung"] == "gebaut" and not null_ok:
+            r.update(entscheidung="unsicher", grund=f"Nullkontrolle nicht bestanden ({schein} Schein-Kandidaten, {len(auswertbar)}/{n_null} Stellen auswertbar); " + r.get("grund", ""))
+            r.pop("teil", None)
+        log(f"  -> {r['entscheidung']} {r.get('klasse', '')}: {r.get('grund', '')} ({r.get('laufzeit_s')} s)")
+        if bilder_dir and r.get("segmente"): r["bilder"] = bilder(r, kams, mesh, bilder_dir, r["name"], log)
+        if r["entscheidung"] == "gebaut":
+            gebaut.append(dict(name=r["name"], klasse=r["klasse"], kasten=r["kasten"], punkte=r["punkte"], gestalt_quelle=r["gestalt_quelle"], element=r["element"],
+                               volumen_m3=r["volumen_m3"], dicke_m=r["dicke_m"], segmente=r["segmente"]))
+        elif r["entscheidung"] in ("unsicher", "nicht_belegt"):
+            befunde_out.append(dict(art="luecke_unsicher" if r["entscheidung"] == "unsicher" else "luecke_nicht_belegt", mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(),
+                                    kasten=r["kasten"], eingang=k["quelle"], klasse=r.get("klasse"), grund=r.get("grund"), kanten=len(r.get("segmente") or []),
+                                    fotoauftrag=r.get("fotoauftrag"),
+                                    hinweis="Kandidat aus unerklaerten Fotokanten/Finder nicht in allen drei Stichproben/Toren belegt - nicht gebaut; Fleck + Fotoauftrag"))
+        r.pop("_V", None); r.pop("teil", None); gepr.append(r)
+    for k in K[max_kisten:]:
+        befunde_out.append(dict(art="luecke_nicht_geprueft", mitte=np.mean(k["kasten"], 0).round(2).tolist(), eingang=k["quelle"],
+                                grund=f"nach {max_kisten} Kisten Laufzeitgrenze (RCPARK_LUECKEN_KISTEN) - im naechsten Lauf/voller Lauf pruefen"))
+    befunde_out += ohne
+    if not null_ok:
+        befunde_out.append(dict(art="luecken_nullkontrolle", grund=f"{schein} Schein-Kandidaten, {len(auswertbar)} von {n_null} Nullstellen auswertbar - Stufe baut nichts"))
+    for r in gepr + null:
+        r["kasten"] = np.round(np.asarray(r["kasten"], float), 3).tolist()
+    return dict(gebaut=gebaut, befunde=befunde_out, nullkontrolle=NC, kandidaten=gepr, eingang=info, kandidaten_gesamt=len(K), laufzeit_s=round(time.time() - t0, 1))
+
+
+def kameras_zaehlen(objp, obj, root):
+    """ALLE Kameras laden (flaeche_ortho.kameras_laden ueber verbindung_kanten.kameras_laden) + 'geladen x von y' (y = K-Dateien mit Kamera)."""
+    kams, n = VK.kameras_laden(objp, obj, root, True); y = 0
+    for k in glob.glob(os.path.join(os.path.dirname(objp), "messprotokoll", "K-*.json")):
+        try:
+            c = json.load(open(k)).get("kamera"); y += isinstance(c, dict) and "rvec" in c
+        except Exception: pass
+    return kams, y
+
+
+def sweep_laden(p):
+    if not p or not os.path.exists(p): return None
+    z = np.load(p, allow_pickle=False); return dict(P=z["P"], ref=z["ref"] if "ref" in z.files else np.zeros(len(z["P"]), int))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("objekt")
+    ap.add_argument("--stl"); ap.add_argument("--kanten", default="", help="sweep.npz der Kantenstufe (triangulierte Fotokanten)")
+    ap.add_argument("--abweichungen", default=""); ap.add_argument("--aus", default=""); ap.add_argument("--bilder", default="")
+    ap.add_argument("--max_kisten", type=int, default=MAX_KISTEN); ap.add_argument("--root")
+    a = ap.parse_args(argv)
+    import fotokanten_tor as FK, eingabe_zaehlung as EZ
+    objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
+    aus = a.aus or os.path.join(od, "audit"); os.makedirs(aus, exist_ok=True); pj = os.path.join(aus, "luecken_aus_kanten.json")
+    stl = a.stl or os.path.join(root, obj.get("stl") or "")
+    abw = a.abweichungen or next((p for p in (os.path.join(od, "audit", "abweichungen_liste.json"), os.path.join(od, "audit", "abweichungen.json")) if os.path.exists(p)), "")
+    mesh = FK.stl_laden(stl, obj.get("stl_massstab", 87) / 1000.0); versch = [0.0, 0.0, 0.0]
+    if obj.get("zentrierung", "huelle") == "huelle":
+        c = mesh.bounds.mean(0); versch = [-float(c[0]), -float(c[1]), -float(mesh.bounds[0, 2])]; mesh.apply_translation(versch)
+    kams, y = kameras_zaehlen(objp, obj, root)
+    print(f"KAMERAS geladen {len(kams)} von {y} (K-Dateien mit Kamera; Rest: ohne Bild/ungeprueft, siehe eingabe_zaehlung flaeche_ortho.kameras_laden)", flush=True)
+    fehlt = [c["nr"] for c in kams if not (isinstance(c.get("foto"), str) and os.path.exists(c["foto"]))]
+    EZ.lade([c["nr"] for c in kams], [c["nr"] for c in kams if c["nr"] not in set(fehlt)], "luecken_aus_kanten.fotos", audit=os.path.join(od, "audit"), was="Fotos",
+            grund="Foto-Datei fehlt")
+    sweep = sweep_laden(a.kanten)
+    if sweep is None: print(f"WARNUNG LUECKEN: keine Kantenstufe ({a.kanten or 'kein --kanten'}) - Eingang nur Finder-Flecken", flush=True)
+    befunde = (json.load(open(abw)).get("befunde") or []) if abw else []
+    print(f"EINGANG: Kantenpunkte {0 if sweep is None else len(sweep['P'])} ({a.kanten}), Finder-Befunde {len(befunde)} ({abw or 'keine Datei'})", flush=True)
+    erg = dict(werkzeug="luecken_aus_kanten.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha1=hashlib.sha1(open(stl, "rb").read()).hexdigest(),
+               verschiebung=versch, rahmen="Huellpunkte 'punkte' im Generatorrahmen = STL/Massstab minus verschiebung", kanten=a.kanten, abweichungen=abw,
+               kameras=dict(geladen=len(kams), registriert=y, foto_fehlt=len(fehlt)),
+               regel=dict(quote_stichprobe=QUOTE_STICHPROBE, stichproben=list(STICHPROBEN), quelle_max=VK.QUELLE_MAX, max_ansichten=VK.MAX_ANSICHTEN,
+                          tor_mehrheit=VK.TOR_MEHRHEIT, n_null=N_NULL, max_kisten=a.max_kisten, komp_r=KOMP_R, komp_min=KOMP_MIN, komp_refs=KOMP_REFS),
+               quelle_der_gestalt="unerklaerte triangulierte Fotokanten + Finder-Flecken -> verbindung_kanten.erkennen (Anker->Anker) -> bauteile.verbindung_aus_kanten")
+    if not kams:
+        erg.update(gebaut=[], befunde=[dict(art="luecken_nicht_pruefbar", grund="keine Kamera geladen")]); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
+        print("LUECKEN: keine Kamera - nichts pruefbar", flush=True); return 3
+    R = stufe(mesh, kams, sweep, befunde, a.max_kisten, N_NULL, a.bilder or None)
+    for b in R["gebaut"]: b["punkte"] = (np.array(b["punkte"]) - np.array(versch)).round(4).tolist()      # Generatorrahmen
+    erg.update(R); json.dump(erg, open(pj, "w"), indent=1, ensure_ascii=False, default=float)
+    nk = R["nullkontrolle"]; n_ = lambda art: sum(b["art"] == art for b in R["befunde"])
+    print(f"LUECKEN: {len(R['gebaut'])} gebaut, {n_('luecke_unsicher')} unsicher, {n_('luecke_nicht_belegt')} nicht belegt, {n_('luecke_nicht_geprueft')} nicht geprueft, "
+          f"{n_('unerklaert_ohne_anker')} ohne Anker; Nullkontrolle {nk['auswertbar']}/{nk['stellen']} auswertbar, {nk['schein']} Schein-Kandidaten -> {pj} ({R['laufzeit_s']} s)", flush=True)
+    for b in R["befunde"][:20]: print(f"LUECKEN BEFUND {b['art']}: {b.get('mitte', '')} {b.get('grund', '')}"[:400], flush=True)
+    if not R["kandidaten"]: return 3
+    return 0 if R["gebaut"] else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

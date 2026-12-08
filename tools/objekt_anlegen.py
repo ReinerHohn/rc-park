@@ -135,6 +135,9 @@ if obj.get("lod2", {{}}).get("id"):                    # Standard: LoD2-Grundris
     from bauteile import hoehen_aus_json              # 24.11.2026: Hoehen-Angleich waagerechter Bauteile (Kettenstufe 'bauplan_hoehen': tools/hoehen_angleich.py -> audit/hoehen_angleich.json), LETZTER Bauschritt
     koerper, bel_h = hoehen_aus_json(koerper, os.path.join(HERE, "{ob}", "audit", "hoehen_angleich.json"))
     for b_ in bel_h: beleg(**b_)
+    from bauteile import luecken_aus_json        # 08.12.2026: Teile aus unerklaerten Fotokanten (Luecken; Kettenstufe 'bauplan_luecken': tools/luecken_aus_kanten.py -> audit/luecken_aus_kanten.json), nach dem Hoehen-Angleich (misst das fertige Modell); OHNE_LUECKEN=1 = ohne
+    koerper, bel_lk = luecken_aus_json(koerper, os.path.join(HERE, "{ob}", "audit", "luecken_aus_kanten.json"))
+    for b_ in bel_lk: beleg(**b_)
     tl_ = koerper.decompose()                        # Null-Volumen-Splitter entfernen (wie Kaufhaus-Generator 17.11.); echte schwebende Teile bleiben und fallen in der Pruefung auf
     if len(tl_) > 1 and any(t_.volume() < 1e-5 for t_ in tl_):
         koerper = M.batch_boolean([t_ for t_ in tl_ if t_.volume() >= 1e-5], __import__("manifold3d").OpType.Add); beleg("wand", "%d Null-Volumen-Splitter entfernt" % sum(1 for t_ in tl_ if t_.volume() < 1e-5), "Generator (decompose, Volumen < 1e-5 m3)", rolle="vorgang")
