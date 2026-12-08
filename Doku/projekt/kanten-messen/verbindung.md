@@ -54,8 +54,18 @@
   N1/N2/N4 ohne Koerper. Ursache: zu wenige und verstreute Linien (Treppendach-Kanten nicht koplanar paarbar, Streuung > 5 cm), Textur-Linien an
   echten Waenden; KSR braucht dichte Ebenen-Stuetzung, die 20 Linien nicht liefern. line-surface-reconstruction (Langlois 3DV 2019) nicht gebaut:
   MOSEK-8-Lizenz + CGAL 4.11 + Ebenenanordnung nur als Binaer-.a (CC-BY-SA), Code GPL-3.
+- 08.12. · FREIRAUM AUS SEHSTRAHLEN als UND-Tor neben der Rueckprojektion (Zweig freiraum-tor-1208, `tools/sehstrahl_freiraum.py`, Test
+  `tools/test_sehstrahl_freiraum.py`, Echtlauf `tools/versuche/freiraum_1208.py`, Daten `/media/oem/rcdaten/tmp/freiraum_1208/`): Modellkanten OHNE das
+  Teil, im Foto bestaetigt (<= 2 px richtungstreu, Zufall per +-6 px quer) = Kamera sieht diesen Punkt -> Strecke frei; Durchsicht = Ueberschuss hinter
+  dem Teil / Ueberschuss im Freien, Median ueber Zeugen-Kameras >= 0,5 = schein, zu wenige Strahlen = ungesehen (sperrt auch). → ✓ teils · Echt 11/11
+  wie verlangt: echte STL-Teile (Kegel, Vorbau, Traufkasten 0,41 knapp, Gesims, Laterne, 2 Wandstuecke) offen, KSR-Treppendach schein (1,03),
+  Luft-Quader schein (1,92, nur 3 Zeugen); N3 nur UNGESEHEN (39 Strahlen, Leiste liegt auf einer Fotolinie unter der Galerie, verdeckt fast nichts)
+  -> abgelehnt nur ueber "ungesehen sperrt". Zweite Punktquelle Mehrblick (Fotokanten auf der Modellflaeche, Tiefen-Gegenprobe +-0,3 m) → ✗ schlechter
+  (Traufkasten/Laterne falsch schein, N3 ok) - nur Option. Lehre: Freiraum sieht nur Teile, die Hintergrund mit Kanten verdecken.
 
 ## Offen
+- Freiraum-Tor: in `luecken_aus_kanten.kiste_pruefen` (Zweig bruecke-stufe-1208) nach `tor(...)` `sehstrahl_freiraum.und_tor` aufrufen (Hauptsitzung);
+  Schein-Teil flach auf einer Flaeche (N3) braucht ein anderes Merkmal (Kante nur Textur: Gegenprobe Tiefe/Parallaxe der Kante selbst).
 - Treppendach: Firsthoehe 14,1 konsistent ueber 4 Gruppen, Existenz knapp unter Mehrheit; MODELL_PX ist NICHT die Ursache (08.12.). Im Bild
   (eigen 153501, 153212) liegt die gruene Linie auf der Dachkante; Gruppen-Konsens traegt sie auch nicht (2 von 3 Gruppen, 08.12.). Hebel: versetzte Kameras (Pose-Fehler) und zu kleine Kisten als "sieht" nicht
   zaehlen, Fotoauftrag (Az 105, Hoehenwinkel +40) - Entscheidung Koordinator/Nutzer.
