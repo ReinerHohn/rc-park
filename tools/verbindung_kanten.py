@@ -554,6 +554,9 @@ def erkennen(mesh, kasten, V, log=print):
 
 
 # ---------------------------------------------------------------- Fotoauftrag, Rueckprojektion, Bild
+FOTO_FLAECHE_COS = 0.25   # Fotoauftrag: getroffene Flaeche mindestens so frontal (cos Normale/Blick; 0,25 = ~15 Grad ueber der Flaeche), sonst streifend/von hinten
+
+
 def fotoauftrag(mesh, kasten, V, segmente, ray=None):
     """Konkreter Standpunkt fuer neue Fotos: Blickrichtung mit freier Sicht auf die Kistenmitte (Strahl trifft das Modell nicht vor der Kiste), die am
     weitesten von den vorhandenen sehenden Gruppen entfernt liegt; Abstand 3 x Kistendiagonale, Hoehenwinkel 20 / 40 Grad."""
@@ -564,8 +567,11 @@ def fotoauftrag(mesh, kasten, V, segmente, ray=None):
     for el in (20.0, 40.0):
         for az in range(0, 360, 15):
             d = np.array([math.cos(math.radians(el)) * math.cos(math.radians(az)), math.cos(math.radians(el)) * math.sin(math.radians(az)), math.sin(math.radians(el))])
-            C = mitte + 3 * dg * d; loc, _, _ = ray.intersects_location([C], [-d], multiple_hits=False)
+            C = mitte + 3 * dg * d; loc, _, tri = ray.intersects_location([C], [-d], multiple_hits=False)
             if len(loc) and np.linalg.norm(loc[0] - C) < 3 * dg - 0.5 * dg: continue            # Verdecker vor der Kiste
+            # 08.12.2026 (verbindung-stufe-1208): erster Treffer von HINTEN (Flaechennormale zeigt vom Standpunkt weg) = Standpunkt im Koerper bzw. hinter
+            # der Wand, auf der die Kistenmitte liegt (Treppendach: Standpunkt x -2,2 y 9,8 lag IM Turm) -> kein Standpunkt
+            if len(loc) and float(mesh.face_normals[int(tri[0])] @ d) < FOTO_FLAECHE_COS: continue   # ... oder streifend (< ~15 Grad auf die Flaeche)
             ab = float(np.degrees(np.arccos(np.clip(vorh @ d, -1, 1))).min()) if len(vorh) else 180.0
             if best is None or ab > best[0]: best = (ab, az, el, C)
     if best is None: return "keine freie Blickrichtung auf die Kiste gefunden (Modell verdeckt ringsum) - Fotos aus Obergeschoss/Drohne noetig"

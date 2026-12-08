@@ -10,7 +10,9 @@ Ablauf:
      Komponenten (Radius KOMP_R), Mehrfoto (>= KOMP_REFS Referenzfotos), Kiste = Komponente + naechste Modellflaechen (Anker). Komponente ohne
      Modellflaeche in ANBINDEN_M = 'unerklaert_ohne_anker' (Fremdobjekt oder freistehendes Teil) -> Befund, nicht gebaut.
      (b) Finder-Befunde (abweichungen_liste.json/abweichungen.json, art fehlt_kante/versetzt/fehlt_umriss/umriss_innen) -> Kiste um den Fleck.
-     Reihenfolge: Flecken MIT unerklaerten Kantenpunkten (zwei unabhaengige Quellen, Schwere), dann Komponenten (Punkte x Fotos), dann Flecken allein.
+     (c) 08.12. Befund-Register (tools/befunde_status.json, offen/in_arbeit, Feld 'ort' aus Finder-Fleck/Foto-Triangulation; --register/--befund)
+     -> Kiste um den Ort, IMMER zuerst (eine benannte Arbeitsstelle darf nicht hinter der Kistengrenze verschwinden; befund_id im Ergebnis).
+     Reihenfolge danach: Flecken MIT unerklaerten Kantenpunkten (zwei unabhaengige Quellen, Schwere), dann Komponenten (Punkte x Fotos), dann Flecken allein.
      Hoechstens MAX_KISTEN (RCPARK_LUECKEN_KISTEN); der Rest steht als 'nicht_geprueft' im JSON (nie still).
  (2) NULLKONTROLLE (null_kisten, allgemeine Regel): >= N_NULL Stellen, deren Kantenpunkte alle ERKLAERT sind (oder ohne Kantenstufe: Modellflaeche),
      >= NULL_ABSTAND_M von jedem Kandidaten, von moeglichst vielen Kameras gesehen, untereinander auseinander -> volle Erkennung; jede angenommene
@@ -20,7 +22,9 @@ Ablauf:
      <= QUELLE_MAX, nach Azimut auf MAX_ANSICHTEN ausgeduennt = Suche), 'je_quelle' (je Quelle <= QUELLE_MAX). Je Kandidat in JEDER Stichprobe:
      Quote je Kante, Gruppen sehend/stuetzend, Rueckprojektions-F1 ohne/mit, Fotos besser.
  (5) BAU nur, wenn in ALLEN drei Stichproben jede Kante Quote >= QUOTE_STICHPROBE UND das Tor besteht (F1 im Mittel besser UND Mehrheit der Fotos mit
-     Bildaenderung besser) UND die Nullkontrolle 0 Schein-Kandidaten hat. Sonst Befund 'luecke_unsicher' mit Fotoauftrag.
+     Bildaenderung besser) UND die Nullkontrolle 0 Schein-Kandidaten hat UND (08.12.) der Freiraum aus Sehstrahlen frei ist (sehstrahl_freiraum.und_tor,
+     'schein' sperrt, 'ungesehen' nur Vermerk - Verbindung liegt an einer Flaeche; RCPARK_LUECKEN_FREIRAUM=0 schaltet ab, vermerkt). Sonst Befund 'luecke_unsicher' mit Fotoauftrag (Standpunkt ausserhalb
+     des Modells, Zielflaeche von vorn - verbindung_kanten.fotoauftrag).
 GRENZEN (als Befund gemeldet): eine einzelne Linie ohne zweite verbundene Kante (keine Flaeche bestimmt), nicht-konvexe/gekruemmte Teile (die Huelle
 passt nicht -> Tor rot), Flaechen ohne Kantenkontrast, Teile ohne Anker am Modell.
 Ausgabe: <audit>/luecken_aus_kanten.json (gebaut: Huellpunkte im Generatorrahmen -> bauteile.luecken_aus_json; befunde; nullkontrolle; kandidaten;
@@ -59,6 +63,17 @@ QUOTE_STICHPROBE = 0.45   # Quote je Kante in JEDER Stichprobe (Auftrag 08.12.)
 BILDER_MIN, BILDER_GRUPPEN_MIN = 6, 3
 STICHPROBEN = ("alle", "standard", "je_quelle")
 FRAGT = ("fehlt_kante", "versetzt", "fehlt_umriss", "umriss_innen")
+# 08.12.2026 (Zweig verbindung-stufe-1208): Freiraum aus Sehstrahlen (tools/sehstrahl_freiraum.und_tor) als UND-Tor nach dem Rueckprojektions-Tor -
+# Rueckprojektion allein liess einen Schein-Koerper aus Texturlinien bestehen (flaechen-orakel N3). 'schein' sperrt immer.
+FREIRAUM = os.environ.get("RCPARK_LUECKEN_FREIRAUM", "1") == "1"
+# 'ungesehen' (zu wenige Sehstrahlen HINTER dem Teil) sperrt hier NICHT: eine Verbindung liegt per Definition an einer Wand/einem Dach - dahinter sieht keine
+# Kamera etwas (test_luecken_aus_kanten L1e: echtes Anschlussdach = ungesehen, 1 Zeuge, 39 Strahlen). Vermerk im Ergebnis + Hinweis, Bild pruefen.
+FREIRAUM_UNGESEHEN_SPERRT = os.environ.get("RCPARK_LUECKEN_FREIRAUM_UNGESEHEN_SPERRT", "0") == "1"
+# 08.12.2026: Eingang auch aus dem Befund-Register (tools/befunde_status.json, Feld 'ort' = Fleck eines Finder-Laufs oder Foto-Triangulation,
+# tools/finder_recall.py) - ein offener Befund mit Ort ist eine Arbeitsstelle, auch wenn der aktuelle Finder-Lauf dort nichts meldet.
+REGISTER_STATUS = ("offen", "in_arbeit")
+WACHS_RAND_M = 0.35       # Kanten-Endpunkt so nah an einer Kistenseite = Teil laeuft hinaus -> Kiste waechst (= KOMP_R, Buendelradius)
+WACHS_RUNDEN = 2          # hoechstens so oft wachsen (Laufzeit: je Runde eine volle Pruefung)
 
 
 # ---------------------------------------------------------------- (1) Eingang: unerklaerte Fotokanten + Finder-Flecken
@@ -122,18 +137,43 @@ def kandidaten(mesh, sweep=None, befunde=(), baum=None):
                                quelle=f"unerklaerte Fotokanten {len(Xt)} Punkte aus {nr} Fotos um {Xt.mean(0).round(2).tolist()}"))
     from scipy.spatial import cKDTree
     bU = cKDTree(PU) if len(PU) else None; FA, FB = [], []
+    FR = []
+    for b in [b for b in befunde if b.get("art") == "befund_ort" and b.get("mitte")]:   # Befund-Register: belegter Ort, immer zuerst (Arbeitsliste)
+        n_ = len(bU.query_ball_point(np.array(b["mitte"], float), FLECK_NAEHE_M)) if bU is not None else 0
+        FR.append(dict(kasten=VK.kasten_aus_fleck(b, FLECK_RAND), art="befund", rang=float(n_), punkte=n_, befund_id=b.get("befund_id"),
+                       quelle=f"Befund {b.get('befund_id')} ort {np.round(b['mitte'], 2).tolist()} ({b.get('ort_quelle')})" + (f" + {n_} unerklaerte Kantenpunkte" if n_ else "")))
     for b in [b for b in befunde if b.get("art") in FRAGT and b.get("mitte")]:
         n_ = len(bU.query_ball_point(np.array(b["mitte"], float), FLECK_NAEHE_M)) if bU is not None else 0
-        k = dict(kasten=VK.kasten_aus_fleck(b, FLECK_RAND), art="fleck", rang=float(b.get("schwere") or 0), punkte=n_,
+        k = dict(kasten=VK.kasten_aus_fleck(b, FLECK_RAND), art="fleck", rang=float(b.get("schwere") or 0), punkte=n_, fleck_id=b.get("id"),
                  quelle=f"Finder-Fleck {b['art']} {np.round(b['mitte'], 2).tolist()} S {b.get('schwere')}" + (f" + {n_} unerklaerte Kantenpunkte" if n_ else ""))
         (FA if n_ >= KOMP_MIN else FB).append(k)
-    reihe = sorted(FA, key=lambda k: -k["rang"]) + sorted(K_, key=lambda k: -k["rang"]) + sorted(FB, key=lambda k: -k["rang"])
+    reihe = sorted(FR, key=lambda k: -k["rang"]) + sorted(FA, key=lambda k: -k["rang"]) + sorted(K_, key=lambda k: -k["rang"]) + sorted(FB, key=lambda k: -k["rang"])
     out = []
     for k in reihe:
         if any(_ueberlapp(k["kasten"], o["kasten"]) > 0.5 for o in out): continue
         out.append(k)
-    info.update(komponenten=len(K_), flecken_mit_kanten=len(FA), flecken_allein=len(FB), ohne_anker=len(ohne))
+    info.update(komponenten=len(K_), flecken_mit_kanten=len(FA), flecken_allein=len(FB), befunde_register=len(FR), ohne_anker=len(ohne))
     return out, ohne, info
+
+
+def befunde_aus_register(objekt, pfad=None, nur=None):
+    """Offene Befunde (REGISTER_STATUS) des Objekts mit Feld 'ort' (Schema befund_status.ort_fehler) -> Eingang dict(art='befund_ort', befund_id, mitte,
+    kasten?). nur = Menge von Befund-IDs (Probelauf). Ungueltiger ort -> Fehler im Ergebnis (nie still). -> (eingang, fehler)."""
+    import befund_status as BS
+    try: d = BS.laden(pfad)
+    except Exception as e: return [], [f"Befund-Register nicht lesbar: {type(e).__name__} {e}"[:200]]
+    out, fe = [], []
+    for b in d.get("befunde") or []:
+        if b.get("objekt") != objekt or "ort" not in b or b.get("status") not in REGISTER_STATUS: continue
+        if nur and b.get("id") not in nur: continue
+        o = b["ort"]; f = BS.ort_fehler(o)
+        if f: fe.append(f"{b.get('id')}: {'; '.join(f)}"); continue
+        e = dict(art="befund_ort", befund_id=b.get("id"), ort_quelle=o.get("quelle"), text=(b.get("text") or "")[:120])
+        if "kiste" in o:
+            lo, hi = np.array(o["kiste"]["min"], float), np.array(o["kiste"]["max"], float); e.update(mitte=(0.5 * (lo + hi)).tolist(), kasten=[lo.tolist(), hi.tolist()])
+        else: e["mitte"] = [float(v) for v in o["xyz"]]
+        out.append(e)
+    return out, fe
 
 
 def _ueberlapp(k1, k2):
@@ -285,6 +325,24 @@ def tor(F0, F1, idx, RA=None, RN=None):
     T["tor"] = bool(ok); return T
 
 
+def _freiraum(r, tm, V, S, null, log=print):
+    """UND-Tor Freiraum (sehstrahl_freiraum.und_tor) auf der Stichprobe 'alle' (Modell OHNE Teil). Schreibt r['freiraum']; True = frei belegt.
+    FREIRAUM aus -> True mit Vermerk (nie still). Fehler im Werkzeug -> False (sperrt, Grund im Ergebnis)."""
+    if not FREIRAUM:
+        r["freiraum"] = dict(ergebnis="aus", grund="RCPARK_LUECKEN_FREIRAUM=0"); return True
+    try:
+        import sehstrahl_freiraum as SF
+        ok, fr = SF.und_tor(True, tm, _teil(V, S, "alle"))
+    except Exception as e:
+        r["freiraum"] = dict(ergebnis="fehler", grund=f"{type(e).__name__} {e}"[:200]); return False
+    r["freiraum"] = {k: v for k, v in fr.items() if k != "je_kamera"}
+    log(f"  FREIRAUM: {SF.kurz(fr) if 'ergebnis' in fr and 'zeugen' in fr else fr.get('ergebnis')}")
+    if fr.get("ergebnis") == "ungesehen" and not FREIRAUM_UNGESEHEN_SPERRT:
+        r["freiraum"]["hinweis"] = "ungesehen sperrt in dieser Stufe nicht (Verbindung liegt an einer Flaeche, dahinter keine Sehstrahlen) - Bild pruefen"
+        return True
+    return bool(ok)
+
+
 # ---------------------------------------------------------------- Kiste pruefen
 def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
     """Volle Pruefung einer Kiste. -> dict(entscheidung 'gebaut'|'unsicher'|'nicht_belegt'|'nicht_pruefbar', segmente, stichproben{...}, teil (Manifold|None), ...)."""
@@ -331,6 +389,8 @@ def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
     r["klasse"] = klasse(seg, beleg)
     if teil is None:
         r.update(entscheidung="unsicher", grund=f"Baustein baut nicht (Grenze: {beleg.get('grund')})")
+    elif all(SP[n]["ok"] for n in STICHPROBEN) and not _freiraum(r, tm, V, S, null, log):
+        r.update(entscheidung="unsicher", grund=f"Freiraum aus Sehstrahlen: {r['freiraum'].get('ergebnis')} ({r['freiraum'].get('grund', '')}); " + r["grund"])
     elif all(SP[n]["ok"] for n in STICHPROBEN):
         P = np.asarray(teil.to_mesh().vert_properties)[:, :3]
         r.update(entscheidung="gebaut", teil=teil, punkte=np.round(P, 4).tolist(), gestalt_quelle=beleg.get("gestalt_quelle"), element=beleg.get("element"),
@@ -342,6 +402,30 @@ def kiste_pruefen(mesh, kasten, kams, ray_fuer, null=False, log=print):
         except Exception as e: r["fotoauftrag"] = f"Fotoauftrag nicht berechnet: {type(e).__name__} {e}"[:200]
     r["laufzeit_s"] = round(time.time() - t0, 1); r["_V"] = V
     return r
+
+
+def _am_rand(seg, kasten, rand):
+    """Endpunkte gefundener Kanten, die naeher als rand an einer Kistenseite liegen (das Teil laeuft ueber die Kiste hinaus)."""
+    lo, hi = np.asarray(kasten, float); P = np.array([p for s_ in seg for p in (s_["a"], s_["b"])], float).reshape(-1, 3)
+    return P[np.any((P - lo < rand) | (hi - P < rand), axis=1)] if len(P) else P
+
+
+def kiste_wachsend(mesh, kasten, kams, ray_fuer, log=print):
+    """08.12.2026 (verbindung-stufe-1208): Kiste WAECHST mit den gefundenen Kanten. Eine Fleck-/Ort-Kiste (Mitte +- FLECK_RAND) schneidet das Teil oft ab
+    (Kreislauf-Test: Traufe x 1,5 ausserhalb der Kiste x <= 1,3 -> Huelle ohne Traufe, Rueckprojektion schlechter, nichts gebaut; Lehre 08.12.: Kiste muss
+    die Traufen enthalten). Ist das Ergebnis nicht 'gebaut' und liegt ein Kanten-Endpunkt naeher als WACHS_RAND_M an einer Kistenseite, wird die Kiste auf
+    Kanten-Huelle + FLECK_RAND erweitert und neu geprueft (hoechstens WACHS_RUNDEN). Alle Runden stehen im Ergebnis (wachsen)."""
+    kasten = np.asarray(kasten, float); verlauf = []
+    for runde in range(WACHS_RUNDEN + 1):
+        r = kiste_pruefen(mesh, kasten, kams, ray_fuer, log=log); seg = r.get("segmente") or []
+        verlauf.append(dict(kasten=np.round(kasten, 3).tolist(), entscheidung=r["entscheidung"], kanten=len(seg)))
+        rand = _am_rand(seg, kasten, WACHS_RAND_M)
+        if r["entscheidung"] == "gebaut" or not len(rand) or runde == WACHS_RUNDEN: break
+        P = np.array([p for s_ in seg for p in (s_["a"], s_["b"])], float)
+        neu = np.vstack([np.minimum(kasten[0], P.min(0) - FLECK_RAND), np.maximum(kasten[1], P.max(0) + FLECK_RAND)])
+        if np.allclose(neu, kasten): break
+        log(f"  KISTE WAECHST (Runde {runde + 1}): {len(rand)} Kanten-Endpunkte am Rand -> {np.round(neu, 2).tolist()}"); kasten = neu
+    r["wachsen"] = verlauf; return r
 
 
 # ---------------------------------------------------------------- Bilder
@@ -405,9 +489,11 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
     gepr, gebaut, befunde_out = [], [], []
     for i, k in enumerate(K[:max_kisten]):
         log(f"== Kandidat K{i + 1} {k['quelle']} Kiste {np.round(k['kasten'], 2).tolist()}")
-        r = kiste_pruefen(mesh, k["kasten"], kams, ray_fuer, log=log); r.update(quelle=k["quelle"], name=f"K{i + 1}", eingang=k["art"])
+        r = kiste_wachsend(mesh, k["kasten"], kams, ray_fuer, log=log); r.update(quelle=k["quelle"], name=f"K{i + 1}", eingang=k["art"], befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"))
         if r["entscheidung"] == "gebaut" and not null_ok:
             r.update(entscheidung="unsicher", grund=f"Nullkontrolle nicht bestanden ({schein} Schein-Kandidaten, {len(auswertbar)}/{n_null} Stellen auswertbar); " + r.get("grund", ""))
+            try: r["fotoauftrag"] = VK.fotoauftrag(mesh, np.asarray(r["kasten"], float), r.get("_V") or [], r.get("segmente") or [])   # nie Befund ohne Fotoauftrag
+            except Exception as e: r["fotoauftrag"] = f"Fotoauftrag nicht berechnet: {type(e).__name__} {e}"[:200]
         log(f"  -> {r['entscheidung']} {r.get('klasse', '')}: {r.get('grund', '')} ({r.get('laufzeit_s')} s)")
         if bilder_dir and r.get("segmente"): r["bilder"] = bilder(r, kams, mesh, bilder_dir, r["name"], log)
         if stl_dir and r.get("teil") is not None:                            # Koerper als STL im Modellrahmen (mm, 1:87 = Meter * 1000/87, wie das Kettenmodell)
@@ -418,14 +504,14 @@ def stufe(mesh, kams, sweep=None, befunde=(), max_kisten=MAX_KISTEN, n_null=N_NU
             log(f"  Koerper-STL {r['stl']} (wasserdicht {tm.is_watertight}, {(r.get('koerper') or {}).get('masse_mm_h0')} mm)")
         if r["entscheidung"] == "gebaut" and not BAUEN:
             r["entscheidung"] = "baubar"
-            befunde_out.append(dict(art="luecke_baubar", mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(), kasten=r["kasten"], eingang=k["quelle"],
+            befunde_out.append(dict(art="luecke_baubar", befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), freiraum=(r.get("freiraum") or {}).get("ergebnis"), mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(), kasten=r["kasten"], eingang=k["quelle"],
                                     klasse=r.get("klasse"), koerper=r.get("koerper"), stl=r.get("stl"), grund=r.get("grund"),
                                     hinweis="alle Tore bestanden, aber NICHT gebaut (RCPARK_LUECKEN_BAUEN != 1): Bild ansehen - Fremdobjekt (Ausleger/Lampe) moeglich"))
         if r["entscheidung"] == "gebaut":
-            gebaut.append(dict(name=r["name"], klasse=r["klasse"], kasten=r["kasten"], punkte=r["punkte"], gestalt_quelle=r["gestalt_quelle"], element=r["element"],
+            gebaut.append(dict(name=r["name"], befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), freiraum=(r.get("freiraum") or {}).get("ergebnis"), klasse=r["klasse"], kasten=r["kasten"], punkte=r["punkte"], gestalt_quelle=r["gestalt_quelle"], element=r["element"],
                                volumen_m3=r["volumen_m3"], dicke_m=r["dicke_m"], segmente=r["segmente"], koerper=r.get("koerper"), stl=r.get("stl")))
         elif r["entscheidung"] in ("unsicher", "nicht_belegt"):
-            befunde_out.append(dict(art="luecke_unsicher" if r["entscheidung"] == "unsicher" else "luecke_nicht_belegt", mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(),
+            befunde_out.append(dict(art="luecke_unsicher" if r["entscheidung"] == "unsicher" else "luecke_nicht_belegt", befund_id=k.get("befund_id"), fleck_id=k.get("fleck_id"), freiraum=(r.get("freiraum") or {}).get("ergebnis"), mitte=np.mean(np.array(r["kasten"]), 0).round(2).tolist(),
                                     kasten=r["kasten"], eingang=k["quelle"], klasse=r.get("klasse"), grund=r.get("grund"), kanten=len(r.get("segmente") or []),
                                     fotoauftrag=r.get("fotoauftrag"),
                                     hinweis="Kandidat aus unerklaerten Fotokanten/Finder nicht in allen drei Stichproben/Toren belegt - nicht gebaut; Fleck + Fotoauftrag"))
@@ -462,6 +548,8 @@ def main(argv=None):
     ap.add_argument("--abweichungen", default=""); ap.add_argument("--aus", default=""); ap.add_argument("--bilder", default="")
     ap.add_argument("--max_kisten", type=int, default=MAX_KISTEN); ap.add_argument("--root")
     ap.add_argument("--auch_bei", default="", help="Diagnose/Probelauf: 'x,y,z;...' - den naechsten Kandidaten zusaetzlich pruefen (Kette ruft ohne)")
+    ap.add_argument("--register", default="", help="Befund-Register (Standard tools/befunde_status.json bzw. RCPARK_BEFUNDE; 'aus' = ohne): offene Befunde mit 'ort'")
+    ap.add_argument("--befund", default="", help="nur diese Befund-IDs aus dem Register (Komma)")
     a = ap.parse_args(argv)
     import fotokanten_tor as FK, eingabe_zaehlung as EZ
     objp = os.path.abspath(a.objekt); obj = json.load(open(objp)); od = os.path.dirname(objp); root = a.root or os.path.dirname(os.path.dirname(od))
@@ -479,7 +567,11 @@ def main(argv=None):
     sweep = sweep_laden(a.kanten)
     if sweep is None: print(f"WARNUNG LUECKEN: keine Kantenstufe ({a.kanten or 'kein --kanten'}) - Eingang nur Finder-Flecken", flush=True)
     befunde = (json.load(open(abw)).get("befunde") or []) if abw else []
-    print(f"EINGANG: Kantenpunkte {0 if sweep is None else len(sweep['P'])} ({a.kanten}), Finder-Befunde {len(befunde)} ({abw or 'keine Datei'})", flush=True)
+    reg, reg_fe = ([], []) if a.register == "aus" else befunde_aus_register(os.path.basename(od), a.register or None, set(a.befund.split(",")) if a.befund else None)
+    for f_ in reg_fe: print(f"WARNUNG LUECKEN Befund-Register: {f_}", flush=True)
+    print(f"EINGANG: Kantenpunkte {0 if sweep is None else len(sweep['P'])} ({a.kanten}), Finder-Befunde {len(befunde)} ({abw or 'keine Datei'}), "
+          f"Register-Befunde mit Ort {len(reg)} {[e['befund_id'] for e in reg][:10]}", flush=True)
+    befunde = reg + befunde
     erg = dict(werkzeug="luecken_aus_kanten.py", zeit=time.strftime("%Y-%m-%d %H:%M:%S"), stl=stl, stl_sha1=hashlib.sha1(open(stl, "rb").read()).hexdigest(),
                verschiebung=versch, rahmen="Huellpunkte 'punkte' im Generatorrahmen = STL/Massstab minus verschiebung", kanten=a.kanten, abweichungen=abw,
                kameras=dict(geladen=len(kams), registriert=y, foto_fehlt=len(fehlt)),

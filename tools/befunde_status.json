@@ -1799,6 +1799,37 @@
    "status": "offen",
    "beleg": "",
    "verlauf": []
+  },
+  {
+   "id": "ABW138",
+   "quelle": "abweichungsfinder",
+   "objekt": "schwabentor-1122",
+   "text": "Verbindung Treppentuermchen-Kegeldach -> Turmwand West fehlt (Anschlussdach/First; Finder fehlt_kante S 1,19 Rang 12, MM35): Kettenstufe bauplan_luecken prueft die Stelle ueber das Register-ort (Zweig verbindung-stufe-1208); nicht belegt -> Fotoauftrag",
+   "erstellt": "2026-12-08T23:54+01:00",
+   "status": "offen",
+   "beleg": "",
+   "verlauf": [
+    "2026-12-08T23:54+01:00 ort <- Fleck 13 (4353a99f5539)"
+   ],
+   "ort": {
+    "xyz": [
+     0.51,
+     21.34,
+     12.97
+    ],
+    "seite": "Innen",
+    "quelle": "finder_fleck",
+    "beweis": {
+     "abweichungen": "/media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_20261208_220518/repo/modelle/schwabentor-1122/audit/abweichungen_liste.json",
+     "fleck_id": 13,
+     "art": "fehlt_kante",
+     "schwere": 1.192,
+     "bauteil": "rund_rund0_dach",
+     "finder_version": "4353a99f5539",
+     "stl_sha1": "fdd2fab964d5720a"
+    },
+    "gesetzt": "2026-12-08"
+   }
   }
  ]
 }

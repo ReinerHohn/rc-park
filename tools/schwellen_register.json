@@ -4707,6 +4707,18 @@
    "wert": 0.01,
    "beleg": "freiraum-tor-1208 (08.12.2026): nur Versuchsquelle 'mehrblick': Sichtbarkeit Modelltiefe +-1 %, ANNAHME",
    "wirkung": "Freiraum-Tor aus Sehstrahlen (prueft nur; sperrt im UND-Tor verbindung_kanten.schliessen den Bau eines Teils), keine Gestalt"
+  },
+  "tools/verbindung_kanten.py:FOTO_FLAECHE_COS": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "verbindung-stufe-1208 (08.12.2026): Treppendach-Probelauf schlug Standpunkt x -2,2 y 9,8 IM Turm vor (Zielflaeche von hinten); tools/test_verbindung_kreislauf.py V0 (Standpunkt vor der Wand, ausserhalb des Modells); 0,25 = ~15 Grad ueber der Flaeche, streifende Blicke zeigen keine Kante",
+   "wirkung": "nur Text des Fotoauftrags (Standpunkt-Vorschlag), keine Gestalt"
+  },
+  "tools/luecken_aus_kanten.py:WACHS_RAND_M": {
+   "klasse": "B",
+   "wert": 0.35,
+   "beleg": "verbindung-stufe-1208 (08.12.2026): tools/test_verbindung_kreislauf.py V3 (Fleck-Kiste Mitte +- 1,5 m schnitt die Traufe ab, Tor ROT 5/21; Kiste waechst mit den Kanten); = KOMP_R (Buendelradius ~2 x Ankerraster)",
+   "wirkung": "Ausdehnung der Pruefkiste (Messverfahren); Gestalt weiter nur nach drei Stichproben + Rueckprojektions-Tor + Nullkontrolle"
   }
  },
  "weitere": [
