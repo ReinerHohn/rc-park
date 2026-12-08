@@ -25,7 +25,7 @@ Aufruf:  vorab_tor.py pruefen --art kurzkette --ziel schwabentor-1122 [--name NA
 Umgebung (Tests): VORAB_NACHTFRAGEN (Datei), VORAB_KK_WURZEL, VORAB_STAND_WURZEL, VORAB_FREI_GB (ersetzt die Platzabfrage), VORAB_PS (Datei statt ps),
 VORAB_REF (Doppelpunkt-Liste der Belegdateien), VORAB_BUCHUNG (Ordner mit .ram_buchung/.gpu_buchung), VORAB_LOG (aufgeraeumt.log).
 Test: tools/test_vorab_tor.py. Python: Standardbibliothek."""
-import os, re, sys, glob, time, shutil, argparse, subprocess
+import json, os, re, sys, glob, time, shutil, argparse, subprocess
 
 T = os.path.dirname(os.path.abspath(__file__)); R0 = os.path.dirname(T)
 DATEN = "/media/oem/scan/rc-park_daten"
@@ -69,13 +69,24 @@ def laufende_befehle():
 
 
 def beleg_texte():
+    """Belege, die einen Kurzketten-Lauf vor dem Loeschen schuetzen. 09.12.2026 (Nutzer: nachts nicht fragen): frueher zaehlte JEDE Namens-Erwaehnung in
+    befunde_status.json und UEBERGABE.md als Bezug -> alle alten Laeufe geschuetzt, nichts loeschbar, Kette wartete nachts auf 'Ja'. Jetzt: nur Befunde mit
+    Status offen/in_arbeit (der Beleg wird noch gebraucht); erledigte/widerlegte/geduldete und die Uebergabe (nur Erzaehlung, juengste 3 sind eh geschuetzt) nicht."""
     ref = os.environ.get("VORAB_REF")
-    dateien = ref.split(":") if ref else [os.path.join(R0, "tools", "befunde_status.json"), os.path.join(R0, ".claude", "UEBERGABE.md")]
-    out = {}
-    for d in dateien:
-        try: out[d] = open(d, errors="replace").read()
-        except OSError: pass
-    return out
+    if ref:
+        out = {}
+        for d in ref.split(":"):
+            try: out[d] = open(d, errors="replace").read()
+            except OSError: pass
+        return out
+    f = os.environ.get("VORAB_BEFUNDE", os.path.join(R0, "tools", "befunde_status.json"))
+    try:
+        bf = json.load(open(f))
+        offen = [b for b in bf.get("befunde", []) if b.get("status") in ("offen", "in_arbeit")]
+        return {f: json.dumps(offen, ensure_ascii=False)}
+    except (OSError, ValueError, AttributeError):
+        try: return {f: open(f, errors="replace").read()}      # unlesbar -> vorsichtig: ganze Datei als Bezug
+        except OSError: return {}
 
 
 def kandidaten(ziel, behalten=2):

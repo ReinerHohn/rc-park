@@ -1,5 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(rm -rf /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_*)",
+      "Bash(rm -r /media/oem/rcdaten/rc-park_kurzkette/schwabentor-1122/kurz_*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
