@@ -57,6 +57,72 @@ SELBE_M = 0.45        # ... und ganz naeher als so viel an einer schon angenomme
 
 
 # ---------------------------------------------------------------- Geometrie
+QUELLE_MAX = 12      # je Quelle (ein Video, ein Handy-Tag, eine Fotoserie) hoechstens so viele Ansichten - Videobilder duerfen nicht dominieren
+
+
+def quelle_von(nr):
+    """Quelle eines Fotos: Video-ID, Handy-Tag (IMG_JJJJMMTT), eigen-Serie (Tag), sonst Praefix vor '__'."""
+    import re
+    m = re.search(r"video_frames_([A-Za-z0-9_-]+?)__vf", nr) or re.search(r"(VID\d{8})", nr)
+    if m: return "video:" + m.group(1)
+    m = re.search(r"IMG_(\d{8}_\d{2})", nr)                              # Handy/eigen: je Tag UND Stunde (ein Standort-Rundgang)
+    if m: return ("eigen:" if nr.startswith("eigen") else "handy:") + m.group(1)
+    return nr.split("__")[0] if "__" in nr else nr[:12]
+
+
+def _blick(c, kasten):
+    C = np.asarray(c.get("C") if c.get("C") is not None else -c["R"].T @ np.array(c["k"]["t"], float)); d = C - kasten.mean(0); L = float(np.linalg.norm(d))
+    return math.degrees(math.atan2(d[1], d[0])) % 360, math.degrees(math.asin(np.clip(d[2] / max(L, 1e-9), -1, 1))), L
+
+
+def art(nr):
+    """Quellenart einer Kamera: handy / eigen / video / commons / netz / sonst."""
+    q = quelle_von(nr); return q.split(":")[0] if ":" in q else ("commons" if "commons" in nr else ("netz" if nr.startswith("netz") else "sonst"))
+
+
+def kamera_statistik(kams, vor, frei, kasten):
+    """Zaehlung fuer den Bericht: gesamt / Kiste im Bild / freie Sicht, Hoehenwinkel (10 Grad) und Azimut (30 Grad) der freien, Quellenarten."""
+    el = {}; az = {}; arten = {}; quellen = {}
+    for c, _ in frei:
+        a_, e_, _ = _blick(c, kasten); el[int(e_ // 10) * 10] = el.get(int(e_ // 10) * 10, 0) + 1; az[int(a_ // 30) * 30] = az.get(int(a_ // 30) * 30, 0) + 1
+        arten[art(c["nr"])] = arten.get(art(c["nr"]), 0) + 1; quellen[quelle_von(c["nr"])] = quellen.get(quelle_von(c["nr"]), 0) + 1
+    arten_alle = {}
+    for c in kams: arten_alle[art(c["nr"])] = arten_alle.get(art(c["nr"]), 0) + 1
+    return dict(gesamt=len(kams), im_bild=len(vor), frei=len(frei), arten_alle=arten_alle, arten_frei=arten, hoehenwinkel_frei=dict(sorted(el.items())),
+                azimut_frei=dict(sorted(az.items())), quellen_frei=len(quellen), groesste_quellen=sorted(quellen.items(), key=lambda kv: -kv[1])[:8])
+
+
+def je_quelle(frei, kasten, n_max):
+    """Hoechstens n_max Ansichten je Quelle, innerhalb der Quelle ueber Hoehen-/Azimutwinkel verteilt (gleichmaessig nach Blickrichtung sortiert)."""
+    if not n_max: return frei
+    Q = {}
+    for cg in frei: Q.setdefault(quelle_von(cg[0]["nr"]), []).append(cg)
+    out = []
+    for q, L in Q.items():
+        L = sorted(L, key=lambda cg: _blick(cg[0], kasten)[:2])
+        out += L if len(L) <= n_max else [L[i] for i in np.linspace(0, len(L) - 1, n_max).astype(int)]
+    return out
+
+
+def gruppen_lage(V, a, b):
+    """FIRSTHOEHE JE BLICKWINKELGRUPPE (wie rund_aus_umriss.gruppen_schnitt, nicht nur Bootstrap): je Sehgruppe (>= FOTOS_MIN sehende Fotos) die Kante
+    nur mit den Fotos dieser Gruppe verfeinern -> Mitte z und Endhoehen je Gruppe, Spannweite ueber die Gruppen."""
+    S, _ = stuetzung(V, a[None], b[None]); vis = np.nonzero(S[0])[0]
+    if not len(vis): return dict(gruppen=[], spannweite_z=None)
+    g = gruppen(np.array([V[k]["blick"] for k in vis])); out = []
+    for G in sorted(set(g.tolist())):
+        idx = vis[g == G]
+        if len(idx) < FOTOS_MIN: continue
+        w = np.zeros(len(V)); w[idx] = 1.0; a_, b_ = verfeinern(V, a[None], b[None], 0, schritte=(0.08, 0.04, 0.02, 0.01), gewicht=w)
+        S2, An2 = stuetzung(V, a_[None], b_[None]); st = int(((S2[0] & (An2[0] >= STUETZ_MIN))[idx]).sum())
+        out.append(dict(az=round(float(np.median([V[k]["az"] for k in idx])), 0), el=round(float(np.median([V[k]["el"] for k in idx])), 0), n=int(len(idx)),
+                        stuetzt=st, z_mitte=round(float(0.5 * (a_[2] + b_[2])), 3), z_enden=[round(float(a_[2]), 3), round(float(b_[2]), 3)],
+                        quellen=len(set(quelle_von(V[k]["nr"]) for k in idx))))
+    tr = [o for o in out if o["stuetzt"] >= max(FOTOS_MIN, 0.5 * o["n"])]
+    zs = [o["z_mitte"] for o in tr]
+    return dict(gruppen=out, gruppen_mit_mehrheit=len(tr), spannweite_z=(round(max(zs) - min(zs), 3) if len(zs) >= 2 else None))
+
+
 def kasten_aus_fleck(b, rand=1.0):
     """Kiste um einen Finder-Fleck: dessen 'kasten' (oder 'mitte') + rand je Seite."""
     if b.get("kasten"): lo, hi = np.array(b["kasten"][0], float), np.array(b["kasten"][1], float)
@@ -293,19 +359,31 @@ def segment_info(V, a, b, stufe, rng):
                 n_gruppen=int(Bw["n_gruppen"][0]), fotos=[V[k]["nr"] for k in vis],
                 gruppen_az_el=[[round(float(np.median([V[vis[m]]["az"] for m in range(len(vis)) if g[m] == gg])), 1),
                                 round(float(np.median([V[vis[m]]["el"] for m in range(len(vis)) if g[m] == gg])), 1)] for gg in sorted(set(g.tolist()))],
-                streuung=streuung(V, a, b, rng))
+                streuung=streuung(V, a, b, rng), gruppen_lage=gruppen_lage(V, a, b))
 
 
-def _annehmen(V, A, B, sel, stufe, rng, O=None):
+def _annehmen(V, A, B, sel, stufe, rng, O=None, verworfen=None):
+    """verworfen: Liste, in die je abgelehnter Versuch Grund + verfeinerte Lage + Zaehlung geschrieben wird (nie still scheitern)."""
     out = []
     for i in sel:
         if len(out) >= MAX_KANTEN: break
         a, b = verfeinern(V, A, B, i)
         # Bruecke muss nach dem Verfeinern noch durch LUFT gehen: eine Linie, die auf eine Modellflaeche gerutscht ist, ist Flaechentextur (Fugen,
         # Quaderreihen - Test K1T2 Nullkontrolle mit Quadertextur), keine Verbindung
-        if stufe == 1 and O is not None and luft_anteil(O, a[None], b[None])[0] < LUFT_ANTEIL: continue
-        si = segment_info(V, a, b, stufe, rng)
-        if si is not None and not any(_selbe_kante(a, b, np.array(o["a"]), np.array(o["b"])) for o in out): out.append(si)
+        grund = None
+        if stufe == 1 and O is not None:
+            la = float(luft_anteil(O, a[None], b[None])[0])
+            if la < LUFT_ANTEIL: grund = f"luft {la:.2f}"
+        si = segment_info(V, a, b, stufe, rng) if grund is None else None
+        if grund is None and si is None:
+            S, An = stuetzung(V, a[None], b[None]); Bw = bewerten(S, An, V)
+            grund = (f"mit Gegenprobe {int(Bw['n_stuetz'][0])}/{int(Bw['n_sicht'][0])} Fotos, quote {float(Bw['quote'][0]):.2f}, "
+                     f"{int(Bw['n_gruppen'][0])} Gruppen")
+        if grund is not None:
+            if verworfen is not None and len(verworfen) < 12:
+                verworfen.append(dict(stufe=stufe, a=a.round(3).tolist(), b=b.round(3).tolist(), grund=grund))
+            continue
+        if not any(_selbe_kante(a, b, np.array(o["a"]), np.array(o["b"])) for o in out): out.append(si)
     return out
 
 
@@ -316,10 +394,15 @@ def erkennen(mesh, kasten, V, log=print):
     if len(V) < FOTOS_MIN: return dict(segmente=[], info=dict(info, grund=f"nur {len(V)} Fotos sehen die Kiste"))
     A, B = kandidaten_stufe1(O, P); info["bruecken_kandidaten"] = int(len(A)); log(f"  Stufe 1: {len(P)} Anker, {len(A)} Brueckenkandidaten ({time.time() - t0:.0f} s)")
     A, B = _vor(V, A, B); S, An = stuetzung(V, A, B, gegen=False); Bw = bewerten(S, An, V); sel = _waehlen(A, B, Bw)
-    info["stufe1_ok"] = int(Bw["ok"].sum()); seg = _annehmen(V, A, B, sel, 1, rng, O)
+    info["stufe1_ok"] = int(Bw["ok"].sum()); info["verworfen"] = []; seg = _annehmen(V, A, B, sel, 1, rng, O, info["verworfen"])
+    for v_ in info["verworfen"][:5]: log(f"  verworfen: {v_}")
     bester = int(np.argmax(Bw["wert"])) if len(A) else None
     if bester is not None: info["stufe1_beste"] = dict(a=A[bester].round(3).tolist(), b=B[bester].round(3).tolist(), n_stuetz=int(Bw["n_stuetz"][bester]),
                                                        n_sicht=int(Bw["n_sicht"][bester]), n_gruppen=int(Bw["n_gruppen"][bester]), ok=bool(Bw["ok"][bester]))
+    if bester is not None and not seg:        # auch ohne Annahme: wo sehen die einzelnen Blickgruppen die beste Bruecke? (Hoehe je Gruppe)
+        a_, b_ = verfeinern(V, A, B, bester); info["stufe1_beste_verfeinert"] = dict(a=a_.round(3).tolist(), b=b_.round(3).tolist(),
+                                                                                         gruppen_lage=gruppen_lage(V, a_, b_))
+        log(f"  beste Bruecke verfeinert: {info['stufe1_beste_verfeinert']}")
     log(f"  Stufe 1: {len(seg)} Bruecken angenommen ({info['stufe1_ok']} Hypothesen ok, {time.time() - t0:.0f} s)")
     if seg:
         par = [(np.array(o["a"]), np.array(o["b"])) for o in seg]
@@ -429,7 +512,7 @@ def ueberlagerung(k, bild, mesh, kasten, segmente, pfad, titel=""):
     rot = a["Em"]; im[rot] = (0, 0, 255)
     for s_ in segmente:
         u, v, _ = _projiz(a["R"], a["t"], a["rv"], a["f"], a["cx"], a["cy"], np.array([s_["a"], s_["b"]]))
-        cv2.line(im, (int(u[0]), int(v[0])), (int(u[1]), int(v[1])), (0, 255, 0) if s_.get("stufe") == 1 else (0, 255, 255), 2)
+        cv2.line(im, (int(u[0]), int(v[0])), (int(u[1]), int(v[1])), {1: (0, 255, 0), 2: (0, 255, 255)}.get(s_.get("stufe"), (255, 0, 255)), 2)
     cv2.putText(im, titel[:90], (5, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2); cv2.putText(im, titel[:90], (5, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
     cv2.imwrite(pfad, im); return pfad
 
@@ -442,6 +525,10 @@ def main(argv=None):
     ap.add_argument("--rand", type=float, default=1.2); ap.add_argument("--aus", required=True); ap.add_argument("--root")
     ap.add_argument("--bilder", default="", help="Fotonummern (Teilstring) fuer Kantenueberlagerungen, Komma")
     ap.add_argument("--max_ansichten", type=int, default=MAX_ANSICHTEN)
+    ap.add_argument("--alle_kameras", action="store_true", help="ALLE registrierten Kameras (flaeche_ortho.kameras_laden wie die Kranzstufe, inkl. Handy/"
+                    "eigen ohne sfm_guete-Klasse) statt nur Finder-Klasse 'gut' (Koordinator 08.12.: 452 statt 1319, Hoehenwinkel fehlten)")
+    ap.add_argument("--quelle_max", type=int, default=QUELLE_MAX, help="hoechstens so viele Ansichten je Quelle (Video/Handy-Tag/Serie)")
+    ap.add_argument("--bilder_auto", type=int, default=0, help="zusaetzlich so viele Ueberlagerungsbilder aus verschiedenen Quellen, ueber den Hoehenwinkel verteilt")
     ap.add_argument("--pruefen", default="", help="Diagnose statt Suche: Strecken 'x,y,z,x,y,z;...' je Foto mit/ohne Textur-Gegenprobe bewerten")
     a = ap.parse_args(argv)
     import trimesh, fotokanten_tor as FK, bauteile as BT
@@ -455,7 +542,16 @@ def main(argv=None):
     B_ = [b for b in B_ if b["art"] in ("fehlt_kante", "versetzt", "fehlt_umriss", "umriss_innen")]
     fl = min(B_, key=lambda b: np.linalg.norm(np.array(b["mitte"]) - ziel)); kasten = kasten_aus_fleck(fl, a.rand)
     print(f"Ausloeser: {fl['art']} {fl['mitte']} S {fl['schwere']} Quote {fl.get('quote')} -> Kiste {kasten.round(2).tolist()}", flush=True)
-    kams, n = FK.kameras_waehlen(objp, obj, root, 100000)
+    if a.alle_kameras:
+        import flaeche_ortho as FO
+        _, KL = FO.kameras_laden(objp); kams = []
+        for nr, (c, pf) in KL.items():
+            c = dict(c); c.setdefault("bild", [2 * float(c["cx"]), 2 * float(c["cy"])])
+            R, _ = cv2.Rodrigues(np.array(c["rvec"], float)); C = -R.T @ np.array(c["t"], float)
+            kams.append(dict(nr=nr, k=c, foto=pf, R=R, C=C, az=math.degrees(math.atan2(C[1], C[0])) % 360))
+        n = len(kams)
+    else:
+        kams, n = FK.kameras_waehlen(objp, obj, root, 100000)
     rays = {}
     def ray_fuer(rv, m=mesh, cache=rays):
         key = tuple(np.round(np.asarray(rv, float), 6))
@@ -480,9 +576,12 @@ def main(argv=None):
         if len(loc) and np.linalg.norm(loc[0] - Cc) < L - 0.6 * float(np.linalg.norm(kasten[1] - kasten[0])): continue
         frei.append((c, gr))
     print(f"  davon freie Sicht auf die Kistenmitte: {len(frei)}", flush=True)
+    stat = kamera_statistik(kams, vor, frei, kasten); print("KAMERAS " + json.dumps(stat, ensure_ascii=False), flush=True)
+    frei = je_quelle(frei, kasten, a.quelle_max)
     frei.sort(key=lambda cg: cg[0]["az"])
     if len(frei) > a.max_ansichten:
         frei = [frei[i] for i in np.linspace(0, len(frei) - 1, a.max_ansichten).astype(int)]
+    print(f"  nach Quellen-Grenze ({a.quelle_max} je Quelle): {len(frei)} Ansichten", flush=True)
     V, abgelehnt = [], {}
     for c, gr in frei:
         ray_, m_ = ray_fuer(c["k"].get("rahmen_verschiebung") or [0, 0, 0])
@@ -503,7 +602,7 @@ def main(argv=None):
                       f"{[(round(float(np.median([V[vis[m]]['az'] for m in range(len(vis)) if gg[m] == G])), 0), round(float(np.median([V[vis[m]]['el'] for m in range(len(vis)) if gg[m] == G])), 0), len(v_), round(float(np.median(v_)), 2)) for G, v_ in sorted(je.items())]}", flush=True)
         return 0
     E_ = erkennen(mesh, kasten, V); seg = E_["segmente"]
-    erg = dict(werkzeug="verbindung_kanten.py", stl=a.stl, ausloeser=dict(art=fl["art"], mitte=fl["mitte"], schwere=fl["schwere"], quote=fl.get("quote")),
+    erg = dict(werkzeug="verbindung_kanten.py", stl=a.stl, kamera_statistik=stat, alle_kameras=bool(a.alle_kameras), ausloeser=dict(art=fl["art"], mitte=fl["mitte"], schwere=fl["schwere"], quote=fl.get("quote")),
                kasten=kasten.round(3).tolist(), kameras_gut=n, kameras_kiste=len(vor), kameras_frei=len(frei), ansichten=len(V), abgelehnt=abgelehnt,
                segmente=seg, info=E_["info"])
     tm, beleg = schliessen(mesh, kasten, V, seg)
@@ -515,7 +614,23 @@ def main(argv=None):
     json.dump(erg, open(os.path.join(a.aus, "verbindung.json"), "w"), indent=1, ensure_ascii=False, default=float)
     print(json.dumps(dict(segmente=[(s_["stufe"], s_["a"], s_["b"], s_["n_stuetz"], s_["n_sicht"], s_["n_gruppen"], s_["streuung"].get("std_mitte")) for s_ in seg],
                           baustein=beleg.get("ergebnis"), info=E_["info"]), default=float), flush=True)
-    for nr in [x for x in a.bilder.split(",") if x]:
+    wahl = [x for x in a.bilder.split(",") if x]
+    if a.bilder_auto:                                                       # verschiedene Quellen, ueber den Hoehenwinkel verteilt (zuerst stuetzende Fotos)
+        st = set(f for s_ in seg for f in s_["fotos"]); Vs = sorted(V, key=lambda v_: (v_["nr"] not in st, -v_["el"])); qs = set()
+        kand = sorted([v_ for v_ in Vs], key=lambda v_: -v_["el"]); n_ = 0
+        for ar in ("handy", "eigen", "commons", "video"):                     # je Art zuerst der steilste Blick (grosser Hoehenwinkel)
+            vv = [v_ for v_ in V if art(v_["nr"]) == ar and v_["nr"] not in wahl and quelle_von(v_["nr"]) not in qs]
+            if vv and n_ < a.bilder_auto:
+                v_ = max(vv, key=lambda v_: abs(v_["el"])); qs.add(quelle_von(v_["nr"])); wahl.append(v_["nr"]); n_ += 1
+        for q_ in np.linspace(0, len(kand) - 1, max(1, 4 * a.bilder_auto)).astype(int) if kand else []:
+            v_ = kand[q_]
+            if quelle_von(v_["nr"]) in qs or v_["nr"] in wahl: continue
+            qs.add(quelle_von(v_["nr"])); wahl.append(v_["nr"]); n_ += 1
+            if n_ >= a.bilder_auto: break
+    zeich = seg
+    if not seg and E_["info"].get("stufe1_beste_verfeinert"):            # nichts angenommen: beste (verworfene) Bruecke magenta zeigen
+        zeich = [dict(stufe=0, a=E_["info"]["stufe1_beste_verfeinert"]["a"], b=E_["info"]["stufe1_beste_verfeinert"]["b"])]
+    for nr in wahl:
         c = next((c for c in kams if nr in c["nr"]), None)
         if c is None:
             kp = sorted(glob.glob(os.path.join(od, "messprotokoll", f"K-*{nr}*.json")))
@@ -525,8 +640,8 @@ def main(argv=None):
             c = dict(nr=os.path.basename(kp[0])[2:-5], k=k, foto=fp)
         if not c.get("foto"): continue
         for tag, m_ in (("ohne", mesh), ("mit", neu)) if tm is not None else (("ohne", mesh),):
-            p = ueberlagerung(c["k"], c["foto"], m_, kasten, seg, os.path.join(a.aus, f"kanten_{c['nr'][:40]}_{tag}.jpg"),
-                              titel=f"{c['nr'][:30]} rot=Modell {tag} Verbindung, gruen=Bruecke gelb=Stufe2")
+            p = ueberlagerung(c["k"], c["foto"], m_, kasten, zeich, os.path.join(a.aus, f"kanten_{c['nr'][:40]}_{tag}.jpg"),
+                              titel=f"{c['nr'][:30]} rot=Modell {tag} Verbindung, gruen=Bruecke gelb=Stufe2 magenta=verworfen")
             print(f"Bild {c['nr']} {tag}: {p}", flush=True)
     return 0
 

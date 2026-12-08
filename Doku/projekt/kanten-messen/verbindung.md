@@ -25,9 +25,15 @@
   Lehre: Gegenprobe Parallele + nur verbundene Kanten + Luft nach Verfeinern. Mit GROESSERER Nebenstuetzung starb alles (0 von 25) -> kleinere Seite.
 - 08.12. · Echtlauf Schwabentor final (110 Fotos frei, 3 Sehgruppen nur von unten/Strassenhoehe: az 11/+8, 129/-25, 158/-19 Grad) → ↺ · eine Bruecke
   z 14,10-14,15 von der Kegelspitze zur Wand (33 von 55 sehenden, 28 Videobilder aus 3 Videos), V3-First z 13,3 hat 0 Stuetzung mit Gegenprobe;
-  Tor gebaut (F1 0,339->0,344, 95/97 Fotos besser), aber Foto 047 bestaetigt die Linie nicht sichtbar · Firsthoehe NICHT belegt, ANNAHME bleibt.
+  Tor gebaut (F1 0,339->0,344, 95/97 Fotos besser), aber Foto 047 bestaetigt die Linie nicht sichtbar · Lehre: nutzte nur 452 'gut'-Kameras.
+- 08.12. · Wiederholung mit ALLEN 1319 Kameras (`--alle_kameras`, flaeche_ortho.kameras_laden; 675 im Bild, 275 freie Sicht, je Quelle max 12 ->
+  147; frei: handy 55, eigen 68, commons 45, video 97; Hoehenwinkel -50..0, keine Kamera ueber der Kiste) → ↺ · beste Bruecke z 14,08-14,14,
+  Firsthoehe je Sehgruppe (az 353/129/158/178) 14,11-14,14 = Spannweite 0,025 m, aber Stuetzung 28/57 (Quote 0,49 < 0,5), nur 2 von 4 Gruppen mit
+  Mehrheit -> verworfen, nichts gebaut. Die 33/55 des Piloten trugen 28 Videobilder; mit Quellen-Grenze kippt die Mehrheit. Lehre: Hoehe konsistent,
+  Existenz nicht belegt; von unten liegt die Linie im Bild auf Kegelsilhouette/Wand (Modellkante erklaert sie). Ablehnungsgrund jetzt in info.verworfen.
 
 ## Offen
-- Fotoauftrag Treppendach: Blick Azimut ~120 Grad, Hoehenwinkel ~40 Grad (Standpunkt etwa x -7 y 35 z 27 m = Obergeschoss gegenueber), +-30 Grad.
+- Treppendach: Firsthoehe 14,1 konsistent ueber 4 Gruppen, Existenz knapp unter Mehrheit. Werkzeug-Fotoauftrag (Az 105, Hoehenwinkel +40, z ~27 m)
+  erst, wenn Koordinator/Nutzer das so entscheidet; vorher pruefen, ob MODELL_PX-Ausschluss an der Kegelsilhouette echte Stuetzung wegnimmt.
 - Nicht-konvexe Verbindungen (Kehle + Gaube) baut die Huelle falsch -> Tor verweigert; braucht Flaechenzerlegung je Kantenzyklus.
 - Kurzketten-Stufe fehlt (Finder-Fleck -> verbindung_kanten -> elemente.json-Eintrag mit gestalt_quelle); vorher Fotoauftrag erledigen.

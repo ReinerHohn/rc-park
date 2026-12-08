@@ -4509,6 +4509,12 @@
    "wert": 25.0,
    "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: so viele beste Grob-Hypothesen je Stufe werden verfeinert und mit Textur-Gegenprobe geprueft",
    "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:QUELLE_MAX": {
+   "klasse": "B",
+   "wert": 12.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: je Quelle (ein Video, ein Handy-Tag, eine Fotoserie) hoechstens so viele Ansichten - Videobilder duerfen nicht dominieren",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
   }
  },
  "weitere": [
