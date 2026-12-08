@@ -136,5 +136,28 @@ if hasattr(KK, "bestenliste_pruefung"):
         pruef("0 K-*.json" in g and "messprotokoll" in g and "eingefroren" in g, f"fehlende Kameras ohne benannten Grund: '{g}'")
         pruef('"KEIN URTEIL: keine Kameras"' not in open(os.path.join(HIER, "bestenliste_tor.py")).read(), "Bestenlisten-Tor meldet noch nacktes 'KEIN URTEIL: keine Kameras' ohne Grund")
 
+# 10 LAUFZEIT 08.12.2026 (kurz_20261208_105634: 465 s, Referenz-Cache 0/284 Treffer): jede Kurzkette arbeitet in einer eigenen Repo-Kopie; der Cache-
+#    Schluessel enthielt Pfade (Foto, Wolke, Himmel-Ordner) -> Referenzen in JEDER Kette neu gerendert. Gleicher Inhalt an anderem Ort = derselbe Schluessel;
+#    anderer Himmel-/Segmentierungsinhalt = anderer Schluessel (sonst falsche Masken aus dem Cache).
+with tempfile.TemporaryDirectory() as td:
+    stl = os.path.join(td, "r.stl"); open(stl, "wb").write(b"solid x\nendsolid x\n")
+    wl = os.path.join(td, "wolke.npy"); np.save(wl, np.zeros((5, 3), np.float32))
+    def kopie(name, himmel=b"PNG1", seg=b"SEG1"):
+        r_ = os.path.join(td, name); hc = os.path.join(r_, "audit", "himmel_cache"); sd = os.path.join(r_, "seg"); fo = os.path.join(r_, "fotos")
+        for d in (hc, sd, fo): os.makedirs(d, exist_ok=True)
+        open(os.path.join(hc, "umriss_0001_a.png"), "wb").write(himmel); open(os.path.join(sd, "0001_a.png"), "wb").write(seg)
+        open(os.path.join(fo, "0001_a.jpg"), "wb").write(b"JPEGDATA")
+        wk = os.path.join(r_, "wolke.npy")
+        if not os.path.exists(wk): os.symlink(wl, wk)
+        U = dict(seg_dir=sd, wolke=wk, hdirs=[hc, os.path.join(td, "himmel_global")], segnamen={1: "sky"}, rv=np.zeros(3))
+        cam = dict(nr="0001_a", foto=os.path.join(fo, "0001_a.jpg"), R=np.eye(3), k=dict(t=[0, 0, 5], f_px=100, cx=40, cy=30, k1=0, bild=[80, 60]))
+        M = BT.Masken(stl, {}, U, 1280, cache=os.path.join(td, "cache"), objname="x")
+        return M.dir, (BT._kam_schluessel(cam, U["rv"], U) if "U" in BT._kam_schluessel.__code__.co_varnames else BT._kam_schluessel(cam, U["rv"]))
+    a, b, c, d_ = kopie("kurz_1/repo"), kopie("kurz_2/repo"), kopie("kurz_3/repo", himmel=b"PNG2"), kopie("kurz_4/repo", seg=b"SEG2")
+    pruef(a[0] == b[0], f"Cache-Ordner haengt am Pfad der Repo-Kopie ({os.path.basename(a[0])} != {os.path.basename(b[0])}) - Referenzen in jeder Kurzkette neu gerendert")
+    pruef(a[1] == b[1], "Kamera-Schluessel haengt am Fotopfad der Repo-Kopie - Referenzen in jeder Kurzkette neu gerendert")
+    pruef(a[1] != c[1], "anderer Himmel-Cache-Inhalt ergibt denselben Kamera-Schluessel (veraltete Masken aus dem Cache)")
+    pruef(a[1] != d_[1], "anderer Segmentierungs-Inhalt ergibt denselben Kamera-Schluessel (veraltete Masken aus dem Cache)")
+
 print("GRUEN test_bestenliste_tor" if not fehler else f"ROT test_bestenliste_tor: {len(fehler)} Fehler")
 sys.exit(1 if fehler else 0)

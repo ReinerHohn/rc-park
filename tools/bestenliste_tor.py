@@ -21,7 +21,9 @@ LOESUNG: Referenzen = BESTENLISTE (modelle/<obj>/bestand/bestenliste.json: frueh
   Region (Kasten + BUENDEL_M), der laut befund_status.deckt_merge gilt (geduldet mit Nutzerzitat oder in_arbeit in der Frist).
   Gestalt kommt nie aus diesem Tor (es urteilt nur ueber Aenderungen gegen Fotos; GESTALT NUR AUS FOTOKANTEN).
 Aufruf:
-  tools/py seg tools/bestenliste_tor.py pruefen modelle/<obj>/objekt.json --neu X.stl --aus DIR [--vorlauf V.stl] [--audit modelle/<obj>/audit] [--kameras 0]
+  tools/py seg tools/bestenliste_tor.py pruefen modelle/<obj>/objekt.json --neu X.stl --aus DIR [--vorlauf V.stl] [--audit modelle/<obj>/audit] [--kameras 0] [--faeden N]
+    (08.12.2026: Cache-Schluessel nach INHALT, nicht Pfad der Repo-Kopie; fehlende Masken in Faeden, Standard freie Kerne <= 6. Messung
+     Doku/projekt/betrieb/laufzeit-gpu.md: 553 -> 110 s je Kurzkette, Ausgabe identisch.)
   python3 -I tools/bestenliste_tor.py liste <obj>
   python3 -I tools/bestenliste_tor.py aufnehmen <obj> NAME X.stl --grund "<Beleg: Lauf, Bild neben Bestand>"
   python3 -I tools/bestenliste_tor.py ausnehmen <obj> NAME --kasten x0,y0,z0,x1,y1,z1 --grund "<Beleg>" [--befund TOR..]
@@ -69,11 +71,46 @@ def liste_laden(pfad):
 
 
 # ---------------------------------------------------------------- Zwischenspeicher der Finder-Masken je (STL, Lineal, Kamera)
-def _kam_schluessel(cam, rv):
+# 08.12.2026 LAUFZEIT (Kurzkette kurz_20261208_105634: 465 s, Cache-Treffer Referenzen 0/284 in der Messung): der Schluessel enthielt PFADE (Foto,
+# seg_dir, Wolke, Himmel-Ordner), und jede Kurzkette arbeitet in einer eigenen Repo-Kopie (kurz_<zeit>/repo/...) -> jede Kette ein neuer Cache-Ordner,
+# main1206d und Vorlauf wurden in JEDER Kette neu gerendert (38 Ordner, 617 MB, je 3 pro Lauf). Jetzt INHALT statt Pfad: Foto = Name + Groesse,
+# Himmel/Segmentierung je Kamera = sha der Datei, die foto_messen liest, Wolke = echter Pfad + Groesse + mtime. RCPARK_BESTENLISTE_PFADSCHLUESSEL=1 = alter Schluessel.
+PFADSCHLUESSEL = os.environ.get("RCPARK_BESTENLISTE_PFADSCHLUESSEL", "0") == "1"
+
+
+def _datei_abdruck(p, inhalt=True):
+    """Fingerabdruck einer Eingabedatei unabhaengig vom Ort: sha des Inhalts (kleine Masken) bzw. Name + Groesse (+ mtime) (Foto/Wolke); None = fehlt."""
+    if not p or not os.path.exists(p): return None
+    if inhalt: return _sha_datei(p, 16)
+    st = os.stat(p); return [os.path.basename(p), st.st_size]
+
+
+def _kam_eingaben(cam, U):
+    """Was foto_messen je Kamera AUSSER Modell und Kamera liest: Foto, Himmel (erste umriss_<nr>.png in hdirs bzw. <nr>.kein im letzten), Segmentierung."""
+    nr = cam["nr"]; hd = list(U.get("hdirs") or []); him = None
+    for d in hd:
+        p = os.path.join(d, f"umriss_{nr}.png")
+        if os.path.exists(p): him = ["png", _datei_abdruck(p)]; break
+    if him is None and hd: him = ["kein", os.path.exists(os.path.join(hd[-1], f"{nr}.kein"))]
+    sd = U.get("seg_dir"); seg = _datei_abdruck(os.path.join(sd, nr + ".png")) if sd else None
+    return [_datei_abdruck(cam.get("foto"), inhalt=False), him, seg]
+
+
+def _kam_schluessel(cam, rv, U=None):
     k = cam["k"]; R = np.round(np.asarray(cam.get("R") if cam.get("R") is not None else k.get("R", []), float), 9).tolist()
-    s = json.dumps([cam["nr"], cam.get("foto"), R, k.get("t"), k.get("f_px"), k.get("cx"), k.get("cy"), k.get("k1"), k.get("bild"), list(map(float, rv))],
+    if PFADSCHLUESSEL or U is None: ein = cam.get("foto")
+    else: ein = _kam_eingaben(cam, U)
+    s = json.dumps([cam["nr"], ein, R, k.get("t"), k.get("f_px"), k.get("cx"), k.get("cy"), k.get("k1"), k.get("bild"), list(map(float, rv))],
                    sort_keys=True, default=str)
     return hashlib.sha256(s.encode()).hexdigest()[:20]
+
+
+def _umgebung_schluessel(U):
+    """Teil des Ordnernamens: alles, was fuer ALLE Kameras gleich gilt (Segmentierung an/aus + Klassennamen, Fremdverdecker-Wolke)."""
+    if PFADSCHLUESSEL: return hashlib.sha256(json.dumps([U.get("seg_dir"), U.get("wolke"), str(U.get("hdirs"))], default=str).encode()).hexdigest()[:8]
+    w = U.get("wolke"); wa = None
+    if w and os.path.exists(w): st = os.stat(os.path.realpath(w)); wa = [os.path.realpath(w), st.st_size, int(st.st_mtime)]
+    return "i" + hashlib.sha256(json.dumps([bool(U.get("seg_dir")), sorted((U.get("segnamen") or {}).items()), wa], default=str).encode()).hexdigest()[:8]
 
 
 def masken_packen(m):
@@ -94,34 +131,79 @@ class Masken:
     """Finder-Masken eines STL je Kamera, mit Zwischenspeicher. mesh wird erst geladen, wenn eine Kamera fehlt (Referenz meist voll im Cache)."""
     def __init__(self, stl, obj, U, breite, cache=CACHE, objname="obj"):
         self.stl, self.obj, self.U, self.breite = stl, obj, U, breite
-        zus = hashlib.sha256(json.dumps([U.get("seg_dir"), U.get("wolke"), str(U.get("hdirs"))], default=str).encode()).hexdigest()[:8]
+        zus = _umgebung_schluessel(U)
         self.dir = os.path.join(cache, objname, f"{_sha_datei(stl)}_{lineal_sha()}_{breite}_{zus}") if cache else None
-        self.ray = None; self.treffer = self.neu = 0
+        self.ray = None; self.treffer = self.neu = 0; self.mem = {}
+        import threading; self._lock = threading.Lock()
 
     def _mesh(self):
-        if self.ray is None:
-            from trimesh.ray.ray_pyembree import RayMeshIntersector
-            m, _ = _AT().mesh_laden(self.stl, self.obj); m.apply_translation(self.U["rv"]); self.ray = (RayMeshIntersector(m), m)
+        with self._lock:                                                                    # Faeden: Netz/Embree-Szene nur einmal bauen
+            if self.ray is None:
+                from trimesh.ray.ray_pyembree import RayMeshIntersector
+                m, _ = _AT().mesh_laden(self.stl, self.obj); m.apply_translation(self.U["rv"]); self.ray = (RayMeshIntersector(m), m)
         return self.ray
+
+    def _pfad(self, cam):
+        return os.path.join(self.dir, _kam_schluessel(cam, self.U["rv"], self.U) + ".npz") if self.dir else None
+
+    def _laden(self, p):
+        """-> ('ok', gepackt) / ('grund', Text) / None (fehlt oder kaputt)."""
+        if not p or not os.path.exists(p): return None
+        try:
+            z = np.load(p, allow_pickle=False)
+            if "grund" in z.files: return ("grund", str(z["grund"]))
+            return ("ok", {k: z[k] for k in z.files})
+        except Exception: return None                                                       # kaputte Datei -> neu rechnen
+
+    def vorhanden(self, cam):
+        p = self._pfad(cam); return cam["nr"] in self.mem or bool(p and os.path.exists(p))   # kaputte Datei: holen() rechnet seriell nach
+
+    def rechnen(self, cam):
+        """Finder-Masken rendern + in den Cache schreiben; Ergebnis gepackt im Speicher (Lauf ohne Cache rechnet nicht doppelt). Fadensicher."""
+        p = self._pfad(cam); ray, mesh = self._mesh(); U = self.U
+        m, g = _AT()._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite)
+        e = ("grund", str(g)) if m is None else ("ok", masken_packen(m))
+        if p:
+            os.makedirs(self.dir, exist_ok=True); tmp = p + f".{os.getpid()}.tmp.npz"
+            if m is None: np.savez(tmp, grund=np.array(str(g)))
+            else: np.savez_compressed(tmp, **e[1])
+            os.replace(tmp, p)
+        with self._lock: self.mem[cam["nr"]] = e; self.neu += 1
+        return e
 
     def holen(self, cam):
         """-> (masken dict, None) oder (None, Grund)."""
-        p = os.path.join(self.dir, _kam_schluessel(cam, self.U["rv"]) + ".npz") if self.dir else None
-        if p and os.path.exists(p):
-            try:
-                z = np.load(p, allow_pickle=False)
-                if "grund" in z.files: self.treffer += 1; return None, str(z["grund"])
-                self.treffer += 1; return masken_entpacken(z), None
-            except Exception: pass                                                           # kaputte Datei -> neu rechnen
-        ray, mesh = self._mesh(); U = self.U
-        m, g = _AT()._finder_masken(cam, ray, mesh, U["hdirs"], U["seg_dir"], U["segnamen"], self.breite); self.neu += 1
-        if p:
-            os.makedirs(self.dir, exist_ok=True); tmp = p + ".tmp.npz"
-            if m is None: np.savez(tmp, grund=np.array(str(g)))
-            else: np.savez_compressed(tmp, **masken_packen(m))
-            os.replace(tmp, p)
-        if m is None: return None, g
-        return masken_entpacken(masken_packen(m)), None
+        e = self.mem.get(cam["nr"])
+        if e is None:
+            e = self._laden(self._pfad(cam))
+            if e is not None: self.treffer += 1; self.mem[cam["nr"]] = e                     # je Block einmal laden (pruefen leert mem nach dem Block)
+        if e is None: e = self.rechnen(cam)
+        if e[0] == "grund": return None, e[1]
+        return masken_entpacken(e[1]), None
+
+
+FAEDEN = int(os.environ.get("RCPARK_BESTENLISTE_FAEDEN", "0") or 0)   # 0 = automatisch (freie Kerne, hoechstens 6)
+
+
+def faeden_zahl():
+    if FAEDEN > 0: return FAEDEN
+    try: frei = (os.cpu_count() or 4) - os.getloadavg()[0]
+    except OSError: frei = 4
+    return int(max(1, min(6, frei)))
+
+
+def vorrechnen(auftraege, n):
+    """auftraege [(Masken, cam)] ohne Cache-Eintrag: Finder-Masken PARALLEL rechnen (08.12.2026 Laufzeit). Jede Kamera ist eine reine Funktion von
+    (Modell, Kamera, Foto, Himmel, Segmentierung, Wolke): Reihenfolge und Faden aendern nichts (Nachweis: Messprotokoll in Doku/projekt/betrieb/
+    laufzeit-gpu.md, Ausgabe alt/neu identisch). Faeden statt Prozesse: Embree, OpenCV und torch geben die GIL frei, der Fremdverdecker (CUDA) und
+    die Embree-Szenen werden geteilt (kein zweites CUDA-Netz je Prozess)."""
+    if not auftraege: return
+    if n <= 1:
+        for M, cam in auftraege: M.rechnen(cam)
+        return
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(n) as ex:
+        for f in [ex.submit(M.rechnen, cam) for M, cam in auftraege]: f.result()
 
 
 # ---------------------------------------------------------------- Urteil (rein, ohne Rendern - Test)
@@ -219,15 +301,32 @@ def pruefen(a):
     N = Masken(a.neu, obj, U, a.breite, cache=cache, objname=obj_name); RM = [Masken(r["stl"], obj, U, a.breite, cache=cache, objname=obj_name) for r in refs]
     print(f"bestenliste_tor: neu {a.neu}, {len(refs)} Referenz(en) {[r['name'] for r in refs]}, {len(U['kams'])}/{U['n_alle']} Kameras", flush=True)
     fotos = [[] for _ in refs]; gruende = {}; rv = U["rv"]; kam_nr = {}
-    for cam in U["kams"]:
-        if np.linalg.norm(np.asarray(cam["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) > 1e-6: gruende[cam["nr"]] = "anderer Rahmen"; continue
-        n, g = N.holen(cam)
-        if n is None: gruende[cam["nr"]] = f"neu: {g}"; continue
-        kam_nr[cam["nr"]] = cam
-        for i, M in enumerate(RM):
-            m, g = M.holen(cam)
-            if m is None: continue
-            r, _ = AT.masken_vergleich(cam["nr"], m, n, rv, mit_bild=False); fotos[i].append(r)
+    kams = [c for c in U["kams"] if np.linalg.norm(np.asarray(c["k"].get("rahmen_verschiebung") or [0, 0, 0], float) - rv) <= 1e-6]
+    ids = {id(c) for c in kams}
+    for c in U["kams"]:
+        if id(c) not in ids: gruende[c["nr"]] = "anderer Rahmen"
+    nf = faeden_zahl() if a.faeden is None else max(1, a.faeden); t_r = 0.0; t_v = 0.0
+    print(f"  {nf} Faeden fuer fehlende Masken", flush=True)
+    blk = max(4, 3 * nf)                                                                     # Bloecke: Speicher begrenzt (gepackte Masken nur je Block im RAM)
+    for b0 in range(0, len(kams), blk):
+        B_ = kams[b0:b0 + blk]; t1 = time.time()
+        vorrechnen([(N, c) for c in B_ if not N.vorhanden(c)], nf)                           # Ergebnis je Kamera unabhaengig von Reihenfolge/Faden
+        ok = [c for c in B_ if N.holen(c)[0] is not None]                                    # Referenzen nur, wo das neue Modell gemessen ist (wie seriell)
+        vorrechnen([(M, c) for c in ok for M in RM if not M.vorhanden(c)], nf)
+        t_r += time.time() - t1; t1 = time.time()
+        for cam in B_:                                                                       # Vergleich und Reihenfolge der Ergebnisse wie bisher (seriell)
+            n, g = N.holen(cam)
+            if n is None: gruende[cam["nr"]] = f"neu: {g}"; continue
+            kam_nr[cam["nr"]] = cam
+            for i, M in enumerate(RM):
+                m, g = M.holen(cam)
+                if m is None: continue
+                r, _ = AT.masken_vergleich(cam["nr"], m, n, rv, mit_bild=False); fotos[i].append(r)
+        for M in [N] + RM:
+            for c in B_:
+                if M.dir: M.mem.pop(c["nr"], None)                                           # mit Cache: Platte haelt sie (Bilder laden nach)
+        t_v += time.time() - t1
+    print(f"  Masken rechnen {t_r:.0f} s ({nf} Faeden), Vergleich {t_v:.0f} s", flush=True)
     je_ref = [(ref, AT.regionen(F)) for ref, F in zip(refs, fotos)]
     BF = json.load(open(a.befunde)) if a.befunde and os.path.exists(a.befunde) else {"befunde": []}
     E = urteil(je_ref, BF, a.melde_m)
@@ -296,6 +395,7 @@ def main(argv=None):
     p.add_argument("--vorlauf"); p.add_argument("--liste"); p.add_argument("--audit"); p.add_argument("--kameras", type=int, default=0)
     p.add_argument("--breite", type=int, default=None); p.add_argument("--seg_dir"); p.add_argument("--himmel_dir"); p.add_argument("--root"); p.add_argument("--wolke")
     p.add_argument("--bilder", type=int, default=12); p.add_argument("--melde_m", type=float); p.add_argument("--ohne_cache", action="store_true")
+    p.add_argument("--faeden", type=int, default=None, help="Faeden fuer fehlende Masken (Standard: freie Kerne, hoechstens 6; 1 = seriell wie vor 08.12.)")
     p.add_argument("--befunde", default=os.path.join(HIER, "befunde_status.json"))
     q = sp.add_parser("liste"); q.add_argument("objekt")
     q = sp.add_parser("aufnehmen"); q.add_argument("objekt"); q.add_argument("name"); q.add_argument("stl"); q.add_argument("--grund", required=True)
