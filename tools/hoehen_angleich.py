@@ -487,9 +487,9 @@ def partner_gegenprobe(zl, korr, anker=None, achse=None):
         if p is None: continue
         dp = p.get("_d") if p.get("ergebnis") in ("angleichen", "sitzt") else None
         if dp is not None and abs(float(e["_d"]) - float(dp)) <= EINIG_M: continue
-        # 08.12.2026 (Befund KET138): ein MESSENDER Partner widerspricht nur, wenn er mehr Fotos hat als die Korrekturlinie (staerkere Stuetze); eine besser belegte Linie
-        # wird von einem schwaecheren, unabhaengig gemessenen Partner nicht gekippt. Partner OHNE eigene Messung (dp None, Fall TOR131) widerspricht weiter immer.
-        if dp is not None and int((e.get("kanten") or {}).get("fotos") or 0) > int((p.get("kanten") or {}).get("fotos") or 0): continue
+        # 08.12.2026 fix-rueckschritt-1208: KEIN Vorrang nach Fotozahl (e9a027de1/KET138 zurueckgenommen). Mit Vorrang wanderte die staerkere Kante allein, die
+        # schwaechere blieb als Anker stehen -> Bauteil verformt (Kurzkette kurz_20261208_105634: Traufkasten +y z 37,572 72 Fotos -0,11 allein, Partner 37,977
+        # 30 Fotos +0,27 stehen; KET138-Messung: Traufe-Rueckschritt kommt nicht aus der Hoehe). Misst der Partner anders, sind die Fotos uneinig -> beide behalten.
         weg.append((e, p, dp))
     for e, p, dp in weg:
         wie = (f"misst selbst {dp:+.2f} m (|{e['_d']:+.2f} - {dp:+.2f}| > {EINIG_M:g} m)" if dp is not None else

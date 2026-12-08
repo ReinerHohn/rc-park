@@ -35,3 +35,5 @@
 - 27.11. · Kantenstufe (Stabilitaetskarten) bei 2250/3000 px statt 1500, Wand f00 Schwabentor, 96 Kameras (Pod) → ✗ kein Hebel · Punkte 178 513→456 320, Streuung MAD 3,8→3,3 cm, an Modellflaeche 94→92 %, an Kante 69→64 % (15 cm), bei 5 cm 55→52 %; 'erfunden' 72→56 % nur weil mehr Punkte; Zeit 188→318 s [SPEC_VERFAHREN_RUNPOD_2026-11-27 K6]
 - 9.11. · SAM-Flächen (vit-large, Kacheln) statt Linien → ✓ Methode · nach 2 schwachen Versuchen Aufgabe umformulieren [ebd.] (06.12.2026 ausgelagert, Zeilenbudget)
 - 9.11. · Tiefen-Sweep mit fester Basis → ↺ Basis aus Tiefenauflösung (`--dz 0.08`) · Sprossen fehlten; Median 15 → 4 cm [ebd. Runde 5]
+- 9.11. · LIMAP mit Wolkentiefe → ✗ verworfen · 91 Linien, meist nicht auf Fotokanten [NICHTS_GEBRACHT 9.11.]
+- 12.11. · Kanten-NCC-Tiefenscan / Goldwert-Tiefe (2-3 Kameras) → ✗ verworfen · kein Gipfel; parallele Rippen sind mehrdeutig [NICHTS_GEBRACHT 12.11.; METHODE_MESSEN Verlauf]

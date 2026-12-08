@@ -101,14 +101,16 @@ def main():
     pruef(len(korr) == 1 and not korr[0].get("angenommen"), f"N: Linie ohne Partner UND ohne Bauteil nicht angenommen ({[(k['z'], k['dz'], k.get('angenommen')) for k in korr]})")
     pruef(zz[0].get("ergebnis") == "behalten" and "kein Partner und kein Bauteil" in zz[0].get("grund", ""), f"N: Grund im JSON ({zz[0].get('grund', '')[:110]})")
     pruef(not any(q.get("fest") == "verworfen" for q in anker), "N: kein Anker 'verworfen' (Linie ist unbelegt, Vormodell)")
-    # S: 08.12.2026 (Befund KET138): Widerspruch mit Partner zaehlt nur, wenn der Partner MEHR Fotos hat als die Korrekturlinie. Starke Linie (49 Fotos, +0,27)
-    #    mit schwachem Partner (12 Fotos, -0,11) -> starke angenommen, schwacher verworfen; gleich stark -> beide verworfen (wie O).
+    # S: 08.12.2026 (fix-rueckschritt-1208, Kurzkette kurz_20261208_105634): die Fotozahl entscheidet NICHT ueber einen Partner-Widerspruch. Mit e9a027de1 (KET138:
+    #    staerkere Linie gewinnt) wanderte die Traufkasten-Unterkante +y z 37,572 (72 Fotos) allein um -0,11 m, die Partnerkante z 37,977 (30 Fotos, misst +0,27)
+    #    blieb als Anker stehen -> Kasten um 0,11 m gestreckt (verformt), das JSON nannte beim Partner selbst 'Bauteil wandert nur als Ganzes'. INVARIANTE fuer
+    #    jedes Fotoverhaeltnis: misst die Partnerkante eine andere Verschiebung (> EINIG_M), wandert KEINE der beiden Kanten (Fotos uneinig -> Vormodell).
     S = [(37.572, +1, {37.46: 80, 37.86: 60}), (37.978, -1, {38.25: 80, 37.84: 60})]
-    korr, _, _ = lauf(S, fotos={37.572: 12, 37.978: 49})
-    ang = [(k["z"], k["dz"]) for k in korr if k.get("angenommen")]
-    pruef(len(ang) == 1 and abs(ang[0][0] - 37.978) < 1e-3, f"S: starke Linie (49 Fotos) gegen schwachen Partner (12) angenommen, schwache verworfen ({ang})")
-    korr, _, _ = lauf(S, fotos={37.572: 49, 37.978: 49})
-    pruef(not any(k.get("angenommen") for k in korr), "S: gleich stark -> beide verworfen")
+    for fz in ({37.572: 12, 37.978: 49}, {37.572: 72, 37.978: 30}, {37.572: 49, 37.978: 49}):
+        korr, seiten, _ = lauf(S, fotos=fz)
+        ang = [(k["z"], k["dz"]) for k in korr if k.get("angenommen")]
+        pruef(not ang, f"S: Partner uneinig, Fotos {sorted(fz.values())} -> keine Kante wandert allein (angenommen {ang})")
+        pruef(all(e.get("ergebnis") != "angleichen" for e in seiten["-x"]["zuege"]), f"S: Zug-Ergebnis passt zur Korrektur ({[(e['z'], e.get('ergebnis')) for e in seiten['-x']['zuege']]})")
     # K: Asymmetrie der Paar-Suche (Ursache) direkt an kanten_spitze
     hA, zcA, _ = hist(W[0][2], 36.272 - 2.8, 36.272 + 2.8); hB, zcB, _ = hist(W[1][2], 37.122 - 2.8, 37.122 + 2.8)
     kA = HA.kanten_spitze(hA, zcA, 36.272, z_partner=37.122); kB = HA.kanten_spitze(hB, zcB, 37.122, z_partner=36.272)
