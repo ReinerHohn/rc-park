@@ -244,3 +244,4 @@ Quelle: `research_notes/duenne_bruecken_methoden_2026-11-22.md` (dort Zitate und
   Ergebnisse unter /media/oem/rcdaten/tmp/limap_t1, limap_t2; Werkzeuge tools/limap_zone.py, limap_trichter.py, limap_senkrecht.py, limap_draufsicht.py.
 - pxwplanar (MoGe-2-Ebenen, github.com/alpayozkan/PixelwisePlanarity): nicht installiert (Modul fehlt in venv-limap), nicht gelaufen.
 - LiP-Map (calmke/LiPMAP, keine LICENSE): lokal nicht eingerichtet (braucht nvcc/CUDA-Toolkit fuer diff-rect-rasterization + pytorch3d, conda py3.10/torch 2.3.1 - fehlt hier) -> nur Test, falls auf Pod.
+- 08.12.2026 Linien->Flaechen-Test (Zweig flaechen-orakel-1208): CGAL KSR (GPL-3.0+) erneut als externes Testorakel (`/media/oem/scan/cgal_ksr/work/b/ksr_run`); ProjSEED/line-surface-reconstruction (GPL-3.0, Ebenenanordnung libPlaneArr.a CC-BY-SA-4.0, braucht MOSEK 8 mit Lizenz) nur geklont unter /media/oem/rcdaten/tmp/flaechen_orakel_1208/ext/lsr, nicht gebaut -> **nur Test**, nichts im Produkt/Repo.
