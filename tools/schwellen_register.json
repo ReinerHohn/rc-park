@@ -4317,6 +4317,234 @@
    "wert": 5.0,
    "beleg": "GPU-Port Runde 2 (07.12.2026, Zweig worktree-agent-a17aff5ed75ecd07c): nvidia-smi-Abfrage ~50 ms; nach GPU belegt fruehestens nach 5 s neu fragen, damit die Weiche bei vielen Aufrufen < 1 % Zeit kostet",
    "wirkung": "nur Wahl GPU/CPU (Laufzeit), Ergebnis bitgleich (test_gpu_weiche), keine Gestalt"
+  },
+  "tools/verbindung_kanten.py:ANKER_M": {
+   "klasse": "B",
+   "wert": 0.18,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Raster der Ankerpunkte auf der Modelloberflaeche (Startraster; Lage danach per verfeinern, Gitter 8..1 cm)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:LUFT_M": {
+   "klasse": "B",
+   "wert": 0.08,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Probe gilt als Luft, wenn >= so weit von der Modelloberflaeche (aussen)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:LUFT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Bruecke: Anteil Luftproben im Streckeninneren",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:L_MIN": {
+   "klasse": "B",
+   "wert": 0.4,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: kuerzeste Strecke (kuerzer = Kantenrauschen/Fuge)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:N_PROBE": {
+   "klasse": "B",
+   "wert": 16.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Proben je Strecke",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:TOL_PX": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Fotokante richtungstreu naeher als so viele Pixel",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:MODELL_PX": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: ... und keine Modellkante naeher als so viele Pixel (sonst schon erklaert)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:FEIN_PX": {
+   "klasse": "B",
+   "wert": 1.0,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026): Versuchsmodus MODELL_MODUS='fein' (Standard bleibt 'pauschal'); Messung tools/versuche/verbindung_modellpx_1208.py, Ergebnis Doku/projekt/kanten-messen/verbindung.md",
+   "wirkung": "nur im Modus fein: Fotokantenpixel gilt als von der Modellkante erklaert, wenn der naechste Modellkantenpixel so nah ist (UND Richtung FEIN_GRAD)"
+  },
+  "tools/verbindung_kanten.py:KONSENS_GRUPPEN": {
+   "klasse": "B",
+   "wert": 3,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026, Koordinator): Versuchsmodus ANNAHME='gruppen' (Standard bleibt 'quote'); wie rund_aus_umriss.gruppen_schnitt; Messung tools/versuche/verbindung_modellpx_1208.py --konsens, Ergebnis Doku/projekt/kanten-messen/verbindung.md",
+   "wirkung": "nur im Modus gruppen: so viele Sehgruppen muessen dieselbe Strecke unabhaengig finden"
+  },
+  "tools/verbindung_kanten.py:KONSENS_M": {
+   "klasse": "B",
+   "wert": 0.03,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026, Koordinator-Vorgabe 3 cm): Versuchsmodus ANNAHME='gruppen'; Messung tools/versuche/verbindung_modellpx_1208.py --konsens",
+   "wirkung": "nur im Modus gruppen: Endpunkte einer Gruppenstrecke so nah an der Geraden der Bezugsgruppe"
+  },
+  "tools/verbindung_kanten.py:KONSENS_GRAD": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026, Koordinator-Vorgabe 3 Grad): Versuchsmodus ANNAHME='gruppen'; Messung tools/versuche/verbindung_modellpx_1208.py --konsens",
+   "wirkung": "nur im Modus gruppen: Richtungsgleichheit der Gruppenstrecken"
+  },
+  "tools/verbindung_kanten.py:FEIN_GRAD": {
+   "klasse": "B",
+   "wert": 5.0,
+   "beleg": "lueckenschluss-modellpx-1208 (08.12.2026): Versuchsmodus MODELL_MODUS='fein' (Standard bleibt 'pauschal'); Messung tools/versuche/verbindung_modellpx_1208.py, Ergebnis Doku/projekt/kanten-messen/verbindung.md",
+   "wirkung": "nur im Modus fein: Richtungsgleichheit Fotokante/Modellkante (Strukturtensor, mod 180) fuer 'erklaert'"
+  },
+  "tools/verbindung_kanten.py:SICHT_ANTEIL": {
+   "klasse": "B",
+   "wert": 0.7,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Foto zaehlt nur, wenn so viel der Strecke frei sichtbar ist (Verdecker = Modell)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:L2D_MIN": {
+   "klasse": "B",
+   "wert": 20.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Projektion kuerzer = Blick laengs der Kante, misst nichts",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:STUETZ_MIN": {
+   "klasse": "B",
+   "wert": 0.6,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Foto stuetzt, wenn so viel der sichtbaren Proben eine unerklaerte Fotokante tragen",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:FOTOS_MIN": {
+   "klasse": "B",
+   "wert": 3.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Mehrfoto",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:GRUPPEN_MIN": {
+   "klasse": "B",
+   "wert": 2.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Blickwinkelgruppen (Gruppenschnitt)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:GRUPPE_GRAD": {
+   "klasse": "B",
+   "wert": 25.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Sehstrahl-Richtungen weiter auseinander = andere Gruppe",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:QUOTE_MIN": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: stuetzende / sehende Fotos = Mehrheit (wie gestalt_quelle.MEHRHEIT_SEHEND)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:WIDER_MAX": {
+   "klasse": "B",
+   "wert": 0.2,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Foto sieht die Strecke frei, aber < so viel Stuetzung = Widerspruch (Rangfolge der Hypothesen)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:NMS_M": {
+   "klasse": "B",
+   "wert": 0.25,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Nachbarhypothesen (beide Enden naeher) unterdruecken",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:ANBINDEN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Ende einer Kante hoechstens so weit von einer Koerperflaeche",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:BOX_PX": {
+   "klasse": "B",
+   "wert": 360.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Arbeitsaufloesung: Kiste auf ~so viele Pixel skaliert (nie hochskaliert)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:MIN_BOX_PX": {
+   "klasse": "B",
+   "wert": 80.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Kiste kleiner im Foto = zu fern",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:MAX_ANSICHTEN": {
+   "klasse": "B",
+   "wert": 120.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Speicher (uint8-Distanzkarten je Foto)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:BOOT": {
+   "klasse": "B",
+   "wert": 40.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Bootstrap-Wiederholungen der Streuung",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:NB": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Richtungsklassen",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:MAX_KANTEN": {
+   "klasse": "B",
+   "wert": 4.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: je Stufe angenommen",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:SELBE_GRAD": {
+   "klasse": "B",
+   "wert": 30.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Nachbar-Hypothese derselben Fotokante: Winkel kleiner ...",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:SELBE_M": {
+   "klasse": "B",
+   "wert": 0.45,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: ... und ganz naeher als so viel an einer schon angenommenen Kante",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/bauteile.py:VERBINDUNG_EINBINDEN_M": {
+   "klasse": "B",
+   "wert": 0.1,
+   "beleg": "lueckenschluss-1208 (08.12.2026): Kantenenden so weit laengs der Kante in den Koerper verlaengert (Einbindung, watertight an beide Koerper; < ANBINDEN 0,3 m)",
+   "wirkung": "Guard/Einbindung des Bausteins verbindung_aus_kanten; keine Masszahl der Gestalt"
+  },
+  "tools/bauteile.py:VERBINDUNG_MAX_M": {
+   "klasse": "B",
+   "wert": 8.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): groesste Ausdehnung einer Verbindungsflaeche (Kiste um einen Finder-Fleck; groesser = Fehlzuordnung)",
+   "wirkung": "Guard/Einbindung des Bausteins verbindung_aus_kanten; keine Masszahl der Gestalt"
+  },
+  "tools/bauteile.py:VERBINDUNG_KOERPER_MAX": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "lueckenschluss-1208 (08.12.2026): hoechstens so viel des Verbindungskoerpers (Innenproben) darf schon im Modell liegen - sonst ist es keine Luecke",
+   "wirkung": "Guard/Einbindung des Bausteins verbindung_aus_kanten; keine Masszahl der Gestalt"
+  },
+  "tools/bauteile.py:VERBINDUNG_ANBINDEN_M": {
+   "klasse": "B",
+   "wert": 0.3,
+   "beleg": "lueckenschluss-1208 (08.12.2026): Ende einer Fotokante hoechstens so weit vor der Koerperflaeche (= verbindung_kanten.ANBINDEN_M); so weit wird es bis in den Koerper gezogen",
+   "wirkung": "Guard/Einbindung des Bausteins verbindung_aus_kanten; keine Masszahl der Gestalt"
+  },
+  "tools/verbindung_kanten.py:VERSATZ_PX": {
+   "klasse": "B",
+   "wert": 6.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Textur-Gegenprobe: Stuetzung parallel so weit daneben wird abgezogen (Kante = Linie, Textur = Flaeche)",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:TOR_MEHRHEIT": {
+   "klasse": "B",
+   "wert": 0.5,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: Rueckprojektions-Tor: Anteil der Fotos (mit Bildaenderung), in denen der Kanten-F1 mit Verbindung besser ist",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:MAX_VERSUCHE": {
+   "klasse": "B",
+   "wert": 25.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: so viele beste Grob-Hypothesen je Stufe werden verfeinert und mit Textur-Gegenprobe geprueft",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
+  },
+  "tools/verbindung_kanten.py:QUELLE_MAX": {
+   "klasse": "B",
+   "wert": 12.0,
+   "beleg": "lueckenschluss-1208 (08.12.2026): synthetisch tools/test_verbindung_kanten.py (Dach-First + Wange + Null + Gegenprobe); Kommentar an der Konstante: je Quelle (ein Video, ein Handy-Tag, eine Fotoserie) hoechstens so viele Ansichten - Videobilder duerfen nicht dominieren",
+   "wirkung": "Erkennung der Verbindungskanten (Messverfahren); Gestalt nur nach Rueckprojektions-Tor"
   }
  },
  "weitere": [

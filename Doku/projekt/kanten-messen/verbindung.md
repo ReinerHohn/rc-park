@@ -1,0 +1,55 @@
+# Verbindung zwischen zwei Koerpern aus Fotokanten (Unterast)  ← [kanten-messen](../kanten-messen.md) ← [PROJEKT.md](../../../PROJEKT.md)
+> Klasse: zwei Modellkoerper mit Luft dazwischen, die Fotos zeigen die verbindende Flaeche (Anschlussdach, First zur Wand, Wange zwischen Pfeilern).
+> Werkzeug `tools/verbindung_kanten.py` (Erkennung, Rueckprojektions-Tor, `--pruefen` Diagnose einzelner Strecken), Baustein
+> `bauteile.verbindung_aus_kanten` (+ `verbundene_kanten`), Test `tools/test_verbindung_kanten.py` (Schnelltest). Zweig lueckenschluss-1208.
+> Format: Datum · Was → ✓/✗/↺/ℹ · Ergebnis · Lehre.
+
+## Gilt
+- Ausloeser = Finder-Fleck (`abweichungen.json`, fehlt_kante/versetzt/fehlt_umriss/umriss_innen) -> Kiste um den Fleck (`kasten_aus_fleck`, Rand).
+- Hypothesen-Sweep statt 2D-Zuordnung: Strecke Anker->Anker (Modelloberflaeche in der Kiste, Raster 0,18 m) durch Luft = Bruecke (Stufe 1); von deren
+  Enden Strecken zu jeder Koerperflaeche (Kehle/Traufe, Stufe 2). Stuetzung je Foto = richtungstreue Fotokante, die KEINE Modellkante erklaert,
+  bei freier Sicht (Verdecker = Modell-Render), MINUS kleinere Stuetzung auf den Parallelen +-6 px (Kante = Linie, Textur = Flaeche).
+- Annahme: >= 3 stuetzende Fotos, >= 2 Blickwinkelgruppen (Gruppenschnitt), Mehrheit der sehenden. Rang = Summe (Stuetzung - 1/2) der sehenden Fotos.
+  Grobsuche ohne Textur-Gegenprobe, die 25 besten werden verfeinert (8/4/2/1 cm, letzte Stufen mit Gegenprobe); Bruecke muss danach noch in Luft liegen.
+- Streuung = Bootstrap ueber die Fotos mit Neu-Verfeinerung. Misst Wiederholbarkeit, NICHT systematische Fehler (korrelierte Videobilder).
+- Baustein: nur verbundene Kanten (gemeinsames Ende oder parallel + Viereck in Luft), Huelle, Enden bis in den Koerper gezogen + 0,10 m; ebene Gruppe
+  -> Platte Druck-Mindestdicke (ANNAHME im Beleg). Tor: Kanten-F1 im Mittel besser UND in der Mehrheit der Fotos besser, sonst Fotoauftrag mit Standpunkt.
+
+## Versucht
+- 08.12. · Synthetik Dach-First + Wange + Nullkontrollen + Gegenprobe eine Gruppe + Quadertextur (Treffer + Nullkontrolle) → ✓ · First z 12,19
+  (Wahrheit 12,2, Bootstrap-Std 0,007 m), F1 0,631->0,682; Wange F1 0,664->0,786; Wangen-Dicke y-Lage nur +-0,25 m (Blick nur von vorn).
+- 08.12. · Rang nach Zahl stuetzender Fotos → ✗ schraege Nachbar-Hypothesen gewannen · Lehre: Widerspruch der sehenden Fotos gehoert in den Rang.
+- 08.12. · Oberflaechenproben je Dreieck gedeckelt → ✗ Wandpunkte galten als Luft · Lehre: Dreiecke vor dem Beproben auf die Kiste zuschneiden.
+- 08.12. · Huelle aus First + zwei Kehlen ohne Traufen → ✗ Rueckprojektion schlechter · Lehre: Kiste muss die Traufen enthalten; Tor entscheidet.
+- 08.12. · Echtlauf Schwabentor ohne Textur-Gegenprobe → ✗ 394 Schein-Bruecken vor Quadern/Fahrdraht, Keil 1,8 m3 aus unverbundenen Kanten ·
+  Lehre: Gegenprobe Parallele + nur verbundene Kanten + Luft nach Verfeinern. Mit GROESSERER Nebenstuetzung starb alles (0 von 25) -> kleinere Seite.
+- 08.12. · Echtlauf Schwabentor final (110 Fotos frei, 3 Sehgruppen nur von unten/Strassenhoehe: az 11/+8, 129/-25, 158/-19 Grad) → ↺ · eine Bruecke
+  z 14,10-14,15 von der Kegelspitze zur Wand (33 von 55 sehenden, 28 Videobilder aus 3 Videos), V3-First z 13,3 hat 0 Stuetzung mit Gegenprobe;
+  Tor gebaut (F1 0,339->0,344, 95/97 Fotos besser), aber Foto 047 bestaetigt die Linie nicht sichtbar · Lehre: nutzte nur 452 'gut'-Kameras.
+- 08.12. · Wiederholung mit ALLEN 1319 Kameras (`--alle_kameras`, flaeche_ortho.kameras_laden; 675 im Bild, 275 freie Sicht, je Quelle max 12 ->
+  147; frei: handy 55, eigen 68, commons 45, video 97; Hoehenwinkel -50..0, keine Kamera ueber der Kiste) → ↺ · beste Bruecke z 14,08-14,14,
+  Firsthoehe je Sehgruppe (az 353/129/158/178) 14,11-14,14 = Spannweite 0,025 m, aber Stuetzung 28/57 (Quote 0,49 < 0,5), nur 2 von 4 Gruppen mit
+  Mehrheit -> verworfen, nichts gebaut. Die 33/55 des Piloten trugen 28 Videobilder; mit Quellen-Grenze kippt die Mehrheit. Lehre: Hoehe konsistent,
+  Existenz nicht belegt; von unten liegt die Linie im Bild auf Kegelsilhouette/Wand (Modellkante erklaert sie). Ablehnungsgrund jetzt in info.verworfen.
+- 08.12. · MODELL_PX-Streichung pauschal (3 px) gegen fein (Lage <= 1 px UND Richtung <= 5 Grad) gegen aus (`MODELL_MODUS`, Versuch
+  `tools/versuche/verbindung_modellpx_1208.py`, Daten /media/oem/rcdaten/tmp/luckenschluss_1208/aus_modellpx/) → ✗ Hypothese widerlegt ·
+  Bruecke 14,1 (120 Ansichten): pauschal 21/47 (0,45, 2 Gruppen-Mehrheiten), fein 13/47 (0,28, 1), aus 13/47 (0,28, 1) - ohne Streichung
+  zieht die Textur-Gegenprobe mehr ab (Kegelsilhouette liegt auf der Parallelen). Schein-Bruecken in 8 Nullkontrollen (K1N, K1G, K2N, K1T2,
+  Nordwand Uhr/Torbogen, Westwand Mitte, Dachfuss Nord, Dachfuss West): pauschal 0, fein 8 (K1T2 3 + gebaut, Nordwand 3, Dachfuss Nord 2),
+  aus 8. Lehre: die Streichung schuetzt vor Schein-Bruecken entlang gebauter Kanten; Standard bleibt pauschal. Widerspruch kommt aus Gruppe
+  az 353/el -6 (Kiste klein, Fassade dahinter) und az 164 (Kamera sichtbar versetzt: Modell-Kugel neben der echten), nicht aus MODELL_PX.
+  Nebenbefund: pauschal mit 120 statt 147 Ansichten nimmt 2 Kurzkanten (0,4-0,5 m, z 11,6-12,0 an der Wand) an, Tor knapp (+0,002, 45/47)
+  -> Annahme haengt von der Ansichtsauswahl ab; nicht gebaut.
+- 08.12. · Gruppen-Konsens statt Quote ueber alle (`ANNAHME = "gruppen"`, `gruppen_konsens`: je Sehgruppe eigene Verfeinerung, Gruppe traegt bei
+  Mehrheit IHRER sehenden Fotos, >= 3 tragende Gruppen mit Strecke <= 3 cm / 3 Grad; `--konsens`) → ✗ · Nullkontrollen 0 Schein-Bruecken (alle 8),
+  aber auch 0 Treffer in den synthetischen Wahrheiten K1/K2/K1T (3 Gruppen a 3 Fotos: 3 cm/3 Grad je Gruppe nicht erreichbar). Treppendach-
+  Bruecke: tragend nur az 134 (7/14, z 14,12->14,21) und az 158 (8/16, z 14,19->14,03), nicht deckungsgleich; az 353 2/7, az 164 2/5, az 187 n 2
+  -> Konsens 1. Lehre: Regel zu streng fuer Kleingruppen und trennt hier nicht; Firsthoehe je Gruppe gleich, Neigung je Gruppe nicht.
+
+## Offen
+- Treppendach: Firsthoehe 14,1 konsistent ueber 4 Gruppen, Existenz knapp unter Mehrheit; MODELL_PX ist NICHT die Ursache (08.12.). Im Bild
+  (eigen 153501, 153212) liegt die gruene Linie auf der Dachkante; Gruppen-Konsens traegt sie auch nicht (2 von 3 Gruppen, 08.12.). Hebel: versetzte Kameras (Pose-Fehler) und zu kleine Kisten als "sieht" nicht
+  zaehlen, Fotoauftrag (Az 105, Hoehenwinkel +40) - Entscheidung Koordinator/Nutzer.
+- Annahme stabil gegen Ansichtsauswahl machen (Wiederholung mit Teilmengen, nur annehmen, wenn in der Mehrheit der Teilmengen).
+- Nicht-konvexe Verbindungen (Kehle + Gaube) baut die Huelle falsch -> Tor verweigert; braucht Flaechenzerlegung je Kantenzyklus.
+- Kurzketten-Stufe fehlt (Finder-Fleck -> verbindung_kanten -> elemente.json-Eintrag mit gestalt_quelle); vorher Fotoauftrag erledigen.
